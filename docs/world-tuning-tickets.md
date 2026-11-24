@@ -1030,6 +1030,9 @@ T-C12）：它是 world-tuning 的终点票——整体验收过、文档与术�
 2. 已漂移的行号引用(config.js:76 等类)一次性收口为「锚名+文件」。
 3. 坦克草海默认档缺地面(东/南各约 32 格,architect 实读数)=现网既有潜伏缺陷,是否修默认档留 PO 后裁。
 4. 走查记录两目录(.scratch/world-tuning/ 与 .scratch/world-tuning-eng/)清单盘点。
+5. 规范出入登记(2026-11-25,工程线发现):conventions.md §7.7 称 eslint 不豁免 .scratch,
+   eslint.config.mjs 实际覆盖面不含 .scratch——.scratch 脚本不受 lint 闸约束(exit 0=未检查非通过);本批入库三支只读探针
+   按 U9 批先例与 §7.7 三类口径判准入;是否扩大 eslint 覆盖面或修订 §7.7 表述,留仓库线后裁(非本票范围)（2026-11-25 需求线裁定，代贴）。
 
 ### 源码挂靠点
 
