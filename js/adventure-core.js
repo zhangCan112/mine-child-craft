@@ -83,7 +83,10 @@
       ADV_EDGE_SKY_WEST_OPEN(西带解锁态雾减半表,
       advEdgeSkyAt 换表)·advEdgeProtectedAt/advEdgeProtectedZone(边界保护
       政策纯函数, T7 转正新增: T6 修订 v2 不可挖判据/三向足迹列禁放判据
-      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02))
+      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02))·
+      advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生)+
+      ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
+      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -838,6 +841,92 @@ function advEdgeOpenDir(dir) {/* 单一开放判据(〔世界边界·T8〕, 四�
   if (dir === 'east') return true; /* 恒开放: 短路在 OR 派生前(east 不进解锁键) */
   return advEdgeBarriersHidden || advEdgeDirUnlocked(dir, advEdgeUnlockCounts);
 }
+
+/* ---------- 〔world-tuning·T-W1〕W1-01 边缘几何权威: o 单一权威 + 160 基准表 + 纯几何派生 ---------- */
+
+function advContentOffset(W, D) {/* 内容偏移(格): 外扩·居中, 新图边长 S=160·M ⇒ o=(S−160)/2;
+   160² ⇒ {0,0}; 单一权威: 全仓 WORLD_W−160/WORLD_D−160 只许此处一处(grep 验收) */
+  return {x: (W - 160) / 2, z: (D - 160) / 2};
+}
+const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺寸档是真源,
+   o 永远是派生量不进存档(T-W3 约束 C1) */
+
+/* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
+   只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
+   字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」 */
+const ADV_EDGE_BASE = {
+  north: {
+    depth: 24, transitD: 1, hintD: 18,
+    gate: {d: 23, along: 58},
+    taperFromFence: 13, /* 山脊收势起点 = 栅栏线 − 此值 */
+  },
+  south: {
+    depth: 32, transitD: 1, hintD: 19,
+    gate: {d: 31, along: 54},
+    ridge: {dLo: 12, dHi: 15}, /* 沙丘脊线离南缘 d 区间 */
+  },
+  west: {
+    depth: 32, transitD: 1, hintD: 22,
+    gate: {d: 31, along: 70},
+    deep: {dLo: 13, dHi: 18}, /* 迷雾深水带离西缘 d 区间 */
+  },
+  east: {
+    depth: 32, transitD: 2, fenceD: 2, signD: 3, padD: 5,
+    gate: {d: 2.5, along: 72.5}, /* 门=栅栏线上再退半格(.5 二进制精确) */
+    openAlong: [74, 75], /* 门口开间(ADV_TOWN_GATE_OPEN_Z 同源, W1-02 改派生别名) */
+    wallAlong: {lo: 66, hi: 90}, /* 镇界矮墙中段(ADV_TOWN_WALL_ZONE 同源, W1-02 改派生别名) */
+  },
+};
+
+function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函数, 不读全局):
+   (W, D)+160 基准表 → 世界坐标几何。重锚规则(spec §2.2.3): 离边距离 d 恒定,
+   沿边位置 = along + o; gate {px,pz,face} 形状与 maps-core 门表零改兼容。
+   字段契约由 test/adventure-core.test.js W1-01 段钉死, W1-02 判据层与门表
+   派生按此消费; 本卡只加不接(新符号尚无生产消费者) */
+  const o = advContentOffset(W, D);
+  const bN = base.north;
+  const bS = base.south;
+  const bW = base.west;
+  const bE = base.east;
+  const fenceX = W - 1 - bE.fenceD;
+  const north = {
+    depth: bN.depth,
+    rect: {x1: 0, x2: W - 1, z1: 0, z2: bN.depth - 1},
+    gate: {px: bN.gate.along + o.x, pz: bN.gate.d, face: 'north'},
+    hintZ: bN.hintD,
+    taperX: fenceX - bN.taperFromFence,
+  };
+  const south = {
+    depth: bS.depth,
+    rect: {x1: 0, x2: W - 1, z1: D - bS.depth, z2: D - 1},
+    gate: {px: bS.gate.along + o.x, pz: (D - 1) - bS.gate.d, face: 'south'},
+    hintZ: (D - 1) - bS.hintD,
+    ridge: {z1: (D - 1) - bS.ridge.dHi, z2: (D - 1) - bS.ridge.dLo},
+  };
+  const west = {
+    depth: bW.depth,
+    rect: {x1: 0, x2: bW.depth - 1, z1: 0, z2: D - 1},
+    gate: {px: bW.gate.d, pz: bW.gate.along + o.z, face: 'west'},
+    hintX: bW.hintD,
+    deep: {x1: bW.deep.dLo, x2: bW.deep.dHi},
+  };
+  const east = {
+    depth: bE.depth,
+    rect: {x1: fenceX - 29, x2: W - 1, z1: 0, z2: D - 1}, /* 内缘=栅栏线−29(隔离带+栅栏内幅) */
+    gate: {px: (W - 1) - bE.gate.d, pz: bE.gate.along + o.z, face: 'east'},
+    fenceX,
+    transitX: fenceX, /* 触发线=栅栏线(T-SEAM-02), 开间条件在判据层(W1-02 接线) */
+    padX: (W - 1) - bE.padD,
+    signX: (W - 1) - bE.signD,
+    openZ: [bE.openAlong[0] + o.z, bE.openAlong[1] + o.z],
+    wall: {lo: bE.wallAlong.lo + o.z, hi: bE.wallAlong.hi + o.z},
+  };
+  return {
+    o, north, south, west, east,
+    homeGates: {north: north.gate, south: south.gate, west: west.gate, east: east.gate},
+  };
+}
+const ADV_EDGE_GEOM = advEdgeGeom(WORLD_W, WORLD_D); /* 装载期一次求值(门表派生缝的供给端) */
 
 const ADV_TOWN_GATE_OPEN_Z = [74, 75]; /* 门口开间主径带(town-map-design §6.3.1, T-SEAM-02):
    east 主径轴线 z74~75 两格开间——越线触发/回程门墩/东栅栏让位/开间保护/x154 门墩保护五处同源消费 */
@@ -3823,6 +3912,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advEdgeProtectedAt, advEdgeProtectedZone,
     ADV_EDGE_NIGHT_POOL, advEdgeThemeAt, advEdgeNightPoolAt, /* 〔世界边界·T11〕过渡带主题夜怪判据 */
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
+    advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,
     advChestCapacity, advCountChestEdits, advChestPut, advChestTake,

@@ -35,8 +35,10 @@ for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js',
    调用期解析到真件——classic script 共享词法环境的 Node 侧镜像)。
    篝火三新名(B_CAMPFIRE/B_CAMPFIRE_OUT/CAMPFIRE)用安全代理取——红测期 config
    尚无此行, 顶层硬求值会把整文件炸成「test failed」, 各测试改收干净断言红 */
-/* BLOCK_HINTS 铺全局: T-C3 调色板零死数据守门 */
-for (const n of ['BLOCKS', 'ITEMS', 'ITEM_HINTS', 'BLOCK_HINTS']) {
+/* BLOCK_HINTS 铺全局: T-C3 调色板零死数据守门。WORLD_W/WORLD_D 铺全局:
+   W1-01 起 adventure-core 装载期求值 ADV_O/ADV_EDGE_GEOM(内容偏移与边缘
+   几何权威, 读世界尺寸常量)——kit 经 adventure-core 传递依赖它们在册 */
+for (const n of ['BLOCKS', 'ITEMS', 'ITEM_HINTS', 'BLOCK_HINTS', 'WORLD_W', 'WORLD_D']) {
   globalThis[n] = vm.runInContext(n, eng);
 }
 const rollBlockDrop = vm.runInContext('rollBlockDrop', eng); /* 回收行消费面(drops.js 真件, T-C3) */
