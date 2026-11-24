@@ -3086,8 +3086,8 @@ test('T8 触发线(组 1): 贴钳制面最外行 · east 带式主径判据(T-SE
   assert.strictEqual(t(0.5, 0.5), 'north', 'NW 角区检序北先');
   assert.strictEqual(t(159.5, 0.5), 'north', 'NE 角区检序北先(南→西→东前取北)');
   assert.strictEqual(t(0.5, 159.5), 'south', 'SW 角区检序南先于西');
-  assert.strictEqual(t(80, 0.2), 'north', 'z=0.2 钳制可达域内(PLAYER.hz=0.2)可触发');
-  assert.strictEqual(t(0.2, 80), 'west', 'x=0.2 钳制可达域内');
+  assert.strictEqual(t(80, PLAYER.hz), 'north', 'z=PLAYER.hz 钳制可达域内(贴钳制面)可触发');
+  assert.strictEqual(t(PLAYER.hx, 80), 'west', 'x=PLAYER.hx 钳制可达域内');
   assert.strictEqual(t(80, 1.0), null, 'z=1.0 已离开最外行不触发');
 });
 
