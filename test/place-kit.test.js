@@ -815,7 +815,8 @@ test('T-C10 判据2+3: 失败话术常量逐字定稿+§6.4 禁词零命中(四�
 test('T-C10 判据3 第⑤类(定稿 v1.5 §6.5-3): 落点与玩家身体重叠拒放 — 同走五类共句+不扣件+世界零变化', () => {
   reset();
   api.setBlockRaw(0, 0, 0, 3); /* 基座布景: 原点石块(voxel 玩家位模块默认 (0,0,0) 未被装具动过,
-      体箱 x/z 属 (-0.2,0.2)·y 属 (0,1.8)——落点 (0,1,0) 恒在箱内, 零驱动 collidesAtPlayer) */
+      体窗 x/z = PLAYER.hx/hz 现值(world-tuning 对齐后 ±0.3)·y = PLAYER.height 现值 (0,1.8)
+      ——落点 (0,1,0) 恒在箱内(体窗判定经 collidesAtPlayer 引表, 零驱动) */
   const held5 = api.count(inv, 'campfire'); /* 计数基线(共享装具背包跨测试共享, add 前测——①~④同款) */
   for (const row of [['campfire', 1]]) api.add(inv, row[0], row[1]);
   sel = slotOf('campfire');

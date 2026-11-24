@@ -5765,10 +5765,11 @@ test('T-SEAM-03 east 锚所落格可站立(建场探针, 三向现锚同款): �
   const a = advMapArriveAt(g);
   assert.ok(a.x >= 154 && a.x <= 155 && a.z >= 74.5 && a.z <= 75.5,
       '探针目标=east 锚落点(非南锚兜底): ' + a.x + ',' + a.z);
-  /* 落点脚箱覆盖格探针: 取样窗 ±0.2(探针窗, 非 PLAYER 现值——hx、hz 现值取
-     js/config.js 的 PLAYER 表)→ 覆盖格 {floor(x±0.2)}×{floor(z±0.2)} */
-  const xs = [...new Set([Math.floor(a.x - 0.2), Math.floor(a.x + 0.2)])];
-  const zs = [...new Set([Math.floor(a.z - 0.2), Math.floor(a.z + 0.2)])];
+  /* 落点脚箱覆盖格探针: 窗=PLAYER 现值(hx/hz 引 js/config.js 的 PLAYER 表,
+     world-tuning 补丁改引表: 玩家对齐后半宽 0.3, 旧字面量 ±0.2 比真实足印窄)→
+     覆盖格 {floor(x−hx)}×{floor(z−hz)} .. {floor(x+hx)}×{floor(z+hz)} */
+  const xs = [...new Set([Math.floor(a.x - PLAYER.hx), Math.floor(a.x + PLAYER.hx)])];
+  const zs = [...new Set([Math.floor(a.z - PLAYER.hz), Math.floor(a.z + PLAYER.hz)])];
   for (const bx of xs) {
     for (const bz of zs) {
       const top = getBlock(bx, 24, bz);

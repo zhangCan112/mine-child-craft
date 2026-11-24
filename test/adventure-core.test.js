@@ -267,8 +267,9 @@ test('〔世界边界·T9〕home 门阵拆除钉: 旧门区零残留 + 广场铺
   const anchors = [ /* [落点 x, 落点 z, 名称] — advHomeArriveGate×advMapArriveAt 数值钉在 maps-core 测 */
     [56.5, 126, '南缘锚(沙漠回家)'], [60.5, 26, '北缘锚(雪原回家)'], [34, 72.5, '西缘锚(沼泽回家)']];
   for (const [ax, az, nm] of anchors) {
-    for (const cx of [Math.floor(ax), Math.floor(ax) + 1]) {
-      for (const cz of [Math.floor(az), Math.ceil(az)]) {/* 落点 straddle 的两格都验 */
+    for (const cx of [...new Set([Math.floor(ax - PLAYER.hx), Math.floor(ax + PLAYER.hx)])]) {
+      /* 落点脚箱覆盖格(窗=PLAYER 现值, 引表同源; 旧 straddle 两格窗在半宽 0.3 下错位漏格) */
+      for (const cz of [...new Set([Math.floor(az - PLAYER.hz), Math.floor(az + PLAYER.hz)])]) {
         assert.strictEqual(cell(cx, 24, cz), 1, nm + ' 落点实底草皮 @(' + cx + ',' + cz + ')');
         assert.strictEqual(cell(cx, 25, cz), 0, nm + ' 落点脚格空气 @(' + cx + ',' + cz + ')');
         assert.strictEqual(cell(cx, 26, cz), 0, nm + ' 落点头格空气 @(' + cx + ',' + cz + ')');
@@ -3242,10 +3243,16 @@ test('T8 回程门落位(组 8): 三图新位门框格集 · 旧位无门体 · 
   const hitZ = (g, fx, fz) => fz === g.pz && fx >= g.px && fx <= g.px + Core.ADV_PORTAL.w - 1;
   const hitX = (g, fx, fz) => fx === g.px && fz >= g.pz && fz <= g.pz + Core.ADV_PORTAL.w - 1;
   const stand = (p, name) => {
-    const fx = Math.floor(p.x); const fz = Math.floor(p.z);
-    assert.ok(!isOpaque(cell(fx, p.y, fz)) && !isOpaque(cell(fx, p.y + 1, fz)),
-        name + ' 落点脚/头格无实心 @(' + fx + ',' + fz + ')');
-    assert.ok(isOpaque(cell(fx, p.y - 1, fz)), name + ' 落点脚下是实心地');
+    const xs = [...new Set([Math.floor(p.x - PLAYER.hx), Math.floor(p.x + PLAYER.hx)])];
+    const zs = [...new Set([Math.floor(p.z - PLAYER.hz), Math.floor(p.z + PLAYER.hz)])];
+    for (const fx of xs) {
+      /* 落点脚箱覆盖格(窗=PLAYER 现值, 引表同源) */
+      for (const fz of zs) {
+        assert.ok(!isOpaque(cell(fx, p.y, fz)) && !isOpaque(cell(fx, p.y + 1, fz)),
+            name + ' 落点脚/头格无实心 @(' + fx + ',' + fz + ')');
+        assert.ok(isOpaque(cell(fx, p.y - 1, fz)), name + ' 落点脚下是实心地');
+      }
+    }
   };
   const noOldGate = (name) => {
     let n = 0;
