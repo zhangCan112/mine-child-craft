@@ -404,15 +404,16 @@ test('W1-05 山脊贴边件(320²): 收势从世界 x=fenceX−13 起——收�
    NW: 恒等)。角区 rand 的内容相位错(如 NE 融雪楔 rand(绝对x,·) 不随栅栏
    重锚)会直接表现为 delta 失配。
 
-   SE 精确同构撤销(裁决 2026-11-24 W1-06 复核): 「南带地表 r 行表驱动、SE 可
-   精确比」的前提只对**地表层**成立; 南带饰件层(草丛 rand(a,r,8215), 沿边 a
-   随内容 o 平移)在角楔条带上与 small 取不同内容切片——探针实测 small 楔区
-   y25 草丛 16 棵、rand(154,132,8215)=0.987 有草, big 映射位 rand(234,132,8215)
-   =0.407 无草, SE delta big 侧恒多 2 格(草皮多写 2 处: 规则一致、输入切片
-   不同)。与 NW/NE/SW 同原理: 角函数输入=跨带内容切片, T-W1 无内容核平移,
-   精确等价数学不可达(归 T-W1c)。四象限统一「阳性对照 + 象限并集零漏」;
+   SE 精确同构撤销(裁决 2026-11-24 W1-06 复核; 措辞经架构复核③更正): 「南带地表 r 行表驱动、SE 可
+   精确比」的前提只对**地表层**成立; 南带饰件层(草丛 rand(a,r,8215))相位不动——**内容锚定**,
+   滑动的是角楔的读取窗口(**贴边锚定**, 相对内容每档平移 o 格)——探针实测 small 楔区
+   y25 草丛 16 棵、rand(154,132,8215)=0.987 有草, 320² 楔窗对应内容 a=234/232 处
+   rand=0.407/0.378 无草, SE delta「丢两格、得两格」(规则一致、取样窗不同)。与 NW/NE/SW
+   同原理(R2 贴边读内容必不协变): 精确等价对**真实带内容下的角区差集**不可达——这是设计
+   后果不是缺陷, 且与 T-W1c 无关(T-W1c 平移内容核, 不平移带与角); **角函数自身**的精确
+   等价可达, 由 W1-P2 合成纯角夹具补层(见段尾)。四象限统一「阳性对照 + 象限并集零漏」;
    建场规则正确性由带等价 + 160² 快照锁兜底。240²/480² 矩阵曾全绿属散列
-   巧合(映射位恰有草丛挡住同两格), 不构成健全性证据。 */
+   巧合(SE 为「丢两格、得两格」的计数巧合, 非同格挡窗), 不构成健全性证据。 */
 
 for (const open of [false, true]) {
   const state = open ? '强制全开' : '全锁';
@@ -707,6 +708,10 @@ test('W1-07 同源 grep: js/ 产线零带矩形/触发线/门坐标字面量副�
     }
   });
   assert.ok(cornerRanges.length >= 4, '四角函数体定位成功(夹具自检)');
+  /* 豁免面分层(评审建议 W1-P2): 四角函数体豁免只覆盖**比较类 pattern**(带矩形/
+     触发线/门坐标比较字面量); o 权威 pattern(WORLD_W/D - 160 形式)的允许面仅
+     权威区本身——防角函数体内藏 o 公式第二份副本逃检 */
+  const O_PATS = new Set(['WORLD_W\\s*-\\s*160', 'WORLD_D\\s*-\\s*160']);
   const offenders = [];
   for (const file of walk(jsDir)) {
     const rel = path.relative(jsDir, file).replace(/\\/g, '/');
@@ -716,7 +721,7 @@ test('W1-07 同源 grep: js/ 产线零带矩形/触发线/门坐标字面量副�
         if (new RegExp(pat).test(line)) {
           const inAuthority = rel === 'adventure-core.js' &&
               ((i >= authStart && i <= authEnd) ||
-                  cornerRanges.some(([a, b]) => i >= a && i <= b));
+                  (!O_PATS.has(pat) && cornerRanges.some(([a, b]) => i >= a && i <= b)));
           if (!inAuthority) offenders.push(rel + ':' + (i + 1) + ' /' + pat + '/ ' + line.trim().slice(0, 80));
         }
       }
@@ -726,4 +731,104 @@ test('W1-07 同源 grep: js/ 产线零带矩形/触发线/门坐标字面量副�
       '字面量副本须清零(权威区 ' + (authStart + 1) + '..' + (authEnd + 1) + ' 行除外): ' +
       offenders.slice(0, 8).join(' | '));
 });
+
+/* ============ W1-P2 复核落实: 合成纯角夹具(架构方案 §2.8 / 附录 A.6 C·D 段) ============
+   背景(架构复核③, 与 reviewer 结论互证): 真实带内容下四角的角自体写入差集跨尺寸
+   **全不精确相等**——带饰件相位不动(内容锚定), 滑动的是角楔的读取窗口(贴边锚定,
+   相对内容每档平移 o 格), R2「贴边读内容必不协变」是设计后果不是缺陷; 但**角函数
+   自身(帧换算+散列相位)**的精确等价可达, 真实带内容只是没有跨尺寸 oracle。本节
+   合成纯角夹具补这一层: 平地(高度场桩平)+角矩形内指定表面, 不建边缘带, 单跑
+   各角函数, 写入差集按局部坐标跨尺寸逐格比, 断言四角逐格精确相等。
+   与 W1-06 段的结构式口径(阳性对照+象限并集零漏, 真实带内容)并存: 本层抓
+   「角帧算错/角散列吃世界坐标」, 结构层抓「写入丢失/出象限」——架构复核探针
+   实证结构式口径对这两类假想 bug 全绿(160² 下 offX=0, 快照锁同样不红), 故
+   本节附注入自证: 测试内包装 SceneKit.rand(产品代码零改动), 让角散列第一实参
+   吃世界 x, 断言精确口径必红而结构式条件同态仍绿(盲区实证)。 */
+
+function synthCornerRun(sz, spec, bug) {
+  const w = mkSizedWorld({size: sz});
+  const off = (sz - 160) / 2;
+  const offX = 2 * off * spec.ux;
+  const offZ = 2 * off * spec.uz;
+  w.run('advSetEdgeBarriersHidden(false); advHeightAt = function() { return 0; };' +
+      ' world.clear(); advBaseTerrain();');
+  /* 角矩形内清出平地并铺指定表面(顶块/顶下块), 大图侧矩形按角帧平移 */
+  w.run('(() => { for (let x = ' + spec.x1 + '; x <= ' + spec.x2 + '; x++)' +
+      ' for (let z = ' + spec.z1 + '; z <= ' + spec.z2 + '; z++) {' +
+      ' for (let y = ADV_GROUND + 1; y <= ADV_GROUND + 16; y++)' +
+      ' setBlockRaw(x + ' + offX + ', y, z + ' + offZ + ', 0);' +
+      ' setBlockRaw(x + ' + offX + ', ADV_GROUND, z + ' + offZ + ', ' + spec.top + ');' +
+      ' setBlockRaw(x + ' + offX + ', ADV_GROUND - 1, z + ' + offZ + ', ' + spec.below + '); } })()');
+  if (spec.poleRow) {/* SE 专供: 栅栏线三处水格+上方木桩, 触发角函数的栈桩分支 */
+    w.run('[153, 154, 159].forEach(function (z) {' +
+        ' setBlockRaw(157 + ' + offX + ', ADV_GROUND, z + ' + offZ + ', B_WATER);' +
+        ' setBlockRaw(157 + ' + offX + ', ADV_GROUND - 1, z + ' + offZ + ', 8);' +
+        ' setBlockRaw(157 + ' + offX + ', ADV_GROUND + 1, z + ' + offZ + ', 5); })');
+  }
+  if (bug) {/* 假想相位 bug(只活在测试包装层): 角散列第一实参吃世界 x */
+    w.run('globalThis.__r0 = SceneKit.rand; SceneKit.rand = function (a, r, s) {' +
+        ' return __r0(s === 8501 || s === 8506 ? a + ' + offX + ' : a, r, s); };');
+  }
+  const before = w.cells();
+  w.run(spec.fn + '(advEdgeCornerFrame())');
+  const after = w.cells();
+  const m = new Map();
+  for (let i = 0; i < after.length; i++) {
+    if (after[i] === before[i]) continue;
+    const x = i % w.W;
+    const y = Math.floor(i / (w.W * w.D));
+    const z = Math.floor(i / w.W) % w.D;
+    m.set((x - offX) + ',' + y + ',' + (z - offZ), before[i] + '>' + after[i]);
+  }
+  return m;
+}
+
+const SYNTH_CORNERS = [
+  /* 表面选择对齐各角真实读法: NW 读水/泥(冻沼渐变), NE 读雪(融雪楔), SW/SE 读沙 */
+  {fn: 'advEdgeCornerNW', x1: 0, x2: 31, z1: 0, z2: 23, top: 'B_WATER', below: 2, ux: 0, uz: 0},
+  {fn: 'advEdgeCornerNE', x1: 128, x2: 159, z1: 0, z2: 23, top: 'B_SNOW', below: 'B_SNOW', ux: 1, uz: 0},
+  {fn: 'advEdgeCornerSW', x1: 0, x2: 31, z1: 128, z2: 159, top: 8, below: 8, ux: 0, uz: 1},
+  {fn: 'advEdgeCornerSE', x1: 128, x2: 159, z1: 128, z2: 159, top: 8, below: 8, ux: 1, uz: 1, poleRow: true},
+];
+
+test('W1-P2 合成纯角夹具(帧换算+散列相位): 四角自身写入跨尺寸逐格精确相等', () => {
+  const problems = [];
+  for (const spec of SYNTH_CORNERS) {
+    const base = synthCornerRun(160, spec, false);
+    assert.ok(base.size > 0, spec.fn + ' 160² 基准写入非空(阳性对照)');
+    for (const sz of [240, 320, 480]) {
+      const m = synthCornerRun(sz, spec, false);
+      let diff = Math.abs(m.size - base.size);
+      for (const [k, v] of base) if (m.get(k) !== v) diff++;
+      if (diff !== 0) {
+        problems.push(spec.fn + ' ' + sz + '² 与 160² 差 ' + diff + ' 格(160²=' +
+            base.size + ', ' + sz + '²=' + m.size + ')');
+      }
+    }
+  }
+  assert.strictEqual(problems.length, 0, '合成纯角精确口径失配: ' + problems.join(' | '));
+});
+
+test('W1-P2 相位注入自证(有牙): 角散列吃世界 x 时精确口径必红而结构式条件同态仍绿', () => {
+  const problems = [];
+  for (const spec of SYNTH_CORNERS.filter((s) => s.ux === 1)) {
+    const base = synthCornerRun(160, spec, false);
+    for (const sz of [240, 320, 480]) {
+      const m = synthCornerRun(sz, spec, true);
+      let diff = Math.abs(m.size - base.size);
+      for (const [k, v] of base) if (m.get(k) !== v) diff++;
+      if (diff === 0) problems.push(spec.fn + ' ' + sz + '² 注入后仍精确相等(合成口径无牙)');
+      /* 结构式条件同态(写入非空且全在角矩形内)=实证结构式口径对相位 bug 盲 */
+      const inRect = [...m.keys()].every((k) => {
+        const [x, , z] = k.split(',').map(Number);
+        return x >= spec.x1 && x <= spec.x2 && z >= spec.z1 && z <= spec.z2;
+      });
+      if (!(m.size > 0 && inRect)) {
+        problems.push(spec.fn + ' ' + sz + '² 结构式条件未保持(预期绿以证盲区): ' + m.size);
+      }
+    }
+  }
+  assert.strictEqual(problems.length, 0, '相位注入自证失配: ' + problems.join(' | '));
+});
+
 
