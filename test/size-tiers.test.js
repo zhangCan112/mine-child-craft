@@ -204,3 +204,91 @@ test('W1c-00 远征三图回程门结构锚: (58,3,N) / (58,155,S) / (154,70,E) 
   assert.deepStrictEqual(w.run('ADV_SWAMP.gate'), {px: 154, pz: 70, face: 'east'},
       '沼泽回程门(东缘)');
 });
+
+/* ============ 段 C: 尺寸档开发开关 + 存档隔离 + 中心常量(W1c-01; 原子卡) ============
+   I9 开关: ?wtSize= 白名单选档、重载生效、无参数路径零变化(蓝本 §4.3)。
+   I1 恒等钉测: PHASE1_CENTER − 64 === ADV_O 四档(恒等式右边是「图心 − 16」,
+   四个固定坐标场地在 160² 的中心是 (64,64), 竞技场才是图心——蓝本 §4.7 勘误)。
+   I10 隔离: 开发档(WT_SIZE !== 160)下 SyncDB 一个缝全部隔离(蓝本 §4.4)——
+   init 不发 fetch 不写镜像键、slot 不注册、get/set/remove 分流内存表;
+   SyncDB.set 本身就直写 localStorage(sync.js set 段), 只换 slot 的 storage
+   不够, 必须连 init 一起旁路。原子理由: 开关先落隔离后落的中间态会把
+   非 160² 坐标的 edits 写进真实存档。
+   红因口径: C1/C3/C4 的 WT_SIZE / PHASE1_CENTER 断言在实现前是 ReferenceError
+   (装具炸, 非断言红, 如实标注); C2 是 AssertionError(解析器缺失, 世界仍 160);
+   C5 是 AssertionError(假 fetch/假 localStorage 记账非空 + 注册键在册)。 */
+
+test('W1c-01 尺寸档开关缺省路径: WT_SIZES 白名单 + WT_SIZE=160 + NCX 派生(I9; 无参数零变化)', () => {
+  const w = mkSizedWorld({size: 160});
+  assert.deepStrictEqual(w.run('WT_SIZES'), [160, 240, 320, 480],
+      '白名单(240 备选档进矩阵, demo 三档 160/320/480 = WT-M-DEMO)');
+  assert.strictEqual(w.run('WT_SIZE'), 160, '无参数取默认档(行为零变化)');
+  assert.strictEqual(w.run('NCX'), 10, '160² NCX=10(派生自 WT_SIZE/CHUNK)');
+  assert.strictEqual(w.run('NCZ'), 10, '160² NCZ=10');
+});
+
+test('W1c-01 入口参数选档: ?wtSize=320 时 WT_SIZE=320 + WORLD_W=320 + NCX=20(重载生效)', () => {
+  const w = mkSizedWorld({size: 320});
+  assert.strictEqual(w.run('WT_SIZE'), 320, '入口参数选档(config 装载期解析)');
+  assert.strictEqual(w.W, 320, 'WORLD_W 随档(四平面装载期一次分配, 重载生效)');
+  assert.strictEqual(w.D, 320, 'WORLD_D 随档');
+  assert.strictEqual(w.run('NCX'), 20, 'NCX = WT_SIZE / CHUNK');
+});
+
+test('W1c-01 非白名单回默认: ?wtSize=200 取 160(白名单外不生效, I9)', () => {
+  const w = mkSizedWorld({size: 200});
+  assert.strictEqual(w.run('WT_SIZE'), 160, '白名单外回默认档(不炸不猜)');
+  assert.strictEqual(w.W, 160, '世界仍是 160²');
+});
+
+test('W1c-01 PHASE1_CENTER 恒等钉测: 中心−64 === ADV_O 四档 + 竞技场中心=图心(I1)', () => {
+  for (const size of [160, 240, 320, 480]) {
+    const w = mkSizedWorld({size});
+    const pc = w.run('PHASE1_CENTER'); /* 实现前 ReferenceError(新接口, 装具炸) */
+    const o = w.run('ADV_O');
+    assert.strictEqual(pc.x - 64, o.x, size + '² 恒等式 x: PHASE1_CENTER ≡ 64 + o');
+    assert.strictEqual(pc.z - 64, o.z, size + '² 恒等式 z: PHASE1_CENTER ≡ 64 + o');
+  }
+  /* 竞技场是真图心(蓝本 §4.7 勘误的对照面); vm mini 手法同段 B(现状绿, 随钉收编) */
+  for (const [wd, want] of [[160, 80], [240, 120], [320, 160], [480, 240]]) {
+    const sandbox = {WORLD_W: wd, WORLD_D: wd, module: {exports: {}}};
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/arena-core.js'), 'utf8'),
+        sandbox, {filename: 'js/arena-core.js'});
+    assert.strictEqual(sandbox.module.exports.ARENA.cx, want, wd + '² 竞技场中心 cx=图心');
+    assert.strictEqual(sandbox.module.exports.ARENA.cz, want, wd + '² 竞技场中心 cz=图心');
+  }
+});
+
+test('W1c-01 开发档存档隔离: 假 fetch 零调用 + 假 localStorage 零写 + slot 不注册 + 内存槽往返(I10)', async () => {
+  const w = mkSizedWorld({size: 320});
+  /* 镜像回填是 fetch resolve 后的 microtask 链; 留出让链走完的窗(实现前才有内容) */
+  await new Promise((r) => setTimeout(r, 25));
+  assert.deepStrictEqual(w.fetchLog(), [],
+      '开发档 SyncDB.init 不发 fetch(镜像获取旁路; 实现前记账含 /id 与 /progress)');
+  assert.deepStrictEqual(w.lsLog().filter((e) => e[0] === 'set'), [],
+      '假 localStorage 零写入(init 不把服务端镜像的每一个键写进 localStorage)');
+  assert.ok(!w.run('SYNC_KEYS').includes('build_world_save'),
+      '开发档 slot 不注册进同步键册(build.js 装载期注册被隔离)');
+  const round = w.run('(() => { const s = SyncDB.slot("wt_probe", {defaults: {n: 0}});' +
+      ' s.save({n: 7}); return {reg: SYNC_KEYS.indexOf("wt_probe") >= 0, load: s.load().n,' +
+      ' got: SyncDB.get("wt_probe")}; })()');
+  assert.strictEqual(round.reg, false, '探针槽同样不注册(一个缝隔离全部槽)');
+  assert.strictEqual(round.load, 7, '内存槽会话内可重放(load=save 往返)');
+  assert.notStrictEqual(round.got, undefined, 'SyncDB.get 分流可达内存表');
+  assert.deepStrictEqual(w.lsLog().filter((e) => e[0] !== 'get'), [],
+      '全程(含探针槽 save)假 localStorage 零写入(SyncDB.set 直写面被分流)');
+});
+
+test('W1c-01 默认档注册制零变化: 160² 下 build_world_save 照常注册(零变化锁)', () => {
+  const w = mkSizedWorld({size: 160});
+  assert.ok(w.run('SYNC_KEYS').includes('build_world_save'),
+      '默认档 slot 注册制原样(build.js 装载期注册不被波及)');
+});
+
+test('W1c-01 装具口径: 160² vm 域无 location(无参数路径同 boot 冒烟环境)', () => {
+  const w = mkSizedWorld({size: 160});
+  assert.strictEqual(w.run('typeof location'), 'undefined',
+      '160² 不注入 location(config 的解析器必须 typeof 守卫)');
+  assert.strictEqual(w.run('typeof localStorage'), 'undefined',
+      '默认档不注入假存档(孩子路径环境同旧)');
+});

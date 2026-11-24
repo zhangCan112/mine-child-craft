@@ -5,14 +5,45 @@
    2026-10 架构治理候选 8 — 怪物种类清单唯一权威, -registry 契约)
 ============================================================ */
 const CHUNK = 16;
-const NCX = 10; const NCZ = 10; /* 2026-10-27 探险地图扩容 8→10(160×160): 走本旋钮
-    即设计预留的扩容通道(世界尺寸可变, 远征图/竞技场/建造全图自动受益)——
-    边缘几何不写死坐标: 默认档(160 基准)逐字节不变, 非默认档由边缘几何权威
-    (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)与内容偏移
-    (js/adventure-core.js advContentOffset)派生 */
+/* ---------- 尺寸档开发开关 (T-W1c W1c-01, spec docs/world-tuning-spec.md §5.7) ----------
+   WT_SIZES 白名单(240 备选档进测试矩阵; demo 三档 160/320/480 = 锚名 WT-M-DEMO) ·
+   WT_SIZE = 开发专属入口 ?wtSize= 选档(白名单取值, 缺省/非法回 160 = 产线默认档)。
+   开发专属: 无 UI 无模式卡, 孩子的 URL 不带参数 → 零可见; 重载生效(四体素平面
+   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。无参数路径行为零变化:
+   WT_SIZE=160 ⇒ NCX=NCZ=10 与旧字面量逐字节一致。解析用正则不用 URLSearchParams
+   (vm 上下文无该全局, 静默回 160 会让测试装具失真); typeof location 守卫 +
+   try/catch 同 IS_TOUCH/DEV 先例(boot 冒烟的 vm 上下文没有 location)。
+   WT_SIZES/WT_SIZE 只喂下方 NCX/NCZ 与 PHASE1_CENTER; 别处要尺寸一律读
+   WORLD_W/WORLD_D(T-W1c 蓝本 §4.3)。 */
+const WT_SIZES = [160, 240, 320, 480];
+const WT_SIZE = (()=>{
+  try {
+    const q = (typeof location !== 'undefined' && location.search) || '';
+    const m = /(?:^|[?&])wtSize=(\d+)/.exec(q);
+    const v = m ? parseInt(m[1], 10) : 160;
+    return WT_SIZES.indexOf(v) >= 0 ? v : 160;
+  } catch (e) {
+    return 160;
+  }
+})();
+const NCX = WT_SIZE / CHUNK; const NCZ = WT_SIZE / CHUNK; /* 2026-10-27 探险地图扩容
+    8→10(160×160): 走本旋钮即设计预留的扩容通道(世界尺寸可变, 远征图/竞技场/
+    建造全图自动受益)——边缘几何不写死坐标: 默认档(160 基准)逐字节不变, 非默认档
+    由边缘几何权威 (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)
+    与内容偏移 (js/adventure-core.js advContentOffset)派生。
+    T-W1c(W1c-01)改派生: NCX/NCZ = WT_SIZE/CHUNK, 随开发开关选档(见上 WT_SIZE) */
 const WORLD_W = NCX * CHUNK;
 const WORLD_D = NCZ * CHUNK;
 const WORLD_H = 48;
+
+/* 一期 128 区中心的落位 (T-W1c W1c-01, 蓝本 §4.7): 固定坐标模式(坦克/数学岛/
+   指挥官/体验馆)建场锚。160² 为 (64, 64) = 图心 − 16——四个固定坐标场地在 160²
+   都以 (64, 64) 为心, 只有竞技场在真图心; 随内容平移 o 恒等于 64 + o, 恒等式
+   是「PHASE1_CENTER − 64 === ADV_O」(恒等钉测守, test/size-tiers.test.js),
+   右边是「图心 − 16」不是图心(蓝本 §4.7 勘误)。本卡只加不接: 消费者在
+   W1c-07(建造)/W1c-08a(数学岛+跳一跳+指挥官)/W1c-08b(坦克)接线——这些文件
+   装载序排在 adventure-core.js 之前, 读不到 ADV_O, 只需要这一个数。 */
+const PHASE1_CENTER = {x: Math.round(WORLD_W / 2) - 16, z: Math.round(WORLD_D / 2) - 16};
 
 /* 触屏环境检测(全游戏唯一口径): 输入路由 / 音效配平 / 渲染降载共用
    — 以前 isTouch/sfxTouch/_coarse 三处各测一次且口径不一, 统一于此

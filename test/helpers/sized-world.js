@@ -4,10 +4,18 @@
    ------------------------------------------------------------
    尺寸参数化的冒险世界 vm 装具：mkSizedWorld({size}) 每次调用新建
    独立 vm context，按 index.html 顺序装载引擎件与冒险系源码。
-   T-W1 阶段尺寸注入 = 源串替换 config.js 的
-   「const NCX = 10; const NCZ = 10;」（断言恰好替换 1 处，手法同
-   docs/world-tuning-deepening-audit.md 附录 A 探针）；T-W1c 的 W1c-01
-   起换给上下文 location.search 走真解析器后，删除本替换。
+   W1c-01 起尺寸注入 = 给上下文 location.search 走 config.js 真解析器
+   （160 不带 location = 无参数路径, 同 boot 冒烟环境；开发档另注入
+   http protocol 让 SyncDB.enabled=true 走真分支）。T-W1 阶段的源串
+   替换 NCX 手法随本迁移删除——审计附录 A 的同款探针在 W1c-01 之后
+   失效, 新探针一律走 location.search。
+   开发档(size !== 160)注入的记账桩（宿主域持数组, w.lsLog()/w.fetchLog()
+   取读, 断言零调用/零写入用）: localStorage = 记账假存档(setItem 记账
+   不落盘——SyncDB.set 本身就直写 localStorage, 隔离验收要能抓到这条
+   直写面); fetch = 记账桩(/id 与 /progress 走真 promise 链, 让 init 的
+   镜像回填路径真实走通, 隔离后才零调用); setTimeout/clearTimeout = 空转
+   (schedule 节流在 vm 域无时钟面, 推送断言归 fetchLog)。
+   默认档(160)一律不注入: location / localStorage / fetch 全缺, 环境同旧。
    require 缓存决定 adventure-core.js 一个 Node 进程只能实例化一个
    尺寸（装载期读 WORLD_W 等常量）——多尺寸断言一律走本装具源码装载。
    跨 vm 域产物一律 JSON 往返或 Buffer 拷贝（conventions §7.1-1）。
@@ -87,17 +95,47 @@ function mkLoadStubs() {
   };
 }
 
+/* W1c-01 开发档注入与记账桩(宿主域持账本; 默认档一律不注入, 环境同旧)。
+   返回 {ctxExtra, lsLog, fetchLog}: ctxExtra 挂进 vm context(装载前);
+   lsLog/fetchLog 是宿主域账本读取器(条目拷贝, 断言零调用/零写入用)。
+   fetch 桩走真 promise 链: /id 供设备号, /progress 供两键镜像——让 init
+   的「服务端镜像的每一个键写进 localStorage」路径真实走通, 隔离实现后
+   该路径整体旁路, 记账恒空即绿。 */
+function mkDevHarness(size) {
+  if (size === 160) {
+    return {ctxExtra: {}, lsLog: () => [], fetchLog: () => []};
+  }
+  const ls = [];
+  const fetches = [];
+  const ctxExtra = {
+    location: {search: '?wtSize=' + size, protocol: 'http:'},
+    localStorage: {
+      setItem: (k, v) => ls.push(['set', k, String(v).length]),
+      getItem: (k) => ls.push(['get', k]) && null,
+      removeItem: (k) => ls.push(['remove', k]),
+    },
+    fetch: (url) => {
+      fetches.push(String(url));
+      if (String(url) === '/id') {
+        return Promise.resolve({json: async () => ({id: 'wt-dev'})});
+      }
+      /* 镜像 blob 两键(非空即可, 形状不进断言——断言的是「零写入」) */
+      return Promise.resolve({ok: true,
+        json: async () => ({backpack_save: '{"v":1}', adventure_world_save: '{"_v":2}'})});
+    },
+    setTimeout: () => 0, /* schedule 节流空转(vm 域无时钟面; 推送归 fetchLog 断言) */
+    clearTimeout: () => {},
+  };
+  return {ctxExtra, lsLog: () => ls.map((e) => e.slice()), fetchLog: () => fetches.slice()};
+}
+
 function mkSizedWorld({size = 160} = {}) {
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}, performance});
   Object.assign(ctx, mkLoadStubs()); /* 装载桩在全部源码装载前挂上(W1c-00) */
+  const dev = mkDevHarness(size); /* 开发档 location + 记账桩(W1c-01; 装载前挂) */
+  Object.assign(ctx, dev.ctxExtra);
   for (const f of FILES) {
-    let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    if (f === 'js/config.js' && size !== 160) {
-      const needle = 'const NCX = 10; const NCZ = 10;';
-      const hits = src.split(needle).length - 1;
-      if (hits !== 1) throw new Error('NCX 注入点计数 ' + hits + ' != 1（config.js 源串已漂移，装具失真）');
-      src = src.replace(needle, 'const NCX = ' + (size / 16) + '; const NCZ = ' + (size / 16) + ';');
-    }
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     vm.runInContext(src, ctx, {filename: f});
   }
   const raw = (s) => vm.runInContext(s, ctx);
@@ -120,6 +158,8 @@ function mkSizedWorld({size = 160} = {}) {
   return {
     W, D, H,
     run,
+    lsLog: dev.lsLog, /* 开发档记账读取器(W1c-01 I10; 默认档恒空) */
+    fetchLog: dev.fetchLog,
     build(sceneId) {
       if (!BUILD_SRC[sceneId]) throw new Error('未知场景 ' + sceneId);
       raw('world.clear();');
