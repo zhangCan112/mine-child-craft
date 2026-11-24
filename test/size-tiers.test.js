@@ -292,3 +292,78 @@ test('W1c-01 装具口径: 160² vm 域无 location(无参数路径同 boot 冒�
   assert.strictEqual(w.run('typeof localStorage'), 'undefined',
       '默认档不注入假存档(孩子路径环境同旧)');
 });
+
+/* ============ 段 D: 家园核平移等价(W1c-02a/02b; 不变量 I2, 蓝本 §4.5(e)) ============
+   核区平移等价 (A): 内容坐标域 [35, 125) × [27, 125) 内逐块逐 y,
+   世界_S(x + o.x, z + o.z) === 世界_160(x, z)。域取法: 内容核 = 内容窗
+   [0,160)² 减 160² 四带足印 = [32,128) × [24,128), 向内收 3 格(带内云杉
+   与树冠半径 2 可越带内缘); 四角矩形自然在域外(角区无跨尺寸精确 oracle,
+   蓝本 §2.8)。02a 锁地表段(只 advBaseTerrain)与矿段(advScatterOres);
+   02b 转全量 advBuildWorld。实现前红因 = AssertionError(地形现状吃世界
+   坐标, 大图域内地形形状不同)。 */
+
+function coreShiftPairAssert(bigSize, label) {
+  const o = (bigSize - 160) / 2;
+  const small = mkSizedWorld({size: 160});
+  small.run('advBaseTerrain(); advScatterOres();');
+  const big = mkSizedWorld({size: bigSize});
+  big.run('advBaseTerrain(); advScatterOres();');
+  const c160 = small.cells();
+  const cBig = big.cells();
+  const D1 = 160; const W1 = 160;
+  const DB = bigSize; const WB = bigSize;
+  let bad = 0; let first = null;
+  for (let x = 35; x < 125; x++) {
+    for (let z = 27; z < 125; z++) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * D1 + z) * W1 + x];
+        const b2 = cBig[(y * DB + z + o) * WB + x + o];
+        if (b1 !== b2) {
+          bad++;
+          if (!first) first = {x, z, y, b160: b1, bBig: b2};
+        }
+      }
+    }
+  }
+  assert.strictEqual(bad, 0, label + ' 核区平移等价失配 ' + bad + ' 格(首失配 内容(' +
+      (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
+      ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
+      ')——地层高度场与矿散布随内容平移协变(蓝本 §4.5(b)(c))');
+  assert.deepStrictEqual(big.oob(), [], bigSize + '² 核区建场越界写哨兵零命中(记账不拦截, 显式断言)');
+}
+
+test('W1c-02a 家园核地表平移等价: advBaseTerrain 后核区 [35,125)×[27,125) 逐块逐 y, 320² === 160² 平移 o(I2 地表段)', () => {
+  /* 只比地表: 矿散布一起跑会把矿差异混进地表段——本条单跑 advBaseTerrain */
+  const o = 80;
+  const small = mkSizedWorld({size: 160});
+  small.run('advBaseTerrain()');
+  const big = mkSizedWorld({size: 320});
+  big.run('advBaseTerrain()');
+  const c160 = small.cells(); const cBig = big.cells();
+  let bad = 0; let first = null;
+  for (let x = 35; x < 125; x++) {
+    for (let z = 27; z < 125; z++) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * 160 + z) * 160 + x];
+        const b2 = cBig[(y * 320 + z + o) * 320 + x + o];
+        if (b1 !== b2) {
+          bad++;
+          if (!first) first = {x, z, y, b160: b1, b320: b2};
+        }
+      }
+    }
+  }
+  assert.strictEqual(bad, 0, '家园核地表平移等价失配 ' + bad + ' 格(首失配 内容(' +
+      (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
+      ' 160²=' + (first ? first.b160 : '-') + ' 320²=' + (first ? first.b320 : '-') +
+      ')——高度场噪声与压平圆须随内容平移协变(蓝本 §4.5(c): 噪声吃内容坐标, 压平圆锚世界坐标)');
+  assert.deepStrictEqual(big.oob(), [], '320² 地表建场越界写哨兵零命中');
+});
+
+test('W1c-02a 矿散布平移等价: advBaseTerrain + advScatterOres 后核区 y 全高, 320² === 160² 平移 o(矿散列内容坐标化)', () => {
+  coreShiftPairAssert(320, '矿散布(320²)');
+});
+
+test('W1c-02a 矿散布平移等价(240² 非对齐偏移): 240² === 160² 平移 o=40(非 16 对齐专打夹紧)', () => {
+  coreShiftPairAssert(240, '矿散布(240²)');
+});

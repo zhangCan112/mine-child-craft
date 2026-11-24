@@ -11,7 +11,11 @@
      散列吃内容坐标, 不传零偏移逐字节旧值); 几何归此, 落位政策(立面包门禁/
      雪根座/散布密度)留调用方; 越界守卫在家族内核(界外格不写, 防平面
      数组回卷污染对侧缘——北带 z=1 冠层事故在案) · rand(确定性散布散列) ·
-     heightAt(确定性高度场, 纯函数不碰 voxel 全局)
+     heightAt(确定性高度场, 纯函数不碰 voxel 全局; 可选 opts.org=噪声原点
+     {x,z}——噪声控制格索引吃内容坐标 (x−org), 压平圆求距与 amp 回调所见的
+     控制格世界坐标按 (ci·16+org) 锚定(flats 表本身仍是世界坐标不随 org
+     平移), amp 回调拿**内容**控制格下标; 不传零偏移逐字节旧值, 树家族
+     org 同款, T-W1c §4.5(c))
    依赖(均经全局名, 调用期解析): voxel.js 的 setBlockRaw/getBlock/hashRand +
      config.js 的 WORLD_W/WORLD_D(树家族守卫读世界尺寸, 与 voxel 同一
      全局词法通道), 加载序: voxel → 本文件 → 使用方
@@ -147,11 +151,17 @@ const SceneKit = {
   /* 确定性高度场: 世界按 16×16 分控制格, 格点值 = rand 散布到 ±amp(amp
      支持每控制格函数)再按压平圆向 base 过渡, 四格点双线性插值后
      Math.round 整格阶梯化。同参同值, 零 Math.random。
-     opts: {salt 哈希盐, amp 幅度 = 数值|(i,j)=>数值(均逐格钳 [0,3]),
-     base 压平基准(钳 [-3,3]), flats 压平圆列表 [{cx,cz,r}]} */
+     opts: {salt 哈希盐, amp 幅度 = 数值|(i,j)=>数值(均逐格钳 [0,3]; i/j 是
+     **内容**控制格下标, 回调要算世界坐标自己加 org), base 压平基准
+     (钳 [-3,3]), flats 压平圆列表 [{cx,cz,r}](世界坐标, 不随 org 平移),
+     org 噪声原点 {x,z} 可选——〔world-tuning·T-W1c〕§4.5(c): 噪声吃内容
+     坐标(控制格索引按 x−org 取), 压平圆求距与 amp 回调所见的控制格
+     世界坐标按 ci·16+org 计(噪声格与压平圆各自在自己的坐标系); 不传
+     org = 零偏移, 数学恒等逐字节旧值(树家族 org 同款可选尾参) */
   heightAt(x, z, opts) {
     const o = opts || {};
     const salt = o.salt || 0;
+    const ox = o.org ? o.org.x : 0; const oz = o.org ? o.org.z : 0;
     /* 幅度界红线 ±3: amp 支持数值或 (i,j)=>数值(每控制格幅度, T5 圈层
        口径), 逐格钳 [0,3], 非法值回落 0。相邻控制值差恒 ≤ 2×3 →
        插值斜率 ≤ 6/16 < 1 → 全图相邻高差 ≤ 1(坡度红线) */
@@ -159,15 +169,16 @@ const SceneKit = {
         o.amp : () => o.amp === undefined ? 3 : o.amp;
     const base = Math.max(-3, Math.min(3, o.base || 0));
     const flats = o.flats || [];
-    const i = Math.floor(x / 16); const j = Math.floor(z / 16);
-    const t = (x - i * 16) / 16; const s = (z - j * 16) / 16;
+    const i = Math.floor((x - ox) / 16); const j = Math.floor((z - oz) / 16);
+    const t = (x - ox - i * 16) / 16; const s = (z - oz - j * 16) / 16;
     /* 格点值: 散布 ±amp; 压平圆心距 ≤r 的格点回落 base, 圆外 16 格
        渐变带线性过渡 —— 平滑全发生在控制值层面, 边缘斜坡由双线性
        天然摊平, 压平区边缘不出 2 格断崖; 多圆逐次混合 = 并集向 base */
     const v = (ci, cj) => {
       const amp = Math.max(0, Math.min(3, ampOf(ci, cj) || 0));
       let out = (SceneKit.rand(ci, cj, salt) * 2 - 1) * amp;
-      const px = ci * 16; const pz = cj * 16;
+      const px = ci * 16 + ox; const pz = cj * 16 + oz; /* 控制格世界坐标: 压平圆
+          表(flats)锚世界坐标不随 org 平移, 求距按世界走(§4.5(c)) */
       for (let k = 0; k < flats.length; k++) {
         const c = flats[k];
         const dx = px - c.cx; const dz = pz - c.cz;

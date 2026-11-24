@@ -85,7 +85,11 @@
       政策纯函数, T7 转正新增: T6 修订 v2 不可挖判据/三向足迹列禁放判据
       ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02);
       W1-02 增方向词版 advEdgeProtectedDir=判据权威, At=同源薄壳)·
-      advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生)+
+      advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生; W1c-02a
+      装载序前置到地图常量段——坐标表先消费)+
+      advShift/advShiftAll/advContentRand(W1c-02a: 坐标表装载期平移派生器
+      ——逐字段显式点名 x/z, 字面量表原位不改名; 核区建场件坐标散列
+      内容坐标化——减 o 还原内容坐标再掷, 160² 恒等)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
@@ -122,18 +126,53 @@
    (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM +
    advContentOffset)——扩容通道预留口径) ---------- */
 const ADV_GROUND = 24; /* 草原表层 y: 下 4 层泥(y20~23), 再下石头到 y0(D5 压缩分层) */
-const ADV_HUT = {x1: 58, x2: 64, z1: 78, z2: 84}; /* 出生小屋: 7×7, 北墙正中门洞 */
-const ADV_SPAWN = {x: 61.5, y: ADV_GROUND + 1, z: 76.5, yaw: 0}; /* 门口两步, 面朝旷野背对小屋 */
-const ADV_LAKE = {cx: 36, cz: 58, r: 7}; /* 湖: 资源圈(T5 圈层重排, 设计稿 §2.4)——挪近小屋, 黏土教学链步行可达; 沙岸+可趟水+湖底黏土 */
-const ADV_PITS = [ /* 露天矿坑: 阶梯漏斗坑(每级 1 格 — 玩家跳跃 1.42 格, 下得去也上得来;
+
+/* ---------- 〔world-tuning·T-W1〕W1-01 内容偏移 o 单一权威(W1c-02a 装载序前置):
+   外扩·居中, 新图边长 S=160·M ⇒ o=(S−160)/2; 160² ⇒ {0,0}。
+   前移说明: 下方坐标表(ADV_HUT..ADV_PUMPKIN_SPOTS_XZ)装载期就要经 advShift
+   消费 ADV_O, 故 o 权威先于坐标表求值; WORLD_W/WORLD_D 是 config.js 全局
+   (装载序先于本文件, vm 装具经 globalThis 注入同理), 前移不改变求值前提;
+   尺寸档是真源, o 永远是派生量不进存档(T-W3 约束 C1) ---------- */
+function advContentOffset(W, D) {/* 内容偏移(格): 外扩·居中, 新图边长 S=160·M ⇒ o=(S−160)/2;
+   160² ⇒ {0,0}; 单一权威: 全仓 WORLD_W−160/WORLD_D−160 只许此处一处(grep 验收) */
+  return {x: (W - 160) / 2, z: (D - 160) / 2};
+}
+const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺寸档是真源,
+   o 永远是派生量不进存档(T-W3 约束 C1) */
+
+/* W1c-02a 表平移与内容散列三件(挨着 o 权威, 蓝本 §4.5(a)(b)):
+   advShift/advShiftAll = 坐标表装载期派生器——返回新对象/新数组, 只给点名的
+   x/z 字段加 ADV_O(y 不动); **逐字段显式是硬要求**: 表里混着 r/size/y/salt/
+   groundY/face/kinds 等非坐标数值, 绝不按「所有数字」扫, 嵌套结构逐层点名。
+   advContentRand = 内容坐标散列(核区建场件专用): 减 o 还原内容坐标再掷,
+   160²(o=0)逐值恒等; 贴边锚定的掷点(带与角)不适用——带等价由帧守着(T-W1) */
+function advShift(obj, xFields, zFields) {
+  const out = Object.assign({}, obj);
+  for (const f of xFields) out[f] = obj[f] + ADV_O.x;
+  for (const f of zFields) out[f] = obj[f] + ADV_O.z;
+  return out;
+}
+function advShiftAll(list, xFields, zFields) {
+  return list.map((obj) => advShift(obj, xFields, zFields));
+}
+function advContentRand(x, z, salt) {
+  return SceneKit.rand(x - ADV_O.x, z - ADV_O.z, salt);
+}
+
+/* 出生小屋: 7×7, 北墙正中门洞——坐标经 advShift 装载期派生(字面量=160 基准, W1c-02a) */
+const ADV_HUT = advShift({x1: 58, x2: 64, z1: 78, z2: 84}, ['x1', 'x2'], ['z1', 'z2']);
+const ADV_SPAWN = advShift({x: 61.5, y: ADV_GROUND + 1, z: 76.5, yaw: 0}, ['x'], ['z']); /* 门口两步, 面朝旷野(y/yaw 不随平移) */
+const ADV_LAKE = advShift({cx: 36, cz: 58, r: 7}, ['cx'], ['cz']); /* 湖: 资源圈(T5 圈层重排, 设计稿 §2.4)——挪近小屋,
+   黏土教学链步行可达; 沙岸+可趟水+湖底黏土 */
+const ADV_PITS = advShiftAll([ /* 露天矿坑: 阶梯漏斗坑(每级 1 格 — 玩家跳跃 1.42 格, 下得去也上得来;
   2026-10-23 实测 2 格级困人), 坑壁矿化做可见性教学; T5 两坑分踞东西矿业圈(探索动线成环) */
   {cx: 100, cz: 52, r: 8, floor: 12, ore: {id: B_COAL_ORE, yLo: 12, yHi: 20, salt: 4101}},
   {cx: 24, cz: 44, r: 9, floor: 10, ore: {id: B_IRON_ORE, yLo: 6, yHi: 16, salt: 4207}},
-];
+], ['cx'], ['cz']); /* 嵌套 ore(id/yLo/yHi/salt)非坐标, 不平移(逐字段显式) */
 /* 山洞: 2 宽台阶隧道 y23→y3, 穴室镶钻; T5 洞口挪北边缘 (62,10), 隧道**向南**深潜
    (原隧道向北 zStart72→zEnd52, 方向反转——穴室 z30 在最深处), 深险圈入口 */
-const ADV_CAVE = {x1: 61, x2: 62, zStart: 10, steps: 20, y0: 23, zEnd: 30};
-const ADV_NESTS = [ /* 怪物巢穴位点(土丘洞穴): 难度序 = 三普通巢距小屋由近到远(设计稿 §2.4 巢穴梯度,
+const ADV_CAVE = advShift({x1: 61, x2: 62, zStart: 10, steps: 20, y0: 23, zEnd: 30}, ['x1', 'x2'], ['zStart', 'zEnd']);
+const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 = 三普通巢距小屋由近到远(设计稿 §2.4 巢穴梯度,
   单测只锁普通巢单调递增——黑巢 2026-11-06 迁西带后难度移交门序, 见下行 den 行);
   kinds=本巢刷怪池(主打种在前, 重复即权重), 节律见巢穴战斗段(T14);
   den:true = 黑巢主巢(docs/den-nest-design.md §2)——地表巨丘+深洞道+巢厅巢之心,
@@ -149,7 +188,7 @@ const ADV_NESTS = [ /* 怪物巢穴位点(土丘洞穴): 难度序 = 三普通�
       离深水带 k13~18 两格外(x21>18), 避高脚木屋(x0~4,z22~26)/铁坑压平圈(24,44),
       丘心 z72 偏北于 home 中轴(z≈81)——从家看得见, 不挡西向观感主轴; 副本难度
       改由「沼泽门=解锁链末环」承担, 不再由距小屋距离梯度承担 */
-];
+], ['x'], ['z']); /* 黑巢落位注释里的带内口径字面量=160 基准沿革留档, 平移后坐标随表走 */
 const ADV_DEN_NEST_DOOR = {x: ADV_NESTS[3].x + 0.5, z: ADV_NESTS[3].z + 7.5}; /* 黑巢洞口外涌出点(夜怪从洞里爬出来的落位,
     敞廊南缘外 2 格——出生即「爬出洞口」观感, 家锚=洞口在壳层挂)。
     派生自 ADV_NESTS[3](单一权威, 不抄第二份坐标)——2026-11-06 副本迁驻西带, 锚随表走 */
@@ -170,15 +209,15 @@ const ADV_TREES = 56; /* 橡树林目标棵数(候选按散列值排序取前 N,
    q16 visit_plaza 触发矩形/植被建场避让照旧消费本矩形; 名字里的 GATE 是
    旧门阵沿革留档(改名将波及 q16 触发/避让/展馆/测试四方, 不值)。
    2026-10-27 用户拍板沿革: 广场东移 8 格(屋墙 x64 → 塔楼 x79) */
-const ADV_GATE_PLAZA = {
+const ADV_GATE_PLAZA = advShift({
   x1: 78, x2: 92, z1: 74, z2: 88,
-};
+}, ['x1', 'x2'], ['z1', 'z2']);
 /* 初始农田(§2.4 核心圈·屋南): 4×3 耕地+熟麦(点亮种子→小麦→面包教学第一环), 西缘 x1-1 列水路(从简) */
-const ADV_FARM = {x1: 59, x2: 62, z1: 86, z2: 88};
+const ADV_FARM = advShift({x1: 59, x2: 62, z1: 86, z2: 88}, ['x1', 'x2'], ['z1', 'z2']);
 /* 畜牧围栏(§2.4 核心圈·屋西): 原木柱角+木板栏一圈 2 高(台阶步进 ≤1.05 的牲畜翻不出,
    孩子踩东侧踏石两级可越), 栏内留草地(四畜在场内, F4 AI 零改动) */
-const ADV_PEN = {x1: 40, x2: 54, z1: 74, z2: 90};
-const ADV_PATH = [ /* 圆石小径(§2.4 原则 2 动线成环): 门口↔广场↔农田 + 2026-10-27
+const ADV_PEN = advShift({x1: 40, x2: 54, z1: 74, z2: 90}, ['x1', 'x2'], ['z1', 'z2']);
+const ADV_PATH = advShiftAll([ /* 圆石小径(§2.4 原则 2 动线成环): 门口↔广场↔农田 + 2026-10-27
    扩容延伸两段(广场→望塔/农田→花田——新元素入环, 方向引导不铺满), 2 宽走廊内
    (x+z) 偶数格间断铺圆石 */
   {x1: 62, x2: 77, z1: 76, z2: 77}, /* 门口段: 北门洞向东接广场西缘(广场东移后同步拉长) */
@@ -186,22 +225,22 @@ const ADV_PATH = [ /* 圆石小径(§2.4 原则 2 动线成环): 门口↔广场
   {x1: 63, x2: 66, z1: 87, z2: 88}, /* 西折段: 屋东南角西折接农田东缘 */
   {x1: 93, x2: 108, z1: 74, z2: 75}, /* 东段: 广场东缘向东指引望塔(矿业圈外侧) */
   {x1: 60, x2: 61, z1: 89, z2: 110}, /* 南段: 农田南缘南下指引花田 */
-];
+], ['x1', 'x2'], ['z1', 'z2']);
 
 /* ---------- 2026-10-27 扩容新增元素(主题五件, 坐标避让既有圈层) ----------
    世界 128→160 后东部/南部新敞出来的草甸, 五个POI 分主题落位:
    松林(东北·针叶林)/望塔(东·登高)/远古石阵(东南·夜景)/花田(南·花海)/
    南池(南·水景)。全部确定性建场(零 Math.random), 盐值 77xx/78xx/79xx 分层
    不踩既有散布; 压平/避让登记见 ADV_FLATS 与 advTreeBlocked */
-const ADV_PINE = {cx: 122, cz: 28, r: 15, n: 14, salt: 7701}; /* 松林: 云杉形针叶林
+const ADV_PINE = advShift({cx: 122, cz: 28, r: 15, n: 14, salt: 7701}, ['cx'], ['cz']); /* 松林: 云杉形针叶林
    (树形与雪原云杉同语言, 自持盐值), 橡树散布避让本圈 */
-const ADV_TOWER = {x: 114, z: 66}; /* 望塔: 7×7 石砖塔(室内红蓝羊毛内旋梯登顶)+顶平台宝箱,
+const ADV_TOWER = advShift({x: 114, z: 66}, ['x'], ['z']); /* 望塔: 7×7 石砖塔(室内红蓝羊毛内旋梯登顶)+顶平台宝箱,
    矿业圈东侧的高点地标 */
-const ADV_STONES = {cx: 126, cz: 106, r: 6, n: 8, salt: 7801}; /* 远古石阵: 苔石列石环 +
+const ADV_STONES = advShift({cx: 126, cz: 106, r: 6, n: 8, salt: 7801}, ['cx'], ['cz']); /* 远古石阵: 苔石列石环 +
    中心灯块基座(夜间发光地标), 深险圈南侧 */
-const ADV_MEADOW = {cx: 72, cz: 126, r: 11, salt: 7901}; /* 花田: 蒲公英/雏菊密铺花海
+const ADV_MEADOW = advShift({cx: 72, cz: 126, r: 11, salt: 7901}, ['cx'], ['cz']); /* 花田: 蒲公英/雏菊密铺花海
    (~四成半列), 家园南侧的目的地 */
-const ADV_POND = {cx: 98, cz: 132, r: 5}; /* 南池: 小水泊(沙岸+沙底), 花田以东的南水景 */
+const ADV_POND = advShift({cx: 98, cz: 132, r: 5}, ['cx'], ['cz']); /* 南池: 小水泊(沙岸+沙底), 花田以东的南水景 */
 
 /* ---------- 圈层高度场(T5, 设计稿 §2.4): SceneKit.heightAt 接入 ----------
    幅度按距小屋距离分环(核心圈 0 → 深险圈 ±3), 结构压平区并集回落 y24;
@@ -236,9 +275,13 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
 ];
 function advHeightAt(x, z) {/* 表面高度偏移(相对 ADV_GROUND): 圈层丘体 + 结构压平并集。
   amp 通道按控制格(16×16 格心)距小屋取圈层幅度; 建场件与树/草丛/花共用的唯一高度权威。
-  末尾 || 0 把 Math.round 负零归一成 +0(strictEqual 语义/档一致性) */
-  return SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: ADV_FLATS,
-    amp: (i, j) => advRingAmp(Math.hypot(i * 16 - ADV_HUT_C.x, j * 16 - ADV_HUT_C.z))}) || 0;
+  末尾 || 0 把 Math.round 负零归一成 +0(strictEqual 语义/档一致性)。
+  〔world-tuning·W1c-02a〕org=ADV_O: 噪声吃内容坐标; amp 回调拿到的是**内容**
+  控制格下标(i/j), 距小屋要换算世界——控制格世界位 = i·16+ADV_O.x, 小屋中心
+  ADV_HUT_C 是平移后的世界坐标表(160² 时 ADV_O 零向量, 数学恒等) */
+  return SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: ADV_FLATS, org: ADV_O,
+    amp: (i, j) => advRingAmp(Math.hypot(
+        i * 16 + ADV_O.x - ADV_HUT_C.x, j * 16 + ADV_O.z - ADV_HUT_C.z))}) || 0;
 }
 
 /* ============================================================
@@ -265,7 +308,7 @@ function advBuildLake() {/* 湖: 水面齐草地 + 沙底 + 黏土层 2~3 格厚
       if (d < L.r - 1.2) {/* 湖心: 水 + 沙底 + 湖底黏土 */
         setBlockRaw(x, ADV_GROUND, z, B_WATER);
         setBlockRaw(x, ADV_GROUND - 1, z, 8);
-        const clayT = 2 + (SceneKit.rand(x, z, 31) > 0.5 ? 1 : 0); /* 2~3 格 */
+        const clayT = 2 + (advContentRand(x, z, 31) > 0.5 ? 1 : 0); /* 2~3 格(黏土掷点吃内容坐标, W1c-02a) */
         for (let y = ADV_GROUND - 2; y > ADV_GROUND - 2 - clayT; y--) setBlockRaw(x, y, z, B_CLAY);
       } else {/* 沙岸 */
         setBlockRaw(x, ADV_GROUND, z, 8);
@@ -275,25 +318,28 @@ function advBuildLake() {/* 湖: 水面齐草地 + 沙底 + 黏土层 2~3 格厚
   }
 }
 
-function advOreCluster(x, y, z, o) {/* 小簇随机游走(每步沿一轴 ±1, 只镶进石头) */
-  const n = o.sizeLo + Math.floor(SceneKit.rand(x, z, o.salt + 2) * (o.sizeHi - o.sizeLo + 1));
+function advOreCluster(x, y, z, o) {/* 小簇随机游走(每步沿一轴 ±1, 只镶进石头)。
+  掷点吃内容坐标(advContentRand, W1c-02a): 种子点内容坐标同格 → 游走轨迹逐值协变 */
+  const n = o.sizeLo + Math.floor(advContentRand(x, z, o.salt + 2) * (o.sizeHi - o.sizeLo + 1));
   let cx = x; let cy = y; let cz = z;
   for (let k = 0; k < n; k++) {
     advTryOre(cx, cy, cz, o.id);
-    const r = SceneKit.rand(x + k * 13, z + k * 7, o.salt + 3 + k);
-    const sgn = SceneKit.rand(x - k * 11, z + k * 17, o.salt + 53 + k) > 0.5 ? 1 : -1;
+    const r = advContentRand(x + k * 13, z + k * 7, o.salt + 3 + k);
+    const sgn = advContentRand(x - k * 11, z + k * 17, o.salt + 53 + k) > 0.5 ? 1 : -1;
     const axis = Math.floor(r * 3);
     if (axis === 0) cx = Math.max(1, Math.min(WORLD_W - 2, cx + sgn));
     else if (axis === 1) cy = Math.max(o.yLo, Math.min(o.yHi, cy + sgn)); /* 钳回矿带 */
     else cz = Math.max(1, Math.min(WORLD_D - 2, cz + sgn));
   }
 }
-function advScatterOres() {/* 种子点散布: 每列按密度掷种子, 深度带内取 y */
+function advScatterOres() {/* 种子点散布: 每列按密度掷种子, 深度带内取 y。
+  掷点吃内容坐标(advContentRand, W1c-02a): 循环走世界格, 散列锚内容格——
+  大图全域铺矿且核区逐列与 160² 平移协变(蓝本 §4.5(b)) */
   for (const o of ADV_ORES) {
     for (let x = 1; x < WORLD_W - 1; x++) {
       for (let z = 1; z < WORLD_D - 1; z++) {
-        if (SceneKit.rand(x, z, o.salt) < 1 - o.p) continue;
-        const y = o.yLo + Math.floor(SceneKit.rand(x, z, o.salt + 1) * (o.yHi - o.yLo + 1));
+        if (advContentRand(x, z, o.salt) < 1 - o.p) continue;
+        const y = o.yLo + Math.floor(advContentRand(x, z, o.salt + 1) * (o.yHi - o.yLo + 1));
         advOreCluster(x, y, z, o);
       }
     }
@@ -318,7 +364,8 @@ function advBuildPit(p) {/* 露天矿坑: 阶梯漏斗坑(每级 1 格深)挖到
       for (let y = p.floor - 2; y <= ADV_GROUND; y++) {
         if (y < p.ore.yLo || y > p.ore.yHi) continue;
         if (getBlock(p.cx + dx, y, p.cz + dz) !== 3) continue;
-        if (SceneKit.rand(p.cx + dx, p.cz + dz, p.ore.salt) < 0.65) continue;
+        if (advContentRand(p.cx + dx, p.cz + dz, p.ore.salt) < 0.65) continue; /* 坑壁矿化掷点吃内容坐标
+            (p.cx 是 advShift 后的世界坐标, W1c-02a: 核区建场件坐标散列内容化) */
         advTryOre(p.cx + dx, y, p.cz + dz, p.ore.id);
       }
     }
@@ -860,14 +907,10 @@ function advEdgeOpenDir(dir) {/* 单一开放判据(〔世界边界·T8〕, 四�
   return advEdgeBarriersHidden || advEdgeDirUnlocked(dir, advEdgeUnlockCounts);
 }
 
-/* ---------- 〔world-tuning·T-W1〕W1-01 边缘几何权威: o 单一权威 + 160 基准表 + 纯几何派生 ---------- */
-
-function advContentOffset(W, D) {/* 内容偏移(格): 外扩·居中, 新图边长 S=160·M ⇒ o=(S−160)/2;
-   160² ⇒ {0,0}; 单一权威: 全仓 WORLD_W−160/WORLD_D−160 只许此处一处(grep 验收) */
-  return {x: (W - 160) / 2, z: (D - 160) / 2};
-}
-const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺寸档是真源,
-   o 永远是派生量不进存档(T-W3 约束 C1) */
+/* ---------- 〔world-tuning·T-W1〕W1-01 边缘几何权威: 160 基准表 + 纯几何派生
+   (o 单一权威 advContentOffset/ADV_O 已前移至文件首地图常量段——W1c-02a 坐标表
+   装载期派生要先消费 ADV_O; 本段经调用期解析照常引用, 同源 grep 允许面仍从
+   ADV_EDGE_BASE 声明起算) ---------- */
 
 /* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
    只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
@@ -2500,12 +2543,12 @@ function advDawnSweep(dayTime) {
 const ADV_LIVESTOCK_SPAWN_R = 15; /* 群位离出生点最小距离(设计稿 §4.4: ≥15 格) */
 const ADV_LIVESTOCK_HERD_R = 10; /* 两群彼此最小间距(群位互斥, 不叠群) */
 const ADV_LIVESTOCK_RING_LO = 0.8; const ADV_LIVESTOCK_RING_HI = 1.8; /* 群内散布环带(≤1.8 保证不撞 ±3 避树盒外的树干列) */
-const ADV_LIVESTOCK_HERDS = [ /* 2 群共 10 只(设计稿 §4.4); T5 群位挪进屋西围栏内——
+const ADV_LIVESTOCK_HERDS = advShiftAll([ /* 2 群共 10 只(设计稿 §4.4); T5 群位挪进屋西围栏内——
   栏内可用面 11×13 容不下「全图无偏扫描 + 两群 ≥10」, 群位改显式坐标(距墙 ≥3·
   离出生 ≥15·两群 ≥10, 约束成立由单测对 advLivestockHerdOk 逐点断言) */
   {x: 43, z: 77, kinds: ['cow', 'cow', 'sheep', 'sheep']}, /* 群位 A·栏内北段: 牛×2+羊×2 */
   {x: 46, z: 87, kinds: ['pig', 'pig', 'pig', 'chicken', 'chicken', 'chicken']}, /* 群位 B·栏内南段: 猪×3+鸡×3 */
-];
+], ['x'], ['z']);
 const ADV_HERD_AVOID_R = 2.5; /* 玩家贴近让开距离(设计稿 §4.3: ≤2.5 格) */
 const ADV_HERD_AVOID_MULT = 0.8; /* 让开速度系数(speed×0.8, 缓步) */
 const ADV_HERD_FLEE_T = 3; /* 受击逃窜秒数(设计稿 §4.3: 3 秒) */
@@ -2897,12 +2940,12 @@ function advOreRefillPlan(entries, read) {/* 到期矿位结算分流(纯函数)
    采集时 dayTime 归壳 pumpkinRegen 桶(羊毛长回同款游戏日时钟), 回填只回
    空气位(玩家改建永久优先)。
    ============================================================ */
-const ADV_PUMPKIN_SPOTS_XZ = [ /* 农田东南草地 3 处(拍板②「生长几个」取下限): 几何
+const ADV_PUMPKIN_SPOTS_XZ = advShiftAll([ /* 农田东南草地 3 处(拍板②「生长几个」取下限): 几何
    对位避农田(ADV_FARM)/水路(x58 列)/小径南下段(ADV_PATH[4])/围栏(ADV_PEN)/
    广场(ADV_GATE_PLAZA); y 建场期经 advHeightAt 派生(圈层高度场唯一权威,
    常量点在核心圈幅 0 → y25) */
   {x: 64, z: 90}, {x: 66, z: 91}, {x: 68, z: 92},
-];
+], ['x'], ['z']);
 
 function advPumpkinSpots() {/* 点位清单(单测直触): xz 常量 + advHeightAt 派生种植面
    ——零世界读保持(清单不随玩家改动漂移); i=桶键(稳定下标, 世界档只存它) */
@@ -4162,6 +4205,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_EDGE_NIGHT_POOL, advEdgeThemeAt, advEdgeNightPoolAt, /* 〔世界边界·T11〕过渡带主题夜怪判据 */
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
     advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
+    advShift, advShiftAll, advContentRand, /* W1c-02a 坐标表装载期派生与核区内容坐标散列 */
     advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,

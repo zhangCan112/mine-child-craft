@@ -31,6 +31,15 @@
 - 绿施工(新起 implement-engineer, 只动 js/config.js +41/-8 与 js/sync.js +41/-1): config 落 `WT_SIZES`/`WT_SIZE`(IIFE: typeof location 守卫 + try/catch + 正则解析 `?wtSize=`, 白名单取值, 缺省/非法回 160)、`NCX/NCZ = WT_SIZE / CHUNK` 改派生、`PHASE1_CENTER = {x: Math.round(WORLD_W/2)-16, z: Math.round(WORLD_D/2)-16}`(注释写明恒等式右边是图心 − 16、本卡只加不接); sync 落模块级 `WT_DEV_SYNC`(装载期判定, 在 enabled 语义之外)+ `WT_DEV_STORE` 单例内存表——init 整体旁路(不发 fetch、不写镜像键)、get/set/remove 分流、slot 不注册、push 显式空转; 默认档全部原路径。绿方回执的实现取舍四处(判定提常量/命名自定/miss 取 null 对齐 getItem/slot 注册守卫内联)均语义等价、已核 diff。
 - 验收(红方主亲自): `node --test test/size-tiers.test.js` 20/20; `npm test` 全量 2693 pass / 0 fail / 1 skip(T7 门控)——含 test/edge-geometry.test.js 全矩阵(320²/480² 改由 ?wtSize 驱动)与七场景快照原样绿; `npm run lint` 零错; 160² 快照锁值零漂移; git diff 确认绿方零触碰 test/。
 - 提交号: 见 git log W1c-01 行(随卡入库文件: js/config.js · js/sync.js · test/helpers/sized-world.js · test/size-tiers.test.js · 本记录)。
+- 检查点证据补录(仓外探针 wt1c01-probe.js 实读, 2026-11-24): 开发档 320² —— fetchLog 空(0 次调用)、假 localStorage 全类记账空(0 次, 连 init 的 getItem 都不发生)、SYNC_KEYS.length = 0(build_world_save 未注册)、WT_SIZE = 320 / W = 320 / ADV_O = {x:80, z:80}(o 出入口照常派生); 默认档 160² —— WT_SIZE = 160 / NCX = 10 / ADV_O = {x:0, z:0} / SYNC_KEYS 含 build_world_save(注册制原样) / typeof location === "undefined" / typeof localStorage === "undefined"(无参数路径环境同旧, 隔离逻辑零触发)。
+- 经理检查点回报三项记录项(票级评审单独核, 各补一行): ① 开发档关页收口——sync.js 顶层 pagehide 注册经装具 addEventListener 空转桩承接, 浏览器开发档下该回调走到 SyncDB.push, 其首行 `if (WT_DEV_SYNC) return;` 显式空转, 不触 localStorage 与网络; ② 服务端推送到档——开发档下 push 全路径空转, 服务端推送至多进 WT_DEV_STORE 内存表(实际: init 旁路无镜像, deviceId 恒 null, 无任何服务端数据进入口); ③ 音量偏好直存——js/audio-vol-ui.js 的 localStorage 直写是「这台设备喇叭的事」有意不进 SyncDB(经理盘点确认全仓唯一直写点), 开发档不隔离它属预期行为。
+
+### W1c-02a 家园核·地层与高度场——提交见 git log(随卡入库: js/adventure-core.js · js/scene-kit.js · test/size-tiers.test.js 段 D · test/scene-kit.test.js W1c-02a 段 · 本记录)
+
+- 红证据(红方主自证, 合并 3d5ca42 后): test/size-tiers.test.js 段 D 三红(地表平移等价 320² / 矿散布 320² / 矿散布 240² 非对齐偏移, 全 AssertionError——现状高度场噪声与矿散列吃世界坐标); test/scene-kit.test.js 两红(heightAt org 噪声平移协变 / 压平圆锚世界 + amp 回调内容格)。假红自查: 160² 对 160² 自比零失配(索引公式无误), 320² 地表失配 23776 格为实现真红。
+- 绿施工(新起 implement-engineer, 只动 js/adventure-core.js +132/-52 与 js/scene-kit.js +23/-7): advContentOffset/ADV_O 装载序前移到地图常量段(派生表 ADV_FLATS/ADV_HUT_C 装载期消费 ADV_O 的次序前提; 前移不进同源 grep 允许面, W1-07 实证绿); advShift/advShiftAll(逐字段显式, 嵌套 ore/steps/y0/salt 不平移)与 advContentRand 三件新符号进 exports 手工清单; 17 张坐标表装载期派生(字面量原位); advHeightAt 传 org=ADV_O + amp 回调世界坐标换算(i·16+ADV_O); 核区散列调用点 7 处改 advContentRand(矿种子/y 选取/簇长/游走×2/湖黏土/坑壁矿化), 带与角 fs.rand 零触碰; heightAt 加可选 opts.org(噪声内容坐标/压平圆锚世界/amp 回调内容格/缺省零偏移 IEEE 恒等)。
+- 红方主裁决留痕: 绿方首版为适配红测试「amp 回调终见下标」断言改了 heightAt 四角求值序(a,b,c,d → d,c,b,a)——裁定为**测试缺陷非实现需求**(断言不该依赖求值序), 红方修测试为「收集全部回调下标的集合」(恰 4 次 + 集合 = {(3,4) 格}), 绿方恢复原求值序, 产线 diff 收窄到只剩 org 语义。
+- 验收(红方主亲自): size-tiers + scene-kit 39/39; npm test 全量 2701 pass / 0 fail / 1 skip(T7 门控)——七场景快照、段 A 全部 sha256、edge-geometry 51 条全矩阵、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移(ADV_O 零向量下全部新路径数学恒等); 建场函数体零字面量偏移散写(diff 核过, 唯一 + ADV_O 在派生钦定位)。
 
 ## 待验与检查点
 
