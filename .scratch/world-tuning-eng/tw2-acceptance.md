@@ -138,6 +138,29 @@
   占位态、按下态、面板、行内滚动、z 18)+ js/demo-host.js(#demoPanel 标题/继续/退出、onMenu 开面板、
   update 锁内收、demoSetTouchPlaying 单一 setter 与触屏进场、onKey [ ]、.demo-bookmarks 空容器、
   .demo-aux 挂载点)。红测试头注释里有 css 选择器契约(实现按此命名)。
+
+## W2-03 对账(提交见下)
+
+- 编制恢复: 红方主出红测试(提交 22ef2da), 派 implement-engineer(session ses_df0249e9cffeiCPmRYEvU3eFIT)
+  施工。绿方完成 css(+69)与 js(+90)实现后撞「请控制请求频率」暂停(error 态), 未能自行提交与回报 —
+  盘上实现完整, 由红方主验收后代为收尾提交(实现出自绿方会话, 红方只修测试; 非红绿同作者)。
+- **红方验收时修复红测试两处缺陷**(测试是本岗产物, 该修就修; 均为解析器自身 bug, 非迁就实现):
+  ① maxW 扫描的正则字面量 `[;\\s]` 在字面量里匹配「分号/反斜杠/s」而非空白 — 改 `[;\s]`(decl 的
+  RegExp 构造形态转义正确, 未受影响); ② 锚定自证的合成块写 `bottom: 0px` 不匹配判据 `0[;}]` — 改
+  无单位 `bottom: 0`(CSS 合法)。修复后 7/7 全绿。
+- 绿: test/demo-host-chrome.test.js 7 条全绿(几何锁两视口零重叠 / 层级序 / 版式与视觉语言对 U9 §7.7 /
+  面板与输入姿态 / [ ] 快捷键 / I11 单一写点); 全量 2755 tests / 2754 pass / 0 fail / 1 skip(T7 门控);
+  npm run lint 零错误。
+- 绿方实现亲审(diff 逐行): 面板 #demoPanel(标题「原型 demo · 槽名」/继续/退出 demo, 全 button
+  type=button)、onMenu 首拍藏回 #overlay + 开面板、update 锁内首拍收面板、demoSetTouchPlaying 单一
+  setter + demoBoot 的 if (IS_TOUCH) 进场真化、demoStepTier 边界钳制、.demo-bookmarks 空容器与
+  .demo-aux 挂载点、头注释 interface 同步; 文案逐字核对(继续/退出 demo/未接入/切换失败/原型 demo 全 ✓);
+  改动面 = css/demo-host.css 与 js/demo-host.js 两文件, 零改动清单未触。
+- 变异自证四处, 每处还原前必红且红因 AssertionError: ① onMenu 删 overlay 藏回 → 面板测试「#overlay
+  藏回」红; ② update 删锁内收面板 → 「恢复走动后面板收」红; ③ [ ] 方向对调 → 「] 切到下一档」红;
+  ④ demoSetTouchPlaying 外加第二写点 → I11「写点恰 1 处: 实得 2」红。
+- 纸面几何口径重申: 几何锁全部数字是 CSS 像素的纸面推演(声明解析), 非实机实测; 真实渲染盒(字体宽度/
+  滚动条/Safari 百分比高)归 W2-06 人腿。触屏真机行为(touchPlaying 进场真化)vm 不可证, 归 W2-06 人腿。
 - 偏离 1(WT_DEMO_SRC 清单化)与偏离 2(响亮失败退回正常启动)经理判为接缝内补全, 蓝本文档同步
   (§1.7 E2/§2.3/§2.5/§3.9/§5.3 加 fake-dom 行)由经理转 architect 在 T-W2a 架构轮出替换原文——本票不改蓝本。
   今后约束两条: 蓝本 §5.3 清单之外的既有文件要动先报经理; §3.9 冻结表之外的主线侧全局名不新增。

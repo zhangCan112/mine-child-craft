@@ -11,14 +11,15 @@
      fixedTiers?), requestTier(slotId, tierId), exit()} · DemoMode(mkMode
      门面, id='demo', chrome.score='none', touch=[]) · demoBoot(启动接管,
      赋给 main.js 的 bootOverride) · 内部: demoRenderTiers/demoRenderCaption/
-     demoSetStatus/demoBuildChrome/demoRunInstant/demoRunReload
+     demoSetStatus/demoBuildChrome/demoBuildPanel/demoSetPanel/demoStepTier/
+     demoSetTouchPlaying/demoRunInstant/demoRunReload
    依赖(均经全局名, 调用期解析; 本文件由 main.js 装载器按清单末项注入,
      执行时 js/demo-host-core.js 与 js/demo-record-registry.js 已先求值,
      main.js 已就绪): js/demo-host-core.js 的 DEMO_SLOTS/DemoTiers/DemoUrl ·
      js/config.js 的 WT_DEV_SYNC(响亮失败核) · js/main.js 的 bootOverride/
      overlay/init · js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) ·
      js/world.js 的 loadScene · js/audio.js 的 AudioMixer · js/input.js 的
-     touchPlaying(W2-03 起单一 setter)
+     touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11)
    可测性声明: THREE/DOM 装配, 由 test/demo-host.test.js 经 test/helpers/
      demo-boot.js(vm 全链引导)覆盖; 不进 index.html 默认装载序
    ============================================================ */
@@ -116,11 +117,19 @@ function demoBuildChrome() {
   }
   const caption = document.createElement('div');
   caption.id = 'demoCaption';
+  /* 机位书签条空容器(蓝本 §5.1: 宿主只留位不渲染内容, 书签归子项 — W2-04 接) */
+  const bookmarks = document.createElement('div');
+  bookmarks.className = 'demo-row demo-bookmarks';
   const status = document.createElement('div');
   status.id = 'demoStatus';
+  /* 第 4 行挂载点: 缩略条归 T-W2a(裁定 ⑥), 宿主只留位不渲染不调度 */
+  const aux = document.createElement('div');
+  aux.className = 'demo-aux';
   root.appendChild(rowTiers);
   root.appendChild(caption);
+  root.appendChild(bookmarks);
   root.appendChild(status);
+  root.appendChild(aux);
   document.body.appendChild(root);
   demoRenderTiers();
 }
@@ -189,6 +198,65 @@ function demoRunReload(slotId, provider, decision) {
   location.replace('index.html' + DemoUrl.serialize(next));
 }
 
+/* ---------- 暂停面板(蓝本 §5.6: 底部居中, 占快捷栏位 — demo 无快捷栏;
+   不落左下角 PerfKit HUD 区, 不寄生全屏遮罩 #overlay。轮次开关 / PerfKit
+   开关 / 导出模板是 W2-05 的, 本卡只做标题行 + 继续 + 退出) ---------- */
+
+function demoSetPanel(open) {
+  const panel = document.getElementById('demoPanel');
+  if (panel) panel.style.display = open ? 'flex' : 'none';
+}
+
+function demoBuildPanel() {
+  const panel = document.createElement('div');
+  panel.id = 'demoPanel';
+  const title = document.createElement('div');
+  title.className = 'demo-panel-title';
+  const slot = DEMO_SLOTS.find((s) => s.id === demoCurrentItem) || null;
+  title.textContent = '原型 demo' + (slot ? ' · ' + slot.label : '');
+  const btnResume = document.createElement('button');
+  btnResume.type = 'button';
+  btnResume.textContent = '继续';
+  btnResume.onclick = () => {
+    demoSetPanel(false);
+    requestLock(); /* 全局函数(input.js), 调用期解析 */
+  };
+  const btnExit = document.createElement('button');
+  btnExit.type = 'button';
+  btnExit.textContent = '退出 demo';
+  btnExit.onclick = () => DemoHost.exit();
+  panel.appendChild(title);
+  panel.appendChild(btnResume);
+  panel.appendChild(btnExit);
+  panel.style.display = 'none'; /* 初始藏; 开 = flex(demoSetPanel 单一开关口) */
+  document.body.appendChild(panel);
+}
+
+/* ---------- 触屏姿态(不变量 I11: 唯一 setter, 本文件内写点恰一处) ---------- */
+
+function demoSetTouchPlaying(v) {
+  touchPlaying = v; /* 唯一写点(input.js 顶层 let; 经典脚本跨文件写面) */
+}
+
+/* ---------- 快捷键 [ ](蓝本 §2.6: 作用于当前主变量槽的上一/下一档;
+   无主变量、槽未接入、越界(已是首/末档)都不动 — 与档位条点按同走
+   DemoHost.requestTier, 不碰数字键与 Tab) ---------- */
+
+function demoStepTier(dir) {
+  const slotId = demoCurrentItem;
+  if (!slotId) return;
+  const p = demoTiersRegistry.get(slotId);
+  if (!p) return;
+  const tiers = demoTiersRegistry.tiers(slotId);
+  if (!tiers.length) return;
+  const cur = demoTiersRegistry.current(slotId, demoEffectiveParams()) || p.baseline;
+  const idx = tiers.findIndex((t) => t.id === cur);
+  if (idx < 0) return;
+  const nextIdx = Math.min(tiers.length - 1, Math.max(0, idx + dir));
+  if (tiers[nextIdx].id === cur) return;
+  DemoHost.requestTier(slotId, tiers[nextIdx].id);
+}
+
 /* ---------- 启动接管(蓝本 §2.5 时序; main.js 的 init() 经 bootOverride 调它) ---------- */
 
 function demoBoot() {
@@ -211,13 +279,15 @@ function demoBoot() {
   link.rel = 'stylesheet';
   link.href = 'css/demo-host.css';
   document.head.appendChild(link);
-  /* chrome DOM 建在样式表之后 */
+  /* chrome DOM 建在样式表之后; 暂停面板随 chrome 一起就位 */
   demoBuildChrome();
+  demoBuildPanel();
   /* 访客式直落: 不进 MODES 映射与注册表(boot 冒烟键集等价断言不许加键) */
   MODES.cur = DemoMode;
   MODES.cur.init();
   AudioMixer.setMood('none');
   overlay.style.display = 'none'; /* #overlay 是全屏渐变遮罩, 藏回(体验馆同款) */
+  if (IS_TOUCH) demoSetTouchPlaying(true); /* 触屏进场即真化(体验馆同款); 桌面分支不置 */
   demoCurrentItem = DemoUrl.get(location.search, 'wtItem');
   demoRestorePose(location.search);
   demoStarted = true;
@@ -283,10 +353,22 @@ const DemoMode = mkMode({
     /* 空壳场: 清场后零建筑 — 子项挂载时各自 loadScene 建自己的场 */
     loadScene(function() {});
   },
+  update() {
+    /* 恢复走动(锁内第一拍)面板收 — 单一收口(蓝本 §5.6); locked 是
+       input.js 顶层 let, 经典脚本共享词法环境跨文件读 */
+    if (locked) demoSetPanel(false);
+  },
+  onKey(code) {
+    /* 快捷键 [ ]: 当前主变量槽上一/下一档(蓝本 §2.6; KeyB 由 mkMode
+       默认 uiPause 接管, 数字键与 Tab 不碰 — U9 §7.7 键盘与焦点) */
+    if (code === 'BracketLeft') demoStepTier(-1);
+    else if (code === 'BracketRight') demoStepTier(+1);
+  },
   onMenu() {
     /* 第一件事把 #overlay 藏回 — 它是全屏渐变遮罩, 面板不可寄生在它里面
-       (蓝本 §5.6; 面板本体归 W2-03) */
+       (蓝本 §5.6); 面板本体是独立的 #demoPanel(底部居中, z 18) */
     overlay.style.display = 'none';
+    demoSetPanel(true);
   },
 });
 

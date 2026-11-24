@@ -123,17 +123,19 @@ function demoRowsWithX(css, W) {
 function touchRects(css, W, H) {
   const rects = [];
   /* ⏸📷 共块(top/width/height)+ 各自 right 块 */
-  const pauseCam = findBlocks(css, '#touchPause');
   const pauseTop = needPx(css, '#touchPause', 'top');
   const pauseW = px(decl(findBlocks(css, '#touchPause'), 'width'));
   const pauseH = px(decl(findBlocks(css, '#touchPause'), 'height'));
-  rects.push({name: '⏸', x0: W - needPx(css, '#touchPause', 'right') - pauseW, x1: W - needPx(css, '#touchPause', 'right'),
+  const pauseRight = needPx(css, '#touchPause', 'right');
+  const camRight = needPx(css, '#touchCam', 'right');
+  rects.push({name: '⏸', x0: W - pauseRight - pauseW, x1: W - pauseRight,
     y0: pauseTop, y1: pauseTop + pauseH});
-  rects.push({name: '📷', x0: W - needPx(css, '#touchCam', 'right') - pauseW, x1: W - needPx(css, '#touchCam', 'right'),
+  rects.push({name: '📷', x0: W - camRight - pauseW, x1: W - camRight,
     y0: pauseTop, y1: pauseTop + pauseH});
   /* 小键区: 纵向一列(right 14 / top 76, 键 46px — 横向只占 46px, 纵向保守到底) */
   const topBtnW = px(decl(findBlocks(css, '#touchTop button'), 'width'));
-  rects.push({name: '小键区', x0: W - needPx(css, '#touchTop', 'right') - topBtnW, x1: W - needPx(css, '#touchTop', 'right'),
+  const topRight = needPx(css, '#touchTop', 'right');
+  rects.push({name: '小键区', x0: W - topRight - topBtnW, x1: W - topRight,
     y0: needPx(css, '#touchTop', 'top'), y1: H});
   /* 动作条容器: right/top/bottom + maxW(全部 #touchActs 规则的最大宽度, 不写死) */
   const actsRight = needPx(css, '#touchActs', 'right');
@@ -142,7 +144,7 @@ function touchRects(css, W, H) {
   let maxW = 0;
   for (const b of cssBlocks(css)) {
     if (!b.sel.includes('#touchActs')) continue;
-    const m = /(?:^|[;\\s])width\s*:\s*([\d.]+)px/.exec(b.body);
+    const m = /(?:^|[;\s])width\s*:\s*([\d.]+)px/.exec(b.body);
     if (m) maxW = Math.max(maxW, parseFloat(m[1]));
   }
   if (maxW <= 0) return assert.fail('解析不出动作条任何键宽(maxW 扫描空)');
@@ -262,13 +264,15 @@ test('T6 层级序与显示态: #touchUI 14 < #demoChrome 18 < #overlay 20; #sco
     }
   };
   notBottomAnchored(dc);
-  assert.throws(() => notBottomAnchored(dc + '\n#demoChrome2 { bottom: 0px; left: 0px; }'),
+  assert.throws(() => notBottomAnchored(dc + '\n#demoChrome2 { bottom: 0; left: 0; }'),
       assert.AssertionError, '自证: 锚定判据有牙(合成左下锚块必红)');
   /* 显示态: demo 会话里 #score 与 #hotbar 不显示(mkMode chrome 缺省) */
   const b = bootDemo('?wtDemo=1');
-  assert.strictEqual(b.probe('String(document.getElementById("score").style.display)'), 'none', '#score 不显示');
-  assert.strictEqual(b.probe('String(document.getElementById("hotbar") ? document.getElementById("hotbar").style.display : "absent")'),
-      'none', '#hotbar 不显示(demo 无快捷栏)');
+  const scoreDisplay = b.probe('String(document.getElementById("score").style.display)');
+  assert.strictEqual(scoreDisplay, 'none', '#score 不显示');
+  const hotbarExpr = 'String(document.getElementById("hotbar") ? ' +
+      'document.getElementById("hotbar").style.display : "absent")';
+  assert.strictEqual(b.probe(hotbarExpr), 'none', '#hotbar 不显示(demo 无快捷栏)');
 });
 
 test('T6 版式与视觉语言: 三行 y 14..66/72..94/100..146、宽度预算 744/600/792、视觉值族对 U9 §7.7', () => {
@@ -291,7 +295,8 @@ test('T6 版式与视觉语言: 三行 y 14..66/72..94/100..146、宽度预算 7
   assert.ok(/124\s+252\s+0/.test(needDecl(dc, '#demoChrome .demo-seg-cur', 'border-color')), '选中态 2px 实线绿边');
   assert.strictEqual(needDecl(dc, '#demoChrome .demo-slot-off button', 'border-style'), 'dashed', '占位态虚线框');
   assert.ok(/55%/.test(needDecl(dc, '#demoChrome .demo-slot-off button', 'color')), '占位态字 55% 白');
-  assert.ok(/translateY\(1px\)/.test(needDecl(dc, '#demoChrome .demo-slot button:active', 'transform') || ''), '按下态整钮下沉 1px');
+  const activeTransform = needDecl(dc, '#demoChrome .demo-slot button:active', 'transform');
+  assert.ok(/translateY\(1px\)/.test(activeTransform || ''), '按下态整钮下沉 1px');
   /* 行内超宽横向滚动 */
   assert.ok(/auto/.test(needDecl(dc, '#demoChrome .demo-row', 'overflow-x')), '行内超宽横向滚动');
   assert.strictEqual(needDecl(dc, '#demoChrome .demo-row', 'white-space'), 'nowrap', '不换行不缩字');
@@ -305,10 +310,12 @@ test('W2-03 面板: Esc 等价与 B 键都开面板且把 #overlay 藏回; 面�
   b.run('esc.js', 'Input.onLockChange(false);');
   assert.strictEqual(b.probe('String(document.getElementById("overlay").style.display)'), 'none',
       '#overlay 藏回(全屏渐变遮罩不可寄生)');
-  assert.strictEqual(b.probe('String(document.getElementById("demoPanel").style.display)'), 'flex', '面板开');
+  const panelExpr = 'String(document.getElementById("demoPanel").style.display)';
+  assert.strictEqual(b.probe(panelExpr), 'flex', '面板开');
   const panelBtns = b.probe('(function(){ var p = document.getElementById("demoPanel"); var out = []; ' +
       '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
-      'if (k[i].tag === "button") out.push({t: String(k[i].textContent || ""), type: String(k[i].type || "")}); walk(k[i]); } })(p); return out; })()');
+      'if (k[i].tag === "button") { out.push({t: String(k[i].textContent || ""), ' +
+      'type: String(k[i].type || "")}); } walk(k[i]); } })(p); return out; })()');
   assert.ok(panelBtns.length >= 2, '面板至少两枚按钮(继续/退出): ' + panelBtns.length);
   for (const btn of panelBtns) {
     assert.strictEqual(btn.type, 'button', '可操作件都是 button type=button(焦点可达)');
@@ -320,13 +327,13 @@ test('W2-03 面板: Esc 等价与 B 键都开面板且把 #overlay 藏回; 面�
   assert.ok(b.probe('document.getElementById("demoChrome") !== null'), '面板开着时 chrome 在位');
   /* 恢复走动(锁内第一次 update)面板收 */
   b.run('lock-and-update.js', 'locked = true; MODES.cur.update(1);');
-  assert.strictEqual(b.probe('String(document.getElementById("demoPanel").style.display)'), 'none',
-      '恢复走动后面板收(单一收口: update 首拍)');
+  assert.strictEqual(b.probe(panelExpr), 'none', '恢复走动后面板收(单一收口: update 首拍)');
   /* B 键(uiPause → 解锁回调)同样开面板 */
   const b2 = bootDemo('?wtDemo=1');
   b2.run('bkey.js', 'MODES.cur.onKey("KeyB");');
-  assert.strictEqual(b2.probe('String(document.getElementById("demoPanel").style.display)'), 'flex', 'B 键开面板(经 uiPause)');
-  assert.strictEqual(b2.probe('String(document.getElementById("overlay").style.display)'), 'none', 'B 键同样把 #overlay 藏回');
+  assert.strictEqual(b2.probe(panelExpr), 'flex', 'B 键开面板(经 uiPause)');
+  assert.strictEqual(b2.probe('String(document.getElementById("overlay").style.display)'), 'none',
+      'B 键同样把 #overlay 藏回');
 });
 
 test('W2-03 快捷键 [ ]: 作用于当前主变量槽上一/下一档; 无主变量/未接入槽不动', () => {
