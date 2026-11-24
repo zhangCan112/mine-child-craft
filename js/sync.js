@@ -108,8 +108,14 @@ const SyncDB = {
   /* 存档槽: 声明即得 load/save/reset (逻辑在 js/save-slot.js, 纯函数可单测)
      创建即注册进 SYNC_KEYS(加载期顶层调用, 先于服务器镜像到达, 无回填竞态) */
   slot(key, schema) {
-    /* 开发档不注册(不进 SYNC_KEYS 册): 镜像回填与推送已旁路, 注册无消费,
-       不注册让隔离可被 SYNC_KEYS 直接观察(默认档注册制原样) */
+    /* 开发档 slot 不注册: 经 slot 的 8 个存档键不进 SYNC_KEYS 册, 隔离可被
+       SYNC_KEYS 直接观察(默认档注册制原样)。口径注(T-W2 全链装载实测,
+       两版探针互证): js/daily-budget.js 与 js/camp-rotation-core.js 直调
+       registerSyncKeys 的 3 键(daily_budget_save/play_extra_save/
+       camp_rotation_save)开发档下仍登记——它们不经 slot, 本注不覆盖;
+       init 旁路后 SYNC_KEYS 在开发档无消费方(回填/补传不跑), 3 键纯登记,
+       其数据读写走 get/set 内存表, 零 localStorage 写、零网络(boot 口径
+       全链实测: 假 localStorage 写 0 条、假 fetch 0 条)。 */
     if (!WT_DEV_SYNC) registerSyncKeys(key);
     return mkSaveSlot(
         {get: (k)=>this.get(k), set: (k, v)=>this.set(k, v), remove: (k)=>this.remove(k)},
