@@ -41,6 +41,12 @@
 - 红方主裁决留痕: 绿方首版为适配红测试「amp 回调终见下标」断言改了 heightAt 四角求值序(a,b,c,d → d,c,b,a)——裁定为**测试缺陷非实现需求**(断言不该依赖求值序), 红方修测试为「收集全部回调下标的集合」(恰 4 次 + 集合 = {(3,4) 格}), 绿方恢复原求值序, 产线 diff 收窄到只剩 org 语义。
 - 验收(红方主亲自): size-tiers + scene-kit 39/39; npm test 全量 2701 pass / 0 fail / 1 skip(T7 门控)——七场景快照、段 A 全部 sha256、edge-geometry 51 条全矩阵、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移(ADV_O 零向量下全部新路径数学恒等); 建场函数体零字面量偏移散写(diff 核过, 唯一 + ADV_O 在派生钦定位)。
 
+### W1c-02b 家园核·结构段与植被——提交见 git log(随卡入库: js/adventure-core.js · js/prefab-kit.js · test/size-tiers.test.js 段 E · test/prefab-kit.test.js W1c-02b 段 · 本记录)
+
+- 红证据(红方主自证, 02a 提交后): test/size-tiers.test.js 段 E 三红(I2 全量 320² / 240² 非对齐 / 480² 步长 7 抽样, AssertionError——植被/树/巢丘掷点现状吃世界坐标); test/prefab-kit.test.js 两红(mound org 平移协变与 org 缺省恒等, 红因 =「未知 v 键 org」守卫 throw——新 v 键未实现的合法新接口红, 如实归类; 首版协变条的红因是红方自错 k.record 不存在, 已修为装具 spySet().rec() + JSON 往返)。
+- 绿施工(新起 implement-engineer, 只动 js/adventure-core.js +61/-22 与 js/prefab-kit.js +13/-4): advInCore 新纯函数([32,128)×[24,128), 进 exports); advTreeSpots 分治(候选循环 advInCore 排除非核格 + 散列 advContentRand——「内容 ∈[2,158)² 减带足印」与 advInCore 域数学恒等, 160² 零过滤, 排序并列键吃世界坐标平移不变保序); 树家族核区两调用点传 org=ADV_O(tree 的 salt 传 undefined 占位保缺省口径 / pine 显式 g.salt+1); advBuildNest 的 place 传 v.org=ADV_O; 黑巢 advBuildDenNest 丘体掷点 5103 改 advContentRand(绿方偏差处置: 该函数无 place 调用——mound 行注释原文「黑巢异形巨丘不属此行」, 经手写循环的掷点内容化等价达成, 裁定收); 核区散列 11 处改 advContentRand(草丛 9101 / 石阵 7801 系 / 松林候选 7701 / 花田 7901 系×2 / 花丛 9201/9202 / 牧场环带 7400/7500 系), 巢避让判据保世界坐标吃平移表不内容化; prefab-kit mound 行 defaults 加 org(未知 v 键守卫按 defaults 键集派生自动放行, 守卫本体零改动), 掷点减 e.org。
+- 验收(红方主亲自): size-tiers + prefab-kit 121/121; npm test 全量 2706 pass / 0 fail / 1 skip——七场景快照、段 A 全部 sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移; diff 全 hunk 核过(带与角 fs.rand 零触碰, maps/dims/scene-kit 零改动)。
+
 ## 待验与检查点
 
 - W1c-01 提交后为**检查点**: 停下回报经理(存档隔离证据、开关缺省证据、装具迁移后 T-W1 全矩阵与七场景原样绿、对蓝本 §4.3/§4.4 的偏离), 放行后才进 02a。

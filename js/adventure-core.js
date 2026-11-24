@@ -90,6 +90,10 @@
       advShift/advShiftAll/advContentRand(W1c-02a: 坐标表装载期平移派生器
       ——逐字段显式点名 x/z, 字面量表原位不改名; 核区建场件坐标散列
       内容坐标化——减 o 还原内容坐标再掷, 160² 恒等)+
+      advInCore(W1c-02b: 内容核格纯几何判据——[32,128)×[24,128),
+      advTreeSpots 候选域分治消费; W1c-03 advNewlandBand 同域)+
+      树家族核区调用点传 org=ADV_O(advPlantTrees 的 tree/advBuildPineGrove
+      的 pine)· mound 调用点传 v.org=ADV_O(advBuildNest)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
@@ -157,6 +161,14 @@ function advShiftAll(list, xFields, zFields) {
 }
 function advContentRand(x, z, salt) {
   return SceneKit.rand(x - ADV_O.x, z - ADV_O.z, salt);
+}
+function advInCore(x, z) {/* 是否内容核格(纯几何, W1c-02b 蓝本 §4.5(b)(d)/§4.6): 内容坐标
+   c = 世界 − ADV_O,c ∈ [32,128)×[24,128) = 160² 内容窗减四带足印的核域;
+   160² 恒等核区, 非默认档把带足印像与新区格挡掉(advTreeSpots 分治消费;
+   W1c-03 advNewlandBand 的 'core' 段与本判据同域) */
+  const cx = x - ADV_O.x;
+  const cz = z - ADV_O.z;
+  return cx >= 32 && cx < 128 && cz >= 24 && cz < 128;
 }
 
 /* 出生小屋: 7×7, 北墙正中门洞——坐标经 advShift 装载期派生(字面量=160 基准, W1c-02a) */
@@ -442,8 +454,9 @@ function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地, 北门�
 
 function advBuildNest(n) {/* 怪物巢穴: 苔石点缀的土丘 + 朝南洞口(刷怪归 T14)。
     2026-11-12 P1 薄壳化: 形与掷点判据归 PrefabKit 'mound' 行(签名/调用点
-    不动; 盐 5101 显式传保现值——三图口径缺省 5102) */
-  PrefabKit.place('mound', n.x, ADV_GROUND, n.z, {top: 2, rock: 14, salt: 5101});
+    不动; 盐 5101 显式传保现值——三图口径缺省 5102)。〔world-tuning·T-W1c〕
+    W1c-02b: v.org=ADV_O——丘体掷点吃内容坐标(蓝本 §4.5(b), 160² 恒等) */
+  PrefabKit.place('mound', n.x, ADV_GROUND, n.z, {top: 2, rock: 14, salt: 5101, org: ADV_O});
 }
 
 function advBuildDenNest(n) {/* 黑巢主巢(den-nest-design §2): 黑石巨丘(r5, 黑石王冠——
@@ -459,8 +472,9 @@ function advBuildDenNest(n) {/* 黑巢主巢(den-nest-design §2): 黑石巨丘(
       if (d > 5) continue;
       const h = d < 1.2 ? 5 : (d < 2.4 ? 4 : (d < 3.6 ? 3 : 2));
       for (let y = ADV_GROUND + 1; y <= ADV_GROUND + h; y++) {
-        const r = SceneKit.rand(n.x + dx, n.z + dz + y * 131, 5103); /* y 入盐: 逐格掷点,
-            旧版整列同 id 的「黑柱串」观感消除 */
+        const r = advContentRand(n.x + dx, n.z + dz + y * 131, 5103); /* y 入盐: 逐格掷点,
+            旧版整列同 id 的「黑柱串」观感消除; W1c-02b 掷点吃内容坐标——n 为平移后
+            世界坐标表, 减 o 即还原内容锚(160² 恒等) */
         /* 黑曜石斑(挖不得的黑石质感=危险预告)+苔石+石芯, 纵向渐变: 丘冠(d<1.2)
            黑曜石为主=黑石王冠(中心柱整柱黑——峰顶任何角度读黑), 丘身石芯+苔石斑+
            偶黑曜石(原版比例 72/16/12), 丘裙只石苔——黑块不再撒到草皮边; 不用煤矿:
@@ -595,12 +609,19 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
 }
 function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): 候选按散列值排序取
   前 ADV_TREES——纯函数零世界读; F4 牧场群位避树复用同一清单(设计稿 §4.4 的
-  「重进完全复现」要求清单不随玩家改动漂移, 故不走 getBlock) */
+  「重进完全复现」要求清单不随玩家改动漂移, 故不走 getBlock)。
+  〔world-tuning·T-W1c〕W1c-02b 候选域分治(蓝本 §4.5(d)): 核格判据 advInCore——
+  内容坐标 ∈ [2,158)² 且不在 160² 带足印, 恰是 160² 的候选域(带排除已由
+  advTreeBlocked 首行承担, 160² 恒等); 散列吃内容坐标(advContentRand)。
+  非默认档候选世界坐标全体 = 160² 候选域 + o, 散列值逐格相同、并列打破键
+  (a.x − b.x)/(a.z − b.z) 平移不变仍保序——前 N 棵 = 160² 的逐棵平移像。
+  新区暂不进全局排序(密度分支归 W1c-03) */
   const cands = [];
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advTreeBlocked(x, z)) continue;
-      const r = SceneKit.rand(x, z, 7001);
+      if (!advInCore(x, z)) continue; /* W1c-02b 分治: 非核格排除出全局排序 */
+      const r = advContentRand(x, z, 7001);
       if (r > 0.995) cands.push({x, z, r});
     }
   }
@@ -608,9 +629,11 @@ function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): �
   return cands.slice(0, ADV_TREES);
 }
 function advPlantTrees() {/* 树林 ~40: 落位清单逐棵种(advTreeSpots); 树随高度场
-  扎根本地草皮表面(丘上不悬空, T5 贴地红线) */
+  扎根本地草皮表面(丘上不悬空, T5 贴地红线)。〔world-tuning·T-W1c〕W1c-02b:
+  org=ADV_O——干高散列吃内容坐标(散列原点缝, 蓝本 §4.5(b); 盐传 undefined
+  占位保缺省 hashRand 口径, 160² 恒等) */
   for (const cd of advTreeSpots()) {
-    SceneKit.tree(cd.x, ADV_GROUND + advHeightAt(cd.x, cd.z) + 1, cd.z);
+    SceneKit.tree(cd.x, ADV_GROUND + advHeightAt(cd.x, cd.z) + 1, cd.z, undefined, ADV_O);
   }
 }
 
@@ -620,7 +643,7 @@ function advScatterTufts() {/* 草丛散布(T11 缺口, D7 草丛链): 确定性
   (洞口朝南 y25~26 掏空, 草下真空会被误种进洞口) */
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
-      if (SceneKit.rand(x, z, 9101) < 0.955) continue;
+      if (advContentRand(x, z, 9101) < 0.955) continue; /* W1c-02b 掷点吃内容坐标 */
       let nearNest = false;
       for (const n of ADV_NESTS) {
         if (Math.hypot(x - n.x, z - n.z) < 3) nearNest = true;
@@ -772,7 +795,7 @@ function advBuildStones() {/* 远古石阵: 8 根苔石列柱(石英压顶)围�
     const a = k / s.n * Math.PI * 2;
     const px = s.cx + Math.round(Math.cos(a) * s.r);
     const pz = s.cz + Math.round(Math.sin(a) * s.r);
-    const h = SceneKit.rand(px, pz, s.salt + 2) > 0.5 ? 3 : 2;
+    const h = advContentRand(px, pz, s.salt + 2) > 0.5 ? 3 : 2; /* W1c-02b 掷点吃内容坐标 */
     for (let y = ADV_GROUND + 1; y <= ADV_GROUND + h; y++) setBlockRaw(px, y, pz, 14);
     setBlockRaw(px, ADV_GROUND + h + 1, pz, 17); /* 石英压顶 */
   }
@@ -809,13 +832,14 @@ function advBuildPineGrove() {/* 松林: 圈内候选确定性掷点取前 N(空
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (Math.hypot(x - g.cx, z - g.cz) > g.r) continue;
-      const r = SceneKit.rand(x, z, g.salt);
+      const r = advContentRand(x, z, g.salt); /* W1c-02b 掷点吃内容坐标 */
       if (r > 0.96) cands.push({x, z, r}); /* 4% 列候选取前 N——圈小候选池浅, 密度比整图散布调高 */
     }
   }
   cands.sort((a, b) => (a.r - b.r) || (a.x - b.x) || (a.z - b.z));
   for (const cd of cands.slice(0, g.n)) {
-    SceneKit.pine(cd.x, ADV_GROUND + advHeightAt(cd.x, cd.z) + 1, cd.z, g.salt + 1);
+    /* W1c-02b: org=ADV_O——干高散列吃内容坐标(核区以 ADV_O 为原点是对的, 带内才传帧 fs.org) */
+    SceneKit.pine(cd.x, ADV_GROUND + advHeightAt(cd.x, cd.z) + 1, cd.z, g.salt + 1, ADV_O);
   }
 }
 
@@ -827,11 +851,11 @@ function advBuildMeadow() {/* 花田: 蒲公英黄/雏菊白密铺(~四成半列
     for (let dz = -m.r; dz <= m.r; dz++) {
       if (Math.hypot(dx, dz) > m.r) continue;
       const x = m.cx + dx; const z = m.cz + dz;
-      if (SceneKit.rand(x, z, m.salt) < 0.55) continue;
+      if (advContentRand(x, z, m.salt) < 0.55) continue; /* W1c-02b 掷点吃内容坐标 */
       const top = ADV_GROUND + advHeightAt(x, z);
       if (getBlock(x, top, z) !== 1) continue; /* 脚下草皮(沙/水/铺装天然排除) */
       if (getBlock(x, top + 1, z) !== 0) continue; /* 顶上无物 */
-      setBlockRaw(x, top + 1, z, SceneKit.rand(x, z, m.salt + 1) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
+      setBlockRaw(x, top + 1, z, advContentRand(x, z, m.salt + 1) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
     }
   }
 }
@@ -841,13 +865,13 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
   天然排除, 围栏(牧场)不占; 与草丛互不叠格(后跑的一方顶上无物判据吃掉同格) */
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
-      if (SceneKit.rand(x, z, 9201) < 0.98) continue;
+      if (advContentRand(x, z, 9201) < 0.98) continue; /* W1c-02b 掷点吃内容坐标 */
       if (Math.hypot(x - ADV_HUT_C.x, z - ADV_HUT_C.z) > ADV_RING.CORE) continue;
       if (advInRect(x, z, ADV_PEN)) continue;
       const top = ADV_GROUND + advHeightAt(x, z);
       if (getBlock(x, top, z) !== 1) continue;
       if (getBlock(x, top + 1, z) !== 0) continue;
-      setBlockRaw(x, top + 1, z, SceneKit.rand(x, z, 9202) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
+      setBlockRaw(x, top + 1, z, advContentRand(x, z, 9202) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
     }
   }
 }
@@ -2596,9 +2620,9 @@ function advLivestockPlan() {/* 确定性散布清单(设计稿 §4.4, SceneKit.
   let idx = 0;
   advLivestockSpots().forEach((s, herd) => {
     for (const type of ADV_LIVESTOCK_HERDS[herd].kinds) {
-      const a = SceneKit.rand(s.x + idx, s.z - idx, 7400 + idx) * Math.PI * 2;
+      const a = advContentRand(s.x + idx, s.z - idx, 7400 + idx) * Math.PI * 2; /* W1c-02b 掷点吃内容坐标 */
       const rr = ADV_LIVESTOCK_RING_LO +
-          SceneKit.rand(s.x - idx, s.z + idx, 7500 + idx) * (ADV_LIVESTOCK_RING_HI - ADV_LIVESTOCK_RING_LO);
+          advContentRand(s.x - idx, s.z + idx, 7500 + idx) * (ADV_LIVESTOCK_RING_HI - ADV_LIVESTOCK_RING_LO);
       out.push({idx: idx++, type, x: s.x + 0.5 + Math.cos(a) * rr, y: ADV_GROUND + 1,
         z: s.z + 0.5 + Math.sin(a) * rr});
     }
@@ -4206,6 +4230,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
     advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
     advShift, advShiftAll, advContentRand, /* W1c-02a 坐标表装载期派生与核区内容坐标散列 */
+    advInCore, /* W1c-02b 内容核格纯几何判据(树分治消费; W1c-03 分带同域) */
     advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,

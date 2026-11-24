@@ -367,3 +367,53 @@ test('W1c-02a 矿散布平移等价: advBaseTerrain + advScatterOres 后核区 y
 test('W1c-02a 矿散布平移等价(240² 非对齐偏移): 240² === 160² 平移 o=40(非 16 对齐专打夹紧)', () => {
   coreShiftPairAssert(240, '矿散布(240²)');
 });
+
+/* ============ 段 E: 家园核全量平移等价(W1c-02b; 不变量 I2 全量, 蓝本 §4.13) ============
+   advBuildWorld 全量(地层+矿+结构段+植被+巢+牧场+主路)后, 核区平移等价
+   (A) 域逐块逐 y。02b 的实现面: 核区其余坐标散列(草丛 9101/花田 7901 系/
+   花丛 9201 系/石阵 7801 系/牧场环带 74xx/75xx/巢穴丘掷点 5101/5102)改
+   advContentRand; 树家族(advPlantTrees 的 tree、advBuildPineGrove 的 pine)
+   传 org=ADV_O; advTreeSpots 分治(非核格排除出全局排序); prefab-kit mound
+   行可选 v.org。结构段(广场/农田/围栏/塔/小屋/主路)吃平移后的坐标表,
+   02a 已自动跟随——本段红主要兜植被与掷点, 外加游离坐标字面量。
+   红因口径: AssertionError(失配计数 + 首失配坐标)。 */
+
+function coreFullPairAssert(bigSize, label, step) {
+  const o = (bigSize - 160) / 2;
+  const small = mkSizedWorld({size: 160});
+  small.build('home');
+  const big = mkSizedWorld({size: bigSize});
+  big.build('home');
+  const c160 = small.cells();
+  const cBig = big.cells();
+  let bad = 0; let first = null;
+  for (let x = 35; x < 125; x += step) {
+    for (let z = 27; z < 125; z += step) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * 160 + z) * 160 + x];
+        const b2 = cBig[(y * bigSize + z + o) * bigSize + x + o];
+        if (b1 !== b2) {
+          bad++;
+          if (!first) first = {x, z, y, b160: b1, bBig: b2};
+        }
+      }
+    }
+  }
+  assert.strictEqual(bad, 0, label + ' 家园核全量平移等价失配 ' + bad + ' 格(首失配 内容(' +
+      (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
+      ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
+      ')——植被/树/巢丘掷点随内容平移协变(蓝本 §4.5(b)(d))');
+  assert.deepStrictEqual(big.oob(), [], bigSize + '² 全量建场越界写哨兵零命中');
+}
+
+test('W1c-02b 家园核全量平移等价: advBuildWorld 后核区 [35,125)×[27,125) 逐块逐 y, 320² === 160²(I2 全量)', () => {
+  coreFullPairAssert(320, '全量(320²)', 1);
+});
+
+test('W1c-02b 家园核全量平移等价(240² 非对齐偏移): 240² === 160² 平移 o=40(I2 全量)', () => {
+  coreFullPairAssert(240, '全量(240²)', 1);
+});
+
+test('W1c-02b 家园核全量平移等价(480² 抽样): 步长 7 网格 === 160² 平移 o=160(I2 抽样)', () => {
+  coreFullPairAssert(480, '全量(480² 抽样)', 7);
+});
