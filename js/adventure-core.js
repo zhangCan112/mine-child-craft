@@ -820,7 +820,7 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
    落位坐标口径: 带矩形不写死世界坐标——由边缘几何权威(js/adventure-core.js
    ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)按世界尺寸派生: 北=−z 带 d<depth
    全 x · 南=+z 带 d<depth 全 x · 西=−x 带 d<depth 全 z · 东=+x 带(内缘=
-   栅栏线−29, 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
+   栅栏线−east.innerFromFence(表字段, 160²=29), 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
    与旧字面(北 z∈[0,24)/南 z∈[128,160)/西 x∈[0,32)/东 x∈[128,159], 栅栏线
    x157)逐字节一致, 非默认档由内容偏移(js/adventure-core.js advContentOffset)
    派生。
@@ -872,30 +872,31 @@ const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺�
 /* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
    只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
    字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」。
-   〔W1-08 记账〕north/south/west 的 gate.d 与 east 的 padD/signD 自 W1-07 起
-   为非消费字段——如实描述 160² 布局留档, 消费一律走 advEdgeGeom 结构线派生
-   (北/南/西门贴本带内缘, 东门系挂栅栏线); 〔评审补记〕各方 transitD 同为非消费
-   字段(全仓出现均在声明行)——消费走 g.east.transitX 等结构线派生, 字段去留归
-   architect 裁, 本票不删 */
+   〔world-tuning·W1-P2 清表〕非消费字段 11 个已移除(北/南/西的 transitD 与
+   gate.d、东的 depth/transitD/signD/padD/gate.d, architect 裁)——它们是表内
+   第二份副本(北/南/西 gate.d 恒等于 depth−1, 东 gate.d=fenceD+0.5, 东门系
+   常数挂栅栏线), 160² 门系布局值只留
+   test/adventure-core.test.js W1-01 段回归锚夹具 */
 const ADV_EDGE_BASE = {
   north: {
-    depth: 24, transitD: 1, hintD: 18,
-    gate: {d: 23, along: 58},
+    depth: 24, hintD: 18,
+    gate: {along: 58},
     taperFromFence: 13, /* 山脊收势起点 = 栅栏线 − 此值 */
   },
   south: {
-    depth: 32, transitD: 1, hintD: 19,
-    gate: {d: 31, along: 54},
+    depth: 32, hintD: 19,
+    gate: {along: 54},
     ridge: {dLo: 12, dHi: 15}, /* 沙丘脊线离南缘 d 区间 */
   },
   west: {
-    depth: 32, transitD: 1, hintD: 22,
-    gate: {d: 31, along: 70},
+    depth: 32, hintD: 22,
+    gate: {along: 70},
     deep: {dLo: 13, dHi: 18}, /* 迷雾深水带离西缘 d 区间 */
   },
   east: {
-    depth: 32, transitD: 2, fenceD: 2, signD: 3, padD: 5,
-    gate: {d: 2.5, along: 72.5}, /* 门=栅栏线上再退半格(.5 二进制精确) */
+    fenceD: 2,
+    innerFromFence: 29, /* 带内缘 = 栅栏线 − 此值(W1-P2 升表, 原建场字面量) */
+    gate: {along: 72.5}, /* 门沿边内容坐标(px=栅栏线−0.5, .5 二进制精确) */
     openAlong: [74, 75], /* 门口开间(ADV_TOWN_GATE_OPEN_Z 同源, W1-02 改派生别名) */
     wallAlong: {lo: 66, hi: 90}, /* 镇界矮墙中段(ADV_TOWN_WALL_ZONE 同源, W1-02 改派生别名) */
   },
@@ -940,10 +941,8 @@ function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函�
     deep: {x1: bW.deep.dLo, x2: bW.deep.dHi},
   };
   const east = {
-    depth: bE.depth,
-    rect: {x1: fenceX - 29, x2: W - 1, z1: 0, z2: D - 1}, /* 内缘=栅栏线−29(隔离带+栅栏内幅) */
-    /* 〔W1-07〕门系全挂栅栏线: 门=栅栏线上再退半格, 门墩/门楼=离栅栏线 3/1 格
-       (原表 padD/signD 是 fenceD 的派生值, 不再二次锚世界缘) */
+    rect: {x1: fenceX - bE.innerFromFence, x2: W - 1, z1: 0, z2: D - 1}, /* 内缘=栅栏线−innerFromFence */
+    /* 〔W1-07〕门系全挂栅栏线: 门=栅栏线上再退半格, 门墩/门楼=离栅栏线 3/1 格 */
     gate: {px: fenceX - 0.5, pz: bE.gate.along + o.z, face: 'east'},
     fenceX,
     transitX: fenceX, /* 触发线=栅栏线(T-SEAM-02), 开间条件在判据层(W1-02 接线) */

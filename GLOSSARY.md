@@ -447,7 +447,7 @@ _Avoid_: 把触发线画成可见墙（判定面不是渲染体——屏障观�
 
 **边缘几何权威**:
 四方向过渡带全部几何的派生链唯一权威（js/adventure-core.js，world-tuning W1-01 落地；权威本体可逆不立 ADR——docs/world-tuning-spec.md §4.6 #1；o 的消费纪律另立 docs/adr/0023-content-offset-single-authority.md）：**ADV_EDGE_BASE → advEdgeGeom(W, D) → ADV_EDGE_GEOM** 三环——ADV_EDGE_BASE=160 基准权威表（d=离外缘格数重锚恒定、along=沿边内容坐标重锚 +o，只收跨消费者量）· advEdgeGeom=纯几何派生（带矩形/触发线/门系全由本向结构量派生：east 门系挂栅栏线、北/南/西门贴带内缘，基准表任一常量变异三者同移，同源变异测试钉死）· ADV_EDGE_GEOM=装载期一次求值常量（homeGates 门表派生缝供给端）。配套：advContentOffset/ADV_O（内容偏移 o 单一权威，外扩·居中，S=160·M ⇒ o=(S−160)/2，不落盘）· advEdgeFrame（带建场局部坐标 a=沿边/r=深度行 → 世界坐标换算）· advEdgeCornerFrame（角区深度轴两偏移）· 派生别名 ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE（引用恒等 ADV_EDGE_GEOM.east.openZ/wall）。**默认档（160 基准）逐字节不变；非默认档 (W, D) 由本链与内容偏移派生**——扩容/换档不写死坐标。
-_Avoid_: 在权威表外写第二份边缘坐标字面量（同源变异测试钉「三者同动」）、把 gate.d 与 padD/signD 当活字段读（W1-07 起为非消费字段，消费一律走 advEdgeGeom 结构线派生）、把 o 写进存档（o 永远是派生量——T-W3 约束，见 docs/adr/0023-content-offset-single-authority.md）
+_Avoid_: 在权威表外写第二份边缘坐标字面量（同源变异测试钉「三者同动」）、在权威表里留没人读的派生副本字段（W1-P2 已清表：非消费字段 11 个移除——北/南/西的 transitD 与 gate.d、东的 depth/transitD/signD/padD/gate.d；160² 门系布局值只留回归锚夹具；新字段入表前先对账消费者）、把 o 写进存档（o 永远是派生量——T-W3 约束，见 docs/adr/0023-content-offset-single-authority.md）
 
 **回程门挪边（Return Gate Relocation）**:
 远征图回程门从图心旧位 (58,70) 挪到面向 home 的那条边缘（拍板 8 用户补充，世界边界·T8）：沙漠图北缘 (58,3) / 雪原图南缘 (58,155) / 沼泽图东缘 (154,70)——「home 哪边出、远征图哪边进」的到达语义闭环（home 北缘越线→雪原图南缘门内侧落地）。实现三件：advPortalFrameX（原 advPortalFrame 的 x 平面朝向泛化版，z 缘/x 缘共吃一口）+ ADV_GATE_FACE_* 门面朝向表（advGateAt 门面命中随行数据走）+ advMapArriveAt face 泛化（落点=新缘门内侧 2.5 格面朝图内、所落格可站立）。回程门 to=home 恒亮保留为唯一回家路（拍板 10；远征图回程门与下界门/玩家自放门不动是 T9 边界）。旧位无门体（建场不再落，防双门歧义）。
