@@ -33,6 +33,7 @@
 - 提交号: 见 git log W1c-01 行(随卡入库文件: js/config.js · js/sync.js · test/helpers/sized-world.js · test/size-tiers.test.js · 本记录)。
 - 检查点证据补录(仓外探针 wt1c01-probe.js 实读, 2026-11-24): 开发档 320² —— fetchLog 空(0 次调用)、假 localStorage 全类记账空(0 次, 连 init 的 getItem 都不发生)、SYNC_KEYS.length = 0(build_world_save 未注册)、WT_SIZE = 320 / W = 320 / ADV_O = {x:80, z:80}(o 出入口照常派生); 默认档 160² —— WT_SIZE = 160 / NCX = 10 / ADV_O = {x:0, z:0} / SYNC_KEYS 含 build_world_save(注册制原样) / typeof location === "undefined" / typeof localStorage === "undefined"(无参数路径环境同旧, 隔离逻辑零触发)。
 - 经理检查点回报三项记录项(票级评审单独核, 各补一行): ① 开发档关页收口——sync.js 顶层 pagehide 注册经装具 addEventListener 空转桩承接, 浏览器开发档下该回调走到 SyncDB.push, 其首行 `if (WT_DEV_SYNC) return;` 显式空转, 不触 localStorage 与网络; ② 服务端推送到档——开发档下 push 全路径空转, 服务端推送至多进 WT_DEV_STORE 内存表(实际: init 旁路无镜像, deviceId 恒 null, 无任何服务端数据进入口); ③ 音量偏好直存——js/audio-vol-ui.js 的 localStorage 直写是「这台设备喇叭的事」有意不进 SyncDB(经理盘点确认全仓唯一直写点), 开发档不隔离它属预期行为。
+- **SYNC_KEYS 补证(2026-11-25, 经理令; 两版独立探针互证)**: architect 版(boot.test 口径全链)与我版(index.html 全序全链 + 开发档 http 注入 + 记账桩, 仓外 wt1c03-sync-probe.js)读数一致——开发档 320² 下 SYNC_KEYS = [daily_budget_save, play_extra_save, camp_rotation_save] 共 3 键, 来自 js/daily-budget.js 与 js/camp-rotation-core.js 的 registerSyncKeys 直调(不经 slot, 各一处, 源锚实读)。我检查点报的「SYNC_KEYS.length = 0」是 sized-world 装具子集口径(装具 FILES 不含 daily-budget/camp-rotation/main, 只覆盖经 slot 的 8 键), 不是产线行为错误, 但表述只对 slot 键成立——已按经理令修正 sync.js slot 注释(零行为, 随 03 提交带上)。3 键在开发档: SYNC_KEYS 无消费方(init 旁路, 回填/补传不跑)纯登记; 数据读写走 SyncDB.get/set 内存表(实测 SyncDB.get('daily_budget_save') 返回 main.js 初始化预算的内存值, camp_rotation_save miss 为 null), 假 localStorage 写 0 条、假 fetch 0 条——零真实存储触碰。默认档对照: SYNC_KEYS = 11(8 slot + 3 直调), 注册制原样。T-W2 宿主复用口径: WT_DEV_STORE 是唯一内存面, 判定面并为一行 `WT_DEV_SYNC = WT_SIZE !== 160 || WT_DEMO` 与本实现语义兼容(直调键的登记不受 WT_DEV_SYNC 影响, 属同步基建非档数据)。
 
 ### W1c-02a 家园核·地层与高度场——提交见 git log(随卡入库: js/adventure-core.js · js/scene-kit.js · test/size-tiers.test.js 段 D · test/scene-kit.test.js W1c-02a 段 · 本记录)
 
@@ -47,7 +48,19 @@
 - 绿施工(新起 implement-engineer, 只动 js/adventure-core.js +61/-22 与 js/prefab-kit.js +13/-4): advInCore 新纯函数([32,128)×[24,128), 进 exports); advTreeSpots 分治(候选循环 advInCore 排除非核格 + 散列 advContentRand——「内容 ∈[2,158)² 减带足印」与 advInCore 域数学恒等, 160² 零过滤, 排序并列键吃世界坐标平移不变保序); 树家族核区两调用点传 org=ADV_O(tree 的 salt 传 undefined 占位保缺省口径 / pine 显式 g.salt+1); advBuildNest 的 place 传 v.org=ADV_O; 黑巢 advBuildDenNest 丘体掷点 5103 改 advContentRand(绿方偏差处置: 该函数无 place 调用——mound 行注释原文「黑巢异形巨丘不属此行」, 经手写循环的掷点内容化等价达成, 裁定收); 核区散列 11 处改 advContentRand(草丛 9101 / 石阵 7801 系 / 松林候选 7701 / 花田 7901 系×2 / 花丛 9201/9202 / 牧场环带 7400/7500 系), 巢避让判据保世界坐标吃平移表不内容化; prefab-kit mound 行 defaults 加 org(未知 v 键守卫按 defaults 键集派生自动放行, 守卫本体零改动), 掷点减 e.org。
 - 验收(红方主亲自): size-tiers + prefab-kit 121/121; npm test 全量 2706 pass / 0 fail / 1 skip——七场景快照、段 A 全部 sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移; diff 全 hunk 核过(带与角 fs.rand 零触碰, maps/dims/scene-kit 零改动)。
 
+### W1c-03 分带 + 参数槽 + 地形屏障(原子卡)——提交见 git log(随卡入库: js/adventure-core.js · test/size-tiers.test.js 段 F · 本记录)
+
+- 红证据(红方主自证, 02b 提交后): test/size-tiers.test.js 段 F 五红(参数槽键集 ReferenceError / 槽引用缺失 / 新区树数 0 / 草丛花比值 ≈1 / 屏障 ReferenceError)。红方口径修正两次留痕: ① 槽值守门首版泛匹配浮点字面量撞既有矿密度数值(0.003×3 处), 改「消费点引槽 + 消费行无数值」口径; ② 绿方暂停窗口实证三处统计缺陷, 红方裁定皆测试缺陷并修——草丛/花改列顶口径(装饰即列顶)、树改列内含原木(冠盖不住干列)、坡度钉测改 rim 自身序列相邻差 ≤ 1(蓝本红线钉在 rim 公式层 rimW ≥ 2·rimH; 丘体与 rim 叠加的局部 2 格差是两层各自 ≤1 的自然合成, 观感调优归 W1-3)。
+- **配额暂停插曲(经理调度, 2026-11-24 深夜)**: architect 关键路径优先, 绿方安全收口(产线零开工)约数小时, 恢复后从实现步骤直接续跑——收口纪律与断点留痕按派令第六节执行。
+- 绿施工(续用原绿方会话, 只动 js/adventure-core.js +144/-10): ADV_NEWLAND 槽(蓝本样例值, 注释「工程线临时样例待 W1-3 回填只改槽值」)、advNewlandBand(切比雪夫格距离, core 复用 advInCore)、advNewlandRim(山脊形 + 门洞走廊先判归零 + 东向 openZ 两行贯穿 + 角侧交叠取 max + core/带内恒零, 缺省 g=ADV_EDGE_GEOM)、advHeightAt 加屏障项、advPlantNewlandTrees(新函数逐格独立概率, 守卫序核→带→7002 引槽→homeGates 3 格→草皮/无物; 不进 advTreeSpots 清单——清单语义 = 核区树, 牧场避让复用; 建场序插核区树后草丛前, 「顶上无物」天然让位)、草丛/花分带路由(三重排除先带后核, 新盐 9401/9402/9403 引槽, 花显式巢 3 格守卫——新区无老路半径守卫且黑巢驻新区西段, 绿方实现取舍已核可), exports 四件同步。
+- 红方一处键错位打回(绿方实证): assertBandRatio 的中文 label 被误用为 zones 键(键为英文 tree/tuft/flower)——修为四参(key + labelZh), 31/31 复跑绿。两卡连续两次测试侧缺陷(01 恒真断言 + 03 键错位), 红方自检流程已加严: 断言消息内的动态值必须来自真实读数(本条 0 与 NaN 的假红因静态文本掩盖)。
+- **同批应修落点(经理预审两项, 各单独成笔)**: ① sync.js slot 注释口径修正 a8948b2(仅注释; 全链两版探针互证结论入注, 防误导 T-W2); ② 隔离测试恒真断言收紧 a9874ab(notStrictEqual undefined → null; 变异自证: 临时让开发档 get 恒返 null 时 18 号转红, 撤销复绿; 提交形态 = 换入法单行成笔, 与段 F 分离)。
+- 验收(红方主亲自): size-tiers 31/31; npm test 全量 2711 pass / 0 fail / 1 skip——七场景快照、段 A 全部 sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移(160² 全域 ⊆ core∪带 → rim 恒 0、新区树零掷点、草丛花路由恒走老路); diff 全 hunk 核过(新盐 7002/9401/9402/9403 无撞段)。
+- 提交号: 见 git log W1c-03 行(随卡入库文件: js/adventure-core.js · test/size-tiers.test.js · 本记录)。
+
 ## 待验与检查点
 
-- W1c-01 提交后为**检查点**: 停下回报经理(存档隔离证据、开关缺省证据、装具迁移后 T-W1 全矩阵与七场景原样绿、对蓝本 §4.3/§4.4 的偏离), 放行后才进 02a。
+- **断点记录(2026-11-24 深夜, 配额暂停窗口)**: W1c-03 红方阶段已完成——test/size-tiers.test.js 段 F 五红自证(键集 ReferenceError / 槽引用缺失 / 新区树数 0 / 草丛花比值 ≈1 / 屏障 ReferenceError)。绿方(ses_df27e38fcffecYB04lUuwiDOsB)已按经理调度令安全收口: 产线零开工(验红与研究完成), 五红维持, 待命。**红方三项口径裁定(绿方暂停前实证的测试缺陷, 已修)**: ① 草丛/花统计改列顶口径(装饰即列顶, above 恒空); ② 树统计改「列内含原木」口径(冠盖不住干列); ③ 坡度钉测改 rim 自身序列相邻差 ≤ 1(蓝本红线钉在 rim 公式层 rimW ≥ 2·rimH; 丘体与 rim 叠加的局部 2 格差是两层各自 ≤1 的自然合成, 观感调优归 W1-3 回填)。修正后五红复跑维持。
+- **恢复动作**: 带原 sessionID(ses_df27e38fcffecYB04lUuwiDOsB)续令绿方从实现步骤直接续跑(其回执自评「可实现性已验证无障碍」) → 红方亲验(size-tiers 31 条 + 全量 + lint + 160² 快照) → 提交 03 → 进 W1c-04(东向主路, 红未写——04 与 03 共用测试文件, 须在 03 提交后写红)。04 之后: 05(开工前核集成分支 tip) → 06a → 06b → 07 → 08a → 08b → 08c → 09。
+- W1c-01 提交后为**检查点**(已过, 经理放行 2026-11-24)。
 - 东门镇界联动复核(T-W1 手玩腿)仍待验(上游 T-W1 验收记录 §5), W1c-04 / 06b / 09 相关腿自动腿先行、手玩并入 PO 一次手玩。

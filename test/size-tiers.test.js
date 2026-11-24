@@ -417,3 +417,138 @@ test('W1c-02b 家园核全量平移等价(240² 非对齐偏移): 240² === 160�
 test('W1c-02b 家园核全量平移等价(480² 抽样): 步长 7 网格 === 160² 平移 o=160(I2 抽样)', () => {
   coreFullPairAssert(480, '全量(480² 抽样)', 7);
 });
+
+/* ============ 段 F: 分带最小生成 + 参数槽 + 地形屏障(W1c-03; 原子卡; I7) ============
+   新区 = 内容核与新边缘带之间的一切(旧带足印平移后并入新区整段落近圈,
+   需求线 2026-11-24 裁定)。近圈(距核矩形 ≤ nearW)保现有密度、远圈稀疏,
+   最外地形屏障(山脊形, 家园图)。参数槽 ADV_NEWLAND 集中一处带默认值
+   (工程线临时样例, W1-3 回填只改槽值)。密度比断言的期望值从槽值现读
+   (run('ADV_NEWLAND.tree.near') 等), 不抄数——回填后测试自适应。
+   统计口径(320²): 统计区 = 世界 [40,280)² 减内容核矩形([112,208)×[104,208))
+   减四新带(北 z<24 / 南 z≥288 / 西 x<32 / 东 x≥288)与角; 格距核矩形的格
+   距离 d ≤ ADV_NEWLAND.nearW → 近圈, 否则远圈。树 = 列顶原木; 草丛/花按
+   方块 id 计数; 密度 = 计数/区面积。160² 无新区(屏障恒 0, 快照锁兜)。
+   红因口径: 键集与屏障条 ReferenceError(新接口); 密度条 AssertionError
+   (新区树数 0 / 近远同密度比值 ≈ 1)。 */
+
+function newlandZones(big) {/* 统计区与近/远圈分类(320²; 与 advNewlandBand 同口径) */
+  const o = 80; const N = big.run('ADV_NEWLAND');
+  const nearW = N.nearW;
+  const cells = big.cells(); const W = 320; const D = 320;
+  const zones = {near: {area: 0, tree: 0, tuft: 0, flower: 0},
+    far: {area: 0, tree: 0, tuft: 0, flower: 0}};
+  const TUFT = big.run('B_GRASS_TUFT'); const FY = big.run('B_FLOWER_Y');
+  const FW = big.run('B_FLOWER_W');
+  const coreX1 = 32 + o; const coreX2 = 128 + o; const coreZ1 = 24 + o; const coreZ2 = 128 + o;
+  for (let x = 40; x < 280; x++) {
+    for (let z = 40; z < 280; z++) {
+      if (z < 24 || z >= 288 || x < 32 || x >= 288) continue; /* 四新带 */
+      if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) continue; /* 内容核 */
+      /* 到核矩形的格距离(同 advNewlandBand 口径) */
+      const dx = Math.max(coreX1 - x, x - (coreX2 - 1), 0);
+      const dz = Math.max(coreZ1 - z, z - (coreZ2 - 1), 0);
+      const d = Math.max(dx, dz);
+      const band = d <= nearW ? zones.near : zones.far;
+      band.area++;
+      /* 列内扫描: 装饰(草丛/花)本身就是列最高块(列顶口径); 树干所在列
+         含原木(冠盖不住干列)——两种代理都比「列顶原木」稳健 */
+      let hasLog = false; let topId = 0;
+      for (let y = 47; y >= 0; y--) {
+        const b = cells[(y * D + z) * W + x];
+        if (!b) continue;
+        if (topId === 0) topId = b;
+        if (b === 5) hasLog = true;
+      }
+      if (hasLog) band.tree++;
+      if (topId === TUFT) band.tuft++;
+      if (topId === FY || topId === FW) band.flower++;
+    }
+  }
+  return zones;
+}
+
+function assertBandRatio(zones, slotPath, key, labelZh) {
+  const w = mkSizedWorld({size: 320});
+  const slot = w.run(slotPath); /* 槽值现读, 不抄数——W1-3 回填后自适应 */
+  const nearD = zones.near[key] / zones.near.area;
+  const farD = zones.far[key] / zones.far.area;
+  const want = slot.near / slot.far;
+  assert.ok(nearD > 0, '新区近圈' + labelZh + '数 > 0(分带生成生效; 实测 ' + zones.near[key] + ')');
+  assert.ok(farD > 0, '新区远圈' + labelZh + '数 > 0(分带生成生效; 实测 ' + zones.far[key] + ')');
+  assert.ok(nearD / farD >= want * 0.6 && nearD / farD <= want * 1.7,
+      labelZh + ' 近圈/远圈密度比 ' + (nearD / farD).toFixed(3) +
+      ' 须与槽值比 ' + want.toFixed(3) + ' 一致(容差 ±40/70%, 统计涨落)');
+}
+
+test('W1c-03 分带参数槽: ADV_NEWLAND 键集与样例值夹具(集中一处; W1-3 回填只改槽值)', () => {
+  const w = mkSizedWorld({size: 320});
+  const N = w.run('ADV_NEWLAND'); /* 实现前 ReferenceError(新接口, 装具炸) */
+  assert.deepStrictEqual(Object.keys(N),
+      ['nearW', 'rimW', 'rimH', 'rimGap', 'tree', 'tuft', 'flower'],
+      '槽键集(近圈进深/屏障宽高/门洞半宽/树/草丛/花)');
+  assert.deepStrictEqual(Object.keys(N.tree), ['near', 'far'], '树槽两档');
+  assert.deepStrictEqual(Object.keys(N.tuft), ['near', 'far'], '草丛槽两档');
+  assert.deepStrictEqual(Object.keys(N.flower), ['near', 'far'], '花槽两档');
+  assert.strictEqual(typeof N.nearW, 'number', 'nearW 进深(格)');
+  assert.strictEqual(typeof N.rimW, 'number', 'rimW 屏障宽(格)');
+  assert.strictEqual(typeof N.rimH, 'number', 'rimH 屏障高(格)');
+  assert.strictEqual(typeof N.rimGap, 'number', 'rimGap 门洞走廊半宽(格)');
+});
+
+test('W1c-03 槽值集中守门: 新区密度消费点一律引槽, 不散落数值字面量(源文本 grep)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/adventure-core.js'), 'utf8');
+  /* 消费点引用形态守门: 新区三个密度分支一律 ADV_NEWLAND.xxx[band] 取值
+     (实现前引用缺失即红; W1-3 回填只改 ADV_NEWLAND 声明处的槽值) */
+  assert.ok(src.indexOf('ADV_NEWLAND.tree[') >= 0, '橡树新区分支引槽(ADV_NEWLAND.tree[band])');
+  assert.ok(src.indexOf('ADV_NEWLAND.tuft[') >= 0, '草丛新区分支引槽');
+  assert.ok(src.indexOf('ADV_NEWLAND.flower[') >= 0, '花新区分支引槽');
+  /* 含槽引用的行内不得再写数值字面量(防「引槽 + 抄数」双写漂移) */
+  for (const line of src.split('\n')) {
+    if (line.indexOf('ADV_NEWLAND.tree[') >= 0 || line.indexOf('ADV_NEWLAND.tuft[') >= 0 ||
+        line.indexOf('ADV_NEWLAND.flower[') >= 0) {
+      assert.ok(!/\b0\.\d+\b/.test(line), '槽消费行混入密度字面量: ' + line.trim());
+    }
+  }
+});
+
+test('W1c-03 新区橡树分带(320²): 树数>0 且近圈/远圈密度比与槽值一致(I7)', () => {
+  const big = mkSizedWorld({size: 320});
+  big.build('home');
+  assert.deepStrictEqual(big.oob(), [], '320² 全量建场越界写哨兵零命中');
+  assertBandRatio(newlandZones(big), 'ADV_NEWLAND.tree', 'tree', '树');
+});
+
+test('W1c-03 新区草丛与花分带(320²): 近圈/远圈密度比与槽值一致(I7)', () => {
+  const big = mkSizedWorld({size: 320});
+  big.build('home');
+  const zones = newlandZones(big);
+  assertBandRatio(zones, 'ADV_NEWLAND.tuft', 'tuft', '草丛');
+  assertBandRatio(zones, 'ADV_NEWLAND.flower', 'flower', '花');
+});
+
+test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 处归零 / 门洞走廊归零 / core 与带内恒零 + 地表坡度 ≤1 行为锁', () => {
+  const big = mkSizedWorld({size: 320});
+  const rim = (x, z) => big.run('advNewlandRim(' + x + ',' + z + ')'); /* 实现前 ReferenceError */
+  const N = big.run('ADV_NEWLAND');
+  /* 北向脊形: 带内缘 z=24, e = z−24 ∈ (0, rimW]; 脊峰 e = rimW/2 */
+  assert.strictEqual(rim(160, 24 + N.rimW / 2), N.rimH, '脊峰(环中部)高度 = rimH');
+  assert.strictEqual(rim(160, 24 + 1), 0, '带内缘处归零(e→0)');
+  assert.strictEqual(rim(160, 24 + N.rimW), 0, 'rimW 处归零(两侧可走, 不在带边界造断崖)');
+  /* 门洞走廊: 四向门沿边 ± rimGap 内归零(homeGates 派生) */
+  const gates = big.run('ADV_HOME_EDGE_GATES');
+  assert.strictEqual(rim(gates.north.px, 24 + 1), 0, '北门走廊内归零');
+  assert.strictEqual(rim(gates.north.px + N.rimGap, 24 + 1), 0, '北门走廊外缘仍归零');
+  /* core 与带内恒零 */
+  assert.strictEqual(rim(160, 160), 0, 'core 内恒零(160² 无新区逐字节不变的结构面)');
+  assert.strictEqual(rim(160, 10), 0, '新带内恒零(带建场件 top 不受屏障影响)');
+  /* 坡度红线钉(rim 自身序列, 蓝本 §4.6 原意): rim 沿采样线相邻差 ≤ 1
+     ——条件 rimW ≥ 2·rimH 锁在 rim 公式层。丘体与 rim 的叠加值允许局部
+     2 格差(两层各自的相邻差各 ≤1, 同向叠加即 2); 观感调优归 W1-3 回填。 */
+  let maxStep = 0;
+  for (let z = 25; z < 104; z++) {
+    const r1 = rim(160, z);
+    const r2 = rim(160, z + 1);
+    maxStep = Math.max(maxStep, Math.abs(r2 - r1));
+  }
+  assert.ok(maxStep <= 1, 'rim 自身序列最大相邻差 ' + maxStep + ' > 1(坡度红线钉 rimW ≥ 2·rimH)');
+});
