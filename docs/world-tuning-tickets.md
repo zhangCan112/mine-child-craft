@@ -470,7 +470,7 @@ PO 批注「先讨论，确定后先出个原型 demo 好让我体验下」（in
 ### 源码挂靠点
 
 开发专属入口与 demo 专属文件（**新建**；命名与落位归实现线，须避开默认装载序）· index.html（默认装载序不改）·
-js/perf-kit.js（PerfKit HUD 位置，只读核对）· js/quality-core.js（DPR 自适应，只读核对）· css/touch.css（触控件占位，
+js/perf-kit.js（PerfKit HUD 位置，只读核对）· js/quality-core.js（DPR 自适应，只读核对）(2026-11-24 勘误,architect 源码实读:quality-core.js 为纯决策核心、不碰渲染器;DPR 自适应施加点 = js/main.js adaptDpr(),宿主早退落此——js/main.js 已在三入口缝清单内,边界不变,仅本挂靠点指正)（2026-11-25 需求线文案，工程线代贴） · css/touch.css（触控件占位，
 只读核对）· server.js（监听地址与端口）· 存档 encode / decode（命名空间隔离落点）· 旁路宿主先例：
 [dev-mode-design.md](dev-mode-design.md)、[showroom-design.md](showroom-design.md)。
 
@@ -537,7 +537,7 @@ PO 的原话是「把方块缩小，这样人物建模的细节还有东西建�
 - [ ] 三档同一人物模型；无任何一档单独提升人物精度。
 - [ ] 走查脚本可在 iPad 5 本机执行并填完记录表；可辨性在 iPad 5 本机看过（U9 的可辨性走查）。
 - [ ] 失真项的口头告知清单写进走查脚本（告知动作的执行归 T-W2d 的 PO 走查）。
-- [ ] 丢弃式三点落实：demo 文件不在默认装载序；主线默认路径 diff 为零；票尾写明删除边 / 转正边。
+- [ ] 丢弃式三点落实：demo 文件不在默认装载序；主线默认路径 diff 为零(行为口径:零可见、零行为变化——与 T-W2 同款;文件 diff 边界清单待本票架构轮定,含人物参数覆盖层落位,定稿后补全——2026-11-24 需求线裁定,措辞工程线代拟)；票尾写明删除边 / 转正边。
 - [ ] `npm test` 全绿 + `npm run lint` 零错误。
 
 ### 源码挂靠点
