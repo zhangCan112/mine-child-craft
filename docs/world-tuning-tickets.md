@@ -1007,6 +1007,8 @@ T-C12）：它是 world-tuning 的终点票——整体验收过、文档与术�
 
 1. 六件入册物内 5 处原路径引用=已知历史引用(不清理)——分布：`.scratch/world-tuning/` 下 interview 1 处、
    mc-alignment-research 2 处、performance-scaling 2 处。
+   追加（2026-11-24 需求线裁定，代贴）：U9 独立小批入册物 1 处——`.scratch/world-tuning/design-lead/u9-brief.md`
+   输入清单表 1 处原路径引用审计报告=已知历史引用(不清理)。
 2. 已漂移的行号引用(config.js:76 等类)一次性收口为「锚名+文件」。
 3. 坦克草海默认档缺地面(东/南各约 32 格,architect 实读数)=现网既有潜伏缺陷,是否修默认档留 PO 后裁。
 4. 走查记录两目录(.scratch/world-tuning/ 与 .scratch/world-tuning-eng/)清单盘点。
