@@ -87,7 +87,7 @@ T-W3 后旧档在新布局下原样重放；T-W4 后孩子进到的就是大地�
 |----|------|------|------|------|
 | T-W0 | 审计报告归位 + spec / tickets / 取舍原则 ADR 同批入册（worktree 闸） | 无 | — | ☑ 已并入（main 5851daf） |
 | T-W1 | 边缘几何权威（审计 A 全量）+ 修 BUG-1 空草地传送 | T-W0 | **A 全量**（本票落槽） | ☐ 待领取 |
-| T-W1b | 玩家数值对齐《我的世界》（实现子边 / PO 复验子边） | T-W0；复验子边另 blocking W1-1 定稿 | 无（D / G 不落槽，见候选清单 O4 / O3） | ☐ 待领取 |
+| T-W1b | 玩家数值对齐《我的世界》（实现子边 / PO 复验子边） | T-W0；复验子边另 blocking W1-1 定稿 | 无（D / G 不落槽，见候选清单 O4 / O3） | ◐ 进行中（实现子边已并入 feat/world-tuning 88168a4；复验子边待 W1-1 定稿） |
 | T-W1c | 外扩·居中机制 + 分带最小生成 + 尺寸档开发开关（默认 M = 1） | T-W0, T-W1 | F 条件槽（钉测落点 > 320² 才评估；本票不落） | ☐ 待领取 |
 | T-W2 | 原型 demo 母票：宿主 + 汇合 | T-W0, U9 定稿在 main | 无 | ☐ 待领取 |
 | T-W2a | demo ① 方块比例三档（丢弃式样例场） | T-W2, T-W1b（含复验子边）, U9 定稿在 main | 无（真 K 与审计 C 归 T-W6，条件 = K≠1） | ☐ 待领取 |
@@ -270,7 +270,7 @@ js/adventure-core.js（边缘几何权威的新家：带矩形 `advEdgeRewrite` 
 
 ## T-W1b 玩家数值对齐《我的世界》（实现子边 / PO 复验子边）
 
-> 标签：`task`｜状态：☐ 待领取｜blocked-by：T-W0（实现子边）；**PO 复验子边另 blocking：W1-1 定稿落盘**
+> 标签：`task`｜状态：◐ 进行中（实现子边已并入 feat/world-tuning 88168a4；复验子边待 W1-1 定稿）｜blocked-by：T-W0（实现子边）；**PO 复验子边另 blocking：W1-1 定稿落盘**
 > （docs/design/ 目录下 `world-tuning-player-alignment-visual-spec.md`，未落盘 = blocking 前置）
 > ｜blocks：T-W2a, T-W2b（两票都取复验后的最终值）
 > 加深建议槽：无（审计 D / G 不落槽，已在候选清单 O4 / O3；PLAYER 单表缝见 spec §4.7-6）。
