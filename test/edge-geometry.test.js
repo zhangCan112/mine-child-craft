@@ -402,4 +402,155 @@ test('W1-05 山脊贴边件(320²): 收势从世界 x=fenceX−13 起——收�
    同世界各跑「带only」与「带+角」两次取差集(角区自己的写入贡献), 差集按
    带局部映射比(NE: x+offX, offX=fenceX−157 · SW: z+(D−160) · SE: 两者 ·
    NW: 恒等)。角区 rand 的内容相位错(如 NE 融雪楔 rand(绝对x,·) 不随栅栏
-   重锚)会直接表现为 delta 失配。 */
+   重锚)会直接表现为 delta 失配。
+
+   SE 精确同构撤销(裁决 2026-11-24 W1-06 复核): 「南带地表 r 行表驱动、SE 可
+   精确比」的前提只对**地表层**成立; 南带饰件层(草丛 rand(a,r,8215), 沿边 a
+   随内容 o 平移)在角楔条带上与 small 取不同内容切片——探针实测 small 楔区
+   y25 草丛 16 棵、rand(154,132,8215)=0.987 有草, big 映射位 rand(234,132,8215)
+   =0.407 无草, SE delta big 侧恒多 2 格(草皮多写 2 处: 规则一致、输入切片
+   不同)。与 NW/NE/SW 同原理: 角函数输入=跨带内容切片, T-W1 无内容核平移,
+   精确等价数学不可达(归 T-W1c)。四象限统一「阳性对照 + 象限并集零漏」;
+   建场规则正确性由带等价 + 160² 快照锁兜底。240²/480² 矩阵曾全绿属散列
+   巧合(映射位恰有草丛挡住同两格), 不构成健全性证据。 */
+
+for (const open of [false, true]) {
+  const state = open ? '强制全开' : '全锁';
+  test('W1-06 西带等价(320², ' + state + '): 带局部坐标逐列逐 y 与 160² 同构(纯带建场)', () => {
+    const pair = bandPair(320, open);
+    /* 排除集(裁决 2026-11-24 W1-06): ①南带全幅足印行 a∈[128,159](small 南带改写
+        覆盖西带列, big 南带已重锚出域——SW 马赛克交互不是西带建场逻辑);
+        ②黑巢圈列 a∈[nest.z±9](黑巢 POI big 侧随内容平移出西带列, 其守卫只在
+        small 侧作用; 数值从 small 域现查不抄副本); ③北带足印行 a∈[0,23]
+        (W1-05 北带地表散列改内容相位后, 西带列 z<24 的北带内容两侧取不同
+        内容切片: small 北带局部 a=0..31 vs big a=−80..−49——与南带足印完全
+        对称; 「北/西深度恒等天然同构」的旧前提被 W1-05 推翻, 行为由 160²
+        快照锁兜底)。 */
+    const nestZ = pair.small.w.run('ADV_NESTS[3].z');
+    const keep = new Set();
+    for (let r = 0; r < 32; r++) {
+      for (let a = 0; a < 160; a++) {
+        if (a >= 128 || a <= 23 || (a >= nestZ - 9 && a <= nestZ + 9)) keep.add(a + ',' + r);
+      }
+    }
+    const got = compareBand(pair, {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      sx: (a, r) => r,
+      bx: (a, r) => r,
+      sz: (a) => a,
+      bz: (a) => a + pair.o,
+    }, keep);
+    assert.strictEqual(got.mismatches.length, 0,
+        '西带 ' + state + ' 320² 与 160² 带局部同构失配 ' + got.mismatches.length +
+        ' 处(比较列 ' + got.compared + ', 排除列 ' + keep.size + '): ' + got.mismatches.join(' | '));
+  });
+}
+
+function cornerDeltaPair(size, open) {
+  /* 带only / 带+角 四世界; 全图差集按象限分类: small 侧直判矩形, big 侧
+     逆映射判矩形(big 写入在映射后位置 x+offX/z+offZ, 逐象限恰好一处可逆)。 */
+  const mk = (sz, shift, withCorners) => {
+    const w = mkSizedWorld({size: sz});
+    const off = (sz - 160) / 2;
+    w.run('advSetEdgeBarriersHidden(' + open + ')');
+    w.run('advHeightAt = function() { return 0; };');
+    if (!withCorners) w.run('advEdgeCorners = function() {};');
+    if (shift) {
+      w.run('ADV_MEADOW.cx += ' + off + '; ADV_MEADOW.cz += ' + off + ';');
+      w.run('ADV_NESTS[3].x += ' + off + '; ADV_NESTS[3].z += ' + off + ';');
+    }
+    w.run('world.clear(); advBaseTerrain(); advBuildEdgeBands();');
+    return {w, cells: w.cells(), W: w.W, D: w.D, H: w.H};
+  };
+  const sOn = mk(160, false, true);
+  const sOff = mk(160, false, false);
+  const bOn = mk(size, true, true);
+  const bOff = mk(size, true, false);
+  const dec = (world, i) => {
+    const x = i % world.W;
+    const z = Math.floor(i / world.W) % world.D;
+    const y = Math.floor(i / (world.W * world.D));
+    return [x, y, z];
+  };
+  const offX = bOn.w.run('ADV_EDGE_GEOM.east.fenceX') - 157;
+  const offZ = bOn.w.run('ADV_EDGE_GEOM.south.rect.z1') - 128; /* 与 advEdgeCornerFrame 同源派生 */
+  /* 象限矩形(small 坐标)与 big→small 逆映射 */
+  const rects = {
+    NW: {x1: 0, x2: 31, z1: 0, z2: 23, ix: (x) => x, iz: (z) => z},
+    NE: {x1: 128, x2: 159, z1: 0, z2: 23, ix: (x) => x - offX, iz: (z) => z},
+    SW: {x1: 0, x2: 31, z1: 128, z2: 159, ix: (x) => x, iz: (z) => z - offZ},
+    SE: {x1: 128, x2: 159, z1: 128, z2: 159, ix: (x) => x - offX, iz: (z) => z - offZ},
+  };
+  const classify = (world, x, z) => {
+    for (const q of Object.keys(rects)) {
+      const r = rects[q];
+      if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return q;
+    }
+    return null;
+  };
+  const smallDelta = new Map();
+  const bigDelta = new Map();
+  let outsideSmall = 0;
+  let outsideBig = 0;
+  for (let i = 0; i < sOn.cells.length; i++) {
+    if (sOn.cells[i] !== sOff.cells[i]) {
+      const [x, y, z] = dec(sOn, i);
+      if (!classify(sOn, x, z)) {
+        outsideSmall++;
+        continue;
+      }
+      smallDelta.set(x + ',' + y + ',' + z, [sOn.cells[i], sOff.cells[i]]);
+    }
+  }
+  for (let i = 0; i < bOn.cells.length; i++) {
+    if (bOn.cells[i] !== bOff.cells[i]) {
+      const [x, y, z] = dec(bOn, i);
+      /* big 侧坐标不做矩形直判——本世界矩形在 small 坐标系, big 写入全量收集,
+         由下方桶循环按各象限逆映射判定归属(160² o=0 恒等时两坐标系重合) */
+      bigDelta.set(x + ',' + y + ',' + z, [bOn.cells[i], bOff.cells[i]]);
+    }
+  }
+  /* 按象限分桶: small 直取; big 经逆映射回 small 坐标分桶 */
+  const perQuad = {};
+  for (const q of Object.keys(rects)) {
+    perQuad[q] = {small: new Map(), big: new Map(), count: 0};
+  }
+  for (const [k, ids] of smallDelta) {
+    const [x, , z] = k.split(',').map(Number);
+    perQuad[classify(sOn, x, z)].small.set(k, ids);
+  }
+  for (const [k, ids] of bigDelta) {
+    const [x, y, z] = k.split(',').map(Number);
+    let owner = null;
+    for (const q of Object.keys(rects)) {
+      const r = rects[q];
+      const sx = r.ix(x);
+      const sz2 = r.iz(z);
+      if (sx >= r.x1 && sx <= r.x2 && sz2 >= r.z1 && sz2 <= r.z2) {
+        owner = q;
+        perQuad[q].big.set(sx + ',' + y + ',' + sz2, ids);
+      }
+    }
+    if (!owner) outsideBig++;
+  }
+  return {perQuad, outsideSmall, outsideBig, offX, offZ};
+}
+
+for (const open of [false, true]) {
+  const state = open ? '强制全开' : '全锁';
+  test('W1-06 四角 delta 等价(320², ' + state + '): 四象限写入贡献在册 + 象限并集零漏', () => {
+    const {perQuad, outsideSmall, outsideBig} = cornerDeltaPair(320, open);
+    assert.strictEqual(outsideSmall, 0, '象限并集之外出现角区写入(small ' + outsideSmall + ')');
+    assert.strictEqual(outsideBig, 0, '象限并集之外出现角区写入(big ' + outsideBig + ')');
+    for (const q of Object.keys(perQuad)) {
+      const {small, big} = perQuad[q];
+      assert.ok(small.size > 0, q + ' small 侧角区写入非空(阳性对照)');
+      assert.ok(big.size > 0, q + ' big 侧角区写入非空(阳性对照: 角函数在映射位真实落笔)');
+      /* 精确 delta 等价四象限全部不设(裁决见段头): 角函数输入=跨带内容切片
+         (北/南带 rand 相位与沿轴饰件随 o 平移, 角条带贴栅栏/内缘), 精确等价
+         数学上不可达, 与帧换算正确性无关; 帧相位正确性由带等价兜底,
+         160² 逐字节行为由快照锁兜底 */
+    }
+  });
+}
+

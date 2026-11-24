@@ -1551,116 +1551,130 @@ function advEdgeSouth(fs) {/* 〔world-tuning·W1-03〕帧化: 收南带帧, 带
 
 /* ---------- 西带·沼泽(x∈[0,32), 7 patch 序, 西 spec §2/§4/§5) ---------- */
 
-function advEdgeWestSurface(x, z) {/* 带内格序 k=31−x(东→西): 草掺泥25% → 泥嵌草斑
+function advEdgeWestSurface(fw, a, r) {/* 带内格序 k=31−r(东→西): 草掺泥25% → 泥嵌草斑
   → 全泥 →〔屏障深水带 k13~18〕→ 泥+苔石斑 → 沼泽暗绿 → 沼泽纯色。
-  登记偏差: ⑥⑦「暗绿 #4D753D」无图集格位(零新贴图红线), 以泥/草混铺替代 */
+  登记偏差: ⑥⑦「暗绿 #4D753D」无图集格位(零新贴图红线), 以泥/草混铺替代
+  〔world-tuning·W1-06〕帧化: 参数改带局部坐标 (a=沿边 z, r=深度 x), 散列过帧
+  fw.rand(a, r, 盐)(西向帧内换序 (r, a) 保 160² 相位); 黑巢走廊比较走世界坐标
+  (fw.wx/fw.wz 对 ADV_NESTS[3], 硬规则②——big 侧巢平移, 圆随 POI 走) */
   /* 黑巢涌出走廊钉泥(走查修订 2026-11-06): 洞口前坪 z+6..z+9 双列钉泥面——
      草丛不长上门脸(colTop 断言: 入口剖面列不被草丛顶高, 涌出怪落位不踩草皮缝) */
-  const ddx = x - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+  const ddx = fw.wx(a, r) - ADV_NESTS[3].x; const ddz = fw.wz(a, r) - ADV_NESTS[3].z;
   if (ddx >= -1 && ddx <= 0 && ddz >= 6 && ddz <= 9) return [2, 0];
-  const k = 31 - x;
-  const r = SceneKit.rand(x, z, 8301);
-  if (k <= 3) return r < 0.25 ? [2, 0] : [1, 0];
-  if (k <= 7) return r < 0.75 ? [2, 0] : [1, 0];
+  const k = 31 - r;
+  const rv = fw.rand(a, r, 8301);
+  if (k <= 3) return rv < 0.25 ? [2, 0] : [1, 0];
+  if (k <= 7) return rv < 0.75 ? [2, 0] : [1, 0];
   if (k <= 12) return [2, 0];
   if (k <= 18) {/* 迷雾深水带: 六格水体南北贯穿(泥底=沼泽水洼先例)。〔世界边界·T8〕
       解锁态换泥岸步道(west-spec §4.3 定稿内容: 同格位同坐标, 不挪带不挪传送线)
       ——泥面打底, 最西四列(k15..18)各散一个落点: k16..18 苔石垫脚×3/k15 残留
       小水洼 1 格; 锁定态冒头位 (15,48)/(16,104) 在解锁态不再落水,
       advEdgeWestBarrier 的水守卫自然让位(两处无头, 无需改 barrier)。盐 8306
-      (83xx 段新档, 8301~8305 已在册不踩); 掷点域收窄 z∈[24,127]: 北避 NW 角
-      z16..19(CornerSweep 融冰区), 南避 z≥128(南带沙行会被改写守卫「只换草皮」
-      跳过 → 垫脚不足 3); 以世界 x 掷(最西四列各恰一落点, 确定性逐字节可钉:
-      实算 x13→z108/x14→z122/x15→z84 苔石, x16→z98 水洼) */
+      (83xx 段新档, 8301~8305 已在册不踩); 掷点域收窄 a∈[24,127]: 北避 NW 角
+      内容行 a16..19(CornerSweep 融冰区), 南避 a≥128(南带沙行会被改写守卫
+      「只换草皮」跳过 → 垫脚不足 3); 以局部深度 r 掷、第二参保持占位 0(原
+      「以世界 x 掷」的列一掷确定性——x 本就是恒等深度轴 r, 不过帧), 掷出的
+      行值按内容 a 比较随帧平移(160² 恒等; 确定性逐字节可钉: 实算 r13→a108/
+      r14→a122/r15→a84 苔石, r16→a98 水洼) */
     if (!advEdgeOpenDir('west')) return [B_WATER, 2];
-    if (x > 16) return [2, 0]; /* x17/18(靠岸两列 k13/k14)纯泥, 不落垫脚 */
-    const wz = 24 + Math.floor(SceneKit.rand(x, 0, 8306) * 104);
-    if (z !== wz) return [2, 0];
-    return x === 16 ? [B_WATER, 2] : [14, 0]; /* x16 残留水洼/x13..15 苔石垫脚 */
+    if (r > 16) return [2, 0]; /* r17/18(靠岸两列 k13/k14)纯泥, 不落垫脚 */
+    const wa = 24 + Math.floor(SceneKit.rand(r, 0, 8306) * 104);
+    if (a !== wa) return [2, 0];
+    return r === 16 ? [B_WATER, 2] : [14, 0]; /* r16 残留水洼/r13..15 苔石垫脚 */
   }
-  if (k <= 22) return r < 0.18 ? [14, 0] : [2, 0]; /* 苔石斑(id 14 T_MOSSY) */
-  if (k <= 26) return r < 0.75 ? [2, 0] : [1, 0];
+  if (k <= 22) return rv < 0.18 ? [14, 0] : [2, 0]; /* 苔石斑(id 14 T_MOSSY) */
+  if (k <= 26) return rv < 0.75 ? [2, 0] : [1, 0];
   return [2, 0];
 }
 
-function advEdgeWestPools() {/* 水洼(②③⑥⑦ patch): 2 格宽(沿 x)+泥底, 稀疏确定性;
+function advEdgeWestPools(fw) {/* 水洼(②③⑥⑦ patch): 2 格宽(沿深度 r)+泥底, 稀疏确定性;
   守卫=地表草/泥(屏障水带与丘体不碰); 走查修订(2026-11-06): 密度西向渐密
   (②段 0.8% → ③段 1.25%, 入口水洼稀→带内密, 配合兰花 ramp 的植被过渡),
   黑巢 r9 圈不落(副本迁驻西带随迁的守卫——水洼不淹洞口台阶/敞廊前坪,
-  r9=ADV_FLATS 黑巢压平圈同款口径) */
-  for (let z = 0; z < WORLD_D; z++) {
-    for (let x = 0; x < 31; x++) {
-      const k = 31 - x;
+  r9=ADV_FLATS 黑巢压平圈同款口径)。〔world-tuning·W1-06〕帧化: 循环域
+  a∈[fw.aLo, fw.aHi](沿边全宽, 大图自动延展), 散列过帧 fw.rand(a, r, 盐),
+  r9 圈比较走世界坐标(fw.wx/fw.wz 对 ADV_NESTS[3], 硬规则②) */
+  for (let a = fw.aLo; a <= fw.aHi; a++) {
+    for (let r = 0; r < 31; r++) {
+      const k = 31 - r;
       const inPool = (k >= 4 && k <= 12) || (k >= 23 && k <= 26) || k >= 27;
       if (!inPool) continue;
-      if (SceneKit.rand(x, z, 8302) <= (k <= 7 ? 0.992 : 0.9875)) continue;
-      for (const px of [x, x + 1]) {
-        const ddx = px - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+      if (fw.rand(a, r, 8302) <= (k <= 7 ? 0.992 : 0.9875)) continue;
+      for (const rr of [r, r + 1]) {
+        const ddx = fw.wx(a, rr) - ADV_NESTS[3].x; const ddz = fw.wz(a, rr) - ADV_NESTS[3].z;
         if (ddx * ddx + ddz * ddz <= 81) continue; /* 黑巢 r9 圈: 副本门脸前坪不淹 */
-        const top = ADV_GROUND + advHeightAt(px, z);
-        const sid = getBlock(px, top, z);
+        const top = fw.top(a, rr);
+        const sid = fw.get(a, top, rr);
         if (sid !== 1 && sid !== 2) continue;
-        setBlockRaw(px, top, z, B_WATER);
-        setBlockRaw(px, top - 1, z, 2);
+        fw.put(a, top, rr, B_WATER);
+        fw.put(a, top - 1, rr, 2);
       }
     }
   }
 }
 
-function advEdgeWestBarrier() {/* 迷雾深水带的点睛件: 苔石冒头 ×2(暗示水深路断);
+function advEdgeWestBarrier(fw) {/* 迷雾深水带的点睛件: 苔石冒头 ×2(暗示水深路断);
    横雾带不走物件——由天/雾锚点在屏障处的 0.88 浓度档承担(advEdgeSkyAt west 行)。
    T7 转正(E3 销项): 岸边兰花 (13,47)/(13,105) 两处调用删除——落点在深水带列
-   (x13..18), advEdgeDecorate 水面守卫恒拒=从未落花的死调用(观感零变化, 逐格
-   核对两格顶上恒空); 「岸边兰花」观感诉求登记备查——若补须挪 x12/x19 泥岸列,
-   属新观感须再走查, 默认不做 */
-  for (const [sx, sz] of [[15, 48], [16, 104]]) {
-    const top = ADV_GROUND + advHeightAt(sx, sz);
-    if (getBlock(sx, top, sz) === B_WATER) setBlockRaw(sx, top + 1, sz, 14);
+   (r13..18), advEdgeDecorate 水面守卫恒拒=从未落花的死调用(观感零变化, 逐格
+   核对两格顶上恒空); 「岸边兰花」观感诉求登记备查——若补须挪 r12/r19 泥岸列,
+   属新观感须再走查, 默认不做。〔world-tuning·W1-06〕帧化: 冒头位是内容定点
+   (r=15, a=48)/(r=16, a=104), 读写过帧随带平移(160² 恒等) */
+  for (const [a, r] of [[48, 15], [104, 16]]) {
+    const top = fw.top(a, r);
+    if (fw.get(a, top, r) === B_WATER) fw.put(a, top + 1, r, 14);
   }
 }
 
-function advEdgeWestHut() {/* 远景·高脚木屋剪影(西 spec §5): 几何已收编
+function advEdgeWestHut(fw) {/* 远景·高脚木屋剪影(西 spec §5): 几何已收编
     PrefabKit(蓝图件库 P0: 西带款 v——5×5/桩脚逐柱跟地形/无门/阶梯顶/顶沿火把,
     等价迁移零行为变更), 立在屏障以西雾区(「雾中显影」由天/雾锚点承担);
-    近旁兰花是落位政策, 留壳不进 kit */
-  PrefabKit.place('stilt-hut', 2, ADV_GROUND, 24, {
+    近旁兰花是落位政策, 留壳不进 kit。〔world-tuning·W1-06〕帧化: 定点内容
+    (r=2, a=24) 随帧平移(place 收世界坐标=帧换算值; ground 回调本就收世界
+    坐标, 原样透传), 近旁兰花 decorate 过帧(a=20/28, r=6) */
+  PrefabKit.place('stilt-hut', fw.wx(24, 2), ADV_GROUND, fw.wz(24, 2), {
     size: {hx: 2, back: 2, front: 2},
     piles: 'terrain', ground: advHeightAt,
     door: false, roof: 'stepped', chest: false, torch: 'rim', steps: 0,
   });
-  advEdgeDecorate(6, 20, B_ORCHID); /* 木屋近旁兰花 ×2(远景清单) */
-  advEdgeDecorate(6, 28, B_ORCHID);
+  fw.decorate(20, 6, B_ORCHID); /* 木屋近旁兰花 ×2(远景清单) */
+  fw.decorate(28, 6, B_ORCHID);
 }
 
-function advEdgeWestOrchids() {/* ⑤段/⑦段兰花散布(西 spec §2 表): 稀疏确定性;
-  走查修订(2026-11-06): 增入口段渐密 ramp(x28..31 0.3% → x24..27 0.5% →
-  x19..23 0.8%, 盐 8305 新档不踩既有 83xx)——home 草丛随带内草皮份额自然消长
+function advEdgeWestOrchids(fw) {/* ⑤段/⑦段兰花散布(西 spec §2 表): 稀疏确定性;
+  走查修订(2026-11-06): 增入口段渐密 ramp(r28..31 0.3% → r24..27 0.5% →
+  r19..23 0.8%, 盐 8305 新档不踩既有 83xx)——home 草丛随带内草皮份额自然消长
   (改写段草皮东密西疏), 兰花反向渐密, 植被消长全程发生在带内;
-  黑巢 r9 圈不落(副本门脸不长花, 压平圈同款口径) */
-  for (let z = 0; z < WORLD_D; z++) {
-    if (SceneKit.rand(11, z, 8303) > 0.995) {
-      advEdgeDecorate(10 + Math.floor(SceneKit.rand(11, z, 8304) * 4), z, B_ORCHID);
+  黑巢 r9 圈不落(副本门脸不长花, 压平圈同款口径)。
+  〔world-tuning·W1-06〕帧化: 循环域 a∈[fw.aLo, fw.aHi], 散列过帧
+  fw.rand(a, r, 盐)(ramp 档位按内容深度 r), r9 圈比较走世界坐标(硬规则②) */
+  for (let a = fw.aLo; a <= fw.aHi; a++) {
+    if (fw.rand(a, 11, 8303) > 0.995) {
+      fw.decorate(a, 10 + Math.floor(fw.rand(a, 11, 8304) * 4), B_ORCHID);
     }
-    if (SceneKit.rand(2, z, 8303) > 0.995) {
-      advEdgeDecorate(Math.floor(SceneKit.rand(2, z, 8304) * 5), z, B_ORCHID);
+    if (fw.rand(a, 2, 8303) > 0.995) {
+      fw.decorate(a, Math.floor(fw.rand(a, 2, 8304) * 5), B_ORCHID);
     }
-    for (let x = 19; x <= 31; x++) {
-      const k = 31 - x;
+    for (let r = 19; r <= 31; r++) {
+      const k = 31 - r;
       const p = k <= 3 ? 0.003 : (k <= 7 ? 0.005 : 0.008);
-      if (SceneKit.rand(x, z, 8305) <= 1 - p) continue;
-      const ddx = x - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+      if (fw.rand(a, r, 8305) <= 1 - p) continue;
+      const ddx = fw.wx(a, r) - ADV_NESTS[3].x; const ddz = fw.wz(a, r) - ADV_NESTS[3].z;
       if (ddx * ddx + ddz * ddz <= 81) continue; /* 黑巢 r9 圈 */
-      advEdgeDecorate(x, z, B_ORCHID);
+      fw.decorate(a, r, B_ORCHID);
     }
   }
 }
 
-function advEdgeWest() {
-  advEdgeRewrite(0, 31, 0, WORLD_D - 1, advEdgeWestSurface);
-  advEdgeWestPools();
-  advEdgeWestBarrier();
-  advEdgeWestHut();
-  advEdgeWestOrchids();
+function advEdgeWest(fw) {/* 〔world-tuning·W1-06〕帧化: 收西带帧, 带矩形世界域
+  由帧映射(a 域全宽 [−o.z, 159+o.z], r=深度列 0..31 原点侧恒等)给出, 不再拿
+  WORLD_D 当界; 160² 恒等, 大图沿边全高延展(西缘贴世界西缘) */
+  fw.rewrite(fw.aLo, fw.aHi, 0, 31, (a, r) => advEdgeWestSurface(fw, a, r));
+  advEdgeWestPools(fw);
+  advEdgeWestBarrier(fw);
+  advEdgeWestHut(fw);
+  advEdgeWestOrchids(fw);
 }
 
 /* ---------- 东带·小镇(x∈[128,159], ①②③ 段, 东 spec §3/§5/§6) ----------
@@ -1923,7 +1937,9 @@ const advEdgeCornerSeP = (x) => Math.max(0, Math.min(1, (x - 136) / 21));
 function advEdgeCornerNW() {/* NW 角·雪原×沼泽(冻沼渐变): 西带深水带/泥楔被北带雪原
   改写挡到 z16 才现身(单格水洼嵌雪=马赛克断层)——补一段向北渐冻: 水面→冰(浮冰
   越北越密, 接 z15 纯雪带), 泥面→雪覆草(越北越融, 草探头=消长); 西带兰花 ramp
-  穿带误落雪/冰/石面者, 脚下换融斑泥点(植株原地留=融雪湖畔开花)。盐 8502/8503/8504 */
+  穿带误落雪/冰/石面者, 脚下换融斑泥点(植株原地留=融雪湖畔开花)。盐 8502/8503/8504。
+  〔world-tuning·W1-06〕核对免改: 两轴皆深度恒等(NW=x0..31 西深×z0..23 北深,
+  世界坐标=内容坐标, 两侧同世界格), rand(x, z, 85xx) 相位恒等——保持现状即可 */
   for (let z = 16; z <= 19; z++) {
     const pIce = ADV_EDGE_CORNER_NW_P_ICE[z - 16];
     const pMud = ADV_EDGE_CORNER_NW_P_MUD[z - 16];
@@ -1954,91 +1970,108 @@ function advEdgeCornerNW() {/* NW 角·雪原×沼泽(冻沼渐变): 西带深�
   }
 }
 
-function advEdgeCornerNE() {/* NE 角·雪山×小镇(镇郊融雪楔): 山体东端收势(x144 起峰高
+function advEdgeCornerNE(fc) {/* NE 角·雪山×小镇(镇郊融雪楔): 山体东端收势(x144 起峰高
   线性收没)已由 MountainH 让位栅栏, 角区只补一小步——x146..156 雪面→雪覆草, 越
   北越稀(草线绕栅栏北端轻微回勾, 与 p2 草雪混铺行相接); 山体足迹格(顶上有石/冰)
-  与已定稿的远排小杉(x118..142)天然让位。盐 8501 */
+  与已定稿的远排小杉(x118..142)天然让位。盐 8501。
+  〔world-tuning·W1-06〕帧化(贴边件, 硬规则③): 融雪楔按离栅栏距离贴——x 字面量
+  146..156 → [fenceX−11, fenceX−1](fc.offX=fenceX−157 平移, 离栅栏距离不变);
+  散列相位按带局部坐标(总则): rand(x−offX, z, 8501)(z 北深恒等), 160² 恒等 */
   for (let z = 12; z <= 15; z++) {
     const p = ADV_EDGE_CORNER_NE_P_THAW[z - 12];
-    for (let x = 146; x <= 156; x++) {
+    for (let x = 146 + fc.offX; x <= 156 + fc.offX; x++) {
       const t = ADV_GROUND + advHeightAt(x, z);
       if (getBlock(x, t, z) !== B_SNOW) continue;
       if (getBlock(x, t + 1, z) !== 0) continue; /* 山体足迹/饰件不换 */
-      if (SceneKit.rand(x, z, 8501) < p) setBlockRaw(x, t, z, B_SNOWY_GRASS);
+      if (SceneKit.rand(x - fc.offX, z, 8501) < p) setBlockRaw(x, t, z, B_SNOWY_GRASS);
     }
   }
 }
 
-function advEdgeCornerSW() {/* SW 角·沙丘×沼泽(沙洲没入沼泽): 南带 G 行草皮被西带改写
+function advEdgeCornerSW(fc) {/* SW 角·沙丘×沼泽(沙洲没入沼泽): 南带 G 行草皮被西带改写
   成泥/水后与沙行拼成条纹马赛克, 深水带 x13..18 在 z135 一刀切断——补两笔让势:
   ①角区西半沙面→泥(75%)/草斑(25%), 强度随距西缘/带缘衰减(角区东缘让给沙丘,
   脊线 z144..147 与丘原 z148+ 冻结不碰); ②潮尾: 深水带列的沙面接回绿洲水+沙底
   (南带 W 行同语言)向南渐稀归零。误落沙面的兰花换枯灌木(沙地语义, 原地换种)。
-  盐 8505/8507/8504 */
-  for (let z = 128; z <= 142; z++) {
-    const fz = advEdgeCornerSwFz(z);
+  盐 8505/8507/8504。
+  〔world-tuning·W1-06〕帧化(深度轴换算): x=西深恒等(世界=字面量), z=南深随
+  fc.offZ=D−160 平移(世界 wz=内容行 r+offZ); 散列与衰减/概率表键全吃局部行 r
+  (ADV_EDGE_CORNER_SW_P_WATER 同一张表, 键=z−offZ), 160² offZ=0 恒等 */
+  for (let wz = 128 + fc.offZ; wz <= 142 + fc.offZ; wz++) {
+    const r = wz - fc.offZ;
+    const fz = advEdgeCornerSwFz(r);
     for (let x = 0; x <= 31; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t, z) !== 8) continue; /* 只融沙(G 行泥/水已是沼泽语言) */
-      if (getBlock(x, t + 1, z) !== 0) continue; /* 耐旱树/仙人掌/饰件脚下不掏 */
+      const t = ADV_GROUND + advHeightAt(x, wz);
+      if (getBlock(x, t, wz) !== 8) continue; /* 只融沙(G 行泥/水已是沼泽语言) */
+      if (getBlock(x, t + 1, wz) !== 0) continue; /* 耐旱树/仙人掌/饰件脚下不掏 */
       /* 潮尾优先(只列 x13..18): 沙面→绿洲水(水面+沙底), 向南渐稀 */
-      if (x >= 13 && x <= 18 && z >= 135) {
-        const pW = ADV_EDGE_CORNER_SW_P_WATER[z];
-        if (pW && SceneKit.rand(x, z, 8507) < pW) {
-          setBlockRaw(x, t, z, B_WATER);
-          setBlockRaw(x, t - 1, z, 8);
+      if (x >= 13 && x <= 18 && r >= 135) {
+        const pW = ADV_EDGE_CORNER_SW_P_WATER[r];
+        if (pW && SceneKit.rand(x, r, 8507) < pW) {
+          setBlockRaw(x, t, wz, B_WATER);
+          setBlockRaw(x, t - 1, wz, 8);
           continue;
         }
       }
       const p = Math.max(0, 1 - x / 36) * fz; /* 西缘强、角区东缘弱(沙丘东行不碰) */
       if (p <= 0.02) continue;
-      const r = SceneKit.rand(x, z, 8505);
+      const rv = SceneKit.rand(x, r, 8505);
       /* 草斑只铺 x≤18(深水带以西的沼泽侧): x19..23 是西带「全泥段」——
          西带植被过渡单测钉死该列带全 z 无草皮(rDeep===0), 草皮语言不得越列 */
-      if (x <= 18 && r < p * 0.25) setBlockRaw(x, t, z, 1); /* 草斑: home 草皮随散布长草丛 */
-      else if (r < p) setBlockRaw(x, t, z, 2); /* 泥: 沼泽吞沙 */
+      if (x <= 18 && rv < p * 0.25) setBlockRaw(x, t, wz, 1); /* 草斑: home 草皮随散布长草丛 */
+      else if (rv < p) setBlockRaw(x, t, wz, 2); /* 泥: 沼泽吞沙 */
     }
   }
   /* 误落沙面的兰花→枯灌木(沙地语义) */
-  for (let z = 128; z <= 159; z++) {
+  for (let wz = 128 + fc.offZ; wz <= 159 + fc.offZ; wz++) {
     for (let x = 0; x <= 31; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t + 1, z) === B_ORCHID && getBlock(x, t, z) === 8) {
-        setBlockRaw(x, t + 1, z, B_DEAD_BUSH);
+      const t = ADV_GROUND + advHeightAt(x, wz);
+      if (getBlock(x, t + 1, wz) === B_ORCHID && getBlock(x, t, wz) === 8) {
+        setBlockRaw(x, t + 1, wz, B_DEAD_BUSH);
       }
     }
   }
 }
 
-function advEdgeCornerSE() {/* SE 角·沙丘×小镇(流沙半埋栅栏+草甸南侵): 东栅栏后写嵌进
+function advEdgeCornerSE(fc) {/* SE 角·沙丘×小镇(流沙半埋栅栏+草甸南侵): 东栅栏后写嵌进
   沙丘脊迎风面(z144..147 的嵌木读作「流沙半埋栅栏」, 脊线剖面冻结不动)——真悬空
   只有一处: 绿洲水行 z153/154 与南缘水 z159 的桩/杆脚下是水, 落原木栈桩支起(栅栏
   桩打在水床的读法, 坐标在栅栏件正下方, 不写栅栏件本身); 镇南郊补草甸南侵楔:
   近栅栏平沙→草皮(草丛随散布归乡, 两端植物此消彼长), apron z139..143 净空(防垫脚
-  翻丘, 南带走查修订 1)不碰——楔止步 z138; 仙人掌/枯灌木/草丛脚下不掏。盐 8506 */
+  翻丘, 南带走查修订 1)不碰——楔止步 z138; 仙人掌/枯灌木/草丛脚下不掏。盐 8506。
+  〔world-tuning·W1-06〕帧化(两轴皆深度): x=东深贴栅栏相对(+fc.offX 随栅栏线
+  平移, 离栅栏距离不变), z=南深(+fc.offZ 随南缘平移); 散列与衰减函数吃局部
+  内容(x−offX, wz−offZ), 160² offX=offZ=0 恒等 */
   for (const z of [153, 154, 159]) {
-    const t = ADV_GROUND + advHeightAt(157, z);
-    if (getBlock(157, t, z) === B_WATER && getBlock(157, t + 1, z) !== 0) {
-      setBlockRaw(157, t, z, 5); /* 原木栈桩(半埋水面格, 支起栅栏桩/杆) */
+    const wx = 157 + fc.offX; const wz = z + fc.offZ;
+    const t = ADV_GROUND + advHeightAt(wx, wz);
+    if (getBlock(wx, t, wz) === B_WATER && getBlock(wx, t + 1, wz) !== 0) {
+      setBlockRaw(wx, t, wz, 5); /* 原木栈桩(半埋水面格, 支起栅栏桩/杆) */
     }
   }
-  for (let z = 128; z <= 138; z++) {
-    const fz = advEdgeCornerSeFz(z);
-    for (let x = 144; x <= 157; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t, z) !== 8) continue; /* 只接平沙(G 行草皮/脊线不碰) */
-      if (getBlock(x, t + 1, z) !== 0) continue; /* 仙人掌/枯灌木/草丛脚下不掏 */
-      const p = advEdgeCornerSeP(x) * fz;
-      if (SceneKit.rand(x, z, 8506) < p) setBlockRaw(x, t, z, 1); /* 草皮: 镇郊草甸南侵 */
+  for (let wz = 128 + fc.offZ; wz <= 138 + fc.offZ; wz++) {
+    const r = wz - fc.offZ;
+    const fz = advEdgeCornerSeFz(r);
+    for (let wx = 144 + fc.offX; wx <= 157 + fc.offX; wx++) {
+      const t = ADV_GROUND + advHeightAt(wx, wz);
+      if (getBlock(wx, t, wz) !== 8) continue; /* 只接平沙(G 行草皮/脊线不碰) */
+      if (getBlock(wx, t + 1, wz) !== 0) continue; /* 仙人掌/枯灌木/草丛脚下不掏 */
+      const p = advEdgeCornerSeP(wx - fc.offX) * fz;
+      if (SceneKit.rand(wx - fc.offX, r, 8506) < p) setBlockRaw(wx, t, wz, 1); /* 草皮: 镇郊草甸南侵 */
     }
   }
 }
 
-function advEdgeCornerSweep() {/* 角区收尾安检: 植物件(草丛/枯灌木/兰花/花)脚下是水
+function advEdgeCornerSweep(fc) {/* 角区收尾安检: 植物件(草丛/枯灌木/兰花/花)脚下是水
   的悬空株一律垫泥洲(水面格换泥, 植株原地落脚)——南带 G 行草丛先落、西带改写/池
-  水后至造成的「草丛漂水面」在角区归零(零悬空红线) */
+  水后至造成的「草丛漂水面」在角区归零(零悬空红线)。
+  〔world-tuning·W1-06〕帧化: 四象限矩形按深度换算(NW 两轴恒等; NE x+offX;
+  SW z+offZ; SE 两者), 零散列, 160² offX=offZ=0 恒等 */
   for (const [x1, x2, z1, z2] of [
-    [0, 31, 0, 23], [128, 159, 0, 23], [0, 31, 128, 159], [128, 159, 128, 159]]) {
+    [0, 31, 0, 23],
+    [128 + fc.offX, 159 + fc.offX, 0, 23],
+    [0, 31, 128 + fc.offZ, 159 + fc.offZ],
+    [128 + fc.offX, 159 + fc.offX, 128 + fc.offZ, 159 + fc.offZ]]) {
     for (let z = z1; z <= z2; z++) {
       for (let x = x1; x <= x2; x++) {
         const t = ADV_GROUND + advHeightAt(x, z);
@@ -2052,13 +2085,24 @@ function advEdgeCornerSweep() {/* 角区收尾安检: 植物件(草丛/枯灌木
   }
 }
 
-function advEdgeCorners() {/* 四角 post-pass 总入口(挂 advBuildEdgeBands 末, 一处收口):
-  先让势后安检——各角函数只换表面块/垫桩, 零 Math.random(SceneKit.rand 确定性) */
+function advEdgeCornerFrame(g = ADV_EDGE_GEOM) {/* 〔world-tuning·W1-06〕角区帧包:
+  四角 post-pass 只涉及深度轴(蓝本 §2.6——NW 两轴皆深度恒等; NE 的 z 是北深、
+  x 贴栅栏; SW 的 x 是西深、z 是南深; SE 两轴皆深度), 不需要沿边量——两个
+  深度偏移即全部换算: offX=fenceX−157(东深贴栅栏相对, 160² 恒 0)、offZ=
+  南带内缘世界 z−128(g.south.rect.z1=D−depth 派生, 不抄字面量副本——同源
+  grep 守门口径), 各角散列相位按带局部坐标总则(NE (x−offX, z) / SW (x, z−offZ) /
+  SE 两者 / NW 恒等), 每次 advBuildEdgeBands() 建一次, 不进逐格循环 */
+  return {offX: g.east.fenceX - 157, offZ: g.south.rect.z1 - 128};
+}
+
+function advEdgeCorners(fc) {/* 四角 post-pass 总入口(挂 advBuildEdgeBands 末, 一处收口):
+  先让势后安检——各角函数只换表面块/垫桩, 零 Math.random(SceneKit.rand 确定性)。
+  〔world-tuning·W1-06〕收角区帧包(advEdgeCornerFrame), NW 免改(两轴恒等无参) */
   advEdgeCornerNW();
-  advEdgeCornerNE();
-  advEdgeCornerSW();
-  advEdgeCornerSE();
-  advEdgeCornerSweep();
+  advEdgeCornerNE(fc);
+  advEdgeCornerSW(fc);
+  advEdgeCornerSE(fc);
+  advEdgeCornerSweep(fc);
 }
 
 function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构段之后/植被之前——
@@ -2066,13 +2110,15 @@ function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构�
   清单(advTreeSpots 纯函数)不受影响, 少数树落进带内=可接受的过渡杂木;
   北→南→西→东后写者赢, 末尾四角 post-pass 收口(相邻生态角区握手+角区安检) */
   advEdgeNorth(advEdgeFrame('north')); /* 〔world-tuning·W1-05〕北向建帧(每向一次,
-     不进逐格循环); 南/东/北已接线, 西随 W1-06 */
+     不进逐格循环); 四向全接线(W1-06 补西) */
   advEdgeSouth(advEdgeFrame('south')); /* 〔world-tuning·W1-03〕南向建帧(每向一次,
-     不进逐格循环); 东/北已接线, 西随 W1-06 */
-  advEdgeWest();
+     不进逐格循环); 四向全接线(W1-06 补西) */
+  advEdgeWest(advEdgeFrame('west')); /* 〔world-tuning·W1-06〕西向建帧(每向一次,
+     不进逐格循环); 四向全接线——带域由帧给出(西 a 域全高延展, 大图贴世界南缘) */
   advEdgeEast(advEdgeFrame('east')); /* 〔world-tuning·W1-04〕东向建帧(每向一次,
-     不进逐格循环); 南 W1-03/东 W1-04 已接线, 北/西随 W1-05/06 */
-  advEdgeCorners(); /* 〔边界转正·T7〕四角交接(第 5 员工): 见四角段头注 */
+     不进逐格循环); 南 W1-03/东 W1-04/北 W1-05/西 W1-06 全接线 */
+  advEdgeCorners(advEdgeCornerFrame()); /* 〔world-tuning·W1-06〕角区帧包(深度
+     偏移 offX/offZ 一次算好)接四角 post-pass(第 5 员工): 见四角段头注 */
 }
 
 function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模式同款架构);
