@@ -274,7 +274,7 @@ test('W1c-01 开发档存档隔离: 假 fetch 零调用 + 假 localStorage 零�
       ' got: SyncDB.get("wt_probe")}; })()');
   assert.strictEqual(round.reg, false, '探针槽同样不注册(一个缝隔离全部槽)');
   assert.strictEqual(round.load, 7, '内存槽会话内可重放(load=save 往返)');
-  assert.notStrictEqual(round.got, undefined, 'SyncDB.get 分流可达内存表');
+  assert.notStrictEqual(round.got, null, 'SyncDB.get 分流可达内存表(开发档 miss 语义 = null, 命中内存值; undefined 恒不可能, 防恒真)');
   assert.deepStrictEqual(w.lsLog().filter((e) => e[0] !== 'get'), [],
       '全程(含探针槽 save)假 localStorage 零写入(SyncDB.set 直写面被分流)');
 });
