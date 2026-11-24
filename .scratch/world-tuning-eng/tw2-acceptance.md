@@ -73,7 +73,7 @@
 - 待写实现: js/config.js(WT_DEMO/WT_DEMO_SRC)· js/sync.js(判定行 || WT_DEMO)· js/main.js(bootOverride +
   init else + 文件尾装载器)· js/demo-host.js · js/demo-selftest-item.js · css/demo-host.css。
 
-## W2-02 对账(提交见下; 原子卡: 入口缝与隔离同一提交)
+## W2-02 对账(提交 cb32e5f; ADR 0025 随后入册 b126aa5; 原子卡: 入口缝与隔离同一提交)
 
 - 实现落盘: js/config.js(WT_DEMO 正则解析同 DEV/WT_SIZE 防御式; WT_DEMO_SRC = 逗号分隔装载清单)·
   js/sync.js(判定行加 || WT_DEMO 析取项 + 头注释并轨一句)· js/main.js(bootOverride/initDone 守卫/init 两行
@@ -105,6 +105,13 @@
 - 无参数路径零变化: index.html、js/mode-registry.js、js/world.js、js/input.js、js/mode-kit.js、js/perf-kit.js、
   js/quality-core.js、js/camera-rig.js、css/style.css、css/touch.css、test/boot.test.js、test/world-rings.test.js、
   server.js 的 diff 均为空(git status 实核); 三个入口文件的 diff 只落在蓝本 §2.3/§5.3 列出的位置。
+- ADR 0025「开发态会话的入口与存档隔离(单一判定面)」已落 docs/adr/0025-dev-session-entry-and-save-isolation.md
+  (提交 b126aa5, 紧随 W2-02; 六条 Decision/六项否决/交叉指针全部已落盘; docs/README.md ADR 索引加 0025 行;
+  目录实查: 0024 尚未落盘, 未撞号)。
+- 浏览器真走: **执行不了、待验** — 本 agent 环境无浏览器驱动(仓内零 headless 依赖, 无 browser MCP),
+  ?wtDemo=1 与 ?wtDemo=1&wtSelftest=1 的桌面真走两遍列入待验, 由经理在开发机桌面浏览器各看一次
+  (W2-06 人腿一并核); 不假装验过。
+- 蓝本偏离与接缝内裁定的完整清单见上两节(W2-02 对账节)。
 
 ## 票尾留痕
 
