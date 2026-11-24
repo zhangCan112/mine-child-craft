@@ -81,14 +81,20 @@
       advEdgeTransitDirAt(越线传送触发线纯几何, east=主径带式 z74~75)·
       advEdgeHintAt(锁定向屏障近前引导区, 解锁态静默, east 恒 null)·
       ADV_EDGE_SKY_WEST_OPEN(西带解锁态雾减半表,
-      advEdgeSkyAt 换表)·advEdgeProtectedAt/advEdgeProtectedZone(边界保护
+      advEdgeSkyAt 换表)·advEdgeProtectedAt/advEdgeProtectedDir/advEdgeProtectedZone(边界保护
       政策纯函数, T7 转正新增: T6 修订 v2 不可挖判据/三向足迹列禁放判据
-      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02))·
+      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02);
+      W1-02 增方向词版 advEdgeProtectedDir=判据权威, At=同源薄壳)·
       advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
-      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; W1-03 南向/W1-04 东向接线)
+      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; 四向接线 W1-03 南/
+      W1-04 东/W1-05 北/W1-06 西)+
+      ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE(W1-02 派生别名: 引用恒等
+      ADV_EDGE_GEOM.east.openZ/wall, 门口开间/镇界矮墙同源不抄第二份)+
+      advEdgeCornerFrame(W1-06 角区帧包: 深度轴两偏移 offX/offZ 一次算好,
+      四角 post-pass 世界坐标换算, 不进逐格循环)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -111,8 +117,10 @@
      vm 装真引擎件直测, 地形确定性对着真散布函数断言)
    ============================================================ */
 
-/* ---------- 地图常量(随 NCX/NCZ 世界尺寸自适应; 2026-10-27 扩容 160×160,
-   既有内容坐标零改动——扩容通道预留口径) ---------- */
+/* ---------- 地图常量(随 NCX/NCZ 世界尺寸自适应; 2026-10-27 扩容 160×160:
+   默认档(160 基准)逐字节不变, 非默认档由边缘几何权威与内容偏移派生
+   (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM +
+   advContentOffset)——扩容通道预留口径) ---------- */
 const ADV_GROUND = 24; /* 草原表层 y: 下 4 层泥(y20~23), 再下石头到 y0(D5 压缩分层) */
 const ADV_HUT = {x1: 58, x2: 64, z1: 78, z2: 84}; /* 出生小屋: 7×7, 北墙正中门洞 */
 const ADV_SPAWN = {x: 61.5, y: ADV_GROUND + 1, z: 76.5, yaw: 0}; /* 门口两步, 面朝旷野背对小屋 */
@@ -509,8 +517,10 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
   + 〔边界转正·T7〕四方向过渡带——橡树不进带: 首跑观测 56 棵有 33 棵落带内
   (雪原橡树/沙面橡树/西带水面立树/穿沙暴墙), 「少数过渡杂木」前提不成立且破
   「树脚下草皮」不变量; 带内树由带建场件自管(云杉/孤杉/圆冠树同 spec 语言)。
-  〔world-tuning·W1-02〕首行四向带排除改边缘几何权威派生(g 缺省, 世界坐标签名
-  零改): 四向带矩形随尺寸重锚; 其余禁区(内容常量)逐字不动, 随 T-W1c 内容表平移 */
+  〔world-tuning·W1-02〕首行四向带排除改边缘几何权威派生(g 缺省): 四向带矩形
+  随尺寸重锚; 其余禁区(内容常量)按 160 基准内容坐标登记——默认档逐字节不变,
+  非默认档由边缘几何权威(js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom)与
+  内容偏移(js/adventure-core.js advContentOffset)派生落位(T-W1c 内容表平移) */
   if (z <= g.north.rect.z2 || z >= g.south.rect.z1 || x <= g.west.rect.x2 || x >= g.east.rect.x1) return true;
   const h = ADV_HUT;
   if (x >= h.x1 - 2 && x <= h.x2 + 2 && z >= h.z1 - 2 && z <= h.z2 + 2) return true;
@@ -807,9 +817,13 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
    (advEdgeProtectedAt/advEdgeProtectedZone); 边缘传送判据层(触发线/引导区/
    单一开放判据/西带解锁两态/雾减半表)〔世界边界·T8〕已落本段, 白闪/音效/
    壳装配与存档档形归波次二(壳)——判据全部纯函数可单测。
-   落位坐标口径: 北=−z 带 z∈[0,24) 全 x · 南=+z 带 z∈[128,160) 全 x ·
-   西=−x 带 x∈[0,32) 全 z · 东=+x 带 x∈[128,159](栅栏线 x157/隔离带 x158~159),
-   世界 160×160×48。
+   落位坐标口径: 带矩形不写死世界坐标——由边缘几何权威(js/adventure-core.js
+   ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)按世界尺寸派生: 北=−z 带 d<depth
+   全 x · 南=+z 带 d<depth 全 x · 西=−x 带 d<depth 全 z · 东=+x 带(内缘=
+   栅栏线−29, 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
+   与旧字面(北 z∈[0,24)/南 z∈[128,160)/西 x∈[0,32)/东 x∈[128,159], 栅栏线
+   x157)逐字节一致, 非默认档由内容偏移(js/adventure-core.js advContentOffset)
+   派生。
    地表改写守卫: 只换「草皮顶块」(id 1)——巢丘/洞口小丘/矿坑/铺装/水面天然不碰;
    南花海(ADV_MEADOW)加豁免圈(沙化毁花海)。〔2026-11-06 迁注〕黑巢巨丘原踞北屏障线
    充天然续障, 迁西带腹地(26,72)后不再承担屏障——丘基草皮被西带改写换装成泥面
@@ -857,7 +871,10 @@ const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺�
 
 /* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
    只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
-   字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」 */
+   字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」。
+   〔W1-08 记账〕north/south/west 的 gate.d 与 east 的 padD/signD 自 W1-07 起
+   为非消费字段——如实描述 160² 布局留档, 消费一律走 advEdgeGeom 结构线派生
+   (北/南/西门贴本带内缘, 东门系挂栅栏线) */
 const ADV_EDGE_BASE = {
   north: {
     depth: 24, transitD: 1, hintD: 18,
