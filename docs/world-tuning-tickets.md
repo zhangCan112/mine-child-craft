@@ -44,6 +44,7 @@
    原路径**。U9 与 W1 设计稿未入 main 前仍用「目录 + 文件名」拆分写法——因为守门测试对指向不存在文件的 docs
    路径字面即红（test/conventions.test.js:106-110），各稿定稿入 main 后方可改为全路径字面或相对链接。
    访谈件与调研件用 `.scratch/world-tuning/` 原路径。
+   新增引用一律『锚名+文件』,不写裸行号(行号随基线漂移);存量行号引用由 T-W7 一次性收口（需求线裁定 2026-11-24）。
 7. **口径纪律**：性能 / 内存数字一律带口径（开发机 Node / Windows vs iPad 5、实测 vs 内插、MiB vs 十进制 MB）；
    ~300MB 页面预算是本仓建议值。**iPad 5 真机零实测**——开发机数字只排得出触线顺序，不得当作真机结论写进注释或验收。
 8. **纪律三件**（[worktree-pitfalls.md](worktree-pitfalls.md) 开 / 用 / 删前必读）：①工作目录 = world-tuning worktree
@@ -176,7 +177,8 @@ checkout 的未提交内容（[conventions.md](conventions.md) §7.7，2026-11-1
 ### 验收标准
 
 - [ ] docs/ 下 [world-tuning-deepening-audit.md](world-tuning-deepening-audit.md) 在 main，带生命周期行；正文与源文件逐字节一致（头行之外）。
-- [ ] 全仓（票面、台账、spec、tickets、GLOSSARY、代码注释）**零处**引用会话私有目录下的原路径——`git grep` 可验。
+- [ ] 全仓（票面、台账、spec、tickets、GLOSSARY、代码注释）**零处**引用会话私有目录下的原路径——`git grep` 可验
+      （2026-11-24 需求线裁定收窄:本条零引用范围=权威活文档(spec/tickets/README/设计稿);六件入册物为历史存证,含 5 处当时出处引用,见 T-W7 台账）。
 - [ ] 审计件、spec、tickets、取舍原则 ADR、README 两处登记（历史工件行 + ADR 行）与六件依据链件**同批**在 main
       （一个提交或一组紧邻提交均可）；`git status` 下六件不再是未跟踪。
 - [ ] 入册后新开的 worktree 能直接读到审计件、访谈件、spec、tickets（抽一件打开确认）。
@@ -966,6 +968,16 @@ T-C12）：它是 world-tuning 的终点票——整体验收过、文档与术�
 - [ ] **收尾清单五件**（文档状态行 / README 索引 / GLOSSARY 增补核对 / 残留清理 / 引用卫生）逐件勾选并留痕。
 - [ ] **blocked-by 核对**：T-W3–T-W6 中实际立项者均 ☑；未触发者已在本票头行标注「未触发，不阻塞」并附拍板记录出处。
 - [ ] `npm test` 全绿 + `npm run lint` 零错误。
+
+### 收口台账（需求线裁定 2026-11-24 登记，工程线代贴）
+
+施工期间由需求线裁定、留到本票统一处置的事项，逐项留痕：
+
+1. 六件入册物内 5 处原路径引用=已知历史引用(不清理)——分布：`.scratch/world-tuning/` 下 interview 1 处、
+   mc-alignment-research 2 处、performance-scaling 2 处。
+2. 已漂移的行号引用(config.js:76 等类)一次性收口为「锚名+文件」。
+3. 坦克草海默认档缺地面(东/南各约 32 格,architect 实读数)=现网既有潜伏缺陷,是否修默认档留 PO 后裁。
+4. 走查记录两目录(.scratch/world-tuning/ 与 .scratch/world-tuning-eng/)清单盘点。
 
 ### 源码挂靠点
 
