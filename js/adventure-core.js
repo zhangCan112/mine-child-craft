@@ -820,7 +820,7 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
    落位坐标口径: 带矩形不写死世界坐标——由边缘几何权威(js/adventure-core.js
    ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)按世界尺寸派生: 北=−z 带 d<depth
    全 x · 南=+z 带 d<depth 全 x · 西=−x 带 d<depth 全 z · 东=+x 带(内缘=
-   栅栏线−29, 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
+   栅栏线−east.innerFromFence(表字段, 160²=29), 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
    与旧字面(北 z∈[0,24)/南 z∈[128,160)/西 x∈[0,32)/东 x∈[128,159], 栅栏线
    x157)逐字节一致, 非默认档由内容偏移(js/adventure-core.js advContentOffset)
    派生。
@@ -872,9 +872,10 @@ const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺�
 /* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
    只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
    字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」。
-   〔world-tuning·W1-P2 清表〕非消费字段 10 个已移除(北/南/西的 transitD 与
-   gate.d、东的 depth/transitD/signD/padD, architect 裁)——它们是表内第二份
-   副本(gate.d 恒等于 depth−1, 东门系常数挂栅栏线), 160² 门系布局值只留
+   〔world-tuning·W1-P2 清表〕非消费字段 11 个已移除(北/南/西的 transitD 与
+   gate.d、东的 depth/transitD/signD/padD/gate.d, architect 裁)——它们是表内
+   第二份副本(北/南/西 gate.d 恒等于 depth−1, 东 gate.d=fenceD+0.5, 东门系
+   常数挂栅栏线), 160² 门系布局值只留
    test/adventure-core.test.js W1-01 段回归锚夹具 */
 const ADV_EDGE_BASE = {
   north: {

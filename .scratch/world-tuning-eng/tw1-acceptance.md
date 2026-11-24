@@ -73,8 +73,8 @@
 - **三项复核结论**(读实现+独立探针, 与 reviewer 互证): ①帧散列原点按向派生成立(方案 v1 写错, 文档已按实现改写);
   ②门系挂结构线成立(「门离边距离不变」构造性成立); ③SE 撤销成立——「本质不同、非实现偏差」, 滑动的是
   角楔相对带内容的读取窗口, 不是带的散列相位; 但发现结构式口径对「角帧算错/角散列吃世界坐标」盲。
-- **清表(零行为)**: ADV_EDGE_BASE 移除非消费字段 10 个——北/南/西的 transitD(3)与 gate.d(3)、
-  东的 depth/transitD/signD/padD(4); 同批升表 east.innerFromFence: 29(原建场字面量, 与 north.taperFromFence 同款)。
+- **清表(零行为)**: ADV_EDGE_BASE 移除非消费字段 11 个——北/南/西的 transitD(3)与 gate.d(3)、
+  东的 depth/transitD/signD/padD/gate.d(5, gate.d=2.5); 同批升表 east.innerFromFence: 29(原建场字面量, 与 north.taperFromFence 同款)。
   advEdgeGeom 输出 east.depth 随之删除(无读者), 其余输出字段名不变; 表头 W1-08 记账与评审补记整段删除;
   GLOSSARY「边缘几何权威」词条 Avoid 同步。消费者 grep: 清表前各字段命中仅声明行与记账注释(阳性对照),
   清表后 js/+test/ 零代码引用(残留仅清表注记自身的移除记录)。160² 门系布局值只留
