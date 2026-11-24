@@ -87,10 +87,15 @@ function mkBoot(opts) {
   const links = [];
   const replaces = [];
   const timers = [];
+  const exitLocks = [];
   const globalListeners = Object.create(null);
   const elsById = Object.create(null);
 
   const doc = mkEl('#document');
+  doc.exitPointerLock = () => {
+    /* 桌面放锁记录(即时型异步切换发起时宿主先放锁, 蓝本 §2.6) */
+    exitLocks.push(1);
+  };
   doc.createElement = (tag) => {
     const t = String(tag).toLowerCase();
     if (t === 'script') {
@@ -223,7 +228,7 @@ function mkBoot(opts) {
   function probe(expr) {
     return JSON.parse(JSON.stringify(vm.runInContext(expr, ctx)));
   }
-  return {ctx, sandbox, location, fetches, injected, links, replaces, timers,
+  return {ctx, sandbox, location, fetches, injected, links, replaces, timers, exitLocks,
     load, run, deliver, fire, probe};
 }
 

@@ -30,6 +30,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 const {mkBoot} = require('./helpers/demo-boot.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const ROOT = path.join(__dirname, '..');
 
 /* 布好观察桩再接管: 竞技场 init 计数(switchMode 零调用的判据)、
    Input.setActions 实参记录 — 只包计数不换实现, 装配路径原样 */
@@ -350,4 +353,180 @@ test('T5 exit: URL 去掉全部 wt* 参数(含 wtSize), 其余参数原样保留
   const url = b.replaces[0];
   assert.strictEqual(url.indexOf('wt'), -1, 'URL 零 wt*(含 wtSize — 不带走会让孩子路径跑非默认尺寸): ' + url);
   assert.ok(url.indexOf('foo=bar') >= 0, '其余参数原样保留');
+});
+
+/* ---------- W2-04 加厚(切换协议完备, 蓝本 §7 卡表) ---------- */
+
+/* 书签条(item.bookmarks, 蓝本 §5.1 G3: 点书签观察机位与人物站位一起就位 —
+   就位机制归子项, 宿主渲染 button.demo-bm[data-bm] 与当前站高亮 .demo-bm-cur) */
+
+const MOUNT_BOOKMARK_ITEM_SRC = `
+var bmApplyCalls = [];
+DemoHost.mountItem({slot: 'ratio', title: '书签自测',
+  provider: {tiers: [{id: 't1', label: '甲'}, {id: 't2', label: '乙'}], baseline: 't1',
+    protocol: 'instant', apply: function() {}},
+  enter: function() {}, exit: function() {},
+  bookmarks: [
+    {id: 'bm1', label: '全景', apply: function() { bmApplyCalls.push('bm1'); }},
+    {id: 'bm2', label: '门洞', apply: function() { bmApplyCalls.push('bm2'); }},
+  ],
+  columns: {read1: '', read2: ''}});
+`;
+
+test('W2-04 书签条: bookmarks 渲染 button.demo-bm[data-bm], 点按 apply 就位且当前站高亮迁移(G3)', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-bm.js', MOUNT_BOOKMARK_ITEM_SRC);
+  const collectBm = '(function(){ var out = []; ' +
+      '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+      'if (k[i].dataset && k[i].dataset.bm) out.push({bm: k[i].dataset.bm, ' +
+      'text: String(k[i].textContent || ""), cur: k[i].classList.contains("demo-bm-cur"), ' +
+      'btn: k[i].tag === "button"}); walk(k[i]); } })(document.getElementById("demoChrome")); return out; })()';
+  const bms = b.probe(collectBm);
+  assert.deepStrictEqual(bms.map((x) => x.bm), ['bm1', 'bm2'], '书签序 = item.bookmarks 序');
+  assert.strictEqual(bms[0].text, '全景', '书签文案 = label');
+  for (const x of bms) assert.ok(x.btn, '书签是 <button>(焦点可达)');
+  /* 点 bm2: apply 就位 + 高亮迁移 */
+  b.run('click-bm2.js', '(function(){ var out = []; ' +
+      '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+      'if (k[i].dataset && k[i].dataset.bm === "bm2") out.push(k[i]); walk(k[i]); } })' +
+      '(document.getElementById("demoChrome")); out[0].onclick(); })()');
+  assert.deepStrictEqual(b.probe('bmApplyCalls'), ['bm2'], '点书签 → apply 被调(就位机制归子项)');
+  const after = b.probe(collectBm);
+  assert.strictEqual(after[1].cur, true, '当前站 bm2 高亮');
+  assert.strictEqual(after[0].cur, false, 'bm1 不再高亮');
+  /* 点回 bm1: 高亮迁移回来 */
+  b.run('click-bm1.js', '(function(){ var out = []; ' +
+      '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+      'if (k[i].dataset && k[i].dataset.bm === "bm1") out.push(k[i]); walk(k[i]); } })' +
+      '(document.getElementById("demoChrome")); out[0].onclick(); })()');
+  const back = b.probe(collectBm);
+  assert.strictEqual(back[0].cur, true, '高亮迁回 bm1');
+  assert.deepStrictEqual(b.probe('bmApplyCalls'), ['bm2', 'bm1'], '两次点按各就位一次');
+});
+
+test('W2-04 桌面放锁: 异步即时型发起时 exitPointerLock 恰一次(不弹面板); 同步 apply 不放锁(蓝本 §2.6)', async () => {
+  /* 自证哨兵先行: 装具记录面有牙 — vm 里手动放锁, 记录面必 +1(排除「记录面坏了导致恒红」) */
+  const b3 = bootDemo('?wtDemo=1');
+  deliverOnload(b3);
+  b3.run('probe-exit-lock.js', 'document.exitPointerLock();');
+  assert.strictEqual(b3.exitLocks.length, 1, '自证: 装具 exitPointerLock 记录面有牙');
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-async.js', `
+var resolveApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() { return new Promise(function(res) { resolveApply = res; }); },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.exitLocks.length, 1, '异步切换发起时放锁恰一次(切完停在光标态)');
+  b.run('resolve.js', 'resolveApply();');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b.exitLocks.length, 1, '解冻不重复放锁');
+  assert.strictEqual(b.probe('String(document.getElementById("demoPanel").style.display)'), 'none',
+      '放锁不弹面板(区别于 Esc)');
+  /* 对照: 同步 apply 不放锁 */
+  const b2 = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b2);
+  b2.run('mount-sync.js', `
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() {},
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b2.exitLocks.length, 0, '同步 apply 单任务完成, 不放锁');
+});
+
+test('W2-04 切换中文案与阈值: 状态行含「切换中…」文案与 DEMO_SWITCH_LABEL_MS=1000(源文本级; 真机时机归 W2-06 人腿)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'demo-host.js'), 'utf8');
+  assert.ok(src.includes('切换中…'), '实现含「切换中…」状态文案(U9 §7.4: 超过 1 秒才出)');
+  assert.ok(/DEMO_SWITCH_LABEL_MS\s*=\s*1000/.test(src),
+      '出现阈值常量 DEMO_SWITCH_LABEL_MS = 1000(U9 §7.4)');
+  assert.ok(!src.includes('localStorage') && !src.includes('fetch('),
+      '源文本卫生复查(I10 随卡重扫)');
+});
+
+test('W2-04 重载型越界不恢复: wtPose 出世界坐标界 → 不落 ModeKit.spawn(停在默认位)', () => {
+  /* 对照会话: 同 URL 不带 wtPose 的默认位(不硬编码装具初值, 对照判据) */
+  const bD = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(bD);
+  const dflt = bD.probe('[pos.x, pos.y, pos.z, yaw, pitch]');
+  /* x = -5 出左界(世界坐标 0..WORLD_W); 越界则整条不恢复(连带朝向), 停默认位 */
+  const b = bootDemo('?wtDemo=1&wtItem=ratio&wtPose=-5,25,30.5,85,5');
+  deliverOnload(b);
+  const pose = b.probe('[pos.x, pos.y, pos.z, yaw, pitch]');
+  assert.notDeepStrictEqual(pose, [-5, 25, 30.5, 85, 5], '越界 wtPose 整条不落');
+  assert.deepStrictEqual(pose, dflt, '越界时停子项默认位(与无 wtPose 会话一致)');
+  /* 对照: 界内 wtPose 正常恢复(W2-02 T5 已断言; 这里在 wtItem 会话再钉一次) */
+  const b2 = bootDemo('?wtDemo=1&wtItem=ratio&wtPose=12.5,25,30.5,85,5');
+  deliverOnload(b2);
+  const pose2 = b2.probe('[pos.x, pos.y, pos.z, yaw, pitch]');
+  assert.deepStrictEqual(pose2, [12.5, 25, 30.5, 85, 5], '界内 wtPose 照常恢复');
+});
+
+test('W2-04 失败回滚加厚(I8 异步面): apply reject → 状态行「切换失败」、高亮回滚、apply(from) 复原恰一次、不重试', async () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio'); /* 主变量是 ratio — 即时型切换前提 */
+  deliverOnload(b);
+  b.run('mount-reject.js', `
+var applyCalls = [];
+var rejectApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}],
+  baseline: 'a', protocol: 'instant',
+  apply: function(t) { applyCalls.push(t);
+    if (t === 'b') return new Promise(function(res, rej) { rejectApply = rej; });
+    return undefined; },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  await new Promise((r) => setImmediate(r)); /* 放行 busy 期(apply(b) 的 Promise 未决) */
+  b.run('do-reject.js', 'rejectApply(new Error("net down"));');
+  await new Promise((r) => setImmediate(r)); /* 放行 reject 续延(回滚 + 复原) */
+  assert.deepStrictEqual(b.probe('applyCalls'), ['b', 'a'],
+      'reject 后宿主尝试 apply(from=a) 复原, 恰一次不重试(I8 与同步 throw 同路)');
+  const status = b.probe('String(document.getElementById("demoStatus").textContent || "")');
+  assert.ok(status.indexOf('切换失败') >= 0, '状态行报「切换失败」: ' + JSON.stringify(status));
+  const seg = b.probe('demoSeg("demoChrome", "ratio", "a")');
+  assert.ok(seg && seg.cls.indexOf('demo-seg-cur') >= 0, '高亮回到切换前(a)');
+  const segB = b.probe('demoSeg("demoChrome", "ratio", "b")');
+  assert.ok(segB && segB.cls.indexOf('demo-seg-cur') < 0, 'b 不再高亮');
+  /* 失败后 busy 已释放: 可再次发起 */
+  b.run('request-retry.js', 'DemoHost.requestTier("ratio", "b");');
+  assert.deepStrictEqual(b.probe('applyCalls'), ['b', 'a', 'b'],
+      'busy 已释放, 再请求照常发起');
+});
+
+test('W2-04 跨子项一律重载(WA-D3): 点另一子项的槽 → location.replace(不论目标槽自身是即时型), URL 命中新子项', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-two-items.js', `
+function mkInstant(tiers) {
+  return {tiers: tiers, baseline: tiers[0].id, protocol: 'instant', apply: function() {}};
+}
+DemoHost.mountItem({slot: 'ratio', title: '甲子项',
+  provider: mkInstant([{id: 'a', label: 'A'}, {id: 'b', label: 'B'}]),
+  enter: function() {}, exit: function() {}, bookmarks: [], columns: {read1: '', read2: ''}});
+DemoHost.mountItem({slot: 'lod', title: '乙子项',
+  provider: mkInstant([{id: 'x', label: 'X'}]),
+  enter: function() {}, exit: function() {}, bookmarks: [], columns: {read1: '', read2: ''}});
+`);
+  assert.strictEqual(b.replaces.length, 0, '挂载两子项不触发 replace');
+  /* 目标槽 lod 的 provider 是即时型, 但它是另一个子项 → 判型必须是 reload(WA-D3) */
+  b.run('cross-item.js', 'DemoHost.requestTier("lod", "x");');
+  assert.strictEqual(b.replaces.length, 1, '跨子项切换走重载(location.replace), 不做同页即时切换');
+  const url = b.replaces[0];
+  assert.ok(url.indexOf('wtItem=lod') >= 0, 'URL 命中新子项 wtItem=lod: ' + url);
+  const q = url.slice(url.indexOf('?'));
+  const b2 = bootDemo(q);
+  deliverOnload(b2);
+  b2.run('mount-lod-again.js', `
+var enterCalls = 0;
+DemoHost.mountItem({slot: 'lod', title: '乙子项',
+  provider: {tiers: [{id: 'x', label: 'X'}], baseline: 'x', protocol: 'instant', apply: function() {}},
+  enter: function() { enterCalls++; }, exit: function() {}, bookmarks: [], columns: {read1: '', read2: ''}});
+`);
+  assert.strictEqual(b2.probe('enterCalls'), 1, '重载后新会话 wtItem=lod 命中 → 立即 enter(跨子项往返闭合)');
 });

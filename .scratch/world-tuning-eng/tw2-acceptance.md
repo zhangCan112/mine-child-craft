@@ -165,6 +165,34 @@
   (§1.7 E2/§2.3/§2.5/§3.9/§5.3 加 fake-dom 行)由经理转 architect 在 T-W2a 架构轮出替换原文——本票不改蓝本。
   今后约束两条: 蓝本 §5.3 清单之外的既有文件要动先报经理; §3.9 冻结表之外的主线侧全局名不新增。
 
+## W2-04 加厚(切换协议完备)
+
+断点: 红测试已落并跑红, 待派绿。
+- 开工前合并 feat/world-tuning tip(12c1603, 仅带入票面文档 +32 行, 无冲突)。
+- 装具补面: test/helpers/demo-boot.js 加 doc.exitPointerLock 记录面(exitLocks 数组并导出)——桌面放锁
+  断言的观测面; 测试内自证哨兵先行(vm 手动放锁 → 记录面必 +1, 排除「记录面坏了导致恒红」)。
+- 红 5 条(全 AssertionError, 零装具炸): ① 书签条渲染 button.demo-bm[data-bm]/点按 apply 就位/当前站
+  高亮 .demo-bm-cur 迁移(G3, 蓝本 §5.1); ② 桌面异步切换发起时 exitPointerLock 恰一次、不弹面板、
+  同步 apply 不放锁(蓝本 §2.6); ③ 「切换中…」文案与 DEMO_SWITCH_LABEL_MS = 1000 源文本级 + I10 卫生
+  重扫(U9 §7.4; vm 定时器是记录型不触发, 真机时机归 W2-06 人腿); ④ wtPose 出世界坐标界整条不落、
+  停子项默认位, 界内照常恢复对照钉; ⑤ 跨子项一律重载(WA-D3): 目标槽 provider 是即时型也走
+  location.replace, URL 命中新子项, 重载往返闭合(新会话 enter 恰一次)。
+- 另一条初写即绿: I8 异步 reject 面(apply reject → 「切换失败」+高亮回滚+apply(from) 复原恰一次+
+  busy 释放)——W2-02 落 I8 时实现已覆盖异步面, 如实记录, 非凑红; 该测试保留为回归钉。
+- 卡面逐项对账(蓝本 §7 W2-04 行): 书签条红①; 即时型冻结既有 T5 busy(I7)绿; 「切换中…」红③;
+  失败回滚 = 同步 throw 既有绿 + 异步面初写即绿; wtPose 越界红④; 跨子项红⑤; G10 归一既有 W2-02 绿。
+- 红方修复自身测试缺陷(修复过程留痕): ① 三处漏 deliverOnload——根因是 demoRestorePose 与 DemoHost
+  可见性都依赖装具代浏览器执行注入脚本, b.load() 只建注入记录不执行; 初跑红因 ReferenceError
+  (DemoHost is not defined)与 pos 全零, 修复后红因全 AssertionError; ② 文案测试用了文件头未引入的
+  fs/path——补 require(node:fs / node:path / ROOT 一级 join); ③ wtPose 对照判据改「与无 wtPose 会话
+  深比较」, 不硬编码装具默认位初值。
+- 裁量(记档): 越界判据用世界坐标界——WORLD_W = NCX * CHUNK(js/config.js), 默认档 160、最小档 128,
+  取 -5 恒出左界、12.5/25/30.5 恒界内, 不硬编码 NCX 具体值; 文案与阈值走源文本级(vm 定时器不触发);
+  桌面放锁走装具记录面。
+- 待绿实现面: js/demo-host.js(书签条渲染与高亮迁移、异步切换发起时桌面放锁、切换中状态行文案与
+  DEMO_SWITCH_LABEL_MS 常量、demoRestorePose 越界判定)· 必要时 js/demo-host-core.js(如判型/越界
+  helper 下沉)。蓝本 §7 卡表允许两文件; test/ 不许动。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
