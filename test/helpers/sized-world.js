@@ -17,25 +17,45 @@
    上报派令方，不在票内静默修。
    ModeKit.spawn 在装具内换空转：townBuild 出生收口只落玩家出生意图，
    不写 worldCells，建场哈希零影响（装具关注点，非行为改动）。
+   T-W1c W1c-00 扩面：装载链镜像 index.html 相对序补 7 件——save-slot /
+   sync / world-journal-core（build.js 装载期 SyncDB.slot + mkWorldJournal）、
+   modes/build.js 与 modes/tank-range.js（建造两场景与坦克场建场入口）、
+   showroom-core.js（展馆账本派生，装载期零消费）。vm 域缺浏览器全局，
+   注入两桩（均装载前挂）：document = fake-dom mkEl 记忆化桩（mode-kit
+   顶层捕获 + build/tank 装载期 mkHotbar/mkHoldMine 构造，全部惰性不渲染）；
+   Tank = 钩子注册空转桩（tank-range.js 顶层 onExplode/protect/obstacle/
+   targeter 四注册，建场快照只走 SceneKit 面）。SyncDB 在 vm 域无 location
+   → enabled=false 降级、无 fetch 无 localStorage 写（init 由 main 调，
+   装具不触发）。建场哈希零影响：新装七件装载期不写 worldCells。
    ============================================================ */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+const {mkEl} = require('./fake-dom.js'); /* 假 DOM 唯一来源(conventions §7.2) */
 
 const ROOT = path.join(__dirname, '..', '..');
 
 /* index.html 冒险系装载序的必要子集（引擎件 → spawn → core → maps →
    town → dims → assembly；mode-kit 在冒险系之前）。townBuild 调用期
-   解析 townAssemblyOps，town-assembly-core 在 index.html 于 dims 之后。 */
+   解析 townAssemblyOps，town-assembly-core 在 index.html 于 dims 之后。
+   W1c-00 扩：mode-kit 之后镜像 index.html 相对序补 save-slot → sync →
+   world-journal-core → modes/build → modes/tank-range（build.js 装载期
+   消费 SyncDB.slot/mkWorldJournal/mkHotbar 系）；dims 之后、assembly 之前
+   补 showroom-core（index.html 相对位；装载期零消费）。 */
 const FILES = ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
+  'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js',
+  'js/modes/build.js', 'js/modes/tank-range.js',
   'js/adventure-spawn-core.js', 'js/adventure-core.js', 'js/adventure-maps-core.js',
-  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-assembly-core.js'];
+  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/showroom-core.js',
+  'js/town-assembly-core.js'];
 
 /* 七场景建场入口（建场调用与产线 loadScene(buildFn) 同形：ADV_MAPS 行
-   build 与 ADV_DIMS 行 build 闭包） */
+   build 与 ADV_DIMS 行 build 闭包）。W1c-00 扩面：建造两场景走
+   BUILD_SCENES 行 build 闭包（同形；绕开 buildLoadScene 的 journal/spawn
+   侧——快照只锁建场输出）、坦克走 buildRange。 */
 const BUILD_SRC = {
   home: 'advBuildWorld()',
   desert: 'advDesertBuild()',
@@ -44,10 +64,32 @@ const BUILD_SRC = {
   nether: 'ADV_DIMS.find((r) => r.id === "nether").build()',
   den: 'ADV_DIMS.find((r) => r.id === "den").build()',
   town: 'ADV_DIMS.find((r) => r.id === "town").build()',
+  basement: 'BUILD_SCENES.find((r) => r.id === "basement").build()',
+  house: 'BUILD_SCENES.find((r) => r.id === "house").build()',
+  tank: 'buildRange()',
 };
+
+/* vm 域缺浏览器全局的装载桩（W1c-00）。全部「装载前挂、只服务装载与
+   建场快照」：document = fake-dom mkEl 记忆化桩（mode-kit 顶层捕获 MK +
+   build/tank 装载期 mkHotbar/mkHoldMine 构造，构造期零渲染）；Tank =
+   钩子注册空转桩（tank-range.js 顶层四注册调用，建场只走 SceneKit 面）。 */
+function mkLoadStubs() {
+  const elCache = {};
+  return {
+    document: {
+      createElement: () => mkEl(),
+      getElementById: (id) => (elCache[id] = elCache[id] || mkEl()),
+      body: mkEl(),
+    },
+    Tank: {onExplode() {}, protect() {}, obstacle() {}, targeter() {}},
+    /* sync.js 顶层 pagehide 兜底注册: vm 域空转(浏览器全局, 装具无事件面) */
+    addEventListener() {},
+  };
+}
 
 function mkSizedWorld({size = 160} = {}) {
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}, performance});
+  Object.assign(ctx, mkLoadStubs()); /* 装载桩在全部源码装载前挂上(W1c-00) */
   for (const f of FILES) {
     let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     if (f === 'js/config.js' && size !== 160) {
