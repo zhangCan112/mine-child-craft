@@ -2,17 +2,22 @@
 /* ============================================================
    DemoHost — 应用层(原型 demo 宿主的 THREE/DOM 装配, 开发专属)
    一句话职责: 接管启动(经 main.js 的 bootOverride)并装配 demo 家族的
-   通用 chrome — 档位条三槽、「未接入」占位、第 2 行一句话、状态行;
-   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换、重载型带档与
-   站位重载(URL 是唯一载体)、失败回滚; 提供「把一个子项挂进来」与
+   通用 chrome — 档位条三槽、「未接入」占位、第 2 行一句话、状态行、
+   机位书签条(G3: 渲染当前子项的 item.bookmarks, 点按就位归子项);
+   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换(冻结; 超过
+   DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹面板;
+   失败回滚), 重载型带档与站位重载(URL 是唯一载体; wtPose 越界整条
+   不恢复), 跨子项一律重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
      fixedTiers?), requestTier(slotId, tierId), exit()} · DemoMode(mkMode
      门面, id='demo', chrome.score='none', touch=[]) · demoBoot(启动接管,
-     赋给 main.js 的 bootOverride) · 内部: demoRenderTiers/demoRenderCaption/
-     demoSetStatus/demoBuildChrome/demoBuildPanel/demoSetPanel/demoStepTier/
-     demoSetTouchPlaying/demoRunInstant/demoRunReload
+     赋给 main.js 的 bootOverride) · DEMO_SWITCH_LABEL_MS(「切换中…」阈值,
+     1000, U9 §7.4) · 内部: demoRenderTiers/demoRenderCaption/
+     demoRenderBookmarks/demoSetStatus/demoBuildChrome/demoBuildPanel/
+     demoSetPanel/demoStepTier/demoSetTouchPlaying/demoRunInstant/
+     demoRunReload
    依赖(均经全局名, 调用期解析; 本文件由 main.js 装载器按清单末项注入,
      执行时 js/demo-host-core.js 与 js/demo-record-registry.js 已先求值,
      main.js 已就绪): js/demo-host-core.js 的 DEMO_SLOTS/DemoTiers/DemoUrl ·
@@ -40,6 +45,12 @@ const demoInstantTier = Object.create(null); /* slotId → 会话内即时型切
 let demoStarted = false; /* demoBoot 已跑(mountItem 时序无关性的第二形态判据) */
 let demoBusy = false; /* 切换进行中(不变量 I7; 与 I11 的触屏面在 W2-03 汇) */
 let demoCurrentItem = ''; /* 当前主变量(wtItem 缺省 = 空壳, WA-D4) */
+let demoBookmarkRow = null; /* 第 3 行书签条 DOM(demoBuildChrome 建时存引用 —
+   行只有类名没有 id, getElementById 够不着; 装具 querySelector 是空面) */
+
+/* 「切换中…」的出现阈值(U9 §7.4: 切换耗时超过 1 秒才出; 真机时机归
+   W2-06 人腿, vm 定时器是记录型桩不触发) */
+const DEMO_SWITCH_LABEL_MS = 1000;
 
 /* 判档与归一的统一参数面: 入口参数叠上会话内即时型覆盖 */
 function demoEffectiveParams() {
@@ -103,6 +114,36 @@ function demoRenderTiers() {
   }
 }
 
+/* ---------- 机位书签条(G3, 蓝本 §5.1): 渲染当前子项的 item.bookmarks —
+   每书签一枚 button.demo-bm[data-bm], 文案 = label, 序 = bookmarks 序;
+   点书签 = apply() 就位(机制归子项) + 当前站高亮迁移(.demo-bm-cur),
+   初始(未点过)无高亮; 子项切换经 mountItem 重建书签面 ---------- */
+
+function demoRenderBookmarks() {
+  if (!demoBookmarkRow) return;
+  /* 清空重建, 不用 innerHTML(蓝本 §11.3 DOM 纪律) */
+  while (demoBookmarkRow.children.length) {
+    demoBookmarkRow.removeChild(demoBookmarkRow.children[0]);
+  }
+  const item = demoItems[demoCurrentItem];
+  if (!item || !Array.isArray(item.bookmarks)) return;
+  for (const bm of item.bookmarks) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'demo-bm';
+    btn.dataset.bm = bm.id;
+    btn.textContent = bm.label;
+    btn.onclick = () => {
+      if (typeof bm.apply === 'function') bm.apply(); /* 就位机制归子项(G3) */
+      for (const el of demoBookmarkRow.children) {
+        el.classList.remove('demo-bm-cur');
+      }
+      btn.classList.add('demo-bm-cur'); /* 当前站高亮迁移 */
+    };
+    demoBookmarkRow.appendChild(btn);
+  }
+}
+
 function demoBuildChrome() {
   const root = document.createElement('div');
   root.id = 'demoChrome';
@@ -117,9 +158,11 @@ function demoBuildChrome() {
   }
   const caption = document.createElement('div');
   caption.id = 'demoCaption';
-  /* 机位书签条空容器(蓝本 §5.1: 宿主只留位不渲染内容, 书签归子项 — W2-04 接) */
+  /* 机位书签条行(W2-04 起: 内容 = 当前子项的 item.bookmarks, 由
+     demoRenderBookmarks 渲染; 本函数只建行并存引用) */
   const bookmarks = document.createElement('div');
   bookmarks.className = 'demo-row demo-bookmarks';
+  demoBookmarkRow = bookmarks;
   const status = document.createElement('div');
   status.id = 'demoStatus';
   /* 第 4 行挂载点: 缩略条归 T-W2a(裁定 ⑥), 宿主只留位不渲染不调度 */
@@ -145,7 +188,14 @@ function demoRestorePose(search) {
   if (!pose) return;
   const p = pose.split(',').map(Number);
   if (p.length !== 5 || p.some((n) => isNaN(n))) return;
-  /* 越界不恢复的判定在 W2-04 落(卡序); 本卡有 wtPose 即恢复 */
+  /* 越界整条不落(W2-04): 世界坐标界 x 0..WORLD_W / y 0..WORLD_H /
+     z 0..WORLD_D(js/config.js 顶层 const, 经典脚本共享词法环境直读);
+     任一出界连朝向也不恢复, 停子项默认位; 界内照常经 ModeKit.spawn
+     恢复(不变量 I12: 零直写六绑定) */
+  const outside = p[0] < 0 || p[0] > WORLD_W ||
+      p[1] < 0 || p[1] > WORLD_H ||
+      p[2] < 0 || p[2] > WORLD_D;
+  if (outside) return;
   ModeKit.spawn(p[0], p[1], p[2], {yaw: p[3], pitch: p[4]});
 }
 
@@ -156,8 +206,17 @@ function demoRunInstant(slotId, provider, decision) {
   demoSetStatus('');
   const from = decision.from;
   const prevTier = (slotId in demoInstantTier) ? demoInstantTier[slotId] : null;
+  let switchTimer = null; /* 「切换中…」延时旗标(仅异步切换挂; 同步完成不出) */
+  const clearSwitchTimer = () => {
+    if (switchTimer !== null) {
+      clearTimeout(switchTimer);
+      switchTimer = null;
+    }
+  };
   const finish = () => {
     demoBusy = false;
+    clearSwitchTimer();
+    demoSetStatus(''); /* 「切换中…」撤下, 状态行回正常(U9 §7.4) */
     demoInstantTier[slotId] = decision.to; /* 会话内当前档覆盖(即时型不写 URL) */
     demoRenderTiers();
     demoRenderCaption(slotId);
@@ -166,6 +225,7 @@ function demoRunInstant(slotId, provider, decision) {
     /* 不变量 I8: 状态行报「切换失败」、高亮回到切换前、尝试 apply(from)
        复原一次, 不重试 — 提供方的任何异常不使宿主失效 */
     demoBusy = false;
+    clearSwitchTimer();
     if (prevTier === null) delete demoInstantTier[slotId];
     else demoInstantTier[slotId] = prevTier; /* 覆盖回滚到切换前 */
     demoSetStatus('切换失败');
@@ -182,8 +242,15 @@ function demoRunInstant(slotId, provider, decision) {
     fail();
     return;
   }
-  if (r && typeof r.then === 'function') r.then(finish, fail);
-  else finish();
+  if (r && typeof r.then === 'function') {
+    /* 异步切换发起(蓝本 §2.6): 放一次指针锁, 切完停在光标态; 不弹面板
+       (区别于 Esc 的 onMenu 路径), 解冻/复原不重复放锁; 同步 apply 单
+       任务完成不放锁。U9 §7.4: 超过 DEMO_SWITCH_LABEL_MS 仍 busy 才出
+       「切换中…」(挂一次, 完成/失败即撤) */
+    document.exitPointerLock();
+    switchTimer = setTimeout(() => demoSetStatus('切换中…'), DEMO_SWITCH_LABEL_MS);
+    r.then(finish, fail);
+  } else finish();
 }
 
 function demoRunReload(slotId, provider, decision) {
@@ -290,6 +357,9 @@ function demoBoot() {
   if (IS_TOUCH) demoSetTouchPlaying(true); /* 触屏进场即真化(体验馆同款); 桌面分支不置 */
   demoCurrentItem = DemoUrl.get(location.search, 'wtItem');
   demoRestorePose(location.search);
+  /* 书签面重建(时序无关性: 子项在宿主启动前已 mountItem 登记的, 主变量
+     此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
+  demoRenderBookmarks();
   demoStarted = true;
   /* 子项装载清单: 自测脚本仅显式带 wtSelftest=1 才装(蓝本 §3.8;
      不带该参数进入时三槽确为「未接入」, 与验收原文一致) */
@@ -310,6 +380,9 @@ const DemoHost = {
     demoTiersRegistry.register(item.slot, item.provider, item.fixedTiers);
     demoItems[item.slot] = item;
     demoRenderTiers();
+    /* 书签面随子项重建(G3): 挂的就是当前主变量才重画 — 非当前子项的
+       挂载不动书签条(重载会话里新主变量的 mountItem 自然接手) */
+    if (item.slot === demoCurrentItem) demoRenderBookmarks();
     if (demoStarted && demoCurrentItem === item.slot) {
       const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
       if (typeof item.enter === 'function') item.enter(ctx);
@@ -324,10 +397,15 @@ const DemoHost = {
   requestTier(slotId, tierId) {
     const params = demoEffectiveParams();
     /* 判档缺省回落基线(G10: URL 无值的接入槽停基线 — 与渲染同一语义,
-       保证即时型 from/失败回滚的 from 都是真实档而不是空串) */
+       保证即时型 from/失败回滚的 from 都是真实档而不是空串)。跨子项的
+       目标槽不回落(WA-D3): 回落会让「点另一子项的基线档」被 plan 的 same
+       短路成 none, 而跨子项必须走重载(蓝本 §3.5 判型第二型条件; 目标槽
+       参数在 nextParams 里按 tierId 覆写, 摘回落不影响重载 URL) */
     for (const slot of DEMO_SLOTS) {
       const p = demoTiersRegistry.get(slot.id);
-      if (p && !params[slot.param]) params[slot.param] = p.baseline;
+      if (!p || params[slot.param]) continue;
+      if (slot.id === slotId && slot.id !== demoCurrentItem) continue;
+      params[slot.param] = p.baseline;
     }
     const decision = demoTiersRegistry.plan(slotId, tierId,
         {item: demoCurrentItem, busy: demoBusy, params});
