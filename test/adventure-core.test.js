@@ -3628,3 +3628,45 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
   assert.deepStrictEqual(after, before, '纯查询: 台账零改动(灌装归消费方)');
 });
 
+/* ============ 〔world-tuning·T-W1〕W1-00 基线锁: 160² 七场景建场快照 ============
+   sized-world 装具(test/helpers/sized-world.js, 独立 vm 源码装载——require 缓存
+   一进程一尺寸, 装具注释说明)。零变化锁: 绿 → 绿, 不凑红; 有牙自证=翻转一格
+   哈希必变 + NCX=15(240²) 建场必异于锁值。锁值取自基线 54e52dd 实跑
+   (wt-w1-probe-baseline 探针, 仓外临时件), 不凭记忆。越界写哨兵
+   (setBlockRaw 检查版, 记账不拦——审计 §1.3 回卷语义保留)随锁跑:
+   160² 七场景必须零命中, 命中=现网潜伏越界写, 上报不静默修。 */
+
+const {mkSizedWorld} = require('./helpers/sized-world.js');
+
+const SNAP_160 = {
+  home: '6018c75e8dde5c2f34ae81c55b29a7e9ea9f4af424bc04ea35f06f4dc50f2d1f',
+  desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
+  snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
+  swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
+  nether: 'de642e590ee4e83f54f8f2174325d2b8bece969862161d632bff303cb824cbf3',
+  den: '7d177bd95a32df4a8394d5c92b7a868824a5e21e1a30f21d3dffe78366ee7b54',
+  town: 'b0858b8a2b499e0d84356d8d64a37e4d9ba23afc15a71f666368ca5311d80168',
+};
+
+test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 + 越界写哨兵零命中(零变化锁)', () => {
+  for (const scene of Object.keys(SNAP_160)) {
+    const w = mkSizedWorld({size: 160});
+    w.build(scene);
+    assert.strictEqual(w.hash(), SNAP_160[scene],
+        scene + ' 160² 建场快照漂移(基线 54e52dd; 红线: 默认尺寸逐值不变)');
+    assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
+  }
+});
+
+test('W1-00 快照锁有牙自证: 翻转一格哈希必变 + 240²(NCX=15) 建场必异于 160² 锁值', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const before = w.hash();
+  w.flip(80, 30, 80);
+  assert.notStrictEqual(w.hash(), before, '翻转一格哈希必变(锁有牙, 非恒真断言)');
+  const big = mkSizedWorld({size: 240});
+  big.build('home');
+  assert.notStrictEqual(big.hash(), SNAP_160.home, '240² home 建场必异于 160² 锁值(装具尺寸注入有牙)');
+});
+
+
