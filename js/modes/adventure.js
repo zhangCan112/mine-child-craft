@@ -3826,14 +3826,18 @@ function advMineHardText(id, x, y, z) {/* 目标格 → 话术(纯 seam, 单测�
      东=§7 拒绝话术原文, T-SEAM-02 随恒开放改稿→视觉 spec §B.4 定稿见下),
      称谓与终稿归 T8 话术过目——R8 纪律: 不改文案骨架。
      判据消费 AC 契约函数 advEdgeProtectedAt(波次一甲并行落地, typeof 守卫=
-     甲未落地时此分支静默零炸); 分向检序对齐 E10(北/南/西/东, 阈值=带缘 32/128) */
+     甲未落地时此分支静默零炸)。
+     〔world-tuning·W1-02〕分向改派生: 方向词取自 AC advEdgeProtectedDir
+     (判据唯一权威, 与 At 同源同票——At 命中则 Dir 必非空), mode 层带缘
+     阈值副本(z≤31/z≥128/x≤31)收口退役; 映射检序北/南/西, 其余(=east)→栅栏句 */
   if (x != null && typeof advEdgeProtectedAt === 'function' && advEdgeProtectedAt(x, y, z)) {
-    if (z <= 31) return '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！';
-    if (z >= 128) return '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！';
-    if (x <= 31) return '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！';
+    const dir = advEdgeProtectedDir(x, y, z); /* AC 方向词权威(判据唯一份, 零第二份) */
+    if (dir === 'north') return '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！';
+    if (dir === 'south') return '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！';
+    if (dir === 'west') return '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！';
     /* T-SEAM-02 east 改稿(视觉 spec §B.4 定稿逐字): 保护理由换成指路,
        零否定收尾——「还没盖好」与恒开放(随时可去)矛盾, 退役 */
-    return '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！';
+    return '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！'; /* 其余=east(恒开放向) */
   }
   if (id === ADV_B.portal || id === ADV_B.obsidian) return '传送门是魔法做的，挖不动哦';
   if (id === ADV_B.netherrack || id === ADV_B.glowstone || id === ADV_B.brick) {

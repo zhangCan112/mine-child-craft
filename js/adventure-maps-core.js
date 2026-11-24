@@ -33,7 +33,10 @@
      (index.html 加载序: adventure-core → 本文件 → modes/adventure;
      门几何常量复用 ADV_PORTAL 不另定义; 本文件 advEdgeDirUnlocked/
      ADV_EDGE_DIR_MAP 被 AC 政策段 advEdgeOpenDir 调用期解析反向消费
-     ——共享 defer 词法环境双向成立) · config.js
+     ——共享 defer 词法环境双向成立); 另有唯一一处**装载期**解析:
+      ADV_HOME_EDGE_GATES 读 adventure-core 的 ADV_EDGE_GEOM(门表=边缘几何
+      权威装载期派生, world-tuning W1-02/架构 §2.5——装载序 adventure-core
+      先于本文件, 常量已就绪) · config.js
      的 B_* 生态方块常量(54~62)与 WORLD_W/WORLD_D/WORLD_H ·
      scene-kit.js 的 SceneKit(fill/tree/rand/heightAt 高度场) ·
      voxel.js 的 setBlockRaw/getBlock · prefab-kit.js 的 PrefabKit
@@ -602,26 +605,27 @@ function advMapArrive(row) {
 /* home 侧到达门位(〔世界边界·T9〕home 三门退役后的回家落点唯一权威):
    远征图回程门站桩回家 → 落在 home 对应边缘、贴腹地侧的虚拟门位锚上,
    复用 advMapArriveAt 单一权威(锚面内侧 2.5 格面朝图内)——从哪缘越线出去,
-   回来仍在那缘跟前。锚行=各主题带贴 home 腹地的一线(北 z23/南 z128/西 x31,
-   与 T11 主题带矩形 z∈[0,24)/z∈[128,160)/x∈[0,32) 同源口径; east=东栅栏线
-   x157, T-SEAM-03), 刻意**不落触发线口袋**(north z<1/south z≥159/west x<1
-   的贴墙位——落脚即距「一步再传送」过近, 北缘还会落在山脊背侧出不来);
-   前三锚落点 (60.5,26)/(56.5,126)/(34,72.5) 探针实测平草净空(y24 顶,
-   脚/头格空气), 带外或带入口缓冲带上 */
-const ADV_HOME_EDGE_GATES = {
-  north: {px: 58, pz: 23, face: 'north'}, /* ←白雪雪原回家: 落 (60.5, 26.0) 面朝南 */
-  south: {px: 54, pz: 128, face: 'south'}, /* ←黄沙沙漠回家: 落 (56.5, 126.0) 面朝北
-     (px=54 使落点 straddle x56/57——x58..68 在 z122..131 是 h-1 浅洼带, 探针实测
-     56/57 双格平草 y24 顶无草丛, 全 home 图南缘唯一平草落点窗) */
-  west: {px: 31, pz: 70, face: 'west'}, /* ←青苔沼泽回家: 落 (34.0, 72.5) 面朝东 */
-  east: {px: 156.5, pz: 72.5, face: 'east'}, /* ←小镇维度回家: 落 (154.5, 75.0) 面朝西
-     (T-SEAM-03, town-map-design §6.3.5「约 (154.5,75)」精确值): 虚拟门面
-     px+0.5=157 恰贴东栅栏线(门口开间 z74~75), 内口 z 跨取中 pz+2.5=75,
-     落点=门面内侧 2.5 格; 落点 floor x=154<157 天然避 east 去程带(不落
-     触发线口袋); 所落格 (154,74)/(154,75) 由 home 建场垫墩保证 y24 实垫
-     ——带区高度场 −1 地表 y23, 三向现锚皆 heightAt 0 唯 east 缺
-     (advEdgeEastArrivePad, js/adventure-core.js), y25/26 净空探针实测 */
-};
+   回来仍在那缘跟前。锚行=各主题带贴 home 腹地的一线(北/南/西=各带内缘一行,
+   与 T11 主题带矩形同源口径; east=东栅栏线, T-SEAM-03), 刻意**不落触发线
+   口袋**(最外一行贴墙位——落脚即距「一步再传送」过近, 北缘还会落在山脊
+   背侧出不来)。
+   〔world-tuning·W1-02〕门表=边缘几何权威装载期派生(架构 §2.5):
+   ADV_HOME_EDGE_GATES = ADV_EDGE_GEOM.homeGates, 不留 160 基准回退字面量表
+   (第二份副本); {px,pz,face} 形状不变, advHomeArriveGate/advMapArriveAt/
+   ADV_GATE_FACE 零改动。
+   ——160² 回归锚——四门现值不在此抄第二份(单一权威=ADV_EDGE_BASE/advEdgeGeom):
+   现值由 test/edge-geometry.test.js 的 W1-02 B3/B4 行与 160² 回归行钉死;
+   下方为平草净空探针的 160² 分析留痕。
+   平草净空探针结论(160²): 前三锚落点 (60.5,26)/(56.5,126)/(34,72.5)
+   (y24 顶, 脚/头格空气), 带外或带入口缓冲带上; 南锚 px=54 使落点
+   straddle x56/57——x58..68 在 z122..131 是 h-1 浅洼带, 探针实测 56/57
+   双格平草 y24 顶无草丛, 全 home 图南缘唯一平草落点窗; 东锚虚拟门面
+   px+0.5=157 恰贴东栅栏线(门口开间内容 z74~75), 内口 z 跨取中 pz+2.5=75,
+   落点=门面内侧 2.5 格, 落点 floor x=154 天然避 east 去程带(不落触发线
+   口袋), 所落格 (154,74)/(154,75) 由 home 建场垫墩保证 y24 实垫——带区
+   高度场 −1 地表 y23, 三向现锚皆 heightAt 0 唯 east 缺
+   (advEdgeEastArrivePad, js/adventure-core.js), y25/26 净空探针实测 */
+const ADV_HOME_EDGE_GATES = ADV_EDGE_GEOM.homeGates; /* 派生别名(W1-02/架构 §2.5), 不抄第二份 */
 /* 来向图 → home 对应缘虚拟门位(ADV_EDGE_DIR_MAP 反查, 单一权威不抄方向表);
     未知图兜底南缘(总数函数, 调用方无需判空——advMapArriveAt 直喂不炸) */
 function advHomeArriveGate(fromMapId) {

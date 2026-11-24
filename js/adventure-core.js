@@ -81,9 +81,20 @@
       advEdgeTransitDirAt(越线传送触发线纯几何, east=主径带式 z74~75)·
       advEdgeHintAt(锁定向屏障近前引导区, 解锁态静默, east 恒 null)·
       ADV_EDGE_SKY_WEST_OPEN(西带解锁态雾减半表,
-      advEdgeSkyAt 换表)·advEdgeProtectedAt/advEdgeProtectedZone(边界保护
+      advEdgeSkyAt 换表)·advEdgeProtectedAt/advEdgeProtectedDir/advEdgeProtectedZone(边界保护
       政策纯函数, T7 转正新增: T6 修订 v2 不可挖判据/三向足迹列禁放判据
-      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02))
+      ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02);
+      W1-02 增方向词版 advEdgeProtectedDir=判据权威, At=同源薄壳)·
+      advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生)+
+      ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
+      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
+      advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
+      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; 四向接线 W1-03 南/
+      W1-04 东/W1-05 北/W1-06 西)+
+      ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE(W1-02 派生别名: 引用恒等
+      ADV_EDGE_GEOM.east.openZ/wall, 门口开间/镇界矮墙同源不抄第二份)+
+      advEdgeCornerFrame(W1-06 角区帧包: 深度轴两偏移 offX/offZ 一次算好,
+      四角 post-pass 世界坐标换算, 不进逐格循环)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -106,8 +117,10 @@
      vm 装真引擎件直测, 地形确定性对着真散布函数断言)
    ============================================================ */
 
-/* ---------- 地图常量(随 NCX/NCZ 世界尺寸自适应; 2026-10-27 扩容 160×160,
-   既有内容坐标零改动——扩容通道预留口径) ---------- */
+/* ---------- 地图常量(随 NCX/NCZ 世界尺寸自适应; 2026-10-27 扩容 160×160:
+   默认档(160 基准)逐字节不变, 非默认档由边缘几何权威与内容偏移派生
+   (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM +
+   advContentOffset)——扩容通道预留口径) ---------- */
 const ADV_GROUND = 24; /* 草原表层 y: 下 4 层泥(y20~23), 再下石头到 y0(D5 压缩分层) */
 const ADV_HUT = {x1: 58, x2: 64, z1: 78, z2: 84}; /* 出生小屋: 7×7, 北墙正中门洞 */
 const ADV_SPAWN = {x: 61.5, y: ADV_GROUND + 1, z: 76.5, yaw: 0}; /* 门口两步, 面朝旷野背对小屋 */
@@ -499,12 +512,16 @@ function advInRect(x, z, r) {/* 矩形含界判据(建场件占位/避让共用,
   return x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
 }
 
-function advTreeBlocked(x, z) {/* 树木禁区: 出生区/湖/矿坑/山洞(含洞口小丘)/巢穴/家园广场/农田/围栏/小径(T5 建场件全避)
+function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖/矿坑/山洞(含洞口小丘)/巢穴/家园广场/农田/围栏/小径(T5 建场件全避)
   + 2026-10-27 扩容新增(松林圈让位给针叶松/望塔/石阵/花田/南池——橡树不进新元素场)
   + 〔边界转正·T7〕四方向过渡带——橡树不进带: 首跑观测 56 棵有 33 棵落带内
   (雪原橡树/沙面橡树/西带水面立树/穿沙暴墙), 「少数过渡杂木」前提不成立且破
-  「树脚下草皮」不变量; 带内树由带建场件自管(云杉/孤杉/圆冠树同 spec 语言) */
-  if (z <= 23 || z >= 128 || x <= 31 || x >= 128) return true;
+  「树脚下草皮」不变量; 带内树由带建场件自管(云杉/孤杉/圆冠树同 spec 语言)。
+  〔world-tuning·W1-02〕首行四向带排除改边缘几何权威派生(g 缺省): 四向带矩形
+  随尺寸重锚; 其余禁区(内容常量)按 160 基准内容坐标登记——默认档逐字节不变,
+  非默认档由边缘几何权威(js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom)与
+  内容偏移(js/adventure-core.js advContentOffset)派生落位(T-W1c 内容表平移) */
+  if (z <= g.north.rect.z2 || z >= g.south.rect.z1 || x <= g.west.rect.x2 || x >= g.east.rect.x1) return true;
   const h = ADV_HUT;
   if (x >= h.x1 - 2 && x <= h.x2 + 2 && z >= h.z1 - 2 && z <= h.z2 + 2) return true;
   if (Math.hypot(x - ADV_LAKE.cx, z - ADV_LAKE.cz) <= ADV_LAKE.r + 2) return true;
@@ -800,9 +817,13 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
    (advEdgeProtectedAt/advEdgeProtectedZone); 边缘传送判据层(触发线/引导区/
    单一开放判据/西带解锁两态/雾减半表)〔世界边界·T8〕已落本段, 白闪/音效/
    壳装配与存档档形归波次二(壳)——判据全部纯函数可单测。
-   落位坐标口径: 北=−z 带 z∈[0,24) 全 x · 南=+z 带 z∈[128,160) 全 x ·
-   西=−x 带 x∈[0,32) 全 z · 东=+x 带 x∈[128,159](栅栏线 x157/隔离带 x158~159),
-   世界 160×160×48。
+   落位坐标口径: 带矩形不写死世界坐标——由边缘几何权威(js/adventure-core.js
+   ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)按世界尺寸派生: 北=−z 带 d<depth
+   全 x · 南=+z 带 d<depth 全 x · 西=−x 带 d<depth 全 z · 东=+x 带(内缘=
+   栅栏线−29, 栅栏线离东缘 fenceD/隔离带贴外缘); 默认档(160 基准, 160×160×48)
+   与旧字面(北 z∈[0,24)/南 z∈[128,160)/西 x∈[0,32)/东 x∈[128,159], 栅栏线
+   x157)逐字节一致, 非默认档由内容偏移(js/adventure-core.js advContentOffset)
+   派生。
    地表改写守卫: 只换「草皮顶块」(id 1)——巢丘/洞口小丘/矿坑/铺装/水面天然不碰;
    南花海(ADV_MEADOW)加豁免圈(沙化毁花海)。〔2026-11-06 迁注〕黑巢巨丘原踞北屏障线
    充天然续障, 迁西带腹地(26,72)后不再承担屏障——丘基草皮被西带改写换装成泥面
@@ -839,34 +860,141 @@ function advEdgeOpenDir(dir) {/* 单一开放判据(〔世界边界·T8〕, 四�
   return advEdgeBarriersHidden || advEdgeDirUnlocked(dir, advEdgeUnlockCounts);
 }
 
-const ADV_TOWN_GATE_OPEN_Z = [74, 75]; /* 门口开间主径带(town-map-design §6.3.1, T-SEAM-02):
-   east 主径轴线 z74~75 两格开间——越线触发/回程门墩/东栅栏让位/开间保护/x154 门墩保护五处同源消费 */
-const ADV_TOWN_WALL_ZONE = {lo: 66, hi: 90}; /* 镇界矮墙中段 z 范围(v2 spec §4.1):
+/* ---------- 〔world-tuning·T-W1〕W1-01 边缘几何权威: o 单一权威 + 160 基准表 + 纯几何派生 ---------- */
+
+function advContentOffset(W, D) {/* 内容偏移(格): 外扩·居中, 新图边长 S=160·M ⇒ o=(S−160)/2;
+   160² ⇒ {0,0}; 单一权威: 全仓 WORLD_W−160/WORLD_D−160 只许此处一处(grep 验收) */
+  return {x: (W - 160) / 2, z: (D - 160) / 2};
+}
+const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺寸档是真源,
+   o 永远是派生量不进存档(T-W3 约束 C1) */
+
+/* 160 基准权威表: d=离外缘格数(重锚恒定), along=沿边内容坐标(重锚 +o)。
+   只收跨消费者量(判据/门/建场三方共吃), 单消费者装饰位留在建场函数局部
+   字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」。
+   〔W1-08 记账〕north/south/west 的 gate.d 与 east 的 padD/signD 自 W1-07 起
+   为非消费字段——如实描述 160² 布局留档, 消费一律走 advEdgeGeom 结构线派生
+   (北/南/西门贴本带内缘, 东门系挂栅栏线); 〔评审补记〕各方 transitD 同为非消费
+   字段(全仓出现均在声明行)——消费走 g.east.transitX 等结构线派生, 字段去留归
+   architect 裁, 本票不删 */
+const ADV_EDGE_BASE = {
+  north: {
+    depth: 24, transitD: 1, hintD: 18,
+    gate: {d: 23, along: 58},
+    taperFromFence: 13, /* 山脊收势起点 = 栅栏线 − 此值 */
+  },
+  south: {
+    depth: 32, transitD: 1, hintD: 19,
+    gate: {d: 31, along: 54},
+    ridge: {dLo: 12, dHi: 15}, /* 沙丘脊线离南缘 d 区间 */
+  },
+  west: {
+    depth: 32, transitD: 1, hintD: 22,
+    gate: {d: 31, along: 70},
+    deep: {dLo: 13, dHi: 18}, /* 迷雾深水带离西缘 d 区间 */
+  },
+  east: {
+    depth: 32, transitD: 2, fenceD: 2, signD: 3, padD: 5,
+    gate: {d: 2.5, along: 72.5}, /* 门=栅栏线上再退半格(.5 二进制精确) */
+    openAlong: [74, 75], /* 门口开间(ADV_TOWN_GATE_OPEN_Z 同源, W1-02 改派生别名) */
+    wallAlong: {lo: 66, hi: 90}, /* 镇界矮墙中段(ADV_TOWN_WALL_ZONE 同源, W1-02 改派生别名) */
+  },
+};
+
+function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函数, 不读全局):
+   (W, D)+160 基准表 → 世界坐标几何。重锚规则〔W1-07 改挂结构线〕: 带矩形/
+   触发线/门系(门·门墩·门楼)全部由本向结构量派生——east 门系挂栅栏线 fenceX,
+   北/南/西门贴本带内缘, 变异基准表任一常量即三者同移(同源变异测试钉死);
+   沿边位置 = along + o; gate {px,pz,face} 形状与 maps-core 门表零改兼容。
+   〔world-tuning·W1-07〕门系挂结构线不挂世界缘: 北 pz=rect.z2(=depth−1)、
+   南 pz=rect.z1(=D−depth)、西 px=rect.x2(=depth−1), 东门 px=栅栏线−0.5、
+   门墩/门楼=离栅栏线 3/1 格——depth/fenceD 变异时带矩形/触发线/门三者同动
+   (同源验收), 160² 下逐值同旧 d 锚。
+   字段契约由 test/adventure-core.test.js W1-01 段钉死, W1-02 判据层与门表
+   派生按此消费; 本卡只加不接(新符号尚无生产消费者) */
+  const o = advContentOffset(W, D);
+  const bN = base.north;
+  const bS = base.south;
+  const bW = base.west;
+  const bE = base.east;
+  const fenceX = W - 1 - bE.fenceD;
+  const north = {
+    depth: bN.depth,
+    rect: {x1: 0, x2: W - 1, z1: 0, z2: bN.depth - 1},
+    gate: {px: bN.gate.along + o.x, pz: bN.depth - 1, face: 'north'}, /* 〔W1-07〕贴带内缘=rect.z2 */
+    hintZ: bN.hintD,
+    taperX: fenceX - bN.taperFromFence,
+  };
+  const south = {
+    depth: bS.depth,
+    rect: {x1: 0, x2: W - 1, z1: D - bS.depth, z2: D - 1},
+    gate: {px: bS.gate.along + o.x, pz: D - bS.depth, face: 'south'}, /* 〔W1-07〕pz=rect.z1 同源 */
+    hintZ: (D - 1) - bS.hintD,
+    ridge: {z1: (D - 1) - bS.ridge.dHi, z2: (D - 1) - bS.ridge.dLo},
+  };
+  const west = {
+    depth: bW.depth,
+    rect: {x1: 0, x2: bW.depth - 1, z1: 0, z2: D - 1},
+    gate: {px: bW.depth - 1, pz: bW.gate.along + o.z, face: 'west'}, /* 〔W1-07〕贴带内缘=rect.x2 */
+    hintX: bW.hintD,
+    deep: {x1: bW.deep.dLo, x2: bW.deep.dHi},
+  };
+  const east = {
+    depth: bE.depth,
+    rect: {x1: fenceX - 29, x2: W - 1, z1: 0, z2: D - 1}, /* 内缘=栅栏线−29(隔离带+栅栏内幅) */
+    /* 〔W1-07〕门系全挂栅栏线: 门=栅栏线上再退半格, 门墩/门楼=离栅栏线 3/1 格
+       (原表 padD/signD 是 fenceD 的派生值, 不再二次锚世界缘) */
+    gate: {px: fenceX - 0.5, pz: bE.gate.along + o.z, face: 'east'},
+    fenceX,
+    transitX: fenceX, /* 触发线=栅栏线(T-SEAM-02), 开间条件在判据层(W1-02 接线) */
+    padX: fenceX - 3,
+    signX: fenceX - 1,
+    openZ: [bE.openAlong[0] + o.z, bE.openAlong[1] + o.z],
+    wall: {lo: bE.wallAlong.lo + o.z, hi: bE.wallAlong.hi + o.z},
+  };
+  return {
+    o, north, south, west, east,
+    homeGates: {north: north.gate, south: south.gate, west: west.gate, east: east.gate},
+  };
+}
+const ADV_EDGE_GEOM = advEdgeGeom(WORLD_W, WORLD_D); /* 装载期一次求值(门表派生缝的供给端) */
+
+const ADV_TOWN_GATE_OPEN_Z = ADV_EDGE_GEOM.east.openZ; /* 门口开间主径带(town-map-design §6.3.1, T-SEAM-02):
+   east 主径轴线两格开间——越线触发/回程门墩/东栅栏让位/开间保护/x-pad 门墩保护五处同源消费。
+   〔world-tuning·W1-02〕派生别名, 同源消费: 引用恒等 ADV_EDGE_GEOM.east.openZ, 不抄第二份 */
+const ADV_TOWN_WALL_ZONE = ADV_EDGE_GEOM.east.wall; /* 镇界矮墙中段 z 范围(v2 spec §4.1):
    中段石砖矮墙分段(远段木栅栏维持)——建场(advEdgeEastFence)与保护判据
-   (advEdgeProtectedAt)同源吃这一份几何, 不抄第二份 */
-function advEdgeTransitDirAt(x, z) {/* 越线传送触发线(纯几何, 解锁判定分离可
+   (advEdgeProtectedAt)同源吃这一份几何, 不抄第二份。
+   〔world-tuning·W1-02〕派生别名, 同源消费: 引用恒等 ADV_EDGE_GEOM.east.wall */
+function advEdgeTransitDirAt(x, z, g = ADV_EDGE_GEOM) {/* 越线传送触发线(纯几何, 解锁判定分离可
    分维测试): 「中心进入最外一行格」与碰撞钳制面等效(voxel.js physics 把玩家
    中心钳在 [PLAYER.hx, WORLD_W−PLAYER.hx] × [PLAYER.hz, WORLD_D−PLAYER.hz],
-   hx=hz=0.2, floor 坐标 === 0 或 === 尺寸−1 即物理可达的贴墙位); east 带式
+   hx、hz 取 js/config.js 的 PLAYER 表, floor 坐标 === 0 或 === 尺寸−1 即物理可达的贴墙位); east 带式
    主径触发线(T-SEAM-02, town-map-design §6.3.1——「走到路尽头才触发」: 主径
-   轴线 z74~75×栅栏线 x≥157, 轴向带式判据与三向全缘行形状不同; 壳层传 floor
+   轴线两格开间×栅栏线, 轴向带式判据与三向全缘行形状不同; 壳层传 floor
    坐标, 与翻越彩蛋天然分流——彩蛋落点 z 出带不触发); 角区检序北→南→西取先
-   (advEdgeSkyAt cand 检序同源——NE 走查定稿同款裁定; east 带居图中部不入角区) */
+   (advEdgeSkyAt cand 检序同源——NE 走查定稿同款裁定; east 带居图中部不入角区)。
+   〔world-tuning·W1-02〕南缘行与东栅栏线改边缘几何权威派生(g 缺省, 世界坐标
+   签名零改): 南 z>=g.south.rect.z2(最外 1 行)、东 x>=g.east.transitX(=栅栏线),
+   160² 下逐值同旧字面量(D−1 / 157) */
   if (z < 1) return 'north';
-  if (z >= WORLD_D - 1) return 'south';
+  if (z >= g.south.rect.z2) return 'south';
   if (x < 1) return 'west';
-  if (x >= 157 && ADV_TOWN_GATE_OPEN_Z.includes(z)) return 'east'; /* 主径带内即触发 */
+  if (x >= g.east.transitX && ADV_TOWN_GATE_OPEN_Z.includes(z)) return 'east'; /* 主径带内即触发 */
   return null;
 }
 
-function advEdgeHintAt(x, z) {/* 锁定向屏障近前引导区(纯几何): 命中返回该向
+function advEdgeHintAt(x, z, g = ADV_EDGE_GEOM) {/* 锁定向屏障近前引导区(纯几何): 命中返回该向
    (壳节流 30s 播分向话术), 先判开放——已开放→null(解锁态静默); 东向恒 null。
-   带缘常量与各 spec 带矩形同源(不抄第二份几何): 北 z≤18=山体南麓带内(北
-   spec §2, 山体足迹 z4..15)/南 z≥140=apron z139..143 起(south-spec §2)/
-   西 x≤22=深水带 x13..18 东缘外一圈(west-spec §4); 角区检序同 transit */
-  if (z <= 18 && !advEdgeOpenDir('north')) return 'north';
-  if (z >= 140 && !advEdgeOpenDir('south')) return 'south';
-  if (x <= 22 && !advEdgeOpenDir('west')) return 'west';
+   带缘常量与各 spec 带矩形同源(不抄第二份几何): 北 d≤18=山体南麓带内(北
+   spec §2, 山体足迹 z4..15)/南 d≤19=apron 起原点侧(south-spec §2)/
+   西 d≤22=深水带东缘外一圈(west-spec §4); 角区检序同 transit。
+   〔world-tuning·W1-02〕三向阈值改边缘几何权威派生(g 缺省, 世界坐标签名零改):
+   北 z<=g.north.hintZ / 南 z>=g.south.hintZ / 西 x<=g.west.hintX, 160² 下
+   逐值同旧字面量(18 / 140 / 22) */
+  if (z <= g.north.hintZ && !advEdgeOpenDir('north')) return 'north';
+  if (z >= g.south.hintZ && !advEdgeOpenDir('south')) return 'south';
+  if (x <= g.west.hintX && !advEdgeOpenDir('west')) return 'west';
   return null;
 }
 
@@ -960,6 +1088,79 @@ function advEdgeSkyAt(x, z) {/* 玩家位 → 边界天/雾观感(纯函数, 单
   return {dir: best.dir, sky: m.sky, fog: m.fog, fogC: m.fogC};
 }
 
+/* ---------- 带帧(world-tuning·T-W1 §2.6, W1-03 南向接线): 局部坐标→世界坐标换算器 ---------- */
+
+function advEdgeFrame(dir, g = ADV_EDGE_GEOM) {/* 带建场件的 160 基准「局部坐标」→
+   世界坐标换算器, 换算只发生在带建场件与世界 I/O 的边界——a=沿边内容坐标
+   (大图上可达 [−o, 159+o], 可为负), r=深度行(160 基准原字面量: 北 z 0..23 /
+   南 z 128..159 / 西 x 0..31 / 东 x 128..159)。三条硬规则: ①散列自变量永远
+   局部坐标(rand 吃 (a,r); 西/东帧内换序保 160² 相位); ②POI 引用用世界坐标
+   (豁免圈 advEdgeKeep 在 rewrite 内吃 wx/wz=POI 内容锚, World 域比较);
+   ③贴边件按离边距离(帧只管换算, 政策在调用方)。160² 恒等映射, 回归由七场景
+   字节级快照锁兜底; 每次 advBuildEdgeBands() 每向建一次, 不进逐格循环。
+   本卡(南)接线; 北/西/东映射按 §2.6 表先落, 消费随 W1-04/05/06 */
+  const o = g.o;
+  const lat = dir === 'west' || dir === 'east'; /* 西/东: 沿边轴是 z, wx/wz 与 rand 帧内换序 */
+  const rBand = dir === 'north' ? [0, 23] : dir === 'south' ? [128, 159] :
+      dir === 'west' ? [0, 31] : [128, 159];
+  const wxOf = lat ? ((a, r) => dir === 'west' ? r : r + (g.east.fenceX - 157)) :
+      ((a, r) => a + o.x); /* 东: 栅栏线相对 157 基准的位移(160² 恒 0) */
+  const wzOf = lat ? ((a, r) => a + o.z) : dir === 'north' ? ((a, r) => r) :
+      ((a, r) => r + 2 * o.z); /* 南: 深度贴世界南缘(r+2·o.z, 与 D−160 恒等) */
+  /* 按向散列原点 org(硬规则①: 树家族吃局部坐标): SceneKit 家族以
+     (x−org.x, z−org.z) 反解回该向带局部散列约定——north (a,r) / south (a,r)
+     (深度重锚扣 D−160=2·o.z 回 160 基准行) / west·east (r,a)(与帧 rand 换序
+     一致); 160² 下四向全 {x:0, z:0}=恒等, 七场景快照锁不动 */
+  const org = lat ? {x: dir === 'east' ? g.east.fenceX - 157 : 0, z: o.z} :
+      dir === 'north' ? {x: o.x, z: 0} : {x: o.x, z: 2 * o.z};
+  return {
+    dir, o, org, aLo: lat ? -o.z : -o.x, aHi: 159 + (lat ? o.z : o.x),
+    rLo: rBand[0], rHi: rBand[1],
+    wx: wxOf, wz: wzOf,
+    get(a, y, r) {
+      return getBlock(wxOf(a, r), y, wzOf(a, r));
+    },
+    put(a, y, r, id) {
+      setBlockRaw(wxOf(a, r), y, wzOf(a, r), id);
+    },
+    top(a, r) {
+      return ADV_GROUND + advHeightAt(wxOf(a, r), wzOf(a, r));
+    },
+    surfaceId(a, r) {
+      return advEdgeSurfaceId(wxOf(a, r), wzOf(a, r));
+    },
+    rand(a, r, salt) {
+      return lat ? SceneKit.rand(r, a, salt) : SceneKit.rand(a, r, salt);
+    },
+    rewrite(a1, a2, r1, r2, pick) {/* 原 advEdgeRewrite 帧版: pick(a, r) 收局部坐标;
+        豁免圈用世界坐标(advEdgeKeep=POI 内容锚, 硬规则②); 逐字同判据(只换草皮) */
+      for (let a = a1; a <= a2; a++) {
+        for (let r = r1; r <= r2; r++) {
+          const wx = wxOf(a, r); const wz = wzOf(a, r);
+          if (advEdgeKeep(wx, wz)) continue;
+          const top = ADV_GROUND + advHeightAt(wx, wz);
+          if (getBlock(wx, top, wz) !== 1) continue; /* 只换草皮(结构/坑/水天然不碰) */
+          const pair = pick(a, r);
+          setBlockRaw(wx, top, wz, pair[0]);
+          if (pair[1]) setBlockRaw(wx, top - 1, wz, pair[1]);
+          if (pair[0] === B_ICE) {
+            setBlockRaw(wx, top - 1, wz, B_WATER);
+            setBlockRaw(wx, top - 2, wz, 2);
+          }
+        }
+      }
+    },
+    decorate(a, r, id) {/* 原 advEdgeDecorate 帧版: 顶上无物才落; 脚下须实感地面 */
+      const top = ADV_GROUND + advHeightAt(wxOf(a, r), wzOf(a, r));
+      const sid = getBlock(wxOf(a, r), top, wzOf(a, r));
+      if (sid === 0 || sid === B_WATER) return false;
+      if (getBlock(wxOf(a, r), top + 1, wzOf(a, r)) !== 0) return false;
+      setBlockRaw(wxOf(a, r), top + 1, wzOf(a, r), id);
+      return true;
+    },
+  };
+}
+
 /* ---------- 带内地表确定性改写(共享缝) ---------- */
 
 const ADV_EDGE_KEEP = [ /* 带内豁免圈: 观感件不被带覆盖(南花海——沙化毁花海) */
@@ -1003,65 +1204,78 @@ function advEdgeDecorate(x, z, id) {/* 顶上无物才落(草丛/花同款判据
 
 /* ---------- 北带·雪原(z∈[0,24), 6 patch 序, 北 spec §2/§4/§5) ---------- */
 
-function advEdgeNorthSurface(x, z) {/* patch 表(2026-11-06 走查修订: 植物过渡节奏)——
+function advEdgeNorthSurface(a, r) {/* patch 表(2026-11-06 走查修订: 植物过渡节奏)——
   草85:雪草15 → 草45:雪草55 → 雪60:雪草40 → 纯雪 → 纯雪→冰湖缘(每 patch 独立盐值,
-  混铺在 4×4 patch 窗口内交错): 草皮占比沿 z 递减, home 草丛/花(「脚下草皮」判据)
-  随之在带内自然渐稀——植物过渡发生在带内而非带缘一刀切 */
-  const k = Math.floor((23 - z) / 4); /* 0..5 = p1..p6 */
-  const r = SceneKit.rand(x, z, 8101 + k);
-  if (k === 0) return r < 0.15 ? [B_SNOWY_GRASS, 0] : [1, 0];
-  if (k === 1) return r < 0.55 ? [B_SNOWY_GRASS, 0] : [1, 0];
-  if (k === 2) return r < 0.6 ? [B_SNOW, 0] : [B_SNOWY_GRASS, 0];
+  混铺在 4×4 patch 窗口内交错): 草皮占比沿 r 递减, home 草丛/花(「脚下草皮」判据)
+  随之在带内自然渐稀——植物过渡发生在带内而非带缘一刀切。
+  〔world-tuning·W1-05〕帧化: 参数改带局部坐标 (a, r)(纯局部查表, 参数在 160²
+  即局部量; rewrite 的 pick 收 (a, r), 散列 fs.rand(a, r, 盐) 相位过帧——大图
+  地表不再按世界 x 散列)——160² 恒等(a=x, r=z 逐位同旧) */
+  const k = Math.floor((23 - r) / 4); /* 0..5 = p1..p6 */
+  const rv = SceneKit.rand(a, r, 8101 + k);
+  if (k === 0) return rv < 0.15 ? [B_SNOWY_GRASS, 0] : [1, 0];
+  if (k === 1) return rv < 0.55 ? [B_SNOWY_GRASS, 0] : [1, 0];
+  if (k === 2) return rv < 0.6 ? [B_SNOW, 0] : [B_SNOWY_GRASS, 0];
   if (k === 3) return [B_SNOW, 0];
   if (k === 4) return [B_SNOW, 0];
-  /* p6: 冰湖缘——z 越北冰越多, z0 整行成镜面横带(远景「冰湖横带」的带内落地) */
-  if (z === 0) return [B_ICE, 0];
-  return SceneKit.rand(x, z, 8106) < 0.3 + (3 - z) * 0.1 ? [B_ICE, 0] : [B_SNOW, 0];
+  /* p6: 冰湖缘——r 越北冰越多, r0 整行成镜面横带(远景「冰湖横带」的带内落地) */
+  if (r === 0) return [B_ICE, 0];
+  return SceneKit.rand(a, r, 8106) < 0.3 + (3 - r) * 0.1 ? [B_ICE, 0] : [B_SNOW, 0];
 }
 
-function advEdgeNorthStand(x, z) {/* 带内材质守卫(装饰只落雪原面上); 黑巢 POI 圈不落
-  ——巢丘/敞廊是副本门脸, 装饰杉冠会顶高入口剖面列(观感守); 半径 9 = ADV_FLATS
-  黑巢压平圈同款。黑巢 2026-11-06 走查修订迁驻西带(26,72), 本圈随 ADV_NESTS 表键
-  自动跟走、北带内已是无害空转——原样保留, 防表键回迁时北带装饰失守 */
-  if (Math.hypot(x - ADV_NESTS[3].x, z - ADV_NESTS[3].z) <= 9) return false;
-  const sid = advEdgeSurfaceId(x, z);
+function advEdgeNorthStand(fs, a, r) {/* 带内材质守卫(装饰只落雪原面上)〔world-tuning·
+  W1-05〕帧化: 材质查表走 fs.surfaceId(a, r); 黑巢 POI 圈不落——巢丘/敞廊是副本
+  门脸, 装饰杉冠会顶高入口剖面列(观感守); 半径 9 = ADV_FLATS 黑巢压平圈同款。
+  黑巢 2026-11-06 走查修订迁驻西带(26,72), 本圈随 ADV_NESTS 表键自动跟走、北带内
+  已是无害空转——原样保留, 防表键回迁时北带装饰失守。硬规则②: 巢圈 hypot 用
+  世界坐标(fs.wx/fs.wz 对巢世界坐标, POI 引用不过帧)——160² 恒等(wx=a, wz=r) */
+  if (Math.hypot(fs.wx(a, r) - ADV_NESTS[3].x, fs.wz(a, r) - ADV_NESTS[3].z) <= 9) return false;
+  const sid = fs.surfaceId(a, r);
   return sid === B_SNOW || sid === B_SNOWY_GRASS || sid === B_ICE;
 }
 
-function advEdgeNorthPile(x, z) {/* 雪堆: 单块雪 */
-  if (!advEdgeNorthStand(x, z)) return;
-  advEdgeDecorate(x, z, B_SNOW);
+function advEdgeNorthPile(fs, a, r) {/* 雪堆: 单块雪(〔world-tuning·W1-05〕帧化:
+  守卫与落位全走帧局部坐标) */
+  if (!advEdgeNorthStand(fs, a, r)) return;
+  fs.decorate(a, r, B_SNOW);
 }
 
-function advEdgeNorthSpruce(x, z, salt) {/* 寒带落雪杉(落位政策+雪根座; 锥冠几何与
+function advEdgeNorthSpruce(fs, a, r, salt) {/* 寒带落雪杉(落位政策+雪根座; 锥冠几何与
   覆雪置换走 SceneKit.pineSnowy, 2026-11-12 树家族收编): 原木干+
   锥形叶冠, 冠顶帽与冠肩两层正交位盖覆雪树叶 B_SNOWY_LEAVES——「落满雪的针叶树」
   观感 (2026-11-06 走查修订: 雪原里绿树不合理, 全带杉一律落雪, 角叶留绿透针叶底色;
   同日 T12 级联修订: 冠盖原盖 B_SNOW 无级联性质, 树倒后悬空残留——换覆雪树叶
   (need:{id:5,dist:4} 与树叶同口径), 树倒冠雪随冠一起消散, 用户实机走查拍板)。
   雪根座: 干基先垫雪(洼地越深垫越高), 干基恒 ≥y26——雪原杉永不呈现「y25/26
-  双格原木干柱」剖面, 树根埋雪堆也合寒带语义, 不与家园侧选树/砍树级联口径相撞 */
-  const sid = advEdgeSurfaceId(x, z);
+  双格原木干柱」剖面, 树根埋雪堆也合寒带语义, 不与家园侧选树/砍树级联口径相撞。
+  〔world-tuning·W1-05〕帧化: 材质/柱读写全走帧局部坐标; 山体足迹判据走世界坐标
+  调 MountainH(判据已 g 化, 函数内部自换内容 a); pineSnowy 加尾参 fs.org(帧按向
+  散列原点——干高散列吃内容坐标 (a, r), 大图与 160² 同相位, 带等价关键) */
+  const sid = fs.surfaceId(a, r);
   /* 草皮也接(只此一件放宽 stand): 渐衰草皮上的雪杉=过渡带「树线」语义;
      其余建造面(巢丘/敞廊/水/裸岩)照旧排除 */
   if (sid !== 1 && sid !== B_SNOWY_GRASS && sid !== B_SNOW && sid !== B_ICE) return;
-  if (advEdgeNorthMountainH(x, z) > 0) return; /* 山体足迹不落杉(几何同一权威) */
-  const hgt = advHeightAt(x, z);
-  const top = ADV_GROUND + hgt;
-  if (getBlock(x, top + 1, z) !== 0) return;
-  const ped = 1 + Math.max(0, -hgt); /* 雪根座: 高度场 -n → 垫 n+1 层 */
-  for (let i = 1; i <= ped; i++) setBlockRaw(x, top + i, z, B_SNOW);
+  if (advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r)) > 0) return; /* 山体足迹不落杉(几何同一权威) */
+  const top = fs.top(a, r);
+  if (fs.get(a, top + 1, r) !== 0) return;
+  const ped = 1 + Math.max(0, ADV_GROUND - top); /* 雪根座: 高度场 -n → 垫 n+1 层 */
+  for (let i = 1; i <= ped; i++) fs.put(a, top + i, r, B_SNOW);
   /* 覆雪锥冠: 家族两遍式置换(冠顶/冠肩正交四叶换雪叶+顶帽), crown 家族内部
      派生——旧「同式复算干高找 crown」段随收编删除 */
-  SceneKit.pineSnowy(x, top + ped + 1, z, salt, B_SNOWY_LEAVES);
+  SceneKit.pineSnowy(fs.wx(a, r), top + ped + 1, fs.wz(a, r), salt, B_SNOWY_LEAVES, fs.org);
 }
 
-function advEdgeNorthMountainH(x, z) {/* 山体格高纯函数(0=足迹外): 峰高/半宽/脊线段锚
+function advEdgeNorthMountainH(x, z, g = ADV_EDGE_GEOM) {/* 山体格高纯函数(0=足迹外): 峰高/半宽/脊线段锚
   插值 + t^2.6 凹坡剖面, 东端收势同款折算——Barrier 建体与 Dress 落杉共用同一
-  几何权威(杉不落足迹: 干埋石里会让「砍树重建复活半截山」成为级联红线破绽) */
+  几何权威(杉不落足迹: 干埋石里会让「砍树重建复活半截山」成为级联红线破绽)。
+  〔world-tuning·W1-02〕段索引自变量改沿边内容坐标 a=x−g.o.x 并**去掉 160 基准
+  隐藏夹紧**(s 延到负与 >9); 东端收势起点改 g.north.taperX(=栅栏线−13, 让位
+  东带随尺寸重锚)。160²(o=0, x<160 时 s≤9, taper=144)逐值与旧字面量一致——
+  存量测试是裁判 */
   if (x < 0 || x >= WORLD_W || z < 1 || z > 23) return 0;
-  const s = Math.min(9, Math.floor(x / 16));
-  const f = (x - s * 16) / 16;
+  const a = x - g.o.x;
+  const s = Math.floor(a / 16);
+  const f = (a - s * 16) / 16;
   const H0 = 13 + Math.floor(SceneKit.rand(s, 0, 8141) * 6);
   const H1 = 13 + Math.floor(SceneKit.rand(s + 1, 0, 8141) * 6);
   const W0 = 5 + Math.floor(SceneKit.rand(s, 1, 8142) * 3);
@@ -1071,13 +1285,13 @@ function advEdgeNorthMountainH(x, z) {/* 山体格高纯函数(0=足迹外): 峰
   let H = Math.round(H0 + (H1 - H0) * f);
   const W = Math.round(W0 + (W1 - W0) * f);
   const zc = Math.round(Z0 + (Z1 - Z0) * f);
-  if (x >= 144) H = Math.round(H * Math.max(0, 1 - (x - 144) / 13));
+  if (x >= g.north.taperX) H = Math.round(H * Math.max(0, 1 - (x - g.north.taperX) / 13));
   const dz = Math.abs(z - zc);
   if (dz >= W) return 0;
   return Math.max(0, Math.round(H * Math.pow((W - dz) / W, 2.6)));
 }
 
-function advEdgeNorthBarrier() {/* 未解锁屏障=巍峨高山脊(北 spec §4, 2026-11-06 走查修订
+function advEdgeNorthBarrier(fs) {/* 未解锁屏障=巍峨高山脊(北 spec §4, 2026-11-06 走查修订
   替换雪崩堆矮丘——用户反馈「雪山也是墙的感觉, 要巍峨高山、有爬的欲望」):
   连绵山脊横贯全带, 每 16 列一段锚(峰高 13~18 / 半宽 5~7 / 脊线 z 9~11 微蜿蜒),
   段间线性插值=山势起伏无锯齿; 剖面几何唯一权威=advEdgeNorthMountainH(纯函数)。
@@ -1085,96 +1299,111 @@ function advEdgeNorthBarrier() {/* 未解锁屏障=巍峨高山脊(北 spec §4,
   格级差(本游戏跳跃约 1 格, 翻不过——屏障语义不变, 不可挖保护判据已落地
   (advEdgeProtectedAt, T7 转正))。
   雪顶石身: 石芯(id 3)+顶盖 B_SNOW 1~3 层随峰高加厚, 檐下缘散 B_ICE 冻舌;
-  南麓碎石坡(雪堆/裸石)稀疏点景。东端 x144 起峰高线性收没(让位东带栅栏/小镇
-  天际线, x157 后山体退场)。豁免走地表守卫天然让位: 巢丘(土面)/山洞口小丘
+  南麓碎石坡(雪堆/裸石)稀疏点景。东端收势经 MountainH 内 g.north.taperX(栅栏线
+  −13, 让位东带栅栏/小镇天际线)。豁免走地表守卫天然让位: 巢丘(土面)/山洞口小丘
   (泥面)/两处敞廊(空气面)不落山体——洞口与洞道从山体鞍部/山腹穿过(山压洞顶=
   「山腹隧道」观感, 动线零改动)。盐值 8141~8145(北带 81xx 段未用位, 旧雪崩堆
-  8131/8132 随件退役)。 */
+  8131/8132 随件退役)。
+  〔world-tuning·W1-05〕帧化: 循环界改 a 域(fs.aLo..fs.aHi, 带矩形世界域由帧
+  映射给出, 不再拿 WORLD_W 当界; r=深度行 160 基准原字面量 1..23)、柱读写/
+  散列全走帧(fs.rand(a, r, 盐) 硬规则①)、山体剖面走世界坐标调 MountainH
+  (判据内部自换内容 a)——160² 恒等(a=x, r=z 逐位同旧) */
   if (advEdgeOpenDir('north')) return; /* 〔世界边界·T8〕单一开放判据换源:
      强制缝或北随 snow 解锁即不建山体(建场读键, 清场重建自动生效) */
-  for (let x = 0; x < WORLD_W; x++) {
-    for (let z = 1; z <= 23; z++) {
-      const h = advEdgeNorthMountainH(x, z);
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    for (let r = 1; r <= 23; r++) {
+      const h = advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r));
       if (h <= 0) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      const sid = getBlock(x, top, z);
+      const top = fs.top(a, r);
+      const sid = fs.get(a, top, r);
       if (sid !== B_SNOW && sid !== B_SNOWY_GRASS && sid !== B_ICE) continue;
       const cap = h >= 11 ? 3 : (h >= 7 ? 2 : 1); /* 雪盖随峰高: 高峰 3 层矮峰 1 层 */
       for (let i = 1; i <= h; i++) {
         let id = 3; /* 石身 */
         if (i > h - cap) {
           id = B_SNOW; /* 顶盖雪 */
-        } else if (i > h - cap - 2 && SceneKit.rand(x, z + i * 7, 8144) < 0.15) {
+        } else if (i > h - cap - 2 && fs.rand(a, r + i * 7, 8144) < 0.15) {
           id = B_ICE; /* 檐下冻舌: 雪线正下方偶发冻结带 */
         }
-        setBlockRaw(x, top + i, z, id);
+        fs.put(a, top + i, r, id);
       }
     }
     /* 南麓碎石坡: 山足外缘稀疏雪包/裸石(寒带点景, 顶上无物才落; 山足行从
        MountainH 剖面反推, 与山体几何同一权威) */
-    if (SceneKit.rand(x, 0, 8145) < 0.1) {
+    if (fs.rand(a, 0, 8145) < 0.1) {
       let foot = 0;
-      for (let z = 23; z >= 1; z--) {
-        if (advEdgeNorthMountainH(x, z) > 0) {
-          foot = z;
+      for (let r = 23; r >= 1; r--) {
+        if (advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r)) > 0) {
+          foot = r;
           break;
         }
       }
-      const zr = foot + 1 + Math.floor(SceneKit.rand(x, 1, 8145) * 2);
-      if (foot > 0 && zr <= 23) {
-        advEdgeDecorate(x, zr, SceneKit.rand(x, 2, 8145) < 0.5 ? B_SNOW : 3);
+      const rr = foot + 1 + Math.floor(fs.rand(a, 1, 8145) * 2);
+      if (foot > 0 && rr <= 23) {
+        fs.decorate(a, rr, fs.rand(a, 2, 8145) < 0.5 ? B_SNOW : 3);
       }
     }
   }
 }
 
-function advEdgeNorthDress() {/* p1~p3 装饰件(北 spec §2 表 2026-11-06 走查修订):
+function advEdgeNorthDress(fs) {/* p1~p3 装饰件(北 spec §2 表 2026-11-06 走查修订):
   160 列分 10 窗, 每窗按密度落位, 窗内坐标散列决定(确定性); 植物过渡节奏与地表
   查表联动——z19~21 草缘零星雪堆(home 植物渐稀处寒带件登场), z16~18 山根孤杉+
   雪堆, z13~15 坡麓云杉+雪堆(寒带植被渐密; 命中山体足迹的杉由落杉守卫自动跳过
   =树线贴着山根走); 全带杉一律落雪(冠盖见 advEdgeNorthSpruce); 旧 p5 冰点随
-  山体占地并入取消 */
+  山体占地并入取消。
+  〔world-tuning·W1-05〕帧化+延展: 窗口索引 w∈[floor(aLo/16), floor(aHi/16)]
+  (Math.floor 负索引——大图 aLo=−o.x → w=−5 起, 窗随内容 a 域延展); fR 下标序
+  散列(w=窗序内容相位, 非世界坐标)原样不动; 落位 bx+fR 即内容 a, 喂帧换算世界
+  坐标(大图窗外溢出落在 a 域闭环内: floor 对齐保证落位⊆[aLo, aHi])——
+  160² 恒等(w=0..9, 落位/散列逐位同旧) */
   const fR = (w, k, salt, n) => Math.floor(SceneKit.rand(w, k, salt) * n);
-  for (let w = 0; w < 10; w++) {
+  for (let w = Math.floor(fs.aLo / 16); w <= Math.floor(fs.aHi / 16); w++) {
     const bx = w * 16;
-    advEdgeNorthPile(bx + fR(w, 1, 8111, 16), 19 + fR(w, 2, 8111, 3)); /* p1 草缘初雪堆 */
-    advEdgeNorthSpruce(bx + fR(w, 3, 8121, 16), 16 + fR(w, 4, 8121, 3), 8122); /* p2 山根孤杉(落雪) */
-    advEdgeNorthPile(bx + fR(w, 5, 8123, 16), 16 + fR(w, 6, 8123, 3)); /* p2 雪堆 */
-    advEdgeDecorate(bx + fR(w, 7, 8125, 16), 15 + fR(w, 8, 8125, 6), 3); /* 裸石: 寒带碎石点景 */
-    advEdgeNorthSpruce(bx + fR(w, 9, 8126, 16), 14 + fR(w, 10, 8126, 3), 8124); /* p3 坡麓云杉(落雪) */
-    advEdgeNorthPile(bx + fR(w, 11, 8127, 16), 13 + fR(w, 12, 8127, 3)); /* p3 雪堆 */
-    advEdgeNorthPile(bx + fR(w, 13, 8133, 16), 1 + fR(w, 14, 8133, 3)); /* p6 冰湖缘雪堆(山北麓) */
+    advEdgeNorthPile(fs, bx + fR(w, 1, 8111, 16), 19 + fR(w, 2, 8111, 3)); /* p1 草缘初雪堆 */
+    advEdgeNorthSpruce(fs, bx + fR(w, 3, 8121, 16), 16 + fR(w, 4, 8121, 3), 8122); /* p2 山根孤杉(落雪) */
+    advEdgeNorthPile(fs, bx + fR(w, 5, 8123, 16), 16 + fR(w, 6, 8123, 3)); /* p2 雪堆 */
+    fs.decorate(bx + fR(w, 7, 8125, 16), 15 + fR(w, 8, 8125, 6), 3); /* 裸石: 寒带碎石点景 */
+    advEdgeNorthSpruce(fs, bx + fR(w, 9, 8126, 16), 14 + fR(w, 10, 8126, 3), 8124); /* p3 坡麓云杉(落雪) */
+    advEdgeNorthPile(fs, bx + fR(w, 11, 8127, 16), 13 + fR(w, 12, 8127, 3)); /* p3 雪堆 */
+    advEdgeNorthPile(fs, bx + fR(w, 13, 8133, 16), 1 + fR(w, 14, 8133, 3)); /* p6 冰湖缘雪堆(山北麓) */
   }
 }
 
-function advEdgeNorthFar() {/* 远景剪影(北 spec §5, 2026-11-06 走查修订): 主剪影已是
+function advEdgeNorthFar(fs) {/* 远景剪影(北 spec §5, 2026-11-06 走查修订): 主剪影已是
   高山脊本体(见 advEdgeNorthBarrier), 本段只留山脚点景——落雪云杉 3 株+冰崖一件
-  (B_ICE 崖身+雪盖, 山足冰川舌)+远排小杉, 全部地形生成物, 零新贴图 */
-  advEdgeNorthSpruce(80, 3, 8134);
-  advEdgeNorthSpruce(86, 2, 8135);
-  advEdgeNorthSpruce(92, 3, 8136);
-  /* 冰崖: 崖身 3~4 高 + 雪盖(z0..2 在山体足迹外, 山脚下临冰湖) */
-  for (let x = 40; x <= 43; x++) {
-    for (let z = 0; z <= 2; z++) {
-      if (!advEdgeNorthStand(x, z)) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top + 1, z) !== 0) continue;
-      const h = 3 + ((x + z) % 2 === 0 ? 1 : 0);
-      for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, B_ICE);
-      setBlockRaw(x, top + h + 1, z, B_SNOW);
+  (B_ICE 崖身+雪盖, 山足冰川舌)+远排小杉, 全部地形生成物, 零新贴图。
+  〔world-tuning·W1-05〕帧化: 定点件随内容平移——三杉 (80,3)/(86,2)/(92,3)、
+  冰崖 a40..43、远排小杉 a118..142 全是内容 a(大图 +o.x 贴世界缘), 读写走帧。
+  160² 恒等(帧零偏移) */
+  advEdgeNorthSpruce(fs, 80, 3, 8134);
+  advEdgeNorthSpruce(fs, 86, 2, 8135);
+  advEdgeNorthSpruce(fs, 92, 3, 8136);
+  /* 冰崖: 崖身 3~4 高 + 雪盖(r0..2 在山体足迹外, 山脚下临冰湖) */
+  for (let a = 40; a <= 43; a++) {
+    for (let r = 0; r <= 2; r++) {
+      if (!advEdgeNorthStand(fs, a, r)) continue;
+      const top = fs.top(a, r);
+      if (fs.get(a, top + 1, r) !== 0) continue;
+      const h = 3 + ((a + r) % 2 === 0 ? 1 : 0);
+      for (let i = 1; i <= h; i++) fs.put(a, top + i, r, B_ICE);
+      fs.put(a, top + h + 1, r, B_SNOW);
     }
   }
-  for (let x = 118; x <= 142; x += 6) advEdgeNorthSpruce(x, 2, 8137 + x); /* 远排小杉——
-    z=2 起(非 z=1): setBlockRaw 无界检查, z=1 的冠层 dz=-2 会把叶子写进 z=-1,
-    平面数组下标回卷落南缘 z159 行(污染南带+破确定性); z=2 起冠层贴 z0 冰面
-    走真实空气守卫; 山体足迹 z≥3 且 z3 处剖面值恒 0, 本排不受山体影响 */
+  for (let a = 118; a <= 142; a += 6) advEdgeNorthSpruce(fs, a, 2, 8137 + a); /* 远排小杉——
+    r=2 起(非 r=1): setBlockRaw 无界检查, r=1 的冠层 dz=-2 会把叶子写进 r=-1,
+    平面数组下标回卷落南缘行(污染南带+破确定性); r=2 起冠层贴 r0 冰面
+    走真实空气守卫; 山体足迹 r≥3 且 r3 处剖面值恒 0, 本排不受山体影响 */
 }
 
-function advEdgeNorth() {
-  advEdgeRewrite(0, WORLD_W - 1, 0, 23, advEdgeNorthSurface);
-  advEdgeNorthDress();
-  advEdgeNorthBarrier();
-  advEdgeNorthFar();
+function advEdgeNorth(fs) {/* 〔world-tuning·W1-05〕帧化: 收北带帧, 带矩形世界域由帧
+  映射(a 域全宽 [−o.x, 159+o.x], r=深度行 160 基准原字面量, 北向 wz=r 原点侧
+  恒等)给出, 不再拿 WORLD_W 当界; 地表改写走 fs.rewrite(pick 收 (a, r), 豁免圈
+  advEdgeKeep 帧内已按世界坐标处理)——160² 恒等, 大图整带随帧平移 */
+  fs.rewrite(fs.aLo, fs.aHi, 0, 23, advEdgeNorthSurface);
+  advEdgeNorthDress(fs);
+  advEdgeNorthBarrier(fs);
+  advEdgeNorthFar(fs);
 }
 
 /* ---------- 南带·沙漠(z∈[128,160), 32 列查表, 南 spec §2/§4) ---------- */
@@ -1197,8 +1426,9 @@ function advEdgeSouthSwell(x, z) {/* 背风沙海起伏高度(z148..159): 双正
   return Math.max(0, Math.round(sw));
 }
 
-function advEdgeSouthTop(x, z) {/* 带内柱顶(地形 + 沙海堆高): 丘区饰件/露头坐落基准 */
-  return ADV_GROUND + advHeightAt(x, z) + advEdgeSouthSwell(x, z);
+function advEdgeSouthTop(fs, a, r) {/* 带内柱顶(帧局部坐标): 地形(世界高度场经帧
+  换算 fs.top)+沙海堆高(局部量 Swell); 丘区饰件/露头坐落基准 */
+  return fs.top(a, r) + advEdgeSouthSwell(a, r);
 }
 
 function advEdgeSouthCrest(x) {/* 主脊线高度场(4..10): 双正弦不同周期叠加, 沿 x 连绵
@@ -1207,249 +1437,271 @@ function advEdgeSouthCrest(x) {/* 主脊线高度场(4..10): 双正弦不同周�
   return Math.max(4, Math.min(10, Math.round(h)));
 }
 
-function advEdgeSouthDecorate(x, z, id) {/* 丘区版饰件落位: 坐标含沙海堆高,
-  判据同 advEdgeDecorate(脚下实感地面 + 顶上无物才落) */
-  const top = advEdgeSouthTop(x, z);
-  const sid = getBlock(x, top, z);
+function advEdgeSouthDecorate(fs, a, r, id) {/* 丘区版饰件落位(帧局部坐标): 坐标含
+  沙海堆高, 判据同 advEdgeDecorate(脚下实感地面 + 顶上无物才落) */
+  const top = advEdgeSouthTop(fs, a, r);
+  const sid = fs.get(a, top, r);
   if (sid === 0 || sid === B_WATER) return false;
-  if (getBlock(x, top + 1, z) !== 0) return false;
-  setBlockRaw(x, top + 1, z, id);
+  if (fs.get(a, top + 1, r) !== 0) return false;
+  fs.put(a, top + 1, r, id);
   return true;
 }
 
-function advEdgeSouthScrub(x, z, salt) {/* 低矮耐旱树(走查修订 2「多点低矮的树」) 落位
-  政策薄壳: 矮干+扁小冠的几何走 SceneKit.scrub(2026-11-12 树家族收编, 同盐同形零
-  变更), 总高 3~4=home 橡树/松杉一半高; 界内/沙面/顶上净空判据在此 */
-  if (x < 1 || x > WORLD_W - 2) return false;
-  const top = advEdgeSouthTop(x, z);
-  if (getBlock(x, top, z) !== 8) return false; /* 只立沙面/丘面(草面归 home 树) */
-  if (getBlock(x, top + 1, z) !== 0) return false;
-  SceneKit.scrub(x, top, z, salt);
+function advEdgeSouthScrub(fs, a, r, salt) {/* 低矮耐旱树(走查修订 2「多点低矮的树」)
+  落位政策薄壳(帧局部坐标): 矮干+扁小冠的几何走 SceneKit.scrub(2026-11-12 树家族
+  收编, 同盐同形零变更), 总高 3~4=home 橡树/松杉一半高; org=fs.org(帧按向散列
+   原点)首个消费者
+  (干高/缺角散列吃内容坐标, 带等价同相位); 界内守卫改 a 域(带沿边世界域由帧
+  映射+SceneKit 内核守卫兜), 沙面/顶上净空判据在此 */
+  if (a < fs.aLo + 1 || a > fs.aHi - 1) return false;
+  const top = advEdgeSouthTop(fs, a, r);
+  if (fs.get(a, top, r) !== 8) return false; /* 只立沙面/丘面(草面归 home 树) */
+  if (fs.get(a, top + 1, r) !== 0) return false;
+  SceneKit.scrub(fs.wx(a, r), top, fs.wz(a, r), salt, fs.org);
   return true;
 }
 
-function advEdgeSouthOutcrop(x, z) {/* 砂岩露头: 2~3 高单柱 + 贴脚一块(坐标含丘面
-  堆高, 基部半埋进丘面=岩石露头观感) */
-  const top = advEdgeSouthTop(x, z);
-  const h = 2 + (SceneKit.rand(x, z, 8204) > 0.5 ? 1 : 0);
-  for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, B_SANDSTONE);
-  setBlockRaw(x + 1, top + 1, z, B_SANDSTONE);
+function advEdgeSouthOutcrop(fs, a, r) {/* 砂岩露头(帧局部坐标, 定点内容锚随帧
+  平移): 2~3 高单柱 + 贴脚一块(坐标含丘面堆高, 基部半埋进丘面=岩石露头观感) */
+  const top = advEdgeSouthTop(fs, a, r);
+  const h = 2 + (fs.rand(a, r, 8204) > 0.5 ? 1 : 0);
+  for (let i = 1; i <= h; i++) fs.put(a, top + i, r, B_SANDSTONE);
+  fs.put(a + 1, top + 1, r, B_SANDSTONE);
 }
 
-function advEdgeSouthDress() {/* 段C 饰件(南 spec §2 + 走查反馈修订 2·植被过渡):
+function advEdgeSouthDress(fs) {/* 段C 饰件(南 spec §2 + 走查反馈修订 2·植被过渡;
+  〔world-tuning·W1-03〕帧化: 循环界改 a 域、散列自变量全改局部坐标 fs.rand,
+  字面量/盐/密度逐字不动——160² 恒等):
   入口侧 b0..b3 草丛+花密度较高逐行渐降 → 带内沙斑(b4..b10)零星草丛渐稀 + 低矮
   耐旱树(b5..b8, 距 apron ≥8 列=树冠搭不了桥) → 背风沙海(b20..b31)丘原起伏 +
   洼地零星草丛/低矮树; b10/b28 枯灌木 · b21 仙人掌 2 高 · b23/b25 砂岩露头沿用;
   apron z139..143 裸沙不落件(修订 1: 防垫脚翻丘); 建场序=先堆沙海后落饰件
   (饰件坐标吃堆高, 不被沙海埋掉) */
-  for (let x = 0; x < WORLD_W; x++) {
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
     /* 入口侧 home 植被(草面上, 0.26→0.20→0.15→0.10 逐行渐降; 花不在此撒——
-    花田(ADV_MEADOW)花海 r 圈已自然漫到 z137, 「花丛只在核心圈/花田/东带」的
+    花田(ADV_MEADOW)花海 r 圈已自然漫到 b9, 「花丛只在核心圈/花田/东带」的
     全图扫描口径不被南带新花破掉) */
-    if (SceneKit.rand(x, 128, 8212) > 0.74) advEdgeSouthDecorate(x, 128, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 129, 8212) > 0.80) advEdgeSouthDecorate(x, 129, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 130, 8212) > 0.85) advEdgeSouthDecorate(x, 130, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 131, 8212) > 0.90) advEdgeSouthDecorate(x, 131, B_GRASS_TUFT);
+    if (fs.rand(a, 128, 8212) > 0.74) advEdgeSouthDecorate(fs, a, 128, B_GRASS_TUFT);
+    if (fs.rand(a, 129, 8212) > 0.80) advEdgeSouthDecorate(fs, a, 129, B_GRASS_TUFT);
+    if (fs.rand(a, 130, 8212) > 0.85) advEdgeSouthDecorate(fs, a, 130, B_GRASS_TUFT);
+    if (fs.rand(a, 131, 8212) > 0.90) advEdgeSouthDecorate(fs, a, 131, B_GRASS_TUFT);
     /* 带内沙斑零星草丛(0.12→0.08→0.05 渐稀, 只长沙面=「沙里一撮撮绿」) */
-    if (SceneKit.rand(x, 132, 8215) > 0.88 && advEdgeSurfaceId(x, 132) === 8) {
-      advEdgeSouthDecorate(x, 132, B_GRASS_TUFT);
+    if (fs.rand(a, 132, 8215) > 0.88 && fs.surfaceId(a, 132) === 8) {
+      advEdgeSouthDecorate(fs, a, 132, B_GRASS_TUFT);
     }
-    if (SceneKit.rand(x, 135, 8215) > 0.92 && advEdgeSurfaceId(x, 135) === 8) {
-      advEdgeSouthDecorate(x, 135, B_GRASS_TUFT);
+    if (fs.rand(a, 135, 8215) > 0.92 && fs.surfaceId(a, 135) === 8) {
+      advEdgeSouthDecorate(fs, a, 135, B_GRASS_TUFT);
     }
-    if (SceneKit.rand(x, 138, 8215) > 0.95 && advEdgeSurfaceId(x, 138) === 8) {
-      advEdgeSouthDecorate(x, 138, B_GRASS_TUFT);
+    if (fs.rand(a, 138, 8215) > 0.95 && fs.surfaceId(a, 138) === 8) {
+      advEdgeSouthDecorate(fs, a, 138, B_GRASS_TUFT);
     }
-    /* 低矮耐旱树(沙斑里零星; z≤136 距坡脚 z144 ≥8 列, 树冠够不着坡脚) */
-    if (SceneKit.rand(x, 134, 8216) > 0.955) {
-      advEdgeSouthScrub(x, 133 + Math.floor(SceneKit.rand(x, 135, 8217) * 4), 8218);
+    /* 低矮耐旱树(沙斑里零星; b≤8 距坡脚 b16 ≥8 行, 树冠够不着坡脚) */
+    if (fs.rand(a, 134, 8216) > 0.955) {
+      advEdgeSouthScrub(fs, a, 133 + Math.floor(fs.rand(a, 135, 8217) * 4), 8218);
     }
     /* b10/b28 枯灌木(沿用 spec §2) */
-    if (SceneKit.rand(x, 138, 8201) > 0.92) advEdgeSouthDecorate(x, 138, B_DEAD_BUSH);
-    if (SceneKit.rand(x, 156, 8202) > 0.92) advEdgeSouthDecorate(x, 156, B_DEAD_BUSH);
+    if (fs.rand(a, 138, 8201) > 0.92) advEdgeSouthDecorate(fs, a, 138, B_DEAD_BUSH);
+    if (fs.rand(a, 156, 8202) > 0.92) advEdgeSouthDecorate(fs, a, 156, B_DEAD_BUSH);
   }
   /* 背风沙海: 0..3 丘原起伏(只堆沙面, 绿洲水不碰; 先堆后饰) */
-  for (let z = 148; z <= 159; z++) {
-    for (let x = 0; x < WORLD_W; x++) {
-      const sh = advEdgeSouthSwell(x, z);
+  for (let r = 148; r <= 159; r++) {
+    for (let a = fs.aLo; a <= fs.aHi; a++) {
+      const sh = advEdgeSouthSwell(a, r);
       if (sh <= 0) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top, z) !== 8) continue;
-      for (let i = 1; i <= sh; i++) setBlockRaw(x, top + i, z, 8);
+      const top = fs.top(a, r);
+      if (fs.get(a, top, r) !== 8) continue;
+      for (let i = 1; i <= sh; i++) fs.put(a, top + i, r, 8);
     }
   }
-  /* b21 仙人掌 2 高(沿用 spec §2, 丘面坐标) + b23/b25 砂岩露头(沿用 spec §5) */
-  for (let x = 6; x < WORLD_W; x += 12) {
-    const t = advEdgeSouthTop(x, 149);
-    if (getBlock(x, t, 149) === 8 && getBlock(x, t + 1, 149) === 0) {
-      setBlockRaw(x, t + 1, 149, B_CACTUS);
-      setBlockRaw(x, t + 2, 149, B_CACTUS);
+  /* b21 仙人掌 2 高(沿用 spec §2, 丘面坐标; 步进起点 6/步长 12 是内容相位,
+  不动——界改 a 域) + b23/b25 砂岩露头(沿用 spec §5) */
+  for (let a = 6; a <= fs.aHi; a += 12) {
+    const t = advEdgeSouthTop(fs, a, 149);
+    if (fs.get(a, t, 149) === 8 && fs.get(a, t + 1, 149) === 0) {
+      fs.put(a, t + 1, 149, B_CACTUS);
+      fs.put(a, t + 2, 149, B_CACTUS);
     }
   }
-  advEdgeSouthOutcrop(52, 151);
-  advEdgeSouthOutcrop(104, 153);
+  advEdgeSouthOutcrop(fs, 52, 151);
+  advEdgeSouthOutcrop(fs, 104, 153);
   /* 沙海零星绿意(修订 2 的远端档): 草丛只落洼地(堆高=0), 低矮树沙面上零星;
-  x 从 1 起(冠层 dx±1 越界守卫在 advEdgeSouthScrub 内) */
-  for (let x = 1; x < WORLD_W - 1; x++) {
-    if (SceneKit.rand(x, 152, 8219) > 0.958) {
-      advEdgeSouthScrub(x, 150 + Math.floor(SceneKit.rand(x, 153, 8220) * 7), 8221);
+  a 从 1 起(冠层 dx±1 守卫语义在 a 域保持, 落位政策在 advEdgeSouthScrub) */
+  for (let a = 1; a <= fs.aHi - 1; a++) {
+    if (fs.rand(a, 152, 8219) > 0.958) {
+      advEdgeSouthScrub(fs, a, 150 + Math.floor(fs.rand(a, 153, 8220) * 7), 8221);
     }
-    const vz = 150 + Math.floor(SceneKit.rand(x, 155, 8222) * 8);
-    if (SceneKit.rand(x, 155, 8223) > 0.955 && advEdgeSouthSwell(x, vz) === 0) {
-      advEdgeSouthDecorate(x, vz, B_GRASS_TUFT);
+    const vz = 150 + Math.floor(fs.rand(a, 155, 8222) * 8);
+    if (fs.rand(a, 155, 8223) > 0.955 && advEdgeSouthSwell(a, vz) === 0) {
+      advEdgeSouthDecorate(fs, a, vz, B_GRASS_TUFT);
     }
   }
 }
 
-function advEdgeSouthBarrier() {/* 未解锁屏障=连绵大沙丘(南 spec §4 + 走查反馈修订 1·
-  2026-11-06): 原沙暴墙柱阵被走查读成「一堵墙」——改沙丘丘原语言: 脊线沿 x 双正弦
+function advEdgeSouthBarrier(fs) {/* 未解锁屏障=连绵大沙丘(南 spec §4 + 走查反馈修订 1·
+  2026-11-06): 原沙暴墙柱阵被走查读成「一堵墙」——改沙丘丘原语言: 脊线沿 a 双正弦
   起伏(4..10 高渐次, 丘非墙), 剖面四段=迎风坡脚(h1 ≥2)→陡升(h2−h1=2)→脊顶(C)→
   背风肩(h4=C−2 缓落接沙海); 砂岩只做脊顶零星露头(非柱芯节奏); 屏障语义不变:
   坡脚级差 ≥2(跳跃 1.42 格翻不过)+陡升级差恒 2(垫脚石即便够到坡脚顶也止步于此),
-  位置 z144..147 与 spec §4 一致; 不可挖/禁放保护判据已落地(advEdgeProtectedAt/
+  位置 b16..19 与 spec §4 一致; 不可挖/禁放保护判据已落地(advEdgeProtectedAt/
   advEdgeProtectedZone, T7 转正); 沙暴动效销项: 不做(C4, 2026-11-06——纯沙丘
-  地形无特效件, 走查通过; 沙丘地形直接作解锁态「沙暴散去」的地形底) */
+  地形无特效件, 走查通过; 沙丘地形直接作解锁态「沙暴散去」的地形底)。
+  〔world-tuning·W1-03〕帧化: 循环界改 a 域、rand 改局部坐标, 剖面算术逐字不动 */
   if (advEdgeOpenDir('south')) return; /* 〔世界边界·T8〕单一开放判据换源:
      强制缝或南随 desert 解锁即不建沙丘 */
-  for (let x = 0; x < WORLD_W; x++) {
-    const C = advEdgeSouthCrest(x);
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    const C = advEdgeSouthCrest(a);
     const h1 = Math.max(2, Math.round(C / 2)); /* 迎风坡脚: 级差 ≥2=跳不过 */
     const h2 = Math.min(C, Math.max(h1 + 2, C - 2)); /* 陡升: 级差 ≥2 续障(C ≥ h1+2 恒成立) */
     const h4 = Math.max(1, C - 2); /* 背风肩: 缓落进沙海 */
-    for (const [z, h] of [[144, h1], [145, h2], [146, C], [147, h4]]) {
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top, z) !== 8) continue; /* 只立在带内沙面上 */
-      for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, 8);
+    for (const [r, h] of [[144, h1], [145, h2], [146, C], [147, h4]]) {
+      const top = fs.top(a, r);
+      if (fs.get(a, top, r) !== 8) continue; /* 只立在带内沙面上 */
+      for (let i = 1; i <= h; i++) fs.put(a, top + i, r, 8);
     }
     /* 脊顶砂岩零星露头: 脊顶 1~2 块换砂岩(岩石从沙脊里探头, 走查修订「零星点缀」) */
-    if (SceneKit.rand(x, 146, 8224) > 0.93) {
-      const top = ADV_GROUND + advHeightAt(x, 146);
-      if (getBlock(x, top + C, 146) === 8) {
-        setBlockRaw(x, top + C, 146, B_SANDSTONE);
-        if (SceneKit.rand(x, 147, 8225) > 0.5) setBlockRaw(x, top + C - 1, 146, B_SANDSTONE);
+    if (fs.rand(a, 146, 8224) > 0.93) {
+      const top = fs.top(a, 146);
+      if (fs.get(a, top + C, 146) === 8) {
+        fs.put(a, top + C, 146, B_SANDSTONE);
+        if (fs.rand(a, 147, 8225) > 0.5) fs.put(a, top + C - 1, 146, B_SANDSTONE);
       }
     }
   }
 }
 
-function advEdgeSouth() {
-  advEdgeRewrite(0, WORLD_W - 1, 128, 159, advEdgeSouthSurface);
-  advEdgeSouthDress();
-  advEdgeSouthBarrier();
+function advEdgeSouth(fs) {/* 〔world-tuning·W1-03〕帧化: 收南带帧, 带矩形世界域
+  由帧映射(a 域全宽)给出, 不再拿 WORLD_W 当界; 160² 恒等, 大图贴世界南缘 */
+  fs.rewrite(fs.aLo, fs.aHi, 128, 159, advEdgeSouthSurface);
+  advEdgeSouthDress(fs);
+  advEdgeSouthBarrier(fs);
 }
 
 /* ---------- 西带·沼泽(x∈[0,32), 7 patch 序, 西 spec §2/§4/§5) ---------- */
 
-function advEdgeWestSurface(x, z) {/* 带内格序 k=31−x(东→西): 草掺泥25% → 泥嵌草斑
+function advEdgeWestSurface(fw, a, r) {/* 带内格序 k=31−r(东→西): 草掺泥25% → 泥嵌草斑
   → 全泥 →〔屏障深水带 k13~18〕→ 泥+苔石斑 → 沼泽暗绿 → 沼泽纯色。
-  登记偏差: ⑥⑦「暗绿 #4D753D」无图集格位(零新贴图红线), 以泥/草混铺替代 */
+  登记偏差: ⑥⑦「暗绿 #4D753D」无图集格位(零新贴图红线), 以泥/草混铺替代
+  〔world-tuning·W1-06〕帧化: 参数改带局部坐标 (a=沿边 z, r=深度 x), 散列过帧
+  fw.rand(a, r, 盐)(西向帧内换序 (r, a) 保 160² 相位); 黑巢走廊比较走世界坐标
+  (fw.wx/fw.wz 对 ADV_NESTS[3], 硬规则②——big 侧巢平移, 圆随 POI 走) */
   /* 黑巢涌出走廊钉泥(走查修订 2026-11-06): 洞口前坪 z+6..z+9 双列钉泥面——
      草丛不长上门脸(colTop 断言: 入口剖面列不被草丛顶高, 涌出怪落位不踩草皮缝) */
-  const ddx = x - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+  const ddx = fw.wx(a, r) - ADV_NESTS[3].x; const ddz = fw.wz(a, r) - ADV_NESTS[3].z;
   if (ddx >= -1 && ddx <= 0 && ddz >= 6 && ddz <= 9) return [2, 0];
-  const k = 31 - x;
-  const r = SceneKit.rand(x, z, 8301);
-  if (k <= 3) return r < 0.25 ? [2, 0] : [1, 0];
-  if (k <= 7) return r < 0.75 ? [2, 0] : [1, 0];
+  const k = 31 - r;
+  const rv = fw.rand(a, r, 8301);
+  if (k <= 3) return rv < 0.25 ? [2, 0] : [1, 0];
+  if (k <= 7) return rv < 0.75 ? [2, 0] : [1, 0];
   if (k <= 12) return [2, 0];
   if (k <= 18) {/* 迷雾深水带: 六格水体南北贯穿(泥底=沼泽水洼先例)。〔世界边界·T8〕
       解锁态换泥岸步道(west-spec §4.3 定稿内容: 同格位同坐标, 不挪带不挪传送线)
       ——泥面打底, 最西四列(k15..18)各散一个落点: k16..18 苔石垫脚×3/k15 残留
       小水洼 1 格; 锁定态冒头位 (15,48)/(16,104) 在解锁态不再落水,
       advEdgeWestBarrier 的水守卫自然让位(两处无头, 无需改 barrier)。盐 8306
-      (83xx 段新档, 8301~8305 已在册不踩); 掷点域收窄 z∈[24,127]: 北避 NW 角
-      z16..19(CornerSweep 融冰区), 南避 z≥128(南带沙行会被改写守卫「只换草皮」
-      跳过 → 垫脚不足 3); 以世界 x 掷(最西四列各恰一落点, 确定性逐字节可钉:
-      实算 x13→z108/x14→z122/x15→z84 苔石, x16→z98 水洼) */
+      (83xx 段新档, 8301~8305 已在册不踩); 掷点域收窄 a∈[24,127]: 北避 NW 角
+      内容行 a16..19(CornerSweep 融冰区), 南避 a≥128(南带沙行会被改写守卫
+      「只换草皮」跳过 → 垫脚不足 3); 以局部深度 r 掷、第二参保持占位 0(原
+      「以世界 x 掷」的列一掷确定性——x 本就是恒等深度轴 r, 不过帧), 掷出的
+      行值按内容 a 比较随帧平移(160² 恒等; 确定性逐字节可钉: 实算 r13→a108/
+      r14→a122/r15→a84 苔石, r16→a98 水洼) */
     if (!advEdgeOpenDir('west')) return [B_WATER, 2];
-    if (x > 16) return [2, 0]; /* x17/18(靠岸两列 k13/k14)纯泥, 不落垫脚 */
-    const wz = 24 + Math.floor(SceneKit.rand(x, 0, 8306) * 104);
-    if (z !== wz) return [2, 0];
-    return x === 16 ? [B_WATER, 2] : [14, 0]; /* x16 残留水洼/x13..15 苔石垫脚 */
+    if (r > 16) return [2, 0]; /* r17/18(靠岸两列 k13/k14)纯泥, 不落垫脚 */
+    const wa = 24 + Math.floor(SceneKit.rand(r, 0, 8306) * 104);
+    if (a !== wa) return [2, 0];
+    return r === 16 ? [B_WATER, 2] : [14, 0]; /* r16 残留水洼/r13..15 苔石垫脚 */
   }
-  if (k <= 22) return r < 0.18 ? [14, 0] : [2, 0]; /* 苔石斑(id 14 T_MOSSY) */
-  if (k <= 26) return r < 0.75 ? [2, 0] : [1, 0];
+  if (k <= 22) return rv < 0.18 ? [14, 0] : [2, 0]; /* 苔石斑(id 14 T_MOSSY) */
+  if (k <= 26) return rv < 0.75 ? [2, 0] : [1, 0];
   return [2, 0];
 }
 
-function advEdgeWestPools() {/* 水洼(②③⑥⑦ patch): 2 格宽(沿 x)+泥底, 稀疏确定性;
+function advEdgeWestPools(fw) {/* 水洼(②③⑥⑦ patch): 2 格宽(沿深度 r)+泥底, 稀疏确定性;
   守卫=地表草/泥(屏障水带与丘体不碰); 走查修订(2026-11-06): 密度西向渐密
   (②段 0.8% → ③段 1.25%, 入口水洼稀→带内密, 配合兰花 ramp 的植被过渡),
   黑巢 r9 圈不落(副本迁驻西带随迁的守卫——水洼不淹洞口台阶/敞廊前坪,
-  r9=ADV_FLATS 黑巢压平圈同款口径) */
-  for (let z = 0; z < WORLD_D; z++) {
-    for (let x = 0; x < 31; x++) {
-      const k = 31 - x;
+  r9=ADV_FLATS 黑巢压平圈同款口径)。〔world-tuning·W1-06〕帧化: 循环域
+  a∈[fw.aLo, fw.aHi](沿边全宽, 大图自动延展), 散列过帧 fw.rand(a, r, 盐),
+  r9 圈比较走世界坐标(fw.wx/fw.wz 对 ADV_NESTS[3], 硬规则②) */
+  for (let a = fw.aLo; a <= fw.aHi; a++) {
+    for (let r = 0; r < 31; r++) {
+      const k = 31 - r;
       const inPool = (k >= 4 && k <= 12) || (k >= 23 && k <= 26) || k >= 27;
       if (!inPool) continue;
-      if (SceneKit.rand(x, z, 8302) <= (k <= 7 ? 0.992 : 0.9875)) continue;
-      for (const px of [x, x + 1]) {
-        const ddx = px - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+      if (fw.rand(a, r, 8302) <= (k <= 7 ? 0.992 : 0.9875)) continue;
+      for (const rr of [r, r + 1]) {
+        const ddx = fw.wx(a, rr) - ADV_NESTS[3].x; const ddz = fw.wz(a, rr) - ADV_NESTS[3].z;
         if (ddx * ddx + ddz * ddz <= 81) continue; /* 黑巢 r9 圈: 副本门脸前坪不淹 */
-        const top = ADV_GROUND + advHeightAt(px, z);
-        const sid = getBlock(px, top, z);
+        const top = fw.top(a, rr);
+        const sid = fw.get(a, top, rr);
         if (sid !== 1 && sid !== 2) continue;
-        setBlockRaw(px, top, z, B_WATER);
-        setBlockRaw(px, top - 1, z, 2);
+        fw.put(a, top, rr, B_WATER);
+        fw.put(a, top - 1, rr, 2);
       }
     }
   }
 }
 
-function advEdgeWestBarrier() {/* 迷雾深水带的点睛件: 苔石冒头 ×2(暗示水深路断);
+function advEdgeWestBarrier(fw) {/* 迷雾深水带的点睛件: 苔石冒头 ×2(暗示水深路断);
    横雾带不走物件——由天/雾锚点在屏障处的 0.88 浓度档承担(advEdgeSkyAt west 行)。
    T7 转正(E3 销项): 岸边兰花 (13,47)/(13,105) 两处调用删除——落点在深水带列
-   (x13..18), advEdgeDecorate 水面守卫恒拒=从未落花的死调用(观感零变化, 逐格
-   核对两格顶上恒空); 「岸边兰花」观感诉求登记备查——若补须挪 x12/x19 泥岸列,
-   属新观感须再走查, 默认不做 */
-  for (const [sx, sz] of [[15, 48], [16, 104]]) {
-    const top = ADV_GROUND + advHeightAt(sx, sz);
-    if (getBlock(sx, top, sz) === B_WATER) setBlockRaw(sx, top + 1, sz, 14);
+   (r13..18), advEdgeDecorate 水面守卫恒拒=从未落花的死调用(观感零变化, 逐格
+   核对两格顶上恒空); 「岸边兰花」观感诉求登记备查——若补须挪 r12/r19 泥岸列,
+   属新观感须再走查, 默认不做。〔world-tuning·W1-06〕帧化: 冒头位是内容定点
+   (r=15, a=48)/(r=16, a=104), 读写过帧随带平移(160² 恒等) */
+  for (const [a, r] of [[48, 15], [104, 16]]) {
+    const top = fw.top(a, r);
+    if (fw.get(a, top, r) === B_WATER) fw.put(a, top + 1, r, 14);
   }
 }
 
-function advEdgeWestHut() {/* 远景·高脚木屋剪影(西 spec §5): 几何已收编
+function advEdgeWestHut(fw) {/* 远景·高脚木屋剪影(西 spec §5): 几何已收编
     PrefabKit(蓝图件库 P0: 西带款 v——5×5/桩脚逐柱跟地形/无门/阶梯顶/顶沿火把,
     等价迁移零行为变更), 立在屏障以西雾区(「雾中显影」由天/雾锚点承担);
-    近旁兰花是落位政策, 留壳不进 kit */
-  PrefabKit.place('stilt-hut', 2, ADV_GROUND, 24, {
+    近旁兰花是落位政策, 留壳不进 kit。〔world-tuning·W1-06〕帧化: 定点内容
+    (r=2, a=24) 随帧平移(place 收世界坐标=帧换算值; ground 回调本就收世界
+    坐标, 原样透传), 近旁兰花 decorate 过帧(a=20/28, r=6) */
+  PrefabKit.place('stilt-hut', fw.wx(24, 2), ADV_GROUND, fw.wz(24, 2), {
     size: {hx: 2, back: 2, front: 2},
     piles: 'terrain', ground: advHeightAt,
     door: false, roof: 'stepped', chest: false, torch: 'rim', steps: 0,
   });
-  advEdgeDecorate(6, 20, B_ORCHID); /* 木屋近旁兰花 ×2(远景清单) */
-  advEdgeDecorate(6, 28, B_ORCHID);
+  fw.decorate(20, 6, B_ORCHID); /* 木屋近旁兰花 ×2(远景清单) */
+  fw.decorate(28, 6, B_ORCHID);
 }
 
-function advEdgeWestOrchids() {/* ⑤段/⑦段兰花散布(西 spec §2 表): 稀疏确定性;
-  走查修订(2026-11-06): 增入口段渐密 ramp(x28..31 0.3% → x24..27 0.5% →
-  x19..23 0.8%, 盐 8305 新档不踩既有 83xx)——home 草丛随带内草皮份额自然消长
+function advEdgeWestOrchids(fw) {/* ⑤段/⑦段兰花散布(西 spec §2 表): 稀疏确定性;
+  走查修订(2026-11-06): 增入口段渐密 ramp(r28..31 0.3% → r24..27 0.5% →
+  r19..23 0.8%, 盐 8305 新档不踩既有 83xx)——home 草丛随带内草皮份额自然消长
   (改写段草皮东密西疏), 兰花反向渐密, 植被消长全程发生在带内;
-  黑巢 r9 圈不落(副本门脸不长花, 压平圈同款口径) */
-  for (let z = 0; z < WORLD_D; z++) {
-    if (SceneKit.rand(11, z, 8303) > 0.995) {
-      advEdgeDecorate(10 + Math.floor(SceneKit.rand(11, z, 8304) * 4), z, B_ORCHID);
+  黑巢 r9 圈不落(副本门脸不长花, 压平圈同款口径)。
+  〔world-tuning·W1-06〕帧化: 循环域 a∈[fw.aLo, fw.aHi], 散列过帧
+  fw.rand(a, r, 盐)(ramp 档位按内容深度 r), r9 圈比较走世界坐标(硬规则②) */
+  for (let a = fw.aLo; a <= fw.aHi; a++) {
+    if (fw.rand(a, 11, 8303) > 0.995) {
+      fw.decorate(a, 10 + Math.floor(fw.rand(a, 11, 8304) * 4), B_ORCHID);
     }
-    if (SceneKit.rand(2, z, 8303) > 0.995) {
-      advEdgeDecorate(Math.floor(SceneKit.rand(2, z, 8304) * 5), z, B_ORCHID);
+    if (fw.rand(a, 2, 8303) > 0.995) {
+      fw.decorate(a, Math.floor(fw.rand(a, 2, 8304) * 5), B_ORCHID);
     }
-    for (let x = 19; x <= 31; x++) {
-      const k = 31 - x;
+    for (let r = 19; r <= 31; r++) {
+      const k = 31 - r;
       const p = k <= 3 ? 0.003 : (k <= 7 ? 0.005 : 0.008);
-      if (SceneKit.rand(x, z, 8305) <= 1 - p) continue;
-      const ddx = x - ADV_NESTS[3].x; const ddz = z - ADV_NESTS[3].z;
+      if (fw.rand(a, r, 8305) <= 1 - p) continue;
+      const ddx = fw.wx(a, r) - ADV_NESTS[3].x; const ddz = fw.wz(a, r) - ADV_NESTS[3].z;
       if (ddx * ddx + ddz * ddz <= 81) continue; /* 黑巢 r9 圈 */
-      advEdgeDecorate(x, z, B_ORCHID);
+      fw.decorate(a, r, B_ORCHID);
     }
   }
 }
 
-function advEdgeWest() {
-  advEdgeRewrite(0, 31, 0, WORLD_D - 1, advEdgeWestSurface);
-  advEdgeWestPools();
-  advEdgeWestBarrier();
-  advEdgeWestHut();
-  advEdgeWestOrchids();
+function advEdgeWest(fw) {/* 〔world-tuning·W1-06〕帧化: 收西带帧, 带矩形世界域
+  由帧映射(a 域全宽 [−o.z, 159+o.z], r=深度列 0..31 原点侧恒等)给出, 不再拿
+  WORLD_D 当界; 160² 恒等, 大图沿边全高延展(西缘贴世界西缘) */
+  fw.rewrite(fw.aLo, fw.aHi, 0, 31, (a, r) => advEdgeWestSurface(fw, a, r));
+  advEdgeWestPools(fw);
+  advEdgeWestBarrier(fw);
+  advEdgeWestHut(fw);
+  advEdgeWestOrchids(fw);
 }
 
 /* ---------- 东带·小镇(x∈[128,159], ①②③ 段, 东 spec §3/§5/§6) ----------
@@ -1460,190 +1712,217 @@ function advEdgeWest() {
    ④远景剪影以石色替代(深蓝灰系无格位)。未来升级(牌面写字/深蓝灰格位/红花)
    一律走独立图集票, 不回 T7。 */
 
-function advEdgeEastDress() {/* 渐变节奏(东 spec §3): 草色全程不插值, 渐变全靠地表块
-  种类密度——①入口段土路斑 1 patch(x132~135, 主径线 z73~76)·②渐密段土斑
+function advEdgeEastDress(fs) {/* 渐变节奏(东 spec §3): 草色全程不插值, 渐变全靠地表块
+  种类密度——①入口段土路斑 1 patch(内容 r132~135, 主径线 a73~76)·②渐密段土斑
   2 patch + 花田 2 处(主径两侧各 5 朵)。登记偏差: 花田「黄/红/白」红花无图集
   格位(零新贴图), 以黄/白二色铺(T7 拍板 Q1 销项: 维持二色)。
-  v2 spec §5 件 P·引道花径+灯柱(x148~155, 收编 v1 登记项 E3/E5): 主径延长+
-  花带 8 丛+灯柱 3 对——路(z74/75)·花(z73/76)·灯(z72/77)三层断面, 夜里三对
-  暖光点渐次引向门楼; 新件全落既有件零重叠格位 */
+  v2 spec §5 件 P·引道花径+灯柱(r148~155, 收编 v1 登记项 E3/E5): 主径延长+
+  花带 8 丛+灯柱 3 对——路(a74/75)·花(a73/76)·灯(a72/77)三层断面, 夜里三对
+  暖光点渐次引向门楼; 新件全落既有件零重叠格位。
+  〔world-tuning·W1-04〕帧化: 改写/饰件/灯柱全走带局部坐标(a=沿边内容 z,
+  r=深度列 160 基准原字面量, 世界坐标由帧映射), SceneKit.rand 下标序散列
+  内容无关原样保留——160² 恒等, 大图随帧贴栅栏线平移 */
   const dirt = () => [2, 0];
   const stone = () => [13, 0]; /* 石砖面(G1 主径石板化: 观感纯材质, 高度场零改动) */
-  advEdgeRewrite(132, 135, 73, 76, dirt);
-  advEdgeRewrite(140, 143, 70, 73, dirt);
-  advEdgeRewrite(148, 151, 76, 79, dirt);
+  fs.rewrite(73, 76, 132, 135, dirt);
+  fs.rewrite(70, 73, 140, 143, dirt);
+  fs.rewrite(76, 79, 148, 151, dirt);
   for (let i = 0; i < 5; i++) {
-    advEdgeDecorate(144 + (i % 3), 66 + i * 2,
+    fs.decorate(66 + i * 2, 144 + (i % 3),
         SceneKit.rand(i, 0, 8401) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
-    advEdgeDecorate(144 + ((i + 1) % 3), 84 - i * 2,
+    fs.decorate(84 - i * 2, 144 + ((i + 1) % 3),
         SceneKit.rand(i, 1, 8401) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
   }
-  advEdgeRewrite(152, 156, 74, 75, stone); /* ③主径: 与既有东向小径同轴延长(G1a 石板化) */
-  /* 主径延长(v2 §5 件 P)+石板化(G1a): x148..151×z74/75 补铺石砖——连续段起点
-     自 x152 提前到 x148(花田东侧直通门口); 与花田区(x144~146)零重叠, x147 留草面
+  fs.rewrite(74, 75, 152, 156, stone); /* ③主径: 与既有东向小径同轴延长(G1a 石板化) */
+  /* 主径延长(v2 §5 件 P)+石板化(G1a): r148..151×a74/75 补铺石砖——连续段起点
+     自 r152 提前到 r148(花田东侧直通门口); 与花田区(r144~146)零重叠, r147 留草面
      =延长段不噬花田的边界见证; 材质 dirt→13 石砖为观感纯材质返工, 垫高/高度场零改动 */
-  advEdgeRewrite(148, 151, 74, 75, stone);
-  /* 花带 8 丛(v2 §5 件 P): 北列 z73 偶数位·南列 z76 奇数位=对角交错;
+  fs.rewrite(74, 75, 148, 151, stone);
+  /* 花带 8 丛(v2 §5 件 P): 北列 a73 偶数位·南列 a76 奇数位=对角交错;
      黄/白由显式盐 8404 掷定(两列走 rand 子流 0/1, 花田 8401 同款) */
   for (let i = 0; i < 4; i++) {
-    advEdgeDecorate(148 + i * 2, 73,
+    fs.decorate(73, 148 + i * 2,
         SceneKit.rand(i, 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
-    advEdgeDecorate(149 + i * 2, 76,
+    fs.decorate(76, 149 + i * 2,
         SceneKit.rand(i, 1, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
   }
-  /* 引道灯柱 3 对(v2 §5 件 P): x148/151/154 × z72/77 夹道——石英柱身 2 高+
-     灯块柱顶(light 15 恒亮); 建场常量零盐, 与花带丛位(z73/76)错行零重叠;
-     柱基同源锚=本地表面(x148/151 的 z77 柱落 v1 土斑 patch 面上, spec
+  /* 引道灯柱 3 对(v2 §5 件 P): r148/151/154 × a72/77 夹道——石英柱身 2 高+
+     灯块柱顶(light 15 恒亮); 建场常量零盐, 与花带丛位(a73/76)错行零重叠;
+     柱基同源锚=本地表面(r148/151 的 a77 柱落 v1 土斑 patch 面上, spec
      「柱基草面」措辞对该两柱不成立, 已知票外发现按本地表面直落) */
   const lampPosts = [[148, 72], [148, 77], [151, 72], [151, 77], [154, 72], [154, 77]];
-  for (const [px, pz] of lampPosts) {
-    const yb = ADV_GROUND + advHeightAt(px, pz);
-    for (let y = yb + 1; y <= yb + 2; y++) setBlockRaw(px, y, pz, 17);
-    setBlockRaw(px, yb + 3, pz, 19);
+  for (const [pr, pa] of lampPosts) {
+    const yb = fs.top(pa, pr);
+    for (let y = yb + 1; y <= yb + 2; y++) fs.put(pa, y, pr, 17);
+    fs.put(pa, yb + 3, pr, 19);
   }
 }
 
-function advEdgeEastArrivePad() {/* 回家门墩(T-SEAM-03, town-map-design §6.3.5):
+function advEdgeEastArrivePad(fs) {/* 回家门墩(T-SEAM-03, town-map-design §6.3.5):
   east 来向锚落点 (154.5,75) 脚箱覆盖格 (154,74)/(154,75) 垫到基准地表 y24 顶
   (带区高度场 −1=地表 y23, 三向现锚皆 heightAt 0 唯 east 缺——advMapArriveAt
   y=ADV_GROUND+1 的「门位压平区建场保证 y24 顶面」口径在此兑现)。主径石板
   同材质垫高成门槛读法(2 格全幅跨主径; G1b 观感纯材质返工: dirt→13 石砖,
-  垫高格 y 位与顶面高度零改动), 探针实测 y24 实垫 y25/26 净空 */
-  for (const z of ADV_TOWN_GATE_OPEN_Z) {
-    setBlockRaw(154, ADV_GROUND + advHeightAt(154, z) + 1, z, 13);
+  垫高格 y 位与顶面高度零改动), 探针实测 y24 实垫 y25/26 净空。
+  〔world-tuning·W1-04〕帧化: 垫高列=帧局部 r154(=栅栏线−3, 经帧映射恰为
+  g.east.padX, 与 W1-02 判据分支同源同式); 开间 z 继续消费 ADV_TOWN_GATE_OPEN_Z
+  派生别名(世界语义, 引用同源), 减 fs.o.z 得内容 a 喂帧——160² 恒等 */
+  for (const wz of ADV_TOWN_GATE_OPEN_Z) {
+    const a = wz - fs.o.z; /* 世界别名 → 内容 a(160² 恒等) */
+    fs.put(a, fs.top(a, 154) + 1, 154, 13);
   }
 }
 
-function advEdgeEastSign() {/* 镇门楼(原镇门牌坊/原告示牌, 东带 v2 spec §3 件 G): 石砌城楼式
-  ——门洞 3 格高净空 z74/75 yb+1..+3 禁填=穿行契约(不写即净空, v1 2 格升 3 格
-  =「门高大」); 侧柱 5 高石砖 z73/76 yb+1..+5, 壁灯 yb+3 嵌柱覆写该格(灯块
-  light 15 昼夜迎宾); 横梁 z74/75 yb+4 石砖(净空上缘); 门额牌面 z74/75 yb+5
-  门额牌×2(镇徽=钟塔图案, 穿门仪式视觉焦点); 柱头 z73/76 yb+6 石英收边;
-  檐口 z72..77 yb+7 石英(白檐一线出挑, 宽出墙身一圈); 屋面 z72..77 yb+8
-  陶橙瓦+屋脊 z73..76 yb+9 陶橙瓦(阶梯收分, 脊不出 z72/77)。函数名沿革留档
+function advEdgeEastSign(fs) {/* 镇门楼(原镇门牌坊/原告示牌, 东带 v2 spec §3 件 G): 石砌城楼式
+  ——门洞 3 格高净空 a74/75 yb+1..+3 禁填=穿行契约(不写即净空, v1 2 格升 3 格
+  =「门高大」); 侧柱 5 高石砖 a73/76 yb+1..+5, 壁灯 yb+3 嵌柱覆写该格(灯块
+  light 15 昼夜迎宾); 横梁 a74/75 yb+4 石砖(净空上缘); 门额牌面 a74/75 yb+5
+  门额牌×2(镇徽=钟塔图案, 穿门仪式视觉焦点); 柱头 a73/76 yb+6 石英收边;
+  檐口 a72..77 yb+7 石英(白檐一线出挑, 宽出墙身一圈); 屋面 a72..77 yb+8
+  陶橙瓦+屋脊 a73..76 yb+9 陶橙瓦(阶梯收分, 脊不出 a72/77)。函数名沿革留档
   不更名(ADV_GATE_PLAZA 先例); 全建场常量零 Math.random 零新盐; 保护判据
-  随件改稿(advEdgeProtectedAt x156 分支, v2 spec §8.1) */
-  const x = 156;
-  const yb = ADV_GROUND + advHeightAt(x, 74);
-  /* 门洞侧柱 z73/76 yb+1..+5 石砖(体量感来源); 壁灯 yb+3 嵌柱覆写; 柱头 yb+6 石英 */
-  for (const z of [73, 76]) {
-    for (let y = yb + 1; y <= yb + 5; y++) setBlockRaw(x, y, z, 13);
-    setBlockRaw(x, yb + 3, z, 19);
-    setBlockRaw(x, yb + 6, z, 17);
+  随件改稿(advEdgeProtectedAt 门楼列分支, v2 spec §8.1)。
+  〔world-tuning·W1-04〕帧化: 全件走带局部坐标——门楼列=帧局部 r156(=栅栏
+  线−1, 经帧映射恰为 g.east.signX), 锚列 fs.top(74, r)=advHeightAt(signX,
+  74+o.z) 与 W1-02 判据分支同式同源; 沿边字面量即内容 a——160² 恒等 */
+  const r = 156;
+  const yb = fs.top(74, r);
+  /* 门洞侧柱 a73/76 yb+1..+5 石砖(体量感来源); 壁灯 yb+3 嵌柱覆写; 柱头 yb+6 石英 */
+  for (const a of [73, 76]) {
+    for (let y = yb + 1; y <= yb + 5; y++) fs.put(a, y, r, 13);
+    fs.put(a, yb + 3, r, 19);
+    fs.put(a, yb + 6, r, 17);
   }
-  /* 门洞横梁(z74/75 净空上缘)+门额牌面(双徽各贴同图); 门额上方 yb+6 让空。
+  /* 门洞横梁(a74/75 净空上缘)+门额牌面(双徽各贴同图); 门额上方 yb+6 让空。
      门额牌=id 80(B_GATE_SIGN)/陶橙瓦=id 79(B_ROOF_TILE)——本文件惯例数字
      字面量(13/17/19 同款): 测试加载清单未收集新块常量, 常量名在 require
      域不可见, 字面量双环境(浏览器 script/Node require)皆成立 */
-  setBlockRaw(x, yb + 4, 74, 13);
-  setBlockRaw(x, yb + 4, 75, 13);
-  setBlockRaw(x, yb + 5, 74, 80);
-  setBlockRaw(x, yb + 5, 75, 80);
-  /* 檐口一线(z72..77 石英)+屋面瓦檐一级+屋脊收分二级(z73..76, 脊不出 z72/77) */
-  for (let z = 72; z <= 77; z++) {
-    setBlockRaw(x, yb + 7, z, 17);
-    setBlockRaw(x, yb + 8, z, 79);
+  fs.put(74, yb + 4, r, 13);
+  fs.put(75, yb + 4, r, 13);
+  fs.put(74, yb + 5, r, 80);
+  fs.put(75, yb + 5, r, 80);
+  /* 檐口一线(a72..77 石英)+屋面瓦檐一级+屋脊收分二级(a73..76, 脊不出 a72/77) */
+  for (let a = 72; a <= 77; a++) {
+    fs.put(a, yb + 7, r, 17);
+    fs.put(a, yb + 8, r, 79);
   }
-  for (let z = 73; z <= 76; z++) {
-    setBlockRaw(x, yb + 9, z, 79);
+  for (let a = 73; a <= 76; a++) {
+    fs.put(a, yb + 9, r, 79);
   }
 }
 
-function advEdgeEastFence() {/* 远段木栅栏+中段石砖矮墙分段镇界(x157, 东 spec §5+
-   v2 spec §4.1 件 W): 远段(z≤65 ∪ z≥91)原式——原木柱(2 高)每 3 格一根, 缝格木板
-   横杆(1 高), 缝口净空露出剪影=「看得见、过不去、但不堵心」; 碰撞≈桩 2/缝 1
-   整格近似(T7 拍板 Q1 销项, 跳缝=翻越彩蛋)。中段(ADV_TOWN_WALL_ZONE z66..90)
-   石砖矮墙 13 两高(U1 已裁 2 格): 门框柱 z73/76 同砖两高+17 石英柱头(原两高原木
-   桩退役), 端头柱帽 z66/z90 落墙顶石英 17, 墙头花 z68/72/78/82/86 各一丛黄/白
-   (丛位序入 SceneKit.rand, 显式盐 8404)。门口开间(T-SEAM-02, town-map-design
-   §6.3.1): 主径轴线 z74~75 两格
-   让位——开间内无墙件(主径自此穿镇界而过)。挖/替换保护判据已落地
-   (advEdgeProtectedAt 东向段随件同源), 放置不设禁放柱(翻越=彩蛋口径, T7 转正) */
+function advEdgeEastFence(fs) {/* 远段木栅栏+中段石砖矮墙分段镇界(帧局部 r157=栅栏线,
+   东 spec §5+v2 spec §4.1 件 W): 远段(a≤65 ∪ a≥91)原式——原木柱(2 高)每 3 格
+   一根, 缝格木板横杆(1 高), 缝口净空露出剪影=「看得见、过不去、但不堵心」;
+   碰撞≈桩 2/缝 1 整格近似(T7 拍板 Q1 销项, 跳缝=翻越彩蛋)。中段(ADV_TOWN_
+   WALL_ZONE, 内容 a66..90)石砖矮墙 13 两高(U1 已裁 2 格): 门框柱 a73/76 同砖
+   两高+17 石英柱头(原两高原木桩退役), 端头柱帽 a66/a90 落墙顶石英 17, 墙头花
+   a68/72/78/82/86 各一丛黄/白(丛位序入 SceneKit.rand, 显式盐 8404)。门口开间
+   (T-SEAM-02, town-map-design §6.3.1): 主径轴线 a74~75 两格让位——开间内无墙件
+   (主径自此穿镇界而过)。挖/替换保护判据已落地(advEdgeProtectedAt 东向段随件
+   同源), 放置不设禁放柱(翻越=彩蛋口径, T7 转正)。
+   〔world-tuning·W1-04〕帧化: 全程带局部 a(内容相位)——远段桩距 a%3、门框柱
+   a73/76、墙头花 flowerZ[68..86](丛位序散列内容无关)全按内容 a 比较(大图与
+   160² 同相位; 滞留世界 z 相位即 BUG-1 东带桩错位), 开间/矮墙区间继续消费
+   ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE 派生别名(世界语义, a+fs.o.z 换算),
+   循环界改 a 域(带矩形世界域由帧给出); 列高 fs.top(a, 157) 同源列(经帧映射
+   =栅栏线列); 160² 恒等 */
   const flowerZ = [68, 72, 78, 82, 86]; /* 墙头花位 5 丛(中段节奏铺位; 下标=丛位序, 入盐 8404) */
-  for (let z = 0; z < WORLD_D; z++) {
-    if (ADV_TOWN_GATE_OPEN_Z.includes(z)) continue; /* 门口开间: 两格净空无墙无桩 */
-    const y = ADV_GROUND + advHeightAt(157, z) + 1;
-    if (z >= ADV_TOWN_WALL_ZONE.lo && z <= ADV_TOWN_WALL_ZONE.hi) {
-      setBlockRaw(157, y, z, 13); /* 中段矮墙石砖两高(含端头/门框柱身, U1 已裁 2 格) */
-      setBlockRaw(157, y + 1, z, 13);
-      if (z === 73 || z === 76) {
-        setBlockRaw(157, y + 2, z, 17); /* 门框柱石英柱头(墙顶正上一格) */
-      } else if (z === ADV_TOWN_WALL_ZONE.lo || z === ADV_TOWN_WALL_ZONE.hi) {
-        setBlockRaw(157, y + 2, z, 17); /* 端头柱帽石英(墙顶正上一格, 中段两端收口) */
-      } else if (flowerZ.includes(z)) {
-        setBlockRaw(157, y + 2, z,
-            SceneKit.rand(flowerZ.indexOf(z), 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W); /* 墙头花黄/白(丛位序) */
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    const wz = a + fs.o.z; /* 内容 a → 世界 z(派生别名消费口径) */
+    if (ADV_TOWN_GATE_OPEN_Z.includes(wz)) continue; /* 门口开间: 两格净空无墙无桩 */
+    const y = fs.top(a, 157) + 1;
+    if (wz >= ADV_TOWN_WALL_ZONE.lo && wz <= ADV_TOWN_WALL_ZONE.hi) {
+      fs.put(a, y, 157, 13); /* 中段矮墙石砖两高(含端头/门框柱身, U1 已裁 2 格) */
+      fs.put(a, y + 1, 157, 13);
+      if (a === 73 || a === 76) {
+        fs.put(a, y + 2, 157, 17); /* 门框柱石英柱头(墙顶正上一格) */
+      } else if (wz === ADV_TOWN_WALL_ZONE.lo || wz === ADV_TOWN_WALL_ZONE.hi) {
+        fs.put(a, y + 2, 157, 17); /* 端头柱帽石英(墙顶正上一格, 中段两端收口) */
+      } else if (flowerZ.includes(a)) {
+        fs.put(a, y + 2, 157,
+            SceneKit.rand(flowerZ.indexOf(a), 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W); /* 墙头花黄/白(丛位序) */
       }
-    } else if (z % 3 === 0) {/* 远段桩位: 原木柱两高(NE 融雪楔/SE 栈桩皆落远段, 载体零触碰) */
-      setBlockRaw(157, y, z, 5);
-      setBlockRaw(157, y + 1, z, 5);
+    } else if (a % 3 === 0) {/* 远段桩位(内容相位): 原木柱两高(NE 融雪楔/SE 栈桩皆落远段, 载体零触碰) */
+      fs.put(a, y, 157, 5);
+      fs.put(a, y + 1, 157, 5);
     } else {
-      setBlockRaw(157, y, z, 6); /* 远段缝格: 木板横杆 1 高 */
+      fs.put(a, y, 157, 6); /* 远段缝格: 木板横杆 1 高 */
     }
   }
 }
 
-function advEdgeEastSkyline() {/* 前街重排(v2 spec §4.2 件 F, 2026-11-15): 门前石板+
-  迎宾灯柱+房×4 门脸化+钟塔+圆冠树×2, 落栅栏外隔离带 x158~159——v1「雾中剪影」
+function advEdgeEastSkyline(fs) {/* 前街重排(v2 spec §4.2 件 F, 2026-11-15): 门前石板+
+  迎宾灯柱+房×4 门脸化+钟塔+圆冠树×2, 落栅栏外隔离带——v1「雾中剪影」
   (光盒子+石色房)升格为「穿过门看到的第一条街」, 构成(房×4 高低错落+塔最高+同轴)
   继承、材质形制全升级; v1 灯点计数返回值(lamps)全仓零消费, 随重排退役。
   瓦顶消费新块 79 陶橙瓦(config 纯色行注册); 本函数沿用既有字面量风格写 79
   (同 2/3/5/6 先例——B_ROOF_TILE 是 vm 域 config 词法, 本 host 域模块不可见);
-  全建场常量零 Math.random 零新盐 */
-  /* 门前石板(件 D 材质升级): 开间正后 x158~159×z74~75 表面草皮改石砖 13——路穿门
-     的材质升级=「进了镇界」(家门外土路/镇里石板路), 石板直铺塔脚与门楼同料
-     (几何零改动, v1 土面正是这一笔落的); helper 只换草皮 id1, 建场常量零新盐 */
-  advEdgeRewrite(158, 159, 74, 75, () => [13, 0]);
+  全建场常量零 Math.random 零新盐。
+  〔world-tuning·W1-04〕帧化: 隔离带整带按栅栏线相对映射(帧局部 r158/159,
+  经帧映射=fenceX+1/+2), 房位 a24/56/88/120、钟塔 a73..75、迎宾灯柱 a72/77
+  全按内容 a; SceneKit.fill 帧内换算世界坐标(wxr/wzA 两个局部换算垫), tree
+  加尾参 fs.org(帧向散列原点——大图散列恰落在 160² 原世界坐标, 带等价的
+  散列同相位关键); 160² 恒等 */
+  const wxr = (r) => fs.wx(0, r); /* 隔离带列世界 x(r158/159→fenceX+1/+2, 160² 恒等) */
+  const wzA = (a) => fs.wz(a, 0); /* 沿边内容 a → 世界 z(160² 恒等) */
+  /* 门前石板(件 D 材质升级): 开间正后隔离带 r158~159×a74~75 表面草皮改石砖 13——
+     路穿门的材质升级=「进了镇界」(家门外土路/镇里石板路), 石板直铺塔脚与门楼
+     同料(几何零改动, v1 土面正是这一笔落的); helper 只换草皮 id1, 建场常量零新盐 */
+  fs.rewrite(74, 75, 158, 159, () => [13, 0]);
   /* 房×4 门脸化: 石墙 id3→木头 5(暖木墙)+西面门(6 木板)窗(18 玻璃, 写墙后覆写)+
-     陶橙平瓦盖 top+h+1(2×2=x158..159×z 向两格, 悬挑取 z+1 南向——票文未裁,
-     每屋恰 4 格)+窗灯火把上移瓦顶正上 top+h+2(4 屋全亮, v1「首屋 z24 留白凑
+     陶橙平瓦盖 top+h+1(2×2=r158..159×a 向两格, 悬挑取 a+1 南向——票文未裁,
+     每屋恰 4 格)+窗灯火把上移瓦顶正上 top+h+2(4 屋全亮, v1「首屋 a24 留白凑
      3+1」退役) */
-  const houses = [[24, 3], [56, 5], [88, 4], [120, 3]]; /* [z, 高]——高低错落 3~5 格 */
-  for (const [z, h] of houses) {
-    const top = ADV_GROUND + advHeightAt(158, z);
-    for (let x = 158; x <= 159; x++) {
-      for (let y = top + 1; y <= top + h; y++) setBlockRaw(x, y, z, 5);
+  const houses = [[24, 3], [56, 5], [88, 4], [120, 3]]; /* [a, 高]——高低错落 3~5 格 */
+  for (const [a, h] of houses) {
+    const top = fs.top(a, 158);
+    for (const rr of [158, 159]) {
+      for (let y = top + 1; y <= top + h; y++) fs.put(a, y, rr, 5);
     }
-    setBlockRaw(158, top + 1, z, 6); /* 西面门(门脸 yb+1) */
-    setBlockRaw(158, top + 2, z, 18); /* 西面窗(yb+2) */
-    SceneKit.fill(158, top + h + 1, z, 159, top + h + 1, z + 1, 79); /* 平瓦盖(覆 v1 火把位) */
-    setBlockRaw(158, top + h + 2, z, B_TORCH); /* 窗灯火把落瓦顶上(原 top+h+1 位上移) */
+    fs.put(a, top + 1, 158, 6); /* 西面门(门脸 yb+1) */
+    fs.put(a, top + 2, 158, 18); /* 西面窗(yb+2) */
+    SceneKit.fill(wxr(158), top + h + 1, wzA(a), wxr(159), top + h + 1, wzA(a + 1), 79); /* 平瓦盖(覆 v1 火把位) */
+    fs.put(a, top + h + 2, 158, B_TORCH); /* 窗灯火把落瓦顶上(原 top+h+1 位上移) */
   }
-  /* 钟塔(推翻 v1 剪影钟楼): 石砖塔身 8 高(footprint x158..159×z73..75, v1 单列宽
-     加宽)+西面空气龛门 yb+1..+2(龛内火把贴 x159 后壁=「有门的塔」)+石英钟面竖排
-     ×2+白檐 10 格出挑 z72..76(檐心换灯块=塔檐灯)+陶橙阶梯瓦顶二级收分——总高
+  /* 钟塔(推翻 v1 剪影钟楼): 石砖塔身 8 高(footprint r158..159×a73..75, v1 单列宽
+     加宽)+西面空气龛门 yb+1..+2(龛内火把贴 r159 后壁=「有门的塔」)+石英钟面竖排
+     ×2+白檐 10 格出挑 a72..76(檐心换灯块=塔檐灯)+陶橙阶梯瓦顶二级收分——总高
      恰 yb+11 全场最高(塔最高原则, 上方净空) */
-  const tt = ADV_GROUND + advHeightAt(158, 74);
-  SceneKit.fill(158, tt + 1, 73, 159, tt + 8, 75, 13); /* 塔身石砖 yb+1..+8 */
-  setBlockRaw(158, tt + 1, 74, 0); /* 掏龛: 西面 yb+1 净空 */
-  setBlockRaw(158, tt + 2, 74, 0); /* 掏龛: 西面 yb+2 净空 */
-  setBlockRaw(158, tt + 1, 74, B_TORCH); /* 龛灯(贴 x159 后壁, 夜亮语义) */
-  setBlockRaw(158, tt + 6, 74, 17); /* 钟面石英下格(西面竖排) */
-  setBlockRaw(158, tt + 7, 74, 17); /* 钟面石英上格 */
-  SceneKit.fill(158, tt + 9, 72, 159, tt + 9, 76, 17); /* 塔檐石英(白檐, 与门楼檐口同语言) */
-  setBlockRaw(158, tt + 9, 74, 19); /* 塔檐灯(檐心灯块 light15 恒亮) */
-  SceneKit.fill(158, tt + 10, 73, 159, tt + 10, 75, 79); /* 瓦顶一级(z73..75 全宽) */
-  SceneKit.fill(158, tt + 11, 74, 159, tt + 11, 74, 79); /* 瓦顶二级=塔尖(z74 收分) */
-  /* 迎宾灯柱×2(跨门槛两侧 z72/77, 各用本列 advHeightAt): 石英柱身两高+灯块顶
+  const tt = fs.top(74, 158);
+  SceneKit.fill(wxr(158), tt + 1, wzA(73), wxr(159), tt + 8, wzA(75), 13); /* 塔身石砖 yb+1..+8 */
+  fs.put(74, tt + 1, 158, 0); /* 掏龛: 西面 yb+1 净空 */
+  fs.put(74, tt + 2, 158, 0); /* 掏龛: 西面 yb+2 净空 */
+  fs.put(74, tt + 1, 158, B_TORCH); /* 龛灯(贴 r159 后壁, 夜亮语义) */
+  fs.put(74, tt + 6, 158, 17); /* 钟面石英下格(西面竖排) */
+  fs.put(74, tt + 7, 158, 17); /* 钟面石英上格 */
+  SceneKit.fill(wxr(158), tt + 9, wzA(72), wxr(159), tt + 9, wzA(76), 17); /* 塔檐石英(白檐, 与门楼檐口同语言) */
+  fs.put(74, tt + 9, 158, 19); /* 塔檐灯(檐心灯块 light15 恒亮) */
+  SceneKit.fill(wxr(158), tt + 10, wzA(73), wxr(159), tt + 10, wzA(75), 79); /* 瓦顶一级(a73..75 全宽) */
+  SceneKit.fill(wxr(158), tt + 11, wzA(74), wxr(159), tt + 11, wzA(74), 79); /* 瓦顶二级=塔尖(a74 收分) */
+  /* 迎宾灯柱×2(跨门槛两侧 a72/77, 各用本列 fs.top): 石英柱身两高+灯块顶
      ——「镇给你点灯」的第一秒 */
-  for (const wz of [72, 77]) {
-    const wt = ADV_GROUND + advHeightAt(158, wz);
-    setBlockRaw(158, wt + 1, wz, 17);
-    setBlockRaw(158, wt + 2, wz, 17);
-    setBlockRaw(158, wt + 3, wz, 19);
+  for (const a of [72, 77]) {
+    const wt = fs.top(a, 158);
+    fs.put(a, wt + 1, 158, 17);
+    fs.put(a, wt + 2, 158, 17);
+    fs.put(a, wt + 3, 158, 19);
   }
   /* 圆冠树 ×2(贴边裁冠: 树家族带盐口径+内核越界守卫, 2026-11-12 收编,
-     同盐 8402 同形零变更——x158 冠层 lx=160 界外就地裁半) */
-  SceneKit.tree(158, ADV_GROUND + advHeightAt(158, 40) + 1, 40, 8402);
-  SceneKit.tree(158, ADV_GROUND + advHeightAt(158, 108) + 1, 108, 8402);
+     同盐 8402 同形零变更——r158 冠层 lx=160 界外就地裁半; org=fs.org 使
+     干高散列吃内容坐标 (158,40)/(158,108), 大图同相位) */
+  SceneKit.tree(wxr(158), fs.top(40, 158) + 1, wzA(40), 8402, fs.org);
+  SceneKit.tree(wxr(158), fs.top(108, 158) + 1, wzA(108), 8402, fs.org);
 }
 
-function advEdgeEast() {
-  advEdgeEastDress();
-  advEdgeEastArrivePad(); /* 回家门墩(T-SEAM-03): east 来向锚落点 y24 实垫 */
-  advEdgeEastSign();
-  advEdgeEastFence();
-  advEdgeEastSkyline();
+function advEdgeEast(fs) {/* 〔world-tuning·W1-04〕帧化: 收东带帧, 带矩形世界域由帧
+  映射(a 域全宽, r=深度列 160 基准原字面量)给出, 不再拿 WORLD_W/WORLD_D 当界;
+  160² 恒等, 大图整带贴栅栏线重锚(含「栅栏外隔离带」同式相对映射) */
+  advEdgeEastDress(fs);
+  advEdgeEastArrivePad(fs); /* 回家门墩(T-SEAM-03): east 来向锚落点 y24 实垫 */
+  advEdgeEastSign(fs);
+  advEdgeEastFence(fs);
+  advEdgeEastSkyline(fs);
 }
 
 /* ---------- 四角交接·post-pass(〔边界转正·T7〕第 5 员工, 2026-11-06) ----------
@@ -1685,7 +1964,9 @@ const advEdgeCornerSeP = (x) => Math.max(0, Math.min(1, (x - 136) / 21));
 function advEdgeCornerNW() {/* NW 角·雪原×沼泽(冻沼渐变): 西带深水带/泥楔被北带雪原
   改写挡到 z16 才现身(单格水洼嵌雪=马赛克断层)——补一段向北渐冻: 水面→冰(浮冰
   越北越密, 接 z15 纯雪带), 泥面→雪覆草(越北越融, 草探头=消长); 西带兰花 ramp
-  穿带误落雪/冰/石面者, 脚下换融斑泥点(植株原地留=融雪湖畔开花)。盐 8502/8503/8504 */
+  穿带误落雪/冰/石面者, 脚下换融斑泥点(植株原地留=融雪湖畔开花)。盐 8502/8503/8504。
+  〔world-tuning·W1-06〕核对免改: 两轴皆深度恒等(NW=x0..31 西深×z0..23 北深,
+  世界坐标=内容坐标, 两侧同世界格), rand(x, z, 85xx) 相位恒等——保持现状即可 */
   for (let z = 16; z <= 19; z++) {
     const pIce = ADV_EDGE_CORNER_NW_P_ICE[z - 16];
     const pMud = ADV_EDGE_CORNER_NW_P_MUD[z - 16];
@@ -1716,91 +1997,108 @@ function advEdgeCornerNW() {/* NW 角·雪原×沼泽(冻沼渐变): 西带深�
   }
 }
 
-function advEdgeCornerNE() {/* NE 角·雪山×小镇(镇郊融雪楔): 山体东端收势(x144 起峰高
+function advEdgeCornerNE(fc) {/* NE 角·雪山×小镇(镇郊融雪楔): 山体东端收势(x144 起峰高
   线性收没)已由 MountainH 让位栅栏, 角区只补一小步——x146..156 雪面→雪覆草, 越
   北越稀(草线绕栅栏北端轻微回勾, 与 p2 草雪混铺行相接); 山体足迹格(顶上有石/冰)
-  与已定稿的远排小杉(x118..142)天然让位。盐 8501 */
+  与已定稿的远排小杉(x118..142)天然让位。盐 8501。
+  〔world-tuning·W1-06〕帧化(贴边件, 硬规则③): 融雪楔按离栅栏距离贴——x 字面量
+  146..156 → [fenceX−11, fenceX−1](fc.offX=fenceX−157 平移, 离栅栏距离不变);
+  散列相位按带局部坐标(总则): rand(x−offX, z, 8501)(z 北深恒等), 160² 恒等 */
   for (let z = 12; z <= 15; z++) {
     const p = ADV_EDGE_CORNER_NE_P_THAW[z - 12];
-    for (let x = 146; x <= 156; x++) {
+    for (let x = 146 + fc.offX; x <= 156 + fc.offX; x++) {
       const t = ADV_GROUND + advHeightAt(x, z);
       if (getBlock(x, t, z) !== B_SNOW) continue;
       if (getBlock(x, t + 1, z) !== 0) continue; /* 山体足迹/饰件不换 */
-      if (SceneKit.rand(x, z, 8501) < p) setBlockRaw(x, t, z, B_SNOWY_GRASS);
+      if (SceneKit.rand(x - fc.offX, z, 8501) < p) setBlockRaw(x, t, z, B_SNOWY_GRASS);
     }
   }
 }
 
-function advEdgeCornerSW() {/* SW 角·沙丘×沼泽(沙洲没入沼泽): 南带 G 行草皮被西带改写
+function advEdgeCornerSW(fc) {/* SW 角·沙丘×沼泽(沙洲没入沼泽): 南带 G 行草皮被西带改写
   成泥/水后与沙行拼成条纹马赛克, 深水带 x13..18 在 z135 一刀切断——补两笔让势:
   ①角区西半沙面→泥(75%)/草斑(25%), 强度随距西缘/带缘衰减(角区东缘让给沙丘,
   脊线 z144..147 与丘原 z148+ 冻结不碰); ②潮尾: 深水带列的沙面接回绿洲水+沙底
   (南带 W 行同语言)向南渐稀归零。误落沙面的兰花换枯灌木(沙地语义, 原地换种)。
-  盐 8505/8507/8504 */
-  for (let z = 128; z <= 142; z++) {
-    const fz = advEdgeCornerSwFz(z);
+  盐 8505/8507/8504。
+  〔world-tuning·W1-06〕帧化(深度轴换算): x=西深恒等(世界=字面量), z=南深随
+  fc.offZ=D−160 平移(世界 wz=内容行 r+offZ); 散列与衰减/概率表键全吃局部行 r
+  (ADV_EDGE_CORNER_SW_P_WATER 同一张表, 键=z−offZ), 160² offZ=0 恒等 */
+  for (let wz = 128 + fc.offZ; wz <= 142 + fc.offZ; wz++) {
+    const r = wz - fc.offZ;
+    const fz = advEdgeCornerSwFz(r);
     for (let x = 0; x <= 31; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t, z) !== 8) continue; /* 只融沙(G 行泥/水已是沼泽语言) */
-      if (getBlock(x, t + 1, z) !== 0) continue; /* 耐旱树/仙人掌/饰件脚下不掏 */
+      const t = ADV_GROUND + advHeightAt(x, wz);
+      if (getBlock(x, t, wz) !== 8) continue; /* 只融沙(G 行泥/水已是沼泽语言) */
+      if (getBlock(x, t + 1, wz) !== 0) continue; /* 耐旱树/仙人掌/饰件脚下不掏 */
       /* 潮尾优先(只列 x13..18): 沙面→绿洲水(水面+沙底), 向南渐稀 */
-      if (x >= 13 && x <= 18 && z >= 135) {
-        const pW = ADV_EDGE_CORNER_SW_P_WATER[z];
-        if (pW && SceneKit.rand(x, z, 8507) < pW) {
-          setBlockRaw(x, t, z, B_WATER);
-          setBlockRaw(x, t - 1, z, 8);
+      if (x >= 13 && x <= 18 && r >= 135) {
+        const pW = ADV_EDGE_CORNER_SW_P_WATER[r];
+        if (pW && SceneKit.rand(x, r, 8507) < pW) {
+          setBlockRaw(x, t, wz, B_WATER);
+          setBlockRaw(x, t - 1, wz, 8);
           continue;
         }
       }
       const p = Math.max(0, 1 - x / 36) * fz; /* 西缘强、角区东缘弱(沙丘东行不碰) */
       if (p <= 0.02) continue;
-      const r = SceneKit.rand(x, z, 8505);
+      const rv = SceneKit.rand(x, r, 8505);
       /* 草斑只铺 x≤18(深水带以西的沼泽侧): x19..23 是西带「全泥段」——
          西带植被过渡单测钉死该列带全 z 无草皮(rDeep===0), 草皮语言不得越列 */
-      if (x <= 18 && r < p * 0.25) setBlockRaw(x, t, z, 1); /* 草斑: home 草皮随散布长草丛 */
-      else if (r < p) setBlockRaw(x, t, z, 2); /* 泥: 沼泽吞沙 */
+      if (x <= 18 && rv < p * 0.25) setBlockRaw(x, t, wz, 1); /* 草斑: home 草皮随散布长草丛 */
+      else if (rv < p) setBlockRaw(x, t, wz, 2); /* 泥: 沼泽吞沙 */
     }
   }
   /* 误落沙面的兰花→枯灌木(沙地语义) */
-  for (let z = 128; z <= 159; z++) {
+  for (let wz = 128 + fc.offZ; wz <= 159 + fc.offZ; wz++) {
     for (let x = 0; x <= 31; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t + 1, z) === B_ORCHID && getBlock(x, t, z) === 8) {
-        setBlockRaw(x, t + 1, z, B_DEAD_BUSH);
+      const t = ADV_GROUND + advHeightAt(x, wz);
+      if (getBlock(x, t + 1, wz) === B_ORCHID && getBlock(x, t, wz) === 8) {
+        setBlockRaw(x, t + 1, wz, B_DEAD_BUSH);
       }
     }
   }
 }
 
-function advEdgeCornerSE() {/* SE 角·沙丘×小镇(流沙半埋栅栏+草甸南侵): 东栅栏后写嵌进
+function advEdgeCornerSE(fc) {/* SE 角·沙丘×小镇(流沙半埋栅栏+草甸南侵): 东栅栏后写嵌进
   沙丘脊迎风面(z144..147 的嵌木读作「流沙半埋栅栏」, 脊线剖面冻结不动)——真悬空
   只有一处: 绿洲水行 z153/154 与南缘水 z159 的桩/杆脚下是水, 落原木栈桩支起(栅栏
   桩打在水床的读法, 坐标在栅栏件正下方, 不写栅栏件本身); 镇南郊补草甸南侵楔:
   近栅栏平沙→草皮(草丛随散布归乡, 两端植物此消彼长), apron z139..143 净空(防垫脚
-  翻丘, 南带走查修订 1)不碰——楔止步 z138; 仙人掌/枯灌木/草丛脚下不掏。盐 8506 */
+  翻丘, 南带走查修订 1)不碰——楔止步 z138; 仙人掌/枯灌木/草丛脚下不掏。盐 8506。
+  〔world-tuning·W1-06〕帧化(两轴皆深度): x=东深贴栅栏相对(+fc.offX 随栅栏线
+  平移, 离栅栏距离不变), z=南深(+fc.offZ 随南缘平移); 散列与衰减函数吃局部
+  内容(x−offX, wz−offZ), 160² offX=offZ=0 恒等 */
   for (const z of [153, 154, 159]) {
-    const t = ADV_GROUND + advHeightAt(157, z);
-    if (getBlock(157, t, z) === B_WATER && getBlock(157, t + 1, z) !== 0) {
-      setBlockRaw(157, t, z, 5); /* 原木栈桩(半埋水面格, 支起栅栏桩/杆) */
+    const wx = 157 + fc.offX; const wz = z + fc.offZ;
+    const t = ADV_GROUND + advHeightAt(wx, wz);
+    if (getBlock(wx, t, wz) === B_WATER && getBlock(wx, t + 1, wz) !== 0) {
+      setBlockRaw(wx, t, wz, 5); /* 原木栈桩(半埋水面格, 支起栅栏桩/杆) */
     }
   }
-  for (let z = 128; z <= 138; z++) {
-    const fz = advEdgeCornerSeFz(z);
-    for (let x = 144; x <= 157; x++) {
-      const t = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, t, z) !== 8) continue; /* 只接平沙(G 行草皮/脊线不碰) */
-      if (getBlock(x, t + 1, z) !== 0) continue; /* 仙人掌/枯灌木/草丛脚下不掏 */
-      const p = advEdgeCornerSeP(x) * fz;
-      if (SceneKit.rand(x, z, 8506) < p) setBlockRaw(x, t, z, 1); /* 草皮: 镇郊草甸南侵 */
+  for (let wz = 128 + fc.offZ; wz <= 138 + fc.offZ; wz++) {
+    const r = wz - fc.offZ;
+    const fz = advEdgeCornerSeFz(r);
+    for (let wx = 144 + fc.offX; wx <= 157 + fc.offX; wx++) {
+      const t = ADV_GROUND + advHeightAt(wx, wz);
+      if (getBlock(wx, t, wz) !== 8) continue; /* 只接平沙(G 行草皮/脊线不碰) */
+      if (getBlock(wx, t + 1, wz) !== 0) continue; /* 仙人掌/枯灌木/草丛脚下不掏 */
+      const p = advEdgeCornerSeP(wx - fc.offX) * fz;
+      if (SceneKit.rand(wx - fc.offX, r, 8506) < p) setBlockRaw(wx, t, wz, 1); /* 草皮: 镇郊草甸南侵 */
     }
   }
 }
 
-function advEdgeCornerSweep() {/* 角区收尾安检: 植物件(草丛/枯灌木/兰花/花)脚下是水
+function advEdgeCornerSweep(fc) {/* 角区收尾安检: 植物件(草丛/枯灌木/兰花/花)脚下是水
   的悬空株一律垫泥洲(水面格换泥, 植株原地落脚)——南带 G 行草丛先落、西带改写/池
-  水后至造成的「草丛漂水面」在角区归零(零悬空红线) */
+  水后至造成的「草丛漂水面」在角区归零(零悬空红线)。
+  〔world-tuning·W1-06〕帧化: 四象限矩形按深度换算(NW 两轴恒等; NE x+offX;
+  SW z+offZ; SE 两者), 零散列, 160² offX=offZ=0 恒等 */
   for (const [x1, x2, z1, z2] of [
-    [0, 31, 0, 23], [128, 159, 0, 23], [0, 31, 128, 159], [128, 159, 128, 159]]) {
+    [0, 31, 0, 23],
+    [128 + fc.offX, 159 + fc.offX, 0, 23],
+    [0, 31, 128 + fc.offZ, 159 + fc.offZ],
+    [128 + fc.offX, 159 + fc.offX, 128 + fc.offZ, 159 + fc.offZ]]) {
     for (let z = z1; z <= z2; z++) {
       for (let x = x1; x <= x2; x++) {
         const t = ADV_GROUND + advHeightAt(x, z);
@@ -1814,24 +2112,40 @@ function advEdgeCornerSweep() {/* 角区收尾安检: 植物件(草丛/枯灌木
   }
 }
 
-function advEdgeCorners() {/* 四角 post-pass 总入口(挂 advBuildEdgeBands 末, 一处收口):
-  先让势后安检——各角函数只换表面块/垫桩, 零 Math.random(SceneKit.rand 确定性) */
+function advEdgeCornerFrame(g = ADV_EDGE_GEOM) {/* 〔world-tuning·W1-06〕角区帧包:
+  四角 post-pass 只涉及深度轴(蓝本 §2.6——NW 两轴皆深度恒等; NE 的 z 是北深、
+  x 贴栅栏; SW 的 x 是西深、z 是南深; SE 两轴皆深度), 不需要沿边量——两个
+  深度偏移即全部换算: offX=fenceX−157(东深贴栅栏相对, 160² 恒 0)、offZ=
+  南带内缘世界 z−128(g.south.rect.z1=D−depth 派生, 不抄字面量副本——同源
+  grep 守门口径), 各角散列相位按带局部坐标总则(NE (x−offX, z) / SW (x, z−offZ) /
+  SE 两者 / NW 恒等), 每次 advBuildEdgeBands() 建一次, 不进逐格循环 */
+  return {offX: g.east.fenceX - 157, offZ: g.south.rect.z1 - 128};
+}
+
+function advEdgeCorners(fc) {/* 四角 post-pass 总入口(挂 advBuildEdgeBands 末, 一处收口):
+  先让势后安检——各角函数只换表面块/垫桩, 零 Math.random(SceneKit.rand 确定性)。
+  〔world-tuning·W1-06〕收角区帧包(advEdgeCornerFrame), NW 免改(两轴恒等无参) */
   advEdgeCornerNW();
-  advEdgeCornerNE();
-  advEdgeCornerSW();
-  advEdgeCornerSE();
-  advEdgeCornerSweep();
+  advEdgeCornerNE(fc);
+  advEdgeCornerSW(fc);
+  advEdgeCornerSE(fc);
+  advEdgeCornerSweep(fc);
 }
 
 function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构段之后/植被之前——
   带内地表换装后, 草丛/花田的「脚下草皮」判据天然不在雪/沙/泥上重播; 橡树落位
   清单(advTreeSpots 纯函数)不受影响, 少数树落进带内=可接受的过渡杂木;
   北→南→西→东后写者赢, 末尾四角 post-pass 收口(相邻生态角区握手+角区安检) */
-  advEdgeNorth();
-  advEdgeSouth();
-  advEdgeWest();
-  advEdgeEast();
-  advEdgeCorners(); /* 〔边界转正·T7〕四角交接(第 5 员工): 见四角段头注 */
+  advEdgeNorth(advEdgeFrame('north')); /* 〔world-tuning·W1-05〕北向建帧(每向一次,
+     不进逐格循环); 四向全接线(W1-06 补西) */
+  advEdgeSouth(advEdgeFrame('south')); /* 〔world-tuning·W1-03〕南向建帧(每向一次,
+     不进逐格循环); 四向全接线(W1-06 补西) */
+  advEdgeWest(advEdgeFrame('west')); /* 〔world-tuning·W1-06〕西向建帧(每向一次,
+     不进逐格循环); 四向全接线——带域由帧给出(西 a 域全高延展, 大图贴世界南缘) */
+  advEdgeEast(advEdgeFrame('east')); /* 〔world-tuning·W1-04〕东向建帧(每向一次,
+     不进逐格循环); 南 W1-03/东 W1-04/北 W1-05/西 W1-06 全接线 */
+  advEdgeCorners(advEdgeCornerFrame()); /* 〔world-tuning·W1-06〕角区帧包(深度
+     偏移 offX/offZ 一次算好)接四角 post-pass(第 5 员工): 见四角段头注 */
 }
 
 function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模式同款架构);
@@ -1875,74 +2189,96 @@ function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模
    opts.placeGuard 注入调 advEdgeProtectedZone——两者均为事件路径(mineTick
    起手/tryPlace 点击), 零逐帧成本(方案 §3.2-5)。 */
 
-function advEdgeProtectedAt(x, y, z) {/* 不可挖判据(T6 v2: 三向未解锁屏障件+
-  东向栅栏/告示牌/栈桩=像基岩, 不可挖不可替换) */
+function advEdgeProtectedDir(x, y, z, g = ADV_EDGE_GEOM) {/* 不可挖判据·方向词版(T6 v2: 三向
+  未解锁屏障件+东向栅栏/告示牌/栈桩): 命中保护返回 'north'/'south'/'west'/'east',
+  未命中 null——判据唯一权威, 检序北→南→西→东。
+  〔world-tuning·W1-02〕票面外发现随票(经理裁定): 供壳层 advMineHardText 分向
+  话术消费, mode 层带缘阈值副本收口; advEdgeProtectedAt = (dir !== null) 同源
+  薄壳, 零第二份判据。南脊/西深水/东门墩/东栅栏/东门楼改边缘几何权威派生
+  (g 缺省, 世界坐标签名零改); 东向沿边比较(门框柱/桩位/栈桩/门楼开间)按架构
+  §2.4 以内容坐标 a=z−g.o.z 与建场同相位, 160²(o=0)逐值同旧字面量 */
   const top = ADV_GROUND + advHeightAt(x, z); /* 列地形面(与带内地表改写同一高度权威) */
   /* 北·山体列: 几何唯一权威=advEdgeNorthMountainH(Barrier 建体同源), 命中
      范围以函数现算为准(当前种子实测 z4..15; 北 spec §7 旧矩形 z∈[11,13]
      已失准不用)。误伤登记(R2 同款): 让势格无山体实体也在保——山洞口小丘
      (x61..62/z6..13 泥面)/敞廊空气面落在山体足迹内, 洞口顶面挖/放受限,
      解锁态随判据整体让开; G2 实机走查复核接受度 */
-  if (!advEdgeOpenDir('north') && advEdgeNorthMountainH(x, z) > 0 && y >= top) return true;
-  /* 南·沙丘脊列 z144..147: 权威剖面在 advEdgeSouthBarrier(脊体立带内沙面,
+  if (!advEdgeOpenDir('north') && advEdgeNorthMountainH(x, z) > 0 && y >= top) return 'north';
+  /* 南·沙丘脊列(离南缘 d∈[12,15] 随尺寸重锚): 权威剖面在 advEdgeSouthBarrier(脊体立带内沙面,
      top+1..top+h), y≥地形面整段在保(含脊顶砂岩露头; south-spec §4) */
-  if (!advEdgeOpenDir('south') && z >= 144 && z <= 147 && y >= top) return true;
-  /* 西·迷雾深水带列 x13..18: 权威=advEdgeWestSurface k13..18 的[水,泥底]
+  if (!advEdgeOpenDir('south') && z >= g.south.ridge.z1 && z <= g.south.ridge.z2 && y >= top) return 'south';
+  /* 西·迷雾深水带列(离西缘 d∈[13,18], 原点侧不变): 权威=advEdgeWestSurface 的[水,泥底]
      列带+advEdgeWestBarrier 苔石冒头(top+1)——水体格(面)/泥岸格(底)/苔石
      坐标一格不落(west-spec §4; 判据按列带坐标不读块 id, 角区后写换装
      (NW 融冰/SW 潮尾水)天然同在保; 〔世界边界·T8〕解锁态判据让开与地表
      换泥岸步道同口advEdgeOpenDir, 步道块可正常挖放) */
-  if (!advEdgeOpenDir('west') && x >= 13 && x <= 18 && y >= top - 1 && y <= top + 1) return true;
-  /* 东·回家门墩 x154(PO 裁决 2026-11-16 加保护): 门墩=回程功能件(T-SEAM-03
-     垫高锚落点), 与 U2 镇界不可挖/U4 防坠墙不可挖同族「牢固镇界设施群」
-     保护语义。保护范围=仅门墩垫高格: y=ADV_GROUND+advHeightAt(154,z)+1
-     (建场权威 advEdgeEastArrivePad 同源同式, 实测 y24), z 域共用
-     ADV_TOWN_GATE_OPEN_Z(门口开间五处同源消费之一); 该两列其余 y 不在保
-     ——表面主径石面(G1a 范围)与上方净空 y25/26 维持不在保(N2 带内可挖
-     口径维持); 门墩两列之外(z74/75 以外)不进本分支, 既有口径零外溢 */
-  if (x === 154 && ADV_TOWN_GATE_OPEN_Z.includes(z)) {
-    return y === ADV_GROUND + advHeightAt(154, z) + 1; /* 仅垫高格 true, 表面/净空 false */
+  if (!advEdgeOpenDir('west') && x >= g.west.deep.x1 && x <= g.west.deep.x2 &&
+      y >= top - 1 && y <= top + 1) return 'west';
+  /* 东·回家门墩(离东缘 d=5 随尺寸重锚)(PO 裁决 2026-11-16 加保护): 门墩=回程功能件(T-SEAM-03
+      垫高锚落点), 与 U2 镇界不可挖/U4 防坠墙不可挖同族「牢固镇界设施群」
+      保护语义。保护范围=仅门墩垫高格: y=ADV_GROUND+advHeightAt(padX,z)+1
+      (建场权威 advEdgeEastArrivePad 同源同式, 160² 实测 y24), z 域共用
+      ADV_TOWN_GATE_OPEN_Z(门口开间五处同源消费之一); 该两列其余 y 不在保
+      ——表面主径石面(G1a 范围)与上方净空 y25/26 维持不在保(N2 带内可挖
+      口径维持); 门墩两列之外(开间以外)不进本分支, 既有口径零外溢。
+      垫高格外继续走后续分支(与栅栏线/门楼 x 互斥, 后续均不命中→null——与旧
+      「分支内 return 具体布尔」逐值等价, 存量测试钉着) */
+  if (x === g.east.padX && ADV_TOWN_GATE_OPEN_Z.includes(z)) {
+    if (y === ADV_GROUND + advHeightAt(g.east.padX, z) + 1) return 'east'; /* 仅垫高格, 表面/净空不在保 */
   }
-  /* 东·镇界分段线 x157(east-spec §5 改稿+T-SEAM-02 门口开间): 开间 z74/75 让保护
-      (开间内无墙件, 主径通路——town-map-design §6.3.1 门口开间条); 中段
-      ADV_TOWN_WALL_ZONE 矮墙分段(v2 spec §8.1, 与建场同源)——门框柱 z73/76
+  /* 东·镇界分段线(=栅栏线, 离东缘 d=2 随尺寸重锚)(east-spec §5 改稿+T-SEAM-02 门口开间):
+      开间让保护(开间内无墙件, 主径通路——town-map-design §6.3.1 门口开间条); 中段
+      ADV_TOWN_WALL_ZONE 矮墙分段(v2 spec §8.1, 与建场同源)——门框柱(内容 a73/76)
       y0..y0+2 在保(石柱两高+石英柱头), 其余格矮墙全高 y0..y0+1(墙头花/端帽层
-      y0+2 不在保, N2 带内可挖可放维持); 远段(其余 z)原式维持——桩/杆基 y0 恒在
-      (全 z 无条件写, 判据同式无条件), 桩顶 y0+1 只 z%3===0 桩位, 栈桩 y0−1 只
-      z153/154/159(SE 角 post-pass 原木桩脚; 已逐格核对三格均实落桩=建场实录) */
-  if (x === 157) {
-    const y0 = top + 1; /* = ADV_GROUND + advHeightAt(157,z)+1(advEdgeEastFence 同式) */
-    if (ADV_TOWN_GATE_OPEN_Z.includes(z)) return false; /* T-SEAM-02 门口开间: 栅栏层让保护(开间即通路, §6.3.1) */
+      y0+2 不在保, N2 带内可挖可放维持); 远段(其余 a)原式维持——桩/杆基 y0 恒在
+      (全 z 无条件写, 判据同式无条件), 桩顶 y0+1 只内容 a%3===0 桩位(建场算内容
+      坐标、判据算 z−o 同相位, 架构 §2.4), 栈桩 y0−1 只内容 a153/154/159(SE 角
+      post-pass 原木桩脚; 已逐格核对三格均实落桩=建场实录) */
+  if (x === g.east.fenceX) {
+    const y0 = top + 1; /* = ADV_GROUND + advHeightAt(fenceX,z)+1(advEdgeEastFence 同式) */
+    const a = z - g.o.z; /* 沿边内容坐标(与建场同相位; 160² o=0 逐值同旧字面量) */
+    if (ADV_TOWN_GATE_OPEN_Z.includes(z)) return null; /* T-SEAM-02 门口开间: 栅栏层让保护(开间即通路, §6.3.1) */
     if (z >= ADV_TOWN_WALL_ZONE.lo && z <= ADV_TOWN_WALL_ZONE.hi) {
-      if (z === 73 || z === 76) return y >= y0 && y <= y0 + 2; /* 门框柱: 石柱两高+石英柱头全在保 */
-      return y === y0 || y === y0 + 1; /* 矮墙全高在保(花/端帽层 y0+2 不在保, z%3 桩顶判据本段不适用) */
+      if (a === 73 || a === 76) return (y >= y0 && y <= y0 + 2) ? 'east' : null; /* 门框柱: 石柱两高+石英柱头全在保 */
+      return (y === y0 || y === y0 + 1) ? 'east' : null; /* 矮墙全高在保(花/端帽层 y0+2 不在保, 桩顶判据本段不适用) */
     }
-    if (y === y0) return true;
-    if (z % 3 === 0 && y === y0 + 1) return true;
-    if ((z === 153 || z === 154 || z === 159) && y === y0 - 1) return true;
+    if (y === y0) return 'east';
+    if (a % 3 === 0 && y === y0 + 1) return 'east';
+    if ((a === 153 || a === 154 || a === 159) && y === y0 - 1) return 'east';
   }
-  /* 东·镇门楼(原镇门牌坊, 东带 v2 spec §8.1): 柱列 z73/76 yb+1..yb+9 全列
-     在保(侧柱含壁灯格+柱头+檐/瓦/脊同列格); 门额带 z74/75 yb+4..yb+9(横梁+
-     门额牌+檐/瓦/脊中段); 檐角列 z72/77 只 yb+7..yb+9(檐/瓦出挑格, 脊虽
-     不建也在保); 门洞净空 z74/75 yb+1..+3 不加分支恒 false(穿行契约, 建场
-     同式禁填, v1 2 格扩 3 格); 锚 yb 取 advHeightAt(156,74)
-     (advEdgeEastSign 同式同源) */
-  if (x === 156) {
-    const yb = ADV_GROUND + advHeightAt(156, 74);
-    if ((z === 73 || z === 76) && y >= yb + 1 && y <= yb + 9) return true;
-    if ((z === 74 || z === 75) && y >= yb + 4 && y <= yb + 9) return true;
-    if ((z === 72 || z === 77) && y >= yb + 7 && y <= yb + 9) return true;
+  /* 东·镇门楼(原镇门牌坊, 东带 v2 spec §8.1; 离东缘 d=3 随尺寸重锚): 柱列(内容 a73/76)
+      yb+1..yb+9 全列在保(侧柱含壁灯格+柱头+檐/瓦/脊同列格); 门额带(内容 a74/75)
+      yb+4..yb+9(横梁+门额牌+檐/瓦/脊中段); 檐角列(内容 a72/77)只 yb+7..yb+9
+      (檐/瓦出挑格, 脊虽不建也在保); 门洞净空(内容 a74/75)yb+1..+3 不加分支恒
+      不在保(穿行契约, 建场同式禁填, v1 2 格扩 3 格); 锚 yb 取
+      advHeightAt(signX, 内容 a74)(advEdgeEastSign 同式同源) */
+  if (x === g.east.signX) {
+    const yb = ADV_GROUND + advHeightAt(g.east.signX, 74 + g.o.z);
+    const a = z - g.o.z; /* 沿边内容坐标(与建场同相位) */
+    if ((a === 73 || a === 76) && y >= yb + 1 && y <= yb + 9) return 'east';
+    if ((a === 74 || a === 75) && y >= yb + 4 && y <= yb + 9) return 'east';
+    if ((a === 72 || a === 77) && y >= yb + 7 && y <= yb + 9) return 'east';
   }
-  return false;
+  return null;
 }
 
-function advEdgeProtectedZone(x, z) {/* 翻越拦截判据(P3, T6 v2 授权口径): 三向
+function advEdgeProtectedAt(x, y, z, g = ADV_EDGE_GEOM) {/* 不可挖判据(T6 v2 布尔薄壳):
+  三向未解锁屏障件+东向栅栏/告示牌/栈桩=像基岩, 不可挖不可替换——判据唯一
+  权威在 advEdgeProtectedDir, 此处同源换形零第二份(W1-02) */
+  return advEdgeProtectedDir(x, y, z, g) !== null;
+}
+
+function advEdgeProtectedZone(x, z, g = ADV_EDGE_GEOM) {/* 翻越拦截判据(P3, T6 v2 授权口径): 三向
   未解锁屏障足迹列整列禁放(y 全高——垫塔/架桥第一格必落禁放列, 零旁路, 判据
   最简纯 x/z 不读高度场); 东向恒 false=翻栅栏彩蛋(拍板语义: 桩 2 格跳不过,
-  缝格木板 1 格可跳) */
+  缝格木板 1 格可跳)。
+  〔world-tuning·W1-02〕南脊/西深水改边缘几何权威派生(g 缺省, 世界坐标签名
+  零改), 与 advEdgeProtectedDir 同源同一份 g 派生 */
   if (!advEdgeOpenDir('north') && advEdgeNorthMountainH(x, z) > 0) return true; /* 北: 山体足迹列 */
-  if (!advEdgeOpenDir('south') && z >= 144 && z <= 147) return true; /* 南: 沙丘脊列(south-spec §4) */
-  if (!advEdgeOpenDir('west') && x >= 13 && x <= 18) return true; /* 西: 深水带列(west-spec §4) */
+  if (!advEdgeOpenDir('south') && z >= g.south.ridge.z1 && z <= g.south.ridge.z2) {
+    return true; /* 南: 沙丘脊列(south-spec §4, 离南缘 d∈[12,15] 随尺寸重锚) */
+  }
+  if (!advEdgeOpenDir('west') && x >= g.west.deep.x1 && x <= g.west.deep.x2) return true; /* 西: 深水带列(west-spec §4) */
   return false;
 }
 
@@ -1977,13 +2313,16 @@ const ADV_EDGE_NIGHT_POOL = {/* 带主题 → 夜怪池（格式同 ADV_NIGHT.PO
   swamp: [['bogged', 1]], /* 西沼泽带: 沼骸(沼泽骷髅变体, 选型理由见段头) */
 };
 
-function advEdgeThemeAt(x, z) {/* 玩家落点 → 邻接带主题键(纯几何 O(1) 查表,
+function advEdgeThemeAt(x, z, g = ADV_EDGE_GEOM) {/* 玩家落点 → 邻接带主题键(纯几何 O(1) 查表,
     零分配零世界读; 命中返回 ADV_EDGE_NIGHT_POOL 键, 带外腹地返回 null=
-    home 同池)。带缘数值与四带建场矩形一字同源(见段头), 角区检序北→南→西 */
-  if (z < 24) return 'snow'; /* 北带 z∈[0,24) 全 x(advEdgeNorth z0..23) */
-  if (z >= 128) return 'desert'; /* 南带 z∈[128,160) 全 x(advEdgeSouth z128..159) */
-  if (x < 32) return 'swamp'; /* 西带 x∈[0,32) 全 z(advEdgeWest x0..31) */
-  return null; /* 腹地与东带(x≥128)=home 同池(东向不设主题) */
+    home 同池)。带矩形与四带建场矩形一字同源(见段头), 角区检序北→南→西。
+    〔world-tuning·W1-02〕三向带缘改边缘几何权威派生(g 缺省, 世界坐标签名
+    零改): z<g.north.rect.z2+1 / z>=g.south.rect.z1 / x<g.west.depth,
+    160² 下逐值同旧字面量(24 / 128 / 32) */
+  if (z < g.north.rect.z2 + 1) return 'snow'; /* 北带全 x(advEdgeNorth 建场矩形) */
+  if (z >= g.south.rect.z1) return 'desert'; /* 南带全 x(advEdgeSouth 建场矩形) */
+  if (x < g.west.depth) return 'swamp'; /* 西带全 z(advEdgeWest 建场矩形) */
+  return null; /* 腹地与东带=home 同池(东向不设主题) */
 }
 
 function advEdgeNightPoolAt(x, z) {/* 落点 → 主题夜怪池(壳层铺法的换装缝):
@@ -3820,9 +4159,11 @@ if (typeof module !== 'undefined' && module.exports) {
     advEdgeNorth, advEdgeSouth, advEdgeWest, advEdgeEast,
     advSetEdgeBarriersHidden, advSetEdgeUnlockCounts,
     advEdgeOpenDir, advEdgeTransitDirAt, advEdgeHintAt,
-    advEdgeProtectedAt, advEdgeProtectedZone,
+    advEdgeProtectedAt, advEdgeProtectedDir, advEdgeProtectedZone, /* W1-02: Dir=方向词权威, At=同源薄壳 */
     ADV_EDGE_NIGHT_POOL, advEdgeThemeAt, advEdgeNightPoolAt, /* 〔世界边界·T11〕过渡带主题夜怪判据 */
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
+    advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
+    advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,
     advChestCapacity, advCountChestEdits, advChestPut, advChestTake,

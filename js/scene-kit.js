@@ -7,7 +7,8 @@
    interface: fill(长方体填充) · 树家族四成员——tree(圆冠, 可选盐,
      缺省 hashRand 干高口径, 既有调用点零改动兼容) / pine(锥冠, 盐必传) /
      pineSnowy(覆雪锥冠, snowLeafId 由调用方注入) / scrub(矮丛, top=脚下
-     表面格)——成员按形命名不按图命名; 几何归此, 落位政策(立面包门禁/
+     表面格)——成员按形命名不按图命名, 可选尾参 org=散列原点(干高/缺角
+     散列吃内容坐标, 不传零偏移逐字节旧值); 几何归此, 落位政策(立面包门禁/
      雪根座/散布密度)留调用方; 越界守卫在家族内核(界外格不写, 防平面
      数组回卷污染对侧缘——北带 z=1 冠层事故在案) · rand(确定性散布散列) ·
      heightAt(确定性高度场, 纯函数不碰 voxel 全局)
@@ -32,8 +33,12 @@
 /* 树家族私有内核·干高公式单份: 圆冠/锥冠共用 4+⌊r·3⌋; r 缺省走
    hashRand(橡树缺省口径——其输出全域截断 <0.5, 干高恒 {4,5}), 传盐走
    SceneKit.rand(干高 {4,5,6})。scrub 矮干是另一形, 公式自持在成员内 */
-function skTrunkH(x, z, salt) {
-  const r = salt === undefined ? hashRand(x + 7, z + 3) : SceneKit.rand(x + 7, z + 3, salt);
+function skTrunkH(x, z, salt, org) {/* org=内容原点 {x, z}, 缺省零偏移——传 org 散列
+   吃内容坐标 (x−org.x, z−org.z): 带建场帧化后干高随内容平移不变(散列原点缝,
+   T-W1 §2.7; 参数管线 W1-03 落地, 生产调用点 W1-04/05 才传); 不传与旧口径
+   逐字节一致(先例: 第 4 参可选盐的兼容口径) */
+  const hx = x - (org ? org.x : 0); const hz = z - (org ? org.z : 0);
+  const r = salt === undefined ? hashRand(hx + 7, hz + 3) : SceneKit.rand(hx + 7, hz + 3, salt);
   return 4 + Math.floor(r * 3);
 }
 
@@ -54,10 +59,11 @@ const SceneKit = {
   },
   /* 圆冠橡树: 干 4~5 高(缺省 hashRand 口径)+两层 rad2 圆冠(削角+让位
      树干)+顶层 rad1 小冠+顶帽; 冠叶只落空气格。第 4 参可选盐: 传盐干高
-     换 SceneKit.rand 口径({4,5,6}), 冠形不变(东带贴边树消费) */
-  tree(x, baseY, z, salt) {
+     换 SceneKit.rand 口径({4,5,6}), 冠形不变(东带贴边树消费)。第 5 参可选
+     org=散列原点: 干高吃内容坐标, 不传零偏移(几何与写坐标不动) */
+  tree(x, baseY, z, salt, org) {
     if (!skInWorld(x, z)) return;
-    const th = skTrunkH(x, z, salt);
+    const th = skTrunkH(x, z, salt, org);
     for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, 5);
     const top = baseY+th;
     for (let dy=-1; dy<=1; dy++) {
@@ -75,10 +81,11 @@ const SceneKit = {
     setBlockRaw(x, top, z, 7);
   },
   /* 锥冠松/杉(同形换盐, 不按图命名): 干 4~6 高+锥形叶冠(下宽上尖+
-     顶帽), 冠叶只落空气格、叶贴干 ≤2 格; 盐必传(消费方恒传) */
-  pine(x, baseY, z, salt) {
+     顶帽), 冠叶只落空气格、叶贴干 ≤2 格; 盐必传(消费方恒传); 第 5 参
+     可选 org=散列原点(同 tree 口径, 干高吃内容坐标) */
+  pine(x, baseY, z, salt, org) {
     if (!skInWorld(x, z)) return;
-    const th = skTrunkH(x, z, salt);
+    const th = skTrunkH(x, z, salt, org);
     for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, 5);
     const top = baseY+th;
     for (let ly=baseY+2; ly<=top; ly++) {
@@ -98,11 +105,12 @@ const SceneKit = {
   /* 覆雪锥冠: 先按 pine 落绿冠, 再两遍式置换——冠顶 crown 与冠肩
      crown-1 的正交四叶读到的 7 叶换 snowLeafId(邻位既有 7 也换, 单遍
      直写不等价), crown+1 顶帽无条件换; crown=baseY+干高 家族内部派生;
-     材质注入: 引擎不知雪叶 id, 调用方传(北带杉传 B_SNOWY_LEAVES) */
-  pineSnowy(x, baseY, z, salt, snowLeafId) {
+     材质注入: 引擎不知雪叶 id, 调用方传(北带杉传 B_SNOWY_LEAVES);
+     第 6 参可选 org=散列原点(干高与 crown 派生吃内容坐标, 透传 pine) */
+  pineSnowy(x, baseY, z, salt, snowLeafId, org) {
     if (!skInWorld(x, z)) return;
-    SceneKit.pine(x, baseY, z, salt);
-    const crown = baseY + skTrunkH(x, z, salt);
+    SceneKit.pine(x, baseY, z, salt, org);
+    const crown = baseY + skTrunkH(x, z, salt, org); /* 干高与 crown 派生同吃内容坐标 */
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (getBlock(x+dx, crown, z+dz)===7) setBlockRaw(x+dx, crown, z+dz, snowLeafId);
       if (getBlock(x+dx, crown-1, z+dz)===7) setBlockRaw(x+dx, crown-1, z+dz, snowLeafId);
@@ -110,15 +118,18 @@ const SceneKit = {
     setBlockRaw(x, crown+1, z, snowLeafId);
   },
   /* 矮丛: 干 1~2 高+3×3 缺角扁冠+顶心, 冠叶只落空气格; top=脚下表面格,
-     干从 top+1 起; 角缺省判据是角格自身坐标的 rand(salt+1) */
-  scrub(x, top, z, salt) {
+     干从 top+1 起; 角缺省判据是角格自身坐标的 rand(salt+1)。第 5 参可选
+     org=散列原点: 干高 rand 与缺角 rand 都吃内容坐标(几何写坐标不动,
+     越界守卫仍世界坐标), 不传零偏移 */
+  scrub(x, top, z, salt, org) {
     if (!skInWorld(x, z)) return;
-    const th = 1 + (SceneKit.rand(x, z, salt) > 0.5 ? 1 : 0);
+    const hx = x - (org ? org.x : 0); const hz = z - (org ? org.z : 0);
+    const th = 1 + (SceneKit.rand(hx, hz, salt) > 0.5 ? 1 : 0);
     for (let i=1; i<=th; i++) setBlockRaw(x, top+i, z, 5);
     const cy = top+th+1; /* 冠心层 */
     for (let dx=-1; dx<=1; dx++) {
       for (let dz=-1; dz<=1; dz++) {
-        if (Math.abs(dx)===1&&Math.abs(dz)===1&&SceneKit.rand(x+dx, z+dz, salt+1) > 0.5) continue;
+        if (Math.abs(dx)===1&&Math.abs(dz)===1&&SceneKit.rand(hx+dx, hz+dz, salt+1) > 0.5) continue;
         const lx=x+dx; const lz=z+dz;
         if (!skInWorld(lx, lz)) continue;
         if (getBlock(lx, cy, lz)===0) setBlockRaw(lx, cy, lz, 7);

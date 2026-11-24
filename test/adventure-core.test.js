@@ -3628,3 +3628,167 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
   assert.deepStrictEqual(after, before, '纯查询: 台账零改动(灌装归消费方)');
 });
 
+/* ============ 〔world-tuning·T-W1〕W1-00 基线锁: 160² 七场景建场快照 ============
+   sized-world 装具(test/helpers/sized-world.js, 独立 vm 源码装载——require 缓存
+   一进程一尺寸, 装具注释说明)。零变化锁: 绿 → 绿, 不凑红; 有牙自证=翻转一格
+   哈希必变 + NCX=15(240²) 建场必异于锁值。锁值取自基线 54e52dd 实跑
+   (wt-w1-probe-baseline 探针, 仓外临时件), 不凭记忆。越界写哨兵
+   (setBlockRaw 检查版, 记账不拦——审计 §1.3 回卷语义保留)随锁跑:
+   160² 七场景必须零命中, 命中=现网潜伏越界写, 上报不静默修。 */
+
+const {mkSizedWorld} = require('./helpers/sized-world.js');
+
+const SNAP_160 = {
+  home: '6018c75e8dde5c2f34ae81c55b29a7e9ea9f4af424bc04ea35f06f4dc50f2d1f',
+  desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
+  snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
+  swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
+  nether: 'de642e590ee4e83f54f8f2174325d2b8bece969862161d632bff303cb824cbf3',
+  den: '7d177bd95a32df4a8394d5c92b7a868824a5e21e1a30f21d3dffe78366ee7b54',
+  town: 'b0858b8a2b499e0d84356d8d64a37e4d9ba23afc15a71f666368ca5311d80168',
+};
+
+test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 + 越界写哨兵零命中(零变化锁)', () => {
+  for (const scene of Object.keys(SNAP_160)) {
+    const w = mkSizedWorld({size: 160});
+    w.build(scene);
+    assert.strictEqual(w.hash(), SNAP_160[scene],
+        scene + ' 160² 建场快照漂移(基线 54e52dd; 红线: 默认尺寸逐值不变)');
+    assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
+  }
+});
+
+test('W1-00 快照锁有牙自证: 翻转一格哈希必变 + 240²(NCX=15) 建场必异于 160² 锁值', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const before = w.hash();
+  w.flip(80, 30, 80);
+  assert.notStrictEqual(w.hash(), before, '翻转一格哈希必变(锁有牙, 非恒真断言)');
+  const big = mkSizedWorld({size: 240});
+  big.build('home');
+  assert.notStrictEqual(big.hash(), SNAP_160.home, '240² home 建场必异于 160² 锁值(装具尺寸注入有牙)');
+});
+
+/* ============ 〔world-tuning·T-W1〕W1-01 o 权威与边缘几何纯函数 ============
+   契约名冻结(架构 §6): advContentOffset / ADV_O / ADV_EDGE_BASE /
+   advEdgeGeom(W, D, base?) / ADV_EDGE_GEOM——o 的唯一出入口与 (W, D) →
+   世界坐标纯几何。回归锚=160² 字面夹具(验收允许面: 「权威表与 (160,160)
+   回归锚夹具除外」); 派生锚=320²/480² 逐值(spec §2.2.3 重锚规则: 离边
+   距离不变、沿边 +o)。本卡只加不接: 新符号尚无消费者, W1-02 才接线。
+   字段契约(判据层 W1-02 与门表派生按此消费):
+     o {x,z} · north {depth, rect, gate, hintZ, taperX} ·
+     south {depth, rect, gate, hintZ, ridge{z1,z2}} ·
+     west {depth, rect, gate, hintX, deep{x1,x2}} ·
+     east {depth, rect, gate, fenceX, transitX, padX, signX, openZ[2], wall{lo,hi}} ·
+     homeGates {north,south,west,east} 各 {px,pz,face} */
+
+test('W1-01 advContentOffset 纯函数: 外扩居中 o=(S−160)/2 逐档锚 + 逐轴独立 + 无钳位', () => {
+  const off = Core.advContentOffset;
+  assert.deepStrictEqual(off(160, 160), {x: 0, z: 0}, '160² o=0(默认尺寸零偏移)');
+  assert.deepStrictEqual(off(240, 240), {x: 40, z: 40}, '240² o=40');
+  assert.deepStrictEqual(off(320, 320), {x: 80, z: 80}, '320² o=80');
+  assert.deepStrictEqual(off(480, 480), {x: 160, z: 160}, '480² o=160');
+  assert.deepStrictEqual(off(320, 160), {x: 80, z: 0}, '逐轴独立(W, D 各算)');
+  assert.deepStrictEqual(off(100, 100), {x: -30, z: -30}, '无钳位(纯算术, 不读全局)');
+});
+
+test('W1-01 ADV_O 装载期常量: = advContentOffset(WORLD_W, WORLD_D), 本域(160²)为 {0,0}', () => {
+  assert.deepStrictEqual(Core.ADV_O, Core.advContentOffset(api.WORLD_W, api.WORLD_D),
+      '装载期派生(尺寸档是真源, o 永远是派生量)');
+  assert.deepStrictEqual(Core.ADV_O, {x: 0, z: 0}, '本域 160² o=0');
+});
+
+test('W1-01 ADV_EDGE_BASE 是 advEdgeGeom 的缺省表', () => {
+  assert.strictEqual(typeof Core.ADV_EDGE_BASE, 'object', '160 基准权威表在册');
+  assert.deepStrictEqual(Core.advEdgeGeom(160, 160), Core.advEdgeGeom(160, 160, Core.ADV_EDGE_BASE),
+      '缺省参数 g=ADV_EDGE_BASE(变异测试经显式表注入, 架构 §2.1 缝 1)');
+});
+
+test('W1-01 advEdgeGeom(160,160) 回归锚: 四门逐值=现网门表(字面夹具)', () => {
+  const g = Core.advEdgeGeom(160, 160);
+  assert.deepStrictEqual(g.homeGates, {
+    north: {px: 58, pz: 23, face: 'north'},
+    south: {px: 54, pz: 128, face: 'south'},
+    west: {px: 31, pz: 70, face: 'west'},
+    east: {px: 156.5, pz: 72.5, face: 'east'},
+  }, '四门=ADV_HOME_EDGE_GATES 现网逐值(adventure-maps-core.js 门表)');
+  assert.deepStrictEqual(g.south.gate, {px: 54, pz: 128, face: 'south'}, 'south 带门=南门(同一几何)');
+  assert.deepStrictEqual(g.east.gate, {px: 156.5, pz: 72.5, face: 'east'}, 'east 带门=东门(同一几何)');
+});
+
+test('W1-01 advEdgeGeom(160,160) 回归锚: 四向带矩形逐值=现网建场矩形', () => {
+  const g = Core.advEdgeGeom(160, 160);
+  assert.deepStrictEqual(g.north.rect, {x1: 0, x2: 159, z1: 0, z2: 23}, '北带矩形(z∈[0,24) 全 x)');
+  assert.deepStrictEqual(g.south.rect, {x1: 0, x2: 159, z1: 128, z2: 159}, '南带矩形(z∈[128,160) 全 x)');
+  assert.deepStrictEqual(g.west.rect, {x1: 0, x2: 31, z1: 0, z2: 159}, '西带矩形(x∈[0,32) 全 z)');
+  assert.deepStrictEqual(g.east.rect, {x1: 128, x2: 159, z1: 0, z2: 159}, '东带矩形(x∈[128,159] 全 z, 内缘=栅栏线−29)');
+});
+
+test('W1-01 advEdgeGeom(160,160) 回归锚: 触发线/引导区/保护判据抽样=现网逐值', () => {
+  const g = Core.advEdgeGeom(160, 160);
+  assert.strictEqual(g.east.fenceX, 157, '东栅栏线 x157');
+  assert.strictEqual(g.east.transitX, 157, '东触发线=栅栏线(T-SEAM-02)');
+  assert.deepStrictEqual(g.east.openZ, [74, 75], '门口开间 z74/75(ADV_TOWN_GATE_OPEN_Z 同值)');
+  assert.deepStrictEqual(g.east.wall, {lo: 66, hi: 90}, '镇界矮墙中段 z66..90(ADV_TOWN_WALL_ZONE 同值)');
+  assert.strictEqual(g.east.padX, 154, '回家门墩 x154(T-SEAM-03)');
+  assert.strictEqual(g.east.signX, 156, '镇门楼 x156');
+  assert.strictEqual(g.north.taperX, 144, '北山脊收势起点=栅栏线−13');
+  assert.strictEqual(g.north.hintZ, 18, '北引导区 z≤18');
+  assert.strictEqual(g.south.hintZ, 140, '南引导区 z≥140');
+  assert.strictEqual(g.west.hintX, 22, '西引导区 x≤22');
+  assert.deepStrictEqual(g.south.ridge, {z1: 144, z2: 147}, '南沙丘脊列 z144..147');
+  assert.deepStrictEqual(g.west.deep, {x1: 13, x2: 18}, '西深水带 x13..18');
+});
+
+test('W1-01 advEdgeGeom(320,320) 派生锚: 门贴新边离边距离不变(重锚规则, spec §2.2.3 例逐值)', () => {
+  const g = Core.advEdgeGeom(320, 320);
+  assert.deepStrictEqual(g.o, {x: 80, z: 80}, 'o=80');
+  assert.deepStrictEqual(g.homeGates, {
+    north: {px: 138, pz: 23, face: 'north'},
+    south: {px: 134, pz: 288, face: 'south'},
+    west: {px: 31, pz: 150, face: 'west'},
+    east: {px: 316.5, pz: 152.5, face: 'east'},
+  }, '320² 四门: 离边距离不变、沿边 +o(南门 (134,288)=spec 例子逐值)');
+  assert.deepStrictEqual(g.south.rect, {x1: 0, x2: 319, z1: 288, z2: 319}, '南带贴新南缘');
+  assert.deepStrictEqual(g.east.rect, {x1: 288, x2: 319, z1: 0, z2: 319}, '东带贴新东缘');
+  assert.strictEqual(g.east.fenceX, 317, '栅栏线跟随=317');
+  assert.strictEqual(g.east.transitX, 317, '东触发线跟随');
+  assert.deepStrictEqual(g.east.openZ, [154, 155], '开间沿边 +o');
+  assert.deepStrictEqual(g.east.wall, {lo: 146, hi: 170}, '矮墙中段沿边 +o');
+  assert.strictEqual(g.east.padX, 314, '门墩离边 d=5 不变');
+  assert.strictEqual(g.east.signX, 316, '门楼离边 d=3 不变');
+  assert.strictEqual(g.north.taperX, 304, '收势起点=栅栏线−13');
+  assert.deepStrictEqual(g.south.ridge, {z1: 304, z2: 307}, '南脊列离边 d∈[12,15] 不变');
+  assert.deepStrictEqual(g.west.deep, {x1: 13, x2: 18}, '西深水带 d∈[13,18] 不变');
+  assert.strictEqual(g.south.hintZ, 300, '南引导区离边 d=19 不变');
+  assert.strictEqual(g.north.hintZ, 18, '北引导区不变');
+  assert.strictEqual(g.west.hintX, 22, '西引导区不变');
+});
+
+test('W1-01 advEdgeGeom(480,480) 抽样: 同法外推逐值', () => {
+  const g = Core.advEdgeGeom(480, 480);
+  assert.deepStrictEqual(g.o, {x: 160, z: 160}, 'o=160');
+  assert.strictEqual(g.south.rect.z1, 448, '南带内缘 448');
+  assert.strictEqual(g.homeGates.south.pz, 448, '南门 pz=448');
+  assert.strictEqual(g.homeGates.south.px, 214, '南门 px=54+160');
+  assert.strictEqual(g.east.fenceX, 477, '栅栏线 477');
+  assert.strictEqual(g.east.gate.px, 476.5, '东门 476.5(半格值二进制精确)');
+  assert.strictEqual(g.east.gate.pz, 232.5, '东门 pz=72.5+160');
+  assert.deepStrictEqual(g.east.openZ, [234, 235], '开间 234/235');
+  assert.strictEqual(g.north.taperX, 464, '收势 464');
+});
+
+test('W1-01 四向门离边距离不变性: 160/320/480 三档同值(重锚规则的不变量读法)', () => {
+  for (const S of [160, 320, 480]) {
+    const g = Core.advEdgeGeom(S, S);
+    assert.strictEqual(g.homeGates.north.pz, 23, S + '² 北门离北缘 23');
+    assert.strictEqual((S - 1) - g.homeGates.south.pz, 31, S + '² 南门离南缘 31');
+    assert.strictEqual(g.homeGates.west.px, 31, S + '² 西门离西缘 31');
+    assert.strictEqual((S - 1) - g.homeGates.east.px, 2.5, S + '² 东门离东缘 2.5');
+  }
+});
+
+test('W1-01 ADV_EDGE_GEOM 装载期常量: = advEdgeGeom(WORLD_W, WORLD_D), 含 homeGates', () => {
+  assert.deepStrictEqual(Core.ADV_EDGE_GEOM, Core.advEdgeGeom(api.WORLD_W, api.WORLD_D), '装载期一次求值');
+  assert.ok(Core.ADV_EDGE_GEOM.homeGates && Core.ADV_EDGE_GEOM.homeGates.south, '含 homeGates(门表派生缝的供给端)');
+});

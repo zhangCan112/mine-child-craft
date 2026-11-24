@@ -6,7 +6,10 @@
 ============================================================ */
 const CHUNK = 16;
 const NCX = 10; const NCZ = 10; /* 2026-10-27 探险地图扩容 8→10(160×160): 走本旋钮
-    即设计预留的扩容通道——既有内容坐标零改动, 远征图/竞技场/建造全图自动受益 */
+    即设计预留的扩容通道(世界尺寸可变, 远征图/竞技场/建造全图自动受益)——
+    边缘几何不写死坐标: 默认档(160 基准)逐字节不变, 非默认档由边缘几何权威
+    (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)与内容偏移
+    (js/adventure-core.js advContentOffset)派生 */
 const WORLD_W = NCX * CHUNK;
 const WORLD_D = NCZ * CHUNK;
 const WORLD_H = 48;
