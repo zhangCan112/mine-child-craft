@@ -88,7 +88,7 @@
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
-      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; W1-03 南向接线)
+      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; W1-03 南向/W1-04 东向接线)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -1648,190 +1648,217 @@ function advEdgeWest() {
    ④远景剪影以石色替代(深蓝灰系无格位)。未来升级(牌面写字/深蓝灰格位/红花)
    一律走独立图集票, 不回 T7。 */
 
-function advEdgeEastDress() {/* 渐变节奏(东 spec §3): 草色全程不插值, 渐变全靠地表块
-  种类密度——①入口段土路斑 1 patch(x132~135, 主径线 z73~76)·②渐密段土斑
+function advEdgeEastDress(fs) {/* 渐变节奏(东 spec §3): 草色全程不插值, 渐变全靠地表块
+  种类密度——①入口段土路斑 1 patch(内容 r132~135, 主径线 a73~76)·②渐密段土斑
   2 patch + 花田 2 处(主径两侧各 5 朵)。登记偏差: 花田「黄/红/白」红花无图集
   格位(零新贴图), 以黄/白二色铺(T7 拍板 Q1 销项: 维持二色)。
-  v2 spec §5 件 P·引道花径+灯柱(x148~155, 收编 v1 登记项 E3/E5): 主径延长+
-  花带 8 丛+灯柱 3 对——路(z74/75)·花(z73/76)·灯(z72/77)三层断面, 夜里三对
-  暖光点渐次引向门楼; 新件全落既有件零重叠格位 */
+  v2 spec §5 件 P·引道花径+灯柱(r148~155, 收编 v1 登记项 E3/E5): 主径延长+
+  花带 8 丛+灯柱 3 对——路(a74/75)·花(a73/76)·灯(a72/77)三层断面, 夜里三对
+  暖光点渐次引向门楼; 新件全落既有件零重叠格位。
+  〔world-tuning·W1-04〕帧化: 改写/饰件/灯柱全走带局部坐标(a=沿边内容 z,
+  r=深度列 160 基准原字面量, 世界坐标由帧映射), SceneKit.rand 下标序散列
+  内容无关原样保留——160² 恒等, 大图随帧贴栅栏线平移 */
   const dirt = () => [2, 0];
   const stone = () => [13, 0]; /* 石砖面(G1 主径石板化: 观感纯材质, 高度场零改动) */
-  advEdgeRewrite(132, 135, 73, 76, dirt);
-  advEdgeRewrite(140, 143, 70, 73, dirt);
-  advEdgeRewrite(148, 151, 76, 79, dirt);
+  fs.rewrite(73, 76, 132, 135, dirt);
+  fs.rewrite(70, 73, 140, 143, dirt);
+  fs.rewrite(76, 79, 148, 151, dirt);
   for (let i = 0; i < 5; i++) {
-    advEdgeDecorate(144 + (i % 3), 66 + i * 2,
+    fs.decorate(66 + i * 2, 144 + (i % 3),
         SceneKit.rand(i, 0, 8401) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
-    advEdgeDecorate(144 + ((i + 1) % 3), 84 - i * 2,
+    fs.decorate(84 - i * 2, 144 + ((i + 1) % 3),
         SceneKit.rand(i, 1, 8401) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
   }
-  advEdgeRewrite(152, 156, 74, 75, stone); /* ③主径: 与既有东向小径同轴延长(G1a 石板化) */
-  /* 主径延长(v2 §5 件 P)+石板化(G1a): x148..151×z74/75 补铺石砖——连续段起点
-     自 x152 提前到 x148(花田东侧直通门口); 与花田区(x144~146)零重叠, x147 留草面
+  fs.rewrite(74, 75, 152, 156, stone); /* ③主径: 与既有东向小径同轴延长(G1a 石板化) */
+  /* 主径延长(v2 §5 件 P)+石板化(G1a): r148..151×a74/75 补铺石砖——连续段起点
+     自 r152 提前到 r148(花田东侧直通门口); 与花田区(r144~146)零重叠, r147 留草面
      =延长段不噬花田的边界见证; 材质 dirt→13 石砖为观感纯材质返工, 垫高/高度场零改动 */
-  advEdgeRewrite(148, 151, 74, 75, stone);
-  /* 花带 8 丛(v2 §5 件 P): 北列 z73 偶数位·南列 z76 奇数位=对角交错;
+  fs.rewrite(74, 75, 148, 151, stone);
+  /* 花带 8 丛(v2 §5 件 P): 北列 a73 偶数位·南列 a76 奇数位=对角交错;
      黄/白由显式盐 8404 掷定(两列走 rand 子流 0/1, 花田 8401 同款) */
   for (let i = 0; i < 4; i++) {
-    advEdgeDecorate(148 + i * 2, 73,
+    fs.decorate(73, 148 + i * 2,
         SceneKit.rand(i, 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
-    advEdgeDecorate(149 + i * 2, 76,
+    fs.decorate(76, 149 + i * 2,
         SceneKit.rand(i, 1, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W);
   }
-  /* 引道灯柱 3 对(v2 §5 件 P): x148/151/154 × z72/77 夹道——石英柱身 2 高+
-     灯块柱顶(light 15 恒亮); 建场常量零盐, 与花带丛位(z73/76)错行零重叠;
-     柱基同源锚=本地表面(x148/151 的 z77 柱落 v1 土斑 patch 面上, spec
+  /* 引道灯柱 3 对(v2 §5 件 P): r148/151/154 × a72/77 夹道——石英柱身 2 高+
+     灯块柱顶(light 15 恒亮); 建场常量零盐, 与花带丛位(a73/76)错行零重叠;
+     柱基同源锚=本地表面(r148/151 的 a77 柱落 v1 土斑 patch 面上, spec
      「柱基草面」措辞对该两柱不成立, 已知票外发现按本地表面直落) */
   const lampPosts = [[148, 72], [148, 77], [151, 72], [151, 77], [154, 72], [154, 77]];
-  for (const [px, pz] of lampPosts) {
-    const yb = ADV_GROUND + advHeightAt(px, pz);
-    for (let y = yb + 1; y <= yb + 2; y++) setBlockRaw(px, y, pz, 17);
-    setBlockRaw(px, yb + 3, pz, 19);
+  for (const [pr, pa] of lampPosts) {
+    const yb = fs.top(pa, pr);
+    for (let y = yb + 1; y <= yb + 2; y++) fs.put(pa, y, pr, 17);
+    fs.put(pa, yb + 3, pr, 19);
   }
 }
 
-function advEdgeEastArrivePad() {/* 回家门墩(T-SEAM-03, town-map-design §6.3.5):
+function advEdgeEastArrivePad(fs) {/* 回家门墩(T-SEAM-03, town-map-design §6.3.5):
   east 来向锚落点 (154.5,75) 脚箱覆盖格 (154,74)/(154,75) 垫到基准地表 y24 顶
   (带区高度场 −1=地表 y23, 三向现锚皆 heightAt 0 唯 east 缺——advMapArriveAt
   y=ADV_GROUND+1 的「门位压平区建场保证 y24 顶面」口径在此兑现)。主径石板
   同材质垫高成门槛读法(2 格全幅跨主径; G1b 观感纯材质返工: dirt→13 石砖,
-  垫高格 y 位与顶面高度零改动), 探针实测 y24 实垫 y25/26 净空 */
-  for (const z of ADV_TOWN_GATE_OPEN_Z) {
-    setBlockRaw(154, ADV_GROUND + advHeightAt(154, z) + 1, z, 13);
+  垫高格 y 位与顶面高度零改动), 探针实测 y24 实垫 y25/26 净空。
+  〔world-tuning·W1-04〕帧化: 垫高列=帧局部 r154(=栅栏线−3, 经帧映射恰为
+  g.east.padX, 与 W1-02 判据分支同源同式); 开间 z 继续消费 ADV_TOWN_GATE_OPEN_Z
+  派生别名(世界语义, 引用同源), 减 fs.o.z 得内容 a 喂帧——160² 恒等 */
+  for (const wz of ADV_TOWN_GATE_OPEN_Z) {
+    const a = wz - fs.o.z; /* 世界别名 → 内容 a(160² 恒等) */
+    fs.put(a, fs.top(a, 154) + 1, 154, 13);
   }
 }
 
-function advEdgeEastSign() {/* 镇门楼(原镇门牌坊/原告示牌, 东带 v2 spec §3 件 G): 石砌城楼式
-  ——门洞 3 格高净空 z74/75 yb+1..+3 禁填=穿行契约(不写即净空, v1 2 格升 3 格
-  =「门高大」); 侧柱 5 高石砖 z73/76 yb+1..+5, 壁灯 yb+3 嵌柱覆写该格(灯块
-  light 15 昼夜迎宾); 横梁 z74/75 yb+4 石砖(净空上缘); 门额牌面 z74/75 yb+5
-  门额牌×2(镇徽=钟塔图案, 穿门仪式视觉焦点); 柱头 z73/76 yb+6 石英收边;
-  檐口 z72..77 yb+7 石英(白檐一线出挑, 宽出墙身一圈); 屋面 z72..77 yb+8
-  陶橙瓦+屋脊 z73..76 yb+9 陶橙瓦(阶梯收分, 脊不出 z72/77)。函数名沿革留档
+function advEdgeEastSign(fs) {/* 镇门楼(原镇门牌坊/原告示牌, 东带 v2 spec §3 件 G): 石砌城楼式
+  ——门洞 3 格高净空 a74/75 yb+1..+3 禁填=穿行契约(不写即净空, v1 2 格升 3 格
+  =「门高大」); 侧柱 5 高石砖 a73/76 yb+1..+5, 壁灯 yb+3 嵌柱覆写该格(灯块
+  light 15 昼夜迎宾); 横梁 a74/75 yb+4 石砖(净空上缘); 门额牌面 a74/75 yb+5
+  门额牌×2(镇徽=钟塔图案, 穿门仪式视觉焦点); 柱头 a73/76 yb+6 石英收边;
+  檐口 a72..77 yb+7 石英(白檐一线出挑, 宽出墙身一圈); 屋面 a72..77 yb+8
+  陶橙瓦+屋脊 a73..76 yb+9 陶橙瓦(阶梯收分, 脊不出 a72/77)。函数名沿革留档
   不更名(ADV_GATE_PLAZA 先例); 全建场常量零 Math.random 零新盐; 保护判据
-  随件改稿(advEdgeProtectedAt x156 分支, v2 spec §8.1) */
-  const x = 156;
-  const yb = ADV_GROUND + advHeightAt(x, 74);
-  /* 门洞侧柱 z73/76 yb+1..+5 石砖(体量感来源); 壁灯 yb+3 嵌柱覆写; 柱头 yb+6 石英 */
-  for (const z of [73, 76]) {
-    for (let y = yb + 1; y <= yb + 5; y++) setBlockRaw(x, y, z, 13);
-    setBlockRaw(x, yb + 3, z, 19);
-    setBlockRaw(x, yb + 6, z, 17);
+  随件改稿(advEdgeProtectedAt 门楼列分支, v2 spec §8.1)。
+  〔world-tuning·W1-04〕帧化: 全件走带局部坐标——门楼列=帧局部 r156(=栅栏
+  线−1, 经帧映射恰为 g.east.signX), 锚列 fs.top(74, r)=advHeightAt(signX,
+  74+o.z) 与 W1-02 判据分支同式同源; 沿边字面量即内容 a——160² 恒等 */
+  const r = 156;
+  const yb = fs.top(74, r);
+  /* 门洞侧柱 a73/76 yb+1..+5 石砖(体量感来源); 壁灯 yb+3 嵌柱覆写; 柱头 yb+6 石英 */
+  for (const a of [73, 76]) {
+    for (let y = yb + 1; y <= yb + 5; y++) fs.put(a, y, r, 13);
+    fs.put(a, yb + 3, r, 19);
+    fs.put(a, yb + 6, r, 17);
   }
-  /* 门洞横梁(z74/75 净空上缘)+门额牌面(双徽各贴同图); 门额上方 yb+6 让空。
+  /* 门洞横梁(a74/75 净空上缘)+门额牌面(双徽各贴同图); 门额上方 yb+6 让空。
      门额牌=id 80(B_GATE_SIGN)/陶橙瓦=id 79(B_ROOF_TILE)——本文件惯例数字
      字面量(13/17/19 同款): 测试加载清单未收集新块常量, 常量名在 require
      域不可见, 字面量双环境(浏览器 script/Node require)皆成立 */
-  setBlockRaw(x, yb + 4, 74, 13);
-  setBlockRaw(x, yb + 4, 75, 13);
-  setBlockRaw(x, yb + 5, 74, 80);
-  setBlockRaw(x, yb + 5, 75, 80);
-  /* 檐口一线(z72..77 石英)+屋面瓦檐一级+屋脊收分二级(z73..76, 脊不出 z72/77) */
-  for (let z = 72; z <= 77; z++) {
-    setBlockRaw(x, yb + 7, z, 17);
-    setBlockRaw(x, yb + 8, z, 79);
+  fs.put(74, yb + 4, r, 13);
+  fs.put(75, yb + 4, r, 13);
+  fs.put(74, yb + 5, r, 80);
+  fs.put(75, yb + 5, r, 80);
+  /* 檐口一线(a72..77 石英)+屋面瓦檐一级+屋脊收分二级(a73..76, 脊不出 a72/77) */
+  for (let a = 72; a <= 77; a++) {
+    fs.put(a, yb + 7, r, 17);
+    fs.put(a, yb + 8, r, 79);
   }
-  for (let z = 73; z <= 76; z++) {
-    setBlockRaw(x, yb + 9, z, 79);
+  for (let a = 73; a <= 76; a++) {
+    fs.put(a, yb + 9, r, 79);
   }
 }
 
-function advEdgeEastFence() {/* 远段木栅栏+中段石砖矮墙分段镇界(x157, 东 spec §5+
-   v2 spec §4.1 件 W): 远段(z≤65 ∪ z≥91)原式——原木柱(2 高)每 3 格一根, 缝格木板
-   横杆(1 高), 缝口净空露出剪影=「看得见、过不去、但不堵心」; 碰撞≈桩 2/缝 1
-   整格近似(T7 拍板 Q1 销项, 跳缝=翻越彩蛋)。中段(ADV_TOWN_WALL_ZONE z66..90)
-   石砖矮墙 13 两高(U1 已裁 2 格): 门框柱 z73/76 同砖两高+17 石英柱头(原两高原木
-   桩退役), 端头柱帽 z66/z90 落墙顶石英 17, 墙头花 z68/72/78/82/86 各一丛黄/白
-   (丛位序入 SceneKit.rand, 显式盐 8404)。门口开间(T-SEAM-02, town-map-design
-   §6.3.1): 主径轴线 z74~75 两格
-   让位——开间内无墙件(主径自此穿镇界而过)。挖/替换保护判据已落地
-   (advEdgeProtectedAt 东向段随件同源), 放置不设禁放柱(翻越=彩蛋口径, T7 转正) */
+function advEdgeEastFence(fs) {/* 远段木栅栏+中段石砖矮墙分段镇界(帧局部 r157=栅栏线,
+   东 spec §5+v2 spec §4.1 件 W): 远段(a≤65 ∪ a≥91)原式——原木柱(2 高)每 3 格
+   一根, 缝格木板横杆(1 高), 缝口净空露出剪影=「看得见、过不去、但不堵心」;
+   碰撞≈桩 2/缝 1 整格近似(T7 拍板 Q1 销项, 跳缝=翻越彩蛋)。中段(ADV_TOWN_
+   WALL_ZONE, 内容 a66..90)石砖矮墙 13 两高(U1 已裁 2 格): 门框柱 a73/76 同砖
+   两高+17 石英柱头(原两高原木桩退役), 端头柱帽 a66/a90 落墙顶石英 17, 墙头花
+   a68/72/78/82/86 各一丛黄/白(丛位序入 SceneKit.rand, 显式盐 8404)。门口开间
+   (T-SEAM-02, town-map-design §6.3.1): 主径轴线 a74~75 两格让位——开间内无墙件
+   (主径自此穿镇界而过)。挖/替换保护判据已落地(advEdgeProtectedAt 东向段随件
+   同源), 放置不设禁放柱(翻越=彩蛋口径, T7 转正)。
+   〔world-tuning·W1-04〕帧化: 全程带局部 a(内容相位)——远段桩距 a%3、门框柱
+   a73/76、墙头花 flowerZ[68..86](丛位序散列内容无关)全按内容 a 比较(大图与
+   160² 同相位; 滞留世界 z 相位即 BUG-1 东带桩错位), 开间/矮墙区间继续消费
+   ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE 派生别名(世界语义, a+fs.o.z 换算),
+   循环界改 a 域(带矩形世界域由帧给出); 列高 fs.top(a, 157) 同源列(经帧映射
+   =栅栏线列); 160² 恒等 */
   const flowerZ = [68, 72, 78, 82, 86]; /* 墙头花位 5 丛(中段节奏铺位; 下标=丛位序, 入盐 8404) */
-  for (let z = 0; z < WORLD_D; z++) {
-    if (ADV_TOWN_GATE_OPEN_Z.includes(z)) continue; /* 门口开间: 两格净空无墙无桩 */
-    const y = ADV_GROUND + advHeightAt(157, z) + 1;
-    if (z >= ADV_TOWN_WALL_ZONE.lo && z <= ADV_TOWN_WALL_ZONE.hi) {
-      setBlockRaw(157, y, z, 13); /* 中段矮墙石砖两高(含端头/门框柱身, U1 已裁 2 格) */
-      setBlockRaw(157, y + 1, z, 13);
-      if (z === 73 || z === 76) {
-        setBlockRaw(157, y + 2, z, 17); /* 门框柱石英柱头(墙顶正上一格) */
-      } else if (z === ADV_TOWN_WALL_ZONE.lo || z === ADV_TOWN_WALL_ZONE.hi) {
-        setBlockRaw(157, y + 2, z, 17); /* 端头柱帽石英(墙顶正上一格, 中段两端收口) */
-      } else if (flowerZ.includes(z)) {
-        setBlockRaw(157, y + 2, z,
-            SceneKit.rand(flowerZ.indexOf(z), 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W); /* 墙头花黄/白(丛位序) */
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    const wz = a + fs.o.z; /* 内容 a → 世界 z(派生别名消费口径) */
+    if (ADV_TOWN_GATE_OPEN_Z.includes(wz)) continue; /* 门口开间: 两格净空无墙无桩 */
+    const y = fs.top(a, 157) + 1;
+    if (wz >= ADV_TOWN_WALL_ZONE.lo && wz <= ADV_TOWN_WALL_ZONE.hi) {
+      fs.put(a, y, 157, 13); /* 中段矮墙石砖两高(含端头/门框柱身, U1 已裁 2 格) */
+      fs.put(a, y + 1, 157, 13);
+      if (a === 73 || a === 76) {
+        fs.put(a, y + 2, 157, 17); /* 门框柱石英柱头(墙顶正上一格) */
+      } else if (wz === ADV_TOWN_WALL_ZONE.lo || wz === ADV_TOWN_WALL_ZONE.hi) {
+        fs.put(a, y + 2, 157, 17); /* 端头柱帽石英(墙顶正上一格, 中段两端收口) */
+      } else if (flowerZ.includes(a)) {
+        fs.put(a, y + 2, 157,
+            SceneKit.rand(flowerZ.indexOf(a), 0, 8404) > 0.5 ? B_FLOWER_Y : B_FLOWER_W); /* 墙头花黄/白(丛位序) */
       }
-    } else if (z % 3 === 0) {/* 远段桩位: 原木柱两高(NE 融雪楔/SE 栈桩皆落远段, 载体零触碰) */
-      setBlockRaw(157, y, z, 5);
-      setBlockRaw(157, y + 1, z, 5);
+    } else if (a % 3 === 0) {/* 远段桩位(内容相位): 原木柱两高(NE 融雪楔/SE 栈桩皆落远段, 载体零触碰) */
+      fs.put(a, y, 157, 5);
+      fs.put(a, y + 1, 157, 5);
     } else {
-      setBlockRaw(157, y, z, 6); /* 远段缝格: 木板横杆 1 高 */
+      fs.put(a, y, 157, 6); /* 远段缝格: 木板横杆 1 高 */
     }
   }
 }
 
-function advEdgeEastSkyline() {/* 前街重排(v2 spec §4.2 件 F, 2026-11-15): 门前石板+
-  迎宾灯柱+房×4 门脸化+钟塔+圆冠树×2, 落栅栏外隔离带 x158~159——v1「雾中剪影」
+function advEdgeEastSkyline(fs) {/* 前街重排(v2 spec §4.2 件 F, 2026-11-15): 门前石板+
+  迎宾灯柱+房×4 门脸化+钟塔+圆冠树×2, 落栅栏外隔离带——v1「雾中剪影」
   (光盒子+石色房)升格为「穿过门看到的第一条街」, 构成(房×4 高低错落+塔最高+同轴)
   继承、材质形制全升级; v1 灯点计数返回值(lamps)全仓零消费, 随重排退役。
   瓦顶消费新块 79 陶橙瓦(config 纯色行注册); 本函数沿用既有字面量风格写 79
   (同 2/3/5/6 先例——B_ROOF_TILE 是 vm 域 config 词法, 本 host 域模块不可见);
-  全建场常量零 Math.random 零新盐 */
-  /* 门前石板(件 D 材质升级): 开间正后 x158~159×z74~75 表面草皮改石砖 13——路穿门
-     的材质升级=「进了镇界」(家门外土路/镇里石板路), 石板直铺塔脚与门楼同料
-     (几何零改动, v1 土面正是这一笔落的); helper 只换草皮 id1, 建场常量零新盐 */
-  advEdgeRewrite(158, 159, 74, 75, () => [13, 0]);
+  全建场常量零 Math.random 零新盐。
+  〔world-tuning·W1-04〕帧化: 隔离带整带按栅栏线相对映射(帧局部 r158/159,
+  经帧映射=fenceX+1/+2), 房位 a24/56/88/120、钟塔 a73..75、迎宾灯柱 a72/77
+  全按内容 a; SceneKit.fill 帧内换算世界坐标(wxr/wzA 两个局部换算垫), tree
+  加尾参 fs.org(帧向散列原点——大图散列恰落在 160² 原世界坐标, 带等价的
+  散列同相位关键); 160² 恒等 */
+  const wxr = (r) => fs.wx(0, r); /* 隔离带列世界 x(r158/159→fenceX+1/+2, 160² 恒等) */
+  const wzA = (a) => fs.wz(a, 0); /* 沿边内容 a → 世界 z(160² 恒等) */
+  /* 门前石板(件 D 材质升级): 开间正后隔离带 r158~159×a74~75 表面草皮改石砖 13——
+     路穿门的材质升级=「进了镇界」(家门外土路/镇里石板路), 石板直铺塔脚与门楼
+     同料(几何零改动, v1 土面正是这一笔落的); helper 只换草皮 id1, 建场常量零新盐 */
+  fs.rewrite(74, 75, 158, 159, () => [13, 0]);
   /* 房×4 门脸化: 石墙 id3→木头 5(暖木墙)+西面门(6 木板)窗(18 玻璃, 写墙后覆写)+
-     陶橙平瓦盖 top+h+1(2×2=x158..159×z 向两格, 悬挑取 z+1 南向——票文未裁,
-     每屋恰 4 格)+窗灯火把上移瓦顶正上 top+h+2(4 屋全亮, v1「首屋 z24 留白凑
+     陶橙平瓦盖 top+h+1(2×2=r158..159×a 向两格, 悬挑取 a+1 南向——票文未裁,
+     每屋恰 4 格)+窗灯火把上移瓦顶正上 top+h+2(4 屋全亮, v1「首屋 a24 留白凑
      3+1」退役) */
-  const houses = [[24, 3], [56, 5], [88, 4], [120, 3]]; /* [z, 高]——高低错落 3~5 格 */
-  for (const [z, h] of houses) {
-    const top = ADV_GROUND + advHeightAt(158, z);
-    for (let x = 158; x <= 159; x++) {
-      for (let y = top + 1; y <= top + h; y++) setBlockRaw(x, y, z, 5);
+  const houses = [[24, 3], [56, 5], [88, 4], [120, 3]]; /* [a, 高]——高低错落 3~5 格 */
+  for (const [a, h] of houses) {
+    const top = fs.top(a, 158);
+    for (const rr of [158, 159]) {
+      for (let y = top + 1; y <= top + h; y++) fs.put(a, y, rr, 5);
     }
-    setBlockRaw(158, top + 1, z, 6); /* 西面门(门脸 yb+1) */
-    setBlockRaw(158, top + 2, z, 18); /* 西面窗(yb+2) */
-    SceneKit.fill(158, top + h + 1, z, 159, top + h + 1, z + 1, 79); /* 平瓦盖(覆 v1 火把位) */
-    setBlockRaw(158, top + h + 2, z, B_TORCH); /* 窗灯火把落瓦顶上(原 top+h+1 位上移) */
+    fs.put(a, top + 1, 158, 6); /* 西面门(门脸 yb+1) */
+    fs.put(a, top + 2, 158, 18); /* 西面窗(yb+2) */
+    SceneKit.fill(wxr(158), top + h + 1, wzA(a), wxr(159), top + h + 1, wzA(a + 1), 79); /* 平瓦盖(覆 v1 火把位) */
+    fs.put(a, top + h + 2, 158, B_TORCH); /* 窗灯火把落瓦顶上(原 top+h+1 位上移) */
   }
-  /* 钟塔(推翻 v1 剪影钟楼): 石砖塔身 8 高(footprint x158..159×z73..75, v1 单列宽
-     加宽)+西面空气龛门 yb+1..+2(龛内火把贴 x159 后壁=「有门的塔」)+石英钟面竖排
-     ×2+白檐 10 格出挑 z72..76(檐心换灯块=塔檐灯)+陶橙阶梯瓦顶二级收分——总高
+  /* 钟塔(推翻 v1 剪影钟楼): 石砖塔身 8 高(footprint r158..159×a73..75, v1 单列宽
+     加宽)+西面空气龛门 yb+1..+2(龛内火把贴 r159 后壁=「有门的塔」)+石英钟面竖排
+     ×2+白檐 10 格出挑 a72..76(檐心换灯块=塔檐灯)+陶橙阶梯瓦顶二级收分——总高
      恰 yb+11 全场最高(塔最高原则, 上方净空) */
-  const tt = ADV_GROUND + advHeightAt(158, 74);
-  SceneKit.fill(158, tt + 1, 73, 159, tt + 8, 75, 13); /* 塔身石砖 yb+1..+8 */
-  setBlockRaw(158, tt + 1, 74, 0); /* 掏龛: 西面 yb+1 净空 */
-  setBlockRaw(158, tt + 2, 74, 0); /* 掏龛: 西面 yb+2 净空 */
-  setBlockRaw(158, tt + 1, 74, B_TORCH); /* 龛灯(贴 x159 后壁, 夜亮语义) */
-  setBlockRaw(158, tt + 6, 74, 17); /* 钟面石英下格(西面竖排) */
-  setBlockRaw(158, tt + 7, 74, 17); /* 钟面石英上格 */
-  SceneKit.fill(158, tt + 9, 72, 159, tt + 9, 76, 17); /* 塔檐石英(白檐, 与门楼檐口同语言) */
-  setBlockRaw(158, tt + 9, 74, 19); /* 塔檐灯(檐心灯块 light15 恒亮) */
-  SceneKit.fill(158, tt + 10, 73, 159, tt + 10, 75, 79); /* 瓦顶一级(z73..75 全宽) */
-  SceneKit.fill(158, tt + 11, 74, 159, tt + 11, 74, 79); /* 瓦顶二级=塔尖(z74 收分) */
-  /* 迎宾灯柱×2(跨门槛两侧 z72/77, 各用本列 advHeightAt): 石英柱身两高+灯块顶
+  const tt = fs.top(74, 158);
+  SceneKit.fill(wxr(158), tt + 1, wzA(73), wxr(159), tt + 8, wzA(75), 13); /* 塔身石砖 yb+1..+8 */
+  fs.put(74, tt + 1, 158, 0); /* 掏龛: 西面 yb+1 净空 */
+  fs.put(74, tt + 2, 158, 0); /* 掏龛: 西面 yb+2 净空 */
+  fs.put(74, tt + 1, 158, B_TORCH); /* 龛灯(贴 r159 后壁, 夜亮语义) */
+  fs.put(74, tt + 6, 158, 17); /* 钟面石英下格(西面竖排) */
+  fs.put(74, tt + 7, 158, 17); /* 钟面石英上格 */
+  SceneKit.fill(wxr(158), tt + 9, wzA(72), wxr(159), tt + 9, wzA(76), 17); /* 塔檐石英(白檐, 与门楼檐口同语言) */
+  fs.put(74, tt + 9, 158, 19); /* 塔檐灯(檐心灯块 light15 恒亮) */
+  SceneKit.fill(wxr(158), tt + 10, wzA(73), wxr(159), tt + 10, wzA(75), 79); /* 瓦顶一级(a73..75 全宽) */
+  SceneKit.fill(wxr(158), tt + 11, wzA(74), wxr(159), tt + 11, wzA(74), 79); /* 瓦顶二级=塔尖(a74 收分) */
+  /* 迎宾灯柱×2(跨门槛两侧 a72/77, 各用本列 fs.top): 石英柱身两高+灯块顶
      ——「镇给你点灯」的第一秒 */
-  for (const wz of [72, 77]) {
-    const wt = ADV_GROUND + advHeightAt(158, wz);
-    setBlockRaw(158, wt + 1, wz, 17);
-    setBlockRaw(158, wt + 2, wz, 17);
-    setBlockRaw(158, wt + 3, wz, 19);
+  for (const a of [72, 77]) {
+    const wt = fs.top(a, 158);
+    fs.put(a, wt + 1, 158, 17);
+    fs.put(a, wt + 2, 158, 17);
+    fs.put(a, wt + 3, 158, 19);
   }
   /* 圆冠树 ×2(贴边裁冠: 树家族带盐口径+内核越界守卫, 2026-11-12 收编,
-     同盐 8402 同形零变更——x158 冠层 lx=160 界外就地裁半) */
-  SceneKit.tree(158, ADV_GROUND + advHeightAt(158, 40) + 1, 40, 8402);
-  SceneKit.tree(158, ADV_GROUND + advHeightAt(158, 108) + 1, 108, 8402);
+     同盐 8402 同形零变更——r158 冠层 lx=160 界外就地裁半; org=fs.org 使
+     干高散列吃内容坐标 (158,40)/(158,108), 大图同相位) */
+  SceneKit.tree(wxr(158), fs.top(40, 158) + 1, wzA(40), 8402, fs.org);
+  SceneKit.tree(wxr(158), fs.top(108, 158) + 1, wzA(108), 8402, fs.org);
 }
 
-function advEdgeEast() {
-  advEdgeEastDress();
-  advEdgeEastArrivePad(); /* 回家门墩(T-SEAM-03): east 来向锚落点 y24 实垫 */
-  advEdgeEastSign();
-  advEdgeEastFence();
-  advEdgeEastSkyline();
+function advEdgeEast(fs) {/* 〔world-tuning·W1-04〕帧化: 收东带帧, 带矩形世界域由帧
+  映射(a 域全宽, r=深度列 160 基准原字面量)给出, 不再拿 WORLD_W/WORLD_D 当界;
+  160² 恒等, 大图整带贴栅栏线重锚(含「栅栏外隔离带」同式相对映射) */
+  advEdgeEastDress(fs);
+  advEdgeEastArrivePad(fs); /* 回家门墩(T-SEAM-03): east 来向锚落点 y24 实垫 */
+  advEdgeEastSign(fs);
+  advEdgeEastFence(fs);
+  advEdgeEastSkyline(fs);
 }
 
 /* ---------- 四角交接·post-pass(〔边界转正·T7〕第 5 员工, 2026-11-06) ----------
@@ -2019,7 +2046,8 @@ function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构�
   advEdgeSouth(advEdgeFrame('south')); /* 〔world-tuning·W1-03〕南向建帧(每向一次,
      不进逐格循环); 北/西/东/四角调用零改动, 接帧随 W1-04~06 */
   advEdgeWest();
-  advEdgeEast();
+  advEdgeEast(advEdgeFrame('east')); /* 〔world-tuning·W1-04〕东向建帧(每向一次,
+     不进逐格循环); 南 W1-03/东 W1-04 已接线, 北/西随 W1-05/06 */
   advEdgeCorners(); /* 〔边界转正·T7〕四角交接(第 5 员工): 见四角段头注 */
 }
 
@@ -4038,7 +4066,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_EDGE_NIGHT_POOL, advEdgeThemeAt, advEdgeNightPoolAt, /* 〔世界边界·T11〕过渡带主题夜怪判据 */
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
     advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
-    advEdgeFrame, /* W1-03 带帧(南向已接线; 北/西/东映射同体, W1-04~06 消费) */
+    advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,
     advChestCapacity, advCountChestEdits, advChestPut, advChestTake,

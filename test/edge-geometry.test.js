@@ -161,13 +161,13 @@ test('W1-02 advEdgeProtectedDir(320²): 新边缘命中随重锚(滞留时全部
    比较对象=带局部坐标下的整列方块(逐 y): 南带 small(a, ·, 128+r) ↔
    big(a+o, ·, D−32+r)。 */
 
-function bandPair(size, open) {
+function bandPair(size, open, opts = {}) {
   const mk = (sz, shift) => {
     const w = mkSizedWorld({size: sz});
     const off = (sz - 160) / 2;
     w.run('advSetEdgeBarriersHidden(' + open + ')'); /* true=强制全开(调试缝唯一写入口) */
     w.run('advHeightAt = function() { return 0; };'); /* 高度场桩平 */
-    w.run('advEdgeCorners = function() {};'); /* 四角桩空: 本段只证四带 */
+    if (!opts.corners) w.run('advEdgeCorners = function() {};'); /* 四角桩空: 带卡只证四带 */
     if (shift) {
       w.run('ADV_MEADOW.cx += ' + off + '; ADV_MEADOW.cz += ' + off + ';');
       w.run('ADV_NESTS[3].x += ' + off + '; ADV_NESTS[3].z += ' + off + ';');
@@ -179,26 +179,29 @@ function bandPair(size, open) {
 }
 
 /* 带局部逐列比较(宿主域 Buffer 直比, conventions §7.1-1): mismatches 收前 3 处
-   (坐标+两侧值)进断言消息; keepColumn(list) 为豁免排除集(列键 'a,r') */
+   (坐标+两侧值)进断言消息; keepCol(list) 为豁免排除集(列键 'a,r')。
+   映射回调(逐向给全): region.sx/bx = 带局部 (a,r) → 两侧世界 x;
+   region.sz/bz = 带局部 (a,r) → 两侧世界 z。 */
 function compareBand(pair, region, keepCol) {
-  const {small, big, o} = pair;
+  const {small, big} = pair;
   const idxOf = (world, x, y, z) => (y * world.D + z) * world.W + x;
   const mismatches = [];
   let compared = 0;
   for (let r = region.rLo; r <= region.rHi; r++) {
     for (let a = region.aLo; a <= region.aHi; a++) {
       if (keepCol && keepCol.has(a + ',' + r)) continue;
-      const sz = region.smallZ(a, r);
-      const bx = a + o;
-      const bz = region.bigZ(a, r);
+      const sx = region.sx(a, r);
+      const sz = region.sz(a, r);
+      const bx = region.bx(a, r);
+      const bz = region.bz(a, r);
       for (let y = 0; y < small.H; y++) {
         compared++;
-        const sv = small.cells[idxOf(small, a, y, sz)];
+        const sv = small.cells[idxOf(small, sx, y, sz)];
         const bv = big.cells[idxOf(big, bx, y, bz)];
         if (sv !== bv) {
           if (mismatches.length < 3) {
             mismatches.push('a=' + a + ' r=' + r + ' y=' + y + ' small=' + sv + ' big=' + bv +
-                ' (small@' + a + ',' + sz + ' big@' + bx + ',' + bz + ')');
+                ' (small@' + sx + ',' + sz + ' big@' + bx + ',' + bz + ')');
           }
           break; /* 一列一证即可, 断言消息不必穷举 */
         }
@@ -247,8 +250,10 @@ for (const open of [false, true]) {
     }
     const got = compareBand(pair, {
       aLo: 0, aHi: 159, rLo: 0, rHi: 31,
-      smallZ: (a, r) => 128 + r,
-      bigZ: (a, r) => pair.big.D - 32 + r,
+      sx: (a) => a,
+      bx: (a) => a + pair.o,
+      sz: (a, r) => 128 + r,
+      bz: (a, r) => pair.big.D - 32 + r,
     }, keep);
     assert.strictEqual(got.mismatches.length, 0,
         '南带 ' + state + ' 320² 与 160² 带局部同构失配 ' + got.mismatches.length +
@@ -270,4 +275,55 @@ test('W1-03 160² 回归: B1 现值锁定 — 列顶块(80, 157) === 8(绿→绿
   const w = mkSizedWorld({size: 160});
   w.build('home');
   assert.strictEqual(w.topBlock(80, 157), 8, '160² (80,157) 列顶=沙(南带沙行 b29)');
+});
+
+/* ============ W1-04 东带帧: B2 地表行 + 东带等价 ============
+   东带带局部映射: small(128+r, ·, a) ↔ big(fenceX−29+r, ·, a+o)——r 为 160²
+   深度列(x−128, 0..31: 主径带 x132..135=r4..7 / 栅栏线 157=r29 / 隔离带
+   158~159=r30..31), a 为沿边内容坐标(z)。东带无 POI 引用、无解锁门控
+   (advEdgeOpenDir('east') 恒 true)——两锁态同构照跑(与 W1-07 矩阵对齐)。 */
+
+for (const open of [false, true]) {
+  const state = open ? '强制全开' : '全锁';
+  test('W1-04 东带等价(320², ' + state + '): 带局部坐标逐列逐 y 与 160² 同构(纯带建场)', () => {
+    const pair = bandPair(320, open);
+    /* 排除集: a∈[0,23] 北带全幅足印(北带地表按世界 x 散列, 其内容在 NE 象限
+        两侧本就不同内容位, 跨带交互永久排除, 行为由 160² 快照锁兜底);
+        a∈[128,159] 南带全幅足印(small 南带改写覆盖东带列, big 南带已重锚出域)。
+        东带自身零排除(无 POI 引用, 栅栏/门楼/剪影是本带内容两侧同构)。 */
+    const keep = new Set();
+    for (let r = 0; r < 32; r++) {
+      for (let a = 0; a < 160; a++) {
+        if (a <= 23 || a >= 128) keep.add(a + ',' + r);
+      }
+    }
+    const fenceBig = pair.big.w.run('ADV_EDGE_GEOM.east.fenceX');
+    const got = compareBand(pair, {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      sx: (a, r) => 128 + r,
+      bx: (a, r) => 128 + r + (fenceBig - 157), /* 帧口径 r=原字面量 x: big x = (128+r)+(fenceX−157) */
+      sz: (a) => a,
+      bz: (a) => a + pair.o, /* 沿边内容坐标 → 大图世界 z = a + o */
+    }, keep);
+    assert.strictEqual(got.mismatches.length, 0,
+        '东带 ' + state + ' 320² 与 160² 带局部同构失配 ' + got.mismatches.length +
+        ' 处(比较列 ' + got.compared + ', 排除列 ' + keep.size + '): ' + got.mismatches.join(' | '));
+  });
+}
+
+for (const S of [320, 480]) {
+  const o = (S - 160) / 2;
+  test('W1-04 B2 新东缘地表(' + S + '²): 全图建场后列顶块(S−3, 80+o) === 13 石砖(滞留红=草皮 1)', () => {
+    const w = mkSizedWorld({size: S});
+    w.build('home');
+    assert.strictEqual(w.topBlock(S - 3, 80 + o), 13,
+        '新东缘列顶=东带石砖主径材质(BUG-1 东带滞留的地表证据)');
+    assert.deepStrictEqual(w.oob(), [], S + '² home 建场越界写哨兵零命中');
+  });
+}
+
+test('W1-04 160² 回归: B2 现值锁定 — 列顶块(157, 80) === 13(绿→绿, 审计附录 A.5 同点)', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  assert.strictEqual(w.topBlock(157, 80), 13, '160² (157,80) 列顶=石砖(东栅栏线主径延长段)');
 });
