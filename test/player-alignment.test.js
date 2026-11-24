@@ -56,3 +56,17 @@ test('偏离三项与重力缺口维持现仓值(PO 定案, spec §5.5.2): 改�
 test('滑翔自洽锚不动(spec §2.4.4): deployHeight=2 整格比较, 跳高维持则随之不动', () => {
   assert.strictEqual(GLIDE.deployHeight, 2);
 });
+
+test('尺寸探针同源守门(world-tuning 补丁): 落点/脚箱探针窗引 PLAYER 现值, 零字面量窗回归', () => {
+  /* 源文本守门(镜像本仓源码切片惯例): 玩家改宽(半宽 0.3)后, 测试侧凡以
+     玩家足印取覆盖格的探针必须引 PLAYER.hx/hz, 禁字面量窗漂移(旧 ±0.2 与
+     straddle 两格窗在 0.3 下比真实足印窄/错位)。改回字面量即在此红。 */
+  const mode = fs.readFileSync(path.join(__dirname, 'adventure-mode.test.js'), 'utf8');
+  const core = fs.readFileSync(path.join(__dirname, 'adventure-core.test.js'), 'utf8');
+  assert.ok(mode.includes('Math.floor(a.x - PLAYER.hx)'),
+      'T-SEAM-03 east 锚脚箱探针引 PLAYER.hx(adventure-mode.test.js T-SEAM-03)');
+  assert.ok(!mode.includes('a.x - 0.2'), 'T-SEAM-03 零字面量 0.2 窗回归(adventure-mode.test.js T-SEAM-03)');
+  assert.ok(core.includes('Math.floor(ax - PLAYER.hx)'), '三锚回家落点窗引 PLAYER.hx(adventure-core.test.js 三锚安全钉)');
+  assert.ok(core.includes('Math.floor(p.x - PLAYER.hx)'), 'T8 回程门落点探针引 PLAYER.hx(adventure-core.test.js 组 8 stand)');
+  assert.ok(!/Math\.floor\(ax\), Math\.floor\(ax\) \+ 1/.test(core), '三锚零旧 straddle 字面窗回归');
+});
