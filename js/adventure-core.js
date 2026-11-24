@@ -874,7 +874,9 @@ const ADV_O = advContentOffset(WORLD_W, WORLD_D); /* 装载期一次求值; 尺�
    字面量; 变异测试经 advEdgeGeom 第三参注入改表验「三者同动」。
    〔W1-08 记账〕north/south/west 的 gate.d 与 east 的 padD/signD 自 W1-07 起
    为非消费字段——如实描述 160² 布局留档, 消费一律走 advEdgeGeom 结构线派生
-   (北/南/西门贴本带内缘, 东门系挂栅栏线) */
+   (北/南/西门贴本带内缘, 东门系挂栅栏线); 〔评审补记〕各方 transitD 同为非消费
+   字段(全仓出现均在声明行)——消费走 g.east.transitX 等结构线派生, 字段去留归
+   architect 裁, 本票不删 */
 const ADV_EDGE_BASE = {
   north: {
     depth: 24, transitD: 1, hintD: 18,
@@ -967,7 +969,7 @@ const ADV_TOWN_WALL_ZONE = ADV_EDGE_GEOM.east.wall; /* 镇界矮墙中段 z 范�
 function advEdgeTransitDirAt(x, z, g = ADV_EDGE_GEOM) {/* 越线传送触发线(纯几何, 解锁判定分离可
    分维测试): 「中心进入最外一行格」与碰撞钳制面等效(voxel.js physics 把玩家
    中心钳在 [PLAYER.hx, WORLD_W−PLAYER.hx] × [PLAYER.hz, WORLD_D−PLAYER.hz],
-   hx=hz=0.2, floor 坐标 === 0 或 === 尺寸−1 即物理可达的贴墙位); east 带式
+   hx、hz 取 js/config.js 的 PLAYER 表, floor 坐标 === 0 或 === 尺寸−1 即物理可达的贴墙位); east 带式
    主径触发线(T-SEAM-02, town-map-design §6.3.1——「走到路尽头才触发」: 主径
    轴线两格开间×栅栏线, 轴向带式判据与三向全缘行形状不同; 壳层传 floor
    坐标, 与翻越彩蛋天然分流——彩蛋落点 z 出带不触发); 角区检序北→南→西取先
