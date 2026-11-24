@@ -101,6 +101,11 @@
       独立概率不进 advTreeSpots 清单)+
       树家族核区调用点传 org=ADV_O(advPlantTrees 的 tree/advBuildPineGrove
       的 pine)· mound 调用点传 v.org=ADV_O(advBuildNest)+
+      ADV_PATH_EAST/东向主路链接段(W1c-04: 东段行提成具名常量免下标引用,
+      链接段行装载期 push 进 ADV_PATH——仅 ADV_O.x > 0 且在 ADV_EDGE_GEOM
+      求值之后, 行值全由东段行与 east.rect.x1 派生无新字面量; 160² 不追加,
+      x 109..131 × z 74..75 缺口逐值不变; 铺装/树禁区/畜群避让三消费者遍历
+      ADV_PATH 零改动自动覆盖)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
@@ -264,13 +269,16 @@ const ADV_FARM = advShift({x1: 59, x2: 62, z1: 86, z2: 88}, ['x1', 'x2'], ['z1',
 /* 畜牧围栏(§2.4 核心圈·屋西): 原木柱角+木板栏一圈 2 高(台阶步进 ≤1.05 的牲畜翻不出,
    孩子踩东侧踏石两级可越), 栏内留草地(四畜在场内, F4 AI 零改动) */
 const ADV_PEN = advShift({x1: 40, x2: 54, z1: 74, z2: 90}, ['x1', 'x2'], ['z1', 'z2']);
+const ADV_PATH_EAST = {x1: 93, x2: 108, z1: 74, z2: 75}; /* 东段行(W1c-04 提名常量):
+   内容坐标字面量本体——advShiftAll 派生像进 ADV_PATH(新对象, 本体不被改写),
+   东向链接段装载期追加(见 ADV_EDGE_GEOM 求值之后)以它为源行, 免下标引用 */
 const ADV_PATH = advShiftAll([ /* 圆石小径(§2.4 原则 2 动线成环): 门口↔广场↔农田 + 2026-10-27
    扩容延伸两段(广场→望塔/农田→花田——新元素入环, 方向引导不铺满), 2 宽走廊内
    (x+z) 偶数格间断铺圆石 */
   {x1: 62, x2: 77, z1: 76, z2: 77}, /* 门口段: 北门洞向东接广场西缘(广场东移后同步拉长) */
   {x1: 65, x2: 66, z1: 78, z2: 88}, /* 南下段: 贴屋东墙南下 */
   {x1: 63, x2: 66, z1: 87, z2: 88}, /* 西折段: 屋东南角西折接农田东缘 */
-  {x1: 93, x2: 108, z1: 74, z2: 75}, /* 东段: 广场东缘向东指引望塔(矿业圈外侧) */
+  ADV_PATH_EAST, /* 东段: 广场东缘向东指引望塔(矿业圈外侧)——内容 {x1: 93, x2: 108, z1: 74, z2: 75} */
   {x1: 60, x2: 61, z1: 89, z2: 110}, /* 南段: 农田南缘南下指引花田 */
 ], ['x1', 'x2'], ['z1', 'z2']);
 
@@ -1156,6 +1164,25 @@ function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函�
   };
 }
 const ADV_EDGE_GEOM = advEdgeGeom(WORLD_W, WORLD_D); /* 装载期一次求值(门表派生缝的供给端) */
+
+/* ---------- 〔world-tuning·W1c-04〕东向主路链接段(蓝本 §4.8, 装载期追加):
+   非默认档把东段行东端与东带内缘接起来——主路两行(z 74/75 + o.z)沿伸到东门,
+   沿主路可一路走到东触发线(东带内由门前路接管, §1.6(f); z 向对位由同源保证
+   ——开间 openZ 与主路两行都是内容 74/75 + o)。仅 ADV_O.x > 0 时追加: 160²
+   不追加, x 109..131 × z 74..75 的 46 格缺口是现网既有状态逐值不变(需求线
+   裁定记录不修)。位置必须在 ADV_EDGE_GEOM 求值之后(装载序: x2 要消费
+   east.rect.x1); const 绑定不可变而内容可变, push 合法不改 let。行值无新
+   字面量——全部从东段行(内容坐标)与边缘几何派生; advBuildPath(偶数格铺装)/
+   advTreeBlocked(树禁区)/advLivestockHerdOk(畜群避让)三个消费者遍历
+   ADV_PATH, 零改动自动生效 ---------- */
+if (ADV_O.x > 0) {
+  ADV_PATH.push({
+    x1: ADV_PATH_EAST.x2 + 1 + ADV_O.x,
+    x2: ADV_EDGE_GEOM.east.rect.x1 - 1,
+    z1: ADV_PATH_EAST.z1 + ADV_O.z,
+    z2: ADV_PATH_EAST.z2 + ADV_O.z,
+  });
+}
 
 const ADV_TOWN_GATE_OPEN_Z = ADV_EDGE_GEOM.east.openZ; /* 门口开间主径带(town-map-design §6.3.1, T-SEAM-02):
    east 主径轴线两格开间——越线触发/回程门墩/东栅栏让位/开间保护/x-pad 门墩保护五处同源消费。

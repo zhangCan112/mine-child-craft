@@ -389,6 +389,12 @@ function coreFullPairAssert(bigSize, label, step) {
   let bad = 0; let first = null;
   for (let x = 35; x < 125; x += step) {
     for (let z = 27; z < 125; z += step) {
+      /* 链接走廊豁免(W1c-04 红方裁定): 内容 z ∈ [71, 78] × x ∈ [106, 125)
+         = 主路两行(74/75, 链接段铺装与非默认档树禁区)+ 树冠缓冲(±3)。
+         该语义面在非默认档按当档语义生成(链接段填断口、走廊不堵树),
+         不参与平移等价——如实反映「链接走廊与树禁区」的语义交叠,
+         先例 = T-W1 带等价排除集(§2.8)。域内其余格继续逐块等价。 */
+      if (z >= 71 && z < 79 && x >= 106 && x < 125) continue;
       for (let y = 0; y < 48; y++) {
         const b1 = c160[(y * 160 + z) * 160 + x];
         const b2 = cBig[(y * bigSize + z + o) * bigSize + x + o];
@@ -402,7 +408,7 @@ function coreFullPairAssert(bigSize, label, step) {
   assert.strictEqual(bad, 0, label + ' 家园核全量平移等价失配 ' + bad + ' 格(首失配 内容(' +
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
-      ')——植被/树/巢丘掷点随内容平移协变(蓝本 §4.5(b)(d))');
+      ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免除外, 蓝本 §4.5(b)(d))');
   assert.deepStrictEqual(big.oob(), [], bigSize + '² 全量建场越界写哨兵零命中');
 }
 
@@ -552,3 +558,80 @@ test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 
   }
   assert.ok(maxStep <= 1, 'rim 自身序列最大相邻差 ' + maxStep + ' > 1(坡度红线钉 rimW ≥ 2·rimH)');
 });
+
+/* ============ 段 G: 东向主路接东门(W1c-04; 跨区连接件) ============
+   蓝本 §4.8: 链接段行装载期追加进 ADV_PATH 本身(仅 ADV_O.x > 0 时, 且在
+   ADV_EDGE_GEOM 求值之后), 位置 = {x1: 东段行.x2 + 1 + o.x, x2:
+   ADV_EDGE_GEOM.east.rect.x1 − 1, z1: 东段行.z1 + o.z, z2: 东段行.z2 + o.z}
+   ——东段行 = ADV_PATH 里内容 {x1: 93, x2: 108, z1: 74, z2: 75} 那行。
+   三个消费者零改动: advBuildPath(偶数格圆石贴地)、advTreeBlocked(禁区)、
+   advLivestockHerdOk(避让)。需求线裁定(派令第三节): 默认档逐值不变——
+   现存 46 格缺口(x 109..131 × z 74..75 两行)是现网既有状态, 记录不修;
+   非默认档生成完整主路接东门。东带内由门前路接管(石砖, 非本卡口径)。
+   红因口径: G1/G3/G4 AssertionError(现状链接段缺失); G2 现状绿(零变化锁)。 */
+
+test('W1c-04 主路连续性(320²): 主路两行 z∈{74+o,75+o} x∈[109+o, east.rect.x1) 每列至少一格圆石', () => {
+  const o = 80;
+  const big = mkSizedWorld({size: 320});
+  big.build('home');
+  assert.deepStrictEqual(big.oob(), [], '320² 全量建场越界写哨兵零命中');
+  const x1 = 109 + o;
+  const x2 = big.run('ADV_EDGE_GEOM.east.rect.x1') - 1; /* 链接段右端(蓝本公式) */
+  const cells = big.cells(); const W = 320; const D = 320;
+  const colHasCobble = (x, z) => {
+    for (let y = 0; y < 48; y++) {
+      if (cells[(y * D + z) * W + x] === 4) return true;
+    }
+    return false;
+  };
+  const gaps = [];
+  for (let x = x1; x <= x2; x++) {
+    if (!colHasCobble(x, 74 + o) && !colHasCobble(x, 75 + o)) gaps.push(x);
+  }
+  assert.deepStrictEqual(gaps, [],
+      '主路链接段断口 ' + gaps.length + ' 列' + (gaps.length ? '(首 ' + gaps[0] + ' 末 ' + gaps[gaps.length - 1] + ')' : '') +
+      '——跨区线性内容在平移与重锚后须延伸重接(蓝本 §4.8)');
+});
+
+test('W1c-04 160² 缺口回归锚: x∈[109,131] 主路两行无圆石(46 格现网既有状态, 记录不修; 零变化锁)', () => {
+  const small = mkSizedWorld({size: 160});
+  small.build('home');
+  const cells = small.cells(); const W = 160; const D = 160;
+  const cobbleCols = [];
+  for (let x = 109; x <= 131; x++) {
+    for (let z = 74; z <= 75; z++) {
+      for (let y = 0; y < 48; y++) {
+        if (cells[(y * D + z) * W + x] === 4) {
+          cobbleCols.push(x + ',' + z);
+          break;
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(cobbleCols, [],
+      '160² 缺口被填(默认档逐值不变红线; 东带门前路铺石砖 13 不属圆石 4)');
+});
+
+test('W1c-04 链接段结构锁(320²): ADV_PATH 追加行 {189, 287, 154, 155} 逐字段 + 160² 行数不变', () => {
+  const big = mkSizedWorld({size: 320});
+  const path = big.run('ADV_PATH');
+  const o = 80;
+  const link = path.filter((r) => r.z1 === 74 + o && r.z2 === 75 + o &&
+      r.x1 === 109 + o && r.x2 === big.run('ADV_EDGE_GEOM.east.rect.x1') - 1);
+  assert.strictEqual(link.length, 1,
+      '链接段行恰一条(装载期追加进 ADV_PATH 本身, 消费者零改动)');
+  const small = mkSizedWorld({size: 160});
+  const path160 = small.run('ADV_PATH');
+  assert.strictEqual(path160.filter((r) => r.z1 === 74 && r.z2 === 75 && r.x1 === 109).length, 0,
+      '160² 无链接段行(o=0 不追加, 缺口原样)');
+});
+
+test('W1c-04 链接段树禁区行为(320²): advTreeBlocked 链接段抽样 === true(消费者零改动自动生效)', () => {
+  const big = mkSizedWorld({size: 320});
+  const samples = [[189, 154], [220, 154], [250, 155], [287, 155]];
+  const got = samples.map(([x, z]) =>
+    big.run('advTreeBlocked(' + x + ',' + z + ')'));
+  assert.deepStrictEqual(got, [true, true, true, true],
+      '链接段进树禁区(ADV_PATH 消费者 advTreeBlocked 零改动自动覆盖)');
+});
+
