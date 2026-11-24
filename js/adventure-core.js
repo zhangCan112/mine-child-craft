@@ -1177,57 +1177,65 @@ function advEdgeDecorate(x, z, id) {/* 顶上无物才落(草丛/花同款判据
 
 /* ---------- 北带·雪原(z∈[0,24), 6 patch 序, 北 spec §2/§4/§5) ---------- */
 
-function advEdgeNorthSurface(x, z) {/* patch 表(2026-11-06 走查修订: 植物过渡节奏)——
+function advEdgeNorthSurface(a, r) {/* patch 表(2026-11-06 走查修订: 植物过渡节奏)——
   草85:雪草15 → 草45:雪草55 → 雪60:雪草40 → 纯雪 → 纯雪→冰湖缘(每 patch 独立盐值,
-  混铺在 4×4 patch 窗口内交错): 草皮占比沿 z 递减, home 草丛/花(「脚下草皮」判据)
-  随之在带内自然渐稀——植物过渡发生在带内而非带缘一刀切 */
-  const k = Math.floor((23 - z) / 4); /* 0..5 = p1..p6 */
-  const r = SceneKit.rand(x, z, 8101 + k);
-  if (k === 0) return r < 0.15 ? [B_SNOWY_GRASS, 0] : [1, 0];
-  if (k === 1) return r < 0.55 ? [B_SNOWY_GRASS, 0] : [1, 0];
-  if (k === 2) return r < 0.6 ? [B_SNOW, 0] : [B_SNOWY_GRASS, 0];
+  混铺在 4×4 patch 窗口内交错): 草皮占比沿 r 递减, home 草丛/花(「脚下草皮」判据)
+  随之在带内自然渐稀——植物过渡发生在带内而非带缘一刀切。
+  〔world-tuning·W1-05〕帧化: 参数改带局部坐标 (a, r)(纯局部查表, 参数在 160²
+  即局部量; rewrite 的 pick 收 (a, r), 散列 fs.rand(a, r, 盐) 相位过帧——大图
+  地表不再按世界 x 散列)——160² 恒等(a=x, r=z 逐位同旧) */
+  const k = Math.floor((23 - r) / 4); /* 0..5 = p1..p6 */
+  const rv = SceneKit.rand(a, r, 8101 + k);
+  if (k === 0) return rv < 0.15 ? [B_SNOWY_GRASS, 0] : [1, 0];
+  if (k === 1) return rv < 0.55 ? [B_SNOWY_GRASS, 0] : [1, 0];
+  if (k === 2) return rv < 0.6 ? [B_SNOW, 0] : [B_SNOWY_GRASS, 0];
   if (k === 3) return [B_SNOW, 0];
   if (k === 4) return [B_SNOW, 0];
-  /* p6: 冰湖缘——z 越北冰越多, z0 整行成镜面横带(远景「冰湖横带」的带内落地) */
-  if (z === 0) return [B_ICE, 0];
-  return SceneKit.rand(x, z, 8106) < 0.3 + (3 - z) * 0.1 ? [B_ICE, 0] : [B_SNOW, 0];
+  /* p6: 冰湖缘——r 越北冰越多, r0 整行成镜面横带(远景「冰湖横带」的带内落地) */
+  if (r === 0) return [B_ICE, 0];
+  return SceneKit.rand(a, r, 8106) < 0.3 + (3 - r) * 0.1 ? [B_ICE, 0] : [B_SNOW, 0];
 }
 
-function advEdgeNorthStand(x, z) {/* 带内材质守卫(装饰只落雪原面上); 黑巢 POI 圈不落
-  ——巢丘/敞廊是副本门脸, 装饰杉冠会顶高入口剖面列(观感守); 半径 9 = ADV_FLATS
-  黑巢压平圈同款。黑巢 2026-11-06 走查修订迁驻西带(26,72), 本圈随 ADV_NESTS 表键
-  自动跟走、北带内已是无害空转——原样保留, 防表键回迁时北带装饰失守 */
-  if (Math.hypot(x - ADV_NESTS[3].x, z - ADV_NESTS[3].z) <= 9) return false;
-  const sid = advEdgeSurfaceId(x, z);
+function advEdgeNorthStand(fs, a, r) {/* 带内材质守卫(装饰只落雪原面上)〔world-tuning·
+  W1-05〕帧化: 材质查表走 fs.surfaceId(a, r); 黑巢 POI 圈不落——巢丘/敞廊是副本
+  门脸, 装饰杉冠会顶高入口剖面列(观感守); 半径 9 = ADV_FLATS 黑巢压平圈同款。
+  黑巢 2026-11-06 走查修订迁驻西带(26,72), 本圈随 ADV_NESTS 表键自动跟走、北带内
+  已是无害空转——原样保留, 防表键回迁时北带装饰失守。硬规则②: 巢圈 hypot 用
+  世界坐标(fs.wx/fs.wz 对巢世界坐标, POI 引用不过帧)——160² 恒等(wx=a, wz=r) */
+  if (Math.hypot(fs.wx(a, r) - ADV_NESTS[3].x, fs.wz(a, r) - ADV_NESTS[3].z) <= 9) return false;
+  const sid = fs.surfaceId(a, r);
   return sid === B_SNOW || sid === B_SNOWY_GRASS || sid === B_ICE;
 }
 
-function advEdgeNorthPile(x, z) {/* 雪堆: 单块雪 */
-  if (!advEdgeNorthStand(x, z)) return;
-  advEdgeDecorate(x, z, B_SNOW);
+function advEdgeNorthPile(fs, a, r) {/* 雪堆: 单块雪(〔world-tuning·W1-05〕帧化:
+  守卫与落位全走帧局部坐标) */
+  if (!advEdgeNorthStand(fs, a, r)) return;
+  fs.decorate(a, r, B_SNOW);
 }
 
-function advEdgeNorthSpruce(x, z, salt) {/* 寒带落雪杉(落位政策+雪根座; 锥冠几何与
+function advEdgeNorthSpruce(fs, a, r, salt) {/* 寒带落雪杉(落位政策+雪根座; 锥冠几何与
   覆雪置换走 SceneKit.pineSnowy, 2026-11-12 树家族收编): 原木干+
   锥形叶冠, 冠顶帽与冠肩两层正交位盖覆雪树叶 B_SNOWY_LEAVES——「落满雪的针叶树」
   观感 (2026-11-06 走查修订: 雪原里绿树不合理, 全带杉一律落雪, 角叶留绿透针叶底色;
   同日 T12 级联修订: 冠盖原盖 B_SNOW 无级联性质, 树倒后悬空残留——换覆雪树叶
   (need:{id:5,dist:4} 与树叶同口径), 树倒冠雪随冠一起消散, 用户实机走查拍板)。
   雪根座: 干基先垫雪(洼地越深垫越高), 干基恒 ≥y26——雪原杉永不呈现「y25/26
-  双格原木干柱」剖面, 树根埋雪堆也合寒带语义, 不与家园侧选树/砍树级联口径相撞 */
-  const sid = advEdgeSurfaceId(x, z);
+  双格原木干柱」剖面, 树根埋雪堆也合寒带语义, 不与家园侧选树/砍树级联口径相撞。
+  〔world-tuning·W1-05〕帧化: 材质/柱读写全走帧局部坐标; 山体足迹判据走世界坐标
+  调 MountainH(判据已 g 化, 函数内部自换内容 a); pineSnowy 加尾参 fs.org(帧按向
+  散列原点——干高散列吃内容坐标 (a, r), 大图与 160² 同相位, 带等价关键) */
+  const sid = fs.surfaceId(a, r);
   /* 草皮也接(只此一件放宽 stand): 渐衰草皮上的雪杉=过渡带「树线」语义;
      其余建造面(巢丘/敞廊/水/裸岩)照旧排除 */
   if (sid !== 1 && sid !== B_SNOWY_GRASS && sid !== B_SNOW && sid !== B_ICE) return;
-  if (advEdgeNorthMountainH(x, z) > 0) return; /* 山体足迹不落杉(几何同一权威) */
-  const hgt = advHeightAt(x, z);
-  const top = ADV_GROUND + hgt;
-  if (getBlock(x, top + 1, z) !== 0) return;
-  const ped = 1 + Math.max(0, -hgt); /* 雪根座: 高度场 -n → 垫 n+1 层 */
-  for (let i = 1; i <= ped; i++) setBlockRaw(x, top + i, z, B_SNOW);
+  if (advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r)) > 0) return; /* 山体足迹不落杉(几何同一权威) */
+  const top = fs.top(a, r);
+  if (fs.get(a, top + 1, r) !== 0) return;
+  const ped = 1 + Math.max(0, ADV_GROUND - top); /* 雪根座: 高度场 -n → 垫 n+1 层 */
+  for (let i = 1; i <= ped; i++) fs.put(a, top + i, r, B_SNOW);
   /* 覆雪锥冠: 家族两遍式置换(冠顶/冠肩正交四叶换雪叶+顶帽), crown 家族内部
      派生——旧「同式复算干高找 crown」段随收编删除 */
-  SceneKit.pineSnowy(x, top + ped + 1, z, salt, B_SNOWY_LEAVES);
+  SceneKit.pineSnowy(fs.wx(a, r), top + ped + 1, fs.wz(a, r), salt, B_SNOWY_LEAVES, fs.org);
 }
 
 function advEdgeNorthMountainH(x, z, g = ADV_EDGE_GEOM) {/* 山体格高纯函数(0=足迹外): 峰高/半宽/脊线段锚
@@ -1256,7 +1264,7 @@ function advEdgeNorthMountainH(x, z, g = ADV_EDGE_GEOM) {/* 山体格高纯函�
   return Math.max(0, Math.round(H * Math.pow((W - dz) / W, 2.6)));
 }
 
-function advEdgeNorthBarrier() {/* 未解锁屏障=巍峨高山脊(北 spec §4, 2026-11-06 走查修订
+function advEdgeNorthBarrier(fs) {/* 未解锁屏障=巍峨高山脊(北 spec §4, 2026-11-06 走查修订
   替换雪崩堆矮丘——用户反馈「雪山也是墙的感觉, 要巍峨高山、有爬的欲望」):
   连绵山脊横贯全带, 每 16 列一段锚(峰高 13~18 / 半宽 5~7 / 脊线 z 9~11 微蜿蜒),
   段间线性插值=山势起伏无锯齿; 剖面几何唯一权威=advEdgeNorthMountainH(纯函数)。
@@ -1264,96 +1272,111 @@ function advEdgeNorthBarrier() {/* 未解锁屏障=巍峨高山脊(北 spec §4,
   格级差(本游戏跳跃约 1 格, 翻不过——屏障语义不变, 不可挖保护判据已落地
   (advEdgeProtectedAt, T7 转正))。
   雪顶石身: 石芯(id 3)+顶盖 B_SNOW 1~3 层随峰高加厚, 檐下缘散 B_ICE 冻舌;
-  南麓碎石坡(雪堆/裸石)稀疏点景。东端 x144 起峰高线性收没(让位东带栅栏/小镇
-  天际线, x157 后山体退场)。豁免走地表守卫天然让位: 巢丘(土面)/山洞口小丘
+  南麓碎石坡(雪堆/裸石)稀疏点景。东端收势经 MountainH 内 g.north.taperX(栅栏线
+  −13, 让位东带栅栏/小镇天际线)。豁免走地表守卫天然让位: 巢丘(土面)/山洞口小丘
   (泥面)/两处敞廊(空气面)不落山体——洞口与洞道从山体鞍部/山腹穿过(山压洞顶=
   「山腹隧道」观感, 动线零改动)。盐值 8141~8145(北带 81xx 段未用位, 旧雪崩堆
-  8131/8132 随件退役)。 */
+  8131/8132 随件退役)。
+  〔world-tuning·W1-05〕帧化: 循环界改 a 域(fs.aLo..fs.aHi, 带矩形世界域由帧
+  映射给出, 不再拿 WORLD_W 当界; r=深度行 160 基准原字面量 1..23)、柱读写/
+  散列全走帧(fs.rand(a, r, 盐) 硬规则①)、山体剖面走世界坐标调 MountainH
+  (判据内部自换内容 a)——160² 恒等(a=x, r=z 逐位同旧) */
   if (advEdgeOpenDir('north')) return; /* 〔世界边界·T8〕单一开放判据换源:
      强制缝或北随 snow 解锁即不建山体(建场读键, 清场重建自动生效) */
-  for (let x = 0; x < WORLD_W; x++) {
-    for (let z = 1; z <= 23; z++) {
-      const h = advEdgeNorthMountainH(x, z);
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    for (let r = 1; r <= 23; r++) {
+      const h = advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r));
       if (h <= 0) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      const sid = getBlock(x, top, z);
+      const top = fs.top(a, r);
+      const sid = fs.get(a, top, r);
       if (sid !== B_SNOW && sid !== B_SNOWY_GRASS && sid !== B_ICE) continue;
       const cap = h >= 11 ? 3 : (h >= 7 ? 2 : 1); /* 雪盖随峰高: 高峰 3 层矮峰 1 层 */
       for (let i = 1; i <= h; i++) {
         let id = 3; /* 石身 */
         if (i > h - cap) {
           id = B_SNOW; /* 顶盖雪 */
-        } else if (i > h - cap - 2 && SceneKit.rand(x, z + i * 7, 8144) < 0.15) {
+        } else if (i > h - cap - 2 && fs.rand(a, r + i * 7, 8144) < 0.15) {
           id = B_ICE; /* 檐下冻舌: 雪线正下方偶发冻结带 */
         }
-        setBlockRaw(x, top + i, z, id);
+        fs.put(a, top + i, r, id);
       }
     }
     /* 南麓碎石坡: 山足外缘稀疏雪包/裸石(寒带点景, 顶上无物才落; 山足行从
        MountainH 剖面反推, 与山体几何同一权威) */
-    if (SceneKit.rand(x, 0, 8145) < 0.1) {
+    if (fs.rand(a, 0, 8145) < 0.1) {
       let foot = 0;
-      for (let z = 23; z >= 1; z--) {
-        if (advEdgeNorthMountainH(x, z) > 0) {
-          foot = z;
+      for (let r = 23; r >= 1; r--) {
+        if (advEdgeNorthMountainH(fs.wx(a, r), fs.wz(a, r)) > 0) {
+          foot = r;
           break;
         }
       }
-      const zr = foot + 1 + Math.floor(SceneKit.rand(x, 1, 8145) * 2);
-      if (foot > 0 && zr <= 23) {
-        advEdgeDecorate(x, zr, SceneKit.rand(x, 2, 8145) < 0.5 ? B_SNOW : 3);
+      const rr = foot + 1 + Math.floor(fs.rand(a, 1, 8145) * 2);
+      if (foot > 0 && rr <= 23) {
+        fs.decorate(a, rr, fs.rand(a, 2, 8145) < 0.5 ? B_SNOW : 3);
       }
     }
   }
 }
 
-function advEdgeNorthDress() {/* p1~p3 装饰件(北 spec §2 表 2026-11-06 走查修订):
+function advEdgeNorthDress(fs) {/* p1~p3 装饰件(北 spec §2 表 2026-11-06 走查修订):
   160 列分 10 窗, 每窗按密度落位, 窗内坐标散列决定(确定性); 植物过渡节奏与地表
   查表联动——z19~21 草缘零星雪堆(home 植物渐稀处寒带件登场), z16~18 山根孤杉+
   雪堆, z13~15 坡麓云杉+雪堆(寒带植被渐密; 命中山体足迹的杉由落杉守卫自动跳过
   =树线贴着山根走); 全带杉一律落雪(冠盖见 advEdgeNorthSpruce); 旧 p5 冰点随
-  山体占地并入取消 */
+  山体占地并入取消。
+  〔world-tuning·W1-05〕帧化+延展: 窗口索引 w∈[floor(aLo/16), floor(aHi/16)]
+  (Math.floor 负索引——大图 aLo=−o.x → w=−5 起, 窗随内容 a 域延展); fR 下标序
+  散列(w=窗序内容相位, 非世界坐标)原样不动; 落位 bx+fR 即内容 a, 喂帧换算世界
+  坐标(大图窗外溢出落在 a 域闭环内: floor 对齐保证落位⊆[aLo, aHi])——
+  160² 恒等(w=0..9, 落位/散列逐位同旧) */
   const fR = (w, k, salt, n) => Math.floor(SceneKit.rand(w, k, salt) * n);
-  for (let w = 0; w < 10; w++) {
+  for (let w = Math.floor(fs.aLo / 16); w <= Math.floor(fs.aHi / 16); w++) {
     const bx = w * 16;
-    advEdgeNorthPile(bx + fR(w, 1, 8111, 16), 19 + fR(w, 2, 8111, 3)); /* p1 草缘初雪堆 */
-    advEdgeNorthSpruce(bx + fR(w, 3, 8121, 16), 16 + fR(w, 4, 8121, 3), 8122); /* p2 山根孤杉(落雪) */
-    advEdgeNorthPile(bx + fR(w, 5, 8123, 16), 16 + fR(w, 6, 8123, 3)); /* p2 雪堆 */
-    advEdgeDecorate(bx + fR(w, 7, 8125, 16), 15 + fR(w, 8, 8125, 6), 3); /* 裸石: 寒带碎石点景 */
-    advEdgeNorthSpruce(bx + fR(w, 9, 8126, 16), 14 + fR(w, 10, 8126, 3), 8124); /* p3 坡麓云杉(落雪) */
-    advEdgeNorthPile(bx + fR(w, 11, 8127, 16), 13 + fR(w, 12, 8127, 3)); /* p3 雪堆 */
-    advEdgeNorthPile(bx + fR(w, 13, 8133, 16), 1 + fR(w, 14, 8133, 3)); /* p6 冰湖缘雪堆(山北麓) */
+    advEdgeNorthPile(fs, bx + fR(w, 1, 8111, 16), 19 + fR(w, 2, 8111, 3)); /* p1 草缘初雪堆 */
+    advEdgeNorthSpruce(fs, bx + fR(w, 3, 8121, 16), 16 + fR(w, 4, 8121, 3), 8122); /* p2 山根孤杉(落雪) */
+    advEdgeNorthPile(fs, bx + fR(w, 5, 8123, 16), 16 + fR(w, 6, 8123, 3)); /* p2 雪堆 */
+    fs.decorate(bx + fR(w, 7, 8125, 16), 15 + fR(w, 8, 8125, 6), 3); /* 裸石: 寒带碎石点景 */
+    advEdgeNorthSpruce(fs, bx + fR(w, 9, 8126, 16), 14 + fR(w, 10, 8126, 3), 8124); /* p3 坡麓云杉(落雪) */
+    advEdgeNorthPile(fs, bx + fR(w, 11, 8127, 16), 13 + fR(w, 12, 8127, 3)); /* p3 雪堆 */
+    advEdgeNorthPile(fs, bx + fR(w, 13, 8133, 16), 1 + fR(w, 14, 8133, 3)); /* p6 冰湖缘雪堆(山北麓) */
   }
 }
 
-function advEdgeNorthFar() {/* 远景剪影(北 spec §5, 2026-11-06 走查修订): 主剪影已是
+function advEdgeNorthFar(fs) {/* 远景剪影(北 spec §5, 2026-11-06 走查修订): 主剪影已是
   高山脊本体(见 advEdgeNorthBarrier), 本段只留山脚点景——落雪云杉 3 株+冰崖一件
-  (B_ICE 崖身+雪盖, 山足冰川舌)+远排小杉, 全部地形生成物, 零新贴图 */
-  advEdgeNorthSpruce(80, 3, 8134);
-  advEdgeNorthSpruce(86, 2, 8135);
-  advEdgeNorthSpruce(92, 3, 8136);
-  /* 冰崖: 崖身 3~4 高 + 雪盖(z0..2 在山体足迹外, 山脚下临冰湖) */
-  for (let x = 40; x <= 43; x++) {
-    for (let z = 0; z <= 2; z++) {
-      if (!advEdgeNorthStand(x, z)) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top + 1, z) !== 0) continue;
-      const h = 3 + ((x + z) % 2 === 0 ? 1 : 0);
-      for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, B_ICE);
-      setBlockRaw(x, top + h + 1, z, B_SNOW);
+  (B_ICE 崖身+雪盖, 山足冰川舌)+远排小杉, 全部地形生成物, 零新贴图。
+  〔world-tuning·W1-05〕帧化: 定点件随内容平移——三杉 (80,3)/(86,2)/(92,3)、
+  冰崖 a40..43、远排小杉 a118..142 全是内容 a(大图 +o.x 贴世界缘), 读写走帧。
+  160² 恒等(帧零偏移) */
+  advEdgeNorthSpruce(fs, 80, 3, 8134);
+  advEdgeNorthSpruce(fs, 86, 2, 8135);
+  advEdgeNorthSpruce(fs, 92, 3, 8136);
+  /* 冰崖: 崖身 3~4 高 + 雪盖(r0..2 在山体足迹外, 山脚下临冰湖) */
+  for (let a = 40; a <= 43; a++) {
+    for (let r = 0; r <= 2; r++) {
+      if (!advEdgeNorthStand(fs, a, r)) continue;
+      const top = fs.top(a, r);
+      if (fs.get(a, top + 1, r) !== 0) continue;
+      const h = 3 + ((a + r) % 2 === 0 ? 1 : 0);
+      for (let i = 1; i <= h; i++) fs.put(a, top + i, r, B_ICE);
+      fs.put(a, top + h + 1, r, B_SNOW);
     }
   }
-  for (let x = 118; x <= 142; x += 6) advEdgeNorthSpruce(x, 2, 8137 + x); /* 远排小杉——
-    z=2 起(非 z=1): setBlockRaw 无界检查, z=1 的冠层 dz=-2 会把叶子写进 z=-1,
-    平面数组下标回卷落南缘 z159 行(污染南带+破确定性); z=2 起冠层贴 z0 冰面
-    走真实空气守卫; 山体足迹 z≥3 且 z3 处剖面值恒 0, 本排不受山体影响 */
+  for (let a = 118; a <= 142; a += 6) advEdgeNorthSpruce(fs, a, 2, 8137 + a); /* 远排小杉——
+    r=2 起(非 r=1): setBlockRaw 无界检查, r=1 的冠层 dz=-2 会把叶子写进 r=-1,
+    平面数组下标回卷落南缘行(污染南带+破确定性); r=2 起冠层贴 r0 冰面
+    走真实空气守卫; 山体足迹 r≥3 且 r3 处剖面值恒 0, 本排不受山体影响 */
 }
 
-function advEdgeNorth() {
-  advEdgeRewrite(0, WORLD_W - 1, 0, 23, advEdgeNorthSurface);
-  advEdgeNorthDress();
-  advEdgeNorthBarrier();
-  advEdgeNorthFar();
+function advEdgeNorth(fs) {/* 〔world-tuning·W1-05〕帧化: 收北带帧, 带矩形世界域由帧
+  映射(a 域全宽 [−o.x, 159+o.x], r=深度行 160 基准原字面量, 北向 wz=r 原点侧
+  恒等)给出, 不再拿 WORLD_W 当界; 地表改写走 fs.rewrite(pick 收 (a, r), 豁免圈
+  advEdgeKeep 帧内已按世界坐标处理)——160² 恒等, 大图整带随帧平移 */
+  fs.rewrite(fs.aLo, fs.aHi, 0, 23, advEdgeNorthSurface);
+  advEdgeNorthDress(fs);
+  advEdgeNorthBarrier(fs);
+  advEdgeNorthFar(fs);
 }
 
 /* ---------- 南带·沙漠(z∈[128,160), 32 列查表, 南 spec §2/§4) ---------- */
@@ -2042,9 +2065,10 @@ function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构�
   带内地表换装后, 草丛/花田的「脚下草皮」判据天然不在雪/沙/泥上重播; 橡树落位
   清单(advTreeSpots 纯函数)不受影响, 少数树落进带内=可接受的过渡杂木;
   北→南→西→东后写者赢, 末尾四角 post-pass 收口(相邻生态角区握手+角区安检) */
-  advEdgeNorth();
+  advEdgeNorth(advEdgeFrame('north')); /* 〔world-tuning·W1-05〕北向建帧(每向一次,
+     不进逐格循环); 南/东/北已接线, 西随 W1-06 */
   advEdgeSouth(advEdgeFrame('south')); /* 〔world-tuning·W1-03〕南向建帧(每向一次,
-     不进逐格循环); 北/西/东/四角调用零改动, 接帧随 W1-04~06 */
+     不进逐格循环); 东/北已接线, 西随 W1-06 */
   advEdgeWest();
   advEdgeEast(advEdgeFrame('east')); /* 〔world-tuning·W1-04〕东向建帧(每向一次,
      不进逐格循环); 南 W1-03/东 W1-04 已接线, 北/西随 W1-05/06 */

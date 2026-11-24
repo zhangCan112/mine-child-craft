@@ -327,3 +327,79 @@ test('W1-04 160² 回归: B2 现值锁定 — 列顶块(157, 80) === 13(绿→�
   w.build('home');
   assert.strictEqual(w.topBlock(157, 80), 13, '160² (157,80) 列顶=石砖(东栅栏线主径延长段)');
 });
+
+/* ============ W1-05 北带帧: 北带等价 + 山脊贴边件断言 ============
+   北带带局部映射: small(a, ·, r) ↔ big(a+o, ·, r)——r 为深度行(恒等, 原点侧),
+   a 为沿边内容坐标(x)。比较域 a∈[0,144)(山脊收势之前); 排除西带全幅足印列
+   (a≤west.x2, 西带改写覆盖全部 z 行)与花田豁免圈(北行不相交, 免查)。
+   山脊东端收势是贴边件(按离栅栏距离, 架构 §2.6 规则③): 160² 从 x=144 收、
+   320² 从 fenceX−13=304 收——带局部 a∈[144,224) 在大图仍全高。 */
+
+for (const open of [false, true]) {
+  const state = open ? '强制全开' : '全锁';
+  test('W1-05 北带等价(320², ' + state + '): 带局部坐标逐列逐 y 与 160² 同构(纯带建场, a∈[0,144))', () => {
+    const pair = bandPair(320, open);
+    const westX2 = pair.small.w.run('ADV_EDGE_GEOM.west.rect.x2');
+    const keep = new Set();
+    for (let a = 0; a < 144; a++) {
+      if (a <= westX2) {
+        for (let r = 0; r < 24; r++) keep.add(a + ',' + r);
+      }
+    }
+    const got = compareBand(pair, {
+      aLo: 0, aHi: 143, rLo: 0, rHi: 23,
+      sx: (a) => a,
+      bx: (a) => a + pair.o,
+      sz: (a, r) => r,
+      bz: (a, r) => r,
+    }, keep);
+    assert.strictEqual(got.mismatches.length, 0,
+        '北带 ' + state + ' 320² 与 160² 带局部同构失配 ' + got.mismatches.length +
+        ' 处(比较列 ' + got.compared + ', 排除列 ' + keep.size + '): ' + got.mismatches.join(' | '));
+  });
+}
+
+test('W1-05 山脊贴边件(320²): 收势从世界 x=fenceX−13 起——收势前(a∈[144,224))全高、栅栏线处山体为零', () => {
+  const pair = bandPair(320, false);
+  /* 找山脊参照列: small 未收势区(x=140)取 H 最大的 z 行(夹具自检) */
+  let zr = 0;
+  let hMax = 0;
+  for (let z = 1; z <= 23; z++) {
+    const h = pair.small.w.run('advEdgeNorthMountainH(140, ' + z + ')');
+    if (h > hMax) {
+      hMax = h;
+      zr = z;
+    }
+  }
+  assert.ok(hMax >= 10, '参照列山体在册(H=' + hMax + ', 夹具自检)');
+  /* 收势前全高: 大图 a∈[144,224) 各段抽样点山体 > 0(去夹紧后段索引延展到
+     s>9, 旧 160 基准夹紧会把 x≥160 整段按 s=9 外推+提前收势归零) */
+  for (const x of [230, 250, 270, 290, 303]) {
+    const h = pair.big.w.run('advEdgeNorthMountainH(' + x + ', ' + zr + ')');
+    assert.ok(h > 0, '大图 x=' + x + ' (内容 a=' + (x - 80) + ') 山体全高 H=' + h + ' > 0(收势前)');
+  }
+  /* 收势起点: 世界 x=304=fenceX−13(160² 同款离栅栏 13 格), 栅栏线 x=317 处为零 */
+  assert.strictEqual(pair.big.w.run('ADV_EDGE_GEOM.north.taperX'), 304, '收势起点=栅栏线−13');
+  const hTaper0 = pair.big.w.run('advEdgeNorthMountainH(304, ' + zr + ')');
+  const hTaper6 = pair.big.w.run('advEdgeNorthMountainH(310, ' + zr + ')');
+  assert.ok(hTaper0 > 0, '收势起点 x=304 仍有山体(H=' + hTaper0 + ')');
+  assert.ok(hTaper6 > 0 && hTaper6 < hTaper0,
+      '收势中段递减(x=310 H=' + hTaper6 + ' < x=304 H=' + hTaper0 + ')');
+  assert.strictEqual(pair.big.w.run('advEdgeNorthMountainH(317, ' + zr + ')'), 0,
+      '栅栏线 x=317 处山体归零(让位东带, 与 160² x=157 同款离距)');
+});
+
+/* ============ W1-06 西带帧 + 四角帧 ============
+   西带带局部映射: small(r, ·, a) ↔ big(r, ·, a+o)——r = x(0..31, 深度恒等,
+   原点侧), a = z。比较域 a∈[0,160) 排除: ①南带全幅足印行 a∈[128,159]
+   (small 南带改写覆盖西带列, big 南带已重锚出域——SW 马赛克交互不是西带
+   建场逻辑, 由 160² 快照锁与角区 delta 检查兜底); ②黑巢圈列 a∈[nest.z±9]
+   (黑巢 POI 在 big 侧随内容平移出西带列, 其守卫(钉泥走廊/水洼/兰花 r9 圈)
+   只在 small 侧作用; 数值从 small 域现查不抄副本)。北带足印不排: 北/西两向
+   深度轴恒等, 交集格两侧同世界坐标且西带后写赢, 天然同构。
+
+   四角 delta 等价: 角区写在带内容之上, 直接比格子会被带内容错位淹没——
+   同世界各跑「带only」与「带+角」两次取差集(角区自己的写入贡献), 差集按
+   带局部映射比(NE: x+offX, offX=fenceX−157 · SW: z+(D−160) · SE: 两者 ·
+   NW: 恒等)。角区 rand 的内容相位错(如 NE 融雪楔 rand(绝对x,·) 不随栅栏
+   重锚)会直接表现为 delta 失配。 */
