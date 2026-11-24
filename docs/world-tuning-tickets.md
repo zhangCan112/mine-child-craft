@@ -475,7 +475,7 @@ js/perf-kit.js（PerfKit HUD 位置，只读核对）· js/quality-core.js（DPR
 
 ## T-W2a demo ① 方块比例三档（丢弃式样例场）
 
-> 标签：`task`｜状态：☐ 待领取｜blocked-by：T-W2（宿主）, T-W1b（含 PO 复验子边——取复验后的最终值）, U9 定稿在 main
+> 标签：`task`｜状态：☐ 待领取｜blocked-by：T-W2（宿主）, T-W1b（实现子边；复验子边不阻塞开工——数值引 PLAYER 表回退自动跟随,PO 走查以复验结论为前提；2026-11-24 需求线裁定，代贴）, U9 定稿在 main
 > ｜blocks：T-W2d, T-W6
 > 加深建议槽：无。真 K 的换算缝（审计 C）不在本票——条件 = PO 拍板 K≠1，归 T-W6。
 
