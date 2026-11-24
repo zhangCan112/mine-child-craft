@@ -883,8 +883,14 @@ const ADV_EDGE_BASE = {
 };
 
 function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函数, 不读全局):
-   (W, D)+160 基准表 → 世界坐标几何。重锚规则(spec §2.2.3): 离边距离 d 恒定,
+   (W, D)+160 基准表 → 世界坐标几何。重锚规则〔W1-07 改挂结构线〕: 带矩形/
+   触发线/门系(门·门墩·门楼)全部由本向结构量派生——east 门系挂栅栏线 fenceX,
+   北/南/西门贴本带内缘, 变异基准表任一常量即三者同移(同源变异测试钉死);
    沿边位置 = along + o; gate {px,pz,face} 形状与 maps-core 门表零改兼容。
+   〔world-tuning·W1-07〕门系挂结构线不挂世界缘: 北 pz=rect.z2(=depth−1)、
+   南 pz=rect.z1(=D−depth)、西 px=rect.x2(=depth−1), 东门 px=栅栏线−0.5、
+   门墩/门楼=离栅栏线 3/1 格——depth/fenceD 变异时带矩形/触发线/门三者同动
+   (同源验收), 160² 下逐值同旧 d 锚。
    字段契约由 test/adventure-core.test.js W1-01 段钉死, W1-02 判据层与门表
    派生按此消费; 本卡只加不接(新符号尚无生产消费者) */
   const o = advContentOffset(W, D);
@@ -896,32 +902,34 @@ function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函�
   const north = {
     depth: bN.depth,
     rect: {x1: 0, x2: W - 1, z1: 0, z2: bN.depth - 1},
-    gate: {px: bN.gate.along + o.x, pz: bN.gate.d, face: 'north'},
+    gate: {px: bN.gate.along + o.x, pz: bN.depth - 1, face: 'north'}, /* 〔W1-07〕贴带内缘=rect.z2 */
     hintZ: bN.hintD,
     taperX: fenceX - bN.taperFromFence,
   };
   const south = {
     depth: bS.depth,
     rect: {x1: 0, x2: W - 1, z1: D - bS.depth, z2: D - 1},
-    gate: {px: bS.gate.along + o.x, pz: (D - 1) - bS.gate.d, face: 'south'},
+    gate: {px: bS.gate.along + o.x, pz: D - bS.depth, face: 'south'}, /* 〔W1-07〕pz=rect.z1 同源 */
     hintZ: (D - 1) - bS.hintD,
     ridge: {z1: (D - 1) - bS.ridge.dHi, z2: (D - 1) - bS.ridge.dLo},
   };
   const west = {
     depth: bW.depth,
     rect: {x1: 0, x2: bW.depth - 1, z1: 0, z2: D - 1},
-    gate: {px: bW.gate.d, pz: bW.gate.along + o.z, face: 'west'},
+    gate: {px: bW.depth - 1, pz: bW.gate.along + o.z, face: 'west'}, /* 〔W1-07〕贴带内缘=rect.x2 */
     hintX: bW.hintD,
     deep: {x1: bW.deep.dLo, x2: bW.deep.dHi},
   };
   const east = {
     depth: bE.depth,
     rect: {x1: fenceX - 29, x2: W - 1, z1: 0, z2: D - 1}, /* 内缘=栅栏线−29(隔离带+栅栏内幅) */
-    gate: {px: (W - 1) - bE.gate.d, pz: bE.gate.along + o.z, face: 'east'},
+    /* 〔W1-07〕门系全挂栅栏线: 门=栅栏线上再退半格, 门墩/门楼=离栅栏线 3/1 格
+       (原表 padD/signD 是 fenceD 的派生值, 不再二次锚世界缘) */
+    gate: {px: fenceX - 0.5, pz: bE.gate.along + o.z, face: 'east'},
     fenceX,
     transitX: fenceX, /* 触发线=栅栏线(T-SEAM-02), 开间条件在判据层(W1-02 接线) */
-    padX: (W - 1) - bE.padD,
-    signX: (W - 1) - bE.signD,
+    padX: fenceX - 3,
+    signX: fenceX - 1,
     openZ: [bE.openAlong[0] + o.z, bE.openAlong[1] + o.z],
     wall: {lo: bE.wallAlong.lo + o.z, hi: bE.wallAlong.hi + o.z},
   };
@@ -1079,13 +1087,13 @@ function advEdgeFrame(dir, g = ADV_EDGE_GEOM) {/* 带建场件的 160 基准「�
   const wxOf = lat ? ((a, r) => dir === 'west' ? r : r + (g.east.fenceX - 157)) :
       ((a, r) => a + o.x); /* 东: 栅栏线相对 157 基准的位移(160² 恒 0) */
   const wzOf = lat ? ((a, r) => a + o.z) : dir === 'north' ? ((a, r) => r) :
-      ((a, r) => r + (WORLD_D - 160)); /* 南: 深度贴世界南缘(D−160 = 2·o.z) */
+      ((a, r) => r + 2 * o.z); /* 南: 深度贴世界南缘(r+2·o.z, 与 D−160 恒等) */
   /* 按向散列原点 org(硬规则①: 树家族吃局部坐标): SceneKit 家族以
      (x−org.x, z−org.z) 反解回该向带局部散列约定——north (a,r) / south (a,r)
      (深度重锚扣 D−160=2·o.z 回 160 基准行) / west·east (r,a)(与帧 rand 换序
      一致); 160² 下四向全 {x:0, z:0}=恒等, 七场景快照锁不动 */
   const org = lat ? {x: dir === 'east' ? g.east.fenceX - 157 : 0, z: o.z} :
-      dir === 'north' ? {x: o.x, z: 0} : {x: o.x, z: WORLD_D - 160};
+      dir === 'north' ? {x: o.x, z: 0} : {x: o.x, z: 2 * o.z};
   return {
     dir, o, org, aLo: lat ? -o.z : -o.x, aHi: 159 + (lat ? o.z : o.x),
     rLo: rBand[0], rHi: rBand[1],

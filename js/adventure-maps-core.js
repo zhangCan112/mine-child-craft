@@ -613,8 +613,9 @@ function advMapArrive(row) {
    ADV_HOME_EDGE_GATES = ADV_EDGE_GEOM.homeGates, 不留 160 基准回退字面量表
    (第二份副本); {px,pz,face} 形状不变, advHomeArriveGate/advMapArriveAt/
    ADV_GATE_FACE 零改动。
-   ——以下为 160² 回归锚事实(字面值只活在锚说明里, 探针实测留痕)——
-   四门逐值: 北 (58,23) 南 (54,128) 西 (31,70) 东 (156.5,72.5)。
+   ——160² 回归锚——四门现值不在此抄第二份(单一权威=ADV_EDGE_BASE/advEdgeGeom):
+   现值由 test/edge-geometry.test.js 的 W1-02 B3/B4 行与 160² 回归行钉死;
+   下方为平草净空探针的 160² 分析留痕。
    平草净空探针结论(160²): 前三锚落点 (60.5,26)/(56.5,126)/(34,72.5)
    (y24 顶, 脚/头格空气), 带外或带入口缓冲带上; 南锚 px=54 使落点
    straddle x56/57——x58..68 在 z122..131 是 h-1 浅洼带, 探针实测 56/57

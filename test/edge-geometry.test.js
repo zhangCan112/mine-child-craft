@@ -554,3 +554,176 @@ for (const open of [false, true]) {
   });
 }
 
+/* ============ W1-07 全矩阵 + 同源变异 + 同源 grep(绿→绿行为锁) ============
+   矩阵: S ∈ {160,240,320,480} × {全锁,强制全开}, 四角**在场**(W1-06 已帧化),
+   四带等价 + 角区 delta + 越界写哨兵零命中一起跑; 320² 的逐带细节已由
+   W1-03~06 各卡测试钉死, 本矩阵补 240²(o=40 非 16 对齐, 专打负窗口索引)与
+   480²(外推档)全尺寸口径, 160² 作 o=0 恒等哨兵。
+   同源变异(架构 §2.3「三者同动」可执行读法): 改权威表一个常量, 纯函数层
+   验证带矩形/触发线/门同移——变异只在纯函数层(第三参注入克隆表), 不动装载期
+   常量、不动建场。
+   同源 grep: 票面验收「全仓 grep 不到带矩形、触发线、门坐标的字面量副本
+   (权威表与回归锚夹具除外)」——扫 js/ 产线文本, 命中必须落在
+   adventure-core.js 权威区(ADV_EDGE_BASE 声明至 ADV_EDGE_GEOM 求值)内。 */
+
+function matrixBands(pair) {
+  /* 四带等价一次跑(排除集与各卡同口径), 返回失配清单 */
+  const westX2 = pair.small.w.run('ADV_EDGE_GEOM.west.rect.x2');
+  const nestZ = pair.small.w.run('ADV_NESTS[3].z');
+  const fenceBig = pair.big.w.run('ADV_EDGE_GEOM.east.fenceX');
+  const regions = {
+    north: {
+      aLo: 0, aHi: 143, rLo: 0, rHi: 23,
+      sx: (a) => a, bx: (a) => a + pair.o, sz: (a, r) => r, bz: (a, r) => r,
+      drop: (a) => a <= westX2,
+    },
+    south: {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      sx: (a) => a, bx: (a) => a + pair.o, sz: (a, r) => 128 + r, bz: (a, r) => pair.big.D - 32 + r,
+      drop: (a) => a <= westX2 || a === 157 - pair.o || a === 157 ||
+          (a >= 144 && a <= 157), /* SE 融楔/草甸楔足印: 贴栅栏相对, 带局部位置随尺寸漂移
+          (big 侧楔子在 a∈[224,237] 出域), 行为由角区 delta 检查兜底 */
+      keepCircle: true, /* 花田豁免圈影响列(两侧任一命中, 查 advEdgeKeep)——与 W1-03 同款 */
+    },
+    west: {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      sx: (a, r) => r, bx: (a, r) => r, sz: (a) => a, bz: (a) => a + pair.o,
+      drop: (a) => a >= 128 || a <= 23 || (a >= nestZ - 9 && a <= nestZ + 9),
+      /* a≤23 北带足印: W1-05 北带地表内容相位化后与南带足印对称(裁决 W1-06) */
+    },
+    east: {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      sx: (a, r) => 128 + r, bx: (a, r) => 128 + r + (fenceBig - 157),
+      sz: (a) => a, bz: (a) => a + pair.o,
+      drop: (a) => a <= 23 || a >= 128,
+    },
+  };
+  const out = [];
+  for (const band of Object.keys(regions)) {
+    const reg = regions[band];
+    const keep = new Set();
+    for (let r = reg.rLo; r <= reg.rHi; r++) {
+      for (let a = reg.aLo; a <= reg.aHi; a++) {
+        if (reg.drop(a)) {
+          keep.add(a + ',' + r);
+        } else if (reg.keepCircle) {
+          const kSmall = pair.small.w.run('advEdgeKeep(' + reg.sx(a, r) + ',' + reg.sz(a, r) + ')');
+          const kBig = pair.big.w.run('advEdgeKeep(' + reg.bx(a, r) + ',' + reg.bz(a, r) + ')');
+          if (kSmall || kBig) keep.add(a + ',' + r);
+        }
+      }
+    }
+    const got = compareBand(pair, reg, keep);
+    if (got.mismatches.length > 0) {
+      out.push(band + ': ' + got.mismatches.join(' | '));
+    }
+  }
+  return out;
+}
+
+for (const S of [160, 240, 480]) {
+  for (const open of [false, true]) {
+    const state = open ? '强制全开' : '全锁';
+    test('W1-07 全矩阵(' + S + '², ' + state + '): 四带等价 + 角区 delta + 越界写哨兵零命中', () => {
+      const pair = bandPair(S, open, {corners: true});
+      const bandFails = matrixBands(pair);
+      assert.strictEqual(bandFails.length, 0,
+          S + '² ' + state + ' 四带等价失配: ' + bandFails.join(' || '));
+      const {perQuad, outsideSmall, outsideBig} = cornerDeltaPair(S, open);
+      const cornerProblems = [];
+      if (outsideSmall !== 0 || outsideBig !== 0) {
+        cornerProblems.push('象限外写入(' + outsideSmall + '/' + outsideBig + ')');
+      }
+      for (const q of Object.keys(perQuad)) {
+        if (perQuad[q].small.size === 0 || perQuad[q].big.size === 0) {
+          cornerProblems.push(q + ' delta 空桶(阳性对照失败)');
+        }
+        /* SE 不做跨尺寸计数等价(裁决见 W1-06 段头): 南带饰件层 rand(a,r) 相位
+           随 o 平移, 角楔条带输入切片跨尺寸本质不同, 计数等价属散列巧合 */
+      }
+      assert.strictEqual(cornerProblems.length, 0,
+          S + '² ' + state + ' 角区 delta 失配: ' + cornerProblems.join(' | '));
+      for (const side of [pair.small, pair.big]) {
+        assert.deepStrictEqual(side.w.oob(), [], S + '² ' + state + ' 建场越界写哨兵零命中');
+      }
+    });
+  }
+}
+
+test('W1-07 同源变异(东): base.east.fenceD 2→4 ⇒ 带矩形/触发线/门三者同移 2 格', () => {
+  const w = mkSizedWorld({size: 160});
+  const g0 = w.run('advEdgeGeom(320, 320)');
+  const g1 = w.run('(function () { const b = JSON.parse(JSON.stringify(ADV_EDGE_BASE));' +
+      ' b.east.fenceD = 4; return advEdgeGeom(320, 320, b); })()');
+  assert.strictEqual(g1.east.rect.x1, g0.east.rect.x1 - 2, '带矩形内缘同移(=栅栏线−29)');
+  assert.strictEqual(g1.east.transitX, g0.east.transitX - 2, '触发线同移(=栅栏线)');
+  assert.strictEqual(g1.east.gate.px, g0.east.gate.px - 2, '门同移(离边 d 恒定)');
+  assert.strictEqual(g1.east.padX, g0.east.padX - 2, '门墩同移(离栅栏线 3 格恒定)');
+  assert.strictEqual(g1.east.signX, g0.east.signX - 2, '门楼同移(离栅栏线 1 格恒定)');
+  assert.strictEqual(g1.east.fenceX, g0.east.fenceX - 2, '栅栏线本身 −2');
+  assert.deepStrictEqual(g1.east.openZ, g0.east.openZ, '开间沿边不动(离边变异只在深度轴)');
+  assert.deepStrictEqual(g1.east.wall, g0.east.wall, '矮墙区间沿边不动');
+});
+
+test('W1-07 同源变异(南): base.south.depth 32→40 ⇒ 带矩形内缘与门同移 8 格, d 锚量不动', () => {
+  const w = mkSizedWorld({size: 160});
+  const g0 = w.run('advEdgeGeom(320, 320)');
+  const g1 = w.run('(function () { const b = JSON.parse(JSON.stringify(ADV_EDGE_BASE));' +
+      ' b.south.depth = 40; return advEdgeGeom(320, 320, b); })()');
+  assert.strictEqual(g1.south.rect.z1, g0.south.rect.z1 - 8, '带矩形内缘随 depth 同移');
+  assert.strictEqual(g1.south.gate.pz, g0.south.gate.pz - 8, '门 pz 随 depth 同移(贴带内缘)');
+  assert.strictEqual(g1.south.rect.z2, g0.south.rect.z2, '带外缘不动(贴世界南缘)');
+  assert.deepStrictEqual(g1.south.ridge, g0.south.ridge, '沙丘脊列 d∈[12,15] 锚不动(离边距离恒定)');
+  assert.strictEqual(g1.south.hintZ, g0.south.hintZ, '引导区 d=19 锚不动');
+  /* 触发线仍落在矩形内(变异后矩形含触发线) */
+  assert.ok(g1.south.rect.z1 <= g0.south.rect.z2 && g0.south.rect.z2 <= g1.south.rect.z2,
+      '触发线 z≥D−1 仍在加深处矩形内');
+});
+
+test('W1-07 同源 grep: js/ 产线零带矩形/触发线/门坐标字面量副本(权威区除外)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const patterns = ['x\\s*>=\\s*157', 'z\\s*>=\\s*128\\b', 'z\\s*<=\\s*23\\b', 'x\\s*>=\\s*128\\b',
+    'z\\s*>=\\s*140\\b', 'x\\s*<=\\s*22\\b', '156\\.5', 'z\\s*>=\\s*144',
+    'WORLD_W\\s*-\\s*160', 'WORLD_D\\s*-\\s*160'];
+  const jsDir = path.join(__dirname, '..', 'js');
+  const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ?
+    walk(path.join(d, e.name)) : [path.join(d, e.name)]).filter((p) => p.endsWith('.js'));
+  /* 权威区: ADV_EDGE_BASE 声明行 → ADV_EDGE_GEOM 求值行(动态定位, 不抄行号)。
+     豁免面(蓝本 §2.7 允许面): ①权威表本体; ②advEdgeCorner 系四角 post-pass
+     函数体——W1-06 裁决 NW 两轴皆深度恒等免改(内容深度字面量 23 与 31 是带建场
+     局部字面量); 判据函数族(advEdgeProtectedAt、advEdgeHintAt、advEdgeTransitDirAt
+     等)不在豁免面, 必须保持 g 派生(W1-02 锁定)。 */
+  const acLines = fs.readFileSync(path.join(jsDir, 'adventure-core.js'), 'utf8').split('\n');
+  const authStart = acLines.findIndex((l) => l.includes('ADV_EDGE_BASE = {'));
+  const authEnd = acLines.findIndex((l) => l.includes('const ADV_EDGE_GEOM ='));
+  assert.ok(authStart >= 0 && authEnd > authStart, '权威区定位成功(夹具自检)');
+  const cornerRanges = [];
+  acLines.forEach((l, i) => {
+    if (/^function advEdgeCorner\w+\(/.test(l)) {
+      let j = i + 1;
+      while (j < acLines.length && !/^}/.test(acLines[j])) j++;
+      cornerRanges.push([i, j]);
+    }
+  });
+  assert.ok(cornerRanges.length >= 4, '四角函数体定位成功(夹具自检)');
+  const offenders = [];
+  for (const file of walk(jsDir)) {
+    const rel = path.relative(jsDir, file).replace(/\\/g, '/');
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      for (const pat of patterns) {
+        if (new RegExp(pat).test(line)) {
+          const inAuthority = rel === 'adventure-core.js' &&
+              ((i >= authStart && i <= authEnd) ||
+                  cornerRanges.some(([a, b]) => i >= a && i <= b));
+          if (!inAuthority) offenders.push(rel + ':' + (i + 1) + ' /' + pat + '/ ' + line.trim().slice(0, 80));
+        }
+      }
+    });
+  }
+  assert.strictEqual(offenders.length, 0,
+      '字面量副本须清零(权威区 ' + (authStart + 1) + '..' + (authEnd + 1) + ' 行除外): ' +
+      offenders.slice(0, 8).join(' | '));
+});
+
