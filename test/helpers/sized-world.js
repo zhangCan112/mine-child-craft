@@ -65,9 +65,11 @@ function mkSizedWorld({size = 160} = {}) {
       ' if (x < 0 || x >= WORLD_W || z < 0 || z >= WORLD_D || y < 0 || y >= WORLD_H) {' +
       ' __oob.push(x + "," + y + "," + z + "=" + id); } return orig(x, y, z, id); }; })()');
   raw('ModeKit.spawn = function() {};');
-  const run = (s) => {/* 跨域只回 JSON 安全值（conventions §7.1-1） */
+  const run = (s) => {/* 跨域只回 JSON 安全值（conventions §7.1-1）; 函数/符号等
+      不可序列化产物归 undefined（赋值类语句的表达式值常见, 不属断言产物） */
     const v = raw(s);
-    return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+    const j = JSON.stringify(v);
+    return j === undefined ? undefined : JSON.parse(j);
   };
   const W = run('WORLD_W');
   const D = run('WORLD_D');

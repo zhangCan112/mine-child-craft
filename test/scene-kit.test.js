@@ -314,6 +314,55 @@ test('树家族·圆冠 tree 带盐: 干高域 {4,5,6} 且确有 6; 东带锚点
   }
 });
 
+test('树家族·散列原点 org(W1-03): 尾参可选——不传逐字节旧值; 传 org 按内容坐标 (x−org.x, z−org.z) 散列', () => {
+  const h = loadKitWorld();
+  /* 不传/undefined: 与既有口径逐字节一致(参数管线零漂移, 既有调用点零改动兼容) */
+  for (const [x, z, s] of [[64, 77, 8402], [12, 90, 3517]]) {
+    h.clear(); h.sk.tree(x, 24, z, s);
+    const a = h.snap();
+    h.clear(); h.sk.tree(x, 24, z, s, undefined);
+    assert.ok(a.equals(h.snap()), 'tree org 缺省=旧值 (' + x + ',' + z + ')');
+  }
+  h.clear(); h.sk.scrub(64, 24, 77, 8218);
+  const a = h.snap();
+  h.clear(); h.sk.scrub(64, 24, 77, 8218, undefined);
+  assert.ok(a.equals(h.snap()), 'scrub org 缺省=旧值');
+  /* 传 org: 干高=内容坐标散列(动态找一对两口径干高相异的坐标做阳性对照) */
+  const org = {x: 80, z: 80};
+  let picked = null;
+  for (let x = 8; x < 120 && !picked; x += 2) {
+    for (let z = 8; z < 120 && !picked; z += 2) {
+      const th0 = 4 + Math.floor(h.sk.rand(x + 7, z + 3, 8402) * 3);
+      const th1 = 4 + Math.floor(h.sk.rand(x - org.x + 7, z - org.z + 3, 8402) * 3);
+      if (th0 !== th1) picked = [x, z, th0, th1];
+    }
+  }
+  assert.ok(picked, '找到干高相异的阳性对照坐标(夹具自检)');
+  const [x, z, th0, th1] = picked;
+  h.clear(); h.sk.tree(x, 24, z, 8402);
+  assert.strictEqual(h.cell(x, 24 + th0 - 1, z), 5, '无 org 干顶格=原木(th0=' + th0 + ')');
+  h.clear(); h.sk.tree(x, 24, z, 8402, org);
+  assert.strictEqual(h.cell(x, 24 + th1 - 1, z), 5,
+      '有 org 干顶格=原木(th1=' + th1 + ', 内容坐标 (' + (x - 80) + ',' + (z - 80) + ') 散列)');
+  /* scrub 同法: 干高 1~2 按内容坐标散列(阳性对照动态寻点, 约束 st1<st0——
+     org 干柱更短, 保证 st0 层不被 org 干柱覆盖, 断言才有区分力) */
+  let spicked = null;
+  for (let sx = 8; sx < 120 && !spicked; sx += 2) {
+    for (let sz = 8; sz < 120 && !spicked; sz += 2) {
+      const t0 = 1 + (h.sk.rand(sx, sz, 8218) > 0.5 ? 1 : 0);
+      const t1 = 1 + (h.sk.rand(sx - 80, sz - 80, 8218) > 0.5 ? 1 : 0);
+      if (t1 < t0) spicked = [sx, sz, t0, t1];
+    }
+  }
+  assert.ok(spicked, 'scrub 干高相异对照在册(夹具自检)');
+  const [sx, sz, st0, st1] = spicked;
+  h.clear(); h.sk.scrub(sx, 24, sz, 8218, org);
+  assert.strictEqual(h.cell(sx, 24 + st1, sz), 5,
+      'scrub 有 org 干顶=内容坐标干高(st1=' + st1 + ')');
+  assert.notStrictEqual(h.cell(sx, 24 + st0, sz), 5,
+      'scrub 两口径干高相异(阳性对照成立, st0=' + st0 + ')');
+});
+
 test('树家族·锥冠 pine: 下宽上尖+顶帽 top+1+空气格才写; 终态=旧 advPineTree', () => {
   const h = loadKitWorld();
   for (const [x, z, s] of [[50, 60, 8122], [21, 33, 0], [130, 90, 77], [8, 140, 8134]]) {

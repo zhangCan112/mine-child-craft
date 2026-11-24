@@ -86,7 +86,9 @@
       ——三向随 advEdgeOpenDir 逐向门控, 东向镇界件恒保护(中段矮墙+门框柱+远段栅栏, v2 §4.1 分段形制)·门口开间 z74/75 让位(T-SEAM-02))·
       advContentOffset/ADV_O(内容偏移 o 单一权威, 外扩·居中派生)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
-      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)
+      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
+      advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
+      世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; W1-03 南向接线)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -1059,6 +1061,79 @@ function advEdgeSkyAt(x, z) {/* 玩家位 → 边界天/雾观感(纯函数, 单
   return {dir: best.dir, sky: m.sky, fog: m.fog, fogC: m.fogC};
 }
 
+/* ---------- 带帧(world-tuning·T-W1 §2.6, W1-03 南向接线): 局部坐标→世界坐标换算器 ---------- */
+
+function advEdgeFrame(dir, g = ADV_EDGE_GEOM) {/* 带建场件的 160 基准「局部坐标」→
+   世界坐标换算器, 换算只发生在带建场件与世界 I/O 的边界——a=沿边内容坐标
+   (大图上可达 [−o, 159+o], 可为负), r=深度行(160 基准原字面量: 北 z 0..23 /
+   南 z 128..159 / 西 x 0..31 / 东 x 128..159)。三条硬规则: ①散列自变量永远
+   局部坐标(rand 吃 (a,r); 西/东帧内换序保 160² 相位); ②POI 引用用世界坐标
+   (豁免圈 advEdgeKeep 在 rewrite 内吃 wx/wz=POI 内容锚, World 域比较);
+   ③贴边件按离边距离(帧只管换算, 政策在调用方)。160² 恒等映射, 回归由七场景
+   字节级快照锁兜底; 每次 advBuildEdgeBands() 每向建一次, 不进逐格循环。
+   本卡(南)接线; 北/西/东映射按 §2.6 表先落, 消费随 W1-04/05/06 */
+  const o = g.o;
+  const lat = dir === 'west' || dir === 'east'; /* 西/东: 沿边轴是 z, wx/wz 与 rand 帧内换序 */
+  const rBand = dir === 'north' ? [0, 23] : dir === 'south' ? [128, 159] :
+      dir === 'west' ? [0, 31] : [128, 159];
+  const wxOf = lat ? ((a, r) => dir === 'west' ? r : r + (g.east.fenceX - 157)) :
+      ((a, r) => a + o.x); /* 东: 栅栏线相对 157 基准的位移(160² 恒 0) */
+  const wzOf = lat ? ((a, r) => a + o.z) : dir === 'north' ? ((a, r) => r) :
+      ((a, r) => r + (WORLD_D - 160)); /* 南: 深度贴世界南缘(D−160 = 2·o.z) */
+  /* 按向散列原点 org(硬规则①: 树家族吃局部坐标): SceneKit 家族以
+     (x−org.x, z−org.z) 反解回该向带局部散列约定——north (a,r) / south (a,r)
+     (深度重锚扣 D−160=2·o.z 回 160 基准行) / west·east (r,a)(与帧 rand 换序
+     一致); 160² 下四向全 {x:0, z:0}=恒等, 七场景快照锁不动 */
+  const org = lat ? {x: dir === 'east' ? g.east.fenceX - 157 : 0, z: o.z} :
+      dir === 'north' ? {x: o.x, z: 0} : {x: o.x, z: WORLD_D - 160};
+  return {
+    dir, o, org, aLo: lat ? -o.z : -o.x, aHi: 159 + (lat ? o.z : o.x),
+    rLo: rBand[0], rHi: rBand[1],
+    wx: wxOf, wz: wzOf,
+    get(a, y, r) {
+      return getBlock(wxOf(a, r), y, wzOf(a, r));
+    },
+    put(a, y, r, id) {
+      setBlockRaw(wxOf(a, r), y, wzOf(a, r), id);
+    },
+    top(a, r) {
+      return ADV_GROUND + advHeightAt(wxOf(a, r), wzOf(a, r));
+    },
+    surfaceId(a, r) {
+      return advEdgeSurfaceId(wxOf(a, r), wzOf(a, r));
+    },
+    rand(a, r, salt) {
+      return lat ? SceneKit.rand(r, a, salt) : SceneKit.rand(a, r, salt);
+    },
+    rewrite(a1, a2, r1, r2, pick) {/* 原 advEdgeRewrite 帧版: pick(a, r) 收局部坐标;
+        豁免圈用世界坐标(advEdgeKeep=POI 内容锚, 硬规则②); 逐字同判据(只换草皮) */
+      for (let a = a1; a <= a2; a++) {
+        for (let r = r1; r <= r2; r++) {
+          const wx = wxOf(a, r); const wz = wzOf(a, r);
+          if (advEdgeKeep(wx, wz)) continue;
+          const top = ADV_GROUND + advHeightAt(wx, wz);
+          if (getBlock(wx, top, wz) !== 1) continue; /* 只换草皮(结构/坑/水天然不碰) */
+          const pair = pick(a, r);
+          setBlockRaw(wx, top, wz, pair[0]);
+          if (pair[1]) setBlockRaw(wx, top - 1, wz, pair[1]);
+          if (pair[0] === B_ICE) {
+            setBlockRaw(wx, top - 1, wz, B_WATER);
+            setBlockRaw(wx, top - 2, wz, 2);
+          }
+        }
+      }
+    },
+    decorate(a, r, id) {/* 原 advEdgeDecorate 帧版: 顶上无物才落; 脚下须实感地面 */
+      const top = ADV_GROUND + advHeightAt(wxOf(a, r), wzOf(a, r));
+      const sid = getBlock(wxOf(a, r), top, wzOf(a, r));
+      if (sid === 0 || sid === B_WATER) return false;
+      if (getBlock(wxOf(a, r), top + 1, wzOf(a, r)) !== 0) return false;
+      setBlockRaw(wxOf(a, r), top + 1, wzOf(a, r), id);
+      return true;
+    },
+  };
+}
+
 /* ---------- 带内地表确定性改写(共享缝) ---------- */
 
 const ADV_EDGE_KEEP = [ /* 带内豁免圈: 观感件不被带覆盖(南花海——沙化毁花海) */
@@ -1301,8 +1376,9 @@ function advEdgeSouthSwell(x, z) {/* 背风沙海起伏高度(z148..159): 双正
   return Math.max(0, Math.round(sw));
 }
 
-function advEdgeSouthTop(x, z) {/* 带内柱顶(地形 + 沙海堆高): 丘区饰件/露头坐落基准 */
-  return ADV_GROUND + advHeightAt(x, z) + advEdgeSouthSwell(x, z);
+function advEdgeSouthTop(fs, a, r) {/* 带内柱顶(帧局部坐标): 地形(世界高度场经帧
+  换算 fs.top)+沙海堆高(局部量 Swell); 丘区饰件/露头坐落基准 */
+  return fs.top(a, r) + advEdgeSouthSwell(a, r);
 }
 
 function advEdgeSouthCrest(x) {/* 主脊线高度场(4..10): 双正弦不同周期叠加, 沿 x 连绵
@@ -1311,135 +1387,143 @@ function advEdgeSouthCrest(x) {/* 主脊线高度场(4..10): 双正弦不同周�
   return Math.max(4, Math.min(10, Math.round(h)));
 }
 
-function advEdgeSouthDecorate(x, z, id) {/* 丘区版饰件落位: 坐标含沙海堆高,
-  判据同 advEdgeDecorate(脚下实感地面 + 顶上无物才落) */
-  const top = advEdgeSouthTop(x, z);
-  const sid = getBlock(x, top, z);
+function advEdgeSouthDecorate(fs, a, r, id) {/* 丘区版饰件落位(帧局部坐标): 坐标含
+  沙海堆高, 判据同 advEdgeDecorate(脚下实感地面 + 顶上无物才落) */
+  const top = advEdgeSouthTop(fs, a, r);
+  const sid = fs.get(a, top, r);
   if (sid === 0 || sid === B_WATER) return false;
-  if (getBlock(x, top + 1, z) !== 0) return false;
-  setBlockRaw(x, top + 1, z, id);
+  if (fs.get(a, top + 1, r) !== 0) return false;
+  fs.put(a, top + 1, r, id);
   return true;
 }
 
-function advEdgeSouthScrub(x, z, salt) {/* 低矮耐旱树(走查修订 2「多点低矮的树」) 落位
-  政策薄壳: 矮干+扁小冠的几何走 SceneKit.scrub(2026-11-12 树家族收编, 同盐同形零
-  变更), 总高 3~4=home 橡树/松杉一半高; 界内/沙面/顶上净空判据在此 */
-  if (x < 1 || x > WORLD_W - 2) return false;
-  const top = advEdgeSouthTop(x, z);
-  if (getBlock(x, top, z) !== 8) return false; /* 只立沙面/丘面(草面归 home 树) */
-  if (getBlock(x, top + 1, z) !== 0) return false;
-  SceneKit.scrub(x, top, z, salt);
+function advEdgeSouthScrub(fs, a, r, salt) {/* 低矮耐旱树(走查修订 2「多点低矮的树」)
+  落位政策薄壳(帧局部坐标): 矮干+扁小冠的几何走 SceneKit.scrub(2026-11-12 树家族
+  收编, 同盐同形零变更), 总高 3~4=home 橡树/松杉一半高; org=fs.org(帧按向散列
+   原点)首个消费者
+  (干高/缺角散列吃内容坐标, 带等价同相位); 界内守卫改 a 域(带沿边世界域由帧
+  映射+SceneKit 内核守卫兜), 沙面/顶上净空判据在此 */
+  if (a < fs.aLo + 1 || a > fs.aHi - 1) return false;
+  const top = advEdgeSouthTop(fs, a, r);
+  if (fs.get(a, top, r) !== 8) return false; /* 只立沙面/丘面(草面归 home 树) */
+  if (fs.get(a, top + 1, r) !== 0) return false;
+  SceneKit.scrub(fs.wx(a, r), top, fs.wz(a, r), salt, fs.org);
   return true;
 }
 
-function advEdgeSouthOutcrop(x, z) {/* 砂岩露头: 2~3 高单柱 + 贴脚一块(坐标含丘面
-  堆高, 基部半埋进丘面=岩石露头观感) */
-  const top = advEdgeSouthTop(x, z);
-  const h = 2 + (SceneKit.rand(x, z, 8204) > 0.5 ? 1 : 0);
-  for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, B_SANDSTONE);
-  setBlockRaw(x + 1, top + 1, z, B_SANDSTONE);
+function advEdgeSouthOutcrop(fs, a, r) {/* 砂岩露头(帧局部坐标, 定点内容锚随帧
+  平移): 2~3 高单柱 + 贴脚一块(坐标含丘面堆高, 基部半埋进丘面=岩石露头观感) */
+  const top = advEdgeSouthTop(fs, a, r);
+  const h = 2 + (fs.rand(a, r, 8204) > 0.5 ? 1 : 0);
+  for (let i = 1; i <= h; i++) fs.put(a, top + i, r, B_SANDSTONE);
+  fs.put(a + 1, top + 1, r, B_SANDSTONE);
 }
 
-function advEdgeSouthDress() {/* 段C 饰件(南 spec §2 + 走查反馈修订 2·植被过渡):
+function advEdgeSouthDress(fs) {/* 段C 饰件(南 spec §2 + 走查反馈修订 2·植被过渡;
+  〔world-tuning·W1-03〕帧化: 循环界改 a 域、散列自变量全改局部坐标 fs.rand,
+  字面量/盐/密度逐字不动——160² 恒等):
   入口侧 b0..b3 草丛+花密度较高逐行渐降 → 带内沙斑(b4..b10)零星草丛渐稀 + 低矮
   耐旱树(b5..b8, 距 apron ≥8 列=树冠搭不了桥) → 背风沙海(b20..b31)丘原起伏 +
   洼地零星草丛/低矮树; b10/b28 枯灌木 · b21 仙人掌 2 高 · b23/b25 砂岩露头沿用;
   apron z139..143 裸沙不落件(修订 1: 防垫脚翻丘); 建场序=先堆沙海后落饰件
   (饰件坐标吃堆高, 不被沙海埋掉) */
-  for (let x = 0; x < WORLD_W; x++) {
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
     /* 入口侧 home 植被(草面上, 0.26→0.20→0.15→0.10 逐行渐降; 花不在此撒——
-    花田(ADV_MEADOW)花海 r 圈已自然漫到 z137, 「花丛只在核心圈/花田/东带」的
+    花田(ADV_MEADOW)花海 r 圈已自然漫到 b9, 「花丛只在核心圈/花田/东带」的
     全图扫描口径不被南带新花破掉) */
-    if (SceneKit.rand(x, 128, 8212) > 0.74) advEdgeSouthDecorate(x, 128, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 129, 8212) > 0.80) advEdgeSouthDecorate(x, 129, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 130, 8212) > 0.85) advEdgeSouthDecorate(x, 130, B_GRASS_TUFT);
-    if (SceneKit.rand(x, 131, 8212) > 0.90) advEdgeSouthDecorate(x, 131, B_GRASS_TUFT);
+    if (fs.rand(a, 128, 8212) > 0.74) advEdgeSouthDecorate(fs, a, 128, B_GRASS_TUFT);
+    if (fs.rand(a, 129, 8212) > 0.80) advEdgeSouthDecorate(fs, a, 129, B_GRASS_TUFT);
+    if (fs.rand(a, 130, 8212) > 0.85) advEdgeSouthDecorate(fs, a, 130, B_GRASS_TUFT);
+    if (fs.rand(a, 131, 8212) > 0.90) advEdgeSouthDecorate(fs, a, 131, B_GRASS_TUFT);
     /* 带内沙斑零星草丛(0.12→0.08→0.05 渐稀, 只长沙面=「沙里一撮撮绿」) */
-    if (SceneKit.rand(x, 132, 8215) > 0.88 && advEdgeSurfaceId(x, 132) === 8) {
-      advEdgeSouthDecorate(x, 132, B_GRASS_TUFT);
+    if (fs.rand(a, 132, 8215) > 0.88 && fs.surfaceId(a, 132) === 8) {
+      advEdgeSouthDecorate(fs, a, 132, B_GRASS_TUFT);
     }
-    if (SceneKit.rand(x, 135, 8215) > 0.92 && advEdgeSurfaceId(x, 135) === 8) {
-      advEdgeSouthDecorate(x, 135, B_GRASS_TUFT);
+    if (fs.rand(a, 135, 8215) > 0.92 && fs.surfaceId(a, 135) === 8) {
+      advEdgeSouthDecorate(fs, a, 135, B_GRASS_TUFT);
     }
-    if (SceneKit.rand(x, 138, 8215) > 0.95 && advEdgeSurfaceId(x, 138) === 8) {
-      advEdgeSouthDecorate(x, 138, B_GRASS_TUFT);
+    if (fs.rand(a, 138, 8215) > 0.95 && fs.surfaceId(a, 138) === 8) {
+      advEdgeSouthDecorate(fs, a, 138, B_GRASS_TUFT);
     }
-    /* 低矮耐旱树(沙斑里零星; z≤136 距坡脚 z144 ≥8 列, 树冠够不着坡脚) */
-    if (SceneKit.rand(x, 134, 8216) > 0.955) {
-      advEdgeSouthScrub(x, 133 + Math.floor(SceneKit.rand(x, 135, 8217) * 4), 8218);
+    /* 低矮耐旱树(沙斑里零星; b≤8 距坡脚 b16 ≥8 行, 树冠够不着坡脚) */
+    if (fs.rand(a, 134, 8216) > 0.955) {
+      advEdgeSouthScrub(fs, a, 133 + Math.floor(fs.rand(a, 135, 8217) * 4), 8218);
     }
     /* b10/b28 枯灌木(沿用 spec §2) */
-    if (SceneKit.rand(x, 138, 8201) > 0.92) advEdgeSouthDecorate(x, 138, B_DEAD_BUSH);
-    if (SceneKit.rand(x, 156, 8202) > 0.92) advEdgeSouthDecorate(x, 156, B_DEAD_BUSH);
+    if (fs.rand(a, 138, 8201) > 0.92) advEdgeSouthDecorate(fs, a, 138, B_DEAD_BUSH);
+    if (fs.rand(a, 156, 8202) > 0.92) advEdgeSouthDecorate(fs, a, 156, B_DEAD_BUSH);
   }
   /* 背风沙海: 0..3 丘原起伏(只堆沙面, 绿洲水不碰; 先堆后饰) */
-  for (let z = 148; z <= 159; z++) {
-    for (let x = 0; x < WORLD_W; x++) {
-      const sh = advEdgeSouthSwell(x, z);
+  for (let r = 148; r <= 159; r++) {
+    for (let a = fs.aLo; a <= fs.aHi; a++) {
+      const sh = advEdgeSouthSwell(a, r);
       if (sh <= 0) continue;
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top, z) !== 8) continue;
-      for (let i = 1; i <= sh; i++) setBlockRaw(x, top + i, z, 8);
+      const top = fs.top(a, r);
+      if (fs.get(a, top, r) !== 8) continue;
+      for (let i = 1; i <= sh; i++) fs.put(a, top + i, r, 8);
     }
   }
-  /* b21 仙人掌 2 高(沿用 spec §2, 丘面坐标) + b23/b25 砂岩露头(沿用 spec §5) */
-  for (let x = 6; x < WORLD_W; x += 12) {
-    const t = advEdgeSouthTop(x, 149);
-    if (getBlock(x, t, 149) === 8 && getBlock(x, t + 1, 149) === 0) {
-      setBlockRaw(x, t + 1, 149, B_CACTUS);
-      setBlockRaw(x, t + 2, 149, B_CACTUS);
+  /* b21 仙人掌 2 高(沿用 spec §2, 丘面坐标; 步进起点 6/步长 12 是内容相位,
+  不动——界改 a 域) + b23/b25 砂岩露头(沿用 spec §5) */
+  for (let a = 6; a <= fs.aHi; a += 12) {
+    const t = advEdgeSouthTop(fs, a, 149);
+    if (fs.get(a, t, 149) === 8 && fs.get(a, t + 1, 149) === 0) {
+      fs.put(a, t + 1, 149, B_CACTUS);
+      fs.put(a, t + 2, 149, B_CACTUS);
     }
   }
-  advEdgeSouthOutcrop(52, 151);
-  advEdgeSouthOutcrop(104, 153);
+  advEdgeSouthOutcrop(fs, 52, 151);
+  advEdgeSouthOutcrop(fs, 104, 153);
   /* 沙海零星绿意(修订 2 的远端档): 草丛只落洼地(堆高=0), 低矮树沙面上零星;
-  x 从 1 起(冠层 dx±1 越界守卫在 advEdgeSouthScrub 内) */
-  for (let x = 1; x < WORLD_W - 1; x++) {
-    if (SceneKit.rand(x, 152, 8219) > 0.958) {
-      advEdgeSouthScrub(x, 150 + Math.floor(SceneKit.rand(x, 153, 8220) * 7), 8221);
+  a 从 1 起(冠层 dx±1 守卫语义在 a 域保持, 落位政策在 advEdgeSouthScrub) */
+  for (let a = 1; a <= fs.aHi - 1; a++) {
+    if (fs.rand(a, 152, 8219) > 0.958) {
+      advEdgeSouthScrub(fs, a, 150 + Math.floor(fs.rand(a, 153, 8220) * 7), 8221);
     }
-    const vz = 150 + Math.floor(SceneKit.rand(x, 155, 8222) * 8);
-    if (SceneKit.rand(x, 155, 8223) > 0.955 && advEdgeSouthSwell(x, vz) === 0) {
-      advEdgeSouthDecorate(x, vz, B_GRASS_TUFT);
+    const vz = 150 + Math.floor(fs.rand(a, 155, 8222) * 8);
+    if (fs.rand(a, 155, 8223) > 0.955 && advEdgeSouthSwell(a, vz) === 0) {
+      advEdgeSouthDecorate(fs, a, vz, B_GRASS_TUFT);
     }
   }
 }
 
-function advEdgeSouthBarrier() {/* 未解锁屏障=连绵大沙丘(南 spec §4 + 走查反馈修订 1·
-  2026-11-06): 原沙暴墙柱阵被走查读成「一堵墙」——改沙丘丘原语言: 脊线沿 x 双正弦
+function advEdgeSouthBarrier(fs) {/* 未解锁屏障=连绵大沙丘(南 spec §4 + 走查反馈修订 1·
+  2026-11-06): 原沙暴墙柱阵被走查读成「一堵墙」——改沙丘丘原语言: 脊线沿 a 双正弦
   起伏(4..10 高渐次, 丘非墙), 剖面四段=迎风坡脚(h1 ≥2)→陡升(h2−h1=2)→脊顶(C)→
   背风肩(h4=C−2 缓落接沙海); 砂岩只做脊顶零星露头(非柱芯节奏); 屏障语义不变:
   坡脚级差 ≥2(跳跃 1.42 格翻不过)+陡升级差恒 2(垫脚石即便够到坡脚顶也止步于此),
-  位置 z144..147 与 spec §4 一致; 不可挖/禁放保护判据已落地(advEdgeProtectedAt/
+  位置 b16..19 与 spec §4 一致; 不可挖/禁放保护判据已落地(advEdgeProtectedAt/
   advEdgeProtectedZone, T7 转正); 沙暴动效销项: 不做(C4, 2026-11-06——纯沙丘
-  地形无特效件, 走查通过; 沙丘地形直接作解锁态「沙暴散去」的地形底) */
+  地形无特效件, 走查通过; 沙丘地形直接作解锁态「沙暴散去」的地形底)。
+  〔world-tuning·W1-03〕帧化: 循环界改 a 域、rand 改局部坐标, 剖面算术逐字不动 */
   if (advEdgeOpenDir('south')) return; /* 〔世界边界·T8〕单一开放判据换源:
      强制缝或南随 desert 解锁即不建沙丘 */
-  for (let x = 0; x < WORLD_W; x++) {
-    const C = advEdgeSouthCrest(x);
+  for (let a = fs.aLo; a <= fs.aHi; a++) {
+    const C = advEdgeSouthCrest(a);
     const h1 = Math.max(2, Math.round(C / 2)); /* 迎风坡脚: 级差 ≥2=跳不过 */
     const h2 = Math.min(C, Math.max(h1 + 2, C - 2)); /* 陡升: 级差 ≥2 续障(C ≥ h1+2 恒成立) */
     const h4 = Math.max(1, C - 2); /* 背风肩: 缓落进沙海 */
-    for (const [z, h] of [[144, h1], [145, h2], [146, C], [147, h4]]) {
-      const top = ADV_GROUND + advHeightAt(x, z);
-      if (getBlock(x, top, z) !== 8) continue; /* 只立在带内沙面上 */
-      for (let i = 1; i <= h; i++) setBlockRaw(x, top + i, z, 8);
+    for (const [r, h] of [[144, h1], [145, h2], [146, C], [147, h4]]) {
+      const top = fs.top(a, r);
+      if (fs.get(a, top, r) !== 8) continue; /* 只立在带内沙面上 */
+      for (let i = 1; i <= h; i++) fs.put(a, top + i, r, 8);
     }
     /* 脊顶砂岩零星露头: 脊顶 1~2 块换砂岩(岩石从沙脊里探头, 走查修订「零星点缀」) */
-    if (SceneKit.rand(x, 146, 8224) > 0.93) {
-      const top = ADV_GROUND + advHeightAt(x, 146);
-      if (getBlock(x, top + C, 146) === 8) {
-        setBlockRaw(x, top + C, 146, B_SANDSTONE);
-        if (SceneKit.rand(x, 147, 8225) > 0.5) setBlockRaw(x, top + C - 1, 146, B_SANDSTONE);
+    if (fs.rand(a, 146, 8224) > 0.93) {
+      const top = fs.top(a, 146);
+      if (fs.get(a, top + C, 146) === 8) {
+        fs.put(a, top + C, 146, B_SANDSTONE);
+        if (fs.rand(a, 147, 8225) > 0.5) fs.put(a, top + C - 1, 146, B_SANDSTONE);
       }
     }
   }
 }
 
-function advEdgeSouth() {
-  advEdgeRewrite(0, WORLD_W - 1, 128, 159, advEdgeSouthSurface);
-  advEdgeSouthDress();
-  advEdgeSouthBarrier();
+function advEdgeSouth(fs) {/* 〔world-tuning·W1-03〕帧化: 收南带帧, 带矩形世界域
+  由帧映射(a 域全宽)给出, 不再拿 WORLD_W 当界; 160² 恒等, 大图贴世界南缘 */
+  fs.rewrite(fs.aLo, fs.aHi, 128, 159, advEdgeSouthSurface);
+  advEdgeSouthDress(fs);
+  advEdgeSouthBarrier(fs);
 }
 
 /* ---------- 西带·沼泽(x∈[0,32), 7 patch 序, 西 spec §2/§4/§5) ---------- */
@@ -1932,7 +2016,8 @@ function advBuildEdgeBands() {/* 边界带总装(确定性): 建场序挂结构�
   清单(advTreeSpots 纯函数)不受影响, 少数树落进带内=可接受的过渡杂木;
   北→南→西→东后写者赢, 末尾四角 post-pass 收口(相邻生态角区握手+角区安检) */
   advEdgeNorth();
-  advEdgeSouth();
+  advEdgeSouth(advEdgeFrame('south')); /* 〔world-tuning·W1-03〕南向建帧(每向一次,
+     不进逐格循环); 北/西/东/四角调用零改动, 接帧随 W1-04~06 */
   advEdgeWest();
   advEdgeEast();
   advEdgeCorners(); /* 〔边界转正·T7〕四角交接(第 5 员工): 见四角段头注 */
@@ -3953,6 +4038,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_EDGE_NIGHT_POOL, advEdgeThemeAt, advEdgeNightPoolAt, /* 〔世界边界·T11〕过渡带主题夜怪判据 */
     advEdgeNorthMountainH, advEdgeSouthCrest, ADV_EDGE_HOME_SKY, /* T7/T9 测试消费(找山体/沙丘屏障列) */
     advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
+    advEdgeFrame, /* W1-03 带帧(南向已接线; 北/西/东映射同体, W1-04~06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,
     advChestCapacity, advCountChestEdits, advChestPut, advChestTake,

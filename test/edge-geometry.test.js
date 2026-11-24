@@ -148,3 +148,126 @@ test('W1-02 advEdgeProtectedDir(320²): 新边缘命中随重锚(滞留时全部
   assert.strictEqual(w.run('advEdgeProtectedDir(WORLD_W / 2, ADV_GROUND, 150)'), null,
       '新腹地 → null(滞留时 desert 桶误判由 At 承担)');
 });
+
+/* ============ W1-03 南带帧: B1 地表行 + 南带等价 ============
+   带等价装具(架构 §2.8): 两尺寸各一独立 vm, 只跑 advBaseTerrain +
+   advBuildEdgeBands(纯带建场, 不拿全图去套); 高度场桩平(隔离世界坐标高度场,
+   T-W1c 内容高度场改造后去桩重跑全地形版); 四角 post-pass 桩空(角区归
+   W1-06/W1-07 收口, 本段只证四带); 大图侧 POI 引用预演平移(ADV_MEADOW /
+   ADV_NESTS[3] 各 +o, 模拟 T-W1c 内容表平移——POI 引用用世界坐标比较, 平移后
+   带建场函数零改动自动跟随)。花田豁免圈(advEdgeKeep)是内容锚定的核 POI:
+   平移后大图带区无豁免足迹, 与 160² 的带内豁免格本就「新带更干净」(架构 §4.5
+   属预期)——比较时把豁免圈影响列整体排除(查询两侧 advEdgeKeep, 列级跳过)。
+   比较对象=带局部坐标下的整列方块(逐 y): 南带 small(a, ·, 128+r) ↔
+   big(a+o, ·, D−32+r)。 */
+
+function bandPair(size, open) {
+  const mk = (sz, shift) => {
+    const w = mkSizedWorld({size: sz});
+    const off = (sz - 160) / 2;
+    w.run('advSetEdgeBarriersHidden(' + open + ')'); /* true=强制全开(调试缝唯一写入口) */
+    w.run('advHeightAt = function() { return 0; };'); /* 高度场桩平 */
+    w.run('advEdgeCorners = function() {};'); /* 四角桩空: 本段只证四带 */
+    if (shift) {
+      w.run('ADV_MEADOW.cx += ' + off + '; ADV_MEADOW.cz += ' + off + ';');
+      w.run('ADV_NESTS[3].x += ' + off + '; ADV_NESTS[3].z += ' + off + ';');
+    }
+    w.run('world.clear(); advBaseTerrain(); advBuildEdgeBands();');
+    return {w, cells: w.cells(), W: w.W, D: w.D, H: w.H};
+  };
+  return {small: mk(160, false), big: mk(size, true), o: (size - 160) / 2};
+}
+
+/* 带局部逐列比较(宿主域 Buffer 直比, conventions §7.1-1): mismatches 收前 3 处
+   (坐标+两侧值)进断言消息; keepColumn(list) 为豁免排除集(列键 'a,r') */
+function compareBand(pair, region, keepCol) {
+  const {small, big, o} = pair;
+  const idxOf = (world, x, y, z) => (y * world.D + z) * world.W + x;
+  const mismatches = [];
+  let compared = 0;
+  for (let r = region.rLo; r <= region.rHi; r++) {
+    for (let a = region.aLo; a <= region.aHi; a++) {
+      if (keepCol && keepCol.has(a + ',' + r)) continue;
+      const sz = region.smallZ(a, r);
+      const bx = a + o;
+      const bz = region.bigZ(a, r);
+      for (let y = 0; y < small.H; y++) {
+        compared++;
+        const sv = small.cells[idxOf(small, a, y, sz)];
+        const bv = big.cells[idxOf(big, bx, y, bz)];
+        if (sv !== bv) {
+          if (mismatches.length < 3) {
+            mismatches.push('a=' + a + ' r=' + r + ' y=' + y + ' small=' + sv + ' big=' + bv +
+                ' (small@' + a + ',' + sz + ' big@' + bx + ',' + bz + ')');
+          }
+          break; /* 一列一证即可, 断言消息不必穷举 */
+        }
+      }
+    }
+  }
+  return {compared, mismatches};
+}
+
+for (const open of [false, true]) {
+  const state = open ? '强制全开' : '全锁';
+  test('W1-03 南带等价(320², ' + state + '): 带局部坐标逐列逐 y 与 160² 同构(纯带建场)', () => {
+    const pair = bandPair(320, open);
+    /* 排除集(裁决 2026-11-24 W1-03): ①花田豁免圈影响列(两侧任一命中, 查询
+        advEdgeKeep); ②他带全幅足印列——西带改写全幅 x∈[0..west.x2](small 南带
+        行 a∈[0,31]); ③东栅栏全幅列**两侧各查**: small 栅栏列 a=fenceX(157),
+        大图栅栏在 W1-04 落地前仍写绝对 x=157 → 带局部 a=157−o(实测 77 渗漏
+        比较域; W1-04 重锚后大图栅栏列 a=237 出域, 本式自动收缩不误排)——
+        跨带交互不是南带建场逻辑, 其行为由 160² 快照锁与 W1-06/W1-07 角区检查
+        兜底; 数值从两侧几何权威现查, 不抄字面量副本 */
+    const small = pair.small.w;
+    const westX2 = small.run('ADV_EDGE_GEOM.west.rect.x2');
+    const keep = new Set();
+    /* 栅栏列双候选: 大图栅栏「建场」在 W1-04 前仍写绝对 x=157(几何权威
+       fenceX=317 已先行重锚——票面要求 9 的窗口期语义), 故 a=157−o=77 与
+       a=fenceX−o=237 都是候选, 落在比较域内才排; W1-04 重锚后 77 不再渗漏,
+       仍被排除(少比一列, W1-07 全矩阵回补), 测试跨卡稳定 */
+    const fenceCols = [157 - pair.o, small.run('ADV_EDGE_GEOM.east.fenceX'),
+      pair.big.w.run('ADV_EDGE_GEOM.east.fenceX') - pair.o];
+    for (const fc of fenceCols) {
+      if (fc >= 0 && fc <= 159) {
+        for (let r = 0; r < 32; r++) keep.add(fc + ',' + r);
+      }
+    }
+    for (let r = 0; r < 32; r++) {
+      for (let a = 0; a < 160; a++) {
+        if (a <= westX2) {
+          keep.add(a + ',' + r); /* 西带全幅足印列入集(compareBand 只认集合) */
+          continue;
+        }
+        if (keep.has(a + ',' + r)) continue;
+        const kSmall = small.run('advEdgeKeep(' + a + ',' + (128 + r) + ')');
+        const kBig = pair.big.w.run('advEdgeKeep(' + (a + pair.o) + ',' + (pair.big.D - 32 + r) + ')');
+        if (kSmall || kBig) keep.add(a + ',' + r);
+      }
+    }
+    const got = compareBand(pair, {
+      aLo: 0, aHi: 159, rLo: 0, rHi: 31,
+      smallZ: (a, r) => 128 + r,
+      bigZ: (a, r) => pair.big.D - 32 + r,
+    }, keep);
+    assert.strictEqual(got.mismatches.length, 0,
+        '南带 ' + state + ' 320² 与 160² 带局部同构失配 ' + got.mismatches.length +
+        ' 处(比较列 ' + got.compared + ', 排除列 ' + keep.size + '): ' + got.mismatches.join(' | '));
+  });
+}
+
+for (const S of [320, 480]) {
+  test('W1-03 B1 新南缘地表(' + S + '²): 全图建场后列顶块(S/2, S−3) === 8 沙(滞留红=草皮 1)', () => {
+    const w = mkSizedWorld({size: S});
+    w.build('home');
+    assert.strictEqual(w.topBlock(S / 2, S - 3), 8,
+        '新南缘列顶=南带沙(BUG-1 空草地传送的地表证据; 滞留时带留在旧 128 区)');
+    assert.deepStrictEqual(w.oob(), [], S + '² home 建场越界写哨兵零命中');
+  });
+}
+
+test('W1-03 160² 回归: B1 现值锁定 — 列顶块(80, 157) === 8(绿→绿, 审计附录 A.5 同点)', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  assert.strictEqual(w.topBlock(80, 157), 8, '160² (80,157) 列顶=沙(南带沙行 b29)');
+});
