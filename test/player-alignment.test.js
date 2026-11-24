@@ -6,7 +6,7 @@
    WT-PLAYER-SPRINT, spec §5.7); 疾跑/步行比钉 MC 档 1.30(spec §2.4.4,
    断言比值不抄绝对值——两绝对值各自独立钉, 比值是设计档位锚)。
    偏离三项与重力缺口维持现仓值是 PO 定案(spec §5.5.2): jump/gravity/
-   flyVert/fallCap 与 GLIDE.deployHeight 自洽锚(config.js:76)取改前实跑值
+   flyVert/fallCap 与 GLIDE.deployHeight 自洽锚(config.js GLIDE 表)取改前实跑值
    逐字钉死——回退规则(spec §2.4.3)动四项时这组钉保证四偏离项不被连带。
    装载: vm context 单装 config.js(IS_TOUCH 为其内部 IIFE, Node 下走
    catch 分支), 数值表纯数据零引擎依赖。 */

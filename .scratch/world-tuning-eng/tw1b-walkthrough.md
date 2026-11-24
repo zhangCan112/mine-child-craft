@@ -8,7 +8,7 @@
 ## ① 夜间逃跑余量(玩家 vs 最快地面怪)
 
 最快地面怪(非 fly,js/mob-registry.js 全表实查):苦力怕 `creeper` speed 3.1(js/mob-registry.js:136);
-次高为蜘蛛/洞穴蜘蛛/鸡骑士 3.0。飞行怪最快末影龙 4.4、凋灵 3.8、幻翼 3.5、恼鬼 3.4、恶魂 3.2(spec §2.4.5 同口径)。
+次高 3.0 档共六名:骷髅蜘蛛骑士 / 凋灵骷髅蜘蛛骑士 / 蜘蛛 / 洞穴蜘蛛 / 末影人 / 嘎枝(js/mob-registry.js 全表程序实查:非 fly 且 speed===3, :66 / :70 / :73 / :75 / :106 / :138)。飞行怪最快末影龙 4.4、凋灵 3.8、幻翼 3.5、恼鬼 3.4、恶魂 3.2(spec §2.4.5 同口径)。
 
 | 口径 | 改前(5.0 / 8.5) | 改后(4.317 / 5.612) | 变化 |
 |---|---|---|---|
@@ -41,6 +41,11 @@
 - 索敌 = 实走距离搜索(Mobs.walkDist,js/modes/adventure.js:1545-1553),追击半径 ADV_NEST_AGGRO_R;无追击段独立加速逻辑(git grep "speedMult|spdMult" js/ 全量实查,注入点仅上述三处)。
 
 推论:玩家改速后与怪的相对速度直接收窄(见①),**没有**「怪追击时加速补偿」兜底;夜间逃跑余量即上表数值。
+
+## 引用 PLAYER 的测试文件留痕(票面源码挂靠点:以实查为准并在本票留痕)
+
+改前 7 文件(`git grep -l "PLAYER\." -- test/`,基点 54e52dd):adventure-core / adventure-mode / combat-kit / held-item / math-build-world / updraft-core / voxel;
+本票新增 `test/player-alignment.test.js`,现共 **8** 文件(改后实查,2026-11-24)。
 
 ## 红测试与自证
 
