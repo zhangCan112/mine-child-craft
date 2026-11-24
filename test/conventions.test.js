@@ -130,6 +130,9 @@ test('规范: 文档指针零死链 — docs/ 引用与 md 相对链接必须指
    文件都不在本断言扫描范围, 本断言只管模式层 js/modes/*.js(玩家状态的
    消费方): 传送/出生一律 ModeKit.spawn, 飞行态一律 setFly, 滑翔态读写一律
    setGliderEquipped / isGliding(voxel.js)。
+   扫描面扩项(T-W2 W2-00, 蓝本 §5.3): js/demo-*.js 原型 demo 宿主与子项 —
+   demo 不在 js/modes/ 但同样是玩家状态的消费方(传送走 ModeKit.spawn, 不变量
+   I12), 规则同源不另抄一份正则, 只扩扫描面不动判据。
    正则的 (?<!\.) 排除属性访问: m.yaw/T.onGround 是怪物/载具字段, 不是玩家
    绑定(arena.js m.yaw 判例); 正则曾对全仓 js/ 预检, modes 目录零误报命中。 */
 test('规范: 模式文件零直写玩家六绑定与滑翔旗标 — 传送/出生走 ModeKit.spawn, 飞行态走 setFly, 滑翔态走 setGliderEquipped/isGliding', () => {
@@ -138,7 +141,8 @@ test('规范: 模式文件零直写玩家六绑定与滑翔旗标 — 传送/出
     ['成员直写', /(?<!\.)\b(pos|vel)\.(?:x|y|z)\s*(?:\+=|-=|\*=|\/=|=)(?!=)/],
     ['鸭子 set 直调', /(?<!\.)\b(pos|vel)\.set\(/],
   ];
-  const modeFiles = jsModules.filter((p) => rel(p).startsWith('js/modes/'));
+  const modeFiles = jsModules.filter((p) =>
+    rel(p).startsWith('js/modes/') || /^js\/demo-/.test(rel(p)));
   assert.ok(modeFiles.length >= 7, 'js/modes 应至少 7 个模式文件 — 扫描空集 = 守门静默失效');
   for (const p of modeFiles) {
     fs.readFileSync(p, 'utf8').split('\n').forEach((line, i) => {
