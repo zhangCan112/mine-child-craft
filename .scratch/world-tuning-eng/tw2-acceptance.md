@@ -121,6 +121,23 @@
 - 经理核验记录(CP-1): 全量 2748/2747/0/1 与 lint 零错独立复跑一致; 五件 demo 测试 51 项全过; 零改动
   13 件对 c2f92ec 与 merge-base 62a1fff 双向 diff 空; 本票自身改动 19 文件(+2250 −8); initDone 守卫
   「无参数路径只调一次」的口径经理独立核属实; conventions.test.js 仅扩扫描面判据未动。
+
+## W2-03 chrome 落位(编制恢复: 红方主出红测试, implement-engineer 施工)
+
+断点: 红测试已落并跑红, 待派绿。
+- 开工前合并 feat/world-tuning tip afa2c66(c537040, 自动合并无冲突, 经理预判一致)。
+- 红: test/demo-host-chrome.test.js 7 条全红, 红因全部 AssertionError 形态(解析器「解析不出声明/选择器块」
+  走 assert.fail; 行为断言 面板/[ ]/setter 缺席)——零装具炸。自证子断言先行(合成 css 坏例: 动作条
+  main 120px 压书签条 / 档位行 940px 压 ⏸ / 挖 right 或行高解析即抛 / 左下锚块必红), 不依赖实现到位。
+- 裁量如实记录(订正版蓝本之外的两条, 写进派令与回执): ① PerfKit HUD 尺寸内容驱动不可解析, 几何锁走
+  锚定判据(js/perf-kit.js 源文本解析 fixed+bottom:0+left:0; demo css 声明块不落左下锚, 断言函数对合成
+  左下锚块必红)——蓝本 §6.6 断言面把它列进「两两不相交」, 纸面判据从矩形相交降为锚定分离, 原因是 HUD
+  宽高不可解析(硬编码高度违反「不许静默回退」); ② #touchDown 不入矩形表(照 §6.6 断言面原文; 它 right
+  100 bottom 96, 比跳跃更靠左, 纵向与三行远离, 不加无碍)。
+- 待绿实现面: css/demo-host.css(三行版式 top 14/行距 6/行高 52·22·46、宽预算 744/600/792、视觉值族、
+  占位态、按下态、面板、行内滚动、z 18)+ js/demo-host.js(#demoPanel 标题/继续/退出、onMenu 开面板、
+  update 锁内收、demoSetTouchPlaying 单一 setter 与触屏进场、onKey [ ]、.demo-bookmarks 空容器、
+  .demo-aux 挂载点)。红测试头注释里有 css 选择器契约(实现按此命名)。
 - 偏离 1(WT_DEMO_SRC 清单化)与偏离 2(响亮失败退回正常启动)经理判为接缝内补全, 蓝本文档同步
   (§1.7 E2/§2.3/§2.5/§3.9/§5.3 加 fake-dom 行)由经理转 architect 在 T-W2a 架构轮出替换原文——本票不改蓝本。
   今后约束两条: 蓝本 §5.3 清单之外的既有文件要动先报经理; §3.9 冻结表之外的主线侧全局名不新增。
