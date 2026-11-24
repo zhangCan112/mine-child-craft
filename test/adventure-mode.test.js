@@ -5243,6 +5243,27 @@ test('T7 转正 文案: advMineHardText 分向命中非空+两两不同, 普通�
   AdventureMode.cleanup();
 });
 
+test('W1-02 话术逐值锁(160²): advMineHardText 四向屏障文案逐字节不变(R8 文案骨架不动; 分向判据改派生后此锁兜底)', () => {
+  mem.clear();
+  freshInit();
+  const topY = (x, z) => AdventureCore.ADV_GROUND + AdventureCore.advHeightAt(x, z);
+  let nCol = null;
+  for (let x = 0; x < 40 && !nCol; x++) {
+    for (let z = 0; z < 24 && !nCol; z++) {
+      if (AdventureCore.advEdgeNorthMountainH(x, z) >= 2) nCol = [x, topY(x, z), z];
+    }
+  }
+  assert.strictEqual(A.advMineHardText(api.B_SNOW, nCol[0], nCol[1], nCol[2]),
+      '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！', '北向文案逐值');
+  assert.strictEqual(A.advMineHardText(api.B_SANDSTONE, 80, topY(80, 145), 145),
+      '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！', '南向文案逐值');
+  assert.strictEqual(A.advMineHardText(api.B_WATER, 15, topY(15, 80), 80),
+      '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！', '西向文案逐值');
+  assert.strictEqual(A.advMineHardText(5, 157, topY(157, 81) + 1, 81),
+      '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！', '东向文案逐值(T-SEAM-02 视觉 spec §B.4 定稿)');
+  AdventureMode.cleanup();
+});
+
 test('T7 转正 P5: 静止玩家 120 帧 — setSkyBase 调用 ≤2(首帧写一次), 腹地旁路+量化键 memo 生效', () => {
   mem.clear();
   freshInit();
