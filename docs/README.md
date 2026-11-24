@@ -28,7 +28,7 @@
 - **指挥官**：[robot-program-design.md](robot-program-design.md)（编程解谜训练营，设计候选待拍板）
 - **模式与装配**：[mode-switch-unification-design.md](mode-switch-unification-design.md) · [camp-core-unification-design.md](camp-core-unification-design.md) · [camp-kit-unification-design.md](camp-kit-unification-design.md) · [mob-registry-unification-design.md](mob-registry-unification-design.md) · [player-state-seam-design.md](player-state-seam-design.md) · [dev-mode-design.md](dev-mode-design.md) · [showroom-design.md](showroom-design.md)
 - **滑翔翼**：UI 设计定稿：[design/glider-ui-spec.md](design/glider-ui-spec.md)（HUD 装备条第五槽/装备页纸娃娃/像素图标/背部翼观感/音效与相机意见，2026-11-15 定稿；**UI 部分唯一权威**，glider-spec 的 UI 内容以它为准）；决策集 ADR 0012–0016（见上方 ADR 行）
-- **方块比例精致化 × 地图扩容（world-tuning）**：原型 demo ① 视觉定稿：[design/world-tuning-demo-ratio-visual-spec.md](design/world-tuning-demo-ratio-visual-spec.md)（三档视觉定义 / 样例场景与精修清单 / 档二细件与档三细格规格 / 受控变量表与对比呈现 / PO 走查与拍板记录表；demo 家族通用约定 §7.5 · 表 SLOT §9.1 · 表 WA §9.2，2026-11-24 定稿；**demo ① 的唯一视觉权威**，T-W2 的硬闸）；spec / 票图 / 深化审计见下方「方块比例精致化 × 地图扩容」行
+- **方块比例精致化 × 地图扩容（world-tuning）**：原型 demo ① 视觉定稿：[design/world-tuning-demo-ratio-visual-spec.md](design/world-tuning-demo-ratio-visual-spec.md)（三档视觉定义 / 样例场景与精修清单 / 档二细件与档三细格规格 / 受控变量表与对比呈现 / PO 走查与拍板记录表；demo 家族通用约定 §7.5 · 表 SLOT §9.1 · 表 WA §9.2，2026-11-24 定稿；**demo ① 的唯一视觉权威**，T-W2 的硬闸）；**玩家数值对齐复验口径（U10 + U2）**：design/world-tuning-player-alignment-visual-spec.md（对齐后的观感规格表 FR-1…FR-6 / PO 复验口径 K-1·K-2 与复验场景清单 §4.3——取代 U9 §7.10 草案 / 回退粒度对照 §4.7 / 走查记录表 §6，2026-11-24 定稿；**T-W1b PO 复验子边的口径权威**）；spec / 票图 / 深化审计见下方「方块比例精致化 × 地图扩容」行
 
 ### 调研参考（-research，长期有效）
 
