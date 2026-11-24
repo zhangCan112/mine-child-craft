@@ -59,6 +59,53 @@
   I7); ⑤ DemoUrl 全程字符串级操作不做 encode/decode 往返(未知参数字节保真, I5)。
 - 测试: npm test 全量 2733 tests / 2732 pass / 0 fail / 1 skip(T7 门控); npm run lint 零错误。
 
+## W2-02 子弹(原子卡: 入口与隔离同一提交)
+
+断点(限流退避后续): 红方完成, 实现未写。
+- 红测试已落: test/demo-host.test.js(T1/T2/T4/T5 共 9 条)与 test/demo-host-isolation.test.js(T3 + 有牙自证);
+  装具 test/helpers/demo-boot.js 已落(带参全链引导: 录制型 replace/fetch、script/link 可触发、codeOverrides
+  换源、定时器桩、localStorage 外部注入、probe 摊平)。
+- 红基线实跑: 14 tests / 0 pass / 14 fail — T1 红因 = AssertionError「注入恰一个 script: 实得 0」(真断言红,
+  蓝本 §6.3 预期); 其余用例红因 = 宿主文件缺席的装具炸(TypeError injected[0] undefined), 如实标非断言红。
+- 装具面补齐三件(消费方是全链既有代码, 缺面按 MDN/实踩补): canvas 的 getContext/toDataURL(world.js 天体纹理)、
+  document.querySelector(All) 空结果面(button-icons 初始化路径)、mkEl 补 childNodes 只读面(fake-dom §7.2 缺面
+  按 MDN 补, 与 children 同源同视图, js/button-icons.js 既有遍历消费)。
+- 待写实现: js/config.js(WT_DEMO/WT_DEMO_SRC)· js/sync.js(判定行 || WT_DEMO)· js/main.js(bootOverride +
+  init else + 文件尾装载器)· js/demo-host.js · js/demo-selftest-item.js · css/demo-host.css。
+
+## W2-02 对账(提交见下; 原子卡: 入口缝与隔离同一提交)
+
+- 实现落盘: js/config.js(WT_DEMO 正则解析同 DEV/WT_SIZE 防御式; WT_DEMO_SRC = 逗号分隔装载清单)·
+  js/sync.js(判定行加 || WT_DEMO 析取项 + 头注释并轨一句)· js/main.js(bootOverride/initDone 守卫/init 两行
+  进 else/文件尾装载器按清单序注入)· js/demo-host.js(DemoHost/DemoMode/demoBoot/chrome 渲染/两型切换执行)·
+  js/demo-selftest-item.js(wtSelftest=1 才装载, IIFE 零顶层名)· css/demo-host.css(最小样式, z 18)。
+- 绿: test/demo-host.test.js 9 条 + test/demo-host-isolation.test.js 2 条(含两会话逐字节钉测与删析取项的
+  有牙自证)+ 既有三件主锁全绿; 全量 2748 tests / 2747 pass / 0 fail / 1 skip(T7 门控); npm run lint 零错误。
+- 变异自证四处, 每处还原前必红且红因 AssertionError: ① 删 js/sync.js 判定行析取项 → T3「demo 会话零 /id」
+  红且自证「变异应实际生效」红; ② init() 两行启动语句移出 else → T2「switchMode 零调用」红; ③ WT_DEMO 恒
+  false → T1「注入恰三条」红(连带 12 条); ④ chrome 占位按钮不写 disabled → T4「占位按钮不可点」红。
+- **对蓝本的偏离(逐条列报)**: ① WT_DEMO_SRC 的值由单路径 'js/demo-host.js' 改为逗号分隔清单
+  'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js' — 理由: 入口脚本顶层消费 core 的全局名,
+  经典脚本装载序即依赖序, core/registry 必须先于入口求值, 而它们不在 index.html(红线)、独立入口页已否决
+  (蓝本 §2.1 手法 A)、动态注入无法保证「伴生先于入口的 onload」(网络竞态); 清单语义仍收在 WT_DEMO_SRC
+  单一常量内(config 参数读取单一出口不变), Z3 豁免仍是 WT_DEMO_SRC 定义行一行, 文件清单/命名零变化。
+  蓝本 §2.3 的装载器形态按此放大为循环注入 + init 重入守卫(initDone)。② 响亮失败的语义补全: demoBoot 在
+  WT_DEV_SYNC !== true 时报红 + 退回正常启动(switchMode('arena') + showPage('main'))— 蓝本 §4.2 只写「拒绝
+  进入…不建 chrome 不进子项」, 未写退回形态; 不退回会落无模式空页, 退回是更安全的读法, 已在 T3 自证断言。
+- 接缝内裁定: ① 即时型的当前档跟踪 = 会话内覆盖面(demoInstantTier, 与 plan 的 state.params 同源合成) —
+  即时型不重载不改 URL, 判档与渲染统一走 demoEffectiveParams; ② 判档缺省回落基线(URL 无值的接入槽停
+  基线, G10), 渲染与 requestTier 同语义, 保证即时型 from/回滚 from 是真实档; ③ 装具 mkEl 补 childNodes
+  只读面(fake-dom §7.2 缺面按 MDN 补, 与 children 同源; js/button-icons.js 既有遍历消费); 装具 canvas 桩
+  (getContext/toDataURL)与 document.querySelector(All) 空结果面(全链既有代码的消费面); ④ Z 系锁的 css
+  扫描面收窄为「既有 css」(排除文件名 demo- 开头的文件 — 蓝本 §6.2 Z4 原文口径「既有 css(style/touch)」,
+  demo 样式只住 css/demo-*.css); ⑤ config.js 与 main.js 注释零 demo 路径字面量/零 demo 顶层名(Z2/Z3 执法,
+  提法改「宿主入口/宿主启动接管函数」)。
+- 守门有效性实证: Z3 在全量跑时抓到 main.js bootOverride 注释里的裸路径、Z2 抓到 css 注释里的 demoBoot
+  提及、Z4 抓到 demo css 进了「既有 css」清单 — 三处均为本卡手滑, 当场修正。
+- 无参数路径零变化: index.html、js/mode-registry.js、js/world.js、js/input.js、js/mode-kit.js、js/perf-kit.js、
+  js/quality-core.js、js/camera-rig.js、css/style.css、css/touch.css、test/boot.test.js、test/world-rings.test.js、
+  server.js 的 diff 均为空(git status 实核); 三个入口文件的 diff 只落在蓝本 §2.3/§5.3 列出的位置。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)

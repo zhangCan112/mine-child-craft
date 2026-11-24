@@ -34,7 +34,10 @@ function walk(dir, ext) {
   return out;
 }
 const jsFiles = walk(path.join(ROOT, 'js'), '.js');
-const cssFiles = walk(path.join(ROOT, 'css'), '.css');
+const allCssFiles = walk(path.join(ROOT, 'css'), '.css');
+const cssFiles = allCssFiles.filter((p) => !path.basename(p).startsWith('demo-')); /* 既有 css —
+  demo 家族样式只住 css/demo-*.css(它由宿主启动注入, 不在既有 css 的「零 demo 类名」
+  判据内; 蓝本 §6.2 Z4 原文「既有 css(css/style.css、css/touch.css)」) */
 const demoJsFiles = jsFiles.filter((p) => path.basename(p).startsWith('demo-'));
 const mainlineJsFiles = jsFiles.filter((p) => !path.basename(p).startsWith('demo-'));
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

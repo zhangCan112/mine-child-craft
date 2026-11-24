@@ -1,0 +1,94 @@
+/* demo 宿主 chrome(T-W2, 开发专属; 版式与视觉语言权威 = U9 定稿 §7.7)
+   只由宿主启动接管函数注入(无参数路径零加载); 拍板后随宿主清理或转正。
+   z-index 18: 高于触控件 14 / fade 15 / hotbar 16, 低于 #overlay 20。 */
+
+#demoChrome {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#demoChrome .demo-row {
+  pointer-events: auto;
+  max-width: min(960px, 100vw - 28px);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+#demoChrome .demo-tiers {
+  display: flex;
+  gap: 12px;
+  height: 52px;
+}
+
+#demoChrome .demo-slot {
+  display: flex;
+  align-items: stretch;
+}
+
+#demoChrome .demo-slot button {
+  min-width: 96px;
+  padding: 0 16px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#demoChrome .demo-slot button:active {
+  transform: translateY(1px); /* 按下态整钮下沉 1px(U9 §7.7) */
+}
+
+/* 「未接入」占位态: 虚线框、灰字、不可点(U9 §7.5 G1 / §7.7) */
+#demoChrome .demo-slot-off button {
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 22%);
+  color: rgb(255 255 255 / 55%);
+  cursor: default;
+}
+
+/* 当前档高亮: 绿底绿边(U9 §7.7 选中态) */
+#demoChrome .demo-seg-cur {
+  background: rgb(124 252 0 / 35%);
+  border-color: rgb(124 252 0 / 80%);
+}
+
+#demoCaption {
+  height: 22px;
+  line-height: 22px;
+  font-size: 15px;
+  color: #fff;
+  text-align: center;
+}
+
+#demoStatus {
+  height: 22px;
+  line-height: 22px;
+  font-size: 15px;
+  color: #ffb040;
+  text-align: center;
+}
+
+/* 响亮失败(判定面被改坏时第一屏可见; 不是防线 — 见 demoBoot 注释) */
+#demoBlocked {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  padding: 10px 18px;
+  border: 2px solid rgb(255 176 64 / 60%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 60%);
+  color: #ffb040;
+  font-size: 15px;
+}

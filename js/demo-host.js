@@ -1,0 +1,293 @@
+'use strict';
+/* ============================================================
+   DemoHost — 应用层(原型 demo 宿主的 THREE/DOM 装配, 开发专属)
+   一句话职责: 接管启动(经 main.js 的 bootOverride)并装配 demo 家族的
+   通用 chrome — 档位条三槽、「未接入」占位、第 2 行一句话、状态行;
+   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换、重载型带档与
+   站位重载(URL 是唯一载体)、失败回滚; 提供「把一个子项挂进来」与
+   「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
+   本文件只执行不决策。
+   interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
+     fixedTiers?), requestTier(slotId, tierId), exit()} · DemoMode(mkMode
+     门面, id='demo', chrome.score='none', touch=[]) · demoBoot(启动接管,
+     赋给 main.js 的 bootOverride) · 内部: demoRenderTiers/demoRenderCaption/
+     demoSetStatus/demoBuildChrome/demoRunInstant/demoRunReload
+   依赖(均经全局名, 调用期解析; 本文件由 main.js 装载器按清单末项注入,
+     执行时 js/demo-host-core.js 与 js/demo-record-registry.js 已先求值,
+     main.js 已就绪): js/demo-host-core.js 的 DEMO_SLOTS/DemoTiers/DemoUrl ·
+     js/config.js 的 WT_DEV_SYNC(响亮失败核) · js/main.js 的 bootOverride/
+     overlay/init · js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) ·
+     js/world.js 的 loadScene · js/audio.js 的 AudioMixer · js/input.js 的
+     touchPlaying(W2-03 起单一 setter)
+   可测性声明: THREE/DOM 装配, 由 test/demo-host.test.js 经 test/helpers/
+     demo-boot.js(vm 全链引导)覆盖; 不进 index.html 默认装载序
+   ============================================================ */
+/* 契约: 蓝本 .scratch/world-tuning-eng/arch-tw2-demo-host.md §2/§3(名字与
+   签名冻结); 槽名与占位文案逐字对 U9 定稿 §7.5 G1。红线: 本文件不写任何
+   持久存储、零存档网络面 — 隔离判据面只在 js/sync.js 的 WT_DEV_SYNC。
+   顶层名一律 demo 前缀(经典脚本共享词法环境, 前缀即命名空间 — 不变量 I9,
+   由 test/demo-entry.test.js 的 Z2 执法)。 */
+
+/* ---------- 宿主会话状态(顶层 let — 本文件是唯一写面; 经典脚本惯例) ---------- */
+
+const demoTiersRegistry = DemoTiers.mk(); /* 登记簿单例(纯核心的运行期形态) */
+const demoItems = Object.create(null); /* slotId → item(mountItem 登记) */
+const demoSlotEls = Object.create(null); /* slotId → 槽 DOM(建 chrome 时存引用) */
+const demoInstantTier = Object.create(null); /* slotId → 会话内即时型切换后的当前档 —
+  即时型不重载不改 URL, 当前档的会话内覆盖(重载会话天然重置); 判档统一走
+  demoEffectiveParams(URL 参数叠覆盖), 与 plan 的 state.params 同源 */
+let demoStarted = false; /* demoBoot 已跑(mountItem 时序无关性的第二形态判据) */
+let demoBusy = false; /* 切换进行中(不变量 I7; 与 I11 的触屏面在 W2-03 汇) */
+let demoCurrentItem = ''; /* 当前主变量(wtItem 缺省 = 空壳, WA-D4) */
+
+/* 判档与归一的统一参数面: 入口参数叠上会话内即时型覆盖 */
+function demoEffectiveParams() {
+  const p = DemoUrl.parse(location.search);
+  for (const slot of DEMO_SLOTS) {
+    if (slot.id in demoInstantTier) p[slot.param] = demoInstantTier[slot.id];
+  }
+  return p;
+}
+
+/* ---------- 渲染 ---------- */
+
+function demoSetStatus(text) {
+  const el = document.getElementById('demoStatus');
+  if (el) el.textContent = text;
+}
+
+function demoRenderCaption(slotId) {
+  const cap = document.getElementById('demoCaption');
+  if (!cap) return;
+  const target = slotId || demoCurrentItem;
+  const p = target ? demoTiersRegistry.get(target) : null;
+  if (!p) {
+    cap.textContent = '';
+    return;
+  }
+  const cur = demoTiersRegistry.current(target, demoEffectiveParams());
+  cap.textContent = (cur && typeof p.note === 'function') ? String(p.note(cur)) : '';
+}
+
+function demoRenderTiers() {
+  const params = demoEffectiveParams();
+  for (const slot of DEMO_SLOTS) {
+    const slotEl = demoSlotEls[slot.id];
+    if (!slotEl) continue;
+    while (slotEl.children.length) slotEl.removeChild(slotEl.children[0]); /* 清空重建, 不用 innerHTML */
+    const p = demoTiersRegistry.get(slot.id);
+    if (!p) {
+      /* 「未接入」占位: 整槽虚线框灰字不可点, 不参与 [ ] 快捷键(蓝本 §3.4) */
+      slotEl.classList.add('demo-slot-off');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = true;
+      btn.textContent = '未接入';
+      slotEl.appendChild(btn);
+      continue;
+    }
+    slotEl.classList.remove('demo-slot-off');
+    /* 当前档: URL 参数(叠会话内即时覆盖); URL 无值时回落基线档(G10:
+       非主变量槽停基线; 首次注册同样停在基线) */
+    const cur = demoTiersRegistry.current(slot.id, params) || p.baseline;
+    for (const t of demoTiersRegistry.tiers(slot.id)) {
+      const seg = document.createElement('button');
+      seg.type = 'button';
+      seg.dataset.tier = t.id;
+      seg.textContent = t.label;
+      if (t.id === cur) seg.classList.add('demo-seg-cur');
+      seg.onclick = () => DemoHost.requestTier(slot.id, t.id);
+      slotEl.appendChild(seg);
+    }
+  }
+}
+
+function demoBuildChrome() {
+  const root = document.createElement('div');
+  root.id = 'demoChrome';
+  const rowTiers = document.createElement('div');
+  rowTiers.className = 'demo-row demo-tiers';
+  for (const slot of DEMO_SLOTS) {
+    const slotEl = document.createElement('div');
+    slotEl.className = 'demo-slot';
+    slotEl.dataset.slot = slot.id;
+    rowTiers.appendChild(slotEl);
+    demoSlotEls[slot.id] = slotEl;
+  }
+  const caption = document.createElement('div');
+  caption.id = 'demoCaption';
+  const status = document.createElement('div');
+  status.id = 'demoStatus';
+  root.appendChild(rowTiers);
+  root.appendChild(caption);
+  root.appendChild(status);
+  document.body.appendChild(root);
+  demoRenderTiers();
+}
+
+/* ---------- 站位(重载型往返; 只读六绑定, 写面走 ModeKit.spawn — 不变量 I12) ---------- */
+
+function demoCurrentPose() {
+  return [pos.x, pos.y, pos.z, yaw, pitch].join(',');
+}
+
+function demoRestorePose(search) {
+  const pose = DemoUrl.get(search, 'wtPose');
+  if (!pose) return;
+  const p = pose.split(',').map(Number);
+  if (p.length !== 5 || p.some((n) => isNaN(n))) return;
+  /* 越界不恢复的判定在 W2-04 落(卡序); 本卡有 wtPose 即恢复 */
+  ModeKit.spawn(p[0], p[1], p[2], {yaw: p[3], pitch: p[4]});
+}
+
+/* ---------- 切换执行(plan 的三种结果, 蓝本 §3.5) ---------- */
+
+function demoRunInstant(slotId, provider, decision) {
+  demoBusy = true;
+  demoSetStatus('');
+  const from = decision.from;
+  const prevTier = (slotId in demoInstantTier) ? demoInstantTier[slotId] : null;
+  const finish = () => {
+    demoBusy = false;
+    demoInstantTier[slotId] = decision.to; /* 会话内当前档覆盖(即时型不写 URL) */
+    demoRenderTiers();
+    demoRenderCaption(slotId);
+  };
+  const fail = () => {
+    /* 不变量 I8: 状态行报「切换失败」、高亮回到切换前、尝试 apply(from)
+       复原一次, 不重试 — 提供方的任何异常不使宿主失效 */
+    demoBusy = false;
+    if (prevTier === null) delete demoInstantTier[slotId];
+    else demoInstantTier[slotId] = prevTier; /* 覆盖回滚到切换前 */
+    demoSetStatus('切换失败');
+    try {
+      provider.apply(from);
+    } catch (e) {/* 复原也失败: 高亮与状态行已如实, 不再重试 */}
+    demoRenderTiers();
+    demoRenderCaption(slotId);
+  };
+  let r = null;
+  try {
+    r = provider.apply(decision.to);
+  } catch (e) {
+    fail();
+    return;
+  }
+  if (r && typeof r.then === 'function') r.then(finish, fail);
+  else finish();
+}
+
+function demoRunReload(slotId, provider, decision) {
+  /* 重载型: URL 是状态的唯一载体 — 目标档(wtSize/wtRatio/wtLod)、主变量
+     (wtItem)、站位(wtPose)、子项令牌(wtState)全部进参数; 宿主零存储读写 */
+  const next = decision.next;
+  next.wtPose = demoCurrentPose();
+  if (typeof provider.captureState === 'function') {
+    const token = provider.captureState();
+    if (token !== null && token !== undefined) next.wtState = token;
+  }
+  location.replace('index.html' + DemoUrl.serialize(next));
+}
+
+/* ---------- 启动接管(蓝本 §2.5 时序; main.js 的 init() 经 bootOverride 调它) ---------- */
+
+function demoBoot() {
+  /* 响亮失败核: 挡不住装载期已发的存档网络面(SyncDB.init 在 js/sync.js
+     装载期就跑), 不是防线 — 只让「判定行被人改坏」在第一屏可见;
+     真正的防线是两会话逐字节钉测(test/demo-host-isolation.test.js)。 */
+  if (WT_DEV_SYNC !== true) {
+    /* 响亮失败: 判定面被改坏 — 报红可见 + 退回正常启动(不建 chrome、不进
+       任何子项、不落无模式空页) */
+    const blocked = document.createElement('div');
+    blocked.id = 'demoBlocked';
+    blocked.textContent = 'demo 判定面异常(WT_DEV_SYNC !== true), 已拒绝进入 demo';
+    document.body.appendChild(blocked);
+    switchMode('arena');
+    showPage('main');
+    return;
+  }
+  /* 样式表注入(只由本函数注入 — index.html 不引用, Z3/Z4 守门) */
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'css/demo-host.css';
+  document.head.appendChild(link);
+  /* chrome DOM 建在样式表之后 */
+  demoBuildChrome();
+  /* 访客式直落: 不进 MODES 映射与注册表(boot 冒烟键集等价断言不许加键) */
+  MODES.cur = DemoMode;
+  MODES.cur.init();
+  AudioMixer.setMood('none');
+  overlay.style.display = 'none'; /* #overlay 是全屏渐变遮罩, 藏回(体验馆同款) */
+  demoCurrentItem = DemoUrl.get(location.search, 'wtItem');
+  demoRestorePose(location.search);
+  demoStarted = true;
+  /* 子项装载清单: 自测脚本仅显式带 wtSelftest=1 才装(蓝本 §3.8;
+     不带该参数进入时三槽确为「未接入」, 与验收原文一致) */
+  if (/(?:^|[?&])wtSelftest=1(?:[&#]|$)/.test(location.search || '')) {
+    const s = document.createElement('script');
+    s.src = 'js/demo-selftest-item.js';
+    s.async = false; /* 保序: 宿主先于子项 */
+    document.head.appendChild(s);
+  }
+}
+
+/* ---------- 公开接口(蓝本 §3.9 冻结名) ---------- */
+
+const DemoHost = {
+  /* 把一个子项挂进来(§3.3): 登记 + 槽原位变分段; 时序无关性 — 宿主未
+     启动时只登记, 已启动且 wtItem 正是它则立即 enter(两种顺序都成立) */
+  mountItem(item) {
+    demoTiersRegistry.register(item.slot, item.provider, item.fixedTiers);
+    demoItems[item.slot] = item;
+    demoRenderTiers();
+    if (demoStarted && demoCurrentItem === item.slot) {
+      const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
+      if (typeof item.enter === 'function') item.enter(ctx);
+    }
+  },
+  /* 单挂档位提供方(§3.1: 只接槽不带场 — 自测与测试内联提供方走这里) */
+  registerProvider(slotId, provider, fixedTiers) {
+    demoTiersRegistry.register(slotId, provider, fixedTiers);
+    demoRenderTiers();
+  },
+  /* 发起一次切换: 档位条点按与 [ ] 快捷键都走这里(W2-03 接快捷键) */
+  requestTier(slotId, tierId) {
+    const params = demoEffectiveParams();
+    /* 判档缺省回落基线(G10: URL 无值的接入槽停基线 — 与渲染同一语义,
+       保证即时型 from/失败回滚的 from 都是真实档而不是空串) */
+    for (const slot of DEMO_SLOTS) {
+      const p = demoTiersRegistry.get(slot.id);
+      if (p && !params[slot.param]) params[slot.param] = p.baseline;
+    }
+    const decision = demoTiersRegistry.plan(slotId, tierId,
+        {item: demoCurrentItem, busy: demoBusy, params});
+    if (decision.kind === 'none') return decision;
+    const provider = demoTiersRegistry.get(slotId);
+    if (decision.kind === 'instant') demoRunInstant(slotId, provider, decision);
+    else demoRunReload(slotId, provider, decision);
+    return decision;
+  },
+  /* 退出 demo: 去掉全部 wt* 参数(含 wtSize), 其余保留(蓝本 §3.6) */
+  exit() {
+    location.replace(DemoUrl.exitHref(location.href));
+  },
+};
+
+/* ---------- 模式壳(访客: 直落 MODES.cur, 不进注册表与 MODES 映射) ---------- */
+
+const DemoMode = mkMode({
+  id: 'demo',
+  chrome: {score: 'none'}, /* 顶部居中 #score 不显示(票面要求 11; 走 mkMode 的 chrome, 不写主线 css) */
+  touch: [], /* 不是 null: null 会把整个触控件(#touchUI)藏掉(蓝本 §11.3) */
+  init() {
+    /* 空壳场: 清场后零建筑 — 子项挂载时各自 loadScene 建自己的场 */
+    loadScene(function() {});
+  },
+  onMenu() {
+    /* 第一件事把 #overlay 藏回 — 它是全屏渐变遮罩, 面板不可寄生在它里面
+       (蓝本 §5.6; 面板本体归 W2-03) */
+    overlay.style.display = 'none';
+  },
+});
+
+bootOverride = demoBoot; /* 唯一写 main.js 顶层缝的地方(依赖方向单向) */
