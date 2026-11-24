@@ -58,11 +58,17 @@ const DEV = (()=>{
 })();
 
 const PLAYER = {
-  /* hx/hz 碰撞半宽 0.2(整体 0.4): 门洞(常见 1~2 格宽, 格粒度碰撞=实心块整格挡人)
-     对位余量 0.6(2026-10-28 家长反馈两轮: 门洞斜着走常被门框卡住进不去) */
-  hx: 0.2, hz: 0.2, height: 1.8, eye: 1.62,
-  modelScale: 0.9, // 第三人称人物模型整体缩放(avatar.js 施加, 1=官方等比; 家长反馈: 人物偏大门洞里身体挡视线)
-  speed: 5.0, sprint: 8.5, jump: 8.6, gravity: 26.0,
+  /* hx/hz 碰撞半宽 0.3(整体 0.6): 碰撞宽 0.6 对齐《我的世界》一手
+     (minecraft.wiki Player 页 hitbox; .scratch/world-tuning/mc-alignment-research.md §1.1;
+     锚名 WT-PLAYER-WIDTH, spec docs/world-tuning-spec.md §5.5.1/§5.7)。
+     门洞(常见 1~2 格宽, 格粒度碰撞=实心块整格挡人)对位余量 0.6→0.4;
+     家长斜进 1 格宽门洞两条遗留反馈由 PO 复验条款承接(spec §2.4.3), 非本值来由 */
+  hx: 0.3, hz: 0.3, height: 1.8, eye: 1.62,
+  /* modelScale 第三人称人物模型整体缩放(avatar.js 施加): 对齐 MC 官方缩放 0.9375
+     (Java/Bedrock 双版一手, mc-alignment-research.md §2; 锚名 WT-PLAYER-MODELSCALE);
+     人物偏大门洞挡视线遗留反馈由 PO 复验条款承接(spec §2.4.3) */
+  modelScale: 0.9375,
+  speed: 4.317, sprint: 5.612, jump: 8.6, gravity: 26.0,
   flyVert: 7.0, // 飞行模式垂直速度(格/秒)
   fallCap: -30, // 坠落限速(格/秒, 防高坠穿薄板)
   substep: 0.25, // 移动/驾驶的轴向子步长(格, 防高速跨过碰撞判定)
