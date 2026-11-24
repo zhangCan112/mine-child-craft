@@ -598,9 +598,12 @@ test('town-gate 门楼建场逐块(T1a, spec §2.7 锚 3): 柱/壁灯/牌/檐/�
   assert.strictEqual(cell(78, 20, 131), 13, '桥剖面底缘 13 @(78,20,131)');
   assert.strictEqual(cell(76, 23, 128), 13, '桥剖面角格 13 @(76,23,128)');
   /* 桥延伸段=回程路地面延伸(spec §2.3 G3 注记四格案): 最深笔 z135 跨回程
-     触发线 z132 系有意设计——物理复验白闪 0.4s 窗步行 2.0/疾跑 3.4 格,
-     四格纵深=全动作零坠感(物证档 .scratch/town-east-boundary/
-     g3-fall-physics-verification.md); 判据行为面零改动=票面显式断言
+     触发线 z132 系有意设计——物理复验白闪 0.4s 窗步行 2.0/疾跑 3.4 格
+     (旧速 5.0/8.5 口径, 物证档 .scratch/town-east-boundary/
+     g3-fall-physics-verification.md); world-tuning 改速后复算(WT-PLAYER-SPEED/
+     WT-PLAYER-SPRINT): 0.4s 窗步行 4.317×0.4=1.73/疾跑 5.612×0.4=2.24 格,
+     均小于旧值, 四格纵深=全动作零坠感的论证在新速度下更宽松成立;
+     判据行为面零改动=票面显式断言
      (ADV_TOWN_RETURN_Z 常量值钉不变, 本票只动几何面) */
   assert.strictEqual(cell(78, 24, 132), 13, '桥延伸段桥面 13 @(78,24,132)(G3 四格案首格, 跨线脚踏实地)');
   assert.strictEqual(cell(78, 24, 133), 13, '桥延伸段桥面 13 @(78,24,133)');
