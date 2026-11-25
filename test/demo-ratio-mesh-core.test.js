@@ -79,7 +79,9 @@ function mkPackL() {
 }
 const HR_ZERO = () => 0;
 const ENGINE_OPT = {hashRand: HR_ZERO, tntTiles: 4,
-  atlas: {cols: 16, rows: 16, tiles: {[TILE_FAKE_GRASS]: TILE_FAKE_GRASS, [TILE_FAKE_PANE]: TILE_FAKE_PANE}}};
+  /* atlas.tiles 契约: 键=方块 id → 值=瓦号(装具原稿 {[5]:5,[7]:7} 方向反了 —
+     对拍喂的方块是 40 草丛/68 玻璃板, 瓦号取 TILE_FAKE_* 与 demo 侧 tile 值一致) */
+  atlas: {cols: 16, rows: 16, tiles: {40: TILE_FAKE_GRASS, 68: TILE_FAKE_PANE}}};
 
 /* 数值逐点比对(1e-9): vm 域数组 JSON 往返摊平后逐元素比(§7.1 铁律 #1) */
 function arrClose(got, want, label) {
@@ -335,9 +337,9 @@ test('W2a-04 对拍 k=1: pane 与引擎 pushPane 玻璃分支同格产出逐顶�
   const nrm = [];
   const idx = [];
   const cells = [
-    {z: 102, links: {n: false, e: false, s: true, w: false}},
-    {z: 103, links: {n: true, e: false, s: true, w: false}},
-    {z: 104, links: {n: true, e: false, s: false, w: false}},
+    {z: 101, links: {n: false, e: false, s: true, w: false}},
+    {z: 102, links: {n: true, e: false, s: true, w: false}},
+    {z: 103, links: {n: true, e: false, s: false, w: false}},
   ];
   for (let ci = 0; ci < cells.length; ci++) {
     const part = JSON.parse(JSON.stringify(v.mesh.quads(
