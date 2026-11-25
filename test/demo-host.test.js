@@ -722,3 +722,83 @@ test('W2-05 面板钮族与焦点序: 继续 → 轮次(判读/量测) → PerfK
       '焦点序 = DOM 序 = 继续 → 轮次 → PerfKit → 导出 → 退出(蓝本 §5.6): ' + JSON.stringify(titles));
   for (const x of btns) assert.strictEqual(x.type, 'button', '全钮 type=button(焦点可达)');
 });
+
+/* ---------- W2-05c 即时型切换的触屏仿真冻结(经理裁定增补卡: 蓝本 §3.5「切换期间仿真冻结」;
+   机制 = 异步发起时经 demoSetTouchPlaying 单一 setter 关仿真门(main.js loop 的
+   locked || touchPlaying), 结束/失败复原恢复 — 既有接缝, 不新增引擎入口) ---------- */
+
+test('W2-05c 触屏冻结(成功路径): 触屏会话进场可动, 异步切换发起即冻结(touchPlaying=false), 解冻恢复可动(true)', async () => {
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio'); /* touch=1 = IS_TOUCH 强制预览口(config) */
+  deliverOnload(b);
+  assert.strictEqual(b.probe('touchPlaying'), true, '触屏进场真化(W2-03)前置');
+  b.run('mount-async.js', `
+var resolveApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() { return new Promise(function(res) { resolveApply = res; }); },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), false,
+      '异步切换发起即冻结(仿真门关: main.js loop 的 locked || touchPlaying 不推进 physics)');
+  b.run('resolve.js', 'resolveApply();');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b.probe('touchPlaying'), true, '解冻恢复可动(成功路径)');
+});
+
+test('W2-05c 触屏冻结(失败回滚路径): reject 复原后同样恢复可动, I8 状态行照常报「切换失败」', async () => {
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio');
+  deliverOnload(b);
+  assert.strictEqual(b.probe('touchPlaying'), true, '进场可动前置');
+  b.run('mount-reject.js', `
+var rejectApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function(t) {
+    if (t === 'b') return new Promise(function(res, rej) { rejectApply = rej; });
+    return undefined;
+  },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), false, '发起即冻结');
+  b.run('do-reject.js', 'rejectApply(new Error("net down"));');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b.probe('touchPlaying'), true, '失败复原后恢复可动(不能把人冻死在光标态)');
+  const status = b.probe('String(document.getElementById("demoStatus").textContent || "")');
+  assert.ok(status.indexOf('切换失败') >= 0, 'I8 状态行照常: ' + JSON.stringify(status));
+});
+
+test('W2-05c 同步 apply 不冻结; 桌面会话切换全程 touchPlaying=false(放锁已有光标态, 无需触屏冻结)', async () => {
+  /* 同步 apply 单任务完成, 无等待期可冻(与放锁同口径: 同步不放锁不冻结) */
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-sync.js', `
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() {},
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), true, '同步 apply 单任务完成, 不关门(无异步等待期)');
+  /* 桌面会话(无 touch=1): touchPlaying 全程 false — 冻结逻辑不得把它错误置 true */
+  const b2 = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b2);
+  b2.run('mount-async2.js', `
+var resolveApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() { return new Promise(function(res) { resolveApply = res; }); },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b2.probe('touchPlaying'), false, '桌面切换发起: touchPlaying 保持 false(不变动)');
+  assert.strictEqual(b2.exitLocks.length, 1, '桌面放锁既有行为不变(W2-04)');
+  b2.run('resolve2.js', 'resolveApply();');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b2.probe('touchPlaying'), false, '桌面解冻后仍 false(不得置 true)');
+  /* 无参数路径零变化 */
+  const plain = mkBoot({});
+  plain.load();
+  assert.strictEqual(plain.probe('touchPlaying'), false, '无参数正常启动 touchPlaying=false(零变化)');
+});

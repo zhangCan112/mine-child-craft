@@ -326,6 +326,28 @@
   被挖后「同款」判据失参照。
 - 真机观感(高亮在 iPad 5 上的可辨性)归 W2-06 人腿。
 
+## W2-05c 即时型切换的触屏仿真冻结(经理裁定增补卡)
+
+断点: 红测试已落并跑红, 待派绿。
+- 经理裁定: 票内实现缺口(蓝本 §3.5 即时型「切换期间仿真冻结」只落了桌面放锁, 触屏切换途中仿真
+  照跑), 比照 W2-05b 编制走; 改动面 js/demo-host.js 为主, 非改引擎文件先报经理。
+- 源码事实(红方主核对, 写进对账): 桌面放锁后键盘/视角移动已被挡——input.js keydown/wheel 的
+  `!locked && !touchPlaying` 早退门、mousemove 的 `!locked` 早退、main.js loop 的
+  `locked || touchPlaying` 推进门(门内 physics/Tank/fluids/spinners 全套), 放锁后全停 — **桌面
+  无缺口, 不纳入本卡**(经理「顺带核一句」的答案)。
+- 机制(接缝内, 红方主定): 异步即时切换发起时(与放锁同拍)记录切换前 touchPlaying 值并经
+  demoSetTouchPlaying 单一 setter 置 false(关门 = 全套仿真冻结, I11 写点恰 1 不变), finish/fail
+  恢复原值; 同步 apply 单任务完成无等待期, 不冻不锁(与放锁同口径)。无参数路径零变化(main.js 只
+  读 touchPlaying, 宿主不启动不置位)。
+- 红 3 条(test/demo-host.test.js 27 总 = 25 既有绿 + 2 红 + 1 对照绿):
+  ① 触屏会话(touch=1 = config IS_TOUCH 强制预览口, 零装具改动)进场真化 true → 异步发起即
+  touchPlaying=false → resolve 后恢复 true; ② 失败回滚路径: reject 复原后恢复 true + I8 状态行
+  「切换失败」照常(不能把人冻死); ③ 对照条(初写即绿, 既有行为): 同步 apply 不关门、桌面会话切换
+  全程 touchPlaying=false 且 exitLocks 仍 1(W2-04 兜)、解冻后仍 false、无参数 false(零变化)。
+  两条红红因全 AssertionError, eslint 零错。
+- 真机归 W2-06 人腿: 触屏切换途中推摇杆人物不位移的观感、冻结-恢复的瞬态。
+- 待绿实现面: js/demo-host.js 一件(demoRunInstant 异步分支冻结/恢复); test/ 不许动。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):
