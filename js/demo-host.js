@@ -22,6 +22,8 @@
      赋给 main.js 的 bootOverride) · DEMO_SWITCH_LABEL_MS(「切换中…」阈值,
      1000, U9 §7.4) · 两轮制(裁定 ⑤): setRound 按轮次置 main.js 的
      dprAdaptFrozen(判读=锁定/量测=自适应)并在状态行显示锁定值 ·
+     PerfKit 登记态接显示面(setPerfHud 置 demoPerfHud 并即时刷新面板钮
+     文案; demoBuildPanel 钮初值从登记态读, §5.4) ·
      量测读数条(perf 轮常显: 建场/切档计时 performance.now 墙钟差 + 内存
      代理句, demoRenderMeter) · CSV 模板导出(demoExportCsv: 走查/PERF/拍板
      三段, Blob + createObjectURL + 临时 a[download], 零存储) · 内部:
@@ -65,8 +67,11 @@ let demoBookmarkRow = null; /* 第 3 行书签条 DOM(demoBuildChrome 建时存�
 let demoRound = 'judge'; /* 轮次(demoBoot 按 wtRound 置, 缺省判读 — 裁定 ⑤;
    经 DemoHost.setRound 单一写口) */
 let demoPerfHud = false; /* PerfKit 常驻会话登记(perf-kit.js 装载期自己读
-   perf=1, 宿主不改它 — 蓝本 §5.4 两开关独立; 本状态只供面板/读数面显示) */
+   perf=1, 宿主不改它 — 蓝本 §5.4 两开关独立; setPerfHud 置位并即时刷新
+   面板钮文案 — 登记态供显示面用) */
 let demoMeterEl = null; /* 量测读数条 DOM(demoBuildChrome 建时存引用) */
+let demoPerfBtnEl = null; /* 面板 PerfKit 开关钮 DOM(demoBuildPanel 建时存
+   引用; setPerfHud 运行期即时刷新钮文案 — 登记态接显示面, 蓝本 §5.4) */
 let demoBuildS = 0; /* 建场时长(秒): 进场 enter 发起到完成(墙钟差, 含
    Promise 等待; 渐进铺满尾巴不计 — 蓝本 §5.5 计时口径) */
 let demoSwitchS = 0; /* 最近一次切档时长(秒): requestTier 发起到解冻 */
@@ -426,13 +431,16 @@ function demoBuildPanel() {
     /* 判读是缺省轮: URL 去掉 wtRound(DemoUrl.with null = 删除该参数) */
     location.replace('index.html' + DemoUrl.with(location.search, {wtRound: null}));
   };
-  const perfOn = DemoUrl.get(location.search, 'perf') === '1';
+  /* 钮文案从 PerfKit 登记态读(demoBoot 已在建面板前登记 — 不重复解析
+     URL); 存引用供 setPerfHud 运行期即时刷新(登记态接显示面, §5.4) */
+  const perfOn = demoPerfHud;
   const btnPerfHud = document.createElement('button');
   btnPerfHud.type = 'button';
   btnPerfHud.textContent = perfOn ? 'PerfKit 常驻:开' : 'PerfKit 常驻:关';
   btnPerfHud.onclick = () => {
     location.replace('index.html' + DemoUrl.with(location.search, {perf: perfOn ? null : '1'}));
   };
+  demoPerfBtnEl = btnPerfHud;
   const btnExport = document.createElement('button');
   btnExport.type = 'button';
   btnExport.textContent = '导出记录表模板';
@@ -501,6 +509,10 @@ function demoBoot() {
   document.head.appendChild(link);
   /* chrome DOM 建在样式表之后; 暂停面板随 chrome 一起就位 */
   demoBuildChrome();
+  /* PerfKit 登记在建面板前置(纯登记, 此刻 demoPerfBtnEl 尚为 null 无 DOM
+     副作用): 面板钮初值从登记态读, 不再重复解析 URL — 蓝本 §5.4「宿主
+     提供开关/登记供显示面用」的时序前提 */
+  DemoHost.setPerfHud(DemoUrl.get(location.search, 'perf') === '1');
   demoBuildPanel();
   /* 访客式直落: 不进 MODES 映射与注册表(boot 冒烟键集等价断言不许加键) */
   MODES.cur = DemoMode;
@@ -509,10 +521,10 @@ function demoBoot() {
   overlay.style.display = 'none'; /* #overlay 是全屏渐变遮罩, 藏回(体验馆同款) */
   if (IS_TOUCH) demoSetTouchPlaying(true); /* 触屏进场即真化(体验馆同款); 桌面分支不置 */
   demoCurrentItem = DemoUrl.get(location.search, 'wtItem');
-  /* 两轮制(裁定 ⑤): 按 wtRound 置轮次 — 缺省判读(锁 DPR), 量测解锁自适应;
-     PerfKit 常驻是另一开关(perf=1, perf-kit.js 装载期自己读) */
+  /* 两轮制(裁定 ⑤): 按 wtRound 置轮次 — 缺省判读(锁 DPR), 量测解锁自适应
+     (状态行/读数条副作用依赖 chrome 已建; PerfKit 常驻是另一开关, 已在
+     建面板前置登记) */
   DemoHost.setRound(DemoUrl.get(location.search, 'wtRound') || 'judge');
-  DemoHost.setPerfHud(DemoUrl.get(location.search, 'perf') === '1');
   demoRestorePose(location.search);
   /* 书签面重建(时序无关性: 子项在宿主启动前已 mountItem 登记的, 主变量
      此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
@@ -606,9 +618,13 @@ const DemoHost = {
     demoRenderMeter();
   },
   /* 登记 PerfKit 常驻会话状态(perf=1 由 js/perf-kit.js 装载期自读, 宿主
-     不改它 — 蓝本 §5.4 两开关独立; 本接口只登记供显示面用) */
+     不改它 — 蓝本 §5.4 两开关独立): 登记态接显示面 — 面板已建则即时刷新
+     钮文案; 未建(boot 前置登记)则跳过, 建面板时从登记态取初值 */
   setPerfHud(on) {
     demoPerfHud = !!on;
+    if (demoPerfBtnEl) {
+      demoPerfBtnEl.textContent = 'PerfKit 常驻:' + (demoPerfHud ? '开' : '关');
+    }
   },
 };
 
