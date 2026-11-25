@@ -867,6 +867,35 @@ DemoHost.mountItem({slot: 'lod', title: '坏例',
       '自证: reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约): ' + String(threw));
 });
 
+/* ---------- W2-05e PerfKit 登记态接显示面(票级评审第 10 条: demoPerfHud 写而不读的死状态;
+   接上显示面, 不删蓝本 §3.9 接口 setPerfHud) ---------- */
+
+const COLLECT_PANEL_BTN_TEXTS = '(function(){ var p = document.getElementById("demoPanel"); var out = []; ' +
+    '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+    'if (k[i].tag === "button") out.push(String(k[i].textContent || "")); walk(k[i]); } })(p); return out; })()';
+
+test('W2-05e PerfKit 登记态接显示面: 运行期 setPerfHud(true) 反映到面板钮文案(死状态接线); boot 期 perf=1 钮初值「开」为回归锁', () => {
+  /* 红: 无 perf 会话开面板(钮=关), 运行期调 setPerfHud(true) — 登记态应反映到钮文案
+     (现实现 demoPerfHud 写而不读、钮文案建时定 → 预期红) */
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('open-panel.js', 'Input.onLockChange(false);');
+  const before = b.probe(COLLECT_PANEL_BTN_TEXTS);
+  assert.ok(before.some((t) => t.indexOf('PerfKit 常驻:关') >= 0),
+      '无 perf 会话初始钮文案为「关」: ' + JSON.stringify(before));
+  b.run('set-hud.js', 'DemoHost.setPerfHud(true);');
+  const after = b.probe(COLLECT_PANEL_BTN_TEXTS);
+  assert.ok(after.some((t) => t.indexOf('PerfKit 常驻:开') >= 0),
+      '运行期 setPerfHud(true) 应反映到面板钮文案(登记态接显示面): ' + JSON.stringify(after));
+  /* 回归锁: boot 期 perf=1 → 钮初值「开」(重构改读登记态后保持) */
+  const b2 = bootDemo('?wtDemo=1&perf=1&wtItem=ratio');
+  deliverOnload(b2);
+  b2.run('open-panel2.js', 'Input.onLockChange(false);');
+  const bootPerf = b2.probe(COLLECT_PANEL_BTN_TEXTS);
+  assert.ok(bootPerf.some((t) => t.indexOf('PerfKit 常驻:开') >= 0),
+      'boot 期 perf=1 钮初值「开」(回归锁): ' + JSON.stringify(bootPerf));
+});
+
 /* ---------- W2-07 撤除与收口(原子卡, 蓝本 §7: 绿 → 绿, 删边与装载清单行同一提交) ---------- */
 
 test('W2-07 撤除边: wtSelftest=1 不再注入自测件(注入清单零 demo-selftest), 三槽保持「未接入」', () => {

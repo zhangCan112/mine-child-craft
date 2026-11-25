@@ -431,9 +431,11 @@
 
 - **事故申报与原子单元口径**(经理裁定: 接受如实申报, 不重写历史): `02bc7d1`(人腿脚本自查修订 +
   js/demo-selftest-item.js 删除)与其后 `7cb1b03`(js/demo-host.js 装载清单块删除)两笔连续构成
-  W2-07 的同一原子单元; **`02bc7d1` 不可单独检出运行**(装载清单仍引用已删文件)。成因: 红方主提交
-  脚本修订时未核暂存区, 误卷原绿方已暂存的 git rm。经理独立核: 主仓库(18:41-18:42)污染为零,
-  漂移会话无痕迹。
+  W2-07 的同一原子单元。**检出与运行影响(票级评审实测后改准的表述)**: `02bc7d1` 可检出、可运行——
+  单测面只有 W2-07 撤除边 1 条预期红(自测件文件缺席); 浏览器侧只有 `wtSelftest=1` 会话的自测件
+  注入静默 404(注入行当时还在), 默认路径与无参路径无恙; 冻结构建 c8c1c03(预并含自测件)不受影响。
+  影响判定不变: 两笔需作为连续单元复核, 不应以 `02bc7d1` 单独交付。成因: 红方主提交脚本修订时
+  未核暂存区, 误卷原绿方已暂存的 git rm。经理独立核: 主仓库(18:41-18:42)污染为零, 漂移会话无痕迹。
 - 限流与 cwd 漂移留痕: 原绿方(ses_dedba57e0ffe9VEwqrEkDtI2Fi)施工中两度撞限流; 其冻结回报暴露
   **subagent cwd 漂移**(只读命令跑在主仓库)——经理独立核其无写痕迹; 接管会话
   (ses_dedb8569cffeoBa1hxFwl5D64C)完成清单块删除后撞限流(完工未提交, 红方主亲跑 30/30 判定);
@@ -450,6 +452,10 @@
   实证(撤除前状态 = 变异态, 红因输出已留痕于红基线节)。还原后树净全绿复跑确认。
 - W2-07 收口状态: 自测件与装载行全撤, demo 回到 W2-02 验收原文口径(三槽「未接入」); 同一批断言
   撤除前后皆绿(既有 29 条未动)。
+- **补记(票级评审指出, 7cb1b03 打包面比消息所写大)**: 该提交除装载清单块删除外, 还包含「未接入」
+  占位文案的渲染变更——槽容器 `textContent = '未接入'`(文案落槽自身), 占位按钮保留但 `display:
+  none` 埋底(契约面在, 展示归槽), 清空重建时连文本节点一起清; 另 registerProvider 注释去掉
+  「自测」字样。渲染变更与撤除同笔打包, 提交消息与原对账未列——在此补记, 不改历史。
 
 ## 票尾留痕(经理裁定: 不写进票面, 票清后由经理落 main; W2-06 人腿结果位置留空待填)
 
@@ -457,13 +463,104 @@
   提交消息「U9 独立小批: demo 视觉定稿 v1.0.2 入 main」; A/B/E/F/G/H 各面完整落盘, 实读核对;
   详见本记录 W2-00 节)。
 - 删除边: js/demo-selftest-item.js 文件删除(`02bc7d1`) + js/demo-host.js 装载清单块删除(`7cb1b03`),
-  两笔连续构成同一原子单元(事故与成因见 W2-07 对账首条)。
+  两笔连续构成同一原子单元(检出与运行影响、事故与成因见 W2-07 对账首条)。
 - 转正边: 无(宿主自身丢弃式——拍板线之后随最后一项结论一并清理或转正, 由 T-W6/T-W5 正式票承接,
   本票无转正文件)。
 - **W2-06 人腿结果: (待填——经理从人腿包转来后补记; 脚本 = .scratch/world-tuning-eng/
   tw2-humanleg-script.md @ 02bc7d1, 冻结构建 = 集成分支 c8c1c03)**。
 - 人腿脚本修订 tip: `02bc7d1`(经理件, 单独一笔, 只含 tw2-humanleg-script.md; 后续若再改,
   路径限定单独提交)。
+- 人腿脚本票级评审 6 条必改修订 tip: `03fff3c`(经理件, 单独一笔路径限定); 建议落档 tip:
+  registry 横幅 `6816013`、记录补记与措辞改准 `e1d3452`; 复核轮 2 条必改 + 4 建议修订 tip:
+  `d5ee744`; 末轮 A16 必改 + 两处小改 tip: `220dbf9`。
+
+### 附:人腿脚本状态跟踪表(纸面推演, 非浏览器实走; 依据 input.js 门/mode-kit onEsc/requestLock/uiPause/exitHref 逐锚核对; 浏览器实走即 PO 的人腿)
+
+**桌面 A1–A21** 三态 = 指针锁定｜仍在 demo｜URL(末态):
+
+| 步 | 锁定 | demo | URL |
+|---|---|---|---|
+| A1 | — | 否(正常游戏) | 无参 |
+| A2/A3 | 否 | 是 | `?wtDemo=1` |
+| A4 | 点画面→是→Esc→否(面板开) | 是 | 不变 |
+| A5 | 否 | 是 | 不变 |
+| A6 | 点继续→是 | 是 | 不变 |
+| A7 | B→否(面板开) | 是 | 不变 |
+| A8 | 否(重进) | 是 | `+wtSelftest=1&wtItem=ratio` |
+| A9 | 否 | 是 | 不变 |
+| A10 | 锁→Esc→面板→replace→重载后否 | 是 | `+perf=1`(其余保留) |
+| A11 | 否 | 是 | 不变 |
+| A12 | 点画面→是(按 [ ]) | 是 | 不变 |
+| A13 | 锁→走动→Esc→否→点远→replace→重载后否 | 是 | `+wtItem=lod&wtLod=far&wtRatio=now&wtPose&wtState`(selftest 保留;wtRatio=now = 比例槽归一基线随重载入 URL) |
+| A14 | 点画面→是 | 是 | 不变 |
+| A15 | 锁→Esc→面板→replace→重载后否 | 是 | `+wtRound=perf` |
+| A16 | 地址重进→否 | 是 | `?wtDemo=1&wtSelftest=1&wtItem=ratio&wtRound=perf&perf=1` |
+| A17 | 锁→Esc→面板→replace→重载后否 | 是 | `−wtRound` |
+| A18 | 锁→Esc→面板→点导出→否 | 是 | 不变 |
+| A19 | 面板点退出→replace→否 | 否(正常游戏) | `?perf=1`(零 wt*) |
+| A20 | 否 | 是 | `?wtDemo=1` |
+| A21 | 否 | 是 | `?wtDemo=1&perf=1&wtSelftest=1&wtItem=ratio` |
+
+**iPad B1–B13** 三态 = 可动(touchPlaying)｜仍在 demo｜URL:
+
+| 步 | 可动 | demo | URL |
+|---|---|---|---|
+| B1/B2 | 是(进场真化) | 是 | `?wtDemo=1` |
+| B3 | ⏸→否(面板)→继续→是 | 是 | 不变 |
+| B4 | 是 | 是 | 不变 |
+| B5 | 是(重进) | 是 | `+wtSelftest=1&wtItem=ratio` |
+| B6 | 是(同步即时切) | 是 | 不变 |
+| B7 | 是 | 是 | 不变 |
+| B8 | 走动→点远→replace→重载后是 | 是 | `+wtItem=lod&wtLod=far&wtRatio=now&wtPose&wtState`(wtRatio=now = 比例槽归一基线随重载入 URL) |
+| B9 | ⏸面板→replace→重载后是 | 是 | `+wtRound=perf` |
+| B10 | 面板→replace→重载后是 | 是 | `+perf=1` |
+| B11 | 面板→replace→重载后是 | 是 | `−wtRound` |
+| B12 | 面板退出→否 | 否(正常游戏) | `?perf=1`(零 wt*) |
+| B13 | 伴随 B6/B8 观察 | — | — |
+
+### 纸面走查漏检复盘(A16)
+
+A16 漏检原因:逐行核对该步时只核了「该步自身的断言与操作」(读数条在、切档读数形态),没有先问
+「此刻主变量是谁、这一下会被判成 none / instant / reload 的哪一种」——A13 之后主变量已切到远处
+简化槽,量测轮重载又原样带回 wtItem=lod,此时点比例槽是跨子项(reload)或 same(none),不存在
+原地即时切。后续给 PO 的脚本纸面走查,每一步都先回答这句再核现象。
+
+## W2-05e PerfKit 登记态接显示面(票级评审第 10 条, 经理裁定「现在就做」)
+
+断点: 红测试已落并跑红, 待派绿。
+- 红方主源码核对(demo-host.js 锚名): `demoBuildPanel()` 在 demoBoot 内先跑(钮文案建时实读 URL),
+  `DemoHost.setPerfHud` 后跑(只置 `demoPerfHud`)——`demoPerfHud` 写而不读的死状态根源即此:
+  即使钮改读登记态, boot 时序下读到的是缺省 false。实现须两处齐动: ① `demoBuildPanel` 的钮初值
+  改读 `demoPerfHud`(删 URL 重复解析); ② `setPerfHud` 刷新已建钮文案(存钮引用, 与
+  demoBookmarkRow/demoMeterEl 同款模式); ③ `setPerfHud` 调用提前到 `demoBuildPanel` 之前
+  (纯登记无 DOM 副作用, 可安全前置; `setRound` 不可动——其状态行/读数条副作用依赖 chrome 已建)。
+- 红 1 条(test/demo-host.test.js 31 总 = 30 既有绿 + 1 红, AssertionError): 无 perf 会话开面板
+  (钮=关)→ 运行期 `DemoHost.setPerfHud(true)` → 钮文案应反映「开」(actual 仍「关」= 死状态实证)。
+  另两条行为锁初写即绿如实标: 无 perf 初始「关」、boot 期 `perf=1` 钮初值「开」(回归锁, 重构改读
+  登记态后保持)。lint 零错。
+- 蓝本依据: §3.9 接口表含 `DemoHost.setPerfHud`(不删接口); §5.4「本接口只登记供显示面用」——
+  本卡即把这句注释兑现成真的消费点。
+- 待绿实现面: js/demo-host.js 一件(见上三处); test/ 不许动。
+- 硬规两条照经理裁定执行: 绿方开工第一条命令 `git rev-parse --show-toplevel` 核 tw2 路径;
+  路径限定提交 + `git diff --cached --name-only` 核暂存区。
+
+## W2-05e 对账(绿 1065f96, 红方主验收通过)
+
+- **防再犯条款 (a) 首次实战生效**: 绿方开工首检 `git rev-parse --show-toplevel` 得主仓库路径 →
+  按条款立即停下、零写操作, `session_move` 迁入票定 worktree 后复跑通过才动工——条款正确执行,
+  留痕在绿方回报。
+- 绿: 提交 1065f96(单件 js/demo-host.js +22/-6): `setPerfHud` 调用前置到 `demoBuildPanel` 之前
+  (纯登记无 DOM 副作用; `setRound` 未动); `demoBuildPanel` 钮初值改读 `demoPerfHud`(删 URL 重复
+  解析); `setPerfHud` 置位后即时刷新已建钮文案(存引用 `demoPerfBtnEl`, 守卫未建跳过)。头注释同步。
+  红方主亲核: 本文件 31/31; 关联四件 42/42; 全量 2779/2778/0/1(= 基线 2778 + 本卡红方 1 条);
+  lint 零错; diff 逐行亲读; 树净。
+- 红绿证据形态(重构卡, 如实标): 行为锁两条初写即绿(无 perf 初始「关」、boot 期 `perf=1` 钮初值
+  「开」——现实现行为本就正确); **真红 1 条**(运行期 `setPerfHud(true)` 不反映到钮文案 = 死状态
+  实证)。转绿后变异自证两处, 还原前必红 AssertionError: ① 删 `setPerfHud` 刷新块 → 「运行期
+  setPerfHud(true) 应反映」红; ② 登记调用回挪到建面板之后 → W2-05「关闭后 URL 不带 perf=1」红
+  (钮初值错致面板行为整体错, 连带抓中——变异有效)。还原后树净全绿复跑确认。
+- 人腿脚本状态跟踪表同步: A10/A21 步的 PerfKit 钮文案在终版实现下行为不变(登记态与 URL 参数
+  一致), 脚本文字无需再改。
 
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
