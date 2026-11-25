@@ -635,3 +635,115 @@ test('W1c-04 链接段树禁区行为(320²): advTreeBlocked 链接段抽样 ===
       '链接段进树禁区(ADV_PATH 消费者 advTreeBlocked 零改动自动覆盖)');
 });
 
+/* ============ 段 H: 远征三图(W1c-05; 原子卡) ============
+   蓝本 §4.9: 回程门进边缘几何权威(ADV_EDGE_BASE 加 expedition 一节,
+   advEdgeGeom 输出 expeditionGates——清表 tw1-p2 已并入集成分支, 前置满足);
+   三图内容表派生(temple/oasis/hut/lakes/pools/nests, advShift 系);
+   gate 改派生(离边距离不变、沿边 + o, 规则与 home 门同一条);
+   散列改 advContentRand + heightAt 传 org + mound 传 v.org + 沼泽树传 org;
+   新区屏障用斜坡形(到世界缘距离 e < rimW: round(rimH × (1 − e/rimW)),
+   门区压平圆内归零——须 ADV_O > 0 守卫, 160² 快照锁兜)。
+   门位基准(160², 只许权威表与回归锚夹具): 沙漠 (58, 3, north) ·
+   雪原 (58, 155, south) · 沼泽 (154, 70, east)。
+   红因口径: H1/H2/H3/H6 AssertionError(现状门与表不随尺寸、散列吃世界
+   坐标); H5 现状绿(160² 回归锚)。 */
+
+test('W1c-05 expeditionGates 进边缘几何权威(320²): 三扇回程门派生逐值', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80; const D = 320; const W = 320;
+  const G = big.run('ADV_EDGE_GEOM.expeditionGates'); /* 实现前 undefined */
+  assert.deepStrictEqual(G.desert, {px: 58 + o, pz: 3, face: 'north'},
+      '沙漠门(北缘 d3 along58): 离边距离不变、沿边 + o');
+  assert.deepStrictEqual(G.snow, {px: 58 + o, pz: D - 5, face: 'south'},
+      '雪原门(南缘 d4 along58)');
+  assert.deepStrictEqual(G.swamp, {px: W - 6, pz: 70 + o, face: 'east'},
+      '沼泽门(东缘 d5 along70)');
+});
+
+test('W1c-05 三图 gate 改派生(320²): gate 字段随尺寸走(现状字面量滞留 160 基准)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80; const D = 320; const W = 320;
+  assert.deepStrictEqual(big.run('ADV_DESERT.gate'), {px: 58 + o, pz: 3, face: 'north'},
+      '沙漠 gate 派生');
+  assert.deepStrictEqual(big.run('ADV_SNOW.gate'), {px: 58 + o, pz: D - 5, face: 'south'},
+      '雪原 gate 派生');
+  assert.deepStrictEqual(big.run('ADV_SWAMP.gate'), {px: W - 6, pz: 70 + o, face: 'east'},
+      '沼泽 gate 派生');
+});
+
+test('W1c-05 三图内容表派生(320²): POI 锚点随内容平移(现状字面量滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  assert.strictEqual(big.run('ADV_DESERT.temple.cx'), 64 + o, '沙漠神殿 cx');
+  assert.strictEqual(big.run('ADV_DESERT.temple.cz'), 40 + o, '沙漠神殿 cz');
+  assert.strictEqual(big.run('ADV_DESERT.oasis[0].cx'), 28 + o, '绿洲 cx');
+  assert.strictEqual(big.run('ADV_DESERT.nests[2].x'), 44 + o, '沙漠巢 x');
+  assert.strictEqual(big.run('ADV_SNOW.hut.cx'), 40 + o, '雪屋 cx');
+  assert.strictEqual(big.run('ADV_SNOW.lakes[1].cz'), 100 + o, '冰湖 cz');
+  assert.strictEqual(big.run('ADV_SWAMP.hut.x'), 90 + o, '女巫小屋 x');
+  assert.strictEqual(big.run('ADV_SWAMP.pools[3].cx'), 102 + o, '水洼 cx');
+});
+
+test('W1c-05 POI 采样列平移等价(320² vs 160²): 三图建场后采样列逐 y(散列与噪声内容坐标化)', () => {
+  const spots = {
+    desert: [[64, 40], [98, 96], [44, 108]],
+    snow: [[40, 40], [92, 28]],
+    swamp: [[90, 42], [102, 96]],
+  };
+  for (const scene of Object.keys(spots)) {
+    const small = mkSizedWorld({size: 160});
+    small.build(scene);
+    const big = mkSizedWorld({size: 320});
+    big.build(scene);
+    const c160 = small.cells(); const cBig = big.cells();
+    const o = 80;
+    for (const [x, z] of spots[scene]) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * 160 + z) * 160 + x];
+        const b2 = cBig[(y * 320 + z + o) * 320 + x + o];
+        assert.strictEqual(b2, b1, scene + ' POI (' + x + ',' + z + ') y=' + y +
+            ': 160²=' + b1 + ' 320²=' + b2 + '(散列/噪声须随内容平移协变)');
+      }
+    }
+    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+  }
+});
+
+test('W1c-05 160² 三扇回程门回归锚: (58,3,N) / (58,155,S) / (154,70,E) 逐值(派生后仍同值; 零变化锁)', () => {
+  const small = mkSizedWorld({size: 160});
+  assert.deepStrictEqual(small.run('ADV_DESERT.gate'), {px: 58, pz: 3, face: 'north'},
+      '沙漠门 160² 基准(权威表 expedition 节派生 = 旧字面量)');
+  assert.deepStrictEqual(small.run('ADV_SNOW.gate'), {px: 58, pz: 155, face: 'south'},
+      '雪原门 160² 基准');
+  assert.deepStrictEqual(small.run('ADV_SWAMP.gate'), {px: 154, pz: 70, face: 'east'},
+      '沼泽门 160² 基准');
+  /* 段 B 的远征门锚(160² 字面夹具)与此条双保险, 不删 */
+});
+
+test('W1c-05 斜坡形屏障(320² 沙漠东缘): 缘区列顶中位抬升 ≥ 1(9 采样线中位, 门区走廊外)', () => {
+  const big = mkSizedWorld({size: 320});
+  big.build('desert');
+  const rimW = big.run('ADV_NEWLAND.rimW');
+  const rimH = big.run('ADV_NEWLAND.rimH');
+  const W = 320; const D = 320;
+  const cells = big.cells();
+  const top = (x, z) => {
+    for (let y = 47; y >= 0; y--) {
+      if (cells[(y * D + z) * W + x]) return y;
+    }
+    return 0;
+  };
+  const diffs = [];
+  for (let k = 0; k < 9; k++) {
+    const z = 30 + k * 30; /* 9 线避开沙漠门区(北缘)与角区 */
+    const nearEdge = top(W - 3, z); /* e = 2 */
+    const inner = top(W - 4 - rimW, z); /* e = rimW + 3 */
+    diffs.push(nearEdge - inner);
+  }
+  diffs.sort((a, b) => a - b);
+  const median = diffs[4];
+  assert.ok(median >= rimH - 2,
+      '东缘 9 线列顶中位抬升 ' + median + ' < ' + (rimH - 2) +
+      '(斜坡形屏障未生效; 各线读数 ' + diffs.join('/') + ')');
+});
+

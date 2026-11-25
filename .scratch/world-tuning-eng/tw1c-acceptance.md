@@ -66,10 +66,18 @@
 - 红方 lint 修(自己段 G 代码 5 处格式, --fix 零语义)。
 - 验收(红方主亲自): size-tiers 35/35; npm test 全量 2715 pass / 0 fail / 1 skip——七场景快照、段 A sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 逐字节不变(绿方 A/B 直证 sha256 同值 + 守卫 ADV_O.x > 0); 东门镇界联动手玩腿仍待验(自动腿已由 G1/G3/G4 与 edge-geometry 钉测覆盖, 手玩并入 PO 一次手玩)。
 - 提交号: 见 git log W1c-04 行。
+### W1c-05 远征三图(原子卡)——提交见 git log(随卡入库: js/adventure-core.js · js/adventure-maps-core.js · test/size-tiers.test.js 段 H · 本记录)
+
+- 红证据(红方主自证, 04 提交 + 合集成分支 tip a00203a 后): test/size-tiers.test.js 段 H 五红——36 号 ReferenceError(expeditionGates 缺失, 装具口径如实标注) + 37 号 AssertionError(三图 gate 字面量滞留) + 38 号(内容表滞留) + 39 号(POI 采样列不等价) + 41 号(斜坡屏障中位差 < 1 不满足), 另 40 号现状绿(160² 三门回归锚, 零变化锁)。
+- 绿施工(新起 implement-engineer; 限流中断一次, 带原 sessionID 续跑完成, 上文断点记录即该中断留痕): 只动 js/adventure-core.js +29 与 js/adventure-maps-core.js +134/-51——
+  - adventure-core: ADV_EDGE_BASE 加 expedition 节(重锚规则与 home 门同一条: 离边距离 d 不变、沿边 along + o; 160 基准锚形 = 三图旧字面量 desert(58,3)/snow(58,155)/swamp(154,70)); advEdgeGeom 输出增 expeditionGates({px,pz,face}), 160² 派生逐值 = 旧字面量(快照锁与 T8 门位测试零漂移的前提)。
+  - maps-core: 三图 gate 改读 ADV_EDGE_GEOM.expeditionGates; POI 坐标表 advShift/advShiftAll 只平移点字段(r/trapY/kinds/salt 等非坐标原位); 散列内容坐标化 5 处(沙漠露头 salt+1、植物 salt+2/+3、雪原散布 salt+4、沼泽散布 salt+4 → advContentRand; 云杉 pine salt+5 未动——POI 列均在禁区, 候选已内容化, 干高不影响采样列, 裁量已核); heightAt 两图 opts.org=ADV_O; mound place v.org=ADV_O; 沼泽橡树 SceneKit.tree 第 4 参 undefined(保 hashRand 旧口径)第 5 参 ADV_O; advMapRimH 新纯函数并进 exports。
+  - 屏障形态(蓝本 §4.9): 首行守卫 `ADV_O.x <= 0` 恒 0(160² 全域零抬升, 快照零漂移硬线); 四向 e < rimW 内 round(rimH × (1 − e/rimW)), 角侧交叠取 max(advNewlandRim 同款纪律); 门区压平圆内归零——desert/snow 用各自 flats[0], swamp 无 flats 表, 绿方申报形态裁量: 按 advGateZoneBlocked 同款 `gate.px+2` 口径内联构造 gateFlat {cx: gate.px+2, cz: gate.pz, r: 12}, 与三图植被禁区同一几何, 验收通过。
+- 验收(红方主亲自): size-tiers 41/41; npm test 全量 2726 pass / 0 fail / 1 skip(既有 T7 门控)——七场景快照、段 A sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移(W1-00 快照锁 sha256 + 段 A 三场景, 全量绿中覆盖); diff 逐 hunk 核过(adventure-core 全审 + maps-core 屏障/门/散列/org 关键 hunk 抽核, 无越权面)。
+- 提交号: 见 git log W1c-05 行。
 
 ## 待验与检查点
 
-- **断点记录(2026-11-24 深夜, 配额暂停窗口)**: W1c-03 红方阶段已完成——test/size-tiers.test.js 段 F 五红自证(键集 ReferenceError / 槽引用缺失 / 新区树数 0 / 草丛花比值 ≈1 / 屏障 ReferenceError)。绿方(ses_df27e38fcffecYB04lUuwiDOsB)已按经理调度令安全收口: 产线零开工(验红与研究完成), 五红维持, 待命。**红方三项口径裁定(绿方暂停前实证的测试缺陷, 已修)**: ① 草丛/花统计改列顶口径(装饰即列顶, above 恒空); ② 树统计改「列内含原木」口径(冠盖不住干列); ③ 坡度钉测改 rim 自身序列相邻差 ≤ 1(蓝本红线钉在 rim 公式层 rimW ≥ 2·rimH; 丘体与 rim 叠加的局部 2 格差是两层各自 ≤1 的自然合成, 观感调优归 W1-3 回填)。修正后五红复跑维持。
-- **恢复动作**: 带原 sessionID(ses_df27e38fcffecYB04lUuwiDOsB)续令绿方从实现步骤直接续跑(其回执自评「可实现性已验证无障碍」) → 红方亲验(size-tiers 31 条 + 全量 + lint + 160² 快照) → 提交 03 → 进 W1c-04(东向主路, 红未写——04 与 03 共用测试文件, 须在 03 提交后写红)。04 之后: 05(开工前核集成分支 tip) → 06a → 06b → 07 → 08a → 08b → 08c → 09。
+- **断点记录(2026-11-25, 05 卡限流中断)**: W1c-05 红方阶段已完成——test/size-tiers.test.js 段 H 五红自证(expeditionGates 缺失 / 三图 gate 字面量滞留 / 内容表滞留 / POI 采样列失配 / 斜坡屏障中位差 < 1;一条现状绿 160² 三门回归锚)。绿方(ses_df17f4c66ffe75q4IHCJnazyBz 前段为 ses_df17f4c66ffe75q4IHCJnazyBZ)连续两次撞账户级速率限制, **产线零开工**(git status 只剩段 H 红测试), 未 commit。**恢复动作**: 带原 sessionID 续令(派令全文已在其会话内)从开工处续跑 → 红方亲验(41 条 + 全量 + lint + 160²) → 提交 05 → 进 06a(下界+副本, 红未写) → 06b → 07 → 08a → 08b → 08c → 09。前置已核: tw1-p2 清表在集成分支(3d5ca42 起)。
 - W1c-01 提交后为**检查点**(已过, 经理放行 2026-11-24)。
 - 东门镇界联动复核(T-W1 手玩腿)仍待验(上游 T-W1 验收记录 §5), W1c-04 / 06b / 09 相关腿自动腿先行、手玩并入 PO 一次手玩。

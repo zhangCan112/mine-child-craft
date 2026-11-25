@@ -14,8 +14,13 @@
      livestock 畜牧分布键, swamp 行另带 witchHut 常驻标记; home 行经
      Object.assign 并入 ADV_HOME_ROW——巢穴池/夜怪池同一引用不复制) ·
      图常量 ADV_DESERT/ADV_SNOW/ADV_SWAMP(结构坐标/巢穴/门位唯一权威,
-     建场与行数据都从这里派生) · 建场函数族 advDesertBuild/
-     advSnowBuild/advSwampBuild(每图建场总装, 签名零参同 advBuildWorld) ·
+      建场与行数据都从这里派生; W1c-05 起坐标字段装载期派生: gate 读
+      ADV_EDGE_GEOM.expeditionGates(expedition 节), POI 表经 advShift 系
+      只平移点名字段) · 建场函数族 advDesertBuild/
+      advSnowBuild/advSwampBuild(每图建场总装, 签名零参同 advBuildWorld) ·
+      advMapRimH(W1c-05 新区斜坡形屏障纯函数: 到世界缘 e < ADV_NEWLAND.rimW
+      内 round(rimH×(1−e/rimW)) 四向取 max, 门区压平圆内归零, ADV_O.x > 0
+      守卫——160² 恒 0 快照零漂移) ·
      政策纯函数 advMapUnlocked(门解锁判定, 任务档 counts 键
      unlockedDesert/unlockedSnow/unlockedSwamp)/ADV_EDGE_DIR_MAP+
      advEdgeDirUnlocked(边缘传送方向→目的图映射与解锁派生, 复用
@@ -33,10 +38,13 @@
      (index.html 加载序: adventure-core → 本文件 → modes/adventure;
      门几何常量复用 ADV_PORTAL 不另定义; 本文件 advEdgeDirUnlocked/
      ADV_EDGE_DIR_MAP 被 AC 政策段 advEdgeOpenDir 调用期解析反向消费
-     ——共享 defer 词法环境双向成立); 另有唯一一处**装载期**解析:
-      ADV_HOME_EDGE_GATES 读 adventure-core 的 ADV_EDGE_GEOM(门表=边缘几何
-      权威装载期派生, world-tuning W1-02/架构 §2.5——装载序 adventure-core
-      先于本文件, 常量已就绪) · config.js
+      ——共享 defer 词法环境双向成立); 装载期解析(W1c-05 起两处, 装载序
+      adventure-core 先于本文件, 常量已就绪):
+       ADV_HOME_EDGE_GATES 读 ADV_EDGE_GEOM(门表=边缘几何
+       权威装载期派生, world-tuning W1-02/架构 §2.5)+ 三图 gate 读
+       ADV_EDGE_GEOM.expeditionGates 与 POI 表 advShift/advShiftAll 派生
+       (W1c-05; advContentRand/ADV_O/ADV_NEWLAND 同源引用, 建场期解析) ·
+      config.js
      的 B_* 生态方块常量(54~62)与 WORLD_W/WORLD_D/WORLD_H ·
      scene-kit.js 的 SceneKit(fill/tree/rand/heightAt 高度场) ·
      voxel.js 的 setBlockRaw/getBlock · prefab-kit.js 的 PrefabKit
@@ -53,65 +61,74 @@
    ⇒ 雪原门开南缘, home 南缘通沙漠 ⇒ 沙漠门开北缘, home 西缘通沼泽
    ⇒ 沼泽门开东缘); gate.face=门贴缘朝向唯一权威(落点内向向量与门体
    平面朝向都从它派生, 见 ADV_GATE_FACE/advMapArriveAt), 落点=回程门
-   内侧 2.5 格面朝图内; 远征图无床无熔炉, 死了回家 §2.2)
+   内侧 2.5 格面朝图内; 远征图无床无熔炉, 死了回家 §2.2
+   〔world-tuning·W1c-05〕坐标字段装载期派生(蓝本 §4.9): 三图 gate 改读
+   ADV_EDGE_GEOM.expeditionGates(边缘几何权威 expedition 节, 与 home 门
+   同一条重锚规则: 离边距离不变、沿边 + o——160² 派生=旧字面量逐值,
+   T8 门位与快照锁零漂移); POI 坐标表经 advShift/advShiftAll 只平移点名
+   坐标字段(r/trapY/kinds/salt 等非坐标不动, 逐字段显式硬要求), 本文件
+   排在 adventure-core.js 之后, 装载期常量已就绪)
    ============================================================ */
 const ADV_DESERT = {/* 黄沙沙漠: 沙丘地形 + 砂岩神殿 + 绿洲 + 尸壳替换僵尸 */
-  gate: {px: 58, pz: 3, face: 'north'}, /* 回程门框位(〔世界边界·T8〕挪北缘 (58,3):
-      home 在沙漠图北方; z 平面门, 门体壳经 advPortalFrame 建, 此处只登记) */
-  temple: {cx: 64, cz: 40, r: 7, trapY: 24}, /* 沙漠神殿: 砂岩空心金字塔(塔内可入) +
+  gate: ADV_EDGE_GEOM.expeditionGates.desert, /* 回程门框位(〔世界边界·T8〕挪北缘,
+      home 在沙漠图北方; z 平面门, 门体壳经 advPortalFrame 建, 此处只登记;
+      W1c-05 改边缘几何权威派生: 160²=(58,3) north 同旧字面量) */
+  temple: advShift({cx: 64, cz: 40, r: 7, trapY: 24}, ['cx'], ['cz']), /* 沙漠神殿: 砂岩空心金字塔(塔内可入) +
       地下宝箱室; trapY=可疑地板层(室内地表 y24 中央 2×2 砂岩显眼底板, 踩塌入口
-      ——审查修复 P1: 埋两层沙下孩子踩不到, 改室内可见可踩; 运行时机制在壳层) */
-  oasis: [ /* 小绿洲水泊: 水面齐 y24, 沙岸环绕 */
+      ——审查修复 P1: 埋两层沙下孩子踩不到, 改室内可见可踩; 运行时机制在壳层;
+      r/trapY 非坐标不平移) */
+  oasis: advShiftAll([ /* 小绿洲水泊: 水面齐 y24, 沙岸环绕 */
     {cx: 28, cz: 92, r: 5},
     {cx: 98, cz: 96, r: 4},
-  ],
-  nests: [ /* 巢穴池(替换语义: zombie 位→husk, 票据 T4 红线) */
+  ], ['cx'], ['cz']), /* r 非坐标不平移 */
+  nests: advShiftAll([ /* 巢穴池(替换语义: zombie 位→husk, 票据 T4 红线) */
     {x: 24, z: 28, kinds: ['husk', 'skeleton', 'creeper']},
     {x: 100, z: 56, kinds: ['husk', 'creeper', 'skeleton']},
     {x: 44, z: 108, kinds: ['husk', 'skeleton', 'creeper']},
-  ],
+  ], ['x'], ['z']), /* kinds 非坐标不平移 */
   salt: 6201, /* 本图散布盐(与别图/别类散布分层, 互不踩) */
 };
 
 const ADV_SNOW = {/* 白雪雪原: 雪堆地形 + 冰面湖 + 雪屋 + 流浪者替换骷髅 */
-  gate: {px: 58, pz: 155, face: 'south'}, /* 回程门框位(〔世界边界·T8〕挪南缘 (58,155):
-      home 在雪原图南方; z 平面门) */
-  hut: {cx: 40, cz: 40, r: 4}, /* 雪屋: 雪块圆顶(球半径 4) + 地下宝箱室 */
-  lakes: [ /* 冰封小湖: 冰面 + 冰下水体 */
+  gate: ADV_EDGE_GEOM.expeditionGates.snow, /* 回程门框位(〔世界边界·T8〕挪南缘:
+      home 在雪原图南方; z 平面门; W1c-05 改边缘几何权威派生: 160²=(58,155) south 同旧字面量) */
+  hut: advShift({cx: 40, cz: 40, r: 4}, ['cx'], ['cz']), /* 雪屋: 雪块圆顶(球半径 4) + 地下宝箱室(r 不平移) */
+  lakes: advShiftAll([ /* 冰封小湖: 冰面 + 冰下水体 */
     {cx: 92, cz: 28, r: 8},
     {cx: 26, cz: 100, r: 6},
-  ],
-  nests: [ /* 巢穴池(替换语义: skeleton 位→stray) */
+  ], ['cx'], ['cz']), /* r 不平移 */
+  nests: advShiftAll([ /* 巢穴池(替换语义: skeleton 位→stray) */
     {x: 28, z: 60, kinds: ['stray', 'zombie', 'creeper']},
     {x: 96, z: 86, kinds: ['stray', 'creeper', 'zombie']},
     {x: 62, z: 16, kinds: ['stray', 'zombie', 'creeper']},
-  ],
+  ], ['x'], ['z']), /* kinds 不平移 */
   salt: 6301,
 };
 
 const ADV_SWAMP = {/* 青苔沼泽: 平地浅水洼 + 垂藤橡树 + 沼骸替换骷髅 + 女巫小屋 */
-  gate: {px: 154, pz: 70, face: 'east'}, /* 回程门框位(〔世界边界·T8〕挪东缘 (154,70):
+  gate: ADV_EDGE_GEOM.expeditionGates.swamp, /* 回程门框位(〔世界边界·T8〕挪东缘:
       home 在沼泽图东方; x 平面门(门面法线 ±x, 内口 4×5 在 x=px 单平面)——
       「内侧 2.5 格面朝图内」字面成立的唯一几何, 门体壳经 advPortalFrameX 建,
-      world-edge-t8-plan §2 T8-C) */
-  hut: {x: 90, z: 42}, /* 女巫小屋: 高脚木屋(原木柱脚+木板屋体), witch 常驻位 */
-  pools: [ /* 浅水洼: 水面齐 y24 可趟, 泥岸环绕 */
+      world-edge-t8-plan §2 T8-C; W1c-05 改边缘几何权威派生: 160²=(154,70) east 同旧字面量) */
+  hut: advShift({x: 90, z: 42}, ['x'], ['z']), /* 女巫小屋: 高脚木屋(原木柱脚+木板屋体), witch 常驻位 */
+  pools: advShiftAll([ /* 浅水洼: 水面齐 y24 可趟, 泥岸环绕 */
     {cx: 22, cz: 26, r: 4},
     {cx: 68, cz: 34, r: 5},
     {cx: 30, cz: 92, r: 4},
     {cx: 102, cz: 96, r: 5},
     {cx: 48, cz: 58, r: 3},
-  ],
-  nests: [ /* 巢穴池(替换语义: skeleton 位→bogged; slime 不入巢池——设计 §3 口径
+  ], ['cx'], ['cz']), /* r 不平移 */
+  nests: advShiftAll([ /* 巢穴池(替换语义: skeleton 位→bogged; slime 不入巢池——设计 §3 口径
       「史莱姆=夜间水边专属」, 白天巢穴不刷, 审查修复 P3) */
     {x: 22, z: 58, kinds: ['bogged', 'zombie', 'zombie']},
     {x: 98, z: 68, kinds: ['bogged', 'zombie', 'bogged']},
-  ],
+  ], ['x'], ['z']), /* kinds 不平移 */
   salt: 6401,
 };
 
 /* ============================================================
-   建场函数族 — 确定性(SceneKit.rand/heightAt 散布, 零 Math.random),
+   建场函数族 — 确定性(散布散列, 零 Math.random; W1c-05 起 POI 锚定掷点
+   走 advContentRand 内容坐标、heightAt 噪声传 org=ADV_O, 160² 逐值恒等),
    两次建场 worldCells 逐字节一致(单测红线); 门体不在建场内
    (T7 壳经 advPortalFrame 建, 建场只保证门位区压平净空)
    ============================================================ */
@@ -120,9 +137,34 @@ const ADV_SWAMP = {/* 青苔沼泽: 平地浅水洼 + 垂藤橡树 + 沼骸替�
    rock=点缀方块——desert 沙+砂岩 / snow 雪块+石头 / swamp 泥+苔石
    (与 home 巢同观感)。kinds 池在图常量 nests 里, 刷怪归壳(T6)。
    2026-11-12 P1 薄壳化: 形与掷点判据归 PrefabKit 'mound' 行(签名/调用点
-   不动, 缺省盐 5102=三图口径; 掷点喂变换后世界坐标=旧实现同款) */
+   不动, 缺省盐 5102=三图口径); 〔W1c-05〕掷点喂 v.org=ADV_O(蓝本 §4.5(b)):
+   丘体点缀掷点吃内容坐标, 160²(o=0)逐值恒等旧口径 */
 function advMapNest(n, top, rock) {
-  PrefabKit.place('mound', n.x, ADV_GROUND, n.z, {top, rock});
+  PrefabKit.place('mound', n.x, ADV_GROUND, n.z, {top, rock, org: ADV_O});
+}
+
+/* 〔world-tuning·W1c-05〕远征三图新区斜坡形屏障(纯函数, 蓝本 §4.9): 三图没有
+   边缘带, 新区 = 内容核之外到世界缘——本卡不做密度分带(§8 ⑨已裁退回,
+   T-W4 接全), 地形只加一项斜坡形屏障: 到世界缘的距离 e < ADV_NEWLAND.rimW
+   的格抬升 round(ADV_NEWLAND.rimH × (1 − e / rimW))——贴缘 = rimH, 向内线性
+   落 0(斜坡可爬不造断崖; rimW ≥ 2·rimH 的坡度红线在斜坡形下仍成立)。
+   四向各自计算取 max(角侧交叠不因双侧降高, advNewlandRim 同款纪律)。
+   门区归零: 回程门压平圆(gateFlat, 各图 flats 首项同形——gate 派生后自动
+   协变)内归零, 门口走廊不砌墙。160² 守卫: 仅 ADV_O.x > 0 生效——160² 全域
+   恒 0(七场景快照锁零漂移是硬线); gateFlat 缺省不判(调用方三图都传) */
+function advMapRimH(x, z, gateFlat) {
+  if (ADV_O.x <= 0) return 0; /* 160² 守卫: 零偏移档全域恒 0(快照锁零漂移) */
+  const w = ADV_NEWLAND.rimW; const h = ADV_NEWLAND.rimH;
+  /* 门区压平圆内归零(先判): 圆心/半径吃派生 gate, 世界坐标自动协变 */
+  if (gateFlat && Math.hypot(x - gateFlat.cx, z - gateFlat.cz) <= gateFlat.r) return 0;
+  const eW = x; const eE = (WORLD_W - 1) - x; /* 到世界缘距离: 西/东向 */
+  const eN = z; const eS = (WORLD_D - 1) - z; /* 北/南向 */
+  let r = 0;
+  if (eW < w) r = Math.max(r, Math.round(h * (1 - eW / w)));
+  if (eE < w) r = Math.max(r, Math.round(h * (1 - eE / w)));
+  if (eN < w) r = Math.max(r, Math.round(h * (1 - eN / w)));
+  if (eS < w) r = Math.max(r, Math.round(h * (1 - eS / w)));
+  return r;
 }
 
 /* ---------- 黄沙沙漠 ---------- */
@@ -143,16 +185,20 @@ function advDesertFlats() {/* 压平区清单: 回程门/神殿/绿洲/巢穴(Sn
 function advDesertTerrain() {/* 沙丘地层: heightAt 幅度 2 起伏 + 九成沙面/零星砂岩露头
     (~6%, 审查修复 P5: 露头 11% 挤占沙面至 87.5% 低于 spec 九成红线)
     + 砂岩垫层 3 格 + 绿洲水泊(压平区内水面齐 y24, home 湖同款)。
-    门区+落点走廊强制沙面(砂岩露头散布不进门位——门体的落位前提) */
+    门区+落点走廊强制沙面(砂岩露头散布不进门位——门体的落位前提)。
+    〔W1c-05〕heightAt 传 org=ADV_O(噪声吃内容坐标, 压平圆仍世界坐标) +
+    露头掷点改 advContentRand(内容坐标化, 160² 恒等) + 新区斜坡形屏障项
+    (advMapRimH, 门区压平圆内归零) */
   const gt = ADV_DESERT.gate;
   const inGateZone = (x, z) => x >= gt.px - 2 && x <= gt.px + 7 && z >= gt.pz - 2 && z <= gt.pz + 9;
-  const opts = {salt: ADV_DESERT.salt, amp: 2, base: 0, flats: advDesertFlats()};
+  const flats = advDesertFlats(); /* 压平圆世界坐标表(跟平移后的表自动协变), 首项=门区圆 */
+  const opts = {salt: ADV_DESERT.salt, amp: 2, base: 0, flats, org: ADV_O};
   for (let x = 0; x < WORLD_W; x++) {
     for (let z = 0; z < WORLD_D; z++) {
-      const top = ADV_GROUND + SceneKit.heightAt(x, z, opts);
+      const top = ADV_GROUND + SceneKit.heightAt(x, z, opts) + advMapRimH(x, z, flats[0]);
       for (let y = 0; y <= top - 4; y++) setBlockRaw(x, y, z, 3);
       for (let y = top - 3; y < top; y++) setBlockRaw(x, y, z, B_SANDSTONE);
-      const bare = !inGateZone(x, z) && SceneKit.rand(x, z, ADV_DESERT.salt + 1) > 0.94;
+      const bare = !inGateZone(x, z) && advContentRand(x, z, ADV_DESERT.salt + 1) > 0.94;
       setBlockRaw(x, top, z, bare ? B_SANDSTONE : 8);
     }
   }
@@ -231,12 +277,12 @@ function advDesertPlants() {/* 仙人掌 2-3 高柱 + 枯灌木散布(确定性,
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advDesertBlocked(x, z)) continue;
-      const r = SceneKit.rand(x, z, d.salt + 2);
+      const r = advContentRand(x, z, d.salt + 2); /* W1c-05 掷点吃内容坐标 */
       if (r <= 0.988) continue;
       const y = groundTop(x, z);
       if (getBlock(x, y, z) !== 8) continue; /* 只长沙面 */
       if (r > 0.995) {/* 仙人掌柱(~0.5% 列) */
-        const h = 2 + (SceneKit.rand(x, z, d.salt + 3) > 0.5 ? 1 : 0);
+        const h = 2 + (advContentRand(x, z, d.salt + 3) > 0.5 ? 1 : 0); /* W1c-05 内容坐标化 */
         for (let i = 1; i <= h; i++) setBlockRaw(x, y + i, z, B_CACTUS);
       } else {/* 枯灌木(~0.7% 列) */
         setBlockRaw(x, y + 1, z, B_DEAD_BUSH);
@@ -265,11 +311,14 @@ function advSnowFlats() {/* 压平区: 回程门/雪屋/冰湖/巢穴 */
 }
 
 function advSnowTerrain() {/* 雪堆地层: heightAt 幅度 2 起伏 + 全铺雪覆草 +
-    冰封小湖(冰面 y24 + 冰下 2 格水 + 泥底; 湖岸雪覆草——雪原一切雪白) */
-  const opts = {salt: ADV_SNOW.salt, amp: 2, base: 0, flats: advSnowFlats()};
+    冰封小湖(冰面 y24 + 冰下 2 格水 + 泥底; 湖岸雪覆草——雪原一切雪白)。
+    〔W1c-05〕heightAt 传 org=ADV_O(噪声吃内容坐标) + 新区斜坡形屏障项
+    (advMapRimH, 门区压平圆内归零) */
+  const flats = advSnowFlats(); /* 压平圆世界坐标表(自动协变), 首项=门区圆 */
+  const opts = {salt: ADV_SNOW.salt, amp: 2, base: 0, flats, org: ADV_O};
   for (let x = 0; x < WORLD_W; x++) {
     for (let z = 0; z < WORLD_D; z++) {
-      const top = ADV_GROUND + SceneKit.heightAt(x, z, opts);
+      const top = ADV_GROUND + SceneKit.heightAt(x, z, opts) + advMapRimH(x, z, flats[0]);
       for (let y = 0; y <= top - 5; y++) setBlockRaw(x, y, z, 3);
       for (let y = top - 4; y < top; y++) setBlockRaw(x, y, z, 2);
       setBlockRaw(x, top, z, B_SNOWY_GRASS);
@@ -328,7 +377,7 @@ function advSnowScatter() {/* 云杉 ~22(候选按散列值排序取前 N, advTr
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advSnowBlocked(x, z)) continue;
-      const r = SceneKit.rand(x, z, d.salt + 4);
+      const r = advContentRand(x, z, d.salt + 4); /* W1c-05 掷点吃内容坐标 */
       if (r > 0.996) cands.push({x, z, r});
       /* 雪堆点缀 ~1.5% 列: 只长雪覆草上 */
       if (r > 0.985 && r <= 0.996) {
@@ -355,12 +404,17 @@ function advSnowBuild() {/* 雪原建场总装 */
 /* ---------- 青苔沼泽 ---------- */
 
 function advSwampTerrain() {/* 沼泽地层: 平地草/泥/石(home 口径, 无丘——票据
-    只给沙丘/雪堆轻用高度场) + 浅水洼(水面齐 y24 可趟+泥底) + 泥岸环绕 */
+    只给沙丘/雪堆轻用高度场) + 浅水洼(水面齐 y24 可趟+泥底) + 泥岸环绕。
+    〔W1c-05〕新区斜坡形屏障项: 地表 top 改 ADV_GROUND + advMapRimH(无高度场,
+    唯屏障一项; 门区压平圆同 gate.px+2 禁区判据口径, gate 派生自动协变)——
+    160² 守卫恒 0, 逐字节不变 */
+  const gateFlat = {cx: ADV_SWAMP.gate.px + 2, cz: ADV_SWAMP.gate.pz, r: 12};
   for (let x = 0; x < WORLD_W; x++) {
     for (let z = 0; z < WORLD_D; z++) {
-      for (let y = 0; y <= ADV_GROUND - 5; y++) setBlockRaw(x, y, z, 3);
-      for (let y = ADV_GROUND - 4; y < ADV_GROUND; y++) setBlockRaw(x, y, z, 2);
-      setBlockRaw(x, ADV_GROUND, z, 1);
+      const top = ADV_GROUND + advMapRimH(x, z, gateFlat);
+      for (let y = 0; y <= top - 5; y++) setBlockRaw(x, y, z, 3);
+      for (let y = top - 4; y < top; y++) setBlockRaw(x, y, z, 2);
+      setBlockRaw(x, top, z, 1);
     }
   }
   for (const p of ADV_SWAMP.pools) {
@@ -398,13 +452,15 @@ function advSwampBlocked(x, z) {/* 植被禁区: 门区/小屋(含台阶)/水洼
 }
 
 function advSwampScatter() {/* 垂藤橡树 ~18(SceneKit.tree 橡树形; 垂藤从简——
-    暗绿观感由 T6 调色板氛围补) + 兰花散布(沼泽唯一产地, 只长草上) */
+    暗绿观感由 T6 调色板氛围补) + 兰花散布(沼泽唯一产地, 只长草上)。
+    〔W1c-05〕候选掷点改 advContentRand(内容坐标化, 160² 恒等) + 橡树树家族
+    调用传 org=ADV_O(干高散列吃内容坐标, 盐缺省口径不变) */
   const d = ADV_SWAMP;
   const cands = [];
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advSwampBlocked(x, z)) continue;
-      const r = SceneKit.rand(x, z, d.salt + 4);
+      const r = advContentRand(x, z, d.salt + 4); /* W1c-05 掷点吃内容坐标 */
       if (r > 0.997) cands.push({x, z, r});
       if (r > 0.99 && r <= 0.997) {/* 兰花 ~0.7% 列 */
         const y = groundTop(x, z);
@@ -415,7 +471,8 @@ function advSwampScatter() {/* 垂藤橡树 ~18(SceneKit.tree 橡树形; 垂藤�
   cands.sort((a, b) => (a.r - b.r) || (a.x - b.x) || (a.z - b.z));
   for (const cd of cands.slice(0, 18)) {
     const y = groundTop(cd.x, cd.z);
-    if (getBlock(cd.x, y, cd.z) === 1) SceneKit.tree(cd.x, y + 1, cd.z);
+    /* org=ADV_O(W1c-05): 干高 hashRand 吃内容坐标; 第 4 参盐仍缺省(undefined=旧口径) */
+    if (getBlock(cd.x, y, cd.z) === 1) SceneKit.tree(cd.x, y + 1, cd.z, undefined, ADV_O);
   }
 }
 
@@ -665,6 +722,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advDesertBuild, advDesertTerrain, advDesertTemple, advDesertPlants,
     advSnowBuild, advSnowTerrain, advSnowHut, advSnowScatter,
     advSwampBuild, advSwampTerrain, advSwampHut, advSwampScatter, advMapNest,
+    advMapRimH, /* W1c-05 新区斜坡形屏障纯函数 */
     ADV_UNLOCK_KEYS, advMapUnlocked, ADV_EDGE_DIR_MAP, advEdgeDirUnlocked,
     ADV_GATE_FACE, ADV_GATE_HOLD_T, advGateHoldStep, advMapChestKey,
     ADV_HOME_EDGE_GATES, advHomeArriveGate,

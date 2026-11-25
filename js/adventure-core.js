@@ -107,7 +107,9 @@
       x 109..131 × z 74..75 缺口逐值不变; 铺装/树禁区/畜群避让三消费者遍历
       ADV_PATH 零改动自动覆盖)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
-      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端)+
+      世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端; W1c-05 增
+      expedition 节→expeditionGates 远征三图回程门派生, 三图 gate 装载期
+      消费——maps-core 排在本文件之后))+
       advEdgeFrame(带帧: 带建场 160 基准局部坐标 a=沿边内容坐标/r=深度行→
       世界坐标换算器, 散列吃局部坐标·POI 引用走世界坐标; 四向接线 W1-03 南/
       W1-04 东/W1-05 北/W1-06 西)+
@@ -1107,6 +1109,18 @@ const ADV_EDGE_BASE = {
     openAlong: [74, 75], /* 门口开间(ADV_TOWN_GATE_OPEN_Z 同源, W1-02 改派生别名) */
     wallAlong: {lo: 66, hi: 90}, /* 镇界矮墙中段(ADV_TOWN_WALL_ZONE 同源, W1-02 改派生别名) */
   },
+  /* 〔world-tuning·W1c-05〕远征三图回程门节(蓝本 §4.9): 三张远征图的回程门与
+     home 门同一条重锚规则——离边距离 d 不变、沿边内容坐标 along + o。
+     160 基准锚形 = 三图旧字面量(沙漠北缘 (58,3) / 雪原南缘 (58,155) /
+     沼泽东缘 (154,70)), 160² 派生逐值相同(快照锁与 T8 门位测试零漂移);
+     advEdgeGeom 消费本节输出 expeditionGates({px,pz,face}), 三图 gate 改
+     装载期派生(adventure-maps-core.js, 排在本文件之后)。160² 字面值仍在
+     test/size-tiers.test.js 段 B/H 回归锚夹具(双保险, 不删) */
+  expedition: {
+    desert: {face: 'north', d: 3, along: 58}, /* 沙漠门=北缘: home 在沙漠图北方 */
+    snow: {face: 'south', d: 4, along: 58}, /* 雪原门=南缘: home 在雪原图南方 */
+    swamp: {face: 'east', d: 5, along: 70}, /* 沼泽门=东缘: home 在沼泽图东方 */
+  },
 };
 
 function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函数, 不读全局):
@@ -1119,12 +1133,16 @@ function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函�
    门墩/门楼=离栅栏线 3/1 格——depth/fenceD 变异时带矩形/触发线/门三者同动
    (同源验收), 160² 下逐值同旧 d 锚。
    字段契约由 test/adventure-core.test.js W1-01 段钉死, W1-02 判据层与门表
-   派生按此消费; 本卡只加不接(新符号尚无生产消费者) */
+   派生按此消费; 本卡只加不接(新符号尚无生产消费者)。
+   〔world-tuning·W1c-05〕输出增 expeditionGates(远征三图回程门, expedition
+   节派生): 离边距离不变、沿边 + o(与 home 门重锚规则同一条), {px,pz,face}
+   形状与 maps-core 门表零改兼容; 三图 gate 装载期改派生消费 */
   const o = advContentOffset(W, D);
   const bN = base.north;
   const bS = base.south;
   const bW = base.west;
   const bE = base.east;
+  const bX = base.expedition;
   const fenceX = W - 1 - bE.fenceD;
   const north = {
     depth: bN.depth,
@@ -1158,9 +1176,16 @@ function advEdgeGeom(W, D, base = ADV_EDGE_BASE) {/* 边缘几何派生(纯函�
     openZ: [bE.openAlong[0] + o.z, bE.openAlong[1] + o.z],
     wall: {lo: bE.wallAlong.lo + o.z, hi: bE.wallAlong.hi + o.z},
   };
+  const expeditionGates = {/* 〔W1c-05〕远征回程门: d 锚(离边)不变, along 锚(沿边)+o;
+     160² 派生=旧字面量逐值(desert pz=3=d / snow pz=D−5=D−1−4 / swamp px=W−6=W−1−5) */
+    desert: {px: bX.desert.along + o.x, pz: bX.desert.d, face: bX.desert.face},
+    snow: {px: bX.snow.along + o.x, pz: D - 1 - bX.snow.d, face: bX.snow.face},
+    swamp: {px: W - 1 - bX.swamp.d, pz: bX.swamp.along + o.z, face: bX.swamp.face},
+  };
   return {
     o, north, south, west, east,
     homeGates: {north: north.gate, south: south.gate, west: west.gate, east: east.gate},
+    expeditionGates,
   };
 }
 const ADV_EDGE_GEOM = advEdgeGeom(WORLD_W, WORLD_D); /* 装载期一次求值(门表派生缝的供给端) */
