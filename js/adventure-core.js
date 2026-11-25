@@ -191,7 +191,8 @@ function advInCore(x, z) {/* 是否内容核格(纯几何, W1c-02b 蓝本 §4.5(
    回填, 回填只改槽值**——新区密度消费点一律 ADV_NEWLAND.xxx[band] 引槽,
    不抄数值字面量(槽值集中守门测试执法)。nearW: 近圈进深(自内容核界向外,
    格)——旧带足印(深 24~32)整段落近圈; rimW/rimH/rimGap: 最外地形屏障
-   宽 / 高 / 门洞走廊半宽(格), rimW ≥ 2·rimH 保相邻高差 ≤1(坡度红线);
+   宽 / 高 / 门洞走廊半宽(格), rimW ≥ 2·rimH 保 rim 纯剖面相邻差 ≤1(叠
+   地形噪声后坡脚另有差 2 对, 见 advNewlandRim 注);
    tree/tuft/flower: 新区橡树 / 草丛 / 花的每格落位概率, 各 {near, far} 两档 ---------- */
 const ADV_NEWLAND = {
   nearW: 32, /* 近圈进深(格): 旧带足印(深 24~32)整段落近圈 */
@@ -336,7 +337,10 @@ function advNewlandRim(x, z, g = ADV_EDGE_GEOM) {/* 最外地形屏障(纯函数
    §4.6): 对新区格(非 core、非带矩形)给山脊形额外高度——到本向带内缘的距离
    e ∈ (0, rimW] 内 height = round(rimH·(1 − |2e − rimW| / rimW)):带内缘处
    (e→0)与 rimW 处归零两侧可走不在带边界造断崖, 脊峰 e = rimW/2 处 = rimH;
-   相邻高差 ≤1 由 rimW ≥ 2·rimH 保证(坡度红线钉在 rim 公式层)。门洞走廊:
+   相邻高差 ≤1 由 rimW ≥ 2·rimH 保证——仅对 rim 自身纯剖面成立(设计线
+   逐格实测:叠地形噪声后坡脚另有 296~487 对相邻差 2, 门洞走廊侧壁/环带
+   端头各 72 对为纯剖面差 1;段 F 坡度钉测口径即钉 rim 自身序列相邻差,
+   观感调优归 W1-3)。门洞走廊:
    本向环带内沿边坐标距本向门(homeGates 派生)± rimGap 内归零; 东向另加
    主路两行(openZ, ADV_TOWN_GATE_OPEN_Z 同源)贯穿全环深。角侧两环交叠取
    max(屏障不因双环降高)。core 与带矩形内恒 0(带建场件 top 不受影响;
