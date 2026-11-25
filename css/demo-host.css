@@ -104,6 +104,24 @@
   text-align: center;
 }
 
+/* 量测读数条(W2-05, 蓝本 §5.5): 状态行右侧的第 5 节点, 量测轮常显。
+   值族同三行通用族(黑底/白边/圆角/白字/15px), 不落左下角 PerfKit HUD 区;
+   判读轮 display none(宿主内联置)不显示 */
+#demoMeter {
+  max-width: min(600px, 100vw - 28px);
+  min-height: 22px;
+  padding: 0 14px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
 /* 暂停面板: 底部居中(占快捷栏位 — demo 无快捷栏; 不落左下角 PerfKit
    HUD 区, 不寄生 #overlay)。初始藏, 开 = flex(demoSetPanel 单一开关口) */
 #demoPanel {

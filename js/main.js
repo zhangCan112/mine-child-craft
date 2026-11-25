@@ -364,9 +364,14 @@ let quality = null;
    adaptDpr 直接返回(冻结档位) */
 let lpmGuard = IS_TOUCH ? QualityCore.mkLpmGuard() : null;
 let lpmOn = false; /* 守卫锁存态(PerfKit 遥测读, conventions §2.1 跨文件读先例) */
+/* demo 判读轮 DPR 冻结闸(W2-05, 蓝本 §5.4): 缺省 false, 无参数路径零变化;
+   写面收在 demo 宿主(宿主入口按轮次参数置位), 本文件只读 —
+   该名在蓝本 §3.9 契约冻结表内(主线全局, 照登记不新增表外名) */
+let dprAdaptFrozen = false;
 function adaptDpr() {
   if (!IS_TOUCH) return;
   if (lpmOn) return; // LPM 冻结: 30fps 是系统省电, 不是设备带不动
+  if (dprAdaptFrozen) return; // 判读轮锁 DPR(W2-05; 写点在 demo 宿主)
   if (!quality) quality = QualityCore.mk(renderer.getPixelRatio());
   const next = QualityCore.step(quality, fps);
   if (next) renderer.setPixelRatio(next);

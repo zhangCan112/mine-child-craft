@@ -11,19 +11,28 @@
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
-     fixedTiers?), requestTier(slotId, tierId), exit()} · DemoMode(mkMode
+     fixedTiers?), requestTier(slotId, tierId), exit(), setRound(round),
+     setPerfHud(on)} · DemoMode(mkMode
      门面, id='demo', chrome.score='none', touch=[]) · demoBoot(启动接管,
      赋给 main.js 的 bootOverride) · DEMO_SWITCH_LABEL_MS(「切换中…」阈值,
-     1000, U9 §7.4) · 内部: demoRenderTiers/demoRenderCaption/
-     demoRenderBookmarks/demoSetStatus/demoBuildChrome/demoBuildPanel/
-     demoSetPanel/demoStepTier/demoSetTouchPlaying/demoRunInstant/
-     demoRunReload
+     1000, U9 §7.4) · 两轮制(裁定 ⑤): setRound 按轮次置 main.js 的
+     dprAdaptFrozen(判读=锁定/量测=自适应)并在状态行显示锁定值 ·
+     量测读数条(perf 轮常显: 建场/切档计时 performance.now 墙钟差 + 内存
+     代理句, demoRenderMeter) · CSV 模板导出(demoExportCsv: 走查/PERF/拍板
+     三段, Blob + createObjectURL + 临时 a[download], 零存储) · 内部:
+     demoRenderTiers/demoRenderCaption/demoRenderBookmarks/demoSetStatus/
+     demoBuildChrome/demoBuildPanel/demoSetPanel/demoStepTier/
+     demoSetTouchPlaying/demoRunInstant/demoRunReload/demoDprText/
+     demoRenderMeter/demoExportCsv
    依赖(均经全局名, 调用期解析; 本文件由 main.js 装载器按清单末项注入,
      执行时 js/demo-host-core.js 与 js/demo-record-registry.js 已先求值,
      main.js 已就绪): js/demo-host-core.js 的 DEMO_SLOTS/DemoTiers/DemoUrl ·
-     js/config.js 的 WT_DEV_SYNC(响亮失败核) · js/main.js 的 bootOverride/
-     overlay/init · js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) ·
-     js/world.js 的 loadScene · js/audio.js 的 AudioMixer · js/input.js 的
+     js/demo-record-registry.js 的 DEMO_RECORD_COLUMNS/DEMO_PERF_COLUMNS/
+     DEMO_DECISION_COLUMNS/demoToCsv(模板导出) · js/config.js 的
+     WT_DEV_SYNC(响亮失败核) · js/main.js 的 bootOverride/overlay/init/
+     renderer(getPixelRatio 读 DPR)/dprAdaptFrozen(唯一写面, 跨文件 let) ·
+     js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) · js/world.js 的
+     loadScene · js/audio.js 的 AudioMixer · js/input.js 的
      touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11)
    可测性声明: THREE/DOM 装配, 由 test/demo-host.test.js 经 test/helpers/
      demo-boot.js(vm 全链引导)覆盖; 不进 index.html 默认装载序
@@ -47,6 +56,14 @@ let demoBusy = false; /* 切换进行中(不变量 I7; 与 I11 的触屏面在 W
 let demoCurrentItem = ''; /* 当前主变量(wtItem 缺省 = 空壳, WA-D4) */
 let demoBookmarkRow = null; /* 第 3 行书签条 DOM(demoBuildChrome 建时存引用 —
    行只有类名没有 id, getElementById 够不着; 装具 querySelector 是空面) */
+let demoRound = 'judge'; /* 轮次(demoBoot 按 wtRound 置, 缺省判读 — 裁定 ⑤;
+   经 DemoHost.setRound 单一写口) */
+let demoPerfHud = false; /* PerfKit 常驻会话登记(perf-kit.js 装载期自己读
+   perf=1, 宿主不改它 — 蓝本 §5.4 两开关独立; 本状态只供面板/读数面显示) */
+let demoMeterEl = null; /* 量测读数条 DOM(demoBuildChrome 建时存引用) */
+let demoBuildS = 0; /* 建场时长(秒): 进场 enter 发起到完成(墙钟差, 含
+   Promise 等待; 渐进铺满尾巴不计 — 蓝本 §5.5 计时口径) */
+let demoSwitchS = 0; /* 最近一次切档时长(秒): requestTier 发起到解冻 */
 
 /* 「切换中…」的出现阈值(U9 §7.4: 切换耗时超过 1 秒才出; 真机时机归
    W2-06 人腿, vm 定时器是记录型桩不触发) */
@@ -66,6 +83,29 @@ function demoEffectiveParams() {
 function demoSetStatus(text) {
   const el = document.getElementById('demoStatus');
   if (el) el.textContent = text;
+}
+
+/* DPR 读数文本(renderer.getPixelRatio; vm 桩弱数值 → '-' 防御, 真机归 W2-06) */
+function demoDprText() {
+  const v = renderer.getPixelRatio();
+  return (typeof v === 'number' && isFinite(v)) ? v.toFixed(2) : '-';
+}
+
+/* 量测读数条(W2-05, 蓝本 §5.5): 量测轮常显, 格式
+   「建场 X.XX s · 切档 X.XX s · DPR x.xx」+ 内存代理句逐字(U9 §7.8);
+   PerfKit 已有读数不重复显示。判读轮不显示(空文本 + display none —
+   读数条节点在 judge 轮不可见)。perf-kit HUD 在左下角, 本条在 chrome 内 */
+function demoRenderMeter() {
+  if (!demoMeterEl) return;
+  if (demoRound !== 'perf') {
+    demoMeterEl.style.display = 'none';
+    demoMeterEl.textContent = '';
+    return;
+  }
+  demoMeterEl.style.display = 'block';
+  demoMeterEl.textContent = '建场 ' + demoBuildS.toFixed(2) + ' s · 切档 ' +
+      demoSwitchS.toFixed(2) + ' s · DPR ' + demoDprText() +
+      ' · 内存以 kills / ctxLost 为代理,终判是全程未被系统杀进程';
 }
 
 function demoRenderCaption(slotId) {
@@ -165,6 +205,12 @@ function demoBuildChrome() {
   demoBookmarkRow = bookmarks;
   const status = document.createElement('div');
   status.id = 'demoStatus';
+  /* 量测读数条(W2-05): 状态行之后的兄弟节点 — 判读轮 display none 不显示,
+     量测轮由 demoRenderMeter 填充; 本函数只建节点并存引用 */
+  const meter = document.createElement('div');
+  meter.id = 'demoMeter';
+  meter.style.display = 'none'; /* 判读轮(缺省)不显示 — 量测轮专属(蓝本 §5.5) */
+  demoMeterEl = meter;
   /* 第 4 行挂载点: 缩略条归 T-W2a(裁定 ⑥), 宿主只留位不渲染不调度 */
   const aux = document.createElement('div');
   aux.className = 'demo-aux';
@@ -172,6 +218,7 @@ function demoBuildChrome() {
   root.appendChild(caption);
   root.appendChild(bookmarks);
   root.appendChild(status);
+  root.appendChild(meter);
   root.appendChild(aux);
   document.body.appendChild(root);
   demoRenderTiers();
@@ -204,6 +251,7 @@ function demoRestorePose(search) {
 function demoRunInstant(slotId, provider, decision) {
   demoBusy = true;
   demoSetStatus('');
+  const t0 = performance.now(); /* 切档计时起点(requestTier 发起 ≈ apply 调用) */
   const from = decision.from;
   const prevTier = (slotId in demoInstantTier) ? demoInstantTier[slotId] : null;
   let switchTimer = null; /* 「切换中…」延时旗标(仅异步切换挂; 同步完成不出) */
@@ -213,6 +261,14 @@ function demoRunInstant(slotId, provider, decision) {
       switchTimer = null;
     }
   };
+  const stopSwitchMeter = () => {
+    /* 量测轮: 切档时长 = requestTier 发起到解冻(成功解冻/失败复原都算耗时;
+       判读轮不计 — 读数条是量测轮专属, 蓝本 §5.5) */
+    if (demoRound === 'perf') {
+      demoSwitchS = (performance.now() - t0) / 1000;
+      demoRenderMeter();
+    }
+  };
   const finish = () => {
     demoBusy = false;
     clearSwitchTimer();
@@ -220,6 +276,7 @@ function demoRunInstant(slotId, provider, decision) {
     demoInstantTier[slotId] = decision.to; /* 会话内当前档覆盖(即时型不写 URL) */
     demoRenderTiers();
     demoRenderCaption(slotId);
+    stopSwitchMeter();
   };
   const fail = () => {
     /* 不变量 I8: 状态行报「切换失败」、高亮回到切换前、尝试 apply(from)
@@ -234,6 +291,7 @@ function demoRunInstant(slotId, provider, decision) {
     } catch (e) {/* 复原也失败: 高亮与状态行已如实, 不再重试 */}
     demoRenderTiers();
     demoRenderCaption(slotId);
+    stopSwitchMeter();
   };
   let r = null;
   try {
@@ -265,9 +323,50 @@ function demoRunReload(slotId, provider, decision) {
   location.replace('index.html' + DemoUrl.serialize(next));
 }
 
+/* ---------- CSV 模板导出(蓝本 §5.5, 裁定 ⑧): 面板「导出记录表模板」生成
+   一份三段 CSV(UTF-8 带 BOM, 表格软件直开) — 走查(DEMO_RECORD_COLUMNS +
+   预填一行) → 量测 PERF(DEMO_PERF_COLUMNS + 预填建场时长) → 拍板
+   (DEMO_DECISION_COLUMNS); 转义与 BOM 走 registry 的 demoToCsv/demoToCsvRow
+   (纯函数权威); 下载 = Blob + URL.createObjectURL + 临时 a[download](挂
+   #demoChrome 点一次, 浏览器接管下载); 零存储 — 不写任何持久存储 ---------- */
+
+function demoExportCsv() {
+  const now = new Date();
+  const date = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+  const slot = DEMO_SLOTS.find((s) => s.id === demoCurrentItem) || null;
+  const itemName = slot ? slot.label : demoCurrentItem;
+  const curTier = demoCurrentItem ?
+      (demoTiersRegistry.current(demoCurrentItem, demoEffectiveParams()) || '') : '';
+  const item = demoItems[demoCurrentItem];
+  const cols = item && item.columns ? item.columns : null;
+  /* 走查段列头: 专用读数两列换注记版「专用读数①(子项给的列头)」,
+     没挂子项(或子项没给列头)括号留空; 其余 14 列与 registry 逐字一致 */
+  const recCols = DEMO_RECORD_COLUMNS.slice();
+  recCols[12] = '专用读数①(' + (cols && cols.read1 ? cols.read1 : '') + ')';
+  recCols[13] = '专用读数②(' + (cols && cols.read2 ? cols.read2 : '') + ')';
+  /* 预填: 日期/轮次/DPR/子项/档位由当前状态填, 机型·端与系统·浏览器留给人填 */
+  const recRow = [date, '', '', demoRound, demoDprText(), itemName, curTier,
+    '', '', '', '', '', '', '', '', ''];
+  const perfRow = [date, '', '', demoDprText(), itemName, curTier,
+    demoBuildS.toFixed(2), '', '', '', '', '', '', '', ''];
+  const csv = demoToCsv([recCols, recRow, DEMO_PERF_COLUMNS.slice(), perfRow,
+    DEMO_DECISION_COLUMNS.slice()]);
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'demo-记录表模板.csv';
+  document.getElementById('demoChrome').appendChild(a); /* 临时 a 挂 chrome — 点击后保留, 下载由浏览器接管 */
+  a.click();
+}
+
 /* ---------- 暂停面板(蓝本 §5.6: 底部居中, 占快捷栏位 — demo 无快捷栏;
-   不落左下角 PerfKit HUD 区, 不寄生全屏遮罩 #overlay。轮次开关 / PerfKit
-   开关 / 导出模板是 W2-05 的, 本卡只做标题行 + 继续 + 退出) ---------- */
+   不落左下角 PerfKit HUD 区, 不寄生全屏遮罩 #overlay)。钮族与焦点序
+   (DOM 序即焦点序): 继续 → 轮次(量测/判读双钮) → PerfKit → 导出 → 退出。
+   轮次与 PerfKit 都是重载型(WA-D2): location.replace 且其余参数原样保留
+   (DemoUrl.with 的 null = 删参), vm 不真跳所以面板仍开 ---------- */
 
 function demoSetPanel(open) {
   const panel = document.getElementById('demoPanel');
@@ -288,12 +387,42 @@ function demoBuildPanel() {
     demoSetPanel(false);
     requestLock(); /* 全局函数(input.js), 调用期解析 */
   };
+  /* 轮次双钮(裁定 ⑤: 与 PerfKit 独立; 双钮让「量测/判读」字样同在场,
+     点哪枚去哪轮 — 不做单钮双态, 避免点击语义含糊) */
+  const btnRoundPerf = document.createElement('button');
+  btnRoundPerf.type = 'button';
+  btnRoundPerf.textContent = '量测轮(性能取数)';
+  btnRoundPerf.onclick = () => {
+    location.replace('index.html' + DemoUrl.with(location.search, {wtRound: 'perf'}));
+  };
+  const btnRoundJudge = document.createElement('button');
+  btnRoundJudge.type = 'button';
+  btnRoundJudge.textContent = '判读轮(观感拍板)';
+  btnRoundJudge.onclick = () => {
+    /* 判读是缺省轮: URL 去掉 wtRound(DemoUrl.with null = 删除该参数) */
+    location.replace('index.html' + DemoUrl.with(location.search, {wtRound: null}));
+  };
+  const perfOn = DemoUrl.get(location.search, 'perf') === '1';
+  const btnPerfHud = document.createElement('button');
+  btnPerfHud.type = 'button';
+  btnPerfHud.textContent = perfOn ? 'PerfKit 常驻:开' : 'PerfKit 常驻:关';
+  btnPerfHud.onclick = () => {
+    location.replace('index.html' + DemoUrl.with(location.search, {perf: perfOn ? null : '1'}));
+  };
+  const btnExport = document.createElement('button');
+  btnExport.type = 'button';
+  btnExport.textContent = '导出记录表模板';
+  btnExport.onclick = () => demoExportCsv();
   const btnExit = document.createElement('button');
   btnExit.type = 'button';
   btnExit.textContent = '退出 demo';
   btnExit.onclick = () => DemoHost.exit();
   panel.appendChild(title);
   panel.appendChild(btnResume);
+  panel.appendChild(btnRoundPerf);
+  panel.appendChild(btnRoundJudge);
+  panel.appendChild(btnPerfHud);
+  panel.appendChild(btnExport);
   panel.appendChild(btnExit);
   panel.style.display = 'none'; /* 初始藏; 开 = flex(demoSetPanel 单一开关口) */
   document.body.appendChild(panel);
@@ -356,6 +485,10 @@ function demoBoot() {
   overlay.style.display = 'none'; /* #overlay 是全屏渐变遮罩, 藏回(体验馆同款) */
   if (IS_TOUCH) demoSetTouchPlaying(true); /* 触屏进场即真化(体验馆同款); 桌面分支不置 */
   demoCurrentItem = DemoUrl.get(location.search, 'wtItem');
+  /* 两轮制(裁定 ⑤): 按 wtRound 置轮次 — 缺省判读(锁 DPR), 量测解锁自适应;
+     PerfKit 常驻是另一开关(perf=1, perf-kit.js 装载期自己读) */
+  DemoHost.setRound(DemoUrl.get(location.search, 'wtRound') || 'judge');
+  DemoHost.setPerfHud(DemoUrl.get(location.search, 'perf') === '1');
   demoRestorePose(location.search);
   /* 书签面重建(时序无关性: 子项在宿主启动前已 mountItem 登记的, 主变量
      此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
@@ -385,7 +518,22 @@ const DemoHost = {
     if (item.slot === demoCurrentItem) demoRenderBookmarks();
     if (demoStarted && demoCurrentItem === item.slot) {
       const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
-      if (typeof item.enter === 'function') item.enter(ctx);
+      if (typeof item.enter === 'function') {
+        if (demoRound !== 'perf') {
+          item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
+        } else {
+          /* 建场计时: enter 发起到完成, performance.now 墙钟差含 Promise
+             等待(渐进铺满尾巴不计 — 除非子项在 enter 里自己等排空) */
+          const t0 = performance.now();
+          const r = item.enter(ctx);
+          const stopBuildMeter = () => {
+            demoBuildS = (performance.now() - t0) / 1000;
+            demoRenderMeter();
+          };
+          if (r && typeof r.then === 'function') r.then(stopBuildMeter, stopBuildMeter);
+          else stopBuildMeter();
+        }
+      }
     }
   },
   /* 单挂档位提供方(§3.1: 只接槽不带场 — 自测与测试内联提供方走这里) */
@@ -418,6 +566,20 @@ const DemoHost = {
   /* 退出 demo: 去掉全部 wt* 参数(含 wtSize), 其余保留(蓝本 §3.6) */
   exit() {
     location.replace(DemoUrl.exitHref(location.href));
+  },
+  /* 置轮次(两轮制, 裁定 ⑤; demoBoot 启动时按 wtRound 调): 判读(缺省)锁
+     DPR(main.js 的 dprAdaptFrozen — 本文件唯一写点, 蓝本 §5.4)、状态行
+     显示锁定值; 量测解锁自适应并显示读数条。未知值按缺省判读处理 */
+  setRound(round) {
+    demoRound = round === 'perf' ? 'perf' : 'judge';
+    dprAdaptFrozen = demoRound !== 'perf'; /* 判读轮锁 DPR(唯一写点) */
+    demoSetStatus(demoRound === 'perf' ? '' : 'DPR 锁定 ' + demoDprText());
+    demoRenderMeter();
+  },
+  /* 登记 PerfKit 常驻会话状态(perf=1 由 js/perf-kit.js 装载期自读, 宿主
+     不改它 — 蓝本 §5.4 两开关独立; 本接口只登记供显示面用) */
+  setPerfHud(on) {
+    demoPerfHud = !!on;
   },
 };
 
