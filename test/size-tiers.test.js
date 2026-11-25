@@ -1407,3 +1407,57 @@ test('W1c-08a 指挥官棋盘原点随核(320²): build 包围盒随 org 平移(
       '320² 棋盘包围盒左缘 ' + shifted + ' 须 = 160 基线 ' + base + ' + o(指挥官原点公式随核)');
 });
 
+/* ============ 段 N: W1c-08b 坦克(原子) ============
+   蓝本 §5 卡 08b: TANK_RANGE 由 PHASE1_CENTER 派生(160² PHASE1_CENTER=64
+   → 现值 16..112 不变, 「一期 128 区居中」即 64 居中——恒等式自洽); buildRange
+   走垫片帧(场内结构字面 128 区全部随核); 草海非默认档满铺(现状硬域 0..127,
+   320² groundY 层空气 = 102400 − 128² = 86016 → 满铺后 0); 160² 快照不变
+   (草海东/南各 32 格缺口原样 = groundY 层空气 9216, 段 A tank sha256 并行)。
+   红因口径: 67/68 AssertionError(草海硬域 + 表字面滞留); 69 现状绿(零变化锁)。 */
+
+test('W1c-08b 坦克草海满铺(320²): groundY 层空气格 0(现状硬域 0..127 缺口 86016)', () => {
+  const big = mkSizedWorld({size: 320});
+  big.build('tank');
+  const cells = big.cells(); const G = 12; const size = 320;
+  let air = 0;
+  for (let x = 0; x < size; x++) {
+    for (let z = 0; z < size; z++) {
+      if (!cells[(G * size + z) * size + x]) air++;
+    }
+  }
+  assert.strictEqual(air, 0,
+      '320² groundY 层空气格 ' + air + ' ≠ 0(草海须满铺全域; 现状硬域 0..127 缺口 86016)');
+  assert.deepStrictEqual(big.oob(), [], '320² 坦克建场越界写哨兵零命中');
+});
+
+test('W1c-08b TANK_RANGE 派生(320²): 场地 96×96 中心 64+o, 坦克与出生位随核(现状字面滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const R = big.run('JSON.stringify(TANK_RANGE)');
+  const r = JSON.parse(R);
+  assert.strictEqual(r.x1 - r.x0, 96, '场地尺寸 96 不变');
+  assert.strictEqual(r.x0, 16 + o, 'x0 = 16 + o(PHASE1_CENTER 派生: 场心 = 64 + o)');
+  assert.strictEqual(r.z0, 16 + o, 'z0 = 16 + o');
+  assert.strictEqual((r.x0 + r.x1) / 2, 64 + o, '场地中心 = 64 + o(恒等式 §4.7)');
+  assert.strictEqual(r.tank.x, 56 + o, '坦克初始位随场平移');
+  assert.strictEqual(r.spawn.x, 59.5 + o, '玩家出生位随场平移');
+  assert.strictEqual(r.groundY, 12, 'groundY 不动(高度不是平移面)');
+});
+
+test('W1c-08b 160² 零变化锁: TANK_RANGE 16..112 原值 + 草海缺口 9216(段 A sha256 并行)', () => {
+  const small = mkSizedWorld({size: 160});
+  const r = JSON.parse(small.run('JSON.stringify(TANK_RANGE)'));
+  assert.deepStrictEqual([r.x0, r.z0, r.x1, r.z1], [16, 16, 112, 112],
+      '160² 场地原值(快照不变; PHASE1_CENTER=64 居中即现值)');
+  small.build('tank');
+  const cells = small.cells();
+  let air = 0;
+  for (let x = 0; x < 160; x++) {
+    for (let z = 0; z < 160; z++) {
+      if (!cells[(12 * 160 + z) * 160 + x]) air++;
+    }
+  }
+  assert.strictEqual(air, 9216,
+      '160² 草海缺口形态原样(东/南各 32 格, groundY 层空气 25600 − 128² = 9216)');
+});
+

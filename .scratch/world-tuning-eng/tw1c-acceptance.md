@@ -123,6 +123,16 @@
 - 绿施工(新起 implement-engineer, 4 文件 +99/−55): hopPathPlan(p, org) 加 org 参(x0/z0 公式 + off, bounds/route 自动; 非坐标字段零改动); **计划外重构申报(裁决接受)**: 零变化锁 deepStrictEqual 对函数字段比引用致假红——at/value/isDecade 从闭包提到模块级 HOP_METHODS 方法表, plan 挂共享引用, 全仓 26 处调用形态核实均为 plan.at(i) 点调用契约不变; MATH_WORLD_BASE 基线四角字面在位(W1c-00 声明锚精确匹配) + wwO 派生 MATH_WORLD(消费点 64 字面 **10 处**随核——票面称 8 处与源码不符, 绿方如实申报, 红方核认); math-world 消费侧 mWO = PHASE1_CENTER−64 守卫派生传 org(出生 s0 随 plan 自动, 核对零改动); robot-world 形态 (b) 变体(build 加 org 第三参 + PHASE1_CENTER 兜底; 未选 (a) 引 ARENA.cx——cx=图心直引会 +16 破恒等式, cx−16 又引入新字面, 裁决接受): 基线两行原字面在位(W1c-00 锚精确匹配)+ x0w/z0w 派生贯穿 17 处改名, 观景台 fill(63..65)→boardCx±1、出生 64.5→boardCx+0.5(modes/robot.js 两参调用走兜底运行期自动平移)。
 - 验收(红方主亲自): size-tiers **66/66**(绿方打回两笔闭环: ① 64 号 colBlock deepStrictEqual 跨 realm 假红——裸 vm 返回域对象违 conventions §7.1-1 JSON 往返门面, 红方自修(段 L 已守此门面, 段 M 64 号疏漏), 打回采纳; ② 段 M L1379 indent 残差红方自修); npm test 全量 2831 总 / 2830 pass / 0 fail / 1 skip; npm run lint 全仓零错; 160² 零漂移(四同名单测 30/30 + 段 A sha256, 全量绿覆盖)。
 - 提交号: 见 git log W1c-08a 行。
+### W1c-08b 坦克(原子卡)——提交见 git log(随卡入库: js/modes/tank-range.js · test/size-tiers.test.js 段 N · 本记录)
+
+- 红证据(红方主自证, 08a 提交 81c937e + 合集成分支 7a44304(tw2a 六卡, 52 项新测试全绿, 坦克面不相交)后): test/size-tiers.test.js 段 N 两红——67 草海满铺(320² groundY 层空气 === 0; 现状 **86016**, 与蓝本算术 102400 − 128² 逐格精确命中) / 68 TANK_RANGE 派生(尺寸 96 不变 + 四角 16+o + 场心 64+o 恒等式 + 坦克/出生位随场; 现状字面滞留), 69 号现状绿(160² 零变化锁: 原值 16..112 + 草海缺口 9216)。69 条 67 绿 2 红, 红因全 AssertionError。
+- **恒等式发现(写红时确认, 留痕)**: 「一期 128 区居中」= 64 居中, 160² PHASE1_CENTER = 64 → 现值 16..112 就是 PHASE1_CENTER 派生的自然结果——「160² 快照不变」与「PHASE1_CENTER 派生」自洽(修补后 160² 不变是派生结果非特判)。
+- 绿施工(新起 implement-engineer, 唯一产线文件 js/modes/tank-range.js +42/−26): 模块级 TR_O(typeof PHASE1_CENTER 守卫兜零)——表六项派生(x0/z0/x1/z1/tank/spawn + o; groundY/targetId 不动); 垫片帧场内结构字面 + TR_O 共 16 处 fill(丘陵 4/峡谷 2/乱石 1——掷点 rand 吃索引不动、+o 落 fill 坐标/爬坡 1/瞭望台 1/旗杆 1/蓝旗 1/靶排 1/中距靶墙 1/靶屋 2(hx===36 内容坐标比较不动)/远距靶塔 1)+ 环心散靶掷点表达式 1 处(票面明示形态); 围栏 4 处走 R 自动跟随; Tank.place 走表零改动。
+- 草海满铺形态: `edgeX = (TR_O.x === 0 && TR_O.z === 0) ? 127 : WORLD_W − 1`(z 同理)——恒等式驱动、零尺寸数字面; Node require 域 TR_O 兜零走 127 分支不碰 WORLD_W(无 ReferenceError 面)。
+- 同名单测核对: **存在** test/tank-mode.test.js(Node require 域无 config)——typeof 守卫兜零生效, 25/25 零回归; TR_O 未入 exports(无消费面)。
+- **票外申报(deployMobs 未动, 报经理/需求线裁)**: 撒怪域 `24 + rand·80`(128 区字面)与游荡栅栏 wander {18..110} 未随核——320² 下怪物撒在场地西侧围栏外草海(不悬空但不在场内, 玩法面)。票面要点未列、红测试不测, 绿方按最小实现纪律不擅扩票正确; 是否开小票(撒怪域随核)由需求线裁定。
+- 验收(红方主亲自): size-tiers 69/69; npm test 全量 2883 总 / 2882 pass / 0 fail / 1 skip; npm run lint 全仓零错; 160² 零漂移双证(69 号缺口锁 + 段 A tank sha256)。
+- 提交号: 见 git log W1c-08b 行。
 
 ## 待验与检查点
 
