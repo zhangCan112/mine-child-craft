@@ -4,10 +4,15 @@
    一句话职责: 接管启动(经 main.js 的 bootOverride)并装配 demo 家族的
    通用 chrome — 档位条三槽、「未接入」占位、第 2 行一句话、状态行、
    机位书签条(G3: 渲染当前子项的 item.bookmarks, 点按就位归子项);
-   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换(冻结; 超过
-   DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹面板;
-   失败回滚), 重载型带档与站位重载(URL 是唯一载体; wtPose 越界整条
-   不恢复), 跨子项一律重载(WA-D3); 提供「把一个子项挂进来」与
+   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换(异步切换期间冻结
+   触屏仿真 — 蓝本 §3.5: 发起即经 demoSetTouchPlaying 关 main.js loop 的
+   locked || touchPlaying 仿真门, 成功解冻/失败复原都恢复切换前实读值;
+   超过 DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹
+   面板; 同步 apply 不冻不锁; 失败回滚), 重载型带档与站位重载(URL 是
+   唯一载体; wtPose 越界整条
+   不恢复; 重载会话进场 enter 完成后调 provider.restoreState(wtState
+   令牌)恢复子项私有状态 — 蓝本 §3.5 时序第 4 步末环), 跨子项一律
+   重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
@@ -33,7 +38,8 @@
      renderer(getPixelRatio 读 DPR)/dprAdaptFrozen(唯一写面, 跨文件 let) ·
      js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) · js/world.js 的
      loadScene · js/audio.js 的 AudioMixer · js/input.js 的
-     touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11)
+     touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11;
+      异步切换的冻结与恢复也一律经 setter, 不直写)
    可测性声明: THREE/DOM 装配, 由 test/demo-host.test.js 经 test/helpers/
      demo-boot.js(vm 全链引导)覆盖; 不进 index.html 默认装载序
    ============================================================ */
@@ -127,14 +133,19 @@ function demoRenderTiers() {
     const slotEl = demoSlotEls[slot.id];
     if (!slotEl) continue;
     while (slotEl.children.length) slotEl.removeChild(slotEl.children[0]); /* 清空重建, 不用 innerHTML */
+    slotEl.textContent = ''; /* 槽文案复位(真 DOM: 连占位文本节点一起清掉) */
     const p = demoTiersRegistry.get(slot.id);
     if (!p) {
-      /* 「未接入」占位: 整槽虚线框灰字不可点, 不参与 [ ] 快捷键(蓝本 §3.4) */
+      /* 「未接入」占位: 整槽虚线框灰字不可点, 不参与 [ ] 快捷键(蓝本 §3.4
+         「整槽显示文案」— 文案落在槽自身, 占位按钮 disabled 埋底供契约面,
+         槽 textContent 在真 DOM 与测试装具下都读得到「未接入」) */
       slotEl.classList.add('demo-slot-off');
+      slotEl.textContent = '未接入';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.disabled = true;
       btn.textContent = '未接入';
+      btn.style.display = 'none'; /* 文案归槽, 按钮埋底(真 DOM 免重复文案) */
       slotEl.appendChild(btn);
       continue;
     }
@@ -254,6 +265,11 @@ function demoRunInstant(slotId, provider, decision) {
   const t0 = performance.now(); /* 切档计时起点(requestTier 发起 ≈ apply 调用) */
   const from = decision.from;
   const prevTier = (slotId in demoInstantTier) ? demoInstantTier[slotId] : null;
+  /* 触屏仿真冻结(蓝本 §3.5「异步切换期间冻结触屏仿真」, W2-05c): 只在
+     异步分支发起时实读并置位; 同步 apply 单任务完成不冻, finish/fail 的
+     恢复守卫也不触发 — 触屏会话同步切换全程可动, 桌面会话零波动 */
+  let prevTouch = false; /* 切换前实读值(桌面会话本就 false, 恢复不能硬编码) */
+  let touchFrozen = false; /* 本次切换是否冻住了仿真门(仅异步分支置位) */
   let switchTimer = null; /* 「切换中…」延时旗标(仅异步切换挂; 同步完成不出) */
   const clearSwitchTimer = () => {
     if (switchTimer !== null) {
@@ -272,6 +288,7 @@ function demoRunInstant(slotId, provider, decision) {
   const finish = () => {
     demoBusy = false;
     clearSwitchTimer();
+    if (touchFrozen) demoSetTouchPlaying(prevTouch); /* 解冻: 恢复切换前可动态(I11 经 setter) */
     demoSetStatus(''); /* 「切换中…」撤下, 状态行回正常(U9 §7.4) */
     demoInstantTier[slotId] = decision.to; /* 会话内当前档覆盖(即时型不写 URL) */
     demoRenderTiers();
@@ -283,6 +300,7 @@ function demoRunInstant(slotId, provider, decision) {
        复原一次, 不重试 — 提供方的任何异常不使宿主失效 */
     demoBusy = false;
     clearSwitchTimer();
+    if (touchFrozen) demoSetTouchPlaying(prevTouch); /* 失败复原后同样解冻 — 不能把人冻死在冻结态(I8 状态行照常报) */
     if (prevTier === null) delete demoInstantTier[slotId];
     else demoInstantTier[slotId] = prevTier; /* 覆盖回滚到切换前 */
     demoSetStatus('切换失败');
@@ -304,7 +322,13 @@ function demoRunInstant(slotId, provider, decision) {
     /* 异步切换发起(蓝本 §2.6): 放一次指针锁, 切完停在光标态; 不弹面板
        (区别于 Esc 的 onMenu 路径), 解冻/复原不重复放锁; 同步 apply 单
        任务完成不放锁。U9 §7.4: 超过 DEMO_SWITCH_LABEL_MS 仍 busy 才出
-       「切换中…」(挂一次, 完成/失败即撤) */
+       「切换中…」(挂一次, 完成/失败即撤)。
+       触屏仿真冻结(蓝本 §3.5, 与放锁同拍): 实读切换前值后经单一 setter
+       关仿真门 — main.js loop 的 locked || touchPlaying 不再推进, 等待
+       期指针态不被触屏仿真推走; finish/fail 两路都恢复(I11 不直写) */
+    prevTouch = touchPlaying;
+    touchFrozen = true;
+    demoSetTouchPlaying(false);
     document.exitPointerLock();
     switchTimer = setTimeout(() => demoSetStatus('切换中…'), DEMO_SWITCH_LABEL_MS);
     r.then(finish, fail);
@@ -494,14 +518,6 @@ function demoBoot() {
      此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
   demoRenderBookmarks();
   demoStarted = true;
-  /* 子项装载清单: 自测脚本仅显式带 wtSelftest=1 才装(蓝本 §3.8;
-     不带该参数进入时三槽确为「未接入」, 与验收原文一致) */
-  if (/(?:^|[?&])wtSelftest=1(?:[&#]|$)/.test(location.search || '')) {
-    const s = document.createElement('script');
-    s.src = 'js/demo-selftest-item.js';
-    s.async = false; /* 保序: 宿主先于子项 */
-    document.head.appendChild(s);
-  }
 }
 
 /* ---------- 公开接口(蓝本 §3.9 冻结名) ---------- */
@@ -518,14 +534,15 @@ const DemoHost = {
     if (item.slot === demoCurrentItem) demoRenderBookmarks();
     if (demoStarted && demoCurrentItem === item.slot) {
       const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
+      let r = null; /* enter 的返回值(判读轮也接住 — restore 调度要看它) */
       if (typeof item.enter === 'function') {
         if (demoRound !== 'perf') {
-          item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
+          r = item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
         } else {
           /* 建场计时: enter 发起到完成, performance.now 墙钟差含 Promise
              等待(渐进铺满尾巴不计 — 除非子项在 enter 里自己等排空) */
           const t0 = performance.now();
-          const r = item.enter(ctx);
+          r = item.enter(ctx);
           const stopBuildMeter = () => {
             demoBuildS = (performance.now() - t0) / 1000;
             demoRenderMeter();
@@ -534,9 +551,21 @@ const DemoHost = {
           else stopBuildMeter();
         }
       }
+      /* 重载会话恢复(蓝本 §3.5 时序第 4 步末环: enter → 恢复站位 →
+         provider.restoreState(token)): 只有 URL 真带着 wtState 令牌才调
+         (无令牌无从恢复); token 取值与 wtItem 同款 DemoUrl.get。
+         restoreState 是可缺席字段(instant 型没有, 成对校验只约束 reload
+         型), typeof 守卫与 enter 同款; enter 返回 Promise 时决议(成功或
+         失败)后再调, 恰一次, 与上面建场计时同口径 */
+      const restoreToken = DemoUrl.get(location.search, 'wtState');
+      if (restoreToken && typeof item.provider.restoreState === 'function') {
+        const doRestore = () => item.provider.restoreState(restoreToken);
+        if (r && typeof r.then === 'function') r.then(doRestore, doRestore);
+        else doRestore();
+      }
     }
   },
-  /* 单挂档位提供方(§3.1: 只接槽不带场 — 自测与测试内联提供方走这里) */
+  /* 单挂档位提供方(§3.1: 只接槽不带场 — 测试内联提供方走这里) */
   registerProvider(slotId, provider, fixedTiers) {
     demoTiersRegistry.register(slotId, provider, fixedTiers);
     demoRenderTiers();
