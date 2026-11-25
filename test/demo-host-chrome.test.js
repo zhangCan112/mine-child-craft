@@ -360,3 +360,20 @@ test('W2-03 I11: js/demo-host.js 内 touchPlaying 恰一处写点(单一 setter,
   const b = bootDemo('?wtDemo=1');
   assert.strictEqual(b.probe('touchPlaying'), false, '桌面姿态进场不置 touchPlaying');
 });
+
+/* ---------- W2-05b 书签当前站高亮(经理裁定增补卡: U9 §7.5 G3「当前站高亮」的 css 落位;
+   U9 未给值, 复用通用选中态值族 = 既有 .demo-seg-cur 同款绿底绿边 — 接缝内取舍, 依据记验收记录) ---------- */
+
+test('W2-05b 书签当前站高亮: css 有 .demo-bm-cur 规则, 值族 = 通用选中态(绿底 35% + 绿边 124 252 0, 与 .demo-seg-cur 同款)', () => {
+  const dc = demoCss();
+  const hits = findBlocks(dc, 'demo-bm-cur');
+  /* 值族对 .demo-seg-cur 同款: 绿底 rgb(124 252 0 / 35%) + 绿边含 124 252 0(U9 §7.7 选中态通用族) */
+  const bg = decl(hits, 'background');
+  assert.strictEqual(bg, 'rgb(124 252 0 / 35%)',
+      '当前站高亮绿底 = 通用选中态值族(与 .demo-seg-cur 同款): ' + bg);
+  const bc = decl(hits, 'border-color');
+  assert.ok(/124\s+252\s+0/.test(bc), '当前站高亮绿边含 124 252 0: ' + bc);
+  /* 自证: .demo-seg-cur 在场(值族锚非空 — 挖掉通用族时本测试的「同款」判据失去参照) */
+  assert.strictEqual(needDecl(demoCss(), 'demo-seg-cur', 'background'), 'rgb(124 252 0 / 35%)',
+      '自证: 通用选中态值族锚(.demo-seg-cur)在场');
+});
