@@ -348,6 +348,26 @@
 - 真机归 W2-06 人腿: 触屏切换途中推摇杆人物不位移的观感、冻结-恢复的瞬态。
 - 待绿实现面: js/demo-host.js 一件(demoRunInstant 异步分支冻结/恢复); test/ 不许动。
 
+## W2-05c 对账(绿 b085aa4, 红方主验收通过)
+
+- 编制与限流留痕: 派 implement-engineer(session ses_deef19623ffe866vav1304Qsaf)两度撞账户级频率
+  限制(error, 未落盘施工), 第二次续派(ses_deeee9a8bffe0hANrFhL2fnlYV)落盘实现后又被上限打断;
+  恢复后按经理续令核盘 — 半成品 js/demo-host.js(+22/-5)亲审为实现完整, 亲跑 27/27 全绿, 判定
+  「完工未提交」, 续派原绿(sessionID 带语义, ses_dedda4131ffed5TnaNiAIqf7QB)自行收尾(四件自跑 +
+  逐文件提交 + 回报), 红方只核不写。绿方未越权(合并集成分支交派令方裁定, 维持「检查点前再合」)。
+- 绿: 提交 b085aa4(单件 js/demo-host.js +22/-5): demoRunInstant 异步分支发起与放锁同拍实读
+  prevTouch 并经 demoSetTouchPlaying(false) 冻结仿真门, finish/fail 两路守卫恢复(不硬编码); 同步
+  apply 不冻不锁; 头注释同步。红方主亲核: 本文件 27/27; 关联四件 42/42; 全量 2775/2774/0/1;
+  lint 零错; 树净。
+- 变异自证四处(还原前必红, 红因全 AssertionError): ① 删发起冻结置位 → 成功/失败两条「发起即冻结」
+  红; ② 删 finish 解冻 → 「解冻恢复可动(成功路径)」红; ③ 删 fail 解冻 → 「失败复原后恢复可动」红;
+  ④ 同步分支加关门 → 「同步 apply 单任务完成, 不关门」红。还原后树净全绿复跑确认。
+- 桌面键盘核对结论(经理「顺带核一句」): 放锁后键盘移动**已被挡**, 无缺口不纳入本卡 — input.js
+  keydown/wheel 的 `!locked && !touchPlaying` 早退门、mousemove 的 `!locked` 早退、main.js loop
+  `locked || touchPlaying` 推进门, 放锁后键盘/视角/全套仿真均停(源码事实, 验收记录留痕)。
+- 集成分支: 绿方报 tip 已前移(T-W2a 架构终稿), 维持经理口径「检查点前再合」, 本卡未合并。
+- 真机归 W2-06 人腿(重申): 切换途中推摇杆人物不位移的观感与冻结-恢复瞬态。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):
