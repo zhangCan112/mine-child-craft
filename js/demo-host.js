@@ -4,9 +4,12 @@
    一句话职责: 接管启动(经 main.js 的 bootOverride)并装配 demo 家族的
    通用 chrome — 档位条三槽、「未接入」占位、第 2 行一句话、状态行、
    机位书签条(G3: 渲染当前子项的 item.bookmarks, 点按就位归子项);
-   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换(冻结; 超过
-   DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹面板;
-   失败回滚), 重载型带档与站位重载(URL 是唯一载体; wtPose 越界整条
+   执行纯核心(DemoTiers.plan)的切换决策: 即时型原地换(异步切换期间冻结
+   触屏仿真 — 蓝本 §3.5: 发起即经 demoSetTouchPlaying 关 main.js loop 的
+   locked || touchPlaying 仿真门, 成功解冻/失败复原都恢复切换前实读值;
+   超过 DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹
+   面板; 同步 apply 不冻不锁; 失败回滚), 重载型带档与站位重载(URL 是
+   唯一载体; wtPose 越界整条
    不恢复), 跨子项一律重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。
@@ -33,7 +36,8 @@
      renderer(getPixelRatio 读 DPR)/dprAdaptFrozen(唯一写面, 跨文件 let) ·
      js/mode-kit.js 的 mkMode/ModeKit.spawn(重载站位恢复) · js/world.js 的
      loadScene · js/audio.js 的 AudioMixer · js/input.js 的
-     touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11)
+     touchPlaying(写面收在 demoSetTouchPlaying 单一 setter, 不变量 I11;
+      异步切换的冻结与恢复也一律经 setter, 不直写)
    可测性声明: THREE/DOM 装配, 由 test/demo-host.test.js 经 test/helpers/
      demo-boot.js(vm 全链引导)覆盖; 不进 index.html 默认装载序
    ============================================================ */
@@ -254,6 +258,11 @@ function demoRunInstant(slotId, provider, decision) {
   const t0 = performance.now(); /* 切档计时起点(requestTier 发起 ≈ apply 调用) */
   const from = decision.from;
   const prevTier = (slotId in demoInstantTier) ? demoInstantTier[slotId] : null;
+  /* 触屏仿真冻结(蓝本 §3.5「异步切换期间冻结触屏仿真」, W2-05c): 只在
+     异步分支发起时实读并置位; 同步 apply 单任务完成不冻, finish/fail 的
+     恢复守卫也不触发 — 触屏会话同步切换全程可动, 桌面会话零波动 */
+  let prevTouch = false; /* 切换前实读值(桌面会话本就 false, 恢复不能硬编码) */
+  let touchFrozen = false; /* 本次切换是否冻住了仿真门(仅异步分支置位) */
   let switchTimer = null; /* 「切换中…」延时旗标(仅异步切换挂; 同步完成不出) */
   const clearSwitchTimer = () => {
     if (switchTimer !== null) {
@@ -272,6 +281,7 @@ function demoRunInstant(slotId, provider, decision) {
   const finish = () => {
     demoBusy = false;
     clearSwitchTimer();
+    if (touchFrozen) demoSetTouchPlaying(prevTouch); /* 解冻: 恢复切换前可动态(I11 经 setter) */
     demoSetStatus(''); /* 「切换中…」撤下, 状态行回正常(U9 §7.4) */
     demoInstantTier[slotId] = decision.to; /* 会话内当前档覆盖(即时型不写 URL) */
     demoRenderTiers();
@@ -283,6 +293,7 @@ function demoRunInstant(slotId, provider, decision) {
        复原一次, 不重试 — 提供方的任何异常不使宿主失效 */
     demoBusy = false;
     clearSwitchTimer();
+    if (touchFrozen) demoSetTouchPlaying(prevTouch); /* 失败复原后同样解冻 — 不能把人冻死在冻结态(I8 状态行照常报) */
     if (prevTier === null) delete demoInstantTier[slotId];
     else demoInstantTier[slotId] = prevTier; /* 覆盖回滚到切换前 */
     demoSetStatus('切换失败');
@@ -304,7 +315,13 @@ function demoRunInstant(slotId, provider, decision) {
     /* 异步切换发起(蓝本 §2.6): 放一次指针锁, 切完停在光标态; 不弹面板
        (区别于 Esc 的 onMenu 路径), 解冻/复原不重复放锁; 同步 apply 单
        任务完成不放锁。U9 §7.4: 超过 DEMO_SWITCH_LABEL_MS 仍 busy 才出
-       「切换中…」(挂一次, 完成/失败即撤) */
+       「切换中…」(挂一次, 完成/失败即撤)。
+       触屏仿真冻结(蓝本 §3.5, 与放锁同拍): 实读切换前值后经单一 setter
+       关仿真门 — main.js loop 的 locked || touchPlaying 不再推进, 等待
+       期指针态不被触屏仿真推走; finish/fail 两路都恢复(I11 不直写) */
+    prevTouch = touchPlaying;
+    touchFrozen = true;
+    demoSetTouchPlaying(false);
     document.exitPointerLock();
     switchTimer = setTimeout(() => demoSetStatus('切换中…'), DEMO_SWITCH_LABEL_MS);
     r.then(finish, fail);
