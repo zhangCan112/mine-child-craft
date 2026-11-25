@@ -255,6 +255,9 @@ function isGliding() {
   return gliding;
 }
 
+let collideExtra = null; /* 额外整格实心的查询钩子(应用层可选): (x0,y0,z0,x1,y1,z1)=>boolean,
+   入参是 collides 圈出的格范围(含端点); 缺省 null = 行为与从前逐字相同 */
+
 function collides(px, py, pz) {
   /* ε 收缩: 视"恰好贴面"为不重叠, 消除浮点擦边导致的穿墙/假落地 */
   const EPS = 1e-4;
@@ -268,7 +271,7 @@ function collides(px, py, pz) {
       }
     }
   }
-  return false;
+  return collideExtra !== null && collideExtra(minX, minY, minZ, maxX, maxY, maxZ); /* 原: return false; */
 }
 
 function physics(dt) {
