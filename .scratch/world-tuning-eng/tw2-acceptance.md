@@ -326,6 +326,96 @@
   被挖后「同款」判据失参照。
 - 真机观感(高亮在 iPad 5 上的可辨性)归 W2-06 人腿。
 
+## W2-05c 即时型切换的触屏仿真冻结(经理裁定增补卡)
+
+断点: 红测试已落并跑红, 待派绿。
+- 经理裁定: 票内实现缺口(蓝本 §3.5 即时型「切换期间仿真冻结」只落了桌面放锁, 触屏切换途中仿真
+  照跑), 比照 W2-05b 编制走; 改动面 js/demo-host.js 为主, 非改引擎文件先报经理。
+- 源码事实(红方主核对, 写进对账): 桌面放锁后键盘/视角移动已被挡——input.js keydown/wheel 的
+  `!locked && !touchPlaying` 早退门、mousemove 的 `!locked` 早退、main.js loop 的
+  `locked || touchPlaying` 推进门(门内 physics/Tank/fluids/spinners 全套), 放锁后全停 — **桌面
+  无缺口, 不纳入本卡**(经理「顺带核一句」的答案)。
+- 机制(接缝内, 红方主定): 异步即时切换发起时(与放锁同拍)记录切换前 touchPlaying 值并经
+  demoSetTouchPlaying 单一 setter 置 false(关门 = 全套仿真冻结, I11 写点恰 1 不变), finish/fail
+  恢复原值; 同步 apply 单任务完成无等待期, 不冻不锁(与放锁同口径)。无参数路径零变化(main.js 只
+  读 touchPlaying, 宿主不启动不置位)。
+- 红 3 条(test/demo-host.test.js 27 总 = 25 既有绿 + 2 红 + 1 对照绿):
+  ① 触屏会话(touch=1 = config IS_TOUCH 强制预览口, 零装具改动)进场真化 true → 异步发起即
+  touchPlaying=false → resolve 后恢复 true; ② 失败回滚路径: reject 复原后恢复 true + I8 状态行
+  「切换失败」照常(不能把人冻死); ③ 对照条(初写即绿, 既有行为): 同步 apply 不关门、桌面会话切换
+  全程 touchPlaying=false 且 exitLocks 仍 1(W2-04 兜)、解冻后仍 false、无参数 false(零变化)。
+  两条红红因全 AssertionError, eslint 零错。
+- 真机归 W2-06 人腿: 触屏切换途中推摇杆人物不位移的观感、冻结-恢复的瞬态。
+- 待绿实现面: js/demo-host.js 一件(demoRunInstant 异步分支冻结/恢复); test/ 不许动。
+
+## W2-05c 对账(绿 b085aa4, 红方主验收通过)
+
+- 编制与限流留痕: 派 implement-engineer(session ses_deef19623ffe866vav1304Qsaf)两度撞账户级频率
+  限制(error, 未落盘施工), 第二次续派(ses_deeee9a8bffe0hANrFhL2fnlYV)落盘实现后又被上限打断;
+  恢复后按经理续令核盘 — 半成品 js/demo-host.js(+22/-5)亲审为实现完整, 亲跑 27/27 全绿, 判定
+  「完工未提交」, 续派原绿(sessionID 带语义, ses_dedda4131ffed5TnaNiAIqf7QB)自行收尾(四件自跑 +
+  逐文件提交 + 回报), 红方只核不写。绿方未越权(合并集成分支交派令方裁定, 维持「检查点前再合」)。
+- 绿: 提交 b085aa4(单件 js/demo-host.js +22/-5): demoRunInstant 异步分支发起与放锁同拍实读
+  prevTouch 并经 demoSetTouchPlaying(false) 冻结仿真门, finish/fail 两路守卫恢复(不硬编码); 同步
+  apply 不冻不锁; 头注释同步。红方主亲核: 本文件 27/27; 关联四件 42/42; 全量 2775/2774/0/1;
+  lint 零错; 树净。
+- 变异自证四处(还原前必红, 红因全 AssertionError): ① 删发起冻结置位 → 成功/失败两条「发起即冻结」
+  红; ② 删 finish 解冻 → 「解冻恢复可动(成功路径)」红; ③ 删 fail 解冻 → 「失败复原后恢复可动」红;
+  ④ 同步分支加关门 → 「同步 apply 单任务完成, 不关门」红。还原后树净全绿复跑确认。
+- 桌面键盘核对结论(经理「顺带核一句」): 放锁后键盘移动**已被挡**, 无缺口不纳入本卡 — input.js
+  keydown/wheel 的 `!locked && !touchPlaying` 早退门、mousemove 的 `!locked` 早退、main.js loop
+  `locked || touchPlaying` 推进门, 放锁后键盘/视角/全套仿真均停(源码事实, 验收记录留痕)。
+- 集成分支: 绿方报 tip 已前移(T-W2a 架构终稿), 维持经理口径「检查点前再合」, 本卡未合并。
+- 真机归 W2-06 人腿(重申): 切换途中推摇杆人物不位移的观感与冻结-恢复瞬态。
+
+## W2-05d 重载型 enter 之后调 provider.restoreState(token)(经理裁定增补卡)
+
+断点: 红测试已落并跑红, 待派绿。
+- 经理裁定: 票内实现缺口(蓝本 §3.5 重载时序第 4 步「enter 之后宿主调 provider.restoreState(token)」,
+  现状全文件只有 captureState 调用), 比照 W2-05b/c 编制走; 改动面 js/demo-host.js + 测试。
+- 红 2 条(test/demo-host.test.js 29 总 = 27 既有绿 + 1 红 + 1 对照绿, 红因全 AssertionError):
+  ① 带令牌重载进入(?wtDemo=1&wtItem=lod&wtLod=far&wtState=tok123): mountItem 后序 = enter:far 先、
+  restore:tok123 后各恰一次(actual ['enter:far'] = restoreState 未被调, 缺口本体); ② 对照条(部分
+  初写即绿): 无令牌只有 enter 不调 restore、instant 型提供方带遗留 wtState 不触发调用不报错 enter
+  照常、自证哨兵 = reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约有牙)。
+- 红方修复自身缺陷一处(留痕): 初版第三段断言「reload 型提供方没定义 restoreState 不报错」与既有
+  **成对校验**冲突(W2-01 落的 captureState/restoreState 须成对、缺一声响亮失败是正确行为, 探针
+  实证抛「[demo-host] captureState 与 restoreState 须成对 lod」)——修正口径为 instant 型无
+  restoreState 不报错 + 成对校验照旧自证。另踩并记录 **vm 跨 Realm instanceof 陷阱**: vm 内抛出的
+  Error 在宿主侧 instanceof Error 为 false(assert.throws(fn, Error) 同样抓不到), 跨 vm 断言须用
+  消息特征(assert.ok(threw && String(threw).indexOf(...)))而非类型。
+- 桌面键盘核对已在 W2-05c 对账留痕(无缺口)。
+- 待绿实现面: js/demo-host.js 一件(mountItem 的 enter 完成后、会话 URL 带 wtState 且当前子项就是
+  它时, 调 provider.restoreState(令牌) 恰一次; enter 返回 Promise 时等决议后再调——与 W2-05 建场
+  计时口径一致); test/ 不许动。令牌语义: 无令牌不调; instant 型不涉及; 自测件 restoreState 已定义
+  (空)不受影响。
+
+## W2-05d 对账(绿 e19820a, 红方主验收通过)
+
+- 绿: implement-engineer(session ses_dedcd634dffefQX0fjwExKSZaW)单件 js/demo-host.js(+18/-3):
+  mountItem「已启动且 wtItem 命中」分支——enter 返回值统一接住(判读/量测两分支), enter 完成后
+  provider.restoreState(wtState 令牌) 恰一次; 只有 URL 真带令牌才调(DemoUrl.get 与 wtItem 同款);
+  Promise 决议(成功或失败)后再调, 与建场计时同口径; typeof 守卫与 enter 同款(instant 自然跳过,
+  reload 型成对校验一行未动)。红方主亲核: 本文件 29/29; 关联四件 42/42; 全量 2777/2776/0/1;
+  lint 零错; diff 逐行亲读。
+- 变异自证三处(还原前必红, 红因全 AssertionError): ① doRestore 挖空 → 「序 = enter 先 restore 后
+  各恰一次」红(actual ['enter:far']); ② 删令牌条件 → 「无令牌只有 enter」红(actual
+  ['enter:far','restore:'] — undefined 令牌被调); ③ restore 提前到 enter 之前 → 序断言红(actual
+  ['restore:tok123','enter:far','restore:tok123'])。还原后树净全绿复跑确认。
+- 真机归 W2-06 人腿: 自测件 restoreState 为空实现, 真实子项(T-W2a 起)的恢复行为归子票;
+  人腿脚本 B5 步已含「重载后人物回到上次站位」观察(站位恢复 = ModeKit.spawn, 与 restoreState
+  私有状态恢复是两件事, 脚本已注明)。
+- 绿方过程记录: 第一版单语句块写法被 google 基线 brace-style 拦 4 错, 改表达式体箭头复跑通过
+  (lint 纪律正常执法); 提交消息经 -F 文件(留痕文件 w2-05d-commit-msg.txt 未入库, 验收时清掉)。
+
+## 人腿走查脚本落盘
+
+- `.scratch/world-tuning-eng/tw2-humanleg-script.md`(本提交入库): 桌面份 A1-A21、iPad 5 份 B1-B13、
+  C 节「只能人腿」七项与判读口径、D 节留痕模板; 键位/钮名/参数名逐字对 tw2 实现(面板钮「继续 /
+  量测轮(性能取数) / 判读轮(观感拍板) / PerfKit 常驻:关 / 导出记录表模板 / 退出 demo」、自测件
+  档名「现状/备选」「近/远」、书签「自测书签甲/乙」、参数 wtDemo/wtSelftest/wtRound/perf);
+  脚本无任何「已验」预填; iPad 真机不带 touch=1 已注明; 局域网地址不记录已注明。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):

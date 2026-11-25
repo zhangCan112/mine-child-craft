@@ -722,3 +722,147 @@ test('W2-05 面板钮族与焦点序: 继续 → 轮次(判读/量测) → PerfK
       '焦点序 = DOM 序 = 继续 → 轮次 → PerfKit → 导出 → 退出(蓝本 §5.6): ' + JSON.stringify(titles));
   for (const x of btns) assert.strictEqual(x.type, 'button', '全钮 type=button(焦点可达)');
 });
+
+/* ---------- W2-05c 即时型切换的触屏仿真冻结(经理裁定增补卡: 蓝本 §3.5「切换期间仿真冻结」;
+   机制 = 异步发起时经 demoSetTouchPlaying 单一 setter 关仿真门(main.js loop 的
+   locked || touchPlaying), 结束/失败复原恢复 — 既有接缝, 不新增引擎入口) ---------- */
+
+test('W2-05c 触屏冻结(成功路径): 触屏会话进场可动, 异步切换发起即冻结(touchPlaying=false), 解冻恢复可动(true)', async () => {
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio'); /* touch=1 = IS_TOUCH 强制预览口(config) */
+  deliverOnload(b);
+  assert.strictEqual(b.probe('touchPlaying'), true, '触屏进场真化(W2-03)前置');
+  b.run('mount-async.js', `
+var resolveApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() { return new Promise(function(res) { resolveApply = res; }); },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), false,
+      '异步切换发起即冻结(仿真门关: main.js loop 的 locked || touchPlaying 不推进 physics)');
+  b.run('resolve.js', 'resolveApply();');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b.probe('touchPlaying'), true, '解冻恢复可动(成功路径)');
+});
+
+test('W2-05c 触屏冻结(失败回滚路径): reject 复原后同样恢复可动, I8 状态行照常报「切换失败」', async () => {
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio');
+  deliverOnload(b);
+  assert.strictEqual(b.probe('touchPlaying'), true, '进场可动前置');
+  b.run('mount-reject.js', `
+var rejectApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function(t) {
+    if (t === 'b') return new Promise(function(res, rej) { rejectApply = rej; });
+    return undefined;
+  },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), false, '发起即冻结');
+  b.run('do-reject.js', 'rejectApply(new Error("net down"));');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b.probe('touchPlaying'), true, '失败复原后恢复可动(不能把人冻死在光标态)');
+  const status = b.probe('String(document.getElementById("demoStatus").textContent || "")');
+  assert.ok(status.indexOf('切换失败') >= 0, 'I8 状态行照常: ' + JSON.stringify(status));
+});
+
+test('W2-05c 同步 apply 不冻结; 桌面会话切换全程 touchPlaying=false(放锁已有光标态, 无需触屏冻结)', async () => {
+  /* 同步 apply 单任务完成, 无等待期可冻(与放锁同口径: 同步不放锁不冻结) */
+  const b = bootDemo('?wtDemo=1&touch=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-sync.js', `
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() {},
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b.probe('touchPlaying'), true, '同步 apply 单任务完成, 不关门(无异步等待期)');
+  /* 桌面会话(无 touch=1): touchPlaying 全程 false — 冻结逻辑不得把它错误置 true */
+  const b2 = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b2);
+  b2.run('mount-async2.js', `
+var resolveApply = null;
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() { return new Promise(function(res) { resolveApply = res; }); },
+});
+DemoHost.requestTier('ratio', 'b');
+`);
+  assert.strictEqual(b2.probe('touchPlaying'), false, '桌面切换发起: touchPlaying 保持 false(不变动)');
+  assert.strictEqual(b2.exitLocks.length, 1, '桌面放锁既有行为不变(W2-04)');
+  b2.run('resolve2.js', 'resolveApply();');
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(b2.probe('touchPlaying'), false, '桌面解冻后仍 false(不得置 true)');
+  /* 无参数路径零变化 */
+  const plain = mkBoot({});
+  plain.load();
+  assert.strictEqual(plain.probe('touchPlaying'), false, '无参数正常启动 touchPlaying=false(零变化)');
+});
+
+/* ---------- W2-05d 重载型 enter 之后调 provider.restoreState(token)(经理裁定增补卡:
+   蓝本 §3.5 重载时序第 4 步「enter 之后宿主调 provider.restoreState(token)」——
+   现状全文件只有 captureState 调用, restoreState 无调用点, 照契约写提供方的子票会踩空) ---------- */
+
+const MOUNT_RESTORE_PROBE_SRC = `
+var demoSeqLog = [];
+DemoHost.mountItem({slot: 'lod', title: '自测远处简化',
+  provider: {tiers: [{id: 'near', label: '近'}, {id: 'far', label: '远'}], baseline: 'near',
+    protocol: 'reload', apply: function() {}, captureState: function() { return null; },
+    restoreState: function(tok) { demoSeqLog.push('restore:' + String(tok)); }},
+  enter: function(ctx) { demoSeqLog.push('enter:' + String(ctx.tier)); }, exit: function() {},
+  bookmarks: [], columns: {}});
+`;
+
+test('W2-05d 带令牌重载进入: enter 完成后 provider.restoreState 被调恰一次, 参数 = URL 的 wtState 令牌, 序 = enter 先 restore 后', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far&wtState=tok123');
+  deliverOnload(b);
+  assert.strictEqual(b.probe('DemoUrl.get(location.search, "wtState")'), 'tok123',
+      '前置: URL 携带令牌 wtState=tok123');
+  b.run('mount-restore.js', MOUNT_RESTORE_PROBE_SRC);
+  const log = b.probe('demoSeqLog');
+  assert.deepStrictEqual(log, ['enter:far', 'restore:tok123'],
+      '序 = enter(命中档) 先, restoreState(令牌) 后, 各恰一次: ' + JSON.stringify(log));
+});
+
+test('W2-05d 无令牌不调 restoreState(enter 照常); instant 型提供方带 wtState 也不触发调用不报错', () => {
+  /* 无 wtState: restoreState 不得被调(无令牌无从恢复), enter 照常命中 */
+  const b = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far');
+  deliverOnload(b);
+  b.run('mount-restore2.js', MOUNT_RESTORE_PROBE_SRC);
+  assert.deepStrictEqual(b.probe('demoSeqLog'), ['enter:far'],
+      '无令牌: 只有 enter, restoreState 不被调: ' + JSON.stringify(b.probe('demoSeqLog')));
+  /* instant 型提供方(无 captureState/restoreState — 既有成对校验只约束 reload 型)即使
+     URL 带着遗留 wtState 也不触发调用、不报错, enter 照常 */
+  const b2 = bootDemo('?wtDemo=1&wtItem=lod&wtState=tokX');
+  deliverOnload(b2);
+  b2.run('mount-instant.js', `
+var enterCalls2 = 0;
+DemoHost.mountItem({slot: 'lod', title: '自测远处简化',
+  provider: {tiers: [{id: 'near', label: '近'}, {id: 'far', label: '远'}], baseline: 'near',
+    protocol: 'instant', apply: function() {}},
+  enter: function() { enterCalls2++; }, exit: function() {},
+  bookmarks: [], columns: {}});
+`);
+  assert.strictEqual(b2.probe('enterCalls2'), 1,
+      'instant 型提供方: enter 照常恰一次(带遗留 wtState 也不报错不触发恢复)');
+  /* reload 型 captureState/restoreState 成对校验照旧(W2-01 既有响亮失败, 不因本卡改变) */
+  const b3 = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far&wtState=tokY');
+  deliverOnload(b3);
+  let threw = null;
+  try {
+    b3.run('mount-broken.js', `
+DemoHost.mountItem({slot: 'lod', title: '坏例',
+  provider: {tiers: [{id: 'near', label: '近'}], baseline: 'near',
+    protocol: 'reload', apply: function() {}, captureState: function() { return 't'; }},
+  enter: function() {}, exit: function() {}, bookmarks: [], columns: {}});
+`);
+  } catch (e) {
+    threw = e;
+  }
+  assert.ok(threw && String(threw).indexOf('须成对') >= 0,
+      '自证: reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约): ' + String(threw));
+});
