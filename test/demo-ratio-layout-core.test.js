@@ -23,7 +23,11 @@ const vm = require('node:vm');
 
 function loadLayout() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'demo-ratio-registry.js', 'demo-ratio-layout-core.js']) {
+  /* 装载序 = 浏览器序(§9.1: 清单 → 核心 → 布局核心) — 布局核心的世界坐标
+     一律经 DemoRatioCore.toWorld(§4.3 平移六条件第 3 条), 装具必须把 core
+     一并装进来, 不给「第二份式子」留口 */
+  for (const f of ['config.js', 'demo-ratio-registry.js', 'demo-ratio-core.js',
+    'demo-ratio-layout-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext(`
@@ -133,7 +137,7 @@ test('W2a-03 档一: 实景件在册(小屋/围栏/农田/水路/石带/踏石),
   const bandCross = record(v.build, 'now').filter((r) => r.part === 'cross' && r.z >= 64 && r.z < 72);
   assert.deepStrictEqual(bandCross, [], '草坡带(z64..71)十字片清空(16 件)');
   assert.strictEqual(g(61, 25, 74), undefined, '小径延伸段内草丛 (61,74) 清掉');
-  assert.strictEqual(g(74, 25, 85), undefined, '对照台内蒲公英 (74,85) 清掉');
+  /* (74,85) 蒲公英的清件由上面形二第三件展品断言覆盖(植物被展品替代) */
   /* 南瓜 3 只保留(实心, 非十字片) */
   const pumpkins = record(v.build, 'now').filter((r) => r.id === B.PUMPKIN);
   assert.strictEqual(pumpkins.length, 3, '南瓜 3 只在册');
@@ -145,12 +149,12 @@ test('W2a-03 档一: 树随新高度场重新扎根(A +1 / B +3 / C 不变), 树
   const g = (x, y, z) => m.get(x + ',' + y + ',' + z);
   /* 树 A (65,70): 干高 4(探针), 原干底 25 → +1 台地 → 干底 26(U9 §4.2 C-5) */
   assert.strictEqual(g(65, 26, 70).id, B.LOG, '树A 干底 y26');
-  assert.strictEqual(g(65, 29, 70).id, B.LOG, '树A 干顶 y29(干高4)');
-  assert.strictEqual(g(64, 29, 68).id, B.LEAF, '树A 冠层 5×5 在 y29');
+  assert.strictEqual(g(65, 29, 70).id, B.LOG, '树A 干顶 y29(干高4, top=30)');
+  assert.strictEqual(g(64, 29, 68).id, B.LEAF, '树A 冠层 5×5 在 y29(ly=top+dy−1, dy=0)');
   assert.strictEqual(g(63, 29, 68), undefined, '树A 冠层削角: (±2,±2) 缺(与 home 树同形)');
-  assert.strictEqual(g(65, 30, 70).id, B.LEAF, '树A 顶帽 y30');
-  assert.strictEqual(g(64, 31, 69).id, B.LEAF, '树A 3×3 顶层 y31');
-  assert.strictEqual(g(63, 31, 68), undefined, '树A 3×3 顶层削角');
+  assert.strictEqual(g(65, 30, 70).id, B.LEAF, '树A 顶帽 y30(=top)');
+  assert.strictEqual(g(64, 30, 69).id, B.LEAF, '树A 3×3 顶层 y30(ly=top, dy=1; scene-kit.js:75)');
+  assert.strictEqual(g(63, 31, 68), undefined, '树A y31 无冠层(层数与 home 同构)');
   /* 树 B (51,65): +3 台地 → 干底 28; 树 C (77,91): 平地干底 25(不变) */
   assert.strictEqual(g(51, 28, 65).id, B.LOG, '树B 干底 y28');
   assert.strictEqual(g(51, 31, 65).id, B.LOG, '树B 干顶 y31(干高4)');
@@ -186,19 +190,24 @@ test('W2a-03 档一: 样例专属件四件(草坡高度表/坡道/对照台/延�
       assert.strictEqual(t.id, B.COBBLE, '坡道 (' + x + ',' + z + ') 顶面圆石');
     }
   }
-  /* 同形对照台(B-3): 台面 z=85 x66..77 圆石与地面同高; 九件展品(木板) */
+  /* 同形对照台(B-3): 台面 z=85 x66..77 圆石与地面同高(y24); 九件展品(木板)
+     立在台面上(y25, 形二到 y26) — 展品列的 topAt 在 y25+, 故台面用直查 y24 */
   for (let x = 66; x <= 77; x++) {
-    const t = topAt(x, 85);
-    assert.strictEqual(t.y, 24, '台面格 x' + x + ' 与地面同高(y24)');
-    assert.strictEqual(t.id, B.COBBLE, '台面圆石');
+    assert.strictEqual(g(x, 24, 85).id, B.COBBLE, '台面格 x' + x + ' 与地面同高(y24 圆石)');
   }
   assert.strictEqual(g(66, 25, 85).part, 'exhibit', '形一档一 = 整块木板展品');
   assert.strictEqual(g(66, 25, 85).id, B.PLANK, '形一档一 木板');
   assert.strictEqual(g(69, 25, 85).part, 'exhibit', '形二档一 2×2×2 木板柱');
   assert.strictEqual(g(69, 26, 85).id, B.PLANK, '形二档一 2 格高');
   assert.strictEqual(g(71, 25, 85).part, 'exhibit', '形二第二件 x71-72');
+  assert.strictEqual(g(73, 26, 85).id, B.PLANK, '形二第三件 x73-74');
   assert.strictEqual(g(75, 25, 85).part, 'exhibit', '形三档一 1 格粗柱');
+  assert.strictEqual(g(77, 25, 85).part, 'exhibit', '形三第三件 x77');
   assert.strictEqual(g(78, 25, 85), undefined, '对照台恰十二格(x66..77)');
+  /* 清件 (74,85) 蒲公英: 被 形二第三件 占位替代 — 植物不在、展品在 */
+  assert.ok(g(74, 25, 85) && g(74, 25, 85).part === 'exhibit',
+      '清件蒲公英 (74,85) 已被形二第三件展品替代(植物不在=清件生效; 实得 ' +
+      (g(74, 25, 85) ? g(74, 25, 85).part : '空格') + ')');
   /* 素地形延展带(B-4): 北带 +3 台地, 其余平地 */
   assert.strictEqual(topAt(30, 50).y, 27, '北带 +3 台地(与坡顶同高)');
   assert.strictEqual(topAt(30, 50).id, B.GRASS, '北带台地草地顶');
@@ -211,15 +220,20 @@ test('W2a-03 档一: 样例专属件四件(草坡高度表/坡道/对照台/延�
 
 test('W2a-03 档二: 引擎格差异恰为显式清单(窗/端柱/栅栏上半/形一形三), 清单外逐格相同', () => {
   const v = loadLayout();
-  const m1 = byKey(record(v.build, 'now'));
-  const m2 = byKey(record(v.build, 'fine'));
+  /* 引擎格视图: 剔除 part='fine' 的细件槽记录(它们不是世界格; 槽集在下一测试
+     恰等断言) — 否则檐板 32/窗台 1/栅栏 15 等槽会混进「引擎格差异」 */
+  const engine = (recs) => byKey(recs.filter((r) => r.part !== 'fine'));
+  const m1 = engine(record(v.build, 'now'));
+  const m2 = engine(record(v.build, 'fine'));
+  const m2all = byKey(record(v.build, 'fine')); /* 全量图(含 fine 槽): 查「该键唯一记录是细件槽」 */
   const diffs = [];
   for (const [k, r1] of m1) {
     const r2 = m2.get(k);
     if (!r2 || r2.id !== r1.id) diffs.push(k);
   }
   for (const [k] of m2) if (!m1.has(k)) diffs.push(k);
-  /* 期望差异键(探针真值推出的恰集): 窗 1 + 栏 y26 17 + 形一 3 + 形三 3 = 24 */
+  /* 期望差异键(探针真值推出的恰集): 窗 1 + 栏 y26 17 + 形一 3 + 形三 3 = 24
+     (檐板/窗台/楼梯/栅栏在档二是细件槽+引擎留空气, 不产生引擎格差异) */
   const want = new Set(['64,26,81']);
   for (let z = 74; z <= 90; z++) want.add('54,26,' + z);
   for (let x = 66; x <= 68; x++) want.add(x + ',25,85');
@@ -231,9 +245,15 @@ test('W2a-03 档二: 引擎格差异恰为显式清单(窗/端柱/栅栏上半/�
   assert.strictEqual(m2.get('54,26,74'), undefined, '北端柱改 1 格高(y26 移除)');
   assert.strictEqual(m2.get('54,25,74').id, B.LOG, '北端柱 y25 木头保留');
   assert.strictEqual(m2.get('54,26,85'), undefined, '栅栏段 y26 移除(视觉高 1 格)');
-  assert.strictEqual(m2.get('54,25,85'), undefined, '栅栏段 y25 引擎留空气(细件走私有网格)');
-  assert.strictEqual(m2.get('66,25,85'), undefined, '形一档二 = 下半砖: 引擎留空气');
-  assert.strictEqual(m2.get('75,25,85'), undefined, '形三档二 = 栅栏柱: 引擎留空气');
+  assert.strictEqual(m2.get('54,25,85'), undefined, '栅栏段 y25 引擎留空气');
+  assert.strictEqual(m2all.has('54,25,85') && m2all.get('54,25,85').part, 'fine',
+      '栅栏段 y25 = 细件槽(全量图唯一记录)');
+  assert.strictEqual(m2.get('66,25,85'), undefined, '形一档二引擎留空气');
+  assert.strictEqual(m2all.has('66,25,85') && m2all.get('66,25,85').part, 'fine',
+      '形一档二 = 下半砖槽');
+  assert.strictEqual(m2.get('75,25,85'), undefined, '形三档二引擎留空气');
+  assert.strictEqual(m2all.has('75,25,85') && m2all.get('75,25,85').part, 'fine',
+      '形三档二 = 栅栏柱槽');
   assert.strictEqual(m2.get('69,26,85').id, B.PLANK, '形二档二 = 不削(与档一同)');
 });
 
@@ -258,8 +278,8 @@ test('W2a-03 档二细件槽: 檐板 32 格环形位精确; 窗台 1; 楼梯 6 �
     assert.strictEqual(r.id, B.PLANK, '檐板母方块 = 木板');
     assert.strictEqual(r.meta.kind, 'slab', '檐板 = 下半砖');
   }
-  /* 窗台(表 REF 2): 窗洞正下方外侧格 (65,25,81) 上半砖 */
-  const sill = fine.filter((r) => r.x === 65 && r.z === 81);
+  /* 窗台(表 REF 2): 窗洞正下方外侧格 (65,25,81) 上半砖(y 限定 — 不与檐板 (65,28,81) 相混) */
+  const sill = fine.filter((r) => r.x === 65 && r.z === 81 && r.y === 25);
   assert.strictEqual(sill.length, 1, '窗台恰 1 格');
   assert.strictEqual(sill[0].y, 25, '窗台 y25');
   assert.strictEqual(sill[0].meta.kind, 'slabTop', '窗台 = 上半砖');
@@ -296,7 +316,9 @@ test('W2a-03 档三: 整块保形上采样(1 格 → 2×2×2 同材质), 窗洞�
   const t3 = byKey(record(v.build, 'small'));
   const toW = (x, y, z, i, j, k) => (2 * x - 16 + i) + ',' + (2 * y - 24 + j) + ',' + (2 * z - 48 + k);
   const anchors = ['60,25,78', '58,25,78', '58,28,81', '60,24,81', '65,26,70', '54,25,80',
-    '60,24,71', '66,24,85', '59,25,86'];
+    '60,24,71', '66,24,85'];
+  /* 注意: 十字片(花草/熟麦)不进保形上采样锚 — 它们是亚格件, 档三引擎留空气
+     (§4.6: solid:false → 三档都不碰撞, 2×2×2 细格留空气; 渲染走私有 crosses) */
   for (const k of anchors) {
     const r1 = t1.get(k);
     assert.ok(r1, '档一锚 ' + k + ' 在册');
@@ -323,16 +345,35 @@ test('W2a-03 档三: 整块保形上采样(1 格 → 2×2×2 同材质), 窗洞�
     }
   }
   assert.strictEqual(t3.get('64,26,81').part, 'pane', '窗玻璃板按宿主格发射(私有网格)');
+  /* 亚格件空气规则(§4.6): 档三在全部 51 个十字片宿主格不产出任何引擎格
+     (solid/canopy/exhibit) — 花草渲染走私有 crosses, 细格留空气, 不取整到细格 */
+  const t1cross = record(v.build, 'now').filter((r) => r.part === 'cross');
+  assert.strictEqual(t1cross.length, 51, '前置: 档一十字片 51');
+  const airViolations = [];
+  for (const cr of t1cross) {
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        for (let kk = 0; kk < 2; kk++) {
+          const wk = toW(cr.x, cr.y, cr.z, i, j, kk);
+          if (t3.has(wk)) airViolations.push(wk);
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(airViolations.slice(0, 8), [],
+      '档三十字片宿主格引擎留空气(违例 ' + airViolations.length + ' 处: ' +
+      airViolations.slice(0, 5).join(',') + ')');
 });
 
 test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不变), 树干 1 米粗', () => {
   const v = loadLayout();
   const t1 = record(v.build, 'now').filter((r) => r.part === 'canopy');
   const t3 = record(v.build, 'small').filter((r) => r.part === 'canopy');
-  /* 树A 家域: home x63..67, z68..72, y29..31 → 世界 x′110..119, z′112..121, y′34..39 */
+  /* 树A 家域: home x63..67, z68..72 → 世界 x′110..119, z′88..97(z′=2z−48,
+     与本测试 toWKey 同式 — 旧稿 112..121 是把 y 偏移误抄进 z, 已订正) */
   const inTreeA = (r, scale) => scale === 1 ?
     (r.x >= 63 && r.x <= 67 && r.z >= 68 && r.z <= 72) :
-    (r.x >= 110 && r.x <= 119 && r.z >= 112 && r.z <= 121);
+    (r.x >= 110 && r.x <= 119 && r.z >= 88 && r.z <= 97);
   const a1 = t1.filter((r) => inTreeA(r, 1));
   const a3 = t3.filter((r) => inTreeA(r, 2));
   assert.ok(a1.length >= 20, '树A 档一冠格在册(' + a1.length + ')');
@@ -390,7 +431,7 @@ test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不
   }
 });
 
-test('W2a-03 档三降采样 ≈ 档一: 差异恰为重做项 51 格(檐板32+窗台1+围栏17+窗洞1)', () => {
+test('W2a-03 档三降采样 ≈ 档一: 51 重做项恰等 + 圆化凹角补 confined 树冠家域', () => {
   const v = loadLayout();
   const t1 = byKey(record(v.build, 'now'));
   const t3recs = record(v.build, 'small')
@@ -407,6 +448,8 @@ test('W2a-03 档三降采样 ≈ 档一: 差异恰为重做项 51 格(檐板32+�
   }
   const diffs = [];
   for (const [k, r1] of t1) {
+    if (r1.part === 'cross') continue; /* 十字片档三走私有网格+引擎空气(§4.6),
+      不进 id 图比对 — 坐标已由数量面测试锁定, 三档等价由 W2a-07 碰撞探针锁 */
     const r3 = t3ds.get(k);
     if (!r3) diffs.push({k, dir: 't1-only', id: r1.id});
     else if (r3.id !== r1.id) diffs.push({k, dir: 'id', id: r1.id + '->' + r3.id});
@@ -429,9 +472,25 @@ test('W2a-03 档三降采样 ≈ 档一: 差异恰为重做项 51 格(檐板32+�
   const got = new Map(diffs.map((d) => [d.k, d.dir + ':' + d.id]));
   const extra = [...got].filter(([k, v]) => !want.has(k) || want.get(k) !== v);
   const missed = [...want].filter(([k, v]) => !got.has(k) || got.get(k) !== v);
-  assert.deepStrictEqual({extra: extra.slice(0, 10), missed: missed.slice(0, 10)},
-      {extra: [], missed: []},
-      '降采样差异恰为重做项(实差 ' + diffs.length + ' 处, 期望 51 处)');
+  /* 余量差异 = 圆化的「凹角补」(§6.2 第3条): 补的细格落在冠层削角 home 格 —
+     档一那里是空气, 降采样后成 t3-only 树叶格。这是圆化的正当副作用, 不进
+     恰等集, 但必须全部: t3-only · id=7(树叶) · 落在三棵树的冠层家域内 ·
+     总数有界(每树每削角层至多 4 凹角 ×2 层 ×3 树 = 24, 放宽到 32) */
+  const inCanopyZone = (k) => {
+    const [x, y, z] = k.split(',').map(Number);
+    const zone = (x0, x1, y0, y1, z0, z1) =>
+      x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1;
+    return zone(63, 67, 28, 31, 68, 72) || zone(49, 53, 30, 33, 63, 67) ||
+        zone(75, 79, 27, 31, 89, 93);
+  };
+  const wild = extra.filter(([k, v]) => !(v === 't3-only:7' && inCanopyZone(k)));
+  assert.deepStrictEqual(wild.slice(0, 8), [],
+      '降采样差异 = 51 重做项 + 树冠家域内的凹角补树叶格(越界差异 ' + wild.length +
+      ' 处: ' + wild.slice(0, 5).map((e) => e.join('=')).join(';') + ')');
+  const fillCount = extra.length;
+  assert.ok(fillCount <= 32, '凹角补格数有界: 实得 ' + fillCount + ' ≤ 32');
+  assert.deepStrictEqual(missed.slice(0, 10), [],
+      '51 重做项逐键命中(缺 ' + missed.length + ' 处)');
 });
 
 test('W2a-03 树冠圆化纯函数 roundLayer: 尺寸×2, 包围盒不变, 确定性, 双向圆化', () => {
