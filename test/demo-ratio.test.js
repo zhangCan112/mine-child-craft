@@ -116,11 +116,12 @@ test('W2a-05 进场: 档一样例场可见(240² 建满, 门洞在, 样例专属
   /* 实景锚: 农田熟麦 / 围栏东栏 */
   assert.strictEqual(probeCell(b, 59, 25, 86), 45, '农田熟麦(十字片)');
   assert.strictEqual(probeCell(b, 54, 25, 80), 6, '围栏东栏木板墙');
-  /* 时刻与雾(表 CV-3/CV-4): 清晨 tick 0; 样例雾 18/28 并写 scene.fog */
+  /* 时刻与雾(表 CV-3/CV-4): 清晨 tick 0; 样例雾 18/28 — 数值面锁 VIEW 配置;
+     scene.fog 写入面在 node 装具不可观察(THREE=any-proxy, world.js:46 const scene
+     即代理, probe JSON 往返必炸 — 裁定删除, 该面移交浏览器走查清单) */
   assert.strictEqual(b.probe('dayTime'), 0, 'dayTime 冻结在 0');
   assert.strictEqual(b.probe('VIEW.fogNear'), 18, 'VIEW.fogNear = 18');
   assert.strictEqual(b.probe('VIEW.fogFar'), 28, 'VIEW.fogFar = 28');
-  assert.strictEqual(b.probe('scene.fog ? scene.fog.near : null'), 18, 'scene.fog 同步写(出水还原面)');
   /* 240² 全列建满(含空列): 225 列全在 chunkMeshes(排空完成的机器判据) */
   assert.strictEqual(b.probe('chunkMeshes.size'), 225, '240² = 225 列全挂载(loadScene+排空)');
 });
@@ -137,7 +138,7 @@ test('W2a-05 止步线: collides 裁片内假/出界真(整列实心), 三档同
   /* 四边抽查: 北缘(z<64)与西缘(x<48)同款 */
   assert.strictEqual(b.probe('collides(60.5, 26.5, 63.9)'), true, '北缘出界(z<64)实心');
   assert.strictEqual(b.probe('collides(47.9, 26.5, 70.5)'), true, '西缘出界(x<48)实心');
-  assert.strictEqual(b.probe('collides(60.5, 26.5, 64.4)'), false, '北缘内侧空中不碰撞');
+  assert.strictEqual(b.probe('collides(60.5, 28.1, 64.4)'), false, '北缘内侧空中不碰撞(点在草坡顶 y27 之上 — 旧点 26.5 落坡体, 实现后必撞)');
 });
 
 test('W2a-05 止步线前不连跳: 贴线朝外推, autoJump 开着也不起跳(T-W8 受阻复核仍成立)', () => {
