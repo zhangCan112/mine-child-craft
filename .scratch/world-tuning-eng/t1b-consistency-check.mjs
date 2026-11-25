@@ -29,7 +29,7 @@ const files = [
   {name: '模板', p: RECORD, text: read(RECORD, '模板')},
 ];
 
-const BANNED = ['W＋Shift＋D', '横移 3 块', '横移3块'];
+const BANNED = ['W＋Shift＋D', 'W＋D', 'W＋A', '横移 3 块', '横移3块']; /* 裸 W＋D / W＋A 是必改 1 的原始病灶(相对视线固定 45° 斜走, 进不了门)——D7/D8 写法是「不松 W, 补按 D/A」, 不含这两个字面, 不会误伤 */
 console.log('== T1b 旧写法检索自证 ==');
 let fail = 0;
 for (const b of BANNED) {
