@@ -19,7 +19,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {mkBoot} = require('./helpers/demo-boot.js');
 
-/* registry 纯数据面: 4 文件浏览器序装载(§9.1) */
+/* registry 纯数据面: 4 文件浏览器序装载(§9.1); JSON 往返在宿主域完成
+   (conventions §7.1 铁律 #1 — vm 域产物挂 vm 原型, 宿主 deepStrictEqual 假红;
+   03 卡裁定③同款, 红方 06 红测首版再犯, 绿方打回成立) */
 function loadRegistry() {
   const ctx = vm.createContext({console});
   for (const f of ['config.js', 'demo-ratio-registry.js', 'demo-ratio-core.js',
@@ -27,21 +29,20 @@ function loadRegistry() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext(`
-    globalThis.__v = {
-      parts: typeof DEMO_RATIO_FINE_PARTS === 'undefined'
-        ? null : JSON.parse(JSON.stringify(DEMO_RATIO_FINE_PARTS)),
-      fine: [],
-    };
+    globalThis.__v = {parts: null, fine: []};
+    if (typeof DEMO_RATIO_FINE_PARTS !== 'undefined') __v.parts = DEMO_RATIO_FINE_PARTS;
     DemoRatioLayout.build('fine', (x, y, z, id, part, meta) => {
       if (part === 'fine') __v.fine.push({x, y, z, kind: meta && meta.kind});
     });
-    __v.fine = JSON.parse(JSON.stringify(__v.fine));
   `, ctx);
-  return ctx.__v;
+  const toHost = (x) => (x == null ? null : JSON.parse(JSON.stringify(x)));
+  return {parts: toHost(ctx.__v.parts), fine: toHost(ctx.__v.fine)};
 }
 
+/* boot 缺省带 wtRatio=fine(档二) — 无 wtRatio 进场是档一(05 绿测锁定的宿主链:
+   demoEnterItem → ctx.tier='' → apply('now')), 档二断言面必须显式指档 */
 function bootTier(search) {
-  const b = mkBoot({search: search || '?wtDemo=1&wtItem=ratio&wtSize=240'});
+  const b = mkBoot({search: search || '?wtDemo=1&wtItem=ratio&wtSize=240&wtRatio=fine'});
   b.load();
   for (const el of b.injected) b.deliver(el);
   b.injected[b.injected.length - 1].onload();
@@ -96,7 +97,7 @@ test('W2a-06 join: 60 槽 kind 分布(探针真值)每族在盒表有部件映�
 /* ---------- 档二私有面: 私有网格清单 + 细件实心集 ---------- */
 
 test('W2a-06 档二私有面: demoFineMeshes 60 实例(kind 分布同源), demoFineSolids 60 键', async () => {
-  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240');
+  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240&wtRatio=fine');
   await flush();
   const meshes = b.probe('demoFineMeshes');
   assert.ok(Array.isArray(meshes), 'demoFineMeshes 恒在(数组; 实得 ' + typeof meshes + ')');
@@ -115,27 +116,28 @@ test('W2a-06 档二私有面: demoFineMeshes 60 实例(kind 分布同源), demoF
   assert.strictEqual(has(61, 27, 66), true, '楼梯格实心键在册');
   assert.strictEqual(has(65, 25, 81), true, '窗台格实心键在册');
   assert.strictEqual(has(57, 28, 77), true, '檐板格实心键在册(出挑圈西角)');
-  assert.strictEqual(has(66, 25, 85), false, '非细件格(形一档二引擎空气)不进集');
+  assert.strictEqual(has(66, 26, 85), false, '非槽格(形一下半砖上方空气列)不进集');
 });
 
 /* ---------- 碰撞面: collideExtra 谓词第三条(方案 L442) ---------- */
 
 test('W2a-06 碰撞: 细件格整格实心(楼梯/窗台/檐板真), 门洞对照假, 实现前全假 = 红', async () => {
-  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240');
+  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240&wtRatio=fine');
   await flush();
   /* 楼梯格 (61,27,66): AABB y∈[27.5,29.3] floor 27..29, 命中实心集键 → true */
   assert.strictEqual(b.probe('collides(61.5, 27.5, 66.5)'), true,
       '楼梯格整格实心(站坡道悬空半格 = 观感陈列 WA-9 的物理面)');
   assert.strictEqual(b.probe('collides(65.5, 25.5, 81.5)'), true, '窗台格整格实心');
   assert.strictEqual(b.probe('collides(57.5, 28.5, 77.5)'), true, '檐板格整格实心');
-  /* 对照: 门洞格空气且不在集 → false(不被细件面污染) */
-  assert.strictEqual(b.probe('collides(61.5, 25.5, 78.5)'), false, '门洞对照假(细件面零污染)');
+  /* 对照: 门洞两格空气(03 卡锁 y25/26)且不在集 → false; AABB y∈[25.0,26.8]
+     floor 25..26 全空气(首版 25.5 的 AABB 27..29 撞 (61,27,78) 门楣, 恒真) */
+  assert.strictEqual(b.probe('collides(61.5, 25.0, 78.5)'), false, '门洞对照假(细件面零污染)');
 });
 
 /* ---------- 排空幂等(方案 §5.6: 清自己的先于 loadScene; apply 往返) ---------- */
 
 test('W2a-06 排空幂等: fine→now→fine 往返, 私有面清零重建计数不变; now/档一恒空', async () => {
-  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240');
+  const b = bootTier('?wtDemo=1&wtItem=ratio&wtSize=240&wtRatio=fine');
   await flush();
   const first = b.probe('[demoFineMeshes.length, demoFineSolids.size]');
   assert.deepStrictEqual(first, [60, 60], '档二首轮 60/60');
