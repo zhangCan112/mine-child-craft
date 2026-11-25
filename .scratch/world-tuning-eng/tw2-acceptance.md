@@ -368,6 +368,28 @@
 - 集成分支: 绿方报 tip 已前移(T-W2a 架构终稿), 维持经理口径「检查点前再合」, 本卡未合并。
 - 真机归 W2-06 人腿(重申): 切换途中推摇杆人物不位移的观感与冻结-恢复瞬态。
 
+## W2-05d 重载型 enter 之后调 provider.restoreState(token)(经理裁定增补卡)
+
+断点: 红测试已落并跑红, 待派绿。
+- 经理裁定: 票内实现缺口(蓝本 §3.5 重载时序第 4 步「enter 之后宿主调 provider.restoreState(token)」,
+  现状全文件只有 captureState 调用), 比照 W2-05b/c 编制走; 改动面 js/demo-host.js + 测试。
+- 红 2 条(test/demo-host.test.js 29 总 = 27 既有绿 + 1 红 + 1 对照绿, 红因全 AssertionError):
+  ① 带令牌重载进入(?wtDemo=1&wtItem=lod&wtLod=far&wtState=tok123): mountItem 后序 = enter:far 先、
+  restore:tok123 后各恰一次(actual ['enter:far'] = restoreState 未被调, 缺口本体); ② 对照条(部分
+  初写即绿): 无令牌只有 enter 不调 restore、instant 型提供方带遗留 wtState 不触发调用不报错 enter
+  照常、自证哨兵 = reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约有牙)。
+- 红方修复自身缺陷一处(留痕): 初版第三段断言「reload 型提供方没定义 restoreState 不报错」与既有
+  **成对校验**冲突(W2-01 落的 captureState/restoreState 须成对、缺一声响亮失败是正确行为, 探针
+  实证抛「[demo-host] captureState 与 restoreState 须成对 lod」)——修正口径为 instant 型无
+  restoreState 不报错 + 成对校验照旧自证。另踩并记录 **vm 跨 Realm instanceof 陷阱**: vm 内抛出的
+  Error 在宿主侧 instanceof Error 为 false(assert.throws(fn, Error) 同样抓不到), 跨 vm 断言须用
+  消息特征(assert.ok(threw && String(threw).indexOf(...)))而非类型。
+- 桌面键盘核对已在 W2-05c 对账留痕(无缺口)。
+- 待绿实现面: js/demo-host.js 一件(mountItem 的 enter 完成后、会话 URL 带 wtState 且当前子项就是
+  它时, 调 provider.restoreState(令牌) 恰一次; enter 返回 Promise 时等决议后再调——与 W2-05 建场
+  计时口径一致); test/ 不许动。令牌语义: 无令牌不调; instant 型不涉及; 自测件 restoreState 已定义
+  (空)不受影响。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):

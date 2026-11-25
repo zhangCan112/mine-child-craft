@@ -802,3 +802,67 @@ DemoHost.requestTier('ratio', 'b');
   plain.load();
   assert.strictEqual(plain.probe('touchPlaying'), false, '无参数正常启动 touchPlaying=false(零变化)');
 });
+
+/* ---------- W2-05d 重载型 enter 之后调 provider.restoreState(token)(经理裁定增补卡:
+   蓝本 §3.5 重载时序第 4 步「enter 之后宿主调 provider.restoreState(token)」——
+   现状全文件只有 captureState 调用, restoreState 无调用点, 照契约写提供方的子票会踩空) ---------- */
+
+const MOUNT_RESTORE_PROBE_SRC = `
+var demoSeqLog = [];
+DemoHost.mountItem({slot: 'lod', title: '自测远处简化',
+  provider: {tiers: [{id: 'near', label: '近'}, {id: 'far', label: '远'}], baseline: 'near',
+    protocol: 'reload', apply: function() {}, captureState: function() { return null; },
+    restoreState: function(tok) { demoSeqLog.push('restore:' + String(tok)); }},
+  enter: function(ctx) { demoSeqLog.push('enter:' + String(ctx.tier)); }, exit: function() {},
+  bookmarks: [], columns: {}});
+`;
+
+test('W2-05d 带令牌重载进入: enter 完成后 provider.restoreState 被调恰一次, 参数 = URL 的 wtState 令牌, 序 = enter 先 restore 后', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far&wtState=tok123');
+  deliverOnload(b);
+  assert.strictEqual(b.probe('DemoUrl.get(location.search, "wtState")'), 'tok123',
+      '前置: URL 携带令牌 wtState=tok123');
+  b.run('mount-restore.js', MOUNT_RESTORE_PROBE_SRC);
+  const log = b.probe('demoSeqLog');
+  assert.deepStrictEqual(log, ['enter:far', 'restore:tok123'],
+      '序 = enter(命中档) 先, restoreState(令牌) 后, 各恰一次: ' + JSON.stringify(log));
+});
+
+test('W2-05d 无令牌不调 restoreState(enter 照常); instant 型提供方带 wtState 也不触发调用不报错', () => {
+  /* 无 wtState: restoreState 不得被调(无令牌无从恢复), enter 照常命中 */
+  const b = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far');
+  deliverOnload(b);
+  b.run('mount-restore2.js', MOUNT_RESTORE_PROBE_SRC);
+  assert.deepStrictEqual(b.probe('demoSeqLog'), ['enter:far'],
+      '无令牌: 只有 enter, restoreState 不被调: ' + JSON.stringify(b.probe('demoSeqLog')));
+  /* instant 型提供方(无 captureState/restoreState — 既有成对校验只约束 reload 型)即使
+     URL 带着遗留 wtState 也不触发调用、不报错, enter 照常 */
+  const b2 = bootDemo('?wtDemo=1&wtItem=lod&wtState=tokX');
+  deliverOnload(b2);
+  b2.run('mount-instant.js', `
+var enterCalls2 = 0;
+DemoHost.mountItem({slot: 'lod', title: '自测远处简化',
+  provider: {tiers: [{id: 'near', label: '近'}, {id: 'far', label: '远'}], baseline: 'near',
+    protocol: 'instant', apply: function() {}},
+  enter: function() { enterCalls2++; }, exit: function() {},
+  bookmarks: [], columns: {}});
+`);
+  assert.strictEqual(b2.probe('enterCalls2'), 1,
+      'instant 型提供方: enter 照常恰一次(带遗留 wtState 也不报错不触发恢复)');
+  /* reload 型 captureState/restoreState 成对校验照旧(W2-01 既有响亮失败, 不因本卡改变) */
+  const b3 = bootDemo('?wtDemo=1&wtItem=lod&wtLod=far&wtState=tokY');
+  deliverOnload(b3);
+  let threw = null;
+  try {
+    b3.run('mount-broken.js', `
+DemoHost.mountItem({slot: 'lod', title: '坏例',
+  provider: {tiers: [{id: 'near', label: '近'}], baseline: 'near',
+    protocol: 'reload', apply: function() {}, captureState: function() { return 't'; }},
+  enter: function() {}, exit: function() {}, bookmarks: [], columns: {}});
+`);
+  } catch (e) {
+    threw = e;
+  }
+  assert.ok(threw && String(threw).indexOf('须成对') >= 0,
+      '自证: reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约): ' + String(threw));
+});
