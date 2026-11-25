@@ -430,7 +430,8 @@ test('W1c-02b 家园核全量平移等价(480² 抽样): 步长 7 网格 === 160
    新区 = 内容核与新边缘带之间的一切(旧带足印平移后并入新区整段落近圈,
    需求线 2026-11-24 裁定)。近圈(距核矩形 ≤ nearW)保现有密度、远圈稀疏,
    最外地形屏障(山脊形, 家园图)。参数槽 ADV_NEWLAND 集中一处带默认值
-   (工程线临时样例, W1-3 回填只改槽值)。密度比断言的期望值从槽值现读
+   (W1-3 定稿已回填落定, 定稿值有 491 号夹具锁漂移; 再回填仍只改槽值)。
+   密度比断言的期望值从槽值现读
    (run('ADV_NEWLAND.tree.near') 等), 不抄数——回填后测试自适应。
    统计口径(320²): 统计区 = 世界 [40,280)² 减内容核矩形([112,208)×[104,208))
    减四新带(北 z<24 / 南 z≥288 / 西 x<32 / 东 x≥288)与角; 格距核矩形的格
@@ -488,7 +489,7 @@ function assertBandRatio(zones, slotPath, key, labelZh) {
       ' 须与槽值比 ' + want.toFixed(3) + ' 一致(容差 ±40/70%, 统计涨落)');
 }
 
-test('W1c-03 分带参数槽: ADV_NEWLAND 键集与样例值夹具(集中一处; W1-3 回填只改槽值)', () => {
+test('W1c-03 分带参数槽: ADV_NEWLAND 键集与定稿值夹具(W1-3 回填落定; 再回填仍只改槽值)', () => {
   const w = mkSizedWorld({size: 320});
   const N = w.run('ADV_NEWLAND'); /* 实现前 ReferenceError(新接口, 装具炸) */
   assert.deepStrictEqual(Object.keys(N),
@@ -501,6 +502,10 @@ test('W1c-03 分带参数槽: ADV_NEWLAND 键集与样例值夹具(集中一处;
   assert.strictEqual(typeof N.rimW, 'number', 'rimW 屏障宽(格)');
   assert.strictEqual(typeof N.rimH, 'number', 'rimH 屏障高(格)');
   assert.strictEqual(typeof N.rimGap, 'number', 'rimGap 门洞走廊半宽(格)');
+  /* W1-3 定稿回填牙(定稿 §WA-2): 防槽值漂移; 再回填仍只改此处期望 */
+  assert.deepStrictEqual(N.tree, {near: 0.0044, far: 0.0008}, '树槽定稿值(WA-2)');
+  assert.deepStrictEqual(N.tuft, {near: 0.045, far: 0.012}, '草丛槽定稿值(工程现值即定稿)');
+  assert.deepStrictEqual(N.flower, {near: 0.005, far: 0.001}, '花槽定稿值(WA-2)');
 });
 
 test('W1c-03 槽值集中守门: 新区密度消费点一律引槽, 不散落数值字面量(源文本 grep)', () => {
@@ -526,12 +531,23 @@ test('W1c-03 新区橡树分带(320²): 树数>0 且近圈/远圈密度比与槽
   assertBandRatio(newlandZones(big), 'ADV_NEWLAND.tree', 'tree', '树');
 });
 
-test('W1c-03 新区草丛与花分带(320²): 近圈/远圈密度比与槽值一致(I7)', () => {
+test('W1c-03 新区草丛与花分带(320²): 草丛比值贴槽(I7); 花成分断言(槽撒 + 花田常数, W1c-10 后定稿口径)', () => {
   const big = mkSizedWorld({size: 320});
   big.build('home');
   const zones = newlandZones(big);
   assertBandRatio(zones, 'ADV_NEWLAND.tuft', 'tuft', '草丛');
-  assertBandRatio(zones, 'ADV_NEWLAND.flower', 'flower', '花');
+  /* 花条成分断言(打回修正 2026-11-26): 近圈统计含花田溢出常数项(~70 朵, 定稿
+     §花行「164 = 70(花田) + 槽撒」口径)——比值判准在常数项下失义(槽 0.02 时
+     占比小侥幸绿, 定稿 0.005 后必红), 改直接密度: 远圈纯槽贴 ±40%(主牙);
+     近圈 = 槽×格 + 70 ± 25%(花田只加不减); 槽值本身由 491 号定稿牙防守。 */
+  const slotF = big.run('ADV_NEWLAND.flower');
+  const farWant = slotF.far * zones.far.area;
+  assert.ok(Math.abs(zones.far.flower - farWant) <= farWant * 0.4,
+      '远圈花密度贴槽: 实测 ' + zones.far.flower + ' vs 期望 ' + farWant.toFixed(1) + '(±40%)');
+  const nearWant = slotF.near * zones.near.area + 70;
+  assert.ok(Math.abs(zones.near.flower - nearWant) <= nearWant * 0.25,
+      '近圈花 = 槽撒 + 花田常数 70(定稿口径): 实测 ' + zones.near.flower +
+      ' vs 期望 ' + nearWant.toFixed(1) + '(±25%)');
 });
 
 test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 处归零 / 门洞走廊归零 / core 与带内恒零 + 地表坡度 ≤1 行为锁', () => {
