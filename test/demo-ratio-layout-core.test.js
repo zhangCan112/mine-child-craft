@@ -75,7 +75,7 @@ test('W2a-03 一个发射器派生三档: part 词表, 数量面(51/54/0), pane 
   assert.strictEqual(cnt(t2, 'cross'), 51, '档二十字片同源 = 51');
   assert.strictEqual(cnt(t3, 'cross'), 51, '档三十字片同源 = 51');
   assert.strictEqual(cnt(t1, 'fine'), 0, '档一零细件');
-  assert.strictEqual(cnt(t2, 'fine'), 54, '档二细件槽 = 54(檐板32 + 窗台1 + 楼梯6 + 栅栏15)');
+  assert.strictEqual(cnt(t2, 'fine'), 60, '档二细件槽 = 60(檐板32 + 窗台1 + 楼梯6 + 栅栏15 + 形一3 + 形三3)');
   assert.strictEqual(cnt(t3, 'fine'), 0, '档三不产出 fine(U9 §6.2 第4条: 不含细格内的细件)');
   assert.strictEqual(cnt(t1, 'pane'), 0, '档一无窗(U9 表 REF)');
   assert.strictEqual(cnt(t2, 'pane'), 1, '档二窗玻璃恰一块');
@@ -232,12 +232,19 @@ test('W2a-03 档二: 引擎格差异恰为显式清单(窗/端柱/栅栏上半/�
     if (!r2 || r2.id !== r1.id) diffs.push(k);
   }
   for (const [k] of m2) if (!m1.has(k)) diffs.push(k);
-  /* 期望差异键(探针真值推出的恰集): 窗 1 + 栏 y26 17 + 形一 3 + 形三 3 = 24
-     (檐板/窗台/楼梯/栅栏在档二是细件槽+引擎留空气, 不产生引擎格差异) */
+  /* 期望差异键恰集: 窗 1 + 栏 y26 17 + 形一 3 + 形三 3 + 栅栏段 y25 15 +
+     楼梯位 6 = 45。凡档一有引擎块、档二被槽化成引擎空气的格都是 t1-only 差异
+     (檐板/窗台档一原本是空气 → 槽化不产生引擎差异; 形一/形三/栅栏/楼梯档一
+     有块 → 进差异。楼梯槽坐标已由下一测试钉死, 此处只借其键, 不硬编码 y) */
   const want = new Set(['64,26,81']);
   for (let z = 74; z <= 90; z++) want.add('54,26,' + z);
   for (let x = 66; x <= 68; x++) want.add(x + ',25,85');
   for (let x = 75; x <= 77; x++) want.add(x + ',25,85');
+  for (let z = 75; z <= 89; z++) want.add('54,25,' + z);
+  const fineAll = record(v.build, 'fine').filter((r) => r.part === 'fine');
+  for (const s of fineAll.filter((r) => r.meta && r.meta.kind === 'stairs')) {
+    want.add(key(s));
+  }
   assert.deepStrictEqual(diffs.sort(), [...want].sort(),
       '档二引擎格差异恰为清单(清单外逐格相同, CV-1): 实差 ' + diffs.length + ' 处');
   assert.strictEqual(m2.get('64,26,81').id, B.PANE, '窗: 东墙挖空嵌现状玻璃板(引擎板块)');
