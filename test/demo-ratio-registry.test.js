@@ -31,19 +31,19 @@ function loadRegistry() {
   vm.runInContext(
       fs.readFileSync(path.join(__dirname, '..', 'js', 'demo-ratio-registry.js'), 'utf8'),
       ctx, {filename: 'demo-ratio-registry.js'});
+  /* 只挂原引用; JSON 往返在宿主域做(conventions §7.1 铁律 #1: vm 域内 parse
+     的产物带 vm 域原型, 宿主 deepStrictEqual 逐原型必假红) */
   vm.runInContext(`
     globalThis.__v = {
-      /* 数据摊平进宿主域(conventions §7.1 vm 铁律 #1: 跨域原型不同, 直接
-         deepStrictEqual 必假红) */
-      flat: JSON.parse(JSON.stringify({
+      raw: {
         consts: DEMO_RATIO_CONST,
         tiers: DEMO_RATIO_TIERS,
         bookmarks: DEMO_RATIO_BOOKMARKS,
         layout: DEMO_RATIO_LAYOUT,
-      })),
+      },
     };
   `, ctx);
-  return ctx.__v.flat;
+  return JSON.parse(JSON.stringify(ctx.__v.raw));
 }
 
 /* ---------- 档位: 三段 = P14 原文, 当前档一句话三句逐字 ---------- */
@@ -168,7 +168,7 @@ test('W2a-03 DEMO_RATIO_LAYOUT 形状: 裁片盒与 y 域, cells 稀疏图非空
 
 test('W2a-03 快照守门: 快照 = vm 重跑 home 图裁片, 逐格一致(双向)', () => {
   const {layout} = loadRegistry();
-  const mkSizedWorld = require('./helpers/sized-world.js');
+  const {mkSizedWorld} = require('./helpers/sized-world.js'); /* 导出面解构(缺花括号会把模块对象当工厂) */
   const w = mkSizedWorld({size: 160});
   w.build('home');
   const buf = w.cells();
