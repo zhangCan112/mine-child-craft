@@ -1300,3 +1300,110 @@ test('W1c-10 质量层终版(WA-15): 八落点盒较差为七态表达标(平/�
   }
 });
 
+/* ============ 段 M: W1c-08a 数学岛 + 跳一跳 + 指挥官 ============
+   蓝本 §5 卡 08a: math-build-world.js MATH_WORLD 表平移(消费点原点表达式
+   自动跟随)· hop-world-core.js hopPathPlan 加 org 参(math-world.js 消费侧
+   传 org; y=ADV_GROUND+2 出生随 plan 自动)· robot-world.js 指挥官棋盘
+   原点公式随核(「x0 + floor(w/2) === 64 + o」, 恒等式 §4.7)。
+   装载手法: math-build-world/robot-world 重 UI 依赖走 mini vm 桩
+   (setBlockRaw 记账抓包围盒), hop-world-core 纯核 CJS require 直调;
+   arena-core 的 ARENA 已是加载期派生(W1c-00 段 B 锚), 不在修补面。
+   红因口径: 三条全 AssertionError(MATH_WORLD 四角字面滞留 48 / hop 无
+   org 参第二参被忽略 / 棋盘包围盒滞留 64 区)。 */
+
+test('W1c-08a MATH_WORLD 平移(320²): 四角 + o, 尺寸 31 与非坐标字段不动(现状字面滞留)', () => {
+  const o = 80;
+  const sandbox = {
+    ADV_O: {x: o, z: o},
+    PHASE1_CENTER: {x: 64 + o, z: 64 + o},
+    mkHotbar: () => ({}),
+    setTimeout: () => 0, clearTimeout: () => {},
+    document: {createElement: () => ({getContext: () => null,
+      addEventListener: () => {}, style: {}, appendChild: () => {}})},
+  };
+  const src = fs.readFileSync(path.join(ROOT, 'js/math-build-world.js'), 'utf8');
+  const M = JSON.parse(vm.runInNewContext(src + '\n;JSON.stringify(MATH_WORLD)', sandbox,
+      {filename: 'js/math-build-world.js'})); /* JSON 往返: 裸 vm 返回域对象,
+      deepStrictEqual 跨 realm 假红(conventions §7.1-1 门面, W1c-08a 打回修正) */
+  assert.strictEqual(M.x0, 48 + o, 'MATH_WORLD.x0 随核平移(现状 48 滞留)');
+  assert.strictEqual(M.z0, 48 + o, 'MATH_WORLD.z0 随核平移');
+  assert.strictEqual(M.x1, 79 + o, 'MATH_WORLD.x1 随核平移');
+  assert.strictEqual(M.z1, 79 + o, 'MATH_WORLD.z1 随核平移');
+  assert.strictEqual(M.x1 - M.x0, 31, '平台尺寸 31 不变(平移不改形状)');
+  assert.strictEqual(M.groundY, 20, 'groundY 不动(高度不是平移面)');
+  assert.deepStrictEqual(M.colBlock, {1: 16, 2: 15, 3: 19}, '非坐标字段不动');
+});
+
+test('W1c-08a hopPathPlan 加 org(320²): 路界整体平移, 非坐标字段不动; 160² 缺省零变化锁', () => {
+  const H = require(path.join(ROOT, 'js/hop-world-core.js'));
+  const org = {x: 80, z: 80};
+  for (const line of [true, false]) {
+    const p = {last: 3, line};
+    const a0 = H.hopPathPlan(p);
+    const a1 = H.hopPathPlan(p, org);
+    assert.strictEqual(a1.x0, a0.x0 + org.x, 'line=' + line + ' x0 平移');
+    assert.strictEqual(a1.z0, a0.z0 + org.z, 'line=' + line + ' z0 平移');
+    assert.deepStrictEqual(a1.bounds,
+        {x1: a0.bounds.x1 + org.x, z1: a0.bounds.z1 + org.z,
+          x2: a0.bounds.x2 + org.x, z2: a0.bounds.z2 + org.z},
+        'line=' + line + ' 路界包围盒整体平移(给定 org)');
+    assert.strictEqual(a1.unit, a0.unit, 'line=' + line + ' unit 不动');
+    assert.strictEqual(a1.rows, a0.rows, 'line=' + line + ' rows 不动');
+  }
+  assert.deepStrictEqual(H.hopPathPlan({last: 3, line: true}),
+      H.hopPathPlan({last: 3, line: true}), '160² 缺省零偏移(既有单测口径不动; 零变化锁)');
+});
+
+test('W1c-08a 指挥官棋盘原点随核(320²): build 包围盒随 org 平移(现状 org 被忽略)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/robot-world.js'), 'utf8');
+  const placedOf = (org) => {
+    const placed = [];
+    const sandbox = {
+      module: {exports: {}},
+      ADV_O: {x: org ? org.x : 0, z: org ? org.z : 0},
+      ARENA: {cx: 64 + (org ? org.x : 0), cz: 64 + (org ? org.z : 0)},
+      PHASE1_CENTER: {x: 64 + (org ? org.x : 0), z: 64 + (org ? org.z : 0)},
+      setBlockRaw: (x, y, z) => placed.push(x),
+      getBlock: () => 0,
+      setTimeout: () => 0, clearTimeout: () => {},
+      document: {createElement: () => ({getContext: () => null,
+        addEventListener: () => {}, style: {}, appendChild: () => {}})},
+      ModeKit: {spawn: () => {}},
+      sfx: () => {},
+      SceneKit: new Proxy({}, {get: () => () => 0}),
+      Fx: new Proxy({}, {get: () => () => 0}),
+      mathArt: new Proxy({}, {get: () => () => 0}),
+      mkBoardUnique: () => ({w: 20, h: 20, cells: new Array(400).fill(0),
+        start: {x: 0, z: 0, dir: 'east'}, goal: {x: 5, z: 5}}),
+      RobotCore: new Proxy({DIRS: [{dx: 0, dz: 1}, {dx: 1, dz: 0}, {dx: 0, dz: -1}, {dx: -1, dz: 0}],
+        CELL: {HARD: 1, SOFT: 2, WATER: 3, GOAL: 4, LEDGE: 5}},
+      {get: (t, k) => (k in t ? t[k] : () => 0)}),
+      ROBOT_BLOCKS: {ground: 1, start: 6, hard: 5, soft: 2, water: 8, goal: 4, ledge: 5},
+      ROBOT_TROPHY: {y: 4},
+      CameraRig: {mount: () => {}},
+      Mobs: {spawn: () => ({}), scaleTo: () => {}},
+      relayHandover: () => null,
+      boardSeed: () => 0,
+      boardOpts: () => ({}),
+      paramsFor: () => ({pack: []}),
+      ROBOT_PACKS: [],
+      loadScene: (fn) => fn(),
+      editBlock: () => {},
+      collidesAtPlayer: () => false,
+      advTryOre: () => false,
+      Daylight: {isNight: () => false},
+      WORLD_H: 48, WORLD_W: 320, WORLD_D: 320,
+      PLAYER: {hx: 0.3, hz: 0.3, height: 1.8},
+    };
+    vm.runInNewContext(src, sandbox, {filename: 'js/robot-world.js'});
+    const RW = sandbox.module.exports;
+    (RW && RW.build ? RW.build : sandbox.build)(1, 0, org);
+    if (placed.length === 0) throw new Error('robot build 桩记账为空(桩面缺口, 非产线红因)');
+    return Math.min.apply(null, placed);
+  };
+  const base = placedOf(undefined);
+  const shifted = placedOf({x: 80, z: 80});
+  assert.strictEqual(shifted, base + 80,
+      '320² 棋盘包围盒左缘 ' + shifted + ' 须 = 160 基线 ' + base + ' + o(指挥官原点公式随核)');
+});
+

@@ -116,6 +116,13 @@
 - **段 F 花条打回裁决(红方判准缺陷自修)**: 花近圈统计含花田溢出常数项(~70 朵, 定稿 §花行「164 = 70 + 槽撒」背书)——比值判准在常数项下失义(旧 0.02 占比小侥幸绿, 定稿 0.005 后必红, 绿方探针溯源 155 = 84.5 槽撒 + 70.5 花田);改成分断言: 远圈纯槽贴 ±40%(主牙)+ 近圈 = 槽×格 + 70 ± 25%(花田只加);槽值本身由 491 定稿牙防守。修后实测 155 vs 期望 154.5、远圈 30 vs 30.7。
 - 验收(红方主亲自): size-tiers 63/63(491 加牙不加条);npm test 全量 2828 总 / 2827 pass / 0 fail / 1 skip;lint 全仓零错;默认档零变化(160² 新区零掷点, 段 A sha256);段 F 树/草丛槽现读自适应佐证绿。
 - 提交号: 见 git log W1c-10·附 行。
+### W1c-08a 数学岛 + 跳一跳 + 指挥官——提交见 git log(随卡入库: js/math-build-world.js · js/hop-world-core.js · js/math-world.js · js/robot-world.js · test/size-tiers.test.js 段 M · 本记录)
+
+- 红证据(红方主自证, 槽值小笔 2b63b0c 后): test/size-tiers.test.js 段 M 三红——64 MATH_WORLD 四角平移(mini vm 桩: ADV_O/PHASE1_CENTER/mkHotbar/document/setTimeout; 现状 48 滞留) / 65 hopPathPlan org(require 直调纯核; line 真/假两形态路界整体平移 + 160² 缺省零变化锁; 现状第二参被忽略) / 66 指挥官棋盘原点(robot-world mini vm 桩面: robot-levels 系/RobotCore 混合 Proxy/ROBOT_BLOCKS/CameraRig/Mobs/relayHandover/setBlockRaw 记账抓包围盒左缘, 相对断言免硬编码; 现状 54 滞留)。66 条 63 绿 3 红, 红因全 AssertionError(桩面逐炸补齐过程如实: mkBoardUnique→loadScene→board.cells/RobotCore.DIRS→board.goal→RobotCore.parSolution 五轮, 最终 RobotCore 混合 Proxy)。
+- 装载事实订正(绿方实读, 派令形态修正): math-build-world/robot-world 装载序在 adventure-core.js **之前**(index.html defer 序)——派令原「字面 + ADV_O」形态在真实装载期恒得零偏移; 绿方改 **PHASE1_CENTER − 64 通道**(config 排首位, 装载/运行期都可用; 恒等式经 config 钉测守, 无分道风险)。红测试沙箱 ADV_O/PHASE1_CENTER 双桩已备, 两形态皆可绿。
+- 绿施工(新起 implement-engineer, 4 文件 +99/−55): hopPathPlan(p, org) 加 org 参(x0/z0 公式 + off, bounds/route 自动; 非坐标字段零改动); **计划外重构申报(裁决接受)**: 零变化锁 deepStrictEqual 对函数字段比引用致假红——at/value/isDecade 从闭包提到模块级 HOP_METHODS 方法表, plan 挂共享引用, 全仓 26 处调用形态核实均为 plan.at(i) 点调用契约不变; MATH_WORLD_BASE 基线四角字面在位(W1c-00 声明锚精确匹配) + wwO 派生 MATH_WORLD(消费点 64 字面 **10 处**随核——票面称 8 处与源码不符, 绿方如实申报, 红方核认); math-world 消费侧 mWO = PHASE1_CENTER−64 守卫派生传 org(出生 s0 随 plan 自动, 核对零改动); robot-world 形态 (b) 变体(build 加 org 第三参 + PHASE1_CENTER 兜底; 未选 (a) 引 ARENA.cx——cx=图心直引会 +16 破恒等式, cx−16 又引入新字面, 裁决接受): 基线两行原字面在位(W1c-00 锚精确匹配)+ x0w/z0w 派生贯穿 17 处改名, 观景台 fill(63..65)→boardCx±1、出生 64.5→boardCx+0.5(modes/robot.js 两参调用走兜底运行期自动平移)。
+- 验收(红方主亲自): size-tiers **66/66**(绿方打回两笔闭环: ① 64 号 colBlock deepStrictEqual 跨 realm 假红——裸 vm 返回域对象违 conventions §7.1-1 JSON 往返门面, 红方自修(段 L 已守此门面, 段 M 64 号疏漏), 打回采纳; ② 段 M L1379 indent 残差红方自修); npm test 全量 2831 总 / 2830 pass / 0 fail / 1 skip; npm run lint 全仓零错; 160² 零漂移(四同名单测 30/30 + 段 A sha256, 全量绿覆盖)。
+- 提交号: 见 git log W1c-08a 行。
 
 ## 待验与检查点
 

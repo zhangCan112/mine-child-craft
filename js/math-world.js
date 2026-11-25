@@ -106,7 +106,12 @@ function mWDisposeSprite(sp) {
 function runHopWorld(section, h) {
   const hh = h || {};
   const p = Object.assign({}, section.params || {});
-  const plan = HopWorld.hopPathPlan(p);
+  /* org(核偏移, T-W1c W1c-08a): 路界原点公式的 64 是一期图心字面, 权威 =
+     PHASE1_CENTER(config 钉测 PHASE1_CENTER−64===ADV_O); typeof 守卫兜零
+     (vm 精简装具不装 config)。出生 plan.at(0) 随 plan 自动跟随 */
+  const mWO = typeof PHASE1_CENTER !== 'undefined' ?
+    {x: PHASE1_CENTER.x - 64, z: PHASE1_CENTER.z - 64} : {x: 0, z: 0};
+  const plan = HopWorld.hopPathPlan(p, mWO);
   const rnd = RandCore.mkRand(section.seed !== undefined ? section.seed : p.seed);
   const T = mWTimers();
   const G = MATH_W_GROUND;
