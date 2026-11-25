@@ -75,6 +75,14 @@
   - 屏障形态(蓝本 §4.9): 首行守卫 `ADV_O.x <= 0` 恒 0(160² 全域零抬升, 快照零漂移硬线); 四向 e < rimW 内 round(rimH × (1 − e/rimW)), 角侧交叠取 max(advNewlandRim 同款纪律); 门区压平圆内归零——desert/snow 用各自 flats[0], swamp 无 flats 表, 绿方申报形态裁量: 按 advGateZoneBlocked 同款 `gate.px+2` 口径内联构造 gateFlat {cx: gate.px+2, cz: gate.pz, r: 12}, 与三图植被禁区同一几何, 验收通过。
 - 验收(红方主亲自): size-tiers 41/41; npm test 全量 2726 pass / 0 fail / 1 skip(既有 T7 门控)——七场景快照、段 A sha256、edge-geometry 51 条、boot 冒烟原样绿; npm run lint 零错; 160² 零漂移(W1-00 快照锁 sha256 + 段 A 三场景, 全量绿中覆盖); diff 逐 hunk 核过(adventure-core 全审 + maps-core 屏障/门/散列/org 关键 hunk 抽核, 无越权面)。
 - 提交号: 见 git log W1c-05 行。
+### W1c-06a 下界 + 副本(原子卡)——提交见 git log(随卡入库: js/adventure-dims-core.js · test/size-tiers.test.js 段 I · 本记录)
+
+- 红证据(红方主自证, 05 提交 740b505 + 合并 feat/world-tuning tip f8553e7 后): test/size-tiers.test.js 段 I 七红(42 下界锚点 / 43 副本嵌套锚点逐字段 / 44 隧道折线 + 守卫布防双域对比 / 45 ADV_DIMS spawn 派生跟随 / 46 下界建场跟随·新锚门体旧锚无门 / 47 两维建场内容采样等价 / 48 散列直调退役 grep), 48 条 41 绿 7 红、红因全 AssertionError(零装具炸)。红方自证中修掉自己 grep 断言的注释中段行误报(L68 以标点开头的块注释行, 改语句行首小写关键字/标识符口径)。
+- 开工前置: 合并 feat/world-tuning tip f8553e7 入 tw1c(经理预并 tw2 子集 W2-00..05b + T-W2a 纯文档), 零冲突, 合并后全量 2799 pass / 1 skip / 0 fail 亲验——全量基数自此为 2799+段 I 7 = 2806。
+- 绿施工(新起 implement-engineer, 只动 js/adventure-dims-core.js +107/-32): NETHER portal/base 与 DEN 全嵌套(hall/gate/chest/base/altar/boss/loot + rooms 七间 x1/z1/x2/z2)装载期 dimsShift 逐字段点名(r/h/y/WAVE/RING/HP/SPD/DMG 数值原位); TUNNELS 原表字面 + .map 全点 + o; GUARDS advShiftAll(x/z 与 hx/hz, type/y 不动); 出生区豁免阈 44 + o; 六处散列退役 advContentRand; ADV_DIMS 两行 spawn 零改动(已派生, 自动跟随); module.exports 零新增。
+- **红方裁决留痕(三笔)**: ① 熔岩片锚形态偏离——红方派令预判「片锚=内容坐标 3 的倍数」经绿方实算必破 160² 锁(旧输入是片索引 floor(x/3) 非片锚, 换锚即漂移), 绿方唯一形态 advContentRand(片索引+o) 在「160 锁+I7 禁直调+320² 协变」三约束下成立, 裁定接受, 测试未动; ② 窄域兜底别名(票外发现)——town-npc 三装具裸 vm 域装载 dims-core 无 adventure-core, 装载期 advShift 直名 ReferenceError, 绿方加 dimsO/dimsShift/dimsShiftAll typeof 守卫(完整链指真件/窄域 160 基准零偏移退化, 窄域只读 town 行不建场语义自洽, 不导出), 全量绿的最小必要改动, 裁定接受; ③ 两处票面未点名但随核平移的建场字面——advDenMineRoom 调用字面(104,73)/(104,87) +o(段 I 采样点直接执法)与 bossR 六支火把表 +o(房四至已平移, 火把是其家具, 据蓝本「副本随核平移」补齐, 无直接测试, 申报备查), 裁定接受。
+- 验收(红方主亲自): size-tiers 48/48; npm test 全量 2806 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 零错; 160² 零漂移(W1-00 nether/den sha256 逐字节 + 段 A 三快照 + 段 B 维度锚, 全量绿覆盖); diff 关键 hunk 逐项核过(守卫别名/嵌套派生/豁免/片锚/六散列/矿腔火把), 无越权面。
+- 提交号: 见 git log W1c-06a 行。
 
 ## 待验与检查点
 

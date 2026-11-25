@@ -35,7 +35,11 @@
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
      advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——涌出/副本节拍
      薄壳组装, 加载序先于 adventure-core) · adventure-core.js 的 advPortalFrame/
-     advOreSpotsReset/advTryOre(建场调用期消费; index.html 加载序:
+     advOreSpotsReset/advTryOre(建场调用期消费)与 ADV_O/advShift/advShiftAll/
+     advContentRand(坐标表装载期平移派生与建场期内容坐标散列, W1c-06a 起
+     装载期解析——完整链要求 adventure-core 先于本文件; town-npc 系窄装具
+     无 adventure-core 时本文件按 160 基准零偏移兜底(dimsO/dimsShift/
+     dimsShiftAll 守卫别名); index.html 加载序:
      adventure-spawn-core → adventure-core → adventure-maps-core → town-map-core →
      本文件 → modes/adventure → showroom-core) · town-map-core.js 的 TOWN_MAP(ADV_TOWN
      加载期派生读它, Node CJS 域本文件自举兜底 require)与 townBuildSteps
@@ -62,7 +66,29 @@
    下界结构常量与建场(迁自 adventure-core 下界段, docs/nether-merge-
    design.md §3.2) — 2026-10-30 维度 vocabulary 归家迁入, 行为零改动
    ============================================================ */
-const ADV_NETHER = {ground: 20, portal: {px: 24, pz: 24}, base: {x: 25.5, z: 30.5}};
+/* ============================================================
+   W1c-06a 装载期平移的窄域兜底
+   ------------------------------------------------------------
+   完整链(index.html 经典 script 词法环境 / size-tiers 装具源码装载 /
+   adventure-dims-core.test 先铺 adventure-core 全局再 require)由
+   adventure-core 提供 o 权威与平移派生器, 三个别名都指到真件;
+   town-npc 系装具的窄 vm 域只装 town 系与本文件(无 config.js 无
+   adventure-core), 落到本文件时按 160 基准零偏移退化——o={x:0,z:0} ⇒
+   平移=恒等拷贝(窄域只读 town 行, 不建下界/副本场, 160 基准字面量
+   即其语义)。建场期的 advContentRand 掷点与 ADV_O 出生区豁免只在
+   有 config.js 的世界域被调用(窄域不建场), 保持直名不需要兜底。
+   ============================================================ */
+const dimsO = typeof ADV_O !== 'undefined' ? ADV_O : {x: 0, z: 0};
+const dimsShift = typeof advShift !== 'undefined' ? advShift :
+  (obj) => Object.assign({}, obj);
+const dimsShiftAll = typeof advShiftAll !== 'undefined' ? advShiftAll :
+  (list) => list.map((obj) => Object.assign({}, obj));
+
+/* W1c-06a: 回程门框/落点装载期经 dimsShift 逐字段平移(160² o=0 时逐值同旧
+   字面量, 快照零漂移); ground 是高度不是平移面, 原位不动 */
+const ADV_NETHER = {ground: 20,
+  portal: dimsShift({px: 24, pz: 24}, ['px'], ['pz']),
+  base: dimsShift({x: 25.5, z: 30.5}, ['x'], ['z'])};
 
 /* 远古残骸散布参数(装备 T7, 设计稿 §2.3): 地下 deep 层内每格 p 概率成点
    (SceneKit.rand(x, y*61+z, salt) 同 advDenMineRoom 口径; ADV_NETHER 形状
@@ -82,10 +108,16 @@ function advNetherBuild() {
   for (let x = 0; x < WORLD_W; x++) {
     for (let z = 0; z < WORLD_D; z++) {
       for (let y = 0; y <= ADV_NETHER.ground; y++) setBlockRaw(x, y, z, B_NETHERRACK); /* 平整地面 */
-      if (x < 44 && z < 44) continue; /* 出生区/回程门: 不铺熔岩 */
-      if (SceneKit.rand(Math.floor(x / 3), Math.floor(z / 3), 7) > 0.93) {
+      if (x < 44 + ADV_O.x && z < 44 + ADV_O.z) continue; /* 出生区/回程门: 不铺熔岩(W1c-06a: 阈随 o 平移, 160² 同值) */
+      /* W1c-06a 熔岩 3×3 成片按内容坐标分片: 片索引=floor(内容格/3)——
+         160²(o=0) 片索引逐值同旧直调(快照零漂移); 320² 片索引是纯内容
+         函数, 成片随核平移。advContentRand 入参约定是世界坐标(内部减 o
+         还原内容), 故喂「片索引+o」——减回后恰是片索引(盐 7 同旧) */
+      const ax = Math.floor((x - ADV_O.x) / 3) + ADV_O.x;
+      const az = Math.floor((z - ADV_O.z) / 3) + ADV_O.z;
+      if (advContentRand(ax, az, 7) > 0.93) {
         setBlockRaw(x, ADV_NETHER.ground, z, B_LAVA);
-      } /* 3×3 成片的熔岩池(同 3×3 索引喂 rand, 格内同池成片) */
+      } /* 3×3 成片的熔岩池(内容片索引喂散列, 格内同池成片) */
     }
   }
   /* 远古残骸地下层散布(装备 T7, 设计稿 §2.3): 只镶进刚铺的下界岩地层——
@@ -96,7 +128,8 @@ function advNetherBuild() {
   for (let x = 0; x < WORLD_W; x++) {
     for (let z = 0; z < WORLD_D; z++) {
       for (let y = ADV_NETHER.ground - ADV_DEBRIS.deep; y < ADV_NETHER.ground; y++) {
-        if (SceneKit.rand(x, y * 61 + z, 9) > 1 - ADV_DEBRIS.p) {
+        /* W1c-06a: 掷点吃内容坐标(y*61 是常数项, 内部减 o 与减内容 z 同值; 160² 逐值恒等) */
+        if (advContentRand(x, y * 61 + z, 9) > 1 - ADV_DEBRIS.p) {
           setBlockRaw(x, y, z, B_ANCIENT_DEBRIS);
         }
       }
@@ -144,24 +177,29 @@ function advEruptStep(t, dt, dayTime, eruptN, rnd) {
    两次建场逐字节一致是单测红线), 波次节拍/布防清单为纯数据与纯函数;
    切界装配(换桶/天空/冷却/话术/入口站桩)在壳 modes/adventure.js。
    ============================================================ */
+/* W1c-06a: 坐标字段装载期经 dimsShift 逐字段显式平移(嵌套结构逐层点名是硬要求,
+   非坐标数值一律原位: r、h、y、WAVE_S、WAVES、环带与逐波成长数值等);
+   160² o=0 时逐值同旧字面量, 快照零漂移 */
 const ADV_DEN = {
   ground: 6, /* 厅地面顶面 y(脚踩 7) */
   roof: 38, /* 穹顶壳底层 y(壳厚 4: y38~41)——D10 扩高锚点, 未来升 WORLD_H 只改此值 */
-  hall: {cx: 80, cz: 80, r: 14}, /* 巨洞大厅(圆厅, 进场集散地; 观感体量由黑暗+雾+发光岩承担) */
-  gate: {px: 76, pz: 69}, /* 回程裂隙门框位(厅内北缘, 常亮; 基座建场直写不记账——互锁红线) */
-  chest: {x: 116, y: 8, z: 80}, /* 宝箱室小宝箱(D19: B_LOOT_CHEST_SMALL 可敲补给件; 任务键 chest_den 同源坐标, 计数在打碎侧) */
-  base: {x: 80.5, z: 92.5}, /* 进场落点(大厅南侧开阔区, 面朝北) */
+  hall: dimsShift({cx: 80, cz: 80, r: 14}, ['cx'], ['cz']), /* 巨洞大厅(圆厅, 进场集散地; 观感体量由黑暗+雾+发光岩承担) */
+  gate: dimsShift({px: 76, pz: 69}, ['px'], ['pz']), /* 回程裂隙门框位(厅内北缘, 常亮; 基座建场直写不记账——互锁红线) */
+  /* 宝箱室小宝箱(D19: B_LOOT_CHEST_SMALL 可敲补给件; 任务键 chest_den
+     同源坐标, 计数在打碎侧) */
+  chest: dimsShift({x: 116, y: 8, z: 80}, ['x'], ['z']),
+  base: dimsShift({x: 80.5, z: 92.5}, ['x'], ['z']), /* 进场落点(大厅南侧开阔区, 面朝北) */
   /* —— 苦力怕主题改造(§7): 祭坛迁离大厅 → 深处祭坛房; 关底王座 —— */
-  altar: {x: 63, z: 28}, /* 刷怪祭坛中心(深处祭坛房中央; 波次出生环心, 家锚=此处) */
-  boss: {x: 82, z: 37}, /* 苦力怕王王座(关底大房间北端黑曜石台上, 壳层布防表消费) */
-  rooms: {/* 房间内腔(含界): 掏空 ground+1..ground+h; 坐标是布防/测试的共同权威 */
-    nestA: {x1: 42, z1: 84, x2: 50, z2: 92, h: 5}, /* 西南·苦力怕巢 A */
-    nestB: {x1: 42, z1: 66, x2: 50, z2: 74, h: 5}, /* 西北·苦力怕巢 B */
-    mineA: {x1: 100, z1: 70, x2: 108, z2: 76, h: 5}, /* 东北·矿腔(煤铁) */
-    mineB: {x1: 100, z1: 84, x2: 108, z2: 90, h: 5}, /* 东南·矿腔(金钻) */
-    chestR: {x1: 112, z1: 77, x2: 118, z2: 83, h: 4}, /* 东·宝箱室 */
-    bossR: {x1: 72, z1: 34, x2: 92, z2: 50, h: 8}, /* 北·关底王座大房间(高顶, 火把照明) */
-    altarR: {x1: 56, z1: 22, x2: 70, z2: 34, h: 5}, /* 西北深处·刷怪祭坛房 */
+  altar: dimsShift({x: 63, z: 28}, ['x'], ['z']), /* 刷怪祭坛中心(深处祭坛房中央; 波次出生环心, 家锚=此处) */
+  boss: dimsShift({x: 82, z: 37}, ['x'], ['z']), /* 苦力怕王王座(关底大房间北端黑曜石台上, 壳层布防表消费) */
+  rooms: {/* 房间内腔(含界): 掏空 ground+1..ground+h; 坐标是布防/测试的共同权威(W1c-06a 四至平移, h 不动) */
+    nestA: dimsShift({x1: 42, z1: 84, x2: 50, z2: 92, h: 5}, ['x1', 'x2'], ['z1', 'z2']), /* 西南·苦力怕巢 A */
+    nestB: dimsShift({x1: 42, z1: 66, x2: 50, z2: 74, h: 5}, ['x1', 'x2'], ['z1', 'z2']), /* 西北·苦力怕巢 B */
+    mineA: dimsShift({x1: 100, z1: 70, x2: 108, z2: 76, h: 5}, ['x1', 'x2'], ['z1', 'z2']), /* 东北·矿腔(煤铁) */
+    mineB: dimsShift({x1: 100, z1: 84, x2: 108, z2: 90, h: 5}, ['x1', 'x2'], ['z1', 'z2']), /* 东南·矿腔(金钻) */
+    chestR: dimsShift({x1: 112, z1: 77, x2: 118, z2: 83, h: 4}, ['x1', 'x2'], ['z1', 'z2']), /* 东·宝箱室 */
+    bossR: dimsShift({x1: 72, z1: 34, x2: 92, z2: 50, h: 8}, ['x1', 'x2'], ['z1', 'z2']), /* 北·关底王座大房间(高顶, 火把照明) */
+    altarR: dimsShift({x1: 56, z1: 22, x2: 70, z2: 34, h: 5}, ['x1', 'x2'], ['z1', 'z2']), /* 西北深处·刷怪祭坛房 */
   },
   WAVE_S: 10, /* 清怪后到下一波的秒数(用户拍板「打完 10 秒刷新」) */
   WAVES: 5, /* 波次封顶(用户拍板「最多 5 轮」): 第 WAVES 波全清刷战利品宝箱,
@@ -170,7 +208,7 @@ const ADV_DEN = {
   WAVE_HP_STEP: 0.25, WAVE_HP_MAX: 2.75, /* 逐波血量成长与封顶(越来越厉害, 儿童可控上限) */
   WAVE_SPD_STEP: 0.04, WAVE_SPD_MAX: 1.2, /* 逐波速度成长与封顶 */
   WAVE_DMG_STEP: 0.10, WAVE_DMG_MAX: 1.6, /* 逐波伤害成长(玩家侧重伤在 ADV_DMG_CAP 封顶) */
-  loot: {x: 62, y: 7, z: 22}, /* 战利品宝箱左格(深处祭坛房北墙贴墙, 跨 x 62~63 两格;
+  loot: dimsShift({x: 62, y: 7, z: 22}, ['x'], ['z']), /* 战利品宝箱左格(深处祭坛房北墙贴墙, 跨 x 62~63 两格;
       5 轮全清后壳层刷出——通关演出件与波次同命不落盘, 见 §7.5/D17) */
 };
 /* 房心快捷取用(布防家锚/测试) */
@@ -182,7 +220,7 @@ function advDenRoomCenter(key) {
 /* 弯曲隧道折线(用户拍板: 不走全直线, 弯弯曲曲增加恐怖气氛): 每相邻两点
    carve 一段 L 形(x 段沿前点 z, z 段沿后点 x), 宽 3 净空 4; 起点在厅内/
    终点在房内(穿墙即门洞)。全表确定性——隧道形状是建场常量不是掷点 */
-const ADV_DEN_TUNNELS = [
+const ADV_DEN_TUNNELS = [ /* W1c-06a: 全点装载期 + o(折线点全是坐标无非坐标字段; 160² o=0 逐点同旧) */
   [[68, 86], [62, 86], [62, 90], [55, 90], [55, 88], [46, 88]], /* 大厅→巢 A(S 弯南下西折) */
   [[68, 74], [62, 74], [62, 70], [55, 70], [55, 72], [46, 72]], /* 大厅→巢 B(镜像弯北上西折) */
   [[93, 77], [99, 77], [99, 72], [104, 72]], /* 大厅→矿腔 A(北折东进) */
@@ -190,7 +228,7 @@ const ADV_DEN_TUNNELS = [
   [[104, 87], [110, 87], [110, 80], [114, 80]], /* 矿腔 B→宝箱室(北折东进) */
   [[84, 68], [84, 61], [78, 61], [78, 55], [84, 55], [84, 47]], /* 大厅→关底(主线三连弯) */
   [[73, 40], [67, 40], [67, 31], [61, 31], [61, 27], [57, 27]], /* 关底→祭坛房(最深一程) */
-];
+].map((line) => line.map((p) => [p[0] + dimsO.x, p[1] + dimsO.z]));
 
 /* 固定布防表(进场一次; 祭坛房波次另算): 按谱系与层级有高有低——低级层
    苦力怕为绝对主力(≥60%), 虫虫族/僵尸一家为中层, 凋灵骷髅为关底精英,
@@ -198,7 +236,7 @@ const ADV_DEN_TUNNELS = [
    hx/hz=家锚(AI leash 原点=房心, 怪守在本房; 大厅例外=
    厅北集结点——进场落点安全缓冲, 布防位/家锚距落点 > 索敌半径 12 有测试钉死);
    y 缺省地面 ground+1, 王座台上的王 y=ground+2 */
-const ADV_DEN_GUARDS = [
+const ADV_DEN_GUARDS = dimsShiftAll([ /* W1c-06a: 布防位 x/z 与家锚 hx/hz 装载期平移, type/y 不动; 160² o=0 同旧 */
   /* 大厅·进门巡守(低级层+僵尸): 布防位与家锚全在厅北半——进场落点(南缘
      80.5,92.5)到索敌圈(ADV_NEST_AGGRO_R=12, 语义在 adventure-core)之间留
      安全缓冲, 传送落地默认不挨打(2026-10-30 用户反馈「刚传送门口2个苦力怕」:
@@ -230,7 +268,7 @@ const ADV_DEN_GUARDS = [
   {type: 'wither_skeleton', x: 79, z: 38, hx: 82, hz: 42},
   {type: 'wither_skeleton', x: 85, z: 38, hx: 82, hz: 42},
   {type: 'creeper_king', x: 82, z: 37, y: ADV_DEN.ground + 2, hx: 82, hz: 42},
-];
+], ['x', 'hx'], ['z', 'hz']);
 
 /* 波次节拍(advSpawnPulse 组装) + 5 轮封顶: 门=「当波全清」——cleared 由壳层
    只数当波波次怪喂入(固定守卫是七房生态不挡波次, 2026-11-02 收窄, den-nest
@@ -380,7 +418,7 @@ function advDenBuild() {
       for (let y = D.ground + 1; y <= D.roof - Math.floor(d / 3); y++) {
         setBlockRaw(x, y, z, 0);
       } /* 大厅掏空: 穹顶随半径渐降(中央 38 → 厅缘 34, 深盆巨洞轮廓) */
-      const r = SceneKit.rand(x, z, 8101);
+      const r = advContentRand(x, z, 8101); /* W1c-06a: 掷点吃内容坐标(160² o=0 逐值恒等) */
       setBlockRaw(x, D.ground, z, r > 0.82 ? 14 : (r < 0.08 ? 2 : 3)); /* 苔石/泥地混铺 */
       if (r > 0.965) setBlockRaw(x, D.ground + 1, z, B_GLOWSTONE); /* 地面微光簇(~3% 列) */
     }
@@ -396,7 +434,7 @@ function advDenBuild() {
     for (let x = rm.x1; x <= rm.x2; x++) {
       for (let z = rm.z1; z <= rm.z2; z++) {
         for (let y = D.ground + 1; y <= D.ground + rm.h; y++) setBlockRaw(x, y, z, 0);
-        const r = SceneKit.rand(x, z, ROOM_SALT[key]);
+        const r = advContentRand(x, z, ROOM_SALT[key]); /* W1c-06a: 内容坐标化(160² 恒等) */
         setBlockRaw(x, D.ground, z, r > 0.82 ? 14 : (r < 0.08 ? 2 : 3));
         if (r > 0.955) setBlockRaw(x, D.ground + 1, z, B_GLOWSTONE);
       }
@@ -417,8 +455,8 @@ function advDenBuild() {
           b[0] + 1, D.ground + 4, Math.max(a[1], b[1]) + 1, 0); /* z 段(宽 3) */
     }
   }
-  advDenMineRoom(104, 73, [B_COAL_ORE, B_IRON_ORE], 8201); /* 矿腔 A: 煤铁(东北) */
-  advDenMineRoom(104, 87, [B_GOLD_ORE, B_DIAMOND_ORE], 8301); /* 矿腔 B: 金钻(东南) */
+  advDenMineRoom(104 + ADV_O.x, 73 + ADV_O.z, [B_COAL_ORE, B_IRON_ORE], 8201); /* 矿腔 A: 煤铁(东北; W1c-06a 随核平移) */
+  advDenMineRoom(104 + ADV_O.x, 87 + ADV_O.z, [B_GOLD_ORE, B_DIAMOND_ORE], 8301); /* 矿腔 B: 金钻(东南; W1c-06a 随核平移) */
   /* 宝箱室: 小宝箱(D19——原木箱 B_CHEST 换低档奖励箱: 储物箱退场, 敲 2 秒
      碎箱掉补给 sword_iron×1+apple×10, 建场预置随世界档持久——打碎经 edits
      记账, 重进不复活=一次补给; 任务键 chest_den 计数随迁「打开→打碎」, 壳层
@@ -449,7 +487,10 @@ function advDenBuild() {
       }
     }
   }
-  for (const tc of [[74, 36], [90, 36], [74, 48], [90, 48], [77, 44], [87, 44]]) {
+  /* W1c-06a: 王座房火把随核平移(160² 同值) */
+  for (const tc of [[74 + ADV_O.x, 36 + ADV_O.z], [90 + ADV_O.x, 36 + ADV_O.z],
+    [74 + ADV_O.x, 48 + ADV_O.z], [90 + ADV_O.x, 48 + ADV_O.z],
+    [77 + ADV_O.x, 44 + ADV_O.z], [87 + ADV_O.x, 44 + ADV_O.z]]) {
     setBlockRaw(tc[0], D.ground + 1, tc[1], B_TORCH); /* 落地站膛火把×6 */
   }
   /* 深处刷怪祭坛房(从大厅迁来, 用户拍板: 副本深处的另外一个房间): 3×3 苔石
@@ -475,14 +516,16 @@ function advDenMineRoom(cx, cz, ores, salt) {
   for (let x = cx - 4; x <= cx + 4; x++) {
     for (const z of [cz - 4, cz + 4]) {
       for (let y = D.ground + 1; y <= D.ground + 4; y++) {
-        if (SceneKit.rand(x, y * 61 + z, salt) > 0.45) advTryOre(x, y, z, ores[(x + z) % 2]);
+        /* W1c-06a: 内容坐标化(160² 恒等) */
+        if (advContentRand(x, y * 61 + z, salt) > 0.45) advTryOre(x, y, z, ores[(x + z) % 2]);
       }
     }
   }
   for (let z = cz - 3; z <= cz + 3; z++) {
     for (const x of [cx - 5, cx + 5]) {
       for (let y = D.ground + 1; y <= D.ground + 4; y++) {
-        if (SceneKit.rand(x, y * 61 + z, salt + 1) > 0.45) advTryOre(x, y, z, ores[(x + z) % 2]);
+        /* W1c-06a: 内容坐标化(160² 恒等, 盐 +1 同旧) */
+        if (advContentRand(x, y * 61 + z, salt + 1) > 0.45) advTryOre(x, y, z, ores[(x + z) % 2]);
       }
     }
   }

@@ -747,3 +747,155 @@ test('W1c-05 斜坡形屏障(320² 沙漠东缘): 缘区列顶中位抬升 ≥ 1
       '(斜坡形屏障未生效; 各线读数 ' + diffs.join('/') + ')');
 });
 
+/* ============ 段 I: 下界 + 副本(W1c-06a; 原子卡) ============
+   蓝本 §5 卡 06a + §4(下界/副本随核平移裁定): ADV_NETHER / ADV_DEN
+   锚点平移(嵌套结构逐字段显式), 折线隧道与守卫布防随平移; 散列改
+   advContentRand(下界熔岩/残骸、副本房散布/矿腔); advNetherBuild 出生
+   区豁免阈值(160 基准 x,z<44, 回程门与落点区不铺熔岩)是世界坐标判据,
+   须随 o 平移否则 320² 门区铺熔岩; ADV_DIMS 两行 spawn 已是权威表
+   装载期派生(T-SEAM-05 迁入), 权威表平移后自动跟随——测试钉跟随链。
+   门框几何(advPortalFrame z 平面门): 内口 (px+1, by+1, pz) = 紫色门面
+   B_PORTAL, by = ground + 1。
+   红因口径: I1..I6 AssertionError(锚点字面量滞留 / 散列吃世界坐标 /
+   建场不随平移); I7 AssertionError(源文本 grep 命中 = 散列直调未退役)。 */
+
+test('W1c-06a 下界锚点逐字段 + o(320²): portal/base 平移, ground 不动(现状字面量滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  assert.strictEqual(big.run('ADV_NETHER.portal.px'), 24 + o, '回程门框 px');
+  assert.strictEqual(big.run('ADV_NETHER.portal.pz'), 24 + o, '回程门框 pz');
+  assert.strictEqual(big.run('ADV_NETHER.base.x'), 25.5 + o, '下界落点 x');
+  assert.strictEqual(big.run('ADV_NETHER.base.z'), 30.5 + o, '下界落点 z');
+  assert.strictEqual(big.run('ADV_NETHER.ground'), 20, '地面 y 不随平移(高度不是平移面)');
+});
+
+test('W1c-06a 副本锚点逐字段 + o(320²): 嵌套结构全平移, r/h/y 与数值参数不动(现状字面量滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  assert.strictEqual(big.run('ADV_DEN.hall.cx'), 80 + o, '大厅 cx');
+  assert.strictEqual(big.run('ADV_DEN.hall.cz'), 80 + o, '大厅 cz');
+  assert.strictEqual(big.run('ADV_DEN.hall.r'), 14, '大厅半径不动');
+  assert.strictEqual(big.run('ADV_DEN.gate.px'), 76 + o, '回程裂隙门 px');
+  assert.strictEqual(big.run('ADV_DEN.gate.pz'), 69 + o, '回程裂隙门 pz');
+  assert.strictEqual(big.run('ADV_DEN.chest.x'), 116 + o, '宝箱室箱 x');
+  assert.strictEqual(big.run('ADV_DEN.chest.y'), 8, '宝箱室箱 y 不动');
+  assert.strictEqual(big.run('ADV_DEN.chest.z'), 80 + o, '宝箱室箱 z');
+  assert.strictEqual(big.run('ADV_DEN.base.x'), 80.5 + o, '进场落点 x');
+  assert.strictEqual(big.run('ADV_DEN.base.z'), 92.5 + o, '进场落点 z');
+  assert.strictEqual(big.run('ADV_DEN.altar.x'), 63 + o, '刷怪祭坛 x');
+  assert.strictEqual(big.run('ADV_DEN.altar.z'), 28 + o, '刷怪祭坛 z');
+  assert.strictEqual(big.run('ADV_DEN.boss.x'), 82 + o, '苦力怕王王座 x');
+  assert.strictEqual(big.run('ADV_DEN.boss.z'), 37 + o, '苦力怕王王座 z');
+  assert.strictEqual(big.run('ADV_DEN.loot.x'), 62 + o, '战利品箱 x');
+  assert.strictEqual(big.run('ADV_DEN.loot.y'), 7, '战利品箱 y 不动');
+  assert.strictEqual(big.run('ADV_DEN.loot.z'), 22 + o, '战利品箱 z');
+  const rooms = big.run('ADV_DEN.rooms');
+  const base = {
+    nestA: {x1: 42, z1: 84, x2: 50, z2: 92, h: 5},
+    nestB: {x1: 42, z1: 66, x2: 50, z2: 74, h: 5},
+    mineA: {x1: 100, z1: 70, x2: 108, z2: 76, h: 5},
+    mineB: {x1: 100, z1: 84, x2: 108, z2: 90, h: 5},
+    chestR: {x1: 112, z1: 77, x2: 118, z2: 83, h: 4},
+    bossR: {x1: 72, z1: 34, x2: 92, z2: 50, h: 8},
+    altarR: {x1: 56, z1: 22, x2: 70, z2: 34, h: 5},
+  };
+  for (const key of Object.keys(base)) {
+    const b = base[key]; const r = rooms[key];
+    assert.ok(r, key + ' 行存在');
+    assert.strictEqual(r.x1, b.x1 + o, key + ' x1');
+    assert.strictEqual(r.z1, b.z1 + o, key + ' z1');
+    assert.strictEqual(r.x2, b.x2 + o, key + ' x2');
+    assert.strictEqual(r.z2, b.z2 + o, key + ' z2');
+    assert.strictEqual(r.h, b.h, key + ' 房高不动');
+  }
+});
+
+test('W1c-06a 隧道折线 + 守卫布防 + o(320²): 全点全条双域对比, type/y 不动(现状字面量滞留)', () => {
+  const small = mkSizedWorld({size: 160});
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const t1 = small.run('ADV_DEN_TUNNELS'); const t2 = big.run('ADV_DEN_TUNNELS');
+  assert.strictEqual(t2.length, 7, '七条折线');
+  t1.forEach((line, i) => {
+    assert.strictEqual(t2[i].length, line.length, '折线 ' + i + ' 点数一致');
+    line.forEach((p, j) => {
+      assert.deepStrictEqual(t2[i][j], [p[0] + o, p[1] + o],
+          '折线 ' + i + ' 点 ' + j + ': 须 [x+o, z+o]');
+    });
+  });
+  const g1 = small.run('ADV_DEN_GUARDS'); const g2 = big.run('ADV_DEN_GUARDS');
+  assert.strictEqual(g2.length, g1.length, '守卫条数一致');
+  g1.forEach((g, i) => {
+    assert.strictEqual(g2[i].type, g.type, '守卫 ' + i + ' type 不动');
+    assert.strictEqual(g2[i].x, g.x + o, '守卫 ' + i + ' x');
+    assert.strictEqual(g2[i].z, g.z + o, '守卫 ' + i + ' z');
+    assert.strictEqual(g2[i].hx, g.hx + o, '守卫 ' + i + ' 家锚 hx');
+    assert.strictEqual(g2[i].hz, g.hz + o, '守卫 ' + i + ' 家锚 hz');
+    assert.strictEqual(g2[i].y, g.y, '守卫 ' + i + ' y 不动');
+  });
+});
+
+test('W1c-06a ADV_DIMS 两行 spawn 派生跟随(320²): 权威表平移后 spawn 自动 + o(现状权威表滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const ns = big.run('ADV_DIMS.find((r) => r.id === "nether").spawn');
+  assert.strictEqual(ns.x, 25.5 + o, '下界 spawn.x(派生自 ADV_NETHER.base)');
+  assert.strictEqual(ns.z, 30.5 + o, '下界 spawn.z');
+  assert.strictEqual(ns.y, 21, '下界 spawn.y = ground+1 不动');
+  const ds = big.run('ADV_DIMS.find((r) => r.id === "den").spawn');
+  assert.strictEqual(ds.x, 80.5 + o, '副本 spawn.x(派生自 ADV_DEN.base)');
+  assert.strictEqual(ds.z, 92.5 + o, '副本 spawn.z');
+  assert.strictEqual(ds.y, 7, '副本 spawn.y = ground+1 不动');
+});
+
+test('W1c-06a 下界建场跟随(320²): 新锚有门体旧锚无门 + 出生区豁免随 o(现状门滞留 24,24)', () => {
+  const big = mkSizedWorld({size: 320});
+  big.build('nether');
+  const o = 80; const by = 21; /* ground+1 */
+  const BP = big.run('B_PORTAL');
+  const cells = big.cells(); const W = 320; const D = 320;
+  const at = (x, y, z) => cells[(y * D + z) * W + x];
+  assert.strictEqual(at(24 + o + 1, by, 24 + o), BP,
+      '新锚内口 (25+o, 21, 24+o) 须为紫色门面(门框随 portal 平移)');
+  assert.strictEqual(at(25, by, 24), 0, '旧锚 (25, 21, 24) 空气(门已随 o 平移)');
+  assert.strictEqual(at(24, by, 24), 0, '旧锚 (24, 21, 24) 空气');
+  assert.deepStrictEqual(big.oob(), [], '320² 下界建场越界写哨兵零命中');
+});
+
+test('W1c-06a 两维建场内容采样等价(320² vs 160²): 熔岩/残骸/矿腔/掏空逐 y(散列内容坐标化)', () => {
+  const spots = {
+    nether: [[60, 60], [100, 20], [20, 100], [50, 50], [90, 110]],
+    den: [[104, 73], [104, 87], [80, 80], [46, 88], [63, 28]],
+  };
+  for (const scene of Object.keys(spots)) {
+    const small = mkSizedWorld({size: 160});
+    small.build(scene);
+    const big = mkSizedWorld({size: 320});
+    big.build(scene);
+    const c160 = small.cells(); const cBig = big.cells();
+    const o = 80;
+    for (const [x, z] of spots[scene]) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * 160 + z) * 160 + x];
+        const b2 = cBig[(y * 320 + z + o) * 320 + x + o];
+        assert.strictEqual(b2, b1, scene + ' (' + x + ',' + z + ') y=' + y +
+            ': 160²=' + b1 + ' 320²=' + b2 + '(散列与掏空须随内容平移协变)');
+      }
+    }
+    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+  }
+});
+
+test('W1c-06a 建场散列直调退役(源文本): 建场函数体零 SceneKit.rand( 直调(改 advContentRand)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/adventure-dims-core.js'), 'utf8');
+  const hits = [];
+  src.split('\n').forEach((l, i) => {
+    const t = l.trim();
+    if (t.startsWith('/*') || t.startsWith('*') || t.startsWith('//')) return;
+    if (!/^[a-z_]/.test(t)) return; /* 语句行首=小写关键字/标识符; 块注释中段行(如「(SceneKit.rand... 同 advDenMineRoom 口径」)以标点开头, 排除 */
+    if (/SceneKit\.rand\(/.test(l)) hits.push('L' + (i + 1) + ': ' + t);
+  });
+  assert.deepStrictEqual(hits, [],
+      '建场散列须改 advContentRand(直调吃世界坐标不平移): ' + hits.join(' | '));
+});
+
