@@ -1,0 +1,6 @@
+== t1b-k1-probe == node v24.13.0 | mode=step | worktree=C:\Users\user\.local\share\opencode\worktree\1631a8\world-tuning-tw9
+home build: 695 ms | W/D/H=160/160/48 | IS_TOUCH=false | PLAYER.autoJump(default)=false
+PLAYER(装具实读): {"hx":0.3,"hz":0.3,"speed":4.317,"sprint":5.612,"jump":8.6,"gravity":26,"flyVert":7,"fallCap":-30,"modelScale":0.9375}
+vm 侧数值对账(门槛 4 同款八项): OK(与规格逐项一致)
+全图一格高台阶(相对门洞 (61.5, 78)): 0 处, 最近 12 处:
+== done, exit=0 ==
