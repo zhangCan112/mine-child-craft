@@ -554,20 +554,26 @@ const COLLECT_CHROME_TEXT_EXPR = '(function(){ var r = document.getElementById("
     'var k = n.children; for (var i = 0; i < k.length; i++) walk(k[i]); })(r); return out; })()';
 
 test('W2-05 T7 轮次×DPR 冻结: 缺省与 judge → dprAdaptFrozen=true, perf → false, 无参数 false(零变化); main.js 冻结早退在 LPM 之后', () => {
-  /* 守成探法: 接口缺席时 typeof 非 boolean → AssertionError 红(不冒充行为红, 蓝本 §6.3 红因纪律) */
+  /* 守成探法: 接口缺席时 typeof 非 boolean → AssertionError 红(不冒充行为红, 蓝本 §6.3 红因纪律)。
+     各 demo 会话必须 deliverOnload 后再探 — demoBoot 的置位依赖装具代执行注入脚本(§2.3 注入式装载) */
   const frozenOf = (b2) => {
     const t = b2.probe('typeof dprAdaptFrozen');
     if (t !== 'boolean') return assert.fail('dprAdaptFrozen 缺席(期望顶层 let boolean), typeof = ' + t);
     return b2.probe('dprAdaptFrozen');
   };
-  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1')), true,
+  const bDflt = bootDemo('?wtDemo=1');
+  deliverOnload(bDflt);
+  assert.strictEqual(frozenOf(bDflt), true,
       '缺省(wtRound 缺省 judge) → 冻结(判读轮锁 DPR)');
-  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1&wtRound=judge')), true, '显式 judge → 冻结');
-  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1&wtRound=perf')), false, 'perf → 不冻结(量测轮自适应)');
+  const bJudge = bootDemo('?wtDemo=1&wtRound=judge');
+  deliverOnload(bJudge);
+  assert.strictEqual(frozenOf(bJudge), true, '显式 judge → 冻结');
+  const bPerf = bootDemo('?wtDemo=1&wtRound=perf');
+  deliverOnload(bPerf);
+  assert.strictEqual(frozenOf(bPerf), false, 'perf → 不冻结(量测轮自适应)');
+  /* 无参数: 零注入(T1 锁死), init() 在 load 内已同步跑完 — 不做 injected[-1] 的空数组取值 */
   const plain = mkBoot({});
   plain.load();
-  for (const el of plain.injected) plain.deliver(el);
-  plain.injected[plain.injected.length - 1].onload();
   assert.strictEqual(frozenOf(plain), false, '无参数正常启动 → false(零变化)');
   const src = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
   assert.ok(/let\s+dprAdaptFrozen\s*=\s*false/.test(src), 'main.js 顶层 let dprAdaptFrozen 缺省 false');
@@ -576,9 +582,9 @@ test('W2-05 T7 轮次×DPR 冻结: 缺省与 judge → dprAdaptFrozen=true, perf
   assert.ok(!/dprAdaptFrozen\s*=[^=]/.test(src.replace(/let\s+dprAdaptFrozen\s*=\s*false/, '')),
       'main.js 内无其它写点(写面收在 demo 宿主)');
   /* §5.4 效果列: judge 轮状态行显示锁定值(DPR 字样; vm 桩弱数值不可证归人腿) */
-  const jStatus = bootDemo('?wtDemo=1').probe('String(document.getElementById("demoStatus").textContent || "")');
+  const jStatus = bDflt.probe('String(document.getElementById("demoStatus").textContent || "")');
   assert.ok(jStatus.indexOf('DPR') >= 0, 'judge 轮状态行显示 DPR 锁定值: ' + JSON.stringify(jStatus));
-  const pStatus = bootDemo('?wtDemo=1&wtRound=perf').probe('String(document.getElementById("demoStatus").textContent || "")');
+  const pStatus = bPerf.probe('String(document.getElementById("demoStatus").textContent || "")');
   assert.ok(pStatus.indexOf('锁定') === -1, 'perf 轮状态行不显示锁定值: ' + JSON.stringify(pStatus));
 });
 
@@ -675,15 +681,14 @@ test('W2-05 CSV 模板导出: 面板导出钮 → Blob(UTF-8 BOM, 三段列头�
   assert.strictEqual(b.blobs.length, 1, '恰一次 Blob 生成(记录桩)');
   const csv = b.blobs[0].text;
   assert.strictEqual(csv.charCodeAt(0), 0xFEFF, 'UTF-8 带 BOM(表格软件直开)');
-  const rec0 = b.probe('DEMO_RECORD_COLUMNS[0]');
-  const perf0 = b.probe('DEMO_PERF_COLUMNS[0]');
-  const dec0 = b.probe('DEMO_DECISION_COLUMNS[0]');
-  assert.ok(csv.indexOf(rec0) >= 0, '走查段列头在 CSV: ' + rec0);
-  assert.ok(csv.indexOf(perf0) >= 0, '量测 PERF 段列头在 CSV: ' + perf0);
-  assert.ok(csv.indexOf(dec0) >= 0, '拍板段列头在 CSV: ' + dec0);
-  const iRec = csv.indexOf(rec0);
-  const iPerf = csv.indexOf(perf0);
-  const iDec = csv.indexOf(dec0);
+  /* 段序锚 = 各段独有列头(各表首列同名「日期」会同位相撞; 专用读数①②列头实现可注记改写,
+     蓝本 §5.5 授权, 不锁逐字) */
+  assert.ok(csv.indexOf('命中混淆项') >= 0, '走查段在 CSV(独有列头锚)');
+  assert.ok(csv.indexOf('calls / tris') >= 0, '量测 PERF 段在 CSV(独有列头锚)');
+  assert.ok(csv.indexOf('PO 原话或签署') >= 0, '拍板段在 CSV(独有列头锚)');
+  const iRec = csv.indexOf('命中混淆项');
+  const iPerf = csv.indexOf('calls / tris');
+  const iDec = csv.indexOf('PO 原话或签署');
   assert.ok(iRec < iPerf && iPerf < iDec, '段序 = 走查 → PERF → 拍板(蓝本 §5.5 三段)');
   assert.ok(/\d+\.\d{2}/.test(csv.slice(iPerf)), 'PERF 段含预填数值(建场时长, vm 计时恒 0.00)');
   assert.strictEqual(b.objectUrls.length, 1, '经 URL.createObjectURL(临时地址)');

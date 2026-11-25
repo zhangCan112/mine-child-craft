@@ -261,6 +261,38 @@
 - 打回: CSV 段序(test/demo-host.test.js:687)恒假断言 — rec0=DEMO_RECORD_COLUMNS[0] 与 perf0=DEMO_PERF_COLUMNS[0] 经字节比对(hex e697a5e69c9f)同为「日期」, csv.indexOf 对同一字符串两次调用返回同一位置, iRec===iPerf 恒成立, iRec<iPerf 数学上无实现可绿; 疑似本意是比较整段列头行(demoToCsvRow(整行), 各段唯一)而非 [0] 单列; 修法 = 整行列头比较或改用拍板段锚点。
 - lint 余留: test/demo-host.test.js:581 max-len 126>120(红方测试源, 本岗不擅动, 红方修 T7 时顺带); 施工面三文件 eslint/stylelint/htmlhint 全过。
 
+## W2-05 对账(绿 3cfa4aa + 留痕 86b1cb4; 红方修复缺陷后 24/24 全绿)
+
+- 编制: 红方主出红测试(374ff1f), implement-engineer(session ses_deff6a628ffejfh6iOMhGU1UR4)施工。
+  绿方验红起步(24 = 18 既有绿 + 6 红)后转绿 4 条, 2 条打回 — 打回裁决: 三处测试缺陷全部实锤,
+  **测试是本岗产物该修就修, 实现面无需再动**; 绿方守蓝本口径正确(未把轮次判定挪进 main.js 顶层
+  初始化, 维持 §5.3/§5.4 落点 = DemoHost.setRound/demonBoot 置位)。
+- 红方修复自身缺陷(修复过程留痕): ① T7 三处 bootDemo 会话漏 deliverOnload(置位与状态行依赖装具代
+  执行注入脚本, W2-04 同根因重犯 — 已在装具消费口径上记牢); 其中 566/581 两处比绿方报的更重:
+  缺省 false 恰好满足 false 断言 = 假绿无牙, 修复后才有真牙; ② 无参数对照组 injected[-1] 空数组
+  TypeError(零注入是 T1 锁死判据), 删多余两行; ③ CSV 段序 [0] 单列锚(两表首列同名「日期」同位
+  相撞)改各段独有列头锚(命中混淆项 / calls / tris / PO 原话或签署); 另按 max-len 修 581 行超长。
+- 绿: test/demo-host.test.js 24/24 全绿; 关联五件(chrome/core/isolation/entry/record-registry)
+  46/46; 全量 2767 tests / 2766 pass / 0 fail / 1 skip(= 基线 2761 + 本卡红方 6 条, 口径吻合);
+  npm run lint 零错误(含 stylelint)。
+- 绿方实现亲审(diff 逐行): main.js 顶层 let dprAdaptFrozen 缺省 false + adaptDpr LPM 早退之后一行
+  早退(蓝本 §5.4 施工位逐字), 无其它写点; demo-host.js 的 setRound(唯一写点, judge 状态行「DPR
+  锁定 x.xx/-」桩弱防御)/setPerfHud(登记面, perf-kit.js 装载期自读)/面板五钮族(继续→量测轮→判读轮
+  →PerfKit→导出→退出, 双钮设计点击语义明确, 判读钮 = 删 wtRound 参数 URL 干净)/量测读数条(judge
+  轮 display none + 空文本, perf 轮三段 + 内存句逐字; 建场计时含 Promise 等待、切档计时成功失败都
+  算)/CSV 三段(专用读数①②注记版列头 = 蓝本 §5.5 授权写法, 预填日期/轮次/DPR/子项/档位/建场时长,
+  机型·端与系统·浏览器留人填, Blob → createObjectURL → 临时 a[download], 零存储); css #demoMeter
+  值族同三行通用族不落左下。改动面三文件 + 验收记录, 零改动清单未触。
+- 变异自证五处(每处还原前必红, 红因全 AssertionError): ① setRound 冻结置位挖掉 → 「缺省 → 冻结」红;
+  ② PerfKit 钮文案去字样 → 「面板含 PerfKit 开关钮」与「钮族」两条红; ③ demoRenderMeter 的 judge
+  分支挖掉 → 「judge 轮不显示读数条」红; ④ PERF 预填建场时长挖掉 → 「PERF 段含预填数值」红; ⑤
+  面板钮序对调(导出↔PerfKit) → 「焦点序」红。还原后树净 24/24 绿复跑确认。
+- 裁量复核(绿方两处实现裁量, 验收通过): ① 轮次双钮(量测轮/判读轮各一枚)而非单钮双态 — 测试按
+  字样匹配与焦点序断言, 双钮满足; ② 专用读数①②列头注记版(括号内子项列头, 没挂子项留空) — 蓝本
+  §5.5 原文授权, 测试不锁逐字(段序锚已改独有列头)。
+- 真机归 W2-06 人腿(重申): DPR 锁定值/读数条真实数值与时机(vm 桩弱 renderer.getPixelRatio 返回
+  undefined、performance.now 恒 0)、iPad 5 低核档初值 1.5、CSV 在表格软件打开观感、面板真实焦点环。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
