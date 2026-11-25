@@ -471,7 +471,59 @@
 - 人腿脚本修订 tip: `02bc7d1`(经理件, 单独一笔, 只含 tw2-humanleg-script.md; 后续若再改,
   路径限定单独提交)。
 - 人腿脚本票级评审 6 条必改修订 tip: `03fff3c`(经理件, 单独一笔路径限定); 建议落档 tip:
-  registry 横幅 `6816013`、记录补记与措辞改准 `e1d3452`。
+  registry 横幅 `6816013`、记录补记与措辞改准 `e1d3452`; 复核轮 2 条必改 + 4 建议修订 tip:
+  `d5ee744`; 末轮 A16 必改 + 两处小改 tip: `220dbf9`。
+
+### 附:人腿脚本状态跟踪表(纸面推演, 非浏览器实走; 依据 input.js 门/mode-kit onEsc/requestLock/uiPause/exitHref 逐锚核对; 浏览器实走即 PO 的人腿)
+
+**桌面 A1–A21** 三态 = 指针锁定｜仍在 demo｜URL(末态):
+
+| 步 | 锁定 | demo | URL |
+|---|---|---|---|
+| A1 | — | 否(正常游戏) | 无参 |
+| A2/A3 | 否 | 是 | `?wtDemo=1` |
+| A4 | 点画面→是→Esc→否(面板开) | 是 | 不变 |
+| A5 | 否 | 是 | 不变 |
+| A6 | 点继续→是 | 是 | 不变 |
+| A7 | B→否(面板开) | 是 | 不变 |
+| A8 | 否(重进) | 是 | `+wtSelftest=1&wtItem=ratio` |
+| A9 | 否 | 是 | 不变 |
+| A10 | 锁→Esc→面板→replace→重载后否 | 是 | `+perf=1`(其余保留) |
+| A11 | 否 | 是 | 不变 |
+| A12 | 点画面→是(按 [ ]) | 是 | 不变 |
+| A13 | 锁→走动→Esc→否→点远→replace→重载后否 | 是 | `+wtItem=lod&wtLod=far&wtPose&wtState`(selftest 保留) |
+| A14 | 点画面→是 | 是 | 不变 |
+| A15 | 锁→Esc→面板→replace→重载后否 | 是 | `+wtRound=perf` |
+| A16 | 地址重进→否 | 是 | `?wtDemo=1&wtSelftest=1&wtItem=ratio&wtRound=perf&perf=1` |
+| A17 | 锁→Esc→面板→replace→重载后否 | 是 | `−wtRound` |
+| A18 | 锁→Esc→面板→点导出→否 | 是 | 不变 |
+| A19 | 面板点退出→replace→否 | 否(正常游戏) | `?perf=1`(零 wt*) |
+| A20 | 否 | 是 | `?wtDemo=1` |
+| A21 | 否 | 是 | `?wtDemo=1&perf=1&wtSelftest=1&wtItem=ratio` |
+
+**iPad B1–B13** 三态 = 可动(touchPlaying)｜仍在 demo｜URL:
+
+| 步 | 可动 | demo | URL |
+|---|---|---|---|
+| B1/B2 | 是(进场真化) | 是 | `?wtDemo=1` |
+| B3 | ⏸→否(面板)→继续→是 | 是 | 不变 |
+| B4 | 是 | 是 | 不变 |
+| B5 | 是(重进) | 是 | `+wtSelftest=1&wtItem=ratio` |
+| B6 | 是(同步即时切) | 是 | 不变 |
+| B7 | 是 | 是 | 不变 |
+| B8 | 走动→点远→replace→重载后是 | 是 | `+wtItem=lod&wtLod=far&wtPose&wtState` |
+| B9 | ⏸面板→replace→重载后是 | 是 | `+wtRound=perf` |
+| B10 | 面板→replace→重载后是 | 是 | `+perf=1` |
+| B11 | 面板→replace→重载后是 | 是 | `−wtRound` |
+| B12 | 面板退出→否 | 否(正常游戏) | `?perf=1`(零 wt*) |
+| B13 | 伴随 B6/B8 观察 | — | — |
+
+### 纸面走查漏检复盘(A16)
+
+A16 漏检原因:逐行核对该步时只核了「该步自身的断言与操作」(读数条在、切档读数形态),没有先问
+「此刻主变量是谁、这一下会被判成 none / instant / reload 的哪一种」——A13 之后主变量已切到远处
+简化槽,量测轮重载又原样带回 wtItem=lod,此时点比例槽是跨子项(reload)或 same(none),不存在
+原地即时切。后续给 PO 的脚本纸面走查,每一步都先回答这句再核现象。
 
 ## W2-05e PerfKit 登记态接显示面(票级评审第 10 条, 经理裁定「现在就做」)
 
