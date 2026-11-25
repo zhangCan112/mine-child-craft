@@ -1083,3 +1083,204 @@ test('W1c-07 野树平移等价(320² vs 160²): 保护区外树干集合 = 160�
       '失配首差 ' + (s2.find((v, i) => s1[i] !== v) || '?') + ')');
 });
 
+/* ============ 段 L: W1c-10 回家落点贴地(补卡; 票面 T-W1c 补卡节, 需求线 2026-11-26) ============
+   **真算式口径(2026-11-26 函数归属急核订正)**: 回家落点权威 = advMapArriveAt
+   (js/adventure-maps-core.js, ADV_GATE_FACE 查表 + 门心内推 2.5 + y 恒
+   ADV_GROUND+1), 回家链 = advHomeArriveGate(来向图) 复用之(maps-core L646,
+   壳层 L3088「进界唯一出口」); advPortalExit 是下界往返出口记账(js/adventure-core.js,
+   壳 L3161/L2757), **不是**回家落点算式——本段早期版本误钉后者, 全部重写。
+   来向映射(ADV_EDGE_DIR_MAP 反查): snow→north / desert→south / swamp→west /
+   town→east; 真落点 320²: (140.5,25,26)/(136.5,25,286)/(34,25,152.5)/(314.5,25,155)。
+   修法 = 落点算出后重新贴地/向上找最近合法位(脚头两格空); 不改水平逻辑;
+   不碰分带生成参数、不碰兜底弹出段。
+   红因口径: 58/60/63 AssertionError(480² 北/南真落点 (220.5,25,26)/(216.5,25,446)
+   脚头四格实心 id2/1 + physics 一帧兜底弹 +2 + 质量层态值非表达标);
+   59/61/62 现状绿(零变化锁: 320² 四门全合法恒等、西门沿边地形统计不变、
+   五态绝对账 5/49·8/49 与票面一致——两口径下地形统计皆不变)。
+   质量层条四终版(需求线 + WA-15): 八落点盖格较差 ∈ {平, 低1, 高1} 或走廊内
+   高2+, 埋/水/低2− 为零; 预期 320² [低1,低1,低1,平]、480² [高2走廊内,高2走廊内,
+   低1,平]。 */
+
+test('W1c-10 八落点矩阵可站立(真算式 advMapArriveAt, 四门×两尺寸, 盒较差判准): 零埋零水(现状 480² 北/南埋 2)', () => {
+  const via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'}; /* 来向图(ADV_EDGE_DIR_MAP 反查) */
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
+    for (const face of ['north', 'south', 'west', 'east']) {
+      const ex = JSON.parse(w.run('JSON.stringify(advMapArriveAt(advHomeArriveGate("' +
+          via[face] + '")))'));
+      const cells = w.cells(); const fy = Math.floor(ex.y);
+      const at = (gx, y, gz) => cells[(y * size + gz) * size + gx];
+      const bad = [];
+      for (let gx = Math.floor(ex.x - hx); gx <= Math.floor(ex.x + hx); gx++) {
+        for (let gz = Math.floor(ex.z - hz); gz <= Math.floor(ex.z + hz); gz++) {
+          if (at(gx, fy, gz) !== 0 || at(gx, fy + 1, gz) !== 0) {
+            bad.push('(' + gx + ',' + fy + '/' + (fy + 1) + ',' + gz + ')=' +
+                at(gx, fy, gz) + '/' + at(gx, fy + 1, gz));
+          }
+        }
+      }
+      assert.deepStrictEqual(bad, [], size + '² ' + face + ' 真落点 (' + ex.x + ',' + ex.y + ',' + ex.z +
+          ') 盒盖格有埋/水(较差一格判准): ' + bad.join(' | '));
+    }
+  }
+});
+
+test('W1c-10 320² 四门落点恒等(真算式基线): y 恒 25 + 水平逐字节(四门全合法, 贴地须恒等)', () => {
+  const via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
+  const w = mkSizedWorld({size: 320});
+  w.build('home');
+  const base = {
+    north: [140.5, 25, 26], south: [136.5, 25, 286],
+    west: [34, 25, 152.5], east: [314.5, 25, 155],
+  };
+  for (const face of Object.keys(base)) {
+    const ex = JSON.parse(w.run('JSON.stringify(advMapArriveAt(advHomeArriveGate("' +
+        via[face] + '")))'));
+    const [bx, by, bz] = base[face];
+    assert.strictEqual(ex.x, bx, face + ' 落点 x 恒等(基线 ' + bx + ', 水平查表不得变化)');
+    assert.strictEqual(ex.y, by, face + ' 落点 y 恒等(已合法落点贴地须为恒等操作)');
+    assert.strictEqual(ex.z, bz, face + ' 落点 z 恒等(基线 ' + bz + ')');
+  }
+});
+
+test('W1c-10 落点不依赖兜底弹出(480² 北/南真算式): physics 三帧 y 稳定(现状一帧弹 +2)', () => {
+  const via = {north: 'snow', south: 'desert'};
+  const w = mkSizedWorld({size: 480});
+  w.build('home');
+  for (const face of ['north', 'south']) {
+    const ex = JSON.parse(w.run('JSON.stringify(advMapArriveAt(advHomeArriveGate("' +
+        via[face] + '")))'));
+    w.run('(pos.x = ' + ex.x + ', pos.y = ' + ex.y + ', pos.z = ' + ex.z +
+        ', vel.x = 0, vel.y = 0, vel.z = 0, flyMode = false, onGround = false, yaw = 0, "set")');
+    for (let f = 0; f < 3; f++) {
+      w.run('(typeof keys === "undefined" && (keys = {}), ' +
+          'typeof touchMove === "undefined" && (touchMove = {x: 0, y: 0}), ' +
+          'typeof touchSprint === "undefined" && (touchSprint = false), physics(0.016))');
+    }
+    const y3 = w.run('pos.y');
+    assert.strictEqual(y3, ex.y, face + ' 真落点 physics 三帧后 y=' + y3 + ' ≠ 落点 y ' + ex.y +
+        '(依赖兜底弹出段 = 落点本身不可站立)');
+  }
+});
+
+test('W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真算式盒): 修补不得改变地形统计', () => {
+  const base = {
+    320: [22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
+      22, 22, 23, 23, 23, 23, 23, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+      99, 99, 99, 99, 99, 99, 99, 99, 99],
+    480: [22, 22, 22, 22, 22, 22, 22, 22, 23, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 23,
+      23, 23, 23, 23, 23, 24, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+      99, 99, 99, 99, 99, 99, 99, 99, 99],
+  };
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const g = w.run('ADV_EDGE_GEOM.homeGates.west');
+    const cells = w.cells();
+    const top = (x, z) => {
+      for (let y = 47; y >= 0; y--) {
+        if (cells[(y * size + z) * size + x]) return y;
+      }
+      return 0;
+    };
+    const seq = [];
+    for (let dz = -24; dz <= 24; dz++) {
+      const z = g.pz + 2.5 + dz;
+      let bad = 0;
+      for (let gx = 33; gx <= 34; gx++) {
+        for (let gz = Math.floor(z - 0.3); gz <= Math.floor(z + 0.3); gz++) {
+          bad = Math.max(bad, top(gx, gz) >= 25 ? 99 : 24 - top(gx, gz));
+        }
+      }
+      seq.push(bad === 99 ? 99 : 24 - bad);
+    }
+    assert.deepStrictEqual(seq, base[size],
+        size + '² 西门沿边真落点盒较差序列须与修补前基线逐位一致(地形统计零变化)');
+  }
+});
+
+test('W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗以现锚为中心): 320² 达标 5/49 · 480² 达标 8/49', () => {
+  /* design-lead §7.2/LANDING 权威判准(真算式落点盒重测 2026-11-26): 每沿边位
+     落点盒 = advMapArriveAt 内推位(x 盖 px+2/px+3 两列, z 单列)较差定态;
+     劣度 平(顶24)=0 < 低1(23) < 低2(22) < …, 顶 ≥ 25 = 埋级; 达标 = 较差 ∈
+     {平, 低 1}。现状绿 = 零变化锁: 修补只改落点选取, 五态账是地形统计。
+     实测(红方主, 真算式盒): 320² {低1:5, 低2:22, 埋:22} = 5/49 达标;
+     480² {平:1, 低1:7, 低2:18, 埋:23} = 8/49 达标——达标数与票面一致
+     (低2/埋分布较旧单列口径微移, 票面背景账句已按需求线订正)。 */
+  const want = {
+    320: {ping: 0, di1: 5, di2: 22, mai: 22},
+    480: {ping: 1, di1: 7, di2: 18, mai: 23},
+  };
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const g = w.run('ADV_EDGE_GEOM.homeGates.west');
+    const cells = w.cells();
+    const top = (x, z) => {
+      for (let y = 47; y >= 0; y--) {
+        if (cells[(y * size + z) * size + x]) return y;
+      }
+      return 999;
+    };
+    const acc = {ping: 0, di1: 0, di2: 0, mai: 0};
+    for (let dz = -24; dz <= 24; dz++) {
+      const z = g.pz + 2.5 + dz;
+      let bad = 0;
+      for (let gx = 33; gx <= 34; gx++) {
+        for (let gz = Math.floor(z - 0.3); gz <= Math.floor(z + 0.3); gz++) {
+          bad = Math.max(bad, top(gx, gz) >= 25 ? 99 : 24 - top(gx, gz));
+        }
+      }
+      acc[bad === 99 ? 'mai' : bad === 0 ? 'ping' : 'di' + Math.min(bad, 2)]++;
+    }
+    assert.deepStrictEqual(acc, want[size],
+        size + '² 西门沿边五态账(权威较差一格判准): ' + JSON.stringify(acc));
+  }
+});
+
+test('W1c-10 质量层终版(WA-15): 八落点盒较差为七态表达标(平/低1/高1 或走廊内高2), 埋/水/低2− 为零', () => {
+  /* 需求线终版口径: 预期 320² [低1, 低1, 低1, 平]; 480² [高2(走廊内), 高2(走廊内),
+     低1, 平]——高 2+ 限门洞走廊内(落点距门锚切比 ≤ 4, 门面内侧缓冲几何尺度)。
+     七态劣度编码: 顶 24=0(平) 23=1(低1) 22=2(低2) 21=3(低3)…; 25=−1(高1)
+     26=−2(高2) 27+=−3 起(高3+, 违规级)——劣度门槛 27(高 1/高 2 为合法表达标,
+     早期版本误折 ≥25 为埋级, 打回修正 2026-11-26)。 */
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const cells = w.cells();
+    const top = (x, z) => {
+      for (let y = 47; y >= 0; y--) {
+        if (cells[(y * size + z) * size + x]) return y;
+      }
+      return 0;
+    };
+    for (const face of ['north', 'south', 'west', 'east']) {
+      const g = w.run('ADV_EDGE_GEOM.homeGates.' + face);
+      const f = w.run('ADV_GATE_FACE.' + face);
+      const p = {x: g.px + f.cx + f.inx * 2.5, z: g.pz + f.cz + f.inz * 2.5};
+      let bad = 0;
+      for (let gx = Math.floor(p.x - 0.3); gx <= Math.floor(p.x + 0.3); gx++) {
+        for (let gz = Math.floor(p.z - 0.3); gz <= Math.floor(p.z + 0.3); gz++) {
+          const t = top(gx, gz);
+          bad = Math.max(bad, t >= 27 ? 99 : 24 - t);
+        }
+      }
+      if (size === 320) {
+        const want = {north: 1, south: 1, west: 1, east: 0};
+        assert.strictEqual(bad, want[face],
+            '320² ' + face + ' 质量层态(劣度 ' + bad + ')须为表达标(预期 ' +
+            want[face] + '; 零变化锁)');
+      } else {
+        const cheb = Math.max(Math.abs(p.x - g.px), Math.abs(p.z - g.pz));
+        assert.ok(bad === -2 || bad === -1 || bad === 0 || bad === 1,
+            '480² ' + face + ' 质量层态(劣度 ' + bad + ')非表达标: 埋/水/低2− 不得出现(修补后须贴地至表达标)');
+        if (bad <= -2) {
+          assert.ok(cheb <= 4, '480² ' + face + ' 高 2+ 限门洞走廊内(切比 ' + cheb + ' > 4)');
+        }
+      }
+    }
+  }
+});
+

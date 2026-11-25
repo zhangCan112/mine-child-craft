@@ -29,12 +29,15 @@
      ADV_GATE_FACE(门贴缘朝向→落点几何唯一权威: 门心偏移/内向单位向量/
      面朝图内 yaw 显式常量)/advMapArriveAt(指定门位到达落点, face 感知
      泛化: 门内侧 2.5 格、面朝图内, face 缺省→north 口径与旧公式逐字节
-     等价; advMapArrive(row)=gates[0] 便捷版)/
+     等价; 落点贴地找合法位——W1c-10 补卡; advMapArrive(row)=gates[0] 便捷版)/
      advMapDeathPlan(死亡回家: 远征图死=满血+home 门口, 地图行化) ·
      advTempleTrapOn/advTempleTrapCells(神殿可疑地板踩塌判定与塌落格清单,
      审查修复 P1——运行时踩塌机制在壳层 advTempleTrapTick)
    依赖(均经全局名, 调用期解析): adventure-core.js 的 ADV_GROUND/
-     ADV_SPAWN/ADV_PORTAL/ADV_HOME_ROW/advBuildWorld/advDeathPlan
+     ADV_SPAWN/ADV_PORTAL/ADV_HOME_ROW/advBuildWorld/advDeathPlan;
+     voxel.js 的 getBlock/collides+config.js 的 PLAYER(hx/hz/height)/
+     WORLD_H(回家落点贴地盒判据, W1c-10 补卡, typeof 调用期解析——
+     缺件夹具域恒等返回)
      (index.html 加载序: adventure-core → 本文件 → modes/adventure;
      门几何常量复用 ADV_PORTAL 不另定义; 本文件 advEdgeDirUnlocked/
      ADV_EDGE_DIR_MAP 被 AC 政策段 advEdgeOpenDir 调用期解析反向消费
@@ -649,6 +652,44 @@ function advMapArriveAt(g) {
     z: g.pz + f.cz + f.inz * 2.5, yaw: f.yawIn};
   p.yaw = p.yaw % (Math.PI * 2); /* 归一域 [0,2π): yawIn 显式常量本已归一,
     此行防御新 face 笔误(旧公式 π+π=2π→0 同款口径, 免壳层拿到裸 6.28) */
+  /* 落点贴地(W1c-10 补卡, 需求线 2026-11-26): 水平分量(x/z/yaw)逐字节
+     不变, 仅对 y 找最近合法位。合法位判据 = 权威盒口径(design-lead
+     §7.2/LANDING): 落点盒(0.6 宽, hx/hz 从 PLAYER 读)所盖各格逐格脚/
+     头格空气, 任一盖格非 0(埋/水)即不可站(较差一格); collides 只作
+     实心快速预判, 终判以盖格逐格为准。落点已合法原样返回(320² 真落点
+     全在门位压平区, 恒等条款天然成立——回归红线); 不可站立(480² 北/南
+     真落点 (220.5,25,26)/(216.5,25,446) 脚头四格实心 id2/1)则向上逐格
+     试 y+1.., 首个「全盖格脚头空气」位即落点; 搜满上限仍无合法位原样
+     返回, 交 voxel.js 既有兜底弹出段解(全局安全网, 不在本函数复刻)。
+     判据经 typeof 调用期解析: 纯核心在无引擎全局的夹具域(本模块 Node
+     直调单测)恒等返回, 全链域直引 voxel 同名件。 */
+  if (typeof collides !== 'function' || typeof getBlock !== 'function') return p;
+  const legal = (py) => {
+    if (collides(p.x, py, p.z)) return false; /* 实心预判, 终判在盖格 */
+    const fy = Math.floor(py);
+    const gx0 = Math.floor(p.x - PLAYER.hx);
+    const gx1 = Math.floor(p.x + PLAYER.hx);
+    const gz0 = Math.floor(p.z - PLAYER.hz);
+    const gz1 = Math.floor(p.z + PLAYER.hz);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        if (getBlock(gx, fy, gz) !== 0 || getBlock(gx, fy + 1, gz) !== 0) {
+          return false; /* 任一盖格埋/水(非 0)即不可站(较差一格) */
+        }
+      }
+    }
+    return true;
+  };
+  if (legal(p.y)) return p;
+  /* 上限给足: 现几何 +2 命中, +16 防新雷 */
+  for (let k = 1; k <= 16; k++) {
+    const cy = p.y + k;
+    if (cy + PLAYER.height >= WORLD_H) break; /* 头格须在世界内, 顶到天窗即停 */
+    if (legal(cy)) {
+      p.y = cy;
+      break;
+    }
+  }
   return p;
 }
 
