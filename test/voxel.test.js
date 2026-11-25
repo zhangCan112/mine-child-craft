@@ -419,6 +419,25 @@ test('physics: autoJump 仍能爬 1 格台阶(阳性守卫)——轻推 0.2 / �
   assert.ok(b.jumps >= 1 && b.maxGroundY >= 12 - 1e-6, '斜 45° 应自动跳上台阶: ' + JSON.stringify(b));
 });
 
+test('physics: autoJump 探测方向守卫——西向(dx<0)受阻不得朝 +x 探净空, 2 格高墙前不起跳', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 40, 50, 10, 44, 3); // 地板
+  fill(v, 40, 11, 40, 44, 12, 44, 3); // 2 格高墙 x40..44(y11~12), 西向受阻的靶墙
+  v.pos.set(46.5, 11, 42.5);
+  settle(v, 200);
+  v.keys['KeyA'] = true; // yaw=0 → ms=-1 → dx=-1: 面西直撞(守 Math.sign(dx) 的负号半边)
+  let jumps = 0;
+  for (let i = 0; i < 120; i++) {
+    v.physics(DT);
+    if (v.vel.y === v.PLAYER.jump) jumps++;
+  }
+  v.keys['KeyA'] = false;
+  assert.strictEqual(jumps, 0, '西向 2 格高墙前不得自动起跳(净空探测须沿受阻轴取号, 不得固定伸向 +x): jumps=' + jumps + ' pos.x=' + v.pos.x.toFixed(3));
+  assert.ok(v.pos.x > 45 - v.PLAYER.hx - 1e-6, '不可穿墙: ' + v.pos.x); // 盒西面不得越过墙东面(x=45)
+  assert.strictEqual(v.pos.y, 11, '脚底不得被抬高');
+});
+
 /* ============ 滑翔物理 (T-G02: spec §3.4 五态/§3.5 落差计量/§3.9 拍板锚 + ADR 0016) ============
    引擎层滑翔状态机契约: 装备位意图注入 setGliderEquipped(模式层唯一写面, 语义=玩家
    背着滑翔翼) · 滑翔态出口 isGliding()(T-G04 展/收翼驱动消费) · land 事件缝
