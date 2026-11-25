@@ -416,6 +416,17 @@
   档名「现状/备选」「近/远」、书签「自测书签甲/乙」、参数 wtDemo/wtSelftest/wtRound/perf);
   脚本无任何「已验」预填; iPad 真机不带 touch=1 已注明; 局域网地址不记录已注明。
 
+## W2-07 撤除与收口(原子卡, 经理放行: 不依赖人腿结果的部分现在做)
+
+断点: 撤除边红测试已落并跑红, 待派绿。
+- 经理放行规则: 不依赖人腿结果的部分现在做; 收口引 W2-06 人腿结果的位置留空待填。
+- 红 1 条(删除边断言, test/demo-host.test.js 30 总 = 29 既有绿 + 1 红, AssertionError): 带
+  wtSelftest=1 会话注入清单零 demo-selftest(actual 仍含 js/demo-selftest-item.js = 删除边未撤)+
+  三槽保持「未接入」(demo-slot-off / 未接入文案 / 按钮 disabled, 槽序 size/ratio/lod 不变)。
+- 待绿实现面: js/demo-host.js 装载清单块(wtSelftest=1 注入 script 的 if 块)与
+  js/demo-selftest-item.js 文件**同一提交**删除(原子卡); test/ 不许动; 既有 29 条全绿保持
+  (「绿 → 绿: 同一批断言在撤除前后都绿」——T4 三槽占位等不依赖自测件)。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):
