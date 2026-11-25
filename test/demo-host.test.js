@@ -530,3 +530,190 @@ DemoHost.mountItem({slot: 'lod', title: '乙子项',
 `);
   assert.strictEqual(b2.probe('enterCalls'), 1, '重载后新会话 wtItem=lod 命中 → 立即 enter(跨子项往返闭合)');
 });
+
+/* ---------- W2-05 两轮制与量测面(蓝本 §5.4/§5.5/§5.6, §6.3 T7) ---------- */
+
+/* 面板按钮点击助手: 按文案找 button 并触发(装具 mkEl 无 querySelectorAll);
+   调用前测试必先 probe 收集断言按钮存在(红因 AssertionError, 不靠这里 throw) */
+const CLICK_PANEL_BTN_SRC = `
+function demoClickPanelBtn(title) {
+  var p = document.getElementById('demoPanel');
+  var hit = null;
+  (function walk(n) { var k = n.children; for (var i = 0; i < k.length; i++) {
+    if (k[i].tag === 'button' && String(k[i].textContent || '').indexOf(title) >= 0) hit = k[i];
+    walk(k[i]); } })(p);
+  if (!hit) throw new Error('面板无按钮: ' + title);
+  hit.onclick();
+}
+`;
+const COLLECT_PANEL_BTN_EXPR = '(function(){ var p = document.getElementById("demoPanel"); var out = []; ' +
+    '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+    'if (k[i].tag === "button") out.push(String(k[i].textContent || "")); walk(k[i]); } })(p); return out; })()';
+const COLLECT_CHROME_TEXT_EXPR = '(function(){ var r = document.getElementById("demoChrome"); var out = []; ' +
+    '(function walk(n){ var t = String(n.textContent || ""); if (t && out.indexOf(t) < 0) out.push(t); ' +
+    'var k = n.children; for (var i = 0; i < k.length; i++) walk(k[i]); })(r); return out; })()';
+
+test('W2-05 T7 轮次×DPR 冻结: 缺省与 judge → dprAdaptFrozen=true, perf → false, 无参数 false(零变化); main.js 冻结早退在 LPM 之后', () => {
+  /* 守成探法: 接口缺席时 typeof 非 boolean → AssertionError 红(不冒充行为红, 蓝本 §6.3 红因纪律) */
+  const frozenOf = (b2) => {
+    const t = b2.probe('typeof dprAdaptFrozen');
+    if (t !== 'boolean') return assert.fail('dprAdaptFrozen 缺席(期望顶层 let boolean), typeof = ' + t);
+    return b2.probe('dprAdaptFrozen');
+  };
+  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1')), true,
+      '缺省(wtRound 缺省 judge) → 冻结(判读轮锁 DPR)');
+  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1&wtRound=judge')), true, '显式 judge → 冻结');
+  assert.strictEqual(frozenOf(bootDemo('?wtDemo=1&wtRound=perf')), false, 'perf → 不冻结(量测轮自适应)');
+  const plain = mkBoot({});
+  plain.load();
+  for (const el of plain.injected) plain.deliver(el);
+  plain.injected[plain.injected.length - 1].onload();
+  assert.strictEqual(frozenOf(plain), false, '无参数正常启动 → false(零变化)');
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
+  assert.ok(/let\s+dprAdaptFrozen\s*=\s*false/.test(src), 'main.js 顶层 let dprAdaptFrozen 缺省 false');
+  assert.ok(/if\s*\(lpmOn\)\s*return;[\s\S]{0,160}?if\s*\(dprAdaptFrozen\)\s*return;/.test(src),
+      'adaptDpr 的冻结早退在 LPM 早退之后(蓝本 §5.4 施工位)');
+  assert.ok(!/dprAdaptFrozen\s*=[^=]/.test(src.replace(/let\s+dprAdaptFrozen\s*=\s*false/, '')),
+      'main.js 内无其它写点(写面收在 demo 宿主)');
+  /* §5.4 效果列: judge 轮状态行显示锁定值(DPR 字样; vm 桩弱数值不可证归人腿) */
+  const jStatus = bootDemo('?wtDemo=1').probe('String(document.getElementById("demoStatus").textContent || "")');
+  assert.ok(jStatus.indexOf('DPR') >= 0, 'judge 轮状态行显示 DPR 锁定值: ' + JSON.stringify(jStatus));
+  const pStatus = bootDemo('?wtDemo=1&wtRound=perf').probe('String(document.getElementById("demoStatus").textContent || "")');
+  assert.ok(pStatus.indexOf('锁定') === -1, 'perf 轮状态行不显示锁定值: ' + JSON.stringify(pStatus));
+});
+
+test('W2-05 面板轮次切换(重载型): 点量测轮 → replace URL 带 wtRound=perf 且其余参数不变; 点判读轮 → 不再指 perf', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('open-panel.js', 'Input.onLockChange(false);');
+  const btnTexts = b.probe(COLLECT_PANEL_BTN_EXPR);
+  assert.ok(btnTexts.some((t) => t.indexOf('量测') >= 0), '面板含量测轮钮: ' + JSON.stringify(btnTexts));
+  b.run('setup-click.js', CLICK_PANEL_BTN_SRC);
+  b.run('click-perf.js', 'demoClickPanelBtn("量测");');
+  assert.strictEqual(b.replaces.length, 1, '切轮次走重载(location.replace)');
+  const url = b.replaces[0];
+  assert.ok(url.indexOf('wtRound=perf') >= 0, 'URL 带 wtRound=perf: ' + url);
+  assert.ok(url.indexOf('wtItem=ratio') >= 0, '其余参数不变(wtItem 保留)');
+  assert.ok(url.indexOf('wtDemo=1') >= 0, 'wtDemo=1 保留');
+  /* 同会话切回判读(vm 不真跳转, 面板仍开): replace 不再指 perf */
+  b.run('click-judge.js', 'demoClickPanelBtn("判读");');
+  assert.strictEqual(b.replaces.length, 2, '切回判读同样走重载');
+  assert.ok(b.replaces[1].indexOf('wtRound=perf') === -1,
+      '判读轮 URL 不带 wtRound=perf: ' + b.replaces[1]);
+});
+
+test('W2-05 面板 PerfKit 开关(重载型, 与轮次独立): 关→点→replace 带 perf=1 其余不变; 开(&perf=1)→点→不再带 perf=1', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('open-panel.js', 'Input.onLockChange(false);');
+  const btnTexts = b.probe(COLLECT_PANEL_BTN_EXPR);
+  assert.ok(btnTexts.some((t) => t.indexOf('PerfKit') >= 0), '面板含 PerfKit 开关钮: ' + JSON.stringify(btnTexts));
+  b.run('setup-click.js', CLICK_PANEL_BTN_SRC);
+  b.run('click-perfkit.js', 'demoClickPanelBtn("PerfKit");');
+  assert.strictEqual(b.replaces.length, 1, 'PerfKit 开关走重载(perf-kit.js 装载期读参, 只能重载)');
+  const url = b.replaces[0];
+  assert.ok(url.indexOf('perf=1') >= 0, 'URL 带 perf=1: ' + url);
+  assert.ok(url.indexOf('wtItem=ratio') >= 0, '其余参数不变(wtItem 保留)');
+  /* 已开(&perf=1)会话点开关 → URL 不再带 perf=1 */
+  const b2 = bootDemo('?wtDemo=1&perf=1&wtItem=ratio');
+  deliverOnload(b2);
+  b2.run('open-panel2.js', 'Input.onLockChange(false);');
+  const btnTexts2 = b2.probe(COLLECT_PANEL_BTN_EXPR);
+  assert.ok(btnTexts2.some((t) => t.indexOf('PerfKit') >= 0), 'perf=1 会话面板同样含开关钮');
+  b2.run('setup-click2.js', CLICK_PANEL_BTN_SRC);
+  b2.run('click-perfkit2.js', 'demoClickPanelBtn("PerfKit");');
+  assert.strictEqual(b2.replaces.length, 1, '关闭同样走重载');
+  assert.ok(b2.replaces[0].indexOf('perf=1') === -1,
+      '关闭后 URL 不带 perf=1: ' + b2.replaces[0]);
+  assert.ok(b2.replaces[0].indexOf('wtItem=ratio') >= 0, '其余参数不变');
+});
+
+test('W2-05 量测读数条: perf 轮有「建场 X.XX s · 切档 X.XX s · DPR x.xx」与内存代理句(逐字); judge 轮无读数条; 切档后读数仍在', () => {
+  const b = bootDemo('?wtDemo=1&wtRound=perf&wtItem=ratio');
+  deliverOnload(b);
+  b.run('mount-m.js', `
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}, {id: 'b', label: 'B'}], baseline: 'a', protocol: 'instant',
+  apply: function() {},
+});
+`);
+  const texts = b.probe(COLLECT_CHROME_TEXT_EXPR);
+  const meter = texts.filter((t) => t.indexOf('建场') >= 0);
+  assert.strictEqual(meter.length, 1, '读数条恰一处(状态行右侧): ' + JSON.stringify(texts));
+  assert.ok(/\d+\.\d{2}\s*s/.test(meter[0]), '建场读数格式 X.XX s: ' + meter[0]);
+  assert.ok(meter[0].indexOf('切档') >= 0, '含切档段: ' + meter[0]);
+  assert.ok(meter[0].indexOf('DPR') >= 0,
+      '含 DPR 段(数值格式 vm 桩弱 renderer.getPixelRatio 不可证, 归 W2-06 人腿): ' + meter[0]);
+  assert.ok(meter[0].indexOf('内存以 kills / ctxLost 为代理') >= 0 &&
+      meter[0].indexOf('终判是全程未被系统杀进程') >= 0, '内存代理句逐字(蓝本 §5.5): ' + meter[0]);
+  /* 切档(instant 解冻)后读数条仍在(切档时长已计) */
+  b.run('req.js', 'DemoHost.requestTier("ratio", "b");');
+  const texts2 = b.probe(COLLECT_CHROME_TEXT_EXPR);
+  const meter2 = texts2.filter((t) => t.indexOf('建场') >= 0);
+  assert.strictEqual(meter2.length, 1, '切档后读数条仍在');
+  assert.ok(meter2[0].indexOf('切档') >= 0, '切档段仍在(时长=performance.now 差, vm 恒 0.00)');
+  /* judge 轮无读数条(可见面口径: 文本不存在) */
+  const b3 = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b3);
+  b3.run('mount-m3.js', `
+DemoHost.registerProvider('ratio', {
+  tiers: [{id: 'a', label: 'A'}], baseline: 'a', protocol: 'instant', apply: function() {},
+});
+`);
+  const texts3 = b3.probe(COLLECT_CHROME_TEXT_EXPR);
+  assert.ok(!texts3.some((t) => t.indexOf('建场') >= 0), 'judge 轮不显示读数条: ' + JSON.stringify(texts3));
+});
+
+test('W2-05 CSV 模板导出: 面板导出钮 → Blob(UTF-8 BOM, 三段列头按 走查→PERF→拍板 序, 含预填数值) 经 createObjectURL 与 a[download], 零存储', () => {
+  const b = bootDemo('?wtDemo=1&wtRound=perf&wtItem=ratio');
+  deliverOnload(b);
+  b.run('open-panel.js', 'Input.onLockChange(false);');
+  const btnTexts = b.probe(COLLECT_PANEL_BTN_EXPR);
+  assert.ok(btnTexts.some((t) => t.indexOf('导出') >= 0), '面板含导出记录表模板钮: ' + JSON.stringify(btnTexts));
+  b.run('setup-click.js', CLICK_PANEL_BTN_SRC);
+  b.run('click-export.js', 'demoClickPanelBtn("导出");');
+  assert.strictEqual(b.blobs.length, 1, '恰一次 Blob 生成(记录桩)');
+  const csv = b.blobs[0].text;
+  assert.strictEqual(csv.charCodeAt(0), 0xFEFF, 'UTF-8 带 BOM(表格软件直开)');
+  const rec0 = b.probe('DEMO_RECORD_COLUMNS[0]');
+  const perf0 = b.probe('DEMO_PERF_COLUMNS[0]');
+  const dec0 = b.probe('DEMO_DECISION_COLUMNS[0]');
+  assert.ok(csv.indexOf(rec0) >= 0, '走查段列头在 CSV: ' + rec0);
+  assert.ok(csv.indexOf(perf0) >= 0, '量测 PERF 段列头在 CSV: ' + perf0);
+  assert.ok(csv.indexOf(dec0) >= 0, '拍板段列头在 CSV: ' + dec0);
+  const iRec = csv.indexOf(rec0);
+  const iPerf = csv.indexOf(perf0);
+  const iDec = csv.indexOf(dec0);
+  assert.ok(iRec < iPerf && iPerf < iDec, '段序 = 走查 → PERF → 拍板(蓝本 §5.5 三段)');
+  assert.ok(/\d+\.\d{2}/.test(csv.slice(iPerf)), 'PERF 段含预填数值(建场时长, vm 计时恒 0.00)');
+  assert.strictEqual(b.objectUrls.length, 1, '经 URL.createObjectURL(临时地址)');
+  const dl = b.probe('(function(){ var out = null; ' +
+      '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+      'if (k[i].tag === "a" && k[i].download) out = {dl: String(k[i].download), href: String(k[i].href || "")}; ' +
+      'walk(k[i]); } })(document.getElementById("demoChrome")); return out; })()');
+  assert.ok(dl && dl.dl.indexOf('.csv') >= 0, '临时 a[download] 文件名含 .csv: ' + JSON.stringify(dl));
+  assert.ok(dl.href.indexOf('blob:demo-boot-fake') === 0, 'a.href = createObjectURL 结果');
+});
+
+test('W2-05 面板钮族与焦点序: 继续 → 轮次(判读/量测) → PerfKit → 导出 → 退出 demo(DOM 序=焦点序), 全 button type=button', () => {
+  const b = bootDemo('?wtDemo=1&wtItem=ratio');
+  deliverOnload(b);
+  b.run('open-panel.js', 'Input.onLockChange(false);');
+  const btns = b.probe('(function(){ var p = document.getElementById("demoPanel"); var out = []; ' +
+      '(function walk(n){ var k = n.children; for (var i = 0; i < k.length; i++) { ' +
+      'if (k[i].tag === "button") out.push({t: String(k[i].textContent || ""), type: String(k[i].type || "")}); ' +
+      'walk(k[i]); } })(p); return out; })()');
+  assert.ok(btns.length >= 5, '面板五钮(继续/轮次/PerfKit/导出/退出): ' + JSON.stringify(btns));
+  const titles = btns.map((x) => x.t);
+  const iCont = titles.findIndex((t) => t.indexOf('继续') >= 0);
+  const iRound = titles.findIndex((t) => t.indexOf('判读') >= 0 || t.indexOf('量测') >= 0);
+  const iPerf = titles.findIndex((t) => t.indexOf('PerfKit') >= 0);
+  const iExp = titles.findIndex((t) => t.indexOf('导出') >= 0);
+  const iExit = titles.findIndex((t) => t.indexOf('退出') >= 0);
+  assert.ok(iCont >= 0, '含继续钮');
+  assert.ok(iRound >= 0, '含轮次钮(判读/量测字样)');
+  assert.ok(iPerf >= 0 && iExp >= 0 && iExit >= 0, '含 PerfKit/导出/退出钮');
+  assert.ok(iCont < iRound && iRound < iPerf && iPerf < iExp && iExp < iExit,
+      '焦点序 = DOM 序 = 继续 → 轮次 → PerfKit → 导出 → 退出(蓝本 §5.6): ' + JSON.stringify(titles));
+  for (const x of btns) assert.strictEqual(x.type, 'button', '全钮 type=button(焦点可达)');
+});

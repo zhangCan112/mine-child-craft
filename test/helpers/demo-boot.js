@@ -88,6 +88,8 @@ function mkBoot(opts) {
   const replaces = [];
   const timers = [];
   const exitLocks = [];
+  const blobs = [];
+  const objectUrls = [];
   const globalListeners = Object.create(null);
   const elsById = Object.create(null);
 
@@ -166,6 +168,18 @@ function mkBoot(opts) {
   const sandbox = {
     console: {log() {}, warn() {}, error() {}},
     performance: {now: () => 0},
+    /* CSV 模板导出(W2-05)的记录桩: Blob 记 parts/type, createObjectURL 记 blob 返回假址 —
+       全部记录型, 不真下载; 断言走 blobs/objectUrls 记录面(蓝本 §5.5 下载在浏览器做) */
+    Blob: function(parts, opts) {
+      const text = (parts || []).map(String).join('');
+      blobs.push({text, type: (opts && opts.type) || ''});
+      this.parts = parts;
+      this.type = (opts && opts.type) || '';
+    },
+    URL: {createObjectURL(blob) {
+      objectUrls.push(blob);
+      return 'blob:demo-boot-fake';
+    }},
     requestAnimationFrame() {},
     fetch(url, init) {
       const u = String(url);
@@ -229,7 +243,7 @@ function mkBoot(opts) {
     return JSON.parse(JSON.stringify(vm.runInContext(expr, ctx)));
   }
   return {ctx, sandbox, location, fetches, injected, links, replaces, timers, exitLocks,
-    load, run, deliver, fire, probe};
+    blobs, objectUrls, load, run, deliver, fire, probe};
 }
 
 if (typeof module !== 'undefined' && module.exports) {

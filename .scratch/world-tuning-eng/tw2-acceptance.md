@@ -223,6 +223,36 @@
 - 真机时机归 W2-06 人腿(重申): 「切换中…」1 秒阈值的出现时机(vm 定时器记录型不触发)、桌面放锁后
   光标态观感、书签点按的机位/站位就位观感、触屏全链。
 
+## W2-05 两轮制与量测面
+
+断点: 红测试已落并跑红, 待派绿。
+- 开工前合并 feat/world-tuning tip(c245be0, 带入 w1-2 回执与 lod 视觉 spec 等文档, 无冲突)。
+- 装具补面: test/helpers/demo-boot.js 加 Blob 桩与 URL.createObjectURL 记录面(blobs/objectUrls 导出)
+  ——CSV 模板导出的观测面(蓝本 §5.5: 下载在浏览器做 Blob + 临时 a download; 全部记录型不真下载)。
+- 红 6 条(全 AssertionError, 零装具炸; test/demo-host.test.js 24 总 = 既有 18 全绿 + 6 红):
+  ① T7 值面: 缺省与 wtRound=judge → dprAdaptFrozen === true、wtRound=perf → false、无参数 → false
+  (零变化; 守成探法 typeof 判别, 接口缺席 AssertionError 不冒充装具炸) + main.js 源文本级(顶层 let
+  dprAdaptFrozen 缺省 false、adaptDpr 冻结早退在 LPM 早退之后、main.js 无其它写点) + §5.4 效果列
+  (judge 轮状态行含 DPR 锁定值字样、perf 轮不含「锁定」); ② 面板轮次切换(重载型): 点量测轮 →
+  replace 带 wtRound=perf 且 wtItem/wtDemo 保留, 切回判读不再指 perf; ③ 面板 PerfKit 开关(与轮次
+  独立): 关→点→带 perf=1, 开(&perf=1)→点→不带; ④ 量测读数条: perf 轮「建场 X.XX s · 切档 · DPR」
+  与内存代理句逐字(「内存以 kills / ctxLost 为代理,终判是全程未被系统杀进程」), judge 轮无读数条
+  (可见面口径), 切档后读数仍在; ⑤ CSV 模板导出: Blob UTF-8 BOM 开头、三段列头按 走查→PERF→拍板
+  序(列头实名从 vm 内 DEMO_*_COLUMNS[0] 取, 不硬编码)、PERF 段含预填数值、经 createObjectURL 与
+  临时 a[download] 文件名 .csv; ⑥ 面板钮族与焦点序: 继续→轮次→PerfKit→导出→退出 demo, 全
+  button type=button。
+- 裁量(记档): DPR 数值在 vm 不可证——装具全链装载里 renderer 桩 getPixelRatio() 返回 undefined、
+  main.js 无顶层 dpr 变量, 故 DPR 段只锁字样不锁数值格式(归 W2-06 人腿); 读数条三段分隔符不锁死
+  (格式锁「建场 X.XX s」形态与三段字样); 轮次/PerfKit 钮文案锁字样(判读/量测/PerfKit)不锁全文;
+  关闭 perf=1 的 URL 形态 = 不带 perf 参数; performance.now() 装具恒 0(计时读数恒 0.00, 真耗时归
+  W2-06 人腿)。
+- 待绿实现面: js/main.js(dprAdaptFrozen 顶层 let + adaptDpr LPM 早退之后一行早退; 缺省 false 无
+  参数路径零变化——票面三入口缝边界清单内)· js/demo-host.js(demoBoot 按 wtRound 置冻结、面板轮次/
+  PerfKit/导出三钮、DemoHost.setRound/setPerfHud、量测读数条、CSV 三段生成与下载)· css/demo-host.css
+  (读数条样式——蓝本 §7 W2-05 行明确含 css)。test/ 不许动。
+- 真机归 W2-06 人腿(重申): DPR 锁定值/读数条的真实数值与时机、iPad 5 低核档初值 1.5、量测轮真实
+  建场耗时、CSV 在表格软件的打开观感。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
