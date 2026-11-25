@@ -491,7 +491,7 @@
 | A10 | 锁→Esc→面板→replace→重载后否 | 是 | `+perf=1`(其余保留) |
 | A11 | 否 | 是 | 不变 |
 | A12 | 点画面→是(按 [ ]) | 是 | 不变 |
-| A13 | 锁→走动→Esc→否→点远→replace→重载后否 | 是 | `+wtItem=lod&wtLod=far&wtPose&wtState`(selftest 保留) |
+| A13 | 锁→走动→Esc→否→点远→replace→重载后否 | 是 | `+wtItem=lod&wtLod=far&wtRatio=now&wtPose&wtState`(selftest 保留;wtRatio=now = 比例槽归一基线随重载入 URL) |
 | A14 | 点画面→是 | 是 | 不变 |
 | A15 | 锁→Esc→面板→replace→重载后否 | 是 | `+wtRound=perf` |
 | A16 | 地址重进→否 | 是 | `?wtDemo=1&wtSelftest=1&wtItem=ratio&wtRound=perf&perf=1` |
@@ -511,7 +511,7 @@
 | B5 | 是(重进) | 是 | `+wtSelftest=1&wtItem=ratio` |
 | B6 | 是(同步即时切) | 是 | 不变 |
 | B7 | 是 | 是 | 不变 |
-| B8 | 走动→点远→replace→重载后是 | 是 | `+wtItem=lod&wtLod=far&wtPose&wtState` |
+| B8 | 走动→点远→replace→重载后是 | 是 | `+wtItem=lod&wtLod=far&wtRatio=now&wtPose&wtState`(wtRatio=now = 比例槽归一基线随重载入 URL) |
 | B9 | ⏸面板→replace→重载后是 | 是 | `+wtRound=perf` |
 | B10 | 面板→replace→重载后是 | 是 | `+perf=1` |
 | B11 | 面板→replace→重载后是 | 是 | `−wtRound` |
