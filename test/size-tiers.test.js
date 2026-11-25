@@ -1018,3 +1018,68 @@ test('W1c-06b 回程线随核平移(源文本): ADV_TOWN_RETURN_Z 声明 132 + �
       '回程线须 132 + o 派生, 现状字面量: ' + line.trim());
 });
 
+/* ============ 段 K: 建造模式(W1c-07; 原子卡) ============
+   蓝本 §4.11 垫片帧(换原语名不换字面量): build.js 加模块级 bfX/bfZ 偏移与
+   bFill/bPut 垫片(场景函数与 prop 助手内 SceneKit.fill/setBlockRaw 机械改名),
+   buildLoadScene/buildResetScene 进 loadScene 回调前设 bfX/bfZ = PHASE1_CENTER
+   −64(320² = 80 = o; 160² 恒 0 逐字节同旧); 野树判据 hashRand(x+53, z+91)
+   与保护矩形判断改内容坐标、SceneKit.tree 传 org; 出生 buildSpawnAt 加偏移;
+   replay 前复位偏移(重放的是存档世界坐标; 开发档内存档自洽)。
+   红因口径: 三条全 AssertionError(场景字面量滞留世界坐标 / 出生无偏移 /
+   野树判据吃世界坐标)。160² 零变化锁由段 A 两场景 sha256 延续, 不重。 */
+
+test('W1c-07 两场景结构锚点采样等价(320² vs 160²): 门洞/屋顶/楼梯/烟囱 8 锚格逐格同 id', () => {
+  const o = 80;
+  const anchors = {
+    house: [[62, 22, 69], [66, 26, 63], [57, 36, 60], [57, 25, 60]],
+    basement: [[63, 25, 84], [60, 28, 35], [54, 18, 74], [61, 18, 67]],
+  };
+  for (const scene of Object.keys(anchors)) {
+    const small = mkSizedWorld({size: 160});
+    small.build(scene);
+    const big = mkSizedWorld({size: 320});
+    big.build(scene);
+    const c160 = small.cells(); const cBig = big.cells();
+    for (const [x, y, z] of anchors[scene]) {
+      const b1 = c160[(y * 160 + z) * 160 + x];
+      const b2 = cBig[(y * 320 + z + o) * 320 + x + o];
+      assert.strictEqual(b2, b1, scene + ' 锚 (' + x + ',' + y + ',' + z + '): 160²=' + b1 +
+          ' 320²(x+o,z+o)=' + b2 + '(场景字面量须经垫片随核平移)');
+    }
+    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+  }
+});
+
+test('W1c-07 场景出生点 + o(320²): buildSpawnAt 落位随核平移(现状无偏移)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  big.build('house');
+  big.run('buildSpawnAt(BUILD_SCENES.find((s) => s.id === "house"))');
+  const s = JSON.parse(big.run('JSON.stringify({x: pos.x, y: pos.y, z: pos.z})'));
+  assert.strictEqual(s.x, 63.5 + o, '出生 x = 63.5 + o');
+  assert.strictEqual(s.z, 66.5 + o, '出生 z = 66.5 + o');
+  assert.strictEqual(s.y, 21, '出生 y 不动');
+});
+
+test('W1c-07 野树平移等价(320² vs 160²): 保护区外树干集合 = 160² 集合平移(判据改内容坐标)', () => {
+  const LOG = 5; /* SceneKit.tree 干材 id(scene-kit tree 干基 setBlockRaw id5, 干基 y=grassY+1) */
+  const collect = (w, size, ox) => {
+    const cells = w.cells(); const out = [];
+    for (let x = 0; x < size; x++) {
+      for (let z = 0; z < size; z++) {
+        if (cells[(21 * size + z) * size + x] === LOG) out.push((x - ox) + ',' + (z - ox));
+      }
+    }
+    return out.sort();
+  };
+  const small = mkSizedWorld({size: 160});
+  small.build('house');
+  const big = mkSizedWorld({size: 320});
+  big.build('house');
+  const s1 = collect(small, 160, 0);
+  const s2 = collect(big, 320, 80);
+  assert.deepStrictEqual(s2, s1,
+      '保护区外野树干集合须逐棵平移等价(320² 折算 ' + s2.length + ' 棵 vs 160² ' + s1.length + ' 棵; ' +
+      '失配首差 ' + (s2.find((v, i) => s1[i] !== v) || '?') + ')');
+});
+

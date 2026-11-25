@@ -91,6 +91,14 @@
 - **红方裁决留痕(T1a 双钉共存, 票外事项报经理)**: adventure-dims-core.test.js L613(T1a 旧钉)锁全文件含子串「const ADV_TOWN_RETURN_Z = 132;」, 与段 J/段 B 派生形态钉双测并存——绿方以声明后沿革注携带旧形字面维持两测全绿, 属字面兼容非本意统一; T1a 属 T1 线测试非本岗产物, 不越权迁移, 钉型是否随 06b 迁移转经理/票级评审定。
 - 验收(红方主亲自): size-tiers 54/54; npm test 全量 2818 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 零错; 160² 零漂移(W1-00 七场景 sha256 + 段 A 账本 + 段 B 结构锚含镇 op 流/出生意图 160² 夹具); diff 六缝 hunk 逐项核过, 无越权面; 320² 镇建场越界哨兵零命中。
 - 提交号: 见 git log W1c-06b 行。
+### W1c-07 建造(原子卡)——提交见 git log(随卡入库: js/modes/build.js · test/size-tiers.test.js 段 K · 本记录)
+
+- 红证据(红方主自证, 06b 提交 68747ca + T1a 迁移 1ee81bf + 证据落库 87d8f06 后): test/size-tiers.test.js 段 K 三红(55 两场景 8 锚格采样等价: 门洞/屋顶/楼梯/烟囱 / 56 场景出生点 + o / 57 野树干集合逐棵平移等价), 57 条 54 绿 3 红、红因全 AssertionError。160² 零变化锁由段 A 两场景 sha256 延续不重。
+- 绿施工(新起 implement-engineer, 唯一产线文件 js/modes/build.js +129/−61): 垫片帧——模块级 let bfX/bfZ + bFill/bPut(转调加偏移), 场景与 prop 助手与 buildGrassField 内 SceneKit.fill→bFill 37 处、setBlockRaw→bPut 66 处机械改名; 野树判据 hashRand(cx+53, cz+91) 与保护矩形改内容坐标、循环直接迭代内容坐标(cx+bfX 写入)、SceneKit.tree 传 org({x:bfX, z:bfZ}); 出生 buildSpawnAt 加偏移; replay({block: setBlockRaw}) 原语原样保留。
+- **红方裁决留痕(两笔形态裁量, 均接受)**: ① 帧包裹下沉——蓝本原案「loadScene 回调内设 bf」在装具路径(w.build() 直调行 build 绕开 buildLoadScene)下 bf 恒 0、三红永不转绿; 绿方改为 BUILD_SCENES 行 build 闭包 buildSceneFramed(进帧设 bf = PHASE1_CENTER−64 → 场景体 → finally 复位), 装载/重置/装具三路单点生效, replay 前复位语义不变(build 返回前复位), buildLoadScene/buildResetScene 零改动, 红测试权威裁决接受; ② 出生经 buildKitSpawn = ModeKit.spawn 装载期捕获——conventions 守门(模式层禁直写玩家六绑定, pos.set 直调正则)与 56 号钉联合约束下的合规形态, 捕获产线语义零变化, 守门全量绿背书。另定点树随核平移申报(院子 2 棵 + 小树林 2 环 + bfX/bfZ + org, 「全场景平移」意图, 57 号钉院子树)。
+- 过程修正留痕(自证有牙): 首版野树循环保持世界坐标喂 bPut 致双重平移, oob 哨兵 320² 命中数百条(越界回卷污染对侧, 蓝本 §1.3 预警形态)、锚点错错相抵假绿——改内容循环后 oob 归零。
+- 验收(红方主亲自): size-tiers 57/57; npm test 全量 2821 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 零错; 160² 零漂移(段 A basement/house sha256 893539e1/2212740a 与基线逐字节同 + 体验馆账本锁, 全量绿覆盖); diff 关键 hunk 逐项核过(垫片/帧包裹/野树内容循环/定点树/出生捕获/replay 保留), 无越权面。
+- 提交号: 见 git log W1c-07 行。
 
 ## 待验与检查点
 
