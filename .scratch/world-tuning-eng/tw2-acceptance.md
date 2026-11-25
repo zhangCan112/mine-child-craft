@@ -309,6 +309,38 @@
 - 红基线实跑: chrome 8 条 = 既有 7 绿 + 1 红; eslint 零错。
 - 待绿实现面: 仅 css/demo-host.css 一件(.demo-bm-cur 规则块); test/ 不许动。
 
+## W2-05b 对账(绿 bfc9eed, 红方主验收通过 — CP-2 前完工)
+
+- 绿: implement-engineer(session ses_defdf3740ffe9Aaa4pOH6mF5CL)单件 css/demo-host.css(+7),
+  选择器 `#demoChrome .demo-bookmarks button.demo-bm-cur`(文件 #demoChrome 命名空间习惯一致),
+  值族与 .demo-seg-cur 完全同款(绿底 rgb(124 252 0 / 35%) 精确等值 + 绿边 rgb(124 252 0 / 80%)),
+  全展开式排版过 stylelint。未动 test/ / js / index.html / 零改动清单; 无需改 js(裁定第 3 条
+  「非改 js 不可先报」未触发)。
+- 红方主亲核: chrome 8/8 全绿; 全量 2768 tests / 2767 pass / 0 fail / 1 skip(= 基线 2767 + 本卡
+  红方 1 条, 口径吻合); npm run lint 零错误; 盘上实文 read 核对(非转录)与回执一致; 树净。
+- 变异自证两处(还原前必红, 红因 AssertionError): ① 规则块挖掉 → 「解析不出声明: background」红;
+  ② 绿底改白底 → 「当前站高亮绿底 = 通用选中态值族」红(actual rgb(255 255 255 / 35%))。还原后
+  树净 8/8 绿复跑确认。
+- 值族依据(裁定第 3 条, 接缝内取舍): U9 §7.5 G3 只说「当前站高亮」未给值 → 复用仓内通用选中态
+  值族(.demo-seg-cur 同款), PO 判读时「当前选中」两处观感统一; 自证哨兵(seg-cur 锚在场)防通用族
+  被挖后「同款」判据失参照。
+- 真机观感(高亮在 iPad 5 上的可辨性)归 W2-06 人腿。
+
+## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
+
+reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):
+- **W2-01 五处**(节「W2-01 对账」变异自证条): ① exitHref 的 wt* 过滤收窄成只删 wtDemo → exitHref
+  测试红; ② plan 跨子项判型改只看协议 → 跨子项与空壳首进两条红; ③ register 的 baseline 校验删除 →
+  校验测试红; ④ demoToCsvRow 引号翻倍删除 → 转义测试红; ⑤ 归一的 fixedTiers 分支无视 → fixedTiers
+  测试红。重放对象: test/demo-host-core.test.js + test/demo-record-registry.test.js(红态 = 对
+  js/demo-host-core.js / js/demo-record-registry.js 施加变异后两文件必红, 红因 AssertionError)。
+- **W2-02 四处**(节「W2-02 对账」变异自证条): ① 删 js/sync.js 判定行析取项 → T3「demo 会话零 /id」
+  红且自证「变异应实际生效」红; ② init() 两行启动语句移出 else → T2「switchMode 零调用」红;
+  ③ WT_DEMO 恒 false → T1「注入恰三条」红(连带 12 条); ④ chrome 占位按钮不写 disabled → T4
+  「占位按钮不可点」红。重放对象: test/demo-host.test.js + test/demo-host-isolation.test.js。
+- 两卡红态与变异均以 AssertionError 为准(蓝本 §6.3 红因纪律); W2-01 红基线当时为 MODULE_NOT_FOUND
+  装具炸已如实标(规范 §7.4 口径), 转绿后变异才可重放 — reviewer 重放按「转绿后施变异必红」口径。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
