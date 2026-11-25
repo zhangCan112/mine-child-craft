@@ -13,6 +13,8 @@
       平移 T = (32,0,16)(方案 §4.3, 设计线已裁六条件) · 裁片盒 = U9 §4.1 的
       x[48,80) z[64,96) · R = 32 与雾 18/28(槽 DEMO_APRON) · 时刻 tick 0(表 CV-3
       清晨) · 所需平面 240(WT_SIZES 白名单内, 方案 §4.4)。
+   4. (W2a-03 扩)实景裁片快照 DEMO_RATIO_LAYOUT: 形状 + 「快照 = 实跑裁片」
+      守门(sized-world 装具重跑 home 图, 方案 §10.1 §12.1) + 亚格件守门。
    加载器: vm 共享词法环境(§7.1); 数据经 JSON 往返摊平进宿主域再 deepStrictEqual。
    红相: 文件缺席 = MODULE_NOT_FOUND(装具炸, 方案 §12 预期的红形态); 转绿后
    每条字面断言用变异自证(改一处清单值必红)。 */
@@ -37,6 +39,7 @@ function loadRegistry() {
         consts: DEMO_RATIO_CONST,
         tiers: DEMO_RATIO_TIERS,
         bookmarks: DEMO_RATIO_BOOKMARKS,
+        layout: DEMO_RATIO_LAYOUT,
       })),
     };
   `, ctx);
@@ -145,3 +148,82 @@ test('DEMO_RATIO_CONST: K=2, O, 平移 T, 裁片盒, R=32, 雾 18/28, tick 0, �
   assert.strictEqual(consts.dayTick, 0, '时刻 = 清晨 tick 0(表 CV-3, dayTime 冻结)');
   assert.strictEqual(consts.planeSize, 240, '所需平面 240(WT_SIZES 白名单内, 方案 §4.4 三重保证)');
 });
+
+/* ========== W2a-03 扩: DEMO_RATIO_LAYOUT 实景裁片快照(U9 §4.2) ==========
+   形状: {clip, yMin: 12, yMax: 36, cells: {'x,y,z': id}} — cells 是裁片内
+   非空气格的稀疏图(home 坐标), 是布局唯一来源(方案 §7.2: 实景坐标誊抄
+   U9 §4.2 的替代形态: 探针导出快照进清单, 守门测试用 vm 装具重跑 home 图
+   核对逐格一致 — 主线改了出生小屋一带就红)。 */
+
+test('W2a-03 DEMO_RATIO_LAYOUT 形状: 裁片盒与 y 域, cells 稀疏图非空', () => {
+  const {layout} = loadRegistry();
+  assert.deepStrictEqual(layout.clip, {x0: 48, x1: 80, z0: 64, z1: 96},
+      '快照裁片 = U9 §4.1 的 2×2 区块裁片');
+  assert.strictEqual(layout.yMin, 12, 'y 域下界 12(档三细格 y′=0, trap #14 地形底)');
+  assert.strictEqual(layout.yMax, 36, 'y 域上界 36(trap #14: 最高方块 ≤ home y35)');
+  assert.ok(layout.cells && typeof layout.cells === 'object', 'cells 稀疏图在');
+  const n = Object.keys(layout.cells).length;
+  assert.ok(n > 10000, '快照非空格数(' + n + ')在量级上合理(实跑裁片 1.3 万+), 空图 = 守门失效');
+});
+
+test('W2a-03 快照守门: 快照 = vm 重跑 home 图裁片, 逐格一致(双向)', () => {
+  const {layout} = loadRegistry();
+  const mkSizedWorld = require('./helpers/sized-world.js');
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const buf = w.cells();
+  const W = w.W;
+  const D = w.D;
+  const {x0, x1, z0, z1, yMin, yMax, cells} = layout;
+  const problems = [];
+  for (let x = x0; x < x1; x++) {
+    for (let z = z0; z < z1; z++) {
+      for (let y = yMin; y < yMax; y++) {
+        const real = buf[(y * D + z) * W + x];
+        const snap = cells[x + ',' + y + ',' + z];
+        if (real === 0 && snap !== undefined) {
+          problems.push('快照多记 (' + x + ',' + y + ',' + z + ')=' + snap + '(实跑=空气)');
+        } else if (real !== 0 && snap === undefined) {
+          problems.push('快照漏记 (' + x + ',' + y + ',' + z + ') 实跑=' + real);
+        } else if (real !== 0 && snap !== real) {
+          problems.push('快照不符 (' + x + ',' + y + ',' + z + ') 快照=' + snap + ' 实跑=' + real);
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(problems, [],
+      '快照与实跑裁片逐格一致(主线动了出生小屋一带就红; 清单末尾最多列 20 条)' +
+      (problems.length ? ': ' + problems.slice(0, 20).join('; ') : ''));
+});
+
+test('W2a-03 快照亚格件守门: 十字片四族在册, 四类之外(门/玻璃板/火把/床/门额牌/篝火/引线)零出现', () => {
+  const {layout} = loadRegistry();
+  const byId = {};
+  for (const k of Object.keys(layout.cells)) {
+    const id = layout.cells[k];
+    byId[id] = (byId[id] || 0) + 1;
+  }
+  /* 十字片族(thin 且非实心, 渲染为对角双面): 草丛 40 / 小麦 45 / 蒲公英 61 / 雏菊 62
+     — 实跑探针(2026-11-25, .scratch/tw2a-w03-probe.js): 41/12/11/5, 合计 69;
+     清件 18 后 = 51(U9 探针口径 39 花草 + 12 熟麦) */
+  assert.strictEqual(byId[40], 41, '草丛 41 株');
+  assert.strictEqual(byId[45], 12, '熟麦 12 株(农田 4×3)');
+  assert.strictEqual(byId[61], 11, '蒲公英 11 株');
+  assert.strictEqual(byId[62], 5, '雏菊 5 株');
+  assert.strictEqual((byId[40] || 0) + (byId[45] || 0) + (byId[61] || 0) + (byId[62] || 0), 69,
+      '十字片合计 69(清件 18 后 = 51, 与 U9 探针对账)');
+  /* 四类之外的亚格件零出现(方案 §4.6: 出现即红、回架构补规则, trap #30):
+     门 64..67 / 玻璃板 68(档二才由做精件嵌入) / 床 53,69 / 火把 48 / 引线 21 /
+     门额牌 80 / 篝火 81,82(thin+solid) */
+  const forbidden = [21, 48, 53, 64, 65, 66, 67, 68, 69, 80, 81, 82];
+  const found = forbidden.filter((id) => byId[id]);
+  assert.deepStrictEqual(found, [],
+      '裁片快照零「四类之外」亚格件: ' + (found.length ? found.join(',') : ''));
+  /* 南瓜 76(实心, 非亚格)与关键锚点在册 */
+  assert.strictEqual(byId[76], 3, '南瓜 3 只(U9 §4.2 A)');
+  assert.strictEqual(layout.cells['61,25,78'], undefined, '门洞下格 = 空气(U9 §4.2 A)');
+  assert.strictEqual(layout.cells['61,26,78'], undefined, '门洞上格 = 空气');
+  assert.strictEqual(layout.cells['60,25,78'], 6, '门洞旁墙 = 木板(小屋在册)');
+  assert.strictEqual(layout.cells['58,25,78'], 5, '小屋角柱 = 木头');
+});
+
