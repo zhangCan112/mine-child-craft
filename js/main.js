@@ -364,9 +364,14 @@ let quality = null;
    adaptDpr 直接返回(冻结档位) */
 let lpmGuard = IS_TOUCH ? QualityCore.mkLpmGuard() : null;
 let lpmOn = false; /* 守卫锁存态(PerfKit 遥测读, conventions §2.1 跨文件读先例) */
+/* demo 判读轮 DPR 冻结闸(W2-05, 蓝本 §5.4): 缺省 false, 无参数路径零变化;
+   写面收在 demo 宿主(宿主入口按轮次参数置位), 本文件只读 —
+   该名在蓝本 §3.9 契约冻结表内(主线全局, 照登记不新增表外名) */
+let dprAdaptFrozen = false;
 function adaptDpr() {
   if (!IS_TOUCH) return;
   if (lpmOn) return; // LPM 冻结: 30fps 是系统省电, 不是设备带不动
+  if (dprAdaptFrozen) return; // 判读轮锁 DPR(W2-05; 写点在 demo 宿主)
   if (!quality) quality = QualityCore.mk(renderer.getPixelRatio());
   const next = QualityCore.step(quality, fps);
   if (next) renderer.setPixelRatio(next);
@@ -468,7 +473,17 @@ function netDead() {
   }, 10000);
 })();
 
+/* 「替代启动钩子」(开发专属入口用, T-W2): 非空时 init() 不进竞技场背景与
+   主菜单, 交它接管 — 写面唯一合法者是 demo 宿主入口脚本(经 main.js 文件尾
+   的装载器 onload 之前的顶层赋值); 缺省 null = 路径与从前逐字相同
+   (共享词法环境跨文件写, conventions §2.1 用 let) */
+let bootOverride = null;
+let initDone = false; /* init 重入守卫: demo 清单的每个脚本失败都要退回 init,
+   而成功路径末项 onload 只该跑一次 — 无参数路径本就只调一次, 守卫零影响 */
+
 function init() {
+  if (initDone) return;
+  initDone = true;
   /* 加载屏退场(设计稿 menu-ui §1): .done 触发 0.45s 淡出; 600ms 兜底
      remove — reduced-motion/旧引擎下 transition 可能不发生, 不依赖事件 */
   const sp = document.getElementById('splash');
@@ -485,8 +500,14 @@ function init() {
   buildMenu();
   Avatar.setItem(PLAYER.heldItem); // 组合根装配默认手持物(参数表驱动, 见 config.js)
   SyncDB.ready.then(setupBudgets); // 服务器镜像完成后再建账本/迁移(进度零丢失的时序保证)
-  switchMode('arena'); // 默认后台加载竞技场作为主菜单背景
-  showPage('main');
+  /* 缺省: 后台加载竞技场作为主菜单背景(这两行是原有启动语句, 进 else 只换位置不换行为;
+     demo 会话由 bootOverride 接管, 不走这里) */
+  if (bootOverride) {
+    bootOverride();
+  } else {
+    switchMode('arena');
+    showPage('main');
+  }
   addEventListener('resize', ()=>{
     camera.aspect = innerWidth/innerHeight;
     camera.updateProjectionMatrix();
@@ -494,4 +515,29 @@ function init() {
   });
   requestAnimationFrame(loop);
 }
-init();
+
+/* ---------- 文件尾启动(T-W2 装载缝) ----------
+   WT_DEMO_SRC 非空(带 ?wtDemo=1): 按清单序异步装载宿主脚本再启动 — 动态
+   注入 async=false(同批按插入序执行: 纯核心 → 记录表清单 → 入口); 每个
+   脚本的 onerror 都退回 init()(任一装载失败游戏照常可玩, 不卡加载屏;
+   initDone 守卫防成功路径的末项 onload 与失败退回重复启动); 入口(末项)
+   的 onload 后 init() 的启动段由 bootOverride 接管。
+   空串(无参数): 同步 init(), 路径与从前逐字相同(零行为变化)。 */
+if (WT_DEMO_SRC) {
+  const demoList = WT_DEMO_SRC.split(',');
+  const demoLast = demoList[demoList.length - 1];
+  for (const src of demoList) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    if (src === demoLast) {
+      /* 全部就绪才 init — 此时入口顶层已把 bootOverride 赋好(装载序即依赖序);
+         前两项的成功不触发 init(否则会在 bootOverride 就位前走正常启动) */
+      s.onload = () => init();
+    }
+    s.onerror = () => init(); /* 任一装载失败 → 退回正常启动, 游戏照常可玩 */
+    document.head.appendChild(s);
+  }
+} else {
+  init();
+}
