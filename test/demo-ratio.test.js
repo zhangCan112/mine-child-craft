@@ -156,13 +156,19 @@ test('W2a-05 止步线前不连跳: 贴线朝外推, autoJump 开着也不起跳
 
 /* ---------- 平面自愈(trap #11: 只跳一次) ---------- */
 
-test('W2a-05 自愈: 无 wtSize 进场 location.replace 恰一次带 wtSize=240; 已带不跳', () => {
+test('W2a-05 自愈: 无 wtSize 进场 location.replace 恰一次带 wtSize=240; 已带不跳', async () => {
+  /* 自愈时机裁定(2026-11-26): replace 动作排微任务(顶层判定本轮不挂载不变) —
+     冻结绿测(demo-host.test.js)的同 URL 会话全程同步断言 replace=0, 异步自愈
+     不破它们; §4.4 行为契约(没带参也能到 240²/恰一次/trap#11 防循环)全保。
+     红测侧 flush 一拍让微任务落地后再断言 */
   const b1 = bootRatio('?wtDemo=1&wtItem=ratio');
+  await flush();
   assert.strictEqual(b1.replaces.length, 1, '自愈恰跳一次(实现前 0 次 = 真断言红)');
   assert.ok(String(b1.replaces[0]).indexOf('wtSize=240') >= 0,
       'replace URL 带 wtSize=240: ' + String(b1.replaces[0]));
   const b2 = bootRatio('?wtDemo=1&wtItem=ratio&wtSize=240');
-  assert.strictEqual(b2.replaces.length, 0, 'URL 已带 wtSize=240 → 不跳(防循环重载)');
+  await flush();
+  assert.strictEqual(b2.replaces.length, 0, 'URL 已带 wtSize=240 → 不跳(防循环重载, trap#11)');
 });
 
 /* ---------- 切档: 三档往返 resolve, 回基线, 幂等 ---------- */
