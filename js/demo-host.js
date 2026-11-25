@@ -10,7 +10,9 @@
    超过 DEMO_SWITCH_LABEL_MS 才出「切换中…」; 异步发起放一次指针锁不弹
    面板; 同步 apply 不冻不锁; 失败回滚), 重载型带档与站位重载(URL 是
    唯一载体; wtPose 越界整条
-   不恢复), 跨子项一律重载(WA-D3); 提供「把一个子项挂进来」与
+   不恢复; 重载会话进场 enter 完成后调 provider.restoreState(wtState
+   令牌)恢复子项私有状态 — 蓝本 §3.5 时序第 4 步末环), 跨子项一律
+   重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
@@ -535,14 +537,15 @@ const DemoHost = {
     if (item.slot === demoCurrentItem) demoRenderBookmarks();
     if (demoStarted && demoCurrentItem === item.slot) {
       const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
+      let r = null; /* enter 的返回值(判读轮也接住 — restore 调度要看它) */
       if (typeof item.enter === 'function') {
         if (demoRound !== 'perf') {
-          item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
+          r = item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
         } else {
           /* 建场计时: enter 发起到完成, performance.now 墙钟差含 Promise
              等待(渐进铺满尾巴不计 — 除非子项在 enter 里自己等排空) */
           const t0 = performance.now();
-          const r = item.enter(ctx);
+          r = item.enter(ctx);
           const stopBuildMeter = () => {
             demoBuildS = (performance.now() - t0) / 1000;
             demoRenderMeter();
@@ -550,6 +553,18 @@ const DemoHost = {
           if (r && typeof r.then === 'function') r.then(stopBuildMeter, stopBuildMeter);
           else stopBuildMeter();
         }
+      }
+      /* 重载会话恢复(蓝本 §3.5 时序第 4 步末环: enter → 恢复站位 →
+         provider.restoreState(token)): 只有 URL 真带着 wtState 令牌才调
+         (无令牌无从恢复); token 取值与 wtItem 同款 DemoUrl.get。
+         restoreState 是可缺席字段(instant 型没有, 成对校验只约束 reload
+         型), typeof 守卫与 enter 同款; enter 返回 Promise 时决议(成功或
+         失败)后再调, 恰一次, 与上面建场计时同口径 */
+      const restoreToken = DemoUrl.get(location.search, 'wtState');
+      if (restoreToken && typeof item.provider.restoreState === 'function') {
+        const doRestore = () => item.provider.restoreState(restoreToken);
+        if (r && typeof r.then === 'function') r.then(doRestore, doRestore);
+        else doRestore();
       }
     }
   },
