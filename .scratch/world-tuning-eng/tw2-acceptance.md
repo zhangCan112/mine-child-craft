@@ -253,6 +253,14 @@
 - 真机归 W2-06 人腿(重申): DPR 锁定值/读数条的真实数值与时机、iPad 5 低核档初值 1.5、量测轮真实
   建场耗时、CSV 在表格软件的打开观感。
 
+
+- 施工留痕(绿方, tw2 @ 3cfa4aa): 红转绿轨迹 = 24 条中 4 条转绿(20 轮次切换/21 PerfKit 开关/22 量测读数条/24 钮族焦点序), 18 条既有绿保持; 余 2 条红因推进到测试自身缺陷, 实现面已按派令与蓝本 §5.4/§5.5/§5.6 落齐(demoBoot 按 wtRound 置冻结与状态行/读数条计时与内存句逐字/CSV 三段与下载/面板五钮族)。验证: 关联四件 41 条全绿、demo-entry Z2/Z3 守门全绿(注释措辞避源文本扫描)、全量 2767 项 pass 2764 fail 2 skip 1(两条 fail 即下述缺陷测试)、lint 仅余红方测试源 1 处。
+- 打回: T7(test/demo-host.test.js:556)两处绿可达性缺陷, 红方修测试后实现面无需再动:
+  1. 563/565/579 行在 bootDemo(仅 load 不 deliverOnload)的会话里断言宿主效果已生效(dprAdaptFrozen===true / #demoStatus 含 DPR) — 宿主脚本按注入式装载(蓝本 §2.3), 测试不 deliverOnload 就不执行, demoBoot 的置位与状态行(由 demoBuildChrome 建)都不存在, 断言不可达; 修法 = 各会话 deliverOnload 后再 probe(579 的 #demoStatus 尤其如此)。
+  2. 570 行无参数对照组 plain.injected[plain.injected.length-1].onload() — 无参数路径零注入是既有绿 T1 锁死的判据, injected 是空数组, undefined.onload() 必 TypeError, 无论实现如何到不了全绿; 修法 = 守卫 if (plain.injected.length) 或删去这两行(无参数 init() 在 load 内已同步跑完)。
+- 打回: CSV 段序(test/demo-host.test.js:687)恒假断言 — rec0=DEMO_RECORD_COLUMNS[0] 与 perf0=DEMO_PERF_COLUMNS[0] 经字节比对(hex e697a5e69c9f)同为「日期」, csv.indexOf 对同一字符串两次调用返回同一位置, iRec===iPerf 恒成立, iRec<iPerf 数学上无实现可绿; 疑似本意是比较整段列头行(demoToCsvRow(整行), 各段唯一)而非 [0] 单列; 修法 = 整行列头比较或改用拍板段锚点。
+- lint 余留: test/demo-host.test.js:581 max-len 126>120(红方测试源, 本岗不擅动, 红方修 T7 时顺带); 施工面三文件 eslint/stylelint/htmlhint 全过。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
