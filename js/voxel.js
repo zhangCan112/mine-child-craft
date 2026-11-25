@@ -489,9 +489,19 @@ function physics(dt) {
   /* 自动跳(MC 基岩版触屏默认): 贴地行走被水平面挡住 + 台阶上方有净空
      (目标确是 1 格台阶而非高墙/屋檐) → 自动起跳攀上去; 跳跃键仍可用,
      越沟/躲怪的手动跳不受影响。仅走路物理(飞行分支无重力, 不参与)。
-     净空探测点=沿移动方向前探 0.45 格(身体贴墙不重叠, 原位查不到墙) */
+     受阻复核(T-W8 修 X26 出门顿跳): X 轴先于 Z 轴结算, 本帧被 Z 步带离
+     障碍时 hitX 可能是残影——以帧末位置沿输入方向再挪一小步仍撞才算真被挡。
+     净空探测: 只朝受阻轴探 0.45 格(hitX 探输入方向的 x 分量, hitZ 探 z
+     分量)。dx/dz 已归一为单位向量, 不得再除 len——双重归一使实际探测距离
+     变成 0.45/推幅, 轻推摇杆时探测盒越过 1 格薄墙误判净空; 贴门框横滑时
+     探测盒仍压在门框上, 不再沿输入方向伸出门墙层误报净空 */
+  // 受阻复核步距: 须大于 collides 的贴齐 ε(1e-4)——再小探不出真接触;
+  // 须小于最窄的可站立间隙——复核一步跨不进本可容身的空隙, 不把容身处误判成被挡
+  const STUCK_RECHECK_STEP = 0.05;
   if (PLAYER.autoJump && !flyMode && wasGround && (hitX || hitZ) && len>0 && vel.y<=0.01 &&
-      !collides(pos.x + dx/len*0.45, pos.y+1.05, pos.z + dz/len*0.45)) {
+      collides(pos.x + dx*STUCK_RECHECK_STEP, pos.y, pos.z + dz*STUCK_RECHECK_STEP) &&
+      !collides(pos.x + (hitX ? Math.sign(dx) : 0)*0.45, pos.y+1.05,
+          pos.z + (hitZ ? Math.sign(dz) : 0)*0.45)) {
     vel.y = PLAYER.jump;
   }
   /* 兜底: 极端挤压下若仍嵌入方块, 先向上再向四侧弹出 */

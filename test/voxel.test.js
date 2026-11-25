@@ -344,6 +344,81 @@ test('physics: autoJump 关闭 → 贴台阶不跳(桌面行走口径不变)', (
   assert.strictEqual(v.pos.y, 11);
 });
 
+/* ---- T-W8 误触发回归(出门顿跳 X26, 旧号 X9; 诊断报告 .scratch/world-tuning-eng/x9-diagnosis.md):
+   触屏输入直写 touchMove / touchSprint(= input.js joyMove 的输出面, 不装载 input.js)。
+   「起跳」信号 = physics(dt) 返回后 vel.y === PLAYER.jump(未按 Space, 只能来自自动跳分支)。 ---- */
+
+// 驱动一段: 摆好位姿落稳一帧后按住摇杆 (tx, ty) 跑 frames 帧; 返回起跳帧数/最高脚底/最高贴地脚底/终点
+function drive(v, x, y, z, yawV, tx, ty, frames) {
+  v.pos.set(x, y, z); v.vel.set(0, 0, 0); v.onGround = true; v.flyMode = false; v.yaw = yawV;
+  v.touchMove.x = 0; v.touchMove.y = 0; v.touchSprint = false;
+  v.physics(DT); // 摆位后先稳一帧再上输入
+  v.touchMove.x = tx; v.touchMove.y = ty;
+  let jumps = 0; let maxY = v.pos.y; let maxGroundY = v.pos.y;
+  for (let i = 0; i < frames; i++) {
+    v.physics(DT);
+    if (v.vel.y === v.PLAYER.jump) jumps++;
+    if (v.pos.y > maxY) maxY = v.pos.y;
+    if (v.onGround && v.pos.y > maxGroundY) maxGroundY = v.pos.y;
+  }
+  v.touchMove.x = 0; v.touchMove.y = 0; // 清输入, 不污染后续断言
+  return {jumps, maxY, maxGroundY, end: {x: v.pos.x, y: v.pos.y, z: v.pos.z}};
+}
+const TW8_DEG = Math.PI / 180; // 度转弧度(下面摇杆偏角用)
+
+test('physics: autoJump 出门顿跳回归(X26, 旧号 X9)——肩擦门框斜穿 2 格高门洞, 全程不起跳、脚底不抬高', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 40, 54, 10, 54, 3); // 地板 y=10(门墙两侧都铺到)
+  fill(v, 40, 11, 50, 54, 13, 50, 3); // 门墙 z=50 层, y11..13(1 格厚)
+  v.setBlockRaw(47, 11, 50, 0); v.setBlockRaw(47, 12, 50, 0); // 1 宽 × 2 高门洞 x=47; y13 门楣
+  const hx = v.PLAYER.hx;
+  // 人物在门墙层内、肩(东)贴门框 x=48 列; 摇杆推幅 0.6、偏 30°(面北, 右偏 = 朝东门框)
+  const r = drive(v, 48 - hx, 11, 50.5, 0, 0.6 * Math.sin(30 * TW8_DEG), -0.6 * Math.cos(30 * TW8_DEG), 90);
+  assert.strictEqual(r.jumps, 0, '门洞里不得自动起跳: jumps=' + r.jumps + ' maxY=' + r.maxY + ' end=' + JSON.stringify(r.end));
+  assert.strictEqual(r.maxY, 11, '脚底不得被抬高');
+  assert.ok(r.end.z + hx < 50, '应已穿过门洞');
+});
+
+test('physics: autoJump 前探距离不随摇杆推幅变大——轻推(推幅 0.2)直撞 2 格高墙不跳', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 36, 50, 10, 44, 3); // 地板
+  fill(v, 40, 11, 40, 50, 12, 40, 3); // 2 格高墙 z=40 层(1 格厚), 墙后(北侧 z<40)是空的
+  // 面北轻推直走 4 秒(推幅 0.2 时旧探测距离 0.45/0.2=2.25 格, 越过 1 格厚墙 → 误连跳)
+  const r = drive(v, 45.5, 11, 43.5, 0, 0, -0.2, 240);
+  assert.strictEqual(r.jumps, 0, '2 格高墙前不得自动起跳(更不得连跳): jumps=' + r.jumps + ' maxY=' + r.maxY);
+  assert.strictEqual(r.maxY, 11, '脚底不得被抬高');
+});
+
+test('physics: autoJump 墙端误跳回归——贴 3 格高墙斜走向墙的自由端, 不起跳', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 36, 54, 10, 46, 3); // 地板
+  fill(v, 40, 11, 40, 46, 13, 40, 3); // 3 格高墙 z=40 层, x40..46; 自由端 x=47
+  const hx = v.PLAYER.hx;
+  // 面东(+x)贴墙南面, 摇杆推幅 0.6、向墙(左)偏 30°, 走到越过墙端
+  const r = drive(v, 44.5, 11, 41 + hx, -Math.PI / 2, -0.6 * Math.sin(30 * TW8_DEG), -0.6 * Math.cos(30 * TW8_DEG), 60);
+  assert.strictEqual(r.jumps, 0, '墙端不得自动起跳: jumps=' + r.jumps + ' maxY=' + r.maxY + ' end=' + JSON.stringify(r.end));
+  assert.ok(r.end.x - hx > 47, '应已越过墙端');
+  assert.strictEqual(r.maxY, 11, '脚底不得被抬高');
+});
+
+test('physics: autoJump 仍能爬 1 格台阶(阳性守卫)——轻推 0.2 / 斜 45° 推幅 0.6 / 头顶 3 格净空', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 30, 54, 10, 46, 3); // 地板
+  fill(v, 40, 10, 30, 54, 10, 40, 3); fill(v, 40, 11, 30, 54, 11, 40, 3); // 台阶顶面 y=12(11 格深)
+  fill(v, 40, 14, 30, 54, 14, 46, 3); // 顶: 低处净空 3, 台阶上净空 2
+  const hz = v.PLAYER.hz;
+  const a = drive(v, 47.5, 11, 41 + hz, 0, 0, -0.2, 90); // 轻推直走
+  assert.ok(a.jumps >= 1 && a.maxGroundY >= 12 - 1e-6,
+      '轻推 0.2 应自动跳上台阶: ' + JSON.stringify(a));
+  // 斜 45° 贴面滑
+  const b = drive(v, 44.5, 11, 41 + hz, 0, 0.6 * Math.sin(45 * TW8_DEG), -0.6 * Math.cos(45 * TW8_DEG), 120);
+  assert.ok(b.jumps >= 1 && b.maxGroundY >= 12 - 1e-6, '斜 45° 应自动跳上台阶: ' + JSON.stringify(b));
+});
+
 /* ============ 滑翔物理 (T-G02: spec §3.4 五态/§3.5 落差计量/§3.9 拍板锚 + ADR 0016) ============
    引擎层滑翔状态机契约: 装备位意图注入 setGliderEquipped(模式层唯一写面, 语义=玩家
    背着滑翔翼) · 滑翔态出口 isGliding()(T-G04 展/收翼驱动消费) · land 事件缝
