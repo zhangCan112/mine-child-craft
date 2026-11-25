@@ -193,6 +193,36 @@
   DEMO_SWITCH_LABEL_MS 常量、demoRestorePose 越界判定)· 必要时 js/demo-host-core.js(如判型/越界
   helper 下沉)。蓝本 §7 卡表允许两文件; test/ 不许动。
 
+## W2-04 对账(绿 9ea99ff, 红方主验收通过)
+
+- 绿: implement-engineer(session ses_df00992fcffejpciJHJHL1OYjK)单文件 js/demo-host.js(+90/-12),
+  红方主亲核(全亲跑非转录): 本文件 18/18 全绿(红基线 13 pass 5 fail); 关联五件(chrome/core/
+  isolation/entry/record-registry)46/46; 全量 2761 tests / 2760 pass / 0 fail / 1 skip(T7 门控,
+  = 基线 2755 + 本卡红方新增 6 条, 口径吻合); npm run lint 零错误; 工作树干净(HEAD 9ea99ff)。
+- 诊断订正(绿方对派令的订正, 验收属实): 跨子项红的真因不是「requestTier 直达 demoRunInstant」,
+  而是 requestTier 基线回落把目标槽参数填成 baseline, 请求档恰为其 baseline 时被 plan 的 same 短路
+  成 none, 重载分叉没到。修法 = 跨子项目标槽不参与基线回落(slot.id === slotId && slot.id !==
+  demoCurrentItem 跳过), 跳过面只覆盖「目标槽 = 请求槽且非当前子项」, 其它槽的 I4/G10 归一回落
+  不受影响(既有绿实证)。core 零改动。
+- 文案逐字亲核(read 实文非管道): 「切换中…」(U+2026)与「切换失败」都在 setStatus 调用面;
+  DEMO_SWITCH_LABEL_MS = 1000 顶层 const; I10 卫生重扫绿。
+- 变异自证五处(每处还原前必红, 红因全 AssertionError): ① demoRenderBookmarks 挖空 → 「书签序 =
+  item.bookmarks 序」红; ② 删 document.exitPointerLock() → 「异步切换发起时放锁恰一次」红(0!==1);
+  ③ DEMO_SWITCH_LABEL_MS 改 999 → 「出现阈值常量 = 1000」红; ④ 删越界校验 → 「越界 wtPose 整条
+  不落」红(actual === expected 照恢复); ⑤ 删跨子项回落跳过 → 「跨子项切换走重载」红。还原后
+  工作树零 diff、18/18 绿复跑确认。
+- 绿方观察项裁决: 「.demo-bm 落裸 button 无专属样式」**不成立**——css/demo-host.css 已有
+  `#demoChrome .demo-bookmarks button` 块(W2-03 预落: min-width 92 / min-height 46 / 35% 白边 /
+  12px 圆角 / 32% 黑底 / 15px 白字, 值族与三行通用族一致, 92 = U9 §7.7 满配预算 8 枚口径),
+  .demo-bm 在行内被该后代选择器命中。
+- **票内缺口(报经理裁定, 不擅自扩卡)**: `.demo-bm-cur` 当前站高亮无 css 规则——U9 §7.5 G3 明确
+  「横排、当前站高亮」、U3 列「常态 / 当前站高亮」两态, 但 css 只有常态块; W2-03 行(chrome 落位,
+  含 css)与 W2-04 行(改动面不含 css)都没认领这条。js 侧高亮类切换已落且被测试锁(本卡红①);
+  缺的是视觉呈现值族(建议复用 U9 §7.7 通用选中态值族 rgb(124 252 0 / 35%) 绿底同款)。补在哪张卡
+  (W2-05 顺带或单独小卡)由经理裁定; W2-06 人腿走查前必须补, 否则 PO 看不到当前站, 判读无效。
+- 真机时机归 W2-06 人腿(重申): 「切换中…」1 秒阈值的出现时机(vm 定时器记录型不触发)、桌面放锁后
+  光标态观感、书签点按的机位/站位就位观感、触屏全链。
+
 ## 票尾留痕
 
 (待填——硬闸自检的 U9 版本与提交号、删除边、转正边; 经理裁定: 不写进票面, 票清后由经理落 main)
