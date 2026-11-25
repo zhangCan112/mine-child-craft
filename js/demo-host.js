@@ -133,14 +133,19 @@ function demoRenderTiers() {
     const slotEl = demoSlotEls[slot.id];
     if (!slotEl) continue;
     while (slotEl.children.length) slotEl.removeChild(slotEl.children[0]); /* 清空重建, 不用 innerHTML */
+    slotEl.textContent = ''; /* 槽文案复位(真 DOM: 连占位文本节点一起清掉) */
     const p = demoTiersRegistry.get(slot.id);
     if (!p) {
-      /* 「未接入」占位: 整槽虚线框灰字不可点, 不参与 [ ] 快捷键(蓝本 §3.4) */
+      /* 「未接入」占位: 整槽虚线框灰字不可点, 不参与 [ ] 快捷键(蓝本 §3.4
+         「整槽显示文案」— 文案落在槽自身, 占位按钮 disabled 埋底供契约面,
+         槽 textContent 在真 DOM 与测试装具下都读得到「未接入」) */
       slotEl.classList.add('demo-slot-off');
+      slotEl.textContent = '未接入';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.disabled = true;
       btn.textContent = '未接入';
+      btn.style.display = 'none'; /* 文案归槽, 按钮埋底(真 DOM 免重复文案) */
       slotEl.appendChild(btn);
       continue;
     }
@@ -513,14 +518,6 @@ function demoBoot() {
      此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
   demoRenderBookmarks();
   demoStarted = true;
-  /* 子项装载清单: 自测脚本仅显式带 wtSelftest=1 才装(蓝本 §3.8;
-     不带该参数进入时三槽确为「未接入」, 与验收原文一致) */
-  if (/(?:^|[?&])wtSelftest=1(?:[&#]|$)/.test(location.search || '')) {
-    const s = document.createElement('script');
-    s.src = 'js/demo-selftest-item.js';
-    s.async = false; /* 保序: 宿主先于子项 */
-    document.head.appendChild(s);
-  }
 }
 
 /* ---------- 公开接口(蓝本 §3.9 冻结名) ---------- */
@@ -568,7 +565,7 @@ const DemoHost = {
       }
     }
   },
-  /* 单挂档位提供方(§3.1: 只接槽不带场 — 自测与测试内联提供方走这里) */
+  /* 单挂档位提供方(§3.1: 只接槽不带场 — 测试内联提供方走这里) */
   registerProvider(slotId, provider, fixedTiers) {
     demoTiersRegistry.register(slotId, provider, fixedTiers);
     demoRenderTiers();
