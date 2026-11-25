@@ -24,6 +24,8 @@
       · advDenDailyStep(副本刷新判据, D20/D23 两日窗口——日键注入, core 零 Date 依赖)
       · ADV_TOWN(town 维度结构常量{core, spawnAnchor}: 加载期从 TOWN_MAP 派生——
       同对象引用, 零坐标字面量, 坐标唯一权威在 town-map-core)
+      · townAnchor(id)(镇运行期锚点世界坐标唯一出入口, W1c-06b 缝④: 内容锚
+      → x/z 加 o 的浅拷贝, y/face 等其余字段原值不动; 未知 id 抛拼写域错)
       · town 系六装配件(T-SEAM-05 机械迁入维度段, ADR-0011 决策 6b; 原
       js/modes/town.js 装配件, 模式壳随撤卡三件套退场): TOWN_PHASE_ORDER
       (建场 phase 权威全序)/townYawOfFace(四正交 face→yaw)/townSpawnIntent
@@ -559,6 +561,22 @@ if (typeof TOWN_MAP === 'undefined' && typeof require === 'function') {
    ============================================================ */
 const ADV_TOWN = {core: TOWN_MAP.core, spawnAnchor: TOWN_MAP.anchors.find((anchor) => anchor.id === 'spawn')};
 
+/* 镇运行期锚点世界坐标唯一出入口(蓝本 §9 权威表 townAnchor 行, W1c-06b
+   缝④): TOWN_MAP.anchors 内容锚 → x/z 加 o 的世界坐标浅拷贝——消费方
+   (townSpawnIntent 直读 anchors、js/town-ui.js bell-tower、
+   js/town-interact-core.js anchorById、modes/adventure.js NPC 锚行消费
+   已平移的 TOWN_NPC_ANCHORS)不再各自换算, 换算面收口单点。y 面不是平移
+   面原值不动; Object.assign 浅拷贝, 外部改写不反渗布局权威; 未知 id 抛
+   拼写域错(townYawOfFace 同款先例)。160² o=0 逐值同内容坐标(既有行为
+   零变化)。 */
+function townAnchor(id) {
+  const a = TOWN_MAP.anchors.find((anchor) => anchor.id === id);
+  if (!a) {
+    throw new Error('townAnchor: 未知锚 id「' + id + '」(须在 TOWN_MAP.anchors 在册)');
+  }
+  return Object.assign({}, a, {x: a.x + dimsO.x, z: a.z + dimsO.z});
+}
+
 /* ---------- 装配 phase 权威全序(§5.1.6 建场次序: 地表→远景→路网→建筑→
    散布→锚点; 锚点必须末段=「先建场后落人」的装配纪律。组序恒等于此序,
    不信输入序) ---------- */
@@ -584,7 +602,9 @@ function townYawOfFace(face) {
 function townSpawnIntent() {
   const a = TOWN_MAP.anchors.find((anchor) => anchor.id === 'spawn');
   if (!a) throw new Error('townSpawnIntent: TOWN_MAP.anchors 缺 spawn 锚(布局件契约破坏)');
-  return {x: a.x, y: a.y + 1, z: a.z, yaw: townYawOfFace(a.face)};
+  /* W1c-06b 缝②: 内容锚 → 世界出生意图(x/z 加 o; y 站立面与 yaw 朝向
+     不是平移面不动; 160² o=0 逐值同旧字面 {79,25,112,0}) */
+  return {x: a.x + dimsO.x, y: a.y + 1, z: a.z + dimsO.z, yaw: townYawOfFace(a.face)};
 }
 
 /* 平铺步骤按权威 phase 序分组: 组序恒=权威序(不信输入序)、只保留非空段
@@ -663,16 +683,29 @@ function mkSpinnerMesh(cells, center) {
    透传, 缺省 undefined→钳域回落 5)。THREE/SpinnerCore/scene 三守卫:
    装具域退化=纯塔体 place, 网格半边浏览器域独占; 帧步进与暂停冻结归
    main.js(tick 一行)。未知 op 抛拼写域错误(错误两档先例)。 */
-function townConsumeOp(op) {
+function townConsumeOp(opRaw) {
+  /* W1c-06b 缝①(执行器帧): op 流源保持 TOWN_MAP 内容坐标(townAssemblyOps
+     前置零变化锁钉——平移若落源端, op 流锚即漂), 世界写入前在执行器入口
+     给 op 的 x/z 字段加 o——fill/recolor 是四角 x1/z1/x2/z2, tree/scrub/
+     place/spinner 是单点 x/z; y 系不是平移面不动。浅拷贝派生不改写调用
+     方 op(规划器产物零副作用); spinner 分支 place 与 PrefabKit.spinnerOf
+     同吃已平移 op.x/z 自动同步。160² o=0 逐值同旧直调。 */
+  const op = Object.assign({}, opRaw);
+  if (op.x1 !== undefined) {
+    op.x1 += dimsO.x; op.z1 += dimsO.z; op.x2 += dimsO.x; op.z2 += dimsO.z;
+  }
+  if (op.x !== undefined) {
+    op.x += dimsO.x; op.z += dimsO.z;
+  }
   switch (op.op) {
     case 'fill':
       SceneKit.fill(op.x1, op.y1, op.z1, op.x2, op.y2, op.z2, op.id);
       break;
     case 'tree':
-      SceneKit.tree(op.x, op.y + 1, op.z);
+      SceneKit.tree(op.x, op.y + 1, op.z, undefined, dimsO); /* org=核区散列内容原点先例(maps-core 同款第 5 参) */
       break;
     case 'scrub':
-      SceneKit.scrub(op.x, op.top, op.z, op.salt);
+      SceneKit.scrub(op.x, op.top, op.z, op.salt, dimsO); /* org 同 tree: 干高/缺角 rand 吃内容坐标 */
       break;
     case 'recolor':
       for (let x = op.x1; x <= op.x2; x++) {
@@ -777,9 +810,12 @@ const ADV_DIMS = [
         setSkyBase 落行色(advSetDim 循环行四步切界序), 夜侧=Daylight 折线自带月光蓝;
         sunI 0.92 降为首帧初值(循环接管后基底=applyDaylight 硬编码 0.75, P1 拍板);
         nether/den 恒停口径不变(恒夜观感来自它们行上的暗 sky 参) */
-    spawn: {x: ADV_TOWN.spawnAnchor.x, y: ADV_TOWN.core.groundY + 1, z: ADV_TOWN.spawnAnchor.z, yaw: 0},
-    /* 落点在南主路上, yaw 0=face:'north'(townYawOfFace 派生口径)面北望广场;
-        坐标唯一权威在 TOWN_MAP, 此处加载期从 ADV_TOWN 派生(行不做坐标权威) */
+    spawn: Object.assign({}, townSpawnIntent()),
+    /* 落点在南主路上, 面北望广场; W1c-06b 缝②: 改派生自 townSpawnIntent
+        (蓝图 §4.9 缝表钦定同源——x/z 随核平移, y=锚 y+1=groundY+1 与 yaw
+        =townYawOfFace(face) 自动跟随; 拷贝防外部改写反渗), 160² 逐值同旧
+        字面 {x:79, y:25, z:112, yaw:0}; 坐标唯一权威在 TOWN_MAP spawn 锚,
+        行不做坐标权威 */
     hud: {banner: '🏘️ 小镇 · Midport Village', showMobs: false}, /* 无怪隐怪物行(§6.3.4 机制无怪=因, 行参隐行=观感果) */
     assets: null}, /* 副本素材预留缝(null=走缺省方块集, GLOSSARY『副本素材』) */
 ];
@@ -808,5 +844,5 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_DEN_LOOT, ADV_DEN_LOOT_SMALL, advDenLootRoll, advLootChestPlan,
     advLootChestSmallPlan, advDenDailyStep,
     TOWN_PHASE_ORDER, townYawOfFace, townSpawnIntent, townAssemblyPhases,
-    townConsumeOp, townBuild};
+    townConsumeOp, townBuild, townAnchor};
 }

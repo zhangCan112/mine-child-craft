@@ -173,11 +173,13 @@ test('W1c-00 镇出生意图与回程线结构锚: townSpawnIntent {79,25,112} +
   const w = mkSizedWorld({size: 160});
   const s = w.run('townSpawnIntent()');
   assert.deepStrictEqual(s, {x: 79, y: 25, z: 112, yaw: 0}, '镇出生意图(钟楼旁基线)');
-  /* modes/adventure.js 不在装具装载链(UI/mobs 面太重); 回程线锁声明字面量
-     (W1c-06b 平移时此夹具先红, 派生断言归 06b) */
+  /* modes/adventure.js 不在装具装载链(UI/mobs 面太重); 回程线锁声明形态。
+     〔W1c-06b 红方迁移〕基线原锁字面量「= 132;」, 本卡按段头预告迁移为
+     锁派生形态(132 + o 表达式, 具体守卫写法由实现侧自选)——本夹具在实现
+     前红(现状字面量滞留), 转绿即 06b 回程线缝证据, 属预告内迁移非改测试 */
   const src = fs.readFileSync(path.join(ROOT, 'js/modes/adventure.js'), 'utf8');
-  assert.ok(src.indexOf('const ADV_TOWN_RETURN_Z = 132;') >= 0,
-      '镇回程触发线 z=132 声明在位(基线)');
+  assert.ok(/const ADV_TOWN_RETURN_Z = 132 \+ \S/.test(src),
+      '镇回程触发线 z=132 须随核平移派生(132 + o 表达式), 现状字面量滞留');
 });
 
 test('W1c-00 维度锚点结构锚: ADV_NETHER(地平/门框/基点) + ADV_DEN(基点/六房间)(基线)', () => {
@@ -897,5 +899,122 @@ test('W1c-06a 建场散列直调退役(源文本): 建场函数体零 SceneKit.r
   });
   assert.deepStrictEqual(hits, [],
       '建场散列须改 advContentRand(直调吃世界坐标不平移): ' + hits.join(' | '));
+});
+
+/* ============ 段 J: 小镇(W1c-06b; 原子卡) ============
+   蓝本 §4.9 五缝(同一提交): ① op 执行器帧——townConsumeOp 入口给 op 的
+   x/z 加 o(fill/recolor: x1/z1/x2/z2; tree/scrub/place/spinner: x/z;
+   spinnerOf 同步; tree/scrub 传 org), TOWN_MAP/townBuildSteps/
+   townAssemblyOps 零改动 → op 流源保持内容坐标(49 号零变化锁), 平移
+   证据取建场块分布端到端等价(50 号; 蓝本红文「捕获 townConsumeOp 入参」
+   在装具下不可重绑定函数声明, 以源数据零变化 + 建场平移双断言覆盖该
+   口径——若平移误落在源, 49 号红; 若漏平移, 50 号红); ② 出生——
+   townSpawnIntent + o, 镇行 spawn 自动; ③ 保护判据——townProtectedAt
+   入口世界坐标换内容坐标, ADV_O typeof 守卫(town-map-core 保持零依赖,
+   town-map 同名单测装具不装 adventure-core); ④ NPC 站位——
+   TOWN_NPC_ANCHORS 装载期平移(该文件排 adventure-core 之后; 装具本卡
+   扩面载入, 双域读表断言); ⑤ 回程线——ADV_TOWN_RETURN_Z = 132 + o
+   (modes/adventure.js 不在装具链, 断言取源文本派生形态, 段 B 基线夹具
+   按段头预告同步迁移)。
+   红因口径: 49 号现状绿(零变化锁); 50..54 与段 B 迁移条 AssertionError
+   (执行器不平移 / 出生字面滞留 / 保护判据不平移 / 锚表滞留 / 回程线
+   字面滞留)。 */
+
+test('W1c-06b op 流源零变化锁(320²): townAssemblyOps 前 6 条仍内容坐标(平移在执行器不在源)', () => {
+  const big = mkSizedWorld({size: 320});
+  const head = big.run('townAssemblyOps(townBuildSteps())').slice(0, 6);
+  assert.deepStrictEqual(head, [
+    {op: 'fill', x1: 32, y1: 0, z1: 32, x2: 127, y2: 20, z2: 127, id: 3},
+    {op: 'fill', x1: 32, y1: 21, z1: 32, x2: 127, y2: 23, z2: 127, id: 2},
+    {op: 'fill', x1: 32, y1: 24, z1: 32, x2: 127, y2: 24, z2: 127, id: 1},
+    {op: 'fill', x1: 66, y1: 24, z1: 66, x2: 93, y2: 24, z2: 93, id: 17},
+    {op: 'fill', x1: 66, y1: 24, z1: 44, x2: 75, y2: 24, z2: 56, id: 41},
+    {op: 'fill', x1: 66, y1: 24, z1: 44, x2: 75, y2: 24, z2: 44, id: 58},
+  ], 'op 流源保持 TOWN_MAP 内容坐标(布局权威零改动; 平移发生在 townConsumeOp 入口帧)');
+});
+
+test('W1c-06b 镇建场平移等价(320² vs 160²): core 域采样网格逐 y(执行器帧平移端到端)', () => {
+  const small = mkSizedWorld({size: 160});
+  small.build('town');
+  const big = mkSizedWorld({size: 320});
+  big.build('town');
+  const c160 = small.cells(); const cBig = big.cells();
+  const o = 80;
+  for (let x = 32; x <= 127; x += 11) {
+    for (let z = 32; z <= 127; z += 11) {
+      for (let y = 0; y < 48; y++) {
+        const b1 = c160[(y * 160 + z) * 160 + x];
+        const b2 = cBig[(y * 320 + z + o) * 320 + x + o];
+        assert.strictEqual(b2, b1,
+            'town (' + x + ',' + z + ') y=' + y + ': 160²=' + b1 + ' 320²=' + b2 +
+            '(执行器帧须给 op 的 x/z 加 o)');
+      }
+    }
+  }
+  assert.deepStrictEqual(big.oob(), [], '320² 镇建场越界写哨兵零命中');
+});
+
+test('W1c-06b 出生意图 + 镇行 spawn + o(320²): spawn 锚随核平移(现状字面滞留)', () => {
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const s = big.run('townSpawnIntent()');
+  assert.strictEqual(s.x, 79 + o, '出生意图 x');
+  assert.strictEqual(s.z, 112 + o, '出生意图 z');
+  assert.strictEqual(s.y, 25, '出生意图 y = 锚 y+1 不动');
+  assert.strictEqual(s.yaw, 0, '出生意图 yaw 不动');
+  const ts = big.run('ADV_DIMS.find((r) => r.id === "town").spawn');
+  assert.strictEqual(ts.x, 79 + o, '镇行 spawn.x');
+  assert.strictEqual(ts.z, 112 + o, '镇行 spawn.z');
+  assert.strictEqual(ts.y, big.run('TOWN_MAP.core.groundY') + 1, '镇行 spawn.y = core.groundY+1 不动');
+});
+
+test('W1c-06b 保护判据平移等价(320² vs 160²): townProtectedAt(x+o,y,z+o) 采样网格(入口换内容坐标)', () => {
+  const small = mkSizedWorld({size: 160});
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const gy = small.run('TOWN_MAP.core.groundY');
+  const pts = [];
+  for (let x = 30; x <= 129; x += 7) {
+    for (let z = 30; z <= 129; z += 7) pts.push([x, z]);
+  }
+  for (const y of [gy, gy + 1]) {
+    /* run 只渡数据不渡函数(JSON 往返), 批量表达式一次求值整张采样网格 */
+    const e1 = '[' + pts.map(([x, z]) => 'townProtectedAt(' + x + ',' + y + ',' + z + ')').join(',') + ']';
+    const e2 = '[' + pts.map(([x, z]) => 'townProtectedAt(' + (x + o) + ',' + y + ',' + (z + o) + ')').join(',') + ']';
+    const r1 = small.run(e1); const r2 = big.run(e2);
+    pts.forEach(([x, z], i) => {
+      assert.strictEqual(r2[i], r1[i],
+          'protectedAt (' + x + ',' + y + ',' + z + '): 160²=' + r1[i] +
+          ' 320²(x+o,z+o)=' + r2[i] + '(入口须换内容坐标后走原字面量)');
+    });
+  }
+});
+
+test('W1c-06b NPC 站位 + o(320² vs 160²): TOWN_NPC_ANCHORS 装载期平移(逐行逐航点)', () => {
+  const small = mkSizedWorld({size: 160});
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const a1 = small.run('TOWN_NPC_ANCHORS'); const a2 = big.run('TOWN_NPC_ANCHORS');
+  assert.strictEqual(a2.length, a1.length, '锚行数一致');
+  a1.forEach((row, i) => {
+    const r2 = a2[i];
+    assert.strictEqual(r2.id, row.id, '锚 ' + row.id + ' id 不动');
+    assert.strictEqual(r2.npcId, row.npcId, '锚 ' + row.id + ' npcId 不动');
+    assert.strictEqual(r2.waypoints.length, row.waypoints.length, '锚 ' + row.id + ' 航点数一致');
+    row.waypoints.forEach((w, j) => {
+      assert.strictEqual(r2.waypoints[j].x, w.x + o, '锚 ' + row.id + ' 航点 ' + j + ' x');
+      assert.strictEqual(r2.waypoints[j].z, w.z + o, '锚 ' + row.id + ' 航点 ' + j + ' z');
+      assert.strictEqual(r2.waypoints[j].y, w.y, '锚 ' + row.id + ' 航点 ' + j + ' y 不动');
+      assert.strictEqual(r2.waypoints[j].face, w.face, '锚 ' + row.id + ' 航点 ' + j + ' face 不动');
+    });
+  });
+});
+
+test('W1c-06b 回程线随核平移(源文本): ADV_TOWN_RETURN_Z 声明 132 + 派生(modes/adventure.js 不在装具链)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/modes/adventure.js'), 'utf8');
+  const line = src.split('\n').find((l) => l.indexOf('const ADV_TOWN_RETURN_Z') >= 0);
+  assert.ok(line, 'ADV_TOWN_RETURN_Z 声明在位');
+  assert.ok(/const ADV_TOWN_RETURN_Z = 132 \+ \S/.test(line),
+      '回程线须 132 + o 派生, 现状字面量: ' + line.trim());
 });
 

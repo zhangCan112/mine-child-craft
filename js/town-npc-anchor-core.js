@@ -38,7 +38,7 @@
     首航点(工作位)x/y/z/face 逐行不动=TOWN_MAP.anchors 布局行零漂移;
     行进朝向不读 face(几何派生归行为层, face 双语义拆分 §11.7.0-②)。
     G01 行零触碰。 ---------- */
-const TOWN_NPC_ANCHORS = [
+const TOWN_NPC_ANCHORS_RAW = [
   /* v01: 日程 w→g→h(票面 §11.7.0-①: dusk 14s/night 16s/dawn 30s) */
   {id: 'npc:v01', npcId: 'V01',
     waypoints: [{x: 79, y: 24, z: 94, face: 'south'},
@@ -116,6 +116,18 @@ const TOWN_NPC_ANCHORS = [
       {x: 80, y: 24, z: 84, face: 'north'}, {x: 80, y: 24, z: 98, face: 'north'}],
     note: '货摊旁, fruit 摊东北邻; 日程: 傍晚广场东南聚集·夜间归南带村舍'},
 ];
+
+/* W1c-06b 缝④: 站位表装载期平移——本文件在 index.html 排 adventure-core
+   之后(装具 sized-world FILES 镜像同序), 可装载期派生: 逐行 waypoints 每条
+   {x,z} 加 o(y/face/id/npcId/note 不是平移面全部不动), RAW 表保持内容坐标
+   字面。ADV_O 用 typeof 守卫取(06a dimsO 先例): 窄装具
+   (test/town-npc-anchor-core.test.js / adventure-mode.test.js eng 域不装
+   adventure-core)退化零偏移=恒等拷贝, 既有同名单测逐值不受扰; 160² o=0
+   逐值同旧表。消费方 modes/adventure.js NPC 锚行读本表自动跟随零改动。 */
+const npcO = typeof ADV_O !== 'undefined' ? ADV_O : {x: 0, z: 0};
+const TOWN_NPC_ANCHORS = TOWN_NPC_ANCHORS_RAW.map((row) =>
+  Object.assign({}, row, {waypoints: row.waypoints.map((w) =>
+    ({x: w.x + npcO.x, y: w.y, z: w.z + npcO.z, face: w.face}))}));
 
 /* ---------- 纯取数器: 村民日程锚=航点序列线性取数 waypoints[leg](缺省
     视作 0, 越界两端钳制——线性序列非环, 取模会「末段绕回首段」把夜间

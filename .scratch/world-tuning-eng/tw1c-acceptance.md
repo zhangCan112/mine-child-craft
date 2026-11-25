@@ -83,6 +83,14 @@
 - **红方裁决留痕(三笔)**: ① 熔岩片锚形态偏离——红方派令预判「片锚=内容坐标 3 的倍数」经绿方实算必破 160² 锁(旧输入是片索引 floor(x/3) 非片锚, 换锚即漂移), 绿方唯一形态 advContentRand(片索引+o) 在「160 锁+I7 禁直调+320² 协变」三约束下成立, 裁定接受, 测试未动; ② 窄域兜底别名(票外发现)——town-npc 三装具裸 vm 域装载 dims-core 无 adventure-core, 装载期 advShift 直名 ReferenceError, 绿方加 dimsO/dimsShift/dimsShiftAll typeof 守卫(完整链指真件/窄域 160 基准零偏移退化, 窄域只读 town 行不建场语义自洽, 不导出), 全量绿的最小必要改动, 裁定接受; ③ 两处票面未点名但随核平移的建场字面——advDenMineRoom 调用字面(104,73)/(104,87) +o(段 I 采样点直接执法)与 bossR 六支火把表 +o(房四至已平移, 火把是其家具, 据蓝本「副本随核平移」补齐, 无直接测试, 申报备查), 裁定接受。
 - 验收(红方主亲自): size-tiers 48/48; npm test 全量 2806 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 零错; 160² 零漂移(W1-00 nether/den sha256 逐字节 + 段 A 三快照 + 段 B 维度锚, 全量绿覆盖); diff 关键 hunk 逐项核过(守卫别名/嵌套派生/豁免/片锚/六散列/矿腔火把), 无越权面。
 - 提交号: 见 git log W1c-06a 行。
+### W1c-06b 小镇(原子卡)——提交见 git log(随卡入库: 六产线文件 · test/size-tiers.test.js 段 J · test/helpers/sized-world.js 扩面 · 本记录)
+
+- 红证据(红方主自证, 06a 提交 713d697 + 合并 3ade2fc 后): test/size-tiers.test.js 段 J 六红(50 镇建场平移等价 / 51 出生+镇行 spawn / 52 保护判据采样等价 / 53 NPC 锚表双域 / 54 回程线源文本 / 段 B 回程线基线夹具迁移条), 54 条 48 绿 6 红、红因全 AssertionError;49 号 op 流零变化锁现状绿。段 B 回程线夹具按段头预告由红方迁移为派生口径(预告内迁移非绿方改测试)。红方自证中修自己一处装具口径错(52 号 run 取函数经 JSON 往返不可渡, 改批量表达式求值, 装具炸如实归类)。装具扩面: FILES 增 town-npc-anchor-core(index.html 相对位 dims 后 showroom 前, NPC 锚双域断言用)。
+- 开工前置: 合并 feat/world-tuning tip 3ade2fc(T-W2 全卡并入 + 自测件撤除)零冲突, 合并后全量 2812 pass / 1 skip / 0 fail 亲验; 另按经理令完成设计线两笔注释订正前置(44186ce tree.near 实测口径 / c9ab6c5 rim 纯剖面口径, 各单独成笔)。
+- 绿施工(新起 implement-engineer, 六产线文件 +112/−15): 缝① townConsumeOp 入口帧(浅拷贝平移 fill/recolor 四角与单点 x/z, tree/scrub 传 org, spinnerOf 同步, TOWN_MAP/townBuildSteps/townAssemblyOps 零改动); 缝② townSpawnIntent + o + 镇行 spawn 改派生自它; 缝③ townProtectedAt 入口换内容坐标(townO typeof 守卫, 判据字面量逐字不动, 同名单测 24/24); 缝④ TOWN_NPC_ANCHORS_RAW 保内容字面 + 装载期守卫派生平移表 + townAnchor(id) 单一出入口(未知 id 抛错, exports 增名)+ town-ui bellTowerAnchor / town-interact anchorById 守卫接线; 缝⑤ adventure.js ADV_TOWN_RETURN_Z = 132 + advO.z(advO 守卫)。
+- **红方裁决留痕(T1a 双钉共存, 票外事项报经理)**: adventure-dims-core.test.js L613(T1a 旧钉)锁全文件含子串「const ADV_TOWN_RETURN_Z = 132;」, 与段 J/段 B 派生形态钉双测并存——绿方以声明后沿革注携带旧形字面维持两测全绿, 属字面兼容非本意统一; T1a 属 T1 线测试非本岗产物, 不越权迁移, 钉型是否随 06b 迁移转经理/票级评审定。
+- 验收(红方主亲自): size-tiers 54/54; npm test 全量 2818 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 零错; 160² 零漂移(W1-00 七场景 sha256 + 段 A 账本 + 段 B 结构锚含镇 op 流/出生意图 160² 夹具); diff 六缝 hunk 逐项核过, 无越权面; 320² 镇建场越界哨兵零命中。
+- 提交号: 见 git log W1c-06b 行。
 
 ## 待验与检查点
 

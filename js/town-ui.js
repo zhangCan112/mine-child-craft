@@ -419,7 +419,13 @@ function mkTownUi(deps) {
       return null;
     }
     const hit = TOWN_MAP.anchors.find((a) => a && a.id === 'bell-tower');
-    return hit ? {x: hit.x, y: hit.y, z: hit.z} : null;
+    if (!hit) return null;
+    /* W1c-06b 缝④消费方接线: 锚坐标改经 dims-core townAnchor(镇运行期锚
+       世界坐标唯一出入口, x/z 随核平移); 本件装具域无 dims-core 时守卫
+       退化内容坐标(06a 窄域零偏移先例, 160² 两路逐值同) */
+    return typeof townAnchor === 'function' ?
+      townAnchor('bell-tower') :
+      {x: hit.x, y: hit.y, z: hit.z};
   }
 
   function refreshPointer() {

@@ -50,15 +50,17 @@ const ROOT = path.join(__dirname, '..', '..');
    W1c-00 扩：mode-kit 之后镜像 index.html 相对序补 save-slot → sync →
    world-journal-core → modes/build → modes/tank-range（build.js 装载期
    消费 SyncDB.slot/mkWorldJournal/mkHotbar 系）；dims 之后、assembly 之前
-   补 showroom-core（index.html 相对位；装载期零消费）。 */
+   补 showroom-core（index.html 相对位；装载期零消费）。〔W1c-06b〕dims 之后
+   showroom 之前补 town-npc-anchor-core（index.html 相对位同序；NPC 锚平移
+   断言需双域读表；装载期零消费零建场影响，160² 域符号面纯增）。 */
 const FILES = ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
   'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js',
   'js/modes/build.js', 'js/modes/tank-range.js',
   'js/adventure-spawn-core.js', 'js/adventure-core.js', 'js/adventure-maps-core.js',
-  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/showroom-core.js',
-  'js/town-assembly-core.js'];
+  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',
+  'js/showroom-core.js', 'js/town-assembly-core.js'];
 
 /* 七场景建场入口（建场调用与产线 loadScene(buildFn) 同形：ADV_MAPS 行
    build 与 ADV_DIMS 行 build 闭包）。W1c-00 扩面：建造两场景走

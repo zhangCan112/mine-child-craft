@@ -19,7 +19,9 @@
       active|done, 零墙钟)
    依赖: 零运行时依赖——不引用引擎件/件库符号; TOWN_MAP 仅调用期解析
       (js/town-map-core.js 在前; index.html 加载序 map-core → assembly-core
-      → 本文件 → modes/town.js → main.js)。规格源 docs/town-map-design.md
+      → 本文件 → modes/town.js → main.js)。W1c-06b 缝④起可选读 dims-core
+      townAnchor(镇锚世界坐标出入口, typeof 守卫——装具窄域不装 dims-core
+      时退化内容锚, 06a 先例)。规格源 docs/town-map-design.md
       §4/§6.2/§8#8 与 docs/design/town-ui-hud-prebuild.md §2.6。
    可测性声明: 零三维渲染库 · 零 DOM · 零墙钟 · 零随机 · 有同名单测
       (test/town-interact-core.test.js)。
@@ -99,7 +101,13 @@ const TOWN_INTERACTS = [
    active; 保源序, 不改源清单与布局权威(同参同输出零副作用)。 */
 function townInteractRegistry(list = TOWN_INTERACTS) {
   const anchorById = {};
-  for (const a of TOWN_MAP.anchors) anchorById[a.id] = a;
+  /* W1c-06b 缝④消费方接线: 锚坐标单源改经 dims-core townAnchor(镇运行期
+     锚世界坐标唯一出入口, x/z 随核平移); 本件装具(town-interact-core.test /
+     adventure-mode.test eng 链)不装 dims-core, 用 typeof 守卫退化内容锚行
+     (06a 窄域零偏移先例, 160² 两路逐值同) */
+  for (const row of TOWN_MAP.anchors) {
+    anchorById[row.id] = typeof townAnchor === 'function' ? townAnchor(row.id) : row;
+  }
   const seen = new Set();
   const out = [];
   for (const e of list) {
