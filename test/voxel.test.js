@@ -433,7 +433,8 @@ test('physics: autoJump 探测方向守卫——西向(dx<0)受阻不得朝 +x �
     if (v.vel.y === v.PLAYER.jump) jumps++;
   }
   v.keys['KeyA'] = false;
-  assert.strictEqual(jumps, 0, '西向 2 格高墙前不得自动起跳(净空探测须沿受阻轴取号, 不得固定伸向 +x): jumps=' + jumps + ' pos.x=' + v.pos.x.toFixed(3));
+  assert.strictEqual(jumps, 0,
+      '西向 2 格高墙前不得自动起跳(净空探测须沿受阻轴取号, 不得固定伸向 +x): jumps=' + jumps + ' pos.x=' + v.pos.x.toFixed(3));
   assert.ok(v.pos.x > 45 - v.PLAYER.hx - 1e-6, '不可穿墙: ' + v.pos.x); // 盒西面不得越过墙东面(x=45)
   assert.strictEqual(v.pos.y, 11, '脚底不得被抬高');
 });
