@@ -74,11 +74,13 @@ test('demoRatioOverlay 纯: 不改入参; k=1 时返回与入参逐字段相等�
   const one = flat(v.overlay(v.PLAYER, v.CAM, 1));
   assert.deepStrictEqual(JSON.parse(JSON.stringify(v.PLAYER)), p0, '基线 PLAYER 未被改(纯)');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(v.CAM)), c0, '基线 CAM 未被改(纯)');
-  for (const k of Object.keys(p0)) {
-    assert.strictEqual(one.player[k], p0[k], 'k=1 时 player.' + k + ' 逐字段相等');
+  /* k=1 恒等的遍历面 = 分类表的缩放字段(14 player + 6 cam) — unscaled 两键
+     不在产物里(装配只把缩放产物 Object.assign 回写, unscaled 不动) */
+  for (const f of v.unit.player) {
+    assert.strictEqual(one.player[f], v.PLAYER[f], 'k=1 时 player.' + f + ' 逐字段相等');
   }
-  for (const k of Object.keys(c0)) {
-    assert.strictEqual(one.cam[k], c0[k], 'k=1 时 cam.' + k + ' 逐字段相等');
+  for (const f of v.unit.cam) {
+    assert.strictEqual(one.cam[f], v.CAM[f], 'k=1 时 cam.' + f + ' 逐字段相等');
   }
   /* unscaled 字段不出现在 overlay 产物里(装配用 Object.assign 回写, unscaled 不动) */
   assert.strictEqual('heldItem' in one.player, false, 'heldItem 不进缩放产物');
@@ -175,9 +177,17 @@ test('平移六条件: 相对几何不变(两点差 = K·米制差); 换算落�
           '相对几何不变: (' + a + ')-(' + b + ') 第' + i + '分量差 = K·(a−b)');
     }
   }
-  /* 整数细格对齐 + 区块对齐(第 5 条): 全部书签机位/站位换算后落整数细格;
-     样例起点 16 = 1 个区块(样例恰占第 1–12 号区块的 144 列, 方案 §4.3) */
-  for (const p of PROBE_PTS) {
+  /* 整数细格对齐 + 区块对齐(第 5 条): 结构点集(站位/样例两角/O/玻璃板中心)
+     换算后落整数细格; 样例起点 16 = 1 个区块(样例恰占第 1–12 号区块的 144 列,
+     方案 §4.3)。机位的眼高/俯仰点是米制半值(26.62/92.25 — §4.3 换算表自己
+     印着 y′=29.24), 不是格点结构, 不进整数对齐断言(相对几何与回程两条已覆盖) */
+  const STRUCTURAL = [
+    [67.5, 25, 76.5], [61.5, 25, 78.5], [65.5, 25, 76.5], /* 站位 S0/S1/S2 */
+    [66.5, 25, 71.5], [63.5, 25, 70.5], [55.5, 25, 81.5], /* 站位 S3/S4/S6 */
+    [16, 12, 32], [112, 35, 128],                          /* 样例两角 */
+    [48, 24, 64], [64.5, 26.5, 81.5],                      /* O 与玻璃板中心 */
+  ];
+  for (const p of STRUCTURAL) {
     const w = flat(toWorld(p, 2));
     for (const c of w) assert.ok(Number.isInteger(c), '(' + p + ') 换算后各分量为整数细格');
   }
