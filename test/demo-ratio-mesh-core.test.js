@@ -159,7 +159,7 @@ function slabGeo(v, ctxOverrides) {
 test('W2a-04 boxes 下半砖: 底面贴地被剔 → 5 面 20 顶点; 索引绕序同 mesh-core', () => {
   const v = loadDemoMesh();
   const {g} = slabGeo(v);
-  assert.strictEqual(g.positions.length, 20, '5 面 × 4 顶点(底面被剔)');
+  assert.strictEqual(g.positions.length, 60, '5 面 × 4 顶点 = 60 分量(底面被剔; positions 是扁平分量数组, 每顶点 3)');
   assert.strictEqual(g.indices.length, 30, '5 面 × 6 索引');
   for (let i = 0; i < g.indices.length; i += 6) {
     assert.deepStrictEqual(g.indices.slice(i, i + 6), [g.indices[i], g.indices[i] + 1, g.indices[i] + 2,
@@ -189,13 +189,14 @@ test('W2a-04 boxes 取光: 贴边界面取邻格, 格内部面(踏面)取本格;
 test('W2a-04 boxes 侧面 UV: v 落瓦片下半条(比例窗, 像素方正不拉伸)', () => {
   const v = loadDemoMesh();
   const {g} = slabGeo(v);
-  /* 瓦片 8(行 0, 列 8): 侧面窗 = 下半幅 [0,8,16,8] → 瓦片内 v ∈ [0.5,1] */
+  /* 瓦片 8(行 0, 列 8): 侧面窗 = 下半幅 → 瓦片内 v(自底) ∈ [0,0.5]
+     (MC 纹理 v 自底; 行 0 atlas v = (15+vt)/16, vt = atlas_v×16 − 15 无 wrap) */
   for (let i = 0; i < g.uvs.length; i += 2) {
-    const tv = (g.uvs[i + 1] * 16) % 1; /* 瓦片内 v(行 0: atlas v = (15+tv)/16) */
+    const vt = g.uvs[i + 1] * 16 - 15; /* 瓦片内 v 自底(行 0) */
     const tu = (g.uvs[i] * 16) % 1;
     if (Math.abs(g.normals[i / 2 * 3 + 1]) < 0.5) {/* 竖直面(侧面) */
-      assert.ok(tv > 0.5 - 1e-6,
-          '侧面瓦片内 v 落下半条(v=' + tv.toFixed(4) + ', win=[0,8,16,8] 自格顶起下半幅)');
+      assert.ok(vt >= -1e-6 && vt <= 0.5 + 1e-6,
+          '侧面瓦片内 v(自底)落下半幅(vt=' + vt.toFixed(4) + ', 窗占方块下半 → 瓦片下半)');
       assert.ok(tu >= 0 && tu <= 1, 'u 全幅');
     }
   }
@@ -210,7 +211,7 @@ test('W2a-04 boxes 楼梯两盒: 下盒 5 面 + 上盒 6 面(内嵌底面保留)
     {x: 61, y: 25, z: 66, tile: TILE_COBBLE, box: [0, 0, 0, 1, 0.5, 1]},
     {x: 61, y: 25, z: 66, tile: TILE_COBBLE, box: [0, 0.5, 0, 1, 1, 0.5]},
   ], ctx)));
-  assert.strictEqual(g.positions.length / 4, 44, '11 面 × 4 顶点(下盒 5 + 上盒 6)');
+  assert.strictEqual(g.positions.length / 3, 44, '11 面 × 4 顶点 = 132 分量(下盒 5 + 上盒 6; 每顶点 3 分量)');
 });
 
 /* ---------- crosses(k=2): 四张面 16 顶点, 端点 0.1/0.9 米, 高 1 米 ---------- */
