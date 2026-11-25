@@ -191,7 +191,7 @@ test('W2a-04 boxes 侧面 UV: v 落瓦片下半条(比例窗, 像素方正不拉
   for (let i = 0; i < g.uvs.length; i += 2) {
     const tv = (g.uvs[i + 1] * 16) % 1; /* 瓦片内 v(行 0: atlas v = (15+tv)/16) */
     const tu = (g.uvs[i] * 16) % 1;
-    if (Math.abs(g.normals[i / 2 * 3 + 1]) < 0.5) { /* 竖直面(侧面) */
+    if (Math.abs(g.normals[i / 2 * 3 + 1]) < 0.5) {/* 竖直面(侧面) */
       assert.ok(tv > 0.5 - 1e-6,
           '侧面瓦片内 v 落下半条(v=' + tv.toFixed(4) + ', win=[0,8,16,8] 自格顶起下半幅)');
       assert.ok(tu >= 0 && tu <= 1, 'u 全幅');
@@ -215,8 +215,8 @@ test('W2a-04 boxes 楼梯两盒: 下盒 5 面 + 上盒 6 面(内嵌底面保留)
 
 test('W2a-04 crosses(k=2): 恰四张面 16 顶点; 端点 (0.1,0.1)-(0.9,0.9) 米高 1 米; 整瓦 UV; 同光', () => {
   const v = loadDemoMesh();
-  const ctx = {k: 2, light: (x, y, z) => (x === 66 && y === 25 && z === 71
-    ? {sky: 13, block: 2} : {sky: 4, block: 9}), opaque: () => false, cols: 16, rows: 16};
+  const ctx = {k: 2, light: (x, y, z) => (x === 66 && y === 25 && z === 71 ?
+    {sky: 13, block: 2} : {sky: 4, block: 9}), opaque: () => false, cols: 16, rows: 16};
   const g = JSON.parse(JSON.stringify(v.mesh.crosses([
     {x: 66, y: 25, z: 71, tile: TILE_FAKE_GRASS},
   ], ctx)));

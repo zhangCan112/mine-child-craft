@@ -314,9 +314,13 @@ test('W2a-03 档三: 整块保形上采样(1 格 → 2×2×2 同材质), 窗洞�
   }
   /* 窗洞(U9 §6.2 第3条): (64,26,81) 的 2×2×2 细格全挖空, 玻璃板走私有 */
   const [wx, wy, wz] = [64, 26, 81];
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let kk = 0; kk < 2; kk++) {
-    assert.strictEqual(t3.get(toW(wx, wy, wz, i, j, kk)), undefined,
-        '窗洞细格全空气(引擎格里无方块)');
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < 2; j++) {
+      for (let kk = 0; kk < 2; kk++) {
+        assert.strictEqual(t3.get(toW(wx, wy, wz, i, j, kk)), undefined,
+            '窗洞细格全空气(引擎格里无方块)');
+      }
+    }
   }
   assert.strictEqual(t3.get('64,26,81').part, 'pane', '窗玻璃板按宿主格发射(私有网格)');
 });
@@ -326,9 +330,9 @@ test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不
   const t1 = record(v.build, 'now').filter((r) => r.part === 'canopy');
   const t3 = record(v.build, 'small').filter((r) => r.part === 'canopy');
   /* 树A 家域: home x63..67, z68..72, y29..31 → 世界 x′110..119, z′112..121, y′34..39 */
-  const inTreeA = (r, scale) => scale === 1
-    ? (r.x >= 63 && r.x <= 67 && r.z >= 68 && r.z <= 72)
-    : (r.x >= 110 && r.x <= 119 && r.z >= 112 && r.z <= 121);
+  const inTreeA = (r, scale) => scale === 1 ?
+    (r.x >= 63 && r.x <= 67 && r.z >= 68 && r.z <= 72) :
+    (r.x >= 110 && r.x <= 119 && r.z >= 112 && r.z <= 121);
   const a1 = t1.filter((r) => inTreeA(r, 1));
   const a3 = t3.filter((r) => inTreeA(r, 2));
   assert.ok(a1.length >= 20, '树A 档一冠格在册(' + a1.length + ')');
@@ -338,8 +342,12 @@ test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不
     const wx = 2 * r.x - 16;
     const wy = 2 * r.y - 24;
     const wz = 2 * r.z - 48;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let kk = 0; kk < 2; kk++) {
-      naive.add((wx + i) + ',' + (wy + j) + ',' + (wz + kk));
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        for (let kk = 0; kk < 2; kk++) {
+          naive.add((wx + i) + ',' + (wy + j) + ',' + (wz + kk));
+        }
+      }
     }
   }
   const a3keys = new Set(a3.map(key));
@@ -364,8 +372,12 @@ test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不
   const trunkCells = ['65,26,70', '65,27,70'].flatMap((k) => {
     const [x, y, z] = k.split(',').map(Number);
     const out = [];
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let kk = 0; kk < 2; kk++) {
-      out.push(toWKey(x, y, z, i, j, kk));
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        for (let kk = 0; kk < 2; kk++) {
+          out.push(toWKey(x, y, z, i, j, kk));
+        }
+      }
     }
     return out;
   });
@@ -381,7 +393,8 @@ test('W2a-03 档三: 树冠圆化(凸角削凹角补, 包围盒不变, 层数不
 test('W2a-03 档三降采样 ≈ 档一: 差异恰为重做项 51 格(檐板32+窗台1+围栏17+窗洞1)', () => {
   const v = loadLayout();
   const t1 = byKey(record(v.build, 'now'));
-  const t3recs = record(v.build, 'small').filter((r) => r.part === 'solid' || r.part === 'canopy' || r.part === 'exhibit');
+  const t3recs = record(v.build, 'small')
+      .filter((r) => r.part === 'solid' || r.part === 'canopy' || r.part === 'exhibit');
   /* 降采样(每 2×2×2 取「最上非空」的 id — 顶面材质即表面材质, 确定性) */
   const t3ds = new Map();
   for (const r of t3recs) {
@@ -459,7 +472,7 @@ test('W2a-03 树冠圆化纯函数 roundLayer: 尺寸×2, 包围盒不变, 确�
   /* 双向圆化: 与朴素 2× 展开比, 有削有补 */
   const naiveGrid = [];
   for (let y = 0; y < 5; y++) {
-    for (const j of [0, 1]) {
+    for (let dup = 0; dup < 2; dup++) {
       const row = [];
       for (let x = 0; x < 5; x++) {
         row.push(layer5[y][x], layer5[y][x]);

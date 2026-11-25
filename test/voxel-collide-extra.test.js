@@ -51,8 +51,12 @@ function expectedCollides(v, px, py, pz) {
   const minX = Math.floor(px - PLAYER_HX + EPS); const maxX = Math.floor(px + PLAYER_HX - EPS);
   const minY = Math.floor(py + EPS); const maxY = Math.floor(py + PLAYER_HEIGHT - EPS);
   const minZ = Math.floor(pz - PLAYER_HZ + EPS); const maxZ = Math.floor(pz + PLAYER_HZ - EPS);
-  for (let x=minX; x<=maxX; x++) for (let y=minY; y<=maxY; y++) for (let z=minZ; z<=maxZ; z++) {
-    if (v.isSolid(v.getBlock(x, y, z))) return true;
+  for (let x=minX; x<=maxX; x++) {
+    for (let y=minY; y<=maxY; y++) {
+      for (let z=minZ; z<=maxZ; z++) {
+        if (v.isSolid(v.getBlock(x, y, z))) return true;
+      }
+    }
   }
   return false;
 }
@@ -64,9 +68,9 @@ let PLAYER_HX; let PLAYER_HZ; let PLAYER_HEIGHT;
    每点期望值由 expectedCollides 独立给出 — 与实现逐点比对(缺省行为逐字相同) */
 function samplePoints() {
   return [
-    {x: 60.5, y: 40.5, z: 60.5},   /* 空中, 周围全空气 */
-    {x: 60.5, y: 41.0, z: 60.5},   /* 恰站在 y=40 方块顶面(顶面 y=41, ε 收缩=不碰撞) */
-    {x: 60.5, y: 40.2, z: 60.5},   /* 嵌入方块内部 */
+    {x: 60.5, y: 40.5, z: 60.5}, /* 空中, 周围全空气 */
+    {x: 60.5, y: 41.0, z: 60.5}, /* 恰站在 y=40 方块顶面(顶面 y=41, ε 收缩=不碰撞) */
+    {x: 60.5, y: 40.2, z: 60.5}, /* 嵌入方块内部 */
     {x: 60.0 + PLAYER_HX - 1e-5, y: 41.0, z: 60.5}, /* 水平擦边: 仍未进格 */
     {x: 60.0 + PLAYER_HX + 1e-3, y: 41.0, z: 60.5}, /* 水平进格 1mm */
   ];
@@ -100,7 +104,7 @@ test('赋值后生效: 钩子被咨询且入参为含端点整数格范围; 方�
   PLAYER_HX = v.PLAYER.hx; PLAYER_HZ = v.PLAYER.hz; PLAYER_HEIGHT = v.PLAYER.height;
   fill(v, 58, 40, 58, 64, 40, 64, 3); /* 地板: 顶面 y=41 */
   const calls = [];
-  v.collideExtra = function (x0, y0, z0, x1, y1, z1) {
+  v.collideExtra = function(x0, y0, z0, x1, y1, z1) {
     calls.push([x0, y0, z0, x1, y1, z1]);
     return true;
   };
@@ -116,13 +120,17 @@ test('赋值后生效: 钩子被咨询且入参为含端点整数格范围; 方�
   assert.deepStrictEqual(calls[0], want, '入参=格范围(minX,minY,minZ,maxX,maxY,maxZ), 整数含端点');
   for (const n of calls[0]) assert.ok(Number.isInteger(n), '范围端点必须是整数(契约钉在整格上)');
   /* (b) 钩子返回假 → collides 假 */
-  v.collideExtra = function () { calls.push('x'); return false; };
+  v.collideExtra = function() {
+    calls.push('x'); return false;
+  };
   calls.length = 0;
   assert.strictEqual(v.collides(70.5, 44.5, 70.5), false, '钩子返回假 → collides 假');
   assert.strictEqual(calls.length, 1, '钩子仍被咨询恰一次');
   /* (c) 方块扫描已命中 → 短路返回, 不咨询钩子 */
   calls.length = 0;
-  v.collideExtra = function () { calls.push('hit'); return true; };
+  v.collideExtra = function() {
+    calls.push('hit'); return true;
+  };
   assert.strictEqual(v.collides(60.5, 40.5, 60.5), true, '石内点照常真');
   assert.strictEqual(calls.length, 0, '方块命中短路, 钩子不被咨询');
 });
@@ -133,7 +141,9 @@ test('清空后恢复: 置回 null 后行为与从前相同, 钩子不再被咨�
   fill(v, 58, 40, 58, 64, 40, 64, 3);
   assert.strictEqual(v.collideExtra, null, '前置: 缺省 null');
   let consulted = 0;
-  v.collideExtra = function () { consulted++; return true; };
+  v.collideExtra = function() {
+    consulted++; return true;
+  };
   assert.strictEqual(v.collides(70.5, 44.5, 70.5), true, '前置: 赋值后生效');
   v.collideExtra = null;
   consulted = 0;

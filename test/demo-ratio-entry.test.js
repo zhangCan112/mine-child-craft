@@ -69,7 +69,7 @@ test('R1: index.html 装载序零 demo 文件且零 demo-ratio — 自证: 合�
   for (const p of ratioJsFiles) {
     assert.ok(!srcs.includes('js/' + rel(p).replace(/^js[\\/]/, '')) &&
         !srcs.some((s) => path.basename(s) === path.basename(p)),
-        rel(p) + ' 不在 index.html 装载序(丢弃式: 删 demo 文件即无痕)');
+    rel(p) + ' 不在 index.html 装载序(丢弃式: 删 demo 文件即无痕)');
   }
   /* 有牙自证: 装载序里插了 demo-ratio 脚本的合成坏例, 断言函数必红 */
   const bad = '<script src="js/config.js" defer></script>\n' +
@@ -115,7 +115,7 @@ test('R2: 主线源文本零 demo-ratio 路径字面量零 DemoRatio 顶层名 �
   assertMainlineZeroRatioRefs(sources);
   /* 有牙自证: 三类合成坏例(路径 / 顶层名 / css)各红一次 */
   assert.throws(() => assertMainlineZeroRatioRefs(
-      [{file: 'js/main.js', src: "const x = 'js/demo-ratio-core.js';\n"}]),
+      [{file: 'js/main.js', src: 'const x = \'js/demo-ratio-core.js\';\n'}]),
   assert.AssertionError, '自证: 主线含 demo-ratio 路径字面量必红');
   assert.throws(() => assertMainlineZeroRatioRefs(
       [{file: 'js/world.js', src: 'const g = DemoRatioMesh.quads;\n'}]),
