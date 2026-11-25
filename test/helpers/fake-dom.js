@@ -69,6 +69,12 @@ function mkEl(tag) {
     get children() {
       return view;
     },
+    get childNodes() {
+      /* MDN 面补齐(2026-11-25, demo-boot 装具实踩): childNodes 与 children
+         同为子件只读集合 — 本仓的节点全是元素节点, 两面同源同视图
+         (js/button-icons.js 的既有遍历消费 childNodes); 变更法缺席同 S-1 */
+      return view;
+    },
     get className() {
       return [...classes].join(' ');
     },

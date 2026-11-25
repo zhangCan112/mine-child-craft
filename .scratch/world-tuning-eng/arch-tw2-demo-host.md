@@ -14,6 +14,8 @@
 > `C:\Users\user\AppData\Local\Temp\opencode\`，不入库。
 >
 > **修订记录（2026-11-25，经理按 architect 的核对结论代改；§0–§11 的节号与主题映射不变）**：设计线质疑 §5.2 第 3 行「普通键 944，余 36」。architect 实读 css/touch.css 与 js/input.js 后裁决成立——动作条是纵向 flex、未设 `align-items`，键贴容器左缘，容器宽度随最宽的键定，「普通键 944」只在动作条没有主动作键时成立；右界 918 与三行零重叠的结论不变。据此代改：§5.2 几何表第 3 行并新增一条说明、§6.6 断言面两条（动作条统一取一个容器矩形，最坏情形含主动作键）、§1.2 V2 行、附录 A 复跑要点、§11.3、§9 退回项④与裁定清单④。**三条状态注记（对应原句未改，以本注为准）**：① W1c-01（`4b99f11`）与其注释修正（`d270f98`）已在集成分支，§0.3 第 1 行「在它落地之前，T-W2 只能做到 W2-01」已过时；② §0.3 第 3 行所令的补证已完成——§4.3 的读数（全链装载下隔离开时登记 3 键，无消费方、零真实写入）已由 T-W1c 主的第二版探针与预审 reviewer 的两个独立探针复现，`js/sync.js` 的 slot 注释已改准，判据不变；③ 文首基线一句之后 `js/config.js` / `js/sync.js` 因 W1c-01 预并而变（内容即 §1.6 所记），其余 js / css / index.html / server.js 仍零变化；U9 现为 v1.0.3（main `79de36f`，集成分支自 `362363e` 带入）——只动两处（表 SLOT `DEMO_ENTRY` 回填为 `?wtDemo=1`、§7.7 第 3 行右界 934 → 918），本文 §5.1 / §5.2 的对表与实算值不受影响。
+>
+> **修订记录（2026-11-25 第二批，经理按 architect 的同步清单代改；起因 = T-W2 主在 W2-00 … W2-02 施工中落的偏离，CP-1 已接受）**：① **装载清单化**——`WT_DEMO_SRC` 由单一路径改为逗号分隔清单 `'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js'`，`js/main.js` 文件尾的装载器改为按清单序注入（每个 `async = false`，`onload` 只挂末项，每个 `onerror` 都退回 `init()`），并新增 `initDone` 重入守卫。这是蓝本的一处**设计缺陷**被施工纠正：入口脚本顶层就消费纯核心的全局名（`DemoTiers.mk()`），经典脚本装载序即依赖序，而纯核心与记录表不在 index.html（红线）；原稿只注入入口一个脚本，真跑会 ReferenceError。探针 E2 段没暴露，是因为它的宿主是个不消费核心名的桩。② **响亮失败语义补全**：判定面异常时「报红 ＋ 退回正常启动」——原稿只写「拒绝进入」，不退回会落一个没有模式的空页。③ 装具补面：`test/helpers/fake-dom.js` 的 `mkEl` 新增 `childNodes` 只读访问器；带参引导装具补 canvas 桩与 `querySelector(All)` 空结果面。④ 接缝内裁定入文：即时型当前档的会话内覆盖面、判档缺省回落基线、Z 系 css 扫描面收窄为「既有 css」、Z4 对 css/focus.css 既有类名 `demo-ok` 的精确豁免与哨兵。⑤ **蓝本卡表补漏**：书签「当前站高亮」的样式规则（`.demo-bm-cur`，U9 §7.5 G3）原先没有任何卡认领——W2-04 落了类切换（`9ea99ff`），样式规则没有卡做；经理 2026-11-25 裁定 T-W2 补一张小卡（W2-05 之后、W2-06 之前），卡表增补 W2-05b 一行，并同步 W2-04 / W2-06 / W2-07 三行、§5.1 的 G3 行与 CP-2（编号是工作号，以 T-W2 主所定为准）。据此代改：§0.1、§1.7、§2.1、§2.3–§2.5、§2.8、§3.1、§3.2、§3.5、§3.9、§4.2、§5.3、§5.7、§6.2–§6.5、§7、§11.1、§11.2、§11.4、附录 B。实现原文取自 tw2 分支（读到时 tip `c537040`）。
 
 ---
 
@@ -23,7 +25,7 @@
 
 | # | 问题 | 一句话结论 |
 |---|---|---|
-| 1 | 模块与装载 | **否决独立入口页**（体验馆设计 Q7 已否决过同款：重复主循环基建、boot 冒烟不守 script 序）；取「入口参数 `?wtDemo=1` ＋ 既有启动文件里的惰性装载缝」——`js/config.js` 加两个常量、`js/main.js` 加一个替代启动钩子与一个装载器；宿主是**访客模式**（不进 `MODES` 映射、`js/mode-registry.js` 零改动、`loadScene` 链零改动、index.html 零 diff）；demo 文件全在 `js/demo-*.js` 与 `css/demo-host.css`。【实证：缝的原型在 vm 里跑通】 |
+| 1 | 模块与装载 | **否决独立入口页**（体验馆设计 Q7 已否决过同款：重复主循环基建、boot 冒烟不守 script 序）；取「入口参数 `?wtDemo=1` ＋ 既有启动文件里的惰性装载缝」——`js/config.js` 加两个常量（`WT_DEMO_SRC` 是逗号分隔的装载清单）、`js/main.js` 加一个替代启动钩子、一个重入守卫与一个按清单序注入的装载器；宿主是**访客模式**（不进 `MODES` 映射、`js/mode-registry.js` 零改动、`loadScene` 链零改动、index.html 零 diff）；demo 文件全在 `js/demo-*.js` 与 `css/demo-host.css`。【实证：缝的原型在 vm 里跑通】 |
 | 2 | 契约定形 | 三件套：`DemoHost.mountItem(item)` 挂子项、`item.provider` 是档位提供方契约、纯核心 `DemoTiers.plan()` 把一次点按判成 `none / instant / reload` 三型之一；未接入的槽是登记簿里的空位（整槽「未接入」、不可点）；重载型的状态载体是 URL，不落任何存储。【设计，待施工证】 |
 | 3 | 存档隔离 | 取**内存隔离**（复用 T-W1c 的 `WT_DEV_STORE`），判定面并成一行 `WT_DEV_SYNC = WT_SIZE !== 160 \|\| WT_DEMO`；否决只读沙盒（旧档是 160² 坐标，载进放大图正是红线所指的错位）；证明 = 两会话逐字节钉测 ＋ demo 源文本键扫 ＋ 服务端镜像文件哈希的手玩核对。【实证：T-W1c 缝在 vm 里核对过，探针 D 段】 |
 | 4 | chrome 落位 | 三行全是运行期注入的 DOM ＋ `css/demo-host.css`，逐条对 U9 §7.7；`score: 'none'` 走 `mkMode` 的 `chrome`；动既有模块只有三处入口缝（`js/config.js` / `js/sync.js` / `js/main.js`）加 `js/main.js` 的 DPR 冻结闸一行；桌面 = 指针锁走动、Esc 放出鼠标操作档位条，触屏 = 体验馆同款 `touchPlaying`。【几何实证；输入姿态是推断，未实机】 |
@@ -149,7 +151,7 @@
 | D | 同上，`?wtSize=320` | `WT_DEV_SYNC = true`、`WT_SIZE = 320`；**零网络存档面**；**localStorage 零键**；`SyncDB.set` 的写入落在 `WT_DEV_STORE` 且没进 localStorage（阳性对照）；`ready` 立即 resolve；`push` 空转。FINDING：`SYNC_KEYS` 仍登记 3 个键（§4.3） |
 | D2 | 同上，`?wtDemo=1` | `WT_DEV_SYNC = false` 且发 `/id`——tw1c 的判定面还没有 demo 位，**这就是并轨的必要性证据** |
 | E1 | 启动缝原型，`WT_DEMO_SRC` 为空 | 同步 `init`；没注入 script；真存档路径与 A 全同 |
-| E2 | 启动缝原型，`WT_DEMO_SRC = 'js/demo-host.js'` | 装载完成前 `MODES.cur` 仍是 null（竞技场没建）；恰注入一个 script；onload 后 `init` 被调且走了 `bootOverride`；预算账本照建 |
+| E2 | 启动缝原型，`WT_DEMO_SRC = 'js/demo-host.js'`（宿主是不消费纯核心名的桩） | 装载完成前 `MODES.cur` 仍是 null（竞技场没建）；恰注入一个 script；onload 后 `init` 被调且走了 `bootOverride`；预算账本照建。施工时清单扩为三项、装载器改为按清单序注入（修订记录第二批 ①）；本行读数仍是单脚本原型的 |
 | E3 | 同上，onerror | `init` 被调、进竞技场（退回正常启动） |
 | G | 三行 × 触控件纸面几何（iPad 1024×768、桌面 1920×1080） | 四行均与 ⏸📷、小键区、动作条、跳跃、摇杆区、PerfKit HUD、快捷栏零相交；`#score` 与第 1 行几何上必然相交，另论（§5.2） |
 
@@ -164,7 +166,7 @@
 | 手法 | 是什么 | 结论 | 理由 |
 |---|---|---|---|
 | A 独立入口页 | 新开一个 HTML，复制 index.html 的 DOM 与脚本清单，再追加 demo 脚本 | **否决** | ① 体验馆设计的 Q7 已否决过同款；② 第二份脚本清单（164 条）和整份菜单 DOM 必漂移，boot 冒烟只守 index.html；③ 并没有消解「接管启动」——main.js 照旧进竞技场与主菜单；④ 与票面、U9 的「带入口参数才进」不符 |
-| B 入口参数 ＋ 既有启动文件里的惰性装载缝 | index.html 上的 `?wtDemo=1`；main.js 文件尾不直接 `init()`，先异步装载宿主入口脚本 | **选定** | index.html 零 diff；无参数路径只多一次对空串的判断；加载屏天然盖住异步装载；竞技场根本不建；宿主在 `init()` 之前就位，`init()` 的全部接线原样复用 |
+| B 入口参数 ＋ 既有启动文件里的惰性装载缝 | index.html 上的 `?wtDemo=1`；main.js 文件尾不直接 `init()`，先按清单序异步装载宿主脚本（纯核心 → 记录表清单 → 入口） | **选定** | index.html 零 diff；无参数路径只多一次对空串的判断；加载屏天然盖住异步装载；竞技场根本不建；宿主在 `init()` 之前就位，`init()` 的全部接线原样复用 |
 | C 服务端改写 HTML | server.js 在请求带参数时往 HTML 里注入 script 标签 | 否决 | 只在「文件 diff 为零」的读法下才需要（§2.2） |
 | D 启动后接管 | 让游戏照常启动，宿主脚本事后装载并拆掉竞技场背景 | 否决 | 白建一次竞技场（iPad 5 上的时间与内存，未实测）；要么运行期往注册表 push 行，要么复制一份 `switchMode` 的清场序列；启动到接管之间的闪现窗口要另盖 |
 
@@ -184,8 +186,11 @@
 ```js
 /* ---------- demo 宿主入口 (T-W2, 开发专属; 票面 T-W2 要求 2) ----------
    ?wtDemo=1 才进原型 demo 宿主; 无参数 = false, 路径零变化。读法同 DEV / WT_SIZE。
-   WT_DEMO_SRC 非空时 main.js 先异步装载宿主入口脚本再启动; demo 专属文件不在 index.html。
-   WT_DEMO 同时是 js/sync.js 隔离判定 (WT_DEV_SYNC) 的一个析取项——必须先于它求值。 */
+   WT_DEMO_SRC 非空时 main.js 按清单序异步装载宿主脚本再启动(装载期求值,
+   逗号分隔; 末项 = 宿主入口, onload/onerror 挂它, 前两项是主体依赖的
+   纯核心与记录表清单, 必须先于入口求值: 经典脚本共享词法环境, 装载序即
+   依赖序; demo 专属文件不在 index.html)。WT_DEMO 同时是 js/sync.js 隔离
+   判定 (WT_DEV_SYNC) 的一个析取项——必须先于它求值。 */
 const WT_DEMO = (()=>{
   try {
     return /(?:^|[?&])wtDemo=1(?:[&#]|$)/.test((typeof location !== 'undefined' && location.search) || '');
@@ -193,7 +198,7 @@ const WT_DEMO = (()=>{
     return false;
   }
 })();
-const WT_DEMO_SRC = WT_DEMO ? 'js/demo-host.js' : '';
+const WT_DEMO_SRC = WT_DEMO ? 'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js' : '';
 ```
 
 **js/sync.js**——只改判定行，头注释补一句。
@@ -202,32 +207,54 @@ const WT_DEMO_SRC = WT_DEMO ? 'js/demo-host.js' : '';
 const WT_DEV_SYNC = WT_SIZE !== 160 || WT_DEMO; /* 非默认尺寸, 或开发专属入口(demo 宿主) */
 ```
 
-**js/main.js**——四处。
+**js/main.js**——五处：两个顶层 `let`、`init()` 开头的重入守卫两行、`init()` 里那两行启动语句进 `else`、文件尾换成按清单序注入的装载器。下面按落位依次给出（照实现原文）。
 
 ```js
-/* 「启动」小节 */
-let bootOverride = null; /* 替代启动钩子(开发专属入口用): 非空时 init() 不进竞技场背景与主菜单, 交它接管; 缺省 null = 路径与从前逐字相同 */
+/* 「替代启动钩子」(开发专属入口用, T-W2): 非空时 init() 不进竞技场背景与
+   主菜单, 交它接管 — 写面唯一合法者是 demo 宿主入口脚本(经 main.js 文件尾
+   的装载器 onload 之前的顶层赋值); 缺省 null = 路径与从前逐字相同
+   (共享词法环境跨文件写, conventions §2.1 用 let) */
+let bootOverride = null;
+let initDone = false; /* init 重入守卫: demo 清单的每个脚本失败都要退回 init,
+   而成功路径末项 onload 只该跑一次 — 无参数路径本就只调一次, 守卫零影响 */
 
 function init() {
+  if (initDone) return;
+  initDone = true;
   /* …其余不动… */
-  if (bootOverride) bootOverride(); else { switchMode('arena'); showPage('main'); } /* 缺省: 后台加载竞技场作为主菜单背景 */
+  /* 缺省: 后台加载竞技场作为主菜单背景(这两行是原有启动语句, 进 else 只换位置不换行为;
+     demo 会话由 bootOverride 接管, 不走这里) */
+  if (bootOverride) {
+    bootOverride();
+  } else {
+    switchMode('arena');
+    showPage('main');
+  }
   /* …其余不动… */
 }
 
-/* 文件尾: 原来的 init(); 换成下面这段 */
+/* ---------- 文件尾启动(T-W2 装载缝) ---------- */
 if (WT_DEMO_SRC) {
-  const s = document.createElement('script');
-  s.src = WT_DEMO_SRC;
-  s.async = false;
-  s.onload = () => init();
-  s.onerror = () => init(); /* 宿主入口装载失败 → 退回正常启动, 游戏照常可玩 */
-  document.head.appendChild(s);
+  const demoList = WT_DEMO_SRC.split(',');
+  const demoLast = demoList[demoList.length - 1];
+  for (const src of demoList) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    if (src === demoLast) {
+      /* 全部就绪才 init — 此时入口顶层已把 bootOverride 赋好(装载序即依赖序);
+         前两项的成功不触发 init(否则会在 bootOverride 就位前走正常启动) */
+      s.onload = () => init();
+    }
+    s.onerror = () => init(); /* 任一装载失败 → 退回正常启动, 游戏照常可玩 */
+    document.head.appendChild(s);
+  }
 } else {
   init();
 }
 ```
 
-无参数路径的等价性：`WT_DEMO_SRC` 是空串，所以同步 `init()`；`bootOverride` 是 null，所以进竞技场与主菜单——那两行语句原样待在 `else` 分支里。这份改法在 vm 里跑过（§1.7 的 E 段）。
+无参数路径的等价性：`WT_DEMO_SRC` 是空串，所以同步 `init()`；`bootOverride` 是 null，所以进竞技场与主菜单——那两行语句原样待在 `else` 分支里；`initDone` 守卫零影响（`init()` 本就只调一次，CP-1 时经理独立核过）。单脚本原型在 vm 里跑过（§1.7 的 E 段），清单化后的形态由 `test/demo-host.test.js` 的 T1、T2 覆盖。带参数路径上，清单里**每个**脚本的 `onerror` 都退回 `init()`、末项的 `onload` 也调 `init()`，守卫保证只启动一次。**清单序即依赖序**：往清单里加文件只能加在入口之前；入口必须保持末项（装载器只给末项挂 `onload`）。
 
 ### 2.4 文件清单与命名（平铺）
 
@@ -243,16 +270,17 @@ if (WT_DEMO_SRC) {
 | `test/demo-*.test.js` 六件 | 镜像命名 | §6 | 随宿主 |
 | `test/helpers/demo-boot.js` | 无后缀（测试装具；先例 `test/helpers/sized-world.js`） | 带参全链引导装具（§6.4） | 随宿主 |
 
-**删除边**（票面要求 10）：`js/demo-*.js`、`css/demo-host.css`、`test/demo-*.test.js`、`test/helpers/demo-boot.js`，加主线三处入口缝（`WT_DEMO` / `WT_DEMO_SRC`、判定行里的 `|| WT_DEMO`、`bootOverride` / 装载器 / `dprAdaptFrozen`），加守门测试里扩的那个文件名前缀。识别靠文件名前缀，所以 **demo 文件一律以 `demo-` 开头**。后续子票的文件第二段用子项名（`demo-ratio-…` / `demo-size-…` / `demo-lod-…`），各自的删除边就能按前缀单独执行。
+**删除边**（票面要求 10）：`js/demo-*.js`、`css/demo-host.css`、`test/demo-*.test.js`、`test/helpers/demo-boot.js`，加主线三处入口缝（`WT_DEMO` / `WT_DEMO_SRC`、判定行里的 `|| WT_DEMO`、`bootOverride` / `initDone` / 装载器 / `dprAdaptFrozen`），加守门测试里扩的那个文件名前缀。识别靠文件名前缀，所以 **demo 文件一律以 `demo-` 开头**。后续子票的文件第二段用子项名（`demo-ratio-…` / `demo-size-…` / `demo-lod-…`），各自的删除边就能按前缀单独执行。
 
 ### 2.5 访客模式的启动时序
 
 | 步 | 发生什么 | 锚 |
 |---|---|---|
-| 1 | index.html 的 defer 脚本依序执行。`js/config.js` 读到 `wtDemo=1`，得 `WT_DEMO = true`、`WT_DEMO_SRC = 'js/demo-host.js'`；`js/sync.js` 判 `WT_DEV_SYNC = true`，此后所有存档槽都落在内存表 | `WT_DEMO` · `WT_DEV_SYNC` |
-| 2 | `js/main.js` 的顶层接线照常（输入路由、pagehide 兜底、指针锁回调、错误条、心跳）；文件尾不直接 `init()`，注入宿主入口脚本。加载屏继续显示 | main.js 文件尾的装载器 |
-| 3 | `js/demo-host.js` 装载并执行：顶层只做定义，外加一句 `bootOverride = demoBoot` | `demo-host.js` 顶层 |
-| 4 | onload → `init()`：加载屏退场、PerfKit、`buildMenu()`、预算账本（走内存）→ `bootOverride()` 即 `demoBoot`：注入 `css/demo-host.css` 与子项装载清单 → 建 chrome DOM → `MODES.cur = DemoMode` → `DemoMode.init()`（`applyChrome`、`Input.setActions([])`、进空壳场）→ `AudioMixer.setMood('none')` | `demoBoot` |
+| 1 | index.html 的 defer 脚本依序执行。`js/config.js` 读到 `wtDemo=1`，得 `WT_DEMO = true`、`WT_DEMO_SRC` = 三项装载清单（纯核心 → 记录表清单 → 入口）；`js/sync.js` 判 `WT_DEV_SYNC = true`，此后所有存档槽都落在内存表 | `WT_DEMO` · `WT_DEV_SYNC` |
+| 2 | `js/main.js` 的顶层接线照常（输入路由、pagehide 兜底、指针锁回调、错误条、心跳）；文件尾不直接 `init()`，按清单序注入三个宿主脚本（每个 `async = false`，`onload` 只挂末项，每个都挂 `onerror`）。加载屏继续显示 | main.js 文件尾的装载器 |
+| 3 | `js/demo-host-core.js`、`js/demo-record-registry.js`、`js/demo-host.js` 依序装载并执行：前两件只做定义；入口顶层建登记簿单例（`DemoTiers.mk()`，所以核心必须先到）、其余只做定义，外加一句 `bootOverride = demoBoot` | 清单序 · `demo-host.js` 顶层 |
+| 4 | 末项 onload → `init()`（先过 `initDone` 守卫）：加载屏退场、PerfKit、`buildMenu()`、预算账本（走内存）→ `bootOverride()` 即 `demoBoot`：先核 `WT_DEV_SYNC`（异常则挂一条提示并退回正常启动，见 §4.2）→ 注入 `css/demo-host.css` → 建 chrome DOM → `MODES.cur = DemoMode` → `DemoMode.init()`（`applyChrome`、`Input.setActions([])`、进空壳场）→ `AudioMixer.setMood('none')` → 按需注入子项脚本 | `demoBoot` |
+| 4′ | 任一清单脚本的 `onerror` → `init()` → 正常启动（此时 `bootOverride` 没就位）；`initDone` 保证与末项 `onload` 不重复启动 | `initDone` |
 | 5 | 子项脚本陆续装载，各自顶层调 `DemoHost.mountItem(...)`；对应的槽原位变分段；`wtItem` 命中的那个立即 `enter` | `DemoHost.mountItem` |
 | 6 | 主循环照常：`MODES.cur.update` 等钩子落进 `DemoMode` | main.js 的 `loop` |
 | 7 | 退出：`DemoHost.exit()` → `location.replace(DemoUrl.exitHref(location.href))` → 正常启动 | — |
@@ -281,7 +309,7 @@ if (WT_DEMO_SRC) {
 
 ### 2.8 CSS 的装载
 
-- `css/demo-host.css` 由 `demoBoot` 往 `document.head` 注入一个 `<link>`。index.html 不引用它，既有 css 也不含任何 `demo-` 类名——两条都由守门测试钉住（§6.4）。
+- `css/demo-host.css` 由 `demoBoot` 往 `document.head` 注入一个 `<link>`。index.html 不引用它，既有 css 也不含任何 `demo-` 类名——例外只有 css/focus.css 里先于本票存在的 flanker 类名 `demo-ok`（精确豁免，见 §6.2 的 Z4）。两条都由守门测试钉住（§6.5）。
 - 注入发生在 `init()` 之内，chrome DOM 建在它之后。样式表到达前的空档落在加载屏的淡出期间（推断；W2-06 核有没有无样式闪现）。
 - lint 命令扫 `css/**/*.css`，它照常受 Stylelint。
 
@@ -304,7 +332,7 @@ if (WT_DEMO_SRC) {
 | 记录表列头 | `DEMO_RECORD_COLUMNS` 等 | 纯数据（`js/demo-record-registry.js`） | 走查记录表、量测记录表 PERF、拍板记录表的列头与列序 |
 
 依赖方向**单向**：`js/demo-*.js` 可以读主线；主线永不出现 `js/demo-*.js` 里的任何顶层名。主线对 demo 的全部认知是三个入口缝：
-`js/config.js` 的 `WT_DEMO` / `WT_DEMO_SRC`、`js/sync.js` 判定行里的 `WT_DEMO`、`js/main.js` 的 `bootOverride` 与 `dprAdaptFrozen`。
+`js/config.js` 的 `WT_DEMO` / `WT_DEMO_SRC`、`js/sync.js` 判定行里的 `WT_DEMO`、`js/main.js` 的 `bootOverride`、`initDone` 与 `dprAdaptFrozen`。
 
 ### 3.2 档位提供方（provider）
 
@@ -314,7 +342,7 @@ if (WT_DEMO_SRC) {
   baseline: 'now',                         // 基线档；必属 tiers。非主变量时槽停在这里（G10）
   protocol: 'instant' | 'reload',          // 切换协议两型
   apply(tierId): void | Promise,           // 让子项处于 tierId 档；幂等（见 3.5 即时型 / 重载型两条时序）
-  readTier(): tierId | null,               // 可选。装载期如何得知当前档；缺省 = 读该槽的入口参数。null = 不在清单
+  readTier(): tierId | null,               // 可选。当前档的另一个真源（子项自带档位状态时才给）；缺省 = 读该槽的入口参数，叠上宿主会话内的即时型覆盖（§3.5）。null = 不在清单
   note(tierId): string,                    // 可选。「当前档一句话」（第 2 行）的文案
   captureState(): string | null,           // 可选。重载型：跨重载要带走的子项私有状态（如自由机位）；缺省 null
   restoreState(s): void,                   // 可选。与上成对；有 captureState 就必须有它
@@ -357,7 +385,7 @@ if (WT_DEMO_SRC) {
 | `{kind: 'instant', from, to}` | 该子项是当前主变量，且提供方是即时型 | 冻结仿真 → `apply(to)` → 完成后解冻；高亮与第 2 行随 `to` 更新 |
 | `{kind: 'reload', next}` | 提供方是重载型；**或**点的槽属于另一个子项（跨子项，不论它自己是什么型） | 携带状态重载（见下） |
 
-**即时型**：不重载，视口整体换成目标档，相机位姿与人物站位不变。宿主负责的事只有三件——切换期间仿真冻结、超过 1 秒才出「切换中…」、失败回滚。
+**即时型**：不重载，视口整体换成目标档，相机位姿与人物站位不变。宿主负责的事只有三件——切换期间仿真冻结、超过 1 秒才出「切换中…」、失败回滚。即时型不改 URL，所以切换后的当前档由宿主在**会话内**跟踪（槽 → 档的覆盖面）；判档与渲染统一走「入口参数叠会话内覆盖」这一个参数面，`plan` 吃到的也是它。之后若发生重载型切换，这份覆盖随参数一并写进 URL。URL 没给值的已接入槽停在基线档（G10）——渲染与 `requestTier` 同一语义，保证即时型的 `from` 与失败回滚的 `from` 都是真实档而不是空串。
 子项负责内容原位替换。「构图不变、无残影」是子项的验收，宿主只保证不给它添乱。
 
 **重载型**：带着所选档重载。时序：
@@ -423,9 +451,10 @@ index.html?wtDemo=1[&wtItem=<slot>][&wtRound=judge|perf][&wtSize=<n>][&wtRatio=<
 |---|---|---|
 | `wtDemo` | 入口参数 | demo 入口，值恒 `1` |
 | `WT_DEMO` | js/config.js | 入口旗标（防御式读取，`DEV` 同款）；无参数为 `false` |
-| `WT_DEMO_SRC` | js/config.js | 宿主入口脚本路径：`WT_DEMO ? 'js/demo-host.js' : ''` |
+| `WT_DEMO_SRC` | js/config.js | 宿主脚本装载清单（逗号分隔，序 = 依赖序，末项 = 入口）：`WT_DEMO ? 'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js' : ''`。清单语义仍收在单一常量内（参数读取单一出口不变） |
 | `WT_DEV_SYNC` / `WT_DEV_STORE` | js/sync.js | 隔离判定 / 内存存档表。T-W1c 立；本票只改判定行（§4） |
 | `bootOverride` | js/main.js | 替代启动钩子。`let`，缺省 `null` = 竞技场背景 ＋ 主菜单，路径与从前逐字相同 |
+| `initDone` | js/main.js | `init()` 的重入守卫。`let`，缺省 `false`；清单里每个脚本的 `onerror` 都退回 `init()`、末项 `onload` 也调 `init()`，守卫保证只启动一次。无参数路径零影响 |
 | `dprAdaptFrozen` | js/main.js | DPR 自适应冻结闸。`let`，缺省 `false` |
 | `wtItem` `wtRound` `wtRatio` `wtLod` `wtPose` `wtState` `wtSelftest` | 入口参数 | §3.6；`wtSelftest` 是临时的，见 §3.8，W2-07 删 |
 | `DEMO_SLOTS` | js/demo-host-core.js | 三槽家族常量 `{id, label, param}` |
@@ -468,7 +497,7 @@ demo 会话里仍然会发生、但**不属于**存档触点的三件事（如�
 
 这三件在退回项 ⑨ 的口径下不计入「真实存档」。
 
-宿主侧另有一道「响亮失败」：`demoBoot` 开头核 `WT_DEV_SYNC === true`，不成立就**拒绝进入**——状态行报红、不建 chrome、不进任何子项。它挡不住装载期已经发出的 `/id`（`SyncDB.init()` 在 `js/sync.js` 装载期就跑，宿主脚本到的时候早发完了），所以它不是防线，只是让「判定行被人改坏」在第一屏就可见。真正的防线是 §4.6 的两会话钉测。
+宿主侧另有一道「响亮失败」：`demoBoot` 开头核 `WT_DEV_SYNC === true`，不成立就**拒绝进入并退回正常启动**——页面挂一条提示 `#demoBlocked`、不建 chrome、不进任何子项，然后走 `switchMode('arena')` ＋ `showPage('main')`，与无参数启动相同（不退回会落一个没有模式的空页）。它挡不住装载期已经发出的 `/id`（`SyncDB.init()` 在 `js/sync.js` 装载期就跑，宿主脚本到的时候早发完了），所以它不是防线，只是给「判定行被人改坏」留一条痕迹。真正的防线是 §4.6 的两会话钉测。**遗留一处（建议 W2-03 顺手修）**：失败分支在注入样式表之前就返回，而 `#demoBlocked` 的样式规则住在 `css/demo-host.css`——正常启动后主菜单遮罩盖在最上，这条提示在真机上多半看不见（推断，未实机；vm 测试只断言节点存在）。修法二选一：把样式表注入提到判定核之前，或给提示条写内联样式；并补一条断言。
 
 ### 4.3 `SYNC_KEYS` 的三个直调注册键（证据写实）
 
@@ -556,7 +585,7 @@ W2-02 起必须有 W1c-01：没有 `WT_DEV_SYNC` 可改，就得把 W1c-01 的 s
 |---|---|---|---|
 | §7.5 G1 档位条 | 顶部居中一行；槽序 = 尺寸 / 比例 / 远处简化；每槽一个分段控件；未接入的槽整槽「未接入」（虚线框、灰字、不可点）；当前档高亮；点分段 = 发起切换协议 | 槽序与槽名是 `js/demo-host-core.js` 的 `DEMO_SLOTS`；`js/demo-host.js` 按序渲染 `.demo-row.demo-tiers`，每槽一个 `.demo-slot[data-slot]`，段是 `button.demo-seg[data-tier]`，占位态加 `.demo-slot-off` 并 `disabled`，当前档加 `.demo-seg-cur`；点按走 `DemoHost.requestTier` | 新 DOM ＋ CSS |
 | §7.5 G2 切换协议 | 两型；无论哪型，切换前后观察机位与人物站位不变；重载型由宿主记住并恢复 | `DemoTiers.plan` 判型；重载型靠 `wtPose` ＋ `wtState`（§3.5） | 逻辑，不在 css |
-| §7.5 G3 机位书签条 | 横排、当前站高亮；点书签观察机位与人物站位一起就位 | `.demo-row.demo-bookmarks` 内 `button.demo-bm[data-bm]`，当前站加 `.demo-bm-cur`；就位机制归子项（`bookmarks[].apply`） | 新 DOM ＋ CSS |
+| §7.5 G3 机位书签条 | 横排、当前站高亮；点书签观察机位与人物站位一起就位 | `.demo-row.demo-bookmarks` 内 `button.demo-bm[data-bm]`，当前站加 `.demo-bm-cur`；就位机制归子项（`bookmarks[].apply`） | 新 DOM ＋ CSS（DOM 与类切换归 W2-04；`.demo-bm-cur` 的样式规则归 W2-05b） |
 | §7.5 G4 走查记录表列头 | 列头与列序见 §8.5；「专用读数 ① / ②」两列是各子项的扩展位 | `js/demo-record-registry.js`；两列的列头取自 `item.columns`；导出在面板里（§5.5） | 纯数据 |
 | §7.5 G5 参数槽与工作假设写法 | 〔槽:槽名〕指向表 SLOT，〔WA-n〕指向表 WA；demo 自定的量用 `DEMO_` 前缀 | 宿主自己的槽全部 `DEMO_` 前缀，清单在 `js/demo-host.js` 头注释（见本节末）；工作假设由 T-W2 验收记录列出，请设计线并入表 WA | 写法约定 |
 | §7.5 G6 两轮制 | 判读轮锁 DPR、量测轮解锁自适应并常驻 PerfKit；宿主提供开关 | `DemoHost.setRound` ＋ `js/main.js` 的 `dprAdaptFrozen`；PerfKit 常驻是另一个开关（§5.4） | 新 DOM ＋ 动 main.js 一行 |
@@ -616,11 +645,12 @@ W2-02 起必须有 W1c-01：没有 `WT_DEV_SYNC` 可改，就得把 W1c-01 的 s
 
 | 文件 | 改动 | 卡 | 理由 | 无参数路径 |
 |---|---|---|---|---|
-| `js/config.js` | 新增 `WT_DEMO`、`WT_DEMO_SRC` | W2-02 | 入口旗标的单一出口（`DEV` 先例）；`js/sync.js` 在装载期就要读它 | 求值为 `false` 与空串，无副作用 |
+| `js/config.js` | 新增 `WT_DEMO`、`WT_DEMO_SRC`（后者是逗号分隔的装载清单） | W2-02 | 入口旗标的单一出口（`DEV` 先例）；`js/sync.js` 在装载期就要读它 | 求值为 `false` 与空串，无副作用 |
 | `js/sync.js` | 判定行加一个析取项；头注释补一句 | W2-02 | 并入单一判定面（§4.2） | `WT_SIZE !== 160 \|\| false`，与原式等价 |
-| `js/main.js` | 新增 `bootOverride`；`init()` 里的两行启动语句进 `else` 分支；文件尾换成装载器 | W2-02 | 唯一能在自己调 `init()` 之前插入异步装载的位置（§2.1） | 同步 `init()`，那两行原样执行 |
+| `js/main.js` | 新增 `bootOverride` 与 `initDone`；`init()` 开头两行重入守卫、里面的两行启动语句进 `else` 分支；文件尾换成按清单序注入的装载器 | W2-02 | 唯一能在自己调 `init()` 之前插入异步装载的位置（§2.1）；清单里每个脚本失败都要退回 `init()`，所以要有重入守卫 | 同步 `init()`，那两行原样执行；守卫零影响 |
 | `js/main.js` | 新增 `dprAdaptFrozen`；`adaptDpr()` 加一行早退 | W2-05 | DPR 自适应的施加点在这里，不在 js/quality-core.js（V5） | 缺省 `false` |
 | `test/conventions.test.js` | 玩家六绑定守门的扫描面加一个文件名前缀 | W2-00 | demo 文件不在 `js/modes/`；规则同源，不另抄一份正则 | 既有断言面不变 |
+| `test/helpers/fake-dom.js` | `mkEl` 新增 `childNodes` 只读访问器（与 `children` 同源同视图） | W2-02 | 装具缺面按 MDN 补（docs/conventions.md §7.2、§7.5）；`js/button-icons.js` 的既有遍历消费 `childNodes`。面收敛在单一来源，不在测试里另造 | 不是运行时文件；无参数路径无关 |
 | 票面 T-W2 节票尾 | 硬闸自检留痕、删除边 | W2-07 | 验收要求 | — |
 
 **零改动**：index.html、css/style.css、css/touch.css、`js/mode-registry.js`、`js/world.js`、`js/input.js`、`js/mode-kit.js`、`js/perf-kit.js`、`js/quality-core.js`、`js/camera-rig.js`、server.js、test/boot.test.js、test/world-rings.test.js。
@@ -662,7 +692,7 @@ W2-02 起必须有 W1c-01：没有 `WT_DEV_SYNC` 可改，就得把 W1c-01 的 s
 |---|---|---|---|---|---|
 | R1 | 桌面「Esc = 光标态」依赖浏览器的指针锁退出与 `pointerlockchange` 的时序；Chrome / Edge / Safari 桌面是否一致，未实机 | 推断 | W2-03 | vm 里直接调 `Input.onLockChange(false / true)`，断言 `#overlay` 被藏回、面板开合、`MODES.cur` 不变 | 桌面浏览器真实按 Esc、点画布、按 B 各走一遍（施工 agent 在开发机上能做） |
 | R2 | 触屏上点 chrome 会不会串进画布手势（`#touchUI` 铺满视口但自身 `pointer-events: none`，chrome 在它上方） | 推断 | W2-03 | 无，需要真实指针事件 | iPad 实机点档位条、书签、⏸、📷 各若干次，看视角有没有被带动 |
-| R3 | 样式表与子项脚本是运行期注入的：到达前的无样式空档；Safari 对动态 `<script async=false>` 是否保序 | 推断 | W2-02 | 无 | iPad 实机看进入的瞬间有没有无样式的档位条闪现 |
+| R3 | 样式表与宿主的三个脚本、子项脚本都是运行期注入的：到达前的无样式空档；旧 Safari 对动态 `<script async=false>` 是否保序——清单化之后，宿主自身的「纯核心先于入口」也押在这条上 | 推断 | W2-02 | 无（vm 里是按清单序手动执行，证不了保序） | iPad 实机看宿主能否正常进入、进入的瞬间有没有无样式的档位条闪现 |
 | R4 | demo 的桌面指针锁要不要在 docs/conventions.md §6 登记偏离 | 待评审确认 | 评审 | — | — |
 | R5 | 三条全宽错误条（`#netDead`、`#glLostBar`、`#runtimeErr`，z 更高）出现时会盖住三行 | 已知，不处理 | — | — | — |
 | R6 | 「切换中…」的 1 秒阈值要到真实子项（T-W2a 起）才可能触发 | 不在本票验收 | — | — | — |
@@ -713,7 +743,7 @@ W2-02 起必须有 W1c-01：没有 `WT_DEV_SYNC` 可改，就得把 W1c-01 的 s
 | Z1 | index.html 默认装载序不含任何 demo 文件 | 解析 `<script src>` 清单，文件名以 `demo-` 开头的条目数 = 0。按**文件名**判、不按目录——平铺与子目录两种落位都拦 | 合成一份在 `js/main.js` 之前插了 `<script src="js/demo-host.js" defer>` 的 HTML，同一个解析函数报出恰 1 条 |
 | Z2 | 主线零引用 demo 顶层名 | 两句话：① demo 文件的每个顶层声明以 `demo` 开头（§3.9 的前缀规则）；② 这些名字在主线源文本里按整词零命中。主线 = index.html、`js/` 下文件名不以 `demo-` 开头的全部文件、css、server.js。名单从 demo 源文件**自动派生**，不手抄 | 合成一份含 `DemoHost` 的主线源串，断言函数必红 |
 | Z3 | 主线零 demo 路径引用 | 主线源文本里形如 `…demo-….js` / `…demo-….css` 的路径字面量，除 `js/config.js` 的 `WT_DEMO_SRC` 定义行外为零。W2-02 之前连那一行也没有，所以是全零 | 合成一份含 `js/demo-host.js` 字面量的源串必红 |
-| Z4 | CSS 隔离 | index.html 零引用 `css/demo-host.css`；既有 css（`css/style.css`、`css/touch.css`）零 `demo-` 类名、零 `#demo` id | 合成一条含 `.demo-row` 的 css 必红 |
+| Z4 | CSS 隔离 | index.html 零引用 `css/demo-host.css`；**既有 css**（`css/` 下文件名不以 `demo-` 开头的全部文件——demo 家族样式只住 `css/demo-*.css`，由宿主启动注入）零 `demo-` 类名、零 `#demo` id。**精确豁免一个名**：css/focus.css 的 flanker 类名 `demo-ok`（「演示通过」语义，先于本票存在，与本票无关） | 合成一条含 `.demo-row` 的 css 必红；豁免名单内的 `demo-ok` 不红；**哨兵**钉死豁免表有且只有 `demo-ok`（表被清空会误伤既有代码，被扩滥会放走 demo 类名） |
 | Z5 | 键扫（不变量 I10） | `js/demo-*.js` 源文本（含注释）零 `localStorage` / `sessionStorage` / `indexedDB` / `document.cookie` / `fetch(`。体验馆同款口径 | 对一段含 `localStorage` 的合成源串必红 |
 
 W2-00 时 demo 文件还不存在：Z2 的名单为空、Z5 的文件集为空，两条断言空转，但自证子测试照样证明断言函数有牙——文件一出现就开始真拦。
@@ -722,8 +752,8 @@ W2-00 时 demo 文件还不存在：Z2 的名单为空、Z5 的文件集为空�
 
 | # | 测什么 | 断言（改后为真） | 文件 | 卡 | 改前的红因 |
 |---|---|---|---|---|---|
-| T1 | 进入 | `?wtDemo=1` 装到 `js/main.js`：注入恰一个 `<script>`、`src = js/demo-host.js`、`async = false`；此刻 `MODES.cur` 是 null（竞技场没建）。**对照组**（同装具、无参数）：零注入、`init()` 同步跑完、`MODES.cur.id === 'arena'` | `test/demo-host.test.js` | W2-02 | **真断言红**：注入数 0 ≠ 1 |
-| T2 | 接管与退回 | 装具代浏览器执行 `js/demo-host.js` 后 `typeof bootOverride === 'function'`；触发 `onload` → `init()` → `MODES.cur.id === 'demo'`；`switchMode` 零调用（竞技场不是「建了再被盖掉」）；`#overlay` 与 `#score` 的 display 为 `none`；`Input.setActions` 收到 `[]`。另起一个上下文触发 `onerror` → `init()` 被调、`MODES.cur.id === 'arena'`（退回正常启动） | 同上 | W2-02 | 装具炸（文件还不存在），如实标 |
+| T1 | 进入 | `?wtDemo=1` 装到 `js/main.js`：注入恰三个 `<script>`，`src` 序 = 清单序（纯核心 → 记录表清单 → 入口），每个 `async = false`，`onload` 只挂末项、每个都挂 `onerror`；此刻 `MODES.cur` 是 null（竞技场没建）。**对照组**（同装具、无参数）：零注入、`init()` 同步跑完、`MODES.cur.id === 'arena'` | `test/demo-host.test.js` | W2-02 | **真断言红**：注入数 0 ≠ 3 |
+| T2 | 接管与退回 | 装具代浏览器按清单序执行三个脚本后 `typeof bootOverride === 'function'`；触发 `onload` → `init()` → `MODES.cur.id === 'demo'`；`switchMode` 零调用（竞技场不是「建了再被盖掉」）；`#overlay` 与 `#score` 的 display 为 `none`；`Input.setActions` 收到 `[]`。另起一个上下文触发任一清单项的 `onerror` → `init()` 被调且只跑一次（`initDone`）、`MODES.cur.id === 'arena'`（退回正常启动）；判定面异常（如删掉判定行的析取项）→ `#demoBlocked` 出现、`switchMode('arena')` 被调、`MODES.cur.id === 'arena'`、零 chrome（响亮失败退回，§4.2） | 同上 | W2-02 | 装具炸（文件还不存在），如实标 |
 | T3 | 隔离 | 两会话逐字节钉测（§4.6 第一形态） | `test/demo-host-isolation.test.js` | W2-02 | **真断言红**：第一条断言不依赖宿主（装载到 `js/main.js` 就看 fetch 记录），改前 `/id` 被请求 |
 | T4 | 三槽占位 | `#demoChrome` 下 `[data-slot]` 恰 3 个、序 = `size, ratio, lod`；每槽文案含「未接入」、按钮全部 `disabled`、带 `.demo-slot-off` | `test/demo-host.test.js` | W2-02 | 先 `assert.ok(root)` → AssertionError |
 | T5 | 注册可切 | 内联自测提供方经真实装配：`registerProvider` 后该槽段数 = `tiers.length`、不再 disabled（I2）；即时型 `requestTier` → `apply` 的实参序列、`.demo-seg-cur` 跟着走、第 2 行文案变；重载型 → `location.replace` 收到的 URL 解析回 `wtItem` / `wtLod` / `wtPose`，未知参数字节不变（I5）；拿该 URL 新开一个 vm → 落到所选档、站位恢复（I6）；`apply` 抛错 → 状态行「切换失败」、高亮回滚（I8）；切换中再请求 → `busy`（I7）；`exit()` → URL 零 `wt*`（含 `wtSize`）、其余参数原样 | 同上 | W2-02，W2-04 加厚 | 先 `assert.equal(typeof DemoHost, 'object')` → AssertionError |
@@ -740,7 +770,7 @@ W2-00 时 demo 文件还不存在：Z2 的名单为空、Z5 的文件集为空�
 
 ### 6.4 带参全链引导装具（`test/helpers/demo-boot.js`，W2-02 立）
 
-蓝本是 test/boot.test.js：按 index.html 真实顺序在共享 vm 里装载（`lib/` 除外）。带参引导要多给四样，每一样都是实踩过的坑：
+蓝本是 test/boot.test.js：按 index.html 真实顺序在共享 vm 里装载（`lib/` 除外）。带参引导要多给几样，每一样都是实踩过的坑：
 
 | 多给什么 | 为什么 |
 |---|---|
@@ -748,18 +778,19 @@ W2-00 时 demo 文件还不存在：Z2 的名单为空、Z5 的文件集为空�
 | `document.createElement`：对 `script` 与 `link` 返回可触发的 mkEl（记 `src` / `href`，测试手动调 `onload` / `onerror`）；其余标签一律回落 mkEl；`getElementById` 按 id 记忆、稳定返回同一个 mkEl | 探针侧踩过：对所有标签都返回记录对象会破坏 canvas 桩；同一个 script 元素被记了两次 |
 | `fetch` 录制型：`/id` 回固定测试设备 id、`/progress…` 回空进度、`/ping` 回正常 | 会话一（无参数）要能走到 `SyncDB.ready`，否则没有「前」可比 |
 | `setInterval` 等定时器桩成空转；sandbox 没有 `AbortController` 时 fetch 桩不依赖它 | 全链装载留有 10 秒心跳定时器，Node 进程尾会因此抛未捕获异常 |
+| canvas 桩（`getContext` / `toDataURL`）与 `document.querySelector(All)` 的空结果面 | `js/world.js` 的天体纹理走 `canvas.getContext('2d')`、世界纹理打包要读回数据；button-icons 等模块在初始化路径消费 `querySelector(All)`——都是全链既有代码的消费面 |
 
 另外四条：
 
 - localStorage 由调用方传入内存对象——隔离钉测把**同一个对象**交给两个 vm。
 - 假元素一律取 test/helpers/fake-dom.js 的 `mkEl`（docs/conventions.md §7.2）；helper 里不定义任何元素工厂，函数名也避开守门的 `fakeEl` / `mkEl` / `mkFakeEl`。建节点只用 createElement / appendChild / textContent / classList / setAttribute——fake-dom 的 `innerHTML` 赋值只清不建。
 - vm 域产物先 JSON 往返摊平再 `deepStrictEqual`（§7.1 第 1 条）。装配文件一律在 vm 里装载，所以 THREE / document 的桩挂 vm ctx 即可；纯核心两件在宿主域 `require`（文件尾带 `module.exports` 守卫，仓内 `-core` 的既有做法），零 THREE · 零 DOM，不需要桩。
-- 「脚本什么时候到」由测试显式推进：装到 `js/main.js` → 看注入记录 → 执行 `js/demo-host.js` → 触发 `onload`。浏览器里的异步到达在 vm 里是一句调用。
+- 「脚本什么时候到」由测试显式推进：装到 `js/main.js` → 看注入记录（恰三条，序 = 清单序）→ 依序执行三个脚本 → 触发末项的 `onload`。浏览器里的异步到达与保序在 vm 里是几句调用，证不了保序（§5.7 的 R3）。
 
 ### 6.5 CSS 的守门
 
 - `css/demo-host.css` **只**由 `demoBoot` 注入：vm 里断言 `createElement('link')` 恰一次、`rel = stylesheet`、`href = css/demo-host.css`、挂在 head；无参数会话零 `link` 注入。
-- index.html 零引用、既有 css 零 `demo-` 类名——§6.2 的 Z3、Z4。
+- index.html 零引用、既有 css 零 `demo-` 类名（精确豁免 `demo-ok`）——§6.2 的 Z3、Z4。
 
 ### 6.6 几何锁怎么读数
 
@@ -796,12 +827,13 @@ W2-00 时 demo 文件还不存在：Z2 的名单为空、Z5 的文件集为空�
 |---|---|---|---|---|
 | **W2-00 基线锁与守门面** | 先把本票承诺「不变」的东西锁住：装载序零 demo、主线零引用 `js/demo-*.js` 顶层名、玩家六绑定守门面扩到 `js/demo-*.js`；T14 与 index.html 的基线哈希记入验收记录 | 新 `test/demo-entry.test.js`；`test/conventions.test.js`（既有六绑定断言的扫描面加一个文件名前缀 `demo-`，判据不动） | 绿 → 绿（零变化锁；内嵌「合成一份含 demo 路径的清单必被拦」的有牙自证） | — |
 | **W2-01 契约纯核心** | `DemoTiers`（登记簿 ＋ `plan` 三型 ＋ G10 归一）、`DemoUrl`、三张表的列头清单；全部纯逻辑，不进浏览器 | 新 `js/demo-host-core.js`、`js/demo-record-registry.js` 及同名 `test/*.test.js` | 红 → 绿。新接口缺席的红因是 `require` 抛 MODULE_NOT_FOUND，属**装具炸**；转绿后每条行为断言用变异自证（改一处分支必红），那些红是 AssertionError | W2-00 |
-| **W2-02 子弹（原子卡）** | `?wtDemo=1` → 装载宿主 → 接管启动 → 空壳场 ＋ 档位条三槽「未接入」→ 隔离生效 → 挂自测提供方 → 槽变分段 → 即时型原地切、重载型带档重载 → 退出回游戏 | `js/config.js`（`WT_DEMO` `WT_DEMO_SRC`）· `js/sync.js`（判定行）· `js/main.js`（`bootOverride` ＋ 装载器）· 新 `js/demo-host.js`、`js/demo-selftest-item.js`（临时）、`css/demo-host.css`（最小）· 新 `test/demo-host.test.js`、`test/demo-host-isolation.test.js` | 红 → 绿。行为红可写成**真断言红**：带参后 `/id` 仍被请求、未注入脚本、`MODES.cur` 仍是 `arena` | W2-01 ＋ **W1c-01 在基线上** |
+| **W2-02 子弹（原子卡）** | `?wtDemo=1` → 装载宿主 → 接管启动 → 空壳场 ＋ 档位条三槽「未接入」→ 隔离生效 → 挂自测提供方 → 槽变分段 → 即时型原地切、重载型带档重载 → 退出回游戏 | `js/config.js`（`WT_DEMO` `WT_DEMO_SRC`）· `js/sync.js`（判定行）· `js/main.js`（`bootOverride` ＋ `initDone` ＋ 按清单序注入的装载器）· 新 `js/demo-host.js`、`js/demo-selftest-item.js`（临时）、`css/demo-host.css`（最小）· 新 `test/demo-host.test.js`、`test/demo-host-isolation.test.js` | 红 → 绿。行为红可写成**真断言红**：带参后 `/id` 仍被请求、未注入脚本、`MODES.cur` 仍是 `arena` | W2-01 ＋ **W1c-01 在基线上** |
 | **W2-03 chrome 落位** | 三行按 U9 §7.7（尺寸、视觉语言、占位态、按下态）；桌面与触屏两种输入姿态；暂停面板；DOM 焦点序；`[` `]`；`score: 'none'`；三行几何零重叠锁 | `css/demo-host.css` · `js/demo-host.js` · 新 `test/demo-host-chrome.test.js` | 红 → 绿（先断言节点存在再操作，保持 AssertionError） | W2-02 |
-| **W2-04 切换协议完备** | 书签条（当前站高亮、点按就位）；即时型的冻结 / 「切换中…」/ 失败回滚；重载型的 `wtPose` 往返与越界不恢复；跨子项重载；G10 归一 | `js/demo-host.js` · 必要时 `js/demo-host-core.js` · `test/demo-host.test.js` 扩 | 红 → 绿（AssertionError） | W2-02 |
+| **W2-04 切换协议完备** | 书签条（当前站高亮的类切换、点按就位；样式规则归 W2-05b）；即时型的冻结 / 「切换中…」/ 失败回滚；重载型的 `wtPose` 往返与越界不恢复；跨子项重载；G10 归一 | `js/demo-host.js` · 必要时 `js/demo-host-core.js` · `test/demo-host.test.js` 扩 | 红 → 绿（AssertionError） | W2-02 |
 | **W2-05 两轮制与量测面** | 轮次开关（重载型）↔ DPR 冻结闸；PerfKit 常驻开关；量测轮显示建场时长（进场与每次切档）；左下 HUD 区零占用；记录表 CSV 模板导出 | `js/main.js`（`dprAdaptFrozen` 与 `adaptDpr` 里一行早退）· `js/demo-host.js` · `css/demo-host.css` · 测试扩 | 红 → 绿 | W2-03、W2-04 |
-| **W2-06 双端手玩与 iPad 5 走通（人腿）** | 桌面与 iPad 5 各走一遍：进入、三行可见、不压触控件、⏸ 面板、退出后存档键逐字节不变（镜像文件哈希核对） | 无代码。留痕：`.scratch/world-tuning-eng/tw2-acceptance.md` 的「iPad 5 走通」节（日期与访问方式，不写局域网地址）；执行人由经理报 scrum-master 安排，施工 agent 不代写「已验」（§11.5） | 手玩项，不阻塞 W2-07 之外的卡 | W2-03（量测轮部分另需 W2-05） |
-| **W2-07 撤除与收口（原子卡）** | 删自测脚本与装载清单那一行；回到三槽「未接入」；票尾留痕（硬闸自检的 U9 版本与提交号、删除边）；全量 test ＋ lint | 删 `js/demo-selftest-item.js`；`js/demo-host.js` 清单一行；票面 T-W2 节票尾 | 绿 → 绿（同一批断言在撤除前后都绿） | W2-04、W2-05、W2-06 |
+| **W2-05b 书签当前站高亮的样式（补漏）** | 补 `.demo-bm-cur` 的样式规则。W2-04 落了类切换（点书签把 `.demo-bm-cur` 迁到它身上），但「当前站高亮」的样式原先没有任何卡认领——`css/demo-host.css` 里只有档位条的 `.demo-seg-cur`，书签换了类看不出变化。U9 §7.5 G3「横排、当前站高亮」是 T-W2a 八枚书签可读的前提。编号是工作号，以 T-W2 主所定为准 | `css/demo-host.css` · `test/demo-host-chrome.test.js` 扩一条 | 红 → 绿（先断言 `.demo-bm-cur` 规则存在、取值与档位条选中段同一值族；解析器解析不出即 `assert.fail(AssertionError)`，不静默回退） | W2-03、W2-04 |
+| **W2-06 双端手玩与 iPad 5 走通（人腿）** | 桌面与 iPad 5 各走一遍：进入、三行可见、不压触控件、⏸ 面板、退出后存档键逐字节不变（镜像文件哈希核对） | 无代码。留痕：`.scratch/world-tuning-eng/tw2-acceptance.md` 的「iPad 5 走通」节（日期与访问方式，不写局域网地址）；执行人由经理报 scrum-master 安排，施工 agent 不代写「已验」（§11.5） | 手玩项，不阻塞 W2-07 之外的卡 | W2-03（量测轮部分另需 W2-05；书签当前站高亮的样式另需 W2-05b） |
+| **W2-07 撤除与收口（原子卡）** | 删自测脚本与装载清单那一行；回到三槽「未接入」；票尾留痕（硬闸自检的 U9 版本与提交号、删除边）；全量 test ＋ lint | 删 `js/demo-selftest-item.js`；`js/demo-host.js` 清单一行；票面 T-W2 节票尾 | 绿 → 绿（同一批断言在撤除前后都绿） | W2-04、W2-05、W2-05b、W2-06 |
 
 **原子卡**：W2-02（入口与隔离不可分。入口先落、隔离后落，中间哪怕一个提交，带参数进一次就是把服务端镜像写进 localStorage——与 W1c-01 同款原子理由）；
 W2-07（删文件与清清单行不可分，留半行就是页面装载错）。
@@ -812,7 +844,7 @@ W2-07（删文件与清清单行不可分，留半行就是页面装载错）。
 - **CP-1，W2-02 之后**（最重要）：经理独立跑 `node --test test/demo-host.test.js test/demo-host-isolation.test.js`，并在浏览器开 `?wtDemo=1` 与 `?wtDemo=1&wtSelftest=1` 各看一次；
   同时核三件事——`git diff --stat` 里 index.html、`js/mode-registry.js`、`js/world.js`、`css/style.css`、`css/touch.css`、`test/world-rings.test.js` 均为空；
   `js/main.js` / `js/config.js` / `js/sync.js` 的 diff 只落在 §2.3 列出的行；无参数打开游戏与改前无差。
-- **CP-2，W2-05 之后**：功能面齐，放人去做 W2-06 之前过一遍；重点核两轮制开关与建场时长读数在触屏上的呈现。
+- **CP-2，W2-05b 之后**：功能面齐，放人去做 W2-06 之前过一遍；重点核两轮制开关与建场时长读数在触屏上的呈现、书签当前站高亮在两端都看得见（拿自测提供方的两枚书签点上验）。
 
 ---
 
@@ -980,7 +1012,9 @@ T-W2a 的验收写「主线默认路径 diff 为零」，没有括注——与�
 - **`js/config.js` 只加两个常量**，放 `DEV` 旗标之后，不进尺寸开关那段注释块——T-W1c 的收口卡 W1c-09 要改写那段注释，贴着就是合并冲突。
 - `WT_DEMO` 的正则要同时认「开头或 `?` / `&` 之后」与「结尾或 `&` / `#` 之前」，值只认 `1`；读取包 `typeof location` 守卫与 try/catch（`WT_SIZE` 同款）。**别用 `URLSearchParams`**——vm 上下文里没有这个全局，boot 冒烟会炸。
 - **`WT_DEMO` 必须先于 `js/sync.js` 求值。** `js/config.js` 排第 2、`js/sync.js` 在后，装载序天然满足；别把常量挪去别的文件。`js/sync.js` 的 `WT_DEV_SYNC` 是装载期求值的 `const`，`WT_DEMO` 若还没初始化，整条启动链就炸在装载期——无参数路径一起炸。
-- **`js/main.js` 三处别写错位**：`bootOverride` 是顶层 `let`（会被 `js/demo-host.js` 写）；`init()` 里只动那两行、进 `else`；文件尾装载器的 **`onerror` 必须退回 `init()`**——漏了就是宿主脚本 404 时页面停在加载屏，连正常游戏也进不去。
+- **`js/main.js` 别写错位**：`bootOverride` 与 `initDone` 都是顶层 `let`（前者会被 `js/demo-host.js` 写）；`init()` 开头是重入守卫两行，里面只动那两行、进 `else`；文件尾装载器**按清单序注入、`onload` 只挂末项、每个 `onerror` 都退回 `init()`**——漏了 `onerror` 就是宿主脚本 404 时页面停在加载屏，连正常游戏也进不去。
+- **清单序即依赖序**：`WT_DEMO_SRC` 里入口必须保持末项（装载器只给末项挂 `onload`）。新增宿主文件只能插在入口之前，而且它不能依赖排在后面的文件。
+- **清单中段失败是个静默边角**：纯核心或记录表清单 404 而入口装到了，宿主照常进入——记录表缺席要到 W2-05 的 CSV 导出才暴露。W2-05 施工时在导出处核 `typeof DEMO_RECORD_COLUMNS !== 'undefined'`，缺席就让面板里的导出按钮不可点，别让它抛 ReferenceError。
 - 动态注入的 `<script>` 要 `async = false`（宿主先于子项执行）。`onload` / `onerror` 用属性赋值——这是 HTMLScriptElement 的标准事件处理属性；写之前按 docs/conventions.md §7.5 对照 MDN 面核一遍。装具的 mkEl 有没有 `addEventListener` 面，落笔时看 test/helpers/fake-dom.js 头注释的工厂面清单。
 - **退出 URL 必须去掉全部 `wt*` 参数**，`wtSize` 也在内。它归 T-W1c，但退出 demo 时同样得带走——不带走，下一次从同一个地址打开就是跑在非默认尺寸上的孩子路径。其余参数原样保留。
 - `mountItem` 的两种顺序都得成立（§3.3）：浏览器里宿主先启动、子项后到；vm 里两种顺序都会出现。
@@ -991,7 +1025,7 @@ T-W2a 的验收写「主线默认路径 diff 为零」，没有括注——与�
 - `js/sync.js` **只改判定行那一个析取项**（加 `|| WT_DEMO`），头注释补一句。六个分支、`WT_DEV_STORE` 的定义、`init` 的旁路，一个字不动。
 - 合并冲突的固定解法：取 T-W1c 的版本，把 `|| WT_DEMO` 加回去。一行，机械。
 - **`?dev=1` 不是隔离**（dev 预算全开，存档照常写）。宿主代码里不许出现 `DEV` 判断。
-- **`SyncDB.init()` 在 `js/sync.js` 装载期就发 `/id`**，宿主脚本到的时候早发完了。所以 `demoBoot` 开头那道 `WT_DEV_SYNC` 核对不是防线，只是让「判定行被改坏」在第一屏就可见（响亮失败）。别让施工 agent 以为「宿主里再拦一次」就安全——真正守着的是两会话钉测。
+- **`SyncDB.init()` 在 `js/sync.js` 装载期就发 `/id`**，宿主脚本到的时候早发完了。所以 `demoBoot` 开头那道 `WT_DEV_SYNC` 核对不是防线，只是给「判定行被改坏」留一条痕迹并退回正常启动（响亮失败，§4.2）——提示条目前多半不可见，见 §4.2 的遗留一处。别让施工 agent 以为「宿主里再拦一次」就安全——真正守着的是两会话钉测。
 - 隔离钉测的判据三条：零 `/id` 零 `/progress`、localStorage 逐字节、写入落 `WT_DEV_STORE`。**不拿 `SYNC_KEYS.length === 0` 当判据**（全链装载下隔离开时是 3，§4.3）。
 - `WT_DEV_STORE` 会话即弃：demo 会话每次重载都从默认档起，上一档挖放的方块不带到下一档。设计如此，不是 bug，别去「修」。
 - 「真实存档键」的口径（已裁定 ⑨）：经 `SyncDB` 的全部键 ＋ 服务端镜像；音量偏好与 PerfKit 心跳不计。
@@ -1015,6 +1049,7 @@ T-W2a 的验收写「主线默认路径 diff 为零」，没有括注——与�
 - **红因分类**（docs/conventions.md §7.4）：新接口缺席 = 装具炸，如实写；行为断言必须先 `assert.ok` 再操作。回执引 `[red-cause]` 段，不手写。
 - 假 DOM 只用 `mkEl`（docs/conventions.md §7.2）；vm 产物先 JSON 往返摊平（§7.1 第 1 条）；test/ 里不许新定义元素工厂，helper 的函数名避开 `fakeEl` / `mkEl` / `mkFakeEl`。
 - **别去改 test/boot.test.js 的 sandbox 来迁就 demo 测试**——它是无参数路径的主锁，本票零改动。带参引导另立 `test/helpers/demo-boot.js`。
+- **既有 css 里有一个先于本票的 `demo-` 类名**：css/focus.css 的 flanker `demo-ok`。Z4 对它精确豁免并以哨兵钉死——别把豁免表当垃圾桶，demo 自己的类名也别再起 `demo-ok`。改 `CSS_CLASS_EXEMPT` 要连哨兵断言一起改。
 - 带参引导装具的四个坑（§6.4）：`createElement` 只对 `script` / `link` 返回记录对象、同一个 script 别记两次、心跳定时器要桩掉、fetch 桩别依赖 `AbortController`。
 - **键扫连注释一起扫**：demo 文件里连注释都不许出现 `localStorage` 这几个词。想说明「宿主不写存储」，写「不写任何持久存储」。
 - 几何锁的两张矩形表从 css 文本解析，解析不出就红（§6.6）。
@@ -1053,9 +1088,10 @@ T-W2a 的验收写「主线默认路径 diff 为零」，没有括注——与�
 | 符号 | 定义处 | 谁读 / 谁写 | 详见 |
 |---|---|---|---|
 | `WT_DEMO` | js/config.js | 读：js/sync.js 的判定行、js/main.js 文件尾的装载器 | §2.3、§3.9 |
-| `WT_DEMO_SRC` | js/config.js | 读：js/main.js 文件尾。主线里唯一合法的 demo 路径字面量 | §2.3、§6.2 |
+| `WT_DEMO_SRC` | js/config.js | 读：js/main.js 文件尾（按逗号拆成装载清单）。主线里唯一合法的 demo 路径字面量（三个路径在同一行） | §2.3、§6.2 |
 | `WT_DEV_SYNC` / `WT_DEV_STORE` | js/sync.js（T-W1c 立） | 读：`demoBoot` 的响亮失败核、隔离钉测。本票只给前者加一个析取项 | §4 |
 | `bootOverride` | js/main.js（`let`） | 写：`js/demo-host.js` 顶层，一次 | §2.3 |
+| `initDone` | js/main.js（`let`） | 写：只有 `init()` 自己（开头置 `true`） | §2.3 |
 | `dprAdaptFrozen` | js/main.js（`let`） | 写：`DemoHost.setRound` | §5.4 |
 | `wtDemo` `wtItem` `wtRound` `wtRatio` `wtLod` `wtPose` `wtState` `wtSelftest` | 入口参数 | 读：`DemoUrl`；写：`DemoUrl.with`。`wtSelftest` 是临时的，W2-07 删 | §3.6、§3.8 |
 | `DemoTiers`（`mk` / `register` / `plan` …） | js/demo-host-core.js | 用：`js/demo-host.js` | §3.2–§3.5 |

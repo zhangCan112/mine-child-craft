@@ -1,0 +1,184 @@
+/* demo 宿主 chrome(T-W2, 开发专属; 版式与视觉语言权威 = U9 定稿 §7.7)
+   只由宿主启动接管函数注入(无参数路径零加载); 拍板后随宿主清理或转正。
+   z-index 18: 高于触控件 14 / fade 15 / hotbar 16, 低于 #overlay 20。 */
+
+#demoChrome {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px; /* 行距 6px: 三行 y 14..66/72..94/100..146(U9 §7.7 版式表) */
+  pointer-events: none;
+}
+
+#demoChrome .demo-row {
+  pointer-events: auto;
+  max-width: min(960px, 100vw - 28px);
+  overflow-x: auto; /* 行内超宽横向滚动, 不换行不缩字(U9 §7.7 宽高比) */
+  white-space: nowrap;
+}
+
+/* 第 1 行 档位条: 高 52 与 ⏸📷 同高; 宽度预算 744(比例槽 439 + 预留槽 + 间距) */
+#demoChrome .demo-tiers {
+  display: flex;
+  gap: 12px;
+  height: 52px;
+  max-width: 744px;
+}
+
+#demoChrome .demo-slot {
+  display: flex;
+  align-items: stretch;
+}
+
+#demoChrome .demo-slot button {
+  min-width: 96px;
+  padding: 0 16px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#demoChrome .demo-slot button:active {
+  transform: translateY(1px); /* 按下态整钮下沉 1px(U9 §7.7) */
+}
+
+/* 「未接入」占位态: 虚线框、灰字、不可点(U9 §7.5 G1 / §7.7) */
+#demoChrome .demo-slot-off button {
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 22%);
+  color: rgb(255 255 255 / 55%);
+  cursor: default;
+}
+
+/* 当前档高亮: 绿底绿边(U9 §7.7 选中态) */
+#demoChrome .demo-seg-cur {
+  background: rgb(124 252 0 / 35%);
+  border-color: rgb(124 252 0 / 80%);
+}
+
+/* 第 2 行 一句话: 高 22、预算 600、字号 15(U9 §7.7 版式表) */
+#demoCaption {
+  height: 22px;
+  max-width: 600px;
+  line-height: 22px;
+  font-size: 15px;
+  color: #fff;
+  text-align: center;
+}
+
+/* 第 3 行 机位书签条: 空容器(W2-03 只留位, 书签归子项 — 蓝本 §5.1)。
+   min-width 792 = 满配预算声明(8 枚 × 92 + 间距 7 × 8, U9 §7.7), 几何锁解析它 */
+#demoChrome .demo-bookmarks {
+  display: flex;
+  gap: 8px;
+  height: 46px;
+  min-width: 792px;
+}
+
+#demoChrome .demo-bookmarks button {
+  min-width: 92px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* 当前站书签选中态: 绿底绿边, 值族与当前档高亮 .demo-seg-cur 同款
+   (W2-05b / U9 §7.5 G3「当前站高亮」+ §7.7 选中态通式, 两态之选中一态) */
+#demoChrome .demo-bookmarks button.demo-bm-cur {
+  background: rgb(124 252 0 / 35%);
+  border-color: rgb(124 252 0 / 80%);
+}
+
+/* 第 4 行挂载点 .demo-aux: 缩略条归 T-W2a(裁定 ⑥), 本版零样式零内容 */
+#demoStatus {
+  height: 22px;
+  line-height: 22px;
+  font-size: 15px;
+  color: #ffb040;
+  text-align: center;
+}
+
+/* 量测读数条(W2-05, 蓝本 §5.5): 状态行右侧的第 5 节点, 量测轮常显。
+   值族同三行通用族(黑底/白边/圆角/白字/15px), 不落左下角 PerfKit HUD 区;
+   判读轮 display none(宿主内联置)不显示 */
+#demoMeter {
+  max-width: min(600px, 100vw - 28px);
+  min-height: 22px;
+  padding: 0 14px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+/* 暂停面板: 底部居中(占快捷栏位 — demo 无快捷栏; 不落左下角 PerfKit
+   HUD 区, 不寄生 #overlay)。初始藏, 开 = flex(demoSetPanel 单一开关口) */
+#demoPanel {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+}
+
+#demoPanel .demo-panel-title {
+  font-size: 15px;
+  color: #fff;
+  text-align: center;
+}
+
+#demoPanel button {
+  min-width: 180px;
+  padding: 8px 18px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 32%);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#demoPanel button:active {
+  transform: translateY(1px); /* 按下态整钮下沉 1px(U9 §7.7 同族) */
+}
+
+/* 响亮失败(判定面被改坏时第一屏可见; 不是防线 — 见 demoBoot 注释) */
+#demoBlocked {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  padding: 10px 18px;
+  border: 2px solid rgb(255 176 64 / 60%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 60%);
+  color: #ffb040;
+  font-size: 15px;
+}

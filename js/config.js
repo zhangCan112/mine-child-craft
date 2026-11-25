@@ -91,6 +91,22 @@ const DEV = (()=>{
   }
 })();
 
+/* ---------- demo 宿主入口 (T-W2, 开发专属; 票面 T-W2 要求 2) ----------
+   ?wtDemo=1 才进原型 demo 宿主; 无参数 = false, 路径零变化。读法同 DEV / WT_SIZE。
+   WT_DEMO_SRC 非空时 main.js 按清单序异步装载宿主脚本再启动(装载期求值,
+   逗号分隔; 末项 = 宿主入口, onload/onerror 挂它, 前两项是主体依赖的
+   纯核心与记录表清单, 必须先于入口求值: 经典脚本共享词法环境, 装载序即
+   依赖序; demo 专属文件不在 index.html)。WT_DEMO 同时是 js/sync.js 隔离
+   判定 (WT_DEV_SYNC) 的一个析取项——必须先于它求值。 */
+const WT_DEMO = (()=>{
+  try {
+    return /(?:^|[?&])wtDemo=1(?:[&#]|$)/.test((typeof location !== 'undefined' && location.search) || '');
+  } catch (e) {
+    return false;
+  }
+})();
+const WT_DEMO_SRC = WT_DEMO ? 'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js' : '';
+
 const PLAYER = {
   /* hx/hz 碰撞半宽 0.3(整体 0.6): 碰撞宽 0.6 对齐《我的世界》一手
      (minecraft.wiki Player 页 hitbox; .scratch/world-tuning/mc-alignment-research.md §1.1;
