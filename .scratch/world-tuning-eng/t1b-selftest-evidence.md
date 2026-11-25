@@ -38,7 +38,7 @@ node .scratch/world-tuning-eng/t1b-gate4-check.mjs 2b0c127 fd0956d   # PO 冻结
 
 ## A.2 表 K-1「必进」格仿真（§4.4 动作脚本）— **PASS（27/27，卡住 0）**
 
-**脚本（可重跑）**：`.scratch/world-tuning-eng/t1b-k1-probe.mjs`（`node t1b-k1-probe.mjs cells`；原始输出全文 `t1b-k1-out.txt`）。**装载方式与推幅模型照 x9 诊断件复用，未另起物理**：`test/helpers/sized-world.js` 真源码装具（160²，假 DOM 经 fake-dom mkEl）→ `build('home')` 出真实出生小屋与环境 A 真门洞 A1（北门洞 x=61、z=78，1 宽 × 2 高，无门板）→ 直写 `physics` 的输入面 `touchMove`/`touchSprint`（不装载 input.js），`PLAYER.autoJump=true` 模拟触屏；推幅模型：疾跑 = m1.0+touchSprint，触屏步行 = m0.8（八成）/ m0.6（六成），推幅不调制速度（config F11）。
+**脚本（可重跑）**：`.scratch/world-tuning-eng/t1b-k1-probe.mjs`（`node t1b-k1-probe.mjs cells`；原始输出全文 `t1b-k1-out.txt`——已按 cells 模式单独重落盘；T9 台阶地标由 step 模式扫出，输出另存 `t1b-step-out.txt`）。**装载方式与推幅模型照 x9 诊断件复用，未另起物理**：`test/helpers/sized-world.js` 真源码装具（160²，假 DOM 经 fake-dom mkEl）→ `build('home')` 出真实出生小屋与环境 A 真门洞 A1（北门洞 x=61、z=78，1 宽 × 2 高，无门板）→ 直写 `physics` 的输入面 `touchMove`/`touchSprint`（不装载 input.js），`PLAYER.autoJump=true` 模拟触屏；推幅模型：疾跑 = m1.0+touchSprint，触屏步行 = m0.8（八成）/ m0.6（六成），推幅不调制速度（config F11）。
 
 **判定口径（照 §4.4 可观察判据）**：「卡住」= 碰上门框后被挡满 1.0 秒〔槽:PA_STUCK_SECONDS〕且人物未整体过门（卡门洞里出不来同算）；「过门」= 人物盒整体到门另一侧、越层时中心在门洞 x 范围内；「一次推入」= 从碰框起 1.0 秒内过门；K1-c「贴框修正成功」= 停住后补侧向、1.0 秒内滑入。秒数从**碰框**起算，走到门框的路程不计时。
 **度量口径注**：探针的 contact = 盒**进入门墙层带**的第一帧（比「被门框擦挡」宽，含穿门洞的走行时间），所以下表「墙层通过用时」（0.28–0.52 秒）比表 K-1 纸面蹭框值（擦挡时长，≤0.23 秒）口径宽——两者不矛盾；**判定只依赖「卡住 ≥1.0 秒」与「过门」两条**，全部成立。
@@ -63,7 +63,9 @@ node .scratch/world-tuning-eng/t1b-gate4-check.mjs 2b0c127 fd0956d   # PO 冻结
 
 **误跳（X26）vm 佐证**：27 格全程误跳计数 **0**（含 autoJump=true 的 11 格）——T-W8 修复并入后，门洞四周 ±9.5 格、门洞地面高度上无一次自动跳（x9 基线同位姿是每次过门误跳 1–3 次）。触屏专项 1 的真机复核仍按清单 T1–T8 做，此处只是脚本面佐证。
 
-**排障记录（如实记档）**：45° 反向抽查首跑两格 FAIL——起步点 (58.7, 81.3) 嵌在小屋西墙里（墙格 (58, 25..27, 80..82)=木板；物理判实心走 vm 的 `isSolid()`，`BLOCKS[].solid` 不是物理判据），人物嵌墙不动、从未接触门墙层（contact=无）。属**装具起步位伪影，不是门框行为**；改按诊断件屋内惯例离墙 3 格起步（斜线仍穿门心，d=3.0）后两格均过。产线代码零改动。
+**排障记录（如实记档）**：45° 反向抽查首跑两格 FAIL——起步点 (58.7, 81.3) 嵌在小屋西墙里（墙格 (58, 25..27, 80..82)=木板；物理判实心走 vm 的 `isSolid()`，`BLOCKS[].solid` 不是物理判据），人物嵌墙不动、从未接触门墙层（contact=无）。属**装具起步位伪影，不是门框行为**；改按诊断件屋内惯例离墙 3 格起步（斜线仍穿门心，d=3.0）后两格均过。顺手修掉 K1-c 行打印伪影（`stoppedF` 曾在段切换时被重置成 −1 后照印「停住@f-1」；现保留首停帧）并同步重落盘。产线代码零改动。
+
+**工件落盘史查证（评审指「out.txt 是一次 step 运行、写 0 处」——属实，成因两条）**：① **落盘机制缺陷**：早期批跑里 cells 与 step 两次运行共用了同一 `T1B_OUT` 目标文件（进程退出时各自整文件覆盖），后写覆盖先写——于是「cells 的原始输出」被 step 的内容顶掉，库里最终留下的正是 step 版（`git show 9163c6e:.scratch/world-tuning-eng/t1b-k1-out.txt` 首行 `mode=step`，已核实）；② **「0 处」成因**：那批 step 用的判实心函数是 `BLOCKS[].solid`——它不是物理判据（木板墙格在它眼里 non-solid），物理权威是 vm 的 `isSolid()`（x9 `flat()` 同款）；改用 `isSolid()` 后 step 复跑 = **561 处**（最近 (55,82)，屋西侧距门约 10.5 格——即清单 T9 的地标）。**处置**：cells 模式单独重落盘替换 `t1b-k1-out.txt`（27/27、误跳 0），step 输出另存 `t1b-step-out.txt`，两文件此后一一对应各自的模式。
 
 **脚本面结论**：门槛 1（表 K-1 必进格无卡住）在集成分支 tip `176effe` 上 **PASS**。
 

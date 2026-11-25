@@ -1,6 +1,7 @@
 /* t1b-addenda-check.mjs — T1b 追令自证:两段逐字文案补入核对(可重跑)
    --------------------------------------------------------------------------------------------
-   原文来源: engineer-manager 转存的 t1b-addenda.md(不把文案抄进本脚本)——
+   原文来源: t1b-addenda.md(需求线裁定、经理转存件的库内副本, 与 Temp 原件字节一致 hash 33372577;
+     不把文案抄进本脚本)——
      解析规则: 找「逐字文案：」标记行, 取其后第一条非空行(去首尾空白)。
      第 1 处 = 复验环境留痕句; 第 2 处 = 组织者注记(K1-b 不过的处置, 整段一行)。
    核对(需求线裁定):
@@ -15,7 +16,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ADDENDA = process.argv[2] || 'C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\t1b-addenda.md';
+const ADDENDA = process.argv[2] || path.join(HERE, 't1b-addenda.md'); /* 默认库内副本(Temp 原件过期无碍); 必要时可传 Temp 原件路径覆盖 */
 const WALK = process.argv[3] || path.join(HERE, 't1b-selftest-walk.md');
 const RECORD = process.argv[4] || path.join(HERE, 't1b-selftest-record.md');
 

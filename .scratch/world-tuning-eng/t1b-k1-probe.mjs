@@ -101,14 +101,15 @@ w.run(String.raw`
         /* 非 K1-c: 卡满 stuckS 判卡住, 停; K1-c: 停稳 stopFrames 就进第二段(那段停住不算卡住) */
         if (o.k1c && blockStreak >= stopFrames && p2F < 0) {
           p2F = i; /* 第二段: 不松前进, 补朝门心的侧向(世界朝向 o.k1c: +1=朝+x)。合成对角输入(归一, 推幅不变);
-             摇杆横侧符号 = 世界横向 × side 翻转(EXIT side=+1 同号, ENTER side=-1 反号——照 x9 同款映射) */
+             摇杆横侧符号 = 世界横向 × side 翻转(EXIT side=+1 同号, ENTER side=-1 反号——照 x9 同款映射)
+             (stoppedF 保留首次停住帧, 供打印; 不在此重置) */
           const m = o.mag;
           const fx = m * Math.sin(rad) * o.side, fy = -m * Math.cos(rad);
           const flip = o.side > 0 ? 1 : -1;
           let vx = fx + 0.70710678 * o.k1c * flip, vy = fy;
           const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
           touchMove.x = vx * m; touchMove.y = vy * m;
-          blockStreak = 0; stoppedF = -1;
+          blockStreak = 0;
           continue;
         }
         if (!o.k1c && blockStreak >= stuckFrames) { stuck = true; stuckAtF = i; break; }
