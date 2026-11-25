@@ -130,8 +130,8 @@ test('W2a-04 quads: win 像素窗映射进瓦片 UV, 跨细格的面片一张瓦
   const xs = g.positions.filter((_, i) => i % 3 === 0);
   for (const x of xs) assert.ok(Math.abs(x - 112.875) < 1e-9, 'west 大面 x′=112.875(toWorld(64.4375,2)), 实得 ' + x);
   const zs = g.positions.filter((_, i) => i % 3 === 2);
-  assert.ok(Math.abs(Math.min(...zs) - 146) < 1e-9 && Math.abs(Math.max(...zs) - 148) < 1e-9,
-      '1 米面跨两排细格 z′146..148(一张瓦片跨细格边界 — boxes 做不到的形状)');
+  assert.ok(Math.abs(Math.min(...zs) - 114) < 1e-9 && Math.abs(Math.max(...zs) - 116) < 1e-9,
+      '1 米面跨两排细格 z′114..116(=2z−48, 一张瓦片跨细格边界 — boxes 做不到的形状)');
 });
 
 /* ---------- boxes: 下半砖顶点快照 + 取光 + 内部面 ---------- */
@@ -262,10 +262,10 @@ test('W2a-04 pane(k=2, links n+s): 恰四张面; 两大面距格面 0.4375 米, 
   assert.ok(Math.abs(xlo - 112.875) < 1e-9, '大面内缘 x′=112.875(距屋内面 0.4375 米)');
   assert.ok(Math.abs(xhi - 113.125) < 1e-9, '大面外缘 x′=113.125(距屋外面 0.4375 米)');
   assert.ok(Math.abs((xhi - xlo) - 0.25) < 1e-9, '厚 0.125 米 = 0.25 细格');
-  /* n+s 连接 → 大面横跨全格: z′ 146..148, y′ 28..30 */
+  /* n+s 连接 → 大面横跨全格: z′ 114..116, y′ 28..30 */
   const zs = g.positions.filter((_, i) => i % 3 === 2);
-  assert.ok(Math.abs(Math.min(...zs) - 146) < 1e-9 && Math.abs(Math.max(...zs) - 148) < 1e-9,
-      '连接臂伸到格缘 → 大面 z′ 跨 146..148(1 米)');
+  assert.ok(Math.abs(Math.min(...zs) - 114) < 1e-9 && Math.abs(Math.max(...zs) - 116) < 1e-9,
+      '连接臂伸到格缘 → 大面 z′ 跨 114..116(1 米)');
   const ys = g.positions.filter((_, i) => i % 3 === 1);
   assert.ok(Math.abs(Math.min(...ys) - 28) < 1e-9 && Math.abs(Math.max(...ys) - 30) < 1e-9,
       '大面 y′ 28..30(1 米高)');
