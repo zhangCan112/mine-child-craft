@@ -470,6 +470,27 @@
   tw2-humanleg-script.md @ 02bc7d1, 冻结构建 = 集成分支 c8c1c03)**。
 - 人腿脚本修订 tip: `02bc7d1`(经理件, 单独一笔, 只含 tw2-humanleg-script.md; 后续若再改,
   路径限定单独提交)。
+- 人腿脚本票级评审 6 条必改修订 tip: `03fff3c`(经理件, 单独一笔路径限定); 建议落档 tip:
+  registry 横幅 `6816013`、记录补记与措辞改准 `e1d3452`。
+
+## W2-05e PerfKit 登记态接显示面(票级评审第 10 条, 经理裁定「现在就做」)
+
+断点: 红测试已落并跑红, 待派绿。
+- 红方主源码核对(demo-host.js 锚名): `demoBuildPanel()` 在 demoBoot 内先跑(钮文案建时实读 URL),
+  `DemoHost.setPerfHud` 后跑(只置 `demoPerfHud`)——`demoPerfHud` 写而不读的死状态根源即此:
+  即使钮改读登记态, boot 时序下读到的是缺省 false。实现须两处齐动: ① `demoBuildPanel` 的钮初值
+  改读 `demoPerfHud`(删 URL 重复解析); ② `setPerfHud` 刷新已建钮文案(存钮引用, 与
+  demoBookmarkRow/demoMeterEl 同款模式); ③ `setPerfHud` 调用提前到 `demoBuildPanel` 之前
+  (纯登记无 DOM 副作用, 可安全前置; `setRound` 不可动——其状态行/读数条副作用依赖 chrome 已建)。
+- 红 1 条(test/demo-host.test.js 31 总 = 30 既有绿 + 1 红, AssertionError): 无 perf 会话开面板
+  (钮=关)→ 运行期 `DemoHost.setPerfHud(true)` → 钮文案应反映「开」(actual 仍「关」= 死状态实证)。
+  另两条行为锁初写即绿如实标: 无 perf 初始「关」、boot 期 `perf=1` 钮初值「开」(回归锁, 重构改读
+  登记态后保持)。lint 零错。
+- 蓝本依据: §3.9 接口表含 `DemoHost.setPerfHud`(不删接口); §5.4「本接口只登记供显示面用」——
+  本卡即把这句注释兑现成真的消费点。
+- 待绿实现面: js/demo-host.js 一件(见上三处); test/ 不许动。
+- 硬规两条照经理裁定执行: 绿方开工第一条命令 `git rev-parse --show-toplevel` 核 tw2 路径;
+  路径限定提交 + `git diff --cached --name-only` 核暂存区。
 
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
