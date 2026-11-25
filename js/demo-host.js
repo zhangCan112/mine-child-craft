@@ -14,7 +14,8 @@
    令牌)恢复子项私有状态 — 蓝本 §3.5 时序第 4 步末环), 跨子项一律
    重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
-   本文件只执行不决策。
+   本文件只执行不决策。子项装载清单(W2a-05)另在文件尾: wtItem=ratio 注入
+   ratio 一组五脚本(§9.1 依赖序, 末项 onload 触发 init)。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
      fixedTiers?), requestTier(slotId, tierId), exit(), setRound(round),
      setPerfHud(on)} · DemoMode(mkMode
@@ -30,7 +31,7 @@
      demoRenderTiers/demoRenderCaption/demoRenderBookmarks/demoSetStatus/
      demoBuildChrome/demoBuildPanel/demoSetPanel/demoStepTier/
      demoSetTouchPlaying/demoRunInstant/demoRunReload/demoDprText/
-     demoRenderMeter/demoExportCsv
+     demoRenderMeter/demoExportCsv/demoEnterItem(子项进场执行, 两时序共用)
    依赖(均经全局名, 调用期解析; 本文件由 main.js 装载器按清单末项注入,
      执行时 js/demo-host-core.js 与 js/demo-record-registry.js 已先求值,
      main.js 已就绪): js/demo-host-core.js 的 DEMO_SLOTS/DemoTiers/DemoUrl ·
@@ -530,6 +531,43 @@ function demoBoot() {
      此刻才定 — 启动后按 item.bookmarks 渲染; 启动后挂载的走 mountItem) */
   demoRenderBookmarks();
   demoStarted = true;
+  /* 启动前已登记的当前子项在此补进场(W2a-05: 子项脚本在宿主 onload 之前
+     mountItem 只登记 — enter 由本处补跑; 启动后挂载的走 mountItem 的
+     立即 enter, 两种时序各恰一次) */
+  const bootItem = demoItems[demoCurrentItem];
+  if (bootItem) demoEnterItem(bootItem);
+}
+
+/* ---------- 子项进场执行(W2a-05 抽取: mountItem 已启动立即 enter 与
+   demoBoot 启动尾补 enter 两个时序共用同一段; 行为与抽取前逐字一致) ----------
+   判读轮不计时/量测轮建场计时(蓝本 §5.5); 带令牌且 provider 有
+   restoreState 时, enter 决议(成功或失败)后调恰一次(蓝本 §3.5 时序
+   第 4 步末环)。 */
+function demoEnterItem(item) {
+  const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
+  let r = null; /* enter 的返回值(判读轮也接住 — restore 调度要看它) */
+  if (typeof item.enter === 'function') {
+    if (demoRound !== 'perf') {
+      r = item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
+    } else {
+      /* 建场计时: enter 发起到完成, performance.now 墙钟差含 Promise
+         等待(渐进铺满尾巴不计 — 除非子项在 enter 里自己等排空) */
+      const t0 = performance.now();
+      r = item.enter(ctx);
+      const stopBuildMeter = () => {
+        demoBuildS = (performance.now() - t0) / 1000;
+        demoRenderMeter();
+      };
+      if (r && typeof r.then === 'function') r.then(stopBuildMeter, stopBuildMeter);
+      else stopBuildMeter();
+    }
+  }
+  const restoreToken = DemoUrl.get(location.search, 'wtState');
+  if (restoreToken && typeof item.provider.restoreState === 'function') {
+    const doRestore = () => item.provider.restoreState(restoreToken);
+    if (r && typeof r.then === 'function') r.then(doRestore, doRestore);
+    else doRestore();
+  }
 }
 
 /* ---------- 公开接口(蓝本 §3.9 冻结名) ---------- */
@@ -544,38 +582,7 @@ const DemoHost = {
     /* 书签面随子项重建(G3): 挂的就是当前主变量才重画 — 非当前子项的
        挂载不动书签条(重载会话里新主变量的 mountItem 自然接手) */
     if (item.slot === demoCurrentItem) demoRenderBookmarks();
-    if (demoStarted && demoCurrentItem === item.slot) {
-      const ctx = {tier: demoTiersRegistry.current(item.slot, DemoUrl.parse(location.search))};
-      let r = null; /* enter 的返回值(判读轮也接住 — restore 调度要看它) */
-      if (typeof item.enter === 'function') {
-        if (demoRound !== 'perf') {
-          r = item.enter(ctx); /* 判读轮不计时(建场读数是量测轮专属, 蓝本 §5.5) */
-        } else {
-          /* 建场计时: enter 发起到完成, performance.now 墙钟差含 Promise
-             等待(渐进铺满尾巴不计 — 除非子项在 enter 里自己等排空) */
-          const t0 = performance.now();
-          r = item.enter(ctx);
-          const stopBuildMeter = () => {
-            demoBuildS = (performance.now() - t0) / 1000;
-            demoRenderMeter();
-          };
-          if (r && typeof r.then === 'function') r.then(stopBuildMeter, stopBuildMeter);
-          else stopBuildMeter();
-        }
-      }
-      /* 重载会话恢复(蓝本 §3.5 时序第 4 步末环: enter → 恢复站位 →
-         provider.restoreState(token)): 只有 URL 真带着 wtState 令牌才调
-         (无令牌无从恢复); token 取值与 wtItem 同款 DemoUrl.get。
-         restoreState 是可缺席字段(instant 型没有, 成对校验只约束 reload
-         型), typeof 守卫与 enter 同款; enter 返回 Promise 时决议(成功或
-         失败)后再调, 恰一次, 与上面建场计时同口径 */
-      const restoreToken = DemoUrl.get(location.search, 'wtState');
-      if (restoreToken && typeof item.provider.restoreState === 'function') {
-        const doRestore = () => item.provider.restoreState(restoreToken);
-        if (r && typeof r.then === 'function') r.then(doRestore, doRestore);
-        else doRestore();
-      }
-    }
+    if (demoStarted && demoCurrentItem === item.slot) demoEnterItem(item);
   },
   /* 单挂档位提供方(§3.1: 只接槽不带场 — 测试内联提供方走这里) */
   registerProvider(slotId, provider, fixedTiers) {
@@ -658,3 +665,21 @@ const DemoMode = mkMode({
 });
 
 bootOverride = demoBoot; /* 唯一写 main.js 顶层缝的地方(依赖方向单向) */
+
+/* ---------- 子项装载清单(W2a-05): ratio 一组(arch-tw2a-demo-ratio.md §9.1
+   五脚本, 序 = 依赖序; config.js 的 WT_DEMO_SRC 零改动, 清单只此一处加组) ----------
+   wtItem=ratio 才注入(其余会话含挂自带提供方的测试零注入); 末项 onload 触发
+   init(): 真实浏览器 init 已随 WT_DEMO_SRC 末项(demo-host.js)的 onload 先跑,
+   此处双触发由 initDone 守卫兜住; 测试装具 deliverOnload 只 fire 最后一条
+   注入的 onload — 收口必须挂在本清单末项上。 */
+if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'ratio') {
+  const demoRatioSrcs = ['js/demo-ratio-registry.js', 'js/demo-ratio-core.js',
+    'js/demo-ratio-layout-core.js', 'js/demo-ratio-mesh-core.js', 'js/demo-ratio.js'];
+  for (const src of demoRatioSrcs) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false; /* 保序: 同批按插入序执行(依赖序) */
+    if (src === demoRatioSrcs[demoRatioSrcs.length - 1]) s.onload = () => init();
+    document.head.appendChild(s);
+  }
+}
