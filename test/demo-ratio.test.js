@@ -178,7 +178,7 @@ test('W2a-05 切档: apply 三档往返各 resolve, 世界重建(225 列), PLAYE
   const chrome1 = b.probe('demoCollectChrome("demoChrome")');
   const segSmall = chrome1.slots.find((s) => s.slot === 'ratio').btns.find((x) => x.tier === 'small');
   assert.ok(segSmall.cls.indexOf('demo-seg-cur') >= 0, '当前段高亮随切档迁移(宿主 W2-04)');
-  assert.strictEqual(probeCell(b, 61, 27, 66), 4, '切档后世界重建(坡道锚在 — 档三与档一同形的本卡形态)');
+  assert.strictEqual(probeCell(b, 106, 30, 84), 4, '切档后世界重建(档三细格锚 = 档一坡道圆石 (61,27,66) 的 2× 展开, 探针真值)');
   b.run('req-now.js', 'DemoHost.requestTier("ratio", "now");');
   await flush();
   assert.strictEqual(b.probe('JSON.stringify([PLAYER, CAM])'), baselineP,
@@ -186,10 +186,10 @@ test('W2a-05 切档: apply 三档往返各 resolve, 世界重建(225 列), PLAYE
   /* 幂等: small 连调两次, 世界锚点与列数相同 */
   b.run('req-s1.js', 'DemoHost.requestTier("ratio", "small");');
   await flush();
-  const worldA = [probeCell(b, 61, 27, 66), probeCell(b, 66, 25, 85), b.probe('chunkMeshes.size')];
+  const worldA = [probeCell(b, 106, 30, 84), probeCell(b, 116, 26, 122), b.probe('chunkMeshes.size')];
   b.run('req-s2.js', 'DemoHost.requestTier("ratio", "small");');
   await flush();
-  const worldB = [probeCell(b, 61, 27, 66), probeCell(b, 66, 25, 85), b.probe('chunkMeshes.size')];
+  const worldB = [probeCell(b, 106, 30, 84), probeCell(b, 116, 26, 122), b.probe('chunkMeshes.size')];
   assert.deepStrictEqual(worldB, worldA, 'apply 连调两次, 世界与列数相同(幂等可重入)');
   /* 失败回滚形状的另一半(宿主再调 apply(from)): now 回档后 PLAYER 已核对, 不另设 */
 });
