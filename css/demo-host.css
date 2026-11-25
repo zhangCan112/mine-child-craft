@@ -95,6 +95,13 @@
   cursor: pointer;
 }
 
+/* 当前站书签选中态: 绿底绿边, 值族与当前档高亮 .demo-seg-cur 同款
+   (W2-05b / U9 §7.5 G3「当前站高亮」+ §7.7 选中态通式, 两态之选中一态) */
+#demoChrome .demo-bookmarks button.demo-bm-cur {
+  background: rgb(124 252 0 / 35%);
+  border-color: rgb(124 252 0 / 80%);
+}
+
 /* 第 4 行挂载点 .demo-aux: 缩略条归 T-W2a(裁定 ⑥), 本版零样式零内容 */
 #demoStatus {
   height: 22px;
