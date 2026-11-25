@@ -866,3 +866,25 @@ DemoHost.mountItem({slot: 'lod', title: '坏例',
   assert.ok(threw && String(threw).indexOf('须成对') >= 0,
       '自证: reload 型缺 restoreState 的成对校验照旧响亮失败(W2-01 既有契约): ' + String(threw));
 });
+
+/* ---------- W2-07 撤除与收口(原子卡, 蓝本 §7: 绿 → 绿, 删边与装载清单行同一提交) ---------- */
+
+test('W2-07 撤除边: wtSelftest=1 不再注入自测件(注入清单零 demo-selftest), 三槽保持「未接入」', () => {
+  const b = bootDemo('?wtDemo=1&wtSelftest=1');
+  deliverOnload(b);
+  /* 删除边: 宿主装载清单不再按 wtSelftest 注入 js/demo-selftest-item.js */
+  const selftestInj = b.injected.filter(
+      (el) => String(el.src || '').indexOf('demo-selftest-item') >= 0);
+  assert.strictEqual(selftestInj.length, 0,
+      '撤除后注入清单零自测件: ' + JSON.stringify(b.injected.map((el) => el.src)));
+  /* 回到三槽「未接入」(W2-02 验收原文口径): 全槽 demo-slot-off + 未接入文案 + 按钮 disabled */
+  const chrome = b.probe('demoCollectChrome("demoChrome")');
+  assert.strictEqual(chrome.slots.length, 3, '三槽在场');
+  assert.deepStrictEqual(chrome.slots.map((s) => s.slot), ['size', 'ratio', 'lod'], '槽序不变');
+  for (const slot of chrome.slots) {
+    assert.ok(slot.off, '槽 ' + slot.slot + ' 带 demo-slot-off(未接入占位)');
+    assert.ok(slot.text.indexOf('未接入') >= 0,
+        '槽 ' + slot.slot + ' 仍「未接入」(自测件不再挂载): ' + JSON.stringify(slot.text));
+    for (const btn of slot.btns) assert.ok(btn.disabled, '槽 ' + slot.slot + ' 按钮 disabled');
+  }
+});
