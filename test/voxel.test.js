@@ -412,8 +412,10 @@ test('physics: autoJump 仍能爬 1 格台阶(阳性守卫)——轻推 0.2 / �
   fill(v, 40, 14, 30, 54, 14, 46, 3); // 顶: 低处净空 3, 台阶上净空 2
   const hz = v.PLAYER.hz;
   const a = drive(v, 47.5, 11, 41 + hz, 0, 0, -0.2, 90); // 轻推直走
-  assert.ok(a.jumps >= 1 && a.maxGroundY >= 12 - 1e-6, '轻推 0.2 应自动跳上台阶: ' + JSON.stringify(a));
-  const b = drive(v, 44.5, 11, 41 + hz, 0, 0.6 * Math.sin(45 * TW8_DEG), -0.6 * Math.cos(45 * TW8_DEG), 120); // 斜 45° 贴面滑
+  assert.ok(a.jumps >= 1 && a.maxGroundY >= 12 - 1e-6,
+      '轻推 0.2 应自动跳上台阶: ' + JSON.stringify(a));
+  // 斜 45° 贴面滑
+  const b = drive(v, 44.5, 11, 41 + hz, 0, 0.6 * Math.sin(45 * TW8_DEG), -0.6 * Math.cos(45 * TW8_DEG), 120);
   assert.ok(b.jumps >= 1 && b.maxGroundY >= 12 - 1e-6, '斜 45° 应自动跳上台阶: ' + JSON.stringify(b));
 });
 
