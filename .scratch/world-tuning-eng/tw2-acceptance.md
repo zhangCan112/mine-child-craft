@@ -390,6 +390,32 @@
   计时口径一致); test/ 不许动。令牌语义: 无令牌不调; instant 型不涉及; 自测件 restoreState 已定义
   (空)不受影响。
 
+## W2-05d 对账(绿 e19820a, 红方主验收通过)
+
+- 绿: implement-engineer(session ses_dedcd634dffefQX0fjwExKSZaW)单件 js/demo-host.js(+18/-3):
+  mountItem「已启动且 wtItem 命中」分支——enter 返回值统一接住(判读/量测两分支), enter 完成后
+  provider.restoreState(wtState 令牌) 恰一次; 只有 URL 真带令牌才调(DemoUrl.get 与 wtItem 同款);
+  Promise 决议(成功或失败)后再调, 与建场计时同口径; typeof 守卫与 enter 同款(instant 自然跳过,
+  reload 型成对校验一行未动)。红方主亲核: 本文件 29/29; 关联四件 42/42; 全量 2777/2776/0/1;
+  lint 零错; diff 逐行亲读。
+- 变异自证三处(还原前必红, 红因全 AssertionError): ① doRestore 挖空 → 「序 = enter 先 restore 后
+  各恰一次」红(actual ['enter:far']); ② 删令牌条件 → 「无令牌只有 enter」红(actual
+  ['enter:far','restore:'] — undefined 令牌被调); ③ restore 提前到 enter 之前 → 序断言红(actual
+  ['restore:tok123','enter:far','restore:tok123'])。还原后树净全绿复跑确认。
+- 真机归 W2-06 人腿: 自测件 restoreState 为空实现, 真实子项(T-W2a 起)的恢复行为归子票;
+  人腿脚本 B5 步已含「重载后人物回到上次站位」观察(站位恢复 = ModeKit.spawn, 与 restoreState
+  私有状态恢复是两件事, 脚本已注明)。
+- 绿方过程记录: 第一版单语句块写法被 google 基线 brace-style 拦 4 错, 改表达式体箭头复跑通过
+  (lint 纪律正常执法); 提交消息经 -F 文件(留痕文件 w2-05d-commit-msg.txt 未入库, 验收时清掉)。
+
+## 人腿走查脚本落盘
+
+- `.scratch/world-tuning-eng/tw2-humanleg-script.md`(本提交入库): 桌面份 A1-A21、iPad 5 份 B1-B13、
+  C 节「只能人腿」七项与判读口径、D 节留痕模板; 键位/钮名/参数名逐字对 tw2 实现(面板钮「继续 /
+  量测轮(性能取数) / 判读轮(观感拍板) / PerfKit 常驻:关 / 导出记录表模板 / 退出 demo」、自测件
+  档名「现状/备选」「近/远」、书签「自测书签甲/乙」、参数 wtDemo/wtSelftest/wtRound/perf);
+  脚本无任何「已验」预填; iPad 真机不带 touch=1 已注明; 局域网地址不记录已注明。
+
 ## 票级评审重放材料索引(经理裁定 (a): W2-01/W2-02 例外成立条件 — 补偿已执行并留痕)
 
 reviewer 重放入口(全在本文件, 行号随文件演进以节名定位):
