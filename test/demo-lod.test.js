@@ -146,7 +146,7 @@ test('接线存在: demo-host.js 的子项装载清单含 lod 组四脚本(红: 
       host.indexOf('demo-lod-core.js') >= 0 &&
       host.indexOf('demo-lod-mesh-core.js') >= 0 &&
       host.indexOf('demo-lod.js') >= 0,
-      'wtItem=lod 注入 registry→core→mesh-core→装配 四脚本(依赖序, 尾项 onload)');
+  'wtItem=lod 注入 registry→core→mesh-core→装配 四脚本(依赖序, 尾项 onload)');
 });
 
 /* ---------- A 接线: 第 3 槽两段(320² 会话) ---------- */
