@@ -6,6 +6,7 @@
    interface: DEMO_RATIO_DEG(角度弧度系数) · DEMO_RATIO_CONST(K/O/T/裁片盒/
      R/雾/时刻/所需平面) · DEMO_RATIO_TIERS(三档 id/label/note) ·
      DEMO_RATIO_BOOKMARKS(八书签 S0..S7, home 坐标, 角度存弧度) ·
+     DEMO_RATIO_FINE_PARTS(细件盒表: 七族基准形, 1/16 格 px) ·
      DEMO_RATIO_LAYOUT(实景裁片快照: clip/yMin/yMax/cells)
    依赖(均经全局名, 调用期解析): 无(纯数据, 加载零副作用; 文件尾带 CommonJS
      导出守卫供单测)
@@ -112,6 +113,24 @@ const DEMO_RATIO_BOOKMARKS = Object.freeze([
     look: '自由走动时脚下方块与脚步的贴合感(第三人称跟随, 自己走)',
   }),
 ]);
+
+/* 细件盒表(W2a-06): 七族基准形, px = 1/16 格, [x0,y0,z0,x1,y1,z1]。
+   数值 = U9 §5.2 细件几何表逐行誊抄(视觉规格 v1.0.4 稳定锚名「§5.2 细件
+   几何」, MC 1.21.4 方块模型取证); 楼梯四向/栅栏连接的旋转是【实现自由度】
+   (U9 §5.2「验收只看朝向与尺寸」), 基准形只此一份 — demo 只用朝北楼梯
+   (§5.2 L459 设计定稿: 坡道向北爬升 ⇒ 高台阶朝北)与南北向栅栏(links 探针
+   真值), 旋转/连接态由装配侧从基准形现算, 不设第二张盒表。零新 id 零新
+   图集格(停票条款不触发, 方案 §3.5): 母格瓦片 = 木板 T_PLANKS=8 / 圆石
+   T_COBBLE=4 的像素窗。 */
+const DEMO_RATIO_FINE_PARTS = Object.freeze({
+  slab: Object.freeze([0, 0, 0, 16, 8, 16]), /* 下半砖: 高 0.5 格占下半 */
+  slabTop: Object.freeze([0, 8, 0, 16, 16, 16]), /* 上半砖: 高 0.5 格占上半 */
+  stairsLower: Object.freeze([0, 0, 0, 16, 8, 16]), /* 楼梯下部件 = 同下半砖 */
+  stairsUpperBase: Object.freeze([8, 8, 0, 16, 16, 16]), /* 楼梯上部件, 基准形高台阶朝东(东半边上半高) */
+  fencePost: Object.freeze([6, 0, 6, 10, 16, 10]), /* 栅栏柱 4×16×4 px = 1/4 格粗 */
+  fenceRailUpBase: Object.freeze([7, 12, 0, 9, 15, 9]), /* 横档上档基准(朝北): 截面 2×3, 从格边伸到柱边 */
+  fenceRailDownBase: Object.freeze([7, 6, 0, 9, 9, 9]), /* 横档下档基准(朝北) */
+});
 
 /* 实景裁片快照(U9 §4.2 的清单形态, W2a-03): home 建场实跑导出(生成脚本
    .scratch/tw2a-w03-export.js, 数据勿手抄), 守门测试用 sized-world 装具
@@ -2096,6 +2115,6 @@ const DEMO_RATIO_LAYOUT = Object.freeze({
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     DEMO_RATIO_DEG, DEMO_RATIO_CONST, DEMO_RATIO_TIERS,
-    DEMO_RATIO_BOOKMARKS, DEMO_RATIO_LAYOUT,
+    DEMO_RATIO_BOOKMARKS, DEMO_RATIO_FINE_PARTS, DEMO_RATIO_LAYOUT,
   };
 }
