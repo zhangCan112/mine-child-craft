@@ -67,7 +67,7 @@ walk('walk2', '走2 加压(±16×20)', {oscAmp: 16});
   const framesWithFlips = new Set(sim.events.map((e) => e.frame)).size;
   row({gate: '闸2', act: '开⇄关(关→开降档侧)', total: sim.total, batch: sim.maxBatch,
     ok: sim.maxBatch <= C.flipBudget,
-    note: '关→开; 开→关升档路径 vm 面无脚本(装配单测 D2/E2 同切片函数覆盖); ' +
+    note: '关→开; 开→关升档路径 vm 面无脚本(装配单测 B2 同切片函数覆盖); ' +
       '翻转摊 ' + framesWithFlips + ' 帧'});
 }
 

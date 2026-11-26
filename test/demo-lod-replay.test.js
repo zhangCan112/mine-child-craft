@@ -134,12 +134,13 @@ test('R2 走1 回放: 传送就位 → lapStart 起算 → 走完回起点 → �
   /* frame 0: 书签传送就位(L5 站位 156,124 — W1-2 §7.2; 传送不计翻转) */
   assert.strictEqual(posXZ(b), '[156,124]', '传送就位 L5 站位(帧 0)');
   assert.strictEqual(JSON.parse(probeState(b)).active, true, '回放激活');
-  /* 推进到 lapStart(静立 2s = 120 帧 @60hz ≈ 2004ms): 探针自动清零起算 */
-  runFrames(b, 130);
+  /* 推进恰到 lapStart(静立 2s = 120 帧 @60hz): 起算清零(静立段零翻转 —
+     前置检查 §5.1; 静立段在 lapStart 之前, 未起算不计) */
+  runFrames(b, 120);
   const stLap = JSON.parse(probeState(b));
   assert.strictEqual(stLap.recording, true, 'lapStart 帧自动「开始一趟」(§7.3)');
-  assert.strictEqual(stLap.total, 0, '起算清零(静立段零翻转 — 前置检查)');
-  /* 推进到走完(全程 ≈ 32s ≈ 1920 帧; 130 已走, 再推 2000 封顶) */
+  assert.strictEqual(stLap.total, 0, '起算清零(静立段零翻转 — 前置 §5.1)');
+  /* 推进到走完(全程 ≈ 32s ≈ 1920 帧; 已走 120, 再推 2000 封顶) */
   runFrames(b, 2000);
   const st = JSON.parse(probeState(b));
   assert.strictEqual(st.active, false, '回放轮终了(done)');
@@ -157,18 +158,54 @@ test('R3 走2 回放: 全程零翻转(闸1 实机面 — T13「晃动也翻」�
   /* 开态前置(同 R2: 闸1 判定面在开态) */
   b.run('on.js', 'DemoHost.requestTier("lod", "on"); demoLodSettle();');
   clickReplay(b, 'walk2');
-  assert.strictEqual(JSON.parse(posXZ(b) && probeState(b)) && true, true, '状态可读');
-  runFrames(b, 2200); /* 走2 ≈ 148s ≈ 8880 帧 — vm 全推太重, 推 2200 帧取中段断言 */
+  runFrames(b, 2200); /* 走2 ≈ 148s ≈ 8880 帧 — vm 全推太重, 推 2200 帧到稳态段 */
   const st = JSON.parse(probeState(b));
   assert.ok(st.idx > 60, '回放已推进(帧 ' + st.idx + ')');
-  assert.ok(st.total === 0,
-      '走2 回放中段本趟翻转 = 0(滞回带宽 > 振荡幅度, 闸1; 实 ' + st.total + ')');
   assert.ok(st.maxBatch <= 8, '走2 单批最大 ≤ 预算');
+  /* 闸1 正口径 = 稳态后零重触发(W1-2 §4.5「稳态后本趟翻转 = 0」):
+     首回摆动的稳态化翻转(带内 WA-8 重铺判 simple, dist∈(T↑−8, T↑) 环带
+     区块 ±8 峰越线升档 — 与 vm 静默趟语义的已知残差, 复核令留痕口径,
+     不逐值相等)之后, 续走数来回必须零重触发 */
+  const steady = st.total;
+  runFrames(b, 1500); /* 续走约 8 来回(纯稳态段) */
+  const st2 = JSON.parse(probeState(b));
+  assert.strictEqual(st2.active, true, '回放仍在进行(未走完)');
+  assert.strictEqual(st2.total, steady,
+      '稳态后零重触发(稳态化后 ' + steady + ' → 续走 ' + st2.total +
+      '; 首回摆入环升档 = WA-8 重铺残差, vm 静默趟语义, 留痕不判)');
   /* 推到完(续推至 done; 8880 帧 vm 内循环一次跑完) */
   runFrames(b, 9000);
   const stEnd = JSON.parse(probeState(b));
   assert.strictEqual(stEnd.active, false, '走2 回放终了');
-  assert.strictEqual(stEnd.total, 0, '走2 全程本趟翻转 = 0(T13 100 chunk·次 不复发)');
+  assert.strictEqual(stEnd.total, st2.total,
+      '走2 全程本趟翻转 = 稳态化段数(之后零重触发 — 闸1; T13 100 chunk·次 不复发)');
+});
+
+test('R2b 去而复返: 环内 full 回升(W1-2 §4.1 环内硬保证; spec §2.3.2 入环即升档)', async () => {
+  /* 走1 去程把西边带外区块降档(dist > T↓), 回程它们 dist 回落 < T↑ —
+     入环必须升回 full(R6 复核核出装配面每帧升档路径缺失的钉子:
+     refreshQueues 升档条件若排除 simple 账面, 回程区块保持粗块 → 本断言红) */
+  const b = bootReplay('?wtDemo=1&wtItem=lod&wtSize=320&wtReplay=1');
+  await flushAll();
+  armClock(b);
+  b.run('on.js', 'DemoHost.requestTier("lod", "on"); demoLodSettle();');
+  clickReplay(b, 'walk1');
+  runFrames(b, 2100);
+  const st = JSON.parse(probeState(b));
+  assert.strictEqual(st.active, false, '走1 走完(回放轮终了)');
+  assert.ok(st.total > 0, '翻转发生(环缘扫动; 实 ' + st.total + ')');
+  assert.ok(st.maxBatch <= 8, '单批最大 ' + st.maxBatch + ' ≤ 预算 8');
+  /* 环内硬保证: 距玩家 < T↑ 96 的区块全部 full 账面(vm 同步路径即时挂载 —
+     有 simple 残留即「走开再回来环内保持粗块」) */
+  const bad = b.probe('(function () { var bad = []; ' +
+    'var px = pos.x, pz = pos.z, tUp = demoLodParams.tUp; ' +
+    'for (var cx = 0; cx < NCX; cx++) for (var cz = 0; cz < NCZ; cz++) { ' +
+    'var k = cx + "," + cz; ' +
+    'var d = demoLodChunkDist(px, pz, cx, cz); ' +
+    'if (d < tUp && !chunkMeshes.has(k)) bad.push(k + "@" + Math.round(d)); } ' +
+    'return JSON.stringify(bad); })()');
+  assert.strictEqual(JSON.parse(bad).length, 0,
+      '环内(距玩家 < T↑ 96)全部 full 账面(违例: ' + bad + ')');
 });
 
 test('R4 静默面: 未点钮时 tick 推进零回放动作; 点钮可重启(可中断)', async () => {

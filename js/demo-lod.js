@@ -166,8 +166,10 @@ function demoLodRefreshQueues() {
       const k = cx + ',' + cz;
       const d = demoLodChunkDist(p.x, p.z, cx, cz);
       if (d < t.tUp) {
-        /* 环内缺失(两种账面都不在)即升档 */
-        if (!chunkMeshes.has(k) && !demoLodMeshes.has(k) && !demoLodQueued.has(k) &&
+        /* 环内 full 缺失即升档(含已降档 simple 账面 — 入环即升档重建,
+           spec §2.3.2 / W1-2 §4.1「环内保证全细节」; demoLodExecUp 的
+           simple→full 路径 = dispose + serve 复用重建入口; 未在队列/在途) */
+        if (!chunkMeshes.has(k) && !demoLodQueued.has(k) &&
             !demoLodInflight.has(k)) {
           demoLodQueued.add(k);
           demoLodPendingUps.push({k: k, d: d});

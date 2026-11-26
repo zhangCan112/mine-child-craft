@@ -42,7 +42,10 @@ function demoLodReplayLapStartSec(script) {
 /* ---------- 回放计划(重采样 + 帧事件标注) ----------
    同节拍(hz = 源 fps)时零损透传; 异节拍线性插值(匀速直线 §7.3 —
    源路径本就匀速, 插值不破坏匀速; 上采不产生新极值、下采极值守恒
-   ±1 — 折返点在源帧轴上有显式帧, 线性插值逐段单调)。 */
+   ±1 — 此处「极值」是【位置值口径】: 玩家坐标序列的极值(折返点)不因
+   下采越出源序列 ±1 格, 不是翻转计数口径(计数闸线见 demo-lod-core
+   demoLodBudget/预算 8 与每区块 1|1, 两面同线); 折返点在源帧轴上有
+   显式帧, 线性插值逐段单调, 故位置极值守恒)。 */
 function demoLodReplayPlan(script, opts) {
   const srcFps = script.fps || 60;
   const hz = (opts && opts.hz) || srcFps;
