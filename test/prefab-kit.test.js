@@ -727,6 +727,42 @@ test('脚印包含: mound × 4 朝向 × mirror × 抽样 v 变体 — 每笔写
   }
 });
 
+/* ============ 〔world-tuning·T-W1c〕W1c-02b mound 行可选 v.org(掷点内容原点) ============
+   蓝本 §4.5(b): 掷点改吃 (x + 偏移 − org.x, z + 偏移 − org.z)——平移后的
+   巢丘锚点(世界坐标)喂进 place, 掷点散列要回到内容坐标才与 160² 同纹理。
+   不传 v.org = 零偏移 = 今天逐字节相同(可选 v 键, 既有 oracle 等价测试
+   全部照常)。红因口径: org 协变条实现前 AssertionError(org 被忽略)。 */
+
+test('W1c-02b mound org 平移协变: (x+o,z+o)+org 平移像逐格 id 等于原像(掷点吃内容坐标)', () => {
+  const k = loadKit();
+  const o = 80;
+  /* 平移像法: 大图侧 place 平移锚 + v.org 的逐条写入(坐标减 o, id 不变)
+     必须与小图侧 place 原锚逐条一致——掷点散列协变的完整行为表述。 */
+  const spyS = k.spySet();
+  k.pf.place('mound', 60, 24, 60, {top: 2, rock: 14});
+  const recSmall = JSON.parse(JSON.stringify(spyS.rec())); /* vm 域产物 JSON 往返 */
+  const spyB = k.spySet();
+  k.pf.place('mound', 60 + o, 24, 60 + o, {top: 2, rock: 14, org: {x: o, z: o}});
+  const recBig = JSON.parse(JSON.stringify(spyB.rec()));
+  assert.strictEqual(recBig.length, recSmall.length,
+      '平移像写入条数一致(' + recBig.length + ' 对 ' + recSmall.length + ')');
+  for (let i = 0; i < recSmall.length; i++) {
+    const [x1, y1, z1, id1] = recSmall[i];
+    const [x2, y2, z2, id2] = recBig[i];
+    assert.ok(x2 === x1 + o && y2 === y1 && z2 === z1 + o && id2 === id1,
+        '平移像第 ' + i + ' 条: (' + x1 + ',' + y1 + ',' + z1 + ',' + id1 + ') → (' +
+        x2 + ',' + y2 + ',' + z2 + ',' + id2 + ') 应为坐标加 o、id 不变');
+  }
+});
+
+test('W1c-02b mound org 缺省 = 零偏移: 带 org:{0,0} 与不带逐字节相同(既有 oracle 全照常)', () => {
+  const k = loadKit();
+  k.clear(); k.pf.place('mound', 60, 24, 60, {top: 2, rock: 14});
+  const a = k.snap();
+  k.clear(); k.pf.place('mound', 60, 24, 60, {top: 2, rock: 14, org: {x: 0, z: 0}});
+  assert.ok(a.equals(k.snap()), 'org 零偏移恒等(缺省行为向后兼容)');
+});
+
 /* ============ P1④ 确定性 + 错误两档(P1 行) ============ */
 
 test('确定性: under-room/mound 同参两次逐字节一致; mound 异盐散布不同', () => {

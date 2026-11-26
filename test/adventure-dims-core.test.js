@@ -610,8 +610,17 @@ test('town-gate 门楼建场逐块(T1a, spec §2.7 锚 3): 柱/壁灯/牌/檐/�
   assert.strictEqual(cell(78, 24, 134), 13, '桥延伸段桥面 13 @(78,24,134)');
   assert.strictEqual(cell(78, 24, 135), 13, '桥延伸段桥面 13 @(78,24,135)(G3 最深笔, 端头齐头收)');
   const advSrc = fs.readFileSync(path.join(ROOT, 'js', 'modes', 'adventure.js'), 'utf8');
-  assert.ok(/const ADV_TOWN_RETURN_Z = 132;/.test(advSrc),
-      'ADV_TOWN_RETURN_Z=132 判据面零改动(T1a 票面显式核对)');
+  /* 〔W1c-07 前置·经理裁〕T1a 钉型迁移: 原钉「源码文本含 = 132;」在 06b 派生
+     (132 + advO.z)后曾靠注释携带旧字面维持, 不干净——迁为行为锁: 提取声明
+     表达式在受控域重放求值, 双值锁「基准 132(160²) + 随核平移(320²)」。
+     原意图(回程线常量在位、基准值 132 不被改值)保留并增强。 */
+  const retLine = advSrc.split('\n').find((l) => l.indexOf('const ADV_TOWN_RETURN_Z') >= 0);
+  assert.ok(retLine, 'ADV_TOWN_RETURN_Z 声明在位(T1a 意图: 常量存在)');
+  const retExpr = retLine.slice(retLine.indexOf('=') + 1).replace(/;.*$/, '').trim();
+  const evalRet = (oz) => vm.runInNewContext(
+      '(function (advO) { return (' + retExpr + '); })({x: 0, z: ' + oz + '})');
+  assert.strictEqual(evalRet(0), 132, '回程线基准 132(160² o=0)不被改值(T1a 票面显式核对)');
+  assert.strictEqual(evalRet(80), 212, '回程线随核平移 132+o.z(320² o=80, W1c-06b 缝⑤)');
 });
 
 test('五件派生显影(TIDEA 波次二): 瀑布/镇徽/花带/丰收角/寻宝记号+门楣灯真数据落世界(voxel 抽格)', () => {

@@ -39,9 +39,21 @@
    ============================================================ */
 
 /* ---------- 场地与材料常数 ---------- */
+/* 核偏移 o 装载期派生(T-W1c W1c-08a): 本文件装载序在 adventure-core.js
+   之前读不到 ADV_O, 走 config.js 的 PHASE1_CENTER(排首位恒先装载)——
+   恒等式 PHASE1_CENTER−64===ADV_O(config 钉测守; 320² 即 64+o, 160² 零);
+   typeof 守卫兜零(vm 精简装具不装 config)。基线表 MATH_WORLD_BASE 的
+   48/79 与下方消费点的 64/64.5 一期字面一律 +wwO.x/wwO.z 随核 */
+const wwO = typeof PHASE1_CENTER !== 'undefined' ?
+  {x: PHASE1_CENTER.x - 64, z: PHASE1_CENTER.z - 64} : {x: 0, z: 0};
 const MATH_WORLD_FAMILIES = new Set(['mirror', 'plan']);
+/* 160² 平台基线四角(W1c-00 声明锚, 字面在位): MATH_WORLD 从它 + wwO 派生 */
+const MATH_WORLD_BASE = {
+  x0: 48, z0: 48, x1: 79, z1: 79, // 32×32 平台(48..79 基线字面)
+};
 const MATH_WORLD = {
-  x0: 48, z0: 48, x1: 79, z1: 79, // 32×32 平台(一期 128 区居中; 2026-10 世界扩容后坐标不动)
+  x0: MATH_WORLD_BASE.x0 + wwO.x, z0: MATH_WORLD_BASE.z0 + wwO.z,
+  x1: MATH_WORLD_BASE.x1 + wwO.x, z1: MATH_WORLD_BASE.z1 + wwO.z,
   groundY: 20, // 平台顶层(画布嵌在这层, 站立面 y=21)
   colBlock: {1: 16, 2: 15, 3: 19}, // 颜色号→方块: 红羊毛/蓝羊毛/灯块
   canvasBlock: 17, // 画布底(石英)
@@ -221,8 +233,8 @@ function wwStage(w, d) {
   const W = MATH_WORLD;
   SceneKit.fill(W.x0, W.groundY - 3, W.z0, W.x1, W.groundY - 1, W.z1, 2);
   SceneKit.fill(W.x0, W.groundY, W.z0, W.x1, W.groundY, W.z1, 1);
-  const x0 = 64 - Math.floor(w / 2);
-  const z0 = 64 - Math.floor(d / 2);
+  const x0 = 64 + wwO.x - Math.floor(w / 2);
+  const z0 = 64 + wwO.z - Math.floor(d / 2);
   SceneKit.fill(x0 - 1, W.groundY, z0 - 1, x0 + w, W.groundY, z0 + d, W.canvasBlock);
   return {x0, z0};
 }
@@ -277,7 +289,7 @@ function wwBoardRow(slots, zLine) {
   rows.forEach((row, r) => {
     const line = zLine + (rows.length > 1 ? (r === 0 ? -4 : 4) : 0);
     const total = row.reduce((a, s) => a + s.w + 2, 0) + gap * (row.length - 1);
-    let bx = 64 - Math.floor(total / 2);
+    let bx = 64 + wwO.x - Math.floor(total / 2);
     for (const s of row) {
       const i = boards.length;
       const x0 = bx; const z0 = line - Math.floor(s.d / 2);
@@ -504,7 +516,7 @@ const MATH_WORLD_VARIANTS = {
          底板嵌地面层, 点建筑本体任意块即选中该座 */
       const boxes = p.candidates.map((c) => BuildWorldCore.boundsOf(c.cells));
       const totalW = boxes.reduce((a, b) => a + b.w, 0) + 2 * (p.candidates.length - 1);
-      let bx = 64 - Math.floor(totalW / 2);
+      let bx = 64 + wwO.x - Math.floor(totalW / 2);
       const boards = [];
       p.candidates.forEach((c, k) => {
         const b = boxes[k];
@@ -519,7 +531,7 @@ const MATH_WORLD_VARIANTS = {
       const cards = [{w: p.front.w, h: p.front.h, top: p.front.front}];
       if (p.views === 2) cards.push({w: p.side.d, h: p.side.h, top: p.side.side});
       const tw = cards.reduce((a, c) => a + c.w, 0) + 4 * (cards.length - 1);
-      let cx = 64 - Math.floor(tw / 2);
+      let cx = 64 + wwO.x - Math.floor(tw / 2);
       for (const cd of cards) {
         for (let r = 0; r < cd.h; r++) {
           for (let col = 0; col < cd.w; col++) {
@@ -553,8 +565,8 @@ const MATH_WORLD_VARIANTS = {
       /* 桥轴局部坐标 → 世界: 局部 x 0..span+1(两岸柱列), y 0=河床面(世
          界 y=groundY, 挖去草皮的河面行), z=zLane(0) — placed 坐标经
          ax/ay/az 换算回桥轴平面后直接喂 bridgeGrade(同平面判分) */
-      const xB0 = 64 - Math.floor((plan.span + 2) / 2);
-      const zW = 64; // 桥线世界列(画布 9 深, 64 为中线)
+      const xB0 = 64 + wwO.x - Math.floor((plan.span + 2) / 2);
+      const zW = 64 + wwO.z; // 桥线世界列(画布 9 深, 64 为 160² 中线字面 + o)
       const Y = W.groundY;
       /* 河面: 空隙列(局部 1..span)×z ±1 挖去草皮露泥土(3 格宽的河) */
       for (let x = 1; x <= plan.span; x++) {
@@ -571,7 +583,7 @@ const MATH_WORLD_VARIANTS = {
       for (const pi of plan.piers) col(xB0 + pi.x, pi.top);
       /* 预算牌: 「只用 N 块」数字点阵(多位逐位, 判定无关的展示牌) */
       const ds = String(t.budgetN).split('').map(Number);
-      let nbx = 64 - Math.floor((ds.length * 3 + (ds.length - 1)) / 2);
+      let nbx = 64 + wwO.x - Math.floor((ds.length * 3 + (ds.length - 1)) / 2);
       for (let i = 0; i < ds.length; i++) {
         for (const [dx, dy] of BuildWorldCore.digitCells(ds[i])) {
           setBlockRaw(nbx + i * 4 + dx, Y + 1 + dy, zW + 6, W.digitBlock);
@@ -737,7 +749,7 @@ function runBuildWorld(section, h) {
     trial.check = null;
     /* 出生: 画布南缘后撤, 正对谜面(准星即所操作, 无键盘也能全场点到) */
     if (trial.mode === 'place') {
-      ModeKit.spawn(64.5, MATH_WORLD.groundY + 1, trial.z0 + trial.d + 5,
+      ModeKit.spawn(64.5 + wwO.x, MATH_WORLD.groundY + 1, trial.z0 + trial.d + 5,
           {yaw: 0, pitch: -0.55});
       trial.check = wwCheckBlock(trial.x0, trial.z0, trial.w, trial.d);
       mathWorldHb.show();
@@ -760,7 +772,7 @@ function runBuildWorld(section, h) {
       /* 出生在牌阵正南(贴最近一张牌, 远排走两步即到; 判分点击无键盘依赖) */
       let zSpawn = trial.z0 + trial.d + 2;
       for (const b of trial.boards || []) zSpawn = Math.max(zSpawn, b.z1 + 2);
-      ModeKit.spawn(64.5, MATH_WORLD.groundY + 1, zSpawn, {yaw: 0, pitch: -0.4});
+      ModeKit.spawn(64.5 + wwO.x, MATH_WORLD.groundY + 1, zSpawn, {yaw: 0, pitch: -0.4});
       mathWorldHb.hide();
       if (typeof setTouchActions === 'function') setTouchActions([]);
     }

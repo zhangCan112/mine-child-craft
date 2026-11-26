@@ -11,7 +11,7 @@
    一档(下标 %10==0)插旗标位值(plan §6 族 C「十格一档」)。
    大数带换算: max>100 时 unit=10, 每格代表 10、格上数字=下标×10 ——
    跳/数/答全部以"格"为单位(整十数加减), 读数变大、路程不变。
-   interface: hopPathPlan(params) → plan{unit,last,line,at,value,
+   interface: hopPathPlan(params, org?) → plan{unit,last,line,at,value,
      isDecade,bounds} · hopRoute(plan, from, to) → 逐格坐标(含蛇行折返
      连接格) · hopDiceStep(plan, rnd, cur) · hopJumpTrial(plan, params,
      rnd, cur) · hopGapTrial(plan, params, rnd) · hopChoices(rnd,
@@ -34,33 +34,50 @@ const HopWorld = (() => {
 
   /* ---------- 路径布局: params.max → 线性方块路的格坐标 ---------- */
 
-  /* plan.at(i): 第 i 号格的方块坐标(格左下角整数坐标, i∈[0,last]);
-     line=单行直线(沿 +X), 否则 10 格一行蛇行(行距 2, 奇数行反向 —
-     行尾与下一行行首同列相邻, 连接格由 hopRoute 补上) */
-  function hopPathPlan(p) {
-    const o = p || {};
-    const max = Math.max(10, Math.round(o.max || 10)); // 曲线侧 hop 最小带 10
-    const unit = max > 100 ? 10 : 1; // 大数带: 一格代表 10(整十数加减)
-    const last = Math.floor(max / unit); // 终点格下标(值 last*unit ≤ max)
-    const line = last + 1 <= HOP_LINE_MAX;
-    const x0 = line ? 64 - Math.floor(last / 2) : 60; // 一期 128 区居中(2026-10 世界扩容后坐标不动)
-    const z0 = line ? 64 : 66;
-    const rows = line ? 1 : Math.ceil((last + 1) / HOP_ROW);
-    function at(i) {
-      if (!Number.isInteger(i) || i < 0 || i > last) return null;
-      if (line) return {x: x0 + i, z: z0};
+  /* plan 方法表(共享引用, 调用形态恒 plan.at(i) 点调用 → this=plan):
+     deepStrictEqual 对函数字段比较引用, 逐调用新建闭包会让「同参两次
+     调用」的 plan 永不相等(W1c-08a 零变化锁口径), 故方法挂在模块级
+     对象上摘引用; 方法简写是 no-invalid-this 的合法 this 上下文 */
+  const HOP_METHODS = {
+    /* at(i): 第 i 号格的方块坐标(格左下角整数坐标, i∈[0,last]);
+       line=单行直线(沿 +X), 否则 10 格一行蛇行(行距 2, 奇数行反向 —
+       行尾与下一行行首同列相邻, 连接格由 hopRoute 补上) */
+    at(i) {
+      const plan = this;
+      if (!Number.isInteger(i) || i < 0 || i > plan.last) return null;
+      if (plan.line) return {x: plan.x0 + i, z: plan.z0};
       const r = Math.floor(i / HOP_ROW);
       const k = i - r * HOP_ROW; // 行内第 k 格
       /* 蛇行方向交替: 偶数行从 x0 向东, 奇数行从东端向西折回 —— 行尾与
          下一行行首恒同列(折返连接格由 hopRoute 补), 末行不足 10 格也
          从上一行行尾那列起步, 数序始终相邻连续 */
-      const x = (r % 2 === 0) ? x0 + k : x0 + (HOP_ROW - 1 - k);
-      return {x, z: z0 - 2 * r};
-    }
+      const x = (r % 2 === 0) ? plan.x0 + k : plan.x0 + (HOP_ROW - 1 - k);
+      return {x, z: plan.z0 - 2 * r};
+    },
+    value(i) {
+      return i * this.unit; // 格上写的数字(0/10/20… 或 0/1/2…)
+    },
+    isDecade(i) {
+      return i % HOP_ROW === 0; // 整十一档(每 10 格): 插旗标位值
+    },
+  };
+
+  function hopPathPlan(p, org) {
+    const o = p || {};
+    /* org = 核偏移{x,z}(T-W1c W1c-08a): 路界原点公式里的 64/60/66 是
+       一期 128 区字面, 320² 起由消费侧(math-world.js 图心派生)整体平移;
+       缺省零偏移 — 160² 既有单测口径逐位不动 */
+    const off = org || {};
+    const max = Math.max(10, Math.round(o.max || 10)); // 曲线侧 hop 最小带 10
+    const unit = max > 100 ? 10 : 1; // 大数带: 一格代表 10(整十数加减)
+    const last = Math.floor(max / unit); // 终点格下标(值 last*unit ≤ max)
+    const line = last + 1 <= HOP_LINE_MAX;
+    const x0 = (line ? 64 - Math.floor(last / 2) : 60) + (off.x || 0); // 一期 128 区居中(48/60/64/66 基线字面 + org)
+    const z0 = (line ? 64 : 66) + (off.z || 0);
+    const rows = line ? 1 : Math.ceil((last + 1) / HOP_ROW);
     return {
-      unit, last, line, x0, z0, rows, at,
-      value: (i) => i * unit, // 格上写的数字(0/10/20… 或 0/1/2…)
-      isDecade: (i) => i % HOP_ROW === 0, // 整十一档(每 10 格): 插旗标位值
+      unit, last, line, x0, z0, rows,
+      at: HOP_METHODS.at, value: HOP_METHODS.value, isDecade: HOP_METHODS.isDecade,
       bounds: line ?
         {x1: x0, z1: z0, x2: x0 + last, z2: z0} :
         {x1: x0, z1: z0 - 2 * (rows - 1), x2: x0 + HOP_ROW - 1, z2: z0},

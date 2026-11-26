@@ -24,6 +24,9 @@
    · 展馆布局常量 SHOWROOM(U3 自模式文件迁入, 本文件是唯一语义源——
      模式文件与展馆账本派生两处消费同参): groundY 12 是 v2 独立世界的
      地平; dev 档在家营重放时经 showroomDevLayout() 平移到 ADV_GROUND。
+     W1c-08c 起坐标字段装载期随核平移(SR_O = PHASE1_CENTER−64 通道,
+     160² 恒等回原值), 奖励箱定点 lootChest 三格入表——表只放坐标,
+     y(ADV_GROUND+1 运行时派生)与 B_* 两 id 留消费端 modes/showroom.js。
    · 展馆 edits 账本派生(「世界即存档」核心): 把「home 图上建展馆」表达为
      对 home 基座的逐格差异账本(键 "x,y,z"→裸方块 id, 与世界改动日志的
      edits 值形状一致)。路线=仿真 diff(钉死): 基座建场快照 vs 基座+展馆
@@ -46,8 +49,9 @@
      U4 门面把壳的真档 inv 包进 dev bag——壳闭包绑定不脱钩)
    依赖(均经全局名, 调用期解析): js/items-core.js 的 ITEMS/stackMax/durOf ·
      js/craft-core.js 的 RECIPES/SMELTS/FUEL/shapeCost · js/inventory-core.js
-     的 INV_SLOTS/mkInventory/add · js/config.js 的 B_* 方块常数与
-     WORLD_H(加载序: 四件在本文件之前) · js/voxel.js 的 world/setBlockRaw/
+     的 INV_SLOTS/mkInventory/add · js/config.js 的 B_* 方块常数/WORLD_H/
+     PHASE1_CENTER(加载序: 四件在本文件之前; PHASE1_CENTER 装载期消费,
+     通道见下方 SR_O 注) · js/voxel.js 的 world/setBlockRaw/
      getBlock(仅展馆账本派生调用期使用——清场+快照, 模块加载期禁跑仿真) ·
      js/scene-kit.js 的 SceneKit · js/adventure-core.js 的 ADV_GROUND/
      ADV_QUESTS/ADV_QUEST_TITLE/ADV_CHEST_SLOTS/advChestPut/advBuildWorld ·
@@ -59,23 +63,68 @@
      (首次调用算一次缓存——仿真独占全局世界, 只准进场装配期/测试触发)
    ============================================================ */
 
-/* ---------- 场地常数: 展馆布局(§7 D4, 全部几何数据驱动; U3 迁自模式文件, 值零改动) ---------- */
+/* ---------- 场地常数: 展馆布局(§7 D4, 全部几何数据驱动; U3 迁自模式文件;
+   W1c-08c 坐标字段装载期随核平移——SR_O 通道见下, 160² 恒等回原值) ---------- */
+/* 核偏移 o 装载期派生(T-W1c W1c-08c): 恒等式 PHASE1_CENTER−64===ADV_O
+   (config 钉测守; 320² 即 64+o, 160² 零)。本文件装载序在 config.js 之后
+   (浏览器与 vm 装具皆是), 通道恒可用; typeof 守卫兜零——Node require 域的
+   同名单测(test/showroom-core.test.js)把 config 关在独立 vm 只拷 API,
+   兜零回 160² 原值。坐标字段一律 +SR_O.x/+SR_O.z, 非坐标字段不动。 */
+const SR_O = (typeof PHASE1_CENTER !== 'undefined') ?
+  {x: PHASE1_CENTER.x - 64, z: PHASE1_CENTER.z - 64} : {x: 0, z: 0};
 const SHOWROOM = {
   groundY: 12, // 草地顶层(站立面 y=13)——v2 独立世界的地平; 家营重放经 showroomDevLayout 平移
-  spawn: {x: 64.5, z: 60.5, yaw: 0}, // 房内中央过道出生, 面朝 -Z(展台区)
-  house: {x1: 48, z1: 44, x2: 79, z2: 75}, // 32×32 木构展厅(墙 y g+1..g+4+顶 y g+5)
-  door: {x: 63, z: 75}, // 南门(1 格宽 2 格高, 门板成对在场)
-  spawnFurnace: {x: 64, z: 62}, // 出生点正后方 1.5 格: 零走动即测熔炉
-  kitchen: [{x: 72, z: 46}, {x: 74, z: 46}], // 北墙灶台角: 双炉
-  craftTables: [{x: 52, z: 46}, {x: 54, z: 46}], // 北墙工作台×2
-  bed: {x: 77, z: 73}, // 东南角床(票 C 睡觉链: 夜窗+床边无怪即可睡, 无床边出生点)
-  crateX: 50, crateZ0: 50, crateStep: 2, crateMax: 8, // 西墙仓库箱排(箱数=派生长度, 锚位自动排)
+  spawn: {x: 64.5 + SR_O.x, z: 60.5 + SR_O.z, yaw: 0}, // 房内中央过道出生, 面朝 -Z(展台区; yaw 非坐标不动)
+  house: {x1: 48 + SR_O.x, z1: 44 + SR_O.z, x2: 79 + SR_O.x, z2: 75 + SR_O.z}, // 32×32 木构展厅(墙 y g+1..g+4+顶 y g+5)
+  /* 墙窗与室内火把插点(原 paint 函数游离字面, W1c-08c 入表随核——账本平移
+     等价兜出来的滞留点): 窗=南北墙 x 列 ×2 面与东西墙 z 行 ×2 面(y g+2
+     单排玻璃板); 火把=室内四面墙+中央过道, 地面一层 */
+  winXs: [54 + SR_O.x, 60 + SR_O.x, 68 + SR_O.x, 74 + SR_O.x],
+  winZs: [54 + SR_O.z, 60 + SR_O.z, 68 + SR_O.z],
+  torchHouse: [
+    [50 + SR_O.x, 45 + SR_O.z], [58 + SR_O.x, 45 + SR_O.z],
+    [66 + SR_O.x, 45 + SR_O.z], [74 + SR_O.x, 45 + SR_O.z],
+    [50 + SR_O.x, 74 + SR_O.z], [58 + SR_O.x, 74 + SR_O.z],
+    [66 + SR_O.x, 74 + SR_O.z], [74 + SR_O.x, 74 + SR_O.z],
+    [49 + SR_O.x, 50 + SR_O.z], [49 + SR_O.x, 58 + SR_O.z],
+    [49 + SR_O.x, 66 + SR_O.z], [78 + SR_O.x, 50 + SR_O.z],
+    [78 + SR_O.x, 58 + SR_O.z], [78 + SR_O.x, 66 + SR_O.z],
+    [62 + SR_O.x, 56 + SR_O.z], [66 + SR_O.x, 64 + SR_O.z],
+  ],
+  door: {x: 63 + SR_O.x, z: 75 + SR_O.z}, // 南门(1 格宽 2 格高, 门板成对在场)
+  spawnFurnace: {x: 64 + SR_O.x, z: 62 + SR_O.z}, // 出生点正后方 1.5 格: 零走动即测熔炉
+  /* 奖励箱定点·试玩工位(原 modes/showroom.js 三处散落字面, W1c-08c 入表随核):
+     大箱双格 + 小箱单格(small 标记, 错行不共线); 表只放坐标——y=ADV_GROUND+1
+     运行时派生与 B_LOOT_CHEST/B_LOOT_CHEST_SMALL 两 id 留消费端 */
+  lootChest: [
+    {x: 66 + SR_O.x, z: 62 + SR_O.z}, {x: 67 + SR_O.x, z: 62 + SR_O.z},
+    {x: 66 + SR_O.x, z: 60 + SR_O.z, small: true},
+  ],
+  kitchen: [{x: 72 + SR_O.x, z: 46 + SR_O.z}, {x: 74 + SR_O.x, z: 46 + SR_O.z}], // 北墙灶台角: 双炉
+  craftTables: [{x: 52 + SR_O.x, z: 46 + SR_O.z}, {x: 54 + SR_O.x, z: 46 + SR_O.z}], // 北墙工作台×2
+  bed: {x: 77 + SR_O.x, z: 73 + SR_O.z}, // 东南角床(票 C 睡觉链: 夜窗+床边无怪即可睡, 无床边出生点)
+  crateX: 50 + SR_O.x, crateZ0: 50 + SR_O.z, crateStep: 2, crateMax: 8, // 西墙仓库箱排(箱数=派生长度, 锚位自动排; 步距/上限非坐标不动)
   /* 展台 2×2 台身(木板)×8, 西/东列三排成对; 顶面摆展品(可放置方块派生清单,
      随注册生长——mob-crafting T1 三件入册 24→27 件溢出, 南排 z70 与南墙
      火把 z74/床(77,73)/地下楼梯不相交) */
-  tables: [[55, 52], [55, 58], [55, 64], [69, 52], [69, 58], [69, 64], [55, 70], [69, 70]],
-  basement: {x1: 50, z1: 46, x2: 77, z2: 73}, // 地下室石壳(顶 y g-1=房内地基, 腔 y g-4..g-2, 地面 y g-5)
-  stairs: {x1: 75, x2: 76, z1: 67, z2: 71}, // 楼梯井(东墙侧, 1 格台阶降/跳)
+  tables: [
+    [55 + SR_O.x, 52 + SR_O.z], [55 + SR_O.x, 58 + SR_O.z],
+    [55 + SR_O.x, 64 + SR_O.z], [69 + SR_O.x, 52 + SR_O.z],
+    [69 + SR_O.x, 58 + SR_O.z], [69 + SR_O.x, 64 + SR_O.z],
+    [55 + SR_O.x, 70 + SR_O.z], [69 + SR_O.x, 70 + SR_O.z],
+  ],
+  basement: {x1: 50 + SR_O.x, z1: 46 + SR_O.z, x2: 77 + SR_O.x, z2: 73 + SR_O.z}, // 地下室石壳(顶 y g-1=房内地基, 腔 y g-4..g-2, 地面 y g-5)
+  stairs: {x1: 75 + SR_O.x, x2: 76 + SR_O.x, z1: 67 + SR_O.z, z2: 71 + SR_O.z}, // 楼梯井(东墙侧, 1 格台阶降/跳)
+  /* 地下室火把插点(原 paint 游离字面, W1c-08c 入表随核): 内腔周界 + 井口
+     侧壁照明; 井口一点由楼梯井派生([s.x1−1, s.z1], 见 showroomPaintBasement) */
+  torchBasement: [
+    [60 + SR_O.x, 47 + SR_O.z], [68 + SR_O.x, 47 + SR_O.z],
+    [52 + SR_O.x, 72 + SR_O.z], [60 + SR_O.x, 72 + SR_O.z],
+    [68 + SR_O.x, 72 + SR_O.z], [51 + SR_O.x, 52 + SR_O.z],
+    [51 + SR_O.x, 60 + SR_O.z], [51 + SR_O.x, 68 + SR_O.z],
+    [76 + SR_O.x, 52 + SR_O.z], [76 + SR_O.x, 60 + SR_O.z],
+    [76 + SR_O.x, 68 + SR_O.z],
+  ],
   ores: [], // 地下室矿石样本墙(建场段填 B_* 样本, 见 showroomPaintBasement)
   /* 整地圈(U3): footprint 外扩格数, 数据驱动——北/西/东 2 防房子半埋进丘体(家营中环
       幅度 ±2); 南 0 = 屋南紧贴圆石小径两行(z76..77)与家园广场, 一格不铲(小径是
@@ -84,9 +133,9 @@ const SHOWROOM = {
   /* 夜怪固定铺点(票 C): 入夜上沿各铺 1 只 — 屋外草场(不在展厅屋顶, Risk③ 绕法)、
       离床心 (77.5,73.5) ≥ ADV_BED_MOB_R+余量(最近 15 格)、避开站点/门/展台/ TNT 东场 */
   nightMobs: [
-    {x: 84, z: 60, type: 'zombie'}, // 东墙外草场(离床 ≈15)
-    {x: 84, z: 48, type: 'spider'}, // 东北角草场(离床 ≈26)
-    {x: 40, z: 60, type: 'creeper'}, // 西墙外草场(离床 ≈40)
+    {x: 84 + SR_O.x, z: 60 + SR_O.z, type: 'zombie'}, // 东墙外草场(离床 ≈15; type 非坐标不动)
+    {x: 84 + SR_O.x, z: 48 + SR_O.z, type: 'spider'}, // 东北角草场(离床 ≈26)
+    {x: 40 + SR_O.x, z: 60 + SR_O.z, type: 'creeper'}, // 西墙外草场(离床 ≈40)
   ],
 };
 
@@ -236,11 +285,11 @@ function showroomPaintHouse(L, crateCount) {/* 展厅(v2 showroomHouse 语义): 
   SceneKit.fill(h.x1, g + 1, h.z2, h.x2, top, h.z2, 6);
   SceneKit.fill(h.x1, g + 1, h.z1, h.x1, top, h.z2, 6);
   SceneKit.fill(h.x2, g + 1, h.z1, h.x2, top, h.z2, 6);
-  for (const x of [54, 60, 68, 74]) { // 南北墙窗(y g+2 单排玻璃板)
+  for (const x of L.winXs) { // 南北墙窗(y g+2 单排玻璃板; x 列入表随核)
     setBlockRaw(x, g + 2, h.z1, B_GLASS_PANE);
     if (x !== L.door.x) setBlockRaw(x, g + 2, h.z2, B_GLASS_PANE);
   }
-  for (const z of [54, 60, 68]) { // 东西墙窗
+  for (const z of L.winZs) { // 东西墙窗(z 行入表随核)
     setBlockRaw(h.x1, g + 2, z, B_GLASS_PANE);
     setBlockRaw(h.x2, g + 2, z, B_GLASS_PANE);
   }
@@ -263,10 +312,8 @@ function showroomPaintHouse(L, crateCount) {/* 展厅(v2 showroomHouse 语义): 
   for (let i = 0; i < crateCount; i++) {
     setBlockRaw(L.crateX, g + 1, L.crateZ0 + i * L.crateStep, B_CHEST);
   }
-  /* 火把插满: 室内四面墙+中央过道(地面一层) */
-  showroomPaintTorch([[50, 45], [58, 45], [66, 45], [74, 45], [50, 74], [58, 74],
-    [66, 74], [74, 74], [49, 50], [49, 58], [49, 66], [78, 50], [78, 58],
-    [78, 66], [62, 56], [66, 64]], g + 1);
+  /* 火把插满: 室内四面墙+中央过道(地面一层; 插点入表随核, 见 torchHouse) */
+  showroomPaintTorch(L.torchHouse, g + 1);
 }
 
 function showroomPaintHall(L, displayBlocks) {/* 中央展台(v2 showroomHall 语义): 2×2 木板台身, 顶面照清单各摆一份展品 */
@@ -301,10 +348,9 @@ function showroomPaintBasement(L) {/* 地下室(v2 showroomBasement 语义, 石�
   SceneKit.fill(s.x1, g - 2, s.z2 - 1, s.x2, g - 2, s.z2 - 1, 4);
   SceneKit.fill(s.x1, g - 3, s.z2 - 2, s.x2, g - 3, s.z2 - 2, 4);
   SceneKit.fill(s.x1, g - 4, s.z2 - 3, s.x2, g - 4, s.z2 - 3, 4);
-  /* 地下室火把插满: 内腔周界 + 井口侧壁照明(不占楼梯通道格) */
-  showroomPaintTorch([[60, 47], [68, 47], [52, 72], [60, 72], [68, 72],
-    [51, 52], [51, 60], [51, 68], [76, 52], [76, 60], [76, 68],
-    [s.x1 - 1, s.z1]], g - 4);
+  /* 地下室火把插满: 内腔周界 + 井口侧壁照明(不占楼梯通道格; 插点入表随核,
+     见 torchBasement——井口一点由楼梯井派生, 原样留 paint 端) */
+  showroomPaintTorch(L.torchBasement.concat([[s.x1 - 1, s.z1]]), g - 4);
 }
 
 function showroomPaintSite(L) {/* 展馆绘制总装(= v2 showroomBuild 语义的目标态): 整地一圈 → 展厅 → 展台 → 地下室。

@@ -511,3 +511,61 @@ test('树家族·确定性: 同参两次独立建场, 全图逐字节一致', ()
   assert.ok(a.equals(h.snap()), '同参两次建场终态逐字节一致');
   assert.ok(a.some((v) => v !== 0), '场内确有方块(防全空假绿)');
 });
+
+/* ============ 〔world-tuning·T-W1c〕W1c-02a heightAt 的 opts.org(噪声原点) ============
+   蓝本 §4.5(c): 噪声吃内容坐标(控制格索引按 x−org.x 取), 压平圆锚世界坐标
+   (格点世界坐标按 ci·16+org.x 求), amp 回调拿**内容**控制格下标(回调算世界
+   坐标要自己加 org)。不传 org = 零偏移 = 今天逐字节相同(可选尾参, T-W1 树
+   家族 org 同款手法)。红因口径: org 相关两条实现前 AssertionError(org 被
+   忽略, 噪声不平移); 缺省旧值条现状绿(可选参数向后兼容锁)。 */
+
+test('W1c-02a heightAt org 缺省 = 零偏移: 带 org:{0,0} 与不带逐点相同(既有消费者零改动)', () => {
+  const {sk} = loadSceneKit();
+  const base = {salt: 3305, base: 0, amp: 2, flats: [{cx: 80, cz: 80, r: 12}]};
+  for (let x = 0; x < 160; x += 7) {
+    for (let z = 0; z < 160; z += 5) {
+      const a = sk.heightAt(x, z, base);
+      const b = sk.heightAt(x, z, Object.assign({}, base, {org: {x: 0, z: 0}}));
+      assert.strictEqual(b, a, 'org 零偏移恒等 (' + x + ',' + z + ')');
+    }
+  }
+});
+
+test('W1c-02a heightAt org 噪声平移协变: (x+o,z+o) 带 org === (x,z) 不带(纯噪声区抽样)', () => {
+  const {sk} = loadSceneKit();
+  for (const [x, z] of [[20, 0], [56, 33], [100, 80], [7, 121], [158, 158]]) {
+    const a = sk.heightAt(x, z, {salt: 3305, amp: 2});
+    const b = sk.heightAt(x + 80, z + 80, {salt: 3305, amp: 2, org: {x: 80, z: 80}});
+    assert.strictEqual(b, a, '噪声平移协变 (' + x + ',' + z + '): 内容坐标同格同值');
+  }
+});
+
+test('W1c-02a heightAt org 压平圆锚世界坐标 + amp 回调拿内容控制格(平移预演对照)', () => {
+  const {sk} = loadSceneKit();
+  /* 平移预演对照法: org 版(压平圆世界 (96,96))必须等于「内容点 (x−o,z−o) +
+     压平圆预演平移到 (96−o, 96−o)」的无 org 版——这是 org 语义的完整协变
+     定义(噪声与压平各自在自己的坐标系, 合成结果平移协变)。三点均在
+     「两版本压平权重不同」的环带(错误实现: 压平圆吃内容坐标 → 失配)。 */
+  const o = 40;
+  const flatW = {cx: 96, cz: 96, r: 20};
+  for (const [x, z] of [[88, 88], [90, 90], [92, 92]]) {
+    const h1 = sk.heightAt(x, z, {salt: 3305, amp: 3, flats: [flatW], org: {x: o, z: o}});
+    const h2 = sk.heightAt(x - o, z - o,
+        {salt: 3305, amp: 3, flats: [{cx: flatW.cx - o, cz: flatW.cz - o, r: flatW.r}]});
+    assert.strictEqual(h1, h2, '压平圆平移协变 (' + x + ',' + z + '): 圆锚世界、点走内容');
+  }
+  /* amp 回调通道: 拿到的是内容控制格下标(蓝本 §10 陷阱——回调算世界坐标
+     要自己加 org)。点 (88,88) + org 40 → 内容控制格 i = floor(48/16) = 3。
+     断言收集**全部**回调下标的集合(四角 = 内容格 (i,j) 与 (i+1,j+1) 四点),
+     不依赖求值序(实现用什么顺序四角求值是它的自由——观察面只认集合)。 */
+  const seen = [];
+  sk.heightAt(88, 88, {salt: 3305, org: {x: 40, z: 40},
+    amp: (i, j) => {
+      seen.push({i, j});
+      return 0;
+    }});
+  assert.strictEqual(seen.length, 4, 'amp 回调恰被四角各调一次');
+  assert.deepStrictEqual(seen.slice().sort((p, q) => p.i - q.i || p.j - q.j),
+      [{i: 3, j: 3}, {i: 3, j: 4}, {i: 4, j: 3}, {i: 4, j: 4}],
+      'amp 回调下标集 = 内容控制格 {(3..4)}²(88−40)/16, 非世界格 {(5..6)}²');
+});

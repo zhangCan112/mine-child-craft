@@ -185,13 +185,23 @@ const RobotWorld = (() => {
 
   /* ---------- 模块入口 ---------- */
 
-  function build(level, boardIdx) {
+  function build(level, boardIdx, org) {
     if (cur) stop(); // 换盘先收旧场(stop 全套: 计时/木偶/世界, 幂等)
     clearFx(); // 兜底再收一次观感挂件(幂等 — 正常路径 stop 已清)
     const board = mkBoardUnique(level, boardIdx);
     const G = ROBOT_GROUND;
-    const x0 = 64 - Math.floor(board.w / 2);
+    /* 棋盘原点(T-W1c W1c-08a 随核): 基线两行是 160² 原点公式(W1c-00
+       声明锚, 字面在位), 平移原点 x0w/z0w = 基线 + 核偏移。org 参显式
+       优先(modes/robot.js 两参调用走兜底), 兜底 PHASE1_CENTER 派生 —
+       恒等式 64+o === PHASE1_CENTER === 图心−16(config 钉测; ARENA.cx
+       是图心, 直引会 +16, 不用); typeof 守卫兜零(vm 精简装具) */
+    const rwO = org || (typeof PHASE1_CENTER !== 'undefined' ?
+      {x: PHASE1_CENTER.x - 64, z: PHASE1_CENTER.z - 64} : {x: 0, z: 0});
+    const x0 = 64 - Math.floor(board.w / 2); // 160² 基线原点(W1c-00 声明锚)
     const z0 = 64 - Math.floor(board.h / 2);
+    const x0w = x0 + rwO.x; // 随核平移原点(闭包消费全走 x0w/z0w)
+    const z0w = z0 + rwO.z;
+    const boardCx = x0w + Math.floor(board.w / 2); // 棋盘中线(观景台/出生的 64±字面的权威式)
     const T = rwTimers();
     const relay = !!(typeof paramsFor === 'function' && paramsFor(level).relay);
     const cellAt = (x, z) =>
@@ -200,9 +210,9 @@ const RobotWorld = (() => {
       const d = RobotCore.DIRS[dir] || RobotCore.DIRS[0];
       return Math.atan2(d.dx, d.dz); // 模型面朝 +Z(mobs.js wanderStep 同式)
     };
-    const wx = (x) => x0 + x + 0.5; // 格心世界坐标
-    const wz = (z) => z0 + z + 0.5;
-    const cellOf = (m) => ({x: Math.round(m.pos.x - x0 - 0.5), z: Math.round(m.pos.z - z0 - 0.5)});
+    const wx = (x) => x0w + x + 0.5; // 格心世界坐标
+    const wz = (z) => z0w + z + 0.5;
+    const cellOf = (m) => ({x: Math.round(m.pos.x - x0w - 0.5), z: Math.round(m.pos.z - z0w - 0.5)});
     const sfxSafe = (k) => {
       if (typeof sfx === 'function') sfx(k);
     };
@@ -210,8 +220,8 @@ const RobotWorld = (() => {
     /* ===== 装场(场景装填纪律: 进场装场, 退出清场, 不写建造存档) ===== */
     loadScene(() => {
       const mg = 1; // 岛缘草圈一圈(北缘两棵框景树已删——真机反馈树冠展开半径大, 压住棋盘格挡走子; 草圈保留)
-      SceneKit.fill(x0 - mg, G - 3, z0 - mg, x0 + board.w, G - 1, z0 + board.h, 2); // 泥土芯
-      SceneKit.fill(x0 - mg, G, z0 - mg, x0 + board.w, G, z0 + board.h, 1); // 草圈
+      SceneKit.fill(x0w - mg, G - 3, z0w - mg, x0w + board.w, G - 1, z0w + board.h, 2); // 泥土芯
+      SceneKit.fill(x0w - mg, G, z0w - mg, x0w + board.w, G, z0w + board.h, 1); // 草圈
       for (let z = 0; z < board.h; z++) {
         for (let x = 0; x < board.w; x++) {
           const t = cellAt(x, z);
@@ -221,37 +231,37 @@ const RobotWorld = (() => {
           else if (t === RobotCore.CELL.SOFT) id = ROBOT_BLOCKS.soft;
           else if (t === RobotCore.CELL.WATER) id = ROBOT_BLOCKS.water;
           else if (t === RobotCore.CELL.GOAL) id = ROBOT_BLOCKS.goal;
-          setBlockRaw(x0 + x, G, z0 + z, id);
+          setBlockRaw(x0w + x, G, z0w + z, id);
           /* 高台 = 草面上再抬一块圆石(怪踩其上, groundTop 自动高一格) */
-          if (t === RobotCore.CELL.LEDGE) setBlockRaw(x0 + x, G + 1, z0 + z, ROBOT_BLOCKS.ledge);
+          if (t === RobotCore.CELL.LEDGE) setBlockRaw(x0w + x, G + 1, z0w + z, ROBOT_BLOCKS.ledge);
         }
       }
       /* 终点格本体红羊毛已由上方 cell 循环按 GOAL 映射铺好; 金杯为贴图
          Sprite(方块搭杯退役——用户「太丑」, 真机反馈票①): 终点格心上空
          ROBOT_TROPHY.y 悬浮, 浮动+缓旋在 frame 推进(drops.js Sprite 同款),
          G+1/G+2 留空木偶通行零遮挡 */
-      trophyFx = {sp: mountTrophy(x0 + board.goal.x + 0.5,
-          z0 + board.goal.z + 0.5), baseY: ROBOT_TROPHY.y};
+      trophyFx = {sp: mountTrophy(x0w + board.goal.x + 0.5,
+          z0w + board.goal.z + 0.5), baseY: ROBOT_TROPHY.y};
       /* 北缘两棵框景树已删(真机反馈: 树冠压棋盘格), 见上方 mg 行注释 */
-      /* 观景台: 棋盘南侧上方 3×3 石台 — 玩家出生其上俯视整盘 */
-      const pz = z0 + board.h + ROBOT_PLATFORM.dz;
-      SceneKit.fill(63, G + ROBOT_PLATFORM.lift, pz - 1, 65, G + ROBOT_PLATFORM.lift, pz + 1,
+      /* 观景台: 棋盘南侧上方 3×3 石台 — 玩家出生其上俯视整盘(x 向随棋盘中线) */
+      const pz = z0w + board.h + ROBOT_PLATFORM.dz;
+      SceneKit.fill(boardCx - 1, G + ROBOT_PLATFORM.lift, pz - 1, boardCx + 1, G + ROBOT_PLATFORM.lift, pz + 1,
           ROBOT_BLOCKS.hard);
     });
     /* 注: 水格用 B_WATER 裸 setBlockRaw(fluidLv 保持 0=源); 四邻同层实心
        无处可流, 计划刻泵下静态安全 — 纯视觉落水观感, 不参与流体玩法 */
 
     /* 出生: 观景台正上(物理落地即站台; ModeKit.spawn 记住出生点供 voidFall 兜底) */
-    const spawnZ = z0 + board.h + ROBOT_PLATFORM.dz;
-    ModeKit.spawn(64.5, G + ROBOT_PLATFORM.lift + 1, spawnZ + 0.5,
+    const spawnZ = z0w + board.h + ROBOT_PLATFORM.dz;
+    ModeKit.spawn(boardCx + 0.5, G + ROBOT_PLATFORM.lift + 1, spawnZ + 0.5,
         {yaw: 0, pitch: ROBOT_CAM_PITCH});
     /* 载具锚 mount(坦克上车同款契约, tank.js 692 行先例): 眼位锚在棋盘南缘
        上空 → 相机换 CAM_TANK 悬停无人机轨道看盘; apply 恒返回 0 → 玩家形象
        按契约隐藏(真机试玩反馈: 第三人称小人挡棋盘, 本模式只需看盘排指令)。
        锚点 fn 只供位置 — 朝向仍走全局 yaw/pitch(frame 每帧复归, 白名单内) */
     CameraRig.mount(() =>
-      ({x: x0 + board.w / 2, y: G + 6.2,
-        z: z0 + board.h + ROBOT_CAM_BACK})); // 眼位南移(ROBOT_CAM_BACK: 竖屏托盘让位)
+      ({x: x0w + board.w / 2, y: G + 6.2,
+        z: z0w + board.h + ROBOT_CAM_BACK})); // 眼位南移(ROBOT_CAM_BACK: 竖屏托盘让位)
     /* 真机调参: 眼位 5.4→6.2 与俯角 -0.68 同拍; 南移 5 格=程序条让位(两轮实调) */
 
     /* ===== 木偶 ===== */
@@ -313,8 +323,8 @@ const RobotWorld = (() => {
     }
     function footAt(x, z) {
       const fy = footY(x, z);
-      const lx = x0 + x;
-      const lz = z0 + z;
+      const lx = x0w + x;
+      const lz = z0w + z;
       if (marks.some((mk) => mk.x === lx && mk.y === fy && mk.z === lz)) return;
       /* prev 记「坑复原后的逻辑块」而非现值: 踩过炸坑格的脚印若记 0, 淡出
          时会把刚复原的木箱重新挖成坑(账本互锁, 见 pitPrevAt) */
@@ -411,8 +421,8 @@ const RobotWorld = (() => {
        只有这一处, 必须可复原(演示/回放结束编程阶段要见原盘) */
     function skillBoom(s) {
       const d = RobotCore.DIRS[s.dir];
-      const lx = x0 + s.x + d.dx;
-      const lz = z0 + s.z + d.dz;
+      const lx = x0w + s.x + d.dx;
+      const lz = z0w + s.z + d.dz;
       if (getBlock(lx, G, lz) !== 0) { // 已是坑不重记(同格两次炸)
         pits.push({x: lx, y: G, z: lz, prev: getBlock(lx, G, lz)});
       }

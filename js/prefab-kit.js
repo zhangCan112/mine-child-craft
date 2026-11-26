@@ -14,7 +14,8 @@
    依赖(均经全局名, 调用期解析): voxel.js 的 setBlockRaw/getBlock(under-room
      出路垫脚「空气才垫」与沙盖置换的世界读数, getBlock 界外=0) +
      config.js 的 WORLD_W/WORLD_D/WORLD_H(越界守卫, scene-kit skInWorld
-     同款先例) + scene-kit.js 的 SceneKit.rand(mound 掷点, 世界坐标散列),
+     同款先例) + scene-kit.js 的 SceneKit.rand(mound 掷点, 世界坐标散列
+     减可选 v.org 内容原点〔W1c-02b〕, 不传零偏移),
      加载序: config → voxel → scene-kit → 本文件 → 使用方。
    缺省材质逐槽对 config 实义核真(T-PREFAB-09 材质基线: 危险/错义 id 禁作
    缺省, 测试黑名单钉死; 注入是调用方自由)。
@@ -500,7 +501,9 @@ const PF_ROWS = {
     /* 巢穴丘: r2 圆底三层土丘(心 3 高/中环 2 高/缘 1 高)+点缀掷点+
        朝南 2 高洞口。三图巢穴(advMapNest)与 home 巢(advBuildNest)同形
        收编; 黑巢 advBuildDenNest 异形巨丘不属此行。掷点散列喂变换后
-       世界坐标(旧代码散列世界坐标——换系即换纹理, 等价红线)。 */
+       世界坐标减可选 v.org〔world-tuning·T-W1c W1c-02b 蓝本 §4.5(b)〕:
+       核区传 org=ADV_O 平移协变(掷点吃内容坐标), 不传=零偏移逐字节
+       旧值——换系即换纹理, 等价红线。 */
     facing0: 'south', /* 现朝向=洞口朝南(两份同) */
     require: ['top', 'rock'], /* 丘体/点缀材质(身分轴, 必传缺炸) */
     defaults: {
@@ -509,6 +512,7 @@ const PF_ROWS = {
       top: undefined, /* 必传(见 require) */
       rock: undefined, /* 必传(见 require) */
       salt: 5102, /* 掷点盐: 缺省=三图口径; home 薄壳显式传 5101 */
+      org: undefined, /* 可选(W1c-02b): 掷点内容原点 {x,z}——核区平移协变, 不传=零偏移旧值 */
     },
     /* 内核写序照抄收编前实现: 逐列(dz 内层)掷点写柱, 末掏洞口 */
     kernel(e, x, y, z, orient, put) {
@@ -517,9 +521,10 @@ const PF_ROWS = {
           const d = Math.hypot(dx, dz);
           if (d > 2) continue;
           const h = d < 0.8 ? 3 : (d < 1.8 ? 2 : 1);
-          const o = orient(dx, dz); /* 掷点喂变换后世界坐标(非局部系!) */
+          const o = orient(dx, dz); /* 掷点喂变换后世界坐标减 org 内容原点(非局部系!) */
           for (let dy = 1; dy <= h; dy++) {
-            const id = (d >= 0.8 && SceneKit.rand(x + o[0], z + o[1], e.salt) > 0.72) ?
+            const id = (d >= 0.8 && SceneKit.rand(x + o[0] - (e.org ? e.org.x : 0),
+                z + o[1] - (e.org ? e.org.z : 0), e.salt) > 0.72) ?
                 e.rock : e.top;
             put(dx, dy, dz, id);
           }

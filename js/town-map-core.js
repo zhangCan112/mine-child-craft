@@ -643,13 +643,23 @@ function townBuildSteps() {
      桥段域, 延伸段上方无楼, 楼段域不随桥扩; 门洞净空 gx+1..+3×gy+1..+3×gz+1
      排除(穿行契约, 建场同式禁填)。政策偏移是几何的第二份表述——漂移由
      同名单测 ⑧c footOf 逐格对拍锁死(prefab-kit foot 若变, 对拍红=强制同步)。 */
+/* W1c-06b 缝③: ADV_O(核平移权威, adventure-core 产线件)用 typeof 守卫取
+   ——本文件自述零运行时依赖不破(test/town-map-core.test.js 装具不装
+   adventure-core), 06a dimsO/dimsShift 守卫别名同款先例: 完整链取真件,
+   窄域退化零偏移; 160² o=0 判据逐值同旧字面量。 */
+const townO = typeof ADV_O !== 'undefined' ? ADV_O : {x: 0, z: 0};
+
 function townProtectedAt(x, y, z) {
+  /* W1c-06b 缝③: 入口把世界坐标换回 TOWN_MAP 内容坐标后走原判据字面量
+     (判据几何零改动——唯一权威仍是本文件; 160² o=0 换算=恒等) */
+  const cx = x - townO.x;
+  const cz = z - townO.z;
   /* ① 墙圈: 白名单 part seg 盒内即保(seg 自带 y1..y2, 逐段精确) */
   const rim = TOWN_MAP.ground.find((e) => e.kind === 'town-rim');
   if (rim) {
     for (const s of rim.segs) {
       if (s.part !== 'pad' && s.part !== 'wall' && s.part !== 'post') continue;
-      if (x >= s.x1 && x <= s.x2 && z >= s.z1 && z <= s.z2 &&
+      if (cx >= s.x1 && cx <= s.x2 && cz >= s.z1 && cz <= s.z2 &&
           y >= s.y1 && y <= s.y2) return true;
     }
   }
@@ -657,15 +667,15 @@ function townProtectedAt(x, y, z) {
      G3 四格案: 总盒 z 上界 +3→+7 吃桥延伸段 z132..135) */
   const g = TOWN_MAP.prefab.find((p) => p.id === 'town-gate');
   if (!g) return false;
-  if (x < g.x - 1 || x > g.x + 5 || y < g.y - 4 || y > g.y + 9 ||
-      z < g.z || z > g.z + 7) return false;
+  if (cx < g.x - 1 || cx > g.x + 5 || y < g.y - 4 || y > g.y + 9 ||
+      cz < g.z || cz > g.z + 7) return false;
   /* 门洞净空(穿行契约——挖/放/炸三缝同口径, home 门楼先例对称) */
-  if (x >= g.x + 1 && x <= g.x + 3 && y >= g.y + 1 && y <= g.y + 3 &&
-      z === g.z + 1) return false;
+  if (cx >= g.x + 1 && cx <= g.x + 3 && y >= g.y + 1 && y <= g.y + 3 &&
+      cz === g.z + 1) return false;
   /* 楼段(y ≥ gy+1 且 z ≤ gz+3——G3 四格案: 延伸段上方 z132..135 无楼,
      楼段域不随桥扩)∪ 桥段(y ≤ gy 且桥体宽 gx..gx+4, z 域吃总盒) */
-  return (y >= g.y + 1 && z <= g.z + 3) ||
-      (y <= g.y && x >= g.x && x <= g.x + 4);
+  return (y >= g.y + 1 && cz <= g.z + 3) ||
+      (y <= g.y && cx >= g.x && cx <= g.x + 4);
 }
 
 /* Node require 域导出守卫(浏览器域零影响——经典 script 词法共享不需要它):

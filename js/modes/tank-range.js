@@ -18,11 +18,18 @@
    · Esc/菜单保底下车; 不挖不放, 隐藏方块高亮
    场景每次进入重建(switchMode 已 clearWorld), 天然"退出还原"。
    ============================================================ */
+/* 场心恒等式(蓝本 §4.7): 原点偏移 o = PHASE1_CENTER − 64(160² 场心 (64,64)
+   即图心 − 16, o=0 现值不变; 320² PHASE1_CENTER=144 → 场 96..192)。
+   Node require 域(test/tank-mode.test.js)不装 config → typeof 守卫兜零偏移,
+   风格同 08a rwO/wwO 先例 */
+const TR_O = (typeof PHASE1_CENTER !== 'undefined') ?
+  {x: PHASE1_CENTER.x - 64, z: PHASE1_CENTER.z - 64} : {x: 0, z: 0};
+
 const TANK_RANGE = {
-  x0: 16, z0: 16, x1: 112, z1: 112, // 围栏内场地 96×96(一期 128 区居中; 2026-10 世界扩容 160×160 后坐标不动)
+  x0: 16 + TR_O.x, z0: 16 + TR_O.z, x1: 112 + TR_O.x, z1: 112 + TR_O.z, // 围栏内场地 96×96(场心 64+o 随核, 恒等钉测守)
   groundY: 12, // 草地顶层(y=12, 站立面 y=13)
-  tank: {x: 56, z: 94, yaw: 0}, // 坦克初始位(南区, 朝 -Z 正对全场)
-  spawn: {x: 59.5, z: 98, yaw: 0}, // 玩家出生在坦克侧后方, 抬眼即见坦克
+  tank: {x: 56 + TR_O.x, z: 94 + TR_O.z, yaw: 0}, // 坦克初始位(南区, 朝 -Z 正对全场)
+  spawn: {x: 59.5 + TR_O.x, z: 98 + TR_O.z, yaw: 0}, // 玩家出生在坦克侧后方, 抬眼即见坦克
   targetId: 16, // 靶方块 id(红羊毛): 建靶与命中判定, 演习场专属玩法
 };
 /* 坦克打怪物伤害表(本模式唯一消费者, 归位自 config.js; 怪物血量沿用
@@ -259,14 +266,16 @@ function deployMobs() {
   const tk = TANK_RANGE.tank;
   let placed = 0; let salt = 7;
   while (placed < mobCfg.count && salt < 4000) {
-    const x = 24 + Math.floor(SceneKit.rand(salt, 11, 1)*80);
-    const z = 24 + Math.floor(SceneKit.rand(salt, 13, 2)*80);
+    /* 撒怪域随核: 引 TR_O 同乘 o(160² o=0 恒等回原值 [24,104], 320² 随场平移入场) */
+    const x = TR_O.x + 24 + Math.floor(SceneKit.rand(salt, 11, 1)*80);
+    const z = TR_O.z + 24 + Math.floor(SceneKit.rand(salt, 13, 2)*80);
     salt += 7;
     if (Math.hypot(x - tk.x, z - tk.z) < 12) continue; /* 别刷在坦克脸上 */
     if (isSolid(getBlock(x, groundTop(x, z) + 1, z))) continue; /* 头顶要有净空 */
     Mobs.spawn(mobCfg.type, x + 0.5, z + 0.5, {
       label: {prefix: '', color: '#ffd44d'}, /* 名牌: 名字+血条, 无阵营前缀 */
-      wander: {x0: 18, x1: 110, z0: 18, z1: 110}, /* 游荡栅栏(怪物库本能, 可关) */
+      /* 游荡栅栏随核: 四界引 TR_O 同乘 o(160² o=0 恒等回原值; 怪物库本能, 可关) */
+      wander: {x0: 18 + TR_O.x, x1: 110 + TR_O.x, z0: 18 + TR_O.z, z1: 110 + TR_O.z},
       flyY: TANK_RANGE.groundY + 6, /* 飞行怪(末影龙)巡航高度: 低飞才够得着(平地炮波及) */
     });
     placed++;
@@ -284,9 +293,15 @@ function deployMobs() {
 function buildRange() {
   const R = TANK_RANGE; const G = R.groundY; const T = R.targetId;
 
-  /* 草海打底(全图铺到边界, 围栏外也有地平线, 不见虚空) */
-  SceneKit.fill(0, G-2, 0, 127, G-1, 127, 2);
-  SceneKit.fill(0, G, 0, 127, G, 127, 1);
+  /* 草海打底(全图铺到边界, 围栏外也有地平线, 不见虚空)。
+     160² 沿用一期硬域 0..127(东/南各 32 格缺口是现网既有潜伏缺陷,
+     快照锁原样、留 PO 后裁); 非默认档满铺到 WORLD_W−1 / WORLD_D−1,
+     与原点平移同一提交, 否则扩容档场地四边都是无地面带(蓝本 §4.7)。
+     Node require 域 TR_O 兜零 → 走 127 分支, 不碰 WORLD_W(未装载) */
+  const edgeX = (TR_O.x === 0 && TR_O.z === 0) ? 127 : WORLD_W - 1;
+  const edgeZ = (TR_O.x === 0 && TR_O.z === 0) ? 127 : WORLD_D - 1;
+  SceneKit.fill(0, G-2, 0, edgeX, G-1, edgeZ, 2);
+  SceneKit.fill(0, G, 0, edgeX, G, edgeZ, 1);
 
   /* 石围栏(高 3): 演习场一圈, 坦克宽 1.9 格不设窄口 */
   SceneKit.fill(R.x0-1, G+1, R.z0-1, R.x1+1, G+3, R.z0-1, 3);
@@ -295,57 +310,60 @@ function buildRange() {
   SceneKit.fill(R.x1+1, G+1, R.z0, R.x1+1, G+3, R.z1, 3);
 
   /* 西北丘陵 ×2(双层草帽, 可炸出弹坑) */
-  SceneKit.fill(20, G+1, 18, 32, G+2, 30, 2);
-  SceneKit.fill(20, G+3, 18, 32, G+3, 30, 1);
-  SceneKit.fill(34, G+1, 20, 46, G+3, 34, 2);
-  SceneKit.fill(34, G+4, 20, 46, G+4, 34, 1);
+  SceneKit.fill(20 + TR_O.x, G+1, 18 + TR_O.z, 32 + TR_O.x, G+2, 30 + TR_O.z, 2);
+  SceneKit.fill(20 + TR_O.x, G+3, 18 + TR_O.z, 32 + TR_O.x, G+3, 30 + TR_O.z, 1);
+  SceneKit.fill(34 + TR_O.x, G+1, 20 + TR_O.z, 46 + TR_O.x, G+3, 34 + TR_O.z, 2);
+  SceneKit.fill(34 + TR_O.x, G+4, 20 + TR_O.z, 46 + TR_O.x, G+4, 34 + TR_O.z, 1);
 
   /* 西侧南北峡谷: 双石壁(高 4)夹 6 宽通道, 穿行与掩体射击 */
-  SceneKit.fill(24, G+1, 44, 24, G+4, 104, 3);
-  SceneKit.fill(31, G+1, 44, 31, G+4, 104, 3);
+  SceneKit.fill(24 + TR_O.x, G+1, 44 + TR_O.z, 24 + TR_O.x, G+4, 104 + TR_O.z, 3);
+  SceneKit.fill(31 + TR_O.x, G+1, 44 + TR_O.z, 31 + TR_O.x, G+4, 104 + TR_O.z, 3);
 
-  /* 中东乱石阵: 石/圆石确定性散布(掩体, 可被炸毁) */
+  /* 中东乱石阵: 石/圆石确定性散布(掩体, 可被炸毁)
+     掷点吃索引 i 非坐标, rand 序列不动; 世界坐标 = 内容坐标 + o */
   for (let i=0; i<26; i++) {
     const x = 88 + Math.floor(SceneKit.rand(i, 7, 1)*18);
     const z = 44 + Math.floor(SceneKit.rand(i, 9, 2)*24);
-    SceneKit.fill(x, G+1, z, x, G+1 + (i % 2), z, (i % 3 === 0) ? 3 : 4);
+    SceneKit.fill(x + TR_O.x, G+1, z + TR_O.z, x + TR_O.x, G+1 + (i % 2), z + TR_O.z,
+        (i % 3 === 0) ? 3 : 4);
   }
 
   /* 东侧履带爬坡(六级台阶) → 瞭望台(全场制高点, 顶上旗杆蓝旗) */
   for (let i=0; i<6; i++) {
-    SceneKit.fill(96-i, G+1, 88, 96-i, G+1+i, 100, 3);
+    SceneKit.fill(96-i + TR_O.x, G+1, 88 + TR_O.z, 96-i + TR_O.x, G+1+i, 100 + TR_O.z, 3);
   }
-  SceneKit.fill(78, G+1, 88, 90, G+6, 100, 3);
-  SceneKit.fill(84, G+7, 94, 84, G+11, 94, 5); /* 旗杆(木头) */
-  SceneKit.fill(85, G+10, 93, 86, G+11, 93, 15); /* 蓝旗 */
+  SceneKit.fill(78 + TR_O.x, G+1, 88 + TR_O.z, 90 + TR_O.x, G+6, 100 + TR_O.z, 3);
+  SceneKit.fill(84 + TR_O.x, G+7, 94 + TR_O.z, 84 + TR_O.x, G+11, 94 + TR_O.z, 5); /* 旗杆(木头) */
+  SceneKit.fill(85 + TR_O.x, G+10, 93 + TR_O.z, 86 + TR_O.x, G+11, 93 + TR_O.z, 15); /* 蓝旗 */
 
   /* 近距靶排 ×7(双柱, 新手直线练习) */
   for (let x=44; x<=68; x+=4) {
-    SceneKit.fill(x, G+1, 80, x, G+2, 80, T);
+    SceneKit.fill(x + TR_O.x, G+1, 80 + TR_O.z, x + TR_O.x, G+2, 80 + TR_O.z, T);
   }
 
-  /* 环心散靶 ×8(绕中心两格一圈, 练绕场机动射击) */
+  /* 环心散靶 ×8(绕场心两格一圈, 练绕场机动射击) */
   for (let i=0; i<8; i++) {
     const a = i/8*Math.PI*2;
-    const x = Math.round(64 + Math.cos(a)*10); const z = Math.round(64 + Math.sin(a)*10);
+    const x = Math.round((64 + TR_O.x) + Math.cos(a)*10);
+    const z = Math.round((64 + TR_O.z) + Math.sin(a)*10);
     SceneKit.fill(x, G+1, z, x, G+1, z, T);
   }
 
   /* 中距靶墙 ×3(5 宽 3 高) */
   for (const wx of [36, 60, 84]) {
-    SceneKit.fill(wx, G+1, 58, wx+4, G+3, 58, T);
+    SceneKit.fill(wx + TR_O.x, G+1, 58 + TR_O.z, wx+4 + TR_O.x, G+3, 58 + TR_O.z, T);
   }
 
-  /* 靶屋 ×2(木壳红心: 炸开外壳露出靶心) */
+  /* 靶屋 ×2(木壳红心: 炸开外壳露出靶心; hx 比较吃内容坐标, 不动) */
   for (const hx of [36, 90]) {
     const hz = (hx === 36) ? 86 : 74;
-    SceneKit.fill(hx, G+1, hz, hx+6, G+3, hz+4, 6); /* 木壳 */
-    SceneKit.fill(hx+2, G+1, hz+1, hx+4, G+2, hz+3, T); /* 红心 */
+    SceneKit.fill(hx + TR_O.x, G+1, hz + TR_O.z, hx+6 + TR_O.x, G+3, hz+4 + TR_O.z, 6); /* 木壳 */
+    SceneKit.fill(hx+2 + TR_O.x, G+1, hz+1 + TR_O.z, hx+4 + TR_O.x, G+2, hz+3 + TR_O.z, T); /* 红心 */
   }
 
   /* 远距靶塔 ×2(3×3 底 · 8 高, 远程射击的显眼目标) */
   for (const tx of [33, 87]) {
-    SceneKit.fill(tx, G+1, 28, tx+2, G+8, 30, T);
+    SceneKit.fill(tx + TR_O.x, G+1, 28 + TR_O.z, tx+2 + TR_O.x, G+8, 30 + TR_O.z, T);
   }
 }
 
