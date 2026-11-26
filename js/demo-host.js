@@ -15,7 +15,8 @@
    重载(WA-D3); 提供「把一个子项挂进来」与
    「单挂档位提供方」两个接法。判定规则全在 js/demo-host-core.js,
    本文件只执行不决策。子项装载清单(W2a-05)另在文件尾: wtItem=ratio 注入
-   ratio 一组五脚本(§9.1 依赖序, 末项 onload 触发 init)。
+   ratio 一组五脚本(§9.1 依赖序, 末项 onload 触发 init)、wtItem=size 注入
+   size 一组三脚本(T-W2b, 同款形态)。
    interface: DemoHost{mountItem(item), registerProvider(slotId, provider,
      fixedTiers?), requestTier(slotId, tierId), exit(), setRound(round),
      setPerfHud(on)} · DemoMode(mkMode
@@ -190,13 +191,21 @@ function demoRenderBookmarks() {
     btn.className = 'demo-bm';
     btn.dataset.bm = bm.id;
     btn.textContent = bm.label;
-    btn.onclick = () => {
-      if (typeof bm.apply === 'function') bm.apply(); /* 就位机制归子项(G3) */
-      for (const el of demoBookmarkRow.children) {
-        el.classList.remove('demo-bm-cur');
-      }
-      btn.classList.add('demo-bm-cur'); /* 当前站高亮迁移 */
-    };
+    if (bm.disabled === true) {
+      /* 占位态(T-W2b spec §8.4「视觉同未接入」): 虚线框灰字不可点, 不挂
+         onclick(点了没反应 — disabled 书签是子项清单声明的, demo ① 书签
+         无此键走 else 分支, 行为零变化) */
+      btn.disabled = true;
+      btn.classList.add('demo-bm-off');
+    } else {
+      btn.onclick = () => {
+        if (typeof bm.apply === 'function') bm.apply(); /* 就位机制归子项(G3) */
+        for (const el of demoBookmarkRow.children) {
+          el.classList.remove('demo-bm-cur');
+        }
+        btn.classList.add('demo-bm-cur'); /* 当前站高亮迁移 */
+      };
+    }
     demoBookmarkRow.appendChild(btn);
   }
 }
@@ -349,6 +358,13 @@ function demoRunReload(slotId, provider, decision) {
   if (typeof provider.captureState === 'function') {
     const token = provider.captureState();
     if (token !== null && token !== undefined) next.wtState = token;
+  }
+  /* 可见过程(T-W2b spec §8.2): 点分段 → 第 2 行立刻换成子项给的「切换中」
+     文案(旧画面留到重载); 字符串才写 — demo ① 的 provider 无 reloadNote
+     字段(typeof 非 string), 行为零变化 */
+  if (typeof provider.reloadNote === 'string') {
+    const cap = document.getElementById('demoCaption');
+    if (cap) cap.textContent = provider.reloadNote;
   }
   location.replace('index.html' + DemoUrl.serialize(next));
 }
@@ -568,6 +584,10 @@ function demoEnterItem(item) {
     if (r && typeof r.then === 'function') r.then(doRestore, doRestore);
     else doRestore();
   }
+  /* 进场缺省句(T-W2b spec §8.1「进 demo 缺省显示主变量槽的文案」):
+     restore 在异步会话里后跑覆盖为提示, 同步会话就是档位文案; demo ① 的
+     provider 无 note → 写入空串(caption 本就空), 零影响 */
+  demoRenderCaption(item.slot);
 }
 
 /* ---------- 公开接口(蓝本 §3.9 冻结名) ---------- */
@@ -666,12 +686,13 @@ const DemoMode = mkMode({
 
 bootOverride = demoBoot; /* 唯一写 main.js 顶层缝的地方(依赖方向单向) */
 
-/* ---------- 子项装载清单(W2a-05): ratio 一组(arch-tw2a-demo-ratio.md §9.1
-   五脚本, 序 = 依赖序; config.js 的 WT_DEMO_SRC 零改动, 清单只此一处加组) ----------
-   wtItem=ratio 才注入(其余会话含挂自带提供方的测试零注入); 末项 onload 触发
-   init(): 真实浏览器 init 已随 WT_DEMO_SRC 末项(demo-host.js)的 onload 先跑,
-   此处双触发由 initDone 守卫兜住; 测试装具 deliverOnload 只 fire 最后一条
-   注入的 onload — 收口必须挂在本清单末项上。 */
+/* ---------- 子项装载清单(W2a-05): 各主变量按 wtItem 注入本子项一组脚本
+   (序 = 依赖序; config.js 的 WT_DEMO_SRC 零改动, 清单只此一处加组) ----------
+   ratio 一组(arch-tw2a-demo-ratio.md §9.1 五脚本)/ size 一组(T-W2b 三
+   脚本: registry → core → 装配); 末项 onload 触发 init(): 真实浏览器 init
+   已随 WT_DEMO_SRC 末项(demo-host.js)的 onload 先跑, 此处双触发由
+   initDone 守卫兜住; 测试装具 deliverOnload 只 fire 最后一条注入的
+   onload — 收口必须挂在本清单末项上。 */
 if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'ratio') {
   const demoRatioSrcs = ['js/demo-ratio-registry.js', 'js/demo-ratio-core.js',
     'js/demo-ratio-layout-core.js', 'js/demo-ratio-mesh-core.js', 'js/demo-ratio.js'];
@@ -680,6 +701,17 @@ if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'ratio') {
     s.src = src;
     s.async = false; /* 保序: 同批按插入序执行(依赖序) */
     if (src === demoRatioSrcs[demoRatioSrcs.length - 1]) s.onload = () => init();
+    document.head.appendChild(s);
+  }
+}
+if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'size') {
+  const demoSizeSrcs = ['js/demo-size-registry.js', 'js/demo-size-core.js',
+    'js/demo-size.js'];
+  for (const src of demoSizeSrcs) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false; /* 保序: 同批按插入序执行(依赖序) */
+    if (src === demoSizeSrcs[demoSizeSrcs.length - 1]) s.onload = () => init();
     document.head.appendChild(s);
   }
 }
