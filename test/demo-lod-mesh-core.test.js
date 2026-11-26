@@ -218,12 +218,30 @@ test('树冠图集源: 冠面走图集通道, uv 整格铺满格 9(叶), 不跨�
   const faq = quads(fullGeo.atlas).filter((q) =>
     uvTileFace(q.uv, v.atlas) === 9);
   assert.ok(faq.length > 0, '全细节对照: 叶面落格 9(真身 meshChunk)');
-  /* 降档冠面格号集合 ⊆ 全细节冠面格号集合(叶=9; 无新增格) */
+  /* 降档冠面格号集合 ⊆ 全细节冠面格号集合(叶=9; 无新增格; 树干格 6/7 =
+     tiles[5] {top:6, side:7, bottom:6} WA-5 原分辨率保留面) */
   const lodTiles = new Set(aq.map((q) => uvTileFace(q.uv, v.atlas)));
   for (const t of lodTiles) {
     assert.ok(faq.some((q) => uvTileFace(q.uv, v.atlas) === t) ||
-        [6, 0, 1].indexOf(t) >= 0 || t === 9,
-    '降档冠面格 ' + t + ' 与全细节同源(格 9 或树干/草地格)');
+        [6, 7, 0, 1].indexOf(t) >= 0 || t === 9,
+    '降档冠面格 ' + t + ' 与全细节同源(格 9 或树干 6/7 或草地格)');
+  }
+  /* F-4/WA-5: 树干原分辨率保留 — 木头格(顶 6/侧 7, 探针锚 tiles[5])的面在
+     降档输出中存在。1×1 树干在 2×2 粗格占比恒 1/4 < 1/2, 若进代表块票选
+     必被占比判空吞噬 → 树干整体消失 = F-4「保持 1 格粗, 把冠托住」违规
+     (走查判据「树冠还是冠: 悬在树干上」正面暴露)。 */
+  const trunkFaces = aq.filter((q) => [6, 7].indexOf(uvTileFace(q.uv, v.atlas)) >= 0);
+  assert.ok(trunkFaces.length > 0,
+      '树干格 6/7 降档输出面数 ' + trunkFaces.length + ' > 0(WA-5 原分辨率保留; ' +
+      '占比判空吞噬必红)');
+  /* 树干 1 格粗(F-4「不归并成 N 格粗的柱子」): 树干侧面在水平面的跨度恰 1 格 */
+  const trunkSides = trunkFaces.filter((q) => q.normal[1] === 0);
+  for (const q of trunkSides) {
+    const xs = q.pos.map((p) => p[0]);
+    const zs = q.pos.map((p) => p[2]);
+    const spanH = Math.max(...xs) - Math.min(...xs) + (Math.max(...zs) - Math.min(...zs));
+    assert.ok(spanH <= 1 + 1e-9,
+        '树干侧柱水平跨度 ' + spanH + ' ≤ 1 格(原分辨率, 不归并成 N 格粗柱)');
   }
 });
 
@@ -504,4 +522,116 @@ test('demoLodFormCheck 疫苗: 冠层塌地(高塔形态)与地表抬升都被�
   }
   const r2 = flat(need(v.formCheck, 'formCheck')(pack, bad2, {blocks: v.blocksFace, atlas: v.atlas, n: N}));
   assert.strictEqual(r2.ok, false, '地表抬升被抓(ok=false)');
+});
+
+/* ---------- R2'(补充评审): formCheck 补三规则 — F-0 拼缝 / F-6 建筑轮廓 /
+   F-3 冠幅(spec §3.5「写成世界坐标量的几条由降档网格输出自检核」) ---------- */
+
+/* 场景: 草地 y24 + 树(干 y25..27 @(7,7), 冠 y26..28 3×3 角缺) + 建筑
+   (木板 y25 @(10,10)(11,10)(10,11)(11,11) → 粗格 (5,5); 圆石 y25 @(13,13)
+   → 粗格 (6,6))。叶粗格集 L_in = {(3,3) 3/4, (4,3) 2/4, (3,4) 2/4}。 */
+const mkMixed = () => mkPack((set) => {
+  for (let x = 0; x < 16; x++) {
+    for (let z = 0; z < 16; z++) set(x, 24, z, 1);
+  }
+  for (let y = 25; y <= 27; y++) set(7, y, 7, 5);
+  for (let y = 26; y <= 28; y++) {
+    for (let x = 6; x <= 8; x++) {
+      for (let z = 6; z <= 8; z++) {
+        if (!(x === 7 && z === 7)) set(x, y, z, 7);
+      }
+    }
+  }
+  for (const [x, z] of [[10, 10], [11, 10], [10, 11], [11, 11]]) set(x, 25, z, 6);
+  set(13, 25, 13, 4);
+});
+
+test('F-6/F-3width/F-0: 建筑+树混合场景 formCheck 零违规(三规则正样本)', () => {
+  if (!v.formCheck) {
+    assert.fail('demo ③ 实现未落: ' + 'v.formCheck'); return;
+  }
+  const pack = mkMixed();
+  const geo = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
+  const bTiles = {};
+  bTiles[v.atlas.tiles[6]] = true; /* 木板格号(数据驱动, 不写死) */
+  bTiles[v.atlas.tiles[4]] = true; /* 圆石格号 */
+  const r = flat(need(v.formCheck, 'formCheck')(pack, geo,
+      {blocks: v.blocksFace, atlas: v.atlas, n: N, buildingTiles: bTiles}));
+  assert.strictEqual(r.ok, true,
+      '混合场景三规则零违规(实 ' + JSON.stringify(r.violations) + ')');
+});
+
+test('F-6 疫苗: 建筑面挪 2 粗格 → 抓到(轮廓保形 ≤1 粗格)', () => {
+  const pack = mkMixed();
+  const good = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
+  const bTiles = {};
+  bTiles[v.atlas.tiles[6]] = true;
+  bTiles[v.atlas.tiles[4]] = true;
+  /* 变异: 木板格号面平移 +4 格(2 粗格) — 输出粗格 ∉ 输入建筑粗格集 */
+  const bad = JSON.parse(JSON.stringify(good));
+  let moved = 0;
+  for (let i = 0; i < bad.atlas.n; i += 4) {
+    const uv = [[bad.atlas.uvs[i * 2], bad.atlas.uvs[i * 2 + 1]],
+      [bad.atlas.uvs[(i + 1) * 2], bad.atlas.uvs[(i + 1) * 2 + 1]],
+      [bad.atlas.uvs[(i + 2) * 2], bad.atlas.uvs[(i + 2) * 2 + 1]],
+      [bad.atlas.uvs[(i + 3) * 2], bad.atlas.uvs[(i + 3) * 2 + 1]]];
+    if (uvTileFace(uv, v.atlas) === v.atlas.tiles[6]) {
+      for (let k = 0; k < 4; k++) bad.atlas.positions[(i + k) * 3] += 4;
+      moved++;
+    }
+  }
+  assert.ok(moved > 0, '变异面存在(木板格号面 ' + moved + ' 个)');
+  const r = flat(need(v.formCheck, 'formCheck')(pack, bad,
+      {blocks: v.blocksFace, atlas: v.atlas, n: N, buildingTiles: bTiles}));
+  assert.strictEqual(r.ok, false, '建筑挪位被抓(ok=false)');
+  assert.ok(r.violations.some((x) => x.rule === 'F-6'),
+      'F-6 命中(实 ' + r.violations.map((x) => x.rule).join(',') + ')');
+});
+
+test('F-3width 疫苗: 叶面挪到非叶粗格 → 抓到(冠幅变化 ≤1 粗格, 不外扩)', () => {
+  const pack = mkMixed();
+  const good = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
+  /* 变异: 叶格 9 面平移 +4 z — 输出叶粗格 ∉ 输入叶占比 ≥1/2 粗格集 */
+  const bad = JSON.parse(JSON.stringify(good));
+  let moved = 0;
+  for (let i = 0; i < bad.atlas.n; i += 4) {
+    const uv = [[bad.atlas.uvs[i * 2], bad.atlas.uvs[i * 2 + 1]],
+      [bad.atlas.uvs[(i + 1) * 2], bad.atlas.uvs[(i + 1) * 2 + 1]],
+      [bad.atlas.uvs[(i + 2) * 2], bad.atlas.uvs[(i + 2) * 2 + 1]],
+      [bad.atlas.uvs[(i + 3) * 2], bad.atlas.uvs[(i + 3) * 2 + 1]]];
+    if (uvTileFace(uv, v.atlas) === 9) {
+      for (let k = 0; k < 4; k++) bad.atlas.positions[(i + k) * 3 + 2] += 4;
+      moved++;
+    }
+  }
+  assert.ok(moved > 0, '变异面存在(叶面 ' + moved + ' 个)');
+  const r = flat(need(v.formCheck, 'formCheck')(pack, bad,
+      {blocks: v.blocksFace, atlas: v.atlas, n: N}));
+  assert.strictEqual(r.ok, false, '冠幅外扩被抓(ok=false)');
+  assert.ok(r.violations.some((x) => x.rule === 'F-3-width'),
+      'F-3 冠幅规则命中(实 ' + r.violations.map((x) => x.rule).join(',') + ')');
+});
+
+test('F-0 疫苗: 边界粗格顶面抬 2 格 → 抓到(拼缝台阶 ≤1 格)', () => {
+  const pack = mkMixed();
+  const good = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
+  /* 变异: 粗格 (0,0)(边界粗格 CX=0 且 CZ=0)的顶面 y25 → 27(台阶 2 格) */
+  const bad = JSON.parse(JSON.stringify(good));
+  let moved = 0;
+  for (let i = 0; i < bad.atlas.n; i += 4) {
+    const ys = [0, 1, 2, 3].map((c) => bad.atlas.positions[(i + c) * 3 + 1]);
+    const px = Math.min(...[0, 1, 2, 3].map((c) => bad.atlas.positions[(i + c) * 3]));
+    const pz = Math.min(...[0, 1, 2, 3].map((c) => bad.atlas.positions[(i + c) * 3 + 2]));
+    if (bad.atlas.normals[i * 3 + 1] === 1 && px < 3 && pz < 3 &&
+        ys.every((y) => y === 25)) {
+      for (let k = 0; k < 4; k++) bad.atlas.positions[(i + k) * 3 + 1] = 27;
+      moved++;
+    }
+  }
+  assert.ok(moved > 0, '变异面存在(粗格 (0,0) 顶面 ' + moved + ' 个)');
+  const r = flat(need(v.formCheck, 'formCheck')(pack, bad,
+      {blocks: v.blocksFace, atlas: v.atlas, n: N}));
+  assert.strictEqual(r.ok, false, '拼缝台阶被抓(ok=false)');
+  assert.ok(r.violations.some((x) => x.rule === 'F-0'),
+      'F-0 拼缝规则命中(实 ' + r.violations.map((x) => x.rule).join(',') + ')');
 });
