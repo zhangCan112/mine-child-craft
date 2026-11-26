@@ -133,6 +133,12 @@
 - **票外申报(deployMobs 未动, 报经理/需求线裁)**: 撒怪域 `24 + rand·80`(128 区字面)与游荡栅栏 wander {18..110} 未随核——320² 下怪物撒在场地西侧围栏外草海(不悬空但不在场内, 玩法面)。票面要点未列、红测试不测, 绿方按最小实现纪律不擅扩票正确; 是否开小票(撒怪域随核)由需求线裁定。
 - 验收(红方主亲自): size-tiers 69/69; npm test 全量 2883 总 / 2882 pass / 0 fail / 1 skip; npm run lint 全仓零错; 160² 零漂移双证(69 号缺口锁 + 段 A tank sha256)。
 - 提交号: 见 git log W1c-08b 行。
+### W1c-08c 体验馆（原子卡）——提交见 git log(随卡入库: js/showroom-core.js · js/modes/showroom.js · test/size-tiers.test.js 段 O · 本记录)
+
+- 红证（红方主自证，08b 提交 253fafc + 合 tip 7a44304 up to date）：test/size-tiers.test.js 段 O 三红——64 SHOWROOM 平移(坐标字段 +o 全清单 + 非坐标不动 + 160² 原值对照; 现状 spawn.x 64.5 滞留) / 65 奖励箱入表(lootChest 字段缺失 + modes/showroom.js 源文本断言) / 66 账本平移等价(现状条数 160² 7746 vs 320² 9022——家营已随 02b 平移而表字面滞留 64 区, 展馆画上原始地形, diff 界异构), 69→72 基数、红因全 AssertionError。红方自误两笔修掉留痕: ①run() 口径初稿写成双程 JSON 处理(装具 run 已 JSON 往返, 会炸 SyntaxError 假红), 按段 A 先例(L46)改直取; ②71 号断言收紧(length>=3 → 恰三格坐标集合逐值随核, 形状裁量权留绿方, 坐标是规格)。奖励箱 y=ADV_GROUND+1 运行时派生不入表(表只放三对 (x,z), B_* id 留消费端)。
+- 绿施（新起 implement-engineer, 两文件 +100/-34 域内）: js/showroom-core.js——SR_O = PHASE1_CENTER−64 + typeof 守卫兜零(08a/08b 通道先例; Node require 域同名单测兜零, 160² 恒等回原值); SHOWROOM 十二坐标字段装载期 +SR_O.x/+SR_O.z(spawn/house/door/spawnFurnace/kitchen/craftTables/bed/crateX·crateZ0/tables/basement/stairs/nightMobs; groundY/flatPad/crateStep/crateMax/yaw/type 非坐标不动); lootChest 三格入表(对象数组 small 标小箱, 160² 原值); **账本滞留点照修(派令预案内, 红因实际构成)**——paint 族四处表外字面入表: winXs(南北墙窗 x 列 4)/winZs(东西墙窗 z 行 3)/torchHouse(室内火把 16)/torchBasement(地下室火把 11)共 34 点, showroomPaintHouse/showroomPaintBasement 改读表; 井口一点 [s.x1−1, s.z1] 楼梯井派生留 paint 端(天然随核); 模块头 interface 与依赖两处登记。js/modes/showroom.js——showroomLootChest 三处 setBlockRaw 散落字面改循环读 SHOWROOM.lootChest(small 选 id; advMeshTouch 三点随格坐标, advMeshFlush 一次不缺, 行为同构)。
+- 验收（红方主亲验）: size-tiers 72/72; npm test 全量 2886 / 2885 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 全仓零错; 160² 零漂移(段 A sha256 + 段 O 三条 160² 对照 + 段 N 69 号缺口锁, 全量绿覆盖); diff 两文件全审——SR_O 通道恒等式、零新尺寸字面、零 160² 特判、winXs 门线判据 x!==L.door.x 恒不相等行为同构逐 hunk 核过, 无越权面; 测试文件零触碰(88 行新增=段 O 三条, 本红方产物)。
+- 提交号: 见 git log W1c-08c 行。
 
 ## 待验与检查点
 

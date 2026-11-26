@@ -105,15 +105,15 @@ function showroomDevRestore() {/* 还原真档缺省(adventure.js 顶层的两 c
    语义)互不相干——这里是试玩工位: 直写不记账(展馆账本派生不含它, 无重现语义
    可言)。选址 (66..67, g+1, 62)+(66, g+1, 60): 出生炉(64,62)东侧过道, 避开
    火把点(66,64)/展台(x55/69)/门线(x63)——展馆账本里该三格恒空气(整地段清空,
-   showroomPaintFlat) */
+   showroomPaintFlat)。W1c-08c: 三格定点入表 SHOWROOM.lootChest 随核平移
+   (160² 恒等回原值)——表只放坐标, y=ADV_GROUND+1 运行时派生与 B_LOOT_CHEST/
+   B_LOOT_CHEST_SMALL 两 id 留本消费端(small 标小箱) */
 function showroomLootChest() {
   const y = ADV_GROUND + 1; /* 运行时地平=家营 ADV_GROUND(showroomDevLayout 覆写) */
-  setBlockRaw(66, y, 62, B_LOOT_CHEST);
-  setBlockRaw(67, y, 62, B_LOOT_CHEST);
-  setBlockRaw(66, y, 60, B_LOOT_CHEST_SMALL); /* 低档单格(D18): 错行不共线 */
-  advMeshTouch(66, 62); /* 直写当帧可见(自放门/树长成同款收口; Node 桩缺席静默) */
-  advMeshTouch(67, 62);
-  advMeshTouch(66, 60);
+  for (const c of SHOWROOM.lootChest) {
+    setBlockRaw(c.x, y, c.z, c.small ? B_LOOT_CHEST_SMALL : B_LOOT_CHEST);
+    advMeshTouch(c.x, c.z); /* 直写当帧可见(自放门/树长成同款收口; Node 桩缺席静默) */
+  }
   advMeshFlush();
 }
 
