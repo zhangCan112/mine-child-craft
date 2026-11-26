@@ -14,6 +14,10 @@
 | 裁决修复 | `3ac235e` | 6 红裁决全为红测自身缺陷(跨 realm 假红 ×3 / chunkDist 断言互斥 / 装具漏 createContext / 色窗判据重叠 + uv 格界归属),实现零改动 | 修后四文件 53/53 全绿;npm test 全量 2980 绿 0 fail;lint 零错 |
 | 收口补笔 | `abb7631` | 段接线断言缩进清偿(lint 149 行,纯格式零断言改动)+ 量化门槛自测 vm 读数留痕 `lod-gate-vm.md` 入库 | 前笔漏提交补齐 |
 | R1 本笔 | (本笔) | 本文件(票尾删除边/转正边落盘 + 收口台账) | 票级评审唯一修复项收口 |
+| 补充评审 R1p/R2p/R4 | `0542f28` | 树干 WA-5 原分辨率保留 + formCheck 三规则 + 探针入库重跑留痕 | 变异自证撤 trunk 断言转红; 三闸/上界锚未动 |
+| 补充评审 R1 文书 | `75c63b4` | 本文件(删除边/转正边落盘) | — |
+| R6 第一笔(回放核心) | `759978d` | demo-lod-replay-core + 同名单测 5 用例 | 红绿循环 + 撤 teleport 变异转红 |
+| R6 第二笔(回放装配) | (本笔) | demo-lod.js 回放段(wtReplay=1 门控)+ demo-host.js 清单加 replay-core + vm 全链 6 用例 | 变异自证撤 tick 回放推进转红; 开态量测轮真语义(走1 total>0 maxBatch≤8 / 走2 total=0) |
 
 ## 票尾 · 删除边(D3 不过:原型随 demo 文件删除,主线零残留,T-W5 不立)
 
@@ -22,11 +26,13 @@
 test/demo-entry.test.js 的 Z1(index.html 默认装载序 demo 文件目标数 = 0)在删除后
 自然归零。四步,纸上走查每步指得到文件:
 
-1. **删 js 四件**(前缀 `demo-lod-` 整组):`js/demo-lod-registry.js`、
-   `js/demo-lod-core.js`、`js/demo-lod-mesh-core.js`、`js/demo-lod.js`。
-2. **删 test 四件**(镜像命名):`test/demo-lod-core.test.js`、
+1. **删 js 五件**(前缀 `demo-lod-` 整组):`js/demo-lod-registry.js`、
+   `js/demo-lod-core.js`、`js/demo-lod-mesh-core.js`、
+   `js/demo-lod-replay-core.js`(R6 实机回放驱动核心)、`js/demo-lod.js`。
+2. **删 test 六件**(镜像命名):`test/demo-lod-core.test.js`、
    `test/demo-lod-mesh-core.test.js`、`test/demo-lod-registry.test.js`、
-   `test/demo-lod.test.js`。删 registry.js 后 conventions 守门的「-registry 必有
+   `test/demo-lod.test.js`、`test/demo-lod-replay-core.test.js`、
+   `test/demo-lod-replay.test.js`(R6)。删 registry.js 后 conventions 守门的「-registry 必有
    同名单测」扫描同步归零(清单件与配套测同删,守门不红)。
 3. **js/demo-host.js 两针还原**(本票唯一触碰的既有文件,+16 行两处):
    ① `update()` 开头的子项 tick 钩子消费四行(`const cur = demoItems[...]` +

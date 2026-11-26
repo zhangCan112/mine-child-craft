@@ -15,11 +15,18 @@
      可见切换那帧) · demoLodMeshes(Map: 简化网格账面, key='cx,cz') ·
      demoLodStartLap()(清零并起算) / demoLodStopLap()(停止保留读数) ·
      DemoLodItemSmall(小图空壳: 不注册 provider, 借宿主进场时序改写
-     第 3 槽占位「小图不启用」)
+     第 3 槽占位「小图不启用」) · R6 实机回放驱动(wtReplay=1 门控):
+      demoLodReplayStart(kind)(回放轮启动/重启=中断) ·
+      demoLodReplayAdvance(ms)(墙钟推进, tick 每实机帧消费) ·
+      demoLodReplayState{active,plan,idx,elapsed} · demoLodReplayNow
+      (时钟缝顶层 let, vm 测试注入; 缺省 performance.now) ·
+      #demoLodReplay 控制条(三动作钮, 文案照 W1-2 §0.3/§7.3)
    依赖(均经全局名, 调用期解析): js/demo-lod-registry.js 的
      DEMO_LOD_TIERS/DEMO_LOD_CONST/DEMO_LOD_BOOKMARKS · js/demo-lod-core.js
      的 demoLodEnabled/demoLodThresholds/demoLodChunkDist/demoLodBudget/
-     demoLodProbeDiff/demoLodNote/demoLodSwitchNote/demoLodSmallNote ·
+     demoLodProbeDiff/demoLodNote/demoLodSwitchNote/demoLodSmallNote/
+      demoLodScript(R6 回放脚本产物源) · js/demo-lod-replay-core.js 的
+      demoLodReplayPlan/demoLodReplayStep(R6 第一笔; 不改 core) ·
      js/demo-lod-mesh-core.js 的 demoLodMeshChunk · js/config.js 的
      WT_SIZE/NCX/NCZ/ADV_GROUND(经由 adventure-core)/CAM_TANK ·
      js/adventure-core.js 的 advContentOffset/advHeightAt/
@@ -224,6 +231,12 @@ function demoLodTick() {
   demoLodProbe.pending = demoLodPendingUps.length + demoLodPendingDowns.length;
   demoLodMeterRender();
   demoLodCaptionSync();
+  /* 实机回放驱动(R6): 墙钟差推进(每实机帧一拍; 时钟缝可注入) */
+  if (demoLodReplayState.active) {
+    const t = demoLodReplayNow();
+    demoLodReplayAdvance(t - demoLodReplayState.lastMs);
+    demoLodReplayState.lastMs = t;
+  }
   /* 队列清空 → 兑现切换 Promise(宿主 finish: 解冻/高亮/文案) */
   if (demoLodProbe.pending === 0) {
     if (demoLodOnDone) {
@@ -303,6 +316,110 @@ function demoLodStartLap() {
 
 function demoLodStopLap() {
   demoLodRecording = false; /* 停止并保留读数(抄表用) */
+}
+
+/* ---------- 实机回放驱动(R6 第二笔装配; wtReplay=1 门控) ----------
+   消费 js/demo-lod-replay-core.js 的 plan/step(第一笔; 不改 core)。
+   时钟缝 demoLodReplayNow(顶层 let, vm 测试注入; 缺省 performance.now —
+   mkBoot 桩恒 0 → 无注入零推进, 时序由测试显式推)。墙钟驱动: 回放步进
+   按 elapsed 累积对齐 plan 帧轴(64 格恒 15 秒, 实机帧率无关 — 匀速直线
+   §7.3 按世界时间); 事件帧对接既有面: frame0 传送 = spawn +
+   demoLodTeleportSettle(WA-8 带内简化结算, §5.2 传送不计翻转)/
+   lapStart = demoLodStartLap(探针清零起算)/lapStop = demoLodStopLap
+   (读数保留)。控制条挂 demo-aux 行(读数条旁, demo 家族 chrome 内),
+   wtReplay=1 且大图才建 — 无参数路径零变化; 钮文案照 W1-2 §0.3/§7.3
+   动作名。已知限界: demoLodScript 站位锚 = §7.2 表 M=2(320²)逐值,
+   320² 走查主配置专用; 480² 加试的站位适配不在本票面。 ---------- */
+
+let demoLodReplayNow = () => performance.now(); /* 时钟缝(vm 测试注入) */
+const demoLodReplayState = {active: false, plan: null, idx: -1, elapsed: 0};
+let demoLodReplayEls = null; /* 控制条 DOM {root, btns[]} */
+const DEMO_LOD_REPLAY_KINDS = [['walk1', '走1 直线往返'],
+  ['walk2', '走2 原地晃动'], ['walk3', '走3 跨区块行走']];
+
+function demoLodReplayEnabled() {
+  return typeof DemoUrl !== 'undefined' &&
+    DemoUrl.get(location.search, 'wtReplay') === '1';
+}
+
+function demoLodReplayMount() {
+  if (!demoLodReplayEnabled() || !demoLodEnabledFlag || demoLodReplayEls) return;
+  const chrome = document.getElementById('demoChrome');
+  if (!chrome) return;
+  let aux = null;
+  for (let i = 0; i < chrome.children.length; i++) {
+    if (String(chrome.children[i].className || '').indexOf('demo-aux') >= 0) {
+      aux = chrome.children[i];
+    }
+  }
+  if (!aux) return;
+  const root = document.createElement('div');
+  root.id = 'demoLodReplay';
+  const btns = [];
+  for (const d of DEMO_LOD_REPLAY_KINDS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.replay = d[0];
+    btn.textContent = d[1];
+    btn.onclick = () => demoLodReplayStart(d[0]);
+    root.appendChild(btn);
+    btns.push(btn);
+  }
+  aux.appendChild(root);
+  demoLodReplayEls = {root: root, btns: btns};
+}
+
+/* 书签朝向锚(walk1/2/3 → L5/L6/L7 的 yaw/pitch — registry 既有账,
+   §7.2 表; 回放「视角固定」用就位朝向, 不转头) */
+function demoLodReplayPose(kind) {
+  const bmId = kind === 'walk1' ? 'L5' : (kind === 'walk2' ? 'L6' : 'L7');
+  const bm = DEMO_LOD_BOOKMARKS.filter((b) => b.id === bmId)[0];
+  return bm ? {yaw: bm.yaw, pitch: bm.pitch} : {yaw: 0, pitch: 0};
+}
+
+function demoLodReplayGroundY(x, z) {/* 贴地 y 现算(demo-size 同款) */
+  return (typeof advHeightAt === 'function') ?
+    ADV_GROUND + advHeightAt(Math.floor(x), Math.floor(z)) + 1 : ADV_GROUND + 1;
+}
+
+function demoLodReplayStart(kind) {
+  /* 可随时中断(§7.3): 回放中再点 = 停旧起新(重启回帧 0) */
+  const script = demoLodScript(kind, {walkSpeed: DEMO_LOD_CONST.walkSpeed});
+  const plan = demoLodReplayPlan(script, {hz: 60});
+  demoLodReplayState.active = true;
+  demoLodReplayState.plan = plan;
+  demoLodReplayState.idx = -1;
+  demoLodReplayState.elapsed = 0;
+  demoLodReplayState.lastMs = demoLodReplayNow();
+  demoLodReplayPoseCache = demoLodReplayPose(kind);
+  demoLodReplayStepTo(0); /* frame 0 = 书签传送就位 */
+}
+
+let demoLodReplayPoseCache = {yaw: 0, pitch: 0};
+
+function demoLodReplayStepTo(i) {
+  const plan = demoLodReplayState.plan;
+  const st = demoLodReplayStep(plan, i);
+  demoLodReplayState.idx = i;
+  ModeKit.spawn(st.x, demoLodReplayGroundY(st.x, st.z), st.z,
+      {yaw: demoLodReplayPoseCache.yaw, pitch: demoLodReplayPoseCache.pitch});
+  if (st.teleport) demoLodTeleportSettle(); /* 传送帧: WA-8 带内简化结算 */
+  if (st.startLap) demoLodStartLap(); /* 自动「开始一趟」(§7.3) */
+  if (st.stopLap) demoLodStopLap(); /* 自动「记完」(读数保留) */
+}
+
+function demoLodReplayAdvance(ms) {
+  if (!demoLodReplayState.active || !(ms > 0)) return;
+  const plan = demoLodReplayState.plan;
+  demoLodReplayState.elapsed += ms;
+  const target = Math.min(plan.totalFrames - 1,
+      Math.floor(demoLodReplayState.elapsed / 1000 * plan.hz));
+  while (demoLodReplayState.idx < target) {
+    demoLodReplayStepTo(demoLodReplayState.idx + 1);
+  }
+  if (demoLodReplayState.idx >= plan.totalFrames - 1) {
+    demoLodReplayState.active = false; /* 回放轮终了 */
+  }
 }
 
 function demoLodMeterMount() {
@@ -528,6 +645,7 @@ const DemoLodItem = {
     applyDaylight();
     demoLodParams = demoLodThresholdsNow();
     demoLodMeterMount();
+    demoLodReplayMount(); /* R6: wtReplay=1 且大图才建(无参数零变化) */
     demoLodCaptionSync();
     /* ④ 排空返回 Promise(建场队列泵空) */
     return demoLodDrained();

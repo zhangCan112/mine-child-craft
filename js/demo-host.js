@@ -720,9 +720,10 @@ if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'size') {
   }
 }
 if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'lod') {
-  /* lod 一组(T-W2c 四脚本: registry → core → mesh-core → 装配), 同款形态 */
+  /* lod 一组(T-W2c 五脚本: registry → core → mesh-core → replay-core(R6
+     实机回放驱动核心) → 装配), 同款形态 */
   const demoLodSrcs = ['js/demo-lod-registry.js', 'js/demo-lod-core.js',
-    'js/demo-lod-mesh-core.js', 'js/demo-lod.js'];
+    'js/demo-lod-mesh-core.js', 'js/demo-lod-replay-core.js', 'js/demo-lod.js'];
   for (const src of demoLodSrcs) {
     const s = document.createElement('script');
     s.src = src;
