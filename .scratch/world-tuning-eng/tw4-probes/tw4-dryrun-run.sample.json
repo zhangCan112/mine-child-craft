@@ -1,0 +1,48 @@
+{
+ "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\tw4-dryrun\\switched",
+ "wallSeconds": 72.2,
+ "overall": {
+  "success": false,
+  "counts": {
+   "tests": 14,
+   "failed": 2,
+   "passed": 12,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "topLevel": 14,
+   "suites": 0
+  },
+  "durationMs": 72172.2989
+ },
+ "files": {
+  "test/demo-lod.test.js": {
+   "success": false,
+   "counts": {
+    "tests": 14,
+    "failed": 2,
+    "passed": 12,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "topLevel": 14,
+    "suites": 0
+   },
+   "durationMs": 72113.8916,
+   "failures": [
+    {
+     "nesting": 0,
+     "name": "A2 160² 小图: lod 槽占位「小图不启用」不可点(W1-2 §6.1 三态表第三态)",
+     "line": 170,
+     "msg": "整槽占位态(虚线框灰字 — demo-slot-off) false !== true "
+    },
+    {
+     "nesting": 0,
+     "name": "A2b 小图快捷键防线: [ ] 快捷键在小图会话翻不动 lod 档(unconnected)",
+     "line": 186,
+     "msg": "快捷键后槽仍占位(小图无可切档 — provider 未注册面)"
+    }
+   ]
+  }
+ }
+}
