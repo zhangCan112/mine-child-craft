@@ -24,6 +24,13 @@
             y = 地面顶 + 1 现算; Z4–Z7 = 回家落点权威 advMapArriveAt 现算,
             探针 .scratch/tw2b/probe-size-values.cjs 真值锚) + 高亮迁移 +
             第 2 行恢复档位文案(「下一次操作后恢复」)。
+   【系别疫苗(design-lead 2026-11-26 三驳同病, 需求线急令)】本文件所有
+            坐标断言注释标注坐标系: 站位锚(home/at 字段)= 内容系(160 基准,
+            世界 = 内容 + o); 落位断言(pos)与回家落点 = 世界系。东向落点
+            离边距离不变 → 每档 +160(154.5 → 314.5 → 474.5), 不是 +80 内容
+            平移; 验收探针一律调真实算式(advMapArriveAt(advHomeArriveGate)),
+            不抄表值(spec §4.1 表 320²/480² 两列东落点的 234.5/314.5 是
+            +80 误平移笔误, design-lead 2026-11-26 裁定)。
    E 走查态 三向全解锁(advEdgeBarriersHidden — X41 宿主强制)+ 时刻冻结清晨
             (dayTime 0 / dayCycleOn false — 表 CV-S-9〔WA-5〕); 存档零直写
             (G9: demo 会话内存隔离, localStorage 记账恒空)。
@@ -190,7 +197,7 @@ test('T-W2b C1 同位恢复: 160² 站位切 320²(wtState home=内容坐标)→
   const b = bootSize('?wtDemo=1&wtItem=size&wtSize=320&wtState=' + JSON.stringify(token));
   await flushAll();
   assert.deepStrictEqual(pose(b), [141.5, 25, 156.5, 1.5707963267948966],
-      '恢复落位 = 内容 (61.5, 76.5) + o=80 = 表 LAYOUT 320² 出生点; 朝向随令牌(红: 实现前落位不发生)');
+      '恢复落位(世界系) = 内容 (61.5, 76.5) + o=80 = 表 LAYOUT 320² 出生点 (141.5, 156.5); 朝向随令牌(红: 实现前落位不发生)');
 });
 
 test('T-W2b C2 站内恢复: 320² 站 Z4 切 480²(wtState bm=Z4)→ 落位 = Z4 在 480² 的落点(朝向 = 书签朝向)', async () => {
@@ -198,7 +205,7 @@ test('T-W2b C2 站内恢复: 320² 站 Z4 切 480²(wtState bm=Z4)→ 落位 = Z
   const b = bootSize('?wtDemo=1&wtItem=size&wtSize=480&wtState=' + JSON.stringify(token));
   await flushAll();
   assert.deepStrictEqual(pose(b), [220.5, 27, 26, 0],
-      'Z4 在 480² 的回家落点 = advMapArriveAt 现算真值 (220.5, 27, 26)(贴地补卡后高 2, 探针锚); ' +
+      'Z4 在 480² 的回家落点(世界系) = advMapArriveAt 现算真值 (220.5, 27, 26)(贴地补卡后高 2, 探针锚); ' +
       '朝向 = 书签朝向(§8.2 第一情形「朝向 = 书签的朝向」)');
 });
 
@@ -265,11 +272,11 @@ test('T-W2b D3 点 Z2/Z3(320²): 核界/远圈落位(内容坐标 + o, y 现算)
   b.run('click-z2.js', 'if (demoBookmarkRow && demoBookmarkRow.children.length > 2) ' +
       'demoBookmarkRow.children[2].onclick();');
   assert.deepStrictEqual(pose(b), [112.5, 25, 166.5, 1.5707963267948966],
-      'Z2 = 内容 (32.5, 86.5) + o=80, y25(压平区地面顶 24 + 1; 探针 flat.z2@320)');
+      'Z2 落位(世界系) = 内容 (32.5, 86.5) + o=80, y25(压平区地面顶 24 + 1; 探针 flat.z2@320)');
   b.run('click-z3.js', 'if (demoBookmarkRow && demoBookmarkRow.children.length > 3) ' +
       'demoBookmarkRow.children[3].onclick();');
   assert.deepStrictEqual(pose(b), [64.5, 24, 166.5, 1.5707963267948966],
-      'Z3 = 内容 (−15.5, 86.5) + o=80(320² 专用站位, spec §8.3), ' +
+      'Z3 落位(世界系) = 内容 (−15.5, 86.5) + o=80(320² 专用站位, spec §8.3), ' +
       'y24(远圈地面顶 23 + 1 现算, 探针 z3Self@320=23)');
 });
 
@@ -279,11 +286,14 @@ test('T-W2b D4 点 Z4/Z7(480²): 回家落点权威现算(贴地 y 与门墩面)
   b.run('click-z4.js', 'if (demoBookmarkRow && demoBookmarkRow.children.length > 4) ' +
       'demoBookmarkRow.children[4].onclick();');
   assert.deepStrictEqual(pose(b), [220.5, 27, 26, 0],
-      'Z4 北带 = advMapArriveAt(advHomeArriveGate) 真值: 贴地后脚底 y27(高 2, 探针锚)面朝图内');
+      'Z4 北带 = advMapArriveAt(advHomeArriveGate) 真值(世界系): 贴地后脚底 y27(高 2, 探针锚)面朝图内');
   b.run('click-z7.js', 'if (demoBookmarkRow && demoBookmarkRow.children.length > 7) ' +
       'demoBookmarkRow.children[7].onclick();');
   assert.deepStrictEqual(pose(b), [474.5, 25, 235, 4.71238898038469],
-      'Z7 东带 = 门墩落点 (474.5, 25, 235) 朝西 3π/2(探针锚; 门墩垫高 y24 顶 → 脚 25)');
+      'Z7 东带 = 门墩落点(世界系; 门锚 = 栅栏线 − 0.5, 落点离边距离不变 → 每档 +160: ' +
+      '160²=154.5 → 320²=314.5 → 480²=474.5; 真算式亲跑 .scratch/tw2b/probe-east-landing-recheck.cjs, ' +
+      '与 T-W1c 59 号四门基线一致; spec §4.1 表 320²/480² 两列的 234.5/314.5 是 +80 误平移笔误, 需求线 2026-11-26 驳回裁定)' +
+      '朝西 3π/2; 门墩垫高 y24 顶 → 脚 25');
 });
 
 /* ---------- E 走查态强制(X41 全解锁 / WA-5 时刻冻结 / G9 隔离) ---------- */

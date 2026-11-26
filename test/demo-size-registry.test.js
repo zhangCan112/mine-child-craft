@@ -68,14 +68,20 @@ test('DEMO_SIZE_BOOKMARKS: 八枚 Z0–Z7, 站位锚对表(spec §8.3 表行)', 
   assert.deepStrictEqual(v.bookmarks.map((b) => b.id),
       ['Z0', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'Z7'], '书签名 Z0..Z7(spec §0.3 编号对照)');
   const at = (id) => flat(v.bookmarks.filter((b) => b.id === id)[0]);
-  /* 内容坐标锚(spec §8.3 站位列; 各档世界坐标 = 内容 + o) */
-  assert.deepStrictEqual(at('Z0').at, {x: 61.5, z: 76.5}, 'Z0 出生 = 内容 (61.5, 76.5)');
-  assert.deepStrictEqual(at('Z1').at, {x: 80, z: 80}, 'Z1 图心 = 内容 (80, 80) = (S/2, S/2)');
-  assert.deepStrictEqual(at('Z2').at, {x: 32.5, z: 86.5}, 'Z2 核界 = 内容 (32.5, 86.5)');
+  /* 站位锚 = 内容系(160 基准, 世界 = 内容 + o — spec §1.4; 系别疫苗:
+     design-lead 2026-11-26 三驳同病, 坐标系写进断言注释) */
+  assert.deepStrictEqual(at('Z0').at, {x: 61.5, z: 76.5},
+      'Z0 出生 = 内容 (61.5, 76.5)(160² 世界同值; 320² 世界 (141.5, 156.5) — 表 LAYOUT)');
+  assert.deepStrictEqual(at('Z1').at, {x: 80, z: 80},
+      'Z1 图心 = 内容 (80, 80) = (S/2, S/2)(各档世界 (80+o, 80+o))');
+  assert.deepStrictEqual(at('Z2').at, {x: 32.5, z: 86.5},
+      'Z2 核界 = 内容 (32.5, 86.5)(320² 世界 (112.5, 166.5))');
   assert.deepStrictEqual(at('Z3').at, {160: null, 320: {x: -15.5, z: 86.5}, 480: {x: -55.5, z: 86.5}},
-      'Z3 远圈分档给站(spec §8.3 表行: 320²/480² 内容坐标不同)');
+      'Z3 远圈分档给站(内容系, spec §8.3 表行: 320²/480² 内容坐标不同; ' +
+      '320² 世界 (64.5, 166.5) / 480² 世界 (104.5, 246.5))');
   /* Z4–Z7 = 回家落点(来向键, 消费 advHomeArriveGate/advMapArriveAt 单一权威,
-     不抄坐标 — 挑新落点归 T-W4, 抄数必然滞后) */
+     不抄坐标 — 挑新落点归 T-W4, 抄数必然滞后; 落点本身是世界系, 由权威现算:
+     东向每档 +160 而非 +80 — spec §4.1 表两列笔误的教训, design-lead 2026-11-26) */
   for (const [id, gate] of [['Z4', 'snow'], ['Z5', 'desert'], ['Z6', 'swamp'], ['Z7', 'town']]) {
     assert.strictEqual(at(id).gate, gate, id + ' 带回家落点来向键 ' + gate);
     assert.strictEqual('at' in at(id), false, id + ' 不抄落点坐标(权威现算)');
