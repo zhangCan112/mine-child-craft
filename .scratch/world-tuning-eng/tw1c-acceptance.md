@@ -139,6 +139,14 @@
 - 绿施（新起 implement-engineer, 两文件 +100/-34 域内）: js/showroom-core.js——SR_O = PHASE1_CENTER−64 + typeof 守卫兜零(08a/08b 通道先例; Node require 域同名单测兜零, 160² 恒等回原值); SHOWROOM 十二坐标字段装载期 +SR_O.x/+SR_O.z(spawn/house/door/spawnFurnace/kitchen/craftTables/bed/crateX·crateZ0/tables/basement/stairs/nightMobs; groundY/flatPad/crateStep/crateMax/yaw/type 非坐标不动); lootChest 三格入表(对象数组 small 标小箱, 160² 原值); **账本滞留点照修(派令预案内, 红因实际构成)**——paint 族四处表外字面入表: winXs(南北墙窗 x 列 4)/winZs(东西墙窗 z 行 3)/torchHouse(室内火把 16)/torchBasement(地下室火把 11)共 34 点, showroomPaintHouse/showroomPaintBasement 改读表; 井口一点 [s.x1−1, s.z1] 楼梯井派生留 paint 端(天然随核); 模块头 interface 与依赖两处登记。js/modes/showroom.js——showroomLootChest 三处 setBlockRaw 散落字面改循环读 SHOWROOM.lootChest(small 选 id; advMeshTouch 三点随格坐标, advMeshFlush 一次不缺, 行为同构)。
 - 验收（红方主亲验）: size-tiers 72/72; npm test 全量 2886 / 2885 pass / 0 fail / 1 skip(既有 T7 门控); npm run lint 全仓零错; 160² 零漂移(段 A sha256 + 段 O 三条 160² 对照 + 段 N 69 号缺口锁, 全量绿覆盖); diff 两文件全审——SR_O 通道恒等式、零新尺寸字面、零 160² 特判、winXs 门线判据 x!==L.door.x 恒不相等行为同构逐 hunk 核过, 无越权面; 测试文件零触碰(88 行新增=段 O 三条, 本红方产物)。
 - 提交号: 见 git log W1c-08c 行。
+### W1c-08c 附 deployMobs 随核小笔（需求线 2026-11-26 裁定）——提交见 git log(随卡入库: js/modes/tank-range.js · test/size-tiers.test.js 段 P 与段 O 归位 · 本记录)
+
+- 红证（红方主自证）：test/size-tiers.test.js 段 P 两红——73 撒怪域随核(deployMobs 落点 ∈ [24,104]+o; 现状落点 (91,98) 越 320² 场地西界 x=96, 撒围栏外草海) / 74 wander 栅栏随核({18,110} 滞留 64 区, 320² 下栅栏圈场外)，各带 160² 原值对照腿；自证 74 / 72 绿 / 2 红、红因全 AssertionError。装具口径：Mobs/SpeechKit/showToast 不在装具链——单条 run 内联桩(var 挂 context 全局, deployMobs 运行时解析可达)记账抓落点 + 先 build('tank') 再撒(贴产线序, 净空判据走真世界)。
+- **段 O 错位归位（红方落盘失误订正, 经理已销账）**：08c 写红时 edit 锚撞段 L 63 号同构文本(「质量层态」断言两处各有), 段 O 曾插段 L 后(#64/65/66)——本笔移动归位段 N 后(#70/71/72), 段序=卡序恢复(A→…→L→M→N→O→P), 纯位置断言零变, 移动后全绿复验。
+- 顺手扫（经理令第 3 条, 台账收口）: tank.js 全模型局部坐标/纹理像素/动画速率零世界字面; tank-core.js 零命中; tank-range.js 其余全核——L323/324 散靶掷点为「内容坐标 + fill 行 +TR_O」合法形态(08b 已核)、L227 bestD=64 为目标搜索距离参数非坐标。**无同类遗漏, 台账无新增, 本票即 08 系最后一处**。
+- 绿施（新起 implement-engineer, 唯一文件 js/modes/tank-range.js 两 hunk）: 撒怪域 `24+rand·80` → `TR_O.x + 24 + rand·80`（z 同构）; wander 四界 → 各 + TR_O.x/TR_O.z——引 08b 既有模块级偏移同乘 o, 零新字面, 160² 兜零恒等回原值; 注释随核口径。其余不动（坦克脸判据 tk 已随核自动成立/净空/flyY/兜底播报）。
+- 验收（红方主亲验）: size-tiers **74/74**; npm test 全量 **2888 / 2887 pass / 0 fail / 1 skip**(既有 T7 门控, 基数 2886+2 相符); npm run lint 全仓零错; 160² 零漂移(段 P 两条 160² 对照腿 + 段 N 69 号缺口锁 + 段 A sha256, 全量绿覆盖); 同名单测 test/tank-mode.test.js **25/25** 零回归(Node require 域 TR_O 兜零路径); diff 两 hunk 全审, 测试文件改动 = 段 P 新增 + 段 O 归位(本红方产物, 绿方零触碰)。
+- 提交号: 见 git log W1c-08c附 行。
 
 ## 待验与检查点
 

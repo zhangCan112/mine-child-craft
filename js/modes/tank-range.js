@@ -266,14 +266,16 @@ function deployMobs() {
   const tk = TANK_RANGE.tank;
   let placed = 0; let salt = 7;
   while (placed < mobCfg.count && salt < 4000) {
-    const x = 24 + Math.floor(SceneKit.rand(salt, 11, 1)*80);
-    const z = 24 + Math.floor(SceneKit.rand(salt, 13, 2)*80);
+    /* 撒怪域随核: 引 TR_O 同乘 o(160² o=0 恒等回原值 [24,104], 320² 随场平移入场) */
+    const x = TR_O.x + 24 + Math.floor(SceneKit.rand(salt, 11, 1)*80);
+    const z = TR_O.z + 24 + Math.floor(SceneKit.rand(salt, 13, 2)*80);
     salt += 7;
     if (Math.hypot(x - tk.x, z - tk.z) < 12) continue; /* 别刷在坦克脸上 */
     if (isSolid(getBlock(x, groundTop(x, z) + 1, z))) continue; /* 头顶要有净空 */
     Mobs.spawn(mobCfg.type, x + 0.5, z + 0.5, {
       label: {prefix: '', color: '#ffd44d'}, /* 名牌: 名字+血条, 无阵营前缀 */
-      wander: {x0: 18, x1: 110, z0: 18, z1: 110}, /* 游荡栅栏(怪物库本能, 可关) */
+      /* 游荡栅栏随核: 四界引 TR_O 同乘 o(160² o=0 恒等回原值; 怪物库本能, 可关) */
+      wander: {x0: 18 + TR_O.x, x1: 110 + TR_O.x, z0: 18 + TR_O.z, z1: 110 + TR_O.z},
       flyY: TANK_RANGE.groundY + 6, /* 飞行怪(末影龙)巡航高度: 低飞才够得着(平地炮波及) */
     });
     placed++;

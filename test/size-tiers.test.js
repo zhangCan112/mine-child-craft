@@ -1300,94 +1300,6 @@ test('W1c-10 质量层终版(WA-15): 八落点盒较差为七态表达标(平/�
   }
 });
 
-/* ============ 段 O: W1c-08c 体验馆(原子) ============
-   蓝本 §5 卡 08c + §4.12: SHOWROOM 装载期平移(字段清单 spawn/house/door/
-   spawnFurnace/kitchen[]/craftTables[]/bed/crateX·crateZ0/tables[][]/
-   basement/stairs/nightMobs[]; 非坐标 groundY/crateStep/crateMax/flatPad/
-   yaw/type 不动); 奖励箱定点(modes/showroom.js showroomLootChest 三格散落
-   字面)入表(lootChest 字段, 消费改读表); 展馆账本(showroomWorldEditsCompute:
-   home 建场基座 vs 展馆绘制目标态逐格 diff)随表与家营平移——账本条目 320² =
-   160² 逐条 (x,z)+o、id 不变。依赖 02b(家营先平移, 账本仿真在当档家营上)。
-   红因口径: 70/72 AssertionError(表字面滞留 64 区→账本坐标不随核);
-   71 AssertionError(lootChest 字段不存在)。160² 对照(原值)并入 70。 */
-
-test('W1c-08c SHOWROOM 平移(320²): 坐标字段全 + o, 非坐标字段不动; 160² 原值对照(现状字面滞留)', () => {
-  const o = 80;
-  const big = mkSizedWorld({size: 320});
-  const M = big.run('SHOWROOM');
-  assert.strictEqual(M.spawn.x, 64.5 + o, 'spawn.x 随核');
-  assert.strictEqual(M.spawn.z, 60.5 + o, 'spawn.z 随核');
-  assert.deepStrictEqual([M.house.x1, M.house.z1, M.house.x2, M.house.z2],
-      [48 + o, 44 + o, 79 + o, 75 + o], '展厅四角随核');
-  assert.deepStrictEqual([M.door.x, M.door.z], [63 + o, 75 + o], '南门随核');
-  assert.deepStrictEqual([M.spawnFurnace.x, M.spawnFurnace.z], [64 + o, 62 + o], 'spawnFurnace 随核');
-  assert.deepStrictEqual(M.kitchen[0], {x: 72 + o, z: 46 + o}, 'kitchen[0] 随核');
-  assert.deepStrictEqual(M.craftTables[1], {x: 54 + o, z: 46 + o}, 'craftTables[1] 随核');
-  assert.deepStrictEqual([M.bed.x, M.bed.z], [77 + o, 73 + o], '床随核');
-  assert.strictEqual(M.crateX, 50 + o, 'crateX 随核');
-  assert.strictEqual(M.crateZ0, 50 + o, 'crateZ0 随核');
-  assert.deepStrictEqual(M.tables[7], [69 + o, 70 + o], 'tables[7] 随核');
-  assert.deepStrictEqual([M.basement.x1, M.basement.z1, M.basement.x2, M.basement.z2],
-      [50 + o, 46 + o, 77 + o, 73 + o], '地下室壳四角随核');
-  assert.deepStrictEqual([M.stairs.x1, M.stairs.x2, M.stairs.z1, M.stairs.z2],
-      [75 + o, 76 + o, 67 + o, 71 + o], '楼梯井随核');
-  assert.deepStrictEqual([M.nightMobs[2].x, M.nightMobs[2].z], [40 + o, 60 + o],
-      '夜怪铺点随核(type 不动)');
-  assert.strictEqual(M.nightMobs[2].type, 'creeper', '夜怪 type 不动');
-  assert.strictEqual(M.groundY, 12, 'groundY 不动(高度不是平移面)');
-  assert.deepStrictEqual(M.flatPad, {n: 2, w: 2, e: 2, s: 0}, 'flatPad 整地幅度不动(非坐标)');
-  assert.strictEqual(M.crateStep, 2, 'crateStep 不动');
-  const small = mkSizedWorld({size: 160});
-  const S = small.run('SHOWROOM');
-  assert.strictEqual(S.spawn.x, 64.5, '160² spawn 原值(零变化锁)');
-  assert.deepStrictEqual([S.house.x1, S.house.z2], [48, 75], '160² 展厅原值(零变化锁)');
-});
-
-test('W1c-08c 奖励箱定点入表(320²): SHOWROOM.lootChest 三格 + o, 壳层消费改读表(源文本)', () => {
-  const o = 80;
-  const big = mkSizedWorld({size: 320});
-  const L = big.run('SHOWROOM.lootChest');
-  assert.ok(L, 'lootChest 字段在表(奖励箱定点入表; 现状字段不存在)');
-  const rows = L.cells || L; /* 形状绿方裁量(扁平数组或 .cells 包一层); 坐标随核是规格 */
-  assert.ok(Array.isArray(rows) && rows.length === 3,
-      '奖励箱恰三格入表(现状散落 modes/showroom.js 三字面 66,62/67,62/66,60)');
-  const pts = rows.map((r) => Array.isArray(r) ? [r[0], r[1]] : [r.x, r.z])
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  assert.deepStrictEqual(pts, [[66 + o, 60 + o], [66 + o, 62 + o], [67 + o, 62 + o]],
-      '三格定点随核平移(大箱 66,62/67,62 + 小箱 66,60)');
-  const small = mkSizedWorld({size: 160});
-  const S = small.run('SHOWROOM.lootChest');
-  assert.ok(S, '160² lootChest 字段在表(零变化锁)');
-  const sp = (S.cells || S).map((r) => Array.isArray(r) ? [r[0], r[1]] : [r.x, r.z])
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  assert.deepStrictEqual(sp, [[66, 60], [66, 62], [67, 62]], '160² 三格原值(零变化锁)');
-  const src = fs.readFileSync(path.join(ROOT, 'js/modes/showroom.js'), 'utf8');
-  assert.ok(/SHOWROOM\.lootChest/.test(src),
-      'modes/showroom.js showroomLootChest 须改读表(消费点不再抄字面)');
-});
-
-test('W1c-08c 展馆账本平移等价(320² vs 160²): 条目逐条 (x,z)+o、id 不变(现状表滞留两账同值)', () => {
-  const small = mkSizedWorld({size: 160});
-  const big = mkSizedWorld({size: 320});
-  const o = 80;
-  const e1 = small.run('showroomWorldEditsCompute()');
-  const e2 = big.run('showroomWorldEditsCompute()');
-  assert.strictEqual(e2.length, e1.length,
-      '账本条目数一致(160² ' + e1.length + ' vs 320² ' + e2.length + ')');
-  const mism = [];
-  for (let i = 0; i < e1.length; i++) {
-    const [k1, id1] = e1[i]; const [k2, id2] = e2[i];
-    const [x1, y1, z1] = k1.split(',').map(Number);
-    const [x2, y2, z2] = k2.split(',').map(Number);
-    if (x2 !== x1 + o || z2 !== z1 + o || y2 !== y1 || id2 !== id1) {
-      mism.push('#' + i + ': 160²(' + k1 + '=' + id1 + ') 320²(' + k2 + '=' + id2 + ')');
-      if (mism.length >= 5) break;
-    }
-  }
-  assert.deepStrictEqual(mism, [],
-      '账本条目须逐条随核平移(前 5 失配: ' + mism.join(' | ') + ')');
-});
-
 /* ============ 段 M: W1c-08a 数学岛 + 跳一跳 + 指挥官 ============
    蓝本 §5 卡 08a: math-build-world.js MATH_WORLD 表平移(消费点原点表达式
    自动跟随)· hop-world-core.js hopPathPlan 加 org 参(math-world.js 消费侧
@@ -1547,5 +1459,150 @@ test('W1c-08b 160² 零变化锁: TANK_RANGE 16..112 原值 + 草海缺口 9216(
   }
   assert.strictEqual(air, 9216,
       '160² 草海缺口形态原样(东/南各 32 格, groundY 层空气 25600 − 128² = 9216)');
+});
+
+/* ============ 段 O: W1c-08c 体验馆(原子) ============
+   蓝本 §5 卡 08c + §4.12: SHOWROOM 装载期平移(字段清单 spawn/house/door/
+   spawnFurnace/kitchen[]/craftTables[]/bed/crateX·crateZ0/tables[][]/
+   basement/stairs/nightMobs[]; 非坐标 groundY/crateStep/crateMax/flatPad/
+   yaw/type 不动); 奖励箱定点(modes/showroom.js showroomLootChest 三格散落
+   字面)入表(lootChest 字段, 消费改读表); 展馆账本(showroomWorldEditsCompute:
+   home 建场基座 vs 展馆绘制目标态逐格 diff)随表与家营平移——账本条目 320² =
+   160² 逐条 (x,z)+o、id 不变。依赖 02b(家营先平移, 账本仿真在当档家营上)。
+   红因口径: 70/72 AssertionError(表字面滞留 64 区→账本坐标不随核);
+   71 AssertionError(lootChest 字段不存在)。160² 对照(原值)并入 70。 */
+
+test('W1c-08c SHOWROOM 平移(320²): 坐标字段全 + o, 非坐标字段不动; 160² 原值对照(现状字面滞留)', () => {
+  const o = 80;
+  const big = mkSizedWorld({size: 320});
+  const M = big.run('SHOWROOM');
+  assert.strictEqual(M.spawn.x, 64.5 + o, 'spawn.x 随核');
+  assert.strictEqual(M.spawn.z, 60.5 + o, 'spawn.z 随核');
+  assert.deepStrictEqual([M.house.x1, M.house.z1, M.house.x2, M.house.z2],
+      [48 + o, 44 + o, 79 + o, 75 + o], '展厅四角随核');
+  assert.deepStrictEqual([M.door.x, M.door.z], [63 + o, 75 + o], '南门随核');
+  assert.deepStrictEqual([M.spawnFurnace.x, M.spawnFurnace.z], [64 + o, 62 + o], 'spawnFurnace 随核');
+  assert.deepStrictEqual(M.kitchen[0], {x: 72 + o, z: 46 + o}, 'kitchen[0] 随核');
+  assert.deepStrictEqual(M.craftTables[1], {x: 54 + o, z: 46 + o}, 'craftTables[1] 随核');
+  assert.deepStrictEqual([M.bed.x, M.bed.z], [77 + o, 73 + o], '床随核');
+  assert.strictEqual(M.crateX, 50 + o, 'crateX 随核');
+  assert.strictEqual(M.crateZ0, 50 + o, 'crateZ0 随核');
+  assert.deepStrictEqual(M.tables[7], [69 + o, 70 + o], 'tables[7] 随核');
+  assert.deepStrictEqual([M.basement.x1, M.basement.z1, M.basement.x2, M.basement.z2],
+      [50 + o, 46 + o, 77 + o, 73 + o], '地下室壳四角随核');
+  assert.deepStrictEqual([M.stairs.x1, M.stairs.x2, M.stairs.z1, M.stairs.z2],
+      [75 + o, 76 + o, 67 + o, 71 + o], '楼梯井随核');
+  assert.deepStrictEqual([M.nightMobs[2].x, M.nightMobs[2].z], [40 + o, 60 + o],
+      '夜怪铺点随核(type 不动)');
+  assert.strictEqual(M.nightMobs[2].type, 'creeper', '夜怪 type 不动');
+  assert.strictEqual(M.groundY, 12, 'groundY 不动(高度不是平移面)');
+  assert.deepStrictEqual(M.flatPad, {n: 2, w: 2, e: 2, s: 0}, 'flatPad 整地幅度不动(非坐标)');
+  assert.strictEqual(M.crateStep, 2, 'crateStep 不动');
+  const small = mkSizedWorld({size: 160});
+  const S = small.run('SHOWROOM');
+  assert.strictEqual(S.spawn.x, 64.5, '160² spawn 原值(零变化锁)');
+  assert.deepStrictEqual([S.house.x1, S.house.z2], [48, 75], '160² 展厅原值(零变化锁)');
+});
+
+test('W1c-08c 奖励箱定点入表(320²): SHOWROOM.lootChest 三格 + o, 壳层消费改读表(源文本)', () => {
+  const o = 80;
+  const big = mkSizedWorld({size: 320});
+  const L = big.run('SHOWROOM.lootChest');
+  assert.ok(L, 'lootChest 字段在表(奖励箱定点入表; 现状字段不存在)');
+  const rows = L.cells || L; /* 形状绿方裁量(扁平数组或 .cells 包一层); 坐标随核是规格 */
+  assert.ok(Array.isArray(rows) && rows.length === 3,
+      '奖励箱恰三格入表(现状散落 modes/showroom.js 三字面 66,62/67,62/66,60)');
+  const pts = rows.map((r) => Array.isArray(r) ? [r[0], r[1]] : [r.x, r.z])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  assert.deepStrictEqual(pts, [[66 + o, 60 + o], [66 + o, 62 + o], [67 + o, 62 + o]],
+      '三格定点随核平移(大箱 66,62/67,62 + 小箱 66,60)');
+  const small = mkSizedWorld({size: 160});
+  const S = small.run('SHOWROOM.lootChest');
+  assert.ok(S, '160² lootChest 字段在表(零变化锁)');
+  const sp = (S.cells || S).map((r) => Array.isArray(r) ? [r[0], r[1]] : [r.x, r.z])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  assert.deepStrictEqual(sp, [[66, 60], [66, 62], [67, 62]], '160² 三格原值(零变化锁)');
+  const src = fs.readFileSync(path.join(ROOT, 'js/modes/showroom.js'), 'utf8');
+  assert.ok(/SHOWROOM\.lootChest/.test(src),
+      'modes/showroom.js showroomLootChest 须改读表(消费点不再抄字面)');
+});
+
+test('W1c-08c 展馆账本平移等价(320² vs 160²): 条目逐条 (x,z)+o、id 不变(现状表滞留两账同值)', () => {
+  const small = mkSizedWorld({size: 160});
+  const big = mkSizedWorld({size: 320});
+  const o = 80;
+  const e1 = small.run('showroomWorldEditsCompute()');
+  const e2 = big.run('showroomWorldEditsCompute()');
+  assert.strictEqual(e2.length, e1.length,
+      '账本条目数一致(160² ' + e1.length + ' vs 320² ' + e2.length + ')');
+  const mism = [];
+  for (let i = 0; i < e1.length; i++) {
+    const [k1, id1] = e1[i]; const [k2, id2] = e2[i];
+    const [x1, y1, z1] = k1.split(',').map(Number);
+    const [x2, y2, z2] = k2.split(',').map(Number);
+    if (x2 !== x1 + o || z2 !== z1 + o || y2 !== y1 || id2 !== id1) {
+      mism.push('#' + i + ': 160²(' + k1 + '=' + id1 + ') 320²(' + k2 + '=' + id2 + ')');
+      if (mism.length >= 5) break;
+    }
+  }
+  assert.deepStrictEqual(mism, [],
+      '账本条目须逐条随核平移(前 5 失配: ' + mism.join(' | ') + ')');
+});
+
+/* ============ 段 P: W1c-08c 附 deployMobs 随核小笔(需求线 2026-11-26 裁定) ==
+   票外遗留(08b 绿方申报、需求线裁定「机制参数未随核」归 08 系): 坦克撒怪域
+   24+rand·80 与游荡栅栏 wander {18..110} 是 128 区字面——320² 下怪物撒在
+   场地西侧围栏外草海(场 [96,208], 撒怪域滞留 [24,104])。修法规格 = 引用
+   TR_O 场地偏移(08b 既有通道)同乘 o, 不写死新字面。deployMobs 依赖
+   Mobs/SpeechKit/showToast 不在装具链——单条 run 内联桩(var 声明挂 context
+   全局, deployMobs 运行时解析可达)记账抓落点; 先 build('tank') 再撒(贴产线
+   序, 净空判据走真世界)。红因口径: 73/74 AssertionError(撒怪域滞留 64 区 /
+   wander 栅栏滞留); 160² 对照(原值)并入各条。 */
+const MOB_RUN = 'var __mobs = []; var Mobs = {clear() {}, types: {},' +
+  ' spawn(t, x, z, opts) { __mobs.push({x: x, z: z, o: opts}); }};' +
+  ' var SpeechKit = {speak() {}}; var showToast = () => {};' +
+  ' deployMobs(); JSON.stringify(__mobs)';
+
+test('W1c-08c附 撒怪域随核(320²): deployMobs 落点在场内撒怪域 [24,104]+o(现状滞留 64 区)', () => {
+  const o = 80;
+  const big = mkSizedWorld({size: 320});
+  big.build('tank');
+  const logs = JSON.parse(big.run(MOB_RUN));
+  assert.ok(logs.length >= 1, '320² 至少撒出 1 只(极端拥挤提前放弃有播报兜底)');
+  for (const m of logs) {
+    const x = m.x - 0.5; const z = m.z - 0.5; /* spawn 记 x+0.5/z+0.5, 还原格坐标 */
+    assert.ok(x >= 24 + o && x <= 104 + o && z >= 24 + o && z <= 104 + o,
+        '撒怪落点 (' + x + ',' + z + ') 须在撒怪域 [24,104]+' + o +
+        '(现状字面滞留 64 区: 320² 场地西界 x=' + (16 + o) + ', 怪撒围栏外)');
+  }
+  const small = mkSizedWorld({size: 160});
+  small.build('tank');
+  const logs1 = JSON.parse(small.run(MOB_RUN));
+  assert.ok(logs1.length >= 1, '160² 至少撒出 1 只');
+  for (const m of logs1) {
+    const x = m.x - 0.5; const z = m.z - 0.5;
+    assert.ok(x >= 24 && x <= 104 && z >= 24 && z <= 104,
+        '160² 撒怪落点 (' + x + ',' + z + ') 须在原值域 [24,104](零变化锁)');
+  }
+});
+
+test('W1c-08c附 wander 栅栏随核(320²): 游荡栅栏 {18,110} 随 o 平移(现状滞留 64 区)', () => {
+  const o = 80;
+  const big = mkSizedWorld({size: 320});
+  big.build('tank');
+  const logs = JSON.parse(big.run(MOB_RUN));
+  assert.ok(logs.length >= 1, '320² 至少撒出 1 只');
+  for (const m of logs) {
+    assert.deepStrictEqual(m.o.wander, {x0: 18 + o, x1: 110 + o, z0: 18 + o, z1: 110 + o},
+        '游荡栅栏须随核平移(现状字面 {18,110} 滞留 64 区: 320² 下栅栏圈住场外草地)');
+  }
+  const small = mkSizedWorld({size: 160});
+  small.build('tank');
+  const logs1 = JSON.parse(small.run(MOB_RUN));
+  assert.ok(logs1.length >= 1, '160² 至少撒出 1 只');
+  for (const m of logs1) {
+    assert.deepStrictEqual(m.o.wander, {x0: 18, x1: 110, z0: 18, z1: 110},
+        '160² wander 原值(零变化锁)');
+  }
 });
 
