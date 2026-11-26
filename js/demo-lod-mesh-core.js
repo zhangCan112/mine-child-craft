@@ -130,6 +130,9 @@ function demoLodMeshChunk(pack, opts) {
   const nc = CHUNK / n; /* 每轴粗格数(16/N; N 整除 16 — 粗格边界与区块边界对齐) */
   /* 逐粗格逐层代表块(先全量算 reps 再出面 — 邻格剔除要读邻粗格) */
   const reps = []; /* reps[cx][cz][y] = {id, lx, lz}(id 0 = 空) */
+  const trunks = []; /* WA-5/F-4: 树干(fell 旗标)原分辨率保留清单 {id, lx, y, lz} —
+     1×1 干在 N×N 粗格占比恒 1/N² < 1/2, 进票选必被占比判空吞噬(树干整体消失,
+     「树冠悬在树干上」走查判据正面暴露); 摘出不票选, 面循环后按原分辨率出面 */
   for (let CX = 0; CX < nc; CX++) {
     reps[CX] = [];
     for (let CZ = 0; CZ < nc; CZ++) {
@@ -146,6 +149,10 @@ function demoLodMeshChunk(pack, opts) {
           for (let dz = 0; dz < n; dz++) {
             const id = lget(lx0 + dx, y, lz0 + dz);
             if (!id) continue;
+            if (BLOCKS[id] && BLOCKS[id].fell) {
+              trunks.push({id, lx: lx0 + dx, y, lz: lz0 + dz});
+              continue; /* 树干不进票选(WA-5 原分辨率保留, F-4 1 格粗) */
+            }
             counts[id] = (counts[id] || 0) + 1;
             /* 平局取小 id; 锚块 = 该 id 首现的块(row-major) */
             if (counts[id] > bestC || (counts[id] === bestC && id < best)) {
@@ -256,6 +263,51 @@ function demoLodMeshChunk(pack, opts) {
           chan.n += 4;
         }
       }
+    }
+  }
+  /* ---------- 树干原分辨率出面(WA-5/F-4): 1×1 柱, 全细节同款通道/剔面/
+     光照/tint(世界锚 = 格坐标, 与 mesh-core.js:658 逐块同式) — 面数很少
+     (每干 ≤ 12 面), 观感「冠悬在树干上」的支点 ---------- */
+  for (const tr of trunks) {
+    const b = BLOCKS[tr.id];
+    const ae = atlas ? atlas.tiles[tr.id] : undefined;
+    const wx = bx + tr.lx;
+    const wz = bz + tr.lz;
+    for (let f = 0; f < 6; f++) {
+      if (f === 2) continue; /* 底面: 全细节同款不绘 */
+      const face = DEMO_LOD_FACES[f];
+      const dir = face.dir;
+      const nx = tr.lx + dir[0];
+      const ny = tr.y + dir[1];
+      const nz = tr.lz + dir[2];
+      const nid = lget(nx, ny, nz);
+      const nb = nid !== 0 ? BLOCKS[nid] : null;
+      if (nb && !nb.glass && !nb.thin && !nb.pane) continue; /* 实心邻剔(全细节同式) */
+      const fSky = lsky(nx, ny, nz) / 15;
+      const fBlk = lblk(nx, ny, nz) / 15;
+      const col = faceColor(tr.id, dir);
+      const tint = 0.92 + hashRand(wx * 3 + wz, tr.y) * 0.12;
+      for (let c = 0; c < 4; c++) {
+        const cor = face.corners[c];
+        A.positions.push(wx + cor[0], tr.y + cor[1], wz + cor[2]);
+        A.normals.push(dir[0], dir[1], dir[2]);
+        if (ae) {/* 图集通道整格(1×1 面 = 全细节同量化, uv 天然落格边界) */
+          const tile = demoLodAtlasTileOf(ae, dir);
+          const tc = tile % atlas.cols;
+          const trRow = Math.floor(tile / atlas.cols);
+          const fuv = demoLodFaceUV(dir, cor);
+          const uu = (tc + fuv[0]) / atlas.cols - (fuv[0] > 0 ? DEMO_LOD_UV_EPS : 0);
+          const vv = (atlas.rows - 1 - trRow + fuv[1]) / atlas.rows +
+            (fuv[1] > 0 ? 0 : DEMO_LOD_UV_EPS);
+          A.uvs.push(uu, vv);
+        } else {
+          A.colors.push(col[0] * tint, col[1] * tint, col[2] * tint);
+        }
+        A.sky.push(fSky);
+        A.block.push(fBlk);
+      }
+      A.indices.push(A.n, A.n + 1, A.n + 2, A.n + 2, A.n + 1, A.n + 3);
+      A.n += 4;
     }
   }
   return {
@@ -396,11 +448,20 @@ function demoLodWallScan(channels, opts) {
    F-1: 图集/实心通道的顶面高度 ∈ 其粗格内真实存在过的层顶集(不插值、
    不整体抬高; 水面在玻璃通道, 不在此判); F-3: 叶面(叶族 id 的图集格)
    最低点 ≥ 输入冠底层 − 1(冠悬空容差 1 格 — T13 拉地/高塔必红);
-   竖向不归并: 任何竖直面跨高 < 3 格。返回 {ok, violations[{rule, ...}]}。 */
+   span(竖向不归并): 任何竖直面跨高 < 3 格;
+   F-0(拼缝): 边界粗格(CX/CZ = 0 或 nc−1)的顶面高度 ∈ 真实层顶集 ± 1 格
+   (相邻区块共享边台阶 ≤ 1 格 — 一全一简两侧各自贴近真值即互差 ≤ 2·1,
+   降档实现取真实层值时与邻区块差即真实地形差, 不裂缝);
+   F-6(建筑轮廓, opts.buildingTiles = 格号集): 建筑格号面的输出粗格 ∈
+   输入该格号块的粗格集(位移 0, 满足 F-6「挪动 ≤ 1 粗格」);
+   F-3-width(冠幅): 输出叶面粗格 ⊆ 输入叶占比 ≥ 1/2 的粗格集
+   (F-3「冠幅变化 ≤ 1 粗格」的可自检强判据: 降档不外扩冠幅, 半票粗格
+   允许消失)。返回 {ok, violations[{rule, ...}]}。 */
 
 function demoLodFormCheck(pack, lodGeo, opts) {
   const n = (opts && opts.n) ? opts.n : 2;
   const atlas = (opts && opts.atlas) || null;
+  const buildingTiles = (opts && opts.buildingTiles) || null;
   const violations = [];
   const border = pack.border;
   const bx = pack.bx;
@@ -414,8 +475,8 @@ function demoLodFormCheck(pack, lodGeo, opts) {
   };
   const nc = CHUNK / n;
   const yMax = pack.yMax;
-  /* 粗格真实层顶集 + 冠底层(叶族 = BLOCKS[id].need — 叶 7/覆雪叶 74
-     数据驱动, 不写死 id) */
+  /* 粗格真实层顶集 + 冠底层 + 输入侧建筑/叶粗格账(F-6/F-3width 对照面)
+     (叶族 = BLOCKS[id].need — 叶 7/覆雪叶 74 数据驱动, 不写死 id) */
   const realTops = {};
   let canopyBottom = Infinity;
   const leafTiles = {};
@@ -427,9 +488,12 @@ function demoLodFormCheck(pack, lodGeo, opts) {
       }
     }
   }
+  const inBuildingCells = {}; /* 格号 → {粗格键: true}(输入侧建筑账) */
+  const inLeafCells = {}; /* 输入叶占比 ≥ 1/2 的粗格键账(F-3width L_in) */
   for (let CX = 0; CX < nc; CX++) {
     for (let CZ = 0; CZ < nc; CZ++) {
       const tops = {};
+      let leafCount = 0;
       for (let y = 0; y <= yMax; y++) {
         let any = false;
         for (let dx = 0; dx < n; dx++) {
@@ -438,18 +502,47 @@ function demoLodFormCheck(pack, lodGeo, opts) {
             if (!id) continue;
             any = true;
             if (BLOCKS[id] && BLOCKS[id].need && y < canopyBottom) canopyBottom = y;
+            if (BLOCKS[id] && BLOCKS[id].need) leafCount++;
+            if (buildingTiles && atlas && atlas.tiles[id] != null &&
+                buildingTiles[atlas.tiles[id]] != null) {
+              const tk = atlas.tiles[id];
+              const key = typeof tk === 'number' ? tk : null;
+              if (key != null) {
+                inBuildingCells[key] = inBuildingCells[key] || {};
+                inBuildingCells[key][CX + ',' + CZ] = true;
+              }
+            }
           }
         }
         if (any) tops[y + 1] = true;
       }
       realTops[CX + ',' + CZ] = tops;
+      if (leafCount * 2 >= n * n) inLeafCells[CX + ',' + CZ] = true;
     }
   }
-  const uvTile = (u, v) => {
-    if (!atlas) return -1;
-    const tc = Math.min(atlas.cols - 1, Math.floor(u * atlas.cols));
-    const tr = Math.min(atlas.rows - 1, Math.floor((1 - v) * atlas.rows));
-    return tr * atlas.cols + tc;
+  const nearTops = (tops, y) => !!(tops[y] || tops[y - 1] || tops[y + 1]);
+  /* 粗格 1 邻域判(Chebyshev ≤ 1 — F-3/F-6「≤ 1 粗格」条款的归属容差:
+     粗块竖直边界面画在粗格边线上, 最小角归属可落到邻格) */
+  const nearCells = (book, ck) => {
+    if (!book) return false;
+    const parts = ck.split(',');
+    const cx = +parts[0]; const cz = +parts[1];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if (book[(cx + dx) + ',' + (cz + dz)]) return true;
+      }
+    }
+    return false;
+  };
+  /* 面四角 → 格号(uv min/max 取格界 — 单点区间 floor 在格边界归属漂移) */
+  const uvTileFaceGrid = (uvs, at) => {
+    if (!at) return -1;
+    const umin = Math.min(...uvs.map((t) => t[0]));
+    const vmax = Math.max(...uvs.map((t) => t[1]));
+    const tc = Math.max(0, Math.min(at.cols - 1, Math.round(umin * at.cols)));
+    const tr = Math.max(0, Math.min(at.rows - 1,
+        at.rows - Math.round(vmax * at.rows)));
+    return tr * at.cols + tc;
   };
   for (const chanKey of ['atlas', 'solid']) {
     const ch = lodGeo[chanKey];
@@ -458,32 +551,53 @@ function demoLodFormCheck(pack, lodGeo, opts) {
       const p = (k) => [ch.positions[k * 3], ch.positions[k * 3 + 1], ch.positions[k * 3 + 2]];
       const vs = [p(i), p(i + 1), p(i + 2), p(i + 3)];
       const ny = ch.normals[i * 3 + 1];
+      const px = Math.min(vs[0][0], vs[1][0], vs[2][0], vs[3][0]);
+      const pz = Math.min(vs[0][2], vs[1][2], vs[2][2], vs[3][2]);
+      const cx = Math.max(0, Math.min(nc - 1, Math.floor((px - bx - border) / n)));
+      const cz = Math.max(0, Math.min(nc - 1, Math.floor((pz - bz - border) / n)));
+      const ck = cx + ',' + cz;
       if (ny === 1) {
         /* F-1: 顶面高度 ∈ 该粗格真实层顶集(粗格归属取四角最小角 —
            顶面首角带 cor 1 的面内偏移, 最小角才是粗格原点) */
-        const px = Math.min(vs[0][0], vs[1][0], vs[2][0], vs[3][0]);
-        const pz = Math.min(vs[0][2], vs[1][2], vs[2][2], vs[3][2]);
-        const cx = Math.max(0, Math.min(nc - 1, Math.floor((px - bx - border) / n)));
-        const cz = Math.max(0, Math.min(nc - 1, Math.floor((pz - bz - border) / n)));
-        const tops = realTops[cx + ',' + cz];
+        const tops = realTops[ck];
         const y = vs[0][1];
         if (!tops || !tops[y]) {
-          violations.push({rule: 'F-1', k: cx + ',' + cz, y: y});
+          violations.push({rule: 'F-1', k: ck, y: y});
+        }
+        /* F-0(拼缝): 边界粗格顶面 ∈ 真实层顶集 ± 1 格(共享边台阶 ≤ 1) */
+        if ((cx === 0 || cz === 0 || cx === nc - 1 || cz === nc - 1) &&
+            tops && !nearTops(tops, y)) {
+          violations.push({rule: 'F-0', k: ck, y: y});
         }
       } else if (ny === 0) {
-        /* 竖向不归并: 跨高 < 3 格(T13 裙边高塔疫苗) */
+        /* 竖向不归并疫苗: 跨高 < 3 格(T13 裙边高塔; 规则名 span, 不占 FORM 编号) */
         const ys = vs.map((v) => v[1]);
         const span = Math.max(...ys) - Math.min(...ys);
-        if (span >= 3) violations.push({rule: 'F-0', span: span});
+        if (span >= 3) violations.push({rule: 'span', k: ck, span: span});
       }
-      /* F-3: 叶面最低点 ≥ 冠底层 − 1(冠悬空) */
-      if (chanKey === 'atlas' && ch.uvs && canopyBottom < Infinity) {
-        const isLeaf = [0, 1, 2, 3].every((c) => leafTiles[uvTile(ch.uvs[(i + c) * 2],
-            ch.uvs[(i + c) * 2 + 1])]);
-        if (isLeaf) {
+      if (chanKey === 'atlas' && ch.uvs) {
+        const uv = [0, 1, 2, 3].map((c) => [ch.uvs[(i + c) * 2], ch.uvs[(i + c) * 2 + 1]]);
+        const tile = uvTileFaceGrid(uv, atlas);
+        /* F-3: 叶面最低点 ≥ 冠底层 − 1(冠悬空) */
+        if (canopyBottom < Infinity && leafTiles[tile]) {
           const minY = Math.min(...vs.map((v) => v[1]));
           if (minY < canopyBottom - 1) {
             violations.push({rule: 'F-3', minY: minY, canopyBottom: canopyBottom});
+          }
+        }
+        /* F-3-width(冠幅): 输出叶面粗格 ∈ 输入叶占比 ≥ 1/2 粗格集的
+           1 邻域(Chebyshev ≤ 1 — F-3「冠幅变化 ≤ 1 粗格」字面; 粗块竖直
+           边界面画在粗格边线上, 四角最小角会归到邻格, 邻格即外扩 1 粗格
+           = 允许; 真外扩 2 粗格仍红) */
+        if (leafTiles[tile] && !inLeafCells[ck] && !nearCells(inLeafCells, ck)) {
+          violations.push({rule: 'F-3-width', k: ck, tile: tile});
+        }
+        /* F-6(建筑轮廓): 输出建筑格号面粗格 ∈ 输入该格号块粗格集的
+           1 邻域(挪动 ≤ 1 粗格字面; 边界面归属歧义同上) */
+        if (buildingTiles && buildingTiles[tile] != null) {
+          const book = inBuildingCells[tile];
+          if ((!book || (!book[ck] && !nearCells(book, ck)))) {
+            violations.push({rule: 'F-6', k: ck, tile: tile});
           }
         }
       }

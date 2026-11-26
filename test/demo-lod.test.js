@@ -20,7 +20,7 @@
      apply(tier)→Promise}, enter(ctx)→Promise, bookmarks[L0..L7], tick()} ·
      demoLodTick()(推一帧: residency→预算切片→执行→探针 diff) ·
      demoLodSettle()(排空至稳态, 装具/排空用) · demoLodProbe{total, maxBatch,
-     lap}(读数条数据源; 计数口径 = W1-2 §5.2, 记在可见切换那帧) ·
+     pending}(读数条数据源; 计数口径 = W1-2 §5.2, 记在可见切换那帧) ·
      demoLodMeshes(Map: 简化网格账面, key='cx,cz')。
    探针锚: VIEW.dispatch=8(config.js:116)、WT_SIZE 缺省 160、
    上界盘 ⌊π(6+2)²⌋=201(W1-2 §5.4)、320² 全图 400 区块。 */
