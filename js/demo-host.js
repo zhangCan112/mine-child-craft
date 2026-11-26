@@ -666,6 +666,10 @@ const DemoMode = mkMode({
     loadScene(function() {});
   },
   update() {
+    /* 子项每帧钩子(T-W2c): 当前子项的 tick 推进(lod 的翻转预算分帧;
+       无 tick 字段的子项零影响) */
+    const cur = demoItems[demoCurrentItem];
+    if (cur && typeof cur.tick === 'function') cur.tick();
     /* 恢复走动(锁内第一拍)面板收 — 单一收口(蓝本 §5.6); locked 是
        input.js 顶层 let, 经典脚本共享词法环境跨文件读 */
     if (locked) demoSetPanel(false);
@@ -712,6 +716,18 @@ if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'size') {
     s.src = src;
     s.async = false; /* 保序: 同批按插入序执行(依赖序) */
     if (src === demoSizeSrcs[demoSizeSrcs.length - 1]) s.onload = () => init();
+    document.head.appendChild(s);
+  }
+}
+if (WT_DEMO_SRC && DemoUrl.get(location.search, 'wtItem') === 'lod') {
+  /* lod 一组(T-W2c 四脚本: registry → core → mesh-core → 装配), 同款形态 */
+  const demoLodSrcs = ['js/demo-lod-registry.js', 'js/demo-lod-core.js',
+    'js/demo-lod-mesh-core.js', 'js/demo-lod.js'];
+  for (const src of demoLodSrcs) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false; /* 保序: 同批按插入序执行(依赖序) */
+    if (src === demoLodSrcs[demoLodSrcs.length - 1]) s.onload = () => init();
     document.head.appendChild(s);
   }
 }
