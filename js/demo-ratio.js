@@ -6,14 +6,25 @@
    止步线/细件与玻璃板实心谓词+站位换算+排空), 档二细件与档三亚格件
    (crosses/pane)私有网格装配(自持清单+实心集, 光场就绪后装配), 真实
    人物缩放(场景遍历自检), 平面自愈(wtSize 不对补参重载, replace 排微
-   任务), 书签条渲染面(就位机制归 W2a-08)。
+   任务), 书签条渲染面 + 书签观察态(W2a-08 §6.3-§6.5: 点书签 → 机位
+   锚源挂载(CameraRig.mount 载具锚源口) + 静态小人 + CAM_TANK 载具偏移
+   覆盖; 移动输入转自由态三件还原、朝向取相机当前朝向; 切换在途不转
+   态、回零后再推; S5 无站位例外), 令牌往返(§8 provider 协议面
+   captureState/restoreState, 按令牌串幂等)。
    interface: DemoRatioItem{slot, provider{tiers,baseline:'now',
-     protocol:'instant',apply}, fixedTiers, enter(ctx), bookmarks} ·
-     文件尾 DemoHost.mountItem(DemoRatioItem) · 纯函数面(红方规格契约,
-     config 单文件可装载): demoRatioFindAvatarRoot(场景直接子节点表 →
+     protocol:'instant',apply,captureState,restoreState}, fixedTiers,
+     enter(ctx), bookmarks(元素 {id,label,apply} — registry 纯数据零
+     函数, apply 由本文件挂载时组装)} ·
+     文件尾 DemoHost.mountItem(DemoRatioItem) · 红方规格契约面:
+     demoPuppetState(观察态静态小人纯数据快照 {id,x,z,yaw}|null, 随
+     小人建撤同步写; THREE 面装具下不可观察, 自持纯数据面供探) ·
+     纯函数面(红方规格契约, config 单文件可装载): demoRatioFindAvatarRoot(场景直接子节点表 →
      恰一根返回之, 零根/多根 null) · 内部: demoRatioDrained/demoRatioEmit/
      demoRatioApply/demoRatioSaveBase/demoRatioSetK/demoRatioScaleAvatar/
-     demoFineTeardown/demoFineAssemble/demoSubAssemble/demoFineSolidHit ·
+     demoFineTeardown/demoFineAssemble/demoSubAssemble/demoFineSolidHit/
+     demoObserveEnter/demoObserveExit/demoObserveNotify/
+     demoObserveReapply/demoPuppetMake/demoPuppetTeardown/
+     demoRatioRestore/demoRatioStandY ·
      自持面(红方契约名): demoFineMeshes(细件槽清单, 元素 {x,y,z,kind}) ·
      demoFineSolids(细件+玻璃板实心集, 数值 cellIdx; 档三玻璃板细格进
      同一 Set) · demoCrossMeshes(档三花草/熟麦私有十字清单, 元素
@@ -96,6 +107,7 @@ function demoRatioEmit(k, sink, x, y, z, id, part, meta) {
    报状态行(§2.7 宁可报红不要静默半高)。 */
 let demoRatioBasePlayer = null;
 let demoRatioBaseCam = null;
+let demoRatioBaseTank = null; /* CAM_TANK 基线快照(观察态转出还原用) */
 let demoRatioK = 1; /* 当前档号(站位换算的旧档; 进场前恒基线 1) */
 
 /* 场景遍历自检纯函数面(红方规格契约): 输入纯对象 children 树(真实调用
@@ -116,6 +128,7 @@ function demoRatioFindAvatarRoot(nodes) {
 function demoRatioSaveBase() {
   demoRatioBasePlayer = Object.assign({}, PLAYER);
   demoRatioBaseCam = Object.assign({}, CAM);
+  demoRatioBaseTank = Object.assign({}, CAM_TANK); /* 载具参数原值(转出还原) */
 }
 
 function demoRatioSetK(k) {
@@ -337,9 +350,15 @@ function demoFineSolidHit(x0, y0, z0, x1, y1, z1) {
    ModeKit.spawn 落位(清速度保朝向, 不变量 I12 零直写六绑定); yaw/pitch
    无量纲原样带。 */
 
-function demoRatioApply(tierId) {
+function demoRatioApply(tierId, poseHome) {
+  demoObserveBusy = true; /* 子项在途旗标(§6.4: 切换在途的移动输入不转态) */
   const oldK = demoRatioK; /* 站位换算的旧档(上一轮 apply 落定的档号) */
-  const home = DemoRatioCore.fromWorld([pos.x, pos.y, pos.z], oldK);
+  let home = poseHome || DemoRatioCore.fromWorld([pos.x, pos.y, pos.z], oldK);
+  /* 裸 boot 缺省(07 交接②): 未落位(引擎原点)回 S0 站 — (0,0,0) 不坠虚 */
+  if (home[0] === 0 && home[1] === 0 && home[2] === 0) {
+    const s0 = DEMO_RATIO_BOOKMARKS[0].stand;
+    home = [s0.x, demoRatioStandY(s0.x, s0.z), s0.z];
+  }
   const yaw0 = yaw;
   const pitch0 = pitch;
   const k = DemoRatioCore.tierK(tierId); /* 不可信档名回 1(trap #2) */
@@ -383,7 +402,228 @@ function demoRatioApply(tierId) {
      落朝向); k = 1 时 toWorld 恒等, 切回档一/档二站位按米还原 */
   const wp = DemoRatioCore.toWorld(home, k);
   ModeKit.spawn(wp[0], wp[1], wp[2], {yaw: yaw0, pitch: pitch0});
-  return demoRatioDrained(); /* ⑦ 异步等的只是画面 */
+  demoObserveReapply(); /* 观察态挂着: 小人按新档撤建(§6.4 切档行, 站位换算) */
+  /* ⑦ 异步等的只是画面; 排空回调收在途旗标 — 排空期间压着的移动输入
+     吃掉(§6.4: 要等它回零后再推一次), 回零态不动 */
+  return demoRatioDrained().then(() => {
+    demoObserveBusy = false;
+    if (demoObserve &&
+        DEMO_OBSERVE_MOVE_KEYS.some((kk) => demoKeysShadow[kk])) {
+      demoObserveEaten = true;
+    }
+  });
+}
+
+/* ---------- 书签观察态(W2a-08, 方案 §6.3-§6.5/§8/§12.3) ----------
+   观察态进(书签点按, 宿主 L194 调 bm.apply): CameraRig.mount 载具锚源
+   (机位坐标, fn 闭包读 demoRatioK — 切档自动按 toWorld 换算, §6.4 切档
+   行) + CAM_TANK 载具偏移覆盖(dist 0.01/lift 0, 防锚源身后 6.5 格的防
+   穿墙射线把相机拉走; 转出写回基线快照 — §6.3 临时覆盖 + §12.3 三件
+   全还原, 裁定 0deca8c) + ModeKit.spawn 落机位朝向(不直写 yaw/pitch, 不
+   变量 I12) + 站位静态小人(MobLookKit.puppet('player'), root.rotation.y
+   = stand.yaw 与 avatar.js L244 同式, 缩放读覆盖后 PLAYER.modelScale;
+   S5 无站位不建小人)。挂载期间 CameraRig.apply 恒返回 0 → 真实人物按
+   既有契约隐藏, 观察画面里只有小人。
+   转自由态(§6.4): 观察态下移动输入且无切换在途 → 三件还原(mount 卸/
+   CAM_TANK 写回基线/小人撤), ModeKit.spawn 回站位、朝向 = 相机当前朝向
+   (yaw/pitch 绑定现值直通, 不存旧值 — §16.3(b) 回填句)。
+   转态触发: 只在无切换在途时判定; 在途期间压下的推吃掉(eaten), 输入
+   回零重置后再推才转 — iPad 四连切档静看时另一只手搭在摇杆上不把人带
+   走(U9 v1.0.4 §7.6 追认)。S5 例外: 无站位, 移动输入不转态, 机位保持
+   悬停(Q-A6 自决)。当前站高亮不熄 = 宿主点击驱动已落(W2-04), 子项零
+   动作不加轮询口(H5 不做)。
+   判定的确定面(keys 属性拦截): 移动键(KeyW/A/S/D, voxel.js 物理水平
+   读键)在 keys 对象上装 accessor — get/set 走 shadow 槽(值语义透明,
+   keydown/keyup/blur 清零/物理读全走同一 accessor, 行为与非拦截一致),
+   setter 同步通知判定器。红方契约「keys 置位」(键盘方向键路)即此面;
+   拦截代码住本文件(demo 会话专属), 非 demo 会话 keys 纯净。
+   令牌(§12.3 令牌行, provider 协议面): captureState 快照 {v,tier,home,
+   yaw,pitch}(home = fromWorld 现读); restoreState: 档随令牌(不同则切),
+   站位经 toWorld 换算落位; 外来令牌 → 缺省站位(S0 站, 与 07 交接②同
+   锚); 按令牌串幂等 — 同令牌再 restore 恰一次 spawn 重落令牌位(幂等
+   收敛, 与人物中间走动无关)。 */
+
+/* 移动键集(voxel.js 物理水平读键 L279-282; 红测确定面 KeyW 在集内) */
+const DEMO_OBSERVE_MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+const demoKeysShadow = Object.create(null); /* 拦截键真值槽 */
+let demoObserve = null; /* 观察态: {id, stand, tankBase} | null = 自由态 */
+let demoObserveBusy = false; /* 子项 apply 在途(排空未完) */
+let demoObserveEaten = false; /* 在途期间压下的推已吃; 回零重置 */
+let demoPuppetState; /* 红方契约: 纯数据快照 {id,x,z,yaw}|null — 空值面
+   用 undefined(probe typeof 守卫走 null 分支, 可观察面 = 真 null) */
+let demoPuppetRoot = null; /* 场景里的小人根(THREE 面, 装具不可观察) */
+let demoRestoreToken = null; /* 令牌幂等: 最后处理的令牌串 */
+let demoRestoreStand = null; /* 最后处理令牌的落位点(home 三元组) */
+
+/* keys 属性拦截(demo 会话装载期一次): 移动键 accessor + 同步判定通知。
+   typeof 守卫(先例 mode-kit 对 hint-registry): 纯函数装载面(config 单
+   文件)无 input.js, keys 缺席 → 跳过拦截(拦截只在 demo 全链会话有意
+   义), 装载不炸。 */
+(function demoKeysWatch() {
+  if (typeof keys === 'undefined') return;
+  for (const k of DEMO_OBSERVE_MOVE_KEYS) {
+    demoKeysShadow[k] = !!keys[k];
+    Object.defineProperty(keys, k, {
+      enumerable: true, /* blur 清零走 Object.keys(keys) 遍历, 必须可枚举 */
+      configurable: true,
+      get() {
+        return demoKeysShadow[k];
+      },
+      set(v) {
+        demoKeysShadow[k] = !!v;
+        demoObserveNotify();
+      },
+    });
+  }
+})();
+
+/* 站位地表 y(home 坐标系): 草地顶层 y24 之上 = 25, 加草坡抬升(layout
+   同款函数; 站位全在裁片内, 地面基高一致 — 与 apply ⑥ 的 y 换算同源) */
+function demoRatioStandY(x, z) {
+  return 25 + demoLayoutGroundUp(Math.floor(x), Math.floor(z));
+}
+
+/* URL wtPose 收口(07 交接①): wtPose 的坐标语义 = URL 档(wtRatio)的
+   世界坐标 — 按 URL 档 fromWorld 回换 home, 换算路径统一走 core 两函数
+   (消除「手工 wtPose+wtRatio=small」双换算缺口)。越界/坏值 → null(照
+   demoRestorePose 的世界界口径, 落缺省站位)。 */
+function demoRatioPoseHome() {
+  const poseRaw = DemoUrl.get(location.search, 'wtPose');
+  if (!poseRaw) return null;
+  const p = poseRaw.split(',').map(Number);
+  if (p.length !== 5 || p.some((n) => isNaN(n))) return null;
+  if (p[0] < 0 || p[0] > WORLD_W ||
+      p[1] < 0 || p[1] > WORLD_H ||
+      p[2] < 0 || p[2] > WORLD_D) {
+    return null;
+  }
+  const k = DemoRatioCore.tierK(
+      DemoUrl.get(location.search, 'wtRatio') || 'now');
+  return DemoRatioCore.fromWorld([p[0], p[1], p[2]], k);
+}
+
+/* 静态小人建(站位 home → 世界坐标; 快照同步写 — 红方契约面) */
+function demoPuppetMake(bm) {
+  const s = bm.stand;
+  const w = DemoRatioCore.toWorld(
+      [s.x, demoRatioStandY(s.x, s.z), s.z], demoRatioK);
+  const p = MobLookKit.puppet('player');
+  p.root.position.set(w[0], w[1], w[2]);
+  p.root.rotation.y = s.yaw; /* 与 avatar.js L244 同式(§6.5 落地条 2) */
+  p.root.scale.setScalar(PLAYER.modelScale); /* 覆盖后的表, 单一来源 */
+  scene.add(p.root);
+  demoPuppetRoot = p.root;
+  demoPuppetState = {id: bm.id, x: s.x, z: s.z, yaw: s.yaw};
+}
+
+/* 静态小人撤(快照同步写 null) */
+function demoPuppetTeardown() {
+  if (demoPuppetRoot) {
+    scene.remove(demoPuppetRoot);
+    demoPuppetRoot = null;
+  }
+  demoPuppetState = undefined;
+}
+
+/* 观察态进(书签点按面; 重入安全 — 点另一书签撤旧小人, 覆盖基线不嵌套) */
+function demoObserveEnter(bm) {
+  if (!bm || !bm.cam) return; /* S7 无机位: 不进观察态 */
+  demoPuppetTeardown();
+  CameraRig.mount(() => {
+    const w = DemoRatioCore.toWorld(
+        [bm.cam.x, bm.cam.y, bm.cam.z], demoRatioK);
+    return {x: w[0], y: w[1], z: w[2]};
+  });
+  CAM_TANK.dist = 0.01;
+  CAM_TANK.lift = 0;
+  ModeKit.spawn(pos.x, pos.y, pos.z, {yaw: bm.cam.yaw, pitch: bm.cam.pitch});
+  if (bm.stand) demoPuppetMake(bm);
+  demoObserve = {id: bm.id, stand: bm.stand};
+  demoObserveEaten = false;
+}
+
+/* 观察态出(三件还原 + 站位回落, 朝向 = 相机当前朝向) */
+function demoObserveExit() {
+  const ob = demoObserve;
+  CameraRig.mount(null);
+  /* CAM_TANK 写回基线快照(§6.3 临时覆盖 + §12.3 三件全还原, 裁定 0deca8c):
+     恢复引擎基线 6.5/1.6/1.8 — 载具系统在自由态读 dist 不吃残留覆盖值;
+     快照取挂载时 saveBase 的 config 原值(切档不碰 CAM_TANK, 跨档有效) */
+  if (demoRatioBaseTank) {
+    Object.assign(CAM_TANK, demoRatioBaseTank);
+  }
+  demoPuppetTeardown();
+  if (ob.stand) {
+    const w = DemoRatioCore.toWorld(
+        [ob.stand.x, demoRatioStandY(ob.stand.x, ob.stand.z), ob.stand.z],
+        demoRatioK);
+    ModeKit.spawn(w[0], w[1], w[2], {yaw: yaw, pitch: pitch});
+  }
+  demoObserve = null;
+}
+
+/* 转态判定通知(keys 拦截 setter 同步调): §6.4 规则表 */
+function demoObserveNotify() {
+  if (!demoObserve) return; /* 自由态: 判定器不活跃 */
+  const anyDown = DEMO_OBSERVE_MOVE_KEYS.some((k) => demoKeysShadow[k]);
+  if (!anyDown) {
+    demoObserveEaten = false; /* 输入回零: 重置吃推, 下一推才有效 */
+    return;
+  }
+  if (demoObserveBusy) {
+    demoObserveEaten = true; /* 切换在途: 这推被吃, 回零后再推才转 */
+    return;
+  }
+  if (demoObserveEaten) return;
+  if (!demoObserve.stand) return; /* S5 例外: 无站位不转态(Q-A6) */
+  demoObserveExit();
+}
+
+/* 切档保持观察态(§6.4 切档行): 机位锚源闭包读 demoRatioK 已自动换算、
+   朝向由 apply ⑥ 现值直通保持; 只有小人要按新档站位换算撤建 */
+function demoObserveReapply() {
+  if (!demoObserve) return;
+  const bm = DEMO_RATIO_BOOKMARKS.filter((b) => b.id === demoObserve.id)[0];
+  demoPuppetTeardown();
+  if (bm && bm.stand) demoPuppetMake(bm);
+}
+
+/* 令牌恢复(§12.3 令牌行): 档随令牌 + 站位换算 + 外来缺省 + 按令牌串幂等 */
+function demoRatioRestore(token) {
+  if (typeof token !== 'string') return;
+  if (demoRestoreToken === token) {
+    /* 按令牌串幂等: 已处理的令牌 → 恰一次 spawn 重落令牌位(幂等收敛 —
+       桩计数 1; 人物走开再 restore 也回到令牌位, 与中间状态无关) */
+    if (!demoRestoreStand) return;
+    const w = DemoRatioCore.toWorld(demoRestoreStand, demoRatioK);
+    ModeKit.spawn(w[0], w[1], w[2], {yaw: yaw, pitch: pitch});
+    return;
+  }
+  demoRestoreToken = token;
+  let snap = null;
+  try {
+    snap = JSON.parse(token);
+  } catch (e) {
+    snap = null;
+  }
+  const ok = !!snap && typeof snap.tier === 'string' &&
+    Array.isArray(snap.home) && snap.home.length === 3 &&
+    snap.home.every((n) => typeof n === 'number' && isFinite(n));
+  if (!ok) {
+    /* 外来令牌: 缺省站位(S0 站安全锚, 与裸 boot 缺省同款), 档不动 */
+    const s0 = DEMO_RATIO_BOOKMARKS[0].stand;
+    demoRestoreStand = [s0.x, demoRatioStandY(s0.x, s0.z), s0.z];
+    const w = DemoRatioCore.toWorld(demoRestoreStand, demoRatioK);
+    ModeKit.spawn(w[0], w[1], w[2], {yaw: yaw, pitch: pitch});
+    return;
+  }
+  /* 档随令牌: 与当前档不同 → 切档(覆盖层随之施加, 同步段一拍完成) */
+  if (DemoRatioCore.tierK(snap.tier) !== demoRatioK) {
+    demoRatioApply(snap.tier);
+  }
+  demoRestoreStand = [snap.home[0], snap.home[1], snap.home[2]];
+  const w = DemoRatioCore.toWorld(demoRestoreStand, demoRatioK);
+  ModeKit.spawn(w[0], w[1], w[2], {yaw: snap.yaw, pitch: snap.pitch});
 }
 
 /* ---------- 子项对象(§9.1 顶层名冻结) ---------- */
@@ -399,18 +639,44 @@ const DemoRatioItem = {
     baseline: 'now',
     protocol: 'instant', /* 即时型: apply 同步段一拍完成(§5.3) */
     apply: demoRatioApply,
+    /* 令牌面(§12.3 令牌行, provider 协议): 宿主 W2-05d 调用点未落不阻塞
+       (子项先行, 方案 §16.2); 按令牌串幂等在 demoRatioRestore 内 */
+    captureState() {
+      const tier = DEMO_RATIO_TIERS.filter((t) =>
+        DemoRatioCore.tierK(t.id) === demoRatioK)[0];
+      const home = DemoRatioCore.fromWorld([pos.x, pos.y, pos.z], demoRatioK);
+      return JSON.stringify(
+          {v: 1, tier: (tier && tier.id) || 'now', home,
+            yaw: yaw, pitch: pitch});
+    },
+    restoreState(token) {
+      demoRatioRestore(token);
+    },
+  },
+  /* 令牌面顶层别名(红方契约 DemoRatioItem.captureState/.restoreState;
+     与 provider 内同源 — 宿主 W2-05d 走 provider.restoreState) */
+  captureState() {
+    return DemoRatioItem.provider.captureState();
+  },
+  restoreState(token) {
+    DemoRatioItem.provider.restoreState(token);
   },
   fixedTiers: {size: '240'}, /* 尺寸槽固定(§4.4 三重保证之二: 重载归一写参) */
   enter(ctx) {
     /* ctx.tier 不可信(trap #2): 缺席/垃圾值 → tierK/build 双双回基线档;
        进场与切档走同一条路径(§2.5) */
     return demoRatioApply(ctx && typeof ctx.tier === 'string' && ctx.tier !== '' ?
-      ctx.tier : 'now');
+      ctx.tier : 'now', demoRatioPoseHome());
   },
-  /* 书签条渲染面(G3): 宿主渲染 id/label; 点按就位机制归 W2a-08(本卡不挂
-     apply — 宿主对缺席 apply 有 typeof 守卫, 点按只迁当前站高亮) */
+  /* 书签条渲染面(G3) + 点按就位(W2a-08 §6.3): registry 纯数据零函数,
+     apply 由本文件组装挂上(宿主 L194 调 bm.apply, 缺席有 typeof 守卫);
+     S7 无机位无站位 → apply 缺席, 点按只迁高亮 */
   bookmarks: (typeof DEMO_RATIO_BOOKMARKS !== 'undefined') ?
-    DEMO_RATIO_BOOKMARKS.map((b) => ({id: b.id, label: b.label})) : [],
+    DEMO_RATIO_BOOKMARKS.map((b) => ({
+      id: b.id,
+      label: b.label,
+      apply: b.cam ? () => demoObserveEnter(b) : null,
+    })) : [],
 };
 
 /* ---------- 挂载与平面闸(§4.4 三重保证之三; 时机裁定 2026-11-26) ----------
