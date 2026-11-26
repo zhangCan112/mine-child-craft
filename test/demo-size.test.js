@@ -84,7 +84,7 @@ function demoCollectChrome(rootId) {
           off: c.classList.contains('demo-slot-off'), btns: btns});
       }
       if (c.dataset && c.dataset.bm) {
-        out.bms.push({id: c.dataset.bm, text: String(b.textContent || ''),
+        out.bms.push({id: c.dataset.bm, text: String(c.textContent || ''),
           disabled: !!c.disabled, hasClick: typeof c.onclick === 'function',
           cls: String(c.className || '')});
       }
@@ -181,7 +181,9 @@ test('T-W2b B2 令牌内容: home = 内容坐标(世界 − o), 自由走动(未
   const b = bootSize('?wtDemo=1&wtItem=size');
   await flushAll();
   const token = b.probe('(typeof DemoSizeItem !== "undefined" && DemoSizeItem.provider) ? ' +
-      'JSON.stringify(DemoSizeItem.provider.captureState()) : ""');
+      'DemoSizeItem.provider.captureState() : ""'); /* 直调(家族契约: captureState 返回
+  JSON 字符串, demo-ratio 同款); probe 的 JSON 往返对字符串保真 — 多包一层
+  stringify 会二次字符串化, parse 一次只得内层字符串 */
   assert.ok(token, 'captureState 可调(红: 空壳无 DemoSizeItem)');
   const snap = JSON.parse(token);
   assert.strictEqual(snap.v, 1, '令牌版本位');

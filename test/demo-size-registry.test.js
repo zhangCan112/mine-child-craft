@@ -35,7 +35,10 @@ function loadRegistry() {
         JSON.parse(JSON.stringify(DEMO_SIZE_BOOKMARKS)) : null,
     };
   `, ctx);
-  return ctx.__v;
+  /* 宿主域再摊平一次: vm 域 JSON.parse 产物仍是 vm Realm 的数组/对象,
+     跨域 deepStrictEqual 被原型拦截(值全等也红) — 家族先例
+     demo-ratio-registry.test.js 同款纪律(conventions §7.1 铁律 #1) */
+  return JSON.parse(JSON.stringify(ctx.__v));
 }
 
 const flat = (o) => JSON.parse(JSON.stringify(o));

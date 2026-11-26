@@ -102,6 +102,15 @@
   border-color: rgb(124 252 0 / 80%);
 }
 
+/* 书签占位态(T-W2b spec §8.4「视觉同未接入」): 虚线框、灰字、不可点 —
+   值族同「未接入」占位态 .demo-slot-off(Z2/Z3 在 160² 无新区) */
+#demoChrome .demo-bookmarks button.demo-bm-off {
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 22%);
+  color: rgb(255 255 255 / 55%);
+  cursor: default;
+}
+
 /* 第 4 行挂载点 .demo-aux: 缩略条归 T-W2a(裁定 ⑥), 本版零样式零内容 */
 #demoStatus {
   height: 22px;
