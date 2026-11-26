@@ -450,7 +450,7 @@ _Avoid_: 把触发线画成可见墙（判定面不是渲染体——屏障观�
 _Avoid_: 在权威表外写第二份边缘坐标字面量（同源变异测试钉「三者同动」）、在权威表里留没人读的派生副本字段（W1-P2 已清表：非消费字段 11 个移除——北/南/西的 transitD 与 gate.d、东的 depth/transitD/signD/padD/gate.d；160² 门系布局值只留回归锚夹具；新字段入表前先对账消费者）、把 o 写进存档（o 永远是派生量——T-W3 约束，见 docs/adr/0023-content-offset-single-authority.md）
 
 **扩容倍数（Expansion Multiplier M）**:
-尺寸旋钮的放大倍数（world-tuning T-W1c）：新世界边长 = 160 × M，内容偏移 o = (WORLD_W−160)/2 = 80×(M−1)——WT_SIZES 白名单 160/240/320/480 对应 M = 1/1.5/2/3（js/config.js，spec §5.7）。产线默认 M = 1 ⇒ o = 0（零变化红线：160² 七场景快照逐字节，test/size-tiers.test.js 段 A sha256）；非默认档 = 开发专属入口 `?wtSize=` 选档（demo 三档 240/320/480 = 锚名 WT-M-DEMO；无 UI 无模式卡、孩子的 URL 不带参数即零可见；重载生效——js/voxel.js 四体素平面装载期一次分配）。M 本身不落盘：尺寸档是真源、o 永远派生（换档重进即重锚、老档零迁移——docs/adr/0023-content-offset-single-authority.md 硬约束）。
+尺寸旋钮的放大倍数（world-tuning T-W1c）：新世界边长 = 160 × M，内容偏移 o = (WORLD_W−160)/2 = 80×(M−1)——WT_SIZES 白名单 160/240/320/480 对应 M = 1/1.5/2/3（js/config.js，spec §5.7）。产线默认 M = 1 ⇒ o = 0（零变化红线：160² 七场景快照逐字节，test/size-tiers.test.js 段 A sha256）；非默认档 = 开发专属入口 `?wtSize=` 选档（demo 三档 160/320/480 = 锚名 WT-M-DEMO；无 UI 无模式卡、孩子的 URL 不带参数即零可见；重载生效——js/voxel.js 四体素平面装载期一次分配）。M 本身不落盘：尺寸档是真源、o 永远派生（换档重进即重锚、老档零迁移——docs/adr/0023-content-offset-single-authority.md 硬约束）。
 _Avoid_: 扩大系数/扩容倍率（散称）、把 M 或 o 写进存档（0023 决策 1）、把 240² 当产线档（240 进测试矩阵专打非 16 对齐偏移，demo 产线三档是 160/320/480）、640²（访谈件口径「到 640² 才评估」，未触发不立项）
 
 **外扩居中（Expand-and-Center）**:
