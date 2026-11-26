@@ -48,12 +48,15 @@ function loadCore() {
     if (!fs.existsSync(p)) continue; /* 红相纪律: 缺实现不炸装具, 断言自身红 */
     vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, {filename: f});
   }
+  /* 数据面: vm 域内 stringify 成字符串(primitive 跨域无损), 宿主域 parse —
+     产物带宿主 Array 原型, deepStrictEqual 不被域原型差假红(conventions
+     §7.1 铁律 #1 的正确姿势; vm 域内 JSON.parse 的产物仍是 vm 域原型) */
   vm.runInContext(`
+    globalThis.__vData = JSON.stringify({
+      consts: (typeof DEMO_LOD_CONST !== 'undefined') ? DEMO_LOD_CONST : null,
+      tiers: (typeof DEMO_LOD_TIERS !== 'undefined') ? DEMO_LOD_TIERS : null,
+    });
     globalThis.__v = {
-      consts: (typeof DEMO_LOD_CONST !== 'undefined') ?
-        JSON.parse(JSON.stringify(DEMO_LOD_CONST)) : null,
-      tiers: (typeof DEMO_LOD_TIERS !== 'undefined') ?
-        JSON.parse(JSON.stringify(DEMO_LOD_TIERS)) : null,
       enabled: (typeof demoLodEnabled === 'function') ? demoLodEnabled : null,
       thresholds: (typeof demoLodThresholds === 'function') ? demoLodThresholds : null,
       chunkDist: (typeof demoLodChunkDist === 'function') ? demoLodChunkDist : null,
@@ -68,7 +71,7 @@ function loadCore() {
       smallNote: (typeof demoLodSmallNote === 'function') ? demoLodSmallNote : null,
     };
   `, ctx);
-  return ctx.__v;
+  return Object.assign(JSON.parse(ctx.__vData), ctx.__v);
 }
 
 const flat = (o) => JSON.parse(JSON.stringify(o));
@@ -88,7 +91,9 @@ const BUDGET = C.flipBudget; /* 8/帧(槽 DEMO_LOD_FLIP_BUDGET = VIEW.dispatch �
 const SPEED = C.walkSpeed; /* 4.317(对齐步速; spec §2.4.3) */
 
 test('registry 锚: 走查主配置槽值逐项对 W1-2 §7.1 表(探针前置)', () => {
-  if (!v.consts) { assert.fail('demo ③ 实现未落: ' + 'v.consts'); return; }
+  if (!v.consts) {
+    assert.fail('demo ③ 实现未落: ' + 'v.consts'); return;
+  }
   assert.strictEqual(R, 6, '环半径 R = 6 chunk(WA-1 两端同 6, 槽 WT-LOD-R)');
   assert.strictEqual(BH, 2, '滞回带宽 B = 2 chunk(WA-2 起步)');
   assert.strictEqual(BUDGET, 8, '翻转预算 = 8/帧(= VIEW.dispatch 既有派发上限, 探针 8)');
@@ -102,7 +107,9 @@ test('registry 锚: 走查主配置槽值逐项对 W1-2 §7.1 表(探针前置)'
 });
 
 test('三段档位: 两段「关」「开」, id off/on, 基线 = 关(W1-2 §6.1)', () => {
-  if (!v.tiers) { assert.fail('demo ③ 实现未落: ' + 'v.tiers'); return; }
+  if (!v.tiers) {
+    assert.fail('demo ③ 实现未落: ' + 'v.tiers'); return;
+  }
   assert.deepStrictEqual(v.tiers.map((t) => t.id), ['off', 'on'], '两段 id 序 off/on');
   assert.deepStrictEqual(v.tiers.map((t) => t.label), ['关', '开'], '两段文案逐字「关」「开」');
   assert.strictEqual(C.baseline, 'off', '基线 = 关(表 CV-L 自变量: 关/开)');
@@ -111,7 +118,9 @@ test('三段档位: 两段「关」「开」, id off/on, 基线 = 关(W1-2 §6.1
 /* ---------- demoLodEnabled: 启用尺寸阈值(spec §5.4: 160² 上任何环都放不下) ---------- */
 
 test('demoLodEnabled: 160 不启用 / 320 与 480 启用(只在 320²/480² 呈现)', () => {
-  if (!v.enabled) { assert.fail('demo ③ 实现未落: ' + 'v.enabled'); return; }
+  if (!v.enabled) {
+    assert.fail('demo ③ 实现未落: ' + 'v.enabled'); return;
+  }
   assert.strictEqual(need(v.enabled, 'enabled')(160, C.enableSize), false, '160² 不启用(100 区块 < 环盘 201)');
   assert.strictEqual(need(v.enabled, 'enabled')(320, C.enableSize), true, '320² 启用(400 区块)');
   assert.strictEqual(need(v.enabled, 'enabled')(480, C.enableSize), true, '480² 启用(900 区块)');
@@ -122,7 +131,9 @@ test('demoLodEnabled: 160 不启用 / 320 与 480 启用(只在 320²/480² 呈�
 /* ---------- demoLodThresholds: 外挂滞回(WA-2), 锚 W1-2 §5.4 表 ---------- */
 
 test('demoLodThresholds: 外挂 T↑ = R×16 / T↓ = T↑+B×16(走查主配置 96/128 锚)', () => {
-  if (!v.thresholds) { assert.fail('demo ③ 实现未落: ' + 'v.thresholds'); return; }
+  if (!v.thresholds) {
+    assert.fail('demo ③ 实现未落: ' + 'v.thresholds'); return;
+  }
   const t = flat(need(v.thresholds, 'thresholds')({ringR: R, hysteresis: BH}));
   assert.deepStrictEqual(t, {tUp: 96, tDown: 128},
       '走查主配置锚 = W1-2 §5.4 表: T↑ 96 格(雾 4%) / T↓ 128 格(雾 27%)');
@@ -137,22 +148,27 @@ test('demoLodThresholds: 外挂 T↑ = R×16 / T↓ = T↑+B×16(走查主配置
 /* ---------- demoLodChunkDist: 连续量(W1-2 §4.2 配套三条 #1) ---------- */
 
 test('demoLodChunkDist: 连续距离(格) — 跨区块边界不跳变(T13 病根疫苗)', () => {
-  if (!v.chunkDist) { assert.fail('demo ③ 实现未落: ' + 'v.chunkDist'); return; }
+  if (!v.chunkDist) {
+    assert.fail('demo ③ 实现未落: ' + 'v.chunkDist'); return;
+  }
   /* 区块 (12,7) 的中心 = (200, 120)(格): (12+0.5)*16=200, (7+0.5)*16=120 */
   const d1 = need(v.chunkDist, 'chunkDist')(200, 120, 12, 7);
   assert.ok(Math.abs(d1) < 1e-9, '玩家恰在区块中心 → 距离 0');
   /* 距离连续性: 玩家跨过区块边界 x=192(W1-2 走3 站位)前后, 到同一区块的
-     距离连续变化不整块跳 — 两个相差 0.5 格的站位距离差 < 1 格 */
+     距离连续变化不整块跳 — 两个相差 0.5 格的站位, 距离差恰 1 格(每格线性;
+     「差 < 1」与「恰差 1」数学互斥, 连续性由「恰差 1 格」表达) */
   const a = need(v.chunkDist, 'chunkDist')(191.5, 120, 12, 7);
   const b = need(v.chunkDist, 'chunkDist')(192.5, 120, 12, 7);
-  assert.ok(Math.abs(a - b) < 1.0, '边界两侧距离差 = 1 格(连续量, 非 0/全跳)');
-  assert.ok(Math.abs(a - b - 1) < 1e-9, '恰差 1 格(每格线性)');
+  assert.ok(Math.abs(Math.abs(a - b) - 1) < 1e-9,
+      '边界两侧距离差恰 1 格(连续量, 每 0.5 格站位差贡献 0.5; 非 0/全跳)');
 });
 
 /* ---------- demoLodCeiling: 上界盘 ⌊π(R+B)²⌋(需求线 2026-11-25 裁定) ---------- */
 
 test('demoLodCeiling: 走查主配置 201 / 桌面候选 314(W1-2 §5.4 表逐值)', () => {
-  if (!v.ceiling) { assert.fail('demo ③ 实现未落: ' + 'v.ceiling'); return; }
+  if (!v.ceiling) {
+    assert.fail('demo ③ 实现未落: ' + 'v.ceiling'); return;
+  }
   assert.strictEqual(need(v.ceiling, 'ceiling')({ringR: 6, hysteresis: 2}), 201,
       'π(6+2)² = 201.06 → 201(W1-2 §5.4 走查主配置行)');
   assert.strictEqual(need(v.ceiling, 'ceiling')({ringR: 8, hysteresis: 2}), 314,
@@ -169,7 +185,9 @@ const mk320 = () => ({ncx: 20, ncz: 20});
 const keysOf = (arr) => flat(arr).map((e) => e.k);
 
 test('demoLodResidency: 环内缺失即升档、环外滞留即降档(带内保持原态)', () => {
-  if (!v.residency) { assert.fail('demo ③ 实现未落: ' + 'v.residency'); return; }
+  if (!v.residency) {
+    assert.fail('demo ③ 实现未落: ' + 'v.residency'); return;
+  }
   /* 玩家在图心 (160,160); 区块 (9,9) 中心 (152,152) 距离 ≈ 11.3 格 < T↑ 96 → 应全细节 */
   const r = flat(need(v.residency, 'residency')({
     player: {x: 160, z: 160},
@@ -283,7 +301,9 @@ test('demoLodResidency: 边界值 — 恰在 T↑ 上不算升、恰在 T↓ 上
 /* ---------- demoLodBudget: 每帧翻转预算(W1-2 §4.2 升先降后, 降不饿死) ---------- */
 
 test('demoLodBudget: 预算切片 ≤ budget, 升档优先, 降档不被饿死', () => {
-  if (!v.budget) { assert.fail('demo ③ 实现未落: ' + 'v.budget'); return; }
+  if (!v.budget) {
+    assert.fail('demo ③ 实现未落: ' + 'v.budget'); return;
+  }
   const ups = [{k: 'u1', d: 1}, {k: 'u2', d: 2}, {k: 'u3', d: 3}, {k: 'u4', d: 4}, {k: 'u5', d: 5}];
   const downs = [{k: 'd1', d: 1}, {k: 'd2', d: 2}, {k: 'd3', d: 3}, {k: 'd4', d: 4},
     {k: 'd5', d: 5}, {k: 'd6', d: 6}, {k: 'd7', d: 7}, {k: 'd8', d: 8}, {k: 'd9', d: 9},
@@ -306,6 +326,7 @@ test('demoLodBudget: 预算切片 ≤ budget, 升档优先, 降档不被饿死',
     restDowns = restDowns.slice(p.downs.length);
     downsDone += p.downs.length;
   }
+  assert.strictEqual(downsDone, 24, '降档 24 个全经切片执行(累计口径核对)');
   assert.strictEqual(restDowns.length, 0, '降档 24 个在后续帧全部做完(不被升档饿死)');
   assert.strictEqual(restUps.length, 0, '升档也清空');
 });
@@ -313,7 +334,9 @@ test('demoLodBudget: 预算切片 ≤ budget, 升档优先, 降档不被饿死',
 /* ---------- demoLodScript: 三个失败基线动作的帧序列(W1-2 §7.3 回放档) ---------- */
 
 test('demoLodScript: walk1 直线往返 — 静立 2s + 64 格去 + 折返(单程约 15 秒锚)', () => {
-  if (!v.script) { assert.fail('demo ③ 实现未落: ' + 'v.script'); return; }
+  if (!v.script) {
+    assert.fail('demo ③ 实现未落: ' + 'v.script'); return;
+  }
   const s = flat(need(v.script, 'script')('walk1', {walkSpeed: SPEED}));
   assert.ok(s.frames && s.frames.length > 0, '帧序列非空');
   /* 出发前静立 2 秒(W1-2 §5.2 一趟表): 前 120 帧(60fps)原地不动 */
@@ -339,7 +362,6 @@ test('demoLodScript: walk1 直线往返 — 静立 2s + 64 格去 + 折返(单�
 test('demoLodScript: walk2 原地晃动 — 振幅 ±8 格 × 20 来回(WA-11)', () => {
   const s = flat(need(v.script, 'script')('walk2', {walkSpeed: SPEED, oscAmp: C.oscAmp}));
   const xs = s.frames.map((f) => f.x);
-  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
   const amp = (Math.max(...xs) - Math.min(...xs)) / 2;
   assert.ok(Math.abs(amp - 8) < 0.2, '振幅 = ±8 格(峰峰值 16 = 一个区块宽; 实测 ' + amp.toFixed(2) + ')');
   /* 20 个来回: 轨迹极值交替次数 = 40(每半程一个极值) */
@@ -376,7 +398,9 @@ test('demoLodScript: walk3 跨区块行走 — 站位正踩区块边界(每来�
    opts.enabled=false → 关态对照: 零事件、maxFull = 全图区块数。 */
 
 test('闸1(走2 原地晃动): 稳态后本趟翻转 = 0(T13 失败签名「晃动也翻」不复发)', () => {
-  if (!v.simulate) { assert.fail('demo ③ 实现未落: ' + 'v.simulate'); return; }
+  if (!v.simulate) {
+    assert.fail('demo ③ 实现未落: ' + 'v.simulate'); return;
+  }
   const script = flat(need(v.script, 'script')('walk2', {walkSpeed: SPEED, oscAmp: C.oscAmp}));
   const sim = flat(need(v.simulate, 'simulate')(script, {ringR: R, hysteresis: BH, flipBudget: BUDGET},
       {bounds: mk320(), start: {x: 184 + 0, z: 124}}));
@@ -395,8 +419,10 @@ test('闸1(走3 跨区块行走): 零翻转 — 距离度量连续, 跨边界不
   assert.strictEqual(sim.total, 0,
       '跨区块 ±8×20(跨边界 40 次): 本趟翻转 = 0(T13「每跨边界批量翻转」不复发)');
   /* 与走2 一致性(W1-2 §4.5: 走3 与走2 读数一致 — 度量连续的验收动作) */
-  const sim2 = flat(need(v.simulate, 'simulate')(flat(need(v.script, 'script')('walk2', {walkSpeed: SPEED, oscAmp: C.oscAmp})),
-      {ringR: R, hysteresis: BH, flipBudget: BUDGET}, {bounds: mk320(), start: {x: 184, z: 124}}));
+  const sim2 = flat(need(v.simulate, 'simulate')(
+      flat(need(v.script, 'script')('walk2', {walkSpeed: SPEED, oscAmp: C.oscAmp})),
+      {ringR: R, hysteresis: BH, flipBudget: BUDGET},
+      {bounds: mk320(), start: {x: 184, z: 124}}));
   assert.strictEqual(sim.total, sim2.total, '走3 与走2 同振幅读数一致(站位差半区块零差别)');
 });
 
@@ -465,8 +491,8 @@ test('传送结算: settle=band 后带内按简化 — 同一书签两次就位�
       {ringR: R, hysteresis: BH, flipBudget: BUDGET},
       {bounds: mk320(), start: {x: 160, z: 160}, teleportAt: 1}));
   /* 传送帧不计翻转(W1-2 §5.2 一趟表「书签传送不计」), 但结算后带内区块
-     必须是 simple — 检查末帧全细节集合: 距 B 在 [96,128] 带内的区块不在 full */
-  const tUp = 96, tDown = 128;
+     必须是 simple — 检查末帧全细节集合: 距 B < T↑ 96 的才允许在 full */
+  const tUp = 96;
   const B = sim.finalFull; /* 契约: 末帧全细节键数组 */
   assert.ok(Array.isArray(B), 'simulate 返回 finalFull(末帧形态集, 装配侧对账用)');
   for (const k of B) {
@@ -480,7 +506,9 @@ test('传送结算: settle=band 后带内按简化 — 同一书签两次就位�
 /* ---------- demoLodProbeDiff: 探针帧 diff(W1-2 §5.2 读数口径) ---------- */
 
 test('demoLodProbeDiff: 每帧可见翻转计数(up/down/total) — 记在换掉的那一帧', () => {
-  if (!v.probeDiff) { assert.fail('demo ③ 实现未落: ' + 'v.probeDiff'); return; }
+  if (!v.probeDiff) {
+    assert.fail('demo ③ 实现未落: ' + 'v.probeDiff'); return;
+  }
   const prev = {'9,9': 'simple', '10,9': 'full', '18,9': 'full', '5,5': 'full'};
   const curr = {'9,9': 'full', '10,9': 'full', '18,9': 'simple', '5,5': 'simple'};
   const d = flat(need(v.probeDiff, 'probeDiff')(prev, curr));
@@ -498,7 +526,9 @@ test('demoLodProbeDiff: 每帧可见翻转计数(up/down/total) — 记在换掉
 /* ---------- 第 2 行文案(W1-2 §6.1 四条逐字) ---------- */
 
 test('demoLodNote: 关/开两条逐字, 格数 = R×16 现算不写死', () => {
-  if (!v.note) { assert.fail('demo ③ 实现未落: ' + 'v.note'); return; }
+  if (!v.note) {
+    assert.fail('demo ③ 实现未落: ' + 'v.note'); return;
+  }
   assert.strictEqual(need(v.note, 'note')('off', {ringR: R}),
       '远处简化：关——全图全细节（现状）。', '关态文案逐字(W1-2 §6.1 表)');
   assert.strictEqual(need(v.note, 'note')('on', {ringR: R}),
@@ -510,10 +540,14 @@ test('demoLodNote: 关/开两条逐字, 格数 = R×16 现算不写死', () => {
 });
 
 test('demoLodSwitchNote/demoLodSmallNote: 切换中与小图文案逐字(W1-2 §6.1)', () => {
-  if (!v.switchNote) { assert.fail('demo ③ 实现未落: ' + 'v.switchNote'); return; }
+  if (!v.switchNote) {
+    assert.fail('demo ③ 实现未落: ' + 'v.switchNote'); return;
+  }
   assert.strictEqual(need(v.switchNote, 'switchNote')(42),
       '远处简化：切换中……（还剩 42 块）', '切换中文案逐字, N 块现算');
-  if (!v.smallNote) { assert.fail('demo ③ 实现未落: ' + 'v.smallNote'); return; }
+  if (!v.smallNote) {
+    assert.fail('demo ③ 实现未落: ' + 'v.smallNote'); return;
+  }
   assert.strictEqual(need(v.smallNote, 'smallNote')(),
       '小图不启用远处简化——全图全细节常驻。', '小图占位文案逐字(§6.1 四条文案之四)');
 });

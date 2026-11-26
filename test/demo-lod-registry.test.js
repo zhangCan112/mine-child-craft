@@ -21,20 +21,18 @@ function loadRegistry() {
   const ctx = vm.createContext({console});
   for (const f of ['config.js', 'demo-lod-registry.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'),
-      ctx, {filename: f});
+        ctx, {filename: f});
   }
+  /* 数据面: vm 域 stringify 字符串 → 宿主域 parse(宿主原型, §7.1 铁律 #1) */
   vm.runInContext(`
-    globalThis.__v = {
-      tiers: (typeof DEMO_LOD_TIERS !== 'undefined') ?
-        JSON.parse(JSON.stringify(DEMO_LOD_TIERS)) : null,
-      consts: (typeof DEMO_LOD_CONST !== 'undefined') ?
-        JSON.parse(JSON.stringify(DEMO_LOD_CONST)) : null,
-      bms: (typeof DEMO_LOD_BOOKMARKS !== 'undefined') ?
-        JSON.parse(JSON.stringify(DEMO_LOD_BOOKMARKS)) : null,
+    globalThis.__vData = JSON.stringify({
+      tiers: (typeof DEMO_LOD_TIERS !== 'undefined') ? DEMO_LOD_TIERS : null,
+      consts: (typeof DEMO_LOD_CONST !== 'undefined') ? DEMO_LOD_CONST : null,
+      bms: (typeof DEMO_LOD_BOOKMARKS !== 'undefined') ? DEMO_LOD_BOOKMARKS : null,
       chunk: (typeof CHUNK !== 'undefined') ? CHUNK : null,
-    };
+    });
   `, ctx);
-  return ctx.__v;
+  return JSON.parse(ctx.__vData);
 }
 
 const v = loadRegistry();

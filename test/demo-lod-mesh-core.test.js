@@ -97,8 +97,12 @@ function mkPack(fill) {
   const block = new Uint8Array(w * d * H);
   const levels = new Uint8Array(w * d * H);
   const idx = (lx, y, lz) => (y * d + lz) * w + lx;
-  const set = (x, y, z, id) => { cells[idx(x + border, y, z + border)] = id; };
-  const setLv = (x, y, z, lv) => { levels[idx(x + border, y, z + border)] = lv; };
+  const set = (x, y, z, id) => {
+    cells[idx(x + border, y, z + border)] = id;
+  };
+  const setLv = (x, y, z, lv) => {
+    levels[idx(x + border, y, z + border)] = lv;
+  };
   fill(set, setLv);
   let yMax = 0;
   for (let i = 0; i < cells.length; i++) {
@@ -110,12 +114,6 @@ function mkPack(fill) {
   return {cells, sky, block, levels, w, d, h: H, border, bx: 0, bz: 0, yMax};
 }
 
-/* 场景: 平地草地 y24 一层(探针锚: 地表基准 y = 24 + 起伏, home 图中部平地) */
-const mkPlain = () => mkPack((set) => {
-  for (let x = 0; x < 16; x++) {
-    for (let z = 0; z < 16; z++) set(x, 24, z, 1);
-  }
-});
 
 /* 场景: 平地 + 一棵树(树干 y25..28 x=z=7; 冠 y27..29 的 3×3, 角缺 = MC 经典) */
 const mkTree = () => mkPack((set) => {
@@ -146,7 +144,9 @@ const mkPond = () => mkPack((set, setLv) => {
     for (let z = 0; z < 16; z++) set(x, 24, z, 2);
   }
   for (let x = 5; x <= 9; x++) {
-    for (let z = 5; z <= 9; z++) { set(x, 25, z, 24); setLv(x, 25, z, 0); }
+    for (let z = 5; z <= 9; z++) {
+      set(x, 25, z, 24); setLv(x, 25, z, 0);
+    }
   }
 });
 
@@ -172,25 +172,28 @@ function quads(ch) {
   return out;
 }
 
-/* uv 落格号: u*cols 取整 = tc(整格铺满 → 四角只落 tc 与 tc+1 两值) */
-function uvTile(uv, atlas) {
-  const tc = Math.min(atlas.cols - 1, Math.floor(uv[0] * atlas.cols));
-  const trFromV = (1 - uv[1]) * atlas.rows;
-  const tr = Math.min(atlas.rows - 1, Math.floor(trFromV));
+/* uv 落格号(面四角版 — 精确格归属): u 取四角最小值(格左界, 精确);
+   v 取四角最大值(格顶界, v_max = (rows−tr)/rows → tr = rows − round(v_max×rows))。
+   单点区间 floor 在格边界(v=15/16)上归属漂移(既属上格底又属本格顶),
+   面级换算用「格界」无歧义。 */
+function uvTileFace(uvs, atlas) {
+  const umin = Math.min(...uvs.map((t) => t[0]));
+  const vmax = Math.max(...uvs.map((t) => t[1]));
+  const tc = Math.round(umin * atlas.cols);
+  const tr = atlas.rows - Math.round(vmax * atlas.rows);
   return tr * atlas.cols + tc;
 }
 
 /* ---------- 同源采样规则 1+2: 图集源 → 图集通道整格铺满(不跨格/不进纯色通道) ---------- */
 
 test('树冠图集源: 冠面走图集通道, uv 整格铺满格 9(叶), 不跨格不取半格', () => {
-  if (!v.meshChunk) { assert.fail('demo ③ 实现未落: ' + 'v.meshChunk'); return; }
+  if (!v.meshChunk) {
+    assert.fail('demo ③ 实现未落: ' + 'v.meshChunk'); return;
+  }
   const geo = flat(need(v.meshChunk, 'meshChunk')(mkTree(), opts()));
   assert.ok(geo.atlas && geo.atlas.n > 0, '图集通道有输出(红: 实现前缺失)');
   const aq = quads(geo.atlas);
-  const leafFaces = aq.filter((q) => q.uv.every((t) => {
-    const tile = uvTile(t, v.atlas);
-    return tile === 9;
-  }));
+  const leafFaces = aq.filter((q) => uvTileFace(q.uv, v.atlas) === 9);
   assert.ok(leafFaces.length > 0, '存在整格落在叶格 9 的面(探针锚 tiles[7]=9)');
   /* 整格铺满: 每面四角 u 差 = 1/cols(不跨格、不取半格、无子格偏移 — §3.3 规则 2) */
   for (const q of aq) {
@@ -203,7 +206,7 @@ test('树冠图集源: 冠面走图集通道, uv 整格铺满格 9(叶), 不跨�
   }
   /* 与全细节同格号: 全细节叶面也落格 9 — 用 mesh-core 真身对照
      (同源 = 同一格只是铺在 N×N 格大的面上 — §3.3 规则 2) */
-  const fullCtx = {console};
+  const fullCtx = vm.createContext({console}); /* runInContext 须 contextified */
   for (const f of ['config.js', 'voxel.js', 'texture-atlas.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'),
         fullCtx, {filename: f});
@@ -213,14 +216,14 @@ test('树冠图集源: 冠面走图集通道, uv 整格铺满格 9(叶), 不跨�
       'MeshCore.meshChunk(__pack, {hashRand: hashRand, tntTiles: TNT_TILES, atlas: TextureAtlas.layout})',
       Object.assign(fullCtx, {__pack: pack})));
   const faq = quads(fullGeo.atlas).filter((q) =>
-    q.uv.every((t) => uvTile(t, v.atlas) === 9));
+    uvTileFace(q.uv, v.atlas) === 9);
   assert.ok(faq.length > 0, '全细节对照: 叶面落格 9(真身 meshChunk)');
   /* 降档冠面格号集合 ⊆ 全细节冠面格号集合(叶=9; 无新增格) */
-  const lodTiles = new Set(aq.map((q) => uvTile(q.uv[0], v.atlas)));
+  const lodTiles = new Set(aq.map((q) => uvTileFace(q.uv, v.atlas)));
   for (const t of lodTiles) {
-    assert.ok(faq.some((q) => uvTile(q.uv[0], v.atlas) === t) ||
+    assert.ok(faq.some((q) => uvTileFace(q.uv, v.atlas) === t) ||
         [6, 0, 1].indexOf(t) >= 0 || t === 9,
-        '降档冠面格 ' + t + ' 与全细节同源(格 9 或树干/草地格)');
+    '降档冠面格 ' + t + ' 与全细节同源(格 9 或树干/草地格)');
   }
 });
 
@@ -235,20 +238,26 @@ test('同源规则 1(结构): 图集源的面进纯色通道 = 0(T-W2c 验收项
       }
     }
     for (let x = 5; x <= 9; x++) {
-      for (let z = 5; z <= 9; z++) { set(x, 25, z, 24); setLv(x, 25, z, 0); }
+      for (let z = 5; z <= 9; z++) {
+        set(x, 25, z, 24); setLv(x, 25, z, 0);
+      }
     }
   });
   const geo = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
-  /* solid 通道颜色集合中, 不含任何「pack 内图集源 id」的 faceColor 值 */
+  /* solid 通道颜色集合中, 不含任何「pack 内图集源 id」的 faceColor 值。
+     判据 = 三通道比值全落 tint 窗(单通道比值窗会误伤纯色源: 红砖 id9 的
+     R 通道与草 side 比值可落窗, G/B 远出 — 三通道全窗才锁定「同源色」) */
   const atlasIds = [1]; /* 本 pack 的图集源: 草 1(水走 glass 通道, 不算纯色化) */
   const sq = quads(geo.solid);
   for (const q of sq) {
     for (const id of atlasIds) {
       const fc = need(v.faceColor, 'faceColor')(id, [0, 0, 1]);
-      /* 还原 tint 后比对(允许 tint ∈ [0.92, 1.04] 倍差内命中 → 违规) */
-      const ratio = q.color[0] / fc[0];
-      assert.ok(!(ratio > 0.9 && ratio < 1.06),
-          'solid 通道混入图集源(草)色值 → 违规(实 ' + q.color + ')');
+      /* 还原 tint 后三通道全比对(允许 tint ∈ [0.92, 1.04] 倍差内全中 → 违规) */
+      const ratio = [0, 1, 2].map((k) => q.color[k] / fc[k]);
+      const isGrass = ratio.every((r) => r > 0.9 && r < 1.06);
+      assert.ok(!isGrass,
+          'solid 通道混入图集源(草)色值 → 违规(实 ' + q.color + ', 三通道比值 ' +
+          ratio.map((r) => r.toFixed(3)).join('/') + ')');
     }
   }
 });
@@ -273,7 +282,7 @@ test('同源规则 3(纯色源): 色值 = faceColor × 世界锚定 tint(与全�
     assert.ok(Math.abs(q.color[0] - fc[0] * tint) < 1e-6 &&
         Math.abs(q.color[1] - fc[1] * tint) < 1e-6 &&
         Math.abs(q.color[2] - fc[2] * tint) < 1e-6,
-        '顶面色 = faceColor×hashRand(世界锚) (实 ' + q.color + ' 期望 ' +
+    '顶面色 = faceColor×hashRand(世界锚) (实 ' + q.color + ' 期望 ' +
         [fc[0] * tint, fc[1] * tint, fc[2] * tint] + ')');
     break; /* 逐面同式, 抽首面即证同式(其余面同构) */
   }
@@ -291,7 +300,7 @@ test('竖向不归并: 冠悬空不落地; 无跨 ≥3 格的竖直高面(T13「
   /* 冠面(叶格 9)的最低顶点 y: 输入冠底 y27 → 冠面 y ≥ 27(容差 1 格 = §3.4 T-2 判据) */
   const leafYs = [];
   for (const q of quads(geo.atlas)) {
-    if (q.uv.every((t) => uvTile(t, v.atlas) === 9)) {
+    if (uvTileFace(q.uv, v.atlas) === 9) {
       for (const p of q.pos) leafYs.push(p[1]);
     }
   }
@@ -339,7 +348,7 @@ test('F-5: 雪原降档顶面全落雪格 32(雪块 54 与雪覆草 55 同源) �
   const tops = quads(geo.atlas).filter((q) => q.normal[1] === 1);
   assert.ok(tops.length > 0, '雪原有顶面输出(红)');
   for (const q of tops) {
-    const tile = uvTile(q.uv[0], v.atlas);
+    const tile = uvTileFace(q.uv, v.atlas);
     assert.strictEqual(tile, 32,
         '雪盖顶面格 ' + tile + ' = 32(雪块/雪覆草 top 同格, 探针锚; 泥土格 2 必红)');
   }
@@ -375,7 +384,7 @@ test('F-7: 水在玻璃通道(透渲), 无 solid 水面; 水面高度与全细�
     for (const q of quads(geo.solid)) {
       assert.ok(!(Math.abs(q.color[0] - fc[0]) < 1e-6 &&
           Math.abs(q.color[2] - fc[2]) < 1e-6),
-          'solid 通道无水色面(F-7「不变成不透明色块」)');
+      'solid 通道无水色面(F-7「不变成不透明色块」)');
     }
   }
 });
@@ -401,7 +410,9 @@ function mkWallChannel(color, x0, y0, cols, rows) {
 }
 
 test('闸3 几何自检: 树冠+雪盖降档输出 0 处纯色大墙(正样本)', () => {
-  if (!v.wallScan) { assert.fail('demo ③ 实现未落: ' + 'v.wallScan'); return; }
+  if (!v.wallScan) {
+    assert.fail('demo ③ 实现未落: ' + 'v.wallScan'); return;
+  }
   const geo = flat(need(v.meshChunk, 'meshChunk')(mkTree(), opts()));
   const hits = flat(need(v.wallScan, 'wallScan')(
       {solid: geo.solid, glass: geo.glass},
@@ -440,7 +451,9 @@ test('闸3 疫苗(阈值): 高 3×宽 8(面积 24 < 32)与纯色源墙 → 均�
 /* ---------- demoLodFormCheck: 表 FORM 结果自检(正样本零违规 + 疫苗) ---------- */
 
 test('demoLodFormCheck: 树+雪+水混合场景降档输出零违规(门槛自测留痕面)', () => {
-  if (!v.formCheck) { assert.fail('demo ③ 实现未落: ' + 'v.formCheck'); return; }
+  if (!v.formCheck) {
+    assert.fail('demo ③ 实现未落: ' + 'v.formCheck'); return;
+  }
   /* 混合 pack: 雪原 + 树 + 池(五类内容的地形/树冠/雪盖/水四类齐 — §7.1 home 图原则) */
   const pack = mkPack((set, setLv) => {
     for (let x = 0; x < 16; x++) {
@@ -448,10 +461,14 @@ test('demoLodFormCheck: 树+雪+水混合场景降档输出零违规(门槛自�
     }
     for (let y = 25; y <= 27; y++) set(4, y, 4, 5); /* 树干(雪原侧) */
     for (let x = 3; x <= 5; x++) {
-      for (let z = 3; z <= 5; z++) { if (!(x === 4 && z === 4)) set(x, 26, z, 74); }
+      for (let z = 3; z <= 5; z++) {
+        if (!(x === 4 && z === 4)) set(x, 26, z, 74);
+      }
     }
     for (let x = 10; x <= 13; x++) {
-      for (let z = 10; z <= 13; z++) { set(x, 25, z, 24); setLv(x, 25, z, 0); }
+      for (let z = 10; z <= 13; z++) {
+        set(x, 25, z, 24); setLv(x, 25, z, 0);
+      }
     }
   });
   const geo = flat(need(v.meshChunk, 'meshChunk')(pack, opts()));
