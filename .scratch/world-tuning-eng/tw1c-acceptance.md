@@ -147,6 +147,19 @@
 - 绿施（新起 implement-engineer, 唯一文件 js/modes/tank-range.js 两 hunk）: 撒怪域 `24+rand·80` → `TR_O.x + 24 + rand·80`（z 同构）; wander 四界 → 各 + TR_O.x/TR_O.z——引 08b 既有模块级偏移同乘 o, 零新字面, 160² 兜零恒等回原值; 注释随核口径。其余不动（坦克脸判据 tk 已随核自动成立/净空/flyY/兜底播报）。
 - 验收（红方主亲验）: size-tiers **74/74**; npm test 全量 **2888 / 2887 pass / 0 fail / 1 skip**(既有 T7 门控, 基数 2886+2 相符); npm run lint 全仓零错; 160² 零漂移(段 P 两条 160² 对照腿 + 段 N 69 号缺口锁 + 段 A sha256, 全量绿覆盖); 同名单测 test/tank-mode.test.js **25/25** 零回归(Node require 域 TR_O 兜零路径); diff 两 hunk 全审, 测试文件改动 = 段 P 新增 + 段 O 归位(本红方产物, 绿方零触碰)。
 - 提交号: 见 git log W1c-08c附 行。
+### W1c-09 收口——提交见 git log(随卡入库: docs/adr/0024-expand-and-center-content-coordinates.md · GLOSSARY.md 三词条 · 本记录)
+
+- 红绿形态: 收口卡无产线代码改动、无红测试、无派绿（蓝本卡 09 六件全是文书/走查/计时面；产线面盘点后零改动，见下）。
+- 产线面盘点（卡 09 第 3 件「横幅补名 + exports 同步 + config 注释」）: 蓝本 §6 冻结表 T-W1c 名字逐名核对其落位文件横幅——config.js(WT_SIZES/WT_SIZE/PHASE1_CENTER) ✓ · adventure-core.js 七名(ADV_NEWLAND/advShift/advShiftAll/advContentRand/advInCore/advNewlandBand/advNewlandRim) ✓ · adventure-dims-core.js townAnchor ✓ · scene-kit.js heightAt opts.org ✓ · prefab-kit.js v.org ✓ · hop-world-core.js hopPathPlan org ✓——各卡绿方施工时已按需登记, 09 零补; module.exports 手工清单各卡已随卡同步(03/05/06b/08a 回执留痕), 全量绿背书; config.js 尺寸旋钮注释(开关用法+默认档零变化+开发专属零可见+重载生效)已于 W1c-01 施工时落全(头注释亲读), 09 零改写。票外发现: js/adventure-dims-core.js 的 townO 不在蓝本 §6 定稿表(横幅亦未登记)——表增删归需求线, 记台账不擅补。
+- 开关纪律走查: ?wtSize 全仓引用面 = js/config.js(解析+注释) + js/demo-host-core.js/js/demo-host.js(U9 demo 面板, dev 专属窗)——index.html 与全部模式文件零引用(儿童可见入口净); 无参数路径 WT_SIZE=160(段 C 钉测) + boot 冒烟全量绿; T7 防呆线不动(全量 1 skip = T7_PERF 门控既有, 零调阈)。
+- 体验馆还原红线走查: 三层覆盖已闭环零改动——test/showroom-mode.test.js L484(两文件源文本零存储 API 名/零存档键字面量) + L1485(U4 换装生命周期: dev 会话真档零写入 · cleanup 还原缺省 · 冒险壳照常读真档) + L1905(T-C5 退场即清+零污染: 存档介质零新增写入+重进原装) + test/size-tiers.test.js 段 C(存档隔离: slot 不注册/零 localStorage/零 fetch)。
+- 开发档建场时长(卡 09 第 5 件, 开发机 Node 单跑, 装具 mkSizedWorld+build('home'), 越界哨兵全零): 160² 装载 23ms/建场 677ms · 240² 14ms/1275ms · 320² 11ms/2080ms · 480² 13ms/4332ms——与蓝本 §4.13 参考量级(320² 约 1.9-2.0s · 480² 约 3.8-4s)吻合, 供 T-W2d。
+- ADR 0024 落笔: 编号实查 docs/adr/ 现存最大 0025(T-W2 线落 0025 时**预留 0024 编号并要求互写交叉指针**——0025 原文前置指针与交叉指针两处已指 0024)——0024-expand-and-center-content-coordinates.md 落笔(外扩·居中走内容坐标系, 蓝本 §7 X2: 书写面缝派生/恒等式通道/判据面同源纪律/快照锁背书四条), 互写完成(0024 交叉指针指回 0025), 体例对照 0023。
+- GLOSSARY 三词条(票面要求 7): 「扩容倍数（Expansion Multiplier M）」「外扩居中（Expand-and-Center）」「分带（Band Generation）」入「游戏模式」分区(world-tuning 家族先例: 边缘几何权威/回程门挪边/白闪变体同区), 一览计数 53→56(蓝本卡 09 数字吻合); 守门 conventions.test.js 词条确定性检查 13/13 绿。「外扩·居中」词条名避中点落「外扩居中」(守门按「·」切一览条目——字符集约束), 词条定义注明票面写法。
+- I0–I10 全矩阵留痕(不变量 → 测试面映射): I0 默认档零变化=段 A 七场景 sha256+各卡 160² 锁条 · I1 恒等钉测=段 C(PHASE1_CENTER≡ADV_O config 钉测+竞技场图心) · I2 核区平移等价=段 D/E(240² 非对齐专条/320² 全量/480² 抽样) · I3 带等价=T-W1 edge-geometry 51 条 · I4 门与带对位=段 H gate 断言+edge-geometry(纯函数不建场) · I5 可步行性=段 L(八落点矩阵/BFS 形态) · I6 固定坐标场地=段 K/M/N/O/P(建造/数学岛/坦克/体验馆/撒怪域) · I7 分带可辨=段 F(491 定稿牙+花条分断言+rim 钉测) · I8 坐标表/账本逐项+o=段 E/H/I/J/O · I9 开关纪律=段 C+boot 冒烟 · I10 存档隔离=段 C。矩阵纪律(160² 全量/240² I1·I2抽样·I9/320² 全部/480² I2抽样·I5·I6)各段布防与蓝本 §4.13 一致。
+- 票面验收标准逐条对账(8 条): ①默认档零变化 ✓(段 A+全量绿) ②开发档居中 ✓(段 D/E/I/J/K/M/N/O 平移等价族) ③对位成立 ✓(段 G 主路接东门+段 L 落点矩阵+edge-geometry; 手玩腿见待验) ④固定坐标模式 ✓(段 K/M/N/O/P+竞技场图心恒等) ⑤分带最小生成 ✓(段 F) ⑥开关纪律 ✓(段 C+wtSize 引用面走查+boot 冒烟) ⑦GLOSSARY 三词条+计数守门绿 ✓(本卡) ⑧补卡 480² 落点贴地 ✓(段 L 五条+W1c-10 提交留痕)。
+- 待验声明: T-W1 手玩腿(东门镇界联动)归 PO 一次手玩(先前裁定); 开发档手玩(坦克场有怪/围栏内/扩容档走查/回家落点观感)归需求线/scrum-master 带会话(经理裁定 2026-11-26)——工程线义务=本记录+完工回报事实段落+本地服务可用(node server.js)。
+- 红线自检: 全程未动 feat/world-tuning 与 main、未 push; 产线默认尺寸零改动(M=1 零变化红线全量绿背书); T7 钉测零调阈; 提交逐文件 add、探针脚本未入库。
 
 ## 待验与检查点
 
