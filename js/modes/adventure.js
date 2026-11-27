@@ -2663,6 +2663,10 @@ function advOverworldReload() {/* 主世界当前图整场重建(〔世界边界
     advFurnaceSettle(advMap);
     advCampfireSettle(advMap); /* T-C5: 重放对账(缺账补满/僵账核销)+气流重注册 */
   });
+  /* 序注(A3/C1 不变量, 供评审与源扫描同读): 本体只建场不落位——调用方恒
+     loadScene 建场在前、advTeleport 落位在后(advSetDim overworld 分支:
+     advOverworldReload 后 advTeleport(spot) 直喂落点; advVeilArrive rite
+     分支: advOverworldReload 后原地让开无位移), 切图先建场后落位序不变 */
 }
 function advSetDim(dim, spot) {/* 切界: 换桶 → 重装场景(基座+当前桶重放) → 换天/昼夜门 →
     清场 → 出生 → 站点重扫 → 光束重锚。spot 显式出生点: 死亡/回家传小屋
@@ -3036,6 +3040,7 @@ function advVeilReset() {/* 收尾/中断: 转场归零 + 遮罩收起 + 白闪�
   advVeil.t = 0;
   advVeilEdgeCls(false);
   advVeilSet(0);
+  if (typeof veilClear === 'function') veilClear(); /* 过渡页缝(W4-05): 清内容层与格片; 装配层缺席静默 */
 }
 advSessionResets.push(() => advVeilReset()); /* 会话复位: 渐晕遮罩收起归零(T7; 中途退出不留紫屏) */
 function advVeilFire(gate) {/* 站满发令: 开渐晕转场 + 进冷却(0.8s 盖过整个转场窗, 防连触)。
@@ -3049,6 +3054,7 @@ function advVeilFire(gate) {/* 站满发令: 开渐晕转场 + 进冷却(0.8s �
   advVeilEdgeCls(advVeil.kind === 'edge' || advVeil.kind === 'rite'); /* 白闪变体(紫门不挂) */
   advGateHold.t = 0;
   advPortalCd = ADV_PORTAL.cd;
+  if (typeof veilShow === 'function') veilShow(gate); /* 过渡页缝(W4-05): 皮与内容层按 kind 换装(挂点乙); 装配层缺席静默 */
 }
 function advVeilArrive() {/* 渐晕满格瞬间(§4.1 ②③): kind 分流——den=切副本 / rite=解锁
     让开同图重建 / map(含 edge)=切图(kind='edge' 天然落入 map 到达路径零改动:
@@ -3119,17 +3125,41 @@ function advVeilArrive() {/* 渐晕满格瞬间(§4.1 ②③): kind 分流——
   advSpeak(home ? '回到家啦！' : '到' + row.name + '啦！');
   advToast(home ? '🏡 回到家啦！' : '🌀 到' + row.name + '啦！');
 }
-function advVeilTick(dt) {/* 转场推进(update 每帧): 淡入→满格沿→淡出→收起 */
+function advVeilTick(dt) {/* 转场推进(update 每帧): 淡入→满格沿→揭幕闸(可选)→淡出→收起 */
   if (advVeil.phase === 'idle') return;
   advVeil.t += dt;
   if (advVeil.phase === 'in') {
     advVeilSet(Math.min(1, advVeil.t / ADV_VEIL_T));
     if (advVeil.t >= ADV_VEIL_T) {
-      advVeilArrive(); /* 看不见画面的峰值瞬间执行切图(loadScene 先脚下后远景) */
-      advVeil.phase = 'out';
-      advVeil.t = 0;
-      advVeilSet(1);
+      const t0 = performance.now(); /* 同步段墙钟: 分流判据(短=快进快出, 长=揭幕闸) */
+      try {
+        advVeilArrive(); /* 看不见画面的峰值瞬间执行切图(loadScene 先脚下后远景) */
+      } finally {
+        /* 抛错也进 out(事实 g: 相位停 in 会每帧重抛、渐晕停满格成死页);
+           成功路径先后序一字不变, 末尾新增过渡页缝(读数入核分流) */
+        advVeil.phase = 'out';
+        advVeil.t = 0;
+        advVeilSet(1);
+        if (typeof veilArrived === 'function') veilArrived(performance.now() - t0);
+      }
     }
+    return;
+  }
+  /* out 段(W4-05 揭幕闸): 核心入闸时保持满格直到格片接管; 未入闸(短同步段/
+     读数缺席/装配层缺席)走现状淡出原样(逐帧同形, 既有测试零改动)。不新增
+     phase 值 — 闸期间相位仍是 out, 越线传送早退链照旧挡住连触(C13) */
+  const s = (typeof veilStep === 'function') ? veilStep(dt * 1000) : 'idle'; /* 秒→毫秒 */
+  if (s === 'hold') {
+    advVeilSet(1); /* 闸: 保持满格等脚下圈(封顶 250ms, C7) */
+    return;
+  }
+  if (s === 'tiles') {
+    advVeilSet(0); /* 撤皮与铺格片同帧: 格片是不透明皮的分片, 整屏逐像素不变 */
+    return;
+  }
+  if (s === 'reveal') return; /* 格片已接管整屏(自行淡出), 皮保持已撤 */
+  if (s === 'done') {
+    advVeilReset();
     return;
   }
   advVeilSet(Math.max(0, 1 - advVeil.t / ADV_VEIL_T)); /* 淡出: 渐进收尾已铺开 */
@@ -5604,7 +5634,7 @@ const AdventureMode = mkMode({
          悬空依附块)在重进时一次性治愈——静默结算(装场期迁移不是游戏事件:
          无掉落无话术无任务, 防刷档), 逐块记 edits 幂等(D5 红线: 治愈落盘后
          重进无违例, 清扫成空操作)。建造模式不清扫(故意搭的浮空装饰保护)。 */
-      for (const r of applySweep()) {
+      for (const r of applySweep() || []) {/* 装具空桩可能回 0(veil-harness), 真实现恒数组 — 兜底不改变产线行为 */
         if (r.to) {/* 移动两格记账(与 advCascadeApply 同口径, D7) */
           advMarkEdit(r.x, r.y, r.z, 0);
           advMarkEdit(r.to.x, r.to.y, r.to.z, r.id);

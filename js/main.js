@@ -263,6 +263,7 @@ function onLockChanged(l) {
 /* 输入层路由注入(依赖倒置 seam, 见 input.js 头注释): 引擎不反向依赖应用层 */
 Input.route = MODES;
 Input.onLockChange = onLockChanged;
+addEventListener('blur', () => cardRelease()); /* 按下前导 R4: 窗口失焦收盖(按下即盖不跨失焦存活) */
 
 /* ---------- 坦克模式卡入口图标: 已移居 js/icons.js(菜单像素图标工坊) ---------- */
 
@@ -280,18 +281,43 @@ function wireCardVoice(mc, card) {
   card.addEventListener('mouseleave', () => clearTimeout(hoverT));
 }
 
+/* ---------- 模式卡的按下前导(W4-05, U6 稿表 MOUNT 甲 · R1–R4) ----------
+   前导只挂五张重入口卡(进场要建 3D 场景); 专注/数学/机器人不挂(同步段 ≤9ms)。
+   预判式(R2) = onclick 里 switchMode 那一行的条件同式: 当前模式 ≠ 卡的模式,
+   且没被时限拦 — 不建场就不盖。盖不盖都不拦切换(过渡页按下阶段不抢输入)。 */
+const REENTRY_CARDS = ['arena', 'build', 'tank', 'adventure', 'showroom'];
+function wireCardLead(mc, card) {
+  if (!card) return;
+  card.addEventListener('pointerdown', () => {
+    if (curModeId() === mc.id || (mc.gated && playBlocked())) return; /* R2 预判: 不会建场不盖 */
+    cardArm(dress({mount: 'card'}));
+  });
+  card.addEventListener('pointerleave', () => cardRelease()); /* R4: 拖出卡外收盖 */
+  card.addEventListener('pointercancel', () => cardRelease()); /* R4: 系统接管(滚屏等)收盖 */
+  /* R4: 松手后下一帧仍没等到 click 也收盖(click 已消费本按时 cardRelease 是空操作) */
+  card.addEventListener('pointerup', () => {
+    requestAnimationFrame(() => cardRelease());
+  });
+}
+
 function buildMenu() {
   for (const mc of ModeRegistry.all) {
     const card = document.getElementById(ModeRegistry.cardId(mc));
+    if (REENTRY_CARDS.indexOf(mc.id) >= 0) wireCardLead(mc, card); // 按下前导只挂五张重入口卡(R1)
     card.onclick = ()=>{
-      sfx('click'); // 选中确认音(设计稿 menu-ui §2.2; 音效键既有, 注册表零改动)
-      if (mc.gated && playBlocked()) {
-        showPlayTimeoutPage(); return;
+      const t0 = performance.now(); /* R6: 量同步段时长(过渡页分流判据, cardDone 消费) */
+      try {
+        sfx('click'); // 选中确认音(设计稿 menu-ui §2.2; 音效键既有, 注册表零改动)
+        if (mc.gated && playBlocked()) {
+          showPlayTimeoutPage(); return;
+        }
+        campRotPickIfPending(mc.id); // 奖励二选一: 点哪张哪张当今日奖励营(待选态才生效)
+        if (curModeId() !== mc.id) switchMode(mc.id);
+        if (ModeRegistry.hasPage(mc)) showPage(mc.id);
+        if (mc.menu && MODES.cur.buildMenu) MODES.cur.buildMenu();
+      } finally {
+        cardDone(performance.now() - t0); /* R6: 揭幕排程在 finally — 建场抛错也收盖(A9) */
       }
-      campRotPickIfPending(mc.id); // 奖励二选一: 点哪张哪张当今日奖励营(待选态才生效)
-      if (curModeId() !== mc.id) switchMode(mc.id);
-      if (ModeRegistry.hasPage(mc)) showPage(mc.id);
-      if (mc.menu && MODES.cur.buildMenu) MODES.cur.buildMenu();
     };
     wireCardVoice(mc, card);
     if (ModeRegistry.hasPage(mc)) { // 出发配置页的返回按钮
@@ -416,6 +442,7 @@ function loop(now) {
     }
   }
   pumpRemesh(2); // 编辑+距离环收尾: 每帧出队(编辑优先,近处优先); http 下经 Worker 后台建网格, file:// 兜底同步每帧 2 块(暂停时也要追平; 泵自动收口脏区块)
+  tick(dt); // 过渡页逐帧推进(W4-05): 卡挂点的揭幕闸/格片状态机 — 泵在前, 当帧挂上的区块当帧算数
 
   const camDist = CameraRig.apply(camera, dt); // 相机装置: 视角模式/轨道/防穿墙
   updateFluidFog(); // 头没水/岩浆的雾色切换(liquid D10, 出水复原)
@@ -484,13 +511,14 @@ let initDone = false; /* init 重入守卫: demo 清单的每个脚本失败都�
 function init() {
   if (initDone) return;
   initDone = true;
-  /* 加载屏退场(设计稿 menu-ui §1): .done 触发 0.45s 淡出; 600ms 兜底
-     remove — reduced-motion/旧引擎下 transition 可能不发生, 不依赖事件 */
+  /* 加载屏退场(设计稿 menu-ui §1): .done 照旧先挂, 触发 0.45s 淡出 — 淡出
+     起点落在建场之后的第一帧(渲染顺序使然, 同步段期间画面始终完全不透明)。
+     600ms 兜底 remove 挪到启动建场之后的 finally(W4-05 E1: 从挂 .done 起表
+     会吃掉首屏真缺口, 慢设备同步段 >150ms 时淡出被腰斩; 放 finally 保证
+     启动异常也兜底移除; reduced-motion/旧引擎下 transition 可能不发生,
+     不依赖事件) */
   const sp = document.getElementById('splash');
-  if (sp) {
-    sp.classList.add('done');
-    setTimeout(() => sp.remove(), 600);
-  }
+  if (sp) sp.classList.add('done');
   /* dev 解锁: DEV 旗标(config.js 读 ?dev=1, 全游戏唯一口径)给 body 加
      dev-on — 体验馆等 dev 向模式卡的可见开关。CSS 默认隐藏是构造性防闪现
      (样式表先于脚本生效), 这里只做解锁(旗标读取与 ?touch=1 同款惯例收在
@@ -502,11 +530,15 @@ function init() {
   SyncDB.ready.then(setupBudgets); // 服务器镜像完成后再建账本/迁移(进度零丢失的时序保证)
   /* 缺省: 后台加载竞技场作为主菜单背景(这两行是原有启动语句, 进 else 只换位置不换行为;
      demo 会话由 bootOverride 接管, 不走这里) */
-  if (bootOverride) {
-    bootOverride();
-  } else {
-    switchMode('arena');
-    showPage('main');
+  try {
+    if (bootOverride) {
+      bootOverride();
+    } else {
+      switchMode('arena');
+      showPage('main');
+    }
+  } finally {
+    if (sp) setTimeout(() => sp.remove(), 600); /* E1: 兜底从同步建场之后起表(淡出永远走得完) */
   }
   addEventListener('resize', ()=>{
     camera.aspect = innerWidth/innerHeight;

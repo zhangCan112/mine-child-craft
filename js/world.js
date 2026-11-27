@@ -15,7 +15,9 @@
       政策归 D7) / registerNightGlow(夜灯自发光面片注册缝: 注册快照基色 +
       applyDaylight 同款 50 tick 键广播夜灯因子, 夜间氛围定稿 §3.b/§5-E3) / setSkyBase(白日天色基准调制缝: 冒险地图 T6 换端点, 可选雾色
       基准槽, 昼夜插值仍在 applyDaylight) / dayTime·dayCycleOn(昼夜顶层绑定, 跨文件可写:
-      main.js 推进·模式层换景) / pumpFluids(流体计划刻泵, 设计稿 liquid D5)
+      main.js 推进·模式层换景) / ringMounted(脚下圈只读查询(W4-05 过渡页揭幕闸):
+      (cx,cz) 为心切比雪夫 ≤r 的区块全部已服务才真, 空区块算已服务, 越界不计,
+      不改任何状态; 玩家所在区块由装配层从 pos 算, 引擎函数不认玩家) / pumpFluids(流体计划刻泵, 设计稿 liquid D5)
       / activateFluids(装场全场激活) / setFluidEditSink(流体写格→模式账本
       的缝, Tank 钩子先例) / raycast / camera / renderer / scene。
    依赖(均经全局名, 调用期解析): voxel.js(体素数据+光场数组+水位面) ·
@@ -500,6 +502,21 @@ function distCenter() {
 function chunkDist(cx, cz) { // 区块中心到量距中心的距离(区块单位)
   const c = distCenter();
   return Math.hypot(cx + 0.5 - c.x/CHUNK, cz + 0.5 - c.z/CHUNK);
+}
+
+/* ---------- 脚下圈读数(W4-05 过渡页揭幕闸): 只读查询, 不改队列/预算/任何状态 ----------
+   以 (cx, cz) 为心、切比雪夫距离 ≤ r 的区块(越界的不计)全部已服务才真;
+   空区块(记账空数组)算已服务 — 与铺满账面同一凭据(mountChunk 注)。
+   玩家所在区块由装配层从 pos 算, 引擎函数不认玩家; world.js 不在的装具
+   读数缺席(typeof 守卫, setSkyBase 同款先例)。 */
+function ringMounted(cx, cz, r) {
+  for (let x = cx - r; x <= cx + r; x++) {
+    for (let z = cz - r; z <= cz + r; z++) {
+      if (x < 0 || x >= NCX || z < 0 || z >= NCZ) continue; // 越界不计
+      if (!chunkMeshes.has(chunkKey(x, z))) return false;
+    }
+  }
+  return true;
 }
 
 /* ---------- 网格 Worker (http 服务主路径; file:// 直开自动降级同步构建) ----------
