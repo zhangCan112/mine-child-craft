@@ -93,10 +93,13 @@
       advInCore(W1c-02b: 内容核格纯几何判据——[32,128)×[24,128),
       advTreeSpots 候选域分治消费; W1c-03 advNewlandBand 同域)+
       ADV_NEWLAND/advNewlandBand/advNewlandRim(W1c-03: 分带参数槽集中一处带
-      默认值——工程线临时样例, 待设计稿 W1-3 回填只改槽值, 消费点一律引槽
-      不抄数; 新区分带纯几何判据 core/near/far, 调用方先用带矩形排除)·
-      advNewlandRim 最外地形屏障山脊形(门洞走廊归零, core 与带内恒零,
-      advHeightAt 加屏障项)+ 新区橡树/草丛/花散布分支(新盐引槽: 树 7002/
+      默认值——W1-3 定稿回填落定, W4-03 增屏障三新槽 rimPass/rimEnd/rimFoot,
+      消费点一律引槽不抄数; 新区分带纯几何判据 core/near/far, 调用方先用带
+      矩形排除)·advNewlandRim 最外地形屏障山脊形(W4-03 屏障完整形态: 垭口
+      沿边升坡+端头收坡, 仍逐格纯函数, 中段纯剖面不变, core 与带内恒零)·
+      advNewlandFoot 坡脚补平项(W4-03 表 RIM-F R4: 建场期惰性表兼高度缓存,
+      rimFoot=0 降级开关恒零, advNewlandFootStats 只读观测面; advHeightAt
+      加第三项)+ 新区橡树/草丛/花散布分支(新盐引槽: 树 7002/
       草丛 9401/花 9402·花色 9403; 核区与带内老路逐字节不变; 新区树逐格
       独立概率不进 advTreeSpots 清单)+
       树家族核区调用点传 org=ADV_O(advPlantTrees 的 tree/advBuildPineGrove
@@ -192,12 +195,22 @@ function advInCore(x, z) {/* 是否内容核格(纯几何, W1c-02b 蓝本 §4.5(
    演进是设计线常态, 再回填仍只改槽值**——新区密度消费点一律 ADV_NEWLAND.xxx[band] 引槽,
    不抄数值字面量(槽值集中守门测试执法)。nearW: 近圈进深(自内容核界向外,
    格)——旧带足印(深 24~32)整段落近圈; rimW/rimH/rimGap: 最外地形屏障
-   宽 / 高 / 门洞走廊半宽(格), rimW ≥ 2·rimH 保 rim 纯剖面相邻差 ≤1(叠
-   地形噪声后坡脚另有差 2 对, 见 advNewlandRim 注);
+   宽 / 高 / 门洞走廊半宽(格), rimW ≥ 2·rimH 保 rim 纯剖面相邻差 ≤1;
+   rimPass/rimEnd/rimFoot(W4-03 屏障完整形态三新槽, U3+U4 合稿 §6 表
+   SLOT-F): 垭口两侧沿边升坡格数 / 环带端头收坡格数 / 坡脚补平开(1)关(0
+   = 降级开关)——稿定稿约束 rimPass ≥ rimH、rimEnd ≥ rimH(收坡段逐格差
+   ≤1 的充分条件), 叠地形噪声后坡脚差 2 对由补平项收顺(见 advNewlandRim
+   与 advNewlandFoot 注);
    tree/tuft/flower: 新区橡树 / 草丛 / 花的每格落位概率, 各 {near, far} 两档 ---------- */
 const ADV_NEWLAND = {
   nearW: 32, /* 近圈进深(格): 旧带足印(深 24~32)整段落近圈 */
   rimW: 16, rimH: 3, rimGap: 4, /* 屏障: 宽 / 高 / 门洞走廊半宽(格) */
+  rimPass: 4, /* 垭口两侧沿边升坡格数(W4-03 表 SLOT-F; 约束 ≥ rimH):
+      走廊边外 rimPass 格内逐格差 ≤1 升到满高——路堑式门洞改贴边齐地渐进升坡 */
+  rimEnd: 8, /* 环带端头收坡格数(W4-03 表 SLOT-F; 约束 ≥ rimH):
+      端头格加高 0 起 rimEnd 格内逐格差 ≤1 升到满高——直面改岭脚没入带 */
+  rimFoot: 1, /* 坡脚补平开(1)/关(0 = 降级开关, 表 RIM-F R4):
+      屏障带内非垭口格的坡脚高差 2 邻对收顺, 补平项见 advNewlandFoot */
   tree: {near: 0.0044, far: 0.0008}, /* 新区橡树落位概率(每格; 终值 = 设计线
       局部密度口径定稿〔WA-2〕; 旧样例 0.003 ≈ 38 棵/7,735 合格格的设计线
       逐格实测口径留档; 旧注 56 棵/1.9 万格与实测不符, W1c-06b 检查点批订正) */
@@ -335,23 +348,17 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
   {cx: ADV_STONES.cx, cz: ADV_STONES.cz, r: ADV_STONES.r + 14}, /* 石阵环场(同上口径) */
   {cx: ADV_POND.cx, cz: ADV_POND.cz, r: ADV_POND.r + 12}, /* 南池盆(同上口径, 保水面齐整) */
 ];
-function advNewlandRim(x, z, g = ADV_EDGE_GEOM) {/* 最外地形屏障(纯函数, W1c-03 蓝本
-   §4.6): 对新区格(非 core、非带矩形)给山脊形额外高度——到本向带内缘的距离
-   e ∈ (0, rimW] 内 height = round(rimH·(1 − |2e − rimW| / rimW)):带内缘处
-   (e→0)与 rimW 处归零两侧可走不在带边界造断崖, 脊峰 e = rimW/2 处 = rimH;
-   相邻高差 ≤1 由 rimW ≥ 2·rimH 保证——仅对 rim 自身纯剖面成立(设计线
-   逐格实测:叠地形噪声后坡脚另有 296~487 对相邻差 2, 门洞走廊侧壁/环带
-   端头各 72 对为纯剖面差 1;段 F 坡度钉测口径即钉 rim 自身序列相邻差,
-   屏障观感调优归 Wave 2 U3;demo ② 只回填槽值不调形态)。门洞走廊:
-   本向环带内沿边坐标距本向门(homeGates 派生)± rimGap 内归零; 东向另加
-   主路两行(openZ, ADV_TOWN_GATE_OPEN_Z 同源)贯穿全环深。角侧两环交叠取
-   max(屏障不因双环降高)。core 与带矩形内恒 0(带建场件 top 不受影响;
-   160² 全域 ⊆ core ∪ 带 → 恒 0, 快照零漂移; 缺省 g 调用期解析) */
+function advNewlandRampAt(x, z, g) {/* 升坡形态屏障纯剖面(私有单源, W4-03):
+   advNewlandRim 与补平建表基路径(advFootBuildTable)共吃同一公式——建表
+   走本私有名不经 advNewlandRim/advHeightAt 按名调用面(vm 改写坑, 拆解
+   §11 探针坑; 改体一处同源两处生效)。逐格纯函数: 只读装载期常量 */
   if (advInCore(x, z)) return 0;
   if (z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
       x <= g.west.rect.x2 || x >= g.east.rect.x1) return 0;
   const w = ADV_NEWLAND.rimW; const h = ADV_NEWLAND.rimH;
   const gap = ADV_NEWLAND.rimGap;
+  const pass = ADV_NEWLAND.rimPass;
+  const endW = ADV_NEWLAND.rimEnd;
   const gates = g.homeGates;
   /* 四向环带归属(e = 到本向带内缘的距离 ∈ (0, rimW]) */
   const eN = z - (g.north.rect.z2 + 1);
@@ -360,32 +367,209 @@ function advNewlandRim(x, z, g = ADV_EDGE_GEOM) {/* 最外地形屏障(纯函数
   const eE = g.east.rect.x1 - x;
   const inN = eN > 0 && eN <= w; const inS = eS > 0 && eS <= w;
   const inW = eW > 0 && eW <= w; const inE = eE > 0 && eE <= w;
-  /* 门洞走廊先判(命中即 0) */
-  if ((inN && Math.abs(x - gates.north.px) <= gap) ||
-      (inS && Math.abs(x - gates.south.px) <= gap) ||
-      (inW && Math.abs(z - gates.west.pz) <= gap) ||
-      (inE && (Math.abs(z - gates.east.pz) <= gap ||
-        z === g.east.openZ[0] || z === g.east.openZ[1]))) return 0;
-  /* 山脊形(各向独立算, 交叠取 max) */
+  if (!inN && !inS && !inW && !inE) return 0;
+  /* 纯剖面(山脊形, R1 中段定稿: 0 1 1 2 2 2 3 3 3 2 2 2 1 1 0 0, e = 1..rimW) */
+  const prof = (e) => Math.round(h * (1 - Math.abs(2 * e - w) / w));
+  /* 两处升坡系数(稿 §2.5 参考算法: 岭高 = round(纯剖面 × 端头系数 × 沿边系数)):
+     垭口——到本向门轴沿边距离 a ≤ gap 系数 0(走廊全环深 0), a ≥ gap + pass
+     系数 1, 中间线性; 端头——到本向环带端头的沿边距离 b(两端取近) ≤ 0 系数 0,
+     b ≥ rimEnd 系数 1, 中间线性(端头格 b = 0 系数 0, 岭脚没入相邻带) */
+  const passF = (a) => a <= gap ? 0 : (a >= gap + pass ? 1 : (a - gap) / pass);
+  const endF = (b) => b <= 0 ? 0 : (b >= endW ? 1 : b / endW);
+  /* 沿边端头距离: 北/南环沿边坐标 = x, 西/东环 = z, 两端取近
+     (西端 d = 0 在首格; 东端末格 d = 1——endF(1) = 1/rimEnd 配 prof 顶
+     同样起坡归 0, 端头格加高恒 0 两侧同义) */
+  const xEnd = Math.min(x - (g.west.rect.x2 + 1), g.east.rect.x1 - x);
+  const zEnd = Math.min(z - (g.north.rect.z2 + 1), g.south.rect.z1 - z);
+  /* 各向独立算, 交叠取 max(屏障不因双环降高); 东向主路两行(openZ)系数恒 0
+     全环深(主路穿垭口而过, 走廊结构面 R5/R6) */
   let r = 0;
-  if (inN) r = Math.max(r, Math.round(h * (1 - Math.abs(2 * eN - w) / w)));
-  if (inS) r = Math.max(r, Math.round(h * (1 - Math.abs(2 * eS - w) / w)));
-  if (inW) r = Math.max(r, Math.round(h * (1 - Math.abs(2 * eW - w) / w)));
-  if (inE) r = Math.max(r, Math.round(h * (1 - Math.abs(2 * eE - w) / w)));
+  let v;
+  if (inN) {
+    v = Math.round(prof(eN) * endF(xEnd) * passF(Math.abs(x - gates.north.px))); if (v > r) r = v;
+  }
+  if (inS) {
+    v = Math.round(prof(eS) * endF(xEnd) * passF(Math.abs(x - gates.south.px))); if (v > r) r = v;
+  }
+  if (inW) {
+    v = Math.round(prof(eW) * endF(zEnd) * passF(Math.abs(z - gates.west.pz))); if (v > r) r = v;
+  }
+  if (inE && z !== g.east.openZ[0] && z !== g.east.openZ[1]) {
+    v = Math.round(prof(eE) * endF(zEnd) * passF(Math.abs(z - gates.east.pz))); if (v > r) r = v;
+  }
   return r;
+}
+function advNewlandRim(x, z, g = ADV_EDGE_GEOM) {/* 最外地形屏障(逐格纯函数,
+   W1c-03 蓝本 §4.6; W4-03 屏障完整形态改体不改约——U3+U4 合稿 §2.5 表
+   RIM-F): 对新区格(非 core、非带矩形)给山脊形额外高度, 公式体在私有单源
+   advNewlandRampAt(本壳保签名/缺省 g = ADV_EDGE_GEOM/纯函数性质不变)。
+   中段(两处升坡系数都为 1 的格)纯剖面逐格不变(R1 锁); 垭口(R2): 走廊由
+   「直切归零」改沿边乘升坡系数——走廊格与东向主路两行全环深恒 0, 自走廊
+   边起 rimPass 格内逐格差 ≤1 升到满高(路堑式门洞两壁收顺); 端头(R3): 自
+   环带端头起 rimEnd 格内逐格差 ≤1 升到满高, 端头格加高 0(直面收顺)。
+   坡脚高差 2 邻对的收顺不在本函数(逐格纯函数看不了邻格)——另立
+   advNewlandFoot 建场期表项, advHeightAt 加第三项。约束(稿): rimW ≥ 2·rimH
+   (纯剖面相邻差 ≤1, 既有行为锁)、rimPass ≥ rimH、rimEnd ≥ rimH(F-1/F-2
+   行为断言钉)。core 与带矩形内恒 0(带建场件 top 不受影响; 160² 全域
+   ⊆ core ∪ 带 → 恒 0, 快照零漂移; 缺省 g 调用期解析) */
+  return advNewlandRampAt(x, z, g);
+}
+
+/* ---------- 〔world-tuning·W4-03〕坡脚补平项(U3+U4 合稿 §2.5 表 RIM-F R4):
+   屏障带内非垭口格的坡脚高差 2 邻对收顺(触屏自动跳上得去, 不横走找路)。
+   补平要看邻格, 而 advNewlandRim 是逐格纯函数——落位 = **建场期惰性算一张
+   表**(首次问到时建, **兼作高度缓存**: 表覆盖格的噪声此后不再算, 一次建场
+   净增 ≈ 0, 同页重建复用; 不兼做就是每次建场白付一遍屏障带噪声 480² 约
+   365ms, 附录 C3)。域 = 屏障带内非垭口格(走廊格与东向主路两行一律不动
+   ——落点区与走廊形状由 R5/R6 钉死, 补平不能把它们填掉)。算法 = 可升可降
+   不动点(稿参考做法): 每轮固定扫描序(z 外 x 内), 有邻居高 2 先升 1, 升不了
+   (低的那格是垭口格)再降 1; 每格 |补平项| ≤ 1(上限钉绝对值——升过的格可以
+   再降回去, 不限改动次数); 迭代到无高差 2 邻对或轮数上限停住——**不收敛不
+   抛错**(建场路径抛错 = 闪退红线), 留可观测计数(advNewlandFootStats)。
+   输入只许装载期常量(ADV_NEWLAND/ADV_EDGE_GEOM/WORLD_W/WORLD_D/ADV_O/
+   ADV_FLATS), 不读方块状态(白闪重建/存档重放/孩子挖洞都会改方块); 运行期
+   改槽不在契约内(测试要改槽开新上下文)。确定性: 固定扫描序 → 同值跨调用
+   跨建场、与询问先后无关。rimFoot = 0 恒 0 且不建表(调用期判, 降级开关)。
+   恒 0 域: core 与带矩形内、屏障带外、垭口格、160² 全图(屏障带为空)。
+   建表基底走不含补平项的私有路径(advNoiseAt + advNewlandRampAt), **不自
+   嵌套调 advHeightAt**(原函数体按名调用会被 vm 改写坑, 拆解 §11)。 ---------- */
+let advFootTab = null; /* 补平表(惰性建): {h, has, delta, stats} — 全图尺寸
+   Uint8/Int8Array 各一张(480² 合计约 675KiB, 只存屏障带是后续优化不是契约);
+   h[has 格] = 最终高度(噪声+升坡+补平)兼 advHeightAt 缓存, delta = 补平项 */
+function advNoiseAt(x, z) {/* 圈层丘体噪声项(私有, 单源): advHeightAt 与补平
+   建表共用的同一表达式(抽函数防两处漂移); ‖0 把 Math.round 负零归一 +0
+   (strictEqual 语义/档一致性), 与 advHeightAt 原式逐字节同值 */
+  return SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: ADV_FLATS, org: ADV_O,
+    amp: (i, j) => advRingAmp(Math.hypot(
+        i * 16 + ADV_O.x - ADV_HUT_C.x, j * 16 + ADV_O.z - ADV_HUT_C.z))}) || 0;
+}
+function advFootBuildTable() {/* 建表(装载期常量 → 确定性不动点): 域标记 →
+   域+四邻覆盖基底(噪声+升坡, 私有路径) → 可升可降迭代 → 表兼缓存 */
+  const W = WORLD_W; const D = WORLD_D; const g = ADV_EDGE_GEOM;
+  const w = ADV_NEWLAND.rimW; const gap = ADV_NEWLAND.rimGap;
+  const gates = g.homeGates;
+  const z2 = g.north.rect.z2; const z1 = g.south.rect.z1;
+  const x2 = g.west.rect.x2; const x1 = g.east.rect.x1;
+  const road1 = g.east.openZ[0]; const road2 = g.east.openZ[1];
+  const total = W * D;
+  const dom = new Uint8Array(total); /* 补平域: 新区 ∩ 屏障带 ∩ 非垭口格 */
+  for (let z = 0; z < D; z++) {
+    for (let x = 0; x < W; x++) {
+      if (z <= z2 || z >= z1 || x <= x2 || x >= x1 || advInCore(x, z)) continue;
+      const eN = z - (z2 + 1); const eS = z1 - z;
+      const eW = x - (x2 + 1); const eE = x1 - x;
+      const inN = eN > 0 && eN <= w; const inS = eS > 0 && eS <= w;
+      const inW = eW > 0 && eW <= w; const inE = eE > 0 && eE <= w;
+      if (!inN && !inS && !inW && !inE) continue;
+      /* 垭口格(任一命中向的走廊或东向主路两行)一律不动(R5/R6 结构面) */
+      if ((inN && Math.abs(x - gates.north.px) <= gap) ||
+          (inS && Math.abs(x - gates.south.px) <= gap) ||
+          (inW && Math.abs(z - gates.west.pz) <= gap) ||
+          (inE && (Math.abs(z - gates.east.pz) <= gap || z === road1 || z === road2))) continue;
+      dom[z * W + x] = 1;
+    }
+  }
+  const has = new Uint8Array(total); /* 缓存覆盖位: 域 + 四邻(迭代要读邻格高度) */
+  const H = new Int8Array(total); /* 工作高度(基底起, 迭代原地改; 覆盖格终值 = 最终高度) */
+  const delta = new Int8Array(total); /* 补平项(域内格 −1/0/+1, 域外恒 0) */
+  const seed = (x, z) => {/* 覆盖一格: 基底 = 噪声 + 升坡纯剖面(私有路径, 不经
+      advHeightAt/advNewlandRim 按名面) */
+    if (x < 0 || x >= W || z < 0 || z >= D) return;
+    const i = z * W + x;
+    if (has[i]) return;
+    has[i] = 1;
+    H[i] = advNoiseAt(x, z) + advNewlandRampAt(x, z, g);
+  };
+  for (let z = 0; z < D; z++) {
+    for (let x = 0; x < W; x++) {
+      if (!dom[z * W + x]) continue;
+      seed(x, z); seed(x - 1, z); seed(x + 1, z); seed(x, z - 1); seed(x, z + 1);
+    }
+  }
+  /* 可升可降迭代(稿参考做法 + 探针 tw4-rimfoot-probe 同款): 先看能不能升
+     (有邻居高 2 抬 1), 升不了再降 1; 固定扫描序(z 外 x 内)保确定性;
+     轮数上限到顶停住不抛错, 收敛与否进 stats(归零由测试断言 F-3/F-4) */
+  const MAX_ROUNDS = 60;
+  let changed = 1; let rounds = 0; let raised = 0; let lowered = 0;
+  for (rounds = 0; rounds < MAX_ROUNDS && changed > 0; rounds++) {
+    changed = 0;
+    for (let z3 = 0; z3 < D; z3++) {
+      for (let x3 = 0; x3 < W; x3++) {
+        const i = z3 * W + x3;
+        if (!dom[i]) continue;
+        let hi = -99; let lo = 99; let j;
+        if (x3 + 1 < W) {
+          j = i + 1; if (H[j] > hi) hi = H[j]; if (H[j] < lo) lo = H[j];
+        }
+        if (x3 > 0) {
+          j = i - 1; if (H[j] > hi) hi = H[j]; if (H[j] < lo) lo = H[j];
+        }
+        if (z3 + 1 < D) {
+          j = i + W; if (H[j] > hi) hi = H[j]; if (H[j] < lo) lo = H[j];
+        }
+        if (z3 > 0) {
+          j = i - W; if (H[j] > hi) hi = H[j]; if (H[j] < lo) lo = H[j];
+        }
+        /* 先看能不能升(有邻居高 2 抬 1), 升不了再降 1 */
+        if (hi >= H[i] + 2 && delta[i] < 1) {
+          H[i]++; delta[i]++; raised++; changed++;
+        } else if (lo <= H[i] - 2 && delta[i] > -1) {
+          H[i]--; delta[i]--; lowered++; changed++;
+        }
+      }
+    }
+  }
+  let touched = 0; let upCells = 0; let downCells = 0;
+  for (let i = 0; i < total; i++) {
+    if (delta[i] !== 0) {
+      touched++; if (delta[i] > 0) upCells++; else downCells++;
+    }
+  }
+  advFootTab = {h: H, has, delta, stats: {
+    rounds: changed > 0 ? rounds + 1 : rounds, /* 到上限仍动 = 未收敛, 记实跑轮数 */
+    raised, lowered, touched, up: upCells, down: downCells,
+    converged: changed === 0, domain: dom.reduce((s, v) => s + v, 0),
+  }};
+}
+function advNewlandFoot(x, z) {/* 坡脚补平项(值域 {−1, 0, +1}): 建场期惰性建表
+   (首问即建, 兼 advHeightAt 高度缓存), rimFoot = 0 时恒 0 且不建表(调用期判
+   ——降级开关, 含表已建的上下文里翻 0 的读法)。恒 0 域见段头注(core 与带
+   矩形内/屏障带外/垭口格/160² 全图); 越界坐标防御性归 0(域外恒 0 的自然
+   延伸), 正常消费面全在图内 */
+  if (!ADV_NEWLAND.rimFoot) return 0;
+  if (advFootTab === null) advFootBuildTable();
+  if (x < 0 || x >= WORLD_W || z < 0 || z >= WORLD_D) return 0;
+  return advFootTab.delta[z * WORLD_W + x];
+}
+function advNewlandFootStats() {/* 只读观测面(回执/运维读数): 建表迭代计数
+   (轮数/升/降格次/动格数/收敛与否/域格数); 未建表(尚无询问或 rimFoot = 0)
+   返回 null。返回浅拷贝, 调用方改不动内部表 */
+  if (advFootTab === null) return null;
+  const s = advFootTab.stats;
+  return {rounds: s.rounds, raised: s.raised, lowered: s.lowered, touched: s.touched,
+    up: s.up, down: s.down, converged: s.converged, domain: s.domain};
 }
 function advHeightAt(x, z) {/* 表面高度偏移(相对 ADV_GROUND): 圈层丘体 + 结构压平并集。
   amp 通道按控制格(16×16 格心)距小屋取圈层幅度; 建场件与树/草丛/花共用的唯一高度权威。
-  末尾 || 0 把 Math.round 负零归一成 +0(strictEqual 语义/档一致性)。
   〔world-tuning·W1c-02a〕org=ADV_O: 噪声吃内容坐标; amp 回调拿到的是**内容**
   控制格下标(i/j), 距小屋要换算世界——控制格世界位 = i·16+ADV_O.x, 小屋中心
   ADV_HUT_C 是平移后的世界坐标表(160² 时 ADV_O 零向量, 数学恒等)。
-  〔world-tuning·W1c-03〕末尾 + advNewlandRim: 最外地形屏障项——160² 全域
-  ⊆ core ∪ 带, rim 恒 0 返回值逐字节不变(快照锁兜); 非默认档新区格山脊形抬升 */
-  return (SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: ADV_FLATS, org: ADV_O,
-    amp: (i, j) => advRingAmp(Math.hypot(
-        i * 16 + ADV_O.x - ADV_HUT_C.x, j * 16 + ADV_O.z - ADV_HUT_C.z))}) || 0) +
-    advNewlandRim(x, z);
+  〔world-tuning·W1c-03〕+ advNewlandRim: 最外地形屏障项——160² 全域
+  ⊆ core ∪ 带, rim 恒 0 返回值逐字节不变(快照锁兜); 非默认档新区格山脊形抬升。
+  〔world-tuning·W4-03〕+ advNewlandFoot: 坡脚补平项(表 RIM-F R4)——160² 与
+  rimFoot = 0 恒 0; 非默认档首次问到时惰性建补平表并兼作高度缓存(表覆盖格
+  噪声此后不再算, 附录 C3), 表覆盖格直读终值(= 噪声+升坡+补平, 与下方三
+  项和同式同值, 噪声负零归一在 advNoiseAt 同款 ‖0)。仍是唯一高度权威,
+  调用点零改动; 测试桩 advHeightAt = () => 0 照旧有效(整函数绑定替换,
+  不经本表)。 */
+  const t = advFootTab;
+  if (t !== null && x >= 0 && x < WORLD_W && z >= 0 && z < WORLD_D) {
+    const i = z * WORLD_W + x;
+    if (t.has[i]) return t.h[i]; /* 表覆盖格: 建表期已按同式算好, 兼缓存 */
+  }
+  return advNoiseAt(x, z) +
+    advNewlandRim(x, z) +
+    advNewlandFoot(x, z);
 }
 
 /* ============================================================
@@ -4427,6 +4611,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advShift, advShiftAll, advContentRand, /* W1c-02a 坐标表装载期派生与核区内容坐标散列 */
     advInCore, /* W1c-02b 内容核格纯几何判据(树分治消费; W1c-03 分带同域) */
     ADV_NEWLAND, advNewlandBand, advNewlandRim, advPlantNewlandTrees, /* W1c-03 分带参数槽 + 新区判据 + 地形屏障 + 新区橡树 */
+    advNewlandFoot, advNewlandFootStats, /* W4-03 坡脚补平项(表 RIM-F R4) + 只读迭代计数面 */
     advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */
     ADV_QUEST_CHECK_T, ADV_QUEST_TITLE, ADV_MINE_TALLY, ADV_QUESTS, advUnlockQuest,
     ADV_CHEST_SLOTS, ADV_CHEST_START, ADV_CHEST_PER, ADV_CHEST_TIERS, advChestNext,

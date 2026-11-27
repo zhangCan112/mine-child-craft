@@ -147,8 +147,9 @@ function advMapNest(n, top, rock) {
 }
 
 /* 〔world-tuning·W1c-05〕远征三图新区斜坡形屏障(纯函数, 蓝本 §4.9): 三图没有
-   边缘带, 新区 = 内容核之外到世界缘——本卡不做密度分带(§8 ⑨已裁退回,
-   T-W4 接全), 地形只加一项斜坡形屏障: 到世界缘的距离 e < ADV_NEWLAND.rimW
+   边缘带, 新区 = 内容核之外到世界缘——不分带为定稿(U3+U4 合稿 §2.7),
+   斜坡屏障只跟 rimW / rimH 两个槽(W4-03 屏障完整形态三新槽不进三图),
+   地形只加一项斜坡形屏障: 到世界缘的距离 e < ADV_NEWLAND.rimW
    的格抬升 round(ADV_NEWLAND.rimH × (1 − e / rimW))——贴缘 = rimH, 向内线性
    落 0(斜坡可爬不造断崖; rimW ≥ 2·rimH 的坡度红线在斜坡形下仍成立)。
    四向各自计算取 max(角侧交叠不因双侧降高, advNewlandRim 同款纪律)。
