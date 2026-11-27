@@ -452,6 +452,10 @@ ModeKit.spawn = (x, y, z, o) => {
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore);
+/* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构: world-journal-core
+   之后、壳之前): 壳层 advWorldSlot schema encode/decode 调用期消费 SaveMigration
+   ——铺容器名(壳要消费的裸名是容器, mkWorldJournal 先例同辙) */
+globalThis.SaveMigration = require('../js/save-migration-core.js');
 /* 冒险地图核心(T4, index.html 加载序同构: adventure-core → maps-core → 壳):
     壳层 advSetMap/init 经全局名消费 ADV_MAPS/advMapArrive */
 Object.assign(globalThis, require('../js/adventure-maps-core.js'));
@@ -832,7 +836,8 @@ test('探险模式: 世界存档往返 — 场景确定性重建 + 玩家 edits 
   A.advJournal.mark('91,24,91', 0);
   AdventureMode.cleanup();
   const saved = JSON.parse(mem.get('adventure_world_save'));
-  assert.ok(saved._v === 2, '存档带版本号(v2 门号段迁移, 2026-10-28)');
+  assert.ok(saved._v === 3, '存档带版本号(v3 布局记录代标, ADR 0026)');
+  assert.deepStrictEqual(saved.layout, {w: 160, d: 160}, '存档带布局记录(160 产线档自记尺寸档)');
   const flat = (saved.edits.home || []).map((e)=>e[0]);
   assert.ok(flat.includes('90,24,90') && flat.includes('91,24,91'), '改动落盘(edits 只存差异)');
   freshInit();

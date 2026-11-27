@@ -229,13 +229,16 @@ function advDenMobsDecode(v) {/* 副本活怪快照归一(D23): 条目只收 {t 
   return out;
 }
 const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
-  /* v2(2026-10-28 门号段迁移): 熄门 B_PORTAL_DIM 占 63 把门段从 63~67 推到
-     64~68(5708c24), 间隙档的旧 id = 关门读作熄门(solid:false 能穿透)/开门读作
-     门上半(实心挡路)。migrate 链(from ≥1): advDoorIdsMigrate 检 63 铁证即整体
-     +1(判据与局限见 adventure-core 同名段), 落盘 _v:2 后不再进链; from 0 无
-     操作——v0 档早于门与玻璃板, 天然无门 id */
-  version: 2,
-  migrate: (s, from) => (from >= 1 ? advDoorIdsMigrate(s) : s),
+  /* v3(存档迁移 A, ADR 0026 布局记录驱动; 门号段步沿革 v2, 2026-10-28 5708c24):
+     熄门 B_PORTAL_DIM 占 63 把门段从 63~67 推到 64~68, 间隙档的旧 id = 关门读作
+     熄门(solid:false 能穿透)/开门读作门上半(实心挡路)。migrate 链只留门号段步
+     (from === 1, 门号段步只在 1→2): advDoorIdsMigrate 检 63 铁证即整体 +1(判据
+     与局限见 adventure-core 同名段); 原 from ≥1 在 v3 下会让 2→3 步重跑门号段
+     全账扫描, 故收紧。布局对账在 decode: SaveMigration.adv 每次读档按档内布局
+     记录对账平移(版本号只是「带布局记录」的格式代标, 幂等由记录保证); from 0
+     无操作——v0 档早于门与玻璃板, 天然无门 id */
+  version: 3,
+  migrate: (s, from) => (from === 1 ? advDoorIdsMigrate(s) : s),
   /* map: 当前主世界图键(老档缺省 home; nether 期间保持最后主世界图——维度不进档 D9,
      重进 pos=null → 该图回程门出生); pos(含 yaw)/hp: 玩家状态随世界档(仅主世界图随
      当前图存); furnaces: 每炉独立炉态(F1 拍板①, 炉键带图/界前缀); livestock: 牧场账
@@ -278,26 +281,35 @@ const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
     oreRegen: st.oreRegen || {},
     pumpkinRegen: st.pumpkinRegen || {},
     golems: st.golems || {},
-    dayTime: (typeof st.dayTime === 'number') ? st.dayTime : 0}),
-  decode: (sv) => ({edits: advSceneEditsDecode(sv), /* 桶归一(三档型兼容, 幂等) */
-    map: ADV_MAPS.some((r) => r.id === sv.map) ? sv.map : 'home',
-    /* 坏键兜底 home(map 键权威=ADV_MAPS 行, 维度键不在此域——dimension-registry) */
-    pos: sv.pos || null,
-    hp: (typeof sv.hp === 'number') ? sv.hp : null,
-    furnaces: new Map((sv.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
-    campfires: advCampfiresDecode(sv.campfires), /* 台账档键解码(T-C5, §3.8):
-       [[posKey,{left}]] → Map(posKey→{x,y,z,left}); 非法条目整条拒收不抛,
-       旧档缺键 undefined → 空 Map 零迁移 */
-    den: advDenDailyDecode(sv.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
-    denMobs: advDenMobsDecode(sv.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
-    denPos: advDenPosDecode(sv.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
-    armor: wornNormalize(sv.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
-    livestock: advLivestockDecode(sv.livestock), /* 按图分桶归一(三代档形收敛) */
-    oreRegen: advOreRegenDecode(sv.oreRegen), /* 矿位开采账归一(缺省 {}) */
-    pumpkinRegen: advPumpkinRegenDecode(sv.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
-    golems: advGolemsLoad(sv.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
-    dayTime: (typeof sv.dayTime === 'number' && sv.dayTime >= 0 && sv.dayTime < DAYLIGHT.TICKS) ?
-      sv.dayTime : 0}), /* 越界/坏档兜底清晨 */
+    dayTime: (typeof st.dayTime === 'number') ? st.dayTime : 0,
+    /* 布局记录(ADR 0026): encode 侧写档唯一出口; 不进 defaults——记录是动态
+       字段, 史前档经 defaults 补缺后 layout 仍是 undefined, 正好读作史前 */
+    layout: SaveMigration.stamp({w: WORLD_W, d: WORLD_D})}),
+  decode: (sv) => {
+    /* v3 读档先对账(布局记录驱动, ADR 0026): SaveMigration.adv
+       平移后统一读产物 s——漏读 s 直读 sv 即漏迁该键; 对账住槽 schema 不上提
+       (体验馆 dev store 内存档会被二次平移) */
+    const s = SaveMigration.adv(sv, {w: WORLD_W, d: WORLD_D});
+    return {edits: advSceneEditsDecode(s), /* 桶归一(三档型兼容, 幂等) */
+      map: ADV_MAPS.some((r) => r.id === s.map) ? s.map : 'home',
+      /* 坏键兜底 home(map 键权威=ADV_MAPS 行, 维度键不在此域——dimension-registry) */
+      pos: s.pos || null,
+      hp: (typeof s.hp === 'number') ? s.hp : null,
+      furnaces: new Map((s.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
+      campfires: advCampfiresDecode(s.campfires), /* 台账档键解码(T-C5, §3.8):
+         [[posKey,{left}]] → Map(posKey→{x,y,z,left}); 非法条目整条拒收不抛,
+         旧档缺键 undefined → 空 Map 零迁移 */
+      den: advDenDailyDecode(s.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
+      denMobs: advDenMobsDecode(s.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
+      denPos: advDenPosDecode(s.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
+      armor: wornNormalize(s.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
+      livestock: advLivestockDecode(s.livestock), /* 按图分桶归一(三代档形收敛) */
+      oreRegen: advOreRegenDecode(s.oreRegen), /* 矿位开采账归一(缺省 {}) */
+      pumpkinRegen: advPumpkinRegenDecode(s.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
+      golems: advGolemsLoad(s.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
+      dayTime: (typeof s.dayTime === 'number' && s.dayTime >= 0 && s.dayTime < DAYLIGHT.TICKS) ?
+        s.dayTime : 0}; /* 越界/坏档兜底清晨 */
+  },
 });
 /* T15 任务进度: mkSaveSlot defaults 只补缺失字段——老档 {step:N} 自动补空 counts */
 const advQuestSlot = SyncDB.slot(ADV_QUEST_KEY, {defaults: {step: 0, counts: {}}});

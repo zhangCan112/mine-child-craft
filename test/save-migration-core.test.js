@@ -17,6 +17,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {mkBoot} = require('./helpers/demo-boot.js'); /* 探险真槽全链装具(蓝 §6.3) */
+const {mkSizedWorld} = require('./helpers/sized-world.js'); /* 建造真槽与重放装具(蓝 §6.3) */
 
 const ROOT = path.join(__dirname, '..');
 
@@ -74,19 +76,23 @@ function mkAdvFix() {
     pos: {x: 113.66, y: 34, z: 65.69, yaw: 1.2},
     hp: 17.5,
     furnaces: [
-      [key(63, 25, 79), {input: {id: 3, n: 1}, fuel: null, out: null, heat: 40, prog: 0}],
-      ['d|' + key(5, 25, 6), {input: null, fuel: {id: 4, n: 2}, out: null, heat: 0, prog: 10}],
+      [key(63, 25, 79), {input: {id: 'coal', n: 1}, fuel: null, out: null, heat: 40, prog: 0}],
+      ['d|' + key(5, 25, 6), {input: null, fuel: {id: 'coal', n: 2}, out: null, heat: 0, prog: 10}],
     ],
     campfires: [['s|' + key(40, 26, 50), {left: 30}], ['w|' + key(8, 25, 90), {left: 7}]],
     den: {day: '2026-11-26', wave: 2, chestDone: true, deadGuards: [0, 3, 4]},
     denMobs: [
-      {t: 'guard', x: 90.5, y: 26, z: 70.25, hp: 40, mhp: 40, gi: 2, wv: 1, spd: 2, dmg: 5,
+      {t: 'zombie', x: 90.5, y: 26, z: 70.25, hp: 40, mhp: 40, gi: 2, wv: 1, spd: 2, dmg: 5,
         hx: 88.5, hz: 68.5},
-      {t: 'guard', x: 1.5, y: 26, z: 2.5, hp: 40, mhp: 40, gi: 0, hx: null, hz: null},
+      {t: 'zombie', x: 1.5, y: 26, z: 2.5, hp: 40, mhp: 40, gi: 0, hx: null, hz: null},
     ],
     denPos: {x: 10.5, y: 26, z: 12.25, yaw: 0},
     armor: {helmet: null, chestplate: null, leggings: null, boots: null, glider: null},
-    livestock: {home: {dead: [1, 4], bred: [{k: 'cow', b: 3}], sheared: {2: 100}}},
+    /* 七桶全形(advLivestockDecode 归一恒补全桶集; bred b 须日期串, advBredNorm) */
+    livestock: {home: {dead: [1, 4], bred: [{k: 'cow', b: '2026-11-20'}], sheared: {2: 100}},
+      desert: {dead: [], bred: [], sheared: {}}, snow: {dead: [], bred: [], sheared: {}},
+      swamp: {dead: [], bred: [], sheared: {}}, nether: {dead: [], bred: [], sheared: {}},
+      den: {dead: [], bred: [], sheared: {}}, town: {dead: [], bred: [], sheared: {}}},
     oreRegen: {[advOreKey('home', 7, 12, 33)]: '2026-11-01', [advOreKey('snow', 2, 9, 3)]: '2026-10-02'},
     pumpkinRegen: {'0': 500, '2': 900},
     golems: {home: [{x: 77, z: 63, hp: 110}], den: [{x: 1, z: 2, hp: 50}]},
@@ -166,7 +172,7 @@ test('B 探险全 15 键夹具 → 480²: 八坐标键落位、值与前缀不�
   assert.strictEqual(m0.hz, input.denMobs[0].hz + O480.z, 'denMobs 家锚 hz 加 Δ');
   assert.strictEqual(m0.y, input.denMobs[0].y, 'denMobs.y 不动');
   assert.strictEqual(m0.gi, 2, 'denMobs.gi 索引不动(陷阱 7)');
-  assert.strictEqual(m0.t, 'guard', 'denMobs.t 不动');
+  assert.strictEqual(m0.t, 'zombie', 'denMobs.t 不动');
   const m1 = out.denMobs[1];
   assert.strictEqual(m1.x, input.denMobs[1].x + O480.x, '第二条 denMobs.x 加 Δ');
   assert.strictEqual(m1.hx, null, '家锚 hx null 保持 null(陷阱 8)');
@@ -422,4 +428,227 @@ test('装载序守门: save-migration-core 在 world-journal-core 之后、modes
       '新核心必须先于 js/modes/build.js 装载(槽 schema 调用期解析消费)');
   assert.ok(at('save-migration-core.js') < at('modes/adventure.js'),
       '新核心必须先于 js/modes/adventure.js 装载');
+});
+
+/* ============ W3-03 两档接线 + 夹具迁移重放 + 幂等(蓝 §6.2 F~K 组) ============ */
+
+/* 跨 realm 投影(conventions §7.1-1): slot.load() 产物含 Map(edits 每桶与
+   furnaces/campfires 皆是), 在 vm 域把 Map 摊成 entries 再 JSON.stringify;
+   15 键全投影——G 组八坐标键各一断言靠它 */
+const ADV_PROJ = `(() => { const s = advWorldSlot.load(); const buckets = {};
+  for (const k of Object.keys(s.edits)) { const b = s.edits[k];
+    buckets[k] = (b && typeof b.entries === 'function') ? [...b.entries()] : b; }
+  return JSON.stringify({edits: buckets, map: s.map, pos: s.pos, hp: s.hp,
+  furnaces: [...s.furnaces.entries()], campfires: [...s.campfires.entries()],
+  den: s.den, denMobs: s.denMobs, denPos: s.denPos, armor: s.armor,
+  livestock: s.livestock, oreRegen: s.oreRegen, pumpkinRegen: s.pumpkinRegen,
+  golems: s.golems, dayTime: s.dayTime}); })()`;
+const BUILD_PROJ = `(() => { const s = buildSlot.load(); return JSON.stringify({
+  scene: s.scene, edits: Object.keys(s.edits).map((k) => [k, [...s.edits[k].entries()]])}); })()`;
+
+test('F 探险真槽 160: 史前档两次 load 零变化, 存回 _v:3 带 layout(R1 浸泡期+验收 5)', () => {
+  const mem = new Map();
+  const b = mkBoot({search: '?wtSize=160', protocol: 'http:', localStorage: mem});
+  b.load();
+  const pre = mkAdvFix();
+  mem.set('adventure_world_save', JSON.stringify(pre));
+  const p1 = b.probe(ADV_PROJ);
+  const p2 = b.probe(ADV_PROJ);
+  assert.strictEqual(p2, p1, '两次 load 投影逐字节相同(幂等读)');
+  const s1 = JSON.parse(p1);
+  assert.strictEqual(s1.edits.home[0][0], key(12, 25, 34), 'edits 键零变化(Δ=0 原样)');
+  assert.strictEqual(s1.pos.x, pre.pos.x, 'pos 零变化');
+  assert.strictEqual(s1.map, 'snow', '非坐标键原样');
+  /* 经真槽存回(encode → 注 _v → 写存储) */
+  b.probe('(() => { advWorldSlot.save(advWorldSlot.load()); return 1; })()');
+  const saved = JSON.parse(mem.get('adventure_world_save'));
+  assert.strictEqual(saved._v, 3, '存回 _v:3(版本号只作格式代标)');
+  assert.deepStrictEqual(saved.layout, {w: 160, d: 160}, '存回布局记录 {160,160}');
+  assert.strictEqual(saved.edits.home[0][0], key(12, 25, 34), '存回坐标零变化(160 浸泡期)');
+  assert.strictEqual(saved.pos.x, pre.pos.x, '存回 pos 零变化');
+});
+
+test('G 探险真槽 480: 史前档八坐标键逐一平移(防 decode 漏改 sv.), 非坐标键零变化', () => {
+  const b = mkBoot({search: '?wtSize=480', protocol: 'http:'});
+  b.load();
+  const pre = mkAdvFix();
+  /* 预灌走开发档内存表: SyncDB.set(key, 文本)(蓝 §6.3; 480 = WT_DEV_SYNC 隔离) */
+  b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(JSON.stringify(pre))}); 1`);
+  const s = JSON.parse(b.probe(ADV_PROJ));
+  /* 八坐标键各一断言(蓝 §6.2 G 组: 纯核心绿不代表接线绿, 漏改一处 sv. 即红) */
+  assert.strictEqual(s.edits.home[0][0], shKey(12, 25, 34), 'G1 edits 键平移');
+  assert.strictEqual(s.pos.x, pre.pos.x + O480.x, 'G2 pos.x 平移');
+  assert.strictEqual(s.furnaces[0][0], shKey(63, 25, 79), 'G3 furnaces 键平移');
+  assert.strictEqual(s.campfires[0][0], 's|' + shKey(40, 26, 50), 'G4 campfires 键平移');
+  assert.strictEqual(s.denPos.x, pre.denPos.x + O480.x, 'G5 denPos.x 平移');
+  assert.strictEqual(s.denMobs[0].x, pre.denMobs[0].x + O480.x, 'G6 denMobs.x 平移');
+  assert.strictEqual(s.denMobs[0].hx, pre.denMobs[0].hx + O480.x, 'G6b denMobs 家锚 hx 平移');
+  assert.strictEqual(s.golems.home[0].x, pre.golems.home[0].x + O480.x, 'G7 golems.x 平移');
+  assert.strictEqual(s.oreRegen[advOreKey('home', 7 + O480.x, 12, 33 + O480.z)], '2026-11-01',
+      'G8 oreRegen 键平移');
+  /* 非坐标键逐字节不变 */
+  for (const k of loadMigrationCore().ADV_KEYS.keep) {
+    assert.deepStrictEqual(s[k], JSON.parse(JSON.stringify(pre[k])), 'G 非坐标键 ' + k + ' 零变化');
+  }
+  /* 存回再读不再平移 + 记录改写(R2 幂等) */
+  b.probe('(() => { advWorldSlot.save(advWorldSlot.load()); return 1; })()');
+  const saved = JSON.parse(b.probe(`SyncDB.get('adventure_world_save')`));
+  assert.strictEqual(saved._v, 3, '存回 _v:3');
+  assert.deepStrictEqual(saved.layout, {w: 480, d: 480}, '存回布局记录 {480,480}');
+  b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(JSON.stringify(saved))}); 1`);
+  const s2 = JSON.parse(b.probe(ADV_PROJ));
+  assert.strictEqual(s2.edits.home[0][0], shKey(12, 25, 34), '存回再读不再平移(只平移一次)');
+  /* 存回档 _v 改回 2 再读, 仍不平移(陷阱 4: 对账只认 layout 不读版本号) */
+  const tampered = Object.assign({}, saved, {_v: 2});
+  b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(JSON.stringify(tampered))}); 1`);
+  const s3 = JSON.parse(b.probe(ADV_PROJ));
+  assert.strictEqual(s3.edits.home[0][0], shKey(12, 25, 34), '旧版本号读新档不误迁移');
+});
+
+test('H 建造真槽 480: 史前与真实夹具两桶键平移, 存回 _v:2 带 layout, 再读不动', () => {
+  const w = mkSizedWorld({size: 480});
+  /* 史前夹具(160 内容坐标帧分桶) */
+  const pre = {scene: 'basement', edits: {
+    basement: [[key(10, 20, 30), 5], [key(40, 20, 60), {id: 9, lv: 2}]],
+    house: [[key(1, 20, 1), 3]]}};
+  w.run(`SyncDB.set('build_world_save', ${JSON.stringify(JSON.stringify(pre))}); 1`);
+  const out = JSON.parse(w.run(BUILD_PROJ));
+  const basement = Object.fromEntries(out.edits);
+  assert.strictEqual(basement.basement[0][0], shKey(10, 20, 30), 'basement 桶键平移');
+  assert.deepStrictEqual(basement.basement[1][1], {id: 9, lv: 2}, '值({id,lv})不动');
+  assert.strictEqual(basement.house[0][0], shKey(1, 20, 1), 'house 桶同 Δ');
+  assert.strictEqual(out.scene, 'basement', 'scene 原样');
+  /* 真实夹具(仓内 progress-device-a/b 的 build_world_save——镜像 dump 原文本,
+     预灌原样走真路径; 无 _v = 版本 0 = 史前) */
+  for (const dev of ['a', 'b']) {
+    const raw = JSON.parse(fs.readFileSync(
+        path.join(ROOT, 'test', 'fixtures', 'progress-device-' + dev + '.json'), 'utf8')).build_world_save;
+    const fix = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    w.run(`SyncDB.set('build_world_save', ${JSON.stringify(raw)}); 1`);
+    const o2 = Object.fromEntries(JSON.parse(w.run(BUILD_PROJ)).edits);
+    for (const bucket of Object.keys(fix.edits)) {
+      assert.strictEqual(o2[bucket].length, fix.edits[bucket].length,
+          'device-' + dev + ' ' + bucket + ' 桶条数守恒');
+      if (fix.edits[bucket].length) {
+        const e0 = fix.edits[bucket][0];
+        assert.strictEqual(o2[bucket][0][0], shKey(+e0[0].split(',')[0], +e0[0].split(',')[1],
+            +e0[0].split(',')[2]), 'device-' + dev + ' ' + bucket + ' 首键平移');
+      }
+    }
+  }
+  /* 存回段(重灌合成夹具自洽对照): _v:2 + layout; 再读不动 */
+  w.run(`SyncDB.set('build_world_save', ${JSON.stringify(JSON.stringify(pre))}); 1`);
+  w.run('(() => { buildSlot.save(buildSlot.load()); return 1; })()');
+  const saved = JSON.parse(w.run(`SyncDB.get('build_world_save')`));
+  assert.strictEqual(saved._v, 2, '建造存回 _v:2');
+  assert.deepStrictEqual(saved.layout, {w: 480, d: 480}, '建造存回布局记录');
+  assert.strictEqual(saved.edits.basement[0][0], shKey(10, 20, 30), '存回键已是平移形');
+  w.run(`SyncDB.set('build_world_save', ${JSON.stringify(JSON.stringify(saved))}); 1`);
+  const out2 = Object.fromEntries(JSON.parse(w.run(BUILD_PROJ)).edits);
+  assert.strictEqual(out2.basement[0][0], shKey(10, 20, 30), '再读不再平移(幂等)');
+});
+
+test('I 探险迁移重放 480: 合成夹具经真 journal 重放落 cell, 旧带内改动随核平移, oob 空', () => {
+  const w160 = mkSizedWorld({size: 160}); /* 只装载读 ADV_SPAWN 基准(不建场) */
+  const w480 = mkSizedWorld({size: 480});
+  const sp160 = w160.run('({x: ADV_SPAWN.x, z: ADV_SPAWN.z})');
+  w480.build('home'); /* 480 建场只此一次(陷阱 6) */
+  const sp480 = w480.run('({x: ADV_SPAWN.x, z: ADV_SPAWN.z})');
+  /* 合成史前夹具: 小屋格/农田格/旷野放置/流体格 + 旧南带 z∈[128,159] 与旧东带
+     x∈[132,159] 各一处 + 下界/副本/远征桶各一条(蓝 §6.2 I 组) */
+  const pre = {_v: 2, edits: {
+    home: [[key(60, 25, 80), 3], [key(30, 24, 40), 4], [key(90, 25, 90), 5],
+      [key(100, 26, 100), {id: 9, lv: 3}], [key(140, 25, 150), 6], [key(150, 25, 60), 7]],
+    nether: [[key(20, 25, 30), 8]],
+    den: [[key(10, 25, 20), 9]],
+    town: [[key(15, 25, 25), 10]]}};
+  const m = JSON.parse(w480.run(
+      `JSON.stringify(SaveMigration.adv(${JSON.stringify(pre)}, {w: WORLD_W, d: WORLD_D}))`));
+  /* home 桶经真 mkWorldJournal 重放(零全局依赖: 槽桩+手动装桶) */
+  w480.run(`(() => { const j = mkWorldJournal({load: () => null}, {});
+    j.edits = new Map(${JSON.stringify(m.edits.home)});
+    j.replay({block: setBlockRaw, fluid: setFluidLv}); })()`);
+  assert.strictEqual(w480.cell(60 + O480.x, 25, 80 + O480.z), 3, '小屋格重放落位');
+  assert.strictEqual(w480.cell(30 + O480.x, 24, 40 + O480.z), 4, '农田格重放落位');
+  assert.strictEqual(w480.cell(90 + O480.x, 25, 90 + O480.z), 5, '旷野放置落位');
+  assert.strictEqual(w480.cell(100 + O480.x, 26, 100 + O480.z), 9, '流体格双通道方块半边落位');
+  /* 旧带内改动相对出生点位置跨布局守恒(验收 6 抽检) */
+  assert.strictEqual((140 + O480.x) - sp480.x, 140 - sp160.x, '南带改动相对出生点 x 守恒');
+  assert.strictEqual((150 + O480.z) - sp480.z, 150 - sp160.z, '南带改动相对出生点 z 守恒');
+  assert.strictEqual((150 + O480.x) - sp480.x, 150 - sp160.x, '东带改动相对出生点 x 守恒');
+  assert.strictEqual((60 + O480.z) - sp480.z, 60 - sp160.z, '腹地改动相对出生点 z 守恒');
+  /* 下界/副本/远征桶各建场重放一条(每场景一次 build) */
+  const dimCase = [['nether', 'nether', 20, 25, 30, 8], ['den', 'den', 10, 25, 20, 9],
+    ['town', 'town', 15, 25, 25, 10]];
+  for (const [scene, bucket, x, y, z, id] of dimCase) {
+    w480.build(scene);
+    w480.run(`(() => { const j = mkWorldJournal({load: () => null}, {});
+      j.edits = new Map(${JSON.stringify(m.edits[bucket])});
+      j.replay({block: setBlockRaw, fluid: setFluidLv}); })()`);
+    assert.strictEqual(w480.cell(x + O480.x, y, z + O480.z), id, bucket + ' 桶重放落位');
+  }
+  assert.deepStrictEqual(w480.oob(), [], '重放零越界写(平移后全部在 480² 界内)');
+});
+
+test('I 建造迁移重放 480: 两场景迁移桶经真 journal 重放落 cell(改动覆盖生成物)', () => {
+  const w = mkSizedWorld({size: 480});
+  const pre = {scene: 'basement', edits: {
+    basement: [[key(63, 25, 84), 3], [key(60, 18, 35), 4]],
+    house: [[key(62, 25, 69), 5]]}}; /* 锚格借 size-tiers W1c-07 两场景结构锚位 */
+  const m = JSON.parse(w.run(
+      `JSON.stringify(SaveMigration.build(${JSON.stringify(pre)}, {w: WORLD_W, d: WORLD_D}))`));
+  const buckets = m.edits; /* build 产物已是分桶对象(纯核心 shiftEdits 形) */
+  /* 每场景断言自己的锚格(锚位借 size-tiers W1c-07 两场景结构锚) */
+  const cases = [
+    ['basement', [[63, 25, 84, 3], [60, 18, 35, 4]]],
+    ['house', [[62, 25, 69, 5]]],
+  ];
+  for (const [scene, cells] of cases) {
+    w.build(scene);
+    w.run(`(() => { const j = mkWorldJournal({load: () => null}, {});
+      j.edits = new Map(${JSON.stringify(buckets[scene])});
+      j.replay({block: setBlockRaw, fluid: setFluidLv}); })()`);
+    for (const [x, y, z, id] of cells) {
+      assert.strictEqual(w.cell(x + O480.x, y, z + O480.z), id,
+          scene + ' 键 (' + x + ',' + y + ',' + z + ') 重放落位(改动覆盖生成物)');
+    }
+  }
+  assert.deepStrictEqual(w.oob(), [], '建造重放零越界写');
+});
+
+test('J 索引键前提: 牧场初始清单与南瓜点表跨档同长同序(守卫表序引用 W1c-06a 不复写)', () => {
+  const w160 = mkSizedWorld({size: 160});
+  const w480 = mkSizedWorld({size: 480});
+  const k160 = w160.run('JSON.stringify(ADV_LIVESTOCK_HERDS.map((h) => h.kinds))');
+  const k480 = w480.run('JSON.stringify(ADV_LIVESTOCK_HERDS.map((h) => h.kinds))');
+  assert.strictEqual(k480, k160, '牧场初始清单按畜种同长同序(livestock 索引键前提)');
+  const p160 = w160.run('advPumpkinSpots().length');
+  const p480 = w480.run('advPumpkinSpots().length');
+  assert.strictEqual(p480, p160, '南瓜点表跨档同长(pumpkinRegen 索引键前提)');
+});
+
+test('K 漂移哨兵: 真 encode 产物顶层键集 ⊆ 分类表 ∪ {layout}(验收 1 清单外键机械抓)', () => {
+  const SM = loadMigrationCore();
+  /* 探险(480 真槽存回文本) */
+  const b = mkBoot({search: '?wtSize=480', protocol: 'http:'});
+  b.load();
+  b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(JSON.stringify(mkAdvFix()))}); 1`);
+  b.probe('(() => { advWorldSlot.save(advWorldSlot.load()); return 1; })()');
+  const advKeys = Object.keys(JSON.parse(b.probe(`SyncDB.get('adventure_world_save')`)));
+  const advAllowed = new Set([...SM.ADV_KEYS.shift, ...SM.ADV_KEYS.keep, 'layout', '_v']);
+  for (const k of advKeys) {
+    assert.ok(advAllowed.has(k), '探险档顶层键 ' + k + ' 在逐键分类表外(漂移即红)');
+  }
+  assert.ok(advKeys.indexOf('layout') >= 0, 'encode 产物必须带 layout 记录');
+  /* 建造(480 真槽存回文本) */
+  const w = mkSizedWorld({size: 480});
+  w.run(`SyncDB.set('build_world_save', ${JSON.stringify(JSON.stringify(
+      {scene: 'house', edits: {house: [[key(1, 2, 3), 5]]}}))}); 1`);
+  w.run('(() => { buildSlot.save(buildSlot.load()); return 1; })()');
+  const bKeys = Object.keys(JSON.parse(w.run(`SyncDB.get('build_world_save')`)));
+  const bAllowed = new Set(['scene', 'edits', 'layout', '_v']);
+  for (const k of bKeys) {
+    assert.ok(bAllowed.has(k), '建造档顶层键 ' + k + ' 在键集外(漂移即红)');
+  }
+  assert.ok(bKeys.indexOf('layout') >= 0, '建造 encode 产物必须带 layout 记录');
 });

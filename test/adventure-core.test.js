@@ -2614,7 +2614,7 @@ test('advDoorIdsMigrate: 幂等 —— 移位后 63 清零, 二次调用不再�
   assert.deepStrictEqual(sv.edits.map((e) => e[1]), [64, 67], '首次移位');
   const once = JSON.stringify(sv);
   Core.advDoorIdsMigrate(sv);
-  assert.strictEqual(JSON.stringify(sv), once, '二次调用原样(落盘 _v:2 后同款不再进链)');
+  assert.strictEqual(JSON.stringify(sv), once, '二次调用原样(落盘 _v:2 后同款不再进链; v3 起链只留门号段步, 蓝 ADR 0026)');
 });
 
 test('advDoorIdsStale: 63 出现任一账本即旧档; 异形/空档与开门-only 保守不触发', () => {
@@ -2626,14 +2626,28 @@ test('advDoorIdsStale: 63 出现任一账本即旧档; 异形/空档与开门-on
   assert.strictEqual(Core.advDoorIdsStale({}), false, '半形档不抛');
 });
 
-test('迁移接线源文本守门: advWorldSlot schema version:2 + migrate 链挂 advDoorIdsMigrate', () => {
+test('迁移接线源文本守门: advWorldSlot schema version:3 + migrate 只留门号段步 + encode 写布局记录 + decode 首句对账(ADR 0026)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'js', 'modes', 'adventure.js'), 'utf8');
   const i = src.indexOf('SyncDB.slot(ADV_WORLD_KEY');
   assert.ok(i >= 0, '世界档槽在档');
-  const head = src.slice(i, i + 1200);
-  assert.ok(/version: 2/.test(head), 'schema version 2 漂移即红(门号段迁移锚点)');
-  assert.ok(/from >= 1 \? advDoorIdsMigrate\(s\) : s/.test(head),
-      'migrate 链挂 advDoorIdsMigrate(v0 无操作)漂移即红');
+  /* 窗口盖全槽(v3 加布局记录与对账后槽体加长约 5000 字符; 蓝 §6.4/陷阱 10:
+     窗口改义必须核是否仍盖到 decode) */
+  const head = src.slice(i, i + 6500);
+  assert.ok(/version: 3/.test(head), 'schema version 3 漂移即红(布局记录代标锚点, ADR 0026)');
+  assert.ok(/from === 1 \? advDoorIdsMigrate\(s\) : s/.test(head),
+      'migrate 链只留门号段步(from === 1; 原 >= 1 在 v3 下会让 2→3 步重跑全账扫描)漂移即红');
+  assert.ok(/layout: SaveMigration\.stamp\(/.test(head),
+      'encode 末尾写布局记录(SaveMigration.stamp 唯一写档出口)漂移即红');
+  assert.ok(/const s = SaveMigration\.adv\(sv, /.test(head),
+      'decode 首句对账(SaveMigration.adv(sv, cur))漂移即红——对账只能住槽 schema(蓝 §4.4 陷阱 3)');
+  /* decode 体零 sv. 直读(八坐标键必须全读对账产物 s, 漏改一处即漏迁一键);
+     体界 = decode: 锚至槽收口 '});' 首现(不越界盖后续槽——陷阱 10 窗口纪律) */
+  const iDec = src.indexOf('decode:', i);
+  assert.ok(iDec > i, 'decode 锚在槽内');
+  const decBody = src.slice(iDec, src.indexOf('});', iDec));
+  assert.ok(decBody.length < 3500, 'decode 体界取到(锚错位即红)');
+  assert.ok(!/\bsv\./.test(decBody),
+      'decode 体零 sv. 直读(对账产物 s 统一进键, 蓝 §4.4/陷阱 2)');
 });
 
 /* ============ 农田链判定与配方解锁(farm-and-recipe 设计稿 D2/D3) ============ */

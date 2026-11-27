@@ -4329,9 +4329,11 @@ function advBedSiteOk(read, p, yaw, x, y, z) {
    63~67 逐值 +1(单遍映射, 无连锁移位); 无 63 不动(新档 64~68 合法在档, 盲移
    会误伤)。已知保守局限: 旧档账本终态只剩开门态(65/66, 关门格全被后写覆盖)
    时无 63 不触发——宁漏移不误移, 该形态只能靠后续版本位兜底。
-   接线: adventure.js advWorldSlot schema version 2 的 migrate 链(from ≥1 才
-   跑, v0 档早于门与玻璃板天然无门); 幂等由触发条件保证——移位后 63 清零,
-   落盘 _v:2 不再进链。 */
+   接线: adventure.js advWorldSlot schema version 3 的 migrate 链只留门号段步
+   (from === 1, 门号段步只在 1→2; v0 档早于门与玻璃板天然无门); 幂等由触发
+   条件保证——移位后 63 清零, 且 2→3 不再进链(原 from ≥1 会让 v3 步重跑门号
+   段全账扫描); v3 起布局对账在 decode(SaveMigration.adv, 布局记录驱动
+   ADR 0026), 落盘 _v:3 不再进链。 */
 function advDoorEditBuckets(sv) {/* 原始档 → 数组账本清单(三代档形, 原引用不拷贝) */
   const out = [];
   if (!sv || typeof sv !== 'object') return out;
