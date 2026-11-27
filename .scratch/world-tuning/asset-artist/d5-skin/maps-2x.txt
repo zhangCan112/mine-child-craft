@@ -791,22 +791,22 @@ uuuuuuuuuuuuuuuuuuuu
 uuuuuuuuuuuuuuuuuuuu
 uuuuuuuuuuuuuuuuuuuu
 
-== 2x hat2.front  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · ⚠ 越界注见 CHECKS: 2× 檐侧 rect 高 2 纹素, 第 3 行(帽影 u)落出区 1 行(渲染无消费方, 附录 B 即出样口径) · rect=[152,56,24,2]
+== 2x hat2.front  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · 定稿 v1.0.1 已按实况微正: 檐侧可见 2 行均为白纹, 第 3 行(帽影 u)越出矩形属渲染不消费的历史口径, 底面帽影不变 · rect=[152,56,24,2]
 pUUUUUpUUUUUpUUUUUpUUUUU
 UpUUUpUpUUUpUpUUUpUpUUUp
 uuuuuuuuuuuuuuuuuuuuuuuu
 
-== 2x hat2.back  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · ⚠ 越界注见 CHECKS: 2× 檐侧 rect 高 2 纹素, 第 3 行(帽影 u)落出区 1 行(渲染无消费方, 附录 B 即出样口径) · rect=[200,56,24,2]
+== 2x hat2.back  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · 定稿 v1.0.1 已按实况微正: 檐侧可见 2 行均为白纹, 第 3 行(帽影 u)越出矩形属渲染不消费的历史口径, 底面帽影不变 · rect=[200,56,24,2]
 pUUUUUpUUUUUpUUUUUpUUUUU
 UpUUUpUpUUUpUpUUUpUpUUUp
 uuuuuuuuuuuuuuuuuuuuuuuu
 
-== 2x hat2.left  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · ⚠ 越界注见 CHECKS: 2× 檐侧 rect 高 2 纹素, 第 3 行(帽影 u)落出区 1 行(渲染无消费方, 附录 B 即出样口径) · rect=[128,56,24,2]
+== 2x hat2.left  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · 定稿 v1.0.1 已按实况微正: 檐侧可见 2 行均为白纹, 第 3 行(帽影 u)越出矩形属渲染不消费的历史口径, 底面帽影不变 · rect=[128,56,24,2]
 pUUUUUpUUUUUpUUUUUpUUUUU
 UpUUUpUpUUUpUpUUUpUpUUUp
 uuuuuuuuuuuuuuuuuuuuuuuu
 
-== 2x hat2.right  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · ⚠ 越界注见 CHECKS: 2× 檐侧 rect 高 2 纹素, 第 3 行(帽影 u)落出区 1 行(渲染无消费方, 附录 B 即出样口径) · rect=[176,56,24,2]
+== 2x hat2.right  (3 行 x 24 列)  —— 附录 B「帽檐环侧面」原样照录 · 定稿 v1.0.1 已按实况微正: 檐侧可见 2 行均为白纹, 第 3 行(帽影 u)越出矩形属渲染不消费的历史口径, 底面帽影不变 · rect=[176,56,24,2]
 pUUUUUpUUUUUpUUUUUpUUUUU
 UpUUUpUpUUUpUpUUUpUpUUUp
 uuuuuuuuuuuuuuuuuuuuuuuu

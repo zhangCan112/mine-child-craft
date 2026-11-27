@@ -16,7 +16,13 @@
    自验: ① §4.1 帽面白纹公式独立实现 vs 原型 web() 逐字节比对;
          ② 128²/256² 全部贴图矩形两两不重叠断言(含本岗新排的翼 2× 区);
          ③ 与仓内 maps.txt 的 FINAL 段逐字节比对(同源防漂);
-         ④ 全部段宽/行数断言。
+         ④ 全部段宽/行数断言; ⑤ 整面段行数 = rect 高(层/越出口径段豁免;
+         v1.0.1 同步轮新增——root.top/bottom 曾 8 行 vs rect 8×4, 已裁)。
+   修订: v1.0.1 同步轮(2026-11-27)——跟随设计会话完工的新原型(垂鼻镜像落高列号端
+         + 噪底换色表修正)重出; 1× root.top/bottom 裁 8 行 → 4 行; 帽檐环 ⚠ 越界注
+         摘除(定稿 v1.0.1 文字已按实况微正); palette o/O 用途区分注记。
+   复现依赖: .scratch/world-tuning/ui-design/d5-proto/d5-skins2.js(随 v1.0.1 批入库)
+         + 同目录 dump-maps.js(读法注记版)。
    边界: 不写 paint 代码、不动 js/ test/ css/ index.html; 不 commit。
    重出: node gen-maps.js
    ============================================================ */
@@ -222,8 +228,8 @@ emit(files.f1, '1x root.front', S1.BODY_FRONT, '附录 A「身正面」原样 ·
 emit(files.f1, '1x root.back', S1.BODY_BACK, '附录 A「身背面」原样 · back=[28,20,8,12]');
 emit(files.f1, '1x root.left', BODY_SIDE_1X, '附录 A「身侧面」原样 · left=[16,20,4,12]（paint 左右两 facing 共用同份）');
 emit(files.f1, '1x root.right', BODY_SIDE_1X, '附录 A「身侧面」原样(与 left 同份不镜像) · right=[24,20,4,12]');
-emit(files.f1, '1x root.top', rep(8, 'T'.repeat(8)), '补缺: paint=卫衣噪底 · top=[20,16,8,4]');
-emit(files.f1, '1x root.bottom', rep(8, 'P'.repeat(8)), '补缺: paint=裤噪底 ×0.85 压暗(现状口径) · bottom=[28,16,8,4]');
+emit(files.f1, '1x root.top', rep(4, 'T'.repeat(8)), '补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · top=[20,16,8,4]');
+emit(files.f1, '1x root.bottom', rep(4, 'P'.repeat(8)), '补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · bottom=[28,16,8,4]');
 for (const arm of ['armR', 'armL']) {
   for (const f of ['front', 'back', 'left', 'right']) {
     emit(files.f1, '1x ' + arm + '.' + f, S1.ARM,
@@ -314,7 +320,7 @@ for (const f of ['front', 'back', 'left', 'right']) {
 emit(files.f2, '2x hat.top', crownTop(2), '附录 B「帽冠顶面」原样(波浪每 6 行一组读作菱形细格) · rect=' + JSON.stringify(faceRects(...BOXES[2].hat.uv, ...BOXES[2].hat.size).top));
 emit(files.f2, '2x hat.bottom', rep(20, 'u'.repeat(20)), '补缺: 帽影实涂(fill u) · rect=' + JSON.stringify(faceRects(...BOXES[2].hat.uv, ...BOXES[2].hat.size).bottom));
 for (const f of ['front', 'back', 'left', 'right']) {
-  emit(files.f2, '2x hat2.' + f, brimSide(2), '附录 B「帽檐环侧面」原样照录 · ⚠ 越界注见 CHECKS: 2× 檐侧 rect 高 2 纹素, 第 3 行(帽影 u)落出区 1 行(渲染无消费方, 附录 B 即出样口径) · rect=' + JSON.stringify(faceRects(...BOXES[2].hat2.uv, ...BOXES[2].hat2.size)[f]));
+  emit(files.f2, '2x hat2.' + f, brimSide(2), '附录 B「帽檐环侧面」原样照录 · 定稿 v1.0.1 已按实况微正: 檐侧可见 2 行均为白纹, 第 3 行(帽影 u)越出矩形属渲染不消费的历史口径, 底面帽影不变 · rect=' + JSON.stringify(faceRects(...BOXES[2].hat2.uv, ...BOXES[2].hat2.size)[f]));
 }
 emit(files.f2, '2x hat2.top', brimTop(2), '补缺: 附录 B 仅文字「同一规则, 每行多 4 列」, 此处逐行 · rect=' + JSON.stringify(faceRects(...BOXES[2].hat2.uv, ...BOXES[2].hat2.size).top));
 emit(files.f2, '2x hat2.bottom', rep(24, 'u'.repeat(24)), '补缺: 帽影实涂(fill u; §4.1 檐底=帽影色) · rect=' + JSON.stringify(faceRects(...BOXES[2].hat2.uv, ...BOXES[2].hat2.size).bottom));
@@ -382,6 +388,21 @@ function overlapAssert(d) {
 const n1 = overlapAssert(1);
 const n2 = overlapAssert(2);
 
+/* ---------- 自验 ⑤: 整面段行数 = rect 高（层段 / 越出口径段豁免） ---------- */
+for (const buf of [files.f1, files.f2, files.fg]) {
+  for (const line of buf) {
+    const m = line.match(/^== .+?  \((\d+) 行 x \d+ 列\)/);
+    const rm = line.match(/rect=\[(\d+),(\d+),(\d+),(\d+)\]/);
+    if (!m || !rm) continue;
+    const rows = parseInt(m[1], 10); const rectH = parseInt(rm[4], 10);
+    const isLayer = /层\s*$/.test(line.split('——')[0]) || /叠放/.test(line);
+    const isOverflow = /越出/.test(line);
+    if (!isLayer && !isOverflow && rows !== rectH) {
+      throw new Error('整面段行数 ≠ rect 高: ' + line.slice(0, 60) + ' (行数 ' + rows + ' vs rect 高 ' + rectH + ')');
+    }
+  }
+}
+
 /* ---------- 自验 ③: 与仓内 maps.txt 的 FINAL 段逐字节比对（同源防漂） ---------- */
 const ref = fs.readFileSync(path.join(PROTO, 'out', 'maps.txt'), 'utf8').split(/\r?\n/);
 function refSeg(title) {
@@ -428,7 +449,8 @@ const SRC = {
   U: '参考照(帽)', u: '派生(帽影)', w: '派生(帽亮)', p: '参考照(帽面白纹)',
   F: '参考照(镜框)', f: '派生(框影)', D: '参考照(镜片)', G: '参考照(镜片微光/象耳, 一色两用)',
   T: '现状衫(做法 B)', t: '现状衫影', y: '派生(罗纹亮)',
-  O: '—(remap→T, 定稿不消费)', P: '现状裤(做法 B)', d: '现状裤影', q: '现状裤亮(缝线/磨白)',
+  O: '象身米白印图底(米白 = 参考照卫衣色移作印图; 由原型耳填充 A remap→O 而来——原型卫衣底色 O 已 remap→T = 蓝衫, 勿与衫影派生档 o 混读)',
+  Q: '大象轮廓 / 肩扣 / 象眼(深灰派生, 表 PD-PAL 大象行「轮廓 / 扣 [78,76,74]」)', P: '现状裤(做法 B)', d: '现状裤影', q: '现状裤亮(缝线/磨白)',
   E: '现状(鞋)', e: '现状(鞋影)', m: '现状(鞋底灰)',
   B: '现状(背包)', b: '现状(背包影)', c: '现状(背包亮)', W: '现状(背包扣; A5 反光态复用)',
   R: '现状(背带)', r: '现状(背带影)', M: '现状派生(嘴)', K: '现状派生(红晕)',
@@ -463,7 +485,9 @@ md.push('## 2. 表 PD-PAL 有定义但定稿字符画未消费（留档说明，
     '| w | ' + PAL.w.join(',') + ' | 帽亮（表 PD-PAL 派生档）——定稿帽面只有 U/u/p 三色, w 备用未消费 |',
     '| f | ' + PAL.f.join(',') + ' | 墨镜框影——定稿墨镜只有 F/D/G, f 备用未消费 |',
     '| X · N | ' + PAL.X.join(',') + ' · ' + PAL.N.join(',') + ' | 眼白/瞳——仅附录 C 备选造型(PO 未选, 不做) |',
-    '| o · k · A | ' + PAL.o.join(',') + ' 等 | 原型照片配色(米白卫衣/褶/耳填充)——做法 B remap 后分别→ t / y / O, 定稿不消费 |',
+    '| o | ' + PAL.o.join(',') + ' | 衫影派生档(米白卫衣的影)→remap 为 t(蓝衫影 [58,108,176]), 定稿消费的是 t; o 字面不消费——勿与象身米白 O(236,232,224) 混读 |',
+    '| k | ' + PAL.k.join(',') + ' | 米白卫衣褶皱派生档→remap 为 y(罗纹亮), 定稿消费的是 y; k 字面不消费 |',
+    '| A | ' + PAL.A.join(',') + ' | 原型耳填充(灰)→remap 为 O(象身米白印图底 [236,232,224]), 定稿以 O 消费; 字面 A 不消费 |',
     '| J · j · z(原型) | ' + PAL.J.join(',') + ' 等 | 原型浅蓝牛仔——做法 B remap 后→ P / d / q(注意: 原型小写 z=磨白 与本交付翼字母 z 无冲突: remap 后原型 z 已不出现) |',
     '| Y · V | ' + PAL.Y.join(',') + ' · ' + PAL.V.join(',') + ' | 原型明线/象眼白——定稿 remap 后不消费 |', '');
 md.push('## 3. 原型 PAL v2 全表（对照基线, 与 d5-proto/out/maps.txt「PAL v2」段同源）', '', '```');
@@ -472,4 +496,4 @@ md.push('```', '');
 fs.writeFileSync(path.join(HERE, 'palette.md'), md.join('\n'), 'utf8');
 
 console.log('ok: maps-1x.txt(' + files.f1.length + ' 行) · maps-2x.txt(' + files.f2.length + ' 行) · maps-glider-2x.txt(' + files.fg.length + ' 行) · palette.md');
-console.log('自验: 帽纹公式=原型 web() ✔ · 不重叠断言 1x ' + n1 + ' 面 / 2x ' + n2 + ' 面 ✔ · 与 maps.txt FINAL 段逐字节一致 ✔');
+console.log('自验: 帽纹公式=原型 web() ✔ · 不重叠断言 1x ' + n1 + ' 面 / 2x ' + n2 + ' 面 ✔ · 与 maps.txt FINAL 段逐字节一致 ✔ · 整面段行数=rect 高 ✔');
