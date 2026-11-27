@@ -1,0 +1,706 @@
+######## D5 1x 定稿字符画 · SK-1 底稿 + MD-1 立体件回退档（画布 128²） ########
+# 口径: 衣服全蓝(做法 B) + 帽面白色细线纹 1x 档稀疏白点 ((x+y) mod 5 = 0) + 深色鞋 + 背包留。
+# 1 个字母 = 1 模型像素 = 1 纹素; 色值见 palette.md(= 定稿表 PD-PAL + 翼五色新字母)。
+# 噪点(3~4%)与顶/底面压暗不逐像素列出(沿现状画法, 同附录 A 体例)。node gen-maps.js 可重出。
+
+== 1x head.front  (8 行 x 8 列)  —— 附录 A「头正面」原样 · uv[0,0] front=[8,8,8,8]
+UUUUUUUU
+uuuuuuuu
+HHHHHHHH
+HSSSSSSH
+FDDFFDDF
+sDDssDDs
+sKSMMSKs
+sSSSSSSs
+
+== 1x head.left  (8 行 x 8 列)  —— 附录 A「头左面」原样 · left=[0,8,8,8]
+UUUUUUUU
+uuuuuuuu
+HHHHHHHH
+iHHHHHHH
+FhHHHHHh
+SsHHHHHh
+SSSSSSSS
+sSSSSSSs
+
+== 1x head.right  (8 行 x 8 列)  —— 补缺: 附录 A 注「右侧取镜像」, 此处逐行落定 · right=[16,8,8,8]
+UUUUUUUU
+uuuuuuuu
+HHHHHHHH
+HHHHHHHi
+hHHHHHhF
+hHHHHHsS
+SSSSSSSS
+sSSSSSSs
+
+== 1x head.back  (8 行 x 8 列)  —— 附录 A「头后面」原样 · back=[24,8,8,8]
+UUUUUUUU
+uuuuuuuu
+HHHHHHHH
+HHiHHHHH
+hHHHHHHh
+hHHHHHHh
+SsSSSSsS
+sSSSSSSs
+
+== 1x head.top  (8 行 x 8 列)  —— 补缺: 附录 A 未列; paint=发色噪底(顶面压暗口径同现状, 不另 mul)。被帽冠罩住仍涂满(F18②) · top=[8,0,8,8]
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+HHHHHHHH
+
+== 1x head.bottom  (8 行 x 8 列)  —— 补缺: 附录 A 未列; paint=肤噪底 ×0.8 压暗(现状口径) · bottom=[16,0,8,8]
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+SSSSSSSS
+
+== 1x root.front  (12 行 x 8 列)  —— 附录 A「身正面」原样 · uv[16,16] front=[20,20,8,12]
+TtSSSStT
+TTTTTtQT
+TTTTTttT
+TTTTTTTT
+.QQQQQ.T
+QOGGOOQT
+QOGGOQQT
+QOOOOQ.T
+.Q.Q.Q.T
+TTTTTTTT
+TTTTTTTT
+yyyyyyyy
+
+== 1x root.back  (12 行 x 8 列)  —— 附录 A「身背面」原样 · back=[28,20,8,12]
+RRRRRRRR
+RTTTTTTR
+RTTTTTTR
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+yyyyyyyy
+
+== 1x root.left  (12 行 x 4 列)  —— 附录 A「身侧面」原样 · left=[16,20,4,12]（paint 左右两 facing 共用同份）
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+yyyy
+
+== 1x root.right  (12 行 x 4 列)  —— 附录 A「身侧面」原样(与 left 同份不镜像) · right=[24,20,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+yyyy
+
+== 1x root.top  (8 行 x 8 列)  —— 补缺: paint=卫衣噪底 · top=[20,16,8,4]
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+
+== 1x root.bottom  (8 行 x 8 列)  —— 补缺: paint=裤噪底 ×0.85 压暗(现状口径) · bottom=[28,16,8,4]
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+PPPPPPPP
+
+== 1x armR.front  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[44,20,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armR.back  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[52,20,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armR.left  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[40,20,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armR.right  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[48,20,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armR.top  (4 行 x 4 列)  —— 补缺: paint=袖色噪底 · rect=[44,16,4,4]
+TTTT
+TTTT
+TTTT
+TTTT
+
+== 1x armR.bottom  (4 行 x 4 列)  —— 补缺: paint=肤噪底 ×0.85(现状口径) · rect=[48,16,4,4]
+SSSS
+SSSS
+SSSS
+SSSS
+
+== 1x armL.front  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[36,52,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armL.back  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[44,52,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armL.left  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[32,52,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armL.right  (12 行 x 4 列)  —— 附录 A「臂」原样(paint 四向共用同份, 左右臂不镜像) · rect=[40,52,4,12]
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+TTTT
+tttt
+LSSs
+SSSs
+ssss
+
+== 1x armL.top  (4 行 x 4 列)  —— 补缺: paint=袖色噪底 · rect=[36,48,4,4]
+TTTT
+TTTT
+TTTT
+TTTT
+
+== 1x armL.bottom  (4 行 x 4 列)  —— 补缺: paint=肤噪底 ×0.85(现状口径) · rect=[40,48,4,4]
+SSSS
+SSSS
+SSSS
+SSSS
+
+== 1x legR.front  (12 行 x 4 列)  —— 附录 A「腿前面」原样: 缝线/磨白靠外侧 · rect=[4,20,4,12]
+PPPd
+PPPd
+PqPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+dddd
+EEEe
+mEEe
+mmmm
+
+== 1x legR.back  (12 行 x 4 列)  —— 附录 A「腿后面」原样: rect=[12,20,4,12]
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+EEEe
+EEEe
+mmmm
+
+== 1x legR.left  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 侧袋靠外侧 · rect=[0,20,4,12]
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+mEEe
+EEEe
+mmmm
+
+== 1x legR.right  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 与 left 同份 · rect=[8,20,4,12]
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+PPPd
+mEEe
+EEEe
+mmmm
+
+== 1x legR.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · rect=[4,16,4,4]
+PPPP
+PPPP
+PPPP
+PPPP
+
+== 1x legR.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · rect=[8,16,4,4]
+eeee
+eeee
+eeee
+eeee
+
+== 1x legL.front  (12 行 x 4 列)  —— 补缺(镜像): 缝线/磨白靠外侧 · rect=[20,52,4,12]
+dPPP
+dPPP
+dPqP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dddd
+eEEE
+eEEm
+mmmm
+
+== 1x legL.back  (12 行 x 4 列)  —— 补缺(镜像): rect=[28,52,4,12]
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+eEEE
+eEEE
+mmmm
+
+== 1x legL.left  (12 行 x 4 列)  —— 补缺(镜像): 侧袋靠外侧 · rect=[16,52,4,12]
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+eEEm
+eEEE
+mmmm
+
+== 1x legL.right  (12 行 x 4 列)  —— 补缺(镜像): 与 left 同份 · rect=[24,52,4,12]
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+dPPP
+eEEm
+eEEE
+mmmm
+
+== 1x legL.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · rect=[20,48,4,4]
+PPPP
+PPPP
+PPPP
+PPPP
+
+== 1x legL.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · rect=[24,48,4,4]
+eeee
+eeee
+eeee
+eeee
+
+== 1x hat.front  (3 行 x 10 列)  —— 附录 A「帽冠侧面」原样 · rect=[74,10,10,3]
+pUUUUpUUUU
+UUUUpUUUUp
+uuuuuuuuuu
+
+== 1x hat.back  (3 行 x 10 列)  —— 附录 A「帽冠侧面」原样 · rect=[94,10,10,3]
+pUUUUpUUUU
+UUUUpUUUUp
+uuuuuuuuuu
+
+== 1x hat.left  (3 行 x 10 列)  —— 附录 A「帽冠侧面」原样 · rect=[64,10,10,3]
+pUUUUpUUUU
+UUUUpUUUUp
+uuuuuuuuuu
+
+== 1x hat.right  (3 行 x 10 列)  —— 附录 A「帽冠侧面」原样 · rect=[84,10,10,3]
+pUUUUpUUUU
+UUUUpUUUUp
+uuuuuuuuuu
+
+== 1x hat.top  (10 行 x 10 列)  —— 附录 A「帽冠顶面」原样 · 1× 白点规则 (x+y) mod 5 = 0 · rect=[74,0,10,10]
+pUUUUpUUUU
+UUUUpUUUUp
+UUUpUUUUpU
+UUpUUUUpUU
+UpUUUUpUUU
+pUUUUpUUUU
+UUUUpUUUUp
+UUUpUUUUpU
+UUpUUUUpUU
+UpUUUUpUUU
+
+== 1x hat.bottom  (10 行 x 10 列)  —— 补缺: paint=帽影实涂(fill u) · rect=[84,0,10,10]
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+uuuuuuuuuu
+
+== 1x hat2.front  (1 行 x 12 列)  —— 附录 A「帽檐环侧面」原样(1 行白纹; 1× 檐厚 1 纹素画不下帽影行) · rect=[76,28,12,1]
+pUUUUpUUUUpU
+
+== 1x hat2.back  (1 行 x 12 列)  —— 附录 A「帽檐环侧面」原样(1 行白纹; 1× 檐厚 1 纹素画不下帽影行) · rect=[100,28,12,1]
+pUUUUpUUUUpU
+
+== 1x hat2.left  (1 行 x 12 列)  —— 附录 A「帽檐环侧面」原样(1 行白纹; 1× 檐厚 1 纹素画不下帽影行) · rect=[64,28,12,1]
+pUUUUpUUUUpU
+
+== 1x hat2.right  (1 行 x 12 列)  —— 附录 A「帽檐环侧面」原样(1 行白纹; 1× 檐厚 1 纹素画不下帽影行) · rect=[88,28,12,1]
+pUUUUpUUUUpU
+
+== 1x hat2.top  (12 行 x 12 列)  —— 补缺: 附录 A 仅文字规则「(x+y) mod 5」, 此处逐行 · rect=[76,16,12,12]
+pUUUUpUUUUpU
+UUUUpUUUUpUU
+UUUpUUUUpUUU
+UUpUUUUpUUUU
+UpUUUUpUUUUp
+pUUUUpUUUUpU
+UUUUpUUUUpUU
+UUUpUUUUpUUU
+UUpUUUUpUUUU
+UpUUUUpUUUUp
+pUUUUpUUUUpU
+UUUUpUUUUpUU
+
+== 1x hat2.bottom  (12 行 x 12 列)  —— 补缺: paint=帽影实涂(fill u; §4.1「从下方看底面是帽影色」) · rect=[88,16,12,12]
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+uuuuuuuuuuuu
+
+== 1x pack.back  (8 行 x 6 列)  —— 附录 A「背包背面」原样 5 列纹样 + 补缺第 6 列噪底 B(§9.3 基线背面 6×8; paint 先铺 B 噪底) · back=[12,67,6,8]
+cBBBBB
+BBBBbb
+bbbbbb
+BBBBbb
+BWBBWb
+BBBBbb
+BBBBbb
+bbbbbb
+
+== 1x pack.front  (8 行 x 6 列)  —— 补缺: 附录 A 未单列身前 facing(被躯干遮挡); paint=同侧面纹样 + 噪底补满 · front=[3,67,6,8]
+BBbBBB
+BBbBBB
+bbbBBB
+BBbBBB
+BWbBBB
+BBbBBB
+BBbBBB
+bbbBBB
+
+== 1x pack.left  (8 行 x 3 列)  —— 附录 A「背包侧面」原样 · rect=[0,67,3,8]
+BBb
+BBb
+bbb
+BBb
+BWb
+BBb
+BBb
+bbb
+
+== 1x pack.right  (8 行 x 3 列)  —— 附录 A「背包侧面」原样(与 left 同份) · rect=[9,67,3,8]
+BBb
+BBb
+bbb
+BBb
+BWb
+BBb
+BBb
+bbb
+
+== 1x pack.top  (3 行 x 6 列)  —— 附录 A「背包顶面」原样 5 列 + 补缺第 6 列噪底 B(基线顶 6×3) · rect=[3,64,6,3]
+cBBBBB
+cBBBBb
+BBBBbb
+
+== 1x pack.bottom  (3 行 x 6 列)  —— 补缺: paint=背包影实涂(fill b) · rect=[9,64,6,3]
+bbbbbb
+bbbbbb
+bbbbbb
+
+== 1x wingL(骨杆).front  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[69,69,1,12]
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+
+== 1x wingL(骨杆).back  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[71,69,1,12]
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+
+== 1x wingL(骨杆).left  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[68,69,1,12]
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+
+== 1x wingL(骨杆).right  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[70,69,1,12]
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+
+== 1x wingL(骨杆).top  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[69,68,1,1]
+g
+
+== 1x wingL(骨杆).bottom  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[70,68,1,1]
+g
+
+== 1x wingL2(膜).front  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[86,78,1,12]
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+
+== 1x wingL2(膜).back  (12 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[97,78,1,12]
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+v
+
+== 1x wingL2(膜).left  (12 行 x 10 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[76,78,10,12]
+gnvvvvvvzv
+gnggvvvvzv
+gngggggvzv
+gnvggvvggv
+gnvgvgvvzv
+gnvgvgvvzv
+gnvvgvgvzv
+gnvvgvvgzv
+gnvvgvvvzv
+gnvvgvvvzv
+gnvvvgvvzv
+gnvvvgvvzv
+
+== 1x wingL2(膜).right  (12 行 x 10 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[87,78,10,12]
+vzvvvvvvng
+vzvvvvggng
+vzvgggggng
+vggvvggvng
+vzvvgvgvng
+vzvvgvgvng
+vzvgvgvvng
+vzgvvgvvng
+vzvvvgvvng
+vzvvvgvvng
+vzvvgvvvng
+vzvvgvvvng
+
+== 1x wingL2(膜).top  (10 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[86,68,1,10]
+g
+n
+v
+v
+v
+v
+v
+v
+v
+z
+
+== 1x wingL2(膜).bottom  (10 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[87,68,1,10]
+g
+n
+v
+v
+v
+v
+v
+v
+v
+z
+
+== 1x wingL3(翼尖粒).front  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[69,87,1,1]
+l
+
+== 1x wingL3(翼尖粒).back  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[71,87,1,1]
+l
+
+== 1x wingL3(翼尖粒).left  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[68,87,1,1]
+l
+
+== 1x wingL3(翼尖粒).right  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[70,87,1,1]
+l
+
+== 1x wingL3(翼尖粒).top  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[69,86,1,1]
+l
+
+== 1x wingL3(翼尖粒).bottom  (1 行 x 1 列)  —— 现状 player.js 翼画法 vm 重放(结构层; 噪点不列) · 1× 回退档翼维持现状区不重排 · rect=[70,86,1,1]
+l
