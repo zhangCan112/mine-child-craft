@@ -637,6 +637,77 @@ test('W1c-03 新区草丛与花分带(320²): 草丛比值贴槽(I7); 花成分�
       ' vs 期望 ' + nearWant.toFixed(1) + '(±25%)');
 });
 
+/* ============ W4-02 补缺(Q18 自动化 + 拆解 §3.3 W4-02「补缺」): 对表卡, 产线零改动 ============ */
+
+test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在核区 ±20% 内(320²/480², ' +
+    'SceneKit.tree 拦账口径)', () => {
+  /* 口径(W4-02 取数 2026-11-28): 橡树落位 = SceneKit.tree 调用(视觉件不进体素——
+     体素原木列统计恒 0 不可用, 取数实证); 核区密度 = 核区树账 / 核矩形面积
+     (96×104 加 o), 近圈密度 = 新区近圈树账 / 近圈面积(非核非带, d<=nearW)。
+     两档核区树账同 37(清单域 = 160 基准内容坐标), 近账同 62(掷点散列吃内容
+     坐标, 槽同值) → 比值 0.990, 两档一致。判据窗 [0.8, 1.2](W1-3 WA-14)。 */
+  const probe = (size) => {
+    const w = mkSizedWorld({size});
+    /* 建场前包装 SceneKit.tree 记账(vm 域独立, 包装不跨域) */
+    w.run('(typeof globalThis.__treeLog === "undefined") && (globalThis.__treeLog = []);' +
+      ' if (!SceneKit.__w402) { const rt = SceneKit.tree.bind(SceneKit);' +
+      ' SceneKit.tree = function(x, y, z) { globalThis.__treeLog.push([x, z]);' +
+      ' return rt(x, y, z); }; SceneKit.__w402 = true; }');
+    w.build('home');
+    const o = w.run('ADV_O');
+    const nearW = w.run('ADV_NEWLAND').nearW;
+    const rects = JSON.parse(w.run('JSON.stringify({n: ADV_EDGE_GEOM.north.rect,' +
+      ' s: ADV_EDGE_GEOM.south.rect, we: ADV_EDGE_GEOM.west.rect, e: ADV_EDGE_GEOM.east.rect})'));
+    const log = JSON.parse(w.run('JSON.stringify(globalThis.__treeLog)'));
+    const coreX1 = 32 + o.x; const coreX2 = 128 + o.x; const coreZ1 = 24 + o.z; const coreZ2 = 128 + o.z;
+    const inBand = (x, z) => (z <= rects.n.z2 || z >= rects.s.z1 || x <= rects.we.x2 || x >= rects.e.x1);
+    const W = w.run('WORLD_W'); const D = w.run('WORLD_D');
+    let nearArea = 0;
+    for (let x = 40; x < W - 40; x++) {
+      for (let z = 40; z < D - 40; z++) {
+        if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) continue;
+        if (inBand(x, z)) continue;
+        const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
+            Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
+        if (d <= nearW) nearArea++;
+      }
+    }
+    let coreN = 0; let nearN = 0;
+    for (const p of log) {
+      const x = Math.floor(p[0]); const z = Math.floor(p[1]);
+      if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) {
+        coreN++; continue;
+      }
+      if (inBand(x, z)) continue;
+      const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
+          Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
+      if (d <= nearW) nearN++;
+    }
+    const coreD = coreN / ((coreX2 - coreX1) * (coreZ2 - coreZ1));
+    return {coreN: coreN, nearN: nearN, nearArea: nearArea, ratio: coreD ? nearN / nearArea / coreD : 0};
+  };
+  for (const size of [320, 480]) {
+    const r = probe(size);
+    assert.ok(r.coreN > 0 && r.nearN > 0,
+        size + '² 核区/近圈橡树账非空(核 ' + r.coreN + ' 近 ' + r.nearN + ')');
+    assert.ok(r.ratio >= 0.8 && r.ratio <= 1.2,
+        size + '² 近圈橡树密度/核区密度 ' + r.ratio.toFixed(3) + ' 在核区 ±20% 内(WA-14; ' +
+        '近账 ' + r.nearN + '/' + r.nearArea + ' 核账 ' + r.coreN + ')');
+  }
+});
+
+test('W4-02 补缺: 480² 三扇回程门派生逐值(镜像 W1c-05 320² 形态; 重锚规则 = 离边距离不变、' +
+    '沿边方向随内容平移 §2.2.2)', () => {
+  const w = mkSizedWorld({size: 480});
+  const G = JSON.parse(w.run('JSON.stringify(ADV_EDGE_GEOM.expeditionGates)'));
+  assert.deepStrictEqual(G.desert, {px: 218, pz: 3, face: 'north'},
+      '沙漠回程门(北缘): px = 58 + o480(218), 离边 pz=3 不变');
+  assert.deepStrictEqual(G.snow, {px: 218, pz: 475, face: 'south'},
+      '雪原回程门(南缘): pz = 155 + (480−160)(475), 离南缘 3 格不变——480² 派生此前无直接断言(拆解 §3.3 W4-02 补缺点)');
+  assert.deepStrictEqual(G.swamp, {px: 474, pz: 230, face: 'east'},
+      '沼泽回程门(东缘): x = 154 + (480−160)(474), 沿边 z = 70 + o(230)');
+});
+
 test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 处归零 / 门洞走廊归零 / core 与带内恒零 + 地表坡度 ≤1 行为锁', () => {
   const big = mkSizedWorld({size: 320});
   const rim = (x, z) => big.run('advNewlandRim(' + x + ',' + z + ')'); /* 实现前 ReferenceError */
