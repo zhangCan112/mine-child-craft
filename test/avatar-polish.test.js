@@ -675,6 +675,24 @@ test('张望回正: 转动视角/起步都立即回正 — 回正同帧头俯仰
   });
 });
 
+test('帽骨随张望偏航(组合裁决线): head.rotation.y 有偏移时 hat.rotation.y 同值跟随 回正同归零', () => {
+  withStubs(() => {
+    const {Avatar, state, bone, puppet} = loadAvatar();
+    /* 前置: 组合态档案有 hat 帽件骨(tw9 D5 立体件) */
+    assert.ok(puppet().bones.hat, '前置: 玩家傀儡应有 hat 帽件骨(tw9 D5 立体件)');
+    /* 先张望起来 */
+    advance(Avatar, state, 8, 0.05);
+    assert.notStrictEqual(bone('head').rotation.y, 0, '前置: 已在张望');
+    assert.strictEqual(bone('hat').rotation.y, bone('head').rotation.y,
+        '张望偏航时帽骨 rotation.y 跟随头(帽刚接于头, 随头全旋转系防盒间错位)');
+    /* 转视角回正: 帽同帧归零无残留 */
+    state.yaw += 0.6;
+    step(Avatar, state, 0.016);
+    assert.strictEqual(bone('head').rotation.y, 0, '前置: 回正');
+    assert.strictEqual(bone('hat').rotation.y, 0, '回正同帧帽骨偏航归零(无残留)');
+  });
+});
+
 /* ============ §9.3 A5 镜片反光(代眨眼) + WA-9/PD-A4 快照隔离 ============ */
 
 test('镜片反光: 形象层持私有快照材质 — 皮肤网格换私有材质 kit 共享材质/缓冲原样', () => {
