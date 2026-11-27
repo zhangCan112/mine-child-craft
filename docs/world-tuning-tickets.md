@@ -842,6 +842,11 @@ PO 拍板存档走 **A 迁移**：探险与建造旧档都保住，不作废、�
 - [ ] 手玩：用真实旧档的**副本**在拍板档下进入，小屋、农田、孩子搭的东西都在、都到得了（硬验收 H1 的抽检面）。
 - [ ] ADR 落册 + README ADR 行；`npm test` 全绿 + `npm run lint` 零错误。
 
+### 逐键盘点（T-W3 要求 1，2026-11-26 实读 `3beb8f0`；architect 拟稿，需求线 2026-11-26 追认，工程线代贴）
+
+> **逐键盘点（T-W3 要求 1，2026-11-26 实读 `3beb8f0`）**
+> 探险档 `adventure_world_save` 十五键——**带坐标、迁（8）**：`edits`（键 "x,y,z"，三代档形含史前顶层 `netherEdits`）· `pos` · `furnaces`（键）· `campfires`（键）· `denPos` · `denMobs`（x/z 与家锚 hx/hz）· `golems`（x/z）· `oreRegen`（键 "场景:x,y,z"）；**不带坐标、不迁（7）**：`map` · `hp` · `den` · `armor` · `dayTime`，以及索引型的 `livestock` · `pumpkinRegen`（`den.deadGuards` 同属索引型；三者的前提是被索引清单跨档同长同序）。建造档 `build_world_save`——`edits` 分桶迁，`scene` 不迁。平移规则（spec §2.5 规则①，K＝1）：x、z 加 Δ＝o（当前尺寸档）− o（档内记录的尺寸档），y 与所有值不动；无记录的史前档 o 记 0，首迁即「旧坐标 + o」。门位不进存档，结论沿用。
+
 ### 源码挂靠点
 
 js/modes/adventure.js（探险档 payload 与 encode / decode / clean，行号见 spec §12）· js/modes/build.js（建造档与两个

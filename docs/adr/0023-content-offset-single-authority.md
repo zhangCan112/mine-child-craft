@@ -26,3 +26,5 @@ T-W1 把边缘几何从写死 160 坐标解成随世界尺寸派生(尺寸旋钮
 - **新带建场件/判据的书写纪律**: 深度轴写 d(离外缘格数)、沿边轴写内容坐标、散列吃内容坐标; 违规即被同源 grep/变异测试网拦截(T-W1 验收口径)。
 - **不可逆性论证**: T-W3 迁移按此规则发布后, 改「离边距离恒定」「沿边位置 = 内容坐标 + o」「散列自变量是内容坐标」任一条, 都会让已迁移的档二次错位; T-W2b/T-W2c 的 demo 锚点建在其上, 反转 = 锚点全迁。规则文本可改, 改的是已发布迁移档的对齐前提, 满足「不可逆」立档判据(对照 docs/world-tuning-spec.md §4.6 #4 的不立反例——可逐项回退的玩家数值裁定)。
 - **交叉指针**: js/adventure-core.js advContentOffset(o 单一权威)/ADV_EDGE_BASE(两轴口径)/advEdgeGeom(派生消费) · js/scene-kit.js 树家族 org 参数(散列吃内容坐标的执行面) · .scratch/world-tuning-eng/arch-tw1-tw1c.md §7 X1(决策原文)/§2·§9(T-W3 约束 C1) · docs/world-tuning-spec.md §4.6 #1(边缘几何权威本体不立的裁定)/§2.5(迁移规则与二次错位论证) · docs/adr/0022-expansion-tradeoff-principles.md(取舍原则先例) · GLOSSARY『边缘几何权威』词条(链路速查)。
+
+订正（2026-11-26，随 ADR 0026 落笔）：Consequences 第一条「存档永远只存世界尺寸与内容坐标……老档零迁移」只对生成物成立（带 / 边缘几何 / 建场件换档重锚）；存档坐标键记的是世界坐标，换档须迁移，见 docs/adr/0026-save-migration-strategy-a.md。「只存世界尺寸」自 0026 起落实为档内 `layout {w, d}`。
