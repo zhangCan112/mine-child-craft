@@ -2,9 +2,8 @@
 /* ============================================================
    造型档案 · 玩家 (player) — 引擎层 (术语见 GLOSSARY「造型档案」)
    ------------------------------------------------------------
-   D5 定稿身份件(world-tuning-player-detail-visual-spec v1.0 §4.0):
-   蓝渔夫帽·圆框墨镜·蓝卫衣(大象印图/肩扣/罗纹)·深色短发·长裤
-   深色鞋·红背包——逐面字符画照素材包
+   D5 定稿身份件(world-tuning-player-detail-visual-spec v1.0 表 PD-ID,
+   §4.0; 元素清单以表为准)——逐面字符画照素材包
    .scratch/world-tuning/asset-artist/d5-skin/maps-1x.txt(1× 回退档),
    色值=palette.md 36 字母表; 噪底先铺再画元素, 顶/底面压暗沿现状。
    立体件三盒(spec §4.1, MD-1): 帽骨 hat 两盒(帽冠+帽檐环, 同骨整件
@@ -102,11 +101,11 @@ MobLookKit.declare('player', {
     ], 'H');
     g.noise(R.head.top, PAL.H, 0.04); /* 顶=发色噪底, 被帽冠罩住仍涂满(F18②) */
     g.noise(R.head.bottom, PAL.S, 0.04); g.mul(R.head.bottom, 0.8); /* 底=肤影 */
-    /* —— 身: 领口/肩襟肩扣(画面左=高列号)/大象印图 7×5(垂鼻照素材包
-       col0 侧, 左右锚挂 design-sync)/背带/下摆罗纹(§4.0·§4.2) —— */
+    /* —— 身: 领口/肩襟肩扣(画面左=高列号)/大象印图 7×5(垂鼻 v1.0.1 转正:
+       竖笔落画面左高列号端 col5–6, col0 留 2 行短笔尾)/背带/下摆罗纹(§4.0·§4.2) —— */
     paintArt(R.root.front, [
       'TtSSSStT', 'TTTTTtQT', 'TTTTTttT', 'TTTTTTTT', '.QQQQQ.T',
-      'QOGGOOQT', 'QOGGOQQT', 'QOOOOQ.T', '.Q.Q.Q.T', 'TTTTTTTT',
+      'QOGGOOQT', 'QOGGOQQT', '.OOOOQQT', '.Q.Q.Q.T', 'TTTTTTTT',
       'TTTTTTTT', 'yyyyyyyy',
     ], 'T', 0.05);
     paintArt(R.root.back, [
