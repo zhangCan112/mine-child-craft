@@ -249,6 +249,61 @@ test('爆炸: 球形破坏随距离衰减, 按方块 id 分桶计数, 半径外�
   assert.deepStrictEqual(r2, r1, '同输入两次爆炸结果一致(衰减用确定性哈希)');
 });
 
+/* ============ T-W12 ⑤ 炮弹衰减曲线(world-tuning 缺陷修复票) ============
+   爆炸边缘渐稀判据 hashRand > 1-(d/r)*0.55 按 [0,1) 随机域写, 而 hashRand
+   截断 [0, 0.5) — d/r ≤ 0.909 时阈值 ≥0.5 恒假(恒毁), 仅最外薄壳
+   (0.909, 1] 有 <10% 跳过: 衰减曲线残废成「全毁+外皮薄缺口」。
+   修后应然(按实域重标定, 实域铺满设计假想 [0,1)): 毁率随距离线性降到
+   边缘 ~55% 跳过(设计曲线毁率 = 0.55·d/r)。确定性坐标哈希 → 全场数值
+   确定, 断言取设计曲线 ±10pp 窗口。修前必红(红因=断言红)。 */
+test('T-W12 ⑤ 爆炸衰减: 中外圈毁率随距离下降(现状恒毁)', () => {
+  const t = loadTank();
+  const R = 6; const CX = 64; const CY = 12; const CZ = 54;
+  // 满石实心球: 判据考察的是「被毁比例随距离」, 与靶材质无关
+  for (let x = CX-R; x <= CX+R; x++) {
+    for (let y = CY-R; y <= CY+R; y++) {
+      for (let z = CZ-R; z <= CZ+R; z++) {
+        if (Math.sqrt((x-CX)**2 + (y-CY)**2 + (z-CZ)**2) <= R) {
+          t.setBlockRaw(x, y, z, 3);
+        }
+      }
+    }
+  }
+  const r = t.TankCore.explode(CX, CY, CZ, t.setBlockRaw, null, {shellR: R});
+  // 分带统计: 每个被毁格按其 d/r 归带(爆心整格 (CX,CY,CZ) 同式口径)
+  let inner = 0; let mid = 0; let outer = 0; let midTotal = 0; let outerTotal = 0;
+  for (let x = CX-R; x <= CX+R; x++) {
+    for (let y = CY-R; y <= CY+R; y++) {
+      for (let z = CZ-R; z <= CZ+R; z++) {
+        const d = Math.sqrt((x-CX)**2 + (y-CY)**2 + (z-CZ)**2);
+        if (d > R || d <= 0.5) continue; // 爆心必毁带不进统计
+        const q = d / R;
+        const destroyed = t.getBlock(x, y, z) === 0;
+        if (q <= 0.6) {
+          inner += destroyed ? 1 : 0;
+        } else if (q <= 0.9) {
+          midTotal++;
+          if (destroyed) mid++;
+        } else {
+          outerTotal++;
+          if (destroyed) outer++;
+        }
+      }
+    }
+  }
+  assert.ok(inner > 0, '内圈仍有破坏(总毁数 ' + r.removed + ')');
+  const midRate = mid / midTotal; const outerRate = outer / outerTotal;
+  assert.ok(midRate < 0.75,
+      '中圈带(0.6, 0.9] 毁率应显著低于恒毁(设计 ~55%): 实测 ' +
+      (midRate*100).toFixed(1) + '% — T-W12 ⑤ 现状阈值域截断恒毁');
+  assert.ok(outerRate < 0.75 && outerRate > 0.25,
+      '外圈带(0.9, 1] 毁率应落在设计曲线附近(设计 ~50%): 实测 ' +
+      (outerRate*100).toFixed(1) + '% — 现状 90~100% 恒毁');
+  assert.ok(midRate > outerRate - 0.15,
+      '衰减方向: 中圈毁率不显著低于外圈(曲线单调近线性)');
+});
+
+
 /* ============ 三期: 坦克型号差异(spec 逐键回落 TANK 基线) ============ */
 
 test('TANK_MODELS 注册表: 六款齐备, perf/muzzle/shell 三表齐(键名与 TANK 对齐)', () => {
