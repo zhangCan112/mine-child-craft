@@ -53,7 +53,9 @@
      avatar 的 Avatar 与 input 的 Input(mkHeldSync 的同步面, 均经
      typeof 守卫: 精简装载的 Node 单测可缺装, 静默跳过) ·
      world 的 editBlock/getBlock/camera 与 voxel 的 collidesAtPlayer/
-     raycastVoxel · camera-rig 的 CameraRig · config 的 PLAYER ·
+     raycastVoxel(spawn 收尾另触发 world 的 reorderFillQueue 铺满队列
+     重排恰一次, T-W13 脚下圈先行; typeof 守卫: 精简装载可缺 world.js,
+     静默跳过 — hintForSlot/SpeechKit 同款先例) · camera-rig 的 CameraRig · config 的 PLAYER ·
      effects 的 showToast(editHit 底层守卫话术, 经 typeof 守卫)——
      editHit/mkHoldMine 两件(2026-10-26 建造/竞技场镜像收编)全部
      交互期调用, 精简装载的 Node 单测不触发即不依赖 ·
@@ -84,6 +86,11 @@ function kitSpawn(x, y, z, o) {
   pitch = o.pitch || 0;
   onGround = false;
   mkLastSpawn = {x, y, z, yaw: o.yaw || 0, pitch: o.pitch || 0};
+  /* T-W13 脚下圈先行: 出生/传送是 pos 的唯一写面(不变量 I12), 铺满队列量距
+     中心随 pos 走 — 收尾触发未派发队列按新位重排恰一次(探险 advTeleport
+     不另接, 本处已盖)。
+     typeof 守卫: 精简装载可缺 world.js, 静默跳过(hintForSlot/SpeechKit 同款)。 */
+  typeof reorderFillQueue === 'function' && reorderFillQueue();
 }
 
 /* "注视"方块名 — arena/build 两处重复的查询 */
