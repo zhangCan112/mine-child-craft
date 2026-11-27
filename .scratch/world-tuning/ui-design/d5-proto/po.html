@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  D5 · 「人物加细」候选对照 —— 给 PO 看的一页图（设计工具 · 非交付物）
+  ------------------------------------------------------------
+  双击打开即可。全部图由本目录的原型页按游戏里的真实机位、iPad 五代的
+  像素密度 1:1 渲染（原型渲染，不是游戏内截图；世界是平地 + 天空）。
+  点任意图片可看原尺寸。动画的实时对照请开同目录的 anim.html。
+  ============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D5 · 人物加细候选对照（给 PO）</title>
+<style>
+  body { margin: 0; padding: 24px 28px 60px; background: #20242b; color: #e8eaee;
+    font: 15px/1.65 "Microsoft YaHei", system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 40px 0 8px; padding-left: 10px; border-left: 4px solid #e8964c; }
+  p { margin: 6px 0; max-width: 1100px; }
+  .note { color: #b9c0cc; font-size: 14px; }
+  .box { background: #2a2f38; border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+  img { display: block; width: 100%; max-width: 1400px; height: auto; border-radius: 6px; margin: 10px 0 4px;
+    background: #000; }
+  .cap { font-size: 14px; color: #b9c0cc; margin: 0 0 6px; }
+  .pair { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .pair > div { flex: 1 1 520px; min-width: 320px; }
+  .pair img { width: 100%; }
+  a { color: #8fc9ef; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; margin-right: 6px;
+    background: #e8964c; color: #20242b; font-weight: 600; }
+  .tag.b { background: #8fc9ef; }
+  .tag.g { background: #7cfc00; }
+</style>
+</head>
+<body>
+<h1>人物加细 · 候选对照</h1>
+<p>每一张图里从左到右都是同一个人、同一个机位，只是做法不同：</p>
+<p><span class="tag">① 现状</span>游戏里现在的人物。</p>
+<p><span class="tag b">② 方案甲</span><b>画细 + 立体件</b>：五官、头发、衣服、鞋、背包重新画得更讲究；帽子有了帽檐和帽顶、背包鼓出来——但像素颗粒和《我的世界》一样粗。</p>
+<p><span class="tag g">③ 方案乙</span><b>方案甲 + 颗粒减半</b>：在方案甲基础上，把每个像素点缩小一半，能多画一层细节（眼睛有眼白和瞳孔、眉毛、鞋带……）。人物会比方块世界更细一格。</p>
+
+<h2>一、平时玩的默认视角（走在路上看到的背影）</h2>
+<div class="box">
+  <a href="out/po-1-越肩默认视角.png"><img src="out/po-1-越肩默认视角.png" alt="越肩默认视角"></a>
+  <p class="cap">越肩默认机位（相机在人物后上方 3.2 格）。现状的背包只是画在衣服上的一块红色；两个方案里背包是鼓起来的，帽子有帽顶和帽檐。</p>
+</div>
+
+<h2>二、正面（切到正面视角时看到的）</h2>
+<div class="box">
+  <a href="out/po-2-正面.png"><img src="out/po-2-正面.png" alt="正面"></a>
+  <p class="cap">第三人称·正面，3.2 格。方案乙在这个距离已经能看出脸更细。</p>
+</div>
+
+<h2>三、头肩特写（贴近看的样子）</h2>
+<div class="box">
+  <a href="out/po-3-头肩特写-现状与方案甲.png"><img src="out/po-3-头肩特写-现状与方案甲.png" alt="头肩特写：现状与方案甲"></a>
+  <p class="cap">上：现状；下：方案甲。五个角度：正面 / 斜前 / 右侧 / 背面 / 斜后。</p>
+  <a href="out/po-4-头肩特写-方案甲与方案乙.png"><img src="out/po-4-头肩特写-方案甲与方案乙.png" alt="头肩特写：方案甲与方案乙"></a>
+  <p class="cap">上：方案甲；下：方案乙。颗粒减半后，脸、头发、衣服褶子都多了一层。</p>
+</div>
+
+<h2>四、背面近看</h2>
+<div class="box">
+  <a href="out/po-5-背面近看.png"><img src="out/po-5-背面近看.png" alt="背面近看"></a>
+  <p class="cap">约 4.1 格、略微俯视。</p>
+</div>
+
+<h2>五、动作（让人物动起来更活）</h2>
+<p>下面每行 6 格是同一个动作的 6 个瞬间。<span class="tag">现状</span>走路时只有胳膊腿来回摆，身体和头是整块不动的。
+<span class="tag g">加动效</span>（图里用的是方案甲的人物）多出：走路时身体轻轻起伏、跑步时身体前倾且步子迈得更大、落地时膝盖弯一下缓冲、站着不动时会转头张望和眨眼。</p>
+<div class="box">
+  <a href="out/po-8-动画-走路跑步-侧面.png"><img src="out/po-8-动画-走路跑步-侧面.png" alt="动画：走路跑步 侧面"></a>
+  <p class="cap">侧面看走路与跑步。跑步那两行：加动效的版本身体前倾、迈步更大。</p>
+  <a href="out/po-9-动画-走路跑步-默认视角.png"><img src="out/po-9-动画-走路跑步-默认视角.png" alt="动画：走路跑步 默认视角"></a>
+  <p class="cap">默认越肩视角下的同一段动作。</p>
+  <a href="out/po-10-动画-落地.png"><img src="out/po-10-动画-落地.png" alt="动画：落地"></a>
+  <p class="cap">从 1 格高跳下落地。加动效的版本刚触地时膝盖弯一下、胳膊微张，约四分之一秒内回正。</p>
+  <a href="out/po-11-动画-站着不动.png"><img src="out/po-11-动画-站着不动.png" alt="动画：站着不动"></a>
+  <p class="cap">站着不动：现状永远正面朝前；加动效的版本过两秒半左右会转头看看、抬头低头、隔几秒眨一次眼。</p>
+  <p class="note">静态图看不出「活不活」，建议打开实时对照：<a href="anim.html">anim.html</a>（左边现状、右边加动效；下方按钮或数字键 1–4 切「走路 / 跑步 / 站着不动 / 跳·落地」，Q / W / E 切视角，S 慢放）。</p>
+</div>
+
+<h2>六、人物和怪物站在一起（只有选了「颗粒减半」才需要考虑）</h2>
+<div class="box">
+  <div class="pair">
+    <div><a href="out/po-6-人物与怪物并排-现状.png"><img src="out/po-6-人物与怪物并排-现状.png" alt="并排：现状"></a>
+      <p class="cap">现状：人物和怪物的像素颗粒一样粗。</p></div>
+    <div><a href="out/po-7-人物与怪物并排-方案乙.png"><img src="out/po-7-人物与怪物并排-方案乙.png" alt="并排：方案乙"></a>
+      <p class="cap">方案乙：人物颗粒减半，怪物没动——人物比怪物细一格。</p></div>
+  </div>
+  <p class="cap">要不要把怪物也一起加细（工程量：人形怪约 15 种逐个重画；全部怪约 47 种），是取舍题。</p>
+</div>
+</body>
+</html>
