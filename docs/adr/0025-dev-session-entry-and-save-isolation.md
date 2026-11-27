@@ -34,3 +34,5 @@
 - **SYNC_KEYS 在隔离开时仍有 3 个直调键**(js/daily-budget.js 与 js/camp-rotation-core.js 的顶层注册)——无消费方, 无害, 不作案据(蓝本 §4.3)。
 - **后来者的义务三条**: 往析取式加项(不动六个分支与 WT_DEV_STORE); 把自己的入口参数加进两会话钉测的用例; 不写任何持久存储。
 - **交叉指针**: js/sync.js WT_DEV_SYNC/WT_DEV_STORE(单一判定面与内存表) · js/config.js WT_DEMO/WT_DEMO_SRC(入口旗标单一出口) · js/main.js bootOverride(接管口子) · test/demo-host-isolation.test.js(两会话钉测与删析取项的有牙自证) · test/demo-entry.test.js(键扫与入口零变化锁) · .scratch/world-tuning-eng/arch-tw2-demo-host.md §2/§4/§10(决策原文与取证) · docs/world-tuning-spec.md §2.6.1(错位红线)/§4.8(主线红线) · docs/adr/0022-expansion-tradeoff-principles.md(取舍原则先例) · docs/adr/0023-content-offset-single-authority.md(同款「规则面不可逆」论证; 内容偏移权威与本件分工——它锁内容坐标系, 本件锁开发态会话的入口与隔离) · ADR 0024(T-W1c 预留, 内容坐标系主题; 落笔时与本件互写增量指针)。
+
+- **增量指针(2026-11-28, T-W4 W4-01; 需求线 Q3 裁定: 带日期的增量指针, 不新立 ADR)**: 产线默认档翻 480(js/config.js WT_PROD_SIZE)后, 本件隔离语义自动跟档——WT_DEV_SYNC 判定读常量不写档位字面, 只认产线档(现 480), 白名单其余档(160/240)仍隔离进内存表(WT_DEV_STORE); 新增语义面: 切档会话(如 ?wtSize=160)的世界尺寸与产线图不同构, 其预灌/存回改走内存表, 史前档浸泡零变化语义逐条保留(test/save-migration-core.test.js F 组有牙)。
