@@ -71,7 +71,7 @@ TTTTTTTT
 .QQQQQ.T
 QOGGOOQT
 QOGGOQQT
-QOOOOQ.T
+.OOOOQQT
 .Q.Q.Q.T
 TTTTTTTT
 TTTTTTTT
@@ -119,21 +119,13 @@ TTTT
 TTTT
 yyyy
 
-== 1x root.top  (8 行 x 8 列)  —— 补缺: paint=卫衣噪底 · top=[20,16,8,4]
-TTTTTTTT
-TTTTTTTT
-TTTTTTTT
-TTTTTTTT
+== 1x root.top  (4 行 x 8 列)  —— 补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · top=[20,16,8,4]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
 
-== 1x root.bottom  (8 行 x 8 列)  —— 补缺: paint=裤噪底 ×0.85 压暗(现状口径) · bottom=[28,16,8,4]
-PPPPPPPP
-PPPPPPPP
-PPPPPPPP
-PPPPPPPP
+== 1x root.bottom  (4 行 x 8 列)  —— 补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · bottom=[28,16,8,4]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
