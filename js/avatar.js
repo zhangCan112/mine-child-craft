@@ -7,6 +7,8 @@
    官方 8/12/12px 等比人形(旧 Q 版盒子建模退役), 身份件(橙帽/背包/蓝衫/
    五官)全部画进 64×64 皮肤 — 傀儡 −Z 原生朝向与玩家视线一致, 怪物走
    +Z 镜像合批, 同一份数据源的两个 adapter(docs/mob-look-design.md)。
+   立体件(D5 帽骨 hat 两盒+背包盒)与换装贴图归造型档案单份承载(§9.5
+   连锁 11), 本层只逐帧同步帽骨俯仰、帽件显隐归穿戴层(armor-overlay)。
    加载即建并挂入场景(clearWorld 只清区块网格, 本模型跨模式存活);
    每帧 update(dt, camDist) 由主循环驱动, camDist 传 CameraRig.apply
    的返回值: 第一人称(0)与贴墙收拢过近时自动隐藏(手持物随之隐藏)。
@@ -63,6 +65,9 @@ const Avatar = (() => {
   const wingL = puppet.bones.wingL;
   const wingR = puppet.bones.wingR;
   wingL.visible = false; wingR.visible = false;
+  /* 帽件骨(D5 立体件, 档案 hat, wingL 同款档案引用): 显隐归穿戴层
+     (armor-overlay §5), 本层只随头俯仰——枢轴与头骨同点 [0,24,0] */
+  const hat = puppet.bones.hat;
   scene.add(root); // 加载即挂: 跨模式存活, 主菜单背景也可见
 
   /* ---------- 受击闪红: 材质向红插值再淡出 ----------
@@ -243,6 +248,7 @@ const Avatar = (() => {
     root.position.set(pos.x, pos.y, pos.z);
     root.rotation.y = yaw;
     head.rotation.x = Math.max(-1.1, Math.min(1.1, pitch)); // 头随视线俯仰
+    hat.rotation.x = head.rotation.x; // 帽骨随头俯仰(同枢轴, D5 §4.1 独立骨随头)
 
     const hs = Math.hypot(vel.x, vel.z);
     const w = Math.min(1, hs/PLAYER.speed); // 步频/幅度随速度
