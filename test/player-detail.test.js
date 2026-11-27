@@ -9,6 +9,7 @@
    几何与骨挂(rig/regions 纯数据) · 材质单份(闪红同变) · 戴头盔整件隐藏(armor-overlay
    单一入口 → Avatar.setArmor 与纸娃娃两处一致) · 帽件随头俯仰(Avatar.update 出口) ·
    第一人称袖长 8/12(HandView.bareArm 观察缝) · PD-N1 肖像合规(代码/测试/CSS 无照片痕迹)。
+   被测模块: js/mob-look/player.js · js/armor-overlay.js · js/avatar.js · js/hand-view.js。
    装具纪律: conventions §7.1(桩挂宿主 global 共享实例) + §7.2(假元素 mkEl 单一来源)。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -123,6 +124,15 @@ test('T-W9 立体件: 几何判据 — 帽冠盖顶四面宽 1px·顶高 1.904 �
   assert.ok(pack.origin[0] + pack.size[0] <= rod.origin[0] + 1e-9,
       '背包 xMax ' + (pack.origin[0] + pack.size[0]) + ' ≤ 翼骨杆 xMin ' + rod.origin[0] +
     '(面贴面零体积相交, PD-M5)');
+  /* PD-M4 胸甲共存: 背包在最外层(§5 胸甲行)——胸甲主盒=对应骨盒各向+1px(F15):
+     深度 4+1=5px 绕身盒 z 心居中 ⇒ 甲后脸 z=+2.5; 背包后缘 z=5 ⇒ 后 2.5px 露在甲外。
+     关系由两侧已钉常量(pack 盒本测组已锁/躯干盒 F1 已锁/+1px 规则 F15)算术导出 */
+  const torso = S.root.cubes[0];
+  const bodyZC = torso.origin[2] + torso.size[2] / 2; /* 身盒 z 心 = 0 */
+  const chestZMax = bodyZC + (torso.size[2] + 1) / 2; /* 甲后脸 = +2.5 */
+  const packZMax = pack.origin[2] + pack.size[2]; /* 背包后缘 = +5 */
+  assert.ok(Math.abs(packZMax - chestZMax - 2.5) < 1e-9,
+      '背包后缘超出胸甲后脸 2.5 模型像素(露甲外, PD-M4 vm 关系断言)');
 });
 
 test('T-W9 立体件: regions 命名按序号 — hat/hat2/root2 三区落位照素材包 rect, 既有区与翼区不动', () => {
@@ -214,7 +224,7 @@ test('T-W9 贴图: 身三面换装 — 领口/肩襟肩扣(画面左=高列号)/
     '.QQQQQ.T',
     'QOGGOOQT',
     'QOGGOQQT',
-    'QOOOOQ.T',
+    '.OOOOQQT',
     '.Q.Q.Q.T',
     'TTTTTTTT',
     'TTTTTTTT',
@@ -244,7 +254,7 @@ test('T-W9 贴图: 身三面换装 — 领口/肩襟肩扣(画面左=高列号)/
   ]);
   expectFace('root.top', tex, R.root.top, [
     'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT',
-  ]); /* 矩形 8×4(faceRects w×d); 素材包段头「8 行」注记笔误, 行内容同质取前 4 行 */
+  ]); /* 矩形 8×4(faceRects w×d); 素材包 v1.0.1 同步轮已裁 4 行(批(二-l)) */
   expectFace('root.bottom', tex, R.root.bottom, [
     'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP',
   ], {base: 'P', mulTol: 80});
@@ -279,19 +289,16 @@ test('T-W9 贴图: 大象印图要素 — 行4..8 带 7 宽·米白象身/中灰
   }
 });
 
-/* 【待 design-sync】垂鼻左右锚: §4.0/元素表/PD-S2 文言「垂鼻在画面左」(观察者左=高列号)
-   vs 素材包/原型渲染鼻落低列号(col0 侧 3 行垂笔)——两读法不可同真, 按协同纪律不单边裁量:
-   施工先照素材包(PO 拍板出样同源数据), 本锚点挂起, design-lead 裁后落定(镜像为单元素小改)。 */
-test('T-W9 贴图: 大象垂鼻在画面左(高列号锚) — 待 design-sync 裁定', {skip: {
-  reason: '§4.0 高列号口径与素材包 col0 垂笔出入, 挂起待 design-lead 裁(见回执)',
-}}, () => {
+/* 垂鼻左右锚(v1.0.1 裁决转正): design-lead 裁「文言为准, 修数据不修文言」——重生成数据
+   (74e5adb maps-1x, 批(二-l) 入库)把垂笔落高列号端(观察者左, §4.0 口径), 测试期望唯一
+   来源=入库版印图块段(本文件身三面行 7 已对齐); 本锚=防回退钉(旧 col0 朝向回归即红)。 */
+test('T-W9 贴图: 大象垂鼻在画面左(高列号锚, v1.0.1 转正)', () => {
   const tex = MobLookKit.textureBuffer('player');
   const r = MobLookKit.regions('player').root.front;
   const px = (x, y) => {
     const o = ((r[1] + y) * tex.w + r[0] + x) * 4;
     return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
   };
-  /* 若裁定「文言为准」: 垂笔应在高列号端(观察者左)。落定时按裁定改此处断言。 */
   assert.ok(dist(px(6, 5), PAL.Q) <= 25 && dist(px(6, 6), PAL.Q) <= 25,
       '垂鼻(垂笔)应在高列号端 col6(观察者左)');
 });
