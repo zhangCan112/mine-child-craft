@@ -19,12 +19,12 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const MobLookKit = require('../js/mob-look-kit.js');
 
-/* 玩家档声明进真 kit(经典脚本复刻, 与浏览器同构) */
+/* 玩家档声明进真 kit(主域 require 装载: 档案声明数据(bones cubes 数组)须落宿主域,
+   供 deepStrictEqual 直比——vm 域装载产物原型异域必假红, conventions §7.1 铁律 1;
+   立票时此块走 vm 装载, 验收裁决改主域(绿方打回①, 红方裁定修测试)) */
 (function declarePlayer() {
-  const ctx = vm.createContext({MobLookKit});
-  vm.runInContext(
-      fs.readFileSync(path.join(ROOT, 'js/mob-look/player.js'), 'utf8'),
-      ctx, {filename: 'js/mob-look/player.js'});
+  global.MobLookKit = MobLookKit;
+  require(path.join(ROOT, 'js', 'mob-look', 'player.js'));
 })();
 
 /* ---- 调色板(素材包 palette.md §1/§3, 表 PD-PAL 同值; 现状六原值未改) ---- */
@@ -100,9 +100,9 @@ test('T-W9 立体件: 几何判据 — 帽冠盖顶四面宽 1px·顶高 1.904 �
   const head = S.head.cubes[0];
   const crown = S.hat.cubes[0];
   const brim = S.hat.cubes[1];
-  /* 帽冠比头盒四面各宽 1 模型像素、顶高出 0.5(§4.1) */
-  assert.ok(Math.abs((crown.size[0] - head.size[0]) / 2 - 0.5) < 1e-9,
-      '帽冠 x 向比头盒每边宽 0.5px(四面各 1px 总差)');
+  /* 帽冠比头盒四面各宽 1 模型像素、顶高出 0.5(§4.1; 10 宽对 8 宽=每边 1px) */
+  assert.ok(Math.abs((crown.size[0] - head.size[0]) / 2 - 1) < 1e-9,
+      '帽冠 x 向比头盒每边宽 1px');
   assert.ok(Math.abs(crown.origin[2] - head.origin[2] + 1) < 1e-9 &&
       Math.abs(crown.size[2] - head.size[2] - 2) < 1e-9,
   '帽冠 z 向同样四面各宽 1px');
@@ -244,10 +244,8 @@ test('T-W9 贴图: 身三面换装 — 领口/肩襟肩扣(画面左=高列号)/
   ]);
   expectFace('root.top', tex, R.root.top, [
     'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT',
-    'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT',
-  ]);
+  ]); /* 矩形 8×4(faceRects w×d); 素材包段头「8 行」注记笔误, 行内容同质取前 4 行 */
   expectFace('root.bottom', tex, R.root.bottom, [
-    'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP',
     'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP',
   ], {base: 'P', mulTol: 80});
 });
@@ -378,7 +376,7 @@ test('T-W9 贴图: 帽冠/帽檐环画布 — 侧面白点照 (x+y)mod5 公式·
   }
   const t2 = ['pUUUUpUUUUpU', 'UUUUpUUUUpUU', 'UUUpUUUUpUUU', 'UUpUUUUpUUUU',
     'UpUUUUpUUUUp'];
-  expectFace('hat2.top', tex, R.hat2.top, t2.concat(t2.slice(0, 7)));
+  expectFace('hat2.top', tex, R.hat2.top, t2.concat(t2, t2.slice(0, 2)));
   expectFace('hat2.bottom', tex, R.hat2.bottom, [
     'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu',
     'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu',
