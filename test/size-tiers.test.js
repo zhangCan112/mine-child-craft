@@ -1703,6 +1703,117 @@ test('W1c-10 质量层终版(WA-15): 八落点盒较差为七态表达标(平/�
   }
 });
 
+/* ============ 段 L2: W4-04 门落点定案重验(稿 §3.4 表 LAND-F + §3.5 转正口径) ============
+   定案 = 四向门锚全部沿用(along 北 58 / 南 54 / 西 70 / 东 72.5, 东门 openAlong
+   [74,75] / wallAlong {66..90}), 不补垫墩不挑新锚位, **产线预期零改动**。
+   重验 = 真实算式 advMapArriveAt(advHomeArriveGate(来向)) 取落点, 盖住的格按
+   PLAYER.hx/hz 算(不得抄表值/不得取门轴格), 态逐格同表 LAND-F; 零埋零水零低 2,
+   零次被顶出(physics 三帧 y 稳); 记账线(U4): 实际地面顶 ≥ y27 顶须回报设计线。
+   解锁态/新开局态: arrive 算式纯几何零状态读取(结构面由源文本守卫钉),
+   自动面按两态同形跑; 24 次的 PO 手玩 tally 归走查记录(W4-08 签收面)。
+   落点周边(第 5/6 条, 320²/480²)复用段 F2 的 D-R6 护栏(不重复立测试);
+   160² 是零变化基线, 第 5/6 条不判(稿 §3.5 现状核对: 西向 x=33 既有件)。 */
+
+test('W4-04 定案夹具: ADV_EDGE_BASE 四向 along 与东门 openAlong/wallAlong 逐值(定案沿用现锚, 零改动)', () => {
+  const w = mkSizedWorld({size: 160});
+  const base = w.run('ADV_EDGE_BASE');
+  assert.strictEqual(base.north.gate.along, 58, '北门 along=58(表 LAND-F 定案)');
+  assert.strictEqual(base.south.gate.along, 54, '南门 along=54');
+  assert.strictEqual(base.west.gate.along, 70, '西门 along=70');
+  assert.strictEqual(base.east.gate.along, 72.5, '东门 along=72.5(栅栏线 −0.5)');
+  assert.deepStrictEqual(base.east.openAlong, [74, 75], '东门开间 openAlong(主路两行同源)');
+  assert.strictEqual(base.east.wallAlong.lo, 66, '镇界矮墙 wallAlong lo=66');
+  assert.strictEqual(base.east.wallAlong.hi, 90, '镇界矮墙 wallAlong hi=90');
+  /* 门位不进存档、只进 along 字段(ADR 0023 决策 2)——日后要挪只进本权威表;
+     回归锚夹具/同源变异测试/160² 快照零更新(照绿: test/edge-geometry.test.js
+     与段 B 结构锚原样绿即证)。 */
+});
+
+test('W4-04 落点重验(三档 × 四向 × 两态形, 真实算式): 态逐格同表 LAND-F + 零埋零水零低2 + 记账线 + physics 三帧零被顶出', () => {
+  /* 表 LAND-F(稿 §3.4): 160² 四向平(地面顶 y24); 320² 北/南/西 低 1(y23)东平(门墩);
+     480² 北/南 高 2(y26, 垭口走廊内, 落点 y27)西低 1 东平。 */
+  const want = {
+    160: {north: {top: 24, py: 25}, south: {top: 24, py: 25}, west: {top: 24, py: 25}, east: {top: 24, py: 25}},
+    320: {north: {top: 23, py: 25}, south: {top: 23, py: 25}, west: {top: 23, py: 25}, east: {top: 24, py: 25}},
+    480: {north: {top: 26, py: 27}, south: {top: 26, py: 27}, west: {top: 23, py: 25}, east: {top: 24, py: 25}},
+  };
+  const via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
+  for (const size of [160, 320, 480]) {
+    for (const mode of ['new-start', 'unlocked']) {
+      const w = mkSizedWorld({size});
+      w.build('home');
+      if (mode === 'unlocked') {
+        /* 解锁态形: 三图解锁键显式置位(存档槽语义; arrive 算式不读它们,
+           此步证明重验读数与解锁态无关——两态逐字节同值即证) */
+        w.run('unlockedDesert = true; unlockedSnow = true; unlockedSwamp = true; "set"');
+      }
+      const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
+      const cells = w.cells();
+      const at = (x, y, z) => cells[(y * size + z) * size + x];
+      const top = (x, z) => {
+        for (let y = 47; y >= 0; y--) {
+          if (at(x, y, z)) return y;
+        }
+        return 0;
+      };
+      for (const face of Object.keys(via)) {
+        const ex = JSON.parse(w.run('JSON.stringify(advMapArriveAt(advHomeArriveGate("' +
+            via[face] + '")))'));
+        assert.strictEqual(ex.y, want[size][face].py,
+            size + '² ' + face + ' ' + mode + ' 落点 y ' + ex.y + ' ≠ 表 LAND-F ' + want[size][face].py);
+        let cnt = 0;
+        const topsSeen = [];
+        for (let gx = Math.floor(ex.x - hx); gx <= Math.floor(ex.x + hx); gx++) {
+          for (let gz = Math.floor(ex.z - hz); gz <= Math.floor(ex.z + hz); gz++) {
+            cnt++;
+            const t = top(gx, gz);
+            topsSeen.push(t);
+            assert.ok(t >= 23, size + '² ' + face + ' 盖格顶 ' + t + ' 低 2−(七态不达标)');
+            assert.ok(t <= 26, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 须回报设计线(U4)');
+            assert.ok(at(gx, ex.y, gz) === 0 && at(gx, ex.y + 1, gz) === 0,
+                size + '² ' + face + ' 盖格 (' + gx + ',' + gz + ') 脚/头有实心或水(埋级)');
+          }
+        }
+        assert.strictEqual(cnt, 2, size + '² ' + face + ' 落点盒盖住 ' + cnt + ' 格 ≠ 2(盒宽 0.6)');
+        /* 判法三步(稿 §3.5 沿袭): 盖住的几格不一样时取最差的一态——
+           min(地面顶) 须逐值同表 LAND-F 的态值 */
+        const worst = Math.min.apply(null, topsSeen);
+        assert.strictEqual(worst, want[size][face].top,
+            size + '² ' + face + ' ' + mode + ' 盖格最差态(顶 ' + worst + ', 各格 ' +
+            topsSeen.join('/') + ') ≠ 表 LAND-F ' + want[size][face].top);
+        /* 零次被顶出: physics 三帧内 y 永不上溢落点(向上弹 = 兜底弹出病),
+           亦不穿地(下界 = 地面顶+1); 低 1 态的缓降 1 格是设计本义(重验步骤
+           记「有没有掉落」, 掉 = 上界/下界内缓降, 不计失败)。 */
+        w.run('(pos.x = ' + ex.x + ', pos.y = ' + ex.y + ', pos.z = ' + ex.z +
+            ', vel.x = 0, vel.y = 0, vel.z = 0, flyMode = false, onGround = false, yaw = 0, "set")');
+        const groundY = want[size][face].top + 1;
+        for (let f = 0; f < 3; f++) {
+          w.run('(typeof keys === "undefined" && (keys = {}), ' +
+              'typeof touchMove === "undefined" && (touchMove = {x: 0, y: 0}), ' +
+              'typeof touchSprint === "undefined" && (touchSprint = false), physics(0.016))');
+          const yf = w.run('pos.y');
+          assert.ok(yf <= ex.y + 1e-9, size + '² ' + face + ' ' + mode + ' 帧 ' + f +
+              ' y=' + yf + ' > 落点 ' + ex.y + '(被顶出)');
+          assert.ok(yf >= groundY - 1e-6, size + '² ' + face + ' ' + mode + ' 帧 ' + f +
+              ' y=' + yf + ' < 地面顶+1 ' + groundY + '(穿地/掉出)');
+        }
+      }
+    }
+  }
+});
+
+test('W4-04 结构面守卫(源文本): arrive 算式零解锁态读取——定案读数与解锁/新开局态无关', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/adventure-maps-core.js'), 'utf8');
+  for (const fn of ['function advMapArriveAt(g) {', 'function advHomeArriveGate(fromMapId) {']) {
+    const i0 = src.indexOf(fn);
+    assert.ok(i0 >= 0, 'arrive 算式在位: ' + fn);
+    const i1 = src.indexOf('\n}\n', i0);
+    const body = src.slice(i0, i1);
+    assert.ok(!/unlock/i.test(body),
+        'arrive 算式体不得读解锁态(unlock 字样零出现; 定案几何与解锁/新开局态无关的结构保证)');
+  }
+});
+
 /* ============ 段 M: W1c-08a 数学岛 + 跳一跳 + 指挥官 ============
    蓝本 §5 卡 08a: math-build-world.js MATH_WORLD 表平移(消费点原点表达式
    自动跟随)· hop-world-core.js hopPathPlan 加 org 参(math-world.js 消费侧
