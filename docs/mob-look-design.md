@@ -2,7 +2,7 @@
 
 > 2026-10-26 拍板：Q1 一怪一文件+基类生成器 / Q2 参考 MC / Q3 人物按需求 / Q4 上贴图 / Q5 像素单位 /
 > Q6 人物一并做；D1 接受 index.html 逐怪 script 标签 / D2 目录声明模块类型+测试断言键集 /
-> D3 贴图三档 32/64/128（票②启用大怪档）/ D4 玩家保留小探险家身份、比例改官方 8/12/12px /
+> D3 贴图三档 32/64/128（票②启用大怪档）/ D4 玩家保留小探险家身份、比例改官方 8/12/12px（身份锚部分已被 2026-11-26 D5 拍板取代——新身份件见 docs/design/world-tuning-player-detail-visual-spec.md 表 PD-ID，实施归 T-W9）/
 > D5 三票分期。调研底座：`docs/mc-mob-models-research.md`（Mojang bedrock-samples 逐文件核对）。
 > 票②档位扩记（2026-10-26 用户拍板）：恶魂官方 72³ 主盒 UV 十字宽 288 → 512 档；末影龙
 > 身 24×24×64 十字宽 176 → 256 档（128 数学上不可行）。档位定为 32/64/128/256/512 五档。
@@ -71,7 +71,7 @@ MobLookKit.declare('zombie', {
 | 物 | 内容 |
 | --- | --- |
 | js/mob-look-kit.js | 基座三种 + 换算 + UV + 贴图 + 头像裁切 + 傀儡（THREE/DOM 全惰性） |
-| js/mob-look/player.js | 玩家 64×64 皮肤（小探险家身份：橙帽/背包/蓝衫画进贴图），比例 8/12/12px |
+| js/mob-look/player.js | 玩家 64×64 皮肤（身份件按 D5 人物细节定稿表 PD-ID 换装重画＋立体件，T-W9 落实施；落实施前仍为旧版「橙帽/背包/蓝衫」全贴图身份），比例 8/12/12px |
 | js/mob-look/{zombie,skeleton,creeper,spider,sheep}.js | 五怪（人形/细骨/自定义×2/四足+overlay 全基座覆盖） |
 | js/mobs.js | rigOf 双轨 + 批次材质 per-rig + face 贴图裁切 + debris 优先（interface 不变） |
 | js/avatar.js | 建模段换傀儡（官方等比+贴图），动画/装备/挥击/闪红逻辑原样 |
