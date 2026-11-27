@@ -354,3 +354,102 @@ test('规范: GLOSSARY 词条一览 declared 计数=实际, 一览与正文词�
   assert.ok(idxSections >= 4, 'GLOSSARY 一览应 ≥4 分区 — 扫描空集 = 守门静默失效');
   assert.ok(idxEntries >= 100, 'GLOSSARY 一览应 ≥100 词条 — 扫描空集 = 守门静默失效');
 });
+
+/* ============ W4-00 尺寸档钉档守门(产线默认档唯一权威 WT_PROD_SIZE) ============
+   T-W4 拆解 §2.2/§2.3/§3.3 W4-00: 「哪个档是产线」只许有一份具名常量——
+   config 解析器三处回退与 js/sync.js 隔离判定行都引它, 不许再写档位字面
+   (两处各写一遍字面, 改了一处漏一处 = 要么产线丢档、要么 160² 坐标写真实档)。
+   测试侧(钉档约定, docs/conventions.md §7): 凡装载 config.js 的测试文件一律
+   显式定尺寸档——?wtSize=160 钉回归基线档(走真解析器) / {prod: true} 产线路径
+   (无 location) / {size} 开发档——或登记进免钉允许名单(只读常量表, 不依赖
+   缺省档)。静态守门有盲区(裸文件名拼目录之外的间接装载: demo-boot 与
+   index.html 全链、mesh-worker importScripts), 由 W4-00 的翻值预演兜底
+   (拆解附录 A·C1); 全链引导写法(index.html 与 <script 同现)按拆解 §3.3
+   建议纳入本守门识别面, boot.test.js(产线路径)与合成串守门件登记允许。 */
+const PIN_ALLOW = new Set([
+  /* 免钉 28(拆解附录 B: 只读常量表, 朴素切档预演不红不慢) */
+  'test/blocks-fields.test.js',
+  'test/campfire-bench-c6.test.js',
+  'test/craft-core.test.js',
+  'test/demo-host-chrome.test.js',
+  'test/demo-lod-core.test.js',
+  'test/demo-lod-mesh-core.test.js',
+  'test/demo-lod-registry.test.js',
+  'test/demo-lod-replay-core.test.js',
+  'test/demo-ratio-core.test.js',
+  'test/demo-ratio-fine-parts.test.js',
+  'test/demo-ratio-layout-core.test.js',
+  'test/demo-ratio-mesh-core.test.js',
+  'test/demo-ratio-observe.test.js',
+  'test/demo-ratio-overlay.test.js',
+  'test/demo-ratio.test.js',
+  'test/demo-size-core.test.js',
+  'test/drops.test.js',
+  'test/effects-campfire-sheet.test.js',
+  'test/held-item.test.js',
+  'test/item-hint-registry.test.js',
+  'test/mesh-core.test.js',
+  'test/mesh-worker.test.js',
+  'test/player-alignment.test.js',
+  'test/texture-atlas.test.js',
+  'test/voxel-collide-extra.test.js',
+  'test/voxel.test.js',
+  'test/world-night-glow.test.js',
+  'test/world-vertexlight.test.js',
+  /* 不钉: 产线路径全链冒烟(无 search = 产线档, 按设计) */
+  'test/boot.test.js',
+  /* 只读源文本, 不装载 config */
+  'test/mode-registry.test.js',
+  /* 源文本含合成 HTML 串的守门件(断言主线零 demo 引用, 自身不装载 config) */
+  'test/demo-entry.test.js',
+  'test/demo-ratio-entry.test.js',
+]);
+
+test('规范: 产线默认档具名常量 WT_PROD_SIZE 在位 — config 解析器回退引常量零档位字面(W4-00)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
+  const decl = src.match(/const WT_PROD_SIZE = (\d+);/);
+  assert.ok(decl, 'WT_PROD_SIZE 具名常量在位(尺寸档段; 产线取值唯一权威)');
+  const sizes = src.match(/const WT_SIZES = \[([^\]]*)\]/);
+  assert.ok(sizes, 'WT_SIZES 白名单在位');
+  const whitelist = sizes[1].split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n));
+  assert.ok(whitelist.includes(Number(decl[1])), 'WT_PROD_SIZE ∈ WT_SIZES 白名单(产线档必是合法档)');
+  const i0 = src.indexOf('const WT_SIZE = (()=>');
+  assert.ok(i0 >= 0, 'WT_SIZE 解析器在位');
+  const i1 = src.indexOf('})()', i0);
+  const body = src.slice(i0, i1);
+  const refs = (body.match(/WT_PROD_SIZE/g) || []).length;
+  assert.ok(refs >= 3, '解析器三处回退(无匹配/非白名单/catch)引 WT_PROD_SIZE, 实测 ' + refs + ' 处');
+  assert.ok(!/(return\s+160\b|:\s*160\b)/.test(body),
+      '解析器体不得再写档位字面 160(手改回退漏改判定 = 隔离语义落后一个提交)');
+});
+
+test('规范: js/sync.js 隔离判定行零档位字面 — 判定只读 WT_SIZE/WT_PROD_SIZE/WT_DEMO(W4-00)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/sync.js'), 'utf8');
+  const line = src.split('\n').find((l) => l.includes('const WT_DEV_SYNC') && l.includes('||'));
+  assert.ok(line, '隔离判定行在位(析取式)');
+  assert.ok(line.includes('WT_PROD_SIZE'), '判定行第一项读产线默认档常量: ' + line.trim());
+  assert.ok(!/WT_SIZE\s*!==\s*\d+/.test(line),
+      '判定行不得写档位字面(160 常量化, ADR 0025 决策 2 增量口径): ' + line.trim());
+  assert.ok(line.includes('|| WT_DEMO'), '析取项 WT_DEMO 原样保留(demo 隔离与有牙自证依赖)');
+});
+
+test('规范: 装载 config.js 的测试侧文件一律显式定尺寸档或入允许名单(W4-00 钉档守门)', () => {
+  const files = walk(path.join(ROOT, 'test')).filter((p) => p.endsWith('.js'));
+  let hits = 0;
+  for (const p of files) {
+    const src = fs.readFileSync(p, 'utf8');
+    /* 装载字样两种仓库惯用写法 + 全链引导写法(index.html 与 <script 同现;
+       boot/build-mode 同款, 拆解 §3.3 W4-00 守门识别面扩列) */
+    const loadsCfg = /['"](?:js\/)?config\.js['"]/.test(src) ||
+        (src.includes('index.html') && /<script/.test(src));
+    if (!loadsCfg) continue;
+    hits++;
+    const relp = rel(p);
+    if (PIN_ALLOW.has(relp)) continue;
+    /* 显式定档三形: URL 钉档(wtSize=) · 产线上下文({prod: true}) · 装具开发档({size} */
+    const pinned = /wtSize=\d|\{\s*prod:\s*true\s*\}|\{\s*size/.test(src);
+    assert.ok(pinned,
+        '装载 config.js 须显式定尺寸档({size}/{prod:true}/wtSize=)或入 PIN_ALLOW 允许名单: ' + relp);
+  }
+  assert.ok(hits >= 25, '钉档守门匹配面自检: 命中 ' + hits + ' 件(拆解附录 B 钉档面 36+, 匹配面塌缩 = 守门静默失效)');
+});

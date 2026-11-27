@@ -99,7 +99,9 @@ async function vmReady(b) {
 
 test('T3 自证(有牙): 删掉判定行的 || WT_DEMO 析取项后, 同样操作写进真 localStorage 且 /id 被请求; 宿主响亮失败拒建 chrome', async () => {
   const syncSrc = fs.readFileSync(path.join(ROOT, 'js/sync.js'), 'utf8');
-  const mutated = syncSrc.replace('WT_SIZE !== 160 || WT_DEMO', 'WT_SIZE !== 160');
+  /* W4-00 变异串脱钩(拆解 §2.3): 判定行第一项常量化(WT_SIZE !== WT_PROD_SIZE)后,
+     整行匹配会落空——变异只认析取项「 || WT_DEMO」, 对常量化前后两态判定行都生效 */
+  const mutated = syncSrc.replace(' || WT_DEMO', '');
   assert.notStrictEqual(mutated, syncSrc, '变异应实际生效(析取项确实存在)');
   const mem = new Map();
   mem.set('sentinel_keep', 'keep-me-bytes');

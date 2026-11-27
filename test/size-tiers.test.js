@@ -223,13 +223,14 @@ test('W1c-00 远征三图回程门结构锚: (58,3,N) / (58,155,S) / (154,70,E) 
    (装具炸, 非断言红, 如实标注); C2 是 AssertionError(解析器缺失, 世界仍 160);
    C5 是 AssertionError(假 fetch/假 localStorage 记账非空 + 注册键在册)。 */
 
-test('W1c-01 尺寸档开关缺省路径: WT_SIZES 白名单 + WT_SIZE=160 + NCX 派生(I9; 无参数零变化)', () => {
-  const w = mkSizedWorld({size: 160});
+test('W1c-01 尺寸档开关产线路径: WT_SIZES 白名单 + WT_SIZE=WT_PROD_SIZE + NCX 派生(I9; W4-00 改义: 无参数即产线, 断言值引常量)', () => {
+  const w = mkSizedWorld({prod: true}); /* 产线上下文(W4-00 钉档约定) */
+  const P = w.run('WT_PROD_SIZE');
   assert.deepStrictEqual(w.run('WT_SIZES'), [160, 240, 320, 480],
-      '白名单(240 备选档进矩阵, demo 三档 160/320/480 = WT-M-DEMO)');
-  assert.strictEqual(w.run('WT_SIZE'), 160, '无参数取默认档(行为零变化)');
-  assert.strictEqual(w.run('NCX'), 10, '160² NCX=10(派生自 WT_SIZE/CHUNK)');
-  assert.strictEqual(w.run('NCZ'), 10, '160² NCZ=10');
+      '白名单(160 回归基线档/240 备选档/320 demo 对照档, 都留着)');
+  assert.strictEqual(w.run('WT_SIZE'), P, '无参数取产线默认档(唯一权威 WT_PROD_SIZE, 翻值自适应)');
+  assert.strictEqual(w.run('NCX'), P / w.run('CHUNK'), 'NCX = WT_SIZE / CHUNK');
+  assert.strictEqual(w.run('NCZ'), P / w.run('CHUNK'), 'NCZ 同式');
 });
 
 test('W1c-01 入口参数选档: ?wtSize=320 时 WT_SIZE=320 + WORLD_W=320 + NCX=20(重载生效)', () => {
@@ -240,10 +241,11 @@ test('W1c-01 入口参数选档: ?wtSize=320 时 WT_SIZE=320 + WORLD_W=320 + NCX
   assert.strictEqual(w.run('NCX'), 20, 'NCX = WT_SIZE / CHUNK');
 });
 
-test('W1c-01 非白名单回默认: ?wtSize=200 取 160(白名单外不生效, I9)', () => {
+test('W1c-01 非白名单回产线默认档: ?wtSize=200 取 WT_PROD_SIZE(白名单外不生效, I9; W4-00 改义)', () => {
   const w = mkSizedWorld({size: 200});
-  assert.strictEqual(w.run('WT_SIZE'), 160, '白名单外回默认档(不炸不猜)');
-  assert.strictEqual(w.W, 160, '世界仍是 160²');
+  const P = w.run('WT_PROD_SIZE');
+  assert.strictEqual(w.run('WT_SIZE'), P, '白名单外回产线默认档(不炸不猜; 翻值自适应)');
+  assert.strictEqual(w.W, P, '世界 = 产线默认档边长');
 });
 
 test('W1c-01 PHASE1_CENTER 恒等钉测: 中心−64 === ADV_O 四档 + 竞技场中心=图心(I1)', () => {
@@ -284,18 +286,24 @@ test('W1c-01 开发档存档隔离: 假 fetch 零调用 + 假 localStorage 零�
       '全程(含探针槽 save)假 localStorage 零写入(SyncDB.set 直写面被分流)');
 });
 
-test('W1c-01 默认档注册制零变化: 160² 下 build_world_save 照常注册(零变化锁)', () => {
-  const w = mkSizedWorld({size: 160});
+test('W1c-01 产线档注册制: 产线上下文 build_world_save 照常注册(W4-00 改义: 产线路径注册制, 翻值后仍产线)', () => {
+  const w = mkSizedWorld({prod: true});
   assert.ok(w.run('SYNC_KEYS').includes('build_world_save'),
-      '默认档 slot 注册制原样(build.js 装载期注册不被波及)');
+      '产线档 slot 注册制原样(build.js 装载期注册不被波及)');
 });
 
-test('W1c-01 装具口径: 160² vm 域无 location(无参数路径同 boot 冒烟环境)', () => {
-  const w = mkSizedWorld({size: 160});
-  assert.strictEqual(w.run('typeof location'), 'undefined',
-      '160² 不注入 location(config 的解析器必须 typeof 守卫)');
-  assert.strictEqual(w.run('typeof localStorage'), 'undefined',
-      '默认档不注入假存档(孩子路径环境同旧)');
+test('W1c-01 装具口径: 产线上下文无 location + 钉档上下文带 search(W4-00 改义: 钉档约定两态)', () => {
+  const prod = mkSizedWorld({prod: true});
+  assert.strictEqual(prod.run('typeof location'), 'undefined',
+      '产线上下文不注入 location(同 boot 冒烟/孩子路径环境)');
+  assert.strictEqual(prod.run('typeof localStorage'), 'undefined',
+      '产线上下文不注入假存档(孩子路径环境同旧)');
+  const pinned = mkSizedWorld({size: 160});
+  assert.strictEqual(pinned.run('typeof location.search'), 'string',
+      '钉档上下文注入 location(真解析器读 ?wtSize=)');
+  assert.strictEqual(pinned.run('location.search'), '?wtSize=160',
+      '钉档 = ?wtSize=160 回归基线档(走真解析器, 不源串替换)');
+  assert.strictEqual(pinned.run('WT_SIZE'), 160, '钉档上下文 WT_SIZE=160');
 });
 
 /* ============ 段 D: 家园核平移等价(W1c-02a/02b; 不变量 I2, 蓝本 §4.5(e)) ============

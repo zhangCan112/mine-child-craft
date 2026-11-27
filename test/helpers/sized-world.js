@@ -2,20 +2,21 @@
 /* ============================================================
    sized-world 装具（world-tuning T-W1 · 测试辅助件，非 js/ 模块）
    ------------------------------------------------------------
-   尺寸参数化的冒险世界 vm 装具：mkSizedWorld({size}) 每次调用新建
-   独立 vm context，按 index.html 顺序装载引擎件与冒险系源码。
-   W1c-01 起尺寸注入 = 给上下文 location.search 走 config.js 真解析器
-   （160 不带 location = 无参数路径, 同 boot 冒烟环境；开发档另注入
-   http protocol 让 SyncDB.enabled=true 走真分支）。T-W1 阶段的源串
-   替换 NCX 手法随本迁移删除——审计附录 A 的同款探针在 W1c-01 之后
-   失效, 新探针一律走 location.search。
+   尺寸参数化的冒险世界 vm 装具：mkSizedWorld({size}) / mkSizedWorld({prod: true})
+   每次调用新建独立 vm context，按 index.html 顺序装载引擎件与冒险系源码。
+   W1c-01 起尺寸注入 = 给上下文 location.search 走 config.js 真解析器；
+   W4-00 钉档约定：{size} 一律显式钉档（160 也走 ?wtSize=160 + file: 协议，
+   SyncDB 与旧「无 location」同路降级）；{prod: true} = 产线路径（无 location，
+   同 boot 冒烟环境）；无参调用即抛（docs/conventions.md §7）。
    开发档(size !== 160)注入的记账桩（宿主域持数组, w.lsLog()/w.fetchLog()
    取读, 断言零调用/零写入用）: localStorage = 记账假存档(setItem 记账
    不落盘——SyncDB.set 本身就直写 localStorage, 隔离验收要能抓到这条
    直写面); fetch = 记账桩(/id 与 /progress 走真 promise 链, 让 init 的
    镜像回填路径真实走通, 隔离后才零调用); setTimeout/clearTimeout = 空转
    (schedule 节流在 vm 域无时钟面, 推送断言归 fetchLog)。
-   默认档(160)一律不注入: location / localStorage / fetch 全缺, 环境同旧。
+   产线上下文({prod: true})与钉档上下文({size})一律不注入 localStorage /
+   fetch 桩——前者环境全缺同旧, 后者 SyncDB 在 file: 下 enabled=false 早退
+   (W4-00 拆解附录 A·C4: init 在发 /id 之前返回, 装载成功、槽照常注册)。
    require 缓存决定 adventure-core.js 一个 Node 进程只能实例化一个
    尺寸（装载期读 WORLD_W 等常量）——多尺寸断言一律走本装具源码装载。
    跨 vm 域产物一律 JSON 往返或 Buffer 拷贝（conventions §7.1-1）。
@@ -32,9 +33,10 @@
    注入两桩（均装载前挂）：document = fake-dom mkEl 记忆化桩（mode-kit
    顶层捕获 + build/tank 装载期 mkHotbar/mkHoldMine 构造，全部惰性不渲染）；
    Tank = 钩子注册空转桩（tank-range.js 顶层 onExplode/protect/obstacle/
-   targeter 四注册，建场快照只走 SceneKit 面）。SyncDB 在 vm 域无 location
-   → enabled=false 降级、无 fetch 无 localStorage 写（init 由 main 调，
-   装具不触发）。建场哈希零影响：新装七件装载期不写 worldCells。
+   targeter 四注册，建场快照只走 SceneKit 面）。SyncDB 隔离降级（W4-00 订正：
+   js/sync.js 文件尾装载期即调 SyncDB.init()——钉档上下文 file: 与产线上下文
+   无 location 都是 enabled=false 让 init 早退, 不是「装具不触发 init」;
+   隔离语义见拆解附录 A·C4 四形态表）。建场哈希零影响：新装七件装载期不写 worldCells。
    ============================================================ */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -97,15 +99,30 @@ function mkLoadStubs() {
   };
 }
 
-/* W1c-01 开发档注入与记账桩(宿主域持账本; 默认档一律不注入, 环境同旧)。
-   返回 {ctxExtra, lsLog, fetchLog}: ctxExtra 挂进 vm context(装载前);
-   lsLog/fetchLog 是宿主域账本读取器(条目拷贝, 断言零调用/零写入用)。
-   fetch 桩走真 promise 链: /id 供设备号, /progress 供两键镜像——让 init
-   的「服务端镜像的每一个键写进 localStorage」路径真实走通, 隔离实现后
-   该路径整体旁路, 记账恒空即绿。 */
-function mkDevHarness(size) {
-  if (size === 160) {
+/* W4-00 尺寸档钉档装具(拆解 §2.4 P1 URL 钉档): {size} 一律走 ?wtSize= 真解析器
+   (160 也是——回归基线档, protocol 用 file: 让 SyncDB.enabled=false 走与旧
+   「无 location」同路的降级, 不用补 fetch 桩); 新增 {prod: true} = 产线路径
+   (无 location, 同 boot 冒烟/孩子路径——js/sync.js 的 enabled 判定 typeof
+   守卫下为假, init 在发 /id 之前早退, 拆解附录 A·C4 实证); 无参调用即抛
+   (钉档约定: 依赖缺省档的测试必须显式表态, docs/conventions.md §7)。
+   开发档(size !== 160)注入的记账桩（宿主域持数组, w.lsLog()/w.fetchLog()
+   取读, 断言零调用/零写入用）: localStorage = 记账假存档(setItem 记账
+   不落盘——SyncDB.set 本身就直写 localStorage, 隔离验收要能抓到这条
+   直写面); fetch = 记账桩(/id 与 /progress 走真 promise 链, 让 init 的
+   镜像回填路径真实走通, 隔离后才零调用); setTimeout/clearTimeout = 空转
+   (schedule 节流在 vm 域无时钟面, 推送断言归 fetchLog)。 */
+function mkDevHarness(opts) {
+  if (opts.prod) {
+    /* 产线路径({prod: true}): 无 location 无桩——同 boot 冒烟/孩子路径环境 */
     return {ctxExtra: {}, lsLog: () => [], fetchLog: () => []};
+  }
+  const size = opts.size;
+  /* 钉档(W4-00): 一律显式 ?wtSize= 走真解析器; 160 = 回归基线档, 走 file:
+     降级(SyncDB.enabled=false, 与旧「无 location」同路); 非 160 开发档保持
+     http: + 记账桩(隔离开发档, I10 验收面原样) */
+  if (size === 160) {
+    return {ctxExtra: {location: {search: '?wtSize=160', protocol: 'file:'}},
+      lsLog: () => [], fetchLog: () => []};
   }
   const ls = [];
   const fetches = [];
@@ -131,10 +148,13 @@ function mkDevHarness(size) {
   return {ctxExtra, lsLog: () => ls.map((e) => e.slice()), fetchLog: () => fetches.slice()};
 }
 
-function mkSizedWorld({size = 160} = {}) {
+function mkSizedWorld(opts = {}) {
+  if (!opts || (!opts.size && !opts.prod)) {
+    throw new Error('mkSizedWorld 须显式定尺寸档: {size} 开发/回归档 或 {prod: true} 产线路径(W4-00 钉档约定)');
+  }
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}, performance});
   Object.assign(ctx, mkLoadStubs()); /* 装载桩在全部源码装载前挂上(W1c-00) */
-  const dev = mkDevHarness(size); /* 开发档 location + 记账桩(W1c-01; 装载前挂) */
+  const dev = mkDevHarness(opts); /* 钉档 location + 记账桩(W1c-01/W4-00; 装载前挂) */
   Object.assign(ctx, dev.ctxExtra);
   for (const f of FILES) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -160,7 +180,7 @@ function mkSizedWorld({size = 160} = {}) {
   return {
     W, D, H,
     run,
-    lsLog: dev.lsLog, /* 开发档记账读取器(W1c-01 I10; 默认档恒空) */
+    lsLog: dev.lsLog, /* 开发档记账读取器(W1c-01 I10; 产线/钉档恒空) */
     fetchLog: dev.fetchLog,
     build(sceneId) {
       if (!BUILD_SRC[sceneId]) throw new Error('未知场景 ' + sceneId);
