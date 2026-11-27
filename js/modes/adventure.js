@@ -361,6 +361,9 @@ function advSceneKey() {/* 当前场景键(地图 id | 'nether' | 'den')——�
    payload 键随读随装(两界桶各归各键), 背包+任务档在主档之后联写; 全量落盘时机
    (节流/退出兜底/死亡·回家·睡醒即时)由 journal 的 flush/tick/pageHide 统一驱动 */
 const advJournal = mkWorldJournal(advWorldSlot, {
+  /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
+     即「失败不丢档」的写面防线 */
+  inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
   payload: () => {/* 桶账本整封装套(不变式: advStore.journal.edits === advSceneEdits[当前键],
       由 init/advSetMap/advSetDim/cleanup 四处换装维持)——mark/flush 记的账
       自动落在当前桶里, 各图互不串档(T6 分桶红线)。

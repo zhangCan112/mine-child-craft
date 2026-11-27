@@ -435,6 +435,9 @@ const buildSlot = SyncDB.slot(BUILD_SAVE_KEY, {
    关页兜底/双通道重放收编深模块; 建造适配器只出档形政策——payload 带当前
    场景与全部分桶, 超限守卫(toast)拦下则不落盘不清脏(下个节流窗重试) */
 const buildJournal = mkWorldJournal(buildSlot, {
+  /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
+     即「失败不丢档」的写面防线 */
+  inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
   payload: () => ({scene: buildSceneId, edits: buildEdits}),
   overSize: (p) => {
     /* 服务端 POST 上限 200KB(server.js): 超限会被静默拒收 — 存前粗测并提示,

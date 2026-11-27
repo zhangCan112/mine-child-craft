@@ -208,6 +208,35 @@ test('replay 双通道: 流体格→方块+水位两笔, 裸值→方块一笔; 
   ], '通道与次序确定(源格 lv0 也走水位通道, 坐标从账本键解析)');
 });
 
+/* ============ R5 重放界检查(T-W3 W3-04; 蓝本 §4.6 第 3 条) ============ */
+
+test('R5 界检查: 注入 inBounds 后界外拒绝计数留痕、界内照写; 不注入与今日逐字节相同', () => {
+  /* 注入形态: 界内照写、界外整条拒(含流体格不写两笔)、返回被拒计数 */
+  const calls = [];
+  const j = WorldJournal.mkWorldJournal({}, {
+    inBounds: (x, y, z) => x >= 0 && x < 16 && z >= 0 && z < 16});
+  j.edits = new Map([['1,2,3', 4], ['9999,25,9999', 6],
+    ['9998,25,9998', {id: B_WATER, lv: 3}], ['15,25,15', 5]]);
+  const n = j.replay({
+    block: (...a) => calls.push(['b', ...a]),
+    fluid: (...a) => calls.push(['f', ...a]),
+  });
+  assert.deepStrictEqual(calls, [['b', 1, 2, 3, 4], ['b', 15, 25, 15, 5]],
+      '界内照写(插入序确定); 界外方块与流体两笔都不写');
+  assert.strictEqual(n, 2, '返回被拒条数(界外 2 条: 9999 与 9998 流体格)');
+  assert.strictEqual(j.edits.get('9999,25,9999'), 6, '界外键留在账本里照常写回, 不丢');
+  assert.strictEqual(j.edits.get('9998,25,9998').lv, 3, '界外流体格账本原样');
+  /* 缺省形态(不注入): 与今日逐字节相同(现状绿零变化锁——既有重放用例零回归的锚) */
+  const calls2 = [];
+  const j2 = WorldJournal.mkWorldJournal({}, {});
+  j2.edits = new Map([['1,2,3', 4], ['9999,25,9999', 6]]);
+  j2.replay({block: (...a) => calls2.push(['b', ...a]), fluid: () => {}});
+  assert.deepStrictEqual(calls2, [['b', 1, 2, 3, 4], ['b', 9999, 25, 9999, 6]],
+      '不注入 inBounds 时界外照写(行为与今日逐字节相同)');
+  assert.strictEqual(j2.replay({block: () => {}, fluid: () => {}}), undefined,
+      '缺省不计数(返回 undefined)');
+});
+
 /* ============ ② 互锁(核心交付) + ③ 旧档兼容(红线) ============ */
 
 test('互锁(红线): 同一份 edits(含流体格)经两模式形状适配器重放 → 世界状态一致', () => {

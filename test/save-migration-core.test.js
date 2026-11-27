@@ -652,3 +652,47 @@ test('K 漂移哨兵: 真 encode 产物顶层键集 ⊆ 分类表 ∪ {layout}(�
   }
   assert.ok(bKeys.indexOf('layout') >= 0, '建造 encode 产物必须带 layout 记录');
 });
+
+/* ============ W3-04 失败不丢档 + 重放界检查 R5(蓝 §6.2 L/N 组, §4.6) ============ */
+
+test('L 全链失败面 480: 损坏 JSON/非对象/越界键异常档 init 不抛, 原档逐字节保留', () => {
+  /* 读档永不写存储(§4.6 第 2 条既有语义, 本卡钉成验收项): init 全链走完后
+     存储里仍是种入文本的逐字节原样 */
+  const seeds = [
+    ['损坏 JSON', '{"_v":3, "edits":'],
+    ['非对象档', '[1,2,3]'],
+    ['越界键异常档', JSON.stringify({_v: 2, edits: {
+      home: [['9999,25,9999', 6], [key(10, 25, 20), 5]]}})],
+  ];
+  for (const [name, text] of seeds) {
+    const b = mkBoot({search: '?wtSize=480', protocol: 'http:'});
+    b.load();
+    b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(text)}); 1`);
+    assert.doesNotThrow(() => {
+      b.probe('(() => { MODES.adventure.init(); return 1; })()');
+    }, name + ': MODES.adventure.init() 不得抛');
+    const after = b.probe(`SyncDB.get('adventure_world_save')`);
+    assert.strictEqual(after, text, name + ': init 之后原档在存储里逐字节不变');
+  }
+});
+
+test('N 真重放入口 480: 异常档经真槽真 journal 重放, oob 空+计数 1+界内照落+账本不丢', () => {
+  const w = mkSizedWorld({size: 480});
+  w.build('basement'); /* 建场一次(陷阱 6) */
+  const seed = {_v: 1, edits: {basement: [
+    ['9999,25,9999', 6], [key(10, 20, 30), 5]]}}; /* 史前帧纯内容坐标(蓝 L 组字面), decode 平移后越界 */
+  w.run(`SyncDB.set('build_world_save', ${JSON.stringify(JSON.stringify(seed))}); 1`);
+  /* 真槽 decode(对账平移)→ 真重放入口换装(buildLoadScene 同款)→ 真 replay */
+  w.run(`(() => {
+    const s = buildSlot.load();
+    buildJournal.edits = s.edits.basement;
+    globalThis.__r5 = buildJournal.replay({block: setBlockRaw, fluid: setFluidLv});
+  })()`);
+  assert.strictEqual(w.run('globalThis.__r5'), 1, '重放返回被拒计数 = 1(界外键)');
+  assert.deepStrictEqual(w.oob(), [], '界外键没到 setBlockRaw(越界哨兵零命中)');
+  assert.strictEqual(w.cell(10 + O480.x, 20, 30 + O480.z), 5, '界内格照落(平移后位置)');
+  const ledger = w.run('[...buildJournal.edits.entries()]');
+  assert.deepStrictEqual(ledger,
+      [[(9999 + O480.x) + ',25,' + (9999 + O480.z), 6], [shKey(10, 20, 30), 5]],
+      '界外键留在账本里照常写回, 不丢(插入序=decode 产物序)');
+});
