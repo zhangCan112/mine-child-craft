@@ -500,12 +500,12 @@ function assertBandRatio(zones, slotPath, key, labelZh) {
       ' 须与槽值比 ' + want.toFixed(3) + ' 一致(容差 ±40/70%, 统计涨落)');
 }
 
-test('W1c-03 分带参数槽: ADV_NEWLAND 键集与定稿值夹具(W1-3 回填落定; 再回填仍只改槽值)', () => {
+test('W1c-03 分带参数槽: ADV_NEWLAND 键集与定稿值夹具(W1-3 回填落定; W4-03 增屏障三新槽; 再回填仍只改槽值)', () => {
   const w = mkSizedWorld({size: 320});
   const N = w.run('ADV_NEWLAND'); /* 实现前 ReferenceError(新接口, 装具炸) */
   assert.deepStrictEqual(Object.keys(N),
-      ['nearW', 'rimW', 'rimH', 'rimGap', 'tree', 'tuft', 'flower'],
-      '槽键集(近圈进深/屏障宽高/门洞半宽/树/草丛/花)');
+      ['nearW', 'rimW', 'rimH', 'rimGap', 'rimPass', 'rimEnd', 'rimFoot', 'tree', 'tuft', 'flower'],
+      '槽键集(近圈进深/屏障宽高/门洞半宽/垭口升坡/端头收坡/坡脚补平/树/草丛/花; W4-03 表 SLOT-F)');
   assert.deepStrictEqual(Object.keys(N.tree), ['near', 'far'], '树槽两档');
   assert.deepStrictEqual(Object.keys(N.tuft), ['near', 'far'], '草丛槽两档');
   assert.deepStrictEqual(Object.keys(N.flower), ['near', 'far'], '花槽两档');
@@ -517,6 +517,10 @@ test('W1c-03 分带参数槽: ADV_NEWLAND 键集与定稿值夹具(W1-3 回填�
   assert.deepStrictEqual(N.tree, {near: 0.0044, far: 0.0008}, '树槽定稿值(WA-2)');
   assert.deepStrictEqual(N.tuft, {near: 0.045, far: 0.012}, '草丛槽定稿值(工程现值即定稿)');
   assert.deepStrictEqual(N.flower, {near: 0.005, far: 0.001}, '花槽定稿值(WA-2)');
+  /* W4-03 屏障三新槽(U3+U4 合稿 §6 表 SLOT-F; 值钉设计定稿) */
+  assert.strictEqual(N.rimPass, 4, 'rimPass 垭口沿边升坡格数(表 SLOT-F 定稿 4; 约束 ≥ rimH)');
+  assert.strictEqual(N.rimEnd, 8, 'rimEnd 环带端头收坡格数(表 SLOT-F 定稿 8; 约束 ≥ rimH)');
+  assert.strictEqual(N.rimFoot, 1, 'rimFoot 坡脚补平开(1)/关(0 = 降级开关, 表 RIM-F R4)');
 });
 
 test('W1c-03 槽值集中守门: 新区密度消费点一律引槽, 不散落数值字面量(源文本 grep)', () => {
@@ -586,6 +590,347 @@ test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 
     maxStep = Math.max(maxStep, Math.abs(r2 - r1));
   }
   assert.ok(maxStep <= 1, 'rim 自身序列最大相邻差 ' + maxStep + ' > 1(坡度红线钉 rimW ≥ 2·rimH)');
+});
+
+/* ============ 段 F2: 屏障完整形态(W4-03; U3+U4 合稿 §2.5 表 RIM-F R1–R6) ============
+   红测试面(拆解 §3.3 W4-03): A 组先红后绿——F-1 垭口升坡 / F-2 端头收坡 /
+   F-3 坡脚平顺(全图四邻, 新区内部) / F-4 端头贴带(屏障带与带/核邻对) /
+   F-5 补平项性质与 rimFoot=0 对照 / F-6 160² 零变化; E 组守门扩两条(源文本)。
+   D 组护栏(现网已绿, 不为凑红去改): R1 480² 中段纯剖面 · R5 落点态同表 LAND-F
+   (判法=落点盒盖住列地面顶, 三步判) · R6 落点两条线(判法照设计线
+   probe-u3u4-corridor.cjs: 地面顶=自落点地面顶+1 向下找实心, 树冠单列不算地面)。
+   断言钉性质不钉字面串(稿 §2.5 公式是参考, 实现自由; 字面剖面只在注释作夹具注记)。
+   vm 纪律(conventions §7.1): 全图断言一律 vm 内一遍算完、只回计数与前几处样本
+   (480² 全图逐格 23 万次跨域往返禁); 红因分类 §7.4——装具炸(ReferenceError)
+   ≠断言红(AssertionError)。读 advHeightAt/advNewlandRim 高度权威, 不读方块。 */
+
+function vmNewlandScan() {/* 全图邻对普查(vm 内一遍算完, JSON 安全值): badNew = 新区内部
+   相邻高差>1 邻对(F-3/R4); badEdge = 屏障带内格与相邻带/核格高差>1 邻对(F-4/R3
+   可观察面)。邻对 = 四邻, 每对数一次(+x 与 +z 两向)。 */
+  var W = WORLD_W, D = WORLD_D, w = ADV_NEWLAND.rimW;
+  var g = ADV_EDGE_GEOM;
+  function inBand(x, z) {
+    return z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
+        x <= g.west.rect.x2 || x >= g.east.rect.x1;
+  }
+  function inNew(x, z) { return !advInCore(x, z) && !inBand(x, z); }
+  function rimZone(x, z) {
+    var eN = z - (g.north.rect.z2 + 1), eS = g.south.rect.z1 - z,
+        eW = x - (g.west.rect.x2 + 1), eE = g.east.rect.x1 - x;
+    return (eN > 0 && eN <= w) || (eS > 0 && eS <= w) ||
+        (eW > 0 && eW <= w) || (eE > 0 && eE <= w);
+  }
+  var memo = Object.create(null);
+  function h(x, z) { var k = x + ',' + z; return k in memo ? memo[k] : (memo[k] = advHeightAt(x, z)); }
+  var badNew = 0, badEdge = 0, s3 = [], s4 = [];
+  function note(list, x, z, x2, z2) { if (list.length < 5) list.push(x + ':' + z + '>' + x2 + ':' + z2); }
+  for (var x = 0; x < W; x++) {
+    for (var z = 0; z < D; z++) {
+      if (x + 1 < W && Math.abs(h(x, z) - h(x + 1, z)) > 1) {
+        if (inNew(x, z) && inNew(x + 1, z)) { badNew++; note(s3, x, z, x + 1, z); }
+        else if ((inNew(x, z) && rimZone(x, z) && !inNew(x + 1, z)) ||
+                 (inNew(x + 1, z) && rimZone(x + 1, z) && !inNew(x, z))) { badEdge++; note(s4, x, z, x + 1, z); }
+      }
+      if (z + 1 < D && Math.abs(h(x, z) - h(x, z + 1)) > 1) {
+        if (inNew(x, z) && inNew(x, z + 1)) { badNew++; note(s3, x, z, x, z + 1); }
+        else if ((inNew(x, z) && rimZone(x, z) && !inNew(x, z + 1)) ||
+                 (inNew(x, z + 1) && rimZone(x, z + 1) && !inNew(x, z))) { badEdge++; note(s4, x, z, x, z + 1); }
+      }
+    }
+  }
+  return {badNew: badNew, badEdge: badEdge, s3: s3, s4: s4};
+}
+
+function vmFootScan() {/* advNewlandFoot 全图普查: 值域 {m1:-1 格数, p1:+1 格数};
+   bad = 值域外或落在补平域外(非新区/非屏障带/垭口格=走廊与东向主路两行)的非零格
+   (F-5 的恒 0 界)。 */
+  var W = WORLD_W, D = WORLD_D, w = ADV_NEWLAND.rimW, gap = ADV_NEWLAND.rimGap;
+  var g = ADV_EDGE_GEOM;
+  var out = {m1: 0, p1: 0, bad: 0, samples: []};
+  function inBand(x, z) {
+    return z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
+        x <= g.west.rect.x2 || x >= g.east.rect.x1;
+  }
+  function inNew(x, z) { return !advInCore(x, z) && !inBand(x, z); }
+  function rimZone(x, z) {
+    var eN = z - (g.north.rect.z2 + 1), eS = g.south.rect.z1 - z,
+        eW = x - (g.west.rect.x2 + 1), eE = g.east.rect.x1 - x;
+    return (eN > 0 && eN <= w) || (eS > 0 && eS <= w) ||
+        (eW > 0 && eW <= w) || (eE > 0 && eE <= w);
+  }
+  function allowed(x, z) {
+    if (!inNew(x, z) || !rimZone(x, z)) return false;
+    var gt = g.homeGates, o = g.east.openZ;
+    if (z > g.north.rect.z2 && z <= g.north.rect.z2 + w && Math.abs(x - gt.north.px) <= gap) return false;
+    if (z >= g.south.rect.z1 - w && z < g.south.rect.z1 && Math.abs(x - gt.south.px) <= gap) return false;
+    if (x > g.west.rect.x2 && x <= g.west.rect.x2 + w && Math.abs(z - gt.west.pz) <= gap) return false;
+    if (x >= g.east.rect.x1 && x < g.east.rect.x1 + w &&
+        (Math.abs(z - gt.east.pz) <= gap || z === o[0] || z === o[1])) return false;
+    return true;
+  }
+  for (var x = 0; x < W; x++) {
+    for (var z = 0; z < D; z++) {
+      var f = advNewlandFoot(x, z);
+      if (f === -1) out.m1++;
+      else if (f === 1) out.p1++;
+      else if (f !== 0) { out.bad++; if (out.samples.length < 5) out.samples.push('range:' + x + ':' + z + '=' + f); }
+      if (f !== 0 && !allowed(x, z)) { out.bad++; if (out.samples.length < 5) out.samples.push('domain:' + x + ':' + z + '=' + f); }
+    }
+  }
+  return out;
+}
+
+function vmCorridorWalk(hx, hz) {/* 落点两条线(判法照设计线 probe-u3u4-corridor.cjs,
+   稿 §3.5 第 5/6 条): 真实算式取落点, 落点盒盖住的每一列, 朝图内 15 格
+   (k=0..14)与朝带 2 格; 地面顶 = 自落点地面顶+1 向下找第一块实心(树冠不算地面);
+   返回每列线的相邻高差最大值与脚/头实心或水违例。 */
+  var via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
+  var out = {};
+  var EPS = 1e-4;
+  var solid = function (id) { return !!id && BLOCKS[id].solid !== false; };
+  var fluid = function (id) { var b = BLOCKS[id]; return !!id && !!b && b.fluid !== undefined && b.fluid !== false; };
+  var cell = function (x, z, g0) {
+    var gt = g0 + 1; while (gt > g0 - 6 && !solid(getBlock(x, gt, z))) gt--;
+    var f1 = getBlock(x, gt + 1, z); var f2 = getBlock(x, gt + 2, z);
+    return {dy: gt - g0, bad: (solid(f1) || solid(f2) || fluid(getBlock(x, gt, z)) || fluid(f1))};
+  };
+  for (var d in via) {
+    var p = advMapArriveAt(advHomeArriveGate(via[d]));
+    var inx = d === 'east' ? -1 : (d === 'west' ? 1 : 0);
+    var inz = d === 'north' ? 1 : (d === 'south' ? -1 : 0);
+    var g0 = p.y - 1;
+    var cols = [];
+    for (var cx = Math.floor(p.x - hx + EPS); cx <= Math.floor(p.x + hx - EPS); cx++) {
+      for (var cz = Math.floor(p.z - hz + EPS); cz <= Math.floor(p.z + hz - EPS); cz++) cols.push([cx, cz]);
+    }
+    var lines = [];
+    for (var ci = 0; ci < cols.length; ci++) {
+      var sx = cols[ci][0], sz = cols[ci][1];
+      var inland = [], maxStep = 0, prev = null, bad = [];
+      for (var k = 0; k <= 14; k++) {
+        var c = cell(sx + inx * k, sz + inz * k, g0);
+        if (prev !== null && Math.abs(c.dy - prev) > maxStep) maxStep = Math.abs(c.dy - prev);
+        prev = c.dy; inland.push(c.dy);
+        if (c.bad) bad.push(k);
+      }
+      var bandStep = 0, bandBad = [], tops = [];
+      for (var k2 = 1; k2 <= 2; k2++) {
+        var c2 = cell(sx - inx * k2, sz - inz * k2, g0);
+        tops.push(g0 + c2.dy);
+        if (Math.abs(c2.dy) > bandStep) bandStep = Math.abs(c2.dy);
+        if (c2.bad) bandBad.push(k2);
+      }
+      lines.push({col: [sx, sz], top0: g0 + inland[0], inland: inland, maxStep: maxStep,
+        bad: bad, bandStep: bandStep, bandBad: bandBad, bandTops: tops});
+    }
+    out[d] = {land: [p.x, p.y, p.z], lines: lines};
+  }
+  return out;
+}
+
+test('W4-03 屏障三新槽守门(源文本): adventure-core 引 rimPass/rimEnd/rimFoot 各至少一处, maps-core 零引用', () => {
+  const core = fs.readFileSync(path.join(ROOT, 'js/adventure-core.js'), 'utf8');
+  const maps = fs.readFileSync(path.join(ROOT, 'js/adventure-maps-core.js'), 'utf8');
+  for (const k of ['rimPass', 'rimEnd', 'rimFoot']) {
+    assert.ok(core.indexOf('ADV_NEWLAND.' + k) >= 0,
+        'js/adventure-core.js 须引槽 ADV_NEWLAND.' + k + '(参数从槽取, 不散落写死)');
+  }
+  for (const k of ['rimPass', 'rimEnd', 'rimFoot']) {
+    assert.ok(maps.indexOf(k) < 0,
+        'js/adventure-maps-core.js 零引用 ' + k + '(U3+U4 合稿 §2.7: 远征三图不接密度分带, 斜坡屏障只跟 rimW/rimH)');
+  }
+});
+
+test('W4-03 D 组护栏 R1(480²): 屏障中段纯剖面逐格 = 0 1 1 2 2 2 3 3 3 2 2 2 1 1 0 0(表 RIM-F R1, 现网已绿锁)', () => {
+  const big = mkSizedWorld({size: 480});
+  const N = big.run('ADV_NEWLAND');
+  const g = big.run('ADV_EDGE_GEOM');
+  const px = g.homeGates.north.px;
+  const mx = Math.min(px + 40, g.east.rect.x1 - 9); /* 中段: 离门轴与两端头都远 */
+  const want = [0, 1, 1, 2, 2, 2, 3, 3, 3, 2, 2, 2, 1, 1, 0, 0];
+  const got = [];
+  for (let e = 1; e <= N.rimW; e++) got.push(big.run('advNewlandRim(' + mx + ',' + (g.north.rect.z2 + 1 + e) + ')'));
+  assert.deepStrictEqual(got, want,
+      '480² 北带中段纯剖面(e=1..16)须逐格 = 脊高 3 脊顶宽 3 的定稿剖面, 实测 ' + got.join(' '));
+});
+
+test('W4-03 D 组护栏 R5(320²/480²): 四向真实落点态同表 LAND-F + 记账线(地面顶 ≤ y26)', () => {
+  /* 表 LAND-F(稿 §3.4): 320² 北/南/西 低 1(地面顶 y23)· 东平(门墩顶 y24);
+     480² 北/南 高 2(地面顶 y26, 垭口走廊内)· 西 低 1 · 东平。判法三步:
+     落点盒盖住的每一列取地面顶, 同态逐列核; 高 2 的前提 = 落点在走廊内(rim 0)。 */
+  const want = {
+    320: {north: 23, south: 23, west: 23, east: 24},
+    480: {north: 26, south: 26, west: 23, east: 24},
+  };
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
+    const R = w.run('(' + vmCorridorWalk.toString() + ')(' + hx + ',' + hz + ')');
+    for (const face of Object.keys(R)) {
+      const tops = R[face].lines.map((l) => l.top0);
+      for (const t of tops) {
+        assert.strictEqual(t, want[size][face],
+            size + '² ' + face + ' 落点盒盖柱地面顶 ' + t + ' ≠ 表 LAND-F 态值 ' + want[size][face]);
+        assert.ok(t <= 26, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 顶须回报设计线(U4)');
+      }
+      if (want[size][face] === 26) {
+        const rimCell = R[face].lines.map((l) => w.run('advNewlandRim(' + l.col[0] + ',' + l.col[1] + ')'));
+        for (const r of rimCell) {
+          assert.strictEqual(r, 0, size + '² ' + face + ' 高 2 落点须在垭口走廊内(WA-15 前提), rim=' + r);
+        }
+      }
+    }
+  }
+});
+
+test('W4-03 D 组护栏 R6(320²/480²): 落点两条线——朝图内 15 格相邻高差≤1 无实心无水, 朝带 2 格可达(现网已绿锁)', () => {
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
+    const R = w.run('(' + vmCorridorWalk.toString() + ')(' + hx + ',' + hz + ')');
+    for (const face of Object.keys(R)) {
+      for (const l of R[face].lines) {
+        assert.ok(l.maxStep <= 1, size + '² ' + face + ' 落点盒盖柱 (' + l.col + ') 朝图内相邻高差 ' +
+            l.maxStep + ' > 1(稿 §3.5 第 5 条); dy 序列 ' + l.inland.join(' '));
+        assert.deepStrictEqual(l.bad, [], size + '² ' + face + ' 朝图内脚/头两格有实心或水(第 5 条): k=' + l.bad.join(','));
+        assert.ok(l.bandStep <= 1 && l.bandBad.length === 0,
+            size + '² ' + face + ' 朝带 2 格相邻高差 ' + l.bandStep + ' 或有阻挡 ' + l.bandBad + '(第 6 条)');
+      }
+    }
+  }
+});
+
+test('W4-03 F-1 垭口升坡(R2): 四向脊顶行沿边序列——走廊 0、走廊边外首格 ≤1、rimPass 格内单调升逐格差≤1、升到满高; 走廊宽 9(东 8)', () => {
+  /* 参考算法字面注记(不作断言): 北向脊顶行自门轴 +9 → −9 = 3 3 2 2 1 0 0 0 0 0 0 0 0 0 1 2 2 3 3;
+     东向(.5 门轴)自 +6 → −6 半格 = 1 0 0 0 0 0 0 0 0 0 0 1 2。钉性质: 走廊格 0;
+     走廊边外第 1 格 ≤ 1(现网直切 = rimH 即红); 自走廊边起 rimPass 格内单调不降、
+     逐格差 ≤ 1、至 rimPass 格 = rimH(升到满高)。 */
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    const N = w.run('ADV_NEWLAND');
+    const g = w.run('ADV_EDGE_GEOM');
+    const gt = g.homeGates;
+    const rim = (x, z) => w.run('advNewlandRim(' + x + ',' + z + ')');
+    const defs = {
+      north: {axis: g.north.rect.z2 + 1 + (N.rimW >> 1), center: gt.north.px,
+        at: (s, ax) => [Math.round(ax.center) + s, ax.axis], fixed: 'z'},
+      south: {axis: g.south.rect.z1 - 1 - (N.rimW >> 1), center: gt.south.px,
+        at: (s, ax) => [Math.round(ax.center) + s, ax.axis], fixed: 'z'},
+      west: {axis: g.west.rect.x2 + 1 + (N.rimW >> 1), center: gt.west.pz,
+        at: (s, ax) => [ax.axis, Math.round(ax.center) + s], fixed: 'x'},
+      east: {axis: g.east.rect.x1 - 1 - (N.rimW >> 1), center: gt.east.pz,
+        at: (s, ax) => [ax.axis, Math.round(ax.center) + s], fixed: 'x'},
+    };
+    for (const face of Object.keys(defs)) {
+      const ax = defs[face];
+      const val = (s) => { const [x, z] = ax.at(s, ax); return rim(x, z); };
+      const center = Math.round(ax.center);
+      /* 走廊格 0 + 走廊宽度(整数行计数) */
+      let width = 0;
+      for (let s = -N.rimGap - 1; s <= N.rimGap + 1; s++) {
+        const dist = Math.abs(center + s - ax.center);
+        if (dist <= N.rimGap) { width++; assert.strictEqual(val(s), 0,
+            size + '² ' + face + ' 走廊格 s=' + s + ' 加高须 0(垭口不动物理落点区), 实测 ' + val(s)); }
+      }
+      assert.strictEqual(width, face === 'east' ? 8 : 9,
+          size + '² ' + face + ' 走廊宽度 ' + width + ' ≠ ' + (face === 'east' ? 8 : 9) + '(东 8 系 .5 门轴)');
+      /* 升坡段: 自走廊边起 rimPass 格 */
+      for (const side of [-1, 1]) {
+        const seq = [];
+        for (let k = 1; k <= N.rimPass; k++) seq.push(val(side * (N.rimGap + k)));
+        assert.ok(seq[0] <= 1, size + '² ' + face + ' 走廊边外第 1 格加高 ' + seq[0] +
+            ' > 1(现网路堑直切; R2 要贴着走廊边齐地渐进升坡)');
+        for (let k = 1; k < seq.length; k++) {
+          assert.ok(seq[k] - seq[k - 1] >= 0 && seq[k] - seq[k - 1] <= 1,
+              size + '² ' + face + ' 垭口升坡序列 s=' + (side < 0 ? '-' : '+') + ' k=' + k +
+              ' 处违反单调不降/逐格差≤1: ' + seq.join(' '));
+        }
+        assert.strictEqual(seq[seq.length - 1], N.rimH,
+            size + '² ' + face + ' 自走廊边 rimPass 格内须升到满高 rimH, 序列 ' + seq.join(' '));
+      }
+    }
+  }
+});
+
+test('W4-03 F-2 端头收坡(R3): 8 处环带端头——端头格 0、rimEnd 格内单调升逐格差≤1、升到满高', () => {
+  /* 参考算法字面注记(不作断言): 自端头起 0..12 = 0 0 1 1 2 2 2 3 3 3 3 3 3。 */
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    const N = w.run('ADV_NEWLAND');
+    const g = w.run('ADV_EDGE_GEOM');
+    const rim = (x, z) => w.run('advNewlandRim(' + x + ',' + z + ')');
+    const ends = [
+      {face: '北带西端', ridge: g.north.rect.z2 + 1 + (N.rimW >> 1), from: g.west.rect.x2 + 1, dir: 1, fixed: 'z'},
+      {face: '北带东端', ridge: g.north.rect.z2 + 1 + (N.rimW >> 1), from: g.east.rect.x1 - 1, dir: -1, fixed: 'z'},
+      {face: '南带西端', ridge: g.south.rect.z1 - 1 - (N.rimW >> 1), from: g.west.rect.x2 + 1, dir: 1, fixed: 'z'},
+      {face: '南带东端', ridge: g.south.rect.z1 - 1 - (N.rimW >> 1), from: g.east.rect.x1 - 1, dir: -1, fixed: 'z'},
+      {face: '西带北端', ridge: g.west.rect.x2 + 1 + (N.rimW >> 1), from: g.north.rect.z2 + 1, dir: 1, fixed: 'x'},
+      {face: '西带南端', ridge: g.west.rect.x2 + 1 + (N.rimW >> 1), from: g.south.rect.z1 - 1, dir: -1, fixed: 'x'},
+      {face: '东带北端', ridge: g.east.rect.x1 - 1 - (N.rimW >> 1), from: g.north.rect.z2 + 1, dir: 1, fixed: 'x'},
+      {face: '东带南端', ridge: g.east.rect.x1 - 1 - (N.rimW >> 1), from: g.south.rect.z1 - 1, dir: -1, fixed: 'x'},
+    ];
+    for (const e of ends) {
+      const val = (k) => e.fixed === 'z' ? rim(e.from + e.dir * k, e.ridge) : rim(e.ridge, e.from + e.dir * k);
+      assert.strictEqual(val(0), 0, size + '² ' + e.face + ' 端头格加高须 0(岭脚没入带), 实测 ' + val(0));
+      const seq = [];
+      for (let k = 1; k <= N.rimEnd; k++) seq.push(val(k));
+      for (let k = 1; k < seq.length; k++) {
+        assert.ok(seq[k] - seq[k - 1] >= 0 && seq[k] - seq[k - 1] <= 1,
+            size + '² ' + e.face + ' 端头收坡 k=' + k + ' 违反单调不降/逐格差≤1: ' + seq.join(' '));
+      }
+      assert.strictEqual(seq[seq.length - 1], N.rimH,
+          size + '² ' + e.face + ' 自端头 rimEnd 格内须升到满高, 序列 ' + seq.join(' '));
+    }
+  }
+});
+
+test('W4-03 F-3 坡脚平顺(R4, 320²/480²): 全图逐格四邻——两个格都在新区的邻对高差>1 = 0(读 advHeightAt)', () => {
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    const r = w.run('(' + vmNewlandScan.toString() + ')()');
+    assert.strictEqual(r.badNew, 0, size + '² 新区内部相邻高差>1 邻对 ' + r.badNew +
+        ' ≠ 0(现网直切 ' + (size === 320 ? 367 : 558) + ' 对; R4 要 1 格 1 格的台阶): 样本 ' + r.s3.join(' | '));
+  }
+});
+
+test('W4-03 F-4 端头贴带(R3 可观察面, 320²/480²): 屏障带内格与相邻带/核格高差>1 的邻对 = 0', () => {
+  for (const size of [320, 480]) {
+    const w = mkSizedWorld({size});
+    const r = w.run('(' + vmNewlandScan.toString() + ')()');
+    assert.strictEqual(r.badEdge, 0, size + '² 屏障带与带/核相邻高差>1 邻对 ' + r.badEdge +
+        ' ≠ 0(现网端头直面 ' + (size === 320 ? 71 : 72) + ' 对): 样本 ' + r.s4.join(' | '));
+  }
+});
+
+test('W4-03 F-5 补平项性质: 值域 {1,0,1} + 补平域外恒 0 + 两询问序同值 + rimFoot=0 新上下文全图恒 0 且新区对数回升坡-only 读数 304', () => {
+  /* 两种询问序各开一个上下文(顺序依赖在一个上下文里测不出, 拆解 §11);
+     rimFoot=0 对照同样开新上下文再置(置在已建表的上下文里读到的是旧表)。 */
+  const scanA = (() => { const w = mkSizedWorld({size: 320}); const f = w.run('advNewlandFoot(40, 32)'); /* 先问表内格 */
+    return {first: f, foot: w.run('(' + vmFootScan.toString() + ')()')}; })();
+  const scanB = (() => { const w = mkSizedWorld({size: 320}); return w.run('(' + vmFootScan.toString() + ')()'); })();
+  for (const [tag, r] of [['先问表内序', scanA.foot], ['直接整图序', scanB.foot]]) {
+    assert.strictEqual(r.bad, 0, tag + ' 补平项违例(值域外或补平域外非零): ' + r.samples.join(' | '));
+    assert.ok(r.m1 > 0 || r.p1 > 0, tag + ' 补平项全零(320² 须有升降动作, 参考做法动格约 311)');
+  }
+  assert.deepStrictEqual(scanA.foot, scanB.foot, '两种询问序的补平结果须逐值相同(确定性, 与询问先后无关)');
+  /* rimFoot=0 降级开关: 全图恒 0 + F-3 回「只加两处升坡」读数(附录 C1: 304)+ F-4 仍 0 */
+  const off = mkSizedWorld({size: 320});
+  off.run('ADV_NEWLAND.rimFoot = 0');
+  const footOff = off.run('(' + vmFootScan.toString() + ')()');
+  assert.deepStrictEqual(footOff, {m1: 0, p1: 0, bad: 0, samples: []},
+      'rimFoot=0 时补平项须全图恒 0(降级开关), 实测 ' + JSON.stringify(footOff));
+  const scanOff = off.run('(' + vmNewlandScan.toString() + ')()');
+  assert.strictEqual(scanOff.badNew, 304, 'rimFoot=0 时 320² 新区对数须回「只加两处升坡」读数 304(垭口边 16+坡脚 288), 实测 ' + scanOff.badNew);
+  assert.strictEqual(scanOff.badEdge, 0, 'rimFoot=0 时端头贴带对仍须 0(R3 照留), 实测 ' + scanOff.badEdge);
+});
+
+test('W4-03 F-6 160² 零变化: advNewlandFoot 全图恒 0(屏障带为空, 不触发建表)', () => {
+  const w = mkSizedWorld({size: 160});
+  const r = w.run('(' + vmFootScan.toString() + ')()');
+  assert.deepStrictEqual(r, {m1: 0, p1: 0, bad: 0, samples: []},
+      '160² 补平项须全图恒 0(快照零漂移的结构面), 实测 ' + JSON.stringify(r));
 });
 
 /* ============ 段 G: 东向主路接东门(W1c-04; 跨区连接件) ============
