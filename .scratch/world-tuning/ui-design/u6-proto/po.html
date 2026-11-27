@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>进图过渡页 · 试看（给 PO 拍板用）· 2026-11-27</title>
+<style>
+  /* ====== 说明：这是设计原型，不是交付物。底图是 480² 真实构建的截帧（u6-proto/shoot-frames.cjs），
+     方块贴图取自游戏自己的贴图图集（out/atlas.png，js/texture-atlas.js 导出）。等待用「占住主线程」模拟，
+     与游戏里同步建场的占法同一种——所以等待期间本页的秒表会停，过渡页上的动效不停。 ====== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #15181f; color: #e9ecf2; font: 15px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: #b9c0cc; margin: 0 0 8px; }
+  .lead b { color: #fff; }
+  .q { background: #1d222c; border: 1px solid #2c3342; border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .q h2 { font-size: 16px; margin: 0 0 4px; }
+  .q p { margin: 3px 0; color: #c7cdd8; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 5px 0; }
+  .row .k { min-width: 52px; color: #9aa3b2; font-size: 14px; }
+  .row .k.wide { min-width: auto; margin-left: 8px; }
+  .btn { appearance: none; border: 2px solid #3a4356; background: #232a37; color: #e9ecf2; font: 600 14px/1.2 inherit;
+    padding: 7px 12px; border-radius: 10px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .btn.on { border-color: #7ec8ff; background: #1f3a52; color: #fff; }
+  .btn.go { border-color: #e9c46a; background: #4a3a14; }
+  .btn.now { border-color: #ff7a6e; background: #4a1f1b; }
+  .btn.rec { border-color: #8fd18f; background: #1d3a22; }
+  .btn.rec.bad { border-color: #ff9f9f; background: #4a1d1d; }
+  .btn:active { transform: scale(.97); }
+  #hint { color: #9aa3b2; font-size: 14px; }
+
+  /* ====== 舞台：4:3，底图 1024×768 截帧；宽度随窗口高度收，保证和控件同屏 ====== */
+  #stage { position: relative; aspect-ratio: 4 / 3; width: min(100%, calc((100vh - 395px) * 4 / 3)); min-width: min(100%, 420px);
+    margin: 8px auto 4px; overflow: hidden; background: #000; border-radius: 12px; border: 2px solid #2c3342; touch-action: manipulation; }
+  @media (max-width: 860px) { #stage { width: min(100%, calc((100vh - 545px) * 4 / 3)); } } /* 窄屏控件多折一行，给舞台留的高度更少 */
+  .layer { position: absolute; inset: 0; background: center / cover no-repeat; }
+  #after { display: none; }
+
+  /* 触发点 */
+  #hot { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border: 0; background: none; padding: 0; cursor: pointer; }
+  #hot .ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff; background: rgba(255,255,255,.28);
+    box-shadow: 0 0 0 6px rgba(0,0,0,.35); animation: ring 1.5s ease-out infinite; will-change: transform, opacity; }
+  #hot .core { position: absolute; left: 34px; top: 34px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  #hot .lbl { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; margin-top: 6px;
+    background: rgba(0,0,0,.78); color: #fff; font: 600 16px/1.4 inherit; padding: 6px 12px; border-radius: 10px; }
+  #hot.up .lbl { top: auto; bottom: 100%; margin: 0 0 6px; }
+  @keyframes ring { from { transform: scale(.8); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
+
+  /* 秒表（脚本逐帧写——等待时会停，用来表示「游戏本体在忙」） */
+  #clock { position: absolute; right: 12px; top: 12px; background: rgba(0,0,0,.7); color: #fff; font: 700 18px/1.3 ui-monospace, Consolas, monospace;
+    padding: 6px 12px; border-radius: 10px; display: none; }
+  #phase { position: absolute; left: 12px; bottom: 12px; background: rgba(0,0,0,.7); color: #fff; font: 600 16px/1.4 inherit; padding: 6px 12px; border-radius: 10px; display: none; }
+
+  /* 揭幕用的格片（脚下先铺好、往外一圈圈铺开） */
+  #cover { position: absolute; inset: 0; display: none; }
+  #cover i { position: absolute; display: block; opacity: 1; transition: opacity .5s ease-out; will-change: opacity; }
+  #cover i.off { opacity: 0; }
+
+  /* ====== 遮罩 ====== */
+  #mask { position: absolute; inset: 0; display: none; opacity: 1; pointer-events: none; }
+  #mask.veilin { opacity: 0; transition: opacity .4s linear; }   /* 渐晕淡入：与游戏里 400ms 同款 */
+  #mask.veilin.in { opacity: 1; }
+  #mask .content { position: absolute; inset: 0; transition: opacity .4s ease; will-change: opacity; }
+  #mask.out .content { opacity: 0; }
+
+  /* 皮（底色）：进探险 = 夜空（与开机画面同一张渐变）；传送门 = 紫；边界白闪 = 暖白 */
+  .skin-night { background: linear-gradient(#2b3856 0%, #1b2438 58%, #141b2b 100%); --base: #1b2438; --ink: #fff; --ink2: rgba(255,255,255,.8); }
+  .skin-purple { background: radial-gradient(ellipse at center, #eadcff 0%, #c9a6f5 48%, #a06ef2 100%); --base: #c9a6f5; --ink: #3a1660; --ink2: rgba(58,22,96,.78); }
+  .skin-white { background: radial-gradient(ellipse at center, #fffaf0 0%, #fff4d6 48%, #ffefd0 100%); --base: #fff4d6; --ink: #6b4a1e; --ink2: rgba(107,74,30,.72); }
+  /* 现状渐晕（照抄游戏里现在的 #portalVeil / #portalVeil.edge：半透明，旧画面会透出来） */
+  .skin-veil-purple { background: radial-gradient(ellipse at center, rgba(232,214,255,.82) 0%, rgba(178,128,240,.90) 48%, #a06ef2 100%); }
+  .skin-veil-white { background: radial-gradient(ellipse at center, rgba(255,250,240,.88) 0%, rgba(255,244,214,.92) 48%, #ffefd0 100%); }
+
+  /* 风格 A：沿用现在开机的加载画面（照抄 css/style.css 的 #splash） */
+  .a-grass { position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
+    background: linear-gradient(#5abf5a 0 22px, #3f8f3f 22px 26px, #866043 26px 100%); }
+  .a-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .a-logo { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #fff;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 2px 14px rgba(0,0,0,.5); }
+  .a-logo img { width: 44px; height: 44px; image-rendering: pixelated; }
+  .bar { width: min(320px, 70%); height: 18px; border: 3px solid rgba(255,255,255,.55); border-radius: 9px; background: rgba(0,0,0,.45);
+    overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.5); position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; border-radius: 6px; background: linear-gradient(90deg, #5abf5a, #9fe8a0);
+    animation: slide 1.3s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes slide { from { transform: translateX(-60%); } to { transform: translateX(150%); } }
+  .tip { font-size: 14px; letter-spacing: 2px; color: var(--ink2, rgba(255,255,255,.8)); }
+
+  /* 风格 B：方块往上飘。飘块 = 整幅高的竖条（贴图只画在条顶的伪元素上）——位移用相对自身高度的百分比，
+     关键帧里不出现 var()；动效只动 transform（合成器属性，主线程定住时照常走） */
+  .b-float { position: absolute; inset: 0; overflow: hidden; }
+  .b-float i { position: absolute; top: 0; left: 0; width: var(--s); height: 100%; opacity: .92;
+    animation: rise var(--t) linear infinite; animation-delay: var(--d); will-change: transform; }
+  .b-float i.mid { opacity: .7; } .b-float i.far { opacity: .48; }
+  .b-float i::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: var(--s); background: url(out/atlas.png) no-repeat;
+    background-size: calc(16 * var(--s)) calc(16 * var(--s)); background-position: calc(var(--c) * -1 * var(--s)) calc(var(--r) * -1 * var(--s));
+    image-rendering: pixelated; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  @keyframes rise { from { transform: translateY(102%) rotate(0deg); } to { transform: translateY(-24%) rotate(14deg); } }
+  .b-hero { position: absolute; left: 50%; top: 50%; width: var(--hs); height: var(--hs); margin: calc(var(--hs) * -.62) 0 0 calc(var(--hs) * -.5);
+    background: url(out/atlas.png) no-repeat; background-size: calc(16 * var(--hs)) calc(16 * var(--hs)); image-rendering: pixelated; border-radius: 6px;
+    outline: 3px solid rgba(0,0,0,.2); box-shadow: 0 8px 0 rgba(0,0,0,.24); animation: bob 1.5s ease-in-out infinite alternate; will-change: transform; }
+  .skin-white .b-hero { outline-color: rgba(120,80,30,.38); box-shadow: 0 8px 0 rgba(120,80,30,.34); } /* 暖白皮上主角块（雪块）偏白，描边与投影加深一档 */
+  .skin-white .b-float i::before { box-shadow: 0 3px 0 rgba(120,80,30,.3); }
+  @keyframes bob { from { transform: translateY(-7px); } to { transform: translateY(7px); } }
+  .b-text { position: absolute; left: 0; right: 0; top: 50%; margin-top: calc(var(--hs) * .52); text-align: center; color: var(--ink);
+    font-size: clamp(18px, 2.6vw, 22px); font-weight: 700; letter-spacing: 3px; }
+  .b-bar { position: absolute; left: 50%; bottom: 11%; transform: translateX(-50%); }
+
+  /* 风格 C：极简光点 */
+  .c-dots { position: absolute; left: 50%; top: calc(50% - 36px); transform: translate(-50%, -50%); display: flex; gap: 14px; }
+  .c-dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); opacity: .25; animation: dot 1.5s ease-in-out infinite; will-change: opacity; }
+  .c-dots i:nth-child(2) { animation-delay: .22s; } .c-dots i:nth-child(3) { animation-delay: .44s; }
+  @keyframes dot { 0%, 70%, 100% { opacity: .22; } 35% { opacity: 1; } }
+  .c-text { margin-top: 40px; }
+
+  #read { text-align: center; min-height: 24px; margin: 4px 0 0; font-weight: 600; font-size: 15px; }
+  #log { font-size: 14px; color: #aeb6c3; min-height: 20px; text-align: center; }
+  .fine { color: #8d95a4; font-size: 13px; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border: 1px solid #2c3342; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #1d222c; }
+  @media (prefers-reduced-motion: reduce) { .bar i, .b-hero, .c-dots i, #hot .ring { animation: none; } .b-float { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>进图过渡页 · 试看（给 PO 拍板用）</h1>
+  <p class="lead">进了大地图以后，<b>点「探险模式」</b>和<b>切地图</b>要等一会儿（电脑上 1 秒上下，平板上更久）。等的时候，现在游戏画面是<b>定住</b>的。
+    下面是三种过渡页的做法，点一点比较。画面底图是 480² 真实构建的截帧；方块贴图就是游戏里自己的贴图（不用新画素材）。</p>
+
+  <div class="q">
+    <p>① 选<b>场景</b>、<b>风格</b>、<b>等多久</b> → ② 点画面里跳动的<b>白圈</b> → ③ 看<b>等待的时候画面像什么</b>、等完以后<b>怎么接到新画面</b>。
+      右上角的秒表在等待时会<b>停住</b>（= 游戏本体在忙，和真机一样）；过渡页上的方块 / 光点<b>应该照常在动</b>。想对比就按红色按钮「播放现状」。</p>
+    <div class="row"><span class="k">场景</span><span id="scRow"></span></div>
+    <div class="row"><span class="k">风格</span><span id="stRow"></span><span class="k wide">等多久</span><span id="wRow"></span></div>
+    <div class="row"><span class="k">加载条</span>
+      <button class="btn" data-bar="0">不加（推荐）</button><button class="btn" data-bar="1">加一条来回滑的绿条</button>
+      <span class="k wide">切地图</span>
+      <button class="btn" data-keep="0">也换过渡页（推荐）</button><button class="btn" data-keep="1">保持现在的紫 / 白闪，不加动效</button>
+    </div>
+    <div class="row">
+      <button class="btn go" id="replay">↻ 回到起点，再放一次</button>
+      <button class="btn now" id="playNow">▶ 播放现状（不加过渡）</button>
+      <span id="hint">然后点画面里的白圈 ▶</span>
+    </div>
+    <p class="fine">「进冒险模式」一按下就出过渡页（按下即盖），松手才开始等；其余几幕沿用现在「点下去才起」的节奏。</p>
+  </div>
+
+  <div id="stage">
+    <div class="layer" id="before"></div>
+    <div class="layer" id="after"></div>
+    <div id="cover"></div>
+    <div id="mask"><div class="content" id="mcontent"></div></div>
+    <button id="hot" type="button"><span class="ring"></span><span class="core"></span><span class="lbl" id="hotLbl"></span></button>
+    <div id="clock">0.00 秒</div>
+    <div id="phase"></div>
+  </div>
+  <div id="read"></div>
+  <div class="row" style="justify-content:center">
+    <span class="k" style="min-width:auto">刚才等待的时候，过渡页上的东西在动吗？</span>
+    <button class="btn rec" id="recOk">一直在动</button><button class="btn rec bad" id="recBad">卡住不动</button>
+  </div>
+  <div id="log"></div>
+
+  <div class="q">
+    <h2>三种风格是什么</h2>
+    <table>
+      <tr><th style="width:150px">风格</th><th>长什么样</th><th>怎么理解</th></tr>
+      <tr><td><b>A · 沿用现在开机的那张</b></td><td>夜空 + 草地条 + 「方块乐园」+ 来回滑的绿条——和现在打开游戏时看到的是同一张，进探险、切地图都用它。</td><td>两处是<b>同一张</b>。孩子最熟；但切地图时原来的紫色 / 白色「到达感」就没有了。</td></tr>
+      <tr><td><b>B · 新画一张：方块往上飘</b></td><td>按场景换底色（进探险 = 夜空蓝；回程门 / 下界门 = 紫色；走到边界 = 暖白），正中间一块目的地的方块轻轻上下浮，四周有方块慢慢往上飘。</td><td>同一套版式、不同底色：<b>颜色还在讲「我从哪走」</b>，中间那块方块讲「去的是哪种地方」。</td></tr>
+      <tr><td><b>C · 新画一张：极简光点</b></td><td>同样按场景换底色，只有三个一明一暗的小光点和一句话，最安静。</td><td>和 B 同骨架，只是更省、更静；等很久也不吵。</td></tr>
+    </table>
+    <p class="fine">设计线推荐 B（或 C）：保住「紫色 = 走传送门、白色 = 大地让开」这两句孩子已经学会的话，又让等待有东西看。A 也完全可用，只是切地图会少一层意思。</p>
+  </div>
+
+  <div class="q">
+    <h2>请顺手告诉我（面板上答）</h2>
+    <table>
+      <tr><th style="width:70px">问</th><th>问什么</th><th>怎么答</th></tr>
+      <tr><td>问一</td><td>过渡页风格选哪个？</td><td>A 沿用现在开机的 / B 方块往上飘 / C 极简光点</td></tr>
+      <tr><td>问二</td><td>进探险和切地图，要同一套还是各走各的？</td><td>同一套版式、按场景换色（B / C 的做法）/ 两处完全同一张（A 的做法）/ 切地图保持现在的紫·白闪不加动效</td></tr>
+      <tr><td>问三</td><td>要不要一条来回滑的「加载条」？</td><td>不要（只有柔和的动效）/ 要（上面「加载条」按钮可试）</td></tr>
+      <tr><td>问四</td><td>下界传送门、「回家」按钮、死亡回小屋这三处，现在是一瞬间硬切（大地图上会定住一下）。要不要也套上同一个过渡页？</td><td>要 / 不要</td></tr>
+      <tr><td>问五</td><td>过渡页上那句话：现在写的是「正在铺方块，马上就好…」，大地图上有时要等好几秒，「马上」就不准了。改成「正在铺方块…」好吗？</td><td>改 / 不改</td></tr>
+      <tr><td>附</td><td><b>做好以后怎么验</b>：拿 iPad 打开游戏 → 点「探险模式」→ 等待的那几秒，过渡页上的方块应该<b>一直在动</b>。（现在游戏里还看不到过渡页——本页是做出来之前的样张。）</td><td>在动 / 不动</td></tr>
+    </table>
+    <p class="fine">原型说明：这里的「等多久」是手动设的，真机时长随设备变——过渡页的设计不绑具体秒数。底图：out/frame-1…6（headless Chrome、480²、1024×768）；
+      现状渐晕照抄 css/style.css 的 #portalVeil；风格 A 照抄 #splash。</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* 皮（底色）：进探险 = 夜空（与开机画面同一张脸）；传送门 = 紫（现状渐晕改成不透明）；大地让开 / 越线 = 暖白 */
+  var SKINS = {
+    night: {cls: 'skin-night', base: '#1b2438', name: '夜空蓝'},
+    purple: {cls: 'skin-purple', base: '#c9a6f5', name: '紫色'},
+    white: {cls: 'skin-white', base: '#fff4d6', name: '暖白'}
+  };
+  /* 场景（按游戏里的真实入口）。kind：mode = 点模式卡（现状没有任何遮罩）；veil = 现状走 400ms 半透明渐晕
+     （走到边界 = 白闪、回程门 = 紫渐晕）；instant = 现状一瞬间硬切（下界门）。
+     hero = 正中间那块方块的图集格号，口径 = TextureAtlas.layout.tiles（0 基，xcheck-atlas-tiles.cjs 核过）：
+     草侧面 1 · 雪块 32 · 发光岩 49 */
+  var FLOAT = [1, 2, 3, 4, 5, 8, 9]; /* 飘块用的图集格（同一口径）：草侧面 / 泥土 / 石头 / 圆石 / 沙 / 木板 / 树叶 */
+  var SC = [
+    {id: 'enter', name: '进冒险模式', kind: 'mode', skin: 'night', before: 'out/frame-1-menu.png', after: 'out/frame-2-adventure-page.png',
+      hx: 33, hy: 88, lbl: '点这里：探险模式', what: '正在铺方块…', hero: 1},
+    {id: 'edge', name: '走到边界去雪原', kind: 'veil', skin: 'white', before: 'out/frame-3-adventure-game.png', after: 'out/frame-5-snow-game.png',
+      hx: 50, hy: 46, lbl: '点一下：走到家园北边界', what: '正在去雪原…', hero: 32},
+    {id: 'gate', name: '回程门回家（最久）', kind: 'veil', skin: 'purple', before: 'out/frame-4-desert-game.png', after: 'out/frame-3-adventure-game.png',
+      hx: 49, hy: 44, lbl: '点一下：在回程门里站满 2 秒', what: '正在回家…', hero: 1},
+    {id: 'nether', name: '下界传送门', kind: 'instant', skin: 'purple', before: 'out/frame-5-snow-game.png', after: 'out/frame-6-nether-game.png',
+      hx: 49, hy: 44, lbl: '点一下：走进下界传送门', what: '正在去下界…', hero: 49}
+  ];
+  var STYLES = [['A', 'A · 现在开机的那张'], ['B', 'B · 方块往上飘'], ['C', 'C · 极简光点']];
+  var WAITS = [[1, '约 1 秒'], [3, '约 3 秒'], [6, '约 6 秒'], [12, '12 秒']];
+  var st = {sc: 0, style: 'B', wait: 1, bar: 0, keep: 0, hold: 0}; /* hold = 过渡页全显以后、进阻塞之前多停的毫秒数（只给截图自检用） */
+  try {
+    var h = {};
+    location.hash.slice(1).split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) h[p[0]] = p[1]; });
+    if (h.sc != null) st.sc = Math.max(0, Math.min(SC.length - 1, +h.sc || 0));
+    if (h.st && /^(A|B|C)$/.test(h.st)) st.style = h.st;
+    if (h.w) st.wait = +h.w;
+    if (h.bar) st.bar = 1;
+    if (h.keep) st.keep = 1;
+    if (h.hold) st.hold = Math.max(0, Math.min(20000, +h.hold || 0));
+  } catch (e) {}
+  var GRASS = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACVklEQVR4AexWu01DQRA8IQpAAjnwa4GAEoigIeqgASJCN0AFhAQQUcEDgYREB6DJRnOWh/VhPb/zWhppV/u92b17PjpbLH8OGUflwH9JwIEvQKk24Gp1WXqGDrwiQB1615OA3ifszte8AePzWEaCK9hq51qQW/M1E9DawNTxScDUE5i6frUBuFeboA0PF0MZCGrflOsvNs3HtSCr3eVU/4oAdehdTwJ6n7CeT3W7AbhnDE3g7hzHrpM1n+qaX+2tuiWgtcC+xycB+z6hXfdXbcD1y3Fh6B08v/8oDPaFrA2z7zoZMZsQzaf+mlvtFQHq0LueBPQ+YXc+uwHuDi2H08Jw/q4htWu+8fO7MJy/2lW3BGhAb3oS0NtEo+cJbwDfP8hv41dhRBtQf35PIKt9WJwUhtqjepiAaIF9908C9n1Crf25+PAG8P2D7AqoHe8GQ+38nkBWu9M5N2TnHybAJZybPQmY28T+u1+7AfgWM1obwLvBaM2n8ZwbstpVtwRoQG96EtDbRKPnsRuAbzEjWoDfD8jReHzLGdF4528JcAnmbk8C5j7B1v7tBvD9gxwtyO8H5Gg8vuUMjce7wlC70y0BLsHc7UnA3Ceo/Ud1uwF8/yBHC+DdYETjnT/eFYbzV7slQAN605OA3iYaPc/ONwDvBiPaIH/jIUfjnf/OCXANTG1PAqaewNT17Qbg3jFaG+b/BJBdPv7GQ3b+akcNhtotARrQm54E9DbR6HmqDbh9eC2Mm7vHwmDbNvLq6b0wtskRieFakJWgigB16F1PAuY+4db+fwEAAP//yiPZkQAAAAZJREFUAwCZzaFfo5UBngAAAABJRU5ErkJggg=='; /* 开机标题旁的像素草方块（游戏里 button-icons.js 的同一张，构建时内联——file:// 下读不了文件） */
+
+  function $(id) { return document.getElementById(id); }
+  var stage = $('stage'), before = $('before'), after = $('after'), cover = $('cover'), mask = $('mask'), mcontent = $('mcontent');
+  var hot = $('hot'), hotLbl = $('hotLbl'), clock = $('clock'), phase = $('phase'), read = $('read'), log = $('log'), hint = $('hint');
+  var busy = false, pressed = false, t0 = 0, rafId = 0, runToken = 0, curReal = 0, lastRun = '';
+
+  function mkBtn(parent, txt, on, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn' + (on ? ' on' : ''); b.textContent = txt; b.onclick = fn;
+    parent.appendChild(b); return b;
+  }
+  function buildControls() {
+    var a = $('scRow'), b = $('stRow'), c = $('wRow');
+    a.innerHTML = ''; b.innerHTML = ''; c.innerHTML = '';
+    SC.forEach(function (s, i) { mkBtn(a, s.name, st.sc === i, function () { st.sc = i; buildControls(); syncHash(); reset(); }); });
+    STYLES.forEach(function (p) { mkBtn(b, p[1], st.style === p[0], function () { st.style = p[0]; buildControls(); syncHash(); reset(); }); });
+    WAITS.forEach(function (p) { mkBtn(c, p[1], st.wait === p[0], function () { st.wait = p[0]; buildControls(); syncHash(); reset(); }); });
+    document.querySelectorAll('[data-bar]').forEach(function (x) { x.className = 'btn' + (+x.getAttribute('data-bar') === st.bar ? ' on' : ''); });
+    document.querySelectorAll('[data-keep]').forEach(function (x) { x.className = 'btn' + (+x.getAttribute('data-keep') === st.keep ? ' on' : ''); });
+  }
+  document.querySelectorAll('[data-bar]').forEach(function (x) { x.onclick = function () { st.bar = +x.getAttribute('data-bar'); buildControls(); syncHash(); reset(); }; });
+  document.querySelectorAll('[data-keep]').forEach(function (x) { x.onclick = function () { st.keep = +x.getAttribute('data-keep'); buildControls(); syncHash(); reset(); }; });
+  function syncHash() {
+    try { location.hash = 'sc=' + st.sc + '&st=' + st.style + '&w=' + st.wait + (st.bar ? '&bar=1' : '') + (st.keep ? '&keep=1' : ''); } catch (e) {}
+  }
+
+  function reset() {
+    runToken++; busy = false; pressed = false; cancelAnimationFrame(rafId);
+    var s = SC[st.sc];
+    before.style.backgroundImage = 'url(' + s.before + ')';
+    after.style.display = 'none'; cover.style.display = 'none'; cover.innerHTML = '';
+    mask.className = ''; mask.style.display = 'none'; mcontent.innerHTML = ''; mcontent.className = 'content';
+    hot.style.display = 'block'; hot.style.visibility = 'visible'; hot.style.left = s.hx + '%'; hot.style.top = s.hy + '%';
+    hot.className = s.hy > 70 ? 'up' : ''; hotLbl.textContent = s.lbl;
+    clock.style.display = 'none'; phase.style.display = 'none';
+    read.textContent = ''; hint.style.visibility = 'visible';
+  }
+
+  /* 过渡页内容。style A = 照抄开机画面（css/style.css 的 #splash）；B = 方块往上飘；C = 极简光点 */
+  function buildMask(style, s) {
+    var skin = SKINS[s.skin];
+    mcontent.className = 'content ' + (style === 'A' ? 'skin-night' : skin.cls);
+    mcontent.style.removeProperty('--hs'); /* 主角块边长：定义在 .content 上，主角块与下面那句话共用 */
+    var barHtml = '<div class="bar"><i></i></div>';
+    var html;
+    if (style === 'A') {
+      html = '<div class="a-inner"><div class="a-logo">' + (GRASS ? '<img alt="" src="' + GRASS + '">' : '') + '方块乐园</div>' + barHtml +
+          '<div class="tip">正在铺方块…</div></div><div class="a-grass"></div>';
+    } else if (style === 'B') {
+      var S = [30, 44, 58, 38, 50, 64, 34, 46, 56, 40, 62, 36, 52];
+      var X = [3, 12, 21, 30, 69, 77, 85, 93, 7, 16, 26, 74, 83]; /* 横向位置：两侧密、中央 31%–68% 留空给主角块和那句话 */
+      var T = [6.5, 5.2, 7.4, 5.8, 6.8, 5.5, 7.8, 6.1, 5.0, 7.0, 6.3, 5.7, 7.2];
+      var D = [0.4, 2.1, 3.3, 1.2, 4.6, 0.9, 2.8, 5.1, 1.7, 3.9, 0.2, 4.1, 2.4];
+      var K = ['', 'far', 'mid'];
+      var blocks = '';
+      for (var i = 0; i < S.length; i++) {
+        var tile = FLOAT[(i * 3 + 1) % FLOAT.length];
+        blocks += '<i class="' + K[i % 3] + '" style="--s:' + S[i] + 'px;--c:' + (tile % 16) + ';--r:' + Math.floor(tile / 16) +
+            ';--t:' + T[i] + 's;--d:-' + D[i] + 's;left:' + X[i] + '%"></i>';
+      }
+      var hs = Math.round(Math.max(64, Math.min(120, (stage.clientHeight || 600) * 0.17)));
+      mcontent.style.setProperty('--hs', hs + 'px');
+      html = '<div class="b-float">' + blocks + '</div>' +
+          '<div class="b-hero" style="background-position:calc(' + (s.hero % 16) + ' * -1 * var(--hs)) calc(' +
+          Math.floor(s.hero / 16) + ' * -1 * var(--hs))"></div>' +
+          '<div class="b-text">' + s.what + '</div>' + (st.bar ? '<div class="b-bar">' + barHtml + '</div>' : '');
+    } else {
+      html = '<div class="c-dots"><i></i><i></i><i></i></div><div class="b-text c-text">' + s.what + '</div>' +
+          (st.bar ? '<div class="b-bar">' + barHtml + '</div>' : '');
+    }
+    mcontent.innerHTML = html;
+  }
+
+  /* 揭幕格片：一种底色盖满，按离画面中心的远近依次淡掉（= 脚下先铺好、往外一圈圈铺开） */
+  function buildCover(base) {
+    var COLS = 12, ROWS = 9, html = '', max = 0, dist = [];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var dx = (c + 0.5) / COLS - 0.5, dy = (r + 0.5) / ROWS - 0.5;
+      var d = Math.sqrt(dx * dx + dy * dy); dist.push(d); if (d > max) max = d;
+    }
+    for (var i = 0; i < COLS * ROWS; i++) {
+      html += '<i style="left:' + (i % COLS / COLS * 100) + '%;top:' + (Math.floor(i / COLS) / ROWS * 100) + '%;width:' + (100.5 / COLS) +
+          '%;height:' + (100.5 / ROWS) + '%;background:' + base + ';transition-delay:' + (dist[i] / max * 0.85).toFixed(2) + 's"></i>';
+    }
+    cover.innerHTML = html; cover.style.display = 'block';
+  }
+
+  function nextPaint(fn) { requestAnimationFrame(function () { requestAnimationFrame(fn); }); }
+
+  function begin(label, phaseText) {
+    busy = true; lastRun = label; t0 = performance.now();
+    clock.style.display = 'block'; phase.style.display = 'block'; phase.textContent = phaseText;
+    hot.style.display = 'none'; hint.style.visibility = 'hidden';
+    (function tick() { clock.textContent = '已经等了 ' + ((performance.now() - t0) / 1000).toFixed(2) + ' 秒'; rafId = requestAnimationFrame(tick); })();
+  }
+
+  function play(now) {
+    if (busy) return;
+    var s = SC[st.sc];
+    var asVeil = s.kind === 'veil' && (!!now || !!st.keep); /* 走现状渐晕（半透明，旧画面透出来） */
+    var bare = !!now && !asVeil;                           /* 现状：连渐晕都没有，当场定住 */
+    var mode = bare ? 'bare' : asVeil ? 'veil' : 'fresh';
+    var bar = st.bar && mode === 'fresh';
+    var ms = st.wait * 1000, tok = runToken;
+    begin((mode === 'fresh' ? '风格 ' + st.style : '现状') + ' · ' + s.name + ' · 设定等 ' + st.wait + ' 秒' + (bar ? ' · 加载条' : ''),
+        mode === 'fresh' ? '风格 ' + st.style + (bar ? ' + 加载条' : '') : '现状（不加过渡）');
+    var block = function () {
+      if (tok !== runToken) return;
+      var a = performance.now(), end = a + ms;
+      while (performance.now() < end) {} /* 占住主线程：与游戏里同步建场同一种占法 */
+      curReal = performance.now() - a;
+      reveal(s, mode);
+    };
+    if (bare) { block(); return; }                                   /* 现状：点下去当场定住 */
+    if (pressed) {                                                   /* 按下即盖：等浏览器把过渡页提交上去，再阻塞 */
+      pressed = false;
+      if (st.hold > 0) setTimeout(function () { if (tok === runToken) nextPaint(block); }, st.hold); else nextPaint(block);
+      return;
+    }
+    if (asVeil) {
+      mcontent.className = 'content ' + (s.skin === 'white' ? 'skin-veil-white' : 'skin-veil-purple');
+    } else {
+      buildMask(st.style, s);
+    }
+    mask.style.display = 'block';
+    if (s.kind === 'veil') {                                         /* 渐晕类沿用现在的 400ms 淡入节奏 */
+      mask.className = 'veilin'; void mask.offsetWidth; mask.classList.add('in');
+      setTimeout(function () { if (tok === runToken) nextPaint(block); }, 430 + (st.hold > 0 ? st.hold : 0));
+    } else {
+      mask.className = '';
+      if (st.hold > 0) setTimeout(function () { if (tok === runToken) nextPaint(block); }, st.hold); else nextPaint(block);
+    }
+  }
+
+  function reveal(s, mode) {
+    var tok = runToken;
+    after.style.backgroundImage = 'url(' + s.after + ')'; after.style.display = 'block';
+    if (mode === 'bare') { done(s, mode); return; }
+    if (mode === 'veil') { mask.classList.remove('in'); setTimeout(function () { if (tok === runToken) done(s, mode); }, 520); return; }
+    buildCover(st.style === 'A' ? SKINS.night.base : SKINS[s.skin].base);
+    mask.classList.add('out');
+    void cover.offsetWidth;
+    nextPaint(function () { if (tok !== runToken) return; for (var i = 0; i < cover.children.length; i++) cover.children[i].classList.add('off'); });
+    setTimeout(function () { if (tok === runToken) done(s, mode); }, 1900);
+  }
+
+  function done(s, mode) {
+    cover.style.display = 'none'; cover.innerHTML = '';
+    mask.style.display = 'none'; mask.className = '';
+    cancelAnimationFrame(rafId); busy = false; pressed = false;
+    phase.textContent = '已到达';
+    var sec = (curReal / 1000).toFixed(2);
+    clock.textContent = '画面定住 ' + sec + ' 秒';
+    read.textContent =
+        mode === 'bare' ? '现状：画面定住了 ' + sec + ' 秒，什么都没盖。' :
+        mode === 'veil' ? '现状：半透明渐晕盖着定住了 ' + sec + ' 秒（旧画面透出来）。揭幕以后区块才一块块冒出来——这一段原型没演，真机上还要再等一会儿。' :
+        '风格 ' + st.style + '：过渡页先盖住 → 画面定住 ' + sec + ' 秒（过渡页上的动效照常在动）→ 脚下先铺好，往外一圈圈揭开。';
+  }
+
+  function rec(ok) {
+    log.textContent = (ok ? '✓ 在动' : '✗ 卡住') + ' —— ' + (lastRun || '还没放过');
+  }
+
+  /* 按下即盖（设计方案的地基）：手指 / 鼠标一按下就先把过渡页整屏盖上，点按仍然同步生效——
+     遮罩 pointer-events: none，不抢点击目标。松手没点中（拖走了）就收盖 */
+  hot.addEventListener('pointerdown', function () {
+    if (busy) return;
+    var s = SC[st.sc];
+    if (s.kind === 'veil' || st.keep) return;
+    buildMask(st.style, s);
+    mask.className = ''; mask.style.display = 'block';
+    hot.style.visibility = 'hidden'; /* 过渡页盖上以后，触发点的圈和标签不再露在它上面 */
+    pressed = true;
+  });
+  function onRelease() {
+    setTimeout(function () { if (pressed && !busy) { pressed = false; reset(); } }, 80);
+  }
+  window.addEventListener('pointerup', onRelease);
+  window.addEventListener('pointercancel', onRelease);
+
+  $('replay').onclick = function () { reset(); };
+  $('playNow').onclick = function () { play(true); };
+  $('recOk').onclick = function () { rec(true); };
+  $('recBad').onclick = function () { rec(false); };
+  hot.onclick = function () { play(false); };
+  buildControls(); reset();
+})();
+</script>
+</body>
+</html>
