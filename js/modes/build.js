@@ -158,7 +158,8 @@ function buildGrassField(grassY, px1, pz1, px2, pz2) {
       for (let y=0; y<=grassY-5; y++) bPut(cx, y, cz, 3);
       for (let y=grassY-4; y<grassY; y++) bPut(cx, y, cz, 2);
       bPut(cx, grassY, cz, 1);
-      if ((cx<px1||cx>px2||cz<pz1||cz>pz2) && hashRand(cx+53, cz+91) > 0.988) {
+      if ((cx<px1||cx>px2||cz<pz1||cz>pz2) &&
+          SceneKit.rand(cx+53, cz+91, 65) > 0.988) { // T-W12①: hashRand 截断域恒假, 散布走 SceneKit.rand(盐 65 独立分配)
         SceneKit.tree(cx + bfX, grassY+1, cz + bfZ, undefined, {x: bfX, z: bfZ});
       }
     }

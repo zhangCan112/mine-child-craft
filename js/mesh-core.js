@@ -612,7 +612,8 @@ const MeshCore = (() => {
             continue;
           }
           if (b.thin) { // 引线 / 压力板 / 床(顶点光取自身格, §4.1)
-            pushThin(S, wx, y, wz, id, b.thin, 0.92 + hashRand(wx*3+wz, y)*0.12,
+            /* T-W12⑦: hashRand 实域 [0,0.5) 铺回设计区间, tint 实域 [0.92,1.04) */
+            pushThin(S, wx, y, wz, id, b.thin, 0.92 + hashRand(wx*3+wz, y)*0.24,
                 lsky(lx, y, lz)/15, lblk(lx, y, lz)/15);
             continue;
           }
@@ -655,7 +656,8 @@ const MeshCore = (() => {
               target = S;
             }
             const col = faceColor(id, face.dir);
-            const tint = isGlass ? 1 : (0.92 + hashRand(wx*3+wz, y)*0.12);
+            // T-W12⑧: 系数随实域重标定 ×0.24(设计至 1.04), 玻璃恒 1 不动
+            const tint = isGlass ? 1 : (0.92 + hashRand(wx*3+wz, y)*0.24);
             const fSky = lsky(nx, ny, nz)/15; const fBlk = lblk(nx, ny, nz)/15;
             for (let c=0; c<4; c++) {
               const cor = face.corners[c];

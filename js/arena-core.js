@@ -39,9 +39,10 @@
      留壳施放)
    依赖(全局名): WORLD_W/WORLD_D(config.js)加载期求 ARENA 几何 ·
      MOB_TYPES(mob-registry.js, familyMain 主族折算调用期解析)·
-     hashRand/setBlockRaw(voxel.js)与 SceneKit(scene-kit.js)在地形段
+     hashRand/setBlockRaw(voxel.js)与 SceneKit(scene-kit.js)经全局名
      调用期解析(加载序均在前, 见 index.html; Node 测试先载这些再
-     require 本文件, adventure-core 档)
+     require 本文件, adventure-core 档; hashRand 现仅索敌个体偏好
+     消费, 地形段拌料/散布 T-W12 起改走 SceneKit.rand)
    可测性: 零 THREE·零 DOM·有单测(test/arena-core.test.js)
    ============================================================ */
 const ArenaCore = (() => {
@@ -157,17 +158,18 @@ const ArenaCore = (() => {
     if (Math.abs(r-9.5) < 0.6 || Math.abs(r-30) < 0.6) return ID_QUARTZ; // 石英环
     if (Math.hypot(dx+19, dz) < 3.3) return ID_REDWOOL; // 红方出生垫
     if (Math.hypot(dx-19, dz) < 3.3) return ID_BLUEWOOL; // 蓝方出生垫
-    const t = hashRand(x*5+z, z*7+x);
+    const t = SceneKit.rand(x*5+z, z*7+x, 61); // T-W12②: hashRand 截断 [0,0.5) 恒首枝, 拌料走 SceneKit.rand(盐独立)
     return t < 0.8 ? ID_STONE : (t < 0.95 ? ID_COBBLE : ID_MOSS);
   }
   /* 环形墙/看台选块: 确定性砖·圆石·苔石拌料 */
   function wallBlock(x, y, z) {
-    const t = hashRand(x*7+z*3, y*13+z);
+    const t = SceneKit.rand(x*7+z*3, y*13+z, 62); // T-W12③a: 同②, hashRand 截断恒砖
     return t < 0.7 ? ID_BRICK : (t < 0.9 ? ID_COBBLE : ID_MOSS);
   }
   /* 建场总装: 地基 + 地面/环形墙/看台 + 玻璃护栏 + 外圈树 + 12 看台立柱灯 —
-     hashRand/setBlockRaw(voxel.js)与 SceneKit.tree(scene-kit.js)经全局名
-     调用期解析, 与 advBuildWorld 同款确定性建场 */
+     setBlockRaw(voxel.js)与 SceneKit.rand/tree(scene-kit.js)经全局名
+     调用期解析, 与 advBuildWorld 同款确定性建场(拌料/散布判据走
+     SceneKit.rand — hashRand 输出域截断 [0,0.5), T-W12) */
   function generate() {
     const G = ARENA.floorY;
     for (let x=0; x<WORLD_W; x++) {
@@ -180,7 +182,8 @@ const ArenaCore = (() => {
         else setBlockRaw(x, G, z, ID_GRASS); // 外部草原
         if (r >= ARENA.rIn-0.5 && r <= ARENA.rOut+0.5) { // 环形墙 + 看台
           for (let y=G+1; y<=G+7; y++) setBlockRaw(x, y, z, wallBlock(x, y, z));
-          setBlockRaw(x, G+8, z, hashRand(x*3, z) < 0.88 ? ID_BRICK : ID_COBBLE);
+          // T-W12③b: hashRand 截断恒真恒砖, 拌料同②走 SceneKit.rand
+          setBlockRaw(x, G+8, z, SceneKit.rand(x*3, z, 63) < 0.88 ? ID_BRICK : ID_COBBLE);
         }
         if (r >= ARENA.rIn-0.6 && r <= ARENA.rIn+0.6) { // 内侧玻璃护栏(1格,不挡视线)
           setBlockRaw(x, G+9, z, ID_GLASS);
@@ -190,7 +193,7 @@ const ArenaCore = (() => {
           setBlockRaw(x, G+10, z, ID_GLASS);
         }
         if (r > ARENA.rOut+7 && x>2 && z>2 && x<WORLD_W-3 && z<WORLD_D-3 &&
-           hashRand(x+31, z+17) > 0.988) SceneKit.tree(x, G+1, z);
+           SceneKit.rand(x+31, z+17, 64) > 0.988) SceneKit.tree(x, G+1, z); // T-W12④: 截断恒假零树, 盐 64 独立分配
       }
     }
     for (let i=0; i<12; i++) { // 看台立柱 + 灯
@@ -280,8 +283,9 @@ const ArenaCore = (() => {
   /* 索敌(距离 × 战术权重): snap={retargetT, target(现目标的 {dead,gone} 快照或
      null), targetId, id, team, type, fly, ranged, x, z}; candidates=全体现望
      {id,team,type,mfam,dead,gone,hp,maxHp,fly,ranged,x,z}(壳每帧收集一次
-     共用, collectFusing 同款避免逐怪建表)。权重序: 确定性个体偏好(hashRand
-     0.75~1.25) · 目标粘性 ×0.75 · 收割残血(<30%) ×0.55 · 克制 ×0.65/被克
+     共用, collectFusing 同款避免逐怪建表)。权重序: 确定性个体偏好
+     (0.75+hashRand×1.0, 全域 0.75~1.25 — 实域 [0,0.5) 线性铺回,
+     T-W12) · 目标粘性 ×0.75 · 收割残血(<30%) ×0.55 · 克制 ×0.65/被克
      ×1.5 · 地面近战摸不到飞行 ×4 · 龙的猎杀偏好 ×0.6/×1.3 — 权重全玩法
      概念, 归应用层 core。返回 {retargetT}(未到重索敌窗, 目标不变)或
      {targetId, retargetT}(重索敌; targetId=null=全场无候选清空目标)。
@@ -294,7 +298,7 @@ const ArenaCore = (() => {
     let bestId = null; let bd = 1e9;
     for (const c of candidates) {
       if (c.id === snap.id || c.dead || c.gone || c.team === snap.team) continue;
-      let w = 0.75 + hashRand(snap.id*97 + c.id*13, c.id*29 + snap.id*7)*0.5;
+      let w = 0.75 + hashRand(snap.id*97 + c.id*13, c.id*29 + snap.id*7)*1.0; // T-W12⑥: 实域 [0,0.5)×1.0 铺回设计区间
       if (snap.targetId != null && c.id === snap.targetId) w *= 0.75; // 目标粘性:不频繁切换
       if (c.hp < c.maxHp*0.3) w *= 0.55; // 优先收割残血
       if (COUNTER[snap.type] === c.type) w *= 0.65; // 优先进攻克制对象

@@ -228,8 +228,9 @@ const TankCore = (()=>{
           const id = getBlock(bx, by, bz);
           if (id === 0) continue;
           if (keep && keep(id, bx, by, bz)) continue; /* 受保护: 不炸不计数 */
-          /* 爆心必毁, 边缘按确定性哈希渐稀 */
-          if (d > 0.5 && hashRand(bx*3 + dy + 7, bz*5 - dz + 11) > 1 - (d/r)*0.55) continue;
+          /* 爆心必毁, 边缘按确定性哈希渐稀(T-W12⑤: hashRand 实域 [0,0.5)
+             按 [0,1) 写致窄带恒毁, ×2 线性铺回设计域, 边缘跳过率恢复设计 55%) */
+          if (d > 0.5 && hashRand(bx*3 + dy + 7, bz*5 - dz + 11) * 2 > 1 - (d/r)*0.55) continue;
           counts[id] = (counts[id] || 0) + 1;
           set(bx, by, bz, 0);
           removed++;
