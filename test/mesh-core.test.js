@@ -50,7 +50,8 @@ function mkPackL(border) {
   };
   return p;
 }
-/* 固定 hashRand → tint 恒定 0.92+hr*0.12, 断言可精确到常数 */
+/* 固定 hashRand → tint 恒定 0.92+hr*0.24, 断言可精确到常数
+   (T-W12 重标定: 生产实域 [0,0.5) 铺满设计区间 [0.92,1.04), 系数 0.12→0.24) */
 const HR_HALF = () => 0.5; const HR_ZERO = () => 0;
 const OPT = {hashRand: HR_HALF, tntTiles: 4};
 const quads = (ch) => ch ? ch.indices.length/6 : 0;
@@ -187,15 +188,15 @@ test('meshChunk: 薄块(引线)进实心通道, 无底面, 高度按 thin 缩放
   assert.ok(ys.has(5) && ys.has(5 + 0.14), 'y ∈ {y, y+thin}: ' + [...ys]);
 });
 
-test('meshChunk: tint 来自注入的 hashRand — 0.5→0.98, 0→0.92', () => {
+test('meshChunk: tint 来自注入的 hashRand — 0.5→1.04, 0→0.92(T-W12 重标定)', () => {
   const m = loadMeshCore();
   const base = m.BLOCKS[3].all; // [0.50,0.50,0.53]
   const p1 = mkPack(1); p1.set(1, 5, 1, 3);
   const r1 = m.MeshCore.meshChunk(p1, {hashRand: HR_HALF, tntTiles: 4});
-  assert.ok(Math.abs(r1.solid.colors[0] - base[0]*0.98) < 1e-9);
+  assert.ok(Math.abs(r1.solid.colors[0] - base[0] * 1.04) < 1e-9);
   const p2 = mkPack(1); p2.set(1, 5, 1, 3);
   const r2 = m.MeshCore.meshChunk(p2, {hashRand: HR_ZERO, tntTiles: 4});
-  assert.ok(Math.abs(r2.solid.colors[0] - base[0]*0.92) < 1e-9);
+  assert.ok(Math.abs(r2.solid.colors[0] - base[0] * 0.92) < 1e-9);
 });
 
 test('meshChunk: 空区块三通道全空(null)', () => {
@@ -380,7 +381,7 @@ test('薄块分色: pushThin 顶面画 top(红毯) · 侧面画 all(床架), tin
   p.set(1, 5, 1, 99);
   const r = m.MeshCore.meshChunk(p, OPT);
   assert.strictEqual(quads(r.solid), 5, '扁盒 5 面(跳底)');
-  const tint = 0.98; // HR_HALF → 0.92 + 0.5*0.12
+  const tint = 1.04; // HR_HALF → 0.92 + 0.5*0.24(T-W12 重标定)
   const cEq = (v, c) => Math.abs(v - c*tint) < 1e-9;
   for (const [key, want] of [['0,1,0', m.BLOCKS[99].top], ['1,0,0', m.BLOCKS[99].all],
     ['-1,0,0', m.BLOCKS[99].all], ['0,0,1', m.BLOCKS[99].all], ['0,0,-1', m.BLOCKS[99].all]]) {
@@ -701,4 +702,62 @@ test('门额牌·北面图案不镜像: 从北看读序与西面同序(贴图左
     if (py === 6) assert.ok(Math.abs(vv - 15 / 16) < 1e-9, '顶(y=6)=贴图顶行 15/16(塔尖朝上)');
     if (py === 5) assert.ok(Math.abs(vv - 14 / 16) < 1e-9, '底(y=5)=贴图底行 14/16');
   }
+});
+
+/* ============ T-W12: hashRand 值域截断受害 tint 修复(world-tuning 缺陷票) ============
+   tint 公式 0.92 + hashRand(wx*3+wz, y)*0.12 按 [0,1) 随机域写(设计区间
+   [0.92, 1.04)), 而 hashRand 输出域截断 [0, 0.5) — 生产实域 [0.92, 0.98),
+   纹理抖动幅度减半(mesh-core 的 hashRand 由调用方注入, 生产源是 voxel.js
+   截断域)。修后应然(按实域重标定): 实域 [0, 0.5) 线性铺满设计区间 —
+   系数倍化, 实域中点 0.25 映设计中点 0.98、近实域上端 0.49 映近端 1.0376。
+   注入假 hashRand 断言常数, 修前必红(红因=断言红)。 */
+const HR_QUARTER = () => 0.25; // 生产实域 [0, 0.5) 的中点
+const HR_NEAR_TOP = () => 0.49; // 生产实域近上端
+
+test('T-W12 ⑧ 实心 tint: 实域重标定后覆盖设计区间 — 实域中点映设计中点', () => {
+  const m = loadMeshCore();
+  const base = m.BLOCKS[3].all; // [0.50,0.50,0.53]
+  const p = mkPack(1); p.set(1, 5, 1, 3);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_QUARTER, tntTiles: 4});
+  // 修后: 0.92 + 0.25*0.24 = 0.98(设计中点); 现状 0.92 + 0.25*0.12 = 0.95
+  assert.ok(Math.abs(r.solid.colors[0] - base[0] * 0.98) < 1e-9,
+      '实域中点 hashRand=0.25 应映设计区间中点 tint=0.98(现状 0.95, 抖动减半)');
+});
+
+test('T-W12 ⑧ 实心 tint: 近实域上端映近设计端点(设计至 1.04)', () => {
+  const m = loadMeshCore();
+  const base = m.BLOCKS[3].all;
+  const p = mkPack(1); p.set(1, 5, 1, 3);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_NEAR_TOP, tntTiles: 4});
+  // 修后: 0.92 + 0.49*0.24 = 1.0376(逼近设计端点 1.04); 现状 0.9788
+  assert.ok(Math.abs(r.solid.colors[0] - base[0] * 1.0376) < 1e-9,
+      '实域上端 hashRand=0.49 应映近设计端点 tint=1.0376(现状 0.9788)');
+});
+
+test('T-W12 ⑦ 薄块 tint: 同款重标定覆盖设计区间(pushThin 通道)', () => {
+  const m = loadMeshCore();
+  m.BLOCKS[99] = {name: '试毯', top: [0.90, 0.30, 0.30], all: [0.75, 0.22, 0.22],
+    thin: 0.55, solid: false};
+  const p = mkPack(1); p.set(1, 5, 1, 99);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_QUARTER, tntTiles: 4});
+  // pushThin 顶面 top 色 × tint; 修后 tint=0.98, 现状 0.95
+  const qs = quadsByNormal(r.solid).get('0,1,0');
+  assert.ok(qs && qs.length === 1, '顶面恰一面');
+  for (const q of qs) {
+    for (const v of q) {
+      assert.ok(Math.abs(r.solid.colors[v * 3] - m.BLOCKS[99].top[0] * 0.98) < 1e-9,
+          '薄块顶面应乘重标定 tint=0.98(现状 0.95, T-W12 ⑦)');
+    }
+  }
+});
+
+test('T-W12 对照: 玻璃 tint 恒 1 不随重标定(误伤面守门)', () => {
+  const m = loadMeshCore();
+  const glassId = Number(Object.keys(m.BLOCKS).find((k) => m.BLOCKS[k].glass));
+  const p = mkPack(1); p.set(1, 5, 1, glassId);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_NEAR_TOP, tntTiles: 4});
+  assert.ok(r.glass && r.glass.colors.length > 0, '玻璃通道有面');
+  const base = m.faceColor(glassId, [1, 0, 0]);
+  assert.ok(Math.abs(r.glass.colors[0] - base[0]) < 1e-9,
+      '玻璃 tint 恒 1(isGlass 分支), 重标定不得波及');
 });
