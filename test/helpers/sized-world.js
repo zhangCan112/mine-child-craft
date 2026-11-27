@@ -56,7 +56,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const FILES = ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
-  'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js',
+  'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js', 'js/save-migration-core.js',
   'js/modes/build.js', 'js/modes/tank-range.js',
   'js/adventure-spawn-core.js', 'js/adventure-core.js', 'js/adventure-maps-core.js',
   'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',

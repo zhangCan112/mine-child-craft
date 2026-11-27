@@ -416,18 +416,28 @@ function buildSpawnAt(sc) {
   setFly(false); // 出生步行(飞行态走意图入口, 白名单见 voxel.js 玩家段)
 }
 
-/* 存档: 当前场景 + 各场景改动表 (跨设备云同步); Map↔entries 编解码收进槽 */
+/* 存档: 当前场景 + 各场景改动表 + 布局记录(ADR 0026) (跨设备云同步); Map↔entries 编解码收进槽 */
 const buildSlot = SyncDB.slot(BUILD_SAVE_KEY, {
+  version: 2, /* 布局记录代标(存档迁移 A, ADR 0026): v2 = 带布局记录的档, 幂等由记录保证 */
+  /* layout 不进 defaults: 记录是动态字段, 史前档经 defaults 补缺后仍是 undefined——正好读作史前 */
   defaults: {scene: null, edits: {}},
   encode: (st) => ({scene: st.scene,
-    edits: Object.fromEntries(Object.keys(st.edits).map((id) => [id, [...st.edits[id].entries()]]))}),
-  decode: (sv) => ({scene: sv.scene,
-    edits: Object.fromEntries(Object.keys(sv.edits || {}).map((id) => [id, new Map(sv.edits[id])]))}),
+    edits: Object.fromEntries(Object.keys(st.edits).map((id) => [id, [...st.edits[id].entries()]])),
+    layout: SaveMigration.stamp({w: WORLD_W, d: WORLD_D})}), /* 布局记录: encode 侧写档唯一出口 */
+  decode: (sv) => {
+    /* 读档先对账(布局记录驱动, ADR 0026); 对账住槽 schema 不上提 */
+    const s = SaveMigration.build(sv, {w: WORLD_W, d: WORLD_D});
+    return {scene: s.scene,
+      edits: Object.fromEntries(Object.keys(s.edits || {}).map((id) => [id, new Map(s.edits[id])]))};
+  },
 });
 /* 世界改动日志(WorldJournal, js/world-journal-core.js): 账本/脏标/5s 节流/
    关页兜底/双通道重放收编深模块; 建造适配器只出档形政策——payload 带当前
    场景与全部分桶, 超限守卫(toast)拦下则不落盘不清脏(下个节流窗重试) */
 const buildJournal = mkWorldJournal(buildSlot, {
+  /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
+     即「失败不丢档」的写面防线 */
+  inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
   payload: () => ({scene: buildSceneId, edits: buildEdits}),
   overSize: (p) => {
     /* 服务端 POST 上限 200KB(server.js): 超限会被静默拒收 — 存前粗测并提示,

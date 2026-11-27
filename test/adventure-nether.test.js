@@ -507,6 +507,9 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   /* 探险核心(复用 B 段的 require 实例) + 冒险地图核心(T6 切图消费 ADV_MAPS, index.html
      加载序同构: adventure-core → maps-core → 壳) + 烧炼三件 + 三个壳级 kit 铺全局 */
   Object.assign(globalThis, Core);
+  /* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构): 铺容器名(壳 schema
+     消费的裸名, mkWorldJournal 先例同辙) */
+  globalThis.SaveMigration = require('../js/save-migration-core.js');
   Object.assign(globalThis, require('../js/adventure-maps-core.js'));
   Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* 维度规格核心: 壳层读表
      ADV_DIMS/advDimRow(index.html 加载序同构) */

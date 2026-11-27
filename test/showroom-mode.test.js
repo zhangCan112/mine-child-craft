@@ -376,6 +376,9 @@ Object.assign(eng, {
   eng.KIT_HIDDEN_RECIPES = JSON.parse(m[1].replace(/'/g, '"'));
 }
 Object.assign(eng, AdventureCore); /* 冒险纯核心常量表与政策纯函数(adventure-core) */
+/* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构): 铺容器名进 eng
+   (壳 schema 消费的裸名, mkWorldJournal 先例同辙) */
+eng.SaveMigration = require('../js/save-migration-core.js');
 Object.assign(eng, require('../js/adventure-maps-core.js')); /* 地图注册表(缓存实例) */
 Object.assign(eng, require('../js/adventure-dims-core.js')); /* 维度规格注册表(ADV_DIMS/advDimRow,
    dimension-registry——壳层 ADV_SCENE_KEYS 加载期派生消费) */

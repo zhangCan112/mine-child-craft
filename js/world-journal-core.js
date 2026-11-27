@@ -10,6 +10,9 @@
    interface: mkWorldJournal(slot, opts) → {edits · load · mark · touch ·
      replay · flush · dirty · tick · pageHide}
      fluidCell(id, lv, blocks) — 流体格编码判据唯一权威(两模式账本缝共用)
+     opts.inBounds(x, y, z) — replay 界谓词(R5): 注入则界外键整条拒并计数,
+       返回被拒条数(≥1 warn 一次带首条样本); 缺省不注入返回 undefined,
+       行为与旧版逐字节相同
    依赖(均经全局名, 调用期解析): 无 — 槽/世界写入口/时钟全参数注入; 生产
      接线在 js/modes/adventure.js 与 js/modes/build.js(index.html 加载序
      在本文件之后)
@@ -56,17 +59,36 @@ function mkWorldJournal(slot, opts) {
       dirty = true;
     },
     /* 双通道重放(确定序 = 账本插入序): 流体格 {id,lv}→方块+水位两笔(不走
-       排程), 裸值→方块一笔; set 经注入防全局依赖 */
+       排程), 裸值→方块一笔; set 经注入防全局依赖。R5 界检查(蓝本 §4.6 第
+       3 条): opts.inBounds 可注入界谓词——界外键整条跳过(方块与流体两笔
+       都不写)并计数, 返回被拒条数(≥1 时 console.warn 一次带首条样本);
+       界外键留在账本里照常写回不丢; 缺省不注入不检查不计数(返回
+       undefined, 行为与旧版逐字节相同) */
     replay(set) {
+      let rejected = 0;
+      let sample = '';
       for (const [k, v] of J.edits) {
         const p = k.split(',');
+        const x = +p[0];
+        const y = +p[1];
+        const z = +p[2];
+        if (o.inBounds && !o.inBounds(x, y, z)) {
+          if (rejected === 0) sample = k; /* warn 用首条样本 */
+          rejected++;
+          continue;
+        }
         if (v && typeof v === 'object') {
-          set.block(+p[0], +p[1], +p[2], v.id);
-          set.fluid(+p[0], +p[1], +p[2], v.lv || 0);
+          set.block(x, y, z, v.id);
+          set.fluid(x, y, z, v.lv || 0);
         } else {
-          set.block(+p[0], +p[1], +p[2], v);
+          set.block(x, y, z, v);
         }
       }
+      if (o.inBounds && rejected > 0) {
+        console.warn('[WorldJournal] replay 拒绝界外键 ' + rejected +
+            ' 条(首条 ' + sample + '), 留档不写场');
+      }
+      return o.inBounds ? rejected : undefined;
     },
     /* 立即落盘(死亡/回家/睡醒/退出即时存与节流/兜底共用, 不看脏标): payload
        钩子缺省 {edits: 账本}; 超限守卫拦下则不落盘不清脏(下个节流窗重试);

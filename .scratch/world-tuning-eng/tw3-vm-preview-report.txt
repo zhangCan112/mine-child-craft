@@ -1,0 +1,31 @@
+## dv-muth1… (progress-dv-muth1jkh16olit.json)
+- 探险 90d2d59182ee edits条数=home:2192 desert:23 snow:149 swamp:3 nether:0 den:38 town:1
+- 平移计数 edits=2406 pos=1/1 furnaces=2 campfires=0 denPos=0/1 denMobs=0 golems=1 oreRegen=205(旁路留存=0)
+- 未解析键=0 非坐标键160/480逐字节=OK 二次load幂等=OK 存回_v3+layout=OK
+- 重放 oob=0 旧南带键=364 相对出生点守恒=OK
+- 建造 b88dfcfc82ad 总条数=3151 键形合法=3151 未解析=0 幂等=OK 存回_v2+layout=OK
+
+## dv-mv0t0… (progress-dv-mv0t04c0wzcinu.json)
+- 探险 d827ef3866b0 edits条数=home:1723 desert:0 snow:0 swamp:0 nether:0 den:0 town:0
+- 平移计数 edits=1723 pos=1/1 furnaces=0 campfires=0 denPos=0/1 denMobs=0 golems=0 oreRegen=0(旁路留存=0)
+- 未解析键=0 非坐标键160/480逐字节=OK 二次load幂等=OK 存回_v3+layout=OK
+- 重放 oob=0 旧南带键=250 相对出生点守恒=OK
+- 建造 c25ffda3840e 总条数=477 键形合法=477 未解析=0 幂等=OK 存回_v2+layout=OK
+
+## dv-mvdco… (progress-dv-mvdcowzrfeim7b.json)
+- 探险 351682d18a18 edits条数=home:1849 desert:0 snow:0 swamp:0 nether:0 den:0 town:0
+- 平移计数 edits=1849 pos=1/1 furnaces=0 campfires=0 denPos=0/1 denMobs=0 golems=0 oreRegen=0(旁路留存=0)
+- 未解析键=0 非坐标键160/480逐字节=OK 二次load幂等=OK 存回_v3+layout=OK
+- 重放 oob=0 旧南带键=248 相对出生点守恒=OK
+- 建造 6c08a1196ebe 总条数=1 键形合法=1 未解析=0 幂等=OK 存回_v2+layout=OK
+
+## dv-mvj1e… (progress-dv-mvj1e0ftpttb8g.json)
+- 探险 61a5d2bf70a1 edits条数=home:107 desert:0 snow:0 swamp:0 nether:0 den:0 town:0
+- 平移计数 edits=107 pos=1/1 furnaces=0 campfires=0 denPos=0/1 denMobs=0 golems=0 oreRegen=0(旁路留存=0)
+- 未解析键=0 非坐标键160/480逐字节=OK 二次load幂等=OK 存回_v3+layout=OK
+- 重放 oob=0 旧南带键=0 相对出生点守恒=OK
+- 建造 f7106daa56f6 总条数=0 键形合法=0 未解析=0 幂等=OK 存回_v2+layout=OK
+
+---
+
+总判定: PASS(全部镜像零未解析/零越界/幂等/非坐标键零碰/记录代标齐)
