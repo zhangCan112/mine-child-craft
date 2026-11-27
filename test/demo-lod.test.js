@@ -168,7 +168,7 @@ test('A1 320² 会话: lod 槽两段「关」「开」, 缺省高亮「关」(�
 });
 
 test('A2 160² 小图: lod 槽占位「小图不启用」不可点(W1-2 §6.1 三态表第三态)', () => {
-  const b = bootLod('?wtDemo=1&wtItem=lod'); /* 无 wtSize → 160 缺省 */
+  const b = bootLod('?wtDemo=1&wtItem=lod&wtSize=160'); /* W4-00 钉档: 160² 小图会话(回归基线档) */
   const chrome = b.probe('demoCollectChrome("demoChrome")');
   const lod = chrome.slots.find((s) => s.slot === 'lod');
   assert.ok(lod, 'lod 槽仍在档位条上');
@@ -184,7 +184,7 @@ test('A2 160² 小图: lod 槽占位「小图不启用」不可点(W1-2 §6.1 �
 });
 
 test('A2b 小图快捷键防线: [ ] 快捷键在小图会话翻不动 lod 档(unconnected)', () => {
-  const b = bootLod('?wtDemo=1&wtItem=lod');
+  const b = bootLod('?wtDemo=1&wtItem=lod&wtSize=160'); /* W4-00 钉档: 160² 小图会话(回归基线档) */
   b.run('step.js', 'demoStepTier(1);'); /* ] → 下一档 */
   const chrome = b.probe('demoCollectChrome("demoChrome")');
   const lod = chrome.slots.find((s) => s.slot === 'lod');

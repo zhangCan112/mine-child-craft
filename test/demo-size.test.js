@@ -45,7 +45,8 @@ const assert = require('node:assert');
 const {mkBoot} = require('./helpers/demo-boot.js');
 
 const bootDemo = (search, opts) => {
-  const b = mkBoot(Object.assign({search: search || '?wtDemo=1&wtItem=size'}, opts || {}));
+  /* W4-00 钉档: bootSize 系缺省值 = 回归基线档 */
+  const b = mkBoot(Object.assign({search: search || '?wtDemo=1&wtItem=size&wtSize=160'}, opts || {}));
   b.load();
   return b;
 };
@@ -110,7 +111,7 @@ const caption = (b) => b.probe('document.getElementById("demoCaption").textConte
 /* ---------- A 接线: 尺寸槽三段, 占位消失(票面验收条 1) ---------- */
 
 test('T-W2b A1 进场: 尺寸槽三段(160²/320²/480² 逐字), 「未接入」占位消失; ratio/lod 仍占位', () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   const chrome = b.probe('demoCollectChrome("demoChrome")');
   const size = chrome.slots.find((s) => s.slot === 'size');
   assert.ok(size, '尺寸槽在档位条上');
@@ -139,7 +140,7 @@ test('T-W2b A1b 当前段高亮: URL wtSize=320 → 320² 段高亮(重载会话
 /* ---------- A2/A3 平面闸: 无自愈, WT_SIZE 运行期零改写 ---------- */
 
 test('T-W2b A2 缺省档: 无 wtSize 参数进场不重载(160 是合法缺省档, 无自愈), 高亮 160²', async () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   assert.strictEqual(b.replaces.length, 0,
       '无参数会话零 replace(红相恒绿守门: 实现后也不许自愈跳 — 160 不是「错档」)');
@@ -161,7 +162,7 @@ test('T-W2b A3 备选档不跳: wtSize=240(白名单内、demo 三档外)进场�
 /* ---------- B 重载协议(URL 是唯一载体) ---------- */
 
 test('T-W2b B1 点分段: replace URL 带 wtSize=320 & wtItem=size & wtPose & wtState; 不带 wtRatio; 第 2 行 = 切换中文案', async () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   await flushAll(); /* enter 完成: pos 落在出生点 */
   b.run('req.js', 'DemoHost.requestTier("size", "320");');
   assert.strictEqual(b.replaces.length, 1, '重载型恰一次 replace(红: 实现前 plan=unconnected 零 replace)');
@@ -178,7 +179,7 @@ test('T-W2b B1 点分段: replace URL 带 wtSize=320 & wtItem=size & wtPose & wt
 });
 
 test('T-W2b B2 令牌内容: home = 内容坐标(世界 − o), 自由走动(未点书签)无 bm 键', async () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   const token = b.probe('(typeof DemoSizeItem !== "undefined" && DemoSizeItem.provider) ? ' +
       'DemoSizeItem.provider.captureState() : ""'); /* 直调(家族契约: captureState 返回
@@ -213,7 +214,7 @@ test('T-W2b C2 站内恢复: 320² 站 Z4 切 480²(wtState bm=Z4)→ 落位 = Z
 
 test('T-W2b C3 书签无落点: 160² 会话恢复 bm=Z2 → 回 Z0 + 提示逐字「这一档没有『核界』，已回到出生点。」', async () => {
   const token = {v: 1, bm: 'Z2', home: [32.5, 25, 86.5], yaw: 1.5707963267948966, pitch: 0};
-  const b = bootSize('?wtDemo=1&wtItem=size&wtState=' + JSON.stringify(token));
+  const b = bootSize('?wtDemo=1&wtItem=size&wtState=' + JSON.stringify(token) + '&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   const p = pose(b);
   assert.deepStrictEqual([p[0], p[2]], [61.5, 76.5], '回 Z0 出生点(160² 无核界站)');
@@ -223,7 +224,7 @@ test('T-W2b C3 书签无落点: 160² 会话恢复 bm=Z2 → 回 Z0 + 提示逐�
 
 test('T-W2b C4 落不到: 160² 会话恢复新区内容站位 → 回 Z0 + 「落不到」文案逐字', async () => {
   const token = {v: 1, home: [-55.5, 25, 86.5], yaw: 0, pitch: 0}; /* 480² Z3 内容站位 */
-  const b = bootSize('?wtDemo=1&wtItem=size&wtState=' + JSON.stringify(token));
+  const b = bootSize('?wtDemo=1&wtItem=size&wtState=' + JSON.stringify(token) + '&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   const p = pose(b);
   assert.deepStrictEqual([p[0], p[2]], [61.5, 76.5], '落不到 → 回 Z0(§8.2 第三情形)');
@@ -234,7 +235,7 @@ test('T-W2b C4 落不到: 160² 会话恢复新区内容站位 → 回 Z0 + 「�
 /* ---------- D 书签条: 八枚 Z0–Z7(§8.3), 160² 占位态(§8.4), 就位换算 ---------- */
 
 test('T-W2b D1 160² 书签: 八枚 Z0–Z7, Z2/Z3 占位态(disabled + 「本档无新区」+ 不可点)', () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   const chrome = b.probe('demoCollectChrome("demoChrome")');
   assert.deepStrictEqual(chrome.bms.map((x) => x.id),
       ['Z0', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'Z7'], '八枚 Z0..Z7(spec §8.3 书签条)');
@@ -251,7 +252,7 @@ test('T-W2b D1 160² 书签: 八枚 Z0–Z7, Z2/Z3 占位态(disabled + 「本�
 });
 
 test('T-W2b D2 点 Z0(160²): 落位出生点(朝西), 高亮迁移, 第 2 行恢复档位文案', async () => {
-  const b = bootSize('?wtDemo=1&wtItem=size');
+  const b = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   b.run('miss.js', 'document.getElementById("demoCaption").textContent = "x";'); /* 造残留提示 */
   b.run('click.js', 'if (demoBookmarkRow && demoBookmarkRow.children.length) ' +
@@ -322,7 +323,7 @@ test('T-W2b E2 隔离: 走查会话(含探险机制入场)零探险存档直写(
 /* ---------- F 缺省句: 进 demo 第 2 行 = 主变量槽文案(§8.1) ---------- */
 
 test('T-W2b F 进场缺省句: 第 2 行 = 当前档文案(随 URL 档; 步速折算 4.317 现值)', async () => {
-  const b1 = bootSize('?wtDemo=1&wtItem=size');
+  const b1 = bootSize('?wtDemo=1&wtItem=size&wtSize=160'); /* W4-00 钉档 */
   await flushAll();
   assert.strictEqual(caption(b1), '地图 160²——现状：边长 160 格，出生点走西缘约 14 秒。',
       '160² 缺省句逐字(红: 实现前 caption 空)');

@@ -6,29 +6,32 @@
 ============================================================ */
 const CHUNK = 16;
 /* ---------- 尺寸档开发开关 (T-W1c W1c-01, spec docs/world-tuning-spec.md §5.7) ----------
+   T-W4 W4-00 起: 产线取值唯一权威 = WT_PROD_SIZE。
    WT_SIZES 白名单(240 备选档进测试矩阵; demo 三档 160/320/480 = 锚名 WT-M-DEMO) ·
-   WT_SIZE = 开发专属入口 ?wtSize= 选档(白名单取值, 缺省/非法回 160 = 产线默认档)。
+   WT_SIZE = 开发专属入口 ?wtSize= 选档(白名单取值, 缺省/非法回产线默认档)。
    开发专属: 无 UI 无模式卡, 孩子的 URL 不带参数 → 零可见; 重载生效(四体素平面
-   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。无参数路径行为零变化:
-   WT_SIZE=160 ⇒ NCX=NCZ=10 与旧字面量逐字节一致。解析用正则不用 URLSearchParams
-   (vm 上下文无该全局, 静默回 160 会让测试装具失真); typeof location 守卫 +
+   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。回归基线档 ?wtSize=160 下
+   NCX=NCZ=10, 与旧字面量逐字节一致(W4-00 前无参数路径即落此档)。解析用正则不用 URLSearchParams
+   (vm 上下文无该全局, 静默回产线默认档会让测试装具失真); typeof location 守卫 +
    try/catch 同 IS_TOUCH/DEV 先例(boot 冒烟的 vm 上下文没有 location)。
    WT_SIZES/WT_SIZE 只喂下方 NCX/NCZ 与 PHASE1_CENTER; 别处要尺寸一律读
    WORLD_W/WORLD_D(T-W1c 蓝本 §4.3)。 */
 const WT_SIZES = [160, 240, 320, 480];
+const WT_PROD_SIZE = 160; /* 产线默认档(边长格): 值引 spec docs/world-tuning-spec.md §5.1
+   (D2 拍板前现值 160, W4-01 翻值); 全设备同一张地图, 不读任何设备信号 */
 const WT_SIZE = (()=>{
   try {
     const q = (typeof location !== 'undefined' && location.search) || '';
     const m = /(?:^|[?&])wtSize=(\d+)/.exec(q);
-    const v = m ? parseInt(m[1], 10) : 160;
-    return WT_SIZES.indexOf(v) >= 0 ? v : 160;
+    const v = m ? parseInt(m[1], 10) : WT_PROD_SIZE;
+    return WT_SIZES.indexOf(v) >= 0 ? v : WT_PROD_SIZE;
   } catch (e) {
-    return 160;
+    return WT_PROD_SIZE;
   }
 })();
 const NCX = WT_SIZE / CHUNK; const NCZ = WT_SIZE / CHUNK; /* 2026-10-27 探险地图扩容
     8→10(160×160): 走本旋钮即设计预留的扩容通道(世界尺寸可变, 远征图/竞技场/
-    建造全图自动受益)——边缘几何不写死坐标: 默认档(160 基准)逐字节不变, 非默认档
+    建造全图自动受益)——边缘几何不写死坐标: 回归基线档(160)逐字节不变, 非基线档
     由边缘几何权威 (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)
     与内容偏移 (js/adventure-core.js advContentOffset)派生。
     T-W1c(W1c-01)改派生: NCX/NCZ = WT_SIZE/CHUNK, 随开发开关选档(见上 WT_SIZE) */

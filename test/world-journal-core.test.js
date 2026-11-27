@@ -25,7 +25,8 @@ const WorldJournal = require('../js/world-journal-core.js');
 const SaveSlot = require('../js/save-slot.js');
 
 /* 真方块表(config.js 纯数据, vm 装载): fluidCell 判据对真 fluid 旗标断言 */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'), eng, {filename: 'js/config.js'});
 const {BLOCKS, B_WATER, B_LAVA} = vm.runInContext('({BLOCKS, B_WATER, B_LAVA})', eng);
 

@@ -25,7 +25,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 
 /* ---------- 真数据表: config + voxel(blockKey) + items/hints, 共享一个 vm 词法环境 ---------- */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 /* drops.js 装载: T-C3 回收行消费面(rollBlockDrop) */
 for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js',
   'js/items-core.js', 'js/item-hint-registry.js', 'js/drops.js']) {

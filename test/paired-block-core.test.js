@@ -16,7 +16,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 
 /* ---------- 真引擎件: config(vm 直载) + 两个上游 -core(require, 装载序在 paired 之前) ---------- */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'), eng, {filename: 'js/config.js'});
 /* adventure-core/dims-core 的模块级表格引用 config 的 B_ 前缀方块号常数:
    require 前先按名单(vm 上下文内求值)铺到 Node globalThis(place-kit.test

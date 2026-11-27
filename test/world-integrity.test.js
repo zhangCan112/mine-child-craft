@@ -57,7 +57,7 @@ function mkH() {
     performance: {now: () => 0},
     requestAnimationFrame() {},
     THREE: mkAny(), document: mkAny(), navigator: {maxTouchPoints: 0},
-    location: {protocol: 'file:'},
+    location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
     addEventListener() {},
     Fx: {debrisBurst() {}, fallBlock() {}}, /* 碎屑/落块观感桩(级联观感走 Fx, 行为断言不需要) */

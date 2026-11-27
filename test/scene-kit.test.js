@@ -24,7 +24,8 @@ const vm = require('node:vm');
 function loadSceneKit() {
   /* 只给内建对象: scene-kit.js 顶层声明零外部依赖, heightAt 纯函数
      连 voxel 全局(setBlockRaw/hashRand)都不碰 —— 引擎层分层的活证明 */
-  const sandbox = {console: {warn() {}, log() {}, error() {}}, Math, Number};
+  const sandbox = {console: {warn() {}, log() {}, error() {}}, Math, Number,
+    location: {search: '?wtSize=160', protocol: 'file:'}}; /* W4-00 钉回归基线档 */
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
       fs.readFileSync(path.join(__dirname, '..', 'js', 'scene-kit.js'), 'utf8'),
@@ -160,7 +161,8 @@ test('确定性: 同参同值, 整格阶梯化, salt 换地形', () => {
 
 function loadKitWorld() {/* 家族成员写读体素模型, 照 maps-core 测试的 vm 惯例
     装真引擎件; worldCells 经上下文活引用读快照 */
-  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), eng, {filename: f});
   }

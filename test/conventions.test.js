@@ -403,6 +403,13 @@ const PIN_ALLOW = new Set([
   /* 源文本含合成 HTML 串的守门件(断言主线零 demo 引用, 自身不装载 config) */
   'test/demo-entry.test.js',
   'test/demo-ratio-entry.test.js',
+  /* 注释字样撞全链引导识别面(头注释提 index.html 相对序与 <script defer), 自身
+     装载链六件无 config(附录 B 装载面普查零记录; 红相时被 adventure-den 先红掩盖) */
+  'test/focus-paradigms.test.js',
+  'test/math-levels.test.js',
+  /* demo 会话全链引导装具: 带不带 wtSize 由用例给(拆解 §1.3/附录 B——装具不在
+     被钉之列, 求值记在调用方名下; 与 sized-world 同类, 后者自带钉档字样过门) */
+  'test/helpers/demo-boot.js',
 ]);
 
 test('规范: 产线默认档具名常量 WT_PROD_SIZE 在位 — config 解析器回退引常量零档位字面(W4-00)', () => {

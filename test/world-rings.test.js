@@ -48,7 +48,7 @@ function loadWorld(env) { // env: 沙盒键覆盖(低核档用例注入触屏+2�
     performance: {now: () => 0},
     requestAnimationFrame() {},
     THREE: mkAny(), document: mkAny(), navigator: {maxTouchPoints: 0},
-    location: {protocol: 'file:'}, // file:// → Worker 兜底路径(本测试的被测对象)
+    location: {search: '?wtSize=160', protocol: 'file:'}, // W4-00 钉回归基线档(file:// Worker 兜底路径本测试的被测对象, 不变)
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
     addEventListener() {},
   };

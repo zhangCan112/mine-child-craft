@@ -356,7 +356,8 @@ test('集成链: 真 mkTownTargets(emit 实接 townUiTargetEvent) focus/found �
   const ordered = closure
       .filter((f) => html.indexOf(f) >= 0)
       .sort((a, b) => html.indexOf(a) - html.indexOf(b));
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ordered) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }
@@ -394,7 +395,8 @@ test('集成链 T-UI-02: 白闪进镇弱提示→真机器 focus 出指向→syn
   const ordered = closure
       .filter((f) => html.indexOf(f) >= 0)
       .sort((a, b) => html.indexOf(a) - html.indexOf(b));
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ordered) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }
@@ -1000,7 +1002,8 @@ test('集成链 T-UI-03(T-UI-04F 改约): 进镇九标→mousemove 瞄钟塔位 
   const ordered = closure
       .filter((f) => html.indexOf(f) >= 0)
       .sort((a, b) => html.indexOf(a) - html.indexOf(b));
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ordered) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }
@@ -1559,7 +1562,8 @@ test('E2E 集成链 T-UI-04: 真四件同笼(镜像 index.html 装载序)进镇�
       .sort((a, b) => html.indexOf(a) - html.indexOf(b));
   assert.ok(ordered.includes('js/town-dialog-core.js'),
       'town-dialog-core.js 在 index.html 装配(守门先行)');
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ordered) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }
@@ -1696,7 +1700,8 @@ function realTownCtx() {
       .sort((a, b) => html.indexOf(a) - html.indexOf(b));
   assert.ok(ordered.includes('js/town-dialog-core.js'),
       'town-dialog-core.js 在 index.html 装配(守门先行)');
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ordered) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }

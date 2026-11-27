@@ -22,7 +22,8 @@ const LightCore = require('../js/light-core.js');
 const ROOT = path.join(__dirname, '..');
 
 /* 真实 config BLOCKS: 共享词法脚本 vm 装载(零依赖原则不破——只读数据表) */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'config.js'), 'utf8'), eng,
     {filename: 'js/config.js'});
 const REAL_BLOCKS = vm.runInContext('BLOCKS', eng);

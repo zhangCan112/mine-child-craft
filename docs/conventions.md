@@ -347,6 +347,20 @@ town-ui-dialog-spec.md §5.3（场景表）/§1.7（无段落文本）；test/to
 票面/台账引用一律指 docs/ 权威位，原工件只作过程溯源；存量指针不回改，随所在行下次正当变更改指。
 执行者：纪律（各线收口自查，评审抽查）。
 
+### 7.8 测试上下文显式定尺寸档（T-W4 W4-00 登记——守门测试执法）
+
+凡装载 js/config.js 的测试文件，其 vm 上下文一律**显式定尺寸档**，不依赖缺省取值。三形任选其一：
+URL 钉档 `location: {search: '?wtSize=160', protocol: 'file:'}`（钉回归基线档，走 config 真解析器；
+`protocol` 必带——js/sync.js 装载期读 `location.protocol`，缺了抛 TypeError；`file:` 让 SyncDB 沿与旧
+「无 location」同路的降级，不必补 fetch 桩）· `{prod: true}` 产线路径（无 location，同 boot 冒烟/
+孩子路径环境）· `{size: N}` 开发档（test/helpers/sized-world.js 装具，无参调用即抛）。确不依赖
+缺省档的文件（只读常量表等）登记进守门允许名单（PIN_ALLOW）——新写测试装载 config 又不想钉，
+须显式加进名单：一次有意识的动作，不是漏网。产线默认档的唯一权威是 js/config.js 的
+`WT_PROD_SIZE`（拆解 §2.4 钉档约定；spec docs/world-tuning-spec.md §5.1）。
+静态守门有两个盲区：demo-boot 全链（index.html 脚本清单引导）与 mesh-worker 的 importScripts
+间接装载，源文本不出现 config.js 字样——由翻值预演兜底（切档预演的红名单 = 漏钉清单）。
+执行者：test/conventions.test.js 钉档守门两条（config 解析器 WT_PROD_SIZE 门 + 测试侧钉档守门）。
+
 ## 变更记录
 
 - 2026-10-22：初版。基于两份调研报告成文；同日完成存量全量对齐（ESLint 清零 21057→0、

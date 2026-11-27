@@ -29,7 +29,8 @@ const vm = require('node:vm');
 
 /* ---------- 真引擎件: 与 adventure-maps-core.test.js 同一套 vm 惯例 ---------- */
 const ROOT = path.join(__dirname, '..');
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
   'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
@@ -275,7 +276,8 @@ test('ADV_SCENE_KEYS 派生集含 town: 壳层两注册表派生/showroom/livest
 
 test('showroomSceneKeys 回落清单含 town: 回落面与派生面一致(两回落分支对齐 nether/den 条目形状)', () => {
   /* 干净 vm 域(零注册表零污染): 复刻纯 Node 回落环境, 真调用回落分支 */
-  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/showroom-core.js'), 'utf8'), eng,
       {filename: 'js/showroom-core.js'});
   const keys0 = vm.runInContext('showroomSceneKeys()', eng);

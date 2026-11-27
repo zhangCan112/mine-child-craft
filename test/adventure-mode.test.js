@@ -33,7 +33,8 @@ globalThis.document = {
 /* ---------- 真引擎件: config + voxel + scene-kit + 四纯核心/库, 共享一个 vm 词法环境 ---------- */
 const ROOT = path.join(__dirname, '..'); /* 诊断镜像: .scratch/glider 下放, 多退一级到仓库根 */
 /* groundTop 桩: drops 壳段 restY 用(world.js 太重不装) */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/cascade-core.js', 'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
@@ -7685,7 +7686,8 @@ let idleFnsPresent = false;
 function bridgeIdleFns() {
   if (idleBridged) return;
   idleBridged = true;
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['js/town-ui-core.js', 'js/town-npc.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }

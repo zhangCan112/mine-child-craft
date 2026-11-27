@@ -17,7 +17,8 @@ const vm = require('node:vm');
 const CascadeCore = require('../js/cascade-core.js');
 
 function loadEng() {
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['config.js', 'voxel.js', 'scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }

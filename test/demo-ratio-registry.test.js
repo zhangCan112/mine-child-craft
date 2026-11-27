@@ -27,7 +27,8 @@ const vm = require('node:vm');
 const DEG = Math.PI / 180;
 
 function loadRegistry() {
-  const ctx = vm.createContext({console});
+  const ctx = vm.createContext({console,
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   vm.runInContext(
       fs.readFileSync(path.join(__dirname, '..', 'js', 'demo-ratio-registry.js'), 'utf8'),
       ctx, {filename: 'demo-ratio-registry.js'});

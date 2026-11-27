@@ -189,7 +189,8 @@ test('env 注入隔离: 两个 sim 各自 env 互不串扰(零全局, read/solid
 test('孤立装载: 仅 updraft-core.js 单文件 vm 装载零炸(加载零副作用, 零全局可解析)', () => {
   const p = path.join(ROOT, 'js', 'updraft-core.js');
   assert.ok(fs.existsSync(p), 'js/updraft-core.js 在册(新建文件)');
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   assert.doesNotThrow(() => {
     vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, {filename: 'updraft-core.js'});
   }, '孤立装载零炸(不引用任何其他模块的全局——引擎纯核心)');
@@ -220,7 +221,8 @@ const LIFT = 3; // spec §3.9 初值(与核心面 srcA 同值; 实现期调参�
    UpdraftCore.mkSim({read: getBlock, solidOf: isSolid}) —— 两处同源防漂移。
    红测期 updraft-core.js 缺位→missing 旗标, 各测试收干净断言红。 */
 function loadVoxelUp() {
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   const missing = [];
   for (const f of ['js/config.js', 'js/updraft-core.js', 'js/voxel.js']) {
     const p = path.join(ROOT, f);

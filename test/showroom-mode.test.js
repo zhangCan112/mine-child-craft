@@ -71,6 +71,7 @@ const collectCbs = []; /* 收集回调记账(init 重挂, 切模式 Drops.clear 
    共用同一 world 对象。 */
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
   groundTop: () => 24, /* world.js 顶层函数的桩(adventure-mode.test 同款) */
+  location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */
 });
 for (const f of ['js/config.js', 'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
   'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */

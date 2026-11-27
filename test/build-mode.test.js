@@ -68,7 +68,7 @@ function bootBuild() {
       removeItem: (k) => mem.delete(k),
     },
     THREE: mkAny(), document: mkAny(), navigator: {maxTouchPoints: 0},
-    location: {protocol: 'file:'}, innerWidth: 1280, innerHeight: 720,
+    location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */ innerWidth: 1280, innerHeight: 720,
     devicePixelRatio: 1, addEventListener() {},
   };
   sandbox.window = sandbox;

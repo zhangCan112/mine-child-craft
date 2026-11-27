@@ -114,7 +114,7 @@ test('R1b 无 wtReplay: 零回放条(默认路径零变化面)', async () => {
 });
 
 test('R1c 160² 小图: 零回放条(小图不启用同族)', async () => {
-  const b = bootReplay('?wtDemo=1&wtItem=lod&wtReplay=1');
+  const b = bootReplay('?wtDemo=1&wtItem=lod&wtReplay=1&wtSize=160'); /* W4-00 钉档: 160² 小图会话(回归基线档) */
   await flushAll();
   assert.strictEqual(b.probe('demoCollectReplay()').present, false,
       '小图会话不建回放控制条(160² 无环可走)');

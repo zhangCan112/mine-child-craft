@@ -40,7 +40,8 @@ const CHAIN = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.
   'js/town-map-core.js', 'js/town-npc-anchor-core.js'];
 
 function loadCore() {
-  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of CHAIN) {
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) {

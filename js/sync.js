@@ -6,13 +6,14 @@
    存档键注册制: 各存档模块在加载期顶层调 registerSyncKeys(或经
    SyncDB.slot 创建即注册)。全部 <script defer> 执行完之后才会收到
    服务器镜像, 注册永远先于回填 — "新模式存档"不再跨层改本文件。
-   开发档存档隔离 (T-W1c W1c-01, 蓝本 §4.4): WT_SIZE !== 160 或开发专属入口
+   开发档存档隔离 (T-W1c W1c-01, 蓝本 §4.4; T-W4 W4-00 起第一项改读产线默认档
+   常量 WT_PROD_SIZE): WT_SIZE 非产线档或开发专属入口
    ?wtDemo=1(T-W2 宿主并轨同一判定面)时(装载期可判, config.js 排在本文件
    之前) slot 不注册、init 整体旁路(不发 fetch、
    不把服务端镜像写进 localStorage)、get/set/remove 分流到模块级内存表
    WT_DEV_STORE(与 slot 共用同一张表), push 显式空转——冒险 3 槽 + 建造 +
-   背包 + 篝火 kit + 两个直接键, 一个缝全部隔离, 模式文件零改动。默认档
-   160 行为逐字节不变(注册制、双写、推送、镜像回填原样)。
+   背包 + 篝火 kit + 两个直接键, 一个缝全部隔离, 模式文件零改动。产线档
+   行为逐字节不变(注册制、双写、推送、镜像回填原样)。
 ============================================================ */
 const SYNC_KEYS = [];
 function registerSyncKeys(...keys) {
@@ -22,10 +23,10 @@ function registerSyncKeys(...keys) {
 }
 
 /* 开发档判定(装载期一次求值; config.js 排在本文件之前, WT_SIZE 可读):
-   非默认档全方法走内存隔离, 默认档(160)原路径不动。放在 enabled 判定之外
+   非产线档全方法走内存隔离, 产线档原路径不动。放在 enabled 判定之外
    —— enabled 只表「有无 http 面」(开发档下 enabled 仍可为 true), 隔离与
    它正交, 不改 enabled 语义。 */
-const WT_DEV_SYNC = WT_SIZE !== 160 || WT_DEMO; /* 非默认尺寸, 或开发专属入口(demo 宿主) */
+const WT_DEV_SYNC = WT_SIZE !== WT_PROD_SIZE || WT_DEMO; /* 非产线档, 或开发专属入口(demo 宿主) */
 /* 开发档内存存档表(模块级单例): slot 的槽与 get/set/remove 的直用面共用
    同一张表——键 → JSON 字符串, Object.create(null) 防原型链误命中; 只活在
    会话内, 与真实 localStorage 及服务端完全隔离(重载即弃, 重载也换档)。 */
