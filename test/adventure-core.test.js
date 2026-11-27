@@ -2641,11 +2641,16 @@ test('迁移接线源文本守门: advWorldSlot schema version:3 + migrate 只�
   assert.ok(/const s = SaveMigration\.adv\(sv, /.test(head),
       'decode 首句对账(SaveMigration.adv(sv, cur))漂移即红——对账只能住槽 schema(蓝 §4.4 陷阱 3)');
   /* decode 体零 sv. 直读(八坐标键必须全读对账产物 s, 漏改一处即漏迁一键);
-     体界 = decode: 锚至槽收口 '});' 首现(不越界盖后续槽——陷阱 10 窗口纪律) */
+     体界 = decode: 锚起、至槽收口(行首 }); 首现——decode 块体内对账首句收口
+     与 return 段均无行首 }); 序列, 切界覆盖 return 15 键全段; 评审保留项 1
+     修正: 原锚 indexOf('});', iDec) 首命中落在对账首句调用收口, return 体
+     不在断言区间(消息声称与抓红面不符) */
   const iDec = src.indexOf('decode:', i);
   assert.ok(iDec > i, 'decode 锚在槽内');
-  const decBody = src.slice(iDec, src.indexOf('});', iDec));
-  assert.ok(decBody.length < 3500, 'decode 体界取到(锚错位即红)');
+  const iEnd = src.indexOf('\n});', iDec);
+  assert.ok(iEnd > iDec, '槽收口锚在 decode 之后');
+  const decBody = src.slice(iDec, iEnd);
+  assert.ok(decBody.length < 6000, 'decode 体界取到(锚错位即红)');
   assert.ok(!/\bsv\./.test(decBody),
       'decode 体零 sv. 直读(对账产物 s 统一进键, 蓝 §4.4/陷阱 2)');
 });
