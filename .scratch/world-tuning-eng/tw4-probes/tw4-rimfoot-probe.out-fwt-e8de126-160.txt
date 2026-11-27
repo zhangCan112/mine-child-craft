@@ -1,0 +1,3 @@
+## T-W4 拆解 v1.3 · W4-03 屏障完整形态工程取证 · 基线 e8de126 · 尺寸 160² · 源 C:\Users\user\.local\share\opencode\worktree\1631a8\world-tuning · 源码指纹 196199f9fd18d7ff(186 文件) · 运行 2026-11-27T13:00:15.834Z · 装具 test/helpers/sized-world.js · 只算高度场(基底 = advHeightAt − advNewlandRim; 不写方块) · 开发机口径, iPad 零实测
+home 建场(现网, 装具口径) 722 ms · PLAYER.hx 0.3 · 邻对 = 四邻每对数一次(取 +x / +z 两向)
+- 160²: advNewlandRim 非零格 0 / 25600(全域 ⊆ core ∪ 带 → 屏障带为空, 补平域为空) · ADV_O {"x":0,"z":0}
