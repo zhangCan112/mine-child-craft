@@ -446,12 +446,18 @@ const ADV_PROJ = `(() => { const s = advWorldSlot.load(); const buckets = {};
 const BUILD_PROJ = `(() => { const s = buildSlot.load(); return JSON.stringify({
   scene: s.scene, edits: Object.keys(s.edits).map((k) => [k, [...s.edits[k].entries()]])}); })()`;
 
-test('F 探险真槽 160: 史前档两次 load 零变化, 存回 _v:3 带 layout(R1 浸泡期+验收 5)', () => {
+test('F 探险隔离槽 160: 史前档两次 load 零变化, 存回 _v:3 带 layout(W4-01 切档后 160=开发档, ' +
+    '预灌/存回走内存表; R1 浸泡语义保留)', () => {
   const mem = new Map();
   const b = mkBoot({search: '?wtSize=160', protocol: 'http:', localStorage: mem});
   b.load();
+  /* 通道前提: 切档(W4-01)后 ?wtSize=160 是开发档 → WT_DEV_SYNC 隔离, 槽账走内存表
+     (G 组同款预灌通道); 翻值前 160=产线档走 localStorage 假体, 内存表空 → 下方
+     存回断言红(W4-01 计划内红; 本用例为 T-W3 后新增, 拆解预演时点不存在, 红方
+     裁决改义记录见卡账) */
+  assert.strictEqual(b.probe('WT_DEV_SYNC'), true, '切档后 160 是隔离域(翻值前 false, 现网红)');
   const pre = mkAdvFix();
-  mem.set('adventure_world_save', JSON.stringify(pre));
+  b.probe(`SyncDB.set('adventure_world_save', ${JSON.stringify(JSON.stringify(pre))}); 1`);
   const p1 = b.probe(ADV_PROJ);
   const p2 = b.probe(ADV_PROJ);
   assert.strictEqual(p2, p1, '两次 load 投影逐字节相同(幂等读)');
@@ -461,7 +467,8 @@ test('F 探险真槽 160: 史前档两次 load 零变化, 存回 _v:3 带 layout
   assert.strictEqual(s1.map, 'snow', '非坐标键原样');
   /* 经真槽存回(encode → 注 _v → 写存储) */
   b.probe('(() => { advWorldSlot.save(advWorldSlot.load()); return 1; })()');
-  const saved = JSON.parse(mem.get('adventure_world_save'));
+  const saved = JSON.parse(b.probe('WT_DEV_STORE[\'adventure_world_save\'] || \'\'') || '""');
+  assert.ok(saved && saved._v, '存回落内存表(隔离域通道; 翻值前产线路径写 localStorage 假体, 现网红)');
   assert.strictEqual(saved._v, 3, '存回 _v:3(版本号只作格式代标)');
   assert.deepStrictEqual(saved.layout, {w: 160, d: 160}, '存回布局记录 {160,160}');
   assert.strictEqual(saved.edits.home[0][0], key(12, 25, 34), '存回坐标零变化(160 浸泡期)');

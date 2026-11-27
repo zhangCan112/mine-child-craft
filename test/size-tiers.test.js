@@ -306,6 +306,78 @@ test('W1c-01 装具口径: 产线上下文无 location + 钉档上下文带 sear
   assert.strictEqual(pinned.run('WT_SIZE'), 160, '钉档上下文 WT_SIZE=160');
 });
 
+/* ============ W4-01 切产线默认档红批(原子卡, 拆解 §3.3 W4-01) ============
+   红因口径(conventions §7.4): 以下断言钉的是「翻值后形态」, 翻值前现网红点
+   如实逐条标注; WT_DEV_SYNC=false 护栏(无参数)翻值前后都绿, 是防判定面漏改
+   倒置的负例护栏(漏改时翻值后变 true 而红), 不凑红。 */
+
+test('W4-01 四会话矩阵(探针 A1 四行): 无参数 480 不隔离 o(160,160) 中心(224,224); ' +
+    '160 与 240 隔离; 200 回落 480', () => {
+  {
+    const w = mkSizedWorld({prod: true}); /* 产线上下文(无 location = 无参数浏览器同形) */
+    assert.strictEqual(w.run('WT_SIZE'), 480,
+        '无参数 = 480(产线默认档, PO 诉求兑现点; 翻值前现值 160 即红)');
+    assert.strictEqual(w.run('WORLD_W'), 480, 'WORLD_W=480(四体素平面装载期一次分配; 翻值前红)');
+    assert.strictEqual(w.run('NCX'), 30, 'NCX=30(480/16)');
+    assert.strictEqual(w.run('WT_DEV_SYNC'), false,
+        '产线档不隔离(护栏: 判定面漏改引常量则翻值后 true 而红; 翻值前后同绿)');
+    const pc = w.run('PHASE1_CENTER');
+    assert.deepStrictEqual([pc.x, pc.z], [224, 224],
+        '一期中心 (224,224)(480 图心 240 减 16; 翻值前 (64,64) 红)');
+    const o = w.run('ADV_O');
+    assert.deepStrictEqual([o.x, o.z], [160, 160],
+        '内容偏移 o=(160,160)(160² 回归基线档的平移量; 翻值前 (0,0) 红)');
+  }
+  {
+    const w = mkSizedWorld({size: 160});
+    assert.strictEqual(w.run('WT_SIZE'), 160, '回归基线档显式钉档仍 160(翻值前后同绿)');
+    assert.strictEqual(w.run('WT_DEV_SYNC'), true,
+        '160 坐标与 480 产线档不相容 → 隔离(翻值前 160 即产线档 false, 现网红)');
+    assert.strictEqual(w.run('WORLD_W'), 160, '钉档世界 160');
+  }
+  {
+    const w = mkSizedWorld({size: 240});
+    assert.strictEqual(w.run('WT_SIZE'), 240, '备选档 240(翻值前后同绿)');
+    assert.strictEqual(w.run('WT_DEV_SYNC'), true, '240 隔离(翻值前后同绿)');
+  }
+  {
+    const w = mkSizedWorld({size: 200});
+    assert.strictEqual(w.run('WT_SIZE'), 480,
+        '非白名单 200 回落产线默认档 480(翻值前回落 160, 现网红)');
+    assert.strictEqual(w.run('WT_DEV_SYNC'), false, '回落即产线档, 不隔离');
+  }
+});
+
+test('W4-01 H4 落点: 解析器零设备信号读取(源文本守门) + 两种触屏环境下 WT_SIZE 相同(行为断言) ' +
+    '+ WT_PROD_SIZE 在白名单内', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
+  const i0 = src.indexOf('const WT_SIZE = (()=>{');
+  assert.ok(i0 >= 0, 'WT_SIZE 解析器段在位');
+  const i1 = src.indexOf('})();', i0);
+  const body = src.slice(i0, i1);
+  assert.ok(!/IS_TOUCH|IS_LOWCORE_TOUCH|navigator/.test(body),
+      '解析器只读 URL 与 WT_PROD_SIZE, 零 IS_TOUCH/IS_LOWCORE_TOUCH/navigator 字样' +
+      '(H4「全设备同一张地图」的结构保证)');
+  const prod = parseInt(src.match(/const WT_PROD_SIZE = (\d+);/)[1], 10);
+  const sizes = src.match(/const WT_SIZES = \[([^\]]+)\]/)[1].split(',').map((x) => parseInt(x.trim(), 10));
+  assert.ok(sizes.indexOf(prod) >= 0, 'WT_PROD_SIZE(' + prod + ') ∈ WT_SIZES(白名单含产线默认档)');
+  /* 行为断言: 触屏/桌面两信号各建真解析上下文, WT_SIZE 逐值相同 */
+  const mk = (touch) => {
+    const sandbox = {location: {search: '', protocol: 'file:'}};
+    if (touch) sandbox.navigator = {maxTouchPoints: 5, hardwareConcurrency: 2};
+    sandbox.window = sandbox;
+    const ctx = vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'), ctx,
+        {filename: 'js/config.js'});
+    return vm.runInContext('WT_SIZE', ctx);
+  };
+  const desktop = mk(false);
+  const lowcoreTouch = mk(true);
+  assert.strictEqual(lowcoreTouch, desktop,
+      '触屏(低核样本)与桌面信号下 WT_SIZE 相同(设备信号不进选档)');
+  assert.strictEqual(desktop, 480, '无参数读数 = 产线默认档 480(翻值前 160 红)');
+});
+
 /* ============ 段 D: 家园核平移等价(W1c-02a/02b; 不变量 I2, 蓝本 §4.5(e)) ============
    核区平移等价 (A): 内容坐标域 [35, 125) × [27, 125) 内逐块逐 y,
    世界_S(x + o.x, z + o.z) === 世界_160(x, z)。域取法: 内容核 = 内容窗
