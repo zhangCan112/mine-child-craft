@@ -607,34 +607,43 @@ test('W1c-03 地形屏障(320²): advNewlandRim 脊峰=rimH / 带内缘与 rimW 
 function vmNewlandScan() {/* 全图邻对普查(vm 内一遍算完, JSON 安全值): badNew = 新区内部
    相邻高差>1 邻对(F-3/R4); badEdge = 屏障带内格与相邻带/核格高差>1 邻对(F-4/R3
    可观察面)。邻对 = 四邻, 每对数一次(+x 与 +z 两向)。 */
-  var W = WORLD_W, D = WORLD_D, w = ADV_NEWLAND.rimW;
-  var g = ADV_EDGE_GEOM;
-  function inBand(x, z) {
-    return z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
-        x <= g.west.rect.x2 || x >= g.east.rect.x1;
-  }
-  function inNew(x, z) { return !advInCore(x, z) && !inBand(x, z); }
-  function rimZone(x, z) {
-    var eN = z - (g.north.rect.z2 + 1), eS = g.south.rect.z1 - z,
-        eW = x - (g.west.rect.x2 + 1), eE = g.east.rect.x1 - x;
+  const W = WORLD_W; const D = WORLD_D; const w = ADV_NEWLAND.rimW;
+  const g = ADV_EDGE_GEOM;
+  const inBand = (x, z) => z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
+      x <= g.west.rect.x2 || x >= g.east.rect.x1;
+  const inNew = (x, z) => !advInCore(x, z) && !inBand(x, z);
+  const rimZone = (x, z) => {
+    const eN = z - (g.north.rect.z2 + 1); const eS = g.south.rect.z1 - z;
+    const eW = x - (g.west.rect.x2 + 1); const eE = g.east.rect.x1 - x;
     return (eN > 0 && eN <= w) || (eS > 0 && eS <= w) ||
         (eW > 0 && eW <= w) || (eE > 0 && eE <= w);
-  }
-  var memo = Object.create(null);
-  function h(x, z) { var k = x + ',' + z; return k in memo ? memo[k] : (memo[k] = advHeightAt(x, z)); }
-  var badNew = 0, badEdge = 0, s3 = [], s4 = [];
-  function note(list, x, z, x2, z2) { if (list.length < 5) list.push(x + ':' + z + '>' + x2 + ':' + z2); }
-  for (var x = 0; x < W; x++) {
-    for (var z = 0; z < D; z++) {
+  };
+  const memo = Object.create(null);
+  const h = (x, z) => {
+    const k = x + ',' + z; return k in memo ? memo[k] : (memo[k] = advHeightAt(x, z));
+  };
+  let badNew = 0; let badEdge = 0;
+  const s3 = []; const s4 = [];
+  const note = (list, x, z, x2, z2) => {
+    if (list.length < 5) list.push(x + ':' + z + '>' + x2 + ':' + z2);
+  };
+  for (let x = 0; x < W; x++) {
+    for (let z = 0; z < D; z++) {
       if (x + 1 < W && Math.abs(h(x, z) - h(x + 1, z)) > 1) {
-        if (inNew(x, z) && inNew(x + 1, z)) { badNew++; note(s3, x, z, x + 1, z); }
-        else if ((inNew(x, z) && rimZone(x, z) && !inNew(x + 1, z)) ||
-                 (inNew(x + 1, z) && rimZone(x + 1, z) && !inNew(x, z))) { badEdge++; note(s4, x, z, x + 1, z); }
+        if (inNew(x, z) && inNew(x + 1, z)) {
+          badNew++; note(s3, x, z, x + 1, z);
+        } else if ((inNew(x, z) && rimZone(x, z) && !inNew(x + 1, z)) ||
+            (inNew(x + 1, z) && rimZone(x + 1, z) && !inNew(x, z))) {
+          badEdge++; note(s4, x, z, x + 1, z);
+        }
       }
       if (z + 1 < D && Math.abs(h(x, z) - h(x, z + 1)) > 1) {
-        if (inNew(x, z) && inNew(x, z + 1)) { badNew++; note(s3, x, z, x, z + 1); }
-        else if ((inNew(x, z) && rimZone(x, z) && !inNew(x, z + 1)) ||
-                 (inNew(x, z + 1) && rimZone(x, z + 1) && !inNew(x, z))) { badEdge++; note(s4, x, z, x, z + 1); }
+        if (inNew(x, z) && inNew(x, z + 1)) {
+          badNew++; note(s3, x, z, x, z + 1);
+        } else if ((inNew(x, z) && rimZone(x, z) && !inNew(x, z + 1)) ||
+            (inNew(x, z + 1) && rimZone(x, z + 1) && !inNew(x, z))) {
+          badEdge++; note(s4, x, z, x, z + 1);
+        }
       }
     }
   }
@@ -644,37 +653,37 @@ function vmNewlandScan() {/* 全图邻对普查(vm 内一遍算完, JSON 安全�
 function vmFootScan() {/* advNewlandFoot 全图普查: 值域 {m1:-1 格数, p1:+1 格数};
    bad = 值域外或落在补平域外(非新区/非屏障带/垭口格=走廊与东向主路两行)的非零格
    (F-5 的恒 0 界)。 */
-  var W = WORLD_W, D = WORLD_D, w = ADV_NEWLAND.rimW, gap = ADV_NEWLAND.rimGap;
-  var g = ADV_EDGE_GEOM;
-  var out = {m1: 0, p1: 0, bad: 0, samples: []};
-  function inBand(x, z) {
-    return z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
-        x <= g.west.rect.x2 || x >= g.east.rect.x1;
-  }
-  function inNew(x, z) { return !advInCore(x, z) && !inBand(x, z); }
-  function rimZone(x, z) {
-    var eN = z - (g.north.rect.z2 + 1), eS = g.south.rect.z1 - z,
-        eW = x - (g.west.rect.x2 + 1), eE = g.east.rect.x1 - x;
+  const W = WORLD_W; const D = WORLD_D; const w = ADV_NEWLAND.rimW; const gap = ADV_NEWLAND.rimGap;
+  const g = ADV_EDGE_GEOM;
+  const out = {m1: 0, p1: 0, bad: 0, samples: []};
+  const inBand = (x, z) => z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
+      x <= g.west.rect.x2 || x >= g.east.rect.x1;
+  const inNew = (x, z) => !advInCore(x, z) && !inBand(x, z);
+  const rimZone = (x, z) => {
+    const eN = z - (g.north.rect.z2 + 1); const eS = g.south.rect.z1 - z;
+    const eW = x - (g.west.rect.x2 + 1); const eE = g.east.rect.x1 - x;
     return (eN > 0 && eN <= w) || (eS > 0 && eS <= w) ||
         (eW > 0 && eW <= w) || (eE > 0 && eE <= w);
-  }
-  function allowed(x, z) {
+  };
+  const allowed = (x, z) => {
     if (!inNew(x, z) || !rimZone(x, z)) return false;
-    var gt = g.homeGates, o = g.east.openZ;
+    const gt = g.homeGates; const o = g.east.openZ;
     if (z > g.north.rect.z2 && z <= g.north.rect.z2 + w && Math.abs(x - gt.north.px) <= gap) return false;
     if (z >= g.south.rect.z1 - w && z < g.south.rect.z1 && Math.abs(x - gt.south.px) <= gap) return false;
     if (x > g.west.rect.x2 && x <= g.west.rect.x2 + w && Math.abs(z - gt.west.pz) <= gap) return false;
     if (x >= g.east.rect.x1 && x < g.east.rect.x1 + w &&
         (Math.abs(z - gt.east.pz) <= gap || z === o[0] || z === o[1])) return false;
     return true;
-  }
-  for (var x = 0; x < W; x++) {
-    for (var z = 0; z < D; z++) {
-      var f = advNewlandFoot(x, z);
-      if (f === -1) out.m1++;
-      else if (f === 1) out.p1++;
-      else if (f !== 0) { out.bad++; if (out.samples.length < 5) out.samples.push('range:' + x + ':' + z + '=' + f); }
-      if (f !== 0 && !allowed(x, z)) { out.bad++; if (out.samples.length < 5) out.samples.push('domain:' + x + ':' + z + '=' + f); }
+  };
+  for (let x = 0; x < W; x++) {
+    for (let z = 0; z < D; z++) {
+      const f = advNewlandFoot(x, z);
+      if (f === -1) out.m1++; else if (f === 1) out.p1++; else if (f !== 0) {
+        out.bad++; if (out.samples.length < 5) out.samples.push('range:' + x + ':' + z + '=' + f);
+      }
+      if (f !== 0 && !allowed(x, z)) {
+        out.bad++; if (out.samples.length < 5) out.samples.push('domain:' + x + ':' + z + '=' + f);
+      }
     }
   }
   return out;
@@ -684,38 +693,43 @@ function vmCorridorWalk(hx, hz) {/* 落点两条线(判法照设计线 probe-u3u
    稿 §3.5 第 5/6 条): 真实算式取落点, 落点盒盖住的每一列, 朝图内 15 格
    (k=0..14)与朝带 2 格; 地面顶 = 自落点地面顶+1 向下找第一块实心(树冠不算地面);
    返回每列线的相邻高差最大值与脚/头实心或水违例。 */
-  var via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
-  var out = {};
-  var EPS = 1e-4;
-  var solid = function (id) { return !!id && BLOCKS[id].solid !== false; };
-  var fluid = function (id) { var b = BLOCKS[id]; return !!id && !!b && b.fluid !== undefined && b.fluid !== false; };
-  var cell = function (x, z, g0) {
-    var gt = g0 + 1; while (gt > g0 - 6 && !solid(getBlock(x, gt, z))) gt--;
-    var f1 = getBlock(x, gt + 1, z); var f2 = getBlock(x, gt + 2, z);
+  const via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
+  const out = {};
+  const EPS = 1e-4;
+  const solid = (id) => !!id && BLOCKS[id].solid !== false;
+  const fluid = (id) => {
+    const b = BLOCKS[id]; return !!id && !!b && b.fluid !== undefined && b.fluid !== false;
+  };
+  const cell = (x, z, g0) => {
+    let gt = g0 + 1; while (gt > g0 - 6 && !solid(getBlock(x, gt, z))) gt--;
+    const f1 = getBlock(x, gt + 1, z); const f2 = getBlock(x, gt + 2, z);
     return {dy: gt - g0, bad: (solid(f1) || solid(f2) || fluid(getBlock(x, gt, z)) || fluid(f1))};
   };
-  for (var d in via) {
-    var p = advMapArriveAt(advHomeArriveGate(via[d]));
-    var inx = d === 'east' ? -1 : (d === 'west' ? 1 : 0);
-    var inz = d === 'north' ? 1 : (d === 'south' ? -1 : 0);
-    var g0 = p.y - 1;
-    var cols = [];
-    for (var cx = Math.floor(p.x - hx + EPS); cx <= Math.floor(p.x + hx - EPS); cx++) {
-      for (var cz = Math.floor(p.z - hz + EPS); cz <= Math.floor(p.z + hz - EPS); cz++) cols.push([cx, cz]);
+  for (const d of Object.keys(via)) {
+    const p = advMapArriveAt(advHomeArriveGate(via[d]));
+    const inx = d === 'east' ? -1 : (d === 'west' ? 1 : 0);
+    const inz = d === 'north' ? 1 : (d === 'south' ? -1 : 0);
+    const g0 = p.y - 1;
+    const cols = [];
+    for (let cx = Math.floor(p.x - hx + EPS); cx <= Math.floor(p.x + hx - EPS); cx++) {
+      for (let cz = Math.floor(p.z - hz + EPS); cz <= Math.floor(p.z + hz - EPS); cz++) cols.push([cx, cz]);
     }
-    var lines = [];
-    for (var ci = 0; ci < cols.length; ci++) {
-      var sx = cols[ci][0], sz = cols[ci][1];
-      var inland = [], maxStep = 0, prev = null, bad = [];
-      for (var k = 0; k <= 14; k++) {
-        var c = cell(sx + inx * k, sz + inz * k, g0);
+    const lines = [];
+    for (let ci = 0; ci < cols.length; ci++) {
+      const sx = cols[ci][0]; const sz = cols[ci][1];
+      const inland = [];
+      let maxStep = 0; let prev = null;
+      const bad = [];
+      for (let k = 0; k <= 14; k++) {
+        const c = cell(sx + inx * k, sz + inz * k, g0);
         if (prev !== null && Math.abs(c.dy - prev) > maxStep) maxStep = Math.abs(c.dy - prev);
         prev = c.dy; inland.push(c.dy);
         if (c.bad) bad.push(k);
       }
-      var bandStep = 0, bandBad = [], tops = [];
-      for (var k2 = 1; k2 <= 2; k2++) {
-        var c2 = cell(sx - inx * k2, sz - inz * k2, g0);
+      let bandStep = 0;
+      const bandBad = []; const tops = [];
+      for (let k2 = 1; k2 <= 2; k2++) {
+        const c2 = cell(sx - inx * k2, sz - inz * k2, g0);
         tops.push(g0 + c2.dy);
         if (Math.abs(c2.dy) > bandStep) bandStep = Math.abs(c2.dy);
         if (c2.bad) bandBad.push(k2);
@@ -825,14 +839,18 @@ test('W4-03 F-1 垭口升坡(R2): 四向脊顶行沿边序列——走廊 0、�
     };
     for (const face of Object.keys(defs)) {
       const ax = defs[face];
-      const val = (s) => { const [x, z] = ax.at(s, ax); return rim(x, z); };
+      const val = (s) => {
+        const [x, z] = ax.at(s, ax); return rim(x, z);
+      };
       const center = Math.round(ax.center);
       /* 走廊格 0 + 走廊宽度(整数行计数) */
       let width = 0;
       for (let s = -N.rimGap - 1; s <= N.rimGap + 1; s++) {
         const dist = Math.abs(center + s - ax.center);
-        if (dist <= N.rimGap) { width++; assert.strictEqual(val(s), 0,
-            size + '² ' + face + ' 走廊格 s=' + s + ' 加高须 0(垭口不动物理落点区), 实测 ' + val(s)); }
+        if (dist <= N.rimGap) {
+          width++; assert.strictEqual(val(s), 0,
+              size + '² ' + face + ' 走廊格 s=' + s + ' 加高须 0(垭口不动物理落点区), 实测 ' + val(s));
+        }
       }
       assert.strictEqual(width, face === 'east' ? 8 : 9,
           size + '² ' + face + ' 走廊宽度 ' + width + ' ≠ ' + (face === 'east' ? 8 : 9) + '(东 8 系 .5 门轴)');
@@ -907,9 +925,13 @@ test('W4-03 F-4 端头贴带(R3 可观察面, 320²/480²): 屏障带内格与�
 test('W4-03 F-5 补平项性质: 值域 {1,0,1} + 补平域外恒 0 + 两询问序同值 + rimFoot=0 新上下文全图恒 0 且新区对数回升坡-only 读数 304', () => {
   /* 两种询问序各开一个上下文(顺序依赖在一个上下文里测不出, 拆解 §11);
      rimFoot=0 对照同样开新上下文再置(置在已建表的上下文里读到的是旧表)。 */
-  const scanA = (() => { const w = mkSizedWorld({size: 320}); const f = w.run('advNewlandFoot(40, 32)'); /* 先问表内格 */
-    return {first: f, foot: w.run('(' + vmFootScan.toString() + ')()')}; })();
-  const scanB = (() => { const w = mkSizedWorld({size: 320}); return w.run('(' + vmFootScan.toString() + ')()'); })();
+  const scanA = (() => {
+    const w = mkSizedWorld({size: 320}); const f = w.run('advNewlandFoot(40, 32)'); /* 先问表内格 */
+    return {first: f, foot: w.run('(' + vmFootScan.toString() + ')()')};
+  })();
+  const scanB = (() => {
+    const w = mkSizedWorld({size: 320}); return {foot: w.run('(' + vmFootScan.toString() + ')()')};
+  })();
   for (const [tag, r] of [['先问表内序', scanA.foot], ['直接整图序', scanB.foot]]) {
     assert.strictEqual(r.bad, 0, tag + ' 补平项违例(值域外或补平域外非零): ' + r.samples.join(' | '));
     assert.ok(r.m1 > 0 || r.p1 > 0, tag + ' 补平项全零(320² 须有升降动作, 参考做法动格约 311)');
@@ -1556,9 +1578,13 @@ test('W1c-10 落点不依赖兜底弹出(480² 北/南真算式): physics 三帧
 });
 
 test('W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真算式盒): 修补不得改变地形统计', () => {
+  /* 基线留痕(红方重取 2026-11-28, W4-03 屏障完整形态): 320² 基线自 W4-03 起含
+     垭口沿边升坡——走廊边外第 1 格(dz=+3, pos 27)的 x34 列顶由 25(埋级)降至 24,
+     该位 99 → 23, 恰一位变化; 480² 逐位不变。旧值(路堑直切)该位为 99。
+     判法一字未动; 变化原因 = 设计上要改地形(U3+U4 合稿 §2.5 R2), 非事故。 */
   const base = {
     320: [22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
-      22, 22, 23, 23, 23, 23, 23, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+      22, 22, 23, 23, 23, 23, 23, 23, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
       99, 99, 99, 99, 99, 99, 99, 99, 99],
     480: [22, 22, 22, 22, 22, 22, 22, 22, 23, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 23,
       23, 23, 23, 23, 23, 24, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
@@ -1591,16 +1617,19 @@ test('W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真
   }
 });
 
-test('W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗以现锚为中心): 320² 达标 5/49 · 480² 达标 8/49', () => {
+test('W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗以现锚为中心): 320² 达标 6/49 · 480² 达标 8/49', () => {
   /* design-lead §7.2/LANDING 权威判准(真算式落点盒重测 2026-11-26): 每沿边位
      落点盒 = advMapArriveAt 内推位(x 盖 px+2/px+3 两列, z 单列)较差定态;
      劣度 平(顶24)=0 < 低1(23) < 低2(22) < …, 顶 ≥ 25 = 埋级; 达标 = 较差 ∈
      {平, 低 1}。现状绿 = 零变化锁: 修补只改落点选取, 五态账是地形统计。
-     实测(红方主, 真算式盒): 320² {低1:5, 低2:22, 埋:22} = 5/49 达标;
+     实测(红方主, 真算式盒, 2026-11-26): 320² {低1:5, 低2:22, 埋:22} = 5/49 达标;
      480² {平:1, 低1:7, 低2:18, 埋:23} = 8/49 达标——达标数与票面一致
-     (低2/埋分布较旧单列口径微移, 票面背景账句已按需求线订正)。 */
+     (低2/埋分布较旧单列口径微移, 票面背景账句已按需求线订正)。
+     **基线重取(红方, 2026-11-28, W4-03 屏障完整形态)**: 垭口沿边升坡让开路堑壁,
+     dz=+3 位 x34 列顶 25 → 24, 320² {平0, 低1 6, 低2 22, 埋 21} = 6/49; 480² 不变。
+     票面 T-W1c 补卡验收条五的对表值「320² 西 5/49」此后读作 6/49(Q14 指针)。 */
   const want = {
-    320: {ping: 0, di1: 5, di2: 22, mai: 22},
+    320: {ping: 0, di1: 6, di2: 22, mai: 21},
     480: {ping: 1, di1: 7, di2: 18, mai: 23},
   };
   for (const size of [320, 480]) {
