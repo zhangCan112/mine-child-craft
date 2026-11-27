@@ -50,7 +50,8 @@ function mkPackL(border) {
   };
   return p;
 }
-/* 固定 hashRand → tint 恒定 0.92+hr*0.12, 断言可精确到常数 */
+/* 固定 hashRand → tint 恒定 0.92+hr*0.24, 断言可精确到常数
+   (T-W12 重标定: 生产实域 [0,0.5) 铺满设计区间 [0.92,1.04), 系数 0.12→0.24) */
 const HR_HALF = () => 0.5; const HR_ZERO = () => 0;
 const OPT = {hashRand: HR_HALF, tntTiles: 4};
 const quads = (ch) => ch ? ch.indices.length/6 : 0;
@@ -187,15 +188,15 @@ test('meshChunk: 薄块(引线)进实心通道, 无底面, 高度按 thin 缩放
   assert.ok(ys.has(5) && ys.has(5 + 0.14), 'y ∈ {y, y+thin}: ' + [...ys]);
 });
 
-test('meshChunk: tint 来自注入的 hashRand — 0.5→0.98, 0→0.92', () => {
+test('meshChunk: tint 来自注入的 hashRand — 0.5→1.04, 0→0.92(T-W12 重标定)', () => {
   const m = loadMeshCore();
   const base = m.BLOCKS[3].all; // [0.50,0.50,0.53]
   const p1 = mkPack(1); p1.set(1, 5, 1, 3);
   const r1 = m.MeshCore.meshChunk(p1, {hashRand: HR_HALF, tntTiles: 4});
-  assert.ok(Math.abs(r1.solid.colors[0] - base[0]*0.98) < 1e-9);
+  assert.ok(Math.abs(r1.solid.colors[0] - base[0] * 1.04) < 1e-9);
   const p2 = mkPack(1); p2.set(1, 5, 1, 3);
   const r2 = m.MeshCore.meshChunk(p2, {hashRand: HR_ZERO, tntTiles: 4});
-  assert.ok(Math.abs(r2.solid.colors[0] - base[0]*0.92) < 1e-9);
+  assert.ok(Math.abs(r2.solid.colors[0] - base[0] * 0.92) < 1e-9);
 });
 
 test('meshChunk: 空区块三通道全空(null)', () => {
@@ -380,7 +381,7 @@ test('薄块分色: pushThin 顶面画 top(红毯) · 侧面画 all(床架), tin
   p.set(1, 5, 1, 99);
   const r = m.MeshCore.meshChunk(p, OPT);
   assert.strictEqual(quads(r.solid), 5, '扁盒 5 面(跳底)');
-  const tint = 0.98; // HR_HALF → 0.92 + 0.5*0.12
+  const tint = 1.04; // HR_HALF → 0.92 + 0.5*0.24(T-W12 重标定)
   const cEq = (v, c) => Math.abs(v - c*tint) < 1e-9;
   for (const [key, want] of [['0,1,0', m.BLOCKS[99].top], ['1,0,0', m.BLOCKS[99].all],
     ['-1,0,0', m.BLOCKS[99].all], ['0,0,1', m.BLOCKS[99].all], ['0,0,-1', m.BLOCKS[99].all]]) {

@@ -364,7 +364,8 @@ test('建场: generate 全图确定性(两次生成逐字节一致) + 地基/徽
 /* ============ 三期: 快照→意图段(索敌/协同/分裂/计时/判负/节奏/阴风) ============ */
 
 test('索敌权重: 窗口内不换目标; 克制/残血/可达/粘性权重序确定, rand 抖动可注入', () => {
-  const w = (mid, cid) => 0.75 + hashRand(mid*97 + cid*13, cid*29 + mid*7)*0.5; // 与 core 同源的确定性个体偏好
+  // 与 core 同源的确定性个体偏好(T-W12 重标定: 系数 1.0, 实域 0.75~1.25)
+  const w = (mid, cid) => 0.75 + hashRand(mid*97 + cid*13, cid*29 + mid*7)*1.0;
   const snap = (o) => Object.assign({retargetT: 0, target: null, targetId: null,
     id: 1, team: 'A', type: 'zombie', fly: false, ranged: false, x: 0, z: 0}, o);
   const cand = (o) => Object.assign({id: 0, team: 'B', type: 'creeper', mfam: null,

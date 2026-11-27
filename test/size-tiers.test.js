@@ -26,17 +26,20 @@ const ROOT = path.join(__dirname, '..');
 /* ============ 段 A: 160² 新建场入口快照锁(W1c-00 扩面; 零变化锁) ============ */
 
 const SNAP_160_EXT = {
-  basement: '893539e1e9d911b802b75553771f43c16cbb1ffec3a905b5a643baf13c00c6d1',
-  house: '2212740a9648cd1cc6174912232ecba5bbda2849ad42da2921c80696201946f0',
+  /* T-W12 重登记(2026-11-27): basement/house 因野树回归漂移(修点①,
+     判据走 SceneKit.rand 盐 65; 漂移面核查 = tank 场建场无本票受害点,
+     其 sha 逐字不变 — 漂移仅来自野树, 无意外漂移); tank 原值保留 */
+  basement: '5ace3f50645a595c2a96d5077bb8628ad8539236e7cce7040488bb79215ab396',
+  house: '1e05c2262cb74d5b322fd63cb7945f53dab3f6f67ff135fccac2ede1fa6c0ea1',
   tank: 'ecf4c95dcd91b769af79a1418bffb24283c04fbcec578083054b6c92724a4abd',
 };
 
-test('W1c-00 160² 建造两场景与坦克场快照锁: sha256(worldCells) 逐字节 + 越界哨兵零命中(零变化锁)', () => {
+test('W1c-00 160² 建造两场景与坦克场快照锁: sha256(worldCells) 逐字节 + 越界哨兵零命中(T-W12 修后重登记)', () => {
   for (const scene of Object.keys(SNAP_160_EXT)) {
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160_EXT[scene],
-        scene + ' 160² 建场快照漂移(基线 6f0a7df; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-W12 重登记基线; 红线: 本票 8 处修点之外逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(记账不拦截, 显式断言兜)');
   }
 });
@@ -1077,7 +1080,13 @@ test('W1c-07 场景出生点 + o(320²): buildSpawnAt 落位随核平移(现状�
   assert.strictEqual(s.y, 21, '出生 y 不动');
 });
 
-test('W1c-07 野树平移等价(320² vs 160²): 保护区外树干集合 = 160² 集合平移(判据改内容坐标)', () => {
+test('W1c-07 野树平移等价(320² vs 160²): 内容核重叠区逐棵平移等价, 环带树仅在新区(T-W12 修后语义)', () => {
+  /* T-W12 裁决: 旧断言全集 deepEqual 只在旧恒假(两尺寸空集)时空洞绿;
+     野树回归后 320² 集合 = 内容核平移树 ∪ 环带新区树(W1c-07「新区复用
+     现有生成规则」合法有树, 密度同判据 1.2%)。平移等价的真意图 = 判据
+     吃内容坐标 → 重叠内容区 [0,160)² 折算后逐棵一致, 且判据若漂回世界
+     坐标则子集关系破坏 — 以「160² 全集 ⊆ 320² 折算集 + 核区外条目全在
+     环带」双断言锁之。 */
   const LOG = 5; /* SceneKit.tree 干材 id(scene-kit tree 干基 setBlockRaw id5, 干基 y=grassY+1) */
   const collect = (w, size, ox) => {
     const cells = w.cells(); const out = [];
@@ -1094,9 +1103,21 @@ test('W1c-07 野树平移等价(320² vs 160²): 保护区外树干集合 = 160�
   big.build('house');
   const s1 = collect(small, 160, 0);
   const s2 = collect(big, 320, 80);
-  assert.deepStrictEqual(s2, s1,
-      '保护区外野树干集合须逐棵平移等价(320² 折算 ' + s2.length + ' 棵 vs 160² ' + s1.length + ' 棵; ' +
-      '失配首差 ' + (s2.find((v, i) => s1[i] !== v) || '?') + ')');
+  const s2set = new Set(s2);
+  const inCore = (key) => {
+    const [cx, cz] = key.split(',').map(Number);
+    return cx >= 0 && cx < 160 && cz >= 0 && cz < 160;
+  };
+  const missing = s1.filter((k) => !s2set.has(k));
+  assert.deepStrictEqual(missing, [],
+      '160² 野树全集须逐棵平移出现在 320²(判据吃内容坐标; 失配首棵 ' +
+      (missing[0] || '无') + '; 160² ' + s1.length + ' 棵)');
+  const outCore = s2.filter((k) => !inCore(k));
+  assert.strictEqual(s2.length, s1.length + outCore.length,
+      '320² 集合 = 核平移树 + 环带树, 无第三类(核区 ' + (s2.length - outCore.length) +
+      ' vs 160² ' + s1.length + ')');
+  assert.ok(outCore.length > 0,
+      '环带新区应有野树(新区复用生成规则, 修后实测 ' + outCore.length + ' 棵)');
 });
 
 /* ============ 段 L: W1c-10 回家落点贴地(补卡; 票面 T-W1c 补卡节, 需求线 2026-11-26) ============

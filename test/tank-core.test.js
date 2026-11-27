@@ -240,7 +240,10 @@ test('爆炸: 球形破坏随距离衰减, 按方块 id 分桶计数, 半径外�
     edits++; t.setBlockRaw(x, y, z, id);
   };
   const r1 = t.TankCore.explode(64, 12, 54, edit);
-  assert.ok(r1.removed >= 10, '爆心成片破坏(含地板弹坑): ' + r1.removed);
+  /* T-W12 裁决: 下限 10 是旧恒毁时代的「全毁」副产品(默认 shellR 2.2 球内
+     恰 10 实心格全毁压线过); 修后衰减曲线生效, 设计期望毁数 ≈6.1、实测 7
+     — 成片破坏意图以保守下限 5 锁(实心格过半)。 */
+  assert.ok(r1.removed >= 5, '爆心成片破坏(含地板弹坑): ' + r1.removed);
   assert.ok(r1.counts[TARGET] >= 5, '靶方块按 id 计入 counts: ' + r1.counts[TARGET]);
   assert.ok(edits === r1.removed, '全部破坏经注入的 edit 管线(浏览器侧=markDirty)');
   assert.notStrictEqual(t.getBlock(72, 11, 55), 0, '半径外的靶列完好');
