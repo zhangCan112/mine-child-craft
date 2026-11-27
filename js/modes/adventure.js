@@ -2663,10 +2663,6 @@ function advOverworldReload() {/* 主世界当前图整场重建(〔世界边界
     advFurnaceSettle(advMap);
     advCampfireSettle(advMap); /* T-C5: 重放对账(缺账补满/僵账核销)+气流重注册 */
   });
-  /* 序注(A3/C1 不变量, 供评审与源扫描同读): 本体只建场不落位——调用方恒
-     loadScene 建场在前、advTeleport 落位在后(advSetDim overworld 分支:
-     advOverworldReload 后 advTeleport(spot) 直喂落点; advVeilArrive rite
-     分支: advOverworldReload 后原地让开无位移), 切图先建场后落位序不变 */
 }
 function advSetDim(dim, spot) {/* 切界: 换桶 → 重装场景(基座+当前桶重放) → 换天/昼夜门 →
     清场 → 出生 → 站点重扫 → 光束重锚。spot 显式出生点: 死亡/回家传小屋
@@ -5634,7 +5630,7 @@ const AdventureMode = mkMode({
          悬空依附块)在重进时一次性治愈——静默结算(装场期迁移不是游戏事件:
          无掉落无话术无任务, 防刷档), 逐块记 edits 幂等(D5 红线: 治愈落盘后
          重进无违例, 清扫成空操作)。建造模式不清扫(故意搭的浮空装饰保护)。 */
-      for (const r of applySweep() || []) {/* 装具空桩可能回 0(veil-harness), 真实现恒数组 — 兜底不改变产线行为 */
+      for (const r of applySweep()) {
         if (r.to) {/* 移动两格记账(与 advCascadeApply 同口径, D7) */
           advMarkEdit(r.x, r.y, r.z, 0);
           advMarkEdit(r.to.x, r.to.y, r.to.z, r.id);
