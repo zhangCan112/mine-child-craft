@@ -1,3 +1,11 @@
+# 读前先看 (规格 v1.0.1, 2026-11-27 加): 本文件 = 原型侧字符画导出 (node dump-maps.js 重出), 分四段, 字母含义随段不同 ——
+#   「1x」「2x」两段 = 原型 d5-skins2.js 的源字母 (换色表之前): O = 卫衣底 · A = 大象身 · G = 耳 · V = 象眼 · J = 牛仔。不是定稿字母, 别拿这两段对规格附录 A / B。
+#   「FINAL」段 (以下写作 == fin …) = 换色后的定稿字母, 与规格附录 A / B 同源 (同一份原型、同一套定稿参数): O = 大象身 · T = 卫衣 · G = 耳 · Q = 轮廓 / 肩扣 · . = 不落笔 (露该件主色)。
+#   「PAL v2」段 = 原型调色板全表 (含 FINAL 用不到的字母)。
+#   交付数据的权威 = .scratch/world-tuning/asset-artist/d5-skin/ (批(二-k) 入库, node gen-maps.js 可重出); 它的自验 ③ 拿本文件 FINAL 段做逐字节比对,
+#   所以本文件须随原型一起更新 (改 d5-skins2.js 后跑 node dump-maps.js), 不是历史留档。
+#   v1.0 -> v1.0.1: fin 1x BODY_FRONT 第 8 行 (行号从 0 起) 垂鼻改到第 6 列 (规格 §7.3 更正 3), 其余逐字节不变; v1.0 原件 = 提交 3d598e1 里的本文件。
+
 == 1x PACK_BACK  (8 行 x 5 列)
 cBBBB
 BBBBbb
@@ -61,7 +69,7 @@ OOOOOOOO
 .QQQQQ.O
 QAGGAAQO
 QAGGAVQO
-QAAAAQ.O
+.AAAAQQO
 .Q.Q.Q.O
 OOOOOOOO
 OOOOOOOO
@@ -545,7 +553,7 @@ TTTTTTTT
 .QQQQQ.T
 QOGGOOQT
 QOGGOQQT
-QOOOOQ.T
+.OOOOQQT
 .Q.Q.Q.T
 TTTTTTTT
 TTTTTTTT
