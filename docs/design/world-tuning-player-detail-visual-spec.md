@@ -650,7 +650,7 @@ TTTTTTTT   TTTTTTTT   TTTT
 TTTTTTTT   TTTTTTTT   TTTT
 yyyyyyyy   yyyyyyyy   yyyy                    # 下摆罗纹
 
-TTTT   PPPd   PPPd   PPPd                     # 臂 4×12 · 腿前面 4×12 · 腿后面 4×12 · 腿侧面 4×12
+TTTT   PPPd   PPPd   PPPd                     # 臂 4×12 · 腿前面 4×12 · 腿后面 4×12 · 腿侧面 4×12（钉·T-W9 O-2：腿侧面钉成一面——每腿 left / right 两 facing 共用本份，随整腿镜像〔右腿原样、左腿取镜像，同上引言〕；§4.2「只腿外侧面」读作只画在侧面这对 facing 上（前 / 后面不画），非两 facing 中朝外的那一个）
 TTTT   PPPd   PPPd   PPPd
 TTTT   PqPd   PPPd   PPPd
 TTTT   PPPd   PPPd   PPPd
@@ -718,7 +718,7 @@ tTTTTTTTTTTTTTTt   TTTTTTTTTTTTTTTT
 tTTTTTTTTTTTTTTt   TTTTTTTTTTTTTTTT
 tytytytytytytyty   tytytytytytytyty           # 下摆罗纹
 
-TTTTTTTt   PPPPPPdd   PPPPPPdd   PPPPPPdd     # 臂 8×24 · 腿前面 8×24 · 腿侧面 8×24 · 腿后面 8×24
+TTTTTTTt   PPPPPPdd   PPPPPPdd   PPPPPPdd     # 臂 8×24 · 腿前面 8×24 · 腿侧面 8×24 · 腿后面 8×24（钉·T-W9 O-2：腿侧面钉成一面——每腿 left / right 两 facing 共用本份，随整腿镜像；「只腿外侧面」读法同附录 A 钉注）
 TTTTTTTt   PPPPPPdd   PPPPPPdd   PPPPPPdd
 TTTTTTTt   PqPPPPdd   PPPPPPdd   PPPPPPdd
 TTTTTTTt   PPqPPPdd   PPPPPPdd   PPPPPPdd
