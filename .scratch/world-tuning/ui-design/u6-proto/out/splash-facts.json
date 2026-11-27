@@ -1,0 +1,37 @@
+{
+ "info": {
+  "wt": 480,
+  "chunks": 900,
+  "splash": true,
+  "grass": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACVklEQVR4AexWu01DQRA8IQpAAjnwa4GAEoigIeqgASJCN0AFhAQQUcEDgYREB6DJRnOWh/VhPb/zWhppV/u92b17PjpbLH8OGUflwH9JwIEvQKk24Gp1WXqGDrwiQB1615OA3ifszte8AePzWEaCK9hq51qQW/M1E9DawNTxScDUE5i6frUBuFeboA0PF0MZCGrflOsvNs3HtSCr3eVU/4oAdehdTwJ6n7CeT3W7AbhnDE3g7hzHrpM1n+qaX+2tuiWgtcC+xycB+z6hXfdXbcD1y3Fh6B08v/8oDPaFrA2z7zoZMZsQzaf+mlvtFQHq0LueBPQ+YXc+uwHuDi2H08Jw/q4htWu+8fO7MJy/2lW3BGhAb3oS0NtEo+cJbwDfP8hv41dhRBtQf35PIKt9WJwUhtqjepiAaIF9908C9n1Crf25+PAG8P2D7AqoHe8GQ+38nkBWu9M5N2TnHybAJZybPQmY28T+u1+7AfgWM1obwLvBaM2n8ZwbstpVtwRoQG96EtDbRKPnsRuAbzEjWoDfD8jReHzLGdF4528JcAnmbk8C5j7B1v7tBvD9gxwtyO8H5Gg8vuUMjce7wlC70y0BLsHc7UnA3Ceo/Ud1uwF8/yBHC+DdYETjnT/eFYbzV7slQAN605OA3iYaPc/ONwDvBiPaIH/jIUfjnf/OCXANTG1PAqaewNT17Qbg3jFaG+b/BJBdPv7GQ3b+akcNhtotARrQm54E9DbR6HmqDbh9eC2Mm7vHwmDbNvLq6b0wtskRieFakJWgigB16F1PAuY+4db+fwEAAP//yiPZkQAAAAZJREFUAwCZzaFfo5UBngAAAABJRU5ErkJggg==",
+  "splashCss": {
+   "bg": "linear-gradient(rgb(43, 56, 86) 0%, rgb(27, 36, 56) 58%, rgb(20, 27, 43) 100%)",
+   "transition": "opacity 0.45s",
+   "logoFont": "800 34px \"Segoe UI\", Arial, sans-serif",
+   "logoShadow": "rgba(0, 0, 0, 0.35) 0px 4px 0px, rgba(0, 0, 0, 0.5) 0px 2px 14px",
+   "logoSize": "231.453125x49",
+   "logoImg": "44px",
+   "tipFont": "14px \"Segoe UI\", Arial, sans-serif",
+   "tipOpacity": "0.8",
+   "tipText": "正在铺方块，马上就好…",
+   "logoText": "️ 方块乐园",
+   "afterH": "72px",
+   "afterBg": "linear-gradient(rgb(90, 191, 90) 0px, rgb(90, 191, 90) 22px, rgb(63, 143, 63) 22px, rgb(63, 143, 63) 26px, rgb(134, 96, 67) 26px, rgb(134, 96, 67) 100%)",
+   "barW": 326,
+   "barH": 24,
+   "barBorder": "3px solid rgba(255, 255, 255, 0.55)",
+   "barRadius": "9px",
+   "barBg": "rgba(0, 0, 0, 0.45)",
+   "fillBg": "linear-gradient(90deg, rgb(90, 191, 90), rgb(159, 232, 160))",
+   "fillAnim": "1.3s ease-in-out infinite alternate splash-slide",
+   "innerGap": "20px"
+  },
+  "bodyFont": "\"Segoe UI\", Arial, sans-serif",
+  "dpr": 1,
+  "vw": 1002,
+  "vh": 670,
+  "overlayZ": "20",
+  "splashZ": "40"
+ },
+ "tLoad": 370
+}

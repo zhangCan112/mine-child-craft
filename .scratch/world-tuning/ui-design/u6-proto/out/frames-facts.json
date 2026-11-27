@@ -1,0 +1,17 @@
+{
+ "url": "file:///C:/Users/user/.local/share/opencode/worktree/1631a8/world-tuning/index.html?wtSize=480",
+ "W": 1024,
+ "H": 768,
+ "tLoad": 370,
+ "tAdv": 1187.6999999284744,
+ "tGame": 0,
+ "advSpots": {
+  "desert": 233
+ },
+ "after": {
+  "queue": 0,
+  "inflight": 0,
+  "meshes": 900,
+  "err": false
+ }
+}

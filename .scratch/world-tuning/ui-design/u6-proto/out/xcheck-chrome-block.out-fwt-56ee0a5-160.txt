@@ -1,0 +1,34 @@
+U6 口径核对 · 真实浏览器里的同步块时长（http ⇒ 真 Worker 网格化）
+源目录 C:/Users/user/.local/share/opencode/worktree/1631a8/world-tuning · ?wtSize=160 · 2026-11-27T12:44:58.233Z
+口径：headless Chrome + swiftshader 软渲，dpr 1，桌面态；开发机单轮；iPad 五代零实测。UA Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+环境 WT_SIZE=160 区块 100 Worker=true 运行期报错条=false
+启动（导航计时，相对导航起点 ms）：响应结束 57 · DOMContentLoaded（defer 脚本与 init 跑完）298 · load 353
+
+模式进入（主菜单态 = 竞技场背景出发；block = switchMode 同步块 ms；fill = 其后铺满队列清空的墙钟 ms）
+  竞技场重进 switchMode(arena)        block 18.9
+  → build      block     23.4   fill 近圈    258 / 全图    258  (近圈 81 块)
+  → tank       block     20.6   fill 近圈    227 / 全图    259  (近圈 64 块)
+  → adventure  block    206.7   fill 近圈    510 / 全图    510  (近圈 72 块)
+  → showroom   block    206.2   fill 近圈    516 / 全图    516  (近圈 72 块)
+  → focus      block      5.9   fill 近圈     -1 / 全图     36  (近圈 63 块)
+  → math       block      1.6   fill 近圈     -1 / 全图     30  (近圈 63 块)
+  → robot      block      1.5   fill 近圈     -1 / 全图     25  (近圈 63 块)
+
+探险切图 / 切界 / 同图重建（站家园图起）
+  home>desert        block     44.9   fill 近圈    235 / 全图    267
+  desert>home        block     48.3   fill 近圈    275 / 全图    297
+  home>snow          block     23.8   fill 近圈    232 / 全图    248
+  snow>swamp         block     22.5   fill 近圈    229 / 全图    229
+  swamp>home         block     40.7   fill 近圈    276 / 全图    298
+  home>nether        block     31.8   fill 近圈    250 / 全图    283
+  nether>overworld   block     36.9   fill 近圈    252 / 全图    274
+  home>town          block     34.1   fill 近圈    219 / 全图    276
+  town>overworld     block     35.8   fill 近圈    245 / 全图    245
+  home>den           block     21.9   fill 近圈    240 / 全图    240
+  den>overworld      block     35.5   fill 近圈    253 / 全图    253
+  reload(rite)       block     32.4   fill 近圈    204 / 全图    248
+  desert>home (二次)  block 0.1   fill 近圈 20 / 全图 20
+
+近圈铺好（离玩家 4 区块内全部挂载）/ 全图挂载，单位 ms：见上表 fill 列的 near4 / all
+
+JSON {"wt":160,"chunks":100,"worker":true,"ua":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36","nav":{"responseEnd":57,"dcl":298,"load":353},"initArenaRe":18.9,"modes":{"build":{"block":23.4,"fill":{"near4":258,"all":258,"need":81}},"tank":{"block":20.6,"fill":{"near4":227,"all":259,"need":64}},"adventure":{"block":206.7,"fill":{"near4":510,"all":510,"need":72}},"showroom":{"block":206.2,"fill":{"near4":516,"all":516,"need":72}},"focus":{"block":5.9,"fill":{"near4":-1,"all":36,"need":63}},"math":{"block":1.6,"fill":{"near4":-1,"all":30,"need":63}},"robot":{"block":1.5,"fill":{"near4":-1,"all":25,"need":63}}},"adv":{"home>desert":{"block":44.9,"fill":{"near4":235,"all":267,"need":40}},"desert>home":{"block":48.3,"fill":{"near4":275,"all":297,"need":72}},"home>snow":{"block":23.8,"fill":{"near4":232,"all":248,"need":40}},"snow>swamp":{"block":22.5,"fill":{"near4":229,"all":229,"need":45}},"swamp>home":{"block":40.7,"fill":{"near4":276,"all":298,"need":72}},"home>nether":{"block":31.8,"fill":{"near4":250,"all":283,"need":36}},"nether>overworld":{"block":36.9,"fill":{"near4":252,"all":274,"need":72}},"home>town":{"block":34.1,"fill":{"near4":219,"all":276,"need":63}},"town>overworld":{"block":35.8,"fill":{"near4":245,"all":245,"need":72}},"home>den":{"block":21.9,"fill":{"near4":240,"all":240,"need":81}},"den>overworld":{"block":35.5,"fill":{"near4":253,"all":253,"need":72}},"reload(rite)":{"block":32.4,"fill":{"near4":204,"all":248,"need":72}}},"desert>home (二次)":{"block":0.1,"fill":{"near4":20,"all":20,"need":72}},"err":false}

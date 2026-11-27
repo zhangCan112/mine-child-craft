@@ -1,0 +1,46 @@
+U6 探针 · 同步块时长（四类入口）
+源目录 C:/Users/user/.local/share/opencode/worktree/1631a8/world-tuning · 提交标签 fwt-56ee0a5 · 档位 ?wtSize=480
+源码指纹 sha1/165 文件（路径+NUL+全文+NUL 串接，不含 lib/）= bcfda0b7c56f8f95
+运行时刻 2026-11-27T12:29:43.684Z · Intel(R) Core(TM) Ultra 7 265K · 20 逻辑核 · Node v24.13.0
+口径：开发机 Node vm 实跑；THREE / DOM 全放行桩——不含网格挂载、不含 GPU、不含布局绘制；单轮；iPad 五代零实测
+环境 {"WT_SIZE":480,"W":480,"D":480,"chunks":900,"dispatch":8,"fogNear":90,"fogFar":230,"far":240,"devSync":true}
+
+一、启动
+  除 main.js 外 164 个脚本顶层执行合计  48 ms
+  main.js 顶层（= init()，含 switchMode('arena')）      316 ms
+  → 启动同步段合计（脚本 + init）                        365 ms
+  switchMode('arena') 单测（竞技场 → 竞技场重进）        284.9 ms
+
+二、模式进入（从主菜单态 = 竞技场背景出发；每个进完回竞技场，不计回程）
+  主菜单 → build          576.6 ms
+  主菜单 → tank           166.2 ms
+  主菜单 → adventure       8480 ms
+  主菜单 → showroom     18102.5 ms
+  主菜单 → focus            8.3 ms
+  主菜单 → math             2.9 ms
+  主菜单 → robot              3 ms
+
+三、探险切图 / 切界 / 同图重建（先 switchMode('adventure') 站在家园图）
+  起点 {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  切图 home → desert                                            3259.6 ms   → {"dim":"overworld","map":"desert","portalCd":0,"exitSpot":null}
+  切图 desert → home                                            6597.1 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  切图 home → snow                                              3272.7 ms   → {"dim":"overworld","map":"snow","portalCd":0,"exitSpot":null}
+  切图 snow → swamp                                             1871.3 ms   → {"dim":"overworld","map":"swamp","portalCd":0,"exitSpot":null}
+  切图 swamp → home                                             6309.7 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  切界 home → nether（下界门进）                                       585.9 ms   → {"dim":"nether","map":"home","portalCd":0,"exitSpot":null}
+  切界 nether → overworld（下界门出 = 家园整图重建）                        6615.2 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  切界 home → town（东门进镇）                                         160.9 ms   → {"dim":"town","map":"home","portalCd":0,"exitSpot":null}
+  切界 town → overworld（回程）                                     6653.8 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  切界 home → den（巢穴副本）                                          609.2 ms   → {"dim":"den","map":"home","portalCd":0,"exitSpot":null}
+  切界 den → overworld                                          6563.3 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+  同图重建 advOverworldReload（解锁让开 rite / 死亡回家走的那份）               6278.5 ms   → {"dim":"overworld","map":"home","portalCd":0,"exitSpot":null}
+
+四、全图网格化 CPU 总量（MeshCore.meshChunk 逐区块串行 = Worker 单线程要做完全图的量；file:// 同步兜底时这段落在主线程、每帧 2 块）
+  home   900 块     1147.1 ms  有产出 900 块  平均 1.27 ms/块
+  desert 900 块     1079.8 ms  有产出 900 块  平均 1.20 ms/块
+  nether 900 块      981.8 ms  有产出 900 块  平均 1.09 ms/块
+
+五、光场全量（loadScene 内的一步；对照用）
+  LightCore.computeAll  83.1 ms
+
+JSON {"env":{"WT_SIZE":480,"W":480,"D":480,"chunks":900,"dispatch":8,"fogNear":90,"fogFar":230,"far":240,"devSync":true},"loadMs":48.186200000000035,"mainMs":316.4918,"modeRows":[["mode-build",576.6],["mode-tank",166.2],["mode-adventure",8480],["mode-showroom",18102.5],["mode-focus",8.3],["mode-math",2.9],["mode-robot",3]],"advRows":[["切图 home → desert",3259.6],["切图 desert → home",6597.1],["切图 home → snow",3272.7],["切图 snow → swamp",1871.3],["切图 swamp → home",6309.7],["切界 home → nether（下界门进）",585.9],["切界 nether → overworld（下界门出 = 家园整图重建）",6615.2],["切界 home → town（东门进镇）",160.9],["切界 town → overworld（回程）",6653.8],["切界 home → den（巢穴副本）",609.2],["切界 den → overworld",6563.3],["同图重建 advOverworldReload（解锁让开 rite / 死亡回家走的那份）",6278.5]],"meshRows":[["home",1147.1,900],["desert",1079.8,900],["nether",981.8,900]],"lightMs":83.1,"dimBefore":"home"}
