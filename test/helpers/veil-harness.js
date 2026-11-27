@@ -190,8 +190,9 @@ globalThis.editBlock = (x, y, z, id) => {
   api.setBlockRaw(x, y, z, id);
   calls.push(['edit', x, y, z, id]);
 };
-/* 世界卫生清扫 seam(既有装具快照桥接的窄版: 本装具无清扫断言, 空桩) */
-globalThis.applySweep = () => 0;
+/* 世界卫生清扫 seam(镜像 world.js applySweep 装配的窄面: 返回清扫清单数组,
+   init 建场闭包 for..of 直迭代——红相空桩误写 () => 0, 迭代即 TypeError, 装具修) */
+globalThis.applySweep = () => [];
 globalThis.sfx = (k) => calls.push(['sfx', k]);
 
 /* 篝火气流 sim 录制器(require 期捕获, 必须先于壳) */
@@ -391,8 +392,19 @@ const resetVeilState = () => {
   }
 };
 
+/* ---------- 南缘越线解锁前置(T8 组5 剧本前置, 红方装具补) ----------
+   advEdgeOpenDir('south') = advEdgeBarriersHidden || advEdgeDirUnlocked(解锁派生),
+   counts 缺省三向全锁——南缘越线不发令(东向恒开但 to='town' 非剧本断言面)。
+   注入点经绿方实测: ADV.quest.counts.unlockedDesert = 1。 */
+const unlockSouth = () => {
+  const q = A.ADV && A.ADV.quest;
+  if (!q || !q.counts) return;
+  q.counts.unlockedDesert = 1;
+};
+
 module.exports = {now, advance, flushRaf, veilCtl, probe, calls, spoken, seamLog,
-  Core, TP, AdventureMode, A, api, elById, pv, fresh, resetVeilState, mem, created,
+  Core, TP, AdventureMode, A, api, elById, pv, fresh, resetVeilState, unlockSouth,
+  mem, created,
   get pos() {
     return globalThis.pos;
   }}; /* pos 走 getter: 全局重绑定(装具/壳侧)不产生陈旧引用 */

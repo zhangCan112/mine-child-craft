@@ -148,6 +148,7 @@ test('W4-05 L-12 推进不逃逸: 步骤里抛错 → 收盖、不向外抛(卡 
   assert.ok(!el || el.parentNode === null, '收盖吞错');
   /* veil 面: 真链一场, 满格后读数桩抛错 → update 帧不外抛 + 渐晕仍收 */
   H.fresh(); /* 会话入口(L-12 先于段 B 跑, 此处首启会话) */
+  H.unlockSouth(); /* 南缘越线解锁前置 */
   H.veilCtl.loadSceneThrow = null;
   H.veilCtl.loadSceneMs = 300;
   H.pos.x = 40.5; H.pos.y = 25; H.pos.z = (H.api.WORLD_D - 1) + 0.5;
@@ -168,7 +169,7 @@ test('W4-05 L-12 推进不逃逸: 步骤里抛错 → 收盖、不向外抛(卡 
   assert.doesNotThrow(() => {
     for (let i = 0; i < 80; i++) step();
   }, 'veilStep 内部异常不向模式 update 逃逸');
-  assert.strictEqual(H.pv().style.opacity, '0', '渐晕仍收(不卡死页)');
+  assert.strictEqual(String(H.pv().style.opacity), '0', '渐晕仍收(不卡死页)');
   const pvContent = elChild(H.pv(), 'tp-content');
   assert.strictEqual(pvContent.length, 0, '内容层随收清');
 });
@@ -180,6 +181,10 @@ test('W4-05 L-12 推进不逃逸: 步骤里抛错 → 收盖、不向外抛(卡 
    不硬数帧(浮点累计 24 帧 = 0.4s 满格沿)。 */
 function veilSession() {
   H.fresh(); /* 会话入口(每场独立 init: 会话复位表跑表, 渐晕/冷却归净) */
+  if (H.A.advNetherState().map !== 'home') H.A.advSetMap('home'); /* 发令图强制归位:
+      越线触发线 home 图专属(advEdgeTick advMap!=='home' 早退), 上一场 arrive 可能
+      切在远征图——不靠存档节流的侥幸 */
+  H.unlockSouth(); /* 南缘越线解锁前置(装具剧本, 见 harness 注) */
   const step = () => {
     H.advance(DT);
     H.AdventureMode.update(DT / 1000);
@@ -192,6 +197,11 @@ function veilSession() {
   const show = H.seamLog.find((r) => r[0] === 'veilShow');
   assert.ok(show, 'advVeilFire 末尾接线 veilShow(挂点乙)');
   log.fireAt = show[1];
+  /* 换装快照(发令帧): 全场跑完 veilClear 会清内容层——换装/文案断言用此刻快照,
+     收尾断言(内容层清)用全场后的实况, 两面不混(裁决修订 2026-11-28) */
+  const pvSnap = H.pv();
+  log.skinCls = String(pvSnap.className || '');
+  log.contentTexts = elChild(pvSnap, 'tp-content').map((c) => c.textContent);
   for (let i = 0; i < 40 && log.arrivedAt < 0; i++) {
     const a = H.seamLog.find((r) => r[0] === 'veilArrived');
     if (a) {
@@ -226,20 +236,19 @@ test('W4-05 L-10 挂点乙(真链): advVeilFire 后 #portalVeil 按 kind 换装;
   const showA = H.seamLog.find((r) => r[0] === 'veilShow');
   assert.strictEqual(showA[2], 'edge', 'gate.kind 透传(edge)');
   assert.strictEqual(showA[3], 'desert', 'gate.to 透传(南缘→沙漠)');
-  const pvEl = H.pv();
-  assert.ok(pvEl.classList.contains('tp-warmwhite'), '按 kind 换装: 暖白皮(edge, 表 SKIN)');
-  assert.ok(!pvEl.classList.contains('tp-purple') && !pvEl.classList.contains('tp-night'),
+  assert.ok(sa.skinCls.includes('tp-warmwhite'), '按 kind 换装: 暖白皮(edge, 表 SKIN)');
+  assert.ok(!sa.skinCls.includes('tp-purple') && !sa.skinCls.includes('tp-night'),
       '不串皮(紫/夜空不挂)');
-  const contentsA = elChild(pvEl, 'tp-content');
-  assert.ok(contentsA.length >= 1, '渐晕内容层在');
-  assert.ok(contentsA.some((c) => c.textContent === '正在去沙漠…'),
+  assert.ok(sa.contentTexts.length >= 1, '渐晕内容层在(发令帧快照)');
+  assert.ok(sa.contentTexts.some((t) => t === '正在去沙漠…'),
       '那句话照表 COPY(edge→desert)');
   assert.ok(sa.arrivedMs >= 200, '同步段读数进核(blockMs ' + sa.arrivedMs + ' ≥ 槽 200)');
   const relA = sa.tilesAt - sa.arrivedAt;
   assert.ok(relA >= 0 && relA <= 20,
       '读数就绪 → 立即揭(满格后 ' + relA.toFixed(1) + 'ms 内开揭, 不到封顶)');
   assert.ok(sa.clearedAt > 0, '会话收尾接线 veilClear(advVeilReset 内)');
-  assert.strictEqual(pvEl.style.opacity, '0', '渐晕淡出收起(既有退场段原样)');
+  const pvEl = H.pv(); /* 全场后实况(换装快照见 sa.skinCls/contentTexts) */
+  assert.strictEqual(String(pvEl.style.opacity), '0', '渐晕淡出收起(既有退场段原样)');
   /* 场 A 收尾面: 内容层与格片清空(advVeilReset 清内容层与格片) */
   assert.strictEqual(elChild(pvEl, 'tp-content').length, 0, '内容层清');
   const tilesA = H.elById('transTiles');
@@ -249,9 +258,10 @@ test('W4-05 L-10 挂点乙(真链): advVeilFire 后 #portalVeil 按 kind 换装;
   H.probe.set(() => false);
   const sb = veilSession();
   const relB = sb.tilesAt - sb.arrivedAt;
-  assert.ok(relB >= 245 && relB <= 258,
-      '读数未就绪 → 恰封顶揭(满格后 ' + relB.toFixed(1) + 'ms ≈ 250, C7 槽值)');
-  assert.ok(sb.clearedAt > 0 && H.pv().style.opacity === '0', '未就绪场同样走到收起');
+  assert.ok(relB >= 245 && relB <= 272,
+      '读数未就绪 → 恰封顶揭(满格后 ' + relB.toFixed(1) + 'ms ≈ 250, C7 槽值; ' +
+      '窗含 16.7ms 帧粒度的浮点边界一帧)');
+  assert.ok(sb.clearedAt > 0 && String(H.pv().style.opacity) === '0', '未就绪场同样走到收起');
 });
 
 test('W4-05 L-11 会话复位不打架: 挂点甲盖着时走一场渐晕(到 advVeilReset) → 挂点甲的元素仍在', () => {
@@ -265,7 +275,7 @@ test('W4-05 L-11 会话复位不打架: 挂点甲盖着时走一场渐晕(到 ad
   const el = cardEl();
   assert.ok(el && el.parentNode !== null, '挂点甲盖着');
   assert.strictEqual(H.TP.cardWillBuild(), true, '提交过一帧(盖着待 onclick)');
-  /* 真链渐晕一场(veilSession 自带 fresh: 从当前存档图南缘越线, 方向随档不定) */
+  /* 真链渐晕一场(veilSession 自带 fresh + 发令图归位 home: 南缘越线去沙漠) */
   H.seamLog.length = 0;
   const slog = veilSession();
   assert.ok(slog.clearedAt > 0, '渐晕会话走到复位(veilClear)');
@@ -281,6 +291,9 @@ test('W4-05 L-14 切图抛错(事实 g): advVeilArrive 抛错 → 相位进 out�
     '(现网红因: 相位卡 in, 后续帧每帧重抛, opacity 恒 1)', () => {
   assert.ok(H.TP && H.Core, '两新件在位(实现前 MODULE_NOT_FOUND)');
   H.resetVeilState();
+  if (H.A.advNetherState().map !== 'home') H.A.advSetMap('home'); /* 发令图强制归位
+      (越线 home 图专属; 此刻 loadSceneThrow 未注入, 归位走真链无扰) */
+  H.unlockSouth(); /* 南缘越线解锁前置(L-14 不走 veilSession, 手动驱动面) */
   H.probe.set(() => true);
   H.veilCtl.loadSceneMs = 300;
   H.veilCtl.loadSceneThrow = new Error('L14 建场炸'); /* 切图抛错注入(真链: advSetMap→loadScene) */
@@ -312,7 +325,7 @@ test('W4-05 L-14 切图抛错(事实 g): advVeilArrive 抛错 → 相位进 out�
     }
   }
   assert.strictEqual(late, 0, '相位已进 out: 后续帧零抛(现网红因: 卡 in 每帧重抛)');
-  assert.strictEqual(H.pv().style.opacity, '0', '渐晕淡出收起(死页收掉, 事实 g)');
+  assert.strictEqual(String(H.pv().style.opacity), '0', '渐晕淡出收起(死页收掉, 事实 g)');
   H.veilCtl.loadSceneThrow = null; /* 清场(测试间隔离) */
 });
 
@@ -348,8 +361,8 @@ test('W4-05 D-G1 异步回调接线守门(C2/A4): switchMode 与 advGoHome 的�
   scan(advSrc(), 'js/modes/adventure.js');
 });
 
-test('W4-05 D-G2 advVeilArrive 恰一处且入 try(C1); 四处 loadScene 调用点到 advTeleport' +
-    ' 的先后序不变(A3)', () => {
+test('W4-05 D-G2 advVeilArrive 恰一处且入 try(C1); loadScene 建场到 advTeleport 落位' +
+    '先后序不变(A3)', () => {
   const src = advSrc();
   /* 恰一处调用(+一处定义): try/finally 接线不许再加旁路调用点 */
   const nDef = src.split('function advVeilArrive').length - 1;
@@ -365,21 +378,37 @@ test('W4-05 D-G2 advVeilArrive 恰一处且入 try(C1); 四处 loadScene 调用�
   const iTry = body.indexOf('try {');
   const iCall = body.indexOf('advVeilArrive()');
   const iFin = body.indexOf('finally');
-  assert.ok(iTry >= 0, '满格分支入 try 块(抛错也进 out, 事实 g; 现网红因: 无 try)');
+  assert.ok(iTry >= 0, '满格分支入 try 块(抛错也进 out, 事实 g)');
   assert.ok(iTry < iCall && iCall >= 0, 'advVeilArrive 调用落在 try 内');
   assert.ok(iFin > iCall, 'finally 跟随其后(相位置 out/veilArrived 不因抛错跳过)');
-  /* 四处 loadScene 调用点到 advTeleport 先后序(块内相对序, A3 seam 语义不动) */
+  /* 建场→落位序(注释剥离后扫描——序注/文档注释是文档, 不是调用, 不喂扫描器)。
+     块结构实况(裁决修订 2026-11-28): 四处 loadScene 调用点分属两类块——
+     三块「建场+落位」同块(advSetDim / advSetMap / 模式 init 尾段), 块内
+     loadScene 恒先于 advTeleport(切图先建场后落位, T-W13 序不变红线);
+     一块纯重建(advOverworldReload, 只建场零落位, 落位由调用方直喂——
+     钉「零 advTeleport」防落位塞回重建块)。 */
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
   const heads = [...src.matchAll(/\nfunction /g)].map((m) => m.index);
   const blocks = heads.map((h, k) => src.slice(h, k + 1 < heads.length ? heads[k + 1] : src.length));
-  let saw = 0;
-  for (const b of blocks) {
+  let seq = 0;
+  let rebuild = 0;
+  for (const raw of blocks) {
+    const b = strip(raw);
     const li = b.indexOf('loadScene(');
     if (li < 0) continue;
-    saw++;
     const ti = b.indexOf('advTeleport(');
-    assert.ok(ti > li, '块内 loadScene 先于 advTeleport(切图先建场后落位, 序不变红线)');
+    if (ti < 0) {
+      rebuild++;
+      continue;
+    }
+    seq++;
+    assert.ok(ti > li, '块内 loadScene 建场先于 advTeleport 落位(序不变红线)');
   }
-  assert.ok(saw >= 4, '四处 loadScene 调用点都在位(实见 ' + saw + ' 块)');
+  assert.strictEqual(seq, 3, '建场+落位同块恰三(实见 ' + seq + ')');
+  assert.strictEqual(rebuild, 1, '纯重建块恰一(advOverworldReload: 只建场零落位, 实见 ' +
+      rebuild + ')');
+  const total = (strip(src).match(/loadScene\(/g) || []).length;
+  assert.strictEqual(total, 4, 'loadScene 调用点恰四处(实见 ' + total + ')');
 });
 
 test('W4-05 D-G3 重入口卡清单守门: main.js 五张卡清单(竞技场/建造/坦克/探险/体验馆), ' +
