@@ -246,6 +246,28 @@ test('规范: 镇民链装载序 kit → town_*×14 → interact-core → anchor
   }
 });
 
+/* ---------- 过渡页装载序 (W4-05, U6 稿) ----------
+   链序 transition-page-core(纯核心) → transition-page(DOM 装配) → 两个消费方
+   (js/modes/adventure.js 挂点乙 veilShow/veilArrived/veilStep/veilClear;
+   js/main.js 挂点甲 cardArm/cardRelease/cardDone/cardWillBuild + 主循环 tick)。
+   装配层对核心零 require、全裸名消费(经典脚本共享词法环境), 序错了不抛错、
+   boot 冒烟探不到(裸名未定义只在首次按下/进渐晕才炸), 只有源文本序断言能抓
+   (hand-view/镇民链同款口径); 拆解另记: W4-05 动 index.html 脚本清单别挪
+   save-migration-core 的位次(其链序 gate 已在册)。 */
+test('规范: 过渡页装载序 core → 装配 → modes/adventure.js 与 main.js(W4-05, 经典脚本顺序即依赖)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const at = (f) => html.indexOf('src="js/' + f + '"');
+  for (const f of ['transition-page-core.js', 'transition-page.js']) {
+    assert.ok(at(f) > 0, 'index.html 缺 script: js/' + f + '(W4-05 两新件挂载)');
+  }
+  assert.ok(at('transition-page-core.js') < at('transition-page.js'),
+      '装配层必须晚于纯核心装载(裸名消费 dress/mk/表五张)');
+  assert.ok(at('transition-page.js') < at('modes/adventure.js'),
+      '装配层必须先于 js/modes/adventure.js 装载(挂点乙九缝之 veilShow/veilArrived/veilStep/veilClear)');
+  assert.ok(at('transition-page.js') < at('main.js'),
+      '装配层必须先于 js/main.js 装载(挂点甲 cardArm/cardRelease/cardDone/cardWillBuild + 主循环 tick)');
+});
+
 /* ---------- 假 DOM 装具单一来源(A1, 2026-11-14) ----------
    依据 docs/conventions.md §7.2: test/ 假元素一律 require test/helpers/fake-dom.js
    的 mkEl, 测试文件禁自定义元素工厂。缘起: T-UI-03/04 两度复发——本地副本假 DOM

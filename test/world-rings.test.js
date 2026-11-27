@@ -66,6 +66,9 @@ function loadWorld(env) { // env: 沙盒键覆盖(低核档用例注入触屏+2�
       get full(){ return chunkMeshes; },
       get fillQueueLen(){ return fillQueue.length; },
       VIEW, NCX, NCZ,
+      ringMounted: (typeof ringMounted === 'function') ? ringMounted : null, /* W4-05 L-13
+        红相容差(报备): 引擎脚下圈只读查询缺位=null(红因 AssertionError), 落位后即真函数
+        ——不裸铺名, 既有测试在红相不受装具炸牵连(conventions §7.4 口径) */
     };
   `, ctx);
   return ctx.__w;
@@ -128,4 +131,64 @@ test('全图常驻·退役钉: VIEW 不再有距离环参数, 低核档不再分
   const low = loadWorld({navigator: {maxTouchPoints: 5, hardwareConcurrency: 2}}); // 低核触屏
   assert.deepStrictEqual(Object.keys(low.VIEW), Object.keys(desk.VIEW), '低核档与桌面档 VIEW 键集一致(环半径分档退役)');
   assert.strictEqual(low.VIEW.fogNear, desk.VIEW.fogNear, '雾观感边界不受档位影响');
+});
+
+/* ============ W4-05 L-13: 脚下圈只读查询 ringMounted(cx, cz, r) ============
+   js/world.js 新增引擎函数(U6 稿 C4/拆解 §3.3 W4-05「改动面」): 只读 chunkMeshes,
+   以 (cx, cz) 为心、切比雪夫距离 ≤ r 的区块(越界的不计)全部已服务才真;
+   空区块(记账空数组)算已服务——与铺满账面同一凭据; 不改队列/预算/任何状态。
+   装配层经 typeof 守卫调用期解析(world.js 不在过渡页装具宿主域), 引擎函数不认玩家。
+   红因: 实现前 ringMounted === null → AssertionError「world.js 须导出 ringMounted」
+   (桥接红相容差口径见 loadWorld 注)。 */
+test('W4-05 L-13 脚下圈读数: 全服务真 / 缺一假 / 空区块算已服务(r=1 恰 3×3, 越界不计)', () => {
+  const w = loadWorld();
+  assert.strictEqual(typeof w.ringMounted, 'function',
+      'world.js 须导出 ringMounted 只读查询(实现前桥接为 null)');
+  /* 全服务真: 建场渐进铺满后, 玩家所在区块(0,0)的 r=1 脚下圈 3×3 全已服务 */
+  w.clearWorld();
+  w.pos.set(8, 10, 8);
+  w.setBlockRaw(8, 5, 8, 3);
+  w.rebuildAll();
+  drain(w, 20);
+  assert.strictEqual(w.fillQueueLen, 0, '铺满排空(前置)');
+  assert.strictEqual(w.ringMounted(0, 0, 1), true, '全服务 → 真');
+  /* 缺一假: 脚下圈任一区块未服务即假(揭幕闸等它) */
+  w.full.delete('1,0');
+  assert.strictEqual(w.ringMounted(0, 0, 1), false, '脚下圈缺一 → 假');
+  /* 空区块算已服务: 记账空数组 = 已服务(与铺满账面同一凭据), 补回空数组即真 */
+  w.full.set('1,0', []);
+  assert.strictEqual(w.ringMounted(0, 0, 1), true, '空区块(空数组记账)算已服务 → 真');
+  /* 只读: 调用前后账面逐键同形(不改任何状态) */
+  const keysBefore = [...w.full.keys()].sort();
+  w.ringMounted(0, 0, 1);
+  assert.deepStrictEqual([...w.full.keys()].sort(), keysBefore, '只读: 键集不变');
+});
+
+test('W4-05 L-13 越界不计: 环越出世界网格的区块不参与判定, 界内缺一照假', () => {
+  const w = loadWorld();
+  assert.strictEqual(typeof w.ringMounted, 'function',
+      'world.js 须导出 ringMounted 只读查询(实现前桥接为 null)');
+  w.clearWorld();
+  /* 角块 (0,0) 的 r=1 环含 8 邻, 其中 5 邻越界(负坐标)——只服务界内 4 块即真 */
+  for (const k of ['0,0', '1,0', '0,1', '1,1']) w.full.set(k, []);
+  assert.strictEqual(w.ringMounted(0, 0, 1), true,
+      '越界邻居不计: 界内 3×3 全服务即真(角块环)');
+  w.full.delete('1,1');
+  assert.strictEqual(w.ringMounted(0, 0, 1), false, '界内缺一照假(越界豁免不扩到界内)');
+});
+
+test('W4-05 L-13 r=1 恰 3×3: r 是区块单位, 距 2 的区块不进判定(r=2 才要)', () => {
+  const w = loadWorld();
+  assert.strictEqual(typeof w.ringMounted, 'function',
+      'world.js 须导出 ringMounted 只读查询(实现前桥接为 null)');
+  w.clearWorld();
+  for (let cx = 3; cx <= 5; cx++) {
+    for (let cz = 3; cz <= 5; cz++) w.full.set(cx + ',' + cz, []);
+  }
+  assert.strictEqual(w.ringMounted(4, 4, 1), true, 'r=1: 3×3 环全服务 → 真');
+  assert.strictEqual(w.ringMounted(4, 4, 2), false,
+      'r=2 语义对照: (6,4) 未服务 → 假(钉 r 单位=区块, 3×3 非 5×5)');
+  /* 引擎函数不认玩家: pos 在远处不影响判定 */
+  w.pos.set(120, 10, 120);
+  assert.strictEqual(w.ringMounted(4, 4, 1), true, '读数与玩家位置无关(装配层算区块心)');
 });
