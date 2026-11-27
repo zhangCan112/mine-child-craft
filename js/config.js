@@ -10,15 +10,16 @@ const CHUNK = 16;
    WT_SIZES 白名单(240 备选档进测试矩阵; demo 三档 160/320/480 = 锚名 WT-M-DEMO) ·
    WT_SIZE = 开发专属入口 ?wtSize= 选档(白名单取值, 缺省/非法回产线默认档)。
    开发专属: 无 UI 无模式卡, 孩子的 URL 不带参数 → 零可见; 重载生效(四体素平面
-   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。回归基线档 ?wtSize=160 下
-   NCX=NCZ=10, 与旧字面量逐字节一致(W4-00 前无参数路径即落此档)。解析用正则不用 URLSearchParams
+   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。W4-01 已翻值: 无参数路径落
+   产线默认档 480, 160 降为显式钉档的开发/回归档(?wtSize=160 下 NCX=NCZ=10,
+   与旧字面量逐字节一致)。解析用正则不用 URLSearchParams
    (vm 上下文无该全局, 静默回产线默认档会让测试装具失真); typeof location 守卫 +
    try/catch 同 IS_TOUCH/DEV 先例(boot 冒烟的 vm 上下文没有 location)。
    WT_SIZES/WT_SIZE 只喂下方 NCX/NCZ 与 PHASE1_CENTER; 别处要尺寸一律读
    WORLD_W/WORLD_D(T-W1c 蓝本 §4.3)。 */
 const WT_SIZES = [160, 240, 320, 480];
-const WT_PROD_SIZE = 160; /* 产线默认档(边长格): 值引 spec docs/world-tuning-spec.md §5.1
-   (D2 拍板前现值 160, W4-01 翻值); 全设备同一张地图, 不读任何设备信号 */
+const WT_PROD_SIZE = 480; /* 产线默认档(边长格): 值引 spec docs/world-tuning-spec.md §5.1
+   (W4-01 已翻值: 产线默认档 480, D2 拍板; 翻值前现值 160); 全设备同一张地图, 不读任何设备信号 */
 const WT_SIZE = (()=>{
   try {
     const q = (typeof location !== 'undefined' && location.search) || '';

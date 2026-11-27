@@ -3038,14 +3038,21 @@ test('生态恢复·繁育归群: kind→群号(重播落位锚点)', () => {
    (不污染共享 eng 与 require 版 Core), 预热 2 次后全量/禁带各 5 次建场取中位;
    「禁带对照」=context 内把 advBuildEdgeBands 函数声明绑定覆盖为空函数再跑
    advBuildWorld(顶层函数声明绑定可写, 方案基线脚本已验证此法可行)。
-   断言两道——基线登记(Node/Windows/2026-11-06, 含 T12 前口径):
-   全量 median 655.2ms / 禁带 median 362.6ms(带建场增量倍率 0.807):
-   ①倍率主口径(抗机器抖动): (全量中位−禁带中位)/禁带中位 ≤ 0.93
-     = 基线 0.807×1.15 余量(实施噪音/判据纯函数增量各留口);
-   ②防呆线: 全量中位 ≤ 1500ms(防真实回归——回归通常翻倍, 此线不误报正常波动)。
-   超线先复核基线(换机/CI 口径漂移)再判回归, 不硬调阈值。 */
+   断言两道——基线登记(W4-01 切档后重登记, Node/Windows/2026-11-28, 480² 产线
+   上下文(无 location); 同机同日 3 轮取中位: full 4067.4/4197.9/4228.9,
+   bare 3371.5/3460.8/3490.4, 轮间抖动 <±10%):
+   全量 median 4197.9ms / 禁带 median 3460.8ms(带建场增量倍率 0.213):
+   ①倍率主口径(抗机器抖动): (全量中位−禁带中位)/禁带中位 ≤ 0.245
+     = 基线 0.213×1.15 余量(实施噪音/判据纯函数增量各留口);
+   ②防呆线: 全量中位 ≤ 9613ms(防真实回归——回归通常翻倍, 此线不误报正常波动)。
+   超线先复核基线(换机/CI 口径漂移)再判回归, 不硬调阈值。
+   480² 读数含义变化(拆解 §6 如实登记): 禁带自身已占建场大头, 倍率线以后主要
+   守带建场自身的回归, 新区(内容/带外增量)的回归靠全量中位线守。
+   同日 160² 对照(回归基线档, T-W1 复核协议改前口径): full 673.6 / bare 382.5 /
+   ratio 0.761, 与旧基线(676.9ms/0.797)同量级零漂移, 佐证翻值只动默认档不动
+   钉档路径。 */
 
-test('T7 性能钉测: 带建场增量倍率 ≤0.93 + 全量中位 ≤1500ms(env 门控 T7_PERF=1)', {skip: process.env.T7_PERF === '1' ? false :
+test('T7 性能钉测: 带建场增量倍率 ≤0.245 + 全量中位 ≤9613ms(env 门控 T7_PERF=1)', {skip: process.env.T7_PERF === '1' ? false :
   '性能钉测默认跳过(不拖慢 npm test); 设 T7_PERF=1 启用(施工方案 §3.1.3)'}, () => {
   /* 独立 context 装载: 引擎件清单与文件头共享 eng 完全一致, 追加
      adventure-spawn-core(刷怪三件, 加载序先于 adventure-core)与
@@ -3062,6 +3069,10 @@ test('T7 性能钉测: 带建场增量倍率 ≤0.93 + 全量中位 ≤1500ms(en
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), pEng, {filename: f});
   }
   const run = (src) => vm.runInContext(src, pEng);
+  /* 锚定断言(W4-01 §6 改动面): 本钉测上下文无 location = 产线上下文, 跑的
+     必须是产线默认图——切档漂移(上下文意外挂 location 或默认档回摆)即红 */
+  assert.strictEqual(run('WORLD_W'), run('WT_PROD_SIZE'),
+      '钉测上下文 WORLD_W 须锚产线默认档(切档后重登记的口径前提)');
   const timed = () => {/* 清场后建场一次, 返回 advBuildWorld 耗时 ms */
     const t0 = performance.now();
     run('advBuildWorld()');
@@ -3090,9 +3101,9 @@ test('T7 性能钉测: 带建场增量倍率 ≤0.93 + 全量中位 ≤1500ms(en
   const medFull = median(full);
   const medBare = median(bare);
   const ratio = (medFull - medBare) / medBare; /* 带建场增量/禁带建场(倍率主口径) */
-  assert.ok(ratio <= 0.93, '带建场增量倍率 ' + ratio.toFixed(3) + ' 超阈值 0.93' +
-      '(基线 0.807, Node/Windows/2026-11-06; 超线先复核基线再判回归)');
-  assert.ok(medFull <= 1500, '全量建场中位 ' + medFull.toFixed(1) + 'ms 超防呆线 1500ms(基线 655.2ms)');
+  assert.ok(ratio <= 0.245, '带建场增量倍率 ' + ratio.toFixed(3) + ' 超阈值 0.245' +
+      '(基线 0.213, Node/Windows/2026-11-28, 480² 切档后; 超线先复核基线再判回归)');
+  assert.ok(medFull <= 9613, '全量建场中位 ' + medFull.toFixed(1) + 'ms 超防呆线 9613ms(基线 4197.9ms)');
 });
 
 /* ============ 〔世界边界·T8〕边缘传送判据层(波次一, world-edge-t8-plan §4 组 1/4/8/9) ============ */
