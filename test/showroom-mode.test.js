@@ -402,6 +402,12 @@ const SRV = vm.runInContext(`({
 const ShowroomMode = SRV.ShowroomMode;
 const AdventureMode = SRV.AdventureMode;
 const A = AdventureMode.adv; /* 壳的 28 键测试面(挂点别名优先走它, 见各用例) */
+/* T-H03 红方装具: voxel 疾跑政策缝探针(eng 词法直读, __v 惰性桥接同款口径)——
+    红期 voxel 缝未落(typeof undefined)=SEAM_MISSING 干净断言红; 绿期(T-H02)后
+    读真缝注册态: 体验馆不挂缝的断言面(注册态是 voxel 顶层 let, 非属性) */
+const SR_SEAM = vm.runInContext(`({
+  get sprintPolicy() { return (typeof sprintPolicy !== 'undefined') ? sprintPolicy : 'SEAM_MISSING'; },
+})`, eng);
 const showroomSrc = fs.readFileSync(path.join(ROOT, 'js/modes/showroom.js'), 'utf8');
 const coreSrc = fs.readFileSync(path.join(ROOT, 'js/showroom-core.js'), 'utf8');
 
@@ -2040,3 +2046,51 @@ test('体验馆同口径 T-C10b: 篝火放置失败同走双通道 — hint-bubb
       '篝火句零 toast(体验馆同退役, 仅 toast=不符)');
 });
 
+/* ============================================================
+   ============ T-H03 · 体验馆饥饿关闭（红阶段, 票面验收「体验馆走查: 无掉条、无门控、HUD 无饥饿行」） ============
+   票面: .scratch/hunger/tickets.md T-H03 要求 6/验收判据「profile.hunger=false 零 tick 零门控」
+   行为权威: spec §3.8(体验馆)/§5.4(P1/D10); 行为断言落本文件——体验馆行为断言需要
+   showroom 装具(dev profile 换装在 showroomDevInstall, 本文件 SRV.profile 直读),
+   adventure-mode.test.js 的 Node 域 require 装具摸不到壳内 advProfile。
+   红期三值未接线(A.ADV.player.hunger undefined)与政策键缺席=干净断言红。 */
+
+test('T-H03 体验馆: hunger 政策关闭 — dev profile hunger:false + 缺省锚 hunger:true + 进馆零 tick(条子不动)', () => {
+  freshEnter();
+  assert.strictEqual(SRV.profileDefault.hunger, true,
+      'advProfileDefault 新行为锚 hunger:true(spec §3.8/§9-10, 红期键缺席即红)');
+  assert.strictEqual(SRV.profile.hunger, false,
+      'dev 政策 hunger:false(P1 不接入/D10, showroomDevInstall 换装面)');
+  assert.strictEqual(A.ADV.player.hunger, 20, '进场三值在位(账本面存在性——红期 undefined 即红)');
+  ShowroomMode.update(1.0); /* hunger20/sat5: tick 若在跑, 快速回血拍 1s 内必烧 sat 3 点 */
+  assert.strictEqual(A.ADV.player.sat, 5, '零 tick: 饱和原样(D10 整段跳过——tick/入账/门控/HUD 全跳)');
+  ShowroomMode.cleanup();
+});
+
+test('T-H03 体验馆: 门控不注册 — 进馆 sprintPolicy 缝仍 null(缺省恒许), cleanup 后无幽灵', () => {
+  freshEnter();
+  assert.strictEqual(SR_SEAM.sprintPolicy, null,
+      '体验馆不挂缝: 政策缺省 null(红期缝未落=SEAM_MISSING, 绿期误注册同样红——spec §3.5)');
+  ShowroomMode.cleanup();
+  assert.strictEqual(SR_SEAM.sprintPolicy, null, '退场后缝仍 null(切模式无幽灵政策)');
+  freshEnter(); /* 恢复展馆态(文件惯例: 用例收尾回到进场态) */
+});
+
+test('T-H03 体验馆: HUD 无饥饿行 + 死亡 inPlace 路径重置 20/5/0', () => {
+  freshEnter();
+  assert.strictEqual(A.ADV.player.hunger, 20, '前置: 三值在位(存在性——红期 undefined 即红)');
+  const lines = A.advHudLines(null).join('|');
+  assert.ok(!/饥饿/.test(lines), '展馆 HUD 无饥饿行(D10: HUD 整段跳过, 体验馆走查判据)');
+  A.ADV.player.hunger = 3; A.ADV.player.sat = 0; A.ADV.player.exh = 2;
+  A.advEnvHurt(999, null, {mute: true}); /* 环境致死 → advPlayerDied(death 'inPlace' dev 路径) */
+  assert.strictEqual(A.ADV.player.hunger, 20, 'inPlace 死亡重置 hunger 20(死亡两路径之一, D15)');
+  assert.strictEqual(A.ADV.player.sat, 5, '重置 sat 5');
+  assert.strictEqual(A.ADV.player.exh, 0, '重置 exh 0');
+  ShowroomMode.cleanup();
+});
+
+test('T-H03 装配守门: 展馆篡改 payload 不加饥饿键(decode 缺省兜底, armor:null/campfires:[] 先例)', () => {
+  const payload = ShowroomCore.showroomWorldPayload([]); /* 纯形状测试面(行注释明示 entries 可注入) */
+  for (const k of ['hunger', 'sat', 'exh']) {
+    assert.ok(!(k in payload), '篡改 payload 无 ' + k + ' 键(dev 裸直供不走 decode, 老档缺键兜底 20/5/0, spec §6)');
+  }
+});

@@ -427,6 +427,21 @@ globalThis.setFly = (v)=> {
   globalThis.flyMode = v;
   globalThis.vel.y = 0;
 }; /* 镜像 voxel.js setFly: 模式经意图入口写飞行态 */
+/* ---------- T-H03 装具: voxel 缝两镜像桩(红方报备, 票面要求 9) ----------
+   setSprintPolicy/takePlayerMeters 是 voxel.js 引擎缝(T-H02), 模式层经全局名消费
+   ——上方 setFly 镜像桩同款纪律(自铺玩家状态桩, docs/player-state-seam-design.md):
+   Node 侧物理不跑, 米表走脚本值, 桩按「读即清」引擎契约镜像(T-H02 红测 #9 钉死)。
+   hungerSeam 是断言面: 门控装配/摘缝测试直读 policy 注册态。 */
+const hungerSeam = {policy: null, meters: {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0}};
+globalThis.setSprintPolicy = (fn) => {
+  hungerSeam.policy = fn || null; /* 模式层唯一写面(置 null 复位恒许) */
+};
+globalThis.takePlayerMeters = () => {
+  const r = {sprintM: hungerSeam.meters.sprintM, swimM: hungerSeam.meters.swimM,
+    jumps: hungerSeam.meters.jumps, sprintJumps: hungerSeam.meters.sprintJumps};
+  hungerSeam.meters = {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0}; /* 读即清 */
+  return r;
+};
 
 const ModeKit = require('../js/mode-kit.js');
 globalThis.mkMode = ModeKit.mkMode;
@@ -8514,3 +8529,345 @@ test('R5-A 切模式重入重挂特效场: 每次进场 init 都对 Fx 重挂 ca
       '第二次进场仍重挂(每进场重挂契约, 防只补首次的半修) — 摘后再进场必须自愈');
 });
 
+/* ============================================================
+   ============ T-H03 · 探险接线: 三值账本 + tick + 回血饿伤 + 门控装配 + 存档四点 + 临时 HUD 行（红阶段） ============
+   票面: .scratch/hunger/tickets.md T-H03 · 行为权威: .scratch/hunger/spec.md
+   §3.1–§3.5/§3.8(行为) §5.4(接线清单) §6(存档) · 正典: docs/mc-hunger-research.md
+   装具: hungerSeam 两镜像桩(setSprintPolicy/takePlayerMeters, 上方装具段)——
+   红期 js/modes/adventure.js 未接线, 断言落 ADV.player 缺键/桩零注册=干净断言红
+   (conventions §7.4: 断言红≠装具炸); 绿方实现后全数转绿, 断言零改动。
+   账本注入/断言面 = A.ADV.player.{hunger,sat,exh}（票面「ADV.player 扩三值——
+   hp 镜像账本同容器」; 绿方须保证三值是活账本, 同 hp 双写惯例）。 */
+
+test('T-H03 接线: init 建饥饿账 — ADV.player 三值 20/5/0 + 疾跑政策缝注册（门控装配）', () => {
+  mem.clear();
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 20, '饥饿账 20(spec §3.1 初始, research §1)');
+  assert.strictEqual(A.ADV.player.sat, 5, '饱和账 5');
+  assert.strictEqual(A.ADV.player.exh, 0, '耗竭账 0');
+  assert.strictEqual(typeof hungerSeam.policy, 'function',
+      'init 注册疾跑政策进 voxel 缝(spec §5.4 门控装配; 缺省 null=恒许)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 接线: update 每帧喂 tick — 米表→耗竭→结算全链(疾跑 40m 掉半格; 读即清不双计; 零 dt 冻结)', () => {
+  mem.clear();
+  freshInit();
+  /* 帧预算: 每帧 0.05s 共 7 帧=0.35s < 0.5s 快速回血拍——饱和消耗全部归米表结算, 独占可断言 */
+  hungerSeam.meters.sprintM = 40; /* 一批疾跑 40m(research §2: 0.1/m → 4.0 耗竭) */
+  AdventureMode.update(0.05);
+  assert.strictEqual(A.ADV.player.sat, 4, '40m=4.0 耗竭 → 结算一次 sat−1(米表消费链全通)');
+  assert.strictEqual(A.ADV.player.hunger, 20, '饱和未尽不掉饥饿(结算序: 先饱和后饥饿, spec §3.1)');
+  AdventureMode.update(0.05); /* 米表已读清的空帧 */
+  assert.strictEqual(A.ADV.player.sat, 4, '读即清: 空帧零双计(引擎契约, T-H02 红测钉死)');
+  for (let i = 0; i < 4; i++) {
+    hungerSeam.meters.sprintM = 40;
+    AdventureMode.update(0.05);
+  }
+  assert.strictEqual(A.ADV.player.sat, 0, '再四批: 饱和尽 4→0(hunger 仍不动)');
+  assert.strictEqual(A.ADV.player.hunger, 20, '饱和未尽期间饥饿恒 20');
+  hungerSeam.meters.sprintM = 40;
+  AdventureMode.update(0.05);
+  assert.strictEqual(A.ADV.player.hunger, 19, '饱和尽后结算改扣饥饿 20→19(掉半格: 每 1 点=半格, spec §3.7)');
+  AdventureMode.update(0); /* 零 dt 零意图零变化(暂停不喂同口径, spec §9-5/§3.8) */
+  assert.strictEqual(A.ADV.player.hunger, 19, 'dt=0 冻结: tick 只由注入 dt 驱动');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 接线: 回血意图消费 — 双账本同写 + maxHp 钳 + 快速回血拍(0.5s/−1.5sat, D3)', () => {
+  mem.clear();
+  freshInit();
+  let pe = A.advGetPEnt();
+  A.ADV.player.hunger = 18; A.ADV.player.sat = 0; /* 账本注入(D2 单判据: ≥18 回血) */
+  pe.hp = 25; A.ADV.player.hp = 25;
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25); /* 4s 一拍(帧切片不丢拍) */
+  assert.strictEqual(pe.hp, 26, '回血 +1HP 写战斗实体账(advGetPEnt 账)');
+  assert.strictEqual(A.ADV.player.hp, 26, '回血 +1HP 同写 ADV.player 镜像账(hp 双账本惯例)');
+  pe = A.advGetPEnt();
+  pe.hp = 30; A.ADV.player.hp = 30;
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25);
+  assert.strictEqual(pe.hp, 30, '满血钳 maxHp=30 不溢(钳归模式层, spec §3.3)');
+  /* 快速回血: hunger 20 且 sat>0 → 0.5s 拍 +1HP、sat −1.5(D3) */
+  A.ADV.player.hunger = 20; A.ADV.player.sat = 5;
+  pe.hp = 28; A.ADV.player.hp = 28;
+  for (let i = 0; i < 4; i++) AdventureMode.update(0.25); /* 1s = 两拍 */
+  assert.strictEqual(A.advGetPEnt().hp, 30, '快速回血两拍 +2HP(钳 30)');
+  assert.strictEqual(A.ADV.player.sat, 2, 'sat 5−1.5×2=2(饱和直接消耗即代价)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 接线: 饿伤意图消费 — advEnvHurt(1,null,{mute}) 原值直扣 + hp=10 下限停 + 不吃甲 + 回升即停', () => {
+  mem.clear();
+  freshInit();
+  let pe = A.advGetPEnt();
+  A.ADV.player.hunger = 0; A.ADV.player.sat = 0;
+  pe.hp = 25; A.ADV.player.hp = 25;
+  spoken.length = 0;
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25); /* 4s 一拍 */
+  assert.strictEqual(pe.hp, 24, 'hunger 0 每 4s 意图 1 拍 → hp−1(简单难度, spec §3.4/P3)');
+  assert.strictEqual(A.ADV.player.hp, 24, '饿伤双账本同写');
+  assert.ok(calls.some((c) => c[0] === 'sfx' && c[1] === 'hurt'),
+      'mute 路径受击观感照走(受击音, recon advEnvHurt 语义/D14)');
+  assert.strictEqual(spoken.length, 0, 'mute=零 TTS(D14: 每 4s 一播必刷屏)');
+  assert.strictEqual(hitLog.length, 0, '饿伤不走战斗漏斗(环境伤漏斗原值直扣, 不过甲)');
+  /* 全钻甲: 原值直扣不经甲折算(正典: 饿伤无视盔甲, spec §3.4) */
+  wearAll(A.advGetInv(), ['helmet_diamond', 'chestplate_diamond', 'leggings_diamond', 'boots_diamond']);
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25);
+  assert.strictEqual(A.advGetPEnt().hp, 23, '饿伤不吃甲: 再 −1 原值(走甲折算会是 0.2/拍)');
+  /* hp=10 下限停: 下限判定先于扣血, 零 0 伤害观感噪声 */
+  pe = A.advGetPEnt();
+  pe.hp = 10; A.ADV.player.hp = 10;
+  calls.length = 0;
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25);
+  assert.strictEqual(pe.hp, 10, 'hp≤10 拍跳过: 简单难度饿死人是不做的(P3)');
+  assert.strictEqual(calls.filter((c) => c[0] === 'sfx' && c[1] === 'hurt').length, 0,
+      '下限拍零结算零观感(spec §3.4 下限判定先于扣血)');
+  /* hunger 回升即停 */
+  A.ADV.player.hunger = 1;
+  for (let i = 0; i < 16; i++) AdventureMode.update(0.25);
+  assert.strictEqual(A.advGetPEnt().hp, 10, 'hunger 回升 >0 → 饿伤自停(spec §3.4)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 门控: 政策判据 — hunger ≤6 拒绝疾跑 / ≥7 放行 / 回升恢复(每帧重判自然生效)', () => {
+  mem.clear();
+  freshInit();
+  assert.strictEqual(typeof hungerSeam.policy, 'function', '前置: init 已注册政策(接线, 红期缺装配即红)');
+  A.ADV.player.hunger = 7;
+  assert.strictEqual(hungerSeam.policy(), true, 'hunger 7 可疾跑(sprintMin=7 即 >6, research §5)');
+  A.ADV.player.hunger = 6;
+  assert.strictEqual(hungerSeam.policy(), false, 'hunger 6 拒绝疾跑(进行中中断归引擎每帧重判, spec §3.5)');
+  A.ADV.player.hunger = 0;
+  assert.strictEqual(hungerSeam.policy(), false, 'hunger 0 拒绝');
+  A.ADV.player.hunger = 7;
+  assert.strictEqual(hungerSeam.policy(), true, '回升 ≥7 自动恢复');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 门控: cleanup 摘缝 — 切模式无幽灵政策(注册在先, 置 null 复位恒许)', () => {
+  mem.clear();
+  freshInit();
+  assert.strictEqual(typeof hungerSeam.policy, 'function', '前置: 进场已注册(红: 缺装配即红)');
+  AdventureMode.cleanup();
+  assert.strictEqual(hungerSeam.policy, null,
+      '退场 setSprintPolicy(null): 缺省恒许, 其他模式零影响(spec §3.5/§5.3)');
+});
+
+/* ---------- 耗竭事件采样(spec §3.2/§4.2: 米表族+模式事件族两族挂点各一) ---------- */
+
+test('T-H03 采样: 引擎米表四桶 — 跳跃 0.05/次·疾跑跳 0.2/次·游泳 0.01/m(米表读数→accrue 的桥)', () => {
+  mem.clear();
+  freshInit();
+  hungerSeam.meters.jumps = 4;
+  hungerSeam.meters.sprintJumps = 1;
+  hungerSeam.meters.swimM = 100;
+  AdventureMode.update(0.05); /* 一帧消费(帧内四桶合计 < 4.0 不结算, exh 直读) */
+  assert.ok(Math.abs(A.ADV.player.exh - 1.4) < 1e-9,
+      '4×0.05 + 1×0.2 + 100×0.01 = 1.4 耗竭入账(速率表 research §2)');
+  hungerSeam.meters.jumps = 0; hungerSeam.meters.sprintJumps = 0; hungerSeam.meters.swimM = 0;
+  AdventureMode.update(0.05);
+  assert.ok(Math.abs(A.ADV.player.exh - 1.4) < 1e-9, '读即清: 空帧零双计');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 采样: 近战命中 +0.1 — advMelee onHit 挂点(命中才采样, 挥空不计)', () => {
+  mem.clear();
+  freshInit();
+  api.add(A.advGetInv(), 'sword_wood', 1);
+  AdventureMode.onDigit(1);
+  globalThis.yaw = 0; /* 面朝 -Z(T14 挥击测试同摆位) */
+  globalThis.pos.x = 40; globalThis.pos.y = 25; globalThis.pos.z = 50;
+  listResult = [mkAdvMob('zombie', 40, 25, 47.4, {attackCd: 99})];
+  nextHit = {hp: 20, dead: false, freshDead: false};
+  AdventureMode.onMouse(0); /* 命中一次 */
+  assert.ok(Math.abs(A.ADV.player.exh - 0.1) < 1e-9, '命中一次 exh+0.1(attackExh, spec §4.2)');
+  for (let i = 0; i < 30; i++) AdventureMode.update(1 / 60); /* 烧掉 0.38s 挥击冷却 */
+  listResult = [];
+  AdventureMode.onMouse(0); /* 锥内无怪: 挥空 */
+  assert.ok(Math.abs(A.ADV.player.exh - 0.1) < 1e-9, '挥空零入账(onHit 才采样)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 采样: 受击 +0.1 走战斗漏斗(过甲口径 D7) — 环境伤漏斗不计(溺水/烫伤/饿伤同族)', () => {
+  mem.clear();
+  freshInit();
+  A.advHitPlayer(1, 1, 0, 0); /* 战斗漏斗一次(过甲) */
+  assert.ok(Math.abs(A.ADV.player.exh - 0.1) < 1e-9, '受击 exh+0.1(hurtExh, spec §4.2/D7)');
+  A.advEnvHurt(1, '测试环境伤'); /* 环境漏斗: 原值直扣 */
+  assert.ok(Math.abs(A.ADV.player.exh - 0.1) < 1e-9,
+      '环境伤零耗竭(D7: 正典「不可被盔甲防护」分界, spec §3.2)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 采样: 破坏方块 +0.005/格 — 消费侧结算成功处; 级联连带方块不计(D8)', () => {
+  mem.clear();
+  freshInit();
+  const spots = findTwoGrassSpots();
+  /* 直破一格(纯目标格, 无连带) */
+  A.advBreakBlock(spots[0].x, 24, spots[0].z, 1, {time: 0, drops: true});
+  assert.ok(Math.abs(A.ADV.player.exh - 0.005) < 1e-12, '玩家直接破坏一格 exh+0.005(breakExh, spec §4.2)');
+  /* 级联: 原木(fell 家族, 失撑整组件倒)叠两根, 挖脚下草地 → 连带倒零加账 */
+  api.setBlockRaw(spots[1].x, 25, spots[1].z, 5);
+  api.setBlockRaw(spots[1].x, 26, spots[1].z, 5);
+  A.advBreakBlock(spots[1].x, 24, spots[1].z, 1, {time: 0, drops: true});
+  assert.strictEqual(cell(spots[1].x, 25, spots[1].z), 0, '前置: 级联确实连带清了原木(fell 失撑组件)');
+  assert.strictEqual(cell(spots[1].x, 26, spots[1].z), 0, '前置: 第二根同组件连带');
+  assert.ok(Math.abs(A.ADV.player.exh - 0.01) < 1e-12,
+      '两格直破=0.005×2; 级联连带零加账(D8: 引擎结算非玩家动作)');
+  AdventureMode.cleanup();
+});
+
+/* ---------- 存档四点(spec §6: payload/defaults/encode/decode + init 灌账; hp 键四点先例) ---------- */
+
+test('T-H03 存档: 三值往返 — cleanup 落盘重进原样(payload/encode/decode/init 四点全链)', () => {
+  mem.clear();
+  freshInit();
+  /* 无档进场先断缺省(红期 ADV.player 缺键即红; 也堵「注入键残留对象上的假绿」
+     ——ADV.player 是长寿对象, 注入键跨 init 残留, 红期往返腿会平凡绿) */
+  assert.strictEqual(A.ADV.player.hunger, 20, '无档进场 hunger 缺省 20(spec §6 decode 兜底路径)');
+  assert.strictEqual(A.ADV.player.sat, 5, '无档进场 sat 缺省 5');
+  assert.strictEqual(A.ADV.player.exh, 0, '无档进场 exh 缺省 0');
+  A.ADV.player.hunger = 13; A.ADV.player.sat = 2.5; A.ADV.player.exh = 1.234;
+  AdventureMode.cleanup(); /* 落盘复用现行 flush 时机(死亡/回家/5s 节流/pagehide 零新增) */
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 13, 'hunger 往返原样(spec §6)');
+  assert.strictEqual(A.ADV.player.sat, 2.5, 'sat 往返原样');
+  assert.strictEqual(A.ADV.player.exh, 1.234, 'exh 往返原样');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 存档: 千分位量化入档 — hunger 取整 / sat·exh 千分位(D12 encode 面)', () => {
+  mem.clear();
+  freshInit();
+  A.ADV.player.hunger = 13.7; A.ADV.player.sat = 3.3333333; A.ADV.player.exh = 1.2345678;
+  AdventureMode.cleanup();
+  const saved = JSON.parse(mem.get('adventure_world_save') || '{}'); /* 宿主侧 JSON 往返(§7.1 铁律 4) */
+  assert.strictEqual(saved.hunger, 14, 'hunger 整数域键取整入档(D12)');
+  assert.strictEqual(saved.sat, 3.333, 'sat 千分位量化 Math.round(x*1000)/1000(D12)');
+  assert.strictEqual(saved.exh, 1.235, 'exh 千分位量化(量化误差 ≤0.0005 ≪ 最小增量 0.005)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 存档: 老档缺键回落 20/5/0 + 坏值钳域 + sat≤hunger 不变式(decode 面)', () => {
+  mem.clear();
+  freshInit();
+  AdventureMode.cleanup(); /* 产出真实世界档 */
+  const sv = JSON.parse(mem.get('adventure_world_save'));
+  delete sv.hunger; delete sv.sat; delete sv.exh; /* 老档形状: 饥饿三键尚未存在 */
+  mem.set('adventure_world_save', JSON.stringify(sv));
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 20, '老档缺 hunger → 20(儿童零惩罚兜底, spec §6)');
+  assert.strictEqual(A.ADV.player.sat, 5, '缺 sat → 5');
+  assert.strictEqual(A.ADV.player.exh, 0, '缺 exh → 0(hp:null/armor:null 先例同款)');
+  /* 坏值钳域 */
+  const bad = JSON.parse(mem.get('adventure_world_save'));
+  bad.hunger = 999; bad.sat = -5; bad.exh = 99;
+  mem.set('adventure_world_save', JSON.stringify(bad));
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 20, '越上界钳 20');
+  assert.strictEqual(A.ADV.player.sat, 0, '负值钳 0');
+  assert.ok(A.ADV.player.exh >= 0 && A.ADV.player.exh <= 4, 'exh 钳回域内(99 不得漏入, spec §6)');
+  /* sat ≤ hunger 不变式(spec §9-6 读档三处钳之一) */
+  const bad2 = JSON.parse(mem.get('adventure_world_save'));
+  bad2.hunger = 5; bad2.sat = 99; bad2.exh = 0;
+  mem.set('adventure_world_save', JSON.stringify(bad2));
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 5, 'hunger 5 照收');
+  assert.strictEqual(A.ADV.player.sat, 5, 'sat 99 钳到 hunger(sat≤hunger 不变式)');
+  AdventureMode.cleanup();
+});
+
+test('T-H03 死亡: home 路径重置 20/5/0 + 节拍累加器不进档(档只存三值)', () => {
+  mem.clear();
+  freshInit();
+  A.ADV.player.hunger = 3; A.ADV.player.sat = 0; A.ADV.player.exh = 2;
+  nextHit = {hp: 0, dead: true, freshDead: true};
+  A.advHitPlayer(999, 1, 0, 0); /* 致死 → advPlayerDied(death 'home' 缺省路径) */
+  assert.strictEqual(A.ADV.player.hunger, 20, '死亡重置 hunger 20(research §1 重生口径/D15)');
+  assert.strictEqual(A.ADV.player.sat, 5, '重置 sat 5');
+  assert.strictEqual(A.ADV.player.exh, 0, '重置 exh 0');
+  AdventureMode.cleanup(); /* 死亡即时 flush 已覆盖三值(现行落盘时机零新增) */
+  freshInit();
+  assert.strictEqual(A.ADV.player.hunger, 20, '死亡后重进满条(重生态入档)');
+  /* 节拍累加器不进档(spec §5.4): 拍中途退场, 余量不接力 */
+  A.ADV.player.hunger = 18; A.ADV.player.sat = 0;
+  const pe = A.advGetPEnt();
+  pe.hp = 25; A.ADV.player.hp = 25;
+  for (let i = 0; i < 15; i++) AdventureMode.update(0.25); /* 3.75s: 差 0.25s 不满拍 */
+  assert.strictEqual(A.advGetPEnt().hp, 25, '前置: 未满拍零回血');
+  AdventureMode.cleanup(); /* 3.75s 拍账不进档 */
+  freshInit();
+  A.advGetPEnt().hp = 25; A.ADV.player.hp = 25; /* 重进重置实体账口径与档一致 */
+  AdventureMode.update(0.25);
+  assert.strictEqual(A.advGetPEnt().hp, 25,
+      '累加器 init 清零: 0.25s 不接力成拍(若 3.75s 入档则此处 +1HP 即红)');
+  AdventureMode.cleanup();
+});
+
+/* ---------- 临时 HUD 行(spec §3.7/票面要求 7: 🍗 饥饿: N / 20, T-H05 换正式条后退役) ---------- */
+
+test('T-H03 HUD: 临时饥饿行 — 非镇分支在生命行邻位(主世界+下界), 镇内安静模式不进', () => {
+  mem.clear();
+  freshInit();
+  const hungerLine = (lines) => (lines || []).find((l) => /饥饿/.test(String(l)));
+  const home = hungerLine(A.advHudLines(null));
+  assert.ok(home, '主世界 HUD 有饥饿行(临时文本行保 tracer 可见, 票面要求 7)');
+  assert.ok(/20\s*\/\s*20/.test(String(home)), '行格式 🍗 饥饿: N / 20(票面字面)');
+  A.advSetDim('nether');
+  assert.ok(hungerLine(A.advHudLines(null)), '下界分支照显(维度不门禁 spec §3.8, 照生命行待遇)');
+  A.advSetDim('overworld', A.ADV.spawn);
+  A.advSetDim('town');
+  const town = A.advHudLines(null);
+  assert.ok(!/饥饿/.test(town.join('|')), '镇内安静模式零饥饿行(照生命行待遇: 只留横幅)');
+  A.advSetDim('overworld', A.ADV.spawn); /* 归位主世界(cleanup 前还原维度态) */
+  AdventureMode.cleanup();
+});
+
+/* ---------- 低饥饿一次性提醒(D14/票面要求 8: 首次 ≤6 会话级 TTS+toast, 句式不锁) ---------- */
+
+test('T-H03 提醒: 首次 hunger ≤6 一次性 TTS+toast(D14) — 停在 6 不刷屏, 新会话重新武装', () => {
+  mem.clear();
+  freshInit();
+  A.ADV.player.hunger = 7; A.ADV.player.sat = 0;
+  const speakN0 = spoken.length;
+  const toastN0 = calls.filter((c) => c[0] === 'toast').length;
+  hungerSeam.meters.sprintM = 40; /* 4.0 耗竭 → hunger 7→6 跨沿(失去疾跑阈值) */
+  AdventureMode.update(0.05);
+  assert.ok(spoken.length > speakN0, '跨沿 ≤6 落 TTS 提醒(温和提醒, 句式实现期定不锁字面)');
+  assert.ok(calls.filter((c) => c[0] === 'toast').length > toastN0, 'toast 同拍落地(TTS+toast 两通道)');
+  for (let i = 0; i < 12; i++) AdventureMode.update(0.2); /* 停在 hunger 6 共 2.4s */
+  assert.strictEqual(spoken.length, speakN0 + 1, '会话级一次性: 不刷屏(D14)');
+  assert.strictEqual(calls.filter((c) => c[0] === 'toast').length, toastN0 + 1, 'toast 同款一次性');
+  AdventureMode.cleanup();
+  freshInit(); /* 新会话: 旗标随 advSessionResets 复位(票面要求 8) */
+  A.ADV.player.hunger = 7; A.ADV.player.sat = 0;
+  const speakN1 = spoken.length;
+  hungerSeam.meters.sprintM = 40;
+  AdventureMode.update(0.05);
+  assert.ok(spoken.length > speakN1, '新会话重新提醒(旗标会话级, 非终身一次)');
+  AdventureMode.cleanup();
+});
+
+/* ---------- 装配守门(红方先例: 源码切片断言, 装备 T6 单一漏斗源码钉同款) ---------- */
+
+test('T-H03 装配守门: advProfileDefault.hunger=true 新行为锚 + 体验馆 dev 政策 hunger:false(政策缝, 不做第二实现)', () => {
+  const advSrc = fs.readFileSync(path.join(ROOT, 'js/modes/adventure.js'), 'utf8');
+  const profSlice = advSrc.slice(advSrc.indexOf('const advProfileDefault'),
+      advSrc.indexOf('let advProfile ='));
+  assert.ok(/hunger:\s*true/.test(profSlice),
+      '政策缝缺省 hunger:true(新行为锚点更新, spec §3.8/§9-10)');
+  const srSrc = fs.readFileSync(path.join(ROOT, 'js/modes/showroom.js'), 'utf8');
+  const srSlice = srSrc.slice(srSrc.indexOf('const showroomProfile'),
+      srSrc.indexOf('function showroomDevInstall'));
+  assert.ok(/hunger:\s*false/.test(srSlice),
+      '体验馆 dev 政策 hunger:false(P1 不接入/D10, U2 政策缝正路)');
+});
+
+test('T-H03 模式隔离: 建造/竞技场零饥饿词(零行为变化守门——饥饿只挂探险, mode-registry 零改动)', () => {
+  const buildSrc = fs.readFileSync(path.join(ROOT, 'js/modes/build.js'), 'utf8');
+  assert.strictEqual((buildSrc.match(/hunger/gi) || []).length, 0,
+      '建造模式零饥饿词(payload 分叉 scene+edits 是刻意设计, spec §6)');
+  const arenaSrc = fs.readFileSync(path.join(ROOT, 'js/modes/arena.js'), 'utf8');
+  assert.strictEqual((arenaSrc.match(/hunger/gi) || []).length, 0,
+      '竞技场零饥饿词(共享 physics 经引擎缝缺省恒许=行为零变化)');
+});
