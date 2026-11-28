@@ -650,3 +650,85 @@ test('装配守门·模式层接线: adventure.js 经 updraft 缝注入(注册/�
   assert.ok(/mkCampfireLedger\(\{[\s\S]{0,400}?updraft\s*:/.test(src),
       'mkCampfireLedger 构造注入 updraft 缝(账本状态迁移点 add/remove 的单源装配)');
 });
+
+/* ---------- ⑦ T-W6a C7 乘流豁免(S8; 拆解件 §12.2 红相 4) ----------
+   布景: 整块平台 x9..11(顶 12) + 檐板 x12..14(83 下半砖顶 11.5), 都在 z=20;
+   柱源格 (12,11,21) r=1——柱截面罩住檐板格, 檐板低于火面不进遮挡区间。
+   红=东行越过 x12 即展翅(帧末 vel.y=lift 且此前零下落帧, 离地即展 ADR 0017
+   按中心下列判——只矮半格的檐板与整块矮坎一样); 现式 gHeight=pos.y−(gHit.y+1)
+   读格顶, 脚 12.0 下有顶 11.5 半砖读 0/半格下落读负, 豁免不触发。
+   守=檐板顶静立 60 帧不展翼(gHeight 门读零即关, 依赖 C6 贴面已绿)＋
+   同布景整块檐板东行全程零展翅(逐帧不变)。 */
+
+function c7Scene(v, eavesId) {
+  fill(v, 9, 11, 20, 11, 11, 20, 3); /* 平台 x9..11, 顶 12 */
+  fill(v, 12, 11, 20, 14, 11, 20, eavesId); /* 檐板 x12..14(83 半砖/3 整块) */
+  v.UPDRAFT_SIM.add({x: 12, y: 11, z: 21, r: 1, h: 20, lift: LIFT});
+}
+
+test('C7-4 乘流豁免·东行入檐板列即展翅(S8, 红): 装翼自动跳关自 (10.5,12,20.5) 东行, 出现帧末 vel.y=lift 的展翅帧且此前零下落帧(帧末 vy<−0.01)', () => {
+  const {v, missing} = loadVoxelUp();
+  assert.deepStrictEqual(missing, [], '被测 js 文件在册, 缺: ' + missing.join(','));
+  c7Scene(v, 83);
+  v.setGliderEquipped(true);
+  v.PLAYER.autoJump = false;
+  v.pos.set(10.5, 12, 20.5);
+  v.vel.set(0, 0, 0);
+  v.onGround = true;
+  v.yaw = -Math.PI / 2;
+  let liftFrame = -1;
+  let fellBefore = false;
+  for (let i = 0; i < 120; i++) {
+    v.keys.KeyW = true;
+    v.physics(DT);
+    if (liftFrame < 0) {
+      if (v.isGliding() && Math.abs(v.vel.y - LIFT) < 1e-9) {
+        liftFrame = i;
+      } else if (v.vel.y < -0.01) {
+        fellBefore = true;
+      }
+    }
+  }
+  assert.ok(liftFrame >= 0, '应出现展翅帧(vel.y=+lift); 现式 gHeight 读格顶, ' +
+      '半砖檐板豁免不触发人一路走下去不上天: liftFrame=' + liftFrame);
+  assert.strictEqual(fellBefore, false,
+      '首个展翅帧前不得有下落帧(离地即展); liftFrame=' + liftFrame);
+});
+
+test('C7-5 乘流豁免守(S8): 檐板顶柱内静立 60 帧不展翼(gHeight 门读零即关, 脚恒 11.5); 同布景整块檐板东行全程零展翅逐帧不变(檐面段脚恒 12)', () => {
+  const bad = [];
+  /* G1 静立: 站下半砖顶 (12.5,11.5,20.5) 柱内静立 */
+  const a = loadVoxelUp();
+  assert.deepStrictEqual(a.missing, [], '被测 js 文件在册, 缺: ' + a.missing.join(','));
+  c7Scene(a.v, 83);
+  a.v.pos.set(12.5, 11.5, 20.5);
+  a.v.vel.set(0, 0, 0);
+  a.v.onGround = true;
+  for (let i = 0; i < 60; i++) {
+    a.v.physics(DT);
+    if (a.v.isGliding()) bad.push('静立帧 ' + i + ' 展翅');
+    if (Math.abs(a.v.pos.y - 11.5) > 1e-9) bad.push('静立帧 ' + i + ' 脚高 ' + a.v.pos.y);
+  }
+  /* G2 整块檐板: 同布景换整块(顶 12)东行——守面=檐面段(x≤14.9)逐帧不变:
+     零展翅、脚恒 12; 出檐坠虚空后的 vanilla 滑翔展翅属既有行为, 不在本守内 */
+  const b = loadVoxelUp();
+  assert.deepStrictEqual(b.missing, [], '被测 js 文件在册, 缺: ' + b.missing.join(','));
+  c7Scene(b.v, 3);
+  b.v.setGliderEquipped(true);
+  b.v.PLAYER.autoJump = false;
+  b.v.pos.set(10.5, 12, 20.5);
+  b.v.vel.set(0, 0, 0);
+  b.v.onGround = true;
+  b.v.yaw = -Math.PI / 2;
+  for (let i = 0; i < 120; i++) {
+    b.v.keys.KeyW = true;
+    b.v.physics(DT);
+    if (b.v.pos.x <= 14.9) {
+      if (b.v.isGliding()) bad.push('整块帧 ' + i + ' 檐面段展翅');
+      if (Math.abs(b.v.vel.y - LIFT) < 1e-9) bad.push('整块帧 ' + i + ' 檐面段 vel.y=lift');
+      if (Math.abs(b.v.pos.y - 12) > 1e-9) bad.push('整块帧 ' + i + ' 檐面段脚高 ' + b.v.pos.y);
+    }
+  }
+  assert.deepStrictEqual(bad, [],
+      '乘流守违例(静立不展翼/整块行为不变): ' + bad.join('; '));
+});

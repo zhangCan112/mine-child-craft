@@ -842,6 +842,122 @@ test('C5-7 参数锚(红): PLAYER.stepHeight === 0.6(注释指向 spec §5.5 登
       v.PLAYER.stepHeight);
 });
 
+/* ============ T-W6a C7: 形状感知射线(S8/S8b, 拆解件 §12.2) ============
+   红相 3 片: 十条对照射线(六红四守, r5..r8 逐字段不变即 I-9)、命中点
+   精确值(px/py/pz 新返回, 法向坐标取盒面字面值不经 t 反算 §4.3)、
+   滑翔列探六起点(起点 y − py === 0 严格); 乘流豁免红守两片落
+   updraft-core.test.js。现码=整格 DDA(无形状求交, 无命中点返回)。 */
+
+const s8Build = (vv) => {
+  vv.setBlockRaw(12, 11, 20, 83); vv.setBlockRaw(12, 11, 21, 83); /* 下半砖 */
+  vv.setBlockRaw(18, 11, 20, 3); vv.setBlockRaw(18, 11, 21, 3); /* 整块 */
+  vv.setBlockRaw(14, 11, 22, 90); vv.setBlockRaw(14, 11, 23, 90); /* 楼梯(高台阶朝东) */
+  vv.setBlockRaw(16, 11, 24, 97); vv.setBlockRaw(16, 11, 25, 97); /* 栅栏 */
+  vv.setBlockRaw(12, 13, 26, 84); vv.setBlockRaw(12, 13, 27, 84); /* 悬空上半砖 */
+};
+
+test('C7-1 十条对照射线(S8, 六红四守; 不带过滤): 命中格/法线/t 容差 1e-9——细件按碰撞盒求交, 越格件折回基格(r9 现 null 靠越格件)', () => {
+  const v = loadVoxel();
+  s8Build(v);
+  const rays = [
+    /* [名, origin, dir, 命中格, 法线, t, 红/守] */
+    ['r1', [12.3, 15, 20.5], [0, -1, 0], [12, 11, 20], [0, 1, 0], 3.5, '红'],
+    ['r2', [10.5, 11.8, 20.5], [1, 0, 0], [18, 11, 20], [-1, 0, 0], 7.5, '红'],
+    ['r3', [13.2, 11.75, 22.5], [1, 0, 0], [14, 11, 22], [-1, 0, 0], 1.3, '红'],
+    ['r4', [12.5, 12, 26.5], [0, 1, 0], [12, 13, 26], [0, -1, 0], 1.5, '红'],
+    ['r5', [14.5, 11.4, 24.5], [1, 0, 0], [16, 11, 24], [-1, 0, 0], 1.5, '守'],
+    ['r6', [15.5, 11.5, 20.5], [1, 0, 0], [18, 11, 20], [-1, 0, 0], 2.5, '守'],
+    ['r7', [14.7, 15, 22.5], [0, -1, 0], [14, 11, 22], [0, 1, 0], 3.0, '守'],
+    ['r8', [13.2, 11.25, 22.5], [1, 0, 0], [14, 11, 22], [-1, 0, 0], 0.8, '守'],
+    ['r9', [14.5, 12.4, 24.5], [1, 0, 0], [16, 11, 24], [-1, 0, 0], 1.5, '红'],
+    ['r10', [16.5, 15, 24.5], [0, -1, 0], [16, 11, 24], [0, 1, 0], 2.25, '红'],
+  ];
+  const bad = [];
+  for (const [name, o, d, cell, n, t, judge] of rays) {
+    const hit = v.raycastVoxel({x: o[0], y: o[1], z: o[2]},
+        {x: d[0], y: d[1], z: d[2]}, v.WORLD_H);
+    if (!hit) {
+      bad.push(name + '/' + judge + ' 未命中(期望 ' + cell + ')');
+      continue;
+    }
+    if (hit.x !== cell[0] || hit.y !== cell[1] || hit.z !== cell[2]) {
+      bad.push(name + '/' + judge + ' 命中格 (' + hit.x + ',' + hit.y + ',' +
+          hit.z + ') want (' + cell + ')');
+    }
+    if (hit.nx !== n[0] || hit.ny !== n[1] || hit.nz !== n[2]) {
+      bad.push(name + '/' + judge + ' 法线 (' + hit.nx + ',' + hit.ny + ',' +
+          hit.nz + ') want (' + n + ')');
+    }
+    if (Math.abs(hit.t - t) > 1e-9) {
+      bad.push(name + '/' + judge + ' t ' + hit.t + ' want ' + t);
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S8 射线违例(红: 现码整格 DDA 无形状求交, ' +
+      '细件格按格界命中; 守 r5..r8 须 I-9 逐字段不变): ' + bad.join('; '));
+});
+
+test('C7-2 命中点精确值(S8, 红): 返回值新增 px/py/pz——法向坐标取盒面字面值' +
+    '(r1 py 11.5、r10 py 12.75、r4 py 13.5、r3 px 14.5), 非法向坐标随起点严格不变', () => {
+  const v = loadVoxel();
+  s8Build(v);
+  const cases = [
+    /* [名, origin, dir, px, py, pz] */
+    ['r1', [12.3, 15, 20.5], [0, -1, 0], 12.3, 11.5, 20.5],
+    ['r2', [10.5, 11.8, 20.5], [1, 0, 0], 18, 11.8, 20.5],
+    ['r3', [13.2, 11.75, 22.5], [1, 0, 0], 14.5, 11.75, 22.5],
+    ['r4', [12.5, 12, 26.5], [0, 1, 0], 12.5, 13.5, 26.5],
+    ['r9', [14.5, 12.4, 24.5], [1, 0, 0], 16, 12.4, 24.5],
+    ['r10', [16.5, 15, 24.5], [0, -1, 0], 16.5, 12.75, 24.5],
+  ];
+  const bad = [];
+  for (const [name, o, d, px, py, pz] of cases) {
+    const hit = v.raycastVoxel({x: o[0], y: o[1], z: o[2]},
+        {x: d[0], y: d[1], z: d[2]}, v.WORLD_H);
+    if (!hit) {
+      bad.push(name + ' 未命中, 命中点无从谈起');
+      continue;
+    }
+    if (hit.px !== px || hit.py !== py || hit.pz !== pz) {
+      bad.push(name + ' 命中点 (' + hit.px + ',' + hit.py + ',' + hit.pz +
+          ') want 严格 (' + px + ',' + py + ',' + pz + ')');
+    }
+  }
+  assert.deepStrictEqual(bad, [], '命中点契约违例(红: 现码不返回 px/py/pz; ' +
+      '自上而下打整块 py===格顶由 S8b 整块顶片覆盖): ' + bad.join('; '));
+});
+
+test('C7-3 滑翔列探读数(S8b, 红; isSolid 过滤): 六起点向下打射线, 起点 y 减 py 严格为 0——' +
+    '下半砖 11.5/上半砖 12/栅栏 12.75/楼梯低级 11.5/楼梯高级 12/整块格顶 12', () => {
+  const v = loadVoxel();
+  v.setBlockRaw(12, 11, 20, 83); v.setBlockRaw(12, 11, 21, 83); /* 下半砖 */
+  v.setBlockRaw(13, 11, 20, 84); v.setBlockRaw(13, 11, 21, 84); /* 上半砖 */
+  v.setBlockRaw(14, 11, 20, 97); v.setBlockRaw(14, 11, 21, 97); /* 栅栏 */
+  v.setBlockRaw(15, 11, 20, 90); v.setBlockRaw(15, 11, 21, 90); /* 楼梯(朝东) */
+  v.setBlockRaw(16, 11, 20, 3); v.setBlockRaw(16, 11, 21, 3); /* 整块 */
+  const starts = [
+    ['下半砖顶', 12.5, 11.5],
+    ['上半砖顶', 13.5, 12],
+    ['栅栏顶', 14.5, 12.75],
+    ['楼梯低级', 15.2, 11.5],
+    ['楼梯高级', 15.7, 12],
+    ['整块顶', 16.5, 12],
+  ];
+  const bad = [];
+  for (const [name, sx, sy] of starts) {
+    const hit = v.raycastVoxel({x: sx, y: sy, z: 20.5},
+        {x: 0, y: -1, z: 0}, v.WORLD_H, v.isSolid);
+    if (!hit) {
+      bad.push(name + ' 未命中');
+      continue;
+    }
+    if (sy - hit.py !== 0) {
+      bad.push(name + ' 起点 y ' + sy + ' 减 py ' + hit.py + ' 不严格为 0');
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S8b 列探违例(红: 现码不返回 py; ' +
+      '本片直接调射线不依赖 C6): ' + bad.join('; '));
+});
+
 /* ============ 方块存取 ============ */
 
 test('方块存取: 写读回程, 越界与未设置返回 0', () => {
