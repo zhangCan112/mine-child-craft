@@ -363,7 +363,7 @@ function c6run(v, build, start, yaw, input, frames, dt, onFrame) {
   build(v);
   v.pos.set(start[0], start[1], start[2]);
   v.vel.set(0, 0, 0);
-  v.onGround = start[1] === 11 || start[1] === 12; /* 站立起步(地面/踏石顶) */
+  v.onGround = true; /* 全调用点均为站立起步(地面/踏石/平台顶/细件顶) */
   v.yaw = yaw;
   for (const k of Object.keys(v.keys)) delete v.keys[k];
   let jumpFrames = 0;
@@ -604,6 +604,237 @@ test('C6-7 从高级走下(S2d, 钉): 自 (16, 12) 向西走 2s 终脚高 11, �
   assert.strictEqual(r.airSegs, 1, '下落段数 1, 实测 ' + r.airSegs);
   assert.strictEqual(r.jumpFrames, 0, '自动跳帧 0');
   assert.strictEqual(r.stepFrames, 0, '步高帧 0');
+});
+
+/* ============ T-W6a C5: 步高 0.6(唯一新机制, §3.2) ============
+   拆解件 §12.2 C5 红相 7 片: S1/S2/S2e/S3b/S10 的红行+守行、S3a 守、
+   参数锚 PLAYER.stepHeight===0.6(红)。形态=一帧抬升、无起跳动作、水平
+   速度不减(裁决③); 窗口只到步高为止——楼梯低级 0.5 在窗内、高级 1.0
+   在窗外; 栅栏 1.75/上半砖 1.0/整块台阶 1.0 都大于步高 ⇒ 不步上。
+   计数口径=c6run(步高帧/自动跳帧/挤压帧/离地段)。 */
+
+/* C5 帧驱包装: 复用 c6run, 另收贴地帧最大 |Δy|、落地读数列、贴地帧脚高桶
+   (onFrame(i, vy0, y0) 的 y0=帧首脚高, Δy 按 y0 结算) */
+function c5run(v, build, start, yaw, input, frames, dt) {
+  let maxGroundDy = 0;
+  const falls = [];
+  const groundedYs = new Set();
+  const r = c6run(v, build, start, yaw, input, frames, dt, (i, vy0, y0) => {
+    const dy = Math.abs(v.pos.y - y0);
+    if (v.onGround && dy > maxGroundDy) maxGroundDy = dy;
+    if (v.onGround) groundedYs.add(v.pos.y.toFixed(1));
+    if (v.worldEvents.land) falls.push(v.worldEvents.landFall);
+  });
+  return Object.assign(r, {maxGroundDy, falls, groundedYs, end: [v.pos.x, v.pos.y, v.pos.z]});
+}
+
+const SLAB_ROW = (vv) => {
+  for (const x of [12, 13, 14]) {
+    vv.setBlockRaw(x, 11, 20, 83);
+    vv.setBlockRaw(x, 11, 21, 83);
+  }
+};
+const STAIR_E_SOLO = (vv) => {
+  vv.setBlockRaw(12, 11, 20, 90);
+  vv.setBlockRaw(12, 11, 21, 90);
+  I1H.fill(vv, 13, 11, 20, 18, 11, 21, 3);
+};
+const STAIR_3UP = (vv) => {
+  vv.setBlockRaw(12, 11, 20, 90); vv.setBlockRaw(12, 11, 21, 90);
+  vv.setBlockRaw(13, 12, 20, 90); vv.setBlockRaw(13, 12, 21, 90);
+  vv.setBlockRaw(14, 13, 20, 90); vv.setBlockRaw(14, 13, 21, 90);
+  I1H.fill(vv, 15, 11, 20, 18, 13, 21, 3);
+};
+
+test('C5-1 走下半砖(S1, 红): 越过砖带、步高帧 1、自动跳帧 0、贴地帧最大单帧 |Δy|=0.5、落差读数 0.500(关/开 x 三帧长)', () => {
+  const bad = [];
+  for (const auto of [false, true]) {
+    for (const [k, dt] of I1H.DT_KEYS) {
+      const v = loadVoxel();
+      v.PLAYER.autoJump = auto;
+      const r = c5run(v, SLAB_ROW, [10, 11, 20.5], -Math.PI / 2, 'walk',
+          Math.round(2.5 / dt), dt);
+      if (!(r.end[0] > 15.3)) bad.push(auto + '/' + k + ' 未越过 x=' + r.end[0].toFixed(2));
+      if (r.stepFrames !== 1) bad.push(auto + '/' + k + ' 步高帧 ' + r.stepFrames);
+      if (r.jumpFrames !== 0) bad.push(auto + '/' + k + ' 自动跳帧 ' + r.jumpFrames);
+      if (Math.abs(r.maxGroundDy - 0.5) > 1e-9) {
+        bad.push(auto + '/' + k + ' 贴地最大 Δy ' + r.maxGroundDy);
+      }
+      if (JSON.stringify(r.falls) !== JSON.stringify([0.5])) {
+        bad.push(auto + '/' + k + ' 落差 ' + JSON.stringify(r.falls));
+      }
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S1 违例(C6 态无步高: 关时挡在第一级, 开时靠自动跳): ' +
+      bad.join('; '));
+});
+
+test('C5-2 单级楼梯(S2, 红): 步高帧 2(11 到 11.5 到 12)、自动跳帧 0、走上高级且楼梯上离地 0 帧(关/开 x 三帧长)', () => {
+  const bad = [];
+  for (const auto of [false, true]) {
+    for (const [k, dt] of I1H.DT_KEYS) {
+      const v = loadVoxel();
+      v.PLAYER.autoJump = auto;
+      const r = c5run(v, STAIR_E_SOLO, [10, 11, 20.5], -Math.PI / 2, 'walk',
+          Math.round(2 / dt), dt);
+      if (r.stepFrames !== 2) bad.push(auto + '/' + k + ' 步高帧 ' + r.stepFrames);
+      if (r.jumpFrames !== 0) bad.push(auto + '/' + k + ' 自动跳帧 ' + r.jumpFrames);
+      if (!(r.end[0] > 13.3 && r.end[1] === 12 && v.onGround)) {
+        bad.push(auto + '/' + k + ' 未上高级 (' + r.end[0].toFixed(2) + ',' +
+            r.end[1] + ')');
+      }
+      if (r.airSegs !== 0) bad.push(auto + '/' + k + ' 离地 ' + r.airSegs + ' 段');
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S2 违例: ' + bad.join('; '));
+});
+
+test('C5-3 三级连续楼梯(S2e, 红): 走上步高帧 6 自动跳帧 0 上楼段离地 0 五档贴地帧齐(11.5/12/12.5/13/13.5)且总离地 1 段; 走下钉终 11 段 2', () => {
+  const bad = [];
+  for (const auto of [false, true]) {
+    for (const [k, dt] of I1H.DT_KEYS) {
+      const v = loadVoxel();
+      v.PLAYER.autoJump = auto;
+      const r = c5run(v, STAIR_3UP, [10, 11, 20.5], -Math.PI / 2, 'walk',
+          Math.round(3.5 / dt), dt);
+      if (r.stepFrames !== 6) bad.push('上' + auto + '/' + k + ' 步高帧 ' + r.stepFrames);
+      if (r.jumpFrames !== 0) bad.push('上' + auto + '/' + k + ' 自动跳帧 ' + r.jumpFrames);
+      if (r.airSegs !== 1) bad.push('上' + auto + '/' + k + ' 离地 ' + r.airSegs + ' 段');
+      for (const want of ['11.5', '12.0', '12.5', '13.0', '13.5']) {
+        if (!r.groundedYs.has(want)) bad.push('上' + auto + '/' + k + ' 缺贴地档 ' + want);
+      }
+    }
+  }
+  for (const [k, dt] of I1H.DT_KEYS) {
+    const v = loadVoxel();
+    const r = c5run(v, STAIR_3UP, [17, 14, 20.5], Math.PI / 2, 'walk',
+        Math.round(2 / dt), dt);
+    if (r.jumpFrames !== 0) bad.push('下' + k + ' 自动跳帧 ' + r.jumpFrames);
+    if (r.stepFrames !== 0) bad.push('下' + k + ' 步高帧 ' + r.stepFrames);
+    if (r.end[1] !== 11) bad.push('下' + k + ' 终脚高 ' + r.end[1]);
+    if (r.airSegs !== 2) bad.push('下' + k + ' 下落段数 ' + r.airSegs);
+  }
+  assert.deepStrictEqual(bad, [], 'S2e 违例: ' + bad.join('; '));
+});
+
+test('C5-4 楼梯背面(S3a, 守): 朝西件 x=12 东行, 关则挡在 x<12 步高帧 0(窗口内无可踩盒顶), 开则自动跳帧 1', () => {
+  const bad = [];
+  const scene = (vv) => {
+    vv.setBlockRaw(12, 11, 20, 92);
+    vv.setBlockRaw(12, 11, 21, 92);
+  };
+  for (const [k, dt] of I1H.DT_KEYS) {
+    let v = loadVoxel();
+    v.PLAYER.autoJump = false;
+    let r = c5run(v, scene, [10, 11, 20.5], -Math.PI / 2, 'walk',
+        Math.round(1.5 / dt), dt);
+    if (!(r.end[0] < 12)) bad.push('关' + k + ' 未挡住 x=' + r.end[0].toFixed(2));
+    if (r.stepFrames !== 0) bad.push('关' + k + ' 步高帧 ' + r.stepFrames);
+    v = loadVoxel();
+    v.PLAYER.autoJump = true;
+    r = c5run(v, scene, [10, 11, 20.5], -Math.PI / 2, 'walk',
+        Math.round(1.5 / dt), dt);
+    if (r.jumpFrames !== 1) bad.push('开' + k + ' 自动跳帧 ' + r.jumpFrames);
+  }
+  assert.deepStrictEqual(bad, [], 'S3a 守违例: ' + bad.join('; '));
+});
+
+test('C5-5 楼梯侧面(S3b, 红; 帧长 60 与 0.05): 低级三线 x=12.0/12.1/12.2 走过且步高 1 自动跳 0; ' +
+    '高级三线 x=12.3/12.5/12.7 关被挡步高 0 开自动跳 1', () => {
+  const bad = [];
+  const scene = (vv) => {
+    vv.setBlockRaw(12, 11, 20, 90);
+    vv.setBlockRaw(12, 11, 21, 90);
+  };
+  for (const dt of [1 / 60, 0.05]) {
+    const k = dt === 1 / 60 ? 'd60' : 'd50';
+    for (const sx of [12.0, 12.1, 12.2]) {
+      for (const auto of [false, true]) {
+        const v = loadVoxel();
+        v.PLAYER.autoJump = auto;
+        const r = c5run(v, scene, [sx, 11, 18.5], Math.PI, 'walk',
+            Math.round(2 / dt), dt);
+        if (!(r.end[2] > 22.3)) {
+          bad.push('低' + sx + '/' + k + '/' + auto + ' z=' + r.end[2].toFixed(2));
+        }
+        if (r.stepFrames !== 1) {
+          bad.push('低' + sx + '/' + k + '/' + auto + ' 步高 ' + r.stepFrames);
+        }
+        if (r.jumpFrames !== 0) {
+          bad.push('低' + sx + '/' + k + '/' + auto + ' 跳 ' + r.jumpFrames);
+        }
+      }
+    }
+    for (const sx of [12.3, 12.5, 12.7]) {
+      let v = loadVoxel();
+      v.PLAYER.autoJump = false;
+      let r = c5run(v, scene, [sx, 11, 18.5], Math.PI, 'walk', Math.round(2 / dt), dt);
+      if (!(r.end[2] < 19.75)) bad.push('高关' + sx + '/' + k + ' z=' + r.end[2].toFixed(2));
+      if (r.stepFrames !== 0) bad.push('高关' + sx + '/' + k + ' 步高 ' + r.stepFrames);
+      v = loadVoxel();
+      v.PLAYER.autoJump = true;
+      r = c5run(v, scene, [sx, 11, 18.5], Math.PI, 'walk', Math.round(2 / dt), dt);
+      if (r.jumpFrames !== 1) bad.push('高开' + sx + '/' + k + ' 跳 ' + r.jumpFrames);
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S3b 违例(C6 态无步高低级三线被挡): ' + bad.join('; '));
+});
+
+test('C5-6 触屏汇总(S10, 红四守四; 自动跳开; 帧长 60 与 0.05): 半砖一 1/0 斜上 1/0 楼梯低侧 2/0 ' +
+    '半砖加整块 2/0(红); 整块台阶/楼梯高立面/上半砖 0/1 栅栏 0/0(守)', () => {
+  const bad = [];
+  const mk = (fn) => fn;
+  const scenes = [
+    /* [名, build, start, yaw, 期望步高, 期望自动跳, 时长] */
+    ['一', SLAB_ROW, [10, 11, 20.5], -Math.PI / 2, 1, 0, 1.5],
+    ['二', mk((vv) => {
+      for (const x of [12, 13, 14]) {
+        for (const z of [18, 19, 20, 21, 22, 23]) vv.setBlockRaw(x, 11, z, 83);
+      }
+    }), [10, 11, 23.5], -Math.PI / 2 + 0.5, 1, 0, 1.5],
+    ['三', STAIR_E_SOLO, [10, 11, 20.5], -Math.PI / 2, 2, 0, 1.5],
+    ['四', mk((vv) => {
+      vv.setBlockRaw(12, 11, 20, 83); vv.setBlockRaw(12, 11, 21, 83);
+      I1H.fill(vv, 13, 11, 20, 18, 11, 21, 3);
+    }), [10, 11, 20.5], -Math.PI / 2, 2, 0, 1.5],
+    ['五', mk((vv) => {
+      I1H.fill(vv, 12, 11, 20, 18, 11, 21, 3);
+    }), [10, 11, 20.5], -Math.PI / 2, 0, 1, 1.5],
+    ['六', mk((vv) => {
+      vv.setBlockRaw(12, 11, 20, 92); vv.setBlockRaw(12, 11, 21, 92);
+    }), [10, 11, 20.5], -Math.PI / 2, 0, 1, 1.5],
+    ['七', mk((vv) => {
+      vv.setBlockRaw(12, 11, 20, 84); vv.setBlockRaw(12, 11, 21, 84);
+    }), [10.5, 11, 20.5], -Math.PI / 2, 0, 1, 1.5],
+    ['八', mk((vv) => {
+      vv.setBlockRaw(12, 11, 20, 97); vv.setBlockRaw(12, 11, 21, 97);
+    }), [13.8, 11, 20.5], Math.PI / 2, 0, 0, 2],
+  ];
+  for (const [name, build, start, yaw, wantStep, wantJump, dur] of scenes) {
+    for (const dt of [1 / 60, 0.05]) {
+      const k = dt === 1 / 60 ? 'd60' : 'd50';
+      const v = loadVoxel();
+      v.PLAYER.autoJump = true;
+      const r = c5run(v, build, start, yaw, 'walk', Math.round(dur / dt), dt);
+      if (r.stepFrames !== wantStep) {
+        bad.push(name + '/' + k + ' 步高 ' + r.stepFrames + '(want ' + wantStep + ')');
+      }
+      if (r.jumpFrames !== wantJump) {
+        bad.push(name + '/' + k + ' 跳 ' + r.jumpFrames + '(want ' + wantJump + ')');
+      }
+      if (name === '八' && !(r.end[0] < 13.3)) {
+        bad.push(name + '/' + k + ' 未停栏前 ' + r.end[0].toFixed(2));
+      }
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'S10 违例(红行: C6 态无步高): ' + bad.join('; '));
+});
+
+test('C5-7 参数锚(红): PLAYER.stepHeight === 0.6(注释指向 spec §5.5 登记行)', () => {
+  const v = loadVoxel();
+  assert.strictEqual(v.PLAYER.stepHeight, 0.6,
+      '步高 0.6(MC 一步登高; 下半砖 0.5 < 0.6 < 楼梯高级 1.0), 实际 ' +
+      v.PLAYER.stepHeight);
 });
 
 /* ============ 方块存取 ============ */
