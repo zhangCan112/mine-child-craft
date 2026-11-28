@@ -11,7 +11,9 @@
      swap 换网格, 空手同走) / swing() 触发一次第一人称挥击(连触发=连挥;
      HeldItems.swingView 原样施加, 曲线不改造) / update(dt) 主循环每帧
      恰一次: 推进动画+可见性自判(隐藏帧只推进不渲染) / render(renderer,
-     camera) 恰在主渲染之后一次: 可见=清深度通道, 否则 no-op。
+     camera) 恰在主渲染之后一次: 可见=清深度通道, 否则 no-op /
+     bareArm 观察缝(裸臂袖长占比 sleeveRatio 与袖色/肤锚双色, PD-S6
+     可核面——WA-3 袖长 8/12 与第三人称臂贴图一致)。
    依赖(均经全局名, 调用期解析): held-item.js 的 HeldItems(装载序先于本
      文件), camera-rig.js 的 CameraRig(mode/mounted 读取, mounted 为 T3
      落地的 getter), voxel.js 的 vel/onGround/yaw/pitch(bob 与鼠标
@@ -80,7 +82,8 @@ const HandView = (() => {
   const ARM_ROT = [200, -135, 120];
   const ARM_LEN = 0.62; /* 小臂全长(本仓库玩家臂长口径, 调研落点建议 ~0.6) */
   const ARM_THICK = 0.22; /* 断面宽(官方臂 4px=0.25 格, 贴脸观感略收细) */
-  const ARM_SLEEVE = 5 / 12; /* 蓝袖占比(官方臂贴图: 蓝袖 5 行+肤色手 7 行) */
+  const ARM_SLEEVE = 8 / 12; /* 蓝袖占比(WA-3 采纳值: D5 臂贴图袖到小臂
+     ——蓝袖 8 行+罗纹 1 行+肤色手 3 行, 留 4/12 肤; 观察缝 bareArm 可核) */
   const armSwing = new THREE.Group(); /* 裸臂挥击枢轴: swingView 位移并入基点
      平移、转角绕基点施加(正典序: 挥击偏移随基座 translate 之后再 mulPose
      旋转, 调研 Q2); equip 下沉同并入基点(正典 ARM_HEIGHT_SCALE 同值) */
@@ -228,5 +231,10 @@ const HandView = (() => {
     rn.autoClear = prevClear;
   }
 
-  return {setItem, swing, update, render};
+  return {
+    setItem, swing, update, render,
+    /* bareArm 观察缝(WA-3/PD-S6): 袖长占比与袖色/肤锚双色可核面,
+       数值引用本模块建模常量(单一来源, 不落第二份真值) */
+    bareArm: {sleeveRatio: ARM_SLEEVE, sleeveColor: ARM_SHIRT, skinColor: ARM_SKIN},
+  };
 })();
