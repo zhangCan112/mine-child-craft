@@ -283,3 +283,93 @@ test('C7-R4 rayBox 对角线命中: t/face 钉死先交轴, 命中点在盒面�
   assert.strictEqual(-0.5 + r.t, 0.5, '命中点 x=origin.x+t');
   assert.strictEqual(2 - r.t, 1, '命中点 y=面值(可反算)');
 });
+
+/* ============ T-W6a C9: 放置解析 resolvePlace(§8.1 表 PLACE-D) ============
+   纯函数契约: resolvePlace(hit, heldId, yaw, get, opts) → null | {x,y,z,id};
+   hit 带 px/py/pz(C7 命中点), get 注入不碰世界态, opts {blocks, world:{w,h,d},
+   playerPos?, touch?}。半格判法一条: 顶面⇒下半/底面⇒上半/侧面按 frac(py−格y)
+   ≥0.5; 同材质下半砖顶面叠整块是唯一特例(DB-I2), 异材质零特判落上一格下半
+   (§8.3 裁决); 楼梯朝向=面朝四向取整(yaw 0 朝北, 前向 (−sin yaw, −cos yaw),
+   高台阶在面朝侧), 触屏水平距大取人物→命中点方向、小取 yaw(阈值 2 格)。 */
+
+test('C9-1 resolvePlace 规则表(红, 十六行): 函数在册且半砖几何/同材质补半/异材质/楼梯朝向/触屏/' +
+    '恒正置/拒放/覆盖/越界逐行判定', () => {
+  const s = needShape();
+  const blocks = s.BLOCKS;
+  const bad = [];
+  if (typeof s.ShapeCore.resolvePlace !== 'function') {
+    bad.push('ShapeCore.resolvePlace 不在册(红因: 现码无此函数)');
+  }
+  const mkGet = (cells) => {
+    const m = new Map();
+    for (const [x, y, z, id] of cells) m.set(x + ',' + y + ',' + z, id);
+    return (x, y, z) => m.get(x + ',' + y + ',' + z) || 0;
+  };
+  const world = {w: 4, h: 6, d: 4};
+  const h9 = (x, y, z, nx, ny, nz, px, py, pz) => ({x, y, z, nx, ny, nz, px, py, pz});
+  const rows = [
+    /* [名, cells, hit, held, yaw, extraOpts, 期望 null|{x,y,z,id}] */
+    ['r1 整块顶面', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 83, 0, null,
+      {x: 1, y: 3, z: 1, id: 83}],
+    ['r2 整块侧面下半', [[1, 2, 1, 3]], h9(1, 2, 1, -1, 0, 0, 1, 2.3, 1.5), 83, 0, null,
+      {x: 0, y: 2, z: 1, id: 83}],
+    ['r3 整块侧面上半', [[1, 2, 1, 3]], h9(1, 2, 1, -1, 0, 0, 1, 2.7, 1.5), 83, 0, null,
+      {x: 0, y: 2, z: 1, id: 84}],
+    ['r4 整块底面', [[1, 2, 1, 3]], h9(1, 2, 1, 0, -1, 0, 1.5, 3, 1.5), 83, 0, null,
+      {x: 1, y: 1, z: 1, id: 84}],
+    ['r5 同材质下半砖顶面叠整块', [[1, 1, 1, 83]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.5, 1.5), 83, 0, null,
+      {x: 1, y: 1, z: 1, id: 85}],
+    ['r5b 圆石同族叠整块', [[1, 1, 1, 86]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.5, 1.5), 86, 0, null,
+      {x: 1, y: 1, z: 1, id: 88}],
+    ['r6 异材质下半砖顶面(零特判)', [[1, 1, 1, 86]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.5, 1.5), 83, 0, null,
+      {x: 1, y: 2, z: 1, id: 83}],
+    ['r7 下半砖侧面下半', [[1, 1, 1, 83]], h9(1, 1, 1, -1, 0, 0, 1, 1.2, 1.5), 83, 0, null,
+      {x: 0, y: 1, z: 1, id: 83}],
+    ['r8 楼梯露出低踏面', [[1, 1, 1, 90]], h9(1, 1, 1, 0, 1, 0, 1.2, 1.5, 1.8), 83, 0, null,
+      {x: 1, y: 2, z: 1, id: 83}],
+    ['r9 楼梯高级顶面', [[1, 1, 1, 90]], h9(1, 1, 1, 0, 1, 0, 1.8, 2, 1.5), 83, 0, null,
+      {x: 1, y: 2, z: 1, id: 83}],
+    ['r10 栅栏碰撞顶', [[1, 1, 1, 97]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.75, 1.5), 83, 0, null,
+      {x: 1, y: 2, z: 1, id: 83}],
+    ['r11a 楼梯 yaw0 朝北', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, 0, null,
+      {x: 1, y: 3, z: 1, id: 89}],
+    ['r11b 楼梯 yaw 东', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, -Math.PI / 2, null,
+      {x: 1, y: 3, z: 1, id: 90}],
+    ['r11c 楼梯 yaw 南', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, Math.PI, null,
+      {x: 1, y: 3, z: 1, id: 91}],
+    ['r11d 楼梯 yaw 西', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, Math.PI / 2, null,
+      {x: 1, y: 3, z: 1, id: 92}],
+    ['r12a 触屏大距离取向', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, Math.PI,
+      {playerPos: {x: 10.5, z: 1.5}, touch: true}, {x: 1, y: 3, z: 1, id: 90}],
+    ['r12b 触屏小距离取 yaw', [[1, 2, 1, 3]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, Math.PI,
+      {playerPos: {x: 1.5, z: 1.5}, touch: true}, {x: 1, y: 3, z: 1, id: 91}],
+    ['r13a 楼梯侧面下半恒正置', [[1, 2, 1, 3]], h9(1, 2, 1, -1, 0, 0, 1, 2.2, 1.5), 89, 0, null,
+      {x: 0, y: 2, z: 1, id: 89}],
+    ['r13b 楼梯侧面上半恒正置', [[1, 2, 1, 3]], h9(1, 2, 1, -1, 0, 0, 1, 2.7, 1.5), 89, 0, null,
+      {x: 0, y: 2, z: 1, id: 89}],
+    ['r14a 目标非空气拒', [[1, 1, 1, 83], [1, 2, 1, 1]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.5, 1.5), 83, 0,
+      null, null],
+    ['r14b 目标是水拒', [[1, 1, 1, 83], [1, 2, 1, 24]], h9(1, 1, 1, 0, 1, 0, 1.5, 1.5, 1.5), 83, 0,
+      null, null],
+    ['r15 覆盖 replaceable 半砖', [[1, 2, 1, 40]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 83, 0, null,
+      {x: 1, y: 2, z: 1, id: 83}],
+    ['r15b 覆盖格楼梯按朝向', [[1, 2, 1, 40]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 89, -Math.PI / 2,
+      null, {x: 1, y: 2, z: 1, id: 90}],
+    ['r15c 覆盖格栅栏', [[1, 2, 1, 40]], h9(1, 2, 1, 0, 1, 0, 1.5, 3, 1.5), 97, 0, null,
+      {x: 1, y: 2, z: 1, id: 97}],
+    ['r16a 落点越界 y', [[1, 5, 1, 3]], h9(1, 5, 1, 0, 1, 0, 1.5, 6, 1.5), 83, 0, null, null],
+    ['r16b 落点越界 x', [[0, 1, 1, 3]], h9(0, 1, 1, -1, 0, 0, 0, 1.3, 1.5), 83, 0, null, null],
+  ];
+  for (const [name, cells, hitRow, held, yaw, extra, want] of rows) {
+    if (typeof s.ShapeCore.resolvePlace !== 'function') break;
+    const get = mkGet(cells);
+    const o = Object.assign({blocks, world}, extra || {});
+    const r = s.ShapeCore.resolvePlace(hitRow, held, yaw, get, o);
+    const flat = r ? JSON.parse(JSON.stringify(r)) : null;
+    if (JSON.stringify(flat) !== JSON.stringify(want)) {
+      bad.push(name + ' 得 ' + JSON.stringify(flat) + ' want ' + JSON.stringify(want));
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'resolvePlace 规则表违例(红: 现码无此函数): ' +
+      bad.join('; '));
+});

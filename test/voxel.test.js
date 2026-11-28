@@ -958,6 +958,38 @@ test('C7-3 滑翔列探读数(S8b, 红; isSolid 过滤): 六起点向下打射�
       '本片直接调射线不依赖 C6): ' + bad.join('; '));
 });
 
+/* ============ T-W6a C9: 不埋玩家带 id(§8.4) ============
+   collidesAtPlayer(bx, by, bz, id?) 加可选 id: 带时按 boxesOf 细件盒判
+   人盒相交(拒埋), 无 id 与今日整格 AABB 逐点相同(守)。 */
+
+test('C9-4 不埋玩家带 id(红): 站格底四细件都判相交(守形); 站半砖顶脚下格放下半砖盒判不相交可放(红: 现码整格判拒); 无 id 与今日逐点相同', () => {
+  const v = loadVoxel();
+  const bad = [];
+  /* A 站格底(脚 11.0): 细件进自己格 → 盒与人盒相交 → 都拒 */
+  v.pos.set(12.5, 11, 20.5);
+  for (const id of [83, 84, 89, 97]) {
+    if (v.collidesAtPlayer(12, 11, 20, id) !== true) {
+      bad.push('格底放 id ' + id + ' 未判相交');
+    }
+  }
+  /* B 站半砖顶(脚 11.5): 脚下格放下半砖 → 盒 [11,11.5] 与人盒 [11.5,13.3] 不相交 → 可放
+     (红: 现码第 4 参被忽略, 整格判 [11,12] 相交 → 拒) */
+  v.pos.set(12.5, 11.5, 20.5);
+  if (v.collidesAtPlayer(12, 11, 20, 83) !== false) {
+    bad.push('站半砖顶脚下格放下半砖 判 ' + v.collidesAtPlayer(12, 11, 20, 83) + '(want false)');
+  }
+  if (v.collidesAtPlayer(12, 11, 20, 84) !== true) bad.push('上半砖未判相交');
+  if (v.collidesAtPlayer(12, 11, 20, 89) !== true) bad.push('楼梯未判相交');
+  if (v.collidesAtPlayer(12, 11, 20, 97) !== true) bad.push('栅栏未判相交');
+  /* 守: 无 id 与今日逐点相同(整格 AABB) */
+  v.pos.set(12.5, 11, 20.5);
+  if (v.collidesAtPlayer(12, 11, 20) !== true) bad.push('无 id 人格内未判相交(守破)');
+  v.pos.set(30.5, 11, 30.5);
+  if (v.collidesAtPlayer(12, 11, 20) !== false) bad.push('无 id 远格判相交(守破)');
+  assert.deepStrictEqual(bad, [], '不埋玩家带 id 违例(红因: 现码无 id 参数, ' +
+      '细件盒被当整格): ' + bad.join('; '));
+});
+
 /* ============ 方块存取 ============ */
 
 test('方块存取: 写读回程, 越界与未设置返回 0', () => {
