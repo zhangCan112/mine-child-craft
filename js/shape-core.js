@@ -81,14 +81,15 @@ const ShapeCore = (() => {
     };
 
     /* 碰撞盒(格单位): 楼梯=两视觉部件换算(px÷16, 顺序同 partsOf);
-       下半砖=视觉盒换算; 上半砖整格(可站台面, 拆解件 §2.2);
+       下半砖/上半砖=视觉盒换算(上半砖=顶半盒, 拆解件 §12.2 C1 红相 3
+       「碰撞盒=各自视觉盒」; 站立面=盒顶仍在 y+1, topOf/topFlat 派生不变);
        栅栏=满格脚印×高 1.75(裁决⑨定稿面, 越格件高出本格 0.75);
        非细件(含叠整块/80~82/未知行)缺省整盒 */
     const boxesOf = (id) => {
       const b = rowOf(id);
       if (!b || !b.shape) return [FULL_BOX.slice()];
       if (b.shape === 'slab') return [[0, 0, 0, 1, 0.5, 1]];
-      if (b.shape === 'slabTop') return [FULL_BOX.slice()];
+      if (b.shape === 'slabTop') return [[0, 0.5, 0, 1, 1, 1]];
       if (b.shape === 'stairs') return partsOf(id).map(unit);
       if (b.shape === 'fence') return [[0, 0, 0, 1, 1.75, 1]];
       return [FULL_BOX.slice()];
