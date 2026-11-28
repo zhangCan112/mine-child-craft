@@ -231,7 +231,7 @@ test('规范(T-W6a C2): mesh-worker importScripts 含 shape-core.js 且先于 vo
   const m = src.match(/importScripts\(([^)]*)\)/);
   assert.ok(m, 'mesh-worker.js 应有 importScripts 调用');
   const args = m[1];
-  const at = (f) => args.indexOf("'" + f + "'");
+  const at = (f) => args.indexOf('\'' + f + '\'');
   for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js']) {
     assert.ok(at(f) >= 0, 'mesh-worker importScripts 缺 ' + f + '(T-W6a C2 同链)');
   }
