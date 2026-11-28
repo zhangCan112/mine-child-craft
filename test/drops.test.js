@@ -441,3 +441,49 @@ test('壳: 地下空间感知 — 列顶远高于掉落物时贴脚下洞底(副
   for (let i = 0; i < 240; i++) h2.Drops.update(1 / 30, null);
   assert.ok(Math.abs(e2.y - 12.35) < 0.1, '地表悬浮线 12.35 不变, 实测 ' + e2.y.toFixed(2));
 });
+
+/* ============ 格内细件掉落与硬度(T-W6a C12) ============ */
+
+test('格内细件掉落(T-W6a C12 钉): 半砖/楼梯/栅栏各掉对应物品 1; 叠成整块掉对应半砖物品 2(雪块×4 同构)', () => {
+  /* 钉非红: C1 已把 drop 行落进 BLOCKS(结构即 id), rollBlockDrop 消费同表
+     ——本测作用是防后续卡改坏(回归钉), 红方如实归档不充红(§12.0 纪律) */
+  const h = loadDrops();
+  const one = (bid, item, msg) => eq(h.rollBlockDrop(h.BLOCKS[bid], seqRand([0.0])),
+      [{id: item, n: 1}], msg);
+  one(83, 'slab_planks', '木板下半砖掉 slab_planks×1');
+  one(84, 'slab_planks', '木板上半砖掉 slab_planks×1');
+  one(86, 'slab_cobble', '圆石下半砖');
+  one(87, 'slab_cobble', '圆石上半砖');
+  for (const [bid, item] of [[89, 'stairs_planks'], [90, 'stairs_planks'],
+    [91, 'stairs_planks'], [92, 'stairs_planks'], [93, 'stairs_cobble'],
+    [94, 'stairs_cobble'], [95, 'stairs_cobble'], [96, 'stairs_cobble'],
+    [97, 'fence_planks']]) {
+    one(bid, item, '细件 ' + bid + ' 掉 ' + item + '×1');
+  }
+  eq(h.rollBlockDrop(h.BLOCKS[85], seqRand([0.0])), [{id: 'slab_planks', n: 2}],
+      '木板叠成整块挖掉掉 2 块半砖(WAD-13, 雪块×4 同构)');
+  eq(h.rollBlockDrop(h.BLOCKS[88], seqRand([0.0])), [{id: 'slab_cobble', n: 2}],
+      '圆石叠成整块掉 2');
+});
+
+test('格内细件硬度与工具=母方块(T-W6a C12 守): 同一工具下 breakTime(细件) 与母方块相等(C1 已抄平 hard/tool/tier)', () => {
+  /* 独立 vm 链(config → items-core → inventory-core → craft-core), 不动共享 loadDrops */
+  const ctx = vm.createContext({console});
+  for (const f of ['config.js', 'items-core.js', 'inventory-core.js', 'craft-core.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  const g = vm.runInContext('({breakTime, mkStack, BLOCKS})', ctx);
+  const pairs = [[83, 6], [84, 6], [85, 6], [89, 6], [90, 6], [91, 6], [92, 6], [97, 6],
+    [86, 4], [87, 4], [88, 4], [93, 4], [94, 4], [95, 4], [96, 4]];
+  for (const [did, pid] of pairs) {
+    assert.strictEqual(g.breakTime(g.BLOCKS[did], null).time,
+        g.breakTime(g.BLOCKS[pid], null).time,
+        '徒手: 细件 ' + did + ' 与母方块 ' + pid + ' breakTime 相等');
+    assert.strictEqual(g.breakTime(g.BLOCKS[did], null).drops,
+        g.breakTime(g.BLOCKS[pid], null).drops, '徒手掉落门禁一致');
+  }
+  assert.strictEqual(g.breakTime(g.BLOCKS[83], g.mkStack('axe_wood')).time,
+      g.breakTime(g.BLOCKS[6], g.mkStack('axe_wood')).time, '木斧下木板半砖与木板相等');
+  assert.strictEqual(g.breakTime(g.BLOCKS[86], g.mkStack('pick_stone')).time,
+      g.breakTime(g.BLOCKS[4], g.mkStack('pick_stone')).time, '石镐下圆石半砖与圆石相等');
+});
