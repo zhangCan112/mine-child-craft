@@ -3,6 +3,9 @@
    体素模型 (VoxelModel, 术语见 GLOSSARY.md) — 引擎层的纯核心
    ------------------------------------------------------------
    方块世界的数据与规则: 存取 / 光场存储 / 碰撞 / 物理 / 射线。
+   interface: getBlock/setBlockRaw/editBlock · collidesAtPlayer(bx,by,bz,
+   id?)(不埋玩家: 带 id 按碰撞盒逐盒, 无 id 整格) · raycastVoxel ·
+   physics 等引擎件。
    零 THREE · 零 DOM · 加载零副作用 → Node 可直接加载单测。
    渲染(场景/网格/贴图)是它之上的 adapter, 见 world.js。
    依赖(均经全局名, 调用期解析): config.js 的 BLOCKS·PLAYER·WORLD_*·FLUID(流体物理参数)·
@@ -865,9 +868,22 @@ const worldEvents = {voidFall: false, drownTick: false, lavaTick: false, splash:
 // splash 高速入水/滑翔触水软着陆(音效分发在主循环) · land 触地跃迁沿(T-G02):
 // landFall=本次落差格数, landGliding=触地时滑翔态; 消费方读完置回 false
 
-function collidesAtPlayer(bx, by, bz) {
+function collidesAtPlayer(bx, by, bz, id) {
   const minX=pos.x-PLAYER.hx; const maxX=pos.x+PLAYER.hx;
   const minY=pos.y; const maxY=pos.y+PLAYER.height;
   const minZ=pos.z-PLAYER.hz; const maxZ=pos.z+PLAYER.hz;
-  return (bx+1>minX && bx<maxX && by+1>minY && by<maxY && bz+1>minZ && bz<maxZ);
+  /* 无 id=既有整格口径(physics 等内部消费点零波动) */
+  if (id == null) {
+    return (bx+1>minX && bx<maxX && by+1>minY && by<maxY && bz+1>minZ && bz<maxZ);
+  }
+  /* C9 不埋玩家带 id: 细件按碰撞盒逐盒(格单位, boxesOf 出格单位直用)
+     与人盒求交, 任一相交即埋; 贴面不算相交(与整格同款严格不等式) */
+  const boxes = SHAPE_POLICY.boxesOf(id);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const x0=bx+b[0]; const y0=by+b[1]; const z0=bz+b[2];
+    const x1=bx+b[3]; const y1=by+b[4]; const z1=bz+b[5];
+    if (x1>minX && x0<maxX && y1>minY && y0<maxY && z1>minZ && z0<maxZ) return true;
+  }
+  return false;
 }

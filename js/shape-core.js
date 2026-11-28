@@ -22,6 +22,10 @@
    同层导出 rayBox(origin,dir,min,max) — AABB 射线求交单函数(T-W6a C7
       形状感知射线用): 命中 {t, face:[nx,ny,nz]} / 未命中 null, 鸭类型
       {x,y,z} 只读, 不读 BLOCKS 与 mkPolicy 无关(纯几何)
+   同层导出 resolvePlace(hit,heldId,yaw,get,opts) — 放置解析纯函数(T-W6a
+      C9, 拆解件 §8.1): 命中面+手持细件基准 id → 落点与最终 id
+      ({x,y,z,id}) / null(拒放); blocks/world 经 opts、读格经 get 注入,
+      两条放置 adapter(mode-kit.editHit / place-kit.tryPlace)共用
    依赖(config.js, 仅经 mkPolicy 参数注入——本文件零全局读, 浏览器/
      vm/Worker 三域可装载; 几何字面值来源=拆解件表 GEO-D, 红测逐值锁)
    可测性: 零 THREE·零 DOM·加载零副作用·有单测(test/shape-core.test.js)
@@ -179,8 +183,116 @@ const ShapeCore = (() => {
     return {t: tNear, face};
   };
 
-  /* resolvePlace(放置解析)归 C9 消费卡随卡扩入(拆解件 §12.2 卡表);
-     rayBox 已随 C7 形状感知射线扩入(上方同层导出), 本卡底座=mkPolicy
-     装配缝。 */
-  return {mkPolicy, rayBox};
+  /* ---------- 放置解析(C9, 拆解件 §8.1; 纯函数零全局读) ----------
+     hit 鸭类型 {x,y,z, nx,ny,nz, px,py,pz}(C7 形状感知射线产物),
+     get(x,y,z)=注入的读格, opts={blocks, world?:{w,h,d}, playerPos?, touch?}。
+     规则(手持整块/贴地小件不走此路, 命中面+法线旧口径在 adapter):
+       replaceable 命中 → 落被点格本身盖掉(覆盖放置), id 仍按半位/朝向解析;
+       同材质补半是唯一非空目标例外(DB-I2): 命中同族下半砖顶面+手持同族
+         下半砖 → 本格叠成整块(parent 成员中无 shape 行: 木板 85/圆石 88)
+         ——纯解析不建模遮挡(§8.1 例外无「上格空气」条款, 上格被占仍补半;
+         遮挡是射线的事, 被遮挡的顶面探不到即天然防伪命中);
+       半格判法一统: 顶面⇒下半(落上一格) 底面⇒上半(落下一格) 侧面⇒
+         frac(py−格y)≥.5 取上半; 异材质零特判(§8.3 MC 裁决): 落上一格,
+         id=手持基准 parent 内对应半位变体(83↔84 / 86↔87);
+       楼梯落格恒整格恒正置(侧面不改半格, id=朝向变体 id: 前向
+         (−sin yaw, −cos yaw) 四向取整(yaw 0 朝北; 89..92 木/93..96 圆石,
+         基准=手持 id 按自带 facing 回退); 触屏(touch 且人物离命中点水平
+         距离>2 格)取向=人物→命中点水平方向四向取整(卡面字面, §8.1);
+       栅栏等其余细件 id 恒手持基准;
+       拒放: 目标非空(除补半/覆盖, 水亦拒)/落点越界(world 给出时)/
+         手持非细件(adapter 不该走到, 防御拒)。 */
+  /* parent 成员扫描(注册表数字升序): 符合 parent 且谓词命中的首个 id */
+  const memberOf = (blocks, parent, pred) => {
+    if (parent == null) return null;
+    const keys = Object.keys(blocks);
+    for (let i = 0; i < keys.length; i++) {
+      const b = blocks[keys[i]];
+      if (b && b.parent === parent && pred(b)) return keys[i] | 0;
+    }
+    return null;
+  };
+  /* 半格判法一统: 顶面⇒下半(落上一格) 底面⇒上半(落下一格) 侧面⇒命中分数 */
+  const upperHalf = (hit) => {
+    const ny = hit.ny | 0;
+    if (ny === 1) return false;
+    if (ny === -1) return true;
+    return hit.py - hit.y >= 0.5;
+  };
+  /* 手持半砖的半位变体 id: 目标半位=手持自带半位→手持 id; 否则 parent
+     成员内按 shape 查(缺行回落手持 id, 防御不炸) */
+  const slabHalfId = (blocks, heldId, held, upper) => {
+    if (upper === (held.shape === 'slabTop')) return heldId;
+    const v = memberOf(blocks, held.parent,
+        (b) => b.shape === (upper ? 'slabTop' : 'slab'));
+    return v == null ? heldId : v;
+  };
+  /* 朝向四向取整(0北(−z) 1东(+x) 2南(+z) 3西(−x), 与 STAIR_TOP facing
+     序同构): 桌面=前向 (−sin yaw, −cos yaw); 触屏且人物→命中点水平距离
+     >2 格时取向=人物→命中点方向(红方裁决 2026-11-28 翻正: 卡面字面
+     「人物→命中点」, 非「命中点→人物」) */
+  const facingIdx = (hit, yaw, o) => {
+    let dx = -Math.sin(yaw || 0);
+    let dz = -Math.cos(yaw || 0);
+    if (o.touch && o.playerPos) {
+      const hx = (hit.px != null) ? hit.px : hit.x + 0.5;
+      const hz = (hit.pz != null) ? hit.pz : hit.z + 0.5;
+      const vx = hx - o.playerPos.x; /* 人物→命中点 */
+      const vz = hz - o.playerPos.z;
+      if (vx * vx + vz * vz > 4) {
+        dx = vx;
+        dz = vz;
+      }
+    }
+    if (Math.abs(dx) >= Math.abs(dz)) return dx > 0 ? 1 : 3;
+    return dz > 0 ? 2 : 0;
+  };
+  /* 半位/朝向 → 最终 id: 楼梯=基准变体+朝向序号; 半砖=半位变体; 其余恒手持 */
+  const placedId = (blocks, heldId, held, hit, yaw, o) => {
+    if (held.shape === 'stairs') {
+      return heldId - (held.facing | 0) + facingIdx(hit, yaw, o);
+    }
+    if (held.shape === 'slab' || held.shape === 'slabTop') {
+      return slabHalfId(blocks, heldId, held, upperHalf(hit));
+    }
+    return heldId;
+  };
+  const resolvePlace = (hit, heldId, yaw, get, opts) => {
+    const o = opts || {};
+    const blocks = o.blocks || {};
+    const held = blocks[heldId];
+    if (!held || !held.shape) return null; /* 手持非细件: 防御拒 */
+    const hitId = get(hit.x, hit.y, hit.z) || 0;
+    const hitDef = hitId ? (blocks[hitId] || null) : null;
+    /* 同材质补半特例(DB-I2): 判据=命中块 slab 且顶面且手持同族 slab——
+       纯解析不建模遮挡(§8.1 例外无「上格空气」条款, 上格被占仍补半,
+       红方裁决 2026-11-28 撤前提); 合成结果=被点格整块化 */
+    if (hitDef && held.parent != null && hitDef.parent === held.parent &&
+        hitDef.shape === 'slab' && (hit.ny | 0) === 1 && held.shape === 'slab') {
+      const full = memberOf(blocks, held.parent, (b) => !b.shape);
+      return full == null ? null : {x: hit.x, y: hit.y, z: hit.z, id: full};
+    }
+    let tx; let ty; let tz;
+    if (hitDef && hitDef.replaceable) {
+      tx = hit.x; ty = hit.y; tz = hit.z; /* 覆盖: 落被点格本身 */
+    } else {
+      tx = hit.x + hit.nx;
+      ty = hit.y + hit.ny;
+      tz = hit.z + hit.nz;
+      const w = o.world;
+      if (w && (tx < 0 || ty < 0 || tz < 0 || tx >= w.w || ty >= w.h || tz >= w.d)) {
+        return null; /* 落点越界 */
+      }
+      if (get(tx, ty, tz)) return null; /* 目标格须空气(含实心皆拒, 水亦拒) */
+    }
+    const id = placedId(blocks, heldId, held, hit, yaw, o);
+    return id == null ? null : {x: tx, y: ty, z: tz, id};
+  };
+
+  return {mkPolicy, rayBox, resolvePlace};
 })();
+
+/* Node 单测域导出(零副作用装载, 不需 config): 被测 kit(mode-kit/
+   place-kit)经 require 装载时形状核心不在其共享词法域, 经此桥读同一份
+   实现防两份漂移; 浏览器/vm 走共享词法全局, 不经此行。 */
+if (typeof module !== 'undefined' && module.exports) module.exports = ShapeCore;
