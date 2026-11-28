@@ -6,7 +6,8 @@
    零 THREE · 零 DOM · 加载零副作用 → Node 可直接加载单测。
    渲染(场景/网格/贴图)是它之上的 adapter, 见 world.js。
    依赖(均经全局名, 调用期解析): config.js 的 BLOCKS·PLAYER·WORLD_*·FLUID(流体物理参数)·
-   GLIDE(滑翔参数)·CAMPFIRE(篝火烫伤节拍), input.js 的 keys/touchMove/touchSprint(仅 physics 读取)。
+   GLIDE(滑翔参数)·CAMPFIRE(篝火烫伤节拍), input.js 的 keys/touchMove/touchSprint(仅 physics 读取),
+   shape-core.js 的 ShapeCore(装载期 mkPolicy(BLOCKS) 装配碰撞盒策略, 装载序须在其后)。
    ============================================================ */
 
 /* ---------- 哈希 ---------- */
@@ -258,16 +259,52 @@ function isGliding() {
 let collideExtra = null; /* 额外整格实心的查询钩子(应用层可选): (x0,y0,z0,x1,y1,z1)=>boolean,
    入参是 collides 圈出的格范围(含端点); 缺省 null = 行为与从前逐字相同 */
 
+/* 盒级碰撞策略(装载期一次, ADR 0028 D2): id→格内碰撞盒的唯一权威在
+   ShapeCore, 这里只装配不复制几何。全整块世界判定多一次查表判别,
+   细件格才走盒级; 越格行(minY−1 层)只认盒顶高出本格的细件 */
+const SHAPE_POLICY = ShapeCore.mkPolicy(BLOCKS);
+
 function collides(px, py, pz) {
   /* ε 收缩: 视"恰好贴面"为不重叠, 消除浮点擦边导致的穿墙/假落地 */
   const EPS = 1e-4;
-  const minX=Math.floor(px-PLAYER.hx+EPS); const maxX=Math.floor(px+PLAYER.hx-EPS);
-  const minY=Math.floor(py+EPS); const maxY=Math.floor(py+PLAYER.height-EPS);
-  const minZ=Math.floor(pz-PLAYER.hz+EPS); const maxZ=Math.floor(pz+PLAYER.hz-EPS);
+  const pMinX=px-PLAYER.hx+EPS; const pMaxX=px+PLAYER.hx-EPS;
+  const pMinY=py+EPS; const pMaxY=py+PLAYER.height-EPS;
+  const pMinZ=pz-PLAYER.hz+EPS; const pMaxZ=pz+PLAYER.hz-EPS;
+  const minX=Math.floor(pMinX); const maxX=Math.floor(pMaxX);
+  const minY=Math.floor(pMinY); const maxY=Math.floor(pMaxY);
+  const minZ=Math.floor(pMinZ); const maxZ=Math.floor(pMaxZ);
+  /* 格内碰撞盒判交(闭区间重叠, 恰贴面=端点相等不算): b=[x0,y0,z0,x1,y1,z1]
+     全为二进制精确值(0.5/1/1.75), 收缩 ε 后严格不等号稳定 */
+  const hit = (gx, gy, gz, b) =>
+    gx+b[0] < pMaxX && pMinX < gx+b[3] &&
+    gy+b[1] < pMaxY && pMinY < gy+b[4] &&
+    gz+b[2] < pMaxZ && pMinZ < gz+b[5];
   for (let x=minX; x<=maxX; x++) {
     for (let y=minY; y<=maxY; y++) {
       for (let z=minZ; z<=maxZ; z++) {
-        if (isSolid(getBlock(x, y, z))) return true;
+        const id = getBlock(x, y, z);
+        if (SHAPE_POLICY.isDetail(id)) {
+          const boxes = SHAPE_POLICY.boxesOf(id);
+          for (let i=0; i<boxes.length; i++) {
+            if (hit(x, y, z, boxes[i])) return true;
+          }
+        } else if (isSolid(id)) {
+          return true;
+        }
+      }
+    }
+  }
+  /* 越格行(minY−1 层, §3.1): 只查「登记了碰撞盒且盒顶高出本格(box[4]>1)」
+     的细件(栅栏 1.75 是现役唯一)——整块盒不出格, 本层绝不能按「格在
+     范围内就算撞」处理, 否则脚下地面误判相撞; 楼梯/半砖盒顶 ≤1 不越格 */
+  const yb = minY - 1;
+  for (let x=minX; x<=maxX; x++) {
+    for (let z=minZ; z<=maxZ; z++) {
+      const id = getBlock(x, yb, z);
+      if (!SHAPE_POLICY.isDetail(id)) continue;
+      const boxes = SHAPE_POLICY.boxesOf(id);
+      for (let i=0; i<boxes.length; i++) {
+        if (boxes[i][4] > 1 && hit(x, yb, z, boxes[i])) return true;
       }
     }
   }

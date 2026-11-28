@@ -154,6 +154,7 @@ function runScene(v, scene, dt) {
   let maxY = scene.start[1];
   let jumpFrames = 0;
   let landCount = 0;
+  let stepFrames = 0;
   const frames = Math.round(scene.dur / dt);
   for (let i = 0; i < frames; i++) {
     v.keys['KeyW'] = scene.input.indexOf('walk') === 0;
@@ -162,6 +163,7 @@ function runScene(v, scene, dt) {
     v.worldEvents.land = false;
     v.worldEvents.landFall = 0;
     const vy0 = v.vel.y;
+    const y0 = v.pos.y;
     const pressJump = v.keys['Space'];
     v.physics(dt);
     h = fnv1a(h, q4(v.pos.x)); h = fnv1a(h, q4(v.pos.y)); h = fnv1a(h, q4(v.pos.z));
@@ -172,10 +174,14 @@ function runScene(v, scene, dt) {
     if (v.pos.y > maxY) maxY = v.pos.y;
     if (v.worldEvents.land) landCount++;
     if (!pressJump && Math.abs(vy0) <= 0.01 && v.vel.y === v.PLAYER.jump) jumpFrames++;
+    /* 步高帧(§12.0 口径): 帧末贴地 ∧ 本帧 Δy ≥ 0.25 ∧ 帧首帧末 |vy| ≤ 0.01
+       (贴地抬升、没起跳、也不是挤压弹起——C4 态恒 0, C5 绿后细件低沿生效) */
+    if (v.onGround && v.pos.y - y0 >= 0.25 &&
+        Math.abs(vy0) <= 0.01 && Math.abs(v.vel.y) <= 0.01) stepFrames++;
   }
   v.keys['KeyW'] = false; v.keys['Space'] = false;
   if (scene.extraKey) v.keys[scene.extraKey] = false;
-  return {hash: h.toString(16), maxY, jumpFrames, landCount,
+  return {hash: h.toString(16), maxY, jumpFrames, landCount, stepFrames,
     end: [v.pos.x, v.pos.y, v.pos.z]};
 }
 
