@@ -1,0 +1,916 @@
+✖ mkState 缺省 20/5/0 + 三节拍累加器零(spec §3.1, research §1 初始/重生值) (0.8092ms)
+✖ reset 回 20/5/0 且节拍累加器同步清零(重生口径, spec §3.1 验收判据) (0.0932ms)
+✖ settle: exh 恰 4.0 即结算 — sat>0 先扣饱和(耗竭先扣饱和度后扣饥饿, research §1) (0.0807ms)
+✖ settle: 减 4 保溢出(D1) — 单次跨阈 +6.0 只结算一次余 2.0(spec §3.1 验收判据) (0.072ms)
+✖ settle: sat=0 改扣饥饿(顺序钉死: 先饱和后饥饿, research §1) — 饱和尽后 40m 疾跑掉半格 (0.0795ms)
+✖ settle: 连环结算 — exh 8.0 两拍: 第一拍扣 sat 第二拍扣饥饿(sat 耗尽即转饥饿) (0.0628ms)
+✖ settle: 三值域钳制 — hunger 触底 0 不再负, 结算循环终止, exh 保持 [0,4)(spec §3.1 数值域) (0.0681ms)
+✖ accrue: 40m 疾跑=4.0 耗竭 — 饱和尽掉半格饥饿/饱和未尽只扣饱和(spec §3.2 验收判据, research §2) (0.0664ms)
+✖ accrue: 速率表逐键换算(research §2 表) — 阈下零结算 (0.1143ms)
+✖ accrue: 入账后内部跑 settle(每次入账后检查, spec §3.1) — 多动作合并跨阈立即落账 (0.1436ms)
+✖ accrue: 空 acts/零值米表零入账 — 行走/潜行/滑翔/飞行零耗竭(D11: 引擎不产米表即无耗竭) (0.081ms)
+✖ tick: hunger 17 不回血 — sat>0 也救不了(D2 单判据 ≥18, 否「或饱和非零」口径, research §3) (0.102ms)
+✖ tick 自然回血: hunger 18 每 4s 吐 1 拍 — 回血 exh+6.0 内部入账, sat 0 时结算反噬饥饿 18→17(链自停) (0.1329ms)
+✖ tick 自然回血: 连拍先耗饱和 — hunger 18 sat 5 两拍后 sat 2 饥饿不动(research §3) (0.0681ms)
+✖ tick 节拍数学: 亚拍余量回账(advCampfireBurnStep 同款, spec §3.3) — 3.9s 零拍 + 0.1s 补拍 (0.0505ms)
+✖ tick 节拍数学: 大 dt 循环追平不丢拍(spec §3.3) — 12s 出 3 拍且耗竭跨拍连续入账 (0.0457ms)
+✖ tick 快速回血: hunger 20 + sat>0 → 0.5s 拍、sat −1.5、零耗竭, 且替代普通拍(D3, research §3) (0.0502ms)
+✖ tick 快速回落: sat 归零即回落普通 4s 拍(D3 任一失效回落, spec §3.3 验收判据) (0.0702ms)
+✖ tick 饿伤: hunger 0 且 hp>10 每 4s 吐 1 拍意图(HP 结算归模式层 advEnvHurt, spec §3.4) (0.0493ms)
+✖ tick 饿伤下限: hp ≤10 拍跳过结算零意图、回升后无积债爆发(简单难度 10HP 停, P3/research §4) (0.0512ms)
+✖ tick 饿伤止: hunger 回升即停(spec §3.4 验收判据) (0.0528ms)
+✖ tick 回血意图含钳 maxHp 语义输入: hp 已满仍吐意图(钳制写账归模式层双账本, spec §3.3/§5.1) (0.0399ms)
+✖ canSprint: hunger ≥7 可疾跑、≤6 失去(>6 口径, research §5) — 恰 7 是恢复点 (0.0406ms)
+✖ eatPolicy 正常食物: hunger+sat 落账 + sat=min(sat+食物sat, hunger)(上限规则, spec §3.6/§4.3) (0.0481ms)
+✖ eatPolicy 钳制: hunger 钳 20 + sat 钳 ≤ hunger(低饥饿吃高饱和浪费, research §1/§7) (0.0482ms)
+✖ eatPolicy 饱腹禁食: hunger 20 拒吃(canEat=false 零消耗, spec §3.6) (0.0393ms)
+✖ eatPolicy heal 例外: 金苹果满腹可吃(D5, research §6) + heal 10 一次性直回 (0.0402ms)
+✖ eatPolicy 腐肉 sick 掷骰: 注入 rnd 断言两分支(D6 — 命中一次性 exh+3.0, research §2 折算) (0.0675ms)
+✖ eatPolicy bypassFull: 体验馆饱腹豁免(D10) — 满腹照吃、吃了回三值无后续拦截 (0.044ms)
+✖ eatPolicy rnd 缺省回落 Math.random(不传不炸, spec §5.1 RandCore 同款缺省口径) (0.0539ms)
+✖ norm 钳域: 越界收边、域内原样(spec §5.1 decode 用) (0.0444ms)
+✖ norm 量化档: hunger 取整 / sat·exh 千分位(D12 Math.round(x*1000)/1000, spec §5.1/§6) (0.0405ms)
+✖ tick 帧 dt 量化: 16×0.25s 与单次 4s 同终态同拍数(逐帧喂先例口径, spec §3.3 节拍数学) (0.0576ms)
+✖ tick 暂停零推进: dt=0 零意图零状态变化(暂停=主循环大门不喂 dt 即冻结, spec §3.8/§9-5) (0.0496ms)
+✖ 确定性: 同输入序跑两遍终态与轨迹逐键一致(spec §9-9 红线 — 含注入 rnd 掷骰) (0.0465ms)
+✖ 参数全注入: 换表换行为 — 阈值/门槛/节拍全随注入 H 走(核心零 config 耦合) (0.0508ms)
+✖ interface 完整: spec §5.1 八入口全在册(mkState/reset/accrue/settle/tick/canSprint/eatPolicy/norm) (0.049ms)
+✖ 装配面: hunger-core.js 零墙钟零引擎零 DOM(源码 grep, campfire-fx-core §9/updraft 先例) (0.0676ms)
+✖ 装配面: 孤立装载零炸(不引用其他模块全局 — 零依赖纯核心, updraft-core 先例) (0.0667ms)
+✖ config HUNGER 参数表: spec §4.1 全键在册且全为数值(键先行, 票面要求 3; 数值可调只断键集) (1.1609ms)
+✖ index.html script 行: hunger-core.js 在册且居 campfire-fx-core 之后 adventure 之前(spec §5.5) (0.2728ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 0
+ℹ fail 41
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62.7052
+
+✖ failing tests:
+
+test at test\hunger-core.test.js:75:1
+✖ mkState 缺省 20/5/0 + 三节拍累加器零(spec §3.1, research §1 初始/重生值) (0.8092ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:76:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:83:1
+✖ reset 回 20/5/0 且节拍累加器同步清零(重生口径, spec §3.1 验收判据) (0.0932ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:84:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:94:1
+✖ settle: exh 恰 4.0 即结算 — sat>0 先扣饱和(耗竭先扣饱和度后扣饥饿, research §1) (0.0807ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:95:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:103:1
+✖ settle: 减 4 保溢出(D1) — 单次跨阈 +6.0 只结算一次余 2.0(spec §3.1 验收判据) (0.072ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:104:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:112:1
+✖ settle: sat=0 改扣饥饿(顺序钉死: 先饱和后饥饿, research §1) — 饱和尽后 40m 疾跑掉半格 (0.0795ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:113:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:120:1
+✖ settle: 连环结算 — exh 8.0 两拍: 第一拍扣 sat 第二拍扣饥饿(sat 耗尽即转饥饿) (0.0628ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:121:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:129:1
+✖ settle: 三值域钳制 — hunger 触底 0 不再负, 结算循环终止, exh 保持 [0,4)(spec §3.1 数值域) (0.0681ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:130:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:141:1
+✖ accrue: 40m 疾跑=4.0 耗竭 — 饱和尽掉半格饥饿/饱和未尽只扣饱和(spec §3.2 验收判据, research §2) (0.0664ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:142:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:153:1
+✖ accrue: 速率表逐键换算(research §2 表) — 阈下零结算 (0.1143ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:154:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:172:1
+✖ accrue: 入账后内部跑 settle(每次入账后检查, spec §3.1) — 多动作合并跨阈立即落账 (0.1436ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:173:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:181:1
+✖ accrue: 空 acts/零值米表零入账 — 行走/潜行/滑翔/飞行零耗竭(D11: 引擎不产米表即无耗竭) (0.081ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:182:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:192:1
+✖ tick: hunger 17 不回血 — sat>0 也救不了(D2 单判据 ≥18, 否「或饱和非零」口径, research §3) (0.102ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:193:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:201:1
+✖ tick 自然回血: hunger 18 每 4s 吐 1 拍 — 回血 exh+6.0 内部入账, sat 0 时结算反噬饥饿 18→17(链自停) (0.1329ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:202:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:210:1
+✖ tick 自然回血: 连拍先耗饱和 — hunger 18 sat 5 两拍后 sat 2 饥饿不动(research §3) (0.0681ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:211:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:223:1
+✖ tick 节拍数学: 亚拍余量回账(advCampfireBurnStep 同款, spec §3.3) — 3.9s 零拍 + 0.1s 补拍 (0.0505ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:224:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:232:1
+✖ tick 节拍数学: 大 dt 循环追平不丢拍(spec §3.3) — 12s 出 3 拍且耗竭跨拍连续入账 (0.0457ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:233:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:242:1
+✖ tick 快速回血: hunger 20 + sat>0 → 0.5s 拍、sat −1.5、零耗竭, 且替代普通拍(D3, research §3) (0.0502ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:243:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:253:1
+✖ tick 快速回落: sat 归零即回落普通 4s 拍(D3 任一失效回落, spec §3.3 验收判据) (0.0702ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:254:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:267:1
+✖ tick 饿伤: hunger 0 且 hp>10 每 4s 吐 1 拍意图(HP 结算归模式层 advEnvHurt, spec §3.4) (0.0493ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:268:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:277:1
+✖ tick 饿伤下限: hp ≤10 拍跳过结算零意图、回升后无积债爆发(简单难度 10HP 停, P3/research §4) (0.0512ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:278:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:290:1
+✖ tick 饿伤止: hunger 回升即停(spec §3.4 验收判据) (0.0528ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:291:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:301:1
+✖ tick 回血意图含钳 maxHp 语义输入: hp 已满仍吐意图(钳制写账归模式层双账本, spec §3.3/§5.1) (0.0399ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:302:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:310:1
+✖ canSprint: hunger ≥7 可疾跑、≤6 失去(>6 口径, research §5) — 恰 7 是恢复点 (0.0406ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:311:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:320:1
+✖ eatPolicy 正常食物: hunger+sat 落账 + sat=min(sat+食物sat, hunger)(上限规则, spec §3.6/§4.3) (0.0481ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:321:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:333:1
+✖ eatPolicy 钳制: hunger 钳 20 + sat 钳 ≤ hunger(低饥饿吃高饱和浪费, research §1/§7) (0.0482ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:334:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:345:1
+✖ eatPolicy 饱腹禁食: hunger 20 拒吃(canEat=false 零消耗, spec §3.6) (0.0393ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:346:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:354:1
+✖ eatPolicy heal 例外: 金苹果满腹可吃(D5, research §6) + heal 10 一次性直回 (0.0402ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:355:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:365:1
+✖ eatPolicy 腐肉 sick 掷骰: 注入 rnd 断言两分支(D6 — 命中一次性 exh+3.0, research §2 折算) (0.0675ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:366:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:379:1
+✖ eatPolicy bypassFull: 体验馆饱腹豁免(D10) — 满腹照吃、吃了回三值无后续拦截 (0.044ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:380:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:388:1
+✖ eatPolicy rnd 缺省回落 Math.random(不传不炸, spec §5.1 RandCore 同款缺省口径) (0.0539ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:389:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:398:1
+✖ norm 钳域: 越界收边、域内原样(spec §5.1 decode 用) (0.0444ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:399:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:405:1
+✖ norm 量化档: hunger 取整 / sat·exh 千分位(D12 Math.round(x*1000)/1000, spec §5.1/§6) (0.0405ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:406:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:415:1
+✖ tick 帧 dt 量化: 16×0.25s 与单次 4s 同终态同拍数(逐帧喂先例口径, spec §3.3 节拍数学) (0.0576ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:416:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:436:1
+✖ tick 暂停零推进: dt=0 零意图零状态变化(暂停=主循环大门不喂 dt 即冻结, spec §3.8/§9-5) (0.0496ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:437:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:445:1
+✖ 确定性: 同输入序跑两遍终态与轨迹逐键一致(spec §9-9 红线 — 含注入 rnd 掷骰) (0.0465ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:446:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:466:1
+✖ 参数全注入: 换表换行为 — 阈值/门槛/节拍全随注入 H 走(核心零 config 耦合) (0.0508ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:467:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:481:1
+✖ interface 完整: spec §5.1 八入口全在册(mkState/reset/accrue/settle/tick/canSprint/eatPolicy/norm) (0.049ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:482:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:488:1
+✖ 装配面: hunger-core.js 零墙钟零引擎零 DOM(源码 grep, campfire-fx-core §9/updraft 先例) (0.0676ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:489:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:501:1
+✖ 装配面: 孤立装载零炸(不引用其他模块全局 — 零依赖纯核心, updraft-core 先例) (0.0667ms)
+  AssertionError [ERR_ASSERTION]: js/hunger-core.js 在册且暴露 HungerCore.mkState(新建文件, 票面要求 1)
+      at coreReady (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:32:10)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:502:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:511:1
+✖ config HUNGER 参数表: spec §4.1 全键在册且全为数值(键先行, 票面要求 3; 数值可调只断键集) (1.1609ms)
+  AssertionError [ERR_ASSERTION]: HUNGER 表在册(CAMPFIRE 之后 TANK 之前键先行, spec §5.2)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:515:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\hunger-core.test.js:525:1
+✖ index.html script 行: hunger-core.js 在册且居 campfire-fx-core 之后 adventure 之前(spec §5.5) (0.2728ms)
+  AssertionError [ERR_ASSERTION]: script 行在册(票面要求 4; 不同步行 boot 冒烟探不到——文件计数双向)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\hunger-core.test.js:530:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+
+[red-cause] 自动分类段(conventions §7.4, 机械生成非手写)
+exit_code: 1
+error_class_counts: {"AssertionError":41}
+verdict: 断言红(AssertionError=41)
+failed_tests:
+  - mkState 缺省 20/5/0 + 三节拍累加器零(spec §3.1, research §1 初始/重生值) (0.8092ms)
+  - reset 回 20/5/0 且节拍累加器同步清零(重生口径, spec §3.1 验收判据) (0.0932ms)
+  - settle: exh 恰 4.0 即结算 — sat>0 先扣饱和(耗竭先扣饱和度后扣饥饿, research §1) (0.0807ms)
+  - settle: 减 4 保溢出(D1) — 单次跨阈 +6.0 只结算一次余 2.0(spec §3.1 验收判据) (0.072ms)
+  - settle: sat=0 改扣饥饿(顺序钉死: 先饱和后饥饿, research §1) — 饱和尽后 40m 疾跑掉半格 (0.0795ms)
+  - settle: 连环结算 — exh 8.0 两拍: 第一拍扣 sat 第二拍扣饥饿(sat 耗尽即转饥饿) (0.0628ms)
+  - settle: 三值域钳制 — hunger 触底 0 不再负, 结算循环终止, exh 保持 [0,4)(spec §3.1 数值域) (0.0681ms)
+  - accrue: 40m 疾跑=4.0 耗竭 — 饱和尽掉半格饥饿/饱和未尽只扣饱和(spec §3.2 验收判据, research §2) (0.0664ms)
+  - accrue: 速率表逐键换算(research §2 表) — 阈下零结算 (0.1143ms)
+  - accrue: 入账后内部跑 settle(每次入账后检查, spec §3.1) — 多动作合并跨阈立即落账 (0.1436ms)
+  - accrue: 空 acts/零值米表零入账 — 行走/潜行/滑翔/飞行零耗竭(D11: 引擎不产米表即无耗竭) (0.081ms)
+  - tick: hunger 17 不回血 — sat>0 也救不了(D2 单判据 ≥18, 否「或饱和非零」口径, research §3) (0.102ms)
+  - tick 自然回血: hunger 18 每 4s 吐 1 拍 — 回血 exh+6.0 内部入账, sat 0 时结算反噬饥饿 18→17(链自停) (0.1329ms)
+  - tick 自然回血: 连拍先耗饱和 — hunger 18 sat 5 两拍后 sat 2 饥饿不动(research §3) (0.0681ms)
+  - tick 节拍数学: 亚拍余量回账(advCampfireBurnStep 同款, spec §3.3) — 3.9s 零拍 + 0.1s 补拍 (0.0505ms)
+  - tick 节拍数学: 大 dt 循环追平不丢拍(spec §3.3) — 12s 出 3 拍且耗竭跨拍连续入账 (0.0457ms)
+  - tick 快速回血: hunger 20 + sat>0 → 0.5s 拍、sat −1.5、零耗竭, 且替代普通拍(D3, research §3) (0.0502ms)
+  - tick 快速回落: sat 归零即回落普通 4s 拍(D3 任一失效回落, spec §3.3 验收判据) (0.0702ms)
+  - tick 饿伤: hunger 0 且 hp>10 每 4s 吐 1 拍意图(HP 结算归模式层 advEnvHurt, spec §3.4) (0.0493ms)
+  - tick 饿伤下限: hp ≤10 拍跳过结算零意图、回升后无积债爆发(简单难度 10HP 停, P3/research §4) (0.0512ms)
+  - tick 饿伤止: hunger 回升即停(spec §3.4 验收判据) (0.0528ms)
+  - tick 回血意图含钳 maxHp 语义输入: hp 已满仍吐意图(钳制写账归模式层双账本, spec §3.3/§5.1) (0.0399ms)
+  - canSprint: hunger ≥7 可疾跑、≤6 失去(>6 口径, research §5) — 恰 7 是恢复点 (0.0406ms)
+  - eatPolicy 正常食物: hunger+sat 落账 + sat=min(sat+食物sat, hunger)(上限规则, spec §3.6/§4.3) (0.0481ms)
+  - eatPolicy 钳制: hunger 钳 20 + sat 钳 ≤ hunger(低饥饿吃高饱和浪费, research §1/§7) (0.0482ms)
+  - eatPolicy 饱腹禁食: hunger 20 拒吃(canEat=false 零消耗, spec §3.6) (0.0393ms)
+  - eatPolicy heal 例外: 金苹果满腹可吃(D5, research §6) + heal 10 一次性直回 (0.0402ms)
+  - eatPolicy 腐肉 sick 掷骰: 注入 rnd 断言两分支(D6 — 命中一次性 exh+3.0, research §2 折算) (0.0675ms)
+  - eatPolicy bypassFull: 体验馆饱腹豁免(D10) — 满腹照吃、吃了回三值无后续拦截 (0.044ms)
+  - eatPolicy rnd 缺省回落 Math.random(不传不炸, spec §5.1 RandCore 同款缺省口径) (0.0539ms)
+  - norm 钳域: 越界收边、域内原样(spec §5.1 decode 用) (0.0444ms)
+  - norm 量化档: hunger 取整 / sat·exh 千分位(D12 Math.round(x*1000)/1000, spec §5.1/§6) (0.0405ms)
+  - tick 帧 dt 量化: 16×0.25s 与单次 4s 同终态同拍数(逐帧喂先例口径, spec §3.3 节拍数学) (0.0576ms)
+  - tick 暂停零推进: dt=0 零意图零状态变化(暂停=主循环大门不喂 dt 即冻结, spec §3.8/§9-5) (0.0496ms)
+  - 确定性: 同输入序跑两遍终态与轨迹逐键一致(spec §9-9 红线 — 含注入 rnd 掷骰) (0.0465ms)
+  - 参数全注入: 换表换行为 — 阈值/门槛/节拍全随注入 H 走(核心零 config 耦合) (0.0508ms)
+  - interface 完整: spec §5.1 八入口全在册(mkState/reset/accrue/settle/tick/canSprint/eatPolicy/norm) (0.049ms)
+  - 装配面: hunger-core.js 零墙钟零引擎零 DOM(源码 grep, campfire-fx-core §9/updraft 先例) (0.0676ms)
+  - 装配面: 孤立装载零炸(不引用其他模块全局 — 零依赖纯核心, updraft-core 先例) (0.0667ms)
+  - config HUNGER 参数表: spec §4.1 全键在册且全为数值(键先行, 票面要求 3; 数值可调只断键集) (1.1609ms)
+  - index.html script 行: hunger-core.js 在册且居 campfire-fx-core 之后 adventure 之前(spec §5.5) (0.2728ms)
+  - failing tests:
+  - mkState 缺省 20/5/0 + 三节拍累加器零(spec §3.1, research §1 初始/重生值) (0.8092ms)
+  - reset 回 20/5/0 且节拍累加器同步清零(重生口径, spec §3.1 验收判据) (0.0932ms)
+  - settle: exh 恰 4.0 即结算 — sat>0 先扣饱和(耗竭先扣饱和度后扣饥饿, research §1) (0.0807ms)
+  - settle: 减 4 保溢出(D1) — 单次跨阈 +6.0 只结算一次余 2.0(spec §3.1 验收判据) (0.072ms)
+  - settle: sat=0 改扣饥饿(顺序钉死: 先饱和后饥饿, research §1) — 饱和尽后 40m 疾跑掉半格 (0.0795ms)
+  - settle: 连环结算 — exh 8.0 两拍: 第一拍扣 sat 第二拍扣饥饿(sat 耗尽即转饥饿) (0.0628ms)
+  - settle: 三值域钳制 — hunger 触底 0 不再负, 结算循环终止, exh 保持 [0,4)(spec §3.1 数值域) (0.0681ms)
+  - accrue: 40m 疾跑=4.0 耗竭 — 饱和尽掉半格饥饿/饱和未尽只扣饱和(spec §3.2 验收判据, research §2) (0.0664ms)
+  - accrue: 速率表逐键换算(research §2 表) — 阈下零结算 (0.1143ms)
+  - accrue: 入账后内部跑 settle(每次入账后检查, spec §3.1) — 多动作合并跨阈立即落账 (0.1436ms)
+  - accrue: 空 acts/零值米表零入账 — 行走/潜行/滑翔/飞行零耗竭(D11: 引擎不产米表即无耗竭) (0.081ms)
+  - tick: hunger 17 不回血 — sat>0 也救不了(D2 单判据 ≥18, 否「或饱和非零」口径, research §3) (0.102ms)
+  - tick 自然回血: hunger 18 每 4s 吐 1 拍 — 回血 exh+6.0 内部入账, sat 0 时结算反噬饥饿 18→17(链自停) (0.1329ms)
+  - tick 自然回血: 连拍先耗饱和 — hunger 18 sat 5 两拍后 sat 2 饥饿不动(research §3) (0.0681ms)
+  - tick 节拍数学: 亚拍余量回账(advCampfireBurnStep 同款, spec §3.3) — 3.9s 零拍 + 0.1s 补拍 (0.0505ms)
+  - tick 节拍数学: 大 dt 循环追平不丢拍(spec §3.3) — 12s 出 3 拍且耗竭跨拍连续入账 (0.0457ms)
+  - tick 快速回血: hunger 20 + sat>0 → 0.5s 拍、sat −1.5、零耗竭, 且替代普通拍(D3, research §3) (0.0502ms)
+  - tick 快速回落: sat 归零即回落普通 4s 拍(D3 任一失效回落, spec §3.3 验收判据) (0.0702ms)
+  - tick 饿伤: hunger 0 且 hp>10 每 4s 吐 1 拍意图(HP 结算归模式层 advEnvHurt, spec §3.4) (0.0493ms)
+  - tick 饿伤下限: hp ≤10 拍跳过结算零意图、回升后无积债爆发(简单难度 10HP 停, P3/research §4) (0.0512ms)
+  - tick 饿伤止: hunger 回升即停(spec §3.4 验收判据) (0.0528ms)
+  - tick 回血意图含钳 maxHp 语义输入: hp 已满仍吐意图(钳制写账归模式层双账本, spec §3.3/§5.1) (0.0399ms)
+  - canSprint: hunger ≥7 可疾跑、≤6 失去(>6 口径, research §5) — 恰 7 是恢复点 (0.0406ms)
+  - eatPolicy 正常食物: hunger+sat 落账 + sat=min(sat+食物sat, hunger)(上限规则, spec §3.6/§4.3) (0.0481ms)
+  - eatPolicy 钳制: hunger 钳 20 + sat 钳 ≤ hunger(低饥饿吃高饱和浪费, research §1/§7) (0.0482ms)
+  - eatPolicy 饱腹禁食: hunger 20 拒吃(canEat=false 零消耗, spec §3.6) (0.0393ms)
+  - eatPolicy heal 例外: 金苹果满腹可吃(D5, research §6) + heal 10 一次性直回 (0.0402ms)
+  - eatPolicy 腐肉 sick 掷骰: 注入 rnd 断言两分支(D6 — 命中一次性 exh+3.0, research §2 折算) (0.0675ms)
+  - eatPolicy bypassFull: 体验馆饱腹豁免(D10) — 满腹照吃、吃了回三值无后续拦截 (0.044ms)
+  - eatPolicy rnd 缺省回落 Math.random(不传不炸, spec §5.1 RandCore 同款缺省口径) (0.0539ms)
+  - norm 钳域: 越界收边、域内原样(spec §5.1 decode 用) (0.0444ms)
+  - norm 量化档: hunger 取整 / sat·exh 千分位(D12 Math.round(x*1000)/1000, spec §5.1/§6) (0.0405ms)
+  - tick 帧 dt 量化: 16×0.25s 与单次 4s 同终态同拍数(逐帧喂先例口径, spec §3.3 节拍数学) (0.0576ms)
+  - tick 暂停零推进: dt=0 零意图零状态变化(暂停=主循环大门不喂 dt 即冻结, spec §3.8/§9-5) (0.0496ms)
+  - 确定性: 同输入序跑两遍终态与轨迹逐键一致(spec §9-9 红线 — 含注入 rnd 掷骰) (0.0465ms)
+  - 参数全注入: 换表换行为 — 阈值/门槛/节拍全随注入 H 走(核心零 config 耦合) (0.0508ms)
+  - interface 完整: spec §5.1 八入口全在册(mkState/reset/accrue/settle/tick/canSprint/eatPolicy/norm) (0.049ms)
+  - 装配面: hunger-core.js 零墙钟零引擎零 DOM(源码 grep, campfire-fx-core §9/updraft 先例) (0.0676ms)
+  - 装配面: 孤立装载零炸(不引用其他模块全局 — 零依赖纯核心, updraft-core 先例) (0.0667ms)
+  - config HUNGER 参数表: spec §4.1 全键在册且全为数值(键先行, 票面要求 3; 数值可调只断键集) (1.1609ms)
+  - index.html script 行: hunger-core.js 在册且居 campfire-fx-core 之后 adventure 之前(spec §5.5) (0.2728ms)
