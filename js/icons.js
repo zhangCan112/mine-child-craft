@@ -3,7 +3,9 @@
    像素图标工坊 — 手绘像素图标(16×16 字符画 → 64×64 dataURL)
    tankIcon: 主菜单坦克演习场卡的入口图标 — emoji 🚙 各平台渲染不可控
    (有的机器上像救护车), 换成与游戏内军绿/履带同配色的像素坦克。
-   itemIcon/iconOf (T8): ITEMS 全量键物品图标(T8 期 75 键起步: F4 农场链 67 + 生态地编 8; 2026-11 world-tuning 期 ITEMS 139 键 / ITEM_PIX 89 图, 细件五张定稿 A1–A5 入册), 一期替换全部 emojii
+   itemIcon/iconOf (T8): ITEMS 全量键物品图标(T8 期 75 键起步: F4 农场链 67 +
+   生态地编 8; 2026-11 world-tuning 期 ITEMS 139 键 / ITEM_PIX 89 图, 细件五张
+   定稿 A1–A5 入册), 一期替换全部 emojii
    占位(设计稿 D13) — 掉落物 Sprite/快捷栏槽/配方书卡片共用 iconOf
    统一出口(有像素图返 dataURL, 未画返 emoji 文本, 未注册返空串)。
    怪物头像在怪物库(Mobs.face), 坦克型号图标在载具(Tank.icon),
