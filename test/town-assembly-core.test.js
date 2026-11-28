@@ -433,8 +433,8 @@ test('place 调用面: 10 实例一一对应 prefab 段保序 · face/ids 注入
    place op 落场, 断言每笔写 ⊆ footOf 同参盒——运行时消费方(adventure-dims-core
    place 执行路径)的等价见证。装具手法借 test/prefab-kit.test.js loadKit。 */
 test('place 执行见证: 18 实例全落场 — pfMerge 行键×蓝图键面耦合不炸, 每笔写 ∈ footOf 同参盒', () => {
-    const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
-      location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
