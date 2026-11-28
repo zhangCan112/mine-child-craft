@@ -307,6 +307,8 @@ const ModeKit = require('../js/mode-kit.js');
 globalThis.mkMode = ModeKit.mkMode;
 globalThis.mkMainAct = ModeKit.mkMainAct; /* 智能主动作分派(adventure touch 顶层即消费) */
 globalThis.mkBubbleBar = ModeKit.mkBubbleBar; /* 溺气泡条: 真件, 假 DOM 惰性渲染 */
+globalThis.mkHungerBar = ModeKit.mkHungerBar; /* 饥饿条(T-H05): 真件(体验馆锚测守门面——
+    误装配即红, D10 不建不喂不留); 展馆壳零引用, 桥接只为装具完备 */
 globalThis.ModeKit = ModeKit;
 ModeKit.spawn = (x, y, z, o) => {
   calls.push(['spawn', x, y, z, o]);
@@ -362,6 +364,7 @@ Object.assign(eng, {
   editBlock: globalThis.editBlock, applySweep: globalThis.applySweep,
   ModeKit, mkMode: globalThis.mkMode, mkMainAct: globalThis.mkMainAct,
   mkBubbleBar: globalThis.mkBubbleBar, mkArmorBar: ModeKit.mkArmorBar, /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
+  mkHungerBar: ModeKit.mkHungerBar, /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染(体验馆壳零引用不装配) */
   FurnaceKit: globalThis.FurnaceKit,
   CampfireKit: globalThis.CampfireKit, /* 篝火账 kit(eng 面: adventure.js 顶层构造 ledger, 加载序在其前) */
   CampfireFxCore: globalThis.CampfireFxCore, /* 篝火特效核心(eng 面, T-C9 同款惯例) */
@@ -1144,12 +1147,13 @@ test('体验馆: 拾取入包 — 收集回调入包+快捷栏跟进, 满包拒�
 
 /* ============ ⑫ 玩家 HP 实体 + 进食 + 雪球(壳的链; 用整地圈西条带空地) ============ */
 
-test('体验馆: 进食链 — 半血右键吃: hp 回升+扣 1+快捷栏同步; 满血不吃不扣(advEatPolicy 政策)', () => {
+test('T-H04 体验馆进食(D10): 饱腹豁免随时可吃 — 长按完成扣件回三值无后续循环, 普通食物不回 HP', () => {
   freshEnter();
   const inv = ShowroomMode.getInv();
   inv.slots[0] = api.mkStack('apple', 2);
   ShowroomMode.hotbar.select(0);
-  ShowroomMode.pEnt().hp = 15; /* 直驱至半血(实体即账本; 受击走同一路径) */
+  assert.strictEqual(A.ADV.player.hunger, 20, '进馆满饥饿(缺省 20/5/0——豁免前置)');
+  ShowroomMode.pEnt().hp = 30; A.ADV.player.hp = 30; /* hp 观测位: 普通食物不动(P4) */
   let syncs = 0; /* 壳的 advSyncHotbar 语义: 换物 render / 同物轻刷新 refresh(拾取用例同款) */
   const origRender = ShowroomMode.hotbar.render;
   const origRefresh = ShowroomMode.hotbar.refresh;
@@ -1162,34 +1166,43 @@ test('体验馆: 进食链 — 半血右键吃: hp 回升+扣 1+快捷栏同步;
     origRefresh();
   };
   try {
-    ShowroomMode.onMouse(2, {x: 46, y: G, z: 58, nx: 0, ny: 1, nz: 0}); /* 草地: 吃吞点击不落放置 */
-    assert.strictEqual(ShowroomMode.pEnt().hp, 19, '苹果回 4 血(ITEMS.food)');
-    assert.strictEqual(inv.slots[0].n, 1, '吃掉 1 个');
+    ShowroomMode.onMouse(2, {x: 46, y: G, z: 58, nx: 0, ny: 1, nz: 0}); /* 按下起步: 吃吞点击不落放置 */
+    assert.strictEqual(api.getBlock(46, G + 1, 58), 0, '吃吞点击: 不落放置');
+    assert.strictEqual(inv.slots[0].n, 2, '按下零消耗(长按口径, D9——体验馆与桌面同形)');
+    ShowroomMode.onHold(true);
+    for (let i = 0; i < 33; i++) ShowroomMode.update(0.05); /* 1.65s ≥ eatS 完成 */
+    assert.strictEqual(inv.slots[0].n, 1, '饱腹豁免: 满饥饿照吃(D10 类比创造口径, bypassFull)');
+    assert.strictEqual(A.ADV.player.hunger, 20, 'hunger+4 钳 20(吃了回三值)');
+    assert.ok(Math.abs(A.ADV.player.sat - 7.4) < 1e-9, 'sat=min(5+2.4, 20)=7.4(回三值, 无后续循环)');
+    assert.strictEqual(ShowroomMode.pEnt().hp, 30, '普通食物不回 HP(P4), 展馆 hp 满不动');
+    assert.strictEqual(A.ADV.player.hp, 30, 'HP 双账本同不动');
     assert.ok(syncs > 0, '快捷栏同步被调(壳的 advSyncHotbar: render/refresh 任一)');
     assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('吃掉')), '吃货 toast(dev 降噪: TTS 静默 toast 保留)');
-    assert.strictEqual(api.getBlock(46, G + 1, 58), 0, '吃吞点击: 不落放置');
   } finally {
+    ShowroomMode.onHold(false); /* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
     ShowroomMode.hotbar.render = origRender;
     ShowroomMode.hotbar.refresh = origRefresh;
   }
-  ShowroomMode.pEnt().hp = 30; /* 满血 */
-  ShowroomMode.onMouse(2, {x: 46, y: G, z: 58, nx: 0, ny: 1, nz: 0});
-  assert.strictEqual(inv.slots[0].n, 1, '满血不吃不扣(政策口径)');
-  assert.strictEqual(ShowroomMode.pEnt().hp, 30, '满血血量不动');
-  assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('饱')),
-      '满血提示(attempt 被吞, 仍不落放置)');
-  assert.strictEqual(api.getBlock(46, G + 1, 58), 0, '满血 attempt 也不落放置');
 });
 
-test('体验馆: 金苹果 — 半血右键吃回满(full 旗标经 advEatPolicy)+扣 1', () => {
+test('T-H04 体验馆金苹果(D5/D10): heal 10 一次性直回(非旧 full 回满) + 饱腹豁免长按可吃', () => {
   freshEnter();
   const inv = ShowroomMode.getInv();
   inv.slots[0] = api.mkStack('golden_apple', 2);
   ShowroomMode.hotbar.select(0);
-  ShowroomMode.pEnt().hp = 12;
-  ShowroomMode.onMouse(2, {x: 46, y: G, z: 60, nx: 0, ny: 1, nz: 0});
-  assert.strictEqual(ShowroomMode.pEnt().hp, 30, '金苹果回满血(full → maxHp, 无饥饿系统折算)');
-  assert.strictEqual(inv.slots[0].n, 1, '吃掉 1 个');
+  ShowroomMode.pEnt().hp = 12; A.ADV.player.hp = 12;
+  ShowroomMode.onMouse(2, {x: 46, y: G, z: 60, nx: 0, ny: 1, nz: 0}); /* 按下起步 */
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    ShowroomMode.onHold(true);
+    for (let i = 0; i < 33; i++) ShowroomMode.update(0.05); /* 长按满 eatS 完成 */
+    assert.strictEqual(inv.slots[0].n, 1, '满饥饿金苹果照吃(heal 例外 + bypassFull 双豁免)');
+    assert.strictEqual(ShowroomMode.pEnt().hp, 22, 'heal 10 一次性直回: 12+10=22(D5 设计值, 非旧 full 回满 30)');
+    assert.strictEqual(A.ADV.player.hp, 22, 'heal 双账本同写');
+    assert.strictEqual(A.ADV.player.hunger, 20, 'hunger+4 钳 20');
+    assert.ok(Math.abs(A.ADV.player.sat - 14.6) < 1e-9, 'sat=min(5+9.6, 20)=14.6(spec §4.3)');
+  } finally {
+    ShowroomMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
 });
 
 test('体验馆: 雪球投掷 — 右键掷出: 扣 1+弹池出膛+冷却内再掷被拒不扣; 伤害 1 点(命中怪 dmg=1, PO 拍板撤旧零伤害红线)', () => {
@@ -2095,4 +2108,27 @@ test('T-H03 装配守门: 展馆篡改 payload 不加饥饿键(decode 缺省兜�
   for (const k of ['hunger', 'sat', 'exh']) {
     assert.ok(!(k in payload), '篡改 payload 无 ' + k + ' 键(dev 裸直供不走 decode, 老档缺键兜底 20/5/0, spec §6)');
   }
+});
+
+/* ============================================================
+   ============ T-H05 · 体验馆: 零 hungerbar DOM（红阶段锚） ============
+   UI 稿 §3.5(D10): advProfile.hunger === false → 饥饿条「不建、不喂、不留 DOM」。
+   红期 mkHungerBar 全链未施工, 本测红阶段即绿——是绿期守门锚: 绿方在装具桥接
+   mkHungerBar(L309 同位)后, 若探险壳在展馆 profile 下误装配, 本测即红。 */
+
+test('T-H05 体验馆: 零 hungerbar DOM(D10 不建不喂不留 — UI 稿 §3.5; 红阶段即绿锚)', () => {
+  const findBar = (root) => {
+    if (root.classList && root.classList.contains('hungerbar')) return root;
+    for (const c of root.children || []) {
+      const hit = findBar(c);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  freshEnter();
+  assert.strictEqual(findBar(docBody), null, '进馆零饥饿条(饥饿政策关闭 → HUD 整段跳过)');
+  ShowroomMode.update(1.0);
+  assert.strictEqual(findBar(docBody), null, 'update 帧后仍零(不喂)');
+  ShowroomMode.cleanup();
+  assert.strictEqual(findBar(docBody), null, '退场后仍零(不留 DOM, 心条归 T-H05b 与本票无关)');
 });

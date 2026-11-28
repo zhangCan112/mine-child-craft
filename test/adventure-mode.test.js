@@ -453,6 +453,7 @@ globalThis.mkMode = ModeKit.mkMode;
 globalThis.mkMainAct = ModeKit.mkMainAct; /* 智能主动作分派(手持感知): touch 列表顶层即消费 */
 globalThis.mkBubbleBar = ModeKit.mkBubbleBar; /* 溺气泡条(liquid D10): 真件, 假 DOM 惰性渲染 */
 globalThis.mkArmorBar = ModeKit.mkArmorBar; /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
+globalThis.mkHungerBar = ModeKit.mkHungerBar; /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染 */
 globalThis.ModeKit = ModeKit;
 globalThis.setFluidEditSink = () => {}; /* 流体账本缝(liquid D8): world.js 太重——空桩(账本入档断言不涉流体) */
 globalThis.playerAirS = 15; /* 溺气余秒(liquid D9): voxel 真件在 vm, 物理不在 Node 跑——恒满气(气泡条藏) */
@@ -2203,24 +2204,28 @@ test('T-H04 食物链(P4): 长按吃 — 按下起步零消耗(轻点不再立�
   A.ADV.player.hunger = 10; A.ADV.player.sat = 2; /* 非满饥饿(排除饱腹禁食前置) */
   holdOnly('apple', 2);
   spoken.length = 0;
-  const eatS = api.HUNGER.eatS; /* 1.6s=32 刻(research §6); 数值实现期可调, 读表不硬码 */
+  /* eatS=1.6s=32 刻(config HUNGER.eatS, research §6); 数值实现期可调——
+     帧预算按 0.05s×31=1.55s(<eatS 不完成)与 ×33=1.65s(≥eatS 完成)夹逼 */
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0}); /* 按下: 起步进食, 不立即完成 */
   assert.strictEqual(A.advGetInv().slots[0].n, 2, '按下起步: 零消耗(轻点不再立即进食, D9)');
   assert.strictEqual(A.ADV.player.hunger, 10, '起步拍三值不动(进度未满)');
-  AdventureMode.onHold(true); /* 按住(桌面 mousedown 保持/触屏 mkHoldMine 同缝, advMouseHeld 轨道) */
-  for (let i = 0; i < 31; i++) AdventureMode.update(0.05); /* 1.55s < eatS: 未完成 */
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '按住不足 eatS: 零消耗(1.55s<1.6s, research §6)');
-  for (let i = 0; i < 2; i++) AdventureMode.update(0.05); /* 累计 1.65s ≥ eatS: 完成 */
-  assert.strictEqual(A.advGetInv().slots[0].n, 1, '长按满 eatS: 完成, 吃掉 1 个');
-  assert.strictEqual(A.ADV.player.hunger, 14, '苹果 hunger+4(10→14, spec §4.3/research §7 正典)');
-  assert.ok(Math.abs(A.ADV.player.sat - 4.4) < 1e-9, 'sat=min(2+2.4, 14)=4.4(上限规则, spec §4.3)');
-  assert.strictEqual(A.advGetPEnt().hp, 20, '普通食物不再直回 HP(P4: 食物回饥饿, 饥饿回血)');
-  assert.strictEqual(A.ADV.player.hp, 20, 'HP 双账本同不动');
-  assert.strictEqual(A.advMine.down, false, '吃不进挖掘蓄力(吃优先于挖掘蓄力既有事实保留)');
-  assert.ok(spoken.some((s) => String(s).indexOf('咔嚓') >= 0), 'TTS 咀嚼话术沿用(spec §3.6)');
-  assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('吃掉 苹果') &&
-      String(c[1]).includes('饥饿 +4')), 'toast 文案「吃掉 X，饥饿 +N」(spec §3.6 字面)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放——红期残留 advMouseHeld 会污染后续测试(最小复现 [F4+TNT]) */
+    AdventureMode.onHold(true); /* 按住(桌面 mousedown 保持/触屏 mkHoldMine 同缝, advMouseHeld 轨道) */
+    for (let i = 0; i < 31; i++) AdventureMode.update(0.05); /* 1.55s < eatS: 未完成 */
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '按住不足 eatS: 零消耗(1.55s<1.6s, research §6)');
+    for (let i = 0; i < 2; i++) AdventureMode.update(0.05); /* 累计 1.65s ≥ eatS: 完成 */
+    assert.strictEqual(A.advGetInv().slots[0].n, 1, '长按满 eatS: 完成, 吃掉 1 个');
+    assert.strictEqual(A.ADV.player.hunger, 14, '苹果 hunger+4(10→14, spec §4.3/research §7 正典)');
+    assert.ok(Math.abs(A.ADV.player.sat - 4.4) < 1e-9, 'sat=min(2+2.4, 14)=4.4(上限规则, spec §4.3)');
+    assert.strictEqual(A.advGetPEnt().hp, 20, '普通食物不再直回 HP(P4: 食物回饥饿, 饥饿回血)');
+    assert.strictEqual(A.ADV.player.hp, 20, 'HP 双账本同不动');
+    assert.strictEqual(A.advMine.down, false, '吃不进挖掘蓄力(吃优先于挖掘蓄力既有事实保留)');
+    assert.ok(spoken.some((s) => String(s).indexOf('咔嚓') >= 0), 'TTS 咀嚼话术沿用(spec §3.6)');
+    assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('吃掉 苹果') &&
+        String(c[1]).includes('饥饿 +4')), 'toast 文案「吃掉 X，饥饿 +N」(spec §3.6 字面)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -2284,16 +2289,19 @@ test('T-H04 金苹果(D5): heal 10 一次性直回双账本 + 满饥饿例外可
   spoken.length = 0;
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0}); /* 按下起步 */
   assert.strictEqual(A.advGetInv().slots[0].n, 2, '按下零消耗(长按口径, D9)');
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS 完成 */
-  assert.strictEqual(A.advGetInv().slots[0].n, 1, '满饥饿金苹果照吃(heal 食物饱腹例外, research §6/spec §3.6)');
-  assert.strictEqual(A.advGetPEnt().hp, 22, 'heal 10 一次性直回: 12+10=22(D5 设计值, 非旧 full 回满 30)');
-  assert.strictEqual(A.ADV.player.hp, 22, 'heal 双账本同写(hp 惯例)');
-  assert.strictEqual(A.ADV.player.hunger, 20, 'hunger 20+4 钳 20(上限)');
-  assert.ok(Math.abs(A.ADV.player.sat - 9.6) < 1e-9, 'sat=min(0+9.6, 20)=9.6(spec §4.3)');
-  assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('生命 +10')),
-      '金苹果保留「生命 +N」口径(spec §3.6)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS 完成 */
+    assert.strictEqual(A.advGetInv().slots[0].n, 1, '满饥饿金苹果照吃(heal 食物饱腹例外, research §6/spec §3.6)');
+    assert.strictEqual(A.advGetPEnt().hp, 22, 'heal 10 一次性直回: 12+10=22(D5 设计值, 非旧 full 回满 30)');
+    assert.strictEqual(A.ADV.player.hp, 22, 'heal 双账本同写(hp 惯例)');
+    assert.strictEqual(A.ADV.player.hunger, 20, 'hunger 20+4 钳 20(上限)');
+    assert.ok(Math.abs(A.ADV.player.sat - 9.6) < 1e-9, 'sat=min(0+9.6, 20)=9.6(spec §4.3)');
+    assert.ok(calls.some((c) => c[0] === 'toast' && String(c[1]).includes('生命 +10')),
+        '金苹果保留「生命 +N」口径(spec §3.6)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -3866,13 +3874,16 @@ test('F4 熟食链: 炉烧生肉→熟肉(SMELTS 四条, 与矿物同套节律) 
   A.ADV.player.hunger = 10; A.ADV.player.sat = 0;
   holdOnly('cooked_beef', 2);
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0}); /* 按下起步 */
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS 完成 */
-  assert.strictEqual(A.advGetInv().slots[0].n, 1, '吃掉 1 个');
-  assert.strictEqual(A.ADV.player.hunger, 18, '牛排 hunger+8(10→18, spec §4.3 正典「生不如熟」档)');
-  assert.ok(Math.abs(A.ADV.player.sat - 12.8) < 1e-9, 'sat=min(0+12.8, 18)=12.8(好档 0.8 系数, research §7)');
-  assert.strictEqual(A.advGetPEnt().hp, 20, '吃熟肉不再直回 HP(P4: 食物回饥饿, 饥饿回血)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留 advMouseHeld 污染后续测试, 最小复现 [F4+TNT]) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS 完成 */
+    assert.strictEqual(A.advGetInv().slots[0].n, 1, '吃掉 1 个');
+    assert.strictEqual(A.ADV.player.hunger, 18, '牛排 hunger+8(10→18, spec §4.3 正典「生不如熟」档)');
+    assert.ok(Math.abs(A.ADV.player.sat - 12.8) < 1e-9, 'sat=min(0+12.8, 18)=12.8(好档 0.8 系数, research §7)');
+    assert.strictEqual(A.advGetPEnt().hp, 20, '吃熟肉不再直回 HP(P4: 食物回饥饿, 饥饿回血)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
 });
 
 /* ============ 昼夜 D5 夜怪壳层(mc-daylight-torch §6.2) ============ */
@@ -7506,10 +7517,13 @@ test('T-G04 滑翔中动作暂停: 挖/攻/吃/放四类无效(不触发不消�
   listResult = []; /* 诊断 patch(T-H04): 进食段跑 update 帧, 清攻击腿怪清单防 AI 扰动 */
   AdventureMode.hotbar.select(0); /* 诊断 patch: 切回苹果(吃断言的手持前置, 原稿依赖滑翔段残留) */
   AdventureMode.onMouse(2, null); /* 按下起步(轻点不再立即进食, D9) */
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 长按满 eatS 完成 */
-  AdventureMode.onHold(false);
-  assert.strictEqual(api.count(inv, 'apple'), apples0 - 1, '落地后吃恢复: 长按完成扣件(吃闸只拦滑翔期)');
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 长按满 eatS 完成 */
+    assert.strictEqual(api.count(inv, 'apple'), apples0 - 1, '落地后吃恢复: 长按完成扣件(吃闸只拦滑翔期)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -9047,10 +9061,13 @@ test('T-H04 两路同口径: 右键/触屏按住同吃(D9 统一按住) — 右�
   /* 右键路(桌面右键与触屏轻点同路由): 按下起步 */
   AdventureMode.onMouse(2, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
   assert.strictEqual(A.advGetInv().slots[0].n, 2, '右键按下: 零消耗(起步)');
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS */
-  assert.strictEqual(A.advGetInv().slots[0].n, 1, '右键按住满 eatS: 完成(桌面左/右键两路, spec §3.6)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS */
+    assert.strictEqual(A.advGetInv().slots[0].n, 1, '右键按住满 eatS: 完成(桌面左/右键两路, spec §3.6)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   /* 触屏轻点=按下即松(onHold 不来 true): 起步后零按住推进 → 取消(D9 钉死) */
   AdventureMode.onMouse(2, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
   for (let i = 0; i < 40; i++) AdventureMode.update(0.05); /* 2s 拍窗: 轻点零推进 */
@@ -9062,50 +9079,53 @@ test('T-H04 取消四面: 松开/换槽/开面板/死亡 → 零消耗; 取消�
   mem.clear();
   freshInit();
   A.ADV.player.hunger = 10; A.ADV.player.sat = 2;
-  /* 松开取消 */
-  holdOnly('bread', 2);
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 16; i++) AdventureMode.update(0.05); /* 0.8s */
-  AdventureMode.onHold(false); /* 松开 */
-  for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '松开取消: 零消耗(spec §3.6)');
-  /* 进度不接力: 重按 0.8s 不完成(若接力 0.8+0.8=1.6 会假完成) */
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '取消后进度不接力: 重按 0.8s 不完成');
-  for (let i = 0; i < 17; i++) AdventureMode.update(0.05); /* 重起累计满 1.65s */
-  assert.strictEqual(A.advGetInv().slots[0].n, 1, '重按满 eatS 完成(取消=从头计)');
-  AdventureMode.onHold(false);
-  /* 换槽取消 */
-  holdOnly('bread', 2);
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
-  AdventureMode.hotbar.select(1); /* 换槽 */
-  for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '换槽取消: 零消耗(spec §3.6)');
-  /* 开面板取消 */
-  AdventureMode.hotbar.select(0);
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
-  AdventureMode.onKey('Tab'); /* 开背包面板 */
-  for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '开面板取消: 零消耗(spec §3.6)');
-  AdventureMode.onKey('Tab'); /* 收面板还原 */
-  /* 死亡取消 */
-  holdOnly('bread', 2);
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
-  const savedNext = nextHit;
-  nextHit = {hp: 0, dead: true, freshDead: true};
-  A.advHitPlayer(999, 1, 0, 0); /* 致死 → advPlayerDied(home 缺省路径) */
-  nextHit = savedNext;
-  assert.strictEqual(A.advGetInv().slots[0].n, 2, '死亡取消: 零消耗(spec §3.6 取消条件含死亡)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 任一断言失败也必释放按住轨道(红期残留污染后续测试) */
+    /* 松开取消 */
+    holdOnly('bread', 2);
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05); /* 0.8s */
+    AdventureMode.onHold(false); /* 松开 */
+    for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '松开取消: 零消耗(spec §3.6)');
+    /* 进度不接力: 重按 0.8s 不完成(若接力 0.8+0.8=1.6 会假完成) */
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '取消后进度不接力: 重按 0.8s 不完成');
+    for (let i = 0; i < 17; i++) AdventureMode.update(0.05); /* 重起累计满 1.65s */
+    assert.strictEqual(A.advGetInv().slots[0].n, 1, '重按满 eatS 完成(取消=从头计)');
+    AdventureMode.onHold(false);
+    /* 换槽取消 */
+    holdOnly('bread', 2);
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
+    AdventureMode.hotbar.select(1); /* 换槽 */
+    for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '换槽取消: 零消耗(spec §3.6)');
+    /* 开面板取消 */
+    AdventureMode.hotbar.select(0);
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
+    AdventureMode.onKey('Tab'); /* 开背包面板 */
+    for (let i = 0; i < 20; i++) AdventureMode.update(0.05);
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '开面板取消: 零消耗(spec §3.6)');
+    AdventureMode.onKey('Tab'); /* 收面板还原 */
+    /* 死亡取消 */
+    holdOnly('bread', 2);
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05);
+    const savedNext = nextHit;
+    nextHit = {hp: 0, dead: true, freshDead: true};
+    A.advHitPlayer(999, 1, 0, 0); /* 致死 → advPlayerDied(home 缺省路径) */
+    nextHit = savedNext;
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '死亡取消: 零消耗(spec §3.6 取消条件含死亡)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 每腿自释之外, 断言失败兜底必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -9134,9 +9154,9 @@ test('T-H04 腐肉 sick(D6): 掷骰两分支 — 命中一次性 exh+3.0, 未命
         '命中(0<0.8): 一次性 exh+3.0(HUNGER.sickExh, D6 折算: 正典 80% 概率 Hunger I 全程 3.0)');
     assert.strictEqual(A.ADV.player.hunger, 18, '第二件: hunger 14+4=18');
   } finally {
+    AdventureMode.onHold(false); /* 追票(卫生自修): 按住轨道断言失败也必释放(与 Math.random 还原同兜底) */
     Math.random = realRandom;
   }
-  AdventureMode.onHold(false);
   AdventureMode.cleanup();
 });
 
@@ -9148,13 +9168,17 @@ test('T-H04 进食中疾跑暂停(D9/spec §3.5): 同一政策函数判定 — �
   assert.strictEqual(hungerSeam.policy(), true, '前置: hunger 15 ≥7 可疾跑(research §5)');
   holdOnly('bread', 2);
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  AdventureMode.update(0.05);
-  assert.strictEqual(hungerSeam.policy(), false,
-      '进食中疾跑暂停(政策体 = canSprint && !eating, MC 1.14.2+ 口径, spec §3.5/D9)');
-  AdventureMode.onHold(false); /* 松开取消 */
-  AdventureMode.update(0.05);
-  assert.strictEqual(hungerSeam.policy(), true, '取消后恢复(hunger 15 ≥7)');
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    AdventureMode.update(0.05);
+    assert.strictEqual(hungerSeam.policy(), false,
+        '进食中疾跑暂停(政策体 = canSprint && !eating, MC 1.14.2+ 口径, spec §3.5/D9)');
+    AdventureMode.onHold(false); /* 松开取消 */
+    AdventureMode.update(0.05);
+    assert.strictEqual(hungerSeam.policy(), true, '取消后恢复(hunger 15 ≥7)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 断言失败兜底必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -9164,13 +9188,16 @@ test('T-H04 音效接线: 进食中每口 eat_bite + 完成 eat_done — 登记�
   A.ADV.player.hunger = 10; A.ADV.player.sat = 2;
   holdOnly('bread', 2);
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s 完成 */
-  assert.ok(calls.filter((c) => c[0] === 'sfx' && c[1] === 'eat_bite').length >= 1,
-      '进食中至少一口 eat_bite(每口节拍 ~0.4s 设计值, 数值可调不钉死)');
-  assert.strictEqual(calls.filter((c) => c[0] === 'sfx' && c[1] === 'eat_done').length, 1,
-      '完成恰一次 eat_done(spec §3.6 两枚新 SFX kind)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s 完成 */
+    assert.ok(calls.filter((c) => c[0] === 'sfx' && c[1] === 'eat_bite').length >= 1,
+        '进食中至少一口 eat_bite(每口节拍 ~0.4s 设计值, 数值可调不钉死)');
+    assert.strictEqual(calls.filter((c) => c[0] === 'sfx' && c[1] === 'eat_done').length, 1,
+        '完成恰一次 eat_done(spec §3.6 两枚新 SFX kind)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -9183,26 +9210,29 @@ test('T-H04 视觉事件缝 advOnEatVisual: 完成恰发一次(T-H05 pop 消费)
   holdOnly('bread', 2);
   const seen = [];
   A.advOnEatVisual((ev) => seen.push(ev));
-  /* 饱腹拒: 恒算 attempt 不进蓄力, 零事件 */
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
-  assert.strictEqual(seen.length, 0, '饱腹拒吃零事件(ui-hud-spec §5.4: 拒吃不 pop)');
-  /* 松手取消: 零事件 */
-  A.ADV.player.hunger = 10;
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 10; i++) AdventureMode.update(0.05);
-  AdventureMode.onHold(false);
-  for (let i = 0; i < 5; i++) AdventureMode.update(0.05);
-  assert.strictEqual(seen.length, 0, '松手取消零事件(ui-hud-spec §5.4: 取消零观感)');
-  /* 完成: 恰一次(时机=完成结算分支) */
-  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
-  assert.strictEqual(seen.length, 1,
-      '完成结算恰发一次(ui-hud-spec U3: 调用点在完成结算=T-H04 领地, T-H05 只消费)');
-  AdventureMode.onHold(false);
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    /* 饱腹拒: 恒算 attempt 不进蓄力, 零事件 */
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
+    assert.strictEqual(seen.length, 0, '饱腹拒吃零事件(ui-hud-spec §5.4: 拒吃不 pop)');
+    /* 松手取消: 零事件 */
+    A.ADV.player.hunger = 10;
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 10; i++) AdventureMode.update(0.05);
+    AdventureMode.onHold(false);
+    for (let i = 0; i < 5; i++) AdventureMode.update(0.05);
+    assert.strictEqual(seen.length, 0, '松手取消零事件(ui-hud-spec §5.4: 取消零观感)');
+    /* 完成: 恰一次(时机=完成结算分支) */
+    AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
+    assert.strictEqual(seen.length, 1,
+        '完成结算恰发一次(ui-hud-spec U3: 调用点在完成结算=T-H04 领地, T-H05 只消费)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 每腿自释之外, 断言失败兜底必到 */
+  }
   AdventureMode.cleanup();
 });
 
@@ -9213,9 +9243,13 @@ test('T-H04 存档联动: 进食后三值经存档往返不丢(T-H03 四点 × �
   A.ADV.player.hunger = 10; A.ADV.player.sat = 2;
   holdOnly('bread', 1);
   AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
-  AdventureMode.onHold(true);
-  for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
-  assert.strictEqual(A.ADV.player.hunger, 15, '前置: 进食入账 10+5(面包 food 5, spec §4.3)');
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05);
+    assert.strictEqual(A.ADV.player.hunger, 15, '前置: 进食入账 10+5(面包 food 5, spec §4.3)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 完成/中断/断言失败三路必到 */
+  }
   AdventureMode.cleanup(); /* flush(现行落盘时机零新增) */
   freshInit();
   assert.strictEqual(A.ADV.player.hunger, 15, '进食后 hunger 往返原样(payload/encode/decode/init 全链)');
