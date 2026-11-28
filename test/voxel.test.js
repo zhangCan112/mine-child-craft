@@ -457,8 +457,10 @@ test('C6-3 走下砖沿(S1t, 红): 站下半砖 x=12..14 向东走, 一段自由
   assert.strictEqual(v.pos.y, 11, '终脚高 11.0(走下自然落 0.5), 实测 ' + v.pos.y);
   assert.strictEqual(r.airSegs, 1, '离地段数 1(无下坡吸附), 实测 ' + r.airSegs);
   assert.strictEqual(r.jumpFrames, 0, '自动跳帧 0');
-  /* 重跑专捕 land 事件读数 */
+  /* 重跑专捕 land 事件读数(§12.0 标准世界须铺地板——空世界永不触地,
+     land 无来源, 红方裁决补丁) */
   const v2 = loadVoxel();
+  I1H.baseGround(v2);
   for (const x of [12, 13, 14]) {
     v2.setBlockRaw(x, 11, 20, 83);
     v2.setBlockRaw(x, 11, 21, 83);
@@ -516,6 +518,7 @@ test('C6-4 檐下起跳(P-S7): 盒底在格底 y=14 跳顶恰 12.2(守); 上半�
   /* 守: 檐下走过(y=14 三种件; y=13 上半砖)离地 0 帧、单帧 |Δy|=0 */
   const walkUnder = (id, ly) => {
     const v = loadVoxel();
+    I1H.baseGround(v); /* §12.0 标准世界地板(红方裁决补丁: 空世界 onGround 无来源) */
     v.setBlockRaw(13, ly, 20, id);
     v.pos.set(10, 11, 20.5);
     v.vel.set(0, 0, 0);
