@@ -415,10 +415,11 @@ test('造型档案: 玩家翼骨甲案 — wingL/wingR 语义翼槽·官方 pivo
   }
 });
 
-test('造型档案: 玩家翼贴图 — 五色同源色族·金辐条/膜主/暗折线俱现·翼尖金粒·方形 64/128 档', () => {
+test('造型档案: 玩家翼贴图 — 五色同源色族·金辐条/膜主/暗折线俱现·翼尖金粒·方形存量档(64/128/256)', () => {
   const tex = MobLookKit.textureBuffer('player');
-  assert.ok(tex.w === tex.h && (tex.w === 64 || tex.w === 128),
-      '翼区落既有方形画布留白带(64×64 优先; 放不下升 128 档, 五档先例; §6.1)');
+  assert.ok(tex.w === tex.h && (tex.w === 64 || tex.w === 128 || tex.w === 256),
+      '翼区落既有方形画布留白带(64×64 优先; 放不下升 128 档, 五档先例; §6.1;' +
+      ' T-W10 SK-2 密度 ×2 升 256 档, 翼区 A4 同密度重排)');
   const R = MobLookKit.regions('player');
   const wingParts = Object.keys(R).filter((k) => k.startsWith('wing'));
   assert.ok(wingParts.length >= 2, '翼骨六面区应入 regions(wingL/wingR 系)');
