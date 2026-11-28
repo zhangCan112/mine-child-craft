@@ -519,6 +519,26 @@ const HEART_ART = [
   '................',
 ];
 
+/* 心条半格(A 案伴生 T-H05b, ui-hud-spec §4.5): HEART_ART 第 8 列竖切——左半原色, 右半熄影 */
+const HEART_HALF_ART = [
+  '................',
+  '................',
+  '................',
+  '..RRRR..rrrr....',
+  '.RWRRRRRrrrre...',
+  '.RRRRRRRrrrre...',
+  '.RRRRRRRrrree...',
+  '..RRRRRRrrre....',
+  '...RRRRRrre.....',
+  '....RRRRee......',
+  '.....RRD........',
+  '......R.........',
+  '................',
+  '................',
+  '................',
+  '................',
+];
+
 /* ---------- 脑(专注训练营卡 — 粉色脑回沟) ---------- */
 const BRAIN_ART = [
   '................',
@@ -882,6 +902,11 @@ const BTN_PIX = {
   trash: {art: TRASH_ART, map: {K: '#a3a8b0', k: '#3d434c'}}, /* 面板「丢弃」头钮(金属灰, 灯笼骨架同调) */
   autofill: {art: AUTOFILL_ART, map: {...BTN_GLYPH, d: '#3a4149'}},
   heart: {art: HEART_ART, map: {R: '#ff1313', W: '#ffc8c8', D: '#bb1313'}},
+  heart_half: {art: HEART_HALF_ART, map: {
+    R: '#ff1313', W: '#ffc8c8', D: '#bb1313',
+    r: 'rgba(255,19,19,0.18)', e: 'rgba(187,19,19,0.18)',
+  }}, /* 心条半格(T-H05b, ui-hud-spec §4.5): 基色与 BTN_PIX.heart 逐字同源防漂移;
+    满心零新画(btnIcon('heart') 委托不占本表), 熄=满图+.off 零第三张 */
   bubble: {art: BUBBLE_ART, map: {o: '#5f9ee8', W: '#e8f4ff'}}, /* 溺气泡(MC 氧气泡语义, liquid D10) */
   hunger_half: {art: HUNGER_HALF_ART, map: {
     m: '#d8a050', l: '#e8c078', d: '#a87830', w: '#ece4d4', b: '#d8ccb8',

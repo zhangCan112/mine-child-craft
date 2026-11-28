@@ -500,6 +500,7 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   globalThis.mkBubbleBar = ModeKitC.mkBubbleBar;
   globalThis.mkArmorBar = ModeKitC.mkArmorBar; /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
   globalThis.mkHungerBar = ModeKitC.mkHungerBar; /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染(绿方装具补桥, 断言零改动) */
+  globalThis.mkHeartsBar = ModeKitC.mkHeartsBar; /* 心条(T-H05b): 真件, 假 DOM 惰性渲染(绿方装具补桥, 断言零改动) */
   globalThis.ModeKit = ModeKitC;
   ModeKitC.spawn = (x, y, z, o) => {/* 镜像真 kitSpawn 写 pos/yaw */
     callsC.push(['spawn', x, y, z, o]);

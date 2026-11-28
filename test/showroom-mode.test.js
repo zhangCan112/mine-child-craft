@@ -309,6 +309,8 @@ globalThis.mkMainAct = ModeKit.mkMainAct; /* 智能主动作分派(adventure tou
 globalThis.mkBubbleBar = ModeKit.mkBubbleBar; /* 溺气泡条: 真件, 假 DOM 惰性渲染 */
 globalThis.mkHungerBar = ModeKit.mkHungerBar; /* 饥饿条(T-H05): 真件(体验馆锚测守门面——
     误装配即红, D10 不建不喂不留); 展馆壳零引用, 桥接只为装具完备 */
+globalThis.mkHeartsBar = ModeKit.mkHeartsBar; /* 心条(T-H05b): 真件(展馆照常装配——
+    心条与饥饿无关不随政策跳, UI 稿 §3.5; 红期缺席=undefined, 锚测断言红) */
 globalThis.ModeKit = ModeKit;
 ModeKit.spawn = (x, y, z, o) => {
   calls.push(['spawn', x, y, z, o]);
@@ -365,6 +367,7 @@ Object.assign(eng, {
   ModeKit, mkMode: globalThis.mkMode, mkMainAct: globalThis.mkMainAct,
   mkBubbleBar: globalThis.mkBubbleBar, mkArmorBar: ModeKit.mkArmorBar, /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
   mkHungerBar: ModeKit.mkHungerBar, /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染(体验馆壳零引用不装配) */
+  mkHeartsBar: ModeKit.mkHeartsBar, /* 心条(T-H05b): 真件, 假 DOM 惰性渲染(体验馆心条照常装配, UI 稿 §3.5) */
   FurnaceKit: globalThis.FurnaceKit,
   CampfireKit: globalThis.CampfireKit, /* 篝火账 kit(eng 面: adventure.js 顶层构造 ledger, 加载序在其前) */
   CampfireFxCore: globalThis.CampfireFxCore, /* 篝火特效核心(eng 面, T-C9 同款惯例) */
@@ -2131,4 +2134,31 @@ test('T-H05 体验馆: 零 hungerbar DOM(D10 不建不喂不留 — UI 稿 §3.5
   assert.strictEqual(findBar(docBody), null, 'update 帧后仍零(不喂)');
   ShowroomMode.cleanup();
   assert.strictEqual(findBar(docBody), null, '退场后仍零(不留 DOM, 心条归 T-H05b 与本票无关)');
+});
+
+/* ============================================================
+   ============ T-H05b · 体验馆: 心条照常装配 + 零 hungerbar 保持（红阶段锚） ============
+   UI 稿 §3.5/§8: 心条与饥饿无关——hunger 政策关(D10)只跳饥饿条, 心条照常装配
+   (行内只剩心条=左对齐, 构图反转登记 §9.1-7); T-H05 锚「零 hungerbar DOM」
+   在本票后仍须保持(本票不得破坏前票锚)。红期心条全链未施工 → healthbar
+   缺席 = 干净断言红; 零 hungerbar 三腿红阶段即绿。 */
+
+test('T-H05b 体验馆: 心条照常装配(不随 hunger 政策跳) + 零 hungerbar 保持(T-H05 锚二, UI 稿 §3.5/§8)', () => {
+  const find = (root, cls) => {
+    if (root.classList && root.classList.contains(cls)) return root;
+    for (const c of root.children || []) {
+      const hit = find(c, cls);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  freshEnter();
+  assert.ok(find(docBody, 'healthbar'), '进馆心条在位(心条与饥饿无关照常装配; 红期缺席=干净断言红)');
+  assert.strictEqual(find(docBody, 'hungerbar'), null, '进馆仍零饥饿条(T-H05 D10 锚保持, 本票不得破坏)');
+  ShowroomMode.update(1.0);
+  assert.ok(find(docBody, 'healthbar'), 'update 帧后心条仍在(照常喂)');
+  assert.strictEqual(find(docBody, 'hungerbar'), null, 'update 帧后仍零饥饿条(不喂)');
+  ShowroomMode.cleanup();
+  assert.strictEqual(find(docBody, 'healthbar'), null, '退场后心条不留 DOM(模式壳清场同款生命周期)');
+  assert.strictEqual(find(docBody, 'hungerbar'), null, '退场后仍零饥饿条(不留 DOM)');
 });

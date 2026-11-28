@@ -153,7 +153,7 @@ body.adv-dim-town.town-dialog-open .bubblebar {
 .bubblebar {
   position: fixed;
   left: 50%;
-  bottom: 96px;
+  bottom: 124px; /* 让行(T-H05b, ui-hud-spec §3.4): 原 96px 行让给心/饥饿镜像行, 上移一档 */
   transform: translateX(-50%);
   display: flex;
   gap: 3px;
@@ -266,6 +266,76 @@ body.adv-dim-town.town-dialog-open .bubblebar {
 
 .hungerbar.lowcore.pop {
   animation-duration: 0.18s;
+}
+
+.pairbar {
+  /* 心/饥饿镜像行(T-H05b, .scratch/hunger/ui-hud-spec.md §3.1/§3.2): 快捷栏上方
+     MC 正典构图(心左/鸡腿右 space-between 两端对齐); 容器宽=快捷栏外宽
+     (9×54+8×6+2×6=546px), 模式装配层拼装挂 doc.body; 纯显示件: 不抢触屏摇杆/跳跃热区 */
+  position: fixed;
+  bottom: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(546px, 94vw);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 16; /* 与快捷栏同层(hotbar 16), 高于触控层(14) */
+  pointer-events: none;
+}
+
+.healthbar {
+  /* 心形生命条(T-H05b, UI 稿 §3.1/§7.1): 十五心 img 由 mkHeartsBar 建; 根类
+     只管形与动效, 镜像行定位在 .pairbar(同 .hungerbar 分工口径) */
+  display: flex;
+  gap: 3px;
+  pointer-events: none; /* 纯显示件: 不抢触屏摇杆/跳跃热区(UI 稿 §3.1) */
+}
+
+.healthbar img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated; /* iconOf 家族口径(UI 稿 §3.2) */
+}
+
+.healthbar img.off {
+  opacity: 0.18; /* 熄灭非消失——气泡条 .off 同语言, 余量刻度可读(UI 稿 §4.5) */
+}
+
+.healthbar.hp-low {
+  /* 低血剧烈抖动(research §8.1 ≤4HP「violently」+ 派单增补, PO 裁定背书):
+     整条 ±1px 平移——家族语言同 hunger-jitter, 儿童预算内(UI 稿 §5 幅度 ≤1px) */
+  animation: heart-shake 0.5s linear infinite;
+}
+
+@keyframes heart-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-1px);
+  }
+
+  75% {
+    transform: translateX(1px);
+  }
+}
+
+.healthbar.lowcore.hp-low {
+  /* 低核档降档(UI 稿 §6, T-H05 同口径): 周期×2 — 形不变只降频(根类 lowcore 挂点) */
+  animation-duration: 1s;
+}
+
+body.adv-dim-town .pairbar {
+  /* 镜像行镇内安静档(UI 稿 §3.5): 心/饥饿行镇内照常运作, 档位口径=气泡条同族(D17) */
+  opacity: 0.35;
+  transition: opacity 0.18s ease-out;
+}
+
+body.adv-dim-town.town-dialog-open .pairbar {
+  opacity: 0;
 }
 
 .slot {

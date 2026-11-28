@@ -46,6 +46,9 @@
               iconOf/半 hunger_half 工坊键/熄=满图+.off) + sat-empty 抖动/
               hunger-low 脉冲/pop 弹跳/lowcore 降档——恒显 D17, 签名节流
               同档零重画) ·
+              mkHeartsBar(心形生命条, T-H05b: 十五心像素条三态(满/熄委托
+              heart/半 heart_half 工坊键)+hp-low 低血抖动/lowcore 降档——
+              hpCeil 签名节流, 满心靠左·空位右端先空(饥饿条镜像排空)) ·
               kitHintShow(气泡视觉段, 篝火 T-C3 评审 SPEC-1: 非槽位触发的
               物品认知气泡独立消费面——双行 markup+3.2s 淡出档单源在此,
               TTS 不含, kitHint=本段+SpeechKit)
@@ -1656,6 +1659,78 @@ function mkHungerBar(opts) {
   };
 }
 
+/* ---------- mkHeartsBar: 心形生命条(T-H05b, ui-hud-spec §3.1/§4.5/§7.1) ----------
+   HUD 常驻十五心像素条(maxHp=30 源码探明 adventure.js:108, 每心 2HP 整除无余数),
+   恒显不藏条: 满心/熄灭委托 btnIcon('heart') 零二画(HEART_ART 源画现成), 半心
+   btnIcon('heart_half')(按钮像素图标工坊新键), 熄=满图+.off 零第三张; hp →
+   hpCeil=Math.ceil(hp)(research §8.1: 生命按 1HP 向上取整), full=floor(hpCeil/2)
+   满心靠左堆积 · 半心居满心右侧 · 空位右端先空——恰为 mkHungerBar「左端先空」
+   的镜像反转(MC 正典: 生命条居快捷栏左上方, 排空朝右)。状态面: hpCeil≤4 根类
+   hp-low(research §8.1「≤4HP violently」剧烈抖动, CSS heart-shake; hpCeil 即
+   签名同源, 喂点每帧重判零自有计时器) · lowcore 根类降档挂点(降频不降形, 模式
+   层从 IS_LOWCORE_TOUCH 注入)。签名节流(hpCeil, mkHungerBar 先例): 同档连喂
+   零 DOM 写, 每帧喂点零成本。零文字红线: img+空 alt(装饰性图标无读数文本)。
+   opts:
+     doc/mount   文档与容器注入(Node 单测假 doc 先例; 缺省 document/doc.body)
+     lowcore     低核降档根类(true 时构造即挂, CSS 覆盖段挂点)
+   吐出 {update(hp, maxHp) · dispose() · root}——无 pop(进食弹跳是饥饿条语义)。
+   工坊依赖调用期 typeof 防御式解析(button-icons 加载序在本文件之后,
+   mkHungerBar 同款)——缺位零炸回落键名, 骨架照常成立。 */
+function mkHeartsBar(opts) {
+  const o = opts || {};
+  const doc = o.doc || document;
+  const mount = o.mount || doc.body;
+  const CELLS = 15; /* 十五心: maxHp=30 / 每心 2HP(UI 稿 §9.1-1), 格数定形不随喂值变 */
+  const root = doc.createElement('div');
+  root.className = 'healthbar';
+  if (o.lowcore) root.classList.add('lowcore'); /* 低核降档挂点(UI 稿 §6, 构造即定) */
+  const cells = [];
+  for (let i = 0; i < CELLS; i++) {
+    const c = doc.createElement('img'); /* img 单元格(UI 稿 §3.1: img+空 alt+pixelated) */
+    c.className = 'heart-cell';
+    c.setAttribute('alt', ''); /* 装饰性图标: 零文字红线 */
+    root.appendChild(c);
+    cells.push(c);
+  }
+  mount.appendChild(root);
+  let sig = ''; /* 签名节流(hpCeil 即签名, mkHungerBar 先例): 同档连喂零 DOM 写 */
+  function draw(hpc) {
+    /* 调用期经全局名解析(mkHungerBar 同款防御式): 工坊缺位回落键名不静默丢 */
+    const fullUrl = (typeof btnIcon === 'function') ? btnIcon('heart') : 'heart';
+    const halfUrl = (typeof btnIcon === 'function') ? btnIcon('heart_half') : 'heart_half';
+    const full = Math.min(CELLS, Math.floor(hpc / 2)); /* 每心 2HP: 满心数(钳 15 格) */
+    const half = full >= CELLS ? 0 : hpc % 2; /* 满条溢出无半位 */
+    for (let i = 0; i < CELLS; i++) {
+      const c = cells[i];
+      /* 排空方向(research §8.1): 满心靠左堆积 · 半心贴满心右端 · 余格右端先空 */
+      if (i < full) {
+        c.classList.toggle('off', false);
+        c.setAttribute('src', fullUrl);
+      } else if (half && i === full) {/* 半心居满心右侧(处排空端·朝屏幕中线) */
+        c.classList.toggle('off', false);
+        c.setAttribute('src', halfUrl);
+      } else {/* 熄灭非消失: 满图+.off, 余量刻度可读(UI 稿 §4.5) */
+        c.classList.toggle('off', true);
+        c.setAttribute('src', fullUrl);
+      }
+    }
+    root.classList.toggle('hp-low', hpc <= 4); /* ≤4HP 剧烈抖动(research §8.1, 边界含) */
+  }
+  return {
+    update(hp, maxHp) {
+      const cap = (maxHp === undefined) ? CELLS * 2 : maxHp; /* 喂点恒双参; 缺省容错=maxHp 30 */
+      const hpc = Math.max(0, Math.min(Math.ceil(hp || 0), cap)); /* 1HP 向上取整; 负值钳 0 · 不超 maxHp */
+      if (String(hpc) === sig) return; /* 同签名零 DOM 写(每帧喂点零成本, 跨整半档才重画) */
+      sig = String(hpc);
+      draw(hpc);
+    },
+    dispose() {
+      if (root.parentNode) root.parentNode.removeChild(root);
+    },
+    root, /* 挂载/子树断言出口(mode-kit 面板件同惯例) */
+  };
+}
+
 /* ---------- mkMobPicker: 选怪按钮组(评审候选 6, 三处誊写收编) ----------
    「Mobs.face(k) 头像 img + 名字 + families() 谱系分组簇(组头+组员) +
    data-type + active 高亮」的按钮制造术在竞技场双队面板(.mob-btns)/
@@ -1820,6 +1895,6 @@ function mkMode(cfg) {
 
 const ModeKit = {mkMode, mkHotbar, mkMainAct, mkHeldSync, editHit, mkHoldMine,
   mkMobPicker, mkCraftPanel,
-  mkFurnacePanel, mkChestPanel, mkBubbleBar, mkArmorBar, mkHungerBar, sortInv,
+  mkFurnacePanel, mkChestPanel, mkBubbleBar, mkArmorBar, mkHungerBar, mkHeartsBar, sortInv,
   spawn: kitSpawn, lookName, confirmBtn, kitHintShow};
 if (typeof module !== 'undefined' && module.exports) module.exports = ModeKit;

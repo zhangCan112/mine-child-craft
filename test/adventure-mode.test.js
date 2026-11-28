@@ -454,6 +454,7 @@ globalThis.mkMainAct = ModeKit.mkMainAct; /* 智能主动作分派(手持感知)
 globalThis.mkBubbleBar = ModeKit.mkBubbleBar; /* 溺气泡条(liquid D10): 真件, 假 DOM 惰性渲染 */
 globalThis.mkArmorBar = ModeKit.mkArmorBar; /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
 globalThis.mkHungerBar = ModeKit.mkHungerBar; /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染 */
+globalThis.mkHeartsBar = ModeKit.mkHeartsBar; /* 心条(T-H05b): 真件, 假 DOM 惰性渲染(红期缺席=断言红; 绿方落 mode-kit 自动接通) */
 globalThis.ModeKit = ModeKit;
 globalThis.setFluidEditSink = () => {}; /* 流体账本缝(liquid D8): world.js 太重——空桩(账本入档断言不涉流体) */
 globalThis.playerAirS = 15; /* 溺气余秒(liquid D9): voxel 真件在 vm, 物理不在 Node 跑——恒满气(气泡条藏) */
@@ -9273,4 +9274,114 @@ test('T-H04 补票(T-H03 遗留破坏采样漏挂): 蓄力链整链破坏也入�
   assert.ok(Math.abs(A.ADV.player.exh - 0.005) < 1e-12,
       '破坏发生后耗竭有进账(0.005/格, spec §4.2/D8; 挂缝归绿方——PlaceKit 级 sink 或 adv 包装收拢, 行为面钉死)');
   AdventureMode.cleanup();
+});
+
+/* ============================================================
+   ============ T-H05b · HUD 心形生命条: 探险接线（红阶段） ============
+   票面: scrum-master 派单 T-H05b(PO 裁定 A 案成对改造) · 视觉权威:
+   ui-hud-spec §3.1(pairbar 镜像行: 心条组左+饥饿条组右, 模式装配层拼容器挂
+   doc.body) · §7.2(装配/喂点/收口/❤️ 行移除两处) · 正典 research §8.1。
+   红期 adventure.js 未接线 → docBody 无 pairbar/healthbar = 干净断言红; 绿方须:
+   ① mode-kit 出 mkHeartsBar(§7.1) ② adventure init 拼 pairbar 容器挂 doc.body,
+   mkHeartsBar/mkHungerBar 双双 mount 进容器(心左/鸡腿右镜像序)/cleanup 收/
+   update 喂(每帧喂点先例邻位, advGetPEnt().hp + ADV.player.maxHp——HP 双账本
+   同写惯例) ③ advHudLines 移除 ❤️ 行两处(L5647 下界分支/L5657 主世界分支;
+   行号=本票红方 HEAD 实测) ④ 装具桥接已由本票补(globalThis.mkHeartsBar)。
+   DOM 检索走假 DOM 子树遍历(findClass, mkEl 工厂仍唯一来源 helpers/fake-dom)。 */
+const heartSrcOfA = (c) => String(c.getAttribute('src') || c.src || '');
+function heartCellStateA(c) {/* 满/半/熄三态互斥判读(mode-kit.test T-H05b 段同口径;
+   判读序先 off 后 heart_half——'heart' 是 'heart_half' 前缀) */
+  if (c.classList.contains('off')) return 'x';
+  return heartSrcOfA(c).indexOf('heart_half') >= 0 ? 'h' : 'f';
+}
+
+test('T-H05b 接线: init 装配镜像行 — pairbar 挂 doc.body · 心左(第一)/鸡腿右(第二)镜像序 · 初值 15 满心 · hp 变化驱动 update', () => {
+  mem.clear();
+  hungerSeam.meters = {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0}; /* 米表清零防跨测泄漏 */
+  freshInit();
+  const pair = findClass(docBody, 'pairbar');
+  assert.ok(pair, '镜像行容器 pairbar 出现(UI 稿 §3.1 模式装配层拼装; 红期缺席即红)');
+  assert.strictEqual(pair.parentNode, docBody, 'pairbar 挂 doc.body(advBubbles 同款挂法)');
+  const kids = pair.children;
+  const heartFirst = kids.length >= 2 && kids[0].classList.contains('healthbar');
+  const hungerSecond = kids.length >= 2 && kids[1].classList.contains('hungerbar');
+  assert.ok(heartFirst && hungerSecond,
+      '镜像序: 心条组第一子件(左)·饥饿条组第二子件(右)——MC 正典构图 space-between 两端对齐(research §8.1)');
+  const hearts = pair.children[0];
+  const cells = () => hearts.children.filter((c) => c.classList.contains('heart-cell'));
+  assert.strictEqual(cells().length, 15, '十五心条(maxHp=30, 每心 2HP)');
+  /* 图标桩换可辨图源(装具常置 btnIcon 桩不辨满/半; 退出还原) */
+  const saveB = globalThis.btnIcon;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    assert.strictEqual(cells().map(heartCellStateA).join(''), 'fffffffffffffff', '初值满血 30 → 15 满');
+    A.advGetPEnt().hp = 7; A.ADV.player.hp = 7; /* HP 双账本同写惯例(死亡政策口径) */
+    AdventureMode.update(0.05);
+    assert.strictEqual(cells().map(heartCellStateA).join(''), 'fffhxxxxxxxxxxx',
+        '喂点活: hp 7 → 3 满+1 半+11 空(模式每帧喂 update(hp, maxHp), UI 稿 §7.2 喂点=每帧喂点先例邻位)');
+    A.advGetPEnt().hp = 0; A.ADV.player.hp = 0;
+    AdventureMode.update(0.05);
+    assert.strictEqual(cells().map(heartCellStateA).join(''), 'xxxxxxxxxxxxxxx', 'hp 0 → 全熄');
+    assert.ok(hearts.classList.contains('hp-low'), 'hp≤4 抖动类端到端在位(类面经模式喂点驱动)');
+  } finally {
+    globalThis.btnIcon = saveB;
+  }
+  AdventureMode.cleanup();
+});
+
+test('T-H05b 低核接线: IS_LOWCORE_TOUCH 注入 — healthbar 根类 lowcore 挂上 · 常规档不挂(UI 稿 §6/§7.2 照 T-H05 口径)', () => {
+  mem.clear();
+  globalThis.IS_LOWCORE_TOUCH = true;
+  try {
+    freshInit();
+    const hearts = findClass(docBody, 'healthbar');
+    assert.ok(hearts, '前置: 心条在位(接线, 红期缺装配即红)');
+    assert.ok(hearts.classList.contains('lowcore'), '低核档: lowcore 根类挂上(抖动降频不降形, 模式层注入缝)');
+  } finally {
+    delete globalThis.IS_LOWCORE_TOUCH; /* 还原: 不向同文件后续测试泄漏低核态 */
+  }
+  AdventureMode.cleanup();
+  mem.clear();
+  freshInit();
+  const hearts2 = findClass(docBody, 'healthbar');
+  assert.ok(hearts2 && !hearts2.classList.contains('lowcore'), '常规档: 零 lowcore 类(桌面全量动效)');
+  AdventureMode.cleanup();
+});
+
+test('T-H05b 收口: cleanup 后镜像行随模式壳清场 — 零 healthbar/pairbar 残留(advHungerBar 同款生命周期: init 建/cleanup 收)', () => {
+  mem.clear();
+  freshInit();
+  assert.ok(findClass(docBody, 'healthbar') && findClass(docBody, 'pairbar'),
+      '前置: 进场镜像行在位(红期缺装配即红)');
+  AdventureMode.cleanup();
+  assert.strictEqual(findClass(docBody, 'healthbar'), null, 'cleanup 后零 healthbar DOM(模式壳清场, 无幽灵)');
+  assert.strictEqual(findClass(docBody, 'pairbar'), null, 'cleanup 后零 pairbar DOM(容器一并收口)');
+});
+
+test('T-H05b 退役: ❤️ 生命文本行退场 — 心条上岗后主世界/下界零 ❤️ 生命行, 镇内安静模式照旧(UI 稿 §7.2 A 案移除两处)', () => {
+  mem.clear();
+  freshInit();
+  const hpLine = (lines) => (lines || []).find((l) => /生命/.test(String(l)));
+  assert.ok(!hpLine(A.advHudLines(null)),
+      '主世界零生命文本行(❤️ 行移除, 读数改由心条恒显承担; 红期行仍在=干净断言红)');
+  assert.ok(!/❤️/.test((A.advHudLines(null) || []).join('|')), '主世界零 ❤️ 字符(文本行退役, 零文字红线)');
+  A.advSetDim('nether');
+  assert.ok(!hpLine(A.advHudLines(null)), '下界分支零生命文本行(❤️ 行移除两处之另一处)');
+  assert.ok(!/❤️/.test((A.advHudLines(null) || []).join('|')), '下界零 ❤️ 字符');
+  A.advSetDim('overworld', A.ADV.spawn);
+  A.advSetDim('town');
+  const town = A.advHudLines(null);
+  assert.ok(!/生命|❤️/.test(town.join('|')), '镇内安静模式零生命行(照旧只留横幅——TIDEA-12 口径不动)');
+  A.advSetDim('overworld', A.ADV.spawn); /* 归位主世界(cleanup 前还原维度态) */
+  AdventureMode.cleanup();
+});
+
+test('T-H05b 模式隔离: 其余模式壳零心条/镜像行引用 — build/arena/focus/math/robot/tank-range(零行为变化守门)', () => {
+  /* mkHeartsBar 住 mode-kit 家族: 全模式加载、按需使用零影响(T-H05 同款现状注记)——
+     模式壳零引用 ⇒ 建造/竞技场/训练营/坦克页面永不建心条与镜像行 DOM */
+  for (const f of ['build.js', 'arena.js', 'focus.js', 'math.js', 'robot.js', 'tank-range.js']) {
+    const src = fs.readFileSync(path.join(ROOT, 'js', 'modes', f), 'utf8');
+    assert.strictEqual((src.match(/healthbar|pairbar|mkHeartsBar/gi) || []).length, 0,
+        f + ' 零 healthbar/pairbar/mkHeartsBar 引用(心条只挂探险, mode-registry 零改动)');
+  }
 });

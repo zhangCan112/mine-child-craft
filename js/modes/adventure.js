@@ -1281,6 +1281,10 @@ let advWorn = mkWorn();
 let advArmorBar = null; /* 装备条(init 建/cleanup 收, mkArmorBar 签名节流) */
 let advHungerBar = null; /* 饥饿条(T-H05, init 建/update 喂/cleanup 收, mkHungerBar 签名节流;
     D10 体验馆政策关不装配——不建不喂不留; pop 消费挂 advOnEatVisual 完成事件, U3) */
+let advHeartsBar = null; /* 心形生命条(T-H05b, init 建/update 喂/cleanup 收, mkHeartsBar
+    hpCeil 签名节流; 心条与 hunger 政策无关——体验馆照常装配, UI 稿 §3.5) */
+let advVitalRow = null; /* 心/饥饿镜像行容器(T-H05b, pairbar 挂 doc.body, UI 稿 §3.1:
+    心条组第一子件(左)+饥饿条组第二子件(右); 容器在 hunger 门控外恒建) */
 
 /* ---------- 战斗受击单一漏斗(装备 T6, 设计稿 §6): 减伤→受击→磨损三段收口 ----------
    怪物近战/苦力怕自爆/骷髅箭(经 hurtPlayer 缝)三链全走此漏斗——正典减伤
@@ -5644,7 +5648,6 @@ function advHudLines(hit) {
     if (drow === ADV_TOWN_DIM_ROW) return [drow.hud.banner];
     return [
       drow.hud.banner,
-      `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
       `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
       ...(drow.hud.showMobs ? [`👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`] : []),
       `🎒 背包: Tab / 🎒 · 手上: ${s ? ((ITEMS[s.id] && ITEMS[s.id].name) || s.id) : '空手'}`,
@@ -5654,7 +5657,6 @@ function advHudLines(hit) {
   }
   return [
     advMapRow.hud, /* 图名行随地图行(T6): 一眼知道自己在哪张图 */
-    `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
     `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
     Daylight.isNight(dayTime) ? btnImg('moon') + ' 夜晚' : btnImg('sun') + ' 白天', /* 时段两态(昼夜 D1 §2.4): 太阳/月亮像素图, 不加时分 */
     `👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`,
@@ -5764,11 +5766,27 @@ const AdventureMode = mkMode({
     advGlideSlotBtn = Array.from(advArmorBar.root.children)
         .find((b) => b.dataset && b.dataset.slot === 'glider') || null; /* 第五槽引用
       (金描边沿操作; kit 重画只动 class/innerHTML 恒同实例) */
+    /* 心/饥饿镜像行(T-H05b, ui-hud-spec §3.1/§7.2): 模式层拼容器挂 doc.body
+       (advBubbles 同款挂法); 心条组第一子件(左)先挂、饥饿条组第二子件(右)后挂
+       ——镜像序由装配次序定。容器与心条在 hunger 门控外: D10 政策关只跳饥饿条,
+       心条照常装配(UI 稿 §3.5, 体验馆锚测守门); 重进防残先收旧件(幂等) */
+    if (advHeartsBar) advHeartsBar.dispose();
+    if (advVitalRow && advVitalRow.parentNode) advVitalRow.parentNode.removeChild(advVitalRow);
+    advVitalRow = document.createElement('div');
+    advVitalRow.className = 'pairbar';
+    document.body.appendChild(advVitalRow);
+    advHeartsBar = mkHeartsBar({
+      mount: advVitalRow,
+      lowcore: typeof IS_LOWCORE_TOUCH !== 'undefined' && !!IS_LOWCORE_TOUCH,
+    });
+    advHeartsBar.update(advGetPEnt().hp, ADV.player.maxHp); /* 初值满血进画(实体账喂点, §7.2) */
     if (advHungerBar) advHungerBar.dispose(); /* 重进防残(装具 freshInit 直叠不 cleanup
         的口径——上一循环条先收, findClass 恒命中新条; 生产 cleanup 恒跑此行不命中, 幂等) */
     if (advProfile.hunger !== false) {/* D10: 政策关 → 不建不喂不留(UI 稿 §3.5, 体验馆锚测守门) */
-      /* HUD 十格鸡腿条(T-H05): 恒显 D17; lowAt 注入(kit 不读 config); 低核降档注入 */
+      /* HUD 十格鸡腿条(T-H05): 恒显 D17; mount 进镜像行第二子件(右);
+         lowAt 注入(kit 不读 config); 低核降档注入 */
       advHungerBar = mkHungerBar({
+        mount: advVitalRow,
         lowAt: HUNGER.sprintMin,
         lowcore: typeof IS_LOWCORE_TOUCH !== 'undefined' && !!IS_LOWCORE_TOUCH,
       });
@@ -5932,6 +5950,12 @@ const AdventureMode = mkMode({
     if (advHungerBar) {
       advHungerBar.dispose(); advHungerBar = null; /* 饥饿条收 DOM(T-H05, 重进重建; D10 体验馆不装配) */
     }
+    if (advHeartsBar) {
+      advHeartsBar.dispose(); advHeartsBar = null; /* 心条收 DOM(T-H05b, 重进重建) */
+    }
+    if (advVitalRow) {
+      advVitalRow.remove(); advVitalRow = null; /* 镜像行容器一并收口(T-H05b, 零幽灵) */
+    }
     advEntitiesClear(); /* 实体五池清+丢弃件收回包(不渗进其他模式; 回调重挂不在
        cleanup——下一口 init/sceneLeave 各自按需重挂) */
     advFlamesClear(); /* F2: 炉口火焰 Sprite 一并摘除(炉态随档保留, 观感重建) */
@@ -6070,6 +6094,8 @@ const AdventureMode = mkMode({
         暂停不喂 dt 即冻结(spec §9-5) */
     if (advBubbles) advBubbles.update(playerAirS / FLUID.airMaxS); /* 溺气泡条(liquid D10) */
     if (advArmorBar) advArmorBar.update(advWorn); /* 装备条(kit 签名节流——非 worn 变更帧零重画) */
+    if (advHeartsBar) advHeartsBar.update(advGetPEnt().hp, ADV.player.maxHp); /* 心条(T-H05b, hpCeil 签名——
+        同档帧零 DOM 写): 实体账喂点(HP 双账本同写惯例, 只喂 ADV.player.hp 读不到受击) */
     if (advHungerBar) advHungerBar.update(ADV.player.hunger, ADV.player.sat); /* 饥饿条(T-H05, 签名节流——同档帧零 DOM 写) */
     if (advDim === 'overworld') {/* 维度门禁(§3.3 泛化, T6 + den-nest §3.2): 人在下界/副本时
         停掉主世界专属子系统——树苗计时若在别界跑, 树会长在「当前世界」且足迹记账进

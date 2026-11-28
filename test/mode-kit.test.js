@@ -2061,3 +2061,229 @@ test('T-H05 css 类面: .hungerbar 族选择器与三关键帧在位(类名硬�
     assert.ok(css.indexOf('@keyframes ' + kf) >= 0, 'keyframes ' + kf + ' 在位(抖动/脉冲/弹跳三动效)');
   }
 });
+
+/* ============================================================
+   ============ T-H05b · HUD 心形生命条(mkHeartsBar 契约段, 红阶段) ============
+   票面: scrum-master 派单 T-H05b(PO 裁定加票=ui-hud-spec §2 A 案成对改造:
+   ❤️ 文本行升级像素心条, 与 T-H05 饥饿条成 MC 正典镜像构图) · 行为正典:
+   docs/mc-hunger-research.md §8.1(扣血右端先空/满心靠左堆积/半心居满心右侧/
+   生命按 1HP 向上取整/≤4HP 剧烈抖动「begins to shake violently」) ·
+   视觉权威: ui-hud-spec §3.1(pairbar 镜像行)/§4.5(heart_half art)/
+   §7.1(mkHeartsBar interface)。
+   maxHp=30 源码探明(js/modes/adventure.js:108 player{hp:30,maxHp:30};
+   hunger-spec §数值表 #17 同值无出入) → 15 心 × 2HP(整除无余数)。
+   心条与饥饿条排空互为镜像(research §8.1): 满心靠左堆积·半心居满心右侧
+   (处排空端·朝屏幕中线)——恰为 mkHungerBar「左端先空」的读法反转。
+   抖动类名 hp-low + keyframes heart-shake 系派单增补(钉 research §8.1 正典);
+   ui-hud-spec §5.3 末「心条零动效」系派单前旧口径, 以派单+research 为准
+   (红报告 §3 登记)。类名照家族语言钉 hp-low(sat-empty/hunger-low 同构),
+   绿方照用勿另立名。形态: mkHungerBar 契约段先例(:1851)——假 doc 注入
+   mkTagDoc, 每测首行 typeof 守卫=干净断言红(装具零炸, conventions §7.4)。 */
+const heartSrcOf = (c) => String(c.getAttribute('src') || c.src || '');
+function heartCellState(c) {/* 满/半/熄三态互斥判读: 熄=off 类·半=heart_half 图·余=满
+   (判读序先 off 后 heart_half——'heart' 是 'heart_half' 的前缀, 顺序不可倒) */
+  if (c.classList.contains('off')) return 'x';
+  return heartSrcOf(c).indexOf('heart_half') >= 0 ? 'h' : 'f';
+}
+const heartMatrix = (bar) => collect(bar.root, 'heart-cell').map(heartCellState).join('');
+
+test('T-H05b 心条形状: 根 .healthbar + img.heart-cell ×15(alt="") · mount 注入 · interface 三件套(UI 稿 §3.1/§4.5/§7.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+  assert.ok(bar.root.classList.contains('healthbar'), '根类 healthbar(心条组居左, UI 稿 §3.1 pairbar 第一子件)');
+  assert.strictEqual(bar.root.parentNode, doc.body, 'mount 注入: root 挂指定容器(mkHungerBar/mkArmorBar 先例)');
+  const cells = collect(bar.root, 'heart-cell');
+  assert.strictEqual(cells.length, 15, '十五心条(maxHp=30 源码探明 adventure.js:108, 每心 2HP, UI 稿 §9.1-1)');
+  for (const c of cells) {
+    assert.strictEqual(c.tag, 'img', '单元格是 img 元素(UI 稿 §3.1: img + 空 alt + pixelated)');
+    assert.strictEqual(c.getAttribute('alt'), '', 'alt=""(零文字红线: 装饰性图标, 无读数文本)');
+    assert.ok(c.classList.contains('heart-cell'), '单元格类 heart-cell');
+  }
+  assert.strictEqual(typeof bar.update, 'function', '句柄: update(hp, maxHp) 双参喂入(UI 稿 §7.1)');
+  assert.strictEqual(typeof bar.dispose, 'function', '句柄: dispose 收口');
+  assert.ok(bar.root === bar.root, '句柄: root 断言出口(mkHungerBar 同惯例)');
+});
+
+test('T-H05b 值映射: hp 0-30 → 心态矩阵 — 满心靠左堆积 · 半心居满心右侧 · 扣血右端先空 · 1HP 向上取整(research §8.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const saveB = globalThis.btnIcon;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+    bar.update(30, 30);
+    assert.strictEqual(heartMatrix(bar), 'fffffffffffffff', 'hp 30 → 15 满(满血满心)');
+    const cases = [
+      [29, 'ffffffffffffffh', 'hp 29 → 14 满 + 1 半: 半心居满心右侧(处排空端·朝屏幕中线, research §8.1)'],
+      [20, 'ffffffffffxxxxx', 'hp 20 → 10 满靠左堆积 + 右端 5 空(扣血右端先空——与饥饿条左端先空互为镜像)'],
+      [15, 'fffffffhxxxxxxx', 'hp 15(半数 HP) → 7 满 + 1 半(第 8 格) + 7 空: 半心贴满心右端, 空位全在右'],
+      [2, 'fxxxxxxxxxxxxxx', 'hp 2 → 1 满心靠左, 余右端先空(每心 2HP 整数无半格)'],
+      [1, 'hxxxxxxxxxxxxxx', 'hp 1 → 单半心居最左(满心零堆积, 半心随满心侧——MC 残血读法)'],
+      [0.5, 'hxxxxxxxxxxxxxx', 'hp 0.5 → 按 1HP 向上取整渲染半心(不足整心以半心表达, research §8.1)'],
+      [0, 'xxxxxxxxxxxxxxx', 'hp 0 → 15 全熄(.off 熄灭非消失, 余量刻度可读)'],
+    ];
+    for (const [hp, want, why] of cases) {
+      bar.update(hp, 30);
+      assert.strictEqual(heartMatrix(bar), want, why);
+    }
+    /* 半心图源接线(UI 稿 §4.5): 满心=btnIcon('heart') 委托 HEART_ART 零二画 · 半=btnIcon('heart_half') 新键 */
+    bar.update(29, 30);
+    const cells = collect(bar.root, 'heart-cell');
+    assert.ok(heartSrcOf(cells[14]).indexOf('btn:heart_half') >= 0,
+        '半心 src=heart_half(按钮像素图标工坊新键, chrome 图标不入 ITEM_PIX)');
+    assert.ok(heartSrcOf(cells[0]).indexOf('btn:heart') >= 0 && heartCellState(cells[0]) === 'f',
+        '满心 src=heart(HEART_ART 源画现位 button-icons.js:503, 满格零新画)');
+  } finally {
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05b 熄灭态: 熄=满图+.off 零第三张画 — off 类挂上且不换图(UI 稿 §4.5 熄灭态零新画)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const saveB = globalThis.btnIcon;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+    bar.update(28, 30); /* 14 满 + 1 熄: 尾格退场 */
+    const cells = collect(bar.root, 'heart-cell');
+    assert.ok(cells[14].classList.contains('off'), 'hp 28 → 第 15 格挂 off 类(扣血右端先空)');
+    assert.ok(heartSrcOf(cells[14]).indexOf('btn:heart') >= 0 && heartSrcOf(cells[14]).indexOf('heart_half') < 0,
+        '熄灭格 src=满心图零换图(三态只两张画: 熄影走 CSS opacity, .off 同气泡条语言)');
+  } finally {
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05b 签名节流: 签名=hpCeil — 同 hpCeil 连喂零 DOM 写 · 跨档才重画(UI 稿 §7.1; mkHungerBar/mkArmorBar 先例)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const saveB = globalThis.btnIcon;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+    bar.update(29, 30);
+    const snapOps = () => collect(bar.root, 'heart-cell')
+        .map((c) => c.__classOps.add + ':' + c.__classOps.remove)
+        .concat([bar.root.__classOps.add + ':' + bar.root.__classOps.remove]).join(',');
+    const m1 = heartMatrix(bar);
+    const s1 = snapOps();
+    bar.update(28.6, 30); /* ceil 28.6 = 29 → 同 hpCeil 同签名(受伤小数帧零成本) */
+    assert.strictEqual(heartMatrix(bar), m1, '同 hpCeil 渲染面不变(1HP 向上取整的同档抖动帧零重画)');
+    assert.strictEqual(snapOps(), s1, '同签名零 DOM 写(每帧喂点零成本, 跨整半档才重画)');
+    bar.update(28, 30);
+    assert.strictEqual(heartMatrix(bar), 'ffffffffffffffx', '跨档(29→28)重画: 半心退场空位出现(右端先空)');
+  } finally {
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05b 低血抖动: hp≤4 → 根类 hp-low 挂上(剧烈抖动) · >4 摘除 · 与饥饿条状态类互不串(research §8.1 ≤4HP violently)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+  bar.update(30, 30);
+  assert.ok(!bar.root.classList.contains('hp-low'), '满血: 零抖动类');
+  bar.update(4, 30);
+  assert.ok(bar.root.classList.contains('hp-low'), 'hp 4(=2 心) → hp-low 挂上(边界含: ≤4 剧烈抖动, Health 页原文)');
+  bar.update(3.5, 30);
+  assert.ok(bar.root.classList.contains('hp-low'), 'hp 3.5 → hp-low 保持(向上取整 4 仍 ≤4)');
+  bar.update(5, 30);
+  assert.ok(!bar.root.classList.contains('hp-low'), 'hp 5 → hp-low 摘除(>4, 喂点每帧重判无自有计时器)');
+  /* 互不串: 心条抖动类与饥饿条两类全离(同屏双条, 类面各归其主) */
+  const hbar = ModeKit.mkHungerBar({doc, mount: doc.body});
+  bar.update(2, 30);
+  hbar.update(20, 5);
+  assert.ok(bar.root.classList.contains('hp-low') && !hbar.root.classList.contains('hp-low'),
+      'hp-low 只挂心条(饥饿条满喂不得沾抖动类)');
+  hbar.update(10, 0);
+  const hungerShake = hbar.root.classList.contains('sat-empty');
+  const heartsClean = !bar.root.classList.contains('sat-empty') && !bar.root.classList.contains('hunger-low');
+  assert.ok(hungerShake && heartsClean,
+      'sat-empty/hunger-low 只挂饥饿条(心条零沾)——两根条类面互不串');
+});
+
+test('T-H05b 低核档: lowcore 注入 → 根类 lowcore(抖动降频不降形) · 缺省不挂(照 T-H05 口径, UI 稿 §6 + 派单低核档)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const low = ModeKit.mkHeartsBar({doc, mount: doc.body, lowcore: true});
+  assert.ok(low.root.classList.contains('lowcore'), 'lowcore:true → 根类 lowcore(CSS 覆盖段挂点)');
+  low.update(2, 30);
+  assert.ok(low.root.classList.contains('hp-low'), '降档不降形: ≤4HP 抖动类照挂');
+  assert.strictEqual(heartMatrix(low), 'fxxxxxxxxxxxxxx', '降档不改形: 值映射与全量档逐字一致');
+  const std = ModeKit.mkHeartsBar({doc, mount: doc.body});
+  std.update(2, 30);
+  assert.ok(!std.root.classList.contains('lowcore'), '缺省零 lowcore 类(桌面/常规触屏全量动效)');
+});
+
+test('T-H05b dispose 收口: root 离树 · 重复 dispose 容错(advHungerBar 同款生命周期)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHeartsBar({doc, mount: doc.body});
+  assert.strictEqual(bar.root.parentNode, doc.body, '前置: 已挂载');
+  bar.dispose();
+  assert.strictEqual(bar.root.parentNode, null, 'dispose 摘除离树(advBubbles/advHungerBar 同款)');
+  assert.doesNotThrow(() => bar.dispose(), '重复 dispose 容错(守卫式收口, 重进重建路径)');
+});
+
+test('T-H05b 防御式解析: btnIcon 工坊缺位 — 构造与 update 零炸(F8 加载序, mkHungerBar 同款契约)', () => {
+  assert.strictEqual(typeof ModeKit.mkHeartsBar, 'function',
+      'mkHeartsBar 入 mode-kit 家族(UI 稿 §7.1 A 案伴生; 红期缺席=干净断言红)');
+  const saveB = globalThis.btnIcon;
+  delete globalThis.btnIcon; /* button-icons.js 加载序在 mode-kit 之后(F8): Node 装具口径同款 */
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHeartsBar({doc}); /* 缺 mount: 缺省挂 doc.body */
+    assert.strictEqual(bar.root.parentNode, doc.body, '缺省 mount=doc.body(advBubbles 同款挂法)');
+    assert.doesNotThrow(() => bar.update(30, 30), '工坊缺位 update 零炸(调用期 typeof 防御式解析)');
+    assert.doesNotThrow(() => bar.update(0, 30), '熄灭态路径同防(工坊后置加载的 Node 装具口径)');
+    assert.strictEqual(collect(bar.root, 'heart-cell').length, 15, '工坊缺位: 十五格骨架照常成立');
+  } finally {
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05b css 类面: .pairbar/.healthbar 族选择器与 heart-shake 关键帧在位 + 抖动类互不串选择器门(类名硬契约, UI 稿 §3.2/§3.5/§6)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  /* 规则块提取: 全部匹配选择器的声明拼接(逗号选择器任一段命中即算, T-H05 同款) */
+  const ruleOf = (sel) => {
+    let out = '';
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(css)) !== null) {
+      if (m[1].split(',').some((s) => s.trim() === sel)) out += m[2];
+    }
+    return out;
+  };
+  const sels = ['.pairbar', '.healthbar', '.healthbar img', '.healthbar img.off',
+    '.healthbar.hp-low', '.healthbar.lowcore.hp-low',
+    'body.adv-dim-town .pairbar', 'body.adv-dim-town.town-dialog-open .pairbar'];
+  for (const sel of sels) {
+    assert.ok(ruleOf(sel).length > 0, 'style.css 缺 ' + sel + ' 规则块(UI 稿硬契约: 类名/选择器照稿)');
+  }
+  assert.ok(css.indexOf('@keyframes heart-shake') >= 0,
+      'keyframes heart-shake 在位(≤4HP 剧烈抖动, research §8.1 + 派单增补; 类名红报告 §3 钉名)');
+  /* 互不串选择器门: 心条抖动类不得挂饥饿条根, 饱和/脉冲类不得挂心条根 */
+  const cross = [];
+  {
+    const re = /([^{}]+)\{[^{}]*\}/g;
+    let m;
+    while ((m = re.exec(css)) !== null) {
+      for (const piece of m[1].split(',')) {
+        const s = piece.trim();
+        if (/\.hungerbar/.test(s) && /hp-low/.test(s)) cross.push(s);
+        if (/\.healthbar/.test(s) && /(sat-empty|hunger-low)/.test(s)) cross.push(s);
+      }
+    }
+  }
+  assert.deepStrictEqual(cross, [],
+      '抖动类只归心条·饱和/脉冲类只归饥饿条(选择器互不串门——双条同屏类面各归其主)');
+});

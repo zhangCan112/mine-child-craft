@@ -238,3 +238,17 @@ test('T-H05: BTN_PIX.hunger_half 键已注册 — HUD 饥饿条半格图源(半�
   assert.notStrictEqual(h.btnIcon('hunger_half'), '',
       'btnIcon(hunger_half) 出非空图(mkHungerBar 半格 cell 渲染源, 调用期防御式取用)');
 });
+
+/* ============ T-H05b heart HUD: 心图标键登记(UI 稿 §4.1/§4.5) ============ */
+
+test('T-H05b: BTN_PIX.heart 在册(HEART_ART 源画接线) + heart_half 新键钉死 — 心条满/半图源(UI 稿 §4.5)', () => {
+  const {h} = loadButtonIcons();
+  assert.ok(Object.prototype.hasOwnProperty.call(h.BTN_PIX, 'heart'),
+      'BTN_PIX.heart 在册(HEART_ART 源画现位 button-icons.js:503, 满心委托零二画)');
+  assert.notStrictEqual(h.btnIcon('heart'), '',
+      'btnIcon(heart) 出非空图(mkHeartsBar 满心/熄灭态 cell 渲染源)');
+  assert.ok(Object.prototype.hasOwnProperty.call(h.BTN_PIX, 'heart_half'),
+      'BTN_PIX.heart_half 已注册(UI 稿 §4.5 半心新画一键: HEART_ART 第 8 列竖切左半原色右半熄影; 红期缺席=干净断言红)');
+  assert.notStrictEqual(h.btnIcon('heart_half'), '',
+      'btnIcon(heart_half) 出非空图(mkHeartsBar 半心 cell 渲染源, 调用期防御式取用)');
+});
