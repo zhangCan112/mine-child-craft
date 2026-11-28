@@ -29,7 +29,13 @@ function loadVoxel() {
          新测试访问即得干净的 API 缺失红(ReferenceError), 绿阶段返回真函数 */
       get setGliderEquipped(){ return setGliderEquipped; }, // 装备位意图注入(模式层唯一写面)
       get isGliding(){ return isGliding; }, // 滑翔态可读出口(T-G04 展/收翼驱动消费)
-      keys, touchMove, touchSprint,
+      /* T-H02 引擎缝惰性桥接(T-G02 同款): 红阶段引擎未实现, 新测试访问即得干净的
+         API 缺失红(ReferenceError), 绿阶段返回真函数; 既有断言零波及 */
+      get setSprintPolicy(){ return setSprintPolicy; }, // 疾跑政策意图注入(模式层唯一写面, spec §5.3)
+      get takePlayerMeters(){ return takePlayerMeters; }, // 动作米表清零式读数(装配层每帧消费, spec §5.3)
+      keys, touchMove,
+      get touchSprint(){ return touchSprint; }, set touchSprint(v){ touchSprint = v; },
+      // ↑ T-H02: 触屏疾跑旗标需可写驱动(onGround 装具 setter 同款形态; physics 调用期读 ctx 词法名)
       get onGround(){ return onGround; }, set onGround(v){ onGround = v; },
       get yaw(){ return yaw; }, set yaw(v){ yaw = v; },
       get pitch(){ return pitch; }, set pitch(v){ pitch = v; },
@@ -764,4 +770,343 @@ test('篝火烫伤起飞豁免: 踩火半拍起跳离地全程零事件(ADR 0019
   assert.strictEqual(sawAir, true, '前置: 起跳离地(jump 8.6/g 26, 滞空 ~0.66s)');
   assert.strictEqual(fires, 0,
       '滞空+回落段全程零事件(滞空=离火清零; 若滞空仍进账或残留 0.5s 会伪置位)');
+});
+
+/* ============ 疾跑政策缝 + 动作米表 (T-H02, spec §3.5/§5.3 + research §5) ============
+   引擎层注入缝契约(spec §5.3, 引擎零玩法词 §9-2 红线):
+   ①疾跑政策缝 setSprintPolicy(fn|null) — 模式层唯一写面(setGliderEquipped 同款意图
+   入口), physics 疾跑判定改 wantSprint = (Shift 键||touchSprint) && (sprintPolicy ?
+   sprintPolicy() : true)。缺省恒真=现行行为逐字等价(其余模式零波及, spec §3.5)。
+   正典语义锚(research §5): 饥饿 ≤6 无法疾跑、疾跑中掉到 6 及以下立即中断——引擎侧
+   形状=「政策拒绝即不启动 / 进行中翻拒下一帧回落 / 恢复自动续跑」; 引擎只问政策
+   不知玩法。
+   ②动作米表 takePlayerMeters() 清零式读数(读即清): {sprintM, swimM, jumps,
+   sprintJumps} 四计数(引擎中性计量词)。sprintM=wantSprint 真帧的实际水平位移
+   (非速度×时间的意图账); swimM=swim 态位移、蹚水不计; 起跳计一次(autoJump 同门),
+   疾跑跳与普跳两桶互斥(起跳时刻疾跑态, spec §4.2 分开口径); flyMode 分支与滑翔
+   分支零累计(D11)。米数只随物理步进的位移走, 与帧切片无关(spec §9-9 确定性)。 */
+
+/* 平直跑道: 顶面 y=11, 起点位 (42.5,11,42.5), 缺省铺到 x=70(容 8.5/秒×2s+) */
+function runway(v, x1) {
+  fill(v, 40, 10, 40, x1 || 70, 10, 44, 3);
+  v.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(v, 200) >= 0, '前置: 贴地站在跑道顶面');
+}
+/* 长泳池: 池底 y=8(顶 9), 水 y=9..10 — 沉底站稳即 swim 态(身体没水, 非蹚水) */
+function fillLongPool(v) {
+  fill(v, 40, 8, 40, 58, 8, 44, 3);
+  for (let y=9; y<=10; y++) fill(v, 40, y, 40, 58, y, 44, v.B_WATER);
+}
+/* vm 域产物先摊平进宿主域再断言(conventions §7.1 铁律 1/4: deepStrictEqual 按
+   原型比对跨域必假红; JSON 往返在宿主侧执行) */
+function readMeters(v) {
+  return JSON.parse(JSON.stringify(v.takePlayerMeters()));
+}
+const ZERO_METERS = {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0};
+
+/* ---------- 政策缝: 引擎在疾跑企图点询问注入政策(spec §5.3) ---------- */
+
+test('疾跑政策缺省恒真: Shift 疾跑 PLAYER.sprint / 行走 PLAYER.speed(未注入政策=现行行为逐字等价, spec §5.3)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) v.physics(DT); // 60 帧=1 秒
+  const sprintD = v.pos.x - 42.5;
+  v.keys['ShiftLeft'] = false;
+  const mid = v.pos.x;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const walkD = v.pos.x - mid;
+  assert.ok(Math.abs(sprintD - v.PLAYER.sprint) < 1e-6,
+      '缺省(无政策)疾跑速度逐字等价: ' + sprintD);
+  assert.ok(Math.abs(walkD - v.PLAYER.speed) < 1e-6,
+      '缺省行走速度逐字等价: ' + walkD);
+});
+
+test('疾跑政策拒绝: 政策 false 时 Shift 按住仍回落行走速度(引擎在疾跑企图点问政策, spec §5.3 判定式)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.setSprintPolicy(() => false);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const d = v.pos.x - 42.5;
+  assert.ok(Math.abs(d - v.PLAYER.speed) < 1e-6,
+      '政策拒绝须回落行走速度 ' + v.PLAYER.speed + '/秒, 实测 ' + d);
+});
+
+test('疾跑政策放行: 注入恒真政策疾跑速度不降(spec §5.3 sprintPolicy():true 分支)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.setSprintPolicy(() => true);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const d = v.pos.x - 42.5;
+  assert.ok(Math.abs(d - v.PLAYER.sprint) < 1e-6,
+      '政策放行保持疾跑速度 ' + v.PLAYER.sprint + '/秒, 实测 ' + d);
+});
+
+test('疾跑政策触屏同口径: touchSprint 推满经同一政策门(缺省放行→注入拒绝即回落, spec §3.5)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.touchSprint = true; v.touchMove.y = -1; // 摇杆推满向前(input.js touchSprint 派生情境)
+  for (let i=0; i<60; i++) v.physics(DT);
+  const dAllow = v.pos.x - 42.5;
+  v.setSprintPolicy(() => false);
+  const mid = v.pos.x;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const dDeny = v.pos.x - mid;
+  assert.ok(Math.abs(dAllow - v.PLAYER.sprint) < 1e-6,
+      '触屏疾跑缺省恒真(逐字等价): ' + dAllow);
+  assert.ok(Math.abs(dDeny - v.PLAYER.speed) < 1e-6,
+      '触屏疾跑经同一政策门, 拒绝即回落: ' + dDeny);
+});
+
+test('疾跑中政策翻拒立即中断: 下一帧速度回落; 政策恢复自动续跑(research §5 立即中断; spec §3.5 每帧重判)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.setSprintPolicy(() => true);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<30; i++) v.physics(DT);
+  assert.ok(Math.abs(v.pos.x - 42.5 - v.PLAYER.sprint * 0.5) < 1e-6, '前置: 进行中确为疾跑');
+  v.setSprintPolicy(() => false); // 进行中翻拒(正典: 饥饿掉到 6 及以下立即中断)
+  const mid = v.pos.x;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const dDeny = v.pos.x - mid;
+  assert.ok(Math.abs(dDeny - v.PLAYER.speed) < 1e-6,
+      '翻拒后 1 秒须恰为行走速度×1s(迟一帧都会超出容差, 即「立即中断」): ' + dDeny);
+  v.setSprintPolicy(() => true); // 政策恢复(正典: 回到 ≥7 自动恢复)
+  const mid2 = v.pos.x;
+  for (let i=0; i<60; i++) v.physics(DT);
+  assert.ok(Math.abs(v.pos.x - mid2 - v.PLAYER.sprint) < 1e-6, '政策恢复自动续跑');
+});
+
+test('cleanup 复位: setSprintPolicy(null) 恢复缺省恒真(spec §5.3 模式层唯一写面, 置 null 复位恒许)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.setSprintPolicy(() => false);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<30; i++) v.physics(DT);
+  assert.ok(Math.abs(v.pos.x - 42.5 - v.PLAYER.speed * 0.5) < 1e-6, '前置: 政策拒绝生效');
+  v.setSprintPolicy(null);
+  const mid = v.pos.x;
+  for (let i=0; i<60; i++) v.physics(DT);
+  assert.ok(Math.abs(v.pos.x - mid - v.PLAYER.sprint) < 1e-6,
+      '置 null 复位后恢复缺省疾跑: ' + (v.pos.x - mid));
+});
+
+test('政策抛异常容错: physics 帧不炸且按拒绝计(fail-closed — 授权未给出=不许, spec §5.3 缝容错)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.setSprintPolicy(() => { throw new Error('政策炸点(装配层 bug 模拟)'); });
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  let d = 0;
+  assert.doesNotThrow(() => {
+    const x0 = v.pos.x;
+    for (let i=0; i<30; i++) v.physics(DT);
+    d = v.pos.x - x0;
+  }, '政策异常不得炸物理帧(引擎容错, 装配层政策故障不停物理)');
+  assert.ok(Math.abs(d - v.PLAYER.speed * 0.5) < 1e-6,
+      '异常按拒绝计(回落行走; 门语义保守侧 — 门槛「必须停」的失败方向): ' + d);
+});
+
+test('flyMode 分支不受政策影响: 政策拒绝下飞行仍恒 sprint 速度(票面验收; 建造飞行语义零波及)', () => {
+  const v = loadVoxel();
+  v.setFly(true);
+  v.setSprintPolicy(() => false);
+  v.touchSprint = true; v.keys['KeyD'] = true;
+  v.physics(DT);
+  assert.ok(Math.abs(v.vel.x - v.PLAYER.sprint) < 1e-9,
+      '飞行恒 sprint 速度不因政策回落: ' + v.vel.x);
+});
+
+test('滑翔分支不受政策影响: 政策拒绝下滑翔照常展翼、水平仍 GLIDE.speed 且零米表(D11)', () => {
+  const v = loadVoxel();
+  fill(v, 40, 10, 40, 44, 10, 44, 3);
+  v.setSprintPolicy(() => false);
+  v.setGliderEquipped(true);
+  v.pos.set(42.5, 20, 42.5);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true; // 疾跑键按住 — 滑翔不得借道政策提速/进账
+  v.physics(DT);
+  assert.strictEqual(v.isGliding(), true, '政策拒绝不得影响滑翔展翼');
+  assert.ok(Math.abs(v.vel.x - GLIDE_SPEED) < 1e-9, '滑翔水平操控仍 ' + GLIDE_SPEED + ', 实测 ' + v.vel.x);
+  assert.deepStrictEqual(readMeters(v), ZERO_METERS, '滑翔帧(Shift 按住)零米表进账');
+});
+
+/* ---------- 动作米表: 清零式读数 takePlayerMeters(spec §5.3) ---------- */
+
+test('米表: 疾跑米=实际水平位移累计 + 读即清(读两次第二次全零; 票面要求 3)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) v.physics(DT);
+  const d = v.pos.x - 42.5;
+  const m = readMeters(v);
+  assert.deepStrictEqual(Object.keys(m).sort(), ['jumps', 'sprintJumps', 'sprintM', 'swimM'],
+      '四计数形状(票面: {sprintM, swimM, jumps, sprintJumps})');
+  assert.ok(Math.abs(m.sprintM - d) < 1e-6 && Math.abs(m.sprintM - v.PLAYER.sprint) < 1e-6,
+      'sprintM=疾跑生效帧实际水平位移: ' + m.sprintM + ' vs 位移 ' + d);
+  assert.strictEqual(m.swimM, 0);
+  assert.strictEqual(m.jumps, 0);
+  assert.strictEqual(m.sprintJumps, 0);
+  assert.deepStrictEqual(readMeters(v), ZERO_METERS, '读即清(第二次读全零)');
+});
+
+test('米表: 行走帧零疾跑米(行走零耗竭 D11; 米表只认疾跑生效帧, spec §4.2)', () => {
+  const v = loadVoxel();
+  runway(v);
+  v.keys['KeyD'] = true; // 无 Shift — 纯行走
+  for (let i=0; i<60; i++) v.physics(DT);
+  assert.ok(v.pos.x - 42.5 > 1, '前置: 行走确实移动了, 实测 ' + (v.pos.x - 42.5));
+  assert.deepStrictEqual(readMeters(v), ZERO_METERS, '行走帧四计数全零');
+});
+
+test('米表: 疾跑顶墙进账=实际位移而非速度意图账(spec §5.3 疾跑米定义「实际水平位移」)', () => {
+  const v = loadVoxel();
+  fill(v, 40, 10, 40, 50, 10, 44, 3); // 地板延伸到墙下(防绕落)
+  fill(v, 46, 11, 40, 46, 12, 44, 3); // 2 格高墙顶住去路
+  v.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(v, 200) >= 0, '前置: 贴地');
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<120; i++) v.physics(DT); // 2 秒顶墙 — 速度意图账会是 17, 实际位移 ≈2.2
+  assert.ok(v.pos.x < 46, '前置: 确被墙挡住');
+  const d = v.pos.x - 42.5;
+  const m = readMeters(v);
+  assert.ok(Math.abs(m.sprintM - d) < 1e-6,
+      'sprintM 跟随实际位移(' + d + '), 不得按速度×时间记意图账: ' + m.sprintM);
+  assert.ok(m.sprintM < v.PLAYER.speed, '顶墙 2 秒远小于自由疾跑程');
+});
+
+test('米表: 普跳入 jumps、疾跑跳入 sprintJumps, 两桶互斥(起跳时刻疾跑态; spec §4.2 分开口径)', () => {
+  const v = loadVoxel(); // 普跳
+  fill(v, 40, 10, 40, 44, 10, 44, 3);
+  v.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(v, 200) >= 0, '前置: 贴地');
+  v.keys['Space'] = true; v.physics(DT); v.keys['Space'] = false; // 起跳恰一次
+  for (let i=0; i<200 && !v.onGround; i++) v.physics(DT);
+  let m = readMeters(v);
+  assert.strictEqual(m.jumps, 1, '普跳计一次');
+  assert.strictEqual(m.sprintJumps, 0, '普跳不进疾跑跳桶');
+  const w = loadVoxel(); // 疾跑跳
+  runway(w);
+  w.keys['ShiftLeft'] = true; w.keys['KeyD'] = true; w.keys['Space'] = true;
+  w.physics(DT);
+  w.keys['Space'] = false;
+  for (let i=0; i<200 && !w.onGround; i++) w.physics(DT);
+  m = readMeters(w);
+  assert.strictEqual(m.sprintJumps, 1, '起跳时刻疾跑态 → sprintJumps');
+  assert.strictEqual(m.jumps, 0, '两桶互斥(消费侧免双计)');
+});
+
+test('米表: autoJump 起跳计入 jumps(票面要求 3); 对照 autoJump 关零计数', () => {
+  const v = loadVoxel();
+  v.PLAYER.autoJump = true;
+  fill(v, 40, 10, 40, 50, 10, 44, 3);
+  fill(v, 46, 11, 40, 50, 11, 44, 3); // 1 格台阶
+  v.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(v, 200) >= 0, '前置: 贴地');
+  v.keys['KeyD'] = true;
+  for (let i=0; i<600; i++) {
+    v.physics(DT);
+    if (v.pos.y >= 12 - 1e-6 && v.pos.x > 45) break; // 已登台阶
+  }
+  v.keys['KeyD'] = false;
+  assert.ok(v.pos.y >= 12 - 1e-6, '前置: autoJump 已登台阶');
+  const m = readMeters(v);
+  assert.ok(m.jumps >= 1, 'autoJump 起跳计入 jumps(不可见起跳不漏账), 实测 ' + m.jumps);
+  const w = loadVoxel(); // 对照: autoJump 关(桌面缺省)
+  fill(w, 40, 10, 40, 50, 10, 44, 3);
+  fill(w, 46, 11, 40, 50, 11, 44, 3);
+  w.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(w, 200) >= 0, '前置: 贴地');
+  w.keys['KeyD'] = true;
+  for (let i=0; i<120; i++) w.physics(DT); // 走到台阶前被挡, 无跳
+  w.keys['KeyD'] = false;
+  assert.strictEqual(readMeters(w).jumps, 0, '无跳跃事件零计数(对照门)');
+});
+
+test('米表: swim 态位移入 swimM 且不进疾跑米; 蹚水(贴地浅水)不入 swimM(票面要求 3, spec §4.2)', () => {
+  const v = loadVoxel(); // 游泳
+  fillLongPool(v);
+  v.pos.set(42.5, 9, 42.5);
+  assert.ok(settle(v, 200) >= 0, '前置: 沉底站稳(swim 态)');
+  v.keys['KeyD'] = true;
+  for (let i=0; i<120; i++) v.physics(DT);
+  v.keys['KeyD'] = false;
+  const d = v.pos.x - 42.5;
+  assert.ok(d > 1, '前置: 水中确实移动了, 实测 ' + d);
+  const m = readMeters(v);
+  assert.ok(Math.abs(m.swimM - d) < 1e-6, 'swimM=swim 态实际位移: ' + m.swimM + ' vs ' + d);
+  assert.strictEqual(m.sprintM, 0, '游泳不进疾跑米');
+  const w = loadVoxel(); // 蹚水对照: 1 格深水贴地走
+  fill(w, 40, 10, 40, 58, 10, 44, 3);
+  fill(w, 40, 11, 40, 58, 11, 44, w.B_WATER);
+  w.pos.set(42.5, 11, 42.5);
+  assert.ok(settle(w, 200) >= 0, '前置: 水中贴地');
+  w.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) w.physics(DT);
+  w.keys['KeyD'] = false;
+  assert.ok(w.pos.x - 42.5 > 1, '前置: 蹚水段确实移动了');
+  const mw = readMeters(w);
+  assert.strictEqual(mw.swimM, 0, '蹚水不入 swimM(spec §4.2: 蹚水不计)');
+  assert.strictEqual(mw.sprintM, 0, '蹚水无 Shift 亦无疾跑米');
+});
+
+test('米表: 飞行与滑翔零累计(D11 — flyMode 分支与滑翔分支不进账, spec §5.3)', () => {
+  const v = loadVoxel(); // 飞行(触屏疾跑旗标按住也零进账)
+  v.setFly(true);
+  v.pos.set(64.5, 20, 64.5);
+  v.touchSprint = true; v.keys['KeyD'] = true;
+  for (let i=0; i<60; i++) v.physics(DT);
+  v.touchSprint = false; v.keys['KeyD'] = false;
+  assert.ok(v.pos.x - 64.5 > 1, '前置: 飞行确实移动了, 实测 ' + (v.pos.x - 64.5));
+  assert.deepStrictEqual(readMeters(v), ZERO_METERS, '飞行分支零米表');
+  const w = loadVoxel(); // 滑翔(中段水平位移可观, 照样零进账)
+  fill(w, 40, 10, 40, 48, 10, 44, 3);
+  w.setGliderEquipped(true);
+  w.pos.set(42.5, 20, 42.5);
+  w.keys['KeyD'] = true;
+  for (let i=0; i<12; i++) w.physics(DT); // 滑翔前段横移 ~1m
+  w.keys['KeyD'] = false;
+  for (let i=0; i<600 && !w.onGround; i++) w.physics(DT);
+  assert.strictEqual(w.onGround, true, '前置: 滑翔落地');
+  assert.ok(w.pos.x - 42.5 > 0.5, '前置: 滑翔段确有水平位移, 实测 ' + (w.pos.x - 42.5));
+  assert.deepStrictEqual(readMeters(w), ZERO_METERS, '滑翔分支零米表');
+});
+
+test('米表确定性: 同位移序同米数逐位一致 + 米数随位移不随帧切片(spec §9-9, 采样=位移)', () => {
+  const run = () => {
+    const v = loadVoxel();
+    runway(v);
+    v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+    for (let i=0; i<60; i++) v.physics(DT);
+    return readMeters(v).sprintM;
+  };
+  const a = run(); const b = run();
+  assert.strictEqual(a, b, '同输入序同米数(逐位一致, 确定性红线)');
+  const sprintRef = loadVoxel().PLAYER.sprint;
+  assert.ok(Math.abs(a - sprintRef) < 1e-6, '60 帧×1/60 恰为 1 秒疾跑程 ' + sprintRef);
+  const v = loadVoxel();
+  runway(v);
+  v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
+  for (let i=0; i<10; i++) v.physics(0.1); // 大步长切片: 同总时长同总位移
+  const m = readMeters(v);
+  assert.ok(Math.abs(m.sprintM - a) < 1e-6,
+      '米数=位移累计与帧切片无关: ' + m.sprintM + ' vs ' + a);
+});
+
+test('米表: 静止帧零累计(暂停/无输入不进账 — 读数只由 physics 位移驱动)', () => {
+  const v = loadVoxel();
+  runway(v);
+  for (let i=0; i<60; i++) v.physics(DT); // 干站 1 秒
+  assert.deepStrictEqual(readMeters(v), ZERO_METERS, '静止帧四计数全零');
+});
+
+test('装配守门: voxel.js 零玩法词(源码 grep, hunger-core.test 装配守门同款; spec §9-2 红线)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'voxel.js'), 'utf8');
+  for (const [tag, re] of [
+    ['零 hunger 字面', /hunger/i], ['零 饥饿', /饥饿/], ['零 耗竭', /耗竭/],
+    ['零 饱和', /饱和/], ['零 exhaustion', /exhaust/i], ['零 saturation', /saturat/i],
+    ['零 HungerCore', /HungerCore/], ['零 eatPolicy', /eatPolicy/],
+  ]) {
+    assert.ok(!re.test(src), tag + '(引擎不知玩法; 缝命名=引擎语汇 sprintPolicy/takePlayerMeters)');
+  }
 });
