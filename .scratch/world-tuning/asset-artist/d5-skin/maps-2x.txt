@@ -121,7 +121,7 @@ tTTTTTTTTTTTTTTt
 tTTTTTTTTTTTTTTt
 tytytytytytytyty
 
-== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · back=[56,40,16,24]
+== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · back=[64,40,16,24]
 RRRRRRRRRRRRRRRR
 RrTTTTTTTTTTTTrR
 RrTTTTTTTTTTTTrR
@@ -173,7 +173,7 @@ TTTTTTTT
 yyyyyyyy
 yyyyyyyy
 
-== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · right=[48,40,8,24]
+== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · right=[56,40,8,24]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
@@ -467,7 +467,7 @@ SSSSSSSS
 SSSSSSSS
 SSSSSSSS
 
-== 2x legR.front  (24 行 x 8 列)  —— 附录 B「腿前面」原样: 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[8,40,8,24]
+== 2x legR.front  (24 行 x 8 列)  —— 附录 B「腿前面」原样: 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[40,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PqPPPPdd
@@ -493,7 +493,7 @@ mEEEEEEe
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.back  (24 行 x 8 列)  —— 附录 B「腿后面」原样: rect=[24,40,8,24]
+== 2x legR.back  (24 行 x 8 列)  —— 附录 B「腿后面」原样: rect=[56,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -519,7 +519,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.left  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 侧袋袋盖+缝线 · rect=[0,40,8,24]
+== 2x legR.left  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 侧袋袋盖+缝线 · rect=[32,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -545,7 +545,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.right  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 与 left 同份 · rect=[16,40,8,24]
+== 2x legR.right  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 与 left 同份 · rect=[48,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -571,7 +571,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[8,32,8,8]
+== 2x legR.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[40,96,8,8]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
@@ -581,7 +581,7 @@ PPPPPPPP
 PPPPPPPP
 PPPPPPPP
 
-== 2x legR.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[16,32,8,8]
+== 2x legR.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[48,96,8,8]
 eeeeeeee
 eeeeeeee
 eeeeeeee
@@ -591,7 +591,7 @@ eeeeeeee
 eeeeeeee
 eeeeeeee
 
-== 2x legL.front  (24 行 x 8 列)  —— 补缺(镜像): 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[40,104,8,24]
+== 2x legL.front  (24 行 x 8 列)  —— 补缺(镜像): 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[8,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPqP
@@ -617,7 +617,7 @@ eEEEEEEm
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.back  (24 行 x 8 列)  —— 补缺(镜像): rect=[56,104,8,24]
+== 2x legL.back  (24 行 x 8 列)  —— 补缺(镜像): rect=[24,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -643,7 +643,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.left  (24 行 x 8 列)  —— 补缺(镜像): 侧袋袋盖+缝线 · rect=[32,104,8,24]
+== 2x legL.left  (24 行 x 8 列)  —— 补缺(镜像): 侧袋袋盖+缝线 · rect=[0,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -669,7 +669,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.right  (24 行 x 8 列)  —— 补缺(镜像): 与 left 同份 · rect=[48,104,8,24]
+== 2x legL.right  (24 行 x 8 列)  —— 补缺(镜像): 与 left 同份 · rect=[16,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -695,7 +695,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[40,96,8,8]
+== 2x legL.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[8,32,8,8]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
@@ -705,7 +705,7 @@ PPPPPPPP
 PPPPPPPP
 PPPPPPPP
 
-== 2x legL.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[48,96,8,8]
+== 2x legL.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[16,32,8,8]
 eeeeeeee
 eeeeeeee
 eeeeeeee

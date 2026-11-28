@@ -1,13 +1,18 @@
 'use strict';
 /* T-W9 人物细节增强 D5-a（SK-1 新造型贴图 1× + MD-1 立体件 + 帽件骨/头盔隐藏 + WA-3 袖长）
+   ＋ T-W10 人物细节增强 D5-b（SK-2 密度 ×2 重排——本文件贴图/区域布局断言已随
+   T-W10 重锚到 2× 口径, 票面「布局断言随改」）
    — node --test 运行: node --test test/player-detail.test.js
    规格权威: docs/design/world-tuning-player-detail-visual-spec.md（D5 定稿 v1.0）§4.0/§4.1/
    §4.2/§5/§6(PD-N1·PD-M·PD-S1–S3·PD-S6); 字符画数据权威 = 素材岗交付包
    .scratch/world-tuning/asset-artist/d5-skin/（maps-1x.txt 逐面 + palette.md 36 字母,
-   design-lead 批(二-k) 裁入, 与 d5-proto/out/maps.txt FINAL 段逐字节同源）。
-   断言面(vm 可观察): 贴图元素布局(逐面字母图, 噪点容差最近调色板归类) · 立体件三盒
-   几何与骨挂(rig/regions 纯数据) · 材质单份(闪红同变) · 戴头盔整件隐藏(armor-overlay
-   单一入口 → Avatar.setArmor 与纸娃娃两处一致) · 帽件随头俯仰(Avatar.update 出口) ·
+   design-lead 批(二-k) 裁入, 与 d5-proto/out/maps.txt FINAL 段逐字节同源;
+   2× 口径段 = maps-2x.txt + maps-glider-2x.txt, 装具 test/helpers/d5-skin-maps.js
+   解析——数据包与实现互为机械比对的两造, 期望值独立持真）。
+   断言面(vm 可观察): 贴图元素布局(逐面字符图, 噪点容差最近调色板归类, 2× 逐纹素) ·
+   立体件三盒几何与骨挂(rig/regions 纯数据, 几何 1× 不动=路 A 乘子锚) · 材质单份(闪红同变) ·
+   戴头盔整件隐藏(armor-overlay 单一入口 → Avatar.setArmor 与纸娃娃两处一致) ·
+   帽件随头俯仰(Avatar.update 出口) ·
    第一人称袖长 8/12(HandView.bareArm 观察缝) · PD-N1 肖像合规(代码/测试/CSS 无照片痕迹)。
    被测模块: js/mob-look/player.js · js/armor-overlay.js · js/avatar.js · js/hand-view.js。
    装具纪律: conventions §7.1(桩挂宿主 global 共享实例) + §7.2(假元素 mkEl 单一来源)。 */
@@ -19,6 +24,9 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const MobLookKit = require('../js/mob-look-kit.js');
+const MAPS = require('./helpers/d5-skin-maps.js');
+const MAPS2X = MAPS.load2x();
+const MAPS1X = MAPS.load1x();
 
 /* 玩家档声明进真 kit(主域 require 装载: 档案声明数据(bones cubes 数组)须落宿主域,
    供 deepStrictEqual 直比——vm 域装载产物原型异域必假红, conventions §7.1 铁律 1;
@@ -28,45 +36,9 @@ const MobLookKit = require('../js/mob-look-kit.js');
   require(path.join(ROOT, 'js', 'mob-look', 'player.js'));
 })();
 
-/* ---- 调色板(素材包 palette.md §1/§3, 表 PD-PAL 同值; 现状六原值未改) ---- */
-const PAL = {
-  S: [240, 194, 151], s: [214, 168, 128], L: [250, 220, 188],
-  H: [40, 34, 32], h: [26, 22, 22], i: [74, 64, 60],
-  U: [98, 130, 216], u: [70, 100, 184], p: [236, 238, 246],
-  F: [86, 198, 236], D: [40, 34, 36], G: [104, 100, 108],
-  T: [79, 143, 221], t: [58, 108, 176], y: [116, 170, 238],
-  O: [236, 232, 224], Q: [78, 76, 74],
-  P: [46, 74, 143], d: [32, 54, 106], q: [72, 104, 180],
-  E: [47, 50, 56], e: [30, 32, 36], m: [112, 116, 126],
-  K: [245, 160, 140], M: [176, 86, 80],
-  R: [138, 50, 50], B: [217, 79, 79], b: [176, 57, 57], c: [240, 126, 120],
-  W: [246, 244, 240],
-};
+/* ---- 距离度量(噪点容差归类用; 调色板真值统一持装具 test/helpers/d5-skin-maps.js
+   的 PAL——palette.md §1 独立转录, 与实现互为防漂移两造) ---- */
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-/* 逐面字母图断言: tex 像素(噪点 3~5%)按 rect 内最近调色板色归类为期望字母。
-   '.' = 不落笔(噪底, 噪底色由 base 给出); 压暗底面用 mulTol 放宽。 */
-function expectFace(label, tex, rect, art, opts) {
-  const o = opts || {};
-  const mulTol = o.mulTol || 25;
-  const base = o.base || 'T';
-  assert.strictEqual(art.length, rect[3], label + ' 字母图行数=矩形高');
-  for (let y = 0; y < rect[3]; y++) {
-    const row = art[y];
-    assert.strictEqual(row.length, rect[2], label + ' 行' + y + ' 字母图列数=矩形宽');
-    for (let x = 0; x < rect[2]; x++) {
-      const want = row[x];
-      const off = ((rect[1] + y) * tex.w + rect[0] + x) * 4;
-      const px = [tex.buf[off], tex.buf[off + 1], tex.buf[off + 2]];
-      assert.strictEqual(tex.buf[off + 3], 255, label + ' (' + x + ',' + y + ') 未涂(黑洞)');
-      const key = want === '.' ? base : want;
-      assert.ok(PAL[key], label + ' 未知字母 ' + want);
-      assert.ok(dist(px, PAL[key]) <= mulTol,
-          label + ' (' + x + ',' + y + ') 期望 ' + want + '(' + key + ' ' +
-        PAL[key] + ') 实得 ' + JSON.stringify(px));
-    }
-  }
-}
 
 /* ============ A. 立体件三盒: 几何 + 骨挂 + UV 落位(spec §4.1 表 MD-1, 1× 口径) ============ */
 
@@ -135,132 +107,71 @@ test('T-W9 立体件: 几何判据 — 帽冠盖顶四面宽 1px·顶高 1.904 �
       '背包后缘超出胸甲后脸 2.5 模型像素(露甲外, PD-M4 vm 关系断言)');
 });
 
-test('T-W9 立体件: regions 命名按序号 — hat/hat2/root2 三区落位照素材包 rect, 既有区与翼区不动', () => {
+test('T-W10 立体件: regions 命名按序号 — hat/hat2/root2 三区落位照素材包 rect(2×), 人形区 ×2 翼区 A4 重排', () => {
   const R = MobLookKit.regions('player');
   assert.deepStrictEqual(R.hat, {
-    front: [74, 10, 10, 3], back: [94, 10, 10, 3], left: [64, 10, 10, 3],
-    right: [84, 10, 10, 3], top: [74, 0, 10, 10], bottom: [84, 0, 10, 10],
-  }, '帽冠六面区(占 x64..104, y0..13)');
+    front: [148, 20, 20, 6], back: [188, 20, 20, 6], left: [128, 20, 20, 6],
+    right: [168, 20, 20, 6], top: [148, 0, 20, 20], bottom: [168, 0, 20, 20],
+  }, '帽冠六面区(占 x128..208, y0..26; §4.1 2× 档 uv[128,0])');
   assert.deepStrictEqual(R.hat2, {
-    front: [76, 28, 12, 1], back: [100, 28, 12, 1], left: [64, 28, 12, 1],
-    right: [88, 28, 12, 1], top: [76, 16, 12, 12], bottom: [88, 16, 12, 12],
-  }, '帽檐环六面区(占 x64..112, y16..29)');
+    front: [152, 56, 24, 2], back: [200, 56, 24, 2], left: [128, 56, 24, 2],
+    right: [176, 56, 24, 2], top: [152, 32, 24, 24], bottom: [176, 32, 24, 24],
+  }, '帽檐环六面区(占 x128..224, y32..58; §4.1 2× 档 uv[128,32], 侧区 2 纹素高)');
   assert.deepStrictEqual(R.root2, {
-    front: [3, 67, 6, 8], back: [12, 67, 6, 8], left: [0, 67, 3, 8],
-    right: [9, 67, 3, 8], top: [3, 64, 6, 3], bottom: [9, 64, 6, 3],
-  }, '背包六面区(占 x0..18, y64..75)');
-  /* 红线: 人形 64×64 官方布局与翼区不动(F18①/翼 1× 维持现状区) */
-  assert.deepStrictEqual(R.head.front, [8, 8, 8, 8], '头正面官方布局不动');
-  assert.deepStrictEqual(R.wingL.front, [69, 69, 1, 12], '翼骨杆区不动(1× 回退档翼维持现状)');
-  assert.deepStrictEqual(R.wingL2.left, [76, 78, 10, 12], '翼膜主面区不动');
+    front: [6, 134, 12, 16], back: [24, 134, 12, 16], left: [0, 134, 6, 16],
+    right: [18, 134, 6, 16], top: [6, 128, 12, 6], bottom: [18, 128, 12, 6],
+  }, '背包六面区(占 x0..36, y128..150; §4.1 2× 档 uv[0,128] 盒 12×16×6)');
+  /* 红线: 人形 64×64 官方布局 ×2 落位不变(F18①; 密度乘子只放大 UV 区与画布) */
+  assert.deepStrictEqual(R.head.front, [16, 16, 16, 16], '头正面官方布局 ×2');
+  assert.deepStrictEqual(R.wingL.front, [138, 138, 2, 24],
+      '翼骨杆区 A4 同密度重排(uv[68,68]×2=[136,136] 系)');
+  assert.deepStrictEqual(R.wingL2.left, [152, 156, 20, 24],
+      '翼膜主面区 A4 同密度重排(uv[76,68]×2=[152,136] 系)');
   const tex = MobLookKit.textureBuffer('player');
-  assert.ok(tex.w === 128 && tex.h === 128,
-      '画布维持 128² 方形档(SK-1 同密度; 256 档归 T-W10)');
+  assert.ok(tex.w === 256 && tex.h === 256,
+      '画布升 256² 方形档(SK-2 交付密度; WA-11; T-W10 重锚)');
 });
 
-/* ============ B. 贴图元素布局(SK-1 1×, 素材包 maps-1x.txt 逐面字母图) ============ */
+/* ============ B. 贴图元素布局(SK-2 2×, 素材包 maps-2x.txt 逐面字母图) ============ */
 
-test('T-W9 贴图: 头四面换装 — 墨镜/镜腿/发亮/露肤带逐面字母图(spec §4.2 元素表)', () => {
-  const tex = MobLookKit.textureBuffer('player');
-  const R = MobLookKit.regions('player');
-  expectFace('head.front', tex, R.head.front, [
-    'UUUUUUUU',
-    'uuuuuuuu',
-    'HHHHHHHH',
-    'HSSSSSSH',
-    'FDDFFDDF',
-    'sDDssDDs',
-    'sKSMMSKs',
-    'sSSSSSSs',
-  ]);
-  expectFace('head.left', tex, R.head.left, [
-    'UUUUUUUU',
-    'uuuuuuuu',
-    'HHHHHHHH',
-    'iHHHHHHH',
-    'FhHHHHHh',
-    'SsHHHHHh',
-    'SSSSSSSS',
-    'sSSSSSSs',
-  ]);
-  expectFace('head.right', tex, R.head.right, [
-    'UUUUUUUU',
-    'uuuuuuuu',
-    'HHHHHHHH',
-    'HHHHHHHi',
-    'hHHHHHhF',
-    'hHHHHHsS',
-    'SSSSSSSS',
-    'sSSSSSSs',
-  ]);
-  expectFace('head.back', tex, R.head.back, [
-    'UUUUUUUU',
-    'uuuuuuuu',
-    'HHHHHHHH',
-    'HHiHHHHH',
-    'hHHHHHHh',
-    'hHHHHHHh',
-    'SsSSSSsS',
-    'sSSSSSSs',
-  ]);
-  expectFace('head.top', tex, R.head.top, [
-    'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH',
-    'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH',
-  ]);
-  expectFace('head.bottom', tex, R.head.bottom, [
-    'SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS',
-    'SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS', 'SSSSSSSS',
-  ], {base: 'S', mulTol: 80});
-});
-
-test('T-W9 贴图: 身三面换装 — 领口/肩襟肩扣(画面左=高列号)/大象印图/背带/罗纹(spec §4.2·§4.0)', () => {
+test('T-W10 贴图: 头四面 2× — 半像素层(墨镜圆角框/微光/鼻/红晕嘴/镜腿/发影条)叠 1× 底 §4.2 画法', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
-  expectFace('root.front', tex, R.root.front, [
-    'TtSSSStT',
-    'TTTTTtQT',
-    'TTTTTttT',
-    'TTTTTTTT',
-    '.QQQQQ.T',
-    'QOGGOOQT',
-    'QOGGOQQT',
-    '.OOOOQQT',
-    '.Q.Q.Q.T',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'yyyyyyyy',
-  ], {base: 'T'});
-  expectFace('root.back', tex, R.root.back, [
-    'RRRRRRRR',
-    'RTTTTTTR',
-    'RTTTTTTR',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'TTTTTTTT',
-    'yyyyyyyy',
-  ]);
-  expectFace('root.left', tex, R.root.left, [
-    'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT',
-    'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'yyyy',
-  ]);
-  expectFace('root.right', tex, R.root.right, [
-    'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT',
-    'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'yyyy',
-  ]);
-  expectFace('root.top', tex, R.root.top, [
-    'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT',
-  ]); /* 矩形 8×4(faceRects w×d); 素材包 v1.0.1 同步轮已裁 4 行(批(二-l)) */
-  expectFace('root.bottom', tex, R.root.bottom, [
-    'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP',
-  ], {base: 'P', mulTol: 80});
+  /* 四侧面 = 层段(12 行 ×16, 叠放 oy=4)按 §4.2 画法组合: 1× 底稿每格 2×2 作底,
+     层自第 4 纹素行覆盖; 期望画由装具 face2xArt 组合(数据包两份文件同源) */
+  for (const f of ['front', 'left', 'right', 'back']) {
+    MAPS.expectSegment(tex, R, MAPS2X.get('head.' + f), MAPS1X);
+  }
+  /* 顶/底面(补缺段: 噪底口径, 底 ×0.8 压暗由段头因子折算) */
+  MAPS.expectSegment(tex, R, MAPS2X.get('head.top'), MAPS1X);
+  MAPS.expectSegment(tex, R, MAPS2X.get('head.bottom'), MAPS1X);
 });
 
-test('T-W9 贴图: 大象印图要素 — 行4..8 带 7 宽·米白象身/中灰耳/深灰轮廓齐·印图右界保持衫底', () => {
+test('T-W10 贴图: 身三面 2× — 领口/肩襟肩扣(画面左=高列号)/大象印图 14×9/背带/罗纹(spec §4.2·§4.0)', () => {
+  const tex = MobLookKit.textureBuffer('player');
+  const R = MobLookKit.regions('player');
+  for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    MAPS.expectSegment(tex, R, MAPS2X.get('root.' + f), MAPS1X);
+  }
+  /* 元素锚(§4.0 朝向口径, 高列号端=观察者左): 肩襟竖线 col11 + 肩扣 2×2 两粒
+     (rows 2/4 × cols 12..13, 画布坐标 = rect[40,40] + 面内坐标) */
+  const at = (x, y) => {
+    const r = R.root.front;
+    const o = ((r[1] + y) * tex.w + r[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  for (const y of [2, 4]) {
+    for (const x of [12, 13]) {
+      assert.ok(dist(at(x, y), MAPS.PAL.Q) <= 25,
+          '肩扣应落高列号端 (col' + x + ',row' + y + ')=Q(画面左)');
+    }
+  }
+  /* 下摆罗纹 1 明 1 暗相间(行 23, y/ty 交替) */
+  assert.ok(dist(at(0, 23), MAPS.PAL.t) <= 25 && dist(at(1, 23), MAPS.PAL.y) <= 25,
+      '下摆罗纹 ty 相间(行 23)');
+});
+
+test('T-W10 贴图: 大象印图要素 2× — 行6..14 带 14 宽·米白象身/中灰耳 3×3/深灰轮廓齐·印图右界保持衫底', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
   const r = R.root.front;
@@ -268,152 +179,155 @@ test('T-W9 贴图: 大象印图要素 — 行4..8 带 7 宽·米白象身/中灰
     const o = ((r[1] + y) * tex.w + r[0] + x) * 4;
     return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
   };
-  /* §4.2 元素表: 行 4–8 大象印图 7×5 —— 带内逐像素 ∈ {衫底, 轮廓, 象身, 耳} */
+  /* §4.2 半像素表: 大象印图 14×9(rows 6..14 × cols 1..14) —— 带内逐像素
+     ∈ {衫底, 轮廓, 象身, 耳}(噪底 '.'=衫色) */
   const band = {T: 0, Q: 0, O: 0, G: 0};
-  for (let y = 4; y <= 8; y++) {
-    for (let x = 0; x < 7; x++) {
+  for (let y = 6; y <= 14; y++) {
+    for (let x = 1; x <= 14; x++) {
       const px = at(x, y);
-      const best = Object.keys(band).map((k) => [k, dist(px, PAL[k])])
+      const best = Object.keys(band).map((k) => [k, dist(px, MAPS.PAL[k])])
           .sort((a, b) => a[1] - b[1])[0];
       assert.ok(best[1] <= 25, '大象带 (' + x + ',' + y + ') 实得 ' +
         JSON.stringify(px) + ' 不属印图色族');
       band[best[0]]++;
     }
   }
-  assert.ok(band.O >= 6, '米白象身可见(O ≥ 6, 实得 ' + band.O + ')');
-  assert.ok(band.G >= 4, '中灰大耳(G ≥ 4, 实得 ' + band.G + ')');
-  assert.ok(band.Q >= 12, '深灰轮廓/腿(Q ≥ 12, 实得 ' + band.Q + ')');
-  /* 元素表: 大象印图 7×5 —— 第 8 列(高列号端)保持衫色 */
-  for (let y = 4; y <= 8; y++) {
-    assert.ok(dist(at(7, y), PAL.T) <= 25, '印图右界列 7 应为衫底(行 ' + y + ')');
+  assert.ok(band.O >= 30, '米白象身可见(O ≥ 30, 实得 ' + band.O + ')');
+  assert.strictEqual(band.G, 9, '中灰大耳 3×3 恰 9 纹素(实得 ' + band.G + ')');
+  assert.ok(band.Q >= 45, '深灰轮廓/腿/垂鼻(Q ≥ 45, 实得 ' + band.Q + ')');
+  /* 半像素表: 大象印图 14×9 —— 第 15 列(高列号端外)保持衫色 */
+  for (let y = 6; y <= 14; y++) {
+    assert.ok(dist(at(15, y), MAPS.PAL.T) <= 25, '印图右界列 15 应为衫底(行 ' + y + ')');
   }
 });
 
-/* 垂鼻左右锚(v1.0.1 裁决转正): design-lead 裁「文言为准, 修数据不修文言」——重生成数据
-   (74e5adb maps-1x, 批(二-l) 入库)把垂笔落高列号端(观察者左, §4.0 口径), 测试期望唯一
-   来源=入库版印图块段(本文件身三面行 7 已对齐); 本锚=防回退钉(旧 col0 朝向回归即红)。 */
-test('T-W9 贴图: 大象垂鼻在画面左(高列号锚, v1.0.1 转正)', () => {
+/* 垂鼻左右锚(v1.0.1 裁决转正; T-W10 重锚 2×): design-lead 裁「文言为准, 修数据不修
+   文言」——垂笔落高列号端(观察者左, §4.0 口径); 本锚=防回退钉(旧低列号朝向回归即红)。 */
+test('T-W10 贴图: 大象垂鼻在画面左(高列号锚 2×, col14 竖笔 3 纹素)', () => {
   const tex = MobLookKit.textureBuffer('player');
   const r = MobLookKit.regions('player').root.front;
   const px = (x, y) => {
     const o = ((r[1] + y) * tex.w + r[0] + x) * 4;
     return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
   };
-  assert.ok(dist(px(6, 5), PAL.Q) <= 25 && dist(px(6, 6), PAL.Q) <= 25,
-      '垂鼻(垂笔)应在高列号端 col6(观察者左)');
+  for (const y of [8, 9, 10]) {
+    assert.ok(dist(px(14, y), MAPS.PAL.Q) <= 25,
+        '垂鼻竖笔应在高列号端 col14(rows 8..10, 观察者左)');
+  }
+  assert.ok(dist(px(11, 9), MAPS.PAL.Q) <= 25, '深色象眼紧邻垂鼻之后(col11, row9)');
+  assert.ok(dist(px(1, 9), MAPS.PAL.Q) <= 25, '象尾落低列号端(col1, row9)');
 });
 
-test('T-W9 贴图: 臂四面同份 — 袖 8 行+罗纹 1 行+露肤 3 行(外暗内亮列), 左右臂不镜像(素材包口径)', () => {
+test('T-W10 贴图: 臂四面 2× — 袖 16 行+罗纹 2 行+露肤 6 行(外暗内亮列), 左右臂不镜像(素材包口径)', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
-  const ART = [
-    'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT',
-    'tttt', 'LSSs', 'SSSs', 'ssss',
-  ];
   for (const arm of ['armR', 'armL']) {
-    for (const f of ['front', 'back', 'left', 'right']) {
-      expectFace(arm + '.' + f, tex, R[arm][f], ART);
+    for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+      MAPS.expectSegment(tex, R, MAPS2X.get(arm + '.' + f), MAPS1X);
     }
-    expectFace(arm + '.top', tex, R[arm].top,
-        ['TTTT', 'TTTT', 'TTTT', 'TTTT']);
-    expectFace(arm + '.bottom', tex, R[arm].bottom,
-        ['SSSS', 'SSSS', 'SSSS', 'SSSS'], {base: 'S', mulTol: 80});
   }
+  /* 元素锚: 袖口罗纹 ty 相间(行 16..17), 露肤段外侧 t 暗列(col 7)/内侧 y 亮列 */
+  const a = R.armR.front;
+  const at = (x, y) => {
+    const o = ((a[1] + y) * tex.w + a[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(at(0, 16), MAPS.PAL.t) <= 25 && dist(at(1, 16), MAPS.PAL.y) <= 25,
+      '袖口罗纹 ty 相间 2 行(行 16..17)');
+  assert.ok(dist(at(7, 19), MAPS.PAL.s) <= 25 && dist(at(0, 18), MAPS.PAL.L) <= 25,
+      '露肤段外侧压暗 s 列(col7)/内侧提亮 L 列(col0, row18)');
 });
 
-test('T-W9 贴图: 腿四面 — 外侧裤影列(骨名映射: kit legR←素材 legL)/缝线 1 粒/裤脚收口/鞋分段(PD-S3)', () => {
+test('T-W10 贴图: 腿四面 2× — 外侧裤影列(骨名映射: kit legR←素材 legL)/缝线斜 3 粒/磨白只腿前/侧袋/裤脚收口/鞋分段(PD-S3·PD-S4)', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
-  /* kit legR(盒 x −4..0, 前脸 col0 = 外侧) ← 素材包 legL(镜像份, 影列落外侧) */
-  expectFace('legR.front', tex, R.legR.front, [
-    'dPPP', 'dPPP', 'dPqP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
-    'dddd', 'eEEE', 'eEEm', 'mmmm',
-  ]);
-  expectFace('legR.back', tex, R.legR.back, [
-    'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
-    'dPPP', 'eEEE', 'eEEE', 'mmmm',
-  ]);
-  expectFace('legR.left', tex, R.legR.left, [
-    'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
-    'dPPP', 'eEEm', 'eEEE', 'mmmm',
-  ]);
-  expectFace('legR.right', tex, R.legR.right, [
-    'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
-    'dPPP', 'eEEm', 'eEEE', 'mmmm',
-  ]);
-  /* kit legL(盒 x 0..4, 前脸 col3 = 外侧) ← 素材包 legR(原样份) */
-  expectFace('legL.front', tex, R.legL.front, [
-    'PPPd', 'PPPd', 'PqPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
-    'dddd', 'EEEe', 'mEEe', 'mmmm',
-  ]);
-  expectFace('legL.back', tex, R.legL.back, [
-    'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
-    'PPPd', 'EEEe', 'EEEe', 'mmmm',
-  ]);
-  expectFace('legL.left', tex, R.legL.left, [
-    'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
-    'PPPd', 'mEEe', 'EEEe', 'mmmm',
-  ]);
-  expectFace('legL.right', tex, R.legL.right, [
-    'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
-    'PPPd', 'mEEe', 'EEEe', 'mmmm',
-  ]);
+  /* 段名→kit 区交叉映射由装具 regionOf 承担(素材包解剖学腿名, T-W9 施工裁决) */
   for (const leg of ['legR', 'legL']) {
-    expectFace(leg + '.top', tex, R[leg].top, ['PPPP', 'PPPP', 'PPPP', 'PPPP']);
-    expectFace(leg + '.bottom', tex, R[leg].bottom, ['eeee', 'eeee', 'eeee', 'eeee'],
-        {base: 'e'});
+    for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+      MAPS.expectSegment(tex, R, MAPS2X.get(leg + '.' + f), MAPS1X);
+    }
   }
+  /* 元素锚(素材 legR.front 段面内坐标; kit 侧=legL 区, 交叉映射后同内容):
+     缝线斜向 3 粒(rows 2..4 × cols 1..3 对角)·磨白 2 行只腿前·裤脚收口 2 行·
+     鞋分段(面/头提亮/底) */
+  const segR = MAPS2X.get('legR.front');
+  const rr = R.legL.front; /* kit legL ← 素材 legR(原样份) */
+  const at = (x, y) => {
+    const o = ((rr[1] + y) * tex.w + rr[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.strictEqual(segR.face, 'front');
+  for (let i = 0; i < 3; i++) {
+    assert.ok(dist(at(1 + i, 2 + i), MAPS.PAL.q) <= 25,
+        '缝线斜 3 粮 (' + (1 + i) + ',' + (2 + i) + ')=q');
+  }
+  assert.ok(dist(at(1, 10), MAPS.PAL.q) <= 25 && dist(at(2, 11), MAPS.PAL.q) <= 25,
+      '膝部磨白 2 行只腿前(rows 10..11)');
+  assert.ok(dist(at(0, 18), MAPS.PAL.d) <= 25 && dist(at(7, 19), MAPS.PAL.d) <= 25,
+      '裤脚收口 2 行 d(rows 18..19)');
+  assert.ok(dist(at(0, 20), MAPS.PAL.E) <= 25 && dist(at(2, 20), MAPS.PAL.m) <= 25 &&
+      dist(at(0, 23), MAPS.PAL.e) <= 25, '鞋分段: 鞋面/鞋头提亮 m/鞋底 e');
+  /* 侧袋(只腿外侧面): 袋盖 1 行 + 缝线 1 行(素材 legR.left rows 9..10) */
+  const rl = R.legL.left;
+  const atL = (x, y) => {
+    const o = ((rl[1] + y) * tex.w + rl[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(atL(3, 9), MAPS.PAL.d) <= 25, '侧袋袋盖 1 行 d(row9)');
+  assert.ok(dist(atL(3, 10), MAPS.PAL.q) <= 25, '侧袋缝线 1 行 q(row10)');
+  assert.ok(dist(atL(3, 8), MAPS.PAL.P) <= 25, '袋盖上缘仍是裤色(row8)');
 });
 
-test('T-W9 贴图: 帽冠/帽檐环画布 — 侧面白点照 (x+y)mod5 公式·下 1/3 帽影带·檐底帽影(§4.1/A3b 1× 档)', () => {
+test('T-W10 贴图: 帽冠/帽檐环 2× — 白色细线纹波浪(§4.1/A3b)·侧面下 1/3 帽影带·檐侧 2 行界内全白纹·檐底帽影', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
-  const SIDE = ['pUUUUpUUUU', 'UUUUpUUUUp', 'uuuuuuuuuu'];
-  for (const f of ['front', 'back', 'left', 'right']) {
-    expectFace('hat.' + f, tex, R.hat[f], SIDE);
+  /* 期望画=数据包段(maps-2x); 公式独立复算见 player-density.test.js */
+  for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    MAPS.expectSegment(tex, R, MAPS2X.get('hat.' + f), MAPS1X);
   }
-  const topRows = ['pUUUUpUUUU', 'UUUUpUUUUp', 'UUUpUUUUpU', 'UUpUUUUpUU', 'UpUUUUpUUU'];
-  expectFace('hat.top', tex, R.hat.top, topRows.concat(topRows));
-  expectFace('hat.bottom', tex, R.hat.bottom, [
-    'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu',
-    'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu', 'uuuuuuuuuu',
-  ]);
-  for (const f of ['front', 'back', 'left', 'right']) {
-    expectFace('hat2.' + f, tex, R.hat2[f], ['pUUUUpUUUUpU']);
+  for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    MAPS.expectSegment(tex, R, MAPS2X.get('hat2.' + f), MAPS1X);
   }
-  const t2 = ['pUUUUpUUUUpU', 'UUUUpUUUUpUU', 'UUUpUUUUpUUU', 'UUpUUUUpUUUU',
-    'UpUUUUpUUUUp'];
-  expectFace('hat2.top', tex, R.hat2.top, t2.concat(t2, t2.slice(0, 2)));
-  expectFace('hat2.bottom', tex, R.hat2.bottom, [
-    'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu',
-    'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu',
-    'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu',
-  ]);
+  /* 结构锚(§4.1): 帽冠侧面 = 上 2/3 白纹波浪(4 行) + 下 1/3 帽影带(2 行 u);
+     檐侧面可见 2 纹素行均为白纹(v1.0.1 微正口径, 段内第 3 行越出矩形不消费) */
+  const s = R.hat.front;
+  const at = (x, y) => {
+    const o = ((s[1] + y) * tex.w + s[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(at(0, 4), MAPS.PAL.u) <= 25 && dist(at(0, 5), MAPS.PAL.u) <= 25,
+      '帽冠侧面下 1/3 = 帽影带 u(rows 4..5)');
+  const b = R.hat2.front;
+  const at2 = (x, y) => {
+    const o = ((b[1] + y) * tex.w + b[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(at2(0, 0), MAPS.PAL.p) <= 25 && dist(at2(1, 1), MAPS.PAL.p) <= 25,
+      '檐侧可见 2 行白纹(波浪上 2 行)');
 });
 
-test('T-W9 贴图: 背包画布 — 盖线+双扣+右侧压暗/顶面提亮·基线 6 列(缺列补噪底 B 已裁)·底面影色', () => {
+test('T-W10 贴图: 背包 2× — 盖线+双扣+右侧压暗/顶面提亮·缺列补噪底(CHECKS 冲突 2 已裁)·底面影色', () => {
   const tex = MobLookKit.textureBuffer('player');
   const R = MobLookKit.regions('player');
-  expectFace('pack.back', tex, R.root2.back, [
-    'cBBBBB',
-    'BBBBbb',
-    'bbbbbb',
-    'BBBBbb',
-    'BWBBWb',
-    'BBBBbb',
-    'BBBBbb',
-    'bbbbbb',
-  ]);
-  expectFace('pack.front', tex, R.root2.front, [
-    'BBbBBB', 'BBbBBB', 'bbbBBB', 'BBbBBB',
-    'BWbBBB', 'BBbBBB', 'BBbBBB', 'bbbBBB',
-  ]);
-  expectFace('pack.left', tex, R.root2.left,
-      ['BBb', 'BBb', 'bbb', 'BBb', 'BWb', 'BBb', 'BBb', 'bbb']);
-  expectFace('pack.right', tex, R.root2.right,
-      ['BBb', 'BBb', 'bbb', 'BBb', 'BWb', 'BBb', 'BBb', 'bbb']);
-  expectFace('pack.top', tex, R.root2.top, ['cBBBBB', 'cBBBBb', 'BBBBbb']);
-  expectFace('pack.bottom', tex, R.root2.bottom, ['bbbbbb', 'bbbbbb', 'bbbbbb']);
+  for (const f of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+    MAPS.expectSegment(tex, R, MAPS2X.get('pack.' + f), MAPS1X);
+  }
+  /* 元素锚(§4.1): 背面盖线+双扣 W(2×: 各 2×2)+右侧压暗 b; 顶面 c 首列提亮;
+     底面背包影实涂 b */
+  const bk = R.root2.back;
+  const at = (x, y) => {
+    const o = ((bk[1] + y) * tex.w + bk[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(at(2, 8), MAPS.PAL.W) <= 25 && dist(at(8, 8), MAPS.PAL.W) <= 25,
+      '背面双扣 W 2×2 两粒(rows 8..9)');
+  assert.ok(dist(at(10, 2), MAPS.PAL.b) <= 25, '背面右侧压暗 b 列(cols 8..11)');
+  const tp = R.root2.top;
+  const atT = (x, y) => {
+    const o = ((tp[1] + y) * tex.w + tp[0] + x) * 4;
+    return [tex.buf[o], tex.buf[o + 1], tex.buf[o + 2]];
+  };
+  assert.ok(dist(atT(0, 0), MAPS.PAL.c) <= 25, '顶面 c 首列提亮');
 });
 
 /* ============ C 通用桩: 几何段同 mob-look.test 形状 + 节点面 position/rotation/visible/add/remove ============ */

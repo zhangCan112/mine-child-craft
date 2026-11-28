@@ -9,7 +9,9 @@
    版权口径 D13: 只取结构比例, 像素自绘)。本 kit 负责: 基座生成 →
    px 换算(怪物 z 镜像成 +Z 朝向 / 玩家 −Z 原生傀儡) → 六面 UV 铺展
    → 程序贴图(纯数据缓冲+种子化随机, 画布惰性, texture-atlas 同惯例;
-   画布两态: tex{size} 方形(存量)与 tex{w,h} 非方形 — T-NPC-01)
+   画布两态: tex{size} 方形(存量)与 tex{w,h} 非方形 — T-NPC-01;
+   密度乘子: tex.dens 缺省 1, >1 时 UV 区随乘子放大而几何/枢轴不动 —
+   SK-2 路 A, spec §3.2, T-W10)
    → 头像裁切(head 正面 16×16, 替代手绘 face) → 碎块色查询。
    UV 铺展约定(kit 自有口径, 非 MC 换皮兼容; 面均按「自立方体外部看」定向):
      front=[u+d,v+d,w,h](官方北面=脸) · back=[u+2d+w,v+d,w,h]
@@ -301,25 +303,38 @@ const MobLookKit = (() => {
     return slots;
   }
 
+  /* ---------- 密度乘子(SK-2 路 A, spec §3.2) ----------
+     tex.dens 缺省 1; >1 时 UV 区(faceRects/regions/slotGeo 的 UV 矩形)
+     按乘子放大、画布由 tex.size/w·h 直接声明放大档——几何换算
+     (toSlots/slotGeo 的 origin/size×PX)与枢轴零变化, 穿戴层(puppet.scale)
+     零波及; asSeen 半纹素内缩公式不变(矩形放大后按纹素自动成立)。
+     其余 look(dens 缺省 1)逐字节零漂移。 */
+  function densOf(type) {
+    const t = looks[type] && looks[type].tex;
+    return (t && t.dens) || 1;
+  }
+
   /* ---------- UV 区域表: 每骨每立方体六面矩形(贴图像素坐标) ---------- */
-  function faceRects(c) {
+  function faceRects(c, dens) {
+    const m = dens || 1;
     const w = c.size[0]; const h = c.size[1]; const d = c.size[2];
     const u = c.uv[0]; const v = c.uv[1];
     return {
-      front: [u + d, v + d, w, h],
-      back: [u + 2 * d + w, v + d, w, h],
-      left: [u, v + d, d, h],
-      right: [u + d + w, v + d, d, h],
-      top: [u + d, v, w, d],
-      bottom: [u + d + w, v, w, d],
+      front: [(u + d) * m, (v + d) * m, w * m, h * m],
+      back: [(u + 2 * d + w) * m, (v + d) * m, w * m, h * m],
+      left: [u * m, (v + d) * m, d * m, h * m],
+      right: [(u + d + w) * m, (v + d) * m, d * m, h * m],
+      top: [(u + d) * m, v * m, w * m, d * m],
+      bottom: [(u + d + w) * m, v * m, w * m, d * m],
     };
   }
   function regions(type) {
     const bones = bonesOf(type);
+    const dens = densOf(type);
     const out = {};
     for (const name of Object.keys(bones)) {
       bones[name].cubes.forEach((c, i) => {
-        out[name + (i ? i + 1 : '')] = faceRects(c);
+        out[name + (i ? i + 1 : '')] = faceRects(c, dens);
       });
     }
     return out;
@@ -375,7 +390,7 @@ const MobLookKit = (() => {
     const cu = Math.min(1, Math.max(0, u)); const cv = Math.min(1, Math.max(0, v));
     return [r[0] + 0.5 + cu * (r[2] - 1), r[1] + 0.5 + cv * (r[3] - 1)];
   }
-  function slotGeo(slot, texW, texH, mirror, scale) {
+  function slotGeo(slot, texW, texH, mirror, scale, dens) {
     const positions = []; const normals = []; const uvs = []; const indices = [];
     const s = (scale || 1) * PX;
     let n = 0;
@@ -388,7 +403,7 @@ const MobLookKit = (() => {
       if (c.rz) g.rotateZ(c.rz); /* 立方体级倾斜(猪灵耳/劫掠兽角/幻翼翼尖/蜘蛛腿下垂) */
       const off = slot.boxes[slot.cubes.indexOf(c)];
       g.translate(off.x, off.y, off.z);
-      const rects = faceRects(c);
+      const rects = faceRects(c, dens); /* UV 矩形随密度乘子放大(几何不动, §3.2 路 A) */
       const pos = g.attributes.position; const nor = g.attributes.normal;
       const ex = c.size[0] * s / 2 + inf; const ey = c.size[1] * s / 2 + inf;
       const ez = c.size[2] * s / 2 + inf;
@@ -453,7 +468,7 @@ const MobLookKit = (() => {
   function slotGeoOf(type, slot) {
     const look = looks[type];
     const dims = texDims(look);
-    return slotGeo(slot, dims[0], dims[1], true, look.scale);
+    return slotGeo(slot, dims[0], dims[1], true, look.scale, densOf(type));
   }
 
   /* ---------- puppet: avatar.js 消费(−Z 原生; 逐骨 Group+Mesh, 手持物挂臂骨) ---------- */
@@ -468,7 +483,8 @@ const MobLookKit = (() => {
     for (const name of Object.keys(slots)) {
       const g = new THREE.Group();
       g.position.fromArray(slots[name].joint);
-      g.add(new THREE.Mesh(slotGeo(slots[name], dims[0], dims[1], false, look.scale), mat));
+      g.add(new THREE.Mesh(slotGeo(slots[name], dims[0], dims[1], false, look.scale,
+          densOf(type)), mat));
       root.add(g);
       bones[name === 'root' ? 'body' : name] = g; /* 槽位 root(身体)改名 body 让位傀儡根 */
     }
