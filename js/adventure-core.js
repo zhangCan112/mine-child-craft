@@ -530,7 +530,8 @@ function advBuildCave() {/* 山洞: 洞口小丘 + 2 宽台阶隧道 y23→y3 �
   advTryOre(c.x1, 1, c.zEnd, B_DIAMOND_ORE);
 }
 
-function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地, 北门洞正对出生点; 站点件不送 */
+function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地+檐板一圈(下半砖), 东窗玻璃板+
+  窗台上半砖, 北门洞正对出生点; 站点件不送(T-W6a C11 檐板/东窗/窗台) */
   const h = ADV_HUT;
   SceneKit.fill(h.x1, ADV_GROUND, h.z1, h.x2, ADV_GROUND, h.z2, 6); /* 室内地板与草地齐平 */
   for (const cn of [[h.x1, h.z1], [h.x2, h.z1], [h.x1, h.z2], [h.x2, h.z2]]) {
@@ -543,8 +544,17 @@ function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地, 北门�
     SceneKit.fill(h.x2, y, h.z1 + 1, h.x2, y, h.z2 - 1, 6);
   }
   SceneKit.fill(h.x1, 28, h.z1, h.x2, 28, h.z2, 6); /* 木板平顶 */
+  /* 檐板(T-W6a C11, DB-L1): 盒外扩一格的 9×9 外圈 32 格, y28 下半砖——薄檐挑出观感。
+     字面 id(83=B_SLAB_PLANKS): 宿主 require 域(den/mode/nether 装具)不注 config
+     细件常量, 裸名会 ReferenceError——同函数 5/6/0 字面同款口径 */
+  SceneKit.fill(h.x1 - 1, 28, h.z1 - 1, h.x2 + 1, 28, h.z1 - 1, 83);
+  SceneKit.fill(h.x1 - 1, 28, h.z2 + 1, h.x2 + 1, 28, h.z2 + 1, 83);
+  SceneKit.fill(h.x1 - 1, 28, h.z1, h.x1 - 1, 28, h.z2, 83);
+  SceneKit.fill(h.x2 + 1, 28, h.z1, h.x2 + 1, 28, h.z2, 83);
   const doorX = Math.floor((h.x1 + h.x2) / 2);
   SceneKit.fill(doorX, 25, h.z1, doorX, 26, h.z1, 0); /* 北门洞 */
+  SceneKit.fill(h.x2, 26, h.z1 + 3, h.x2, 26, h.z1 + 3, 68); /* 东窗玻璃板(DB-L2, 墙体后落; 68=B_GLASS_PANE) */
+  setBlockRaw(h.x2 + 1, 25, h.z1 + 3, 84); /* 窗台上半砖(DB-L2, 东墙外地面上; 84=B_SLAB_PLANKS_TOP) */
 }
 
 function advBuildNest(n) {/* 怪物巢穴: 苔石点缀的土丘 + 朝南洞口(刷怪归 T14)。
@@ -809,21 +819,25 @@ function advBuildFarm() {/* 初始农田(T5, §2.4 核心圈·屋南): 4×3 耕�
   for (let z = f.z1; z <= f.z2; z++) setBlockRaw(f.x1 - 1, ADV_GROUND, z, B_WATER);
 }
 
-function advBuildPen() {/* 畜牧围栏(T5, §2.4 核心圈·屋西): 角柱原木 2 高 + 木板栏一圈 2 高
-  (MobCore.stepMove 台阶步进 ≤1.05——2 高栏正面翻不出, F4 AI 零改动), 东侧栏外一颗圆石踏石
-  (孩子 地面→踏石→栏顶 两级翻越; 注意踏石到栏顶 block-y 差恰 1=牲畜也爬得上来——
-  动物侧由 advHerdClamp 栏内钳制兜底, 踏石保留给孩子), 栏内草地不动 */
+function advBuildPen() {/* 畜牧围栏(T5, §2.4 核心圈·屋西): 角柱原木 2 高 + 栅栏一圈透空
+  (T-W6a C11 DB-L4/L5: 旧木板 2 高栏退役, 非角位 y25 换木栅栏细件 97——碰撞顶
+  格+1.75 仍 > 台阶步进 1.05, 牲畜翻不出; y26 一圈全空, 隔栏可视角物),
+  东侧栏外一颗圆石踏石(孩子 地面→踏石→栏碰撞顶 0.75 差两级翻越; 动物侧由
+  advHerdClamp 栏内钳制兜底, 踏石保留给孩子), 栏内草地不动 */
   const p = ADV_PEN;
   for (let x = p.x1; x <= p.x2; x++) {
     for (const z of [p.z1, p.z2]) {
-      const corner = x === p.x1 || x === p.x2;
-      for (let y = 25; y <= 26; y++) setBlockRaw(x, y, z, corner ? 5 : 6);
+      if (x === p.x1 || x === p.x2) {/* 四角原木柱两层(y25+y26)保留 */
+        setBlockRaw(x, 25, z, 5);
+        setBlockRaw(x, 26, z, 5);
+      } else {
+        setBlockRaw(x, 25, z, 97); /* 非角位栅栏一层(97=B_FENCE_PLANKS, 字面同小屋
+            檐板口径——宿主 require 域不注 config 细件常量), y26 不落(透空) */
+      }
     }
   }
   for (let z = p.z1 + 1; z < p.z2; z++) {/* 东西栏线(不含角, 四角已由南北线落原木柱) */
-    for (const x of [p.x1, p.x2]) {
-      for (let y = 25; y <= 26; y++) setBlockRaw(x, y, z, 6);
-    }
+    for (const x of [p.x1, p.x2]) setBlockRaw(x, 25, z, 97);
   }
   setBlockRaw(p.x2 + 1, 25, Math.floor((p.z1 + p.z2) / 2), 4); /* 踏石(栏外东侧居中) */
 }
