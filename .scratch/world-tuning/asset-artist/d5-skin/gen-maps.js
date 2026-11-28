@@ -224,12 +224,13 @@ emit(files.f1, '1x head.right', mir(S1.HEAD_SIDE), '补缺: 附录 A 注「右�
 emit(files.f1, '1x head.back', S1.HEAD_BACK, '附录 A「头后面」原样 · back=[24,8,8,8]');
 emit(files.f1, '1x head.top', rep(8, 'H'.repeat(8)), '补缺: 附录 A 未列; paint=发色噪底(顶面压暗口径同现状, 不另 mul)。被帽冠罩住仍涂满(F18②) · top=[8,0,8,8]');
 emit(files.f1, '1x head.bottom', rep(8, 'S'.repeat(8)), '补缺: 附录 A 未列; paint=肤噪底 ×0.8 压暗(现状口径) · bottom=[16,0,8,8]');
-emit(files.f1, '1x root.front', S1.BODY_FRONT, '附录 A「身正面」原样 · uv[16,16] front=[20,20,8,12]');
-emit(files.f1, '1x root.back', S1.BODY_BACK, '附录 A「身背面」原样 · back=[28,20,8,12]');
-emit(files.f1, '1x root.left', BODY_SIDE_1X, '附录 A「身侧面」原样 · left=[16,20,4,12]（paint 左右两 facing 共用同份）');
-emit(files.f1, '1x root.right', BODY_SIDE_1X, '附录 A「身侧面」原样(与 left 同份不镜像) · right=[24,20,4,12]');
-emit(files.f1, '1x root.top', rep(4, 'T'.repeat(8)), '补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · top=[20,16,8,4]');
-emit(files.f1, '1x root.bottom', rep(4, 'P'.repeat(8)), '补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · bottom=[28,16,8,4]');
+const RT1 = faceRects(...BOXES[1].root.uv, ...BOXES[1].root.size);
+emit(files.f1, '1x root.front', S1.BODY_FRONT, '附录 A「身正面」原样 · uv[16,16] · 消费落位: front=' + JSON.stringify(RT1.front));
+emit(files.f1, '1x root.back', S1.BODY_BACK, '附录 A「身背面」原样 · 消费落位: back=' + JSON.stringify(RT1.back));
+emit(files.f1, '1x root.left', BODY_SIDE_1X, '附录 A「身侧面」原样（paint 左右两 facing 共用同份） · 消费落位: left=' + JSON.stringify(RT1.left) + ' right=' + JSON.stringify(RT1.right));
+emit(files.f1, '1x root.right', BODY_SIDE_1X, '附录 A「身侧面」原样（与 left 同份不镜像） · 消费落位同 left 段');
+emit(files.f1, '1x root.top', rep(4, 'T'.repeat(8)), '补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · 消费落位: top=' + JSON.stringify(RT1.top));
+emit(files.f1, '1x root.bottom', rep(4, 'P'.repeat(8)), '补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · 消费落位: bottom=' + JSON.stringify(RT1.bottom));
 for (const arm of ['armR', 'armL']) {
   for (const f of ['front', 'back', 'left', 'right']) {
     emit(files.f1, '1x ' + arm + '.' + f, S1.ARM,
@@ -243,12 +244,14 @@ for (const leg of ['legR', 'legL']) {
   const LF = flip ? mir(S1.LEG_F) : S1.LEG_F;
   const LB = flip ? mir(S1.LEG_B) : S1.LEG_B;
   const LS = flip ? mir(S1.LEG_S) : S1.LEG_S;
-  emit(files.f1, '1x ' + leg + '.front', LF, (flip ? '补缺(镜像): ' : '附录 A「腿前面」原样: ') + '缝线/磨白靠外侧 · rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).front));
-  emit(files.f1, '1x ' + leg + '.back', LB, (flip ? '补缺(镜像): ' : '附录 A「腿后面」原样: ') + 'rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).back));
-  emit(files.f1, '1x ' + leg + '.left', LS, (flip ? '补缺(镜像): ' : '附录 A「腿侧面」原样: ') + '侧袋靠外侧 · rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).left));
-  emit(files.f1, '1x ' + leg + '.right', LS, (flip ? '补缺(镜像): ' : '附录 A「腿侧面」原样: ') + '与 left 同份 · rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).right));
-  emit(files.f1, '1x ' + leg + '.top', rep(4, 'P'.repeat(4)), '补缺: paint=裤噪底 · rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).top));
-  emit(files.f1, '1x ' + leg + '.bottom', rep(4, 'e'.repeat(4)), '补缺: paint=鞋影实涂(fill e) · rect=' + JSON.stringify(faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size).bottom));
+  const rl = faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size);
+  const landSide = ' · 消费落位(侧面一面·O-2): left=' + JSON.stringify(rl.left) + ' right=' + JSON.stringify(rl.right) + '（本份两 facing 共用）';
+  emit(files.f1, '1x ' + leg + '.front', LF, (flip ? '补缺(镜像): ' : '附录 A「腿前面」原样: ') + '缝线/磨白靠外侧 · 消费落位: front=' + JSON.stringify(rl.front));
+  emit(files.f1, '1x ' + leg + '.back', LB, (flip ? '补缺(镜像): ' : '附录 A「腿后面」原样: ') + ' · 消费落位: back=' + JSON.stringify(rl.back));
+  emit(files.f1, '1x ' + leg + '.left', LS, (flip ? '补缺(镜像): ' : '附录 A「腿侧面」原样: ') + '侧袋靠外侧' + landSide);
+  emit(files.f1, '1x ' + leg + '.right', LS, (flip ? '补缺(镜像): ' : '附录 A「腿侧面」原样: ') + '与 left 同份' + landSide);
+  emit(files.f1, '1x ' + leg + '.top', rep(4, 'P'.repeat(4)), '补缺: paint=裤噪底 · 消费落位: top=' + JSON.stringify(rl.top));
+  emit(files.f1, '1x ' + leg + '.bottom', rep(4, 'e'.repeat(4)), '补缺: paint=鞋影实涂(fill e) · 消费落位: bottom=' + JSON.stringify(rl.bottom));
 }
 /* 立体件 1×（回退档 = 2× ÷2） */
 for (const f of ['front', 'back', 'left', 'right']) {
@@ -287,12 +290,13 @@ emit(files.f2, '2x head.right 层', mir(S2.HEAD_SIDE2), '补缺: 2× 右面镜�
 emit(files.f2, '2x head.back 层', S2.HEAD_BACK2, '附录 B「头后面」原样 · 叠放 oy=4 · back=[48,16,16,16]');
 emit(files.f2, '2x head.top', rep(16, 'H'.repeat(16)), '补缺: 噪底发色, 无半像素层 · top=[16,0,16,16]');
 emit(files.f2, '2x head.bottom', rep(16, 'S'.repeat(16)), '补缺: 噪底 ×0.8(现状口径) · bottom=[32,0,16,16]');
-emit(files.f2, '2x root.front', S2.BODY_FRONT2, '附录 B「身正面」原样(整面 24 行) · front=[40,40,16,24]');
-emit(files.f2, '2x root.back', S2.BODY_BACK2, '附录 B「身背面」原样(整面) · back=[56,40,16,24]');
-emit(files.f2, '2x root.left', x2(BODY_SIDE_1X), '补缺: 无半像素层(paint 身侧面无 st2); 整面 = 1x root.left 每格 2×2 · left=[32,40,8,24]');
-emit(files.f2, '2x root.right', x2(BODY_SIDE_1X), '补缺: 同 left 不镜像 · right=[48,40,8,24]');
-emit(files.f2, '2x root.top', rep(8, 'T'.repeat(16)), '补缺: 噪底 · top=[40,32,16,8]');
-emit(files.f2, '2x root.bottom', rep(8, 'P'.repeat(16)), '补缺: 噪底 ×0.85(现状口径) · bottom=[56,32,16,8]');
+const RT2 = faceRects(...BOXES[2].root.uv, ...BOXES[2].root.size);
+emit(files.f2, '2x root.front', S2.BODY_FRONT2, '附录 B「身正面」原样(整面 24 行) · 消费落位: front=' + JSON.stringify(RT2.front));
+emit(files.f2, '2x root.back', S2.BODY_BACK2, '附录 B「身背面」原样(整面) · 消费落位: back=' + JSON.stringify(RT2.back));
+emit(files.f2, '2x root.left', x2(BODY_SIDE_1X), '补缺: 无半像素层(paint 身侧面无 st2); 整面 = 1x root.left 每格 2×2 · 消费落位: left=' + JSON.stringify(RT2.left) + ' right=' + JSON.stringify(RT2.right));
+emit(files.f2, '2x root.right', x2(BODY_SIDE_1X), '补缺: 同 left 不镜像 · 消费落位同 left 段');
+emit(files.f2, '2x root.top', rep(8, 'T'.repeat(16)), '补缺: 噪底 · 消费落位: top=' + JSON.stringify(RT2.top));
+emit(files.f2, '2x root.bottom', rep(8, 'P'.repeat(16)), '补缺: 噪底 ×0.85(现状口径) · 消费落位: bottom=' + JSON.stringify(RT2.bottom));
 for (const arm of ['armR', 'armL']) {
   for (const f of ['front', 'back', 'left', 'right']) {
     emit(files.f2, '2x ' + arm + '.' + f, S2.ARM2, '附录 B「臂」原样(paint 四向共用; 2× 不镜像) · rect=' + JSON.stringify(faceRects(...BOXES[2][arm].uv, ...BOXES[2][arm].size)[f]));
@@ -306,13 +310,14 @@ for (const leg of ['legR', 'legL']) {
   const LF2 = flip ? mir(S2.LEG_F2) : S2.LEG_F2;
   const LB2 = flip ? mir(S2.LEG_B2) : S2.LEG_B2;
   const LS2 = flip ? mir(S2.LEG_S2) : S2.LEG_S2;
-  const rc2 = faceRects(...BOXES[2][leg].uv, ...BOXES[2][leg].size);
-  emit(files.f2, '2x ' + leg + '.front', LF2, (flip ? '补缺(镜像): ' : '附录 B「腿前面」原样: ') + '口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=' + JSON.stringify(rc2.front));
-  emit(files.f2, '2x ' + leg + '.back', LB2, (flip ? '补缺(镜像): ' : '附录 B「腿后面」原样: ') + 'rect=' + JSON.stringify(rc2.back));
-  emit(files.f2, '2x ' + leg + '.left', LS2, (flip ? '补缺(镜像): ' : '附录 B「腿侧面」原样: ') + '侧袋袋盖+缝线 · rect=' + JSON.stringify(rc2.left));
-  emit(files.f2, '2x ' + leg + '.right', LS2, (flip ? '补缺(镜像): ' : '附录 B「腿侧面」原样: ') + '与 left 同份 · rect=' + JSON.stringify(rc2.right));
-  emit(files.f2, '2x ' + leg + '.top', rep(8, 'P'.repeat(8)), '补缺: 噪底 · rect=' + JSON.stringify(rc2.top));
-  emit(files.f2, '2x ' + leg + '.bottom', rep(8, 'e'.repeat(8)), '补缺: 鞋影实涂(fill e) · rect=' + JSON.stringify(rc2.bottom));
+  const rl = faceRects(...BOXES[2][leg].uv, ...BOXES[2][leg].size);
+  const landSide = ' · 消费落位(侧面一面·O-2): left=' + JSON.stringify(rl.left) + ' right=' + JSON.stringify(rl.right) + '（本份两 facing 共用）';
+  emit(files.f2, '2x ' + leg + '.front', LF2, (flip ? '补缺(镜像): ' : '附录 B「腿前面」原样: ') + '口袋明线斜 3 粒 + 膝部磨白(只腿前) · 消费落位: front=' + JSON.stringify(rl.front));
+  emit(files.f2, '2x ' + leg + '.back', LB2, (flip ? '补缺(镜像): ' : '附录 B「腿后面」原样: ') + ' · 消费落位: back=' + JSON.stringify(rl.back));
+  emit(files.f2, '2x ' + leg + '.left', LS2, (flip ? '补缺(镜像): ' : '附录 B「腿侧面」原样: ') + '侧袋袋盖+缝线' + landSide);
+  emit(files.f2, '2x ' + leg + '.right', LS2, (flip ? '补缺(镜像): ' : '附录 B「腿侧面」原样: ') + '与 left 同份' + landSide);
+  emit(files.f2, '2x ' + leg + '.top', rep(8, 'P'.repeat(8)), '补缺: 噪底 · 消费落位: top=' + JSON.stringify(rl.top));
+  emit(files.f2, '2x ' + leg + '.bottom', rep(8, 'e'.repeat(8)), '补缺: 鞋影实涂(fill e) · 消费落位: bottom=' + JSON.stringify(rl.bottom));
 }
 for (const f of ['front', 'back', 'left', 'right']) {
   emit(files.f2, '2x hat.' + f, crownSide(2), '附录 B「帽冠侧面」原样(上 2/3 白纹波浪 + 下 1/3 帽影带, §4.1) · rect=' + JSON.stringify(faceRects(...BOXES[2].hat.uv, ...BOXES[2].hat.size)[f]));
@@ -332,9 +337,9 @@ emit(files.f2, '2x pack.top', x2(PACK_TOP_1X), '补缺: = 1x pack.top(含噪底�
 emit(files.f2, '2x pack.bottom', rep(6, 'b'.repeat(12)), '补缺: 背包影实涂(fill b) · rect=' + JSON.stringify(faceRects(...BOXES[2].pack.uv, ...BOXES[2].pack.size).bottom));
 /* A5 镜片反光态 */
 const GLEAM = S2.FACE2.map((s) => s.split('').map((c) => (c === 'G' ? 'W' : c)).join(''));
-emit(files.f2, '2x head.front 层·反光态(A5)', GLEAM, '本岗新出: 常态层的 G(镜片微光 [104,100,108]) 两纹素 → W([246,244,240]), 差异在行 4 的 x=3 与 x=11(两片镜片同侧靠观察者右上); 持续 0.13 秒(表 SLOT PD_BLINK) · 仅 2× 档有微光点, 1× 无此态');
+emit(files.f2, '2x head.front 层·反光态(A5)', GLEAM, '本岗新出: 常态层的 G(镜片微光 [104,100,108]) 两纹素 → W([246,244,240]), 差异在层内行 4 的 x=3 与 x=10(两片镜片同侧靠观察者右上); 持续 0.13 秒(表 SLOT PD_BLINK) · 仅 2× 档有微光点, 1× 无此态');
 files.f2.push('== A5 差异说明 —— 常态 = 2x head.front 层(微光点 G); 反光态 = 上段(微光点 W)。',
-    '差异纹素共 2 个: (x=3, 层内行 4) 与 (x=11, 层内行 4)。其余逐纹素不变。',
+    '差异纹素共 2 个: (x=3, 层内行 4) 与 (x=10, 层内行 4)——art 为准(层内行 4 = FFDWDDDFFDWDDDFF, W/G 同位)。其余逐纹素不变。',
     '隔离判据 PD-A4: 纸娃娃恒常态——实现侧换贴图须走独立小件或快照隔离(WA-9), 归工程线。', '');
 
 /* ---------- 翼 2× 重排（maps-glider-2x.txt） ---------- */
@@ -392,9 +397,9 @@ const n2 = overlapAssert(2);
 for (const buf of [files.f1, files.f2, files.fg]) {
   for (const line of buf) {
     const m = line.match(/^== .+?  \((\d+) 行 x \d+ 列\)/);
-    const rm = line.match(/rect=\[(\d+),(\d+),(\d+),(\d+)\]/);
-    if (!m || !rm) continue;
-    const rows = parseInt(m[1], 10); const rectH = parseInt(rm[4], 10);
+    const rms = [...line.matchAll(/\[(\d+),(\d+),(\d+),(\d+)\]/g)];
+    if (!m || rms.length === 0) continue;
+    const rows = parseInt(m[1], 10); const rectH = parseInt(rms[rms.length - 1][4], 10); /* 段头末一个四元组的高(side 消费落位列 left+right, 两 rect 同高) */
     const isLayer = /层\s*$/.test(line.split('——')[0]) || /叠放/.test(line);
     const isOverflow = /越出/.test(line);
     if (!isLayer && !isOverflow && rows !== rectH) {
@@ -456,7 +461,7 @@ const SRC = {
   R: '现状(背带)', r: '现状(背带影)', M: '现状派生(嘴)', K: '现状派生(红晕)',
   g: '翼五色·金骨主(glider §6.3 = player.js:107 = #e9b115)', l: '翼五色·金高光(§6.3 = player.js:108 = #fdff76)',
   n: '翼五色·膜亮缘(§6.3 = player.js:109 = #d08a5a)', v: '翼五色·膜主(§6.3 = player.js:110 = #b0553a)',
-  z: '翼五色·暗折线(§6.3 = player.js:111 = #8a4028)',
+  z: '翼五色·暗折线(§6.3 = player.js:111 = #8a4028)——字母 z 与原型磨白 z(118,160,216) 同字母不同义: 原型 z 在做法 B remap 下→q, 定稿不出现',
 };
 const used = new Set();
 const scan = (rows) => rows.forEach((s) => s.split('').forEach((c) => { if (PAL[c]) used.add(c); }));
@@ -475,11 +480,12 @@ md.push('# D5 素材交付 · 调色板对照表（palette）', '',
     '## 1. 定稿消费集（字符画实际使用）', '',
     '| 字母 | RGB | 表 PD-PAL 出处 / 说明 |',
     '|---|---|---|');
+const WING_PAL = {g: [233, 177, 21], l: [253, 255, 118], n: [208, 138, 90], v: [176, 85, 58], z: [138, 64, 40]};
 for (const c of Array.from(used).sort()) {
-  const rgb = PAL[c] ? PAL[c].join(',') : '(翼五色, 见下注)';
+  const rgb = WING_PAL[c] ? WING_PAL[c].join(',') : (PAL[c] ? PAL[c].join(',') : '?'); /* 翼字母优先查翼值——防撞原型同字母键(如 z: 原型磨白 118,160,216 ≠ 翼暗折线) */
   md.push('| ' + c + ' | ' + rgb + ' | ' + (SRC[c] || '?') + ' |');
 }
-md.push('', '> 翼五色 RGB: g=[233,177,21] · l=[253,255,118] · n=[208,138,90] · v=[176,85,58] · z=[138,64,40]（原型 PAL 无此五色, 逐字画直用色值; 与 glider-ui-spec §6.3 / js/mob-look/player.js:107-111 / icons.js ITEM_PIX.glider 钉值一致）。', '');
+md.push('', '> 翼五色 RGB 已入表体（查表翼值优先）: g=[233,177,21] · l=[253,255,118] · n=[208,138,90] · v=[176,85,58] · z=[138,64,40]（与 glider-ui-spec §6.3 / js/mob-look/player.js:107-111 / icons.js ITEM_PIX.glider 钉值一致）。', '');
 md.push('## 2. 表 PD-PAL 有定义但定稿字符画未消费（留档说明，非缺口）', '',
     '| 字母 | RGB | 说明 |', '|---|---|---|',
     '| w | ' + PAL.w.join(',') + ' | 帽亮（表 PD-PAL 派生档）——定稿帽面只有 U/u/p 三色, w 备用未消费 |',
