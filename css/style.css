@@ -338,6 +338,42 @@ body.adv-dim-town.town-dialog-open .pairbar {
   opacity: 0;
 }
 
+/* 进食进度条(D9 终审 B-2): 快捷栏上方细条, 仅进食中可见——隐藏态类 .hidden
+   由模式喂点维护(init 初始带/每帧 toggle); 纯显示件不抢热区(家族口径) */
+.eat-progress {
+  position: fixed;
+  bottom: 158px; /* 镜像行(96px+54px)上方 8px 同轴居中 */
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(546px, 94vw); /* 与 .pairbar 同宽对齐 */
+  height: 6px;
+  background: rgb(0 0 0 / 45%);
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-radius: 3px;
+  z-index: 16; /* 快捷栏同层(hotbar 16) */
+  pointer-events: none;
+}
+
+.eat-progress-fill {
+  width: 0; /* 初值归零; 喂点每帧刷成 round(advEatFraction×100)%(D9) */
+  height: 100%;
+  background: #7bb661;
+  border-radius: 2px;
+}
+
+.eat-progress.hidden {
+  display: none;
+}
+
+/* 窄屏镜像行堆叠(B-3): ≤559px 双条纵堆——UI 稿 §6 照抄块(实值一字不差) */
+@media (max-width: 559px) { /* stylelint-disable-line media-feature-range-notation -- 前缀记法被 UI 稿 §6 照抄块钉死(红测剥注释提取在册), 偏离登记 conventions.md §6 #12 */
+  .pairbar {
+    flex-direction: column;
+    gap: 6px;
+    width: auto;
+  }
+}
+
 .slot {
   width: 54px;
   height: 54px;

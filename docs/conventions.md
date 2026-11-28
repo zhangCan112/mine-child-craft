@@ -251,6 +251,7 @@ id 命名偏离见 §6。
 | 9 | js/mob-look/ 文件名带下划线（如 zombified_piglin.js），不合 kebab-case | 造型档案文件名=declare 键=MOB_TYPES id（票②拍板：文件名与注册表键零变换，防第二条映射规则漂移）；与 modes/（文件名=模式 id）同理按注册表管，test/mob-look.test.js 断言文件名=键集 | test/conventions.test.js 命名断言豁免 js/mob-look/ |
 | 10 | 模块头注释用 `====` 框线包边（Google JS 指南 §4.8.1 "Comments are not enclosed in boxes drawn with asterisks or other characters"） | 框线是横幅契约的可识别边界，test/conventions.test.js 断言其存在；查证与裁决见 docs/agent-context-research.md §3.2 | test/conventions.test.js 横幅断言 |
 | 11 | CSS 保留 `-webkit-user-select` 前缀版（与标准版并存，行内 disable property-no-vendor-prefix） | Safari/iOS Safari 只认前缀版（caniuse 对 user-select 记的是合并前缀口径，css-tricks 前缀表明列 Safari 须 `-webkit-`）；缺前缀则 touch.css 全局防误选在 iPad 上整体失效（2026-10-28 真机复现） | css/touch.css 行内 |
+| 12 | 窄屏媒体块保留前缀记法 `(max-width: 559px)`（standard 预设要 context 记法 `width <= 559px`，行内 disable media-feature-range-notation） | UI 稿 §6 照抄块按原文钉死前缀记法且终审修复红测剥注释提取在册（`@media (max-width: 559px)` 字面 + 块内 .pairbar 实值三查）；照抄块一字不差优先，仅此一处行内豁免、别处媒体查询仍守 context 记法 | css/style.css 行内 |
 
 新增偏离必须登记在此表并给理由；未登记的偏离视为违规。
 

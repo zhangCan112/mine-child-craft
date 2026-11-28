@@ -8,7 +8,10 @@
 > 由此票收编进意图入口）；
 > 切票 C7-T1（setFly 收口 + 白名单头注释，fdf3a93）已合入，C7-T2 为本收尾票（守门断言 + 本文档 +
 > GLOSSARY 新词）。
-> 日期：2026-10-25 · 状态：已交付。
+> **2026-11-29 扩面登记**：饥饿特性线（docs/hunger-spec.md）经 ADR 0030 在本缝上扩两枚玩法
+> 中立注入缝——疾跑政策 `setSprintPolicy` + 动作米表 `takePlayerMeters`（饥饿线 T-H02/T-H03
+> 落地），登记见下「扩面登记」节。
+> 日期：2026-10-25（扩面登记 2026-11-29）· 状态：已交付。
 
 ## 背景与证据
 
@@ -99,6 +102,28 @@ T.onGround 是怪物/载具字段不是玩家绑定（arena.js `m.yaw +=` 判例
   扫描范围 ≥7 文件防静默失效 + 失败信息带文件:行号与命中文本）+ 本文档 + GLOSSARY 新词
   「玩家状态（PlayerState）」。测试 965 → **966**。
 
+## 扩面登记：疾跑政策缝与动作米表（ADR 0030 · 饥饿线 T-H02/T-H03 · 2026-11-29）
+
+饥饿特性线经 ADR 0030 在本缝基础上做**玩法中立扩面**：voxel.js 玩家段新增顶层绑定
+`let sprintPolicy = null` 与 physics 帧内累计四计数 `sprintM / swimM / jumps / sprintJumps`，
+配两枚引擎中性意图入口（命名全为引擎语汇、零玩法词——test/voxel.test.js「装配守门: voxel.js
+零玩法词」源码扫描断言在册）：
+
+- **①疾跑政策缝**：`setSprintPolicy(fn | null)` 意图入口（模式层唯一写面，setGliderEquipped
+  同款纪律）。physics 疾跑企图点每帧询问 `wantSprint = 企图 && (sprintPolicy ? sprintPolicy() :
+  true)`——缺省 null=恒许，其余模式物理行为逐字等价；政策函数抛异常按**不许计**（fail-closed：
+  政策故障不停物理帧、也不误放疾跑，ADR 0030 容错口径）。
+- **②动作米表**：`takePlayerMeters()` 清零式读数（**读即清**，装配层每帧恰消费一次）四桶
+  `{sprintM, swimM, jumps, sprintJumps}`——疾跑米=wantSprint 为真帧实际水平位移；swim 态帧位移
+  入 swimM（蹚水不计）；起跳按疾跑态分桶 sprintJumps/jumps 两桶互斥（autoJump 计入）；滑翔与
+  flyMode 分支不累计。引擎只给原始计量，耗竭换算归模式层（0.1/米等在 HUNGER 表消费）。
+- **探险侧挂摘**（T-H03）：adventure.js init 注册政策 `() => HungerCore.canSprint(账本) &&
+  !advEating`（进食中疾跑暂停同走此缝），cleanup 置 null 复位缺省恒许。
+- **写面与守门口径**：voxel.js 玩家段头注释白名单已扩登记（新绑定写面=physics 自身 + 两意图
+  入口）；但拍板③的守门正则（conventions.test.js「模式文件零直写玩家六绑定」）**未扩列新五
+  绑定**——模式层直写 sprintPolicy/米表四计数暂无机器守门，靠白名单登记 + 评审把口（终审
+  A-6 口径），扩列登记为后续钩子（见「遗留与后续钩子」末条）。
+
 ## 行为面影响登记（诚实口径）
 
 **恒等**：setFly 语义 = 原裸写序列逐点等价——6 个复位点原为 `flyMode = false;`（setFly 多清一次
@@ -132,3 +157,6 @@ vel.y，但复位场景 vel.y 本就近 0，且 5 处复位点紧跟 ModeKit.spa
   才重评。
 - **守门范围**：目前不扫 js/ 库文件（拍板③口径）；若库文件出现白名单外新写点，依 §1.10 评估
   扩扫或先登记理由。
+- **守门扩列钩子（2026-11-29 扩面遗留）**：直写守门正则只含原六绑定（yaw/pitch/onGround/
+  flyMode/gliding），扩面的 sprintPolicy 与米表四计数不在列——模式层裸写这批绑定机器不红；
+  扩列（或按拍板③口径评估绑定族正则生成）归未来票，当前靠玩家段白名单登记 + 评审把口。

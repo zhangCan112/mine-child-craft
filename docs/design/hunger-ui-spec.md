@@ -18,7 +18,12 @@
 > ② **低饥饿脉冲=≤6**（lowAt 注入 HUNGER.sprintMin=7，hunger<7 ⇔ ≤6 亮；h=7 无脉冲——原稿
 > §7.3 清单第 3 行笔误已按此裁定回填）；
 > ③ **心条 hp≤4 剧烈抖动**（根类 hp-low + heart-shake，research §8.1「≤4HP violently」；派单
-> 增补段，原稿心条零动效口径随之修订——§5.3 末/§7.1/§9.2 已回填）。
+> 增补段，原稿心条零动效口径随之修订——§5.3 末/§7.1/§9.2 已回填）；
+> ④ **D9 进食进度可视已落地（终审修复票）**：快捷栏上方 `.eat-progress` 细进度条
+> （advEatFraction 驱动，仅进食中可见、取消/完成即隐）——原稿 §5.5-1「进度语义归准星蓄力环
+> （D9 复用挖掘环）」口径作废（§5.5/§10 已回填）；
+> ⑤ **窄屏 @media (max-width: 559px) 照抄块已落** css/style.css（实值一字不差；stylelint
+> 前缀记法偏离经 conventions §6 #12 行内豁免登记在案——§6/§10 注记）。
 > 施工终形：mkHungerBar/mkHeartsBar 已按本稿落 js/mode-kit.js（7b75671 并入）；契约矩阵见 §7.3
 > 回填后清单。
 
@@ -428,7 +433,8 @@ heart_half: {art: HEART_HALF_ART, map: {
 
 ### 5.5 明确不做清单
 
-1. 进食**过程中**条子零响应——进度语义归准星蓄力环（hunger-spec D9 复用挖掘环），单通道防混淆。
+1. 进食**过程中**饥饿条本体零响应——进度可视走快捷栏上方细进度条（D9 终审修复票落地形态，
+   见 §10；原稿「进度语义归准星蓄力环（D9 复用挖掘环）」口径作废），条子通道仍单防混淆。
 2. 不做 MC「饥饿状态效果染绿鸡腿」（research §8）——本项目无状态效果系统（hunger-spec 差异 #6）。
 3. 不做气满藏条同款「满值隐藏」——D17 恒显是 spec 拍板（与气泡条有意不同）。
 4. 不逐格错相抖动、不做数值文本（`N/20`）、不加工具提示/标签——零文字红线。
@@ -477,7 +483,9 @@ pop 与循环类同挂时 pop（后定义）胜出 240ms——**弹跳期间抖�
 - 成本论证：条=25 张静态 img（A 案），唯二动效是 transform/filter（合成器友好，无逐帧 JS、无
   layout/paint 重排），DOM 写全部被签名节流拦住——低核档实测量级远低于一格 voxel remesh；降档
   是纪律性保险而非性能必需。
-- 窄屏（<560px 视口，iPad 竖屏以下）双条纵向堆叠居中，防横向溢出：
+- 窄屏（<560px 视口，iPad 竖屏以下）双条纵向堆叠居中，防横向溢出（**已落地**：2026-11-29
+  终审修复票照抄入库 style.css，实值一字不差；standard 预设 context 记法与照抄块前缀记法
+  冲突，行内豁免经 conventions §6 #12 登记在案，别处媒体查询仍守 context 记法）：
 
 ```css
 /* 窄屏(ui-hud-spec §6): <560px 双条纵堆居中 */
@@ -615,3 +623,37 @@ if (advHungerBar) advHungerBar.update(ADV.player.hunger, ADV.player.sat);
 - `.hungerbar` 根类在 A/B 两案下 CSS 不同（§3.2 无定位 vs §3.6 `--solo` 修饰类）——施工按所选
   案只落其一，勿两段并存。
 - 本稿全部 CSS 建议落 style.css `.bubblebar` 段后同族相邻（§3.2 插位），守门走 stylelint。
+
+## 10. 施工追加落地：进食进度可视（D9 终值形态）+ 窄屏块（终审修复票 · 2026-11-29）
+
+> 终审（final-review 应修 B-2/B-3）修复票落注：D9 进度可见由「归准星蓄力环」改为 PO 裁定的
+> **最小视觉形态细进度条**（本稿原 §5.5-1 口径作废，§5.5 已回填）；§6 窄屏照抄块照原稿落库。
+> 本节是两笔的落地登记（class 面/驱动/生命周期照稿内规格体例；CSS 实值以 style.css 在库为准）。
+
+### 10.1 进食进度可视（D9 落地形态）
+
+- **class 面（硬契约，红测在册）**：容器 `.eat-progress` + 填充条 `.eat-progress-fill` 两级；
+  隐藏态 `.eat-progress.hidden`（`display:none`——票面未登记隐藏类名，红方按家族最简语言钉
+  `hidden`，绿方照用）。
+- **挂点与观感**：`position:fixed; bottom:158px`（镜像行 96px+54px 上方 8px）同轴居中；宽
+  `min(546px, 94vw)` 与 `.pairbar` 对齐；高 6px 细条、深底绿填充；z-index 16 与快捷栏同层；
+  `pointer-events:none` 不抢触屏热区（家族口径）。
+- **驱动**：`advEatFraction()`（0..1，T-H04 已导出）的**唯一消费端**——update 喂点在
+  `advEatTick(dt)` 之后同帧刷填充条宽度 `round(fraction×100)%`；可见性 `hidden` 类同帧
+  toggle（仅进食中可见；取消/完成即隐，与宽度读数同帧一致）。未在吃 fraction=0 照刷
+  （T-H05 喂点口径）。
+- **生命周期**：init 建（初始带 hidden）、cleanup 摘（`advVitalRow` 同款防残幂等，零幽灵）；
+  体验馆**不门控**——D10 豁免口径下进食照常可吃，进度条跟进食状态机走、不跟 hunger 政策走
+  （装配注记在 js/modes/adventure.js）。
+- **守门**：test/adventure-mode.test.js 终审修复红测六条（接线/映射 0→0%·1.6s 中段→50%·
+  取消即隐/完成即隐/模式隔离六壳零引用/css 类面剥注释提取在册）。
+
+### 10.2 窄屏块落地注记
+
+- §6 窄屏 `@media (max-width: 559px)` 照抄块已落 css/style.css（块内 `.pairbar` 实值一字不差：
+  `flex-direction: column` / `gap: 6px` / `width: auto`）。
+- **记法偏离在案**：stylelint standard 预设要 context 记法（`width <= 559px`），照抄块按原稿
+  钉前缀记法——行内 `stylelint-disable-line media-feature-range-notation` 豁免，偏离登记
+  conventions §6 #12；别处媒体查询仍守 context 记法。
+- **守门**：红测剥注释后提取 `@media (max-width: 559px)` 字面 + 块内 `.pairbar` 实值三查
+  （注释里抄的块不得到算在册）。

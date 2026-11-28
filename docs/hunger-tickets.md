@@ -13,7 +13,8 @@
 > 全部工作在本 worktree 内完成，提交/合并基线由派令方在开工追令中指定。
 >
 > **收口状态（2026-11-29 T-H06 落）**：六票 + 加票 T-H05b 全 ☑（见下表终态）；
-> 终跑 `npm test` 2727 测 0 fail + `npm run lint` 三件套零错；词汇与不可逆决策
+> 终跑 `npm test` 2727 测 0 fail + `npm run lint` 三件套零错（终审修复票后复跑 2733 测
+> 0 fail 口径同绿）；词汇与不可逆决策
 > 落册 GLOSSARY 四词条（饥饿核心/疾跑政策缝/饥饿条心条/营养语义）+
 > [adr/0029](adr/0029-food-nutrition-semantics.md) + [adr/0030](adr/0030-sprint-policy-seam-and-player-meters.md)；
 > UI 定稿 [design/hunger-ui-spec.md](design/hunger-ui-spec.md)（待裁决节已改记裁决终值）。
@@ -81,7 +82,7 @@ T-H01 后核心数学全绿（单测可见，无消费方）；T-H02 后引擎�
 | T-H04 | 食物语义改写 + 进食长按交互 + 音效（金苹果/腐肉/饱腹） | T-H03 | ☑ 已并入（红测卫生 6d01809 + 4be2124 联合绿定） |
 | T-H05 | HUD 饥饿条（视觉票，设计输入：ui-designer） | T-H03 + UI 稿落盘 | ☑ 已并入（UI 稿落盘在先 + 3d42e44 红测 + 4be2124 联合绿定） |
 | T-H05b | 心条图标化与镜像排版（PO 裁定加票，UI 稿 §2 A 案伴生） | T-H05 + PO 裁定 U1 | ☑ 已并入（7b75671 红转绿） |
-| T-H06 | 文档收尾：GLOSSARY 词条 + ADR 0029/0030 + 登记与全量回归 | T-H01, T-H02, T-H03, T-H04, T-H05 | ☑ 已并入（GLOSSARY 四词条 + ADR 0029/0030 + docs 登记三处 + 终跑 2727 测 0 fail 全绿） |
+| T-H06 | 文档收尾：GLOSSARY 词条 + ADR 0029/0030 + 登记与全量回归 | T-H01, T-H02, T-H03, T-H04, T-H05 | ☑ 已并入（GLOSSARY 四词条 + ADR 0029/0030 + docs 登记三处 + 终跑 2727 测 0 fail 全绿；终审修复票后复跑 2733 测 0 fail。验收锚人工走查豁免为 PO 试玩后置：合并依据=机检闸门全绿（单测/守门/boot 冒烟/lint），PO（用户）试玩反馈走后续小票） |
 
 blocking edges 图（与 spec §10 一致，无漂移）：
 

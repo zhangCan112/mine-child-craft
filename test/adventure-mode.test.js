@@ -9385,3 +9385,142 @@ test('T-H05b 模式隔离: 其余模式壳零心条/镜像行引用 — build/ar
         f + ' 零 healthbar/pairbar/mkHeartsBar 引用(心条只挂探险, mode-registry 零改动)');
   }
 });
+
+/* ============================================================
+   ============ 终审修复 · D9 进食进度可见(B-2) + 窄屏 @media(B-3)（红阶段） ============
+   票面: scrum-master 派单(终审 .scratch/hunger/final-review.md 应修#1/#3 合并修复票)。
+   B-2: advEatFraction(adventure.js 已导出 0..1)全仓零消费——PO 裁定最小视觉形态:
+   快捷栏上方细进度条, class 面=容器 .eat-progress + 填充条 .eat-progress-fill,
+   宽度百分比=advEatFraction×100, 仅进食中可见, 取消/完成即隐(隐藏类)。
+   隐藏类名票面未登记, 红方按家族最简语言钉 `hidden`(绿方照用勿另立名, 改名=红测一字翻)。
+   B-3: ui-hud-spec §6 窄屏 @media (max-width: 559px) 照抄块未落 style.css。
+   红期两缺口全在 → 干净断言红; 绿方须:
+   ① adventure init 建 DOM(容器+填充条, 挂 pairbar/HUD 区, mkEl 口径)/cleanup 收/
+   update 喂(advEatTick 之后同帧读数, HUD 喂点邻位) ② style.css 补 .eat-progress
+   选择器族(容器/填充条/.eat-progress.hidden 隐藏态)与 §6 照抄 @media 块。
+   css 类面提取口径: 先剥块注释再 ruleOf(T-H05 ruleOf 同形 + T-H05b 绿方备注:
+   注释内嵌规则块会污染朴素提取——注释里抄的块不得到算在册)。
+   DOM 检索走假 DOM 子树遍历(findClass, mkEl 工厂仍唯一来源 helpers/fake-dom)。 */
+const pctOf = (w) => Math.round(parseFloat(w)); /* 宽度%读数: 容忍 '50%'/'49.99%' 两种写法,
+  钉映射值不钉字符串格式(mode-kit 填充家族 Math.round(r*100)+'%' 先例) */
+function cssPlainOf() {/* style.css 剥注释文本(提取唯一入口, 防注释内嵌规则块伪造在册) */
+  return fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ');
+}
+function cssRuleOf(cssPlain, sel) {/* 规则块提取: 全部匹配选择器的声明拼接(T-H05 ruleOf 同形) */
+  let out = '';
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m;
+  while ((m = re.exec(cssPlain)) !== null) {
+    if (m[1].split(',').some((s) => s.trim() === sel)) out += m[2];
+  }
+  return out;
+}
+
+test('t-fix(B-2) 接线: init 建进度条 — eat-progress 容器 + eat-progress-fill 填充条挂 HUD 区(docBody 子树可达) · cleanup 收口零残留', () => {
+  mem.clear();
+  freshInit();
+  const bar = findClass(docBody, 'eat-progress');
+  assert.ok(bar, '进度条容器出现(终审 B-2: advEatFraction 零消费=视觉件缺装配, 红期缺席即红)');
+  const fill = findClass(bar, 'eat-progress-fill');
+  assert.ok(fill, '填充条 eat-progress-fill 是容器子树子件(PO class 面: 容器+填充条两级)');
+  AdventureMode.cleanup();
+  assert.strictEqual(findClass(docBody, 'eat-progress'), null,
+      'cleanup 后零 eat-progress DOM(模式壳清场, advVitalRow 同款生命周期)');
+});
+
+test('t-fix(B-2) 行为映射: update 喂点把 advEatFraction 刷进填充条宽度 — 未在吃 0→0% · 1.6s 中段→50% · 进食中可见 · 取消→hidden 回归', () => {
+  mem.clear();
+  hungerSeam.meters = {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0}; /* 米表清零防跨测泄漏 */
+  freshInit();
+  const bar = findClass(docBody, 'eat-progress');
+  assert.ok(bar, '前置: 进度条在位(红期缺装配即红)');
+  const fill = findClass(bar, 'eat-progress-fill');
+  assert.ok(fill, '前置: 填充条在位(PO class 面)');
+  AdventureMode.update(0.05); /* 喂点每帧刷: 未在吃 fraction=0 也要刷(T-H05 喂点口径) */
+  assert.strictEqual(pctOf(fill.style.width), 0, '未在吃 → 宽度 0%(票面 0→0% 映射锚)');
+  assert.ok(bar.classList.contains('hidden'), '未在吃 → 隐藏类在(仅进食中可见, 待机态)');
+  A.ADV.player.hunger = 10;
+  A.ADV.player.sat = 2;
+  holdOnly('bread', 2);
+  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0}); /* 按下起步(T-H04 同驱动) */
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放(红期残留污染后续测试) */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 16; i++) AdventureMode.update(0.05); /* 0.8s = eatS 1.6s 中段 */
+    assert.ok(!bar.classList.contains('hidden'), '进食中可见(隐藏类摘除)');
+    assert.strictEqual(pctOf(fill.style.width), 50,
+        '中段宽度=advEatFraction×100: 0.8/1.6 → 50%(票面 1.6s 中段→~50%)');
+    AdventureMode.onHold(false); /* 松开=取消 */
+    AdventureMode.update(0.05); /* 取消巡检 + 喂点同帧读净态 */
+    assert.ok(bar.classList.contains('hidden'), '取消 → 隐藏类回归(取消即隐)');
+    assert.strictEqual(A.advGetInv().slots[0].n, 2, '取消零消耗(一致性旁证, spec §3.6)');
+  } finally {
+    AdventureMode.onHold(false); /* 松开=取消+进度复位: 断言失败兜底必到 */
+  }
+  AdventureMode.cleanup();
+});
+
+test('t-fix(B-2) 完成即隐: 长按满 eatS 完成结算 → 隐藏类挂回(单件面包: 完成即空槽, PO 自动续吃自然不续)', () => {
+  mem.clear();
+  hungerSeam.meters = {sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0};
+  freshInit();
+  const bar = findClass(docBody, 'eat-progress');
+  assert.ok(bar, '前置: 进度条在位(红期缺装配即红)');
+  A.ADV.player.hunger = 10;
+  A.ADV.player.sat = 2;
+  holdOnly('bread', 1); /* 单件: 完成后槽空, 连吃续段不启动——观感断言不被续吃污染(PO 裁定 BE 近似) */
+  AdventureMode.onMouse(0, {x: 60, y: 24, z: 80, nx: 0, ny: 1, nz: 0});
+  try {/* 追票(卫生自修): 按住轨道断言失败也必释放 */
+    AdventureMode.onHold(true);
+    for (let i = 0; i < 33; i++) AdventureMode.update(0.05); /* 1.65s ≥ eatS 完成(T-H04 状态机) */
+    AdventureMode.update(0.05); /* 喂点读净态一帧(完成已收驱动状态) */
+    assert.ok(bar.classList.contains('hidden'), '完成结算 → 隐藏类挂回(完成即隐)');
+    assert.ok(!A.advGetInv().slots[0], '前置自证: 面包已耗(完成路径非取消, 连吃判据不续)');
+  } finally {
+    AdventureMode.onHold(false);
+  }
+  AdventureMode.cleanup();
+});
+
+test('t-fix(B-2) 模式隔离: 其余模式壳零进度条引用 — build/arena/focus/math/robot/tank-range(照 T-H05 锚体例)', () => {
+  /* 进食进度只挂探险: 模式壳零引用 ⇒ 六页面永不建进度条 DOM(零行为变化守门,
+     T-H05/T-H05b 锚同体例; 红阶段即绿——防绿期把视觉件散进别家壳) */
+  for (const f of ['build.js', 'arena.js', 'focus.js', 'math.js', 'robot.js', 'tank-range.js']) {
+    const src = fs.readFileSync(path.join(ROOT, 'js', 'modes', f), 'utf8');
+    assert.strictEqual((src.match(/eat-progress|advEatProgress|mkEatProgress/gi) || []).length, 0,
+        f + ' 零 eat-progress/advEatProgress/mkEatProgress 引用(进食视觉只挂探险, mode-registry 零改动)');
+  }
+});
+
+test('t-fix(B-2) 装配守门 css 类面: .eat-progress 选择器族在 style.css(容器/填充条/隐藏态 — 剥注释后提取防污染)', () => {
+  const css = cssPlainOf(); /* 先剥注释: 注释内嵌规则块不得到算在册(T-H05b 绿方备注) */
+  for (const sel of ['.eat-progress', '.eat-progress-fill', '.eat-progress.hidden']) {
+    assert.ok(cssRuleOf(css, sel).length > 0,
+        'style.css 缺 ' + sel + ' 规则块(PO class 面硬契约: 类名/选择器照裁定, 不量像素)');
+  }
+});
+
+test('t-fix(B-3) 窄屏块: @media (max-width: 559px) 在册且块内 .pairbar 照抄规则在位(UI 稿 §6 — 剥注释后取块提取)', () => {
+  const css = cssPlainOf(); /* 注释剥离先行: 注释里抄的媒体块/规则不伪造在册 */
+  const at = css.indexOf('@media (max-width: 559px)');
+  assert.ok(at >= 0, 'style.css 缺 @media (max-width: 559px) 块(终审 B-3: UI 稿 §6 窄屏双条纵堆未落)');
+  const open = css.indexOf('{', at);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < css.length; i++) {/* 花括号计数取整块体(块内嵌一层规则) */
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  assert.ok(end > open, '前置: 媒体块花括号闭合(结构完整)');
+  const decl = cssRuleOf(css.slice(open, end + 1), '.pairbar');
+  assert.ok(decl.length > 0, '窄屏块缺 .pairbar 规则(照抄块唯一选择器——块内选择器在册)');
+  assert.ok(/flex-direction:\s*column/.test(decl), '纵堆: flex-direction: column(UI 稿 §6 照抄实值)');
+  assert.ok(/gap:\s*6px/.test(decl), '堆间距: gap: 6px(照抄实值)');
+  assert.ok(/width:\s*auto/.test(decl), '容器宽: width: auto(照抄实值)');
+});

@@ -38,8 +38,10 @@ PO 点名硬约束);滑翔翼绑定走 `setGliderEquipped` 意图入口(模式�
   与「政策在册但故障」的 fail-closed 是两条口径, 互不覆盖。
 - **写面登记**: `sprintPolicy` 与米表四计数的写面=physics 自身(每帧判定/
   进账)+ `setSprintPolicy`/`takePlayerMeters` 两意图入口;voxel.js 玩家段
-  头注释白名单已扩登记, docs/player-state-seam-design.md 同步——模式层
-  零裸写, test/conventions.test.js 守门断言把口。
+  头注释白名单已扩登记, docs/player-state-seam-design.md 已同步(扩面登记
+  节)——模式层零裸写(现状); 守门断言(conventions.test.js「模式文件零直写
+  玩家六绑定」)覆盖原六绑定, 新五绑定暂不在列(白名单登记+评审把口,
+  扩列归后继票)。
 - **米表语义边界**: swim 态帧位移入 swimM、蹚水(wade)不入;疾跑米=wantSprint
   为真帧的实际水平位移;起跳两处(Space 边沿/autoJump)按起跳时刻疾跑态分桶
   sprintJumps/jumps, 两桶互斥;滑翔与 flyMode 分支不累计(飞行恒 sprint 速度

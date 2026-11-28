@@ -1285,6 +1285,9 @@ let advHeartsBar = null; /* 心形生命条(T-H05b, init 建/update 喂/cleanup 
     hpCeil 签名节流; 心条与 hunger 政策无关——体验馆照常装配, UI 稿 §3.5) */
 let advVitalRow = null; /* 心/饥饿镜像行容器(T-H05b, pairbar 挂 doc.body, UI 稿 §3.1:
     心条组第一子件(左)+饥饿条组第二子件(右); 容器在 hunger 门控外恒建) */
+let advEatBar = null; /* 进食进度条容器(D9 终审 B-2, init 建/update 喂/cleanup 收):
+    快捷栏上方细进度条, 仅进食中可见——hidden 类由 update 喂点 toggle 维护 */
+let advEatFill = null; /* 进度填充条子件(宽度=advEatFraction×100 每帧刷, D9 终审 B-2) */
 
 /* ---------- 战斗受击单一漏斗(装备 T6, 设计稿 §6): 减伤→受击→磨损三段收口 ----------
    怪物近战/苦力怕自爆/骷髅箭(经 hurtPlayer 缝)三链全走此漏斗——正典减伤
@@ -5797,6 +5800,17 @@ const AdventureMode = mkMode({
         });
       }
     }
+    /* 进食进度条(D9, 终审 B-2: advEatFraction 0..1 的唯一消费端): advVitalRow 同款
+       挂 doc.body, 定位实值归 css(快捷栏上方细条); hunger 政策不门控——体验馆
+       进食照常可吃(D10 豁免口径), 进度条跟进食状态机走不跟政策走 */
+    if (advEatBar && advEatBar.parentNode) advEatBar.parentNode.removeChild(advEatBar); /* 重进防残(幂等, advVitalRow 同款) */
+    advEatBar = document.createElement('div');
+    advEatBar.className = 'eat-progress hidden'; /* 初始隐藏(仅进食中可见, 喂点 toggle 维护) */
+    advEatFill = document.createElement('div');
+    advEatFill.className = 'eat-progress-fill';
+    advEatFill.style.width = '0%'; /* 初值归零(每帧喂点重刷) */
+    advEatBar.appendChild(advEatFill);
+    document.body.appendChild(advEatBar);
     advSyncArmor(); /* 进场观感对账(残影修复, 2026-11-05 用户反馈): Avatar 跨
       模式存活, 上局穿过的 overlay 网格不会自己消失——读档 worn 可能已空
       (体验馆 dev 账不落盘), 不对账就是「装备没了身上还有甲」; setArmor
@@ -5956,6 +5970,10 @@ const AdventureMode = mkMode({
     if (advVitalRow) {
       advVitalRow.remove(); advVitalRow = null; /* 镜像行容器一并收口(T-H05b, 零幽灵) */
     }
+    if (advEatBar) {
+      advEatBar.remove(); advEatBar = null; /* 进食进度条收 DOM(D9 终审 B-2, 重进重建; 填充条随容器一并摘) */
+    }
+    advEatFill = null; /* 填充条引用收口(容器已摘, 零幽灵引用) */
     advEntitiesClear(); /* 实体五池清+丢弃件收回包(不渗进其他模式; 回调重挂不在
        cleanup——下一口 init/sceneLeave 各自按需重挂) */
     advFlamesClear(); /* F2: 炉口火焰 Sprite 一并摘除(炉态随档保留, 观感重建) */
@@ -6089,6 +6107,11 @@ const AdventureMode = mkMode({
     }
     advEatTick(dt); /* 进食长按状态机(T-H04, spec §3.6): 按住推进/取消源巡检/完成结算——
         与饥饿 tick 同拍零墙钟(暂停不喂即冻结); 体验馆 delegation 同路(饱腹豁免在结算 opts) */
+    if (advEatFill) advEatFill.style.width = Math.round(advEatFraction() * 100) + '%'; /* 进度条喂点(D9
+        终审 B-2): advEatTick 之后同帧读数——完成/取消已在 tick 内收口, 读数即净态;
+        未在吃 fraction=0 照刷(T-H05 喂点口径), width=round(fraction×100)% */
+    if (advEatBar) advEatBar.classList.toggle('hidden', !advEating); /* 进度条可见性同帧维护(D9):
+        仅进食中可见——未吃/取消/完成全归隐, 与宽度读数同帧一致 */
     advHungerTick(dt); /* 饥饿 tick(T-H03, spec §5.4): 环境伤事件结算段之后(饿伤扣血
         与环境伤同拍同观感通道)、advBubbles HUD 喂点之前; 维度不门禁(spec §3.8);
         暂停不喂 dt 即冻结(spec §9-5) */
