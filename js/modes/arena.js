@@ -182,14 +182,14 @@ function arenaFlyClamp(m) {
 }
 
 /* 移动: 圆形边界约束(玩法几何, 留在本地) + 怪物核心的台阶规则 —
-   列边判据注入引擎 groundUnderAt(2026-11-04 候选④: 旧 groundTop 注入停在
+   列边判据注入引擎 groundHeightUnder(2026-11-04 候选④: 旧 groundTop 注入停在
    穿墙票/内部序两代之前, 玩家在场内搭悬空结构即可触发分歧——头顶桥挡路/
-   吸怪上桥; 引擎查询单源后从桥下照走) */
+   吸怪上桥; 引擎查询单源后从桥下照走; C8 改名+站立高口径) */
 function stepMove(m, mx, mz) {
   const nx = m.pos.x+mx; const nz = m.pos.z+mz;
   const ddx = nx-ArenaCore.ARENA.cx; const ddz = nz-ArenaCore.ARENA.cz;
   if (Math.hypot(ddx, ddz) > ArenaCore.ARENA.rIn-1.2) return;
-  MobCore.stepMove(m, mx, mz, (bx, bz) => Mobs.groundUnderAt(bx, bz, m.pos.y));
+  MobCore.stepMove(m, mx, mz, (bx, bz) => Mobs.groundHeightUnder(bx, bz, m.pos.y));
 }
 
 /* 受击: 通用部分(扣血/闪白/踉跄/击退/死亡)归怪物库; 金身/守卫减伤/鬼族阴风/击杀结算归玩法 */
@@ -883,7 +883,7 @@ function wanderTick(m, dt, gp) {
   stepMove(m, Math.sin(m.yaw)*speed*dt, 0);
   stepMove(m, 0, Math.cos(m.yaw)*speed*dt);
   Mobs.settle(m, dt); /* 贴地收尾(2026-11-04 候选④: 手抄公式退役 — 同一条式
-     但查询统一 groundUnderAt, 悬空结构下不再把怪吸上桥面) */
+     但查询统一 groundHeightUnder, 悬空结构下不再把怪吸上桥面) */
   return speed;
 }
 
