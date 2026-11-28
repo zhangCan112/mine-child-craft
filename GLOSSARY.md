@@ -62,7 +62,7 @@ _Avoid_: 光照系统/光照引擎（散称）、把传播/撤光算法写进 vo
 _Avoid_: 网格生成器（散称）、把 THREE 装配混进纯核心
 
 **形状核心（ShapeCore）**:
-引擎层纯核心（js/shape-core.js，零 THREE·零 DOM·加载零副作用，有单测）：方块 id → 格内盒的几何唯一权威（T-W6a 拆解件 §2，ADR 0028 D2）——格内细件的碰撞盒（格单位 AABB 列，物理/射线/实体贴地读）与视觉部件（px/16，渲染读）两套盒加形状谓词（列顶高/顶面齐格/整面遮挡/栅栏连接）全在这里；调用方只需知道「给 id，还你盒（或谓词）」，朝向旋正（楼梯 facing 0北1东2南3西）、栅栏连接拼装（连接现算零存储，links={n,e,s,w}）、px↔格换算都藏在后面。interface：mkPolicy(BLOCKS)→{isDetail · boxesOf · partsOf · topOf · topFlat · occludesUnitFace · connectTo}（config 派生装配一次，world.js/单测共用同一装配防两份漂移；resolvePlace/rayBox 归 C7/C9 消费卡随卡扩）。「结构即 id」（ADR 0028 D1）下形状身份只读 BLOCKS 的 shape/facing/parent 字段；非细件（无 shape 行，含叠成整块 85/88）一律缺省整格零特判；栅栏碰撞满格脚印高 1.75（裁决⑨，越格件高出本格 0.75）。依赖零全局（BLOCKS 经 mkPolicy 参数注入，浏览器/vm/Worker 三域可装载）。
+引擎层纯核心（js/shape-core.js，零 THREE·零 DOM·加载零副作用，有单测）：方块 id → 格内盒的几何唯一权威（T-W6a 拆解件 §2，ADR 0028 D2）——格内细件的碰撞盒（格单位 AABB 列，物理/射线/实体贴地读）与视觉部件（px/16，渲染读）两套盒加形状谓词（列顶高/顶面齐格/整面遮挡/栅栏连接）全在这里；调用方只需知道「给 id，还你盒（或谓词）」，朝向旋正（楼梯 facing 0北1东2南3西）、栅栏连接拼装（连接现算零存储，links={n,e,s,w}）、px↔格换算都藏在后面。interface：mkPolicy(BLOCKS)→{isDetail · boxesOf · partsOf · topOf · topFlat · occludesUnitFace · connectTo}（config 派生装配一次，world.js/单测共用同一装配防两份漂移；resolvePlace 归 C9 消费卡随卡扩；rayBox 已随 C7 形状感知射线扩入——AABB 射线求交单函数，命中 {t, face}／未命中 null，盒内起步 t=0·face 全零）。「结构即 id」（ADR 0028 D1）下形状身份只读 BLOCKS 的 shape/facing/parent 字段；非细件（无 shape 行，含叠成整块 85/88）一律缺省整格零特判；栅栏碰撞满格脚印高 1.75（裁决⑨，越格件高出本格 0.75）。依赖零全局（BLOCKS 经 mkPolicy 参数注入，浏览器/vm/Worker 三域可装载）。
 _Avoid_: 盒表数字进 BLOCKS（config 是数据表不是算法，几何与读它的算法分家）、把形状特判散写进 voxel/mesh（两套盒唯一权威在这里）、把叠成整块当细件（无 shape=普通整块行，渲染/碰撞/挡光/剔面零特判）
 
 **贴图图集**:

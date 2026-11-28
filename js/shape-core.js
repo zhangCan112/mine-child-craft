@@ -19,6 +19,9 @@
      · topFlat(id)           顶面齐格顶(支承判据, 拆解件 §7.2)
      · occludesUnitFace(id)  整面遮挡单位面=不透明整块(剔面判据)
      · connectTo(id)         栅栏连接对象=栅栏或不透明整块(§4.1 定稿句)
+   同层导出 rayBox(origin,dir,min,max) — AABB 射线求交单函数(T-W6a C7
+      形状感知射线用): 命中 {t, face:[nx,ny,nz]} / 未命中 null, 鸭类型
+      {x,y,z} 只读, 不读 BLOCKS 与 mkPolicy 无关(纯几何)
    依赖(config.js, 仅经 mkPolicy 参数注入——本文件零全局读, 浏览器/
      vm/Worker 三域可装载; 几何字面值来源=拆解件表 GEO-D, 红测逐值锁)
    可测性: 零 THREE·零 DOM·加载零副作用·有单测(test/shape-core.test.js)
@@ -125,7 +128,59 @@ const ShapeCore = (() => {
     return {isDetail, boxesOf, partsOf, topOf, topFlat, occludesUnitFace, connectTo};
   }
 
-  /* resolvePlace(放置解析)/rayBox(射线对格内盒)归 C7/C9 消费卡随卡扩入
-     (拆解件 §12.2 各卡表), 本卡只交付 mkPolicy 装配缝。 */
-  return {mkPolicy};
+  /* ---------- AABB 射线求交(T-W6a C7, 拆解件 §4.3 射线形状感知) ----------
+     slab 法单函数: origin/dir/min/max 鸭类型 {x,y,z}(与 voxel 射线/
+     THREE.Vector3 同读法)。命中返回 {t, face}(t=进入距离, face=进入
+     面法线 [nx,ny,nz] 单位轴), 未命中/盒在射线身后返回 null; 起点在
+     盒内(含恰在盒面上)按即时命中 t=0·face 全零——与整格 DDA「起步格
+     命中 t=0·法线全零」语义同源。平行轴按闭区间判(起点恰在板界不算
+     板外): 面平掠(graze)算命中, 格界命中=盒面为格界时与整格 DDA 同值
+     (I-9)。t 区间倒挂(斜穿擦肩)与 t<0(盒整体在身后)都不解命中; 角点
+     退化取先到轴(x 先于 y 先于 z, 与格轴序一致)。 */
+  const rayBox = (origin, dir, min, max) => {
+    let tNear = -Infinity;
+    let tFar = Infinity;
+    let axis = -1;
+    let sign = 0;
+    let inside = true;
+    for (let i = 0; i < 3; i++) {
+      const a = 'xyz'[i];
+      const o = origin[a];
+      const d = dir[a];
+      const lo = min[a];
+      const hi = max[a];
+      if (o < lo || o > hi) inside = false; // 闭区间含界: 恰在面上仍算在带内
+      if (d === 0) {
+        if (o < lo || o > hi) return null; // 平行该轴且在板外: 恒不相交
+        continue; // 平行且在板带内: 本轴不约束 t 区间(掠面算命中)
+      }
+      const t0 = (lo - o) / d;
+      const t1 = (hi - o) / d;
+      if (t0 <= t1) {
+        if (t0 > tNear) {
+          tNear = t0;
+          axis = i;
+          sign = -1;
+        }
+        if (t1 < tFar) tFar = t1;
+      } else {
+        if (t1 > tNear) {
+          tNear = t1;
+          axis = i;
+          sign = 1;
+        }
+        if (t0 < tFar) tFar = t0;
+      }
+    }
+    if (inside) return {t: 0, face: [0, 0, 0]}; // 起点在盒内(含盒面): 即时命中
+    if (tNear > tFar || tNear < 0) return null; // 擦肩而过 / 盒在射线身后
+    const face = [0, 0, 0];
+    face[axis] = sign;
+    return {t: tNear, face};
+  };
+
+  /* resolvePlace(放置解析)归 C9 消费卡随卡扩入(拆解件 §12.2 卡表);
+     rayBox 已随 C7 形状感知射线扩入(上方同层导出), 本卡底座=mkPolicy
+     装配缝。 */
+  return {mkPolicy, rayBox};
 })();

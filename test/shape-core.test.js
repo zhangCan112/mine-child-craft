@@ -216,3 +216,70 @@ test('C1-5e connectTo 栅栏连接对象: 栅栏与不透明整块 true; 玻璃�
     assert.strictEqual(pol.connectTo(id), false, '不连接 ' + id + '(玻璃板/门/花草/玻璃/半砖/楼梯)');
   }
 });
+
+/* ============ T-W6a C7: rayBox 射线对盒求交(同层导出单函数, -core 必配同名单测) ============
+   入参 origin/dir/min/max 鸭类型 {x,y,z}; 命中 {t, face:[nx,ny,nz]} / 未命中 null;
+   盒内起步(含恰在盒面)按 t=0·face 全零——voxel C7 形状感知射线的几何底座(§4.3,
+   盒面字面值/越格件/列探起点全走它)。 */
+
+test('C7-R1 rayBox 轴对齐命中: t=进入距离严格值, face=进入面单位轴(min 面 -1/max 面 +1)', () => {
+  const s = needShape();
+  const rb = s.ShapeCore.rayBox;
+  const min = {x: 10, y: 20, z: 30};
+  const max = {x: 11, y: 21.75, z: 31}; /* 栅栏盒形: 高 1.75 越格件 */
+  const down = rb({x: 10.5, y: 25, z: 30.5}, {x: 0, y: -1, z: 0}, min, max);
+  assert.ok(down, '向下命中顶面');
+  assert.strictEqual(down.t, 3.25, 't=25-21.75');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(down.face)), [0, 1, 0], '顶面法线 +y');
+  const east = rb({x: 8, y: 20.5, z: 30.5}, {x: 1, y: 0, z: 0}, min, max);
+  assert.ok(east, '东行命中西面');
+  assert.strictEqual(east.t, 2, 't=10-8');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(east.face)), [-1, 0, 0], '西面法线 -x');
+  const up = rb({x: 10.5, y: 18.75, z: 30.5}, {x: 0, y: 1, z: 0}, min, max);
+  assert.ok(up, '向上命中底面');
+  assert.strictEqual(up.t, 1.25, 't=20-18.75');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(up.face)), [0, -1, 0], '底面法线 -y');
+});
+
+test('C7-R2 rayBox 落空三路: 盒在身后/斜穿擦肩(t 倒挂)/平行轴在板外 → null', () => {
+  const s = needShape();
+  const rb = s.ShapeCore.rayBox;
+  const min = {x: 10, y: 20, z: 30};
+  const max = {x: 11, y: 21, z: 31};
+  assert.strictEqual(rb({x: 8, y: 20.5, z: 30.5}, {x: -1, y: 0, z: 0}, min, max), null,
+      '盒在射线身后(t<0)不解命中');
+  assert.strictEqual(rb({x: 9, y: 20.5, z: 34}, {x: 1, y: 0, z: -1}, min, max), null,
+      '斜穿擦肩: 行至 x=11 东面时 z=32 已越过北面(z 带 t 区间倒挂)');
+  assert.strictEqual(rb({x: 9, y: 21.5, z: 30.5}, {x: 1, y: 0, z: 0}, min, max), null,
+      '平行 x 轴但起点在 y 板外(高于盒顶)恒不相交');
+});
+
+test('C7-R3 rayBox 盒内起步: 严格盒内与恰在盒面都 t=0·face 全零(列探起点=细件顶面语义)', () => {
+  const s = needShape();
+  const rb = s.ShapeCore.rayBox;
+  const min = {x: 10, y: 20, z: 30};
+  const max = {x: 11, y: 21.75, z: 31};
+  const inBox = rb({x: 10.5, y: 21, z: 30.5}, {x: 0, y: -1, z: 0}, min, max);
+  assert.ok(inBox, '盒内起步命中');
+  assert.strictEqual(inBox.t, 0, 't=0(即时命中)');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(inBox.face)), [0, 0, 0],
+      '起步命中法线全零(同旧起步格语义)');
+  const onFace = rb({x: 10.5, y: 21.75, z: 30.5}, {x: 0, y: -1, z: 0}, min, max);
+  assert.ok(onFace, '恰在盒面(闭区间含界)命中');
+  assert.strictEqual(onFace.t, 0, 't=0');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(onFace.face)), [0, 0, 0], 'face 全零');
+});
+
+test('C7-R4 rayBox 对角线命中: t/face 钉死先交轴, 命中点在盒面上可反算(origin+dir·t)', () => {
+  const s = needShape();
+  const rb = s.ShapeCore.rayBox;
+  /* 45° 斜下行先交顶面 y=1(x=0 的 t=0.5 时 y=1.5 尚在盒带外): t=1,
+     入点 (0.5,1,0.5) 落在顶面内缘 */
+  const r = rb({x: -0.5, y: 2, z: 0.5}, {x: 1, y: -1, z: 0},
+      {x: 0, y: 0, z: 0}, {x: 1, y: 1, z: 1});
+  assert.ok(r, '对角命中');
+  assert.strictEqual(r.t, 1, 't: 先交 y=1 顶面');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.face)), [0, 1, 0], '顶面法线 +y');
+  assert.strictEqual(-0.5 + r.t, 0.5, '命中点 x=origin.x+t');
+  assert.strictEqual(2 - r.t, 1, '命中点 y=面值(可反算)');
+});

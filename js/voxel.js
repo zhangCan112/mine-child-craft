@@ -149,10 +149,18 @@ function packChunkData(cx, cz, border) {
   return {cells, sky, block, levels, w, d, h: WORLD_H, border, bx, bz, yMax};
 }
 
-/* ---------- 体素射线 (Amanatides-Woo) ----------
+/* ---------- 体素射线 (Amanatides-Woo × 格内形状感知, T-W6a C7) ----------
    filter: 可选命中判定 (id)=>bool, 默认任何非空气;
    相机防穿墙传 isSolid — 滤过水面/引线等非实心方块。
-   返回值 t: 从 origin 到进入命中格的距离(0=origin 起步就在格内) */
+   命中判定格内细化(§4.3): 非细件整格照旧格界命中(快车道, 与旧码逐位
+   同值); 细件格改对其碰撞盒列(SHAPE_POLICY.boxesOf——栅栏 [0,0,0,1,
+   1.75,1] 等真实盒)做射线对盒求交(ShapeCore.rayBox)取最近交面, 盒内
+   无交则继续步进(半砖空当可穿); 盒越出所在格向上时(唯栅栏 1.75,
+   盒表上限即此——向下借一行全覆盖)在越格行也命中, 报告格=盒属主基格
+   (射线实际进入的格)。返回值: x/y/z=命中格, nx/ny/nz=进入面法线,
+   t=进入距离(0=origin 起步就在命中体之内), 另加命中点 px/py/pz——
+   法向轴=盒面字面值不经 t 反算(§4.3), 其余两轴=origin+dir·t。整块格
+   与旧整格 DDA 逐位一致: 盒面=格界 ⇒ t/法线/格同值, py=格顶同值(I-9)。 */
 function raycastVoxel(origin, dir, maxDist, filter) {
   const hitFn = filter || ((id) => id !== 0);
   let x=Math.floor(origin.x); let y=Math.floor(origin.y); let z=Math.floor(origin.z);
@@ -171,9 +179,61 @@ function raycastVoxel(origin, dir, maxDist, filter) {
   let nx=0; let ny=0; let nz=0; // 命中面法线(标量, 免逐格分配数组 — 主循环热路径)
   let t = 0;
   while (t <= maxDist) {
-    if (hitFn(getBlock(x, y, z))) {
-      return {x, y, z, nx, ny, nz, t};
+    const id = getBlock(x, y, z);
+    if (hitFn(id) && !SHAPE_POLICY.isDetail(id)) {
+      /* 整格快车道(非细件, 含水/玻璃等): 与旧码逐位同值(t=进格距离,
+         n=步进面法线); 命中点补齐——法向轴=格面字面值(整盒盒面=格界,
+         I-9 同值), 起步格命中(法线全零)三轴=origin+dir·t=origin */
+      let px = origin.x + dir.x*t;
+      let py = origin.y + dir.y*t;
+      let pz = origin.z + dir.z*t;
+      if (nx !== 0) px = nx < 0 ? x : (x + 1);
+      else if (ny !== 0) py = ny < 0 ? y : (y + 1);
+      else if (nz !== 0) pz = nz < 0 ? z : (z + 1);
+      return {x, y, z, nx, ny, nz, t, px, py, pz};
     }
+    /* 细件格与空格: 本格块盒列(细件且 hitFn 过闸)求交 + 下格越格盒
+       下借一行(盒顶越出本格顶才借——b[4]>1, 现行细件唯栅栏 1.75;
+       空格照借——r9 射线走在栅栏上方的越格行); 最近交面胜出, 全落空
+       则继续步进。越格盒属主 y 记基格, 命中报告格=基格(折回) */
+    let bt = Infinity;
+    let bface = null;
+    let bx = 0; let by = 0; let bz = 0;
+    let bbox = null;
+    const own = (hitFn(id) && SHAPE_POLICY.isDetail(id)) ?
+      SHAPE_POLICY.boxesOf(id) : null;
+    const belowId = getBlock(x, y - 1, z);
+    const over = (hitFn(belowId) && SHAPE_POLICY.isDetail(belowId)) ?
+      SHAPE_POLICY.boxesOf(belowId) : null;
+    for (let pass = 0; pass < 2; pass++) {
+      const boxes = pass === 0 ? own : over;
+      if (!boxes) continue;
+      const oy = pass === 0 ? y : (y - 1); // 盒属主基格 y(越格盒折回)
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (pass === 1 && b[4] <= 1) continue; // 盒顶≤所在格顶: 未越格
+        const r = ShapeCore.rayBox(origin, dir,
+            {x: x + b[0], y: oy + b[1], z: z + b[2]},
+            {x: x + b[3], y: oy + b[4], z: z + b[5]});
+        if (r && r.t <= maxDist && r.t < bt) {
+          bt = r.t; bface = r.face;
+          bx = x; by = oy; bz = z; bbox = b;
+        }
+      }
+    }
+    if (bface) {
+      const fnx = bface[0]; const fny = bface[1]; const fnz = bface[2];
+      let px = origin.x + dir.x*bt;
+      let py = origin.y + dir.y*bt;
+      let pz = origin.z + dir.z*bt;
+      if (fnx !== 0) px = fnx < 0 ? bx + bbox[0] : (bx + bbox[3]);
+      else if (fny !== 0) py = fny < 0 ? by + bbox[1] : (by + bbox[4]);
+      else if (fnz !== 0) pz = fnz < 0 ? bz + bbox[2] : (bz + bbox[5]);
+      return {
+        x: bx, y: by, z: bz, nx: fnx, ny: fny, nz: fnz, t: bt, px, py, pz,
+      };
+    }
+    /* 细件盒全落空(半砖空当)或空格无越格盒: 落到下方步进续走 */
     if (tMaxX < tMaxY) {
       if (tMaxX < tMaxZ) {
         x+=stepX; t=tMaxX; tMaxX+=tDeltaX; nx=-stepX; ny=0; nz=0;
@@ -547,7 +607,11 @@ function physics(dt) {
       if (glideLatch && spaceEdge) glideLatch = false; // 闩锁中空中再点 Space=解闩(既有语义), 顺势走正常展翼判定
       if (!glideLatch && !bodyF) {
         const gHit = raycastVoxel({x: pos.x, y: pos.y, z: pos.z}, {x: 0, y: -1, z: 0}, WORLD_H, isSolid);
-        const gHeight = gHit ? pos.y - (gHit.y + 1) : Infinity;
+        /* 离地高读命中点 py(C7 形状感知): 细件读盒面字面值(§4.3)——
+           檐板顶静立 py=11.5 读零不误展(C7-5 守), 走过格界中心列打在
+           檐板盒上 py 同值而 gHeight>0 离地即展(C7-4, ADR 0017); 整块
+           py=格顶字面与旧 gHit.y+1 同值零漂(I-9) */
+        const gHeight = gHit ? pos.y - gHit.py : Infinity;
         /* 柱内展翼豁免(篝火 T-C2, ADR 0017 门槛豁免): 处活跃气流柱内且
            (跳跃沿 或 离地腾空 gHeight>0)→无视 >2 阈值直接展翼——站火边一跳
            即升空, 踩火起跳同此, 柱内走落矮坎离地即展; 贴地静立/步行(离地 0
