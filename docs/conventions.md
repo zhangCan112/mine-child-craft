@@ -267,6 +267,7 @@ vm 沙盒与宿主跨域三条铁律（同族坑三连后成文，**新红测立
 1. **宿主域摊平门面**：vm 沙盒对象与宿主对象原型不同 realm，`deepStrictEqual` 按原型比对必假红——vm 域产物先摊平进宿主域（数据 JSON 往返 / `Array.from` 拷回 / 逐字段抄写）再断言；
 2. **跨域断言走桥接查询**：冻结性、函数行为等 JSON 往返不保的面，桥接一条查询面回宿主域断言（「冻结性属源对象本身, JSON 往返不保——桥接一条查询面」先例，town-npc-registry.test.js）；
 3. **桩挂宿主 global + 共享实例保 instanceof**：ESM/script 混载下闭包自由变量按定义处词法作用域解析——THREE/document 等桩塞进 vm ctx 拦不住宿主域闭包，桩必须挂宿主 global 且宿主/vm 共享同一实例（mob-look.test.js `global.THREE = stubThree()` 先例）。
+4. **JSON 往返在宿主侧执行**：vm 域内调 `JSON.parse` 产物仍是 vm-realm（vm ctx 里的 `JSON` 也是域内构造）——铁律 1 的「数据 JSON 往返」必须在**宿主侧**执行（宿主对序列化字符串 `JSON.parse`），域内 parse 救不了 realm：「vm 域内标准 JSON 面并不产生宿主纯对象」（T-W6a 桥 seam 裁决首踩成文，2026-11-28）。
 
 先例指针（动装具前先读）：test/prefab-kit.test.js:122（vm 对象先摊平进 Node 域）、
 test/town-npc-registry.test.js:72（先摊平+桥接查询）、test/adventure-mode.test.js:150（快照桥接）、
