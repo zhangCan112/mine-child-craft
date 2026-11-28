@@ -1,0 +1,88 @@
+✔ 建造模式野树(T-W12 ①): house 场景草原有树 — 保护区外树干列成片 (228.6194ms)
+✖ 建造调色板(T-W6b §7.6): 细件五物品入列, 22 项 → 27 项; 字符串槽映射为物品槽 (0.4726ms)
+✖ 建造调色板(T-W6b §7.6): 五件排在与母方块相邻的位置(木板族随 6、圆石族随 4) (0.3058ms)
+✖ 建造调色板手持同步(T-W6b §7.6+DB-I8): 选细件槽 isBlock/ itemId 解析放置 id, 哨兵槽语义不动 (0.2623ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 821.3429
+
+✖ failing tests:
+
+test at test\build-mode.test.js:131:1
+✖ 建造调色板(T-W6b §7.6): 细件五物品入列, 22 项 → 27 项; 字符串槽映射为物品槽 (0.4726ms)
+  AssertionError [ERR_ASSERTION]: 调色板应含细件物品 slab_planks
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\tw6b\test\build-mode.test.js:138:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\build-mode.test.js:149:1
+✖ 建造调色板(T-W6b §7.6): 五件排在与母方块相邻的位置(木板族随 6、圆石族随 4) (0.3058ms)
+  AssertionError [ERR_ASSERTION]: 木板半砖紧随木板
+  
+  -1 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\tw6b\test\build-mode.test.js:154:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: -1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\build-mode.test.js:161:1
+✖ 建造调色板手持同步(T-W6b §7.6+DB-I8): 选细件槽 isBlock/ itemId 解析放置 id, 哨兵槽语义不动 (0.2623ms)
+  AssertionError [ERR_ASSERTION]: 细件物品槽=可放置(放置型物品)
+  
+  false !== true
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\tw6b\test\build-mode.test.js:176:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+
+[red-cause] 自动分类段(conventions §7.4, 机械生成非手写)
+exit_code: 1
+error_class_counts: {"AssertionError":3}
+verdict: 断言红(AssertionError=3)
+failed_tests:
+  - 建造调色板(T-W6b §7.6): 细件五物品入列, 22 项 → 27 项; 字符串槽映射为物品槽 (0.4726ms)
+  - 建造调色板(T-W6b §7.6): 五件排在与母方块相邻的位置(木板族随 6、圆石族随 4) (0.3058ms)
+  - 建造调色板手持同步(T-W6b §7.6+DB-I8): 选细件槽 isBlock/ itemId 解析放置 id, 哨兵槽语义不动 (0.2623ms)
+  - failing tests:
+  - 建造调色板(T-W6b §7.6): 细件五物品入列, 22 项 → 27 项; 字符串槽映射为物品槽 (0.4726ms)
+  - 建造调色板(T-W6b §7.6): 五件排在与母方块相邻的位置(木板族随 6、圆石族随 4) (0.3058ms)
+  - 建造调色板手持同步(T-W6b §7.6+DB-I8): 选细件槽 isBlock/ itemId 解析放置 id, 哨兵槽语义不动 (0.2623ms)

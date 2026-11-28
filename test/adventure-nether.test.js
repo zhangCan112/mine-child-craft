@@ -17,9 +17,10 @@ const {mkEl} = require('./helpers/fake-dom.js'); /* 假 DOM 工厂唯一来源(c
 
 /* ---------- 真引擎件: 与 adventure-core.test.js 同一加载序, 共享一个 vm 词法环境 ---------- */
 const ROOT = path.join(__dirname, '..');
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
-  'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
@@ -268,8 +269,9 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
     body: mkEl(),
   };
   /* ---------- 真引擎件: 与 adventure-mode.test.js 同一装载序 + cascade-core ---------- */
-  const engC = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-  for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  const engC = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
     'js/cascade-core.js', 'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
     'js/items-core.js', 'js/item-use-registry.js',
     'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
@@ -510,6 +512,9 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   /* 探险核心(复用 B 段的 require 实例) + 冒险地图核心(T6 切图消费 ADV_MAPS, index.html
      加载序同构: adventure-core → maps-core → 壳) + 烧炼三件 + 三个壳级 kit 铺全局 */
   Object.assign(globalThis, Core);
+  /* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构): 铺容器名(壳 schema
+     消费的裸名, mkWorldJournal 先例同辙) */
+  globalThis.SaveMigration = require('../js/save-migration-core.js');
   Object.assign(globalThis, require('../js/adventure-maps-core.js'));
   Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* 维度规格核心: 壳层读表
      ADV_DIMS/advDimRow(index.html 加载序同构) */

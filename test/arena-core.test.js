@@ -20,8 +20,9 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 
 /* ---------- 装载器(adventure-core 档): 真引擎件先载 vm, 全局名桥主域, 再 require 被测核心 ---------- */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js', 'js/scene-kit.js']) {
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/voxel.js', 'js/scene-kit.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
 const cfg = vm.runInContext('({WORLD_W, WORLD_D, MOB_TYPES, BLOCKS})', eng);
@@ -364,7 +365,8 @@ test('建场: generate 全图确定性(两次生成逐字节一致) + 地基/徽
 /* ============ 三期: 快照→意图段(索敌/协同/分裂/计时/判负/节奏/阴风) ============ */
 
 test('索敌权重: 窗口内不换目标; 克制/残血/可达/粘性权重序确定, rand 抖动可注入', () => {
-  const w = (mid, cid) => 0.75 + hashRand(mid*97 + cid*13, cid*29 + mid*7)*0.5; // 与 core 同源的确定性个体偏好
+  // 与 core 同源的确定性个体偏好(T-W12 重标定: 系数 1.0, 实域 0.75~1.25)
+  const w = (mid, cid) => 0.75 + hashRand(mid*97 + cid*13, cid*29 + mid*7)*1.0;
   const snap = (o) => Object.assign({retargetT: 0, target: null, targetId: null,
     id: 1, team: 'A', type: 'zombie', fly: false, ranged: false, x: 0, z: 0}, o);
   const cand = (o) => Object.assign({id: 0, team: 'B', type: 'creeper', mfam: null,
@@ -648,3 +650,109 @@ test('技能表与分发: 表完整性(tick 直引 core 函数/laser 旗标/豁�
   assert.strictEqual(ArenaCore.familyMain('zombie'), 'zombie_line');
   assert.strictEqual(ArenaCore.familyMain('no_such_type'), null);
 });
+
+/* ============ T-W12: hashRand 值域截断受害修复(docs/world-tuning-tickets.md) ============
+   hashRand 实测输出域 [0, 0.5)(voxel.js 登记: 橡树干高截断口径), 散布判据
+   按 [0, 1) 写即恒假/恒真 — 修后应然断言钉现状红, 转绿后成防回退钉。
+   散布类修法照 adventure-dims-core.js 2026-10-27 先例: 判据走 SceneKit.rand。
+   以下测试修前必红(红因=断言红), 逐条注明受害点编号(值域普查 ②③④⑥)。 */
+
+test('T-W12 ② 地面拌料: 三分枝全可达 — 圆石与苔石出现(现状恒石头)', () => {
+  /* floorBlock 拌料区 t<0.8 石 / <0.95 圆石 / 其余苔石; hashRand 截断
+     [0, 0.5) 下 t<0.8 恒真 → 全图恒石头, 圆石/苔石死。拌料区抽样 500 点
+     (修后三分占比 80/15/5, 500 点苔石期望 ~25, 下限 1 保守)。 */
+  const seen = new Set();
+  for (let x = 12; x < 62; x += 2) {
+    for (let z = 12; z < 62; z += 2) {
+      seen.add(ArenaCore.floorBlock(x, z, 0, 0, 15));
+    }
+  }
+  assert.ok(seen.has(ArenaCore.ID_STONE), '石仍在(主枝)');
+  assert.ok(seen.has(ArenaCore.ID_COBBLE),
+      '拌料应见圆石(T-W12 ②: 现状 hashRand 截断恒首枝)');
+  assert.ok(seen.has(ArenaCore.ID_MOSS),
+      '拌料应见苔石(T-W12 ②: 现状 hashRand 截断恒首枝)');
+});
+
+test('T-W12 ③a 墙面拌料: 三分枝全可达 — 圆石与苔石出现(现状恒砖)', () => {
+  /* wallBlock t<0.7 砖 / <0.9 圆石 / 其余苔石; 现状恒砖。抽样 500 点
+     (修后占比 70/20/10, 苔石期望 ~50)。 */
+  const seen = new Set();
+  for (let y = 15; y < 40; y += 1) {
+    for (let z = 15; z < 40; z += 2) {
+      seen.add(ArenaCore.wallBlock(10, y, z));
+    }
+  }
+  assert.ok(seen.has(ArenaCore.ID_BRICK), '砖仍在(主枝)');
+  assert.ok(seen.has(ArenaCore.ID_COBBLE),
+      '墙面应见圆石(T-W12 ③a: 现状恒首枝)');
+  assert.ok(seen.has(ArenaCore.ID_MOSS),
+      '墙面应见苔石(T-W12 ③a: 现状恒首枝)');
+});
+
+test('T-W12 ③b 看台顶栏: 砖与圆石混拼(现状恒砖)', () => {
+  /* 顶栏 hashRand(x*3, z) < 0.88 砖/否则圆石 — 现状恒真恒砖。
+     generate 后扫顶栏环带(y=floorY+8, rIn-0.5..rOut+0.5), 修后圆石
+     占 12%(环带 ~942 格, 期望 ~113, 下限 1 保守)。 */
+  ArenaCore.generate();
+  const G = ArenaCore.ARENA.floorY;
+  const cx = ArenaCore.ARENA.cx; const cz = ArenaCore.ARENA.cz;
+  let brick = 0; let cobble = 0;
+  for (let x = cx - ArenaCore.ARENA.rOut - 1; x <= cx + ArenaCore.ARENA.rOut + 1; x++) {
+    for (let z = cz - ArenaCore.ARENA.rOut - 1; z <= cz + ArenaCore.ARENA.rOut + 1; z++) {
+      const r = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
+      if (r < ArenaCore.ARENA.rIn - 0.5 || r > ArenaCore.ARENA.rOut + 0.5) continue;
+      const id = cell(x, G + 8, z);
+      if (id === ArenaCore.ID_BRICK) brick++;
+      if (id === ArenaCore.ID_COBBLE) cobble++;
+    }
+  }
+  assert.ok(brick > 0, '顶栏主枝砖仍在');
+  assert.ok(cobble > 0,
+      '顶栏应见圆石(T-W12 ③b: 现状判据恒真恒砖) — 砖 ' + brick + ' 圆石 ' + cobble);
+});
+
+test('T-W12 ④ 外围树: 外部草原有树(现状零树)', () => {
+  /* 外围树 hashRand(x+31, z+17) > 0.988 — 截断域恒假, 竞技场零树。
+     generate 后数全图树干(id 5, y=G+1 起连续 ≥4 格=树干特征;
+     SceneKit.tree 缺省干高 {4,5})。修后密度 1.2%, 外部草原带约 2 万格,
+     期望 ~240 棵, 下限 5 保守。 */
+  ArenaCore.generate();
+  const G = ArenaCore.ARENA.floorY;
+  let trunks = 0;
+  for (let x = 0; x < cfg.WORLD_W; x++) {
+    for (let z = 0; z < cfg.WORLD_D; z++) {
+      let ok = true;
+      for (let i = 1; i <= 4; i++) {
+        if (cell(x, G + i, z) !== 5) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) trunks++;
+    }
+  }
+  assert.ok(trunks >= 5,
+      '竞技场外围应有散树(树干列 ≥5): 实测 ' + trunks +
+      ' — T-W12 ④ 现状恒假零树');
+});
+
+test('T-W12 ⑥ 索敌个体权重: 权重跨度覆盖设计区间 0.75~1.25(现状域窄一半)', () => {
+  /* 个体偏好 w = 0.75 + hashRand(id 对)*0.5 — 截断实域 [0.75, 1.0),
+     设计区间 [0.75, 1.25)(core 头注「确定性个体偏好(hashRand 0.75~1.25)」)。
+     行为化断言: 近者 A(id 2, x=5) 远者 B(id 15, x=5·√1.4) — B 胜出
+     当且仅当 wA/wB > 1.4。现状域上界 1.0/0.75=4/3<1.4 恒不可达(B 永败);
+     设计区间可达(上界 1.25/0.75≈1.67)。id 对 (2,15) 的重标定权重比
+     1.451(本测试落红时以真 hashRand 预扫选定, 构造对两种合规重标定
+     均稳健 — 系数恰使域宽 0.5 即过 1.4 线)。 */
+  const snap = (o) => Object.assign({retargetT: 0, target: null, targetId: null,
+    id: 1, team: 'A', type: 'zombie', fly: false, ranged: false, x: 0, z: 0}, o);
+  const cand = (id, x) => ({id, team: 'B', type: 'zombie', mfam: null,
+    dead: false, gone: false, hp: 100, maxHp: 100, fly: false, ranged: false,
+    x, z: 0});
+  const pair = [cand(2, 5), cand(15, 5 * Math.sqrt(1.4))];
+  const picked = ArenaCore.retarget(snap(), pair, 0.25).targetId;
+  assert.strictEqual(picked, 15,
+      '个体偏好应能令远者胜出(wA/wB>1.4 须可达, 现状权重域窄一半恒近者胜)');
+});
+

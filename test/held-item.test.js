@@ -543,3 +543,85 @@ test('ARMOR_TIER_COLORS 穿戴层色板: 调研 §7.3 层贴图色板值锚—�
   assert.notStrictEqual(C.gold, 0xe9b115);
   assert.notStrictEqual(C.netherite, 0x5d565d);
 });
+
+/* ============ 细件手持装配(T-W6b · U1 定稿 §7.3): 缩小的细件本体 ============ */
+
+/* 尺寸合同(§7.3 表, 格单位 = GEO-D 盒 ÷16 × 0.38 等比): 半砖一只扁盒
+   0.38×0.19×0.38 / 楼梯两只盒(下盒全幅 + 上盒半宽偏一侧 0.095) / 栅栏
+   一柱 0.095 见方全高 + 左右各两档(截面 0.05×0.05 各伸 0.19, 对称形像
+   一段栅栏)。颜色 = 母方块纯色(BLOCKS 色表, F12 同口径不贴图); 握法与
+   摆动沿方块族(mkBlockDef 同档)。DB-I8: 三种一眼分得岀, 且都不是整方块。 */
+const dimsOf = (p) => (p ? [p.w, p.h, p.d] : null);
+/* BLOCKS 的 rgb 三元组(0..1) → 24 位颜色数(与 held-item.js heldHex 同式,
+   独立复算做期望值——期望源 = config 数据, 不读实现常量) */
+const hexOf = (rgb) =>
+  (Math.round(rgb[0] * 255) << 16) | (Math.round(rgb[1] * 255) << 8) | Math.round(rgb[2] * 255);
+
+test('细件手持(T-W6b DB-I8): 半砖=一只扁盒 0.38×0.19×0.38, 母方块纯色(非整方块)', () => {
+  const {HeldItems, BLOCKS} = loadHeld();
+  const def = HeldItems.defFor('slab_planks');
+  assert.ok(def, 'defFor(slab_planks) 应出细件装配');
+  assert.strictEqual(def.parts.length, 1, '半砖=单盒(§7.3)');
+  assert.deepStrictEqual(dimsOf(def.parts[0]), [0.38, 0.19, 0.38],
+      '扁盒半高(§7.3 表); 整方块 0.38³ 即红');
+  assert.strictEqual(def.parts[0].color, hexOf(BLOCKS[6].all), '色=母方块木板(BLOCKS 色表)');
+  const cob = HeldItems.defFor('slab_cobble');
+  assert.ok(cob && cob.parts.length === 1, '圆石半砖同构单盒');
+  assert.deepStrictEqual(dimsOf(cob.parts[0]), [0.38, 0.19, 0.38], '圆石半砖扁盒同尺寸');
+  assert.strictEqual(cob.parts[0].color, hexOf(BLOCKS[4].all), '色=母方块圆石');
+});
+
+test('细件手持(T-W6b DB-I8): 楼梯=两只盒(下盒全幅+上盒半宽偏一侧 0.095), 一眼看出台阶', () => {
+  const {HeldItems, BLOCKS} = loadHeld();
+  for (const id of ['stairs_planks', 'stairs_cobble']) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, 'defFor(' + id + ') 应出细件装配');
+    assert.strictEqual(def.parts.length, 2, id + ' 楼梯=两盒(§7.3)');
+    const low = def.parts.find((p) => dimsOf(p)[0] === 0.38);
+    const top = def.parts.find((p) => dimsOf(p)[0] === 0.19);
+    assert.ok(low && top, '下盒全幅 0.38 + 上盒半宽 0.19(§7.3 表)');
+    assert.deepStrictEqual(dimsOf(low), [0.38, 0.19, 0.38], id + ' 下盒尺寸');
+    assert.deepStrictEqual(dimsOf(top), [0.19, 0.19, 0.38], id + ' 上盒尺寸');
+    const off = Math.abs(top.pos[0]) + Math.abs(top.pos[2]);
+    assert.ok(Math.abs(off - 0.095) < 1e-9,
+        id + ' 上盒偏一侧半盒位 0.095(§7.3「偏在一侧」), 实测 ' + off);
+    assert.strictEqual(def.parts[0].color, hexOf(BLOCKS[id === 'stairs_planks' ? 6 : 4].all),
+        id + ' 母方块纯色');
+  }
+});
+
+test('细件手持(T-W6b DB-I8): 栅栏=一柱 0.095 见方 + 左右各两档(截面 0.05 伸 0.19), 像一段栅栏', () => {
+  const {HeldItems, BLOCKS} = loadHeld();
+  const def = HeldItems.defFor('fence_planks');
+  assert.ok(def, 'defFor(fence_planks) 应出细件装配');
+  assert.strictEqual(def.parts.length, 5, '1 柱 + 4 档(§7.3 左右各两道横档)');
+  const post = def.parts.find((p) => dimsOf(p)[1] === 0.38);
+  assert.ok(post, '全高柱(h=0.38)');
+  assert.deepStrictEqual(dimsOf(post), [0.095, 0.38, 0.095], '柱 0.095 见方全高(§7.3 表)');
+  const rails = def.parts.filter((p) => p !== post);
+  assert.strictEqual(rails.length, 4, '左右各两档共 4 道');
+  for (const r of rails) {
+    const dims = dimsOf(r).slice().sort((a, b) => a - b);
+    assert.deepStrictEqual(dims, [0.05, 0.05, 0.19], '档截面 0.05×0.05、长 0.19(§7.3)');
+  }
+  /* 对称形(UI 建议): 沿档长轴方向两侧都有档——看着像一段栅栏不像一根木棍 */
+  const axis = dimsOf(rails[0]).indexOf(0.19) === 0 ? 0 : 2; /* 长轴=x(0) 或 z(2) */
+  const sides = [...new Set(rails.map((r) => (r.pos[axis] < 0 ? '-' : '+')))].sort();
+  assert.deepStrictEqual(sides, ['+', '-'], '柱两侧都伸档(对称形)');
+  assert.strictEqual(post.color, hexOf(BLOCKS[6].all), '母方块木板纯色');
+});
+
+test('细件手持家族口径(T-W6b §7.3): 握法与摆动沿方块族(与方块本体同档), fp 已备', () => {
+  const {HeldItems} = loadHeld();
+  const family = HeldItems.defFor(6); /* 数字方块 id = 方块族基准路径(mkBlockDef) */
+  for (const id of ['slab_planks', 'stairs_planks', 'fence_planks']) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, id + ' 在表');
+    assert.deepStrictEqual([...def.grip.pos], [...family.grip.pos], id + ' grip 同方块族');
+    assert.deepStrictEqual([...def.grip.rot], [...family.grip.rot], id + ' grip.rot 同方块族');
+    assert.strictEqual(def.swing.dur, family.swing.dur, id + ' swing.dur 沿方块族');
+    assert.strictEqual(def.swing.amp, family.swing.amp, id + ' swing.amp 沿方块族');
+    assert.strictEqual(def.sway.idle, family.sway.idle, id + ' 待机呼吸沿方块族');
+    assert.ok(def.fp, id + ' fp 出口合同(defFor 兜底已备)');
+  }
+});

@@ -6,7 +6,8 @@
    纯体素数据(存取/碰撞/物理/射线/光场存储/水位面)在 js/voxel.js — 本文件不定义游戏规则。
    interface: loadScene(建场 seam: 清场→批量建→流体激活→光场全量→渐进收尾入队) / markDirty /
      pumpRemesh(每帧按预算构建, 编辑优先于铺满填充) / rebuildAll(全图全细节
-     常驻: 渐进铺满) / editBlock·editBlockDirty(破坏返回方块
+     常驻: 渐进铺满) / reorderFillQueue(铺满队列未派发段按当前位置重排,
+     T-W13 脚下圈先行, 只动次序不碰在途与编辑面) / editBlock·editBlockDirty(破坏返回方块
       级联清单, 设计稿 block-lifecycle D3; 编辑经 setBlockLit 连带双通道光场
       增量, 昼夜 §3.3/D4) / applySweep(世界卫生清扫, P14/D9)
       / applyDaylight(昼夜场景驱动: 天色/平行光强/日月轨道/云层漂移 +
@@ -15,7 +16,9 @@
       政策归 D7) / registerNightGlow(夜灯自发光面片注册缝: 注册快照基色 +
       applyDaylight 同款 50 tick 键广播夜灯因子, 夜间氛围定稿 §3.b/§5-E3) / setSkyBase(白日天色基准调制缝: 冒险地图 T6 换端点, 可选雾色
       基准槽, 昼夜插值仍在 applyDaylight) / dayTime·dayCycleOn(昼夜顶层绑定, 跨文件可写:
-      main.js 推进·模式层换景) / pumpFluids(流体计划刻泵, 设计稿 liquid D5)
+      main.js 推进·模式层换景) / ringMounted(脚下圈只读查询(W4-05 过渡页揭幕闸):
+      (cx,cz) 为心切比雪夫 ≤r 的区块全部已服务才真, 空区块算已服务, 越界不计,
+      不改任何状态; 玩家所在区块由装配层从 pos 算, 引擎函数不认玩家) / pumpFluids(流体计划刻泵, 设计稿 liquid D5)
       / activateFluids(装场全场激活) / setFluidEditSink(流体写格→模式账本
       的缝, Tank 钩子先例) / raycast / camera / renderer / scene。
    依赖(均经全局名, 调用期解析): voxel.js(体素数据+光场数组+水位面) ·
@@ -502,6 +505,21 @@ function chunkDist(cx, cz) { // 区块中心到量距中心的距离(区块单�
   return Math.hypot(cx + 0.5 - c.x/CHUNK, cz + 0.5 - c.z/CHUNK);
 }
 
+/* ---------- 脚下圈读数(W4-05 过渡页揭幕闸): 只读查询, 不改队列/预算/任何状态 ----------
+   以 (cx, cz) 为心、切比雪夫距离 ≤ r 的区块(越界的不计)全部已服务才真;
+   空区块(记账空数组)算已服务 — 与铺满账面同一凭据(mountChunk 注)。
+   玩家所在区块由装配层从 pos 算, 引擎函数不认玩家; world.js 不在的装具
+   读数缺席(typeof 守卫, setSkyBase 同款先例)。 */
+function ringMounted(cx, cz, r) {
+  for (let x = cx - r; x <= cx + r; x++) {
+    for (let z = cz - r; z <= cz + r; z++) {
+      if (x < 0 || x >= NCX || z < 0 || z >= NCZ) continue; // 越界不计
+      if (!chunkMeshes.has(chunkKey(x, z))) return false;
+    }
+  }
+  return true;
+}
+
 /* ---------- 网格 Worker (http 服务主路径; file:// 直开自动降级同步构建) ----------
    同源 http 下 Worker 规范保证合法(MDN Worker: same-origin); file:// 下
    构造抛错 → try/catch 兜底走同步路径(同一队列, 只是消费者不同)。
@@ -589,6 +607,22 @@ function rebuildAll() {
       fillQueued.add(it.k); fillQueue.push(it);
     }
   }
+}
+
+/* T-W13 铺块排序修正(脚下圈先行): 出生/传送之后(pos 的唯一写面 = ModeKit.spawn,
+   不变量 I12)未派发队列按「当前 pos」重算距离升序重排 —— 缺陷现场: rebuildAll
+   在 loadScene 末尾按「当时 pos」入队, 越线/回程门先建场后 advTeleport,
+   到达点区块名次落到队尾区(321-674/900), 脚下圈(±1 的 3x3)挂好拖到秒级。
+   只动次序: 不碰 fillQueued/inFlight/meshToken/remeshQueue/dirtyChunks/
+   每帧预算(在途已派发不回退, 编辑队列不染指); 项上 d 除本排序无人读
+   (账面诚实, 泵只取键); 队列空即返; 稳定排序故幂等(同位两次重排次序不变)。 */
+function reorderFillQueue() {
+  if (!fillQueue.length) return; // 空队列: 无事可做
+  for (const it of fillQueue) {
+    const c = it.k.split(','); // 项不存坐标, 解析 key 重算账面距离
+    it.d = chunkDist(+c[0], +c[1]);
+  }
+  fillQueue.sort((a, b)=>a.d-b.d); // ES2019 起稳定: 同距保持原相对次序
 }
 
 /* 场景装填 seam: 清场 → 批量建 → 流体激活 → 光场全量 → 收尾入队, 一步到位。
@@ -958,6 +992,12 @@ function highlightShape(hit) {
     } else {/* 床/引线/压力板: 整格 × thin 高 */
       sy = b.thin + 0.02; cy = sy / 2;
     }
+  } else if (b && b.shape) {
+    /* 细件(slab/slabTop/stairs/fence)不画框(T-W6a C11, DB-I6): 整格黑框罩在
+       半砖/楼梯/栅栏上读作「透明方块外多了个框」, 同薄块「边框干掉」口径一律
+       不画——细件本身肉眼可见不缺瞄准反馈; 叠整块(85/88)无 shape 旗标仍走
+       整格缺省照画。细件贴合高亮盒(半砖半高/栅栏细柱)归观感票, 本卡只判画框。 */
+    framed = false;
   }
   highlight.position.set(hit.x + cx, hit.y + cy, hit.z + cz);
   highlight.scale.set(sx, sy, sz);

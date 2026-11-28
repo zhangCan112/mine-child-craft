@@ -23,7 +23,8 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 for (const f of ['js/config.js', 'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }

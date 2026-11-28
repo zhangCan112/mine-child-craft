@@ -1,0 +1,39 @@
+== t1b-k1-probe == node v24.13.0 | mode=cells | worktree=C:\Users\user\.local\share\opencode\worktree\1631a8\world-tuning-tw9
+home build: 700 ms | W/D/H=160/160/48 | IS_TOUCH=false | PLAYER.autoJump(default)=false
+PLAYER(装具实读): {"hx":0.3,"hz":0.3,"speed":4.317,"sprint":5.612,"jump":8.6,"gravity":26,"flyVert":7,"fallCap":-30,"modelScale":0.9375}
+vm 侧数值对账(门槛 4 同款八项): OK(与规格逐项一致)
+-- 表 K-1 必进格矩阵 | A1 真门洞 | hx=0.3(对齐值) | 卡住线=1.0s | 秒数从碰框起 --
+-- 组 0: 桌面键鼠(autoJump=false)·60fps --
+CELL K1-a ENTER walk(m1.0·桌面W) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":79.31} => PASS(蹭框滑入)
+CELL K1-a EXIT walk(m1.0·桌面W) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":77.69} => PASS(蹭框滑入)
+CELL K1-a ENTER sprint(m1.0+W+Shift) | contact=f18 蹭框=0.283s misfire=0 end={"x":61.5,"y":25,"z":79.367} => PASS(蹭框滑入)
+CELL K1-a EXIT sprint(m1.0+W+Shift) | contact=f18 蹭框=0.283s misfire=0 end={"x":61.5,"y":25,"z":77.633} => PASS(蹭框滑入)
+CELL K1-b 15° ENTER walk(m1.0·桌面W) | contact=f44 蹭框=0.383s misfire=0 end={"x":61.7,"y":25,"z":79.362} => PASS(蹭框滑入)
+CELL K1-b 15° ENTER sprint(m1.0+W+Shift) | contact=f34 蹭框=0.283s misfire=0 end={"x":61.7,"y":25,"z":79.326} => PASS(蹭框滑入)
+CELL K1-b 30° ENTER walk(m1.0·桌面W) | contact=f50 蹭框=0.417s misfire=0 end={"x":61.7,"y":25,"z":79.32} => PASS(蹭框滑入)
+CELL K1-b 30° ENTER sprint(m1.0+W+Shift) | contact=f38 蹭框=0.317s misfire=0 end={"x":61.7,"y":25,"z":79.32} => PASS(蹭框滑入)
+CELL K1-b 45° ENTER walk(m1.0·桌面W) | contact=f51 蹭框=0.517s misfire=0 end={"x":61.7,"y":25,"z":79.328} => PASS(蹭框滑入)
+CELL K1-b 45° ENTER sprint(m1.0+W+Shift) | contact=f39 蹭框=0.4s misfire=0 end={"x":61.7,"y":25,"z":79.353} => PASS(蹭框滑入)
+CELL K1-b 45° EXIT walk(m1.0·桌面W)(反向抽查, 屋内3格起) | contact=f37 蹭框=0.517s misfire=0 end={"x":61.7,"y":25,"z":77.672} => PASS(蹭框滑入)
+CELL K1-b 45° EXIT sprint(m1.0+W+Shift)(反向抽查, 屋内3格起) | contact=f29 蹭框=0.4s misfire=0 end={"x":61.7,"y":25,"z":77.647} => PASS(蹭框滑入)
+CELL K1-c 偏西0.3 ENTER walk(m1.0·桌面W) | contact=f37 蹭框=0.45s 停住@f23 补侧向@f34 补后滑入=0.5s misfire=0 end={"x":61.7,"y":25,"z":79.345} => PASS(贴框修正)
+CELL K1-c 偏西0.3 ENTER sprint(m1.0+W+Shift) | contact=f31 蹭框=0.333s 停住@f18 补侧向@f29 补后滑入=0.367s misfire=0 end={"x":61.7,"y":25,"z":79.304} => PASS(贴框修正)
+CELL K1-c 偏东0.3 ENTER walk(m1.0·桌面W) | contact=f37 蹭框=0.45s 停住@f23 补侧向@f34 补后滑入=0.5s misfire=0 end={"x":61.3,"y":25,"z":79.345} => PASS(贴框修正)
+CELL K1-c 偏东0.3 ENTER sprint(m1.0+W+Shift) | contact=f31 蹭框=0.333s 停住@f18 补侧向@f29 补后滑入=0.367s misfire=0 end={"x":61.3,"y":25,"z":79.304} => PASS(贴框修正)
+-- 组 1: 触屏推幅仿真(autoJump=true)·60fps -- K1-b 三档 × 八成/六成 --
+CELL K1-b 15° ENTER touch-walk(m0.8·八成) | contact=f44 蹭框=0.383s misfire=0 end={"x":61.7,"y":25,"z":79.362} => PASS(蹭框滑入)
+CELL K1-b 15° ENTER touch-walk(m0.6·六成) | contact=f44 蹭框=0.383s misfire=0 end={"x":61.7,"y":25,"z":79.362} => PASS(蹭框滑入)
+CELL K1-b 30° ENTER touch-walk(m0.8·八成) | contact=f50 蹭框=0.417s misfire=0 end={"x":61.7,"y":25,"z":79.32} => PASS(蹭框滑入)
+CELL K1-b 30° ENTER touch-walk(m0.6·六成) | contact=f50 蹭框=0.417s misfire=0 end={"x":61.7,"y":25,"z":79.32} => PASS(蹭框滑入)
+CELL K1-b 45° ENTER touch-walk(m0.8·八成) | contact=f51 蹭框=0.517s misfire=0 end={"x":61.7,"y":25,"z":79.328} => PASS(蹭框滑入)
+CELL K1-b 45° ENTER touch-walk(m0.6·六成) | contact=f51 蹭框=0.517s misfire=0 end={"x":61.7,"y":25,"z":79.328} => PASS(蹭框滑入)
+CELL K1-a ENTER touch-walk(m0.8·八成) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":79.31} => PASS(蹭框滑入)
+CELL K1-a ENTER touch-walk(m0.6·六成) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":79.31} => PASS(蹭框滑入)
+CELL K1-a EXIT touch-walk(m0.8·八成) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":77.69} => PASS(蹭框滑入)
+CELL K1-a EXIT touch-walk(m0.6·六成) | contact=f23 蹭框=0.367s misfire=0 end={"x":61.5,"y":25,"z":77.69} => PASS(蹭框滑入)
+-- 组 2: 帧率抽查(X28): 45° walk(0.8) @30fps --
+CELL K1-b 45° ENTER touch-walk(m0.8) @30fps | contact=f25 蹭框=0.5s misfire=0 end={"x":61.7,"y":25,"z":79.328} => PASS(蹭框滑入)
+
+== K-1 必进格结论: PASS(全部通过, 无卡住) ==
+总格数=27 过=27 | 误跳(misfire)合计=0 | 口径: 开发机 vm 实跑真源码, 非 iPad 实测
+== done, exit=0 ==

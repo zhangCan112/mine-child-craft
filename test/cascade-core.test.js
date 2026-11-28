@@ -17,8 +17,9 @@ const vm = require('node:vm');
 const CascadeCore = require('../js/cascade-core.js');
 
 function loadEng() {
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['config.js', 'voxel.js', 'scene-kit.js']) {
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   return vm.runInContext(`globalThis.__e = {
@@ -466,4 +467,48 @@ test('清扫: 恶意大杂烩不动点治愈 — 浮树上叠沙/骑沙树连锁
   assert.strictEqual(h.e.getBlock(35, 2, 35), 8, '骑位沙落底');
   assert.strictEqual(h.e.getBlock(25, 6, 25), 0, '悬空火把脱落');
   assert.ok(leavesAllSupported(h, 10, 40, 1, 14, 10, 40), '区域叶不变量成立');
+});
+
+/* ============ T-W6a C10: 贴地小件支承 topFlat 判据(§6.2/§7.2) ============
+   thinSupported 下方支承从「只看 solid」换成 topFlat(顶面全高平坦):
+   下半砖顶 0.5/栅栏细柱不承薄块(现码错承=红), 上半砖/楼梯(取列顶)/
+   叠整块/整块承(守); wall 火把水平邻支承照旧 isSupport(守)。 */
+
+test('C10-1 贴地小件支承(红, sweep): 下半砖/栅栏上方火把被拆(现码错承); 上半砖/楼梯/叠整块/整块上方存留(守); 墙火把水平邻下半砖存留(守)', () => {
+  const h = mkH();
+  const bad = [];
+  const supCols = [[10, 83], [11, 97], [12, 84], [13, 89], [14, 85], [15, 3]];
+  for (const [x, id] of supCols) {
+    h.e.setBlockRaw(x, 11, 20, id);
+    h.e.setBlockRaw(x, 12, 20, 48);
+  }
+  /* 墙火把: 水平邻=下半砖, 下方无物 */
+  h.e.setBlockRaw(17, 12, 20, 48);
+  h.e.setBlockRaw(16, 12, 20, 83);
+  CascadeCore.cascadeSweep(h.e.getBlock, h.e.setBlockRaw, h.policy,
+      h.e.WORLD_W, h.e.WORLD_H, h.e.WORLD_D);
+  const torchAt = (x) => h.e.getBlock(x, 12, 20);
+  if (torchAt(10) !== 0) bad.push('下半砖上方火把未拆: ' + torchAt(10));
+  if (torchAt(11) !== 0) bad.push('栅栏上方火把未拆: ' + torchAt(11));
+  for (const x of [12, 13, 14, 15]) {
+    if (torchAt(x) !== 48) bad.push('x' + x + ' 火把误拆: ' + torchAt(x) + '(守)');
+  }
+  if (torchAt(17) !== 48) bad.push('墙火把(水平邻下半砖)误拆: ' + torchAt(17) + '(守)');
+  assert.deepStrictEqual(bad, [], '贴地小件支承违例(红因: isSupport 只看 solid): ' +
+      bad.join('; '));
+});
+
+test('C10-5 沙落下半砖钉: 沙停在半砖格上一格、半砖还在(高位落与贴位放两案)', () => {
+  const h = mkH();
+  const bad = [];
+  h.e.setBlockRaw(10, 11, 20, 83);
+  h.place(10, 13, 20, 8); /* 高位沙: 越过空气停在细件上 */
+  if (h.e.getBlock(10, 12, 20) !== 8) bad.push('高位沙未停在半砖上格: ' + h.e.getBlock(10, 12, 20));
+  if (h.e.getBlock(10, 11, 20) !== 83) bad.push('半砖被毁');
+  if (h.e.getBlock(10, 13, 20) !== 0) bad.push('沙原格未清');
+  h.e.setBlockRaw(12, 11, 20, 83);
+  h.place(12, 12, 20, 8); /* 贴位沙: 直落即停在细件上 */
+  if (h.e.getBlock(12, 12, 20) !== 8) bad.push('贴位沙未留: ' + h.e.getBlock(12, 12, 20));
+  if (h.e.getBlock(12, 11, 20) !== 83) bad.push('贴位案半砖被毁');
+  assert.deepStrictEqual(bad, [], '沙落细件钉违例: ' + bad.join('; '));
 });

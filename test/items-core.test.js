@@ -82,9 +82,10 @@ test('条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/t
     assert.strictEqual(typeof it.icon, 'string', id + ' icon');
     assert.ok(it.icon.length > 0, id + ' icon 非空(emoji 占位, 正式图标归 icons.js/T8)');
     if ('block' in it) {
-      assert.ok(Number.isInteger(it.block) && it.block >= 1 && it.block <= 82,
-          id + ' block 应为 1~82 整数(怪物合成件 B_CARVED_PUMPKIN=77 / ' +
-          '篝火两态 B_CAMPFIRE=81·B_CAMPFIRE_OUT=82 顺延号段), 实际 ' + it.block);
+      assert.ok(Number.isInteger(it.block) && it.block >= 1 && it.block <= 97,
+          id + ' block 应为 1~97 整数(怪物合成件 B_CARVED_PUMPKIN=77 / ' +
+          '篝火两态 B_CAMPFIRE=81·B_CAMPFIRE_OUT=82 / 格内细件 15 行 83~97 ' +
+          'T-W6a 结构即 id 顺延号段), 实际 ' + it.block);
     }
     if ('food' in it) {
       assert.ok(typeof it.food === 'number' && it.food > 0, id + ' food 应为正数(饥饿恢复点数, P4 语义)');
@@ -414,4 +415,22 @@ test('isTool/toolOf: 带 tool 字段即工具, 非工具与未注册返回假/�
   assert.deepStrictEqual({...toolOf('pick_stone')}, {kind: 'pick', tier: 2, dmg: 4, dur: 260, speed: 4});
   assert.strictEqual(toolOf('log'), null);
   assert.strictEqual(toolOf('not_registered'), null);
+});
+
+/* ============ 格内细件五物品(T-W6a C12 红相 1: 最小注册, 物品化全量归 T-W6b) ============ */
+
+test('格内细件五物品(T-W6a C12): name/icon 非空(临时 emoji 占位), block=基准 id(下半砖/朝北楼梯/栅栏)', () => {
+  const {ITEMS} = loadItems();
+  /* 基准 id(D1 结构即 id): 半砖物品指下半砖 id、楼梯物品指朝北 id、栅栏指本体;
+     楼梯四向/上半砖共用同一物品(放置解析归 C9, 合成/图标全量归 T-W6b) */
+  const expect = {slab_planks: 83, slab_cobble: 86, stairs_planks: 89, stairs_cobble: 93,
+    fence_planks: 97};
+  for (const [id, bid] of Object.entries(expect)) {
+    const it = ITEMS[id];
+    assert.ok(it, 'ITEMS 应注册 ' + id + '(T-W6a C12 最小注册)');
+    assert.strictEqual(it.name.length > 0, true, id + ' name 非空');
+    assert.strictEqual(typeof it.icon, 'string', id + ' icon 应为字符串');
+    assert.ok(it.icon.length > 0, id + ' icon 非空(临时 emoji, 正式图标归 T-W6b)');
+    assert.strictEqual(it.block, bid, id + ' block 基准 id 应为 ' + bid);
+  }
 });

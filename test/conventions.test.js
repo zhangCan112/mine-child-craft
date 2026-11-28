@@ -130,6 +130,9 @@ test('规范: 文档指针零死链 — docs/ 引用与 md 相对链接必须指
    文件都不在本断言扫描范围, 本断言只管模式层 js/modes/*.js(玩家状态的
    消费方): 传送/出生一律 ModeKit.spawn, 飞行态一律 setFly, 滑翔态读写一律
    setGliderEquipped / isGliding(voxel.js)。
+   扫描面扩项(T-W2 W2-00, 蓝本 §5.3): js/demo-*.js 原型 demo 宿主与子项 —
+   demo 不在 js/modes/ 但同样是玩家状态的消费方(传送走 ModeKit.spawn, 不变量
+   I12), 规则同源不另抄一份正则, 只扩扫描面不动判据。
    正则的 (?<!\.) 排除属性访问: m.yaw/T.onGround 是怪物/载具字段, 不是玩家
    绑定(arena.js m.yaw 判例); 正则曾对全仓 js/ 预检, modes 目录零误报命中。 */
 test('规范: 模式文件零直写玩家六绑定与滑翔旗标 — 传送/出生走 ModeKit.spawn, 飞行态走 setFly, 滑翔态走 setGliderEquipped/isGliding', () => {
@@ -138,7 +141,8 @@ test('规范: 模式文件零直写玩家六绑定与滑翔旗标 — 传送/出
     ['成员直写', /(?<!\.)\b(pos|vel)\.(?:x|y|z)\s*(?:\+=|-=|\*=|\/=|=)(?!=)/],
     ['鸭子 set 直调', /(?<!\.)\b(pos|vel)\.set\(/],
   ];
-  const modeFiles = jsModules.filter((p) => rel(p).startsWith('js/modes/'));
+  const modeFiles = jsModules.filter((p) =>
+    rel(p).startsWith('js/modes/') || /^js\/demo-/.test(rel(p)));
   assert.ok(modeFiles.length >= 7, 'js/modes 应至少 7 个模式文件 — 扫描空集 = 守门静默失效');
   for (const p of modeFiles) {
     fs.readFileSync(p, 'utf8').split('\n').forEach((line, i) => {
@@ -170,17 +174,17 @@ test('规范: 模式文件零直写怪物实体水平位移 — 位移走 Mobs.m
   }
 });
 
-/* ---------- 竞技场列边判据单源(候选④, 2026-11-04) ----------
-   arena 本地 stepMove 的地面查询注入必须走引擎 Mobs.groundUnderAt(墙拦/
+/* ---------- 竞技场列边判据单源(候选④, 2026-11-04; C8 改名 groundHeightUnder) ----------
+   arena 本地 stepMove 的地面查询注入必须走引擎 Mobs.groundHeightUnder(墙拦/
    洞底贴地唯一权威)——旧 groundTop 注入停在穿墙票/②内部序两代之前, 玩家
    在场内搭悬空结构即可触发分歧(头顶桥挡路/吸怪上桥)。源码钉防静默回潮:
    arena-mode 零测试夹具, 有人把注入改回 groundTop 只有这条钉能红。 */
-test('规范: 竞技场列边判据注入引擎 groundUnderAt — 地面语义单源, 本地只留圆形边界', () => {
+test('规范: 竞技场列边判据注入引擎 groundHeightUnder — 地面语义单源, 本地只留圆形边界', () => {
   const arena = jsModules.find((p) => rel(p) === 'js/modes/arena.js');
   assert.ok(arena, 'js/modes/arena.js 应在模块清单内 — 扫描空集 = 守门静默失效');
   const src = fs.readFileSync(arena, 'utf8');
-  assert.ok(/MobCore\.stepMove\(m, mx, mz, \(bx, bz\) => Mobs\.groundUnderAt\(/.test(src),
-      'arena stepMove 注入必须走 Mobs.groundUnderAt(引擎列边判据唯一权威)');
+  assert.ok(/MobCore\.stepMove\(m, mx, mz, \(bx, bz\) => Mobs\.groundHeightUnder\(/.test(src),
+      'arena stepMove 注入必须走 Mobs.groundHeightUnder(引擎列边判据唯一权威)');
   assert.ok(!/MobCore\.stepMove\(m, mx, mz, groundTop\)/.test(src),
       '旧 groundTop 注入必须绝迹(候选④: 列边语义单源)');
 });
@@ -200,6 +204,63 @@ test('规范: hand-view.js 装载序 held-item → hand-view → avatar(经典�
       'hand-view.js 必须晚于 held-item.js 装载(消费 HeldItems)');
   assert.ok(at('hand-view.js') < at('avatar.js'),
       'hand-view.js 必须先于 avatar.js 装载(design Interface 装载序)');
+});
+
+/* ---------- 形状核心装载链 (T-W6a C2, 拆解件 §12.2) ----------
+   shape-core.js 是引擎硬依赖(同 BLOCKS/PLAYER, 缺装当场炸不静默降级):
+   index.html 挂载 config → shape-core → voxel 与 shape-core → mesh-core;
+   Worker importScripts 同链; 测试装具凡装载 voxel.js/mesh-core.js 的文件
+   必须同列 shape-core.js(漏加即 ReferenceError, 拆解件 §2.4 成本账口径)。
+   序错了不抛错(全调用期解析), boot 冒烟探不到挪行, 只有源文本序断言能抓。 */
+test('规范(T-W6a C2): index.html 链序 config → shape-core → voxel 且 shape-core → mesh-core(经典脚本顺序即依赖)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const at = (f) => html.indexOf('src="js/' + f + '"');
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js']) {
+    assert.ok(at(f) > 0, 'index.html 缺 script: js/' + f + '(T-W6a C2 挂载)');
+  }
+  assert.ok(at('config.js') < at('shape-core.js'),
+      'shape-core.js 必须晚于 config.js 装载(形状身份读 BLOCKS 行字段)');
+  assert.ok(at('shape-core.js') < at('voxel.js'),
+      'shape-core.js 必须先于 voxel.js 装载(体素模型装配 mkPolicy)');
+  assert.ok(at('shape-core.js') < at('mesh-core.js'),
+      'shape-core.js 必须先于 mesh-core.js 装载(网格化核心消费七谓词)');
+});
+
+test('规范(T-W6a C2): mesh-worker importScripts 含 shape-core.js 且先于 voxel.js 与 mesh-core.js(跨线程同链)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'mesh-worker.js'), 'utf8');
+  const m = src.match(/importScripts\(([^)]*)\)/);
+  assert.ok(m, 'mesh-worker.js 应有 importScripts 调用');
+  const args = m[1];
+  const at = (f) => args.indexOf('\'' + f + '\'');
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js']) {
+    assert.ok(at(f) >= 0, 'mesh-worker importScripts 缺 ' + f + '(T-W6a C2 同链)');
+  }
+  assert.ok(at('shape-core.js') < at('voxel.js'),
+      'Worker 链序: shape-core.js 先于 voxel.js(装配 mkPolicy 同主线)');
+  assert.ok(at('shape-core.js') < at('mesh-core.js'),
+      'Worker 链序: shape-core.js 先于 mesh-core.js(网格化消费谓词)');
+});
+
+test('规范(T-W6a C2): 测试装具凡装载 voxel.js/mesh-core.js 的文件必须同列 shape-core.js(漏加即装载炸)', () => {
+  const violations = [];
+  for (const p of walk(path.join(ROOT, 'test'))) {
+    if (!p.endsWith('.js')) continue;
+    const raw = fs.readFileSync(p, 'utf8');
+    /* 块注释整体去除, 行注释自 // 起去除——注释里的字面量不计(拆解件 §12.2 口径) */
+    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
+        .map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+    const count = (re) => (clean.match(re) || []).length;
+    const nVoxel = count(/'(?:js\/)?voxel\.js'/g);
+    const nMesh = count(/'(?:js\/)?mesh-core\.js'/g);
+    const nShape = count(/'(?:js\/)?shape-core\.js'/g);
+    if ((nVoxel > 0 || nMesh > 0) && (nShape < nVoxel || nShape < nMesh)) {
+      violations.push(rel(p) + ' (shape-core ' + nShape + ' / voxel ' + nVoxel +
+          ' / mesh-core ' + nMesh + ')');
+    }
+  }
+  assert.deepStrictEqual(violations, [],
+      '装具清单违例(每文件 shape-core.js 字面量数须各不少于 voxel/mesh-core): ' +
+      violations.join('; '));
 });
 
 /* ---------- 镇民链装载序 (T-NPC-10 接线, 备忘①) ----------
@@ -240,6 +301,28 @@ test('规范: 镇民链装载序 kit → town_*×14 → interact-core → anchor
     assert.ok(at(f) < at('town-ui.js'),
         f + ' 必须先于 js/town-ui.js 装载(HUD 消费方)');
   }
+});
+
+/* ---------- 过渡页装载序 (W4-05, U6 稿) ----------
+   链序 transition-page-core(纯核心) → transition-page(DOM 装配) → 两个消费方
+   (js/modes/adventure.js 挂点乙 veilShow/veilArrived/veilStep/veilClear;
+   js/main.js 挂点甲 cardArm/cardRelease/cardDone/cardWillBuild + 主循环 tick)。
+   装配层对核心零 require、全裸名消费(经典脚本共享词法环境), 序错了不抛错、
+   boot 冒烟探不到(裸名未定义只在首次按下/进渐晕才炸), 只有源文本序断言能抓
+   (hand-view/镇民链同款口径); 拆解另记: W4-05 动 index.html 脚本清单别挪
+   save-migration-core 的位次(其链序 gate 已在册)。 */
+test('规范: 过渡页装载序 core → 装配 → modes/adventure.js 与 main.js(W4-05, 经典脚本顺序即依赖)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const at = (f) => html.indexOf('src="js/' + f + '"');
+  for (const f of ['transition-page-core.js', 'transition-page.js']) {
+    assert.ok(at(f) > 0, 'index.html 缺 script: js/' + f + '(W4-05 两新件挂载)');
+  }
+  assert.ok(at('transition-page-core.js') < at('transition-page.js'),
+      '装配层必须晚于纯核心装载(裸名消费 dress/mk/表五张)');
+  assert.ok(at('transition-page.js') < at('modes/adventure.js'),
+      '装配层必须先于 js/modes/adventure.js 装载(挂点乙九缝之 veilShow/veilArrived/veilStep/veilClear)');
+  assert.ok(at('transition-page.js') < at('main.js'),
+      '装配层必须先于 js/main.js 装载(挂点甲 cardArm/cardRelease/cardDone/cardWillBuild + 主循环 tick)');
 });
 
 /* ---------- 假 DOM 装具单一来源(A1, 2026-11-14) ----------
@@ -349,4 +432,112 @@ test('规范: GLOSSARY 词条一览 declared 计数=实际, 一览与正文词�
   }
   assert.ok(idxSections >= 4, 'GLOSSARY 一览应 ≥4 分区 — 扫描空集 = 守门静默失效');
   assert.ok(idxEntries >= 100, 'GLOSSARY 一览应 ≥100 词条 — 扫描空集 = 守门静默失效');
+});
+
+/* ============ W4-00 尺寸档钉档守门(产线默认档唯一权威 WT_PROD_SIZE) ============
+   T-W4 拆解 §2.2/§2.3/§3.3 W4-00: 「哪个档是产线」只许有一份具名常量——
+   config 解析器三处回退与 js/sync.js 隔离判定行都引它, 不许再写档位字面
+   (两处各写一遍字面, 改了一处漏一处 = 要么产线丢档、要么 160² 坐标写真实档)。
+   测试侧(钉档约定, docs/conventions.md §7): 凡装载 config.js 的测试文件一律
+   显式定尺寸档——?wtSize=160 钉回归基线档(走真解析器) / {prod: true} 产线路径
+   (无 location) / {size} 开发档——或登记进免钉允许名单(只读常量表, 不依赖
+   缺省档)。静态守门有盲区(裸文件名拼目录之外的间接装载: demo-boot 与
+   index.html 全链、mesh-worker importScripts), 由 W4-00 的翻值预演兜底
+   (拆解附录 A·C1); 全链引导写法(index.html 与 <script 同现)按拆解 §3.3
+   建议纳入本守门识别面, boot.test.js(产线路径)与合成串守门件登记允许。 */
+const PIN_ALLOW = new Set([
+  /* 免钉 29(拆解附录 B: 只读常量表, 朴素切档预演不红不慢;
+     hunger-core.test 为 hunger-system 线并入件——只查 HUNGER 键集, 不依赖缺省档) */
+  'test/blocks-fields.test.js',
+  'test/campfire-bench-c6.test.js',
+  'test/craft-core.test.js',
+  'test/demo-host-chrome.test.js',
+  'test/demo-lod-core.test.js',
+  'test/demo-lod-mesh-core.test.js',
+  'test/demo-lod-registry.test.js',
+  'test/demo-lod-replay-core.test.js',
+  'test/demo-ratio-core.test.js',
+  'test/demo-ratio-fine-parts.test.js',
+  'test/demo-ratio-layout-core.test.js',
+  'test/demo-ratio-mesh-core.test.js',
+  'test/demo-ratio-observe.test.js',
+  'test/demo-ratio-overlay.test.js',
+  'test/demo-ratio.test.js',
+  'test/demo-size-core.test.js',
+  'test/drops.test.js',
+  'test/effects-campfire-sheet.test.js',
+  'test/held-item.test.js',
+  'test/hunger-core.test.js',
+  'test/item-hint-registry.test.js',
+  'test/mesh-core.test.js',
+  'test/mesh-worker.test.js',
+  'test/player-alignment.test.js',
+  'test/texture-atlas.test.js',
+  'test/voxel-collide-extra.test.js',
+  'test/voxel.test.js',
+  'test/world-night-glow.test.js',
+  'test/world-vertexlight.test.js',
+  /* 不钉: 产线路径全链冒烟(无 search = 产线档, 按设计) */
+  'test/boot.test.js',
+  /* 只读源文本, 不装载 config */
+  'test/mode-registry.test.js',
+  /* 源文本含合成 HTML 串的守门件(断言主线零 demo 引用, 自身不装载 config) */
+  'test/demo-entry.test.js',
+  'test/demo-ratio-entry.test.js',
+  /* 注释字样撞全链引导识别面(头注释提 index.html 相对序与 <script defer), 自身
+     装载链六件无 config(附录 B 装载面普查零记录; 红相时被 adventure-den 先红掩盖) */
+  'test/focus-paradigms.test.js',
+  'test/math-levels.test.js',
+  /* demo 会话全链引导装具: 带不带 wtSize 由用例给(拆解 §1.3/附录 B——装具不在
+     被钉之列, 求值记在调用方名下; 与 sized-world 同类, 后者自带钉档字样过门) */
+  'test/helpers/demo-boot.js',
+]);
+
+test('规范: 产线默认档具名常量 WT_PROD_SIZE 在位 — config 解析器回退引常量零档位字面(W4-00)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
+  const decl = src.match(/const WT_PROD_SIZE = (\d+);/);
+  assert.ok(decl, 'WT_PROD_SIZE 具名常量在位(尺寸档段; 产线取值唯一权威)');
+  const sizes = src.match(/const WT_SIZES = \[([^\]]*)\]/);
+  assert.ok(sizes, 'WT_SIZES 白名单在位');
+  const whitelist = sizes[1].split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !isNaN(n));
+  assert.ok(whitelist.includes(Number(decl[1])), 'WT_PROD_SIZE ∈ WT_SIZES 白名单(产线档必是合法档)');
+  const i0 = src.indexOf('const WT_SIZE = (()=>');
+  assert.ok(i0 >= 0, 'WT_SIZE 解析器在位');
+  const i1 = src.indexOf('})()', i0);
+  const body = src.slice(i0, i1);
+  const refs = (body.match(/WT_PROD_SIZE/g) || []).length;
+  assert.ok(refs >= 3, '解析器三处回退(无匹配/非白名单/catch)引 WT_PROD_SIZE, 实测 ' + refs + ' 处');
+  assert.ok(!/(return\s+160\b|:\s*160\b)/.test(body),
+      '解析器体不得再写档位字面 160(手改回退漏改判定 = 隔离语义落后一个提交)');
+});
+
+test('规范: js/sync.js 隔离判定行零档位字面 — 判定只读 WT_SIZE/WT_PROD_SIZE/WT_DEMO(W4-00)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/sync.js'), 'utf8');
+  const line = src.split('\n').find((l) => l.includes('const WT_DEV_SYNC') && l.includes('||'));
+  assert.ok(line, '隔离判定行在位(析取式)');
+  assert.ok(line.includes('WT_PROD_SIZE'), '判定行第一项读产线默认档常量: ' + line.trim());
+  assert.ok(!/WT_SIZE\s*!==\s*\d+/.test(line),
+      '判定行不得写档位字面(160 常量化, ADR 0025 决策 2 增量口径): ' + line.trim());
+  assert.ok(line.includes('|| WT_DEMO'), '析取项 WT_DEMO 原样保留(demo 隔离与有牙自证依赖)');
+});
+
+test('规范: 装载 config.js 的测试侧文件一律显式定尺寸档或入允许名单(W4-00 钉档守门)', () => {
+  const files = walk(path.join(ROOT, 'test')).filter((p) => p.endsWith('.js'));
+  let hits = 0;
+  for (const p of files) {
+    const src = fs.readFileSync(p, 'utf8');
+    /* 装载字样两种仓库惯用写法 + 全链引导写法(index.html 与 <script 同现;
+       boot/build-mode 同款, 拆解 §3.3 W4-00 守门识别面扩列) */
+    const loadsCfg = /['"](?:js\/)?config\.js['"]/.test(src) ||
+        (src.includes('index.html') && /<script/.test(src));
+    if (!loadsCfg) continue;
+    hits++;
+    const relp = rel(p);
+    if (PIN_ALLOW.has(relp)) continue;
+    /* 显式定档三形: URL 钉档(wtSize=) · 产线上下文({prod: true}) · 装具开发档({size} */
+    const pinned = /wtSize=\d|\{\s*prod:\s*true\s*\}|\{\s*size/.test(src);
+    assert.ok(pinned,
+        '装载 config.js 须显式定尺寸档({size}/{prod:true}/wtSize=)或入 PIN_ALLOW 允许名单: ' + relp);
+  }
+  assert.ok(hits >= 25, '钉档守门匹配面自检: 命中 ' + hits + ' 件(拆解附录 B 钉档面 36+, 匹配面塌缩 = 守门静默失效)');
 });

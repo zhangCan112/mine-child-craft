@@ -115,20 +115,35 @@ const Drops = (() => {
   const LIFE = 180; const REJECT_CD = 1.2; const SPRITE_SIZE = 0.55;
 
   /* 悬浮线 = 脚下最高实心方块顶再抬 HOVER(贴地浮动)。脚下地面走
-     groundUnderAt 地下空间感知(mobs.js 同款判据, 2026-10-30 副本掉落回归修复):
+     groundRefUnder 地下空间感知的格参考值查询(2026-10-30 副本掉落回归修复):
      副本巨洞是从岩体里掏的, 列顶 groundTop=穹顶岩壳——旧口径 restYAt 恒读列顶,
      掉落物第一帧就被吸上穹顶外(击杀掉落/丢弃物瞬移失踪); 列顶 ≤ 脚+1.5 仍走
-     地表原语义(记忆化热点不动), 列顶远高于脚 → 从脚位向下扫描首个实心格顶 */
-  function groundUnderAt(x, z, refY) {
+     地表原语义(记忆化热点不动), 列顶远高于脚 → 从脚位向下扫描首个实心格顶。
+     C8 细件支撑语义: 列顶格是半高件(下半砖, 件顶在格半高) → 支撑面=件顶
+     (格参考值 top-0.5, restY = 件顶+HOVER, +1 外置在本文件 restYAt); 栅栏不作
+     支撑(也无世界查询桩时) → 格顶封顶照旧。id 直查依据「结构即 id」冻结段
+     (与 config.js BLOCKS.shape 同源: 83/86 shape 'slab', 号段红线 ≤97);
+     无 getBlock 的最小装配(掷骰/拾取单测)安全降级为格顶封顶。
+     命名(T-W6b 改名): 本函数原名与 mobs 库导出的站立高地面查询同名
+     异义(两个同名函数一返回站立面高、一返回格参考值)——本函数返回的是
+     「格参考值」(半高件=件顶 top-0.5, +1 留在 restYAt 外置), 已改名
+     groundRefUnder 消同名异义(reviewer 观察项 1)。行为零变化。 */
+  function groundRefUnder(x, z, refY) {
     const bx = Math.floor(x); const bz = Math.floor(z);
     const top = groundTop(bx, bz);
-    if (top <= refY + 1.5) return top;
+    if (top <= refY + 1.5) {
+      if (typeof getBlock === 'function') {
+        const id = getBlock(bx, top, bz);
+        if (id === 83 || id === 86) return top - 0.5; /* 半高件顶面(格参考) */
+      }
+      return top; /* 地形/整格高件/栅栏 → 格顶封顶(栅栏不作支撑) */
+    }
     let s = Math.min(Math.floor(refY), WORLD_H - 2);
     for (; s > 0; s--) if (getBlock(bx, s, bz) !== 0) break;
     return s;
   }
   function restYAt(x, z, refY) {
-    return groundUnderAt(x, z, refY) + 1 + HOVER;
+    return groundRefUnder(x, z, refY) + 1 + HOVER;
   }
 
   /* ---------- 贴图: 按物品缓存共享(emoji 先上屏, 像素图就绪后换脸) ---------- */

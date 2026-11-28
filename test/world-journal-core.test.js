@@ -25,7 +25,8 @@ const WorldJournal = require('../js/world-journal-core.js');
 const SaveSlot = require('../js/save-slot.js');
 
 /* 真方块表(config.js 纯数据, vm 装载): fluidCell 判据对真 fluid 旗标断言 */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'), eng, {filename: 'js/config.js'});
 const {BLOCKS, B_WATER, B_LAVA} = vm.runInContext('({BLOCKS, B_WATER, B_LAVA})', eng);
 
@@ -208,6 +209,35 @@ test('replay 双通道: 流体格→方块+水位两笔, 裸值→方块一笔; 
   ], '通道与次序确定(源格 lv0 也走水位通道, 坐标从账本键解析)');
 });
 
+/* ============ R5 重放界检查(T-W3 W3-04; 蓝本 §4.6 第 3 条) ============ */
+
+test('R5 界检查: 注入 inBounds 后界外拒绝计数留痕、界内照写; 不注入与今日逐字节相同', () => {
+  /* 注入形态: 界内照写、界外整条拒(含流体格不写两笔)、返回被拒计数 */
+  const calls = [];
+  const j = WorldJournal.mkWorldJournal({}, {
+    inBounds: (x, y, z) => x >= 0 && x < 16 && z >= 0 && z < 16});
+  j.edits = new Map([['1,2,3', 4], ['9999,25,9999', 6],
+    ['9998,25,9998', {id: B_WATER, lv: 3}], ['15,25,15', 5]]);
+  const n = j.replay({
+    block: (...a) => calls.push(['b', ...a]),
+    fluid: (...a) => calls.push(['f', ...a]),
+  });
+  assert.deepStrictEqual(calls, [['b', 1, 2, 3, 4], ['b', 15, 25, 15, 5]],
+      '界内照写(插入序确定); 界外方块与流体两笔都不写');
+  assert.strictEqual(n, 2, '返回被拒条数(界外 2 条: 9999 与 9998 流体格)');
+  assert.strictEqual(j.edits.get('9999,25,9999'), 6, '界外键留在账本里照常写回, 不丢');
+  assert.strictEqual(j.edits.get('9998,25,9998').lv, 3, '界外流体格账本原样');
+  /* 缺省形态(不注入): 与今日逐字节相同(现状绿零变化锁——既有重放用例零回归的锚) */
+  const calls2 = [];
+  const j2 = WorldJournal.mkWorldJournal({}, {});
+  j2.edits = new Map([['1,2,3', 4], ['9999,25,9999', 6]]);
+  j2.replay({block: (...a) => calls2.push(['b', ...a]), fluid: () => {}});
+  assert.deepStrictEqual(calls2, [['b', 1, 2, 3, 4], ['b', 9999, 25, 9999, 6]],
+      '不注入 inBounds 时界外照写(行为与今日逐字节相同)');
+  assert.strictEqual(j2.replay({block: () => {}, fluid: () => {}}), undefined,
+      '缺省不计数(返回 undefined)');
+});
+
 /* ============ ② 互锁(核心交付) + ③ 旧档兼容(红线) ============ */
 
 test('互锁(红线): 同一份 edits(含流体格)经两模式形状适配器重放 → 世界状态一致', () => {
@@ -310,4 +340,34 @@ test('守门: 两模式经 journal 接线, 流体格编码判据与节流不在�
   assert.ok(jIdx > 0, 'index.html 加载新文件');
   assert.ok(jIdx < html.indexOf('js/modes/build.js') && jIdx < html.indexOf('js/modes/adventure.js'),
       '加载序: world-journal-core 在两个模式文件之前(依赖序)');
+});
+
+/* ============ T-W6a C11 状态存档往返(DB-V10 单测面) ============ */
+
+test('C11 edits 账本 15 细件 id 往返: 写入→落盘→读档→replay 逐格相同(楼梯四向/半砖上下/叠整块/栅栏全数)', () => {
+  const ids = [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97];
+  const mem = new Map();
+  const j1 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  const world1 = mkWorld();
+  ids.forEach((id, i) => {
+    const key = (10 + i) + ',20,30';
+    j1.mark(key, id);
+    world1.set.block(10 + i, 20, 30, id);
+  });
+  assert.ok(j1.flush(), '首次落盘');
+  const j2 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  j2.load();
+  const world2 = mkWorld();
+  j2.replay(world2.set);
+  assert.deepStrictEqual([...world2.cells.entries()], [...world1.cells.entries()],
+      'replay 后逐格相同(15 id 全数, 插入序确定)');
+  /* 再落盘往返: 补一笔→flush→load→replay 仍互锁(DB-V10 存档面) */
+  j2.mark('50,20,30', 85);
+  assert.ok(j2.flush(), '二次落盘');
+  const j3 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  j3.load();
+  const world3 = mkWorld();
+  j3.replay(world3.set);
+  assert.strictEqual(world3.cells.get('50,20,30'), 85, '二次往返补写格在');
+  assert.strictEqual(world3.cells.size, 16, '二次往返全账本格数(15+补 1)');
 });

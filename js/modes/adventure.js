@@ -232,13 +232,16 @@ function advDenMobsDecode(v) {/* 副本活怪快照归一(D23): 条目只收 {t 
   return out;
 }
 const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
-  /* v2(2026-10-28 门号段迁移): 熄门 B_PORTAL_DIM 占 63 把门段从 63~67 推到
-     64~68(5708c24), 间隙档的旧 id = 关门读作熄门(solid:false 能穿透)/开门读作
-     门上半(实心挡路)。migrate 链(from ≥1): advDoorIdsMigrate 检 63 铁证即整体
-     +1(判据与局限见 adventure-core 同名段), 落盘 _v:2 后不再进链; from 0 无
-     操作——v0 档早于门与玻璃板, 天然无门 id */
-  version: 2,
-  migrate: (s, from) => (from >= 1 ? advDoorIdsMigrate(s) : s),
+  /* v3(存档迁移 A, ADR 0026 布局记录驱动; 门号段步沿革 v2, 2026-10-28 5708c24):
+     熄门 B_PORTAL_DIM 占 63 把门段从 63~67 推到 64~68, 间隙档的旧 id = 关门读作
+     熄门(solid:false 能穿透)/开门读作门上半(实心挡路)。migrate 链只留门号段步
+     (from === 1, 门号段步只在 1→2): advDoorIdsMigrate 检 63 铁证即整体 +1(判据
+     与局限见 adventure-core 同名段); 原 from ≥1 在 v3 下会让 2→3 步重跑门号段
+     全账扫描, 故收紧。布局对账在 decode: SaveMigration.adv 每次读档按档内布局
+     记录对账平移(版本号只是「带布局记录」的格式代标, 幂等由记录保证); from 0
+     无操作——v0 档早于门与玻璃板, 天然无门 id */
+  version: 3,
+  migrate: (s, from) => (from === 1 ? advDoorIdsMigrate(s) : s),
   /* map: 当前主世界图键(老档缺省 home; nether 期间保持最后主世界图——维度不进档 D9,
      重进 pos=null → 该图回程门出生); pos(含 yaw)/hp: 玩家状态随世界档(仅主世界图随
      当前图存); furnaces: 每炉独立炉态(F1 拍板①, 炉键带图/界前缀); livestock: 牧场账
@@ -289,38 +292,45 @@ const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
     oreRegen: st.oreRegen || {},
     pumpkinRegen: st.pumpkinRegen || {},
     golems: st.golems || {},
-    dayTime: (typeof st.dayTime === 'number') ? st.dayTime : 0}),
+    dayTime: (typeof st.dayTime === 'number') ? st.dayTime : 0,
+    /* 布局记录(ADR 0026): encode 侧写档唯一出口; 不进 defaults——记录是动态
+       字段, 史前档经 defaults 补缺后 layout 仍是 undefined, 正好读作史前 */
+    layout: SaveMigration.stamp({w: WORLD_W, d: WORLD_D})}),
   decode: (sv) => {
+    /* v3 读档先对账(布局记录驱动, ADR 0026): SaveMigration.adv
+       平移后统一读产物 s——漏读 s 直读 sv 即漏迁该键; 对账住槽 schema 不上提
+       (体验馆 dev store 内存档会被二次平移) */
+    const s = SaveMigration.adv(sv, {w: WORLD_W, d: WORLD_D});
     /* 饥饿三值归一(T-H03, spec §6): 钳域+量化(hunger 取整 [0,20]; exh [0,exhMax];
        sat 千分位且钳 ≤hunger——上限不变式读档三处钳之一, spec §9-6);
-       老档缺键回落 20/5/0(儿童零惩罚兜底, hp:null/armor:null 先例同款) */
-    const advHg = (typeof sv.hunger === 'number') ?
-      HungerCore.norm(sv.hunger, 0, HUNGER.max, 1) : HUNGER.initHunger;
-    return {
-      edits: advSceneEditsDecode(sv), /* 桶归一(三档型兼容, 幂等) */
-      map: ADV_MAPS.some((r) => r.id === sv.map) ? sv.map : 'home',
+       老档缺键回落 20/5/0(儿童零惩罚兜底, hp:null/armor:null 先例同款);
+       hunger 三键非坐标键——迁移层全键透传只平移坐标键, 经 s 直读不漏迁 */
+    const advHg = (typeof s.hunger === 'number') ?
+      HungerCore.norm(s.hunger, 0, HUNGER.max, 1) : HUNGER.initHunger;
+    return {edits: advSceneEditsDecode(s), /* 桶归一(三档型兼容, 幂等) */
+      map: ADV_MAPS.some((r) => r.id === s.map) ? s.map : 'home',
       /* 坏键兜底 home(map 键权威=ADV_MAPS 行, 维度键不在此域——dimension-registry) */
-      pos: sv.pos || null,
-      hp: (typeof sv.hp === 'number') ? sv.hp : null,
+      pos: s.pos || null,
+      hp: (typeof s.hp === 'number') ? s.hp : null,
       hunger: advHg,
-      sat: (typeof sv.sat === 'number') ?
-        Math.min(HungerCore.norm(sv.sat, 0, HUNGER.max, 0.001), advHg) : HUNGER.initSat,
-      exh: (typeof sv.exh === 'number') ?
-        HungerCore.norm(sv.exh, 0, HUNGER.exhMax, 0.001) : HUNGER.initExh,
-      furnaces: new Map((sv.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
-      campfires: advCampfiresDecode(sv.campfires), /* 台账档键解码(T-C5, §3.8):
+      sat: (typeof s.sat === 'number') ?
+        Math.min(HungerCore.norm(s.sat, 0, HUNGER.max, 0.001), advHg) : HUNGER.initSat,
+      exh: (typeof s.exh === 'number') ?
+        HungerCore.norm(s.exh, 0, HUNGER.exhMax, 0.001) : HUNGER.initExh,
+      furnaces: new Map((s.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
+      campfires: advCampfiresDecode(s.campfires), /* 台账档键解码(T-C5, §3.8):
          [[posKey,{left}]] → Map(posKey→{x,y,z,left}); 非法条目整条拒收不抛,
          旧档缺键 undefined → 空 Map 零迁移 */
-      den: advDenDailyDecode(sv.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
-      denMobs: advDenMobsDecode(sv.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
-      denPos: advDenPosDecode(sv.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
-      armor: wornNormalize(sv.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
-      livestock: advLivestockDecode(sv.livestock), /* 按图分桶归一(三代档形收敛) */
-      oreRegen: advOreRegenDecode(sv.oreRegen), /* 矿位开采账归一(缺省 {}) */
-      pumpkinRegen: advPumpkinRegenDecode(sv.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
-      golems: advGolemsLoad(sv.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
-      dayTime: (typeof sv.dayTime === 'number' && sv.dayTime >= 0 &&
-        sv.dayTime < DAYLIGHT.TICKS) ? sv.dayTime : 0, /* 越界/坏档兜底清晨 */
+      den: advDenDailyDecode(s.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
+      denMobs: advDenMobsDecode(s.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
+      denPos: advDenPosDecode(s.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
+      armor: wornNormalize(s.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
+      livestock: advLivestockDecode(s.livestock), /* 按图分桶归一(三代档形收敛) */
+      oreRegen: advOreRegenDecode(s.oreRegen), /* 矿位开采账归一(缺省 {}) */
+      pumpkinRegen: advPumpkinRegenDecode(s.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
+      golems: advGolemsLoad(s.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
+      dayTime: (typeof s.dayTime === 'number' && s.dayTime >= 0 &&
+        s.dayTime < DAYLIGHT.TICKS) ? s.dayTime : 0, /* 越界/坏档兜底清晨 */
     };
   },
 });
@@ -374,6 +384,9 @@ function advSceneKey() {/* 当前场景键(地图 id | 'nether' | 'den')——�
    payload 键随读随装(两界桶各归各键), 背包+任务档在主档之后联写; 全量落盘时机
    (节流/退出兜底/死亡·回家·睡醒即时)由 journal 的 flush/tick/pageHide 统一驱动 */
 const advJournal = mkWorldJournal(advWorldSlot, {
+  /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
+     即「失败不丢档」的写面防线 */
+  inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
   payload: () => {/* 桶账本整封装套(不变式: advStore.journal.edits === advSceneEdits[当前键],
       由 init/advSetMap/advSetDim/cleanup 四处换装维持)——mark/flush 记的账
       自动落在当前桶里, 各图互不串档(T6 分桶红线)。
@@ -3151,6 +3164,7 @@ function advVeilReset() {/* 收尾/中断: 转场归零 + 遮罩收起 + 白闪�
   advVeil.t = 0;
   advVeilEdgeCls(false);
   advVeilSet(0);
+  if (typeof veilClear === 'function') veilClear(); /* 过渡页缝(W4-05): 清内容层与格片; 装配层缺席静默 */
 }
 advSessionResets.push(() => advVeilReset()); /* 会话复位: 渐晕遮罩收起归零(T7; 中途退出不留紫屏) */
 function advVeilFire(gate) {/* 站满发令: 开渐晕转场 + 进冷却(0.8s 盖过整个转场窗, 防连触)。
@@ -3164,6 +3178,7 @@ function advVeilFire(gate) {/* 站满发令: 开渐晕转场 + 进冷却(0.8s �
   advVeilEdgeCls(advVeil.kind === 'edge' || advVeil.kind === 'rite'); /* 白闪变体(紫门不挂) */
   advGateHold.t = 0;
   advPortalCd = ADV_PORTAL.cd;
+  if (typeof veilShow === 'function') veilShow(gate); /* 过渡页缝(W4-05): 皮与内容层按 kind 换装(挂点乙); 装配层缺席静默 */
 }
 function advVeilArrive() {/* 渐晕满格瞬间(§4.1 ②③): kind 分流——den=切副本 / rite=解锁
     让开同图重建 / map(含 edge)=切图(kind='edge' 天然落入 map 到达路径零改动:
@@ -3234,17 +3249,41 @@ function advVeilArrive() {/* 渐晕满格瞬间(§4.1 ②③): kind 分流——
   advSpeak(home ? '回到家啦！' : '到' + row.name + '啦！');
   advToast(home ? '🏡 回到家啦！' : '🌀 到' + row.name + '啦！');
 }
-function advVeilTick(dt) {/* 转场推进(update 每帧): 淡入→满格沿→淡出→收起 */
+function advVeilTick(dt) {/* 转场推进(update 每帧): 淡入→满格沿→揭幕闸(可选)→淡出→收起 */
   if (advVeil.phase === 'idle') return;
   advVeil.t += dt;
   if (advVeil.phase === 'in') {
     advVeilSet(Math.min(1, advVeil.t / ADV_VEIL_T));
     if (advVeil.t >= ADV_VEIL_T) {
-      advVeilArrive(); /* 看不见画面的峰值瞬间执行切图(loadScene 先脚下后远景) */
-      advVeil.phase = 'out';
-      advVeil.t = 0;
-      advVeilSet(1);
+      const t0 = performance.now(); /* 同步段墙钟: 分流判据(短=快进快出, 长=揭幕闸) */
+      try {
+        advVeilArrive(); /* 看不见画面的峰值瞬间执行切图(loadScene 先脚下后远景) */
+      } finally {
+        /* 抛错也进 out(事实 g: 相位停 in 会每帧重抛、渐晕停满格成死页);
+           成功路径先后序一字不变, 末尾新增过渡页缝(读数入核分流) */
+        advVeil.phase = 'out';
+        advVeil.t = 0;
+        advVeilSet(1);
+        if (typeof veilArrived === 'function') veilArrived(performance.now() - t0);
+      }
     }
+    return;
+  }
+  /* out 段(W4-05 揭幕闸): 核心入闸时保持满格直到格片接管; 未入闸(短同步段/
+     读数缺席/装配层缺席)走现状淡出原样(逐帧同形, 既有测试零改动)。不新增
+     phase 值 — 闸期间相位仍是 out, 越线传送早退链照旧挡住连触(C13) */
+  const s = (typeof veilStep === 'function') ? veilStep(dt * 1000) : 'idle'; /* 秒→毫秒 */
+  if (s === 'hold') {
+    advVeilSet(1); /* 闸: 保持满格等脚下圈(封顶 250ms, C7) */
+    return;
+  }
+  if (s === 'tiles') {
+    advVeilSet(0); /* 撤皮与铺格片同帧: 格片是不透明皮的分片, 整屏逐像素不变 */
+    return;
+  }
+  if (s === 'reveal') return; /* 格片已接管整屏(自行淡出), 皮保持已撤 */
+  if (s === 'done') {
+    advVeilReset();
     return;
   }
   advVeilSet(Math.max(0, 1 - advVeil.t / ADV_VEIL_T)); /* 淡出: 渐进收尾已铺开 */
@@ -3368,9 +3407,17 @@ function advEdgeTick(dt) {/* 边缘机制装配(update 每帧, advEdgeSkyTick �
    白光再起=回程起步的自然读法); 防回程自连触的其余面: 发令即 phase='in'
    挡 0.4s 推进窗, 满格到达即离开 town 维度(维度闸接管), 三闸合力无
    二次传送窗口 */
-const ADV_TOWN_RETURN_Z = 132; /* 镇侧回程触发线 z=132(核心区南界 z127 外 5 格缓冲,
+/* W1c-06b 缝⑤: 回程线随核平移——o 用 typeof 守卫取(与 ③④ 同款防御风格;
+   本文件产线总在完整链, 守卫只护窄装具域), 160² o.z=0 逐值同旧字面量 */
+const advO = typeof ADV_O !== 'undefined' ? ADV_O : {x: 0, z: 0};
+const ADV_TOWN_RETURN_Z = 132 + advO.z; /* 镇侧回程触发线 z=132(内容)+o(核心区南界 z127 外 5 格缓冲,
     南彩蛋带 z94~127 整段在线北零误触; 防误触参数可微调、判据形状不变,
     几何唯一权威=town-map-design §6.3.5, 不抄第二份几何) */
+/* 缝⑤沿革注(W1c-07 前置迁移): 本声明旧形为字面量 132(T1a 票面曾显式钉其
+    文本形态), 本卡按蓝本 §4.9 缝⑤迁移为 132 + o.z 派生形态: 160² 基准档
+    (o.z=0)与旧形逐值同值, T1a 断言的几何与缓冲判据行为面零改动事实不变,
+    仅线值获得随核平移能力; 非基准档(240²+)线值随核平移(T1a 钉已随之迁为
+    行为锁——重放声明表达式锁基准与平移双值, 段 J 回程线钉测同款口径) */
 const ADV_TOWN_DIM_ROW = ADV_DIMS.find((r) => r.id === 'town'); /* 镇维度行(表内唯一权威):
     回程触发线的维度门用**行身份比对**(advDimRow(advDim) 是否即此行)——
     「三条全局判据零新分支」守门禁壳层 advDim 对 'town' 的字面量判据
@@ -3964,14 +4011,18 @@ function advMineHardText(id, x, y, z) {/* 目标格 → 话术(纯 seam, 单测�
      东=§7 拒绝话术原文, T-SEAM-02 随恒开放改稿→视觉 spec §B.4 定稿见下),
      称谓与终稿归 T8 话术过目——R8 纪律: 不改文案骨架。
      判据消费 AC 契约函数 advEdgeProtectedAt(波次一甲并行落地, typeof 守卫=
-     甲未落地时此分支静默零炸); 分向检序对齐 E10(北/南/西/东, 阈值=带缘 32/128) */
+     甲未落地时此分支静默零炸)。
+     〔world-tuning·W1-02〕分向改派生: 方向词取自 AC advEdgeProtectedDir
+     (判据唯一权威, 与 At 同源同票——At 命中则 Dir 必非空), mode 层带缘
+     阈值副本(z≤31/z≥128/x≤31)收口退役; 映射检序北/南/西, 其余(=east)→栅栏句 */
   if (x != null && typeof advEdgeProtectedAt === 'function' && advEdgeProtectedAt(x, y, z)) {
-    if (z <= 31) return '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！';
-    if (z >= 128) return '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！';
-    if (x <= 31) return '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！';
+    const dir = advEdgeProtectedDir(x, y, z); /* AC 方向词权威(判据唯一份, 零第二份) */
+    if (dir === 'north') return '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！';
+    if (dir === 'south') return '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！';
+    if (dir === 'west') return '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！';
     /* T-SEAM-02 east 改稿(视觉 spec §B.4 定稿逐字): 保护理由换成指路,
        零否定收尾——「还没盖好」与恒开放(随时可去)矛盾, 退役 */
-    return '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！';
+    return '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！'; /* 其余=east(恒开放向) */
   }
   if (id === ADV_B.portal || id === ADV_B.obsidian) return '传送门是魔法做的，挖不动哦';
   if (id === ADV_B.netherrack || id === ADV_B.glowstone || id === ADV_B.brick) {

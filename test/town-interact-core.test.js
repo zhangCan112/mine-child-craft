@@ -40,11 +40,12 @@ function interactBoot(extra) {
   const rec = {events: [], builds: []};
   const sandbox = Object.assign({
     console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */
   }, extra || {});
   const ctx = vm.createContext(sandbox);
   /* 引擎件真实装载惯例保留(core 零引擎依赖零消费——纯件装载面不动,
      extra 数据注入经同一沙盒) */
-  const files = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const files = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js'];
   if (fs.existsSync(path.join(ROOT, 'js/town-interact-core.js'))) {
     files.push('js/town-interact-core.js');

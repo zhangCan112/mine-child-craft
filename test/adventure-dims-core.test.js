@@ -29,9 +29,10 @@ const vm = require('node:vm');
 
 /* ---------- 真引擎件: 与 adventure-maps-core.test.js 同一套 vm 惯例 ---------- */
 const ROOT = path.join(__dirname, '..');
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
-  'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  'js/scene-kit.js', 'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
 const api = vm.runInContext(`({
@@ -275,7 +276,8 @@ test('ADV_SCENE_KEYS 派生集含 town: 壳层两注册表派生/showroom/livest
 
 test('showroomSceneKeys 回落清单含 town: 回落面与派生面一致(两回落分支对齐 nether/den 条目形状)', () => {
   /* 干净 vm 域(零注册表零污染): 复刻纯 Node 回落环境, 真调用回落分支 */
-  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/showroom-core.js'), 'utf8'), eng,
       {filename: 'js/showroom-core.js'});
   const keys0 = vm.runInContext('showroomSceneKeys()', eng);
@@ -598,17 +600,29 @@ test('town-gate 门楼建场逐块(T1a, spec §2.7 锚 3): 柱/壁灯/牌/檐/�
   assert.strictEqual(cell(78, 20, 131), 13, '桥剖面底缘 13 @(78,20,131)');
   assert.strictEqual(cell(76, 23, 128), 13, '桥剖面角格 13 @(76,23,128)');
   /* 桥延伸段=回程路地面延伸(spec §2.3 G3 注记四格案): 最深笔 z135 跨回程
-     触发线 z132 系有意设计——物理复验白闪 0.4s 窗步行 2.0/疾跑 3.4 格,
-     四格纵深=全动作零坠感(物证档 .scratch/town-east-boundary/
-     g3-fall-physics-verification.md); 判据行为面零改动=票面显式断言
+     触发线 z132 系有意设计——物理复验白闪 0.4s 窗步行 2.0/疾跑 3.4 格
+     (旧速 5.0/8.5 口径, 物证档 .scratch/town-east-boundary/
+     g3-fall-physics-verification.md); world-tuning 改速后复算(WT-PLAYER-SPEED/
+     WT-PLAYER-SPRINT): 0.4s 窗步行 4.317×0.4=1.73/疾跑 5.612×0.4=2.24 格,
+     均小于旧值, 四格纵深=全动作零坠感的论证在新速度下更宽松成立;
+     判据行为面零改动=票面显式断言
      (ADV_TOWN_RETURN_Z 常量值钉不变, 本票只动几何面) */
   assert.strictEqual(cell(78, 24, 132), 13, '桥延伸段桥面 13 @(78,24,132)(G3 四格案首格, 跨线脚踏实地)');
   assert.strictEqual(cell(78, 24, 133), 13, '桥延伸段桥面 13 @(78,24,133)');
   assert.strictEqual(cell(78, 24, 134), 13, '桥延伸段桥面 13 @(78,24,134)');
   assert.strictEqual(cell(78, 24, 135), 13, '桥延伸段桥面 13 @(78,24,135)(G3 最深笔, 端头齐头收)');
   const advSrc = fs.readFileSync(path.join(ROOT, 'js', 'modes', 'adventure.js'), 'utf8');
-  assert.ok(/const ADV_TOWN_RETURN_Z = 132;/.test(advSrc),
-      'ADV_TOWN_RETURN_Z=132 判据面零改动(T1a 票面显式核对)');
+  /* 〔W1c-07 前置·经理裁〕T1a 钉型迁移: 原钉「源码文本含 = 132;」在 06b 派生
+     (132 + advO.z)后曾靠注释携带旧字面维持, 不干净——迁为行为锁: 提取声明
+     表达式在受控域重放求值, 双值锁「基准 132(160²) + 随核平移(320²)」。
+     原意图(回程线常量在位、基准值 132 不被改值)保留并增强。 */
+  const retLine = advSrc.split('\n').find((l) => l.indexOf('const ADV_TOWN_RETURN_Z') >= 0);
+  assert.ok(retLine, 'ADV_TOWN_RETURN_Z 声明在位(T1a 意图: 常量存在)');
+  const retExpr = retLine.slice(retLine.indexOf('=') + 1).replace(/;.*$/, '').trim();
+  const evalRet = (oz) => vm.runInNewContext(
+      '(function (advO) { return (' + retExpr + '); })({x: 0, z: ' + oz + '})');
+  assert.strictEqual(evalRet(0), 132, '回程线基准 132(160² o=0)不被改值(T1a 票面显式核对)');
+  assert.strictEqual(evalRet(80), 212, '回程线随核平移 132+o.z(320² o=80, W1c-06b 缝⑤)');
 });
 
 test('五件派生显影(TIDEA 波次二): 瀑布/镇徽/花带/丰收角/寻宝记号+门楣灯真数据落世界(voxel 抽格)', () => {

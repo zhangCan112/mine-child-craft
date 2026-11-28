@@ -23,8 +23,9 @@ const ModeKit = require('../js/mode-kit.js'); /* T-C10b 气泡 DOM 形态断言:
 
 const ROOT = path.join(__dirname, '..');
 
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js', 'js/cascade-core.js',
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/voxel.js', 'js/cascade-core.js',
   'js/scene-kit.js', 'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js',
   'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
@@ -815,7 +816,8 @@ test('T-C10 判据2+3: 失败话术常量逐字定稿+§6.4 禁词零命中(四�
 test('T-C10 判据3 第⑤类(定稿 v1.5 §6.5-3): 落点与玩家身体重叠拒放 — 同走五类共句+不扣件+世界零变化', () => {
   reset();
   api.setBlockRaw(0, 0, 0, 3); /* 基座布景: 原点石块(voxel 玩家位模块默认 (0,0,0) 未被装具动过,
-      体箱 x/z 属 (-0.2,0.2)·y 属 (0,1.8)——落点 (0,1,0) 恒在箱内, 零驱动 collidesAtPlayer) */
+      体窗 x/z = PLAYER.hx/hz 现值(world-tuning 对齐后 ±0.3)·y = PLAYER.height 现值 (0,1.8)
+      ——落点 (0,1,0) 恒在箱内(体窗判定经 collidesAtPlayer 引表, 零驱动) */
   const held5 = api.count(inv, 'campfire'); /* 计数基线(共享装具背包跨测试共享, add 前测——①~④同款) */
   for (const row of [['campfire', 1]]) api.add(inv, row[0], row[1]);
   sel = slotOf('campfire');
@@ -972,6 +974,91 @@ test('place-kit 篝火两态回收链: breakBlock 燃烧态/熄灭态均得 camp
   assert.strictEqual(api.getBlock(15, 13, 20), 0, '熄灭态挖走: 方块消失');
   assert.deepStrictEqual(drops.filter((d) => d[0] === 'campfire'), [['campfire', 1]],
       '熄灭态同款回收(烧剩价值保留, 非木炭)');
+});
+
+/* ============ T-W6a C9: tryPlace 细件流转(§8.2 adapter 二) ============
+   手持细件绕过 advPlaceCheck 走 resolvePlace; mkEditor opts 加 yaw()/touch()
+   (可选, 缺省 yaw 0/非触屏); 最终 id 流转写格/记账 onEdit/onPlaced 三处,
+   背包扣件, 失败话术不变(这里放不了哦)。 */
+
+test('C9-3 tryPlace 细件解析与 id 流转(红): 侧面上半落邻格 84(现码写 83); 同材质顶面本格叠 85(现码落上格); ' +
+    '楼梯 yaw 转 90(现码恒 89); onEdit/onPlaced 收解析 id; 扣件; 失败话术不变', () => {
+  const inv9 = api.mkInventory();
+  api.add(inv9, 'slab_planks', 5);
+  api.add(inv9, 'stairs_planks', 3);
+  const journal9 = [];
+  const placed9 = [];
+  const says9 = [];
+  let sel9 = 0;
+  let yaw9 = 0;
+  const ed9 = PlaceKit.mkEditor({
+    inv: inv9,
+    sel: () => sel9,
+    pos: () => ({x: 20.5, y: 13, z: 20.5}),
+    yaw: () => yaw9,
+    touch: () => false,
+    onEdit: (x, y, z, id) => journal9.push([x, y, z, id]),
+    onPlaced: (blockId, x, y, z) => placed9.push([blockId, x, y, z]),
+    cascade: {mark() {}, sapling() {}, crop() {}, drop() {}, questMine() {}},
+    wear: () => {},
+    say: (m) => says9.push(m),
+    sfx: () => {},
+  });
+  const slot9 = (id) => inv9.slots.findIndex((s) => s && s.id === id);
+  /* 夹具: 草场顶面放一块木板 (22,13,20) 做打击面(既有 ed 既有路径, 非 C9 面) */
+  sel = slotOf('planks');
+  assert.strictEqual(ed.tryPlace({x: 22, y: 12, z: 20, nx: 0, ny: 1, nz: 0}), true, '夹具木板放置');
+  assert.strictEqual(api.getBlock(22, 13, 20), 6, '夹具木板在场');
+  /* 场清遗留(红方裁决 2026-11-28: 世界跨用例共享, 蓄力用例在 (24,13,20) 留原木
+     id 5——场景格显式归零保证本测自足, 不与既有用例世界态耦合) */
+  for (const c of [[23, 13, 20], [24, 13, 20], [24, 14, 20], [26, 13, 20], [22, 14, 20]]) {
+    api.setBlockRaw(c[0], c[1], c[2], 0);
+  }
+  const bad = [];
+  /* ① 半砖侧面上半 → 法线邻格 84(红: 现码写基准 83) */
+  sel9 = slot9('slab_planks');
+  yaw9 = 0;
+  let r = ed9.tryPlace({x: 22, y: 13, z: 20, nx: 1, ny: 0, nz: 0, px: 23, py: 13.7, pz: 20.5});
+  if (r !== true || api.getBlock(23, 13, 20) !== 84) {
+    bad.push('侧面上半 得 r=' + r + ' 格内 ' + api.getBlock(23, 13, 20) + '(want 84)');
+  }
+  if (!journal9.some((j) => j[0] === 23 && j[1] === 13 && j[2] === 20 && j[3] === 84)) {
+    bad.push('onEdit 未收解析 id 84: ' + JSON.stringify(journal9));
+  }
+  /* ② 同材质下半砖顶面 → 本格叠整块 85(红: 现码落上格写 83) */
+  r = ed9.tryPlace({x: 24, y: 12, z: 20, nx: 0, ny: 1, nz: 0, px: 24.5, py: 13, pz: 20.5});
+  if (r !== true || api.getBlock(24, 13, 20) !== 83) bad.push('半砖落草场顶 r=' + r);
+  r = ed9.tryPlace({x: 24, y: 13, z: 20, nx: 0, ny: 1, nz: 0, px: 24.5, py: 13.5, pz: 20.5});
+  if (r !== true || api.getBlock(24, 13, 20) !== 85 || api.getBlock(24, 14, 20) !== 0) {
+    bad.push('叠整块 得 r=' + r + ' 本格 ' + api.getBlock(24, 13, 20) + ' 上格 ' +
+        api.getBlock(24, 14, 20) + '(want 本格 85 上格空)');
+  }
+  /* ③ 楼梯 yaw 东 → 90(红: 现码恒基准 89); onPlaced 收解析 id */
+  sel9 = slot9('stairs_planks');
+  yaw9 = -Math.PI / 2;
+  r = ed9.tryPlace({x: 26, y: 12, z: 20, nx: 0, ny: 1, nz: 0, px: 26.5, py: 13, pz: 20.5});
+  if (r !== true || api.getBlock(26, 13, 20) !== 90) {
+    bad.push('楼梯 yaw 东 得 r=' + r + ' 格内 ' + api.getBlock(26, 13, 20) + '(want 90)');
+  }
+  if (!placed9.some((p) => p[0] === 90 && p[1] === 26 && p[2] === 13 && p[3] === 20)) {
+    bad.push('onPlaced 未收解析 id 90: ' + JSON.stringify(placed9));
+  }
+  /* ④ 背包扣件(slab 用 3: ①②两步; stairs 用 1) */
+  if (api.count(inv9, 'slab_planks') !== 2) {
+    bad.push('slab 余 ' + api.count(inv9, 'slab_planks') + '(want 2)');
+  }
+  if (api.count(inv9, 'stairs_planks') !== 2) {
+    bad.push('stairs 余 ' + api.count(inv9, 'stairs_planks') + '(want 2)');
+  }
+  /* ⑤ 目标非空 → false + generic 话术(守: 失败行为现状) */
+  api.setBlockRaw(22, 14, 20, 1);
+  says9.length = 0;
+  r = ed9.tryPlace({x: 22, y: 13, z: 20, nx: 0, ny: 1, nz: 0, px: 22.5, py: 14, pz: 20.5});
+  if (r !== false || !says9.some((m) => String(m).includes('放不了'))) {
+    bad.push('目标非空 得 r=' + r + ' 话术 ' + JSON.stringify(says9) + '(want false+放不了)');
+  }
+  assert.deepStrictEqual(bad, [], 'tryPlace 细件流转违例(红因: 现码无 resolvePlace 接线): ' +
+      bad.join('; '));
 });
 
 

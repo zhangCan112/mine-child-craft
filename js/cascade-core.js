@@ -4,7 +4,9 @@
    ------------------------------------------------------------
    编辑后世界自洽的级联结算(docs/block-lifecycle-design.md): 破坏一个
    方块后, 依身份旗标连锁结算失撑方块——
-   · thin 脱落  依附块随底座脱落(火把/树苗/草丛/麦, 柱状链式上行);
+   · thin 脱落  依附块随底座脱落(火把/树苗/草丛/麦, 柱状链式上行;
+                 底座支承=topFlat 顶面全高平坦判据, T-W6a C10——下半砖
+                 (顶 0.5)/栅栏细柱不承薄块, 上半砖/楼梯列顶/叠整块/整块承);
                  wall 旗标薄块(墙火把)额外认四水平实心邻为支承——底座或
                  任一贴墙在即活, 全无则落
    · fell 接地  结构组件失去接地 → 整组件倒(接地判定而非位置启发式:
@@ -30,7 +32,10 @@
    清单条目: {x,y,z,id}=移除(消费方掉落/任务照常); {x,y,z,id,to:{x,y,z}}
    =移动(方块存活——不掉落不进任务, 记账必须两格: 原格 0 + 落格 id)。
    依赖(零全局, 全部经参数注入): read(x,y,z)→id(界外=0) · write(x,y,z,id) ·
-     BLOCKS(config 方块注册表, 仅 mkPolicy 消费) · w/h/d(清扫的全图尺寸)
+     BLOCKS(config 方块注册表, 仅 mkPolicy 消费) · w/h/d(清扫的全图尺寸) ·
+     shape-core 的 ShapeCore.mkPolicy(BLOCKS).topFlat(isTopFlat 同源派生,
+     mkPolicy 装配期经域桥读——浏览器/vm 共享词法全局直读, Node 单测域读
+     模块导出; 缺件域退化为 isSupport 旧口径, T-W6a C10)
    可测性: 零 THREE·零 DOM·有单测(test/cascade-core.test.js)
    ============================================================ */
 const CascadeCore = (() => {
@@ -39,25 +44,52 @@ const CascadeCore = (() => {
 
   /* 身份旗标 → 判定函数(config BLOCKS 派生, 装配一次; 调用期热路径只查闭包)。
      isSupport: 非空气且 solid(旗标缺省=实心)——thin 族/水面 solid:false 不承重,
-     树叶无 solid 旗标=实心可承重(MC 口径); fall 段自身是实心(沙上可叠沙) */
+     树叶无 solid 旗标=实心可承重(MC 口径); fall 段自身是实心(沙上可叠沙)。
+     isTopFlat: isSupport ∧ 顶面全高平坦(T-W6a C10 拆解件 §7.2)——贴地小件
+     (thin 依附块)的下方支承判据: 下半砖(顶 0.5)/栅栏(细柱)不承薄块,
+     上半砖/楼梯(列顶)/叠整块/整块承; topFlat 谓词唯一权威在 shape-core
+     (经 shapeTopFlatFn 域桥同源派生, 防两份手写表漂移), 本地只补「支承须
+     在册且实心」半句(与 isSupport 同门, 空气/界外 0/未知 id 恒不承);
+     fall 段落底判据仍用 isSupport(C10-5 沙钉: 沙停细件上格, 不动) */
   function mkPolicy(BLOCKS) {
+    const shapeTopFlat = shapeTopFlatFn(BLOCKS);
     return {
       isFell: (id) => !!(BLOCKS[id] && BLOCKS[id].fell),
       isThin: (id) => !!(BLOCKS[id] && BLOCKS[id].thin != null),
       isWall: (id) => !!(BLOCKS[id] && BLOCKS[id].wall),
       isFall: (id) => !!(BLOCKS[id] && BLOCKS[id].fall),
       isSupport: (id) => !!(BLOCKS[id] && BLOCKS[id].solid !== false),
+      isTopFlat: (id) => !!(BLOCKS[id] && BLOCKS[id].solid !== false &&
+          (!shapeTopFlat || shapeTopFlat(id))),
       needOf: (id) => (BLOCKS[id] && BLOCKS[id].need) || null,
       needRules: Object.keys(BLOCKS).filter((bid) => BLOCKS[bid] && BLOCKS[bid].need)
           .map((bid) => Object.assign({block: +bid}, BLOCKS[bid].need)),
     };
   }
 
-  /* thin 依附块当前是否仍有支承: 底座实心必活; wall 旗标(墙火把)四水平
-     实心邻也算支承(MC 墙火把同款)。取向不存档——级联与渲染(mesh-core
+  /* shape-core 域桥(mode-kit 的 mkShapeResolve 同族): topFlat 判据经共享
+     词法全局/Node 模块导出读同一份实现, 零第二份手写表; 缺件域落 null,
+     isTopFlat 退化为 isSupport 旧口径(装配期显式调用, 非装载副作用) */
+  function shapeTopFlatFn(BLOCKS) {
+    const sc = (typeof ShapeCore !== 'undefined' && ShapeCore && ShapeCore.mkPolicy) ?
+      ShapeCore :
+      (typeof require === 'function' ? (() => {
+        try {
+          return require('./shape-core.js');
+        } catch (e) {
+          return null; /* 缺件域: 落 null 走旧口径 */
+        }
+      })() : null);
+    return (sc && sc.mkPolicy) ? sc.mkPolicy(BLOCKS).topFlat : null;
+  }
+
+  /* thin 依附块当前是否仍有支承: 底座顶面全高平坦必活(topFlat 判据, T-W6a
+     C10——下半砖/栅栏细柱不承薄块, 上半砖/楼梯列顶/叠整块/整块承);
+     wall 旗标(墙火把)四水平邻支承照旧 isSupport 实心口径(MC 墙火把同款,
+     C10 守行: 贴下半砖侧面的墙火把照活)。取向不存档——级联与渲染(mesh-core
      pushCross lean)都从邻块现况按同一判据派生, 水平查序固定保证确定性 */
   function thinSupported(read, x, y, z, id, policy) {
-    if (policy.isSupport(read(x, y - 1, z))) return true; /* 底座(界外=0 天然非支承) */
+    if (policy.isTopFlat(read(x, y - 1, z))) return true; /* 底座(界外=0 天然非支承) */
     if (!policy.isWall(id)) return false;
     for (const d of NEIGH_HOR) {
       if (policy.isSupport(read(x + d[0], y, z + d[2]))) return true;
@@ -285,6 +317,7 @@ const CascadeCore = (() => {
     const fallId = [];
     const fellId = [];
     const supportId = [];
+    const flatId = [];
     for (let id = 0; id < 256; id++) {
       needRule[id] = policy.needOf(id);
       thinId[id] = policy.isThin(id);
@@ -292,6 +325,7 @@ const CascadeCore = (() => {
       fallId[id] = policy.isFall(id);
       fellId[id] = policy.isFell(id);
       supportId[id] = policy.isSupport(id);
+      flatId[id] = policy.isTopFlat(id);
     }
     for (;;) {
       const needSeeds = [];
@@ -312,8 +346,10 @@ const CascadeCore = (() => {
                 /* wall 旗标(墙火把): 底座或任一水平实心邻在即活——若只认底座,
                    贴墙火把会被误判悬空且种子空转(规则①全查留块, 下轮再扫同
                    一种子)不动点永不收敛; 其余 thin 维持底座单查(below 直复用,
-                   零额外读) */
-                if (wallId[id] ? !thinSupported(read, x, y, z, id, policy) : bottomGone) {
+                   零额外读)。底座判据=topFlat(T-W6a C10: 下半砖/栅栏上方
+                   薄块违例入种子; fall 段落底判据另用 supportId 不动, C10-5) */
+                const bottomFlatGone = y > 0 && (below === 0 || !flatId[below]);
+                if (wallId[id] ? !thinSupported(read, x, y, z, id, policy) : bottomFlatGone) {
                   thinSeeds.push([x, y - 1, z]);
                 }
               }

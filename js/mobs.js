@@ -14,7 +14,7 @@
                debrisColor / spawnable /
                move / shift / setPos / steer / heal / setMaxHp / remove / settle /
                walkDist(实走距离·索敌口径) /
-               groundUnderAt(列边判据查询: 墙拦/洞底贴地单源, 竞技场移动注入消费)
+               groundHeightUnder(脚下站立高查询: 墙拦/洞底贴地/细件列顶单源, 竞技场移动注入消费)
    玩法(战斗AI/阵营/晋升/表扬话术)在模式层; 模式可在 spawn 返回的
    mob 上挂私有字段(tierNode/tierGeos 等挂件, dispose 时若存在一并回收)。
    模式可写引擎字段的白名单(除此之外引擎字段对模式只读):
@@ -298,23 +298,52 @@ const Mobs = (() => {
     m.label.scale.set(LABEL_BASE_W*ls, LABEL_BASE_H*ls, 1);
   }
 
-  /* 脚下地面顶 y(地下空间感知+穿墙拦截): 列顶即地面(地表怪——groundTop
-     原语义, 记忆化热点不动); 列顶远高于脚 → 两态分流: 身体高度(脚层/头层)
-     有实心块 = 墙, 返回列顶交台阶门拦(stepMove 比高差, 2026-11 穿墙票——
-     旧判据把墙在脚层的块顶当"地板", 高墙被当 1 级台阶逐列放行, 怪物穿墙
-     的病根); 脚下净空才是洞(怪物巢穴副本/黑巢洞道等地下空间) → 从脚位
-     向下扫描首个实心格顶。洞判据阈值 1.5(正常台阶高差 ≤1.05,
+  /* 细件形状判据(列扫描用, C8): 半高件=下半砖(顶面在格半高, 脚随面升),
+     栅栏=阻挡墙(不作地形不作支撑)。id 直查依据「结构即 id」冻结段(与
+     config.js BLOCKS.shape 同源: 83/86 shape 'slab' · 97 shape 'fence',
+     号段红线 ≤97 由 blocks-fields 测试锁) — 本文件测试装配无 config,
+     判据内联于此, 改形两处同改 */
+  const HALF_HIGH_IDS = [83, 86]; const FENCE_ID = 97;
+  const isHalfHigh = (id) => HALF_HIGH_IDS.indexOf(id) >= 0;
+  /* 脚下站立高(地下空间感知+穿墙拦截+细件列顶): 返回 pos.y 目标读数
+     (站立高度——「+1」已从 settle/walkDist 等消费方挪进查询, C8 口径)。
+     列顶模型: 地形列 = 列顶格索引+1; 列顶格是半高件 → 站面 = 件顶面
+     (格+0.5); 列上台阶门(脚+1.05)内的可踏细件面取高(半格坎可爬, 叠高
+     逐级爬); 栅栏 = 墙——按碰撞顶(格+1.75, shape-core 碰撞盒同值)回报,
+     stepMove 高差 1.75 > 门 1.05 → 拦在格前。列顶远高于脚 → 两态分流:
+     身体高度(脚层/头层)有实心块 = 墙, 返回列顶站面交台阶门拦(stepMove
+     比高差, 2026-11 穿墙票——旧判据把墙在脚层的块顶当"地板", 高墙被当
+     1 级台阶逐列放行, 怪物穿墙的病根); 脚下净空才是洞(怪物巢穴副本/
+     黑巢洞道等地下空间) → 从脚位向下扫描首个实心格顶(半高件洞底随面)。
+     洞判据阈值 2.5(旧口径 1.5 的站面等价平移; 正常台阶高差 ≤1.05,
      MobCore.stepMove 同源); 世界查询归引擎本份, 地下语义不含任何玩法
      知识(副本/洞道是应用层概念) */
-  function groundUnderAt(x, z, refY) {
+  function groundHeightUnder(x, z, refY) {
     const bx = Math.floor(x); const bz = Math.floor(z);
     const top = groundTop(bx, bz);
-    if (top <= refY + 1.5) return top;
-    const fy = Math.floor(refY);
-    if (isSolid(getBlock(bx, fy, bz)) || isSolid(getBlock(bx, fy + 1, bz))) return top; /* 墙 */
-    let s = Math.min(fy, WORLD_H - 2);
-    for (; s > 0; s--) if (getBlock(bx, s, bz) !== 0) break;
-    return s;
+    if (top + 1 > refY + 2.5) {
+      const fy = Math.floor(refY);
+      if (isSolid(getBlock(bx, fy, bz)) || isSolid(getBlock(bx, fy + 1, bz))) {
+        return top + 1; /* 墙 */
+      }
+      let s = Math.min(fy, WORLD_H - 2);
+      for (; s > 0; s--) if (getBlock(bx, s, bz) !== 0) break;
+      const fid = getBlock(bx, s, bz);
+      return isHalfHigh(fid) ? s + 0.5 : s + 1; /* 洞底站面(半高件随面) */
+    }
+    /* 近场: 列顶格站面 + 台阶门内可踏细件面取高(栅栏列 → 墙拦) */
+    const baseId = getBlock(bx, top, bz);
+    if (baseId === FENCE_ID) return top + 1.75; /* 栅栏=墙(拦在格前) */
+    let stand = isHalfHigh(baseId) ? top + 0.5 : top + 1; /* 地形站面 */
+    const ceil = Math.floor(refY + 1.05);
+    for (let y = top + 1; y <= ceil; y++) {
+      const id = getBlock(bx, y, bz);
+      if (id === 0) continue;
+      if (id === FENCE_ID) return y + 1.75; /* 门内栅栏=墙 */
+      const face = isHalfHigh(id) ? y + 0.5 : y + 1;
+      if (face <= refY + 1.05 && face > stand) stand = face; /* 取高不逾门 */
+    }
+    return stand;
   }
 
   /* 游荡(演习场靶怪): 随机换向 · 栅栏/撞墙回头 · 贴地爬坡 · 步态关节 */
@@ -333,7 +362,7 @@ const Mobs = (() => {
       return;
     }
     m.yaw = Math.atan2(Math.cos(m.wanderDir), Math.sin(m.wanderDir)); // 模型面朝 +Z
-    MobCore.stepMove(m, nx-gp.x, nz-gp.z, (bx, bz) => groundUnderAt(bx, bz, gp.y));
+    MobCore.stepMove(m, nx-gp.x, nz-gp.z, (bx, bz) => groundHeightUnder(bx, bz, gp.y));
     settle(m, dt);
     m.speedNow = sp;
     gait(m, dt, sp);
@@ -409,8 +438,8 @@ const Mobs = (() => {
      shift  无碰撞平移(飞行单位的巡航/盘旋; 不贴地)
      setPos 绝对落位(几何回弹/瞬移/归位) ─▶ 落位即贴地(地面; dt 缺省 1=一步贴齐) */
   function move(m, dx, dz, dt) {
-    MobCore.stepMove(m, dx, 0, (bx, bz) => groundUnderAt(bx, bz, m.pos.y));
-    MobCore.stepMove(m, 0, dz, (bx, bz) => groundUnderAt(bx, bz, m.pos.y));
+    MobCore.stepMove(m, dx, 0, (bx, bz) => groundHeightUnder(bx, bz, m.pos.y));
+    MobCore.stepMove(m, 0, dz, (bx, bz) => groundHeightUnder(bx, bz, m.pos.y));
     settle(m, dt); /* 内部序收尾: 位移即贴地(上坡嵌地/下坡悬空从调用方义务降为不可能) */
   }
   function shift(m, dx, dz) {
@@ -438,11 +467,12 @@ const Mobs = (() => {
   }
   /* 贴地/回巡航高度(游荡本能的同一条式; 也是 move/setPos 内部序的收尾段);
      dt 缺省 1 = 一步贴齐(忘传 dt 不再产出 NaN——2026-11-04 候选②);
-     贴地目标走 groundUnderAt(地下空间感知: 列顶远高于脚时贴脚下洞底) */
+     贴地目标走 groundHeightUnder(站立高直达: 洞底贴地/细件列顶脚随面升——
+     「+1」已收进查询, 消费方零换算, C8 口径) */
   function settle(m, dt = 1) {
     const gp = m.pos;
     if (!m.cfg.fly) {
-      const ty = groundUnderAt(gp.x, gp.z, gp.y) + 1;
+      const ty = groundHeightUnder(gp.x, gp.z, gp.y);
       gp.y += (ty-gp.y)*Math.min(1, dt*10); // 爬坡下坎自然贴地
     } else if (gp.y !== m.flyHome) {
       gp.y += (m.flyHome-gp.y)*Math.min(1, dt*2); // 被震落后缓慢回到巡航高度(不贴地怪飞)
@@ -450,8 +480,9 @@ const Mobs = (() => {
   }
 
   /* 实走距离(索敌视野的穿墙口径, 2026-11 用户票): 从 (x0,z0) 脚高 y0 到
-     (x1,z1) 的 4 邻广度搜索——列边判据与 stepMove 同一条式(邻列地板比本列
-     地板高 ≤1.05 放行, 下坎随意), 地板查询 groundUnderAt(墙列不可入同源)。
+     (x1,z1) 的 4 邻广度搜索——列边判据与 stepMove 同一条式(邻列站立高比
+     当前脚高 ≤1.05 放行, 下坎随意), 站立高查询 groundHeightUnder(墙列
+     不可入同源; 队列 y 亦存站立高——查询口径已含「+1」, C8)。
      末步入目标列免爬高: 玩家立柱/墙头也算"走到"(贴柱集结是正典观感, 视线
      本就无阻); budget 格内未达返回 Infinity(墙后/绕路超圈 = 视觉外)。
      列粒度(目标列即到达), 距离=步数(每列 1); 同列首达即最短(掉落/爬升的
@@ -472,11 +503,11 @@ const Mobs = (() => {
         const key = nx + ',' + nz;
         if (seen.has(key)) continue;
         const last = nx === tx && nz === tz;
-        const top = groundUnderAt(nx, nz, fy);
-        if (!last && top - (fy - 1) > 1.05) continue; /* 爬逾 1 拦(末步免爬) */
+        const top = groundHeightUnder(nx, nz, fy);
+        if (!last && top - fy > 1.05) continue; /* 爬逾 1 拦(末步免爬) */
         if (last) return d + 1;
         seen.add(key);
-        q.push(nx, nz, top + 1, d + 1);
+        q.push(nx, nz, top, d + 1);
       }
     }
     return Infinity;
@@ -500,8 +531,8 @@ const Mobs = (() => {
       m.pos.z += kdz/l*0.9*kpow;
       if (m.clamp) m.clamp(m);
     } else {
-      MobCore.stepMove(m, kdx/l*0.9*kpow, 0, (bx, bz) => groundUnderAt(bx, bz, m.pos.y));
-      MobCore.stepMove(m, 0, kdz/l*0.9*kpow, (bx, bz) => groundUnderAt(bx, bz, m.pos.y));
+      MobCore.stepMove(m, kdx/l*0.9*kpow, 0, (bx, bz) => groundHeightUnder(bx, bz, m.pos.y));
+      MobCore.stepMove(m, 0, kdz/l*0.9*kpow, (bx, bz) => groundHeightUnder(bx, bz, m.pos.y));
       settle(m); /* 击退也是位移: 一步贴齐(硬直帧的 Y 冻结随之消失, 2026-11-04 候选②) */
     }
     if (r.freshDead) {
@@ -638,6 +669,6 @@ const Mobs = (() => {
   return {types: MOB_TYPES, spawn, update, render, hit, near, clear, onDeath,
     list: ()=>mobList, face, hasSlot, gait, stagger, pulseTint, scaleTo,
     debrisColor, spawnable, families,
-    move, shift, setPos, steer, heal, setMaxHp, remove, settle, walkDist, groundUnderAt};
+    move, shift, setPos, steer, heal, setMaxHp, remove, settle, walkDist, groundHeightUnder};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Mobs;

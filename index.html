@@ -291,6 +291,7 @@
     <script src="js/mob-look/drowned.js" defer></script>
     <script src="js/daylight-core.js" defer></script>
     <script src="js/light-core.js" defer></script>
+    <script src="js/shape-core.js" defer></script>
     <script src="js/updraft-core.js" defer></script>
     <script src="js/voxel.js" defer></script>
     <script src="js/cascade-core.js" defer></script>
@@ -335,6 +336,7 @@
     <script src="js/save-slot.js" defer></script>
     <script src="js/sync.js" defer></script>
     <script src="js/world-journal-core.js" defer></script>
+    <script src="js/save-migration-core.js" defer></script>
 <script src="js/backpack.js" defer></script>
     <script src="js/daily-budget.js" defer></script>
 <script src="js/camp-rotation-core.js" defer></script>
@@ -401,6 +403,12 @@
 <script src="js/campfire-fx-core.js" defer></script>
 <script src="js/hunger-core.js" defer></script>
 <script src="js/place-kit.js" defer></script>
+<!-- 过渡页两件(W4-05, U6 稿): 纯核心(五张表+状态机) 先于 DOM 装配(九缝),
+     两件都先于两个消费方(modes/adventure.js 挂点乙四缝; main.js 挂点甲五缝
+     与主循环 tick)——经典脚本顺序即依赖, 裸名消费序错不抛错、boot 冒烟
+     探不到, 序门= test/conventions.test.js 过渡页装载序 gate。 -->
+<script src="js/transition-page-core.js" defer></script>
+<script src="js/transition-page.js" defer></script>
 <script src="js/modes/adventure.js" defer></script>
 <script src="js/showroom-core.js" defer></script>
 <script src="js/modes/showroom.js" defer></script>

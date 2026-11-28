@@ -3,7 +3,9 @@
    像素图标工坊 — 手绘像素图标(16×16 字符画 → 64×64 dataURL)
    tankIcon: 主菜单坦克演习场卡的入口图标 — emoji 🚙 各平台渲染不可控
    (有的机器上像救护车), 换成与游戏内军绿/履带同配色的像素坦克。
-   itemIcon/iconOf (T8): ITEMS 全量键物品图标(F4 农场链入册 67 键 + 生态地图 8 件 = 75 键), 一期替换全部 emoji
+   itemIcon/iconOf (T8): ITEMS 全量键物品图标(T8 期 75 键起步: F4 农场链 67 +
+   生态地编 8; 2026-11 world-tuning 期 ITEMS 139 键 / ITEM_PIX 89 图, 细件五张
+   定稿 A1–A5 入册), 一期替换全部 emojii
    占位(设计稿 D13) — 掉落物 Sprite/快捷栏槽/配方书卡片共用 iconOf
    统一出口(有像素图返 dataURL, 未画返 emoji 文本, 未注册返空串)。
    怪物头像在怪物库(Mobs.face), 坦克型号图标在载具(Tank.icon),
@@ -1265,6 +1267,102 @@ const CAMPFIRE_ART = [
   '................',
 ];
 
+/* 格内细件五张定稿字符画(T-W6b 接线, U1 定稿附录 A A1–A5 逐字符; 素材数据包
+   .scratch/world-tuning/asset-artist/u1-icons/icons-16.txt 与稿同源可重出):
+   半砖=整方面板切下半贴底(木 12 宽/圆石 14 宽)、楼梯=L 形右半高、栅栏=细柱
+   +双横档(GEO-D 比例新画)——五张剪影两两互异且与母方块整方面板可分(DB-I9);
+   T-W6a C12 临时三形(SLAB/STAIRS/FENCE_ART 共用换板)随定稿接线退役 */
+const SLAB_PLANKS_ART = [ // A1 木板半砖: 木板整方面板(12 宽)的下半, 顶亮缘
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '..llllllllllll..',
+  '..mmmmmmmmdmmm..',
+  '..mmmmmmmmdmmm..',
+  '..dddddddddddd..',
+  '..mmmdmmmmmmmm..',
+  '..dddddddddddd..',
+  '................',
+  '................',
+];
+const SLAB_COBBLE_ART = [ // A2 圆石半砖: 圆石整方面板(14 宽)的下半, 顶亮缘
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.llllllllllllll.',
+  '.mmddddmmmmmmmm.',
+  '.mmmmmmmmmdddmm.',
+  '.dmmmmmmmmmdddm.',
+  '.ddmmmddddmmmmd.',
+  '.dddddddddddddd.',
+  '................',
+  '................',
+];
+const STAIRS_PLANKS_ART = [ // A3 木板楼梯: 侧视两阶 L 形(上半阶叠右, 木板系)
+  '................',
+  '................',
+  '........llllll..',
+  '........mmdmmm..',
+  '........mmdmmm..',
+  '........dddddd..',
+  '........llllll..',
+  '........mmmmmm..',
+  '..llllllmmmmmm..',
+  '..dddddddddddd..',
+  '..llllllllllll..',
+  '..mmmmmmmmmmdm..',
+  '..mmmmmmmmmmdm..',
+  '..dddddddddddd..',
+  '................',
+  '................',
+];
+const STAIRS_COBBLE_ART = [ // A4 圆石楼梯: 同构 L 形(圆石系, 面板 14 宽)
+  '................',
+  '................',
+  '........lllllll.',
+  '........mmmmmll.',
+  '........dmmmmml.',
+  '........ddmmmmm.',
+  '........mdddmmm.',
+  '........mdddmmm.',
+  '.lllllllmmmmmmm.',
+  '.mmddddmmmmmmmm.',
+  '.mmmmmmmmmdddmm.',
+  '.dmmmmmmmmmdddm.',
+  '.ddmmmddddmmmmd.',
+  '.dddddddddddddd.',
+  '................',
+  '................',
+];
+const FENCE_PLANKS_ART = [ // A5 木板栅栏: 中央细柱 + 双横档(档顶亮缘/柱背光侧)
+  '................',
+  '................',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '..lllllmmdllll..',
+  '..ddddlmdddddd..',
+  '......lmmd......',
+  '......lmmd......',
+  '..lllllmmdllll..',
+  '..ddddlmdddddd..',
+  '......lmmd......',
+  '................',
+  '................',
+];
+
 /* ------------------------------------------------------------
    ITEM_PIX 字符画数据表 — 键集与 ITEMS 完全一致(test 防错网断言),
    共用形状(矿炭/矿石/锭/粉堆/圆球/砖墙)多条目复用同 art 换色板
@@ -1375,6 +1473,14 @@ const ITEM_PIX = {
   iron_block: {art: STONE_ART, map: {s: '#d8dde4', L: '#eef1f5', d: '#9aa1a8'}},
   pumpkin: {art: PUMPKIN_FACE_ART, map: {m: '#d0781e', l: '#eda34a', d: '#9a5410', k: '#b96a12', w: '#7a5228'}},
   carved_pumpkin: {art: PUMPKIN_FACE_ART, map: {m: '#d0781e', l: '#eda34a', d: '#9a5410', k: '#3a2208', w: '#7a5228'}},
+  /* 格内细件五键(T-W6b 定稿接线, U1 附录 A A1–A5 各一张): 木板族三张用 planks
+     系色板、圆石族两张用 cobble 系(同板双系=DB-PAL, 零新色, 逐值=planks/.cobble
+     既有条目同板不另立); C12 临时三形共用换板退役——同形换板不算可分(DB-I9) */
+  slab_planks: {art: SLAB_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
+  slab_cobble: {art: SLAB_COBBLE_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
+  stairs_planks: {art: STAIRS_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
+  stairs_cobble: {art: STAIRS_COBBLE_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
+  fence_planks: {art: FENCE_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
 };
 
 /* 工具 24 条 = 4 种字符画 × 六阶色板('#'主/'+'亮/'-'暗/'o'描边), 柄色固定;

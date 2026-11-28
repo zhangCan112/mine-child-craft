@@ -5,11 +5,49 @@
    2026-10 架构治理候选 8 — 怪物种类清单唯一权威, -registry 契约)
 ============================================================ */
 const CHUNK = 16;
-const NCX = 10; const NCZ = 10; /* 2026-10-27 探险地图扩容 8→10(160×160): 走本旋钮
-    即设计预留的扩容通道——既有内容坐标零改动, 远征图/竞技场/建造全图自动受益 */
+/* ---------- 尺寸档开发开关 (T-W1c W1c-01, spec docs/world-tuning-spec.md §5.7) ----------
+   T-W4 W4-00 起: 产线取值唯一权威 = WT_PROD_SIZE。
+   WT_SIZES 白名单(240 备选档进测试矩阵; demo 三档 160/320/480 = 锚名 WT-M-DEMO) ·
+   WT_SIZE = 开发专属入口 ?wtSize= 选档(白名单取值, 缺省/非法回产线默认档)。
+   开发专属: 无 UI 无模式卡, 孩子的 URL 不带参数 → 零可见; 重载生效(四体素平面
+   js/voxel.js 装载期一次分配, 本常量亦装载期求值)。W4-01 已翻值: 无参数路径落
+   产线默认档 480, 160 降为显式钉档的开发/回归档(?wtSize=160 下 NCX=NCZ=10,
+   与旧字面量逐字节一致)。解析用正则不用 URLSearchParams
+   (vm 上下文无该全局, 静默回产线默认档会让测试装具失真); typeof location 守卫 +
+   try/catch 同 IS_TOUCH/DEV 先例(boot 冒烟的 vm 上下文没有 location)。
+   WT_SIZES/WT_SIZE 只喂下方 NCX/NCZ 与 PHASE1_CENTER; 别处要尺寸一律读
+   WORLD_W/WORLD_D(T-W1c 蓝本 §4.3)。 */
+const WT_SIZES = [160, 240, 320, 480];
+const WT_PROD_SIZE = 480; /* 产线默认档(边长格): 值引 spec docs/world-tuning-spec.md §5.1
+   (W4-01 已翻值: 产线默认档 480, D2 拍板; 翻值前现值 160); 全设备同一张地图, 不读任何设备信号 */
+const WT_SIZE = (()=>{
+  try {
+    const q = (typeof location !== 'undefined' && location.search) || '';
+    const m = /(?:^|[?&])wtSize=(\d+)/.exec(q);
+    const v = m ? parseInt(m[1], 10) : WT_PROD_SIZE;
+    return WT_SIZES.indexOf(v) >= 0 ? v : WT_PROD_SIZE;
+  } catch (e) {
+    return WT_PROD_SIZE;
+  }
+})();
+const NCX = WT_SIZE / CHUNK; const NCZ = WT_SIZE / CHUNK; /* 2026-10-27 探险地图扩容
+    8→10(160×160): 走本旋钮即设计预留的扩容通道(世界尺寸可变, 远征图/竞技场/
+    建造全图自动受益)——边缘几何不写死坐标: 回归基线档(160)逐字节不变, 非基线档
+    由边缘几何权威 (js/adventure-core.js ADV_EDGE_BASE→advEdgeGeom→ADV_EDGE_GEOM)
+    与内容偏移 (js/adventure-core.js advContentOffset)派生。
+    T-W1c(W1c-01)改派生: NCX/NCZ = WT_SIZE/CHUNK, 随开发开关选档(见上 WT_SIZE) */
 const WORLD_W = NCX * CHUNK;
 const WORLD_D = NCZ * CHUNK;
 const WORLD_H = 48;
+
+/* 一期 128 区中心的落位 (T-W1c W1c-01, 蓝本 §4.7): 固定坐标模式(坦克/数学岛/
+   指挥官/体验馆)建场锚。160² 为 (64, 64) = 图心 − 16——四个固定坐标场地在 160²
+   都以 (64, 64) 为心, 只有竞技场在真图心; 随内容平移 o 恒等于 64 + o, 恒等式
+   是「PHASE1_CENTER − 64 === ADV_O」(恒等钉测守, test/size-tiers.test.js),
+   右边是「图心 − 16」不是图心(蓝本 §4.7 勘误)。本卡只加不接: 消费者在
+   W1c-07(建造)/W1c-08a(数学岛+跳一跳+指挥官)/W1c-08b(坦克)接线——这些文件
+   装载序排在 adventure-core.js 之前, 读不到 ADV_O, 只需要这一个数。 */
+const PHASE1_CENTER = {x: Math.round(WORLD_W / 2) - 16, z: Math.round(WORLD_D / 2) - 16};
 
 /* 触屏环境检测(全游戏唯一口径): 输入路由 / 音效配平 / 渲染降载共用
    — 以前 isTouch/sfxTouch/_coarse 三处各测一次且口径不一, 统一于此
@@ -57,12 +95,34 @@ const DEV = (()=>{
   }
 })();
 
+/* ---------- demo 宿主入口 (T-W2, 开发专属; 票面 T-W2 要求 2) ----------
+   ?wtDemo=1 才进原型 demo 宿主; 无参数 = false, 路径零变化。读法同 DEV / WT_SIZE。
+   WT_DEMO_SRC 非空时 main.js 按清单序异步装载宿主脚本再启动(装载期求值,
+   逗号分隔; 末项 = 宿主入口, onload/onerror 挂它, 前两项是主体依赖的
+   纯核心与记录表清单, 必须先于入口求值: 经典脚本共享词法环境, 装载序即
+   依赖序; demo 专属文件不在 index.html)。WT_DEMO 同时是 js/sync.js 隔离
+   判定 (WT_DEV_SYNC) 的一个析取项——必须先于它求值。 */
+const WT_DEMO = (()=>{
+  try {
+    return /(?:^|[?&])wtDemo=1(?:[&#]|$)/.test((typeof location !== 'undefined' && location.search) || '');
+  } catch (e) {
+    return false;
+  }
+})();
+const WT_DEMO_SRC = WT_DEMO ? 'js/demo-host-core.js,js/demo-record-registry.js,js/demo-host.js' : '';
+
 const PLAYER = {
-  /* hx/hz 碰撞半宽 0.2(整体 0.4): 门洞(常见 1~2 格宽, 格粒度碰撞=实心块整格挡人)
-     对位余量 0.6(2026-10-28 家长反馈两轮: 门洞斜着走常被门框卡住进不去) */
-  hx: 0.2, hz: 0.2, height: 1.8, eye: 1.62,
-  modelScale: 0.9, // 第三人称人物模型整体缩放(avatar.js 施加, 1=官方等比; 家长反馈: 人物偏大门洞里身体挡视线)
-  speed: 5.0, sprint: 8.5, jump: 8.6, gravity: 26.0,
+  /* hx/hz 碰撞半宽 0.3(整体 0.6): 碰撞宽 0.6 对齐《我的世界》一手
+     (minecraft.wiki Player 页 hitbox; .scratch/world-tuning/mc-alignment-research.md §1.1;
+     锚名 WT-PLAYER-WIDTH, spec docs/world-tuning-spec.md §5.5.1/§5.7)。
+     门洞(常见 1~2 格宽, 格粒度碰撞=实心块整格挡人)对位余量 0.6→0.4;
+     家长斜进 1 格宽门洞两条遗留反馈由 PO 复验条款承接(spec §2.4.3), 非本值来由 */
+  hx: 0.3, hz: 0.3, height: 1.8, eye: 1.62,
+  /* modelScale 第三人称人物模型整体缩放(avatar.js 施加): 对齐 MC 官方缩放 0.9375
+     (Java/Bedrock 双版一手, mc-alignment-research.md §2; 锚名 WT-PLAYER-MODELSCALE);
+     人物偏大门洞挡视线遗留反馈由 PO 复验条款承接(spec §2.4.3) */
+  modelScale: 0.9375,
+  speed: 4.317, sprint: 5.612, jump: 8.6, gravity: 26.0,
   flyVert: 7.0, // 飞行模式垂直速度(格/秒)
   fallCap: -30, // 坠落限速(格/秒, 防高坠穿薄板)
   substep: 0.25, // 移动/驾驶的轴向子步长(格, 防高速跨过碰撞判定)
@@ -70,6 +130,11 @@ const PLAYER = {
   reach: 6, // 玩家触达/瞄准距离(格)
   heldItem: 'hoe', // 默认手持物(HeldItems.defs 的键; main.js 组合根装配)
   autoJump: IS_TOUCH, // 自动跳(MC 基岩版触屏默认开): 贴地行走撞 1 格台阶自动起跳, 免去跳跃键依赖
+  /* stepHeight 步高 0.6(MC 一步登高, T-W6a 新增): 贴地水平受阻时一帧抬上的最大高度
+     (voxel.js stepMove 步高试探消费, 步高先于自动跳)。下半砖/楼梯低级半幅 0.5 < 0.6
+     步得上; 楼梯高级半幅/上半砖/整块台阶 1.0 与栅栏 1.75 > 0.6 在窗外, 照旧挡人
+     (触屏交自动跳分工)。登记行: docs/world-tuning-spec.md §5.5; 决策依据 ADR 0028 D3 */
+  stepHeight: 0.6,
 };
 
 /* 滑翔 (T-G02/T-G05, spec §3.9 初值): 展翼离地阈值整格比较 >2 才展
@@ -85,6 +150,24 @@ const GLIDE = {
   fallHp: 1, // 摔落每格扣血(血/格): 伤害=max(0, floor(落差)−safeFall)×本值(向下取整=儿童友好档)
   fovKick: 7, // 展翼 FOV 微扩幅度(度, spec §3.6 相机路径 B·U-01): +6°~8° 窗内取 7(速度感的最小表达)
   fovTime: 0.3, // FOV 过渡时长(秒): 展翼渐扩/收翼渐复的匀速插值周期
+};
+
+/* ---------- 人物动作轻润饰参数 (T-W11/D5-c AN-1, js/avatar.js 消费) ----------
+   表 SLOT 出样值(docs/design/world-tuning-player-detail-visual-spec.md §9.1,
+   设计线默认非实测; 实机走查 PD-A1~A3 后由需求线/PO 回填, 回填不判需求变更):
+   ①走路起伏 · ②疾跑前倾 · ③疾跑步幅 · ④落地缓冲 · ⑤待机张望+镜片反光。
+   PD_LAND_ARM/PD_LAND_LEG/PD_LOOK_GAP 是 §4.3④⑤ 的实现文明值而非 SLOT 槽名
+   (SLOT 只记幅度对, 拆键便于单项回填), 消费语义见 avatar.js 各施加点。 */
+const PD_ANIM = {
+  PD_BOB_WALK: 0.03125, PD_BOB_SPRINT: 0.05, // ① 根节点起伏幅度(格): 走/跑, 双腿并拢时最高只升不探
+  PD_LEAN_WALK: 0.025, PD_LEAN_SPRINT: 0.10, // ② 前倾角(rad): 走/跑, 负角=向面前倒(人物面向 −Z)
+  PD_SPRINT_STRIDE: {leg: 1.15, arm: 1.30, spread: 0.10}, // ③ 疾跑腿/臂摆幅倍率·双臂外张(rad)
+  PD_LAND_DIP: 0.0625, PD_LAND_TIME: 0.26, // ④ 下沉峰值(格, ×min(1,落速÷PLAYER.jump))·时长(秒, 二次缓出)
+  PD_LAND_ARM: 0.30, PD_LAND_LEG: 0.25, // ④ 落地双臂微张/两腿错开(rad, 随缓冲曲线端点归零)
+  PD_IDLE_DELAY: 2.5, // ⑤ 张望起等(秒, 静止满此值后通道才走)
+  PD_LOOK_YAW: 0.17, PD_LOOK_PITCH: 0.07, // ⑤ 张望头转偏航/俯仰幅度(rad, 随机小角钳于此)
+  PD_LOOK_GAP: {min: 2.5, max: 5}, // ⑤ 张望换向间隔(秒)
+  PD_BLINK: {gapMin: 2.5, gapMax: 6, dur: 0.13}, // ⑤ 镜片反光间隔(秒)·每次时长(秒, 槽名沿用眨眼通道)
 };
 
 /* 第三人称相机 (CameraRig 用, 见 js/camera-rig.js) */
@@ -579,6 +662,74 @@ BLOCKS[B_GATE_SIGN] = {name: '门额牌', all: [0.784, 0.596, 0.345], thin: 0.15
 const B_CAMPFIRE=81; const B_CAMPFIRE_OUT=82;
 BLOCKS[B_CAMPFIRE] = {name: '篝火', all: [0.80, 0.42, 0.14], campfire: 'lit', light: 15, thin: 0.4375, solid: true, hard: 0, drop: [['campfire', 1, 0]]};
 BLOCKS[B_CAMPFIRE_OUT] = {name: '熄灭的篝火', all: [0.28, 0.24, 0.22], campfire: 'out', light: 0, thin: 0.4375, solid: true, hard: 0, drop: [['campfire', 1, 0]]};
+
+/* ---------- 格内细件 15 行 (id 83~97, T-W6a C1, ADR 0028 D1「结构即 id」) ----------
+   半砖下/上/叠 × 木板/圆石两材质(83~88) + 楼梯四向 × 两材质(89~96) +
+   木板栅栏(97)。结构即 id(先例: 门四 id/麦四阶段「状态即 id」一以贯之):
+   朝向 id 化+叠整块独立 id——存档/账本/pack/Worker 零改动, 旧档零迁移;
+   号段红线自此 ≤97(blocks-fields 号段测试同批转)。
+   细件行带 shape('slab'/'slabTop'/'stairs'/'fence', 形状身份唯一判据,
+   归 js/shape-core.js 消费)+楼梯 facing(高台阶所在侧: 0北1东2南3西,
+   北=−Z, 与 id 后缀同序)+家族键 parent(母方块 id, 供同材质补半与图集
+   映射)。hard/tool/tier/颜色照抄母方块行(木板 6 / 圆石 4, 逐值相等由
+   blocks-fields 测试锁, 消费方零改动); drop 各掉对应物品 1、叠整块掉
+   半砖×2(雪块×4 先例写法)。叠整块(85/88)不带 shape=普通整块行, 渲染/
+   碰撞/挡光/剔面全零特判——「带旗标就算细件」会把它误判(§17 第 9 项)。
+   几何(px 盒/碰撞盒)的唯一权威在 js/shape-core.js(ADR 0028 D2), 本表
+   只存身份字段; 图集映射走母方块既有格(texture-atlas, 零新图集格)。 */
+const B_SLAB_PLANKS=83; const B_SLAB_PLANKS_TOP=84; const B_SLAB_PLANKS_FULL=85;
+const B_SLAB_COBBLE=86; const B_SLAB_COBBLE_TOP=87; const B_SLAB_COBBLE_FULL=88;
+const B_STAIRS_PLANKS_N=89; const B_STAIRS_PLANKS_E=90;
+const B_STAIRS_PLANKS_S=91; const B_STAIRS_PLANKS_W=92;
+const B_STAIRS_COBBLE_N=93; const B_STAIRS_COBBLE_E=94;
+const B_STAIRS_COBBLE_S=95; const B_STAIRS_COBBLE_W=96;
+const B_FENCE_PLANKS=97;
+/* 木板族(parent 6): hard/tool/tier/颜色照抄木板行(hard 2.0/axe/tier 0) */
+BLOCKS[B_SLAB_PLANKS] = {name: '木板半砖', all: [0.66, 0.52, 0.33], shape: 'slab', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 1, 0]]};
+BLOCKS[B_SLAB_PLANKS_TOP] = {name: '木板上半砖', all: [0.66, 0.52, 0.33], shape: 'slabTop', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 1, 0]]};
+BLOCKS[B_SLAB_PLANKS_FULL] = {name: '木板半砖叠块', all: [0.66, 0.52, 0.33], parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 2, 0]]}; // 不带 shape: 普通整块行
+BLOCKS[B_STAIRS_PLANKS_N] = {name: '木板楼梯(北)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 0, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_E] = {name: '木板楼梯(东)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 1, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_S] = {name: '木板楼梯(南)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 2, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_W] = {name: '木板楼梯(西)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 3, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_FENCE_PLANKS] = {name: '木板栅栏', all: [0.66, 0.52, 0.33], shape: 'fence', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['fence_planks', 1, 0]]};
+/* 圆石族(parent 4): hard/tool/tier/颜色照抄圆石行(hard 2.0/pick/tier 1) */
+BLOCKS[B_SLAB_COBBLE] = {name: '圆石半砖', all: [0.42, 0.42, 0.45], shape: 'slab', parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 1, 0]]};
+BLOCKS[B_SLAB_COBBLE_TOP] = {name: '圆石上半砖', all: [0.42, 0.42, 0.45], shape: 'slabTop', parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 1, 0]]};
+BLOCKS[B_SLAB_COBBLE_FULL] = {name: '圆石半砖叠块', all: [0.42, 0.42, 0.45], parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 2, 0]]}; // 不带 shape: 普通整块行
+BLOCKS[B_STAIRS_COBBLE_N] = {name: '圆石楼梯(北)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 0, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_E] = {name: '圆石楼梯(东)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 1, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_S] = {name: '圆石楼梯(南)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 2, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_W] = {name: '圆石楼梯(西)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 3, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+/* 常量挂表(非枚举): BLOCKS 兼作细件段命名 id 的读取面——
+   形状核心测试装配经 BLOCKS.B_* 取 id(registry 惯例, 名字与数值单一权威)。
+   enumerable:false 是硬约束: 号段红线与光源/覆盖反白名单都按 Object.keys/
+   entries 全表扫描并断言 Number(id)<=97(字符串键的 Number 是 NaN 即红),
+   非枚举属性不进遍历, 两条口径同时成立。 */
+for (const [k, v] of Object.entries({
+  B_SLAB_PLANKS, B_SLAB_PLANKS_TOP, B_SLAB_PLANKS_FULL,
+  B_SLAB_COBBLE, B_SLAB_COBBLE_TOP, B_SLAB_COBBLE_FULL,
+  B_STAIRS_PLANKS_N, B_STAIRS_PLANKS_E, B_STAIRS_PLANKS_S, B_STAIRS_PLANKS_W,
+  B_STAIRS_COBBLE_N, B_STAIRS_COBBLE_E, B_STAIRS_COBBLE_S, B_STAIRS_COBBLE_W,
+  B_FENCE_PLANKS,
+})) {
+  Object.defineProperty(BLOCKS, k, {value: v, enumerable: false});
+}
 
 /* ---------- 存量方块采集字段 (物品与合成一期, 设计稿 §3.4/§3.5) ----------
    只增不改: 名字/颜色/既有旗标原样, 集中在此补 hard/tool/tier/drop 四字段

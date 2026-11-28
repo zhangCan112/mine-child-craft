@@ -17,7 +17,7 @@ const vm = require('node:vm');
 
 function loadMeshCore() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'mesh-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext('globalThis.__m = { MeshCore, BLOCKS, TNT_TILES, B_TNT, B_FUSE, B_TORCH, faceColor,\n' +
@@ -50,7 +50,8 @@ function mkPackL(border) {
   };
   return p;
 }
-/* 固定 hashRand → tint 恒定 0.92+hr*0.12, 断言可精确到常数 */
+/* 固定 hashRand → tint 恒定 0.92+hr*0.24, 断言可精确到常数
+   (T-W12 重标定: 生产实域 [0,0.5) 铺满设计区间 [0.92,1.04), 系数 0.12→0.24) */
 const HR_HALF = () => 0.5; const HR_ZERO = () => 0;
 const OPT = {hashRand: HR_HALF, tntTiles: 4};
 const quads = (ch) => ch ? ch.indices.length/6 : 0;
@@ -187,15 +188,15 @@ test('meshChunk: 薄块(引线)进实心通道, 无底面, 高度按 thin 缩放
   assert.ok(ys.has(5) && ys.has(5 + 0.14), 'y ∈ {y, y+thin}: ' + [...ys]);
 });
 
-test('meshChunk: tint 来自注入的 hashRand — 0.5→0.98, 0→0.92', () => {
+test('meshChunk: tint 来自注入的 hashRand — 0.5→1.04, 0→0.92(T-W12 重标定)', () => {
   const m = loadMeshCore();
   const base = m.BLOCKS[3].all; // [0.50,0.50,0.53]
   const p1 = mkPack(1); p1.set(1, 5, 1, 3);
   const r1 = m.MeshCore.meshChunk(p1, {hashRand: HR_HALF, tntTiles: 4});
-  assert.ok(Math.abs(r1.solid.colors[0] - base[0]*0.98) < 1e-9);
+  assert.ok(Math.abs(r1.solid.colors[0] - base[0] * 1.04) < 1e-9);
   const p2 = mkPack(1); p2.set(1, 5, 1, 3);
   const r2 = m.MeshCore.meshChunk(p2, {hashRand: HR_ZERO, tntTiles: 4});
-  assert.ok(Math.abs(r2.solid.colors[0] - base[0]*0.92) < 1e-9);
+  assert.ok(Math.abs(r2.solid.colors[0] - base[0] * 0.92) < 1e-9);
 });
 
 test('meshChunk: 空区块三通道全空(null)', () => {
@@ -380,7 +381,7 @@ test('薄块分色: pushThin 顶面画 top(红毯) · 侧面画 all(床架), tin
   p.set(1, 5, 1, 99);
   const r = m.MeshCore.meshChunk(p, OPT);
   assert.strictEqual(quads(r.solid), 5, '扁盒 5 面(跳底)');
-  const tint = 0.98; // HR_HALF → 0.92 + 0.5*0.12
+  const tint = 1.04; // HR_HALF → 0.92 + 0.5*0.24(T-W12 重标定)
   const cEq = (v, c) => Math.abs(v - c*tint) < 1e-9;
   for (const [key, want] of [['0,1,0', m.BLOCKS[99].top], ['1,0,0', m.BLOCKS[99].all],
     ['-1,0,0', m.BLOCKS[99].all], ['0,0,1', m.BLOCKS[99].all], ['0,0,-1', m.BLOCKS[99].all]]) {
@@ -701,4 +702,902 @@ test('门额牌·北面图案不镜像: 从北看读序与西面同序(贴图左
     if (py === 6) assert.ok(Math.abs(vv - 15 / 16) < 1e-9, '顶(y=6)=贴图顶行 15/16(塔尖朝上)');
     if (py === 5) assert.ok(Math.abs(vv - 14 / 16) < 1e-9, '底(y=5)=贴图底行 14/16');
   }
+});
+
+/* ============ T-W12: hashRand 值域截断受害 tint 修复(world-tuning 缺陷票) ============
+   tint 公式 0.92 + hashRand(wx*3+wz, y)*0.12 按 [0,1) 随机域写(设计区间
+   [0.92, 1.04)), 而 hashRand 输出域截断 [0, 0.5) — 生产实域 [0.92, 0.98),
+   纹理抖动幅度减半(mesh-core 的 hashRand 由调用方注入, 生产源是 voxel.js
+   截断域)。修后应然(按实域重标定): 实域 [0, 0.5) 线性铺满设计区间 —
+   系数倍化, 实域中点 0.25 映设计中点 0.98、近实域上端 0.49 映近端 1.0376。
+   注入假 hashRand 断言常数, 修前必红(红因=断言红)。 */
+const HR_QUARTER = () => 0.25; // 生产实域 [0, 0.5) 的中点
+const HR_NEAR_TOP = () => 0.49; // 生产实域近上端
+
+test('T-W12 ⑧ 实心 tint: 实域重标定后覆盖设计区间 — 实域中点映设计中点', () => {
+  const m = loadMeshCore();
+  const base = m.BLOCKS[3].all; // [0.50,0.50,0.53]
+  const p = mkPack(1); p.set(1, 5, 1, 3);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_QUARTER, tntTiles: 4});
+  // 修后: 0.92 + 0.25*0.24 = 0.98(设计中点); 现状 0.92 + 0.25*0.12 = 0.95
+  assert.ok(Math.abs(r.solid.colors[0] - base[0] * 0.98) < 1e-9,
+      '实域中点 hashRand=0.25 应映设计区间中点 tint=0.98(现状 0.95, 抖动减半)');
+});
+
+test('T-W12 ⑧ 实心 tint: 近实域上端映近设计端点(设计至 1.04)', () => {
+  const m = loadMeshCore();
+  const base = m.BLOCKS[3].all;
+  const p = mkPack(1); p.set(1, 5, 1, 3);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_NEAR_TOP, tntTiles: 4});
+  // 修后: 0.92 + 0.49*0.24 = 1.0376(逼近设计端点 1.04); 现状 0.9788
+  assert.ok(Math.abs(r.solid.colors[0] - base[0] * 1.0376) < 1e-9,
+      '实域上端 hashRand=0.49 应映近设计端点 tint=1.0376(现状 0.9788)');
+});
+
+test('T-W12 ⑦ 薄块 tint: 同款重标定覆盖设计区间(pushThin 通道)', () => {
+  const m = loadMeshCore();
+  m.BLOCKS[99] = {name: '试毯', top: [0.90, 0.30, 0.30], all: [0.75, 0.22, 0.22],
+    thin: 0.55, solid: false};
+  const p = mkPack(1); p.set(1, 5, 1, 99);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_QUARTER, tntTiles: 4});
+  // pushThin 顶面 top 色 × tint; 修后 tint=0.98, 现状 0.95
+  const qs = quadsByNormal(r.solid).get('0,1,0');
+  assert.ok(qs && qs.length === 1, '顶面恰一面');
+  for (const q of qs) {
+    for (const v of q) {
+      assert.ok(Math.abs(r.solid.colors[v * 3] - m.BLOCKS[99].top[0] * 0.98) < 1e-9,
+          '薄块顶面应乘重标定 tint=0.98(现状 0.95, T-W12 ⑦)');
+    }
+  }
+});
+
+test('T-W12 对照: 玻璃 tint 恒 1 不随重标定(误伤面守门)', () => {
+  const m = loadMeshCore();
+  const glassId = Number(Object.keys(m.BLOCKS).find((k) => m.BLOCKS[k].glass));
+  const p = mkPack(1); p.set(1, 5, 1, glassId);
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_NEAR_TOP, tntTiles: 4});
+  assert.ok(r.glass && r.glass.colors.length > 0, '玻璃通道有面');
+  const base = m.faceColor(glassId, [1, 0, 0]);
+  assert.ok(Math.abs(r.glass.colors[0] - base[0]) < 1e-9,
+      '玻璃 tint 恒 1(isGlass 分支), 重标定不得波及');
+});
+
+/* ============ T-W6a C3: 剔面与推送(§2.2/§2.3; 预言机=手抄 GEO-D, 禁读 ShapeCore) ============
+   预言机三件: 形状字面量按表 GEO-D 手抄成盒表; 占用=每个像素中心(每面
+   16×16)是否落在任一实体盒内; 面集=把 meshChunk 输出四边形按顶点与法线
+   还原成「盒面矩形」。栅栏连接对象=栅栏或不透明整块(§4.1), 预言机手抄。 */
+
+const c3Geo = {
+  slabLow: [0, 0, 0, 16, 8, 16],
+  slabTop: [0, 8, 0, 16, 16, 16],
+  fencePost: [6, 0, 6, 10, 16, 10],
+  rails: {
+    n: [[7, 12, 0, 9, 15, 9], [7, 6, 0, 9, 9, 9]],
+    e: [[7, 12, 7, 16, 15, 9], [7, 6, 7, 16, 9, 9]],
+    s: [[7, 12, 7, 9, 15, 16], [7, 6, 7, 9, 9, 16]],
+    w: [[0, 12, 7, 9, 15, 9], [0, 6, 7, 9, 9, 9]],
+  },
+  stairTop: [
+    [0, 8, 0, 16, 16, 8], [8, 8, 0, 16, 16, 16],
+    [0, 8, 8, 16, 16, 16], [0, 8, 0, 8, 16, 16],
+  ], /* 北东南西 */
+};
+const c3Cell = (b) => [b[0] / 16, b[1] / 16, b[2] / 16, b[3] / 16, b[4] / 16, b[5] / 16];
+const c3Full = [0, 0, 0, 1, 1, 1];
+function c3Parts(id, links) {
+  /* 手抄视觉部件(格 AABB 列) */
+  if (id === 83) return [c3Cell(c3Geo.slabLow)];
+  if (id === 84) return [c3Cell(c3Geo.slabTop)];
+  if (id >= 89 && id <= 92) return [c3Cell(c3Geo.slabLow), c3Cell(c3Geo.stairTop[id - 89])];
+  if (id === 97) {
+    const parts = [c3Cell(c3Geo.fencePost)];
+    for (const d of ['n', 'e', 's', 'w']) {
+      if (links && links[d]) parts.push(c3Cell(c3Geo.rails[d][0]), c3Cell(c3Geo.rails[d][1]));
+    }
+    return parts;
+  }
+  return [c3Full];
+}
+function c3Links(p, lx, y, lz) {/* 栅栏连接现算镜像(§4.1): 栅栏或不透明整块 */
+  const at = (x, yy, z) => p.cells[(yy * p.d + z) * p.w + x];
+  const full = new Set([1, 2, 3, 4, 5, 6, 7, 85]);
+  const conn = (id) => id === 97 || full.has(id);
+  return {
+    n: conn(at(lx, y, lz - 1)), e: conn(at(lx + 1, y, lz)),
+    s: conn(at(lx, y, lz + 1)), w: conn(at(lx - 1, y, lz)),
+  };
+}
+function c3Rects(ch, p) {
+  const out = [];
+  if (!ch) return out;
+  const P = ch.positions; const N = ch.normals; const I = ch.indices;
+  for (let q = 0; q < I.length; q += 6) {
+    const i0 = I[q];
+    const nx = N[i0 * 3]; const ny = N[i0 * 3 + 1]; const nz = N[i0 * 3 + 2];
+    const xs = []; const ys = []; const zs = [];
+    for (const i of [I[q], I[q + 1], I[q + 2], I[q + 5]]) {
+      xs.push(P[i * 3] - p.bx); ys.push(P[i * 3 + 1]); zs.push(P[i * 3 + 2] - p.bz);
+    }
+    const q1 = (v) => Math.round(v * 10000) / 10000;
+    let entry;
+    if (ny !== 0) {
+      entry = {ax: 'y', sg: ny, pl: q1(ys[0]),
+        u0: q1(Math.min(...xs)), v0: q1(Math.min(...zs)),
+        u1: q1(Math.max(...xs)), v1: q1(Math.max(...zs))};
+    } else if (nx !== 0) {
+      entry = {ax: 'x', sg: nx, pl: q1(xs[0]),
+        u0: q1(Math.min(...ys)), v0: q1(Math.min(...zs)),
+        u1: q1(Math.max(...ys)), v1: q1(Math.max(...zs))};
+    } else {
+      entry = {ax: 'z', sg: nz, pl: q1(zs[0]),
+        u0: q1(Math.min(...xs)), v0: q1(Math.min(...ys)),
+        u1: q1(Math.max(...xs)), v1: q1(Math.max(...ys))};
+    }
+    entry.i0 = i0;
+    out.push(entry);
+  }
+  return out;
+}
+function c3AllRects(r, p) {
+  return [].concat(c3Rects(r.solid, p), c3Rects(r.glass, p),
+      c3Rects(r.tnt, p), c3Rects(r.atlas, p));
+}
+const c3RectKey = (rc) => rc.ax + rc.sg + '|' + rc.u0 + ',' + rc.v0 + ',' +
+  rc.u1 + ',' + rc.v1 + '|' + rc.pl;
+const c3Q = (v) => Math.round(v * 10000) / 10000;
+/* 黑面/重面预言机: 需求面只迭代细件行部件盒(水=8/9 高、草=十字片不产整盒需求面,
+   与其渲染形态互斥——绿方裁决④); 遮挡盒=细件部件+不透明整块(整块/叠整块),
+   玻璃/水/草零遮挡(细件面挨它们照画, DB-V5/C3-7 同口径); 逐 16×16 像素中心,
+   外侧空则需绘; 输出矩形查覆盖——零覆盖=漏面, ≥2 同侧覆盖=重面 */
+function c3CellQuads(res, p, x0, x1, z0, z1, y0, y1) {
+  return c3AllRects(res, p).filter((q) => {
+    if (q.ax === 'y') {
+      return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= y0 && q.pl <= y1;
+    }
+    if (q.ax === 'x') {
+      return q.u0 >= y0 && q.u1 <= y1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= x0 && q.pl <= x1;
+    }
+    return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= y0 && q.v1 <= y1 &&
+        q.pl >= z0 && q.pl <= z1;
+  });
+}
+
+/* 覆盖式面存在检查: 同面相邻矩形可跨格合并(砖底并墙底成 x11..13 等),
+   存在=某矩形同轴同向同平面且 u/v 覆盖目标范围; 剔除检查取否。
+   轴约定同 quadsIn: 'y' 面 u=x/v=z, 'x' 面 u=y/v=z, 'z' 面 u=x/v=y */
+function c3HasFace(res, p, ax, sg, pl, u0, u1, v0, v1) {
+  return c3AllRects(res, p).some((q) => q.ax === ax && q.sg === sg &&
+      q.pl === pl && q.u0 <= u0 && q.u1 >= u1 && q.v0 <= v0 && q.v1 >= v1);
+}
+function c3Holes(res, p) {
+  const needIds = new Set([83, 84, 89, 90, 91, 92, 97]);
+  const occlFull = new Set([3, 85]);
+  const nonOcc = new Set([18, 24, 40]);
+  const boxes = [];
+  const needBoxes = [];
+  for (let lx = p.border; lx < p.border + 16; lx++) {
+    for (let lz = p.border; lz < p.border + 16; lz++) {
+      for (let y = 0; y <= p.yMax; y++) {
+        const id = p.cells[(y * p.d + lz) * p.w + lx];
+        if (id === 0) continue;
+        const links = id === 97 ? c3Links(p, lx, y, lz) : null;
+        if (needIds.has(id)) {
+          for (const b of c3Parts(id, links)) {
+            const bb = {x0: lx + b[0], y0: y + b[1], z0: lz + b[2],
+              x1: lx + b[3], y1: y + b[4], z1: lz + b[5]};
+            boxes.push(bb);
+            needBoxes.push(bb);
+          }
+        } else if (occlFull.has(id)) {
+          boxes.push({x0: lx, y0: y, z0: lz, x1: lx + 1, y1: y + 1, z1: lz + 1});
+        } else if (!nonOcc.has(id)) {
+          for (const b of c3Parts(id, links)) {
+            boxes.push({x0: lx + b[0], y0: y + b[1], z0: lz + b[2],
+              x1: lx + b[3], y1: y + b[4], z1: lz + b[5]});
+          }
+        }
+      }
+    }
+  }
+  const inBox = (x, y, z) => boxes.some((b) =>
+    x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1);
+  const quads = c3AllRects(res, p);
+  const need = [];
+  for (const b of needBoxes) {
+    const faces = [
+      {ax: 'y', sg: 1, pl: b.y1, u0: b.x0, v0: b.z0, u1: b.x1, v1: b.z1},
+      {ax: 'y', sg: -1, pl: b.y0, u0: b.x0, v0: b.z0, u1: b.x1, v1: b.z1},
+      {ax: 'x', sg: 1, pl: b.x1, u0: b.y0, v0: b.z0, u1: b.y1, v1: b.z1},
+      {ax: 'x', sg: -1, pl: b.x0, u0: b.y0, v0: b.z0, u1: b.y1, v1: b.z1},
+      {ax: 'z', sg: 1, pl: b.z1, u0: b.x0, v0: b.y0, u1: b.x1, v1: b.y1},
+      {ax: 'z', sg: -1, pl: b.z0, u0: b.x0, v0: b.y0, u1: b.x1, v1: b.y1},
+    ];
+    for (const f of faces) {
+      for (let i = 0; i < 16; i++) {
+        for (let j = 0; j < 16; j++) {
+          const cu = f.u0 + (i + 0.5) * (f.u1 - f.u0) / 16;
+          const cv = f.v0 + (j + 0.5) * (f.v1 - f.v0) / 16;
+          const w = f.ax === 'y' ?
+            {x: cu, y: f.pl, z: cv} :
+            (f.ax === 'x' ? {x: f.pl, y: cu, z: cv} : {x: cu, y: cv, z: f.pl});
+          const d = {y: [0, f.sg, 0], x: [f.sg, 0, 0], z: [0, 0, f.sg]}[f.ax];
+          const o = 1 / 32;
+          if (inBox(w.x + d[0] * o, w.y + d[1] * o, w.z + d[2] * o)) continue;
+          need.push({ax: f.ax, sg: f.sg, pl: f.pl, cu: c3Q(cu), cv: c3Q(cv)});
+        }
+      }
+    }
+  }
+  const missing = [];
+  const dup = [];
+  const seen = new Map();
+  for (const q of quads) {
+    for (const pt of need) {
+      if (pt.ax !== q.ax || pt.sg !== q.sg || pt.pl !== q.pl) continue;
+      if (pt.cu < q.u0 || pt.cu > q.u1 || pt.cv < q.v0 || pt.cv > q.v1) continue;
+      const k = c3RectKey(q) + '#' + pt.cu + ',' + pt.cv;
+      seen.set(k, (seen.get(k) || 0) + 1);
+    }
+  }
+  for (const pt of need) {
+    let n = 0;
+    for (const q of quads) {
+      if (pt.ax !== q.ax || pt.sg !== q.sg || pt.pl !== q.pl) continue;
+      if (pt.cu < q.u0 || pt.cu > q.u1 || pt.cv < q.v0 || pt.cv > q.v1) continue;
+      n++;
+    }
+    if (n === 0) missing.push(pt.ax + pt.sg + '@' + pt.pl + ' ' + pt.cu + ',' + pt.cv);
+  }
+  for (const [k, n] of seen) {
+    if (n >= 2) dup.push(k + ' x' + n);
+  }
+  return {missing, dup};
+}
+
+const c3HandGold = JSON.parse(
+    '{"single":{"solid":["x-1|5,8,6,9|8","x1|5,8,6,9|9","y-1|8,8,9,9|5","y1|8,8,9,9|6","z-1|8,5,9,6|8' +
+    '","z1|8,5,9,6|9"],"glass":[],"tnt":[]},"s222":{"solid":["x-1|5,5,6,6|5","x-1|5,6,6,7|5","x-1|6,5' +
+    ',7,6|5","x-1|6,6,7,7|5","x1|5,5,6,6|7","x1|5,6,6,7|7","x1|6,5,7,6|7","x1|6,6,7,7|7","y-1|5,5,6,6' +
+    '|5","y-1|5,6,6,7|5","y-1|6,5,7,6|5","y-1|6,6,7,7|5","y1|5,5,6,6|7","y1|5,6,6,7|7","y1|6,5,7,6|7"' +
+    ',"y1|6,6,7,7|7","z-1|5,5,6,6|5","z-1|5,6,6,7|5","z-1|6,5,7,6|5","z-1|6,6,7,7|5","z1|5,5,6,6|7","' +
+    'z1|5,6,6,7|7","z1|6,5,7,6|7","z1|6,6,7,7|7"],"glass":[],"tnt":[]},"hollow":{"solid":["x-1|5,5,6,' +
+    '6|5","x-1|5,6,6,7|5","x-1|5,7,6,8|5","x-1|5,8,6,9|5","x-1|5,9,6,10|5","x-1|6,5,7,6|5","x-1|6,6,7' +
+    ',7|5","x-1|6,6,7,7|9","x-1|6,7,7,8|5","x-1|6,7,7,8|9","x-1|6,8,7,9|5","x-1|6,8,7,9|9","x-1|6,9,7' +
+    ',10|5","x-1|7,5,8,6|5","x-1|7,6,8,7|5","x-1|7,6,8,7|9","x-1|7,7,8,8|5","x-1|7,7,8,8|9","x-1|7,8,' +
+    '8,9|5","x-1|7,8,8,9|9","x-1|7,9,8,10|5","x-1|8,5,9,6|5","x-1|8,6,9,7|5","x-1|8,7,9,8|5","x-1|8,8' +
+    ',9,9|5","x-1|8,9,9,10|5","x1|5,5,6,6|10","x1|5,6,6,7|10","x1|5,7,6,8|10","x1|5,8,6,9|10","x1|5,9' +
+    ',6,10|10","x1|6,5,7,6|10","x1|6,6,7,7|10","x1|6,6,7,7|6","x1|6,7,7,8|10","x1|6,7,7,8|6","x1|6,8,' +
+    '7,9|10","x1|6,8,7,9|6","x1|6,9,7,10|10","x1|7,5,8,6|10","x1|7,6,8,7|10","x1|7,6,8,7|6","x1|7,7,8' +
+    ',8|10","x1|7,7,8,8|6","x1|7,8,8,9|10","x1|7,8,8,9|6","x1|7,9,8,10|10","x1|8,5,9,6|10","x1|8,6,9,' +
+    '7|10","x1|8,7,9,8|10","x1|8,8,9,9|10","x1|8,9,9,10|10","y-1|5,5,6,6|5","y-1|5,6,6,7|5","y-1|5,7,' +
+    '6,8|5","y-1|5,8,6,9|5","y-1|5,9,6,10|5","y-1|6,5,7,6|5","y-1|6,6,7,7|5","y-1|6,6,7,7|8","y-1|6,7' +
+    ',7,8|5","y-1|6,7,7,8|8","y-1|6,8,7,9|5","y-1|6,8,7,9|8","y-1|6,9,7,10|5","y-1|7,5,8,6|5","y-1|7,' +
+    '6,8,7|5","y-1|7,6,8,7|8","y-1|7,7,8,8|5","y-1|7,7,8,8|8","y-1|7,8,8,9|5","y-1|7,8,8,9|8","y-1|7,' +
+    '9,8,10|5","y-1|8,5,9,6|5","y-1|8,6,9,7|5","y-1|8,6,9,7|8","y-1|8,7,9,8|5","y-1|8,7,9,8|8","y-1|8' +
+    ',8,9,9|5","y-1|8,8,9,9|8","y-1|8,9,9,10|5","y-1|9,5,10,6|5","y-1|9,6,10,7|5","y-1|9,7,10,8|5","y' +
+    '-1|9,8,10,9|5","y-1|9,9,10,10|5","y1|5,5,6,6|9","y1|5,6,6,7|9","y1|5,7,6,8|9","y1|5,8,6,9|9","y1' +
+    '|5,9,6,10|9","y1|6,5,7,6|9","y1|6,6,7,7|6","y1|6,6,7,7|9","y1|6,7,7,8|6","y1|6,7,7,8|9","y1|6,8,' +
+    '7,9|6","y1|6,8,7,9|9","y1|6,9,7,10|9","y1|7,5,8,6|9","y1|7,6,8,7|6","y1|7,6,8,7|9","y1|7,7,8,8|6' +
+    '","y1|7,7,8,8|9","y1|7,8,8,9|6","y1|7,8,8,9|9","y1|7,9,8,10|9","y1|8,5,9,6|9","y1|8,6,9,7|6","y1' +
+    '|8,6,9,7|9","y1|8,7,9,8|6","y1|8,7,9,8|9","y1|8,8,9,9|6","y1|8,8,9,9|9","y1|8,9,9,10|9","y1|9,5,' +
+    '10,6|9","y1|9,6,10,7|9","y1|9,7,10,8|9","y1|9,8,10,9|9","y1|9,9,10,10|9","z-1|5,5,6,6|5","z-1|5,' +
+    '6,6,7|5","z-1|5,7,6,8|5","z-1|5,8,6,9|5","z-1|6,5,7,6|5","z-1|6,6,7,7|5","z-1|6,6,7,7|9","z-1|6,' +
+    '7,7,8|5","z-1|6,7,7,8|9","z-1|6,8,7,9|5","z-1|7,5,8,6|5","z-1|7,6,8,7|5","z-1|7,6,8,7|9","z-1|7,' +
+    '7,8,8|5","z-1|7,7,8,8|9","z-1|7,8,8,9|5","z-1|8,5,9,6|5","z-1|8,6,9,7|5","z-1|8,6,9,7|9","z-1|8,' +
+    '7,9,8|5","z-1|8,7,9,8|9","z-1|8,8,9,9|5","z-1|9,5,10,6|5","z-1|9,6,10,7|5","z-1|9,7,10,8|5","z-1' +
+    '|9,8,10,9|5","z1|5,5,6,6|10","z1|5,6,6,7|10","z1|5,7,6,8|10","z1|5,8,6,9|10","z1|6,5,7,6|10","z1' +
+    '|6,6,7,7|10","z1|6,6,7,7|6","z1|6,7,7,8|10","z1|6,7,7,8|6","z1|6,8,7,9|10","z1|7,5,8,6|10","z1|7' +
+    ',6,8,7|10","z1|7,6,8,7|6","z1|7,7,8,8|10","z1|7,7,8,8|6","z1|7,8,8,9|10","z1|8,5,9,6|10","z1|8,6' +
+    ',9,7|10","z1|8,6,9,7|6","z1|8,7,9,8|10","z1|8,7,9,8|6","z1|8,8,9,9|10","z1|9,5,10,6|10","z1|9,6,' +
+    '10,7|10","z1|9,7,10,8|10","z1|9,8,10,9|10"],"glass":[],"tnt":[]},"steps":{"solid":["x-1|5,5,6,6|' +
+    '5","x-1|6,5,7,6|6","x-1|7,5,8,6|7","x1|5,5,6,6|8","x1|6,5,7,6|8","x1|7,5,8,6|8","y-1|5,5,6,6|5",' +
+    '"y-1|6,5,7,6|5","y-1|7,5,8,6|5","y1|5,5,6,6|6","y1|6,5,7,6|7","y1|7,5,8,6|8","z-1|5,5,6,6|5","z-' +
+    '1|6,5,7,6|5","z-1|6,6,7,7|5","z-1|7,5,8,6|5","z-1|7,6,8,7|5","z-1|7,7,8,8|5","z1|5,5,6,6|6","z1|' +
+    '6,5,7,6|6","z1|6,6,7,7|6","z1|7,5,8,6|6","z1|7,6,8,7|6","z1|7,7,8,8|6"],"glass":[],"tnt":[]},"ch' +
+    'ecker":{"solid":["x-1|5,10,6,11|10","x-1|5,10,6,11|4","x-1|5,10,6,11|6","x-1|5,10,6,11|8","x-1|5' +
+    ',11,6,12|11","x-1|5,11,6,12|5","x-1|5,11,6,12|7","x-1|5,11,6,12|9","x-1|5,4,6,5|10","x-1|5,4,6,5' +
+    '|4","x-1|5,4,6,5|6","x-1|5,4,6,5|8","x-1|5,5,6,6|11","x-1|5,5,6,6|5","x-1|5,5,6,6|7","x-1|5,5,6,' +
+    '6|9","x-1|5,6,6,7|10","x-1|5,6,6,7|4","x-1|5,6,6,7|6","x-1|5,6,6,7|8","x-1|5,7,6,8|11","x-1|5,7,' +
+    '6,8|5","x-1|5,7,6,8|7","x-1|5,7,6,8|9","x-1|5,8,6,9|10","x-1|5,8,6,9|4","x-1|5,8,6,9|6","x-1|5,8' +
+    ',6,9|8","x-1|5,9,6,10|11","x-1|5,9,6,10|5","x-1|5,9,6,10|7","x-1|5,9,6,10|9","x1|5,10,6,11|11","' +
+    'x1|5,10,6,11|5","x1|5,10,6,11|7","x1|5,10,6,11|9","x1|5,11,6,12|10","x1|5,11,6,12|12","x1|5,11,6' +
+    ',12|6","x1|5,11,6,12|8","x1|5,4,6,5|11","x1|5,4,6,5|5","x1|5,4,6,5|7","x1|5,4,6,5|9","x1|5,5,6,6' +
+    '|10","x1|5,5,6,6|12","x1|5,5,6,6|6","x1|5,5,6,6|8","x1|5,6,6,7|11","x1|5,6,6,7|5","x1|5,6,6,7|7"' +
+    ',"x1|5,6,6,7|9","x1|5,7,6,8|10","x1|5,7,6,8|12","x1|5,7,6,8|6","x1|5,7,6,8|8","x1|5,8,6,9|11","x' +
+    '1|5,8,6,9|5","x1|5,8,6,9|7","x1|5,8,6,9|9","x1|5,9,6,10|10","x1|5,9,6,10|12","x1|5,9,6,10|6","x1' +
+    '|5,9,6,10|8","y-1|10,10,11,11|5","y-1|10,4,11,5|5","y-1|10,6,11,7|5","y-1|10,8,11,9|5","y-1|11,1' +
+    '1,12,12|5","y-1|11,5,12,6|5","y-1|11,7,12,8|5","y-1|11,9,12,10|5","y-1|4,10,5,11|5","y-1|4,4,5,5' +
+    '|5","y-1|4,6,5,7|5","y-1|4,8,5,9|5","y-1|5,11,6,12|5","y-1|5,5,6,6|5","y-1|5,7,6,8|5","y-1|5,9,6' +
+    ',10|5","y-1|6,10,7,11|5","y-1|6,4,7,5|5","y-1|6,6,7,7|5","y-1|6,8,7,9|5","y-1|7,11,8,12|5","y-1|' +
+    '7,5,8,6|5","y-1|7,7,8,8|5","y-1|7,9,8,10|5","y-1|8,10,9,11|5","y-1|8,4,9,5|5","y-1|8,6,9,7|5","y' +
+    '-1|8,8,9,9|5","y-1|9,11,10,12|5","y-1|9,5,10,6|5","y-1|9,7,10,8|5","y-1|9,9,10,10|5","y1|10,10,1' +
+    '1,11|6","y1|10,4,11,5|6","y1|10,6,11,7|6","y1|10,8,11,9|6","y1|11,11,12,12|6","y1|11,5,12,6|6","' +
+    'y1|11,7,12,8|6","y1|11,9,12,10|6","y1|4,10,5,11|6","y1|4,4,5,5|6","y1|4,6,5,7|6","y1|4,8,5,9|6",' +
+    '"y1|5,11,6,12|6","y1|5,5,6,6|6","y1|5,7,6,8|6","y1|5,9,6,10|6","y1|6,10,7,11|6","y1|6,4,7,5|6","' +
+    'y1|6,6,7,7|6","y1|6,8,7,9|6","y1|7,11,8,12|6","y1|7,5,8,6|6","y1|7,7,8,8|6","y1|7,9,8,10|6","y1|' +
+    '8,10,9,11|6","y1|8,4,9,5|6","y1|8,6,9,7|6","y1|8,8,9,9|6","y1|9,11,10,12|6","y1|9,5,10,6|6","y1|' +
+    '9,7,10,8|6","y1|9,9,10,10|6","z-1|10,5,11,6|10","z-1|10,5,11,6|4","z-1|10,5,11,6|6","z-1|10,5,11' +
+    ',6|8","z-1|11,5,12,6|11","z-1|11,5,12,6|5","z-1|11,5,12,6|7","z-1|11,5,12,6|9","z-1|4,5,5,6|10",' +
+    '"z-1|4,5,5,6|4","z-1|4,5,5,6|6","z-1|4,5,5,6|8","z-1|5,5,6,6|11","z-1|5,5,6,6|5","z-1|5,5,6,6|7"' +
+    ',"z-1|5,5,6,6|9","z-1|6,5,7,6|10","z-1|6,5,7,6|4","z-1|6,5,7,6|6","z-1|6,5,7,6|8","z-1|7,5,8,6|1' +
+    '1","z-1|7,5,8,6|5","z-1|7,5,8,6|7","z-1|7,5,8,6|9","z-1|8,5,9,6|10","z-1|8,5,9,6|4","z-1|8,5,9,6' +
+    '|6","z-1|8,5,9,6|8","z-1|9,5,10,6|11","z-1|9,5,10,6|5","z-1|9,5,10,6|7","z-1|9,5,10,6|9","z1|10,' +
+    '5,11,6|11","z1|10,5,11,6|5","z1|10,5,11,6|7","z1|10,5,11,6|9","z1|11,5,12,6|10","z1|11,5,12,6|12' +
+    '","z1|11,5,12,6|6","z1|11,5,12,6|8","z1|4,5,5,6|11","z1|4,5,5,6|5","z1|4,5,5,6|7","z1|4,5,5,6|9"' +
+    ',"z1|5,5,6,6|10","z1|5,5,6,6|12","z1|5,5,6,6|6","z1|5,5,6,6|8","z1|6,5,7,6|11","z1|6,5,7,6|5","z' +
+    '1|6,5,7,6|7","z1|6,5,7,6|9","z1|7,5,8,6|10","z1|7,5,8,6|12","z1|7,5,8,6|6","z1|7,5,8,6|8","z1|8,' +
+    '5,9,6|11","z1|8,5,9,6|5","z1|8,5,9,6|7","z1|8,5,9,6|9","z1|9,5,10,6|10","z1|9,5,10,6|12","z1|9,5' +
+    ',10,6|6","z1|9,5,10,6|8"],"glass":[],"tnt":[]},"glasspane":{"solid":["x-1|5,5,6,6|5","x1|5,5,6,6' +
+    '|10","y-1|5,5,6,6|5","y-1|6,5,7,6|5","y-1|7,5,8,6|5","y-1|8,5,9,6|5","y-1|9,5,10,6|5","y1|5,5,6,' +
+    '6|6","y1|6,5,7,6|6","y1|7,5,8,6|6","y1|8,5,9,6|6","y1|9,5,10,6|6","z-1|5,5,6,6|5","z-1|6,5,7,6|5' +
+    '","z-1|7,5,8,6|5","z-1|8,5,9,6|5","z-1|9,5,10,6|5","z1|5,5,6,6|6","z1|6,5,7,6|6","z1|7,5,8,6|6",' +
+    '"z1|8,5,9,6|6","z1|9,5,10,6|6"],"glass":["x-1|6,5,7,6|5","x1|6,5,7,6|10","y1|5,5,6,6|7","y1|6,5,' +
+    '7,6|7","y1|7,5,8,6|7","y1|8,5,9,6|7","y1|9,5,10,6|7","z-1|5,6,6,7|5","z-1|6,6,7,7|5","z-1|7,6,8,' +
+    '7|5","z-1|8,6,9,7|5","z-1|9,6,10,7|5","z1|5,6,6,7|6","z1|6,6,7,7|6","z1|7,6,8,7|6","z1|8,6,9,7|6' +
+    '","z1|9,6,10,7|6"],"tnt":[]}}');
+const c3RandGold = JSON.parse(
+    '{"r0":{"solid":66,"glass":9},"r1":{"solid":48,"glass":21},"r2":{"solid":66,"glass":21},"r3":{"so' +
+    'lid":58,"glass":12},"r4":{"solid":64,"glass":22},"r5":{"solid":66,"glass":20},"r6":{"solid":52,"' +
+    'glass":23},"r7":{"solid":64,"glass":6},"r8":{"solid":54,"glass":23},"r9":{"solid":56,"glass":6},' +
+    '"r10":{"solid":82,"glass":27},"r11":{"solid":80,"glass":12}}');
+
+test('C3-1 现状等价锁(守, 动 mesh-core 之前落): 六手搭场景面集字面金样+十二固定种子随机场景面数金样', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  const scenes = {
+    single: () => {
+      const p = mkPack(1); p.set(8, 5, 8, 3); return p;
+    },
+    s222: () => {
+      const p = mkPack(1);
+      for (const dx of [0, 1]) {
+        for (const dy of [0, 1]) {
+          for (const dz of [0, 1]) {
+            p.set(5 + dx, 5 + dy, 5 + dz, 3);
+          }
+        }
+      }
+      return p;
+    },
+    hollow: () => {
+      const p = mkPack(1);
+      for (let x = 5; x <= 9; x++) {
+        for (let y = 5; y <= 8; y++) {
+          for (let z = 5; z <= 9; z++) {
+            if (x === 5 || x === 9 || y === 5 || y === 8 || z === 5 || z === 9) {
+              p.set(x, y, z, 3);
+            }
+          }
+        }
+      }
+      return p;
+    },
+    steps: () => {
+      const p = mkPack(1);
+      for (let x = 5; x <= 7; x++) p.set(x, 5, 5, 3);
+      for (let x = 6; x <= 7; x++) p.set(x, 6, 5, 3);
+      p.set(7, 7, 5, 3);
+      return p;
+    },
+    checker: () => {
+      const p = mkPack(1);
+      for (let x = 4; x <= 11; x++) {
+        for (let z = 4; z <= 11; z++) {
+          if ((x + z) % 2 === 0) p.set(x, 5, z, 3);
+        }
+      }
+      return p;
+    },
+    glasspane: () => {
+      const p = mkPack(1);
+      for (let x = 5; x <= 9; x++) p.set(x, 5, 5, 3);
+      for (let x = 5; x <= 9; x++) p.set(x, 6, 5, 18);
+      return p;
+    },
+  };
+  for (const [name, fn] of Object.entries(scenes)) {
+    const p = fn();
+    const r = m.MeshCore.meshChunk(p, OPT);
+    const got = {
+      solid: c3Rects(r.solid, p).map(c3RectKey).sort(),
+      glass: c3Rects(r.glass, p).map(c3RectKey).sort(),
+      tnt: c3Rects(r.tnt, p).map(c3RectKey).sort(),
+    };
+    if (JSON.stringify(got) !== JSON.stringify(c3HandGold[name])) {
+      bad.push(name + ' 面集漂移(got ' + JSON.stringify(got).length + 'B want ' +
+          JSON.stringify(c3HandGold[name]).length + 'B)');
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const rnd = (function(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    })(1000 + i * 7919);
+    const p = mkPack(1);
+    for (let x = 6; x <= 9; x++) {
+      for (let y = 6; y <= 9; y++) {
+        for (let z = 6; z <= 9; z++) {
+          const v = rnd();
+          if (v < 0.22) p.set(x, y, z, 3);
+          else if (v < 0.30) p.set(x, y, z, 18);
+        }
+      }
+    }
+    const r = m.MeshCore.meshChunk(p, OPT);
+    const want = c3RandGold['r' + i];
+    if (c3Rects(r.solid, p).length !== want.solid ||
+        c3Rects(r.glass, p).length !== want.glass) {
+      bad.push('r' + i + ' 面数漂移 got ' + c3Rects(r.solid, p).length + '/' +
+          c3Rects(r.glass, p).length + ' want ' + want.solid + '/' + want.glass);
+    }
+  }
+  assert.deepStrictEqual(bad, [], '现状等价锁破(金样一经落定不得改): ' + bad.join('; '));
+});
+
+test('C3-2 黑面=0 重面=0(红, 432 邻居对: 8 形状×9 邻×6 向): 漏面像素零且同侧重面零——现码 308 场景漏面', () => {
+  const m = loadMeshCore();
+  const shapes = [83, 84, 89, 90, 91, 92, 97, 'line'];
+  const neighbors = [3, 18, 24, 40, 83, 84, 90, 85, 97];
+  const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const fail = [];
+  for (const sh of shapes) {
+    for (const nb of neighbors) {
+      for (const [dx, dy, dz] of dirs) {
+        const p = mkPack(1);
+        p.set(8, 5, 8, sh === 'line' ? 97 : sh);
+        if (sh === 'line') p.set(7, 5, 8, 97);
+        const tx = 8 + dx; const ty = 5 + dy; const tz = 8 + dz;
+        if (!(sh === 'line' && tx === 7 && ty === 5 && tz === 8)) {
+          p.set(tx, ty, tz, nb);
+        }
+        const res = m.MeshCore.meshChunk(p, OPT);
+        const h = c3Holes(res, p);
+        if (h.missing.length > 0 || h.dup.length > 0) {
+          fail.push(sh + '/' + nb + '/d' + dx + dy + dz + ' 漏' + h.missing.length +
+              ' 重' + h.dup.length + (h.missing[0] ? ' 首漏=' + h.missing[0] : ''));
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(fail, [], '黑面/重面违例(红因: 现码细件当整块剔面): ' +
+      fail.length + ' 场景违例; ' + fail.slice(0, 6).join(' | '));
+});
+
+test('C3-3 逐件面集 R1 口径(红, 断言到矩形): 下半砖贴地 5/悬空 6; 上半砖 6; 楼梯四向悬空各 10' +
+    '(上部件底面不绘, 下部件顶面整张); 叠整块贴地 5; 檐板直段 3 角格 4 窗台 5; 相邻半砖贴合侧面不在面集', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  const quadsIn = (res, p, cell) => c3AllRects(res, p).filter((q) => {
+    const x0 = cell[0]; const x1 = cell[1]; const z0 = cell[2]; const z1 = cell[3];
+    const y0 = cell[4]; const y1 = cell[5];
+    if (q.ax === 'y') {
+      return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= y0 && q.pl <= y1;
+    }
+    if (q.ax === 'x') {
+      return q.u0 >= y0 && q.u1 <= y1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= x0 && q.pl <= x1;
+    }
+    return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= y0 && q.v1 <= y1 &&
+        q.pl >= z0 && q.pl <= z1;
+  });
+  /* 下半砖贴地: 底被地面剔 → 5 面(顶 y+0.5 全幅+四侧高 0.5); y5 平面恰 1(地面顶, 半砖底剔) */
+  let p = mkPack(1);
+  p.set(8, 4, 8, 3);
+  p.set(8, 5, 8, 83);
+  let res = m.MeshCore.meshChunk(p, OPT);
+  let qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
+  if (qs.length !== 6) bad.push('下半砖贴地(含地面顶) 得 ' + qs.length + ' 面(want 6=5+地面顶)');
+  if (qs.filter((q) => q.ax === 'y' && q.pl === 5).length !== 1) {
+    bad.push('贴地 y5 平面恰 1(地面顶; 半砖底应剔), 得 ' +
+        qs.filter((q) => q.ax === 'y' && q.pl === 5).length);
+  }
+  if (!qs.some((q) => q.ax === 'y' && q.sg === 1 && q.pl === 5.5 && q.u0 === 8 && q.u1 === 9)) {
+    bad.push('下半砖贴地缺顶面 y5.5 全幅');
+  }
+  /* 下半砖悬空: 6 面 */
+  p = mkPack(1);
+  p.set(8, 5, 8, 83);
+  res = m.MeshCore.meshChunk(p, OPT);
+  qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
+  if (qs.length !== 6) bad.push('下半砖悬空 得 ' + qs.length + ' 面(want 6)');
+  /* 上半砖悬空: 6 面 */
+  p = mkPack(1);
+  p.set(8, 5, 8, 84);
+  res = m.MeshCore.meshChunk(p, OPT);
+  qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
+  if (qs.length !== 6) bad.push('上半砖悬空 得 ' + qs.length + ' 面(want 6)');
+  /* 楼梯四向悬空各 10; 东向: 上部件底面不绘, 下部件顶面整张画 */
+  for (const id of [89, 90, 91, 92]) {
+    p = mkPack(1);
+    p.set(8, 5, 8, id);
+    res = m.MeshCore.meshChunk(p, OPT);
+    qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
+    if (qs.length !== 10) bad.push('楼梯 ' + id + ' 悬空 得 ' + qs.length + ' 面(want 10)');
+    if (qs.some((q) => q.ax === 'y' && q.sg === -1 && q.pl === 5.5)) {
+      bad.push('楼梯 ' + id + ' 上部件底面被绘(应不绘)');
+    }
+    if (id === 90) {
+      if (!qs.some((q) => q.ax === 'y' && q.sg === 1 && q.pl === 5.5 &&
+          q.u0 === 8 && q.u1 === 9 && q.v0 === 8 && q.v1 === 9)) {
+        bad.push('楼梯 90 下部件顶面应整张(8..9×8..9@y5.5)');
+      }
+    }
+  }
+  /* 叠整块贴地: 立方体路径 5 面 */
+  p = mkPack(1);
+  p.set(8, 4, 8, 3);
+  p.set(8, 5, 8, 85);
+  res = m.MeshCore.meshChunk(p, OPT);
+  qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
+  if (qs.length !== 5) bad.push('叠整块贴地 得 ' + qs.length + ' 面(want 5)');
+  /* 檐板直段: 中段砖顶/底/南在(覆盖式: 底可并墙底跨格), 东西/北被剔(砖脸范围无矩形) */
+  p = mkPack(1);
+  for (const x of [12, 13, 14]) {
+    p.set(x, 11, 6, 83);
+    p.set(x, 11, 5, 3);
+  }
+  res = m.MeshCore.meshChunk(p, OPT);
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 13, 14, 6, 7)) bad.push('檐板直段缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 13, 14, 6, 7)) bad.push('檐板直段缺底面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 13, 14, 11, 11.5)) bad.push('檐板直段缺南面');
+  if (c3HasFace(res, p, 'x', -1, 13, 11, 11.5, 6, 7) ||
+      c3HasFace(res, p, 'x', 1, 14, 11, 11.5, 6, 7)) {
+    bad.push('檐板直段东西面应被邻砖剔');
+  }
+  if (c3HasFace(res, p, 'z', -1, 6, 13, 14, 11, 11.5)) {
+    bad.push('檐板直段北面(砖脸矩形)应被墙剔');
+  }
+  /* 角格: 北+西被墙剔 → 顶/底/南/东在, 砖脸北/西不在 */
+  p = mkPack(1);
+  p.set(12, 11, 6, 83);
+  p.set(12, 11, 5, 3);
+  p.set(11, 11, 6, 3);
+  res = m.MeshCore.meshChunk(p, OPT);
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 12, 13, 6, 7)) bad.push('角格缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 12, 13, 6, 7)) bad.push('角格缺底面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 12, 13, 11, 11.5)) bad.push('角格缺南面');
+  if (!c3HasFace(res, p, 'x', 1, 13, 11, 11.5, 6, 7)) bad.push('角格缺东面');
+  if (c3HasFace(res, p, 'z', -1, 6, 12, 13, 11, 11.5)) bad.push('角格北面应被墙剔');
+  if (c3HasFace(res, p, 'x', -1, 12, 11, 11.5, 6, 7)) bad.push('角格西面应被墙剔');
+  /* 窗台 5: 西面贴墙不绘 → 顶/底/北/南/东在 */
+  p = mkPack(1);
+  p.set(12, 11, 6, 83);
+  p.set(11, 11, 6, 3);
+  res = m.MeshCore.meshChunk(p, OPT);
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 12, 13, 6, 7)) bad.push('窗台缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 12, 13, 6, 7)) bad.push('窗台缺底面');
+  if (!c3HasFace(res, p, 'z', -1, 6, 12, 13, 11, 11.5)) bad.push('窗台缺北面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 12, 13, 11, 11.5)) bad.push('窗台缺南面');
+  if (!c3HasFace(res, p, 'x', 1, 13, 11, 11.5, 6, 7)) bad.push('窗台缺东面');
+  if (c3HasFace(res, p, 'x', -1, 12, 11, 11.5, 6, 7)) {
+    bad.push('窗台西面贴墙被绘(应不绘)');
+  }
+  /* 两块相邻下半砖悬空: 贴合侧面不在面集 */
+  p = mkPack(1);
+  p.set(12, 11, 8, 83);
+  p.set(13, 11, 8, 83);
+  res = m.MeshCore.meshChunk(p, OPT);
+  if (c3AllRects(res, p).some((q) => q.ax === 'x' && q.pl === 13)) {
+    bad.push('相邻半砖贴合侧面 x13 被绘(应不在面集)');
+  }
+  assert.deepStrictEqual(bad, [], '逐件面集违例(红因: 现码细件画成整块): ' +
+      bad.join('; '));
+});
+
+test('C3-4 栅栏连接现算(红): 孤柱 5; 端头 13 直线 21 拐角 21 丁字 29 十字 37(每连接 8 面: 两道档各 4, ' +
+    '内端在柱里外端贴邻件都不绘); 玻璃板/门/花草/半砖/楼梯邻不连(DB-V5)。计数=差分: 含柱场景减纯地场景(消地面顶/邻格脸污染)', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  /* build(p, withFence): 地面恒铺; 柱与邻格仅 withFence 时落 */
+  const c3Diff = (build, x0, x1, z0, z1, y0, y1) => {
+    const pa = mkPack(1);
+    build(pa, true);
+    const ra = m.MeshCore.meshChunk(pa, OPT);
+    const pb = mkPack(1);
+    build(pb, false);
+    const rb = m.MeshCore.meshChunk(pb, OPT);
+    return c3CellQuads(ra, pa, x0, x1, z0, z1, y0, y1).length -
+        c3CellQuads(rb, pb, x0, x1, z0, z1, y0, y1).length;
+  };
+  const ground = (p, x, y, z) => {
+    p.set(x, y, z, 3);
+  };
+  /* 孤柱 5 */
+  let n = c3Diff((p, withFence) => {
+    ground(p, 8, 4, 8);
+    if (withFence) p.set(8, 5, 8, 97);
+  }, 8, 9, 8, 9, 5, 6);
+  if (n !== 5) bad.push('孤柱 得 ' + n + ' 面(want 5)');
+  /* 端头: 两柱一线, 每柱 1 连接 → 13 */
+  for (const x of [8, 9]) {
+    n = c3Diff((p, withFence) => {
+      ground(p, 8, 4, 8);
+      ground(p, 9, 4, 8);
+      if (withFence) {
+        p.set(8, 5, 8, 97);
+        p.set(9, 5, 8, 97);
+      }
+    }, x, x + 1, 8, 9, 5, 6);
+    if (n !== 13) bad.push('端头 x' + x + ' 得 ' + n + ' 面(want 13)');
+  }
+  /* 直线: 三柱, 中柱 21 */
+  n = c3Diff((p, withFence) => {
+    for (const x of [8, 9, 10]) ground(p, x, 4, 8);
+    if (withFence) for (const x of [8, 9, 10]) p.set(x, 5, 8, 97);
+  }, 9, 10, 8, 9, 5, 6);
+  if (n !== 21) bad.push('直线中柱 得 ' + n + ' 面(want 21)');
+  /* 拐角: L 三柱, 角柱 21 */
+  n = c3Diff((p, withFence) => {
+    ground(p, 8, 4, 9);
+    ground(p, 8, 4, 8);
+    ground(p, 9, 4, 8);
+    if (withFence) {
+      p.set(8, 5, 9, 97);
+      p.set(8, 5, 8, 97);
+      p.set(9, 5, 8, 97);
+    }
+  }, 8, 9, 8, 9, 5, 6);
+  if (n !== 21) bad.push('拐角柱 得 ' + n + ' 面(want 21)');
+  /* 丁字: 29 */
+  n = c3Diff((p, withFence) => {
+    ground(p, 9, 4, 8);
+    ground(p, 8, 4, 8);
+    ground(p, 10, 4, 8);
+    ground(p, 9, 4, 9);
+    if (withFence) {
+      p.set(9, 5, 8, 97);
+      p.set(8, 5, 8, 97);
+      p.set(10, 5, 8, 97);
+      p.set(9, 5, 9, 97);
+    }
+  }, 9, 10, 8, 9, 5, 6);
+  if (n !== 29) bad.push('丁字柱 得 ' + n + ' 面(want 29)');
+  /* 十字: 37 */
+  n = c3Diff((p, withFence) => {
+    ground(p, 9, 4, 8);
+    ground(p, 8, 4, 8);
+    ground(p, 10, 4, 8);
+    ground(p, 9, 4, 9);
+    ground(p, 9, 4, 7);
+    if (withFence) {
+      p.set(9, 5, 8, 97);
+      p.set(8, 5, 8, 97);
+      p.set(10, 5, 8, 97);
+      p.set(9, 5, 9, 97);
+      p.set(9, 5, 7, 97);
+    }
+  }, 9, 10, 8, 9, 5, 6);
+  if (n !== 37) bad.push('十字柱 得 ' + n + ' 面(want 37)');
+  /* 不连: 水平邻=玻璃板/门/花草/半砖/楼梯 → 无横档, 仍 5 面(邻格两侧恒铺对消) */
+  for (const nb of [18, 64, 40, 83, 90]) {
+    n = c3Diff((p, withFence) => {
+      ground(p, 8, 4, 8);
+      ground(p, 9, 4, 8);
+      p.set(9, 5, 8, nb);
+      if (withFence) p.set(8, 5, 8, 97);
+    }, 8, 9, 8, 9, 5, 6);
+    if (n !== 5) bad.push('邻 ' + nb + ' 时柱面数 ' + n + '(want 5 不连)');
+  }
+  assert.deepStrictEqual(bad, [], '栅栏连接违例(红因: 现码无连接现算/画整块): ' +
+      bad.join('; '));
+});
+
+/* C3-5/6/7/8 装具: atlas 注入(1×1 tile 0 → uv 即像素窗/16)与窗提取 */
+const c3Atlas = {cols: 1, rows: 1, tiles: {83: 0, 84: 0, 89: 0, 90: 0, 91: 0, 92: 0, 97: 0, 3: 0}};
+function c3AtlasFaces(r, p) {/* atlas 四边形 → 盒面矩形+像素窗(wx,wy,ww,wh; canvas y 自顶) */
+  const out = [];
+  if (!r.atlas) return out;
+  const P = r.atlas.positions; const N = r.atlas.normals; const I = r.atlas.indices;
+  const U = r.atlas.uvs;
+  for (let q = 0; q < I.length; q += 6) {
+    const i0 = I[q];
+    const nx = N[i0 * 3]; const ny = N[i0 * 3 + 1]; const nz = N[i0 * 3 + 2];
+    const xs = []; const ys = []; const zs = []; const us = []; const vs = [];
+    for (const i of [I[q], I[q + 1], I[q + 2], I[q + 5]]) {
+      xs.push(P[i * 3] - p.bx); ys.push(P[i * 3 + 1]); zs.push(P[i * 3 + 2] - p.bz);
+      us.push(U[i * 2]); vs.push(U[i * 2 + 1]);
+    }
+    const q1 = (v) => Math.round(v * 10000) / 10000;
+    const umin = Math.min(...us); const umax = Math.max(...us);
+    const vmin = Math.min(...vs); const vmax = Math.max(...vs);
+    const win = {wx: q1(umin * 16), wy: q1(16 - vmax * 16),
+      ww: q1((umax - umin) * 16), wh: q1((vmax - vmin) * 16)};
+    if (ny !== 0) {
+      out.push({ax: 'y', sg: ny, pl: q1(ys[0]),
+        u0: q1(Math.min(...xs)), v0: q1(Math.min(...zs)),
+        u1: q1(Math.max(...xs)), v1: q1(Math.max(...zs)), win});
+    } else if (nx !== 0) {
+      out.push({ax: 'x', sg: nx, pl: q1(xs[0]),
+        u0: q1(Math.min(...ys)), v0: q1(Math.min(...zs)),
+        u1: q1(Math.max(...ys)), v1: q1(Math.max(...zs)), win});
+    } else {
+      out.push({ax: 'z', sg: nz, pl: q1(zs[0]),
+        u0: q1(Math.min(...xs)), v0: q1(Math.min(...ys)),
+        u1: q1(Math.max(...xs)), v1: q1(Math.max(...ys)), win});
+    }
+  }
+  return out;
+}
+const c3WinEq = (w, arr) => w && w.wx === arr[0] && w.wy === arr[1] &&
+    w.ww === arr[2] && w.wh === arr[3];
+const c3Find = (list, pred) => {
+  for (const q of list) if (pred(q)) return q;
+  return null;
+};
+
+test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,8,16,8]顶底全幅; 上半砖四侧[0,0,16,8]; ' +
+    '楼梯 90 下部件侧[0,8,16,8]下顶[0,0,16,16]上顶[8,0,8,16](通则勘误行)踏口立面与外侧面[0,0,16,8]' +
+    '长侧北[0,0,8,8]南[8,0,8,8]上底不绘; 栅栏柱顶底[6,6,4,4]柱侧[6,0,4,16]', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  const opt = {hashRand: HR_HALF, tntTiles: 4, atlas: c3Atlas};
+  /* 下半砖悬空: 四侧 [0,8,16,8], 顶/底 全幅 [0,0,16,16] */
+  let p = mkPack(1);
+  p.set(8, 5, 8, 83);
+  let fs = c3AtlasFaces(m.MeshCore.meshChunk(p, opt), p);
+  if (fs.length === 0) bad.push('下半砖未入图集通道(红: 现码走实心)');
+  for (const [ax, sg, pl, win] of [
+    ['x', -1, 8, [0, 8, 16, 8]], ['x', 1, 9, [0, 8, 16, 8]],
+    ['z', -1, 8, [0, 8, 16, 8]], ['z', 1, 9, [0, 8, 16, 8]],
+    ['y', 1, 5.5, [0, 0, 16, 16]], ['y', -1, 5, [0, 0, 16, 16]],
+  ]) {
+    if (!c3WinEq(c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl) ?
+        c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl).win : null, win)) {
+      const fq = c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl);
+      bad.push('下半砖 ' + ax + sg + '@' + pl + ' 窗 ' +
+          JSON.stringify(fq ? fq.win : null) + '(want ' + JSON.stringify(win) + ')');
+    }
+  }
+  /* 上半砖悬空: 四侧 [0,0,16,8], 顶/底全幅 */
+  p = mkPack(1);
+  p.set(8, 5, 8, 84);
+  fs = c3AtlasFaces(m.MeshCore.meshChunk(p, opt), p);
+  for (const [ax, sg, pl, win] of [
+    ['x', -1, 8, [0, 0, 16, 8]], ['x', 1, 9, [0, 0, 16, 8]], ['y', 1, 6, [0, 0, 16, 16]],
+  ]) {
+    const q = c3Find(fs, (qq) => qq.ax === ax && qq.sg === sg && qq.pl === pl);
+    const qw = q ? q.win : null;
+    if (!c3WinEq(qw, win)) {
+      bad.push('上半砖 ' + ax + sg + '@' + pl + (q ? ' 窗 ' + JSON.stringify(qw) :
+          ' 未找到') + '(want ' + JSON.stringify(win) + ')');
+    }
+  }
+  /* 楼梯 90 悬空: 八窗一行 */
+  p = mkPack(1);
+  p.set(8, 5, 8, 90);
+  fs = c3AtlasFaces(m.MeshCore.meshChunk(p, opt), p);
+  for (const [tag, pred, win] of [
+    ['下部件西面', (q) => q.ax === 'x' && q.sg === -1 && q.pl === 8, [0, 8, 16, 8]],
+    ['下部件顶整张', (q) => q.ax === 'y' && q.sg === 1 && q.pl === 5.5, [0, 0, 16, 16]],
+    ['上部件顶', (q) => q.ax === 'y' && q.sg === 1 && q.pl === 6, [8, 0, 8, 16]],
+    ['踏口立面', (q) => q.ax === 'x' && q.sg === -1 && q.pl === 8.5, [0, 0, 16, 8]],
+    ['外侧面', (q) => q.ax === 'x' && q.sg === 1 && q.pl === 9 &&
+        q.u0 === 5.5, [0, 0, 16, 8]],
+    ['长侧北', (q) => q.ax === 'z' && q.sg === -1 && q.pl === 8 &&
+        q.u0 === 8.5, [0, 0, 8, 8]],
+    ['长侧南', (q) => q.ax === 'z' && q.sg === 1 && q.pl === 9 &&
+        q.u0 === 8.5, [8, 0, 8, 8]],
+  ]) {
+    if (!c3WinEq(c3Find(fs, pred) ? c3Find(fs, pred).win : null, win)) {
+      bad.push('楼梯90 ' + tag + ' 窗错(want ' + JSON.stringify(win) + ')');
+    }
+  }
+  if (c3Find(fs, (q) => q.ax === 'y' && q.sg === -1 && q.pl === 5.5)) {
+    bad.push('楼梯90 上部件底面被绘(应不绘)');
+  }
+  /* 栅栏孤柱悬空: 柱顶/底 [6,6,4,4], 柱四侧 [6,0,4,16] */
+  p = mkPack(1);
+  p.set(8, 5, 8, 97);
+  fs = c3AtlasFaces(m.MeshCore.meshChunk(p, opt), p);
+  for (const [tag, pred, win] of [
+    ['柱顶', (q) => q.ax === 'y' && q.sg === 1 && q.pl === 6, [6, 6, 4, 4]],
+    ['柱底', (q) => q.ax === 'y' && q.sg === -1 && q.pl === 5, [6, 6, 4, 4]],
+    ['柱西', (q) => q.ax === 'x' && q.sg === -1 && q.pl === 8.375, [6, 0, 4, 16]],
+    ['柱东', (q) => q.ax === 'x' && q.sg === 1 && q.pl === 8.625, [6, 0, 4, 16]],
+    ['柱北', (q) => q.ax === 'z' && q.sg === -1 && q.pl === 8.375, [6, 0, 4, 16]],
+    ['柱南', (q) => q.ax === 'z' && q.sg === 1 && q.pl === 8.625, [6, 0, 4, 16]],
+  ]) {
+    if (!c3WinEq(c3Find(fs, pred) ? c3Find(fs, pred).win : null, win)) {
+      bad.push('栅栏 ' + tag + ' 窗错(want ' + JSON.stringify(win) + ')');
+    }
+  }
+  assert.deepStrictEqual(bad, [], 'UV-D 像素窗违例(红因: 现码细件走整块全幅 UV): ' +
+      bad.join('; '));
+});
+
+test('C3-6 取光(红): 格内面取自身格——半砖顶面(y+0.5)顶点光=自身格 sky/block; 格边界面照旧取面朝向邻格(守)', () => {
+  const m = loadMeshCore();
+  const p = mkPackL(1);
+  p.set(8, 5, 8, 83);
+  p.set(10, 5, 8, 3);
+  p.setL(8, 5, 8, 9, 2); /* 细件自身格 */
+  p.setL(8, 6, 8, 5, 7); /* 细件上方格(现码误取) */
+  p.setL(10, 5, 8, 11, 1); /* 整块自身格 */
+  p.setL(10, 6, 8, 13, 4); /* 整块上方格(边界面正取) */
+  const r = m.MeshCore.meshChunk(p, {hashRand: HR_HALF, tntTiles: 4});
+  const bad = [];
+  const findTop = (rects, plane, x0) => {
+    for (const q of rects) {
+      if (q.ax === 'y' && q.sg === 1 && q.pl === plane && q.u0 === x0) return q;
+    }
+    return null;
+  };
+  /* 半砖顶面(格内面 y5.5): 顶点光=自身格(9/15, 2/15); 现码取上方格(5/15, 7/15)=红 */
+  const slabRects = c3Rects(r.solid, p);
+  const st = findTop(slabRects, 5.5, 8);
+  if (!st) {
+    bad.push('半砖顶面矩形未找到');
+  } else {
+    const i0 = st.i0;
+    for (const arr of [[r.solid.sky, 9], [r.solid.block, 2]]) {
+      const [chArr, want] = arr;
+      for (let k = 0; k < 4; k++) {
+        if (Math.abs(chArr[i0 + k] - want / 15) > 1e-9) {
+          bad.push('半砖顶面顶点光 ' + (want === 9 ? 'sky' : 'block') + ' 得 ' +
+              chArr[i0 + k] + '(want ' + want / 15 + ' 自身格; 现码取上方格)');
+          break;
+        }
+      }
+    }
+  }
+  /* 整块顶面(格边界面 y6): 照旧取上方格(13/15, 4/15) 守 */
+  const cubeRects = c3Rects(r.solid, p);
+  const ct = findTop(cubeRects, 6, 10);
+  if (!ct) {
+    bad.push('整块顶面矩形未找到');
+  } else {
+    const i0 = ct.i0;
+    if (Math.abs(r.solid.sky[i0] - 13 / 15) > 1e-9) {
+      bad.push('整块顶面 sky 守破: ' + r.solid.sky[i0] + '(want ' + 13 / 15 + ')');
+    }
+  }
+  assert.deepStrictEqual(bad, [], '取光违例(红因: 现码细件面取上方格): ' + bad.join('; '));
+});
+
+test('C3-7 玻璃与流体面挨着细件(红): 玻璃面挨下半砖不被剔; 水侧面挨细件格照画', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  let p = mkPack(1);
+  p.set(8, 5, 8, 18);
+  p.set(9, 5, 8, 83);
+  let r = m.MeshCore.meshChunk(p, OPT);
+  if (!c3Rects(r.glass, p).some((q) => q.ax === 'x' && q.sg === 1 && q.pl === 9)) {
+    bad.push('玻璃 +x 面挨半砖被剔(应保留)');
+  }
+  p = mkPack(1);
+  p.set(8, 5, 8, 24);
+  p.set(9, 5, 8, 83);
+  r = m.MeshCore.meshChunk(p, OPT);
+  if (!c3Rects(r.glass, p).some((q) => q.ax === 'x' && q.sg === 1 && q.pl === 9)) {
+    bad.push('水侧面挨细件格被剔(应照画)');
+  }
+  assert.deepStrictEqual(bad, [], '玻璃/流体细件邻接违例(红因: 现码细件当实心邻格): ' +
+      bad.join('; '));
+});
+
+test('C3-8 合批(红): 细件进图集通道其余三通道零增量; 无 atlas 注入回落实心立方通道(门既有降级口径)', () => {
+  const m = loadMeshCore();
+  const bad = [];
+  const p = mkPack(1);
+  p.set(8, 5, 8, 3);
+  p.set(12, 5, 8, 83);
+  let r = m.MeshCore.meshChunk(p, {hashRand: HR_HALF, tntTiles: 4, atlas: c3Atlas});
+  if (c3Rects(r.solid, p).length !== 6) {
+    bad.push('S 通道应恰石头 6 面, 得 ' + c3Rects(r.solid, p).length);
+  }
+  if (c3Rects(r.atlas, p).length !== 6) {
+    bad.push('A 通道应恰悬空半砖 6 面, 得 ' + c3Rects(r.atlas, p).length);
+  }
+  if (r.glass !== null || r.tnt !== null) bad.push('G/T 应空');
+  r = m.MeshCore.meshChunk(p, {hashRand: HR_HALF, tntTiles: 4});
+  if (c3Rects(r.solid, p).length !== 12) {
+    bad.push('无 atlas 回落应整块 12 面, 得 ' + c3Rects(r.solid, p).length);
+  }
+  assert.deepStrictEqual(bad, [], '合批违例(红因: 现码细件无图集通道): ' + bad.join('; '));
 });

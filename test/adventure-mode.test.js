@@ -33,8 +33,9 @@ globalThis.document = {
 /* ---------- 真引擎件: config + voxel + scene-kit + 四纯核心/库, 共享一个 vm 词法环境 ---------- */
 const ROOT = path.join(__dirname, '..'); /* 诊断镜像: .scratch/glider 下放, 多退一级到仓库根 */
 /* groundTop 桩: drops 壳段 restY 用(world.js 太重不装) */
-const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/cascade-core.js', 'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
   'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
@@ -474,6 +475,10 @@ ModeKit.spawn = (x, y, z, o) => {
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore);
+/* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构: world-journal-core
+   之后、壳之前): 壳层 advWorldSlot schema encode/decode 调用期消费 SaveMigration
+   ——铺容器名(壳要消费的裸名是容器, mkWorldJournal 先例同辙) */
+globalThis.SaveMigration = require('../js/save-migration-core.js');
 /* 冒险地图核心(T4, index.html 加载序同构: adventure-core → maps-core → 壳):
     壳层 advSetMap/init 经全局名消费 ADV_MAPS/advMapArrive */
 Object.assign(globalThis, require('../js/adventure-maps-core.js'));
@@ -857,7 +862,8 @@ test('探险模式: 世界存档往返 — 场景确定性重建 + 玩家 edits 
   A.advJournal.mark('91,24,91', 0);
   AdventureMode.cleanup();
   const saved = JSON.parse(mem.get('adventure_world_save'));
-  assert.ok(saved._v === 2, '存档带版本号(v2 门号段迁移, 2026-10-28)');
+  assert.ok(saved._v === 3, '存档带版本号(v3 布局记录代标, ADR 0026)');
+  assert.deepStrictEqual(saved.layout, {w: 160, d: 160}, '存档带布局记录(160 产线档自记尺寸档)');
   const flat = (saved.edits.home || []).map((e)=>e[0]);
   assert.ok(flat.includes('90,24,90') && flat.includes('91,24,91'), '改动落盘(edits 只存差异)');
   freshInit();
@@ -5302,6 +5308,27 @@ test('T7 转正 文案: advMineHardText 分向命中非空+两两不同, 普通�
   AdventureMode.cleanup();
 });
 
+test('W1-02 话术逐值锁(160²): advMineHardText 四向屏障文案逐字节不变(R8 文案骨架不动; 分向判据改派生后此锁兜底)', () => {
+  mem.clear();
+  freshInit();
+  const topY = (x, z) => AdventureCore.ADV_GROUND + AdventureCore.advHeightAt(x, z);
+  let nCol = null;
+  for (let x = 0; x < 40 && !nCol; x++) {
+    for (let z = 0; z < 24 && !nCol; z++) {
+      if (AdventureCore.advEdgeNorthMountainH(x, z) >= 2) nCol = [x, topY(x, z), z];
+    }
+  }
+  assert.strictEqual(A.advMineHardText(api.B_SNOW, nCol[0], nCol[1], nCol[2]),
+      '这堆雪冻得硬邦邦的，挖不动——先去把任务做完，它自己会让开的！', '北向文案逐值');
+  assert.strictEqual(A.advMineHardText(api.B_SANDSTONE, 80, topY(80, 145), 145),
+      '沙丘晒得硬邦邦的，挖不动——先去把任务做完，等风停了它就让路！', '南向文案逐值');
+  assert.strictEqual(A.advMineHardText(api.B_WATER, 15, topY(15, 80), 80),
+      '这片雾塘又深又沉，挖不动——先去把任务做完，沼泽会一直等你！', '西向文案逐值');
+  assert.strictEqual(A.advMineHardText(5, 157, topY(157, 81) + 1, 81),
+      '栅栏和牌子不能拆哦～从小路走过去就是小镇啦！', '东向文案逐值(T-SEAM-02 视觉 spec §B.4 定稿)');
+  AdventureMode.cleanup();
+});
+
 test('T7 转正 P5: 静止玩家 120 帧 — setSkyBase 调用 ≤2(首帧写一次), 腹地旁路+量化键 memo 生效', () => {
   mem.clear();
   freshInit();
@@ -5803,9 +5830,11 @@ test('T-SEAM-03 east 锚所落格可站立(建场探针, 三向现锚同款): �
   const a = advMapArriveAt(g);
   assert.ok(a.x >= 154 && a.x <= 155 && a.z >= 74.5 && a.z <= 75.5,
       '探针目标=east 锚落点(非南锚兜底): ' + a.x + ',' + a.z);
-  /* 玩家脚箱半宽 hx=hz=0.2 → 覆盖格 {floor(x±0.2)}×{floor(z±0.2)} */
-  const xs = [...new Set([Math.floor(a.x - 0.2), Math.floor(a.x + 0.2)])];
-  const zs = [...new Set([Math.floor(a.z - 0.2), Math.floor(a.z + 0.2)])];
+  /* 落点脚箱覆盖格探针: 窗=PLAYER 现值(hx/hz 引 js/config.js 的 PLAYER 表,
+     world-tuning 补丁改引表: 玩家对齐后半宽 0.3, 旧字面量 ±0.2 比真实足印窄)→
+     覆盖格 {floor(x−hx)}×{floor(z−hz)} .. {floor(x+hx)}×{floor(z+hz)} */
+  const xs = [...new Set([Math.floor(a.x - PLAYER.hx), Math.floor(a.x + PLAYER.hx)])];
+  const zs = [...new Set([Math.floor(a.z - PLAYER.hz), Math.floor(a.z + PLAYER.hz)])];
   for (const bx of xs) {
     for (const bz of zs) {
       const top = getBlock(bx, 24, bz);
@@ -7724,7 +7753,8 @@ let idleFnsPresent = false;
 function bridgeIdleFns() {
   if (idleBridged) return;
   idleBridged = true;
-  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['js/town-ui-core.js', 'js/town-npc.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, {filename: f});
   }

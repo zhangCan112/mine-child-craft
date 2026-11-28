@@ -1335,6 +1335,24 @@ test('自定义 onVoidFall 优先 (模式自定义坠落语义)', () => {
   assert.ok(fell);
 });
 
+/* T-W13 接线: 出生/传送是 pos 的唯一写面(I12), 队列量距中心随 pos 走 —
+   kitSpawn 末尾须触发铺满队列重排恰一次(world.js 的 reorderFillQueue,
+   经 typeof 守卫: 精简装载可缺 world.js, 静默跳过 — hintForSlot 同款先例) */
+test('spawn 接线 T-W13: 出生收尾触发铺满队列重排恰一次; 重排缺席不抛(精简装载守卫)', () => {
+  let calls = 0;
+  globalThis.reorderFillQueue = () => {
+    calls++;
+  };
+  try {
+    spawn(11, 22, 33, {pitch: -0.22});
+    assert.strictEqual(calls, 1, 'kitSpawn 末尾恰调一次重排(出生即传送, 调用方不可能忘)');
+  } finally {
+    delete globalThis.reorderFillQueue;
+  }
+  spawn(1, 2, 3); // 重排缺席(装具无 world.js): typeof 守卫静默不抛
+  assert.deepStrictEqual(pos.v, [1, 2, 3], '守卫不碍出生本务');
+});
+
 /* ============ 二次确认按钮 ============ */
 
 test('confirmBtn: 首点武装, 再点执行, 超时还原', (t) => {
@@ -2286,4 +2304,78 @@ test('T-H05b css 类面: .pairbar/.healthbar 族选择器与 heart-shake 关键�
   }
   assert.deepStrictEqual(cross, [],
       '抖动类只归心条·饱和/脉冲类只归饥饿条(选择器互不串门——双条同屏类面各归其主)');
+});
+
+/* ============ T-W6a C9: editHit 细件放置解析(§8.2 adapter 一) ============
+   手持细件时先 resolvePlace(hit, id, yaw, getBlock, {blocks: BLOCKS, …opts})
+   再过不埋玩家、写最终 id; 签名加第四参 opts {yaw, playerPos?, touch?}(可选,
+   既有三参调用零改动)。红相: 同材质下半砖顶面本格叠整块、楼梯 id 随 yaw、
+   整块顶面上格下半砖、目标非空拒、不埋玩家过 resolved 格。 */
+
+test('C9-2 editHit 细件解析(红): 同材质下半砖顶面本格叠整块 id 85(现码落上格写 83); ' +
+    '楼梯 id 随 yaw(0 北 89, −π/2 东 90); 整块顶面上格下半砖; 目标非空拒; 不埋玩家守', () => {
+  const saved = {
+    BLOCKS: globalThis.BLOCKS, getBlock: globalThis.getBlock,
+    editBlock: globalThis.editBlock, collidesAtPlayer: globalThis.collidesAtPlayer,
+  };
+  const FB = [];
+  FB[1] = {name: '石头', solid: true}; /* 整块参照 */
+  FB[83] = {name: '木板半砖', shape: 'slab', parent: 6};
+  FB[84] = {name: '木板半砖上', shape: 'slabTop', parent: 6};
+  FB[85] = {name: '木板半砖双层', parent: 6};
+  FB[89] = {name: '木楼梯北', shape: 'stairs', facing: 0, parent: 6};
+  FB[90] = {name: '木楼梯东', shape: 'stairs', facing: 1, parent: 6};
+  FB[97] = {name: '木栅栏', shape: 'fence', parent: 6};
+  globalThis.BLOCKS = FB;
+  globalThis.getBlock = (x, y, z) =>
+      (x === 6 && y === 7 && z === 8) ? hitCellId : (x === 6 && y === 8 && z === 8) ? upCellId : 0;
+  const edits = [];
+  globalThis.editBlock = (x, y, z, id) => {
+    edits.push([x, y, z, id]);
+    return [];
+  };
+  globalThis.collidesAtPlayer = () => false;
+  let hitCellId = 1; /* 命中格内容(逐案改) */
+  let upCellId = 0; /* 上格内容(目标非空案用) */
+  const hitTop = {x: 6, y: 7, z: 8, nx: 0, ny: 1, nz: 0, px: 6.5, py: 8, pz: 8.5};
+  try {
+    const bad = [];
+    /* ① 整块顶面 → 上一格下半砖(现码同口径, 随 C9 钉死) */
+    let r = ModeKit.editHit(2, hitTop, () => 83, {yaw: 0});
+    if (!r || r.x !== 6 || r.y !== 8 || r.z !== 8 || r.id !== 83) {
+      bad.push('顶面上格下半砖 得 ' + JSON.stringify(r));
+    }
+    /* ② 同材质下半砖顶面 → 本格叠整块 85(红: 现码落上格写基准 83) */
+    hitCellId = 83;
+    edits.length = 0;
+    r = ModeKit.editHit(2, {x: 6, y: 7, z: 8, nx: 0, ny: 1, nz: 0, px: 6.5, py: 7.5, pz: 8.5},
+        () => 83, {yaw: 0});
+    if (!r || r.x !== 6 || r.y !== 7 || r.z !== 8 || r.id !== 85) {
+      bad.push('同材质叠整块 得 ' + JSON.stringify(r) + '(want {6,7,8,85})');
+    }
+    if (JSON.stringify(edits) !== JSON.stringify([[6, 7, 8, 85]])) {
+      bad.push('叠整块写格 ' + JSON.stringify(edits) + '(want 恰一记 85)');
+    }
+    /* ③ 楼梯 id 随 yaw: 0 → 89(现码同), −π/2 → 90(红: 现码恒 89) */
+    hitCellId = 1;
+    r = ModeKit.editHit(2, hitTop, () => 89, {yaw: 0});
+    if (!r || r.id !== 89) bad.push('楼梯 yaw0 得 ' + JSON.stringify(r));
+    r = ModeKit.editHit(2, hitTop, () => 89, {yaw: -Math.PI / 2});
+    if (!r || r.id !== 90) bad.push('楼梯 yaw 东 得 ' + JSON.stringify(r) + '(want id 90)');
+    /* ④ 目标非空 → null(守) */
+    upCellId = 1;
+    r = ModeKit.editHit(2, hitTop, () => 83, {yaw: 0});
+    if (r !== null) bad.push('目标非空 得 ' + JSON.stringify(r) + '(want null)');
+    upCellId = 0;
+    /* ⑤ 不埋玩家: resolved 格撞人物 → null(守, 过 final id 与 resolved 格) */
+    globalThis.collidesAtPlayer = (x, y, z) => (x === 6 && y === 8 && z === 8);
+    r = ModeKit.editHit(2, hitTop, () => 83, {yaw: 0});
+    if (r !== null) bad.push('不埋玩家 得 ' + JSON.stringify(r) + '(want null)');
+    assert.deepStrictEqual(bad, [], 'editHit 细件解析违例(红因: 现码无 resolvePlace 接线, ' +
+        'px/py/pz 与 opts 被忽略): ' + bad.join('; '));
+  } finally {
+    for (const k of Object.keys(saved)) {
+      if (saved[k] === undefined) delete globalThis[k]; else globalThis[k] = saved[k];
+    }
+  }
 });

@@ -71,9 +71,11 @@ const collectCbs = []; /* 收集回调记账(init 重挂, 切模式 Drops.clear 
    共用同一 world 对象。 */
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
   groundTop: () => 24, /* world.js 顶层函数的桩(adventure-mode.test 同款) */
+  location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */
 });
-for (const f of ['js/config.js', 'js/hunger-core.js', /* 饥饿核心(T-H01, index.html :402
+for (const f of ['js/config.js', 'js/hunger-core.js', /* 饥饿核心(T-H01, index.html :404
     加载序在 adventure.js 之前——vm 同一 eng 词法环境同构; 绿方装具补装, 断言零改动) */
+  'js/shape-core.js', /* 形状核心(T-W6a): voxel.js 装载期 SHAPE_POLICY 消费, 须在其前 */
   'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
   'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
@@ -384,6 +386,9 @@ Object.assign(eng, {
   eng.KIT_HIDDEN_RECIPES = JSON.parse(m[1].replace(/'/g, '"'));
 }
 Object.assign(eng, AdventureCore); /* 冒险纯核心常量表与政策纯函数(adventure-core) */
+/* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构): 铺容器名进 eng
+   (壳 schema 消费的裸名, mkWorldJournal 先例同辙) */
+eng.SaveMigration = require('../js/save-migration-core.js');
 Object.assign(eng, require('../js/adventure-maps-core.js')); /* 地图注册表(缓存实例) */
 Object.assign(eng, require('../js/adventure-dims-core.js')); /* 维度规格注册表(ADV_DIMS/advDimRow,
    dimension-registry——壳层 ADV_SCENE_KEYS 加载期派生消费) */
@@ -1758,7 +1763,7 @@ test('体验馆 U3: footprint 选址核查 — 不压水面 · 硬结构清单�
       if (api.getBlock(x, y, 74) !== 0) fence++;
     }
   }
-  assert.strictEqual(fence, 14, '压界②: 牧场围栏北线恰 7 柱×2 高=14 格(重放后清空, 房南墙代偿栏体)');
+  assert.strictEqual(fence, 8, '压界②: 牧场围栏北线栅栏化后恰 6 柱×1 高+角柱 1 柱×2 高=8 格(C11 透空栏重放后清空, 房南墙代偿栏体)');
   let moundCols = 0;
   for (let dx = -2; dx <= 2; dx++) {
     for (let dz = -2; dz <= 2; dz++) {

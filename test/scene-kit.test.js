@@ -24,7 +24,8 @@ const vm = require('node:vm');
 function loadSceneKit() {
   /* 只给内建对象: scene-kit.js 顶层声明零外部依赖, heightAt 纯函数
      连 voxel 全局(setBlockRaw/hashRand)都不碰 —— 引擎层分层的活证明 */
-  const sandbox = {console: {warn() {}, log() {}, error() {}}, Math, Number};
+  const sandbox = {console: {warn() {}, log() {}, error() {}}, Math, Number,
+    location: {search: '?wtSize=160', protocol: 'file:'}}; /* W4-00 钉回归基线档 */
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
       fs.readFileSync(path.join(__dirname, '..', 'js', 'scene-kit.js'), 'utf8'),
@@ -160,8 +161,9 @@ test('确定性: 同参同值, 整格阶梯化, salt 换地形', () => {
 
 function loadKitWorld() {/* 家族成员写读体素模型, 照 maps-core 测试的 vm 惯例
     装真引擎件; worldCells 经上下文活引用读快照 */
-  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js']) {
+  const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+    location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), eng, {filename: f});
   }
   const api = vm.runInContext(
@@ -314,6 +316,55 @@ test('树家族·圆冠 tree 带盐: 干高域 {4,5,6} 且确有 6; 东带锚点
   }
 });
 
+test('树家族·散列原点 org(W1-03): 尾参可选——不传逐字节旧值; 传 org 按内容坐标 (x−org.x, z−org.z) 散列', () => {
+  const h = loadKitWorld();
+  /* 不传/undefined: 与既有口径逐字节一致(参数管线零漂移, 既有调用点零改动兼容) */
+  for (const [x, z, s] of [[64, 77, 8402], [12, 90, 3517]]) {
+    h.clear(); h.sk.tree(x, 24, z, s);
+    const a = h.snap();
+    h.clear(); h.sk.tree(x, 24, z, s, undefined);
+    assert.ok(a.equals(h.snap()), 'tree org 缺省=旧值 (' + x + ',' + z + ')');
+  }
+  h.clear(); h.sk.scrub(64, 24, 77, 8218);
+  const a = h.snap();
+  h.clear(); h.sk.scrub(64, 24, 77, 8218, undefined);
+  assert.ok(a.equals(h.snap()), 'scrub org 缺省=旧值');
+  /* 传 org: 干高=内容坐标散列(动态找一对两口径干高相异的坐标做阳性对照) */
+  const org = {x: 80, z: 80};
+  let picked = null;
+  for (let x = 8; x < 120 && !picked; x += 2) {
+    for (let z = 8; z < 120 && !picked; z += 2) {
+      const th0 = 4 + Math.floor(h.sk.rand(x + 7, z + 3, 8402) * 3);
+      const th1 = 4 + Math.floor(h.sk.rand(x - org.x + 7, z - org.z + 3, 8402) * 3);
+      if (th0 !== th1) picked = [x, z, th0, th1];
+    }
+  }
+  assert.ok(picked, '找到干高相异的阳性对照坐标(夹具自检)');
+  const [x, z, th0, th1] = picked;
+  h.clear(); h.sk.tree(x, 24, z, 8402);
+  assert.strictEqual(h.cell(x, 24 + th0 - 1, z), 5, '无 org 干顶格=原木(th0=' + th0 + ')');
+  h.clear(); h.sk.tree(x, 24, z, 8402, org);
+  assert.strictEqual(h.cell(x, 24 + th1 - 1, z), 5,
+      '有 org 干顶格=原木(th1=' + th1 + ', 内容坐标 (' + (x - 80) + ',' + (z - 80) + ') 散列)');
+  /* scrub 同法: 干高 1~2 按内容坐标散列(阳性对照动态寻点, 约束 st1<st0——
+     org 干柱更短, 保证 st0 层不被 org 干柱覆盖, 断言才有区分力) */
+  let spicked = null;
+  for (let sx = 8; sx < 120 && !spicked; sx += 2) {
+    for (let sz = 8; sz < 120 && !spicked; sz += 2) {
+      const t0 = 1 + (h.sk.rand(sx, sz, 8218) > 0.5 ? 1 : 0);
+      const t1 = 1 + (h.sk.rand(sx - 80, sz - 80, 8218) > 0.5 ? 1 : 0);
+      if (t1 < t0) spicked = [sx, sz, t0, t1];
+    }
+  }
+  assert.ok(spicked, 'scrub 干高相异对照在册(夹具自检)');
+  const [sx, sz, st0, st1] = spicked;
+  h.clear(); h.sk.scrub(sx, 24, sz, 8218, org);
+  assert.strictEqual(h.cell(sx, 24 + st1, sz), 5,
+      'scrub 有 org 干顶=内容坐标干高(st1=' + st1 + ')');
+  assert.notStrictEqual(h.cell(sx, 24 + st0, sz), 5,
+      'scrub 两口径干高相异(阳性对照成立, st0=' + st0 + ')');
+});
+
 test('树家族·锥冠 pine: 下宽上尖+顶帽 top+1+空气格才写; 终态=旧 advPineTree', () => {
   const h = loadKitWorld();
   for (const [x, z, s] of [[50, 60, 8122], [21, 33, 0], [130, 90, 77], [8, 140, 8134]]) {
@@ -461,4 +512,62 @@ test('树家族·确定性: 同参两次独立建场, 全图逐字节一致', ()
   plantForest();
   assert.ok(a.equals(h.snap()), '同参两次建场终态逐字节一致');
   assert.ok(a.some((v) => v !== 0), '场内确有方块(防全空假绿)');
+});
+
+/* ============ 〔world-tuning·T-W1c〕W1c-02a heightAt 的 opts.org(噪声原点) ============
+   蓝本 §4.5(c): 噪声吃内容坐标(控制格索引按 x−org.x 取), 压平圆锚世界坐标
+   (格点世界坐标按 ci·16+org.x 求), amp 回调拿**内容**控制格下标(回调算世界
+   坐标要自己加 org)。不传 org = 零偏移 = 今天逐字节相同(可选尾参, T-W1 树
+   家族 org 同款手法)。红因口径: org 相关两条实现前 AssertionError(org 被
+   忽略, 噪声不平移); 缺省旧值条现状绿(可选参数向后兼容锁)。 */
+
+test('W1c-02a heightAt org 缺省 = 零偏移: 带 org:{0,0} 与不带逐点相同(既有消费者零改动)', () => {
+  const {sk} = loadSceneKit();
+  const base = {salt: 3305, base: 0, amp: 2, flats: [{cx: 80, cz: 80, r: 12}]};
+  for (let x = 0; x < 160; x += 7) {
+    for (let z = 0; z < 160; z += 5) {
+      const a = sk.heightAt(x, z, base);
+      const b = sk.heightAt(x, z, Object.assign({}, base, {org: {x: 0, z: 0}}));
+      assert.strictEqual(b, a, 'org 零偏移恒等 (' + x + ',' + z + ')');
+    }
+  }
+});
+
+test('W1c-02a heightAt org 噪声平移协变: (x+o,z+o) 带 org === (x,z) 不带(纯噪声区抽样)', () => {
+  const {sk} = loadSceneKit();
+  for (const [x, z] of [[20, 0], [56, 33], [100, 80], [7, 121], [158, 158]]) {
+    const a = sk.heightAt(x, z, {salt: 3305, amp: 2});
+    const b = sk.heightAt(x + 80, z + 80, {salt: 3305, amp: 2, org: {x: 80, z: 80}});
+    assert.strictEqual(b, a, '噪声平移协变 (' + x + ',' + z + '): 内容坐标同格同值');
+  }
+});
+
+test('W1c-02a heightAt org 压平圆锚世界坐标 + amp 回调拿内容控制格(平移预演对照)', () => {
+  const {sk} = loadSceneKit();
+  /* 平移预演对照法: org 版(压平圆世界 (96,96))必须等于「内容点 (x−o,z−o) +
+     压平圆预演平移到 (96−o, 96−o)」的无 org 版——这是 org 语义的完整协变
+     定义(噪声与压平各自在自己的坐标系, 合成结果平移协变)。三点均在
+     「两版本压平权重不同」的环带(错误实现: 压平圆吃内容坐标 → 失配)。 */
+  const o = 40;
+  const flatW = {cx: 96, cz: 96, r: 20};
+  for (const [x, z] of [[88, 88], [90, 90], [92, 92]]) {
+    const h1 = sk.heightAt(x, z, {salt: 3305, amp: 3, flats: [flatW], org: {x: o, z: o}});
+    const h2 = sk.heightAt(x - o, z - o,
+        {salt: 3305, amp: 3, flats: [{cx: flatW.cx - o, cz: flatW.cz - o, r: flatW.r}]});
+    assert.strictEqual(h1, h2, '压平圆平移协变 (' + x + ',' + z + '): 圆锚世界、点走内容');
+  }
+  /* amp 回调通道: 拿到的是内容控制格下标(蓝本 §10 陷阱——回调算世界坐标
+     要自己加 org)。点 (88,88) + org 40 → 内容控制格 i = floor(48/16) = 3。
+     断言收集**全部**回调下标的集合(四角 = 内容格 (i,j) 与 (i+1,j+1) 四点),
+     不依赖求值序(实现用什么顺序四角求值是它的自由——观察面只认集合)。 */
+  const seen = [];
+  sk.heightAt(88, 88, {salt: 3305, org: {x: 40, z: 40},
+    amp: (i, j) => {
+      seen.push({i, j});
+      return 0;
+    }});
+  assert.strictEqual(seen.length, 4, 'amp 回调恰被四角各调一次');
+  assert.deepStrictEqual(seen.slice().sort((p, q) => p.i - q.i || p.j - q.j),
+      [{i: 3, j: 3}, {i: 3, j: 4}, {i: 4, j: 3}, {i: 4, j: 4}],
+      'amp 回调下标集 = 内容控制格 {(3..4)}²(88−40)/16, 非世界格 {(5..6)}²');
 });

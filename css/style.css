@@ -875,6 +875,16 @@ body.dev-on .mode-card.dev {
   #splash {
     transition: none;
   }
+
+  /* 过渡页(W4-05, U6 稿 §2.7): 无飘块、主角块不浮; 格片改整层同拍淡出
+     (250ms 由装配层内联供给), 淡入淡出保留(都是 0.4 秒内的透明度变化) */
+  .tp-floater {
+    display: none;
+  }
+
+  .tp-hero {
+    animation: none;
+  }
 }
 
 /* ---------- 音量面板(A8 → menu-ui 设计稿 §2): 右下角浮标按钮 + 上翻面板;
@@ -1393,6 +1403,129 @@ body.dev-on .mode-card.dev {
     rgb(255 250 240 / 88%) 0%,
     rgb(255 244 214 / 92%) 48%,
     #ffefd0 100%);
+}
+
+/* ---------- 过渡页(W4-05, U6 稿 §2.3): 皮+内容层+揭幕层, 一套 class 两挂点共用 ----------
+   挂点甲 #transCard(z 35: 菜单页 20 之上、选择器/开机画面 40 之下, 按下即盖);
+   挂点乙 #portalVeil(z 16 沿用不变, 渐晕链逐帧直驱)。皮色标照稿表 SKIN:
+   渐晕基段/白闪变体的半透明渐变被皮肤类压成不透明(P2: 定住的旧画面透出来
+   =「卡了」的观感来源) — id+class 复合选择器压过 id 基段, 且后行压过 .edge
+   (edge/rite 两类并存时暖白不透明皮是白闪的不透明定稿)。 */
+.tp {
+  /* 主角块边长(稿: clamp 64/17vh/120) */
+  --hs: clamp(64px, 17vh, 120px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 clamp(18px, 2.6vw, 22px)/1.4 "Segoe UI", Arial, sans-serif;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.tp-night,
+#portalVeil.tp-night {
+  background: linear-gradient(#2b3856 0%, #1b2438 58%, #141b2b 100%);
+  color: #fff;
+}
+
+.tp-purple,
+#portalVeil.tp-purple {
+  background: radial-gradient(ellipse at center, #eadcff 0%, #c9a6f5 48%, #a06ef2 100%);
+  color: #3a1660;
+}
+
+.tp-warmwhite,
+#portalVeil.tp-warmwhite {
+  background: radial-gradient(ellipse at center, #fffaf0 0%, #fff4d6 48%, #ffefd0 100%);
+  color: #6b4a1e;
+}
+
+/* 挂点乙层级不变(稿表 MOUNT): 渐晕链的皮由上面的复合选择器接管, 透明度仍逐帧直驱 */
+#portalVeil.tp {
+  z-index: 16;
+}
+
+/* 内容层: 那句话是匿名 flex 项居中(文字块顶 ≈ 视口 50% + 0.52·hs), 主角块
+   与飘块绝对定位不参与流; 那句话静止不滚动、不打省略号动效(稿 §2.3) */
+.tp-content {
+  position: absolute;
+  inset: 0;
+  padding-top: calc(1.04 * var(--hs));
+}
+
+/* 主角块: 块顶在视口 50% − 0.62·hs; 圆角 6px 描边 3px 投影 0 8px 0;
+   浮动 ±7px 1.5s 一个来回, 只动 transform(P3 合成器属性) + will-change(C3) */
+.tp-hero {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 0.62 * var(--hs));
+  width: var(--hs);
+  height: var(--hs);
+  border-radius: 6px;
+  border: 3px solid rgb(0 0 0 / 20%);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 24%);
+  animation: tp-float 1.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* 暖白皮上主角块偏白, 描边投影加深一档(稿表 SKIN) */
+.tp-warmwhite .tp-hero {
+  border-color: rgb(120 80 30 / 38%);
+  box-shadow: 0 8px 0 rgb(120 80 30 / 34%);
+}
+
+@keyframes tp-float {
+  from {
+    transform: translateX(-50%) translateY(-7px);
+  }
+
+  to {
+    transform: translateX(-50%) translateY(7px);
+  }
+}
+
+/* 飘块: 两侧往上飘, 单程 5.0–7.8s 线性循环(时长/横向位置/深浅由装配层内联),
+   行进中转 0°→14°, 只动 transform(P3) */
+.tp-floater {
+  position: absolute;
+  bottom: -80px;
+  border-radius: 4px;
+  animation-name: tp-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes tp-rise {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(-120vh) rotate(14deg);
+  }
+}
+
+/* 揭幕层: 12 列 × 9 行格片铺满整屏(片背景=皮渐变切片, 装配层内联);
+   每片淡出 300ms, 延迟 0–450ms 中心先清(装配层内联), 只动 opacity(P3) */
+.tp-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  pointer-events: none;
+}
+
+.tp-tile {
+  transition-property: opacity;
+  transition-timing-function: linear;
 }
 
 /* ---------- 加载屏(menu-ui 设计稿 §4): 夜空 + 像素草地门面, init() 加 .done 淡出 ---------- */

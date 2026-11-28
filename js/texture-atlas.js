@@ -1327,6 +1327,17 @@ const TextureAtlas = (() => {
          作废存档不接线(62~67 存档测试守) */
       [B_CAMPFIRE]: {logEnd: T_CF_LOG_END, logSide: T_CF_LOG_SIDE, top: T_CF_TOP_LIT, side: T_CF_SIDE_LIT},
       [B_CAMPFIRE_OUT]: {logEnd: T_CF_LOG_END, logSide: T_CF_LOG_SIDE, top: T_CF_TOP_OUT, side: T_CF_SIDE_OUT},
+      /* 格内细件 83~97(T-W6a C1, 拆解件 §1.3): 全部映射母方块既有格——
+         木板系(83~85/89~92/97)复用 T_PLANKS、圆石系(86~88/93~96)复用
+         T_COBBLE, 零新图集格(count 仍 77); 细件面只取母格对应像素窗
+         (世界对齐通则: 贴图上 1px=世界 1/16 格), 取窗由 mesh 侧按通则算 */
+      [B_SLAB_PLANKS]: T_PLANKS, [B_SLAB_PLANKS_TOP]: T_PLANKS, [B_SLAB_PLANKS_FULL]: T_PLANKS,
+      [B_SLAB_COBBLE]: T_COBBLE, [B_SLAB_COBBLE_TOP]: T_COBBLE, [B_SLAB_COBBLE_FULL]: T_COBBLE,
+      [B_STAIRS_PLANKS_N]: T_PLANKS, [B_STAIRS_PLANKS_E]: T_PLANKS,
+      [B_STAIRS_PLANKS_S]: T_PLANKS, [B_STAIRS_PLANKS_W]: T_PLANKS,
+      [B_STAIRS_COBBLE_N]: T_COBBLE, [B_STAIRS_COBBLE_E]: T_COBBLE,
+      [B_STAIRS_COBBLE_S]: T_COBBLE, [B_STAIRS_COBBLE_W]: T_COBBLE,
+      [B_FENCE_PLANKS]: T_PLANKS,
     },
   };
 

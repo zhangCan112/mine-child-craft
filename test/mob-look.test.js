@@ -141,10 +141,12 @@ test('造型档案: 票②基座扩展 — 灾厄基座 · 宽头参数 · 翼�
   assert.ok(Math.abs(cs.slots.legL1.boxes[0].w - 8*0.7/16) < 1e-9, '洞穴蜘蛛 scale 0.7(蜘蛛骨×0.7)');
 });
 
-test('造型档案: UV 区域公式 — 玩家布局(官方 64×64) · 羊毛独立骨', () => {
+test('造型档案: UV 区域公式 — 玩家布局(官方 64×64 ×2 落位, T-W10 重锚) · 羊毛独立骨', () => {
   const R = MobLookKit.regions('player');
-  assert.deepStrictEqual(R.head.front, [8, 8, 8, 8], '头正面 [8,8](官方布局可直填)');
-  assert.deepStrictEqual(R.armL.front, [36, 52, 4, 12], '左臂独立区 [32,48] 布局');
+  assert.deepStrictEqual(R.head.front, [16, 16, 16, 16],
+      '头正面官方布局 ×2(SK-2 交付密度; 1× 官方 [8,8] 之倍, T-W10 布局断言随改)');
+  assert.deepStrictEqual(R.armL.front, [72, 104, 8, 24],
+      '左臂独立区 [32,48] 布局 ×2(T-W10 重锚)');
   const S = MobLookKit.regions('sheep');
   assert.ok(S.woolBody && S.woolHead, '羊毛独立骨 = 身/头各一盒(woolBody/woolHead, 剪毛可整骨隐藏)');
   assert.deepStrictEqual(S.woolBody.front, [16, 56, 8, 6], '羊毛身区(自配布局)');
@@ -415,10 +417,11 @@ test('造型档案: 玩家翼骨甲案 — wingL/wingR 语义翼槽·官方 pivo
   }
 });
 
-test('造型档案: 玩家翼贴图 — 五色同源色族·金辐条/膜主/暗折线俱现·翼尖金粒·方形 64/128 档', () => {
+test('造型档案: 玩家翼贴图 — 五色同源色族·金辐条/膜主/暗折线俱现·翼尖金粒·方形存量档(64/128/256)', () => {
   const tex = MobLookKit.textureBuffer('player');
-  assert.ok(tex.w === tex.h && (tex.w === 64 || tex.w === 128),
-      '翼区落既有方形画布留白带(64×64 优先; 放不下升 128 档, 五档先例; §6.1)');
+  assert.ok(tex.w === tex.h && (tex.w === 64 || tex.w === 128 || tex.w === 256),
+      '翼区落既有方形画布留白带(64×64 优先; 放不下升 128 档, 五档先例; §6.1;' +
+      ' T-W10 SK-2 密度 ×2 升 256 档, 翼区 A4 同密度重排)');
   const R = MobLookKit.regions('player');
   const wingParts = Object.keys(R).filter((k) => k.startsWith('wing'));
   assert.ok(wingParts.length >= 2, '翼骨六面区应入 regions(wingL/wingR 系)');

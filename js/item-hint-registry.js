@@ -44,6 +44,13 @@ const ITEM_HINTS = {
   pumpkin: '野地里长的大南瓜，剪一剪变南瓜头',
   carved_pumpkin: '刻好脸的南瓜头，搭铁傀儡要用它',
 
+  /* —— 格内细件五物品(T-W6a C12 最小注册): 话术只讲形状用途 —— */
+  slab_planks: '半块厚的木板，能搭小台阶',
+  slab_cobble: '半块厚的石板，能搭小台阶',
+  stairs_planks: '木头小楼梯，一格一格走上',
+  stairs_cobble: '石头小楼梯，一格一格走上',
+  fence_planks: '木头小栅栏，围个小院子',
+
   /* —— 怪物掉落材料 —— */
   rotten_flesh: '僵尸掉的小肉，饿了能吃',
   bone: '骷髅留下的白骨头',

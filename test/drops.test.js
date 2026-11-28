@@ -441,3 +441,95 @@ test('壳: 地下空间感知 — 列顶远高于掉落物时贴脚下洞底(副
   for (let i = 0; i < 240; i++) h2.Drops.update(1 / 30, null);
   assert.ok(Math.abs(e2.y - 12.35) < 0.1, '地表悬浮线 12.35 不变, 实测 ' + e2.y.toFixed(2));
 });
+
+/* ============ 格内细件掉落与硬度(T-W6a C12) ============ */
+
+test('格内细件掉落(T-W6a C12 钉): 半砖/楼梯/栅栏各掉对应物品 1; 叠成整块掉对应半砖物品 2(雪块×4 同构)', () => {
+  /* 钉非红: C1 已把 drop 行落进 BLOCKS(结构即 id), rollBlockDrop 消费同表
+     ——本测作用是防后续卡改坏(回归钉), 红方如实归档不充红(§12.0 纪律) */
+  const h = loadDrops();
+  const one = (bid, item, msg) => eq(h.rollBlockDrop(h.BLOCKS[bid], seqRand([0.0])),
+      [{id: item, n: 1}], msg);
+  one(83, 'slab_planks', '木板下半砖掉 slab_planks×1');
+  one(84, 'slab_planks', '木板上半砖掉 slab_planks×1');
+  one(86, 'slab_cobble', '圆石下半砖');
+  one(87, 'slab_cobble', '圆石上半砖');
+  for (const [bid, item] of [[89, 'stairs_planks'], [90, 'stairs_planks'],
+    [91, 'stairs_planks'], [92, 'stairs_planks'], [93, 'stairs_cobble'],
+    [94, 'stairs_cobble'], [95, 'stairs_cobble'], [96, 'stairs_cobble'],
+    [97, 'fence_planks']]) {
+    one(bid, item, '细件 ' + bid + ' 掉 ' + item + '×1');
+  }
+  eq(h.rollBlockDrop(h.BLOCKS[85], seqRand([0.0])), [{id: 'slab_planks', n: 2}],
+      '木板叠成整块挖掉掉 2 块半砖(WAD-13, 雪块×4 同构)');
+  eq(h.rollBlockDrop(h.BLOCKS[88], seqRand([0.0])), [{id: 'slab_cobble', n: 2}],
+      '圆石叠成整块掉 2');
+});
+
+test('格内细件硬度与工具=母方块(T-W6a C12 守): 同一工具下 breakTime(细件) 与母方块相等(C1 已抄平 hard/tool/tier)', () => {
+  /* 独立 vm 链(config → items-core → inventory-core → craft-core), 不动共享 loadDrops */
+  const ctx = vm.createContext({console});
+  for (const f of ['config.js', 'items-core.js', 'inventory-core.js', 'craft-core.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  const g = vm.runInContext('({breakTime, mkStack, BLOCKS})', ctx);
+  const pairs = [[83, 6], [84, 6], [85, 6], [89, 6], [90, 6], [91, 6], [92, 6], [97, 6],
+    [86, 4], [87, 4], [88, 4], [93, 4], [94, 4], [95, 4], [96, 4]];
+  for (const [did, pid] of pairs) {
+    assert.strictEqual(g.breakTime(g.BLOCKS[did], null).time,
+        g.breakTime(g.BLOCKS[pid], null).time,
+        '徒手: 细件 ' + did + ' 与母方块 ' + pid + ' breakTime 相等');
+    assert.strictEqual(g.breakTime(g.BLOCKS[did], null).drops,
+        g.breakTime(g.BLOCKS[pid], null).drops, '徒手掉落门禁一致');
+  }
+  assert.strictEqual(g.breakTime(g.BLOCKS[83], g.mkStack('axe_wood')).time,
+      g.breakTime(g.BLOCKS[6], g.mkStack('axe_wood')).time, '木斧下木板半砖与木板相等');
+  assert.strictEqual(g.breakTime(g.BLOCKS[86], g.mkStack('pick_stone')).time,
+      g.breakTime(g.BLOCKS[4], g.mkStack('pick_stone')).time, '石镐下圆石半砖与圆石相等');
+});
+
+/* ============ C8 地面高查询(G4): 细件支撑悬浮线 ============ */
+
+test('掉落物: C8 细件支撑悬浮线 — 下半砖上 11.85(红) / 栅栏上 12.35(守 格顶封顶)', () => {
+  /* 装具: 平地桩 groundTop 11(格索引口径, 稳态 12.35 同既有钉); 细件经
+     getBlock 落在 (10,11,10); 出生 {vx:0,vz:0} 压散布, 直落细件格。
+     下半砖顶面 11.5 → 悬浮线 11.5+HOVER 0.35 = 11.85
+     (红因: 现码只认列顶 11 → 12.35, 离砖顶 0.85 悬空);
+     栅栏不作支撑, 以格顶封顶 → 12.35(守, 与平地同读数)。 */
+  const settleY = (partId) => {
+    const {Drops} = loadDrops({
+      getBlock: (x, y, z) => (x === 10 && y === 11 && z === 10 ? partId : 0),
+    });
+    Drops.clear();
+    const e = Drops.spawn('coal', 1, 10.5, 16, 10.5, {vx: 0, vz: 0});
+    let grounded = false;
+    for (let i = 0; i < 240 && !grounded; i++) {
+      Drops.update(1 / 30, null);
+      grounded = e.grounded;
+    }
+    for (let i = 0; i < 30; i++) Drops.update(1 / 30, null); /* 静置 1s 过波谷 */
+    assert.ok(grounded, '应已触地静止(partId ' + partId + ')');
+    const y = e.y;
+    Drops.clear();
+    return y;
+  };
+  const brickY = settleY(83);
+  assert.ok(Math.abs(brickY - 11.85) <= 0.06 + 1e-9,
+      '下半砖上悬浮线 11.85(砖顶+HOVER ±0.06 摆动), 实际 ' + brickY);
+  const fenceY = settleY(97);
+  assert.ok(Math.abs(fenceY - 12.35) <= 0.06 + 1e-9,
+      '栅栏上悬浮线 12.35(格顶封顶 ±0.06 摆动), 实际 ' + fenceY);
+});
+
+/* ============ T-W6b 顺手改(评审 advisory 路由): drops 侧格参考查询改名 ============
+   drops.js 私有函数与 Mobs.groundHeightUnder(站立高语义)同名异义——drops 版
+   返回「格参考值」(半高件=件顶 top-0.5, +1 留在 restYAt 外置), 改名
+   groundRefUnder 消同名异义(reviewer 观察项 1)。行为零变化: 支撑/封顶/
+   地下扫描全语义不动(上方 C8 细件支撑测试守), 本条是源码切片守门
+   (conventions.test.js 源码切片同款形态), 防同名异义回潮。 */
+test('T-W6b 改名守门: js/drops.js 零 groundHeightUnder 残留(格参考查询已改名 groundRefUnder)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'drops.js'), 'utf8');
+  assert.ok(!src.includes('groundHeightUnder'),
+      'drops.js 不应再有 groundHeightUnder(与 Mobs.groundHeightUnder 站立高语义同名异义; ' +
+      '格参考查询已改名 groundRefUnder, 头注同步)');
+});

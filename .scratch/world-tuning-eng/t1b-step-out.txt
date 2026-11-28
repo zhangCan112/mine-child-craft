@@ -1,0 +1,18 @@
+== t1b-k1-probe == node v24.13.0 | mode=step | worktree=C:\Users\user\.local\share\opencode\worktree\1631a8\world-tuning-tw9
+home build: 703 ms | W/D/H=160/160/48 | IS_TOUCH=false | PLAYER.autoJump(default)=false
+PLAYER(装具实读): {"hx":0.3,"hz":0.3,"speed":4.317,"sprint":5.612,"jump":8.6,"gravity":26,"flyVert":7,"fallCap":-30,"modelScale":0.9375}
+vm 侧数值对账(门槛 4 同款八项): OK(与规格逐项一致)
+全图一格高台阶(相对门洞 (61.5, 78)): 561 处, 最近 12 处:
+  台阶格 (x55, z82) 低邻 (x56, z82) | 距门约 10.5 格
+  台阶格 (x64, z90) 低邻 (x65, z90) | 距门约 14.5 格
+  台阶格 (x66, z91) 低邻 (x67, z91) | 距门约 17.5 格
+  台阶格 (x68, z92) 低邻 (x69, z92) | 距门约 20.5 格
+  台阶格 (x62, z50) 低邻 (x61, z50) | 距门约 28.5 格
+  台阶格 (x63, z51) 低邻 (x62, z51) | 距门约 28.5 格
+  台阶格 (x61, z49) 低邻 (x60, z49) | 距门约 29.5 格
+  台阶格 (x64, z51) 低邻 (x65, z51) | 距门约 29.5 格
+  台阶格 (x60, z48) 低邻 (x59, z48) | 距门约 31.5 格
+  台阶格 (x65, z50) 低邻 (x66, z50) | 距门约 31.5 格
+  台阶格 (x60, z47) 低邻 (x59, z47) | 距门约 32.5 格
+  台阶格 (x46, z60) 低邻 (x47, z60) | 距门约 33.5 格
+== done, exit=0 ==
