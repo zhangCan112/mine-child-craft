@@ -400,3 +400,29 @@ test('updateEdit 不变量: 随机 50 步编辑, 增量累计 === computeAll 全
   run(20261025);
   run(99); // 双种子: 单种子曾漏过 skyRegion 选种时序缺陷(扫描序读未处理列顶)
 });
+
+/* ============ T-W6a C10: 细件不挡光(DB-S7/WAD-8) ============
+   opaque 加 ¬shape 条款: 带 shape 的 13 行细件一律透光; 叠整块 85/88
+   无 shape 照旧挡光(守); 既有登记锁 80/81/82(solid∧thin 族)不红。 */
+
+test('C10-4 opaque 细件行(红, 真表): 带 shape 的 13 行一律 false; 叠整块 85/88 true(守); 80/81/82 登记锁不红(守)', () => {
+  const policy = LightCore.mkPolicy(REAL_BLOCKS);
+  const bad = [];
+  for (const id of [83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97]) {
+    if (policy.opaque(id) !== false) {
+      bad.push('opaque(' + id + ') 得 ' + policy.opaque(id) + '(want false)');
+    }
+  }
+  for (const id of [85, 88]) {
+    if (policy.opaque(id) !== true) {
+      bad.push('opaque(' + id + ') 得 ' + policy.opaque(id) + '(want true 守)');
+    }
+  }
+  for (const id of [80, 81, 82]) {
+    if (policy.opaque(id) !== false) {
+      bad.push('登记锁 opaque(' + id + ') 得 ' + policy.opaque(id) + '(want false 照旧)');
+    }
+  }
+  assert.deepStrictEqual(bad, [], '挡光判据违例(红因: solid∧¬glass∧¬thin 把细件实心行判挡光): ' +
+      bad.join('; '));
+});

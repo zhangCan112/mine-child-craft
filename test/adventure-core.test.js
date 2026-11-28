@@ -3818,3 +3818,58 @@ test('W1-01 ADV_EDGE_GEOM 装载期常量: = advEdgeGeom(WORLD_W, WORLD_D), 含 
   assert.deepStrictEqual(Core.ADV_EDGE_GEOM, Core.advEdgeGeom(api.WORLD_W, api.WORLD_D), '装载期一次求值');
   assert.ok(Core.ADV_EDGE_GEOM.homeGates && Core.ADV_EDGE_GEOM.homeGates.south, '含 homeGates(门表派生缝的供给端)');
 });
+
+/* ============ T-W6a C10: 放置合法性与门床落点的细件支承(§6.2) ============
+   thin 新块支承判据从 solid 换 topFlat(顶面全高平坦): 下半砖顶/楼梯低踏面
+   /栅栏碰撞顶不承火把引线(拒), 上半砖顶/楼梯高级顶/整块顶承(守); 覆盖
+   放置 belowId 同判据; 门床下方同理。楼梯低踏面/高级顶用 hit.py(C7 命中
+   点)区分——签名不动(§8.2), hit 对象多带一字段。 */
+
+test('C10-2 advPlaceCheck 细件支承(红): 火把引线对下半砖顶/楼梯低踏面(py=格半)/栅栏碰撞顶(py=格+1.75) → 拒; ' +
+    '对上半砖顶/楼梯高级顶(py=格顶)/整块顶 → 可(守); 覆盖 belowId 下半砖拒上半砖整块可(守)', () => {
+  const bad = [];
+  const chk = (name, got, want) => {
+    if (got !== want) bad.push(name + ' 得 ' + got + '(want ' + want + ')');
+  };
+  const hitTop = (py) => ({x: 5, y: 24, z: 5, nx: 0, ny: 1, nz: 0, py});
+  let r = Core.advPlaceCheck(hitTop(24.5), 48, 83, 0);
+  chk('火把对下半砖顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(24.5), 21, 83, 0);
+  chk('引线对下半砖顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(24.5), 48, 90, 0);
+  chk('火把对楼梯低踏面', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(25), 48, 90, 0);
+  chk('火把对楼梯高级顶', r.ok, true);
+  r = Core.advPlaceCheck(hitTop(25.75), 48, 97, 0);
+  chk('火把对栅栏碰撞顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(25), 48, 84, 0);
+  chk('火把对上半砖顶', r.ok, true);
+  r = Core.advPlaceCheck(hitTop(25), 48, 3, 0);
+  chk('火把对整块顶', r.ok, true);
+  const cov = (belowId) => Core.advPlaceCheck(hitTop(25), 48, 40, 0, belowId);
+  chk('覆盖 belowId 下半砖', cov(83).ok, false);
+  chk('覆盖 belowId 上半砖', cov(84).ok, true);
+  chk('覆盖 belowId 整块', cov(3).ok, true);
+  assert.deepStrictEqual(bad, [], 'advPlaceCheck 细件支承违例(红因: solidSup 只看 solid): ' +
+      bad.join('; '));
+});
+
+test('C10-3 门床落点细件支承(红): 下方下半砖 → nosupport; 上半砖 → 可(守)', () => {
+  const bad = [];
+  const p = {x: 10.5, y: 13, z: 20.5};
+  const below = (id) => (x, y, z) => (y === 12 ? id : 0);
+  let r = Core.advDoorSiteOk(below(83), p, 12, 13, 20);
+  if (!(r.ok === false && r.reason === 'nosupport')) {
+    bad.push('门下方下半砖 得 ' + JSON.stringify(r) + '(want nosupport)');
+  }
+  r = Core.advDoorSiteOk(below(84), p, 12, 13, 20);
+  if (r.ok !== true) bad.push('门下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
+  r = Core.advBedSiteOk(below(83), p, 0, 12, 13, 20);
+  if (!(r.ok === false && r.reason === 'nosupport')) {
+    bad.push('床下方下半砖 得 ' + JSON.stringify(r) + '(want nosupport)');
+  }
+  r = Core.advBedSiteOk(below(84), p, 0, 12, 13, 20);
+  if (r.ok !== true) bad.push('床下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
+  assert.deepStrictEqual(bad, [], '门床落点违例(红因: 支承判 solid===false 只排非实心): ' +
+      bad.join('; '));
+});
