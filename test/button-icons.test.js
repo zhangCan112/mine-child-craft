@@ -228,3 +228,13 @@ test('消费端防错网: js/** 的 icon:/btnImg/btnGlyph 字面量都在工坊�
   assert.deepStrictEqual(bad.map((f) => f.where + ' → ' + f.name), [],
       '未登记的按钮图标键(在 button-icons.js 的 BTN_PIX/BTN_DELEGATE 补登记)');
 });
+
+/* ============ T-H05 hunger HUD: 半格鸡腿键登记(UI 稿 §4.1/§4.3) ============ */
+
+test('T-H05: BTN_PIX.hunger_half 键已注册 — HUD 饥饿条半格图源(半格新画一键; 满格走 iconOf 委托不占本表)', () => {
+  const {h} = loadButtonIcons();
+  assert.ok(Object.prototype.hasOwnProperty.call(h.BTN_PIX, 'hunger_half'),
+      'BTN_PIX.hunger_half 已注册(chrome 图标归按钮像素图标工坊, GLOSSARY 红线: 不入 ITEM_PIX)');
+  assert.notStrictEqual(h.btnIcon('hunger_half'), '',
+      'btnIcon(hunger_half) 出非空图(mkHungerBar 半格 cell 渲染源, 调用期防御式取用)');
+});

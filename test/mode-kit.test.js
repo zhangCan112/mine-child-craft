@@ -1829,3 +1829,235 @@ test('篝火配方卡(T-C7 走查): 缺任选组→煤/炭两 chip 灰显(灰版
     delete globalThis.iconOfGray; /* 还原全局(镜像本文件 iconOfGray 桩口径) */
   }
 });
+
+/* ============================================================
+   ============ T-H05 · HUD 饥饿条(mkHungerBar 契约段, 红阶段) ============
+   票面: .scratch/hunger/tickets.md T-H05 · 行为权威: .scratch/hunger/spec.md §3.7
+   视觉权威: .scratch/hunger/ui-hud-spec.md(§3 布局 · §4 图标 · §5 动效 · §6 多端 · §7.3 契约清单)
+   形态: mkArmorBar 契约段先例(:1621)——假 doc 注入 helpers/fake-dom mkEl, 断言红先行。
+   排空方向: 左端先空·满格靠右·半格居满格左侧(research §8.1 追票核验 + 派令票文钉定;
+   UI 稿 §5.1 旧写法「从左起填充/右→左」系 §8.1 落盘前口径, 以 research 为准——红方裁决登记
+   t-h05-red-report.md)。事件缝: 进食完成 → pop() 直调(UI 稿 §7.2/U3, 调用点归 T-H04 完成分支;
+   其红方报告若另定事件名再对齐, kit 面不受影响)。 */
+const mkTagDoc = () => ({createElement: (t) => mkEl(t), body: mkEl()}); /* 透传 tag: 钉 img 单元格契约 */
+const hungerSrcOf = (c) => String(c.getAttribute('src') || c.src || '');
+function hungerCellState(c) {/* 满/半/熄三态互斥判读: 熄=off 类 · 半=hunger_half 图 · 其余=满 */
+  if (c.classList.contains('off')) return 'x';
+  return hungerSrcOf(c).indexOf('hunger_half') >= 0 ? 'h' : 'f';
+}
+const hungerMatrix = (bar) => collect(bar.root, 'hunger-cell').map(hungerCellState).join('');
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('T-H05 饥饿条形状: 根 .hungerbar + img.hunger-cell ×10(alt="") · mount 注入 · interface 四件套(UI 稿 §3.1/§7.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(UI 稿 §7.1; 红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHungerBar({doc, mount: doc.body});
+  assert.ok(bar.root.classList.contains('hungerbar'), '根类 hungerbar(A/B 两案同根类, UI 稿 §9.3)');
+  assert.strictEqual(bar.root.parentNode, doc.body, 'mount 注入: root 挂指定容器(mkArmorBar 先例)');
+  const cells = collect(bar.root, 'hunger-cell');
+  assert.strictEqual(cells.length, 10, '十格条(spec §3.7 半格粒度 10 格, 每 1 点=半格)');
+  for (const c of cells) {
+    assert.strictEqual(c.tag, 'img', '单元格是 img 元素(UI 稿 §3.1: img + 空 alt + pixelated)');
+    assert.strictEqual(c.getAttribute('alt'), '', 'alt=""(零文字红线: 装饰性图标, 无读数文本)');
+    assert.ok(c.classList.contains('hunger-cell'), '单元格类 hunger-cell');
+  }
+  assert.strictEqual(typeof bar.update, 'function', '句柄: update(hunger, sat) 双参喂入');
+  assert.strictEqual(typeof bar.pop, 'function', '句柄: pop(ms) — 进食完成弹跳(UI 稿 §5.4)');
+  assert.strictEqual(typeof bar.dispose, 'function', '句柄: dispose 收口');
+  assert.ok(bar.root === bar.root, '句柄: root 断言出口(mkArmorBar 同惯例)');
+});
+
+test('T-H05 值映射: hunger 0-20 → 图标态矩阵 — 左端先空 · 满格靠右 · 半格居满格左侧(research §8.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const saveI = globalThis.iconOf;
+  const saveB = globalThis.btnIcon;
+  globalThis.iconOf = (id) => 'icon:' + id;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHungerBar({doc, mount: doc.body});
+    bar.update(20, 5);
+    assert.strictEqual(hungerMatrix(bar), 'ffffffffff', 'hunger 20 → 10 满');
+    const cases = [
+      [19, 'hfffffffff', 'hunger 19 → 半格居最左(半格居满格左侧), 右侧 9 满(research §8.1 镜像排空)'],
+      [18, 'xfffffffff', 'hunger 18 → 空位在左, 9 满靠右堆积(左端先空)'],
+      [7, 'xxxxxxhfff', 'hunger 7 → 6 空 · 1 半 · 3 满(半格仍居满格左侧)'],
+      [6, 'xxxxxxxfff', 'hunger 6 → 3 满(疾跑门槛下界, spec §3.5 ≤6 失疾跑)'],
+      [1, 'xxxxxxxxxh', 'hunger 1 → 仅剩半格抱右端'],
+      [0, 'xxxxxxxxxx', 'hunger 0 → 10 全熄(.off 熄灭非消失, 余量刻度可读)'],
+    ];
+    for (const [h, want, why] of cases) {
+      bar.update(h, 5);
+      assert.strictEqual(hungerMatrix(bar), want, why);
+    }
+    /* 半格图源接线(UI 稿 §4.1): 满=iconOf('cooked_chicken') 委托不二画 · 半=btnIcon('hunger_half') */
+    bar.update(19, 1);
+    const cells = collect(bar.root, 'hunger-cell');
+    assert.ok(hungerSrcOf(cells[0]).indexOf('btn:hunger_half') >= 0,
+        '半格 src=hunger_half(按钮像素图标工坊键, chrome 图标不入 ITEM_PIX)');
+    assert.ok(hungerSrcOf(cells[1]).indexOf('icon:cooked_chicken') >= 0,
+        '满格 src=cooked_chicken(与快捷栏熟鸡肉同一张图——吃鸡肉条子涨认知闭环)');
+  } finally {
+    globalThis.iconOf = saveI;
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05 状态类: sat≤0→sat-empty / hunger<7→hunger-low · 回正即摘 · 两类可并存(§5.6) · 满值恒显不藏条(D17)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHungerBar({doc, mount: doc.body, lowAt: 7});
+  const root = bar.root;
+  bar.update(20, 5);
+  assert.ok(!root.classList.contains('sat-empty') && !root.classList.contains('hunger-low'),
+      '满条初值: 两状态类零挂');
+  assert.notStrictEqual(root.style.display, 'none',
+      'D17 恒显: 满值不隐藏(与气泡条「气满藏条」有意不同, spec §3.7)');
+  bar.update(19, 0);
+  assert.ok(root.classList.contains('sat-empty'),
+      'sat≤0 → sat-empty 挂上(饱和度唯一可见信号, MC 正典抖动 research §8)');
+  bar.update(19, 0.5);
+  assert.ok(!root.classList.contains('sat-empty'), 'sat 回正 → sat-empty 摘除(喂点每帧重判, 无自有计时器)');
+  bar.update(6, 3);
+  assert.ok(root.classList.contains('hunger-low'), 'hunger 6(<lowAt 7) → hunger-low 挂上(要没力气跑步了)');
+  assert.ok(!root.classList.contains('sat-empty'), 'sat>0 → 无抖动类');
+  bar.update(7, 3);
+  assert.ok(!root.classList.contains('hunger-low'),
+      'hunger 7 → hunger-low 摘除(h<7 边界=正典 ≤6 才失疾跑, §5.3 规范正文; §7.3 清单第 3 行笔误不取)');
+  bar.update(5, 0);
+  assert.ok(root.classList.contains('sat-empty') && root.classList.contains('hunger-low'),
+      '两类并存(§5.6 合并声明: 抖动 xor 脉冲预算内同挂, 位移与亮度两属性不混淆)');
+  bar.update(6, 4);
+  assert.ok(root.classList.contains('hunger-low') && !root.classList.contains('sat-empty'),
+      'sat 回正摘抖动, 低饥饿脉冲独立保持(两信号各自随值挂摘)');
+});
+
+test('T-H05 签名节流: 同签名(hunger|sat>0|low)连喂零 DOM 写 · 跨档才重画(mkArmorBar 先例, UI 稿 §5.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const saveI = globalThis.iconOf;
+  const saveB = globalThis.btnIcon;
+  globalThis.iconOf = (id) => 'icon:' + id;
+  globalThis.btnIcon = (n) => 'btn:' + n;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHungerBar({doc, mount: doc.body});
+    bar.update(19, 1);
+    const snapOps = () => collect(bar.root, 'hunger-cell')
+        .map((c) => c.__classOps.add + ':' + c.__classOps.remove)
+        .concat([bar.root.__classOps.add + ':' + bar.root.__classOps.remove]).join(',');
+    const m1 = hungerMatrix(bar);
+    const s1 = snapOps();
+    bar.update(19, 1); /* 同值连喂两帧 */
+    bar.update(19, 9); /* 仍同签名: hunger 同档 · sat>0 同布尔 · low 同态 */
+    assert.strictEqual(hungerMatrix(bar), m1, '同签名渲染面不变');
+    assert.strictEqual(snapOps(), s1, '同签名零 DOM 写(每帧喂点零成本, 只有跨档才重画)');
+    bar.update(18, 9);
+    assert.strictEqual(hungerMatrix(bar), 'xfffffffff', '跨档(19→18)重画: 半格退场空位出现(半格步进天然逐格)');
+  } finally {
+    globalThis.iconOf = saveI;
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05 pop: 进食完成弹跳 — pop() 挂类 · 缺省 240ms 摘类 · 时长可注入(UI 稿 §5.4/§7.1)', async () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHungerBar({doc, mount: doc.body});
+  bar.update(20, 5);
+  assert.ok(!bar.root.classList.contains('pop'),
+      '未 pop: 掉格(自然耗竭)零动画——半格步进本身是可读反馈(UI 稿 §5.4)');
+  bar.pop();
+  assert.ok(bar.root.classList.contains('pop'), 'pop() 即挂 pop 类');
+  await sleepMs(60);
+  assert.ok(bar.root.classList.contains('pop'), '60ms < 240ms: 类仍在(缺省时长)');
+  await sleepMs(300);
+  assert.ok(!bar.root.classList.contains('pop'), '240ms 期满: setTimeout 摘类(≤300ms 红线内播完即摘)');
+  bar.pop(25);
+  assert.ok(bar.root.classList.contains('pop'), '时长可注入: 同路径再挂(ms 缝供契约测试)');
+  await sleepMs(150);
+  assert.ok(!bar.root.classList.contains('pop'), '注入 25ms: 期满摘除(低核降档 180ms 同缝可调)');
+});
+
+test('T-H05 低核档: lowcore 注入 → 根类挂 lowcore(降频不降形, 周期 ×2 形不变) · 缺省不挂(UI 稿 §6)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const low = ModeKit.mkHungerBar({doc, mount: doc.body, lowcore: true});
+  assert.ok(low.root.classList.contains('lowcore'), 'lowcore:true → 根类 lowcore(CSS 覆盖段挂点)');
+  low.update(19, 1);
+  assert.strictEqual(hungerMatrix(low), 'hfffffffff', '降档不改形: 值映射与全量档逐字一致');
+  const std = ModeKit.mkHungerBar({doc, mount: doc.body});
+  std.update(19, 1);
+  assert.ok(!std.root.classList.contains('lowcore'), '缺省零 lowcore 类(桌面/常规触屏全量动效)');
+});
+
+test('T-H05 lowAt 注入: 模式层喂 HUNGER.sprintMin — lowAt=9 时 h=8 已亮 · 缺省 7 不亮(kit 不直读 config, UI 稿 §7.1)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const b9 = ModeKit.mkHungerBar({doc, mount: doc.body, lowAt: 9});
+  b9.update(8, 5);
+  assert.ok(b9.root.classList.contains('hunger-low'), 'lowAt=9: hunger 8 <9 → 已亮(注入生效)');
+  const b7 = ModeKit.mkHungerBar({doc, mount: doc.body});
+  b7.update(8, 5);
+  assert.ok(!b7.root.classList.contains('hunger-low'), '缺省 lowAt=7: hunger 8 ≥7 不亮(仍可疾跑)');
+});
+
+test('T-H05 dispose 收口: root 离树 · 重复 dispose 容错(adventure cleanup 同款生命周期)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const doc = mkTagDoc();
+  const bar = ModeKit.mkHungerBar({doc, mount: doc.body});
+  assert.strictEqual(bar.root.parentNode, doc.body, '前置: 已挂载');
+  bar.dispose();
+  assert.strictEqual(bar.root.parentNode, null, 'dispose 摘除离树(advBubbles/mkArmorBar 同款)');
+  assert.doesNotThrow(() => bar.dispose(), '重复 dispose 容错(守卫式收口, 重进重建路径)');
+});
+
+test('T-H05 防御式解析: 图标工坊缺位 — 构造与 update 零炸(F8 加载序, mkBubbleBar/mkArmorBar 同款契约)', () => {
+  assert.strictEqual(typeof ModeKit.mkHungerBar, 'function',
+      'mkHungerBar 入 mode-kit 家族(红期缺席=干净断言红)');
+  const saveI = globalThis.iconOf;
+  const saveB = globalThis.btnIcon;
+  delete globalThis.iconOf;
+  delete globalThis.btnIcon;
+  try {
+    const doc = mkTagDoc();
+    const bar = ModeKit.mkHungerBar({doc}); /* 缺 mount: 缺省挂 doc.body */
+    assert.strictEqual(bar.root.parentNode, doc.body, '缺省 mount=doc.body(advBubbles 同款挂法)');
+    assert.doesNotThrow(() => bar.update(20, 5), '工坊缺位 update 零炸(调用期 typeof 防御式解析)');
+    assert.doesNotThrow(() => bar.update(0, 0), '熄灭态路径同防(工坊后置加载的 Node 装具口径)');
+    assert.strictEqual(collect(bar.root, 'hunger-cell').length, 10, '工坊缺位: 十格骨架照常成立');
+  } finally {
+    globalThis.iconOf = saveI;
+    globalThis.btnIcon = saveB;
+  }
+});
+
+test('T-H05 css 类面: .hungerbar 族选择器与三关键帧在位(类名硬契约, 不量像素值 — UI 稿 §3.2/§5/§6)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  /* 规则块提取: 全部匹配选择器的声明拼接(逗号选择器任一段命中即算, T-G03 同款) */
+  const ruleOf = (sel) => {
+    let out = '';
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(css)) !== null) {
+      if (m[1].split(',').some((s) => s.trim() === sel)) out += m[2];
+    }
+    return out;
+  };
+  const sels = ['.hungerbar', '.hungerbar img.off', '.hungerbar.sat-empty', '.hungerbar.hunger-low',
+    '.hungerbar.pop', '.hungerbar.sat-empty.hunger-low', '.hungerbar.lowcore.sat-empty',
+    '.hungerbar.lowcore.hunger-low', '.hungerbar.lowcore.pop'];
+  for (const sel of sels) {
+    assert.ok(ruleOf(sel).length > 0, 'style.css 缺 ' + sel + ' 规则块(UI 稿硬契约: 类名/选择器照稿)');
+  }
+  for (const kf of ['hunger-jitter', 'hunger-low-pulse', 'hunger-pop']) {
+    assert.ok(css.indexOf('@keyframes ' + kf) >= 0, 'keyframes ' + kf + ' 在位(抖动/脉冲/弹跳三动效)');
+  }
+});
