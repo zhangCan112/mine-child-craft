@@ -210,7 +210,10 @@ function raycastVoxel(origin, dir, maxDist, filter) {
    闩锁/落差累计/装备位/边沿快照为纯内部态不入口)
    其余写者一律走意图入口: 传送/出生 → ModeKit.spawn(mode-kit.js),
    飞行态 → setFly、滑翔翼装备位 → setGliderEquipped(下方);
-   模式文件与组合根(main.js)零裸写。 */
+   疾跑政策缝与动作米表(T-H02, spec §5.3 引擎注入缝): sprintPolicy 与米表
+   四计数(sprintM/swimM/jumps/sprintJumps)写面=physics 自身(每帧判定/进账)
+   + setSprintPolicy/takePlayerMeters 意图入口(下方), 模式层零裸写,
+   与滑翔绑定同纪律。模式文件与组合根(main.js)零裸写。 */
 const pos = {x: 0, y: 0, z: 0, set(x, y, z) {
   this.x=x; this.y=y; this.z=z; return this;
 }};
@@ -255,6 +258,31 @@ function isGliding() {
   return gliding;
 }
 
+/* 疾跑政策缝(T-H02, spec §5.3 引擎注入缝): 「能否疾跑」布尔政策由模式层经
+   setSprintPolicy(fn|null) 注入(唯一写面, setFly 同款意图入口); null=缺省恒许
+   (现行行为逐字等价, 其余模式零波及)。physics 每帧在疾跑企图点询问, 拒绝或
+   抛异常一律按不许计(fail-closed)。引擎只问政策不知玩法, 政策语义归装配层 */
+let sprintPolicy = null;
+/* 动作米表(T-H02, spec §5.3 引擎中性计量): physics 每帧按实际位移/起跳次数
+   进账(采样点见 physics 帧末进账段), takePlayerMeters() 清零式读数供装配层
+   每帧消费。写面=physics 自身, 与 sprintPolicy 同登记(玩家段头注释) */
+let sprintM = 0; let swimM = 0;
+let jumps = 0; let sprintJumps = 0;
+
+/* 意图入口: 模式层注入/复位疾跑政策 — 传政策函数启用门控, 传 null 复位缺省
+   恒许(模式 cleanup 收口)。政策无参、返回布尔; 抛异常由 physics 捕获按不许计 */
+function setSprintPolicy(fn) {
+  sprintPolicy = fn;
+}
+
+/* 米表清零式读数: 返回 {sprintM, swimM, jumps, sprintJumps} 四计数并将累计器
+   归零(读即清, 装配层每帧恰消费一次; 引擎只给原始计量, 不做玩法换算) */
+function takePlayerMeters() {
+  const out = {sprintM, swimM, jumps, sprintJumps};
+  sprintM = 0; swimM = 0; jumps = 0; sprintJumps = 0;
+  return out;
+}
+
 function collides(px, py, pz) {
   /* ε 收缩: 视"恰好贴面"为不重叠, 消除浮点擦边导致的穿墙/假落地 */
   const EPS = 1e-4;
@@ -284,6 +312,9 @@ function physics(dt) {
   const vyStart = vel.y; // 帧首垂直速度快照: splash 判据用(入水速度须取游泳钳制前的值)
   let bodyFluidThisFrame = null; // 本帧身处流体(land 事件触底零参与判定; 飞行分支不采样恒 null)
   let glidedIntoFluid = false; // 滑翔触流体帧标记(软着陆溅水: 缓降过不了高速 splash 门, 显式置位)
+  let wantSprint = false; // 本帧疾跑生效(政策缝判定, 仅非飞行分支求值; 起跳分桶/米表进账读它)
+  let swimFrame = false; // 本帧 swim 态(米表 swim 桶判据; wade 蹚水不入该桶)
+  const meterX0 = pos.x; const meterZ0 = pos.z; // 米表帧首水平快照(帧末按实际位移进账)
   const sinY=Math.sin(yaw); const cosY=Math.cos(yaw);
   let dx = (-sinY)*mf + (cosY)*ms;
   let dz = (-cosY)*mf + (-sinY)*ms;
@@ -306,8 +337,19 @@ function physics(dt) {
     const feetF = fluidAt(pos.x, pos.y + 0.05, pos.z);
     const wade = feetF && onGround && !fluidAt(pos.x, pos.y + 1.2, pos.z);
     const swim = bodyF && !wade;
+    swimFrame = !!swim; // 米表 swim 桶判据存档(蹚水 wade 不入桶, spec §4.2)
     bodyFluidThisFrame = bodyF; // 本帧流体采样存档(land 事件「身处流体触底零参与」判定用)
-    const spd0 = (keys['ShiftLeft']||keys['ShiftRight']||touchSprint) ? PLAYER.sprint : PLAYER.speed;
+    if (keys['ShiftLeft']||keys['ShiftRight']||touchSprint) {
+      /* 疾跑政策缝判定式(spec §5.3): 企图(键/摇杆)须经政策许可; 缺省 null=恒许
+         (现行行为逐字等价)。政策抛异常按不许计(fail-closed: 装配层政策故障
+         不停物理帧、也不误放疾跑 — 门语义的保守侧) */
+      try {
+        wantSprint = sprintPolicy ? sprintPolicy() : true;
+      } catch {
+        wantSprint = false;
+      }
+    }
+    const spd0 = wantSprint ? PLAYER.sprint : PLAYER.speed;
     const spd = swim ? spd0 * (bodyF === 'lava' ? FLUID.lavaMult : FLUID.swimMult) :
       (feetF ? spd0 * 0.75 : spd0);
     vel.x = dx*spd; vel.z = dz*spd;
@@ -382,6 +424,8 @@ function physics(dt) {
       if (vel.y < PLAYER.fallCap) vel.y = PLAYER.fallCap; // 坠落限速: 防止高坠穿透薄楼板
       if ((keys['Space']) && onGround) {
         vel.y = PLAYER.jump; onGround=false;
+        // 起跳计一次(米表分桶): 起跳时刻疾跑生效→sprintJumps, 否则 jumps(两桶互斥, spec §4.2)
+        if (wantSprint) sprintJumps += 1; else jumps += 1;
       }
     }
     /* 水流推力(liquid D9): 身处流动水(1-7 级, 源/下落柱无横向流)按水位梯度
@@ -433,6 +477,7 @@ function physics(dt) {
     if (bodyF && bodyF !== prevBodyFluid && (vyStart < -4 || glidedIntoFluid)) worldEvents.splash = true;
     prevBodyFluid = bodyF;
   }
+  const glidedFrame = !flyMode && gliding; // 本帧滑翔治理旗标快照(米表零进账判据; 落地收翼会改写 gliding, 须在移动结算前取证)
   /* 轴向子步进移动(每步≤PLAYER.substep 格): 防止斜向贴角/高速一步跨过碰撞判定穿墙
      返回 null=畅通走完; 否则返回受阻的子步目标坐标(供贴齐吸附) */
   const stepMove = (axis, d)=>{
@@ -493,6 +538,17 @@ function physics(dt) {
   if (PLAYER.autoJump && !flyMode && wasGround && (hitX || hitZ) && len>0 && vel.y<=0.01 &&
       !collides(pos.x + dx/len*0.45, pos.y+1.05, pos.z + dz/len*0.45)) {
     vel.y = PLAYER.jump;
+    // autoJump 起跳同门计一次(米表分桶与手动跳一致, spec §4.2)
+    if (wantSprint) sprintJumps += 1; else jumps += 1;
+  }
+  /* 动作米表帧末进账(T-H02, spec §5.3): 采样点=碰撞结算后的本帧实际水平位移
+     (pos 增量 — 顶墙帧进账 0, 非速度×时间的意图账)。飞行分支与滑翔帧零进账
+     (D11); 四桶互斥: swim 态帧→swimM, 其余帧疾跑生效→sprintM, 起跳两处已在
+     上方分桶计次。放挤压兜底之前: 弹出位移非玩家移动, 不进账 */
+  if (!flyMode && !glidedFrame) {
+    const mDx = pos.x - meterX0; const mDz = pos.z - meterZ0;
+    if (swimFrame) swimM += Math.hypot(mDx, mDz);
+    else if (wantSprint) sprintM += Math.hypot(mDx, mDz);
   }
   /* 兜底: 极端挤压下若仍嵌入方块, 先向上再向四侧弹出 */
   if (collides(pos.x, pos.y, pos.z)) {

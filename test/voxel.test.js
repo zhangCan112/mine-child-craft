@@ -847,7 +847,7 @@ test('疾跑政策放行: 注入恒真政策疾跑速度不降(spec §5.3 sprint
 test('疾跑政策触屏同口径: touchSprint 推满经同一政策门(缺省放行→注入拒绝即回落, spec §3.5)', () => {
   const v = loadVoxel();
   runway(v);
-  v.touchSprint = true; v.touchMove.y = -1; // 摇杆推满向前(input.js touchSprint 派生情境)
+  v.touchSprint = true; v.touchMove.x = 1; // 旗标=摇杆推满情境(input.js 派生); 方向取 +x(yaw=0 与 KeyD 同轴, 量测轴; 推满向前走 −z 是缝上游共享数学)
   for (let i=0; i<60; i++) v.physics(DT);
   const dAllow = v.pos.x - 42.5;
   v.setSprintPolicy(() => false);
@@ -896,7 +896,9 @@ test('cleanup 复位: setSprintPolicy(null) 恢复缺省恒真(spec §5.3 模式
 test('政策抛异常容错: physics 帧不炸且按拒绝计(fail-closed — 授权未给出=不许, spec §5.3 缝容错)', () => {
   const v = loadVoxel();
   runway(v);
-  v.setSprintPolicy(() => { throw new Error('政策炸点(装配层 bug 模拟)'); });
+  v.setSprintPolicy(() => {
+    throw new Error('政策炸点(装配层 bug 模拟)');
+  });
   v.keys['ShiftLeft'] = true; v.keys['KeyD'] = true;
   let d = 0;
   assert.doesNotThrow(() => {
@@ -1066,7 +1068,9 @@ test('米表: 飞行与滑翔零累计(D11 — flyMode 分支与滑翔分支不�
   w.keys['KeyD'] = true;
   for (let i=0; i<12; i++) w.physics(DT); // 滑翔前段横移 ~1m
   w.keys['KeyD'] = false;
-  for (let i=0; i<600 && !w.onGround; i++) w.physics(DT);
+  for (let i=0; i<sinkFrames(9) && !w.onGround; i++) w.physics(DT);
+  // ↑ 落地窗=派生(sinkFrames): 20→11 落 9 格, T-G08 调参后 sink=0.7格/s 需 ~771 帧,
+  //   600 手数预算是按旧值算的死窗; 速率知识单点在 glide-anchors.js(既有滑翔测同款)
   assert.strictEqual(w.onGround, true, '前置: 滑翔落地');
   assert.ok(w.pos.x - 42.5 > 0.5, '前置: 滑翔段确有水平位移, 实测 ' + (w.pos.x - 42.5));
   assert.deepStrictEqual(readMeters(w), ZERO_METERS, '滑翔分支零米表');
