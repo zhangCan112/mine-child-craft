@@ -487,3 +487,36 @@ test('格内细件硬度与工具=母方块(T-W6a C12 守): 同一工具下 brea
   assert.strictEqual(g.breakTime(g.BLOCKS[86], g.mkStack('pick_stone')).time,
       g.breakTime(g.BLOCKS[4], g.mkStack('pick_stone')).time, '石镐下圆石半砖与圆石相等');
 });
+
+/* ============ C8 地面高查询(G4): 细件支撑悬浮线 ============ */
+
+test('掉落物: C8 细件支撑悬浮线 — 下半砖上 11.85(红) / 栅栏上 12.35(守 格顶封顶)', () => {
+  /* 装具: 平地桩 groundTop 11(格索引口径, 稳态 12.35 同既有钉); 细件经
+     getBlock 落在 (10,11,10); 出生 {vx:0,vz:0} 压散布, 直落细件格。
+     下半砖顶面 11.5 → 悬浮线 11.5+HOVER 0.35 = 11.85
+     (红因: 现码只认列顶 11 → 12.35, 离砖顶 0.85 悬空);
+     栅栏不作支撑, 以格顶封顶 → 12.35(守, 与平地同读数)。 */
+  const settleY = (partId) => {
+    const {Drops} = loadDrops({
+      getBlock: (x, y, z) => (x === 10 && y === 11 && z === 10 ? partId : 0),
+    });
+    Drops.clear();
+    const e = Drops.spawn('coal', 1, 10.5, 16, 10.5, {vx: 0, vz: 0});
+    let grounded = false;
+    for (let i = 0; i < 240 && !grounded; i++) {
+      Drops.update(1 / 30, null);
+      grounded = e.grounded;
+    }
+    for (let i = 0; i < 30; i++) Drops.update(1 / 30, null); /* 静置 1s 过波谷 */
+    assert.ok(grounded, '应已触地静止(partId ' + partId + ')');
+    const y = e.y;
+    Drops.clear();
+    return y;
+  };
+  const brickY = settleY(83);
+  assert.ok(Math.abs(brickY - 11.85) <= 0.06 + 1e-9,
+      '下半砖上悬浮线 11.85(砖顶+HOVER ±0.06 摆动), 实际 ' + brickY);
+  const fenceY = settleY(97);
+  assert.ok(Math.abs(fenceY - 12.35) <= 0.06 + 1e-9,
+      '栅栏上悬浮线 12.35(格顶封顶 ±0.06 摆动), 实际 ' + fenceY);
+});

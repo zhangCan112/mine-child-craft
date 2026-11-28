@@ -182,8 +182,8 @@ test('怪物库: 意图 API — move/shift/setPos/steer/heal/setMaxHp/remove/set
   const m = Mobs.spawn('zombie', 10, 10, {});
   Mobs.move(m, 1.5, 0); /* 平地(stub 恒 11)无高差, 全额步进 */
   assert.ok(Math.abs(m.pos.x - 11.5) < 1e-9, 'move: 地面步进(台阶规则)');
-  assert.strictEqual(typeof Mobs.groundUnderAt, 'function',
-      'groundUnderAt 导出(候选④: 竞技场列边判据注入消费, 引擎单源)');
+  assert.strictEqual(typeof Mobs.groundHeightUnder, 'function',
+      'groundHeightUnder 导出(候选④: 竞技场列边判据注入消费, 引擎单源; C8 旧名 groundUnderAt 退役)');
   Mobs.shift(m, 0, 2);
   assert.ok(Math.abs(m.pos.z - 12) < 1e-9, 'shift: 无碰撞平移');
   Mobs.setPos(m, 3, 4);
@@ -432,5 +432,102 @@ test('怪物库: 名牌 Sprite 不关深度测试 — 地形遮挡语义(地下�
     delete globalThis.THREE.CanvasTexture;
     delete globalThis.THREE.SpriteMaterial;
     delete globalThis.THREE.Sprite;
+  }
+});
+
+/* ============ C8 地面高查询(G4): groundHeightUnder 改名与细件列顶 ============
+   装具: 地形顶格 10(格 y≤10 实心 → 站面/脚高 11), 走廊 z 20..21 三泳道;
+   列顶模型桩按列给 groundTop(格索引口径): 整格高件(楼梯/上半砖/叠整/整块
+   台阶)抬列顶到 11(站面 12), 半高件(下半砖)与阻挡件(栅栏)不抬列顶——
+   细件感知归查询本体(绿相地面高语义): 半高件脚随面升 11.5, 阻挡件拦格前。 */
+function c8Walk(partAt, topAt) {
+  /* 三泳道行走: 起点 x 10.5, 300 步 × 0.02(畅通应到 16.5);
+     返回 [{startY, midY, m}] — midY = 第 100 步(x≈12.5, 障列中段)脚高 */
+  const origTop = globalThis.groundTop; const origBlock = globalThis.getBlock;
+  const origSolid = globalThis.isSolid;
+  globalThis.groundTop = topAt;
+  globalThis.isSolid = (id) => id !== 0;
+  globalThis.getBlock = partAt;
+  const out = [];
+  try {
+    for (const z of [20, 20.5, 21]) {
+      const m = Mobs.spawn('zombie', 10.5, z, {});
+      const startY = m.pos.y;
+      let midY = null;
+      for (let i = 0; i < 300; i++) {
+        Mobs.move(m, 0.02, 0);
+        if (i === 99) midY = m.pos.y;
+      }
+      out.push({startY, midY, m});
+    }
+  } finally {
+    globalThis.groundTop = origTop; globalThis.getBlock = origBlock;
+    globalThis.isSolid = origSolid;
+    Mobs.clear();
+  }
+  return out;
+}
+
+test('怪物库: C8 导出改名 groundHeightUnder — 旧名 groundUnderAt 全库退场(源文本零残留)', () => {
+  assert.strictEqual(typeof Mobs.groundHeightUnder, 'function',
+      'groundHeightUnder 导出(竞技场列边判据注入唯一权威)');
+  assert.strictEqual(Mobs.groundUnderAt, undefined,
+      '旧名 groundUnderAt 必须消失(防新旧混用)');
+  for (const f of ['mobs.js', 'drops.js', 'modes/arena.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8');
+    assert.ok(!src.includes('groundUnderAt'),
+        f + ' 源文本零 groundUnderAt(含头注; 防新旧混用)');
+  }
+});
+
+test('怪物库: C8 细件列顶贴地(红) — 栅栏拦步不进格 / 下半砖脚随面升 11.5', () => {
+  const lane = (x, z) => (x === 12 && (z === 20 || z === 21));
+  /* 栅栏 ×3: 拦在障前(终 x ≈ 12.0 不进栅栏格), 脚高 11
+     (红因: 现码栅栏列不抬不拦, 被当平地走上走出) */
+  Mobs.clear();
+  for (const w of c8Walk((x, y, z) => (lane(x, z) && y === 11 ? 97 : 0), () => 10)) {
+    assert.strictEqual(w.startY, 11, '起点脚 11');
+    assert.strictEqual(Math.floor(w.m.pos.x), 11,
+        '栅栏拦步: 不进栅栏格(列 x12), 实终 x ' + w.m.pos.x);
+    assert.ok(w.m.pos.x > 11.9, '拦在障前 ≈12.0, 实 ' + w.m.pos.x);
+    assert.strictEqual(w.m.pos.y, 11, '栅栏前脚高 11, 实 ' + w.m.pos.y);
+  }
+  /* 下半砖 ×3: 走过去(终 x 16.5), 砖上脚高 11.5
+     (红因: 现码脚不随半高件面升) */
+  for (const w of c8Walk((x, y, z) => (lane(x, z) && y === 11 ? 83 : 0), () => 10)) {
+    assert.strictEqual(w.startY, 11, '起点脚 11');
+    assert.ok(Math.abs(w.m.pos.x - 16.5) < 1e-6,
+        '下半砖走过去到 16.5, 实 ' + w.m.pos.x);
+    assert.strictEqual(w.midY, 11.5, '砖上脚高 11.5(下半砖顶面), 实 ' + w.midY);
+  }
+});
+
+test('怪物库: C8 细件列顶贴地(守) — 楼梯/上半砖/叠整块/整块台阶脚高 12(列顶模型取高)', () => {
+  const lane = (x, z) => (x === 12 && (z === 20 || z === 21));
+  const topAt = (x, z) => (lane(x, z) ? 11 : 10);
+  for (const [tag, id] of [
+    ['楼梯90', 90], ['上半砖84', 84], ['叠整块85', 85], ['整块台阶3', 3],
+  ]) {
+    Mobs.clear();
+    for (const w of c8Walk((x, y, z) => (lane(x, z) && y === 11 ? id : 0), topAt)) {
+      assert.strictEqual(w.startY, 11, tag + ' 起点脚 11');
+      assert.ok(Math.abs(w.m.pos.x - 16.5) < 1e-6,
+          tag + ' 走过去到 16.5, 实 ' + w.m.pos.x);
+      assert.strictEqual(w.midY, 12, tag + ' 上脚高 12, 实 ' + w.midY);
+    }
+  }
+});
+
+test('怪物库: C8 两格高木板栏拦(守) — 终 x ≈ 12.0 不进格, 脚高 11', () => {
+  const lane = (x, z) => (x === 12 && (z === 20 || z === 21));
+  Mobs.clear();
+  for (const w of c8Walk(
+      (x, y, z) => (lane(x, z) && (y === 11 || y === 12) ? 5 : 0),
+      (x, z) => (lane(x, z) ? 12 : 10))) {
+    assert.strictEqual(w.startY, 11, '起点脚 11');
+    assert.strictEqual(Math.floor(w.m.pos.x), 11,
+        '两格高栏拦步: 不进格, 实终 x ' + w.m.pos.x);
+    assert.ok(w.m.pos.x > 11.9, '拦在障前 ≈12.0, 实 ' + w.m.pos.x);
+    assert.strictEqual(w.m.pos.y, 11, '栏前脚高 11, 实 ' + w.m.pos.y);
   }
 });
