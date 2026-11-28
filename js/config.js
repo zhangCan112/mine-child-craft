@@ -126,6 +126,11 @@ const PLAYER = {
   reach: 6, // 玩家触达/瞄准距离(格)
   heldItem: 'hoe', // 默认手持物(HeldItems.defs 的键; main.js 组合根装配)
   autoJump: IS_TOUCH, // 自动跳(MC 基岩版触屏默认开): 贴地行走撞 1 格台阶自动起跳, 免去跳跃键依赖
+  /* stepHeight 步高 0.6(MC 一步登高, T-W6a 新增): 贴地水平受阻时一帧抬上的最大高度
+     (voxel.js stepMove 步高试探消费, 步高先于自动跳)。下半砖/楼梯低级半幅 0.5 < 0.6
+     步得上; 楼梯高级半幅/上半砖/整块台阶 1.0 与栅栏 1.75 > 0.6 在窗外, 照旧挡人
+     (触屏交自动跳分工)。登记行: docs/world-tuning-spec.md §5.5; 决策依据 ADR 0028 D3 */
+  stepHeight: 0.6,
 };
 
 /* 滑翔 (T-G02/T-G05, spec §3.9 初值): 展翼离地阈值整格比较 >2 才展

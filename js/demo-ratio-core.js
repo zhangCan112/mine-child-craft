@@ -18,7 +18,7 @@
    到这里, 不是改断言。 */
 const DEMO_CELL_UNIT = Object.freeze({
   player: Object.freeze(['hx', 'hz', 'height', 'eye', 'modelScale', 'speed', 'sprint',
-    'jump', 'gravity', 'flyVert', 'fallCap', 'substep', 'voidY', 'reach']),
+    'jump', 'gravity', 'flyVert', 'fallCap', 'substep', 'voidY', 'reach', 'stepHeight']),
   unscaled: Object.freeze(['heldItem', 'autoJump']),
   cam: Object.freeze(['dist', 'shoulder', 'lift', 'minDist', 'margin', 'hideDist']),
 });

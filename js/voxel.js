@@ -311,7 +311,7 @@ function collides(px, py, pz) {
   return collideExtra !== null && collideExtra(minX, minY, minZ, maxX, maxY, maxZ); /* 原: return false; */
 }
 
-/* ---------- 细件盒面三查(T-W6a C6): 落地取盒顶 · 顶头取盒底 · 贴齐取盒面 ----------
+/* ---------- 细件盒面四查(T-W6a C6 三查 + C5 步高取盒顶) ----------
    落地/顶头/水平贴齐三处结算从「整格面」细化到「盒面」。落地候选只来自
    isDetail 细件格(整块世界零候选回落原式, I-1 金样保险丝); 顶头/贴齐候选
    含整块(整格盒面=格界, 取值与原式逐位一致, 混布景下取真实约束面)。
@@ -325,7 +325,10 @@ function collides(px, py, pz) {
      行区间 [floor(脚)−1, floor(头顶)], 合格盒=盒面越入前缘之内且与人物盒
      y/正交轴相交; 迎向取面值极值(东/南取最小, 西/北取最大), 贴齐=盒面∓半宽
      字面值直用不经 nx 反算; 找不到回落 floor(nx±hx)−式。
-   落差公式(land/landFall)与 collides/stepMove/自动跳/挤压/篝火零改动。 */
+   · 步高取盒顶(C5 §3.2): 候选脚印格 ∪ 向下一行越格件(只认 box[4]>1 细件),
+     主行整块以整盒参与(半砖+整块连步场景需要), 候选顶=gy+box[4], 窗口
+     (脚高, 脚高+步高+ε], 取最高; 找不到返回 null(不步上, 照旧受阻)。
+   落差公式(land/landFall)与 collides/自动跳/挤压/篝火零改动。 */
 const UNIT_CUBE = [0, 0, 0, 1, 1, 1]; /* 非细件实心格的缺省整盒(整块候选共用, 零分配) */
 
 function detailBoxTopInWindow(ny, yStart) {
@@ -431,6 +434,41 @@ function detailFaceAtLead(nx, axis, dir) {
       }
     }
   }
+  return best;
+}
+
+/* 步高试探取盒顶(T-W6a C5, §3.2): 候选位置(px,pz)脚印范围内落在窗口
+   (yLo, yHi+ε] 的最高盒顶, 无 → null。主行整块以整盒参与(UNIT_CUBE, 与
+   detailBoxBottomInWindow 同款), 向下一行越格件只认盒顶高出本格(box[4]>1)
+   的细件——同 C4/C6 越格层纪律, 整块盒不出格, 该层不走「格在范围内就算有」 */
+function stepTopInWindow(px, pz, yHi, yLo) {
+  const EPS = 1e-4;
+  const pMinX = px-PLAYER.hx+EPS; const pMaxX = px+PLAYER.hx-EPS;
+  const pMinZ = pz-PLAYER.hz+EPS; const pMaxZ = pz+PLAYER.hz-EPS;
+  const rMain = Math.floor(yLo);
+  let best = null;
+  const scanRow = (y, overOnly) => {
+    for (let x=Math.floor(pMinX); x<=Math.floor(pMaxX); x++) {
+      for (let z=Math.floor(pMinZ); z<=Math.floor(pMaxZ); z++) {
+        const id = getBlock(x, y, z);
+        const det = SHAPE_POLICY.isDetail(id);
+        if (!det && (overOnly || !isSolid(id))) {
+          continue; // 越格行只认细件; 主行实心整块以整盒参与
+        }
+        const boxes = det ? SHAPE_POLICY.boxesOf(id) : [UNIT_CUBE];
+        for (let i=0; i<boxes.length; i++) {
+          const b = boxes[i];
+          const top = y+b[4];
+          if (top <= yHi+EPS && top > yLo &&
+              x+b[0] < pMaxX && pMinX < x+b[3] &&
+              z+b[2] < pMaxZ && pMinZ < z+b[5] &&
+              (best === null || top > best)) best = top;
+        }
+      }
+    }
+  };
+  for (let y=Math.floor(yHi+EPS); y>=rMain; y--) scanRow(y, false);
+  scanRow(rMain-1, true); // 向下一行越格件
   return best;
 }
 
@@ -606,7 +644,27 @@ function physics(dt) {
       const nx = axis===0 ? pos.x+s : pos.x;
       const ny = axis===1 ? pos.y+s : pos.y;
       const nz = axis===2 ? pos.z+s : pos.z;
-      if (collides(nx, ny, nz)) return {nx, ny, nz}; // 本步受阻
+      if (collides(nx, ny, nz)) {
+        /* 步高试探(T-W6a C5, §3.2 本方案唯一新机制; 步高先于自动跳): 仅水平轴,
+           贴地(Y 轴结算后的 onGround)、非飞行、vel.y≤0.01 时——
+           ① 净空: 人物整体抬一个步高后畅通;
+           ② 候选脚印内 (pos.y, pos.y+步高] 有最高盒顶 rise(向下多查一行越格件)。
+           两条都成立 ⇒ 一帧抬到 rise、接受本子步(水平速度不减、无起跳动作);
+           否则照旧受阻交自动跳。步高成功 ⇒ 本帧无 hitX/hitZ ⇒ 自动跳条件自然
+           不成立。窗口只到步高为止: 楼梯低级 0.5 在窗内、高级半幅 1.0/上半砖
+           1.0/整块台阶 1.0/栅栏 1.75 在窗外照旧挡人。走下不做任何辅助 */
+        if (axis !== 1 && !flyMode && onGround && vel.y <= 0.01) {
+          if (!collides(nx, pos.y+PLAYER.stepHeight, nz)) {
+            const rise = stepTopInWindow(nx, nz, pos.y+PLAYER.stepHeight, pos.y);
+            if (rise !== null) {
+              pos.x = nx; pos.z = nz; pos.y = rise;
+              onGround = true;
+              continue; // 接受本子步, 余下子步在抬高后的脚高继续走
+            }
+          }
+        }
+        return {nx, ny, nz}; // 本步受阻
+      }
       pos.x = nx; pos.y = ny; pos.z = nz;
     }
     return null;
