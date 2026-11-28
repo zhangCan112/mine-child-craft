@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 /* 网格化核心 (js/mesh-core.js) 单测 — node --test (零依赖)
    运行: node --test test/mesh-core.test.js
    加载器与 Worker 环境完全一致: config.js + mesh-core.js 依序共享词法环境
@@ -807,24 +807,7 @@ function c3Links(p, lx, y, lz) {/* 栅栏连接现算镜像(§4.1): 栅栏或不
     s: conn(at(lx, y, lz + 1)), w: conn(at(lx - 1, y, lz)),
   };
 }
-function c3Boxes(p) {/* 场景实体部件全集(局部格坐标) */
-  const out = [];
-  for (let lx = p.border; lx < p.border + 16; lx++) {
-    for (let lz = p.border; lz < p.border + 16; lz++) {
-      for (let y = 0; y <= p.yMax; y++) {
-        const id = p.cells[(y * p.d + lz) * p.w + lx];
-        if (id === 0) continue;
-        const links = id === 97 ? c3Links(p, lx, y, lz) : null;
-        for (const b of c3Parts(id, links)) {
-          out.push({x0: lx + b[0], y0: y + b[1], z0: lz + b[2],
-            x1: lx + b[3], y1: y + b[4], z1: lz + b[5]});
-        }
-      }
-    }
-  }
-  return out;
-}
-function c3Rects(ch, p) {/* 输出四边形 → 结构化盒面矩形(局部坐标) */
+function c3Rects(ch, p) {
   const out = [];
   if (!ch) return out;
   const P = ch.positions; const N = ch.normals; const I = ch.indices;
@@ -862,15 +845,67 @@ function c3AllRects(r, p) {
 const c3RectKey = (rc) => rc.ax + rc.sg + '|' + rc.u0 + ',' + rc.v0 + ',' +
   rc.u1 + ',' + rc.v1 + '|' + rc.pl;
 const c3Q = (v) => Math.round(v * 10000) / 10000;
-/* 黑面/重面预言机: 逐部件盒面 16×16 像素中心, 外侧空则需绘;
-   输出矩形查覆盖——零覆盖=漏面, ≥2 同侧覆盖=重面 */
+/* 黑面/重面预言机: 需求面只迭代细件行部件盒(水=8/9 高、草=十字片不产整盒需求面,
+   与其渲染形态互斥——绿方裁决④); 遮挡盒=细件部件+不透明整块(整块/叠整块),
+   玻璃/水/草零遮挡(细件面挨它们照画, DB-V5/C3-7 同口径); 逐 16×16 像素中心,
+   外侧空则需绘; 输出矩形查覆盖——零覆盖=漏面, ≥2 同侧覆盖=重面 */
+function c3CellQuads(res, p, x0, x1, z0, z1, y0, y1) {
+  return c3AllRects(res, p).filter((q) => {
+    if (q.ax === 'y') {
+      return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= y0 && q.pl <= y1;
+    }
+    if (q.ax === 'x') {
+      return q.u0 >= y0 && q.u1 <= y1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= x0 && q.pl <= x1;
+    }
+    return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= y0 && q.v1 <= y1 &&
+        q.pl >= z0 && q.pl <= z1;
+  });
+}
+
+/* 覆盖式面存在检查: 同面相邻矩形可跨格合并(砖底并墙底成 x11..13 等),
+   存在=某矩形同轴同向同平面且 u/v 覆盖目标范围; 剔除检查取否。
+   轴约定同 quadsIn: 'y' 面 u=x/v=z, 'x' 面 u=y/v=z, 'z' 面 u=x/v=y */
+function c3HasFace(res, p, ax, sg, pl, u0, u1, v0, v1) {
+  return c3AllRects(res, p).some((q) => q.ax === ax && q.sg === sg &&
+      q.pl === pl && q.u0 <= u0 && q.u1 >= u1 && q.v0 <= v0 && q.v1 >= v1);
+}
 function c3Holes(res, p) {
-  const boxes = c3Boxes(p);
+  const needIds = new Set([83, 84, 89, 90, 91, 92, 97]);
+  const occlFull = new Set([3, 85]);
+  const nonOcc = new Set([18, 24, 40]);
+  const boxes = [];
+  const needBoxes = [];
+  for (let lx = p.border; lx < p.border + 16; lx++) {
+    for (let lz = p.border; lz < p.border + 16; lz++) {
+      for (let y = 0; y <= p.yMax; y++) {
+        const id = p.cells[(y * p.d + lz) * p.w + lx];
+        if (id === 0) continue;
+        const links = id === 97 ? c3Links(p, lx, y, lz) : null;
+        if (needIds.has(id)) {
+          for (const b of c3Parts(id, links)) {
+            const bb = {x0: lx + b[0], y0: y + b[1], z0: lz + b[2],
+              x1: lx + b[3], y1: y + b[4], z1: lz + b[5]};
+            boxes.push(bb);
+            needBoxes.push(bb);
+          }
+        } else if (occlFull.has(id)) {
+          boxes.push({x0: lx, y0: y, z0: lz, x1: lx + 1, y1: y + 1, z1: lz + 1});
+        } else if (!nonOcc.has(id)) {
+          for (const b of c3Parts(id, links)) {
+            boxes.push({x0: lx + b[0], y0: y + b[1], z0: lz + b[2],
+              x1: lx + b[3], y1: y + b[4], z1: lz + b[5]});
+          }
+        }
+      }
+    }
+  }
   const inBox = (x, y, z) => boxes.some((b) =>
     x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1);
   const quads = c3AllRects(res, p);
   const need = [];
-  for (const b of boxes) {
+  for (const b of needBoxes) {
     const faces = [
       {ax: 'y', sg: 1, pl: b.y1, u0: b.x0, v0: b.z0, u1: b.x1, v1: b.z1},
       {ax: 'y', sg: -1, pl: b.y0, u0: b.x0, v0: b.z0, u1: b.x1, v1: b.z1},
@@ -1137,20 +1172,34 @@ test('C3-3 逐件面集 R1 口径(红, 断言到矩形): 下半砖贴地 5/悬�
     '(上部件底面不绘, 下部件顶面整张); 叠整块贴地 5; 檐板直段 3 角格 4 窗台 5; 相邻半砖贴合侧面不在面集', () => {
   const m = loadMeshCore();
   const bad = [];
-  const quadsIn = (res, p, cell) => c3AllRects(res, p).filter((q) =>
-    q.u0 >= cell[0] && q.u1 <= cell[1] && q.v0 >= cell[2] && q.v1 <= cell[3] &&
-      q.pl >= cell[4] && q.pl <= cell[5]);
-  /* 下半砖贴地: 底被地面剔 → 5 面(顶 y+0.5 全幅+四侧高 0.5) */
+  const quadsIn = (res, p, cell) => c3AllRects(res, p).filter((q) => {
+    const x0 = cell[0]; const x1 = cell[1]; const z0 = cell[2]; const z1 = cell[3];
+    const y0 = cell[4]; const y1 = cell[5];
+    if (q.ax === 'y') {
+      return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= y0 && q.pl <= y1;
+    }
+    if (q.ax === 'x') {
+      return q.u0 >= y0 && q.u1 <= y1 && q.v0 >= z0 && q.v1 <= z1 &&
+          q.pl >= x0 && q.pl <= x1;
+    }
+    return q.u0 >= x0 && q.u1 <= x1 && q.v0 >= y0 && q.v1 <= y1 &&
+        q.pl >= z0 && q.pl <= z1;
+  });
+  /* 下半砖贴地: 底被地面剔 → 5 面(顶 y+0.5 全幅+四侧高 0.5); y5 平面恰 1(地面顶, 半砖底剔) */
   let p = mkPack(1);
   p.set(8, 4, 8, 3);
   p.set(8, 5, 8, 83);
   let res = m.MeshCore.meshChunk(p, OPT);
   let qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
-  if (qs.length !== 5) bad.push('下半砖贴地 得 ' + qs.length + ' 面(want 5)');
+  if (qs.length !== 6) bad.push('下半砖贴地(含地面顶) 得 ' + qs.length + ' 面(want 6=5+地面顶)');
+  if (qs.filter((q) => q.ax === 'y' && q.pl === 5).length !== 1) {
+    bad.push('贴地 y5 平面恰 1(地面顶; 半砖底应剔), 得 ' +
+        qs.filter((q) => q.ax === 'y' && q.pl === 5).length);
+  }
   if (!qs.some((q) => q.ax === 'y' && q.sg === 1 && q.pl === 5.5 && q.u0 === 8 && q.u1 === 9)) {
     bad.push('下半砖贴地缺顶面 y5.5 全幅');
   }
-  if (qs.some((q) => q.ax === 'y' && q.sg === -1)) bad.push('贴地下半砖不应有底面');
   /* 下半砖悬空: 6 面 */
   p = mkPack(1);
   p.set(8, 5, 8, 83);
@@ -1187,37 +1236,52 @@ test('C3-3 逐件面集 R1 口径(红, 断言到矩形): 下半砖贴地 5/悬�
   res = m.MeshCore.meshChunk(p, OPT);
   qs = quadsIn(res, p, [8, 9, 8, 9, 5, 6]);
   if (qs.length !== 5) bad.push('叠整块贴地 得 ' + qs.length + ' 面(want 5)');
-  /* 檐板直段 3: 中段东西被邻半砖剔、北被墙剔 → 顶/底/南 */
+  /* 檐板直段: 中段砖顶/底/南在(覆盖式: 底可并墙底跨格), 东西/北被剔(砖脸范围无矩形) */
   p = mkPack(1);
   for (const x of [12, 13, 14]) {
-    p.set(x, 11, 20, 83);
-    p.set(x, 11, 19, 3);
+    p.set(x, 11, 6, 83);
+    p.set(x, 11, 5, 3);
   }
   res = m.MeshCore.meshChunk(p, OPT);
-  qs = quadsIn(res, p, [13, 14, 20, 21, 11, 12]);
-  if (qs.length !== 3) bad.push('檐板直段 得 ' + qs.length + ' 面(want 3)');
-  /* 角格 4: 北+西被墙剔 → 顶/底/南/东 */
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 13, 14, 6, 7)) bad.push('檐板直段缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 13, 14, 6, 7)) bad.push('檐板直段缺底面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 13, 14, 11, 11.5)) bad.push('檐板直段缺南面');
+  if (c3HasFace(res, p, 'x', -1, 13, 11, 11.5, 6, 7) ||
+      c3HasFace(res, p, 'x', 1, 14, 11, 11.5, 6, 7)) {
+    bad.push('檐板直段东西面应被邻砖剔');
+  }
+  if (c3HasFace(res, p, 'z', -1, 6, 13, 14, 11, 11.5)) {
+    bad.push('檐板直段北面(砖脸矩形)应被墙剔');
+  }
+  /* 角格: 北+西被墙剔 → 顶/底/南/东在, 砖脸北/西不在 */
   p = mkPack(1);
-  p.set(12, 11, 20, 83);
-  p.set(12, 11, 19, 3);
-  p.set(11, 11, 20, 3);
+  p.set(12, 11, 6, 83);
+  p.set(12, 11, 5, 3);
+  p.set(11, 11, 6, 3);
   res = m.MeshCore.meshChunk(p, OPT);
-  qs = quadsIn(res, p, [12, 13, 20, 21, 11, 12]);
-  if (qs.length !== 4) bad.push('角格 得 ' + qs.length + ' 面(want 4)');
-  /* 窗台 5: 西面贴墙不绘 → 其余 5 面 */
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 12, 13, 6, 7)) bad.push('角格缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 12, 13, 6, 7)) bad.push('角格缺底面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 12, 13, 11, 11.5)) bad.push('角格缺南面');
+  if (!c3HasFace(res, p, 'x', 1, 13, 11, 11.5, 6, 7)) bad.push('角格缺东面');
+  if (c3HasFace(res, p, 'z', -1, 6, 12, 13, 11, 11.5)) bad.push('角格北面应被墙剔');
+  if (c3HasFace(res, p, 'x', -1, 12, 11, 11.5, 6, 7)) bad.push('角格西面应被墙剔');
+  /* 窗台 5: 西面贴墙不绘 → 顶/底/北/南/东在 */
   p = mkPack(1);
-  p.set(12, 11, 20, 83);
-  p.set(11, 11, 20, 3);
+  p.set(12, 11, 6, 83);
+  p.set(11, 11, 6, 3);
   res = m.MeshCore.meshChunk(p, OPT);
-  qs = quadsIn(res, p, [12, 13, 20, 21, 11, 12]);
-  if (qs.length !== 5) bad.push('窗台 得 ' + qs.length + ' 面(want 5)');
-  if (qs.some((q) => q.ax === 'x' && q.sg === -1 && q.pl === 12)) {
+  if (!c3HasFace(res, p, 'y', 1, 11.5, 12, 13, 6, 7)) bad.push('窗台缺顶面');
+  if (!c3HasFace(res, p, 'y', -1, 11, 12, 13, 6, 7)) bad.push('窗台缺底面');
+  if (!c3HasFace(res, p, 'z', -1, 6, 12, 13, 11, 11.5)) bad.push('窗台缺北面');
+  if (!c3HasFace(res, p, 'z', 1, 7, 12, 13, 11, 11.5)) bad.push('窗台缺南面');
+  if (!c3HasFace(res, p, 'x', 1, 13, 11, 11.5, 6, 7)) bad.push('窗台缺东面');
+  if (c3HasFace(res, p, 'x', -1, 12, 11, 11.5, 6, 7)) {
     bad.push('窗台西面贴墙被绘(应不绘)');
   }
   /* 两块相邻下半砖悬空: 贴合侧面不在面集 */
   p = mkPack(1);
-  p.set(12, 11, 20, 83);
-  p.set(13, 11, 20, 83);
+  p.set(12, 11, 8, 83);
+  p.set(13, 11, 8, 83);
   res = m.MeshCore.meshChunk(p, OPT);
   if (c3AllRects(res, p).some((q) => q.ax === 'x' && q.pl === 13)) {
     bad.push('相邻半砖贴合侧面 x13 被绘(应不在面集)');
@@ -1227,77 +1291,97 @@ test('C3-3 逐件面集 R1 口径(红, 断言到矩形): 下半砖贴地 5/悬�
 });
 
 test('C3-4 栅栏连接现算(红): 孤柱 5; 端头 13 直线 21 拐角 21 丁字 29 十字 37(每连接 8 面: 两道档各 4, ' +
-    '内端在柱里外端贴邻件都不绘); 玻璃板/门/花草/半砖/楼梯邻不连(DB-V5)', () => {
+    '内端在柱里外端贴邻件都不绘); 玻璃板/门/花草/半砖/楼梯邻不连(DB-V5)。计数=差分: 含柱场景减纯地场景(消地面顶/邻格脸污染)', () => {
   const m = loadMeshCore();
   const bad = [];
-  const post = (p, x, y, z, id) => {
-    p.set(x, y - 1, z, 3);
-    p.set(x, y, z, id === undefined ? 97 : id);
+  /* build(p, withFence): 地面恒铺; 柱与邻格仅 withFence 时落 */
+  const c3Diff = (build, x0, x1, z0, z1, y0, y1) => {
+    const pa = mkPack(1);
+    build(pa, true);
+    const ra = m.MeshCore.meshChunk(pa, OPT);
+    const pb = mkPack(1);
+    build(pb, false);
+    const rb = m.MeshCore.meshChunk(pb, OPT);
+    return c3CellQuads(ra, pa, x0, x1, z0, z1, y0, y1).length -
+        c3CellQuads(rb, pb, x0, x1, z0, z1, y0, y1).length;
+  };
+  const ground = (p, x, y, z) => {
+    p.set(x, y, z, 3);
   };
   /* 孤柱 5 */
-  let p = mkPack(1);
-  post(p, 8, 5, 8);
-  let res = m.MeshCore.meshChunk(p, OPT);
-  let n = c3AllRects(res, p).filter((q) => q.u0 >= 8 && q.u1 <= 9 && q.v0 >= 8 &&
-      q.v1 <= 9).length;
+  let n = c3Diff((p, withFence) => {
+    ground(p, 8, 4, 8);
+    if (withFence) p.set(8, 5, 8, 97);
+  }, 8, 9, 8, 9, 5, 6);
   if (n !== 5) bad.push('孤柱 得 ' + n + ' 面(want 5)');
   /* 端头: 两柱一线, 每柱 1 连接 → 13 */
-  p = mkPack(1);
-  post(p, 8, 5, 8);
-  post(p, 9, 5, 8);
-  res = m.MeshCore.meshChunk(p, OPT);
   for (const x of [8, 9]) {
-    n = c3AllRects(res, p).filter((q) => q.u0 >= x && q.u1 <= x + 1 && q.v0 >= 8 &&
-        q.v1 <= 9).length;
+    n = c3Diff((p, withFence) => {
+      ground(p, 8, 4, 8);
+      ground(p, 9, 4, 8);
+      if (withFence) {
+        p.set(8, 5, 8, 97);
+        p.set(9, 5, 8, 97);
+      }
+    }, x, x + 1, 8, 9, 5, 6);
     if (n !== 13) bad.push('端头 x' + x + ' 得 ' + n + ' 面(want 13)');
   }
   /* 直线: 三柱, 中柱 21 */
-  p = mkPack(1);
-  post(p, 8, 5, 8);
-  post(p, 9, 5, 8);
-  post(p, 10, 5, 8);
-  res = m.MeshCore.meshChunk(p, OPT);
-  n = c3AllRects(res, p).filter((q) => q.u0 >= 9 && q.u1 <= 10 && q.v0 >= 8 &&
-      q.v1 <= 9).length;
+  n = c3Diff((p, withFence) => {
+    for (const x of [8, 9, 10]) ground(p, x, 4, 8);
+    if (withFence) for (const x of [8, 9, 10]) p.set(x, 5, 8, 97);
+  }, 9, 10, 8, 9, 5, 6);
   if (n !== 21) bad.push('直线中柱 得 ' + n + ' 面(want 21)');
   /* 拐角: L 三柱, 角柱 21 */
-  p = mkPack(1);
-  post(p, 8, 5, 9);
-  post(p, 8, 5, 8);
-  post(p, 9, 5, 8);
-  res = m.MeshCore.meshChunk(p, OPT);
-  n = c3AllRects(res, p).filter((q) => q.u0 >= 8 && q.u1 <= 9 && q.v0 >= 8 &&
-      q.v1 <= 9).length;
+  n = c3Diff((p, withFence) => {
+    ground(p, 8, 4, 9);
+    ground(p, 8, 4, 8);
+    ground(p, 9, 4, 8);
+    if (withFence) {
+      p.set(8, 5, 9, 97);
+      p.set(8, 5, 8, 97);
+      p.set(9, 5, 8, 97);
+    }
+  }, 8, 9, 8, 9, 5, 6);
   if (n !== 21) bad.push('拐角柱 得 ' + n + ' 面(want 21)');
   /* 丁字: 29 */
-  p = mkPack(1);
-  post(p, 9, 5, 8);
-  post(p, 8, 5, 8);
-  post(p, 10, 5, 8);
-  post(p, 9, 5, 9);
-  res = m.MeshCore.meshChunk(p, OPT);
-  n = c3AllRects(res, p).filter((q) => q.u0 >= 9 && q.u1 <= 10 && q.v0 >= 8 &&
-      q.v1 <= 9).length;
+  n = c3Diff((p, withFence) => {
+    ground(p, 9, 4, 8);
+    ground(p, 8, 4, 8);
+    ground(p, 10, 4, 8);
+    ground(p, 9, 4, 9);
+    if (withFence) {
+      p.set(9, 5, 8, 97);
+      p.set(8, 5, 8, 97);
+      p.set(10, 5, 8, 97);
+      p.set(9, 5, 9, 97);
+    }
+  }, 9, 10, 8, 9, 5, 6);
   if (n !== 29) bad.push('丁字柱 得 ' + n + ' 面(want 29)');
   /* 十字: 37 */
-  p = mkPack(1);
-  post(p, 9, 5, 8);
-  post(p, 8, 5, 8);
-  post(p, 10, 5, 8);
-  post(p, 9, 5, 9);
-  post(p, 9, 5, 7);
-  res = m.MeshCore.meshChunk(p, OPT);
-  n = c3AllRects(res, p).filter((q) => q.u0 >= 9 && q.u1 <= 10 && q.v0 >= 7 &&
-      q.v1 <= 10 && q.pl >= 5 && q.pl <= 6).length;
+  n = c3Diff((p, withFence) => {
+    ground(p, 9, 4, 8);
+    ground(p, 8, 4, 8);
+    ground(p, 10, 4, 8);
+    ground(p, 9, 4, 9);
+    ground(p, 9, 4, 7);
+    if (withFence) {
+      p.set(9, 5, 8, 97);
+      p.set(8, 5, 8, 97);
+      p.set(10, 5, 8, 97);
+      p.set(9, 5, 9, 97);
+      p.set(9, 5, 7, 97);
+    }
+  }, 9, 10, 8, 9, 5, 6);
   if (n !== 37) bad.push('十字柱 得 ' + n + ' 面(want 37)');
-  /* 不连: 水平邻=玻璃板/门/花草/半砖/楼梯 → 无横档, 仍 5 面 */
+  /* 不连: 水平邻=玻璃板/门/花草/半砖/楼梯 → 无横档, 仍 5 面(邻格两侧恒铺对消) */
   for (const nb of [18, 64, 40, 83, 90]) {
-    p = mkPack(1);
-    post(p, 8, 5, 8);
-    p.set(9, 5, 8, nb);
-    res = m.MeshCore.meshChunk(p, OPT);
-    n = c3AllRects(res, p).filter((q) => q.u0 >= 8 && q.u1 <= 9 && q.v0 >= 8 &&
-        q.v1 <= 9).length;
+    n = c3Diff((p, withFence) => {
+      ground(p, 8, 4, 8);
+      ground(p, 9, 4, 8);
+      p.set(9, 5, 8, nb);
+      if (withFence) p.set(8, 5, 8, 97);
+    }, 8, 9, 8, 9, 5, 6);
     if (n !== 5) bad.push('邻 ' + nb + ' 时柱面数 ' + n + '(want 5 不连)');
   }
   assert.deepStrictEqual(bad, [], '栅栏连接违例(红因: 现码无连接现算/画整块): ' +
@@ -1363,11 +1447,11 @@ test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,
     ['z', -1, 8, [0, 8, 16, 8]], ['z', 1, 9, [0, 8, 16, 8]],
     ['y', 1, 5.5, [0, 0, 16, 16]], ['y', -1, 5, [0, 0, 16, 16]],
   ]) {
-    if (!c3WinEq(c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl), win)) {
+    if (!c3WinEq(c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl) ?
+        c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl).win : null, win)) {
+      const fq = c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl);
       bad.push('下半砖 ' + ax + sg + '@' + pl + ' 窗 ' +
-          JSON.stringify(c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl) ?
-              c3Find(fs, (q) => q.ax === ax && q.sg === sg && q.pl === pl).win : null) +
-          '(want ' + JSON.stringify(win) + ')');
+          JSON.stringify(fq ? fq.win : null) + '(want ' + JSON.stringify(win) + ')');
     }
   }
   /* 上半砖悬空: 四侧 [0,0,16,8], 顶/底全幅 */
@@ -1378,8 +1462,10 @@ test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,
     ['x', -1, 8, [0, 0, 16, 8]], ['x', 1, 9, [0, 0, 16, 8]], ['y', 1, 6, [0, 0, 16, 16]],
   ]) {
     const q = c3Find(fs, (qq) => qq.ax === ax && qq.sg === sg && qq.pl === pl);
-    if (!c3WinEq(q, win)) {
-      bad.push('上半砖 ' + ax + sg + '@' + pl + ' 窗错(want ' + JSON.stringify(win) + ')');
+    const qw = q ? q.win : null;
+    if (!c3WinEq(qw, win)) {
+      bad.push('上半砖 ' + ax + sg + '@' + pl + (q ? ' 窗 ' + JSON.stringify(qw) :
+          ' 未找到') + '(want ' + JSON.stringify(win) + ')');
     }
   }
   /* 楼梯 90 悬空: 八窗一行 */
@@ -1398,7 +1484,7 @@ test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,
     ['长侧南', (q) => q.ax === 'z' && q.sg === 1 && q.pl === 9 &&
         q.u0 === 8.5, [8, 0, 8, 8]],
   ]) {
-    if (!c3WinEq(c3Find(fs, pred), win)) {
+    if (!c3WinEq(c3Find(fs, pred) ? c3Find(fs, pred).win : null, win)) {
       bad.push('楼梯90 ' + tag + ' 窗错(want ' + JSON.stringify(win) + ')');
     }
   }
@@ -1417,7 +1503,7 @@ test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,
     ['柱北', (q) => q.ax === 'z' && q.sg === -1 && q.pl === 8.375, [6, 0, 4, 16]],
     ['柱南', (q) => q.ax === 'z' && q.sg === 1 && q.pl === 8.625, [6, 0, 4, 16]],
   ]) {
-    if (!c3WinEq(c3Find(fs, pred), win)) {
+    if (!c3WinEq(c3Find(fs, pred) ? c3Find(fs, pred).win : null, win)) {
       bad.push('栅栏 ' + tag + ' 窗错(want ' + JSON.stringify(win) + ')');
     }
   }
