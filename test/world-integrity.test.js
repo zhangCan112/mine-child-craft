@@ -70,6 +70,7 @@ function mkH() {
   }
   const h = vm.runInContext(`globalThis.__h = {
     editBlock, editBlockDirty, getBlock, setBlockRaw, SceneKit, clearWorld,
+    highlightShape, /* C11 高亮细件判(红线消费) */
     applySweep, loadScene, LightCore, LIGHT_POLICY,
     lightSky, lightBlock, dirtyChunks, CHUNK, pumpFluids, getFluidLv,
     BLOCKS, worldCells, fluidLv, W: WORLD_W, H: WORLD_H, D: WORLD_D,  }; __h;`, ctx);
@@ -565,5 +566,32 @@ test('流体: 掏源断供全退净 + 掏底穿世界不放水(界外不可渗)'
   for (let i = 0; i < 1200; i++) h.pumpFluids(1 / 20);
   assert.strictEqual(h.countIn(24, 0, h.W - 1, 0, h.H - 1, 0, h.D - 1), 0, '断供全退净');
   assert.deepStrictEqual(scanFluidViolations(h), [], '退净后零违例');
+});
+
+/* ============ T-W6a C11 高亮细件判(DB-I6) ============ */
+
+test('C11 highlightShape 细件不画框(红; DB-I6): 半砖上下/楼梯/栅栏 false / 整块 true / 贴形薄块既有分支不变', () => {
+  const h = mkH();
+  /* 四细件 → 不画框(贴形细件框成整格黑框观感错; 薄件本身肉眼可见) */
+  for (const [id, nm] of [[83, '下半砖'], [84, '上半砖'], [90, '楼梯'], [97, '栅栏']]) {
+    h.setBlockRaw(5, 5, 5, id);
+    const got = h.highlightShape({x: 5, y: 5, z: 5});
+    assert.strictEqual(got, false, nm + ' highlight=' + got + '(want false 不画框)');
+    h.setBlockRaw(5, 5, 5, 0);
+  }
+  /* 整块 → 照画(守) */
+  for (const [id, nm] of [[3, '石头'], [1, '草皮'], [85, '叠整块']]) {
+    h.setBlockRaw(5, 5, 5, id);
+    const got = h.highlightShape({x: 5, y: 5, z: 5});
+    assert.strictEqual(got, true, nm + ' highlight=' + got + '(want true 整格画框)');
+    h.setBlockRaw(5, 5, 5, 0);
+  }
+  /* 贴形薄块既有分支不变(守): 玻璃板/火把照旧不画框 */
+  for (const [id, nm] of [[68, '玻璃板'], [48, '火把']]) {
+    h.setBlockRaw(5, 5, 5, id);
+    const got = h.highlightShape({x: 5, y: 5, z: 5});
+    assert.strictEqual(got, false, nm + ' highlight=' + got + '(want false 既有贴形分支)');
+    h.setBlockRaw(5, 5, 5, 0);
+  }
 });
 

@@ -35,6 +35,7 @@ const api = vm.runInContext(`({
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2) */
   CascadeCore, /* 方块级联核心(T12 行为断言: 镜像 world.js editBlock 装配直调破坏链) */
   B_DOOR, B_DOOR_TOP, B_DOOR_OPEN, B_DOOR_TOP_OPEN, B_GLASS_PANE,
+  B_SLAB_PLANKS, B_SLAB_PLANKS_TOP, B_FENCE_PLANKS, /* C11 产线落位消费(檐板/窗台/畜栏) */
   B_SPAWNER, B_OBSIDIAN, B_PORTAL, B_NETHER_BRICK, /* 黑巢/巢穴副本建场件消费(den-nest: 巢之心/祭坛柱/洞口紫门) */
   ITEMS, isTool, toolOf, breakTime, stackMax, durOf,
   mkInventory, add, count, remove, damageTool, serialize, deserialize, INV_SLOTS,
@@ -295,34 +296,36 @@ test('T5 初始农田: 屋南 4×3 耕地+熟麦 + 西缘水路(种子→小麦�
   }
 });
 
-test('T5 畜牧围栏: 原木柱角+木板栏一圈 2 高 + 栏内草地 + 东侧踏石(孩子可越, 牲畜留场)', () => {
+test('T5 畜牧围栏(C11 计划内改写): 原木角柱两层 + 栅栏一圈透空(y25) + 栏内草地 + 东侧踏石(踩得上·透空栏, 牲畜留栏真保障 DB-S5)', () => {
   const pen = Core.ADV_PEN;
   assert.deepStrictEqual([pen.x1, pen.x2, pen.z1, pen.z2], [40, 54, 74, 90], '屋西 x40-54 z74-90');
   Core.advBuildWorld();
-  /* 四角原木柱(y25~26) */
+  /* 四角原木柱(y25~26)不变 */
   for (const [cx, cz] of [[pen.x1, pen.z1], [pen.x2, pen.z1], [pen.x1, pen.z2], [pen.x2, pen.z2]]) {
     assert.strictEqual(cell(cx, 25, cz), 5, '角柱原木 (' + cx + ',' + cz + ')');
     assert.strictEqual(cell(cx, 26, cz), 5, '角柱两高');
   }
-  /* 栏线完整: 周界每格 y25/y26 都是实心栏(原木/木板), 台阶步进 ≤1.05 的牲畜翻不出 */
+  /* 透空栅栏一圈: 非角位 y25 是栅栏(碰撞顶 格+1.75 > 台阶门 1.05, 牲畜翻不出),
+     y26 一圈全空; 周界 y25/y26 的木板都不在(旧 2 高木板栏退役) */
   for (let x = pen.x1; x <= pen.x2; x++) {
     for (const z of [pen.z1, pen.z2]) {
-      const a = cell(x, 25, z); const b = cell(x, 26, z);
-      assert.ok((a === 5 || a === 6) && (b === 5 || b === 6), '南北栏线实心 (' + x + ',' + z + ')');
+      if (x === pen.x1 || x === pen.x2) continue; /* 角位已单独断 */
+      assert.strictEqual(cell(x, 25, z), B_FENCE_PLANKS, '南北栏线栅栏 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 26, z), 0, '栏线上层空 (' + x + ',' + z + ')');
     }
   }
-  for (let z = pen.z1; z <= pen.z2; z++) {
+  for (let z = pen.z1 + 1; z < pen.z2; z++) {
     for (const x of [pen.x1, pen.x2]) {
-      const a = cell(x, 25, z); const b = cell(x, 26, z);
-      assert.ok((a === 5 || a === 6) && (b === 5 || b === 6), '东西栏线实心 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 25, z), B_FENCE_PLANKS, '东西栏线栅栏 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 26, z), 0, '栏线上层空 (' + x + ',' + z + ')');
     }
   }
-  assert.strictEqual(cell(47, 25, pen.z1), 6, '栏中段是木板(柱只在角)');
+  assert.strictEqual(cell(47, 25, pen.z1), B_FENCE_PLANKS, '栏中段是栅栏(柱只在角)');
   /* 栏内地面留草 */
   assert.strictEqual(cell(47, 24, 82), 1, '栏内草地');
   assert.strictEqual(cell(47, 25, 82), 0, '栏内净空');
-  /* 东侧踏石: 孩子两级翻越(地面→踏石→栏顶); 踏石到栏顶 block-y 差恰 1=
-     牲畜(stepMove ≤1.05)也爬得上来——旧注释「仍差 2」算错, 动物侧由
+  /* 东侧踏石: 孩子两级翻越(地面→踏石→栏顶); 栅栏化后栏顶=碰撞顶 25.75,
+     踏石到栏碰撞顶差 0.75 孩子步高 0.6+跳可越; 动物侧由
      advHerdClamp 栏内钳制兜底(见下), 踏石保留给孩子 */
   assert.strictEqual(cell(pen.x2 + 1, 25, 82), 4, '踏石圆石在栏外东侧');
 });
@@ -3872,4 +3875,65 @@ test('C10-3 门床落点细件支承(红): 下方下半砖 → nosupport; 上半
   if (r.ok !== true) bad.push('床下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
   assert.deepStrictEqual(bad, [], '门床落点违例(红因: 支承判 solid===false 只排非实心): ' +
       bad.join('; '));
+});
+
+/* ============ T-W6a C11 产线落位(tracer bullet: 小屋有薄檐与东窗、畜栏透空栅栏的机器可证面) ============ */
+
+test('C11 小屋产线落位(红): 檐板外扩一圈 32 格下半砖(y28) + 东窗玻璃板 + 窗台上半砖; 屋顶/门洞/角柱/墙体/地板不变(DB-L1~L3)', () => {
+  Core.advBuildWorld();
+  const h = Core.ADV_HUT;
+  /* 檐板: ADV_HUT 外扩一格的边框 32 格, y=28, 下半砖(DB-L1) */
+  let ring = 0;
+  for (let x = h.x1 - 1; x <= h.x2 + 1; x++) {
+    for (let z = h.z1 - 1; z <= h.z2 + 1; z++) {
+      const onRing = x === h.x1 - 1 || x === h.x2 + 1 ||
+          z === h.z1 - 1 || z === h.z2 + 1;
+      if (onRing) {
+        assert.strictEqual(cell(x, 28, z), B_SLAB_PLANKS,
+            '檐板下半砖 (' + x + ',' + z + ') 实 ' + cell(x, 28, z));
+        ring++;
+      }
+    }
+  }
+  assert.strictEqual(ring, 32, '檐板边框恰 32 格(9×9 外圈)');
+  /* 屋顶本体 7×7 仍是木板(DB-L1) */
+  let roof = 0;
+  for (let x = h.x1; x <= h.x2; x++) {
+    for (let z = h.z1; z <= h.z2; z++) {
+      assert.strictEqual(cell(x, 28, z), 6, '屋顶木板 (' + x + ',' + z + ')');
+      roof++;
+    }
+  }
+  assert.strictEqual(roof, 49, '屋顶本体恰 7×7');
+  /* 东窗玻璃板 + 窗台上半砖(DB-L2) */
+  assert.strictEqual(cell(h.x2, 26, h.z1 + 3), B_GLASS_PANE,
+      '东窗玻璃板 实 ' + cell(h.x2, 26, h.z1 + 3));
+  assert.strictEqual(cell(h.x2 + 1, 25, h.z1 + 3), B_SLAB_PLANKS_TOP,
+      '窗台上半砖 实 ' + cell(h.x2 + 1, 25, h.z1 + 3));
+  /* 既有结构不变(DB-L3): 门洞/角柱/墙体/地板 */
+  const doorX = Math.floor((h.x1 + h.x2) / 2);
+  assert.strictEqual(cell(doorX, 25, h.z1), 0, '门洞下不变');
+  assert.strictEqual(cell(doorX, 26, h.z1), 0, '门洞上不变');
+  assert.strictEqual(cell(h.x1, 25, h.z1), 5, '角柱原木不变');
+  assert.strictEqual(cell(h.x1 + 1, 26, h.z1), 6, '北墙木板不变');
+  assert.strictEqual(cell(h.x1 + 1, 24, h.z1 + 1), 6, '屋内地板不变');
+});
+
+test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同位(§7.8 钉档)', () => {
+  for (const size of [160, 320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const [hx1, hx2, hz1, hz2] = w.run(
+        'JSON.stringify([ADV_HUT.x1, ADV_HUT.x2, ADV_HUT.z1, ADV_HUT.z2])');
+    const cells = w.cells();
+    const at = (x, y, z) => cells[(y * w.D + z) * w.W + x];
+    /* 坐标随 o=(S−160)/2 平移, 相对小屋盒读数同(DB-L7 同位) */
+    assert.strictEqual(at(hx1 - 1, 28, hz1 - 1), B_SLAB_PLANKS, size + '² 檐板西北角');
+    assert.strictEqual(at(hx2 + 1, 28, hz2 + 1), B_SLAB_PLANKS, size + '² 檐板东南角');
+    assert.strictEqual(at(hx1 - 1, 28, Math.floor((hz1 + hz2) / 2)), B_SLAB_PLANKS,
+        size + '² 檐板西缘中段');
+    assert.strictEqual(at(hx2 + 1, 28, hz1 + 3), B_SLAB_PLANKS, size + '² 檐板东缘窗位');
+    assert.strictEqual(at(hx2, 26, hz1 + 3), B_GLASS_PANE, size + '² 东窗玻璃板');
+    assert.strictEqual(at(hx2 + 1, 25, hz1 + 3), B_SLAB_PLANKS_TOP, size + '² 窗台上半砖');
+  }
 });
