@@ -25,11 +25,13 @@
    interface: mkArmorOverlay(puppet) → {apply(worn) · dispose()}
      apply(worn)  声明目标穿戴({helmet:{id,dur}|null, ...}); 同目标
                   幂等——五槽 id 集不变即不动(磨损只变 dur, 不重建
-                  网格); 穿/卸即时贴身
+                  网格); 穿/卸即时贴身; 帽件整件显隐随 helmet 槽
+                  (D5 §5: 戴盔藏 hat 骨两盒渔夫帽, 空穿/胸甲/卸甲
+                  恢复; 傀儡无 hat 骨的造型零触碰)
      dispose()    卸全部 overlay 网格并释放几何/材质(贴图模块级共享
                   缓存不释放——全表至多十二张(六 tier × 盒身/前脸),
                   生命周期=页面; Avatar 不消费 dispose——跨模式存活,
-                  纸娃娃随场景释放)
+                  纸娃娃随场景释放); 帽件恢复可见(傀儡复用口径)
    依赖(均经全局名, 调用期解析): js/items-core.js 的 armorOf(判据
      单份), js/held-item.js 的 HeldItems.ARMOR_TIER_COLORS(层色板,
      贴图底色唯一来源), js/equipment-core.js 的 EQUIP_SLOTS(五槽序),
@@ -223,6 +225,9 @@ function mkArmorOverlay(puppet) {
      正典胸甲层的肩部覆盖=臂上段袖筒, dx 逐臂配平臂盒中心 */
   const armR = puppet.bones.armR;
   const armL = puppet.bones.armL;
+  /* 帽件骨(D5 立体件, player 档案 hat=帽冠+帽檐环同骨): 整件显隐
+     挂点(§5 戴盔藏渔夫帽); 其它造型无此骨, 判空跳过零触碰 */
+  const hat = puppet.bones.hat;
 
   /* 挂一只 overlay 盒: 尺寸 px×SCALE · 位置=骨枢轴 + opts 偏移(dx/dy 段内
      px, 已含本体盒中心相对枢轴的偏移——见 apply 各件注释)。贴图路径:
@@ -264,6 +269,9 @@ function mkArmorOverlay(puppet) {
       const s = EQUIP_SLOTS.map((k) => (worn && worn[k] ? worn[k].id : '')).join(',');
       if (s === sig) return; /* 同目标幂等(磨损/重声明不动网格) */
       sig = s;
+      /* 帽件整件显隐(D5 §5): 戴头盔藏渔夫帽(hat 骨两盒一起藏), 空穿/
+         胸甲/卸甲恢复——纯 visibility 零几何开销, 与网格装配同层 */
+      if (hat) hat.visible = !(worn && worn.helmet);
       for (const e of meshes) e.bone.remove(e.mesh); /* 卸旧全量 */
       meshes.length = 0;
       if (!worn) return;
@@ -322,6 +330,7 @@ function mkArmorOverlay(puppet) {
       }
       meshes.length = 0;
       sig = '';
+      if (hat) hat.visible = true; /* 卸全部 overlay 后帽件恢复可见(傀儡复用口径) */
     },
   };
 }

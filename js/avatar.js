@@ -2,11 +2,14 @@
 /* ============================================================
    玩家形象 (Avatar, 术语见 GLOSSARY.md) — 引擎层
    ------------------------------------------------------------
-   玩家的小探险家模型 + 行走/腾空动画 + 手持物装配与挥击 + 随相机距离显隐。
+   玩家的小探险家模型 + 行走/腾空动画 + 动作轻润饰(AN-1) + 手持物装配
+   与挥击 + 随相机距离显隐。
    建模 = 造型档案(MobLookKit.puppet('player'), js/mob-look/player.js):
    官方 8/12/12px 等比人形(旧 Q 版盒子建模退役), 身份件(橙帽/背包/蓝衫/
    五官)全部画进 64×64 皮肤 — 傀儡 −Z 原生朝向与玩家视线一致, 怪物走
    +Z 镜像合批, 同一份数据源的两个 adapter(docs/mob-look-design.md)。
+   立体件(D5 帽骨 hat 两盒+背包盒)与换装贴图归造型档案单份承载(§9.5
+   连锁 11), 本层只逐帧同步帽骨俯仰、帽件显隐归穿戴层(armor-overlay)。
    加载即建并挂入场景(clearWorld 只清区块网格, 本模型跨模式存活);
    每帧 update(dt, camDist) 由主循环驱动, camDist 传 CameraRig.apply
    的返回值: 第一人称(0)与贴墙收拢过近时自动隐藏(手持物随之隐藏)。
@@ -30,10 +33,27 @@
    姿态可见瞬间起 0.25s 展开, 'hidden'=0.25s 收拢、到位瞬间隐藏;
    形象层零玩法知识) / forceWingsHidden(对账兜底: 无条件立即隐藏,
    切模式/读档/死亡重生时由模式层调用, v1.2 §6.4 纪律)。
+   动作轻润饰面(AN-1, T-W11/D5-c, update 内自驱, 参数源 config.js 的
+   PD_ANIM=表 SLOT 出样值, spec docs/design/world-tuning-player-detail-
+   visual-spec.md §4.3/§9.1): ①走路起伏(|cos| 相位=双腿并拢时最高, 只升
+   不探) ②疾跑前倾(绕脚底, 负角=向面前倒——人物面向 −Z) ③疾跑步幅
+   ④落地缓冲(落速取上一离地帧末 vel.y 缓存——voxel.js 落地帧已清零;
+   二次缓出 PD_LAND_TIME 内精确回正, 中途再落地按新落速重算不叠加)
+   ⑤待机张望+镜片反光(两通道只在静止门内走; 起步/转视角同帧回正;
+   反光代眨眼: 时间窗内每片镜片微光点 G→W 提白 0.13 秒精确还原)
+   ⑥官方摆幅比(腿=臂×1.4 默认开, PLAYER.officialArmRatio===false 时
+   WA-8 单独关回现状 0.85 比)。
+   快照隔离(WA-9/PD-A4): 载入时对 MobLookKit.textureBuffer('player')
+   拍私有快照(整幅拷贝)自建 canvas+CanvasTexture+私有材质换挂全部
+   皮肤网格——kit 共享材质/画布/缓冲从此零触碰=装备页纸娃娃恒常态
+   (镜片反光不波及), 受击闪红 bodyMats 同指私有材质观感逐式不变。
+   PD-A5 不变项(腾空姿态/飞行摆腿/挥击叠加/装备下沉/翼四态/步频公式)
+   与现状逐式一致, 润饰全部加法叠加端点归零。
    建模与动画全部是 implementation。
    人物面向 -Z, 与玩家视线一致。
    依赖: world.js 的 scene, voxel.js 的 pos/vel/yaw/pitch/onGround/
-   flyMode, config.js 的 PLAYER/CAM, held-item.js 的 HeldItems,
+   flyMode, config.js 的 PLAYER/PD_ANIM/CAM, rand-core.js 的 RandCore
+   (张望/反光随机流), held-item.js 的 HeldItems,
    hand-view.js 的 HandView(setItem/swing 镜像转发, 装载序先于本文件),
    mob-look-kit.js 的 MobLookKit(player 造型须先声明),
    armor-overlay.js 的 mkArmorOverlay(穿戴层几何抽件, 装备 T9——
@@ -63,16 +83,103 @@ const Avatar = (() => {
   const wingL = puppet.bones.wingL;
   const wingR = puppet.bones.wingR;
   wingL.visible = false; wingR.visible = false;
+  /* 帽件骨(D5 立体件, 档案 hat, wingL 同款档案引用): 显隐归穿戴层
+     (armor-overlay §5), 本层只随头俯仰——枢轴与头骨同点 [0,24,0] */
+  const hat = puppet.bones.hat;
   scene.add(root); // 加载即挂: 跨模式存活, 主菜单背景也可见
 
-  /* ---------- 受击闪红: 材质向红插值再淡出 ----------
-     傀儡共用一张皮肤材质(贴图 × color), 端点从白精确还原, 无累计漂移。 */
+  /* ---------- 镜片反光快照隔离 (AN-1⑤, WA-9/PD-A4) ----------
+     载入时对 kit 贴图缓冲拍私有快照(整幅拷贝), 自建 canvas+CanvasTexture+
+     私有材质换挂全部皮肤网格——kit 共享材质/画布/缓冲从此零触碰: 装备页
+     纸娃娃(paper-doll.js 持 kit 共享材质)恒为常态头正, 镜片反光只改私有
+     画布(整幅 putImageData+needsUpdate, kit material 同法)。受击闪红
+     bodyMats 改指私有材质, 观感逐式不变(PD-A5)。 */
+  const texBuf = MobLookKit.textureBuffer('player'); // kit 缓冲(只读源, 引用不换出)
+  const snapBuf = new Uint8ClampedArray(texBuf.buf); // 私有快照(载入时刻的整幅状态)
+  const ownCv = document.createElement('canvas');
+  ownCv.width = texBuf.w;
+  ownCv.height = texBuf.h;
+  const ownCtx = ownCv.getContext('2d');
+  const ownImg = ownCtx.createImageData(texBuf.w, texBuf.h);
+  ownImg.data.set(snapBuf);
+  ownCtx.putImageData(ownImg, 0, 0); // 创世 put(此后每次反光切换再 put)
+  const ownTex = new THREE.CanvasTexture(ownCv);
+  ownTex.magFilter = THREE.NearestFilter;
+  ownTex.minFilter = THREE.NearestFilter;
+  ownTex.generateMipmaps = false;
+  const ownMat = new THREE.MeshLambertMaterial({map: ownTex}); // 私有皮肤材质
+  for (const k of Object.keys(puppet.bones)) { // 皮肤网格换挂私有材质(Kit 共享面零触碰)
+    for (const m of puppet.bones[k].children) {
+      if (m.material === puppet.material) m.material = ownMat;
+    }
+  }
+  /* 镜位微光纹素(§9.3 A5 / d5-skin palette G→W): 只扫头正面 rect,
+     脸区外(身正面/象耳区)绝不波及; 逐字节精确匹配才动, 还原写回同值 */
+  const GLINT_G = [104, 100, 108]; // 常态微光点
+  const GLINT_W = [246, 244, 240]; // 反光提白
+  const glintOff = []; // 镜位字节偏移(基线皮肤无墨镜时为空=反光空操作, T-W9 并入即亮)
+  {
+    const hf = MobLookKit.regions('player').head.front; // [x,y,w,h]
+    for (let y = 0; y < hf[3]; y++) {
+      for (let x = 0; x < hf[2]; x++) {
+        const o = ((hf[1] + y) * texBuf.w + (hf[0] + x)) * 4;
+        if (snapBuf[o] === GLINT_G[0] && snapBuf[o + 1] === GLINT_G[1] &&
+            snapBuf[o + 2] === GLINT_G[2]) glintOff.push(o);
+      }
+    }
+  }
+  function setGlint(lit) { // 反光态切换: 私有 ImageData 改纹素 → 整幅 put+needsUpdate
+    const c = lit ? GLINT_W : GLINT_G;
+    for (const o of glintOff) {
+      ownImg.data[o] = c[0];
+      ownImg.data[o + 1] = c[1];
+      ownImg.data[o + 2] = c[2];
+    }
+    ownCtx.putImageData(ownImg, 0, 0);
+    ownTex.needsUpdate = true;
+  }
+
+  /* ---------- 受击闪红: 私有快照材质向红插值再淡出 ----------
+     端点从白精确还原, 无累计漂移; kit 共享材质零 color 操作(纸娃娃
+     重画将烘焙红染=定格污染, 故本体/立体件全走私有材质)。 */
   const FLASH_RED = new THREE.Color(0xe83a2a);
-  const bodyMats = [{mat: puppet.material, base: puppet.material.color.clone()}];
+  const bodyMats = [{mat: ownMat, base: ownMat.color.clone()}];
   let flashT = -1; // <0 空闲; >=0 剩余闪红秒数
 
   /* ---------- 动画 ---------- */
   let walkT = 0;
+
+  /* ---------- 动作轻润饰参数与随机流 (AN-1) ----------
+     PD_ANIM/RandCore 旧单测沙箱(avatar.test.js)不喂: 全零档=润饰退化为
+     现状(不炸装具), 产线 config.js/rand-core.js 恒有(装载序先于本文件)。
+     键名=表 SLOT(§9.1)。 */
+  const AN = (typeof PD_ANIM !== 'undefined' && PD_ANIM) || {
+    PD_BOB_WALK: 0, PD_BOB_SPRINT: 0,
+    PD_LEAN_WALK: 0, PD_LEAN_SPRINT: 0,
+    PD_SPRINT_STRIDE: {leg: 1, arm: 1, spread: 0},
+    PD_LAND_DIP: 0, PD_LAND_TIME: 0.26, PD_LAND_ARM: 0, PD_LAND_LEG: 0,
+    PD_IDLE_DELAY: Infinity, PD_LOOK_YAW: 0, PD_LOOK_PITCH: 0,
+    PD_LOOK_GAP: {min: 2.5, max: 5},
+    PD_BLINK: {gapMin: 2.5, gapMax: 6, dur: 0.13},
+  };
+  const rnd = (typeof RandCore !== 'undefined' && RandCore.mkRand) ?
+      RandCore.mkRand() : Math.random; // 张望/反光随机流(缺省回落同 RandCore 口径)
+  const OFFICIAL_ARM_RATIO = 1.4; // ⑥ 官方摆幅比: 腿摆幅 = 臂摆幅 × 1.4(F9)
+  const LEGACY_ARM_RATIO = 0.85; // WA-8 单独关⑥后回现状比
+  const LOOK_STILL_EPS = 0.05; // 静止门速度阈(格/秒): 低于此判读为「站着」
+  /* ④ 落地缓冲状态: 落速在离地帧末缓存(voxel.js 落地帧 vel.y 已清零),
+     onGround 假→真跃迁沿用缓存值折算峰值; 中途再落地按新落速重算(替换不叠加) */
+  let prevGround = true; // 初载=贴地, 首帧不触发(只在着地跃迁沿触发)
+  let fallSpd = 0; // 上一离地帧末的落速(格/秒, 正数)
+  let landT = -1; // 缓冲计时(<0 空闲); PD_LAND_TIME 内精确回正, 不带入空中
+  let landPeak = 0; // 本次落地的下沉峰值(格)
+  /* ⑤ 待机张望 + 镜片反光状态(两通道只在静止门内走) */
+  let idleT = 0; // 静止门内累计秒(起步/转视角清零重排)
+  let lookYawOff = 0; // 当前张望偏航偏移(0=回正)
+  let lookPitchOff = 0; // 当前张望俯仰偏移(加在 clamp(pitch) 之上)
+  let lookArmed = false; let lookTimer = 0; // 张望通道: 起等门+换向间隔
+  let blinkArmed = false; let blinkTimer = 0; let blinkT = -1; // 反光通道(代眨眼)
+  let prevYaw = null; let prevPitch = null; // 视角变化检测(首帧必「变」=归零无害)
 
   /* ---------- 手持物 (HeldItems) + 挥击 + 装备动画 ----------
      setItem: 声明目标手持物(id/null; 同目标幂等), 实际换网格在装备
@@ -230,6 +337,21 @@ const Avatar = (() => {
       }
     }
     armR.position.y = ARM_R_Y0 - EQUIP_DIP * (1 - equipH); // 下沉随进度加深, 归位精确回基高
+    /* 落速捕获与着地跃迁沿(AN-1④, 隐藏期间也记账——物理不因显隐停) */
+    const landed = onGround && !prevGround;
+    if (landed) {
+      landT = 0;
+      landPeak = AN.PD_LAND_DIP * Math.min(1, fallSpd / PLAYER.jump); // 峰值按落速封顶折算
+    }
+    if (!onGround) {
+      landT = -1; // 缓冲不带入空中(腾空帧根高=pos.y 精确)
+      fallSpd = Math.max(0, -vel.y); // 离地帧末缓存落速(格/秒, 正数)
+    }
+    if (landT >= 0) {
+      landT += dt;
+      if (landT >= AN.PD_LAND_TIME) landT = -1; // 时长内精确回正, 无累计漂移
+    }
+    prevGround = onGround;
     if (flashT >= 0) { // 闪红同理: 隐藏期间走完, 恢复即基色
       flashT -= dt;
       const k = Math.max(0, Math.min(1, flashT/0.3));
@@ -240,18 +362,95 @@ const Avatar = (() => {
     root.visible = camDist > CAM.hideDist;
     if (!root.visible) return; // 隐藏时省去全部动画
 
-    root.position.set(pos.x, pos.y, pos.z);
-    root.rotation.y = yaw;
-    head.rotation.x = Math.max(-1.1, Math.min(1.1, pitch)); // 头随视线俯仰
-
     const hs = Math.hypot(vel.x, vel.z);
     const w = Math.min(1, hs/PLAYER.speed); // 步频/幅度随速度
+    /* 动/静判读与疾跑插值(①②③共用): run 0=步行 1=疾跑, 中间线性 */
+    const moving = hs >= LOOK_STILL_EPS;
+    const still = onGround && !moving;
+    const run = Math.min(1, Math.max(0,
+        (hs - PLAYER.speed) / ((PLAYER.sprint || PLAYER.speed) - PLAYER.speed)));
     walkT += dt * (2 + hs*1.6);
+
+    /* ⑤ 待机张望 + 镜片反光: 两通道只在静止门(贴地+近似静止)内走;
+       起步或视角变化 → 同帧回正/离门(反光中途立即还原), 起等清零重排 */
+    const camMoved = yaw !== prevYaw || pitch !== prevPitch;
+    prevYaw = yaw; prevPitch = pitch;
+    if (!still || camMoved) {
+      if (blinkT >= 0) setGlint(false); // 离门立即还原(不留跨态残影)
+      blinkT = -1;
+      lookYawOff = 0; lookPitchOff = 0;
+      idleT = 0;
+      lookArmed = false; blinkArmed = false;
+    } else {
+      idleT += dt;
+      if (!lookArmed && idleT >= AN.PD_IDLE_DELAY) { // 起等满 → 两通道各自排间隔
+        lookArmed = true; blinkArmed = true;
+        lookTimer = AN.PD_LOOK_GAP.min + rnd() * (AN.PD_LOOK_GAP.max - AN.PD_LOOK_GAP.min);
+        blinkTimer = AN.PD_BLINK.gapMin + rnd() * (AN.PD_BLINK.gapMax - AN.PD_BLINK.gapMin);
+      }
+      if (lookArmed) { // 每隔一个间隔头换一个随机小角度, 保持到下次换向/回正
+        lookTimer -= dt;
+        if (lookTimer <= 0) {
+          lookYawOff = (rnd() * 2 - 1) * AN.PD_LOOK_YAW;
+          lookPitchOff = (rnd() * 2 - 1) * AN.PD_LOOK_PITCH;
+          lookTimer = AN.PD_LOOK_GAP.min + rnd() * (AN.PD_LOOK_GAP.max - AN.PD_LOOK_GAP.min);
+        }
+      }
+      if (blinkArmed) { // 镜片反光(代眨眼): 同一时间窗内每片镜片微光点提白一下
+        if (blinkT >= 0) {
+          blinkT -= dt;
+          if (blinkT <= 0) { // 时长到精确还原(端点无残色)
+            setGlint(false);
+            blinkT = -1;
+          }
+        } else {
+          blinkTimer -= dt;
+          if (blinkTimer <= 0) {
+            setGlint(true);
+            blinkT = AN.PD_BLINK.dur;
+            blinkTimer = AN.PD_BLINK.gapMin + rnd() * (AN.PD_BLINK.gapMax - AN.PD_BLINK.gapMin);
+          }
+        }
+      }
+    }
+
+    /* 根位姿: 逐字段赋值(与 position.set 同义; 装具桩的 set 是空实现,
+        测试经字段读根高)。①起伏 |cos| 相位=双腿并拢时最高, 每步一次,
+        只升不探(禁蹦跳); ④下沉=峰值×(1−t/T)² 二次缓出, 时长内精确归零。
+        静止与腾空两项都精确为零(端点无漂移, 禁止观感: 滑步/累计位移)。 */
+    const bobAmp = AN.PD_BOB_WALK + (AN.PD_BOB_SPRINT - AN.PD_BOB_WALK) * run;
+    const bobY = (onGround && moving) ?
+        Math.abs(Math.cos(walkT)) * bobAmp * w : 0;
+    const landK = landT >= 0 ?
+        (1 - landT / AN.PD_LAND_TIME) * (1 - landT / AN.PD_LAND_TIME) : 0;
+    root.position.x = pos.x;
+    root.position.y = pos.y + bobY - landPeak * landK;
+    root.position.z = pos.z;
+    root.rotation.y = yaw;
+    /* ② 前倾: 人物面向 −Z, 头顶探向面前(−Z)=绕 +X 负角; 静止/腾空为零 */
+    root.rotation.x = (onGround && moving) ?
+        -(AN.PD_LEAN_WALK + (AN.PD_LEAN_SPRINT - AN.PD_LEAN_WALK) * run) : 0;
+    head.rotation.x = Math.max(-1.1, Math.min(1.1, pitch)) + lookPitchOff; // 头随视线俯仰+张望俯仰
+    head.rotation.y = lookYawOff; // 张望偏航(静止门外恒 0)
+    hat.rotation.x = head.rotation.x; // 帽骨随头俯仰(tw9, 同枢轴 D5 §4.1 独立骨随头)
+    hat.rotation.y = head.rotation.y; // 帽骨随头偏航(经理裁 2026-11-27: 帽刚接于头随头全旋转系, 张望转头帽随转防盒间错位)
+
     if (onGround) {
-      const sw = Math.sin(walkT) * 0.6 * w;
-      legL.rotation.x = sw; legR.rotation.x = -sw;
-      armL.rotation.x = -sw*0.85; armR.rotation.x = sw*0.85;
-      armL.rotation.z = 0.05; armR.rotation.z = -0.05;
+      /* ③ 步幅: 疾跑腿×1.15·臂在摆幅比上再×1.30·双臂外张 +0.10(随 run 插值);
+         ⑥ 官方摆幅比: 腿=臂×1.4(默认开), WA-8 单独关回现状 0.85 比 */
+      const strideLeg = 1 + (AN.PD_SPRINT_STRIDE.leg - 1) * run;
+      const strideArm = 1 + (AN.PD_SPRINT_STRIDE.arm - 1) * run;
+      const armRatio = PLAYER.officialArmRatio === false ?
+          LEGACY_ARM_RATIO : 1 / OFFICIAL_ARM_RATIO;
+      const sw = Math.sin(walkT) * 0.6 * w * strideLeg;
+      /* ④ 落地缓冲的臂/腿偏移与走路摆幅加法叠加, 随缓冲曲线端点归零
+         (边界自动连续, swing 先例同款纪律); 两腿错开必为反对称 */
+      const stagger = AN.PD_LAND_LEG * landK;
+      const spreadZ = 0.05 + AN.PD_SPRINT_STRIDE.spread * run;
+      legL.rotation.x = sw + stagger; legR.rotation.x = -sw - stagger;
+      armL.rotation.x = -sw * strideArm * armRatio; armR.rotation.x = sw * strideArm * armRatio;
+      armL.rotation.z = spreadZ + AN.PD_LAND_ARM * landK;
+      armR.rotation.z = -spreadZ - AN.PD_LAND_ARM * landK;
     } else {
       const drift = flyMode ? Math.sin(walkT*0.7)*0.12 : 0; // 飞行时腿轻晃
       legL.rotation.x = 0.35 + drift; legR.rotation.x = -0.20 - drift;

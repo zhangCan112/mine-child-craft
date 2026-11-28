@@ -147,6 +147,24 @@ const GLIDE = {
   fovTime: 0.3, // FOV 过渡时长(秒): 展翼渐扩/收翼渐复的匀速插值周期
 };
 
+/* ---------- 人物动作轻润饰参数 (T-W11/D5-c AN-1, js/avatar.js 消费) ----------
+   表 SLOT 出样值(docs/design/world-tuning-player-detail-visual-spec.md §9.1,
+   设计线默认非实测; 实机走查 PD-A1~A3 后由需求线/PO 回填, 回填不判需求变更):
+   ①走路起伏 · ②疾跑前倾 · ③疾跑步幅 · ④落地缓冲 · ⑤待机张望+镜片反光。
+   PD_LAND_ARM/PD_LAND_LEG/PD_LOOK_GAP 是 §4.3④⑤ 的实现文明值而非 SLOT 槽名
+   (SLOT 只记幅度对, 拆键便于单项回填), 消费语义见 avatar.js 各施加点。 */
+const PD_ANIM = {
+  PD_BOB_WALK: 0.03125, PD_BOB_SPRINT: 0.05, // ① 根节点起伏幅度(格): 走/跑, 双腿并拢时最高只升不探
+  PD_LEAN_WALK: 0.025, PD_LEAN_SPRINT: 0.10, // ② 前倾角(rad): 走/跑, 负角=向面前倒(人物面向 −Z)
+  PD_SPRINT_STRIDE: {leg: 1.15, arm: 1.30, spread: 0.10}, // ③ 疾跑腿/臂摆幅倍率·双臂外张(rad)
+  PD_LAND_DIP: 0.0625, PD_LAND_TIME: 0.26, // ④ 下沉峰值(格, ×min(1,落速÷PLAYER.jump))·时长(秒, 二次缓出)
+  PD_LAND_ARM: 0.30, PD_LAND_LEG: 0.25, // ④ 落地双臂微张/两腿错开(rad, 随缓冲曲线端点归零)
+  PD_IDLE_DELAY: 2.5, // ⑤ 张望起等(秒, 静止满此值后通道才走)
+  PD_LOOK_YAW: 0.17, PD_LOOK_PITCH: 0.07, // ⑤ 张望头转偏航/俯仰幅度(rad, 随机小角钳于此)
+  PD_LOOK_GAP: {min: 2.5, max: 5}, // ⑤ 张望换向间隔(秒)
+  PD_BLINK: {gapMin: 2.5, gapMax: 6, dur: 0.13}, // ⑤ 镜片反光间隔(秒)·每次时长(秒, 槽名沿用眨眼通道)
+};
+
 /* 第三人称相机 (CameraRig 用, 见 js/camera-rig.js) */
 const CAM = {
   dist: 3.2, // 轨道距离(格): 相机离眼睛多远

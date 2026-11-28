@@ -1335,6 +1335,24 @@ test('自定义 onVoidFall 优先 (模式自定义坠落语义)', () => {
   assert.ok(fell);
 });
 
+/* T-W13 接线: 出生/传送是 pos 的唯一写面(I12), 队列量距中心随 pos 走 —
+   kitSpawn 末尾须触发铺满队列重排恰一次(world.js 的 reorderFillQueue,
+   经 typeof 守卫: 精简装载可缺 world.js, 静默跳过 — hintForSlot 同款先例) */
+test('spawn 接线 T-W13: 出生收尾触发铺满队列重排恰一次; 重排缺席不抛(精简装载守卫)', () => {
+  let calls = 0;
+  globalThis.reorderFillQueue = () => {
+    calls++;
+  };
+  try {
+    spawn(11, 22, 33, {pitch: -0.22});
+    assert.strictEqual(calls, 1, 'kitSpawn 末尾恰调一次重排(出生即传送, 调用方不可能忘)');
+  } finally {
+    delete globalThis.reorderFillQueue;
+  }
+  spawn(1, 2, 3); // 重排缺席(装具无 world.js): typeof 守卫静默不抛
+  assert.deepStrictEqual(pos.v, [1, 2, 3], '守卫不碍出生本务');
+});
+
 /* ============ 二次确认按钮 ============ */
 
 test('confirmBtn: 首点武装, 再点执行, 超时还原', (t) => {

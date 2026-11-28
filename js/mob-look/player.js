@@ -2,27 +2,41 @@
 /* ============================================================
    造型档案 · 玩家 (player) — 引擎层 (术语见 GLOSSARY「造型档案」)
    ------------------------------------------------------------
-   小探险家: 官方 8/12/12px 等比人形(基座 humanoid), 身份件全部画进
-   皮肤(橙帽/背包/蓝衫/棕色头发, 换自旧 avatar.js 盒子建模的配色锚
-   — docs/mob-look-design.md D4)。
-   滑翔翼(T-G03 形象层, UI spec v1.2 §6.1 甲案/§6.2): wingL/wingR 语义翼槽
+   D5 定稿身份件(world-tuning-player-detail-visual-spec v1.0 表 PD-ID,
+   §4.0; 元素清单以表为准)——逐面字符画照素材包
+   .scratch/world-tuning/asset-artist/d5-skin/maps-1x.txt(1× 回退档),
+   色值=palette.md 36 字母表; 噪底先铺再画元素, 顶/底面压暗沿现状。
+   立体件三盒(spec §4.1, MD-1): 帽骨 hat 两盒(帽冠+帽檐环, 同骨整件
+   显隐归穿戴层 armor-overlay) + 背包盒并进躯干骨(区名 root2);
+   帽骨枢轴=头骨枢轴 [0,24,0], avatar.js 逐帧同步俯仰。
+   滑翔翼(T-G03 形象层, UI spec v1.2 §6.2): wingL/wingR 语义翼槽
    (axis 'z', dragon 四怪同款), 每翼三盒=骨杆+膜平面盒+翼尖金粒;
-   收拢烘焙=过渡姿态(v1.2 §6.2)——骨 rotation 0=收拢竖板(凸出 ≈12px,
-   单轴约束组下几何必然), 仅作 0.25s 展/收过渡的起止姿态、静止不可见
-   (v1.1 外张预角 ±18° 已随 v1.2 撤销——静止不可见后无观感收益);
-   旋 ±90°=水平展平(膜自前缘骨向后铺)。双翼共区镜像(wingR 与 wingL
-   同 uv, 贴图单份, dragon 先例)。贴图 128×128 方形档: 膜十字 22×22
-   放不进 64 档留白带故升档(五档先例); 既有身份件布局不动(全在 64×64
-   区), 翼区画右下留白带。
+   收拢烘焙=过渡姿态, 静止不可见(显隐调度归 Avatar 四态机);
+   双翼共区贴图单份, 翼区 [68,68]/[76,68]/[68,86] 维持现状不重排。
+   腿贴图骨名映射: 素材包标签是解剖学腿名——kit legR←素材 legL 段
+   (镜像份, d 影列落外侧 col0), kit legL←素材 legR 段(原样份)。
    消费者: avatar.js 傀儡(−Z) + paper-doll.js 纸娃娃(puppet 共享,
    几何零双份)。基座: humanoid(玩家版 UV 布局) · 无 debris
    interface: declare('player', {...}) — 单一声明, 零其它语句
    依赖: js/mob-look-kit.js(先载)
-   可测性声明: 纯声明数据, 由 test/mob-look.test.js 键集/覆盖断言
+   可测性声明: 纯声明数据, 由 test/mob-look.test.js 键集/覆盖断言 +
+   test/player-detail.test.js D5-a 逐面字母图/立体件几何断言
    ============================================================ */
 MobLookKit.declare('player', {
   base: ['humanoid'],
   bones: {
+    /* 帽骨(spec §4.1 MD-1, 1× 口径): 枢轴=头骨枢轴(随头俯仰同点),
+       两盒=帽冠(比头盒四面各宽 1px·顶高出 0.5)+帽檐环(y29..30 实心
+       薄板, 四面出头盒 2px); 同骨整件显隐=戴头盔藏渔夫帽(armor-overlay) */
+    hat: {pivot: [0, 24, 0], add: [
+      {origin: [-5, 29.5, -5], size: [10, 3, 10], uv: [64, 0]}, /* 帽冠 */
+      {origin: [-6, 29, -6], size: [12, 1, 12], uv: [64, 16]}, /* 帽檐环 */
+    ]},
+    /* 背包盒并进躯干骨(合体 Mesh 不加绘制调用): 后背外凸 3px,
+       与翼骨杆面贴面零体积相交(PD-M5) */
+    root: {add: [
+      {origin: [-3, 13, 2], size: [6, 8, 3], uv: [0, 64]},
+    ]},
     /* 滑翔翼翼骨(UI spec v1.2 §6.2 几何表): 枢轴=肩胛上后方(体宽 8px 的 ±3,
        背平面 z=2 外留 1px 转轴隙); 三盒轴向排布=收拢摆位: 骨杆自枢轴
        竖直向下(翼鞘主轴), 膜贴骨杆后侧自枢轴向下、展平后随弦向后铺,
@@ -42,68 +56,149 @@ MobLookKit.declare('player', {
     ]},
   },
   tex: {size: 128, paint: (g, R) => {
-    /* 配色锚(旧 avatar.js 延续): 肤/发/帽/衫/裤/鞋/背包/五官 */
-    const SKIN = [240, 194, 151]; const HAIR = [90, 58, 34];
-    const CAP = [232, 100, 44]; const CAPD = [196, 79, 31];
-    const SHIRT = [79, 143, 221]; const PANTS = [46, 74, 143];
-    const SHOE = [47, 50, 56]; const BAG = [217, 79, 79]; const STRAP = [138, 50, 50];
-    const DARK = [42, 42, 51]; const CHEEK = [245, 160, 140];
-    /* 头: 帽两行+檐 · 刘海两行 · 大眼/微笑/红晕(儿童亲和脸) */
-    const F = R.head.front;
-    g.noise(F, SKIN, 0.04);
-    g.fill([F[0], F[1], 8, 1], CAP);
-    g.fill([F[0], F[1] + 1, 8, 1], CAPD); /* 帽檐(正面深一档) */
-    g.fill([F[0], F[1] + 2, 8, 2], HAIR); /* 刘海 */
-    g.fill([F[0] + 1, F[1] + 4, 2, 2], DARK); g.fill([F[0] + 5, F[1] + 4, 2, 2], DARK);
-    g.px(F[0] + 2, F[1] + 4, [235, 235, 245]); g.px(F[0] + 6, F[1] + 4, [235, 235, 245]); /* 眼高光 */
-    g.fill([F[0] + 3, F[1] + 6, 2, 1], DARK); /* 微笑 */
-    g.px(F[0], F[1] + 5, CHEEK); g.px(F[0] + 7, F[1] + 5, CHEEK); /* 红晕 */
-    g.noise(R.head.top, CAP, 0.05);
-    g.noise(R.head.bottom, SKIN, 0.04); g.mul(R.head.bottom, 0.8);
-    for (const side of [R.head.left, R.head.right, R.head.back]) {
-      g.noise(side, SKIN, 0.04);
-      g.fill([side[0], side[1], 8, 2], CAP);
-      g.fill([side[0], side[1] + 2, 8, 3], HAIR);
-    }
-    /* 身: 蓝衫+背带 · 背面红背包+背带横条 */
-    const B = R.root.front;
-    g.noise(B, SHIRT, 0.05);
-    g.fill([B[0] + 3, B[1], 2, 1], SKIN); /* 领口露肤 */
-    g.fill([B[0] + 1, B[1], 1, 7], STRAP); g.fill([B[0] + 6, B[1], 1, 7], STRAP);
-    const BK = R.root.back;
-    g.noise(BK, SHIRT, 0.05);
-    g.fill([BK[0], BK[1] + 1, 8, 1], STRAP); /* 背带横条 */
-    g.fill([BK[0] + 1, BK[1] + 3, 6, 8], BAG); /* 背包 */
-    g.mul([BK[0] + 1, BK[1] + 3, 6, 8], 0.96);
-    g.noise(R.root.top, SHIRT, 0.05);
-    g.noise(R.root.bottom, PANTS, 0.05); g.mul(R.root.bottom, 0.85);
-    for (const side of [R.root.left, R.root.right]) g.noise(side, SHIRT, 0.05);
-    /* 臂: 蓝袖五行 + 肤色手七行(顶=袖口, 底=手心) */
+    /* D5 调色板(palette.md §1 定稿消费集 36 字母↔RGB, 表 PD-PAL 同值;
+       翼五色不在此表——翼段自有常量照旧) */
+    const PAL = {
+      S: [240, 194, 151], s: [214, 168, 128], L: [250, 220, 188],
+      H: [40, 34, 32], h: [26, 22, 22], i: [74, 64, 60],
+      U: [98, 130, 216], u: [70, 100, 184], p: [236, 238, 246],
+      F: [86, 198, 236], D: [40, 34, 36], G: [104, 100, 108],
+      T: [79, 143, 221], t: [58, 108, 176], y: [116, 170, 238],
+      O: [236, 232, 224], Q: [78, 76, 74],
+      P: [46, 74, 143], d: [32, 54, 106], q: [72, 104, 180],
+      E: [47, 50, 56], e: [30, 32, 36], m: [112, 116, 126],
+      K: [245, 160, 140], M: [176, 86, 80],
+      R: [138, 50, 50], B: [217, 79, 79], b: [176, 57, 57], c: [240, 126, 120],
+      W: [246, 244, 240],
+    };
+    /* 逐面字母图画法(maps-1x.txt 逐面为准): 整面先铺基色噪底('.'
+       格=基色)再逐格实涂字母色(现状画法); 噪点幅度沿用现状 0.04~0.05 */
+    const paintArt = (rect, art, base, amp) => {
+      g.noise(rect, PAL[base], amp || 0.04);
+      for (let y = 0; y < art.length; y++) {
+        for (let x = 0; x < art[y].length; x++) {
+          const ch = art[y][x];
+          if (ch !== '.') g.px(rect[0] + x, rect[1] + y, PAL[ch]);
+        }
+      }
+    };
+    /* —— 头: 帽带两行·墨镜/镜腿·发亮/发影·露肤带(spec §4.2 元素表) —— */
+    paintArt(R.head.front, [
+      'UUUUUUUU', 'uuuuuuuu', 'HHHHHHHH', 'HSSSSSSH', 'FDDFFDDF',
+      'sDDssDDs', 'sKSMMSKs', 'sSSSSSSs',
+    ], 'S');
+    paintArt(R.head.left, [
+      'UUUUUUUU', 'uuuuuuuu', 'HHHHHHHH', 'iHHHHHHH', 'FhHHHHHh',
+      'SsHHHHHh', 'SSSSSSSS', 'sSSSSSSs',
+    ], 'H');
+    paintArt(R.head.right, [
+      'UUUUUUUU', 'uuuuuuuu', 'HHHHHHHH', 'HHHHHHHi', 'hHHHHHhF',
+      'hHHHHHsS', 'SSSSSSSS', 'sSSSSSSs',
+    ], 'H');
+    paintArt(R.head.back, [
+      'UUUUUUUU', 'uuuuuuuu', 'HHHHHHHH', 'HHiHHHHH', 'hHHHHHHh',
+      'hHHHHHHh', 'SsSSSSsS', 'sSSSSSSs',
+    ], 'H');
+    g.noise(R.head.top, PAL.H, 0.04); /* 顶=发色噪底, 被帽冠罩住仍涂满(F18②) */
+    g.noise(R.head.bottom, PAL.S, 0.04); g.mul(R.head.bottom, 0.8); /* 底=肤影 */
+    /* —— 身: 领口/肩襟肩扣(画面左=高列号)/大象印图 7×5(垂鼻 v1.0.1 转正:
+       竖笔落画面左高列号端 col5–6, col0 留 2 行短笔尾)/背带/下摆罗纹(§4.0·§4.2) —— */
+    paintArt(R.root.front, [
+      'TtSSSStT', 'TTTTTtQT', 'TTTTTttT', 'TTTTTTTT', '.QQQQQ.T',
+      'QOGGOOQT', 'QOGGOQQT', '.OOOOQQT', '.Q.Q.Q.T', 'TTTTTTTT',
+      'TTTTTTTT', 'yyyyyyyy',
+    ], 'T', 0.05);
+    paintArt(R.root.back, [
+      'RRRRRRRR', 'RTTTTTTR', 'RTTTTTTR', 'TTTTTTTT', 'TTTTTTTT',
+      'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT', 'TTTTTTTT',
+      'TTTTTTTT', 'yyyyyyyy',
+    ], 'T', 0.05);
+    const ROOT_SIDE = [
+      'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT',
+      'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'yyyy',
+    ];
+    paintArt(R.root.left, ROOT_SIDE, 'T', 0.05);
+    paintArt(R.root.right, ROOT_SIDE, 'T', 0.05);
+    g.noise(R.root.top, PAL.T, 0.05);
+    g.noise(R.root.bottom, PAL.P, 0.05); g.mul(R.root.bottom, 0.85); /* 底=裤影 */
+    /* —— 臂: 四向同份、左右臂不镜像(素材包口径)——袖 8 行+罗纹
+       1 行+露肤 3 行(外暗内亮列) —— */
+    const ARM = [
+      'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT', 'TTTT',
+      'tttt', 'LSSs', 'SSSs', 'ssss',
+    ];
     for (const arm of [R.armR, R.armL]) {
-      for (const f of ['front', 'back', 'left', 'right']) {
-        const r = arm[f];
-        g.noise(r, SHIRT, 0.05);
-        g.fill([r[0], r[1] + 5, r[2], 7], SKIN);
-        g.noise([r[0], r[1] + 5, r[2], 7], SKIN, 0.04);
-      }
-      g.noise(arm.top, SHIRT, 0.05);
-      g.noise(arm.bottom, SKIN, 0.04); g.mul(arm.bottom, 0.85);
+      for (const f of ['front', 'back', 'left', 'right']) paintArt(arm[f], ARM, 'T', 0.05);
+      g.noise(arm.top, PAL.T, 0.05);
+      g.noise(arm.bottom, PAL.S, 0.04); g.mul(arm.bottom, 0.85); /* 底=肤影 */
     }
-    /* 腿: 藏蓝裤八行 + 深灰鞋三行 */
-    for (const leg of [R.legR, R.legL]) {
+    /* —— 腿(骨名映射: kit legR←素材 legL 镜像份 d 影列落外侧 col0;
+       kit legL←素材 legR 原样份 d 列 col3; 左右侧面同份)——
+       缝线 1 粒/裤脚收口/鞋分段(PD-S3; 1× 简化口径=观察项 O-1 照录) —— */
+    const LEGR = {
+      front: ['dPPP', 'dPPP', 'dPqP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
+        'dddd', 'eEEE', 'eEEm', 'mmmm'],
+      back: ['dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
+        'dPPP', 'eEEE', 'eEEE', 'mmmm'],
+      side: ['dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP', 'dPPP',
+        'dPPP', 'eEEm', 'eEEE', 'mmmm'],
+    };
+    const LEGL = {
+      front: ['PPPd', 'PPPd', 'PqPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
+        'dddd', 'EEEe', 'mEEe', 'mmmm'],
+      back: ['PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
+        'PPPd', 'EEEe', 'EEEe', 'mmmm'],
+      side: ['PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd', 'PPPd',
+        'PPPd', 'mEEe', 'EEEe', 'mmmm'],
+    };
+    for (const [leg, art] of [[R.legR, LEGR], [R.legL, LEGL]]) {
       for (const f of ['front', 'back', 'left', 'right']) {
-        const r = leg[f];
-        g.noise(r, PANTS, 0.05);
-        g.fill([r[0], r[1] + 9, r[2], 3], SHOE);
+        paintArt(leg[f], art[f] || art.side, 'P', 0.05);
       }
-      g.noise(leg.top, PANTS, 0.05);
-      g.fill(leg.bottom, SHOE);
+      g.noise(leg.top, PAL.P, 0.05);
+      g.fill(leg.bottom, PAL.e); /* 底=鞋影实涂 */
     }
+    /* —— 立体件·帽冠/帽檐环(§4.1): 帽面白点纹 1× 档稀疏公式
+       (x+y) mod 5 = 0(maps A3b), 侧面下 1/3 帽影带, 檐底/冠底=帽影色 —— */
+    const hatWeb = (rect, shadow) => {
+      g.noise(rect, PAL.U, 0.04);
+      const rows = rect[3] - (shadow || 0);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < rect[2]; x++) {
+          if ((x + y) % 5 === 0) g.px(rect[0] + x, rect[1] + y, PAL.p);
+        }
+      }
+      if (shadow) g.fill([rect[0], rect[1] + rows, rect[2], shadow], PAL.u);
+    };
+    for (const f of ['front', 'back', 'left', 'right']) hatWeb(R.hat[f], 1);
+    hatWeb(R.hat.top);
+    g.fill(R.hat.bottom, PAL.u);
+    for (const f of ['front', 'back', 'left', 'right']) hatWeb(R.hat2[f]);
+    hatWeb(R.hat2.top);
+    g.fill(R.hat2.bottom, PAL.u);
+    /* —— 立体件·背包(§4.1): 背面盖线+双扣(W)+右侧压暗 b 列, 顶面
+       提亮 c 首列; 背/顶第 6 列缺列补噪底 B(CHECKS 冲突 2 已裁);
+       front=侧面纹样+噪底补满(被躯干遮挡), 底=背包影实涂 —— */
+    const PACK_BACK = [
+      'cBBBBB', 'BBBBbb', 'bbbbbb', 'BBBBbb',
+      'BWBBWb', 'BBBBbb', 'BBBBbb', 'bbbbbb',
+    ];
+    const PACK_FRONT = [
+      'BBbBBB', 'BBbBBB', 'bbbBBB', 'BBbBBB',
+      'BWbBBB', 'BBbBBB', 'BBbBBB', 'bbbBBB',
+    ];
+    const PACK_SIDE = ['BBb', 'BBb', 'bbb', 'BBb', 'BWb', 'BBb', 'BBb', 'bbb'];
+    paintArt(R.root2.back, PACK_BACK, 'B', 0.04);
+    paintArt(R.root2.front, PACK_FRONT, 'B', 0.04);
+    paintArt(R.root2.left, PACK_SIDE, 'B', 0.04);
+    paintArt(R.root2.right, PACK_SIDE, 'B', 0.04);
+    paintArt(R.root2.top, ['cBBBBB', 'cBBBBb', 'BBBBbb'], 'B', 0.04);
+    g.fill(R.root2.bottom, PAL.b);
     /* —— 滑翔翼贴图(T-G03 形象层, UI spec §6.3/§5.1): 双翼共区只画
-       wingL 系区; 色板五色自持常量与 icons.js ITEM_PIX.glider.map 同值
-       同源(测试持独立真值钉两处防漂移)——不能引用其顶层常量: icons.js
-       装载序(index.html:381)晚于 avatar.js(:326), avatar 载入即建傀儡
-       触发 paint, 引用必 ReferenceError(boot 炸) —— */
+        wingL 系区; 色板五色自持常量与 icons.js ITEM_PIX.glider.map 同值
+        同源(测试持独立真值钉两处防漂移)——不能引用其顶层常量: icons.js
+        装载序(index.html:381)晚于 avatar.js(:326), avatar 载入即建傀儡
+        触发 paint, 引用必 ReferenceError(boot 炸) —— */
     const WG_GOLD = [233, 177, 21]; /* 金骨主 #e9b115: 骨杆/辐条/前缘描边 */
     const WG_GOLD_L = [253, 255, 118]; /* 金高光 #fdff76: 翼尖粒 */
     const WG_MEMB_L = [208, 138, 90]; /* 膜亮缘 #d08a5a: 邻骨受光边 */

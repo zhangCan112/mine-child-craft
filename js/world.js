@@ -6,7 +6,8 @@
    纯体素数据(存取/碰撞/物理/射线/光场存储/水位面)在 js/voxel.js — 本文件不定义游戏规则。
    interface: loadScene(建场 seam: 清场→批量建→流体激活→光场全量→渐进收尾入队) / markDirty /
      pumpRemesh(每帧按预算构建, 编辑优先于铺满填充) / rebuildAll(全图全细节
-     常驻: 渐进铺满) / editBlock·editBlockDirty(破坏返回方块
+     常驻: 渐进铺满) / reorderFillQueue(铺满队列未派发段按当前位置重排,
+     T-W13 脚下圈先行, 只动次序不碰在途与编辑面) / editBlock·editBlockDirty(破坏返回方块
       级联清单, 设计稿 block-lifecycle D3; 编辑经 setBlockLit 连带双通道光场
       增量, 昼夜 §3.3/D4) / applySweep(世界卫生清扫, P14/D9)
       / applyDaylight(昼夜场景驱动: 天色/平行光强/日月轨道/云层漂移 +
@@ -606,6 +607,22 @@ function rebuildAll() {
       fillQueued.add(it.k); fillQueue.push(it);
     }
   }
+}
+
+/* T-W13 铺块排序修正(脚下圈先行): 出生/传送之后(pos 的唯一写面 = ModeKit.spawn,
+   不变量 I12)未派发队列按「当前 pos」重算距离升序重排 —— 缺陷现场: rebuildAll
+   在 loadScene 末尾按「当时 pos」入队, 越线/回程门先建场后 advTeleport,
+   到达点区块名次落到队尾区(321-674/900), 脚下圈(±1 的 3x3)挂好拖到秒级。
+   只动次序: 不碰 fillQueued/inFlight/meshToken/remeshQueue/dirtyChunks/
+   每帧预算(在途已派发不回退, 编辑队列不染指); 项上 d 除本排序无人读
+   (账面诚实, 泵只取键); 队列空即返; 稳定排序故幂等(同位两次重排次序不变)。 */
+function reorderFillQueue() {
+  if (!fillQueue.length) return; // 空队列: 无事可做
+  for (const it of fillQueue) {
+    const c = it.k.split(','); // 项不存坐标, 解析 key 重算账面距离
+    it.d = chunkDist(+c[0], +c[1]);
+  }
+  fillQueue.sort((a, b)=>a.d-b.d); // ES2019 起稳定: 同距保持原相对次序
 }
 
 /* 场景装填 seam: 清场 → 批量建 → 流体激活 → 光场全量 → 收尾入队, 一步到位。
