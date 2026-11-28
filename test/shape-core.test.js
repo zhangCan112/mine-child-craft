@@ -102,8 +102,8 @@ test('C1-3 碰撞盒(格单位): 半砖/楼梯=视觉盒换算; 栅栏满格脚�
   const B = s.BLOCKS;
   assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS)), [[0, 0, 0, 1, 0.5, 1]],
       '下半砖碰撞盒=视觉盒(px/16 换算格单位)');
-  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS_TOP)), [[0, 0, 0, 1, 1, 1]],
-      '上半砖碰撞盒=整格高');
+  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS_TOP)), [[0, 0.5, 0, 1, 1, 1]],
+      '上半砖碰撞盒=视觉盒换算(顶半盒, 拆解件 §12.2 C1 红相 3「碰撞盒=各自视觉盒」)');
   /* 楼梯碰撞盒=两部件换算(px 除以 16), 顺序与 partsOf 一致(低+上) */
   assert.deepEqual(flat(pol.boxesOf(B.B_STAIRS_PLANKS_E)), [[0, 0, 0, 1, 0.5, 1], [0.5, 0.5, 0, 1, 1, 1]],
       '楼梯·朝东碰撞盒=低部件+东半幅上部件');
