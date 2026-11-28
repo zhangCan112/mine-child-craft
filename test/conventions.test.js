@@ -206,6 +206,63 @@ test('规范: hand-view.js 装载序 held-item → hand-view → avatar(经典�
       'hand-view.js 必须先于 avatar.js 装载(design Interface 装载序)');
 });
 
+/* ---------- 形状核心装载链 (T-W6a C2, 拆解件 §12.2) ----------
+   shape-core.js 是引擎硬依赖(同 BLOCKS/PLAYER, 缺装当场炸不静默降级):
+   index.html 挂载 config → shape-core → voxel 与 shape-core → mesh-core;
+   Worker importScripts 同链; 测试装具凡装载 voxel.js/mesh-core.js 的文件
+   必须同列 shape-core.js(漏加即 ReferenceError, 拆解件 §2.4 成本账口径)。
+   序错了不抛错(全调用期解析), boot 冒烟探不到挪行, 只有源文本序断言能抓。 */
+test('规范(T-W6a C2): index.html 链序 config → shape-core → voxel 且 shape-core → mesh-core(经典脚本顺序即依赖)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const at = (f) => html.indexOf('src="js/' + f + '"');
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js']) {
+    assert.ok(at(f) > 0, 'index.html 缺 script: js/' + f + '(T-W6a C2 挂载)');
+  }
+  assert.ok(at('config.js') < at('shape-core.js'),
+      'shape-core.js 必须晚于 config.js 装载(形状身份读 BLOCKS 行字段)');
+  assert.ok(at('shape-core.js') < at('voxel.js'),
+      'shape-core.js 必须先于 voxel.js 装载(体素模型装配 mkPolicy)');
+  assert.ok(at('shape-core.js') < at('mesh-core.js'),
+      'shape-core.js 必须先于 mesh-core.js 装载(网格化核心消费七谓词)');
+});
+
+test('规范(T-W6a C2): mesh-worker importScripts 含 shape-core.js 且先于 voxel.js 与 mesh-core.js(跨线程同链)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'mesh-worker.js'), 'utf8');
+  const m = src.match(/importScripts\(([^)]*)\)/);
+  assert.ok(m, 'mesh-worker.js 应有 importScripts 调用');
+  const args = m[1];
+  const at = (f) => args.indexOf("'" + f + "'");
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js']) {
+    assert.ok(at(f) >= 0, 'mesh-worker importScripts 缺 ' + f + '(T-W6a C2 同链)');
+  }
+  assert.ok(at('shape-core.js') < at('voxel.js'),
+      'Worker 链序: shape-core.js 先于 voxel.js(装配 mkPolicy 同主线)');
+  assert.ok(at('shape-core.js') < at('mesh-core.js'),
+      'Worker 链序: shape-core.js 先于 mesh-core.js(网格化消费谓词)');
+});
+
+test('规范(T-W6a C2): 测试装具凡装载 voxel.js/mesh-core.js 的文件必须同列 shape-core.js(漏加即装载炸)', () => {
+  const violations = [];
+  for (const p of walk(path.join(ROOT, 'test'))) {
+    if (!p.endsWith('.js')) continue;
+    const raw = fs.readFileSync(p, 'utf8');
+    /* 块注释整体去除, 行注释自 // 起去除——注释里的字面量不计(拆解件 §12.2 口径) */
+    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
+        .map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+    const count = (re) => (clean.match(re) || []).length;
+    const nVoxel = count(/'(?:js\/)?voxel\.js'/g);
+    const nMesh = count(/'(?:js\/)?mesh-core\.js'/g);
+    const nShape = count(/'(?:js\/)?shape-core\.js'/g);
+    if ((nVoxel > 0 || nMesh > 0) && (nShape < nVoxel || nShape < nMesh)) {
+      violations.push(rel(p) + ' (shape-core ' + nShape + ' / voxel ' + nVoxel +
+          ' / mesh-core ' + nMesh + ')');
+    }
+  }
+  assert.deepStrictEqual(violations, [],
+      '装具清单违例(每文件 shape-core.js 字面量数须各不少于 voxel/mesh-core): ' +
+      violations.join('; '));
+});
+
 /* ---------- 镇民链装载序 (T-NPC-10 接线, 备忘①) ----------
    链序 kit → town look×14 → interact-core → anchor-core → registry →
    town-npc.js 编码于 2 份测试装具(registry/town-npc 同名单测装载链)与
