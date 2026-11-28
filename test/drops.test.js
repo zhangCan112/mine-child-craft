@@ -520,3 +520,16 @@ test('掉落物: C8 细件支撑悬浮线 — 下半砖上 11.85(红) / 栅栏�
   assert.ok(Math.abs(fenceY - 12.35) <= 0.06 + 1e-9,
       '栅栏上悬浮线 12.35(格顶封顶 ±0.06 摆动), 实际 ' + fenceY);
 });
+
+/* ============ T-W6b 顺手改(评审 advisory 路由): drops 侧格参考查询改名 ============
+   drops.js 私有函数与 Mobs.groundHeightUnder(站立高语义)同名异义——drops 版
+   返回「格参考值」(半高件=件顶 top-0.5, +1 留在 restYAt 外置), 改名
+   groundRefUnder 消同名异义(reviewer 观察项 1)。行为零变化: 支撑/封顶/
+   地下扫描全语义不动(上方 C8 细件支撑测试守), 本条是源码切片守门
+   (conventions.test.js 源码切片同款形态), 防同名异义回潮。 */
+test('T-W6b 改名守门: js/drops.js 零 groundHeightUnder 残留(格参考查询已改名 groundRefUnder)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'drops.js'), 'utf8');
+  assert.ok(!src.includes('groundHeightUnder'),
+      'drops.js 不应再有 groundHeightUnder(与 Mobs.groundHeightUnder 站立高语义同名异义; ' +
+      '格参考查询已改名 groundRefUnder, 头注同步)');
+});

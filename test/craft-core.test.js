@@ -96,12 +96,12 @@ test('加载: 顶层暴露三张表 + 九宫格纯函数组(FUEL 从 ITEMS 派�
 
 /* ============ 配方表防错网: 以后加配方漏字段/漏注册当场红 ============ */
 
-test('配方全量: 随身 13 + 工作台级 65 共 78 条, id 唯一(基线 76 + 滑翔翼 T-G01 + 篝火 T-C1 各 1 条)', () => {
+test('配方全量: 随身 13 + 工作台级 70 共 83 条, id 唯一(基线 76 + 滑翔翼 T-G01 + 篝火 T-C1 各 1 条 + 细件 T-W6b 五条)', () => {
   const {RECIPES} = loadCraft();
   const ids = RECIPES.map((r) => r.id);
   assert.strictEqual(new Set(ids).size, ids.length, '配方 id 应唯一');
-  assert.strictEqual(RECIPES.length, 78,
-      '全表 78 条(基线 76 + 滑翔翼 T-G01 + 篝火 T-C1 各 1 条, campfire-spec §3.2), 实际 ' + RECIPES.length);
+  assert.strictEqual(RECIPES.length, 83,
+      '全表 83 条(基线 76 + 滑翔翼 T-G01 + 篝火 T-C1 各 1 条 + 细件 T-W6b 五条, U1 定稿 §7.5), 实际 ' + RECIPES.length);
   // 随身级(拍板①②: Wiki 点名 4 例 + 迁回 4 条 + 铁粒 + 雪块 T9 + 补链 D1 砂岩/羊毛 + 怪物合成 T1 拆包)
   for (const id of ['planks', 'stick', 'craft_table', 'torch', 'stone_bricks', 'bricks', 'shears',
     'bone_meal', 'iron_nuggets', 'snow', 'sandstone', 'wool', 'iron_ingots']) {
@@ -1136,4 +1136,130 @@ test('篝火配方公开在册: KIT_HIDDEN_RECIPES(mode-kit)不含 campfire(配�
   assert.ok(m, 'KIT_HIDDEN_RECIPES 字面量可解析(源码扫描前提)');
   const hidden = JSON.parse(m[1].replace(/'/g, '"'));
   assert.strictEqual(hidden.includes('campfire'), false, '公开配方不进隐藏表(spec §3.2: 任务/合成双来路零隐藏)');
+});
+
+/* ============ 格内细件配方(T-W6b · U1 定稿 §7.5): 三族五条 ============ */
+
+/* 三族配方合同(§7.5 图案, '#'=母方块 '='=木棍): 半砖一横排→6 · 楼梯 L 形
+   (左高原图案)→4 · 栅栏 #=# 两行→3; 全部 3 列 ⇒ station 'table'(合成台)。
+   材料=母方块(木板/圆石)与木棍, 产量 6/4/3 在合成卡上读得出(DB-I10)。 */
+const DB_RECIPES = {
+  slab_planks: {out: 6, rows: [['planks', 'planks', 'planks']]},
+  slab_cobble: {out: 6, rows: [['cobble', 'cobble', 'cobble']]},
+  stairs_planks: {out: 4, rows: [
+    ['planks', null, null], ['planks', 'planks', null], ['planks', 'planks', 'planks']]},
+  stairs_cobble: {out: 4, rows: [
+    ['cobble', null, null], ['cobble', 'cobble', null], ['cobble', 'cobble', 'cobble']]},
+  fence_planks: {out: 3, rows: [
+    ['planks', 'stick', 'planks'], ['planks', 'stick', 'planks']]},
+};
+const findDbRecipe = (h, id) => h.RECIPES.find((r) => r.id === id);
+
+test('细件配方注册(T-W6b): 三族五条在表, station=合成台, 产量 6/6/4/4/3(DB-I10)', () => {
+  const h = loadCraft();
+  for (const [id, spec] of Object.entries(DB_RECIPES)) {
+    const r = findDbRecipe(h, id);
+    assert.ok(r, 'RECIPES 应有 ' + id + '(三族: 半砖/楼梯/栅栏, T-W6b)');
+    assert.strictEqual(r.station, 'table', id + ' 需 3 列 ⇒ 合成台(§7.5)');
+    assert.strictEqual(r.out.item, id, id + ' 产物=自身物品');
+    assert.strictEqual(r.out.n, spec.out, id + ' 产量 ' + spec.out + '(§7.5/DB-I10 卡面读得出)');
+  }
+});
+
+test('细件配方图案(T-W6b): shape=§7.5 图案逐格; shapeCost 派生计费 3/6/4+2(读得出投入)', () => {
+  const h = loadCraft();
+  for (const [id, spec] of Object.entries(DB_RECIPES)) {
+    const r = findDbRecipe(h, id);
+    assert.ok(r, '前置: ' + id + ' 在表');
+    const shape = JSON.parse(JSON.stringify(r.shape)); /* vm 域数据摊平: 宿主侧 JSON 往返(§7.1 铁律 1/4) */
+    assert.deepStrictEqual(shape, {rows: spec.rows}, id + ' 图案逐格=§7.5');
+  }
+  const cost = (id) => h.shapeCost(findDbRecipe(h, id));
+  assert.strictEqual(cost('slab_planks').planks, 3, '木板半砖=3 木板');
+  assert.strictEqual(cost('slab_cobble').cobble, 3, '圆石半砖=3 圆石');
+  assert.strictEqual(cost('stairs_planks').planks, 6, '木板楼梯=6 木板');
+  assert.strictEqual(cost('stairs_cobble').cobble, 6, '圆石楼梯=6 圆石');
+  assert.strictEqual(cost('fence_planks').planks, 4, '栅栏=4 木板');
+  assert.strictEqual(cost('fence_planks').stick, 2, '栅栏=2 木棍');
+});
+
+test('细件摆放识别(T-W6b DB-I10): 台级 3×3 平移可辨; 楼梯左右两摆法都认(镜像)', () => {
+  const h = loadCraft();
+  const cells = (entries) => {
+    const c = new Array(9).fill(null);
+    for (const [i, id, n] of entries) c[i] = {id, n: n || 1};
+    return c;
+  };
+  /* 半砖一横排: 平移到底行(下标 6..8)仍认(裁剪外圈=平移语义, 面包 Wiki 平移例同款) */
+  assert.ok(h.matchGrid(cells([[6, 'planks'], [7, 'planks'], [8, 'planks']]),
+      findDbRecipe(h, 'slab_planks')), '底行横排木板 → 木板半砖配方');
+  /* 楼梯左高(§7.5 原图案顶格摆)与右高(逐行逆序=水平镜像, 斧/弓/剪刀同款机制)都认 */
+  assert.ok(h.matchGrid(cells([
+        [0, 'planks'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
+      findDbRecipe(h, 'stairs_planks')), '左高 L 形 → 木板楼梯配方');
+  assert.ok(h.matchGrid(cells([
+        [2, 'cobble'], [4, 'cobble'], [5, 'cobble'], [6, 'cobble'], [7, 'cobble'], [8, 'cobble']]),
+      findDbRecipe(h, 'stairs_cobble')), '右高 L 形(镜像) → 圆石楼梯配方也认(DB-I10 两摆法)');
+  /* 栅栏 #=# 两行: 顶两行摆(平移到底两行同形) */
+  assert.ok(h.matchGrid(cells([
+        [0, 'planks'], [1, 'stick'], [2, 'planks'], [3, 'planks'], [4, 'stick'], [5, 'planks']]),
+      findDbRecipe(h, 'fence_planks')), '#=# ×2 两行 → 栅栏配方');
+  /* 负例: 楼梯角格错摆木棍不认(包围盒对不上, 防乱匹配) */
+  assert.ok(!h.matchGrid(cells([
+        [0, 'stick'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
+      findDbRecipe(h, 'stairs_planks')), '角格错摆木棍 → 楼梯配方不认');
+  /* 负例: 半砖两行木板不认(产量合同防多摆) */
+  assert.ok(!h.matchGrid(cells([
+        [0, 'planks'], [1, 'planks'], [2, 'planks'], [3, 'planks'], [4, 'planks'], [5, 'planks']]),
+      findDbRecipe(h, 'slab_planks')), '两行木板 ≠ 半砖配方(图案外多余物品)');
+});
+
+test('细件合成执行(T-W6b DB-I10): gridCraft 台级全链出栈 6/4/3, 材料每格扣 1 入包可见', () => {
+  const h = loadCraft();
+  /* 半砖: 三木板横排 → 6 木板半砖; 占用格扣空, 产栈入包 */
+  const invSlab = h.mkInventory();
+  h.add(invSlab, 'planks', 9);
+  const cellsSlab = new Array(9).fill(null);
+  cellsSlab[0] = {id: 'planks', n: 2};
+  cellsSlab[1] = {id: 'planks', n: 2};
+  cellsSlab[2] = {id: 'planks', n: 2};
+  const resSlab = h.gridCraft(cellsSlab, invSlab, true);
+  assert.ok(resSlab.ok, '三木板横排合成成功');
+  assert.strictEqual(resSlab.out.item, 'slab_planks');
+  assert.strictEqual(resSlab.out.n, 6, '半砖产量 6(§7.5)');
+  assert.strictEqual(h.count(invSlab, 'slab_planks'), 6, '产栈入包 6');
+  assert.strictEqual(cellsSlab[0], null, '占用格扣空(每格扣 1, 2-1-1 归零)');
+  /* 楼梯(镜像摆): 右高 L 圆石 → 4 圆石楼梯 */
+  const invStairs = h.mkInventory();
+  h.add(invStairs, 'cobble', 9);
+  const cellsStairs = new Array(9).fill(null);
+  for (const i of [2, 4, 5, 6, 7, 8]) cellsStairs[i] = {id: 'cobble', n: 1};
+  const resStairs = h.gridCraft(cellsStairs, invStairs, true);
+  assert.ok(resStairs.ok, '右高 L 圆石合成成功(镜像摆认)');
+  assert.strictEqual(resStairs.out.item, 'stairs_cobble');
+  assert.strictEqual(resStairs.out.n, 4, '楼梯产量 4(§7.5)');
+  assert.strictEqual(h.count(invStairs, 'stairs_cobble'), 4, '产栈入包 4');
+  /* 栅栏: #=# 两行 → 3 木板栅栏 */
+  const invFence = h.mkInventory();
+  h.add(invFence, 'planks', 9);
+  h.add(invFence, 'stick', 4);
+  const cellsFence = new Array(9).fill(null);
+  cellsFence[0] = {id: 'planks', n: 1};
+  cellsFence[1] = {id: 'stick', n: 1};
+  cellsFence[2] = {id: 'planks', n: 1};
+  cellsFence[3] = {id: 'planks', n: 1};
+  cellsFence[4] = {id: 'stick', n: 1};
+  cellsFence[5] = {id: 'planks', n: 1};
+  const resFence = h.gridCraft(cellsFence, invFence, true);
+  assert.ok(resFence.ok, '#=# 两行合成成功');
+  assert.strictEqual(resFence.out.item, 'fence_planks');
+  assert.strictEqual(resFence.out.n, 3, '栅栏产量 3(§7.5)');
+  assert.strictEqual(h.count(invFence, 'fence_planks'), 3, '产栈入包 3');
+  /* 站点门禁: 随身 2×2 摆不出(3 列图案), 台级 stationOk=false 拒合成 */
+  const invGate = h.mkInventory();
+  h.add(invGate, 'planks', 3);
+  const resGate = h.gridCraft(
+      [{id: 'planks', n: 1}, {id: 'planks', n: 1}, {id: 'planks', n: 1},
+        null, null, null, null, null, null], invGate, false);
+  assert.strictEqual(resGate.ok, false, '未靠合成台不产(站点门禁)');
 });

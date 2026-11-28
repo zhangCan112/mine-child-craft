@@ -378,3 +378,179 @@ test('格内细件五临时键(T-W6a C12): ITEM_PIX 应有 slab_planks/slab_cobb
     assert.ok(h.ITEM_PIX[id], 'ITEM_PIX 应有临时键 ' + id + '(T-W6a 临时 emoji/字符画, 正式图标归 T-W6b)');
   }
 });
+
+/* ============ 格内细件正式图标(T-W6b · U1 定稿附录 A A1–A5 逐字符) ============ */
+
+/* U1 定稿 docs/design/world-tuning-detail-blocks-visual-spec.md 附录 A——观感唯一
+   权威, 此处逐字符誊抄为验收基准(篝火 T-C7 同范式: 实现不自创图案)。五张均
+   16 行×16 列, '.'=透明(「字符画形状」防错网同款格式); 前四张=母方块图标切形
+   (棱加 l 亮上沿), 第五张(栅栏)=柱加双横档按 GEO-D 比例新画。C12 临时三形
+   (SLAB/STAIRS/FENCE_ART 共用换板)随定稿接线退役——同形换板不算可分(DB-I9)。 */
+const DB_SPEC_ART = {
+  slab_planks: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '..llllllllllll..',
+    '..mmmmmmmmdmmm..',
+    '..mmmmmmmmdmmm..',
+    '..dddddddddddd..',
+    '..mmmdmmmmmmmm..',
+    '..dddddddddddd..',
+    '................',
+    '................',
+  ],
+  slab_cobble: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.llllllllllllll.',
+    '.mmddddmmmmmmmm.',
+    '.mmmmmmmmmdddmm.',
+    '.dmmmmmmmmmdddm.',
+    '.ddmmmddddmmmmd.',
+    '.dddddddddddddd.',
+    '................',
+    '................',
+  ],
+  stairs_planks: [
+    '................',
+    '................',
+    '........llllll..',
+    '........mmdmmm..',
+    '........mmdmmm..',
+    '........dddddd..',
+    '........llllll..',
+    '........mmmmmm..',
+    '..llllllmmmmmm..',
+    '..dddddddddddd..',
+    '..llllllllllll..',
+    '..mmmmmmmmmmdm..',
+    '..mmmmmmmmmmdm..',
+    '..dddddddddddd..',
+    '................',
+    '................',
+  ],
+  stairs_cobble: [
+    '................',
+    '................',
+    '........lllllll.',
+    '........mmmmmll.',
+    '........dmmmmml.',
+    '........ddmmmmm.',
+    '........mdddmmm.',
+    '........mdddmmm.',
+    '.lllllllmmmmmmm.',
+    '.mmddddmmmmmmmm.',
+    '.mmmmmmmmmdddmm.',
+    '.dmmmmmmmmmdddm.',
+    '.ddmmmddddmmmmd.',
+    '.dddddddddddddd.',
+    '................',
+    '................',
+  ],
+  fence_planks: [
+    '................',
+    '................',
+    '......lmmd......',
+    '......lmmd......',
+    '......lmmd......',
+    '......lmmd......',
+    '......lmmd......',
+    '..lllllmmdllll..',
+    '..ddddlmdddddd..',
+    '......lmmd......',
+    '......lmmd......',
+    '..lllllmmdllll..',
+    '..ddddlmdddddd..',
+    '......lmmd......',
+    '................',
+    '................',
+  ],
+};
+const DB_FIVE = Object.keys(DB_SPEC_ART);
+/* 附录 A 表 DB-PAL 双系色板(零新色, = ITEM_PIX.planks / .cobble 同板):
+   planks 系三张(半砖/楼梯/栅栏)用木板列, cobble 系两张用圆石列(同板双系口径) */
+const DB_PAL = {
+  planks: {m: '#b1804f', l: '#caa06e', d: '#7d5432'},
+  cobble: {m: '#7a7f88', l: '#93989f', d: '#5c6169'},
+};
+const DB_FAMILY = {
+  slab_planks: 'planks', stairs_planks: 'planks', fence_planks: 'planks',
+  slab_cobble: 'cobble', stairs_cobble: 'cobble',
+};
+/* 密度锚 = 素材包 .scratch/world-tuning/asset-artist/u1-icons/palette.md 实测
+   (附录 A 段头逐张声明, gen-icons.js 自验三条同源): 72/84/108/126/80 */
+const DB_DENSITY = {
+  slab_planks: 72, slab_cobble: 84, stairs_planks: 108, stairs_cobble: 126, fence_planks: 80,
+};
+
+test('细件图标定稿(T-W6b): 五张字符画逐字符=U1 附录 A A1–A5(vm 域数组先摊平)', () => {
+  const {h} = loadIcons();
+  for (const id of DB_FIVE) {
+    const def = h.ITEM_PIX[id];
+    assert.ok(def, 'ITEM_PIX 应有 ' + id);
+    assert.deepStrictEqual([...def.art], DB_SPEC_ART[id],
+        id + ' 字符画逐字符=U1 附录 A(C12 临时形退役, 定稿接线)');
+  }
+});
+
+test('细件图标同板双系(T-W6b): 色板键集恰 l/m/d, 逐值=表 DB-PAL 本系列(零新色)', () => {
+  const {h} = loadIcons();
+  for (const id of DB_FIVE) {
+    const map = h.ITEM_PIX[id].map;
+    assert.deepStrictEqual(Object.keys(map).sort(), ['d', 'l', 'm'], id + ' 色板键集恰三');
+    for (const [ch, hex] of Object.entries(DB_PAL[DB_FAMILY[id]])) {
+      assert.strictEqual(map[ch], hex, id + ' 色板 ' + ch + ' = DB-PAL ' + DB_FAMILY[id] + ' 列');
+    }
+  }
+});
+
+test('细件图标密度锚(T-W6b): 非透明像素 72/84/108/126/80(素材包实测同源)', () => {
+  const {h} = loadIcons();
+  for (const id of DB_FIVE) {
+    const n = h.ITEM_PIX[id].art.reduce((s, row) =>
+      s + [...row].filter((ch) => ch !== '.').length, 0);
+    assert.strictEqual(n, DB_DENSITY[id], id + ' 密度');
+  }
+});
+
+test('细件剪影五眼可分(T-W6b DB-I9): 五张两两互异, 且各与母方块整方面板图标可分', () => {
+  const {h} = loadIcons();
+  const flat = (def) => [...def.art].join('\n');
+  const arts = DB_FIVE.map((id) => flat(h.ITEM_PIX[id]));
+  for (let i = 0; i < arts.length; i++) {
+    for (let j = i + 1; j < arts.length; j++) {
+      assert.notStrictEqual(arts[i], arts[j],
+          DB_FIVE[i] + ' 与 ' + DB_FIVE[j] + ' 剪影应不同(同形换板不算可分)');
+    }
+    assert.notStrictEqual(arts[i], flat(h.ITEM_PIX.planks),
+        DB_FIVE[i] + ' 与母方块木板图标应可分(DB-I9 一眼可分)');
+    assert.notStrictEqual(arts[i], flat(h.ITEM_PIX.cobble),
+        DB_FIVE[i] + ' 与母方块圆石图标应可分(DB-I9 一眼可分)');
+  }
+});
+
+test('细件灰版走同一管线(T-W6b DB-I9 灰版): iconOfGray 五件逐格位置不变且确有去饱和', () => {
+  const {h, canvases} = loadIcons();
+  for (const id of DB_FIVE) {
+    h.itemIcon(id);
+    const colorFills = lastSmall(canvases).ctx._fills.slice();
+    h.iconOfGray(id);
+    const grayFills = lastSmall(canvases).ctx._fills;
+    assert.strictEqual(grayFills.length, colorFills.length, id + ' 灰版填充格数不变(只换色不换形)');
+    assert.ok(grayFills.length >= 60, id + ' 灰版有像素(密度锚 ≥72 同量级)');
+    assert.ok(colorFills.some((f, i) => f[0] !== grayFills[i][0]),
+        id + ' 灰版与彩版颜色确有不同(缺料灰观感成立)');
+  }
+});
