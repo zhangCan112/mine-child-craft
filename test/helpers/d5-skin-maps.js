@@ -177,16 +177,17 @@ function expectSegment(tex, regions, seg, maps1x, opts) {
       });
 }
 
-/* 素材段名 → kit 区名(消费侧映射, 见头注); 返回 regions('player') 的键 */
+/* 素材段名 → kit 区名(消费侧映射, 见头注); 返回 regions('player') 的**骨名键**
+   (面键由消费方按 seg.face 自取——regions() 按 骨→面 两级组织) */
 function regionOf(segName) {
   const bare = segName.replace(/\(.*\)/, ''); /* wingL(骨杆) → wingL */
-  const [bone] = bare.split('.');
-  if (bone === 'pack') return bare.replace(/^pack/, 'root2'); /* 背包并进躯干骨 */
+  const bone = bare.split('.')[0];
+  if (bone === 'pack') return 'root2'; /* 背包并进躯干骨 */
   if (bone === 'legR' || bone === 'legL') {
     /* 解剖学腿名 → kit 骨名交叉映射(T-W9 施工裁决: kit legR←素材 legL) */
-    return bare.replace(/^(legR|legL)/, (m) => (m === 'legR' ? 'legL' : 'legR'));
+    return bone === 'legR' ? 'legL' : 'legR';
   }
-  return bare;
+  return bone;
 }
 
 module.exports = {

@@ -121,7 +121,7 @@ tTTTTTTTTTTTTTTt
 tTTTTTTTTTTTTTTt
 tytytytytytytyty
 
-== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · back=[56,40,16,24]
+== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · back=[64,40,16,24]
 RRRRRRRRRRRRRRRR
 RrTTTTTTTTTTTTrR
 RrTTTTTTTTTTTTrR
@@ -173,7 +173,7 @@ TTTTTTTT
 yyyyyyyy
 yyyyyyyy
 
-== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · right=[48,40,8,24]
+== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · right=[56,40,8,24]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
