@@ -1008,6 +1008,11 @@ test('C9-3 tryPlace 细件解析与 id 流转(红): 侧面上半落邻格 84(现
   sel = slotOf('planks');
   assert.strictEqual(ed.tryPlace({x: 22, y: 12, z: 20, nx: 0, ny: 1, nz: 0}), true, '夹具木板放置');
   assert.strictEqual(api.getBlock(22, 13, 20), 6, '夹具木板在场');
+  /* 场清遗留(红方裁决 2026-11-28: 世界跨用例共享, 蓄力用例在 (24,13,20) 留原木
+     id 5——场景格显式归零保证本测自足, 不与既有用例世界态耦合) */
+  for (const c of [[23, 13, 20], [24, 13, 20], [24, 14, 20], [26, 13, 20], [22, 14, 20]]) {
+    api.setBlockRaw(c[0], c[1], c[2], 0);
+  }
   const bad = [];
   /* ① 半砖侧面上半 → 法线邻格 84(红: 现码写基准 83) */
   sel9 = slot9('slab_planks');
