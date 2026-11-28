@@ -53,6 +53,301 @@ function settle(v, maxFrames) { // 跑物理直到稳定(落地)或超帧
   return -1;
 }
 
+/* ============ T-W6a C4: 盒级碰撞(I-1 金样锁 · I-2 逐点等价 · 真值表 · S5 族) ============
+   拆解件 §12.2 C4 红相 8 片: C4-1a..d 金样与自检锚=守(改码前对现码落绿, 全程
+   不得红, 金样一经落定本票任何卡不得改, 改=I-1 破) · C4-2 逐点等价=守 ·
+   C4-3 真值表=红只在四格(下半砖 11.50/11.75 撞→通, 栅栏 12.00/12.50 通→撞
+   靠越格行) · C4-4..7 S5a/b/c/d=红 · C4-8 S4/S5e=守。
+   金样基线由红方对改前现码采集(test/helpers/tw6a-i1.js 装具, FNV-1a 逐帧
+   8 读数 1e-4 量化; 采集脚本仓外一次性件不入库)。 */
+const I1H = require('./helpers/tw6a-i1.js');
+
+/* 基线=2026-11-28 对 c3e452c..2ba7457(盒级碰撞改前)现码实跑, 不凭记忆 */
+const I1_HASHES = {
+  E1: {d60: 'd57dc7fc', d30: '41cb1987', d50: '5e834986'},
+  E2: {d60: '2cd8cd60', d30: '52892a3', d50: 'ac9ce4f6'},
+  E3: {d60: 'eee3bdb', d30: '70969a08', d50: 'e4cae8c8'},
+  E4: {d60: 'c3570984', d30: '2087266c', d50: 'f3e4663f'},
+  E5: {d60: '81e479dc', d30: '47f28a39', d50: 'c3094b66'},
+  E6: {d60: '4cd922a0', d30: '8d07d9ea', d50: '4d29c305'},
+  E7: {d60: '627d304c', d30: '65e02d19', d50: 'e58f7d42'},
+  E8: {d60: '8cf3bd5e', d30: '513ce69e', d50: 'f6910160'},
+  E9: {d60: 'e49b4ba2', d30: '698a6ebd', d50: 'b1bc6087'},
+  E10: {d60: '3f3281dc', d30: '888398bf', d50: 'a69a8630'},
+  E11: {d60: '573b4b01', d30: 'de09721f', d50: 'b8c73c79'},
+  E12: {d60: 'c377abd9', d30: '1dfaa863', d50: 'b99b5665'},
+  E13: {d60: 'c11023a9', d30: '447b1c19', d50: '9cde403e'},
+  E14: {d60: '3cab4429', d30: '33839dee', d50: 'b5c3e11e'},
+};
+
+function i1TierTest(tier, dtKey, dt) {
+  const mism = [];
+  for (const scene of I1H.SCENES_E) {
+    const r = I1H.runScene(I1H.loadEngine(), scene, dt);
+    if (r.hash !== I1_HASHES[scene.key][dtKey]) {
+      mism.push(scene.key + '(got ' + r.hash + ' want ' +
+          I1_HASHES[scene.key][dtKey] + ')');
+    }
+  }
+  assert.deepStrictEqual(mism, [], 'I-1 破(全整块世界逐帧读数漂移, ' + tier + '): ' +
+      mism.join('; '));
+}
+
+test('C4-1a I-1 金样锁(1/60 档): 14 全整块场景逐帧 8 读数哈希=改前基线(零偏差保险丝)', () => {
+  i1TierTest('1/60', 'd60', 1 / 60);
+});
+
+test('C4-1b I-1 金样锁(1/30 档): 同上(三帧长各一条)', () => {
+  i1TierTest('1/30', 'd30', 1 / 30);
+});
+
+test('C4-1c I-1 金样锁(0.05 档): 同上(上限帧长)', () => {
+  i1TierTest('0.05', 'd50', 0.05);
+});
+
+test('C4-1d I-1 自检锚(表 E 末列): 终位/最高脚高/自动跳帧数逐场景核对(防金样本身失真)', () => {
+  const get = (key) => I1H.runScene(I1H.loadEngine(),
+      I1H.SCENES_E.find((s) => s.key === key), 1 / 60);
+  let r = get('E1');
+  assert.ok(Math.abs(r.end[0] - 20.79) < 0.02 && r.end[1] === 11,
+      'E1 平地直走: 终位 x≈20.79 脚高 11, 实测 ' + r.end[0].toFixed(3));
+  r = get('E2');
+  assert.strictEqual(r.end[1], 11, 'E2 原地跳落回 11');
+  r = get('E3');
+  assert.ok(Math.abs(r.end[0] - 11.7) < 0.01, 'E3 撞 1 格墙关: 终位 11.70, 实测 ' +
+      r.end[0].toFixed(3));
+  r = get('E4');
+  assert.strictEqual(r.jumpFrames, 1, 'E4 撞 1 格墙开: 自动跳帧 1');
+  assert.ok(r.end[0] > 13, 'E4 终位 x > 13, 实测 ' + r.end[0].toFixed(2));
+  r = get('E5');
+  assert.strictEqual(r.end[1], 11, 'E5 高处落下落回 11');
+  r = get('E6');
+  assert.ok(Math.abs(r.maxY - 11.2) < 1e-6, 'E6 顶头: 最高脚高恰 11.2' +
+      '(格底 13 减身高 1.8, 真的碰了头), 实测 ' + r.maxY);
+  r = get('E7');
+  assert.ok(r.end[0] < 11.7, 'E7 踏石跳 2 高栏: 终位越过 x < 11.7, 实测 ' +
+      r.end[0].toFixed(2));
+  r = get('E8');
+  assert.strictEqual(r.end[1], 11, 'E8 走下 1 格坎终脚高 11');
+  r = get('E9');
+  assert.strictEqual(r.jumpFrames, 3, 'E9 三级整块台阶自动跳帧 3');
+  r = get('E10');
+  assert.ok(r.end[0] > 12, 'E10 斜向蹭墙终位 x > 12, 实测 ' + r.end[0].toFixed(2));
+  r = get('E11');
+  assert.strictEqual(r.end[1], 12, 'E11 嵌在方块里: 兜底弹出脚高 12');
+  r = get('E12');
+  assert.ok(Math.abs(r.end[0] - 0.3) < 0.01, 'E12 世界边缘终位 x 0.3, 实测 ' +
+      r.end[0].toFixed(3));
+});
+
+test('C4-2 I-2 逐点等价(守): 下半砖/上半砖/四向楼梯 2583 点盒级≡整格; 栅栏差异只在脚高 12 且压到栅栏格(原版撞→盒级通=0)', () => {
+  const v = loadVoxel();
+  const B = v.BLOCKS;
+  /* 对照函数=整格口径(测试内自写约 10 行: 圈格+isSolid), 不读 ShapeCore */
+  const refCollides = (px, py, pz) => {
+    const EPS = 1e-4;
+    const minX = Math.floor(px - v.PLAYER.hx + EPS);
+    const maxX = Math.floor(px + v.PLAYER.hx - EPS);
+    const minY = Math.floor(py + EPS);
+    const maxY = Math.floor(py + v.PLAYER.height - EPS);
+    const minZ = Math.floor(pz - v.PLAYER.hz + EPS);
+    const maxZ = Math.floor(pz + v.PLAYER.hz - EPS);
+    for (let x = minX; x <= maxX; x++) {
+      for (let y = minY; y <= maxY; y++) {
+        for (let z = minZ; z <= maxZ; z++) {
+          if (v.isSolid(v.getBlock(x, y, z))) return true;
+        }
+      }
+    }
+    return false;
+  };
+  const feet = [11, 12, 13];
+  const xs = [];
+  for (let x = 11; x <= 13.0001; x += 0.05) xs.push(Math.round(x * 100) / 100);
+  const zs = [];
+  for (let z = 19.5; z <= 21.5001; z += 0.1) zs.push(Math.round(z * 10) / 10);
+  assert.strictEqual(xs.length * zs.length * feet.length, 2583,
+      '探针网格恰 2583 点(拆解件 §12.2 C4 第 2 片口径)');
+  const shapes = [B.B_SLAB_PLANKS, B.B_SLAB_PLANKS_TOP, B.B_STAIRS_PLANKS_N,
+    B.B_STAIRS_PLANKS_E, B.B_STAIRS_PLANKS_S, B.B_STAIRS_PLANKS_W];
+  let diffs = 0;
+  for (const id of shapes) {
+    v.world.clear();
+    v.setBlockRaw(12, 11, 20, id);
+    v.setBlockRaw(12, 11, 21, id);
+    for (const f of feet) {
+      for (const x of xs) {
+        for (const z of zs) {
+          if (v.collides(x, f, z) !== refCollides(x, f, z)) diffs++;
+        }
+      }
+    }
+  }
+  assert.strictEqual(diffs, 0, '盒级≡整格(六形状各 2583 点)违例 ' + diffs + ' 点');
+  /* 栅栏: 盒 ⊆ 格 ⇒ 原版撞→盒级通恒 0; 差异点只许出现在脚高 12 且脚印
+     压到栅栏格(参考 468 点为读数不作断言, 拆解件 §12.2 C4 第 2 片) */
+  v.world.clear();
+  v.setBlockRaw(12, 11, 20, B.B_FENCE_PLANKS);
+  v.setBlockRaw(12, 11, 21, B.B_FENCE_PLANKS);
+  let worse = 0;
+  let offCase = 0;
+  let diffsF = 0;
+  for (const f of feet) {
+    for (const x of xs) {
+      for (const z of zs) {
+        const a = refCollides(x, f, z);
+        const b = v.collides(x, f, z);
+        if (a && !b) worse++;
+        if (a !== b) {
+          diffsF++;
+          const press = x + v.PLAYER.hx > 12 && x - v.PLAYER.hx < 13;
+          if (!(f === 12 && press)) offCase++;
+        }
+      }
+    }
+  }
+  assert.strictEqual(worse, 0, '原版撞→盒级通必须为 0(栅栏碰撞盒满格脚印)');
+  assert.strictEqual(offCase, 0, '栅栏差异点越界(脚高 12 且压栅栏格之外): ' +
+      offCase + '/' + diffsF);
+});
+
+test('C4-3 分数脚高真值表: collides(12.5, 脚高, 20.5) 六件七脚高(红=四格: 下半砖 11.50/11.75 撞→通, 栅栏 12.00/12.50 通→撞)', () => {
+  const v = loadVoxel();
+  const B = v.BLOCKS;
+  const feet = [11, 11.25, 11.5, 11.75, 12, 12.5, 12.75];
+  /* 期望真值表(拆解件 §12.2 C4 第 3 片, 独立来源=表字面值): 红四格
+     下半砖 11.50/11.75(盒级半高以上通)与栅栏 12.00/12.50(越格行), 其余守 */
+  const rows = [
+    ['空气', null, {11: false, 11.25: false, 11.5: false, 11.75: false,
+      12: false, 12.5: false, 12.75: false}],
+    ['整块', 3, {11: true, 11.25: true, 11.5: true, 11.75: true,
+      12: false, 12.5: false, 12.75: false}],
+    ['下半砖', B.B_SLAB_PLANKS, {11: true, 11.25: true, 11.5: false,
+      11.75: false, 12: false, 12.5: false, 12.75: false}],
+    ['上半砖', B.B_SLAB_PLANKS_TOP, {11: true, 11.25: true, 11.5: true,
+      11.75: true, 12: false, 12.5: false, 12.75: false}],
+    ['楼梯朝东', B.B_STAIRS_PLANKS_E, {11: true, 11.25: true, 11.5: true,
+      11.75: true, 12: false, 12.5: false, 12.75: false}],
+    ['栅栏', B.B_FENCE_PLANKS, {11: true, 11.25: true, 11.5: true,
+      11.75: true, 12: true, 12.5: true, 12.75: false}],
+  ];
+  const mism = [];
+  for (const [label, id, want] of rows) {
+    v.world.clear();
+    if (id !== null) v.setBlockRaw(12, 11, 20, id);
+    for (const f of feet) {
+      const got = v.collides(12.5, f, 20.5);
+      if (got !== want[f]) {
+        mism.push(label + '@' + f + '(want ' + want[f] + ' got ' + got + ')');
+      }
+    }
+  }
+  assert.deepStrictEqual(mism, [], '真值表违例(绿相应恰空): ' + mism.join('; '));
+});
+
+/* S5 族共享布景: 栅栏 x=12(走廊 z 20..21) */
+const fenceScene = (v) => {
+  I1H.baseGround(v);
+  I1H.fill(v, 12, 11, 20, 12, 11, 21, 97);
+};
+
+test('C4-4 站地面跳不过栅栏(S5a, 红): 3 起步 x 3 帧长终位都在栏东侧(x ≥ 11.7)且最高脚高离碰撞顶 12.75 余量 ≥ 0.10', () => {
+  const bad = [];
+  for (const sx of [13.3, 13.6, 14.0]) {
+    for (const [k, dt] of I1H.DT_KEYS) {
+      const r = I1H.runScene(I1H.loadEngine(), {build: fenceScene,
+        start: [sx, 11, 20.5], yaw: Math.PI / 2, input: 'walkjump', dur: 1.5,
+        auto: false}, dt);
+      if (!(r.end[0] >= 11.7)) bad.push(sx + '/' + k + ' 终位 ' + r.end[0].toFixed(2));
+      if (!(r.maxY <= 12.65)) bad.push(sx + '/' + k + ' 顶点 ' + r.maxY.toFixed(3));
+    }
+  }
+  assert.deepStrictEqual(bad, [], '站地面跳不过栅栏违例(绿相应恰空, 参考' +
+      '顶点 12.494/12.567/12.645): ' + bad.join('; '));
+});
+
+test('C4-5 撞栏不触发自动跳(S5b, 红): 停在栏前 x≈13.30, 自动跳帧 0 步高帧 0', () => {
+  const bad = [];
+  for (const [k, dt] of I1H.DT_KEYS) {
+    const r = I1H.runScene(I1H.loadEngine(), {build: fenceScene,
+      start: [13.8, 11, 20.5], yaw: Math.PI / 2, input: 'walk', dur: 2,
+      auto: true}, dt);
+    if (Math.abs(r.end[0] - 13.3) > 0.02) {
+      bad.push(k + ' 终位 ' + r.end[0].toFixed(3) + '(应 13.30)');
+    }
+    if (r.jumpFrames !== 0) bad.push(k + ' 自动跳帧 ' + r.jumpFrames);
+    if (r.stepFrames !== 0) bad.push(k + ' 步高帧 ' + r.stepFrames);
+  }
+  assert.deepStrictEqual(bad, [], '撞栏自动跳违例(绿相应恰空): ' + bad.join('; '));
+});
+
+test('C4-6 踏石顶只走不跳十档全挡(S5c 只走半, 红; 守越格行 I-10): 十档都停在栏前', () => {
+  const stoneFence = (v) => {
+    I1H.baseGround(v);
+    I1H.fill(v, 13, 11, 20, 13, 11, 21, 3);
+    I1H.fill(v, 12, 11, 20, 12, 11, 21, 97);
+  };
+  let cross = 0;
+  let total = 0;
+  for (let i = 0; i < 10; i++) {
+    const sx = Math.round((13.3 + i * 0.1) * 10) / 10;
+    for (const tier of I1H.DT_KEYS) {
+      const dt = tier[1];
+      total++;
+      const r = I1H.runScene(I1H.loadEngine(), {build: stoneFence,
+        start: [sx, 12, 20.5], yaw: Math.PI / 2, input: 'walk', dur: 2.5,
+        auto: false}, dt);
+      if (r.end[0] < 11.7) cross++;
+    }
+  }
+  assert.strictEqual(cross, 0, '现码把栅栏当 1 格整块(顶与踏石同为 12 直接' +
+      '走过), 违例 ' + cross + '/' + total + ' 档(绿相应 0)');
+});
+
+test('C4-7 栏内向外跳不出(S5d, 红): 终位 x ≤ 11.7(1.75 碰撞顶连首帧跳也翻不出)', () => {
+  const bad = [];
+  for (const [k, dt] of I1H.DT_KEYS) {
+    const r = I1H.runScene(I1H.loadEngine(), {build: fenceScene,
+      start: [10.5, 11, 20.5], yaw: -Math.PI / 2, input: 'walkjump', dur: 1.5,
+      auto: false}, dt);
+    if (!(r.end[0] <= 11.7)) bad.push(k + ' 终位 ' + r.end[0].toFixed(2));
+  }
+  assert.deepStrictEqual(bad, [], '栏内跳出违例(绿相应恰空): ' + bad.join('; '));
+});
+
+test('C4-8 窗台挡人与连排钻不过(S4/S5e, 守): 上半砖列关自动跳挡台前/开则跳过, 栅栏排五 z 位全挡', () => {
+  const slabCol = (v) => {
+    I1H.baseGround(v);
+    I1H.fill(v, 12, 11, 20, 12, 11, 21, 84);
+  };
+  for (const [k, dt] of I1H.DT_KEYS) {
+    let r = I1H.runScene(I1H.loadEngine(), {build: slabCol,
+      start: [10, 11, 20.5], yaw: -Math.PI / 2, input: 'walk', dur: 2,
+      auto: false}, dt);
+    assert.ok(Math.abs(r.end[0] - 11.7) <= 0.01,
+        'S4 关(' + k + '): 应挡在台前 11.70, 实测 ' + r.end[0].toFixed(3));
+    assert.strictEqual(r.jumpFrames, 0, 'S4 关(' + k + '): 无自动跳');
+    assert.strictEqual(r.stepFrames, 0, 'S4 关(' + k + '): 无步高帧');
+    r = I1H.runScene(I1H.loadEngine(), {build: slabCol,
+      start: [10, 11, 20.5], yaw: -Math.PI / 2, input: 'walk', dur: 2,
+      auto: true}, dt);
+    assert.strictEqual(r.jumpFrames, 1, 'S4 开(' + k + '): 自动跳帧 1');
+    assert.ok(r.end[0] > 12, 'S4 开(' + k + '): 到台面以东, 实测 ' +
+        r.end[0].toFixed(2));
+  }
+  const fenceRow = (v) => {
+    I1H.baseGround(v);
+    I1H.fill(v, 12, 11, 18, 12, 11, 23, 97);
+  };
+  for (const z of [18.5, 19.5, 20.5, 21.5, 22.5]) {
+    const r = I1H.runScene(I1H.loadEngine(), {build: fenceRow,
+      start: [10.5, 11, z], yaw: -Math.PI / 2, input: 'walk', dur: 2,
+      auto: false}, 1 / 60);
+    assert.ok(r.end[0] <= 11.71, 'S5e z=' + z + ' 连排全挡(120 帧), 实测 ' +
+        r.end[0].toFixed(2));
+  }
+});
+
 /* ============ 方块存取 ============ */
 
 test('方块存取: 写读回程, 越界与未设置返回 0', () => {
