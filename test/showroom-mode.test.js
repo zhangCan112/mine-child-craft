@@ -1737,7 +1737,7 @@ test('体验馆 U3: footprint 选址核查 — 不压水面 · 硬结构清单�
       if (api.getBlock(x, y, 74) !== 0) fence++;
     }
   }
-  assert.strictEqual(fence, 14, '压界②: 牧场围栏北线恰 7 柱×2 高=14 格(重放后清空, 房南墙代偿栏体)');
+  assert.strictEqual(fence, 8, '压界②: 牧场围栏北线栅栏化后恰 6 柱×1 高+角柱 1 柱×2 高=8 格(C11 透空栏重放后清空, 房南墙代偿栏体)');
   let moundCols = 0;
   for (let dx = -2; dx <= 2; dx++) {
     for (let dz = -2; dz <= 2; dz++) {

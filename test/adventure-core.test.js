@@ -3668,7 +3668,7 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  home: '6018c75e8dde5c2f34ae81c55b29a7e9ea9f4af424bc04ea35f06f4dc50f2d1f',
+  home: '6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3924,7 +3924,7 @@ test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同
     const w = mkSizedWorld({size});
     w.build('home');
     const [hx1, hx2, hz1, hz2] = w.run(
-        'JSON.stringify([ADV_HUT.x1, ADV_HUT.x2, ADV_HUT.z1, ADV_HUT.z2])');
+        '[ADV_HUT.x1, ADV_HUT.x2, ADV_HUT.z1, ADV_HUT.z2]'); /* 装具 run 自带 JSON 往返: 传数组字面量得数组(传 stringify 串会二次打包成字符串) */
     const cells = w.cells();
     const at = (x, y, z) => cells[(y * w.D + z) * w.W + x];
     /* 坐标随 o=(S−160)/2 平移, 相对小屋盒读数同(DB-L7 同位) */
