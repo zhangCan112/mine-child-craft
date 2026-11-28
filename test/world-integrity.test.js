@@ -94,9 +94,11 @@ function litAt(h, x, y, z) {
 }
 /* ①光源格自亮 ②列首个挡光块以上天光满级 —— 扫描挡光口径独立实现(solid∧¬glass,
    未知 id 按实心兜底; R-7/ADR-0021 注记: mkPolicy 光挡光已加 thin 例外=实心且
-   非玻璃且非薄块, 与视线 isOpaque 刻意分叉; 本扫描带「挡光块以上」是引擎直灌带
-   的子集, 熄态篝火/门额牌 thin 格透光下探只扩不缩, 旧口径扫描不变量不破 → 判据
-   保持零弱化, 仅注记归位) */
+   非玻璃且非薄块, 与视线 isOpaque 刻意分叉; T-W6a C10 又加细件例外=shape 行
+   一律透光 WAD-8, 三处口径注记镜像: light-core mkPolicy · voxel.js isOpaque ·
+   本注记——本扫描旧口径把细件判挡光, 直灌带只缩不扩, 不变量不破 → 判据保持
+   零弱化, 仅注记归位; 本扫描带「挡光块以上」是引擎直灌带的子集, 熄态篝火/
+   门额牌 thin 格与细件格透光下探只扩不缩, 旧口径扫描不变量不破) */
 function scanLightViolations(h) {
   const bad = [];
   const opaqueAt = (x, y, z) => {

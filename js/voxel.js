@@ -89,7 +89,10 @@ function isSolid(id) {
   return b ? b.solid !== false : true;
 }
 /* 不透明判定: 相机防穿墙用 — 实心且非玻璃(隔着玻璃透视不收拢相机);
-   光挡光谓词在 solid∧thin 上与本题刻意分叉(ADR-0021) — 本判定照挡视线/拾取 */
+   光挡光谓词在 solid∧thin 上与本题刻意分叉(ADR-0021) — 本判定照挡视线/拾取;
+   细件(shape 行)在光场上透光不挡光(WAD-8/T-W6a C10 第二处分叉, 三处口径
+   注记镜像: light-core mkPolicy · 本注记 · world-integrity 扫光判据) —
+   本判定对细件照挡视线/拾取(格内盒细化的挡视线在 C7 射线盒求交面) */
 function isOpaque(id) {
   if (id===0) return false;
   const b = BLOCKS[id];

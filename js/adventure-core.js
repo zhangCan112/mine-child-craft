@@ -128,7 +128,10 @@
      尺寸 · daylight-core 的 Daylight(昼夜 D5 夜怪判定与 D6 睡觉夜窗) ·
      voxel.js 的 getBlock/setBlockRaw/hashRand · scene-kit.js 的
      SceneKit · prefab-kit.js 的 PrefabKit(mound 行, 2026-11-12 P1 收编:
-     home 巢穴丘几何) · items-core 的 ITEMS/toolOf/stackMax/durOf ·
+     home 巢穴丘几何) · shape-core 的 ShapeCore.mkPolicy(BLOCKS).topFlat
+      (advTopFlatOf 域桥: thin 支承/门床落点顶面全高平坦判据, T-W6a C10——
+      调用期惰性装配零装载副作用, 浏览器/vm 全局直读·Node 单测域读模块
+      导出, 缺件域退化旧 solid 单判) · items-core 的 ITEMS/toolOf/stackMax/durOf ·
      inventory-core 的 add · craft-core 的 fuelUnits/smeltOf/SMELT_T ·
      drops.js 的 rollDrops/
      rollBlockDrop(加载序: 上述文件在 index.html 均先于本文件) ·
@@ -2937,16 +2940,42 @@ function advMineStep(m, key, bt, dt) {
   return {t: Math.min(t, bt.time), key, need: bt.time, drops: bt.drops, done: t >= bt.time};
 }
 
-/* 放置合法性(纯函数): hit 为准星命中 {x,y,z,nx,ny,nz}, blockId 为物品的
+/* shape-core 域桥(place-kit 的 shapeResolveFn 同族, C10 起三处支承判据共用):
+   topFlat 谓词唯一权威在 ShapeCore(拆解件 §7.2), 这里零复制防两份漂移——
+   浏览器/vm 共享词法全局直读, Node 单测域读其模块导出; 缺件域落 null,
+   advTopFlatOf 退化为恒真(=旧 solid 单判口径, 精简装载守卫先例)。
+   调用期惰性装配缓存(装载零副作用纪律: 仅常量与函数声明) */
+let advTopFlatCache = null; /* 装配缓存: null=未装配; false=缺件域 */
+function advTopFlatOf(id) {
+  if (advTopFlatCache === null) {
+    const sc = (typeof ShapeCore !== 'undefined' && ShapeCore && ShapeCore.mkPolicy) ?
+      ShapeCore :
+      (typeof require === 'function' ? (() => {
+        try {
+          return require('./shape-core.js');
+        } catch (e) {
+          return null; /* 缺件域 */
+        }
+      })() : null);
+    advTopFlatCache = (sc && sc.mkPolicy) ? sc.mkPolicy(BLOCKS).topFlat : false;
+  }
+  return advTopFlatCache ? advTopFlatCache(id) : true;
+}
+
+/* 放置合法性(纯函数): hit 为准星命中 {x,y,z,nx,ny,nz}(C7 形状感知射线另带
+   命中点 px/py/pz, py 缺省=旧调用兜底), blockId 为物品的
    block 字段, lookId 为命中格方块 id, targetId 为落点格现有方块 id,
    belowId 为被点格正下方方块 id(仅覆盖放置的 thin 新块消费, 可省)。
    规则(D4): 落点必须空气 · thin 块(火把/树苗)只放实心面顶(点击面法线
-   朝上, 支承块 solid) · wall 旗标薄块(火把)额外认实心侧面(墙火把, 支承
-   口径同顶面) · 树苗支承限草地/泥土(D7)。
+   朝上, 支承块 solid), 支承顶面全高平坦(topFlat 判据, T-W6a C10 拆解件
+   §7.2: 下半砖 83/87/栅栏 97 拒, 上半砖 84/楼梯格顶/叠整块/整块承——楼梯
+   低踏面按命中分数 py−格 y=0.5 拒、格顶 py=格 y+1 承) · wall 旗标薄块
+   (火把)额外认实心侧面(墙火把, 支承照旧 solid 口径不查 topFlat, 守行) ·
+   树苗支承限草地/泥土(D7)。
    覆盖放置(用户拍板 2026-10-28, config replaceable 旗标): 命中 replaceable
    薄块(花草/火把)时落点=被点格本身, 新块盖掉它——镂空薄块占整格却几乎
    看不见, 新块架在半空很出戏; thin 新块(火把/树苗)的支承改认 belowId
-   (被覆盖格正下方), 面法线支承路径不适用。返回 {ok,x,y,z} 或
+   (被覆盖格正下方, 同 topFlat 判据), 面法线支承路径不适用。返回 {ok,x,y,z} 或
    {ok:false}(不可放置的旗标语义: 草丛/麦等薄块自身 solid:false, 天然
    当不了支承; 草丛/麦物品不存在 block 字段, 进不了本函数)。 */
 function advPlaceCheck(hit, blockId, lookId, targetId, belowId) {
@@ -2955,9 +2984,10 @@ function advPlaceCheck(hit, blockId, lookId, targetId, belowId) {
   const lookDef = lookId != null ? BLOCKS[lookId] : null;
   if (lookDef && lookDef.replaceable) {/* 覆盖放置: 落点=被点格, 盖掉旧薄块 */
     const x = hit.x; const y = hit.y; const z = hit.z;
-    if (def.thin != null) {/* thin 新块依附口径: 支承=被覆盖格正下方(实心) */
+    if (def.thin != null) {/* thin 新块依附口径: 支承=被覆盖格正下方(实心+顶面全高平坦) */
       const below = belowId != null ? BLOCKS[belowId] : null;
-      const solidSup = below && below.solid !== false && below.thin == null;
+      const solidSup = below && below.solid !== false && below.thin == null &&
+          advTopFlatOf(belowId);
       if (!solidSup) return {ok: false};
       if (blockId === B_SAPLING && belowId !== 1 && belowId !== 2) return {ok: false}; /* 树苗限草地/泥土 */
     }
@@ -2967,12 +2997,15 @@ function advPlaceCheck(hit, blockId, lookId, targetId, belowId) {
   const x = hit.x + hit.nx;
   const y = hit.y + hit.ny;
   const z = hit.z + hit.nz;
-  if (def.thin != null) {/* 薄块依附口径(B_FUSE 同款): 顶面认实心支承;
-      wall 旗标(火把)额外认实心侧面——点击侧面时支承=被点格, 取向由
+  if (def.thin != null) {/* 薄块依附口径(B_FUSE 同款): 顶面认实心支承(顶面
+      全高平坦 topFlat+命中面齐格顶, C10); wall 旗标(火把)额外认实心侧面
+      (墙火把照旧 solid 口径, 守行)——点击侧面时支承=被点格, 取向由
       邻块派生不存档(cascade/mesh 同判据, 见 config B_TORCH 注) */
     const support = lookId != null ? BLOCKS[lookId] : null;
-    const solidSup = support && support.solid !== false && support.thin == null;
     const sideFace = hit.ny === 0 && (hit.nx !== 0 || hit.nz !== 0);
+    const solidSup = support && support.solid !== false && support.thin == null &&
+        (sideFace || (advTopFlatOf(lookId) &&
+            (hit.py == null || hit.py - hit.y === 1)));
     const attached = sideFace ?
       (def.wall === true && solidSup) : (hit.ny === 1 && solidSup);
     if (!attached) return {ok: false};
@@ -4237,12 +4270,16 @@ function advDoorPlayerIn(p, x, y, z) {
 }
 
 /* 门放置校验(结构放置, advPortalSiteOk 同款缝): 目标格与上格全空气 +
-   下方实心支撑(solid!==false, 级联同判据) + 玩家不入两格。
+   下方支承(实心+顶面全高平坦 topFlat, T-W6a C10——下半砖 83 顶 0.5 不承
+   两格门, 上半砖/整块承) + 玩家不入两格。
    返回 {ok:true, cells:[{x,y,z,id}×2 闭合态对]} | {ok:false, reason} */
 function advDoorSiteOk(read, p, x, y, z) {
   if (read(x, y, z) !== 0 || read(x, y + 1, z) !== 0) return {ok: false, reason: 'blocked'};
-  const below = BLOCKS[read(x, y - 1, z)];
-  if (!below || below.solid === false) return {ok: false, reason: 'nosupport'};
+  const belowId = read(x, y - 1, z);
+  const below = BLOCKS[belowId];
+  if (!below || below.solid === false || !advTopFlatOf(belowId)) {
+    return {ok: false, reason: 'nosupport'};
+  }
   if (advDoorPlayerIn(p, x, y, z)) return {ok: false, reason: 'inside'};
   return {ok: true, cells: [{x, y, z, id: B_DOOR}, {x, y: y + 1, z, id: B_DOOR_TOP}]};
 }
@@ -4292,8 +4329,9 @@ function advDoorTogglePlan(read, lookId, p, x, y, z) {
    「床头恒在轴向较小坐标端」从世界状态唯一重建——放置按此形落格
    (advBedSiteOk); 配对破坏按此形认亲(advBedBreakPlan, 已迁
    js/paired-block-core.js 配对方块行注册表, 正典形判据+触发格身份门随迁)。 */
-/* 床放置校验: 目标格与床头格(沿玩家朝向的邻格)全空气 + 两格下方实心支撑
-   (级联同判据) + 玩家不入两格(advDoorPlayerIn 同款两格高判)。
+/* 床放置校验: 目标格与床头格(沿玩家朝向的邻格)全空气 + 两格下方支承
+   (实心+顶面全高平坦 topFlat, T-W6a C10 门同款——下半砖拒上半砖承) +
+   玩家不入两格(advDoorPlayerIn 同款两格高判)。
    返回 {ok:true, cells:[{x,y,z,id}×2 床头/床尾]} | {ok:false, reason} */
 function advBedSiteOk(read, p, yaw, x, y, z) {
   if (read(x, y, z) !== 0) return {ok: false, reason: 'blocked'};
@@ -4302,8 +4340,10 @@ function advBedSiteOk(read, p, yaw, x, y, z) {
   const dz = Math.abs(fx) > Math.abs(fz) ? 0 : Math.sign(fz);
   const hx = x + dx; const hz = z + dz; /* 床头候选格(沿朝向的邻格) */
   if (read(hx, y, hz) !== 0) return {ok: false, reason: 'blocked'};
-  const belowT = BLOCKS[read(x, y - 1, z)]; const belowH = BLOCKS[read(hx, y - 1, hz)];
-  if (!belowT || belowT.solid === false || !belowH || belowH.solid === false) {
+  const belowTId = read(x, y - 1, z); const belowHId = read(hx, y - 1, hz);
+  const belowT = BLOCKS[belowTId]; const belowH = BLOCKS[belowHId];
+  if (!belowT || belowT.solid === false || !advTopFlatOf(belowTId) ||
+      !belowH || belowH.solid === false || !advTopFlatOf(belowHId)) {
     return {ok: false, reason: 'nosupport'};
   }
   if (advDoorPlayerIn(p, x, y, z) || advDoorPlayerIn(p, hx, y, hz)) {
