@@ -1793,3 +1793,19 @@ test('meshChunk: 篝火两态取光口径不回退 — 熄灭态夜间全邻无�
     assert.strictEqual(r.atlas.sky[i], 0, '燃烧态面顶点 sky=自身格 0(零改动: 邻格天光不渗入)');
   }
 });
+
+/* ============ 格内细件图集映射(T-W6a C1 红相 7) ============ */
+
+test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 仍 77', () => {
+  const t = loadAtlas();
+  const L = t.TextureAtlas.layout;
+  /* 零新图集格(U1 §4.2 像素窗通则): 细件全部映射到母方块既有格
+     (木板 T_PLANKS=8 / 圆石 T_COBBLE=4), 像素窗由 mesh 侧按通则取 */
+  for (const id of [83, 84, 85, 89, 90, 91, 92, 97]) {
+    assert.strictEqual(L.tiles[id], L.tiles[6], '细件 ' + id + ' 应映射木板母格(T_PLANKS)');
+  }
+  for (const id of [86, 87, 88, 93, 94, 95, 96]) {
+    assert.strictEqual(L.tiles[id], L.tiles[4], '细件 ' + id + ' 应映射圆石母格(T_COBBLE)');
+  }
+  assert.strictEqual(t.TextureAtlas.count, 77, '图集格数不变(最高格仍是 76, 细件零新格)');
+});

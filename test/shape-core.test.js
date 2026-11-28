@@ -1,0 +1,218 @@
+'use strict';
+/* 形状核心 (js/shape-core.js) 单测 — node --test (零依赖)
+   运行: node --test test/shape-core.test.js
+   加载器: vm context 依次执行 config.js + shape-core.js — 精确镜像浏览器
+   <script defer> 的共享词法环境(与 voxel.test.js / blocks-fields.test.js 同惯例)。
+   被测 seam(T-W6a 拆解件 §12.0 Se-1): ShapeCore.mkPolicy(BLOCKS) 七谓词 —
+   isDetail / boxesOf / partsOf / topOf / topFlat / occludesUnitFace / connectTo。
+   期望值来源(独立于实现, 不从实现抄回): U1 表 GEO-D 字面值(px/16 表达)、
+   §4.1 栅栏连接定稿句、裁决⑨栅栏碰撞盒 [0,0,0,1,1.75,1]。
+   盒坐标两套口径(拆解件 §2.2): partsOf=视觉部件 px/16(0..16);
+   boxesOf=碰撞盒 格单位(1=整格, 栅栏 1.75 越出本格)。
+   红阶纪律(conventions §7.4): 首条红=模块存在断言(C1-1); 其余片在模块缺席时
+   以「前置缺口」断言红表达(needShape 门), 不拿装具炸充红。
+   vm 跨域: 数组产物 JSON 摊平进宿主域再 deepStrictEqual(conventions §7.1)。 */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const SHAPE_FILE = path.join(__dirname, '..', 'js', 'shape-core.js');
+
+function loadShape() {
+  if (!fs.existsSync(SHAPE_FILE)) return null;
+  const ctx = vm.createContext({console});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'config.js'), 'utf8'),
+      ctx, {filename: 'config.js'});
+  vm.runInContext(fs.readFileSync(SHAPE_FILE, 'utf8'), ctx, {filename: 'shape-core.js'});
+  vm.runInContext('globalThis.__s = {ShapeCore, BLOCKS};', ctx);
+  return ctx.__s;
+}
+/* 红阶前置门: 模块缺席时断言红(断言红非装具炸); 绿后返回真件 */
+function needShape() {
+  const s = loadShape();
+  assert.ok(s, '前置缺口: js/shape-core.js 未装载(T-W6a C1 未绿, 本片以断言红表达前置)');
+  return s;
+}
+/* vm 域产物摊平进宿主域(conventions §7.1: 跨 realm 原型不同, strict 恒假阳性红) */
+const flat = (x) => JSON.parse(JSON.stringify(x));
+
+/* ============ C1-1 模块存在(首条红) ============ */
+
+test('C1-1 形状核心模块存在: js/shape-core.js(T-W6a C1 首条红=存在性断言)', () => {
+  assert.ok(fs.existsSync(SHAPE_FILE),
+      'js/shape-core.js 应存在(T-W6a C1: 形状核心与 15 行注册, D2 新纯核心只依赖 config.js)');
+});
+
+/* ============ C1-2 几何=表 GEO-D(px/16 字面值) ============ */
+
+test('C1-2 几何=表 GEO-D(px/16): 半砖上下与楼梯基准形(高台阶朝东)下/上部件字面值', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  assert.deepEqual(flat(pol.partsOf(B.B_SLAB_PLANKS)), [[0, 0, 0, 16, 8, 16]],
+      '下半砖视觉盒 [0,0,0,16,8,16](y 占下半)');
+  assert.deepEqual(flat(pol.partsOf(B.B_SLAB_PLANKS_TOP)), [[0, 8, 0, 16, 16, 16]],
+      '上半砖视觉盒 [0,8,0,16,16,16](y 占上半)');
+  /* 楼梯基准形=高台阶朝东(东=+x): 低部件全幅半高 + 上部件东半幅全高;
+     顺序=[低部件, 上部件] */
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_PLANKS_E)), [[0, 0, 0, 16, 8, 16], [8, 8, 0, 16, 16, 16]],
+      '楼梯·朝东: 下部件 [0,0,0,16,8,16] + 上部件 [8,8,0,16,16,16]');
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_PLANKS_N)), [[0, 0, 0, 16, 8, 16], [0, 8, 0, 16, 16, 8]],
+      '楼梯·朝北(北=-Z): 上部件 [0,8,0,16,16,8]');
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_PLANKS_S)), [[0, 0, 0, 16, 8, 16], [0, 8, 8, 16, 16, 16]],
+      '楼梯·朝南: 上部件 [0,8,8,16,16,16]');
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_PLANKS_W)), [[0, 0, 0, 16, 8, 16], [0, 8, 0, 8, 16, 16]],
+      '楼梯·朝西: 上部件 [0,8,0,8,16,16]');
+  /* 圆石楼梯四向同形(同构, 材质不同) */
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_COBBLE_N)), [[0, 0, 0, 16, 8, 16], [0, 8, 0, 16, 16, 8]],
+      '圆石楼梯·朝北同构');
+  assert.deepEqual(flat(pol.partsOf(B.B_STAIRS_COBBLE_E)), [[0, 0, 0, 16, 8, 16], [8, 8, 0, 16, 16, 16]],
+      '圆石楼梯·朝东同构');
+});
+
+test('C1-2b 栅栏视觉部件=表 GEO-D(px/16): 柱 [6,0,6,10,16,10] 与四向上/下档字面值', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  /* 每连接向两档(上档 y12..15 / 下档 y6..9, 2px 厚, 从柱伸到格边);
+     顺序=[柱, 上档, 下档]; links={n,e,s,w} 布尔对象(连接现算, 零存储) */
+  assert.deepEqual(flat(pol.partsOf(B.B_FENCE_PLANKS)),
+      [[6, 0, 6, 10, 16, 10]], '孤柱=柱单盒 [6,0,6,10,16,10]');
+  assert.deepEqual(flat(pol.partsOf(B.B_FENCE_PLANKS, {n: true})),
+      [[6, 0, 6, 10, 16, 10], [7, 12, 0, 9, 15, 9], [7, 6, 0, 9, 9, 9]],
+      '北连: 上档 [7,12,0,9,15,9] + 下档 [7,6,0,9,9,9]');
+  assert.deepEqual(flat(pol.partsOf(B.B_FENCE_PLANKS, {e: true})),
+      [[6, 0, 6, 10, 16, 10], [7, 12, 7, 16, 15, 9], [7, 6, 7, 16, 9, 9]],
+      '东连: 上档 [7,12,7,16,15,9] + 下档 [7,6,7,16,9,9]');
+  assert.deepEqual(flat(pol.partsOf(B.B_FENCE_PLANKS, {s: true})),
+      [[6, 0, 6, 10, 16, 10], [7, 12, 7, 9, 15, 16], [7, 6, 7, 9, 9, 16]],
+      '南连: 上档 [7,12,7,9,15,16] + 下档 [7,6,7,9,9,16]');
+  assert.deepEqual(flat(pol.partsOf(B.B_FENCE_PLANKS, {w: true})),
+      [[6, 0, 6, 10, 16, 10], [0, 12, 7, 9, 15, 9], [0, 6, 7, 9, 9, 9]],
+      '西连: 上档 [0,12,7,9,15,9] + 下档 [0,6,7,9,9,9]');
+});
+
+/* ============ C1-3 碰撞盒(格单位 AABB 列) ============ */
+
+test('C1-3 碰撞盒(格单位): 半砖/楼梯=视觉盒换算; 栅栏满格脚印高 1.75(裁决⑨); 非细件与 I-7 两件=缺省整盒', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS)), [[0, 0, 0, 1, 0.5, 1]],
+      '下半砖碰撞盒=视觉盒(px/16 换算格单位)');
+  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS_TOP)), [[0, 0, 0, 1, 1, 1]],
+      '上半砖碰撞盒=整格高');
+  /* 楼梯碰撞盒=两部件换算(px 除以 16), 顺序与 partsOf 一致(低+上) */
+  assert.deepEqual(flat(pol.boxesOf(B.B_STAIRS_PLANKS_E)), [[0, 0, 0, 1, 0.5, 1], [0.5, 0.5, 0, 1, 1, 1]],
+      '楼梯·朝东碰撞盒=低部件+东半幅上部件');
+  assert.deepEqual(flat(pol.boxesOf(B.B_STAIRS_PLANKS_N)), [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0, 1, 1, 0.5]],
+      '楼梯·朝北碰撞盒');
+  assert.deepEqual(flat(pol.boxesOf(B.B_STAIRS_PLANKS_S)), [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0.5, 1, 1, 1]],
+      '楼梯·朝南碰撞盒');
+  assert.deepEqual(flat(pol.boxesOf(B.B_STAIRS_PLANKS_W)), [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0, 0.5, 1, 1]],
+      '楼梯·朝西碰撞盒');
+  assert.deepEqual(flat(pol.boxesOf(B.B_FENCE_PLANKS)), [[0, 0, 0, 1, 1.75, 1]],
+      '栅栏碰撞盒=满格脚印 × 高 1.75(裁决⑨定稿面; 越格件高出本格 0.75)');
+  assert.deepEqual(flat(pol.boxesOf(3)), [[0, 0, 0, 1, 1, 1]], '非细件(石头)=整格');
+  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_PLANKS_FULL)), [[0, 0, 0, 1, 1, 1]],
+      '叠成整块=普通整块碰撞(无 shape, 零特判)');
+  assert.deepEqual(flat(pol.boxesOf(B.B_SLAB_COBBLE_FULL)), [[0, 0, 0, 1, 1, 1]],
+      '叠成整块(圆石)=普通整块碰撞');
+  /* I-7(拆解件 §3.3): 存量两件 solid:true 薄块(门额牌/篝火)缺省整盒——踩火起飞零回归 */
+  assert.deepEqual(flat(pol.boxesOf(80)), [[0, 0, 0, 1, 1, 1]], 'I-7 门额牌 80 缺省整盒');
+  assert.deepEqual(flat(pol.boxesOf(81)), [[0, 0, 0, 1, 1, 1]], 'I-7 燃篝火 81 缺省整盒(踩火起飞零回归)');
+  assert.deepEqual(flat(pol.boxesOf(82)), [[0, 0, 0, 1, 1, 1]], 'I-7 熄篝火 82 缺省整盒');
+});
+
+/* ============ C1-4 部件拼装(盒数) ============ */
+
+test('C1-4 部件拼装: 楼梯=两部件; 栅栏盒数=1+2×连接数(孤柱1 端头3 直线/拐角5 丁字7 十字9)', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  assert.strictEqual(pol.partsOf(B.B_STAIRS_PLANKS_E).length, 2, '楼梯=低+上两部件');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS).length, 1, '孤柱=1 盒');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS, {n: true}).length, 3, '端头(1 连接)=3');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS, {n: true, s: true}).length, 5, '直线(2 连接)=5');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS, {n: true, e: true}).length, 5, '拐角(2 连接)=5');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS, {n: true, e: true, s: true}).length, 7, '丁字(3 连接)=7');
+  assert.strictEqual(pol.partsOf(B.B_FENCE_PLANKS, {n: true, e: true, s: true, w: true}).length, 9,
+      '十字(4 连接)=9');
+});
+
+/* ============ C1-5 谓词真值表 ============ */
+
+test('C1-5a isDetail: 带 shape 的 13 行 true; 叠整块两行与其余全表 false(I-7: 80/81/82 非细件)', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  const shapeRows = [B.B_SLAB_PLANKS, B.B_SLAB_PLANKS_TOP, B.B_SLAB_COBBLE, B.B_SLAB_COBBLE_TOP,
+    B.B_STAIRS_PLANKS_N, B.B_STAIRS_PLANKS_E, B.B_STAIRS_PLANKS_S, B.B_STAIRS_PLANKS_W,
+    B.B_STAIRS_COBBLE_N, B.B_STAIRS_COBBLE_E, B.B_STAIRS_COBBLE_S, B.B_STAIRS_COBBLE_W,
+    B.B_FENCE_PLANKS];
+  assert.strictEqual(shapeRows.length, 13, '带 shape 的细件行恰 13(15 行减两张叠整块)');
+  for (const id of shapeRows) {
+    assert.strictEqual(pol.isDetail(id), true, '细件行 ' + id + ' 应判细件');
+  }
+  for (const id of [B.B_SLAB_PLANKS_FULL, B.B_SLAB_COBBLE_FULL]) {
+    assert.strictEqual(pol.isDetail(id), false, '叠成整块 ' + id + ' 不得判细件(无 shape)');
+  }
+  /* 全表扫描: 83~97 之外的一切行(含 80/81/82 与玻璃/薄块)都非细件 */
+  for (const k of Object.keys(s.BLOCKS)) {
+    const id = Number(k);
+    if (id >= 83 && id <= 97) continue; // 15 行已逐行断言
+    assert.strictEqual(pol.isDetail(id), false, '全表扫描: 行 ' + id + ' 不得判细件');
+  }
+});
+
+test('C1-5b occludesUnitFace 整面遮挡=不透明整块: 细件与玻璃/薄块/薄板恒 false', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  for (const id of [3, 6, 4, B.B_SLAB_PLANKS_FULL, B.B_SLAB_COBBLE_FULL]) {
+    assert.strictEqual(pol.occludesUnitFace(id), true, '不透明整块 ' + id + ' 应判遮挡(叠整块含)');
+  }
+  for (const id of [18, 68, 80, 81, 82, 40, B.B_SLAB_PLANKS, B.B_SLAB_PLANKS_TOP,
+    B.B_STAIRS_PLANKS_E, B.B_FENCE_PLANKS]) {
+    assert.strictEqual(pol.occludesUnitFace(id), false, '非遮挡 ' + id + '(玻璃/薄块/薄板/细件)');
+  }
+});
+
+test('C1-5c topOf 列碰撞顶高(格单位): 下半砖 0.5 栅栏 1.75; 上半砖/楼梯/叠整块/整块=1', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  assert.strictEqual(pol.topOf(B.B_SLAB_PLANKS), 0.5, '下半砖列顶 0.5');
+  assert.strictEqual(pol.topOf(B.B_FENCE_PLANKS), 1.75, '栅栏列顶 1.75');
+  assert.strictEqual(pol.topOf(B.B_SLAB_PLANKS_TOP), 1, '上半砖列顶 1');
+  assert.strictEqual(pol.topOf(B.B_STAIRS_PLANKS_E), 1, '楼梯列顶 1(取高级, 列顶模型)');
+  assert.strictEqual(pol.topOf(B.B_SLAB_PLANKS_FULL), 1, '叠成整块列顶 1');
+  assert.strictEqual(pol.topOf(3), 1, '整块列顶 1');
+  assert.strictEqual(pol.topOf(81), 1, 'I-7 篝火缺省列顶 1');
+});
+
+test('C1-5d topFlat 顶面齐格顶: 下半砖/栅栏 false; 上半砖/楼梯/叠整块/整块(含 I-7 缺省)true', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  for (const id of [B.B_SLAB_PLANKS, B.B_SLAB_COBBLE, B.B_FENCE_PLANKS]) {
+    assert.strictEqual(pol.topFlat(id), false, '顶不齐格顶 ' + id + '(下半砖/栅栏)');
+  }
+  for (const id of [B.B_SLAB_PLANKS_TOP, B.B_STAIRS_PLANKS_E, B.B_SLAB_PLANKS_FULL, 3, 81]) {
+    assert.strictEqual(pol.topFlat(id), true, '顶齐格顶 ' + id + '(上半砖/楼梯/叠整块/整块/I-7 缺省)');
+  }
+});
+
+test('C1-5e connectTo 栅栏连接对象: 栅栏与不透明整块 true; 玻璃板/门/花草/半砖/楼梯 false(§4.1 定稿句)', () => {
+  const s = needShape();
+  const pol = s.ShapeCore.mkPolicy(s.BLOCKS);
+  const B = s.BLOCKS;
+  for (const id of [B.B_FENCE_PLANKS, 3, 6, 4]) {
+    assert.strictEqual(pol.connectTo(id), true, '可连接 ' + id + '(栅栏/不透明整块)');
+  }
+  for (const id of [68, 64, 40, 18, B.B_SLAB_PLANKS, B.B_STAIRS_PLANKS_E]) {
+    assert.strictEqual(pol.connectTo(id), false, '不连接 ' + id + '(玻璃板/门/花草/玻璃/半砖/楼梯)');
+  }
+});
