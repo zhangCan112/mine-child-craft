@@ -1195,23 +1195,23 @@ test('细件摆放识别(T-W6b DB-I10): 台级 3×3 平移可辨; 楼梯左右�
       findDbRecipe(h, 'slab_planks')), '底行横排木板 → 木板半砖配方');
   /* 楼梯左高(§7.5 原图案顶格摆)与右高(逐行逆序=水平镜像, 斧/弓/剪刀同款机制)都认 */
   assert.ok(h.matchGrid(cells([
-        [0, 'planks'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
-      findDbRecipe(h, 'stairs_planks')), '左高 L 形 → 木板楼梯配方');
+    [0, 'planks'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
+  findDbRecipe(h, 'stairs_planks')), '左高 L 形 → 木板楼梯配方');
   assert.ok(h.matchGrid(cells([
-        [2, 'cobble'], [4, 'cobble'], [5, 'cobble'], [6, 'cobble'], [7, 'cobble'], [8, 'cobble']]),
-      findDbRecipe(h, 'stairs_cobble')), '右高 L 形(镜像) → 圆石楼梯配方也认(DB-I10 两摆法)');
+    [2, 'cobble'], [4, 'cobble'], [5, 'cobble'], [6, 'cobble'], [7, 'cobble'], [8, 'cobble']]),
+  findDbRecipe(h, 'stairs_cobble')), '右高 L 形(镜像) → 圆石楼梯配方也认(DB-I10 两摆法)');
   /* 栅栏 #=# 两行: 顶两行摆(平移到底两行同形) */
   assert.ok(h.matchGrid(cells([
-        [0, 'planks'], [1, 'stick'], [2, 'planks'], [3, 'planks'], [4, 'stick'], [5, 'planks']]),
-      findDbRecipe(h, 'fence_planks')), '#=# ×2 两行 → 栅栏配方');
+    [0, 'planks'], [1, 'stick'], [2, 'planks'], [3, 'planks'], [4, 'stick'], [5, 'planks']]),
+  findDbRecipe(h, 'fence_planks')), '#=# ×2 两行 → 栅栏配方');
   /* 负例: 楼梯角格错摆木棍不认(包围盒对不上, 防乱匹配) */
   assert.ok(!h.matchGrid(cells([
-        [0, 'stick'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
-      findDbRecipe(h, 'stairs_planks')), '角格错摆木棍 → 楼梯配方不认');
+    [0, 'stick'], [3, 'planks'], [4, 'planks'], [6, 'planks'], [7, 'planks'], [8, 'planks']]),
+  findDbRecipe(h, 'stairs_planks')), '角格错摆木棍 → 楼梯配方不认');
   /* 负例: 半砖两行木板不认(产量合同防多摆) */
   assert.ok(!h.matchGrid(cells([
-        [0, 'planks'], [1, 'planks'], [2, 'planks'], [3, 'planks'], [4, 'planks'], [5, 'planks']]),
-      findDbRecipe(h, 'slab_planks')), '两行木板 ≠ 半砖配方(图案外多余物品)');
+    [0, 'planks'], [1, 'planks'], [2, 'planks'], [3, 'planks'], [4, 'planks'], [5, 'planks']]),
+  findDbRecipe(h, 'slab_planks')), '两行木板 ≠ 半砖配方(图案外多余物品)');
 });
 
 test('细件合成执行(T-W6b DB-I10): gridCraft 台级全链出栈 6/4/3, 材料每格扣 1 入包可见', () => {
@@ -1220,15 +1220,15 @@ test('细件合成执行(T-W6b DB-I10): gridCraft 台级全链出栈 6/4/3, 材�
   const invSlab = h.mkInventory();
   h.add(invSlab, 'planks', 9);
   const cellsSlab = new Array(9).fill(null);
-  cellsSlab[0] = {id: 'planks', n: 2};
-  cellsSlab[1] = {id: 'planks', n: 2};
-  cellsSlab[2] = {id: 'planks', n: 2};
+  cellsSlab[0] = {id: 'planks', n: 1};
+  cellsSlab[1] = {id: 'planks', n: 1};
+  cellsSlab[2] = {id: 'planks', n: 1};
   const resSlab = h.gridCraft(cellsSlab, invSlab, true);
   assert.ok(resSlab.ok, '三木板横排合成成功');
   assert.strictEqual(resSlab.out.item, 'slab_planks');
   assert.strictEqual(resSlab.out.n, 6, '半砖产量 6(§7.5)');
   assert.strictEqual(h.count(invSlab, 'slab_planks'), 6, '产栈入包 6');
-  assert.strictEqual(cellsSlab[0], null, '占用格扣空(每格扣 1, 2-1-1 归零)');
+  assert.strictEqual(cellsSlab[0], null, '占用格扣空(每格扣 1, 1-1 归零清格)');
   /* 楼梯(镜像摆): 右高 L 圆石 → 4 圆石楼梯 */
   const invStairs = h.mkInventory();
   h.add(invStairs, 'cobble', 9);
