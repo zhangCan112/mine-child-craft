@@ -98,6 +98,8 @@ const api = vm.runInContext(`({
   groundTop, lightSkyAt, lightBlockAt,
   BLOCKS, PLAYER, WORLD_W, WORLD_D, WORLD_H, IS_TOUCH, DAYLIGHT, Daylight, FLUID, GLIDE,
   CAMPFIRE, /* 篝火参数块(T-C4 烫伤节拍/伤害口径, config 真件) */
+  HUNGER, /* 饥饿参数表(T-H03 接线消费, config 真件; 绿方装具补桥——T-H01 落表后
+     本面板漏此键, 装具随装载契约补齐, 断言零改动) */
   B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE, B_CLAY, B_WATER, B_CRAFT, B_FURNACE,
   B_GRASS_TUFT, B_SAPLING, B_TORCH, B_CHEST, B_BED, B_BED_FOOT,
   B_CAMPFIRE: (typeof B_CAMPFIRE !== 'undefined' ? B_CAMPFIRE : null), /* 篝火两态(红测期安全代理, 绿方落 config 行后为真值) */
@@ -108,6 +110,9 @@ const api = vm.runInContext(`({
   B_SNOWY_LEAVES, /* 覆雪树叶(世界边界 T12: 北带落雪杉冠盖件, 建场经全局名消费) */
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2: 召唤材料+南瓜生长点) */
   B_PORTAL, B_PORTAL_DIM, B_OBSIDIAN, B_GLOWSTONE, B_NETHER_BRICK,
+  B_NETHERRACK, B_LAVA, /* 下界建场件(T-H03 HUD 测经 advSetDim('nether') 建场消费,
+     config 真件; 绿方装具补桥——红期该腿在更早断言即红未达此处, 断言零改动) */
+  B_ANCIENT_DEBRIS, /* 远古残骸(装备 T7): advNetherBuild 深层散布同上装具补桥 */
   B_SPAWNER, /* 黑巢巢之心(den-nest: home 行 build 经 advBuildDenNest 消费) */
   B_LOOT_CHEST, /* 战利品宝箱(den-nest §7.5: place-kit 宝箱配对计划经全局名消费) */
   B_LOOT_CHEST_SMALL, /* 低档奖励箱(den-nest §7.5 D18: 小箱 id 认主经全局名消费) */
@@ -502,6 +507,9 @@ try {
 } catch {
   globalThis.CampfireFxCore = null;
 }
+
+globalThis.HungerCore = require('../js/hunger-core.js'); /* 饥饿核心(T-H01, index.html :402
+    加载序在壳之前——Node 侧同构铺全局; 绿方装具补装, 断言零改动) */
 
 const AdventureMode = require('../js/modes/adventure.js');
 const A = AdventureMode.adv; /* 内部挂点(键计数以 adventure.js 尾部清单为准——

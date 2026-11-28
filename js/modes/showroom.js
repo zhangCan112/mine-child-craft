@@ -71,6 +71,8 @@ const showroomProfile = {/* dev 政策值: 冒险壳政策缝的整体替换件(
   stationAlwaysOpen: true, /* 台级配方随处可摆(站点门禁是儿童引导, 不属调试场) */
   hiddenRecipesOpen: true, /* 隐藏配方全点亮(二期卡进馆可测, 清单随 mode-kit 自动跟) */
   leftoverDrops: false, /* 满包余量静默丢弃(dev 无存档, 掉落只是噪音; 三处余量同口径) */
+  hunger: false, /* 饥饿系统关闭(T-H03, spec §3.8/D10/P1): tick/入账/门控/HUD 整段跳过
+     (疾跑政策缝保持 null=恒许)——体验馆不接入, 走政策缝正路不做第二实现 */
 };
 
 /* ---------- 换装/还原(①: 两缝整体换, 单并发无嵌套) ---------- */

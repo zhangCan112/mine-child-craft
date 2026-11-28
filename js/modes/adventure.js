@@ -105,7 +105,10 @@ const ADV_WATER_ALL_DEFAULT = [BLOCKS[B_WATER].all[0], BLOCKS[B_WATER].all[1],
   BLOCKS[B_WATER].all[2]]; /* 水色缺省(cleanup 复位, 不渗其他模式; 逐元素抄=宿主域数组) */
 const ADV = {ground: ADV_GROUND, spawn: ADV_SPAWN, hut: ADV_HUT, lake: ADV_LAKE,
   pits: ADV_PITS, cave: ADV_CAVE, nests: advMapRow.nests,
-  player: {hp: 30, maxHp: 30}, quest: {step: 0, counts: {}}, panelOpen: false,
+  player: {hp: 30, maxHp: 30, /* 饥饿三值活账本(T-H03, spec §3.1): init 灌账对齐(档三键
+    在位则随档; 无档/老档缺键 20/5/0)——写面唯一在下方饥饿装配段, 双写镜像同 hp 惯例 */
+    hunger: 20, sat: 5, exh: 0},
+  quest: {step: 0, counts: {}}, panelOpen: false,
   chestOpen: false, killCount: 0, homeCd: -1e9};
 
 /* ---------- 会话复位注册表(子系统自注册, camp-kit onStop「退出收口权」同形) ----------
@@ -244,7 +247,10 @@ const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
      oreRegen: 矿位开采账(生态恢复, '<场景>:x,y,z'→'Y-M-D', 跨天回填); dayTime: 昼夜全局单钟 */
   /* v3(2026-10-28 剪羊毛): livestock 桶增剪毛账 sheared({初始畜索引: 剪毛时刻
      dayTime}; 繁育畜剪毛时刻挂 bred 条目上)——跨天长回判据的持久化半边 */
-  defaults: {edits: [], map: 'home', pos: null, hp: null, furnaces: [], campfires: [],
+  defaults: {edits: [], map: 'home', pos: null, hp: null,
+    hunger: null, sat: null, exh: null, /* 饥饿三值(T-H03, spec §6): null=无档/老档缺键,
+       init 灌账兜底 20/5/0(hp:null 先例同款「两条路径都成立」纪律); 节拍累加器不进档 */
+    furnaces: [], campfires: [],
     den: null, /* 每日副本态(D20): {day 'Y-M-D', wave, chestDone, deadGuards 守卫表序} */
     denMobs: [], /* 副本活怪快照(D23): [{t,x,y,z,hp,mhp,gi?,wv?,spd?,dmg?,hx?,hz?}]——
        关页续局的怪半边(在副本内落盘时刷新, 出副本/跨窗清空) */
@@ -266,6 +272,11 @@ const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
     map: st.map,
     pos: st.pos || null,
     hp: (typeof st.hp === 'number') ? st.hp : null,
+    /* 饥饿三值入档(T-H03/D12): typeof 三问 hp 键同式; hunger 整数取整、sat/exh 千分位
+       量化(HungerCore.norm 钳域+量化一口收口); 节拍累加器不进档(spec §5.4) */
+    hunger: (typeof st.hunger === 'number') ? HungerCore.norm(st.hunger, 0, HUNGER.max, 1) : null,
+    sat: (typeof st.sat === 'number') ? HungerCore.norm(st.sat, 0, HUNGER.max, 0.001) : null,
+    exh: (typeof st.exh === 'number') ? HungerCore.norm(st.exh, 0, HUNGER.exhMax, 0.001) : null,
     furnaces: advFurnaceClean(st.furnaces), /* 空炉条目清扫(存档防膨胀) */
     campfires: advCampfiresClean(st.campfires), /* 燃烧态台账档键(T-C5, §3.8
        furnaces 同款形状 [[posKey,{left}]]; ≤0 残账清扫; 只记燃烧态——熄灭态
@@ -279,25 +290,39 @@ const advWorldSlot = SyncDB.slot(ADV_WORLD_KEY, {
     pumpkinRegen: st.pumpkinRegen || {},
     golems: st.golems || {},
     dayTime: (typeof st.dayTime === 'number') ? st.dayTime : 0}),
-  decode: (sv) => ({edits: advSceneEditsDecode(sv), /* 桶归一(三档型兼容, 幂等) */
-    map: ADV_MAPS.some((r) => r.id === sv.map) ? sv.map : 'home',
-    /* 坏键兜底 home(map 键权威=ADV_MAPS 行, 维度键不在此域——dimension-registry) */
-    pos: sv.pos || null,
-    hp: (typeof sv.hp === 'number') ? sv.hp : null,
-    furnaces: new Map((sv.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
-    campfires: advCampfiresDecode(sv.campfires), /* 台账档键解码(T-C5, §3.8):
-       [[posKey,{left}]] → Map(posKey→{x,y,z,left}); 非法条目整条拒收不抛,
-       旧档缺键 undefined → 空 Map 零迁移 */
-    den: advDenDailyDecode(sv.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
-    denMobs: advDenMobsDecode(sv.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
-    denPos: advDenPosDecode(sv.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
-    armor: wornNormalize(sv.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
-    livestock: advLivestockDecode(sv.livestock), /* 按图分桶归一(三代档形收敛) */
-    oreRegen: advOreRegenDecode(sv.oreRegen), /* 矿位开采账归一(缺省 {}) */
-    pumpkinRegen: advPumpkinRegenDecode(sv.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
-    golems: advGolemsLoad(sv.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
-    dayTime: (typeof sv.dayTime === 'number' && sv.dayTime >= 0 && sv.dayTime < DAYLIGHT.TICKS) ?
-      sv.dayTime : 0}), /* 越界/坏档兜底清晨 */
+  decode: (sv) => {
+    /* 饥饿三值归一(T-H03, spec §6): 钳域+量化(hunger 取整 [0,20]; exh [0,exhMax];
+       sat 千分位且钳 ≤hunger——上限不变式读档三处钳之一, spec §9-6);
+       老档缺键回落 20/5/0(儿童零惩罚兜底, hp:null/armor:null 先例同款) */
+    const advHg = (typeof sv.hunger === 'number') ?
+      HungerCore.norm(sv.hunger, 0, HUNGER.max, 1) : HUNGER.initHunger;
+    return {
+      edits: advSceneEditsDecode(sv), /* 桶归一(三档型兼容, 幂等) */
+      map: ADV_MAPS.some((r) => r.id === sv.map) ? sv.map : 'home',
+      /* 坏键兜底 home(map 键权威=ADV_MAPS 行, 维度键不在此域——dimension-registry) */
+      pos: sv.pos || null,
+      hp: (typeof sv.hp === 'number') ? sv.hp : null,
+      hunger: advHg,
+      sat: (typeof sv.sat === 'number') ?
+        Math.min(HungerCore.norm(sv.sat, 0, HUNGER.max, 0.001), advHg) : HUNGER.initSat,
+      exh: (typeof sv.exh === 'number') ?
+        HungerCore.norm(sv.exh, 0, HUNGER.exhMax, 0.001) : HUNGER.initExh,
+      furnaces: new Map((sv.furnaces || []).filter((e) => advFurnaceValid(e && e[1]))), /* 非法炉态整条拒收 */
+      campfires: advCampfiresDecode(sv.campfires), /* 台账档键解码(T-C5, §3.8):
+         [[posKey,{left}]] → Map(posKey→{x,y,z,left}); 非法条目整条拒收不抛,
+         旧档缺键 undefined → 空 Map 零迁移 */
+      den: advDenDailyDecode(sv.den), /* 每日副本态归一(老档/坏档 null=首进全新, D20) */
+      denMobs: advDenMobsDecode(sv.denMobs), /* 副本活怪快照归一(D23; 老档缺键=空) */
+      denPos: advDenPosDecode(sv.denPos), /* 副本落点快照归一(D23; 老档缺键=null) */
+      armor: wornNormalize(sv.armor), /* 穿戴档归一(装备 T5 §7: 老档缺键→空穿, 坏件逐条丢弃, 幂等) */
+      livestock: advLivestockDecode(sv.livestock), /* 按图分桶归一(三代档形收敛) */
+      oreRegen: advOreRegenDecode(sv.oreRegen), /* 矿位开采账归一(缺省 {}) */
+      pumpkinRegen: advPumpkinRegenDecode(sv.pumpkinRegen), /* 南瓜采集账归一(mob-crafting T2, 缺省 {}) */
+      golems: advGolemsLoad(sv.golems), /* golems 桶归一+键集补全(D6: 异形条目丢弃, 缺省全空桶) */
+      dayTime: (typeof sv.dayTime === 'number' && sv.dayTime >= 0 &&
+        sv.dayTime < DAYLIGHT.TICKS) ? sv.dayTime : 0, /* 越界/坏档兜底清晨 */
+    };
+  },
 });
 /* T15 任务进度: mkSaveSlot defaults 只补缺失字段——老档 {step:N} 自动补空 counts */
 const advQuestSlot = SyncDB.slot(ADV_QUEST_KEY, {defaults: {step: 0, counts: {}}});
@@ -364,7 +389,9 @@ const advJournal = mkWorldJournal(advWorldSlot, {
       pos: advDim !== 'overworld' ? null : {x: pos.x, y: pos.y, z: pos.z, yaw},
       /* 维度不进档(nether D9+den D8 单点判据, dimension-registry §2); 副本关页
         续局走 denPos/denMobs 副本专属字段(D23), pos 判据本身不动 */
-      hp: ADV.player.hp, furnaces: advFurnaces, campfires: advCampfires.map,
+      hp: ADV.player.hp, /* 饥饿三值活引用直取(T-H03, spec §6): encode 侧量化钳域 */
+      hunger: ADV.player.hunger, sat: ADV.player.sat, exh: ADV.player.exh,
+      furnaces: advFurnaces, campfires: advCampfires.map,
       livestock: advLivestockAll, oreRegen: advOreRegen,
       pumpkinRegen: advPumpkinRegen, dayTime,
       golems: advGolemsAll, /* golems 桶随世界档(mob-crafting D6: 存活跨档——漏此键
@@ -577,6 +604,8 @@ const advProfileDefault = {
   stationAlwaysOpen: false, /* 合成站点门禁: false=走近 4 格(现行) · true=恒真(U4 体验馆) */
   hiddenRecipesOpen: false, /* 隐藏配方: false=锁(现行) · true=全开(U4 体验馆) */
   leftoverDrops: true, /* 满包余量: true=掉地上拾回(现行) · false=静默丢弃(U4 体验馆) */
+  hunger: true, /* 饥饿系统总开关(T-H03, spec §3.8/§9-10 新行为锚点): true=探险照常运作 ·
+     false=体验馆整段跳过(tick/入账/门控/HUD 全关, D10)——dev 换装在 showroom.js showroomProfile */
 };
 let advProfile = advProfileDefault; /* 政策缝本体(U4 体验馆门面 init 前整体换装 dev 政策值, cleanup 收尾还原) */
 function advSpeak(text) {/* 媒体缝·TTS: 经 profile 取通道(缺省直通 SpeechKit.speak) */
@@ -587,6 +616,91 @@ function advSfx(kind) {/* 媒体缝·音效: 经 profile 取通道(缺省直通 
 }
 function advToast(text) {/* 媒体缝·toast: 经 profile 取通道(缺省直通 showToast) */
   advProfile.toast(text);
+}
+
+/* ============================================================
+   饥饿装配 (advHungerTick 族) — 模式层·接线段
+   ------------------------------------------------------------
+   T-H03: 把 HungerCore(T-H01 应用层纯核心)与 voxel 引擎缝(T-H02)接进探险壳
+   (行为权威 .scratch/hunger/spec.md §3.1–§3.5/§3.8, 装配清单 §5.4):
+   ADV.player 扩 hunger/sat/exh 三值(活账本——每口 op 先拉账本进节拍器、结算后
+   双写镜像回去, hp 双账本同款惯例; 注入/断言面=ADV.player 三键); update 每帧喂
+   tick(引擎米表读即清→accrue→tick→意图结算), 暂停不喂 dt 即冻结(spec §9-5);
+   回血/快速回血意图双账本写 HP(maxHp 钳), 饿伤意图走 advEnvHurt mute 路径
+   (简单难度 10HP 下限由核心拍跳过语义保证, 模式层零第二下限); 疾跑门控经
+   setSprintPolicy 缝注册 canSprint 政策(活账本直读, 每帧重判自然生效;
+   cleanup 置 null 复位恒许; 体验馆 dev 政策 hunger=false 整段跳过); 耗竭
+   事件族挂点: 近战命中(advMelee onHit)/受击(advHitPlayer 战斗漏斗, 过甲口径
+   D7)/玩家直接破坏(advBreakBlock 消费侧 bt.drops 同门, 级联不计 D8); 低饥饿
+   首次跌破疾跑域(跨沿 ≤6)会话级一次性温和提醒(旗标登记 advSessionResets, D14)。
+   interface: advHungerTick(dt)(update 喂点: 环境伤事件结算段之后、advBubbles
+     HUD 喂点之前; 维度不门禁) · advHungerAccrue(acts)(事件族挂点薄封装,
+     profile 关闭零入账) · advHungerReset()(死亡/重生 20/5/0 口径) ·
+     advHungerBeat(节拍累加器, 会话态不进档——档只存三值, spec §5.4/D15)
+   依赖(均经全局名, 调用期解析): HungerCore(js/hunger-core.js, 参数全注入
+     H=config HUNGER 表, 核心不读 config) · setSprintPolicy/takePlayerMeters
+     (js/voxel.js 引擎缝, T-H02) · advProfile.hunger 政策键(缺省 true, D10
+     体验馆 false 整段跳) · advEnvHurt/advGetPEnt/ADV.player/advSpeak/advToast/
+     advSessionResets(本文件既有件)
+   可测性: 三值/政策/节拍全经 ADV.player 与缝桩观测(test/adventure-mode.test.js
+     T-H03 段 hungerSeam 两镜像桩; 节拍累加器不导出——红测以「不进档」行为面
+     钉死, 测试 14); 存档四点(payload/defaults/encode/decode)在 advWorldSlot
+     schema 与 advJournal(上方), hp 键同式
+   ============================================================ */
+const advHungerBeat = HungerCore.mkState(); /* 节拍累加器(秒域三拍: 自然回血/快速回血/
+    饿伤): 会话态不进档——init 换装清零, 拍中途退场余量不接力(spec §5.4/测试 14) */
+let advHungerWarned = false; /* 低饥饿一次性提醒旗标(D14): 本会话首次「跨沿 ≤6」后置位 */
+advSessionResets.push(() => {
+  advHungerWarned = false; /* 会话级一次性: init/cleanup 两口随注册表复位, 新会话重新武装 */
+});
+function advHungerPull() {/* 三值拉取: 账本(ADV.player)→节拍器——活账本注入面(每口 op 前跑) */
+  advHungerBeat.hunger = ADV.player.hunger;
+  advHungerBeat.sat = ADV.player.sat;
+  advHungerBeat.exh = ADV.player.exh;
+}
+function advHungerPush() {/* 三值双写镜像: 节拍器→账本(每口 op 后跑, hp 双账本同款惯例) */
+  ADV.player.hunger = advHungerBeat.hunger;
+  ADV.player.sat = advHungerBeat.sat;
+  ADV.player.exh = advHungerBeat.exh;
+}
+function advHungerAccrue(acts) {/* 耗竭事件族挂点薄封装(米表族不经此——update 直喂);
+    profile 关闭零入账(D10 体验馆整段跳过) */
+  if (advProfile.hunger === false) return;
+  advHungerPull();
+  HungerCore.accrue(advHungerBeat, acts, HUNGER);
+  advHungerPush();
+}
+function advHungerReset() {/* 死亡/重生口径 20/5/0(D15): 三值与节拍累加器就地清零 */
+  HungerCore.reset(advHungerBeat);
+  advHungerPush();
+}
+function advHungerTick(dt) {/* update 喂点(暂停不喂即冻结, spec §9-5): 米表读即清→
+    accrue→tick→意图结算; 跨沿判断取结算前账本值(注入面即时可断) */
+  if (advProfile.hunger === false) return; /* 体验馆: tick/入账/门控/HUD 全跳(D10) */
+  const advHungerPrev = ADV.player.hunger;
+  advHungerPull();
+  HungerCore.accrue(advHungerBeat, takePlayerMeters(), HUNGER); /* 引擎米表四桶(读即清,
+      每帧恰消费一次, spec §3.2); 事件族已在挂点即时入账 */
+  const advIt = HungerCore.tick(advHungerBeat, dt, HUNGER,
+      {hp: advGetPEnt().hp, maxHp: ADV.player.maxHp}); /* ctx.hp 仅饿伤下限判定 */
+  advHungerPush();
+  /* 回血/快速回血意图: 双账本写 HP + maxHp 钳(HP 结算归模式层, spec §3.3; 两拍合一写) */
+  if (advIt.regen + advIt.fast > 0) {
+    const advPe = advGetPEnt();
+    advPe.hp = Math.min(ADV.player.maxHp, advPe.hp + (advIt.regen + advIt.fast) * HUNGER.regenHp);
+    ADV.player.hp = advPe.hp;
+  }
+  /* 饿伤意图: mute 路径原值直扣不经甲(spec §3.4/D14); 下限拍核心已吐零意图零结算
+     (清账不留债)——模式层零第二下限 */
+  for (let i = 0; i < advIt.starve; i++) advEnvHurt(HUNGER.starveHp, null, {mute: true});
+  /* 低饥饿一次性提醒(D14/测试 16): 「跨沿」跌破疾跑域(prev ≥sprintMin → 现 <sprintMin)
+     才提醒——起步就在域内(读档/饿到 0)不响, 与红测钉死的静默面一致; 两通道各一次 */
+  if (!advHungerWarned && advHungerPrev >= HUNGER.sprintMin &&
+      ADV.player.hunger < HUNGER.sprintMin) {
+    advHungerWarned = true;
+    advSpeak('肚子饿得咕咕叫，跑不动了——快吃点东西吧！');
+    advToast('🍗 肚子饿了，跑不动啦——吃点东西吧！');
+  }
 }
 
 /* ---------- 城镇翻新波次三 TIDEA-02: 进镇迎宾钟三响 ----------
@@ -1088,6 +1202,8 @@ const advMelee = CombatKit.mkMelee({range: ADV_MELEE_R, cooldown: ADV_SWING_CD,
   onWear: () => advWearHeld('hit'), /* 命中才扣耐久(空手/非工具不扣) */
   onHit: (m, r) => {/* F4: 受击存活的牧场动物开逃窜(怪/死畜不动作) */
     if (!r.freshDead) advHerdPanic(m);
+    advHungerAccrue({attacks: 1}); /* T-H03 采样(spec §4.2): 近战命中 +attackExh——
+        onHit 才采样(挥空零入账), 击杀同计(freshDead 不豁免) */
   },
   onKill: (m) => advOnKill(m)});
 const advArrows = CombatKit.mkArrows({color: 0xd8d0b8, player: advGetPEnt,
@@ -1190,6 +1306,8 @@ function advWearArmorOnHit() {/* 命中磨损仪式: 每件 dur−1, 破件话�
   advStore.touch(); /* 磨损余量/破碎随 journal 节流落盘(payload 读 advWorn 活引用) */
 }
 function advHitPlayer(dmg, kdx, kdz, kpow, line) {/* 玩家受击唯一入口(三链收口) */
+  advHungerAccrue({hurts: 1}); /* T-H03 采样(spec §4.2/D7): 受击 +hurtExh——战斗漏斗
+      过甲口径, 环境伤漏斗(advEnvHurt)不经此=零耗竭; 先于死亡结算(致死拍入账随重置冲销) */
   const f = advArmorFold(dmg, kpow);
   const r = Mobs.hit(advGetPEnt(), f.dmg, kdx, kdz, f.kpow);
   advWearArmorOnHit(); /* hit → wear(设计稿 §6 序): 致命一击也照磨(破碎=消失) */
@@ -1813,6 +1931,7 @@ function advPlayerDied() {
     const e0 = advGetPEnt();
     CombatKit.resetFighter(e0); /* 复活五字段不变量(阵亡去向政策在此=原地) */
     e0.hp = e0.maxHp; ADV.player.hp = e0.maxHp;
+    advHungerReset(); /* T-H03: 死亡重置三值 20/5/0(D15, inPlace 路径; 重生口径 research §1) */
     advSweepNightMobs();
     advToast('💀 不怕不怕，满血原地重来！');
     return;
@@ -1831,6 +1950,7 @@ function advPlayerDied() {
   const plan = advDeathPlan(e, ADV.spawn);
   CombatKit.resetFighter(e); /* 复活五字段不变量(阵亡去向政策在此) */
   e.hp = plan.hp; ADV.player.hp = plan.hp;
+  advHungerReset(); /* T-H03: 死亡重置三值 20/5/0(D15, home 路径); 死亡即时 flush 顺带覆盖三值 */
   advTeleport(plan.x, plan.y, plan.z, {yaw: plan.yaw});
   advStore.flush(); /* 重生态即时落盘: 防 5s 节流窗口内关页面 → 重进在死亡点残血(与死亡语义矛盾);
      炉态不动也不退(F1 拍板①: 炉内物品随档保留, 死亡零惩罚不碰炉子) */
@@ -3798,6 +3918,9 @@ function advCascadeApply(removed, quest) {
 
 /* 破坏结算 → kit 薄转发(挂点名保留, advBreakBlock 既有测试/TNT 链零改动) */
 function advBreakBlock(x, y, z, id, bt) {
+  /* T-H03 采样(spec §4.2/D8): 玩家直接破坏 +breakExh——bt.drops 同 kit 拒绝门
+     (tier 不足整链拒绝零入账), 级联/倒树/TNT 引擎结算不经此包装=天然零加账 */
+  if (bt && bt.drops) advHungerAccrue({breaks: 1});
   advPlaceKit.breakBlock(x, y, z, id, bt);
 }
 
@@ -5436,6 +5559,9 @@ function advHudLines(hit) {
     return [
       drow.hud.banner,
       `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
+      ...(advProfile.hunger !== false ?
+        [`🍗 饥饿: ${ADV.player.hunger} / ${HUNGER.max}`] : []), /* T-H03 临时饥饿行(spec §3.7,
+          照生命行待遇——下界/副本照显; 体验馆 dev 政策不进 D10; T-H05 正式条落成后退役) */
       `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
       ...(drow.hud.showMobs ? [`👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`] : []),
       `🎒 背包: Tab / 🎒 · 手上: ${s ? ((ITEMS[s.id] && ITEMS[s.id].name) || s.id) : '空手'}`,
@@ -5446,6 +5572,9 @@ function advHudLines(hit) {
   return [
     advMapRow.hud, /* 图名行随地图行(T6): 一眼知道自己在哪张图 */
     `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
+    ...(advProfile.hunger !== false ?
+      [`🍗 饥饿: ${ADV.player.hunger} / ${HUNGER.max}`] : []), /* T-H03 临时饥饿行(spec §3.7,
+        生命行邻位; 体验馆 dev 政策不进 D10; T-H05 正式条落成后退役) */
     `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
     Daylight.isNight(dayTime) ? btnImg('moon') + ' 夜晚' : btnImg('sun') + ' 白天', /* 时段两态(昼夜 D1 §2.4): 太阳/月亮像素图, 不加时分 */
     `👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`,
@@ -5627,6 +5756,21 @@ const AdventureMode = mkMode({
     advNestT.fill(0);
     const pe = advGetPEnt(); /* 进场血量随世界档(重进保留残血); 老档/坏档 → 满血 */
     pe.hp = advHpIn; ADV.player.hp = advHpIn;
+    /* 饥饿三值灌账(T-H03, spec §6): 档三键经 decode 钳域归一(老档缺键 20/5/0);
+       无档路径(defaults null)兜底 20/5/0——两条路径都成立; 节拍累加器随会话新装,
+       拍中途退场余量不接力(spec §5.4/D15) */
+    HungerCore.reset(advHungerBeat); /* 20/5/0 + 三拍累加器清零 */
+    advHungerPush(); /* 账本先落兜底值(长寿 ADV.player 跨 init 不残留上局注值) */
+    if (typeof advLoad.hunger === 'number') ADV.player.hunger = advLoad.hunger;
+    if (typeof advLoad.sat === 'number') ADV.player.sat = advLoad.sat;
+    if (typeof advLoad.exh === 'number') ADV.player.exh = advLoad.exh;
+    advHungerPull(); /* 节拍器三值对齐账本 */
+    /* 疾跑门控装配(T-H03, spec §3.5/§5.4): canSprint 政策经引擎缝注册(双参注入形,
+       活账本直读——引擎每帧询问, ≤6 中断/≥7 恢复自然生效); 体验馆 dev 政策
+       hunger=false 整段跳过(缝保持 null=恒许, D10); cleanup 置 null 复位 */
+    if (advProfile.hunger !== false) {
+      setSprintPolicy(() => HungerCore.canSprint(ADV.player, HUNGER));
+    }
     advHookEntityCbs(); /* 击杀掉落/收集并线两回调(Mobs/Drops.clear 解除后重挂, 切界共用同一份) */
     /* F4 牧场(设计稿 §4.4): 死畜账先换装再播种——确定性清单按死畜账跳过已杀索引
         生成, 不重生(MC 口径动物也不刷, 牧场会空是「保护动物」的隐性教育);
@@ -5674,6 +5818,7 @@ const AdventureMode = mkMode({
     applyDaylight();
     advRunSessionResets(); /* 会话复位注册表跑表(维度相位/遮罩/计时/量化键等归零,
        登记点见各子系统段; 天/雾色复位由下行 advMapRowCleanup 内含) */
+    setSprintPolicy(null); /* T-H03: 摘疾跑政策缝(切模式无幽灵政策, 缺省恒许复位, spec §3.5) */
     advSyncTownChrome(); /* 城镇翻新 TIDEA-12/13: 退场摘安静档(复位恒主世界→门控类清零,
        他模式 chrome 零打扰) */
     advMapRowCleanup(); /* 行调色板复位内含 advApplySky(ADV_SKY_OVER), 不另重复调用 */
@@ -5818,6 +5963,9 @@ const AdventureMode = mkMode({
         if (advDmg > 0) advEnvHurt(advDmg, null, {mute: true});
       }
     }
+    advHungerTick(dt); /* 饥饿 tick(T-H03, spec §5.4): 环境伤事件结算段之后(饿伤扣血
+        与环境伤同拍同观感通道)、advBubbles HUD 喂点之前; 维度不门禁(spec §3.8);
+        暂停不喂 dt 即冻结(spec §9-5) */
     if (advBubbles) advBubbles.update(playerAirS / FLUID.airMaxS); /* 溺气泡条(liquid D10) */
     if (advArmorBar) advArmorBar.update(advWorn); /* 装备条(kit 签名节流——非 worn 变更帧零重画) */
     if (advDim === 'overworld') {/* 维度门禁(§3.3 泛化, T6 + den-nest §3.2): 人在下界/副本时
