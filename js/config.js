@@ -152,6 +152,42 @@ const CAMPFIRE = {
   burnHp: 1, // 烫伤每拍扣血
 };
 
+/* ---------- 饥饿参数表 (饥饿系统 T-H01, hunger-core 消费, spec §4.1) ----------
+   三值模型: hunger 0–20 / sat 饱和(恒 ≤ hunger) / exh 耗竭(≥ exhMax 结算,
+   减 4 保溢出 D1)。三节拍: regen* 自然回血(hunger ≥ regenMin 每 regenBeatS
+   +regenHp, 耗竭 regenExh/research §2) · fast* 快速回血(hunger 满 + sat>0,
+   每 fastBeatS 耗 fastSatCost 饱和、零耗竭, D3) · starve* 饿伤(简单难度,
+   hp ≤ starveFloorHp 停, research §4/P3)。sprintMin=疾跑门槛(hunger >6 即
+   ≥7, research §5) · eatS=进食长按秒(research §6) · sickExh=腐肉恶心折算
+   耗竭(D6) · *Exh 七键=动作耗竭速率(research §2 表, D7 受击过甲口径/
+   D8 玩家直接破坏口径)。数值权威 docs/mc-hunger-research.md; 本票无消费方,
+   先行落位防漂移(T-H03 接线消费); 数值实现期可调不判需求变更(spec §4.1)。 */
+const HUNGER = {
+  max: 20, // 饥饿值上限(research §1)
+  initHunger: 20, // 初始/重生饥饿(research §1)
+  initSat: 5, // 初始/重生饱和(research §1)
+  initExh: 0, // 初始/重生耗竭(research §1)
+  exhMax: 4.0, // 耗竭结算阈值(减 4 保溢出, research §1/D1)
+  regenMin: 18, // 自然回血饥饿门槛(单判据, research §3/D2)
+  regenBeatS: 4, // 自然回血节拍秒(80 ticks, research §3)
+  regenHp: 1, // 自然回血每拍 HP(research §3)
+  regenExh: 6.0, // 自然回血每 HP 耗竭(research §2 表)
+  fastBeatS: 0.5, // 快速回血节拍秒(Saturation boost, research §3/D3)
+  fastSatCost: 1.5, // 快速回血每 HP 饱和消耗(research §3/D3)
+  starveBeatS: 4, // 饿伤节拍秒(80 ticks, research §4)
+  starveHp: 1, // 饿伤每拍 HP(research §4)
+  starveFloorHp: 10, // 饿伤停止下限(简单难度, research §4/P3)
+  sprintMin: 7, // 疾跑门槛(hunger ≥ 此值即 >6, research §5)
+  eatS: 1.6, // 进食长按时长秒(research §6)
+  sickExh: 3.0, // 腐肉恶心折算耗竭总量(research §2 表/D6)
+  runExh: 0.1, // 疾跑耗竭每米(research §2 表)
+  swimExh: 0.01, // 游泳耗竭每米(research §2 表)
+  jumpExh: 0.05, // 跳跃耗竭每次(research §2 表)
+  sprintJumpExh: 0.2, // 疾跑跳耗竭每次(research §2 表)
+  attackExh: 0.1, // 近战命中耗竭每次(research §2 表)
+  hurtExh: 0.1, // 受击(过甲)耗竭每次(research §2 表/D7)
+  breakExh: 0.005, // 破坏方块耗竭每格(research §2 表/D8)
+};
 
 /* 坦克载具参数 (tank-core/tank.js 用, 见 js/tank-core.js) */
 const TANK = {
