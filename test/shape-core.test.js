@@ -22,7 +22,8 @@ const SHAPE_FILE = path.join(__dirname, '..', 'js', 'shape-core.js');
 
 function loadShape() {
   if (!fs.existsSync(SHAPE_FILE)) return null;
-  const ctx = vm.createContext({console});
+  const ctx = vm.createContext({console,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'config.js'), 'utf8'),
       ctx, {filename: 'config.js'});
   vm.runInContext(fs.readFileSync(SHAPE_FILE, 'utf8'), ctx, {filename: 'shape-core.js'});

@@ -19,7 +19,8 @@ const vm = require('node:vm');
 
 /* 引擎装载: config → shape-core → voxel(vm 镜像浏览器 <script defer> 序) */
 function loadEngine() {
-  const ctx = vm.createContext({console});
+  const ctx = vm.createContext({console,
+  location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
   for (const f of ['config.js', 'shape-core.js', 'voxel.js']) {
     vm.runInContext(
         fs.readFileSync(path.join(__dirname, '..', '..', 'js', f), 'utf8'),
