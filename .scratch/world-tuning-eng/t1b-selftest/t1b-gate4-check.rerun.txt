@@ -1,0 +1,52 @@
+args: d69028dde64948d368154e7f93645a710be7718f 4803fde
+exit=0
+--- stdout
+== T1b 门槛 4 逐字核对 == head=4803fde vs base=d69028dde64948d368154e7f93645a710be7718f | file=js/config.js
+口径: 逐字 = 参数片段(键名+值)与 CAM 整块文本在两个提交的 js/config.js 里完全一致
+
+SAME  PLAYER.jump  (片段 head[jump: 8.6] vs base[jump: 8.6])
+  head(4803fde):
+    行121: speed: 4.317, sprint: 5.612, jump: 8.6, gravity: 26.0,
+  base(d69028dde64948d368154e7f93645a710be7718f):
+    行65: speed: 5.0, sprint: 8.5, jump: 8.6, gravity: 26.0,
+  注: 片段逐字相同; 所在整行有别的键不同(speed/sprint=对齐改值, 非门槛项, 预期内)
+
+SAME  PLAYER.gravity  (片段 head[gravity: 26.0] vs base[gravity: 26.0])
+  head(4803fde):
+    行121: speed: 4.317, sprint: 5.612, jump: 8.6, gravity: 26.0,
+  base(d69028dde64948d368154e7f93645a710be7718f):
+    行65: speed: 5.0, sprint: 8.5, jump: 8.6, gravity: 26.0,
+  注: 片段逐字相同; 所在整行有别的键不同(speed/sprint=对齐改值, 非门槛项, 预期内)
+
+SAME  PLAYER.flyVert  (片段 head[flyVert: 7.0] vs base[flyVert: 7.0])
+  head(4803fde):
+    行122: flyVert: 7.0, // 飞行模式垂直速度(格/秒)
+  base(d69028dde64948d368154e7f93645a710be7718f):
+    行66: flyVert: 7.0, // 飞行模式垂直速度(格/秒)
+
+SAME  PLAYER.fallCap  (片段 head[fallCap: -30] vs base[fallCap: -30])
+  head(4803fde):
+    行123: fallCap: -30, // 坠落限速(格/秒, 防高坠穿薄板)
+  base(d69028dde64948d368154e7f93645a710be7718f):
+    行67: fallCap: -30, // 坠落限速(格/秒, 防高坠穿薄板)
+
+SAME  CAM 块 (const CAM = {...})
+  head(4803fde): 行165-172
+  base(d69028dde64948d368154e7f93645a710be7718f): 行91-98
+  块文本逐字一致; head 块内容:
+const CAM = {
+  dist: 3.2, // 轨道距离(格): 相机离眼睛多远
+  shoulder: 0.55, // 越肩横移: 相机向人物右肩偏移, 人物落画面左侧, 准心不被挡
+  lift: 0.18, // 越肩抬升: 相机沿视线上方轻微抬高
+  minDist: 0.35, // 防穿墙收拢下限(贴墙时最近)
+  margin: 0.28, // 相机与命中面的留白
+  hideDist: 0.9, // 收拢近于此 → 隐藏玩家形象(头不再挡画面)
+};
+
+附带记录(非门槛): 对齐四项现值(head, 应为对齐值 0.3/0.9375/4.317/5.612)
+  {"hx":["0.3"],"hz":["0.3"],"modelScale":["0.9375"],"speed":["4.317","5.0","7.0","7.0","8.6","6.0","6.6","7.6","7.2"],"sprint":["5.612"]}
+  注: hx/hz/modelScale 全仓唯一; speed/sprint 多值 = GLIDE/TANK 等其它块同名键, 玩家项是各表首个(4.317/5.612)
+
+== 门槛 4 结论: PASS(全部逐字相同) ==
+
+--- stderr
