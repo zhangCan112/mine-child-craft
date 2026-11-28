@@ -492,9 +492,10 @@ const MeshCore = (() => {
   /* 单部件盒六面推送: pb=部件盒 px [x0,y0,z0,x1,y1,z1]; self=本格全部件
      盒(同格部件互盖); coverOf(格坐标)=邻格覆盖情报 {occ:不透明整块,
      boxes:细件部件盒}; useAtlas=false 走纯色(tint, faceColor)降级。
-     lx/ly/lz=本格格坐标(取光采样用)。 */
+     lx/ly/lz=本格格坐标(取光采样用); lone=本格悬空(六向邻全空气,
+     悬空堆叠吞并的触发前提, 见下方 skip 块)。 */
   function pushDetailBox(t, x, y, z, id, pb, self, useAtlas, ae, atlas, tint,
-      coverOf, lsky, lblk, lx, ly, lz) {
+      coverOf, lsky, lblk, lx, ly, lz, lone) {
     for (let f = 0; f < 6; f++) {
       const face = FACES[f];
       const dir = face.dir;
@@ -502,6 +503,31 @@ const MeshCore = (() => {
       const sgn = dir[a]; // ±1
       const plane = sgn > 0 ? pb[a + 3] : pb[a]; // 面平面(px, 格局部)
       const boundary = sgn > 0 ? plane === 16 : plane === 0; // 面平面齐格界?
+      const qa = a === 0 ? 1 : 0; // 面内第一轴
+      const ra = a === 2 ? 1 : 2; // 面内第二轴
+      /* 悬空堆叠吞并(T-W6a C3 卡面口径: 楼梯悬空 10 面11减1): 格六向
+         全空气时, 下部件与上部件的同平面堆叠共面侧脸由上部件面兼任
+         (窗=上部件, C3-5 采认值), 下部件该面不再单独推送——判定=另一
+         部件盒面同轴同向同平面、面内第二轴范围完全相同(共享整条边)、
+         第一轴正侧紧邻相接(另一盒为高位)。带邻格判定不触发(lone 只
+         在孤格真值), 逐矩形采认的带邻输出零漂移; 仅同格内部件矩形
+         合并, 无跨格合并。 */
+      if (lone && self.length > 1) {
+        let stacked = false;
+        for (let k = 0; k < self.length && !stacked; k++) {
+          const ob = self[k];
+          if (ob === pb) continue;
+          if ((sgn > 0 ? ob[a + 3] : ob[a]) !== plane) continue;
+          /* 一轴紧邻相接(另一盒为高位, 本面是被吞并方)+另一轴范围
+             完全相同(共享整条边); 紧邻落在哪一面内轴不限 */
+          const adjQa = ob[qa] === pb[qa + 3];
+          const sameQa = ob[qa] === pb[qa] && ob[qa + 3] === pb[qa + 3];
+          const adjRa = ob[ra] === pb[ra + 3];
+          const sameRa = ob[ra] === pb[ra] && ob[ra + 3] === pb[ra + 3];
+          if ((adjQa && sameRa) || (adjRa && sameQa)) stacked = true;
+        }
+        if (stacked) continue;
+      }
       /* 对侧覆盖盒集(px, 本格系): 本格部件 + 格界邻格(细件部件盒平移
          跨格; 不透明整块=整面盖住即剔) */
       let cover = self;
@@ -519,8 +545,6 @@ const MeshCore = (() => {
       }
       /* R1 整面覆盖判定: 16×16 采样点逐点查覆盖(点沿面自身extent均布,
          与红测预言机取点同式), 一点露头即整张画 */
-      const qa = a === 0 ? 1 : 0; // 面内第一轴
-      const ra = a === 2 ? 1 : 2; // 面内第二轴
       const nu = pb[qa + 3] - pb[qa]; // 面自身extent(px)
       const nv = pb[ra + 3] - pb[ra];
       let exposed = false;
@@ -663,6 +687,13 @@ const MeshCore = (() => {
               w: SHAPE_POLICY.connectTo(lget(lx - 1, y, lz)),
             } : null;
             const parts = SHAPE_POLICY.partsOf(id, links);
+            /* 悬空格判据(六向邻全空气): 堆叠吞并的触发前提——任何带邻
+               场景(C3-2 邻居对/栅栏连接/贴合细件)判据即假, 输出与既有
+               逐矩形采认零漂移; 仅真孤格(楼梯悬空)走吞并, 卡面 11→10 */
+            const lone = lget(lx - 1, y, lz) === 0 &&
+                lget(lx + 1, y, lz) === 0 &&
+                lget(lx, y, lz - 1) === 0 && lget(lx, y, lz + 1) === 0 &&
+                lget(lx, y - 1, lz) === 0 && lget(lx, y + 1, lz) === 0;
             const useA = !!(atlas && atlas.tiles[id] !== undefined);
             const aeD = useA ? atlas.tiles[id] : undefined;
             /* T-W12⑦ 同款 tint(仅无 atlas 回落纯色时消费) */
@@ -688,7 +719,8 @@ const MeshCore = (() => {
             };
             for (let pi = 0; pi < parts.length; pi++) {
               pushDetailBox(useA ? A : S, wx, y, wz, id, parts[pi], parts,
-                  useA, aeD, atlas, tintD, coverOf, lsky, lblk, lx, y, lz);
+                  useA, aeD, atlas, tintD, coverOf, lsky, lblk, lx, y, lz,
+                  lone);
             }
             continue;
           }
