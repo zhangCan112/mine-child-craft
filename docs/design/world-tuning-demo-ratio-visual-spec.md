@@ -501,6 +501,7 @@
 
 - 【设计定稿】**踩踏 = 观感陈列**〔WA-9〕〔槽:DEMO_IMPL_DEPTH〕：物理沿用整格碰撞（spec §4.1 采纳）——站上半砖或楼梯，人会悬空半格；
   demo 不做细件的真实碰撞。走查的主判读不依赖踩踏（X9、S7）。
+  〔产线订正（U1 连锁 17，2026-11-28）：本条**仅**为 demo ① 丢弃式口径；产线细件 = 真实踩踏物理（半砖 / 楼梯可站立、脚底贴面、不用跳），权威 = U1 定稿 [world-tuning-detail-blocks-visual-spec.md](world-tuning-detail-blocks-visual-spec.md) §6（表 STEP-D）与连锁 2。〕
 - 【实现自由度】变体的数据表示。验收只看外观与朝向。
 
 ### 5.5 命名建议
@@ -1274,6 +1275,7 @@ S0 的俯仰由 −3° 改 +5°（v1.0.2：树形按 js/scene-kit.js:58-76，树
   需求线（T-W2a 要求第 6 条）。
 - **图集**：零新格〔槽:FINE_PART_ATLAS_TILES〕。细件的 UV = 母格像素窗，手法同篝火部件表（js/mesh-core.js:147-161、195-197）。
 - **楼梯朝向与栅栏连接**：现算、不存档（确定性重放红线；门四态「结构即 id、取向不存档」同款，js/config.js:362-363）。
+  〔产线订正（U1 连锁 17，2026-11-28）：楼梯朝向产线**进存档**（玩家选的朝向推不出——U1 连锁 3；栅栏连接仍现算零存储）；本句「现算、不存档」**仅** demo 丢弃式口径，权威 = U1 定稿 [world-tuning-detail-blocks-visual-spec.md](world-tuning-detail-blocks-visual-spec.md) §4.4 与连锁 3。〕
 - **细件碰撞**：物理沿用整格碰撞（spec §4.1 采纳 WA-9）；`isSolid` 只看 `solid !== false`（js/voxel.js:82-86）。
 - **档三的「人物参数 ×K 的 demo 专用覆盖」**：走参数表覆盖层，不直写玩家六绑定（T-W2a 要求第 3 条）。真 K 的换算缝
   （审计 C；比例读法的耦合面见 [world-tuning-deepening-audit.md](../world-tuning-deepening-audit.md) §3.2 的 R1/R2/R3）不在 demo。
