@@ -34,7 +34,7 @@ globalThis.document = {
 const ROOT = path.join(__dirname, '..'); /* 诊断镜像: .scratch/glider 下放, 多退一级到仓库根 */
 /* groundTop 桩: drops 壳段 restY 用(world.js 太重不装) */
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/cascade-core.js', 'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
   'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {

@@ -17,7 +17,7 @@ const vm = require('node:vm');
 
 function loadMeshCore() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'mesh-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext('globalThis.__m = { MeshCore, BLOCKS, TNT_TILES, B_TNT, B_FUSE, B_TORCH, faceColor,\n' +

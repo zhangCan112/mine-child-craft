@@ -12,7 +12,7 @@ const vm = require('node:vm');
 
 function loadTank() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'voxel.js', 'tank-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'tank-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext(`

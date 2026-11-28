@@ -72,7 +72,7 @@ const collectCbs = []; /* 收集回调记账(init 重挂, 切模式 Drops.clear 
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
   groundTop: () => 24, /* world.js 顶层函数的桩(adventure-mode.test 同款) */
 });
-for (const f of ['js/config.js', 'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
   'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
   'js/inventory-core.js', 'js/craft-core.js', 'js/mob-registry.js',

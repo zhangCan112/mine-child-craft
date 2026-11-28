@@ -23,7 +23,7 @@ const vm = require('node:vm');
 
 function loadVoxel() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'voxel.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   /* input.js 的占位(仅 physics 在调用期读取); 本文件不跑 physics, 占位只为装具同构 */

@@ -15,7 +15,7 @@ const FluidCore = require('../js/fluid-core.js');
 
 function loadEng() {
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['config.js', 'voxel.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   return vm.runInContext(`globalThis.__e = {

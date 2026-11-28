@@ -29,7 +29,7 @@ function loadCore() {/* vm 装载链: 引擎件按 index.html 序 + 本票新件
     PrefabKit 仅供测试侧 footOf 校验(town-map-core 本体零运行时依赖);
     TOWN_NPC_ANCHORS 供散布 npc 避让断言(纯数据零依赖) */
   const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-npc-anchor-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
   }

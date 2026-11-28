@@ -14,7 +14,7 @@ const vm = require('node:vm');
 
 function loadAtlas() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'texture-atlas.js', 'mesh-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'texture-atlas.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext(

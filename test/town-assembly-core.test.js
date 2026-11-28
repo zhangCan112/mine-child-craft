@@ -432,7 +432,7 @@ test('place 调用面: 10 实例一一对应 prefab 段保序 · face/ids 注入
    place 执行路径)的等价见证。装具手法借 test/prefab-kit.test.js loadKit。 */
 test('place 执行见证: 18 实例全落场 — pfMerge 行键×蓝图键面耦合不炸, 每笔写 ∈ footOf 同参盒', () => {
   const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
   }
@@ -1370,7 +1370,7 @@ test('15c 全量装配见证: 非罩形 ops 装配后罩形格全空气(体素�
      契约, 塔体几何归 dims spinner 消费)。两遍装配各起独立世界: ①摘罩层装配
      =零冲突证据(与定稿 §9 回退零耦合同源, 机械自证脚本⑤同构); ②全量装配
      =罩形格逐格显影罩形键(落位显影)。 */
-  const FILES = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js',
+  const FILES = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js',
     'js/prefab-kit.js', 'js/town-map-core.js', 'js/town-assembly-core.js'];
   const makeRun = () => {
     const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});

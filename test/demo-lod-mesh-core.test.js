@@ -33,7 +33,7 @@ const H = 48; /* WORLD_H 探针真值 */
 
 function loadCore() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'voxel.js', 'texture-atlas.js',
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'texture-atlas.js',
     'demo-lod-registry.js', 'demo-lod-mesh-core.js']) {
     const p = path.join(__dirname, '..', 'js', f);
     if (!fs.existsSync(p)) continue; /* 红相纪律: 缺实现不炸装具, 断言自身红 */
@@ -207,7 +207,7 @@ test('树冠图集源: 冠面走图集通道, uv 整格铺满格 9(叶), 不跨�
   /* 与全细节同格号: 全细节叶面也落格 9 — 用 mesh-core 真身对照
      (同源 = 同一格只是铺在 N×N 格大的面上 — §3.3 规则 2) */
   const fullCtx = vm.createContext({console}); /* runInContext 须 contextified */
-  for (const f of ['config.js', 'voxel.js', 'texture-atlas.js', 'mesh-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'texture-atlas.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'),
         fullCtx, {filename: f});
   }

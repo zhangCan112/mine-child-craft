@@ -53,7 +53,7 @@ const ROOT = path.join(__dirname, '..', '..');
    补 showroom-core（index.html 相对位；装载期零消费）。〔W1c-06b〕dims 之后
    showroom 之前补 town-npc-anchor-core（index.html 相对位同序；NPC 锚平移
    断言需双域读表；装载期零消费零建场影响，160² 域符号面纯增）。 */
-const FILES = ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
   'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js', 'js/save-migration-core.js',

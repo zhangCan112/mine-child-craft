@@ -31,7 +31,7 @@ const eng = vm.createContext({
   groundTop: () => 24,
   location: {search: '?wtSize=160', protocol: 'file:'},
 });
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
   'js/craft-core.js', 'js/cascade-core.js', 'js/adventure-spawn-core.js', 'js/adventure-core.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});

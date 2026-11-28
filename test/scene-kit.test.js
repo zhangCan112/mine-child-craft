@@ -161,7 +161,7 @@ test('确定性: 同参同值, 整格阶梯化, salt 换地形', () => {
 function loadKitWorld() {/* 家族成员写读体素模型, 照 maps-core 测试的 vm 惯例
     装真引擎件; worldCells 经上下文活引用读快照 */
   const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js']) {
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), eng, {filename: f});
   }
   const api = vm.runInContext(

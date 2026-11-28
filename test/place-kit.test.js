@@ -24,7 +24,7 @@ const ModeKit = require('../js/mode-kit.js'); /* T-C10b 气泡 DOM 形态断言:
 const ROOT = path.join(__dirname, '..');
 
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}});
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js', 'js/cascade-core.js',
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/voxel.js', 'js/cascade-core.js',
   'js/scene-kit.js', 'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js',
   'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});

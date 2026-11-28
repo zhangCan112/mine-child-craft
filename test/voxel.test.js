@@ -13,7 +13,7 @@ const {GLIDE_SINK, assertSinkMirror, sinkFrames} =
 
 function loadVoxel() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'voxel.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   /* input.js 的占位(仅 physics 在调用期读取); var → context 全局属性, 严格模式下自由变量可解析 */

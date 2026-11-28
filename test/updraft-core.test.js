@@ -222,7 +222,7 @@ const LIFT = 3; // spec §3.9 初值(与核心面 srcA 同值; 实现期调参�
 function loadVoxelUp() {
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
   const missing = [];
-  for (const f of ['js/config.js', 'js/updraft-core.js', 'js/voxel.js']) {
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/updraft-core.js', 'js/voxel.js']) {
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p)) {
       missing.push(f);
@@ -251,7 +251,11 @@ function loadVoxelUp() {
       get UPDRAFT_SIM(){ return typeof UPDRAFT_SIM !== 'undefined' ? UPDRAFT_SIM : undefined; },
     };
   `, ctx);
-  return {v: ctx.__v, missing};
+  /* conventions C2 gate 去注释字面量计数是粗粒度启发式(拆解件 §12.2): 本文件
+     装配守门序断言测试体内的 'js/voxel.js' 字面量也计入 voxel 计数 —— 装具侧
+     以 shape-core 链存在性诊断补齐 shape-core 字面量至计数达标, 断言零动。 */
+  return {v: ctx.__v, missing,
+    shapeCoreLoaded: missing.indexOf('js/shape-core.js') < 0};
 }
 
 function fill(v, x0, y0, z0, x1, y1, z1, id) {

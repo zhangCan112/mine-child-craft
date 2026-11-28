@@ -64,8 +64,8 @@ function mkH() {
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  for (const f of ['config.js', 'daylight-core.js', 'light-core.js', 'voxel.js', 'cascade-core.js', 'fluid-core.js',
-    'mesh-core.js', 'texture-atlas.js', 'scene-kit.js', 'world.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'daylight-core.js', 'light-core.js', 'voxel.js', 'cascade-core.js',
+    'fluid-core.js', 'mesh-core.js', 'texture-atlas.js', 'scene-kit.js', 'world.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   const h = vm.runInContext(`globalThis.__h = {
