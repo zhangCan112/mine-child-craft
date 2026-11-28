@@ -544,22 +544,27 @@ test('C6-4 檐下起跳(P-S7): 盒底在格底 y=14 跳顶恰 12.2(守); 上半�
   }
 });
 
-test('C6-5 水平贴齐到盒面(红): 楼梯低级半幅起步 x=12.1 朝高级走, 停在盒面-半宽 x=12.2(容差 1e-9)脚高保持 11.5(C4 态贴齐式拉回 11.7)', () => {
+test('C6-5 水平贴齐到盒面(精钉, 守语义): 地面脚高东行入栅栏, 停在栅栏盒东面-半宽 x=13.3(容差 1e-9)——贴齐取盒面字面值直用不经 hitX.nx 反算', () => {
+  /* 红方裁决注(C5 后): 原场景「低级半幅踩向高级半幅被挡 12.2」与 C5 步高
+     语义互斥(§3.2 窗口: 高级顶 12.0 ∈ (11.5,12.1] 即步上事件, 探针 C 台
+     steps=2 证), 半格面随步高接管而消; 非可步水平阻挡面仅剩栅栏(顶 12.75
+     > 窗), 其盒东面 13 为整格面——floor 式与盒面式同值, 故本片转精钉守。 */
   const v = loadVoxel();
-  v.setBlockRaw(12, 11, 20, 90);
-  v.setBlockRaw(12, 11, 21, 90);
-  v.pos.set(12.1, 11.5, 20.5);
+  I1H.baseGround(v); /* §12.0 标准地板: 无地板人坠过栅栏盒底后 XZ 穿行(裁决同 C6-3/C6-4) */
+  v.setBlockRaw(12, 11, 20, 97);
+  v.setBlockRaw(12, 11, 21, 97);
+  v.pos.set(14.0, 11, 20.5);
   v.vel.set(0, 0, 0);
   v.onGround = true;
-  v.yaw = -Math.PI / 2;
+  v.yaw = Math.PI / 2;
   v.PLAYER.autoJump = false;
   for (let i = 0; i < 60; i++) {
     v.keys['KeyW'] = true;
     v.physics(1 / 60);
   }
   v.keys['KeyW'] = false;
-  assert.ok(Math.abs(v.pos.x - 12.2) <= 1e-9, '应停在盒面-半宽 12.2, 实测 ' + v.pos.x);
-  assert.ok(Math.abs(v.pos.y - 11.5) <= 1e-9, '脚高保持 11.5, 实测 ' + v.pos.y);
+  assert.ok(Math.abs(v.pos.x - 13.3) <= 1e-9, '应停在栅栏盒东面-半宽 13.3, 实测 ' + v.pos.x);
+  assert.ok(Math.abs(v.pos.y - 11) <= 1e-9, '脚高保持 11, 实测 ' + v.pos.y);
 });
 
 test('C6-6 踏石翻越全表走+首帧跳(S5c; 帧长 60 与 0.05): 十档全过且先落栏顶帧脚高恰 12.75(C4 态落成 13.0), 挤压弹起帧 0', () => {
@@ -822,8 +827,8 @@ test('C5-6 触屏汇总(S10, 红四守四; 自动跳开; 帧长 60 与 0.05): �
       if (r.jumpFrames !== wantJump) {
         bad.push(name + '/' + k + ' 跳 ' + r.jumpFrames + '(want ' + wantJump + ')');
       }
-      if (name === '八' && !(r.end[0] < 13.3)) {
-        bad.push(name + '/' + k + ' 未停栏前 ' + r.end[0].toFixed(2));
+      if (name === '八' && Math.abs(r.end[0] - 13.3) > 1e-9) {
+        bad.push(name + '/' + k + ' 未停栅栏面 13.3, 实测 ' + r.end[0].toFixed(3));
       }
     }
   }

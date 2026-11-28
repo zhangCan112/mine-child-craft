@@ -55,12 +55,12 @@ test('DEMO_CELL_UNIT 完备: keys(PLAYER) 恰等于 player ∪ unscaled, keys(CA
   const classified = [...player, ...unscaled];
   assert.strictEqual(classified.length, new Set(classified).size, 'player 与 unscaled 无交叠');
   assert.deepStrictEqual([...playerKeys].sort(), [...classified].sort(),
-      'keys(PLAYER) 恰等于 player ∪ unscaled(14 数值字段 + 2 不带单位字段); ' +
+      'keys(PLAYER) 恰等于 player ∪ unscaled(15 数值字段 + 2 不带单位字段); ' +
       'PLAYER 新增字段时此断言必红 — 把新字段登记进 DEMO_CELL_UNIT, 不是改断言(trap #25)');
   assert.deepStrictEqual(Object.keys(v.CAM).sort(), [...cam].sort(),
       'keys(CAM) 恰等于 cam 六字段');
-  /* 数值字段类别数(方案 §2.3 形状): player 14 + unscaled 2 + cam 6 */
-  assert.strictEqual(player.length, 14, 'player 分类恰 14 个数值字段(同乘 K)');
+  /* 数值字段类别数(方案 §2.3 形状 + C5 步高登记): player 15 + unscaled 2 + cam 6 */
+  assert.strictEqual(player.length, 15, 'player 分类恰 15 个数值字段(同乘 K; stepHeight 为第 15 个)');
   assert.strictEqual(unscaled.length, 2, 'unscaled 恰 heldItem/autoJump 两个字段');
   assert.strictEqual(cam.length, 6, 'cam 分类恰 6 个长度字段');
 });
