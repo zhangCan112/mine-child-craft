@@ -348,6 +348,260 @@ test('C4-8 窗台挡人与连排钻不过(S4/S5e, 守): 上半砖列关自动跳
   }
 });
 
+/* ============ T-W6a C6: 细件贴面(落地取盒顶 · 顶头取盒底 · 贴齐取盒面) ============
+   拆解件 §12.2 C6 红相 7 片: S6 七落点(红三守四) · 站下半砖静立(红) ·
+   走下砖沿(红) · 檐下起跳(红二守三) · 水平贴齐盒面(红) · 踏石翻越栏顶
+   恰 12.75(红) · 从高级走下(钉)。红因=C4 态落地/贴齐式仍按整格:
+   半砖上悬空半格、栅栏顶落 13.0、贴齐后退半格——本卡绿相=三处取盒面
+   (落地取最高盒顶/顶头取最低盒底/XZ 贴齐取盒面, 都向下多查一行越格件)。 */
+
+/* C6 通用帧驱(局部): 置起步 → 逐帧 physics → 每帧喂 onFrame(帧序, 帧首vy,
+   帧末态) → 返回汇总。计数口径同 §12.0(自动跳帧/步高帧/挤压帧/离地段) */
+function c6run(v, build, start, yaw, input, frames, dt, onFrame) {
+  v.world.clear();
+  I1H.baseGround(v);
+  build(v);
+  v.pos.set(start[0], start[1], start[2]);
+  v.vel.set(0, 0, 0);
+  v.onGround = start[1] === 11 || start[1] === 12; /* 站立起步(地面/踏石顶) */
+  v.yaw = yaw;
+  for (const k of Object.keys(v.keys)) delete v.keys[k];
+  let jumpFrames = 0;
+  let stepFrames = 0;
+  let squeezeFrames = 0;
+  let airSegs = 0;
+  let prevAir = false;
+  for (let i = 0; i < frames; i++) {
+    v.keys['KeyW'] = input.indexOf('walk') === 0;
+    v.keys['Space'] = input.indexOf('jump') >= 0 ? i === 0 : false;
+    v.worldEvents.land = false;
+    v.worldEvents.landFall = 0;
+    const vy0 = v.vel.y;
+    const y0 = v.pos.y;
+    const pressJump = v.keys['Space'];
+    v.physics(dt);
+    if (onFrame) onFrame(i, vy0, y0);
+    if (!pressJump && Math.abs(vy0) <= 0.01 && v.vel.y === v.PLAYER.jump) jumpFrames++;
+    if (v.onGround && v.pos.y - y0 >= 0.25 &&
+        Math.abs(vy0) <= 0.01 && Math.abs(v.vel.y) <= 0.01) stepFrames++;
+    if (vy0 < 0 && v.vel.y === 0 && v.pos.y - y0 > 0.1) squeezeFrames++;
+    const air = !v.onGround;
+    if (air && !prevAir) airSegs++;
+    prevAir = air;
+  }
+  return {jumpFrames, stepFrames, squeezeFrames, airSegs};
+}
+
+test('C6-1 从高处落到细件上(S6): 七落点终脚高——下半砖 11.5/楼梯低级 11.5/栅栏顶 12.75(红三), 上半砖 12/楼梯高级 12/跨两级 12/叠整块 12(守四)', () => {
+  const cases = [
+    /* [件 id, 落点中心 x, 期望终脚高, 红/守] */
+    [83, 12.5, 11.5, '红'],
+    [89, 12.1, 11.5, '红'],
+    [97, 12.5, 12.75, '红'],
+    [84, 12.5, 12, '守'],
+    [89, 12.7, 12, '守'],
+    [89, 12.3, 12, '守'],
+    [85, 12.5, 12, '守'],
+  ];
+  const bad = [];
+  for (const [id, lx, want, tag] of cases) {
+    const v = loadVoxel();
+    v.setBlockRaw(12, 11, 20, id);
+    if (id === 89 || id === 97) v.setBlockRaw(12, 11, 21, id);
+    v.pos.set(lx, 15, 20.5);
+    v.vel.set(0, 0, 0);
+    v.onGround = false;
+    v.yaw = 0;
+    v.PLAYER.autoJump = false;
+    for (let i = 0; i < 120; i++) v.physics(1 / 60);
+    if (Math.abs(v.pos.y - want) > 1e-9) {
+      bad.push(tag + ' id=' + id + '@x' + lx + ' 终脚高 ' + v.pos.y + '(want ' + want + ')');
+    }
+    if (!v.onGround) bad.push('id=' + id + '@x' + lx + ' 终态未贴地');
+    if (v.collides(v.pos.x, v.pos.y, v.pos.z)) bad.push('id=' + id + '@x' + lx + ' 终态嵌盒');
+  }
+  assert.deepStrictEqual(bad, [], 'S6 落点违例(绿相应恰空): ' + bad.join('; '));
+});
+
+test('C6-2 站下半砖静立(红): 起步 (12.5, 11.5, 20.5) 60 帧每帧脚高恒 11.5 且贴地(不被落地式弹到 12)', () => {
+  const v = loadVoxel();
+  v.setBlockRaw(12, 11, 20, 83);
+  v.setBlockRaw(12, 11, 21, 83);
+  v.pos.set(12.5, 11.5, 20.5);
+  v.vel.set(0, 0, 0);
+  v.onGround = true;
+  v.yaw = 0;
+  v.PLAYER.autoJump = false;
+  let drift = -1;
+  for (let i = 0; i < 60; i++) {
+    v.physics(1 / 60);
+    if (Math.abs(v.pos.y - 11.5) > 1e-9) {
+      drift = i;
+      break;
+    }
+  }
+  assert.strictEqual(drift, -1, '首 drift 帧=' + drift + ' 脚高 ' + v.pos.y +
+      '(C4 态首帧被弹到 12.0; 绿相应全程恒 11.5)');
+  assert.strictEqual(v.onGround, true, '静立全程贴地');
+});
+
+test('C6-3 走下砖沿(S1t, 红): 站下半砖 x=12..14 向东走, 一段自由落体 0.5 格落回 11.0, 落差读数恰 0.500, 自动跳帧 0', () => {
+  const v = loadVoxel();
+  const r = c6run(v, (vv) => {
+    for (const x of [12, 13, 14]) {
+      vv.setBlockRaw(x, 11, 20, 83);
+      vv.setBlockRaw(x, 11, 21, 83);
+    }
+  }, [12.5, 11.5, 20.5], -Math.PI / 2, 'walk', 60, 1 / 60, null);
+  assert.strictEqual(v.pos.y, 11, '终脚高 11.0(走下自然落 0.5), 实测 ' + v.pos.y);
+  assert.strictEqual(r.airSegs, 1, '离地段数 1(无下坡吸附), 实测 ' + r.airSegs);
+  assert.strictEqual(r.jumpFrames, 0, '自动跳帧 0');
+  /* 重跑专捕 land 事件读数 */
+  const v2 = loadVoxel();
+  for (const x of [12, 13, 14]) {
+    v2.setBlockRaw(x, 11, 20, 83);
+    v2.setBlockRaw(x, 11, 21, 83);
+  }
+  v2.pos.set(12.5, 11.5, 20.5);
+  v2.vel.set(0, 0, 0);
+  v2.onGround = true;
+  v2.yaw = -Math.PI / 2;
+  v2.PLAYER.autoJump = false;
+  const falls = [];
+  for (let i = 0; i < 60; i++) {
+    v2.keys['KeyW'] = true;
+    v2.worldEvents.land = false;
+    v2.worldEvents.landFall = 0;
+    v2.physics(1 / 60);
+    if (v2.worldEvents.land) falls.push(v2.worldEvents.landFall);
+  }
+  assert.deepStrictEqual(falls, [0.5], '落地事件恰一次且落差读数 0.500, 实测 ' +
+      JSON.stringify(falls));
+});
+
+test('C6-4 檐下起跳(P-S7): 盒底在格底 y=14 跳顶恰 12.2(守); 上半砖 y=14 与无顶逐帧全等(红); 上半砖 y=13 顶恰 11.7(红); 檐下走过离地 0 帧(守)', () => {
+  const jumpCurve = (id, ly) => {
+    const v = loadVoxel();
+    if (id !== null) v.setBlockRaw(13, ly, 20, id);
+    if (id === 89 || id === 97) v.setBlockRaw(13, ly, 21, id);
+    v.pos.set(13.5, 11, 20.5);
+    v.vel.set(0, 0, 0);
+    v.onGround = true;
+    v.yaw = 0;
+    v.PLAYER.autoJump = false;
+    const ys = [];
+    for (let i = 0; i < 90; i++) {
+      v.keys['Space'] = i === 0;
+      v.physics(1 / 60);
+      ys.push(v.pos.y);
+    }
+    return ys;
+  };
+  /* 守: 盒底在格底(下半砖/整块 y=14)→ 顶头在 14-1.8=12.2 */
+  for (const [label, id] of [['下半砖', 83], ['整块', 3]]) {
+    const ys = jumpCurve(id, 14);
+    const maxY = Math.max(...ys);
+    assert.ok(Math.abs(maxY - 12.2) < 1e-9, label + ' y=14 跳顶恰 12.2, 实测 ' + maxY);
+  }
+  /* 红: 上半砖 y=14 盒底 14.5 碰不到头 → 与无顶对照逐帧全等(C4 态按格底 14 早碰头停在 12.2) */
+  const free = jumpCurve(null, 14);
+  const paneTop = jumpCurve(84, 14);
+  assert.deepStrictEqual(paneTop, free,
+      '上半砖 y=14 应与无顶对照逐帧全等(正常跳顶点碰不到盒底 14.5)');
+  /* 红: 上半砖 y=13 盒底 13.5 → 最高脚高=13.5-1.8=11.7(C4 态停在 11.2) */
+  const low = jumpCurve(84, 13);
+  const maxY13 = Math.max(...low);
+  assert.ok(Math.abs(maxY13 - 11.7) < 1e-9, '上半砖 y=13 跳顶恰 11.7, 实测 ' + maxY13);
+  /* 守: 檐下走过(y=14 三种件; y=13 上半砖)离地 0 帧、单帧 |Δy|=0 */
+  const walkUnder = (id, ly) => {
+    const v = loadVoxel();
+    v.setBlockRaw(13, ly, 20, id);
+    v.pos.set(10, 11, 20.5);
+    v.vel.set(0, 0, 0);
+    v.onGround = true;
+    v.yaw = -Math.PI / 2;
+    v.PLAYER.autoJump = false;
+    let air = 0;
+    let bigDy = 0;
+    for (let i = 0; i < 90; i++) {
+      const y0 = v.pos.y;
+      v.keys['KeyW'] = true;
+      v.physics(1 / 60);
+      if (!v.onGround) air++;
+      if (Math.abs(v.pos.y - y0) > 0) bigDy++;
+    }
+    v.keys['KeyW'] = false;
+    return {air, bigDy};
+  };
+  for (const [id, ly] of [[83, 14], [3, 14], [84, 14], [84, 13]]) {
+    const w = walkUnder(id, ly);
+    assert.strictEqual(w.air, 0, '檐下走过 id=' + id + ' y=' + ly + ' 离地 0 帧, 实测 ' + w.air);
+    assert.strictEqual(w.bigDy, 0, '檐下走过 id=' + id + ' y=' + ly + ' 单帧 |Δy| 全 0');
+  }
+});
+
+test('C6-5 水平贴齐到盒面(红): 楼梯低级半幅起步 x=12.1 朝高级走, 停在盒面-半宽 x=12.2(容差 1e-9)脚高保持 11.5(C4 态贴齐式拉回 11.7)', () => {
+  const v = loadVoxel();
+  v.setBlockRaw(12, 11, 20, 89);
+  v.setBlockRaw(12, 11, 21, 89);
+  v.pos.set(12.1, 11.5, 20.5);
+  v.vel.set(0, 0, 0);
+  v.onGround = true;
+  v.yaw = -Math.PI / 2;
+  v.PLAYER.autoJump = false;
+  for (let i = 0; i < 60; i++) {
+    v.keys['KeyW'] = true;
+    v.physics(1 / 60);
+  }
+  v.keys['KeyW'] = false;
+  assert.ok(Math.abs(v.pos.x - 12.2) <= 1e-9, '应停在盒面-半宽 12.2, 实测 ' + v.pos.x);
+  assert.ok(Math.abs(v.pos.y - 11.5) <= 1e-9, '脚高保持 11.5, 实测 ' + v.pos.y);
+});
+
+test('C6-6 踏石翻越全表走+首帧跳(S5c; 帧长 60 与 0.05): 十档全过且先落栏顶帧脚高恰 12.75(C4 态落成 13.0), 挤压弹起帧 0', () => {
+  const stoneFence = (vv) => {
+    vv.setBlockRaw(13, 11, 20, 3);
+    vv.setBlockRaw(13, 11, 21, 3);
+    vv.setBlockRaw(12, 11, 20, 97);
+    vv.setBlockRaw(12, 11, 21, 97);
+  };
+  const bad = [];
+  for (const dt of [1 / 60, 0.05]) {
+    for (let i = 0; i < 10; i++) {
+      const sx = Math.round((13.3 + i * 0.1) * 10) / 10;
+      const v = loadVoxel();
+      const r = c6run(v, stoneFence, [sx, 12, 20.5], Math.PI / 2, 'walkjump',
+          Math.round(2.5 / dt), dt, (ii, vy0, y0) => {
+            /* 栏顶落点帧: 贴地且脚高在 (12.5, 13] 区间必须恰 12.75 */
+            if (v.onGround && v.pos.y > 12.5 && v.pos.y <= 13 &&
+                Math.abs(v.pos.y - 12.75) > 1e-9) {
+              bad.push('sx=' + sx + ' dt=' + dt + ' 栏顶落点脚高 ' + v.pos.y);
+            }
+          });
+      if (!(v.pos.x < 11.7)) {
+        bad.push('sx=' + sx + ' dt=' + dt + ' 未进栏内 x=' + v.pos.x.toFixed(2));
+      }
+      if (r.squeezeFrames !== 0) {
+        bad.push('sx=' + sx + ' dt=' + dt + ' 挤压帧 ' + r.squeezeFrames);
+      }
+    }
+  }
+  assert.deepStrictEqual(bad, [], '踏石翻越违例(绿相应恰空): ' + bad.join('; '));
+});
+
+test('C6-7 从高级走下(S2d, 钉): 自 (16, 12) 向西走 2s 终脚高 11, 下落段数 1, 自动跳/步高帧 0, 脚高 11.5 贴地 0 帧(沿边缘直落 1.0 格)', () => {
+  const v = loadVoxel();
+  const r = c6run(v, (vv) => {
+    vv.setBlockRaw(12, 11, 20, 89);
+    vv.setBlockRaw(12, 11, 21, 89);
+    I1H.fill(vv, 13, 11, 20, 18, 11, 21, 3);
+  }, [16, 12, 20.5], Math.PI / 2, 'walk', 120, 1 / 60, null);
+  assert.strictEqual(v.pos.y, 11, '终脚高 11(沿边缘直落 1.0 格)');
+  assert.strictEqual(r.airSegs, 1, '下落段数 1, 实测 ' + r.airSegs);
+  assert.strictEqual(r.jumpFrames, 0, '自动跳帧 0');
+  assert.strictEqual(r.stepFrames, 0, '步高帧 0');
+});
+
 /* ============ 方块存取 ============ */
 
 test('方块存取: 写读回程, 越界与未设置返回 0', () => {
