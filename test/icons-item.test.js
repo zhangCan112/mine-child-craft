@@ -370,7 +370,8 @@ test('篝火定稿(T-C7): 密度=106 实像素(glider 同档 §3.6-4)+九色字�
 
 /* ============ 格内细件临时图标键(T-W6a C12 红相 2) ============ */
 
-test('格内细件五临时键(T-W6a C12): ITEM_PIX 应有 slab_planks/slab_cobble/stairs_planks/stairs_cobble/fence_planks(键集全等由既有防错网守)', () => {
+test('格内细件五临时键(T-W6a C12): ITEM_PIX 应有 slab_planks/slab_cobble/' +
+    'stairs_planks/stairs_cobble/fence_planks(键集全等由既有防错网守)', () => {
   const {h} = loadIcons();
   const FIVE = ['slab_planks', 'slab_cobble', 'stairs_planks', 'stairs_cobble', 'fence_planks'];
   for (const id of FIVE) {

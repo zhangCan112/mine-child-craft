@@ -152,6 +152,17 @@ const ITEMS = {
   pumpkin: {name: '南瓜', icon: '🟠', block: 76}, // 野生长点采集(mob-crafting T2 跨日回填); 剪刀雕刻成召唤头
   carved_pumpkin: {name: '雕刻南瓜', icon: '🎃', block: 77}, // T 形最后一块=召唤触发(iron-golem-research §1.1)
 
+  /* —— 格内细件五物品(T-W6a C12 最小注册, 物品化全量归 T-W6b): 只带 name/icon/block
+     三字段(行结构对齐 wool/bricks 既有 block 类先例, 无 tool/food/fuel 多余字段);
+     block=基准 id(D1「结构即 id」): 半砖指下半砖 id、楼梯指朝北 id(四向/上半砖
+     共用同一物品, 放置解析归 C9)、栅栏指本体 id; 挖掘掉落由 BLOCKS.drop 引用
+     (config.js 格内细件 15 行 83~97, 三表互查防错网守) —— */
+  slab_planks: {name: '木板半砖', icon: '🟫', block: 83}, // B_SLAB_PLANKS(83); 叠整块掉 2(雪块×4 先例)
+  slab_cobble: {name: '圆石半砖', icon: '🪨', block: 86}, // B_SLAB_COBBLE(86)
+  stairs_planks: {name: '木板楼梯', icon: '🪜', block: 89}, // B_STAIRS_PLANKS_N(89, 朝北基准)
+  stairs_cobble: {name: '圆石楼梯', icon: '🪨', block: 93}, // B_STAIRS_COBBLE_N(93, 朝北基准)
+  fence_planks: {name: '木板栅栏', icon: '🚧', block: 97}, // B_FENCE_PLANKS(97)
+
   /* —— 二期占位(§3.2 配方书全表引用 bow_item, 一期卡片不点亮) —— */
   bow_item: {name: '弓', icon: '🏹'},
 
