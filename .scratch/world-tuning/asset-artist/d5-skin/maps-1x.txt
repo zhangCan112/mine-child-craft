@@ -63,7 +63,7 @@ SSSSSSSS
 SSSSSSSS
 SSSSSSSS
 
-== 1x root.front  (12 行 x 8 列)  —— 附录 A「身正面」原样 · uv[16,16] front=[20,20,8,12]
+== 1x root.front  (12 行 x 8 列)  —— 附录 A「身正面」原样 · uv[16,16] · 消费落位: front=[20,20,8,12]
 TtSSSStT
 TTTTTtQT
 TTTTTttT
@@ -77,7 +77,7 @@ TTTTTTTT
 TTTTTTTT
 yyyyyyyy
 
-== 1x root.back  (12 行 x 8 列)  —— 附录 A「身背面」原样 · back=[32,20,8,12]
+== 1x root.back  (12 行 x 8 列)  —— 附录 A「身背面」原样 · 消费落位: back=[32,20,8,12]
 RRRRRRRR
 RTTTTTTR
 RTTTTTTR
@@ -91,7 +91,7 @@ TTTTTTTT
 TTTTTTTT
 yyyyyyyy
 
-== 1x root.left  (12 行 x 4 列)  —— 附录 A「身侧面」原样 · left=[16,20,4,12]（paint 左右两 facing 共用同份）
+== 1x root.left  (12 行 x 4 列)  —— 附录 A「身侧面」原样（paint 左右两 facing 共用同份） · 消费落位: left=[16,20,4,12] right=[28,20,4,12]
 TTTT
 TTTT
 TTTT
@@ -105,7 +105,7 @@ TTTT
 TTTT
 yyyy
 
-== 1x root.right  (12 行 x 4 列)  —— 附录 A「身侧面」原样(与 left 同份不镜像) · right=[28,20,4,12]
+== 1x root.right  (12 行 x 4 列)  —— 附录 A「身侧面」原样（与 left 同份不镜像） · 消费落位: left=[16,20,4,12] right=[28,20,4,12]
 TTTT
 TTTT
 TTTT
@@ -119,13 +119,13 @@ TTTT
 TTTT
 yyyy
 
-== 1x root.top  (4 行 x 8 列)  —— 补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · top=[20,16,8,4]
+== 1x root.top  (4 行 x 8 列)  —— 补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · 消费落位: top=[20,16,8,4]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
 
-== 1x root.bottom  (4 行 x 8 列)  —— 补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · bottom=[28,16,8,4]
+== 1x root.bottom  (4 行 x 8 列)  —— 补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · 消费落位: bottom=[28,16,8,4]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
@@ -267,7 +267,7 @@ SSSS
 SSSS
 SSSS
 
-== 1x legR.front  (12 行 x 4 列)  —— 附录 A「腿前面」原样: 缝线/磨白靠外侧 · rect=[20,52,4,12]
+== 1x legR.front  (12 行 x 4 列)  —— 附录 A「腿前面」原样: 缝线/磨白靠外侧 · 消费落位: front=[20,52,4,12]
 PPPd
 PPPd
 PqPd
@@ -281,7 +281,7 @@ EEEe
 mEEe
 mmmm
 
-== 1x legR.back  (12 行 x 4 列)  —— 附录 A「腿后面」原样: rect=[28,52,4,12]
+== 1x legR.back  (12 行 x 4 列)  —— 附录 A「腿后面」原样:  · 消费落位: back=[28,52,4,12]
 PPPd
 PPPd
 PPPd
@@ -295,7 +295,7 @@ EEEe
 EEEe
 mmmm
 
-== 1x legR.left  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 侧袋靠外侧 · rect=[16,52,4,12]
+== 1x legR.left  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 侧袋靠外侧 · 消费落位(侧面一面·O-2): left=[16,52,4,12] right=[24,52,4,12]（本份两 facing 共用）
 PPPd
 PPPd
 PPPd
@@ -309,7 +309,7 @@ mEEe
 EEEe
 mmmm
 
-== 1x legR.right  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 与 left 同份 · rect=[24,52,4,12]
+== 1x legR.right  (12 行 x 4 列)  —— 附录 A「腿侧面」原样: 与 left 同份 · 消费落位(侧面一面·O-2): left=[16,52,4,12] right=[24,52,4,12]（本份两 facing 共用）
 PPPd
 PPPd
 PPPd
@@ -323,19 +323,19 @@ mEEe
 EEEe
 mmmm
 
-== 1x legR.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · rect=[20,48,4,4]
+== 1x legR.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · 消费落位: top=[20,48,4,4]
 PPPP
 PPPP
 PPPP
 PPPP
 
-== 1x legR.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · rect=[24,48,4,4]
+== 1x legR.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · 消费落位: bottom=[24,48,4,4]
 eeee
 eeee
 eeee
 eeee
 
-== 1x legL.front  (12 行 x 4 列)  —— 补缺(镜像): 缝线/磨白靠外侧 · rect=[4,20,4,12]
+== 1x legL.front  (12 行 x 4 列)  —— 补缺(镜像): 缝线/磨白靠外侧 · 消费落位: front=[4,20,4,12]
 dPPP
 dPPP
 dPqP
@@ -349,7 +349,7 @@ eEEE
 eEEm
 mmmm
 
-== 1x legL.back  (12 行 x 4 列)  —— 补缺(镜像): rect=[12,20,4,12]
+== 1x legL.back  (12 行 x 4 列)  —— 补缺(镜像):  · 消费落位: back=[12,20,4,12]
 dPPP
 dPPP
 dPPP
@@ -363,7 +363,7 @@ eEEE
 eEEE
 mmmm
 
-== 1x legL.left  (12 行 x 4 列)  —— 补缺(镜像): 侧袋靠外侧 · rect=[0,20,4,12]
+== 1x legL.left  (12 行 x 4 列)  —— 补缺(镜像): 侧袋靠外侧 · 消费落位(侧面一面·O-2): left=[0,20,4,12] right=[8,20,4,12]（本份两 facing 共用）
 dPPP
 dPPP
 dPPP
@@ -377,7 +377,7 @@ eEEm
 eEEE
 mmmm
 
-== 1x legL.right  (12 行 x 4 列)  —— 补缺(镜像): 与 left 同份 · rect=[8,20,4,12]
+== 1x legL.right  (12 行 x 4 列)  —— 补缺(镜像): 与 left 同份 · 消费落位(侧面一面·O-2): left=[0,20,4,12] right=[8,20,4,12]（本份两 facing 共用）
 dPPP
 dPPP
 dPPP
@@ -391,13 +391,13 @@ eEEm
 eEEE
 mmmm
 
-== 1x legL.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · rect=[4,16,4,4]
+== 1x legL.top  (4 行 x 4 列)  —— 补缺: paint=裤噪底 · 消费落位: top=[4,16,4,4]
 PPPP
 PPPP
 PPPP
 PPPP
 
-== 1x legL.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · rect=[8,16,4,4]
+== 1x legL.bottom  (4 行 x 4 列)  —— 补缺: paint=鞋影实涂(fill e) · 消费落位: bottom=[8,16,4,4]
 eeee
 eeee
 eeee

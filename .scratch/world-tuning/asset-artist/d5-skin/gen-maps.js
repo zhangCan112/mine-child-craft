@@ -228,7 +228,7 @@ const RT1 = faceRects(...BOXES[1].root.uv, ...BOXES[1].root.size);
 emit(files.f1, '1x root.front', S1.BODY_FRONT, '附录 A「身正面」原样 · uv[16,16] · 消费落位: front=' + JSON.stringify(RT1.front));
 emit(files.f1, '1x root.back', S1.BODY_BACK, '附录 A「身背面」原样 · 消费落位: back=' + JSON.stringify(RT1.back));
 emit(files.f1, '1x root.left', BODY_SIDE_1X, '附录 A「身侧面」原样（paint 左右两 facing 共用同份） · 消费落位: left=' + JSON.stringify(RT1.left) + ' right=' + JSON.stringify(RT1.right));
-emit(files.f1, '1x root.right', BODY_SIDE_1X, '附录 A「身侧面」原样（与 left 同份不镜像） · 消费落位同 left 段');
+emit(files.f1, '1x root.right', BODY_SIDE_1X, '附录 A「身侧面」原样（与 left 同份不镜像） · 消费落位: left=' + JSON.stringify(RT1.left) + ' right=' + JSON.stringify(RT1.right));
 emit(files.f1, '1x root.top', rep(4, 'T'.repeat(8)), '补缺: paint=卫衣噪底; rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行: 8 行 → 4 行) · 消费落位: top=' + JSON.stringify(RT1.top));
 emit(files.f1, '1x root.bottom', rep(4, 'P'.repeat(8)), '补缺: paint=裤噪底 ×0.85 压暗(现状口径); rect 宽 8 × 高 4 = 8×4 纹素(v1.0.1 同步轮裁行) · 消费落位: bottom=' + JSON.stringify(RT1.bottom));
 for (const arm of ['armR', 'armL']) {
@@ -244,7 +244,11 @@ for (const leg of ['legR', 'legL']) {
   const LF = flip ? mir(S1.LEG_F) : S1.LEG_F;
   const LB = flip ? mir(S1.LEG_B) : S1.LEG_B;
   const LS = flip ? mir(S1.LEG_S) : S1.LEG_S;
-  const rl = faceRects(...BOXES[1][leg].uv, ...BOXES[1][leg].size);
+  /* 消费落位交叉(T-W10 b51c177 权威·解剖学腿名): 素材 legX 段 ↔ kit leg(反X) 区——
+     kit legR←素材 legL(镜像份)、kit legL←素材 legR(原样份, 装具 regionOf 同映射);
+     v1.0.2 曾按素材自身贴图位取值(不交叉), 被工程线 player-density 装具证伪, 本轮修正 */
+  const uvX = leg === 'legR' ? BOXES[1].legL.uv : BOXES[1].legR.uv;
+  const rl = faceRects(...uvX, ...BOXES[1][leg].size);
   const landSide = ' · 消费落位(侧面一面·O-2): left=' + JSON.stringify(rl.left) + ' right=' + JSON.stringify(rl.right) + '（本份两 facing 共用）';
   emit(files.f1, '1x ' + leg + '.front', LF, (flip ? '补缺(镜像): ' : '附录 A「腿前面」原样: ') + '缝线/磨白靠外侧 · 消费落位: front=' + JSON.stringify(rl.front));
   emit(files.f1, '1x ' + leg + '.back', LB, (flip ? '补缺(镜像): ' : '附录 A「腿后面」原样: ') + ' · 消费落位: back=' + JSON.stringify(rl.back));
@@ -294,7 +298,7 @@ const RT2 = faceRects(...BOXES[2].root.uv, ...BOXES[2].root.size);
 emit(files.f2, '2x root.front', S2.BODY_FRONT2, '附录 B「身正面」原样(整面 24 行) · 消费落位: front=' + JSON.stringify(RT2.front));
 emit(files.f2, '2x root.back', S2.BODY_BACK2, '附录 B「身背面」原样(整面) · 消费落位: back=' + JSON.stringify(RT2.back));
 emit(files.f2, '2x root.left', x2(BODY_SIDE_1X), '补缺: 无半像素层(paint 身侧面无 st2); 整面 = 1x root.left 每格 2×2 · 消费落位: left=' + JSON.stringify(RT2.left) + ' right=' + JSON.stringify(RT2.right));
-emit(files.f2, '2x root.right', x2(BODY_SIDE_1X), '补缺: 同 left 不镜像 · 消费落位同 left 段');
+emit(files.f2, '2x root.right', x2(BODY_SIDE_1X), '补缺: 同 left 不镜像 · 消费落位: left=' + JSON.stringify(RT2.left) + ' right=' + JSON.stringify(RT2.right));
 emit(files.f2, '2x root.top', rep(8, 'T'.repeat(16)), '补缺: 噪底 · 消费落位: top=' + JSON.stringify(RT2.top));
 emit(files.f2, '2x root.bottom', rep(8, 'P'.repeat(16)), '补缺: 噪底 ×0.85(现状口径) · 消费落位: bottom=' + JSON.stringify(RT2.bottom));
 for (const arm of ['armR', 'armL']) {
@@ -310,7 +314,9 @@ for (const leg of ['legR', 'legL']) {
   const LF2 = flip ? mir(S2.LEG_F2) : S2.LEG_F2;
   const LB2 = flip ? mir(S2.LEG_B2) : S2.LEG_B2;
   const LS2 = flip ? mir(S2.LEG_S2) : S2.LEG_S2;
-  const rl = faceRects(...BOXES[2][leg].uv, ...BOXES[2][leg].size);
+  /* 消费落位交叉(T-W10 b51c177 权威·解剖学腿名, 同 1×——素材 legX 段 ↔ kit leg(反X) 区) */
+  const uvX = leg === 'legR' ? BOXES[2].legL.uv : BOXES[2].legR.uv;
+  const rl = faceRects(...uvX, ...BOXES[2][leg].size);
   const landSide = ' · 消费落位(侧面一面·O-2): left=' + JSON.stringify(rl.left) + ' right=' + JSON.stringify(rl.right) + '（本份两 facing 共用）';
   emit(files.f2, '2x ' + leg + '.front', LF2, (flip ? '补缺(镜像): ' : '附录 B「腿前面」原样: ') + '口袋明线斜 3 粒 + 膝部磨白(只腿前) · 消费落位: front=' + JSON.stringify(rl.front));
   emit(files.f2, '2x ' + leg + '.back', LB2, (flip ? '补缺(镜像): ' : '附录 B「腿后面」原样: ') + ' · 消费落位: back=' + JSON.stringify(rl.back));

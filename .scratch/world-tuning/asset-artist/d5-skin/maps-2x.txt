@@ -95,7 +95,7 @@ SSSSSSSSSSSSSSSS
 SSSSSSSSSSSSSSSS
 SSSSSSSSSSSSSSSS
 
-== 2x root.front  (24 行 x 16 列)  —— 附录 B「身正面」原样(整面 24 行) · front=[40,40,16,24]
+== 2x root.front  (24 行 x 16 列)  —— 附录 B「身正面」原样(整面 24 行) · 消费落位: front=[40,40,16,24]
 TttSSSSSSSSSSttT
 TTTTTTTTTTTtTTTT
 TTTTTTTTTTTtQQTT
@@ -121,7 +121,7 @@ tTTTTTTTTTTTTTTt
 tTTTTTTTTTTTTTTt
 tytytytytytytyty
 
-== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · back=[64,40,16,24]
+== 2x root.back  (24 行 x 16 列)  —— 附录 B「身背面」原样(整面) · 消费落位: back=[64,40,16,24]
 RRRRRRRRRRRRRRRR
 RrTTTTTTTTTTTTrR
 RrTTTTTTTTTTTTrR
@@ -147,7 +147,7 @@ TTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTT
 tytytytytytytyty
 
-== 2x root.left  (24 行 x 8 列)  —— 补缺: 无半像素层(paint 身侧面无 st2); 整面 = 1x root.left 每格 2×2 · left=[32,40,8,24]
+== 2x root.left  (24 行 x 8 列)  —— 补缺: 无半像素层(paint 身侧面无 st2); 整面 = 1x root.left 每格 2×2 · 消费落位: left=[32,40,8,24] right=[56,40,8,24]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
@@ -173,7 +173,7 @@ TTTTTTTT
 yyyyyyyy
 yyyyyyyy
 
-== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · right=[56,40,8,24]
+== 2x root.right  (24 行 x 8 列)  —— 补缺: 同 left 不镜像 · 消费落位: left=[32,40,8,24] right=[56,40,8,24]
 TTTTTTTT
 TTTTTTTT
 TTTTTTTT
@@ -199,7 +199,7 @@ TTTTTTTT
 yyyyyyyy
 yyyyyyyy
 
-== 2x root.top  (8 行 x 16 列)  —— 补缺: 噪底 · top=[40,32,16,8]
+== 2x root.top  (8 行 x 16 列)  —— 补缺: 噪底 · 消费落位: top=[40,32,16,8]
 TTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTT
@@ -209,7 +209,7 @@ TTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTT
 
-== 2x root.bottom  (8 行 x 16 列)  —— 补缺: 噪底 ×0.85(现状口径) · bottom=[56,32,16,8]
+== 2x root.bottom  (8 行 x 16 列)  —— 补缺: 噪底 ×0.85(现状口径) · 消费落位: bottom=[56,32,16,8]
 PPPPPPPPPPPPPPPP
 PPPPPPPPPPPPPPPP
 PPPPPPPPPPPPPPPP
@@ -467,7 +467,7 @@ SSSSSSSS
 SSSSSSSS
 SSSSSSSS
 
-== 2x legR.front  (24 行 x 8 列)  —— 附录 B「腿前面」原样: 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[40,104,8,24]
+== 2x legR.front  (24 行 x 8 列)  —— 附录 B「腿前面」原样: 口袋明线斜 3 粒 + 膝部磨白(只腿前) · 消费落位: front=[40,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PqPPPPdd
@@ -493,7 +493,7 @@ mEEEEEEe
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.back  (24 行 x 8 列)  —— 附录 B「腿后面」原样: rect=[56,104,8,24]
+== 2x legR.back  (24 行 x 8 列)  —— 附录 B「腿后面」原样:  · 消费落位: back=[56,104,8,24]
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -519,7 +519,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.left  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 侧袋袋盖+缝线 · rect=[32,104,8,24]
+== 2x legR.left  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 侧袋袋盖+缝线 · 消费落位(侧面一面·O-2): left=[32,104,8,24] right=[48,104,8,24]（本份两 facing 共用）
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -545,7 +545,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.right  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 与 left 同份 · rect=[48,104,8,24]
+== 2x legR.right  (24 行 x 8 列)  —— 附录 B「腿侧面」原样: 与 left 同份 · 消费落位(侧面一面·O-2): left=[32,104,8,24] right=[48,104,8,24]（本份两 facing 共用）
 PPPPPPdd
 PPPPPPdd
 PPPPPPdd
@@ -571,7 +571,7 @@ EEEEEEee
 mEEEEEEe
 eeeeeeee
 
-== 2x legR.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[40,96,8,8]
+== 2x legR.top  (8 行 x 8 列)  —— 补缺: 噪底 · 消费落位: top=[40,96,8,8]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
@@ -581,7 +581,7 @@ PPPPPPPP
 PPPPPPPP
 PPPPPPPP
 
-== 2x legR.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[48,96,8,8]
+== 2x legR.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · 消费落位: bottom=[48,96,8,8]
 eeeeeeee
 eeeeeeee
 eeeeeeee
@@ -591,7 +591,7 @@ eeeeeeee
 eeeeeeee
 eeeeeeee
 
-== 2x legL.front  (24 行 x 8 列)  —— 补缺(镜像): 口袋明线斜 3 粒 + 膝部磨白(只腿前) · rect=[8,40,8,24]
+== 2x legL.front  (24 行 x 8 列)  —— 补缺(镜像): 口袋明线斜 3 粒 + 膝部磨白(只腿前) · 消费落位: front=[8,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPqP
@@ -617,7 +617,7 @@ eEEEEEEm
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.back  (24 行 x 8 列)  —— 补缺(镜像): rect=[24,40,8,24]
+== 2x legL.back  (24 行 x 8 列)  —— 补缺(镜像):  · 消费落位: back=[24,40,8,24]
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -643,7 +643,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.left  (24 行 x 8 列)  —— 补缺(镜像): 侧袋袋盖+缝线 · rect=[0,40,8,24]
+== 2x legL.left  (24 行 x 8 列)  —— 补缺(镜像): 侧袋袋盖+缝线 · 消费落位(侧面一面·O-2): left=[0,40,8,24] right=[16,40,8,24]（本份两 facing 共用）
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -669,7 +669,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.right  (24 行 x 8 列)  —— 补缺(镜像): 与 left 同份 · rect=[16,40,8,24]
+== 2x legL.right  (24 行 x 8 列)  —— 补缺(镜像): 与 left 同份 · 消费落位(侧面一面·O-2): left=[0,40,8,24] right=[16,40,8,24]（本份两 facing 共用）
 ddPPPPPP
 ddPPPPPP
 ddPPPPPP
@@ -695,7 +695,7 @@ eeEEEEEE
 eEEEEEEm
 eeeeeeee
 
-== 2x legL.top  (8 行 x 8 列)  —— 补缺: 噪底 · rect=[8,32,8,8]
+== 2x legL.top  (8 行 x 8 列)  —— 补缺: 噪底 · 消费落位: top=[8,32,8,8]
 PPPPPPPP
 PPPPPPPP
 PPPPPPPP
@@ -705,7 +705,7 @@ PPPPPPPP
 PPPPPPPP
 PPPPPPPP
 
-== 2x legL.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · rect=[16,32,8,8]
+== 2x legL.bottom  (8 行 x 8 列)  —— 补缺: 鞋影实涂(fill e) · 消费落位: bottom=[16,32,8,8]
 eeeeeeee
 eeeeeeee
 eeeeeeee
@@ -951,7 +951,7 @@ bbbbbbbbbbbb
 bbbbbbbbbbbb
 bbbbbbbbbbbb
 
-== 2x head.front 层·反光态(A5)  (12 行 x 16 列)  —— 本岗新出: 常态层的 G(镜片微光 [104,100,108]) 两纹素 → W([246,244,240]), 差异在行 4 的 x=3 与 x=11(两片镜片同侧靠观察者右上); 持续 0.13 秒(表 SLOT PD_BLINK) · 仅 2× 档有微光点, 1× 无此态
+== 2x head.front 层·反光态(A5)  (12 行 x 16 列)  —— 本岗新出: 常态层的 G(镜片微光 [104,100,108]) 两纹素 → W([246,244,240]), 差异在层内行 4 的 x=3 与 x=10(两片镜片同侧靠观察者右上); 持续 0.13 秒(表 SLOT PD_BLINK) · 仅 2× 档有微光点, 1× 无此态
 HHHHHHHHHHHHHHHH
 HHHHHHHHHHHHHHHH
 SFFFFFFFFFFFFFFS
@@ -966,5 +966,5 @@ sSKKSSsMMsSSKKSS
 ssSSSSSSSSSSSSss
 
 == A5 差异说明 —— 常态 = 2x head.front 层(微光点 G); 反光态 = 上段(微光点 W)。
-差异纹素共 2 个: (x=3, 层内行 4) 与 (x=11, 层内行 4)。其余逐纹素不变。
+差异纹素共 2 个: (x=3, 层内行 4) 与 (x=10, 层内行 4)——art 为准(层内行 4 = FFDWDDDFFDWDDDFF, W/G 同位)。其余逐纹素不变。
 隔离判据 PD-A4: 纸娃娃恒常态——实现侧换贴图须走独立小件或快照隔离(WA-9), 归工程线。
