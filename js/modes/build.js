@@ -1,24 +1,30 @@
 'use strict';
 /* ============================================================
    建造模式:自由建造 · 精选初始场景(巨大地下室 / 二层小楼房)
-   - 全方块物品栏(第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置场景 · 改动自动云同步存档
+   - 全物品栏 27 项(母方块 + 细件五物品 T-W6b §7.6; 第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置场景 · 改动自动云同步存档
      (账本/脏标/5s 节流/关页兜底/双通道重放收编 js/world-journal-core.js 的
       mkWorldJournal; 本文件只剩档形政策——分桶 edits+当前场景+200KB 守卫)
    - 家具全部由现有方块拼搭(床/沙发/桌椅/电视/书架/厨台…)
 ============================================================ */
 
-/* ---------- 物品栏:全部基础方块 + 第 1 格铁锹(挖掘入口, 2026-10-24 用户拍板:
-    智能主动作手持感知全模式统一 — 选中方块→⛏️放置, 选中铲子→⛏️连挖;
+/* ---------- 物品栏:27 项 = 母方块 + 细件五物品(T-W6b §7.6, 排在与母方块
+    相邻的位置: 木板族随 6、圆石族随 4)+ 第 1 格铁锹(挖掘入口, 2026-10-24 用户拍板:
+    智能主动作手持感知全模式统一 — 选中方块/细件→⛏️放置, 选中铲子→⛏️连挖;
     桌面左键恒挖不受影响, 右键拿铲子=无操作(MC 拿工具右键同构)) ---------- */
-const BUILD_PALETTE = ['shovel', 6, 5, 17, 3, 4, 13, 9, 18, 19, 15, 16, 12, 11, 8, 2, 1, 7, 14, 10, 24, 25];
+const BUILD_PALETTE = ['shovel', 6, 'slab_planks', 'stairs_planks', 'fence_planks',
+  5, 17, 3, 4, 'slab_cobble', 'stairs_cobble', 13, 9, 18, 19, 15, 16, 12, 11,
+  8, 2, 1, 7, 14, 10, 24, 25];
 // ↑ 末两格 = 水/岩浆源(liquid 共识 Q17): 创造场直摆源方块, 放下即流(桶与物品链列后续票)
 const BUILD_SAVE_KEY = 'build_world_save';
 
 let buildSceneId = null; // 当前场景 id
 const buildEdits = {}; // 各场景玩家改动 { sceneId: Map("x,y,z"→id) } — 分桶形状是建造私有, journal 只认当前桶
-/* hotbar (kit 实例): 建造调色板, cls:'build' 换皮肤; 'shovel' 哨兵槽渲染铁锹物品图标 */
+/* hotbar (kit 实例): 建造调色板, cls:'build' 换皮肤; 槽映射: 数字=方块槽 ·
+   'shovel' 哨兵=挖掘入口(渲染铁锹物品图标) · 其余字符串=放置型物品槽
+   (T-W6b 细件五键 {item: id}, 不得并入哨兵映射) */
 const buildHb = mkHotbar({cls: 'build',
-  items: BUILD_PALETTE.map((id)=> (typeof id === 'number' ? {block: id} : {item: 'shovel_iron'})),
+  items: BUILD_PALETTE.map((id)=> (typeof id === 'number' ? {block: id} :
+    (id === 'shovel' ? {item: 'shovel_iron'} : {item: id}))),
   onPick: () => buildHeld.sync()});
 /* 手持感知五件套收编 ModeKit.mkHeldSync(评审候选 6): 哨兵槽语义/数字方块判定/
    Avatar.setItem/主动作键图标切换藏 kit 实现, 本模式与竞技场同款 */

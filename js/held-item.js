@@ -9,8 +9,9 @@
    mkArmorDef 工厂经 defFor 惰性首做驻 defs——held-item 顶层零表依赖,
    index.html 加载序 held-item 在 items-core 之前, 装备 T3) +
    defFor 惰性出口(运行时一律经此: wall 薄块(火把) → mkTorchDef 细棒
-   +炭头, bed 薄块(床) → mkBlockDef 床形装配, 方块 → mkBlockDef 方块本体,
-   棒状材料 → mkRodDef, 其余注册
+   +炭头, bed 薄块(床) → mkBlockDef 床形装配, 细件(slab/slabTop/stairs/
+   fence) → mkDetailDef 缩小的细件本体(T-W6b §7.3), 方块 → mkBlockDef
+   方块本体, 棒状材料 → mkRodDef, 其余注册
    物品 → mkPlateDef 薄片, 空槽/未注册 → null=空手; MC 口径见
    docs/mc-held-item-render-research.md)。
    外加四个无状态入口: swingPose 第三人称挥击关节角 · swingView 第一
@@ -456,6 +457,52 @@ function mkTorchDef(blockId) {
   };
 }
 
+/* 细件 def 工厂(T-W6b, U1 定稿 §7.3): 手持细件=缩小的细件本体(床多件装配
+   先例同族), 纯色取母方块色(F12 同口径不贴图; config 细件行 all 照抄母方块
+   行, heldHex(b.all) 与 heldHex(BLOCKS[parent].all) 逐值相等——blocks-fields
+   锁); 握法/挥击/待机沿方块族档(mkBlockDef 逐值), fp 用方块族(FP_BLOCK)。
+   盒尺寸=表 GEO-D 按方块手持盒 0.38 等比(÷16×0.38, §7.3 表逐格): 半砖=一只
+   扁盒 0.38×0.19×0.38(上半砖贴上半格); 楼梯=两只盒(下盒全幅+上盒半宽偏一侧
+   半盒位 0.095, 台阶一眼看出); 栅栏=一柱 0.095 见方全高+左右各两档(截面
+   0.05, 各伸半格 0.19 对称——像一段栅栏不像一根木棍, §7.3 UI 建议)。各盒
+   防共面微差属实现自由度(§7.3), 盒尺寸与偏移量值是合同。非细件方块
+   (BLOCKS[id].shape 不在册)返回 null, defFor 落回 mkBlockDef 方块本体路径。 */
+const DETAIL_SHAPES = {slab: 1, slabTop: 1, stairs: 1, fence: 1}; /* 细件形状身份集(config 细件行 shape 同源) */
+function mkDetailDef(blockId) {
+  const b = BLOCKS[blockId];
+  if (!b || !DETAIL_SHAPES[b.shape]) return null;
+  const color = heldHex(b.all); /* 母方块纯色(五件同母方块, 零第二色) */
+  let parts;
+  if (b.shape === 'slab' || b.shape === 'slabTop') {
+    /* 半砖: 单扁盒(半高 0.19), 下/上半砖各贴本格半层 */
+    parts = [{w: 0.38, h: 0.19, d: 0.38, color,
+      pos: [0, b.shape === 'slabTop' ? 0.095 : -0.095, 0]}];
+  } else if (b.shape === 'stairs') {
+    /* 楼梯: 下盒全幅 + 上盒半宽偏一侧(半盒位 0.095)——侧视台阶 */
+    parts = [
+      {w: 0.38, h: 0.19, d: 0.38, color, pos: [0, -0.095, 0]},
+      {w: 0.19, h: 0.19, d: 0.38, color, pos: [0.095, 0.095, 0]},
+    ];
+  } else {
+    /* 栅栏: 全高柱 + 左右各两档(档心 ±0.095 各伸半格 0.19, 高低双档对称) */
+    parts = [
+      {w: 0.095, h: 0.38, d: 0.095, color, pos: [0, 0, 0]},
+      {w: 0.19, h: 0.05, d: 0.05, color, pos: [0.095, 0.06, 0]},
+      {w: 0.19, h: 0.05, d: 0.05, color, pos: [-0.095, 0.06, 0]},
+      {w: 0.19, h: 0.05, d: 0.05, color, pos: [0.095, -0.06, 0]},
+      {w: 0.19, h: 0.05, d: 0.05, color, pos: [-0.095, -0.06, 0]},
+    ];
+  }
+  return {
+    label: b.name,
+    parts,
+    grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+    fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+    swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+    sway: {idle: 0.03},
+  };
+}
+
 const HeldItems = {
   defs: HELD_DEFS,
   bare: HELD_BARE,
@@ -470,13 +517,15 @@ const HeldItems = {
      24 条进 defs(单测直调面), 非盔甲 id 抛错(mkToolDef 同款纪律) */
   mkArmorDef,
   /* 惰性 def 工厂(单测直调面, 运行时一律经 defFor): mkBlockDef 收数字
-      方块 id, mkTorchDef 收数字方块 id(wall 薄块, 火把), mkRodDef/mkPlateDef
+      方块 id, mkTorchDef 收数字方块 id(wall 薄块, 火把), mkDetailDef 收
+      数字方块 id(细件: slab/slabTop/stairs/fence), mkRodDef/mkPlateDef
       收物品 id; 越界返回 null 不抛 */
-  mkBlockDef, mkTorchDef, mkRodDef, mkPlateDef,
+  mkBlockDef, mkTorchDef, mkDetailDef, mkRodDef, mkPlateDef,
 
   /* def 惰性出口(Avatar.setItem 的唯一取 def 通道): 工具/武器 → defs ·
       数字方块 id(建造/竞技场调色板直传)或放置型物品 → wall 薄块走
-      mkTorchDef(火把细棒+炭头)、其余方块走 mkBlockDef 方块本体 ·
+      mkTorchDef(火把细棒+炭头)、细件形状走 mkDetailDef(缩小细件本体,
+      T-W6b)、其余方块走 mkBlockDef 方块本体 ·
       棒状 → mkRodDef · 其余注册物品 → mkPlateDef · 空槽/未注册 →
       null(空手, MC 口径)。产物缺 fp 时回落手持物族(design D3 兜底:
       未来手滑新增不炸、观感可用; 兜底走浅拷贝, 不改原条目, 有 fp 的
@@ -484,12 +533,15 @@ const HeldItems = {
   defFor(id) {
     if (id == null) return null;
     let def = HELD_DEFS[id] || null;
-    if (!def && typeof id === 'number') def = mkTorchDef(id) || mkBlockDef(id);
+    if (!def && typeof id === 'number') {
+      def = mkTorchDef(id) || mkDetailDef(id) || mkBlockDef(id);
+    }
     if (!def) {
       const it = ITEMS[id];
       if (!it) return null;
-      if (it.block != null) def = mkTorchDef(it.block) || mkBlockDef(it.block);
-      else if (ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
+      if (it.block != null) {
+        def = mkTorchDef(it.block) || mkDetailDef(it.block) || mkBlockDef(it.block);
+      } else if (ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
       else if (armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
       else def = mkPlateDef(id);
     }

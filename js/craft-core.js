@@ -2,7 +2,7 @@
 /* ============================================================
    合成核心 (CraftCore, 术语见 GLOSSARY.md — 词条随 T16 收尾合入) — 引擎层·纯核心
    ------------------------------------------------------------
-   合成系统的唯一数据源: RECIPES 全表(随身 13 + 工作台级 64, 九宫格
+   合成系统的唯一数据源: RECIPES 全表(随身 13 + 工作台级 70, 九宫格
    改造 crafting-grid 设计稿 §3; 滑翔翼 T-G01 1 条=glider-spec §3.2;
    站点 'hand'=2×2 随身摆放格随时可摆 /
    'table'=3×3 摆放台需走近工作台 4 格, 拍板①④) · SMELTS 烧炼
@@ -36,10 +36,11 @@
    ============================================================ */
 
 /* ------------------------------------------------------------
-   RECIPES 配方表 — 77 条(crafting-grid 设计稿 §3 + 下界并入探险 D3 压轴 1 条 +
+   RECIPES 配方表 — 83 条(crafting-grid 设计稿 §3 + 下界并入探险 D3 压轴 1 条 +
       雪球 T9 + 门/玻璃板 2 条 + 补链 3 条 + 大背包 1 条 + 装备系统 T2 合成链
       41 条[盔甲 24 + 金银阶工具 8 + 下界升级 8 + 合金锭 1] + 怪物合成 T1 铁块/拆包
-      2 条 + 滑翔翼 T-G01 1 条[glider-spec §3.2/ADR 0015], 图案逐条查证自
+      2 条 + 滑翔翼 T-G01 1 条[glider-spec §3.2/ADR 0015] + 篝火 T-C1 1 条
+      [campfire-spec §3.2] + 格内细件 T-W6b 五条[U1 定稿 §7.5], 图案逐条查证自
       minecraft.wiki——大背包为原创件, docs/bag-and-drop-design.md §2),
       见 docs/mc-crafting-grid-research.md §3 · docs/door-window-research.md ·
       docs/equipment-design.md §2)
@@ -268,6 +269,21 @@ const RECIPES = [
   //   KIT_HIDDEN_RECIPES, 插在压轴传送门之前(最末契约不动)
   {id: 'campfire', out: {item: 'campfire', n: 2}, station: 'table',
     shape: {rows: [['stick', ['coal', 'charcoal'], 'stick'], [null, 'stick', null], ['log', 'log', 'log']]}},
+  // 格内细件(T-W6b, U1 定稿 §7.5): 三族五条全 3 列 ⇒ 台级(station 'table')——
+  //   半砖一横排→6 · 楼梯 L 形(左高原图案, 右高=逐行逆序镜像摆法 matchGrid
+  //   自认, 斧/弓同款机制)→4 · 栅栏 #=# 两行→3; 材料=母方块(木板/圆石)+木棍,
+  //   产量 6/6/4/4/3 合成卡读得出(DB-I10); 公开配方不进 KIT_HIDDEN_RECIPES,
+  //   插在压轴传送门之前(最末契约不动)
+  {id: 'slab_planks', out: {item: 'slab_planks', n: 6}, station: 'table',
+    shape: {rows: [['planks', 'planks', 'planks']]}},
+  {id: 'slab_cobble', out: {item: 'slab_cobble', n: 6}, station: 'table',
+    shape: {rows: [['cobble', 'cobble', 'cobble']]}},
+  {id: 'stairs_planks', out: {item: 'stairs_planks', n: 4}, station: 'table',
+    shape: {rows: [['planks', null, null], ['planks', 'planks', null], ['planks', 'planks', 'planks']]}},
+  {id: 'stairs_cobble', out: {item: 'stairs_cobble', n: 4}, station: 'table',
+    shape: {rows: [['cobble', null, null], ['cobble', 'cobble', null], ['cobble', 'cobble', 'cobble']]}},
+  {id: 'fence_planks', out: {item: 'fence_planks', n: 3}, station: 'table',
+    shape: {rows: [['planks', 'stick', 'planks'], ['planks', 'stick', 'planks']]}},
   // 下界传送门(下界并入探险 D3): 8 金锭环形+中心钻石, 全表最贵合成压轴; 放下长出整座门(结构放置, 探险壳拦截)
   {id: 'nether_portal', out: {item: 'nether_portal', n: 1}, station: 'table',
     shape: {rows: [['gold_ingot', 'gold_ingot', 'gold_ingot'], ['gold_ingot', 'diamond', 'gold_ingot'], ['gold_ingot', 'gold_ingot', 'gold_ingot']]}},

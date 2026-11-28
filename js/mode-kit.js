@@ -163,28 +163,48 @@ function mkMainAct(placeable) {
 
 /* ---------- mkHeldSync: 手持感知同步件(评审候选 6, 跨模式样板收编) ----------
    竞技场与建造逐字镜像的五件套样板(调色板数组 + 'shovel' 哨兵槽渲染铁锹
-   物品图标 + typeof number 手持判定 + Avatar.setItem 同步 + 主动作键图标
+   物品图标 + 可放置判定 + Avatar.setItem 同步 + 主动作键图标
    切换 镐/铲↔砖块)收编一处, 两消费方均已接入。
-   调色板形状: 数字=方块槽(可放置), 哨兵串('shovel')=挖掘入口槽;
-   哨兵语义与判定逻辑藏在本实现, 消费方只见三个纯问题:
-     isBlock()  选中槽是否可放置方块
-     itemId()   方块数字 id(哨兵槽 → null, 铁锹物品映射不外泄)
+   调色板形状: 数字=方块槽(可放置), 哨兵串(shovel)=挖掘入口槽,
+   注册放置型物品串(ITEMS[id].block 在册, T-W6b 细件五键)=物品槽(可放置,
+   放置 id=ITEMS[id].block); 哨兵语义与判定逻辑藏在本实现, 消费方只见三个
+   纯问题:
+     isBlock()  选中槽是否可放置(方块槽或放置型物品槽)
+     itemId()   放置的方块数字 id(数字槽直读 / 物品槽映射; 哨兵槽 → null,
+                铁锹物品映射不外泄)
      sync()     手持观感对齐选中槽(Avatar 换物 + 主动作键图标随手持切换)
-   Avatar/Input 均经 typeof 守卫(精简装载的 Node 单测可缺装, 静默跳过)。 */
+   数字槽与哨兵槽走旧口径逐字节不变(竞技场全数字调色板零行为差); Avatar/
+   Input 均经 typeof 守卫(精简装载的 Node 单测可缺装, 静默跳过)。 */
 function mkHeldSync(palette, hb) {
   const SENTINEL_ITEM = 'shovel_iron'; /* 哨兵槽的手持物: 铁锹(工具 def 现成) */
+  /* 槽 → 放置的方块数字 id: 数字槽直读; 物品槽经 ITEMS[id].block 映射
+     (ITEMS 经 typeof 守卫——mode-kit 精简装载域可无表); 哨兵串 'shovel' 与
+     未知串 → null(不可放置)。 */
+  function placeIdAt(i) {
+    const v = palette[i];
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string' && v !== 'shovel' &&
+        typeof ITEMS !== 'undefined' && ITEMS && ITEMS[v] && ITEMS[v].block != null) {
+      return ITEMS[v].block;
+    }
+    return null;
+  }
   function isBlock() {
-    return typeof palette[hb.sel] === 'number';
+    return placeIdAt(hb.sel) != null;
   }
   function itemId() {
-    return isBlock() ? palette[hb.sel] : null;
+    return placeIdAt(hb.sel);
   }
   function sync() {
+    const v = palette[hb.sel];
+    const place = placeIdAt(hb.sel);
     if (typeof Avatar !== 'undefined' && Avatar) {
-      Avatar.setItem(isBlock() ? palette[hb.sel] : SENTINEL_ITEM);
+      /* 数字槽传方块 id(defFor 方块本体路径); 放置型物品槽传物品 id 字符串
+         (defFor 物品路径 → 细件装配, T-W6b); 哨兵槽传铁锹(工具 def 现成) */
+      Avatar.setItem(typeof v === 'number' ? v : (place != null ? v : SENTINEL_ITEM));
     }
     if (typeof Input !== 'undefined' && Input && typeof Input.refreshMain === 'function') {
-      Input.refreshMain(isBlock() ? 'brick' : 'shovel', isBlock() ? '放置' : '挖掘');
+      Input.refreshMain(place != null ? 'brick' : 'shovel', place != null ? '放置' : '挖掘');
     }
   }
   return {isBlock, itemId, sync};

@@ -1265,9 +1265,12 @@ const CAMPFIRE_ART = [
   '................',
 ];
 
-/* 格内细件三张共用形(T-W6a C12 临时字符画, 正式图标归 T-W6b): 半砖侧视半高板 /
-   楼梯两阶 L 形 / 栅栏竖柱双横档; 木板族与圆石族各换色板(铁粒=粉堆换板先例) */
-const SLAB_ART = [ // 半砖: 侧视下半块(顶亮缘+板身+底暗缘, 高度=整块之半)
+/* 格内细件五张定稿字符画(T-W6b 接线, U1 定稿附录 A A1–A5 逐字符; 素材数据包
+   .scratch/world-tuning/asset-artist/u1-icons/icons-16.txt 与稿同源可重出):
+   半砖=整方面板切下半贴底(木 12 宽/圆石 14 宽)、楼梯=L 形右半高、栅栏=细柱
+   +双横档(GEO-D 比例新画)——五张剪影两两互异且与母方块整方面板可分(DB-I9);
+   T-W6a C12 临时三形(SLAB/STAIRS/FENCE_ART 共用换板)随定稿接线退役 */
+const SLAB_PLANKS_ART = [ // A1 木板半砖: 木板整方面板(12 宽)的下半, 顶亮缘
   '................',
   '................',
   '................',
@@ -1278,47 +1281,83 @@ const SLAB_ART = [ // 半砖: 侧视下半块(顶亮缘+板身+底暗缘, 高度
   '................',
   '..llllllllllll..',
   '..mmmmmmmmdmmm..',
+  '..mmmmmmmmdmmm..',
+  '..dddddddddddd..',
   '..mmmdmmmmmmmm..',
-  '..mmmmmmmmmmdm..',
   '..dddddddddddd..',
   '................',
   '................',
+];
+const SLAB_COBBLE_ART = [ // A2 圆石半砖: 圆石整方面板(14 宽)的下半, 顶亮缘
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.llllllllllllll.',
+  '.mmddddmmmmmmmm.',
+  '.mmmmmmmmmdddmm.',
+  '.dmmmmmmmmmdddm.',
+  '.ddmmmddddmmmmd.',
+  '.dddddddddddddd.',
+  '................',
   '................',
 ];
-const STAIRS_ART = [ // 楼梯: 侧视两阶(上半阶叠右, 下阶通长, 台阶顶亮缘)
-  '................',
-  '................',
-  '................',
+const STAIRS_PLANKS_ART = [ // A3 木板楼梯: 侧视两阶 L 形(上半阶叠右, 木板系)
   '................',
   '................',
   '........llllll..',
-  '........mmmmmm..',
-  '........mmmdmm..',
+  '........mmdmmm..',
+  '........mmdmmm..',
   '........dddddd..',
+  '........llllll..',
+  '........mmmmmm..',
+  '..llllllmmmmmm..',
+  '..dddddddddddd..',
   '..llllllllllll..',
-  '..mmmdmmmmmmmm..',
+  '..mmmmmmmmmmdm..',
   '..mmmmmmmmmmdm..',
   '..dddddddddddd..',
   '................',
   '................',
+];
+const STAIRS_COBBLE_ART = [ // A4 圆石楼梯: 同构 L 形(圆石系, 面板 14 宽)
+  '................',
+  '................',
+  '........lllllll.',
+  '........mmmmmll.',
+  '........dmmmmml.',
+  '........ddmmmmm.',
+  '........mdddmmm.',
+  '........mdddmmm.',
+  '.lllllllmmmmmmm.',
+  '.mmddddmmmmmmmm.',
+  '.mmmmmmmmmdddmm.',
+  '.dmmmmmmmmmdddm.',
+  '.ddmmmddddmmmmd.',
+  '.dddddddddddddd.',
+  '................',
   '................',
 ];
-const FENCE_ART = [ // 栅栏: 中央竖柱 + 双横档剪影(档顶亮缘/档底暗缘)
+const FENCE_PLANKS_ART = [ // A5 木板栅栏: 中央细柱 + 双横档(档顶亮缘/柱背光侧)
   '................',
   '................',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '......lmmd......',
+  '..lllllmmdllll..',
+  '..ddddlmdddddd..',
+  '......lmmd......',
+  '......lmmd......',
+  '..lllllmmdllll..',
+  '..ddddlmdddddd..',
+  '......lmmd......',
   '................',
-  '......llll......',
-  '......mmmm......',
-  '......mmmm......',
-  '..llllllllllll..',
-  '..mmmmmmmmmmmm..',
-  '..dddddddddddd..',
-  '......mmmm......',
-  '......mmmm......',
-  '..llllllllllll..',
-  '..mmmmmmmmmmmm..',
-  '..dddddddddddd..',
-  '......dddd......',
   '................',
 ];
 
@@ -1432,13 +1471,14 @@ const ITEM_PIX = {
   iron_block: {art: STONE_ART, map: {s: '#d8dde4', L: '#eef1f5', d: '#9aa1a8'}},
   pumpkin: {art: PUMPKIN_FACE_ART, map: {m: '#d0781e', l: '#eda34a', d: '#9a5410', k: '#b96a12', w: '#7a5228'}},
   carved_pumpkin: {art: PUMPKIN_FACE_ART, map: {m: '#d0781e', l: '#eda34a', d: '#9a5410', k: '#3a2208', w: '#7a5228'}},
-  /* 格内细件五临时键(T-W6a C12, 正式像素图标归 T-W6b): 三张共用形 × 木板/圆石两色板
-     (木板族 PLANKS 色系 #b1804f, 圆石族 COBBLE 灰系 #7a7f88——既有条目同源不另立板) */
-  slab_planks: {art: SLAB_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
-  slab_cobble: {art: SLAB_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
-  stairs_planks: {art: STAIRS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
-  stairs_cobble: {art: STAIRS_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
-  fence_planks: {art: FENCE_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
+  /* 格内细件五键(T-W6b 定稿接线, U1 附录 A A1–A5 各一张): 木板族三张用 planks
+     系色板、圆石族两张用 cobble 系(同板双系=DB-PAL, 零新色, 逐值=planks/.cobble
+     既有条目同板不另立); C12 临时三形共用换板退役——同形换板不算可分(DB-I9) */
+  slab_planks: {art: SLAB_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
+  slab_cobble: {art: SLAB_COBBLE_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
+  stairs_planks: {art: STAIRS_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
+  stairs_cobble: {art: STAIRS_COBBLE_ART, map: {m: '#7a7f88', l: '#93989f', d: '#5c6169'}},
+  fence_planks: {art: FENCE_PLANKS_ART, map: {m: '#b1804f', l: '#caa06e', d: '#7d5432'}},
 };
 
 /* 工具 24 条 = 4 种字符画 × 六阶色板('#'主/'+'亮/'-'暗/'o'描边), 柄色固定;
