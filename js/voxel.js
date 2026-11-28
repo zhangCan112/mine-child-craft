@@ -3,10 +3,14 @@
    体素模型 (VoxelModel, 术语见 GLOSSARY.md) — 引擎层的纯核心
    ------------------------------------------------------------
    方块世界的数据与规则: 存取 / 光场存储 / 碰撞 / 物理 / 射线。
+   interface: getBlock/setBlockRaw/editBlock · collidesAtPlayer(bx,by,bz,
+   id?)(不埋玩家: 带 id 按碰撞盒逐盒, 无 id 整格) · raycastVoxel ·
+   physics 等引擎件。
    零 THREE · 零 DOM · 加载零副作用 → Node 可直接加载单测。
    渲染(场景/网格/贴图)是它之上的 adapter, 见 world.js。
    依赖(均经全局名, 调用期解析): config.js 的 BLOCKS·PLAYER·WORLD_*·FLUID(流体物理参数)·
-   GLIDE(滑翔参数)·CAMPFIRE(篝火烫伤节拍), input.js 的 keys/touchMove/touchSprint(仅 physics 读取)。
+   GLIDE(滑翔参数)·CAMPFIRE(篝火烫伤节拍), input.js 的 keys/touchMove/touchSprint(仅 physics 读取),
+   shape-core.js 的 ShapeCore(装载期 mkPolicy(BLOCKS) 装配碰撞盒策略, 装载序须在其后)。
    ============================================================ */
 
 /* ---------- 哈希 ---------- */
@@ -85,7 +89,10 @@ function isSolid(id) {
   return b ? b.solid !== false : true;
 }
 /* 不透明判定: 相机防穿墙用 — 实心且非玻璃(隔着玻璃透视不收拢相机);
-   光挡光谓词在 solid∧thin 上与本题刻意分叉(ADR-0021) — 本判定照挡视线/拾取 */
+   光挡光谓词在 solid∧thin 上与本题刻意分叉(ADR-0021) — 本判定照挡视线/拾取;
+   细件(shape 行)在光场上透光不挡光(WAD-8/T-W6a C10 第二处分叉, 三处口径
+   注记镜像: light-core mkPolicy · 本注记 · world-integrity 扫光判据) —
+   本判定对细件照挡视线/拾取(格内盒细化的挡视线在 C7 射线盒求交面) */
 function isOpaque(id) {
   if (id===0) return false;
   const b = BLOCKS[id];
@@ -148,10 +155,18 @@ function packChunkData(cx, cz, border) {
   return {cells, sky, block, levels, w, d, h: WORLD_H, border, bx, bz, yMax};
 }
 
-/* ---------- 体素射线 (Amanatides-Woo) ----------
+/* ---------- 体素射线 (Amanatides-Woo × 格内形状感知, T-W6a C7) ----------
    filter: 可选命中判定 (id)=>bool, 默认任何非空气;
    相机防穿墙传 isSolid — 滤过水面/引线等非实心方块。
-   返回值 t: 从 origin 到进入命中格的距离(0=origin 起步就在格内) */
+   命中判定格内细化(§4.3): 非细件整格照旧格界命中(快车道, 与旧码逐位
+   同值); 细件格改对其碰撞盒列(SHAPE_POLICY.boxesOf——栅栏 [0,0,0,1,
+   1.75,1] 等真实盒)做射线对盒求交(ShapeCore.rayBox)取最近交面, 盒内
+   无交则继续步进(半砖空当可穿); 盒越出所在格向上时(唯栅栏 1.75,
+   盒表上限即此——向下借一行全覆盖)在越格行也命中, 报告格=盒属主基格
+   (射线实际进入的格)。返回值: x/y/z=命中格, nx/ny/nz=进入面法线,
+   t=进入距离(0=origin 起步就在命中体之内), 另加命中点 px/py/pz——
+   法向轴=盒面字面值不经 t 反算(§4.3), 其余两轴=origin+dir·t。整块格
+   与旧整格 DDA 逐位一致: 盒面=格界 ⇒ t/法线/格同值, py=格顶同值(I-9)。 */
 function raycastVoxel(origin, dir, maxDist, filter) {
   const hitFn = filter || ((id) => id !== 0);
   let x=Math.floor(origin.x); let y=Math.floor(origin.y); let z=Math.floor(origin.z);
@@ -170,9 +185,61 @@ function raycastVoxel(origin, dir, maxDist, filter) {
   let nx=0; let ny=0; let nz=0; // 命中面法线(标量, 免逐格分配数组 — 主循环热路径)
   let t = 0;
   while (t <= maxDist) {
-    if (hitFn(getBlock(x, y, z))) {
-      return {x, y, z, nx, ny, nz, t};
+    const id = getBlock(x, y, z);
+    if (hitFn(id) && !SHAPE_POLICY.isDetail(id)) {
+      /* 整格快车道(非细件, 含水/玻璃等): 与旧码逐位同值(t=进格距离,
+         n=步进面法线); 命中点补齐——法向轴=格面字面值(整盒盒面=格界,
+         I-9 同值), 起步格命中(法线全零)三轴=origin+dir·t=origin */
+      let px = origin.x + dir.x*t;
+      let py = origin.y + dir.y*t;
+      let pz = origin.z + dir.z*t;
+      if (nx !== 0) px = nx < 0 ? x : (x + 1);
+      else if (ny !== 0) py = ny < 0 ? y : (y + 1);
+      else if (nz !== 0) pz = nz < 0 ? z : (z + 1);
+      return {x, y, z, nx, ny, nz, t, px, py, pz};
     }
+    /* 细件格与空格: 本格块盒列(细件且 hitFn 过闸)求交 + 下格越格盒
+       下借一行(盒顶越出本格顶才借——b[4]>1, 现行细件唯栅栏 1.75;
+       空格照借——r9 射线走在栅栏上方的越格行); 最近交面胜出, 全落空
+       则继续步进。越格盒属主 y 记基格, 命中报告格=基格(折回) */
+    let bt = Infinity;
+    let bface = null;
+    let bx = 0; let by = 0; let bz = 0;
+    let bbox = null;
+    const own = (hitFn(id) && SHAPE_POLICY.isDetail(id)) ?
+      SHAPE_POLICY.boxesOf(id) : null;
+    const belowId = getBlock(x, y - 1, z);
+    const over = (hitFn(belowId) && SHAPE_POLICY.isDetail(belowId)) ?
+      SHAPE_POLICY.boxesOf(belowId) : null;
+    for (let pass = 0; pass < 2; pass++) {
+      const boxes = pass === 0 ? own : over;
+      if (!boxes) continue;
+      const oy = pass === 0 ? y : (y - 1); // 盒属主基格 y(越格盒折回)
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (pass === 1 && b[4] <= 1) continue; // 盒顶≤所在格顶: 未越格
+        const r = ShapeCore.rayBox(origin, dir,
+            {x: x + b[0], y: oy + b[1], z: z + b[2]},
+            {x: x + b[3], y: oy + b[4], z: z + b[5]});
+        if (r && r.t <= maxDist && r.t < bt) {
+          bt = r.t; bface = r.face;
+          bx = x; by = oy; bz = z; bbox = b;
+        }
+      }
+    }
+    if (bface) {
+      const fnx = bface[0]; const fny = bface[1]; const fnz = bface[2];
+      let px = origin.x + dir.x*bt;
+      let py = origin.y + dir.y*bt;
+      let pz = origin.z + dir.z*bt;
+      if (fnx !== 0) px = fnx < 0 ? bx + bbox[0] : (bx + bbox[3]);
+      else if (fny !== 0) py = fny < 0 ? by + bbox[1] : (by + bbox[4]);
+      else if (fnz !== 0) pz = fnz < 0 ? bz + bbox[2] : (bz + bbox[5]);
+      return {
+        x: bx, y: by, z: bz, nx: fnx, ny: fny, nz: fnz, t: bt, px, py, pz,
+      };
+    }
+    /* 细件盒全落空(半砖空当)或空格无越格盒: 落到下方步进续走 */
     if (tMaxX < tMaxY) {
       if (tMaxX < tMaxZ) {
         x+=stepX; t=tMaxX; tMaxX+=tDeltaX; nx=-stepX; ny=0; nz=0;
@@ -258,20 +325,217 @@ function isGliding() {
 let collideExtra = null; /* 额外整格实心的查询钩子(应用层可选): (x0,y0,z0,x1,y1,z1)=>boolean,
    入参是 collides 圈出的格范围(含端点); 缺省 null = 行为与从前逐字相同 */
 
+/* 盒级碰撞策略(装载期一次, ADR 0028 D2): id→格内碰撞盒的唯一权威在
+   ShapeCore, 这里只装配不复制几何。全整块世界判定多一次查表判别,
+   细件格才走盒级; 越格行(minY−1 层)只认盒顶高出本格的细件 */
+const SHAPE_POLICY = ShapeCore.mkPolicy(BLOCKS);
+
 function collides(px, py, pz) {
   /* ε 收缩: 视"恰好贴面"为不重叠, 消除浮点擦边导致的穿墙/假落地 */
   const EPS = 1e-4;
-  const minX=Math.floor(px-PLAYER.hx+EPS); const maxX=Math.floor(px+PLAYER.hx-EPS);
-  const minY=Math.floor(py+EPS); const maxY=Math.floor(py+PLAYER.height-EPS);
-  const minZ=Math.floor(pz-PLAYER.hz+EPS); const maxZ=Math.floor(pz+PLAYER.hz-EPS);
+  const pMinX=px-PLAYER.hx+EPS; const pMaxX=px+PLAYER.hx-EPS;
+  const pMinY=py+EPS; const pMaxY=py+PLAYER.height-EPS;
+  const pMinZ=pz-PLAYER.hz+EPS; const pMaxZ=pz+PLAYER.hz-EPS;
+  const minX=Math.floor(pMinX); const maxX=Math.floor(pMaxX);
+  const minY=Math.floor(pMinY); const maxY=Math.floor(pMaxY);
+  const minZ=Math.floor(pMinZ); const maxZ=Math.floor(pMaxZ);
+  /* 格内碰撞盒判交(闭区间重叠, 恰贴面=端点相等不算): b=[x0,y0,z0,x1,y1,z1]
+     全为二进制精确值(0.5/1/1.75), 收缩 ε 后严格不等号稳定 */
+  const hit = (gx, gy, gz, b) =>
+    gx+b[0] < pMaxX && pMinX < gx+b[3] &&
+    gy+b[1] < pMaxY && pMinY < gy+b[4] &&
+    gz+b[2] < pMaxZ && pMinZ < gz+b[5];
   for (let x=minX; x<=maxX; x++) {
     for (let y=minY; y<=maxY; y++) {
       for (let z=minZ; z<=maxZ; z++) {
-        if (isSolid(getBlock(x, y, z))) return true;
+        const id = getBlock(x, y, z);
+        if (SHAPE_POLICY.isDetail(id)) {
+          const boxes = SHAPE_POLICY.boxesOf(id);
+          for (let i=0; i<boxes.length; i++) {
+            if (hit(x, y, z, boxes[i])) return true;
+          }
+        } else if (isSolid(id)) {
+          return true;
+        }
+      }
+    }
+  }
+  /* 越格行(minY−1 层, §3.1): 只查「登记了碰撞盒且盒顶高出本格(box[4]>1)」
+     的细件(栅栏 1.75 是现役唯一)——整块盒不出格, 本层绝不能按「格在
+     范围内就算撞」处理, 否则脚下地面误判相撞; 楼梯/半砖盒顶 ≤1 不越格 */
+  const yb = minY - 1;
+  for (let x=minX; x<=maxX; x++) {
+    for (let z=minZ; z<=maxZ; z++) {
+      const id = getBlock(x, yb, z);
+      if (!SHAPE_POLICY.isDetail(id)) continue;
+      const boxes = SHAPE_POLICY.boxesOf(id);
+      for (let i=0; i<boxes.length; i++) {
+        if (boxes[i][4] > 1 && hit(x, yb, z, boxes[i])) return true;
       }
     }
   }
   return collideExtra !== null && collideExtra(minX, minY, minZ, maxX, maxY, maxZ); /* 原: return false; */
+}
+
+/* ---------- 细件盒面四查(T-W6a C6 三查 + C5 步高取盒顶) ----------
+   落地/顶头/水平贴齐三处结算从「整格面」细化到「盒面」。落地候选只来自
+   isDetail 细件格(整块世界零候选回落原式, I-1 金样保险丝); 顶头/贴齐候选
+   含整块(整格盒面=格界, 取值与原式逐位一致, 混布景下取真实约束面)。
+   圈格与 EPS 口径与 collides 同一(1e-4 收缩, 恰贴面=端点相等不算交)。
+   · 落地: 脚印格 ∪ 下一行越格件(越格行只认盒顶高出本格 box[4]>1, 栅栏 1.75
+     现役唯一), 候选顶=gy+box[4], 窗口 (受阻子步 ny, 起步脚高], 取最大;
+     找不到回落 floor(ny+ε)+1。
+   · 顶头: 头顶行 [floor(移前头), floor(受阻头)] ∪ 向下一行越格件(同 box[4]>1),
+     候选底=gy+box[1], 窗口 [移前头−ε, 受阻头+ε], 取最小; 找不到回落原式。
+   · XZ 贴齐: 受阻子步前缘列(前缘=收缩后的 ±hx/±hz 所在格)× 正交足迹列 ×
+     行区间 [floor(脚)−1, floor(头顶)], 合格盒=盒面越入前缘之内且与人物盒
+     y/正交轴相交; 迎向取面值极值(东/南取最小, 西/北取最大), 贴齐=盒面∓半宽
+     字面值直用不经 nx 反算; 找不到回落 floor(nx±hx)−式。
+   · 步高取盒顶(C5 §3.2): 候选脚印格 ∪ 向下一行越格件(只认 box[4]>1 细件),
+     主行整块以整盒参与(半砖+整块连步场景需要), 候选顶=gy+box[4], 窗口
+     (脚高, 脚高+步高+ε], 取最高; 找不到返回 null(不步上, 照旧受阻)。
+   落差公式(land/landFall)与 collides/自动跳/挤压/篝火零改动。 */
+const UNIT_CUBE = [0, 0, 0, 1, 1, 1]; /* 非细件实心格的缺省整盒(整块候选共用, 零分配) */
+
+function detailBoxTopInWindow(ny, yStart) {
+  const EPS = 1e-4;
+  const pMinX = pos.x-PLAYER.hx+EPS; const pMaxX = pos.x+PLAYER.hx-EPS;
+  const pMinZ = pos.z-PLAYER.hz+EPS; const pMaxZ = pos.z+PLAYER.hz-EPS;
+  const minX = Math.floor(pMinX); const maxX = Math.floor(pMaxX);
+  const minZ = Math.floor(pMinZ); const maxZ = Math.floor(pMaxZ);
+  const minY = Math.floor(ny+EPS); const maxY = Math.floor(ny+PLAYER.height-EPS);
+  let best = null;
+  const scanRow = (y, overOnly) => {
+    for (let x=minX; x<=maxX; x++) {
+      for (let z=minZ; z<=maxZ; z++) {
+        const id = getBlock(x, y, z);
+        if (!SHAPE_POLICY.isDetail(id)) continue;
+        const boxes = SHAPE_POLICY.boxesOf(id);
+        for (let i=0; i<boxes.length; i++) {
+          const b = boxes[i];
+          if (overOnly && b[4] <= 1) continue; // 越格行只认高出本格的盒
+          if (x+b[0] < pMaxX && pMinX < x+b[3] &&
+              z+b[2] < pMaxZ && pMinZ < z+b[5]) {
+            const top = y+b[4];
+            if (top > ny && top <= yStart && (best === null || top > best)) best = top;
+          }
+        }
+      }
+    }
+  };
+  for (let y=minY; y<=maxY; y++) scanRow(y, false);
+  scanRow(minY-1, true); // 下一行越格件
+  return best;
+}
+
+function detailBoxBottomInWindow(h0, h1) {
+  const EPS = 1e-4;
+  const pMinX = pos.x-PLAYER.hx+EPS; const pMaxX = pos.x+PLAYER.hx-EPS;
+  const pMinZ = pos.z-PLAYER.hz+EPS; const pMaxZ = pos.z+PLAYER.hz-EPS;
+  const minX = Math.floor(pMinX); const maxX = Math.floor(pMaxX);
+  const minZ = Math.floor(pMinZ); const maxZ = Math.floor(pMaxZ);
+  let best = null;
+  const scanRow = (y, overOnly) => {
+    for (let x=minX; x<=maxX; x++) {
+      for (let z=minZ; z<=maxZ; z++) {
+        const id = getBlock(x, y, z);
+        const det = SHAPE_POLICY.isDetail(id);
+        if (!det && (overOnly || !isSolid(id))) {
+          continue; // 越格行只认细件; 主行实心整块以整盒参与
+        }
+        const boxes = det ? SHAPE_POLICY.boxesOf(id) : [UNIT_CUBE];
+        for (let i=0; i<boxes.length; i++) {
+          const b = boxes[i];
+          if (overOnly && b[4] <= 1) continue; // 越格行只认高出本格的盒
+          if (x+b[0] < pMaxX && pMinX < x+b[3] &&
+              z+b[2] < pMaxZ && pMinZ < z+b[5]) {
+            const bottom = y+b[1];
+            if (bottom >= h0-EPS && bottom <= h1+EPS &&
+                (best === null || bottom < best)) best = bottom;
+          }
+        }
+      }
+    }
+  };
+  const r0 = Math.floor(h0); const r1 = Math.floor(h1);
+  for (let y=r0; y<=r1; y++) scanRow(y, false);
+  scanRow(r0-1, true); // 向下一行越格件
+  return best;
+}
+
+function detailFaceAtLead(nx, axis, dir) {
+  const EPS = 1e-4;
+  const pMinX = pos.x-PLAYER.hx+EPS; const pMaxX = pos.x+PLAYER.hx-EPS;
+  const pMinY = pos.y+EPS; const pMaxY = pos.y+PLAYER.height-EPS;
+  const pMinZ = pos.z-PLAYER.hz+EPS; const pMaxZ = pos.z+PLAYER.hz-EPS;
+  const leadHalf = axis===0 ? PLAYER.hx : PLAYER.hz;
+  const lead = dir > 0 ? nx+leadHalf-EPS : nx-leadHalf+EPS; // 收缩前缘
+  const leadCell = Math.floor(lead); // 前缘所在格
+  const footMinY = Math.floor(pMinY)-1; // 行区间: [floor(脚)-1, floor(头顶)]
+  const footMaxY = Math.floor(pMaxY);
+  const oMin = axis===0 ? Math.floor(pMinZ) : Math.floor(pMinX); // 正交足迹列
+  const oMax = axis===0 ? Math.floor(pMaxZ) : Math.floor(pMaxX);
+  let best = null;
+  for (let y=footMinY; y<=footMaxY; y++) {
+    for (let o=oMin; o<=oMax; o++) {
+      const x = axis===0 ? leadCell : o;
+      const z = axis===0 ? o : leadCell;
+      const id = getBlock(x, y, z);
+      const det = SHAPE_POLICY.isDetail(id);
+      if (!det && !isSolid(id)) continue; // 空气/非实心格不参与贴齐
+      const boxes = det ? SHAPE_POLICY.boxesOf(id) : [UNIT_CUBE];
+      for (let i=0; i<boxes.length; i++) {
+        const b = boxes[i];
+        const face = axis===0 ?
+          (dir > 0 ? x+b[0] : x+b[3]) :
+          (dir > 0 ? z+b[2] : z+b[5]);
+        const crossed = dir > 0 ? face < lead : face > lead; // 越入前缘之内
+        const yHit = y+b[1] < pMaxY && pMinY < y+b[4];
+        const oHit = axis===0 ?
+          (z+b[2] < pMaxZ && pMinZ < z+b[5]) :
+          (x+b[0] < pMaxX && pMinX < x+b[3]);
+        if (crossed && yHit && oHit) {
+          if (best === null || (dir > 0 ? face < best : face > best)) best = face;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/* 步高试探取盒顶(T-W6a C5, §3.2): 候选位置(px,pz)脚印范围内落在窗口
+   (yLo, yHi+ε] 的最高盒顶, 无 → null。主行整块以整盒参与(UNIT_CUBE, 与
+   detailBoxBottomInWindow 同款), 向下一行越格件只认盒顶高出本格(box[4]>1)
+   的细件——同 C4/C6 越格层纪律, 整块盒不出格, 该层不走「格在范围内就算有」 */
+function stepTopInWindow(px, pz, yHi, yLo) {
+  const EPS = 1e-4;
+  const pMinX = px-PLAYER.hx+EPS; const pMaxX = px+PLAYER.hx-EPS;
+  const pMinZ = pz-PLAYER.hz+EPS; const pMaxZ = pz+PLAYER.hz-EPS;
+  const rMain = Math.floor(yLo);
+  let best = null;
+  const scanRow = (y, overOnly) => {
+    for (let x=Math.floor(pMinX); x<=Math.floor(pMaxX); x++) {
+      for (let z=Math.floor(pMinZ); z<=Math.floor(pMaxZ); z++) {
+        const id = getBlock(x, y, z);
+        const det = SHAPE_POLICY.isDetail(id);
+        if (!det && (overOnly || !isSolid(id))) {
+          continue; // 越格行只认细件; 主行实心整块以整盒参与
+        }
+        const boxes = det ? SHAPE_POLICY.boxesOf(id) : [UNIT_CUBE];
+        for (let i=0; i<boxes.length; i++) {
+          const b = boxes[i];
+          const top = y+b[4];
+          if (top <= yHi+EPS && top > yLo &&
+              x+b[0] < pMaxX && pMinX < x+b[3] &&
+              z+b[2] < pMaxZ && pMinZ < z+b[5] &&
+              (best === null || top > best)) best = top;
+        }
+      }
+    }
+  };
+  for (let y=Math.floor(yHi+EPS); y>=rMain; y--) scanRow(y, false);
+  scanRow(rMain-1, true); // 向下一行越格件
+  return best;
 }
 
 function physics(dt) {
@@ -349,7 +613,11 @@ function physics(dt) {
       if (glideLatch && spaceEdge) glideLatch = false; // 闩锁中空中再点 Space=解闩(既有语义), 顺势走正常展翼判定
       if (!glideLatch && !bodyF) {
         const gHit = raycastVoxel({x: pos.x, y: pos.y, z: pos.z}, {x: 0, y: -1, z: 0}, WORLD_H, isSolid);
-        const gHeight = gHit ? pos.y - (gHit.y + 1) : Infinity;
+        /* 离地高读命中点 py(C7 形状感知): 细件读盒面字面值(§4.3)——
+           檐板顶静立 py=11.5 读零不误展(C7-5 守), 走过格界中心列打在
+           檐板盒上 py 同值而 gHeight>0 离地即展(C7-4, ADR 0017); 整块
+           py=格顶字面与旧 gHit.y+1 同值零漂(I-9) */
+        const gHeight = gHit ? pos.y - gHit.py : Infinity;
         /* 柱内展翼豁免(篝火 T-C2, ADR 0017 门槛豁免): 处活跃气流柱内且
            (跳跃沿 或 离地腾空 gHeight>0)→无视 >2 阈值直接展翼——站火边一跳
            即升空, 踩火起跳同此, 柱内走落矮坎离地即展; 贴地静立/步行(离地 0
@@ -446,15 +714,40 @@ function physics(dt) {
       const nx = axis===0 ? pos.x+s : pos.x;
       const ny = axis===1 ? pos.y+s : pos.y;
       const nz = axis===2 ? pos.z+s : pos.z;
-      if (collides(nx, ny, nz)) return {nx, ny, nz}; // 本步受阻
+      if (collides(nx, ny, nz)) {
+        /* 步高试探(T-W6a C5, §3.2 本方案唯一新机制; 步高先于自动跳): 仅水平轴,
+           贴地(Y 轴结算后的 onGround)、非飞行、vel.y≤0.01 时——
+           ① 净空: 人物整体抬一个步高后畅通;
+           ② 候选脚印内 (pos.y, pos.y+步高] 有最高盒顶 rise(向下多查一行越格件)。
+           两条都成立 ⇒ 一帧抬到 rise、接受本子步(水平速度不减、无起跳动作);
+           否则照旧受阻交自动跳。步高成功 ⇒ 本帧无 hitX/hitZ ⇒ 自动跳条件自然
+           不成立。窗口只到步高为止: 楼梯低级 0.5 在窗内、高级半幅 1.0/上半砖
+           1.0/整块台阶 1.0/栅栏 1.75 在窗外照旧挡人。走下不做任何辅助 */
+        if (axis !== 1 && !flyMode && onGround && vel.y <= 0.01) {
+          if (!collides(nx, pos.y+PLAYER.stepHeight, nz)) {
+            const rise = stepTopInWindow(nx, nz, pos.y+PLAYER.stepHeight, pos.y);
+            if (rise !== null) {
+              pos.x = nx; pos.z = nz; pos.y = rise;
+              onGround = true;
+              continue; // 接受本子步, 余下子步在抬高后的脚高继续走
+            }
+          }
+        }
+        return {nx, ny, nz}; // 本步受阻
+      }
       pos.x = nx; pos.y = ny; pos.z = nz;
     }
     return null;
   };
+  const yStart = pos.y; // 帧首脚高快照: 落地窗口上界(C6 候选顶 ≤ 起步脚高, 含等号)
   const hitY = stepMove(1, vel.y*dt);
   if (hitY) {
     if (vel.y < 0) {
-      pos.y = Math.floor(hitY.ny+1e-4)+1; onGround = true;
+      /* 落地取盒顶(C6): 细件盒顶在窗口 (受阻子步, 帧首脚高] 内取最高, 使
+         半砖/楼梯低级/栅栏顶贴面落定; 全整块世界零候选回落整格原式 */
+      const boxTop = detailBoxTopInWindow(hitY.ny, yStart);
+      pos.y = boxTop !== null ? boxTop : Math.floor(hitY.ny+1e-4)+1;
+      onGround = true;
       /* land 事件缝(T-G02, spec §3.5): 只在触地跃迁沿(帧首离地)置位 — 平地行走
          不刷事件; 身处流体的触底零参与(水面/水下不报 land)。携带本次落差
          (本段无翼下落峰值−贴齐后落点)与触地时滑翔态(landGliding=T-G05 零伤害
@@ -467,7 +760,14 @@ function physics(dt) {
       gliding = false; // 落地触地即收翼, 回地面移动(spec §3.4 R1-04)
       glideLatch = false; // 落地闩锁无条件清除(ADR 0016), 恢复自动展翼
     } else {
-      pos.y = Math.floor(hitY.ny+PLAYER.height-1e-4)-PLAYER.height;
+      /* 顶头取盒底(C6): 细件盒底在窗口 [移前头−ε, 受阻头+ε] 内取最低
+         (上半砖顶头在半格); 零候选回落整格原式。移前头=本帧最后畅通
+         子步的头高(stepMove 受阻不落位, pos.y 即最后畅通脚高) */
+      const boxBottom = detailBoxBottomInWindow(
+          pos.y+PLAYER.height, hitY.ny+PLAYER.height);
+      pos.y = boxBottom !== null ?
+        boxBottom-PLAYER.height :
+        Math.floor(hitY.ny+PLAYER.height-1e-4)-PLAYER.height;
     }
     vel.y = 0;
   }
@@ -476,7 +776,12 @@ function physics(dt) {
   if (pos.x+dxStep > WORLD_W-PLAYER.hx) dxStep = WORLD_W-PLAYER.hx-pos.x;
   const hitX = stepMove(0, dxStep);
   if (hitX) {
-    if (vel.x > 0) pos.x = Math.floor(hitX.nx+PLAYER.hx-1e-4)-PLAYER.hx;
+    /* 贴齐取盒面(C6): 细件盒面越入前缘之内时按面值∓半宽字面值贴齐
+       (半砖/楼梯半幅面); 零候选回落整格原式 */
+    const faceX = detailFaceAtLead(hitX.nx, 0, vel.x > 0 ? 1 : -1);
+    if (faceX !== null) {
+      pos.x = vel.x > 0 ? faceX-PLAYER.hx : faceX+PLAYER.hx;
+    } else if (vel.x > 0) pos.x = Math.floor(hitX.nx+PLAYER.hx-1e-4)-PLAYER.hx;
     else pos.x = Math.floor(hitX.nx-PLAYER.hx+1e-4)+1+PLAYER.hx;
     vel.x = 0;
   }
@@ -485,7 +790,10 @@ function physics(dt) {
   if (pos.z+dzStep > WORLD_D-PLAYER.hz) dzStep = WORLD_D-PLAYER.hz-pos.z;
   const hitZ = stepMove(2, dzStep);
   if (hitZ) {
-    if (vel.z > 0) pos.z = Math.floor(hitZ.nz+PLAYER.hz-1e-4)-PLAYER.hz;
+    const faceZ = detailFaceAtLead(hitZ.nz, 2, vel.z > 0 ? 1 : -1);
+    if (faceZ !== null) {
+      pos.z = vel.z > 0 ? faceZ-PLAYER.hz : faceZ+PLAYER.hz;
+    } else if (vel.z > 0) pos.z = Math.floor(hitZ.nz+PLAYER.hz-1e-4)-PLAYER.hz;
     else pos.z = Math.floor(hitZ.nz-PLAYER.hz+1e-4)+1+PLAYER.hz;
     vel.z = 0;
   }
@@ -563,9 +871,22 @@ const worldEvents = {voidFall: false, drownTick: false, lavaTick: false, splash:
 // splash 高速入水/滑翔触水软着陆(音效分发在主循环) · land 触地跃迁沿(T-G02):
 // landFall=本次落差格数, landGliding=触地时滑翔态; 消费方读完置回 false
 
-function collidesAtPlayer(bx, by, bz) {
+function collidesAtPlayer(bx, by, bz, id) {
   const minX=pos.x-PLAYER.hx; const maxX=pos.x+PLAYER.hx;
   const minY=pos.y; const maxY=pos.y+PLAYER.height;
   const minZ=pos.z-PLAYER.hz; const maxZ=pos.z+PLAYER.hz;
-  return (bx+1>minX && bx<maxX && by+1>minY && by<maxY && bz+1>minZ && bz<maxZ);
+  /* 无 id=既有整格口径(physics 等内部消费点零波动) */
+  if (id == null) {
+    return (bx+1>minX && bx<maxX && by+1>minY && by<maxY && bz+1>minZ && bz<maxZ);
+  }
+  /* C9 不埋玩家带 id: 细件按碰撞盒逐盒(格单位, boxesOf 出格单位直用)
+     与人盒求交, 任一相交即埋; 贴面不算相交(与整格同款严格不等式) */
+  const boxes = SHAPE_POLICY.boxesOf(id);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const x0=bx+b[0]; const y0=by+b[1]; const z0=bz+b[2];
+    const x1=bx+b[3]; const y1=by+b[4]; const z1=bz+b[5];
+    if (x1>minX && x0<maxX && y1>minY && y0<maxY && z1>minZ && z0<maxZ) return true;
+  }
+  return false;
 }

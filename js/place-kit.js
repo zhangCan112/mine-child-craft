@@ -14,7 +14,10 @@
      opts.inv — 背包对象(引用稳定)或 () => 背包(进场换新), 内部取数器归一
      opts.sel — () => 选中槽号(快捷栏选中态归消费方)
      opts.pos — () => {x,y,z}(站点/门/床/传送门校验纯函数的玩家位置形状)
-     opts.yaw — () => 朝向弧度(床放置轴向取主导轴用, 缺省 0=朝北)
+     opts.yaw — () => 朝向弧度(床放置轴向取主导轴用, 缺省 0=朝北; C9 细件
+       放置解析同读: 楼梯朝向四向取整)
+     opts.touch — () => bool(触屏环境声明, 缺省 false; C9: 触屏且人物离
+       命中点水平距离>2 格时楼梯朝向取人物→命中点方向四向取整)
      opts.onEdit(x,y,z,id) — 世界改动记账(探险=journal+站点缓存;
        体验馆 noop——无 journal, 改动只活当次进场=恢复原装)
      opts.onPlaced(blockId,x,y,z) — 放置后钩(探险=任务 tally+树苗挂表)
@@ -43,7 +46,10 @@
         在 editBlock→cascadeRemove 内已直写世界, 本缝在账本前给消费方一个
         「原位复原受保护格+从清单剔除」的口(探险=屏障格豁免); 未注入=恒等
         (体验馆/零边界带世界零影响)
-   interface: PlaceKit.mkEditor(opts) → editor {tryPlace · placeDoor ·
+   interface: PlaceKit.mkEditor(opts) → editor {tryPlace(hit)(单格放置;
+      手持细件 C9 起 resolvePlace 解析落点与最终 id——写格/记账/onPlaced
+      三处流转解析 id, null=generic 失败话术; 非细件走 advPlaceCheck 旧
+      口径) · placeDoor ·
      placePortal · tryDoorToggle · tryCampfireRelight(hit)(T-C3 篝火重燃:
      熄灭态命中=true 吞点击+id 互换+记账+mesh 收口+onCampfireRelit 缝;
      燃烧态/非篝火=false 零写) · breakBlock · pairedBreakApply ·
@@ -58,8 +64,12 @@
      js/adventure-dims-core.js 的 advLootChestPlan/advLootChestSmallPlan
      (宝箱计划, 经行表消费, D16/D18) · js/craft-core.js 的 breakTime · js/drops.js 的
      rollBlockDrop · js/items-core.js 的 ITEMS/isTool · js/inventory-core.js
-     的 remove · js/config.js 的 BLOCKS/PLAYER · js/voxel.js 的 getBlock/
-     editBlock/setBlockRaw/blockKey/collidesAtPlayer · js/world.js 的
+     的 remove · js/config.js 的 BLOCKS/PLAYER/WORLD_*(C9 细件解析 world
+     越界用, 经 typeof WORLD_H 守卫——精简域缺声明即不传) · js/voxel.js 的
+     getBlock/editBlock/setBlockRaw/blockKey/collidesAtPlayer ·
+     js/shape-core.js 的 ShapeCore.resolvePlace(tryPlace 细件放置解析
+     C9, 经 shapeResolveFn 域桥: 浏览器/vm 共享词法全局直读, Node 单测
+     域读其模块导出——同一份实现防两份漂移) · js/world.js 的
      CameraRig/raycastVoxel/camera(aimHit 运行期守卫, Node 缺席返 null)
    可测性: THREE/DOM 全经注入缝与运行期守卫, 假环境可全链驱动; 契约由
      test/place-kit.test.js 守门(放置/门/破坏/蓄力四线, 只测编排不重测
@@ -72,6 +82,25 @@ function aimHitNow() {/* 准星命中(CameraRig.aim 唯一视线入口, nether �
       typeof raycastVoxel === 'undefined') return null;
   const a = CameraRig.aim(camera);
   return raycastVoxel(a.origin, a.dir, PLAYER.reach);
+}
+
+/* shape-core 域桥(与 mode-kit 的 mkShapeResolve 同族): 浏览器/vm 经共
+   享词法全局直读; Node 单测域(被测 kit 经 require 装载, 形状核心不在本域)
+   读其模块导出——同一份实现防两份漂移; 打包/缺件域落 null, tryPlace 按
+   非细件旧口径走(精简装载守卫先例)。 */
+function shapeResolveFn() {
+  if (typeof ShapeCore !== 'undefined' && ShapeCore && ShapeCore.resolvePlace) {
+    return ShapeCore.resolvePlace;
+  }
+  if (typeof require === 'function') {
+    try {
+      const sc = require('./shape-core.js');
+      if (sc && sc.resolvePlace) return sc.resolvePlace;
+    } catch (e) {
+      /* 缺件域: 落 null 走旧口径 */
+    }
+  }
+  return null;
 }
 
 function mkEditor(opts) {
@@ -267,7 +296,8 @@ function mkEditor(opts) {
      背包 −1(D4); thin 块非法落点给话术; replaceable 薄块(花草/火把, config
      旗标)命中即覆盖——落点=被点格本身, thin 新块支承改认正下方(belowId),
      盖掉树苗连带撤计时(sink.sapling, 挖树苗同款); nether_portal 与 door 无
-     block 字段, 在旧判断之前拦截走结构放置(§3.3/§4.1) */
+     block 字段, 在旧判断之前拦截走结构放置(§3.3/§4.1); 手持细件(C9)在
+     advPlaceCheck 之前拦截走 resolvePlace 解析(见下方分支注释) */
   function tryPlace(hit) {
     const slot = o.sel();
     const s = invOf().slots[slot];
@@ -276,6 +306,45 @@ function mkEditor(opts) {
     if (s && s.id === 'door') return placeDoor(hit); /* 2 格门结构放置 */
     if (s && s.id === 'bed') return placeBed(hit); /* 2 格床结构放置(两格床改版) */
     if (!hit || !it || it.block == null) return false;
+    /* C9 细件放置解析(拆解件 §8.2): 手持细件(BLOCKS[id].shape 在册)绕过
+       advPlaceCheck 走 ShapeCore.resolvePlace——半砖半位/同材质补半/楼梯
+       朝向/覆盖规则全在纯核心, null=放不了走 generic 失败话术(与 npc 失败
+       同句, 细件物品非篝火恒 say 单通道); 成功=最终 id 三处流转(写格/
+       记账/onPlaced, 不再是物品基准 block), 不埋玩家(collidesAtPlayer 带
+       id 细件盒)与禁放柱照走, 扣件与级联记账同旧 */
+    const heldDef = BLOCKS[it.block];
+    if (heldDef && heldDef.shape) {
+      const resolve = shapeResolveFn();
+      const r = resolve ? resolve(hit, it.block, o.yaw ? o.yaw() : 0, getBlock, {
+        blocks: BLOCKS,
+        playerPos: o.pos ? o.pos() : null,
+        touch: o.touch ? !!o.touch() : false,
+        world: (typeof WORLD_H === 'number') ?
+          {w: WORLD_W, h: WORLD_H, d: WORLD_D} : null,
+      }) : null;
+      if (!r || collidesAtPlayer(r.x, r.y, r.z, r.id)) {
+        if (o.say) o.say('这里放不了哦'); /* generic 失败话术(细件非篝火) */
+        return false;
+      }
+      if (guard && guard(r.x, r.y, r.z)) return guardReject(); /* T7 禁放柱同款 */
+      if (getBlock(hit.x, hit.y, hit.z) === B_SAPLING && sink.sapling) {
+        sink.sapling(r.x, r.y, r.z); /* 覆盖树苗撤计时(落点=被点格才可能) */
+      }
+      const movedR = editBlock(r.x, r.y, r.z, r.id); /* 放置触发仅 fall(P9) */
+      if (o.onEdit) o.onEdit(r.x, r.y, r.z, r.id);
+      for (const rr of movedR) {/* 移动两格记账(与旧路径同款: 原格清空+落格得沙) */
+        if (o.onEdit) {
+          o.onEdit(rr.x, rr.y, rr.z, 0);
+          o.onEdit(rr.to.x, rr.to.y, rr.to.z, rr.id);
+        }
+      }
+      if (o.onPlaced) o.onPlaced(r.id, r.x, r.y, r.z); /* 放置后钩收解析 id */
+      remove(invOf(), slot, 1);
+      if (o.onConsume) o.onConsume();
+      if (o.sfx) o.sfx('click');
+      if (o.say) o.say('放下 ' + it.name + '！');
+      return true;
+    }
     const lookId = getBlock(hit.x, hit.y, hit.z);
     const lookDef = lookId !== 0 ? BLOCKS[lookId] : null;
     const replace = !!(lookDef && lookDef.replaceable); /* 覆盖放置: 落点=被点格 */

@@ -28,7 +28,7 @@ function loadKit() {/* vm 装载链: 引擎件按 index.html 序; api 经上下�
     (voxel 顶函数声明=全局绑定, 后到脚本重绑即换, PrefabKit 调用期解析跟随) */
   const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
     location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js']) {
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
   }
   const api = vm.runInContext(

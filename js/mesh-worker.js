@@ -3,8 +3,8 @@
    网格化 Worker — http 服务下的网格构建主路径 (调研 §7②b)
    ------------------------------------------------------------
    与主线程共享同一份代码: importScripts 依次加载 config.js(方块注册
-   表/TNT_TILES) · voxel.js(hashRand 单一来源) · mesh-core.js
-   (网格化纯核心) · texture-atlas.js(方块图集布局, MeshCore opts.atlas
+   表/TNT_TILES) · shape-core.js(形状身份/七谓词) · voxel.js(hashRand
+   单一来源) · mesh-core.js(网格化纯核心) · texture-atlas.js(方块图集布局, MeshCore opts.atlas
    共读)。世界数据不共享 — 每次请求随消息携带区块打包
    (voxel.js packChunkData 的输出, ArrayBuffer transferable 零拷贝),
    主线程(world.js)负责收集与 THREE 装配。
@@ -12,7 +12,7 @@
    两条路径共享同一 remeshQueue, 只是消费者不同。
    importScripts 相对本文件(js/)解析 — 与主页面脚本同目录。
    ============================================================ */
-importScripts('config.js', 'voxel.js', 'mesh-core.js', 'texture-atlas.js');
+importScripts('config.js', 'shape-core.js', 'voxel.js', 'mesh-core.js', 'texture-atlas.js');
 
 self.onmessage = (e)=>{
   const m = e.data;

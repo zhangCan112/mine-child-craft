@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..');
 /* ---------- 装载器(adventure-core 档): 真引擎件先载 vm, 全局名桥主域, 再 require 被测核心 ---------- */
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
   location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/voxel.js', 'js/scene-kit.js']) {
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/voxel.js', 'js/scene-kit.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
 const cfg = vm.runInContext('({WORLD_W, WORLD_D, MOB_TYPES, BLOCKS})', eng);

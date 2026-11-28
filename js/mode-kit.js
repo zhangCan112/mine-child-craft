@@ -39,7 +39,9 @@
               缺料排序+卡片 DOM 复用) · mkFurnacePanel ·
               mkChestPanel(三者=内部底座 mkPanelShell+差异段, 均含 cellAt
               查询面) · sortInv · spawn · lookName · confirmBtn ·
-              editHit(挖/放编辑原语) · mkHoldMine(触屏按住连挖驱动) ·
+              editHit(挖/放编辑原语; 第四参 opts 可选 {yaw, playerPos?,
+              touch?, world?}——手持细件先 resolvePlace 解析落点与最终 id,
+              C9 细件放置解析) · mkHoldMine(触屏按住连挖驱动) ·
               mkArmorBar(装备条, 装备 T5: 五槽像素图标+空槽虚位+点槽脱下
               意图——回包政策归模式层; 签名节流重画, 磨损不闪) ·
               kitHintShow(气泡视觉段, 篝火 T-C3 评审 SPEC-1: 非槽位触发的
@@ -56,6 +58,9 @@
      raycastVoxel(spawn 收尾另触发 world 的 reorderFillQueue 铺满队列
      重排恰一次, T-W13 脚下圈先行; typeof 守卫: 精简装载可缺 world.js,
      静默跳过 — hintForSlot/SpeechKit 同款先例) · camera-rig 的 CameraRig · config 的 PLAYER ·
+     shape-core 的 ShapeCore.resolvePlace(editHit 细件放置解析 C9, 经
+     mkShapeResolve 域桥: 浏览器/vm 共享词法全局直读, Node 单测域读
+     其模块导出——同一份实现防两份漂移) ·
      effects 的 showToast(editHit 底层守卫话术, 经 typeof 守卫)——
      editHit/mkHoldMine 两件(2026-10-26 建造/竞技场镜像收编)全部
      交互期调用, 精简装载的 Node 单测不触发即不依赖 ·
@@ -194,8 +199,30 @@ function mkHeldSync(palette, hb) {
    placeId() 返回可放置的方块数字 id(铲子槽/空手经 mkHeldSync.itemId
    天然返 null=无操作)。
    返回 {x, y, z, id, removed}(removed=editBlock 的级联清单)或 null
-   (未发生编辑); 存档记账/掉落等模式政策留在消费方。 */
-function editHit(button, hit, placeId) {
+   (未发生编辑); 存档记账/掉落等模式政策留在消费方。
+   第四参 opts 可选 {yaw, playerPos?, touch?, world?}(C9 细件放置解析):
+   手持细件(BLOCKS[id].shape 在册)时先 ShapeCore.resolvePlace 解析落点
+   与最终 id(半砖半位/同材质补半/楼梯朝向/覆盖规则全在纯核心), null=
+   放不了静默返 null; 手持整块/贴地小件不走解析(既有三参路径零改动)。 */
+/* shape-core 域桥(与 place-kit 的 shapeResolveFn 同族): 浏览器/vm 经共
+   享词法全局直读; Node 单测域(被测 kit 经 require 装载, 形状核心不在
+   本域)读其模块导出——同一份实现防两份漂移; 打包/缺件域落 null, editHit
+   按非细件旧口径走(精简装载守卫先例)。 */
+function mkShapeResolve() {
+  if (typeof ShapeCore !== 'undefined' && ShapeCore && ShapeCore.resolvePlace) {
+    return ShapeCore.resolvePlace;
+  }
+  if (typeof require === 'function') {
+    try {
+      const sc = require('./shape-core.js');
+      if (sc && sc.resolvePlace) return sc.resolvePlace;
+    } catch (e) {
+      /* 缺件域: 落 null 走旧口径 */
+    }
+  }
+  return null;
+}
+function editHit(button, hit, placeId, opts) {
   if (!hit) return null;
   if (button === 0) {
     /* 世界底层保护(儿童口径, 建造既有守卫) */
@@ -209,13 +236,28 @@ function editHit(button, hit, placeId) {
   if (button === 2) {
     const id = placeId ? placeId() : null;
     if (id == null) return null; /* 手持不可放置: 无操作(MC 拿工具右键同构) */
+    const def = BLOCKS[id];
+    const resolve = (def && def.shape) ? mkShapeResolve() : null;
+    if (resolve) {
+      /* C9 细件放置解析: 落点/最终 id 全归纯核心, null=放不了静默 */
+      const o = opts || {};
+      const r = resolve(hit, id, o.yaw || 0, getBlock, {
+        blocks: BLOCKS,
+        playerPos: o.playerPos || null,
+        touch: !!o.touch,
+        world: o.world || null,
+      });
+      if (!r) return null;
+      if (collidesAtPlayer(r.x, r.y, r.z, r.id)) return null; /* 不埋玩家(细件盒) */
+      return {x: r.x, y: r.y, z: r.z, id: r.id, removed: editBlock(r.x, r.y, r.z, r.id)};
+    }
     const hitId = getBlock(hit.x, hit.y, hit.z);
     const rep = !!(hitId !== 0 && BLOCKS[hitId] && BLOCKS[hitId].replaceable); /* 覆盖放置: 落点=被点格 */
     const x = rep ? hit.x : hit.x + hit.nx;
     const y = rep ? hit.y : hit.y + hit.ny;
     const z = rep ? hit.z : hit.z + hit.nz;
     if (!rep && getBlock(x, y, z) !== 0) return null; /* 目标格非空(覆盖时目标=被点格本身, 免此检) */
-    if (collidesAtPlayer(x, y, z)) return null; /* 不把自己埋进去 */
+    if (collidesAtPlayer(x, y, z, id)) return null; /* 不把自己埋进去(非细件=整格口径, 行为同旧) */
     return {x, y, z, id, removed: editBlock(x, y, z, id)};
   }
   return null;

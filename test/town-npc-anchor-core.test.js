@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 
 /* 装载链: 引擎件按 index.html 序 + 本票新件(尾部); 红期新件缺席抛明确中文错
    (全组装载红 = 票未施工的诚实形态, test/town-interact-core.test.js 同款)。 */
-const CHAIN = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+const CHAIN = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
   'js/town-map-core.js', 'js/town-npc-anchor-core.js'];
 
 function loadCore() {

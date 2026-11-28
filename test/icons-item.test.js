@@ -367,3 +367,14 @@ test('篝火定稿(T-C7): 密度=106 实像素(glider 同档 §3.6-4)+九色字�
     assert.ok(used.has(ch), '九色字符 ' + ch + ' 应出现在画中(§3.6-1 焰四档/原木三档可辨有源)');
   }
 });
+
+/* ============ 格内细件临时图标键(T-W6a C12 红相 2) ============ */
+
+test('格内细件五临时键(T-W6a C12): ITEM_PIX 应有 slab_planks/slab_cobble/' +
+    'stairs_planks/stairs_cobble/fence_planks(键集全等由既有防错网守)', () => {
+  const {h} = loadIcons();
+  const FIVE = ['slab_planks', 'slab_cobble', 'stairs_planks', 'stairs_cobble', 'fence_planks'];
+  for (const id of FIVE) {
+    assert.ok(h.ITEM_PIX[id], 'ITEM_PIX 应有临时键 ' + id + '(T-W6a 临时 emoji/字符画, 正式图标归 T-W6b)');
+  }
+});

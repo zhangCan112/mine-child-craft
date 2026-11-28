@@ -34,6 +34,17 @@ function loadCfg() {
     B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, B_PINK_WOOL,
     B_ROOF_TILE, B_GATE_SIGN, B_CAMPFIRE, B_CAMPFIRE_OUT,
   };`, ctx);
+  /* T-W6a 格内细件 15 常量(83~97): 红阶未注册——safe 取值(eval typeof 门),
+     未声明名取 undefined, 不让本装载器 ReferenceError 炸掉全文件(conventions §7.4) */
+  vm.runInContext(`
+    for (const k of ['B_SLAB_PLANKS', 'B_SLAB_PLANKS_TOP', 'B_SLAB_PLANKS_FULL',
+      'B_SLAB_COBBLE', 'B_SLAB_COBBLE_TOP', 'B_SLAB_COBBLE_FULL',
+      'B_STAIRS_PLANKS_N', 'B_STAIRS_PLANKS_E', 'B_STAIRS_PLANKS_S', 'B_STAIRS_PLANKS_W',
+      'B_STAIRS_COBBLE_N', 'B_STAIRS_COBBLE_E', 'B_STAIRS_COBBLE_S', 'B_STAIRS_COBBLE_W',
+      'B_FENCE_PLANKS']) {
+      __c[k] = eval('typeof ' + k + " === 'undefined' ? undefined : " + k);
+    }
+  `, ctx);
   return ctx.__c;
 }
 
@@ -89,7 +100,7 @@ test('生态地图常量与 id 一一对应: 54~62 顺延(雪原/沙漠/沼泽�
 
 /* ============ 门与玻璃板 id 段(64~68, docs/door-window-design.md §2) ============ */
 
-test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_PORTAL_DIM 先占); 号段红线 — BLOCKS 至 82(81/82 篝火两态已落, 83+ 号段预留)', () => {
+test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_PORTAL_DIM 先占); 号段红线 — BLOCKS 至 97(T-W6a 格内细件 15 行已落 83~97)', () => {
   const c = loadCfg();
   const expect = {B_DOOR: 64, B_DOOR_TOP: 65, B_DOOR_OPEN: 66, B_DOOR_TOP_OPEN: 67, B_GLASS_PANE: 68};
   for (const [k, id] of Object.entries(expect)) {
@@ -105,7 +116,10 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
      78=粉羊毛 B_PINK_WOOL, 城镇重制公共件 revamp-spec §2 ·
      79=陶橙瓦 B_ROOF_TILE / 80=门额牌 B_GATE_SIGN, 东带 v2 野心版 S1/S2
      (town-east-boundary-landscape-spec-v2 §2) ·
-     81=燃烧态篝火 B_CAMPFIRE / 82=熄灭态篝火 B_CAMPFIRE_OUT, 篝火 T-C1(两态连号) */
+     81=燃烧态篝火 B_CAMPFIRE / 82=熄灭态篝火 B_CAMPFIRE_OUT, 篝火 T-C1(两态连号) ·
+     83~97=格内细件 15 行(T-W6a, D1 结构即 id: 83/84/85 木板半砖下/上/叠 ·
+     86/87/88 圆石同构 · 89~92 木板楼梯北/东/南/西 · 93~96 圆石楼梯 · 97 木板栅栏;
+     朝向 id 化+叠整块独立 id, 存档/账本/pack/Worker 零改动) */
   assert.strictEqual(c.B_SPAWNER, 70, '巢穴之心占 70(den-nest-design 号段顺延)');
   assert.strictEqual(c.B_LOOT_CHEST, 71, '战利品宝箱占 71(den-nest §7.5 号段顺延)');
   assert.strictEqual(c.B_LOOT_CHEST_SMALL, 72, '低档奖励箱占 72(den-nest §7.5 D18 号段顺延)');
@@ -126,8 +140,96 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   assert.ok(c.BLOCKS[79] && c.BLOCKS[80], 'BLOCKS[79](陶橙瓦)/[80](门额牌)应有定义');
   assert.ok(c.BLOCKS[81] && c.BLOCKS[82], 'BLOCKS[81]/[82](篝火两态)应有定义');
   for (const id of Object.keys(c.BLOCKS)) {
-    assert.ok(Number(id) <= 82, 'BLOCKS 出现 83+ 方块 id: ' + id + '(号段红线)');
+    assert.ok(Number(id) <= 97, 'BLOCKS 出现 98+ 方块 id: ' + id + '(号段红线, T-W6a 转 97)');
   }
+});
+
+/* ============ 格内细件 id 段(83~97, T-W6a 格内细件 a: D1 结构即 id) ============ */
+
+test('格内细件常量与 id 一一对应(T-W6a): 15 行落 83~97(半砖下/上/叠×两材质 · 楼梯四向×两材质 · 木板栅栏)', () => {
+  const c = loadCfg();
+  const expect = {B_SLAB_PLANKS: 83, B_SLAB_PLANKS_TOP: 84, B_SLAB_PLANKS_FULL: 85,
+    B_SLAB_COBBLE: 86, B_SLAB_COBBLE_TOP: 87, B_SLAB_COBBLE_FULL: 88,
+    B_STAIRS_PLANKS_N: 89, B_STAIRS_PLANKS_E: 90, B_STAIRS_PLANKS_S: 91, B_STAIRS_PLANKS_W: 92,
+    B_STAIRS_COBBLE_N: 93, B_STAIRS_COBBLE_E: 94, B_STAIRS_COBBLE_S: 95, B_STAIRS_COBBLE_W: 96,
+    B_FENCE_PLANKS: 97};
+  for (const [k, id] of Object.entries(expect)) {
+    assert.strictEqual(c[k], id, k + ' 应为 ' + id);
+    assert.ok(c.BLOCKS[id], 'BLOCKS[' + id + '] 应有定义');
+    assert.strictEqual(typeof c.BLOCKS[id].name, 'string', 'BLOCKS[' + id + '] name 应为字符串');
+  }
+  /* 结构即 id(拆解件 §1.2): 每个朝向、叠成整块各占独立 id——存档/账本/pack/Worker
+     零改动、旧档零迁移; 先例: 门四 id/麦四阶段「状态即 id」一以贯之 */
+});
+
+test('格内细件行身份字段(T-W6a D1): shape 枚举+楼梯 facing(0北1东2南3西)+家族键 parent; 叠整块不带 shape', () => {
+  const c = loadCfg();
+  /* 前置门: 15 行未注册时断言红截停(红因=断言红, 不让 undefined 解引用炸成装具炸 §7.4) */
+  for (const id of [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97]) {
+    assert.ok(c.BLOCKS[id], '前置缺口: BLOCKS[' + id + '] 未注册(T-W6a C1 未绿, 本片以断言红表达前置)');
+  }
+  assert.strictEqual(c.BLOCKS[83].shape, 'slab', '下半砖 shape=slab');
+  assert.strictEqual(c.BLOCKS[84].shape, 'slabTop', '上半砖 shape=slabTop');
+  assert.strictEqual(c.BLOCKS[86].shape, 'slab', '圆石下半砖 shape=slab');
+  assert.strictEqual(c.BLOCKS[87].shape, 'slabTop', '圆石上半砖 shape=slabTop');
+  assert.strictEqual(c.BLOCKS[97].shape, 'fence', '栅栏 shape=fence(连接现算零存储)');
+  /* facing=高台阶所在侧: 0=北(-Z) 1=东(+X) 2=南(+Z) 3=西(-X), 与 id 后缀同序 */
+  const stairFacing = [[89, 0], [90, 1], [91, 2], [92, 3], [93, 0], [94, 1], [95, 2], [96, 3]];
+  for (const [id, f] of stairFacing) {
+    assert.strictEqual(c.BLOCKS[id].shape, 'stairs', id + ' 应为楼梯形状');
+    assert.strictEqual(c.BLOCKS[id].facing, f, id + ' facing(高台阶所在侧四向 id 化)');
+  }
+  /* 叠成整块=普通整块行(拆解件 §1.3): 无 shape ⇒ 渲染/碰撞/挡光/剔面全零特判;
+     「带 slab 旗标就算细件」的写法会把它误判成细件(§17 第 9 项), 故此处锁「不带 shape」 */
+  assert.ok(!('shape' in c.BLOCKS[85]), '叠成整块 85 不带 shape(普通整块行)');
+  assert.ok(!('shape' in c.BLOCKS[88]), '叠成整块 88 不带 shape(普通整块行)');
+  /* 家族键(母方块 id): 供「同材质补半」与图集映射用(拆解件 §1.3) */
+  for (const id of [83, 84, 89, 90, 91, 92, 97]) {
+    assert.strictEqual(c.BLOCKS[id].parent, 6, id + ' 家族键=木板(6)');
+  }
+  for (const id of [86, 87, 93, 94, 95, 96]) {
+    assert.strictEqual(c.BLOCKS[id].parent, 4, id + ' 家族键=圆石(4)');
+  }
+});
+
+test('格内细件行与母方块行逐值相等(T-W6a §1.3): hard/tool/tier/颜色照抄, 单一权威由测试守', () => {
+  const c = loadCfg();
+  /* 前置门: 15 行未注册时断言红截停(同上, 防 undefined 解引用装具炸 §7.4) */
+  for (const id of [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97]) {
+    assert.ok(c.BLOCKS[id], '前置缺口: BLOCKS[' + id + '] 未注册(T-W6a C1 未绿, 本片以断言红表达前置)');
+  }
+  const families = [[6, [83, 84, 85, 89, 90, 91, 92, 97]], [4, [86, 87, 88, 93, 94, 95, 96]]];
+  for (const [pid, ids] of families) {
+    const p = c.BLOCKS[pid];
+    for (const id of ids) {
+      const b = c.BLOCKS[id];
+      assert.strictEqual(b.hard, p.hard, 'BLOCKS[' + id + '] hard 应抄母方块 ' + pid);
+      assert.strictEqual(b.tool, p.tool, 'BLOCKS[' + id + '] tool 应抄母方块');
+      assert.strictEqual(b.tier, p.tier, 'BLOCKS[' + id + '] tier 应抄母方块');
+      assert.deepEqual(b.all, p.all, 'BLOCKS[' + id + '] 颜色应抄母方块(跨 realm 宽松比较先例)');
+    }
+  }
+});
+
+test('格内细件掉落(T-W6a §6.3/连锁 10): 半砖/楼梯/栅栏各掉对应物品 1; 叠成整块掉对应半砖物品 2(雪块×4 先例)', () => {
+  const c = loadCfg();
+  /* 前置门: 15 行未注册时断言红截停(同上, 防 undefined 解引用装具炸 §7.4) */
+  for (const id of [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97]) {
+    assert.ok(c.BLOCKS[id], '前置缺口: BLOCKS[' + id + '] 未注册(T-W6a C1 未绿, 本片以断言红表达前置)');
+  }
+  assert.deepEqual(c.BLOCKS[83].drop, [['slab_planks', 1, 0]], '木板下半砖掉 slab_planks×1');
+  assert.deepEqual(c.BLOCKS[84].drop, [['slab_planks', 1, 0]], '木板上半砖掉 slab_planks×1');
+  assert.deepEqual(c.BLOCKS[85].drop, [['slab_planks', 2, 0]], '叠成整块挖掉掉 2 块半砖(WAD-13, 雪块×4 同构)');
+  assert.deepEqual(c.BLOCKS[86].drop, [['slab_cobble', 1, 0]], '圆石下半砖掉 slab_cobble×1');
+  assert.deepEqual(c.BLOCKS[87].drop, [['slab_cobble', 1, 0]], '圆石上半砖掉 slab_cobble×1');
+  assert.deepEqual(c.BLOCKS[88].drop, [['slab_cobble', 2, 0]], '圆石叠成整块掉 2');
+  for (const id of [89, 90, 91, 92]) {
+    assert.deepEqual(c.BLOCKS[id].drop, [['stairs_planks', 1, 0]], '木板楼梯 ' + id + ' 掉 stairs_planks×1');
+  }
+  for (const id of [93, 94, 95, 96]) {
+    assert.deepEqual(c.BLOCKS[id].drop, [['stairs_cobble', 1, 0]], '圆石楼梯 ' + id + ' 掉 stairs_cobble×1');
+  }
+  assert.deepEqual(c.BLOCKS[97].drop, [['fence_planks', 1, 0]], '木板栅栏掉 fence_planks×1');
 });
 
 /* ============ 镇门楼新件字段段(79~80, 东带 v2 野心版 spec §2 S1/S2) ============ */

@@ -350,7 +350,7 @@ test('集成链: 真 mkTownTargets(emit 实接 townUiTargetEvent) focus/found �
      集合=本票依赖闭包, 序=index.html 实际 script 序; html 缺席的件不装不补——
      ui-core 缺席时适配层双栖解析落 null 分支→本链红, 守门不被自装补缺弄瞎 */
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const closure = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const closure = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js', 'js/town-interact-core.js',
     'js/town-ui-core.js', 'js/town-ui.js'];
   const ordered = closure
@@ -389,7 +389,7 @@ test('集成链 T-UI-02: 白闪进镇弱提示→真机器 focus 出指向→syn
      适配层回落锚/指向几何消费真锚点(bell-tower 79,24,76 / lava-chicken 105,24,79);
      位姿经 poseRef 注入 __pose(模拟 voxel 全局 pos/yaw 同形) */
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const closure = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const closure = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js', 'js/town-interact-core.js',
     'js/town-ui-core.js', 'js/town-ui.js'];
   const ordered = closure
@@ -996,7 +996,7 @@ test('集成链 T-UI-03(T-UI-04F 改约): 进镇九标→mousemove 瞄钟塔位 
     return mark;
   };
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const closure = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const closure = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js', 'js/town-interact-core.js',
     'js/town-ui-core.js', 'js/town-ui.js'];
   const ordered = closure
@@ -1554,7 +1554,7 @@ test('E2E 集成链 T-UI-04: 真四件同笼(镜像 index.html 装载序)进镇�
   assert.ok(townUi, 'js/town-ui.js 缺席(红期)');
   /* vm 同笼: 装具按 index.html 真实装配序装载(含本票 town-dialog-core.js) */
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const closure = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const closure = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js', 'js/town-interact-core.js',
     'js/town-ui-core.js', 'js/town-dialog-core.js', 'js/town-ui.js'];
   const ordered = closure
@@ -1692,7 +1692,7 @@ test('E2E 集成链 T-UI-04: 真四件同笼(镜像 index.html 装载序)进镇�
    每次调用新 ctx(三锚互不污染, 会话无需跨锚收口) */
 function realTownCtx() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const closure = ['js/config.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
+  const closure = ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js', 'js/prefab-kit.js',
     'js/town-map-core.js', 'js/town-assembly-core.js', 'js/town-interact-core.js',
     'js/town-ui-core.js', 'js/town-dialog-core.js', 'js/town-ui.js'];
   const ordered = closure

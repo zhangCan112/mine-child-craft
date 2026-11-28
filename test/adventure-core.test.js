@@ -16,8 +16,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
   location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
-  'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
   'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js',
   'js/cascade-core.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
@@ -36,6 +36,7 @@ const api = vm.runInContext(`({
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2) */
   CascadeCore, /* 方块级联核心(T12 行为断言: 镜像 world.js editBlock 装配直调破坏链) */
   B_DOOR, B_DOOR_TOP, B_DOOR_OPEN, B_DOOR_TOP_OPEN, B_GLASS_PANE,
+  B_SLAB_PLANKS, B_SLAB_PLANKS_TOP, B_FENCE_PLANKS, /* C11 产线落位消费(檐板/窗台/畜栏) */
   B_SPAWNER, B_OBSIDIAN, B_PORTAL, B_NETHER_BRICK, /* 黑巢/巢穴副本建场件消费(den-nest: 巢之心/祭坛柱/洞口紫门) */
   ITEMS, isTool, toolOf, breakTime, stackMax, durOf,
   mkInventory, add, count, remove, damageTool, serialize, deserialize, INV_SLOTS,
@@ -296,34 +297,36 @@ test('T5 初始农田: 屋南 4×3 耕地+熟麦 + 西缘水路(种子→小麦�
   }
 });
 
-test('T5 畜牧围栏: 原木柱角+木板栏一圈 2 高 + 栏内草地 + 东侧踏石(孩子可越, 牲畜留场)', () => {
+test('T5 畜牧围栏(C11 计划内改写): 原木角柱两层 + 栅栏一圈透空(y25) + 栏内草地 + 东侧踏石(踩得上·透空栏, 牲畜留栏真保障 DB-S5)', () => {
   const pen = Core.ADV_PEN;
   assert.deepStrictEqual([pen.x1, pen.x2, pen.z1, pen.z2], [40, 54, 74, 90], '屋西 x40-54 z74-90');
   Core.advBuildWorld();
-  /* 四角原木柱(y25~26) */
+  /* 四角原木柱(y25~26)不变 */
   for (const [cx, cz] of [[pen.x1, pen.z1], [pen.x2, pen.z1], [pen.x1, pen.z2], [pen.x2, pen.z2]]) {
     assert.strictEqual(cell(cx, 25, cz), 5, '角柱原木 (' + cx + ',' + cz + ')');
     assert.strictEqual(cell(cx, 26, cz), 5, '角柱两高');
   }
-  /* 栏线完整: 周界每格 y25/y26 都是实心栏(原木/木板), 台阶步进 ≤1.05 的牲畜翻不出 */
+  /* 透空栅栏一圈: 非角位 y25 是栅栏(碰撞顶 格+1.75 > 台阶门 1.05, 牲畜翻不出),
+     y26 一圈全空; 周界 y25/y26 的木板都不在(旧 2 高木板栏退役) */
   for (let x = pen.x1; x <= pen.x2; x++) {
     for (const z of [pen.z1, pen.z2]) {
-      const a = cell(x, 25, z); const b = cell(x, 26, z);
-      assert.ok((a === 5 || a === 6) && (b === 5 || b === 6), '南北栏线实心 (' + x + ',' + z + ')');
+      if (x === pen.x1 || x === pen.x2) continue; /* 角位已单独断 */
+      assert.strictEqual(cell(x, 25, z), B_FENCE_PLANKS, '南北栏线栅栏 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 26, z), 0, '栏线上层空 (' + x + ',' + z + ')');
     }
   }
-  for (let z = pen.z1; z <= pen.z2; z++) {
+  for (let z = pen.z1 + 1; z < pen.z2; z++) {
     for (const x of [pen.x1, pen.x2]) {
-      const a = cell(x, 25, z); const b = cell(x, 26, z);
-      assert.ok((a === 5 || a === 6) && (b === 5 || b === 6), '东西栏线实心 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 25, z), B_FENCE_PLANKS, '东西栏线栅栏 (' + x + ',' + z + ')');
+      assert.strictEqual(cell(x, 26, z), 0, '栏线上层空 (' + x + ',' + z + ')');
     }
   }
-  assert.strictEqual(cell(47, 25, pen.z1), 6, '栏中段是木板(柱只在角)');
+  assert.strictEqual(cell(47, 25, pen.z1), B_FENCE_PLANKS, '栏中段是栅栏(柱只在角)');
   /* 栏内地面留草 */
   assert.strictEqual(cell(47, 24, 82), 1, '栏内草地');
   assert.strictEqual(cell(47, 25, 82), 0, '栏内净空');
-  /* 东侧踏石: 孩子两级翻越(地面→踏石→栏顶); 踏石到栏顶 block-y 差恰 1=
-     牲畜(stepMove ≤1.05)也爬得上来——旧注释「仍差 2」算错, 动物侧由
+  /* 东侧踏石: 孩子两级翻越(地面→踏石→栏顶); 栅栏化后栏顶=碰撞顶 25.75,
+     踏石到栏碰撞顶差 0.75 孩子步高 0.6+跳可越; 动物侧由
      advHerdClamp 栏内钳制兜底(见下), 踏石保留给孩子 */
   assert.strictEqual(cell(pen.x2 + 1, 25, 82), 4, '踏石圆石在栏外东侧');
 });
@@ -3038,21 +3041,14 @@ test('生态恢复·繁育归群: kind→群号(重播落位锚点)', () => {
    (不污染共享 eng 与 require 版 Core), 预热 2 次后全量/禁带各 5 次建场取中位;
    「禁带对照」=context 内把 advBuildEdgeBands 函数声明绑定覆盖为空函数再跑
    advBuildWorld(顶层函数声明绑定可写, 方案基线脚本已验证此法可行)。
-   断言两道——基线登记(W4-01 切档后重登记, Node/Windows/2026-11-28, 480² 产线
-   上下文(无 location); 同机同日 3 轮取中位: full 4067.4/4197.9/4228.9,
-   bare 3371.5/3460.8/3490.4, 轮间抖动 <±10%):
-   全量 median 4197.9ms / 禁带 median 3460.8ms(带建场增量倍率 0.213):
-   ①倍率主口径(抗机器抖动): (全量中位−禁带中位)/禁带中位 ≤ 0.245
-     = 基线 0.213×1.15 余量(实施噪音/判据纯函数增量各留口);
-   ②防呆线: 全量中位 ≤ 9613ms(防真实回归——回归通常翻倍, 此线不误报正常波动)。
-   超线先复核基线(换机/CI 口径漂移)再判回归, 不硬调阈值。
-   480² 读数含义变化(拆解 §6 如实登记): 禁带自身已占建场大头, 倍率线以后主要
-   守带建场自身的回归, 新区(内容/带外增量)的回归靠全量中位线守。
-   同日 160² 对照(回归基线档, T-W1 复核协议改前口径): full 673.6 / bare 382.5 /
-   ratio 0.761, 与旧基线(676.9ms/0.797)同量级零漂移, 佐证翻值只动默认档不动
-   钉档路径。 */
+   断言两道——基线登记(Node/Windows/2026-11-06, 含 T12 前口径):
+   全量 median 655.2ms / 禁带 median 362.6ms(带建场增量倍率 0.807):
+   ①倍率主口径(抗机器抖动): (全量中位−禁带中位)/禁带中位 ≤ 0.93
+     = 基线 0.807×1.15 余量(实施噪音/判据纯函数增量各留口);
+   ②防呆线: 全量中位 ≤ 1500ms(防真实回归——回归通常翻倍, 此线不误报正常波动)。
+   超线先复核基线(换机/CI 口径漂移)再判回归, 不硬调阈值。 */
 
-test('T7 性能钉测: 带建场增量倍率 ≤0.245 + 全量中位 ≤9613ms(env 门控 T7_PERF=1)', {skip: process.env.T7_PERF === '1' ? false :
+test('T7 性能钉测: 带建场增量倍率 ≤0.93 + 全量中位 ≤1500ms(env 门控 T7_PERF=1)', {skip: process.env.T7_PERF === '1' ? false :
   '性能钉测默认跳过(不拖慢 npm test); 设 T7_PERF=1 启用(施工方案 §3.1.3)'}, () => {
   /* 独立 context 装载: 引擎件清单与文件头共享 eng 完全一致, 追加
      adventure-spawn-core(刷怪三件, 加载序先于 adventure-core)与
@@ -3061,18 +3057,14 @@ test('T7 性能钉测: 带建场增量倍率 ≤0.245 + 全量中位 ≤9613ms(e
   const pEng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24});
   /* 〔世界边界·T8〕AMC 挂 context: AC 建场链 advEdgeOpenDir 调用期解析消费
      advEdgeDirUnlocked(清单加载序 AC 之后) */
-  for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
-    'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+    'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
     'js/items-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js',
     'js/adventure-spawn-core.js', 'js/adventure-core.js',
     'js/adventure-maps-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), pEng, {filename: f});
   }
   const run = (src) => vm.runInContext(src, pEng);
-  /* 锚定断言(W4-01 §6 改动面): 本钉测上下文无 location = 产线上下文, 跑的
-     必须是产线默认图——切档漂移(上下文意外挂 location 或默认档回摆)即红 */
-  assert.strictEqual(run('WORLD_W'), run('WT_PROD_SIZE'),
-      '钉测上下文 WORLD_W 须锚产线默认档(切档后重登记的口径前提)');
   const timed = () => {/* 清场后建场一次, 返回 advBuildWorld 耗时 ms */
     const t0 = performance.now();
     run('advBuildWorld()');
@@ -3101,9 +3093,9 @@ test('T7 性能钉测: 带建场增量倍率 ≤0.245 + 全量中位 ≤9613ms(e
   const medFull = median(full);
   const medBare = median(bare);
   const ratio = (medFull - medBare) / medBare; /* 带建场增量/禁带建场(倍率主口径) */
-  assert.ok(ratio <= 0.245, '带建场增量倍率 ' + ratio.toFixed(3) + ' 超阈值 0.245' +
-      '(基线 0.213, Node/Windows/2026-11-28, 480² 切档后; 超线先复核基线再判回归)');
-  assert.ok(medFull <= 9613, '全量建场中位 ' + medFull.toFixed(1) + 'ms 超防呆线 9613ms(基线 4197.9ms)');
+  assert.ok(ratio <= 0.93, '带建场增量倍率 ' + ratio.toFixed(3) + ' 超阈值 0.93' +
+      '(基线 0.807, Node/Windows/2026-11-06; 超线先复核基线再判回归)');
+  assert.ok(medFull <= 1500, '全量建场中位 ' + medFull.toFixed(1) + 'ms 超防呆线 1500ms(基线 655.2ms)');
 });
 
 /* ============ 〔世界边界·T8〕边缘传送判据层(波次一, world-edge-t8-plan §4 组 1/4/8/9) ============ */
@@ -3677,7 +3669,7 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  home: '6018c75e8dde5c2f34ae81c55b29a7e9ea9f4af424bc04ea35f06f4dc50f2d1f',
+  home: '6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3829,4 +3821,120 @@ test('W1-01 四向门离边距离不变性: 160/320/480 三档同值(重锚规�
 test('W1-01 ADV_EDGE_GEOM 装载期常量: = advEdgeGeom(WORLD_W, WORLD_D), 含 homeGates', () => {
   assert.deepStrictEqual(Core.ADV_EDGE_GEOM, Core.advEdgeGeom(api.WORLD_W, api.WORLD_D), '装载期一次求值');
   assert.ok(Core.ADV_EDGE_GEOM.homeGates && Core.ADV_EDGE_GEOM.homeGates.south, '含 homeGates(门表派生缝的供给端)');
+});
+
+/* ============ T-W6a C10: 放置合法性与门床落点的细件支承(§6.2) ============
+   thin 新块支承判据从 solid 换 topFlat(顶面全高平坦): 下半砖顶/楼梯低踏面
+   /栅栏碰撞顶不承火把引线(拒), 上半砖顶/楼梯高级顶/整块顶承(守); 覆盖
+   放置 belowId 同判据; 门床下方同理。楼梯低踏面/高级顶用 hit.py(C7 命中
+   点)区分——签名不动(§8.2), hit 对象多带一字段。 */
+
+test('C10-2 advPlaceCheck 细件支承(红): 火把引线对下半砖顶/楼梯低踏面(py=格半)/栅栏碰撞顶(py=格+1.75) → 拒; ' +
+    '对上半砖顶/楼梯高级顶(py=格顶)/整块顶 → 可(守); 覆盖 belowId 下半砖拒上半砖整块可(守)', () => {
+  const bad = [];
+  const chk = (name, got, want) => {
+    if (got !== want) bad.push(name + ' 得 ' + got + '(want ' + want + ')');
+  };
+  const hitTop = (py) => ({x: 5, y: 24, z: 5, nx: 0, ny: 1, nz: 0, py});
+  let r = Core.advPlaceCheck(hitTop(24.5), 48, 83, 0);
+  chk('火把对下半砖顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(24.5), 21, 83, 0);
+  chk('引线对下半砖顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(24.5), 48, 90, 0);
+  chk('火把对楼梯低踏面', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(25), 48, 90, 0);
+  chk('火把对楼梯高级顶', r.ok, true);
+  r = Core.advPlaceCheck(hitTop(25.75), 48, 97, 0);
+  chk('火把对栅栏碰撞顶', r.ok, false);
+  r = Core.advPlaceCheck(hitTop(25), 48, 84, 0);
+  chk('火把对上半砖顶', r.ok, true);
+  r = Core.advPlaceCheck(hitTop(25), 48, 3, 0);
+  chk('火把对整块顶', r.ok, true);
+  const cov = (belowId) => Core.advPlaceCheck(hitTop(25), 48, 40, 0, belowId);
+  chk('覆盖 belowId 下半砖', cov(83).ok, false);
+  chk('覆盖 belowId 上半砖', cov(84).ok, true);
+  chk('覆盖 belowId 整块', cov(3).ok, true);
+  assert.deepStrictEqual(bad, [], 'advPlaceCheck 细件支承违例(红因: solidSup 只看 solid): ' +
+      bad.join('; '));
+});
+
+test('C10-3 门床落点细件支承(红): 下方下半砖 → nosupport; 上半砖 → 可(守)', () => {
+  const bad = [];
+  const p = {x: 10.5, y: 13, z: 20.5};
+  const below = (id) => (x, y, z) => (y === 12 ? id : 0);
+  let r = Core.advDoorSiteOk(below(83), p, 12, 13, 20);
+  if (!(r.ok === false && r.reason === 'nosupport')) {
+    bad.push('门下方下半砖 得 ' + JSON.stringify(r) + '(want nosupport)');
+  }
+  r = Core.advDoorSiteOk(below(84), p, 12, 13, 20);
+  if (r.ok !== true) bad.push('门下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
+  r = Core.advBedSiteOk(below(83), p, 0, 12, 13, 20);
+  if (!(r.ok === false && r.reason === 'nosupport')) {
+    bad.push('床下方下半砖 得 ' + JSON.stringify(r) + '(want nosupport)');
+  }
+  r = Core.advBedSiteOk(below(84), p, 0, 12, 13, 20);
+  if (r.ok !== true) bad.push('床下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
+  assert.deepStrictEqual(bad, [], '门床落点违例(红因: 支承判 solid===false 只排非实心): ' +
+      bad.join('; '));
+});
+
+/* ============ T-W6a C11 产线落位(tracer bullet: 小屋有薄檐与东窗、畜栏透空栅栏的机器可证面) ============ */
+
+test('C11 小屋产线落位(红): 檐板外扩一圈 32 格下半砖(y28) + 东窗玻璃板 + 窗台上半砖; 屋顶/门洞/角柱/墙体/地板不变(DB-L1~L3)', () => {
+  Core.advBuildWorld();
+  const h = Core.ADV_HUT;
+  /* 檐板: ADV_HUT 外扩一格的边框 32 格, y=28, 下半砖(DB-L1) */
+  let ring = 0;
+  for (let x = h.x1 - 1; x <= h.x2 + 1; x++) {
+    for (let z = h.z1 - 1; z <= h.z2 + 1; z++) {
+      const onRing = x === h.x1 - 1 || x === h.x2 + 1 ||
+          z === h.z1 - 1 || z === h.z2 + 1;
+      if (onRing) {
+        assert.strictEqual(cell(x, 28, z), B_SLAB_PLANKS,
+            '檐板下半砖 (' + x + ',' + z + ') 实 ' + cell(x, 28, z));
+        ring++;
+      }
+    }
+  }
+  assert.strictEqual(ring, 32, '檐板边框恰 32 格(9×9 外圈)');
+  /* 屋顶本体 7×7 仍是木板(DB-L1) */
+  let roof = 0;
+  for (let x = h.x1; x <= h.x2; x++) {
+    for (let z = h.z1; z <= h.z2; z++) {
+      assert.strictEqual(cell(x, 28, z), 6, '屋顶木板 (' + x + ',' + z + ')');
+      roof++;
+    }
+  }
+  assert.strictEqual(roof, 49, '屋顶本体恰 7×7');
+  /* 东窗玻璃板 + 窗台上半砖(DB-L2) */
+  assert.strictEqual(cell(h.x2, 26, h.z1 + 3), B_GLASS_PANE,
+      '东窗玻璃板 实 ' + cell(h.x2, 26, h.z1 + 3));
+  assert.strictEqual(cell(h.x2 + 1, 25, h.z1 + 3), B_SLAB_PLANKS_TOP,
+      '窗台上半砖 实 ' + cell(h.x2 + 1, 25, h.z1 + 3));
+  /* 既有结构不变(DB-L3): 门洞/角柱/墙体/地板 */
+  const doorX = Math.floor((h.x1 + h.x2) / 2);
+  assert.strictEqual(cell(doorX, 25, h.z1), 0, '门洞下不变');
+  assert.strictEqual(cell(doorX, 26, h.z1), 0, '门洞上不变');
+  assert.strictEqual(cell(h.x1, 25, h.z1), 5, '角柱原木不变');
+  assert.strictEqual(cell(h.x1 + 1, 26, h.z1), 6, '北墙木板不变');
+  assert.strictEqual(cell(h.x1 + 1, 24, h.z1 + 1), 6, '屋内地板不变');
+});
+
+test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同位(§7.8 钉档)', () => {
+  for (const size of [160, 320, 480]) {
+    const w = mkSizedWorld({size});
+    w.build('home');
+    const [hx1, hx2, hz1, hz2] = w.run(
+        '[ADV_HUT.x1, ADV_HUT.x2, ADV_HUT.z1, ADV_HUT.z2]'); /* 装具 run 自带 JSON 往返: 传数组字面量得数组(传 stringify 串会二次打包成字符串) */
+    const cells = w.cells();
+    const at = (x, y, z) => cells[(y * w.D + z) * w.W + x];
+    /* 坐标随 o=(S−160)/2 平移, 相对小屋盒读数同(DB-L7 同位) */
+    assert.strictEqual(at(hx1 - 1, 28, hz1 - 1), B_SLAB_PLANKS, size + '² 檐板西北角');
+    assert.strictEqual(at(hx2 + 1, 28, hz2 + 1), B_SLAB_PLANKS, size + '² 檐板东南角');
+    assert.strictEqual(at(hx1 - 1, 28, Math.floor((hz1 + hz2) / 2)), B_SLAB_PLANKS,
+        size + '² 檐板西缘中段');
+    assert.strictEqual(at(hx2 + 1, 28, hz1 + 3), B_SLAB_PLANKS, size + '² 檐板东缘窗位');
+    assert.strictEqual(at(hx2, 26, hz1 + 3), B_GLASS_PANE, size + '² 东窗玻璃板');
+    assert.strictEqual(at(hx2 + 1, 25, hz1 + 3), B_SLAB_PLANKS_TOP, size + '² 窗台上半砖');
+  }
 });

@@ -19,8 +19,8 @@ const {mkEl} = require('./helpers/fake-dom.js'); /* 假 DOM 工厂唯一来源(c
 const ROOT = path.join(__dirname, '..');
 const eng = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
   location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js', 'js/scene-kit.js',
-  'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): advEdgeWestHut/advSwampHut 薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
@@ -271,7 +271,7 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   /* ---------- 真引擎件: 与 adventure-mode.test.js 同一装载序 + cascade-core ---------- */
   const engC = vm.createContext({console: {log() {}, warn() {}, error() {}}, groundTop: () => 24,
     location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-  for (const f of ['js/config.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
     'js/cascade-core.js', 'js/scene-kit.js', 'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
     'js/items-core.js', 'js/item-use-registry.js',
     'js/inventory-core.js', 'js/craft-core.js', 'js/drops.js']) {

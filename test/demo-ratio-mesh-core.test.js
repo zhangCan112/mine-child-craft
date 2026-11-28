@@ -50,7 +50,7 @@ function loadDemoMesh() {
 
 function loadEngineMesh() {
   const ctx = vm.createContext({console});
-  for (const f of ['config.js', 'mesh-core.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'mesh-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   vm.runInContext('globalThis.__m = {MeshCore, B_GLASS_PANE};', ctx);

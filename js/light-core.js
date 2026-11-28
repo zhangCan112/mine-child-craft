@@ -8,10 +8,11 @@
    · 天空光  列顶直灌 15(至首个挡光块), 横向/向上每格 −1
              (垂直下落不衰减被列直灌包含 — 同列 15 只能来自直灌)。
    逻辑亮度 = max(internalSky, blockLight) 是消费侧口径(D3/D5), 本核心
-   只产出两个独立通道。挡光规则: opaque = 实心且非玻璃且非薄块(玻璃/
-   水/薄块/十字片全透光不衰减, 差异 #7 — solid∧thin 组合不挡光, 与视线
-   isOpaque 刻意分叉, ADR-0021); 挡光格两通道恒 0, 唯光源格例外
-   (自亮不透光, MC 灯口径)。
+   只产出两个独立通道。挡光规则: opaque = 实心且非玻璃且非薄块且非细件
+   (玻璃/水/薄块/十字片/细件 shape 行全透光不衰减, 差异 #7 — solid∧thin
+   组合不挡光与视线 isOpaque 刻意分叉 ADR-0021; 细件 13 行 shape 行一律
+   透光 WAD-8/T-W6a C10, 叠整块 85/88 无 shape 照旧挡光); 挡光格两通道
+   恒 0, 唯光源格例外(自亮不透光, MC 灯口径)。
    interface: mkPolicy(BLOCKS) → {lightOf(id) 0..15, opaque(id)}
      · computeAll(read, W, D, H, policy, sky, block)   全量: 装场一次写满
      · updateEdit(read, W, D, H, policy, x, y, z, oldId, sky, block)
@@ -32,15 +33,19 @@ const LightCore = (() => {
      装配防两份漂移 — cascade-core mkPolicy 同款缝制)。
      光挡光与视线遮挡(voxel.js isOpaque)在 solid∧thin 上刻意分叉(ADR-0021):
      本谓词薄块透光不挡光(挡视线不挡光, spec §3.4 物理实心), isOpaque 照挡。
-     opaque: 实心(solid 缺省=实心)且非玻璃且非薄块, 未知 id 按实心兜底;
-     lightOf 读 light 字段(D4 给 BLOCKS 补), 缺省 0 */
+     细件(shape 行)一律透光不挡光(WAD-8/T-W6a C10: 半砖/楼梯/栅栏 13 行
+     格内盒挡不住光传播; 叠整块 85/88 不带 shape 照旧挡光)——与视线
+     isOpaque 的第二处分叉, 三处口径注记镜像(light-core 本注记 · voxel.js
+     isOpaque 注记 · world-integrity.test.js 扫光判据注记)防漂移。
+     opaque: 实心(solid 缺省=实心)且非玻璃且非薄块且非细件, 未知 id 按实心
+     兜底; lightOf 读 light 字段(D4 给 BLOCKS 补), 缺省 0 */
   function mkPolicy(BLOCKS) {
     return {
       lightOf: (id) => (BLOCKS[id] && BLOCKS[id].light) || 0,
       opaque: (id) => {
         if (id === 0) return false;
         const b = BLOCKS[id];
-        return b ? (b.solid !== false && !b.glass && !b.thin) : true;
+        return b ? (b.solid !== false && !b.glass && !b.thin && !b.shape) : true;
       },
     };
   }

@@ -55,8 +55,8 @@ function loadWorld(env) { // env: 沙盒键覆盖(低核档用例注入触屏+2�
   Object.assign(sandbox, env || {});
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  for (const f of ['config.js', 'daylight-core.js', 'light-core.js', 'voxel.js', 'cascade-core.js', 'fluid-core.js',
-    'mesh-core.js', 'texture-atlas.js', 'world.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'daylight-core.js', 'light-core.js', 'voxel.js', 'cascade-core.js',
+    'fluid-core.js', 'mesh-core.js', 'texture-atlas.js', 'world.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   /* 桥: 全图常驻的公开可观察状态(词法名 → 外部访问) */

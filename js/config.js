@@ -130,6 +130,11 @@ const PLAYER = {
   reach: 6, // 玩家触达/瞄准距离(格)
   heldItem: 'hoe', // 默认手持物(HeldItems.defs 的键; main.js 组合根装配)
   autoJump: IS_TOUCH, // 自动跳(MC 基岩版触屏默认开): 贴地行走撞 1 格台阶自动起跳, 免去跳跃键依赖
+  /* stepHeight 步高 0.6(MC 一步登高, T-W6a 新增): 贴地水平受阻时一帧抬上的最大高度
+     (voxel.js stepMove 步高试探消费, 步高先于自动跳)。下半砖/楼梯低级半幅 0.5 < 0.6
+     步得上; 楼梯高级半幅/上半砖/整块台阶 1.0 与栅栏 1.75 > 0.6 在窗外, 照旧挡人
+     (触屏交自动跳分工)。登记行: docs/world-tuning-spec.md §5.5; 决策依据 ADR 0028 D3 */
+  stepHeight: 0.6,
 };
 
 /* 滑翔 (T-G02/T-G05, spec §3.9 初值): 展翼离地阈值整格比较 >2 才展
@@ -621,6 +626,74 @@ BLOCKS[B_GATE_SIGN] = {name: '门额牌', all: [0.784, 0.596, 0.345], thin: 0.15
 const B_CAMPFIRE=81; const B_CAMPFIRE_OUT=82;
 BLOCKS[B_CAMPFIRE] = {name: '篝火', all: [0.80, 0.42, 0.14], campfire: 'lit', light: 15, thin: 0.4375, solid: true, hard: 0, drop: [['campfire', 1, 0]]};
 BLOCKS[B_CAMPFIRE_OUT] = {name: '熄灭的篝火', all: [0.28, 0.24, 0.22], campfire: 'out', light: 0, thin: 0.4375, solid: true, hard: 0, drop: [['campfire', 1, 0]]};
+
+/* ---------- 格内细件 15 行 (id 83~97, T-W6a C1, ADR 0028 D1「结构即 id」) ----------
+   半砖下/上/叠 × 木板/圆石两材质(83~88) + 楼梯四向 × 两材质(89~96) +
+   木板栅栏(97)。结构即 id(先例: 门四 id/麦四阶段「状态即 id」一以贯之):
+   朝向 id 化+叠整块独立 id——存档/账本/pack/Worker 零改动, 旧档零迁移;
+   号段红线自此 ≤97(blocks-fields 号段测试同批转)。
+   细件行带 shape('slab'/'slabTop'/'stairs'/'fence', 形状身份唯一判据,
+   归 js/shape-core.js 消费)+楼梯 facing(高台阶所在侧: 0北1东2南3西,
+   北=−Z, 与 id 后缀同序)+家族键 parent(母方块 id, 供同材质补半与图集
+   映射)。hard/tool/tier/颜色照抄母方块行(木板 6 / 圆石 4, 逐值相等由
+   blocks-fields 测试锁, 消费方零改动); drop 各掉对应物品 1、叠整块掉
+   半砖×2(雪块×4 先例写法)。叠整块(85/88)不带 shape=普通整块行, 渲染/
+   碰撞/挡光/剔面全零特判——「带旗标就算细件」会把它误判(§17 第 9 项)。
+   几何(px 盒/碰撞盒)的唯一权威在 js/shape-core.js(ADR 0028 D2), 本表
+   只存身份字段; 图集映射走母方块既有格(texture-atlas, 零新图集格)。 */
+const B_SLAB_PLANKS=83; const B_SLAB_PLANKS_TOP=84; const B_SLAB_PLANKS_FULL=85;
+const B_SLAB_COBBLE=86; const B_SLAB_COBBLE_TOP=87; const B_SLAB_COBBLE_FULL=88;
+const B_STAIRS_PLANKS_N=89; const B_STAIRS_PLANKS_E=90;
+const B_STAIRS_PLANKS_S=91; const B_STAIRS_PLANKS_W=92;
+const B_STAIRS_COBBLE_N=93; const B_STAIRS_COBBLE_E=94;
+const B_STAIRS_COBBLE_S=95; const B_STAIRS_COBBLE_W=96;
+const B_FENCE_PLANKS=97;
+/* 木板族(parent 6): hard/tool/tier/颜色照抄木板行(hard 2.0/axe/tier 0) */
+BLOCKS[B_SLAB_PLANKS] = {name: '木板半砖', all: [0.66, 0.52, 0.33], shape: 'slab', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 1, 0]]};
+BLOCKS[B_SLAB_PLANKS_TOP] = {name: '木板上半砖', all: [0.66, 0.52, 0.33], shape: 'slabTop', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 1, 0]]};
+BLOCKS[B_SLAB_PLANKS_FULL] = {name: '木板半砖叠块', all: [0.66, 0.52, 0.33], parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['slab_planks', 2, 0]]}; // 不带 shape: 普通整块行
+BLOCKS[B_STAIRS_PLANKS_N] = {name: '木板楼梯(北)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 0, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_E] = {name: '木板楼梯(东)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 1, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_S] = {name: '木板楼梯(南)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 2, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_STAIRS_PLANKS_W] = {name: '木板楼梯(西)', all: [0.66, 0.52, 0.33], shape: 'stairs', facing: 3, parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['stairs_planks', 1, 0]]};
+BLOCKS[B_FENCE_PLANKS] = {name: '木板栅栏', all: [0.66, 0.52, 0.33], shape: 'fence', parent: 6,
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['fence_planks', 1, 0]]};
+/* 圆石族(parent 4): hard/tool/tier/颜色照抄圆石行(hard 2.0/pick/tier 1) */
+BLOCKS[B_SLAB_COBBLE] = {name: '圆石半砖', all: [0.42, 0.42, 0.45], shape: 'slab', parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 1, 0]]};
+BLOCKS[B_SLAB_COBBLE_TOP] = {name: '圆石上半砖', all: [0.42, 0.42, 0.45], shape: 'slabTop', parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 1, 0]]};
+BLOCKS[B_SLAB_COBBLE_FULL] = {name: '圆石半砖叠块', all: [0.42, 0.42, 0.45], parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['slab_cobble', 2, 0]]}; // 不带 shape: 普通整块行
+BLOCKS[B_STAIRS_COBBLE_N] = {name: '圆石楼梯(北)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 0, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_E] = {name: '圆石楼梯(东)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 1, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_S] = {name: '圆石楼梯(南)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 2, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+BLOCKS[B_STAIRS_COBBLE_W] = {name: '圆石楼梯(西)', all: [0.42, 0.42, 0.45], shape: 'stairs', facing: 3, parent: 4,
+  hard: 2.0, tool: 'pick', tier: 1, drop: [['stairs_cobble', 1, 0]]};
+/* 常量挂表(非枚举): BLOCKS 兼作细件段命名 id 的读取面——
+   形状核心测试装配经 BLOCKS.B_* 取 id(registry 惯例, 名字与数值单一权威)。
+   enumerable:false 是硬约束: 号段红线与光源/覆盖反白名单都按 Object.keys/
+   entries 全表扫描并断言 Number(id)<=97(字符串键的 Number 是 NaN 即红),
+   非枚举属性不进遍历, 两条口径同时成立。 */
+for (const [k, v] of Object.entries({
+  B_SLAB_PLANKS, B_SLAB_PLANKS_TOP, B_SLAB_PLANKS_FULL,
+  B_SLAB_COBBLE, B_SLAB_COBBLE_TOP, B_SLAB_COBBLE_FULL,
+  B_STAIRS_PLANKS_N, B_STAIRS_PLANKS_E, B_STAIRS_PLANKS_S, B_STAIRS_PLANKS_W,
+  B_STAIRS_COBBLE_N, B_STAIRS_COBBLE_E, B_STAIRS_COBBLE_S, B_STAIRS_COBBLE_W,
+  B_FENCE_PLANKS,
+})) {
+  Object.defineProperty(BLOCKS, k, {value: v, enumerable: false});
+}
 
 /* ---------- 存量方块采集字段 (物品与合成一期, 设计稿 §3.4/§3.5) ----------
    只增不改: 名字/颜色/既有旗标原样, 集中在此补 hard/tool/tier/drop 四字段

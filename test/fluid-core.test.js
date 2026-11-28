@@ -16,7 +16,7 @@ const FluidCore = require('../js/fluid-core.js');
 function loadEng() {
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}},
     location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-  for (const f of ['config.js', 'voxel.js']) {
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   return vm.runInContext(`globalThis.__e = {
@@ -357,4 +357,29 @@ test('篝火不入水(行为面): 篝火格是水唯一出路 — 零流入零�
   assert.strictEqual(h.e.getBlock(21, 10, 20), 24, '水源格保留(浇熄归 campfire-kit read 缝, 流体零玩法知识)');
   assert.strictEqual(h.events.find((ev) => ev.type === 'wash' && ev.id === 81), undefined,
       '零冲毁事件(篝火不被水冲走)');
+});
+
+/* ============ T-W6a C10: 细件流体钉(§6.2 两条定稿, 现行为保形) ============ */
+
+test('C10-6 细件流体钉: 15 行 flowable/washable 均 false; 水贴细件格平流不进(细件格与水位零侵)', () => {
+  const h = mkH();
+  const bad = [];
+  for (let id = 83; id <= 97; id++) {
+    if (h.policy.flowable(id) !== false) bad.push('flowable(' + id + ') 非 false');
+    if (h.policy.washable(id) !== false) bad.push('washable(' + id + ') 非 false');
+  }
+  /* 大平地水道: 底 y11, 细件格 (20,12,20) 挡在流径, 源 (26,12,20) 西向平流 →
+     贴邻格 21 过水, 细件格不进(一宽条水道不扩散——坡向判定需横向语境,
+     红方探针 .scratch/tw6a-c10-fluid-probe.js 实证) */
+  h.e.setBlockRaw(20, 12, 20, 83);
+  h.floor(8, 14, 40, 26, 11);
+  h.write(26, 12, 20, 24, 0);
+  h.sim.notifyEdit(26, 12, 20);
+  h.settle(4000);
+  if (h.e.getBlock(20, 12, 20) !== 83 || h.e.getFluidLv(20, 12, 20) !== 0) {
+    bad.push('细件格被水侵: 格 ' + h.e.getBlock(20, 12, 20) + ' lv ' +
+        h.e.getFluidLv(20, 12, 20));
+  }
+  if (h.e.getBlock(21, 12, 20) !== 24) bad.push('细件邻格未过水: ' + h.e.getBlock(21, 12, 20));
+  assert.deepStrictEqual(bad, [], '细件流体钉违例: ' + bad.join('; '));
 });

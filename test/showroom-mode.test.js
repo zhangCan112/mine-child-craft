@@ -73,7 +73,7 @@ const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
   groundTop: () => 24, /* world.js 顶层函数的桩(adventure-mode.test 同款) */
   location: {search: '?wtSize=160', protocol: 'file:'}, /* W4-00 钉回归基线档 */
 });
-for (const f of ['js/config.js', 'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
+for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/cascade-core.js', 'js/scene-kit.js',
   'js/prefab-kit.js', /* 蓝图件库(P0): 建场薄壳调用期解析消费 */
   'js/items-core.js', 'js/equipment-core.js', 'js/item-use-registry.js',
   'js/inventory-core.js', 'js/craft-core.js', 'js/mob-registry.js',
@@ -1738,7 +1738,7 @@ test('体验馆 U3: footprint 选址核查 — 不压水面 · 硬结构清单�
       if (api.getBlock(x, y, 74) !== 0) fence++;
     }
   }
-  assert.strictEqual(fence, 14, '压界②: 牧场围栏北线恰 7 柱×2 高=14 格(重放后清空, 房南墙代偿栏体)');
+  assert.strictEqual(fence, 8, '压界②: 牧场围栏北线栅栏化后恰 6 柱×1 高+角柱 1 柱×2 高=8 格(C11 透空栏重放后清空, 房南墙代偿栏体)');
   let moundCols = 0;
   for (let dx = -2; dx <= 2; dx++) {
     for (let dz = -2; dz <= 2; dz++) {

@@ -341,3 +341,33 @@ test('守门: 两模式经 journal 接线, 流体格编码判据与节流不在�
   assert.ok(jIdx < html.indexOf('js/modes/build.js') && jIdx < html.indexOf('js/modes/adventure.js'),
       '加载序: world-journal-core 在两个模式文件之前(依赖序)');
 });
+
+/* ============ T-W6a C11 状态存档往返(DB-V10 单测面) ============ */
+
+test('C11 edits 账本 15 细件 id 往返: 写入→落盘→读档→replay 逐格相同(楼梯四向/半砖上下/叠整块/栅栏全数)', () => {
+  const ids = [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97];
+  const mem = new Map();
+  const j1 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  const world1 = mkWorld();
+  ids.forEach((id, i) => {
+    const key = (10 + i) + ',20,30';
+    j1.mark(key, id);
+    world1.set.block(10 + i, 20, 30, id);
+  });
+  assert.ok(j1.flush(), '首次落盘');
+  const j2 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  j2.load();
+  const world2 = mkWorld();
+  j2.replay(world2.set);
+  assert.deepStrictEqual([...world2.cells.entries()], [...world1.cells.entries()],
+      'replay 后逐格相同(15 id 全数, 插入序确定)');
+  /* 再落盘往返: 补一笔→flush→load→replay 仍互锁(DB-V10 存档面) */
+  j2.mark('50,20,30', 85);
+  assert.ok(j2.flush(), '二次落盘');
+  const j3 = WorldJournal.mkWorldJournal(mkMemSlot(mem, 'k', ADV_SCHEMA));
+  j3.load();
+  const world3 = mkWorld();
+  j3.replay(world3.set);
+  assert.strictEqual(world3.cells.get('50,20,30'), 85, '二次往返补写格在');
+  assert.strictEqual(world3.cells.size, 16, '二次往返全账本格数(15+补 1)');
+});

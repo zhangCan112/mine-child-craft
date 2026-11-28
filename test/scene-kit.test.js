@@ -163,7 +163,7 @@ function loadKitWorld() {/* 家族成员写读体素模型, 照 maps-core 测试
     装真引擎件; worldCells 经上下文活引用读快照 */
   const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
     location: {search: '?wtSize=160', protocol: 'file:'}}); /* W4-00 钉回归基线档 */
-  for (const f of ['js/config.js', 'js/voxel.js', 'js/scene-kit.js']) {
+  for (const f of ['js/config.js', 'js/shape-core.js', 'js/voxel.js', 'js/scene-kit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), eng, {filename: f});
   }
   const api = vm.runInContext(

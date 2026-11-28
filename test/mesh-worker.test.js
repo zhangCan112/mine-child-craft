@@ -127,3 +127,24 @@ test('mesh-worker: levels 水位通道随消息转移, 流动水顶面按水位�
   for (let i = 1; i < r.res.glass.positions.length; i += 3) maxY = Math.max(maxY, r.res.glass.positions[i]);
   assert.ok(Math.abs(maxY - (5 + 8 / 9)) < 1e-6, '源顶面 8/9(上格), lv7 那格只到 1/9, 实测 ' + maxY);
 });
+
+/* ============ T-W6a C3-8: 含细件格请求经 Worker 路径从图集通道回传(红) ============ */
+
+test('C3-8 worker: 含细件格的请求 → 细件从图集通道回传, 不落实心通道(红)', () => {
+  const w = loadWorker();
+  const border = 1;
+  const ww = 16 + 2 * border; const dd = ww;
+  const cells = new Uint8Array(ww * dd * 48);
+  const set = (lx, y, lz, id) => {
+    cells[(y * dd + lz) * ww + lx] = id;
+  };
+  set(border + 1, 5, border + 1, 83); /* 内部一块下半砖, 别无他块 */
+  const msg = {gen: 8, cx: 2, cz: 3, token: 2, cells: cells.buffer,
+    w: ww, d: dd, h: 48, border, bx: 32 - border, bz: 48 - border, yMax: 5};
+  w.onmessage({data: msg});
+  const r = w.out[0];
+  assert.strictEqual(r.res.solid, null,
+      '细件格不得回落实心通道(红: 现码画整块实心)');
+  assert.ok(r.res.atlas && r.res.atlas.indices.length / 6 >= 5,
+      '细件应从图集通道回传(悬空下半砖 6 面)');
+});

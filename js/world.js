@@ -992,6 +992,12 @@ function highlightShape(hit) {
     } else {/* 床/引线/压力板: 整格 × thin 高 */
       sy = b.thin + 0.02; cy = sy / 2;
     }
+  } else if (b && b.shape) {
+    /* 细件(slab/slabTop/stairs/fence)不画框(T-W6a C11, DB-I6): 整格黑框罩在
+       半砖/楼梯/栅栏上读作「透明方块外多了个框」, 同薄块「边框干掉」口径一律
+       不画——细件本身肉眼可见不缺瞄准反馈; 叠整块(85/88)无 shape 旗标仍走
+       整格缺省照画。细件贴合高亮盒(半砖半高/栅栏细柱)归观感票, 本卡只判画框。 */
+    framed = false;
   }
   highlight.position.set(hit.x + cx, hit.y + cy, hit.z + cz);
   highlight.scale.set(sx, sy, sz);
