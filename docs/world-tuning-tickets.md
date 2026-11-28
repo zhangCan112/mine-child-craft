@@ -1,5 +1,7 @@
 # 方块比例精致化 + 地图扩容 · 票据（world-tuning-tickets）
 
+> **特性收官（2026-11-29）**：world-tuning 特性线全立票 ☑（T-W0/1/1b/1c/2/2a/2b/2c/2d/3/4/5/6a/6b/8/9/10/11/12/13＋T-W6 母票兑现——T-W7 收口批落）并**已合入 main**（合主 commit `0bb6cad`，PO 指令「完成后直接合入主分支」）；**main 终态全量 3239＝3238 pass＋0 fail＋1 skip＋lint 三关 0（实跑）**。PO 免测总裁定（2026-11-28「都免了吧」）覆盖实机走查面，工程自检一个不少。地图扩容线（W1-3）留线未立票知情（X 系诊断在案可续期）。retro 落 `.opencode/power-luna/feedback/world-tuning-retro-2026-11-29.md`。
+
 > 生命周期：**施工期工件**——本地任务图（issue tracker 未配置，仓库先例 [glider-tickets.md](glider-tickets.md) /
 > [campfire-tickets.md](campfire-tickets.md) 同款）；状态随票据推进更新，implement-spec 流程以本图为准
 > ——frontier = 无未完成依赖的票。行为权威完工后归 [GLOSSARY.md](../GLOSSARY.md) 与后继设计稿。
