@@ -1279,6 +1279,8 @@ let advBubbles = null; /* 溺气泡条(liquid D10, init 建/cleanup 收) */
    payload armor 键(init decode wornNormalize 兜底老档缺键) */
 let advWorn = mkWorn();
 let advArmorBar = null; /* 装备条(init 建/cleanup 收, mkArmorBar 签名节流) */
+let advHungerBar = null; /* 饥饿条(T-H05, init 建/update 喂/cleanup 收, mkHungerBar 签名节流;
+    D10 体验馆政策关不装配——不建不喂不留; pop 消费挂 advOnEatVisual 完成事件, U3) */
 
 /* ---------- 战斗受击单一漏斗(装备 T6, 设计稿 §6): 减伤→受击→磨损三段收口 ----------
    怪物近战/苦力怕自爆/骷髅箭(经 hurtPlayer 缝)三链全走此漏斗——正典减伤
@@ -1924,6 +1926,7 @@ function advTeleport(x, y, z, o) {
    缺省 'home'=切图回出生点(现行); 'inPlace'=原地满血复活(U4 体验馆 D5
    拍板①: 清夜怪保调试现场, 不切图/不落盘, showroom 薄死亡同款) */
 function advPlayerDied() {
+  advEatCancel(); /* 进食取消源含死亡(T-H04, spec §3.6): 两重生路径同口, 零消耗零事件 */
   advGlideDeathReset(); /* 滑翔装配(T-G04): 滑翔态观感清场+镜像吸收 stale
       (重生首帧不误展误播; inPlace/home 两重生路径同口) */
   if (advProfile.death === 'inPlace') {/* dev 政策: 满血重置+清夜怪+原地复活+toast;
@@ -3855,6 +3858,11 @@ const advPlaceKit = PlaceKit.mkEditor({
     if (ck) advTally(ck, 1);
   },
   onConsume: advSyncHotbar,
+  /* 破坏结算成功钩(T-H04 补票, T-H03 遗留漏挂收拢): 玩家直接破坏采样 +breakExh
+     (spec §4.2/D8 0.005/格)——挂 kit 一处收拢三路(蓄力链 mineTick 内直调/右键拆门/
+     advBreakBlock 测试包装), 级联 applyCascade 与 TNT 引擎结算不经 breakBlock=
+     天然零加账; 体验馆同 kit 实例, profile 门关零入账(advHungerAccrue 内 gate) */
+  onBreak: () => advHungerAccrue({breaks: 1}),
   onPortalPlaced: (by, px, pz) => advBeamAdd(by, px, pz), /* 这扇门的光束顺路锚上(切界时随全量重锚) */
   /* 篝火重燃后钩(篝火 T-C3, spec §3.4): tryCampfireRelight 命中(id 已互换
      熄→燃)回来挂账+话术——台账归消费方, kit 零世界写零世界读纪律不破。
@@ -3916,11 +3924,11 @@ function advCascadeApply(removed, quest) {
   return advPlaceKit.applyCascade(removed, quest);
 }
 
-/* 破坏结算 → kit 薄转发(挂点名保留, advBreakBlock 既有测试/TNT 链零改动) */
+/* 破坏结算 → kit 薄转发(挂点名保留, advBreakBlock 既有测试/TNT 链零改动)。
+   T-H04 补票: 耗竭采样收拢进 kit onBreak 钩(破坏结算成功一处)——蓄力链
+   mineTick 内直调不经本包装, 旧「采样挂包装」漏挂蓄力链, 现三路同经 kit 钩
+   一处(本包装→kit→钩, 行为面不变仍恰一次) */
 function advBreakBlock(x, y, z, id, bt) {
-  /* T-H03 采样(spec §4.2/D8): 玩家直接破坏 +breakExh——bt.drops 同 kit 拒绝门
-     (tier 不足整链拒绝零入账), 级联/倒树/TNT 引擎结算不经此包装=天然零加账 */
-  if (bt && bt.drops) advHungerAccrue({breaks: 1});
   advPlaceKit.breakBlock(x, y, z, id, bt);
 }
 
@@ -4194,29 +4202,107 @@ function advPumpkinRegenTick() {/* 到期南瓜位回填(mob-crafting T2 游戏�
   }
 }
 
-/* 吃食物: 点击手持食物(D4) — 满血不吃; 回血走 advEatPolicy(腐肉同口径),
-   remove 吃一口返堆拷贝(inventory-core 口径), 头顶血条随 hp 变化自动重绘;
-   full 旗标(金苹果)由 advEatPolicy 解读=直接回满(F3, 二期设计稿 §3),
-   此处只透传不判断 */
-function advTryEat() {
+/* ---------- 进食长按状态机(T-H04, spec §3.6/D9; 行为权威 adventure-mode 红测) ----------
+   按下=起步(桌面左/右键两路与触屏按住同路, 吞点击——吃优先于挖掘/放置既有事实),
+   按住=推进(advMouseHeld 轨道: 桌面 mousedown 保持/input.js clearHeldInput 同缝,
+   触屏 mkHoldMine 同缝), update 每帧累计 ≥HUNGER.eatS(1.6s)完成; 触屏轻点
+   (按下即松, 按住缺席)=起步后零推进取消——不再立即进食(D9 统一按住钉死)。
+   取消清单=松开/换槽/手持变更/开面板/睡觉/滑翔/死亡 → 零消耗零事件, 进度不接力
+   (重按需满 eatS); 受伤不打断进食、主动攻击重置(挂 melee 分支, Controls 正典)。
+   完成结算序: 扣件→advSyncHotbar→HungerCore.eatPolicy(三值入账+sick 掷骰,
+   体验馆 bypassFull 豁免 D10; rnd 缺省回落 Math.random)→settle(每次入账后检查
+   spec §3.1)→heal 双账本(D5, maxHp 钳)→advSfx('eat_done')+advSpeak+advToast→
+   advOnEatVisual 发事件(视觉缝 PO 裁定: 本票只发, T-H05 消费 pop; 取消/饱腹拒零发)。
+   PO 裁定: 饱嗝第三声不做(eat_done 并入); 按住吃完一份后饥饿未满自动续吃下一份
+   (BE 行为近似); 进度读数 advEatFraction(0..1)挂进食驱动状态供 T-H05b 视觉票
+   消费——本票零视觉。音效: eat_bite 每口 ~0.4s 节拍(设计值, 数值不钉)+eat_done
+   完成恰一次(登记先于调用, audio-registry 白名单守门)。 */
+const ADV_EAT_BITE_S = 0.4; /* 每口节拍秒(spec §3.6 设计值, 实现期可调不判需求变更) */
+let advEating = false; /* 进食蓄力在途(疾跑政策体同帧读: canSprint && !advEating, spec §3.5) */
+let advEatT = 0; /* 进食进度秒(update 注入 dt 累计, 暂停不喂即冻结) */
+let advEatBiteT = 0; /* 每口音效节拍秒 */
+let advEatSlot = -1; /* 起步槽位(换槽取消判据) */
+let advEatKey = ''; /* 起步手持物 id(手持变更取消判据) */
+const advEatVisualCbs = []; /* 视觉事件订阅面(T-H05 消费; 完成结算恰发一次) */
+function advOnEatVisual(cb) {/* 视觉缝订阅(PO 裁定 T-H04 只发事件, T-H05 pop() 消费) */
+  advEatVisualCbs.push(cb);
+}
+function advEatCancel() {/* 取消=清空驱动状态: 零消耗零事件, 进度不接力(spec §3.6) */
+  advEating = false;
+  advEatT = 0;
+  advEatBiteT = 0;
+  advEatSlot = -1;
+  advEatKey = '';
+}
+function advEatFraction() {/* 进度最小读数 API(0..1; 未在吃=0): T-H05b 视觉票消费面 */
+  return advEating ? Math.min(1, advEatT / HUNGER.eatS) : 0;
+}
+function advTryEat() {/* 按下起步 attempt: 手持食物=true 吞点击(不进挖掘蓄力/不落放置) */
   const slot = advHb.sel;
   const s = advInv.slots[slot];
   const it = s ? ITEMS[s.id] : null;
   if (!it || it.food == null) return false;
-  const e = advGetPEnt();
-  const pol = advEatPolicy(e.hp, e.maxHp, it.food, it.full);
-  if (!pol.canEat) {
+  /* 饱腹禁食恒算 attempt(spec §3.6, 现行满血拒吃同口径): toast 不进蓄力不扣件;
+     heal 食物例外(D5 金苹果任何时候可吃)/体验馆 bypassFull 豁免(D10) */
+  if (ADV.player.hunger >= HUNGER.max && !it.heal && advProfile.hunger !== false) {
     advToast('现在饱饱的，还不饿哦！');
-    return true; /* 吃过 attempt 但没吃: 不进入蓄力 */
+    advEatCancel(); /* 旧进度不接力: 拒吃后重按需满 eatS(spec §3.6) */
+    return true;
   }
-  e.hp = pol.hp;
-  ADV.player.hp = pol.hp;
+  advEating = true;
+  advEatT = 0;
+  advEatBiteT = 0;
+  advEatSlot = slot;
+  advEatKey = s.id;
+  return true;
+}
+function advEatTick(dt) {/* update 喂点: 按住推进/取消源巡检/完成结算 */
+  if (!advEating) return;
+  const s = advInv.slots[advEatSlot];
+  /* 取消清单(spec §3.6): 松开/换槽/手持变更/开面板/睡觉/滑翔——零消耗零事件 */
+  if (!advMouseHeld || advEatSlot !== advHb.sel || !s || s.id !== advEatKey ||
+      ADV.panelOpen || advFurnace.isOpen() || ADV.chestOpen || advSleep.on ||
+      advGlideOn()) {
+    advEatCancel();
+    return;
+  }
+  advEatT += dt;
+  advEatBiteT += dt;
+  if (advEatBiteT >= ADV_EAT_BITE_S) {/* 每口咔嚓(进食中, spec §3.6 两枚 SFX 之 bite) */
+    advEatBiteT -= ADV_EAT_BITE_S;
+    advSfx('eat_bite');
+  }
+  if (advEatT < HUNGER.eatS) return;
+  advEatFinish(advEatSlot, advEatKey);
+}
+function advEatFinish(slot, id) {/* 完成结算序(T-H04 红测钉死, 见段头注) */
+  const it = ITEMS[id];
   remove(advInv, slot, 1);
   advSyncHotbar();
-  advSfx('pick');
-  advSpeak('咔嚓咔嚓真好吃！');
-  advToast('😋 吃掉 ' + it.name + '，生命 +' + pol.healed);
-  return true;
+  advHungerPull(); /* 账本→节拍器(活账本注入面, T-H03 pull/push 镜像) */
+  const pol = HungerCore.eatPolicy(advHungerBeat, it, {
+    sickExh: HUNGER.sickExh, /* 腐肉恶心折算耗竭量(D6) */
+    bypassFull: advProfile.hunger === false, /* 体验馆饱腹豁免(D10) */
+  });
+  HungerCore.settle(advHungerBeat, HUNGER); /* 每次入账后检查(spec §3.1; sick 跨阈即结) */
+  advHungerPush(); /* 节拍器→账本(三值双写) */
+  const e = advGetPEnt();
+  if (pol.heal) {/* heal 一次性直回 HP 双账本(D5; maxHp 钳归模式层, hp 惯例) */
+    e.hp = Math.min(e.maxHp, e.hp + pol.heal);
+    ADV.player.hp = e.hp;
+  }
+  advEatCancel(); /* 先收驱动状态(自动续吃判据读干净态) */
+  advSfx('eat_done');
+  advSpeak('咔嚓咔嚓真好吃！'); /* 咀嚼话术沿用(spec §3.6) */
+  if (pol.heal) advToast('😋 吃掉 ' + it.name + '，生命 +' + pol.heal); /* 金苹果保留「生命 +N」口径 */
+  else advToast('😋 吃掉 ' + it.name + '，饥饿 +' + it.food); /* 文案字面(spec §3.6) */
+  for (const cb of advEatVisualCbs) cb({id, slot}); /* 完成恰发一次(T-H05 pop 消费) */
+  /* 按住连吃(PO 裁定, BE 行为近似): 仍按住且饥饿未满 → 自动续吃下一份;
+     手持已空/饱腹(体验馆三值回账即满)/面板/滑翔则自然不续 */
+  if (advMouseHeld && ADV.player.hunger < HUNGER.max && !ADV.panelOpen &&
+      !advFurnace.isOpen() && !ADV.chestOpen && !advSleep.on && !advGlideOn()) {
+    advTryEat();
+  }
 }
 
 /* 投掷雪球(T9): 手持雪球右键/触屏轻点 — swingAction 占冷却与剑同一条轨道
@@ -5559,9 +5645,6 @@ function advHudLines(hit) {
     return [
       drow.hud.banner,
       `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
-      ...(advProfile.hunger !== false ?
-        [`🍗 饥饿: ${ADV.player.hunger} / ${HUNGER.max}`] : []), /* T-H03 临时饥饿行(spec §3.7,
-          照生命行待遇——下界/副本照显; 体验馆 dev 政策不进 D10; T-H05 正式条落成后退役) */
       `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
       ...(drow.hud.showMobs ? [`👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`] : []),
       `🎒 背包: Tab / 🎒 · 手上: ${s ? ((ITEMS[s.id] && ITEMS[s.id].name) || s.id) : '空手'}`,
@@ -5572,9 +5655,6 @@ function advHudLines(hit) {
   return [
     advMapRow.hud, /* 图名行随地图行(T6): 一眼知道自己在哪张图 */
     `❤️ 生命: ${Math.max(0, Math.ceil(advGetPEnt().hp))} / ${ADV.player.maxHp}`,
-    ...(advProfile.hunger !== false ?
-      [`🍗 饥饿: ${ADV.player.hunger} / ${HUNGER.max}`] : []), /* T-H03 临时饥饿行(spec §3.7,
-        生命行邻位; 体验馆 dev 政策不进 D10; T-H05 正式条落成后退役) */
     `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
     Daylight.isNight(dayTime) ? btnImg('moon') + ' 夜晚' : btnImg('sun') + ' 白天', /* 时段两态(昼夜 D1 §2.4): 太阳/月亮像素图, 不加时分 */
     `👾 怪物: ${alive} · ☠️ 击杀: ${ADV.killCount}`,
@@ -5684,6 +5764,21 @@ const AdventureMode = mkMode({
     advGlideSlotBtn = Array.from(advArmorBar.root.children)
         .find((b) => b.dataset && b.dataset.slot === 'glider') || null; /* 第五槽引用
       (金描边沿操作; kit 重画只动 class/innerHTML 恒同实例) */
+    if (advHungerBar) advHungerBar.dispose(); /* 重进防残(装具 freshInit 直叠不 cleanup
+        的口径——上一循环条先收, findClass 恒命中新条; 生产 cleanup 恒跑此行不命中, 幂等) */
+    if (advProfile.hunger !== false) {/* D10: 政策关 → 不建不喂不留(UI 稿 §3.5, 体验馆锚测守门) */
+      /* HUD 十格鸡腿条(T-H05): 恒显 D17; lowAt 注入(kit 不读 config); 低核降档注入 */
+      advHungerBar = mkHungerBar({
+        lowAt: HUNGER.sprintMin,
+        lowcore: typeof IS_LOWCORE_TOUCH !== 'undefined' && !!IS_LOWCORE_TOUCH,
+      });
+      if (typeof advOnEatVisual === 'function') {/* 进食完成→pop(T-H05 消费端一行, U3:
+          发射端归 T-H04 完成结算; T-H04 未落地时 typeof 守卫静默跳过, 落地即活) */
+        advOnEatVisual(() => {
+          if (advHungerBar) advHungerBar.pop();
+        });
+      }
+    }
     advSyncArmor(); /* 进场观感对账(残影修复, 2026-11-05 用户反馈): Avatar 跨
       模式存活, 上局穿过的 overlay 网格不会自己消失——读档 worn 可能已空
       (体验馆 dev 账不落盘), 不对账就是「装备没了身上还有甲」; setArmor
@@ -5769,7 +5864,9 @@ const AdventureMode = mkMode({
        活账本直读——引擎每帧询问, ≤6 中断/≥7 恢复自然生效); 体验馆 dev 政策
        hunger=false 整段跳过(缝保持 null=恒许, D10); cleanup 置 null 复位 */
     if (advProfile.hunger !== false) {
-      setSprintPolicy(() => HungerCore.canSprint(ADV.player, HUNGER));
+      /* 政策体扩进食判定(T-H04, spec §3.5/D9): canSprint && !advEating——
+         进食期间疾跑暂停(同一政策函数内判定), 取消即恢复 */
+      setSprintPolicy(() => HungerCore.canSprint(ADV.player, HUNGER) && !advEating);
     }
     advHookEntityCbs(); /* 击杀掉落/收集并线两回调(Mobs/Drops.clear 解除后重挂, 切界共用同一份) */
     /* F4 牧场(设计稿 §4.4): 死畜账先换装再播种——确定性清单按死畜账跳过已杀索引
@@ -5831,6 +5928,9 @@ const AdventureMode = mkMode({
     }
     if (advArmorBar) {
       advArmorBar.dispose(); advArmorBar = null; /* 装备条收 DOM(装备 T5, 重进重建) */
+    }
+    if (advHungerBar) {
+      advHungerBar.dispose(); advHungerBar = null; /* 饥饿条收 DOM(T-H05, 重进重建; D10 体验馆不装配) */
     }
     advEntitiesClear(); /* 实体五池清+丢弃件收回包(不渗进其他模式; 回调重挂不在
        cleanup——下一口 init/sceneLeave 各自按需重挂) */
@@ -5963,11 +6063,14 @@ const AdventureMode = mkMode({
         if (advDmg > 0) advEnvHurt(advDmg, null, {mute: true});
       }
     }
+    advEatTick(dt); /* 进食长按状态机(T-H04, spec §3.6): 按住推进/取消源巡检/完成结算——
+        与饥饿 tick 同拍零墙钟(暂停不喂即冻结); 体验馆 delegation 同路(饱腹豁免在结算 opts) */
     advHungerTick(dt); /* 饥饿 tick(T-H03, spec §5.4): 环境伤事件结算段之后(饿伤扣血
         与环境伤同拍同观感通道)、advBubbles HUD 喂点之前; 维度不门禁(spec §3.8);
         暂停不喂 dt 即冻结(spec §9-5) */
     if (advBubbles) advBubbles.update(playerAirS / FLUID.airMaxS); /* 溺气泡条(liquid D10) */
     if (advArmorBar) advArmorBar.update(advWorn); /* 装备条(kit 签名节流——非 worn 变更帧零重画) */
+    if (advHungerBar) advHungerBar.update(ADV.player.hunger, ADV.player.sat); /* 饥饿条(T-H05, 签名节流——同档帧零 DOM 写) */
     if (advDim === 'overworld') {/* 维度门禁(§3.3 泛化, T6 + den-nest §3.2): 人在下界/副本时
         停掉主世界专属子系统——树苗计时若在别界跑, 树会长在「当前世界」且足迹记账进
         别界桶(串档事故); 巢穴节律/夜怪刷怪/牧场 AI 是主世界怪的系统(池随当前地图行);
@@ -6023,10 +6126,12 @@ const AdventureMode = mkMode({
          (引擎残留窗口误拦穿翼的实证教训) */
       if (!advGlideOn() && advMelee.aim(advGetPEnt())) {/* 锥内有活怪: 本击归战斗(冷却中也占住, 不落挖;
         持弓=空手 3 点——2026-10-28 Route A 回归 MC 正典, 射箭走右键/触屏专用键) */
+        advEatCancel(); /* 主动攻击重置进食(PO 裁定, Controls 正典; 受伤不打断) */
         advMelee.swing(advGetPEnt());
         return;
       }
-      if (!advGlideOn() && advTryEat()) return; /* 手持食物: 点击吃, 不进蓄力(滑翔中吃无效) */
+      if (!advGlideOn() && advTryEat()) return; /* 手持食物: 按下起步长按进食(T-H04 状态机),
+        不进挖掘蓄力(滑翔中吃无效) */
       if (hit && !advGlideOn() && !advTownAimBlocked()) advMine.down = true; /* 准星指住方块: 蓄力开始(推进在 update;
          滑翔中不落(T-G04); PO 案④: 视线段穿镇傀儡盒=镇民命中豁免不起蓄力(与 advMineTick 喂点熄火同判据)) */
     } else if (button === 2) {
@@ -6037,7 +6142,7 @@ const AdventureMode = mkMode({
       if (advUseStation(hit, lookId)) return;
       if (advTrySleep(hit, lookId)) return; /* 床: 点击睡觉(昼夜 D6 §7.2, 使用先于吃/放) */
       if (advTryDoorRemove(hit, lookId)) return; /* 门: 右键拆除(触屏轻点同路, 2026-11-04 用户票; 开关走左键) */
-      if (!advGlideOn() && advTryEat()) return; /* 滑翔中吃无效(R1-18 四项禁列) */
+      if (!advGlideOn() && advTryEat()) return; /* 手持食物: 按下起步长按进食(T-H04), 滑翔中吃无效(R1-18 四项禁列) */
       if (advTryThrowSnowball()) return; /* 手持雪球: 掷出(T9, 使用档在吃与放置之间) */
       if (advTryUseHeld()) return; /* 手持使用动作物品(弓/种子/骨粉): 注册表驱动使用(farm-and-recipe D3
         +弓 Route A), 恒算使用 attempt 不落放置——MC 正典弓走使用键 */
@@ -6156,6 +6261,7 @@ AdventureMode.adv = {ADV, advJournal, getSaveView: advSaveView,
   advCampfires, /* 篝火账 kit 实例(T-C1 测试缝: 台账 Map/放置/燃尽链直断言, advFurnace 同款) */
   advCampfireFx, /* 篝火特效管理器(T-C9 测试缝: 句柄/发射器快照直断言, advCampfires 同款) */
   advBreakBlock, advOnCraft, advInvMove, advDropSlot, advTryExpandBag, advReclaimThrown,
+  advOnEatVisual, advEatFraction, /* T-H04: 视觉事件缝(T-H05 pop 消费) + 进度最小读数(0..1, T-H05b) */
   advChestDeposit, advChestWithdraw, advChestExpand, advPanelClose,
   advStationOk, advNightRead, advQuestPaint, advSlimeWaterOk,
   advSetDim, advSetMap, advSceneEdits,

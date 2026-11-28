@@ -82,6 +82,11 @@ const SFX_KINDS = {
      js/modes/adventure.js 三锚=放置/重燃/燃尽) ---------- */
   campfire_lit: {synth: {noise: {type: 'lowpass', freq: 480, dur: 0.18}, g: 0.10}, g: 1, gTouch: 1, prio: 2, coolMs: 300}, // 点燃「噗地点着」短噗(低通 480Hz 白噪 0.18s, snow_throw 低通闷噗家族放长, 比 fuse 高通急嘶柔两档, 儿童零惊吓); 触发=放置即燃成功/熄灭态点击重燃成功同键共用(UI 定稿 §7.1)
   campfire_out: {synth: {noise: {type: 'lowpass', freq: 320, dur: 0.45}, g: 0.08}, g: 1, gTouch: 1, prio: 2, coolMs: 300}, // 燃尽「轻轻熄灭」安顿音(更低 320/更轻 g 0.08/更长 0.45s, wing_close「收=安顿感」口径); 触发=自然燃尽方块移除帧(UI 定稿 §7.1)
+  /* ---------- 进食双音效(饥饿 T-H04, spec §3.6/§9-7; MC 正典三声简化两枚=差异表
+     #16: 每口 entity.generic.eat→eat_bite · 完成+饱嗝→eat_done 一键; 触发接线在
+     js/modes/adventure.js 进食状态机=每口节拍与完成分支, 白名单守门同篝火) ---------- */
+  eat_bite: {synth: {noise: {type: 'bandpass', freq: 1400, dur: 0.09}, g: 0.09}, g: 1, gTouch: 1, prio: 1, coolMs: 60}, // 咀嚼「咔嚓」每口(带通白噪短脆拟咬断蔬果的脆响, shear 高通家族邻档; 每口 ~0.4s 节拍为设计值, 数值不钉)
+  eat_done: {synth: {type: 'sine', f0: 520, f1: 260, fT: 0.16, dur: 0.22, g: 0.10}, g: 1, gTouch: 1, prio: 2, coolMs: 60}, // 吃完「咕咚咽下」(正弦下坠比 bite 低柔收束; 饱嗝 burp 并入本键=差异表 #16 的 P2 简化)
 };
 
 /* ---------- BGM 曲目表 ----------

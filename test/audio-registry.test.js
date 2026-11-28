@@ -210,6 +210,41 @@ test('声音清单: MOODS.menu = calm(主菜单轻柔迎接, spec 故事 9)', ()
   assert.strictEqual(AudioRegistry.MOODS.menu, 'calm');
 });
 
+/* ============ 进食双音效(饥饿 T-H04, spec §3.6/§9-7; MC 正典三声简化两枚,
+   差异表 #16: 每口 entity.generic.eat→eat_bite · 完成+饱嗝→eat_done 一键;
+   触发接线在 js/modes/adventure.js 进食状态机=每口节拍与完成分支) ============ */
+
+test('声音清单: 进食双音效 — eat_bite 每口/eat_done 完成, 纯合成可回退(永不哑), 命名定稿恰两枚', () => {
+  const bite = AudioRegistry.SFX_KINDS.eat_bite;
+  assert.ok(bite, '登记 eat_bite(进食中每口, 节拍 ~0.4s 设计值, spec §3.6)');
+  const done = AudioRegistry.SFX_KINDS.eat_done;
+  assert.ok(done, '登记 eat_done(进食完成; MC 饱嗝 burp 并入本键=差异表 #16 登记的 P2 简化)');
+  for (const [k, e] of [['eat_bite', bite], ['eat_done', done]]) {
+    assert.ok(e.synth && typeof e.synth === 'object',
+        k + ' 带合成定义(campfire 双音效同款「永不哑」互锁: 无样本也出声)');
+    assert.strictEqual(e.g, 1, k + ' 桌面增益中性 1(响度由 synth 内 g 配平, 注册表「中性 1 起步」现行纪律)');
+    assert.strictEqual(e.gTouch, 1, k + ' 触屏增益中性 1(触屏总线级衰减收在 AUDIO_MIX, 条目级不叠加)');
+  }
+  assert.deepStrictEqual(
+      Object.keys(AudioRegistry.SFX_KINDS).filter((k) => k.startsWith('eat')),
+      ['eat_bite', 'eat_done'],
+      'eat* 键恰两枚(spec §3.6 两枚新 SFX kind; 独立饱嗝第三声不做=差异表 #16)');
+});
+
+test('声音清单: 进食音效接线白名单 — eat* 调用字面量全在 modes/adventure.js 且两键齐接线(登记先于调用, 票面守门口径)', () => {
+  const lit = scanSfxLiterals().filter((f) => f.kind.startsWith('eat'));
+  assert.ok(lit.length >= 2,
+      'eat 音效调用字面量在座(≥2: 每口+完成两键; 缺席=接线未落——登记先于调用的「后手」腿)');
+  for (const f of lit) {
+    assert.ok(f.where.startsWith('js/modes/adventure.js:'),
+        f.where + ' eat 音效接线越权(白名单=模式壳 adventure.js——进食状态机所在; 引擎层 effects.js/' +
+        '纯核心 hunger-core.js/注册表 audio-registry.js/体验馆 showroom.js 零 eat 音效字面量)');
+  }
+  const kinds = new Set(lit.map((f) => f.kind));
+  assert.ok(kinds.has('eat_bite') && kinds.has('eat_done'),
+      '两键齐接线(bite=每口节拍, done=完成分支, spec §3.6)');
+});
+
 test('声音清单: MUSIC_TRACKS 条目形状 {file, mood, g, durMs}, 曲目情绪不含 none(A7 起填曲)', () => {
   for (const [id, t] of Object.entries(AudioRegistry.MUSIC_TRACKS)) {
     assert.strictEqual(typeof t.file, 'string', id + ' 缺 file(assets/audio/ 下文件名)');

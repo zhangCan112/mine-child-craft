@@ -21,8 +21,11 @@
    ITEMS 物品注册表 — snake_case 键(与 mob-registry.js 的 MOB_TYPES/HeldItems 键同惯例, 设计稿 §2)
    条目形状(设计稿 §3.1 + 昼夜 D7 §8.1):
      name 中文名 · icon emoji 占位 · block 放置型=放置成的方块 id
-     · fuel 燃料热值(能烧几件) · food 回血值
-     · full 旗标=吃了直接回满血(F3 金苹果, 二期设计稿 §3)
+     · fuel 燃料热值(能烧几件) · food 饥饿恢复点数(T-H04 P4 营养模型改写,
+       spec §4.3——旧「吃了直接回血」语义退役, ADR 0029)
+     · sat 饱和恢复点数(食物条目必带, 上限规则钳制归 hunger-core.eatPolicy)
+       · heal 一次性直回 HP(带即享饱腹例外任何时候可吃, 现仅金苹果 D5)
+       · sick 恶心概率(腐肉 D6: 命中一次性 +HUNGER.sickExh 耗竭折算)
      · dur 满耐久秒数=可耗损物(D7 灯笼: 不可堆叠+mkStack 满耐久, isTool 不动)
      · tool {kind, tier, dmg, dur, speed} 工具五元组(D9 数值表)
      · armor {slot, tier, pts, tough, dur, kb?} 盔甲五元组(装备系统, 设计稿 §3)
@@ -50,7 +53,7 @@ const ITEMS = {
   netherite_ingot: {name: '下界合金锭', icon: '🟪'}, // 4 碎片+4 金锭铸成(正典 shapeless); 下界合金装备唯一材料
 
   /* —— 怪物掉落材料(MOB_DROPS 掷骰产物, 设计稿 §3.3) —— */
-  rotten_flesh: {name: '腐肉', icon: '🥓', food: 2}, // 僵尸; 儿童版无饥饿debuff, 回 2 血
+  rotten_flesh: {name: '腐肉', icon: '🥓', food: 4, sat: 0.8, sick: 0.8}, // 僵尸; food 4/sat 0.8 正典(research §7 参照值行); sick 0.8=D6 折算(正典 80% 概率 Hunger I 全程耗竭 3.0 → 命中一次性 +HUNGER.sickExh; 掷骰在 hunger-core.eatPolicy)
   bone: {name: '骨头', icon: '🦴'}, // 骷髅; 磨骨粉
   gunpowder: {name: '火药', icon: '⚪'}, // 苦力怕 → TNT
   string: {name: '线', icon: '🧵'}, // 蜘蛛 → 弓弦/羊毛(MC white_wool 正典, farm-and-recipe D1)
@@ -84,20 +87,22 @@ const ITEMS = {
   stone_bricks: {name: '石砖', icon: '🔲', block: 13}, // 4 石头合成; 既有装饰方块石砖(13)
   shears: {name: '剪刀', icon: '✂️', tool: {kind: 'shears', tier: 0, dmg: 2, dur: 500, speed: 5}}, // 2 铁锭合成; 剪树叶得树叶方块; 数值工程推定(MC 耐久 238×2)
 
-  /* —— 食物(点击吃回血, 政策在模式层) —— */
-  apple: {name: '苹果', icon: '🍎', food: 4}, // 树叶 4% 掉(D7)
-  bread: {name: '面包', icon: '🍞', food: 8}, // 3 小麦合成(二期农田)
-  golden_apple: {name: '金苹果', icon: '🍎', food: 30, full: true}, // 8 金锭+1 苹果合成(金锭出口, 二期设计稿 §3/F3); food 名义值 30=maxHp 锚点, full 旗标=吃了回满血(本游戏无饥饿系统, MC 饥饿+吸收+再生折算成一次回满)
+  /* —— 食物(长按吃回饥饿, T-H04 P4 营养模型; 数值权威 research §7/§7.1,
+        进食政策单源 hunger-core.eatPolicy, sat/heal/sick 字段口径见头注) —— */
+  apple: {name: '苹果', icon: '🍎', food: 4, sat: 2.4}, // 树叶 4% 掉(D7); sat=4×0.3×2 低档(research §7 正典)
+  bread: {name: '面包', icon: '🍞', food: 5, sat: 6}, // 3 小麦合成(二期农田); 旧 food 8「回血 8」口径退役(P4), 5/6 正典(research §7)
+  golden_apple: {name: '金苹果', icon: '🍎', food: 4, sat: 9.6, heal: 10}, // 8 金锭+1 苹果合成(金锭出口, 二期设计稿 §3/F3); food 4/sat 9.6 正典(research §7); heal 10 一次性直回 HP(D5 简化设计值, 带 heal 即享饱腹例外); 旧 food 30+full 旗标退役(spec §9-3 不留双语义)
 
-  /* —— 农场链(F4, 二期设计稿 §4.6): 生肉可直接吃(软引导), 熟肉 6~8 落「比生肉好得多」档 —— */
-  raw_beef: {name: '生牛肉', icon: '🥩', food: 3}, // 牛; 烧成牛排(镜像 MC 饥饿值, 研究稿 §5)
-  cooked_beef: {name: '牛排', icon: '🍖', food: 8},
-  raw_porkchop: {name: '生猪排', icon: '🥓', food: 3}, // 猪; 烧成熟猪排
-  cooked_porkchop: {name: '熟猪排', icon: '🍖', food: 8},
-  raw_chicken: {name: '生鸡肉', icon: '🍗', food: 2}, // 鸡; MC 生鸡中毒 debuff → 儿童版无(回 2 血)
-  cooked_chicken: {name: '熟鸡肉', icon: '🍗', food: 6},
-  raw_mutton: {name: '生羊肉', icon: '🍖', food: 2}, // 羊; 烧成熟羊肉
-  cooked_mutton: {name: '熟羊肉', icon: '🍖', food: 6},
+  /* —— 农场链(F4, 二期设计稿 §4.6): 生肉可直接吃(软引导), 熟肉 6~8 落「比生肉好得多」档;
+        †=公式推导(sat=food×档位系数×2, D4: 生肉低档 0.3/熟羊肉好档 0.8, 待正典补取证) —— */
+  raw_beef: {name: '生牛肉', icon: '🥩', food: 3, sat: 1.8}, // 牛; 烧成牛排; sat †低档 0.3(D4)
+  cooked_beef: {name: '牛排', icon: '🍖', food: 8, sat: 12.8}, // research §7 正典(好档 0.8)
+  raw_porkchop: {name: '生猪排', icon: '🥓', food: 3, sat: 1.8}, // 猪; 烧成熟猪排(†同生牛肉)
+  cooked_porkchop: {name: '熟猪排', icon: '🍖', food: 8, sat: 12.8}, // research §7 正典
+  raw_chicken: {name: '生鸡肉', icon: '🍗', food: 2, sat: 1.2}, // 鸡; †同生牛肉(旧「回 2 血」注随 P4 退役)
+  cooked_chicken: {name: '熟鸡肉', icon: '🍗', food: 6, sat: 7.2}, // research §7 正典
+  raw_mutton: {name: '生羊肉', icon: '🍖', food: 2, sat: 1.2}, // 羊; 烧成熟羊肉(†同生牛肉)
+  cooked_mutton: {name: '熟羊肉', icon: '🍖', food: 6, sat: 9.6}, // sat †好档 0.8(D4, 分级表列名含熟羊肉)
   leather: {name: '皮革', icon: '🟤'}, // 收集品(出口三期护甲, Out of Scope——登记在案, farm-and-recipe D4)
   feather: {name: '羽毛', icon: '🪶'}, // 收集品(原「三期箭」出口已被弓无弹药设计架空——登记在案, farm-and-recipe D4)
   wool: {name: '羊毛', icon: '☁️', block: 52}, // B_WOOL=52(F4 §4.7); 羊掉毛转入采集, 只开白羊毛(染料 Out of Scope)

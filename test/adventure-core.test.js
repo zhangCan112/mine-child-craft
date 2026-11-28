@@ -1526,25 +1526,20 @@ test('核心政策: 蓄力步进/放置合法性/食物/树苗计时', () => {
       '实心块贴顶面 ok');
   assert.strictEqual(Core.advPlaceCheck({x: 5, y: 24, z: 5, nx: 1, ny: 0, nz: 0}, api.B_TORCH, 1, 0).ok,
       true, '墙火把: wall 薄块贴实心侧面 ok');
-  assert.deepStrictEqual(Core.advEatPolicy(28, 30, 4), {hp: 30, healed: 2, canEat: true}, '回复钳制');
-  assert.strictEqual(Core.advEatPolicy(30, 30, 4).canEat, false, '满血不吃');
+  /* T-H04(P4): advEatPolicy 回复钳制/满血不吃两断言随语义退役移除——
+     进食政策单源迁 HungerCore.eatPolicy(js/hunger-core.js, 行为权威 test/hunger-core.test.js) */
   const map = new Map([['1,25,1', {x: 1, y: 25, z: 1, left: 0.5}], ['2,25,2', {x: 2, y: 25, z: 2, left: 3}]]);
   assert.strictEqual(Core.advSapDue(map, 1).length, 1, '到期出清单');
   assert.ok(!map.has('1,25,1') && map.has('2,25,2'), '到期移出, 未到期留队');
 });
 
-test('F3 金苹果食物政策: advEatPolicy full 旗标 — 半血吃直接回满, 满血不吃口径不回归(二期设计稿 §3)', () => {
-  /* full 语义收进政策纯函数: 设计稿原写在模式层 advTryEat 解读, 收编后
-     消费方只吃结果(seam 级偏差, 见 F3 报告; 食物回血政策已有本单测先例) */
-  assert.deepStrictEqual(Core.advEatPolicy(12, 30, 30, true), {hp: 30, healed: 18, canEat: true},
-      'full → hp 直接 maxHp(无饥饿系统: MC 饥饿+吸收+再生折算一次回满)');
-  assert.deepStrictEqual(Core.advEatPolicy(10, 30, 4, true), {hp: 30, healed: 20, canEat: true},
-      'food 名义值被 full 覆盖: 缺口 20>food 4 也回满(与不加旗标的 14 区分)');
-  assert.strictEqual(Core.advEatPolicy(30, 30, 30, true).canEat, false, '满血不吃(旗标不破既有口径)');
-  assert.strictEqual(Core.advEatPolicy(30, 30, 30, true).healed, 0, '满血 healed=0');
-  /* 无旗标(缺省)走既有口径 — 三参调用方零改动 */
-  assert.deepStrictEqual(Core.advEatPolicy(28, 30, 4), {hp: 30, healed: 2, canEat: true});
-  assert.deepStrictEqual(Core.advEatPolicy(10, 30, 4), {hp: 14, healed: 4, canEat: true});
+test('T-H04 advEatPolicy 退役: 语义宿主迁 HungerCore.eatPolicy(js/hunger-core.js, T-H01 已绿)' +
+    ' — 旧满血/full 口径断言随 P4 改写(spec §0.1-P4/§9-3/§9-8)', () => {
+  /* 不可逆决策(P4/ADR 0029 候选): advEatPolicy 删除, 调用点改 HungerCore.eatPolicy——
+     饱腹禁食/heal 例外/sick 掷骰/bypassFull 的行为权威单源 test/hunger-core.test.js;
+     本断言红=退役未发生(函数仍在), 绿=函数移除且不留双语义过渡(spec §9-3) */
+  assert.strictEqual(typeof Core.advEatPolicy, 'undefined',
+      'advEatPolicy 已退役删除(进食政策单源 HungerCore.eatPolicy, 模式层只做接线不做第二实现, spec §9-10 同族纪律)');
 });
 
 test('核心政策: 站点判定/TNT 掷骰与衰减', () => {
@@ -2400,9 +2395,10 @@ test('覆盖放置(用户拍板 2026-10-28): 命中 replaceable 薄块 → 落�
   assert.strictEqual(bedHit.ok, false, '泥土命中床: 不覆盖且法线侧非空气 → 拒(家具防误盖)');
 });
 
-test('食物回血补充: 腐肉注册表 food=2 走同一政策口径(儿童版无饥饿 debuff)', () => {
-  assert.strictEqual(api.ITEMS.rotten_flesh.food, 2, '腐肉注册表 food=2(D7)');
-  assert.strictEqual(Core.advEatPolicy(10, 30, api.ITEMS.rotten_flesh.food).hp, 12, '腐肉回 2 血(同口径)');
+test('T-H04 腐肉注册表改写: food 4/sat 0.8/sick 0.8(对齐正典, spec §4.3/D6) — 旧 food=2「无饥饿 debuff」口径退役', () => {
+  assert.strictEqual(api.ITEMS.rotten_flesh.food, 4, '腐肉 food 4(2→4 对齐正典, 票面注)');
+  assert.strictEqual(api.ITEMS.rotten_flesh.sat, 0.8, '腐肉 sat 0.8(research §7 参照值行)');
+  assert.strictEqual(api.ITEMS.rotten_flesh.sick, 0.8, '腐肉 sick 0.8 概率(命中一次性 +HUNGER.sickExh, 掷骰 rnd 注入, D6)');
 });
 
 test('树苗计时第二轮: 到期逐轮出清单直至 Map 清空', () => {

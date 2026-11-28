@@ -283,6 +283,7 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
     SceneKit, PrefabKit,
     groundTop, lightSkyAt, lightBlockAt,
     BLOCKS, PLAYER, WORLD_W, WORLD_D, WORLD_H, IS_TOUCH, DAYLIGHT, Daylight, FLUID,
+    HUNGER, /* 饥饿参数表(T-H03 接线消费, config 真件; 绿方装具补桥, 断言零改动) */
     B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE, B_CLAY, B_WATER, B_CRAFT, B_FURNACE,
     B_GRASS_TUFT, B_SAPLING, B_TORCH, B_CHEST, B_BED, B_TNT,
     B_NETHERRACK, B_LAVA, B_OBSIDIAN, B_GLOWSTONE, B_PORTAL, B_PORTAL_DIM, B_NETHER_BRICK,
@@ -498,6 +499,7 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   globalThis.mkMainAct = ModeKitC.mkMainAct;
   globalThis.mkBubbleBar = ModeKitC.mkBubbleBar;
   globalThis.mkArmorBar = ModeKitC.mkArmorBar; /* 装备条(装备 T5): 真件, 假 DOM 惰性渲染 */
+  globalThis.mkHungerBar = ModeKitC.mkHungerBar; /* 饥饿条(T-H05): 真件, 假 DOM 惰性渲染(绿方装具补桥, 断言零改动) */
   globalThis.ModeKit = ModeKitC;
   ModeKitC.spawn = (x, y, z, o) => {/* 镜像真 kitSpawn 写 pos/yaw */
     callsC.push(['spawn', x, y, z, o]);
@@ -529,6 +531,11 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   globalThis.WorldJournal = require('../js/world-journal-core.js');
   globalThis.mkWorldJournal = WorldJournal.mkWorldJournal;
   globalThis.fluidCell = WorldJournal.fluidCell;
+  globalThis.HungerCore = require('../js/hunger-core.js'); /* 饥饿核心(T-H01, index.html :402
+      加载序在壳之前——Node 侧同构; 绿方装具补装, 断言零改动) */
+  globalThis.setSprintPolicy = () => {}; /* voxel 疾跑政策缝镜像桩(T-H03, hungerSeam 同款
+      纪律): Node 侧物理不跑, 门控注册/摘除落空桩 */
+  globalThis.takePlayerMeters = () => ({sprintM: 0, swimM: 0, jumps: 0, sprintJumps: 0}); /* 米表读即清(恒空) */
   AM = require('../js/modes/adventure.js');
   AN = AM.adv;
 }

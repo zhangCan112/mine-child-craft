@@ -86,7 +86,12 @@ test('条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/t
           id + ' block 应为 1~82 整数(怪物合成件 B_CARVED_PUMPKIN=77 / ' +
           '篝火两态 B_CAMPFIRE=81·B_CAMPFIRE_OUT=82 顺延号段), 实际 ' + it.block);
     }
-    if ('food' in it) assert.ok(typeof it.food === 'number' && it.food > 0, id + ' food 应为正数');
+    if ('food' in it) {
+      assert.ok(typeof it.food === 'number' && it.food > 0, id + ' food 应为正数(饥饿恢复点数, P4 语义)');
+      assert.strictEqual(typeof it.sat, 'number', id + ' 食物条目必带 sat 饱和恢复点数(P4 营养模型双字段, spec §4.3)');
+      assert.ok(it.sat >= 0, id + ' sat 应非负');
+      assert.ok(!('full' in it), id + ' full 旗标已退役, 不得回潮(spec §9-3: 不留双语义过渡)');
+    }
     if ('fuel' in it) assert.ok(typeof it.fuel === 'number' && it.fuel > 0, id + ' fuel 应为正数');
     if ('dur' in it) {
       assert.ok(Number.isInteger(it.dur) && it.dur > 0,
@@ -277,42 +282,51 @@ test('燃料热值: 煤/木炭 8 件 · 木质 1.5 件 · 木棍 0.5 件(MC 口�
   assert.strictEqual(ITEMS.stick.fuel, 0.5);
 });
 
-test('食物回血: apple 4 / bread 8 / rotten_flesh 2(设计稿 §3.1, 儿童版无饥饿debuff)', () => {
+test('T-H04 食物营养表(P4 改写): apple 4/2.4 · bread 5/6 · rotten_flesh 4/0.8+sick 0.8' +
+    '(饥饿 spec §4.3, 数值权威 research §7/§7.1)', () => {
   const {ITEMS} = loadItems();
-  assert.strictEqual(ITEMS.apple.food, 4);
-  assert.strictEqual(ITEMS.bread.food, 8);
-  assert.strictEqual(ITEMS.rotten_flesh.food, 2);
+  /* food=饥饿恢复点数(语义改写: 旧「直接回血」退役, spec §0.1-P4 不可逆决策/ADR 0029 候选) */
+  assert.strictEqual(ITEMS.apple.food, 4, '苹果 food 4(research §7 正典)');
+  assert.strictEqual(ITEMS.apple.sat, 2.4, '苹果 sat 2.4(4×0.3×2 低档, research §7)');
+  assert.strictEqual(ITEMS.bread.food, 5, '面包 food 5(旧「回血 8」口径退役, research §7 正典)');
+  assert.strictEqual(ITEMS.bread.sat, 6, '面包 sat 6(5×0.6×2 普通档, research §7)');
+  assert.strictEqual(ITEMS.rotten_flesh.food, 4, '腐肉 food 4(旧 2→4 对齐正典, 票面注)');
+  assert.strictEqual(ITEMS.rotten_flesh.sat, 0.8, '腐肉 sat 0.8(research §7 参照值行)');
+  assert.strictEqual(ITEMS.rotten_flesh.sick, 0.8, '腐肉 sick 0.8(80% 概率掷骰, D6 折算一次性 +sickExh)');
 });
 
-test('F3 金苹果: 形状 — food 名义值 30=maxHp 锚点 · full 旗标=吃了回满血(二期设计稿 §3)', () => {
+test('T-H04 金苹果改写(D5): food 4/sat 9.6 + heal 10 一次性直回 · full 旗标退役(spec §4.3/§9-3, ADR 0029 候选)', () => {
   const {ITEMS, stackMax} = loadItems();
   const it = ITEMS.golden_apple;
   assert.ok(it, 'golden_apple 应注册(加物品=加一行纯数据)');
   assert.strictEqual(it.name, '金苹果');
   assert.strictEqual(typeof it.icon, 'string');
   assert.ok(it.icon.length > 0, 'icon 非空(emoji 占位)');
-  assert.ok(it.food > 0, 'food 应为正数(既有形状守门同口径)');
-  assert.strictEqual(it.food, 30, 'food 名义值 30(玩家 maxHp 锚点)');
-  assert.strictEqual(it.full, true, 'full 旗标: 吃了直接回满(无饥饿系统的一次性折算)');
+  assert.strictEqual(it.food, 4, 'food 4(语义域换轨: 旧名义值 30=maxHp 锚点退役, research §7 正典)');
+  assert.strictEqual(it.sat, 9.6, 'sat 9.6(4×1.2×2 超自然档, research §7)');
+  assert.strictEqual(it.heal, 10, 'heal 10 一次性直回 HP(简化设计值 D5; 带 heal 即享饱腹例外, 任何时候可吃)');
+  assert.ok(!('full' in it), 'full 旗标退役删除, 不留双语义过渡(spec §9-3)');
   assert.ok(!it.tool && it.block == null, '非工具非放置型: 纯食物条目');
   assert.strictEqual(stackMax('golden_apple'), 64, '可堆叠 64(材料档)');
 });
 
-test('F4 农场链 11 件: 名/food 数值表逐条 · 熟肉 6~8 档 · wool block=52(二期设计稿 §4.6)', () => {
+test('T-H04 F4 农场链: 名/food/sat 数值表逐条(P4 营养模型, spec §4.3) · 生熟肉档位 · wool block=52', () => {
   const {ITEMS, stackMax} = loadItems();
-  /* 生熟肉 food 数值表逐条(镜像 MC 饥饿值, 研究稿 §5; 熟肉落在「比生肉好得多」档) */
+  /* food/sat 数值表逐条(spec §4.3; research §7 正典 + D4 公式推导†: sat=food×档位系数×2,
+     生肉低档 0.3/熟羊肉好档 0.8——推导值待正典补取证, 数值修正不判需求变更) */
   const foods = {
-    raw_beef: ['生牛肉', 3], cooked_beef: ['牛排', 8],
-    raw_porkchop: ['生猪排', 3], cooked_porkchop: ['熟猪排', 8],
-    raw_chicken: ['生鸡肉', 2], cooked_chicken: ['熟鸡肉', 6],
-    raw_mutton: ['生羊肉', 2], cooked_mutton: ['熟羊肉', 6],
+    raw_beef: ['生牛肉', 3, 1.8], cooked_beef: ['牛排', 8, 12.8],
+    raw_porkchop: ['生猪排', 3, 1.8], cooked_porkchop: ['熟猪排', 8, 12.8],
+    raw_chicken: ['生鸡肉', 2, 1.2], cooked_chicken: ['熟鸡肉', 6, 7.2],
+    raw_mutton: ['生羊肉', 2, 1.2], cooked_mutton: ['熟羊肉', 6, 9.6],
   };
-  for (const [id, [name, food]] of Object.entries(foods)) {
+  for (const [id, [name, food, sat]] of Object.entries(foods)) {
     const it = ITEMS[id];
     assert.ok(it, id + ' 应注册(F4 农场链)');
     assert.strictEqual(it.name, name, id + ' 中文名照设计稿 §4.6');
     assert.strictEqual(it.food, food, id + ' food=' + food);
-    assert.ok(!it.full && !it.tool && it.block == null, id + ' 纯食物条目(普通口径, 不碰 full 政策)');
+    assert.strictEqual(it.sat, sat, id + ' sat=' + sat + '(spec §4.3 行值)');
+    assert.ok(!('full' in it) && !it.tool && it.block == null, id + ' 纯食物条目(普通口径, full 退役不回潮)');
     assert.strictEqual(stackMax(id), 64, id + ' 可堆叠 64');
   }
   /* 收集品两件: 无 food 无 block(三期出口的占位材料) */

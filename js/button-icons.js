@@ -693,6 +693,28 @@ const BUBBLE_ART = [
   '................',
 ];
 
+/* ---------- 饥饿条半格(hunger T-H05, ui-hud-spec §4.3): DRUMSTICK_ART 第 8 列
+   竖切——左半原色(肉身侧, 「吃掉一半」一眼可读), 右半大写孪生槽=同色
+   rgba α0.18 熄影(气泡条 .off 同权重, 读作这格的右半已经没了) ---------- */
+const HUNGER_HALF_ART = [
+  '................',
+  '................',
+  '....llll........',
+  '...lmmmmL.......',
+  '..lmmmmmML......',
+  '..lmmmmmML......',
+  '..ldmmmmML......',
+  '...ldmmmL.......',
+  '....ldwl........',
+  '.....ww.........',
+  '.....ww.........',
+  '......ww........',
+  '......ww........',
+  '.......wB.......',
+  '................',
+  '................',
+];
+
 /* ---------- 草方块(主菜单门面装饰 + 加载屏徽标 — 方块乐园的品牌记号):
    整面 16×16 方块脸(非物品 blob 语言): 近黑描边 + 草帽(亮→暗两级, 底缘
    参差咬合泥土) + 泥土身噪点; 色板与物品工坊 dirt/tree 同源 ---------- */
@@ -861,6 +883,11 @@ const BTN_PIX = {
   autofill: {art: AUTOFILL_ART, map: {...BTN_GLYPH, d: '#3a4149'}},
   heart: {art: HEART_ART, map: {R: '#ff1313', W: '#ffc8c8', D: '#bb1313'}},
   bubble: {art: BUBBLE_ART, map: {o: '#5f9ee8', W: '#e8f4ff'}}, /* 溺气泡(MC 氧气泡语义, liquid D10) */
+  hunger_half: {art: HUNGER_HALF_ART, map: {
+    m: '#d8a050', l: '#e8c078', d: '#a87830', w: '#ece4d4', b: '#d8ccb8',
+    M: 'rgba(216,160,80,0.18)', L: 'rgba(232,192,120,0.18)', B: 'rgba(216,204,184,0.18)',
+  }}, /* 饥饿条半格(饥饿 T-H05, ui-hud-spec §4.3): 基色与 ITEM_PIX.cooked_chicken
+    逐字同源防漂移; 满格零新画(iconOf 委托不占本表), 熄=满图+.off 零第三张 */
   /* 功能动作 */
   flame: {art: FLAME_ART, map: {f: '#e8632c', 2: '#ff9d2e', 3: '#ffd83d'}},
   fly: {art: FLY_ART, map: BTN_GLYPH},

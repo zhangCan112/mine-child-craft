@@ -42,6 +42,10 @@
               editHit(挖/放编辑原语) · mkHoldMine(触屏按住连挖驱动) ·
               mkArmorBar(装备条, 装备 T5: 五槽像素图标+空槽虚位+点槽脱下
               意图——回包政策归模式层; 签名节流重画, 磨损不闪) ·
+              mkHungerBar(饥饿条, 饥饿 T-H05: 十格鸡腿像素条三态(满委托
+              iconOf/半 hunger_half 工坊键/熄=满图+.off) + sat-empty 抖动/
+              hunger-low 脉冲/pop 弹跳/lowcore 降档——恒显 D17, 签名节流
+              同档零重画) ·
               kitHintShow(气泡视觉段, 篝火 T-C3 评审 SPEC-1: 非槽位触发的
               物品认知气泡独立消费面——双行 markup+3.2s 淡出档单源在此,
               TTS 不含, kitHint=本段+SpeechKit)
@@ -1562,6 +1566,96 @@ function mkArmorBar(opts) {
   };
 }
 
+/* ---------- mkHungerBar: 饥饿条(饥饿 T-H05, ui-hud-spec §5.1/§7.1) ----------
+   HUD 常驻十格鸡腿像素条, 恒显不藏条(D17, 与气泡条「气满藏条」有意不同):
+   满格委托 iconOf('cooked_chicken') 零二画(吃鸡肉条子涨认知闭环), 半格
+   btnIcon('hunger_half')(按钮像素图标工坊新键), 熄=满图+.off 零第三张;
+   hunger 0-20 → 每点半格, 左端先空·满格靠右·半格居满格左侧(research §8.1
+   正典镜像排空); 状态面: sat≤0 根类 sat-empty(MC 正典抖动) · hunger<lowAt
+   根类 hunger-low(亮度脉冲, lowAt 模式层注入 HUNGER.sprintMin, kit 不读
+   config) · pop() 进食完成弹跳(挂类+定时摘类, 调用点归模式/T-H04 完成结算,
+   本件只消费) · lowcore 根类降档挂点(降频不降形, 模式层从 IS_LOWCORE_TOUCH
+   注入)。签名节流(hunger|sat>0|low 三元签名, mkArmorBar 先例): 同档连喂
+   零 DOM 写, 每帧喂点零成本。
+   opts:
+     doc/mount   文档与容器注入(Node 单测假 doc 先例; 缺省 document/doc.body)
+     lowAt       低饥饿阈值(缺省 7 仅 Node 容错; 生产=HUNGER.sprintMin)
+     lowcore     低核降档根类(true 时构造即挂, CSS 覆盖段挂点)
+   吐出 {update(hunger, sat) · pop(ms?) · dispose() · root}。
+   工坊依赖均调用期 typeof 防御式解析(icons/button-icons 加载序在本文件
+   之后, mkBubbleBar/mkArmorBar 同款)——缺位零炸回落空图, 骨架照常成立。 */
+function mkHungerBar(opts) {
+  const o = opts || {};
+  const doc = o.doc || document;
+  const mount = o.mount || doc.body;
+  const root = doc.createElement('div');
+  root.className = 'hungerbar';
+  if (o.lowcore) root.classList.add('lowcore'); /* 低核降档挂点(UI 稿 §6, 构造即定) */
+  const cells = [];
+  for (let i = 0; i < 10; i++) {
+    const c = doc.createElement('img'); /* img 单元格(稿 §3.1: img+空 alt+pixelated) */
+    c.className = 'hunger-cell';
+    c.setAttribute('alt', ''); /* 装饰性图标: 零文字红线 */
+    root.appendChild(c);
+    cells.push(c);
+  }
+  mount.appendChild(root);
+  const lowAt = (o.lowAt === undefined) ? 7 : o.lowAt;
+  let sig = ''; /* 签名节流(mkArmorBar 先例): 同档连喂零 DOM 写 */
+  let popT = null; /* pop 摘类定时器(重复 pop 重置防早摘) */
+  function draw(h, satOn, low) {
+    /* 调用期经全局名解析(mkArmorBar 同款防御式): 工坊缺位回落键名不静默丢 */
+    const fullUrl = (typeof iconOf === 'function') ? iconOf('cooked_chicken') : 'cooked_chicken';
+    const halfUrl = (typeof btnIcon === 'function') ? btnIcon('hunger_half') : 'hunger_half';
+    const full = Math.floor(h / 2); /* 每点=半格: 满格数 */
+    const half = h % 2;
+    for (let i = 0; i < 10; i++) {
+      const c = cells[i];
+      /* 排空方向(research §8.1): 右端 full 格全亮 · 半格居满格左侧 · 余格熄灭 */
+      if (i >= 10 - full) {/* 满格靠右堆积 */
+        c.classList.toggle('off', false);
+        c.setAttribute('src', fullUrl);
+      } else if (half && i === 9 - full) {/* 半格贴满格左侧 */
+        c.classList.toggle('off', false);
+        c.setAttribute('src', halfUrl);
+      } else {/* 熄灭非消失: 满图+.off, 余量刻度可读 */
+        c.classList.toggle('off', true);
+        c.setAttribute('src', fullUrl);
+      }
+    }
+    root.classList.toggle('sat-empty', !satOn); /* sat≤0 → MC 正典抖动(UI 稿 §5.2) */
+    root.classList.toggle('hunger-low', low); /* <lowAt → 亮度脉冲(UI 稿 §5.3) */
+  }
+  return {
+    update(hunger, sat) {
+      const h = Math.max(0, Math.min(20, hunger | 0)); /* 喂方钳域双保险(核心已保证) */
+      const satOn = sat > 0;
+      const low = h < lowAt;
+      const s = h + '|' + satOn + '|' + low;
+      if (s === sig) return; /* 同签名零 DOM 写(每帧喂点零成本, 跨档才重画) */
+      sig = s;
+      draw(h, satOn, low);
+    },
+    pop(ms) {/* 进食完成弹跳(UI 稿 §5.4): 挂类+定时摘类, 取消/拒吃零调用 */
+      const dur = (ms === undefined) ? 240 : ms;
+      root.classList.add('pop');
+      if (popT !== null) clearTimeout(popT);
+      popT = setTimeout(() => {
+        popT = null;
+        root.classList.remove('pop');
+      }, dur);
+    },
+    dispose() {
+      if (popT !== null) {
+        clearTimeout(popT);
+        popT = null;
+      }
+      if (root.parentNode) root.parentNode.removeChild(root);
+    },
+    root, /* 挂载/子树断言出口(mode-kit 面板件同惯例) */
+  };
+}
+
 /* ---------- mkMobPicker: 选怪按钮组(评审候选 6, 三处誊写收编) ----------
    「Mobs.face(k) 头像 img + 名字 + families() 谱系分组簇(组头+组员) +
    data-type + active 高亮」的按钮制造术在竞技场双队面板(.mob-btns)/
@@ -1726,6 +1820,6 @@ function mkMode(cfg) {
 
 const ModeKit = {mkMode, mkHotbar, mkMainAct, mkHeldSync, editHit, mkHoldMine,
   mkMobPicker, mkCraftPanel,
-  mkFurnacePanel, mkChestPanel, mkBubbleBar, mkArmorBar, sortInv,
+  mkFurnacePanel, mkChestPanel, mkBubbleBar, mkArmorBar, mkHungerBar, sortInv,
   spawn: kitSpawn, lookName, confirmBtn, kitHintShow};
 if (typeof module !== 'undefined' && module.exports) module.exports = ModeKit;

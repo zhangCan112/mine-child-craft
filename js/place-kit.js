@@ -20,6 +20,10 @@
      opts.onPlaced(blockId,x,y,z) — 放置后钩(探险=任务 tally+树苗挂表)
      opts.onLootChestBreak(x,y,z,id,quest) — 奖励箱破坏后钩(D19: 探险=探宝
        任务 tally 随箱型迁移; quest=false=TNT 链不计数; 仅计划命中才发)
+    opts.onBreak(id,x,y,z) — 破坏结算成功钩(T-H04 补票: 消费方采样缝——
+       过 drops 门即发, 每次玩家直接破坏恰一发; 蓄力链 mineTick 内直调/
+       右键拆门/测试包装三路同经 breakBlock 一处, 级联 applyCascade 与
+       TNT 引擎结算不在此=天然不计; 探险=动作耗竭挂点, 未注入容忍)
      opts.onConsume() — 扣件后(快捷栏同步)
      opts.onPortalPlaced(by,px,pz) — 传送门立起后(探险=锚这扇门的光束)
      opts.cascade — {mark,sapling,crop,drop,questMine} 级联账本 sink
@@ -141,6 +145,8 @@ function mkEditor(opts) {
       tierHint();
       return;
     }
+    if (o.onBreak) o.onBreak(id, x, y, z); /* 破坏结算成功钩(T-H04): 过 drops 门即发,
+      每次直接破坏恰一发(蓄力链内直调/右键拆门/包装三路同经此处; 级联/TNT 不经此=不计) */
     if (o.onEdit) o.onEdit(x, y, z, 0); /* 触发格先记账(级联移动可能落回此格, 后写覆盖才对) */
     applyCascade(editBlock(x, y, z, 0), true); /* 蓄力链视同亲手挖(P6) */
     if (sink.mined) sink.mined(id, x, y, z); /* 触发格(亲手挖)开采记账(生态恢复/南瓜账, 2026-11-08 补起点:

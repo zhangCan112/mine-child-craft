@@ -174,6 +174,100 @@ body.adv-dim-town.town-dialog-open .bubblebar {
   opacity: 0.18; /* 耗掉的泡: 熄灭而非消失——孩子能读出余量刻度 */
 }
 
+.hungerbar {
+  /* 饥饿条(hunger T-H05, .scratch/hunger/ui-hud-spec.md §3/§5/§6): 十格鸡腿
+     像素条, 恒显(D17) · 签名节流驱动。十格 img 由 mkHungerBar 建; 镜像行容器
+     定位(pairbar)归 T-H05b, 根类只管形与动效——勿在此写定位实值 */
+  display: flex;
+  gap: 3px;
+  pointer-events: none; /* 纯显示件: 不抢触屏摇杆/跳跃热区(UI 稿 §3.1) */
+}
+
+.hungerbar img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated; /* iconOf 家族口径(UI 稿 §3.2) */
+}
+
+.hungerbar img.off {
+  opacity: 0.18; /* 熄灭非消失——气泡条 .off 同语言, 余量刻度可读(UI 稿 §4.4) */
+}
+
+.hungerbar.sat-empty {
+  /* 饱和归零抖动(UI 稿 §5.2, MC 正典信号): 整条 ±1px 平移 — 条在提醒不是世界在崩 */
+  animation: hunger-jitter 0.5s linear infinite;
+}
+
+@keyframes hunger-jitter {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-1px);
+  }
+
+  75% {
+    transform: translateX(1px);
+  }
+}
+
+.hungerbar.hunger-low {
+  /* 低饥饿亮度脉冲(UI 稿 §5.3, <lowAt=7 失疾跑): 儿童适配增补, 亮度非变色不惊吓 */
+  animation: hunger-low-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes hunger-low-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+
+  50% {
+    filter: brightness(1.3);
+  }
+}
+
+.hungerbar.pop {
+  /* 进食完成弹跳(UI 稿 §5.4): 240ms 播一次即摘, kit pop() 加类/定时摘类 */
+  animation: hunger-pop 0.24s ease-out;
+}
+
+@keyframes hunger-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.08) translateY(-3px);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.hungerbar.sat-empty.hunger-low {
+  /* 抖动+脉冲并存: 两条循环动画逗号合并(UI 稿 §5.6) — 位移与亮度两属性不混淆 */
+  animation:
+    hunger-jitter 0.5s linear infinite,
+    hunger-low-pulse 1.2s ease-in-out infinite;
+}
+
+.hungerbar.lowcore.sat-empty {
+  /* 低核档降档(UI 稿 §6): 周期×2/pop 缩短 — 形不变只降频(根类 lowcore 挂点) */
+  animation-duration: 1s;
+}
+
+.hungerbar.lowcore.hunger-low {
+  animation-duration: 2.4s;
+}
+
+.hungerbar.lowcore.pop {
+  animation-duration: 0.18s;
+}
+
 .slot {
   width: 54px;
   height: 54px;

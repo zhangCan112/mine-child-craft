@@ -1,0 +1,371 @@
+✔ 核心地形: advBuildWorld 全图确定性(两次生成逐字节一致) + 小屋/湖形状 (2490.6611ms)
+✔ 核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳与单测的共同权威) (1226.5303ms)
+✔ T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 小屋与出生点不动(老档红线) (0.2958ms)
+✔ T5 圈层断言: 三普通巢距小屋距离单调递增(风险-距离梯度); 黑巢改驻沼泽门(走查修订 2026-11-06) (0.1147ms)
+✔ T5 迁移形状: 新坐标的湖心/坑底/洞口/穴室逐格断言(对真生成世界) (593.1442ms)
+✔ T5 高度场: 圈层幅度分环 — 核心圈(≤18)恒 0 · 深险圈(>60)丘体起伏 · 幅度界 ±3 (177.7823ms)
+✔ T5 高度场: 坡度红线 — 全图相邻格高差 ≤1(儿童可登可下, heightAt 结构保证建场侧不破坏) (553.0745ms)
+✔ T5 高度场: 既有结构压平区归 0 — 小屋/湖盆/两坑口/山洞口/三巢丘足印(ADV_FLATS 对齐) (12.9334ms)
+✔ T5 地形接入: 地层随高度场 — 表面=24+advHeightAt 处草皮, 下 4 层泥再下石; 树随丘扎根不悬空 (600.9815ms)
+✔ T5 家园广场: 屋东 15×15 圆石满铺(〔世界边界·T9〕纯地标, 三门退役后广场保留) (599.9588ms)
+✔ 〔世界边界·T9〕home 门阵拆除钉: 旧门区零残留 + 广场铺装保留 + 三锚回家落点安全 (609.2547ms)
+✔ T5 初始农田: 屋南 4×3 耕地+熟麦 + 西缘水路(种子→小麦→面包教学第一环) (587.4387ms)
+✔ T5 畜牧围栏: 原木柱角+木板栏一圈 2 高 + 栏内草地 + 东侧踏石(孩子可越, 牲畜留场) (581.5317ms)
+✔ 栏内钳制(2026-10-27 出栏修复): advHerdClamp 四边内缩 1.1 · 栏内不动 · 角上同收 · 散布环带不出带 (0.2643ms)
+✔ 石阵夜晚彩蛋(2026-10-27): 灯坛命中坐标+id 双重 · 昼夜分支裁决 · 夜长昼短 · 首赠礼是注册物品 (0.1021ms)
+✔ T5 圆石小径: 门口↔广场↔农田 2 宽间断铺装((x+z) 偶数格), 五段连通 (596.2085ms)
+✔ T5 花丛草场: 蒲公英黄/雏菊白核心圈确定性散布(~2%), 贴草皮不占围栏/铺装 (1763.0514ms)
+✔ T5 避让联动: 树/群位避新增建场件 — 广场/农田/围栏/小径无树, 群位避广场/农田/小径 (593.2541ms)
+✔ T5 畜牧群位进围栏: 两群位落栏内草地(四畜在场内), 显式坐标满足全部群位约束 (599.2882ms)
+✔ T5 压平扩容: 广场/农田/围栏足印归 0(ADV_FLATS 与建场件对齐) (11.5917ms)
+✔ 扩容主题五件: 松林/望塔/石阵/花田/南池建场落位(确定性总装内的结构可读) (637.2919ms)
+✔ 边界天/雾: advEdgeSkyAt 锚点 lerp+主导边+clamp(纯函数逐条钉口径) (0.4074ms)
+✔ 边界带建场: 四方向落位抽查+屏障在场+清场重建逐字节一致 (2956.1419ms)
+✔ 东带引道花径+灯柱(F4, v2 spec §5): 主径延长至花田东缘 + 花带 8 丛对角交错 + 灯柱 3 对 (613.8476ms)
+✔ 东带门墩门槛石化(G1b, 走查修正附录 2026-11-16): (154,74)/(154,75) 垫墩 dirt 改 13 石砖仅换材质, 垫高格几何零改动 (583.5622ms)
+✔ 北带走查修订(2026-11-06): 巍峨高山脊剖面 + 落雪寒带杉 + 植物过渡 (694.8663ms)
+✔ 北带覆雪级联(T12): 砍落雪杉树干→干柱+树冠+覆雪冠盖全部清零(无悬浮残雪) (673.1287ms)
+✔ 西带走查修订(2026-11-06): 黑巢副本迁驻沼泽门——落位避让/涌出锚随迁/带改写不噬副本件 (573.5959ms)
+✔ 西带植被过渡(走查修订 2026-11-06): 入口草皮份额东→西递减 + 兰花入口 ramp 西向渐密 (655.0643ms)
+✔ 四角交接(第 5 员工 2026-11-06): NW 冻沼渐变/NE 融雪楔/SW 沙洲入沼/SE 栈桩+草甸南侵 (672.6152ms)
+✔ T7 转正 P2: advEdgeProtectedAt 逐坐标 — 三向屏障体/东栅栏栈桩告示牌 true, 地下/上界/普通带格/x158 false (2.8269ms)
+✔ T7 转正·开关门控: advSetEdgeBarriersHidden(true) 三向放行/东向恒保护, 复位还原(先采后断+即复位防渗漏) (0.5553ms)
+✔ T7 转正 P3: advEdgeProtectedZone 禁放柱 — 三向足迹列 true, 东向/普通格/x158 false(翻栅栏彩蛋口径) (0.0941ms)
+✔ T7 转正 P4: 老档 edits 重放 — 玩家块赢过带面/四角 post-pass, 禁放列旧件重放保留(口径③) (1184.5488ms)
+✔ T7 转正 P5①: 腹地快速旁路 — 四缘均 >68 返共享常量(原引用相等), 锚距边界值走全量路径且值等价 (0.1417ms)
+✔ 核心政策: 死亡计划 — 满血+回出生点+背包保留(零惩罚) (0.0759ms)
+✔ 核心政策: 巢穴节拍/刷怪数/挥击伤害/怪物伤害封顶/掉落清单/播报文案 (0.2459ms)
+✔ 核心政策: 蓄力步进/放置合法性/食物/树苗计时 (0.1646ms)
+✖ T-H04 advEatPolicy 退役: 语义宿主迁 HungerCore.eatPolicy(js/hunger-core.js, T-H01 已绿) — 旧满血/full 口径断言随 P4 改写(spec §0.1-P4/§9-3/§9-8) (0.8657ms)
+✔ 核心政策: 站点判定/TNT 掷骰与衰减 (0.1409ms)
+✔ 站点隔墙修复(2026-10-28): advLosBlocked 段采样 + advNearStation losOk 视线缝 (0.2198ms)
+✔ 核心任务表: 16 条主线形状齐 + 谓词口径抽样(全量逐条在 adventure-mode.test.js) (0.1051ms)
+✔ 远征章(T8): 追加在终章之后 — 11 条(引导 1 + 每图 3 + 巢穴宝箱 1) + 滑翔翼 q27, 前 16 条序不变(老档 step 不回退) (0.0986ms)
+✔ 远征章(T8): 谓词口径 — 发现型 visit_ / 收集型 mine_cactus / 探宝型 chest_ / 投掷型 throw_ / 击杀型 kill_ (0.0724ms)
+✔ 大宝箱阶梯: 9→18(8 圆石)→27(4 铁锭), 顶格 null, 材料取任务链产物 (0.0642ms)
+✔ 大宝箱两轨容量(ADR 0007): advChestCapacity 基础+每箱 9 · advCountChestEdits 跨桶数账本 B_CHEST (0.0819ms)
+✔ advChestPut: 并堆优先→空位→余量; 只认前 size 格; 工具连耐久整槽搬 (0.1423ms)
+✔ S4① 低耐久预警纯函数: 首次 <0.25 提醒一次, 同命不重复, 重置后再提醒 (0.0461ms)
+✔ S4② 背包快满纯函数: ≥24/27 触发一次, 回落重新武装, 持续满格不重复 (0.0699ms)
+✔ S4③ 工具坏话术纯函数: 安抚句 + 任务步 hint 并句(无 hint 不拼) (0.0442ms)
+✔ F1 炉状态纯函数: advFurnaceValid — 五元组形状校验, 非法整条拒收(decode 防错) (0.0819ms)
+✔ F1 炉状态纯函数: advFurnaceClean — 空炉条目清扫(三槽全空且无余热), 有料条目保留 (0.0742ms)
+✔ F4 advLivestockPlan: 确定性 — 同种子同清单, 玩家改动不漂移(零世界读) (575.5301ms)
+✔ F4 advLivestockSpots/Plan: 群位约束成立 — 离出生 ≥15 · 避湖/避坑/避巢 · 平地草地 · 两群 ≥10 · 10 只构成 (576.7768ms)
+✔ F4 advHerdStep: 逃窜优先(3s 递减 ×2.2) · 贴近让开(≤2.5 ×0.8) · 平静不动(设计稿 §4.3) (0.1127ms)
+✔ 昼夜 D5 夜怪常数表: ADV_NIGHT 上限/环带/节拍/池(设计稿 §6.1 拍板④) (0.0413ms)
+✔ 昼夜 D5 advNightCanSpawn: 单表达式 = 方块光 0 且 internalSky≤7(MC 1.18+ 语义) (0.0946ms)
+✔ 昼夜 D5 advNightStep: 节拍 2s 一拍 · 白天归零 · 环带落位 · 池权重 · 光照/界外拒绝 (0.2575ms)
+✔ T2 池参数化: ADV_HOME_ROW 缺省口径 + advNightStepPool 池注入(冒险地图票据 T2) (0.1279ms)
+✔ 昼夜 D5 advDawnSweep: internalSky(15)≥12(= skyDim≤3) 黎明谓词(跨沿归壳层账本) (0.0403ms)
+✔ D6 睡觉政策(时钟改版): advSleepCheck 一条件制 — 床 8 格内无活怪(passive 不算怪); 夜窗已撤销 (0.0838ms)
+✔ 两格床放置校验: advBedSiteOk — 两格空气+各自下方实心+玩家不入; 床头=正典形较小坐标端 (0.1556ms)
+✔ D6 睡觉转场: advSleepStep — 渐黑 1.5s → 停 2s(唤醒沿) → 渐亮 1.5s ≈ 5s(MC 101 tick 观感) (0.0906ms)
+✔ D7 灯笼常数表: ADV_LANTERN 物品 id 与耗秒节拍(设计稿 §8.2 拍板) (0.0409ms)
+✔ D7 advLanternStep: 三前置(选中灯笼·耐久>0·skyDim>0)才亮才耗 · 前置不满足累计器归零 (0.0543ms)
+✔ D7 advLanternStep: 持满 1 秒出扣单 · 余时结转下一秒 · 未满只累计 (0.038ms)
+✔ 下沉包① advHomeReady: 60s 冷却窗口(边界恰 60 算就绪) (0.0316ms)
+✔ 下沉包② advBedSpot: 床四邻取「两格净空+实心支承」首格, 全堵回落注入位 (0.1536ms)
+✔ 下沉包③ advTntTapStep: 短按点燃/按住转蓄力/面板期取消/无状态直过 (0.1086ms)
+✔ 下沉包④(红线) advCascadeLedger: 移动两格先原格后落格/移除链动作序/fell 与 quest 旗标 (0.1626ms)
+✔ 下沉包⑤(红线) advGrowMark: 足迹界限恰为 y..y+7 × ±2, 盒内非空才记 (0.1109ms)
+✔ 下沉包⑥ advChestTake: 可堆叠 add 并堆/可耗损物整槽搬耐久不重铸/满包拒收箱格原样 (0.2082ms)
+✔ 下沉包⑦ advExplodeCells: 半径界/TNT 链式点燃不破坏/树苗撤表/掷骰 rand 注入 (0.4643ms)
+✔ 下沉包⑦b advTntWave: 水平半径+垂距过滤 · 线性衰减伤害与击退向量 · 尸体不计 (0.1277ms)
+✔ 下沉包⑧ advAmbleStep: 递减续期不掷随机/到期三掷 dir→t→walk(次序锁)/在走概率严小于 (0.0984ms)
+✔ 挥击伤害全表: 手持工具按 D9 表取值(剑镐斧锹四阶), 空手/非工具 3 (0.086ms)
+✔ 击杀掉落清单变体: 加成与稀有都掷中/骷髅保底骨头/未收录怪种空清单 (0.1105ms)
+✔ 放置合法性全簇: 实心贴面/thin 只放实心顶+墙火把贴墙/树苗限草地泥土/叠放与无效输入拒 (0.0827ms)
+✔ 覆盖放置(用户拍板 2026-10-28): 命中 replaceable 薄块 → 落点=被点格本身盖掉; thin 新块支承认正下方 (0.0676ms)
+✖ T-H04 腐肉注册表改写: food 4/sat 0.8/sick 0.8(对齐正典, spec §4.3/D6) — 旧 food=2「无饥饿 debuff」口径退役 (0.1529ms)
+✔ 树苗计时第二轮: 到期逐轮出清单直至 Map 清空 (0.0564ms)
+✔ 站点判定补充: 按 id 过滤/贴身/两站点并存/空缓存 (0.0666ms)
+✔ TNT 掷骰补充: 中签后掉落表原样掷(保底+概率)/tnt 旗标守卫恒空手 (0.0634ms)
+✔ TNT 衰减补充: 中途 24 与波及边缘 12(线性内插) (0.0297ms)
+✔ 门身份: advIsDoor 认四态 id, 不认玻璃板/普通方块 (0.0329ms)
+✔ advDoorSiteOk: 两格空气+下方实心 → 闭合态对; 空中/占用/玩家在门框 → 拒 (0.0967ms)
+✔ advDoorTogglePlan: 下/上半命中都定位下半 · 关↔开成对换 id · 玩家站门洞拒关不拒开 (0.2048ms)
+✔ advDoorTogglePlan: 双开耦合(2026-10-28, 2026-11-04 四向修订) — x 向相邻门随动同开同关 · 随动列占位拒关 · 异态零冗余写入 (0.1549ms)
+✔ advDoorTogglePlan: 四向耦合(2026-11-04) — 沿 z 并排双门 z±1 随动同开同关 · 随动列占位拒关 · L 角两向都随动 (0.0946ms)
+✔ advDoorIdsMigrate: 旧档(63 铁证)三代档形全移位 63~67→+1, 窗外 id 原样 (0.1532ms)
+✔ advDoorIdsMigrate: 新档(64~68 合法在档, 无 63)不误移 (0.0435ms)
+✔ advDoorIdsMigrate: 幂等 —— 移位后 63 清零, 二次调用不再触发 (0.0413ms)
+✔ advDoorIdsStale: 63 出现任一账本即旧档; 异形/空档与开门-only 保守不触发 (0.0375ms)
+✔ 迁移接线源文本守门: advWorldSlot schema version:2 + migrate 链挂 advDoorIdsMigrate (1.2729ms)
+✔ 农田四判定: 锄(草地/泥土+上方空)/种(耕地+上方空)/长(42→43→44→45→0)/催(0~2 阶) (0.1103ms)
+✔ 配方解锁表(D2): 三谓词读 counts 记账键, 键序稳定, 差集只报新鲜达成 (0.1246ms)
+✔ 生态恢复·矿位白名单: advBuildWorld 逐位记录 + 两次建场同清单 + 只收四矿 (1218.1027ms)
+✔ 生态恢复·矿位账键: advOreKey/advOreParseKey 往返 + 坏键拒收 (0.1764ms)
+✔ 生态恢复·矿位回填: 跨天到期 + 空气才回填(被占销账=玩家改建永久优先) (0.1044ms)
+✔ 南瓜生长点清单: 3 处常量派生 — y 经高度场 · 避农田/水路/小径/围栏/广场 · 建场播撒在位 (580.8218ms)
+✔ 南瓜拒绝式预检: advPumpkinSpotOpen — 位上空气+底下支撑才开放(占位/浮空两路拒绝) (0.0942ms)
+✔ 南瓜雕刻判据: advCarveOk — 只认 B_PUMPKIN(雕刻南瓜/空气/其他皆拒) (0.0416ms)
+✔ 召唤结构判据: advGolemSiteOk — 正放直立 T 两轴向成立 · 缺件/四空气位/头身份负例 (0.1546ms)
+✔ 傀儡三态机: advGolemStep — 锁定至死追击/射程内站桩出手/丢锁圈回落/最近锁定/归位/巡逻 (0.2854ms)
+✔ 傀儡巡逻软圈: 圈沿不抖——越软圈朝外弧巡缓转向家(写回节拍), 巡逻永不触发归位 (0.7272ms)
+✔ 傀儡敌怪谓词与桶归一: advGolemEnemy(苦力怕在内, passive/友军/亡者除外) · advGolemsNorm(键白名单+hp 边界+异形丢弃) (0.1895ms)
+✔ 生态恢复·树位占位预检: 拒绝式逐条 + 四角不算 + replaceable 放行 (0.302ms)
+✔ 生态恢复·凋零树位派生: 基格无原木=凋零, 有原木=在位 (0.0837ms)
+✔ 生态恢复·牧场档形归一: 四代档形收敛 + 坏条目丢弃 + 剪毛账(v3) (0.22ms)
+✔ 生态恢复·繁育判据: 同种成年邻近, 冷却/幼崽/超距/异种拒绝 (0.0566ms)
+✔ 生态恢复·幼崽成年判: 跨天成年(序数), 坏序数兜底成年 (0.0317ms)
+✔ 生态恢复·繁育归群: kind→群号(重播落位锚点) (0.0412ms)
+﹣ T7 性能钉测: 带建场增量倍率 ≤0.93 + 全量中位 ≤1500ms(env 门控 T7_PERF=1) (0.0218ms) # 性能钉测默认跳过(不拖慢 npm test); 设 T7_PERF=1 启用(施工方案 §3.1.3)
+✔ T8 触发线(组 1): 贴钳制面最外行 · east 带式主径判据(T-SEAM-02 详测见专条) · 角区检序北→南→西 · 钳制域边界值 (0.0511ms)
+✔ T-SEAM-02 east 带式触发线: 主径带逐点(x≥157 且 z∈[74,75]) · 带外不触发 · 角区检序不冲突 · 彩蛋落点天然分流 (0.0355ms)
+✔ T-SEAM-02 east 恒开放: advEdgeOpenDir(east) 无条件 true(不挂任务解锁键/无时段窗/无渐进解锁) · 三向派生照旧 (0.0472ms)
+✔ T-SEAM-02 近前引导区 east 恒 null 零改动: 主径近前全程无引导话术(引导话术层零改动, advEdgeHintAt 不动) (0.0287ms)
+✔ T-SEAM-02 门口开间建场几何: z74~75 栅栏让位(开间内无栅栏件) · 桩位让至开间两侧邻格(z73/76) · 其余段形制与保护照旧 (571.7512ms)
+✔ T8 引导区(组 1): 锁定向命中 · 解锁态静默 · 强制缝静默 · 东向恒 null · 角区检序 (0.1205ms)
+✔ T8 FrameX 镜像(组 4): 转置格集逐格相等 · 内口 4×5 单平面 · 包盒 x±1 / z−1..+6 (0.511ms)
+✔ T8 回程门落位(组 8): 三图新位门框格集 · 旧位无门体 · 落点可站立 · advGateAt 镜像谓词契约 (339.0227ms)
+✔ T8 西带两态建场(组 9): 锁定回归水带 · 解锁泥岸步道(恰 3 苔石恰 1 水洼) · 冒头让位 · 两态确定性 · 缺省=T7 现状 · 雾减半 (2916.0627ms)
+✔ T11 主题判据: 四带落点→主题逐带钉 · 带缘边界值 · 腹地/东带=home 同池 · 角区检序 (0.1364ms)
+✔ T11 怪种配置表: 北 stray/南 husk/西 bogged 单种池 · 键集恰三 · 在册交叉 · CAP 不松动 (0.3048ms)
+✔ T11 池解析缝: 命中返共享池引用(零分配) · 未命中 null 回落 · 主题池经 advNightStepPool 出单 (0.1281ms)
+✔ T-C3 浇熄几何: advCampfireQuenchHit — 四水平邻+正上有水=熄 · 正下/斜角不熄 · 岩浆不熄 · 无水不熄 (0.1549ms)
+✔ T-C3 重燃话术: advCampfireRelightHint — 形状 {name,desc,tts} · desc 逐字定稿 · name=熄灭态方块名 · tts=desc 零第二文案源 · 禁词扫描 (0.1538ms)
+✔ T-C4 支撑格采样判据 advCampfireBurnHit: 燃烧态=烫 · 熄灭态/空气/其他方块不烫(不烫面, ADR 0019) (0.0594ms)
+✔ T-C4 节拍累计 advCampfireBurnStep: 每满 20 刻(1s)出 1 拍 · 0.9s 零拍 · 2.1s 恰 2 拍 · 余量回累积器 (0.0771ms)
+✔ campfire 燃尽步进 advCampfiresStep: 整刻递减 · 到期出清单并删条 · 未到期留队 · 多条互不串 (0.087ms)
+✔ campfire 档账清扫 advCampfiresClean: [[posKey,{left}]] 存档形状 · 零/负刻残账不进档 · 空台账空数组 (0.0641ms)
+✔ T-C5 档键解码 advCampfiresDecode: [[posKey,{left}]]→Map(posKey→{x,y,z,left}) — 坐标还原+缺键容忍 (0.1126ms)
+✔ T-C5 解码拒收(整条拒收不抛): 负刻/零刻/非整数/坏值/越界坐标/垃圾键/非数组对 — 合法零夹带 (0.0713ms)
+✔ T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/plant + 跨图键不核销 + 台账零改动 (0.1657ms)
+✔ 声音清单: js/** 每处 sfx(…) 字面量都在 SFX_KINDS 登记(漏登记即红) (21.9245ms)
+✔ 声音清单: 只收活着的 kind — 16 活键齐备, TNT 死键(fss/door)不迁 (0.1053ms)
+✔ 声音清单: 条目形状 — synth/file 至少其一, file 条目须带 synth 回退(降级链互锁) + 增益/优先级/冷却齐全 (0.1748ms)
+✔ 声音清单: MOODS 收窄为仅 menu — 模式情绪唯一权威在 mode-registry 各行 mood 字段, 值 ∈ 合法情绪集 (0.3797ms)
+✔ 声音清单: 传送门双音效(冒险地图 T7) — 蓄能上行/到达琶音, 纯合成无样本(仪式层) (0.1162ms)
+✔ 声音清单: 滑翔翼双音效 — wing_open 上滑/wing_close 下滑更轻, prio 2/coolMs 300, 纯合成可回退 (0.0949ms)
+✔ 声音清单: 篝火双音效 — campfire_lit 软噗/campfire_out 轻叹更低更轻更长, prio 2/coolMs 300/g 1·1, synth-only 永不哑, 命名定稿恰两枚 (0.1103ms)
+✔ 声音清单: 篝火音效接线白名单 — campfire* 调用字面量恰 3 处全在 modes/adventure.js(放置/重燃/燃尽三锚=终态), 其余文件零(T-C11 翻新裁定: 两键合法化仅限登记行+接线点) (19.0908ms)
+✔ 声音清单: MOODS.menu = calm(主菜单轻柔迎接, spec 故事 9) (0.2251ms)
+✖ 声音清单: 进食双音效 — eat_bite 每口/eat_done 完成, 纯合成可回退(永不哑), 命名定稿恰两枚 (0.4277ms)
+✖ 声音清单: 进食音效接线白名单 — eat* 调用字面量全在 modes/adventure.js 且两键齐接线(登记先于调用, 票面守门口径) (18.7895ms)
+✔ 声音清单: MUSIC_TRACKS 条目形状 {file, mood, g, durMs}, 曲目情绪不含 none(A7 起填曲) (0.1196ms)
+✔ 声音清单: 曲目情绪覆盖 — 模式/场景用到的情绪都有曲(空池=该场景永无 BGM) (0.4735ms)
+✔ 声音清单: 样本 file 条目在 assets/audio/ 真实存在且 CREDITS.md 记载(A7 起咬合) (1.1982ms)
+✔ 声音清单: 反向覆盖 — assets/audio/ 下全部素材文件都在 CREDITS.md 记载(备用池 jingles 漏记也红) (0.9472ms)
+✔ 声音清单: 过渡期守卫 — synth 与 effects.js 的 SFX_DEFS 原样一致(A4 删表后自动退场) (0.2513ms)
+✔ 加载: 顶层暴露 ITEMS + 七个纯函数(不加载 config.js 也能独立成立) (1.8521ms)
+✔ 注册表全量: 设计稿 §3.1 + §3.5 一期补给包条目全部注册(防改表漏注册) (0.6739ms)
+✖ 条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/tool)类型合法 (1.239ms)
+✔ 放置型 block 挂点: 与方块注册表既有 id / 附录 A 规划 id 逐条一致 (0.7127ms)
+✔ 生态地图 8 件(设计稿 §6): 名字逐条 · 雪球纯材料无 block · 全员可堆叠 64 (0.6758ms)
+✔ 工具 16 条数值表: 4 阶 × 镐斧剑锹 与设计稿 D9 逐格一致 (0.6019ms)
+✔ 金银阶工具 8 条: 与既有四阶同构 — 金 tier1 快而脆 · 下界合金 tier5(设计稿 §3 核对锁定) (0.6182ms)
+✔ 盔甲 24 条数值表: 6 材质 × 4 件套 — pts/tough 正典逐字 · dur≈正典×2 · kb 仅下界(设计稿 §3) (0.6443ms)
+✔ 下界合金链材料 3 行: 纯材料无 block(粗矿口径) · 可堆叠 64 (0.6358ms)
+✔ isArmor/armorOf: 带 armor 字段即盔甲, 非盔甲与未注册返回假/空(镜像 isTool/toolOf) (0.99ms)
+✔ 盔甲入 durOf 管线: 不可堆叠 + mkStack 满耐久 + isTool 不动(零新增管线, 灯笼同款) (0.6281ms)
+✔ 剪刀注册: §3.5 一期件(2 铁锭合成, 剪树叶得树叶方块); 数值为工程推定 (0.5989ms)
+✔ 燃料热值: 煤/木炭 8 件 · 木质 1.5 件 · 木棍 0.5 件(MC 口径, 研究稿 §1.6) (0.5699ms)
+✖ T-H04 食物营养表(P4 改写): apple 4/2.4 · bread 5/6 · rotten_flesh 4/0.8+sick 0.8(饥饿 spec §4.3, 数值权威 research §7/§7.1) (0.6259ms)
+✖ T-H04 金苹果改写(D5): food 4/sat 9.6 + heal 10 一次性直回 · full 旗标退役(spec §4.3/§9-3, ADR 0029 候选) (0.6473ms)
+✖ T-H04 F4 农场链: 名/food/sat 数值表逐条(P4 营养模型, spec §4.3) · 生熟肉档位 · wool block=52 (0.666ms)
+✔ 昼夜 D7 灯笼: dur=300 可耗损物 — stackMax 1 不可堆叠 · mkStack 自带满耐久 · isTool 语义不动(设计稿 §8.1) (0.6662ms)
+✔ 名字抽查: TTS 播报与任务链引用的键名/中文名稳定 (0.614ms)
+✔ stackMax: 材料 64 · 工具 1 · 未注册 0(=拒收, 入包门禁供背包核心) (0.6048ms)
+✔ mkStack: 默认 1 个 · 超上限钳到上限 · 工具附带满耐久 dur(槽形状 {id,n,dur}, D10) (0.6067ms)
+✔ isTool/toolOf: 带 tool 字段即工具, 非工具与未注册返回假/空 (0.5567ms)
+ℹ tests 171
+ℹ suites 0
+ℹ pass 162
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 27766.0701
+
+✖ failing tests:
+
+test at test\adventure-core.test.js:1536:1
+✖ T-H04 advEatPolicy 退役: 语义宿主迁 HungerCore.eatPolicy(js/hunger-core.js, T-H01 已绿) — 旧满血/full 口径断言随 P4 改写(spec §0.1-P4/§9-3/§9-8) (0.8657ms)
+  AssertionError [ERR_ASSERTION]: advEatPolicy 已退役删除(进食政策单源 HungerCore.eatPolicy, 模式层只做接线不做第二实现, spec §9-10 同族纪律)
+  + actual - expected
+  
+  + 'function'
+  - 'undefined'
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\adventure-core.test.js:1541:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'function',
+    expected: 'undefined',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\adventure-core.test.js:2398:1
+✖ T-H04 腐肉注册表改写: food 4/sat 0.8/sick 0.8(对齐正典, spec §4.3/D6) — 旧 food=2「无饥饿 debuff」口径退役 (0.1529ms)
+  AssertionError [ERR_ASSERTION]: 腐肉 food 4(2→4 对齐正典, 票面注)
+  
+  2 !== 4
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\adventure-core.test.js:2399:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\audio-registry.test.js:217:1
+✖ 声音清单: 进食双音效 — eat_bite 每口/eat_done 完成, 纯合成可回退(永不哑), 命名定稿恰两枚 (0.4277ms)
+  AssertionError [ERR_ASSERTION]: 登记 eat_bite(进食中每口, 节拍 ~0.4s 设计值, spec §3.6)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\audio-registry.test.js:219:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\audio-registry.test.js:234:1
+✖ 声音清单: 进食音效接线白名单 — eat* 调用字面量全在 modes/adventure.js 且两键齐接线(登记先于调用, 票面守门口径) (18.7895ms)
+  AssertionError [ERR_ASSERTION]: eat 音效调用字面量在座(≥2: 每口+完成两键; 缺席=接线未落——登记先于调用的「后手」腿)
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\audio-registry.test.js:236:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\items-core.test.js:77:1
+✖ 条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/tool)类型合法 (1.239ms)
+  AssertionError [ERR_ASSERTION]: rotten_flesh 食物条目必带 sat 饱和恢复点数(P4 营养模型双字段, spec §4.3)
+  + actual - expected
+  
+  + 'undefined'
+  - 'number'
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\items-core.test.js:91:14)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'number',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\items-core.test.js:285:1
+✖ T-H04 食物营养表(P4 改写): apple 4/2.4 · bread 5/6 · rotten_flesh 4/0.8+sick 0.8(饥饿 spec §4.3, 数值权威 research §7/§7.1) (0.6259ms)
+  AssertionError [ERR_ASSERTION]: 苹果 sat 2.4(4×0.3×2 低档, research §7)
+  
+  undefined !== 2.4
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\items-core.test.js:290:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2.4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\items-core.test.js:298:1
+✖ T-H04 金苹果改写(D5): food 4/sat 9.6 + heal 10 一次性直回 · full 旗标退役(spec §4.3/§9-3, ADR 0029 候选) (0.6473ms)
+  AssertionError [ERR_ASSERTION]: food 4(语义域换轨: 旧名义值 30=maxHp 锚点退役, research §7 正典)
+  
+  30 !== 4
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\items-core.test.js:305:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 30,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\items-core.test.js:313:1
+✖ T-H04 F4 农场链: 名/food/sat 数值表逐条(P4 营养模型, spec §4.3) · 生熟肉档位 · wool block=52 (0.666ms)
+  AssertionError [ERR_ASSERTION]: raw_beef sat=1.8(spec §4.3 行值)
+  
+  undefined !== 1.8
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\hunger-system\test\items-core.test.js:328:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 1.8,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+
+[red-cause] 自动分类段(conventions §7.4, 机械生成非手写)
+exit_code: 1
+error_class_counts: {"AssertionError":8}
+verdict: 断言红(AssertionError=8)
+failed_tests:
+  - T-H04 advEatPolicy 退役: 语义宿主迁 HungerCore.eatPolicy(js/hunger-core.js, T-H01 已绿) — 旧满血/full 口径断言随 P4 改写(spec §0.1-P4/§9-3/§9-8) (0.8657ms)
+  - T-H04 腐肉注册表改写: food 4/sat 0.8/sick 0.8(对齐正典, spec §4.3/D6) — 旧 food=2「无饥饿 debuff」口径退役 (0.1529ms)
+  - 声音清单: 进食双音效 — eat_bite 每口/eat_done 完成, 纯合成可回退(永不哑), 命名定稿恰两枚 (0.4277ms)
+  - 声音清单: 进食音效接线白名单 — eat* 调用字面量全在 modes/adventure.js 且两键齐接线(登记先于调用, 票面守门口径) (18.7895ms)
+  - 条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/tool)类型合法 (1.239ms)
+  - T-H04 食物营养表(P4 改写): apple 4/2.4 · bread 5/6 · rotten_flesh 4/0.8+sick 0.8(饥饿 spec §4.3, 数值权威 research §7/§7.1) (0.6259ms)
+  - T-H04 金苹果改写(D5): food 4/sat 9.6 + heal 10 一次性直回 · full 旗标退役(spec §4.3/§9-3, ADR 0029 候选) (0.6473ms)
+  - T-H04 F4 农场链: 名/food/sat 数值表逐条(P4 营养模型, spec §4.3) · 生熟肉档位 · wool block=52 (0.666ms)
+  - failing tests:
+  - T-H04 advEatPolicy 退役: 语义宿主迁 HungerCore.eatPolicy(js/hunger-core.js, T-H01 已绿) — 旧满血/full 口径断言随 P4 改写(spec §0.1-P4/§9-3/§9-8) (0.8657ms)
+  - T-H04 腐肉注册表改写: food 4/sat 0.8/sick 0.8(对齐正典, spec §4.3/D6) — 旧 food=2「无饥饿 debuff」口径退役 (0.1529ms)
+  - 声音清单: 进食双音效 — eat_bite 每口/eat_done 完成, 纯合成可回退(永不哑), 命名定稿恰两枚 (0.4277ms)
+  - 声音清单: 进食音效接线白名单 — eat* 调用字面量全在 modes/adventure.js 且两键齐接线(登记先于调用, 票面守门口径) (18.7895ms)
+  - 条目形状: 每个物品必备 name/icon, 类别字段(block/food/fuel/tool)类型合法 (1.239ms)
+  - T-H04 食物营养表(P4 改写): apple 4/2.4 · bread 5/6 · rotten_flesh 4/0.8+sick 0.8(饥饿 spec §4.3, 数值权威 research §7/§7.1) (0.6259ms)
+  - T-H04 金苹果改写(D5): food 4/sat 9.6 + heal 10 一次性直回 · full 旗标退役(spec §4.3/§9-3, ADR 0029 候选) (0.6473ms)
+  - T-H04 F4 农场链: 名/food/sat 数值表逐条(P4 营养模型, spec §4.3) · 生熟肉档位 · wool block=52 (0.666ms)

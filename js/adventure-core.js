@@ -16,7 +16,7 @@
      advBuildWorld 一族(树落位清单 advTreeSpots 与 F4 牧场共用; 花丛/草丛
      随高度场贴地; 松林/花田/南池/望塔/石阵建场件同族) · 政策纯函数
      advDeathPlan/advNestCount/advNestStep/advSwingDmg/advMobDmg/
-     advDeathDrops/advPickupText/advMineStep/advPlaceCheck/advEatPolicy/
+     advDeathDrops/advPickupText/advMineStep/advPlaceCheck/
      advSapDue/advNearStation(losOk 视线缝可选)/advLosBlocked(站点隔墙段采样)/advFurnaceValid/
      advFurnaceClean(F1 每炉独立+持久化的存档防错与清扫; 进度钳制界读
      craft-core 的 SMELT_T)/advTntRoll/
@@ -2383,17 +2383,6 @@ function advPlaceCheck(hit, blockId, lookId, targetId, belowId) {
   return {ok: true, x, y, z};
 }
 
-/* 食物回血政策(纯函数, D7 腐肉同口径): 回复钳制在 maxHp, 满血 canEat=false
-   (交互层据此不扣物品); healed = 实际回复量(血条动画消费)。
-   full 旗标(F3 金苹果, 二期设计稿 §3): 直接回 maxHp——本游戏无饥饿系统,
-   MC 金苹果的饥饿+吸收+再生折算成一次回满; 设计稿原写在模式层 advTryEat
-   解读, 收编进本政策纯函数(seam 级偏差: 食物政策已有单测先例, 消费方
-   只吃结果), 缺省不传走既有口径 */
-function advEatPolicy(hp, maxHp, food, full) {
-  const capped = full ? maxHp : Math.min(maxHp, hp + food);
-  return {hp: capped, healed: Math.max(0, capped - hp), canEat: hp < maxHp};
-}
-
 /* 树苗计时到期(纯函数): 全员递减 dt, 到期项出清单并移出 Map, 未到期留队。
    20s 的挂表政策在交互段(advSapPlant), 这里只管时间账(D7) */
 function advSapDue(map, dt) {
@@ -3794,7 +3783,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advNestCount, advNestStep, advSwingDmg, advMobDmg, advDeathDrops, advPickupText,
     ADV_NIGHT, ADV_HOME_ROW, advNightCanSpawn, advNightStep, advNightStepPool,
     advDawnSweep,
-    ADV_MINE_SWING, ADV_SAP_GROW, advMineStep, advPlaceCheck, advEatPolicy, advSapDue,
+    ADV_MINE_SWING, ADV_SAP_GROW, advMineStep, advPlaceCheck, advSapDue,
     ADV_STATION_R, ADV_TNT_FUSE, ADV_TNT_R, ADV_TNT_HURT_R, ADV_TNT_DMG_HI,
     ADV_TNT_DMG_LO, ADV_TNT_DROP_P, ADV_SMELT_TTS_T, advNearStation, advLosBlocked,
     advFurnaceValid, advFurnaceClean, advTntRoll, advTntDmg,
