@@ -541,3 +541,51 @@ test('规范: 装载 config.js 的测试侧文件一律显式定尺寸档或入�
   }
   assert.ok(hits >= 25, '钉档守门匹配面自检: 命中 ' + hits + ' 件(拆解附录 B 钉档面 36+, 匹配面塌缩 = 守门静默失效)');
 });
+
+/* ---------- 装载清单完整性守门（retro A2 泛化: 模块→顶层依赖闭包） ----------
+   tw6a 实证: voxel.js 顶层引入 ShapeCore 后票内清单改齐而 helpers/veil-harness.js
+   漏网(装载即 ShapeCore is not defined)——「我票内的清单」≠「全仓装载点」。
+   既有 T-W6a C2 计数守门(:244)对现仓扫描, 但焊死在现仓上无法自证有牙(不能在
+   现仓造违例演示拦截)。本守门把口径泛化为「模块→顶层依赖闭包」: 装载根模块
+   的清单必须同列其闭包文件; 扫描面抽成纯函数(test/helpers/core-dep-closure.js),
+   fixture 模拟漏网断言拦下 + 现仓全清单断言零违例, 双面自证。字面量识别与
+   C2 同款: 剥注释后单引号字面量, 带/不带 js/ 前缀都算同一模块。 */
+
+/* 顶层依赖闭包表: 键=根模块, 值=装载期硬依赖闭包(引擎缺装当场炸不静默降级,
+   同 C2 拆解件 §12.2 口径)。新引擎硬依赖在此登记一行即纳入守门
+   (数据唯一权威, 断言只认表)。 */
+const CORE_TOP_DEPS = {
+  'js/voxel.js': ['js/shape-core.js'],
+  'js/mesh-core.js': ['js/shape-core.js'],
+};
+
+const scanCoreDepClosure =
+    require('./helpers/core-dep-closure.js').scanCoreDepClosure;
+
+test('规范(A2): 模拟 shape-core 漏网 — 缺 shape-core 的装载清单被闭包守门拦下(fixture 有牙自证)', () => {
+  /* fixture 复刻 A2 漏网形态: 装具清单装载 voxel.js 而无 shape-core(veil-harness 同构) */
+  const badEntry = {
+    relPath: 'test/helpers/fixture-harness-missing-shape.js',
+    text: 'load([\n  \'js/voxel.js\',\n]);\n',
+  };
+  /* 对照件: 含 shape-core 的合规清单不得被误拦 */
+  const okEntry = {
+    relPath: 'test/helpers/fixture-harness-with-shape.js',
+    text: 'load([\n  \'js/shape-core.js\',\n  \'js/voxel.js\',\n]);\n',
+  };
+  const violations = scanCoreDepClosure([badEntry, okEntry], CORE_TOP_DEPS);
+  assert.strictEqual(violations.length, 1,
+      'fixture 双件应恰拦一件(缺 shape-core 的装载清单): ' + JSON.stringify(violations));
+  assert.ok(violations[0].includes(badEntry.relPath),
+      '拦下的应是缺 shape-core 那件: ' + violations[0]);
+  assert.ok(violations[0].includes('shape-core'),
+      '违例报文须指认缺失闭包文件: ' + violations[0]);
+});
+
+test('规范(A2): 现仓全清单绿 — 凡装载 voxel/mesh-core 的 test/ 清单必含 shape-core(闭包断言)', () => {
+  const entries = walk(path.join(ROOT, 'test')).filter((p) => p.endsWith('.js'))
+      .map((p) => ({relPath: rel(p), text: fs.readFileSync(p, 'utf8')}));
+  const violations = scanCoreDepClosure(entries, CORE_TOP_DEPS);
+  assert.deepStrictEqual(violations, [],
+      '装具装载闭包违例(装载根模块必同列闭包文件): ' + violations.join('; '));
+});
