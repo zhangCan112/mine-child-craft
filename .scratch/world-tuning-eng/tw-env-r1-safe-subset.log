@@ -1,0 +1,31 @@
+=== 安全子集(15 根 / 17 对) ===
+  'js/adventure-maps-core.js': ['js/adventure-core.js'],
+  'js/arena-core.js': ['js/config.js'],
+  'js/button-icons.js': ['js/icons.js'],
+  'js/craft-core.js': ['js/items-core.js'],
+  'js/demo-lod.js': ['js/demo-lod-registry.js'],
+  'js/demo-ratio-layout-core.js': ['js/demo-ratio-registry.js'],
+  'js/focus-levels.js': ['js/camp-core.js'],
+  'js/input.js': ['js/touch-core.js'],
+  'js/item-use-registry.js': ['js/items-core.js'],
+  'js/math-levels.js': ['js/camp-core.js'],
+  'js/math-track.js': ['js/math-paradigms.js'],
+  'js/mesh-core.js': ['js/config.js', 'js/shape-core.js'],
+  'js/paired-block-core.js': ['js/adventure-dims-core.js'],
+  'js/texture-atlas.js': ['js/config.js'],
+  'js/voxel.js': ['js/config.js', 'js/shape-core.js'],
+=== 终检违例(须 0): 0 ===
+=== 缓登记对(装具桩注入面, 现仓会误拦) ===
+  js/adventure-core.js: js/config.js <-2件
+  js/adventure-dims-core.js: js/town-map-core.js <-3件
+  js/avatar.js: js/armor-overlay.js <-3件; js/config.js <-2件; js/held-item.js <-3件; js/mob-look-kit.js <-3件; js/world.js <-3件
+  js/demo-host.js: js/config.js <-3件; js/demo-host-core.js <-2件; js/mode-kit.js <-3件
+  js/focus-levels.js: js/focus-icons.js <-1件
+  js/hand-view.js: js/held-item.js <-1件
+  js/input.js: js/world.js <-1件
+  js/main.js: js/button-icons.js <-8件; js/config.js <-5件; js/input.js <-8件; js/mode-registry.js <-7件; js/modes/adventure.js <-5件; js/modes/arena.js <-7件; js/modes/build.js <-7件; js/modes/focus.js <-8件; js/modes/math.js <-8件; js/modes/robot.js <-8件; js/modes/showroom.js <-7件; js/modes/tank-range.js <-8件; js/quality-core.js <-8件; js/world.js <-7件
+  js/math-build-world.js: js/mode-kit.js <-4件
+  js/math-levels.js: js/focus-icons.js <-6件
+  js/mobs.js: js/mob-registry.js <-1件
+  js/sync.js: js/config.js <-1件
+  js/world.js: js/cascade-core.js <-2件; js/config.js <-1件; js/daylight-core.js <-2件; js/fluid-core.js <-2件; js/light-core.js <-2件; js/voxel.js <-1件

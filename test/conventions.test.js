@@ -209,9 +209,11 @@ test('规范: hand-view.js 装载序 held-item → hand-view → avatar(经典�
 /* ---------- 形状核心装载链 (T-W6a C2, 拆解件 §12.2) ----------
    shape-core.js 是引擎硬依赖(同 BLOCKS/PLAYER, 缺装当场炸不静默降级):
    index.html 挂载 config → shape-core → voxel 与 shape-core → mesh-core;
-   Worker importScripts 同链; 测试装具凡装载 voxel.js/mesh-core.js 的文件
-   必须同列 shape-core.js(漏加即 ReferenceError, 拆解件 §2.4 成本账口径)。
-   序错了不抛错(全调用期解析), boot 冒烟探不到挪行, 只有源文本序断言能抓。 */
+   Worker importScripts 同链。序错了不抛错(全调用期解析), boot 冒烟探不到
+   挪行, 只有源文本序断言能抓。
+   测试装具面原第三条计数断言(凡装载 voxel/mesh-core 必同列 shape-core)
+   已退役(R2, 2026-11-29): 规则面由 A2 闭包守门承接并扩表(CORE_TOP_DEPS
+   15 根含 voxel/mesh-core→config+shape-core), §12.2 历史锚移注 A2 段。 */
 test('规范(T-W6a C2): index.html 链序 config → shape-core → voxel 且 shape-core → mesh-core(经典脚本顺序即依赖)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const at = (f) => html.indexOf('src="js/' + f + '"');
@@ -239,28 +241,6 @@ test('规范(T-W6a C2): mesh-worker importScripts 含 shape-core.js 且先于 vo
       'Worker 链序: shape-core.js 先于 voxel.js(装配 mkPolicy 同主线)');
   assert.ok(at('shape-core.js') < at('mesh-core.js'),
       'Worker 链序: shape-core.js 先于 mesh-core.js(网格化消费谓词)');
-});
-
-test('规范(T-W6a C2): 测试装具凡装载 voxel.js/mesh-core.js 的文件必须同列 shape-core.js(漏加即装载炸)', () => {
-  const violations = [];
-  for (const p of walk(path.join(ROOT, 'test'))) {
-    if (!p.endsWith('.js')) continue;
-    const raw = fs.readFileSync(p, 'utf8');
-    /* 块注释整体去除, 行注释自 // 起去除——注释里的字面量不计(拆解件 §12.2 口径) */
-    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
-        .map((l) => l.replace(/\/\/.*$/, '')).join('\n');
-    const count = (re) => (clean.match(re) || []).length;
-    const nVoxel = count(/'(?:js\/)?voxel\.js'/g);
-    const nMesh = count(/'(?:js\/)?mesh-core\.js'/g);
-    const nShape = count(/'(?:js\/)?shape-core\.js'/g);
-    if ((nVoxel > 0 || nMesh > 0) && (nShape < nVoxel || nShape < nMesh)) {
-      violations.push(rel(p) + ' (shape-core ' + nShape + ' / voxel ' + nVoxel +
-          ' / mesh-core ' + nMesh + ')');
-    }
-  }
-  assert.deepStrictEqual(violations, [],
-      '装具清单违例(每文件 shape-core.js 字面量数须各不少于 voxel/mesh-core): ' +
-      violations.join('; '));
 });
 
 /* ---------- 镇民链装载序 (T-NPC-10 接线, 备忘①) ----------
@@ -545,18 +525,38 @@ test('规范: 装载 config.js 的测试侧文件一律显式定尺寸档或入�
 /* ---------- 装载清单完整性守门（retro A2 泛化: 模块→顶层依赖闭包） ----------
    tw6a 实证: voxel.js 顶层引入 ShapeCore 后票内清单改齐而 helpers/veil-harness.js
    漏网(装载即 ShapeCore is not defined)——「我票内的清单」≠「全仓装载点」。
-   既有 T-W6a C2 计数守门(:244)对现仓扫描, 但焊死在现仓上无法自证有牙(不能在
-   现仓造违例演示拦截)。本守门把口径泛化为「模块→顶层依赖闭包」: 装载根模块
-   的清单必须同列其闭包文件; 扫描面抽成纯函数(test/helpers/core-dep-closure.js),
-   fixture 模拟漏网断言拦下 + 现仓全清单断言零违例, 双面自证。字面量识别与
-   C2 同款: 剥注释后单引号字面量, 带/不带 js/ 前缀都算同一模块。 */
+   历史锚(R2): 原 T-W6a C2 测试装具计数断言(拆解件 §12.2 口径, 2026-11-29
+   退役)由本守门承接 — 识别面同款(剥注释后单引号字面量, 带/不带 js/ 前缀
+   归一), 规则面从 shape-core 计数比较泛化为 CORE_TOP_DEPS 闭包断言。
+   扫描面抽成纯函数(test/helpers/core-dep-closure.js), fixture 模拟漏网
+   断言拦下 + 现仓全清单断言零违例, 双面自证。 */
 
-/* 顶层依赖闭包表: 键=根模块, 值=装载期硬依赖闭包(引擎缺装当场炸不静默降级,
-   同 C2 拆解件 §12.2 口径)。新引擎硬依赖在此登记一行即纳入守门
-   (数据唯一权威, 断言只认表)。 */
+/* 顶层依赖闭包表: 键=根模块, 值=装载期硬依赖闭包(缺装当场炸/名不副实,
+   同 §12.2 口径)。登记一行即纳入守门(数据唯一权威, 断言只认表)。
+   产出与准入(R1): tools/core-dep-census.mjs vm 孤立装载普查(2026-11-29 快照,
+   99 根全收敛)产对表提案, 逐对过「现仓全清单绿」准入 — 表增量不误拦是登记
+   硬门槛(判定记录 .scratch/world-tuning-eng/tw-env-r1-safe-subset.log,
+   census 全量 .scratch/world-tuning-eng/tw-env-r1-census.log); 缓登记对
+   (avatar/main/world 等, census 探得但装具以桩注入合法替代真文件)补真清单
+   后再纳。mesh-core→config 与 voxel→config 为头注自 declare 依赖没收
+   (js/mesh-core.js:19-22「config.js 的 BLOCKS/CHUNK/faceColor; 装载期
+   mkPolicy(BLOCKS) 装配」+ census 装载期直证, R1 名不副实直证)。 */
 const CORE_TOP_DEPS = {
-  'js/voxel.js': ['js/shape-core.js'],
-  'js/mesh-core.js': ['js/shape-core.js'],
+  'js/adventure-maps-core.js': ['js/adventure-core.js'],
+  'js/arena-core.js': ['js/config.js'],
+  'js/button-icons.js': ['js/icons.js'],
+  'js/craft-core.js': ['js/items-core.js'],
+  'js/demo-lod.js': ['js/demo-lod-registry.js'],
+  'js/demo-ratio-layout-core.js': ['js/demo-ratio-registry.js'],
+  'js/focus-levels.js': ['js/camp-core.js'],
+  'js/input.js': ['js/touch-core.js'],
+  'js/item-use-registry.js': ['js/items-core.js'],
+  'js/math-levels.js': ['js/camp-core.js'],
+  'js/math-track.js': ['js/math-paradigms.js'],
+  'js/mesh-core.js': ['js/config.js', 'js/shape-core.js'],
+  'js/paired-block-core.js': ['js/adventure-dims-core.js'],
+  'js/texture-atlas.js': ['js/config.js'],
+  'js/voxel.js': ['js/config.js', 'js/shape-core.js'],
 };
 
 const scanCoreDepClosure =
@@ -571,7 +571,8 @@ test('规范(A2): 模拟漏网 — 缺闭包依赖的装载清单被守门拦下
     {
       relPath: 'test/helpers/fixture-harness-missing-shape.js',
       text: 'load([\n  \'js/voxel.js\',\n]);\n',
-      missing: ['js/shape-core.js'],
+      /* voxel 闭包 = config+shape, 两项全缺, 各记一条违例 */
+      missing: ['js/config.js', 'js/shape-core.js'],
     },
     {
       relPath: 'test/helpers/fixture-harness-missing-config.js',
@@ -587,21 +588,19 @@ test('规范(A2): 模拟漏网 — 缺闭包依赖的装载清单被守门拦下
   ];
   const violations = scanCoreDepClosure(
       cases.map(({relPath, text}) => ({relPath: relPath, text: text})), CORE_TOP_DEPS);
-  const flagged = cases.filter((c) => c.missing.length > 0);
-  assert.strictEqual(violations.length, flagged.length,
-      'fixture ' + cases.length + ' 件应恰拦 ' + flagged.length +
-      ' 件: ' + JSON.stringify(violations));
-  for (const c of flagged) {
-    const v = violations.find((x) => x.includes(c.relPath));
-    assert.ok(v, '缺闭包件未被拦: ' + c.relPath + ' 全部违例: ' + violations.join('; '));
-    for (const dep of c.missing) {
-      assert.ok(v.includes(dep), '拦下报文须指认缺失闭包 ' + dep + ': ' + v);
-    }
-  }
+  const expectTotal = cases.reduce((n, c) => n + c.missing.length, 0);
+  assert.strictEqual(violations.length, expectTotal,
+      'fixture 应恰拦 ' + expectTotal + ' 条违例(每缺一项闭包记一条): ' +
+      JSON.stringify(violations));
   for (const c of cases) {
-    if (c.missing.length) continue;
-    assert.ok(!violations.some((x) => x.includes(c.relPath)),
-        '合规清单不得误拦: ' + c.relPath);
+    for (const dep of c.missing) {
+      const v = violations.find((x) => x.includes(c.relPath) && x.includes(dep));
+      assert.ok(v, '未拦到 ' + c.relPath + ' 缺 ' + dep + ' 全部违例: ' + violations.join('; '));
+    }
+    if (!c.missing.length) {
+      assert.ok(!violations.some((x) => x.includes(c.relPath)),
+          '合规清单不得误拦: ' + c.relPath);
+    }
   }
 });
 
