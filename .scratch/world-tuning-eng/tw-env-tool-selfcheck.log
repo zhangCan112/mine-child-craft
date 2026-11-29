@@ -1,0 +1,36 @@
+=== 自验 1: --check 坏解(逐行双留) ===
+exit=1 (期望非 0)
+stdout: 
+stderr: 冲突解护栏拦下: 语法护栏(node --check)未过, 候选解无效: C:\Users\user\AppData\Local\Temp\gm-manual-zWSOvH\bad.js
+C:\Users\user\AppData\Local\Temp\gm-manual-zWSOvH\bad.js:11
+const ctx = createContext('#stage');
+      ^
+
+SyntaxError: Identifier 'ctx' has already been declared
+    at wrapSafe (node:internal/modules/cjs/loader:1692:18)
+    at checkSyntax (node:internal/main/check_syntax:76:3)
+
+Node.js v24.13.0
+
+=== 自验 2: --out 自动语义合并 ===
+exit=0 (期望 0)
+stdout: 判型: 结构异构 → 语义合并(同语义声明合一, 数组清单并集, 两侧语义全保)
+  合并注记: 清单并集: MANIFEST 共 4 项(两侧语义全保)
+语法护栏通过, 合并结果已写出: C:\Users\user\AppData\Local\Temp\gm-manual-zWSOvH\merged.js
+
+
+merged 文件实文:
+'use strict';
+const ctx = createContext(
+  '#stage'
+);
+const MANIFEST = [
+  'js/base-lib.js',
+  'js/core-lib.js',
+  'js/pinned-file.js',
+  'js/new-module.js',
+];
+boot(ctx, MANIFEST);
+
+=== node --check 独立复核 merged ===
+exit=0

@@ -141,4 +141,12 @@ export default [
     },
     rules: { ...googleBase, 'no-invalid-this': 'off' },
   },
+  {
+    files: ['tools/**/*.mjs'],              // Node 工具脚本(ESM, 零依赖 Node 内建)
+    languageOptions: {
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+    rules: googleBase,
+  },
 ];

@@ -1,0 +1,13 @@
+=== exit 0 ===
+✔ 冲突解护栏(tw6a A1+B2): 坏解(逐行保留)被 node --check 语法护栏拦下退非零 (202.2537ms)
+✔ 冲突解护栏(tw6a A1+B2): 好解(语义合并)放行 — 自动合并过护栏且清单并集, 好解候选同放行 (210.6515ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 461.9405
+
+=== stderr ===

@@ -1,0 +1,89 @@
+=== exit 1 ===
+✖ 冲突解护栏(tw6a A1+B2): 坏解(逐行保留)被 node --check 语法护栏拦下退非零 (274.5221ms)
+✖ 冲突解护栏(tw6a A1+B2): 好解(语义合并)放行 — 自动合并过护栏且清单并集, 好解候选同放行 (124.2655ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 473.8877
+
+✖ failing tests:
+
+test at test\guard-merge.test.js:106:1
+✖ 冲突解护栏(tw6a A1+B2): 坏解(逐行保留)被 node --check 语法护栏拦下退非零 (274.5221ms)
+  AssertionError [ERR_ASSERTION]: 拦下须报语法护栏原因(可归因到 node --check): node:internal/modules/cjs/loader:1424
+    throw err;
+    ^
+  
+  Error: Cannot find module 'C:\Users\user\.local\share\opencode\worktree\1631a8\tw-env\tools\guard-merge.mjs'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1421:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1059:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1064:22)
+      at Module._load (node:internal/modules/cjs/loader:1227:37)
+      at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.13.0
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\tw-env\test\guard-merge.test.js:126:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "node:internal/modules/cjs/loader:1424\r\n  throw err;\r\n  ^\r\n\r\nError: Cannot find module 'C:\\Users\\user\\.local\\share\\opencode\\worktree\\1631a8\\tw-env\\tools\\guard-merge.mjs'\r\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1421:15)\r\n    at defaultResolveImpl (node:internal/modules/cjs/loader:1059:19)\r\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1064:22)\r\n    at Module._load (node:internal/modules/cjs/loader:1227:37)\r\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\r\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\r\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\r\n    at node:internal/main/run_main_module:33:47 {\r\n  code: 'MODULE_NOT_FOUND',\r\n  requireStack: []\r\n}\r\n\r\nNode.js v24.13.0\r\n",
+    expected: /语法护栏|node --check/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test\guard-merge.test.js:133:1
+✖ 冲突解护栏(tw6a A1+B2): 好解(语义合并)放行 — 自动合并过护栏且清单并集, 好解候选同放行 (124.2655ms)
+  AssertionError [ERR_ASSERTION]: 好解候选应放行(退 0), 实得 1
+  stdout: 
+  stderr: node:internal/modules/cjs/loader:1424
+    throw err;
+    ^
+  
+  Error: Cannot find module 'C:\Users\user\.local\share\opencode\worktree\1631a8\tw-env\tools\guard-merge.mjs'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1421:15)
+      at defaultResolveImpl (node:internal/modules/cjs/loader:1059:19)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1064:22)
+      at Module._load (node:internal/modules/cjs/loader:1227:37)
+      at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+  
+  Node.js v24.13.0
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (C:\Users\user\.local\share\opencode\worktree\1631a8\tw-env\test\guard-merge.test.js:146:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+=== stderr ===

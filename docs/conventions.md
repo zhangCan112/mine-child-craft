@@ -243,6 +243,8 @@ id 命名偏离见 §6。
 | `.editorconfig` | UTF-8 · LF · 2 空格 · 收尾换行 · 去尾空白 |
 | `.gitattributes` | `* text=auto eol=lf`（覆盖 Windows autocrlf，检出也是 LF） |
 | `test/conventions.test.js` | 结构约定断言：命名语法 / strict+头注释横幅 / -core·-registry 配单测 / 文本卫生 / 文档指针零死链 |
+| `tools/guard-merge.mjs` | 合并冲突解护栏工具：读三方解结构判型、语义合并，node --check 语法护栏（retro A1+B2；验收测试 test/guard-merge.test.js） |
+| `tools/core-dep-census.mjs` | 装载闭包普查器：js/ 全树逐模块 vm 孤立装载，产「模块→顶层依赖闭包」对表提案，供 test/conventions.test.js 的 CORE_TOP_DEPS 登记与复核（R1；准入硬门槛=现仓全清单绿） |
 | `package.json` 的 `ffmpeg-static`（devDependency） | 一次性音频转码工具链（A7 素材入库：mono 44.1kHz AAC/m4a，决策见 adr/0003）；不进运行时——浏览器直引 js、server.js 只用内建模块，零依赖定位不破 |
 
 规范分三层被执行：**格式归 lint**（零错误才算过）、**结构归守门测试**（手滑即红）、

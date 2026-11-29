@@ -1,0 +1,8 @@
+=== exit 0 ===
+✔ 规范(A2): 模拟 shape-core 漏网 — 缺 shape-core 的装载清单被闭包守门拦下(fixture 有牙自证) (0.3058ms)
+✔ 规范(A2): 现仓全清单绿 — 凡装载 voxel/mesh-core 的 test/ 清单必含 shape-core(闭包断言) (29.8768ms)
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ skipped 0
+=== stderr ===
