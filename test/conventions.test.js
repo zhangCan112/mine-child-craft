@@ -562,27 +562,50 @@ const CORE_TOP_DEPS = {
 const scanCoreDepClosure =
     require('./helpers/core-dep-closure.js').scanCoreDepClosure;
 
-test('规范(A2): 模拟 shape-core 漏网 — 缺 shape-core 的装载清单被闭包守门拦下(fixture 有牙自证)', () => {
-  /* fixture 复刻 A2 漏网形态: 装具清单装载 voxel.js 而无 shape-core(veil-harness 同构) */
-  const badEntry = {
-    relPath: 'test/helpers/fixture-harness-missing-shape.js',
-    text: 'load([\n  \'js/voxel.js\',\n]);\n',
-  };
-  /* 对照件: 含 shape-core 的合规清单不得被误拦 */
-  const okEntry = {
-    relPath: 'test/helpers/fixture-harness-with-shape.js',
-    text: 'load([\n  \'js/shape-core.js\',\n  \'js/voxel.js\',\n]);\n',
-  };
-  const violations = scanCoreDepClosure([badEntry, okEntry], CORE_TOP_DEPS);
-  assert.strictEqual(violations.length, 1,
-      'fixture 双件应恰拦一件(缺 shape-core 的装载清单): ' + JSON.stringify(violations));
-  assert.ok(violations[0].includes(badEntry.relPath),
-      '拦下的应是缺 shape-core 那件: ' + violations[0]);
-  assert.ok(violations[0].includes('shape-core'),
-      '违例报文须指认缺失闭包文件: ' + violations[0]);
+test('规范(A2): 模拟漏网 — 缺闭包依赖的装载清单被守门拦下(fixture 有牙自证)', () => {
+  /* fixture 复刻 A2 漏网两型: ①装载 voxel 而无 shape-core(veil-harness 同构)
+     ②装载 mesh-core 而无 config(R1 直证: mesh-core 头注 :19-22 自 declare
+     「config.js 的 BLOCKS/CHUNK/faceColor; 装载期 mkPolicy(BLOCKS) 装配」,
+     名不副实与漏装同级的装载期风险) */
+  const cases = [
+    {
+      relPath: 'test/helpers/fixture-harness-missing-shape.js',
+      text: 'load([\n  \'js/voxel.js\',\n]);\n',
+      missing: ['js/shape-core.js'],
+    },
+    {
+      relPath: 'test/helpers/fixture-harness-missing-config.js',
+      text: 'load([\n  \'js/mesh-core.js\',\n  \'js/shape-core.js\',\n]);\n',
+      missing: ['js/config.js'],
+    },
+    {
+      relPath: 'test/helpers/fixture-harness-compliant.js',
+      text: 'load([\n  \'js/config.js\',\n  \'js/shape-core.js\',\n' +
+          '  \'js/voxel.js\',\n  \'js/mesh-core.js\',\n]);\n',
+      missing: [],
+    },
+  ];
+  const violations = scanCoreDepClosure(
+      cases.map(({relPath, text}) => ({relPath: relPath, text: text})), CORE_TOP_DEPS);
+  const flagged = cases.filter((c) => c.missing.length > 0);
+  assert.strictEqual(violations.length, flagged.length,
+      'fixture ' + cases.length + ' 件应恰拦 ' + flagged.length +
+      ' 件: ' + JSON.stringify(violations));
+  for (const c of flagged) {
+    const v = violations.find((x) => x.includes(c.relPath));
+    assert.ok(v, '缺闭包件未被拦: ' + c.relPath + ' 全部违例: ' + violations.join('; '));
+    for (const dep of c.missing) {
+      assert.ok(v.includes(dep), '拦下报文须指认缺失闭包 ' + dep + ': ' + v);
+    }
+  }
+  for (const c of cases) {
+    if (c.missing.length) continue;
+    assert.ok(!violations.some((x) => x.includes(c.relPath)),
+        '合规清单不得误拦: ' + c.relPath);
+  }
 });
 
-test('规范(A2): 现仓全清单绿 — 凡装载 voxel/mesh-core 的 test/ 清单必含 shape-core(闭包断言)', () => {
+test('规范(A2): 现仓全清单绿 — 凡装载登记根模块的 test/ 清单必含其顶层依赖闭包', () => {
   const entries = walk(path.join(ROOT, 'test')).filter((p) => p.endsWith('.js'))
       .map((p) => ({relPath: rel(p), text: fs.readFileSync(p, 'utf8')}));
   const violations = scanCoreDepClosure(entries, CORE_TOP_DEPS);
