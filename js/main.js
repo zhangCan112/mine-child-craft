@@ -47,6 +47,10 @@ let curPage = 'main';
 function showPage(id) {
   curPage = id;
   for (const k of Object.keys(pages)) pages[k].classList.toggle('active', k===id);
+  /* pad 框架页开页归顶(docs/design/arena-tank-menu-pad-spec.md §5.7): display:none→flex 后
+     内滚动位保留不会自动归零, 数量/战力行在页首, 归顶对孩子可预期 */
+  const body = pages[id] && pages[id].querySelector('.page-body');
+  if (body) body.scrollTop = 0;
   /* 回主菜单换 menu 口径情绪(MOODS.menu=calm): 模式菜单页仍是该模式情绪, 不在此切 */
   if (id === 'main') {
     refreshPlayCards();
@@ -254,6 +258,10 @@ addEventListener('pagehide', () => {
 /* ---------- 指针锁 / 遮罩 ---------- */
 function onLockChanged(l) {
   overlay.style.display = l ? 'none' : 'flex';
+  /* T3(docs/design/arena-tank-menu-pad-spec.md §7): 菜单可见时隐藏被遮罩挡住的
+     HUD/快捷栏/触控键(看得见点不到=儿童误触陷阱); requestLock 触屏分支不经本函数,
+     在 input.js 对偶移除(body.menu-open 由 css/touch.css 消费) */
+  document.body.classList.toggle('menu-open', !l);
   if (!l) {
     if (curPage === 'playTime') return; // 时限页由各自逻辑控制
     if (MODES.cur && MODES.cur.onMenu) MODES.cur.onMenu(); // 定义了菜单钩子的模式自行接管

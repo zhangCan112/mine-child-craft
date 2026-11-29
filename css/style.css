@@ -448,8 +448,9 @@ body.adv-dim-town.town-dialog-open .pairbar {
   background: linear-gradient(rgb(10 14 22 / 38%) 0%, rgb(10 14 22 / 58%) 62%, rgb(6 9 14 / 80%) 100%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start; /* 原 center: 页面比视口高/宽时溢出对称分到两侧, 起点(上/左)侧在滚动区外永远滚不到
+    (竞技场返回钮失踪根因, docs/design/arena-tank-menu-pad-spec.md §0 F1) — 居中改由 .menu-page 的 auto 外边距承担 */
+  justify-content: flex-start; /* 同上 */
   color: #fff;
   z-index: 20;
   text-align: center;
@@ -497,6 +498,8 @@ body.adv-dim-town.town-dialog-open .pairbar {
   flex-direction: column;
   align-items: center;
   position: relative;
+  margin: auto; /* 有余量时居中(=原 justify/align center 观感); 溢出时 auto 边距归零、起点对齐, 两端皆可滚达
+    (T0 根因修复, docs/design/arena-tank-menu-pad-spec.md §3.4a) */
 }
 
 .menu-page.active {
@@ -510,6 +513,31 @@ body.adv-dim-town.town-dialog-open .pairbar {
   top: 12px;
   left: 12px;
   margin: 0;
+}
+
+/* ---------- 配置页三段骨架(竞技场/坦克出发页; docs/design/arena-tank-menu-pad-spec.md §3) ----------
+   .page-top(返回+标题) / .page-body(可滚动内容) / .page-actions(主操作行=原 .btn-row 加类)。
+   桌面端 .page-body 走 display:contents 透传: 子项直接参与 .menu-page 的 flex 列, 两条 order 把
+   按钮行排回键位说明之前 — 渲染顺序与改造前一致(标题→段落→面板→按钮行→键位说明), 观感逐像素
+   不变(1920×1080 实测各块 top 全等, spec §3.3); 触屏端由 touch.css 的 pad-frame 规则接管成
+   「固定顶栏 + 可滚动内容 + 固定底栏」(spec §3.5) */
+.page-top,
+.page-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.page-body {
+  display: contents;
+}
+
+.menu-page > .page-actions {
+  order: 2;
+}
+
+.menu-page > .page-body > .keys {
+  order: 3;
 }
 
 /* 儿童时限提醒页: 深夜蓝卡片(幼儿忌纯黑, 压暗不压死) */

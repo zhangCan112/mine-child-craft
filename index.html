@@ -118,46 +118,52 @@
         </div>
       </div>
 
-      <!-- 竞技场配置页 -->
-      <div class="menu-page" id="menuArena">
-        <h1>怪物<span>竞技场</span></h1>
-        <p>我的世界 · 环形竞技场 · 团队 PVP</p>
-        <div id="panel">
-          <div class="team-box red">
-            <h3>红方 (西侧)</h3>
-            <div class="mob-btns" data-team="A"></div>
-            <div class="count-row">数量
-              <button data-cnt="A" data-d="-100">-100</button><button data-cnt="A" data-d="-10">-10</button><button data-cnt="A" data-d="-1">-</button><b id="cntA">8</b><button data-cnt="A" data-d="1">+</button><button data-cnt="A" data-d="10">+10</button><button data-cnt="A" data-d="100">+100</button>
+      <!-- 竞技场配置页(三段骨架 pad-frame: 固定顶栏+单滚动区+固定底栏, 设计 docs/design/arena-tank-menu-pad-spec.md §3) -->
+      <div class="menu-page pad-frame" id="menuArena">
+        <div class="page-top">
+          <button class="play back-pin" id="arenaBackBtn">⬅ 返回</button>
+          <h1>怪物<span>竞技场</span></h1>
+        </div>
+        <div class="page-body">
+          <p>给红方和蓝方各挑一种怪物，然后点「开战」！</p>
+          <div id="panel">
+            <div class="team-box red">
+              <h3>红方 (西侧)</h3>
+              <div class="mob-btns" data-team="A"></div>
+              <div class="count-row">数量
+                <button data-cnt="A" data-d="-100">-100</button><button data-cnt="A" data-d="-10">-10</button><button data-cnt="A" data-d="-1">-</button><b id="cntA">8</b><button data-cnt="A" data-d="1">+</button><button data-cnt="A" data-d="10">+10</button><button data-cnt="A" data-d="100">+100</button>
+              </div>
+              <div class="count-row pw">总战力 <b id="powA" class="ok">0</b>（每只 <span id="unitA">0</span>）</div>
             </div>
-            <div class="count-row pw">总战力 <b id="powA" class="ok">0</b>（每只 <span id="unitA">0</span>）</div>
+            <div class="vs">VS</div>
+            <div class="team-box blue">
+              <h3>蓝方 (东侧)</h3>
+              <div class="mob-btns" data-team="B"></div>
+              <div class="count-row">数量
+                <button data-cnt="B" data-d="-100">-100</button><button data-cnt="B" data-d="-10">-10</button><button data-cnt="B" data-d="-1">-</button><b id="cntB">8</b><button data-cnt="B" data-d="1">+</button><button data-cnt="B" data-d="10">+10</button><button data-cnt="B" data-d="100">+100</button>
+              </div>
+              <div class="count-row pw">总战力 <b id="powB" class="ok">0</b>（每只 <span id="unitB">0</span>）</div>
+            </div>
           </div>
-          <div class="vs">VS</div>
-          <div class="team-box blue">
-            <h3>蓝方 (东侧)</h3>
-            <div class="mob-btns" data-team="B"></div>
-            <div class="count-row">数量
-              <button data-cnt="B" data-d="-100">-100</button><button data-cnt="B" data-d="-10">-10</button><button data-cnt="B" data-d="-1">-</button><b id="cntB">8</b><button data-cnt="B" data-d="1">+</button><button data-cnt="B" data-d="10">+10</button><button data-cnt="B" data-d="100">+100</button>
+          <div class="keys">
+            <div class="keys-help">
+              <b>移动</b>：W A S D &nbsp; <b>跳跃</b>：空格 &nbsp; <b>加速</b>：Shift<br>
+              <b>挖/放方块</b>：鼠标左右键 &nbsp; <b>选方块</b>：数字键 1~9 / 滚轮<br>
+              <b>R</b>：用当前配置重新开战 &nbsp; <b>B / Esc</b>：打开本面板<br>
+              <b>战力配平</b>：按怪物强度计算总战力，开启时另一队数量自动匹配（<span id="arenaPowerNote"></span>）<br>
+              <b>怪物图鉴</b>：全系列 37 种怪物(数值按 Minecraft 原版等比映射)按种族分组(种族=长相接近) — 僵尸一家 · 骷髅一家 · 虫虫族 · 猪猪一家(人形猪+野兽猪) · 鬼一族 · 守卫组(都是守卫) · 灾厄帮 · 软软族 · 草木族(苦力怕+嘎枝) · 龙族(末影龙) · 海族(潜影贝)；同族共享家传技能(狂暴/强力节奏/疾爬突进/蛮冲/阴风/磐石/袭击协同/分裂)<br>
+              <b>特有技能</b>：僵尸 半血狂暴(加速+群体冲锋) · 骷髅 每3箭强力矢 · 苦力怕 扑袭跃进+吐舌平A(自爆不伤友军) · 铁傀儡 震地震慑/震落飞行 · 末影龙 龙息毒云 · 远程怪(女巫/流浪者/掠夺者/守卫者…)放箭 · 飞行炮台(恶魂/烈焰人/凋灵/旋风人)投爆裂火球 · 掠食者(幻翼/恼鬼)贴地盘旋俯冲撕咬 · 潜影贝原地开壳射击 · 混合编队随机杂牌军<br>
+              <b>升级系统</b>：击杀累积晋升 精英★(属性暴涨+技能强化) / 王者★★(解锁新技能：狂暴冲击波·箭雨·连环爆破·巨石投掷·三重龙息)，升级回复20%生命+短暂金身，劣势方经验加成，苦力怕享队友击杀分成(每击杀随机一只)<br>
+              <b>克制关系</b>：僵尸→骷髅→苦力怕→铁傀儡→僵尸 · 末影人克骷髅(瞬移闪箭) · 烈焰人克流浪者(火克冰) · 流浪者克岩浆怪 · 旋风人克骷髅(吹偏箭矢) · 监守者克劫掠兽 · 末影龙制空克制地面近战
             </div>
-            <div class="count-row pw">总战力 <b id="powB" class="ok">0</b>（每只 <span id="unitB">0</span>）</div>
+            <span class="safe">你出生在南侧看台顶端，有玻璃护栏，怪物只会互相战斗，不会攻击你</span>
           </div>
         </div>
-        <div class="btn-row">
+        <div class="btn-row page-actions">
           <button class="play primary" id="fightBtn">开 战</button>
           <button class="play" id="balBtn">战力配平：开</button>
           <button class="play" id="resumeBtn">进入观战</button>
           <button class="play" id="clearBtn">清场</button>
-          <button class="play back-pin" id="arenaBackBtn">⬅ 返回</button>
-        </div>
-        <div class="keys">
-          <b>移动</b>：W A S D &nbsp; <b>跳跃</b>：空格 &nbsp; <b>加速</b>：Shift<br>
-          <b>挖/放方块</b>：鼠标左右键 &nbsp; <b>选方块</b>：数字键 1~9 / 滚轮<br>
-          <b>R</b>：用当前配置重新开战 &nbsp; <b>B / Esc</b>：打开本面板<br>
-          <b>战力配平</b>：按怪物强度计算总战力，开启时另一队数量自动匹配（<span id="arenaPowerNote"></span>）<br>
-          <b>怪物图鉴</b>：全系列 37 种怪物(数值按 Minecraft 原版等比映射)按种族分组(种族=长相接近) — 僵尸一家 · 骷髅一家 · 虫虫族 · 猪猪一家(人形猪+野兽猪) · 鬼一族 · 守卫组(都是守卫) · 灾厄帮 · 软软族 · 草木族(苦力怕+嘎枝) · 龙族(末影龙) · 海族(潜影贝)；同族共享家传技能(狂暴/强力节奏/疾爬突进/蛮冲/阴风/磐石/袭击协同/分裂)<br>
-          <b>特有技能</b>：僵尸 半血狂暴(加速+群体冲锋) · 骷髅 每3箭强力矢 · 苦力怕 扑袭跃进+吐舌平A(自爆不伤友军) · 铁傀儡 震地震慑/震落飞行 · 末影龙 龙息毒云 · 远程怪(女巫/流浪者/掠夺者/守卫者…)放箭 · 飞行炮台(恶魂/烈焰人/凋灵/旋风人)投爆裂火球 · 掠食者(幻翼/恼鬼)贴地盘旋俯冲撕咬 · 潜影贝原地开壳射击 · 混合编队随机杂牌军<br>
-          <b>升级系统</b>：击杀累积晋升 精英★(属性暴涨+技能强化) / 王者★★(解锁新技能：狂暴冲击波·箭雨·连环爆破·巨石投掷·三重龙息)，升级回复20%生命+短暂金身，劣势方经验加成，苦力怕享队友击杀分成(每击杀随机一只)<br>
-          <b>克制关系</b>：僵尸→骷髅→苦力怕→铁傀儡→僵尸 · 末影人克骷髅(瞬移闪箭) · 烈焰人克流浪者(火克冰) · 流浪者克岩浆怪 · 旋风人克骷髅(吹偏箭矢) · 监守者克劫掠兽 · 末影龙制空克制地面近战<br>
-          <span class="safe">你出生在南侧看台顶端，有玻璃护栏，怪物只会互相战斗，不会攻击你</span>
         </div>
       </div>
 
@@ -177,21 +183,27 @@
         </div>
       </div>
 
-      <!-- 坦克演习场 · 出发配置页(坦克一行 + 怪物一行, 型号卡来自 TANK_MODELS, 怪物卡来自怪物库) -->
-      <div class="menu-page" id="menuTank">
-        <h1>坦克<span>演习场</span></h1>
-        <p>先挑一辆坦克，再选一种怪物，出发！</p>
-        <div class="cfg-row-title" id="tankPickTitle">🚙 选坦克</div>
-        <div id="tankPick"></div>
-        <div class="cfg-row-title" id="mobPickTitle">👾 选怪物</div>
-        <div id="tankMobPick"></div>
-        <div class="btn-row">
-          <button class="play primary" id="tankGoBtn">🚀 出发！</button>
+      <!-- 坦克演习场 · 出发配置页(三段骨架 pad-frame, 设计 docs/design/arena-tank-menu-pad-spec.md §3; 坦克一行 + 怪物一行, 型号卡来自 TANK_MODELS, 怪物卡来自怪物库) -->
+      <div class="menu-page pad-frame" id="menuTank">
+        <div class="page-top">
           <button class="play back-pin" id="tankBackBtn">⬅ 返回</button>
+          <h1>坦克<span>演习场</span></h1>
         </div>
-        <div class="keys">
-          <b>开车</b>：W 前进 · S 倒车 · A D 转向 &nbsp; <b>开炮</b>：左键 &nbsp; <b>上下车</b>：E &nbsp; <b>换怪物</b>：M &nbsp; <b>菜单</b>：Esc<br>
-          <span class="safe">每辆坦克的速度、炮弹和爆炸都不一样 · 想换车就按 Esc 回来再挑一辆！</span>
+        <div class="page-body">
+          <p>先挑一辆坦克，再选一种怪物，出发！</p>
+          <div class="cfg-row-title" id="tankPickTitle">🚙 选坦克</div>
+          <div id="tankPick"></div>
+          <div class="cfg-row-title" id="mobPickTitle">👾 选怪物</div>
+          <div id="tankMobPick"></div>
+          <div class="keys">
+            <div class="keys-help">
+              <b>开车</b>：W 前进 · S 倒车 · A D 转向 &nbsp; <b>开炮</b>：左键 &nbsp; <b>上下车</b>：E &nbsp; <b>换怪物</b>：M &nbsp; <b>菜单</b>：Esc
+            </div>
+            <span class="safe">每辆坦克的速度、炮弹和爆炸都不一样 · 想换车就点左上角「返回」再挑一辆！</span>
+          </div>
+        </div>
+        <div class="btn-row page-actions">
+          <button class="play primary" id="tankGoBtn">🚀 出发！</button>
         </div>
       </div>
 

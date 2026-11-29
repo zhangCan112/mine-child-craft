@@ -473,6 +473,7 @@ const TankRangeMode = mkMode({
 
   onMenu() {
     Tank.exitAll();
+    togglePicker(false); /* 暂停进菜单时收起浮动选怪面板: .open 面板(z 40)会浮在菜单页之上(T2b, pad spec §7) */
   }, // Esc/暂停保底: 人在车里也要安全落地
   onHighlight() {
     return false;

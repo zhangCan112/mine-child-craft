@@ -49,6 +49,7 @@ function requestLock() {
     touchPlaying = true;
     clearHeldInput(); /* 进场即清残留(卡键/按住场自愈) */
     document.getElementById('overlay').style.display = 'none';
+    document.body.classList.remove('menu-open'); /* 与 onLockChanged 对偶(T3): 进场恢复 HUD/触控键 */
     return;
   }
   renderer.domElement.requestPointerLock();

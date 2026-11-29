@@ -537,4 +537,366 @@ canvas {
     background: #7cfc00;
     border: 3px solid #fff;
   }
+
+  /* ---------- pad 框架页(竞技场/坦克出发配置页; docs/design/arena-tank-menu-pad-spec.md §3) ----------
+     铺满视口的 flex 列: 固定顶栏(返回+标题) + 唯一竖向滚动区 .page-body + 固定底栏(主操作)。
+     退出/开战/出发永不被内容挤出可视区; 选怪列表去内滚动, 整页只有一个滚动区。
+     两栏不透明: 给按钮稳定底色, 也盖住遮罩后透出的快捷栏/触控键 */
+  #overlay .menu-page.pad-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    align-items: stretch;
+  }
+
+  #overlay .pad-frame .page-top {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 12px;
+    padding: 8px 12px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    background: rgb(12 16 24 / 94%);
+    border-bottom: 2px solid rgb(255 255 255 / 18%);
+  }
+
+  #overlay .pad-frame .page-top h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding-right: 124px; /* 视觉居中补偿: 返回钮 112 + 间距 12 */
+    font-size: 24px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #overlay .pad-frame .back-pin {
+    position: static;
+    flex: 0 0 auto;
+    min-width: 112px;
+    min-height: 56px;
+    margin: 0;
+  }
+
+  #overlay .pad-frame .page-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 12px 12px;
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    overflow: hidden auto; /* shorthand 两值记法(=spec §3.5 照抄块 overflow-x:hidden + overflow-y:auto, stylelint 收拢) */
+    overscroll-behavior: contain;
+  }
+
+  /* 滚动列的子项不参与收缩: 滚动容器类子项(#tankPick)的 min-height:auto 失效, 会被压成一条 */
+  #overlay .pad-frame .page-body > * {
+    flex-shrink: 0;
+  }
+
+  #overlay .pad-frame .page-actions {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 10px 16px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+    padding-right: calc(16px + env(safe-area-inset-right, 0px));
+    background: rgb(12 16 24 / 94%);
+    border-top: 2px solid rgb(255 255 255 / 18%);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 35%);
+  }
+
+  #overlay .pad-frame .page-actions .play {
+    min-height: 56px;
+    padding: 10px 20px;
+    font-size: 18px;
+    border-radius: 12px;
+  }
+
+  #overlay .pad-frame .page-actions .primary {
+    min-height: 64px;
+    padding: 12px 36px;
+    font-size: 22px;
+    letter-spacing: 4px;
+  }
+
+  /* 竞技场底栏排布: 设置/工具靠左, 「离开菜单」的两键靠右(进入观战紧挨开战), 主键最右最大 */
+  #overlay .pad-frame .page-actions #balBtn {
+    order: 1;
+  }
+
+  #overlay .pad-frame .page-actions #clearBtn {
+    order: 2;
+  }
+
+  #overlay .pad-frame .page-actions #resumeBtn {
+    order: 98;
+    margin-left: auto;
+  }
+
+  #overlay .pad-frame .page-actions #fightBtn {
+    order: 99;
+  }
+
+  #overlay #menuTank .page-actions {
+    justify-content: center;
+  }
+
+  #overlay #menuTank .page-actions .primary {
+    min-width: 280px;
+  }
+
+  /* 触屏 :hover 会粘住(点过的卡一直"浮起"): 框架页内悬停语言归零, 改按压态(MC 按钮下沉观感, 与 #touchActs 同口径) */
+  #overlay .pad-frame .page-actions .play:active,
+  #overlay .pad-frame .back-pin:active {
+    transform: translateY(2px);
+  }
+
+  #overlay .pad-frame .mob-btns button:active,
+  #overlay .pad-frame .scene-card:active,
+  #overlay .pad-frame .count-row button:active {
+    transform: translateY(1px);
+  }
+
+  #overlay .pad-frame .mob-btns button:hover:not(.active) {
+    background: rgb(0 0 0 / 30%);
+  }
+
+  #overlay .pad-frame .scene-card:hover {
+    transform: none;
+  }
+
+  #overlay .pad-frame .scene-card:hover:not(.active) {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  #overlay .pad-frame .count-row button:hover {
+    background: rgb(0 0 0 / 30%);
+  }
+
+  /* 键位说明在触屏无意义(没有键盘): 收起, 只留 .safe 安心提示行 */
+  #overlay .pad-frame .keys-help {
+    display: none;
+  }
+
+  #overlay .pad-frame .keys {
+    margin-top: 12px;
+  }
+
+  /* 竞技场内容: 横屏双队并排(对照一目了然), 数量/战力行提到怪物列表上方(开页即见, 不用滚) */
+  #overlay .pad-frame #panel {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: none;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  #overlay .pad-frame .team-box {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px;
+  }
+
+  #overlay .pad-frame .team-box h3 {
+    order: 0;
+    font-size: 17px;
+  }
+
+  #overlay .pad-frame .count-row {
+    order: 1;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+
+  #overlay .pad-frame .count-row.pw {
+    order: 2;
+  }
+
+  #overlay .pad-frame .mob-btns {
+    order: 3;
+    max-height: none;
+    overflow: visible;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  #overlay .pad-frame .vs {
+    width: auto;
+    align-self: flex-start;
+    margin-top: 14px;
+    font-size: 26px;
+  }
+
+  #overlay .pad-frame .mob-btns button {
+    min-width: 76px;
+    padding: 8px 6px 6px;
+    gap: 4px;
+    font-size: 13px;
+    border-radius: 10px;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  }
+
+  #overlay .pad-frame .mob-btns button img {
+    width: 40px;
+    height: 40px;
+  }
+
+  #overlay .pad-frame .fam-group {
+    gap: 8px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+
+  #overlay .pad-frame .fam-head {
+    font-size: 12px;
+  }
+
+  #overlay .pad-frame .count-row button {
+    min-width: 48px;
+    height: 48px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+
+  #overlay .pad-frame .count-row b {
+    font-size: 22px;
+    min-width: 48px;
+  }
+
+  /* 坦克出发页内容: 坦克行横向滚动(行内滚, 页面不再被它撑宽), 怪物网格去内滚动 */
+  #overlay .pad-frame #tankPick {
+    align-self: stretch;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow: auto hidden; /* shorthand 两值记法(=spec §3.5 照抄块 overflow-x:auto + overflow-y:hidden, stylelint 收拢) */
+    padding: 4px 6px 8px;
+  }
+
+  #overlay .pad-frame #tankPick .scene-card {
+    width: 160px;
+    padding: 12px 10px;
+  }
+
+  #overlay .pad-frame #tankPick .scene-card .big img {
+    width: 72px;
+    height: 72px;
+  }
+
+  #overlay .pad-frame #tankPick .scene-card h2 {
+    font-size: 20px;
+  }
+
+  #overlay .pad-frame #tankMobPick {
+    align-self: stretch;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    gap: 8px;
+  }
+
+  #overlay .pad-frame #tankMobPick .scene-card {
+    width: 104px;
+    padding: 8px 6px;
+    border-radius: 12px;
+  }
+
+  #overlay .pad-frame #tankMobPick .scene-card .big img {
+    width: 48px;
+    height: 48px;
+  }
+
+  #overlay .pad-frame #tankMobPick .scene-card h2 {
+    font-size: 14px;
+  }
+
+  #overlay .pad-frame .cfg-row-title {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+
+  /* 竖屏 / 窄横屏(≤700px): 双队上下堆叠, VS 整行 */
+  @media (orientation: portrait), (width <= 700px) {
+    #overlay .pad-frame #panel {
+      flex-wrap: wrap;
+    }
+
+    #overlay .pad-frame .team-box {
+      flex: 1 1 100%;
+    }
+
+    #overlay .pad-frame .vs {
+      width: 100%;
+      margin-top: 0;
+      text-align: center;
+    }
+  }
+
+  /* 坦克演习场 · 游戏内选怪浮动面板(同族指尖档): 面板加宽 + 高度封顶(列表内滚, 按钮恒在面板底部) */
+  #mobPicker {
+    width: min(760px, 94vw);
+    max-height: calc(100vh - 180px);
+  }
+
+  .pk-row {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .pk-row button {
+    min-width: 84px;
+    padding: 8px 8px 6px;
+    font-size: 14px;
+  }
+
+  .pk-row button img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .fam-head {
+    font-size: 12px;
+  }
+
+  .pk-cnt-row {
+    font-size: 15px;
+  }
+
+  .pk-cnt-row button {
+    min-width: 48px;
+    height: 48px;
+  }
+
+  .pk-cnt-row b {
+    font-size: 22px;
+    min-width: 48px;
+  }
+
+  .pk-btn-row button {
+    min-height: 56px;
+    padding: 10px 24px;
+    font-size: 17px;
+  }
+
+  /* 菜单打开时隐藏被遮罩挡住的游戏 HUD/快捷栏/触控键(看得见点不到=儿童误触陷阱);
+     body.menu-open 由 main.js onLockChanged(false) / input.js requestLock 触屏分支对偶维护 */
+  body.menu-open #hud,
+  body.menu-open #score,
+  body.menu-open #hotbar,
+  body.menu-open #touchUI,
+  body.menu-open #crosshair {
+    visibility: hidden;
+  }
 }
