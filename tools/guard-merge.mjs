@@ -7,7 +7,8 @@
  *   node --check 独立复核; 坏解(机械逐行双留=重复声明)拦下退非零。
  * interface: CLI --base/--ours/--theirs + --out <file>(自动合并写出)
  *   或 --check <file>(只对候选解跑护栏); 退出码 0=过/1=护栏拦/2=参数缺;
- *   parseStatements/mergeThreeWay/syntaxGuard(供复用)
+ *   本工具零导出、仅供 CLI 调用; parseStatements/mergeThreeWay/syntaxGuard
+ *   为内部函数(不导出, 复用请走 CLI)
  * 依赖: 零依赖(Node 内建 node:fs/os/path/child_process)
  * 可测性: 零 THREE·零 DOM, Node 黑盒验收 test/guard-merge.test.js
  * ============================================================ */
