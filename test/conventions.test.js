@@ -611,3 +611,293 @@ test('规范(A2): 现仓全清单绿 — 凡装载登记根模块的 test/ 清�
   assert.deepStrictEqual(violations, [],
       '装具装载闭包违例(装载根模块必同列闭包文件): ' + violations.join('; '));
 });
+
+/* ---------- 流程黑话回流守门(conventions §1.13, 2026-11-29) ----------
+   docs/process-glossary.md 的 _Avoid_ 行是唯一权威源: 团队旧称只在词表内作
+   对照存在, 不回流正式文档——防新读者带两套词读仓(§1.13 判据原文)。
+   扫描面 = docs/ 全部 md(递归); 豁免模型 = 存量文件快照(3b9f718 时点 198 件
+   硬编码于 GLOSS_EXEMPT——照 tw-env CORE_TOP_DEPS「登记一行即纳入」的反向
+   增量先例: 不在豁免集合的文件 = 新文档, 全扫, 命中黑话即红; 新文档永远
+   不回填豁免, 快照只减不增)。
+   已知边界(文件级豁免): 存量文件新写入黑话不拦——§1.13 主风险面 = 新文档,
+   边界可接受。
+   扫描器纯函数在 test/helpers/glossary-guard.js, fixture 三证(新文档含黑话
+   红 / 新文档标准词绿 / 豁免文件黑话不红)+现仓全扫绿双面自证, 同 A2 口径;
+   正向控制(去豁免对现仓必命中)防解析/匹配器塌缩成空转假绿。 */
+
+/* 存量豁免快照: git ls-files docs(仅 *.md)@ 3b9f718, 198 件按路径排序。
+   只减不增: 文件删除/改名须同步修剪(存在性断言兜红); 新文档一律不进本表。 */
+const GLOSS_EXEMPT = new Set([
+  'docs/README.md',
+  'docs/adr/0001-daily-budget-single-key.md',
+  'docs/adr/0002-focus-loot-integration.md',
+  'docs/adr/0003-audio-assets-in-repo.md',
+  'docs/adr/0004-parallel-fluid-level-plane.md',
+  'docs/adr/0005-unified-adventure-shell-dev-profile.md',
+  'docs/adr/0006-eco-recovery.md',
+  'docs/adr/0007-chest-two-track-capacity.md',
+  'docs/adr/0008-search-sixth-dim.md',
+  'docs/adr/0009-town-standalone-mode.md',
+  'docs/adr/0010-town-prefab-ingest-and-material-authority.md',
+  'docs/adr/0011-town-dimension-seam-and-entry-transit.md',
+  'docs/adr/0012-gate-sign-t4-light-neighbor-sampling.md',
+  'docs/adr/0012-glider-no-cost-permanent.md',
+  'docs/adr/0013-glider-fifth-equip-slot.md',
+  'docs/adr/0013-town-beyond-whitelist.md',
+  'docs/adr/0014-no-glider-fall-damage.md',
+  'docs/adr/0015-glider-recipe-goldwing-midgame.md',
+  'docs/adr/0016-glider-trigger-and-cancel-contract.md',
+  'docs/adr/0017-campfire-updraft-glider-exception.md',
+  'docs/adr/0017-town-day-cycle-unfreeze.md',
+  'docs/adr/0018-campfire-burnout-lifecycle.md',
+  'docs/adr/0018-town-protection-criteria.md',
+  'docs/adr/0019-campfire-contact-damage.md',
+  'docs/adr/0020-campfire-static-chunk-batch-and-flame-sheet.md',
+  'docs/adr/0021-campfire-light-opacity-thin-fork.md',
+  'docs/adr/0022-expansion-tradeoff-principles.md',
+  'docs/adr/0023-content-offset-single-authority.md',
+  'docs/adr/0024-expand-and-center-content-coordinates.md',
+  'docs/adr/0025-dev-session-entry-and-save-isolation.md',
+  'docs/adr/0026-save-migration-strategy-a.md',
+  'docs/adr/0028-detail-blocks-structure-id-shape-core-step-height.md',
+  'docs/adr/0029-food-nutrition-semantics.md',
+  'docs/adr/0030-sprint-policy-seam-and-player-meters.md',
+  'docs/adventure-maps-acceptance.md',
+  'docs/adventure-maps-design.md',
+  'docs/adventure-maps-plan.md',
+  'docs/adventure-maps-spec.md',
+  'docs/adventure-maps-tickets.md',
+  'docs/adventure-shell-unification-design.md',
+  'docs/agent-context-research.md',
+  'docs/arena-core-unification-design.md',
+  'docs/bag-and-drop-design.md',
+  'docs/block-lifecycle-design.md',
+  'docs/block-lifecycle-research.md',
+  'docs/botw-campfire-research.md',
+  'docs/camp-core-unification-design.md',
+  'docs/camp-kit-unification-design.md',
+  'docs/camp-rotation-design.md',
+  'docs/campfire-acceptance-report.md',
+  'docs/campfire-spec.md',
+  'docs/campfire-tickets.md',
+  'docs/chunk-streaming-lod-research.md',
+  'docs/combat-kit-unification-design.md',
+  'docs/conventions.md',
+  'docs/crafting-grid-design.md',
+  'docs/den-nest-design.md',
+  'docs/design/arena-tank-menu-pad-spec.md',
+  'docs/design/campfire-visual-spec.md',
+  'docs/design/glider-ui-spec.md',
+  'docs/design/hunger-ui-spec.md',
+  'docs/design/town-buildings-visual-spec.md',
+  'docs/design/town-east-boundary-landscape-spec-v2.md',
+  'docs/design/town-east-boundary-landscape-spec.md',
+  'docs/design/town-entry-transition-visual-spec.md',
+  'docs/design/town-lamp-shade-styling-spec.md',
+  'docs/design/town-night-ambiance-design.md',
+  'docs/design/town-prefab-specs.md',
+  'docs/design/town-side-gate-and-edge-fence-spec.md',
+  'docs/design/town-ui-dialog-prebuild.md',
+  'docs/design/town-ui-dialog-spec.md',
+  'docs/design/town-ui-entry-hud-spec.md',
+  'docs/design/town-ui-entry-tokens.md',
+  'docs/design/town-ui-hud-prebuild.md',
+  'docs/design/town-ui-polish-prebuild.md',
+  'docs/design/town-villagers-visual-spec.md',
+  'docs/design/town-visual-revamp-spec.md',
+  'docs/design/world-tuning-demo-ratio-visual-spec.md',
+  'docs/design/world-tuning-detail-blocks-visual-spec.md',
+  'docs/design/world-tuning-expansion-full-visual-spec.md',
+  'docs/design/world-tuning-loading-visual-spec.md',
+  'docs/design/world-tuning-lod-visual-spec.md',
+  'docs/design/world-tuning-map-expansion-sample-visual-spec.md',
+  'docs/design/world-tuning-player-alignment-visual-spec.md',
+  'docs/design/world-tuning-player-detail-visual-spec.md',
+  'docs/dev-mode-design.md',
+  'docs/dimension-registry-design.md',
+  'docs/door-window-design.md',
+  'docs/door-window-research.md',
+  'docs/eco-recovery-design.md',
+  'docs/equipment-design.md',
+  'docs/farm-and-recipe-design.md',
+  'docs/first-person-hand-design.md',
+  'docs/first-person-hand-tickets.md',
+  'docs/focus-interaction-research.md',
+  'docs/focus-revamp-design.md',
+  'docs/focus-revamp-spec.md',
+  'docs/focus-revamp-tickets.md',
+  'docs/focus-reward-tuning-design.md',
+  'docs/focus-search-dim-design.md',
+  'docs/furnace-design.md',
+  'docs/furnace-plan.md',
+  'docs/game-audio-plan.md',
+  'docs/game-audio-research.md',
+  'docs/game-audio-spec.md',
+  'docs/game-audio-tickets.md',
+  'docs/glider-acceptance-report.md',
+  'docs/glider-spec.md',
+  'docs/glider-tickets.md',
+  'docs/google-style-research.md',
+  'docs/held-sprite-tuning-playbook.md',
+  'docs/hunger-spec.md',
+  'docs/hunger-tickets.md',
+  'docs/ipad5-performance-design.md',
+  'docs/ipad5-performance-research.md',
+  'docs/ipad5-review-plan.md',
+  'docs/iron-golem-research.md',
+  'docs/item-crafting-design.md',
+  'docs/item-crafting-plan.md',
+  'docs/item-crafting-tickets.md',
+  'docs/item-hint-design.md',
+  'docs/liquid-design.md',
+  'docs/liquid-plan.md',
+  'docs/map-transition-research.md',
+  'docs/math-mode-design.md',
+  'docs/math-mode-plan.md',
+  'docs/math-mode-spec.md',
+  'docs/math-thinking-research.md',
+  'docs/math-track-unification-design.md',
+  'docs/mc-button-icons-research.md',
+  'docs/mc-crafting-grid-research.md',
+  'docs/mc-daylight-torch-design.md',
+  'docs/mc-daylight-torch-research.md',
+  'docs/mc-equipment-research.md',
+  'docs/mc-first-person-hand-research.md',
+  'docs/mc-held-item-action-research.md',
+  'docs/mc-held-item-render-research.md',
+  'docs/mc-hunger-research.md',
+  'docs/mc-liquid-research.md',
+  'docs/mc-mob-drops-research.md',
+  'docs/mc-mob-models-research.md',
+  'docs/mc-mutant-creeper-research.md',
+  'docs/mc-sword-model-research.md',
+  'docs/mc-torch-model-research.md',
+  'docs/mc-touch-controls-research.md',
+  'docs/mc-world-border-research.md',
+  'docs/menu-ui-design.md',
+  'docs/minecraft-biome-research.md',
+  'docs/minecraft-eco-recovery-research.md',
+  'docs/minecraft-furnace-research.md',
+  'docs/minecraft-item-crafting-research.md',
+  'docs/minecraft-mechanism-research.md',
+  'docs/minecraft-mining-hardness-research.md',
+  'docs/minecraft-movie-town-research.md',
+  'docs/mining-gap-analysis.md',
+  'docs/mining-hardness-design.md',
+  'docs/mob-crafting-design.md',
+  'docs/mob-look-design.md',
+  'docs/mob-registry-unification-design.md',
+  'docs/mode-switch-unification-design.md',
+  'docs/monster-taxonomy-design.md',
+  'docs/monster-taxonomy-plan.md',
+  'docs/monster-taxonomy-research.md',
+  'docs/nether-merge-design.md',
+  'docs/nether-plan.md',
+  'docs/pixel-pipeline-design.md',
+  'docs/player-state-seam-design.md',
+  'docs/process-glossary.md',
+  'docs/project-structure-research.md',
+  'docs/reward-model-research.md',
+  'docs/robot-program-design.md',
+  'docs/robot-program-research.md',
+  'docs/shared-monsters-design.md',
+  'docs/shared-monsters-plan.md',
+  'docs/showroom-design.md',
+  'docs/showroom-spec.md',
+  'docs/showroom-tickets.md',
+  'docs/story-quest-research.md',
+  'docs/tank-impl-design.md',
+  'docs/tank-plan.md',
+  'docs/touch-controls-design.md',
+  'docs/town-architecture-design.md',
+  'docs/town-assets-requirements.md',
+  'docs/town-map-design.md',
+  'docs/town-villagers-design.md',
+  'docs/worktree-pitfalls.md',
+  'docs/world-edge-design/east-spec.md',
+  'docs/world-edge-design/north-spec.md',
+  'docs/world-edge-design/south-spec.md',
+  'docs/world-edge-design/west-spec.md',
+  'docs/world-edge-map.md',
+  'docs/world-edge-t7-plan.md',
+  'docs/world-edge-t8-plan.md',
+  'docs/world-edge-tickets.md',
+  'docs/world-tuning-deepening-audit.md',
+  'docs/world-tuning-spec.md',
+  'docs/world-tuning-tickets.md',
+  'docs/world-tuning-walkthrough.md',
+]);
+
+const {parseAvoidTerms, scanGlossaryJargon} =
+    require('./helpers/glossary-guard.js');
+const AVOID_TERMS = parseAvoidTerms(
+    fs.readFileSync(path.join(ROOT, 'docs', 'process-glossary.md'), 'utf8'));
+
+test('规范(§1.13): 词表 _Avoid_ 行解析自证 — 黑话清单提净, 换算指引不入清单', () => {
+  assert.ok(AVOID_TERMS.length >= 100,
+      '黑话清单应有 ≥100 词(2026-11-29 读数 126: 50 词条每条 _Avoid_ 至少一词), 实得 ' +
+      AVOID_TERMS.length + ' — 解析塌缩');
+  /* 代表词抽样跨三域, 含嵌套括号修复对(浸泡先合/混批——括号内再含全角括号
+     的两条 _Avoid_)与三域尾词: 任一缺席 = 解析中途断链 */
+  for (const t of ['派令', '追令', '判型', '誊抄', '交棒', '派主', '拍板线', '在飞',
+    '预并', '蓝本', '子边', '一把梭', '混批', '浸泡先合', '树净', '打回', '推演绿',
+    '金样锁', '装具', '有牙', '对拍', '翻值', '免测体例']) {
+    assert.ok(AVOID_TERMS.includes(t), '黑话清单缺代表词「' + t + '」— 解析断链');
+  }
+  /* 换算指引(新文用…)在括号里, 不得漏进清单; 残留括号/超长词 = 剥括号定式
+     失守(嵌套剥净自证, 亦是词表未来偏离定式的漂移警报) */
+  for (const t of AVOID_TERMS) {
+    assert.ok(!t.includes('（') && !t.includes('）') && !t.includes('新文用') &&
+        t.length <= 20, '解析残留(括号指引混入或剥括号失守): 「' + t + '」');
+  }
+});
+
+test('规范(§1.13): fixture 三证 — 新文档含黑话红 / 新文档标准词绿 / 豁免文件黑话不红', () => {
+  /* 前置防假绿: 夹具黑话必须在解析清单内(清单塌缩则三证空转) */
+  assert.ok(AVOID_TERMS.includes('派令') && AVOID_TERMS.includes('交棒文'),
+      '夹具黑话「派令/交棒文」必须在解析清单内');
+  const cases = [
+    {relPath: 'fixture-new-jargon.md', text: '# 新规范\n\n任务用派令下发。\n\n交棒文随附。\n'},
+    {relPath: 'fixture-new-clean.md', text: '# 新规范\n\n任务用任务派发下发, 交接文档随附。\n'},
+    {relPath: 'docs/process-glossary.md', text: '# 流程术语表\n\n_Avoid_: 派令、追令\n'},
+  ];
+  const exempt = new Set(['docs/process-glossary.md']);
+  const violations = scanGlossaryJargon(cases, AVOID_TERMS, exempt);
+  /* 包含对双计(交棒 ⊂ 交棒文, 两词都是词表真词)是子串匹配的照实行为——
+     宁多报不漏报, 3 条 = 派令 + 交棒 + 交棒文; 词表包含对同型(预并⊂预并
+     门禁/挂靠⊂源码挂靠点/装具⊂测试装具/蓝本⊂蓝本同步) */
+  const hitJargon = violations.filter((v) => v.includes('fixture-new-jargon.md'));
+  assert.strictEqual(hitJargon.length, 3,
+      '新文档含黑话必须红(派令+交棒+交棒文, 包含对双计): ' + JSON.stringify(violations));
+  assert.ok(hitJargon.every((v) =>
+    v.includes('黑话「派令」') || v.includes('黑话「交棒」') || v.includes('黑话「交棒文」')),
+  '违例须指认黑话词: ' + JSON.stringify(hitJargon));
+  assert.ok(!violations.some((v) => v.startsWith('fixture-new-clean.md:')),
+      '新文档全用标准词不得误拦: ' + JSON.stringify(violations));
+  assert.ok(!violations.some((v) => v.startsWith('docs/process-glossary.md:')),
+      '豁免集合内文件含黑话不红(文件级豁免生效): ' + JSON.stringify(violations));
+});
+
+test('规范(§1.13): 现仓 docs/ 全扫绿 — 存量豁免快照生效, 非豁免新文档命中黑话即红', () => {
+  const docsMd = walk(path.join(ROOT, 'docs')).filter((p) => p.endsWith('.md')).map(rel);
+  assert.ok(docsMd.length >= 198,
+      'docs/ md 应 ≥198 件(3b9f718 快照读数) — 扫描面塌缩 = 守门静默失效');
+  for (const f of GLOSS_EXEMPT) {
+    assert.ok(fs.existsSync(path.join(ROOT, f)),
+        '豁免快照含不存在的文件(文件已删或改名, 快照须修剪): ' + f);
+  }
+  /* 正向控制: 不带豁免对现仓扫必命中(2026-11-29 读数 774/138 件)——匹配器
+     对真实文本有牙; 塌缩为零则本守门的「绿」是空转假绿 */
+  const raw = scanGlossaryJargon(
+      docsMd.map((f) => ({relPath: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8')})),
+      AVOID_TERMS, new Set());
+  assert.ok(raw.length >= 100,
+      '去豁免正向控制应命中 ≥100 处(读数 774), 实得 ' + raw.length + ' — 匹配器塌缩');
+  const violations = scanGlossaryJargon(
+      docsMd.filter((f) => !GLOSS_EXEMPT.has(f))
+          .map((f) => ({relPath: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8')})),
+      AVOID_TERMS, GLOSS_EXEMPT);
+  assert.deepStrictEqual(violations, [],
+      '非豁免新文档命中黑话(改用 docs/process-glossary.md 对应标准术语): ' +
+      violations.join('; '));
+});
