@@ -417,7 +417,7 @@
 
 | 编号 | 件 | 像素基线 / 帧数 | 透明通道 | 主色板（hex） | 描边与噪点 | 族关系（复用谁的画法） | 显示 | 建议常量名 / 落点 |
 |---|---|---|---|---|---|---|---|---|
-| DR-A1 | 救护小狗甲（领队，面右）走循环条 | 单帧 20 × 16，4 帧横条 80 × 16（帧序：左前右后 → 并腿 → 右前左后 → 并腿） | 是 | 毛 `#b9784a` · 耳与背斑 `#8a5530` · 腹与吻 `#e8c9a0` · 鼻与眼 `#2a2320` · 挎包 `#ece6da` · 心徽 `#e0607a` | 无描边；毛色单档阴影（腹亮背暗） | 体素动物的正侧视：方头（约占半身高）、方吻、柱状腿 4 根、尾上翘；配色沿「自然色 + 一个亮配件」（农场四畜 / 镇民口径） | 1 pu/格 | `RESCUE_ART.dogA`（候选新文件 `js/rescue-art.js`，纯数据） |
+| DR-A1 | 救护小狗甲（领队，面右）走循环条 | 单帧 20 × 16，4 帧横条 80 × 16（帧序：左前右后 → 并腿 → 右前左后 → 并腿） | 是 | 毛 `#b9784a` · 耳与背斑 `#8a5530` · 腹与吻 `#e8c9a0` · 鼻与眼 `#2a2320` · 挎包 `#ece6da` · 心徽 `#e0607a` | 无描边；毛色单档阴影（腹亮背暗） | 体素动物的正侧视：方头（约占半身高）、方吻、柱状腿 4 根、尾上翘；配色沿「自然色 + 一个亮配件」（农场四畜 / 镇民口径） | 1 pu/格 | `RESCUE_ART.dogA`（候选新文件 `js/rescue-icons.js`，纯数据） |
 | DR-A2 | 救护小狗乙（断后，面右）走循环条 | 同上 80 × 16 | 是 | 毛 `#efe3cf` · 耳 `#c9b08a` · 吻 `#f7efe0` · 鼻与眼 `#2a2320` · 小圆帽 `#f2c98a` · 心徽 `#e0607a` | 同上 | 与甲同骨架同帧位（两条逐帧对齐，可互换位置）；区分只靠毛色与配件 | 1 pu/格 | `RESCUE_ART.dogB` |
 | DR-A3 | 担架 + 主人公（闭眼安睡，腮边一小块绷带） | 48 × 12，2 帧（落地 / 抬起——差别只在担架绳的绷紧） | 是 | 木杆 `#a0703c` · 帆布 `#e8e0cc` · 绷带 `#f4efe4` · 人物三色从玩家形象档案取（施工时 `js/mob-look/player.js`） | 无描边；人物是「躺着的纸娃娃」侧视，头在画面右侧（朝行进方向） | 与纸娃娃预览（PaperDoll）同一套人物色 | 1 pu/格 | `RESCUE_ART.stretcher` |
 | DR-A4 | 远景树线剪影条（横向可平铺） | 128 × 32 | 是（上缘树冠剪影透明） | 树线 `#b07a6a` · 树冠亮边 `#c98a7a` | 无噪点；树冠为圆角方块群 | 暮色下的暖灰棕剪影（比皮深两档） | 1 pu/格 | `RESCUE_ART.far` |
@@ -445,7 +445,7 @@
 | S-2 | 饥饿结算 | 规则扩展（hunger-core 新纯函数） | `HungerCore.rescue(st)`：就地 `hunger = floor(hunger / 2)`、`sat = 0`、`exh = 0`、三节拍累加器清零；模型常量 `DEATH_DIV = 2`（与 `MAX = 20` 同列，不读 config）。`reset`（20/5/0）保留给新档 / 读档缺键与 inPlace 路径 | `js/hunger-core.js` · `js/modes/adventure.js`（`advHungerReset` 的 home 路径改调 `rescue`；inPlace 路径仍 `reset`） | 零（三键已在 payload） |
 | S-3 | 壳层死亡流程两段化 | 新机制（需工程评估） | `advPlayerDied()` 拆为「盖上」与「结算」：死亡那一拍 = 取消进食 / 滑翔复位 / 幂等判定 / 插幕 / 冻结输入 / 盖上语音 / 置幂等位；下一次 `update` = 结束渐晕与睡觉转场 → 切图 / 切界 / 落位 → `resetFighter` → 写血双账本 → `HungerCore.rescue` → `advTeleport` → `flush` → 揭幕语音排程。inPlace 分支整段不动 | `js/modes/adventure.js`（`advPlayerDied`、`update`） | 零 |
 | S-4 | 过渡页新入口 | 新机制（纯核心 + 装配） | `TransitionPageCore`：`SKIN` 加 `dusk`；新表 `RESCUE_MOTION`（表 SLOT-R 的设计初值）；新状态机 `mkRescue()`——时钟注入，`begin()` → `step(dtMs)` 返回 `'settle'`（恰一次）/ `'lift'` / `'skipArm'` / `'home'` / `'hold'` / `'tiles'` / `'reveal'` / `'done'`，另有 `skip()`。既有 `mk()` 与 `dress` 不动。装配层：挂点丁 `#rescueVeil`（惰性建、复用）、`.rs-*` 内容件、`.tp-tiles` 复用 | `js/transition-page-core.js` · `js/transition-page.js` · `css/style.css`（暮色皮 + `.rs-*`） | 零 |
-| S-5 | 素材数据 | 新文件（纯数据） | `js/rescue-art.js`：`RESCUE_ART` 字符画表（表 ASSET-R）；渲染复用 `drawArt` / `pixToURL64` | 新文件 `js/rescue-art.js`（`index.html` 加载序在 transition-page.js 之前）· `js/button-icons.js`（`paw` 一键） | 零 |
+| S-5 | 素材数据 | 新文件（纯数据） | `js/rescue-icons.js`：`RESCUE_ART` 字符画表（表 ASSET-R）；渲染复用 `drawArt` / `pixToURL64` | 新文件 `js/rescue-icons.js`（原候选 `rescue-art.js` 无后缀，不合 conventions §1.2 后缀语义表，2026-11-30 改 `-icons` 归数据表 / 图标资源类，零约定改动；`index.html` 加载序在 transition-page.js 之前）· `js/button-icons.js`（`paw` 一键） | 零 |
 | S-6 | 音效 | 注册表加行 | `rescue_lift` 一行；`bark` × 2、`portal_travel` 复用 | `js/audio-registry.js` | 零 |
 | S-7 | 玩家死亡丧钟换救护音（候选，默认不做） | 规则扩展（引擎实体旗标） | 玩家实体带「死亡不响丧钟」旗标，`Mobs.hit` 读旗标跳过 `sfx('death')`——实体级旗标不携玩法知识，分层不破；不做则丧钟照旧（F14） | `js/mobs.js` · `js/modes/adventure.js` | 零 |
 | S-8 | HUD 复活扫掠与先吃提示 | 规则扩展（装配层 + CSS） | `mkHeartsBar` / `mkHungerBar` 接口不动；装配层在揭幕起点给 `.pairbar` 加 `revive` 类 300ms、建 `.eat-hint`（进食完成回调 `advOnEatVisual` 处摘，或 15 秒定时摘） | `js/modes/adventure.js` · `css/style.css`（`.hungerbar` 加 `position: relative`） | 零 |
