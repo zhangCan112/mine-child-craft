@@ -33,6 +33,7 @@ for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/d
 const api = vm.runInContext(`({
   ITEMS, BLOCKS, WORLD_W, WORLD_D, WORLD_H,
   B_CHEST, B_LOOT_CHEST, B_LOOT_CHEST_SMALL,
+  B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE, /* adventure-core 顶层 ADV_PITS/ADV_ORES 引用(同 adventure-core.test.js:29 惯例) */
 })`, eng);
 Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 script 词法环境) */
 
@@ -103,6 +104,27 @@ test('advLootRoll 归一·材料包 rare(T4 滑翔包形): 子清单同一次掷
   assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndSeq(0.1, 0.9), t)), ['gold_ingot:4', 'string:2'],
       '首掷进门: 两件全给(若逐件重掷门, 第二件吃 0.9 会被吞——单门语义可证)');
   assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndConst(0.9), t)), [], '门关全不给');
+});
+
+test('advLootRoll 收口 advDenLootRoll(票面 §A.4-3 设计: 归一后交既有掷骰, 本体零改)', () => {
+  const orig = globalThis.advDenLootRoll;
+  const seen = [];
+  let calls = 0;
+  globalThis.advDenLootRoll = (rnd, table) => {
+    calls++;
+    seen.push({rnd, table});
+    return orig(rnd, table);
+  };
+  try {
+    const rnd = rndConst(0.3);
+    const out = Loot.advLootRoll(rnd, Dims.ADV_DEN_LOOT);
+    assert.strictEqual(calls, 1, '标准表直通: 恰一次交 advDenLootRoll(不自含掷骰循环)');
+    assert.strictEqual(seen[0].table, Dims.ADV_DEN_LOOT, '原表对象透传(零复制)');
+    assert.strictEqual(seen[0].rnd, rnd, 'rnd 实例透传');
+    assert.deepStrictEqual(out, orig(rndConst(0.3), Dims.ADV_DEN_LOOT), '产物与本体一致');
+  } finally {
+    globalThis.advDenLootRoll = orig; /* 恢复共享域, 不污染后续用例 */
+  }
 });
 
 /* ============ 运行期索引: advLootRegister / advLootTableAt / advLootReset ============ */

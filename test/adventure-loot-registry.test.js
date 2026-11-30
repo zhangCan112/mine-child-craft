@@ -28,6 +28,7 @@ for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/d
 const api = vm.runInContext(`({
   ITEMS, BLOCKS, WORLD_W, WORLD_D, WORLD_H,
   B_CHEST, B_LOOT_CHEST, B_LOOT_CHEST_SMALL,
+  B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE, /* adventure-core 顶层 ADV_PITS/ADV_ORES 引用 */
 })`, eng);
 Object.assign(globalThis, api);
 
@@ -38,6 +39,8 @@ const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core);
 const Reg = require('../js/adventure-loot-registry.js');
 Object.assign(globalThis, Reg);
+const Dims = require('../js/adventure-dims-core.js'); /* advDenLootRoll 在册(裁决裁定: advLootRoll 委托既有掷骰, 本测域须提供) */
+Object.assign(globalThis, Dims);
 
 const rndConst = (v) => () => v;
 const dropsSig = (drops) => drops.map((d) => d.id + ':' + d.n).sort();
@@ -256,11 +259,11 @@ test('T1 分布逐支路: 候选两端/加成全中/50% 小材料门/rare 门(�
 test('T2 分布逐支路: 五工具与三杂项每支可达 + 材料包金锭 1~2 + 两档 rare 门', () => {
   const roll = (v) => dropsSig(Loot.advLootRoll(rndConst(v), Reg.ADV_LOOT_TIERS.T2));
   assert.deepStrictEqual(roll(0.001),
-      ['apple:1', 'bag_upgrade:1', 'gold_ingot:2', 'iron_ingot:4', 'leather:4', 'pick_iron:1'],
-      'v=0.001: pick_iron 支+leather 支+全 rare 开(金锭 1+1 加成)');
-  assert.deepStrictEqual(roll(0.04),
+      ['bag_upgrade:1', 'gold_ingot:2', 'golden_apple:1', 'iron_ingot:4', 'leather:4', 'pick_iron:1'],
+      'v=0.001: pick_iron 支+leather 支+全 rare 开(金锭 1+1 加成, golden_apple n=1)');
+  assert.deepStrictEqual(roll(0.06),
       ['bag_upgrade:1', 'gold_ingot:2', 'iron_ingot:4', 'leather:4', 'pick_iron:1'],
-      'v=0.04: bag_upgrade 门开(0.04<0.08)而 golden_apple 关(0.04 不小于 0.05)');
+      'v=0.06: bag_upgrade 门开(0.06<0.08)而 golden_apple 门关(0.06 不小于 0.05)');
   assert.deepStrictEqual(roll(0.3),
       ['axe_iron:1', 'gold_ingot:2', 'iron_ingot:4', 'leather:4'],
       'v=0.3: axe_iron 支+金锭包开 bag/apple 关');

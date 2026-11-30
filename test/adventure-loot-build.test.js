@@ -32,12 +32,15 @@ const SIG_LEGACY_BIG = ['apple:2', 'diamond:1', 'gold_ingot:1', 'gunpowder:3', '
 /* 旧大箱表 @rnd=0.999: 加成全不中 + diamond rare p=1 恒得 */
 
 /* 本票装载清单: 缺省清单按 index.html 相对位插两新件(loot-core 先于
-   adventure-core, loot-registry 后于 adventure-core); 新件存在才装——红期
+   adventure-core, loot-registry 后于 adventure-core)与 paired-block-core
+   (后于 dims, 破坏计划行表在 vm 域登记链探针消费); 新件存在才装——红期
    自动退化为旧清单, 绿后自动纳管(差分旧世界恒用排除版清单)。 */
 const LOOT_FILES = FILES.filter((f) => f.indexOf('adventure-loot') < 0)
-  .flatMap((f) => f === 'js/adventure-core.js'
-    ? ['js/adventure-loot-core.js', f, 'js/adventure-loot-registry.js']
-    : [f])
+  .flatMap((f) => {
+    if (f === 'js/adventure-core.js') return ['js/adventure-loot-core.js', f, 'js/adventure-loot-registry.js'];
+    if (f === 'js/adventure-dims-core.js') return [f, 'js/paired-block-core.js'];
+    return [f];
+  })
   .filter((f) => f.indexOf('adventure-loot') < 0 || fs.existsSync(path.join(ROOT, f)));
 const OLD_FILES = FILES.filter((f) => f.indexOf('adventure-loot') < 0);
 
@@ -76,13 +79,20 @@ function diffCells(w, a, b) {
   }
   return out;
 }
-/* vm 域表达式: 小/大箱破坏计划经行注册表调用(透传缝的真实消费形) */
-const PLAN_SRC = (x, y, z, id) => '(() => { const read = (x, y, z) => ' +
+/* vm 域表达式: 小箱破坏计划经行注册表调用(透传缝的真实消费形); 大箱计划
+   探针先 setBlockRaw 摆一对 71——D16 孤儿格 null 门(防 TNT 同拍双掷双掉)
+   是产线正确语义, 探针位必须真有配对半才掷骰(裁定记录, 绿方回执 D3)。 */
+const PLAN_SRC = (x, y, z) => '(() => { const read = (x, y, z) => ' +
   'worldCells[(y * WORLD_D + z) * WORLD_W + x];' +
   ' const p = advPairedBlockRows[0].plan(read, ' + x + ', ' + y + ', ' + z + ', ' +
-  '{id: ' + id + ', rnd: () => 0.999});' +
+  '{id: 72, rnd: () => 0.999});' +
   ' return p ? p.drops.map((d) => d.id + ":" + d.n).sort() : null; })()';
-const BIG_PLAN_SRC = (x, y, z) => PLAN_SRC(x, y, z, 71).replace('advPairedBlockRows[0]', 'advPairedBlockRows[1]');
+const BIG_PLAN_SRC = (x1, x2, y, z) => '(() => { const read = (x, y, z) => ' +
+  'worldCells[(y * WORLD_D + z) * WORLD_W + x];' +
+  ' setBlockRaw(' + x1 + ', ' + y + ', ' + z + ', 71); setBlockRaw(' + x2 + ', ' + y + ', ' + z + ', 71);' +
+  ' const p = advPairedBlockRows[1].plan(read, ' + x1 + ', ' + y + ', ' + z + ', ' +
+  '{id: 71, rnd: () => 0.999});' +
+  ' return p ? p.drops.map((d) => d.id + ":" + d.n).sort() : null; })()';
 const T2_AT = (x, y, z) => 'advLootRoll(() => 0.999, advLootTableAt(' + x + ', ' + y + ', ' + z +
   ', true)).map((d) => d.id + ":" + d.n).sort()';
 
@@ -105,16 +115,16 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
   w.build('home');
   assert.deepStrictEqual(w.run(T2_AT(116, 34, 68)), SIG_T2,
       '建场后 (116,34,68) 命中 K-13-C1 取 T2(rnd 0.999 支路; 旧表是 sword_iron+apple)');
-  assert.deepStrictEqual(w.run(PLAN_SRC(116, 34, 68, 72)), SIG_T2,
+  assert.deepStrictEqual(w.run(PLAN_SRC(116, 34, 68)), SIG_T2,
       '小箱行表 plan 透传位置后按登记档掷(票: paired-block-core:79 一行透传)');
-  /* K-10-C2 尚无建场件(随件后批落)——测试内按 id 登记后走大箱行表证明按位置取表 */
+  /* K-10-C2 尚无建场件(随件后批落)——探针摆真 71 对后按 id 登记走大箱行表证明按位置取表 */
   assert.deepStrictEqual(w.run(
-      'advLootRegister("K-10-C2"); ' + BIG_PLAN_SRC(97, 19, 25)),
+      'advLootRegister("K-10-C2"); ' + BIG_PLAN_SRC(97, 98, 19, 25)),
       ['bone_meal:6', 'boots_iron:1', 'diamond:1', 'gold_ingot:3'],
       '大箱行表 plan 按登记坐标掷 T3(双格箱触发半 (97,19,25); T3@0.999 支路)');
-  assert.deepStrictEqual(w.run(PLAN_SRC(10, 25, 10, 72)), SIG_LEGACY_SMALL,
+  assert.deepStrictEqual(w.run(PLAN_SRC(10, 25, 10)), SIG_LEGACY_SMALL,
       '未登记 72 回落 ADV_DEN_LOOT_SMALL(副本/体验馆零变化)');
-  assert.deepStrictEqual(w.run(BIG_PLAN_SRC(10, 25, 10)), SIG_LEGACY_BIG,
+  assert.deepStrictEqual(w.run(BIG_PLAN_SRC(10, 11, 25, 10)), SIG_LEGACY_BIG,
       '未登记 71 回落 ADV_DEN_LOOT(旧表逐值: diamond rare p=1 恒得)');
 });
 
