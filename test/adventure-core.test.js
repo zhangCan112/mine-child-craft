@@ -108,8 +108,11 @@ test('核心地形: advBuildWorld 全图确定性(两次生成逐字节一致) +
 });
 
 test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳与单测的共同权威)', () => {
-  assert.strictEqual(Core.ADV_NESTS.length, 4, '四巢穴(三普通巢 + 黑巢主巢, den-nest §2)');
+  /* T-FOR-12 乙类适配(2026-12-01): 4→7(尾部追加三矿场守卫行, 下标 0..3 稳定);
+     custom 行自理腔体(坐标按 480 书写, 小档 E-8 门自理, 无丘不占地面 margin) */
+  assert.strictEqual(Core.ADV_NESTS.length, 7, '七巢行(前四行三普通巢+黑巢主巢+近巢地窖字段, 尾三行矿场守卫)');
   Core.ADV_NESTS.forEach((n, i) => {
+    if (n.custom) return;
     assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢 ' + i + ' 在界内');
     assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢 ' + i + ' 刷怪池');
   });
@@ -141,9 +144,11 @@ test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 
   assert.deepStrictEqual([Core.ADV_CAVE.x1, Core.ADV_CAVE.x2, Core.ADV_CAVE.zStart, Core.ADV_CAVE.zEnd],
       [61, 62, 10, 30], '山洞口北缘 (62,10), 隧道向南深潜到穴室 z30');
   assert.ok(Core.ADV_CAVE.zEnd > Core.ADV_CAVE.zStart, '方向反转: 原隧道向北(zStart72→zEnd52), 现向南');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
-      '四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
+  /* T-FOR-12 乙类适配(2026-12-01): 前四行逐项钉死不变, 尾三行矿场守卫行
+     (锚/kinds/y/near/custom)由 test/adventure-mine-build.test.js D.3 段钉 */
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
+      '前四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
       '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
       '(cave_spider 降 x1 保留, den-nest D7 血统; 授权同步同 test/adventure-den.test.js)');
   assert.ok(Core.ADV_NESTS[3].den === true, '黑巢行带 den 旗标(建场分派 advBuildDenNest)');
@@ -228,7 +233,9 @@ test('T5 高度场: 既有结构压平区归 0 — 小屋/湖盆/两坑口/山�
   for (const p of Core.ADV_PITS) circ(p.cx, p.cz, p.r + 1); /* 两坑口漏斗 */
   const c = Core.ADV_CAVE;
   rect(c.x1 - 3, c.zStart - 6, c.x2 + 3, c.zStart + 4); /* 山洞口小丘+敞廊 */
-  for (const n of Core.ADV_NESTS) circ(n.x, n.z, 3); /* 三巢丘 */
+  /* T-FOR-12 乙类适配(2026-12-01): custom 行无丘(自理腔体在地下), 不进地表
+     压平圈采样; U-04 锚 (74,187) 在 160² 世界外, 高度场采样会越界 */
+  for (const n of Core.ADV_NESTS) if (!n.custom) circ(n.x, n.z, 3); /* 三巢丘 */
   for (const [x, z] of pts) {
     assert.strictEqual(Core.advHeightAt(x, z), 0, '结构足印回落 y24: (' + x + ',' + z + ')');
   }

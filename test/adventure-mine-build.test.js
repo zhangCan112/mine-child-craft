@@ -229,7 +229,19 @@ test('R-11 B_RAIL_OLD=98: 贴地薄块字段(F.3)+tiles 接线 T-U01=80, count 8
   assert.strictEqual(blk.tool, null, 'F.3 tool null');
   assert.strictEqual(blk.drop, undefined, 'F.3 无掉落');
   assert.strictEqual(blk.rail, true, 'F.3 旗标 rail:true(取向不存档从邻块派生)');
-  const atlas = require('../js/texture-atlas.js');
+  /* atlas 依赖 config B_* 全局(裸 require 即 ReferenceError, 红方修测
+     2026-12-01): vm 预载 config+atlas 两件取 layout(mesh 单测 loadMeshCore
+     同款顺序装载; 尾导出守卫形态, TextureAtlas 全局 const) */
+  const atlas = (() => {
+    const vmm = require('node:vm');
+    const ctx = vmm.createContext({console});
+    for (const f of ['js/config.js', 'js/texture-atlas.js']) {
+      vmm.runInContext(require('node:fs').readFileSync(
+          require('node:path').join(ROOT, f), 'utf8'), ctx, {filename: f});
+    }
+    vmm.runInContext('globalThis.__atlas = TextureAtlas;', ctx);
+    return ctx.__atlas;
+  })();
   assert.strictEqual(atlas.layout.tiles[98], 80, 'tiles 接线: B_RAIL_OLD 到 T-U01(80)');
   assert.strictEqual(atlas.count, 81, 'texture-atlas count 由 A1 一次改到 81, 本票不再动');
 });
@@ -267,14 +279,20 @@ test('D.3 巢位行×3: 尾部追加保下标, 行字段=锚y/near/custom/kinds'
   '前四行字段零变化(160² 钉档)');
 });
 
-test('D.3 custom 跳丘: 巢心总数=存量丘+地窖+黑巢(+240² 起两矿场巢心)', () => {
+test('D.3 custom 跳丘: 巢心块总数=黑巢+K-09 地窖(+240² 起两矿场巢心, U-04 行先落不落块)', () => {
+  /* 巢心块(B_SPAWNER)盘点: 三座通用丘走 'mound' 蓝图不落巢心块(首刷归壳层
+     T14 播怪, 建场面只有洞)——建场期巢心块只有黑巢主巢+K-09 地窖两处(红方
+     修测 2026-12-01: 原期望 5/7 错认存量丘带巢心); 本票+东工具房与西掌子面
+     两处矿场巢心(160² E-8 裁), U-04 守卫房行先落、腔体 P1 不落块 */
   const c160 = countId(newW(160), newW(160).cells(), T12_ID.SPAWNER);
-  assert.strictEqual(c160, 5,
-      '160² 巢心=三丘+黑巢+K-09 地窖(三矿场巢心 E-8 裁: 工具房/铁侧全裁)');
+  assert.strictEqual(c160, 2, '160² 巢心=黑巢+K-09 地窖(两矿场巢心 E-8 裁)');
   const w240 = newW(240);
   const c240 = countId(w240, w240.cells(), T12_ID.SPAWNER);
-  assert.strictEqual(c240, 7,
+  assert.strictEqual(c240, 4,
       '240² +U-01 工具房与 U-02 西掌子面两巢心(U-04 腔体 P1 不建, 行先落)');
+  const w480 = newW(480);
+  assert.strictEqual(countId(w480, w480.cells(), T12_ID.SPAWNER), 4,
+      '480² 同 240²(U-04 巢心随腔体 P1 落, 本票不落)');
 });
 
 /* ============ 支架门 ×2(S-U16) ============ */
@@ -292,7 +310,11 @@ test('S-U16 支架门煤: 门扇 64/65 关着+门楣木板+门框柱原木+(283)
     assert.strictEqual(at(c), T12_ID.LOG, '门框柱原木 (281,' + c[1] + ',211)');
   }
   for (const c of d.keepStone) {
-    assert.strictEqual(at(c), T12_ID.STONE, '(283,' + c[1] + ',211) 保持石壁');
+    /* 「保持石壁」语义 = 不掏不加(红方修测 2026-12-01: (283,14,211) 等格
+       可能已是 T11 保底煤/富脉煤的含矿壁——壁面含矿仍合规, 禁的是掏空/
+       门框柱/灯具) */
+    assert.ok([T12_ID.AIR, T12_ID.LOG, T12_ID.LAMP, T12_ID.DOOR, T12_ID.DOOR_TOP]
+        .indexOf(at(c)) < 0, '(283,' + c[1] + ',211) 保持壁面(不掏不柱不灯)');
   }
   assert.strictEqual(at(d.shedLamp), T12_ID.LAMP, '门内侧顶灯 灯块 (282,16,210)');
   const doorBlk = w.run('BLOCKS[64]') || {};
@@ -312,7 +334,10 @@ test('S-U16 支架门铁(240² 起, 160² E-8 裁): 同构五件', () => {
     assert.strictEqual(at(c), T12_ID.LOG, '门框柱原木 (168,' + c[1] + ',208)');
   }
   for (const c of d.keepStone) {
-    assert.strictEqual(at(c), T12_ID.STONE, '(170,' + c[1] + ',208) 保持石壁');
+    /* 同煤侧: (170,·,208) 含矿壁合规((170,14,208) 恰为 B.1 :202 保底铁候选
+       第 7 眼——D.3 门框与候选表自身相邻, 「保持」=不掏不动) */
+    assert.ok([T12_ID.AIR, T12_ID.LOG, T12_ID.LAMP, T12_ID.DOOR, T12_ID.DOOR_TOP]
+        .indexOf(at(c)) < 0, '(170,' + c[1] + ',208) 保持壁面(不掏不柱不灯)');
   }
   assert.strictEqual(at(d.shedLamp), T12_ID.LAMP, '门内侧顶灯 灯块 (169,14,206)');
 });

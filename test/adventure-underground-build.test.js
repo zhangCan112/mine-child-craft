@@ -36,6 +36,17 @@ const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const CascadeCore = require('../js/cascade-core.js');
 const P = require('./helpers/underground-pieces.js');
+const t12 = require('./helpers/t12-spec-tables.js'); /* T-FOR-12 道具段(乙类
+    适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表) */
+/* T12 道具 id 域与桩格判据(同 dress-build 口径, 两文件各持一份本地副本) */
+const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+function t12PropCell(x, y, z, id) {
+  return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
+}
+function t12PropId(id) {
+  return T12_PROP_IDS.indexOf(id) >= 0;
+}
 
 const ROOT = require('node:path').join(__dirname, '..');
 /* 差分基线(合并解后口径): 90dd9b2 = T-FOR-17/18 已并、批 A 掏洞未并的集成
@@ -132,7 +143,8 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
   /* T-FOR-11 批 B 申报足迹(随票展基, 与 test/adventure-underground-dress-build.test.js
      T11_FP 同表语义): 旧基线 = 90dd9b2 骨架(批 A/B 均未实体化), 本测差分现含
      批 A+批 B 全量; 批 B 落矿格(保底矿/富脉/金腔, 新值 ∈ 四矿)不属「掏空」,
-     判据扩为「新空气(掏) ∪ 石头→四矿(落矿)」 */
+     判据扩为「新空气(掏) ∪ 石头→四矿(落矿) ∪ T12 道具段合法落位(乙类适配
+     2026-12-01: 域内道具 id 域)」 */
   const T11_FP = {
     aditCoal: [105, 51, 123, 54], aditIron: [8, 48, 25, 51],
     tnv: [59, 33, 63, 38], gold: [66, 32, 71, 37],
@@ -149,13 +161,14 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
     });
     const i = (y * nw.D + z) * nw.W + x;
     const oreFill = ORE_IDS_11.indexOf(b[i]) >= 0 && (a[i] === 3 || ORE_IDS_11.indexOf(a[i]) >= 0);
-    if (!in10 && !in11) outside.push(x + ',' + y + ',' + z);
-    if (b[i] !== 0 && !oreFill) notAir.push('新非空气:' + x + ',' + y + ',' + z);
+    const in12 = y >= 2 && y <= 24 && t12.inT12Fp(cx, cz) && t12PropId(b[i]);
+    if (!in10 && !in11 && !in12) outside.push(x + ',' + y + ',' + z);
+    if (b[i] !== 0 && !oreFill && !in12) notAir.push('新非空气:' + x + ',' + y + ',' + z);
     /* 旧值只要求「固体」: 本入口在 advScatterOres 之前掏(建场序①), 全量
        世界里旧基座这些格可能已被散布矿镶成矿块——先掏后散矿 = 矿在本票
        世界消失(旧=矿, 新=空气), 与石头→空气同票申报; 批 B 落矿格(旧=石头,
        新=矿)由 oreFill 分支放行 */
-    if (a[i] === 0 && !oreFill) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
+    if (a[i] === 0 && !oreFill && !in12) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(outside, [],
       '新旧差异格 ⊆ 申报足迹(批 A 15 件 ∪ T-FOR-11 批 B 六域): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
@@ -190,10 +203,12 @@ test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生
     const i = (y * nw.D + z) * nw.W + x;
     const oreFill = ORE_IDS_11.indexOf(b480[i]) >= 0 &&
         (a480[i] === 3 || ORE_IDS_11.indexOf(a480[i]) >= 0);
-    if (!in10 && !in11 && !oreFill) outside.push(x + ',' + y + ',' + z);
+    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异 = T12_FP 十二域世界像内道具落位 */
+    const in12 = y >= 2 && y <= 24 && t12.inT12Fp(x - o.x, z - o.z) && t12PropId(b480[i]);
+    if (!in10 && !in11 && !oreFill && !in12) outside.push(x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ 申报足迹(批 A ∪ T-FOR-11 批 B ∪ 落矿格): 足迹外=' + outside.slice(0, 8).join(' '));
+      '480² 差异格 ⊆ 申报足迹(批 A ∪ T-FOR-11 批 B ∪ 落矿格 ∪ T12 道具段): 足迹外=' + outside.slice(0, 8).join(' '));
 });
 
 /* ============ 建场② 哨兵 + 建场③ 耗时 + FR-U-BUILD-TIME-U ============ */
@@ -266,17 +281,20 @@ test('E-8 160²: 生成 8 件 cell-exact(轴对齐面) + 裁剪 7 件自报格�
   const missing = [];
   for (const [x, y, z, id] of P.advU10AirCells()) {
     if (SKIP_160.indexOf(id) >= 0) continue; /* 裁剪件不进 160² 生成面(E-8) */
-    if (g(x, y, z) !== 0) missing.push(id + '@' + x + ',' + y + ',' + z);
+    /* 12 道具段后: 生成件空气格=空气或道具段合法落位(乙类适配 2026-12-01) */
+    const v = g(x, y, z);
+    if (v !== 0 && !t12PropCell(x, y, z, v)) missing.push(id + '@' + x + ',' + y + ',' + z);
   }
   for (const r of P.advU10E4Air()) {
     for (let z = r.z1; z <= r.z2; z++) {
       for (let y = r.y0; y <= r.y1; y++) {
-        if (g(r.x1, y, z) !== 0) missing.push('E4@' + r.x1 + ',' + y + ',' + z);
+        const v = g(r.x1, y, z);
+        if (v !== 0 && !t12PropCell(r.x1, y, z, v)) missing.push('E4@' + r.x1 + ',' + y + ',' + z);
       }
     }
   }
   assert.ok(missing.length === 0,
-      'E-8 160² 生成件 cell-exact(8 件全表): ' + missing.slice(0, 10).join(' '));
+      'E-8 160² 生成件 cell-exact(8 件全表, 12 起含道具段合法落位): ' + missing.slice(0, 10).join(' '));
   /* 裁剪 7 件: 各自代表格保持实心(西厅 TN-I = E-8 原例) */
   const leaked = [];
   const sampleOf = {
@@ -304,10 +322,13 @@ test('E-8 240²: 全 15 件生成(西厅/铁灯房/E1/E2 在空地=比 I.3 示�
   ];
   const missing = [];
   for (const [id, cx, cy, cz] of sample) {
-    if (g(cx + o.x, cy, cz + o.z) !== 0) missing.push(id + '@内容' + cx + ',' + cy + ',' + cz);
+    /* 12 道具段后: 抽样格=空气或道具段合法落位(乙类适配 2026-12-01;
+       lampCoal 样点 (122,13,55)=灯房灯块 / carTN 系样点=轨道中线) */
+    const v = g(cx + o.x, cy, cz + o.z);
+    if (v !== 0 && !t12PropCell(cx, cy, cz, v)) missing.push(id + '@内容' + cx + ',' + cy + ',' + cz);
   }
   assert.ok(missing.length === 0,
-      'E-8 240² 生成面(含 160² 裁的 7 件): ' + missing.join(' '));
+      'E-8 240² 生成面(含 160² 裁的 7 件, 12 起含道具段合法落位): ' + missing.join(' '));
 });
 
 test('E-8 全局判据: 任何 U 空气格不在带足迹列之下(160²/240²/480²; 屏障列 ⊆ 带足迹)', () => {
@@ -482,17 +503,20 @@ test('480² 抽样 cell-exact: E4 表/灯房/车场/J2 随 o=160 平移逐格落
   const bad = [];
   for (const [cx, cy, cz] of [[100, 10, 52], [100, 12, 52], [107, 13, 52],
     [122, 13, 55], [116, 13, 47], [80, 13, 52], [58, 3, 35], [9, 12, 52]]) {
-    if (g(cx + o.x, cy, cz + o.z) !== 0) bad.push(cx + ',' + cy + ',' + cz);
+    /* 12 道具段后: 抽样格=空气或道具段合法落位(乙类适配 2026-12-01) */
+    const v = g(cx + o.x, cy, cz + o.z);
+    if (v !== 0 && !t12PropCell(cx, cy, cz, v)) bad.push(cx + ',' + cy + ',' + cz);
   }
   assert.ok(bad.length === 0,
-      '480² 抽样(E4 坑底段/灯房coal/车场/J2/E1西门/灯房iron): ' + bad.join(' '));
+      '480² 抽样(E4 坑底段/灯房coal/车场/J2/E1西门/灯房iron, 12 起含道具段合法落位): ' + bad.join(' '));
   const solid = [];
   for (const [cx, cy, cz] of [[122, 13, 51], [9, 12, 48]]) {
-    if (g(cx + o.x, cy, cz + o.z) !== 0) solid.push(cx + ',' + cy + ',' + cz);
+    /* 门洞 12 起装门扇(64/65, S-U16): 掏空气或门扇均合规(乙类适配) */
+    const v = g(cx + o.x, cy, cz + o.z);
+    if (v !== 0 && v !== 64 && v !== 65) solid.push(cx + ',' + cy + ',' + cz + ' v=' + v);
   }
   assert.ok(solid.length === 0,
-      '支架门口翻面(T-FOR-11 批 B 掏门洞, keep 未掏钉语义由 carve-only 单测与 ' +
-      'dress-build 专题 keep 测承继): ' + solid.join(' '));
+      '支架门口翻面(T-FOR-11 批 B 掏门洞; 12 起门扇合法落位): ' + solid.join(' '));
 });
 
 test('480² 走通抽样: TN-C 经 E4 到 J2 与北环巷环路(真世界差分列 BFS)', () => {

@@ -45,6 +45,18 @@ const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 路网面豁免
     旧世界其余文件含 paths-core 实体, 路网面入差分, fbadc47 同款单源) */
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(同上,
     旧世界其余文件含 k-core 家区件, fbadc47 单源) */
+const t12 = require('./helpers/t12-spec-tables.js'); /* T-FOR-12 道具段(乙类
+    适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表) */
+/* T12 道具 id 域(T-FOR-12 乙类适配): 差分判据「固体→空气/矿石」扩
+   「→道具段合法落位」(域内 y[2,24]); 单源 = t12-spec-tables.js */
+const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+function t12PropCell(x, y, z, id) {
+  return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
+}
+function t12PropId(id) {
+  return T12_PROP_IDS.indexOf(id) >= 0;
+}
 /* 差分基线: 2ba9b01 = 集成 tip(T-FOR-10-R3 金腔层位修复已并; 09 骨架+10 掏洞+
    17/18/05/08 全部成果; 批 B 未实体化、p 未回填)——旧世界 = 该态覆盖本票动的
    两 js 文件, 差异格恰为本票(R3 的金腔层位格已在基线内, 不入本票差分)。
@@ -131,7 +143,19 @@ function oreCounts(buf) {
   for (let i = 0; i < buf.length; i++) if (c[buf[i]] !== undefined) c[buf[i]]++;
   return c;
 }
-/* 可见矿: 矿石格且六邻至少一格空气(壁面可见口径, U稿 B.1 标准平硐件 2) */
+/* 可见矿: 矿石格且六邻至少一格「通视」(壁面可见口径, U稿 B.1 标准平硐件 2)。
+   红方修测(2026-12-01, T-FOR-12 乙类): 邻格为非遮挡件(thin 贴地薄块/
+   solid:false/pane——12 起硐道轨道/火把等)不遮挡眼高壁矿的可见面, 仍算
+   可见; 遮挡判据走 BLOCKS 字段缓存, 探针保真度修正不改判据阈值 */
+const T12_OCCLUDES = new Map();
+function occludesAt(w, id) {
+  if (id === 0) return false;
+  if (T12_OCCLUDES.has(id)) return T12_OCCLUDES.get(id);
+  const b = w.run('BLOCKS[' + id + ']') || {};
+  const v = !(b.thin != null || b.solid === false || b.pane === true);
+  T12_OCCLUDES.set(id, v);
+  return v;
+}
 function visibleCount(w, g, id, fp, yLo, yHi) {
   const o = w.run('ADV_O');
   let n = 0;
@@ -142,7 +166,8 @@ function visibleCount(w, g, id, fp, yLo, yHi) {
         const z = cz + o.z;
         if (g(x, y, z) !== id) continue;
         const air = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) =>
-          g(x + dx, y, z + dz) === 0) || g(x, y + 1, z) === 0 || g(x, y - 1, z) === 0;
+          !occludesAt(w, g(x + dx, y, z + dz))) ||
+          !occludesAt(w, g(x, y + 1, z)) || !occludesAt(w, g(x, y - 1, z));
         if (air) n++;
       }
     }
@@ -173,12 +198,17 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
   const outside = [];
   const offDomain = [];
   for (const [x, y, z, va, vb] of diff) {
-    const inFp = inT11Fp(x, z) !== null;
+    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域内道具落位
+       (160² 钉档 o=0, 世界=内容书写值) */
+    const inT12 = y >= 2 && y <= 24 && t12.inT12Fp(x, z) && t12PropId(vb);
+    const inFp = inT11Fp(x, z) !== null || inT12;
     const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z);
     if (!inFp && !inOreDomain(va, vb) && !inOther) outside.push(x + ',' + y + ',' + z);
     /* 足迹内差异(掏段 stone→air 等)随票申报; 足迹外只许矿石域封闭转移(裁决修测 A:
        原收集漏足迹过滤, 掏段格必入榜与消息自相矛盾) */
-    if (!inFp && !inOreDomain(va, vb) && !inOther) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
+    if (!inFp && !inOreDomain(va, vb) && !inOther) {
+      offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
+    }
   }
   assert.deepStrictEqual(outside, [],
       '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
@@ -215,7 +245,9 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
   const rects13 = t13.footprintRects(o);
   const outside = [];
   for (const [x, y, z, va, vb] of diff) {
-    if (!inT11Fp(x - o.x, z - o.z) && !inOreDomain(va, vb) &&
+    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域世界像内道具落位 */
+    const inT12 = y >= 2 && y <= 24 && t12.inT12Fp(x - o.x, z - o.z) && t12PropId(vb);
+    if (!inT11Fp(x - o.x, z - o.z) && !inT12 && !inOreDomain(va, vb) &&
         !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z)) {
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
@@ -296,15 +328,21 @@ test('E-8 160²: 铁硐与 U-02 富脉域落西带足迹不生成(整件门), 24
       '铁硐下坡段 (16,15,49)content 不掏(160² 西带裁)');
   assert.notStrictEqual(g160(9 + o160.x, 12, 48 + o160.z), 0,
       '铁硐支架门洞 (9,12,48) 不掏(160²)');
-  assert.strictEqual(g160(110, 19, 52), 0, '煤硐放行照掏: (110,19,52)content');
+  /* 12 道具段后: 放行照掏格=掏空气或道具段合法落位(乙类适配 2026-12-01) */
+  const v110 = g160(110, 19, 52);
+  assert.ok(v110 === 0 || t12PropCell(110, 19, 52, v110),
+      '煤硐放行照掏: (110,19,52)content=' + v110);
   assert.strictEqual(g160(61, 3, 36), 0, 'TN-V 放行照掏: (61,3,36)content');
   const g240 = snapGrid(newW(240));
   const o240 = newW(240).run('ADV_O');
   assert.deepStrictEqual(o240, {x: 40, z: 40}, '240² o=40');
   for (const [cx, cy, cz, tag] of [[16, 15, 49, '铁硐下坡'], [9, 12, 48, '铁硐门洞'],
     [10, 12, 49, '铁硐下坡西端'], [61, 3, 36, 'TN-V'], [68, 5, 34, '金腔(R3 层位 [5,6])']]) {
-    assert.strictEqual(g240(cx + o240.x, cy, cz + o240.z), 0,
-        tag + ' 240² 生成: (' + cx + ',' + cy + ',' + cz + ')content');
+    /* 铁硐门洞 12 起装门扇(64/65, S-U16): 掏空气或门扇均合规(乙类适配) */
+    const v = g240(cx + o240.x, cy, cz + o240.z);
+    const doorOk = tag === '铁硐门洞' && (v === 64 || v === 65);
+    assert.ok(v === 0 || doorOk || t12PropCell(cx, cy, cz, v),
+        tag + ' 240² 生成: (' + cx + ',' + cy + ',' + cz + ')content v=' + v);
   }
 });
 
@@ -313,12 +351,15 @@ test('E-8 160²: 铁硐与 U-02 富脉域落西带足迹不生成(整件门), 24
 test('keep 翻面: 支架门口×2/TN-V 样点/北口行随档翻空气, 非本票钉恒实心', () => {
   const g160 = snapGrid(newW(160));
   const o0 = newW(160).run('ADV_O'); /* {0,0} */
-  /* 160²: 煤硐门洞+TN-V 两钉翻面; 铁硐门洞被 E-8 裁(240² 翻) */
+  /* 160²: 煤硐门洞+TN-V 两钉翻面; 铁硐门洞被 E-8 裁(240² 翻)——12 道具段
+     实体化后: 门洞内门扇(64/65)与 TN-V 家向石尖格合法落位(乙类适配 2026-12-01) */
   for (const y of [13, 14]) {
-    assert.strictEqual(g160(122 + o0.x, y, 51 + o0.z), 0, '支架门煤翻面 (122,' + y + ',51)');
+    const v = g160(122 + o0.x, y, 51 + o0.z);
+    assert.ok(v === 0 || v === 64 || v === 65, '支架门煤翻面/装门 (122,' + y + ',51) v=' + v);
   }
   for (const y of [3, 4, 5]) {
-    assert.strictEqual(g160(61 + o0.x, y, 34 + o0.z), 0, 'TN-V 样点翻面 (61,' + y + ',34)');
+    const v = g160(61 + o0.x, y, 34 + o0.z);
+    assert.ok(v === 0 || t12PropCell(61, y, 34, v), 'TN-V 样点翻面 (61,' + y + ',34) v=' + v);
   }
   for (let x = 60; x <= 62; x++) {
     for (let y = 2; y <= 4; y++) {
@@ -330,7 +371,8 @@ test('keep 翻面: 支架门口×2/TN-V 样点/北口行随档翻空气, 非本�
   const g240 = snapGrid(newW(240));
   const o4 = newW(240).run('ADV_O');
   for (const y of [12, 13]) {
-    assert.strictEqual(g240(9 + o4.x, y, 48 + o4.z), 0, '支架门铁翻面 240² (9,' + y + ',48)');
+    const v = g240(9 + o4.x, y, 48 + o4.z);
+    assert.ok(v === 0 || v === 64 || v === 65, '支架门铁翻面/装门 240² (9,' + y + ',48) v=' + v);
   }
   /* 非本票 keep: 西南角西径口(P1)/P2 北径预留口(12 封墙)/车场南墙行 */
   for (const [size, g, o] of [[160, g160, o0], [240, g240, o4]]) {

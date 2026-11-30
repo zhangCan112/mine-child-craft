@@ -1619,7 +1619,10 @@ function railTopQuads(m, r) {
   const U = r.solid.uvs;
   for (let i = 0; i < N.length; i += 3) {
     if (N[i] === 0 && N[i + 1] === 1 && N[i + 2] === 0) {
-      const q = i / 3;
+      /* 法线按顶点步进(3 浮点/顶点): quad 索引 = floor(顶点序/4) =
+         floor(i/12)(红方修测 2026-12-01: 原 i/3 是顶点游标, 当 quad 索引
+         读串行 quad; 单轨场景永红, 双轨场景数值巧合假绿) */
+      const q = Math.floor(i / 12);
       const ys = [0, 1, 2, 3].map((v) => P[q * 12 + v * 3 + 1]);
       out.push({ys, uv: [U[q * 8], U[q * 8 + 1], U[q * 8 + 2], U[q * 8 + 3],
         U[q * 8 + 4], U[q * 8 + 5], U[q * 8 + 6], U[q * 8 + 7]]});
