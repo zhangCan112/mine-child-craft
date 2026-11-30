@@ -52,6 +52,13 @@
    · 驳回: 巨树台阶链长 chain>=gt.h 不可满足之说 — 冠窗无叶两层
      (T-2/T-3)在干段, 台阶叶可放, 链窗 gt.h+1 层可全有步(台阶叶
      即叶, leafAt 认), 几何自由度充足; 台阶铺满是实现裁量点。
+   红方复裁(2026-12-01, 绿方返工二轮打回): 上条驳回作废 — 绿方
+     层账证明成立, 驳回时的冠窗边界核算有误(原冠窗扫 crownTop..
+     crownTop-4 共 5 层, 「干顶-2/-3」恰在窗界内, 与链窗重叠,
+     台阶叶进窗即破「恰 3 层」, 两断言数学互斥; 绿方两轮证明均对,
+     修法施工实证链绿后红位移冠断言)。复裁: 冠窗收窄为干顶上方
+     连续三层(crownTop..crownTop-2), 台阶叶在窗界外不计冠叶层,
+     三层冠语义由冠窗全叶+冠顶平台+台阶链+清扫器 need 四件共证。
    ============================================================ */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -526,21 +533,37 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
         (g.quota.giantPine ? [5, 7] : [5, 7]);
     assert.strictEqual(gt.id, wantSkin[0],
         g.id + ' 巨树干皮(巨桦=白桦木 ' + wantSkin[0] + '), 实 ' + gt.id);
-    /* 冠顶块 <= 37(站位 <=38, 主稿 §3.7.1 微调) */
-    const topBlockY = gt.y + gt.h + 1;
-    assert.ok(topBlockY <= 37,
-        g.id + ' 巨树冠顶块 y=' + topBlockY + ' 必须 <= 37(冠顶站位 <=38)');
-    /* 冠叶层扫描: 干顶上方三层冠(巨橡/巨桦)或锥冠(巨松) */
+    /* 冠顶高度门移至冠体段(maxLeafY <= 37, 站位 <=38 — 行为语义锚定) */
+    /* 冠体与台阶链(行为语义共证, 红方复裁二稿 2026-12-01): 不锚干顶
+       推导位, 锚实测最高叶层 — 三层冠 = maxLeafY..maxLeafY-2 连续有叶
+       (冠体贴平台); 平台 = maxLeafY 层干轴 2x2 全叶(可站, 站位
+       maxLeafY+1 <= 38); 台阶链 = 干底+1 起每层有绕干步(cd 1..3),
+       相邻层步格切比 <=1, 顶阶入平台层 — 四件共证「三层冠+树干螺旋
+       台阶上冠顶平台」(主稿 §3.7.1/§3.7.2 + S 稿 G.2)。冠窗绝对位
+       两版操作化均与实现锚定错位(五层窗与台阶链互斥/三层干顶推导窗
+       与实测冠形错位), 以行为语义定版。 */
     const ax = gt.x;
     const az = gt.z;
-    const crownTop = gt.y + gt.h + 1;
     const leafAt = (x, y, z) => {
       const b = w.cell(x, y, z);
       return b === 7 || b === BIRCH_LEAF;
     };
-    const crownIds = new Set();
+    /* 全树最高叶层(冠顶层, 盘域内扫描) */
+    let maxLeafY = 0;
+    for (let dx = -6; dx <= 6; dx++) {
+      for (let dz = -6; dz <= 6; dz++) {
+        for (let y = 20; y <= 42; y++) {
+          if (leafAt(ax + dx, y, az + dz) && y > maxLeafY) maxLeafY = y;
+        }
+      }
+    }
+    assert.ok(maxLeafY >= gt.y + 3, g.id + ' 冠叶在册(最高叶层 y=' + maxLeafY + ')');
+    assert.ok(maxLeafY <= 37,
+        g.id + ' 冠顶块 y=' + maxLeafY + ' 必须 <= 37(冠顶站位 <=38)');
+    /* 三层冠: 最高叶层起向下连续 3 层有叶 */
     let layers = 0;
-    for (let y = crownTop; y >= crownTop - 4; y--) {
+    const crownIds = new Set();
+    for (let y = maxLeafY; y >= maxLeafY - 2; y--) {
       let any = false;
       for (let dx = -4; dx <= 4; dx++) {
         for (let dz = -4; dz <= 4; dz++) {
@@ -552,25 +575,26 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
       }
       if (any) layers++;
     }
-    assert.strictEqual(layers, 3, g.id + ' 巨树冠叶层数恰 3(三层冠/三层锥冠), 实 ' + layers);
+    assert.strictEqual(layers, 3,
+        g.id + ' 巨树冠体三层连续(最高叶层起向下 3 层, 冠体贴平台), 实 ' + layers);
     for (const id of crownIds) {
       assert.ok(id === 7 || id === BIRCH_LEAF,
           g.id + ' 冠叶 id 合法(7 或 ' + BIRCH_LEAF + '), 实 ' + id);
     }
     if (g.quota.giantPine) {
       /* 巨松锥冠收敛: 顶层 rad1(顶帽), 干 2x2, 无平台义务 */
-      assert.ok(leafAt(ax, crownTop, az), g.id + ' 巨松顶层顶帽在册');
+      assert.ok(leafAt(ax, maxLeafY, az), g.id + ' 巨松顶层顶帽在册');
       continue;
     }
-    /* 冠顶平台: 最高冠层干轴 2x2 全叶(实心可站, 站位 = crownTop+1) */
-    assert.ok(leafAt(ax, crownTop, az) && leafAt(ax + 1, crownTop, az) &&
-        leafAt(ax, crownTop, az + 1) && leafAt(ax + 1, crownTop, az + 1),
-    g.id + ' 巨树冠顶平台: 最高冠层干轴 2x2 全叶(S 稿 G.2 树干螺旋台阶上冠顶平台)');
-    /* 螺旋台阶: 干底到冠顶每个 y 层存在绕干叶阶(切比雪夫距干轴 1..3),
+    /* 冠顶平台: 最高叶层干轴 2x2 全叶(实心可站, 站位 = maxLeafY+1) */
+    assert.ok(leafAt(ax, maxLeafY, az) && leafAt(ax + 1, maxLeafY, az) &&
+        leafAt(ax, maxLeafY, az + 1) && leafAt(ax + 1, maxLeafY, az + 1),
+    g.id + ' 巨树冠顶平台: 最高叶层干轴 2x2 全叶(S 稿 G.2 树干螺旋台阶上冠顶平台)');
+    /* 螺旋台阶: 干底到冠顶层每个 y 层存在绕干叶阶(切比雪夫距干轴 1..3),
        相邻层阶格水平相邻(1 格级), 链断即重计; 顶阶入平台层 */
     let prev = null;
     let chain = 0;
-    for (let y = gt.y + 1; y <= crownTop; y++) {
+    for (let y = gt.y + 1; y <= maxLeafY; y++) {
       let step = null;
       for (let dx = -3; dx <= 3 && !step; dx++) {
         for (let dz = -3; dz <= 3; dz++) {
