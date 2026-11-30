@@ -269,7 +269,7 @@ function mkArrows(cfg) {
 function killBurst(m, count, cfg) {
   const o = cfg || {};
   Fx.debrisBurst(m.pos.x, m.pos.y + 0.8, m.pos.z, 6,
-      {color: Mobs.debrisColor(m.type), life: 0.6});
+      {color: Mobs.debrisColor(m.look || m.type), life: 0.6}); // 造型变体: 碎块色按变体档案 debris(T-FOR-07), 无 look 回落 m.type 零变化
   showToast('👾 ' + (o.verb || '消灭') + ' ' + count);
   if (o.after) o.after();
 }

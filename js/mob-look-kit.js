@@ -12,16 +12,26 @@
    画布两态: tex{size} 方形(存量)与 tex{w,h} 非方形 — T-NPC-01;
    密度乘子: tex.dens 缺省 1, >1 时 UV 区随乘子放大而几何/枢轴不动 —
    SK-2 路 A, spec §3.2, T-W10)
+   → 变体派生(T-FOR-07): 变体档案声明 {from: 基座键, ...补丁} — 惰性解析
+   (首次消费 rig/textureBuffer/regions/facePixels/debrisOf 才求值,
+   声明期零依赖不破: 变体可先于基座入册); 未声明字段逐项继承基座
+   (scale/armStyle/weaponArm/debris/base/bones 与 tex 尺寸/dens 按字段
+   合并), 已声明字段生效; tex.patch(g, R) 在基座缓冲的独立副本上落墨
+   (g 画笔 API 与 mkSheet 同形, R=变体键的 regions), 基座缓存零污染;
+   缺基座消费即抛(中文报错点名变体与基座两键); 变体不是新怪种,
+   缓存键仍按变体键(rigCache/bufCache/matCache, 变体自带材质批次)。
    → 头像裁切(head 正面 16×16, 替代手绘 face) → 碎块色查询。
    UV 铺展约定(kit 自有口径, 非 MC 换皮兼容; 面均按「自立方体外部看」定向):
      front=[u+d,v+d,w,h](官方北面=脸) · back=[u+2d+w,v+d,w,h]
      left=[u,v+d,d,h] · right=[u+d+w,v+d,d,h] · top=[u+d,v,w,d] · bottom=[u+d+w,v,w,d]
-   interface: declare / has / keys / rig / puppet / regions /
+   interface: declare / has / keys / defOf(原始声明·含 from) / rig / puppet / regions /
      textureBuffer / facePixels / debrisOf / PX
-   依赖: 声明期零依赖(look 文件加载序任意, 需先于消费方 mobs/avatar);
+   依赖: 声明期零依赖(look 文件加载序任意, 需先于消费方 mobs/avatar;
+     变体 from 同口径 — 消费期才解析基座);
      THREE/document 全惰性(几何/材质/傀儡期) — 引导桩与 Node 测试可安全加载
-   可测性声明: 声明/基座/换算/UV/贴图缓冲/裁切全纯逻辑, 有单测
-     (test/mob-look.test.js); 几何与傀儡的 THREE 段经 boot 冒烟覆盖
+   可测性声明: 声明/基座/换算/UV/贴图缓冲/裁切/变体派生全纯逻辑, 有单测
+     (test/mob-look.test.js · test/mob-variant.test.js);
+     几何与傀儡的 THREE 段经 boot 冒烟覆盖
    ============================================================ */
 const MobLookKit = (() => {
   const PX = 1 / 16; // 1 模型像素 = 1/16 格(官方口径)
@@ -36,6 +46,41 @@ const MobLookKit = (() => {
   }
   function keys() {
     return Object.keys(looks);
+  }
+
+  /* ---------- 变体解析(T-FOR-07): 惰性派生, 首次消费才求值 ----------
+     defOf 露原始声明(from 是「基于谁」的唯一权威); resolve 返回合并后
+     档案(未声明字段逐项落基座, 已声明字段生效; tex 按字段合并 — 尺寸/
+     dens 继承, patch 追加)。解析结果按变体键缓存; 缺基座消费即抛中文错
+     (点名两键); from 链成环同抛(基座不得引用自身或后代)。 */
+  const resolved = {};
+  const resolving = {};
+  function defOf(type) {
+    return looks[type];
+  }
+  function resolve(type) {
+    const def = looks[type];
+    if (!def || !def.from) return def; /* 非变体(含未声明键)原样返回 */
+    if (resolved[type]) return resolved[type];
+    if (resolving[type]) {
+      throw new Error('[MobLookKit] 造型变体「' + type + '」的 from 链成环(基座不得引用自身或后代)');
+    }
+    const from = def.from;
+    if (!looks[from]) {
+      throw new Error('[MobLookKit] 造型变体「' + type + '」的基座档案「' +
+        from + '」未声明(变体声明期零依赖: 变体可先于基座入册, 首次消费时基座必须已在册)');
+    }
+    resolving[type] = true;
+    let base;
+    try {
+      base = resolve(from);
+    } finally {
+      delete resolving[type];
+    }
+    const merged = Object.assign({}, base, def);
+    if (def.tex) merged.tex = Object.assign({}, base.tex, def.tex);
+    resolved[type] = merged;
+    return merged;
   }
 
   /* ---------- 种子化伪随机(mulberry32, texture-atlas 同款) ---------- */
@@ -62,9 +107,11 @@ const MobLookKit = (() => {
      单部件六面组(如 R.head)。
      rect = [u, v, w, h](贴图像素矩形, 一般取自 regions()); c = [r,g,b] 0..255; mkSheet 按 (w,h) 两态画布(方形存量逐字节不变) */
   const FACES = ['front', 'back', 'left', 'right', 'top', 'bottom'];
-  /* mkSheet 画布两态: 方形 h=w 存量不变, 非方形按 (w,h) */
-  function mkSheet(w, h, seed) {
-    const buf = new Uint8ClampedArray(w * h * 4);
+  /* mkSheet 画布两态: 方形 h=w 存量不变, 非方形按 (w,h);
+     第 4 参 into(可缺省)= 既有缓冲上落墨(变体补丁画基座副本, T-FOR-07),
+     缺省自分配零变化 */
+  function mkSheet(w, h, seed, into) {
+    const buf = into || new Uint8ClampedArray(w * h * 4);
     const rng = mulberry32(seed);
     const put = (x, y, c) => {
       x |= 0; y |= 0;
@@ -245,7 +292,7 @@ const MobLookKit = (() => {
 
   /* ---------- 骨架组装: 基座 + 追加骨(无 base = 全部骨自声明, 苦力怕/蜘蛛式) ---------- */
   function bonesOf(type) {
-    const look = looks[type];
+    const look = resolve(type); /* 变体在此解析(继承基座骨架, T-FOR-07) */
     const base = (look.base && BASES[look.base[0]]) ?
         BASES[look.base[0]](look.base[1] || {}) : {};
     if (look.bones) {
@@ -263,7 +310,7 @@ const MobLookKit = (() => {
      槽位形状与 mobs.js 旧 MOB_RIG 同构(joint/axis/boxes) — render/gait/hasSlot 零改动;
      slot.cubes 附 px 原始数据(几何/贴图用)。z 镜像时 rx 取负(手性翻转)。 */
   function toSlots(type, mirror) {
-    const look = looks[type];
+    const look = resolve(type); /* 变体在此解析(scale 覆写生效, 骨架继承基座) */
     const bones = bonesOf(type);
     const s = (look.scale || 1) * PX;
     const slots = {};
@@ -310,7 +357,8 @@ const MobLookKit = (() => {
      零波及; asSeen 半纹素内缩公式不变(矩形放大后按纹素自动成立)。
      其余 look(dens 缺省 1)逐字节零漂移。 */
   function densOf(type) {
-    const t = looks[type] && looks[type].tex;
+    const look = resolve(type); /* 变体 dens 解析走基座(未声明即继承, T-FOR-07) */
+    const t = look && look.tex;
     return (t && t.dens) || 1;
   }
 
@@ -347,7 +395,19 @@ const MobLookKit = (() => {
   const bufCache = {};
   function textureBuffer(type) {
     if (bufCache[type]) return bufCache[type];
-    const look = looks[type];
+    const look = resolve(type); /* 变体在此解析(缺基座即抛, T-FOR-07) */
+    if (look.from) {
+      /* 变体贴图: 基座缓冲的独立副本上落墨(基座缓存零污染);
+         画布尺寸随基座副本, 补丁画笔 g 与 mkSheet 同形(R=变体键 regions);
+         缓存键=变体键, 同键复用同对象 */
+      const base = textureBuffer(look.from);
+      const buf = new Uint8ClampedArray(base.buf);
+      if (look.tex && look.tex.patch) {
+        look.tex.patch(mkSheet(base.w, base.h, seedOf(type), buf), regions(type));
+      }
+      bufCache[type] = {w: base.w, h: base.h, buf};
+      return bufCache[type];
+    }
     const t = look.tex || {};
     const w = t.w || t.size || 64;
     const h = t.h || t.size || 64;
@@ -454,7 +514,8 @@ const MobLookKit = (() => {
   function rig(type) {
     if (!looks[type]) return null;
     if (rigCache[type]) return rigCache[type];
-    const look = looks[type];
+    const look = resolve(type); /* 变体在此解析(缺基座即抛, T-FOR-07);
+      armStyle/weaponArm 未声明即继承基座; rig.look 保持变体键(批次/材质按变体分) */
     rigCache[type] = {
       slots: toSlots(type, true),
       armStyle: look.armStyle,
@@ -466,14 +527,14 @@ const MobLookKit = (() => {
   }
   /* 怪物路径逐槽几何(+Z 镜像, 尺寸含 inflate); 外部签名不动(js/mobs.js:69 消费) */
   function slotGeoOf(type, slot) {
-    const look = looks[type];
+    const look = resolve(type); /* 变体 UV 归一化按解析后档案(尺寸/dens 继承基座) */
     const dims = texDims(look);
     return slotGeo(slot, dims[0], dims[1], true, look.scale, densOf(type));
   }
 
   /* ---------- puppet: avatar.js 消费(−Z 原生; 逐骨 Group+Mesh, 手持物挂臂骨) ---------- */
   function puppet(type) {
-    const look = looks[type];
+    const look = resolve(type); /* 变体傀儡同口径(继承/覆写已解析) */
     const s = (look.scale || 1) * PX;
     const slots = toSlots(type, false);
     const mat = material(type);
@@ -511,12 +572,14 @@ const MobLookKit = (() => {
     return out;
   }
 
-  /* ---------- 碎块色(可选声明; 缺省由 mobs.js debrisColor 灰兜底) ---------- */
+  /* ---------- 碎块色(可选声明; 缺省由 mobs.js debrisColor 灰兜底) ----------
+     变体在此解析: 未声明 debris 即继承基座(消费面即解析口, T-FOR-07) */
   function debrisOf(type) {
-    return (looks[type] && looks[type].debris) || null;
+    const def = resolve(type);
+    return (def && def.debris) || null;
   }
 
-  return {PX, declare, has, keys, rig, slotGeoOf, puppet, regions, textureBuffer,
+  return {PX, declare, has, keys, defOf, rig, slotGeoOf, puppet, regions, textureBuffer,
     facePixels, debrisOf};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MobLookKit;

@@ -5,7 +5,10 @@
    全游戏唯一的怪物实体模块(竞技场与坦克演习场共用):
    · 建模: 造型档案唯一权威(MobLookKit, js/mob-look/<type>.js 一怪一文件 —
      官方像素骨架+自绘贴图, docs/mob-look-design.md; 票③已拆内联 MOB_RIG
-     旧轨) → (类型×关节槽) InstancedMesh 合批渲染(每型一份贴图材质)
+     旧轨) → (类型×关节槽) InstancedMesh 合批渲染(每型一份贴图材质);
+     造型变体(T-FOR-07): spawn opts.look 落实体字段 m.look(引擎只读消费
+     — render/gait 骨架与碎块色读 m.look||m.type, 变体自带批次与材质),
+     变体不是新怪种(m.type/cfg/数值/掉落/AI 全走 type)
    · 数值: mob-registry.js 的 MOB_TYPES(血量/速度/身高/碰撞半径/旗标)
    · 本能: 血量/受击(闪白·踉跄·击退)/死亡(倒地沉没; 存活→死亡瞬间逐
      onDeath 回调报事件, 引擎不解释死因不做掉落)/游荡(wander 可关)
@@ -107,7 +110,7 @@ const Mobs = (() => {
         if (m.tierNode) m.tierNode.visible = false; // 挂件随尸体一起隐去
         continue;
       }
-      const rig = rigOf(m.type);
+      const rig = rigOf(m.look || m.type); // 造型变体: 变体自带每槽批次与材质(键不同即分批, 现有怪零影响)
       const s = m.drawScale;
       const sink = (m.dead && m.deadT > DEAD_FADE_T) ?
         Math.min(1, (m.deadT-DEAD_FADE_T)/DEAD_SINK_DUR)*DEAD_SINK_DEPTH : 0; // 原"透明淡出"的实例化等价: 下沉入地
@@ -198,6 +201,7 @@ const Mobs = (() => {
     const y0 = cfg.fly ? (opts.flyY !== undefined ? opts.flyY : gy + 6) : gy; // 巡航高度(游荡飞行被震落后回这里)
     const m = {
       id: mobId++, type, cfg,
+      look: opts.look || null, // 造型变体键(T-FOR-07): 引擎只读消费(render/gait/碎块色读 m.look||m.type), 变体不是新怪种
       labelCfg: opts.label || null,
       pose: {legL: 0, legR: 0, armL: 0, armR: 0, head: 0, wingL: 0, wingR: 0}, // 关节角(弧度), render 组实例矩阵
       drawScale: 1, deadTilt: 0, // 体型(挂件缩放/引信膨胀) 与 倒地角
@@ -379,7 +383,7 @@ const Mobs = (() => {
     m.walkPhase += sp*dt*3.4;
     const sw = Math.sin(m.walkPhase)*0.5*Math.min(1, sp/2.2);
     const J = m.pose;
-    const rig = rigOf(m.type);
+    const rig = rigOf(m.look || m.type); // 造型变体: armStyle/weaponArm 等按变体档案(继承基座, T-FOR-07)
     if (rig.slots.legL1) { // 蜘蛛式: 八腿一腿一骨, 相位交错(同侧前→后传动, 对侧反相)
       const amp = 0.5*Math.min(1, sp/2.2);
       const PH = [0, 1.6, 3.1, 4.7];
