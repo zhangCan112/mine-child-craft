@@ -382,12 +382,21 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
   assert.ok(diff.length >= 1, '差异非空(K-09 掏腔落地, 重定基线有据)');
+  /* 合并态: T-FOR-17 前庭与本票共存(k-core 两段), 差异判据 = 申报足迹并集
+     (经理合并裁定; T17 前庭矩形与 test/adventure-forecourt-build.test.js F4
+     同表语义) */
+  const FP17 = {x1: 18, x2: 36, z1: 64, z2: 84};
   const outside = diff.filter((c) => {
     const p = c.split(',').map(Number);
-    return !inFootprint(p[0], p[1], p[2]);
+    const x = p[0];
+    const y = p[1];
+    const z = p[2];
+    const in17 = x >= FP17.x1 && x <= FP17.x2 && z >= FP17.z1 && z <= FP17.z2;
+    const in18 = inFootprint(x, y, z);
+    return !in17 && !in18;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹(FOOTPRINT 六矩形): 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形): 足迹外漂移=' + outside.join(' '));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });

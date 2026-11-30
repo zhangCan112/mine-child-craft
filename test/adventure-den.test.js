@@ -220,10 +220,10 @@ test('黑巢丘顶·苦力怕王半身像: 基座/像身/头/正典脸纹/金冠
   }
 });
 
-test('黑巢门口刷怪池: den 行进 ADV_NESTS(巢穴机制照跑) + 池主打洞穴蜘蛛', () => {
+test('黑巢门口刷怪池: den 行进 ADV_NESTS(巢穴机制照跑) + 守卫池 R-10 苦力怕主打', () => {
   assert.strictEqual(DN.den, true, 'den 旗标(advBuildWorld 分派 advBuildDenNest)');
-  assert.deepStrictEqual(DN.kinds, ['cave_spider', 'zombie', 'skeleton'],
-      '黑巢池主打 cave_spider(唯一产地, den-nest D7)');
+  assert.deepStrictEqual(DN.kinds, ['creeper', 'creeper', 'cave_spider'],
+      '守卫池 R-10 地上布点重排(PO 2026-11-29 授权): 苦力怕 x2 主打 + 洞穴蜘蛛 x1 保留(den-nest D7 血统)');
 });
 
 /* ============ 副本 · advDenBuild(§7 苦力怕主题改造) ============ */
@@ -601,9 +601,9 @@ test('低档奖励箱破坏计划: 单格整箱无配对 — 破坏块 id 认主
       '无 drop 字段(TNT 掷普通表掷不到东西, 掉落由破坏计划兜底——71 同款)');
 });
 
-/* ============ 夜袭涌出纯函数(§2.2, 未改动——回归锁) ============ */
+/* ============ 夜袭涌出纯函数(§2.2 节拍未改回归锁; 池面 R-10 换池同步) ============ */
 
-test('夜袭涌出: 夜门(白天归零) · 到拍掷概率 · 配额门 · 池合法(无苦力怕)', () => {
+test('夜袭涌出: 夜门(白天归零) · 到拍掷概率 · 配额门 · 池合法(R-10 换池: 苦力怕入池)', () => {
   const NIGHT = 15000; const DAY = 5000; /* isNight [13000,23000) */
   assert.deepStrictEqual(Dims.advEruptStep(0, 1, DAY, 0, Math.random), {t: 0, spawn: null},
       '白天节拍器归零(涌出只在夜间)');
@@ -612,11 +612,12 @@ test('夜袭涌出: 夜门(白天归零) · 到拍掷概率 · 配额门 · 池�
   assert.deepStrictEqual(Dims.advEruptStep(Dims.ADV_ERUPT.TRY_S, 0, NIGHT, 0, () => 0.99),
       {t: 0, spawn: null}, '到拍掷概率不过(0.99 ≥ P)本拍作废');
   assert.strictEqual(Dims.advEruptStep(Dims.ADV_ERUPT.TRY_S, 0, NIGHT, 0, () => 0).spawn.type,
-      'zombie', '到拍概率过+池首权重取种(浮点起点=zombie)');
+      'creeper', '到拍概率过+池首权重取种(浮点起点=creeper; R-10 换池 苦力怕x2 首段)');
   assert.deepStrictEqual(Dims.advEruptStep(Dims.ADV_ERUPT.TRY_S, 0, NIGHT, Dims.ADV_ERUPT.QUOTA, () => 0),
       {t: 0, spawn: null}, '配额满本拍作废(涌出自持小配额, 不吃光环带名额)');
   const legal = new Set(Dims.ADV_ERUPT.POOL.map((p) => p[0]));
-  assert.ok(!legal.has('creeper'), '池无苦力怕(洞口贴脸爆炸对 6 岁是惊吓不是挑战——副本内才是苦力怕主场)');
+  assert.ok(legal.has('creeper'),
+      '池含苦力怕 x2(R-10 黑巢地上布点重排, PO 2026-11-29 授权; 旧「池无苦力怕」钉随换池同步)');
   for (let i = 0; i < 200; i++) {
     const r = Dims.advEruptStep(Dims.ADV_ERUPT.TRY_S, 0, NIGHT, 0, Math.random);
     if (r.spawn) assert.ok(legal.has(r.spawn.type), '涌出取种不出池: ' + r.spawn.type);

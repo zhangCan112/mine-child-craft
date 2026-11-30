@@ -135,7 +135,7 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
 
 /* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
 
-test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现行, 差异格 ⊆ 申报足迹(K-13-C1 一格 + T-FOR-18 K-09 足迹)且顶角格 51→72', () => {
+test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现网, 差异格 ⊆ 申报足迹并集(顶角格 ∪ 17 前庭 ∪ 18 K-09 六矩形)且顶角格 51→72', () => {
   const oldW = mkSizedWorld({size: 160, files: OLD_FILES, sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160, files: LOOT_FILES});
@@ -144,9 +144,11 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现行, 差异格 
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
-  /* T-FOR-18 起 advBuildK 实体化(K-09 掏腔+件), 差异足迹并入其申报矩形
-     (内容坐标 160² o=0 恒等; 与 test/adventure-k-core.test.js FOOTPRINT
-     同表语义, 测试各自自足) */
+  /* 建场① 随票口径(impl-plan §B.3 ①): 后续建场票实体化后在此并入其申报足迹,
+     足迹并集外漂移恒零。T-FOR-06 = 望塔顶角一格; T-FOR-17 = 黑巢前庭内容矩形
+     x[18,36] x z[64,84] 全 y(K 稿 B.4, test/adventure-forecourt-build.test.js F4);
+     T-FOR-18 = K-09 近巢地窖六矩形(K 稿 D.1, test/adventure-k-core.test.js
+     FOOTPRINT 同表语义; 经理合并裁定=两票内容共存+足迹并集) */
   const FP18 = [
     [44, 45, 56, 61, 20, 27],
     [43, 48, 53, 55, 18, 22],
@@ -158,11 +160,16 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现行, 差异格 
   const outside = diff.filter((c) => {
     if (c === CHEST_AT) return false;
     const p = c.split(',').map(Number);
-    return !FP18.some((r) => p[0] >= r[0] && p[0] <= r[1] && p[2] >= r[2] && p[2] <= r[3] &&
-        p[1] >= r[4] && p[1] <= r[5]);
+    const x = p[0];
+    const y = p[1];
+    const z = p[2];
+    const in17 = x >= 18 && x <= 36 && z >= 64 && z <= 84;
+    const in18 = FP18.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
+        y >= r[4] && y <= r[5]);
+    return !in17 && !in18;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹(K-13-C1 一格 + K-09 六矩形): 足迹外漂移=' +
+      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形}: 足迹外漂移=' +
       outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 51, '旧世界顶角=B_CHEST(基线违例在场)');
