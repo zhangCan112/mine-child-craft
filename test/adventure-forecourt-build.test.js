@@ -28,7 +28,25 @@ const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 const CascadeLib = require('../js/cascade-core.js');
 
 const ROOT = path.join(__dirname, '..');
-const BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(票面基线) */
+const BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(T-FOR-17 票面
+   基线, 本票并入前时点——保差异非空有牙; 经理合并解 2026-12-01: T-FOR-15
+   并入后其路网面经 core 总装漂移进本差分, 以 T15 申报足迹豁免(见
+   inT15Foot), 不前滚基线[前滚=本票差异消失, 测空转失牙]) */
+const T15T = require('./helpers/t15-spec-tables.js');
+/* T-FOR-15 申报足迹豁免(160² 内容坐标; 口径与 test/adventure-paths-build
+   footprintRects 同径: ROADS.box + 件锚包络, y∈[20,42]) */
+function inT15Foot(x, y, z) {
+  if (y < 20 || y > 42) return false;
+  const rects = [];
+  for (const r of T15T.ROADS) rects.push([r.box[0], r.box[1], r.box[2], r.box[3]]);
+  for (const [px, pz] of T15T.FIRES.concat(T15T.LAMPS, T15T.SIGNS)) {
+    rects.push([px - 1, px + 1, pz - 1, pz + 1]);
+  }
+  for (const [px, pz] of T15T.WAYS.concat(T15T.YIELDS)) {
+    rects.push([px - 2, px + 2, pz - 2, pz + 2]);
+  }
+  return rects.some(([x1, x2, z1, z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2);
+}
 
 /* ---------- 方块 id(config.js 在册) ---------- */
 const COBBLE = 4; /* 圆石(翻倒灯柱柱基/横躺) */
@@ -215,7 +233,7 @@ test('T-FOR-17 F3 钉: 树叶件过真清扫器 CascadeCore.cascadeSweep 零移�
 
 /* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
 
-test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 ⊆ 申报足迹并集(T-FOR-17 前庭 ∪ T-FOR-18 K-09)且非空', () => {
+test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 ⊆ 申报足迹并集(T-FOR-17 前庭 ∪ T-FOR-18 K-09 ∪ T-FOR-15 路网面豁免)且非空', () => {
   const oldW = mkSizedWorld({size: 160, files: FILES.slice(), sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160});
@@ -224,9 +242,12 @@ test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 �
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
-  const outside = diff.filter((c) => !inFoot(c));
+  const outside = diff.filter((c) => {
+    if (inFoot(c)) return false;
+    return !inT15Foot(c.x, c.y, c.z);
+  });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集(T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-11 p 回填矿石域): 足迹外漂移=' + fmt(outside));
+      '新旧差异格 ⊆ 申报足迹并集(T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-11 p 回填矿石域 ∪ T-FOR-15 路网面豁免): 足迹外漂移=' + fmt(outside));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   /* 地标对照: 灯柱基与弹坑面在基线世界的旧值 */
   assert.strictEqual(cellOf(oldW, a, 33, 25, 83), 0, '基线世界灯柱基位=空气');

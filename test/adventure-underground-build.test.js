@@ -23,10 +23,13 @@
    git show 基线覆盖 js/adventure-underground-core.js 单文件——本票只动
    该 js 文件, 其余装载面与基线逐字同源); 申报几何表
    test/helpers/underground-pieces.js(内容坐标 = 480 世界系减 160)。
-   快照重定基线: W1-00 SNAP_160.home 已随三票合并重登记(adventure-core.test.js,
-   沿革链 7238a52d 本票单票态 → 43bad3a5 三票合并态实跑); 本测 oldWorld.hash
-   交叉核对 = 5357f953(17+18 合并态, 掏洞未并)。各档新旧世界按档记忆化
-   (每档至多建两次)。 */
+   快照重定基线: W1-00 SNAP_160.home 已随实体化票重登记(adventure-core.test.js,
+   沿革链 7238a52d 本票单票态 → 43bad3a5 三票合并态实跑 → fe8696d8 四票+15
+   合并态); 本测 oldWorld.hash 交叉核对 = 68ebf271(混合态装配方实跑:
+   90dd9b2 的 underground-core 骨架 × 工作树其余文件——T-FOR-15 并入后
+   其余文件含路网实体化, 原值 5357f953=90dd9b2 全量同源态, 15 前有效;
+   本锁守装配方漂移: 装具清单或 git show 覆盖面一变此值必变即红)。
+   各档新旧世界按档记忆化(每档至多建两次)。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const {execSync} = require('node:child_process');
@@ -39,9 +42,11 @@ const ROOT = require('node:path').join(__dirname, '..');
    tip——旧世界 = 该态(缺省清单 + git show 覆盖 js/adventure-underground-core.js
    单文件为 09 骨架), 差异格恰为本票掏洞(17/18 的格已在基线内, 不入本票差分) */
 const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
-/* T-FOR-11 裁决修测 L: 旧世界 = 90dd9b2 underground-core 骨架 + 现网
-   adventure-core——本票 E-9 p 回填(ADV_ORES[].p)必移旧世界哈希, 随票重锚
-   实跑值(5357f953 为 p 回填前值, 沿革留档) */
+/* T-FOR-11 裁决修测 L 随并续登: 旧世界 = 90dd9b2 underground-core 骨架 ×
+   工作树其余文件——本票 E-9 p 回填(ADV_ORES[].p)与 T-FOR-15 路网实体化
+   都落在「其余文件」面, 任一入工作树即移此值, 随并重锚实跑值(沿革:
+   5357f953 = p 回填前 90dd9b2 全量同源态; 68ebf271 = 15 并入混合态;
+   cbfd751f = 11 单票态; 本值 = 15+11 合并态实跑, 合并 commit 留证) */
 const BASE_HASH_160 = 'cbfd751fed06044310d11fac74bc4fcd2198ca3f09040c5286ea2643a47280e6';
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
