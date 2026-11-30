@@ -354,7 +354,9 @@ town-ui-dialog-spec.md §5.3（场景表）/§1.7（无段落文本）；test/to
   窗口与分支不同步，非追踪口径分裂（涉案 receipt 自波前基线 a30f7f6 起即在册）。
   长驻 worktree 分支开工前先并一次当值 main，防同类误读。
 - **生成器与批产资产有意不入册**：`.scratch/town-design/gen/` 与 `assets/villagers-mobs/`
-  （eslint 不豁免 .scratch，gen js 禁入仓库——town 线裁决一在案）；持久真源由
+  （eslint 已豁免 .scratch/ 与 .code-review-graph/ 的 lint 扫描，T-FOR-00 登记改 town 线
+  裁决一口径；豁免扫描不等于入库许可，gen js 禁入仓库的实质约束不变，.scratch
+  入册仍由本节既有显式 `git add` 纪律管）；持久真源由
   `js/mob-look/town_*.js` + `test/fixtures/town-npc-golden.json` 承接（T-NPC-01 硬要求）。
 - **瞬态运行日志不入册**：跑测/lint 留痕（`*.log`/`*.txt`）落 .scratch 不 add；历史存量
   （glider/town-seam-change 时代日志）系 worktree 删前保全批量收拢，不回改不迁移。
