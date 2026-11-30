@@ -33,6 +33,7 @@ function loadCfg() {
     B_SPAWNER, B_LOOT_CHEST, B_LOOT_CHEST_SMALL, B_ANCIENT_DEBRIS, B_SNOWY_LEAVES,
     B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, B_PINK_WOOL,
     B_ROOF_TILE, B_GATE_SIGN, B_CAMPFIRE, B_CAMPFIRE_OUT,
+    B_BIRCH_LOG, B_BIRCH_LEAVES,
   };`, ctx);
   /* T-W6a 格内细件 15 常量(83~97): 红阶未注册——safe 取值(eval typeof 门),
      未声明名取 undefined, 不让本装载器 ReferenceError 炸掉全文件(conventions §7.4) */
