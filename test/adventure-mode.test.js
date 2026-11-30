@@ -473,8 +473,12 @@ ModeKit.spawn = (x, y, z, o) => {
 /* 刷怪核心(候选 2, index.html 加载序在 adventure-core 之前): 壳层 advSpawnNest 与
    advNestStep/advNightStepPool 薄壳经全局名消费 advRingSpot 等三件 */
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core(home 建场期 advLootRegister 消费) */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore);
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 /* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构: world-journal-core
    之后、壳之前): 壳层 advWorldSlot schema encode/decode 调用期消费 SaveMigration
    ——铺容器名(壳要消费的裸名是容器, mkWorldJournal 先例同辙) */

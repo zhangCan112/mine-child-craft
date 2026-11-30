@@ -60,7 +60,11 @@ const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/day
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
   'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js', 'js/save-migration-core.js',
   'js/modes/build.js', 'js/modes/tank-range.js',
-  'js/adventure-spawn-core.js', 'js/adventure-core.js', 'js/adventure-maps-core.js',
+  /* T-FOR-06 起镜像 index.html 相对序补两件: loot-core 在 spawn-core 之后
+     adventure-core 之前(建场期 advLootRegister 调用期解析前须在册),
+     loot-registry 在 adventure-core 之后(顶层 advShiftAll 平移) */
+  'js/adventure-spawn-core.js', 'js/adventure-loot-core.js', 'js/adventure-core.js',
+  'js/adventure-loot-registry.js', 'js/adventure-maps-core.js',
   'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',
   'js/showroom-core.js', 'js/town-assembly-core.js'];
 
@@ -152,12 +156,18 @@ function mkSizedWorld(opts = {}) {
   if (!opts || (!opts.size && !opts.prod)) {
     throw new Error('mkSizedWorld 须显式定尺寸档: {size} 开发/回归档 或 {prod: true} 产线路径(W4-00 钉档约定)');
   }
+  /* T-FOR-06 建场①差分缝(缺省行为零变化): {files} 显式装载清单(差分用旧
+     清单排除新件), {sources} 路径→源码覆盖(git show 基线旧源码装第二个 vm
+     ——impl-plan §B.3 ①「旧版源码装进第二个 vm 建场」的装具落点) */
+  const files = opts.files || FILES;
+  const sources = opts.sources || null;
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}, performance});
   Object.assign(ctx, mkLoadStubs()); /* 装载桩在全部源码装载前挂上(W1c-00) */
   const dev = mkDevHarness(opts); /* 钉档 location + 记账桩(W1c-01/W4-00; 装载前挂) */
   Object.assign(ctx, dev.ctxExtra);
-  for (const f of FILES) {
-    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const f of files) {
+    const src = (sources && sources[f] !== undefined) ? sources[f] :
+      fs.readFileSync(path.join(ROOT, f), 'utf8');
     vm.runInContext(src, ctx, {filename: f});
   }
   const raw = (s) => vm.runInContext(s, ctx);
@@ -213,4 +223,4 @@ function mkSizedWorld(opts = {}) {
   };
 }
 
-module.exports = {mkSizedWorld, BUILD_SRC};
+module.exports = {mkSizedWorld, BUILD_SRC, FILES};

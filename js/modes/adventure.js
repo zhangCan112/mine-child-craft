@@ -4153,6 +4153,7 @@ function advTodayOrd() {/* 今日日序数(生态恢复日期唯一换算点): �
 function advBuildScene(row) {/* 建场统一缝(init/切图/回界三处共用): 矿位白名单
    先清后建——建场期 advTryOre 逐位记录, 同 seed 同清单, 回填只认本场清单 */
   advOreSpotsReset();
+  advLootReset(); /* 真宝箱登记表与矿位同拍清空(R-01): 每场重建, 建场件重新登记 */
   row.build();
 }
 function advOreMined(id, x, y, z) {/* 生态恢复开采记账(级联账本 mined sink——挖掘/TNT

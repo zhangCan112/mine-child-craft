@@ -31,6 +31,7 @@ const api = vm.runInContext(`({
   B_FARMLAND, B_WHEAT_3, B_FLOWER_Y, B_FLOWER_W, B_CACTUS,
   B_WHEAT_0, B_WHEAT_1, B_WHEAT_2,
   B_SNOW, B_ICE, B_SANDSTONE, B_GLOWSTONE, B_CHEST, /* 扩容主题五件建场件消费(望塔灯/箱, 松林/花田/南池) */
+  B_LOOT_CHEST, B_LOOT_CHEST_SMALL, /* 真宝箱两件(T-FOR-06 起 advBuildTower 顶角换 72) */
   B_SNOWY_GRASS, B_DEAD_BUSH, B_ORCHID, /* 边界带建场件消费(〔边界原型·T2~T5〕: 雪覆草/枯灌木/兰花) */
   B_SNOWY_LEAVES, /* 覆雪树叶(〔世界边界·T12〕: 北带落雪杉冠盖件, 级联随冠消散) */
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2) */
@@ -46,12 +47,17 @@ Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 scri
 /* 刷怪核心(候选 2 归一, 加载序先于 adventure-core): advNestStep/advNightStepPool
    薄壳与组装经全局名消费 advSpawnPulse/advWeightedPick/advRingSpot */
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 在 spawn-core 之后
+   adventure-core 之前(建场期 advBuildTower 的 advLootRegister 调用期解析前须
+   在册); loot-registry 在 adventure-core 之后(顶层 advShiftAll 平移) */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 
 const Core = require('../js/adventure-core.js');
 /* 〔世界边界·T8〕上一层共享词法: AC 建场链(advEdgeOpenDir)调用期解析消费
    AMC 的 advEdgeDirUnlocked/ADV_EDGE_DIR_MAP——挂全局须在 AC 之后(AMC 装载
    期读 advBuildWorld, maps-core.test.js 同款先例) */
 Object.assign(globalThis, Core);
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 const Maps8 = require('../js/adventure-maps-core.js'); /* 〔世界边界·T8〕组 8/9 建场与图常量消费 */
 Object.assign(globalThis, Maps8);
 
@@ -497,7 +503,8 @@ test('扩容主题五件: 松林/望塔/石阵/花田/南池建场落位(确定�
   assert.strictEqual(cell(t.x, 27, t.z + 3), 0, '南门洞墙层净空');
   assert.strictEqual(cell(t.x, 28, t.z + 3), 13, '门洞上方石砖门楣(门高恰 2)');
   assert.strictEqual(cell(t.x, 33, t.z), api.B_GLOWSTONE, '平台心灯砖');
-  assert.strictEqual(cell(t.x + 2, 34, t.z + 2), api.B_CHEST, '顶角宝箱(楼梯口对角)');
+  assert.strictEqual(cell(t.x + 2, 34, t.z + 2), api.B_LOOT_CHEST_SMALL,
+      '顶角真宝箱(楼梯口对角; T-FOR-06 K-13-C1 换型 51→72, PO 第 7 点场景宝箱一律真宝箱)');
   assert.strictEqual(cell(t.x - 3, 34, t.z - 3), 4, '垛口满圈(防失足)');
   /* 内旋楼梯 8 级逐级: 内圈东南角起步沿东墙向北折西半圈, 每级恰 +1 且
     实心落地(列内 26..25+k 无空洞; 8 级柱顶由平台木板盖板同判);
@@ -3665,7 +3672,12 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  home: '6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2',
+  /* T-FOR-06 重登记(2026-11-30): home 因望塔顶角箱 K-13-C1 换型漂移(B_CHEST 51
+     →B_LOOT_CHEST_SMALL 72, 恰一格); 差分比对见 test/adventure-loot-build.test.js
+     「建场① 差分」(git show 基线 88ada82 旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹
+     {(116,34,68)}); 其余六场景逐字不变。前值(基线 54e52dd 实跑):
+     6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2 */
+  home: 'd7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3679,7 +3691,7 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(基线 54e52dd; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-06 重登记 2026-11-30, 差分见 adventure-loot-build.test.js; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });

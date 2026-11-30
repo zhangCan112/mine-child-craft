@@ -19,8 +19,10 @@
      ADV_ERUPT/advEruptStep · ADV_DEN/ADV_DEN_TUNNELS(弯隧道折线)/
      ADV_DEN_GUARDS(固定布防表)/advDenRoomCenter(房心) · advDenBuild/
      advDenMineRoom/advDenStep(清怪波次节拍+5 轮封顶 chest 信号)/advDenWavePlan(波次计划)
-       · ADV_DEN_LOOT(宝箱掉落表)/advDenLootRoll/advLootChestPlan(宝箱配对破坏计划)
-      · ADV_DEN_LOOT_SMALL(低档掉落表)/advLootChestSmallPlan(低档单格破坏计划, D18)
+       · ADV_DEN_LOOT(宝箱掉落表)/advDenLootRoll/advLootChestPlan(宝箱配对破坏计划,
+        T-FOR-06 起 drops 按位置取档表, R-01)
+      · ADV_DEN_LOOT_SMALL(低档掉落表)/advLootChestSmallPlan(低档单格破坏计划, D18;
+        T-FOR-06 起签名带位置, 行计划形 (read, x, y, z, ctx))
       · advDenDailyStep(副本刷新判据, D20/D23 两日窗口——日键注入, core 零 Date 依赖)
       · ADV_TOWN(town 维度结构常量{core, spawnAnchor}: 加载期从 TOWN_MAP 派生——
       同对象引用, 零坐标字面量, 坐标唯一权威在 town-map-core)
@@ -50,6 +52,8 @@
       op 落位) · spinner-core.js 的 SpinnerCore(spinner op 注册/townBuild
       重建场 drain 排空, 调用期解析) · mode-kit.js 的 ModeKit.spawn(townBuild 锚点段出生收口;
      上述各件均调用期解析, 浏览器加载序已满足, Node 测试侧装具提取挂全局) ·
+     adventure-loot-core.js 的 advLootRoll/advLootTableAt(宝箱破坏计划按位置
+     取档表掷骰, R-01; 装载序先于本文件) ·
      config.js 的 B_*、WORLD_* 与 voxel.js 的
      setBlockRaw/getBlock、scene-kit.js 的 SceneKit(建场期) ·
      daylight-core.js 的 Daylight(涌出夜门)
@@ -372,17 +376,22 @@ function advLootChestPlan(read, x, y, z, ctx) {
     }
   }
   if (!cells.length) return null;
-  return {cells, drops: advDenLootRoll(ctx.rnd)};
+  /* drops 按位置取档(R-01, T-FOR-06): 登记坐标掷四档表, 未登记回落旧大箱表
+     ADV_DEN_LOOT(副本零变化); null 门在 drops 之前——孤儿格(无另一半)不掷,
+     防 TNT 同拍双掷/双掉(D16 口径不动) */
+  return {cells, drops: advLootRoll(ctx.rnd, advLootTableAt(x, y, z, false))};
 }
 
 /* 低档奖励箱破坏计划(§7.5/D18): 单格整箱**无配对**——破坏的格子本身就是
-   整箱, 身份判据读破坏块的 id(调用方把 id 传进来: 大箱四邻认亲读的是世界,
-   小箱读的是「刚敲的是什么」, 两判据互补不互斥)。cells 恒空(无第二格要清,
-   触发格已由破坏链清格记账)。返回 null=破坏的不是小箱(调用方回退到大箱
-   配对计划) */
-function advLootChestSmallPlan(id, rnd) {
-  if (id !== B_LOOT_CHEST_SMALL) return null;
-  return {cells: [], drops: advDenLootRoll(rnd, ADV_DEN_LOOT_SMALL)};
+   整箱, 身份判据读破坏块的 id(ctx.id); T-FOR-06 起签名与行计划形一致
+   (read, x, y, z, ctx), 位置透传给按位置取表(read 暂无消费, 形参占位保
+   行计划形)。cells 恒空(无第二格要清, 触发格已由破坏链清格记账)。
+   返回 null=破坏的不是小箱(调用方回退到大箱配对计划) */
+function advLootChestSmallPlan(read, x, y, z, ctx) {
+  if (ctx.id !== B_LOOT_CHEST_SMALL) return null;
+  /* drops 按位置取档(R-01, T-FOR-06): 登记坐标掷四档表, 未登记回落旧小箱表
+     ADV_DEN_LOOT_SMALL(副本/体验馆零变化) */
+  return {cells: [], drops: advLootRoll(ctx.rnd, advLootTableAt(x, y, z, true))};
 }
 
 /* 副本刷新判据(§7.5/D20→D23 两日窗口): 真实日历日键(与每日预算/图章同钟——
@@ -788,6 +797,7 @@ const ADV_DIMS = [
     build: () => {/* 副本基座: 矿位白名单先清后建(副本矿藏走同一白名单, 回填在
         副本同样生效) + 地下巨洞(建场直写不记账——互锁红线) */
       advOreSpotsReset();
+      advLootReset(); /* 真宝箱登记表与矿位同拍清空(R-01): 副本箱未登记走回落旧表, 零变化 */
       advDenBuild();
     },
     sky: {color: 0x07040a, fogNear: 18, fogFar: 80, sunI: 0.12}, /* 近黑天穹+近雾(迁自壳层 ADV_SKY_DEN, den-nest §3.2) */

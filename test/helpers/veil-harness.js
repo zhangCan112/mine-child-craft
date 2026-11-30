@@ -357,7 +357,12 @@ ModeKit.spawn = (x, y, z, o) => {
 
 /* 探险核心族: index.html 装载序同构铺全局(既有装具同款清单) */
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-spawn-core.js')));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core(modes/adventure.js advBuildScene 同拍
+   advLootReset 与 home 建场期 advLootRegister 调用期解析前须在册) */
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-loot-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-core.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-loot-registry.js')));
 globalThis.SaveMigration = require(path.join(ROOT, 'js/save-migration-core.js'));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-maps-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-dims-core.js')));

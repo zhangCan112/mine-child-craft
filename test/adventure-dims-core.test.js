@@ -47,8 +47,13 @@ const api = vm.runInContext(`({
 Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 script 词法环境) */
 /* 刷怪三件(候选 2): advEruptStep/advDenStep 薄壳经全局名消费(波次环带掷点在 advDenWavePlan 内组装) */
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core——dims 破坏计划的 advLootRoll/advLootTableAt
+   调用期解析前须在册 */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 /* 上一层共享词法: ADV_PORTAL/advPortalFrame/advOreSpotsReset/advTryOre/advOreSpots */
 Object.assign(globalThis, require('../js/adventure-core.js'));
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 
 /* ---------- town 维度装具(T-SEAM-05 迁入语境) ----------
    town 建场六装配件已机械迁入 dims-core 维度段(ADR-0011 决策 6b), js/modes/

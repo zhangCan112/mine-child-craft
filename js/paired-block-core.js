@@ -76,7 +76,8 @@ function advBedBreakPlan(read, x, y, z, ctx) {
    且消费方提供才发; 宝箱探宝 tally 缝 D19, 门/床无钩)。 */
 const advPairedBlockRows = [
   {name: 'lootChestSmall', hook: 'onLootChestBreak',
-    plan: (read, x, y, z, ctx) => advLootChestSmallPlan(ctx.id, ctx.rnd)},
+    /* T-FOR-06 一行透传: 位置进小箱计划, 破坏按登记坐标取档表(R-01) */
+    plan: (read, x, y, z, ctx) => advLootChestSmallPlan(read, x, y, z, ctx)},
   {name: 'lootChest', hook: 'onLootChestBreak', plan: advLootChestPlan},
   {name: 'door', plan: advDoorBreakPlan},
   {name: 'bed', plan: advBedBreakPlan},
