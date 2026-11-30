@@ -3,16 +3,17 @@
 > 调研问题：为「探险模式任务链在工作台步之后插入『合成一个箱子』并重新设计完整引导链」提供全部事实依据——现有 12 步+终章任务链的机制全景、箱子在仓库的现状与新增改动面、引导话术/TTS 模式、测试守门断言、Minecraft 原版新手进度参照。
 > 来源性质：代码论断一律标注【文件:行号】（2026-10-23 工作区实读）；外部事实仅用官方一手来源（minecraft.wiki 官方 wikitext，经 Special:Export 通道抓取；minecraft.net 官方文章），附 URL；抓取失败处明确标注。
 > 调研日期：2026-10-23。
+> **订正注记（2026-11-30）**：按源码 `ADV_QUESTS` **28 条**订正（森林重规划定稿 `docs/design/world-forest-redesign-spec.md` §8.1 #9 / §11.2 D-1 转呈）。§0~§6 正文是 2026-10-23 的 12 步版快照，叙述与【文件:行号】原样保留、不逐句回改；现行步序全表见 §1.1 第二张表，其余差异逐项对照见 §7。主稿记作「27 条」与源码不符：链尾 id 是 `q27`，但终章 `finale` 不带编号，`ADV_QUESTS.length` 实为 28（单测锁定【test/adventure-core.test.js:1623】）。
 
 ## 0. 结论先行（TL;DR）
 
-1. **任务链全貌**：`ADV_QUESTS` 12 步 + 终章，纯数据表在【js/adventure-core.js:494-549】；每步 = `id/icon/goal/target/hint/praise + prog/check 谓词`。推进引擎 `advQuestTick`【js/modes/adventure.js:971-993】0.5s 节流、只查当前步、完成即步进落盘。事件挂点五处只 `+=` 不判断，计数只增不减（跳步防护）【js/modes/adventure.js:925-929】。
+1. **任务链全貌**：`ADV_QUESTS` 12 步 + 终章〔订正 2026-11-30：现行 28 条 = 主线 15 步 + 终章 + 远征章 11 条 + 滑翔翼 1 条，见 §7.1〕，纯数据表在【js/adventure-core.js:494-549】〔现行 3939-4067〕；每步 = `id/icon/goal/target/hint/praise + prog/check 谓词`。推进引擎 `advQuestTick`【js/modes/adventure.js:971-993】0.5s 节流、只查当前步、完成即步进落盘。事件挂点五处只 `+=` 不判断，计数只增不减（跳步防护）【js/modes/adventure.js:925-929】。
 2. **箱子在仓库零实现**：ITEMS / RECIPES / BLOCKS / 图集 / ITEM_PIX 五处全无箱子（grep 全仓库仅命中 mobs.js 的「胸前饰块」建模参数与文档）。设计稿已预留二期口径：「箱子：8 木板合成（MC 口径），放置打开 = 背包扩容仓库（27→27+27 每箱），二期落地」【docs/item-crafting-design.md:268】。
 3. **新增装饰性箱子（路线 A）= 6 个文件各一小处**：config 方块定义一行、ITEMS 一行、RECIPES 一行、图集格号+画师+layout 挂载、ITEM_PIX 字符画一条、adventure.js 放置计数一行 + ADV_QUESTS 插一步。无新机制、无新存档。
 4. **真储物箱（路线 B）的增量成本大头不在物品注册**，在四件全新机制：每箱独立 27 槽存储、开箱 UI（新面板/新交互）、内容物存档通道（**方块 id 只记「这里有个箱子」，内容物无挂载点**，需 "x,y,z"→槽位数据 Map + 新存档或扩展 world_save）、破坏/爆炸时内容散落。存档键纪律受 ADR 0002 与「三份存档」口径约束【docs/adr/0002、GLOSSARY.md:195】。
 5. **插一步会碰红的测试断言至少 12 处**，最硬的两条：`ADV_QUESTS.length === 13`（两个测试文件各一）与 `qs.map(q=>q.id)` 的 13 元素 deepStrictEqual 序列断言【test/adventure-core.test.js:156、test/adventure-mode.test.js:1411-1415】；老档归一化测试以 step 下标语义写死（`step:4 /* 挖 8 圆石 */`），插在链条中部会移位其口径。
 6. **MC 官方首日流程中箱子是「庇护所阶段的可选储物件」，位于石器/熔炉之后、与床同段**——官方教程原话「A chest may not be necessary at this stage, but is a convenient way to stash items…」【minecraft.wiki Tutorial:Beginner's guide】。「工作台之后立刻插箱子」比 MC 顺序提前，但本仓库儿童口径（无死亡掉落、背包 27 槽上限小）下提前教储物有独立理由，属设计裁量。
-7. **原木预算数学（插步后必须重算）**：当前 q1=3 原木；插入箱子步（8 板）后，到木镐+火把的最低消耗 = 工作台 4 板 + 箱子 8 板 + 木镐 3 板 + 木棍 2 板 = 17 板 > 12 板（3 原木）——**q1 需提到 4 原木**（恰与官方教程「four logs would be enough」同口径）或 hint 引导补砍。
+7. **原木预算数学（插步后必须重算）**：当前 q1=3 原木〔订正 2026-11-30：引导链 v2 已把 q1 提到 5 根，即本条「5 原木 = 20 板才稳」的口径，见 §7.1〕；插入箱子步（8 板）后，到木镐+火把的最低消耗 = 工作台 4 板 + 箱子 8 板 + 木镐 3 板 + 木棍 2 板 = 17 板 > 12 板（3 原木）——**q1 需提到 4 原木**（恰与官方教程「four logs would be enough」同口径）或 hint 引导补砍。
 8. **话术并句是硬口径**：SpeechKit 是 cancel-then-speak【js/speech.js:71-72】，表扬+引导必须拼一句（现有实现全部如此）；新步的 hint/praise 文案五件套有测试逐条断言非空。
 9. **零文字依赖的实际落地**：任务 UI 并非纯图标——goal 是中文短句（emoji 图标 + TTS 语音补齐），配 iconOf 像素图标/emoji 兜底【js/icons.js:839-845】；新步照抄现有字段形状即自动合规。
 10. **仓库既有 MC 调研文档核对**：工作台 4 板 / 熔炉 8 圆石 / 工具材料数与官方 wiki 一致【docs/minecraft-item-crafting-research.md:265-273 抽查核对通过】；但该文档**无箱子配方条目、无首日流程章节**（本报告 §5 补齐，均经官方 wikitext 一手核实）。
@@ -21,7 +22,9 @@
 
 ## 1. 现有任务链全景
 
-### 1.1 ADV_QUESTS 十二步 + 终章全表
+### 1.1 ADV_QUESTS 步序全表：v1 快照（十二步 + 终章）与现行表（2026-11-30 订正）
+
+> **订正 2026-11-30**：第一张表是 2026-10-23 的 v1 快照（12 步 + 终章、q1 目标 3 根原木），已被引导链 v2 取代，保留作对照；**现行表是本节第二张表**（按源码 `ADV_QUESTS` 28 条实读）。两张表之间的话术段与设计权威段也是 v1 快照。
 
 数据表在【js/adventure-core.js:494-549】（应用层纯核心，`finale:true` 标记终章）。步序即数组序：
 
@@ -41,9 +44,44 @@
 | 12 | q12_diamond | 💎 | 挖到 3 颗钻石 | 3 | `mine_diamond_ore` | ≥3 |
 | 终章 | finale | 🗡️ | 合成钻石剑 | 1 | `craft_sword_diamond` | ≥1，`finale:true` |
 
-话术（每步 `hint` 引导 + `praise` 表扬，夸努力不夸聪明口径，逐条原文见上引行区间）：如步 1 hint「去找一棵大树，按住挖树干，捡回 3 根原木哦！」/ praise「原木收集齐啦！你一直在努力，真棒！」。计数键五类口径的注释在【js/adventure-core.js:490-493】：`collect_<物品>` 拾取件数 · `craft_<物品>` 合成件数 · `mine_<矿>` 挖掉块数 · `place_<站点>` 放置次数 · `smelt_<物品>` 炉内烧成件数。
+话术（每步 `hint` 引导 + `praise` 表扬，夸努力不夸聪明口径，逐条原文见上引行区间）：如步 1 hint「去找一棵大树，按住挖树干，捡回 3 根原木哦！」〔订正 2026-11-30：现为「…捡回 5 根原木哦！」【js/adventure-core.js:3941】〕/ praise「原木收集齐啦！你一直在努力，真棒！」。计数键五类口径的注释在【js/adventure-core.js:490-493】〔订正 2026-11-30：现为主线七类 + 远征章四类，注释在【js/adventure-core.js:3929-3935、4013-4015】〕：`collect_<物品>` 拾取件数 · `craft_<物品>` 合成件数 · `mine_<矿>` 挖掉块数 · `place_<站点>` 放置次数 · `smelt_<物品>` 炉内烧成件数。
 
-步序的设计权威是设计稿 D11 的 12 步清单【docs/item-crafting-design.md:380-381】，测试对着它做 id 序列断言（见 §4）——重新设计链 = 同步改设计稿。
+步序的设计权威是设计稿 D11 的 12 步清单【docs/item-crafting-design.md:380-381】，测试对着它做 id 序列断言（见 §4）——重新设计链 = 同步改设计稿。〔订正 2026-11-30：D11 这份清单至今仍写 12 步，未随引导链 v2 更新；现行步序的事实权威是源码表与两份单测的 id 序列断言（§7.2）。D11 的同步修订不在本次订正范围。〕
+
+**现行表（引导链 v2 主线 + 远征章 + 滑翔翼；2026-11-30 按源码【js/adventure-core.js:3939-4067】实读，`ADV_QUESTS.length === 28`）**。字段形状同 v1（`id/icon/goal/target/hint/praise + prog/check`），「现行下标」= `ADV.quest.step` 的取值：
+
+| 现行下标 | 序 | id | icon | goal（目标文案） | target | 计数键（counts） | check 谓词 | 相对 v1（2026-10-23） |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 1 | q1_log | 🪵 | 砍树收集 5 根原木 | 5 | `collect_log` | ≥5 | v1 #1（target 3 → 5） |
+| 1 | 2 | q2_planks | 🟫 | 合成 4 块木板 | 4 | `craft_planks` | ≥4 | v1 #2 |
+| 2 | 3 | q3_table | 🛠️ | 合成并放下工作台 | 2 | `craft_craft_table` + `place_craft_table` | 两键各 ≥1（复合步） | v1 #3 |
+| 3 | 4 | q4_chest | 📦 | 合成、放下并打开箱子 | 3 | `craft_chest` + `place_chest` + `open_chest` | 三键各 ≥1（复合步） | **v2 新增**（箱子步） |
+| 4 | 5 | q5_sapling | 🌱 | 种下 1 棵树苗 | 1 | `place_sapling` | ≥1 | **v2 新增**（树苗步） |
+| 5 | 6 | q6_pick_wood | ⛏️ | 合成木镐 | 1 | `craft_pick_wood` | ≥1 | v1 #4 |
+| 6 | 7 | q7_cobble | 🪨 | 挖 8 块圆石 | 8 | `mine_cobble` | ≥8 | v1 #5 |
+| 7 | 8 | q8_pick_stone | ⛏️ | 合成石镐 | 1 | `craft_pick_stone` | ≥1 | v1 #6 |
+| 8 | 9 | q9_coal | ⚫ | 挖 5 个煤矿 | 5 | `mine_coal_ore` | ≥5 | v1 #7 |
+| 9 | 10 | q10_torch | 🔥 | 合成 4 支火把 | 4 | `craft_torch` | ≥4 | v1 #8 |
+| 10 | 11 | q11_iron | 🟠 | 挖 5 块铁矿 | 5 | `mine_iron_ore` | ≥5 | v1 #9 |
+| 11 | 12 | q12_smelt | ♨️ | 放下熔炉，烧出 3 块铁锭 | 4 | `place_furnace` + `smelt_iron_ingot` | place ≥1 且 smelt ≥3（复合步） | v1 #10 |
+| 12 | 13 | q13_pick_iron | ⛏️ | 合成铁镐 | 1 | `craft_pick_iron` | ≥1 | v1 #11 |
+| 13 | 14 | q14_fight | ⚔️ | 打败 1 只怪物 | 1 | `kill_mob` | ≥1 | **v2 新增**（战斗教学步） |
+| 14 | 15 | q15_diamond | 💎 | 挖到 3 颗钻石 | 3 | `mine_diamond_ore` | ≥3 | v1 #12 |
+| 15 | 终章 | finale | 🗡️ | 合成钻石剑 | 1 | `craft_sword_diamond` | ≥1，`finale:true` | v1 终章 |
+| 16 | 16 | q16_plaza | 🏛️ | 去东边的广场看一看 | 1 | `visit_plaza` | ≥1；`unlock: 'desert'` | 远征章追加（T8） |
+| 17 | 17 | q17_desert | 🏜️ | 走进黄沙沙漠 | 1 | `visit_desert` | ≥1 | 远征章追加（T8） |
+| 18 | 18 | q18_cactus | 🌵 | 挖 3 根仙人掌 | 3 | `mine_cactus` | ≥3 | 远征章追加（T8） |
+| 19 | 19 | q19_temple | 📦 | 打开沙漠神殿的宝箱 | 1 | `chest_temple` | ≥1；`unlock: 'snow'` | 远征章追加（T8） |
+| 20 | 20 | q20_snow | 🌨️ | 走进白雪雪原 | 1 | `visit_snow` | ≥1 | 远征章追加（T8） |
+| 21 | 21 | q21_snowball | ❄️ | 扔 5 个雪球 | 5 | `throw_snowball` | ≥5 | 远征章追加（T8） |
+| 22 | 22 | q22_igloo | 📦 | 打开雪屋里的宝箱 | 1 | `chest_igloo` | ≥1；`unlock: 'swamp'` | 远征章追加（T8） |
+| 23 | 23 | q23_swamp | 🌿 | 走进青苔沼泽 | 1 | `visit_swamp` | ≥1 | 远征章追加（T8） |
+| 24 | 24 | q24_bogged | ⚔️ | 打跑 2 只小沼骸 | 2 | `kill_bogged` | ≥2 | 远征章追加（T8） |
+| 25 | 25 | q25_witch_chest | 📦 | 打开女巫小屋的宝箱 | 1 | `chest_witch` | ≥1 | 远征章追加（T8） |
+| 26 | 26 | q26_den_chest | 🕳️ | 打碎怪物巢穴深处的宝箱 | 1 | `chest_den` | ≥1 | 远征章追加（den-nest D12） |
+| 27 | 27 | q27_glider | 🪂 | 合成滑翔翼 | 1 | `craft_glider` | ≥1 | 链尾追加（glider-spec §3.7） |
+
+章节划分（表头注释【js/adventure-core.js:3929-3938】）：安家章 1~5 → 挖矿章 6~10 → 冶炼章 11~13 → 冒险章 14~15 → 终章；远征章 16~26 共 11 条（家园引导 1 + 沙漠 / 雪原 / 沼泽各 3 + 巢穴宝箱 1），追加在终章之后、前 16 条序不变（老档 `step` 不回退）；滑翔翼 27 链尾追加。与 v1 相比有三处语义变化：① 下标整体移位——工作台之后多了箱子步与树苗步，铁镐之后多了战斗步，原 4~12 步与终章各后移；② 终章不再是表外——通关后 `step = 16` 指向远征章首条 `q16_plaza`，表外上界是 28（§1.6 的订正见 §7.1）；③ 计数键从五类扩到主线七类 + 远征章四类（§7.1）。
 
 ### 1.2 事件挂点 → 计数账本
 
@@ -56,7 +94,7 @@
 | 挖掘 | `advBreakBlock` 尾部 → `advQuestMine(id,x,y,z)` | 【js/modes/adventure.js:538、933-938】 | `ADV_MINE_TALLY` 映射【js/adventure-core.js:484-487】：石头(3)/圆石(4)→`mine_cobble`，煤/铁/钻矿→各自键。**只认蓄力挖掘**——TNT 爆炸路径（advExplode）不经过此挂点 |
 | 拾取 | `advOnCollect` | 【js/modes/adventure.js:660-672】 | 666 行 `advTally('collect_'+itemId, n-left)`——按**实收件数**计（满包拒收的不算） |
 | 合成 | `advOnCraft` | 【js/modes/adventure.js:147-155】 | 154 行 `advTally('craft_'+out.item, out.n)`——按产出件数 |
-| 放置 | `advTryPlace` 成功分支 | 【js/modes/adventure.js:588-589】 | **只有两行**：`place_craft_table` / `place_furnace`（B_CRAFT/B_FURNACE 各一行）。新站点键 = 加一行 |
+| 放置 | `advTryPlace` 成功分支 | 【js/modes/adventure.js:588-589】 | **只有两行**：`place_craft_table` / `place_furnace`（B_CRAFT/B_FURNACE 各一行）。新站点键 = 加一行〔订正 2026-11-30：现为四行，v2 增 `place_chest`、`place_sapling`，挂点在 `advPlaceKit` 的 `onPlaced` 回调【js/modes/adventure.js:3891-3904】〕 |
 | 烧成 | `advFurnaceTick` 产出分支 | 【js/modes/adventure.js:832-836】 | 836 行 `advTally('smelt_'+out.id, made)`——炉内产出即算，不等入包 |
 
 ### 1.3 推进引擎：0.5s 节流 · 不越级 · 步进链
@@ -78,11 +116,11 @@
 
 ### 1.5 钻石首获仪式
 
-挂点 `advQuestMine`【js/modes/adventure.js:933-938】：首颗判定 934 行 `id === B_DIAMOND_ORE && !ADV.quest.counts.mine_diamond_ore`（在记账**之前**查询，故为首颗）。仪式 `advDiamondRite`【js/modes/adventure.js:943-953】：`sfx('gem')` + 钻色/金光双层 `Fx.pop` 冲击波 + 钻色碎块 `Fx.debrisBurst` + 三道金弧 `Fx.arc` + 专属 TTS「哇！挖到钻石啦！亮晶晶的宝贝！你找得真仔细！」。与任务步无关——第 12 步之前挖到第一颗同样庆祝，第二颗起不再放（计数照累计，仪式≠记账≠步进）。
+挂点 `advQuestMine`【js/modes/adventure.js:933-938】：首颗判定 934 行 `id === B_DIAMOND_ORE && !ADV.quest.counts.mine_diamond_ore`（在记账**之前**查询，故为首颗）。仪式 `advDiamondRite`【js/modes/adventure.js:943-953】：`sfx('gem')` + 钻色/金光双层 `Fx.pop` 冲击波 + 钻色碎块 `Fx.debrisBurst` + 三道金弧 `Fx.arc` + 专属 TTS「哇！挖到钻石啦！亮晶晶的宝贝！你找得真仔细！」。与任务步无关——第 12 步之前挖到第一颗同样庆祝〔订正 2026-11-30：钻石步现为第 15 步 `q15_diamond`，口径不变〕，第二颗起不再放（计数照累计，仪式≠记账≠步进）。
 
 ### 1.6 终章：钻石剑 → 称号 + 烟花
 
-`advQuestTick` finale 分支【js/modes/adventure.js:980-984】：`st.title = ADV_QUEST_TITLE`（'小小探险家'，常量在【js/adventure-core.js:480】）+ 专属 TTS「你获得了「小小探险家」称号！为你放烟花！」+ `sfx('win')` + `advFireworks()`（四色 pop+碎块组合，不震屏【js/modes/adventure.js:956-966】）。step 走到 13（表外）后 `ADV_QUESTS[13]` 为 undefined → 不再查 → 重进不重复授予（称号随档恢复）。
+`advQuestTick` finale 分支【js/modes/adventure.js:980-984】：`st.title = ADV_QUEST_TITLE`（'小小探险家'，常量在【js/adventure-core.js:480】）+ 专属 TTS「你获得了「小小探险家」称号！为你放烟花！」+ `sfx('win')` + `advFireworks()`（四色 pop+碎块组合，不震屏【js/modes/adventure.js:956-966】）。step 走到 13（表外）后 `ADV_QUESTS[13]` 为 undefined → 不再查 → 重进不重复授予（称号随档恢复）。〔订正 2026-11-30：终章现在下标 15；通关后 `step = 16` 指向远征章首条 `q16_plaza`，终章句并句远征引导（下一步为空才不拼），表外上界是 28；「重进不重复授予」靠终章步已过、称号随档恢复来保证【js/modes/adventure.js:5508-5525】。〕
 
 ### 1.7 工具耐久归零 → 句当前任务步指路
 
@@ -195,6 +233,8 @@ MISSION.md 约束原文：「目标用户 6 岁：纯鼠标点选、零文字依
 
 ### 4.2 插一步会碰红的断言（精确清单）
 
+> **订正 2026-11-30**：本节的行号与「13 元素」口径都是 v1 快照（当时表长 13）。现行断言位置：id 序列与表长断言在【test/adventure-mode.test.js:2735-2752】、形状与谓词抽样在【test/adventure-core.test.js:1603-1645】（28 元素、终章下标 15）；下面 12 条清单只作「插一步会碰哪些断言」的类型参考。
+
 test/adventure-mode.test.js：
 
 1. 1411 行 `qs.length === 13` → 14。
@@ -287,5 +327,35 @@ test/adventure-core.test.js：156-157 行 `length === 13` / `ADV_QUESTS[12].fina
 - **插入点候选**：用户设想「q3_table 之后」（新步成为 step 4，原 q4~q12/finale 全部 +1）——测试 §4.2 全清单适用；越往后插，老档移位面越小但与 MC 顺序差越大。
 - **新步字段模板**（照 q3_table 复合步形状【js/adventure-core.js:503-507】）：`{id:'q4_chest', icon:'🧰', goal:'合成并放下箱子', target:2, hint:'…', praise:'…', prog:(c)=>Math.min(c.craft_chest||0,1)+Math.min(c.place_chest||0,1), check:(c)=>(c.craft_chest||0)>=1&&(c.place_chest||0)>=1}`。
 - **计数键自动接通**：`craft_chest` 由合成挂点（advOnCraft）自动累计——只要 RECIPES 产出 item id 为 `chest`；`place_chest` 需在 advTryPlace 加一行（§2.2 表）。
-- **同步要改的口径文档**：设计稿 D11 12 步清单与实施状态注记【docs/item-crafting-design.md:11、380-381】、GLOSSARY.md「探险模式」词条「12 步+终章」【GLOSSARY.md:195】、两个模块的头注释【js/adventure-core.js:490、js/modes/adventure.js:27】。
+- **同步要改的口径文档**：设计稿 D11 12 步清单与实施状态注记【docs/item-crafting-design.md:11、380-381】、GLOSSARY.md「探险模式」词条「12 步+终章」【GLOSSARY.md:195】、两个模块的头注释【js/adventure-core.js:490、js/modes/adventure.js:27】。〔订正 2026-11-30：源码头注释已随引导链 v2 更新【js/adventure-core.js:3929-3938】；GLOSSARY「探险核心」词条现述「`ADV_QUESTS` 扩远征章 10 条」，与源码（远征章 11 条 + 滑翔翼 1 条）有出入；D11 清单仍写 12 步。后两处不在本次订正范围，见 §7.1。〕
 - **收尾必跑**：`npm test`（397+ 测试基线）+ `npm run lint`【AGENTS.md 收尾清单】。
+
+---
+
+## 7. 订正对照表（2026-11-30，按源码 `ADV_QUESTS` 28 条）
+
+> **订正注记**：依据森林重规划定稿主稿 `docs/design/world-forest-redesign-spec.md` §8.1 #9 与 §11.2 D-1（「本文步序表已过期」）。源码实读时点 2026-11-30（main @ be6723b；`js/adventure-core.js`、`js/modes/adventure.js` 与两份单测在工作区均无未提交改动）。条数以 `ADV_QUESTS.length === 28` 为准——单测锁定【test/adventure-core.test.js:1623、test/adventure-mode.test.js:2737】。§0~§6 里没在本表出现的【文件:行号】仍是 2026-10-23 的快照，本次未逐处重核。
+
+### 7.1 步序与数字（逐处对照）
+
+| 本文位置 | 原文（2026-10-23 快照） | 现行（2026-11-30 源码实读） | 依据 |
+|---|---|---|---|
+| 文头调研问题 · §0 #1 | `ADV_QUESTS` 12 步 + 终章；表在【js/adventure-core.js:494-549】 | **28 条** = 主线 15 步 + 终章 + 远征章 11 条 + 滑翔翼 1 条；表在【js/adventure-core.js:3939-4067】 | 表头注释【js/adventure-core.js:3929-3938】 |
+| §1.1 第一张表 · §0 #7 | q1 目标 3 根原木（hint「捡回 3 根原木哦」） | q1 目标 **5 根**：`target: 5`、`check` 为 `collect_log ≥ 5`、hint「捡回 5 根原木哦」 | 【js/adventure-core.js:3940-3943】；【test/adventure-core.test.js:1610-1611】 |
+| §1.1 第一张表 | 工作台之后直接木镐；铁镐之后直接钻石 | 工作台之后是 **`q4_chest` 箱子步**（合成 + 放下 + 打开，三键各 ≥1）与 **`q5_sapling` 树苗步**；铁镐之后、钻石之前是 **`q14_fight` 战斗教学步**（`kill_mob ≥ 1`） | 【js/adventure-core.js:3953-3962、3996-3999】；【test/adventure-core.test.js:1612-1618】 |
+| §1.1 第一张表 | 终章之后无任务 | 终章之后追加远征章 `q16_plaza`~`q26_den_chest` 11 条（`q16` / `q19` / `q22` 挂 `unlock`，完成即开放沙漠 / 雪原 / 沼泽方向）与 `q27_glider`；前 16 条序不变，老档 `step` 不回退 | 【js/adventure-core.js:4008-4066】；【test/adventure-mode.test.js:4728、6819】 |
+| §0 #7 · §5.5 原木预算 | 「当前 q1 = 3 原木」；建议提到 4~5 根 | 引导链 v2 取 5 根：5 根 = 20 板，恰好覆盖工作台 4 + 箱子 8 + 木镐 3 + 木棍 2 = 17 板 | 表头注释【js/adventure-core.js:3936-3937】 |
+| §1.5 钻石首获仪式 | 「第 12 步之前挖到第一颗同样庆祝」 | 钻石步现为第 15 步 `q15_diamond`；仪式与任务步无关的口径不变 | 【js/adventure-core.js:4000-4003】；【js/modes/adventure.js:5444-5449、5454】 |
+| §1.6 终章 | 「step 走到 13（表外）后 `ADV_QUESTS[13]` 为 undefined」 | 终章在下标 15；通关后 `step = 16` 指向远征章首条，终章句并句远征引导；表外上界 28 | 【js/modes/adventure.js:5508-5525、5785】 |
+| §1.2 计数键 | 五类：`collect_` / `craft_` / `mine_` / `place_` / `smelt_` | 主线七类（增 `open_<站点>`、`kill_mob`）+ 远征章四类（`visit_<图>`、`chest_<结构>`、`throw_<物品>`、`kill_<怪种>`）；`ADV_MINE_TALLY` 增仙人掌 | 【js/adventure-core.js:3922-3927、3929-3935、4013-4015】 |
+| §1.2 放置挂点 | 「只有两行」`place_craft_table` / `place_furnace` | 四行：增 `place_chest`、`place_sapling`；挂点在 `advPlaceKit` 的 `onPlaced` 回调 | 【js/modes/adventure.js:3891-3904】 |
+| §1.3 推进引擎 | `advQuestTick`【js/modes/adventure.js:971-993】 | 【js/modes/adventure.js:5494-5534】；0.5 秒节流（`ADV_QUEST_CHECK_T`【js/adventure-core.js:3917】）、只查当前步、完成即步进落盘的口径不变，另加 `unlock` 解锁链与配方解锁播报 | 同左 |
+| §4.2 测试断言 | 13 元素 id 序列、`length === 13`、下标 0~12 | 28 元素 id 序列 deepStrictEqual、`length === 28`、终章下标 15 | 【test/adventure-mode.test.js:2735-2752】；【test/adventure-core.test.js:1603-1645】 |
+| §2 箱子现状 | 运行时代码零实现（ITEMS / RECIPES / BLOCKS / 图集 / ITEM_PIX 五处全无箱子） | 快照在其时点成立；其后箱子已实现并进入任务链（`B_CHEST = 51`【js/config.js:436】、配方 `chest` 8 木板【js/craft-core.js:198】、开箱记账 `open_chest`【js/modes/adventure.js:5363】），储物形态是全局单账户的大宝箱，不是 §2.3 路线 A / B 的原样；逐项现状本次未重核 | `docs/adr/0007-chest-two-track-capacity.md` |
+| §6 口径文档同步 | 要同步改 D11 清单、GLOSSARY 词条、两处头注释 | 头注释已随引导链 v2 更新【js/adventure-core.js:3929-3938】；`docs/item-crafting-design.md` 的 D11 清单仍写 12 步【:380-381】；GLOSSARY「探险核心」词条现述「`ADV_QUESTS` 扩远征章 10 条」，与源码（远征章 11 条 + 滑翔翼 1 条）有出入——后两处不在本次订正范围，待需求线另办 | GLOSSARY.md:232 |
+
+### 7.2 现行设计权威指针
+
+- **源码**：任务表与表头注释【js/adventure-core.js:3929-4067】；解锁反查 `advUnlockQuest`【js/adventure-core.js:4071-4073】。
+- **单测**：形状与谓词【test/adventure-core.test.js:1603-1660】；步序 / 谓词逐条 / 不越级 / 老档归一化 / 终章【test/adventure-mode.test.js:2735 起】；远征章老档接棒【:4728】；滑翔翼链尾接棒【:6819】。
+- **设计**：引导链 v2（箱子 / 树苗 / 战斗步）落在提交 7f3bb81，口径见源码表头注释；远征章与解锁链 `docs/adventure-maps-design.md` §2.3；巢穴宝箱 `docs/den-nest-design.md`；滑翔翼 `docs/glider-spec.md` §3.7；大宝箱 `docs/adr/0007-chest-two-track-capacity.md`。
