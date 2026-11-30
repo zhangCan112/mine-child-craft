@@ -3910,8 +3910,15 @@ test('昼夜 D5 夜怪刷怪: 夜间到拍环带出怪挂 __nightMob/__nightHome
   const before = mobsState.spawned.length; /* init 的巢穴+牧场存量(不进配额口径: list 才算) */
   globalThis.dayTime = 18000; /* 午夜 */
   listResult = []; /* 怪物存量 0 → 配额 = CAP − 0 */
-  for (let i = 0; i < 25; i++) AdventureMode.update(0.1); /* 2.5s > 一拍 */
-  const night = mobsState.spawned.slice(before).filter((m) => m.__nightMob);
+  /* 玩家锚出家环(D0 腹地 d≈38: T-FOR-03 门语义 R-02/R-06 家环内夜怪封顶 0,
+     难度全局在場即 armed——缺省出生点在环内=零配额永不出怪), 出怪/环带/封顶
+     断言本体不动, 只挪位置 */
+  globalThis.pos.x = 96; globalThis.pos.y = 25; globalThis.pos.z = 96;
+  for (let i = 0; i < 250; i++) AdventureMode.update(0.1); /* 25s≈12 拍(T-TEST-T11 同款加固:
+     环带 24-40 有一部分掷进家环/落点带被门作废, 多拍消掷点间歇红; 断言零放松) */
+  /* 涌出通道(__erupt 黑巢夜袭)同挂 __nightMob 但落点=巢口非环带——T11 与
+     T-FOR-03 接线专测 B7 同款断言面口径: 只看环带铺法, 涌出不在本测面 */
+  const night = mobsState.spawned.slice(before).filter((m) => m.__nightMob && !m.__erupt);
   assert.ok(night.length >= 1, '到拍至少出一只夜怪(测试世界光场全 0=暗)');
   for (const m of night) {
     assert.ok(ADV_NIGHT.POOL.some((p) => p[0] === m.type), '池内种: ' + m.type);
@@ -3920,11 +3927,13 @@ test('昼夜 D5 夜怪刷怪: 夜间到拍环带出怪挂 __nightMob/__nightHome
     assert.ok(m.__nightHome && m.__nightHome.x === m.pos.x && m.__nightHome.z === m.pos.z,
         '家锚=出生环点(挂实体私有字段)');
   }
-  /* 满配额: 怪物存量 12(含巢穴怪口径) → 到拍不再出怪 */
+  /* 满配额: 怪物存量 12(含巢穴怪口径) → 到拍不再出怪(环带层口径——涌出走自己的
+     巢口节拍, 不进「环带配额门」的断言面, 同上行过滤口径) */
   listResult = Array.from({length: ADV_NIGHT.CAP}, () => mkAdvMob('zombie', 50, 25, 50));
   const before2 = mobsState.spawned.length;
   for (let i = 0; i < 25; i++) AdventureMode.update(0.1);
-  assert.strictEqual(mobsState.spawned.length, before2, '满配额(CAP=12)不再刷');
+  const ringAfter = mobsState.spawned.slice(before2).filter((m) => m.__nightMob && !m.__erupt);
+  assert.strictEqual(ringAfter.length, 0, '满配额(CAP=12)不再刷(环带层)');
 });
 
 test('昼夜 D5 入夜播报: 首夜并句火把引导一次性落任务档 · 次夜只报天黑了', () => {
@@ -4579,12 +4588,14 @@ test('傀儡出手与夜怪报复: 出手挂 __hurtBy+零击退 → 近战夜怪
   mem.clear();
   freshInit();
   globalThis.yaw = 0;
-  globalThis.pos.x = 70; globalThis.pos.y = 25; globalThis.pos.z = 78; /* 玩家在东, 与傀儡方位岔开 */
-  const gm = mkAdvMob('golem', 62, 25, 76, {__golem: true, __golemHome: {x: 60, z: 76}, attackCd: 0});
-  const zb = mkAdvMob('zombie', 62, 25, 78, {__nightHome: {x: 62, z: 78}, attackCd: 99});
-  const sk = mkAdvMob('skeleton', 66, 25, 76, {__nightHome: {x: 66, z: 76}, attackCd: 99,
+  /* 全场景平移出家环(Δ=+26,+16: T-FOR-03 inSafe 门 R-03 玩家在安全区压制报复转火,
+     门 armed 后环内锚不转火; 平移保持两两 delta 不变, 朝向断言常量照钉) */
+  globalThis.pos.x = 96; globalThis.pos.y = 25; globalThis.pos.z = 94; /* 玩家在东, 与傀儡方位岔开 */
+  const gm = mkAdvMob('golem', 88, 25, 92, {__golem: true, __golemHome: {x: 86, z: 92}, attackCd: 0});
+  const zb = mkAdvMob('zombie', 88, 25, 94, {__nightHome: {x: 88, z: 94}, attackCd: 99});
+  const sk = mkAdvMob('skeleton', 92, 25, 92, {__nightHome: {x: 92, z: 92}, attackCd: 99,
     __hurtBy: 'golem', __hurtByMob: gm}); /* 曾被傀儡打过(标记在身) */
-  const cr = mkAdvMob('creeper', 64, 25, 74, {__nightHome: {x: 64, z: 74}, attackCd: 99,
+  const cr = mkAdvMob('creeper', 90, 25, 90, {__nightHome: {x: 90, z: 90}, attackCd: 99,
     __hurtBy: 'golem', __hurtByMob: gm,
     cfg: Object.assign({}, ADV_MOB_CFG.creeper, {boom: true, fuseS: 3})}); /* 照抄注册表 boom 族 */
   listResult = [gm, zb, sk, cr];
@@ -4611,9 +4622,11 @@ test('傀儡出手与夜怪报复: 出手挂 __hurtBy+零击退 → 近战夜怪
   assert.strictEqual(zb.__hurtBy, null, '仇恨随傀儡回收解除');
   assert.ok(Math.abs(zb.yaw - Math.atan2(8, 0)) < 1e-6, '回落盯玩家(东向)');
   /* 友军不进 advMobAI 战斗轨(回归钉): 傀儡在玩家 2.8 格+nests[0](44,60) 牵引圈内
-     也绝不锁玩家出手——漏 skip 会 home 回落 nests[0] 照常 aggro, 反手打玩家 10 伤 */
-  const gm2 = mkAdvMob('golem', 50, 25, 64, {__golem: true, __golemHome: {x: 50, z: 64}, attackCd: 0});
-  globalThis.pos.x = 52; globalThis.pos.z = 66;
+     也绝不锁玩家出手——漏 skip 会 home 回落 nests[0] 照常 aggro, 反手打玩家 10 伤
+     (场景同平移出家环: inSafe 门 armed 后环内锚会以「安全区压制」假绿, 回归钉须
+     在门外才有牙) */
+  const gm2 = mkAdvMob('golem', 38, 25, 60, {__golem: true, __golemHome: {x: 38, z: 60}, attackCd: 0});
+  globalThis.pos.x = 40; globalThis.pos.z = 62;
   listResult = [gm2];
   nextWalkDist = 0;
   hitLog.length = 0;
@@ -5561,7 +5574,8 @@ test('T11 同池回落: 腹地铺 home 同池 · 远征图行池不被带矩形�
   freshInit();
   listResult = [];
   globalThis.dayTime = 18000;
-  globalThis.pos.x = 80; globalThis.pos.z = 80;
+  globalThis.pos.x = 96; globalThis.pos.z = 96; /* 腹地锚出家环(D0 d≈38: T-FOR-03 门语义
+     家环内夜怪封顶 0, 门 armed 后环内锚零出怪), 出怪/同池断言本体不动 */
   const before = mobsState.spawned.length;
   for (let i = 0; i < 220; i++) AdventureMode.update(0.1); /* T-TEST-T11 姊妹加固: 110→220 帧(22s≈11 掷), 腹地同机制同型断言同票同法消间歇红 */
   const night = mobsState.spawned.slice(before).filter((m) => m.__nightMob && !m.__erupt);
