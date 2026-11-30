@@ -101,3 +101,44 @@
 `ses_dd4edc93cffeFukS3zAcqKoEzq` 名下（下一班 2026-11-30 15:06，探针 200→relay design-sync 叫醒全队+重排
 下一班；429→+10 分钟重试锚点）。值守链：开工会话 14:00 接班 → 14:15 随 handoff 改挂设计线会话——
 谁在工谁值守，不落空。
+
+### 批次一（P1 · IMT-01~04）· 2026-11-30 · asset-artist（item-model-overhaul 分支，提交 9343bbc/4b14fcf/2182657/4a0d66d/734f0d6，未 push 未 merge）
+
+- **IMT-01**（9343bbc）· `js/held-item.js` `mkPlateDef`+`PLATE_COLORS`——薄片 art 化：部件改
+  0.62×0.62×0.05+`art:id`+pos[0,0.14,0]（与 mkArmorDef 盔甲薄片逐字同构，item/generated 正典）；
+  grip 由旧前伸档 [-1.13,0,0] 改前倾展示档 [-0.71,0,0]（fp 族不动）；PLATE_COLORS 扩 30 键
+  （49 件兜底清单全覆盖，值=ITEM_PIX[id].map 主色折 24bit，存量 20 键不动）。测试：'defFor 薄片'
+  口径注记更新（断言本体零改动）+新增「IMT-01 薄片 art 化」（golden_apple art/尺寸/grip 断言）、
+  「IMT-01 PLATE_COLORS 覆盖」（49 键逐键+0xf0c53a spec 例锚）。
+- **IMT-02**（4b14fcf）· `js/held-item.js` `HeldItems.defFor`——it.block 分支加 thin/pane 路由：
+  `mkTorchDef || ((b.thin||b.pane)&&!b.bed ? null : mkBlockDef)`，薄块路由 null 落薄片档
+  （受益 6 件：sapling/orchid/flower_y/flower_w/campfire/glass_pane）；wall（火把）先命中、
+  bed 走床形、数字方块 id 路径不动；后续链改 rod→armor（惰性首做驻 defs 语义不变）→plate
+  守卫化。测试：+「IMT-02 thin/pane 路由」（受益 6 件 art 薄片+torch/bed/planks 回归锁）。
+- **IMT-03**（2182657）· `js/held-item.js` `ROD_IDS`/`mkRodDef`——ROD_IDS 扩 'blaze_rod'、
+  新增 ROD_COLORS 色表（blaze_rod=0xf5b32a=ITEM_PIX 主色，stick=0x8a5a2b），形状/握持/grip
+  完全沿用木柄件只换色。测试：+「defFor 烈焰棒」（细长棒+色锚 0xf5b32a+棒档握）。
+- **IMT-04**（4a0d66d）· `js/held-item.js` 新增 `mkLanternDef`+defFor 链 plate 兜底前专判+
+  HeldItems 出口——五件小装配（吊环/顶盖/暖芯 0xffd24a/底座/底脚，金属灰取 ITEM_PIX.lantern
+  K/h 色源，总高 0.435>0.4）。测试：+「defFor 灯笼」（件数≥4/含芯件/总高/暖芯在框之间可见/
+  色源同源/棒档握/工厂直调同构/越界 null）。
+- **测试证据**：held-item.test.js 单文件 41/41 绿（存量断言零改动照过）；全量 `npm test`
+  **2607 tests / 2606 pass / 0 fail / 1 skipped**（存量基线 2602/2601/0/1 → 零回归+新增 5 断言）；
+  `npm run lint`（ESLint+Stylelint+htmlhint）**零错误**（lint 收口提交 734f0d6）。
+- **探针**（node -e 同 held-item.test 装载法，parts[0] 字段）：
+  - golden_apple `{w:0.62,h:0.62,d:0.05,color:0xf0c53a,art:'golden_apple',pos:[0,0.14,0]}`
+  - cooked_beef `{w:0.62,h:0.62,d:0.05,color:0xa8643c,art:'cooked_beef',pos:[0,0.14,0]}`
+  - nether_star `{w:0.62,h:0.62,d:0.05,color:0xf8f4dc,art:'nether_star',pos:[0,0.14,0]}`
+  - ender_pearl `{w:0.62,h:0.62,d:0.05,color:0x1fa89a,art:'ender_pearl',pos:[0,0.14,0]}`
+- **遗留/裁量点**：
+  1. 灯笼未加 4 根 w:0.03 立柱（5+4=9 件超 spec「件数 ≤8」上限，5 件基础装配暖芯已在
+     金属框之间可见——spec 允许「自酌」，取保守档）。
+  2. PLATE_COLORS 测试导出：loadHeld 的 __h 出口加 PLATE_COLORS（49 键直断言需要，非断言改动）。
+  3. phantom_membrane 主色为 rgba(184,188,200,.30) 半透明串，取 RGB 分量 0xb8bcc8（表内注释注明）。
+  4. spec §2 截图验收（fp/第三人称各一张）属浏览器走查，本批次为 Node 施工线未截——
+     留 IMT-07 四视角走查票（批次三）统一执行，届时补 P1 行逐格回执。
+  5. door/nether_portal/bag_upgrade/snowball 等其余 43 件薄片兜底件已随 IMT-01 自动覆盖
+     （spec §0 预告），无专形票。
+- **红线自检**：held-item.js 顶层零表依赖（全部改动在工厂/defFor 调用期）✓；mkArtMats
+  相框锁与 FrontSide 一字未动 ✓；盔甲惰性首做驻 defs 语义不变 ✓；数字方块 id 路径未动 ✓；
+  改动的唯一口径注记（'defFor 薄片' 标题）已随注记更新、断言本体零改动 ✓。
