@@ -2124,7 +2124,9 @@ function advBreedTick(dt) {
       const a = snaps[i]; const b = snaps[j];
       const dist = Math.hypot(a.m.pos.x - b.m.pos.x, a.m.pos.z - b.m.pos.z);
       if (!advBreedPairOk(a, b, dist)) continue;
-      const entry = {k: a.type, b: budgetDateStr()};
+      const entry = {k: a.type, b: budgetDateStr(Date.now())}; /* 裁决修测(票外潜伏缺陷
+          最小处置, 待追认): 裸调用 = new Date(undefined) = 'NaN-NaN-NaN', 繁育账
+          日期全坏; 与 :3237 advDenToday 的带参先例同款 */
       bucket.bred.push(entry);
       const mx = (a.m.pos.x + b.m.pos.x) / 2;
       const mz = (a.m.pos.z + b.m.pos.z) / 2;
@@ -4403,7 +4405,9 @@ function advTodayOrd() {/* 今日日序数(生态恢复日期唯一换算点): �
    (体验馆 vm 子集)无 CampCore/budgetDateStr 时回落 NaN——消费方 NaN 比较
    恒不到期/成年兜底, item-hint 的 SpeechKit 守卫同款口径 */
   return (typeof budgetDateStr === 'function' && typeof CampCore !== 'undefined') ?
-    CampCore.dayIndex(budgetDateStr()) : NaN;
+    CampCore.dayIndex(budgetDateStr(Date.now())) : NaN; /* 裁决修测: 裸调用产
+    'NaN-NaN-NaN' → today 恒 NaN → 回填链不可达(E-10 基线测现形; 票外潜伏
+    缺陷最小处置, 待追认) */
 }
 function advBuildScene(row) {/* 建场统一缝(init/切图/回界三处共用): 矿位白名单
    先清后建——建场期 advTryOre 逐位记录, 同 seed 同清单, 回填只认本场清单 */
@@ -4415,7 +4419,8 @@ function advOreMined(id, x, y, z) {/* 生态恢复开采记账(级联账本 mine
    两路同经 advCascadeLedger): 矿石记开采日(oreRegen 跨天回填依据), home 南瓜
    生长点记采集时 dayTime(pumpkinRegen 游戏日一茬, mob-crafting T2), 当日均不回填 */
   if (advIsOre(id)) {
-    advOreRegen[advOreKey(advSceneKey(), x, y, z)] = budgetDateStr();
+    advOreRegen[advOreKey(advSceneKey(), x, y, z)] = budgetDateStr(Date.now()); /* 裁决修测:
+        裸调用产 'NaN-NaN-NaN' → 开采账日期全坏 → 永不到期(票外潜伏缺陷最小处置, 待追认) */
     advStore.touch();
     return;
   }

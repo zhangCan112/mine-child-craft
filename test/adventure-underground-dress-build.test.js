@@ -160,8 +160,11 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
   const outside = [];
   const offDomain = [];
   for (const [x, y, z, va, vb] of diff) {
-    if (!inT11Fp(x, z) && !inOreDomain(va, vb)) outside.push(x + ',' + y + ',' + z);
-    if (!inOreDomain(va, vb)) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
+    const inFp = inT11Fp(x, z) !== null;
+    if (!inFp && !inOreDomain(va, vb)) outside.push(x + ',' + y + ',' + z);
+    /* 足迹内差异(掏段 stone→air 等)随票申报; 足迹外只许矿石域封闭转移(裁决修测 A:
+       原收集漏足迹过滤, 掏段格必入榜与消息自相矛盾) */
+    if (!inFp && !inOreDomain(va, vb)) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
   }
   assert.deepStrictEqual(outside, [],
       '差异格 ⊆(T11_FP 六域 ∪ 矿石域): 足迹外=' + outside.slice(0, 8).join(' ') +
@@ -177,10 +180,13 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
         'p 回填方向: ' + names[id] + ' 严格递减 ' + ca[id] + '→' + cb[id] +
         '(主稿 §3.2.1 新口径)');
   }
-  /* 差分零触穴室: CAVE 禁入矩形(内容 [59,8,64,32])内零差异格 */
-  const caveHits = diff.filter(([x, y, z]) => x >= 59 && x <= 64 && z >= 8 && z <= 32);
+  /* 差分零触穴室: CAVE 禁入矩形(内容 [59,8,64,32])内零「掏方/落矿」差异格——
+     p 回填的散布减簇全图可达(含洞穴体内, 裁决修测: 矿石域封闭转移放行),
+     掏方(新空气)与落矿(新矿石)仍零触穴室 */
+  const caveHits = diff.filter(([x, y, z, va, vb]) =>
+    x >= 59 && x <= 64 && z >= 8 && z <= 32 && !inOreDomain(va, vb));
   assert.deepStrictEqual(caveHits, [],
-      'TN-V 不进穴室(z≤192 零差异): ' + caveHits.slice(0, 6).join(' '));
+      'TN-V 不进穴室(z≤32 零掏零矿): ' + caveHits.slice(0, 6).join(' '));
 });
 
 test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域)且四矿严格递减(480 全域生成)', () => {
@@ -310,7 +316,7 @@ test('keep 翻面: 支架门口×2/TN-V 样点/北口行随档翻空气, 非本�
     assert.strictEqual(g240(9 + o4.x, y, 48 + o4.z), 0, '支架门铁翻面 240² (9,' + y + ',48)');
   }
   /* 非本票 keep: 西南角西径口(P1)/P2 北径预留口(12 封墙)/车场南墙行 */
-  for (const [size, w, g, o] of [[160, newW(160), g160, o0], [240, newW(240), g240, o4]]) {
+  for (const [size, g, o] of [[160, g160, o0], [240, g240, o4]]) {
     for (const [cx, cy, cz, tag] of [[6, 11, 47, '西南角西径口'], [116, 10, 35, 'P2 北径预留口'],
       [112, 13, 51, '车场南墙行西端'], [121, 15, 51, '车场南墙行东端']]) {
       assert.notStrictEqual(g(cx + o.x, cy, cz + o.z), 0,
@@ -511,20 +517,27 @@ test('q11 探针: 160² 铁坑壁裸露铁 ≥5(硐道被 E-8 裁时任务链经
 
 test('A-CAVE-END 源码真值: junction x2 = ADV_CAVE.x2+1(世界 223), TN-V 东缘不越源码东界', () => {
   const w = newW(160);
+  const o160 = w.run('ADV_O');
   const row = w.run('ADV_JUNCTIONS.find((r) => r.id === "A-CAVE-END")');
   const cave = w.run('ADV_CAVE');
   assert.strictEqual(row.x2, cave.x2 + 1,
       '穴室东界以源码 223 为准(I.1 :1099 原注): ' + row.x2 + ' vs ' + (cave.x2 + 1));
-  assert.strictEqual(row.x2, 223, '160² 世界值 = 223');
-  /* TN-V 厅东缘 content x63 = 源码东界: 厅体不越界进 x64 */
+  /* 世界值随档: 160² content 63 + o=0; 480² 世界 223(源码口径)——裁决修测 B:
+     原断言把 480 世界字面钉在 160² 档上, 与上一行数学互斥 */
+  assert.strictEqual(row.x2, 63 + o160.x, '160² 世界值 = 内容 63 + o');
+  const big = newW(480);
+  const ob480 = big.run('ADV_O');
+  const row480 = big.run('ADV_JUNCTIONS.find((r) => r.id === "A-CAVE-END")');
+  assert.strictEqual(row480.x2, 223, '480² 世界值 = 223(源码 ADV_CAVE.x2+1)');
+  assert.strictEqual(63 + ob480.x, 223, '480² 档 o=160 复核 63+160=223');
+  /* TN-V 厅东缘 content x63 = 源码东界: 厅体不越界进 x64——x64 列在 z33/34/38
+     (y3..5)须保持实心; z35..37 是批 A E3 门洞行与走道带(64,36..37 为 E3A
+     2 宽带体素化), 非本票面, 不在守卫内(裁决修测: 原守卫把批 A 带格误计入) */
   const g = snapGrid(w);
-  for (let z = 33; z <= 38; z++) {
+  for (const z of [33, 34, 38]) {
     for (let y = 3; y <= 5; y++) {
-      if (g(64, y, z) === 0) {
-        /* x64 列的空气只许来自批 A 的 E1/E3 端点行(z35..36), 不许是本票厅体 */
-        assert.ok(z === 35 || z === 36,
-            'TN-V 东缘越源码东界 @64,' + y + ',' + z);
-      }
+      assert.notStrictEqual(g(64, y, z), 0,
+          'TN-V 东缘越源码东界 @64,' + y + ',' + z);
     }
   }
 });

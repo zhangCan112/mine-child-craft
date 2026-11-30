@@ -179,12 +179,21 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现网, 差异格 
     const in18 = FP18.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
         y >= r[4] && y <= r[5]);
     const in10 = U10_FP.some((f) => x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3]);
+    /* T-FOR-11 批 B 六域(裁决修测 F 漏适配: 旧世界 88ada82 core 尚无 carve/dress
+       调用点, 差分含批 A+批 B 全量——与 dress-build T11_FP 同表语义) */
+    const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :
+        x >= 8 && x <= 25 && z >= 48 && z <= 51 ? true :
+        x >= 59 && x <= 63 && z >= 33 && z <= 38 ? true :
+        x >= 66 && x <= 71 && z >= 32 && z <= 37 ? true :
+        x >= 109 && x <= 126 && z >= 36 && z <= 51 ? true :
+        x >= 0 && x <= 17 && z >= 40 && z <= 47;
     const i = (y * newW.D + z) * newW.W + x;
     const oreDom = ORE_DOMAIN_11.indexOf(a[i]) >= 0 && ORE_DOMAIN_11.indexOf(b[i]) >= 0;
-    return !in17 && !in18 && !in10 && !oreDom;
+    return !in17 && !in18 && !in10 && !in11 && !oreDom;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-10 批 A 十五件} ∪ T-FOR-11 p 回填矿石域: 足迹外漂移=' +
+      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭 ∪ T-FOR-18 六矩形' +
+      ' ∪ T-FOR-10 批 A 十五件 ∪ T-FOR-11 批 B 六域} ∪ p 回填矿石域: 足迹外漂移=' +
       outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 51, '旧世界顶角=B_CHEST(基线违例在场)');

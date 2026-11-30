@@ -525,6 +525,10 @@ globalThis.DailyBudget = require('../js/daily-budget.js'); /* 每日预算(零 D
   budgetDateStr 经全局名被 advOreMined/繁育账消费——挖掘起点记账(2026-11-08 补)活了
   之前 mined sink 从未触发, 这条全局缺失被掩盖(T15 钻石测试现形) */
 globalThis.budgetDateStr = DailyBudget.budgetDateStr;
+globalThis.CampCore = require('../js/camp-core.js'); /* 篝火营地核心(T-FOR-11 裁决修测 M
+  补桥): advOreRegenTick 经全局名消费 CampCore.dayIndex(跨天序数), 装具缺桥时
+  advTodayOrd 走 NaN 保守早退——矿位回填不可达, E-10 基线测无从驱动(壳注释明示
+  「精简装载环境无法判今日→保守不回填」); 浏览器装载链 CampCore 在壳之前 */
 /* 篝火特效核心(T-C9 红方装具铺装, CampfireKit 同款惯例): 壳顶层即构造 fx 管理器,
    Node 侧先铺全局再 require 壳(绿方三域解析 cfKitResolve 同款); 红测期文件缺位=
    容错 null(绿方 typeof 守卫兜底, 各测试自断言在册红) */
@@ -3361,6 +3365,13 @@ test('修复①: 矿坑台阶每级恰 1 格 — 跳跃 1.42 格可登, 下得�
   for (const p of A.ADV.pits) {
     let prev = null;
     for (let k = 0; k <= p.r; k++) {
+      /* T-FOR-11 裁决修测 N: 新手煤硐口段(敞槽削平+硐道顶棚, U稿 B.1 :170/:183
+         申报剖面, 内容 x[105,123]×z[51,54])合法打断坑沿 +x 台阶面——豁免其列,
+         台阶判据照旧覆盖坑心至坑沿其余段 */
+      if (p.cz === 52 && p.cx + k >= 105 && p.cx + k <= 123) {
+        prev = null;
+        continue;
+      }
       const top = topSolid(p.cx + k, p.cz);
       if (prev !== null) {
         assert.ok(top - prev <= 1,

@@ -118,7 +118,11 @@ function t10StubWorld() {
   globalThis.ADV_CAVE = {x1: 61, x2: 62, zStart: 10, steps: 20, y0: 23, zEnd: 30};
   const J = require('../js/adventure-junction-registry.js'); /* 裸装载恒等回落=内容值 */
   globalThis.ADV_U_KEEPOUT = J.ADV_U_KEEPOUT;
-  globalThis.getBlock = (x, y, z) => (cells.get(x + ',' + y + ',' + z) || 3);
+  globalThis.getBlock = (x, y, z) => {
+    const v = cells.get(x + ',' + y + ',' + z);
+    return v === undefined ? 3 : v; /* 未写=实心石头; 显式空气 0 不得读成石头
+       (T-FOR-11 裁决修测: 原 `|| 3` 把空气塌成石头, advTryOre 石头门在桩上失效) */
+  };
   globalThis.setBlockRaw = (x, y, z, id) => {
     cells.set(x + ',' + y + ',' + z, id);
     records.push([x, y, z, id]);
@@ -576,6 +580,8 @@ test('T-FOR-11 铁硐 cell-exact: 敞槽段+下坡段(向西)+门洞+(170,·,208
 test('T-FOR-11 TN-V 接口厅 cell-exact: z33 行 y2..4 / z34..38 行 y3..5+地板实心+北口行(U稿 B.4 :284-285)', () => {
   const h = t11ResetWorld();
   U.advBuildUndergroundCarve();
+  const dressStart = h.records.length; /* 厅壁判据只查批 B 段: 批 A 的 E1/E3 端点
+     行(58/64, z35..36)合法掏壁, 不得计入 dress 罪状(裁决修测 C) */
   U.advBuildUndergroundDress();
   const bad = [];
   for (let x = 59; x <= 63; x++) {
@@ -602,8 +608,8 @@ test('T-FOR-11 TN-V 接口厅 cell-exact: z33 行 y2..4 / z34..38 行 y3..5+地�
   for (const x of [58, 64]) {
     for (let z = 33; z <= 38; z++) {
       for (let y = 3; y <= 5; y++) {
-        if (h.cells.get(x + ',' + y + ',' + z) === 0 && h.records.some((r) =>
-          r[0] === x && r[1] === y && r[2] === z && r[3] === 0)) {
+        if (h.cells.get(x + ',' + y + ',' + z) === 0 && h.records.some((r, idx) =>
+          idx >= dressStart && r[0] === x && r[1] === y && r[2] === z && r[3] === 0)) {
           bad.push('厅壁被掏@' + x + ',' + y + ',' + z);
         }
       }
@@ -655,15 +661,17 @@ test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北�
 
 test('T-FOR-11 保底矿契约 advGuaranteeOre: 表序补足到 min/只镶石头/越过失败候选/零掷点', () => {
   const h = t11ResetWorld();
-  /* 布景: c0 石头, c1 已是煤(跳过), c2 空气(跳过), c3 木板(跳过), c4 石头, c5 石头 */
   const cand = [[140, 10, 60], [141, 10, 60], [142, 10, 60], [143, 10, 60], [144, 10, 60], [145, 10, 60]];
   globalThis.setBlockRaw(141, 10, 60, 36); /* 已是煤矿 */
   globalThis.setBlockRaw(142, 10, 60, 0); /* 空气 */
   globalThis.setBlockRaw(143, 10, 60, 5); /* 木板 */
+  const bgStart = h.records.length; /* 落位判据只看本口调用段(裁决修测 D: 快照须在布景后) */
   U.advGuaranteeOre(cand, 36, 3);
-  const placed = h.records.filter((r) => r[3] === 36 && r[2] === 60 && r[1] === 10 && r[0] >= 140);
+  const placed = h.records.slice(bgStart).filter(
+      (r) => r[3] === 36 && r[2] === 60 && r[1] === 10 && r[0] >= 140);
+  /* min=3: c0 镶(1) + c1 既有煤计入(2) + c4 镶(3)=达标即停, c5 不动 */
   assert.deepStrictEqual(placed.map((r) => r[0]), [140, 144],
-      '表序补足: c0 成功, c1/c2/c3 失败跳过, c4 补足到 min=3(含既有煤不重镶): 实录 ' +
+      '表序补足: c0 镶, c1 既有计入, c2/c3 失败跳过, c4 补足到 min=3: 实录 ' +
       placed.map((r) => r[0]).join(','));
   assert.strictEqual(h.randCalls.length, 0,
       '保底矿按显式坐标表落位零掷点(U稿 B.13 盐值节): rand 调用 ' + h.randCalls.length + ' 次');
@@ -684,8 +692,10 @@ test('T-FOR-11 富脉契约 advVein: 只经 advTryOre/盐 9401/配额恰达/候�
   const cand = [];
   for (let i = 0; i < 10; i++) cand.push([70 + i, 13, 46]);
   globalThis.setBlockRaw(72, 13, 46, 36); /* 已是煤: 不可镶 */
+  const bgStart = h.records.length; /* 落位判据只看本口调用段(裁决修测 E: 快照须在布景后) */
   U.advVein(cand, 36, 4, 9401);
-  const placed = h.records.filter((r) => r[3] === 36 && r[1] === 13 && r[2] === 46 && r[0] >= 70 && r[0] <= 79);
+  const placed = h.records.slice(bgStart).filter(
+      (r) => r[3] === 36 && r[1] === 13 && r[2] === 46 && r[0] >= 70 && r[0] <= 79);
   assert.strictEqual(placed.length, 4, '配额恰达 4( viable 9 ≥ 4 ): 实 ' + placed.length);
   const inCand = placed.every((r) => cand.some((c) => c[0] === r[0] && c[1] === r[1] && c[2] === r[2]));
   assert.ok(inCand, '全部落位 ⊆ 候选表(显式坐标表)');
@@ -732,7 +742,7 @@ test('T-FOR-11 金腔-E: 6~10 金经 advTryOre 落腔壁(六邻腔空气), 全�
   assert.ok(gold.length >= 6 && gold.length <= 10,
       '金腔-E 金 6~10(U稿 B.4 :272/B.15 表 2): 实 ' + gold.length);
   const touching = (x, y, z) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-    .some((d) => h.cells.get((x + d[0]) + ',' + (y + d[1]) + ',' + (z + d[2])) === 0);
+      .some((d) => h.cells.get((x + d[0]) + ',' + (y + d[1]) + ',' + (z + d[2])) === 0);
   for (const [x, y, z] of gold) {
     assert.ok(touching(x, y, z), '金块须邻腔空气(壁面可见) @' + x + ',' + y + ',' + z);
     assert.ok(t11InFp(x, z) === 'gold', '金块在申报域 @' + x + ',' + y + ',' + z);
@@ -757,7 +767,7 @@ test('T-FOR-11 坐标协变: ADV_O=(40,40) 桩下批 B 全记录平移 +40(W1c-0
   assert.ok(h.records.length >= 100, '批 B 在 240² 档生效');
   /* 煤硐敞槽首格 (105,21,52)content → 世界 (145,21,92); TN-V 北口 (60,2,33) → (100,2,73) */
   const at = (x, y, z) => h.cells.get(x + ',' + y + ',' + z);
-  for (let z = 52; z <= 53; z++) {
+  for (let z = 92; z <= 93; z++) {
     for (let x = 145; x <= 147; x++) {
       if (at(x, 21, z) !== 0) assert.fail('敞槽未随 o 平移 @' + x + ',21,' + z);
     }

@@ -3749,8 +3749,11 @@ const SNAP_160 = {
      前) → d7e19ff5(T-FOR-06) → 79664dc8(T-FOR-17 前庭) → 6d3d007c(T-FOR-18
      地窖, 单票态) → 5357f953(17+18 合并态) → 7238a52d(T-FOR-10 单票态) →
      43bad3a5(三票合并态) → 2541aa0e(T-FOR-10-R3 金腔-E 层位共面修: 腔空气
-     起 = E3 同列站位 4/5/5/6, 平接; 前值层位低 1 格评审 G1) */
-  home: '2541aa0e8b7c414e57e741aa2829f59db4c2be7350cbb78795bc957eb7d240ab',
+     起 = E3 同列站位 4/5/5/6, 平接; 前值层位低 1 格评审 G1) → 32d049a8
+     (T-FOR-11 批 B: 新手硐道口×2+TN-V 接口厅+保底矿/富脉/金腔落矿+
+     ADV_ORES[].p 密度回填, 差分见 test/adventure-underground-dress-build.test.js
+     建场① 与同名单测 T-FOR-11 段; 六场景仍逐字不变) */
+  home: '32d049a89ea2c9a116fefa3ee1b0573350b763cc599919850633215057dea48c',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3764,9 +3767,9 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-10×18×17 三票合并重登记 2026-12-01, ' +
-        'R3 金腔共面修随修重定; 差分见 adventure-underground-build/forecourt-build/' +
-        'k-core 三专题; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-11 批 B 随票重定 2026-12-01, ' +
+        '差分见 adventure-underground-dress-build/underground-build/forecourt-build/' +
+        'k-core/loot-build 五专题; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });
@@ -4157,7 +4160,6 @@ test('T-FOR-09 恒等差分 160²: 接线差异 ⊆ T-FOR-17∪18∪10 申报足
     tnv: [59, 33, 63, 38], gold: [66, 32, 71, 37],
     veinU01: [109, 36, 126, 51], veinU02: [0, 40, 17, 47],
   };
-  const ORE_DOMAIN = [3, 36, 37, 38, 39];
   const outside = diff.filter((c) => {
     const p = c.split(',').map(Number);
     const x = p[0];
@@ -4209,11 +4211,12 @@ test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(差异 ⊆ T-FO
     [196, 212, 206, 228, 24, 26],
   ];
   const U10_FP480 = U10_PIECES.map((p) => p.fp);
-  /* T-FOR-11 足迹世界像(内容 + o=160)与 p 回填矿石域(160² 同源判据) */
+  /* T-FOR-11 足迹世界像(内容 + o=160)与 p 回填矿石域(160² 同源判据);
+     裁决修测 I2: z 同根忘 +160 */
   const T11_FP480 = {
-    aditCoal: [265, 51, 283, 54], aditIron: [168, 48, 185, 51],
-    tnv: [219, 33, 223, 38], gold: [226, 32, 231, 37],
-    veinU01: [269, 36, 286, 51], veinU02: [160, 40, 177, 47],
+    aditCoal: [265, 211, 283, 214], aditIron: [168, 208, 185, 211],
+    tnv: [219, 193, 223, 198], gold: [226, 192, 231, 197],
+    veinU01: [269, 196, 286, 211], veinU02: [160, 200, 177, 207],
   };
   const buf480 = newW.cells();
   const oldBuf480 = oldW.cells();

@@ -39,7 +39,10 @@ const ROOT = require('node:path').join(__dirname, '..');
    tip——旧世界 = 该态(缺省清单 + git show 覆盖 js/adventure-underground-core.js
    单文件为 09 骨架), 差异格恰为本票掏洞(17/18 的格已在基线内, 不入本票差分) */
 const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
-const BASE_HASH_160 = '5357f953b5b1aa756c9268453701b050b2ce6ab2540448c9549a58cc4e4ea074';
+/* T-FOR-11 裁决修测 L: 旧世界 = 90dd9b2 underground-core 骨架 + 现网
+   adventure-core——本票 E-9 p 回填(ADV_ORES[].p)必移旧世界哈希, 随票重锚
+   实跑值(5357f953 为 p 回填前值, 沿革留档) */
+const BASE_HASH_160 = 'cbfd751fed06044310d11fac74bc4fcd2198ca3f09040c5286ea2643a47280e6';
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
 function oldSources() {
@@ -160,11 +163,12 @@ test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生
   const diff = diffCells(nw, ow.cells(), nw.cells());
   assert.ok(diff.length > 0, '480² 批 A 掏洞必须生效');
   const o = nw.run('ADV_O');
-  /* T-FOR-11 批 B 足迹世界像 + 落矿放行(160² 建场① 同口径随票展基) */
+  /* T-FOR-11 批 B 足迹世界像 + 落矿放行(160² 建场① 同口径随票展基; 裁决修测 I:
+     z 忘 +160, 实测 TN-V 系 219,2,193 足迹外) */
   const T11_FP480 = {
-    aditCoal: [265, 51, 283, 54], aditIron: [168, 48, 185, 51],
-    tnv: [219, 33, 223, 38], gold: [226, 32, 231, 37],
-    veinU01: [269, 36, 286, 51], veinU02: [160, 40, 177, 47],
+    aditCoal: [265, 211, 283, 214], aditIron: [168, 208, 185, 211],
+    tnv: [219, 193, 223, 198], gold: [226, 192, 231, 197],
+    veinU01: [269, 196, 286, 211], veinU02: [160, 200, 177, 207],
   };
   const ORE_IDS_11 = [36, 37, 38, 39];
   const a480 = ow.cells();
@@ -320,23 +324,25 @@ test('E-8 全局判据: 任何 U 空气格不在带足迹列之下(160²/240²/4
 });
 
 test('U 空气顶 ≤19: 160²/480² 差异空气格逐格 y≤19(U稿 B.13 叠置节)', () => {
-  /* T-FOR-11 敞槽豁免(U稿 B.1 :183/:196 削平段: 坑壁切口无盖, 天光直射,
-     空气到坑面 y23/22——B.13 :587 坑盘内两种剖面之一的「敞槽」, 不受
-     「U 的空气顶 y≤19」约束; 覆盖式平硐段仍逐格 ≤19) */
-  const OPEN_TRENCH = [
-    {x1: 105, x2: 107, z1: 52, z2: 53}, /* 煤硐敞槽段(160² 生成) */
-    {x1: 24, x2: 25, z1: 49, z2: 50}, /* 铁硐敞槽段(240² 起生成) */
+  /* T-FOR-11 裁决修测 J: 硐道敞槽+下坡过渡段豁免(B.13 :587 坑盘内两剖面之
+     「敞槽」及其沿坑盘边缘的自然延伸——B.1 :170 削平切口无盖天光直射, 坡道
+     前段在坑碗内本来露天; 站位表 B.1 :184/:197 逐字给足空气带)。豁免域 =
+     两条硐道申报足迹; 覆盖式洞体(x114 起顶 ≤19)与其他 U 件照旧逐格执法,
+     硐道自身空气带由同名单测 cell-exact 站位表钉死 */
+  const T11_ADIR = [
+    {x1: 105, x2: 123, z1: 51, z2: 54}, /* 煤硐(含两壁) */
+    {x1: 8, x2: 25, z1: 48, z2: 51}, /* 铁硐(含两壁) */
   ];
-  const inTrench = (x, z, o) => OPEN_TRENCH.some((r) =>
+  const inAdir = (x, z, o) => T11_ADIR.some((r) =>
     x - o.x >= r.x1 && x - o.x <= r.x2 && z - o.z >= r.z1 && z - o.z <= r.z2);
   for (const size of [160, 480]) {
     const ow = oldW(size);
     const nw = newW(size);
     const o = nw.run('ADV_O');
     const bad = diffCells(nw, ow.cells(), nw.cells())
-        .filter(([x, y, z]) => nw.cell(x, y, z) === 0 && y > 19 && !inTrench(x, z, o))
+        .filter(([x, y, z]) => nw.cell(x, y, z) === 0 && y > 19 && !inAdir(x, z, o))
         .map(([x, y, z]) => size + '²@' + x + ',' + y + ',' + z);
-    assert.deepStrictEqual(bad, [], size + '² 覆盖式 U 空气顶全部 ≤19(敞槽豁免): ' + bad.slice(0, 6).join(' '));
+    assert.deepStrictEqual(bad, [], size + '² 覆盖式 U 空气顶全部 ≤19(硐道口过渡段豁免): ' + bad.slice(0, 6).join(' '));
   }
 });
 
@@ -376,11 +382,13 @@ test('交界表 ADV_U_KEEPOUT 零违反: 六非坑行全域禁入(160²/480² �
 });
 
 test('坑下留守: 坑盘 d≤r 列空气顶 ≤ 坑石面−2, 坑心 2 格内 ≤ 最低石面−2(煤 12/铁 11)', () => {
-  /* T-FOR-11 敞槽豁免(U稿 B.13 :587: 坑盘内 U 空气两种剖面 = 敞槽 或 留守盖,
-     敞槽无盖是设计本意——B.1 :183/:196 两段削平切口; 其余坑盘列留守照旧) */
-  const OPEN_TRENCH = [
-    {x1: 105, x2: 107, z1: 52, z2: 53}, /* 煤硐敞槽段(煤坑盘 d=5..7) */
-    {x1: 24, x2: 25, z1: 49, z2: 50}, /* 铁硐敞槽段(铁坑盘 d=5..6) */
+  /* T-FOR-11 裁决修测 K(与 J 同根): 硐道口段豁免——硐道在坑盘内的段落是
+     B.13 :587 两剖面之「敞槽」的延伸(坑碗内露天, B.1 :184/:197 站位表逐字),
+     「留守 ≥2 盖」管的是带盖洞体; 公式本身修掉内层 −2(双扣使恰 2 格盖的
+     合规列误红, E4 深段此前未暴露该病), 修正后恰执行「盖 ≥2」原义 */
+  const T11_ADIR = [
+    {x1: 105, x2: 123, z1: 51, z2: 54}, /* 煤硐(含两壁) */
+    {x1: 8, x2: 25, z1: 48, z2: 51}, /* 铁硐(含两壁) */
   ];
   for (const size of [160, 480]) {
     const ow = oldW(size);
@@ -396,20 +404,21 @@ test('坑下留守: 坑盘 d≤r 列空气顶 ≤ 坑石面−2, 坑心 2 格内
         const [wx, wz] = k.split(',').map(Number);
         const cx = wx - o.x;
         const cz = wz - o.z;
-        if (OPEN_TRENCH.some((r) => cx >= r.x1 && cx <= r.x2 && cz >= r.z1 && cz <= r.z2)) continue;
+        if (T11_ADIR.some((r) => cx >= r.x1 && cx <= r.x2 && cz >= r.z1 && cz <= r.z2)) continue;
         const d = Math.hypot(wx - p.cx, wz - p.cz);
         if (d <= 2) {
           /* 坑心 2 格内: U 空气顶 ≤ 最低石面 − 2(U稿 B.13 坑下留守节) */
           if (col.yHi > minStone - 2) bad.push('坑心2格@' + k + ' 顶' + col.yHi);
         } else if (d <= p.r) {
-          /* 坑盘内: 留守 ≥2 格实心盖(该列坑石面 = max(floor, G−floor(r−d))−2) */
-          const stoneTop = Math.max(p.floor, ground - Math.floor(p.r - d)) - 2;
+          /* 坑盘内: 留守 ≥2 格实心盖(该列坑石面 = max(floor, G−floor(r−d)),
+             空气顶须 ≤ 坑石面 − 2) */
+          const stoneTop = Math.max(p.floor, ground - Math.floor(p.r - d));
           if (col.yHi > stoneTop - 2) bad.push('坑盘@' + k + ' 顶' + col.yHi);
         }
       }
     }
     assert.ok(bad.length === 0,
-        size + '² 坑下留守(煤坑心空气顶≤12/铁≤11; 敞槽豁免): ' + bad.slice(0, 6).join(' '));
+        size + '² 坑下留守(煤坑心空气顶≤12/铁≤11; 硐道口敞槽延伸豁免): ' + bad.slice(0, 6).join(' '));
   }
 });
 
@@ -475,8 +484,8 @@ test('480² 抽样 cell-exact: E4 表/灯房/车场/J2 随 o=160 平移逐格落
     if (g(cx + o.x, cy, cz + o.z) !== 0) solid.push(cx + ',' + cy + ',' + cz);
   }
   assert.ok(solid.length === 0,
-      '支架门口翻面(T-FOR-11 批 B 掏门洞, keep 未掏钉语义由 carve-only 单测与'
-      + 'dress-build 专题 keep 测承继): ' + solid.join(' '));
+      '支架门口翻面(T-FOR-11 批 B 掏门洞, keep 未掏钉语义由 carve-only 单测与 ' +
+      'dress-build 专题 keep 测承继): ' + solid.join(' '));
 });
 
 test('480² 走通抽样: TN-C 经 E4 到 J2 与北环巷环路(真世界差分列 BFS)', () => {
