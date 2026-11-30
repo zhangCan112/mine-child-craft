@@ -116,7 +116,11 @@ test('造型档案: 注册表 — 文件名=声明键 · 存量键集 ⊆ keys �
   }
   /* T-FOR-07 变体键规则哨兵(隔离 kit, 共享 kit 不受扰): 放行与强制两态 */
   const kit2 = freshKit();
-  const mkPatch = () => ({patch(g, R) { g.px(R.head.front[0], R.head.front[1], [255, 0, 96]); }});
+  const mkPatch = () => ({
+    patch(g, R) {
+      g.px(R.head.front[0], R.head.front[1], [255, 0, 96]);
+    },
+  });
   kit2.declare('zombie-rogue', {from: 'zombie', tex: mkPatch()});
   assert.strictEqual(lookKeyDefect('zombie-rogue', kit2, MOB_TYPES, townRegKeys), null,
       '变体键 <base>-<variant> 且声明 from 应放行(T-FOR-07), 实得缺陷: ' +

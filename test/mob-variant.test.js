@@ -48,17 +48,31 @@ MobLookKit.declare('zombie-rogue', {
   scale: 1.15,
   armStyle: 'archer',
   debris: 0xabcdef,
-  tex: {patch(g, R) { g.fill(R.head.front, [255, 0, 96]); }},
+  tex: {
+    patch(g, R) {
+      g.fill(R.head.front, [255, 0, 96]);
+    },
+  },
 });
 MobLookKit.declare('zombie-calm', {
   from: 'zombie',
-  tex: {patch(g, R) { g.px(R.head.front[0], R.head.front[1], [255, 0, 96]); }},
+  tex: {
+    patch(g, R) {
+      g.px(R.head.front[0], R.head.front[1], [255, 0, 96]);
+    },
+  },
 });
 
-/* 缓冲字节差异(字节下标数组)与像素落矩形判 */
-function byteDiffPositions(a, b) {
+/* 缓冲像素差异(像素下标: 四字节任一不同即差; 字节级差异=像素差×3, 因为
+   alpha 恒 255)与像素落矩形判 */
+function pxDiffPositions(a, b) {
   const out = [];
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) out.push(i);
+  for (let o = 0; o < a.length; o += 4) {
+    if (a[o] !== b[o] || a[o + 1] !== b[o + 1] || a[o + 2] !== b[o + 2] ||
+        a[o + 3] !== b[o + 3]) {
+      out.push(o);
+    }
+  }
   return out;
 }
 function inRect(px, w, r) {
@@ -72,7 +86,11 @@ test('变体机制: 惰性派生 — 变体先于基座声明, 首次消费才�
   const kit = freshKit();
   kit.declare('zombie-rogue', {
     from: 'zombie',
-    tex: {patch(g, R) { g.fill(R.head.front, [255, 0, 96]); }},
+    tex: {
+      patch(g, R) {
+        g.fill(R.head.front, [255, 0, 96]);
+      },
+    },
   });
   assert.strictEqual(kit.has('zombie-rogue'), true, '变体声明即入册(不解析 from)');
   assert.strictEqual(kit.defOf('zombie-rogue').from, 'zombie',
@@ -105,7 +123,11 @@ test('变体机制: 继承与覆写 — 未声明字段逐项落基座, 已声�
   /* dens 继承: player 档案 tex.dens=2(SK-2), 变体 UV 区不回 1(几何/UV 同系) */
   MobLookKit.declare('player-calm', {
     from: 'player',
-    tex: {patch(g, R) { g.px(R.head.front[0], R.head.front[1], [255, 0, 96]); }},
+    tex: {
+      patch(g, R) {
+        g.px(R.head.front[0], R.head.front[1], [255, 0, 96]);
+      },
+    },
   });
   assert.deepStrictEqual(MobLookKit.regions('player-calm'), MobLookKit.regions('player'),
       'dens 继承(player ×2 布局原样, dens 解析走基座)');
@@ -119,7 +141,7 @@ test('变体机制: 贴图补丁 — 基座缓冲副本上补, 未补像素逐�
   const R = MobLookKit.regions('zombie-rogue').head.front;
   const F = MobLookKit.regions('zombie').head.front;
   assert.deepStrictEqual(Array.from(R), Array.from(F), '补丁坐标系与基座一致(同骨架同 UV)');
-  const diff = byteDiffPositions(before, rose.buf);
+  const diff = pxDiffPositions(before, rose.buf);
   assert.ok(diff.length > 0, '补丁确实落墨');
   assert.ok(diff.every((o) => inRect(o / 4, rose.w, R)),
       '未补区逐字节=基座(差异全在补丁矩形内)');
@@ -128,7 +150,7 @@ test('变体机制: 贴图补丁 — 基座缓冲副本上补, 未补像素逐�
         [rose.buf[o], rose.buf[o + 1], rose.buf[o + 2], rose.buf[o + 3]], [255, 0, 96, 255],
         '补丁区像素=补丁色(不透明)');
   }
-  assert.strictEqual(diff.length, R[2] * R[3] * 4, '补丁矩形整面落墨(每像素 4 字节)');
+  assert.strictEqual(diff.length, R[2] * R[3], '补丁矩形整面落墨(恰矩形像素数, alpha 恒等不差)');
   assert.deepStrictEqual(Array.from(MobLookKit.textureBuffer('zombie').buf), Array.from(before),
       '基座缓存不被补丁污染(逐字节)');
   assert.strictEqual(MobLookKit.textureBuffer('zombie-rogue'), rose, '变体缓冲缓存(同对象)');
@@ -180,11 +202,13 @@ test('变体机制: 像素证明 — instanceColor 乘性 tint 黄眼换不了�
   /* 档案级可行: 变体档案补丁把两枚 3×3 金眼涂青, 其余逐字节=基座 */
   MobLookKit.declare('ravager-warden-probe', {
     from: 'ravager',
-    tex: {patch(g, RG) {
-      const F = RG.head.front;
-      g.fill([F[0] + 2, F[1] + 5, 3, 3], CYAN); /* 与 ravager.js 金眼同位 */
-      g.fill([F[0] + 11, F[1] + 5, 3, 3], CYAN);
-    }},
+    tex: {
+      patch(g, RG) {
+        const F = RG.head.front;
+        g.fill([F[0] + 2, F[1] + 5, 3, 3], CYAN); /* 与 ravager.js 金眼同位 */
+        g.fill([F[0] + 11, F[1] + 5, 3, 3], CYAN);
+      },
+    },
   });
   const vb = MobLookKit.textureBuffer('ravager-warden-probe');
   const cyanPos = [];
@@ -208,7 +232,11 @@ test('变体机制: 既有全部造型档案贴图缓冲逐字节不变 — 变�
   for (const k of keys) before[k] = new Uint8ClampedArray(MobLookKit.textureBuffer(k).buf);
   MobLookKit.declare('husk-probe', {
     from: 'husk',
-    tex: {patch(g, R) { g.px(R.head.front[0], R.head.front[1], [255, 0, 96]); }},
+    tex: {
+      patch(g, R) {
+        g.px(R.head.front[0], R.head.front[1], [255, 0, 96]);
+      },
+    },
   });
   assert.ok(MobLookKit.textureBuffer('husk-probe') && MobLookKit.rig('husk-probe'), '变体可消费');
   assert.strictEqual(MobLookKit.keys().length, keys.length + 1, '新增恰一变体键');
@@ -333,10 +361,19 @@ globalThis.THREE = {
   },
   Vector3: function(x, y, z) {
     this.x = x || 0; this.y = y || 0; this.z = z || 0;
+    /* render 共享矩阵路径要 set/fromArray(mobs.js _wp.set/_ws.set/_jp.fromArray) */
+    this.set = (sx, sy, sz) => {
+      this.x = sx; this.y = sy; this.z = sz;
+      return this;
+    };
+    this.fromArray = (a) => {
+      this.x = a[0]; this.y = a[1]; this.z = a[2];
+      return this;
+    };
   },
   BoxGeometry, BufferGeometry, Float32BufferAttribute: Float32Array,
   CanvasTexture: function() {
-    this.needsUpdate = false;
+    this.needsUpdate = false; this.dispose = () => {};
   },
   NearestFilter: 1, DynamicDrawUsage: 1,
   MeshLambertMaterial: function(o) {
@@ -349,7 +386,7 @@ globalThis.THREE = {
     this.visible = true;
   },
   SpriteMaterial: function(o) {
-    Object.assign(this, o || {});
+    Object.assign(this, o || {}); this.dispose = () => {};
   },
 };
 globalThis.document = {createElement: () => ({getContext: () => mkCtx2d(), width: 0, height: 0})};
@@ -371,7 +408,7 @@ test('变体机制 × 怪物库: render/gait 读 m.look — 变体自带材质�
   Mobs.clear(); meshLog.length = 0;
   const z1 = Mobs.spawn('zombie', 10, 10, {});
   assert.strictEqual(z1.look, null, '缺省 spawn: m.look=null(零变化钉)');
-  const z2 = Mobs.spawn('zombie', 12, 12, {});
+  Mobs.spawn('zombie', 12, 12, {});
   Mobs.render();
   assert.ok(meshLog.length > 0, '基座批次已建');
   const zombieMeshes = meshLog.slice();

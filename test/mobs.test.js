@@ -91,7 +91,11 @@ const Mobs = require('../js/mobs.js');
    test/mob-variant.test.js) — spawn 字段契约只看 m.look 的落与缺省 */
 MobLookKit.declare('zombie-rogue', {
   from: 'zombie',
-  tex: {patch(g, R) { g.fill(R.head.front, [255, 0, 96]); }},
+  tex: {
+    patch(g, R) {
+      g.fill(R.head.front, [255, 0, 96]);
+    },
+  },
 });
 
 /* ============ 测试 ============ */
