@@ -1103,8 +1103,10 @@ function advBuildTower() {/* 望塔: 7×7 石砖塔(外沿环墙, 室内 5×5 �
       6~7 级格开天井(平台板会挡 32~33 脚位的头顶净空); 8 级柱顶恰为平台层,
       平台铺装原位盖板无缝出梯, 不可清 */
   setBlockRaw(t.x, ADV_GROUND + 9, t.z, B_GLOWSTONE); /* 平台心灯砖(发光地面) */
-  setBlockRaw(x2 - 1, ADV_GROUND + 10, z2 - 1, B_CHEST); /* 顶角宝箱(登顶奖励,
-      与楼梯口对角, 上来转头就见) */
+  setBlockRaw(x2 - 1, ADV_GROUND + 10, z2 - 1, B_LOOT_CHEST_SMALL); /* 顶角真宝箱(登顶奖励,
+      与楼梯口对角, 上来转头就见)——T-FOR-06 K-13-C1 望塔顶角换型(51→72, T2 档;
+      PO 第 7 点禁储物箱作场景战利品); 落位由件负责, 数据查清单登记(R-01) */
+  advLootRegister('K-13-C1'); /* 建场期登记: 坐标与档只查 ADV_LOOT_CHESTS, 不抄第二份 */
   for (let x = x1; x <= x2; x++) {/* 满圈垛口墙(幼儿防失足) */
     for (const z of [z1, z2]) setBlockRaw(x, ADV_GROUND + 10, z, 4);
   }
