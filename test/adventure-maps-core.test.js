@@ -32,7 +32,10 @@ const api = vm.runInContext(`({
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2: 南瓜建场播撒经全局名消费) */
   B_FLOWER_Y, B_FLOWER_W,
   B_CHEST, B_PORTAL, B_OBSIDIAN, B_GLOWSTONE, B_NETHER_BRICK,
-  B_LOOT_CHEST, B_LOOT_CHEST_SMALL, /* 真宝箱两件(T-FOR-06 起 advBuildTower 顶角换 72) */
+  /* 真宝箱两件(T-FOR-06 起 advBuildTower 顶角换 72): 非死提取——门位测试经
+     home 建场(advBuildTower)运行时经全局名消费, 删行即 ReferenceError 红
+     (2026-11-30 评审修复项 2 经实测驳回, 见票 T-FOR-06 回执) */
+  B_LOOT_CHEST, B_LOOT_CHEST_SMALL,
   B_SPAWNER, /* 黑巢巢之心(den-nest: home 行 build 经 advBuildDenNest 消费) */
 })`, eng);
 Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 script 词法环境) */
