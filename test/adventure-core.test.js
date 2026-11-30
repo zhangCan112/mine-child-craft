@@ -4082,6 +4082,14 @@ function t09OldCoreSources() {
       {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8')};
 }
 
+/* T-FOR-11 p 回填矿石域判据(T-FOR-11 随票展基, 三票足迹并集后继):
+   差异格旧值与新值都 ∈ {石头3, 四矿 36..39} = 散布减簇的封闭转移(合法随票),
+   其余(挖方/植被/水等)越各自票足迹仍红 */
+function inOreDomainPair(va, vb) {
+  const domain = [3, 36, 37, 38, 39];
+  return domain.indexOf(va) >= 0 && domain.indexOf(vb) >= 0;
+}
+
 test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方向 §A.2, 经典脚本顺序即依赖)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const at = (f) => html.indexOf('<script src="js/' + f + '"');
@@ -4137,6 +4145,17 @@ test('T-FOR-09 恒等差分 160²: 接线差异 ⊆ T-FOR-17∪18∪10 申报足
     [36, 52, 46, 68, 24, 26], /* 地盘标记环 + 地表件 + 后坡口路标石 */
   ];
   const U10_FP = U10_PIECES.map((p) => p.fp);
+  /* T-FOR-11 申报足迹六域(T-FOR-11 批 B: 硐道×2/TN-V/金腔/富脉×2, 与
+     test/adventure-underground-dress-build.test.js T11_FP 同表语义)+ p 回填
+     矿石域判据(ADV_ORES[].p 密度回填的差异面 = 全图散布减簇, 不可能收进
+     矩形足迹——差异格属矿石域封闭转移(旧值与新值 ∈ {石头3, 四矿 36..39})
+     即随票合法, 任何挖方(空气)越六域仍红) */
+  const T11_FP = {
+    aditCoal: [105, 51, 123, 54], aditIron: [8, 48, 25, 51],
+    tnv: [59, 33, 63, 38], gold: [66, 32, 71, 37],
+    veinU01: [109, 36, 126, 51], veinU02: [0, 40, 17, 47],
+  };
+  const ORE_DOMAIN = [3, 36, 37, 38, 39];
   const outside = diff.filter((c) => {
     const p = c.split(',').map(Number);
     const x = p[0];
@@ -4147,11 +4166,18 @@ test('T-FOR-09 恒等差分 160²: 接线差异 ⊆ T-FOR-17∪18∪10 申报足
     const in18 = FP18.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
         y >= r[4] && y <= r[5]);
     const in10 = U10_FP.some((f) => x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3]);
-    return !in17 && !in18 && !in10;
+    const in11 = Object.keys(T11_FP).some((k) => {
+      const f = T11_FP[k];
+      return x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3];
+    });
+    const i = (y * newW.D + z) * newW.W + x;
+    const oreDom = inOreDomainPair(a[i], b[i]);
+    return !in17 && !in18 && !in10 && !in11 && !oreDom;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧建场差异格 ⊆ T-FOR-17∪18∪10 申报足迹并集(基线 ' + T09_BASE.slice(0, 7) +
-      ' 旧源码第二 vm): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
+      '新旧建场差异格 ⊆ T-FOR-17∪18∪10∪11 申报足迹并集 ∪ T-FOR-11 p 回填矿石域' +
+      '(基线 ' + T09_BASE.slice(0, 7) + ' 旧源码第二 vm): 足迹外漂移=' +
+      outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
@@ -4181,7 +4207,15 @@ test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(差异 ⊆ T-FO
     [196, 212, 206, 228, 24, 26],
   ];
   const U10_FP480 = U10_PIECES.map((p) => p.fp);
-  const outside = t09DiffCells(newW, oldW.cells(), newW.cells()).filter((c) => {
+  /* T-FOR-11 足迹世界像(内容 + o=160)与 p 回填矿石域(160² 同源判据) */
+  const T11_FP480 = {
+    aditCoal: [265, 51, 283, 54], aditIron: [168, 48, 185, 51],
+    tnv: [219, 33, 223, 38], gold: [226, 32, 231, 37],
+    veinU01: [269, 36, 286, 51], veinU02: [160, 40, 177, 47],
+  };
+  const buf480 = newW.cells();
+  const oldBuf480 = oldW.cells();
+  const outside = t09DiffCells(newW, oldBuf480, buf480).filter((c) => {
     const p = c.split(',').map(Number);
     const x = p[0];
     const y = p[1];
@@ -4192,10 +4226,15 @@ test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(差异 ⊆ T-FO
         y >= r[4] && y <= r[5]);
     const in10 = U10_FP480.some((f) => x >= f[0] + 160 && x <= f[2] + 160 &&
         z >= f[1] + 160 && z <= f[3] + 160);
-    return !in17 && !in18 && !in10;
+    const in11 = Object.keys(T11_FP480).some((k) => {
+      const f = T11_FP480[k];
+      return x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3];
+    });
+    const i = (y * newW.D + z) * newW.W + x;
+    return !in17 && !in18 && !in10 && !in11 && !inOreDomainPair(oldBuf480[i], buf480[i]);
   });
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ T-FOR-17∪18∪10 申报足迹并集(世界系平移): 足迹外漂移=' +
+      '480² 差异格 ⊆ T-FOR-17∪18∪10∪11 申报足迹并集 ∪ p 回填矿石域(世界系平移): 足迹外漂移=' +
       outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
   assert.ok(tNew <= tOld * 1.5 + 100,

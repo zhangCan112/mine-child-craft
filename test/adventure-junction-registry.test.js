@@ -56,6 +56,7 @@ Object.assign(globalThis, api);
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
 const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core);
+const {mkSizedWorld} = require('./helpers/sized-world.js'); /* 480² 档表值直证(09 评审登记级项) */
 
 /* ---------- 期望表: U 稿 I.1(:1096-1111)逐行抄录, 内容坐标书写(世界值 − 160) ----------
    ref = U 稿 I.1 现场行号(抄录时逐条对过, 漂移即红)。y 缺省 = 地表语义(行可省)。 */
@@ -203,6 +204,26 @@ test('装载平移: 160² 钉档 o=0 表值恒等内容书写值(装载期 advSh
   assert.strictEqual(w.x, 105, '160² 下 A-COAL-ADIT.x = 书写值 105(o=0 恒等)');
   const k = Reg.ADV_U_KEEPOUT.find((r) => r.id === 'K-19');
   assert.strictEqual(k.cx, 151, '160² 下 K-19.cx = 书写值 151(o=0 恒等)');
+});
+
+test('装载平移 480² 档表值直证: 三组平移锚 + 禁入 disc 在 o=160 下逐值(评审实证: 160² o=0 分不清恒等回落与真平移)', () => {
+  /* 09 评审带回登记级项(T-FOR-11 随票收口): 上述「装载平移」测在 160² o=0
+     下恒等回落与真平移不可分辨, 480² 档无直接表值断言——此处以 sized-world
+     真装载钉三组平移组各一锚。 */
+  const w480 = mkSizedWorld({size: 480});
+  const rows = w480.run('ADV_JUNCTIONS');
+  const n = rows.find((r) => r.id === 'A-N-MINE');
+  assert.deepStrictEqual([n.x, n.y, n.z], [238, 25, 132],
+      '480² A-N-MINE = 内容 (78,25,-28) + o(160,160)(单格组真平移)');
+  const end = rows.find((r) => r.id === 'A-CAVE-END');
+  assert.deepStrictEqual([end.x, end.x2, end.z], [221, 223, 193],
+      '480² A-CAVE-END = (61,33) + o(160), x2 = 63+160 = 223(x2 组真平移; 源码东界)');
+  const coal = rows.find((r) => r.id === 'A-COAL-ADIT');
+  assert.deepStrictEqual([coal.x, coal.z, coal.z2], [265, 212, 213],
+      '480² A-COAL-ADIT = (105,52/53) + o(160)(z2 组真平移)');
+  const k19 = w480.run('ADV_U_KEEPOUT').find((r) => r.id === 'K-19');
+  assert.deepStrictEqual([k19.cx, k19.cz], [311, 284],
+      '480² K-19 = 内容 (151,124) + o(160)(禁入 disc 组真平移)');
 });
 
 test('表职责边界: 两表独立成表(各自导出, 无嵌套引用), N/S 引用型足迹边界在头注注记', () => {
