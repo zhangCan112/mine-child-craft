@@ -31,11 +31,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
+const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
+   并集与基线前滚, 红方修测批 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
-const T15_BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339'; /* 合并 tip(经理合并解
-   前滚: 本票施工基线 efcafb2 → 并入集成时统一前滚至 2ba9b01=T-FOR-10 批 A
-   掏洞与 G1 金腔修复实体化后的合并态现网, 差异面变纯 T15 面 ⊆ 申报足迹) */
+const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13
+   红方裁决随票前滚 2026-12-01: 本票施工基线; 前值链 efcafb2(15 施工基线)→
+   2ba9b01(经理合并解前滚=T-FOR-10 批 A 掏洞与 G1 金腔修复实体化后的合并态
+   现网), 差异面随基线逐票收窄为纯最新票面) */
 const ADV_GROUND = 24;
 
 /* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
@@ -99,7 +102,9 @@ function pieceAnchorSet(o) {
       .map(([x, z]) => (x + o.x) + ',' + (z + o.z)));
 }
 
-/* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠) */
+/* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠)
+   + 〔T-FOR-13 红方修测批 2026-12-01〕基线前滚后差异面 = 纯 T-FOR-13 家区面,
+   足迹并集并入 t13 家区包络(t13.footprintRects 单源; 建场票足迹并集惯例) */
 function footprintRects(w) {
   const o = w.run('ADV_O');
   const rects = [];
@@ -110,7 +115,7 @@ function footprintRects(w) {
   for (const [x, z] of SIGNS) push(x - 1, x + 1, z - 1, z + 1);
   for (const [x, z] of WAYS) push(x - 2, x + 2, z - 2, z + 2);
   for (const [x, z] of YIELDS) push(x - 2, x + 2, z - 2, z + 2); /* 让树冠包络 */
-  return rects;
+  return rects.concat(t13.footprintRects(o));
 }
 function inRects(rects, x, y, z) {
   if (y < 20 || y > 42) return false;

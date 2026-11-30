@@ -26,6 +26,8 @@ const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 const CascadeLib = require('../js/cascade-core.js');
+const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
+   并集登记, 红方修测批 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
 const BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(票面基线) */
@@ -98,7 +100,12 @@ function oldSources() {
 }
 /* 差分足迹并集(经理合并裁定: 两票内容共存+足迹并集): T-FOR-17 前庭矩形 ∪
    T-FOR-18 K-09 六矩形(K 稿 D.1, test/adventure-k-core.test.js FOOTPRINT 同表
-   语义; 160² o=0 恒等内容坐标, 全 y 开口由各矩形 y 界约束) */
+   语义; 160² o=0 恒等内容坐标, 全 y 开口由各矩形 y 界约束)
+   + 〔T-FOR-13 红方修测批 2026-12-01〕T-FOR-15 南瓜搬迁两点(G9 裁决, 15 并入
+   集成时的登记缺漏——基线 efcafb2 早于搬迁, 旧 vm 南瓜表首点 (64,90) 被路碑
+   占位不播, 新 vm (66,90) 在册播南瓜, 差分 (66,25,90) 在原足迹外;
+   t13.PUMPKIN_YIELD_CELLS 单源) ∪ T-FOR-13 家区包络(t13.footprintRects,
+   建场票足迹并集惯例, 经理合并解按实跑收窄) */
 const FOOT18 = [
   {x1: 44, x2: 45, z1: 56, z2: 61, y1: 20, y2: 27}, /* 入口阶梯 + 丘南地窖口 */
   {x1: 43, x2: 48, z1: 53, z2: 55, y1: 18, y2: 22}, /* 入口厅 */
@@ -109,7 +116,9 @@ const FOOT18 = [
 ];
 const inFoot = (c) => (c.x >= FOOT.x1 && c.x <= FOOT.x2 && c.z >= FOOT.z1 && c.z <= FOOT.z2) ||
     FOOT18.some((r) => c.x >= r.x1 && c.x <= r.x2 && c.z >= r.z1 && c.z <= r.z2 &&
-        c.y >= r.y1 && c.y <= r.y2);
+        c.y >= r.y1 && c.y <= r.y2) ||
+    t13.PUMPKIN_YIELD_CELLS.some(([px, pz]) => c.x === px && c.z === pz) ||
+    t13.inRects(t13.footprintRects({x: 0, z: 0}), c.x, c.y, c.z);
 const fmt = (cs) => cs.map((c) => c.x + ',' + c.y + ',' + c.z).slice(0, 8).join(' ');
 
 /* ============ 前庭件 160²(内容坐标 = 本票动的快照世界) ============ */
