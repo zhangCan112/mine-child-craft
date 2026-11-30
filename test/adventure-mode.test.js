@@ -9626,9 +9626,9 @@ test('救护话术接线(S-9): 死亡 → 盖上安抚句在先 + 到家句在�
   calls.length = 0; spoken.length = 0;
   AdventureMode.onVoidFall();
   const ia = spoken.findIndex((s) => String(s).indexOf('救护小狗来接你回家啦') >= 0);
-  const ih = spoken.findIndex((s) => String(s).indexOf('背包里的宝贝都在。吃点东西') >= 0);
+  const ih = spoken.findIndex((s) => String(s).indexOf('你一直在努力') >= 0);
   assert.ok(ia >= 0, '盖上安抚句已播(表 SAY-R 盖上①)');
-  assert.ok(ih > ia, '到家句在安抚句之后(揭幕起点句, T0 与 ⑨ 两拍)');
+  assert.ok(ih > ia, '到家句在安抚句之后, 且首死说揭幕①(轮换按表序取下一条, S-9)');
   assert.ok(!calls.some((c) => c[0] === 'toast'), '死亡路径零文字 toast(R-17: 画面与语音已覆盖)');
   const src = fs.readFileSync(path.join(ROOT, 'js/modes/adventure.js'), 'utf8');
   assert.ok(src.indexOf('不怕不怕，回到小屋休息好啦') < 0, '旧死亡话术退役(拆进 SAY-R 两句)');
@@ -9636,9 +9636,10 @@ test('救护话术接线(S-9): 死亡 → 盖上安抚句在先 + 到家句在�
 });
 
 test('救护话术轮换(S-9): 会话内按序轮换(两组各自取下一条), 会话复位(init)归零', () => {
-  assert.ok(typeof ADV_RESCUE_SAY === 'object' && Array.isArray(ADV_RESCUE_SAY.arrive) &&
-      Array.isArray(ADV_RESCUE_SAY.home),
-      'ADV_RESCUE_SAY 在册(在册守卫先行, 红因纪律 conventions §7.4)');
+  assert.ok(typeof ADV_RESCUE_SAY === 'object' && Array.isArray(ADV_RESCUE_SAY.arrive),
+      'ADV_RESCUE_SAY 在册含 arrive 组(在册守卫先行, 红因纪律 conventions §7.4)');
+  assert.ok(Array.isArray(ADV_RESCUE_SAY.home),
+      'ADV_RESCUE_SAY 在册含 home 组(在册守卫先行)');
   mem.clear();
   freshInit();
   const grpAt = (ss, group) => {
