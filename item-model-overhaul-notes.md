@@ -199,3 +199,76 @@
   逐字保留（仅包 `if (!mesh)` 守卫）✓；共享贴图不随 swap 释放已注 ✓；held-item.js 顶层
   零表依赖（TextureAtlas/ITEM_PIX 全在调用期）✓；数字方块 id 路径（defFor 数字分支）未动 ✓；
   Node 存量回落=存量行为 ✓；跨 realm 断言展开后比对（boot.test 同款纪律）✓。
+### 批次三（IMT-07·走查与收工）· 2026-11-30 · asset-artist（同分支续工，未 push 未 merge）
+
+#### 一、IMT-07 走查 · Node 可执行档（test/held-item.test.js 固化，永久回归价值；53/53 绿）
+
+新增三测试（50→53）：
+1. **「IMT-07 兜底网」**——全量扫描：全 ITEMS 键 + BUILD_PALETTE 全部数字方块 id（从
+   build.js 源码 const 字面量正则提取——该文件顶层依赖 mkHotbar/mkHeldSync 不能 vm 直载，
+   锚定声明行读真实单一数据源，build.js 改调色板本测试自动跟随）+ 特殊键（hoe/sword）
+   共 157 id 逐一 defFor 不炸 + 形状不变量（label/parts 非空/尺寸正/pos 三元/color/grip
+   三元/swing 正/sway 非负/fp 存在）+ atlas 件三键齐（格号 number 契约）。
+2. **「IMT-07 归类抽核」**——全量逐件对号：薄片件（无 block 非棒非灯笼非工具非盔甲）
+   art=自身 id · thin/pane 件薄片化 · wall 火把两件 · bed 三件（撤枕） · glass 件
+   translucent 无 atlas · tnt 件 art6 · 图集件三键齐 · 未收录件（bricks/stone_bricks/
+   石英）无 atlas 无 art6 纯色回落 · 调色板抽核（水 24 半透/石英 17 回落）。口径注记：
+   归类判定链与 defFor 同序（wall→bed→thin/pane→glass→tnt→图集→未收录）——glass_pane
+   有 pane+glass 双旗标必须先 pane 后 glass，链序错会误判，本测试即防该回归。
+3. **「IMT-07 实 THREE mount UV 探针」**——新装载器 loadHeldWithRealThree()：
+   lib/three.min.js r128 UMD 同境直载（globalThis 分支挂 THREE）+ config+texture-atlas+
+   items-core+held-item + document 最小桩（makeCanvas 够用；CanvasTexture 只存 image
+   引用不需真像素）→ defFor(planks/log/chest/carved_pumpkin) → **真 mount(def)** →
+   真 BoxGeometry uv.count=24 逐面数值断言：±x/±z 四顶点∈side 格 tileUV 矩形、+y∈top
+   格、−y∈bottom 格（格号硬值独立抄录 T_* 契约）。**探针零炸——remapBoxUV 直测桩与
+   真实 BoxGeometry 无出入，未发现实现 bug**（spec 红线「炸了先退回」未触发，js 零改动）。
+
+#### 二、P4/P5 抽查 · 静态核对档
+
+- **P4① 翼显隐**（design-lead 已核实，此处留痕）：avatar.js setArmor 刻意不消费
+  worn.glider=设计如此，翼显隐唯一出口=模式层 setWings/forceWingsHidden——结论：设计
+  如此无需改码。
+- **P4②③（面具前脸可读性/六 tier 贴图互异度）**：真渲染走查做不到（施工线无浏览器），
+  **待用户事后验收**（操作见下表）。
+- **P5 静态档 · 已做**（逐图读 ITEM_PIX 字符画对比）：
+  - iron_block：STONE_ART 同形换金属三色板 {s:#d8dde4/L:#eef1f5/d:#9aa1a8}，主/亮两档
+    与 PIX_TIER.iron（main/light）逐字同源，画法与矿系存量图（四矿 ore）完全同构——
+    **同描边语言同色板纪律 ✓**。
+  - pumpkin / carved_pumpkin：PUMPKIN_FACE_ART 同画换板（carved 的 k 刻脸 #3a2208 vs
+    pumpkin 的 k 棱缝 #b96a12，其余四色逐字同值）——正典「雕刻=南瓜换脸」惯例，边缘
+    d 环+顶茎 w(#7a5228=PIX_HANDLE.dark) 与存量食物/水果图同描边语言——**✓**。
+  - campfire：焰五档 w/W/f/F/e（#ffffff/#ffff97/#ffd800/#ff8f00/#e05a1a）与世界图集
+    texture-atlas CF_PAL8 焰档**逐色同源**（f/F/e/W 四值逐字节一致）；木架 L/l/d 三档
+    锚定仓库木色系（#8a5a2b 主/#a8743d=PIX_HANDLE.light/#6b451f=PIX_TIER.wood.dark），
+    焰区同心结构与图集 CF char art 同构——**✓ 且与世界贴图同源**。
+  - P5 其余（iconOfGray 灰化观感/六岁可读性抽 10 件）：真渲染做不到，**待用户事后验收**。
+- **P4④ 盔甲手持薄片抽 4 回归**：IMT-01 未触碰 mkArmorDef（diff 可查），兜底网扫描
+  已全量覆盖盔甲 24 键不变量——**Node 档已守，观感回归待用户验收表**。
+
+#### 三、浏览器截图走查表（spec §3 原样搬入 · 全格「待用户事后验收」）
+
+操作步骤：`node server.js`（端口 8080）→ 进创意/家园模式 → 背包塞入物品 → 快捷栏
+选中 → 第一人称（V 视角）与第三人称（F5 或视角切换）各截一张；方块件放地上对照世界
+观感。**本专项施工线无浏览器（Node vm 线），截图档未执行**——以下是用户打开页面后
+的逐格验收单，判据抄 spec §3：
+
+| 物品组 | 图标 | fp 手持 | tp 手持 | 穿戴 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 薄片 49 抽 8（golden_apple/熟牛排/nether_star/ender_pearl/door/nether_portal/bag_upgrade/snowball） | 与手持同图 | 薄片族姿态+图形可读（非灰板） | 展示面朝外 | N/A | 待用户验收 |
+| 植物 4+campfire+glass_pane | 同图 | 薄片（非立方） | 薄片 | N/A | 待用户验收 |
+| stick/blaze_rod | 同图 | 棒档（烈焰棒=橙色棒） | 棒档 | N/A | 待用户验收 |
+| lantern | 同图 | 专形+暖芯可见 | 专形 | N/A | 待用户验收 |
+| atlas 方块抽 8（log/planks/chest/craft_table/pumpkin/carved_pumpkin/iron_block/wool） | N/A | 贴图立方（与世界同图） | 贴图立方 | N/A | 待用户验收 |
+| glass/tnt/bed/bricks/stone_bricks | — | 半透明/art 立方（TNT 字带）/床形（无白枕）/纯色 | 同左 | N/A | 待用户验收 |
+| 盔甲 24 抽 4（iron 全套+1 金件） | 同图 | 薄片 | 薄片 | overlay 已达标 | 待用户验收 |
+| 相框不回潮（薄片斜视无亮色边框） | — | — | — | — | 待用户验收 |
+| 五条已达标路径回归（剑/弓/剪刀/工具/火把） | — | — | — | — | 待用户验收 |
+
+#### 四、门禁与收工状态
+
+- **门禁**：npm test **2619 tests / 2618 pass / 0 fail / 1 skipped**（批次二基线 2616/2615/0/1
+  → 零回归+新增 3 断言）· npm run lint **零错误**（批次三只加测试零改 js）。
+- **累计改动面**（全专项，item-model-overhaul 分支）：js/held-item.js（IMT-01~06）、
+  test/held-item.test.js（批次一~三）、notes 回执；**批次三零 js 改动**（IMT-07 只固化测试）。
+- **收工建议**：Node 档门禁全绿+归档齐 → design-lead 把关 → 用户按上表浏览器验收 →
+  验收过再议 merge（spec §9：def 纯观感数据，无 schema/存档兼容影响）。
