@@ -781,35 +781,49 @@ test('探险模式: 山洞隧道通 y<10 深处, 沿途裸露铁/金/钻石矿(�
   assert.ok(countId(api.B_DIAMOND_ORE, (x, y, z)=>nearCave(x, y, z) && y <= 5) >= 2, '深处钻石矿(含穴室保底)');
 });
 
-test('探险模式: 4 个怪物巢穴 — 土丘洞穴地形就位 + init 每巢限量首刷 2~3 只(T14)', () => {
-  freshInit();
-  const nests = A.ADV.nests;
-  assert.strictEqual(nests.length, 4, '四个巢穴位点(三普通巢 + 黑巢主巢, den-nest §2)');
-  nests.forEach((n, i) => {
-    assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢穴 ' + i + ' 在界内');
-    assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢穴 ' + i + ' 常量表带刷怪种类池');
-    if (n.den) return; /* 黑巢是石质巨丘+深洞道(黑曜石斑), 不是泥土土丘——专属断言在 adventure-den.test */
-    assert.strictEqual(cell(n.x, 25, n.z), 2, '巢穴 ' + i + ' 是土丘(泥土穹顶)');
-    assert.strictEqual(cell(n.x, 25, n.z + 2), 0, '巢穴 ' + i + ' 有洞口');
-  });
-  /* init 首刷: 每巢 2~3 只, 种类取自本巢 kinds 池, 落位在土丘洞口附近环带(不贴脸);
-     F4 牧场动物也在 spawned 里(无 nest 归属), 按挂件滤出巢穴怪再断言 */
-  const byNest = [[], [], [], []];
-  for (const m of mobsState.spawned) {
-    if (m.__livestockIdx != null) continue; /* F4 牧场动物不是巢穴怪 */
-    assert.ok(m.nest >= 0 && m.nest < 4, '刷出的怪挂巢穴归属(m.nest)');
-    byNest[m.nest].push(m);
-  }
-  byNest.forEach((ms, i) => {
-    assert.ok(ms.length >= 2 && ms.length <= 3, '巢 ' + i + ' 首刷 2~3 只: ' + ms.length);
-    for (const m of ms) {
-      assert.ok(nests[i].kinds.indexOf(m.type) >= 0, '种类取自本巢 kinds 池');
-      const d = Math.hypot(m.pos.x - nests[i].x, m.pos.z - nests[i].z);
-      assert.ok(d >= 1.5 && d <= 5, '巢 ' + i + ' 出生在洞口附近环带: d=' + d.toFixed(2));
+test('探险模式: 4 个怪物巢穴 — 土丘洞穴地形就位 + init 每巢按锚位档限量首刷(2~3/3~4)(T14)', () => {
+  const realRandom = Math.random;
+  Math.random = () => 0.999; /* 掷骰钉死: 存量取档上界(D0=3/D1=4)——上界执法可观测且
+      确定性(真随机跨 D1 值域会 flaky, 见 :1063 同族); 用后还原(本文件 :9195 桩先例) */
+  try {
+    freshInit();
+    const nests = A.ADV.nests;
+    assert.strictEqual(nests.length, 4, '四个巢穴位点(三普通巢 + 黑巢主巢, den-nest §2)');
+    nests.forEach((n, i) => {
+      assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢穴 ' + i + ' 在界内');
+      assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢穴 ' + i + ' 常量表带刷怪种类池');
+      if (n.den) return; /* 黑巢是石质巨丘+深洞道(黑曜石斑), 不是泥土土丘——专属断言在 adventure-den.test */
+      assert.strictEqual(cell(n.x, 25, n.z), 2, '巢穴 ' + i + ' 是土丘(泥土穹顶)');
+      assert.strictEqual(cell(n.x, 25, n.z + 2), 0, '巢穴 ' + i + ' 有洞口');
+    });
+    /* init 首刷: 巢守存量按巢锚环带档读数(T-FOR-05 读档口径, SM 台账 PO 追认第 5 件;
+       依据: 巢锚坐标距小屋(61,81) → advTierAt → 主稿 §3.4.2 难度分档表存量列——
+       巢0(44,60) d=27 → D0 2..3 · 巢1(96,36) d=57 → D1 3..4 ·
+       巢2(20,16) d=77 → D1 3..4 · 巢3 黑巢(26,72) d=36 → D0 2..3(R-G1 例外行, 常驻不卸);
+       种类取自本巢 kinds 池, 落位在洞口附近环带(不贴脸);
+       F4 牧场动物也在 spawned 里(无 nest 归属), 按挂件滤出巢穴怪再断言 */
+    const nestStockBand = [[2, 3], [3, 4], [3, 4], [2, 3]];
+    const byNest = [[], [], [], []];
+    for (const m of mobsState.spawned) {
+      if (m.__livestockIdx != null) continue; /* F4 牧场动物不是巢穴怪 */
+      assert.ok(m.nest >= 0 && m.nest < 4, '刷出的怪挂巢穴归属(m.nest)');
+      byNest[m.nest].push(m);
     }
-  });
-  assert.strictEqual(mobsState.deathCbs.length, 1, '击杀掉落回调注册在 init(clear 会解除, 每次进场重挂)');
-  assert.strictEqual(dropsState.cbs.length, 1, '收集回调注册在 init');
+    byNest.forEach((ms, i) => {
+      const band = nestStockBand[i];
+      assert.ok(ms.length >= band[0] && ms.length <= band[1],
+          '巢 ' + i + ' 首刷按锚位档 ' + band[0] + '~' + band[1] + ' 只: ' + ms.length);
+      for (const m of ms) {
+        assert.ok(nests[i].kinds.indexOf(m.type) >= 0, '种类取自本巢 kinds 池');
+        const d = Math.hypot(m.pos.x - nests[i].x, m.pos.z - nests[i].z);
+        assert.ok(d >= 1.5 && d <= 5, '巢 ' + i + ' 出生在洞口附近环带: d=' + d.toFixed(2));
+      }
+    });
+    assert.strictEqual(mobsState.deathCbs.length, 1, '击杀掉落回调注册在 init(clear 会解除, 每次进场重挂)');
+    assert.strictEqual(dropsState.cbs.length, 1, '收集回调注册在 init');
+  } finally {
+    Math.random = realRandom;
+  }
 });
 
 test('探险模式: 树林 ~40 棵, 避开出生区/巢穴/矿坑/湖/山洞/家园广场/农田/围栏/小径', () => {
@@ -1053,15 +1067,23 @@ test('探险模式: 🎒/Tab 开关背包配方书面板(本单只挂上, 合成
 /* 巢穴节律纯函数(advNestCount/advNestStep)与 D9 挥击伤害表、掉落清单纯函数的
    直测在 test/adventure-core.test.js——此处只留行为链 */
 
-test('T14 巢穴节律: 行为 — 全清 60 秒后四巢各再刷 2~3 只', () => {
-  freshInit();
-  mobsState.spawned.length = 0; /* 全清(连同尸体) */
-  listResult = [];
-  for (let i = 0; i < 3540; i++) AdventureMode.update(1 / 60); /* 59s: 还不到 */
-  assert.strictEqual(mobsState.spawned.length, 0, '60s 内不刷');
-  for (let i = 0; i < 120; i++) AdventureMode.update(1 / 60); /* 跨过 60s */
-  assert.ok(mobsState.spawned.length >= 8 && mobsState.spawned.length <= 12,
-      '四巢各再刷 2~3 只: ' + mobsState.spawned.length);
+test('T14 巢穴节律: 行为 — 全清 60 秒后四巢按锚位档各再刷(合计 10~14 只)', () => {
+  const realRandom = Math.random;
+  Math.random = () => 0.999; /* 掷骰钉死(桩先例 :9195): 再刷取档上界(D0=3/D1=4)——
+      合计恰 14, 时序与掷骰双确定性(旧期望 8~12 是读档口径前值, 巢1/巢2 锚位 D1 3..4
+      依据: 距小屋(61,81) 57/77 → advTierAt D1 → §3.4.2 存量表) */
+  try {
+    freshInit();
+    mobsState.spawned.length = 0; /* 全清(连同尸体) */
+    listResult = [];
+    for (let i = 0; i < 3540; i++) AdventureMode.update(1 / 60); /* 59s: 还不到 */
+    assert.strictEqual(mobsState.spawned.length, 0, '60s 内不刷');
+    for (let i = 0; i < 120; i++) AdventureMode.update(1 / 60); /* 跨过 60s */
+    assert.ok(mobsState.spawned.length >= 10 && mobsState.spawned.length <= 14,
+        '四巢按锚位档再刷合计(D0 2..3 ×2 + D1 3..4 ×2 = 10~14): ' + mobsState.spawned.length);
+  } finally {
+    Math.random = realRandom;
+  }
 });
 
 test('T14 巢穴节律: 计时逐巢独立 — B/C/D 巢有活怪不重刷, A 巢到点单独再刷', () => {
