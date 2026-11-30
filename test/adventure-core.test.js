@@ -3733,12 +3733,14 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  /* T-FOR-06 重登记(2026-11-30): home 因望塔顶角箱 K-13-C1 换型漂移(B_CHEST 51
-     →B_LOOT_CHEST_SMALL 72, 恰一格); 差分比对见 test/adventure-loot-build.test.js
-     「建场① 差分」(git show 基线 88ada82 旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹
-     {(116,34,68)}); 其余六场景逐字不变。前值(基线 54e52dd 实跑):
-     6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2 */
-  home: 'd7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a',
+  /* T-FOR-18 重登记(2026-12-01): home 因 K-09 近巢地窖实体化漂移(advBuildK
+     首件: K-09 掏腔+巢心件+地表读法+地盘标记环, advBuildK 恒等空壳退役);
+     差分比对见 test/adventure-k-core.test.js 建场①(git show 基线 efcafb2
+     旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹 FOOTPRINT 六矩形); 其余六场景
+     逐字不变。前值(T-FOR-06 基线 54e52dd 实跑沿革):
+     6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2 →
+     d7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a */
+  home: '6d3d007c265e97cdd07987969a2b9e974a49a015fead44e615c5d7f1ca6dc1eb',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',

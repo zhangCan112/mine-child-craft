@@ -279,7 +279,16 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
   kinds=本巢刷怪池(主打种在前, 重复即权重), 节律见巢穴战斗段(T14);
   den:true = 黑巢主巢(docs/den-nest-design.md §2)——地表巨丘+深洞道+巢厅巢之心,
   建场走 advBuildDenNest 分派(普通巢走 advBuildNest), 刷怪/AI/避让与普通巢同机制 */
-  {x: 44, z: 60, kinds: ['zombie', 'zombie', 'skeleton']}, /* 近巢·资源圈: 僵尸一家(温和) */
+  {x: 44, z: 60, y: 19, near: 48, ring: [3, 7.3], kinds: ['zombie', 'zombie', 'skeleton']},
+  /* 近巢·资源圈: 僵尸一家(温和)。T-FOR-18 近巢地窖行字段(R-04 机制第一个
+     真实消费者, 出处 10-core.md §D.1 + §D.0 落位/首刷行):
+     y=19 巢心室站位层(D.1 s19, 显式 y=巢守站位层, advDenLay 先例);
+     near=48 近场首刷半径(D.0 首刷/卸载行「锚 48 格内」, ADV_NEST_NEAR_R
+     同值——seed 不播只武装首刷哨兵, 出生点 d≈24<48 进场首拍即播, 出门即
+     遇守卫主稿 §10.8 #9); ring=[3,7.3] 地下巢环带按巢给值(D.0 落位行
+     「普通巢绕巢心格中心」)——覆盖巢心室径向全段 [3.0, 7.28](室最近格
+     (47,·) 距锚 3.0, 最远角 (51,58/62) 7.28), 通道 3.61~4.47 与入口厅
+     5.0~7.28 一并在带内, 掷点经落位校验(站格空气+脚下实心)必落腔 */
   {x: 96, z: 36, kinds: ['spider', 'spider', 'zombie']}, /* 中巢·矿业圈: 虫虫族主打蜘蛛 */
   {x: 20, z: 16, kinds: ['creeper', 'creeper', 'spider']}, /* 远巢·深险圈: 草木族苦力怕(最难) */
   {x: 26, z: 72, den: true, kinds: ['cave_spider', 'zombie', 'skeleton']}, /* 黑巢·沼泽门(西带入口段):
