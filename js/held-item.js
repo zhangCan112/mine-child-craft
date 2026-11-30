@@ -820,7 +820,7 @@ const HeldItems = {
         mesh = new THREE.Mesh(
             new THREE.BoxGeometry(p.w, p.h, p.d),
             new THREE.MeshLambertMaterial({color: p.color, transparent: true,
-                opacity: 0.32, depthWrite: false, side: THREE.FrontSide}));
+              opacity: 0.32, depthWrite: false, side: THREE.FrontSide}));
       } else if (p.art6) {
         /* IMT-06 art 立方: 六面同贴工坊字符画(artTex 单材质共享纹理;
            alphaTest 0.5 + FrontSide, 同 atlas 分支口径); tex null 回落纯色 */

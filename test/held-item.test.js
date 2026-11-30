@@ -356,9 +356,17 @@ function mkUVAttr(count) {
     count,
     _arr: arr,
     _calls: [],
-    getX(i) { return this._arr[i * 2]; },
-    getY(i) { return this._arr[i * 2 + 1]; },
-    setXY(i, x, y) { this._calls.push(i); this._arr[i * 2] = x; this._arr[i * 2 + 1] = y; },
+    getX(i) {
+      return this._arr[i * 2];
+    },
+    getY(i) {
+      return this._arr[i * 2 + 1];
+    },
+    setXY(i, x, y) {
+      this._calls.push(i);
+      this._arr[i * 2] = x;
+      this._arr[i * 2 + 1] = y;
+    },
   };
 }
 
@@ -383,11 +391,11 @@ test('remapBoxUV 直测: 24 顶点逐面映射进 tileUV 矩形(+y=top/-y=bottom
       const src = [[0, 1], [1, 1], [0, 0], [1, 0]][v];
       const want = map(src, r);
       const got = [uv._arr[i * 2], uv._arr[i * 2 + 1]];
-      assert.ok(got[0] >= r[0] - 1e-9 && got[0] <= r[2] + 1e-9 &&
-                got[1] >= r[1] - 1e-9 && got[1] <= r[3] + 1e-9,
-          '面 ' + f + ' 顶点 ' + v + ' 落在矩形内: ' + got);
-      assert.ok(Math.abs(got[0] - want[0]) < 1e-9 && Math.abs(got[1] - want[1]) < 1e-9,
-          '面 ' + f + ' 顶点 ' + v + ' 线性映射保持');
+      const inRect = got[0] >= r[0] - 1e-9 && got[0] <= r[2] + 1e-9 &&
+          got[1] >= r[1] - 1e-9 && got[1] <= r[3] + 1e-9;
+      assert.ok(inRect, '面 ' + f + ' 顶点 ' + v + ' 落在矩形内: ' + got);
+      const linear = Math.abs(got[0] - want[0]) < 1e-9 && Math.abs(got[1] - want[1]) < 1e-9;
+      assert.ok(linear, '面 ' + f + ' 顶点 ' + v + ' 线性映射保持');
     }
   }
 });
