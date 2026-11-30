@@ -125,6 +125,8 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   assert.strictEqual(c.B_LOOT_CHEST_SMALL, 72, '低档奖励箱占 72(den-nest §7.5 D18 号段顺延)');
   assert.strictEqual(c.B_ANCIENT_DEBRIS, 73, '远古残骸占 73(装备系统 T7 号段顺延)');
   assert.strictEqual(c.B_SNOWY_LEAVES, 74, '覆雪树叶占 74(世界边界 T12 号段顺延)');
+  assert.strictEqual(c.B_BIRCH_LOG, 98, '白桦木占 98(世界森林重制 T-FOR-16 号段顺延, N稿 F.2)');
+  assert.strictEqual(c.B_BIRCH_LEAVES, 99, '白桦叶占 99(T-FOR-16 两件连号)');
   assert.strictEqual(c.B_IRON_BLOCK, 75, '铁块占 75(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_PUMPKIN, 76, '南瓜占 76(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_CARVED_PUMPKIN, 77, '雕刻南瓜占 77(mob-crafting T1 号段顺延)');
@@ -140,7 +142,9 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   assert.ok(c.BLOCKS[79] && c.BLOCKS[80], 'BLOCKS[79](陶橙瓦)/[80](门额牌)应有定义');
   assert.ok(c.BLOCKS[81] && c.BLOCKS[82], 'BLOCKS[81]/[82](篝火两态)应有定义');
   for (const id of Object.keys(c.BLOCKS)) {
-    assert.ok(Number(id) <= 97, 'BLOCKS 出现 98+ 方块 id: ' + id + '(号段红线, T-W6a 转 97)');
+    /* 号段红线同批转 97→99(T-FOR-16 白桦两件 98/99 顺延; config 注释「号段
+       测试同批转」协议: 号段演进随携带新 id 的票同批更新本界) */
+    assert.ok(Number(id) <= 99, 'BLOCKS 出现 100+ 方块 id: ' + id + '(号段红线, T-FOR-16 转 99)');
   }
 });
 

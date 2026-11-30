@@ -630,8 +630,10 @@ test('W1c-03 分带参数槽: ADV_NEWLAND 键集与定稿值夹具(W1-3 回填�
   assert.strictEqual(typeof N.rimW, 'number', 'rimW 屏障宽(格)');
   assert.strictEqual(typeof N.rimH, 'number', 'rimH 屏障高(格)');
   assert.strictEqual(typeof N.rimGap, 'number', 'rimGap 门洞走廊半宽(格)');
-  /* W1-3 定稿回填牙(定稿 §WA-2): 防槽值漂移; 再回填仍只改此处期望 */
-  assert.deepStrictEqual(N.tree, {near: 0.0044, far: 0.0008}, '树槽定稿值(WA-2)');
+  /* W1-3 定稿回填牙(定稿 §WA-2): 防槽值漂移; 再回填仍只改此处期望。
+     far 0.0008 → 0.0004 随 T-FOR-16 回填(主稿 §7.1 #16/E-3 远圈密度降半 +
+     成簇野林取代, 旧规格表 DENS-F 已加后继指针), 本期望同批转。 */
+  assert.deepStrictEqual(N.tree, {near: 0.0044, far: 0.0004}, '树槽定稿值(WA-2; far 随 T-FOR-16 回填)');
   assert.deepStrictEqual(N.tuft, {near: 0.045, far: 0.012}, '草丛槽定稿值(工程现值即定稿)');
   assert.deepStrictEqual(N.flower, {near: 0.005, far: 0.001}, '花槽定稿值(WA-2)');
   /* W4-03 屏障三新槽(U3+U4 合稿 §6 表 SLOT-F; 值钉设计定稿) */
