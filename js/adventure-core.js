@@ -946,6 +946,15 @@ function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): �
       if (r > 0.995) cands.push({x, z, r});
     }
   }
+  /* 〔T-FOR-15〕让树表接线(typeof 守卫两态——裸装载退化语义, 维度门红线):
+     paths-core 在册时让树位从核区候选滤除(删除清单生效); 无在册时候选
+     照旧, 不 ReferenceError。清单存世界坐标(ADV_TREE_YIELDS 已派生)。 */
+  if (typeof ADV_TREE_YIELDS !== 'undefined') {
+    const yieldSet = new Set(ADV_TREE_YIELDS.map((r) => r.x + ',' + r.z));
+    for (let i = cands.length - 1; i >= 0; i--) {
+      if (yieldSet.has(cands[i].x + ',' + cands[i].z)) cands.splice(i, 1);
+    }
+  }
   cands.sort((a, b) => (a.r - b.r) || (a.x - b.x) || (a.z - b.z));
   return cands.slice(0, ADV_TREES);
 }
@@ -968,11 +977,18 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
   零落树零掷点, 快照零漂移。建场序: 核区树之后、松林/南瓜/草丛之前——
   草丛「顶上无物」判据天然让位新区树干 */
   const gates = ADV_EDGE_GEOM.homeGates;
+  /* 〔T-FOR-15〕让树表(typeof 守卫, 缺失=裸装载退化): 通廊内新地树让位(E-6)
+     ——让位仅生产档生效(E-6 轴线通廊是 480 设计; 非生产档保留原密度,
+     size-tiers 近圈橡树密度钉所迫), 裸装载缺 advOnlyProdTier 视同生产。 */
+  const yieldSet = typeof ADV_TREE_YIELDS !== 'undefined' &&
+    (typeof advOnlyProdTier !== 'function' || advOnlyProdTier()) ?
+    new Set(ADV_TREE_YIELDS.map((r) => r.x + ',' + r.z)) : null;
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advInCore(x, z)) continue; /* 核区树归 advTreeSpots 清单(W1c-02b 分治) */
       if (advTreeBlocked(x, z)) continue; /* 四向带矩形(角 ⊆ 带) + 内容禁区(平移表) */
       if (advContentRand(x, z, 7002) >= ADV_NEWLAND.tree[advNewlandBand(x, z)]) continue;
+      if (yieldSet && yieldSet.has(x + ',' + z)) continue; /* 让树位: 廊内新地树让位 */
       let nearGate = false;
       for (const dir in gates) {
         if (Math.hypot(x - gates[dir].px, z - gates[dir].pz) < 3) nearGate = true;
