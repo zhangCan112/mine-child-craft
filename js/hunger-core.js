@@ -16,6 +16,8 @@
    HP 折算与双账本写账归模式层(钳 maxHp 也归模式层)。
    interface: mkState() → 三值+三节拍累加器(20/5/0 重生口径)
      reset(st)          就地回 20/5/0(死亡/重生口径, 节拍清零)
+     rescue(st)         死亡救护: hunger=floor(h/2)+sat/exh/三节拍清零(表 SETTLE,
+                        D 稿 S-2; 死亡路径用, reset 保留新档/读档缺键口径)
      accrue(st,acts,H)  耗竭入账(acts={sprintM,swimM,jumps,sprintJumps,
                         attacks,hurts,breaks,extra}, 入账后内部结算)
      settle(st,H)       exh ≥ H.exhMax 循环结算(sat 优先/域钳不变式)
@@ -44,6 +46,7 @@ const HungerCore = (() => {
   const INIT_HUNGER = 20; // 初始/重生饥饿(research §1)
   const INIT_SAT = 5; // 初始/重生饱和(research §1)
   const INIT_EXH = 0; // 初始/重生耗竭(research §1)
+  const DEATH_DIV = 2; // 死亡救护饥饿除数(floor(h/2) 向下取整, D 稿表 SETTLE/J-2)
 
   /* 三值状态(mkState 键面被单测 deepStrictEqual 钉死: 恰六键) */
   function mkState() {
@@ -62,6 +65,20 @@ const HungerCore = (() => {
     st.hunger = INIT_HUNGER;
     st.sat = INIT_SAT;
     st.exh = INIT_EXH;
+    st.regenAcc = 0;
+    st.fastAcc = 0;
+    st.starveAcc = 0;
+    return st;
+  }
+
+  /* 死亡救护口径(D 稿表 SETTLE, T-FOR-08 S-2): 饥饿减半向下取整(J-2)、
+     饱和清零(J-3)、耗竭清零(派生默认案), 三节拍累加器同时清零——死亡
+     折损一半饥饿而非回 20/5/0(reset 保留给新档/读档缺键与体验馆
+     inPlace 路径)。就地改账返回同引用(reset 同款惯例) */
+  function rescue(st) {
+    st.hunger = Math.floor(st.hunger / DEATH_DIV);
+    st.sat = 0;
+    st.exh = 0;
     st.regenAcc = 0;
     st.fastAcc = 0;
     st.starveAcc = 0;
@@ -201,6 +218,6 @@ const HungerCore = (() => {
     return x;
   }
 
-  return {mkState, reset, settle, accrue, tick, canSprint, eatPolicy, norm};
+  return {mkState, reset, rescue, settle, accrue, tick, canSprint, eatPolicy, norm};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HungerCore;
