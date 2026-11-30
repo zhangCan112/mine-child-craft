@@ -447,14 +447,18 @@ function mkPlateDef(id) {
 }
 
 /* 棒状材料 def 工厂: 木柄件同款细长棒(vanilla 木棍用 handheld 握法),
-   握持与 TOOL_GRIPS 同口径(前移+前倾离臂) */
-const ROD_IDS = ['stick'];
+   握持与 TOOL_GRIPS 同口径(前移+前倾离臂)。IMT-03: 烈焰棒入棒档——
+   形状/握持/grip 完全沿用木柄件(vanilla 烈焰棒 handheld 同口径), 只换色。 */
+const ROD_IDS = ['stick', 'blaze_rod'];
+/* 棒色表: id → 棒身色(木棍=仓库木色系; 烈焰橙=ITEM_PIX.blaze_rod map 主色
+   W:#f5b32a, 未登记回落木色) */
+const ROD_COLORS = {stick: 0x8a5a2b, blaze_rod: 0xf5b32a};
 function mkRodDef(id) {
   const it = ITEMS[id];
   if (!it) return null;
   return {
     label: it.name,
-    parts: [{w: 0.055, h: 0.55, d: 0.055, color: 0x8a5a2b, pos: [0, 0.16, 0]}],
+    parts: [{w: 0.055, h: 0.55, d: 0.055, color: ROD_COLORS[id] || 0x8a5a2b, pos: [0, 0.16, 0]}],
     grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]},
     fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族(vanilla 木棍用 handheld 握法) */
     swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},

@@ -250,6 +250,19 @@ test('defFor 棒状: 木棍 → 细长棒(工具握法; vanilla 木棍用 handhe
   const def = HeldItems.defFor('stick');
   assert.ok(def, 'stick 应有 def');
   assert.ok(def.parts[0].h > def.parts[0].w * 4, '细长棒');
+  assert.strictEqual(def.parts[0].color, 0x8a5a2b, '木棍=仓库木色系');
+});
+
+/* ============ IMT-03 烈焰棒入棒档: 形状沿用木柄件只换烈焰橙 ============ */
+
+test('defFor 烈焰棒: 细长棒档(不落薄片灰板), 色锚烈焰橙 0xf5b32a(ITEM_PIX.blaze_rod 主色)', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('blaze_rod');
+  assert.ok(def, 'blaze_rod 应有 def');
+  assert.strictEqual(def.parts.length, 1, '单棒身部件(木棍同构)');
+  assert.ok(def.parts[0].h > def.parts[0].w * 4, '细长棒(烈焰棒 handheld 同口径)');
+  assert.strictEqual(def.parts[0].color, 0xf5b32a, '烈焰橙=ITEM_PIX.blaze_rod map 主色');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], '握持沿用木棍棒档');
 });
 
 /* ============ IMT-02 thin/pane 路由: 植物/薄板不再拿立方 ============
