@@ -1527,12 +1527,11 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
     for (let dx = -2; dx <= 3; dx++) {
       for (let dz = -2; dz <= 3; dz++) {
         const near = Math.min(Math.abs(dx) + Math.abs(dz), Math.abs(dx - 1) + Math.abs(dz),
-          Math.abs(dx) + Math.abs(dz - 1), Math.abs(dx - 1) + Math.abs(dz - 1));
+            Math.abs(dx) + Math.abs(dz - 1), Math.abs(dx - 1) + Math.abs(dz - 1));
         if (near >= 1 && near <= 3 && leafAt0(dx, dz, top)) setBlockRaw(x + dx, top, z + dz, leafId);
         if (near >= 1 && near <= 2 && leafAt0(dx, dz, top + 1)) setBlockRaw(x + dx, top + 1, z + dz, leafId);
       }
-    }
-    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [1, -1], [2, 0], [0, 2]]) {
+    } for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [1, -1], [2, 0], [0, 2]]) {
       if (leafAt0(dx, dz, top + 2)) setBlockRaw(x + dx, top + 2, z + dz, leafId);
     }
     return;
@@ -1603,7 +1602,7 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
     placed.push({x: giant.x, z: giant.z, kd: 'giant'});
     const skin = g.quota.giantBirch ? [B_BIRCH_LOG, B_BIRCH_LEAVES] : [5, 7];
     advGroveGiant(giant.x, giant.z, ADV_GROUND + advHeightAt(giant.x, giant.z) + 1,
-      skin[0], skin[1], !!g.quota.giantPine);
+        skin[0], skin[1], !!g.quota.giantPine);
   }
   const farFromGiant = (x, z) => !giant ||
     (Math.hypot(x - giant.x, z - giant.z) >= 6.5 && Math.hypot(x + 1 - giant.x, z - giant.z) >= 6.5 &&
@@ -1645,7 +1644,7 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
       const y = ADV_GROUND + advHeightAt(cd.x, cd.z) + 1;
       if (kind === 'birch') {
         SceneKit.tree(cd.x, y, cd.z, g.salt + 3, ADV_O,
-          {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
+            {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
       } else if (kind === 'pine') {
         SceneKit.pine(cd.x, y, cd.z, g.salt + 5, ADV_O);
       } else if (kind === 'oak') {
