@@ -138,10 +138,12 @@ test('T-FOR-18 红: K-09 掏腔几何 — 丘南地窖口/入口阶梯/入口厅
   assert.strictEqual(at(44, 24, 58) !== 0, true, '(44,24,58) 自然顶板须实心(≥1 格)');
   assert.strictEqual(at(44, 23, 57) !== 0, true, '(44,23,57) 顶板须实心');
   assert.strictEqual(at(44, 22, 56) !== 0, true, '(44,22,56) 顶板须实心');
-  /* 入口厅 x∈[43,48] z∈[53,55]: 空气 y19~21(厅室 3 高), 地板 y18, 顶板 y22 */
+  /* 入口厅 x∈[43,48] z∈[53,55]: 空气 y19~21(厅室 3 高), 地板 y18, 顶板 y22;
+     (48,19,54) 是 K-09-C1 宝箱格(入口厅东端地上, K 稿 E 节), 豁免空气断言 */
   for (let x = 43; x <= 48; x++) {
     for (let z = 53; z <= 55; z++) {
       for (let y = 19; y <= 21; y++) {
+        if (x === 48 && z === 54 && y === 19) continue; /* 宝箱自身格 */
         assert.strictEqual(at(x, y, z), 0, '入口厅 (' + x + ',' + y + ',' + z + ') 须空气');
       }
       assert.strictEqual(at(x, 18, z) !== 0, true, '厅地板 (' + x + ',18,' + z + ') 须实心');
@@ -326,19 +328,24 @@ function boxLit(world, places) {
     }
   }
   for (const p of places) vox[idx(p[0], p[1], p[2])] = p[3];
+  /* computeAll 以盒局部坐标(0 基)扫调 read——回调按局部判界, 再平移到世界
+     坐标取 vox; 盒外恒实心 3(腔体离盒缘 ≥2 格, 不产生假开口) */
   const read = (x, y, z) => {
-    if (x < BOX.x0 || y < BOX.y0 || z < BOX.z0 ||
-        x >= BOX.x0 + BOX.w || y >= BOX.y0 + BOX.h || z >= BOX.z0 + BOX.d) {
-      return 3; /* 盒外恒实心(腔体离盒缘 ≥2 格, 不产生假开口) */
+    if (x < 0 || y < 0 || z < 0 || x >= BOX.w || y >= BOX.h || z >= BOX.d) {
+      return 3;
     }
-    return vox[idx(x, y, z)];
+    return vox[idx(BOX.x0 + x, BOX.y0 + y, BOX.z0 + z)];
   };
   const sky = new Uint8Array(vox.length);
   const block = new Uint8Array(vox.length);
-  probeCompute(read, BOX.w, BOX.h, BOX.d, sky, block);
+  /* computeAll(read, W, D, H): 第二三参 = 深度/高度(BOX.h 是 y 向层数, BOX.d 是
+     z 向格数; nest-core.test.js 探针同序)——传错即扫描域对调, 光场恒 0 */
+  probeCompute(read, BOX.w, BOX.d, BOX.h, sky, block);
   return (x, y, z) => {
-    if (x < BOX.x0 || y < BOX.y0 || z < BOX.z0 ||
-        x >= BOX.x0 + BOX.w || y >= BOX.y0 + BOX.h || z >= BOX.z0 + BOX.d) {
+    const lx = x - BOX.x0;
+    const ly = y - BOX.y0;
+    const lz = z - BOX.z0;
+    if (lx < 0 || ly < 0 || lz < 0 || lx >= BOX.w || ly >= BOX.h || lz >= BOX.d) {
       return 0;
     }
     return block[idx(x, y, z)];

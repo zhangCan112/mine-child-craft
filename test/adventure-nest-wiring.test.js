@@ -838,11 +838,13 @@ test('T-FOR-18 M2 红: 出门即遇守卫 — 真实行 near=48: seed 不播, �
   gotoP(61.5, 76.5); /* 出生点(门口两步): 距锚 (44,60) d=hypot(17.5,16.5)≈24 < 48 在带内 */
   assert.strictEqual(nestMobs(0).length, 0, 'near 行 map 进场不 seed(05-N4 语义吃到真实行)');
   ticks(1); /* 待首刷哨兵: 进带当拍即播(第一掷发生在本拍) */
-  /* 环带掷点落位校验存在废掷(腔内有效格有限), 掷空本拍作废——有界补掷到
-     首只落位(重掷口径 FR-K-NEST-SPAWN-RETRY, 40 掷上界远超废掷率) */
-  for (let a = 0; a < 40 && nestMobs(0).length === 0; a++) AN.advSpawnNest(0);
+  /* 环带掷点落位校验存在废掷(腔内有效格有限), 掷空本拍作废——有界补掷累计
+     到 20 只再断言「环带落在室内」: 单只落室率由环带几何决定, 单批押注是
+     概率性过严(裁决修测: 首批全落厅/通道是合法形态); 60 掷上界下 P(20 只
+     全不落室) < 1e-10(ring [3,7.3] 的室内格占腔内有效格约七成半) */
+  for (let a = 0; a < 60 && nestMobs(0).length < 20; a++) AN.advSpawnNest(0);
   const got = nestMobs(0);
-  assert.ok(got.length >= 1, '出门即遇守卫: 出生点在带内, 首拍起有界掷内必落位(got ' +
+  assert.ok(got.length >= 20, '出门即遇守卫: 出生点在带内, 首拍起有界掷内必落位(got ' +
       got.length + ')');
   let inRoom = 0;
   for (const m of got) {
@@ -865,6 +867,9 @@ test('T-FOR-18 M3 红: 守卫不上地表探针 — 真实 K-09 腔体(§A.7-1 �
   seamOk('advSpawnNest');
   const keep = globalThis.Mobs;
   globalThis.Mobs = loadRealMobs(); /* 真引擎桥接(真 groundHeightUnder 洞判据) */
+  globalThis.Mobs.clear(); /* 装具卫生: loadRealMobs 的真实例跨测缓存(file 级单例),
+      N17 段留下的 nest0/y21 怪账不清会顶掉本测 spawn 循环并污染 y19 断言
+      (裁决修测: 跨测死怪清账, 非实现语义改动) */
   try {
     gotoP(61.5, 76.5);
     for (let a = 0; a < 40 && globalThis.Mobs.list().filter((m) => m.nest === 0).length === 0; a++) {

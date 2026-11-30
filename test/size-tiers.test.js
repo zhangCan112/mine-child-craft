@@ -53,11 +53,15 @@ test('W1c-00 160² 体验馆展馆账本条目清单快照锁: 条目数 + 逐�
      T-W6a C11 再登记(2026-11-28): home 建场小屋檐板/东窗/窗台 + 畜栏栅栏化
      (§13 快照族随卡更新留痕)——整地圈逐格 diff 净 −4(7745→7741 区间净账,
      栏线清空 −6 + 房足印段代偿 +2), 探针实跑取值;
-     漂移面核查 = 派生只经 ITEMS 字段规则与 home 建场面, BLOCKS 83~97 其他行零新增 */
-  assert.strictEqual(entries.length, 7748, '展馆账本条目数(T-W6a C11 栅栏化重登记基线)');
+     T-FOR-18 再登记(2026-11-30): advBuildK 实体化 K-09 近巢地窖, 巢心室 x51 列
+     掏空与整地圈气平消账 −9, 标记环/冷篝火/栅栏入圈增账 +6, 净 −3
+     (7748→7745, 探针实跑取值不凭记忆; §13 快照族随卡更新留痕);
+     漂移面核查 = 派生只经 ITEMS 字段规则与 home 建场面, K-09 足迹与整地圈
+     x∈[46,52] 相交段为全部漂移源(k-core 建场① 差分足迹判据在册) */
+  assert.strictEqual(entries.length, 7745, '展馆账本条目数(T-FOR-18 K-09 重登记基线)');
   const h = crypto.createHash('sha256')
       .update(entries.map((e) => e[0] + '=' + e[1]).join(';')).digest('hex');
-  assert.strictEqual(h, 'dba81ae26cd45bb1eb3dc66f923106b3d788520e4063794dabb00939be22b561',
+  assert.strictEqual(h, 'a87539d7bea4a01b73892530d39b9a9467e4144d8f30407896ea4d1d9a60252c',
       '展馆账本逐条目("x,y,z"=id 串)快照漂移(仿真 diff 派生: 家营建场 ×2 + 整地圈逐格)');
   assert.deepStrictEqual(w.oob(), [], '账本派生(含两次建场仿真)越界写哨兵零命中');
 });
