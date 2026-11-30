@@ -283,9 +283,10 @@ test('IMT-02 thin/pane 路由: 植物4+campfire+glass_pane → art 薄片(非立
     assert.notStrictEqual(def.parts.length >= 2 && def.parts[0].w === 0.38, true,
         id + ' 不再落方块本体装配');
   }
-  /* 回归保护: torch 现状细棒断言照旧(已有专项测试), bed 仍床形装配 4 件 */
+  /* 回归保护: torch 现状细棒断言照旧(已有专项测试), bed 仍床形装配
+     (IMT-06 床垫贴图化撤白枕盒: 4→3 件, 枕已画进 T_BED_TOP 顶图防双枕) */
   const bed = HeldItems.defFor('bed');
-  assert.strictEqual(bed.parts.length, 4, 'bed 床形装配(床头板/床脚板/床垫/枕头)不变');
+  assert.strictEqual(bed.parts.length, 3, 'bed 床形装配(床头板/床脚板/床垫)——撤白枕盒(IMT-06)');
   const planks = HeldItems.defFor('planks');
   assert.strictEqual(planks.parts.length, 1, '实心方块(planks)仍方块本体, 路由不误伤');
 });
@@ -401,6 +402,85 @@ test('remapBoxUV 守卫: count!==24 原样不动(桩环境天然跳过)、rects 
   const missing = mkUVAttr(24);
   HeldItems.remapBoxUV(missing, {top: [0, 0, 1, 1], side: [0, 0, 1, 1]}); /* 缺 bottom */
   assert.strictEqual(missing._calls.length, 0, 'rects 缺键整批不动');
+});
+
+/* ============ IMT-06 mkBlockDef 贴图接线(TextureAtlas 同境) ============
+   世界有贴图的手里也要有: ae 存在 → 单部件 atlas 三键(atlasFacesOf 折算,
+   镜像 mesh-core atlasTileOf 分面语义); glass 旗标 → translucent 无贴图;
+   tnt 旗标 → art6='tnt' art 立方; bed 床垫贴图化撤白枕盒。格号为 layout
+   契约硬值(texture-atlas.js T_* 常量), 断言独立于实现抄录。 */
+
+test('IMT-06 atlas 接线: 木板=六面同格 8 折算、原木=分面 {top:6,side:7,bottom:6} 单部件', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  /* 木板: tiles[6]=8 数字简写 → 三面同格(值与 layout.tiles[6] 一致;
+     vm realm 对象先展开再比——跨 realm 原型不同, boot.test 同款纪律) */
+  const planks = HeldItems.defFor('planks');
+  assert.strictEqual(planks.parts.length, 1, '木板单部件(贴图立方)');
+  assert.deepStrictEqual({...planks.parts[0].atlas}, {top: 8, side: 8, bottom: 8},
+      '木板 atlas=layout.tiles[6] 全格同图折算');
+  assert.ok(planks.parts[0].atlas.top === TextureAtlas.layout.tiles[6],
+      'atlas 值与 layout.tiles[6] 一致');
+  /* 原木: tiles[5]={top:T_LOG_TOP(6), side:T_LOG_SIDE(7), bottom:T_LOG_TOP(6)} 分面 */
+  const log = HeldItems.defFor('log');
+  assert.strictEqual(log.parts.length, 1, '原木单部件(同境走 atlas, 不再三件端面盖)');
+  assert.deepStrictEqual({...log.parts[0].atlas},
+      {top: 6, side: 7, bottom: 6}, '原木 atlas={T_LOG_TOP,T_LOG_SIDE,T_LOG_TOP}');
+  assert.ok(log.parts[0].color > 0, 'color 留作回落观感(b.side||b.all)');
+});
+
+test('IMT-06 atlas 接线: 箱子分面三键 = layout.tiles[51] (top:30/side:29/bottom:8 木板底)', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  const chest = HeldItems.defFor('chest');
+  assert.strictEqual(chest.parts.length, 1, '箱子单部件');
+  assert.deepStrictEqual({...chest.parts[0].atlas}, {top: 30, side: 29, bottom: 8},
+      '箱子 atlas=layout.tiles[51] 分面(金扣顶/锁扣侧/木板底)');
+  const ae = TextureAtlas.layout.tiles[51];
+  assert.strictEqual(chest.parts[0].atlas.top, ae.top, '顶格与 layout 分面一致');
+});
+
+test('IMT-06 玻璃半透明: defFor(18) 单部件 translucent 且无 atlas(世界透渲同观感)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const def = HeldItems.defFor(18); /* 数字方块 id: 建造调色板玻璃 */
+  assert.strictEqual(def.label, '玻璃');
+  assert.strictEqual(def.parts.length, 1);
+  assert.strictEqual(def.parts[0].translucent, true, 'translucent 半透件');
+  assert.strictEqual(def.parts[0].atlas, undefined, '玻璃无贴图(不入集, 纯色透渲一致)');
+  const glassItem = HeldItems.defFor('glass'); /* 物品 id 同走 glass 分支 */
+  assert.strictEqual(glassItem.parts[0].translucent, true, '物品 id 玻璃同观感');
+});
+
+test('IMT-06 TNT art 立方: defFor tnt 部件带 art6=tnt(六面同贴侧图, 顶面无引信为已知取舍)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const def = HeldItems.defFor('tnt');
+  assert.strictEqual(def.parts.length, 1, 'TNT 单部件');
+  assert.strictEqual(def.parts[0].art6, 'tnt', 'art6=工坊 TNT 键(六面同图立方)');
+  assert.strictEqual(def.parts[0].atlas, undefined, 'TNT 不走图集(art 立方专形)');
+});
+
+test('IMT-06 床垫贴图化: 床形装配撤白枕盒(4→3 件), 床垫 atlas=tiles[53] 折算(T_BED_TOP 顶图含枕)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const bed = HeldItems.defFor('bed');
+  assert.strictEqual(bed.parts.length, 3, '床头板/床脚板/床垫(白枕盒已撤防双枕)');
+  const mattress = bed.parts[2];
+  assert.deepStrictEqual({...mattress.atlas}, {top: 43, side: 44, bottom: 44},
+      '床垫 atlas={T_BED_TOP,T_BED_SIDE,T_BED_SIDE}(tiles[53] 折算, 不硬编码格号来源)');
+  assert.strictEqual(bed.parts[0].color, 0x8a5a2b, '床头板木色件保留');
+  assert.strictEqual(bed.parts[1].color, 0x8a5a2b, '床脚板木色件保留');
+});
+
+test('IMT-06 回落: 图集未收录(石英 17)与 Node 无 TextureAtlas 均原路纯色(存量行为)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const quartz = HeldItems.defFor(17); /* 石英不在 layout.tiles, 存量纯色盒 */
+  assert.strictEqual(quartz.parts.length, 1, '石英单盒');
+  assert.strictEqual(quartz.parts[0].atlas, undefined, '未收录方块零改动');
+  /* Node 无 TextureAtlas(loadHeld)→ 全回落存量: 方块两形/原木三件/床形
+     在 Node 下同样成立(上方存量断言组已逐条守), 此处补无 atlas 直证 */
+  const {HeldItems: plainHeld} = loadHeld();
+  const plain = plainHeld.defFor('planks');
+  assert.strictEqual(plain.parts.length, 1);
+  assert.strictEqual(plain.parts[0].atlas, undefined, 'Node 回落无 atlas 字段');
+  const plainLog = plainHeld.defFor('log');
+  assert.strictEqual(plainLog.parts.length, 3, 'Node 回落原木仍三件端面盖(存量行为)');
 });
 
 /* ============ 火把: 贴墙薄块(wall 全表唯一) → 细棒+炭头, 不落方块本体 ============

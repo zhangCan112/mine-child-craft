@@ -17,7 +17,8 @@
    docs/mc-held-item-render-research.md)。
    外加四个无状态入口: swingPose 第三人称挥击关节角 · swingView 第一
    人称挥击偏移(两支纯函数) · mount 按 def 装配网格(atlas 部件走共享图集
-   纹理+remapBoxUV 逐面重映射, IMT-05) · swap 释放旧网格+mount 新 def
+   纹理+remapBoxUV 逐面重映射 IMT-05; translucent 半透盒/art6 art 立方
+   IMT-06) · swap 释放旧网格+mount 新 def
    (第三/第一人称渲染器共用换装生命周期)。fp 姿态
    数值口径见 docs/first-person-hand-design.md D3/D6。
    肢体动画与握持施加收在 Avatar。顶层零 THREE → Node vm
@@ -354,26 +355,89 @@ const HELD_DEFS = {
 const heldHex = (c) =>
   (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255);
 
+/* 图集条目 → 手持 part.atlas 三键(IMT-06, mkBlockDef 折算用): 镜像
+   mesh-core atlasTileOf 的分面语义补齐——number 简写=三面同格; 分面对象
+   缺 bottom 用 top、缺 top 用 side、缺 side 用 top(与 atlasTileOf 的
+   顶/底/侧取格规则一致, 手持与世界同观感)。 */
+function atlasFacesOf(ae) {
+  if (typeof ae === 'number') return {top: ae, side: ae, bottom: ae};
+  return {
+    top: ae.top !== undefined ? ae.top : ae.side,
+    side: ae.side !== undefined ? ae.side : ae.top,
+    bottom: ae.bottom !== undefined ? ae.bottom : ae.top,
+  };
+}
+
 /* 方块 def 工厂: 单 box 本体(边 0.38 ≈ MC 手持 scale 0.375 的观感)。
    top/side 异色方块(原木/草地/转辙器)在顶/底加端面盖(原木年轮口径):
    盖略宽防共面闪烁, 主体略矮使各面互不共面。grip: 中心在握点前上方,
    与手臂留出间隙不贴臂(2026-10-24 用户观感反馈), 绕 Y 45° 两面示人 +
    后仰让第三人称看到顶面(MC thirdperson rot[75,45,0] 的观感折算, 数值可调)。
-   床(bed 旗标, 2026-10-28 床观感票)不走单盒: 床形装配——床垫(毯红)+
-   枕头(白, -Z 前端)+床头/床脚板(木色), 白枕红毯木框与 BED_ART/图集床贴图
-   同一语言(MC 手持床=缩小床本体的观感折算)。 */
+   床(bed 旗标, 2026-10-28 床观感票)不走单盒: 床形装配——床垫+床头/床脚板
+   (木色), 白毯木框与 BED_ART/图集床贴图同一语言(MC 手持床=缩小床本体的
+   观感折算; IMT-06 床垫贴图化吃 T_BED_TOP 顶图+撤白枕盒——枕已画进顶图,
+   双枕重复)。
+   IMT-06 贴图接线(world 有贴图的手里也要有): 调用期折算 TextureAtlas
+   条目(顶层零表依赖纪律不变, Node 无 TextureAtlas → ae undefined →
+   全回落存量纯色路径, 存量断言零改动照过)——
+   · glass 旗标(玻璃 18/水 24/传送门面): translucent 半透色盒(世界同走
+     透渲纯色通道, 无贴图一致不割裂; 冰已摘 glass 旗标入集, 不走此支);
+   · tnt 旗标: art6='tnt' art 立方(六面同贴 ITEM_PIX.tnt 侧图; 顶面无
+     引信为已知取舍——六岁观感 TNT 字带可读优先);
+   · ae 存在: 单部件带 atlas 三键(atlasFacesOf 折算), 六面吃共享图集
+     (IMT-05 mount 管线); b.side 分面装配只在 ae 不存在时走(Node 回落);
+   · ae 不存在(bricks/stone_bricks/石英等图集未收录): 原路纯色盒零改动
+     (世界内它们也是 faceColor 纯色, 一致不算割裂)。 */
 function mkBlockDef(blockId) {
   const b = BLOCKS[blockId];
   if (!b) return null;
+  const ae = (typeof TextureAtlas !== 'undefined') ? TextureAtlas.layout.tiles[blockId] : undefined;
   if (b.bed) {
+    /* 床垫贴图化(IMT-06): 从 tiles[床块] 折算 atlas, 不硬编码格号; 撤白
+       枕盒(枕已画进 T_BED_TOP 顶图, 双枕重复), 床头/床脚板木色件保留 */
+    const mattress = {w: 0.38, h: 0.12, d: 0.62, color: heldHex(b.top), pos: [0, 0.06, 0]};
+    if (ae) mattress.atlas = atlasFacesOf(ae);
     return {
       label: b.name,
       parts: [
         {w: 0.42, h: 0.18, d: 0.05, color: 0x8a5a2b, pos: [0, 0.15, -0.30]}, // 床头板(前)
         {w: 0.42, h: 0.14, d: 0.05, color: 0x8a5a2b, pos: [0, 0.13, 0.30]}, // 床脚板(后)
-        {w: 0.38, h: 0.12, d: 0.62, color: heldHex(b.top), pos: [0, 0.06, 0]}, // 床垫(毯红)
-        {w: 0.26, h: 0.06, d: 0.16, color: 0xf4f4f4, pos: [0, 0.15, -0.22]}, // 枕头(白)
+        mattress, // 床垫(毯红→顶图枕+毯, IMT-06 贴图化; 白枕盒已撤防双枕)
       ],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* glass 旗标 → 半透明色盒(无贴图, 与世界透渲通道同观感; 不消费 ae) */
+  if (b.glass) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.all), pos: [0, 0, 0], translucent: true}],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* tnt 旗标 → art 立方(六面同贴 ITEM_PIX.tnt 侧图; 顶面无引信为已知取舍) */
+  if (b.tnt) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.all), pos: [0, 0, 0], art6: 'tnt'}],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* ae 存在 → 单部件 atlas 贴图立方(IMT-06 主线: 世界有贴图的手里也要有) */
+  if (ae) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.side || b.all), pos: [0, 0, 0],
+        atlas: atlasFacesOf(ae)}],
       grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
       fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
       swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
@@ -571,6 +635,33 @@ function remapBoxUV(uvAttr, rects) {
   }
 }
 
+/* art 立方纹理缓存(IMT-06, art6 部件): mkArtMats 同款 16×16 字符画
+   CanvasTexture(NearestFilter)但单材质六面同图——**独立小函数, 不重构
+   mkArtMats**(红线: 其分支一字不动)。缓存表含 null 回落(heldAtlasTex 同
+   纪律): 工坊/画布不可用 → null(mount 回落纯色); 共享纹理不随 swap 释放
+   (材质 dispose 不触贴图, 表级复用防每次 mount 泄漏一张)。 */
+const artTexCache = {}; /* art 键 → CanvasTexture | null(回落缓存) */
+function artTex(key) {
+  if (artTexCache[key] !== undefined) return artTexCache[key];
+  let tex = null;
+  try {
+    if (typeof document !== 'undefined' && typeof THREE !== 'undefined' &&
+        typeof ITEM_PIX !== 'undefined' && typeof drawArt === 'function' && ITEM_PIX[key]) {
+      const cv = document.createElement('canvas');
+      cv.width = 16; cv.height = 16;
+      drawArt(cv.getContext('2d'), ITEM_PIX[key].art, ITEM_PIX[key].map);
+      tex = new THREE.CanvasTexture(cv);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+    }
+  } catch (e) {
+    tex = null; /* 桩环境假成功兜底, 同 heldAtlasTex */
+  }
+  artTexCache[key] = tex;
+  return tex;
+}
+
 const HeldItems = {
   defs: HELD_DEFS,
   bare: HELD_BARE,
@@ -693,9 +784,10 @@ const HeldItems = {
      返回以握点为原点的 Group; 握持姿态(grip)由 Avatar 施加,
      因为那是手臂坐标系的知识。def 为空 → null(空手)。
      part 带 art 字段走 mkArtMats 像素薄片(MC item/generated 正典);
-     part 带 atlas 字段走共享图集纹理+逐面 UV 重映射(IMT-05 贴图立方,
-     判定先于 art/纯色——AtlasTexture 不可用时回落下方存量纯色路径,
-     mkArtMats 分支与纯色回落表达式零改动)。 */
+     part 带 atlas 字段走共享图集纹理+逐面 UV 重映射(IMT-05 贴图立方);
+     part 带 translucent 字段走半透色盒、art6 字段走 art 立方(IMT-06,
+     判定均先于 art/纯色——不可用时回落下方存量纯色路径, mkArtMats
+     分支与纯色回落表达式零改动)。 */
   mount(def) {
     if (!def) return null;
     const g = new THREE.Group();
@@ -721,6 +813,23 @@ const HeldItems = {
             });
           }
         } /* tex null → 落下方 p.color 纯色材质(存量路径, Node 单测口径) */
+      } else if (p.translucent) {
+        /* IMT-06 玻璃/水半透色盒: world glassMat 观感折算——transparent
+           + opacity 0.32 + depthWrite false(手持无内侧视, FrontSide 防
+           排序毛刺, 与世界透渲通道同观感) */
+        mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(p.w, p.h, p.d),
+            new THREE.MeshLambertMaterial({color: p.color, transparent: true,
+                opacity: 0.32, depthWrite: false, side: THREE.FrontSide}));
+      } else if (p.art6) {
+        /* IMT-06 art 立方: 六面同贴工坊字符画(artTex 单材质共享纹理;
+           alphaTest 0.5 + FrontSide, 同 atlas 分支口径); tex null 回落纯色 */
+        const tex = artTex(p.art6);
+        if (tex) {
+          mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(p.w, p.h, p.d),
+              new THREE.MeshLambertMaterial({map: tex, alphaTest: 0.5, side: THREE.FrontSide}));
+        }
       }
       if (!mesh) {
         /* 存量路径零改动: art 薄片(mkArtMats, 浏览器)或纯色回落 */
