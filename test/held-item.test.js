@@ -15,7 +15,7 @@ function loadHeld() {
   for (const f of ['config.js', 'items-core.js', 'held-item.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
-  vm.runInContext('globalThis.__h = { HeldItems, PLAYER, BLOCKS, ITEMS };', ctx);
+  vm.runInContext('globalThis.__h = { HeldItems, PLAYER, BLOCKS, ITEMS, PLATE_COLORS };', ctx);
   return ctx.__h;
 }
 
@@ -196,7 +196,7 @@ test('defFor 数字方块 id 直认: 建造调色板的创造专属方块(无物
   assert.strictEqual(def.label, '石英');
 });
 
-test('defFor 薄片: 苹果/煤/铁锭 → 单色薄板(厚远小于宽), label 取 ITEMS.name', () => {
+test('defFor 薄片: 苹果/煤/铁锭 → 单薄片(厚远小于宽), label 取 ITEMS.name(浏览器=art 薄片即 item/generated 正典, Node 回落单色薄片——IMT-01 薄片化)', () => {
   const {HeldItems} = loadHeld();
   for (const id of ['apple', 'coal', 'iron_ingot']) {
     const def = HeldItems.defFor(id);
@@ -205,6 +205,44 @@ test('defFor 薄片: 苹果/煤/铁锭 → 单色薄板(厚远小于宽), label 
     assert.ok(def.parts[0].d < def.parts[0].w * 0.5, id + ' 应是薄片');
   }
   assert.strictEqual(HeldItems.defFor('apple').label, '苹果');
+});
+
+/* ============ IMT-01 薄片化: mkPlateDef art 薄片(= 盔甲薄片同构) ============
+   MC 口径: 非方块物品 = 16×16 图标挤出薄片(item/generated); 部件尺寸
+   0.62×0.62×0.05 与 mkArmorDef 逐字同构, art 键=物品 id(ITEM_PIX 全覆盖,
+   icons-item.test 守门)。 */
+
+test('IMT-01 薄片 art 化: golden_apple 部件 art=物品 id、尺寸 0.62 与盔甲薄片同构、grip 前倾档', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('golden_apple');
+  assert.ok(def, 'golden_apple 应有 def');
+  const p = def.parts[0];
+  assert.strictEqual(p.art, 'golden_apple', 'art 键=物品 id(图标贴图挤出薄片)');
+  assert.strictEqual(p.w, 0.62, '薄片宽 0.62(盔甲薄片同构)');
+  assert.strictEqual(p.h, 0.62, '薄片高 0.62');
+  assert.strictEqual(p.d, 0.05, '薄片厚 0.05');
+  assert.strictEqual(p.pos[1], 0.14, '片心抬高 0.14(握点落片下部, 盔甲同款)');
+  assert.deepStrictEqual([...def.grip.pos], [0, -0.50, -0.10], 'grip pos=盔甲薄片档');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], 'grip rot=前倾展示档(旧前伸 -1.13 退役)');
+  assert.deepStrictEqual([...def.fp.rot], [0, -1.5708, 0.4363], 'fp 族不变(第一人称观感不动)');
+});
+
+test('IMT-01 PLATE_COLORS 覆盖: 薄片兜底 49 件逐键登记(未登记回落中性灰=灰板回潮防线)', () => {
+  const {PLATE_COLORS} = loadHeld();
+  const IDS = ['coal', 'charcoal', 'iron_ore', 'iron_ingot', 'iron_nugget', 'gold_ore',
+    'gold_ingot', 'diamond', 'ancient_debris', 'netherite_scrap', 'netherite_ingot',
+    'rotten_flesh', 'bone', 'gunpowder', 'string', 'slimeball', 'ender_pearl',
+    'nether_star', 'phantom_membrane', 'spider_eye', 'magma_cream', 'gold_nugget',
+    'shulker_shell', 'prismarine_shard', 'prismarine_crystals', 'copper_ingot',
+    'ghast_tear', 'wheat', 'wheat_seeds', 'bone_meal', 'clay_ball', 'brick', 'apple',
+    'bread', 'golden_apple', 'raw_beef', 'cooked_beef', 'raw_porkchop', 'cooked_porkchop',
+    'raw_chicken', 'cooked_chicken', 'raw_mutton', 'cooked_mutton', 'leather', 'feather',
+    'door', 'nether_portal', 'bag_upgrade', 'snowball'];
+  for (const id of IDS) {
+    assert.ok(PLATE_COLORS[id] !== undefined, id + ' 应登记 PLATE_COLORS(主色折 24bit)');
+    assert.strictEqual(typeof PLATE_COLORS[id], 'number', id + ' 色值为 24bit 数');
+  }
+  assert.strictEqual(PLATE_COLORS.golden_apple, 0xf0c53a, '金苹果=ITEM_PIX 主色 #f0c53a(spec 例锚)');
 });
 
 test('defFor 棒状: 木棍 → 细长棒(工具握法; vanilla 木棍用 handheld, 按用途不按类目)', () => {

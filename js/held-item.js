@@ -394,25 +394,52 @@ function mkBlockDef(blockId) {
   };
 }
 
-/* 通用薄片 def 工厂: MC 非方块物品 = 贴图挤出薄片(item/generated),
-   无贴图体系以单色薄板近似(0.30×0.30×0.06)。grip 前伸内倾 = MC
-   第一人称 rot[0,-90,25] 的观感折算(长轴指向前); 前移与手臂留出
-   间隙不贴臂(2026-10-24 用户观感反馈)。 */
-const PLATE_COLORS = {/* 薄片色板(物品→单色; 未登记回落中性灰) */
+/* 通用薄片 def 工厂: MC 非方块物品 = 16×16 图标挤出薄片(item/generated,
+   IMT-01 薄片化票 2026-11-30): 部件与 mkArmorDef 盔甲薄片逐字同构——
+   0.62×0.62×0.05 + art 键=物品 id(ITEM_PIX 全覆盖, icons-item.test 守门),
+   走 mkArtMats 贴工坊字符画(浏览器); 工坊/画布不可用回落 PLATE_COLORS
+   单色薄板(Node 单测口径, 旧 0.30 单色板退役)。grip 从旧前伸档
+   ([-1.13,0,0])改前倾档([-0.71,0,0] = TOOL_GRIPS/盔甲薄片档): 薄片现在
+   是「一张画」, 展示面朝外比朝下插更可读(拿起展示观感); fp 族不变,
+   第一人称观感不动。 */
+const PLATE_COLORS = {/* 薄片色板(物品→单色; 未登记回落中性灰)。
+     两用途: ①Node/无画布回落观感(浏览器态被 art 贴图盖住) ②挤出侧面色
+     (mkArtMats 侧壁 invisible, 仅回落路径可见)。值=icons.js 该键
+     ITEM_PIX[id].map 主色(字符画出现最多的非透明字符色)折 24bit;
+     IMT-01 扩 30 键覆盖全部薄片兜底件, 存量 20 键留史不动。 */
   apple: 0xd23b2e, bread: 0xc89858, rotten_flesh: 0x9a7048,
   coal: 0x2e2e30, charcoal: 0x3a2c22, iron_ore: 0xd7a878, gold_ore: 0xe8c668,
   iron_ingot: 0xd8dde4, gold_ingot: 0xe8c63e, diamond: 0x4ee1d2,
   bone: 0xe8e4d8, gunpowder: 0x8f9498, string: 0xd8d8d4, slimeball: 0x6fc44a,
   wheat: 0xd4b44a, wheat_seeds: 0x8bb04a, bone_meal: 0xe8e8e0,
   clay_ball: 0xa8845c, brick: 0xb0523e, shears: 0xb8bec6,
+  /* --- IMT-01 扩表 30 键(主色取 ITEM_PIX.map 折 24bit) --- */
+  iron_nugget: 0xd8dde4, ancient_debris: 0x312828,
+  netherite_scrap: 0x5d565d, netherite_ingot: 0x5d565d,
+  ender_pearl: 0x1fa89a, nether_star: 0xf8f4dc,
+  phantom_membrane: 0xb8bcc8, /* 主色为 rgba(184,188,200,.3) 半透明, 取 RGB 分量 */
+  spider_eye: 0xa03028, magma_cream: 0xd8622a, gold_nugget: 0xf0c53a,
+  shulker_shell: 0x8a5aa0, prismarine_shard: 0x2f9a82, prismarine_crystals: 0x3fa08a,
+  copper_ingot: 0xc0703a, ghast_tear: 0xd8dce0, golden_apple: 0xf0c53a,
+  raw_beef: 0xc23b2e, cooked_beef: 0xa8643c,
+  raw_porkchop: 0xe8938e, cooked_porkchop: 0xc98a5a,
+  raw_chicken: 0xf0d5b8, cooked_chicken: 0xd8a050,
+  raw_mutton: 0xd8604a, cooked_mutton: 0xb87848,
+  leather: 0xa8794a, feather: 0xffffff,
+  door: 0x6b451f, nether_portal: 0x8b3fd9, bag_upgrade: 0xb1804f, snowball: 0xeceff2,
 };
 function mkPlateDef(id) {
   const it = ITEMS[id];
   if (!it) return null;
   return {
     label: it.name,
-    parts: [{w: 0.30, h: 0.30, d: 0.06, color: PLATE_COLORS[id] || 0x9aa0a8, pos: [0, 0.12, 0]}],
-    grip: {pos: [0, -0.46, -0.18], rot: [-1.13, 0, 0]},
+    /* MC 口径: 非方块物品 = 16×16 图标挤出薄片(item/generated)——与
+       mkArmorDef 同构, art 键=物品 id(ITEM_PIX 全覆盖, icons-item.test
+       守门); color 仅 Node/无画布回落观感。薄片尺寸/pos 与盔甲薄片
+       逐字同构(坐姿已验证的展示观感)。 */
+    parts: [{w: 0.62, h: 0.62, d: 0.05, color: PLATE_COLORS[id] || 0x9aa0a8, art: id, pos: [0, 0.14, 0]}],
+    /* 盔甲薄片同档(拿起展示观感): 前倾 -0.71 离臂, 展示面朝外 */
+    grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]},
     fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族(generated 与 handheld 正典同值) */
     swing: {dur: 0.24, amp: 1.1, curlZ: 0},
     sway: {idle: 0.03},
