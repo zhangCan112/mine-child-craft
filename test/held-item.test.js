@@ -196,7 +196,9 @@ test('defFor 数字方块 id 直认: 建造调色板的创造专属方块(无物
   assert.strictEqual(def.label, '石英');
 });
 
-test('defFor 薄片: 苹果/煤/铁锭 → 单薄片(厚远小于宽), label 取 ITEMS.name(浏览器=art 薄片即 item/generated 正典, Node 回落单色薄片——IMT-01 薄片化)', () => {
+/* 口径注记(spec §5 唯一必改): 浏览器=art 薄片(item/generated 正典),
+   Node 回落单色薄片——断言本体不变(单部件/薄片比/label) */
+test('defFor 薄片: 苹果/煤/铁锭 → 单薄片(厚远小于宽), label 取 ITEMS.name(IMT-01 薄片化: 浏览器 art 薄片/Node 回落单色)', () => {
   const {HeldItems} = loadHeld();
   for (const id of ['apple', 'coal', 'iron_ingot']) {
     const def = HeldItems.defFor(id);
