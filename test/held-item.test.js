@@ -820,3 +820,165 @@ test('ARMOR_TIER_COLORS 穿戴层色板: 调研 §7.3 层贴图色板值锚—�
   assert.notStrictEqual(C.gold, 0xe9b115);
   assert.notStrictEqual(C.netherite, 0x5d565d);
 });
+
+/* ============ IMT-07 走查 Node 档: 全量兜底网 + 实 THREE mount UV 数值探针 ============
+   spec §3 走查表的 Node 可执行档(浏览器截图档降级为用户事后验收清单, 见
+   notes §5 批次三): 无浏览器也能钉住「defFor 全路径不炸+形状不变量+归类
+   正确」与「真 BoxGeometry 逐面 UV 落格」两道硬防线。 */
+
+/* BUILD_PALETTE 数字方块 id(建造调色板): 从 build.js 源码字面量正则提取——
+   该文件顶层依赖 mkHotbar/mkHeldSync 不能 vm 直载, 锚定 const 声明行读
+   真实单一数据源(build.js 改调色板本测试自动跟随) */
+function buildPaletteIds() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'modes', 'build.js'), 'utf8');
+  const m = src.match(/const BUILD_PALETTE = \[([^\]]*)\]/);
+  assert.ok(m, 'build.js 应有 BUILD_PALETTE 数组字面量');
+  return m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''))
+      .filter((s) => /^\d+$/.test(s)).map(Number);
+}
+
+test('IMT-07 兜底网: 全 ITEMS + BUILD_PALETTE 数字 id + 特殊键 defFor 逐一不炸且 label/parts/grip/swing/fp 不变量齐全', () => {
+  const {HeldItems, ITEMS} = loadHeldWithAtlas();
+  const v3 = (a) => Array.isArray(a) && a.length === 3 && a.every((n) => typeof n === 'number');
+  const ids = [...Object.keys(ITEMS), ...buildPaletteIds(), 'hoe', 'sword'];
+  assert.ok(ids.length >= 150, '扫描面应全量(ITEMS≈134+调色板 21+特殊 2), 实际 ' + ids.length);
+  for (const id of ids) {
+    const def = HeldItems.defFor(id); /* 不炸即过(含数字方块 id 直认) */
+    assert.ok(def, id + ' 应有 def(兜底网不漏空)');
+    assert.strictEqual(typeof def.label, 'string', id + ' label');
+    assert.ok(Array.isArray(def.parts) && def.parts.length > 0, id + ' parts 非空');
+    for (const p of def.parts) {
+      assert.ok(typeof p.w === 'number' && p.w > 0 && typeof p.h === 'number' && p.h > 0 &&
+               typeof p.d === 'number' && p.d > 0, id + ' part 尺寸正');
+      assert.ok(v3(p.pos), id + ' part.pos 三元数');
+      assert.strictEqual(typeof p.color, 'number', id + ' part.color');
+      /* atlas 件三键齐且格号为 number(atlasFacesOf 折算契约) */
+      if (p.atlas) {
+        assert.strictEqual(typeof p.atlas.top, 'number', id + ' atlas.top number');
+        assert.strictEqual(typeof p.atlas.side, 'number', id + ' atlas.side number');
+        assert.strictEqual(typeof p.atlas.bottom, 'number', id + ' atlas.bottom number');
+      }
+    }
+    assert.ok(v3(def.grip.pos) && v3(def.grip.rot), id + ' grip 三元数');
+    assert.ok(def.swing.dur > 0 && def.swing.amp > 0, id + ' swing 正');
+    assert.strictEqual(typeof def.swing.curlZ, 'number', id + ' swing.curlZ');
+    assert.ok(def.sway.idle >= 0, id + ' sway 非负');
+    assert.ok(def.fp && v3(def.fp.pos) && v3(def.fp.rot) &&
+              typeof def.fp.scale === 'number' && def.fp.scale > 0, id + ' fp 存在');
+  }
+});
+
+/* 口径注记: 归类判定链与 defFor 顺序一致(wall→bed→thin/pane→glass→tnt→图集→未收录);
+   glass_pane 有 pane+glass 双旗标, 链序错会误判——本测试即防该回归 */
+test('IMT-07 归类抽核: 全量逐件对号——薄片 art=自身 id · thin/pane 薄片 · glass 半透 · tnt art6 · 图集三键齐 · 未收录纯色回落', () => {
+  const {HeldItems, ITEMS, BLOCKS, TextureAtlas} = loadHeldWithAtlas();
+  const ROD = ['stick', 'blaze_rod'];
+  for (const [id, it] of Object.entries(ITEMS)) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, id + ' 应有 def');
+    const p = def.parts[0];
+    if (it.block != null) {
+      const b = BLOCKS[it.block];
+      /* 归类判定链与 defFor 顺序一致: wall(火把) → bed(床形) → thin/pane
+         (薄片化, glass_pane 有 pane+glass 双旗标必须先判!) → glass →
+         tnt → 图集 → 未收录纯色回落 */
+      if (b.wall) {
+        assert.strictEqual(def.parts.length, 2, id + ' 火把细棒+炭头两件');
+      } else if (b.bed) {
+        assert.strictEqual(def.parts.length, 3, id + ' 床形装配三件(撤白枕盒)');
+      } else if (b.thin || b.pane) {
+        assert.strictEqual(p.art, id, id + ' thin/pane 薄片化(art=自身 id)');
+      } else if (b.glass) {
+        assert.strictEqual(p.translucent, true, id + ' glass 件半透');
+        assert.strictEqual(p.atlas, undefined, id + ' glass 件无贴图');
+      } else if (b.tnt) {
+        assert.strictEqual(p.art6, 'tnt', id + ' tnt 件 art 立方');
+      } else if (TextureAtlas.layout.tiles[it.block] != null) {
+        const threeKeys = p.atlas && typeof p.atlas.top === 'number' &&
+            typeof p.atlas.side === 'number' && typeof p.atlas.bottom === 'number';
+        assert.ok(threeKeys, id + ' 图集件 atlas 三键齐');
+      } else {
+        assert.strictEqual(p.atlas, undefined, id + ' 未收录件(无 atlas)');
+        assert.strictEqual(p.art6, undefined, id + ' 未收录件(无 art6)——纯色回落=世界 faceColor 同观感');
+      }
+    } else if (HeldItems.defs[id]) {
+      /* 工具/手工武器条目(hoe/sword/bow_item/shears/工具 24): defs 直取,
+         形状与 fp 已有专项断言组守着, 此处只锚薄片件 art=键 */
+      if (def.parts[0].art) assert.strictEqual(def.parts[0].art, id, id + ' defs 条目 art=键');
+    } else if (ROD.indexOf(id) >= 0) {
+      assert.ok(def.parts[0].h > def.parts[0].w * 4, id + ' 棒档细长');
+    } else if (id === 'lantern') {
+      assert.ok(def.parts.length >= 4 && def.parts.some((q) => q.color === 0xffd24a),
+          id + ' 灯笼专形(≥4 件含暖芯)');
+    } else {
+      /* 盔甲 24 与薄片兜底全量: 同一薄片契约——art=自身 id */
+      assert.strictEqual(p.art, id, id + ' 薄片件 art=自身 id(item/generated 正典)');
+    }
+  }
+  /* BUILD_PALETTE 数字 id 抽核(无 ITEMS 条目的建造专属件): 水 24 半透/石英 17 纯色回落 */
+  const water = HeldItems.defFor(24);
+  assert.strictEqual(water.parts[0].translucent, true, '调色板水 24 半透');
+  const quartz = HeldItems.defFor(17);
+  assert.strictEqual(quartz.parts[0].atlas, undefined, '调色板石英 17 未收录纯色回落');
+});
+
+/* 实 THREE 装载器(UV 数值探针): three.min.js r128 UMD 在 vm 里走
+   globalThis 分支挂 THREE(Node 可直载, 零 DOM 依赖) + config+texture-atlas+
+   items-core+held-item 同境; document 最小桩(makeCanvas 够用:
+   createElement/getContext/createImageData/putImageData——CanvasTexture 只存
+   image 引用, UV 数值验证不需要真像素) */
+function loadHeldWithRealThree() {
+  const ctx = vm.createContext({console, document: {
+    createElement: () => ({width: 0, height: 0, getContext: () => ({
+      createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}),
+      putImageData: () => {},
+    })}),
+  }});
+  const files = ['lib/three.min.js', 'js/config.js', 'js/texture-atlas.js', 'js/items-core.js', 'js/held-item.js'];
+  for (const f of files) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, {filename: f});
+  }
+  vm.runInContext('globalThis.__h = {HeldItems, TextureAtlas};', ctx);
+  return ctx.__h;
+}
+
+/* 口径注记: 真 BoxGeometry(24 顶点)+真实 tileUV 矩形——remapBoxUV 直测桩
+   之外的最终防线, 防「桩与真几何有出入」; 格号硬值独立于实现抄录(T_* 契约) */
+test('IMT-07 实 THREE mount UV 探针: 真 BoxGeometry 逐面落格——±x/±z∈side 格、+y∈top、−y∈bottom', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithRealThree();
+  /* 格号硬值独立于实现抄录(texture-atlas.js T_* 常量 = layout 契约) */
+  const CASES = [
+    {id: 'planks', top: 8, side: 8, bottom: 8},
+    {id: 'log', top: 6, side: 7, bottom: 6},
+    {id: 'chest', top: 30, side: 29, bottom: 8},
+    {id: 'carved_pumpkin', top: 55, side: 57, bottom: 55},
+  ];
+  const eps = 1e-6;
+  const inRect = (u, v, r) => u >= r[0] - eps && u <= r[2] + eps && v >= r[1] - eps && v <= r[3] + eps;
+  for (const c of CASES) {
+    const def = HeldItems.defFor(c.id);
+    assert.ok(def.parts[0].atlas, c.id + ' 同境应带 atlas');
+    const g = HeldItems.mount(def); /* 真 THREE: 真几何/真材质/真 UV 重映射 */
+    assert.strictEqual(g.children.length, def.parts.length, c.id + ' mount 部件数');
+    def.parts.forEach((p, i) => {
+      assert.ok(p.atlas, c.id + ' part ' + i + ' 应带 atlas');
+      const uv = g.children[i].geometry.attributes.uv;
+      assert.ok(uv && uv.count === 24, c.id + ' part ' + i + ' 真 BoxGeometry uv.count=24');
+      const rects = {
+        top: TextureAtlas.tileUV(c.top),
+        side: TextureAtlas.tileUV(c.side),
+        bottom: TextureAtlas.tileUV(c.bottom),
+      };
+      for (let f = 0; f < 6; f++) {
+        const face = f === 2 ? 'top' : (f === 3 ? 'bottom' : 'side');
+        const r = rects[face];
+        for (let v = 0; v < 4; v++) {
+          const idx = f * 4 + v;
+          assert.ok(inRect(uv.getX(idx), uv.getY(idx), r),
+              c.id + ' part ' + i + ' 面 ' + f + '(' + face + ') 顶点 ' + v +
+              ' (' + uv.getX(idx) + ',' + uv.getY(idx) + ') 应落在 ' + face + ' 格矩形 ' + r);
+        }
+      }
+    });
+  }
+});
