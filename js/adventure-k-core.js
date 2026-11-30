@@ -27,7 +27,8 @@
      裸装载语境缺 adventure-core 时 K-04 表恒等回落 = 内容书写值,
      junction-registry 同款缝) · advBandHitAt(T-FOR-14 铁坑/山洞口组带档门,
      adventure-core 薄判据) · advLampPost(T13/T14 灭灯柱消费,
-     adventure-paths-core) · voxel.js 的 getBlock/setBlockRaw ·
+     adventure-paths-core) · advHomeWayStone(T14 家向石全件 V 消费,
+     adventure-paths-core 同上) · voxel.js 的 getBlock/setBlockRaw ·
      scene-kit.js 的 SceneKit.fill · adventure-loot-core 的 advLootRegister
      (裸域调用零引擎件时 advBuildK 退化缝直返零副作用; 现网装载链
      voxel.js 必在场不触本缝)。方块 id 一律数值字面量(4 圆石/5 原木/
@@ -349,25 +350,39 @@ function advBuildHomeMill() {
      y23=36; 安全栅栏 97 六格 [(106,23,51),(107,24,51),(106,23,54),(107,24,54),
      (108,25,52),(108,25,53)]; T1 箱 K-06-C1=72 (109,25,56)+advLootRegister
      (登记表 T-FOR-06 在册, 坐标与档只查登记表不抄第二份); 南沿灭灯柱
-     advLampPost(102+ox, 62+oz)、家向石尖格 (103,25,62) 直写。
-   · 铁坑组(K-07 B.7, 带档门): 木框柱 5 (23,22..24,49)/(26,22..24,49)+梁 6
-     (24,23,49)/(25,23,49); 头架柱 5 (23,25..27,52)/(26,25..27,52)+梁 6
-     (24,27,52)/(25,27,52)+吊桶 97 (24,26,52); 冷篝火 82 (22,18,46); 路标石
-     (26,·,46) y19=4/y20=14/y21=37; 栅栏 97 [(24,23,51),(25,24,51),(23,23,50),
-     (26,23,50)]; 灭灯柱 advLampPost(23+ox, 55+oz); 家向石尖格 (26,25,56);
-     本组零箱(坑口不出箱, B.7 明文——灯房 T1 箱 U-02-C1 归 U 的箱额)。
+     advLampPost(102+ox, 62+oz); 家向石消费 advHomeWayStone(103+ox,
+     62+oz) 全件 V(尖格+四臂, 不传 dir 家锚派生——见家向石口径注记)。
+   · 铁坑组(K-07 B.7, 带档门): 木框东柱 5 (26,22..24,49)+梁 6
+     (24,23,49)/(25,23,49)——西柱 (23,22..24,49) 让位不写(红方裁决修测
+     批 dac550a 表注记: 规格×T11 掏面硬冲突, 该列是 T11 铁硐下坡段
+     掏面空气 y20..22, 原木 fell=true 建场清扫器按「组件无接地」实移
+     (480² 实测移 3), 按源码为准 U 掏面占优, 规格终态归收口批); 头架柱 5
+     (23,25..27,52)/(26,25..27,52)+梁 6 (24,27,52)/(25,27,52)+吊桶 97
+     (24,26,52); 冷篝火 82 (22,18,46); 路标石 (26,·,46) y19=4/y20=14/
+     y21=37; 栅栏 97 [(24,23,51),(25,24,51),(23,23,50),(26,23,50)]; 灭
+     灯柱 advLampPost(23+ox, 55+oz); 家向石消费 advHomeWayStone(26+ox,
+     56+oz) 全件 V(臂随组过带档门); 本组零箱(坑口不出箱, B.7 明文——
+     灯房 T1 箱 U-02-C1 归 U 的箱额)。
    · 带档门(E-8 同族): 铁坑组/山洞口箱足迹压 160² 带矩形(西带 x≤31/北带
      z≤23), 每格写前过 advBandHitAt(世界坐标)门命中即跳过——160² 整组零
-     写入零登记, 非带档 240²+ 照建; 几何唯一权威=ADV_EDGE_GEOM(core 薄判据)。
+     写入零登记, 非带档 240²+ 照建; 几何唯一权威=ADV_EDGE_GEOM(core 薄判据);
+     缝语义=advBandHitAt 缺席即拦(缺席=不能确认带外=不写, 保守——原
+     「缺席照写」会把铁组建进 paths-build 旧世界制造差分伪影; 红方裁决
+     修测批 dac550a 反转)。
    · 山洞口箱(K-08 B.8 ④): K-08-C1=72 (64,25,11)+advLootRegister——同一
      advBandHitAt 门, 门开才写才登记。
    · 直写不记账(T15 路碑先例): 本段全部直写格不进矿位白名单/宝箱账
      (advTryOre 零调用; 唯一账面=两处 advLootRegister 建场期登记, 同
      K-02-C1/K-03-C1 先例)。确定性: 零 Math.random(本段全直写无掷点)。
-   · 家向石口径注记: K 稿 B.6/B.7 行只申报尖格锚 (263,25,222)/(186,25,216)
-     ——V 四臂(advHomeWayStone 全件)会落出本票申报足迹(差分建场①红线),
-     故按申报锚直写尖格, 与消费测试 K06-f/K07-b 断言同口径; 方向语义由
-     尖格指家一格表达(规格订正归收口批, 红方登记)。
+   · 家向石口径注记(红方裁决修测批 dac550a 恢复全件消费): 首版按申报
+     锚直写尖格属缩水, 根因是红方申报缺漏(只申报尖格, V 四臂落出申报
+     足迹触差分建场①红线); 现申报已补八臂格(t14 表 WAY_ARMS: 煤臂向
+     东开 (104,61)(105,60)(104,63)(105,64)、铁臂向西开 (25,55)(24,54)
+     (25,57)(24,58)), 差分足迹矩形已扩(煤 B [102,105]×[60,64]、铁
+     [22,26]×[46,58]), 两处恢复消费 advHomeWayStone(x, z) 全件 V(不传
+     dir, 家锚 ADV_HUT 心占优轴派生: 煤尖指 W/铁尖指 E, 480² vm 实派;
+     尖格随锚格地表、四臂各随各格自身地表); 铁组家向石仍在带档门内
+     (门关整组不写, 臂随组)。
    序位: advBuildK 在 advBuildPaths 之前——本段格与路网床/引导物表零共格
      (煤坑支径床 y24 与灭灯柱/家向石 y25+ 异层; 北径间断铺奇格零写不碰
      洞口泥皮格), 无 T13 风车式后写缝。 */
@@ -375,10 +390,13 @@ function advBuildKLandmarks() {
   const ox = ADV_O.x;
   const oz = ADV_O.z;
   /* 带档门薄壳: 内容坐标入参, 门吃世界坐标(铁坑/山洞口组专用)。
-     typeof 守卫调用期解析缝(k-core advKShift 同款纪律): advBandHitAt 缺席
-     (旧 core 源码钉死的差分装具/裸域)视同门关——几何权威缺席不可裁带,
-     带档组整组零写入零登记(conservative, E-8 同族「压带档不生成」语义) */
-  const bandHit = (x, z) => typeof advBandHitAt === 'function' &&
+     typeof 守卫调用期解析缝(k-core advKShift 同款纪律), 缝语义=缺席即拦
+     (红方裁决修测批 dac550a 反转): advBandHitAt 缺席(旧 core 源码钉死的
+     差分装具/组合态)=几何权威缺席, 不能确认带外即不写(conservative——
+     原「缺席视同门关照写」会把铁组建进 paths-build 旧世界, 制造差分
+     伪影); 正式装载链 adventure-core 必在册, 门照常工作; k-core 裸域
+     单测走 advBuildK 首行退化缝直返, 不触本缝 */
+  const bandHit = (x, z) => typeof advBandHitAt !== 'function' ||
       advBandHitAt(x + ox, z + oz);
   const putG = (x, y, z, id) => {/* 门开才写(每格过门, T14 铁坑/山洞口径) */
     if (bandHit(x, z)) return;
@@ -416,12 +434,15 @@ function advBuildKLandmarks() {
   setBlockRaw(109 + ox, 25, 56 + oz, 72); /* K-06-C1 头架南柱脚下 */
   advLootRegister('K-06-C1');
   advLampPost(102 + ox, 62 + oz); /* 南沿灭灯柱(支径床 y24 在册, 柱基落 y25) */
-  setBlockRaw(103 + ox, 25, 62 + oz, 4); /* 家向石尖格(见头注口径注记) */
+  advHomeWayStone(103 + ox, 62 + oz); /* 家向石全件 V(尖格+四臂, 不传 dir
+     家锚派生; 见头注口径注记) */
 
-  /* ③ 铁坑组(K-07 B.7, 带档门; 零箱) */
-  for (const px of [23, 26]) {
-    for (let y = 22; y <= 24; y++) putG(px, y, 49, 5);
-  }
+  /* ③ 铁坑组(K-07 B.7, 带档门; 零箱)。西柱让位(红方裁决修测批 dac550a
+     表注记): 稿行西柱 3 格 (23,22..24,49) 删写入——规格×T11 掏面硬冲突,
+     该列是 T11 铁硐下坡段掏面(空气 y20..22), 原木 fell=true 建场清扫器
+     按「组件无接地」实移(480² 实测移 3), 按源码为准 U 掏面占优, 规格
+     终态归收口批; 东柱与余件照建不动 */
+  for (let y = 22; y <= 24; y++) putG(26, y, 49, 5); /* 东柱 */
   for (const bx of [24, 25]) putG(bx, 23, 49, 6);
   for (const px of [23, 26]) {
     for (let y = 25; y <= 27; y++) putG(px, y, 52, 5);
@@ -435,7 +456,8 @@ function advBuildKLandmarks() {
   for (const [fx, fy, fz] of [[24, 23, 51], [25, 24, 51], [23, 23, 50],
     [26, 23, 50]]) putG(fx, fy, fz, 97);
   if (!bandHit(23, 55)) advLampPost(23 + ox, 55 + oz); /* 南沿灭灯柱 */
-  putG(26, 25, 56, 4); /* 家向石尖格(见头注口径注记) */
+  if (!bandHit(26, 56)) advHomeWayStone(26 + ox, 56 + oz); /* 家向石全件 V
+     (尖格+四臂, 不传 dir 家锚派生; 臂随组过带档门, 见头注口径注记) */
 
   /* ④ 山洞口箱(K-08 B.8 ④, 同门——门开才写才登记) */
   if (!bandHit(64, 11)) {
