@@ -1429,6 +1429,23 @@ function advSlimeWaterOk(x, z) {/* 史莱姆夜刷水边门(审查修复 P4, 设
   return false;
 }
 
+/* 当前环带档(壳内取档 helper, 森林重规划 T-FOR-03): 维度门(评审 F1)+行旗标
+    tiers(森林图专属, impl-plan §A.4-2)+难度核心在場(typeof 守卫, 未铺核心的
+    既有装具恒 null)+玩家位置在場才取档, 档随玩家位置走(主稿 §3.4.2 环带读数
+    随人走)。〔维度门〕环带读数只在主世界维度生效(advDim==='overworld' 精确:
+    home+三张远征图共用主世界面, advSetMap 对副本维度有硬门不换行), den/nether/
+    town 等副本面恒 null=退化档=现网常量(impl-plan §0 副本退化档红线 + 主稿
+    §3.1.3「不动: 副本维度内部」——修前进 den 后 advMapRow 仍 home 行, 玩家位置
+    撞 home 环带几何定出伪 HOME/D0/D1 档, 副本怪伤害封顶与索敌随站位漂移)。
+    null=退化档, 消费方各回落现网常量——远征图行无 tiers 字段恒 null, 行为
+    逐字节不变(退化档红线)。tier 非空即难度核心在場, 其安全区/落点判据
+    (advSafeZoneAt/advHomeSafeAt/advLandingSafeAt)随之可用, 不逐个 typeof */
+function advTierNow() {
+  return (advDim === 'overworld' && advMapRow && advMapRow.tiers &&
+      typeof advTierOf === 'function' && pos) ?
+    advTierOf(advMapRow, pos.x, pos.z) : null;
+}
+
 function advNightLayRing(dt) {/* 环带铺怪(缺省夜怪铺法, 政策缝 advProfile.nightLay 的缺省实现,
     U2 抽出不改一字): 纯函数节拍(夜间每 2s 一拍)掷环带+光照门出单 → 壳层按配额
     (CAP−现存怪数, 含巢穴怪)落地并挂私有字段; 节拍器 advNightT 是本铺法的私有状态。
@@ -1437,14 +1454,24 @@ function advNightLayRing(dt) {/* 环带铺怪(缺省夜怪铺法, 政策缝 advP
     光照门/CAP 配额/清场/家锚全走既有路径。
     U4 体验馆注入「入夜上沿固定点位铺 N 只」铺法(D5 拍板①, 全带 __nightMob 标记),
     清场两侧同源共用 advSweepNightMobs(下降沿/睡醒温和清场) */
-  /* 〔世界边界·T11〕主题池查表(home 图门控: 带矩形是 home 图专属几何, 远征图
-     坐标会撞矩形——按当前地图行门控防串装; 未命中=null → 行池回落, 与现状
-     逐位一致。判据 O(1) 零分配, 每帧消费零逐帧新增) */
-  const nightPool = advMapRow.id === 'home' ?
-    (advEdgeNightPoolAt(pos.x, pos.z) || advMapRow.nightPool) : advMapRow.nightPool;
+  /* 〔难度接线·T-FOR-03〕封顶读档(主稿 §3.4.4: 配额=玩家所在档封顶−现存全部
+     敌对怪; HOME 档封顶 0=家环零落单 §3.1.2 H1①; 涌出通道 advEruptTick 同源
+     同读, 共享怪物总量红线不变); null=退化档回落 ADV_NIGHT.CAP */
+  const tier = advTierNow();
+  const nightCap = tier ? tier.nightCap : ADV_NIGHT.CAP;
+  /* 〔难度接线·T-FOR-03〕池来源三层优先(§7.1 #3 夜池按环带): 带主题池(home 图
+     门控不变) → 档池(非空才用——HOME 档 pool 为空, 空池喂 advWeightedPick 会取
+     pool[-1][0] 崩) → 行池回落(远征图=现状逐位) */
+  let nightPool = advMapRow.id === 'home' ? advEdgeNightPoolAt(pos.x, pos.z) : null;
+  if (!nightPool && tier && tier.pool.length) nightPool = tier.pool;
+  if (!nightPool) nightPool = advMapRow.nightPool;
   const r = advNightStepPool(advNightT, dt, dayTime, advNightRead, pos, Math.random, nightPool);
   advNightT = r.t;
-  if (r.spawn && advNightAlive() < ADV_NIGHT.CAP &&
+  if (r.spawn && advNightAlive() < nightCap &&
+      !(tier && (advHomeSafeAt(r.spawn.x, r.spawn.z) ||
+          advLandingSafeAt(r.spawn.x, r.spawn.z))) && /* 〔难度接线〕落点门
+          (H1①+三门落点保护带 N-M05): 家环与落点安全圈内掷点本拍作废, 与光照
+          不过同口径——不 spawn, 节拍器照走(下一拍再掷) */
       (r.spawn.type !== 'slime' || advSlimeWaterOk(r.spawn.x, r.spawn.z))) {
     /* slime 限水边(P4): 其余怪种全域放行, 不动既有口径 */
     const m = Mobs.spawn(r.spawn.type, r.spawn.x, r.spawn.z, {yaw: 0});
@@ -1471,7 +1498,11 @@ function advEruptTick(dt) {/* 涌出落地(夜间每 3s 一拍+概率+自持配�
     只防「把环带名额吃光」) */
   const e = advEruptStep(advEruptT, dt, dayTime, advEruptAlive(), Math.random);
   advEruptT = e.t;
-  if (!e.spawn || advNightAlive() >= ADV_NIGHT.CAP) return;
+  /* 〔难度接线·T-FOR-03〕同一封顶口径(§3.4.4): 涌出与环带共享玩家所在档配额
+     (den-nest D5 共享怪物总量红线不变), null=退化档回落 ADV_NIGHT.CAP */
+  const tier = advTierNow();
+  const nightCap = tier ? tier.nightCap : ADV_NIGHT.CAP;
+  if (!e.spawn || advNightAlive() >= nightCap) return;
   const m = Mobs.spawn(e.spawn.type, ADV_DEN_NEST_DOOR.x, ADV_DEN_NEST_DOOR.z, {yaw: 0});
   m.__nightMob = true; /* 黎明清场/床跳夜清场同夜怪 */
   m.__nightHome = {x: ADV_DEN_NEST_DOOR.x, z: ADV_DEN_NEST_DOOR.z}; /* 游荡不离家 */
@@ -1639,6 +1670,14 @@ function advMobFireTick(dt) {
    近战逼近→贴身打, 骷髅(ranged)保持 7 格巡航放箭(leadAim 预测弹道) */
 function advMobAI(dt) {
   const p = advGetPEnt();
+  /* 〔难度接线·T-FOR-03〕帧首取档: 索敌/收队半径随玩家所在档读数(主稿 §3.4.2
+     索敌 12~16 / 收队 16~24), 退化档 null → 现网常量(远征图逐字节不变)。
+     安全区门(R-U10∪H1②, 一帧一判一个条件): 玩家在安全区(家圆∪新手硐道,
+     难度核心判据)内时任何敌对怪不索敌, 已在追的走同一翻转立即收队回巢锚 */
+  const tier = advTierNow();
+  const aggroR = tier ? tier.aggroR : ADV_NEST_AGGRO_R;
+  const leashR = tier ? tier.leashR : ADV_NEST_LEASH_R;
+  const inSafe = tier ? advSafeZoneAt(p.pos.x, p.pos.y, p.pos.z) : false;
   for (const m of Mobs.list()) {
     if (m.dead || m.gone || m.cfg.passive || m.__golem) continue; /* F4 牧场动物走 advHerdTick(恐惧游荡),
         友军傀儡走 advGolemTick 三态机(mob-crafting D5)——两族都不进战斗 AI。
@@ -1686,14 +1725,14 @@ function advMobAI(dt) {
        会被假索敌, 怪贴脸穿墙追。改走 Mobs.walkDist(4 邻实走搜索, 墙列不可入),
        超圈=视觉外站桩不动。直线是实走的下界, 先粗筛免空跑; 0.4s 节流缓存
        (私有字段 __wdT/__wdD 不落盘, 怪物本就不进档) */
-    if (!tgt.dead && distP <= ADV_NEST_AGGRO_R) {
+    if (!tgt.dead && distP <= aggroR) {
       m.__wdT = (m.__wdT || 0) - dt;
       if (m.__wdT <= 0) {
         m.__wdT = 0.4;
-        m.__wdD = Mobs.walkDist(m.pos.x, m.pos.z, m.pos.y, tgt.pos.x, tgt.pos.z, ADV_NEST_AGGRO_R);
+        m.__wdD = Mobs.walkDist(m.pos.x, m.pos.z, m.pos.y, tgt.pos.x, tgt.pos.z, aggroR);
       }
     } else m.__wdD = Infinity;
-    const aggro = !tgt.dead && m.__wdD <= ADV_NEST_AGGRO_R && distHome <= ADV_NEST_LEASH_R;
+    const aggro = !inSafe && !tgt.dead && m.__wdD <= aggroR && distHome <= leashR;
     if (aggro) {
       Mobs.steer(m, Math.atan2(dxP, dzP));
       if (m.cfg.ranged) {/* 骷髅: 炮台巡航(7 格), 太远逼近太近拉开, 节拍到就放箭 */
@@ -6190,7 +6229,8 @@ const AdventureMode = mkMode({
     if (advDim === 'den') advDenTick(dt); /* 副本刷怪补员(den-nest §3.2: 祭坛环带+光照门+配额) */
     if (advDim !== 'nether') {
       advMobAI(dt); /* 战斗 AI: 主世界巢穴怪+副本怪共用一套(下界无怪不跑;
-          副本怪家锚 __nightHome=祭坛, leash/收队/索敌零改动) */
+          副本怪家锚 __nightHome=祭坛; 副本维度走退化档(advTierNow 维度门),
+          索敌/收队半径恒现网常量, 环带读数只在 overworld 生效, T-FOR-03 F1) */
       advGolemTick(dt); /* 友方傀儡三态机(mob-crafting D5): 巡逻/索敌/归位——
           与战斗 AI 互斥的两条驱动(advHerdTick 同款拆轨), 无傀儡零开销 */
     }
