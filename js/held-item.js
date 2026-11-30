@@ -515,10 +515,22 @@ const HeldItems = {
     if (!def) {
       const it = ITEMS[id];
       if (!it) return null;
-      if (it.block != null) def = mkTorchDef(it.block) || mkBlockDef(it.block);
-      else if (ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
-      else if (armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
-      else def = mkPlateDef(id);
+      if (it.block != null) {
+        const b = BLOCKS[it.block];
+        /* IMT-02 thin/pane 路由: thin(十字面片/贴地薄块)与 pane(竖直薄板)
+           = 世界内薄片语言, 手持按正典落 item/generated 薄片(设计定稿 §0
+           裁决: 不做交叉双平面)——返回 null 让下方链落 mkPlateDef 薄片档;
+           wall(火把) 先命中 mkTorchDef, bed 有 thin 旗标但走床形装配
+           (!b.bed 保护)。数字方块 id 路径(建造调色板)不受此影响
+           (上方 typeof id === 'number' 分支无 thin 块)。 */
+        def = mkTorchDef(it.block) ||
+              (b && (b.thin || b.pane) && !b.bed ? null : mkBlockDef(it.block));
+      }
+      /* 后续链顺序: rod → armor(惰性首做驻 defs) → plate(灯笼专形票
+         IMT-04 落地后插在本链 plate 之前); 薄块路由 null 落到这里走薄片 */
+      if (!def && ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
+      if (!def && armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
+      if (!def) def = mkPlateDef(id);
     }
     return def.fp ? def : {...def, fp: fpOf(FP_HANDHELD)};
   },

@@ -252,6 +252,28 @@ test('defFor 棒状: 木棍 → 细长棒(工具握法; vanilla 木棍用 handhe
   assert.ok(def.parts[0].h > def.parts[0].w * 4, '细长棒');
 });
 
+/* ============ IMT-02 thin/pane 路由: 植物/薄板不再拿立方 ============
+   设计定稿 §0 裁决: thin(十字面片/贴地薄块)与 pane(竖直薄板)方块物品
+   手持按正典落 item/generated 薄片(非交叉双平面); wall(火把)先命中
+   mkTorchDef, bed 走床形装配。 */
+
+test('IMT-02 thin/pane 路由: 植物4+campfire+glass_pane → art 薄片(非立方), torch/bed 回归不动', () => {
+  const {HeldItems} = loadHeld();
+  /* 受益 6 件: 薄片档(art=物品 id, 厚远小于宽, 非 0.38 立方) */
+  for (const id of ['sapling', 'orchid', 'flower_y', 'flower_w', 'campfire', 'glass_pane']) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, id + ' 应有 def');
+    assert.strictEqual(def.parts[0].art, id, id + ' 薄片化(art=物品 id, item/generated 正典)');
+    assert.ok(def.parts[0].d < 0.2, id + ' 是薄片不是立方');
+    assert.notStrictEqual(def.parts.length >= 2 && def.parts[0].w === 0.38, true,
+        id + ' 不再落方块本体装配');
+  }
+  /* 回归保护: torch 现状细棒断言照旧(已有专项测试), bed 仍床形装配 4 件 */
+  const bed = HeldItems.defFor('bed');
+  assert.strictEqual(bed.parts.length, 4, 'bed 床形装配(床头板/床脚板/床垫/枕头)不变');
+  const planks = HeldItems.defFor('planks');
+  assert.strictEqual(planks.parts.length, 1, '实心方块(planks)仍方块本体, 路由不误伤');
+});
 /* ============ 火把: 贴墙薄块(wall 全表唯一) → 细棒+炭头, 不落方块本体 ============
    MC 口径: 手持火把与世界内 pushTorch 共用同一 2×10×2px 专用小盒模型
    (mc-torch-model-research §1.2), 既不是方块本体小立方也不是十字片 */
