@@ -1,18 +1,33 @@
 'use strict';
-/* 核心分区建场 (AdventureK, 术语见 GLOSSARY.md) 同名单测 — node --test (零依赖)
+/* ============================================================
+   核心分区建场 (AdventureK, 术语见 GLOSSARY.md) 同名单测 — node --test (零依赖)
    运行: node --test test/adventure-k-core.test.js
-   T-FOR-09(impl-plan §B.3 / §A.3): 本票恒等空壳——advBuildK 恒等空函数,
-   K 分区「新件」入口(K 稿 B 节各件); **存量件的原地升级留在 adventure-core
-   原函数**(望塔/广场/农田等不动窝)——advBuildK 只接新件, 这是模块边界的
-   钉死语义。装载位紧随 adventure-dims-core 之后(index.html 相对序, 分区四件
-   的最后一件)。
-   断言面: 模块在册; 恒等入口在册且直接调用零副作用零返回(裸 require 调用期
-   零依赖直证)。恒等的真断言(接线前后建场逐字节一致)在 test/adventure-core
-   .test.js 的 T-FOR-09 恒等差分(160²/480² 新旧 vm 差异空集)。 */
+   ------------------------------------------------------------
+   T-FOR-18 近巢地窖(impl-plan §B.3 + K 稿 D.1): advBuildK 实体化首个建场件
+   ——K-09 掏腔(入口阶梯/入口厅/后阶梯/巢心室) + 地盘标记环 + 真宝箱 K-09-C1。
+   断言面: ①掏腔几何逐格(K 稿 D.1 原文坐标, 内容坐标 160² = 书写值);
+   ②地盘标记环与地表件; ③真宝箱登记链(建场期登记→按位置取表→回落不变);
+   ④巢心六邻方块光建场断言(A.7-2 六邻读法, 真 light-core 探针);
+   ⑤建场四件(§B.3): 160² 差分(基线 efcafb2 旧源码第二 vm, 差异 ⊆ 申报足迹) ·
+   越界哨兵零命中 · 480² 耗时 1.5x · 真清扫器零移除。
+   T-FOR-09 的恒等空壳断言随本票实体化退役(恒等契约由差分足迹判据承继)。
+   坐标系: 内容坐标(= K 稿 480² 世界系减 o=(160,160)), 160² 钉档恒等书写值。
+   红期口径: 标「红」用例在 advBuildK 实体化前必须失败(失败原因=几何/件缺席,
+   非 ReferenceError——空壳调用不炸, 差异格断言为空集即红); 标「钉」用例
+   红绿都须绿(红线守卫: den 零变化/回落不变/哨兵)。
+   可测性: 零 THREE · 零 DOM · sized-world 装具 + 真 light-core 探针。
+   ============================================================ */
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {execSync} = require('node:child_process');
+const {mkSizedWorld} = require('./helpers/sized-world.js');
 
-/* 模块在册(红基线首断言: 缺席即红, 消息指向缺席文件) */
+const ROOT = path.join(__dirname, '..');
+
+/* ---------- 模块在册(T-FOR-09 红基线断言保留) ---------- */
 let K = null;
 let loadErr = null;
 try {
@@ -21,19 +36,394 @@ try {
   loadErr = e;
 }
 
-test('模块在册: js/adventure-k-core.js 可装载(T-FOR-09 红基线)', () => {
-  assert.ok(K, 'js/adventure-k-core.js 缺席(T-FOR-09 红基线): ' + (loadErr && loadErr.message));
+test('模块在册: js/adventure-k-core.js 可装载', () => {
+  assert.ok(K, 'js/adventure-k-core.js 缺席: ' + (loadErr && loadErr.message));
 });
 
-test('恒等入口 advBuildK 在册且是函数(K 线新件实体化票的接线锚)', () => {
+test('入口 advBuildK 在册且是函数', () => {
   assert.ok(K, '模块缺席, 本测依赖它在册');
   assert.strictEqual(typeof K.advBuildK, 'function', 'advBuildK 是函数');
 });
 
-test('恒等空壳: 直接调用零副作用零返回(裸 require 无引擎件在场, 调用期解析纪律直证)', () => {
-  assert.ok(K, '模块缺席, 本测依赖它在册');
-  /* 裸 require(本文件没装任何引擎件): 空壳调用若实现里写了方块/读了世界面
-     (setBlockRaw 等)会当场 ReferenceError——恒等空壳的调用期零依赖直证 */
-  assert.strictEqual(K.advBuildK(), undefined,
-      'advBuildK() 调用零返回(恒等空壳; 若写了方块必因 setBlockRaw 未定义而炸)');
+/* ---------- K-09 内容坐标账(K 稿 D.1 原文, 唯一誊抄处; 断言逐值对表) ----------
+   丘锚 (44,60) = ADV_NESTS[0](地表丘心, 丘不动盐 5101); 巢心室 x∈[47,51]×z∈[58,62]
+   站位 y19(空气 y19~21, 地板 y18); 刷怪笼 (49,19,60); 箱 K-09-C1 (48,19,54)。 */
+const ANCHOR = {x: 44, z: 60};
+const SPAWNER_AT = {x: 49, y: 19, z: 60};
+const CHEST_480 = '208,19,214'; /* 480² 世界系 = 内容 + o(160,160) */
+/* 入口阶梯(2 宽 x∈[44,45], 自丘南口向北直下): 每级站位 s(空气 s..s+1, 地板 s-1) */
+const FRONT_STAIRS = [
+  {z: 61, s: 25}, {z: 60, s: 24}, {z: 59, s: 23},
+  {z: 58, s: 22}, {z: 57, s: 21}, {z: 56, s: 20},
+];
+/* 后阶梯(2 宽 x∈[44,45], 厅北向地表上升): 末三级(z49..47)露天坡 */
+const BACK_STAIRS = [
+  {z: 52, s: 20, open: false}, {z: 51, s: 21, open: false}, {z: 50, s: 22, open: false},
+  {z: 49, s: 23, open: true}, {z: 48, s: 24, open: true}, {z: 47, s: 25, open: true},
+];
+/* 方块 id(config 数值表): 草1 泥2 石3 圆石4 苔石14 耕地41 火把48 巢心70 小箱72
+   冷篝火82 木栅栏97 —— 字面引用(宿主域无 config 具名常量, loot-build 同款口径) */
+const ID = {grass: 1, dirt: 2, stone: 3, cobble: 4, mossy: 14, farmland: 41,
+  torch: 48, spawner: 70, chestSmall: 72, campfireOut: 82, fence: 97};
+
+/* 申报足迹(建场① 差分判据, 唯一权威清单; test/adventure-core.test.js 的
+   T-FOR-09 恒等差分改判据引用同表语义——两处测试各自自足, 不共享模块) */
+const FOOTPRINT = [
+  {x1: 44, x2: 45, z1: 56, z2: 61, y1: 20, y2: 27}, /* 入口阶梯 + 丘南地窖口(含凿穿的丘体) */
+  {x1: 43, x2: 48, z1: 53, z2: 55, y1: 18, y2: 22}, /* 入口厅 */
+  {x1: 44, x2: 45, z1: 47, z2: 52, y1: 19, y2: 26}, /* 后阶梯露天槽 */
+  {x1: 46, x2: 46, z1: 56, z2: 57, y1: 18, y2: 22}, /* 通道 */
+  {x1: 47, x2: 51, z1: 58, z2: 62, y1: 18, y2: 22}, /* 巢心室 */
+  {x1: 36, x2: 52, z1: 46, z2: 68, y1: 24, y2: 26}, /* 地盘标记环 r4~8 + 地表件 + 后坡口路标石 */
+];
+function inFootprint(x, y, z) {
+  return FOOTPRINT.some((r) =>
+    x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2 && y >= r.y1 && y <= r.y2);
+}
+/* 差异格坐标清单(两 Buffer 逐字节; loot-build 同款口径) */
+function diffCells(w, a, b) {
+  const out = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      const x = i % w.W;
+      const t = (i - x) / w.W;
+      const z = t % w.D;
+      const y = (t - z) / w.D;
+      out.push(x + ',' + y + ',' + z);
+    }
+  }
+  return out;
+}
+/* 本票动的两个 vm 装载件取基线旧源码(§B.3 ① 口径; k-core 在基线 efcafb2
+   已在册(恒等空壳), 旧源码经 sources 覆盖装入, 装载清单新旧同构) */
+const T18_BASE = 'efcafb2'; /* 集成 tip(票面施工基线, git show 接受短哈希) */
+const CHANGED = ['js/adventure-core.js', 'js/adventure-k-core.js'];
+function oldSources() {
+  const src = {};
+  for (const f of CHANGED) {
+    src[f] = execSync('git show ' + T18_BASE + ':' + f,
+        {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8');
+  }
+  return src;
+}
+
+/* ---------- ① 掏腔几何(K 稿 D.1 内部拓扑逐格) ---------- */
+
+test('T-FOR-18 红: K-09 掏腔几何 — 丘南地窖口/入口阶梯/入口厅/通道/巢心室逐格(空壳建场=全数缺席即红)', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const at = (x, y, z) => w.cell(x, y, z);
+  /* 丘南面 2 宽地窖口 (44~45, y25~26, 61) — 丘体南缘两格高的那排 */
+  for (const x of [44, 45]) {
+    for (const y of [25, 26]) {
+      assert.strictEqual(at(x, y, 61), 0, '地窖口 (' + x + ',' + y + ',61) 须空气');
+    }
+    assert.strictEqual(at(x, 24, 61) !== 0, true, '地窖口踩面 (' + x + ',24,61) 须实心(自然地面)');
+  }
+  /* 入口阶梯: 站位格与头顶格为空(2 高净空), 地板实心 */
+  for (const st of FRONT_STAIRS) {
+    for (const x of [44, 45]) {
+      assert.strictEqual(at(x, st.s, st.z), 0,
+          '阶梯站位 (' + x + ',' + st.s + ',' + st.z + ') 须空气(s' + st.s + ')');
+      assert.strictEqual(at(x, st.s + 1, st.z), 0,
+          '阶梯头顶 (' + x + ',' + (st.s + 1) + ',' + st.z + ') 须空气(净空 2 高)');
+      assert.strictEqual(at(x, st.s - 1, st.z) !== 0, true,
+          '阶梯地板 (' + x + ',' + (st.s - 1) + ',' + st.z + ') 须实心');
+    }
+  }
+  /* 阶梯顶板 ≥1 格: 丘体段(60/59)留丘体, 出丘段(58..56)留自然层 */
+  assert.strictEqual(at(44, 26, 60) !== 0 && at(44, 27, 60) !== 0, true,
+      '(44,26..27,60) 丘体顶板须实心(丘体本身 2 格)');
+  assert.strictEqual(at(44, 25, 59) !== 0, true, '(44,25,59) 丘体顶板须实心');
+  assert.strictEqual(at(44, 24, 58) !== 0, true, '(44,24,58) 自然顶板须实心(≥1 格)');
+  assert.strictEqual(at(44, 23, 57) !== 0, true, '(44,23,57) 顶板须实心');
+  assert.strictEqual(at(44, 22, 56) !== 0, true, '(44,22,56) 顶板须实心');
+  /* 入口厅 x∈[43,48] z∈[53,55]: 空气 y19~21(厅室 3 高), 地板 y18, 顶板 y22 */
+  for (let x = 43; x <= 48; x++) {
+    for (let z = 53; z <= 55; z++) {
+      for (let y = 19; y <= 21; y++) {
+        assert.strictEqual(at(x, y, z), 0, '入口厅 (' + x + ',' + y + ',' + z + ') 须空气');
+      }
+      assert.strictEqual(at(x, 18, z) !== 0, true, '厅地板 (' + x + ',18,' + z + ') 须实心');
+      assert.strictEqual(at(x, 22, z) !== 0, true, '厅顶板 (' + x + ',22,' + z + ') 须实心');
+    }
+  }
+  /* 通道 (46, 56~57): 空气 y19~21, 地板 y18 */
+  for (const z of [56, 57]) {
+    for (let y = 19; y <= 21; y++) {
+      assert.strictEqual(at(46, y, z), 0, '通道 (46,' + y + ',' + z + ') 须空气');
+    }
+    assert.strictEqual(at(46, 18, z) !== 0, true, '通道地板 (46,18,' + z + ') 须实心');
+  }
+  /* 巢心室 x∈[47,51] z∈[58,62]: 空气 y19~21, 地板 y18, 顶板 y22 */
+  for (let x = 47; x <= 51; x++) {
+    for (let z = 58; z <= 62; z++) {
+      for (let y = 19; y <= 21; y++) {
+        if (x === SPAWNER_AT.x && z === SPAWNER_AT.z && y === SPAWNER_AT.y) continue;
+        assert.strictEqual(at(x, y, z), 0, '巢心室 (' + x + ',' + y + ',' + z + ') 须空气');
+      }
+      assert.strictEqual(at(x, 18, z) !== 0, true, '室地板 (' + x + ',18,' + z + ') 须实心');
+      assert.strictEqual(at(x, 22, z) !== 0, true, '室顶板 (' + x + ',22,' + z + ') 须实心');
+    }
+  }
+  /* 刷怪笼(巢心) (49,19,60): 巢心室正中, 踩在地板上 */
+  assert.strictEqual(at(SPAWNER_AT.x, SPAWNER_AT.y, SPAWNER_AT.z), ID.spawner,
+      '巢心刷怪笼 (49,19,60) 须 B_SPAWNER=70(D.1 巢心与平息)');
+  assert.strictEqual(at(49, 20, 60), 0, '巢心上方 y20 须空气');
+  assert.strictEqual(at(49, 21, 60), 0, '巢心上方 y21 须空气');
 });
+
+test('T-FOR-18 红: 后阶梯逐格 — 1 格级双向可走 + 末三级露天坡 + 地表 runout 自然', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const at = (x, y, z) => w.cell(x, y, z);
+  for (const st of BACK_STAIRS) {
+    for (const x of [44, 45]) {
+      assert.strictEqual(at(x, st.s, st.z), 0,
+          '后阶梯站位 (' + x + ',' + st.s + ',' + st.z + ') 须空气(s' + st.s + ')');
+      assert.strictEqual(at(x, st.s + 1, st.z), 0,
+          '后阶梯头顶 (' + x + ',' + (st.s + 1) + ',' + st.z + ') 须空气(净空 2 高)');
+      assert.strictEqual(at(x, st.s - 1, st.z) !== 0, true,
+          '后阶梯地板 (' + x + ',' + (st.s - 1) + ',' + st.z + ') 须实心');
+      if (st.open) {
+        /* 露天坡: 草皮掏掉、不设顶——站层以上直通天空 */
+        for (let y = st.s + 2; y <= st.s + 4; y++) {
+          assert.strictEqual(at(x, y, st.z), 0,
+              '露天坡 (' + x + ',' + y + ',' + st.z + ') 须空气(不设顶)');
+        }
+      } else {
+        assert.strictEqual(at(x, st.s + 2, st.z) !== 0, true,
+            '地下段顶板 (' + x + ',' + (st.s + 2) + ',' + st.z + ') 须实心');
+      }
+    }
+  }
+  /* 1 格级: 相邻级站面高差恰 1(双向可走 = 差分对称, 上下行同梯) */
+  const levels = [19].concat(BACK_STAIRS.map((st) => st.s)); /* 厅 19 → 地表 25 */
+  for (let i = 1; i < levels.length; i++) {
+    assert.strictEqual(Math.abs(levels[i] - levels[i - 1]), 1,
+        '后阶梯第 ' + (i - 1) + '→' + i + ' 级高差须恰 1(1 格级, got ' +
+        (levels[i] - levels[i - 1]) + ')');
+  }
+  /* 入口阶梯同为 1 格级(D.1 净空行: 全部 1 格级、双向可走) */
+  const frontLevels = FRONT_STAIRS.map((st) => st.s);
+  for (let i = 1; i < frontLevels.length; i++) {
+    assert.strictEqual(Math.abs(frontLevels[i] - frontLevels[i - 1]), 1,
+        '入口阶梯第 ' + (i - 1) + '→' + i + ' 级高差须恰 1');
+  }
+  assert.strictEqual(levels[0], 19, '厅站面 19 与阶梯首级 20 高差 1');
+  /* 地表 runout (44..45,46): 自然 y24 草皮不掏(露天坡止于 z47) */
+  for (const x of [44, 45]) {
+    assert.strictEqual(at(x, 24, 46), ID.grass,
+        '后坡口外 (' + x + ',24,46) 须自然草皮(D.1 地表 runout 自然 y24)');
+  }
+  /* 厅↔阶梯衔接: 厅北缘 (44,53) 站 19 → 后阶梯首级 (44,52) 站 20; 厅南缘 (44,55)
+     站 19 → 入口阶梯末级 (44,56) 站 20 —— 双向各 1 格级 */
+  assert.strictEqual(at(44, 19, 53), 0, '厅北缘 (44,19,53) 须空气');
+  assert.strictEqual(at(44, 20, 52), 0, '后阶梯首级 (44,20,52) 须空气');
+});
+
+/* ---------- ② 地盘标记环与地表件(K 稿 D.1 地表读法) ---------- */
+
+test('T-FOR-18 红: 地盘标记环 — 苔石斑嵌平 y24(盐 9110, 由疏到密) + 栅栏/耕地/冷篝火/路标石', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const at = (x, y, z) => w.cell(x, y, z);
+  /* 苔石斑: 收集 K-09 邻域 x∈[36,52] z∈[46,68] 的 y24 苔石格 */
+  const spots = [];
+  for (let x = 36; x <= 52; x++) {
+    for (let z = 46; z <= 68; z++) {
+      if (at(x, 24, z) === ID.mossy) spots.push({x, z});
+    }
+  }
+  assert.ok(spots.length >= 6,
+      '苔石斑须成环可读(≥6 格; 票面无计数, 取环语义下限; got ' + spots.length + ')');
+  let inner = 0;
+  let outer = 0;
+  for (const s of spots) {
+    const d = Math.hypot(s.x - ANCHOR.x, s.z - ANCHOR.z);
+    assert.ok(d >= 4 && d <= 8,
+        '苔石斑 (' + s.x + ',24,' + s.z + ') 须在地盘标记环 r4~8 内(d=' + d.toFixed(2) + ')');
+    assert.strictEqual(at(s.x, 23, s.z) !== 0, true, '苔石斑 (' + s.x + ',24,' + s.z + ') 脚下须实心(嵌平)');
+    assert.strictEqual(at(s.x, 25, s.z), 0, '苔石斑 (' + s.x + ',24,' + s.z + ') 上方须空气(嵌平可走)');
+    if (d < 6) inner++;
+    else outer++;
+  }
+  /* 由疏到密(设计口径: 越靠巢越密——家的边界斑带 L188 同向): 内带面密度 ≥ 外带 */
+  const areaIn = Math.PI * (36 - 16);
+  const areaOut = Math.PI * (64 - 36);
+  assert.ok(inner / areaIn >= outer / areaOut,
+      '苔石斑由疏到密: 内带密度 ' + (inner / areaIn).toFixed(4) +
+      ' 须 ≥ 外带 ' + (outer / areaOut).toFixed(4) + '(inner=' + inner + ' outer=' + outer + ')');
+  /* 翻倒的木板栅栏 97 ×3 */
+  for (const [fx, fz] of [[41, 65], [42, 66], [47, 62]]) {
+    assert.strictEqual(at(fx, 25, fz), ID.fence, '翻倒栅栏 (' + fx + ',25,' + fz + ') 须 97');
+    assert.strictEqual(at(fx, 24, fz) !== 0, true, '栅栏脚下 (' + fx + ',24,' + fz + ') 须实心');
+  }
+  /* 荒废耕地 41 2×2: x∈[50,51] z∈[61,62] */
+  for (let x = 50; x <= 51; x++) {
+    for (let z = 61; z <= 62; z++) {
+      assert.strictEqual(at(x, 24, z), ID.farmland, '荒废耕地 (' + x + ',24,' + z + ') 须 41');
+    }
+  }
+  /* 冷篝火 (47,25,60) = 熄灭态 82 */
+  assert.strictEqual(at(47, 25, 60), ID.campfireOut, '冷篝火 (47,25,60) 须 B_CAMPFIRE_OUT=82');
+  /* 后坡口路标石 (43, 25~26, 46): 圆石底 · 苔石顶(叠 2) */
+  assert.strictEqual(at(43, 25, 46), ID.cobble, '路标石底 (43,25,46) 须圆石 4');
+  assert.strictEqual(at(43, 26, 46), ID.mossy, '路标石顶 (43,26,46) 须苔石 14');
+});
+
+/* ---------- ③ 真宝箱 K-09-C1: 落位 + 登记链(破坏计划按位置取表) ---------- */
+
+test('T-FOR-18 红: K-09-C1 落位入口厅东端 + 建场期登记按位置取 T1 + 未登记坐标回落不变', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const buf = w.cells();
+  const cellOf = (x, y, z) => buf[(y * w.D + z) * w.W + x];
+  assert.strictEqual(cellOf(48, 19, 54), ID.chestSmall,
+      'K-09-C1 (48,19,54) 须 B_LOOT_CHEST_SMALL=72(入口厅东端地上, K 稿 E 节)');
+  assert.strictEqual(cellOf(48, 18, 54) !== 0, true, '箱脚下 (48,18,54) 须实心(厅地板)');
+  /* 建场期登记: 坐标→档 按位置命中 T1(本体同一性钉) */
+  const hit = w.run('advLootTableAt(48, 19, 54, true)');
+  const t1 = w.run('ADV_LOOT_TIERS.T1');
+  assert.deepStrictEqual(hit, t1, '(48,19,54) 建场后按位置取表须命中 T1(登记链)');
+  /* 未登记坐标回落现网两表(副本/体验馆零变化面) */
+  const fallSmall = w.run('advLootTableAt(10, 25, 10, true)');
+  const fallBig = w.run('advLootTableAt(10, 25, 10, false)');
+  const denSmall = w.run('ADV_DEN_LOOT_SMALL');
+  const denBig = w.run('ADV_DEN_LOOT');
+  assert.deepStrictEqual(fallSmall, denSmall, '未登记 72 回落 ADV_DEN_LOOT_SMALL(本体不变)');
+  assert.deepStrictEqual(fallBig, denBig, '未登记 71 回落 ADV_DEN_LOOT(本体不变)');
+});
+
+/* ---------- ④ 巢心六邻方块光建场断言(A.7-2 六邻读法, 真 light-core) ---------- */
+
+/* 光照探针: 从建场世界抽 K-09 邻域盒, 真 config BLOCKS + 真 light-core computeAll
+   (nest-core.test.js 装具同范式); sky 全零——断言面是方块光(地下腔天光本 0) */
+const eng = vm.createContext({console: {log() {}, warn() {}, error() {}},
+  location: {search: '?wtSize=160', protocol: 'file:'}});
+for (const f of ['js/config.js', 'js/light-core.js']) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
+}
+const probeCompute = vm.runInContext(
+    '(function (read, W, D, H, sky, block) {\n' +
+    '  LightCore.computeAll(read, W, D, H, LightCore.mkPolicy(BLOCKS), sky, block);\n' +
+    '})', eng);
+/* 盒: x∈[40,54] y∈[16,24] z∈[50,64](腔体含壁全在盒内, 边缘 ≥2 格实心) */
+const BOX = {x0: 40, y0: 16, z0: 50, w: 15, h: 9, d: 15};
+function boxLit(world, places) {
+  const buf = world.cells();
+  const vox = new Uint8Array(BOX.w * BOX.h * BOX.d);
+  const idx = (x, y, z) =>
+    ((y - BOX.y0) * BOX.d + (z - BOX.z0)) * BOX.w + (x - BOX.x0);
+  for (let x = 0; x < BOX.w; x++) {
+    for (let y = 0; y < BOX.h; y++) {
+      for (let z = 0; z < BOX.d; z++) {
+        const wx = BOX.x0 + x;
+        const wy = BOX.y0 + y;
+        const wz = BOX.z0 + z;
+        vox[idx(wx, wy, wz)] = buf[(wy * world.D + wz) * world.W + wx];
+      }
+    }
+  }
+  for (const p of places) vox[idx(p[0], p[1], p[2])] = p[3];
+  const read = (x, y, z) => {
+    if (x < BOX.x0 || y < BOX.y0 || z < BOX.z0 ||
+        x >= BOX.x0 + BOX.w || y >= BOX.y0 + BOX.h || z >= BOX.z0 + BOX.d) {
+      return 3; /* 盒外恒实心(腔体离盒缘 ≥2 格, 不产生假开口) */
+    }
+    return vox[idx(x, y, z)];
+  };
+  const sky = new Uint8Array(vox.length);
+  const block = new Uint8Array(vox.length);
+  probeCompute(read, BOX.w, BOX.h, BOX.d, sky, block);
+  return (x, y, z) => {
+    if (x < BOX.x0 || y < BOX.y0 || z < BOX.z0 ||
+        x >= BOX.x0 + BOX.w || y >= BOX.y0 + BOX.h || z >= BOX.z0 + BOX.d) {
+      return 0;
+    }
+    return block[idx(x, y, z)];
+  };
+}
+
+test('T-FOR-18 红: 巢心六邻方块光建场断言 — 真光场 <8(A.7-2 六邻读法), 平息位火把即达 ≥8', () => {
+  const w = mkSizedWorld({size: 160});
+  w.build('home');
+  const Nest = require('../js/adventure-nest-core.js');
+  /* 建场后: 巢心六邻最大方块光 <8(巢心自身 glow 4 入邻, 不得有其他光源) */
+  const litRead = boxLit(w, []);
+  const lit = Nest.advNestCoreLit(litRead, {x: SPAWNER_AT.x, y: SPAWNER_AT.y, z: SPAWNER_AT.z});
+  assert.ok(lit < 8, '建场后巢心 (49,19,60) 六邻最大方块光须 <8(未平息基线, A.7-2): got ' + lit);
+  assert.strictEqual(lit, 4, '六邻读数恰 4(巢心 glow 5 衰减 1, 无多余光源): got ' + lit);
+  /* 票面字面形: advNestCoreLit 消费巢位行({x:44,y:19,z:60} 锚系)——读数留档 */
+  const litAnchor = Nest.advNestCoreLit(litRead, {x: ANCHOR.x, y: 19, z: ANCHOR.z});
+  assert.ok(litAnchor < 8, '锚系巢心读数 (44,19,60) 六邻 <8(实岩读数留档): got ' + litAnchor);
+  /* 平息可达(D.1 平息位): 巢心旁 (49,19,59) 放火把 → 六邻最大 ≥8 */
+  const litTorch = boxLit(w, [[49, 19, 59, ID.torch]]);
+  const lit2 = Nest.advNestCoreLit(litTorch, {x: SPAWNER_AT.x, y: SPAWNER_AT.y, z: SPAWNER_AT.z});
+  assert.ok(lit2 >= 8, '平息位火把后巢心六邻最大须 ≥8(平息门可达): got ' + lit2);
+});
+
+/* ---------- ⑤ 建场四件(§B.3): ①差分 ②哨兵 ③耗时 ④清扫器 ---------- */
+
+test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm, 差异格 ⊆ 申报足迹', () => {
+  const oldW = mkSizedWorld({size: 160, sources: oldSources()});
+  oldW.build('home');
+  const newW = mkSizedWorld({size: 160});
+  newW.build('home');
+  const a = oldW.cells();
+  const b = newW.cells();
+  assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
+  const diff = diffCells(newW, a, b);
+  assert.ok(diff.length >= 1, '差异非空(K-09 掏腔落地, 重定基线有据)');
+  const outside = diff.filter((c) => {
+    const p = c.split(',').map(Number);
+    return !inFootprint(p[0], p[1], p[2]);
+  });
+  assert.deepStrictEqual(outside, [],
+      '新旧差异格 ⊆ 申报足迹(FOOTPRINT 六矩形): 足迹外漂移=' + outside.join(' '));
+  assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
+  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
+});
+
+test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命中 + 真清扫器零移除 + den 场景零变化', () => {
+  const t0 = Date.now();
+  const oldW = mkSizedWorld({size: 480, sources: oldSources()});
+  oldW.build('home');
+  const tOld = Date.now() - t0;
+  const t1 = Date.now();
+  const newW = mkSizedWorld({size: 480});
+  newW.build('home');
+  const tNew = Date.now() - t1;
+  assert.ok(tNew <= tOld * 1.5 + 100,
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
+      'old=' + tOld + 'ms new=' + tNew + 'ms');
+  /* 480² 平移链: 箱与登记随 o=(160,160) 命中 K 稿 E 节世界系坐标 */
+  const bigBuf = newW.cells();
+  const bigCell = (x, y, z) => bigBuf[(y * newW.D + z) * newW.W + x];
+  const at480 = CHEST_480.split(',').map(Number);
+  assert.strictEqual(bigCell(at480[0], at480[1], at480[2]), ID.chestSmall,
+      '480² K-09-C1 落 (208,19,214)(K 稿 E 节世界系; advShiftAll 平移锚)');
+  assert.deepStrictEqual(newW.run('advLootTableAt(208, 19, 214, true)'), w480T1(newW),
+      '480² 登记坐标随平移命中 K-09-C1 取 T1');
+  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
+  /* 建场④ 真清扫器: 新旧世界各扫一遍, 新增可扫除物须零(K-09 无树叶件;
+     栅栏/篝火/路标石/苔石斑全部不可扫——既有基线移除集之外零新增) */
+  const sweepSrc = '(() => { const r = CascadeCore.cascadeSweep(getBlock, setBlockRaw, ' +
+      'CascadeCore.mkPolicy(BLOCKS), WORLD_W, WORLD_D, WORLD_H);' +
+      ' return r.map((e) => e.x + "," + e.y + "," + e.z + "=" + e.id); })()';
+  const oldSweep = oldW.run(sweepSrc).sort();
+  const newSweep = newW.run(sweepSrc).sort();
+  const added = newSweep.filter((e) => oldSweep.indexOf(e) < 0);
+  assert.deepStrictEqual(added, [],
+      '真清扫器零新增移除(K-09 件全不可扫; 主稿 §10.7 #30): ' + added.join(' '));
+  /* 维度门红线: den 副本场景建场逐字节不变(hash 锁值承 SNAP_160.den) */
+  const denW = mkSizedWorld({size: 160});
+  denW.build('den');
+  assert.strictEqual(denW.hash(),
+      '7d177bd95a32df4a8394d5c92b7a868824a5e21e1a30f21d3dffe78366ee7b54',
+      'den 副本场景零变化(维度门红线; K-09 是主世界件不涉副本)');
+});
+/* 480² 域的 T1 表本体(JSON 往返同形断言) */
+function w480T1(w) {
+  return w.run('ADV_LOOT_TIERS.T1');
+}

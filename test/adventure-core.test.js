@@ -4093,7 +4093,7 @@ test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方�
   }
 });
 
-test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空集 = 恒等的真断言)', () => {
+test('T-FOR-09 恒等差分 160²: 接线前后建场差异 ⊆ T-FOR-18 申报足迹(K-09 材料化的后继判据)', () => {
   const files = t09SkeletonFiles();
   const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
   const oldW = mkSizedWorld({size: 160, files: oldFiles, sources: t09OldCoreSources()});
@@ -4104,10 +4104,26 @@ test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空�
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = t09DiffCells(newW, a, b);
-  assert.deepStrictEqual(diff, [],
-      '新旧建场差异格必须空集(恒等接线; 基线 ' + T09_BASE.slice(0, 7) +
-      ' 旧源码第二 vm): 足迹外漂移=' + diff.slice(0, 8).join(' ') +
-      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
+  /* T-FOR-18 起 advBuildK 实体化(K-09 掏腔+件), 09 的「差异空集=恒等」契约被
+     后继票取代; 后继不变量 = 差异格 ⊆ T-FOR-18 申报足迹(K-09 内容坐标, 与
+     test/adventure-k-core.test.js FOOTPRINT 同表语义, 测试各自自足) */
+  const FP = [
+    [44, 45, 56, 61, 20, 27], /* 入口阶梯 + 丘南地窖口 */
+    [43, 48, 53, 55, 18, 22], /* 入口厅 */
+    [44, 45, 47, 52, 19, 26], /* 后阶梯露天槽 */
+    [46, 46, 56, 57, 18, 22], /* 通道 */
+    [47, 51, 58, 62, 18, 22], /* 巢心室 */
+    [36, 52, 46, 68, 24, 26], /* 地盘标记环 + 地表件 + 后坡口路标石 */
+  ];
+  const outside = diff.filter((c) => {
+    const p = c.split(',').map(Number);
+    return !FP.some((r) => p[0] >= r[0] && p[0] <= r[1] && p[2] >= r[2] && p[2] <= r[3] &&
+        p[1] >= r[4] && p[1] <= r[5]);
+  });
+  assert.deepStrictEqual(outside, [],
+      '新旧建场差异格 ⊆ T-FOR-18 K-09 申报足迹(基线 ' + T09_BASE.slice(0, 7) +
+      ' 旧源码第二 vm): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
+      (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });
@@ -4123,11 +4139,27 @@ test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(恒等接线应
   const newW = mkSizedWorld({size: 480, files: files});
   newW.build('home');
   const tNew = Date.now() - t1;
-  assert.deepStrictEqual(t09DiffCells(newW, oldW.cells(), newW.cells()), [],
-      '480² 新旧建场差异格空集(恒等接线, 恒等入口在 480² 同样零写)');
+  /* T-FOR-18 后继判据(480²): advBuildK 实体化后差异格 ⊆ K-09 足迹 + o=(160,160)
+     (内容坐标→世界系; 与 160² 测的 FOOTPRINT 同表语义平移) */
+  const FP480 = [
+    [204, 205, 216, 221, 20, 27],
+    [203, 208, 213, 215, 18, 22],
+    [204, 205, 207, 212, 19, 26],
+    [206, 206, 216, 217, 18, 22],
+    [207, 211, 218, 222, 18, 22],
+    [196, 212, 206, 228, 24, 26],
+  ];
+  const outside = t09DiffCells(newW, oldW.cells(), newW.cells()).filter((c) => {
+    const p = c.split(',').map(Number);
+    return !FP480.some((r) => p[0] >= r[0] && p[0] <= r[1] && p[2] >= r[2] && p[2] <= r[3] &&
+        p[1] >= r[4] && p[1] <= r[5]);
+  });
+  assert.deepStrictEqual(outside, [],
+      '480² 差异格 ⊆ T-FOR-18 K-09 申报足迹(世界系平移): 足迹外漂移=' +
+      outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
   assert.ok(tNew <= tOld * 1.5 + 100,
-      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; 恒等接线应近零增量): ' +
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
       'old=' + tOld + 'ms new=' + tNew + 'ms');
 });
 
