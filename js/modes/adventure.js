@@ -33,9 +33,10 @@
    任务/宝箱, 触点收拢进存档 store 缝 advStore(ADR 0005 票 U1, 真档
    adapter 缺省装配, 触点口径见该缝头注释)。
    interface: AdventureMode(mkMode 深接口: init/cleanup/update/onKey/
-     onMouse/hud/touch) · AdventureMode.adv — 接线挂点与单测触达面(56 键,
+     onMouse/hud/touch) · AdventureMode.adv — 接线挂点与单测触达面(61 键,
       G3 基座同步合并后语法层实数 2026-11-16: T2b 后 54 键 + T-NPC-13 两挂点
-      advTownPatrolTick/advTownPatrolApply;
+      advTownPatrolTick/advTownPatrolApply + T-FOR-05 巢位接线五缝
+      advApplyMapRow/advSeedMapMobs/advSpawnNest/advNestTick/advNestTierAt;
      状态账本/存档 seam·getSaveView 只读快照/布置缝/交互链入口/丢弃与扩容
      执行器(advDropSlot/advTryExpandBag/advReclaimThrown, 2026-10);
      adventure-core 的常量表与纯函数不再转发——测试侧 core 直调) ·
@@ -1395,6 +1396,21 @@ function advBagTick(dt) {/* 背包快满提醒(S4②): 占用槽经纯函数判 
    (常量与节拍/伤害/掉落/播报纯函数在 adventure-core.js)
    ============================================================ */
 const advNestT = advMapRow.nests.map(() => 0); /* 各巢独立计时器(秒): 全清后累计 */
+const advNestLitPrev = advMapRow.nests.map(() => -1); /* 各巢平息沿账本(上一拍巢心六邻
+    光读数; -1=未武装不误触; advApplyMapRow 随行伸缩, T-FOR-05) */
+const advNestMobs = []; /* 本场巢怪引用账(advSpawnNest 落账, 远场卸载扫描的唯一来源):
+    真引擎 Mobs.list() 是活怪全集, 但装具窄面 spawn 只记账不进 list——壳自账是
+    卸载触达 spawn 记录的唯一通道; 失效项(dead/gone)扫描期过滤, 真引擎里
+    advNestMobs ⊆ Mobs.list(), 行为等价 */
+const ADV_NEST_LORD_HP_MULT = 1.3; /* 巢主血量乘数(FR-NESTLORD-HP=1.3, 总纲 §7.4):
+    Mobs.spawn opts.hpMult 通道 */
+const ADV_NEST_LORD_SPEED_MULT = 1.15; /* 巢主速度乘数(FR-NESTLORD-SPEED=1.15):
+    逐实例 speedMult 通道(cfg 是共享表禁改) */
+const ADV_NEST_LORD_SCALE_MULT = 1.15; /* 巢主体型乘数(FR-NESTLORD-SCALE=1.15):
+    Mobs.scaleTo 通道 */
+const ADV_NEST_RING_LEGACY = [1.5, 4.5]; /* 旧装具退化环带(巢位核心缺席缝专用):
+    值同巢位核心 ADV_NEST_RING(唯一权威), 仅作装具退化分支的现网常数
+    (advMobDmg 退化 ADV_DMG_CAP 同辙); 浏览器恒走巢位核心, 不消费本常量 */
 function advNestAlive(i) {/* 巢内存活数(m.nest 挂件是归属唯一依据; 尸体不计) */
   let n = 0;
   for (const m of Mobs.list()) {
@@ -1402,21 +1418,150 @@ function advNestAlive(i) {/* 巢内存活数(m.nest 挂件是归属唯一依据;
   }
   return n;
 }
-function advSpawnNest(i) {/* 本巢首刷/再刷: 池内取种, 洞口环带落位 */
+function advNestTierAt(i) {/* 巢锚环带档读数(null=退化档, T-FOR-05 读档口径裁决):
+    巢守存量/再刷间隔按「巢锚所在环带档」读数而非玩家位——seed 发生在玩家尚在
+    出生点时(HOME 档), 按玩家位读会把首刷读成 0 只; y<17 行走地层档(R-G10
+    地层分支)。伤害封顶/索敌收队仍按玩家档走 advTierNow 通道(T-FOR-03), 本票
+    不碰。维度门: 副本面(den/nether/town)恒 null=退化(advTierNow 同款守卫,
+    副本退化档红线); 难度核心未铺的旧装具恒 null=现网常量(逐字节等价);
+    非森林行(无 tiers 旗标)恒 LEGACY 同一引用(§A.4-2, 远征图行为不变) */
+  if (advDim !== 'overworld') return null;
+  if (typeof advTierAt !== 'function') return null; /* 难度核心缺席=旧装具退化 */
+  if (!advMapRow || !advMapRow.tiers) {
+    return advTierOf(null, 0, 0); /* 非森林行 → 核心无行分支 = LEGACY 同一引用出口
+        (difficulty-core 未导出 advLegacyTier, 装具全局名单只收导出面, 经此同引用
+        可达并与 adventure-core 的 advLegacyTier 转发出口同源, N13 同引用断言) */
+  }
   const nest = advMapRow.nests[i];
-  const count = advNestCount();
+  return (nest.y != null && nest.y < 17) ? advTierY(nest.y) : advTierAt(nest.x, nest.z);
+}
+function advNestDimOk() {/* 巢位维度门(T-FOR-05 直调缝面): 副本面(den/nether/town)
+    恒惰, 单条件收口。上一版对 D23 续局会话的放行分叉(advDenRestoreGate)经红方
+    裁决撤销: 续局会话内直调巢穴会在副本场景播主世界巢, 恰是维度门红线(impl-plan
+    T-FOR-03 评审 F1 同款)要防的「副本内巢位机制误激活」; 生产零需要(seed 调用点
+    恒先于 init 的续局切界且彼时 advDim='overworld', update 链上游 :6214 已门禁)。
+    装具会话泄漏已由红方在 freshW5 清介质解决(测试侧 be35882), N15 den 直调惰 ✓ */
+  return advDim === 'overworld';
+}
+function advSpawnNest(i) {/* 本巢首刷/再刷: 池内取种 → 巢位核心掷点落位
+    (显式 y 直写站位层+三掷作废) → 巢主随王座箱经三门入场(T-FOR-05 §B.2)。
+    落位校验对播种同样生效(FR-K-NEST-SPAWN-RETRY 三掷不过本拍作废): 生产序=
+    建场(腔体就绪)后播种, 校验恒过, 可观测量不变——上一版的播种直写旁路
+    (seedLay 第二参, 环带单掷+y 直写零校验)经红方裁决撤除, 其唯一消费方(红方
+    N12 旧错序)已在测试侧修复(be35882: carve 先于 swapRows)。维度门首行:
+    副本面恒惰不播主世界巢(advNestDimOk, 直调缝亦须惰) */
+  if (!advNestDimOk()) return;
+  const nest = advMapRow.nests[i];
+  const tier = advNestTierAt(i);
+  const lo = tier ? tier.nestMin : ADV_NEST_MIN; /* 存量读档(锚位档; null=退化现网) */
+  const hi = tier ? tier.nestMax : ADV_NEST_MAX;
+  const count = advNestCountAt(Math.random, lo, hi);
+  const nestCoreOk = typeof advNestSpot === 'function'; /* 巢位核心在場?(旧装具
+      adventure-mode/showroom/sized-world 等不铺巢位核心 → 现网退化分支) */
   for (let k = 0; k < count; k++) {
     const type = nest.kinds[Math.floor(Math.random() * nest.kinds.length)];
-    const spot = advRingSpot(nest.x, nest.z, ADV_NEST_RING_LO, ADV_NEST_RING_HI, Math.random);
+    let spot = null;
+    if (nestCoreOk) {
+      spot = advNestSpot(nest, Math.random, getBlock);
+    } else {
+      const s = advRingSpot(nest.x, nest.z, ADV_NEST_RING_LEGACY[0],
+          ADV_NEST_RING_LEGACY[1], Math.random);
+      spot = {x: s.x, y: null, z: s.z}; /* 现网单掷贴列顶(核心 y 缺省行同形) */
+    }
+    if (!spot) continue; /* 显式 y 三掷全废: 本拍作废不 spawn(概率不结转) */
     const m = Mobs.spawn(type, spot.x, spot.z, {yaw: 0});
+    if (spot.y != null) m.pos.y = spot.y; /* 显式 y 落位直写(advDenLay 先例;
+        缺省行 y:null 走列顶=现状) */
     m.nest = i; /* 模式私有挂件: 巢穴归属(AI 收队/清巢计数的唯一依据) */
+    advNestMobs.push(m); /* 巢怪引用账(卸载扫描唯一来源, advNestMobs 注) */
+  }
+  if (nestCoreOk && nest.lord != null) {/* 巢主: 王座箱在位才随刷(重生门读格);
+      三门复用 advNestGate(lord/throne 语义在核心, 守卫 ctx.lord=false 不受 throne 门) */
+    const throne = getBlock(nest.cx, nest.cy, nest.cz);
+    if (throne === B_LOOT_CHEST || throne === B_LOOT_CHEST_SMALL) {
+      const gate = advNestGate(nest, tier, {px: pos.x, pz: pos.z,
+        lit: advNestCoreLit((x, y, z) => lightBlockAt(x, y, z), nest),
+        lord: true, throne: true});
+      if (gate.spawn) {
+        const spot = advNestSpot(nest, Math.random, getBlock);
+        if (spot) {
+          const m = Mobs.spawn(nest.lord, spot.x, spot.z,
+              {yaw: 0, hpMult: ADV_NEST_LORD_HP_MULT}); /* 血量 ×1.3 走 spawn 通道 */
+          if (spot.y != null) m.pos.y = spot.y;
+          m.speedMult = ADV_NEST_LORD_SPEED_MULT; /* 速度 ×1.15 逐实例乘数 */
+          Mobs.scaleTo(m, ADV_NEST_LORD_SCALE_MULT); /* 体型 ×1.15(§7.4 三通道) */
+          m.nest = i;
+          advNestMobs.push(m);
+        }
+      }
+    }
   }
 }
-function advNestTick(dt) {
+function advNestTick(dt) {/* 巢穴节律(逐巢独立计时, T-FOR-05 §B.2): 远场卸载滞回 →
+    待首刷哨兵(进带当拍即播) / 按档再刷节拍(三门门序消费 {spawn, reason} 不改门序)
+    → 平息沿反馈(与门无关独立)。维度门首行: 副本面恒惰(advNestDimOk; update 链
+    已有门, 直调缝亦须惰, N15 den 钉测口径) */
+  if (!advNestDimOk()) return;
+  const nestCoreOk = typeof advNestUnload === 'function'; /* 巢位核心在場?(旧装具
+      退化: 现网节拍逐字节——无门/无卸载/无平息沿) */
   for (let i = 0; i < advMapRow.nests.length; i++) {
-    const step = advNestStep(advNestAlive(i), advNestT[i], dt); /* 节拍纯函数段 */
+    if (!nestCoreOk) {
+      const legacy = advNestStep(advNestAlive(i), advNestT[i], dt); /* 节拍纯函数段 */
+      advNestT[i] = legacy.t;
+      if (legacy.spawn) advSpawnNest(i);
+      continue;
+    }
+    const nest = advMapRow.nests[i];
+    const lit = advNestCoreLit((x, y, z) => lightBlockAt(x, y, z), nest); /* 巢心六邻
+        方块光最大值(核心读数器, A.7-2 六邻读法) */
+    const tier = advNestTierAt(i);
+    if (advNestUnload(nest, pos.x, pos.z)) {/* 远场卸载: near+16 滞回带外整巢移除
+        (不掉落不计击杀, Mobs.remove 天然如此), 计时归 -1 回带重走首刷。
+        扫描期顺手压实账面(补强 3): dead/gone 失效条目剔除, 本巢卸载条目移除后
+        同拍剔除(Mobs.remove 置 gone=回收确认)——账内恒为「本场 spawn 过且尚未
+        回收确认」的引用, 防长会话逐次再刷累积无界增长, 扫描成本随账面收缩;
+        三处清空点(advApplyMapRow/init/回界)不动 */
+      let w = 0;
+      for (let k = 0; k < advNestMobs.length; k++) {
+        const m = advNestMobs[k];
+        if (m.dead || m.gone) continue; /* 失效条目: 压实剔除 */
+        if (m.nest === i) {
+          Mobs.remove(m); /* 本巢远场卸载(gone 即回收确认), 同拍剔除出账 */
+          continue;
+        }
+        advNestMobs[w++] = m;
+      }
+      advNestMobs.length = w;
+      advNestT[i] = -1;
+      advNestLitPrev[i] = -1;
+      continue;
+    }
+    const ctx = {px: pos.x, pz: pos.z, lit, lord: false}; /* 守卫三门 ctx(巢主的
+        lord/throne 门在 advSpawnNest 内独立消费) */
+    if (advNestT[i] < 0) {/* 待首刷态: 进带当拍即播(不等再刷间隔); 有活怪不重复播 */
+      const gate = advNestGate(nest, tier, ctx);
+      if (gate.spawn && advNestAlive(i) === 0) {
+        advSpawnNest(i);
+        advNestT[i] = 0;
+      }
+      continue;
+    }
+    /* 再刷态: 按档周期节拍(退化档=ADV_NEST_RESPAWN_T), 到拍再过三门 gate.spawn 才播
+       (发令后掷点/光照不过=整拍作废不结转, advSpawnPulse 单点语义) */
+    const step = advNestStepAt(advNestAlive(i), advNestT[i], dt,
+        tier ? tier.respawnT : ADV_NEST_RESPAWN_T);
     advNestT[i] = step.t;
-    if (step.spawn) advSpawnNest(i);
+    if (step.spawn) {
+      const gate = advNestGate(nest, tier, ctx);
+      if (gate.spawn) advSpawnNest(i);
+    }
+    /* 平息沿(与门无关独立): 巢心光跨 <ADV_NEST_LIT → >=ADV_NEST_LIT 一次性沿——
+       音效复用 win + toast 逐字主稿 §3.5.3; 账本逐拍对表(-1=未武装不误触) */
+    if (advNestLitPrev[i] !== -1 && advNestLitPrev[i] < ADV_NEST_LIT && lit >= ADV_NEST_LIT) {
+      advSfx('win');
+      advToast('巢穴安静下来了');
+    }
+    advNestLitPrev[i] = lit;
   }
 }
 
@@ -1739,11 +1884,20 @@ function advMobAI(dt) {
         m.__hurtBy = null; m.__hurtByMob = null; /* 仇恨对象没了: 解除回落盯玩家 */
       }
     }
-    /* 家锚(收队/索敌的 leash 原点): 夜怪=出生环点(昼夜 D5, 不归巢穴), 巢穴怪=本巢 */
-    const home = m.__nightHome || advMapRow.nests[m.nest != null ? m.nest : 0];
+    /* 家锚(收队/索敌的 leash 原点): 夜怪=出生环点(昼夜 D5, 不归巢穴), 巢穴怪=本巢
+       ——家锚坐标壳自取 ax/az 缺省(nest.ax ?? nest.x; 平移器对缺席字段不物化,
+       T-FOR-05 评审注记②), 逐分支单次赋值不引入每帧分配 */
+    let hx; let hz;
+    if (m.__nightHome) {
+      hx = m.__nightHome.x - m.pos.x;
+      hz = m.__nightHome.z - m.pos.z;
+    } else {
+      const nr = advMapRow.nests[m.nest != null ? m.nest : 0];
+      hx = (nr.ax != null ? nr.ax : nr.x) - m.pos.x;
+      hz = (nr.az != null ? nr.az : nr.z) - m.pos.z;
+    }
     const dxP = tgt.pos.x - m.pos.x; const dzP = tgt.pos.z - m.pos.z;
     const distP = Math.hypot(dxP, dzP) || 1e-9;
-    const hx = home.x - m.pos.x; const hz = home.z - m.pos.z;
     const distHome = Math.hypot(hx, hz) || 1e-9;
     const speed = (m.cfg.speed || 2) * (m.speedMult || 1); /* 波次强化走逐实例乘数(§7), cfg 是共享表禁改 */
     let moved = 0; /* 本帧实际速度(喂步态) */
@@ -2488,6 +2642,9 @@ function advApplyMapRow(row) {
   ADV.nests = row.nests; /* 常量视图跟行(测试面 ADV.nests 与池权威一致) */
   advNestT.length = row.nests.length; /* 计时器随行伸缩(每图巢数不同) */
   advNestT.fill(0); /* 节拍器复位: 进图重播=全清后 60s 再刷口径 */
+  advNestLitPrev.length = row.nests.length; /* 平息沿账本随行伸缩(T-FOR-05) */
+  advNestLitPrev.fill(-1); /* 全部未武装: 首拍对表, 不误触跨沿 */
+  advNestMobs.length = 0; /* 巢怪引用账清(行换装后旧世界引用不残留, 卸载扫描卫生) */
 }
 function advApplyMapPalette(row) {
   if (typeof setSkyBase === 'function') setSkyBase(row.palette.sky);
@@ -2688,7 +2845,16 @@ function advSeedMapMobs() {/* 主世界怪播种(T6 行化): 当前行巢穴首�
     home 行 herds——初始清单按死畜账跳过已杀(不重生 MC 口径), 繁育账逐条重播:
     跨天成年/当日幼崽重挂成长计时) + swamp 行女巫小屋常驻(家锚=小屋位,
     收队不流浪); init 与切图/回界共用同一份(单一实现) */
-  for (let i = 0; i < advMapRow.nests.length; i++) advSpawnNest(i);
+  if (!advNestDimOk()) return;/* 维度门罩全函数: 巢穴段 + 牲畜/女巫段(直调缝在副本
+      面全惰, N15 尾断言口径——牲畜若不圈门会在 den 直调时重播 +10); 巢穴循环
+      内另有 near 哨兵分流 */
+  if (advDim === 'overworld') {/* 巢穴段维度门(T-FOR-05 N15 钉: 副本面不播主世界巢;
+      near 行不 seed 只武装首刷哨兵(-1=进带当拍即播), 无 near 行进场即刷=现状四巢/黑巢 */
+    for (let i = 0; i < advMapRow.nests.length; i++) {
+      if (advMapRow.nests[i].near == null) advSpawnNest(i);
+      else advNestT[i] = -1;
+    }
+  }
   if (advMapRow.livestock === 'herds') {
     const bucket = advLivestockAll[advMap];
     const today = advTodayOrd();
@@ -2980,6 +3146,8 @@ function advSetDim(dim, spot) {/* 切界: 换桶 → 重装场景(基座+当前�
     applyDaylight(); /* 恢复到暂停时刻的天色/光强/日月 */
     advNightReset(); /* 夜怪节拍与跨沿账本对齐暂停后的当下 */
     advNestT.fill(0); /* 巢穴节律从头计(世界重播=全清后 60s 再刷口径) */
+    advNestLitPrev.fill(-1); /* 平息沿账本复位(回界重对表, T-FOR-05) */
+    advNestMobs.length = 0; /* 巢怪引用账清(出副本重播卫生) */
     const sp = spot || advExitSpot || advMapSpawn(null); /* 显式点 > 回程记录 > 图缺省 */
     advTeleport(sp.x, sp.y, sp.z, {yaw: (sp.yaw != null) ? sp.yaw : 0});
     setFly(false);
@@ -6016,6 +6184,8 @@ const AdventureMode = mkMode({
     advMelee.reset(); advHurt.reset(); /* 冷却/受击节流不复场 */
     advPickBuf.clear(); advPickT = 0;
     advNestT.fill(0);
+    advNestLitPrev.fill(-1); /* 平息沿账本复位(进场重对表, T-FOR-05) */
+    advNestMobs.length = 0; /* 巢怪引用账清(上一场残留不渗进来) */
     const pe = advGetPEnt(); /* 进场血量随世界档(重进保留残血); 老档/坏档 → 满血 */
     pe.hp = advHpIn; ADV.player.hp = advHpIn;
     /* 饥饿三值灌账(T-H03, spec §6): 档三键经 decode 钳域归一(老档缺键 20/5/0);
@@ -6496,6 +6666,10 @@ AdventureMode.adv = {ADV, advJournal, getSaveView: advSaveView,
   advWornState: () => advWorn, /* 穿戴档只读快照(装备 T5 测试挂点; 形状=mkWorn 归一形) */
   advHitPlayer, advEnvHurt, /* 战斗受击两缝(装备 T6 测试挂点: 漏斗行为面/D8 环境对照) */
   advWornTakeOff, /* 装备条点槽的同一条脱下编排(模式层回包, 装备 T5) */
+  advApplyMapRow, advSeedMapMobs, advSpawnNest, advNestTick, /* T-FOR-05 巢位接线
+      行为缝(N1 挂点: 行换装/播种/首刷/节拍直调面; swapRows 注入行视图用) */
+  advNestTierAt: (i) => advNestTierAt(i), /* 巢锚档读数缝(N13 同引用断言面; 括号形
+      =转发防陈旧, advDenState 同辙) */
   advTryWearSlot: (i) => advTryWear(i)}; /* 指定槽穿上(装备 T9: 装备页点格
     一键穿上, 与 wear 使用档同链——免选中, 行为测试面) */
 

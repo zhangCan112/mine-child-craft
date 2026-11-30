@@ -15,7 +15,7 @@
      主题五件 ADV_PINE/ADV_TOWER/ADV_STONES/ADV_MEADOW/ADV_POND) · 地形生成
      advBuildWorld 一族(树落位清单 advTreeSpots 与 F4 牧场共用; 花丛/草丛
      随高度场贴地; 松林/花田/南池/望塔/石阵建场件同族) · 政策纯函数
-     advDeathPlan/advNestCount/advNestStep/advSwingDmg/advMobDmg/
+     advDeathPlan/advNestCount/advNestStep/advNestCountAt/advNestStepAt/advSwingDmg/advMobDmg/
      advDeathDrops/advPickupText/advMineStep/advPlaceCheck/
      advSapDue/advNearStation(losOk 视线缝可选)/advLosBlocked(站点隔墙段采样)/advFurnaceValid/
      advFurnaceClean(F1 每炉独立+持久化的存档防错与清扫; 进度钳制界读
@@ -2847,7 +2847,8 @@ const ADV_NEST_RESPAWN_T = 60; /* 全清到再刷的间隔秒数(D11) */
 const ADV_NEST_AGGRO_R = 12; /* 索敌半径: 玩家距怪 ≤ 此值才开战 */
 const ADV_NEST_LEASH_R = 16; /* 收队半径: 怪离巢超此值不再追, 掉头回巢 */
 const ADV_NEST_HOME_R = 2; /* 到家判定: 距巢 ≤ 此值原地驻守 */
-const ADV_NEST_RING_LO = 1.5; const ADV_NEST_RING_HI = 4.5; /* 出生环带(洞口附近不贴脸) */
+/* 出生环带常量已收口(T-FOR-05 删旧, N2 钉): 唯一权威=巢位核心 ADV_NEST_RING([1.5,4.5]),
+   壳层落位掷点经 advNestSpot→advRingSpot 单一权威消费, 本文件不再誊第二份 */
 const ADV_DMG_CAP = 10; /* 怪物对玩家单击伤害封顶(儿童不秒杀) */
 const ADV_MELEE_R = 3.0; const ADV_SWING_CD = 0.38; /* 玩家挥击触及/冷却(nether 口径) */
 const ADV_FIST_DMG = 3; /* 空手伤害(D9) */
@@ -2876,6 +2877,21 @@ function advNestCount(rand) {
    返回 {spawn, t} — t 由调用方逐巢各存一份(计时独立是结构保证) */
 function advNestStep(alive, t, dt) {
   const m = advSpawnPulse(alive <= 0, t, dt, ADV_NEST_RESPAWN_T); /* 刷怪核心薄壳 */
+  return {spawn: m.fire, t: m.t};
+}
+
+/* 按档存量: [lo,hi] 闭区间均匀整数掷(advNestCount 同式参数化——环带档/地层档各带
+   nestMin..nestMax 读数, D2=4..4/L3=5..5/HOME=0..0 同走本式; rand 可注入,
+   T-FOR-05 §A.4-2, 新名不动既有签名) */
+function advNestCountAt(rand, lo, hi) {
+  const r = (rand || Math.random)();
+  return lo + Math.floor(r * (hi - lo + 1));
+}
+
+/* 按档节拍: advNestStep 同构薄壳(周期参数化——D0/D1=60s/D2=90s/L3=120s 随档走;
+   语义同: 有活怪不出令且归零, 全清累计到拍发令并归零) */
+function advNestStepAt(alive, t, dt, respawnT) {
+  const m = advSpawnPulse(alive <= 0, t, dt, respawnT); /* 刷怪核心薄壳 */
   return {spawn: m.fire, t: m.t};
 }
 
@@ -4653,11 +4669,15 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_GOLEM_R_SIGHT, ADV_GOLEM_R_LOSE, ADV_GOLEM_R_PATROL, ADV_GOLEM_HEAL, ADV_GOLEM_BIRTH_T,
     advGolemEnemy, advGolemStep, advGolemsNorm,
     ADV_NEST_MIN, ADV_NEST_MAX, ADV_NEST_RESPAWN_T, ADV_NEST_AGGRO_R, ADV_NEST_LEASH_R,
-    ADV_NEST_HOME_R, ADV_NEST_RING_LO, ADV_NEST_RING_HI, ADV_DMG_CAP, ADV_MELEE_R,
+    ADV_NEST_HOME_R, ADV_DMG_CAP, ADV_MELEE_R,
     ADV_SWING_CD, ADV_FIST_DMG, ADV_AIM_COS, ADV_ATTACK_T, ADV_ARROW_SPEED, ADV_PICKUP_WINDOW,
     ADV_SNOWBALL_SPEED, ADV_SNOWBALL_G, ADV_SNOWBALL_KPOW, ADV_SNOWBALL_DMG, ADV_SNOWBALL_LIFE, ADV_SNOWBALL_CD,
     ADV_BOW_SPEED, ADV_BOW_G, ADV_BOW_DMG, ADV_BOW_KPOW, ADV_BOW_LIFE, ADV_BOW_CD,
-    advNestCount, advNestStep, advSwingDmg, advMobDmg, advDeathDrops, advPickupText,
+    advNestCount, advNestStep, advNestCountAt, advNestStepAt, advSwingDmg, advMobDmg, advDeathDrops,
+    advPickupText,
+    advLegacyTier: () => (typeof advTierOf === 'function' ? advTierOf(null, 0, 0) : null),
+    /* 退化档出口转发(T-FOR-05 N13 同引用断言面): difficulty-core 未导出 advLegacyTier,
+       经其 advTierOf 无行分支取同一 LEGACY 引用; 难度核心缺席语境(裸装具)兜 null */
     ADV_NIGHT, ADV_HOME_ROW, advNightCanSpawn, advNightStep, advNightStepPool,
     advDawnSweep,
     ADV_MINE_SWING, ADV_SAP_GROW, advMineStep, advPlaceCheck, advSapDue,
