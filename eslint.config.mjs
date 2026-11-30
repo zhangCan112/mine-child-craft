@@ -96,7 +96,8 @@ const googleBase = {
 
 export default [
   {
-    ignores: ['node_modules/', 'lib/', 'data/', '.pinpoint/'],
+    // 豁免工具区 lint 扫描(T-FOR-00, DLG-01 先例: 探针坏档/顶层 return 以解析错误致红); 豁免扫描不等于入库许可, 口径见 docs/conventions.md §7.7
+    ignores: ['node_modules/', 'lib/', 'data/', '.pinpoint/', '.scratch/', '.code-review-graph/'],
   },
   {
     files: ['js/**/*.js'],
