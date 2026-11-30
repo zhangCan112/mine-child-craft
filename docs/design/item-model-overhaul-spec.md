@@ -190,6 +190,11 @@ fp: fpOf(FP_HANDHELD), swing: {dur: 0.24, amp: 1.1, curlZ: 0}, sway: {idle: 0.03
    （取自 `TextureAtlas.tileUV(idx)`）；面向折算：面 2(+y)=top、面 3(−y)=bottom、其余=side；
    映射 `u' = u0 + u*(u1-u0), v' = v0 + v*(v1-v0)`。守卫 `uvAttr.count === 24` 不满足直接返回
    （桩环境天然跳过）。
+   **已实锤验证（design-lead 2026-11-30，Node require lib/three.min.js 直测）**：r128
+   `new THREE.BoxGeometry(1,1,1)` → uv.count=24/itemSize=2，面序恰为 [+x,-x,+y,-y,+z,-z]，
+   每面 4 顶点 uv 四角 = (0,1)(1,1)(0,0)(1,0)，normal 逐面对应 ±轴——上式与守卫成立，照抄即可。
+   侧面（±x/±z）v 轴对应世界 Y（贴图直立不倒）；顶/底面 v 轴对应 ±Z（顶面贴图朝向随
+   BoxGeometry 默认，观感验收以 IMT-07 截图为准，方向性 tile 如刻脸在侧面天然直立）。
 
 mount() 装配分支改为（在 mkArtMats 之前判）：
 ```js
