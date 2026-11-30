@@ -20,6 +20,9 @@
    随 P2 径接线票补行——本表只收 I.2 显式 8 行。
    坐标系校准提示(T-FOR-06 登记): N/S/U 真宝箱占位行坐标系与本表书写口径
    的对表校准在 T-FOR-10/11 接线时进行(loot-registry N/S/U 段头注同源注记)。
+   双 id 折叠口径注记(09 评审登记项, T-FOR-11): U 稿 I.1 的双 id 接口行
+   「A-COAL-PIT/A-COAL-ADIT」「A-IRON-PIT/A-IRON-ADIT」以 ADIT id 收录,
+   PIT id 不在册(同一站位两 id 同指一格, 站位坐标无损; 16 行=16 接口行)。
    interface: ADV_JUNCTIONS(16 行 {id, x, y?, z, x2?/z2?}: x/y/z=站位格,
      x2/z2=双格站位第二格) · ADV_U_KEEPOUT(8 行: disc 行 {id, shape:'disc',
      cx, cz, r, yLo?, yHi?} · rect 行 {id, shape:'rect', x1, x2, z1, z2,

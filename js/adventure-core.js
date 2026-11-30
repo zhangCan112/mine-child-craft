@@ -317,12 +317,16 @@ Object.assign(ADV_NESTS[3], {ax: ADV_DEN_GUARD_ANCHOR.x, az: ADV_DEN_GUARD_ANCHO
     对 ax/az 与 x/z 同族装载期平移, 缺席字段不物化); 消费 = advNestSpot 掷环心
     自取 ax/az(守卫出生环绕锚, 缺 ax 行回落 x/z 现状), K 稿 B.4 守卫家锚语义 */
 /* 四矿物深度带(D5: 煤 y12~20 簇 4-8 · 铁 y6~16 簇 3-5 · 金 y2~10 簇 2-3 · 钻 y0~5 簇 1-2)
-   p=种子点密度(每列), 盐值分层避免矿种互相踩散列 */
+   p=种子点密度(每列), 盐值分层避免矿种互相踩散列;
+   p 密度回填(T-FOR-11 E-9, 主稿 §3.2.1 四档新口径: 煤 .005/铁 .0016/
+   金 .0012/钻 .0006, U稿 B.15 表 1 同值): 把散布矿从「到处都是」收成
+   「要下井找」——y 带与簇体量一字不改, 减出的壁面可见密度由批 B 富脉/
+   保底矿按设计落位补(全经 advTryOre) */
 const ADV_ORES = [
-  {id: B_COAL_ORE, yLo: 12, yHi: 20, sizeLo: 4, sizeHi: 8, p: 0.012, salt: 101},
-  {id: B_IRON_ORE, yLo: 6, yHi: 16, sizeLo: 3, sizeHi: 5, p: 0.0035, salt: 211},
-  {id: B_GOLD_ORE, yLo: 2, yHi: 10, sizeLo: 2, sizeHi: 3, p: 0.0035, salt: 311},
-  {id: B_DIAMOND_ORE, yLo: 0, yHi: 5, sizeLo: 1, sizeHi: 2, p: 0.002, salt: 411},
+  {id: B_COAL_ORE, yLo: 12, yHi: 20, sizeLo: 4, sizeHi: 8, p: 0.005, salt: 101},
+  {id: B_IRON_ORE, yLo: 6, yHi: 16, sizeLo: 3, sizeHi: 5, p: 0.0016, salt: 211},
+  {id: B_GOLD_ORE, yLo: 2, yHi: 10, sizeLo: 2, sizeHi: 3, p: 0.0012, salt: 311},
+  {id: B_DIAMOND_ORE, yLo: 0, yHi: 5, sizeLo: 1, sizeHi: 2, p: 0.0006, salt: 411},
 ];
 const ADV_TREES = 56; /* 橡树林目标棵数(候选按散列值排序取前 N, 空间无偏)——
   2026-10-27 扩容 160×160 后按面积比例上调(40×1.56≈56, 密度感不稀释) */
