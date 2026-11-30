@@ -328,10 +328,12 @@ function loadNestFixture() {/* 幂等装载: 首个用例进入时执行一次(d
 function freshW5() {/* 干净进场: cleanup 先于 init(switchMode 生命周期镜像; cleanup 内
     advMapRowCleanup 归 home 行 + 会话复位归 overworld, 注入行不跨用例渗漏) */
   loadNestFixture();
+  AM.cleanup(); /* 先 cleanup: flush 落盘在先(「先 flush 后复位」, advStore.flush),
+      清介质必须在 flush 之后才真正生效 */
   memW.clear(); /* 会话介质清零(防上一用例的 D23 副本存档把 init 复活进 den:
       advDenRestoreGate 读 mem 持久化, 不清则 N15 之后 init 自动切副本, 维度
-      门钉测口径被装具态污染——红方裁决: 装具卫生, 非 Semantics 放行) */
-  AM.cleanup();
+      门钉测口径被装具态污染——红方裁决: 装具卫生, 非 Semantics 放行;
+      清点必须在 cleanup 的 flush 之后, 否则 den 存档复写回介质) */
   callsW.length = 0;
   spokenW.length = 0;
   dropsSpawnedW.length = 0;
