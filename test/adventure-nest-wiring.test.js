@@ -326,8 +326,11 @@ function loadNestFixture() {/* 幂等装载: 首个用例进入时执行一次(d
 }
 
 function freshW5() {/* 干净进场: cleanup 先于 init(switchMode 生命周期镜像; cleanup 内
-    advMapRowCleanup 归 home 行, 注入行不跨用例渗漏) */
+    advMapRowCleanup 归 home 行 + 会话复位归 overworld, 注入行不跨用例渗漏) */
   loadNestFixture();
+  memW.clear(); /* 会话介质清零(防上一用例的 D23 副本存档把 init 复活进 den:
+      advDenRestoreGate 读 mem 持久化, 不清则 N15 之后 init 自动切副本, 维度
+      门钉测口径被装具态污染——红方裁决: 装具卫生, 非 Semantics 放行) */
   AM.cleanup();
   callsW.length = 0;
   spokenW.length = 0;
@@ -564,9 +567,10 @@ test('T-FOR-05 N11 红: 存量与再刷间隔读档 — 锚位环带档(D2: 4 �
 
 test('T-FOR-05 N12 红: 地层档 — y<17 行按 R-G10 走 advTierY(L3: 5 只/120s)', () => {
   freshW5();
-  swapRows([{x: 100, z: 100, y: 11, kinds: ['zombie', 'zombie', 'zombie', 'zombie', 'zombie', 'zombie']}]);
-  carve(95, 95, 105, 105, 11, 0); /* 深腔 y11 */
+  carve(95, 95, 105, 105, 11, 0); /* 深腔 y11(先于换行播种: 生产序=建场后播种,
+      腔体先就绪, 播种落位走同一条 advNestSpot 校验路径) */
   carve(95, 95, 105, 105, 10, 3);
+  swapRows([{x: 100, z: 100, y: 11, kinds: ['zombie', 'zombie', 'zombie', 'zombie', 'zombie', 'zombie']}]);
   assert.strictEqual(nestMobs(0).length, 5,
       'y11 → 地层 L3 存量 5(R-G10 地层分支; 现网 2..3=红): ' + nestMobs(0).length);
   assert.ok(nestMobs(0).every((m) => m.pos.y === 11), '地层巢守落位 y=11');
