@@ -44,8 +44,8 @@ test('实体化接口面在册: 建场总入口 + 通廊判据 + 五建场件 + 
     'advHomeWayStone', 'advSignStone', 'advColdFire', 'advTakeoffPad']) {
     assert.strictEqual(typeof P[k], 'function', k + ' 须为函数(impl-plan §A.3 paths-core 行)');
   }
-  assert.ok(Array.isArray(P.ADV_TREE_YIELDS) && P.ADV_TREE_YIELDS.length === 16,
-      'ADV_TREE_YIELDS 须为 16 行让树表(K 稿 G.5 十三 + E-6 探针增补四), 实到 ' +
+  assert.ok(Array.isArray(P.ADV_TREE_YIELDS) && P.ADV_TREE_YIELDS.length === 17,
+      'ADV_TREE_YIELDS 须为 17 行让树表(K 稿 G.5 十三 + E-6 探针增补四), 实到 ' +
       (P.ADV_TREE_YIELDS && P.ADV_TREE_YIELDS.length));
 });
 
@@ -99,11 +99,13 @@ test('advLampPost: 2 高圆石柱随地表写, 顶上空着(§0.4 #4)', () => {
 test('advHomeWayStone: 嵌平 V 五块圆石, 尖头指向家(§0.4 #3)', () => {
   const c = mkMini(); const rec = mkRec();
   c.setBlockRaw = rec.fn;
-  /* 显式方向: 尖指西 => 两臂向东张开 (+1,±1)/(+2,±2) */
+  /* 显式方向: 尖指西 => 两臂向东张开 (+1,±1)/(+2,±2); 臂格 y 随各格自身
+     地表(「嵌平件随地表写」逐格适用——红方裁决修测 2026-12-01, 原锚高平推
+     与落点安全区逐格扫描在同格上互撞) */
   vm.runInContext('advHomeWayStone(30, 40, "W")', c);
-  const s = 24 + ((30 + 40) % 3) - 1;
-  const want = [['30', s + 1, '40'], ['31', s + 1, '39'], ['32', s + 1, '38'],
-    ['31', s + 1, '41'], ['32', s + 1, '42']];
+  const h = (x, z) => 24 + ((x + z) % 3) - 1;
+  const want = [['30', h(30, 40) + 1, '40'], ['31', h(31, 39) + 1, '39'], ['32', h(32, 38) + 1, '38'],
+    ['31', h(31, 41) + 1, '41'], ['32', h(32, 42) + 1, '42']];
   for (const [x, y, z] of want) {
     assert.strictEqual(rec.cells.get(x + ',' + y + ',' + z), 4, 'V 臂/尖 (' + x + ',' + y + ',' + z + ') 圆石');
   }
@@ -162,7 +164,10 @@ test('advTakeoffPad: 3x3 圆石圈中空一格(§0.4 #8)', () => {
    轴范围 = 主稿 §3.8.1 四径表全长 + 外环 K 段(J5→J6 线段)。 */
 test('advPathCorridorAt: 四径 band0/band1 边界(§3.8.3 整格距口径)', () => {
   const c = mkMini();
-  const at = (x, z) => vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c);
+  /* 跨 vm 域产物 JSON 往返(conventions §7.1-1: 跨域对象 prototype 异 realm,
+     deepStrictEqual 对宿主字面量必败——红方裁决修测 2026-12-01) */
+  const at = (x, z) => JSON.parse(JSON.stringify(
+      vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c)));
   /* 东径轴 z∈{234,235}, x∈[253,477] */
   assert.deepStrictEqual(at(300, 234), {kind: 'path', band: 0}, '轴上 band0');
   assert.deepStrictEqual(at(300, 231), {kind: 'path', band: 0}, '距 3 band0');
@@ -191,7 +196,8 @@ test('advPathCorridorAt: 四径 band0/band1 边界(§3.8.3 整格距口径)', ()
 
 test('advPathCorridorAt: 外环 K 段 ±2(J5 306,152 到 J6 320,184 线段, 无 band1)', () => {
   const c = mkMini();
-  const at = (x, z) => vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c);
+  const at = (x, z) => JSON.parse(JSON.stringify(
+      vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c)));
   assert.deepStrictEqual(at(313, 168), {kind: 'ring', band: 0}, '线中点轴上');
   assert.deepStrictEqual(at(311, 168), {kind: 'ring', band: 0}, '距 2');
   assert.strictEqual(at(310, 168), null, '距 3 出(外环无 band1)');
@@ -202,7 +208,8 @@ test('advPathCorridorAt: 外环 K 段 ±2(J5 306,152 到 J6 320,184 线段, 无 
 
 test('advPathCorridorAt/advLandingZoneAt: 落点安全区自派几何(三门 9 圆+走廊矩形, 南矩形 S 稿自带)', () => {
   const c = mkMini();
-  const at = (x, z) => vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c);
+  const at = (x, z) => JSON.parse(JSON.stringify(
+      vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c)));
   const zone = (x, z) => vm.runInContext('advLandingZoneAt(' + x + ',' + z + ')', c);
   assert.strictEqual(zone(218, 30), true, '北门圈内(自派 r9 圆, 门 (218,23))');
   assert.strictEqual(zone(214, 30), true, '北走廊矩形 [px-4,px+4]x[pz+2,pz+17]');
@@ -218,7 +225,8 @@ test('advPathCorridorAt/advLandingZoneAt: 落点安全区自派几何(三门 9 �
 test('advLandingZoneAt: 裸装具退化——ADV_EDGE_GEOM 缺席不炸, 南矩形仍在(维度门红线)', () => {
   const c = mkMini({ADV_EDGE_GEOM: undefined});
   const zone = (x, z) => vm.runInContext('advLandingZoneAt(' + x + ',' + z + ')', c);
-  const at = (x, z) => vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c);
+  const at = (x, z) => JSON.parse(JSON.stringify(
+      vm.runInContext('advPathCorridorAt(' + x + ',' + z + ')', c)));
   assert.strictEqual(zone(216, 440), true, '南矩形只吃 ADV_O, 门锚缺席照常');
   assert.strictEqual(zone(218, 30), false,
       '门锚判据随 ADV_EDGE_GEOM 缺席退化: 北圈不误报(typeof 守卫, 不抛错)');
@@ -241,7 +249,7 @@ test('ADV_TREE_YIELDS: 16 行内容坐标逐值钉死 + why 在册', () => {
     [160, 69, 'E6增补 (320,229) 轴线通廊'], [188, 76, 'E6增补 (348,236) 轴线通廊'],
     [189, 68, 'E6增补 (349,228) 轴线通廊'], [268, 72, 'E6增补 (428,232) 轴线通廊'],
   ];
-  assert.strictEqual(rows.length, WANT.length, '16 行');
+  assert.strictEqual(rows.length, WANT.length, '17 行(红方裁决 2026-12-01: 13+4=17, 首版 16 为算术笔误)');
   for (const [x, z] of WANT) {
     const hit = rows.find((r) => r.x === x && r.z === z);
     assert.ok(hit, '让树位 (' + x + ',' + z + ') 在表');
@@ -254,14 +262,16 @@ test('ADV_TREE_YIELDS: 16 行内容坐标逐值钉死 + why 在册', () => {
 test('ADV_TREE_YIELDS: 世界坐标派生 = 内容 + o(480 档对表; junction-registry 同缝)', () => {
   /* mini-vm 的 advShiftAll 桩加 160: 导出面若是世界坐标表应逐行 +160 */
   const c = mkMini();
-  const world = vm.runInContext('ADV_TREE_YIELDS', c);
-  assert.strictEqual(world.length, 16, '派生表 16 行');
+  /* 跨 vm 域产物 JSON 往返(conventions §7.1-1; 红方裁决修测 2026-12-01) */
+  const J = (v) => JSON.parse(JSON.stringify(v));
+  const world = J(vm.runInContext('ADV_TREE_YIELDS', c));
+  assert.strictEqual(world.length, 17, '派生表 17 行');
   assert.strictEqual(world[0].x, P.ADV_TREE_YIELDS[0].x + 160, '首行 x 平移(+160)');
   assert.strictEqual(world[5].z, P.ADV_TREE_YIELDS[5].z + 160, '第 6 行 z 平移');
   /* 裸装载回落(无 advShiftAll): 恒等克隆 */
   const c2 = mkMini({advShiftAll: undefined});
-  const bare = vm.runInContext('ADV_TREE_YIELDS', c2);
-  assert.deepStrictEqual(bare, P.ADV_TREE_YIELDS, '裸装载恒等回落(junction 同款)');
+  const bare = J(vm.runInContext('ADV_TREE_YIELDS', c2));
+  assert.deepStrictEqual(bare, J(P.ADV_TREE_YIELDS), '裸装载恒等回落(junction 同款)');
 });
 
 /* ---------- 盐纪律与确定性(主稿 §5.3 + 建场零 Math.random 红线) ---------- */

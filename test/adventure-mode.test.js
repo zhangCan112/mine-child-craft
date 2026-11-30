@@ -560,11 +560,19 @@ function countId(id, pred) {
   }
   return n;
 }
+/* T-FOR-15 G8 红方裁决修测(2026-12-01): 路标石主题顶矿石(K 稿 G.2: 煤 36 /
+   铁 37 顶指向矿坑)是场景件非矿, 顶层块越深度带是设计——按石列豁免
+   (160² 档带排除门拦下的列空转无害; 金/钻无主题顶不涉)。 */
+const SIGN_ORE_COLS = {};
+SIGN_ORE_COLS[api.B_COAL_ORE] = [[63, 15], [110, 77]];
+SIGN_ORE_COLS[api.B_IRON_ORE] = [[34, 46], [27, 66], [15, 48]];
 function bandOk(id, yLo, yHi) {
+  const oM = globalThis.ADV_O || {x: 0, z: 0};
+  const skip = new Set((SIGN_ORE_COLS[id] || []).map(([cx, cz]) => (cx + oM.x) + ',' + (cz + oM.z)));
   for (let y = 0; y < H; y++) {
     for (let z = 0; z < D; z++) {
       for (let x = 0; x < W; x++) {
-        if (cell(x, y, z) === id && (y < yLo || y > yHi)) return false;
+        if (cell(x, y, z) === id && (y < yLo || y > yHi) && !skip.has(x + ',' + z)) return false;
       }
     }
   }

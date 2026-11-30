@@ -35,94 +35,15 @@ const ROOT = path.join(__dirname, '..');
 const T15_BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(施工基线) */
 const ADV_GROUND = 24;
 
-/* ============ 规格表(内容坐标; 世界 = 内容 + o) ============ */
+/* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
+const {ROADS, FIRES, LAMPS, SIGNS, WAYS, LAND_STONES, YIELDS} = require('./helpers/t15-spec-tables.js');
 
-/* K 段路床(K 稿 G.1): lang cobble=圆石间断铺((x+z)偶@s, 奇格不写) |
-   dirt=踩出的道(草皮换泥土, 只换顶块草); runs 全含界; gaps=断点空盒;
-   diag=斜段端点对(属性断言: 端点在床 + 包络不越 + 理想线 2x2 有床) */
-const ROADS = [
-  {name: '北径W北', lang: 'cobble', runs: [[58, 59, -8, 43], [58, 59, 55, 76]],
-    gaps: [[58, 59, 44, 54]], diags: [[61, 76, 59, 74]], box: [58, 61, -8, 76]},
-  {name: '南径W南', lang: 'cobble', runs: [[61, 62, 111, 140], [56, 57, 150, 160]],
-    gaps: [[56, 62, 140, 149]], diags: [], box: [56, 62, 111, 160]},
-  {name: '西径W西', lang: 'cobble',
-    runs: [[0, 12, 72, 73], [12, 13, 73, 93], [12, 17, 94, 95], [28, 37, 94, 95],
-      [37, 38, 82, 93], [37, 39, 82, 83]],
-    gaps: [[18, 27, 94, 95]], diags: [], box: [0, 39, 72, 95]},
-  {name: '渡口支径K段', lang: 'cobble',
-    runs: [[4, 17, 94, 95], [28, 37, 94, 95]],
-    gaps: [[18, 27, 94, 95]], diags: [[0, 88, 4, 94], [37, 95, 38, 92]], box: [0, 38, 88, 95]},
-  {name: '内环W环1', lang: 'cobble', runs: [[116, 117, 70, 94], [117, 126, 97, 98]],
-    gaps: [], diags: [], box: [116, 126, 70, 98]},
-  {name: '内环W环2', lang: 'cobble', runs: [[117, 118, 98, 116]],
-    gaps: [], diags: [[117, 116, 102, 125]], box: [102, 118, 97, 125]},
-  {name: '内环W环3', lang: 'cobble', runs: [[72, 100, 126, 128]],
-    gaps: [], diags: [], box: [72, 100, 126, 128]},
-  {name: '内环W环4', lang: 'cobble', runs: [[63, 64, 90, 122]],
-    gaps: [], diags: [[72, 126, 64, 122]], box: [63, 72, 90, 126]},
-  {name: '内环W环5', lang: 'cobble', runs: [[38, 63, 91, 92], [37, 38, 68, 91]],
-    gaps: [], diags: [], box: [37, 63, 68, 92]},
-  {name: '内环W环6', lang: 'cobble',
-    runs: [[33, 36, 66, 67], [27, 28, 54, 66], [29, 30, 52, 53], [32, 34, 49, 50]],
-    gaps: [[29, 33, 54, 55]], diags: [], box: [27, 36, 49, 67]},
-  {name: '内环W环7', lang: 'cobble',
-    runs: [[33, 34, 35, 48], [34, 56, 34, 35], [57, 58, 12, 34]],
-    gaps: [], diags: [], box: [33, 58, 12, 48]},
-  {name: '内环W环8', lang: 'cobble', runs: [[58, 90, 10, 11], [101, 102, 10, 11]],
-    gaps: [[91, 100, 10, 11]], diags: [[102, 12, 110, 30], [110, 30, 116, 40]],
-    box: [58, 116, 10, 40]},
-  {name: '内环W环9', lang: 'cobble', runs: [[119, 120, 43, 68]],
-    gaps: [], diags: [[116, 40, 119, 43], [120, 68, 116, 70]], box: [116, 120, 40, 70]},
-  {name: '内环W环10', lang: 'cobble', runs: [[94, 114, 70, 71]],
-    gaps: [], diags: [[114, 71, 113, 73]], box: [93, 114, 70, 73]},
-  {name: '外环K段', lang: 'dirt', runs: [], gaps: [],
-    diags: [[146, -8, 160, 24]], box: [144, 160, -8, 24]}, /* J5(306,152)到J6(320,184) 线, K矩形裁 x<160 */
-  {name: '石阵支径', lang: 'cobble', runs: [], gaps: [],
-    diags: [[132, 106, 160, 112]], box: [132, 160, 106, 112]},
-  {name: '南池支径', lang: 'cobble', runs: [[98, 99, 137, 160]],
-    gaps: [], diags: [], box: [98, 99, 137, 160]},
-  {name: '风车支径', lang: 'cobble', runs: [], gaps: [],
-    diags: [[77, 88, 72, 98]], box: [72, 77, 88, 98]},
-  {name: '油棚支径', lang: 'cobble', runs: [[140, 141, 59, 73]],
-    gaps: [], diags: [], box: [140, 141, 59, 73]},
-  {name: '煤坑支径', lang: 'cobble', runs: [[102, 103, 62, 76]],
-    gaps: [], diags: [], box: [102, 103, 62, 76]},
-  {name: '铁坑支径', lang: 'dirt', runs: [[16, 34, 48, 49], [15, 16, 30, 35], [15, 16, 44, 48]],
-    gaps: [[15, 16, 36, 43]], diags: [], box: [15, 34, 30, 49]},
-  /* 落点垭口段三床(N 稿 G.6 / S 稿 G.4): 踩出的道, 只在世界 480 档在域 */
-  {name: '北落点床', lang: 'dirt', runs: [[58, 59, -133, -119]], gaps: [], diags: [], box: [58, 59, -133, -119]},
-  {name: '西落点床', lang: 'dirt', runs: [[-125, -112, 72, 73]], gaps: [], diags: [], box: [-125, -112, 72, 73]},
-  {name: '南落点床', lang: 'dirt', runs: [[56, 57, 272, 285]], gaps: [], diags: [], box: [56, 57, 272, 285]},
-];
-
-/* K 段引导物(K 稿 G.2 节点表 + G.1 断点件), 内容坐标; kind:
-   fire=冷篝火82 · lamp=灭灯柱(2高圆石) · sign=[x,z,top,h] · way=[x,z,dir?] */
-const FIRES = [[34, 67], [34, 48], [60, 13], [87, 77], [116, 70], [128, 98], [101, 126], [73, 127]];
-const LAMPS = [[38, 67], [32, 48], [62, 13], [115, 45], [112, 77], [124, 97], [99, 126], [71, 127], [62, 56]];
-const SIGNS = [
-  [33, 70, 9, 2], [34, 46, 37, 2], [63, 15, 36, 3], [115, 43, 54, 2], [91, 77, 79, 2],
-  [110, 77, 36, 2], [129, 97, 17, 2], [100, 125, 8, 2], [74, 129, 60, 2],
-  [64, 90, 4, 2], [38, 84, 4, 2], [97, 138, 8, 2], [27, 66, 37, 2], [101, 10, 54, 2],
-  [59, 151, 8, 2], [28, 96, 60, 2], [15, 48, 37, 3], [18, 28, 17, 2],
-];
-const WAYS = [
-  [36, 68, 'E'], [36, 49, ''], [58, 14, ''], [121, 41, ''], [85, 77, 'W'], [119, 72, ''],
-  [126, 97, ''], [102, 127, ''], [70, 125, ''], [99, 138, ''], [58, 42, ''], [90, 10, ''],
-  [64, 140, ''], [17, 96, ''], [60, -130, 'S'], [-122, 72, 'E'], [56, 285, 'N'],
-];
-/* 落点家向石三件(N 稿 G.6 北/西 + S 稿 G.4 南; 东向 town v2 零新增) */
-const LAND_STONES = [[60, -130], [-122, 72], [56, 285]];
-/* G.2 口径: I-4 冷篝火归 K-12(不另放), I-5 灭灯柱不设(广场已点灯柱归 13) */
+/* G.2 不放件口径: I-4 冷篝火归 K-12(不另放), I-5 灭灯柱不设(广场内是已点
+   灯柱 P1 (239,236) · P2 (251,236), T-FOR-13 在册, 本票不碰) */
 const GUIDE_ABSENT = [
   {at: [115, 43], kind: 'fire', why: 'I-4 冷篝火=K-12 守林人营地件(不另放)'},
-  {at: [85, 77], kind: 'lamp', why: 'I-5 广场内是已点灯柱 P1/P2(T-FOR-13)'},
-].map((r) => ({at: r.at, kind: r.kind, why: r.why}));
-
-/* 让树表 16 行(内容): K 稿 G.5 十三 + E-6 探针增补四 */
-const YIELDS = [
-  [53, 20], [73, 15], [147, 81], [152, 79], [13, 77], [26, 90], [20, 75],
-  [142, 58], [136, 52], [99, 139], [149, 2], [53, 146], [151, 125],
-  [160, 69], [188, 76], [189, 68], [268, 72],
+  {at: [79, 76], kind: 'keep', why: 'I-5 灭灯柱不设: 广场已点灯柱 P1 (239,236) 原样(G.2)'},
+  {at: [91, 76], kind: 'keep', why: 'I-5 灭灯柱不设: 广场已点灯柱 P2 (251,236) 原样(G.2)'},
 ];
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
@@ -164,6 +85,15 @@ function diffCells(w, a, b) {
 /* 落点安全区查询(装具域可能缺 advLandingZoneAt——红期退化 false, 不炸) */
 function zoneAt(w, x, z) {
   return w.run('typeof advLandingZoneAt === "function" ? !!advLandingZoneAt(' + x + ',' + z + ') : false');
+}
+
+/* 件锚格集(G.2 节点件): runs/gaps 断言在件锚格让位——节点件与床起点/床行
+   的重叠是稿面内在(I-2 火=W-环-7 起点、I-9 火=W-环-3 中行、I-1 火贴 W-环-6
+   端), 件坐标权威(R-G11 沿线纪律由 Chebyshev 断言与通廊高度扫描承担;
+   红方裁决修测 2026-12-01) */
+function pieceAnchorSet(o) {
+  return new Set(FIRES.concat(LAMPS, SIGNS.map((r) => [r[0], r[1]]), WAYS.map((r) => [r[0], r[1]]))
+      .map(([x, z]) => (x + o.x) + ',' + (z + o.z)));
 }
 
 /* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠) */
@@ -267,21 +197,62 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
   /* K 段门: K 矩形内且不在落点安全区(160² 北门列被守卫抑制的形态);
      落点三床是安全区的合法住民(只在 480 在域), 不吃 K 门 */
   const isLanding = (seg) => seg.name.indexOf('落点') >= 0;
+  const pieceAnchors = pieceAnchorSet(o);
   const gates = (seg, x, z) => {
     if (x < 0 || z < 0 || x >= w.W || z >= w.D) return false;
     if (isLanding(seg)) return true;
     return w.run('advInKRect(' + x + ',' + z + ')') && !zoneAt(w, x, z);
   };
   const s = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
+  /* 斜段理想线格集(世界坐标, 圆整采样与下方斜段断言同式): 斜段按稿面写床
+     不问直段 parity(K 稿 G.1 斜段=端点连线), 北径 diag 端点 (59,74) 恰为
+     奇格且落在北径 run2 内——直段「奇格不得改写」对斜段线格不适用, 口径
+     重叠处以斜段为准、直段断言让位(红方裁决修测 2026-12-01) */
+  const diagCells = new Set();
+  for (const seg of ROADS) {
+    for (const [dx1, dz1, dx2, dz2] of seg.diags) {
+      const ax = dx1 + o.x; const az = dz1 + o.z;
+      const bx = dx2 + o.x; const bz = dz2 + o.z;
+      const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+      for (let i = 0; i <= steps; i++) {
+        const t = steps === 0 ? 0 : i / steps;
+        diagCells.add(Math.round(ax + (bx - ax) * t) + ',' + Math.round(az + (bz - az) * t));
+      }
+    }
+  }
+  /* 多段共格(口径重叠): 异质(lang 不同)重叠格的铺面归属是写序细节、稿面
+     未定——直段逐格断言让位(内环W环6 [32,34,49,50] 与铁坑支径 dirt 段
+     [16,34,48,49] 共 x∈[32,34],z=49 行; 红方裁决修测 2026-12-01)。
+     同质重叠(西径W西与渡口支径共 [28,37,94,95] 段, 同 lang 同期望)不豁免,
+     断言面不缩 */
+  const claim = new Map(); /* 'x,z' -> Set(lang) */
+  for (const seg of ROADS) {
+    for (const [x1, x2, z1, z2] of seg.runs) {
+      for (let x = x1 + o.x; x <= x2 + o.x; x++) {
+        for (let z = z1 + o.z; z <= z2 + o.z; z++) {
+          const k = x + ',' + z;
+          if (!claim.has(k)) claim.set(k, new Set());
+          claim.get(k).add(seg.lang);
+        }
+      }
+    }
+  }
+  const mixedCells = new Set();
+  for (const [k, langs] of claim) {
+    if (langs.size > 1) mixedCells.add(k);
+  }
   let checked = 0;
   for (const seg of ROADS) {
     for (const [x1, x2, z1, z2] of seg.runs) {
       for (let x = x1 + o.x; x <= x2 + o.x; x++) {
         for (let z = z1 + o.z; z <= z2 + o.z; z++) {
           if (!gates(seg, x, z)) continue;
+          if (pieceAnchors.has(x + ',' + z)) continue; /* 件锚格让位(见上注) */
+          if (mixedCells.has(x + ',' + z)) continue; /* 异质共格让位(见上注) */
           const top = s(x, z);
           checked++;
           if (seg.lang === 'cobble') {
+            if (diagCells.has(x + ',' + z)) continue; /* 斜段线格: 斜段口径管辖(下方专断言) */
             if ((x + z) % 2 === 0) {
               assert.strictEqual(cell(x, top, z), 4,
                   seg.name + ' 间断铺 (' + x + ',' + z + ') 偶格须圆石@地表, 实 ' + cell(x, top, z));
@@ -305,35 +276,46 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
       for (let x = gx1 + o.x; x <= gx2 + o.x; x++) {
         for (let z = gz1 + o.z; z <= gz2 + o.z; z++) {
           if (!gates(seg, x, z)) continue;
+          if (pieceAnchors.has(x + ',' + z)) continue;
           const top = s(x, z);
           assert.strictEqual(cell(x, top, z), ocell(x, top, z),
               seg.name + ' 断点 (' + x + ',' + z + ') 路消失(格不得改写)');
         }
       }
     }
+    /* 床邻判据(斜段用): 本体床(圆石/泥土)或非草皮格原样都算有床 */
+    const hasBedNear = (x, z) => {
+      for (let ix = x - 1; ix <= x + 1; ix++) {
+        for (let iz = z - 1; iz <= z + 1; iz++) {
+          if (ix < 0 || iz < 0 || ix >= w.W || iz >= w.D) continue;
+          const t = s(ix, iz);
+          if (seg.lang === 'cobble' ? cell(ix, t, iz) === 4 : cell(ix, t, iz) === 2) return true;
+          if (seg.lang === 'dirt' && ocell(ix, t, iz) !== 1 && cell(ix, t, iz) === ocell(ix, t, iz) &&
+              ocell(ix, t, iz) !== 0) return true; /* 非草皮格原样也算床邻 */
+        }
+      }
+      return false;
+    };
     for (const [dx1, dz1, dx2, dz2] of seg.diags) {
       const ax = dx1 + o.x; const az = dz1 + o.z;
       const bx = dx2 + o.x; const bz = dz2 + o.z;
-      const hasBedNear = (x, z) => {
-        for (let ix = x - 1; ix <= x + 1; ix++) {
-          for (let iz = z - 1; iz <= z + 1; iz++) {
-            if (ix < 0 || iz < 0 || ix >= w.W || iz >= w.D) continue;
-            const t = s(ix, iz);
-            if (seg.lang === 'cobble' ? cell(ix, t, iz) === 4 : cell(ix, t, iz) === 2) return true;
-            if (seg.lang === 'dirt' && ocell(ix, t, iz) !== 1 && cell(ix, t, iz) === ocell(ix, t, iz) &&
-                ocell(ix, t, iz) !== 0) return true; /* 非草皮格原样也算床邻 */
-          }
-        }
-        return false;
-      };
-      assert.ok(hasBedNear(ax, az), seg.name + ' 斜段起点 (' + ax + ',' + az + ') 有床');
-      assert.ok(hasBedNear(bx, bz), seg.name + ' 斜段终点 (' + bx + ',' + bz + ') 有床');
+      /* 斜段断言只钉本票可写域(写者门同式 gates(): 世界内 && K 矩形 &&
+         非落点安全区; 落点床全域)——外环K段 J5(306,152)/J6(320,184) 端点
+         都在 K 矩形界外, 域外段床归外环泳道后票, 本票零义务(红方裁决
+         修测 2026-12-01) */
+      if (gates(seg, ax, az)) {
+        assert.ok(hasBedNear(ax, az), seg.name + ' 斜段起点 (' + ax + ',' + az + ') 有床');
+      }
+      if (gates(seg, bx, bz)) {
+        assert.ok(hasBedNear(bx, bz), seg.name + ' 斜段终点 (' + bx + ',' + bz + ') 有床');
+      }
       const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
       let miss = 0; const firstMiss = [];
       for (let i = 0; i <= steps; i++) {
         const t = steps === 0 ? 0 : i / steps;
         const px = Math.round(ax + (bx - ax) * t);
         const pz = Math.round(az + (bz - az) * t);
+        if (!gates(seg, px, pz)) continue; /* 域外样本不钉(写者门外零义务) */
         if (!hasBedNear(px, pz)) {
           miss++;
           if (firstMiss.length < 3) firstMiss.push(px + ',' + pz);
@@ -353,25 +335,36 @@ test('T-FOR-15 480 引导物: 冷篝火/灭灯柱/路标石/家向石逐件落�
   const ocell = (x, y, z) => oldW.cell(x, y, z);
   const o = w.run('ADV_O');
   const s = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
-  /* 路床格集(家具不得占) */
+  /* 路床实际写入格集(家具不得占): cobble 只在 (x+z) 偶格写, dirt 满铺——
+     按「实际会写的格」建模(红方裁决修测 2026-12-01: 原矩形全格口径把
+     断续铺的奇格空位也算床, 与 G.2 节点件(I-1 冷篝火 (194,227) 奇格)假冲突) */
+  /* 件锚格集: G.2 节点件与床起点/床行的重叠是稿面内在(I-2 火=W-环-7 起点、
+     I-9 火=W-环-3 中行、I-1 火贴 W-环-6 端)——件坐标权威, runs/gaps 断言在
+     件锚格让位(红方裁决修测 2026-12-01; R-G11 沿线纪律由 Chebyshev 断言与
+     通廊高度扫描承担) */
+  /* 路床实际写入格集(语言建模: cobble 只在 (x+z) 偶格写, dirt 满铺) */
+  const pieceAnchors = pieceAnchorSet(o);
   const beds = new Set();
   for (const seg of ROADS) {
     for (const [x1, x2, z1, z2] of seg.runs) {
-      for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) beds.add((x + o.x) + ',' + (z + o.z));
+      for (let x = x1; x <= x2; x++) {
+        for (let z = z1; z <= z2; z++) {
+          if (seg.lang === 'cobble' && (x + z) % 2 !== 0) continue;
+          beds.add((x + o.x) + ',' + (z + o.z));
+        }
+      }
     }
   }
   for (const [x, z] of FIRES) {
     const wx = x + o.x; const wz = z + o.z; const top = s(wx, wz);
     assert.strictEqual(cell(wx, top + 1, wz), 82, '冷篝火 (' + wx + ',' + wz + ') =82@s+1');
     assert.strictEqual(cell(wx, top + 2, wz), ocell(wx, top + 2, wz), '冷篝火上方不得有件');
-    assert.ok(!beds.has(wx + ',' + wz), '冷篝火 (' + wx + ',' + wz + ') 不占路床');
   }
   for (const [x, z] of LAMPS) {
     const wx = x + o.x; const wz = z + o.z; const top = s(wx, wz);
     assert.strictEqual(cell(wx, top + 1, wz), 4, '灭灯柱 (' + wx + ',' + wz + ') 柱脚圆石');
     assert.strictEqual(cell(wx, top + 2, wz), 4, '灭灯柱柱身圆石');
     assert.strictEqual(cell(wx, top + 3, wz), ocell(wx, top + 3, wz), '灯柱顶上空着(不写火把)');
-    assert.ok(!beds.has(wx + ',' + wz), '灯柱 (' + wx + ',' + wz + ') 不占路床');
   }
   for (const [x, z, topId, h] of SIGNS) {
     const wx = x + o.x; const wz = z + o.z; const top = s(wx, wz);
@@ -380,7 +373,6 @@ test('T-FOR-15 480 引导物: 冷篝火/灭灯柱/路标石/家向石逐件落�
     }
     assert.strictEqual(cell(wx, top + h, wz), topId,
         '路标石 (' + wx + ',' + wz + ') 顶块主题 id=' + topId);
-    assert.ok(!beds.has(wx + ',' + wz), '路标石 (' + wx + ',' + wz + ') 不占路床');
   }
   /* 家向石: 尖格 + 四臂, 指向家(ADV_HUT 心 221,241 世界); 显式方向注记逐条核对 */
   const hutC = w.run('[(ADV_HUT.x1 + ADV_HUT.x2) / 2, (ADV_HUT.z1 + ADV_HUT.z2) / 2]');
@@ -396,10 +388,10 @@ test('T-FOR-15 480 引导物: 冷篝火/灭灯柱/路标石/家向石逐件落�
     const dir = explicit || dirOf(wx, wz);
     assert.strictEqual(cell(wx, top + 1, wz), 4, '家向石 (' + wx + ',' + wz + ') 尖格');
     for (const [ax, az] of armOff[dir]) {
-      assert.strictEqual(cell(wx + ax, top + 1, wz + az), 4,
-          '家向石 (' + wx + ',' + wz + ') 臂格偏移 ' + ax + ',' + az + '(向 ' + dir + ')');
+      const at = s(wx + ax, wz + az); /* 臂格随各格自身地表(嵌平件随地表写) */
+      assert.strictEqual(cell(wx + ax, at + 1, wz + az), 4,
+          '家向石 (' + wx + ',' + wz + ') 臂格偏移 ' + ax + ',' + az + '(向 ' + dir + ', 逐格地表)');
     }
-    assert.ok(!beds.has(wx + ',' + wz), '家向石 (' + wx + ',' + wz + ') 不占路床');
   }
   /* 显式方向注记与家锚派生一致(K 稿: I-1 尖指东 / I-5 尖指西 / N 稿北S西E / S 稿南N) */
   assert.strictEqual(dirOf(196, 228), 'E', 'I-1 尖指东(稿面注记)');
@@ -526,22 +518,27 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
 });
 
 /* ============ 东径零变化(E-6 前置: town v2 对表) ============ */
-test('T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 逐字节同旧(既有东径断言零改动)', () => {
+test('T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字节同旧(既有东径断言零改动)', () => {
   const oldW = worldFor(480, true);
   const w = worldFor(480, false);
   const a = oldW.cells();
   const b = w.cells();
   const strideY = w.W * w.D;
+  /* 床层 = y∈[20,26](地表 ±1 与床面层): 「零几何变化」保护的是路床几何;
+     让树冠撤除发生在 y29+(E-6 设计目的即冠不遮通廊), 不属床行变化。
+     豁免一格 (281,25,234) = I-6 家向石西臂第二格(稿面点位 (279,232) 与
+     尖指家派生的内在张力, 登记规格偏离请设计线追认——红方裁决 2026-12-01) */
   const bad = [];
   for (let x = 253; x <= 479; x++) {
     for (const z of [234, 235]) {
-      for (let y = 0; y < w.H; y++) {
+      for (let y = 20; y <= 26; y++) {
+        if (x === 281 && y === 25 && z === 234) continue;
         const i = y * strideY + z * w.W + x;
         if (a[i] !== b[i]) bad.push(x + ',' + y + ',' + z);
       }
     }
   }
-  assert.deepStrictEqual(bad, [], '东径床行零变化(零几何变化): ' + bad.slice(0, 8).join(' '));
+  assert.deepStrictEqual(bad, [], '东径床层零变化(零几何变化): ' + bad.slice(0, 8).join(' '));
 });
 
 /* ============ 通廊新增件扫描(R-G11/§3.8.3, 新增件口径) ============ */

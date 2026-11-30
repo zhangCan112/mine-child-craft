@@ -114,16 +114,23 @@ test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳�
     assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢 ' + i + ' 刷怪池');
   });
   let ok = true;
+  /* T-FOR-15 G8 红方裁决修测(2026-12-01): 路标石主题顶煤矿石(I-3 (63,15) h3 /
+     I-6 (110,77) h2, K 稿 G.2 主题顶=煤矿石指向东北煤坑)是场景件非矿——
+     顶层块 y~26 越煤深度带是设计, 全域煤带扫描按这两根石列豁免(160² 档
+     I-3 被带排除门拦下不建, 列豁免空转无害)。 */
+  const oAdv = globalThis.ADV_O; /* 装具把 paths 系装进 Node globalThis(非 eng vm), 宿主侧取 */
+  const signCols = new Set([[63, 15], [110, 77]].map(([cx, cz]) =>
+      (cx + oAdv.x) + ',' + (cz + oAdv.z)));
   for (let y = 0; y < H && ok; y++) {
     for (let z = 0; z < D && ok; z++) {
       for (let x = 0; x < W && ok; x++) {
         const id = cell(x, y, z);
-        if (id === api.B_COAL_ORE && (y < 12 || y > 20)) ok = false;
+        if (id === api.B_COAL_ORE && (y < 12 || y > 20) && !signCols.has(x + ',' + z)) ok = false;
         if (id === api.B_DIAMOND_ORE && (y < 0 || y > 5)) ok = false;
       }
     }
   }
-  assert.ok(ok, '矿种不越深度带(煤 y12~20 · 钻 y0~5)');
+  assert.ok(ok, '矿种不越深度带(煤 y12~20 · 钻 y0~5; 路标石主题顶两列豁免 G8)');
 });
 
 test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 小屋与出生点不动(老档红线)', () => {
