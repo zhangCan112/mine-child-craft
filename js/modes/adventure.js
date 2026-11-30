@@ -25,7 +25,7 @@
    真空拾取、树苗 20s 长成(计时 Map 不落盘); 工作台/熔炉走近 4 格解锁,
    炉态随档持久化(挖炉/掀炉退料); TNT 延时爆炸不伤玩家; 牧场「收获」
    口径; 大宝箱全局单账户; 任务链 15 步+终章(事件挂点只向计数账本累计,
-   0.5s 节流查步不越级); 死亡零惩罚(背包保留+满血回出生点+TTS 安抚);
+   0.5s 节流查步不越级); 死亡救护代价(血 5+背包保留+回出生点+TTS 安抚, D 稿 S-1/S-9);
    昼夜: 唯一置位 dayCycleOn 的模式(时间推进在 main.js 主循环, 重进
    时间连续); 提醒: 低耐久语音预警+背包快满一次性 toast+TTS; 与竞技场/
    建造/坦克共享儿童时限(gated, 不新增账本); 存档四份——背包(ADR 0002,
@@ -128,6 +128,21 @@ const ADV = {ground: ADV_GROUND, spawn: ADV_SPAWN, hut: ADV_HUT, lake: ADV_LAKE,
 const advSessionResets = [];
 function advRunSessionResets() {
   for (const fn of advSessionResets) fn();
+}
+
+/* 死亡救护话术轮换计数(S-9): 会话内按序轮换(盖上组 ①②③① / 揭幕组
+    ①②①②), init/cleanup 随注册表归零——新会话从 ① 重来。两组共享
+    一个计数器, 各按表长取模(表长有专测钉: 3/2) */
+let advRescueSayN = 0;
+advSessionResets.push(() => {
+  advRescueSayN = 0;
+});
+function advRescueSayNext() {/* 取本轮死亡的两拍话术: 盖上句(T0 拍)与揭幕句
+    (到家帧)同序号取模, 取完计数 +1; 返回 {arrive, home} 两条 */
+  const say = {arrive: ADV_RESCUE_SAY.arrive[advRescueSayN % 3],
+    home: ADV_RESCUE_SAY.home[advRescueSayN % 2]};
+  advRescueSayN += 1;
+  return say;
 }
 
 /* ---------- 世界/任务两份存档(D12): mkSaveSlot 语义, SyncDB 槽创建即注册回填 ----------
@@ -685,6 +700,13 @@ function advHungerAccrue(acts) {/* 耗竭事件族挂点薄封装(米表族不�
 }
 function advHungerReset() {/* 死亡/重生口径 20/5/0(D15): 三值与节拍累加器就地清零 */
   HungerCore.reset(advHungerBeat);
+  advHungerPush();
+}
+function advHungerRescue() {/* 死亡救护口径(D 稿表 SETTLE, T-FOR-08 S-2): 先拉
+    账本→rescue(饥饿减半/饱和耗竭清零)→推回镜像——三步与 advHungerReset
+    同款, 只换核心入口; inPlace 体验馆路径仍走 reset 20/5/0 */
+  advHungerPull();
+  HungerCore.rescue(advHungerBeat);
   advHungerPush();
 }
 function advHungerTick(dt) {/* update 喂点(暂停不喂即冻结, spec §9-5): 米表读即清→
@@ -1331,7 +1353,11 @@ function advHitPlayer(dmg, kdx, kdz, kpow, line) {/* 玩家受击唯一入口(�
   advHungerAccrue({hurts: 1}); /* T-H03 采样(spec §4.2/D7): 受击 +hurtExh——战斗漏斗
       过甲口径, 环境伤漏斗(advEnvHurt)不经此=零耗竭; 先于死亡结算(致死拍入账随重置冲销) */
   const f = advArmorFold(dmg, kpow);
-  const r = Mobs.hit(advGetPEnt(), f.dmg, kdx, kdz, f.kpow);
+  const r = Mobs.hit(advGetPEnt(), f.dmg, kdx, kdz, f.kpow); /* 玩家受击结算(漏斗内恰一次) */
+  const pe = advGetPEnt(); /* 回执对齐实体(防御性同值写回: 现产线 MobCore.hitState
+      就地写实体后返回值快照, 此处恒自赋值零行为变化; 防 hitState 未来改返回
+      净快照时假死残留泄漏——实体 dead 卡死会让怪物 AI 永不索敌) */
+  pe.hp = r.hp; pe.dead = !!r.dead;
   advWearArmorOnHit(); /* hit → wear(设计稿 §6 序): 致命一击也照磨(破碎=消失) */
   if (r.freshDead) advPlayerDied();
   else advHurt.hit({hp: r.hp, line});
@@ -1980,10 +2006,11 @@ function advTeleport(x, y, z, o) {
   advLandImmuneNext = true;
 }
 
-/* 死亡结算(T14 致命一击/坠出世界共用): 政策纯函数 advDeathPlan(core);
-   只动玩家状态与位置, 背包一个不动。死亡去向经政策缝 advProfile.death(U2):
-   缺省 'home'=切图回出生点(现行); 'inPlace'=原地满血复活(U4 体验馆 D5
-   拍板①: 清夜怪保调试现场, 不切图/不落盘, showroom 薄死亡同款) */
+/* 死亡结算(T14 致命一击/坠出世界共用): 政策纯函数 advDeathPlan/advDeathSpawn(core);
+   只动玩家状态与位置, 背包一个不动; 血 5 救护代价+饥饿减半(表 SETTLE, D 稿 v1.0.2)。
+   死亡去向经政策缝 advProfile.death(U2): 缺省 'home'=救护回家(切图回出生点,
+   落点按近家安全圈选, S-10); 'inPlace'=原地满血复活(U4 体验馆 D5 拍板①:
+   清夜怪保调试现场, 不切图/不落盘, showroom 薄死亡同款) */
 function advPlayerDied() {
   advEatCancel(); /* 进食取消源含死亡(T-H04, spec §3.6): 两重生路径同口, 零消耗零事件 */
   advGlideDeathReset(); /* 滑翔装配(T-G04): 滑翔态观感清场+镜像吸收 stale
@@ -1998,6 +2025,9 @@ function advPlayerDied() {
     advToast('💀 不怕不怕，满血原地重来！');
     return;
   }
+  const say = advRescueSayNext(); /* S-9 轮换取句: 本轮死亡两拍话术(盖上+揭幕,
+      会话内按序轮换, advSessionResets 归零) */
+  advSpeak(say.arrive); /* T0 拍: 盖上安抚句在先(黑屏期); 到家句在揭幕帧(函数尾) */
   if (advDim !== 'overworld') {/* D11/D14: 下界/副本死亡同一条——顺带切回主世界(小屋语义,
       不用 advPortalExit); advExitSpot 作废——人已死, 回程记录无意义。判据单点
       「维度不进档」(dimension-registry §2) */
@@ -2009,15 +2039,29 @@ function advPlayerDied() {
     advSetMap('home', ADV.spawn);
   }
   const e = advGetPEnt();
-  const plan = advDeathPlan(e, ADV.spawn);
+  /* 死亡落点(S-10/J-4): 账本落点(床边)在近家安全圈内才采用, 圈外回落小屋门口;
+     半径读 difficulty-core 全局名 ADV_HOME_SAFE_R(单一权威, 每次调用期解析——
+     同源判据随常量拨动, 不缓存不抄字面量) */
+  let spot = advDeathSpawn(ADV.spawn, ADV_HUT_C.x, ADV_HUT_C.z, ADV_HOME_SAFE_R);
+  /* T-10 可站立性复核(只查账本床边被选用的情形, ADV_SPAWN 门口天然可信):
+     站位两格净空+脚下实心支承(advBedSpot 同款判据, 方块读在切图同步建场后的
+     结算帧有效); 被围则同样回落小屋门口——救人不能落进围死的坑 */
+  if (spot !== ADV_SPAWN) {
+    const bx = Math.floor(spot.x);
+    const bz = Math.floor(spot.z);
+    const sup = BLOCKS[getBlock(bx, spot.y - 1, bz)];
+    if (getBlock(bx, spot.y, bz) !== 0 || getBlock(bx, spot.y + 1, bz) !== 0 ||
+        !sup || sup.solid === false || sup.thin != null) spot = ADV_SPAWN;
+  }
+  const plan = advDeathPlan(e, spot); /* 血 5(ADV_DEATH_HP); 落点含所选账本 yaw */
   CombatKit.resetFighter(e); /* 复活五字段不变量(阵亡去向政策在此) */
   e.hp = plan.hp; ADV.player.hp = plan.hp;
-  advHungerReset(); /* T-H03: 死亡重置三值 20/5/0(D15, home 路径); 死亡即时 flush 顺带覆盖三值 */
+  advHungerRescue(); /* T-H03: 死亡救护三值(表 SETTLE: 饥饿减半/饱和耗竭清零, home 路径);
+     死亡即时 flush 顺带覆盖三值(inPlace 体验馆路径仍走 advHungerReset 20/5/0) */
   advTeleport(plan.x, plan.y, plan.z, {yaw: plan.yaw});
   advStore.flush(); /* 重生态即时落盘: 防 5s 节流窗口内关页面 → 重进在死亡点残血(与死亡语义矛盾);
-     炉态不动也不退(F1 拍板①: 炉内物品随档保留, 死亡零惩罚不碰炉子) */
-  advSpeak('不怕不怕，回到小屋休息好啦，背包里的宝贝都在！');
-  advToast('💀 回到出生小屋，满血再来！');
+     炉态不动也不退(F1 拍板①: 炉内物品随档保留, 死亡不碰炉子) */
+  advSpeak(say.home); /* 揭幕句(表 SAY-R 第二组轮换): 到家+表扬+引导; 死亡路径零 toast(R-17) */
 }
 
 /* ---------- 回小屋(受困逃生口, 2026-10-23 玩法实测补): 自挖竖井/TNT 弹坑

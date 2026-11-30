@@ -524,6 +524,11 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
      ADV_DIMS/advDimRow(index.html 加载序同构) */
   Object.assign(globalThis, require('../js/paired-block-core.js')); /* 配对方块行注册表
      (2026-11-04 候选①, dims-core 之后同 index.html; TNT 链经全局名消费) */
+  Object.assign(globalThis, require('../js/adventure-difficulty-core.js')); /* 难度核心
+     (T-FOR-08 红方装具扩装, 报备): 位序只需先于壳装载(当前零功能影响:
+     adventure-core 不消费难度全局, 半径传参设计); index.html 参考序
+     spawn-core → difficulty-core → adventure-core。壳层死亡落点判据经全局名
+     消费 ADV_HOME_SAFE_R */
   const CraftCoreC = require('../js/craft-core.js');
   Object.assign(globalThis, {SMELT_T: CraftCoreC.SMELT_T, smeltStep: CraftCoreC.smeltStep,
     furnaceRefund: CraftCoreC.furnaceRefund});
@@ -716,7 +721,7 @@ test('C4 payload: 下界期间 flush 的档 pos=null + netherEdits 随档 + 旧�
   assert.strictEqual(apiC.getBlock(70, 25, 80), 3, '上界 edits 重放照旧');
 });
 
-test('C5 下界死亡: 切回上界 + 小屋出生 + 满血 + 回程记录作废(D11)', () => {
+test('C5 下界死亡: 切回上界 + 小屋出生 + 血 5 + 回程记录作废(D11 + D 稿 S-1)', () => {
   freshC();
   AN.advSetDim('nether');
   AN.advGetPEnt().hp = 1;
@@ -726,7 +731,7 @@ test('C5 下界死亡: 切回上界 + 小屋出生 + 满血 + 回程记录作废
   const sp = lastSpawnC();
   const home = AN.ADV.spawn;
   assert.ok(sp && sp[1] === home.x && sp[3] === home.z, '出生=小屋门口(死亡计划, 不用门的出口)');
-  assert.strictEqual(AN.ADV.player.hp, AN.ADV.player.maxHp, '满血复活(零惩罚哲学)');
+  assert.strictEqual(AN.ADV.player.hp, 5, '血 5 复活(死亡代价, D 稿 S-1)');
 });
 
 test('C6 门放置: 空地成功(结构逐格记账+扣物品+光束) · 盒内有石话术不扣 · 玩家站盒内话术不扣', () => {
@@ -1100,7 +1105,7 @@ test('T6-7 nether 期间保持最后主世界图: 档 map 键不变, 回界回�
       'pos=null → 该图回程门出生(ADV_MAPS 行 gates 落点口径)');
 });
 
-test('T6-8 远征图死亡/回家: 切回 home + 小屋出生 + 满血(§2.2 死了回家)', () => {
+test('T6-8 远征图死亡/回家: 切回 home + 小屋出生 + 血 5(§2.2 死了回家 + D 稿 S-1)', () => {
   freshC();
   AN.advSetMap('desert');
   AN.advGetPEnt().hp = 1;
@@ -1109,7 +1114,7 @@ test('T6-8 远征图死亡/回家: 切回 home + 小屋出生 + 满血(§2.2 死
   const sp = lastSpawnC();
   const home = AN.ADV.spawn;
   assert.ok(sp && sp[1] === home.x && sp[3] === home.z, '出生=小屋门口(死亡计划)');
-  assert.strictEqual(AN.ADV.player.hp, AN.ADV.player.maxHp, '满血复活');
+  assert.strictEqual(AN.ADV.player.hp, 5, '血 5 复活(死亡代价, D 稿 S-1)');
   /* 回家键同语义(冷却账本复位: 假时钟恒 0, 同文件早前 C11 用过一次会把本次拒掉) */
   AN.advSetMap('swamp');
   AN.ADV.homeCd = -1e9;

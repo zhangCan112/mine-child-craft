@@ -2793,10 +2793,30 @@ function advEdgeNightPoolAt(x, z) {/* 落点 → 主题夜怪池(壳层铺法的
   return theme ? ADV_EDGE_NIGHT_POOL[theme] : null;
 }
 
-/* ---------- 死亡政策(纯函数段): 满血 + 回出生点 + 背包保留(零惩罚哲学) ---------- */
+/* ---------- 死亡政策(纯函数段): 血 5 + 回出生点 + 背包保留(救护代价口径,
+    D 稿 death-rescue-transition-visual-spec v1.0.2 表 SETTLE/S-1: 死亡不是
+    满血重来, 血保留 5 点(PO 2026-11-29 原话)——被照顾, 不是失败) ---------- */
+const ADV_DEATH_HP = 5; /* 死亡复活血量(绝对值非 5 颗心, 表 SETTLE; 读档兜底不回填) */
 function advDeathPlan(player, spawn) {
-  return {hp: player.maxHp, x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, keepInv: true};
+  return {hp: ADV_DEATH_HP, x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, keepInv: true};
 }
+
+function advDeathSpawn(spawn, cx, cz, r) {/* 死亡落点选择(S-10/J-4): 账本落点(床边)
+    在近家安全圈内(闭圆: 水平距离 ≤ r, y 不参与判距)则原样采用(x/y/z/yaw
+    一个不动), 圈外回落小屋门口 ADV_SPAWN。半径 r 由调用方传参——单一权威
+    ADV_HOME_SAFE_R 在 difficulty-core, 本核心不读难度全局(锚点调用期解析
+    哲学同辙) */
+  return Math.hypot(spawn.x - cx, spawn.z - cz) <= r ? spawn : ADV_SPAWN;
+}
+
+/* 死亡救护话术表(S-9, 表 SAY-R 逐字照抄): 盖上组 3 句(安抚轮换) +
+    揭幕组 2 句(到家+表扬+引导轮换); 轮换取句在壳层(会话计数器),
+    本核心只存纯数据。零禁词零 emoji——被照顾, 不是失败 */
+const ADV_RESCUE_SAY = {
+  arrive: ['不怕不怕，救护小狗来接你回家啦。', '别担心，小狗医生抬你回家休息。',
+    '没事的，救护队来啦，我们回家。'],
+  home: ['到家啦！你一直在努力，先吃点东西吧。', '到家啦，背包里的宝贝都在。吃点东西，再去冒险！'],
+};
 
 /* ---------- 回小屋逃生口(2026-10-23 玩法实测补): 冷却判据纯函数 ----------
     自挖竖井/TNT 弹坑可能困住玩家(跳跃 1.42 格 < 2 格直壁), 与死亡同一传送
@@ -4627,6 +4647,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advBuildPlaza, advBuildFarm, advBuildPen, advBuildPath, advScatterFlowers,
     advBuildPond, advBuildTower, advBuildStones, advBuildPineGrove, advBuildMeadow,
     advPlantTrees, advTreeSpots, advScatterTufts, advBuildWorld, advDeathPlan,
+    ADV_DEATH_HP, advDeathSpawn, ADV_RESCUE_SAY, /* 死亡救护口径(T-FOR-08)三件 */
     ADV_PUMPKIN_SPOTS_XZ, advPumpkinSpots, advPumpkinSpotOpen, advPlantPumpkins, advCarveOk,
     ADV_GOLEM_MAX, advGolemSiteOk,
     ADV_GOLEM_R_SIGHT, ADV_GOLEM_R_LOSE, ADV_GOLEM_R_PATROL, ADV_GOLEM_HEAL, ADV_GOLEM_BIRTH_T,

@@ -1503,11 +1503,63 @@ test('T7 转正 P5①: 腹地快速旁路 — 四缘均 >68 返共享常量(原�
 
 /* ============ 政策纯函数段(逐条钉口径) ============ */
 
-test('核心政策: 死亡计划 — 满血+回出生点+背包保留(零惩罚)', () => {
+test('核心政策: 死亡计划 — 血 5+回出生点+背包保留(救护代价口径, D 稿 S-1/T-FOR-08)', () => {
   const plan = Core.advDeathPlan({hp: 2, maxHp: 30}, Core.ADV_SPAWN);
   assert.deepStrictEqual(plan,
-      {hp: 30, x: Core.ADV_SPAWN.x, y: Core.ADV_SPAWN.y, z: Core.ADV_SPAWN.z, yaw: Core.ADV_SPAWN.yaw,
+      {hp: 5, x: Core.ADV_SPAWN.x, y: Core.ADV_SPAWN.y, z: Core.ADV_SPAWN.z, yaw: Core.ADV_SPAWN.yaw,
         keepInv: true});
+});
+
+/* ============ 死亡代价机制(T-FOR-08): S-1 常量 / S-10 落点选择 / S-9 话术表 ============
+   规格权威 docs/design/death-rescue-transition-visual-spec.md v1.0.2(P0 机制票):
+   表 SETTLE 血 5(绝对值, 不是 5 颗心); 表 SAY-R 逐字照抄(代码常量行为面);
+   J-4 落点改判: 床边只在近家安全圈内才用, 圈外回落小屋门口 ADV_SPAWN。
+   半径由壳层传参(单一权威 ADV_HOME_SAFE_R 在 difficulty-core, 本核心不读它)。 */
+
+test('死亡计划常量: ADV_DEATH_HP = 5 在册(S-1, PO 原话「血保留 5 点」; SLOT-R 不回填)', () => {
+  assert.strictEqual(Core.ADV_DEATH_HP, 5, 'ADV_DEATH_HP 常量在册且为 5');
+});
+
+test('落点选择(S-10/J-4): advDeathSpawn — 账本在近家安全圈内(闭圆)返回账本本身, 圈外回落 ADV_SPAWN', () => {
+  assert.strictEqual(typeof Core.advDeathSpawn, 'function', 'advDeathSpawn 在册(S-10 新政策纯函数)');
+  const c = Core.ADV_HUT_C;
+  const ledger = {x: c.x + 9, y: 25, z: c.z + 12, yaw: 2.5}; /* 水平距 hypot(9,12)=15 < 24 */
+  assert.deepStrictEqual(Core.advDeathSpawn(ledger, c.x, c.z, 24), ledger,
+      '圈内: 原样返回账本落点(x/y/z/yaw 一个不动)');
+  const far = {x: c.x + 9, y: 25, z: c.z + 112, yaw: 1}; /* 水平距 112 > 24 */
+  assert.deepStrictEqual(Core.advDeathSpawn(far, c.x, c.z, 24), Core.ADV_SPAWN,
+      '圈外: 回落小屋门口出生点 ADV_SPAWN(门口两步, 面朝旷野)');
+  const edge = {x: c.x + 24, y: 25, z: c.z, yaw: 0}; /* 恰在圆上 d=r */
+  assert.deepStrictEqual(Core.advDeathSpawn(edge, c.x, c.z, 24), edge,
+      '闭圆口径: 恰 d=r 算圈内(J-4「水平距离 ≤ r」)');
+  const justOut = {x: c.x + 24.5, y: 25, z: c.z, yaw: 0};
+  assert.deepStrictEqual(Core.advDeathSpawn(justOut, c.x, c.z, 24), Core.ADV_SPAWN,
+      '圈外 0.5 格即回落(边界归圈内侧)');
+  const high = {x: c.x + 9, y: 90, z: c.z + 12, yaw: 0}; /* y 抬高不改水平距 */
+  assert.deepStrictEqual(Core.advDeathSpawn(high, c.x, c.z, 24), high,
+      '水平距离口径: y 不参与判距(§2.2 位置行「水平距离」)');
+});
+
+test('话术表(S-9): ADV_RESCUE_SAY 结构与表 SAY-R 逐字一致(盖上 3 句 + 揭幕 2 句, 照抄不另造)', () => {
+  const say = Core.ADV_RESCUE_SAY;
+  assert.ok(say && Array.isArray(say.arrive) && Array.isArray(say.home), '结构 {arrive:[], home:[]}(S-9)');
+  assert.strictEqual(say.arrive.length, 3, '盖上组 3 句(表 SAY-R 轮换)');
+  assert.strictEqual(say.home.length, 2, '揭幕组 2 句(表 SAY-R 轮换)');
+  assert.ok(say.arrive.includes('不怕不怕，救护小狗来接你回家啦。'), '盖上① 逐字');
+  assert.ok(say.arrive.includes('别担心，小狗医生抬你回家休息。'), '盖上② 逐字');
+  assert.ok(say.arrive.includes('没事的，救护队来啦，我们回家。'), '盖上③ 逐字');
+  assert.ok(say.home.includes('到家啦！你一直在努力，先吃点东西吧。'), '揭幕① 逐字');
+  assert.ok(say.home.includes('到家啦，背包里的宝贝都在。吃点东西，再去冒险！'), '揭幕② 逐字');
+});
+
+test('话术表(S-9/Q1/C11): 零禁词(死/失败/笨)零 emoji——被照顾, 不是失败', () => {
+  const say = Core.ADV_RESCUE_SAY;
+  assert.ok(say && Array.isArray(say.arrive) && Array.isArray(say.home),
+      'ADV_RESCUE_SAY 在册(在册守卫先行, 红因纪律 conventions §7.4)');
+  const all = say.arrive.concat(say.home).join('|');
+  for (const bad of ['死', '失败', '笨', '💀']) {
+    assert.ok(!all.includes(bad), '话术零「' + bad + '」(Q1/§3.5 不说的话)');
+  }
 });
 
 test('核心政策: 巢穴节拍/刷怪数/挥击伤害/怪物伤害封顶/掉落清单/播报文案', () => {
