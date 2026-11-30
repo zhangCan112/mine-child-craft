@@ -110,7 +110,8 @@
       advGroveDistToPolyline/advGroveDistToCols(逐锚判据)+advBuildGroves/
       advBuildGrove/advGroveGiant(簇建场, 门=advOnlyProdTier 只在 480;
       advBuildPineGrove 同法确定性掷点; 巨树 2x2 干三层冠+1 格级螺旋台阶,
-      锚核算见簇建场段注)+advTreeBlocked 接簇域与 K-20 锚(生产档门)+
+      锚核算见簇建场段注)+advTreeBlocked 接簇域(生产档门; K-20 域不接
+      keep-out——既有近圈树原样保留, 防扩票守门移 advBuildGrove 候选过滤)+
       ADV_NEWLAND.tree.far 0.0008→0.0004(主稿 #16/E-3, 旧规格表 DENS-F
       已加后继指针)+
       ADV_PATH_EAST/东向主路链接段(W1c-04: 东段行提成具名常量免下标引用,
@@ -279,7 +280,8 @@ function advNewlandBand(x, z) {/* 新区分带(纯函数, W1c-03 蓝本 §4.6): 
    世界 480 = 内容 + ADV_O)——**不经 advShiftAll 平移**(消费点加 ADV_O 判,
    与既有世界坐标表不同缝, 见 advBuildGrove/advTreeBlocked)。
    9 簇清单按票面验收项「K 稿 K-20 巨橡是 P1 不进本票」收窄 8 簇(K-20 排除锚
-   在 advTreeBlocked 的 K20 keep-out 防扩票); 簇建场 advBuildGrove(门=
+   防扩票守门在簇建场候选过滤——advBuildGrove okCell 显式排除该盘域,
+   清单本就无 K-20 行, 双保险); 簇建场 advBuildGrove(门=
    advOnlyProdTier: 簇只在 480 生产档生成, 160/240/320 零簇)。
    quota 键: birch=SceneKit.tree ids 桦(98/99) / pine=SceneKit.pine /
    oak=SceneKit.tree 橡 / giantBirch=巨桦(巨橡几何换 98/99 皮) /
@@ -319,8 +321,10 @@ const ADV_GROVE_KEEPOUT = {
   s12SouthZ: 336, s06BedZ: 253, s07CourtX: 352, southBarrierZ: 430,
 };
 /* K-20 排除锚(P1 巨橡归 T-FOR-24, 本票不建不扩): 内容 (24,138) = 世界 480
-   (184,298)——零树干锁面(防扩票), advTreeBlocked 按生产档接 keep-out
-   (切比雪夫 <=12 格内不落树干, 红测 25x25 方域零 5/98 同口径)。 */
+   (184,298)——防扩票守门: 簇建场候选过滤显式排除该盘域(advBuildGrove
+   okCell, 切比雪夫 <=12 格; 清单无 K-20 行, 双保险)。〔T-FOR-16 返工〕
+   advTreeBlocked 不接此 keep-out——K-20 域既有近圈散布树原样保留(核区与
+   近圈不动是规格红线; 红测 K-20 锚域干锚新旧全等判据)。 */
 const ADV_K20_DEFERRED = {cx: 24, cz: 138, r: 12};
 
 function advGroveDistToPolyline(pts, x, z) {/* 点到折线欧氏距离(逐段投影截断,
@@ -1103,15 +1107,15 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
      橡树让位簇盘(门 = 生产默认档: 簇只在 480 生成, 非生产档判据缺席即恒假,
      240/320 行为零变化)。簇自管: 簇建场 advBuildGrove 不吃本判据(候选域
      自筛 keep-out), 只挡外部散布(advPlantNewlandTrees 等)。
-     同缝接 K-20 排除锚 keep-out(P1 巨橡归 T-FOR-24, 本票不建不扩: 锚域
-     切比雪夫 <=12 格零树干, 红测 25x25 方域零 5/98 同口径)——散布树给
-     未来巨橡让位, 生产档门同簇。 */
+     〔T-FOR-16 返工〕K-20 keep-out 撤除: K-20 域(P1 巨橡归 T-FOR-24, 本票
+     不建不扩)既有近圈散布树必须原样保留——核区与近圈不动是规格红线, 域内
+     树格被域拒会让旧世界已立之树在新世界消失(480 差分落近圈即红)。防扩票
+     守门改挂簇建场候选过滤(advBuildGrove okCell 显式排除盘域), 本判据
+     不再消费 K-20: 该域散布/核区树行为与旧世界全等。 */
   if (typeof advOnlyProdTier === 'function' && advOnlyProdTier()) {
     for (const g of ADV_GROVES) {
       if (Math.hypot(x - (g.cx + ADV_O.x), z - (g.cz + ADV_O.z)) <= g.r) return true;
     }
-    if (Math.max(Math.abs(x - (ADV_K20_DEFERRED.cx + ADV_O.x)),
-        Math.abs(z - (ADV_K20_DEFERRED.cz + ADV_O.z))) <= ADV_K20_DEFERRED.r) return true;
   }
   return false;
 }
@@ -1488,10 +1492,12 @@ function advBuildPineGrove() {/* 松林: 圈内候选确定性掷点取前 N(空
    草节 1(顶段锚 below 须草皮) + 顶格 1(is2x2 顶检) · col3/col4 基部短柱 1
    (is2x2 底检)——巨树贡献 5 锚(col2 基段/顶格与双短柱计入该树种的干锚数,
    故实种普通树 = quota - 4, 红测锚数断言按「锚」计自洽)。
-   巨橡/巨桦冠 = 三层: 低层 T-1 / 中层 T / 顶层 crownTop=T+2(2x2 平台可站,
-   东向 3 格外沿)——层间留 crownTop-4/-1 两空层(红测冠窗恰 3 层判据);
-   台阶 = 绕干叶阶 1 格级(主稿 §3.7.2), 自干基+1 每层一枚至 T-3, 循环
-   东环三格位, 顶阶与冠层首阶水平相邻(链不断); 巨松 = 三层锥冠无台阶
+   巨橡/巨桦冠 = 三层冠叶: 低层 T-1 / 中层 T / 顶层 crownTop=T+2(2x2 平台
+   可站, 东向 3 格外沿)——T+1 一层留空; T-2 层(= crownTop-4)按红方修测
+   「台阶铺满干段」裁定布台阶叶(几何上该层落在红测冠窗扫描界内);
+   台阶 = 绕干叶阶 1 格级(主稿 §3.7.2), 自干基+1 每层一枚至 T-2 含(红方
+   修测「台阶铺满干段」裁定; 二格循环东环), 顶阶与冠层首阶水平相邻(链
+   不断); 巨松 = 三层锥冠无台阶
    (N 稿 F.1: 巨松替巨橡, 顶帽在 crownTop)。
    叶落空气格才写(sweep 面: 桦叶 need 98 距 4 / 橡叶 need 5 距 4 自洽,
    台阶与冠层格对同层干柱 taxicab <=4); 全件确定性(advContentRand +
@@ -1506,15 +1512,19 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
   setBlockRaw(x + 1, top, z, logId); /* col2 顶格(is2x2 顶检格) */
   setBlockRaw(x, y, z + 1, logId); /* col3 短柱(is2x2 底检格) */
   setBlockRaw(x + 1, y, z + 1, logId); /* col4 短柱(is2x2 底检格) */
-  /* 螺旋台阶(橡/桦): 干基+1 每层一枚至 T-3, 循环东环 [(2,2),(2,1),(1,2)]
-     (相对干锚格; 该三层段干柱 = col1 (0,0) + col2 (1,0), 台阶格对同层干柱
-     taxicab <=4: 3/2/2; 末阶恰落 (1,2), 与冠层低层首阶同格衔接; 三格位全在
-     红测 cd 值域 [1,3] 内——(2,3) 是 cd 3.5 的界外格不可作步格) */
+  /* 螺旋台阶(橡/桦): 干基+1 起干段每层一枚至 T-2 含(红方修测 2026-12-01
+     「台阶铺满干段」裁定: 链窗 干底+1..冠顶 共干高+1 层; 二格循环东环
+     [(2,1),(1,2)], 相对干锚格——步格层干柱 = col1 (0,0) + col2 (1,0,
+     col2 基段至 T-2), 台阶格对 col2 taxicab = 2; 相邻层步格切比雪夫 = 1
+     (二格位互为 (1,1) 邻); 末阶 (2,1) 与冠层低层首阶 (1,2) 切比雪夫 1
+     衔接; 格位均在红测 cd 值域 [1,3] 内——(2,3) 是 cd 3.5 的界外格不可
+     作步格)。注意几何事实: T-2 = crownTop-4, 是红测冠窗(crownTop-4..
+     crownTop 恰 3 层有叶)的底层——布步后冠窗有叶层数按窗内实况计。 */
   if (!pine) {
-    const cycle = [[2, 2], [2, 1], [1, 2]];
+    const cycle = [[2, 1], [1, 2]];
     let ci = 0;
-    for (let ly = y + 1; ly <= top - 3; ly++) {
-      const dx = cycle[ci % 3][0]; const dz = cycle[ci % 3][1]; ci++;
+    for (let ly = y + 1; ly <= top - 2; ly++) {
+      const dx = cycle[ci % 2][0]; const dz = cycle[ci % 2][1]; ci++;
       if (getBlock(x + dx, ly, z + dz) === 0) setBlockRaw(x + dx, ly, z + dz, leafId);
     }
   }
@@ -1568,6 +1578,11 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
   const okCell = (x, z) => {
     if (x < 2 || x >= WORLD_W - 2 || z < 2 || z >= WORLD_D - 2) return false;
     if (Math.hypot(x - gx, z - gz) > g.r - 1) return false; /* 冠 rad3 恰收在申报足迹 r+2 包络内 */
+    /* 〔T-FOR-16 返工〕K-20 盘域显式排除(防扩票守门, 生产档同簇门): K-20
+       (P1 巨橡归 T-FOR-24)不在 ADV_GROVES 清单, 此为双保险第二道; 该域
+       既有近圈散布树不动(核区与近圈不动红线, advTreeBlocked 不接 K-20)。 */
+    if (Math.max(Math.abs(x - (ADV_K20_DEFERRED.cx + ADV_O.x)),
+        Math.abs(z - (ADV_K20_DEFERRED.cz + ADV_O.z))) <= ADV_K20_DEFERRED.r) return false;
     const top = ADV_GROUND + advHeightAt(x, z);
     if (getBlock(x, top, z) !== 1) return false; /* 树只长草上(S 稿 G.2) */
     if (getBlock(x, top + 1, z) !== 0) return false; /* 顶上无物 */

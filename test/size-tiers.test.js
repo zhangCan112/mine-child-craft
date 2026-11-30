@@ -21,6 +21,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 规格单源(落点三石/让树位; 红方修测 2026-12-01) */
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 规格单源(簇盘域统计豁免与西门账沿革, 返工适配 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
 
@@ -714,12 +715,18 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在�
     const log = JSON.parse(w.run('JSON.stringify(globalThis.__treeLog)'));
     const coreX1 = 32 + o.x; const coreX2 = 128 + o.x; const coreZ1 = 24 + o.z; const coreZ2 = 128 + o.z;
     const inBand = (x, z) => (z <= rects.n.z2 || z >= rects.s.z1 || x <= rects.we.x2 || x >= rects.e.x1);
+    /* T-FOR-16 返工适配(2026-12-01): 簇盘域格统计豁免——本钉量的是散布密度,
+       簇树是显式建场件(簇只在 480 生产档生成, 320 侧豁免为几何占位一致性,
+       实证两档比值均在窗内); 判据引 t16 单源 GROVES, 世界坐标 = 内容 + o */
+    const inGrove16 = (x, z) => t16.GROVES.some((gr) =>
+      Math.hypot(x - (gr.cx + o.x), z - (gr.cz + o.z)) <= gr.r);
     const W = w.run('WORLD_W'); const D = w.run('WORLD_D');
     let nearArea = 0;
     for (let x = 40; x < W - 40; x++) {
       for (let z = 40; z < D - 40; z++) {
         if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) continue;
         if (inBand(x, z)) continue;
+        if (inGrove16(x, z)) continue;
         const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
             Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
         if (d <= nearW) nearArea++;
@@ -734,7 +741,7 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在�
       if (inBand(x, z)) continue;
       const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
           Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
-      if (d <= nearW) nearN++;
+      if (d <= nearW && !inGrove16(x, z)) nearN++;
     }
     /* G13 红方裁决修测(2026-12-01): E-6 让树是设计强制(轴线通廊零树干/
        中央行零树叶, K 稿 G.5 十三 + E-6 增补四, t15 单源), 不代表近圈密度
@@ -748,7 +755,7 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在�
       if (inBand(x, z)) continue;
       const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
           Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
-      if (d <= nearW) nearN++;
+      if (d <= nearW && !inGrove16(x, z)) nearN++;
     }
     const coreD = coreN / ((coreX2 - coreX1) * (coreZ2 - coreZ1));
     return {coreN: coreN, nearN: nearN, nearArea: nearArea, ratio: coreD ? nearN / nearArea / coreD : 0};
@@ -1821,13 +1828,20 @@ test('W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真
   /* 基线留痕(红方重取 2026-11-28, W4-03 屏障完整形态): 320² 基线自 W4-03 起含
      垭口沿边升坡——走廊边外第 1 格(dz=+3, pos 27)的 x34 列顶由 25(埋级)降至 24,
      该位 99 → 23, 恰一位变化; 480² 逐位不变。旧值(路堑直切)该位为 99。
-     判法一字未动; 变化原因 = 设计上要改地形(U3+U4 合稿 §2.5 R2), 非事故。 */
+     判法一字未动; 变化原因 = 设计上要改地形(U3+U4 合稿 §2.5 R2), 非事故。
+     〔T-FOR-16 面演化回填(返工适配 2026-12-01)〕480² dz=+2/+3 两位 99→24:
+     x34 列(34,234)/(34,235) 列顶原 30 = 远圈带散布树冠叶(y29..30, 根干柱
+     (36,235) advNewlandBand==='far' 实证), 经 ADV_NEWLAND.tree.far
+     0.0008→0.0004 密度槽整棵回撤——粗 top() 不分树柱/地形, 撤树后列顶落地
+     表 24 读作「平」; 世界字节差分仅 7>0 叶格, 地形零变化(本测「修补不得
+     改变地形统计」本义未破, 属密度槽合法效应面溢入, fbadc47 同款回填)。
+     320² 逐位不变。 */
   const base = {
     320: [22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
       22, 22, 23, 23, 23, 23, 23, 23, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
       99, 99, 99, 99, 99, 99, 99, 99, 99],
     480: [22, 22, 22, 22, 22, 22, 22, 22, 23, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 23,
-      23, 23, 23, 23, 23, 24, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+      23, 23, 23, 23, 23, 24, 24, 24, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
       99, 99, 99, 99, 99, 99, 99, 99, 99],
   };
   for (const size of [320, 480]) {
@@ -1867,10 +1881,15 @@ test('W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗
      (低2/埋分布较旧单列口径微移, 票面背景账句已按需求线订正)。
      **基线重取(红方, 2026-11-28, W4-03 屏障完整形态)**: 垭口沿边升坡让开路堑壁,
      dz=+3 位 x34 列顶 25 → 24, 320² {平0, 低1 6, 低2 22, 埋 21} = 6/49; 480² 不变。
-     票面 T-W1c 补卡验收条五的对表值「320² 西 5/49」此后读作 6/49(Q14 指针)。 */
+     票面 T-W1c 补卡验收条五的对表值「320² 西 5/49」此后读作 6/49(Q14 指针)。
+      〔T-FOR-16 面演化回填(返工适配 2026-12-01)〕480² {平3, 低1 7, 低2 18, 埋 21}
+      = 8/49 达标数不变: dz=+2/+3 两位埋→平, 源 = 远圈带散布树冠(根干柱
+      (36,235) band 为 far 实证)经 ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽
+      整棵回撤, 粗 top() 撤树后读作地表「平」——地形字节零变化, 密度槽合法
+      效应面溢入(fbadc47 同款回填); 320² 不变。 */
   const want = {
     320: {ping: 0, di1: 6, di2: 22, mai: 21},
-    480: {ping: 1, di1: 7, di2: 18, mai: 23},
+    480: {ping: 3, di1: 7, di2: 18, mai: 21},
   };
   for (const size of [320, 480]) {
     const w = mkSizedWorld({size});

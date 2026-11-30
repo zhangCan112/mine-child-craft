@@ -45,6 +45,8 @@ const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 路网面豁免
     旧世界其余文件含 paths-core 实体, 路网面入差分, fbadc47 同款单源) */
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(同上,
     旧世界其余文件含 k-core 家区件, fbadc47 单源) */
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
+    面支与远圈回撤豁免, 返工适配 2026-12-01) */
 /* 差分基线: 2ba9b01 = 集成 tip(T-FOR-10-R3 金腔层位修复已并; 09 骨架+10 掏洞+
    17/18/05/08 全部成果; 批 B 未实体化、p 未回填)——旧世界 = 该态覆盖本票动的
    两 js 文件, 差异格恰为本票(R3 的金腔层位格已在基线内, 不入本票差分)。
@@ -90,6 +92,41 @@ const STONE = 3;
 const ORE_IDS = [36, 37, 38, 39]; /* B_COAL/IRON/GOLD/DIAMOND_ORE(config.js :432) */
 const ORE_SET = [STONE].concat(ORE_IDS);
 const inOreDomain = (a, b) => ORE_SET.indexOf(a) >= 0 && ORE_SET.indexOf(b) >= 0;
+
+/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
+   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
+   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
+   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
+   合法效应; 柱列判据带缓存(每列一次 vm 往返) */
+function makeFarRetractJudge(oldWorld) {
+  const a = oldWorld.cells();
+  const W = oldWorld.W;
+  const D = oldWorld.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldWorld.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
+}
 
 /* 各档新旧世界记忆化(每档至多各建一次; node --test 同文件顺序执行) */
 const WORLD_CACHE = new Map();
@@ -213,15 +250,21 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
   const o = nw.run('ADV_O');
   const rects15 = t15.footprintRects(o);
   const rects13 = t13.footprintRects(o);
+  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
+     (t16 单源, 世界坐标随 o 派生) ∪ 远圈密度回撤域(簇建场与 tree.far
+     0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
+  const rects16 = t16.footprintRects(o);
+  const isFarRetract16 = makeFarRetractJudge(ow);
   const outside = [];
   for (const [x, y, z, va, vb] of diff) {
     if (!inT11Fp(x - o.x, z - o.z) && !inOreDomain(va, vb) &&
-        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z)) {
+        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z) &&
+        !t16.inRects(rects16, x, y, z) && !isFarRetract16(x, y, z, va, vb)) {
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T16 簇足迹 ∪ 远圈回撤域): 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   const ca = oreCounts(a);
   const cb = oreCounts(b);
