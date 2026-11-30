@@ -21,7 +21,10 @@
    接线 {logEnd,logSide,top,side}=端面 68/皮侧 69/炭堆顶 70|72/炭堆侧 71|73,
    观感权威 docs/design/campfire-visual-spec.md §4) +
    篝火几何建模九格 68~76(T-C13-R1, v1.10: 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3,
-   燃熄成对 fallback=70↔72、71↔73, 权威同上 §4.2/§4.3)。
+   燃熄成对 fallback=70↔72、71↔73, 权威同上 §4.2/§4.3) +
+   世界森林重制素材四格 77~80(白桦木侧/白桦木顶/桦叶 N稿 F.2 T-N01~T-N03 +
+   锈蚀轨道 U稿 F.4 T-U01·请示裁定 C 透明底, 世界森林重制 T-FOR-A1——
+   只供格不接线, B_BIRCH_LOG/B_BIRCH_LEAVES/B_RAIL_OLD 的 config/layout 归消费票)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -38,7 +41,7 @@
    ============================================================ */
 const TextureAtlas = (() => {
   const TILE = 16; // 每格格边(像素): MC 经典方块贴图分辨率
-  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 76(count=77, 篝火几何建模九格 v1.10), 余量充足
+  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 80(count=81, 篝火几何九格 68~76+世界森林重制四格 77~80 T-FOR-A1), 余量充足
   const SIZE = TILE * COLS; // 256: 正方形 2 的幂 — WebGL1 mipmap 约束(TNT 图集同款)
 
   /* ---------- 确定性伪随机(mulberry32): 每格派生一个种子 ----------
@@ -97,7 +100,8 @@ const TextureAtlas = (() => {
   const T_CAMPFIRE_SIDE = 65; /* 篝火燃烧态·侧脸(81, T-C13): 上半透明+中心火舌+原木横梁 */
   const T_CAMPFIRE_OUT_TOP = 66; /* 篝火熄灭态·灶面顶(82, T-C13): 同构木框+灰烬坑+中央炭心 */
   const T_CAMPFIRE_OUT_SIDE = 67; /* 篝火熄灭态·侧脸(82, T-C13): 零火舌+暗炭缝+原木同位形 */
-  /* T-C13-R1 v1.10 几何建模九格(68~76 连续落集, count=77; T_LOG_SIDE 名已被 7 号格
+  /* T-C13-R1 v1.10 几何建模九格(68~76 连续落集, 落集时 count=77; 77~80 由世界森林
+     重制素材 T-FOR-A1 四格顺延, 现 count=81; T_LOG_SIDE 名已被 7 号格
      占用, 本段一律 T_CF_ 前缀避撞); 接线 R-2 已落(81/82 部件表 {logEnd,logSide,top,side}) */
   const T_CF_LOG_END = 68; /* 原木端面: 外皮 d 环+年轮 L/l 三重方环+中心 k 节疤 */
   const T_CF_LOG_SIDE = 69; /* 原木皮侧: 上下皮缘 d/L 底横纹+l 受光长条+短划纹 */
@@ -108,6 +112,13 @@ const TextureAtlas = (() => {
   const T_CF_FLAME_F1 = 74; /* 焰帧 F1: 中立位相火舌(外 f→F→W→w 白芯/焰根 e, alpha 真透) */
   const T_CF_FLAME_F2 = 75; /* 焰帧 F2: 左倾位相火舌(同一火舌摆动/翻页帧) */
   const T_CF_FLAME_F3 = 76; /* 焰帧 F3: 右倾位相火舌(同一火舌摆动/翻页帧) */
+  /* ---------- 世界森林重制素材四格(77~80, T-FOR-A1)----------
+     只供格不接线: B_BIRCH_LOG/B_BIRCH_LEAVES/B_RAIL_OLD 的 config 行与 layout
+     归消费票(T-FOR-16/T-FOR-12); 像素规格权威 N稿 F.2 + U稿 F.4 */
+  const T_BIRCH_SIDE = 77; /* 白桦木侧: 皮底竖条纹+黑短划+灰影横纹(N稿 F.2 T-N01) */
+  const T_BIRCH_TOP = 78; /* 白桦木顶: 皮边带+内里木色+方环年轮+木心(N稿 F.2 T-N02) */
+  const T_BIRCH_LEAF = 79; /* 桦叶: 亮黄绿强噪底+深叶斑+透明孔洞(N稿 F.2 T-N03) */
+  const T_RAIL_OLD = 80; /* 锈蚀轨道: 透明底+枕木竖条+锈轨横条(U稿 F.4 T-U01) */
 
   /* ---------- 像素绘制工具(全在 16×16 RGBA 缓冲上, 无 2d 上下文) ---------- */
   const mkTile = ()=> new Uint8ClampedArray(TILE * TILE * 4); // 默认全 0 = 透明
@@ -1238,6 +1249,181 @@ const TextureAtlas = (() => {
     }
   };
 
+  /* ---------- 世界森林重制素材四格画师(77~80, T-FOR-A1)----------
+     规格权威: N稿 F.2(T-N01/T-N02/T-N03) + U稿 F.4(T-U01, 请示裁定 C:
+     透明底 + 钢灰=轨条残钢 + 外缘描边落枕木两端深锈帽)。撞位重掷
+     (while 重抽)保计数恰好, 行占位账防同色段横粘连(colorRuns 并段)。 */
+
+  /* 行占位账: 短划/横纹段落位用 — 同行段间至少空 1px(防并段), 前后各留缓冲 */
+  function mkRowAccount() {
+    const used = []; // used[y][x] = true: 该格已被特征段占用
+    return {
+      free(y, x0, x1) { // [x0,x1] 连同前后 1px 缓冲在行 y 是否全空
+        for (let x = x0 - 1; x <= x1 + 1; x++) {
+          if (x >= 0 && x < TILE && used[y] && used[y][x]) return false;
+        }
+        return true;
+      },
+      take(y, x0, x1) {
+        if (!used[y]) used[y] = [];
+        for (let x = x0; x <= x1; x++) used[y][x] = true;
+      },
+    };
+  }
+
+  /* 白桦木侧(77, N稿 F.2 T-N01): 皮底 #D9D5C9 竖条纹(每列基调 ±8%+行内微噪
+     ±4%, T_LOG_SIDE 骨架幅度减半)+ 黑短划 #2A2722 恰 7 主划(横 2~3px, 50%
+     概率正下补划, 总段 7~14)+ 灰影横纹 #B9B5A8 恰 4 处(1~2px); 占位账防
+     段间横粘连与黑灰互覆 */
+  PAINTERS[T_BIRCH_SIDE] = (px, rng)=>{
+    const BARK = [217, 213, 201]; const DASH = [42, 39, 34]; const GRAY = [185, 181, 168];
+    for (let x = 0; x < TILE; x++) { // 竖条纹: 每列基调深浅 + 行内微噪
+      const colV = 1 + (rng() * 2 - 1) * 0.08;
+      for (let y = 0; y < TILE; y++) {
+        const v = colV * (1 + (rng() * 2 - 1) * 0.04);
+        setP(px, x, y, [BARK[0] * v, BARK[1] * v, BARK[2] * v]);
+      }
+    }
+    const acc = mkRowAccount();
+    for (let i = 0; i < 7; i++) { // 黑短划: 恰 7 主划, 撞位重掷
+      let len = 0; let x = 0; let y = 0; let placed = false;
+      for (let tries = 0; tries < 400 && !placed; tries++) {
+        len = 2 + Math.floor(rng() * 2); // 横划 2~3px
+        x = Math.floor(rng() * (TILE - len + 1));
+        y = Math.floor(rng() * TILE);
+        placed = acc.free(y, x, x + len - 1);
+      }
+      if (!placed) break; // 守护防死循环(格面宽松, 实际必中)
+      for (let dx = 0; dx < len; dx++) setP(px, x + dx, y, DASH);
+      acc.take(y, x, x + len - 1);
+      if (y + 1 < TILE && rng() < 0.5 && acc.free(y + 1, x, x + len - 1)) {
+        for (let dx = 0; dx < len; dx++) setP(px, x + dx, y + 1, DASH); // 正下补划
+        acc.take(y + 1, x, x + len - 1);
+      }
+    }
+    for (let i = 0; i < 4; i++) { // 灰影横纹: 恰 4 处 1~2px
+      let len = 0; let x = 0; let y = 0; let placed = false;
+      for (let tries = 0; tries < 400 && !placed; tries++) {
+        len = 1 + Math.floor(rng() * 2);
+        x = Math.floor(rng() * (TILE - len + 1));
+        y = Math.floor(rng() * TILE);
+        placed = acc.free(y, x, x + len - 1);
+      }
+      if (!placed) break;
+      for (let dx = 0; dx < len; dx++) setP(px, x + dx, y, GRAY);
+      acc.take(y, x, x + len - 1);
+    }
+  };
+
+  /* 白桦木顶(78, N稿 F.2 T-N02): 外圈 2px 皮边带 #D9D5C9 噪 0.06 带 2~3 处黑短划
+     #2A2722(整段落在带内)+ 内里 12×12 #E8DEBD 噪 0.04 + 格心两道方环年轮
+     #BCAD8C(切比雪夫距 3/1, 硬编码仿 T_LOG_TOP ring 先例不走 rng)+ 木心恰
+     1px #FAF3D4 @ 格心 */
+  PAINTERS[T_BIRCH_TOP] = (px, rng)=>{
+    const BARK = [217, 213, 201]; const DASH = [42, 39, 34];
+    const WOOD = [232, 222, 189]; const RING = [188, 173, 140]; const HEART = [250, 243, 212];
+    noiseFill(px, rng, BARK, 0.06); // 皮边带底(整铺, 内里覆写)
+    for (let y = 2; y < 14; y++) {
+      for (let x = 2; x < 14; x++) { // 内里木色 12×12
+        const v = 1 + (rng() * 2 - 1) * 0.04;
+        setP(px, x, y, [WOOD[0] * v, WOOD[1] * v, WOOD[2] * v]);
+      }
+    }
+    const ring = (r)=>{ // 同心方环年轮(硬编码, 与 rng 无关)
+      for (let i = 8 - r; i <= 8 + r; i++) {
+        setP(px, i, 8 - r, RING); setP(px, i, 8 + r, RING);
+        setP(px, 8 - r, i, RING); setP(px, 8 + r, i, RING);
+      }
+    };
+    ring(3); ring(1);
+    setP(px, 8, 8, HEART); // 木心恰 1px @ 格心
+    const acc = mkRowAccount();
+    const nDash = 2 + (rng() < 0.5 ? 1 : 0); // 皮边黑短划 2~3 处
+    for (let i = 0; i < nDash; i++) {
+      let len = 0; let x = 0; let y = 0; let placed = false;
+      for (let tries = 0; tries < 400 && !placed; tries++) {
+        len = 2 + Math.floor(rng() * 2);
+        x = Math.floor(rng() * (TILE - len + 1));
+        y = [0, 1, 14, 15][Math.floor(rng() * 4)]; // 皮缘整行: 任意长整段落带内
+        placed = acc.free(y, x, x + len - 1);
+      }
+      if (!placed) break;
+      for (let dx = 0; dx < len; dx++) setP(px, x + dx, y, DASH);
+      acc.take(y, x, x + len - 1);
+    }
+  };
+
+  /* 桦叶(79, N稿 F.2 T-N03): 亮黄绿底 #6AA33A 强噪 0.12(仿 T_LEAVES 幅度)
+     + 深叶斑 #477A29 恰 8 像素(各 1px)+ 透明孔洞恰 12 像素; 斑孔互不覆盖
+     (占位账+撞位重掷), 可见计数恰好读「亮、透、碎」 */
+  PAINTERS[T_BIRCH_LEAF] = (px, rng)=>{
+    noiseFill(px, rng, [106, 163, 58], 0.12);
+    const used = new Set(); // 占位账(y*16+x): 斑与孔互不覆盖
+    const scatter = (n, c, a) => {
+      let placed = 0; let guard = 0;
+      while (placed < n && guard < 2000) {
+        guard++;
+        const x = Math.floor(rng() * TILE); const y = Math.floor(rng() * TILE);
+        if (used.has(y * TILE + x)) continue; // 撞位重掷
+        used.add(y * TILE + x);
+        setP(px, x, y, c, a);
+        placed++;
+      }
+      for (let k = 0; placed < n && k < TILE * TILE; k++) { // 极端撞位线性兜底
+        if (used.has(k)) continue;
+        used.add(k);
+        setP(px, k % TILE, Math.floor(k / TILE), c, a);
+        placed++;
+      }
+    };
+    scatter(8, [71, 122, 41]); // 深叶斑恰 8 像素
+    scatter(12, [0, 0, 0], 0); // 透明孔洞恰 12 像素(alpha 0)
+  };
+
+  /* 锈蚀轨道(80, U稿 F.4 + 请示裁定 C 2026-11-30): 透明底(mkTile 全 0, 不做
+     整格铺底)+ 3 根枕木竖条(x=2-3/7-8/12-13 全高, y=0/15 深锈描边帽 #5C3320,
+     y=1..14 枕木褐 #6B4A2E)+ 2 条锈轨横条(y=4-5/12-13, 间隔行 6..11 恰 6px,
+     全跨): 锈橙 #8A4B2A 基底 + 深锈斑 1px 每 3~4px 一步 4~5 处 + 钢灰残钢
+     #7A7D82 2~3px + 锈高光 #B86A3C 1~3px; 色板精确取整值不走幅度噪,
+     不透明恰 136(枕木 96+轨条独占 40) */
+  PAINTERS[T_RAIL_OLD] = (px, rng)=>{
+    const DEEP = [92, 51, 32]; const TIE = [107, 74, 46];
+    const RUST = [138, 75, 42]; const STEEL = [122, 125, 130]; const HL = [184, 106, 60];
+    for (const cx of [2, 7, 12]) { // 枕木: 三列对全高
+      for (let y = 0; y < TILE; y++) {
+        const c = (y === 0 || y === TILE - 1) ? DEEP : TIE; // 两端深锈描边帽
+        setP(px, cx, y, c); setP(px, cx + 1, y, c);
+      }
+    }
+    for (const y0 of [4, 12]) { // 锈轨: 两条横条
+      for (let y = y0; y < y0 + 2; y++) {
+        for (let x = 0; x < TILE; x++) setP(px, x, y, RUST); // 锈橙基底全跨
+      }
+      const occ = new Set(); // 特征格账(行差*16+x): 斑/钢/高光互不覆写
+      let sx = 1 + Math.floor(rng() * 2); // 深锈斑: 起点 1~2, 步进掷 3/4
+      for (let i = 0; i < 5 && sx < TILE; i++) {
+        const row = i % 2; // 双行交错落位: x 全轨不重列, 相邻斑距恰 3/4
+        setP(px, sx, y0 + row, DEEP);
+        occ.add(row * TILE + sx);
+        sx += rng() < 0.5 ? 3 : 4;
+      }
+      const scatter = (lo, hi, c) => { // 掷点落特征像素, 避开已占格
+        const n = lo + Math.floor(rng() * (hi - lo + 1));
+        let placed = 0; let guard = 0;
+        while (placed < n && guard < 300) {
+          guard++;
+          const row = Math.floor(rng() * 2); const x = Math.floor(rng() * TILE);
+          if (occ.has(row * TILE + x)) continue;
+          occ.add(row * TILE + x);
+          setP(px, x, y0 + row, c);
+          placed++;
+        }
+      };
+      scatter(2, 3, STEEL); // 钢灰残钢 2~3px
+      scatter(1, 3, HL); // 锈高光 1~3px
+    }
+  };
+
   /* ---------- 布局: 方块 id → 格号(MeshCore opts.atlas 载荷) ----------
      number = 全格同图; {top,side,bottom} = 分面。底面共享泥土/木板格是
      刻意复用: 面朝下几乎不可见, 省格即少一处 mipmap 串色面。 */
@@ -1329,7 +1515,8 @@ const TextureAtlas = (() => {
       [B_CAMPFIRE_OUT]: {logEnd: T_CF_LOG_END, logSide: T_CF_LOG_SIDE, top: T_CF_TOP_OUT, side: T_CF_SIDE_OUT},
       /* 格内细件 83~97(T-W6a C1, 拆解件 §1.3): 全部映射母方块既有格——
          木板系(83~85/89~92/97)复用 T_PLANKS、圆石系(86~88/93~96)复用
-         T_COBBLE, 零新图集格(count 仍 77); 细件面只取母格对应像素窗
+         T_COBBLE, 零新图集格(count 81, 77~80 为世界森林重制 T-FOR-A1 四格,
+         细件仍零占格); 细件面只取母格对应像素窗
          (世界对齐通则: 贴图上 1px=世界 1/16 格), 取窗由 mesh 侧按通则算 */
       [B_SLAB_PLANKS]: T_PLANKS, [B_SLAB_PLANKS_TOP]: T_PLANKS, [B_SLAB_PLANKS_FULL]: T_PLANKS,
       [B_SLAB_COBBLE]: T_COBBLE, [B_SLAB_COBBLE_TOP]: T_COBBLE, [B_SLAB_COBBLE_FULL]: T_COBBLE,

@@ -78,12 +78,13 @@ test('布局: 新方块 36~62 每个都有格子且格号合法(未入集方块�
           '方块 ' + id + '(' + t.BLOCKS[id].name + ') 格号 ' + idx + ' 应在 [0,' + count + ')');
     }
   }
-  assert.strictEqual(t.TextureAtlas.count, 77,
-      '已绘制格数 = 77(PAINTERS 0~76 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
+  assert.strictEqual(t.TextureAtlas.count, 81,
+      '已绘制格数 = 81(PAINTERS 0~80 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
       '58=铁块, 59=粉羊毛·城镇重制公共件, 60=门额牌·东带 v2 S2, 61=门额牌木底·五面纯木色, ' +
       '62/63=篝火 v1.0 全脸同图作废存档格(T-C8 旧稿, T-C13 起只读不接线), ' +
       '64~67=篝火分面双 tile 燃灶/燃侧/熄灶/熄侧·视觉返工 T-C13, ' +
-      '68~76=篝火几何建模九格 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3·T-C13-R1 v1.10)');
+      '68~76=篝火几何建模九格 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3·T-C13-R1 v1.10, ' +
+      '77~80=白桦木侧/白桦木顶/桦叶/锈蚀轨道·世界森林重制素材 T-FOR-A1)');
   const snowy = t.TextureAtlas.layout.tiles[t.B_SNOWY_GRASS];
   assert.notStrictEqual(snowy.top, snowy.side, '雪覆草顶(雪白)与侧(雪泥带)应分格');
   /* 覆雪树叶 74(世界边界 T12): 独立格位整格同图 — 与树叶 7(T_LEAVES)分格,
@@ -1038,7 +1039,7 @@ test('篝火施工期断言 v1.10: 九张 B 区 char art 行宽全=16(UI 定稿 
 });
 
 test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,top:70,side:71}·82={logEnd:68,logSide:69,top:72,side:73}' +
-    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=77', () => {
+    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=81', () => {
   const t = loadAtlas();
   assert.strictEqual(t.B_CAMPFIRE, 81, '前置: 燃烧态 id=81(T-C1 已落)');
   assert.strictEqual(t.B_CAMPFIRE_OUT, 82, '前置: 熄灭态 id=82(T-C1 已落)');
@@ -1053,8 +1054,8 @@ test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,to
       '燃烧态部件表恰={logEnd:68,logSide:69,top:70,side:71}(§4.1 接线表逐键)');
   assert.deepStrictEqual({...out}, {logEnd: 68, logSide: 69, top: 72, side: 73},
       '熄灭态部件表恰={logEnd:68,logSide:69,top:72,side:73}(端面 68/皮侧 69 燃熄共用)');
-  assert.strictEqual(t.TextureAtlas.count, 77,
-      'count=77(PAINTERS 0~76 连续, R-1 已落; R-2 只切接线不动画师)');
+  assert.strictEqual(t.TextureAtlas.count, 81,
+      'count=81(PAINTERS 0~80 连续, R-1 已落+T-FOR-A1 四格; R-2 只切接线不动画师)');
   /* config 消费锚: 贴图格指向以 config 两态 id 为键(B_CAMPFIRE 行 T-C1 已落;
      玩法数据面零变更红线——本测试只看 layout 接线, 不动 config) */
   assert.strictEqual(t.BLOCKS[t.B_CAMPFIRE].campfire, 'lit', '燃烧态旗标 lit(T-C1 行)');
@@ -1796,7 +1797,7 @@ test('meshChunk: 篝火两态取光口径不回退 — 熄灭态夜间全邻无�
 
 /* ============ 格内细件图集映射(T-W6a C1 红相 7) ============ */
 
-test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 仍 77', () => {
+test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 81(T-FOR-A1 四格计入, 细件仍零新格)', () => {
   const t = loadAtlas();
   const L = t.TextureAtlas.layout;
   /* 零新图集格(U1 §4.2 像素窗通则): 细件全部映射到母方块既有格
@@ -1807,5 +1808,297 @@ test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方
   for (const id of [86, 87, 88, 93, 94, 95, 96]) {
     assert.strictEqual(L.tiles[id], L.tiles[4], '细件 ' + id + ' 应映射圆石母格(T_COBBLE)');
   }
-  assert.strictEqual(t.TextureAtlas.count, 77, '图集格数不变(最高格仍是 76, 细件零新格)');
+  assert.strictEqual(t.TextureAtlas.count, 81,
+      '图集格数 81(最高格 80; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 非细件)');
+});
+
+/* ============ 白桦三格 + 锈蚀轨道(T-FOR-A1) ============
+   像素规格权威: N稿(docs/design/world-forest-redesign-spec-north.md)F.2
+   T-N01/T-N02/T-N03 + U稿(world-forest-redesign-spec-underground.md)F.4 T-U01。
+   四格 77~80 号段顺延(count 77→81);本票只供格——B_BIRCH_LOG/B_BIRCH_LEAVES/
+   B_RAIL_OLD 的 config 行与 layout 接线归消费票(T-FOR-16/T-FOR-12), 故四格不经
+   layout、按 PAINTERS 下标直测(tilePixels)。
+   T-U01 格底与钢灰落位经用户请示裁定(2026-11-30): 透明底(alpha 0, MC 轨道
+   惯例, 图集材质 alphaTest 真透先例=火把/门板/树叶) + 钢灰=轨条上零星未锈残钢;
+   外缘 1px 暗描边随透明底落为枕木两端深锈描边帽(裁定 C 派生裁量, 红方留痕);
+   锈高光每轨 1~3px 与轨条枕木像素位为红方落库裁量(规格未钉计数与坐标)。 */
+
+/* 十六进制色 → [r,g,b](规格色板照抄) */
+function hexRGB(s) {
+  return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+}
+/* 三通道精确相等(不比 alpha) */
+function eqRGB(p, c) {
+  return p[0] === c[0] && p[1] === c[1] && p[2] === c[2];
+}
+/* 水平连续同色段提取(行内相邻同 RGB 且不透明记一段)——短划/横纹/轨条计数用 */
+function colorRuns(px, c) {
+  const runs = [];
+  for (let y = 0; y < 16; y++) {
+    let x = 0;
+    while (x < 16) {
+      const p = px[y * 16 + x];
+      if (p[3] === 255 && eqRGB(p, c)) {
+        let len = 1;
+        while (x + len < 16) {
+          const q = px[y * 16 + x + len];
+          if (q[3] === 255 && eqRGB(q, c)) len++;
+          else break;
+        }
+        runs.push({x: x, y: y, len: len});
+        x += len;
+      } else {
+        x++;
+      }
+    }
+  }
+  return runs;
+}
+/* 噪界: 每 RGB 通道落在 [floor(base*lo)-1, ceil(base*hi)+1](Uint8Clamped 舍入 slack 1) */
+function withinNoise(p, base, lo, hi) {
+  for (let c = 0; c < 3; c++) {
+    if (p[c] < Math.floor(base[c] * lo) - 1 || p[c] > Math.ceil(base[c] * hi) + 1) return false;
+  }
+  return true;
+}
+
+test('count 基线(T-FOR-A1): 77→81 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 号段顺延', () => {
+  const t = loadAtlas();
+  assert.strictEqual(t.TextureAtlas.count, 81,
+      'count=81(77+4, PAINTERS 0~80 连续; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
+      '79=T-N03 桦叶 80=T-U01 锈蚀轨道)');
+});
+
+test('确定性(T-FOR-A1): 四新格 77~80 两次 paintAll 逐像素一致(同 seed 同图, mulberry32 每格派生种子)', () => {
+  const t = loadAtlas();
+  const a = t.TextureAtlas.paintAll();
+  const b = t.TextureAtlas.paintAll();
+  for (const idx of [77, 78, 79, 80]) {
+    const pa = tilePixels(t, a, idx);
+    const pb = tilePixels(t, b, idx);
+    for (let i = 0; i < 256; i++) {
+      assert.deepStrictEqual(pa[i], pb[i], '格 ' + idx + ' 像素 ' + i + ' 两次绘制应一致');
+    }
+  }
+});
+
+test('像素 T-N01 白桦木侧(77, N稿 F.2): 皮底 #D9D5C9 竖条纹(列基调 ±8% 行微噪 ±4%, ' +
+    '组合端值锚 #C0BCB2/#F4EFE2=×0.8832/×1.1232 逐通道吻合), 黑短划 7 处(横划 2~3px, ' +
+    '50% 概率正下补划) #2A2722, 灰影横纹 4 处(1~2px) #B9B5A8, 零描边全不透明', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const px = tilePixels(t, all, 77);
+  const at = (x, y) => px[y * 16 + x];
+  for (const p of px) assert.strictEqual(p[3], 255, '白桦木侧全不透明(实心立方侧面)');
+  const BARK = hexRGB('#D9D5C9');
+  const DASH = hexRGB('#2A2722');
+  const GRAY = hexRGB('#B9B5A8');
+  /* 全格三分类: 黑短划/灰影横纹/皮底噪(组合界) — 零描边故无第四类 */
+  let dashN = 0;
+  let grayN = 0;
+  for (const p of px) {
+    if (eqRGB(p, DASH)) dashN++;
+    else if (eqRGB(p, GRAY)) grayN++;
+    else if (!withinNoise(p, BARK, 0.8832, 1.1232)) {
+      assert.fail('离格像素 [' + [p[0], p[1], p[2]] + '](非黑短划/灰影横纹, 越皮底噪界)');
+    }
+  }
+  /* 黑短划: 7 处主划各 2~3px + 至多 7 处补划 → 段数 7~14, 每段 2~3px, 像素全部成段 */
+  const dashRuns = colorRuns(px, DASH);
+  assert.ok(dashRuns.length >= 7 && dashRuns.length <= 14,
+      '黑短划段数 7~14(实测 ' + dashRuns.length + ')');
+  for (const r of dashRuns) {
+    assert.ok(r.len >= 2 && r.len <= 3, '黑短划横划 2~3px(实测 ' + r.len + ')');
+  }
+  assert.strictEqual(dashN, dashRuns.reduce((s, r) => s + r.len, 0), '黑像素应全部成段');
+  /* 灰影横纹: 恰 4 处, 每处 1~2px */
+  const grayRuns = colorRuns(px, GRAY);
+  assert.strictEqual(grayRuns.length, 4, '灰影横纹恰 4 处(实测 ' + grayRuns.length + ')');
+  for (const r of grayRuns) {
+    assert.ok(r.len >= 1 && r.len <= 2, '灰影横纹 1~2px(实测 ' + r.len + ')');
+  }
+  assert.strictEqual(grayN, grayRuns.reduce((s, r) => s + r.len, 0), '灰影像素应全部成段');
+  /* 竖条纹两级幅度: 列基调 ±8%(列内非特征像素比值均值) + 行内微噪 ±4%(单像素对列均值) */
+  for (let x = 0; x < 16; x++) {
+    let sum = 0;
+    const vals = [];
+    for (let y = 0; y < 16; y++) {
+      const p = at(x, y);
+      if (eqRGB(p, DASH) || eqRGB(p, GRAY)) continue;
+      let acc = 0;
+      for (let c = 0; c < 3; c++) acc += p[c] / BARK[c];
+      const ratio = acc / 3;
+      sum += ratio;
+      vals.push(ratio);
+    }
+    assert.ok(vals.length > 0, '列 ' + x + ' 应有皮底噪像素');
+    const mean = sum / vals.length;
+    assert.ok(mean >= 0.90 && mean <= 1.10,
+        '列 ' + x + ' 基调应在 ±8%(均值 ' + mean.toFixed(3) + ')');
+    for (const v of vals) {
+      assert.ok(v / mean >= 0.94 && v / mean <= 1.06,
+          '列 ' + x + ' 行内微噪应在 ±4%(比值/列均值 ' + (v / mean).toFixed(3) + ')');
+    }
+  }
+});
+
+test('像素 T-N02 白桦木顶(78, N稿 F.2): 2px 皮边 #D9D5C9(噪 0.06)带 2~3 处黑短划 #2A2722(横划 2~3px), ' +
+    '内里 12×12 #E8DEBD(噪 0.04), 格心方环年轮两道边长 7/3 #BCAD8C(=内里×128/158·100/128·62/84), ' +
+    '木心 1px #FAF3D4(=内里×170/158·140/128·94/84), 零描边全不透明, 顶/底同图', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const px = tilePixels(t, all, 78);
+  const at = (x, y) => px[y * 16 + x];
+  for (const p of px) assert.strictEqual(p[3], 255, '白桦木顶全不透明(top/bottom 面)');
+  const BARK = hexRGB('#D9D5C9');
+  const DASH = hexRGB('#2A2722');
+  const WOOD = hexRGB('#E8DEBD');
+  const RING = hexRGB('#BCAD8C');
+  const HEART = hexRGB('#FAF3D4');
+  const inBand = (x, y) => x < 2 || x >= 14 || y < 2 || y >= 14;
+  /* 分区成员: 外圈 2px 皮边带(皮底噪|黑短划) vs 内里 12×12(木色噪|年轮|木心) */
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const p = at(x, y);
+      if (inBand(x, y)) {
+        assert.ok(eqRGB(p, DASH) || withinNoise(p, BARK, 0.94, 1.06),
+            '皮边带 (' + x + ',' + y + ') 应为皮底噪或黑短划, 实测 [' + [p[0], p[1], p[2]] + ']');
+      } else {
+        assert.ok(eqRGB(p, RING) || eqRGB(p, HEART) || withinNoise(p, WOOD, 0.96, 1.04),
+            '内里 (' + x + ',' + y + ') 应为木色噪/年轮/木心, 实测 [' + [p[0], p[1], p[2]] + ']');
+      }
+    }
+  }
+  /* 黑短划: 2~3 处, 每处横划 2~3px, 全落在皮边带内(2px 皮边分界的皮斑) */
+  const dashRuns = colorRuns(px, DASH);
+  assert.ok(dashRuns.length >= 2 && dashRuns.length <= 3,
+      '皮边黑短划 2~3 处(实测 ' + dashRuns.length + ')');
+  let dashN = 0;
+  for (const r of dashRuns) {
+    assert.ok(r.len >= 2 && r.len <= 3, '黑短划横划 2~3px(实测 ' + r.len + ')');
+    assert.ok(inBand(r.x, r.y) && inBand(r.x + r.len - 1, r.y),
+        '黑短划应全在皮边带内(实测 (' + r.x + ',' + r.y + ') 长 ' + r.len + ')');
+    dashN += r.len;
+  }
+  assert.strictEqual(dashN, px.filter((p) => eqRGB(p, DASH)).length, '黑像素应全部成段');
+  /* 年轮: 格心两道方环(切比雪夫距 3 与 1, 边长 7/3)共 24+8=32 px 全 #BCAD8C 且不外溢 */
+  let ringN = 0;
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const d = Math.max(Math.abs(x - 8), Math.abs(y - 8));
+      if (d === 3 || d === 1) {
+        assert.deepStrictEqual([at(x, y)[0], at(x, y)[1], at(x, y)[2]], RING,
+            '年轮 (' + x + ',' + y + ') 应 #BCAD8C');
+        ringN++;
+      }
+    }
+  }
+  assert.strictEqual(ringN, 32, '两道方环恰 24+8=32 px(实测 ' + ringN + ')');
+  assert.strictEqual(px.filter((p) => eqRGB(p, RING)).length, 32, '年轮色不外溢(恰 32 px)');
+  /* 木心: 恰 1 px @ 格心 (8,8) */
+  assert.deepStrictEqual([at(8, 8)[0], at(8, 8)[1], at(8, 8)[2]], HEART, '木心 (8,8) 应 #FAF3D4');
+  assert.strictEqual(px.filter((p) => eqRGB(p, HEART)).length, 1, '木心恰 1 px');
+  /* 环间余位露木色噪: 切比雪夫距 2 的四点采样 */
+  for (const [x, y] of [[6, 8], [10, 8], [8, 6], [8, 10]]) {
+    assert.ok(withinNoise(at(x, y), WOOD, 0.96, 1.04), '环间 (' + x + ',' + y + ') 应露木色');
+  }
+});
+
+test('像素 T-N03 桦叶(79, N稿 F.2): 亮黄绿底 #6AA33A 强噪 0.12(端值锚 #77B741/#5D8F33=±12%), ' +
+    '深叶斑恰 8 处每处 1px #477A29(=橡叶深斑对底色逐通道比值 34/51·96/128·40/56), ' +
+    '透明孔洞恰 12 处(alpha 0 不占色) — 孔多斑少读「亮、透、碎」', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const px = tilePixels(t, all, 79);
+  const LEAF = hexRGB('#6AA33A');
+  const SPOT = hexRGB('#477A29');
+  let holes = 0;
+  let spots = 0;
+  let noise = 0;
+  for (const p of px) {
+    if (p[3] === 0) {
+      holes++;
+      continue;
+    }
+    assert.strictEqual(p[3], 255, '非孔洞像素应全不透明');
+    if (eqRGB(p, SPOT)) spots++;
+    else if (withinNoise(p, LEAF, 0.88, 1.12)) noise++;
+    else assert.fail('离格像素 [' + [p[0], p[1], p[2]] + '](非深叶斑且越底噪界)');
+  }
+  assert.strictEqual(holes, 12, '透明孔洞恰 12 处(实测 ' + holes + ')');
+  assert.strictEqual(spots, 8, '深叶斑恰 8 处 1px(实测 ' + spots + ')');
+  assert.ok(noise >= 256 - 12 - 8, '底噪应为其余全部像素(实测 ' + noise + ')');
+});
+
+test('像素 T-U01 锈蚀轨道(80, U稿 F.4 + 请示裁定 C 2026-11-30): 透明底(alpha 0, MC 轨道惯例), ' +
+    '3 根枕木 #6B4A2E 竖条各 2px 宽(x=2-3/7-8/12-13)全高 y0~15 且外缘 y0/y15 深锈 #5C3320 描边帽, ' +
+    '2 条锈轨各 2px 高(y=4-5/12-13, 间隔 6px=行 6..11)全跨 x0~15: 锈橙 #8A4B2A 基底 + ' +
+    '每 3~4px 一处 1px 深锈斑(每轨 4~5 处) + 锈高光 #B86A3C(每轨 1~3px) + 钢灰残钢 #7A7D82(每轨 2~3px)', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const px = tilePixels(t, all, 80);
+  const at = (x, y) => px[y * 16 + x];
+  const RUST = hexRGB('#8A4B2A');
+  const DEEP = hexRGB('#5C3320');
+  const STEEL = hexRGB('#7A7D82');
+  const TIE = hexRGB('#6B4A2E');
+  const HL = hexRGB('#B86A3C');
+  const railRow = (y) => (y >= 4 && y <= 5) || (y >= 12 && y <= 13);
+  const tieCol = (x) => (x >= 2 && x <= 3) || (x >= 7 && x <= 8) || (x >= 12 && x <= 13);
+  /* 全格三分类: 轨条行/枕木列 = 不透明, 其余 = 透明底(裁定 C) */
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const p = at(x, y);
+      if (railRow(y) || tieCol(x)) {
+        assert.strictEqual(p[3], 255, '(' + x + ',' + y + ') 轨条/枕木区应不透明');
+      } else {
+        assert.strictEqual(p[3], 0, '(' + x + ',' + y + ') 格底应透明(alpha 0)');
+      }
+    }
+  }
+  /* 轨条逐轨: 色板四分类 + 深锈斑节奏(每 3~4px 一处 1px)+ 钢灰/高光计数 */
+  for (const y0 of [4, 12]) {
+    const kinds = {rust: 0, deep: 0, steel: 0, hl: 0};
+    const spotXs = [];
+    for (let y = y0; y < y0 + 2; y++) {
+      for (let x = 0; x < 16; x++) {
+        const p = at(x, y);
+        if (eqRGB(p, RUST)) kinds.rust++;
+        else if (eqRGB(p, DEEP)) {
+          kinds.deep++;
+          spotXs.push(x);
+        } else if (eqRGB(p, STEEL)) kinds.steel++;
+        else if (eqRGB(p, HL)) kinds.hl++;
+        else assert.fail('轨条像素离色板 [' + [p[0], p[1], p[2]] + '] @(' + x + ',' + y + ')');
+      }
+    }
+    assert.ok(kinds.rust >= 21, '轨条 y' + y0 + ' 锈橙基底为主(实测 ' + kinds.rust + '/32)');
+    assert.ok(spotXs.length >= 4 && spotXs.length <= 5,
+        '轨条 y' + y0 + ' 深锈斑 4~5 处(每 3~4px 一处, 实测 ' + spotXs.length + ')');
+    spotXs.sort((a, b) => a - b);
+    for (let i = 1; i < spotXs.length; i++) {
+      const gap = spotXs[i] - spotXs[i - 1];
+      assert.ok(gap === 3 || gap === 4, '深锈斑应每 3~4px 一处(实测距 ' + gap + ')');
+    }
+    assert.ok(kinds.steel >= 2 && kinds.steel <= 3,
+        '钢灰残钢每轨 2~3px(实测 ' + kinds.steel + ')');
+    assert.ok(kinds.hl >= 1 && kinds.hl <= 3, '锈高光每轨 1~3px(实测 ' + kinds.hl + ')');
+  }
+  /* 枕木: 全高竖条 — y0/y15 深锈描边帽, y1..14 枕木褐(轨条交叠行除外) */
+  for (let x = 0; x < 16; x++) {
+    if (!tieCol(x)) continue;
+    for (const y of [0, 15]) {
+      assert.deepStrictEqual([at(x, y)[0], at(x, y)[1], at(x, y)[2]], DEEP,
+          '枕木外缘描边帽 (' + x + ',' + y + ') 应深锈');
+    }
+    for (let y = 1; y <= 14; y++) {
+      if (railRow(y)) continue;
+      assert.deepStrictEqual([at(x, y)[0], at(x, y)[1], at(x, y)[2]], TIE,
+          '枕木褐 (' + x + ',' + y + ') 应 #6B4A2E');
+    }
+  }
+  /* 不透明计数对账: 枕木 3×2×16=96(含帽与轨交叠) + 轨条独占 2×2×16−交叠 24=40 → 136 */
+  let opaque = 0;
+  for (const p of px) if (p[3] === 255) opaque++;
+  assert.strictEqual(opaque, 136, '不透明像素恰 136(实测 ' + opaque + ')');
 });
