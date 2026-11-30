@@ -45,10 +45,19 @@ Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 scri
 Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 Object.assign(globalThis, require('../js/adventure-core.js'));
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后, 分区四件在 maps-core 之后(advBuildWorld 新序调用期
+   解析须在全局; 本测件经 advBuildWorld 引用与建场链同词法) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 
 const Maps = require('../js/adventure-maps-core.js');
 Object.assign(globalThis, Maps); /* 〔世界边界·T8〕advEdgeDirUnlocked 挂全局:
    AC 建场链 advEdgeOpenDir 调用期解析消费(共享 defer 词法环境的 Node 复刻) */
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 
 /* ---------- 世界快照与统计助手(对真 worldCells 断言) ---------- */
 const W = api.WORLD_W;

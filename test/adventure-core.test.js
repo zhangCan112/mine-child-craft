@@ -58,8 +58,17 @@ const Core = require('../js/adventure-core.js');
    期读 advBuildWorld, maps-core.test.js 同款先例) */
 Object.assign(globalThis, Core);
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry 在 loot-registry
+   之后(顶层 advShiftAll 平移), paths-core 紧随; 分区四件紧随 maps-core 之后
+   (advBuildWorld 新序调用期解析, 全局名须在册) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 const Maps8 = require('../js/adventure-maps-core.js'); /* 〔世界边界·T8〕组 8/9 建场与图常量消费 */
 Object.assign(globalThis, Maps8);
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 
 /* ---------- 世界快照与统计助手(对真 worldCells 断言) ---------- */
 const W = api.WORLD_W;

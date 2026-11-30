@@ -479,6 +479,11 @@ Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore);
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后; 分区四件在 dims-core 之后——loadScene seam 执行真建场
+   fn(=advBuildWorld), 新序调用期解析六新入口须在全局 */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 /* 存档迁移核心(T-W3 W3-03 装具扩装, index.html 加载序同构: world-journal-core
    之后、壳之前): 壳层 advWorldSlot schema encode/decode 调用期消费 SaveMigration
    ——铺容器名(壳要消费的裸名是容器, mkWorldJournal 先例同辙) */
@@ -489,6 +494,12 @@ Object.assign(globalThis, require('../js/adventure-maps-core.js'));
 /* 维度规格核心(adventure-core → maps-core → dims-core → 壳, index.html 加载序同构):
     壳层 advSetDim/HUD/advSyncMood/ADV_SCENE_KEYS 经全局名读表 ADV_DIMS/advDimRow */
 Object.assign(globalThis, require('../js/adventure-dims-core.js'));
+/* T-FOR-09 分区四件(index.html 相对序: dims-core 之后): advBuildWorld 新序
+   调用期解析须在全局(loadScene seam 同上注) */
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 /* 配对方块行注册表(2026-11-04 候选①, 加载序 dims-core 之后同 index.html):
     place-kit/TNT 链经全局名消费 advPairedBlockRows */
 Object.assign(globalThis, require('../js/paired-block-core.js'));

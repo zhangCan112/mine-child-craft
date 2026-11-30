@@ -64,8 +64,18 @@ const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/day
      adventure-core 之前(建场期 advLootRegister 调用期解析前须在册),
      loot-registry 在 adventure-core 之后(顶层 advShiftAll 平移) */
   'js/adventure-spawn-core.js', 'js/adventure-loot-core.js', 'js/adventure-core.js',
-  'js/adventure-loot-registry.js', 'js/adventure-maps-core.js',
-  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',
+  'js/adventure-loot-registry.js', 'js/adventure-paths-core.js',
+  'js/adventure-maps-core.js',
+  'js/town-map-core.js', 'js/adventure-dims-core.js',
+  /* T-FOR-09 建场骨架: 分区四件紧随 dims-core(advBuildWorld 新序调用期
+     解析, 缺装即 ReferenceError)。junction-registry 不进缺省清单: 本票
+     零运行期消费方(与 difficulty-core/nest-core 同口径), 且 T-FOR-09 红
+     测试差分硬清单(test/adventure-core.test.js t09SkeletonFiles)按票定序
+     直插六新件, 清单已含再装即 vm 词法环境 const 重复声明 SyntaxError
+     ——红测试零改动前提下它只经硬清单装一份。 */
+  'js/adventure-underground-core.js', 'js/adventure-north-core.js',
+  'js/adventure-south-core.js', 'js/adventure-k-core.js',
+  'js/town-npc-anchor-core.js',
   'js/showroom-core.js', 'js/town-assembly-core.js'];
 
 /* 七场景建场入口（建场调用与产线 loadScene(buildFn) 同形：ADV_MAPS 行

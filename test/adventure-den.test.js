@@ -45,6 +45,11 @@ Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core); /* 上一层共享词法(adventure-maps-core.test 同款惯例): dims-core 建场经全局名消费 advTryOre 等 */
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后, 分区四件在 dims-core 之后(advBuildWorld 新序调用期
+   解析: Core.advBuildWorld 建场须经全局名解析六新入口, 缺装即 ReferenceError) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 /* 〔世界边界·T8〕AMC 挂全局(index.html 加载序 AC → maps-core → dims):
    AC 建场链 advEdgeOpenDir 调用期解析消费 advEdgeDirUnlocked */
 Object.assign(globalThis, require('../js/adventure-maps-core.js'));
@@ -53,6 +58,10 @@ const Dims = require('../js/adventure-dims-core.js'); /* 维度规格核心(dime
    ADV_DEN_LOOT/ADV_DEN_LOOT_SMALL——loot-core 的回落面经全局名解析(经典
    script 词法环境), 本测件直调计划时须在册 */
 Object.assign(globalThis, Dims);
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 
 const W = api.WORLD_W;
 const D = api.WORLD_D;
