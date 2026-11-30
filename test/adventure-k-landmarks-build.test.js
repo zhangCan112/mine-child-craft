@@ -497,12 +497,17 @@ test('T-FOR-14 红 R-G12: 望塔顶台失足防护(高台顶 2.75 组合沿)与 
         w2.cell(px[0] + 1 + off, 24, px[2] + off) !== ID.air;
     assert.ok(beside, '头架柱脚邻格踩面 y24(落差 3, R-G12 不适用)');
   }
-  /* #32 ① 黑巢丘: 缘/中环/丘顶逐级 1 格, 落差 3 不适用(既有件, 抽核) */
-  const denTop = w.run('(function(){ let t = 0; ' +
+  /* #32 ① 黑巢丘: 三层台阶式(稿: 缘 y25/中环 y26/丘顶 y27, 落差 3 且逐级 1 格,
+     既有 den 建场 PO 不动件)。〔修测批二 2026-12-01〕丘心列被苦力怕王半身像
+     (既有件)压住, 列顶探针不可用(y37 像冠); 改钉西侧剖面 24→26→27
+     (总落差 3 <4, R-G12 不适用)。 */
+  const rim = w.run('(function(){ const cells = [[20, 72], [22, 72], [23, 72]]; ' +
+      'const out = []; for (const c of cells) { let t = 0; ' +
       'for (let y = WORLD_H - 1; y >= 0; y--) { ' +
-      'if (worldCells[(y * WORLD_D + 72) * WORLD_W + 26]) { t = y; break; } } ' +
-      'return t; })()');
-  assert.ok(denTop <= 27, '黑巢丘顶 y' + denTop + ' <=27(落差 <=3, R-G12 不适用)');
+      'if (worldCells[(y * WORLD_D + c[1]) * WORLD_W + c[0]]) { t = y; break; } } ' +
+      'out.push(t); } return out; })()');
+  assert.deepStrictEqual(rim, [24, 26, 27],
+      '黑巢丘西侧剖面 地面24/中环26/丘顶环27(总落差 3 且逐级 <=2, R-G12 不适用)');
   /* #32 ②④⑤: 小屋顶/风车灯油棚 kernel 无楼梯写笔与教学岛(P1 未实体化)
      = 登记面结论, 世界断言归 T09 恒等与 T13 既有钉, 此处不重复 */
 });

@@ -44,6 +44,7 @@ const vm = require('node:vm');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js');
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分足迹并集扩 T14 支 */
 const CascadeLib = require('../js/cascade-core.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -527,8 +528,11 @@ test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs �
      封闭转移即随票合法; 基线 515b3f6 不含 11 面) */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const rects = t13.footprintRects({x: 0, z: 0});
+  const t14o = {x: 0, z: 0};
   const outside = diff.filter(([x, y, z]) => {
     if (t13.inRects(rects, x, y, z)) return false;
+    /* 〔T-FOR-14 修测批二〕T14 支(t14 自带 y 门 [16,36]) */
+    if (t14.inRects(t14.footprintRects(t14o), x, y, z)) return false;
     const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :
         x >= 8 && x <= 25 && z >= 48 && z <= 51 ? true :
         x >= 59 && x <= 63 && z >= 33 && z <= 38 ? true :
@@ -551,6 +555,7 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
   const newW = worldFor(480, false);
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = t13.footprintRects(newW.run('ADV_O'));
+  const t14o = newW.run('ADV_O');
   /* T-FOR-11 面(160² 同判, 六域世界坐标 = 内容 + 160): 见 160² 测内注 */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const bufO = oldW.cells();
@@ -558,6 +563,8 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
   const diff = diffCells(newW, bufO, bufN);
   const outside = diff.filter(([x, y, z]) => {
     if (t13.inRects(rects, x, y, z)) return false;
+    /* 〔T-FOR-14 修测批二〕T14 支(t14 自带 y 门 [16,36]) */
+    if (t14.inRects(t14.footprintRects(t14o), x, y, z)) return false;
     const in11 = x >= 265 && x <= 283 && z >= 211 && z <= 214 ? true :
         x >= 168 && x <= 185 && z >= 208 && z <= 211 ? true :
         x >= 219 && x <= 223 && z >= 193 && z <= 198 ? true :

@@ -28,6 +28,7 @@ const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 const CascadeLib = require('../js/cascade-core.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集登记, 红方修测批 2026-12-01) */
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕inFoot 扩 T14 支 */
 
 const ROOT = path.join(__dirname, '..');
 const BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(T-FOR-17 票面
@@ -135,14 +136,16 @@ const FOOT18 = [
 /* inFoot 判据(数值解析, 修字符串格空转先例): 本票足迹 ∪ T-FOR-18 六矩形 ∪
    T-FOR-11 p 回填矿石域(随票展基: 密度回填差异面 = 全图散布减簇, 差异格新旧
    值都 ∈ {石头3, 四矿 36..39} 即随票合法, 挖方/植被越足迹仍红) ∪ T-FOR-13
-   南瓜两点+家区包络(fbadc47 四支先例, 二轮支并支纯加法并矿石域=五支) */
+   南瓜两点+家区包络(fbadc47 四支先例, 二轮支并支纯加法并矿石域=五支) ∪
+   T-FOR-14 六矩形(修测批二 2026-12-01: t14 自带 y 门 [16,36], 六支并存) */
 const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
 const inFoot = (c) => (c.x >= FOOT.x1 && c.x <= FOOT.x2 && c.z >= FOOT.z1 && c.z <= FOOT.z2) ||
     FOOT18.some((r) => c.x >= r.x1 && c.x <= r.x2 && c.z >= r.z1 && c.z <= r.z2 &&
         c.y >= r.y1 && c.y <= r.y2) ||
     (ORE_DOMAIN_11.indexOf(c.va) >= 0 && ORE_DOMAIN_11.indexOf(c.vb) >= 0) ||
     t13.PUMPKIN_YIELD_CELLS.some(([px, pz]) => c.x === px && c.z === pz) ||
-    t13.inRects(t13.footprintRects({x: 0, z: 0}), c.x, c.y, c.z);
+    t13.inRects(t13.footprintRects({x: 0, z: 0}), c.x, c.y, c.z) ||
+    t14.inRects(t14.footprintRects({x: 0, z: 0}), c.x, c.y, c.z);
 const fmt = (cs) => cs.map((c) => c.x + ',' + c.y + ',' + c.z).slice(0, 8).join(' ');
 
 /* ============ 前庭件 160²(内容坐标 = 本票动的快照世界) ============ */

@@ -26,6 +26,7 @@ const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集登记, 红方修测批 2026-12-01) */
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分并集扩 T14 支 */
 
 const ROOT = path.join(__dirname, '..');
 
@@ -425,11 +426,15 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
     const oreDom = ORE_DOMAIN_11.indexOf(a[i]) >= 0 && ORE_DOMAIN_11.indexOf(b[i]) >= 0;
     const inYield = t13.PUMPKIN_YIELD_CELLS.some(([px, pz]) => x === px && z === pz);
     const in13 = t13.inRects(t13.footprintRects({x: 0, z: 0}), x, y, z);
-    return !in17 && !in18 && !oreDom && !inYield && !in13 && !inT15Foot(x, y, z);
+    /* 〔T-FOR-14 修测批二 2026-12-01〕T14 六矩形支(t14 自带 y 门 [16,36];
+       本票 k-core 实体化 T14 段差分 = 湖/煤坑组 160² 面, 七支并存) */
+    const in14 = t14.inRects(t14.footprintRects({x: 0, z: 0}), x, y, z);
+    return !in17 && !in18 && !oreDom && !inYield && !in13 && !in14 &&
+        !inT15Foot(x, y, z);
   });
   assert.deepStrictEqual(outside, [],
       '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T-FOR-11 p 回填矿石域' +
-      ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络): 足迹外漂移=' + outside.join(' '));
+      ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外漂移=' + outside.join(' '));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });

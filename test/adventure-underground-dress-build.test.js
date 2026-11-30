@@ -45,6 +45,7 @@ const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 路网面豁免
     旧世界其余文件含 paths-core 实体, 路网面入差分, fbadc47 同款单源) */
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(同上,
     旧世界其余文件含 k-core 家区件, fbadc47 单源) */
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分并集扩 T14 支 */
 /* 差分基线: 2ba9b01 = 集成 tip(T-FOR-10-R3 金腔层位修复已并; 09 骨架+10 掏洞+
    17/18/05/08 全部成果; 批 B 未实体化、p 未回填)——旧世界 = 该态覆盖本票动的
    两 js 文件, 差异格恰为本票(R3 的金腔层位格已在基线内, 不入本票差分)。
@@ -55,8 +56,11 @@ const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339';
    旧世界 = 2ba9b01 覆盖 core/underground-core × 工作树其余——11 面全在被覆盖
    两文件(不入旧世界), 15 路网与 13 家区在「其余文件」面(入旧世界)。沿革:
    2541aa0e = R3 单票基线态; a5cd29c6 = 15+13 并入混合态实跑(合并 commit 留证);
-   差异判据同步并 t15 路网面 + t13 家区包络支。 */
-const BASE_HASH_160 = 'a5cd29c6afbfec82b84eebd7d77196da53b451b656877e440dcccebc8af545b7';
+   de0c824e = 14 并入混合态实跑(修测批二 2026-12-01: 14 动 adventure-core
+   即移此混合态锁值, 同 15/13/11 先例; 差分本体不受影响——新旧世界共享
+   underground-core 面, T14 支已并差分判据)。
+   差异判据同步并 t15 路网面 + t13 家区包络支 + t14 六矩形支。 */
+const BASE_HASH_160 = 'de0c824e98cf73d6c4f8f88ef880761c85ea1ae114e1f53c1678b59845828503';
 const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
 
 function oldSources() {
@@ -170,18 +174,21 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
      (旧 core=2ba9b01 无 15/13 挂点, 挂点面整体入差分), fbadc47 同款单源豁免 */
   const rects15 = t15.footprintRects({x: 0, z: 0});
   const rects13 = t13.footprintRects(nw.run('ADV_O'));
+  const rects14 = t14.footprintRects({x: 0, z: 0}); /* 〔T-FOR-14 修测批二〕T14 支 */
   const outside = [];
   const offDomain = [];
   for (const [x, y, z, va, vb] of diff) {
     const inFp = inT11Fp(x, z) !== null;
-    const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z);
+    const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z) ||
+        t14.inRects(rects14, x, y, z);
     if (!inFp && !inOreDomain(va, vb) && !inOther) outside.push(x + ',' + y + ',' + z);
     /* 足迹内差异(掏段 stone→air 等)随票申报; 足迹外只许矿石域封闭转移(裁决修测 A:
        原收集漏足迹过滤, 掏段格必入榜与消息自相矛盾) */
     if (!inFp && !inOreDomain(va, vb) && !inOther) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
   }
   assert.deepStrictEqual(outside, [],
-      '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外=' +
+      outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(offDomain, [],
       '足迹外差异全部矿石域封闭转移(挖方 0 不得出现在足迹外): ' +
@@ -213,15 +220,18 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
   const o = nw.run('ADV_O');
   const rects15 = t15.footprintRects(o);
   const rects13 = t13.footprintRects(o);
+  const rects14 = t14.footprintRects(o); /* 〔T-FOR-14 修测批二〕T14 支 */
   const outside = [];
   for (const [x, y, z, va, vb] of diff) {
     if (!inT11Fp(x - o.x, z - o.z) && !inOreDomain(va, vb) &&
-        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z)) {
+        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z) &&
+        !t14.inRects(rects14, x, y, z)) {
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外=' +
+      outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   const ca = oreCounts(a);
   const cb = oreCounts(b);

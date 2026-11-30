@@ -119,8 +119,11 @@ test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳�
      顶层块 y~26 越煤深度带是设计, 全域煤带扫描按这两根石列豁免(160² 档
      I-3 被带排除门拦下不建, 列豁免空转无害)。 */
   const oAdv = globalThis.ADV_O; /* 装具把 paths 系装进 Node globalThis(非 eng vm), 宿主侧取 */
-  const signCols = new Set([[63, 15], [110, 77]].map(([cx, cz]) =>
+  const signCols = new Set([[63, 15], [110, 77], [101, 55]].map(([cx, cz]) =>
     (cx + oAdv.x) + ',' + (cz + oAdv.z)));
+  /* 〔T-FOR-14 修测批二 2026-12-01〕+1 列 (101,55): 煤坑底路标石顶=煤矿石
+     (K 稿 B.6「圆石·苔石·煤矿石」, y23 越煤带是设计), 场景件非矿,
+     G8 豁免惯例同款(160² 在场四档同建)。 */
   for (let y = 0; y < H && ok; y++) {
     for (let z = 0; z < D && ok; z++) {
       for (let x = 0; x < W && ok; x++) {
@@ -3796,7 +3799,10 @@ const SNAP_160 = {
      其余六场景实跑复核逐字不变。
      本值 = 全量合并态实跑(15 路网+13 家区+11 批 B+集成三票共存), 合并
      commit 留证。 */
-  home: '562e5b703b7ac70e0e1e889a8bdb709d44b32cd1c53e39c1de9eb3e61e947ea8',
+  home: '285a038e5d92b80fd416ddbeb2dfac91dbf200fc4a666a81b5e3530919a770b7',
+  /* 〔T-FOR-14 修测批二 2026-12-01〕沿革: 562e5b70(15+13+11 合并态) →
+     285a038e(本票两坑口/湖/望塔三组实体化, 实跑取值; 铁坑组/山洞口组
+     160² 带档门关零写, 480² 差分面归 home-build 建场①+paths/loot 前滚面) */
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
