@@ -33,7 +33,11 @@ const eng = vm.createContext({
 });
 for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/daylight-core.js', 'js/voxel.js',
   'js/scene-kit.js', 'js/prefab-kit.js', 'js/items-core.js', 'js/inventory-core.js',
-  'js/craft-core.js', 'js/cascade-core.js', 'js/adventure-spawn-core.js', 'js/adventure-core.js']) {
+  'js/craft-core.js', 'js/cascade-core.js',
+  /* T-FOR-06 起镜像 index.html 相对序补两件(480 建场 advBuildTower 的
+     advLootRegister 调用期解析前须在册) */
+  'js/adventure-spawn-core.js', 'js/adventure-loot-core.js', 'js/adventure-core.js',
+  'js/adventure-loot-registry.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), eng, {filename: f});
 }
 /* vm 域产物逐字段摊平进宿主域(conventions §7.1-1; 数值面 strictEqual 不涉原型) */

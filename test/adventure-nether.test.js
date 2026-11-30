@@ -45,8 +45,12 @@ Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 scri
 
 /* 刷怪三件(候选 2): advNightStepPool/advEruptStep 等薄壳经全局名消费 */
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core(home 建场期 advLootRegister 消费) */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core); /* 上一层共享词法(adventure-maps-core.test 同款惯例): dims-core 加载/建场经全局名读 ADV_PORTAL 等 */
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 const Dims = require('../js/adventure-dims-core.js'); /* 维度规格核心(dimension-registry): 下界段随迁至此 */
 
 /* ---------- 世界快照助手(对真 worldCells 断言, 与 adventure-core.test.js 同款) ---------- */

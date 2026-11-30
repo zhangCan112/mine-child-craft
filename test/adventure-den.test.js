@@ -39,12 +39,20 @@ Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 scri
 
 /* 刷怪三件(候选 2): advDenStep 薄壳经全局名消费(波次环带掷点在 advDenWavePlan 内组装) */
 Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core
+   (advBuildTower 建场期 advLootRegister), loot-registry 后于 adventure-core */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core); /* 上一层共享词法(adventure-maps-core.test 同款惯例): dims-core 建场经全局名消费 advTryOre 等 */
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 /* 〔世界边界·T8〕AMC 挂全局(index.html 加载序 AC → maps-core → dims):
    AC 建场链 advEdgeOpenDir 调用期解析消费 advEdgeDirUnlocked */
 Object.assign(globalThis, require('../js/adventure-maps-core.js'));
 const Dims = require('../js/adventure-dims-core.js'); /* 维度规格核心(dimension-registry): 巢穴副本段随迁至此 */
+/* dims 导出铺全局(T-FOR-06): 破坏计划改经 loot-core 按位置取表, 未登记回落
+   ADV_DEN_LOOT/ADV_DEN_LOOT_SMALL——loot-core 的回落面经全局名解析(经典
+   script 词法环境), 本测件直调计划时须在册 */
+Object.assign(globalThis, Dims);
 
 const W = api.WORLD_W;
 const D = api.WORLD_D;
@@ -561,15 +569,19 @@ test('低档奖励箱掷骰: 补给表全确定 — 铁剑1/苹果10 无金无�
   assert.deepStrictEqual(Dims.ADV_DEN_LOOT_SMALL.rare, [], '低档款无 rare(无压轴惊喜位)');
 });
 
-test('低档奖励箱破坏计划: 单格整箱无配对 — 破坏块 id 认主, 非小箱返 null(D18)', () => {
-  const p = Dims.advLootChestSmallPlan(api.B_LOOT_CHEST_SMALL, () => 0.9);
+test('低档奖励箱破坏计划: 单格整箱无配对 — 破坏块 id 认主, 非小箱返 null(D18; T-FOR-06 起签名带位置)', () => {
+  /* T-FOR-06 起签名与行计划形一致 (read, x, y, z, ctx): 位置透传给按位置取表,
+     未登记坐标回落 ADV_DEN_LOOT_SMALL(旧表逐值不变) */
+  const p = Dims.advLootChestSmallPlan(null, 5, 7, 5, {id: api.B_LOOT_CHEST_SMALL, rnd: () => 0.9});
   assert.deepStrictEqual(p.cells, [], '单格无第二格要清(cells 恒空)');
   assert.deepStrictEqual(p.drops, [
     {id: 'sword_iron', n: 1}, {id: 'apple', n: 10},
-  ], '补给表恰掷一次(零掷骰全确定)');
-  assert.strictEqual(Dims.advLootChestSmallPlan(api.B_LOOT_CHEST, () => 0.9), null,
+  ], '补给表恰掷一次(零掷骰全确定; 未登记坐标回落旧表)');
+  assert.strictEqual(
+      Dims.advLootChestSmallPlan(null, 5, 7, 5, {id: api.B_LOOT_CHEST, rnd: () => 0.9}), null,
       '大箱不走小箱计划(回退配对扫描)');
-  assert.strictEqual(Dims.advLootChestSmallPlan(0, () => 0.9), null, '非宝箱返 null');
+  assert.strictEqual(Dims.advLootChestSmallPlan(null, 5, 7, 5, {id: 0, rnd: () => 0.9}), null,
+      '非宝箱返 null');
   /* 敲 2 秒口径与 71 同款: hard 1.33 → 徒手 1.995s ≈ 2s, tier 0 恒掉落 */
   const bt = api.breakTime(api.BLOCKS[api.B_LOOT_CHEST_SMALL], null);
   assert.ok(Math.abs(bt.time - 2) < 0.05, '徒手敲击 ' + bt.time + 's ≈ 2 秒(71 同款)');

@@ -60,7 +60,11 @@ const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/day
   'js/craft-core.js', 'js/drops.js', 'js/cascade-core.js', 'js/mode-kit.js',
   'js/save-slot.js', 'js/sync.js', 'js/world-journal-core.js', 'js/save-migration-core.js',
   'js/modes/build.js', 'js/modes/tank-range.js',
-  'js/adventure-spawn-core.js', 'js/adventure-core.js', 'js/adventure-maps-core.js',
+  /* T-FOR-06 起镜像 index.html 相对序补两件: loot-core 在 spawn-core 之后
+     adventure-core 之前(建场期 advLootRegister 调用期解析前须在册),
+     loot-registry 在 adventure-core 之后(顶层 advShiftAll 平移) */
+  'js/adventure-spawn-core.js', 'js/adventure-loot-core.js', 'js/adventure-core.js',
+  'js/adventure-loot-registry.js', 'js/adventure-maps-core.js',
   'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',
   'js/showroom-core.js', 'js/town-assembly-core.js'];
 

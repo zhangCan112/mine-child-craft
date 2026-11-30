@@ -32,11 +32,16 @@ const api = vm.runInContext(`({
   B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, /* 怪物合成材料件(mob-crafting T1/T2: 南瓜建场播撒经全局名消费) */
   B_FLOWER_Y, B_FLOWER_W,
   B_CHEST, B_PORTAL, B_OBSIDIAN, B_GLOWSTONE, B_NETHER_BRICK,
+  B_LOOT_CHEST, B_LOOT_CHEST_SMALL, /* 真宝箱两件(T-FOR-06 起 advBuildTower 顶角换 72) */
   B_SPAWNER, /* 黑巢巢之心(den-nest: home 行 build 经 advBuildDenNest 消费) */
 })`, eng);
 Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 script 词法环境) */
 /* 上一层共享词法: ADV_GROUND/ADV_SPAWN/ADV_PORTAL/ADV_HOME_ROW/advPortalExit/advBuildWorld */
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core(home 建场期 advLootRegister 消费) */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 Object.assign(globalThis, require('../js/adventure-core.js'));
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 
 const Maps = require('../js/adventure-maps-core.js');
 Object.assign(globalThis, Maps); /* 〔世界边界·T8〕advEdgeDirUnlocked 挂全局:

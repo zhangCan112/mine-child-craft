@@ -54,8 +54,13 @@ globalThis.editBlock = (x, y, z, id) => {
   return (id === 0 && old !== 0) ?
     engCascade.core.cascadeRemove(api.getBlock, api.setBlockRaw, x, y, z, old, engCascade.policy) : [];
 };
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core——dims 破坏计划 advLootRoll/advLootTableAt
+   调用期解析前须在册 */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore); /* advPlaceCheck/advDoorSiteOk/advMineStep 等纯函数 */
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* advLootChestPlan(宝箱配对计划,
     place-kit 调用期经全局名消费; dims-core 加载期自包含, 直 require 安全) */
 Object.assign(globalThis, require('../js/paired-block-core.js')); /* advPairedBlockRows(配对方块

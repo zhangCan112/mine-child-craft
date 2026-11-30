@@ -28,7 +28,12 @@ const bNames = [...new Set((acSrc + dimsSrc).match(/\bB_[A-Z0-9_]+\b/g) || [])];
 for (const n of bNames) globalThis[n] = vm.runInContext(n, eng);
 const api = vm.runInContext(`({BLOCKS, WORLD_W, WORLD_D, WORLD_H, PLAYER})`, eng);
 Object.assign(globalThis, api);
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core——dims 破坏计划 advLootRoll/advLootTableAt
+   调用期解析前须在册 */
+Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 Object.assign(globalThis, require('../js/adventure-core.js')); /* advIsDoor/advIsDoorLower(门计划身份判据) */
+Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
 Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* advLootChestPlan/
     advLootChestSmallPlan(宝箱计划——行表常量初始化引用, 加载序在本文件之前) */
 

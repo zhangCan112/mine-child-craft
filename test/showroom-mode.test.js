@@ -295,8 +295,14 @@ for (const src of [fs.readFileSync(path.join(ROOT, 'js', 'adventure-core.js'), '
 }
 const SpawnCore = require('../js/adventure-spawn-core.js'); /* 刷怪三件(候选 2): 薄壳/壳层经全局名消费, 加载序先于 adventure-core */
 Object.assign(globalThis, SpawnCore); Object.assign(eng, SpawnCore);
+/* 真宝箱分档(T-FOR-06, 镜像 index.html 装载行): loot-core 先于 adventure-core,
+   loot-registry 后于 adventure-core(home 建场期 advLootRegister 消费) */
+const LootCore = require('../js/adventure-loot-core.js');
+Object.assign(globalThis, LootCore); Object.assign(eng, LootCore);
 const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore); /* advChestPut/advSwingDmg/ADV_GROUND/advBuildWorld 等 */
+const LootReg = require('../js/adventure-loot-registry.js');
+Object.assign(globalThis, LootReg); Object.assign(eng, LootReg);
 Object.assign(globalThis, require('../js/adventure-maps-core.js')); /* ADV_MAPS/ADV_UNLOCK_KEYS 等 */
 Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* ADV_DIMS/advLootChestPlan 等——
     place-kit 宝箱配对计划经全局名消费(index.html 全量加载同构, TNT 链要它) */
