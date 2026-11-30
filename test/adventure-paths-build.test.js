@@ -318,12 +318,21 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
         assert.ok(hasBedNear(bx, bz), seg.name + ' 斜段终点 (' + bx + ',' + bz + ') 有床');
       }
       const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+      /* 〔T-FOR-13 红方裁决修测 2026-12-01〕风车塔基足迹内线格豁免: K-03 塔基
+         6×6 石砖整板后写(advBuildHomeMill 挂 advBuildPaths 后, 塔基与风车支径
+         床共格=规格内在——支径通到塔基门前), 支径 diag 理想线点 (234,255)/
+         (233,256) 落塔基内被石砖覆写, 3×3 邻域无圆石——床格让位与塔基整板
+         不可兼得, 申报件足迹内样本豁免(与 pieceAnchors 件锚让位同款惯例) */
+      const millFoot = t13.WINDMILL.base;
+      const inMill = (px, pz) => px >= millFoot.x1 + o.x && px <= millFoot.x2 + o.x &&
+          pz >= millFoot.z1 + o.z && pz <= millFoot.z2 + o.z;
       let miss = 0; const firstMiss = [];
       for (let i = 0; i <= steps; i++) {
         const t = steps === 0 ? 0 : i / steps;
         const px = Math.round(ax + (bx - ax) * t);
         const pz = Math.round(az + (bz - az) * t);
         if (!gates(seg, px, pz)) continue; /* 域外样本不钉(写者门外零义务) */
+        if (inMill(px, pz)) continue; /* T-FOR-13 塔基足迹内样本豁免(见上注) */
         if (!hasBedNear(px, pz)) {
           miss++;
           if (firstMiss.length < 3) firstMiss.push(px + ',' + pz);
@@ -516,12 +525,24 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
   assert.strictEqual(inList, false, '(307,241)/(312,239) 不在 advTreeSpots 核区清单(确为新地树)');
   const nSpots = w.run('advTreeSpots().length');
   assert.strictEqual(nSpots, 37, '核区树清单 37 棵不动(K 稿 G.5), 实 ' + nSpots);
-  /* 核区窗树层(原木 5/树叶 7)格集新旧全等: 让树零误伤核心橡树 */
-  const treeSet = (w2) => w2.run('(function(){ const out = [];' +
+  /* 核区窗树层(原木 5/树叶 7): 〔T-FOR-13 红方裁决修测 2026-12-01〕语义精化
+     =「旧世界树格零缺失(让树零误伤的真正语义) + 新增格 ⊆ t13 申报包络」。
+     全等断言在本票落地后失准: 风车箍带原木(trim id 5)与料堆树叶(id 7)是
+     申报件料非树木, id 扫描无法区分——改比对: 旧集 ⊆ 新集(零误伤)+
+     新集 − 旧集 ⊆ t13 包络(新增有主, 申报件格) */
+  const treeSet = (w2) => new Set(w2.run('(function(){ const out = [];' +
       ' for (let x = 192; x < 288; x++) for (let z = 184; z < 288; z++)' +
       ' for (let y = 25; y < 42; y++) { const b = worldCells[(y * WORLD_D + z) * WORLD_W + x];' +
-      ' if (b === 5 || b === 7) out.push(x + "," + y + "," + z + "," + b); } return out; })()');
-  assert.deepStrictEqual(treeSet(w), treeSet(oldW), '480 核区窗树层逐格全等(核心橡树零误伤)');
+      ' if (b === 5 || b === 7) out.push(x + "," + y + "," + z + "," + b); } return out; })()'));
+  const oldTrees = treeSet(oldW);
+  const newTrees = treeSet(w);
+  const lost = [...oldTrees].filter((k) => !newTrees.has(k));
+  assert.deepStrictEqual(lost, [], '480 核区窗树层旧树格零缺失(核心橡树零误伤): ' + lost.join(' '));
+  const rects13 = t13.footprintRects({x: 160, z: 160});
+  const gained = [...newTrees].filter((k) => !oldTrees.has(k)).map((k) => k.split(',').map(Number));
+  const stray = gained.filter(([x, y, z]) => !t13.inRects(rects13, x, y, z));
+  assert.deepStrictEqual(stray, [],
+      '窗树层新增格 ⊆ T-FOR-13 申报包络(件料非树, 新增有主): ' + stray.slice(0, 6).join(' '));
 });
 
 /* ============ 东径零变化(E-6 前置: town v2 对表) ============ */
@@ -554,7 +575,11 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
   const w = worldFor(480, false);
   const a = oldW.cells();
   const b = w.cells();
-  const FURN = new Set([4, 14, 82, 8, 9, 17, 19, 36, 37, 54, 60, 79]); /* 圆石/苔石/冷篝火/主题顶 */
+  /* 〔T-FOR-13 红方裁决修测 2026-12-01〕白名单扩: 48 火把(N-K01 已点灯柱顶格——
+     T15 灭灯柱时代柱顶空, K 稿 B.2 家环灯位表 16+2 根已点, 规格权威)与
+     65 门上叶(K 稿 G.1 西径终点=畜栏西门, K-01 门件)。t13 申报包络格另行
+     豁免(下方循环内), 覆盖风车叶盘 band1 格等地标建筑 */
+  const FURN = new Set([4, 14, 82, 8, 9, 17, 19, 36, 37, 54, 60, 79, 48, 65]); /* 圆石/苔石/冷篝火/主题顶+火把+门叶 */
   const surf = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
   /* 四径 band0/band1 矩形(世界 480; 逐段轴) */
   const bands = [
@@ -594,6 +619,10 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
         const yLo = band === 0 ? top + 2 : top + 5;
         for (let y = yLo; y < top + 12 && y < w.H; y++) {
           const i = y * w.W * w.D + z * w.W + x;
+          const FURN13 = t13.inRects(
+              t13.footprintRects({x: 160, z: 160}), x, y, z);
+          if (FURN13) continue; /* 〔T-FOR-13 红方裁决修测〕申报包络内格豁免: 已点
+              灯柱火把/风车叶盘/门上叶等本票申报件(K 稿规格权威落位), 新增有主 */
           if (a[i] === b[i]) continue;
           if (band === 0) {
             if (!FURN.has(b[i]) && b[i] !== 0) {

@@ -42,7 +42,12 @@ const ROOT = require('node:path').join(__dirname, '..');
    tip——旧世界 = 该态(缺省清单 + git show 覆盖 js/adventure-underground-core.js
    单文件为 09 骨架), 差异格恰为本票掏洞(17/18 的格已在基线内, 不入本票差分) */
 const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
-const BASE_HASH_160 = '68ebf271d0a15b7c33dfd80a1c970831613d4ed4c884b13cd3b37122e3c4223f';
+/* 〔T-FOR-13 红方修测 2026-12-01〕锁值前滚 68ebf271 → eab3de95: 混合态旧世界
+   = 90dd9b2 underground-core 骨架 × 当前其余文件——T-FOR-13 家区件实体化
+   (adventure-core/k-core CHANGED 面演化)移旧世界本体, 「票 CHANGED 面演化=
+   移锁」沿 515b3f6 先例, 实跑取值不凭记忆; 差分本体不受影响(新旧世界共享
+   core/k-core 家区面, 不入差分)。 */
+const BASE_HASH_160 = 'eab3de95dc522abef06e3a6360e42f7fae656b82a902ec69f7285e46c6d6085c';
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
 function oldSources() {

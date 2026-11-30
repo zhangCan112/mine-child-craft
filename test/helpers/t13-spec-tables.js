@@ -137,9 +137,13 @@ const PATH_A = t13Dedup([].concat(WEST_PATH_ANCHORS.slice(0, -1)
 /* 路 B: 出生 → 东畦(门口段北行线 + 南下段贴屋东墙 + 东畦西南角) */
 const PATH_B = t13Dedup([].concat(t13AnchorLine(61, 76, 66, 76),
     t13AnchorLine(66, 76, 66, 88), t13AnchorLine(66, 88, 68, 88), [[69, 88], [68, 87]]));
-/* 路 C: 出生 → 畜栏东门(屋西小径北段 + 东门区) */
+/* 路 C: 出生 → 畜栏东门(屋西小径北段 + 东门区)。〔红方裁决修测 2026-12-01〕
+   门格 (54,82) 本体=关态门 64(light-core opaque=true, BFS 永不纳光, 光恒 0)
+   与门外踏石格 (55,82)(y25 圆石 opaque) 均非可站路格——H2 「每格方块光」
+   的「路」=可站面, 终点取门外两侧 (55,81)/(55,83)(「走到门口看得见路」
+   语义不变); 光覆盖 D 灯 (56,84) 距离 4~5。 */
 const PATH_C = t13Dedup([].concat(t13AnchorLine(61, 76, 57, 77),
-    t13AnchorLine(57, 77, 57, 82), [[56, 82], [55, 81], [54, 81], [54, 82]]));
+    t13AnchorLine(57, 77, 57, 82), [[56, 82], [55, 81], [55, 83]]));
 const LIGHT_PATHS = [
   {name: '出生→初始农田', cells: PATH_A},
   {name: '出生→东畦', cells: PATH_B},
