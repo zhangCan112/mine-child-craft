@@ -73,7 +73,7 @@ test('T-FOR-03 A3 红: advMobDmg 环带链 D1=10 D2=11 D3=12(只减不增链)', 
 
 test('T-FOR-03 A4 钉: 远征图行(无 tiers)恒 LEGACY — 苦力怕仍 10, 不吃环带', () => {
   assert.strictEqual(dmgAtA(30, 33, 'ADV_MAPS.find((r) => r.id === "desert")'), 10,
-    '远征图坐标会撞 home 环带几何 — 行门控不触发, 恒 LEGACY 10');
+      '远征图坐标会撞 home 环带几何 — 行门控不触发, 恒 LEGACY 10');
 });
 
 test('T-FOR-03 A5 钉: 裸核心装具语境(无壳层行绑定)退化旧常量 ADV_DMG_CAP=10', () => {
@@ -384,12 +384,13 @@ function mkMobW(type, x, z, home, over) {/* 注入 AI 的怪(窄面形状, attac
     __nightHome: home || {x, z}}, over || {});
 }
 
-/* 一帧 AI: 玩家置位 + 注入怪 → update 一帧 → 回收怪, 返回怪朝向 */
-function aiYawW(mob, px, pz, day) {
+/* 一帧 AI: 玩家置位 + 注入怪 → update 一帧 → 回收怪, 返回怪朝向;
+   py 缺省 25(地表), 硐道安全区用例显式传 18(R-U10 矩形 y[12,24] 内) */
+function aiYawW(mob, px, pz, day, py) {
   freshW();
   globalThis.dayTime = day || 5000; /* 白天: 夜刷缝不参与, 断言只看 AI 半径/安全区面 */
   globalThis.pos.x = px;
-  globalThis.pos.y = 25;
+  globalThis.pos.y = (py != null) ? py : 25;
   globalThis.pos.z = pz;
   listResultW = [mob];
   AM.update(1 / 60);
@@ -408,7 +409,7 @@ test('T-FOR-03 B1 红: 玩家在家环内, 10 格僵尸不索敌(收队朝巢锚
   const mob = mkMobW('zombie', hx + 10, hz, {x: hx + 20, z: hz});
   const yaw = aiYawW(mob, hx, hz);
   assert.ok(Math.abs(yaw - Math.PI / 2) < 1e-6,
-    '家环内(d=0<24)不索敌且立即收队: yaw=atan2(10,0)=+π/2; 旧码索敌得 -π/2');
+      '家环内(d=0<24)不索敌且立即收队: yaw=atan2(10,0)=+π/2; 旧码索敌得 -π/2');
 });
 
 test('T-FOR-03 B2 红: 玩家在煤硐安全区矩形内(R-U10), 5 格僵尸不索敌(旧码照追)', () => {
@@ -417,9 +418,9 @@ test('T-FOR-03 B2 红: 玩家在煤硐安全区矩形内(R-U10), 5 格僵尸不�
   const px = pit.cx + 14; /* 硐道矩形 [cx+4,cx+24]×[cz-1,cz+4]×y[12,24] 的中心点 */
   const pz = pit.cz + 1;
   const mob = mkMobW('zombie', px - 5, pz, {x: px - 5, z: pz});
-  const yaw = aiYawW(mob, px, pz);
+  const yaw = aiYawW(mob, px, pz, 5000, 18); /* 玩家 y=18 ∈ 硐道矩形 y[12,24](R-U10 带 y 门控) */
   assert.ok(Math.abs(yaw - Math.PI / 2) > 1e-6,
-    '安全区内不索敌(玩家 y=18∈[12,24]): 旧码 5 格照追(yaw=atan2(5,0)=+π/2)');
+      '安全区内不索敌(玩家 y=18∈[12,24]): 旧码 5 格照追(yaw=atan2(5,0)=+π/2)');
 });
 
 test('T-FOR-03 B3 红: 索敌半径读档 D3=16 — 玩家在 D3 环, 14 格僵尸照索敌(旧码 12 半径放走)', () => {
@@ -439,7 +440,7 @@ test('T-FOR-03 B3c 红: 收队半径读档 D1=18 — 玩家在 D1 环, 巢锚 17
   const mob = mkMobW('zombie', px - 6, hz, {x: px - 23.5, z: hz}); /* distHome=17.5 ∈ (16,18] */
   const yaw = aiYawW(mob, px, hz);
   assert.ok(Math.abs(yaw - Math.PI / 2) < 1e-6,
-    'distHome 17.5 ≤ D1.leashR 18 → 仍索敌(yaw=atan2(6,0)=+π/2); 旧码 16 收队得 -π/2');
+      'distHome 17.5 ≤ D1.leashR 18 → 仍索敌(yaw=atan2(6,0)=+π/2); 旧码 16 收队得 -π/2');
 });
 
 test('T-FOR-03 B3b 钉: D0 半径不变 — 玩家在 D0 环, 13 格僵尸不索敌(aggroR 12 = 现网)', () => {
@@ -499,7 +500,7 @@ test('T-FOR-03 B6 红: 落点门之落点安全圈(N-M05) — 北门锚 9 格圆
   assert.ok(night.length >= 30, '装具自证: 夜刷确有落单(D3 封顶 18 放行)');
   for (const m of night) {
     assert.strictEqual(landSafe(m.pos.x, m.pos.z), false,
-      '落点安全圈(三门锚圆 r9 + 走廊矩形)内掷点作废, 落点 ' +
+        '落点安全圈(三门锚圆 r9 + 走廊矩形)内掷点作废, 落点 ' +
       m.pos.x.toFixed(1) + ',' + m.pos.z.toFixed(1));
   }
 });
