@@ -23,9 +23,6 @@ const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 
 const ROOT = path.join(__dirname, '..');
 const BASE = '88ada82f8a8d6f801d6983fdfd324c78ef79c392'; /* 集成 tip(票面基线) */
-/* 申报足迹(唯格): 望塔顶角箱内容坐标 = ADV_TOWER(114,66) 东南角 (x2-1,z2-1)
-   顶平台层 ADV_GROUND+10; 即 K 稿 E 节 480² 世界系 (276,34,228) 减 o=(160,160) */
-const CHEST_AT = '116,34,68';
 const SIG_T2 = ['bone:3', 'bow_item:1', 'iron_ingot:2']; /* T2 @rnd=0.999 支路 */
 const SIG_LEGACY_SMALL = ['apple:10', 'sword_iron:1']; /* 旧小箱表(全保底) */
 const SIG_LEGACY_BIG = ['apple:2', 'diamond:1', 'gold_ingot:1', 'gunpowder:3', 'iron_ingot:2'];
@@ -69,20 +66,6 @@ function countId(w, buf, id) {
 }
 function cellOf(w, buf, x, y, z) {
   return buf[(y * w.D + z) * w.W + x];
-}
-/* 差异格坐标清单(两 Buffer 逐字节) */
-function diffCells(w, a, b) {
-  const out = [];
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) {
-      const x = i % w.W;
-      const t = (i - x) / w.W;
-      const z = t % w.D;
-      const y = (t - z) / w.D;
-      out.push(x + ',' + y + ',' + z);
-    }
-  }
-  return out;
 }
 /* vm 域表达式: 小箱破坏计划经行注册表调用(透传缝的真实消费形); 大箱计划
    探针先 setBlockRaw 摆一对 71——D16 孤儿格 null 门(防 TNT 同拍双掷双掉)
@@ -133,26 +116,14 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
       '未登记 71 回落 ADV_DEN_LOOT(旧表逐值: diamond rare p=1 恒得)');
 });
 
-/* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
-
-test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 本票, 差异格 ⊆ 申报足迹且顶角格 51→72', () => {
-  const oldW = mkSizedWorld({size: 160, files: OLD_FILES, sources: oldSources()});
-  oldW.build('home');
-  const newW = mkSizedWorld({size: 160, files: LOOT_FILES});
-  newW.build('home');
-  const a = oldW.cells();
-  const b = newW.cells();
-  assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
-  const diff = diffCells(newW, a, b);
-  const outside = diff.filter((c) => c !== CHEST_AT);
-  assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹{' + CHEST_AT + '}: 足迹外漂移=' + outside.join(' '));
-  assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
-  assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 51, '旧世界顶角=B_CHEST(基线违例在场)');
-  assert.strictEqual(cellOf(newW, b, 116, 34, 68), 72, '新世界顶角=72(换型落地)');
-  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界哨兵零命中(建场②)');
-  assert.deepStrictEqual(newW.oob(), [], '新世界越界哨兵零命中(建场②)');
-});
+/* ============ 建场① 差分比对〔T-FOR-10 红方退役登记〕 ============
+   本段一次性差分锁(基线 88ada82 旧源码 vs 当时票, 差异格 = 恰顶角一格
+   51→72)自 T-FOR-10 起退役: 「现网世界 = 88ada82 世界 + 本票申报格」的
+   前提被后续建场票(批 A 掏洞)推翻——逐基线的差分验收面由当前建场票各自
+   的专题件承担(T-FOR-10 起在 test/adventure-underground-build.test.js
+   「建场① 差分」, 差异格 ⊆ 该票申报足迹), T-FOR-09 恒等差分退役同款。
+   望塔顶角箱换型的永久面 = W1-00 SNAP_160.home 快照锁 + 本文件 480²
+   顶角 72 断言(照旧全绿)。 */
 
 /* ============ 480² 建场(验收原文 + 建场③ 耗时判据) ============ */
 

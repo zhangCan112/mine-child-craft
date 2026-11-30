@@ -225,7 +225,7 @@ function advU10RectsHit(x0, z0, x1, z1, pieces) {
 /* 全表 air 格枚举: [x, y, z, pieceId](E4 逐列展开; 金腔由消费方按 E3 坡面另断) */
 function advU10AirCells() {
   const out = [];
-  const push = (x, z, y, id) => out.push([x, y, z, id]);
+  const push = (x, y, z, id) => out.push([x, y, z, id]);
   for (const id of Object.keys(ADV_U_AIR)) {
     for (const r of ADV_U_AIR[id]) {
       for (let x = r.x1; x <= r.x2; x++) {
@@ -272,7 +272,7 @@ function advU10ColumnMap(cells) {
    净空 ≥2 格空气(站位与站位+1 都是掏空层); 全部在给定的列集合内走。 */
 function advU10Walkable(colMap, fromCols, toCols, nodeFilter) {
   const key = (x, z) => x + ',' + z;
-  const goals = new Set(toCols.map(key));
+  const goals = new Set(toCols.map((c) => key(c[0], c[1])));
   const start = [];
   for (const c of fromCols) {
     if (colMap.has(key(c[0], c[1])) && (!nodeFilter || nodeFilter(c[0], c[1]))) {

@@ -103,7 +103,7 @@ function carveCols(w, diff) {
 
 /* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
 
-test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 申报足迹, 全部石→空气', () => {
+test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 申报足迹, 全部固体→空气', () => {
   const ow = oldW(160);
   assert.strictEqual(ow.hash(), BASE_HASH_160,
       '旧世界哈希 = 基线 efcafb2 实跑值(差分锚; W1-00 SNAP_160.home 重定前值)');
@@ -120,13 +120,16 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
     const cz = z - 0; /* 160² o=0, 世界=内容书写值 */
     if (!inAnyFp(cx, cz)) outside.push(x + ',' + y + ',' + z);
     if (b[(y * nw.D + z) * nw.W + x] !== 0) notAir.push('新非空气:' + x + ',' + y + ',' + z);
-    if (a[(y * nw.D + z) * nw.W + x] !== 3) notAir.push('旧非石头:' + x + ',' + y + ',' + z);
+    /* 旧值只要求「固体」: 本入口在 advScatterOres 之前掏(建场序①), 全量
+       世界里旧基座这些格可能已被散布矿镶成矿块——先掏后散矿 = 矿在本票
+       世界消失(旧=矿, 新=空气), 与石头→空气同票申报 */
+    if (a[(y * nw.D + z) * nw.W + x] === 0) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(outside, [],
       '新旧差异格 ⊆ 申报足迹(15 件): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(notAir, [],
-      '差异全部「石头(3)→空气(0)」(只掏不加件): ' + notAir.slice(0, 8).join(' '));
+      '差异全部「固体→空气(0)」(只掏不加件): ' + notAir.slice(0, 8).join(' '));
 });
 
 test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生成)', () => {
@@ -211,8 +214,9 @@ test('E-8 160²: 生成 8 件 cell-exact(轴对齐面) + 裁剪 7 件自报格�
   const o = w.run('ADV_O');
   assert.deepStrictEqual(o, {x: 0, z: 0}, '160² 钉档 o=0(世界=内容书写值)');
   const missing = [];
-  for (const [x, y, z] of P.advU10AirCells()) {
-    if (g(x, y, z) !== 0) missing.push(x + ',' + y + ',' + z);
+  for (const [x, y, z, id] of P.advU10AirCells()) {
+    if (SKIP_160.indexOf(id) >= 0) continue; /* 裁剪件不进 160² 生成面(E-8) */
+    if (g(x, y, z) !== 0) missing.push(id + '@' + x + ',' + y + ',' + z);
   }
   for (const r of P.advU10E4Air()) {
     for (let z = r.z1; z <= r.z2; z++) {
@@ -299,9 +303,15 @@ test('交界表 ADV_U_KEEPOUT 零违反: 六非坑行全域禁入(160²/480² �
       if (nw.cell(x, y, z) !== 0) continue;
       for (const r of rows) {
         if (r.id === 'COAL-PIT' || r.id === 'IRON-PIT') continue; /* 坑两行走留守探针 */
+        /* K-10 行 = I.2 规格上限 r≤14 的 +2 缓冲(16), 非足迹本体: U稿 B.2
+           :234 已请「K-10 地下实际半径 ≤13」, 且 I.2 行自身申报 E4/E2 最近
+           16.0 格、北环巷西壁 15.0 格「在 r14 足迹外、缓冲内」——E4/北环巷
+           是设计已对表的在缓冲内先例, 本探针按足迹上限 r14 执法, 缓冲圈
+           (14<d≤16)留作交界表票对后批件的禁入面 */
+        const effR = r.id === 'K-10' ? r.r - 2 : r.r;
         let inside = false;
         if (r.shape === 'disc') {
-          inside = Math.hypot(x - r.cx, z - r.cz) <= r.r;
+          inside = Math.hypot(x - r.cx, z - r.cz) <= effR;
         } else {
           inside = x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
         }
@@ -311,7 +321,7 @@ test('交界表 ADV_U_KEEPOUT 零违反: 六非坑行全域禁入(160²/480² �
       }
     }
     assert.ok(bad.length === 0,
-        size + '² ADV_U_KEEPOUT 非坑行零违反(K-09/K-10/K-11/A-DEN/CAVE/K-19): ' +
+        size + '² ADV_U_KEEPOUT 零违反(K-09/K-11/A-DEN/CAVE/K-19 全行 + K-10 足迹上限 r14): ' +
         bad.slice(0, 6).join(' '));
   }
 });
@@ -384,11 +394,11 @@ test('480² 抽样 cell-exact: E4 表/灯房/车场/J2 随 o=160 平移逐格落
   assert.deepStrictEqual(o, {x: 160, z: 160}, '480² o=160');
   const bad = [];
   for (const [cx, cy, cz] of [[100, 10, 52], [100, 12, 52], [107, 13, 52],
-    [122, 13, 55], [116, 13, 47], [80, 13, 52], [61, 2, 36], [9, 12, 52]]) {
+    [122, 13, 55], [116, 13, 47], [80, 13, 52], [58, 3, 35], [9, 12, 52]]) {
     if (g(cx + o.x, cy, cz + o.z) !== 0) bad.push(cx + ',' + cy + ',' + cz);
   }
   assert.ok(bad.length === 0,
-      '480² 抽样(E4 坑底段/灯房coal/车场/J2/E3东门/灯房iron): ' + bad.join(' '));
+      '480² 抽样(E4 坑底段/灯房coal/车场/J2/E1西门/灯房iron): ' + bad.join(' '));
   const solid = [];
   for (const [cx, cy, cz] of [[122, 13, 51], [9, 12, 48]]) {
     if (g(cx + o.x, cy, cz + o.z) === 0) solid.push(cx + ',' + cy + ',' + cz);

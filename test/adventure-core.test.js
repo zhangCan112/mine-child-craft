@@ -3733,12 +3733,13 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  /* T-FOR-06 重登记(2026-11-30): home 因望塔顶角箱 K-13-C1 换型漂移(B_CHEST 51
-     →B_LOOT_CHEST_SMALL 72, 恰一格); 差分比对见 test/adventure-loot-build.test.js
-     「建场① 差分」(git show 基线 88ada82 旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹
-     {(116,34,68)}); 其余六场景逐字不变。前值(基线 54e52dd 实跑):
-     6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2 */
-  home: 'd7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a',
+  /* T-FOR-10 重登记(2026-12-01): home 因地下批 A 掏洞漂移(advBuildUndergroundCarve
+     实体化, 160² E-8 生成 8 件掏空 E4/J2/E3/金腔/灯房coal/车场/东坡/北环巷);
+     差分比对见 test/adventure-underground-build.test.js「建场① 差分」(基线
+     efcafb2 旧源码第二 vm, 差异格 ⊆ 15 件申报足迹, 全部固体→空气); 其余六
+     场景逐字不变。前值(基线 efcafb2 实跑):
+     d7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a */
+  home: '7238a52d6676eb309636a4ee60d2e6d514e03d6c076709d66dcbf0054b857795',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3752,7 +3753,7 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-06 重登记 2026-11-30, 差分见 adventure-loot-build.test.js; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-10 重登记 2026-12-01, 差分见 adventure-underground-build.test.js; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });

@@ -470,6 +470,10 @@ test('W1c-02a 矿散布平移等价(240² 非对齐偏移): 240² === 160² 平�
    02a 已自动跟随——本段红主要兜植被与掷点, 外加游离坐标字面量。
    红因口径: AssertionError(失配计数 + 首失配坐标)。 */
 
+/* E1/E2 申报足迹(内容坐标, 与 test/helpers/underground-pieces.js 申报表同源;
+   值面独立声明避免测试件互相 require——改表时两处同改, grep 互检) */
+const E12_FP = [[16, 35, 59, 43], [16, 44, 77, 53]];
+
 function coreFullPairAssert(bigSize, label, step) {
   const o = (bigSize - 160) / 2;
   const small = mkSizedWorld({size: 160});
@@ -491,8 +495,17 @@ function coreFullPairAssert(bigSize, label, step) {
         const b1 = c160[(y * 160 + z) * 160 + x];
         const b2 = cBig[(y * bigSize + z + o) * bigSize + x + o];
         if (b1 !== b2) {
-          bad++;
-          if (!first) first = {x, z, y, b160: b1, bBig: b2};
+          /* E-8 档位裁剪豁免(T-FOR-10 红方裁定, impl-plan §C E-8): 160² 按开阔地
+             判据裁 E1/E2(两足迹跨核心窗西缘, 160² 压西带足迹不生成), 大档全生成
+             ——差异格限「大档=空气(0) 且 160²=固体 且 内容 ∈ E1/E2 申报足迹」
+             (值与 test/helpers/underground-pieces.js 申报表同源), 其余仍逐块等价;
+             I.3 开发档口径「小档只生成部分 U 件」的锁面兑现(豁免后失配仍计零)。 */
+          const inE12 = b2 === 0 && b1 !== 0 &&
+              E12_FP.some(([x1, z1, x2, z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2);
+          if (!inE12) {
+            bad++;
+            if (!first) first = {x, z, y, b160: b1, bBig: b2};
+          }
         }
       }
     }
@@ -500,7 +513,7 @@ function coreFullPairAssert(bigSize, label, step) {
   assert.strictEqual(bad, 0, label + ' 家园核全量平移等价失配 ' + bad + ' 格(首失配 内容(' +
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
-      ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免除外, 蓝本 §4.5(b)(d))');
+      ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免与 E-8 档位裁剪豁免除外, 蓝本 §4.5(b)(d))');
   assert.deepStrictEqual(big.oob(), [], bigSize + '² 全量建场越界写哨兵零命中');
 }
 
