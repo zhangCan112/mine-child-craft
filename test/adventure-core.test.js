@@ -3766,21 +3766,26 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  /* T-FOR-15×10×18×17 四票合并重登记(2026-12-01, 经理解冲突): home 因
+  /* T-FOR-15×13×11×10×18×17 六票合并重登记(2026-12-01, 经理解冲突): home 因
      T-FOR-15 路网与引导物实体化(paths-core 路床 K 段/引导物/落点件 K 区落位;
      差分比对见 test/adventure-paths-build.test.js「建场① 差分」, 基线前滚
-     2ba9b01)叠加既有三笔实体化共存漂移——T-FOR-17 黑巢地上前庭(K-04 地表段,
-     内容矩形 x[18,36]xz[64,84])、T-FOR-18 K-09 近巢地窖与 T-FOR-10 地下批 A
-     掏洞; 差分专题分工见各票 build 专题(paths-build/loot-build/k-core/
-     forecourt/underground-build 五处足迹判据)。其余六场景逐字不变(desert
-     实跑复核同值)。沿革(实跑链, 集成线): 60027701(T-FOR-06 前) → d7e19ff5
+     2ba9b01)、T-FOR-13 家区建场(K-01 存量升级+K-02 复活保障+K-03 风车+
+     广场枢纽, 详见下段)与 T-FOR-11 批 B(新手硐道口×2+TN-V 接口厅+保底矿/
+     富脉/金腔落矿+ADV_ORES[].p 密度回填, 差分比对见
+     test/adventure-underground-dress-build.test.js
+     建场① 与同名单测 T-FOR-11 段)叠加既有三笔实体化共存漂移——T-FOR-17 黑巢
+     地上前庭(K-04 地表段, 内容矩形 x[18,36]xz[64,84])、T-FOR-18 K-09 近巢
+     地窖与 T-FOR-10 地下批 A 掏洞; 差分专题分工见各票 build 专题
+     (paths-build/underground-dress-build/home-build/loot-build/k-core/
+     forecourt/underground-build 七处足迹判据)。其余六场景逐字不变(desert 实跑复核
+     同值)。沿革(实跑链, 集成线): 60027701(T-FOR-06 前) → d7e19ff5
      (T-FOR-06) → 79664dc8(T-FOR-17 前庭) → 6d3d007c(T-FOR-18 地窖, 单票态)
      → 5357f953(17+18 合并态) → 7238a52d(T-FOR-10 单票态) → 43bad3a5(三票
      合并态) → 2541aa0e(T-FOR-10-R3 金腔-E 层位共面修: 腔空气起=E3 同列站位
      4/5/5/6 平接, 前值层位低 1 格评审 G1; 15 分叉基线 efcafb2 在此前);
      15 分支线: 65890302(路网实体化首版) → f703c739(斜段逐点落床) → 07a9c3fd
-     (G9 南瓜搬迁 (64,90)→(66,90))。本值 = 合并态实跑(15 分支+集成三票全量
-     共存), 合并 commit 留证。
+     (G9 南瓜搬迁 (64,90)→(66,90)) → fe8696d8(T-FOR-15 四票合并态) →
+     2fc622b7(T-FOR-13 家区单票态); 票线: 32d049a8(T-FOR-11 批 B 单票态)。
      T-FOR-13 重登记(2026-12-01, 家区建场): K-01 存量升级(门灯/屋西小径/
      东畦保底畦+空耕+畦东水路/西畦/畜栏两道门+饮水槽+鸡窝+料堆/稻草人)
      + K-02 复活保障三件(灯柱圈 16+门灯+应急食盒; L8/L9/L10 柱体火把入
@@ -3788,8 +3793,10 @@ const SNAP_160 = {
      (起飞坪/路标石/家向石/冷篝火幂等复写); 风车压平行 specOnly 在册(该
      域自然平地, 高度场消费面滤除, 见 js/adventure-core.js ADV_FLATS 行
      注)。差分专题 = home-build + loot/paths 前滚面(home-build 建场①),
-     其余六场景实跑复核逐字不变。 */
-  home: '2fc622b706973cf9828634393da03dc6480b4833f4cae316c9ae893d593b97f0',
+     其余六场景实跑复核逐字不变。
+     本值 = 全量合并态实跑(15 路网+13 家区+11 批 B+集成三票共存), 合并
+     commit 留证。 */
+  home: '562e5b703b7ac70e0e1e889a8bdb709d44b32cd1c53e39c1de9eb3e61e947ea8',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3803,9 +3810,10 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-15×10×18×17 四票合并重登记 2026-12-01, ' +
-        'R3 金腔共面修+15 路网实体化随并重定; 差分见 adventure-paths-build/' +
-        'underground-build/forecourt-build/k-core/loot-build 五专题; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-15×13×11×10×18×17 六票合并重登记 2026-12-01, ' +
+        'R3 金腔共面修+15 路网+13 家区+11 批 B 随并重定; 差分见 adventure-paths-build/' +
+        'home-build/underground-dress-build/underground-build/forecourt-build/k-core/' +
+        'loot-build 七专题; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });

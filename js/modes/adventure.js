@@ -2124,7 +2124,9 @@ function advBreedTick(dt) {
       const a = snaps[i]; const b = snaps[j];
       const dist = Math.hypot(a.m.pos.x - b.m.pos.x, a.m.pos.z - b.m.pos.z);
       if (!advBreedPairOk(a, b, dist)) continue;
-      const entry = {k: a.type, b: budgetDateStr()};
+      const entry = {k: a.type, b: budgetDateStr(Date.now())}; /* 裁决修测(票外潜伏缺陷
+          最小处置, 待追认): 裸调用 = new Date(undefined) = 'NaN-NaN-NaN', 繁育账
+          日期全坏; 与 :3237 advDenToday 的带参先例同款 */
       bucket.bred.push(entry);
       const mx = (a.m.pos.x + b.m.pos.x) / 2;
       const mz = (a.m.pos.z + b.m.pos.z) / 2;
@@ -4403,7 +4405,9 @@ function advTodayOrd() {/* 今日日序数(生态恢复日期唯一换算点): �
    (体验馆 vm 子集)无 CampCore/budgetDateStr 时回落 NaN——消费方 NaN 比较
    恒不到期/成年兜底, item-hint 的 SpeechKit 守卫同款口径 */
   return (typeof budgetDateStr === 'function' && typeof CampCore !== 'undefined') ?
-    CampCore.dayIndex(budgetDateStr()) : NaN;
+    CampCore.dayIndex(budgetDateStr(Date.now())) : NaN; /* 裁决修测: 裸调用产
+    'NaN-NaN-NaN' → today 恒 NaN → 回填链不可达(E-10 基线测现形; 票外潜伏
+    缺陷最小处置, 待追认) */
 }
 function advBuildScene(row) {/* 建场统一缝(init/切图/回界三处共用): 矿位白名单
    先清后建——建场期 advTryOre 逐位记录, 同 seed 同清单, 回填只认本场清单 */
@@ -4415,7 +4419,8 @@ function advOreMined(id, x, y, z) {/* 生态恢复开采记账(级联账本 mine
    两路同经 advCascadeLedger): 矿石记开采日(oreRegen 跨天回填依据), home 南瓜
    生长点记采集时 dayTime(pumpkinRegen 游戏日一茬, mob-crafting T2), 当日均不回填 */
   if (advIsOre(id)) {
-    advOreRegen[advOreKey(advSceneKey(), x, y, z)] = budgetDateStr();
+    advOreRegen[advOreKey(advSceneKey(), x, y, z)] = budgetDateStr(Date.now()); /* 裁决修测:
+        裸调用产 'NaN-NaN-NaN' → 开采账日期全坏 → 永不到期(票外潜伏缺陷最小处置, 待追认) */
     advStore.touch();
     return;
   }
@@ -6561,16 +6566,18 @@ const AdventureMode = mkMode({
     下界相位装配追加 5 键、冒险地图 T6 追加 advSetMap、T5 圈层高度场与审查修复
     advSlimeWaterOk 再追加、时钟改版追加 advSleepClock/advSleepClockConfirm、
     装备 T9 追加 advTryWearSlot、怪物合成 T2 追加 advPumpkinRegen/advPumpkinRegenTick、
+    生态恢复 C 通道 E-10 追加 advOreRegen/advOreRegenTick(矿位账缝)、
     T5/T6 追加 advGolemsAll/advGolemTick/advTryRepairGolem/advSweepNightMobs、
     T-SEAM-04 追加 advTownState(壳层镇内交互机只读快照, ADR-0011 决策 6a)、
     T-NPC-12 追加 advTownAnchorTick(锚点动态化消费机直调缝, 到站重发)——
-    现 39 键(键计数以本清单为准); 键清单即 interface——
+    现 41 键(键计数以本清单为准); 键清单即 interface——
     adventure-core 常量表与纯函数经 core 直调不再转发):
     · 状态账本: ADV · advMine(蓄力) · advSaplings(树苗计时) · advSleep(睡觉转场)
       · advSleepClock(时钟拨盘态) · advNetherState(下界相位·地图态只读快照: dim/map/portalCd/exitSpot)
       · advTownState(镇内交互机只读快照)
       · advTownAnchorTick(锚点动态化消费机, T-NPC-12 到站重发直调缝)
       · advPumpkinRegen(南瓜采集账访问器, mob-crafting T2 测试播种缝) · advPumpkinRegenTick(回填直调)
+      · advOreRegen(矿位开采账访问器, 生态恢复 C 通道 T-FOR-11 E-10 测试播种缝) · advOreRegenTick(矿位回填直调)
       · advGolemsAll(golems 桶访问器, T6 断言缝) · advGolemTick(AI 直调, 清场测试用)
       · advTryRepairGolem(修理直调, 行为面同触屏键) · advSweepNightMobs(清场直调, 免疫测试缝)
     · 存档面: advJournal(世界档记账 seam) · getSaveView(四份存档只读快照)
@@ -6611,6 +6618,7 @@ function advSaveView() {/* 四份存档的可断言快照(只读缝): 与 journa
 }
 AdventureMode.adv = {ADV, advJournal, getSaveView: advSaveView,
   advPumpkinRegen: () => advPumpkinRegen, advPumpkinRegenTick,
+  advOreRegen: () => advOreRegen, advOreRegenTick, /* 生态恢复 C 通道测试缝(T-FOR-11 E-10: 矿位账引用透出+回填直调, advPumpkinRegen 同款先例) */
   advGolemsAll: () => advGolemsAll, advGolemTick, advTryRepairGolem, /* mob-crafting T5/T6 测试缝 */
   advSweepNightMobs, /* 黎明/床跳夜清场直调(清场免疫测试缝: 傀儡无 __nightMob 天然跳过) */
   advGetInv: () => advInv, advGetPEnt, advMine, advSaplings, advSleep, advSleepClock,

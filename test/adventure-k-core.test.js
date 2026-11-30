@@ -408,6 +408,9 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
      (G9 裁决, 登记缺漏与 forecourt F4 同因同修, t13.PUMPKIN_YIELD_CELLS
      单源) ∪ T-FOR-13 家区包络(t13.footprintRects, 建场票足迹并集惯例) */
   const FP17 = {x1: 18, x2: 36, z1: 64, z2: 84};
+  /* T-FOR-11 p 回填矿石域(随票展基): 密度回填差异面 = 全图散布减簇, 差异格
+     新旧值都 ∈ {石头3, 四矿 36..39} 即随票合法(impl-plan §B.3 ①) */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const outside = diff.filter((c) => {
     const p = c.split(',').map(Number);
     const x = p[0];
@@ -415,14 +418,18 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
     const z = p[2];
     const in17 = x >= FP17.x1 && x <= FP17.x2 && z >= FP17.z1 && z <= FP17.z2;
     const in18 = inFootprint(x, y, z);
-    /* 合并解(2026-12-01): 经理 842ffdd 的 T15 路网面豁免(inT15Foot)与本票
-       红方修测批的南瓜两点+T13 家区包络并存——足迹并集四支齐全 */
+    /* 合并解(2026-12-01): 经理 842ffdd 的 T15 路网面豁免(inT15Foot)、本票
+       红方修测批的南瓜两点+T13 家区包络(fbadc47 四支并存)与 T-FOR-11 p
+       回填矿石域支(二轮经理口径: 支并支纯加法融合)并存——足迹并集六支 */
+    const i = (y * newW.D + z) * newW.W + x;
+    const oreDom = ORE_DOMAIN_11.indexOf(a[i]) >= 0 && ORE_DOMAIN_11.indexOf(b[i]) >= 0;
     const inYield = t13.PUMPKIN_YIELD_CELLS.some(([px, pz]) => x === px && z === pz);
     const in13 = t13.inRects(t13.footprintRects({x: 0, z: 0}), x, y, z);
-    return !in17 && !in18 && !inYield && !in13 && !inT15Foot(x, y, z);
+    return !in17 && !in18 && !oreDom && !inYield && !in13 && !inT15Foot(x, y, z);
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T15 路网面与南瓜两点 ∪ T13 家区包络): 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T-FOR-11 p 回填矿石域' +
+      ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络): 足迹外漂移=' + outside.join(' '));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });

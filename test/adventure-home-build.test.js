@@ -514,31 +514,62 @@ test('T-FOR-13 红 RG8: 本票落位蓝图行不含 stilt-hut, 家区足迹零�
 
 /* ============ 段 6 建场四件(§B.3, 红) ============ */
 
-test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs 本票, 差异格 ⊆ 申报足迹且非空', () => {
+test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs 本票, 差异格 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域且非空', () => {
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const a = oldW.cells();
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
+  /* T-FOR-11 并入融合(经理二轮口径: 支并支纯加法): t13 足迹单源 + T11 批 B
+     六域(硐道×2/TN-V/金腔/富脉×2, 与 dress-build T11_FP 同表语义)+ p 回填
+     矿石域(ADV_ORES[].p 差异面 = 全图散布减簇, 新旧值 ∈ {石头3, 四矿 36..39}
+     封闭转移即随票合法; 基线 515b3f6 不含 11 面) */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const rects = t13.footprintRects({x: 0, z: 0});
-  const outside = diff.filter(([x, y, z]) => !t13.inRects(rects, x, y, z));
+  const outside = diff.filter(([x, y, z]) => {
+    if (t13.inRects(rects, x, y, z)) return false;
+    const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :
+        x >= 8 && x <= 25 && z >= 48 && z <= 51 ? true :
+        x >= 59 && x <= 63 && z >= 33 && z <= 38 ? true :
+        x >= 66 && x <= 71 && z >= 32 && z <= 37 ? true :
+        x >= 109 && x <= 126 && z >= 36 && z <= 51 ? true :
+        x >= 0 && x <= 17 && z >= 40 && z <= 47;
+    if (in11) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
+  });
   assert.deepStrictEqual(outside, [],
-      '160² 差异格 ⊆ 申报足迹(家区包络 x[39,92]z[56,106] y[20,42]): 足迹外=' +
+      '160² 差异格 ⊆ 申报足迹(家区包络 x[39,92]z[56,106] y[20,42]) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
   assert.ok(diff.length >= 1, '差异非空(家区实体化落地, 重定基线有据, 快照锁有牙)');
 });
 
-test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = t13.footprintRects(newW.run('ADV_O'));
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const outside = diff.filter(([x, y, z]) => !t13.inRects(rects, x, y, z));
+  /* T-FOR-11 面(160² 同判, 六域世界坐标 = 内容 + 160): 见 160² 测内注 */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
+  const bufO = oldW.cells();
+  const bufN = newW.cells();
+  const diff = diffCells(newW, bufO, bufN);
+  const outside = diff.filter(([x, y, z]) => {
+    if (t13.inRects(rects, x, y, z)) return false;
+    const in11 = x >= 265 && x <= 283 && z >= 211 && z <= 214 ? true :
+        x >= 168 && x <= 185 && z >= 208 && z <= 211 ? true :
+        x >= 219 && x <= 223 && z >= 193 && z <= 198 ? true :
+        x >= 226 && x <= 231 && z >= 192 && z <= 197 ? true :
+        x >= 269 && x <= 286 && z >= 196 && z <= 211 ? true :
+        x >= 160 && x <= 177 && z >= 200 && z <= 207;
+    if (in11) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return ORE_DOMAIN_11.indexOf(bufO[i]) < 0 || ORE_DOMAIN_11.indexOf(bufN[i]) < 0;
+  });
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生): 足迹外=' +
+      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T-FOR-11 批 B 六域(世界系) ∪ p 回填矿石域: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
   assert.ok(diff.length >= 1, '480² 差异非空(家区件全档生成)');

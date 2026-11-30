@@ -6,13 +6,18 @@
    之后巢穴建场之前; U 稿 B.13 建场序两批)+五标准件(advBuildAdit / advBuildMine /
    advBuildCaveNet / advBuildShaft / advBuildSink) Seven 入口在册。
    T-FOR-10(impl-plan §B.3 :269-271) 起本单测分两面:
-   【恒等面】advBuildUndergroundDress / advBuildAdit / advBuildMine /
-     advBuildCaveNet / advBuildSink 五入口仍恒等空壳(实体化在 11/12/P1)——
-     裸 require 调用零副作用零返回。
+   【恒等面】advBuildMine / advBuildCaveNet / advBuildSink 三入口仍恒等空壳
+     (实体化在 12/P1)——裸 require 调用零副作用零返回。Dress/Adit 两入口
+     的恒等断言随 T-FOR-11 实体化退役(判据由其行为断言与差分足迹承继)。
    【实体面】advBuildUndergroundCarve(U 批 A)+advBuildShaft(3×3 中心柱螺旋
      标准件)已实体化, 行为断言在本文件 T-FOR-10 段; 建场四件与真实世界
      探针(160²/240²/480²)在 test/adventure-underground-build.test.js,
      160² 快照差分 ⊆ 申报足迹同在那(建场①)。
+   T-FOR-11(impl-plan §B.3 :273-277) 段: U 批 B 实体化——advBuildUndergroundDress
+     总装(硐道口+接口厅+保底矿+富脉+金腔, 分段契约见尾注)+advBuildAdit
+     (标准平硐件×2)+advGuaranteeOre/advVein 两矿位新口; 恒等面收窄为三入口。
+     建场四件/保底矿探针/FR-U-VEIN/E-9 读数/E-10 基线在
+     test/adventure-underground-dress-build.test.js(批 B 建场专题)。
    装具(test/ 仓内最小桩世界): 本段不装引擎件, 以 globalThis 桩供给 carve
    的允许依赖面——setBlockRaw/getBlock(记录器), SceneKit.fill(展开语义与
    js/scene-kit.js :57-63 逐字同构), advOnOpenLand(可换桩的 E-8 门),
@@ -55,10 +60,10 @@ const ENTRIES = [
   'advBuildShaft', /* 标准件: 3×3 中心柱螺旋井筒 */
   'advBuildSink', /* 标准件: 落水洞(干井口+水垫+浅阶) */
 ];
-/* 恒等面(T-FOR-10 后仍恒等; carve/shaft 已实体化, 恒等断言对它们退役) */
+/* 恒等面(T-FOR-11 后再收窄; carve/shaft 已实体化, Dress/Adit 随 T-FOR-11
+   实体化退役, 行为断言见本文件 T-FOR-11 段) */
 const ENTRIES_IDENTITY = [
-  'advBuildUndergroundDress', 'advBuildAdit', 'advBuildMine',
-  'advBuildCaveNet', 'advBuildSink',
+  'advBuildMine', 'advBuildCaveNet', 'advBuildSink',
 ];
 
 test('模块在册: js/adventure-underground-core.js 可装载(T-FOR-09 红基线)', () => {
@@ -72,13 +77,14 @@ test('七入口在册且是函数: 两批入口 + 五标准件(T-FOR-10/11/12 �
   }
 });
 
-test('恒等面五入口: 直接调用零副作用零返回(裸 require 调用期零依赖直证; T-FOR-10 收窄)', () => {
+test('恒等面三入口: 直接调用零副作用零返回(裸 require 调用期零依赖直证; T-FOR-11 收窄)', () => {
   assert.ok(U, '模块缺席, 本测依赖它在册');
   /* 裸 require(本文件没装任何引擎件): 空壳调用若实现里写了方块/读了世界面
      (setBlockRaw 等)会当场 ReferenceError——恒等空壳的调用期零依赖直证。
      T-FOR-09 版对七入口全断恒等; T-FOR-10 实体化 carve/shaft 后收窄为
-     五入口(Dress=11/12 批 B, Adit=11, Mine=12, CaveNet/Sink=P1), 恒等
-     断言对 carve/shaft 退役, 行为断言见本文件 T-FOR-10 段。 */
+     五入口; T-FOR-11 实体化 Dress/Adit(批 B)后再收窄为三入口(Mine=12,
+     CaveNet/Sink=P1), 恒等断言对 Dress/Adit 退役, 行为断言见本文件
+     T-FOR-11 段。 */
   for (const name of ENTRIES_IDENTITY) {
     assert.strictEqual(U[name](), undefined,
         name + '() 调用零返回(恒等空壳; 若写了方块必因 setBlockRaw 未定义而炸)');
@@ -112,7 +118,11 @@ function t10StubWorld() {
   globalThis.ADV_CAVE = {x1: 61, x2: 62, zStart: 10, steps: 20, y0: 23, zEnd: 30};
   const J = require('../js/adventure-junction-registry.js'); /* 裸装载恒等回落=内容值 */
   globalThis.ADV_U_KEEPOUT = J.ADV_U_KEEPOUT;
-  globalThis.getBlock = (x, y, z) => (cells.get(x + ',' + y + ',' + z) || 3);
+  globalThis.getBlock = (x, y, z) => {
+    const v = cells.get(x + ',' + y + ',' + z);
+    return v === undefined ? 3 : v; /* 未写=实心石头; 显式空气 0 不得读成石头
+       (T-FOR-11 裁决修测: 原 `|| 3` 把空气塌成石头, advTryOre 石头门在桩上失效) */
+  };
   globalThis.setBlockRaw = (x, y, z, id) => {
     cells.set(x + ',' + y + ',' + z, id);
     records.push([x, y, z, id]);
@@ -382,4 +392,426 @@ test('T-FOR-10 advBuildShaft 确定性与越界无写: 同参双跑逐格相同'
   const within = a.records.every((r) =>
     r[0] >= 19 && r[0] <= 21 && r[2] >= 29 && r[2] <= 31);
   assert.ok(within, '井筒足迹恰 3×3(19..21 × 29..31)');
+});
+
+/* ============ T-FOR-11 段: U 批 B 实体化(硐道口+接口厅+保底矿+富脉+金腔) ============
+   票面(impl-plan §B.3 :273-277 + U稿 B.1 标准平硐件/B.4 :284-285 TN-V/B.13
+   批 B 内序/B.15 盐值): advBuildUndergroundDress 总装 + advBuildAdit 标准平硐
+   件×2 + advGuaranteeOre/advVein 两矿位新口(唯一写方块口 = advTryOre)。
+   分段契约(Dress 入口本票先立, T-FOR-12 往里追加道具段): 本票段 = 掏(两条
+   新手硐道口+TN-V 接口厅)→落矿(保底矿/富脉/金腔, 全经 advTryOre); 12 的段 =
+   支架/轨道/灯/门扇门框/箱/引导物(U稿 B.13 批 B 道具行)。
+   桩世界(t11): 在 t10 允许依赖面上补 advTryOre(石头门+记账桩, 与
+   adventure-core :727-733 同构)/advContentRand(:182-184 同构)/SceneKit.rand
+   确定性散列桩(盐值断言读调用记录); 建场序 = carve()(批 A)→dress()(批 B)
+   同真序。坐标口径: 内容坐标书写, 运行期经 ADV_O 平移(t10 装具同款)。 */
+function t11StubWorld(opt) {
+  const h = t10StubWorld();
+  const randCalls = [];
+  const spots = [];
+  h.randCalls = randCalls;
+  h.spots = spots;
+  globalThis.SceneKit = {
+    fill(x1, y1, z1, x2, y2, z2, id) {
+      for (let x = x1; x <= x2; x++) {
+        for (let y = y1; y <= y2; y++) {
+          for (let z = z1; z <= z2; z++) setBlockRaw(x, y, z, id);
+        }
+      }
+    },
+    rand(x, z, salt) {/* 确定性散列桩: 单测只锚「同入同出 + 盐值可见」, 不锚真件 */
+      randCalls.push([x, z, salt]);
+      let u = Math.imul(x + 0x9e37, 0x85eb) ^ Math.imul(z + 0x27d4, 0xc2b2) ^
+          Math.imul(salt + 0x1656, 0x27d4);
+      u = Math.imul(u ^ (u >>> 15), 0x2545);
+      u ^= u >>> 13;
+      return ((u >>> 0) % 10000) / 10000;
+    },
+  };
+  globalThis.advTryOre = (x, y, z, id) => {/* 与 js/adventure-core.js :727-733 同构 */
+    if (globalThis.getBlock(x, y, z) !== 3) return false;
+    globalThis.setBlockRaw(x, y, z, id);
+    spots.push({x, y, z, id});
+    return true;
+  };
+  globalThis.advContentRand = (x, z, salt) =>
+    globalThis.SceneKit.rand(x - globalThis.ADV_O.x, z - globalThis.ADV_O.z, salt);
+  if (opt && opt.o) globalThis.ADV_O = opt.o;
+  return h;
+}
+function t11ResetWorld(opt) {
+  for (const k of ['WORLD_W', 'WORLD_D', 'ADV_O', 'ADV_GROUND', 'ADV_PITS', 'ADV_CAVE',
+    'ADV_U_KEEPOUT', 'getBlock', 'setBlockRaw', 'SceneKit', 'advOnOpenLand',
+    'advTryOre', 'advContentRand']) {
+    delete globalThis[k];
+  }
+  return t11StubWorld(opt);
+}
+/* 站位表(U稿 B.1 :184/:197 逐字, 内容坐标):
+   煤硐敞槽 x105..107(地板20/站位21) 下坡 x108..123 逐 2 格降 1;
+   铁硐敞槽 x24..25(地板19/站位20) 下坡 x9..23 向西逐段降 */
+function t11CoalStand(x) {
+  if (x <= 107) return 21;
+  if (x <= 109) return 20;
+  if (x <= 111) return 19;
+  if (x <= 113) return 18;
+  if (x <= 115) return 17;
+  if (x <= 117) return 16;
+  if (x <= 119) return 15;
+  if (x <= 121) return 14;
+  return 13;
+}
+function t11IronStand(x) {
+  if (x >= 22) return 20;
+  if (x === 21) return 19;
+  if (x === 20) return 18;
+  if (x === 19) return 17;
+  if (x >= 17) return 16;
+  if (x >= 15) return 15;
+  if (x >= 13) return 14;
+  if (x >= 11) return 13;
+  return 12;
+}
+/* 本票申报足迹(内容坐标, 闭矩形; 差分判据与批 B 建场专题同表语义):
+   硐道件含两壁保底矿带(壁在隧道外侧 1 格), 金腔含腔壁一圈, 富脉域 = 矿场
+   壁面带(U稿 B.15 表 2 落位域)。 */
+const T11_FP = {
+  aditCoal: [105, 51, 123, 54], /* U稿 B.1 :183-186 敞槽+下坡 z52..53 + 两壁 z51/z54 */
+  aditIron: [8, 48, 25, 51], /* U稿 B.1 :196-200 敞槽+下坡 z49..50 + 两壁 z48/z51 */
+  tnv: [59, 33, 63, 38], /* U稿 B.4 :284 x[219,223]z[193,198] 减 160 */
+  gold: [66, 32, 71, 37], /* U稿 B.4 :288 金腔-E x[227,230]z[193,196]+开口 z197 + 壁一圈 */
+  veinU01: [109, 36, 126, 51], /* U稿 B.2 :213/:216 车场/北环巷/东坡壁面带 */
+  veinU02: [0, 40, 17, 47], /* U稿 B.3 :243/:246 车场/两坡/西掌子面壁面带 */
+};
+function t11InFp(x, z) {
+  for (const k of Object.keys(T11_FP)) {
+    if (P.advU10InFp(x, z, T11_FP[k])) return k;
+  }
+  return null;
+}
+
+test('T-FOR-11 新接口在册: advGuaranteeOre/advVein 出口在册且是函数(矿位两新口)', () => {
+  assert.ok(U, '模块缺席, 本测依赖它在册');
+  assert.strictEqual(typeof U.advGuaranteeOre, 'function',
+      'advGuaranteeOre(candidates, id, min) 在册(保底矿口, impl-plan §B.3)');
+  assert.strictEqual(typeof U.advVein, 'function',
+      'advVein(candidates, id, quota, salt) 在册(富脉口, 唯一写方块口=advTryOre)');
+});
+
+test('T-FOR-11 Dress 非恒等: 批 B 总装在桩世界记录成批掏+矿(恒等退役)', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve(); /* 批 A 先行(真建场序) */
+  U.advBuildUndergroundDress();
+  assert.ok(h.records.length >= 100,
+      'Dress 必须记录成批写格(恒等空壳返回即红): 实记 ' + h.records.length + ' 格');
+  const zeros = h.records.filter((r) => r[3] === 0).length;
+  const ores = h.records.filter((r) => r[3] >= 36 && r[3] <= 39).length;
+  assert.ok(zeros > 0, '批 B 掏段生效(硐道口+接口厅): 掏 ' + zeros + ' 格');
+  assert.ok(ores > 0, '批 B 落矿段生效(保底矿/富脉/金腔): 矿 ' + ores + ' 格');
+  for (const r of h.records) {
+    if (r[3] !== 0 && (r[3] < 36 || r[3] > 39)) {
+      assert.fail('批 B 只写空气与四矿(道具段归 12): 写了 ' + r[3] + ' @ ' +
+          r[0] + ',' + r[1] + ',' + r[2]);
+    }
+  }
+});
+
+test('T-FOR-11 煤硐 cell-exact: 敞槽削平段+下坡段站位表+地板实心+支架门洞(U稿 B.1 :183-186)', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const bad = [];
+  for (let x = 105; x <= 123; x++) {
+    const s = t11CoalStand(x);
+    const yLo = x <= 107 ? 21 : s; /* 敞槽段空气 21~23; 下坡段空气 [站位, 站位+2] */
+    for (let z = 52; z <= 53; z++) {
+      for (let y = yLo; y <= yLo + 2; y++) {
+        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('缺掏@' + x + ',' + y + ',' + z);
+      }
+      if (h.cells.get(x + ',' + (yLo - 1) + ',' + z) === 0) {
+        bad.push('地板被掏穿@' + x + ',' + (yLo - 1) + ',' + z);
+      }
+    }
+  }
+  /* 支架门洞 (282,13~14,211) 减 160 = (122,13..14,51): 1 宽×2 高 */
+  for (const y of [13, 14]) {
+    if (h.cells.get('122,' + y + ',51') !== 0) bad.push('门洞未掏@122,' + y + ',51');
+  }
+  /* 门框柱位与门楣位保持石壁(加件归 12, 本票不掏不加): (281/283,·,211) 与门楣 y15 */
+  for (const x of [121, 123]) {
+    for (const y of [13, 14]) {
+      if (h.cells.get(x + ',' + y + ',51') === 0) bad.push('门框壁被掏@' + x + ',' + y + ',51');
+    }
+  }
+  if (h.cells.get('122,15,51') === 0) bad.push('门楣位被掏@122,15,51');
+  assert.ok(bad.length === 0, '煤硐申报几何: ' + bad.slice(0, 10).join(' '));
+});
+
+test('T-FOR-11 铁硐 cell-exact: 敞槽段+下坡段(向西)+门洞+(170,·,208)保持石壁(U稿 B.1 :196-200)', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const bad = [];
+  for (let x = 9; x <= 25; x++) {
+    const s = t11IronStand(x);
+    const yLo = x >= 24 ? 20 : s; /* 敞槽段空气 20~22; 下坡段空气 [站位, 站位+2] */
+    for (let z = 49; z <= 50; z++) {
+      for (let y = yLo; y <= yLo + 2; y++) {
+        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('缺掏@' + x + ',' + y + ',' + z);
+      }
+      if (h.cells.get(x + ',' + (yLo - 1) + ',' + z) === 0) {
+        bad.push('地板被掏穿@' + x + ',' + (yLo - 1) + ',' + z);
+      }
+    }
+  }
+  /* 支架门洞 (169,12~13,208) 减 160 = (9,12..13,48) */
+  for (const y of [12, 13]) {
+    if (h.cells.get('9,' + y + ',48') !== 0) bad.push('门洞未掏@9,' + y + ',48');
+  }
+  /* (170,·,208) 保持石壁(U稿 :200 原文) + 门框柱位 (168,·,208) 不掏 */
+  for (const x of [8, 10]) {
+    for (const y of [12, 13]) {
+      if (h.cells.get(x + ',' + y + ',48') === 0) bad.push('石壁被掏@' + x + ',' + y + ',48');
+    }
+  }
+  assert.ok(bad.length === 0, '铁硐申报几何: ' + bad.slice(0, 10).join(' '));
+});
+
+test('T-FOR-11 TN-V 接口厅 cell-exact: z33 行 y2..4 / z34..38 行 y3..5+地板实心+北口行(U稿 B.4 :284-285)', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  const dressStart = h.records.length; /* 厅壁判据只查批 B 段: 批 A 的 E1/E3 端点
+     行(58/64, z35..36)合法掏壁, 不得计入 dress 罪状(裁决修测 C) */
+  U.advBuildUndergroundDress();
+  const bad = [];
+  for (let x = 59; x <= 63; x++) {
+    /* z=193(内容33) 一行: 地板 1 / 站位 2 / 空气 2~4 (= A-CAVE-END) */
+    for (let y = 2; y <= 4; y++) {
+      if (h.cells.get(x + ',' + y + ',33') !== 0) bad.push('厅行缺掏@' + x + ',' + y + ',33');
+    }
+    if (h.cells.get(x + ',1,33') === 0) bad.push('厅地板被掏穿@' + x + ',1,33');
+    /* z≥194(内容34..38): 地板 2 / 站位 3 / 空气 3~5 */
+    for (let z = 34; z <= 38; z++) {
+      for (let y = 3; y <= 5; y++) {
+        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('厅缺掏@' + x + ',' + y + ',' + z);
+      }
+      if (h.cells.get(x + ',2,' + z) === 0) bad.push('厅地板被掏穿@' + x + ',2,' + z);
+    }
+  }
+  /* 北口 (220..222, 2~4, z=193): 穴室侧(z=192)归 advBuildCave, 本票不进 */
+  for (let x = 60; x <= 62; x++) {
+    for (let y = 2; y <= 4; y++) {
+      if (h.cells.get(x + ',' + y + ',33') !== 0) bad.push('北口未掏@' + x + ',' + y + ',33');
+    }
+  }
+  /* 厅西/东壁 x58/x64 不掏(西门 E1 与东门 E3 的穿壁行归批 A 的 E1/E3 件) */
+  for (const x of [58, 64]) {
+    for (let z = 33; z <= 38; z++) {
+      for (let y = 3; y <= 5; y++) {
+        if (h.cells.get(x + ',' + y + ',' + z) === 0 && h.records.some((r, idx) =>
+          idx >= dressStart && r[0] === x && r[1] === y && r[2] === z && r[3] === 0)) {
+          bad.push('厅壁被掏@' + x + ',' + y + ',' + z);
+        }
+      }
+    }
+  }
+  assert.ok(bad.length === 0, 'TN-V 接口厅: ' + bad.slice(0, 10).join(' '));
+});
+
+test('T-FOR-11 U 在 z≤192 不放任何块: Dress 全记录零 z≤32 写入(A-CAVE-END 北界, I.1 :1099)', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const hits = h.records.filter((r) => r[2] <= 32);
+  assert.deepStrictEqual(hits, [],
+      '接口厅不进穴室(U稿 B.4 :298): z≤32(世界 z≤192)零写入: ' +
+      hits.slice(0, 6).map((r) => r[0] + ',' + r[1] + ',' + r[2]).join(' '));
+});
+
+test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北口行), 三枚非本票钉保持实心', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const unflipped = [];
+  for (const [x, y, z, id] of P.advU10KeepCells()) {
+    const mine = id.indexOf('T-FOR-11') >= 0 || id.indexOf('归 11') >= 0 ||
+        id.indexOf('支架门') === 0 || id.indexOf('TN-V') === 0;
+    if (!mine) continue;
+    if (z <= 32) continue; /* 北口行的穴室侧半行归 advBuildCave(上一测已钉零写入) */
+    if (h.cells.get(x + ',' + y + ',' + z) !== 0) unflipped.push(id + '@' + x + ',' + y + ',' + z);
+  }
+  assert.deepStrictEqual(unflipped, [],
+      '本票四枚 keep 探针须翻面(已掏钉): ' + unflipped.slice(0, 8).join(' '));
+  /* 非本票 keep: 西南角西径口(P1)/P2 北径预留口(12 封墙)/车场南墙行(z51 实心墙) */
+  const violated = [];
+  for (const [x, y, z, id] of P.advU10KeepCells()) {
+    const mine = id.indexOf('支架门') === 0 || id.indexOf('TN-V') === 0;
+    if (mine || id.indexOf('车场南墙行') >= 0) continue;
+    if (h.cells.get(x + ',' + y + ',' + z) === 0) violated.push(id + '@' + x + ',' + y + ',' + z);
+  }
+  const southWall = [];
+  for (const [x, y, z, id] of P.advU10KeepCells()) {
+    if (id.indexOf('车场南墙行') < 0) continue;
+    if (globalThis.getBlock(x, y, z) === 0) southWall.push(x + ',' + y + ',' + z);
+  }
+  assert.deepStrictEqual(violated.concat(southWall), [],
+      '非本票 keep 与车场南墙行保持实心(矿可镶不可掏): ' +
+      violated.concat(southWall).slice(0, 8).join(' '));
+});
+
+test('T-FOR-11 保底矿契约 advGuaranteeOre: 表序补足到 min/只镶石头/越过失败候选/零掷点', () => {
+  const h = t11ResetWorld();
+  const cand = [[140, 10, 60], [141, 10, 60], [142, 10, 60], [143, 10, 60], [144, 10, 60], [145, 10, 60]];
+  globalThis.setBlockRaw(141, 10, 60, 36); /* 已是煤矿 */
+  globalThis.setBlockRaw(142, 10, 60, 0); /* 空气 */
+  globalThis.setBlockRaw(143, 10, 60, 5); /* 木板 */
+  const bgStart = h.records.length; /* 落位判据只看本口调用段(裁决修测 D: 快照须在布景后) */
+  U.advGuaranteeOre(cand, 36, 3);
+  const placed = h.records.slice(bgStart).filter(
+      (r) => r[3] === 36 && r[2] === 60 && r[1] === 10 && r[0] >= 140);
+  /* min=3: c0 镶(1) + c1 既有煤计入(2) + c4 镶(3)=达标即停, c5 不动 */
+  assert.deepStrictEqual(placed.map((r) => r[0]), [140, 144],
+      '表序补足: c0 镶, c1 既有计入, c2/c3 失败跳过, c4 补足到 min=3: 实录 ' +
+      placed.map((r) => r[0]).join(','));
+  assert.strictEqual(h.randCalls.length, 0,
+      '保底矿按显式坐标表落位零掷点(U稿 B.13 盐值节): rand 调用 ' + h.randCalls.length + ' 次');
+  assert.strictEqual(h.spots.length, 2, '每次成功经 advTryOre 记账(白名单)');
+});
+
+test('T-FOR-11 advGuaranteeOre 不够补: viable < min 时尽力补不炸(数量 = viable)', () => {
+  const h = t11ResetWorld();
+  const cand = [[150, 10, 60], [151, 10, 60]];
+  globalThis.setBlockRaw(151, 10, 60, 0); /* 一个候选是空气 */
+  U.advGuaranteeOre(cand, 37, 5);
+  const placed = h.records.filter((r) => r[3] === 37);
+  assert.strictEqual(placed.length, 1, 'viable 1 < min 5: 尽力补 1 块不炸');
+});
+
+test('T-FOR-11 富脉契约 advVein: 只经 advTryOre/盐 9401/配额恰达/候选域内/确定性', () => {
+  const h = t11ResetWorld();
+  const cand = [];
+  for (let i = 0; i < 10; i++) cand.push([70 + i, 13, 46]);
+  globalThis.setBlockRaw(72, 13, 46, 36); /* 已是煤: 不可镶 */
+  const bgStart = h.records.length; /* 落位判据只看本口调用段(裁决修测 E: 快照须在布景后) */
+  U.advVein(cand, 36, 4, 9401);
+  const placed = h.records.slice(bgStart).filter(
+      (r) => r[3] === 36 && r[1] === 13 && r[2] === 46 && r[0] >= 70 && r[0] <= 79);
+  assert.strictEqual(placed.length, 4, '配额恰达 4( viable 9 ≥ 4 ): 实 ' + placed.length);
+  const inCand = placed.every((r) => cand.some((c) => c[0] === r[0] && c[1] === r[1] && c[2] === r[2]));
+  assert.ok(inCand, '全部落位 ⊆ 候选表(显式坐标表)');
+  assert.strictEqual(h.spots.length, 4, '全部经 advTryOre 记账(唯一写方块口)');
+  assert.ok(h.randCalls.length > 0, '富脉散斑掷点(盐 9401 散斑: 哪一块壁格镶矿)');
+  for (const c of h.randCalls) {
+    assert.strictEqual(c[2], 9401, '盐值 9401(U稿 B.13 盐值表): 见 ' + c.join(','));
+  }
+  const h2 = t11ResetWorld();
+  const cand2 = [];
+  for (let i = 0; i < 10; i++) cand2.push([70 + i, 13, 46]);
+  globalThis.setBlockRaw(72, 13, 46, 36);
+  U.advVein(cand2, 36, 4, 9401);
+  assert.strictEqual(JSON.stringify(h.records), JSON.stringify(h2.records),
+      '双跑逐格相同(确定性: 掷点只决定候选位里取哪些补足)');
+});
+
+test('T-FOR-11 金腔-E: 6~10 金经 advTryOre 落腔壁(六邻腔空气), 全部在申报域内', () => {
+  const h = t11ResetWorld();
+  U.advBuildUndergroundCarve(); /* 批 A 已掏腔体(真建场序) */
+  U.advBuildUndergroundDress();
+  /* 层位按 T-FOR-10-R3 修复后规格(U稿 B.4 :288 与 E3 路面共面): 腔空气
+     [FLOORS[i], FLOORS[i]+1], FLOORS=[4,5,5,6]; R3 并入前本测红(10 现状
+     分支低 1 格), 经理 T-FOR-10-R3 追令口径 */
+  const FLOORS = [4, 5, 5, 6];
+  const gold = [];
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    const x = 67 + i;
+    for (let z = 33; z <= 36; z++) {
+      /* 腔壁环 = 腔列的四水平邻格(壁上眼高 = 腔空气带同层) */
+      for (const [wx, wz] of [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]]) {
+        for (let y = FLOORS[i]; y <= FLOORS[i] + 1; y++) {
+          const k = wx + ',' + y + ',' + wz;
+          if (seen.has(k)) continue;
+          if (h.cells.get(k) === 38) {
+            seen.add(k);
+            gold.push([wx, y, wz]);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(gold.length >= 6 && gold.length <= 10,
+      '金腔-E 金 6~10(U稿 B.4 :272/B.15 表 2): 实 ' + gold.length);
+  const touching = (x, y, z) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+      .some((d) => h.cells.get((x + d[0]) + ',' + (y + d[1]) + ',' + (z + d[2])) === 0);
+  for (const [x, y, z] of gold) {
+    assert.ok(touching(x, y, z), '金块须邻腔空气(壁面可见) @' + x + ',' + y + ',' + z);
+    assert.ok(t11InFp(x, z) === 'gold', '金块在申报域 @' + x + ',' + y + ',' + z);
+  }
+});
+
+test('T-FOR-11 确定性: 同桩双跑批 B 全量逐格相同(零 Math.random 面的结构证明)', () => {
+  const a = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const b = t11ResetWorld();
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  assert.strictEqual(JSON.stringify(a.records), JSON.stringify(b.records),
+      '两次全量跑记录逐格相同');
+});
+
+test('T-FOR-11 坐标协变: ADV_O=(40,40) 桩下批 B 全记录平移 +40(W1c-02b 全量平移等价的实现面)', () => {
+  const h = t11ResetWorld({o: {x: 40, z: 40}});
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  assert.ok(h.records.length >= 100, '批 B 在 240² 档生效');
+  /* 煤硐敞槽首格 (105,21,52)content → 世界 (145,21,92); TN-V 北口 (60,2,33) → (100,2,73) */
+  const at = (x, y, z) => h.cells.get(x + ',' + y + ',' + z);
+  for (let z = 92; z <= 93; z++) {
+    for (let x = 145; x <= 147; x++) {
+      if (at(x, 21, z) !== 0) assert.fail('敞槽未随 o 平移 @' + x + ',21,' + z);
+    }
+  }
+  for (let x = 100; x <= 102; x++) {
+    for (let y = 2; y <= 4; y++) {
+      if (at(x, y, 73) !== 0) assert.fail('北口行未随 o 平移 @' + x + ',' + y + ',73');
+    }
+  }
+  const outside = h.records.filter((r) => r[0] < 40 || r[2] < 40);
+  assert.deepStrictEqual(outside, [], '全部写入在世界像内(内容表唯一权威)');
+});
+
+test('T-FOR-11 E-8 逐件门: 160² 门桩(西带裁铁硐与 U-02 富脉域)只掏放行件', () => {
+  const h = t11ResetWorld();
+  /* 160² 带足迹门桩: 西带 x[0,31] / 东带 x[128,159] / 北带 z[0,23] / 南带 z[128,159] */
+  const hits = (x0, z0, x1, z1, r) => x0 <= r.x2 && x1 >= r.x1 && z0 <= r.z2 && z1 >= r.z1;
+  h.setGate((x0, z0, x1, z1) =>
+    !hits(x0, z0, x1, z1, {x1: 0, x2: 31, z1: 0, z2: 159}) &&
+    !hits(x0, z0, x1, z1, {x1: 128, x2: 159, z1: 0, z2: 159}) &&
+    !hits(x0, z0, x1, z1, {x1: 0, x2: 159, z1: 0, z2: 23}) &&
+    !hits(x0, z0, x1, z1, {x1: 0, x2: 159, z1: 128, z2: 159}));
+  U.advBuildUndergroundCarve();
+  U.advBuildUndergroundDress();
+  const at = (x, y, z) => h.cells.get(x + ',' + y + ',' + z);
+  assert.strictEqual(at(16, 15, 49), undefined,
+      '铁硐下坡段被 160² 西带裁掉(不掏): (16,15,49)');
+  assert.strictEqual(at(9, 12, 48), undefined, '铁硐门洞同裁: (9,12,48)');
+  const ironPlaced = h.spots.filter((s) =>
+    s.id === 37 && P.advU10InFp(s.x, s.z, T11_FP.aditIron)).length;
+  assert.strictEqual(ironPlaced, 0, '铁硐保底矿同门不落(160²)');
+  const ironVein = h.spots.filter((s) =>
+    s.id === 37 && P.advU10InFp(s.x, s.z, T11_FP.veinU02)).length;
+  assert.strictEqual(ironVein, 0, 'U-02 富脉域同门不落(160²)');
+  assert.strictEqual(at(110, 19, 52), 0, '煤硐放行照掏: (110,19,52)');
+  assert.strictEqual(at(61, 3, 36), 0, 'TN-V 放行照掏: (61,3,36)');
+});
+
+test('T-FOR-11 分段契约: 头注写明 12 追加段与分段内序 + 全文件零 Math.random', () => {
+  const src = fs.readFileSync(path.join(ROOT, FILE), 'utf8');
+  assert.ok(src.indexOf('T-FOR-12') >= 0, '头注写明 12 追加段锚');
+  for (const w of ['支架', '轨道', '灯', '门', '箱', '引导物']) {
+    assert.ok(src.indexOf(w) >= 0, '分段契约列明道具面词汇: ' + w);
+  }
+  assert.strictEqual(src.indexOf('Math.random'), -1,
+      '建场零 Math.random(U稿 B.13 盐值节): 掷点只走 SceneKit.rand/advContentRand');
 });

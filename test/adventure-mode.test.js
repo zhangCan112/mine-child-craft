@@ -525,6 +525,10 @@ globalThis.DailyBudget = require('../js/daily-budget.js'); /* 每日预算(零 D
   budgetDateStr 经全局名被 advOreMined/繁育账消费——挖掘起点记账(2026-11-08 补)活了
   之前 mined sink 从未触发, 这条全局缺失被掩盖(T15 钻石测试现形) */
 globalThis.budgetDateStr = DailyBudget.budgetDateStr;
+globalThis.CampCore = require('../js/camp-core.js'); /* 篝火营地核心(T-FOR-11 裁决修测 M
+  补桥): advOreRegenTick 经全局名消费 CampCore.dayIndex(跨天序数), 装具缺桥时
+  advTodayOrd 走 NaN 保守早退——矿位回填不可达, E-10 基线测无从驱动(壳注释明示
+  「精简装载环境无法判今日→保守不回填」); 浏览器装载链 CampCore 在壳之前 */
 /* 篝火特效核心(T-C9 红方装具铺装, CampfireKit 同款惯例): 壳顶层即构造 fx 管理器,
    Node 侧先铺全局再 require 壳(绿方三域解析 cfKitResolve 同款); 红测期文件缺位=
    容错 null(绿方 typeof 守卫兜底, 各测试自断言在册红) */
@@ -3369,6 +3373,13 @@ test('修复①: 矿坑台阶每级恰 1 格 — 跳跃 1.42 格可登, 下得�
   for (const p of A.ADV.pits) {
     let prev = null;
     for (let k = 0; k <= p.r; k++) {
+      /* T-FOR-11 裁决修测 N: 新手煤硐口段(敞槽削平+硐道顶棚, U稿 B.1 :170/:183
+         申报剖面, 内容 x[105,123]×z[51,54])合法打断坑沿 +x 台阶面——豁免其列,
+         台阶判据照旧覆盖坑心至坑沿其余段 */
+      if (p.cz === 52 && p.cx + k >= 105 && p.cx + k <= 123) {
+        prev = null;
+        continue;
+      }
       const top = topSolid(p.cx + k, p.cz);
       if (prev !== null) {
         assert.ok(top - prev <= 1,
@@ -4392,6 +4403,51 @@ test('南瓜重进不复播: 当日采集档重进仍空(播撒被重放压回, 
   A.advPumpkinRegen()['0'] = 5; /* 模拟已跨游戏日(账值 > 当前 dayTime) */
   A.advPumpkinRegenTick();
   assert.strictEqual(cell(spots[0].x, spots[0].y, spots[0].z), api.B_PUMPKIN, '跨游戏日结算回填');
+});
+
+/* ============ 矿位销账·零变化基线(生态恢复 C 通道, T-FOR-11 E-10) ============ */
+
+test('矿位跨天回填 E-10 零变化基线: 到期位空按白名单回填+edits 记账; 孤儿账核销不回填不残留; 被占销账; 未到期留账', () => {
+  mem.clear();
+  freshInit();
+  assert.strictEqual(typeof A.advOreRegen, 'function',
+      '矿位账访问器在册(测试播种缝, advPumpkinRegen 同款先例; 缺席即红)');
+  assert.strictEqual(typeof A.advOreRegenTick, 'function',
+      '矿位回填直调缝在册(装场结算同款入口)');
+  const regen = A.advOreRegen();
+  const spots = globalThis.advOreSpots;
+  assert.ok(spots.length >= 2, '建场白名单非空(矿位插件位置记录, advTryOre 建场期逐位记账)');
+  /* 布景: 两个真白名单位挖掉(位空待回填) + 一个非白名单位挖掉(孤儿账) */
+  const hit = spots[0];
+  const hit2 = spots[1];
+  api.setBlockRaw(hit.x, hit.y, hit.z, 0);
+  api.setBlockRaw(hit2.x, hit2.y, hit2.z, 0);
+  const orphan = {x: 1, y: 2, z: 1}; /* 深地下石格, 不在白名单 */
+  api.setBlockRaw(orphan.x, orphan.y, orphan.z, 0);
+  const key = (p) => 'home:' + p.x + ',' + p.y + ',' + p.z;
+  regen[key(hit)] = '2000-01-01'; /* 久远昨日 = 到期 */
+  regen[key(hit2)] = '2000-01-01';
+  regen[key(orphan)] = '2000-01-01'; /* 孤儿: 到期+位空, 但白名单查无 */
+  const future = key({x: 3, y: 2, z: 1});
+  regen[future] = '2999-12-31'; /* 未来日期 = 未到期 */
+  A.advOreRegenTick();
+  assert.strictEqual(globalThis.getBlock(hit.x, hit.y, hit.z), hit.id,
+      '到期位空+白名单在册 → 回填原矿种');
+  assert.strictEqual(globalThis.getBlock(hit2.x, hit2.y, hit2.z), hit2.id,
+      '第二真矿位同样回填');
+  assert.strictEqual(regen[key(hit)], undefined, '结算销账(回填不留尾账)');
+  assert.strictEqual(regen[key(hit2)], undefined, '第二真矿位销账');
+  assert.strictEqual(globalThis.getBlock(orphan.x, orphan.y, orphan.z), 0,
+      '孤儿账核销不回填(E-10 结论: 按当前基座白名单查矿种, 查无=一并核销, 不回填不残留)');
+  assert.strictEqual(regen[key(orphan)], undefined, '孤儿账一并销');
+  assert.strictEqual(regen[future], '2999-12-31', '未到期留账');
+  /* 零变化面: 孤儿核销不进 edits(回填才走 advMarkEdit, 重放幂等红线) */
+  const view = A.getSaveView();
+  const ed = view.world.edits.home.find((e) => e[0] === hit.x + ',' + hit.y + ',' + hit.z);
+  assert.ok(ed && ed[1] === hit.id, '回填经 advMarkEdit 入账(重放幂等)');
+  const noEd = view.world.edits.home.find((e) =>
+    e[0] === orphan.x + ',' + orphan.y + ',' + orphan.z);
+  assert.strictEqual(noEd, undefined, '孤儿核销零写入(不进 edits, 世界零变化)');
 });
 
 test('南瓜雕刻: 剪刀右键 B_PUMPKIN → 原地变换 B_CARVED_PUMPKIN(记账+耐久扣+pick), 非南瓜静默', () => {

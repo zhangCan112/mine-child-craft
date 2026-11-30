@@ -11,7 +11,15 @@
    T-FOR-10 实体化范围: advBuildUndergroundCarve(15 件申报几何, 批 A
    只掏不加件, 全部写入空气 0, 零掷点——几何全确定性, U稿 B.13 盐值节
    「保底矿与富脉按显式坐标表落位, 不掷点」的掏洞版)+advBuildShaft
-   (3×3 中心柱螺旋标准件); 其余五入口仍恒等空壳(实体化在 11/12/P1)。
+   (3×3 中心柱螺旋标准件)。
+   T-FOR-11 实体化范围(U 批 B, impl-plan §B.3 :273-277/E-9/E-10):
+   advBuildUndergroundDress 总装+advBuildAdit 标准平硐件掏面×2(煤/铁)+
+   advGuaranteeOre/advVein 两矿位新口(唯一写方块口 = advTryOre, 自动进
+   advOreSpots 白名单/生态恢复 C 通道)。分段契约(Dress 入口本票先立,
+   T-FOR-12 往里追加道具段; U稿 B.13 批 B 建场序 两坑与山洞后巢穴前):
+   本票段 = 硐道口/接口厅/保底矿/富脉/金腔;
+   〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕
+   (恒等面收窄为 advBuildMine=12 与 advBuildCaveNet/advBuildSink=P1 三入口)。
    坐标口径: 几何表按内容坐标书写(= U 稿 480 世界系 − 160, junction-
    registry/loot-registry 同口径), 运行期经 advU10O 读 ADV_O 平移成
    世界坐标写入; 160² 钉档 o=(0,0) 恒等书写值。裸装载回落: 缺 ADV_O
@@ -20,6 +28,8 @@
    (世界坐标), 不过则整件不掏——160² 生成 8 件(lampCoal/carTN_C/slopeE/
    ringN/E3/goldE/E4/J2)裁 7 件(lampIron/carTN_I/slopeW/faceW/E1/E2/
    toolRoom; 西厅 TN-I 落西带深水足迹 = E-8 原例), 240² 起全 15 件。
+   批 B 六件同门分档(T-FOR-11): 160² 生成煤硐/TN-V 接口厅/金腔/U-01 富脉域,
+   裁铁硐与 U-02 富脉域(西带足迹, E-8 原例同款), 240² 起全六件。
    ADV_U_KEEPOUT 语义(U稿 I.2 :1117-1124): 六非坑行(K-09/K-10/K-11/
    A-DEN/CAVE/K-19)禁入由申报几何自守(15 件足迹与六行无交, 逐件核对
    过); 两坑行(COAL-PIT/IRON-PIT)非全域禁入——I.2 行语义 = 坑下留守
@@ -41,15 +51,22 @@
    兑现(home 变, den/nether/town/desert/snow/swamp 逐字不变,
    test/adventure-core.test.js W1-00)。
    interface: advBuildUndergroundCarve()(U 批 A: 只掏不加件) ·
-     advBuildUndergroundDress()(U 批 B, 恒等空壳) · advBuildAdit()(空壳) ·
-     advBuildMine()(空壳) · advBuildCaveNet()(空壳) · advBuildShaft()
-     (cx, cz, yLo, yHi 内容坐标) · advBuildSink()(空壳)
+     advBuildUndergroundDress()(U 批 B: 硐道口+接口厅+保底矿+富脉+金腔,
+     道具段归 12) · advBuildAdit()(标准平硐件掏面×2) ·
+     advGuaranteeOre(candidates, id, min)(保底矿口: 显式坐标表零掷点) ·
+     advVein(candidates, id, quota, salt)(富脉口: 散斑盐 9401) ·
+     advBuildMine()(空壳, 12) · advBuildCaveNet()(空壳, P1) · advBuildShaft()
+     (cx, cz, yLo, yHi 内容坐标) · advBuildSink()(空壳, P1)
    依赖(均经全局名, 调用期解析): adventure-core 的 ADV_O(坐标平移)与
-     advOnOpenLand(E-8 门), setBlockRaw(写格); 裸装载(单测恒等直证)
-     恒等回落见上, 装载零副作用(顶层只有常量表与纯函数)。
-   可测性: 零 THREE · 零 DOM · 零 Math.random/SceneKit.rand(掏洞阶段
-     零掷点) · 有单测(test/adventure-underground-core.test.js)与建场
-     专题(test/adventure-underground-build.test.js)
+     advOnOpenLand(E-8 门), setBlockRaw/getBlock(写格/读格), advTryOre
+     (矿位唯一写口+白名单记账), advContentRand(内容坐标散列, 富脉散斑);
+     裸装载(单测恒等直证)恒等回落见上, 装载零副作用(顶层只有常量表与纯函数)。
+   可测性: 零 THREE · 零 DOM · 建场零全局随机源(掷点只走
+     SceneKit.rand/advContentRand; 保底矿按显式坐标表落位零掷点, 富脉散斑
+     盐恒 9401——U稿 B.13 盐值节) · 有单测
+     (test/adventure-underground-core.test.js)与建场专题
+     (test/adventure-underground-build.test.js,
+     test/adventure-underground-dress-build.test.js)
    ============================================================ */
 
 /* ---------- 装载缝: o 只认 adventure-core 的 ADV_O(单一权威, W1-01
@@ -267,11 +284,288 @@ function advBuildShaft(cx, cz, yLo, yHi) {
   }
 }
 
-function advBuildUndergroundDress() {/* U 批 B: 硐道口+接口厅+保底矿+液体+
-   道具(两坑与山洞后, U稿 B.13); 恒等空壳, 实体化在 T-FOR-11/12 */
+/* ============ T-FOR-11 批 B(两坑山洞后, U稿 B.13 建场序) ============
+   掏两条新手硐道口与 TN-V 接口厅 → 落保底矿/富脉/金腔(唯一写方块口 =
+   advTryOre, 自动进 advOreSpots 白名单/生态恢复 C 通道)。
+   分段契约(Dress 本票先立, T-FOR-12 往里追加道具段): 本票段 = 硐道口/
+   接口厅/保底矿/富脉/金腔;
+   〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕
+   (U稿 B.13 批 B 道具行: 支架 · 轨道 · 灯 · 门扇门框 · 箱 · 引导物)。
+   掷点面: 保底矿按显式坐标表落位零掷点(U稿 B.13 盐值节); 富脉散斑掷点走
+   advContentRand(世界坐标入参内容坐标散列, W1c-02b), 盐恒 9401(U稿 B.13
+   盐值表); 零全局随机源。E-8 逐件门: 六件各按申报足迹 fp 过 advU10Gate
+   (世界坐标), 不过整件不掏不落(160² 生成煤硐/TN-V/金腔/U-01 富脉域, 裁
+   铁硐与 U-02 富脉域——西带足迹; 240² 起全六件)。维度门: 本批只在 home
+   建场序内被 advBuildWorld 调用, 建场级隔离由七场景快照锁兑现(W1-00)。 */
+
+/* 六件申报足迹(内容坐标闭矩形 [x1,z1,x2,z2]; 硐道件含两壁保底矿带, 金腔含
+   腔壁一圈, 富脉域 = 矿场壁面带(U稿 B.15 表 2 落位域); 与建场专题判据表
+   T11_FP 同源同值) */
+const ADV_T11_FP = {
+  aditCoal: [105, 51, 123, 54], /* U稿 B.1 :183-186 敞槽+下坡 z52..53 + 两壁 z51/z54 */
+  aditIron: [8, 48, 25, 51], /* U稿 B.1 :196-200 敞槽+下坡 z49..50 + 两壁 z48/z51 */
+  tnv: [59, 33, 63, 38], /* U稿 B.4 :284-285 接口厅 x[219,223]z[193,198] 减 160 */
+  gold: [66, 32, 71, 37], /* U稿 B.4 :288 金腔-E x[227,230]z[193,196]+开口 z197 + 壁一圈 */
+  veinU01: [109, 36, 126, 51], /* U稿 B.2 :213/:216 U-01 车场/北环巷/东坡壁面带 */
+  veinU02: [0, 40, 17, 47], /* U稿 B.3 :243/:246 U-02 车场/两坡/西掌子面壁面带 */
+};
+
+/* 站位表(U稿 B.1 :184/:197 逐字, 内容坐标): 煤硐敞槽 x105..107(地板 20/
+   站位 21)下坡 x108..123 每 2 格降 1; 铁硐敞槽 x24..25(地板 19/站位 20)
+   下坡 x9..23 向西降 */
+function advT11CoalStandY(x) {
+  if (x <= 107) return 21;
+  if (x <= 109) return 20;
+  if (x <= 111) return 19;
+  if (x <= 113) return 18;
+  if (x <= 115) return 17;
+  if (x <= 117) return 16;
+  if (x <= 119) return 15;
+  if (x <= 121) return 14;
+  return 13;
+}
+function advT11IronStandY(x) {
+  if (x >= 22) return 20;
+  if (x === 21) return 19;
+  if (x === 20) return 18;
+  if (x === 19) return 17;
+  if (x >= 17) return 16;
+  if (x >= 15) return 15;
+  if (x >= 13) return 14;
+  if (x >= 11) return 13;
+  return 12;
 }
 
-function advBuildAdit() {/* 标准件: 硐道+灯房+支架门+保底矿; 恒等空壳(T-FOR-11) */
+/* 标准平硐件掏面(U稿 B.1 标准平硐件 1): 敞槽段 = 坑壁切口削平(无顶天光直射,
+   地板补石保持实心——坑下留守「敞槽或 ≥2 格实心盖」两剖面之一, U稿 B.13),
+   下坡段站位表逐列空气 [站位, 站位+2], 支架门洞 1 宽×2 高(门框柱/门楣不掏
+   不加——归 12)。煤/铁各自 E-8 逐件门; 内容坐标书写, 经 o 平移写世界格。 */
+function advT11CarveAdit(kind, o) {
+  const coal = kind === 'coal';
+  if (!advU10Gate(coal ? ADV_T11_FP.aditCoal : ADV_T11_FP.aditIron, o)) return;
+  const z1 = coal ? 52 : 49;
+  const xLo = coal ? 105 : 9;
+  const xHi = coal ? 123 : 25;
+  const openLo = coal ? 105 : 24; /* 敞槽段 x 域: 煤 105..107 · 铁 24..25 */
+  const openHi = coal ? 107 : 25;
+  const openY = coal ? 21 : 20; /* 敞槽段空气底(地板 = openY−1) */
+  const standY = coal ? advT11CoalStandY : advT11IronStandY;
+  for (let x = xLo; x <= xHi; x++) {
+    const open = x >= openLo && x <= openHi;
+    const yLo = open ? openY : standY(x);
+    for (let z = z1; z <= z1 + 1; z++) {
+      for (let y = yLo; y <= yLo + 2; y++) {
+        setBlockRaw(x + o.x, y, z + o.z, 0);
+      }
+      if (open && getBlock(x + o.x, yLo - 1, z + o.z) === 0) {
+        setBlockRaw(x + o.x, yLo - 1, z + o.z, 3); /* 削平切口地板补石(air 才补) */
+      }
+    }
+  }
+  const mx = coal ? 122 : 9; /* 支架门洞(U稿 B.1 :186 煤 (282,13~14,211) ·
+      :200 铁 (169,12~13,208); (170,·,208)/(8,·,48) 石壁与门楣保持不掏) */
+  const mz = coal ? 51 : 48;
+  const myLo = coal ? 13 : 12;
+  for (let y = myLo; y <= myLo + 1; y++) {
+    setBlockRaw(mx + o.x, y, mz + o.z, 0);
+  }
+}
+
+/* TN-V 接口厅(U稿 B.4 :284-285): z=193(内容 33)一行空气 2..4 地板 1 实心
+   (= A-CAVE-END 站位行); z=194..198(内容 34..38)空气 3..5 地板 2 实心;
+   z≤32 零写入(穴室不动, I.1 :1099); 幽光/路标石/冷篝火/家向石不加(归 12);
+   厅西/东壁 x58/x64 不掏(西门 E1 与东门 E3 的穿壁行归批 A 的 E1/E3 件) */
+function advT11CarveTnv(o) {
+  if (!advU10Gate(ADV_T11_FP.tnv, o)) return;
+  for (let x = 59; x <= 63; x++) {
+    for (let y = 2; y <= 4; y++) setBlockRaw(x + o.x, y, 33 + o.z, 0);
+    if (getBlock(x + o.x, 1, 33 + o.z) === 0) setBlockRaw(x + o.x, 1, 33 + o.z, 3);
+    for (let z = 34; z <= 38; z++) {
+      for (let y = 3; y <= 5; y++) setBlockRaw(x + o.x, y, z + o.z, 0);
+      if (getBlock(x + o.x, 2, z + o.z) === 0) setBlockRaw(x + o.x, 2, z + o.z, 3);
+    }
+  }
+}
+
+/* 保底煤候选(U稿 B.1 :190 逐字, 内容坐标): z=211 壁 7 · z=214 壁 7
+   (全部在 y14~19 ⊂ 煤带 y12~20)+ 候补 = 同列脚高格(站位−1)。
+   (282,14,211)=(122,14,51) 与支架门洞声明(U稿 :186, 本件掏空 1宽×2高)重叠:
+   申报空气优先, 落位前摘除(真件由 advTryOre 石头门天然承担, 显式摘除使
+   门洞位不依赖运行期读格) */
+function advT11CoalOreCands() {
+  const eyes = [
+    [110, 19], [112, 19], [114, 18], [116, 17], [118, 16], [120, 15], [122, 14],
+    [111, 19], [113, 19], [115, 18], [117, 17], [119, 16], [121, 15], [123, 14],
+  ];
+  const out = [];
+  for (let i = 0; i < eyes.length; i++) {
+    out.push([eyes[i][0], eyes[i][1], i < 7 ? 51 : 54]);
+  }
+  for (let i = 0; i < eyes.length; i++) {
+    out.push([eyes[i][0], advT11CoalStandY(eyes[i][0]) - 1, i < 7 ? 51 : 54]);
+  }
+  return out.filter((c) => !(c[0] === 122 && c[1] === 14 && c[2] === 51));
+}
+
+/* 保底铁候选(U稿 B.1 :204 逐字, 内容坐标): z=208 壁 7 · z=211 壁同高 6 格
+   (候选 13, 全部在 y13~16 ⊂ 铁带 y6~16)+ 候补 = 同列脚高格(站位−1) */
+function advT11IronOreCands() {
+  const wall48 = [[16, 16], [15, 16], [14, 16], [13, 15], [12, 15], [11, 14], [10, 14]];
+  const wall51 = [[16, 16], [15, 16], [14, 15], [13, 15], [12, 14], [11, 14]];
+  const out = [];
+  for (const [x, y] of wall48) out.push([x, y, 48]);
+  for (const [x, y] of wall51) out.push([x, y, 51]);
+  for (const [x] of wall48) out.push([x, advT11IronStandY(x) - 1, 48]);
+  for (const [x] of wall51) out.push([x, advT11IronStandY(x) - 1, 51]);
+  return out;
+}
+
+function advGuaranteeOre(candidates, id, min) {/* 保底矿口(impl-plan §B.3): 显式
+   内容坐标表按表序逐位经 advTryOre(内部过 ADV_O 平移)补足 min 为止——
+   候选已是目标矿种计入保底账不重镶, 失败(非石头/越表)跳下一位, 表尽则
+   尽力补; 零掷点(U稿 B.13 盐值节「保底矿与富脉按显式坐标表落位, 不掷点」)。
+   成败判定走落位后回读(advTryOre 现网签名无返回值) */
+  const o = advU10O();
+  let n = 0;
+  for (const c of candidates) {
+    if (n >= min) break;
+    const wx = c[0] + o.x;
+    const wz = c[2] + o.z;
+    if (getBlock(wx, c[1], wz) === id) {
+      n++; /* 既有同种矿计入保底(不重镶) */
+      continue;
+    }
+    advTryOre(wx, c[1], wz, id);
+    if (getBlock(wx, c[1], wz) === id) n++;
+  }
+}
+
+function advVein(candidates, id, quota, salt) {/* 富脉口(U稿 B.15 表 2): 候选表
+   位经 advContentRand(世界坐标入参内容坐标散列, W1c-02b)散斑掷点(盐恒
+   9401, U稿 B.13 盐值表「掷点只决定候选位里取哪些补足」), 中选轮+补位轮
+   都只经 advTryOre 写格, 恰达 quota(viable 不足则尽力补); 既有同种矿不计
+   配额(配额=新落位数); 双跑逐格相同。成败判定走落位后回读(advTryOre
+   现网签名无返回值) */
+  const o = advU10O();
+  const place = (c) => {
+    const wx = c[0] + o.x;
+    const wz = c[2] + o.z;
+    if (getBlock(wx, c[1], wz) === id) return false;
+    advTryOre(wx, c[1], wz, id);
+    return getBlock(wx, c[1], wz) === id;
+  };
+  let n = 0;
+  const rest = [];
+  for (const c of candidates) {
+    if (n >= quota) break;
+    if (advContentRand(c[0] + o.x, c[2] + o.z, salt) < 0.5 && place(c)) {
+      n++;
+      continue;
+    }
+    rest.push(c);
+  }
+  for (const c of rest) {
+    if (n >= quota) break;
+    if (place(c)) n++;
+  }
+}
+
+/* 富脉候选自造(U稿 B.15 表 2 落位域): 域内石头壁格 = 四水平邻至少一格被掏
+   出空气的石头格, y 收进矿带(煤 12~15 · 铁 9~13), 内容坐标表序 x→z→y 升序 */
+function advT11VeinCands(fp, yLo, yHi) {
+  const o = advU10O();
+  const out = [];
+  for (let x = fp[0]; x <= fp[2]; x++) {
+    for (let z = fp[1]; z <= fp[3]; z++) {
+      for (let y = yLo; y <= yHi; y++) {
+        const wx = x + o.x;
+        const wz = z + o.z;
+        if (getBlock(wx, y, wz) !== 3) continue;
+        if (getBlock(wx - 1, y, wz) !== 0 && getBlock(wx + 1, y, wz) !== 0 &&
+            getBlock(wx, y, wz - 1) !== 0 && getBlock(wx, y, wz + 1) !== 0) continue;
+        out.push([x, y, z]);
+      }
+    }
+  }
+  return out;
+}
+
+/* 金腔-E 壁矿 6~10(U稿 B.4 :272/B.15 表 2): 金落腔壁环格(腔列四水平邻,
+   眼高 = 腔空气带同层 FLOORS=[4,5,5,6]), 全经 advTryOre; 先盘点腔壁既有金
+   (散布矿可能已落位), 补至 8 且总量钳 10(散布撞腔壁罕见, 钳位保 6~10 窗);
+   环格北缘 z32 列摘除(U 不进 z≤192, 穴室北界 I.1 :1099); 成败判定走落位
+   后回读(advTryOre 现网签名无返回值) */
+function advT11GoldWallOre(o) {
+  if (!advU10Gate(ADV_T11_FP.gold, o)) return;
+  const seen = new Set();
+  const ring = [];
+  for (let i = 0; i < 4; i++) {
+    const cx = 67 + i;
+    for (let z = 33; z <= 36; z++) {
+      const nb = [[cx - 1, z], [cx + 1, z], [cx, z - 1], [cx, z + 1]];
+      for (const [nx, nz] of nb) {
+        if (nz <= 32) continue; /* U 不进 z≤192(穴室北界, I.1 :1099) */
+        if (nx >= 67 && nx <= 70 && nz >= 33 && nz <= 36) continue; /* 腔体自身格非壁(壁=环, 空气带由批 A 已掏) */
+        for (let y = ADV_U10_GOLD_FLOORS[i]; y <= ADV_U10_GOLD_FLOORS[i] + 1; y++) {
+          const k = nx + ',' + y + ',' + nz;
+          if (!seen.has(k)) {
+            seen.add(k);
+            ring.push([nx, y, nz]);
+          }
+        }
+      }
+    }
+  }
+  let n = 0;
+  for (const [x, y, z] of ring) {
+    if (getBlock(x + o.x, y, z + o.z) === 38) n++;
+  }
+  const want = Math.min(8, 10 - n); /* 目标总量 8, 含既有金钳 10 */
+  for (const [x, y, z] of ring) {
+    if (n >= want) break;
+    const wx = x + o.x;
+    const wz = z + o.z;
+    if (getBlock(wx, y, wz) !== 3) continue;
+    advTryOre(wx, y, wz, 38);
+    if (getBlock(wx, y, wz) === 38) n++;
+  }
+}
+
+/* 落矿段(U稿 B.13 批 B): 保底矿→富脉→金腔, 各件 E-8 逐件门同掏段; 探针
+   配额: 保底煤 12/保底铁 8(U稿 B.1 :163/:204), 富脉煤 40/铁 30(U稿 B.15
+   表 2 【定】), 金腔金 6~10(B.4 :272) */
+function advT11PlaceOres(o) {
+  if (advU10Gate(ADV_T11_FP.aditCoal, o)) {
+    advGuaranteeOre(advT11CoalOreCands(), 36, 12);
+  }
+  if (advU10Gate(ADV_T11_FP.aditIron, o)) {
+    advGuaranteeOre(advT11IronOreCands(), 37, 8);
+  }
+  if (advU10Gate(ADV_T11_FP.veinU01, o)) {
+    advVein(advT11VeinCands(ADV_T11_FP.veinU01, 12, 15), 36, 40, 9401);
+  }
+  if (advU10Gate(ADV_T11_FP.veinU02, o)) {
+    advVein(advT11VeinCands(ADV_T11_FP.veinU02, 9, 13), 37, 30, 9401);
+  }
+  advT11GoldWallOre(o);
+}
+
+function advBuildAdit() {/* 标准平硐件×2(U稿 B.1): 硐道掏面(敞槽削平段+下坡段
+    站位表+支架门洞)——煤/铁各自 E-8 逐件门; 灯房/支架/轨道/门扇门框等道具
+    段归 T-FOR-12, 本件只掏不加件; 保底矿随 Dress 落矿段按同件门落位 */
+  const o = advU10O();
+  advT11CarveAdit('coal', o);
+  advT11CarveAdit('iron', o);
+}
+
+function advBuildUndergroundDress() {/* U 批 B 总装(两坑与山洞后巢穴建场前,
+    U稿 B.13 批 B): 内序 = 掏(两条新手硐道口+TN-V 接口厅)→落矿(保底矿/
+    富脉/金腔, 全经 advTryOre)。
+    〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕 */
+  const o = advU10O();
+  advBuildAdit(); /* 掏段: 标准平硐件掏面×2(煤/铁) */
+  advT11CarveTnv(o); /* 掏段: TN-V 接口厅 */
+  advT11PlaceOres(o); /* 落矿段 */
 }
 
 function advBuildMine() {/* 标准件: 矿场(车场/环巷/支架/轨道); 恒等空壳(T-FOR-12) */
@@ -285,5 +579,6 @@ function advBuildSink() {/* 标准件: 落水洞(干井口+水垫+浅阶); 恒�
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {advBuildUndergroundCarve, advBuildUndergroundDress,
-    advBuildAdit, advBuildMine, advBuildCaveNet, advBuildShaft, advBuildSink};
+    advBuildAdit, advGuaranteeOre, advVein,
+    advBuildMine, advBuildCaveNet, advBuildShaft, advBuildSink};
 }

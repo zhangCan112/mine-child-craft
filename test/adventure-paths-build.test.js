@@ -143,6 +143,25 @@ test('T-FOR-15 建场②: 160/240/320/480 建场越界写哨兵零命中(内容�
   }
 });
 
+/* T-FOR-11 合并态面(随票展基, fbadc47 支并支纯加法): 基线 515b3f6 不含 11——
+   批 B 六域(硐道×2/TN-V/金腔/富脉×2, 与 dress-build T11_FP 同表语义)+ p 回填
+   矿石域(ADV_ORES[].p 密度回填差异面 = 全图散布减簇, 不可能收进矩形足迹;
+   差异格新旧值 ∈ {石头3, 四矿 36..39} 封闭转移即随票合法) */
+const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
+const T11_FP_11 = [
+  [105, 123, 51, 54], [8, 25, 48, 51], [59, 63, 33, 38],
+  [66, 71, 32, 37], [109, 126, 36, 51], [0, 17, 40, 47],
+];
+function inT11Foot(x, z, o) {
+  for (const [x1, x2, z1, z2] of T11_FP_11) {
+    if (x >= x1 + o.x && x <= x2 + o.x && z >= z1 + o.z && z <= z2 + o.z) return true;
+  }
+  return false;
+}
+function inOreDomain(va, vb) {
+  return ORE_DOMAIN_11.indexOf(va) >= 0 && ORE_DOMAIN_11.indexOf(vb) >= 0;
+}
+
 /* ============ 建场① 差分 + E-1(160²) ============ */
 test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到达朝向面零触碰)', () => {
   const oldW = worldFor(160, true);
@@ -158,38 +177,55 @@ test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到�
     for (let y = 0; y < newW.H; y++) {
       const i = y * strideY + z * strideZ + x;
       if (a[i] !== b[i]) {
+        /* 〔T-FOR-11 合并态豁免〕p 回填重排安全区内矿格(矿石域封闭转移),
+           结构面(挖方/植被/水等)仍零容忍 */
+        if (inOreDomain(a[i], b[i])) continue;
         bad++;
         if (sample.length < 6) sample.push(x + ',' + y + ',' + z + ':' + a[i] + '->' + b[i]);
       }
     }
   }
   assert.strictEqual(bad, 0,
-      '160² 四落点安全区(9 圆+走廊+南门圆)必须逐字节不变(E-1 不改朝向): ' +
+      '160² 四落点安全区(9 圆+走廊+南门圆)必须逐字节不变(矿石域封闭转移豁免, E-1 不改朝向): ' +
       sample.join(' | ') + (bad > 6 ? ' 等 ' + bad + ' 格' : ''));
 });
 
-test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落点件/让树冠包络)', () => {
+test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落点件/让树冠包络) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域', () => {
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const rects = footprintRects(newW);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const out = diff.filter(([x, y, z]) => !inRects(rects, x, y, z));
+  const o = newW.run('ADV_O');
+  const bufA = oldW.cells();
+  const bufB = newW.cells();
+  const diff = diffCells(newW, bufA, bufB);
+  const out = diff.filter(([x, y, z]) => {
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return !inOreDomain(bufA[i], bufB[i]);
+  });
   assert.deepStrictEqual(out, [],
-      '160² 差异格必须全部落在申报足迹内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(diff.length > 50, '160² 快照确有移动(路床落 160 档 K 区, 差分有牙): ' + diff.length + ' 格');
 });
 
 /* ============ 建场① 差分 480 + 建场③ 耗时 ============ */
-test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = footprintRects(newW);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const out = diff.filter(([x, y, z]) => !inRects(rects, x, y, z));
+  const o = newW.run('ADV_O');
+  const bufA = oldW.cells();
+  const bufB = newW.cells();
+  const diff = diffCells(newW, bufA, bufB);
+  const out = diff.filter(([x, y, z]) => {
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return !inOreDomain(bufA[i], bufB[i]);
+  });
   assert.deepStrictEqual(out, [],
-      '480² 差异格必须全部落在申报足迹内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');

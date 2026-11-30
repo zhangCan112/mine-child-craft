@@ -159,8 +159,10 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
    test/adventure-paths-build.test.js(160² 与 480² 双档)与
    test/adventure-home-build.test.js(本票家区面主消费), 本测保留 160² 面与
    顶角连续性作账。顶角 (116,34,68) 在基线内已为 72(T-FOR-06 换型随基线),
-   51 时代断言随基线退役。 */
-test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹', () => {
+   51 时代断言随基线退役。T-FOR-11 并入融合(经理合并解口径: t15/t13 单源
+   + T11 六域 + 矿石域支): 基线不含 11 批 B, 差异面另含 T11 六域与 p 回填
+   矿石域(判据内支, 旧世界基线 core 尚无 carve/dress 调用点)。 */
+test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域', () => {
   const oldW = mkSizedWorld({size: 160, files: OLD_FILES, sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160, files: LOOT_FILES});
@@ -169,13 +171,33 @@ test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
+  /* T-FOR-11 p 回填矿石域(随票展基, 与 dress-build 同判): ADV_ORES[].p 密度
+     回填(0.012/0.0035/0.0035/0.002 → 0.005/0.0016/0.0012/0.0006)的差异面 =
+     全图散布减簇, 不可能收进矩形足迹——本票旧 adventure-core(515b3f6, 旧 p)
+     对现网新 p, 差异格属矿石域封闭转移(旧值与新值 ∈ {石头3, 四矿 36..39})
+     即随票合法; T-FOR-11 批 B 六域 = 硐道×2/TN-V/金腔/富脉×2(与
+     test/adventure-underground-dress-build.test.js T11_FP 同表语义); 任何
+     挖方(空气)/植被越上述足迹仍红 */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const rects = t15.footprintRects({x: 0, z: 0}).concat(t13.footprintRects({x: 0, z: 0}));
   const outside = diff.filter((c) => {
+    if (c === CHEST_AT) return false;
     const [x, y, z] = c.split(',').map(Number);
-    return !t15.inRects(rects, x, y, z) && c !== CHEST_AT;
+    if (t15.inRects(rects, x, y, z)) return false;
+    /* T-FOR-11 批 B 六域(裁决修测 F 漏适配: 旧世界基线 core 尚无 carve/dress
+       调用点, 差分含批 A+批 B 全量——与 dress-build T11_FP 同表语义) */
+    const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :
+        x >= 8 && x <= 25 && z >= 48 && z <= 51 ? true :
+        x >= 59 && x <= 63 && z >= 33 && z <= 38 ? true :
+        x >= 66 && x <= 71 && z >= 32 && z <= 37 ? true :
+        x >= 109 && x <= 126 && z >= 36 && z <= 51 ? true :
+        x >= 0 && x <= 17 && z >= 40 && z <= 47;
+    if (in11) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹: 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.join(' '));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 72, '基线顶角=72(T-FOR-06 换型已随基线)');
   assert.strictEqual(cellOf(newW, b, 116, 34, 68), 72, '顶角 72 保持(零回归)');
