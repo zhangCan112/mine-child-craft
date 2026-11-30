@@ -3881,3 +3881,332 @@ test('town-gate 越界守卫: 贴世界南缘桥跨出界静默裁剪不炸, 平
     assert.strictEqual(k.cell(78, y + 1, 1), 0, '回卷位 (78,' + (y + 1) + ',1) 零写入');
   }
 });
+
+/* ============ T-FOR-A2 P-U01 mine-support(矿用支架, U 稿 F.5 蓝图件) ============
+   票面: impl-plan §D 素材分票 T-FOR-A2 行(P0); 规格权威=world-forest-redesign-
+   spec-underground.md §F.5: 脚印 3×1×3(2 宽巷道用), span 变体到 4×1×3(3 宽
+   巷道用); 部件=左柱·右柱·顶梁·可选斜撑; 材质注入槽=post(原木/圆石)·
+   beam(木板/原木)·brace(木板楼梯); 变体轴=span(2/3)·broken(0/1: 顶梁换成
+   斜放的楼梯块、右柱半截)·heavy(0/1: 加双侧斜撑, 巢心室用); 缺省 原木+
+   木板, 禁危险 id 作缺省; 无箱槽无水。本票只供行不接消费(advBuildMine
+   支架接线归 T-FOR-12)。
+   落库裁量留痕(票面授权机械裁量; 规格只钉脚印/部件/槽/轴, 逐格布局自裁量):
+   · 局部系 dz=0 单层平面(深 1), 锚=底盘中心 y=柱脚层(scarecrow 先例: foot
+     y1=锚层); 面向=巷道走向(z 轴), facing0 south 恒等。
+   · 柱 2 高(dy0..1)+顶梁 1 层(dy2 全宽搭柱顶)=高 3(S-U01「两根原木柱+
+     木板顶梁」); 中带净空 dy0..1 零笔禁填(town-gate 门洞先例), 掘巷后笔不覆。
+   · 偶宽(span 3 → 4)域 NW 偏置 dx[-2,1](pfSpan/shop-awning 口径)。
+   · broken: 顶梁整行原位换 ids.brace(楼梯块自带斜面=「斜放的楼梯块」读法,
+     S-U02「顶梁换成斜放的木板楼梯」), 右柱半截=右柱 dy1 禁填(柱脚保留,
+     S-U02「半截原木」); broken+mirror 时半截随翻左柱。
+   · heavy: 斜撑落中带 dy1(柱顶与梁之间的肩位=真实矿井支护位): span 3 两支
+     =双侧; span 2 中带仅 1 列, 双侧塌缩为中支单支(几何上限, 留痕)。
+   · span/broken/heavy 数值域→钳第二档(bladeSpan/boardLen 先例): span 钳
+     [2,3] 缺省 2, broken/heavy 钳 [0,1] 缺省 0, 非有限数回落缺省;
+     0/1 与 true/false 双收(Number 归一)。
+   · 缺省 brace=89 木板楼梯四向之北(config 89..92 同族, 注入可换其余向)。 */
+
+test('T-FOR-A2 mine-support foot: 缺省 3×1×3 精确盒 + span3 4×1×3 + footOf 零写 + place 同参同盒(行已落库)', () => {
+  const k = loadKit();
+  const row = k.rows['mine-support'];
+  assert.ok(row, 'PF_ROWS 落库: mine-support 行存在');
+  assert.strictEqual(row.facing0, 'south', 'facing0 south(巷道走向 z 轴)');
+  assert.strictEqual(row.defaults.face, 'south', '缺省 face=行 facing0(恒等映射)');
+  assert.strictEqual(row.defaults.span, 2, '缺省 span=2(F.5 脚印缺省 3 宽)');
+  assert.strictEqual(row.defaults.broken, 0, '缺省 broken=0');
+  assert.strictEqual(row.defaults.heavy, 0, '缺省 heavy=0');
+  /* 缺省(span2): 3 宽 × 1 深 × 3 高——盒=手算值(跨 realm 先摊平再比) */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80)},
+      {x1: 79, y1: 24, z1: 80, x2: 81, y2: 26, z2: 80}, '缺省脚印 3×1×3(锚=底盘中心 y=柱脚层)');
+  /* span 变体到 4 宽(F.5): 偶宽 NW 偏置 dx[-2,1], 深高不变 */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: 3})},
+      {x1: 78, y1: 24, z1: 80, x2: 81, y2: 26, z2: 80}, 'span3 脚印 4×1×3');
+  const b2 = k.pf.footOf('mine-support', 80, 24, 80);
+  const b3 = k.pf.footOf('mine-support', 80, 24, 80, {span: 3});
+  assert.strictEqual((b2.x2 - b2.x1 + 1) * (b2.z2 - b2.z1 + 1) * (b2.y2 - b2.y1 + 1),
+      9, '缺省盒体积 3×1×3=9');
+  assert.strictEqual((b3.x2 - b3.x1 + 1) * (b3.z2 - b3.z1 + 1) * (b3.y2 - b3.y1 + 1),
+      12, 'span3 盒体积 4×1×3=12');
+  assert.strictEqual(b3.z2 - b3.z1, 0, '深恒 1(单层平面)');
+  /* footOf 零写 + place 返回同参同盒 */
+  const spy = k.spySet();
+  k.pf.footOf('mine-support', 80, 24, 80, {span: 3, broken: 1, heavy: 1});
+  assert.strictEqual(spy.rec().length, 0, 'footOf 零写(纯查询)');
+  k.clear();
+  const box = k.pf.place('mine-support', 80, 24, 80, {span: 3});
+  assert.deepStrictEqual({...box}, {x1: 78, y1: 24, z1: 80, x2: 81, y2: 26, z2: 80},
+      'place 返回世界脚印盒=footOf 同参同盒');
+});
+
+test('T-FOR-A2 缺省形状(span2): 左右柱 5 两高/顶梁 6 全宽搭柱顶/中带净空禁填/深恒 1', () => {
+  const k = loadKit();
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80);
+  assert.ok(k.snap().some((b) => b !== 0), '建场非空(防全空假绿)');
+  /* 左柱/右柱: (±1, dy0..1)=5 原木(S-U01「两根原木柱(id 5)」) */
+  assert.strictEqual(k.cell(79, 24, 80), 5, '左柱脚 (79,24,80)=5');
+  assert.strictEqual(k.cell(79, 25, 80), 5, '左柱顶 (79,25,80)=5');
+  assert.strictEqual(k.cell(81, 24, 80), 5, '右柱脚 (81,24,80)=5');
+  assert.strictEqual(k.cell(81, 25, 80), 5, '右柱顶 (81,25,80)=5');
+  /* 顶梁: dy2 全宽 3 格=6 木板(S-U01「木板顶梁(id 6)」, 搭两柱顶) */
+  assert.strictEqual(k.cell(79, 26, 80), 6, '梁西 (79,26,80)=6');
+  assert.strictEqual(k.cell(80, 26, 80), 6, '梁中 (80,26,80)=6');
+  assert.strictEqual(k.cell(81, 26, 80), 6, '梁东 (81,26,80)=6');
+  /* 中带净空禁填(零笔=终态空气, town-gate 门洞先例): 掘巷后笔不覆 */
+  assert.strictEqual(k.cell(80, 24, 80), 0, '净空 (80,24,80) 空(禁填)');
+  assert.strictEqual(k.cell(80, 25, 80), 0, '净空 (80,25,80) 空(禁填)');
+  /* 深恒 1: dz±1 零写 */
+  assert.strictEqual(k.cell(80, 25, 79), 0, '背层 (80,25,79) 空(深 1)');
+  assert.strictEqual(k.cell(80, 25, 81), 0, '面层 (80,25,81) 空(深 1)');
+  assert.strictEqual(k.cell(79, 26, 81), 0, '梁面外 (79,26,81) 空(深 1)');
+});
+
+test('T-FOR-A2 span3 形状: 4 宽(偶宽 NW 偏置 dx[-2,1])柱 -2/+1/梁全宽 4 格/净空 -1..0 禁填', () => {
+  const k = loadKit();
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {span: 3});
+  assert.strictEqual(k.cell(78, 24, 80), 5, '左柱脚 (78,24,80)=5');
+  assert.strictEqual(k.cell(78, 25, 80), 5, '左柱顶 (78,25,80)=5');
+  assert.strictEqual(k.cell(81, 24, 80), 5, '右柱脚 (81,24,80)=5');
+  assert.strictEqual(k.cell(81, 25, 80), 5, '右柱顶 (81,25,80)=5');
+  for (let x = 78; x <= 81; x++) {
+    assert.strictEqual(k.cell(x, 26, 80), 6, '梁全宽 4 格 (' + x + ',26,80)=6');
+  }
+  assert.strictEqual(k.cell(79, 24, 80), 0, '净空 (79,24,80) 空(禁填)');
+  assert.strictEqual(k.cell(80, 24, 80), 0, '净空 (80,24,80) 空(禁填)');
+  assert.strictEqual(k.cell(79, 25, 80), 0, '净空 (79,25,80) 空(禁填)');
+  assert.strictEqual(k.cell(80, 25, 80), 0, '净空 (80,25,80) 空(禁填)');
+});
+
+test('T-FOR-A2 broken 变体: 顶梁整行换斜放楼梯块 89 + 右柱半截(dy1 空) + mirror 半截翻左柱(S-U02)', () => {
+  const k = loadKit();
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {broken: 1});
+  /* 顶梁原位换 ids.brace 缺省 89(楼梯块自带斜面=「斜放的楼梯块」读法) */
+  assert.strictEqual(k.cell(79, 26, 80), 89, '梁西换楼梯 (79,26,80)=89');
+  assert.strictEqual(k.cell(80, 26, 80), 89, '梁中换楼梯 (80,26,80)=89');
+  assert.strictEqual(k.cell(81, 26, 80), 89, '梁东换楼梯 (81,26,80)=89');
+  assert.ok(!k.snap().includes(6), '顶梁原木板 6 已离场(换成, 非加铺)');
+  /* 右柱半截: dy1 空半截原木, 柱脚保留(S-U02「半截原木」) */
+  assert.strictEqual(k.cell(81, 25, 80), 0, '右柱半截 (81,25,80) 空');
+  assert.strictEqual(k.cell(81, 24, 80), 5, '右柱脚保留 (81,24,80)=5');
+  assert.strictEqual(k.cell(79, 25, 80), 5, '左柱完好 (79,25,80)=5');
+  /* mirror: 半截随翻到左柱(broken 语义随 mirror 翻边) */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {broken: 1, mirror: true});
+  assert.strictEqual(k.cell(79, 25, 80), 0, 'mirror 半截翻左柱 (79,25,80) 空');
+  assert.strictEqual(k.cell(81, 25, 80), 5, 'mirror 右柱完好 (81,25,80)=5');
+});
+
+test('T-FOR-A2 heavy 变体: 斜撑 brace 落中带 dy1 肩位(span3 双侧两支/span2 中支单支)+broken 叠开并存', () => {
+  const k = loadKit();
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {heavy: 1, span: 3});
+  assert.strictEqual(k.cell(79, 25, 80), 89, '双侧斜撑西支 (79,25,80)=89');
+  assert.strictEqual(k.cell(80, 25, 80), 89, '双侧斜撑东支 (80,25,80)=89');
+  assert.strictEqual(k.cell(78, 25, 80), 5, '左柱不受斜撑覆写 (78,25,80)=5');
+  assert.strictEqual(k.cell(81, 25, 80), 5, '右柱不受斜撑覆写 (81,25,80)=5');
+  /* span2 缺省: 中带仅 1 列, 双侧塌缩为中支单支(几何上限, 落库裁量留痕) */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {heavy: 1});
+  assert.strictEqual(k.cell(80, 25, 80), 89, '中支斜撑 (80,25,80)=89');
+  assert.strictEqual(k.cell(79, 25, 80), 5, '左柱完整 (79,25,80)=5');
+  /* broken+heavy 叠开: 断梁楼梯与斜撑并存(独立轴互不排他) */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {broken: 1, heavy: 1});
+  assert.strictEqual(k.cell(80, 26, 80), 89, '断梁楼梯 (80,26,80)=89');
+  assert.strictEqual(k.cell(80, 25, 80), 89, '斜撑 (80,25,80)=89');
+  assert.strictEqual(k.cell(81, 25, 80), 0, '叠开仍右柱半截 (81,25,80) 空');
+});
+
+test('T-FOR-A2 变体钳(span/broken/heavy 数值域第二档): span 钳[2,3] 缺省2, broken/heavy 钳[0,1] 缺省0, 非有限回落缺省', () => {
+  const k = loadKit();
+  const foot2 = k.pf.footOf('mine-support', 80, 24, 80);
+  const foot3 = k.pf.footOf('mine-support', 80, 24, 80, {span: 3});
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: 7})},
+      {...foot3}, 'span7 钳到 3');
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: -1})},
+      {...foot2}, 'span-1 钳到 2');
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: 2.9})},
+      {...foot2}, 'span2.9 floor 到 2');
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: NaN})},
+      {...foot2}, 'span NaN 回落缺省 2');
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {span: '3'})},
+      {...foot3}, 'span 字符串数字面值收 3');
+  /* broken/heavy 不改脚印: 钳档用建场终态字节比对 */
+  const placeSnap = (v) => {
+    k.clear();
+    k.pf.place('mine-support', 80, 24, 80, v);
+    return k.snap();
+  };
+  assert.deepStrictEqual(placeSnap({broken: 5}), placeSnap({broken: 1}), 'broken5 钳到 1');
+  assert.deepStrictEqual(placeSnap({broken: 0.5}), placeSnap({}), 'broken0.5 floor 到 0(=缺省)');
+  assert.deepStrictEqual(placeSnap({broken: NaN}), placeSnap({}), 'broken NaN 回落缺省 0');
+  assert.deepStrictEqual(placeSnap({heavy: true}), placeSnap({heavy: 1}), 'heavy 布尔真值收 1');
+  assert.deepStrictEqual(placeSnap({heavy: NaN}), placeSnap({}), 'heavy NaN 回落缺省 0');
+  assert.deepStrictEqual(placeSnap({heavy: -3}), placeSnap({}), 'heavy 负值钳到 0');
+});
+
+test('T-FOR-A2 ids 注入: post/beam/brace 全槽互异逐槽落位(broken/heavy 位同吃 brace 注入)+单槽注入回落缺省', () => {
+  const k = loadKit();
+  const MINE_IDS = {post: 4, beam: 5, brace: 90}; /* 圆石柱/原木梁/东向楼梯(F.5: post 原木/圆石) */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {ids: MINE_IDS});
+  assert.strictEqual(k.cell(79, 24, 80), 4, 'post 注入圆石 4 (79,24,80)');
+  assert.strictEqual(k.cell(81, 25, 80), 4, 'post 注入右柱顶 (81,25,80)');
+  assert.strictEqual(k.cell(80, 26, 80), 5, 'beam 注入原木 5 (80,26,80)');
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {ids: MINE_IDS, heavy: 1, span: 3});
+  assert.strictEqual(k.cell(79, 25, 80), 90, 'heavy 斜撑吃 brace 注入 90 (79,25,80)');
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {ids: MINE_IDS, broken: 1});
+  assert.strictEqual(k.cell(80, 26, 80), 90, 'broken 断梁吃 brace 注入 90 (80,26,80)');
+  /* 单槽注入: 其余槽回落行缺省(board-pool water 单槽先例) */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {ids: {brace: 92}, broken: 1});
+  assert.strictEqual(k.cell(80, 26, 80), 92, '单槽 brace 92 断梁 (80,26,80)');
+  assert.strictEqual(k.cell(79, 24, 80), 5, '未注入槽回落缺省 post 5');
+  assert.strictEqual(k.cell(79, 27, 80), 0, '域外无笔(断梁不增高, 对照)');
+});
+
+test('T-FOR-A2 无箱槽无水(F.5 默认材质安全): ids 键面恰三槽 + 缺省 5/6/89 全零危险旗标 + 全变体建场只含声明材质', () => {
+  const k = loadKit();
+  const row = k.rows['mine-support'];
+  /* 键面封闭: 恰 post/beam/brace 三槽(无箱/水/灯槽, F.5 槽面即白名单) */
+  assert.deepStrictEqual(Object.keys(row.defaults.ids).sort(), ['beam', 'brace', 'post'],
+      'ids 键面恰三槽(无箱槽无水槽)');
+  /* 缺省值: post 5 原木 + beam 6 木板(F.5「缺省 原木+木板」), brace 89 木板楼梯 */
+  assert.strictEqual(row.defaults.ids.post, 5, '缺省 post=5 原木');
+  assert.strictEqual(row.defaults.ids.beam, 6, '缺省 beam=6 木板');
+  assert.strictEqual(row.defaults.ids.brace, 89, '缺省 brace=89 木板楼梯(89..92 取北)');
+  assert.strictEqual(k.blocks[89].shape, 'stairs', '缺省 brace=楼梯块(shape stairs 斜放读法)');
+  /* 危险旗标判据(config 单份动态派生, 不复制清单): 三缺省 id 全零旗标 */
+  const DANGER = ['tnt', 'fuse', 'portal', 'fluid', 'crop', 'thin', 'replaceable', 'door', 'bed', 'lchest'];
+  for (const bid of [5, 6, 89]) {
+    for (const f of DANGER) {
+      assert.ok(!k.blocks[bid][f], '缺省 id ' + bid + ' 零 ' + f + ' 旗标');
+    }
+  }
+  /* 全变体建场终态只含声明缺省材质(无注入即无外来块: 无箱 51 无流体 24/25) */
+  const VARIANTS = [undefined, {span: 3}, {broken: 1}, {heavy: 1},
+    {span: 3, broken: 1, heavy: 1}, {broken: 1, mirror: true}];
+  for (const v of VARIANTS) {
+    k.clear();
+    k.pf.place('mine-support', 80, 24, 80, v);
+    const snap = k.snap();
+    const ids = new Set(snap.filter((b) => b !== 0));
+    for (const bid of ids) {
+      assert.ok([5, 6, 89].includes(bid),
+          '变体 ' + JSON.stringify(v) + ' 出现声明外块 ' + bid);
+    }
+    assert.ok(!snap.includes(51) && !snap.includes(24) && !snap.includes(25),
+        '变体 ' + JSON.stringify(v) + ' 无箱 51 无流体 24/25');
+  }
+});
+
+test('T-FOR-A2 逐朝向: 4 向 footOf 手算盒(south/north 对称同盒, west/east 转纵平面) + face east 抽格', () => {
+  const k = loadKit();
+  /* south 缺省恒等: x79..81 × z80 × y24..26 */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80)},
+      {x1: 79, y1: 24, z1: 80, x2: 81, y2: 26, z2: 80}, 'south 手算盒');
+  /* north rot2: (dx,dz)→(-dx,-dz), 宽对称深 1 → 同盒 */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {face: 'north'})},
+      {x1: 79, y1: 24, z1: 80, x2: 81, y2: 26, z2: 80}, 'north 手算盒(对称同盒)');
+  /* west rot1: (dx,dz)→(-dz,dx) → 平面转 z79..81 × x80 */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {face: 'west'})},
+      {x1: 80, y1: 24, z1: 79, x2: 80, y2: 26, z2: 81}, 'west 手算盒(转纵平面)');
+  /* east rot3: (dx,dz)→(dz,-dx) → 同 west 盒 */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {face: 'east'})},
+      {x1: 80, y1: 24, z1: 79, x2: 80, y2: 26, z2: 81}, 'east 手算盒');
+  /* span3 east: dx[-2,1]→dz[-1,2](NW 偏置随转) */
+  assert.deepStrictEqual({...k.pf.footOf('mine-support', 80, 24, 80, {face: 'east', span: 3})},
+      {x1: 80, y1: 24, z1: 79, x2: 80, y2: 26, z2: 82}, 'east span3 手算盒(z79..82)');
+  /* face east 抽格: 左柱局部(-1,dy,0)→世界(80, 24+dy, 81); 梁全宽转 z79..81 */
+  k.clear();
+  k.pf.place('mine-support', 80, 24, 80, {face: 'east'});
+  assert.strictEqual(k.cell(80, 24, 81), 5, 'east 左柱脚 (80,24,81)=5');
+  assert.strictEqual(k.cell(80, 25, 81), 5, 'east 左柱顶 (80,25,81)=5');
+  assert.strictEqual(k.cell(80, 26, 79), 6, 'east 梁 (80,26,79)=6');
+  assert.strictEqual(k.cell(80, 26, 81), 6, 'east 梁 (80,26,81)=6');
+  assert.strictEqual(k.cell(79, 24, 80), 0, 'east 面外 (79,24,80) 空(平面已转 z)');
+});
+
+test('T-FOR-A2 脚印包含: ×4 朝向 × mirror × 变体抽样 — 每笔写 ∈ footOf 同参盒 + 盒体积恒 宽×1×3 + footOf 零写', () => {
+  const k = loadKit();
+  const FACES = ['south', 'west', 'north', 'east'];
+  const SAMPLES = [
+    ['缺省', undefined],
+    ['span3', {span: 3}],
+    ['broken', {broken: 1}],
+    ['heavy', {heavy: 1}],
+    ['全开', {span: 3, broken: 1, heavy: 1}],
+    ['断mirror', {broken: 1, mirror: true}],
+  ];
+  for (const face of FACES) {
+    for (const mirror of [false, true]) {
+      for (const [name, v] of SAMPLES) {
+        const tv = Object.assign({face, mirror}, v);
+        const spy = k.spySet();
+        spy.reset();
+        k.clear();
+        const box = k.pf.place('mine-support', 80, 24, 80, tv);
+        const rec = spy.rec();
+        const tag = name + ' ' + face + (mirror ? '+m' : '');
+        assert.ok(rec.length > 0, tag + ' 有写笔(防全空假绿)');
+        for (const [wx, wy, wz] of rec) {
+          const out = '(' + wx + ',' + wy + ',' + wz + ') ∈ footOf 盒 ' +
+            JSON.stringify([box.x1, box.y1, box.z1, box.x2, box.y2, box.z2]);
+          assert.ok(wx >= box.x1 && wx <= box.x2 && wy >= box.y1 && wy <= box.y2 &&
+              wz >= box.z1 && wz <= box.z2, tag + ' 写出格 ' + out);
+        }
+        /* 盒体积恒 宽×1×3(宽=span+1; 90° 旋转下盒仍轴对齐, 深轴恒 1) */
+        const w = (tv.span === 3) ? 4 : 3;
+        const vol = (box.x2 - box.x1 + 1) * (box.y2 - box.y1 + 1) * (box.z2 - box.z1 + 1);
+        assert.strictEqual(vol, w * 3, tag + ' 盒体积 ' + w + '×1×3');
+        assert.deepStrictEqual(k.pf.footOf('mine-support', 80, 24, 80, tv), box,
+            tag + ' footOf 同参同盒');
+        assert.strictEqual(spy.rec().length, rec.length, tag + ' footOf 零写');
+      }
+    }
+  }
+});
+
+test('T-FOR-A2 确定性 + 错误两档: 同参两次逐字节一致(缺省与全开变体) + 未知 v 键/ids 子键抛(place 与 footOf 同走)', () => {
+  const k = loadKit();
+  for (const v of [undefined, {span: 3, broken: 1, heavy: 1}]) {
+    k.clear();
+    k.pf.place('mine-support', 50, 30, 50, v);
+    const a = k.snap();
+    k.clear();
+    k.pf.place('mine-support', 50, 30, 50, v);
+    assert.deepStrictEqual(k.snap(), a, '同参同输出(确定性重放 ' + JSON.stringify(v) + ')');
+  }
+  assert.throws(() => k.pf.place('mine-support', 80, 24, 80, {nope: 1}),
+      /未知 v 键/, 'place 未知键抛(键面封闭)');
+  assert.throws(() => k.pf.footOf('mine-support', 80, 24, 80, {nope: 1}),
+      /未知 v 键/, 'footOf 同走未知键检');
+  assert.throws(() => k.pf.place('mine-support', 80, 24, 80, {ids: {nope: 1}}),
+      /未知子键/, 'ids 未知子键抛');
+  assert.throws(() => k.pf.place('no-such-row', 80, 24, 80), /未知蓝图/, '未知 id 抛(对照)');
+});
+
+test('T-FOR-A2 越界守卫: 贴东缘静默裁剪不炸 + 盒坐标序合法 + 高位截梁 + 平面数组回卷位零污染', () => {
+  const k = loadKit();
+  k.clear();
+  /* 贴东缘: 锚 x=W-1, span3 右柱局部 +1 → 世界 x=W 界外(静默不写) */
+  const box = k.pf.place('mine-support', k.W - 1, 24, 80, {span: 3});
+  assert.ok(box.x1 <= box.x2 && box.z1 <= box.z2, '盒坐标序合法(算术盒不因越界变形)');
+  assert.strictEqual(k.cell(k.W - 3, 24, 80), 5, '界内左柱脚 @(W-3) 正常写');
+  assert.strictEqual(k.cell(k.W - 3, 26, 80), 6, '界内梁 @(W-3) 正常写');
+  assert.strictEqual(k.cell(k.W - 2, 25, 80), 0, '净空 @(W-2) 空(禁填)');
+  /* 无守卫时平面数组回卷位: x=W → 同层 z+1 列 x=0 位 */
+  for (let y = 24; y <= 26; y++) {
+    assert.strictEqual(k.cell(0, y, 81), 0, '回卷位 (0,' + y + ',81) 零写入');
+  }
+  /* 高位截梁: 锚 y=H-2, 顶梁 dy2 → 世界 y=H 界外静默不写 */
+  k.clear();
+  const hbox = k.pf.place('mine-support', 80, k.H - 2, 80);
+  assert.strictEqual(hbox.y2, k.H, '盒算术上界=y(不因截剪变形)');
+  assert.strictEqual(k.cell(79, k.H - 1, 80), 5, '界内柱顶 @(H-1) 正常写');
+  assert.strictEqual(k.cell(79, k.H - 2, 80), 5, '界内柱脚 @(H-2) 正常写');
+});

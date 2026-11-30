@@ -263,6 +263,23 @@ function pfMerge(row, id, v) {
     const ps = Math.floor(Number(e.poolSize));
     e.poolSize = Number.isFinite(ps) ? Math.max(2, Math.min(3, ps)) : 2;
   }
+  /* mine-support 变体档钳域(T-FOR-A2 P-U01, U 稿 §F.5; heightTier/bladeSpan
+     先例): span 钳 [2,3] 缺省 2 · broken/heavy 钳 [0,1] 缺省 0(非有限数
+     回落缺省; floor 先归一——2.9 收 2, '3' 字符串数字面值收 3, true/false
+     经 Number 收 1/0)。数值轴不入 PF_ENUMS(枚举面只收命名轴, 数值域归
+     钳第二档=装场期不炸) */
+  if (pfHas(d, 'span')) {
+    const sp = Math.floor(Number(e.span));
+    e.span = Number.isFinite(sp) ? Math.max(2, Math.min(3, sp)) : 2;
+  }
+  if (pfHas(d, 'broken')) {
+    const bk = Math.floor(Number(e.broken));
+    e.broken = Number.isFinite(bk) ? Math.max(0, Math.min(1, bk)) : 0;
+  }
+  if (pfHas(d, 'heavy')) {
+    const hv = Math.floor(Number(e.heavy));
+    e.heavy = Number.isFinite(hv) ? Math.max(0, Math.min(1, hv)) : 0;
+  }
   if (pfHas(d, 'mirror')) e.mirror = !!e.mirror;
   if (pfHas(d, 'door')) e.door = !!e.door;
   if (pfHas(d, 'doorOpen')) e.doorOpen = !!e.doorOpen; /* shop-awning 门洞敞开 */
@@ -279,12 +296,14 @@ function pfMerge(row, id, v) {
 
 /* 行表(清单唯一权威, kit 自持): 行字段 facing0(现朝向)/defaults(变种缺省
    面, 键集=合法 v 键)/require(必传轴)/foot(脚印模板, 形常数纯算术投影)/
-   kernel(几何内核)。十七行: stilt-hut(P0 高脚木屋对)/under-room/mound
+   kernel(几何内核)。十八行: stilt-hut(P0 高脚木屋对)/under-room/mound
    (P1 地下宝箱室与巢穴丘)/tower-belfry(T-PREFAB-01 钟塔)/shop-awning
    (T-PREFAB-02 店身+前廊遮檐铺面)/stash-hut(T-PREFAB-03 秘密储藏小屋)/
    windmill-tower(T-PREFAB-04 风车塔)/cottage-gable(T-PREFAB-05 民居 A)/
    house-loft(T-PREFAB-06 民居 B 双层挑窗/错顶形)/stall-canopy(T-PREFAB-07
-   市集摊位)/iron-golem(PO 亲需③全身立像)/town-gate(T1a ②镇侧门楼),
+   市集摊位)/iron-golem(PO 亲需③全身立像)/town-gate(T1a ②镇侧门楼)/
+   mine-support(T-FOR-A2 P-U01 矿用支架, U 稿 §F.5 蓝图件——行落库归本票,
+   advBuildMine 支架接线归 T-FOR-12),
    按形命名不按图命名; TIDEA 波次一增五小件(TIDEA-04 稻草人/
    TIDEA-08 晾衣绳·柴堆·鸡窝(窗台花箱走 assembly windowbox kind 单源
    不建行)/TIDEA-10 高跳板与小水池=§4.8 board-pool 契约实装, PO 批
@@ -1716,6 +1735,65 @@ const PF_ROWS = {
         }
       }
       return {x1, y1: y - 4, z1, x2, y2: y + 9, z2}; /* 桥底 dy-4 到屋脊 dy9 */
+    },
+  },
+
+  /* 矿用支架(mine-support, T-FOR-A2 P-U01, U 稿 world-forest-redesign-
+      spec-underground.md §F.5 蓝图件; S-U01/S-U02 参照): 两根原木柱+木板
+      顶梁的巷道支护——柱 2 高(dy0..1)+顶梁 1 层(dy2 全宽搭柱顶)=高 3,
+      局部系 dz=0 单层平面, 锚=底盘中心 y=柱脚层(scarecrow 先例), 面向=
+      巷道走向(z 轴) facing0 south 恒等。脚印 3×1×3(2 宽巷道), span 变体
+      到 4×1×3(3 宽, 偶宽 NW 偏置域 dx[-2,1], pfSpan/shop-awning 口径);
+      中带净空 dy0..1 零笔禁填(town-gate 门洞先例, 掘巷后笔不覆)。
+      broken(S-U02 断裂支架)=顶梁整行原位换 ids.brace(楼梯块自带斜面=
+      「斜放的楼梯块」读法)+右柱半截(dy1 空柱脚保留; mirror 随 orient 翻
+      边=局部恒右柱); heavy(巢心室)=中带 dy1 肩位(柱顶与梁之间=真实矿井
+      支护位)加斜撑——span3 双侧两支/span2 中带仅 1 列塌缩中支单支(几何
+      上限, 红方落库裁量留痕)。缺省 原木柱 5+木板梁 6+木板楼梯北向 89
+      (config 89..92 四向同族取北, 注入可换其余向), 无箱槽无水, 禁危险
+      id 作缺省。逐格布局/肩位/半截/钳档裁量逐格钉在
+      test/prefab-kit.test.js T-FOR-A2 段头注释。 */
+  'mine-support': {
+    facing0: 'south',
+    defaults: {
+      face: 'south',
+      mirror: false,
+      span: 2, /* 巷道宽档 [2,3]: 2=3 宽件(脚印 3×1×3)/3=4 宽件(4×1×3) */
+      broken: 0, /* 断裂档 0/1(S-U02): 顶梁换斜放楼梯+右柱半截 */
+      heavy: 0, /* 重载档 0/1: 中带 dy1 肩位斜撑(巢心室用) */
+      ids: {post: 5, beam: 6, brace: 89}, /* 材质注入, 缺省裸数字 */
+    },
+    kernel(e, x, y, z, orient, put) {
+      const ids = e.ids;
+      const west = -(e.span - 1); /* span2 → -1 · span3 → -2(偶宽 NW 偏置) */
+      const east = 1;
+      /* 顶梁全宽搭柱顶; broken 原位换斜放楼梯(换=非加铺, 木板离场) */
+      const beamId = e.broken ? ids.brace : ids.beam;
+      for (let dx = west; dx <= east; dx++) put(dx, 2, 0, beamId);
+      /* 左右柱 2 高; broken 右柱半截=dy1 禁填柱脚保留(mirror 随 orient 翻边) */
+      for (const px of [west, east]) {
+        for (let dy = 0; dy <= 1; dy++) {
+          if (e.broken && px === east && dy === 1) continue;
+          put(px, dy, 0, ids.post);
+        }
+      }
+      /* heavy 斜撑: 中带 dy1 肩位(域内开区间=不覆柱)——span3 两支双
+         侧/span2 单支中支(几何上限) */
+      if (e.heavy) {
+        for (let dx = west + 1; dx <= east - 1; dx++) put(dx, 1, 0, ids.brace);
+      }
+    },
+    foot(e, x, y, z, orient) {
+      const xs = [-(e.span - 1), 1]; const zs = [0]; /* 域西..域东 × 深 1 */
+      let x1 = Infinity; let x2 = -Infinity; let z1 = Infinity; let z2 = -Infinity;
+      for (const dx of xs) {
+        for (const dz of zs) {
+          const o = orient(dx, dz);
+          x1 = Math.min(x1, x + o[0]); x2 = Math.max(x2, x + o[0]);
+          z1 = Math.min(z1, z + o[1]); z2 = Math.max(z2, z + o[1]);
+        }
+      }
+      return {x1, y1: y, z1, x2, y2: y + 2, z2}; /* 柱脚层到梁层 */
     },
   },
 };
