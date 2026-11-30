@@ -488,8 +488,9 @@ Object.assign(globalThis, require('../js/adventure-dims-core.js'));
 /* 配对方块行注册表(2026-11-04 候选①, 加载序 dims-core 之后同 index.html):
     place-kit/TNT 链经全局名消费 advPairedBlockRows */
 Object.assign(globalThis, require('../js/paired-block-core.js'));
-/* 难度核心(T-FOR-08 红方装具扩装, 报备; index.html 加载序同构: spawn-core →
-    difficulty-core → adventure-core → 壳): 壳层死亡落点判据经全局名消费
+/* 难度核心(T-FOR-08 红方装具扩装, 报备): 位序只需先于壳装载(当前零功能影响:
+    adventure-core 不消费难度全局, 半径传参设计); index.html 参考序
+    spawn-core → difficulty-core → adventure-core。壳层死亡落点判据经全局名消费
     ADV_HOME_SAFE_R(D 稿 DR-HOME-R 随总纲取值, 单一权威在 difficulty-core) */
 Object.assign(globalThis, require('../js/adventure-difficulty-core.js'));
 /* 烧炼三件(SMELT_T/smeltStep/furnaceRefund)已迁 craft-core(2026-10 归属错位修复):
@@ -9734,4 +9735,16 @@ test('家环半径同源(DR-HOME-R): 死亡落点判据读 difficulty-core 的 A
       '半径拨 40: 同一账本落点落在圈内(常量同源, 没有抄死的第二份)');
   globalThis.ADV_HOME_SAFE_R = 24; /* 还原(与 difficulty-core 设计初值一致) */
   A.ADV.spawn = spawnBefore;
+});
+
+test('T-FOR-08 防御写回不变量: 残血受击后实体与回执对齐(pe.hp=回执值, pe.dead=false) — 假死残留不泄漏', () => {
+  mem.clear();
+  freshInit();
+  const pe = A.advGetPEnt();
+  pe.hp = 5; A.ADV.player.hp = 5; /* 血 5 救护档(残血受击场景, advHitPlayer 评审注记微修) */
+  nextHit = {hp: 20, dead: false, freshDead: false}; /* 回执脚本: 存活 */
+  A.advHitPlayer(10, 1, 0, 0); /* 10 伤: 装具对玩家真跑 hitState(5-10→假死残留), 回执报存活 */
+  assert.strictEqual(pe.hp, 20, '实体血对齐回执写回(20, 覆盖真跑假死的 0 — 防御性同值写回语义)');
+  assert.strictEqual(pe.dead, false, '实体存活对齐回执(假死残留不泄漏, 怪物 AI 索敌不卡死)');
+  AdventureMode.cleanup();
 });

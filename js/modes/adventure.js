@@ -1354,9 +1354,9 @@ function advHitPlayer(dmg, kdx, kdz, kpow, line) {/* 玩家受击唯一入口(�
       过甲口径, 环境伤漏斗(advEnvHurt)不经此=零耗竭; 先于死亡结算(致死拍入账随重置冲销) */
   const f = advArmorFold(dmg, kpow);
   const r = Mobs.hit(advGetPEnt(), f.dmg, kdx, kdz, f.kpow); /* 玩家受击结算(漏斗内恰一次) */
-  const pe = advGetPEnt(); /* 同一玩家实体(实体单例): 受击回执对齐实体——回执是分支
-      唯一权威, 产线 hitState 回执恒同实体本行零变化; 血 5 救护档后残血受击,
-      回执报存活即清假死残留(实体 dead 卡死会让怪物 AI 永不索敌) */
+  const pe = advGetPEnt(); /* 回执对齐实体(防御性同值写回: 现产线 MobCore.hitState
+      就地写实体后返回值快照, 此处恒自赋值零行为变化; 防 hitState 未来改返回
+      净快照时假死残留泄漏——实体 dead 卡死会让怪物 AI 永不索敌) */
   pe.hp = r.hp; pe.dead = !!r.dead;
   advWearArmorOnHit(); /* hit → wear(设计稿 §6 序): 致命一击也照磨(破碎=消失) */
   if (r.freshDead) advPlayerDied();

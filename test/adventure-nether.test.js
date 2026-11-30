@@ -521,8 +521,10 @@ function loadModeFixture() {/* 幂等装载: 只在首个模式级测试进入�
   Object.assign(globalThis, require('../js/paired-block-core.js')); /* 配对方块行注册表
      (2026-11-04 候选①, dims-core 之后同 index.html; TNT 链经全局名消费) */
   Object.assign(globalThis, require('../js/adventure-difficulty-core.js')); /* 难度核心
-     (T-FOR-08 红方装具扩装, 报备; index.html 加载序同构: spawn-core → difficulty-core
-     → adventure-core → 壳): 壳层死亡落点判据经全局名消费 ADV_HOME_SAFE_R */
+     (T-FOR-08 红方装具扩装, 报备): 位序只需先于壳装载(当前零功能影响:
+     adventure-core 不消费难度全局, 半径传参设计); index.html 参考序
+     spawn-core → difficulty-core → adventure-core。壳层死亡落点判据经全局名
+     消费 ADV_HOME_SAFE_R */
   const CraftCoreC = require('../js/craft-core.js');
   Object.assign(globalThis, {SMELT_T: CraftCoreC.SMELT_T, smeltStep: CraftCoreC.smeltStep,
     furnaceRefund: CraftCoreC.furnaceRefund});
