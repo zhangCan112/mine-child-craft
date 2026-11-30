@@ -531,3 +531,50 @@ test('index.html script 行: hunger-core.js 在册且居 campfire-fx-core 之后
   assert.ok(iFx >= 0 && iAdv >= 0, '锚: 既有行在册(装具自检)');
   assert.ok(iCore > iFx && iCore < iAdv, '加载序: campfire-fx-core → hunger-core → adventure(-core 家族相邻)');
 });
+
+/* ============ 死亡救护口径(T-FOR-08, D 稿 S-2): HungerCore.rescue ============
+   规格权威 docs/design/death-rescue-transition-visual-spec.md v1.0.2 表 SETTLE:
+   饥饿 = 死亡前 ÷ 2 向下取整(J-2)、饱和清零(J-3)、耗竭清零(派生默认案);
+   三节拍累加器同时清零。模型常量与 MAX 同列、不读 config(参数全注入纪律——
+   rescue 只吃 st)。reset(20/5/0)保留给新档/读档缺键与体验馆 inPlace 路径。 */
+
+/* rescue 在册守卫(红因纪律 conventions §7.4: 方法缺位先落断言红, 不让 TypeError
+   混进装具炸计数——coreReady 同款口径收窄到新入口) */
+function rescueReady() {
+  assert.ok(HungerCore && typeof HungerCore.rescue === 'function',
+      'HungerCore.rescue 在册(死亡救护口径新纯函数, D 稿 S-2)');
+}
+
+test('rescue 减半: 偶数/奇数/0/20 → floor(h/2)(表 SETTLE「死亡前 ÷ 2, 向下取整」)', () => {
+  rescueReady();
+  for (const [h, want] of [[20, 10], [19, 9], [7, 3], [2, 1], [1, 0], [0, 0]]) {
+    const st = HungerCore.mkState();
+    st.hunger = h;
+    HungerCore.rescue(st);
+    assert.strictEqual(st.hunger, want, 'hunger ' + h + ' → ' + want + '(floor(h/2))');
+  }
+});
+
+test('rescue 清零: 饱和/耗竭/三节拍累加器就地清零; sat≤hunger 不变式与值域 [0,20] 不动', () => {
+  rescueReady();
+  const st = HungerCore.mkState();
+  st.hunger = 15; st.sat = 4.5; st.exh = 3.9;
+  st.regenAcc = 1.25; st.fastAcc = 0.4; st.starveAcc = 2;
+  HungerCore.rescue(st);
+  assert.strictEqual(st.sat, 0, '饱和清零(裁决 J-3: 看不见的储备垫不留)');
+  assert.strictEqual(st.exh, 0, '耗竭清零(派生口径默认案: 干净起步)');
+  assert.strictEqual(st.regenAcc, 0, '自然回血累加器清零(三节拍累加器同时清零)');
+  assert.strictEqual(st.fastAcc, 0, '快速回血累加器清零');
+  assert.strictEqual(st.starveAcc, 0, '饿伤累加器清零');
+  assert.ok(st.hunger >= 0 && st.hunger <= 20, '值域不动 [0,20]');
+  assert.ok(st.sat <= st.hunger, 'sat ≤ hunger 不变式(spec §9-6)');
+});
+
+test('rescue 形状: 只吃 st 零参数注入(不读 config——模型常量同 MAX 列); 就地改账返回同引用', () => {
+  rescueReady();
+  assert.strictEqual(HungerCore.rescue.length, 1, '签名 rescue(st)——零 H 表注入面(不读 config)');
+  const st = HungerCore.mkState();
+  st.hunger = 9;
+  assert.strictEqual(HungerCore.rescue(st), st, '就地改账并返回同引用(reset 同款惯例)');
+  assert.strictEqual(st.hunger, 4, '9 → 4(floor(9/2))');
+});

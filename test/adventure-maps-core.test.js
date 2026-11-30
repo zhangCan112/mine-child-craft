@@ -294,9 +294,9 @@ test('政策: 回家来向锚 east 补键(T-SEAM-03 回程必需件) — advHome
   assert.strictEqual(a.yaw, Math.PI * 1.5, '面朝西(yaw 3π/2=face east yawIn)——回程验收锚唯此');
 });
 
-test('政策: 死亡回家 — 满血+home 门口+背包保留+map 标记回 home(零惩罚哲学)', () => {
+test('政策: 死亡回家 — 血 5+home 门口+背包保留+map 标记回 home(救护代价口径, hp 随 advDeathPlan)', () => {
   const plan = Maps.advMapDeathPlan('desert', {hp: 0, maxHp: 30});
-  assert.strictEqual(plan.hp, 30, '满血复活');
+  assert.strictEqual(plan.hp, 5, '血 5(随 advDeathPlan 的 ADV_DEATH_HP, D 稿 S-1)');
   assert.strictEqual(plan.x, ADV_SPAWN.x, 'home 门口(出生账本)');
   assert.strictEqual(plan.y, ADV_SPAWN.y);
   assert.strictEqual(plan.z, ADV_SPAWN.z);

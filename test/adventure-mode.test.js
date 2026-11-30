@@ -488,6 +488,10 @@ Object.assign(globalThis, require('../js/adventure-dims-core.js'));
 /* 配对方块行注册表(2026-11-04 候选①, 加载序 dims-core 之后同 index.html):
     place-kit/TNT 链经全局名消费 advPairedBlockRows */
 Object.assign(globalThis, require('../js/paired-block-core.js'));
+/* 难度核心(T-FOR-08 红方装具扩装, 报备; index.html 加载序同构: spawn-core →
+    difficulty-core → adventure-core → 壳): 壳层死亡落点判据经全局名消费
+    ADV_HOME_SAFE_R(D 稿 DR-HOME-R 随总纲取值, 单一权威在 difficulty-core) */
+Object.assign(globalThis, require('../js/adventure-difficulty-core.js'));
 /* 烧炼三件(SMELT_T/smeltStep/furnaceRefund)已迁 craft-core(2026-10 归属错位修复):
    Node 侧 require 真模块铺到全局, 浏览器侧 index.html 里 craft-core 先于本批加载同构 */
 const CraftCore = require('../js/craft-core.js');
@@ -943,18 +947,18 @@ test('探险模式: 位置与血量随世界档保留 — 重进原地续命; �
   assert.strictEqual(s1[4].yaw, 2.5, '重进: 朝向保留');
 });
 
-test('探险模式: 死亡即时落盘 — 5s 节流窗口内重进也是出生点满血(不留死亡点残血档)', () => {
+test('探险模式: 死亡即时落盘 — 5s 节流窗口内重进也是出生点血 5(不留死亡点残血档; D 稿 S-1)', () => {
   mem.clear();
   freshInit();
   A.advGetPEnt().hp = 3; A.ADV.player.hp = 3; /* 残血 */
   globalThis.pos.x = 8; globalThis.pos.y = 8; globalThis.pos.z = 8; /* 「死亡点」远离出生小屋 */
   AdventureMode.onVoidFall(); /* 死亡类事件唯一行为入口(坠出世界与致命一击同缝) */
   const sv = JSON.parse(mem.get('adventure_world_save'));
-  assert.strictEqual(sv.hp, 30, '死亡落盘: 回满血');
+  assert.strictEqual(sv.hp, 5, '死亡落盘: 血 5(PO 原话血保留 5 点)');
   assert.deepStrictEqual([sv.pos.x, sv.pos.y, sv.pos.z], [A.ADV.spawn.x, A.ADV.spawn.y, A.ADV.spawn.z],
       '死亡落盘: 出生点(非死亡点)');
   freshInit();
-  assert.strictEqual(A.advGetPEnt().hp, 30, '重进: 满血(死亡零惩罚语义不回归)');
+  assert.strictEqual(A.advGetPEnt().hp, 5, '重进: 血 5(随档, 读档兜底只救 hp<1)');
   const s1 = calls.find((c) => c[0] === 'spawn');
   assert.deepStrictEqual([s1[1], s1[2], s1[3]], [A.ADV.spawn.x, A.ADV.spawn.y, A.ADV.spawn.z],
       '重进: 出生小屋门口');
@@ -997,16 +1001,16 @@ test('探险模式: 全局背包存档 — inventory_save 序列化往返(T5 ser
   assert.strictEqual(A.ADV.quest.step, 0, '任务存档占位 {step:0}(T15 填)');
 });
 
-test('探险模式: 死亡政策 — 背包保留 + 回出生点满血 + TTS 安抚(下界先例口径)', () => {
+test('探险模式: 死亡政策 — 背包保留 + 回出生点血 5 + TTS 安抚(救护代价口径, D 稿 S-1)', () => {
   mem.clear();
   freshInit();
   api.add(A.advGetInv(), 'log', 7);
   const before = api.serialize(A.advGetInv());
   const birthSpawn = calls.find((c) => c[0] === 'spawn').slice(1);
-  /* 政策纯函数段(core 直调): 结算=满血 + 回出生点 + 背包不动 */
+  /* 政策纯函数段(core 直调): 结算=血 5 + 回出生点 + 背包不动 */
   const plan = advDeathPlan({hp: 2, maxHp: 30}, A.ADV.spawn);
-  assert.strictEqual(plan.hp, 30, '血量回满');
-  assert.strictEqual(plan.keepInv, true, '背包保留(零惩罚哲学)');
+  assert.strictEqual(plan.hp, 5, '血量 5(ADV_DEATH_HP, 绝对值非 5 颗心)');
+  assert.strictEqual(plan.keepInv, true, '背包保留(零掉落口径)');
   assert.strictEqual(plan.x, A.ADV.spawn.x, '回出生点');
   /* 行为链: 坠出世界(骨架期唯一可达的"死亡类"事件)走同一政策; 致命一击归 T14 */
   A.advGetPEnt().hp = 2;
@@ -1017,7 +1021,7 @@ test('探险模式: 死亡政策 — 背包保留 + 回出生点满血 + TTS 安
   assert.ok(respawn, '重生');
   assert.deepStrictEqual(respawn.slice(1), birthSpawn, '重生点 = 出生小屋门口(与出生同一处)');
   assert.ok(spoken.some((s)=>/[不怕|别怕|休息|再来]/.test(String(s))), 'TTS 安抚话术');
-  assert.strictEqual(A.advGetPEnt().hp, 30, '玩家实体血量同步回满');
+  assert.strictEqual(A.advGetPEnt().hp, 5, '玩家实体血量同步为 5');
   assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '背包原样保留(一个物品都不掉)');
 });
 
@@ -1196,7 +1200,7 @@ test('T14 玩家受击: 受击音+闪红+震屏+语音 3 秒节流(nether 全套
       '语音 3 秒节流: 同帧两击只播一句');
 });
 
-test('T14 玩家阵亡: 怪物致命一击走 advPlayerDied — 回出生小屋满血+背包保留+不播受击话术', () => {
+test('T14 玩家阵亡: 怪物致命一击走 advPlayerDied — 回出生小屋血 5+背包保留+不播受击话术', () => {
   mem.clear();
   freshInit();
   api.add(A.advGetInv(), 'log', 5);
@@ -1210,7 +1214,7 @@ test('T14 玩家阵亡: 怪物致命一击走 advPlayerDied — 回出生小屋�
   assert.ok(calls.some((c) => c[0] === 'spawn'), '致命一击 → 重生(advPlayerDied)');
   assert.ok(spoken.some((s) => /[不怕|别怕|休息]/.test(String(s))), '死亡安抚话术(专属文案)');
   assert.ok(!spoken.some((s) => String(s).indexOf('快躲开') >= 0), '致命一击不走受击话术(不抢戏)');
-  assert.strictEqual(A.advGetPEnt().hp, 30, '满血重来');
+  assert.strictEqual(A.advGetPEnt().hp, 5, '血 5 重来(死亡代价, D 稿 S-1)');
   assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '背包一个物品都不掉');
 });
 
@@ -2116,7 +2120,7 @@ test('T-C4 全身钻甲不折减: 环境伤原值直扣不经甲(D8) — 四件�
   mem.clear();
 });
 
-test('T-C4 烫至血尽: 走现有零惩罚死亡流程 — 重生满血+背包全保留(不开第二套血尽语义)', () => {
+test('T-C4 烫至血尽: 走现有死亡流程 — 重生血 5+背包全保留(D 稿 S-1, 不开第二套血尽语义)', () => {
   mem.clear();
   freshInit();
   api.worldEvents.fireTick = false;
@@ -2131,8 +2135,8 @@ test('T-C4 烫至血尽: 走现有零惩罚死亡流程 — 重生满血+背包�
   AdventureMode.update(1 / 60);
   assert.ok(calls.filter((c) => c[0] === 'spawn').length > births,
       '血尽走 advPlayerDied(重生落位, 现有流程 — 与 init 落位区分的增量记账)');
-  assert.strictEqual(pe.hp, pe.maxHp, '重生满血(零惩罚语义不回归)');
-  assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '装备背包全保留(死亡零惩罚)');
+  assert.strictEqual(pe.hp, 5, '重生血 5(死亡代价口径, D 稿 S-1)');
+  assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '装备背包全保留(零掉落)');
   assert.strictEqual(api.worldEvents.fireTick, false, '致死事件照常消费即清');
   AdventureMode.cleanup();
 });
@@ -4133,10 +4137,12 @@ test('昼夜 D6 床·睡着转场: 渐黑1.5s→停2s→唤醒沿(跳清晨+夜�
   for (let i = 0; i < 30; i++) AdventureMode.update(0.05);
   assert.strictEqual(+fade.style.opacity, 0, '渐亮收尾遮罩归零');
   assert.strictEqual(A.advSleep.on, false, '转场结束');
-  /* 死亡出生点已换床边: 同缝消费不另开实现 */
+  /* 死亡出生点已换床边: 同缝消费不另开实现 — 落点按 J-4 安全圈判据取用:
+     本床在 [3,50)² 旷野(距小屋中心远超 24) → 圈外床边不用, 回落小屋门口 */
   AdventureMode.onVoidFall(); /* 死亡类事件唯一行为入口 */
   const dieSpawn = calls.filter((c) => c[0] === 'spawn').pop();
-  assert.deepStrictEqual([dieSpawn[1], dieSpawn[3]], [sp.x, sp.z], '死亡也回床边(ADV.spawn 同缝)');
+  assert.deepStrictEqual([dieSpawn[1], dieSpawn[3]], [ADV_SPAWN.x, ADV_SPAWN.z],
+      '死亡消费账本同缝, 圈外床边按 J-4 回落小屋门口(圈内侧见 T-FOR-08 新测)');
   /* 当晚可再睡(状态复位可重入) + 拨盘自选时刻(时钟改版核心行为): 拨到正午,
      唤醒沿恰落在拨针时刻(clockDelta 现算, 渐黑期世界时间照走也不偏) */
   globalThis.dayTime = 20000;
@@ -6986,7 +6992,7 @@ test('T-G05 滑翔零伤: 触地滑翔态任意落差零伤害 · 20 格滑到 2
   AdventureMode.cleanup();
 });
 
-test('T-G05 摔至血尽: 走现有死亡流程(重生满血+背包全保留) — 死亡安抚话术属存量非新增', () => {
+test('T-G05 摔至血尽: 走现有死亡流程(重生血 5+背包全保留) — 死亡安抚话术属存量非新增', () => {
   freshInit();
   api.worldEvents.land = false;
   const inv = A.advGetInv();
@@ -7002,7 +7008,7 @@ test('T-G05 摔至血尽: 走现有死亡流程(重生满血+背包全保留) �
   landEvt(99); /* floor(99)−3=96 ≥ hp30: 血尽 */
   AdventureMode.update(1 / 60);
   assert.ok(calls.some((c) => c[0] === 'spawn'), '血尽走 advPlayerDied(重生落位, 现有流程)');
-  assert.strictEqual(pe.hp, pe.maxHp, '重生满血(现有死亡流程, 本票不开第二套血尽语义)');
+  assert.strictEqual(pe.hp, 5, '重生血 5(现有死亡流程 + S-1 代价口径)');
   assert.ok(spoken.some((s) => /[不怕|别怕|休息]/.test(String(s))),
       '存量死亡安抚话术(现有流程自带 — 零 TTS 禁的是新增播报, 不消现有流程)');
   assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '装备背包全保留(死亡零惩罚不变)');
@@ -8859,18 +8865,18 @@ test('T-H03 存档: 老档缺键回落 20/5/0 + 坏值钳域 + sat≤hunger 不�
   AdventureMode.cleanup();
 });
 
-test('T-H03 死亡: home 路径重置 20/5/0 + 节拍累加器不进档(档只存三值)', () => {
+test('T-H03 死亡: home 路径饥饿减半/饱和耗竭清零(rescue 口径, D 稿 S-2) + 节拍累加器不进档(档只存三值)', () => {
   mem.clear();
   freshInit();
   A.ADV.player.hunger = 3; A.ADV.player.sat = 0; A.ADV.player.exh = 2;
   nextHit = {hp: 0, dead: true, freshDead: true};
   A.advHitPlayer(999, 1, 0, 0); /* 致死 → advPlayerDied(death 'home' 缺省路径) */
-  assert.strictEqual(A.ADV.player.hunger, 20, '死亡重置 hunger 20(research §1 重生口径/D15)');
-  assert.strictEqual(A.ADV.player.sat, 5, '重置 sat 5');
-  assert.strictEqual(A.ADV.player.exh, 0, '重置 exh 0');
+  assert.strictEqual(A.ADV.player.hunger, 1, '死亡饥饿减半 floor(3/2)=1(PO 原话减半, D15 新口径)');
+  assert.strictEqual(A.ADV.player.sat, 0, '死亡饱和清零(裁决 J-3)');
+  assert.strictEqual(A.ADV.player.exh, 0, '死亡耗竭清零(派生默认案)');
   AdventureMode.cleanup(); /* 死亡即时 flush 已覆盖三值(现行落盘时机零新增) */
   freshInit();
-  assert.strictEqual(A.ADV.player.hunger, 20, '死亡后重进满条(重生态入档)');
+  assert.strictEqual(A.ADV.player.hunger, 1, '死亡后重进饥饿 1(减半值随档, 不再减半)');
   /* 节拍累加器不进档(spec §5.4): 拍中途退场, 余量不接力 */
   A.ADV.player.hunger = 18; A.ADV.player.sat = 0;
   const pe = A.advGetPEnt();
@@ -9553,4 +9559,178 @@ test('t-fix(B-3) 窄屏块: @media (max-width: 559px) 在册且块内 .pairbar �
   assert.ok(/flex-direction:\s*column/.test(decl), '纵堆: flex-direction: column(UI 稿 §6 照抄实值)');
   assert.ok(/gap:\s*6px/.test(decl), '堆间距: gap: 6px(照抄实值)');
   assert.ok(/width:\s*auto/.test(decl), '容器宽: width: auto(照抄实值)');
+});
+
+/* ============================================================
+   T-FOR-08 死亡代价机制(P0 行为面, D 稿 death-rescue-transition-visual-spec
+   v1.0.2) — 红测试: S-1 血 5 / S-2 rescue 接线 / S-9 话术表 / S-10 落点选择
+   / E-16 读档兜底基线 / T-10 可站立性复核 / DR-HOME-R 同源断言。
+   流程不变版(P0): 死亡仍同步完成, 零呈现改动, 零新存档键。
+   ============================================================ */
+
+/* 圈内造一块可站立格(直铺支承+两格净空, 不依赖地形分布; 距小屋中心 dx 格) */
+function mkHomeCircleSpot(dx, dz) {
+  const c = ADV_HUT_C;
+  const X = Math.floor(c.x + dx);
+  const Z = Math.floor(c.z + dz);
+  setBlockRaw(X, 24, Z, 1); /* 支承实心 */
+  setBlockRaw(X, 25, Z, 0); /* 站位净空 */
+  setBlockRaw(X, 26, Z, 0); /* 头格净空 */
+  return {x: X + 0.5, y: 25, z: Z + 0.5, yaw: 2.5};
+}
+
+test('T-9/E-16 读档兜底基线(零变化锁): 存档 hp=0/缺键/超界 → 读档满血 30(E-16 保留不改)', () => {
+  mem.clear();
+  mem.set('adventure_world_save', JSON.stringify({_v: 1, edits: [], hp: 0}));
+  freshInit();
+  assert.strictEqual(A.advGetPEnt().hp, 30, '存档 hp=0 → 满血兜底(advLoad.hp>=1 才采用)');
+  mem.clear();
+  mem.set('adventure_world_save', JSON.stringify({_v: 1, edits: []}));
+  freshInit();
+  assert.strictEqual(A.advGetPEnt().hp, 30, '存档缺 hp 键 → 满血兜底');
+  mem.clear();
+  mem.set('adventure_world_save', JSON.stringify({_v: 1, edits: [], hp: 999}));
+  freshInit();
+  assert.strictEqual(A.advGetPEnt().hp, 30, '存档 hp 超界(999>maxHp) → 钳满血兜底');
+});
+
+test('死亡结算(表 SETTLE/P0): 血5 双账本+落盘, 饥饿减半/饱和耗竭清零, 背包原样, 重进随档不再减半', () => {
+  mem.clear();
+  freshInit();
+  api.add(A.advGetInv(), 'log', 7);
+  const before = api.serialize(A.advGetInv());
+  const pe = A.advGetPEnt();
+  pe.hp = 2; A.ADV.player.hp = 2;
+  A.ADV.player.hunger = 3; A.ADV.player.sat = 0; A.ADV.player.exh = 2;
+  spoken.length = 0;
+  AdventureMode.onVoidFall(); /* home 缺省路径(死亡仍同步完成, 流程不变版) */
+  assert.strictEqual(pe.hp, 5, '实体账血 5(ADV_DEATH_HP)');
+  assert.strictEqual(A.ADV.player.hp, 5, '镜像账血 5(双账本同写)');
+  assert.strictEqual(A.ADV.player.hunger, 1, '饥饿 floor(3/2)=1(rescue 接线, S-2)');
+  assert.strictEqual(A.ADV.player.sat, 0, '饱和清零(裁决 J-3)');
+  assert.strictEqual(A.ADV.player.exh, 0, '耗竭清零(派生默认案)');
+  const sv = JSON.parse(mem.get('adventure_world_save'));
+  assert.strictEqual(sv.hp, 5, '结算即时落盘 hp 5(防节流窗口)');
+  assert.strictEqual(sv.hunger, 1, '落盘三值随结算');
+  assert.deepStrictEqual(api.serialize(A.advGetInv()), before, '背包原样(零掉落)');
+  freshInit();
+  assert.strictEqual(A.advGetPEnt().hp, 5, '重进血 5(随档, 读档不再抬满)');
+  assert.strictEqual(A.ADV.player.hunger, 1, '重进饥饿 1(随档, 读档不再减半)');
+});
+
+test('救护话术接线(S-9): 死亡 → 盖上安抚句在先 + 到家句在后; 旧死亡话术与骷髅 toast 退役', () => {
+  mem.clear();
+  freshInit();
+  const pe = A.advGetPEnt();
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0; spoken.length = 0;
+  AdventureMode.onVoidFall();
+  const ia = spoken.findIndex((s) => String(s).indexOf('救护小狗来接你回家啦') >= 0);
+  const ih = spoken.findIndex((s) => String(s).indexOf('背包里的宝贝都在。吃点东西') >= 0);
+  assert.ok(ia >= 0, '盖上安抚句已播(表 SAY-R 盖上①)');
+  assert.ok(ih > ia, '到家句在安抚句之后(揭幕起点句, T0 与 ⑨ 两拍)');
+  assert.ok(!calls.some((c) => c[0] === 'toast'), '死亡路径零文字 toast(R-17: 画面与语音已覆盖)');
+  const src = fs.readFileSync(path.join(ROOT, 'js/modes/adventure.js'), 'utf8');
+  assert.ok(src.indexOf('不怕不怕，回到小屋休息好啦') < 0, '旧死亡话术退役(拆进 SAY-R 两句)');
+  assert.ok(src.indexOf('💀 回到出生小屋') < 0, '骷髅 toast 退役(「满血」已不成立)');
+});
+
+test('救护话术轮换(S-9): 会话内按序轮换(两组各自取下一条), 会话复位(init)归零', () => {
+  assert.ok(typeof ADV_RESCUE_SAY === 'object' && Array.isArray(ADV_RESCUE_SAY.arrive) &&
+      Array.isArray(ADV_RESCUE_SAY.home),
+      'ADV_RESCUE_SAY 在册(在册守卫先行, 红因纪律 conventions §7.4)');
+  mem.clear();
+  freshInit();
+  const grpAt = (ss, group) => {
+    const at = ss.findIndex((s) => group.indexOf(String(s)) >= 0);
+    return at < 0 ? -1 : group.indexOf(String(ss[at]));
+  };
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    const pe = A.advGetPEnt();
+    pe.hp = 2; A.ADV.player.hp = 2;
+    spoken.length = 0;
+    AdventureMode.onVoidFall();
+    seen.push(spoken.map(String));
+  }
+  assert.deepStrictEqual(seen.map((ss) => grpAt(ss, ADV_RESCUE_SAY.arrive)), [0, 1, 2, 0],
+      '盖上组按表序轮换 ①②③①');
+  assert.deepStrictEqual(seen.map((ss) => grpAt(ss, ADV_RESCUE_SAY.home)), [0, 1, 0, 1],
+      '到家组按表序轮换 ①②①②');
+  freshInit(); /* 会话复位: advSessionResets 跑表归零 */
+  const pe = A.advGetPEnt();
+  pe.hp = 2; A.ADV.player.hp = 2;
+  spoken.length = 0;
+  AdventureMode.onVoidFall();
+  const at = spoken.findIndex((s) => ADV_RESCUE_SAY.arrive.indexOf(String(s)) >= 0);
+  assert.ok(at >= 0 && ADV_RESCUE_SAY.arrive.indexOf(String(spoken[at])) === 0,
+      '复位后从盖上①重来(轮换计数随 advSessionResets 归零)');
+});
+
+test('死亡落点(S-10/J-4): 圈内账本 → 落账本值(x/y/z/yaw); 圈外账本 → 回落 ADV_SPAWN(小屋门口)', () => {
+  mem.clear();
+  freshInit();
+  const spawnBefore = A.ADV.spawn;
+  const pe = A.advGetPEnt();
+  /* 圈内: 床边风格账本(距小屋中心 hypot(12,6)≈13.4 < 24, 铺好的可站立格) */
+  A.ADV.spawn = mkHomeCircleSpot(12, 6);
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0;
+  AdventureMode.onVoidFall();
+  let sp = calls.filter((k) => k[0] === 'spawn').pop();
+  assert.deepStrictEqual([sp[1], sp[2], sp[3]], [A.ADV.spawn.x, A.ADV.spawn.y, A.ADV.spawn.z],
+      '圈内: 落账本值(床边 x/y/z)');
+  assert.strictEqual(sp[4] && sp[4].yaw, 2.5, '朝向随所选落点(账本 yaw)');
+  /* 圈外: 旷野账本(距心约 95 > 24) → 回落小屋门口出生点 */
+  A.ADV.spawn = {x: 8.5, y: 25, z: 8.5, yaw: 1};
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0;
+  AdventureMode.onVoidFall();
+  sp = calls.filter((k) => k[0] === 'spawn').pop();
+  assert.deepStrictEqual([sp[1], sp[3]], [ADV_SPAWN.x, ADV_SPAWN.z], '圈外: 回落小屋门口(门口两步)');
+  A.ADV.spawn = spawnBefore;
+});
+
+test('床边可站立性复核(T-10/J-4 配套): 圈内账本落点被围(站位/头格实心) → 同样回落 ADV_SPAWN', () => {
+  mem.clear();
+  freshInit();
+  const spawnBefore = A.ADV.spawn;
+  const spot = mkHomeCircleSpot(12, 6);
+  const X = Math.floor(spot.x);
+  const Z = Math.floor(spot.z);
+  setBlockRaw(X, 25, Z, 3); /* 站位格被围(实心) */
+  setBlockRaw(X, 26, Z, 3); /* 头格被围(两格净空破) */
+  A.ADV.spawn = spot;
+  const pe = A.advGetPEnt();
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0;
+  AdventureMode.onVoidFall();
+  const sp = calls.filter((k) => k[0] === 'spawn').pop();
+  assert.deepStrictEqual([sp[1], sp[3]], [ADV_SPAWN.x, ADV_SPAWN.z],
+      '不可站立 → 同样回落小屋门口(§2.2 落点可站立性; 方块读在结算帧有效)');
+  A.ADV.spawn = spawnBefore;
+});
+
+test('家环半径同源(DR-HOME-R): 死亡落点判据读 difficulty-core 的 ADV_HOME_SAFE_R 同一常量, 非复制字面值', () => {
+  mem.clear();
+  freshInit();
+  const spawnBefore = A.ADV.spawn;
+  const spot = mkHomeCircleSpot(28, 0); /* 水平距 28: 真值 24 圈外, 拨 40 圈内 */
+  A.ADV.spawn = spot;
+  const pe = A.advGetPEnt();
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0;
+  AdventureMode.onVoidFall();
+  let sp = calls.filter((k) => k[0] === 'spawn').pop();
+  assert.notDeepStrictEqual([sp[1], sp[3]], [spot.x, spot.z],
+      '半径真值 24: 28 格账本在圈外(回落小屋门口)');
+  globalThis.ADV_HOME_SAFE_R = 40; /* 拨同一常量: 判据必须随动(读共享常量的行为证明) */
+  pe.hp = 2; A.ADV.player.hp = 2;
+  calls.length = 0;
+  AdventureMode.onVoidFall();
+  sp = calls.filter((k) => k[0] === 'spawn').pop();
+  assert.deepStrictEqual([sp[1], sp[3]], [spot.x, spot.z],
+      '半径拨 40: 同一账本落点落在圈内(常量同源, 没有抄死的第二份)');
+  globalThis.ADV_HOME_SAFE_R = 24; /* 还原(与 difficulty-core 设计初值一致) */
+  A.ADV.spawn = spawnBefore;
 });
