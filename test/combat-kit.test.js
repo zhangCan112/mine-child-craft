@@ -18,7 +18,7 @@ const vm = require('node:vm');
 
 function loadCombatKit() {
   const log = {sfx: [], spoken: [], flashes: 0, swings: 0, kicks: 0, debris: 0,
-    toasts: [], hits: []};
+    debrisTypes: [], toasts: [], hits: []};
   let mobs = [];
   let mobHitRes = {freshDead: false};
   const sandbox = {
@@ -34,7 +34,10 @@ function loadCombatKit() {
         log.hits.push({t, dmg, kpow});
         return mobHitRes;
       },
-      debrisColor: () => [1, 0, 0],
+      debrisColor: (t) => {
+        log.debrisTypes.push(t);
+        return [1, 0, 0];
+      },
     },
     Avatar: {
       flash() {
@@ -245,6 +248,16 @@ test('killBurst: 碎块 + 计数 toast(动词可注入) + 尾回调', () => {
   d.ck.killBurst(mobAt(3, 4), 2);
   assert.strictEqual(d.log.toasts[d.log.toasts.length - 1], '👾 消灭 2', '缺省动词「消灭」(下界/演习场)');
   assert.strictEqual(after, 1, '尾回调挂模式政策(波次/任务/清场)');
+});
+
+test('killBurst: 碎块色读 m.look(造型变体, T-FOR-07) — 无 look 回落 m.type(缺省路径零变化)', () => {
+  const d = loadCombatKit();
+  const v = mobAt(3, 4, {look: 'zombie-rogue'});
+  d.ck.killBurst(v, 1);
+  assert.strictEqual(d.log.debrisTypes[0], 'zombie-rogue',
+      '碎块色查询按变体键(消费点传 m.look || m.type, 变体档案 debris 唯一权威)');
+  d.ck.killBurst(mobAt(3, 4), 1);
+  assert.strictEqual(d.log.debrisTypes[1], 'zombie', '无 look 字段回落 m.type(既有怪零影响)');
 });
 
 test('resetFighter: 复活五字段不变量(阵亡去向政策留模式)', () => {
