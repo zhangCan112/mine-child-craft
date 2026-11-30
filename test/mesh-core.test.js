@@ -1601,3 +1601,68 @@ test('C3-8 合批(红): 细件进图集通道其余三通道零增量; 无 atlas
   }
   assert.deepStrictEqual(bad, [], '合批违例(红因: 现码细件无图集通道): ' + bad.join('; '));
 });
+
+/* ============ T-FOR-12 段: B_RAIL_OLD 锈蚀轨道(R-11 + R-U12) ============
+   贴地薄块(thin 0.08, solid:false)不走图集薄块的十字面片通道——轨道是
+   平躺在地的面片(顶面 quad + 短侧壁), 取向(沿 x / 沿 z)不存档, 网格化时
+   从前后邻轨派生(火把「取向从邻块现况派生」同款口径, F.3/R-U12)。
+   装具: pack 手工构造 + 注入最小 atlas({cols,rows,tiles}), B_RAIL_OLD=98
+   接线 T-U01=80(config 行与 tiles 归本票, A1 只供格)。 */
+const RAIL_ATLAS = {cols: 16, rows: 16, tiles: {98: 80}};
+const OPT_RAIL = {hashRand: HR_HALF, tntTiles: 4, atlas: RAIL_ATLAS};
+
+function railTopQuads(m, r) {
+  /* 收全部 +y 法线 quad 的顶点 y 与 UV(取向断言消费) */
+  const out = [];
+  const P = r.solid.positions;
+  const N = r.solid.normals;
+  const U = r.solid.uvs;
+  for (let i = 0; i < N.length; i += 3) {
+    if (N[i] === 0 && N[i + 1] === 1 && N[i + 2] === 0) {
+      const q = i / 3;
+      const ys = [0, 1, 2, 3].map((v) => P[q * 12 + v * 3 + 1]);
+      out.push({ys, uv: [U[q * 8], U[q * 8 + 1], U[q * 8 + 2], U[q * 8 + 3],
+        U[q * 8 + 4], U[q * 8 + 5], U[q * 8 + 6], U[q * 8 + 7]]});
+    }
+  }
+  return out;
+}
+
+test('T-FOR-12 rail 平铺: 贴地 0.08 顶面 quad 在场(非十字面片), 高度=thin 0.08', () => {
+  const m = loadMeshCore();
+  const railBlk = m.BLOCKS[98] || {};
+  assert.ok(railBlk.rail === true, 'config 行 B_RAIL_OLD=98 rail 旗标在册(R-11/F.3)');
+  assert.strictEqual(railBlk.thin, 0.08, 'thin 0.08(F.3 贴地薄块)');
+  const p = mkPack(1);
+  p.set(5, 4, 5, 3); /* 石头地板 */
+  p.set(5, 5, 5, 98); /* 轨道坐在地板上 */
+  const r = m.MeshCore.meshChunk(p, OPT_RAIL);
+  assert.ok(r.solid && r.solid.indices.length > 0, 'solid 通道有载荷');
+  const tops = railTopQuads(m, r);
+  const railTop = tops.filter((t) => t.ys.every((y) => Math.abs(y - 5.08) < 1e-6));
+  assert.ok(railTop.length >= 1,
+      '轨道顶面 quad @y=5.08 在场(十字面片通道无 +y 面, 回归即红): tops=' +
+      tops.length);
+});
+
+test('T-FOR-12 rail 取向从邻块派生: 沿 x 邻轨与沿 z 邻轨的顶面 UV 相差 90 度', () => {
+  const m = loadMeshCore();
+  assert.ok(m.BLOCKS[98] && m.BLOCKS[98].rail === true, 'config 行在册(前置)');
+  const mk = (nx, nz) => {
+    const p = mkPack(1);
+    p.set(5, 4, 5, 3);
+    p.set(5, 5, 5, 98);
+    p.set(5 + nx, 5, 5 + nz, 98); /* 前后邻轨定取向 */
+    return m.MeshCore.meshChunk(p, OPT_RAIL);
+  };
+  const q = (r) => {
+    const tops = railTopQuads(m, r);
+    const t = tops.find((t) => t.ys.every((y) => Math.abs(y - 5.08) < 1e-6));
+    assert.ok(t, 'rail 顶面在场');
+    return t.uv.map((v) => Math.round(v * 256) / 256);
+  };
+  const ux = q(mk(1, 0)); /* 沿 x */
+  const uz = q(mk(0, 1)); /* 沿 z */
+  assert.notDeepStrictEqual(ux, uz,
+      '取向派生: 邻轨轴向不同则顶面 UV 旋转(同 UV = 取向未派生)');
+});
