@@ -120,6 +120,35 @@ test('规范: 文档指针零死链 — docs/ 引用与 md 相对链接必须指
   assert.ok(refs >= 80, '死链扫描应覆盖 ≥80 处文档引用 — 扫描空集 = 守门静默失效');
 });
 
+/* ---------- 设计权威索引完整性(T-FOR-01, 2026-11-30) ----------
+   docs/README.md「设计权威」节是设计稿的唯一索引面: 检索链路
+   (AGENTS.md → 本页 → 正文)靠它导流。零死链测试(上方)只管「链了的必须
+   存在」, 不管「该链的没漏」——索引漏行对它是静默绿。本断言钉住主世界
+   森林重规划六件(主稿+K/N/S/U 四分区附录+救护过渡 D 稿)必须各以
+   markdown 相对链接出现在该节: ](design/<文件名>) 同时钉住链名、相对
+   路径与链接形态, 与 docs/design/ 实际文件逐字一致; 文件本身的存在性
+   由零死链测试验平, 此处不重复。 */
+test('规范: docs/README.md 设计权威节必索引森林重规划六件 — 主稿+K/N/S/U四附录+救护过渡D稿', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'README.md'), 'utf8');
+  const m = src.match(/### 设计权威[^\n]*\n([\s\S]*?)(?=\n### |\n## |$)/);
+  assert.ok(m, 'docs/README.md 应有「### 设计权威」节 — 节没了 = 索引面消失');
+  const section = m[1];
+  const SIX = [
+    'design/world-forest-redesign-spec.md',
+    'design/world-forest-redesign-spec-core.md',
+    'design/world-forest-redesign-spec-north.md',
+    'design/world-forest-redesign-spec-south.md',
+    'design/world-forest-redesign-spec-underground.md',
+    'design/death-rescue-transition-visual-spec.md',
+  ];
+  assert.ok(section.includes(']('),
+      '设计权威节扫描空集(无任何 markdown 链接) = 守门静默失效');
+  for (const f of SIX) {
+    assert.ok(section.includes('](' + f + ')'),
+        'docs/README.md 设计权威节缺索引链接 ](' + f + ') — 定稿设计稿必须入索引(T-FOR-01)');
+  }
+});
+
 /* ---------- 玩家状态守门(C7-T2 + T-G02 §1.10 裁决) ----------
    玩家六绑定(pos/vel/onGround/yaw/pitch/flyMode, 定义在 voxel.js 玩家段)与
    滑翔旗标 gliding(T-G02 引擎滑翔态, 写面=physics 自身 + setGliderEquipped 意图
