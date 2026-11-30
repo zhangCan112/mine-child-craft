@@ -206,7 +206,7 @@ test('T-FOR-10 carve cell-exact: E4 站位表逐列(坑下留守的深度是 U�
       'E4 逐列站位表: ' + missing.slice(0, 10).join(' '));
 });
 
-test('T-FOR-10 carve cell-exact: 金腔-E 跟随 E3 坡面(地板=所在 E3 段路面, 2 高盲龛)', () => {
+test('T-FOR-10 carve cell-exact: 金腔-E 与 E3 路面共面(地板=所在段路面石头层, 站位 4~6, 平接)', () => {
   const h = t10ResetWorld();
   U.advBuildUndergroundCarve();
   /* E3 坡面参考: 从已掏格取 x∈[67,70] 的走道列(在 E3 足迹内的最低空气层) */
@@ -220,25 +220,30 @@ test('T-FOR-10 carve cell-exact: 金腔-E 跟随 E3 坡面(地板=所在 E3 段�
         bad.push('金腔未掏 @' + x + ',' + z); continue;
       }
       if (col.yHi - col.yLo !== 1) bad.push('金腔净空须 2 高 @' + x + ',' + z);
+      /* 站位 4~6(U稿 B.4 :288): 空气首层 = E3 同列走道站位 */
+      if (col.yLo < 4 || col.yLo > 6) bad.push('金腔站位越 4~6 @' + x + ',' + z);
     }
     /* 开口行 z37 两列 2 宽 */
     const mouth = cols.get(x + ',' + 37);
     if ((x === 68 || x === 69) && (!mouth || mouth.yHi - mouth.yLo < 1)) {
       bad.push('金腔开口(68..69,z37)未掏或净空不足 @' + x);
     }
-    /* 地板与 E3 坡面同高: 该 x 上 E3 走道列(足迹内 z35..38)的最低空气层一致 */
+    /* 地板与 E3 路面石头层共面: 参考列只扫 E3 strip 独占行 z38..40(金腔 fp
+       z33..36 与开口行 z37 不入窗——旧窗 z35..38 与金腔自身列重叠, 首个
+       命中恒为金腔自身 → 断言自指空转, 评审 S1 同根已修) */
     let e3Floor = null;
-    for (let z = 35; z <= 38; z++) {
+    for (let z = 38; z <= 40; z++) {
       const c = cols.get(x + ',' + z);
       if (c && P.advU10InFp(x, z, P.ADV_U_PIECES.find((p) => p.id === 'E3').fp)) {
         e3Floor = c.yLo - 1;
         break;
       }
     }
+    if (e3Floor === null) bad.push('E3 走道参考列缺席 @' + x);
     for (let z = 33; z <= 36; z++) {
       const c = cols.get(x + ',' + z);
       if (c && e3Floor !== null && c.yLo - 1 !== e3Floor) {
-        bad.push('金腔地板须=E3 坡面 @' + x + ',' + z + ': ' + (c.yLo - 1) + '≠' + e3Floor);
+        bad.push('金腔地板须=E3 路面石头层 @' + x + ',' + z + ': ' + (c.yLo - 1) + '≠' + e3Floor);
       }
     }
   }

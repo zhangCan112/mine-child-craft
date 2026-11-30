@@ -134,10 +134,10 @@ function advU10E4Boxes() {
   return out;
 }
 
-/* ---------- 金腔-E 盲龛(U稿 B.4 :288): 4×4 腔 2 高(净空恰 2), 地板 =
-   所在 x 的 E3 坡面(E3 站位 4/5/5/6 各减 1), 开口 (68..69, z37) 2 宽
-   2 高接 E3 走道 */
-const ADV_U10_GOLD_FLOORS = [3, 4, 4, 5];
+/* ---------- 金腔-E 盲龛(U稿 B.4 :288): 4×4 腔 2 高(净空恰 2), 地板与所在
+   x 的 E3 路面石头层共面(空气起 = E3 站位 4/5/5/6, 站位 4~6, 平接无落差;
+   坡率出处 B.4 :287 每 2 格 +1), 开口 (68..69, z37) 2 宽 2 高接 E3 走道 */
+const ADV_U10_GOLD_FLOORS = [4, 5, 5, 6];
 function advU10GoldBoxes() {
   const out = [];
   for (let i = 0; i < 4; i++) {
@@ -146,7 +146,7 @@ function advU10GoldBoxes() {
         ADV_U10_GOLD_FLOORS[i], ADV_U10_GOLD_FLOORS[i] + 1]);
     }
   }
-  out.push([68, 37, 69, 37, 4, 5]);
+  out.push([68, 37, 69, 37, 5, 6]);
   return out;
 }
 
