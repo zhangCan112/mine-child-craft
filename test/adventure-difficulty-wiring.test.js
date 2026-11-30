@@ -347,8 +347,28 @@ function loadWiringFixture() {/* 幂等装载: 首个 B 段用例进入时执行
      难度核心铺全局是本票装具与既有装具的唯一差异 — 壳层环带读数在此语境激活 */
   Object.assign(globalThis, require('../js/adventure-spawn-core.js'));
   Object.assign(globalThis, require('../js/adventure-difficulty-core.js'));
+  /* 真宝箱分档核件(T-FOR-06 合并连带装具补齐): 镜像 index.html 相对序
+     (spawn-core :378 → difficulty-core :379 → loot-core :381 → adventure-core
+     :382 → loot-registry :383 → maps-core :384)——集成侧 advBuildScene 新增
+     advLootReset() 调用(与 advOreSpotsReset 同拍清空真宝箱索引, 建场件经
+     advLootRegister 登记也经全局名找件), 本装具缺它即 ReferenceError 连坐。
+     try 容错=CampfireFxCore 同款先例: 本票分支先于 06 并入, 文件缺位即跳过
+     (经理合并后集成侧文件在, 装载生效) */
+  try {
+    Object.assign(globalThis, require('../js/adventure-loot-core.js'));
+  } catch {
+    /* 06 未并入本分支: 缺位容错跳过 */
+  }
   const CoreW = require('../js/adventure-core.js');
   Object.assign(globalThis, CoreW);
+  /* 真宝箱登记清单(T-FOR-06): 顶层消费 adventure-core 的 advShiftAll 平移派生
+     (K 段内容坐标装载期平移), 装载位必须在 adventure-core 之后(index.html
+     :382→:383 同序); 缺位容错同上 */
+  try {
+    Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+  } catch {
+    /* 06 未并入本分支: 缺位容错跳过 */
+  }
   Object.assign(globalThis, require('../js/adventure-maps-core.js'));
   Object.assign(globalThis, require('../js/adventure-dims-core.js'));
   Object.assign(globalThis, require('../js/paired-block-core.js'));
