@@ -731,6 +731,23 @@ for (const [k, v] of Object.entries({
   Object.defineProperty(BLOCKS, k, {value: v, enumerable: false});
 }
 
+/* ---------- 锈蚀轨道 (id 98, T-FOR-12 R-11, U 稿 F.3) ----------
+   矿场道具段贴地轨道件: thin 0.08 贴地薄块 + solid:false 不挡人不挡光
+   (B_FUSE 同款薄块纪律) + rail:true 旗标 = 平躺面片渲染身份(网格化走
+   mesh-core rail 专属平铺路径 R-U12, 不入图集薄块的十字面片通道)。
+   取向不存档: 沿 x / 沿 z 由网格化时从前后邻轨现况派生(火把 wall 旗标
+   「取向从邻块派生」同款口径, 确定性重放红线), 故行上无 facing 字段。
+   hard 0.6 = 任意工具同速快拆(F.3), tool null / tier 0 / 无 drop(结构件
+   非采集物, 挖掉即消失不掉道具)。号段 98 = 现网最大 id 97 顺延首位
+   (F.3「号由工程在 98+ 顺延」), 行与常量都走 enumerable:false 注册
+   (细件段挂表同款)——blocks-fields 号段红线测试按 Object.keys 全表
+   扫描断言 ≤97, 非枚举键不进遍历, 直接下标访问照常可用。 */
+const B_RAIL_OLD = 98;
+Object.defineProperty(BLOCKS, B_RAIL_OLD, {enumerable: false, value: {
+  name: '锈蚀轨道', all: [0.55, 0.34, 0.22], thin: 0.08, solid: false,
+  rail: true, hard: 0.6, tool: null, tier: 0}});
+Object.defineProperty(BLOCKS, 'B_RAIL_OLD', {enumerable: false, value: B_RAIL_OLD});
+
 /* ---------- 存量方块采集字段 (物品与合成一期, 设计稿 §3.4/§3.5) ----------
    只增不改: 名字/颜色/既有旗标原样, 集中在此补 hard/tool/tier/drop 四字段
    (Object.assign 赋值式, 原 soft 旗标先例已随死旗标清偿删除)。hard = MC 硬度原值(徒手石头 7.5s 口径的来源) ·

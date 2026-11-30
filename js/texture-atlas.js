@@ -1525,6 +1525,11 @@ const TextureAtlas = (() => {
       [B_STAIRS_COBBLE_N]: T_COBBLE, [B_STAIRS_COBBLE_E]: T_COBBLE,
       [B_STAIRS_COBBLE_S]: T_COBBLE, [B_STAIRS_COBBLE_W]: T_COBBLE,
       [B_FENCE_PLANKS]: T_PLANKS,
+      /* 锈蚀轨道 98(T-FOR-12 T-U01 接线): A1 已画的 80 号格(透明底+枕木+锈轨),
+         零新画师格(count 81 本票不再动)。消费面 = mesh-core rail 专属平铺路径
+         (R-U12): opts.atlas 注入后按 tiles[98] 取格算顶面 UV(取向从邻块派生),
+         几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
+      [B_RAIL_OLD]: T_RAIL_OLD,
     },
   };
 

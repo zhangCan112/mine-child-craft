@@ -302,6 +302,20 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
       离深水带 k13~18 两格外(x21>18), 避高脚木屋(x0~4,z22~26)/铁坑压平圈(24,44),
       丘心 z72 偏北于 home 中轴(z≈81)——从家看得见, 不挡西向观感主轴; 副本难度
       改由「沼泽门=解锁链末环」承担, 不再由距小屋距离梯度承担 */
+  /* 〔T-FOR-12〕三处矿场守卫巢位行(D.3 :748-752, 尾部追加保 0..3 下标稳定 §B.7):
+     显式 y = 巢守站位层(D.3 腔体层); near=48 近场首刷(ADV_NEST_NEAR_R 同值,
+     R-G1 全项目口径); custom=true = 腔体由地下分区建场函数负责(advBuildMine,
+     §A.7-3), 通用丘跳过(advBuildWorld 巢位分派); 行键恰 {x,z,y,near,custom,
+     kinds} 六键(不加 ring/不加 look, A.4-1 schema 内)。
+     存量口径注记: D.3/F.2 写存量 2/3/3, 主稿 §3.4.2 L2 行=巢守存量 4——机制按
+     已并档表走(nestMin/Max 读 advTierAt), 行级存量域不在本票红测(歧义列回执)。 */
+  {x: 129, z: 48, y: 11, near: 48, custom: true, kinds: ['zombie', 'zombie']},
+  /* U-01 东工具房 巢位锚 (289.5,11,208.5): 腔体=工具房(240² 起 advT12ToolRoom) */
+  {x: 1, z: 43, y: 9, near: 48, custom: true, kinds: ['zombie', 'zombie', 'spider']},
+  /* U-02 西掌子面 巢位锚 (161.5,9,203.5): 腔体=掌子面(240² 起 advT12FaceW) */
+  {x: 74, z: 187, y: 8, near: 48, custom: true, kinds: ['zombie', 'zombie', 'skeleton']},
+  /* U-04 守卫房 巢位锚 (234.5,8,347): P1 腔体不建行先落(B.12/T-FOR-26,
+     480² 起锚入世界像; 巢心不落=D.4 探针) */
 ], ['x'], ['z']); /* 黑巢落位注释里的带内口径字面量=160 基准沿革留档, 平移后坐标随表走 */
 const ADV_DEN_NEST_DOOR = {x: ADV_NESTS[3].x + 0.5, z: ADV_NESTS[3].z + 7.5}; /* 黑巢洞口外涌出点(夜怪从洞里爬出来的落位,
     敞廊南缘外 2 格——出生即「爬出洞口」观感, 家锚=洞口在壳层挂)。
@@ -978,6 +992,8 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
     if (Math.hypot(x - p.cx, z - p.cz) <= p.r + 1) return true;
   }
   for (const n of ADV_NESTS) {
+    if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)无地表丘, 植被不清(§A.7-3):
+        custom 行不吃地表避让——丘锚清圈是「丘体占地面」语义, 腔体在地下不占 */
     if (Math.hypot(x - n.x, z - n.z) < 4) return true;
   }
   const c = ADV_CAVE;
@@ -1091,6 +1107,7 @@ function advScatterTufts() {/* 草丛散布(T11 缺口, D7 草丛链): 确定性
       } else if (advContentRand(x, z, 9101) < 0.955) continue; /* core/带内: 老路(W1c-02b 掷点吃内容坐标) */
       let nearNest = false;
       for (const n of ADV_NESTS) {
+        if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)不吃地表避让(§A.7-3) */
         if (Math.hypot(x - n.x, z - n.z) < 3) nearNest = true;
       }
       if (nearNest) continue;
@@ -1388,6 +1405,7 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
         if (advContentRand(x, z, 9402) < 1 - ADV_NEWLAND.flower[advNewlandBand(x, z)]) continue;
         let nearNest = false;
         for (const n of ADV_NESTS) {
+          if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)不吃地表避让(§A.7-3) */
           if (Math.hypot(x - n.x, z - n.z) < 3) nearNest = true;
         }
         if (nearNest) continue;

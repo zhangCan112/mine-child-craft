@@ -19,7 +19,7 @@
    T-FOR-12 往里追加道具段; U稿 B.13 批 B 建场序 两坑与山洞后巢穴前):
    本票段 = 硐道口/接口厅/保底矿/富脉/金腔;
    〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕
-   (恒等面收窄为 advBuildMine=12 与 advBuildCaveNet/advBuildSink=P1 三入口)。
+   (恒等面收窄为 advBuildCaveNet/advBuildSink=P1 两入口)。
    坐标口径: 几何表按内容坐标书写(= U 稿 480 世界系 − 160, junction-
    registry/loot-registry 同口径), 运行期经 advU10O 读 ADV_O 平移成
    世界坐标写入; 160² 钉档 o=(0,0) 恒等书写值。裸装载回落: 缺 ADV_O
@@ -51,11 +51,12 @@
    兑现(home 变, den/nether/town/desert/snow/swamp 逐字不变,
    test/adventure-core.test.js W1-00)。
    interface: advBuildUndergroundCarve()(U 批 A: 只掏不加件) ·
-     advBuildUndergroundDress()(U 批 B: 硐道口+接口厅+保底矿+富脉+金腔,
-     道具段归 12) · advBuildAdit()(标准平硐件掏面×2) ·
-     advGuaranteeOre(candidates, id, min)(保底矿口: 显式坐标表零掷点) ·
-     advVein(candidates, id, quota, salt)(富脉口: 散斑盐 9401) ·
-     advBuildMine()(空壳, 12) · advBuildCaveNet()(空壳, P1) · advBuildShaft()
+     advBuildUndergroundDress()(U 批 B: 硐道口+接口厅+保底矿+富脉+金腔
+     +T12 道具段[矿场件/硐道道具/TN-V 导视]) · advBuildAdit()(标准平硐件
+     掏面×2) · advGuaranteeOre(candidates, id, min)(保底矿口: 显式坐标表
+     零掷点) · advVein(candidates, id, quota, salt)(富脉口: 散斑盐 9401) ·
+     advBuildMine()(矿场道具段: 车场/环巷/工具房/掌子面支架轨道灯箱引导
+     物, 12) · advBuildCaveNet()(空壳, P1) · advBuildShaft()
      (cx, cz, yLo, yHi 内容坐标) · advBuildSink()(空壳, P1)
    依赖(均经全局名, 调用期解析): adventure-core 的 ADV_O(坐标平移)与
      advOnOpenLand(E-8 门), setBlockRaw/getBlock(写格/读格), advTryOre
@@ -560,15 +561,301 @@ function advBuildAdit() {/* 标准平硐件×2(U稿 B.1): 硐道掏面(敞槽削
 
 function advBuildUndergroundDress() {/* U 批 B 总装(两坑与山洞后巢穴建场前,
     U稿 B.13 批 B): 内序 = 掏(两条新手硐道口+TN-V 接口厅)→落矿(保底矿/
-    富脉/金腔, 全经 advTryOre)。
-    〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕 */
+    富脉/金腔, 全经 advTryOre)→道具(T12 分段契约: 落矿段先于道具段——
+    建场序 保底矿富脉金腔→道具, 桩记录序专测执法)。
+    〔T-FOR-12 道具段: 矿场件 advBuildMine + 硐道道具×2 + TN-V 导视;
+    支架/轨道/灯/门扇门框/箱/引导物全结构件直写, 落位序 = 矿场→硐道→
+    导视(箱在矿后由分段契约测钉)。〕 */
   const o = advU10O();
   advBuildAdit(); /* 掏段: 标准平硐件掏面×2(煤/铁) */
   advT11CarveTnv(o); /* 掏段: TN-V 接口厅 */
   advT11PlaceOres(o); /* 落矿段 */
+  advBuildMine(); /* 道具段: 矿场件(U-01 车场/工具房 + U-02 车场/掌子面) */
+  advT12AditProps('coal', o); /* 道具段: 煤硐硐道道具(支架门/火把/灯房/轨道) */
+  advT12AditProps('iron', o); /* 道具段: 铁硐硐道道具(同构) */
+  advT12TnvProps(o); /* 道具段: TN-V 导视五件 */
+  advT12LampChests(o); /* 道具段: 灯房真宝箱×2 收尾——矿种写(保底矿/富脉/
+      金腔/路标石主题顶)全部先于箱写(Dress 分段契约: 记录序 矿种写 < 箱写) */
 }
 
-function advBuildMine() {/* 标准件: 矿场(车场/环巷/支架/轨道); 恒等空壳(T-FOR-12) */
+/* ============ T-FOR-12 地下道具层(矿场件, impl-plan §B.3 :279-282) ============
+   U稿 B.1 标准平硐件 3~8 + B.2/B.3 矿场件 + B.4 TN-V 导视 + G.2/G.3 引导
+   物与冷篝火 + D.3 巢位行(行在 adventure-core ADV_NESTS, 腔体由本段负责
+   U-01/U-02 两处, custom 跳丘)。坐标书写 = 内容坐标(U稿 480 系减 160),
+   与红方单一权威申报表 test/helpers/t12-spec-tables.js 同源同值(js 面不
+   require 测试件, 本段表 = 写者侧, 桩/建场两测件按表对账)。
+   写格纪律: 道具全结构件直写(advT12Put = setBlockRaw 直写), 禁走
+   advTryOre(白名单账面 = T11 态零增量, T15 路碑先例); 全显式坐标零掷点。
+   E-8 逐件门: 每件按申报足迹过 advU10Gate(世界坐标), 不过整件不落
+   (160² 放行 carTN_C/aditCoal/lampCoal/tnv/ringN, 裁 aditIron/lampIron/
+   carTN_I/slopeW/faceW/toolRoom; 240² 起全件)。裸装载回落: 缺 PrefabKit
+   支架整件跳过(t11 桩未注入, 装配缝护栏)、缺 advLootRegister 只落格不
+   登记(安全恒等)。落地序(件内): 轨道→支架→其余件→引导物(同格让位:
+   引导石压轨尖格, 矿场家向石臂与车场轨交叠 2 格有意嵌平)。 */
+
+/* 十域申报足迹(内容坐标闭矩形; = t12-spec-tables T12_FP 同值, 支架/
+   家向石嵌壁包络已含; slopeE 两坡无道具不设门) */
+const ADV_T12_FP = {
+  aditCoal: [105, 50, 123, 54],
+  aditIron: [8, 48, 25, 54],
+  lampCoal: [121, 53, 124, 57],
+  lampIron: [8, 50, 10, 54],
+  carTN_C: [110, 43, 123, 51],
+  ringN: [112, 37, 123, 44],
+  carTN_I: [6, 40, 17, 47],
+  faceW: [0, 40, 2, 47],
+  toolRoom: [126, 42, 131, 51],
+  tnv: [59, 33, 63, 38],
+};
+
+/* 道具格唯一写口: setBlockRaw 直写不记账(结构件直写红线) */
+function advT12Put(x, y, z, id, o) {
+  setBlockRaw(x + o.x, y, z + o.z, id);
+}
+
+/* 支架可用性: PrefabKit 在册才落(t11 桩域缺件整件跳过, 裸装载回落缝) */
+function advT12KitOk() {
+  return typeof PrefabKit !== 'undefined';
+}
+
+/* 矿用支架一句落位(P-U01 经 PrefabKit, 蓝图行 prefab-kit 'mine-support'
+   :1756, 缺省 ids {post:5, beam:6, brace:89}): 锚 y=柱脚层(踩面), face
+   'south' = 梁横跨 x(沿 x 长边布置), face 'west' = 梁横跨 z(沿 z 巷道
+   横跨, span3 时两柱各嵌一壁)。v 直传蓝图变档(span/heavy/broken)。 */
+function advT12Support(x, y, z, o, v) {
+  PrefabKit.place('mine-support', x + o.x, y, z + o.z, v);
+}
+
+/* 箱落位: setBlockRaw 72 + advLootRegister 只报编号(id 查 ADV_LOOT_CHESTS,
+   坐标与档不抄第二份); 登记缺件域安全跳过(裸装载回落) */
+function advT12Chest(id, x, y, z, o) {
+  advT12Put(x, y, z, 72, o);
+  if (typeof advLootRegister === 'function') advLootRegister(id);
+}
+
+/* 家向石 V 五块(尖格+四臂, 臂偏移与 paths-core ADV_WAY_ARMS 同值抄录;
+   尖向随行语义, 嵌壁臂写进石壁=嵌平) */
+const ADV_T12_WAY_ARMS = {
+  E: [[-1, -1], [-2, -2], [-1, 1], [-2, 2]],
+  W: [[1, -1], [2, -2], [1, 1], [2, 2]],
+  S: [[-1, -1], [-2, -2], [1, -1], [2, -2]],
+  N: [[-1, 1], [-2, 2], [1, 1], [2, 2]],
+};
+function advT12Way(x, y, z, dir, o) {
+  advT12Put(x, y, z, 4, o); /* 尖格圆石 */
+  const arms = dir ? ADV_T12_WAY_ARMS[dir] : [];
+  for (const [ax, az] of arms) advT12Put(x + ax, y, z + az, 4, o);
+}
+
+/* ---------- U-01 煤矿场件(B.2: 车场 TN-C + 东工具房; 门内侧顶灯随
+   carTN_C 门). 布局: 轨道中线 z47 x111..122 + 支岔 x122 z48..50; 支架沿
+   两长边 z44/z50 每 4 格一副(span2 face south); 空灯柱 3 @z46; 工作台
+   熔炉 @z49; 冷篝火 (121,49); 落石堆两处(半砖 @z45 / 楼梯 @z48); 车场
+   家向石 (118,48) 尖格+臂(东南在 V 四向词汇外, 四臂落无冲突格); 工具房
+   圆石台+巢心+U-01-C2+密支架 heavy 斜撑两副。 */
+function advT12MineCoal(o) {
+  if (!advU10Gate(ADV_T12_FP.carTN_C, o)) return;
+  for (let x = 111; x <= 122; x++) advT12Put(x, 13, 47, 98, o); /* 轨道中线 */
+  for (let z = 48; z <= 50; z++) advT12Put(122, 13, z, 98, o); /* 一支岔向支架门 */
+  if (advT12KitOk()) {
+    /* 长边支架: 北缘 z44 三副(span2); 南缘 z50 一副(span3, 柱距 3=硐道
+       支架站距判据的净壁段让位——z50 行在 aditCoal 足迹包络内, 木柱计数
+       进站距集, 柱 x111/114 与硐道站 108/117 及门框柱 121 全距 ≥3) */
+    for (const [sx, sz] of [[113, 44], [117, 44], [121, 44]]) {
+      advT12Support(sx, 13, sz, o, {face: 'south'});
+    }
+    advT12Support(113, 13, 50, o, {face: 'south', span: 3});
+  }
+  for (const lx of [111, 115, 119]) advT12Put(lx, 13, 46, 97, o); /* 空灯柱×3(顶空) */
+  advT12Put(114, 13, 49, 46, o); /* 矿工的工作台 */
+  advT12Put(115, 13, 49, 47, o); /* 熔炉 */
+  advT12Put(121, 13, 49, 82, o); /* 冷篝火(熄) 门内侧 */
+  advT12Put(112, 13, 45, 86, o); /* 落石堆一: 圆石半砖×2 */
+  advT12Put(113, 13, 45, 87, o);
+  advT12Put(110, 13, 48, 94, o); /* 落石堆二: 圆石楼梯×2 */
+  advT12Put(111, 13, 48, 95, o);
+  advT12Put(122, 16, 50, 19, o); /* 门内侧顶灯(B.1 平硐件 7) */
+  advT12Way(118, 13, 48, null, o); /* 车场家向石: 尖格+四臂(G.2 表 A「东南」
+      在 V 四向词汇外, 臂落无冲突格: (116,46)/(120,46)/(117,49)/(119,49)) */
+  advT12Put(116, 13, 46, 4, o);
+  advT12Put(120, 13, 46, 4, o);
+  advT12Put(117, 13, 49, 4, o);
+  advT12Put(119, 13, 49, 4, o);
+  /* 灯房支架(B.1 平硐件 2): 灯房内 span2 face south, 柱 y13..14 梁 y15 */
+  if (advU10Gate(ADV_T12_FP.lampCoal, o) && advT12KitOk()) {
+    advT12Support(123, 13, 55, o, {face: 'south'});
+  }
+}
+
+/* ---------- U-01 东工具房(B.2, 240² 起): 圆石台+巢心(D.3 U-01 巢位)+
+   U-01-C2(T2)+密支架 heavy 斜撑两副(柱 y11..12 梁 y13 肩撑 y12) */
+function advT12ToolRoom(o) {
+  if (!advU10Gate(ADV_T12_FP.toolRoom, o)) return;
+  advT12Put(129, 11, 48, 4, o); /* 圆石台 */
+  advT12Put(129, 12, 48, 70, o); /* 巢心 B_SPAWNER(D.3 U-01) */
+  advT12Chest('U-01-C2', 131, 11, 50, o); /* U P0 T2 真宝箱 */
+  if (advT12KitOk()) {
+    advT12Support(127, 11, 46, o, {face: 'south', heavy: 1});
+    advT12Support(130, 11, 46, o, {face: 'south', heavy: 1});
+  }
+}
+
+/* ---------- U-02 铁矿场件(B.3, 240² 起): 车场 TN-I + 西掌子面. 布局:
+   轨道 2 轨面域 z43..44 x6..16; 支架稀两副 @z42; 空灯柱 2 @z41; 工作台
+   熔炉 @z45; 冷篝火 (8,46); 车场家向石 (12,45) 尖南(臂嵌轨面=嵌平);
+   掌子面圆石台+巢心+U-02-C2+密支架 heavy 两副。 */
+function advT12MineIron(o) {
+  if (!advU10Gate(ADV_T12_FP.carTN_I, o)) return;
+  for (let x = 6; x <= 16; x++) {
+    advT12Put(x, 11, 43, 98, o);
+    advT12Put(x, 11, 44, 98, o);
+  }
+  if (advT12KitOk()) {
+    advT12Support(9, 11, 42, o, {face: 'south'});
+    advT12Support(13, 11, 42, o, {face: 'south'});
+  }
+  for (const lx of [6, 16]) advT12Put(lx, 11, 41, 97, o); /* 空灯柱×2 */
+  advT12Put(6, 11, 45, 46, o); /* 工作台 */
+  advT12Put(7, 11, 45, 47, o); /* 熔炉 */
+  advT12Put(8, 11, 46, 82, o); /* 冷篝火(熄) 门内侧 */
+  advT12Way(12, 11, 45, 'S', o); /* 车场家向石尖南(臂嵌轨面) */
+  if (advT12KitOk() && advU10Gate(ADV_T12_FP.faceW, o)) {
+    advT12Support(1, 9, 42, o, {face: 'south', heavy: 1});
+    advT12Support(1, 9, 44, o, {face: 'south', heavy: 1});
+  }
+}
+
+/* ---------- U-02 西掌子面(B.3, 240² 起): 圆石台+巢心(D.3 U-02 巢位)+
+   U-02-C2(T2); 密支架随 faceW 门在 advT12MineIron 内落(足迹同件) */
+function advT12FaceW(o) {
+  if (!advU10Gate(ADV_T12_FP.faceW, o)) return;
+  advT12Put(1, 9, 43, 4, o); /* 圆石台 */
+  advT12Put(1, 10, 43, 70, o); /* 巢心 B_SPAWNER(D.3 U-02) */
+  advT12Chest('U-02-C2', 0, 9, 45, o); /* U P0 T2 真宝箱 */
+}
+
+function advBuildMine() {/* 标准件: 矿场(车场/环巷/支架/轨道)道具段(T-FOR-12):
+    U-01 车场+东工具房 / U-02 车场+西掌子面, 各件 E-8 逐件门; 全结构件
+    直写零掷点(确定性双跑逐格相同); U-04 守卫房腔体 P1 不建(行先落,
+    B.12/T-FOR-26) */
+  const o = advU10O();
+  advT12MineCoal(o);
+  advT12ToolRoom(o);
+  advT12MineIron(o);
+  advT12FaceW(o);
+}
+
+/* 硐道轨道/支架铺设段(下坡段; 敞槽段 B.1 平硐件 3 不设) */
+const T12_SLOPE = {
+  coal: [108, 122],
+  iron: [9, 22],
+};
+
+/* ---------- 硐道道具段(11 契约移交, B.1 标准平硐件 3~8): 支架门门框柱+
+   门楣+门扇(关着)+场景火把+灯房灯块+灯房支架+灯房箱+灯房路标石+灯房
+   家向石+路段家向石+硐道支架每 4 格+硐道轨道从第 4 格起(敞槽段不设) */
+function advT12AditProps(kind, o) {
+  const coal = kind === 'coal';
+  const fp = coal ? ADV_T12_FP.aditCoal : ADV_T12_FP.aditIron;
+  if (!advU10Gate(fp, o)) return;
+  const standY = coal ? advT11CoalStandY : advT11IronStandY;
+  const z1 = coal ? 52 : 49; /* 硐道两行 z */
+  const slope = coal ? T12_SLOPE.coal : T12_SLOPE.iron; /* 下坡段 x 域(敞槽不设) */
+  /* 硐道轨道: 地面中线每格一块, 从第 4 格起铺到灯房门口(B.1 平硐件 4) */
+  for (let x = slope[0]; x <= slope[1]; x++) {
+    advT12Put(x, standY(x), z1, 98, o);
+    advT12Put(x, standY(x), z1 + 1, 98, o);
+  }
+  /* 硐道支架: 每 4 格一副 span3 face west(两柱各嵌一壁, 巷道净空不占),
+     站位选在保底矿眼与候选位之外的净壁段, 且与门框柱/车场南缘木柱全距
+     ≥3(站距判据): 煤 x108/x117 · 铁 x17/x20/x23 */
+  if (advT12KitOk()) {
+    const stations = coal ? [108, 117] : [17, 20, 23];
+    const az = coal ? 53 : 50;
+    for (const sx of stations) {
+      advT12Support(sx, standY(sx), az, o, {face: 'west', span: 3});
+    }
+  }
+  /* 支架门(S-U16): 门洞 1×2 由 11 掏, 本段装门扇(64/65 关着)+门楣(木板)
+     +门框柱(原木)+对侧石壁保持+门内侧顶灯(B.1 平硐件 7, 车场一侧门楣
+     里侧; 煤 (282,16,210) / 铁 (169,14,206) 两门各自钉格) */
+  const mx = coal ? 122 : 9;
+  const mz = coal ? 51 : 48;
+  const my = coal ? 13 : 12;
+  advT12Put(mx, my, mz, 64, o);
+  advT12Put(mx, my + 1, mz, 65, o);
+  advT12Put(mx, my + 2, mz, 6, o); /* 门楣 */
+  for (let y = my; y <= my + 2; y++) advT12Put(mx - 1, y, mz, 5, o); /* 门框柱 */
+  for (let y = my; y <= my + 2; y++) advT12Put(mx + 1, y, mz, 3, o); /* 石壁保持 */
+  advT12Put(mx, coal ? 16 : 14, coal ? 50 : 46, 19, o); /* 门内侧顶灯 */
+  /* 场景火把(B.1 平硐件 5, 贴壁)+火把架柱(木板一根垫底——级联薄块支承
+     判据认 topFlat 底座, 悬空火把会被建场④真清扫器摘除; 架柱立在硐道
+     地板上, 压该列轨面一格=让位) */
+  advT12Put(coal ? 116 : 17, 16, coal ? 52 : 49, 6, o);
+  advT12Put(coal ? 116 : 17, 17, coal ? 52 : 49, 48, o);
+  /* 灯房: 灯块+家向石+路标石垛(B.1 平硐件 2/6); 箱归 advT12LampChests
+     收尾(分段契约: 矿种写全部先于箱写); 灯房支架柱用木板(铁灯房整间落在
+     aditIron 足迹包络内, 原木柱会进硐道支架站距集与门框柱 x8 距 2 违 ≥3,
+     木板柱无此计数面——煤铁两灯房同材质对称) */
+  if (advU10Gate(coal ? ADV_T12_FP.lampCoal : ADV_T12_FP.lampIron, o)) {
+    if (advT12KitOk()) {
+      /* 煤: span2 face south(柱 x122/124 梁 x122..124 @z55); 铁: span3 face
+         west(柱 (9,·,50)/(9,·,53) 梁 z50..53)——各让位灯房家向石/箱/垛 */
+      advT12Support(coal ? 123 : 9, coal ? 13 : 12, coal ? 55 : 52, o,
+          coal ? {face: 'south', ids: {post: 6, beam: 6, brace: 89}} :
+              {face: 'west', span: 3, ids: {post: 6, beam: 6, brace: 89}});
+    }
+    if (coal) {
+      advT12Put(122, 16, 55, 19, o); /* 灯房顶灯块 (282,16,215) */
+      advT12Way(121, 13, 55, 'W', o); /* 灯房家向石尖西(G.2 语义=最近地面口) */
+      advT12Put(121, 13, 56, 4, o); /* 路标石垛身 */
+      advT12Put(121, 14, 56, 36, o); /* 路标石主题顶=煤矿石(S-U19) */
+    } else {
+      advT12Put(9, 15, 52, 19, o); /* 灯房顶灯块 (169,15,212) */
+      advT12Way(10, 12, 52, 'E', o); /* 灯房家向石尖东 */
+      advT12Put(10, 12, 53, 4, o); /* 路标石垛身 */
+      advT12Put(10, 13, 53, 37, o); /* 路标石主题顶=铁矿石 */
+    }
+  }
+  /* 路段家向石(G.2 表 B: 尖指最近地面口=煤西铁东; 臂嵌壁/嵌平自由度,
+     落位在轨道层=嵌平, 尖格压轨一根为有意让位) */
+  if (coal) {
+    advT12Way(114, 17, 52, 'W', o);
+    advT12Put(112, 17, 51, 4, o);
+    advT12Put(113, 17, 51, 4, o);
+    advT12Put(115, 17, 51, 4, o);
+    advT12Put(116, 17, 50, 4, o);
+  } else {
+    advT12Way(17, 16, 49, null, o); /* 尖格压轨一根(让位); 臂手工落净格——
+        内建 E 臂首格 (16,16,48) 恰是保底铁矿眼(账面格), 避让不抄账面;
+        臂判据扫尖格同层 ±2 盒, 四臂全落 y16 层 */
+    advT12Put(15, 16, 50, 4, o);
+    advT12Put(15, 16, 51, 4, o);
+    advT12Put(14, 16, 51, 4, o);
+  }
+}
+
+/* ---------- TN-V 导视五件(B.4 :293, 11 契约移交): 幽光+家向石 V 尖北+
+   三垛路标石主题顶+冷篝火(G.3 :991) ---------- */
+function advT12TnvProps(o) {
+  if (!advU10Gate(ADV_T12_FP.tnv, o)) return;
+  advT12Put(61, 6, 36, 34, o); /* 幽光 (221,6,196) 厅顶嵌入 */
+  advT12Way(61, 3, 34, 'N', o); /* 家向石 V 尖北 */
+  advT12Put(59, 3, 34, 4, o); /* 西门旁路标石垛身 */
+  advT12Put(59, 4, 34, 14, o); /* 苔石顶 */
+  advT12Put(63, 3, 34, 4, o); /* 东门旁垛身 */
+  advT12Put(63, 4, 34, 14, o); /* 苔石顶 */
+  advT12Put(60, 3, 38, 4, o); /* 南门旁垛身 */
+  advT12Put(60, 4, 38, 31, o); /* 黑曜石顶 */
+  advT12Put(62, 3, 37, 82, o); /* 冷篝火(熄) (222,3,197) */
+}
+
+/* ---------- 灯房真宝箱×2(U P0 T1, U稿 E 节; 坐标与档只查
+   ADV_LOOT_CHESTS): 道具段末笔收尾——Dress 全流矿种写(保底矿/富脉/金腔/
+   路标石主题顶)先于箱写(分段契约记录序专测) ---------- */
+function advT12LampChests(o) {
+  if (advU10Gate(ADV_T12_FP.lampCoal, o)) advT12Chest('U-01-C1', 124, 13, 56, o);
+  if (advU10Gate(ADV_T12_FP.lampIron, o)) advT12Chest('U-02-C1', 8, 12, 53, o);
 }
 
 function advBuildCaveNet() {/* 标准件: 洞穴网(折线隧道+岔口厅+盲龛); 恒等空壳(P1) */

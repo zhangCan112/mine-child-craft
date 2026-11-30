@@ -8,7 +8,9 @@
    (MC 同款, mc-torch-model-research §1/§2)、pane 旗标走竖直薄板
    pushPane — 门/玻璃板, docs/door-window-design.md §5)、篝火走多部件
    pushCampfireParts+CF_PARTS 部件表(campfire 旗标两态 81/82, UI 定稿 §4.1
-   v1.10 起部件表接线; ADR 0020 静态驻 chunk 批)。
+   v1.10 起部件表接线; ADR 0020 静态驻 chunk 批)、锈蚀轨道走平铺面片
+   pushRail(rail 旗标 98, T-FOR-12 R-U12——顶面 quad+短侧壁入实心通道,
+   实心通道挂 uvs 平行槽按 quad 对齐, 取向从前后邻轨现况派生零存档)。
    格内细件(T-W6a C3, 拆解件 §2.2/§2.3/§6.3): isDetail 行走 SHAPE_POLICY
    partsOf 视觉部件逐盒推面(细件分支自面 R1 整面覆盖剔除+取光分流+像素
    窗, 见 pushDetailBox 段注), 其余行路径逐位不动。
@@ -73,6 +75,14 @@ const MeshCore = (() => {
 
   const mkCh = () => ({positions: [], colors: [], normals: [], indices: [], sky: [], block: [], n: 0});
   const mkTexCh = () => ({positions: [], uvs: [], normals: [], indices: [], sky: [], block: [], n: 0});
+  /* 实心通道 uvs 平行槽(轨道 UV 在册的对齐代价, T-FOR-12): uvs 是 quad 对齐
+     契约——每 quad 8 槽按 push 序占位, 未用面补零。只有实心通道 S 挂 uvs
+     (轨道顶面随顶点在册, R-U12), 玻璃 G 不挂; 补零经 uvPad 守卫, 无 uvs
+     通道(G)零开销 */
+  const uvPad = (t) => {
+    if (!t.uvs) return;
+    t.uvs.push(0, 0, 0, 0, 0, 0, 0, 0);
+  };
 
   /* 贴地薄块(引线/压力板/床): 不参与面剔除, 始终绘制一个扁盒子(跳过底面)。
      顶点光取自身格(设计稿 §4.1: 薄块无"面朝向邻格"概念, 光值=所在格)。
@@ -88,6 +98,47 @@ const MeshCore = (() => {
         t.positions.push(x+cor[0], y+cor[1]*h, z+cor[2]);
         t.normals.push(face.dir[0], face.dir[1], face.dir[2]);
         t.colors.push(col[0]*tint, col[1]*tint, col[2]*tint);
+        t.sky.push(lvSky);
+        t.block.push(lvBlk);
+      }
+      t.indices.push(t.n, t.n+1, t.n+2, t.n+2, t.n+1, t.n+3);
+      t.n += 4;
+      uvPad(t); // uvs quad 对齐(实心通道轨道 UV 契约, 其余通道 no-op)
+    }
+  }
+
+  /* 锈蚀轨道平铺面片(T-FOR-12 R-U12, U 稿 F.3): thin 贴地薄块的轨道专属
+     路径——轨道平躺在地, 不走十字面片(pushCross 竖立交叉片, 无 +y 顶面);
+     几何 = 顶面 quad @y+0.08 + 四向短侧壁, 跳底面(贴地不可见, pushThin/
+     pushBedBox 同款)。取向(沿 x / 沿 z)不存档: 由调用点从前后邻轨现况
+     派生(火把 lean 现算同构), 顶面 UV 按取向转四分之一圈——同格同邻必同
+     UV(确定性重放红线), 取向经 UV 可观测。走实心通道: 锈轨不透明(顶点色
+     供现有 blockMat), atlas 只供顶面/侧壁取格算 UV(uvs 槽 quad 对齐)。
+     顶点光取自身格(薄块口径 §4.1, pushThin 一致)。 */
+  function pushRail(t, x, y, z, id, h, tint, ae, atlas, lvSky, lvBlk, alongX) {
+    const tile = atlasTileOf(ae, FACES[3].dir);
+    const u0 = (tile % atlas.cols) / atlas.cols;
+    const v0 = (atlas.rows - 1 - Math.floor(tile / atlas.cols)) / atlas.rows;
+    const du = 1 / atlas.cols; const dv = 1 / atlas.rows;
+    const rot = alongX ? (u, v) => [u, v] : (u, v) => [1 - v, u];
+    for (let f=0; f<6; f++) {
+      if (f===2) continue;
+      const face = FACES[f];
+      const isTop = f === 3;
+      const col = faceColor(id, face.dir);
+      for (let c=0; c<4; c++) {
+        const cor = face.corners[c];
+        t.positions.push(x+cor[0], y+cor[1]*h, z+cor[2]);
+        t.normals.push(face.dir[0], face.dir[1], face.dir[2]);
+        t.colors.push(col[0]*tint, col[1]*tint, col[2]*tint);
+        const fuv = faceUV(face.dir, cor);
+        if (isTop) {
+          const r = rot(fuv[0], fuv[1]);
+          t.uvs.push(u0 + r[0]*du, v0 + r[1]*dv);
+        } else {
+          /* 侧壁高 h: u 全幅 · v 取格底 h 段(顶面整格换算同口径) */
+          t.uvs.push(u0 + fuv[0]*du, v0 + fuv[1]*h*dv);
+        }
         t.sky.push(lvSky);
         t.block.push(lvBlk);
       }
@@ -602,6 +653,7 @@ const MeshCore = (() => {
       }
       t.indices.push(t.n, t.n + 1, t.n + 2, t.n + 2, t.n + 1, t.n + 3);
       t.n += 4;
+      if (!useAtlas) uvPad(t); // 实心回落面补 uvs 槽(A 通道 uv 真值, 对齐守恒)
     }
   }
 
@@ -611,7 +663,8 @@ const MeshCore = (() => {
   function meshChunk(pack, opts) {
     const hashRand = opts.hashRand; const tiles = opts.tntTiles;
     const atlas = opts.atlas || null; // 图集布局可选: 缺省全走纯色通道(存量行为)
-    const S = mkCh(); const G = mkCh(); const T = mkTexCh(); const A = mkTexCh();
+    const S = mkCh(); S.uvs = []; /* 实心通道挂 uvs 平行槽(轨道 UV 在册, R-U12; uvPad 按槽对齐) */
+    const G = mkCh(); const T = mkTexCh(); const A = mkTexCh();
     const cells = pack.cells; const w = pack.w; const d = pack.d; const h = pack.h;
     const levels = pack.levels || null; // 水位通道(liquid D7): 缺省视为源(lv0)——存量调用方零侵入
     const border = pack.border; const bx = pack.bx; const bz = pack.bz; const yMax = pack.yMax;
@@ -673,6 +726,7 @@ const MeshCore = (() => {
               }
               target.indices.push(target.n, target.n+1, target.n+2, target.n+2, target.n+1, target.n+3);
               target.n += 4;
+              uvPad(target); // 流体面 uvs 槽对齐(岩浆入实心通道)
             }
             continue;
           }
@@ -787,6 +841,18 @@ const MeshCore = (() => {
                     lsky, lblk, b.campfire === 'out');
                 continue;
               }
+              if (b.rail) { // 锈蚀轨道(rail 旗标, T-FOR-12): 平铺路径不入十字面片
+                /* 取向现算(零存档, 火把 lean 同构固定优先序): ±x 邻轨在 →
+                   沿 x; 否则 ±z 邻轨在 → 沿 z; 孤轨缺省沿 x。走实心通道
+                   (锈轨不透明, 顶点色供 blockMat), atlas 只供 UV 取格 */
+                const railX = lget(lx + 1, y, lz) === id || lget(lx - 1, y, lz) === id;
+                const railZ = lget(lx, y, lz + 1) === id || lget(lx, y, lz - 1) === id;
+                pushRail(S, wx, y, wz, id, b.thin,
+                    0.92 + hashRand(wx * 3 + wz, y) * 0.24, ae, atlas,
+                    lsky(lx, y, lz) / 15, lblk(lx, y, lz) / 15,
+                    railX || !railZ);
+                continue;
+              }
               pushCross(A, wx, y, wz, atlasTileOf(ae, [0, 0, 1]), atlas.cols, atlas.rows,
                   lsky(lx, y, lz)/15, lblk(lx, y, lz)/15);
               continue;
@@ -875,6 +941,7 @@ const MeshCore = (() => {
             }
             target.indices.push(target.n, target.n+1, target.n+2, target.n+2, target.n+1, target.n+3);
             target.n += 4;
+            uvPad(target); // 实心面 uvs 槽对齐(玻璃 G 无 uvs 零开销)
           }
         }
       }
