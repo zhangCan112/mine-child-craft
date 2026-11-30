@@ -4016,58 +4016,15 @@ test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同
    boot 冒烟绿(六新行进 index.html 后由既有 boot.test.js 全链兜底)。
    装载清单补齐(§A.7-7 七处)与 6 新模块文件、index.html 六行随绿方 commit 落地;
    本段红面 = 对缺席的硬红(硬清单 ENOENT / ReferenceError), 不做在册退化
-   (T-FOR-08 门 armed 盲区教训: 恒等绿不许变成装具缺席的影子绿)。 */
+   (T-FOR-08 门 armed 盲区教训: 恒等绿不许变成装具缺席的影子绿)。
+   〔T-FOR-15 红方裁决 2026-12-01〕T09 恒等差分两测(160²/480² 差异空集)随
+   paths-core 实体化退役——恒等契约的历史基线 44aba2b 已被 T15 让位, 差分
+   验收由 test/adventure-paths-build.test.js 的「差分 ⊆ T15 申报足迹」接棒
+   (基线 efcafb2); 装载序/档位判据/巢位分派各测不涉恒等, 原样保留。 */
 
-const T09_BASE = '44aba2bfffad4991c4c59e6f5804fd595e9e38a7'; /* 集成 tip(本票施工基线) */
-const {FILES: T09_FILES} = require('./helpers/sized-world.js');
-const {execSync: t09ExecSync} = require('node:child_process');
-
-/* 六新模块(本票新建; 装载序 = index.html 定序: junction-registry 在
-   loot-registry 之后 paths-core 之前, 分区四件紧随 dims-core 之后) */
 const T09_NEW = ['js/adventure-junction-registry.js', 'js/adventure-paths-core.js',
   'js/adventure-underground-core.js', 'js/adventure-north-core.js',
   'js/adventure-south-core.js', 'js/adventure-k-core.js'];
-
-/* 差分硬清单: 缺省 FILES 先滤除六新件再按票定序直插(strip-then-insert,
-   loot-build.test.js 先例口径)——缺省 FILES 纳管六新件后, 不滤除会与硬清单
-   叠加重装载(顶层 const 重复声明 SyntaxError); 红期新件文件缺席 ENOENT 即红,
-   红因指向缺席文件, 不做在册退化(T-FOR-08 盲区教训) */
-function t09SkeletonFiles() {
-  const bare = T09_FILES.filter((f) => T09_NEW.indexOf(f) < 0);
-  const out = [];
-  for (const f of bare) {
-    if (f === 'js/adventure-loot-registry.js') {
-      out.push(f, 'js/adventure-junction-registry.js', 'js/adventure-paths-core.js');
-    } else if (f === 'js/town-npc-anchor-core.js') {
-      out.push('js/adventure-underground-core.js', 'js/adventure-north-core.js',
-          'js/adventure-south-core.js', 'js/adventure-k-core.js', f);
-    } else {
-      out.push(f);
-    }
-  }
-  return out;
-}
-
-/* 差异格坐标清单(两 Buffer 逐字节; 同 test/adventure-loot-build.test.js 口径) */
-function t09DiffCells(w, a, b) {
-  const out = [];
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) {
-      const x = i % w.W;
-      const t = (i - x) / w.W;
-      const z = t % w.D;
-      const y = (t - z) / w.D;
-      out.push(x + ',' + y + ',' + z);
-    }
-  }
-  return out;
-}
-
-function t09OldCoreSources() {
-  return {'js/adventure-core.js': t09ExecSync(
-      'git show ' + T09_BASE + ':js/adventure-core.js',
-      {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8')};
-}
 
 test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方向 §A.2, 经典脚本顺序即依赖)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -4093,43 +4050,9 @@ test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方�
   }
 });
 
-test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空集 = 恒等的真断言)', () => {
-  const files = t09SkeletonFiles();
-  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
-  const oldW = mkSizedWorld({size: 160, files: oldFiles, sources: t09OldCoreSources()});
-  oldW.build('home');
-  const newW = mkSizedWorld({size: 160, files: files});
-  newW.build('home');
-  const a = oldW.cells();
-  const b = newW.cells();
-  assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
-  const diff = t09DiffCells(newW, a, b);
-  assert.deepStrictEqual(diff, [],
-      '新旧建场差异格必须空集(恒等接线; 基线 ' + T09_BASE.slice(0, 7) +
-      ' 旧源码第二 vm): 足迹外漂移=' + diff.slice(0, 8).join(' ') +
-      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
-  assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
-  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
-});
-
-test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(恒等接线应近零增量, 读数留基线)', () => {
-  const files = t09SkeletonFiles();
-  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
-  const t0 = Date.now();
-  const oldW = mkSizedWorld({size: 480, files: oldFiles, sources: t09OldCoreSources()});
-  oldW.build('home');
-  const tOld = Date.now() - t0;
-  const t1 = Date.now();
-  const newW = mkSizedWorld({size: 480, files: files});
-  newW.build('home');
-  const tNew = Date.now() - t1;
-  assert.deepStrictEqual(t09DiffCells(newW, oldW.cells(), newW.cells()), [],
-      '480² 新旧建场差异格空集(恒等接线, 恒等入口在 480² 同样零写)');
-  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
-  assert.ok(tNew <= tOld * 1.5 + 100,
-      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; 恒等接线应近零增量): ' +
-      'old=' + tOld + 'ms new=' + tNew + 'ms');
-});
+/* 〔T-FOR-15 退役〕原「T-FOR-09 恒等差分 160² / 480²(差异空集)」两测随
+   paths-core 实体化移除, 见本段头注裁决; 差分与 480 耗时判据由
+   test/adventure-paths-build.test.js 接棒(基线 efcafb2, 差异 ⊆ 申报足迹)。 */
 
 test('T-FOR-09 档位判据四档取点: advOnlyProdTier / advInKRect 在 160/240/320/480 各取点', () => {
   /* 取点表: o=(S−160)/2; K 矩形 = 内容坐标 [0,160)² 的世界像 [o, o+160)²;
