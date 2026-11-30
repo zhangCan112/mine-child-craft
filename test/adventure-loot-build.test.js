@@ -163,6 +163,12 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现网, 差异格 
     [36, 52, 46, 68, 24, 26],
   ];
   const U10_FP = U10_PIECES.map((p) => p.fp);
+  /* T-FOR-11 p 回填矿石域(随票展基): ADV_ORES[].p 密度回填(0.012/0.0035/
+     0.0035/0.002 → 0.005/0.0016/0.0012/0.0006)的差异面 = 全图散布减簇,
+     不可能收进矩形足迹——本票旧 adventure-core(88ada82, 旧 p)对现网新 p,
+     差异格属矿石域封闭转移(旧值与新值 ∈ {石头3, 四矿 36..39})即随票合法;
+     任何挖方(空气)/植被越上述足迹仍红 */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const outside = diff.filter((c) => {
     if (c === CHEST_AT) return false;
     const p = c.split(',').map(Number);
@@ -173,10 +179,12 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现网, 差异格 
     const in18 = FP18.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
         y >= r[4] && y <= r[5]);
     const in10 = U10_FP.some((f) => x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3]);
-    return !in17 && !in18 && !in10;
+    const i = (y * newW.D + z) * newW.W + x;
+    const oreDom = ORE_DOMAIN_11.indexOf(a[i]) >= 0 && ORE_DOMAIN_11.indexOf(b[i]) >= 0;
+    return !in17 && !in18 && !in10 && !oreDom;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-10 批 A 十五件}: 足迹外漂移=' +
+      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-10 批 A 十五件} ∪ T-FOR-11 p 回填矿石域: 足迹外漂移=' +
       outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 51, '旧世界顶角=B_CHEST(基线违例在场)');

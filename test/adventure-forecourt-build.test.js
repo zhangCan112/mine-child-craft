@@ -80,7 +80,7 @@ function diffCells(w, a, b) {
       const t = (i - x) / w.W;
       const z = t % w.D;
       const y = (t - z) / w.D;
-      out.push({x, y, z});
+      out.push({x, y, z, va: a[i], vb: b[i]});
     }
   }
   return out;
@@ -107,9 +107,14 @@ const FOOT18 = [
   {x1: 47, x2: 51, z1: 58, z2: 62, y1: 18, y2: 22}, /* 巢心室 */
   {x1: 36, x2: 52, z1: 46, z2: 68, y1: 24, y2: 26}, /* 标记环 + 地表件 + 路标石 */
 ];
+/* inFoot 判据(数值解析, 修字符串格空转先例): 本票足迹 ∪ T-FOR-18 六矩形 ∪
+   T-FOR-11 p 回填矿石域(随票展基: 密度回填差异面 = 全图散布减簇, 差异格新旧
+   值都 ∈ {石头3, 四矿 36..39} 即随票合法, 挖方/植被越足迹仍红) */
+const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
 const inFoot = (c) => (c.x >= FOOT.x1 && c.x <= FOOT.x2 && c.z >= FOOT.z1 && c.z <= FOOT.z2) ||
     FOOT18.some((r) => c.x >= r.x1 && c.x <= r.x2 && c.z >= r.z1 && c.z <= r.z2 &&
-        c.y >= r.y1 && c.y <= r.y2);
+        c.y >= r.y1 && c.y <= r.y2) ||
+    (ORE_DOMAIN_11.indexOf(c.va) >= 0 && ORE_DOMAIN_11.indexOf(c.vb) >= 0);
 const fmt = (cs) => cs.map((c) => c.x + ',' + c.y + ',' + c.z).slice(0, 8).join(' ');
 
 /* ============ 前庭件 160²(内容坐标 = 本票动的快照世界) ============ */
@@ -221,7 +226,7 @@ test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 �
   const diff = diffCells(newW, a, b);
   const outside = diff.filter((c) => !inFoot(c));
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集(T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形): 足迹外漂移=' + fmt(outside));
+      '新旧差异格 ⊆ 申报足迹并集(T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-11 p 回填矿石域): 足迹外漂移=' + fmt(outside));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   /* 地标对照: 灯柱基与弹坑面在基线世界的旧值 */
   assert.strictEqual(cellOf(oldW, a, 33, 25, 83), 0, '基线世界灯柱基位=空气');

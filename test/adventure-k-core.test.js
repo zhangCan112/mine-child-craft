@@ -386,6 +386,9 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
      (经理合并裁定; T17 前庭矩形与 test/adventure-forecourt-build.test.js F4
      同表语义) */
   const FP17 = {x1: 18, x2: 36, z1: 64, z2: 84};
+  /* T-FOR-11 p 回填矿石域(随票展基): 密度回填差异面 = 全图散布减簇, 差异格
+     新旧值都 ∈ {石头3, 四矿 36..39} 即随票合法(impl-plan §B.3 ①) */
+  const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const outside = diff.filter((c) => {
     const p = c.split(',').map(Number);
     const x = p[0];
@@ -393,10 +396,12 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
     const z = p[2];
     const in17 = x >= FP17.x1 && x <= FP17.x2 && z >= FP17.z1 && z <= FP17.z2;
     const in18 = inFootprint(x, y, z);
-    return !in17 && !in18;
+    const i = (y * newW.D + z) * newW.W + x;
+    const oreDom = ORE_DOMAIN_11.indexOf(a[i]) >= 0 && ORE_DOMAIN_11.indexOf(b[i]) >= 0;
+    return !in17 && !in18 && !oreDom;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形): 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T-FOR-11 p 回填矿石域): 足迹外漂移=' + outside.join(' '));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });

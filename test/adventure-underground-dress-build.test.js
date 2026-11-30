@@ -41,10 +41,13 @@ const {mkSizedWorld} = require('./helpers/sized-world.js');
 const CascadeCore = require('../js/cascade-core.js');
 
 const ROOT = require('node:path').join(__dirname, '..');
-/* 差分基线: 4129e0e = 集成 tip(09+10+17+18+05+08 已并, 批 B 未实体化、
-   p 未回填)——旧世界 = 该态覆盖本票动的两 js 文件, 差异格恰为本票 */
-const BASE = '4129e0e1edf173e3fadb2a20f4768c42f7b199b6';
-const BASE_HASH_160 = '43bad3a5cbf00509a81feabfd9a1dc89ae78be002fe70ee92ed803107523638c';
+/* 差分基线: 2ba9b01 = 集成 tip(T-FOR-10-R3 金腔层位修复已并; 09 骨架+10 掏洞+
+   17/18/05/08 全部成果; 批 B 未实体化、p 未回填)——旧世界 = 该态覆盖本票动的
+   两 js 文件, 差异格恰为本票(R3 的金腔层位格已在基线内, 不入本票差分)。
+   经理追令: 本票开工时 git merge feat/forest-redesign 纳入 G1 修复, 基座随
+   之上移(金腔壁矿段按 [4,6] 系新层位落位)。 */
+const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339';
+const BASE_HASH_160 = '2541aa0e8b7c414e57e741aa2829f59db4c2be7350cbb78795bc957eb7d240ab';
 const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
 
 function oldSources() {
@@ -147,7 +150,7 @@ function whitelistSet(w) {
 test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p 回填矿石域)且四矿严格递减', () => {
   const ow = oldW(160);
   assert.strictEqual(ow.hash(), BASE_HASH_160,
-      '旧世界哈希 = 基线 4129e0e 实跑值(= SNAP_160.home 现行值, 差分锚)');
+      '旧世界哈希 = 基线 2ba9b01(R3 态)实跑值(= SNAP_160.home 现行值, 差分锚)');
   const nw = newW(160);
   const a = ow.cells();
   const b = nw.cells();

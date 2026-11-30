@@ -119,21 +119,39 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
   assert.ok(diff.length > 0, '批 A 掏洞必须改 160² 世界(恒等退役=本票生效)');
   const outside = [];
   const notAir = [];
+  /* T-FOR-11 批 B 申报足迹(随票展基, 与 test/adventure-underground-dress-build.test.js
+     T11_FP 同表语义): 旧基线 = 90dd9b2 骨架(批 A/B 均未实体化), 本测差分现含
+     批 A+批 B 全量; 批 B 落矿格(保底矿/富脉/金腔, 新值 ∈ 四矿)不属「掏空」,
+     判据扩为「新空气(掏) ∪ 石头→四矿(落矿)」 */
+  const T11_FP = {
+    aditCoal: [105, 51, 123, 54], aditIron: [8, 48, 25, 51],
+    tnv: [59, 33, 63, 38], gold: [66, 32, 71, 37],
+    veinU01: [109, 36, 126, 51], veinU02: [0, 40, 17, 47],
+  };
+  const ORE_IDS_11 = [36, 37, 38, 39];
   for (const [x, y, z] of diff) {
     const cx = x - 0;
     const cz = z - 0; /* 160² o=0, 世界=内容书写值 */
-    if (!inAnyFp(cx, cz)) outside.push(x + ',' + y + ',' + z);
-    if (b[(y * nw.D + z) * nw.W + x] !== 0) notAir.push('新非空气:' + x + ',' + y + ',' + z);
+    const in10 = inAnyFp(cx, cz);
+    const in11 = Object.keys(T11_FP).some((k) => {
+      const f = T11_FP[k];
+      return cx >= f[0] && cx <= f[2] && cz >= f[1] && cz <= f[3];
+    });
+    const i = (y * nw.D + z) * nw.W + x;
+    const oreFill = ORE_IDS_11.indexOf(b[i]) >= 0 && (a[i] === 3 || ORE_IDS_11.indexOf(a[i]) >= 0);
+    if (!in10 && !in11) outside.push(x + ',' + y + ',' + z);
+    if (b[i] !== 0 && !oreFill) notAir.push('新非空气:' + x + ',' + y + ',' + z);
     /* 旧值只要求「固体」: 本入口在 advScatterOres 之前掏(建场序①), 全量
        世界里旧基座这些格可能已被散布矿镶成矿块——先掏后散矿 = 矿在本票
-       世界消失(旧=矿, 新=空气), 与石头→空气同票申报 */
-    if (a[(y * nw.D + z) * nw.W + x] === 0) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
+       世界消失(旧=矿, 新=空气), 与石头→空气同票申报; 批 B 落矿格(旧=石头,
+       新=矿)由 oreFill 分支放行 */
+    if (a[i] === 0 && !oreFill) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹(15 件): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
+      '新旧差异格 ⊆ 申报足迹(批 A 15 件 ∪ T-FOR-11 批 B 六域): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(notAir, [],
-      '差异全部「固体→空气(0)」(只掏不加件): ' + notAir.slice(0, 8).join(' '));
+      '差异全部「固体→空气(掏)」或「石头→矿(T-FOR-11 落矿, advTryOre)」: ' + notAir.slice(0, 8).join(' '));
 });
 
 test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生成)', () => {
@@ -142,12 +160,29 @@ test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生
   const diff = diffCells(nw, ow.cells(), nw.cells());
   assert.ok(diff.length > 0, '480² 批 A 掏洞必须生效');
   const o = nw.run('ADV_O');
+  /* T-FOR-11 批 B 足迹世界像 + 落矿放行(160² 建场① 同口径随票展基) */
+  const T11_FP480 = {
+    aditCoal: [265, 51, 283, 54], aditIron: [168, 48, 185, 51],
+    tnv: [219, 33, 223, 38], gold: [226, 32, 231, 37],
+    veinU01: [269, 36, 286, 51], veinU02: [160, 40, 177, 47],
+  };
+  const ORE_IDS_11 = [36, 37, 38, 39];
+  const a480 = ow.cells();
+  const b480 = nw.cells();
   const outside = [];
   for (const [x, y, z] of diff) {
-    if (!inAnyFp(x - o.x, z - o.z)) outside.push(x + ',' + y + ',' + z);
+    const in10 = inAnyFp(x - o.x, z - o.z);
+    const in11 = Object.keys(T11_FP480).some((k) => {
+      const f = T11_FP480[k];
+      return x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3];
+    });
+    const i = (y * nw.D + z) * nw.W + x;
+    const oreFill = ORE_IDS_11.indexOf(b480[i]) >= 0 &&
+        (a480[i] === 3 || ORE_IDS_11.indexOf(a480[i]) >= 0);
+    if (!in10 && !in11 && !oreFill) outside.push(x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ 申报足迹: 足迹外=' + outside.slice(0, 8).join(' '));
+      '480² 差异格 ⊆ 申报足迹(批 A ∪ T-FOR-11 批 B ∪ 落矿格): 足迹外=' + outside.slice(0, 8).join(' '));
 });
 
 /* ============ 建场② 哨兵 + 建场③ 耗时 + FR-U-BUILD-TIME-U ============ */
@@ -285,13 +320,23 @@ test('E-8 全局判据: 任何 U 空气格不在带足迹列之下(160²/240²/4
 });
 
 test('U 空气顶 ≤19: 160²/480² 差异空气格逐格 y≤19(U稿 B.13 叠置节)', () => {
+  /* T-FOR-11 敞槽豁免(U稿 B.1 :183/:196 削平段: 坑壁切口无盖, 天光直射,
+     空气到坑面 y23/22——B.13 :587 坑盘内两种剖面之一的「敞槽」, 不受
+     「U 的空气顶 y≤19」约束; 覆盖式平硐段仍逐格 ≤19) */
+  const OPEN_TRENCH = [
+    {x1: 105, x2: 107, z1: 52, z2: 53}, /* 煤硐敞槽段(160² 生成) */
+    {x1: 24, x2: 25, z1: 49, z2: 50}, /* 铁硐敞槽段(240² 起生成) */
+  ];
+  const inTrench = (x, z, o) => OPEN_TRENCH.some((r) =>
+    x - o.x >= r.x1 && x - o.x <= r.x2 && z - o.z >= r.z1 && z - o.z <= r.z2);
   for (const size of [160, 480]) {
     const ow = oldW(size);
     const nw = newW(size);
+    const o = nw.run('ADV_O');
     const bad = diffCells(nw, ow.cells(), nw.cells())
-        .filter(([x, y, z]) => nw.cell(x, y, z) === 0 && y > 19)
+        .filter(([x, y, z]) => nw.cell(x, y, z) === 0 && y > 19 && !inTrench(x, z, o))
         .map(([x, y, z]) => size + '²@' + x + ',' + y + ',' + z);
-    assert.deepStrictEqual(bad, [], size + '² U 空气顶全部 ≤19: ' + bad.slice(0, 6).join(' '));
+    assert.deepStrictEqual(bad, [], size + '² 覆盖式 U 空气顶全部 ≤19(敞槽豁免): ' + bad.slice(0, 6).join(' '));
   }
 });
 
@@ -331,17 +376,27 @@ test('交界表 ADV_U_KEEPOUT 零违反: 六非坑行全域禁入(160²/480² �
 });
 
 test('坑下留守: 坑盘 d≤r 列空气顶 ≤ 坑石面−2, 坑心 2 格内 ≤ 最低石面−2(煤 12/铁 11)', () => {
+  /* T-FOR-11 敞槽豁免(U稿 B.13 :587: 坑盘内 U 空气两种剖面 = 敞槽 或 留守盖,
+     敞槽无盖是设计本意——B.1 :183/:196 两段削平切口; 其余坑盘列留守照旧) */
+  const OPEN_TRENCH = [
+    {x1: 105, x2: 107, z1: 52, z2: 53}, /* 煤硐敞槽段(煤坑盘 d=5..7) */
+    {x1: 24, x2: 25, z1: 49, z2: 50}, /* 铁硐敞槽段(铁坑盘 d=5..6) */
+  ];
   for (const size of [160, 480]) {
     const ow = oldW(size);
     const nw = newW(size);
     const cols = carveCols(nw, diffCells(nw, ow.cells(), nw.cells()));
     const ground = nw.run('ADV_GROUND');
     const pits = nw.run('ADV_PITS'); /* 世界坐标(装载期已平移) */
+    const o = nw.run('ADV_O');
     const bad = [];
     for (const p of pits) {
       const minStone = Math.max(p.floor, ground - p.r) - 2; /* 坑石最低面(煤14/铁13) */
       for (const [k, col] of cols) {
         const [wx, wz] = k.split(',').map(Number);
+        const cx = wx - o.x;
+        const cz = wz - o.z;
+        if (OPEN_TRENCH.some((r) => cx >= r.x1 && cx <= r.x2 && cz >= r.z1 && cz <= r.z2)) continue;
         const d = Math.hypot(wx - p.cx, wz - p.cz);
         if (d <= 2) {
           /* 坑心 2 格内: U 空气顶 ≤ 最低石面 − 2(U稿 B.13 坑下留守节) */
@@ -354,13 +409,13 @@ test('坑下留守: 坑盘 d≤r 列空气顶 ≤ 坑石面−2, 坑心 2 格内
       }
     }
     assert.ok(bad.length === 0,
-        size + '² 坑下留守(煤坑心空气顶≤12/铁≤11): ' + bad.slice(0, 6).join(' '));
+        size + '² 坑下留守(煤坑心空气顶≤12/铁≤11; 敞槽豁免): ' + bad.slice(0, 6).join(' '));
   }
 });
 
 /* ============ 叠置留厚(E4 与新手煤硐 x∈[265,271] 上下叠置的下侧钉死) ============ */
 
-test('叠置留厚: E4 在煤硐叠置段(x105..111)空气顶 ≤15 且上方 y16/17 实心; 穴室南壁 2 行实心', () => {
+test('叠置留厚: E4 在煤硐叠置段(x105..111)空气顶 ≤15 且上方 y16/17 实心; 穴室南壁缓冲除 TN-V 口面外实心', () => {
   const g = snapGrid(newW(160));
   const bad = [];
   for (let x = 105; x <= 111; x++) {
@@ -372,21 +427,33 @@ test('叠置留厚: E4 在煤硐叠置段(x105..111)空气顶 ≤15 且上方 y1
       }
     }
   }
-  /* 并行壁厚: E1/E3 端与既有穴室之间 z33..34 两行实心(E1/E3 在 480 才生成,
-     160² 此两行本就无人掏; 480² 下真探针) */
+  /* 并行壁厚(480² 真探针): E1/E3 端与既有穴室之间 z33..34 实心——T-FOR-11
+     批 B 起 TN-V 接口厅按 U稿 B.4 :284-285 合法占用 z33 全行(空气 2~4,
+     = A-CAVE-END 站位行)与 z34..38(空气 3~5), 穴室南壁缓冲语义由接口厅
+     口面接管; 缓冲语义保留面 = 厅体列(x59..63)之外: x58/x64 两列 z33..34
+     保持实心(E1/E3 端点在 z35..36, 不得越北), 且厅体不越 z38 以南、
+     不进 z≤32(穴室) */
   const big = newW(480);
   const gb = snapGrid(big);
   const ob = big.run('ADV_O');
-  for (let x = 58; x <= 64; x++) {
+  for (const x of [58, 64]) {
     for (let y = 2; y <= 5; y++) {
       for (const z of [33, 34]) {
         if (gb(x + ob.x, y, z + ob.z) === 0) {
-          bad.push('穴室南壁缓冲 z' + z + ' 被掏@' + x + ',' + y + '(480²)');
+          bad.push('穴室南壁缓冲列 x' + x + ' 被掏@' + x + ',' + y + ',' + z + '(480²)');
         }
       }
     }
   }
-  assert.ok(bad.length === 0, '叠置留厚/并行壁厚: ' + bad.slice(0, 8).join(' '));
+  /* TN-V 厅体南界: z39 行保持实心(厅不越 z38 以南) */
+  for (let x = 59; x <= 63; x++) {
+    for (let y = 3; y <= 5; y++) {
+      if (gb(x + ob.x, y, 39 + ob.z) === 0) {
+        bad.push('厅体越 z38 以南@' + x + ',' + y + ',39(480²)');
+      }
+    }
+  }
+  assert.ok(bad.length === 0, '叠置留厚/并行壁厚(TN-V 口面接管): ' + bad.slice(0, 8).join(' '));
 });
 
 /* ============ 480² 抽样 cell-exact 与走通(四档同构锚随 ADV_O 平移不漂) ============ */
@@ -405,9 +472,11 @@ test('480² 抽样 cell-exact: E4 表/灯房/车场/J2 随 o=160 平移逐格落
       '480² 抽样(E4 坑底段/灯房coal/车场/J2/E1西门/灯房iron): ' + bad.join(' '));
   const solid = [];
   for (const [cx, cy, cz] of [[122, 13, 51], [9, 12, 48]]) {
-    if (g(cx + o.x, cy, cz + o.z) === 0) solid.push(cx + ',' + cy + ',' + cz);
+    if (g(cx + o.x, cy, cz + o.z) !== 0) solid.push(cx + ',' + cy + ',' + cz);
   }
-  assert.ok(solid.length === 0, '支架门口批 A 不掏(归 11): ' + solid.join(' '));
+  assert.ok(solid.length === 0,
+      '支架门口翻面(T-FOR-11 批 B 掏门洞, keep 未掏钉语义由 carve-only 单测与'
+      + 'dress-build 专题 keep 测承继): ' + solid.join(' '));
 });
 
 test('480² 走通抽样: TN-C 经 E4 到 J2 与北环巷环路(真世界差分列 BFS)', () => {
