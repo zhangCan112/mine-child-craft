@@ -22,7 +22,6 @@
    为空气/草皮, 非 ReferenceError); 标「钉」的用例接线前后都须绿。 */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
 const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');

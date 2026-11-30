@@ -135,7 +135,7 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
 
 /* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
 
-test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 本票, 差异格 ⊆ 申报足迹且顶角格 51→72', () => {
+test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 现网, 差异格 ⊆ 申报足迹并集(T-FOR-06 顶角格 ∪ T-FOR-17 前庭)且顶角格 51→72', () => {
   const oldW = mkSizedWorld({size: 160, files: OLD_FILES, sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160, files: LOOT_FILES});
@@ -144,9 +144,18 @@ test('建场① 差分: 基线 88ada82 旧源码 vm 建场 vs 本票, 差异格 
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(newW, a, b);
-  const outside = diff.filter((c) => c !== CHEST_AT);
+  /* 建场① 随票口径(impl-plan §B.3 ①): 后续建场票实体化后在此并入其申报足迹,
+     足迹并集外漂移恒零。T-FOR-06 = 望塔顶角一格; T-FOR-17 = 黑巢前庭内容矩形
+     x[18,36] x z[64,84] 全 y(K 稿 B.4, test/adventure-forecourt-build.test.js F4) */
+  const outside = diff.filter((c) => {
+    if (c === CHEST_AT) return false;
+    const p = c.split(',');
+    const x = Number(p[0]);
+    const z = Number(p[2]);
+    return x < 18 || x > 36 || z < 64 || z > 84;
+  });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹{' + CHEST_AT + '}: 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ 申报足迹并集{T-FOR-06 顶角格 ∪ T-FOR-17 前庭矩形}: 足迹外漂移=' + outside.join(' '));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 51, '旧世界顶角=B_CHEST(基线违例在场)');
   assert.strictEqual(cellOf(newW, b, 116, 34, 68), 72, '新世界顶角=72(换型落地)');

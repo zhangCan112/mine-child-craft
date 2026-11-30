@@ -60,9 +60,9 @@ test('T-FOR-17 W2 红: 黑巢守卫池改 + 派生锚 ADV_DEN_GUARD_ANCHOR 回�
   const anchor = w160.run('typeof ADV_DEN_GUARD_ANCHOR === "undefined" ? null : ADV_DEN_GUARD_ANCHOR');
   assert.deepStrictEqual(anchor, {x: 29, z: 80},
       '派生锚 = ADV_NESTS[3] + (3,8) = 内容 (29,80); 480 世界系 (189,240)(W7 探针)');
-  assert.strictEqual(w160.run('ADV_DEN_GUARD_ANCHOR.x === ADV_NESTS[3].x + 3 && ' +
-      'ADV_DEN_GUARD_ANCHOR.z === ADV_NESTS[3].z + 8'), true,
-      '锚是派生量(单一权威不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)');
+  const anchorDerived = w160.run('ADV_DEN_GUARD_ANCHOR.x === ADV_NESTS[3].x + 3 && ' +
+      'ADV_DEN_GUARD_ANCHOR.z === ADV_NESTS[3].z + 8');
+  assert.strictEqual(anchorDerived, true, '锚是派生量(单一权威不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)');
   assert.strictEqual(w160.run('ADV_NESTS[3].ax'), anchor.x, '行 ax 回写守卫家锚(A.4-1 坐标族平移)');
   assert.strictEqual(w160.run('ADV_NESTS[3].az'), anchor.z, '行 az 回写守卫家锚(A.4-1 坐标族平移)');
   assert.strictEqual(w160.run('ADV_NESTS[3].near == null'), true,
@@ -128,7 +128,8 @@ const SEG_SOUTH = {x1: 172, x2: 197, z1: 254, z2: 255};
 test('T-FOR-17 W7 红: 守卫锚距西径 K 段 >=14(南段恰 14), 游荡边与涌出锚不到路不进栏, 丘西/北不布守卫', () => {
   const w4 = mkSizedWorld({size: 480}); /* 装载不建场: 常量派生面(480 世界系) */
   /* typeof 防御: 红期常量缺席读 null(红因=断言红, 非 vm 装具炸, conventions §7.4) */
-  const anchor = w4.run('typeof ADV_DEN_GUARD_ANCHOR === "undefined" ? null : {x: ADV_DEN_GUARD_ANCHOR.x, z: ADV_DEN_GUARD_ANCHOR.z}');
+  const anchor = w4.run('typeof ADV_DEN_GUARD_ANCHOR === "undefined" ? null : ' +
+      '{x: ADV_DEN_GUARD_ANCHOR.x, z: ADV_DEN_GUARD_ANCHOR.z}');
   assert.deepStrictEqual(anchor, {x: 189, z: 240},
       '480 世界系锚 (189,240) = 内容 (29,80) + o(160) (K 稿 B.4 涌出台阶东侧微调窗)');
   const dSouth = distRect(anchor.x, anchor.z, SEG_SOUTH);
@@ -141,8 +142,9 @@ test('T-FOR-17 W7 红: 守卫锚距西径 K 段 >=14(南段恰 14), 游荡边与
   const door = w4.run('ADV_DEN_NEST_DOOR');
   assert.deepStrictEqual(door, {x: 186.5, z: 239.5}, '480 涌出锚 (186.5,239.5)(K 稿 J.2 原值)');
   const wr = w4.run('ADV_ERUPT.WANDER_R');
-  assert.ok(distRect(door.x, door.z, SEG_SOUTH) >= wr &&
-      distRect(door.x, door.z, SEG_WEST) >= wr,
+  const dSouthW = distRect(door.x, door.z, SEG_SOUTH);
+  const dWestW = distRect(door.x, door.z, SEG_WEST);
+  assert.ok(dSouthW >= wr && dWestW >= wr,
       '游荡边不到路: 涌出锚距南段 14.5 / 西段 13.5 >= 游荡半径(K 稿 J.2 保证列)');
   const penX1 = w4.run('ADV_PEN.x1');
   assert.strictEqual(penX1, 200, '畜栏西栅线 x=200(480 世界系, K 稿 B.4)');

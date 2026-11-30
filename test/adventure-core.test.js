@@ -136,8 +136,9 @@ test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 
   assert.ok(Core.ADV_CAVE.zEnd > Core.ADV_CAVE.zStart, '方向反转: 原隧道向北(zStart72→zEnd52), 现向南');
   assert.deepStrictEqual(Core.ADV_NESTS.map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
       '四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'cave_spider'],
-      '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→洞穴蜘蛛, den-nest D7)');
+  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
+      '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
+      '(cave_spider 降 x1 保留, den-nest D7 血统; 授权同步同 test/adventure-den.test.js)');
   assert.ok(Core.ADV_NESTS[3].den === true, '黑巢行带 den 旗标(建场分派 advBuildDenNest)');
   /* 小屋与出生点红线: 圈层重排一律不碰(老档的出生点/床边/站立位零悬空风险) */
   assert.deepStrictEqual(Core.ADV_HUT, {x1: 58, x2: 64, z1: 78, z2: 84}, '小屋坐标不动');
@@ -231,8 +232,10 @@ test('T5 地形接入: 地层随高度场 — 表面=24+advHeightAt 处草皮, �
   const surf = (x, z) => Core.ADV_GROUND + Core.advHeightAt(x, z);
   /* 深险圈采样列: 表面贴高度场, 层序随之
      (〔边界原型·T2~T5〕原 (10,10)/(5,80)/(80,5) 已落进北/西带改写区,
-     采样列换到四带之外, 继续钉「层序贴高度场」的语义) */
-  for (const [x, z] of [[40, 110], [120, 120], [35, 80], [80, 30]]) {
+     采样列换到四带之外, 继续钉「层序贴高度场」的语义;
+     T-FOR-17 再挪: 原 (35,80) 落进黑巢前庭苔石斑申报带(内容 x[33,36]xz[73,83]
+     按列 top-n, test/adventure-forecourt-build.test.js F1), 换 (36,72) 同款平地) */
+  for (const [x, z] of [[40, 110], [120, 120], [36, 72], [80, 30]]) {
     const sy = surf(x, z);
     assert.strictEqual(cell(x, sy, z), 1, '(' + x + ',' + z + ') 表面草皮贴高度场 y' + sy);
     assert.strictEqual(cell(x, sy - 1, z), 2, '(' + x + ',' + z + ') 表面下泥层');
@@ -3733,12 +3736,13 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  /* T-FOR-06 重登记(2026-11-30): home 因望塔顶角箱 K-13-C1 换型漂移(B_CHEST 51
-     →B_LOOT_CHEST_SMALL 72, 恰一格); 差分比对见 test/adventure-loot-build.test.js
-     「建场① 差分」(git show 基线 88ada82 旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹
-     {(116,34,68)}); 其余六场景逐字不变。前值(基线 54e52dd 实跑):
-     6002770109443b63d214864093c61f9822231398cc6c091ea8062cd1648294a2 */
-  home: 'd7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a',
+  /* T-FOR-17 重登记(2026-12-01): home 因黑巢地上前庭建场漂移(K 稿 B.4 前庭件
+     落内容矩形 x[18,36]xz[64,84]: 翻倒灯柱/浅弹坑/苔石斑/羊毛茧; 同票 den 行
+     守卫池与家锚 ax/az 不写块); 差分比对见 test/adventure-forecourt-build.test.js
+     F4(基线 efcafb2 旧源码装第二 vm, 差异格 ⊆ 申报足迹)与 test/adventure-loot-build.test.js
+     建场①(足迹并集面); 其余六场景逐字不变。前值(T-FOR-06 重登记, 基线 efcafb2 实跑):
+     d7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a */
+  home: '79664dc8d3a0d1f7d093daa28553b0cf297ffd0a0b120b456a265a46e78e2eff',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3752,7 +3756,7 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-06 重登记 2026-11-30, 差分见 adventure-loot-build.test.js; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-17 重登记 2026-12-01, 差分见 adventure-forecourt-build.test.js; 红线: 差异格只许落在申报足迹内)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });
@@ -4093,7 +4097,7 @@ test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方�
   }
 });
 
-test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空集 = 恒等的真断言)', () => {
+test('T-FOR-09 恒等差分 160²: 接线差异 ⊆ T-FOR-17 申报足迹(骨架恒等承诺随 k-core 实体化展基为足迹上界)', () => {
   const files = t09SkeletonFiles();
   const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
   const oldW = mkSizedWorld({size: 160, files: oldFiles, sources: t09OldCoreSources()});
@@ -4104,15 +4108,21 @@ test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空�
   const b = newW.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = t09DiffCells(newW, a, b);
-  assert.deepStrictEqual(diff, [],
-      '新旧建场差异格必须空集(恒等接线; 基线 ' + T09_BASE.slice(0, 7) +
-      ' 旧源码第二 vm): 足迹外漂移=' + diff.slice(0, 8).join(' ') +
-      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
+  /* k-core 已由 T-FOR-17 实体化(黑巢前庭件, K 稿 B.4)——骨架票的「差异空集」
+     语义展基为「差异 ⊆ 实体化票申报足迹」(impl-plan §B.3 ① 随票口径): 此后
+     任何足迹外漂移仍红, 恒等语义的守护面不缩水 */
+  const T17_FOOT = {x1: 18, x2: 36, z1: 64, z2: 84};
+  const outside = diff.filter((c) =>
+    c.x < T17_FOOT.x1 || c.x > T17_FOOT.x2 || c.z < T17_FOOT.z1 || c.z > T17_FOOT.z2);
+  assert.deepStrictEqual(outside, [],
+      '新旧建场差异格 ⊆ T-FOR-17 申报足迹(当前差分 ' + diff.length + ' 格; 足迹外漂移=' +
+      outside.slice(0, 8).map((c) => c.x + ',' + c.y + ',' + c.z).join(' ') +
+      (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : '') + ')');
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });
 
-test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(恒等接线应近零增量, 读数留基线)', () => {
+test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(差异 ⊆ T-FOR-17 申报足迹世界像, 耗时读数留基线)', () => {
   const files = t09SkeletonFiles();
   const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
   const t0 = Date.now();
@@ -4123,8 +4133,14 @@ test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(恒等接线应
   const newW = mkSizedWorld({size: 480, files: files});
   newW.build('home');
   const tNew = Date.now() - t1;
-  assert.deepStrictEqual(t09DiffCells(newW, oldW.cells(), newW.cells()), [],
-      '480² 新旧建场差异格空集(恒等接线, 恒等入口在 480² 同样零写)');
+  const diff = t09DiffCells(newW, oldW.cells(), newW.cells());
+  /* 480² 差异上界 = T-FOR-17 前庭足迹内容矩形的世界像(+o, o=160) */
+  const T17_FOOT = {x1: 18 + 160, x2: 36 + 160, z1: 64 + 160, z2: 84 + 160};
+  const outside = diff.filter((c) =>
+    c.x < T17_FOOT.x1 || c.x > T17_FOOT.x2 || c.z < T17_FOOT.z1 || c.z > T17_FOOT.z2);
+  assert.deepStrictEqual(outside, [],
+      '480² 新旧建场差异格 ⊆ T-FOR-17 申报足迹世界像(当前差分 ' + diff.length +
+      ' 格; 足迹外漂移=' + outside.slice(0, 8).map((c) => c.x + ',' + c.y + ',' + c.z).join(' ') + ')');
   assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
   assert.ok(tNew <= tOld * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; 恒等接线应近零增量): ' +
