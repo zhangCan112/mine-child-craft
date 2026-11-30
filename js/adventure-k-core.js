@@ -15,8 +15,11 @@
    经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效); 确定性
    掷点走 advContentRand(世界坐标减 o 还原内容坐标再掷, 两档逐值同构)。
    interface: advBuildK()(K 分区新件建场总入口; 现 = K-04 前庭段 +
-     K-09 近巢地窖段, 两段几何互不依赖, 调用序=前庭地表段先、地窖段后)
-   依赖(均经全局名, 调用期解析): ADV_GROUND/ADV_O/advContentRand/
+     K-09 近巢地窖段 + T-FOR-13 家区新件段, 调用序=前庭地表段先、地窖段
+     后、家区段再后) · advBuildHomeMill()(T-FOR-13 K-03 家标风车段, 序位
+     特殊: 由 advBuildWorld 在 advBuildPaths 之后调用——塔基与风车支径床
+     共格须整板后写, 见其头注)
+   依赖(均经全局名, 调用期解析): ADV_GROUND/ADV_O/advHeightAt/advContentRand/
      advShiftAll(adventure-core 装载期常量与坐标表派生器, 装载序在其后;
      裸装载语境缺 adventure-core 时 K-04 表恒等回落 = 内容书写值,
      junction-registry 同款缝) · voxel.js 的 getBlock/setBlockRaw ·
@@ -234,9 +237,103 @@ function advBuildK09() {
 }
 
 
+/* ---------- T-FOR-13 家区新件段(K 稿 B.1 广场枢纽/B.2 复活保障/B.3 风车,
+   内容坐标书写, 写块经 ADV_O 平移; 160² o={0,0} 恒等) ----------
+   · 已点灯柱 ×18 = 纯消费 paths-core advLampPost(2 高圆石柱)后补顶格火把
+     48(N-K01 灯柱=柱体+顶火把; 消费不收编)——灯位表 K 稿 B.2: 外沿 11
+     (L1~L11, 离小屋中心 C(61,81) r≈25, 西北近巢侧留空档)+内部 5(A~E)
+     +广场枢纽 2(P1·P2, B.1 ⑥)。灯位是规格权威, 零挪位。
+   · 冷篝火/家向石/东路标石 = T15 G.2 I-5 节点同格件幂等复写(advBuildPaths
+     在本段之后按同表重写同值, 双写零差分——单源在 paths-core, 此处消费
+     是 K-01 广场枢纽行的落位义务表达)。
+   · 西南路标石(顶=灯块 19) = 本票新件(B.1 ⑤ 风车支径出口处, 点灯人设施)。
+   · 家门起飞坪(N-K05): 圈 8 格石砖 13 嵌平 y24、中心留圆石(放篝火格)——
+     paths-core advTakeoffPad 是圆石圈且写 advPathsTop+1 浮层, 与本坪
+     「石砖嵌平不动高度」不符, 故按稿直写不消费(K 稿 B.1 ⑥: 广场圆石
+     铺装不动的唯一例外)。
+   · 应急食盒 K-02-C1 (60,25,77)=72 檐下(B.1 ②/B.2 H3, T1 食物专表),
+     建场期登记(登记表 T-FOR-06 已在册, 勿加行)。
+   序位: advBuildK 在 advBuildPaths 之前(§A.5/U 稿 B.13), 本段全部格子
+   要么与路床/引导物不同格, 要么被 paths 同表幂等重写——唯风车塔基与
+   支径床共格, 塔基须后写, 独立成 advBuildHomeMill 段(见其头注)。 */
+const T13_LAMPS_RAW = [ /* 灯柱位(K 稿 B.2 家环灯位表, 内容 = 480 世界 − 160) */
+  {x: 83, z: 94}, /* L1 风车东南、起飞坪落区外 */
+  {x: 74, z: 103}, /* L2 风车正南、南径东 */
+  {x: 62, z: 106}, /* L3 南径东侧 */
+  {x: 48, z: 103}, /* L4 畜栏南偏西 */
+  {x: 40, z: 93}, /* L5 畜栏西南角外 J9 支径旁 */
+  {x: 39, z: 79}, /* L6 畜栏西栅外 1 格「最后一根亮着的灯」 */
+  {x: 39, z: 69}, /* L7 畜栏西北角外 */
+  /* L7~L8 之间西北留空(K 稿: 近巢地盘环压着灯环, 「巢那一边是黑的」) */
+  {x: 55, z: 57}, /* L8 畜栏北偏东 */
+  {x: 62, z: 56}, /* L9 北径东侧(=T15 G.2 第 9 根灭灯柱同格, 本票点亮) */
+  {x: 74, z: 59}, /* L10 小屋东北 */
+  {x: 83, z: 69}, /* L11 广场北 */
+  {x: 56, z: 77}, /* A 小屋西北角外, 屋西小径起点灯 */
+  {x: 67, z: 78}, /* B 小屋东北角外、门口段南侧 */
+  {x: 67, z: 85}, /* C 南下小径东侧、东畦旁 */
+  {x: 56, z: 84}, /* D 畜栏东门与踏石旁 */
+  {x: 63, z: 89}, /* E 农田东南角、南径起点 */
+  {x: 79, z: 76}, /* P1 广场枢纽灯(B.1 ⑥ = B.2 P1 行) */
+  {x: 91, z: 76}, /* P2 广场枢纽灯 */
+];
+const T13_SW_SIGN = {x: 76, z: 89, top: 19}; /* 西南路标石(顶=灯块, h=2) */
+const T13_TAKEOFF = {x: 84, z: 85}; /* 家门起飞坪心(放篝火格) */
+const T13_RATION = {x: 60, y: 25, z: 77}; /* 应急食盒 K-02-C1 */
+
+/* T-FOR-13 家区新件建场段(K-02 复活保障 + K-01 广场枢纽新句; K-03 风车
+   独立后写段见 advBuildHomeMill) */
+function advBuildHome() {
+  const ox = ADV_O.x;
+  const oz = ADV_O.z;
+  /* ① 已点灯柱 ×18: 柱体消费 advLampPost(随地表 y+1/+2; 其内部地表基准
+     = ADV_GROUND + advHeightAt, 此处顶格火把直写用同式求 y+3——
+     advPathsTop 不在 paths-core 导出面, require 域全局不在册, 同式直算) */
+  for (const l of T13_LAMPS_RAW) {
+    advLampPost(l.x + ox, l.z + oz);
+    setBlockRaw(l.x + ox, ADV_GROUND + advHeightAt(l.x + ox, l.z + oz) + 3,
+        l.z + oz, 48);
+  }
+  /* ② 广场枢纽(B.1 ⑥): 冷篝火/家向石(尖指西)/东路标石(陶橙瓦)与 I-5
+     同格幂等复写, 西南路标石为本票新件 */
+  advColdFire(87 + ox, 77 + oz);
+  advHomeWayStone(85 + ox, 77 + oz, 'W');
+  advSignStone(91 + ox, 77 + oz, 79, 2);
+  advSignStone(T13_SW_SIGN.x + ox, T13_SW_SIGN.z + oz, T13_SW_SIGN.top, 2);
+  /* ③ 家门起飞坪(N-K05): 圈 8 格石砖 13 嵌平 y24, 中心留圆石不写 */
+  for (const [dx, dz] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0],
+    [-1, 1], [0, 1], [1, 1]]) {
+    setBlockRaw(T13_TAKEOFF.x + dx + ox, ADV_GROUND, T13_TAKEOFF.z + dz + oz, 13);
+  }
+  /* ④ 应急食盒 K-02-C1(B.1 ②/B.2 H3): 檐下 (60,25,77)=72 + 建场期登记 */
+  setBlockRaw(T13_RATION.x + ox, T13_RATION.y, T13_RATION.z + oz, 72);
+  advLootRegister('K-02-C1');
+}
+
+/* ---------- K-03 家标风车段(K 稿 B.3, 内容坐标) ----------
+   锚 (72,24,95) = ADV_HUT_C + (11,14); PrefabKit 'windmill-tower' 缺省
+   face:south / sailStatic:true / bladeSpan:4(叶片静态, 旋转待 PO 追认);
+   顶灯 (72,35,95)=19 由建场在 place 之后直写(锥尖 dy10 上方 1 格, 夜态
+   家标; 蓝图行本身无光槽); 真宝箱 K-03-C1 (71,25,98)=72 门前东侧檐下。
+   序位红线: 本段挂在 advBuildPaths 之后、边缘带与植被之前——风车支径
+   diag 理想线床格 (74,94)(74,95)(73,96)(73,97) 与塔基 dy0 6×6 石砖板共格,
+   塔基须整板后写(K 稿 B.3 塔基 x[229,234]×z[252,257] 全 13 一层石砖板);
+   树避让不受益于写序——风车矩形在 advTreeBlocked 家区禁区在册(树最后写)。 */
+function advBuildHomeMill() {
+  if (typeof setBlockRaw !== 'function') return; /* 裸域退化缝(advBuildK 同款) */
+  const ox = ADV_O.x;
+  const oz = ADV_O.z;
+  PrefabKit.place('windmill-tower', 72 + ox, ADV_GROUND, 95 + oz);
+  setBlockRaw(72 + ox, ADV_GROUND + 11, 95 + oz, 19); /* 顶灯 */
+  setBlockRaw(71 + ox, ADV_GROUND + 1, 98 + oz, 72); /* K-03-C1 */
+  advLootRegister('K-03-C1');
+}
+
+
 function advBuildK() {/* K 分区新件建场总入口(§A.5/U 稿 B.13 序位: 石阵后
-   北/南分区前); K-04 前庭段(T-FOR-17)与 K-09 地窖段(T-FOR-18)共存,
-   后续 K 新件在此逐件入列; 存量件原地升级留在 adventure-core 原函数 */
+   北/南分区前); K-04 前庭段(T-FOR-17)、K-09 地窖段(T-FOR-18)与 T-FOR-13
+   家区新件段共存, 后续 K 新件在此逐件入列; 存量件原地升级留在
+   adventure-core 原函数 */
   if (typeof setBlockRaw !== 'function') return; /* 裸域退化缝(k-core 同名单测
       无引擎件直调: 零读写零副作用零返回; 现网装载链 voxel.js 必在场不触缝) */
   /* K-04 黑巢地上前庭段(T-FOR-17): ①翻倒灯柱 ②浅弹坑 ③白羊毛茧 ④苔石斑 */
@@ -254,8 +351,11 @@ function advBuildK() {/* K 分区新件建场总入口(§A.5/U 稿 B.13 序位: 
   advK4Moss(); /* 苔石斑(中环环带 13 + 家的边界带 7) */
   /* K-09 近巢地窖段(T-FOR-18): 掏腔+巢心/箱+地表读法+地盘标记环 */
   advBuildK09();
+  /* T-FOR-13 家区新件段: 灯柱圈/广场枢纽/起飞坪/应急食盒(风车后写段
+     advBuildHomeMill 由 advBuildWorld 在 advBuildPaths 之后调用) */
+  advBuildHome();
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {advBuildK};
+  module.exports = {advBuildK, advBuildHomeMill};
 }

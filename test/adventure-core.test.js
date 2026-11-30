@@ -259,17 +259,31 @@ test('T5 地形接入: 地层随高度场 — 表面=24+advHeightAt 处草皮, �
   }
 });
 
-test('T5 家园广场: 屋东 15×15 圆石满铺(〔世界边界·T9〕纯地标, 三门退役后广场保留)', () => {
+test('T5 家园广场: 屋东 15×15 圆石满铺(〔世界边界·T9〕纯地标; T-FOR-13 联改: 家门起飞坪 8 格石砖=铺装不动唯一例外, K 稿 B.1 ⑥/B.12 N-K05)', () => {
   const p = Core.ADV_GATE_PLAZA;
   assert.deepStrictEqual([p.x1, p.x2, p.z1, p.z2], [78, 92, 74, 88],
       '屋东 x78-92 z74-88(§2.4 核心圈; 2026-10-27 用户拍板东移离小屋远点)');
   assert.strictEqual(p.gates, undefined, '门位登记已随 T9 门阵退役(gates 字段整体摘除)');
   Core.advBuildWorld();
+  /* T-FOR-13 家门起飞坪(K 稿 B.1 ⑥): 坪心 (84,85) 圈 8 格圆石换石砖 13 嵌平
+     y24——K 稿明文「广场圆石铺装不动的唯一例外」; 中心留圆石=放篝火格 */
+  const PAD = {x: 84, z: 85};
+  const padRing = new Set([
+    [PAD.x - 1, PAD.z - 1].join(','), [PAD.x, PAD.z - 1].join(','), [PAD.x + 1, PAD.z - 1].join(','),
+    [PAD.x - 1, PAD.z].join(','), [PAD.x + 1, PAD.z].join(','),
+    [PAD.x - 1, PAD.z + 1].join(','), [PAD.x, PAD.z + 1].join(','), [PAD.x + 1, PAD.z + 1].join(','),
+  ]);
   for (let x = p.x1; x <= p.x2; x++) {
     for (let z = p.z1; z <= p.z2; z++) {
+      if (padRing.has(x + ',' + z)) {
+        assert.strictEqual(cell(x, 24, z), 13,
+            '起飞坪圈石砖 (' + x + ',24,' + z + ')=13(K-FOR-13 N-K05 唯一例外)');
+        continue;
+      }
       assert.strictEqual(cell(x, 24, z), 4, '广场圆石满铺 (' + x + ',' + z + ')');
     }
   }
+  assert.strictEqual(cell(PAD.x, 24, PAD.z), 4, '坪心留圆石 (84,24,85)=4(放篝火的格)');
 });
 
 test('〔世界边界·T9〕home 门阵拆除钉: 旧门区零残留 + 广场铺装保留 + 三锚回家落点安全', () => {
@@ -342,6 +356,15 @@ test('T5 畜牧围栏(C11 计划内改写): 原木角柱两层 + 栅栏一圈透
   }
   for (let z = pen.z1 + 1; z < pen.z2; z++) {
     for (const x of [pen.x1, pen.x2]) {
+      /* T-FOR-13 联改: (x1,z=82) 西门与 (x2,z=82) 东门换门 64+门上叶 65
+         (K 稿 B.1 畜栏①②「推门就进, 不必再翻栏」), 栏线其余格照旧栅栏 */
+      if (z === 82) {
+        assert.strictEqual(cell(x, 25, z), api.B_DOOR,
+            '畜栏' + (x === pen.x1 ? '西' : '东') + '门 (' + x + ',25,' + z + ')=64(K-FOR-13 门行)');
+        assert.strictEqual(cell(x, 26, z), api.B_DOOR_TOP,
+            '畜栏门上叶 (' + x + ',26,' + z + ')=65');
+        continue;
+      }
       assert.strictEqual(cell(x, 25, z), B_FENCE_PLANKS, '东西栏线栅栏 (' + x + ',' + z + ')');
       assert.strictEqual(cell(x, 26, z), 0, '栏线上层空 (' + x + ',' + z + ')');
     }
@@ -498,8 +521,8 @@ test('T5 压平扩容: 广场/农田/围栏足印归 0(ADV_FLATS 与建场件对
       }
     }
   }
-  assert.strictEqual(Core.ADV_FLATS.length, 14,
-      '压平清单与建场件一一对应(湖1+坑2+洞1+巢4+广场1+农田1+围栏1+望塔1+石阵1+南池1)');
+  assert.strictEqual(Core.ADV_FLATS.length, 15,
+      '压平清单与建场件一一对应(湖1+坑2+洞1+巢4+广场1+农田1+围栏1+望塔1+石阵1+南池1+风车1)');
 });
 
 test('扩容主题五件: 松林/望塔/石阵/花田/南池建场落位(确定性总装内的结构可读)', () => {
@@ -3757,8 +3780,16 @@ const SNAP_160 = {
      4/5/5/6 平接, 前值层位低 1 格评审 G1; 15 分叉基线 efcafb2 在此前);
      15 分支线: 65890302(路网实体化首版) → f703c739(斜段逐点落床) → 07a9c3fd
      (G9 南瓜搬迁 (64,90)→(66,90))。本值 = 合并态实跑(15 分支+集成三票全量
-     共存), 合并 commit 留证。 */
-  home: 'fe8696d8256a1065e83e8f22d29978d851ab77bbbccf1102530584a84f387825',
+     共存), 合并 commit 留证。
+     T-FOR-13 重登记(2026-12-01, 家区建场): K-01 存量升级(门灯/屋西小径/
+     东畦保底畦+空耕+畦东水路/西畦/畜栏两道门+饮水槽+鸡窝+料堆/稻草人)
+     + K-02 复活保障三件(灯柱圈 16+门灯+应急食盒; L8/L9/L10 柱体火把入
+     整地圈账) + K-03 家标风车(塔基 6×6 石砖+静态叶轮+顶灯) + 广场枢纽
+     (起飞坪/路标石/家向石/冷篝火幂等复写); 风车压平行 specOnly 在册(该
+     域自然平地, 高度场消费面滤除, 见 js/adventure-core.js ADV_FLATS 行
+     注)。差分专题 = home-build + loot/paths 前滚面(home-build 建场①),
+     其余六场景实跑复核逐字不变。 */
+  home: '2fc622b706973cf9828634393da03dc6480b4833f4cae316c9ae893d593b97f0',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -4131,22 +4162,32 @@ test('T-FOR-09 advOnOpenLand: 160² 等价 advInCore 补集(矩形族对偶) + 4
       '480² 越世界矩形为假(全在档内判据)');
 });
 
-test('T-FOR-09 advFlats: 四档逐项恒等 ADV_FLATS(现表零 only480 行) + 按档过滤逻辑有牙', () => {
+test('T-FOR-09 advFlats: 四档视图过滤逻辑有牙 + 规格行与镜像行视图口径(T-FOR-13 联改)', () => {
+  /* T-FOR-13 联改(B.7 惯例): 风车压平申报行带 specOnly(K 稿 B.3 字面申报,
+     该域自然平地 amp=0, r10 圆控制格影响半径 r+32 会泄申报足迹外 426 格
+     差分, 故不入高度场消费面——ADV_FLATS 行注), advFlats() 视图滤除;
+     160² 回归档视图另含 K 稿字面镜像行 {cx:232,cz:255}(世界系界外, 零
+     建场效应, K03-c 两档高度探针语义)。过滤逻辑钉法改「push 前后视图
+     长度差」, 牙不变 */
   const w16 = mkSizedWorld({size: 160});
-  assert.deepStrictEqual(w16.run('advFlats()'), w16.run('ADV_FLATS'),
-      '160² advFlats() 逐项恒等 ADV_FLATS(过滤前基线)');
+  const n16 = w16.run('advFlats().length'); /* 基线视图(滤规格行+含镜像行) */
+  assert.strictEqual(n16, w16.run('ADV_FLATS.length') - 1 + 1,
+      '160² 视图 = ADV_FLATS 滤 specOnly + 字面镜像行(T-FOR-13 口径)');
   w16.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
-  assert.strictEqual(w16.run('advFlats().length'), w16.run('ADV_FLATS.length') - 1,
+  assert.strictEqual(w16.run('advFlats().length'), n16,
       '160² only480 行被滤除(R-G4: 否则 320² 近圈被压出一串圆)');
   const w32 = mkSizedWorld({size: 320});
+  const n32 = w32.run('advFlats().length');
   w32.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
-  assert.strictEqual(w32.run('advFlats().length'), w32.run('ADV_FLATS.length') - 1,
+  assert.strictEqual(w32.run('advFlats().length'), n32,
       '320² only480 行被滤除');
   const w48 = mkSizedWorld({size: 480});
-  assert.deepStrictEqual(w48.run('advFlats()'), w48.run('ADV_FLATS'),
-      '480² advFlats() 逐项恒等 ADV_FLATS(生产默认档全保留)');
+  assert.deepStrictEqual(w48.run('advFlats()'),
+      w48.run('ADV_FLATS').filter((f) => !f.specOnly),
+      '480² advFlats() = ADV_FLATS 滤规格行视图(生产档非规格行全保留)');
+  const n48 = w48.run('advFlats().length');
   w48.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
-  assert.strictEqual(w48.run('advFlats().length'), w48.run('ADV_FLATS.length'),
+  assert.strictEqual(w48.run('advFlats().length'), n48 + 1,
       '480² only480 行保留(仅生产默认档生成)');
 });
 
