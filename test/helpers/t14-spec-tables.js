@@ -61,15 +61,33 @@ const COAL_CHEST = {x: 109, y: 25, z: 56, id: 72, reg: 'K-06-C1'};
 /* 南沿灭灯柱+家向石(支径终点旁; 支径床 y24 在册, 柱石立其上) */
 const COAL_LAMP = {x: 102, y1: 25, y2: 26, z: 62, id: 4};
 const COAL_WAY = {x: 103, y: 25, z: 62};
+/* 家向石四臂(消费 advHomeWayStone 全件 V 五块, T15 I-1/I-3/I-6 同款落地形态;
+   红方裁决修测 2026-12-01: 首版申报只列尖格属申报缺漏, 全件消费被逼成
+   尖格直写缩水——打回恢复全件, 臂格补申报)。臂向=advWayDirAt 家锚
+   ADV_HUT 心 (61,81) 占优轴派生(480² vm 实派): 煤 (103,62) 尖指 W→臂向
+   东开 [104,61][105,60][104,63][105,64]; 铁 (26,56) 尖指 E→臂向西开
+   [25,55][24,54][25,57][24,58]; 各臂随各格自身地表(列顶 y24 草→臂 y25)。 */
+const WAY_ARMS = {
+  coal: [[104, 61], [105, 60], [104, 63], [105, 64]],
+  iron: [[25, 55], [24, 54], [25, 57], [24, 58]],
+};
 /* 硐口正前方 3 格禁建(U 稿 I.1: 480 x∈[262,264] x z∈[211,214] 不放
    高于踩面的件)——本组零行落此矩形(负向断言) */
 const COAL_KEEPOUT = {x1: 102, x2: 104, z1: 51, z2: 54};
 
-/* ---------- K-07 铁坑(K 稿 B.7, 内容坐标; 带档整组不生成) ---------- */
+/* ---------- K-07 铁坑(K 稿 B.7, 内容坐标; 带档整组不生成) ----------
+   西柱让位(红方裁决修测 2026-12-01, 规格×T11 掏面硬冲突): 稿行西柱
+   (183,22~24,209)=(23,22..24,49) 落在 T11 铁硐下坡段掏面列(x9..23 空气
+   y20..22)——柱基 y22 悬于硐顶, BLOCKS[5] 原木 fell=true, 建场清扫器按
+   「组件无接地」实移(480² 实测移 3, paths-build 建场④ 现场取证)。两规
+   格字面互斥(照写=建场即被引擎删除), 按源码为准原则 U 掏面(已并集成
+   reality)占优, 西柱 3 格让位不写; 梁西端 (24,23,49) 悬空但木板 6 无
+   fell/fall 物理稳定。规格终态(删除/改锚/归 T-FOR-12 支架收编)归收口
+   批裁定, 红测改让位钉(该列保持掏面态)。 */
 const IRON_FRAME = {
-  posts: [[23, 22, 49], [23, 23, 49], [23, 24, 49],
-    [26, 22, 49], [26, 23, 49], [26, 24, 49]],
+  posts: [[26, 22, 49], [26, 23, 49], [26, 24, 49]],
   beams: [[24, 23, 49], [25, 23, 49]],
+  westPostYielded: [[23, 22, 49], [23, 23, 49], [23, 24, 49]],
 };
 const IRON_HEADFRAME = {
   posts: [[23, 25, 52], [23, 26, 52], [23, 27, 52],
@@ -83,11 +101,11 @@ const IRON_FENCES = [[24, 23, 51], [25, 24, 51], [23, 23, 50], [26, 23, 50]];
 const IRON_LAMP = {x: 23, y1: 25, y2: 26, z: 55, id: 4};
 const IRON_WAY = {x: 26, y: 25, z: 56};
 const IRON_KEEPOUT = {x1: 21, x2: 28, z1: 47, z2: 48};
-/* 带档共格注记(规格绝对格保留, 红方登记): 西柱列 (23,49) 与西栅 (23,50)
-   同列同 z 行是 T11 铁硐下坡段掏面(z49..50, x9..23)——非带档下柱基 y22
-   = 硐顶格(柱立硐口肩上, 硐道该列净空收 2 高可走)、栅栏 (23,23,50) 浮置
-   硐顶上方 1 格。规格括注「踩面 y21」是 T11 掏面前自然地形, 掏面后该列
-   踩面降至 y19; 坐标以稿为准, 现象归规格订正收口批(主稿 §11 同族)。 */
+/* 带档共格注记(规格绝对格保留, 红方登记): 西栅 (23,23,50) 同列 z=50 是
+   T11 铁硐下坡段掏面行(z49..50, x9..23)——非带档下栅栏浮置硐顶上方 1 格
+   (木栅栏 97 无 fell/fall 物理稳定, 清扫器不动)。规格括注「踩面 y21」是
+   T11 掏面前自然地形, 掏面后该列踩面降至 y19; 坐标以稿为准, 现象归规格
+   订正收口批(主稿 §11 同族)。 */
 /* 下坑点路标石 (175,25~27,208) = T15 已落(ADV_SIGNS [15,48,37,3]; 480 钉) */
 const IRON_T15_SIGN = {x: 15, z: 48, stack: [[25, 4], [26, 4], [27, 37]]};
 
@@ -135,8 +153,8 @@ function footprintRects(o) {
   return [
     [35 + o.x, 37 + o.x, 60 + o.z, 64 + o.z], /* 湖组: 桥/柳/桥头柱 */
     [101 + o.x, 109 + o.x, 51 + o.z, 56 + o.z], /* 煤坑组 A: 框/头架/篝火/石/栅/箱 */
-    [102 + o.x, 103 + o.x, 62 + o.z, 62 + o.z], /* 煤坑组 B: 南沿柱石 */
-    [22 + o.x, 26 + o.x, 46 + o.z, 56 + o.z], /* 铁坑组(带档门) */
+    [102 + o.x, 105 + o.x, 60 + o.z, 64 + o.z], /* 煤坑组 B: 南沿柱石+家向石臂(向东开) */
+    [22 + o.x, 26 + o.x, 46 + o.z, 58 + o.z], /* 铁坑组(带档门): 含家向石臂(向西开 z 至 58) */
     [59 + o.x, 64 + o.x, 8 + o.z, 12 + o.z], /* 山洞口组(带档门) */
     [111 + o.x, 117 + o.x, 63 + o.z, 69 + o.z], /* 望塔组: 起飞坪+护沿 */
   ];
@@ -161,6 +179,7 @@ function declaredCells() {
   out.push([COAL_CHEST.x, COAL_CHEST.y, COAL_CHEST.z]);
   out.push([COAL_LAMP.x, COAL_LAMP.y1, COAL_LAMP.z], [COAL_LAMP.x, COAL_LAMP.y2, COAL_LAMP.z]);
   out.push([COAL_WAY.x, COAL_WAY.y, COAL_WAY.z]);
+  for (const a of WAY_ARMS.coal) out.push([a[0], 25, a[1]]);
   for (const c of IRON_FRAME.posts) out.push([c[0], c[1], c[2]]);
   for (const c of IRON_FRAME.beams) out.push([c[0], c[1], c[2]]);
   for (const c of IRON_HEADFRAME.posts) out.push([c[0], c[1], c[2]]);
@@ -170,6 +189,7 @@ function declaredCells() {
   for (const c of IRON_FENCES) out.push(c);
   out.push([IRON_LAMP.x, IRON_LAMP.y1, IRON_LAMP.z], [IRON_LAMP.x, IRON_LAMP.y2, IRON_LAMP.z]);
   out.push([IRON_WAY.x, IRON_WAY.y, IRON_WAY.z]);
+  for (const a of WAY_ARMS.iron) out.push([a[0], 25, a[1]]);
   for (const c of CAVE_STEPS.carve) out.push(c);
   for (const c of CAVE_STEPS.cobble) out.push(c);
   out.push(CAVE_MOUND_CUT, [CAVE_CHEST.x, CAVE_CHEST.y, CAVE_CHEST.z]);
@@ -198,7 +218,7 @@ function declaredCells() {
 module.exports = {
   BRIDGE, BRIDGE_LAMP, WILLOWS, LOG_ID, LEAF_ID, I1_T15,
   COAL_FRAME, COAL_HEADFRAME, COAL_FIRE, COAL_SIGN, COAL_FENCES,
-  COAL_CHEST, COAL_LAMP, COAL_WAY, COAL_KEEPOUT,
+  COAL_CHEST, COAL_LAMP, COAL_WAY, COAL_KEEPOUT, WAY_ARMS,
   IRON_FRAME, IRON_HEADFRAME, IRON_FIRE, IRON_SIGN, IRON_FENCES,
   IRON_LAMP, IRON_WAY, IRON_KEEPOUT, IRON_T15_SIGN,
   CAVE_STEPS, CAVE_MOUND_CUT, CAVE_CHEST, I3_T15,

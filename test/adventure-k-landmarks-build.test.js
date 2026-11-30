@@ -254,7 +254,7 @@ test('T-FOR-14 红 K06-e: T1 箱 K-06-C1 头架南柱脚下=72+登记命中', ()
   assert.strictEqual(hit, true, 'K-06-C1 登记命中(建场期 advLootRegister)');
 });
 
-test('T-FOR-14 红 K06-f: 南沿灭灯柱+家向石(支径终点旁, 柱立支径床上)', () => {
+test('T-FOR-14 红 K06-f: 南沿灭灯柱+家向石全件 V(尖格+四臂, 支径终点旁)', () => {
   const w = worldFor(160, false);
   const l = t14.COAL_LAMP;
   assert.strictEqual(w.cell(l.x, l.y1, l.z), l.id, '煤南沿灭灯柱柱基 (' + l.x + ',' + l.y1 + ',' + l.z + ')=4');
@@ -262,6 +262,10 @@ test('T-FOR-14 红 K06-f: 南沿灭灯柱+家向石(支径终点旁, 柱立支�
   assert.strictEqual(w.cell(l.x, 24, l.z), ID.cobble, '柱基脚下=煤坑支径床圆石(T15 已铺)');
   const way = t14.COAL_WAY;
   assert.strictEqual(w.cell(way.x, way.y, way.z), ID.cobble, '煤家向石尖格 (' + way.x + ',' + way.y + ',' + way.z + ')=4');
+  for (const a of t14.WAY_ARMS.coal) {
+    assert.strictEqual(w.cell(a[0], 25, a[1]), ID.cobble,
+        '煤家向石臂 (' + a.join(',') + ',25)=4(随地表, 列顶 y24 草)');
+  }
 });
 
 test('T-FOR-14 红 K06-g: 硐口正前方 3 格禁建(U 稿 I.1)——申报写格与禁建矩形零交+世界零高件', () => {
@@ -286,11 +290,17 @@ test('T-FOR-14 红 K06-g: 硐口正前方 3 格禁建(U 稿 I.1)——申报写�
 
 /* ============ 段 3 K-07 铁坑(K 稿 B.7, 480² 主证 + 带档门, 红) ============ */
 
-test('T-FOR-14 红 K07-a: 硐口木框+头架+吊桶(480² 全组生成)', () => {
+test('T-FOR-14 红 K07-a: 硐口木框+头架+吊桶(480² 全组生成; 西柱让位钉)', () => {
   const w = worldFor(480, false);
   const cell = (x, y, z) => w.cell(x + 160, y, z + 160);
   for (const p of t14.IRON_FRAME.posts) {
     assert.strictEqual(cell(p[0], p[1], p[2]), ID.log, '铁硐口木框柱 (' + p.join(',') + ')=5');
+  }
+  /* 西柱让位钉(红方裁决修测): 稿行西柱 (23,22..24,49) 落 T11 下坡段掏面列,
+     原木 fell 建场即被清扫器实移——按源码为准让位, 该列保持掏面态 */
+  for (const c of t14.IRON_FRAME.westPostYielded) {
+    assert.strictEqual(cell(c[0], c[1], c[2]), ID.air,
+        '西柱让位: (' + c.join(',') + ') 保持掏面态(规格×T11 掏面冲突归收口批)');
   }
   for (const b of t14.IRON_FRAME.beams) {
     assert.strictEqual(cell(b[0], b[1], b[2]), ID.planks, '铁横梁 (' + b.join(',') + ')=6');
@@ -322,6 +332,9 @@ test('T-FOR-14 红 K07-b: 坑底冷篝火+路标石(顶=铁)+安全栅栏 x4+南
   assert.strictEqual(cell(l.x, l.y2, l.z), l.id, '铁南沿灭灯柱柱身=4');
   const way = t14.IRON_WAY;
   assert.strictEqual(cell(way.x, way.y, way.z), ID.cobble, '铁家向石尖格=4');
+  for (const a of t14.WAY_ARMS.iron) {
+    assert.strictEqual(cell(a[0], 25, a[1]), ID.cobble, '铁家向石臂 (' + a.join(',') + ',25)=4');
+  }
 });
 
 test('T-FOR-14 红 K07-c: 铁坑组带档门(160² 整组不生成, 哨兵格保持基线)', () => {
@@ -334,10 +347,11 @@ test('T-FOR-14 红 K07-c: 铁坑组带档门(160² 整组不生成, 哨兵格保
   }
 });
 
-test('T-FOR-14 红 K07-d: 非带档(240²)铁坑组照建(抽核柱/石/栅栏)', () => {
+test('T-FOR-14 红 K07-d: 非带档(240²)铁坑组照建(抽核柱/石/栅栏; 西柱让位同钉)', () => {
   const w = worldFor(240, false);
   const cell = (x, y, z) => w.cell(x + 40, y, z + 40);
-  assert.strictEqual(cell(23, 22, 49), ID.log, '240² 铁木框柱基=5(带外照建)');
+  assert.strictEqual(cell(26, 22, 49), ID.log, '240² 铁木框东柱基=5(带外照建)');
+  assert.strictEqual(cell(23, 22, 49), ID.air, '240² 西柱让位同钉(掏面态保持)');
   assert.strictEqual(cell(26, 19, 46), ID.cobble, '240² 铁路标石基=4');
   assert.strictEqual(cell(24, 23, 51), ID.fence, '240² 铁安全栅栏=97');
 });
@@ -431,7 +445,9 @@ test('T-FOR-14 红 K13-b: 顶台护沿 x20——垛口上 y35 木栅栏, 四角�
   const w = worldFor(160, false);
   const r = t14.TOWER_RAIL;
   let n = 0;
-  for (let x = r.x1; x <= r.x2; x++) {
+  /* 修测批改界(红方裁决 2026-12-01): 首版循环 x∈[x1,x2] 含四角格, 与角柱
+     原木断言互斥(绿方打回实证)——南北两行取 x∈(x1,x2) 开区间去角 */
+  for (let x = r.x1 + 1; x <= r.x2 - 1; x++) {
     for (const z of [r.z1, r.z2]) {
       assert.strictEqual(w.cell(x, r.y, z), r.id, '护沿 (' + x + ',' + r.y + ',' + z + ')=97');
       assert.strictEqual(w.cell(x, r.y - 1, z), ID.cobble, '垛口基座 (' + x + ',' + (r.y - 1) + ',' + z + ')=4 圆石');
@@ -468,7 +484,7 @@ test('T-FOR-14 红 R-G12: 望塔顶台失足防护(高台顶 2.75 组合沿)与 
   const r = t14.TOWER_RAIL;
   /* #31: 顶台离地 9 格(站位 y34), 垛口 1 高 + 木栅栏 = 组合沿 2.75, 自动跳跳不过 */
   assert.strictEqual(w.cell(114, 33, 66), ID.glowstone, '顶台步行可达(内旋楼梯), 站位 y34');
-  for (let x = r.x1; x <= r.x2; x++) {
+  for (let x = r.x1 + 1; x <= r.x2 - 1; x++) {
     assert.strictEqual(w.cell(x, r.y - 1, r.z1), ID.cobble, '垛口 y34(1 高)');
     assert.strictEqual(w.cell(x, r.y, r.z1), ID.fence, '护沿 y35(碰撞 1.75)');
   }
