@@ -191,6 +191,33 @@ function advInCore(x, z) {/* 是否内容核格(纯几何, W1c-02b 蓝本 §4.5(
   return cx >= 32 && cx < 128 && cz >= 24 && cz < 128;
 }
 
+function advOnlyProdTier() {/* 生产默认档判据(纯几何, T-FOR-09): 仅生产默认
+   档(480², o=(S−160)/2 ≥ 160)为真——only480 行为的消费判据(advFlats 过滤;
+   R-G4: 非 480 档若生成 only480 压平圈, 320² 近圈被压出一串圆) */
+  return ADV_O.x >= 160;
+}
+function advInKRect(x, z) {/* K 矩形判据(纯几何, T-FOR-09): 世界坐标入参判
+   内容坐标 (x−ADV_O.x, z−ADV_O.z) ∈ [0,160)²(闭开区间 >=0 && <160)——
+   K 分区新件落位域(K 矩形 = 160² 内容窗整体的世界像 [o, o+160)²) */
+  const cx = x - ADV_O.x;
+  const cz = z - ADV_O.z;
+  return cx >= 0 && cx < 160 && cz >= 0 && cz < 160;
+}
+function advOnOpenLand(x0, z0, x1, z1) {/* 开阔地判据(纯几何, T-FOR-09): 闭
+   区间矩形 [x0,x1]×[z0,z1] 全在世界内且不压 ADV_EDGE_GEOM 任何带足迹矩形
+   (与四向 rect 无交格)——160² 带足迹恰包住核域外一切, 本判据与 advInCore
+   补集等价(矩形族对偶断言); 480² 下 K 矩形 [160,320)² 全开(带足迹在外缘
+   深处, 不压带) */
+  if (!(x0 >= 0 && x1 < WORLD_W && z0 >= 0 && z1 < WORLD_D &&
+      x1 >= x0 && z1 >= z0)) {
+    return false;
+  }
+  const g = ADV_EDGE_GEOM;
+  const hits = (r) => x0 <= r.x2 && x1 >= r.x1 && z0 <= r.z2 && z1 >= r.z1;
+  return !hits(g.north.rect) && !hits(g.south.rect) &&
+      !hits(g.west.rect) && !hits(g.east.rect);
+}
+
 /* ---------- 〔world-tuning·W1c-03〕分带参数槽(挨着 o 权威与 advInCore,
    蓝本 §4.6): 新区(内容核与新边缘带之间的一切 = 旧带足印平移像 ∪ 外环)
    最小生成的全部参数, 集中一处带默认值。**W1-3 定稿回填(定稿 §WA-2,
@@ -351,6 +378,11 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
   {cx: ADV_STONES.cx, cz: ADV_STONES.cz, r: ADV_STONES.r + 14}, /* 石阵环场(同上口径) */
   {cx: ADV_POND.cx, cz: ADV_POND.cz, r: ADV_POND.r + 12}, /* 南池盆(同上口径, 保水面齐整) */
 ];
+function advFlats() {/* 压平清单按档视图(纯函数, T-FOR-09): only480 行仅生产
+   默认档(advOnlyProdTier)保留——现状表零 only480 行, 行为恒等(SNAP_160 七
+   场景锁兜底); R-G4: 非 480 档滤除 only480 行, 防 320² 近圈被压出一串圆 */
+  return ADV_FLATS.filter((f) => !f.only480 || advOnlyProdTier());
+}
 function advNewlandRampAt(x, z, g) {/* 升坡形态屏障纯剖面(私有单源, W4-03):
    advNewlandRim 与补平建表基路径(advFootBuildTable)共吃同一公式——建表
    走本私有名不经 advNewlandRim/advHeightAt 按名调用面(vm 改写坑, 拆解
@@ -442,7 +474,7 @@ let advFootTab = null; /* 补平表(惰性建): {h, has, delta, stats} — 全�
 function advNoiseAt(x, z) {/* 圈层丘体噪声项(私有, 单源): advHeightAt 与补平
    建表共用的同一表达式(抽函数防两处漂移); ‖0 把 Math.round 负零归一 +0
    (strictEqual 语义/档一致性), 与 advHeightAt 原式逐字节同值 */
-  return SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: ADV_FLATS, org: ADV_O,
+  return SceneKit.heightAt(x, z, {salt: 3305, base: 0, flats: advFlats(), org: ADV_O,
     amp: (i, j) => advRingAmp(Math.hypot(
         i * 16 + ADV_O.x - ADV_HUT_C.x, j * 16 + ADV_O.z - ADV_HUT_C.z))}) || 0;
 }
@@ -2616,11 +2648,21 @@ function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模
   〔边界转正·T7〕四方向过渡带挂结构段末(带是 home 图专属, 远征图不挂) */
   advBaseTerrain();
   advBuildLake();
+  advBuildUndergroundCarve(); /* U 批 A: 只掏不加件(湖后散矿前, U 稿 B.13/§A.5) */
   advScatterOres();
   for (const p of ADV_PITS) advBuildPit(p);
   advBuildCave();
+  advBuildUndergroundDress(); /* U 批 B: 两坑与山洞后巢穴建场前(U 稿 B.13/§A.5) */
   advBuildHut();
-  for (const n of ADV_NESTS) (n.den ? advBuildDenNest : advBuildNest)(n); /* 黑巢分派(den-nest §2) */
+  /* 巢位行分派: den 行走黑巢分派(den-nest §2); custom 行腔体由分区建场函数
+     负责(§A.7-3), 跳过通用丘; 其余走通用巢丘 */
+  for (const n of ADV_NESTS) {
+    if (n.den) {
+      advBuildDenNest(n);
+    } else if (!n.custom) {
+      advBuildNest(n);
+    }
+  }
   advBuildPlaza();
   advBuildFarm();
   advBuildPen();
@@ -2628,6 +2670,10 @@ function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模
   advBuildPond();
   advBuildTower();
   advBuildStones();
+  advBuildK(); /* K 分区新件入口(存量件原地升级留原函数, §A.5/U 稿 B.13) */
+  advBuildNorth(); /* N 分区建场(§A.5/U 稿 B.13) */
+  advBuildSouth(); /* S 分区建场(§A.5/U 稿 B.13) */
+  advBuildPaths(); /* 路网与引导物: 结构件后边缘带与植被前(§A.5/U 稿 B.13) */
   advBuildEdgeBands(); /* 〔边界转正·T7〕四方向过渡带(正式建场件, T7 转正收编) */
   advPlantTrees();
   advPlantNewlandTrees(); /* 新区橡树(W1c-03): 核区树后松林/南瓜/草丛前——草丛「顶上无物」天然让位新区树干 */
@@ -4712,6 +4758,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advContentOffset, ADV_O, ADV_EDGE_BASE, advEdgeGeom, ADV_EDGE_GEOM, /* W1-01 边缘几何权威(o+160 基准表+纯几何派生+装载期常量) */
     advShift, advShiftAll, advContentRand, /* W1c-02a 坐标表装载期派生与核区内容坐标散列 */
     advInCore, /* W1c-02b 内容核格纯几何判据(树分治消费; W1c-03 分带同域) */
+    advOnlyProdTier, advInKRect, advOnOpenLand, advFlats, /* T-FOR-09 档位判据三件与压平按档视图 */
     ADV_NEWLAND, advNewlandBand, advNewlandRim, advPlantNewlandTrees, /* W1c-03 分带参数槽 + 新区判据 + 地形屏障 + 新区橡树 */
     advNewlandFoot, advNewlandFootStats, /* W4-03 坡脚补平项(表 RIM-F R4) + 只读迭代计数面 */
     advEdgeFrame, /* W1-03 带帧(南 W1-03/东 W1-04 已接线; 北/西映射同体, W1-05/06 消费) */

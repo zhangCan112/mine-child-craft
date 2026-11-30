@@ -303,9 +303,19 @@ const AdventureCore = require('../js/adventure-core.js');
 Object.assign(globalThis, AdventureCore); /* advChestPut/advSwingDmg/ADV_GROUND/advBuildWorld 等 */
 const LootReg = require('../js/adventure-loot-registry.js');
 Object.assign(globalThis, LootReg); Object.assign(eng, LootReg);
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后, 分区四件在 dims-core 之后(重放同构测试直调 advBuildWorld,
+   新序调用期解析六新入口须在全局; eng 侧无消费方不双灌, LootReg 先例只灌
+   eng 有消费者的件) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 Object.assign(globalThis, require('../js/adventure-maps-core.js')); /* ADV_MAPS/ADV_UNLOCK_KEYS 等 */
 Object.assign(globalThis, require('../js/adventure-dims-core.js')); /* ADV_DIMS/advLootChestPlan 等——
     place-kit 宝箱配对计划经全局名消费(index.html 全量加载同构, TNT 链要它) */
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 Object.assign(globalThis, require('../js/paired-block-core.js')); /* advPairedBlockRows(配对方块行
     注册表, 2026-11-04 候选①, dims-core 之后同 index.html; TNT 链要它) */
 const CraftCore = require('../js/craft-core.js');

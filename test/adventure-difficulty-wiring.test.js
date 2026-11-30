@@ -369,8 +369,17 @@ function loadWiringFixture() {/* 幂等装载: 首个 B 段用例进入时执行
   } catch {
     /* 06 未并入本分支: 缺位容错跳过 */
   }
+  /* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+     loot-registry 之后, 分区四件在 dims-core 之后——advBuildWorld 新序调用期
+     解析六新入口(loadScene 走真建场), 缺装即 ReferenceError 连坐 */
+  Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+  Object.assign(globalThis, require('../js/adventure-paths-core.js'));
   Object.assign(globalThis, require('../js/adventure-maps-core.js'));
   Object.assign(globalThis, require('../js/adventure-dims-core.js'));
+  Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+  Object.assign(globalThis, require('../js/adventure-north-core.js'));
+  Object.assign(globalThis, require('../js/adventure-south-core.js'));
+  Object.assign(globalThis, require('../js/adventure-k-core.js'));
   Object.assign(globalThis, require('../js/paired-block-core.js'));
   const CraftW = require('../js/craft-core.js');
   Object.assign(globalThis, {SMELT_T: CraftW.SMELT_T, smeltStep: CraftW.smeltStep,

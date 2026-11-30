@@ -363,9 +363,18 @@ Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-spawn-core.js'))
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-loot-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-loot-registry.js')));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后, 分区四件在 dims-core 之后——advBuildWorld 新序调用期
+   解析六新入口(veil-harness 的 loadScene 走真建场), 缺装即 ReferenceError */
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-junction-registry.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-paths-core.js')));
 globalThis.SaveMigration = require(path.join(ROOT, 'js/save-migration-core.js'));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-maps-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-dims-core.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-underground-core.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-north-core.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-south-core.js')));
+Object.assign(globalThis, require(path.join(ROOT, 'js/adventure-k-core.js')));
 Object.assign(globalThis, require(path.join(ROOT, 'js/paired-block-core.js')));
 const CraftCore = require(path.join(ROOT, 'js/craft-core.js'));
 Object.assign(globalThis, {SMELT_T: CraftCore.SMELT_T, smeltStep: CraftCore.smeltStep,

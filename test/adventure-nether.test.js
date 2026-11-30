@@ -51,7 +51,16 @@ Object.assign(globalThis, require('../js/adventure-loot-core.js'));
 const Core = require('../js/adventure-core.js');
 Object.assign(globalThis, Core); /* 上一层共享词法(adventure-maps-core.test 同款惯例): dims-core 加载/建场经全局名读 ADV_PORTAL 等 */
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry/paths-core 在
+   loot-registry 之后, 分区四件在 dims-core 之后(advBuildWorld 新序调用期
+   解析须在全局; loadScene seam 走真建场) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 const Dims = require('../js/adventure-dims-core.js'); /* 维度规格核心(dimension-registry): 下界段随迁至此 */
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 
 /* ---------- 世界快照助手(对真 worldCells 断言, 与 adventure-core.test.js 同款) ---------- */
 const W = api.WORLD_W;

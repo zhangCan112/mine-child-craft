@@ -64,8 +64,20 @@ const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/day
      adventure-core 之前(建场期 advLootRegister 调用期解析前须在册),
      loot-registry 在 adventure-core 之后(顶层 advShiftAll 平移) */
   'js/adventure-spawn-core.js', 'js/adventure-loot-core.js', 'js/adventure-core.js',
-  'js/adventure-loot-registry.js', 'js/adventure-maps-core.js',
-  'js/town-map-core.js', 'js/adventure-dims-core.js', 'js/town-npc-anchor-core.js',
+  'js/adventure-loot-registry.js', 'js/adventure-junction-registry.js',
+  'js/adventure-paths-core.js',
+  'js/adventure-maps-core.js',
+  'js/town-map-core.js', 'js/adventure-dims-core.js',
+  /* T-FOR-09 建场骨架六新件全纳管, 与 index.html 六行完全同序镜像
+     (T-FOR-06 b741b1b「镜像 index.html 相对序」口径): junction-registry
+     紧随 loot-registry, paths-core 再随其后; 分区四件紧随 dims-core
+     (advBuildWorld 新序调用期解析, 缺装即 ReferenceError)。红测试差分
+     硬清单(test/adventure-core.test.js t09SkeletonFiles)strip-then-insert
+     先滤除六新件再按票定序直插, 缺省清单已含亦不重装载(滤除在前, 无
+     顶层 const 重复声明面)。 */
+  'js/adventure-underground-core.js', 'js/adventure-north-core.js',
+  'js/adventure-south-core.js', 'js/adventure-k-core.js',
+  'js/town-npc-anchor-core.js',
   'js/showroom-core.js', 'js/town-assembly-core.js'];
 
 /* 七场景建场入口（建场调用与产线 loadScene(buildFn) 同形：ADV_MAPS 行

@@ -58,8 +58,17 @@ const Core = require('../js/adventure-core.js');
    期读 advBuildWorld, maps-core.test.js 同款先例) */
 Object.assign(globalThis, Core);
 Object.assign(globalThis, require('../js/adventure-loot-registry.js'));
+/* T-FOR-09 建场骨架(镜像 index.html 装载行): junction-registry 在 loot-registry
+   之后(顶层 advShiftAll 平移), paths-core 紧随; 分区四件紧随 maps-core 之后
+   (advBuildWorld 新序调用期解析, 全局名须在册) */
+Object.assign(globalThis, require('../js/adventure-junction-registry.js'));
+Object.assign(globalThis, require('../js/adventure-paths-core.js'));
 const Maps8 = require('../js/adventure-maps-core.js'); /* 〔世界边界·T8〕组 8/9 建场与图常量消费 */
 Object.assign(globalThis, Maps8);
+Object.assign(globalThis, require('../js/adventure-underground-core.js'));
+Object.assign(globalThis, require('../js/adventure-north-core.js'));
+Object.assign(globalThis, require('../js/adventure-south-core.js'));
+Object.assign(globalThis, require('../js/adventure-k-core.js'));
 
 /* ---------- 世界快照与统计助手(对真 worldCells 断言) ---------- */
 const W = api.WORLD_W;
@@ -3998,3 +4007,207 @@ test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同
     assert.strictEqual(at(hx2 + 1, 25, hz1 + 3), B_SLAB_PLANKS_TOP, size + '² 窗台上半砖');
   }
 });
+
+/* ============ T-FOR-09 建场骨架: 六新模块恒等接线 + 判据薄函数 + 总装新序 ============
+   票面验收(impl-plan §B.3): 五个新入口是恒等函数——建场结果与接线前逐字节一致
+   (160² 快照不变是真断言; 差分比对 = git show 基线 44aba2b 旧源码装第二个 vm,
+   断言新旧差异格空集——比快照哈希更强的证据); 交界表对着消费端断言(见
+   adventure-junction-registry.test.js); 档位判据在 160/240/320/480 四档各取点;
+   boot 冒烟绿(六新行进 index.html 后由既有 boot.test.js 全链兜底)。
+   装载清单补齐(§A.7-7 七处)与 6 新模块文件、index.html 六行随绿方 commit 落地;
+   本段红面 = 对缺席的硬红(硬清单 ENOENT / ReferenceError), 不做在册退化
+   (T-FOR-08 门 armed 盲区教训: 恒等绿不许变成装具缺席的影子绿)。 */
+
+const T09_BASE = '44aba2bfffad4991c4c59e6f5804fd595e9e38a7'; /* 集成 tip(本票施工基线) */
+const {FILES: T09_FILES} = require('./helpers/sized-world.js');
+const {execSync: t09ExecSync} = require('node:child_process');
+
+/* 六新模块(本票新建; 装载序 = index.html 定序: junction-registry 在
+   loot-registry 之后 paths-core 之前, 分区四件紧随 dims-core 之后) */
+const T09_NEW = ['js/adventure-junction-registry.js', 'js/adventure-paths-core.js',
+  'js/adventure-underground-core.js', 'js/adventure-north-core.js',
+  'js/adventure-south-core.js', 'js/adventure-k-core.js'];
+
+/* 差分硬清单: 缺省 FILES 先滤除六新件再按票定序直插(strip-then-insert,
+   loot-build.test.js 先例口径)——缺省 FILES 纳管六新件后, 不滤除会与硬清单
+   叠加重装载(顶层 const 重复声明 SyntaxError); 红期新件文件缺席 ENOENT 即红,
+   红因指向缺席文件, 不做在册退化(T-FOR-08 盲区教训) */
+function t09SkeletonFiles() {
+  const bare = T09_FILES.filter((f) => T09_NEW.indexOf(f) < 0);
+  const out = [];
+  for (const f of bare) {
+    if (f === 'js/adventure-loot-registry.js') {
+      out.push(f, 'js/adventure-junction-registry.js', 'js/adventure-paths-core.js');
+    } else if (f === 'js/town-npc-anchor-core.js') {
+      out.push('js/adventure-underground-core.js', 'js/adventure-north-core.js',
+          'js/adventure-south-core.js', 'js/adventure-k-core.js', f);
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
+/* 差异格坐标清单(两 Buffer 逐字节; 同 test/adventure-loot-build.test.js 口径) */
+function t09DiffCells(w, a, b) {
+  const out = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      const x = i % w.W;
+      const t = (i - x) / w.W;
+      const z = t % w.D;
+      const y = (t - z) / w.D;
+      out.push(x + ',' + y + ',' + z);
+    }
+  }
+  return out;
+}
+
+function t09OldCoreSources() {
+  return {'js/adventure-core.js': t09ExecSync(
+      'git show ' + T09_BASE + ':js/adventure-core.js',
+      {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8')};
+}
+
+test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方向 §A.2, 经典脚本顺序即依赖)', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const at = (f) => html.indexOf('<script src="js/' + f + '"');
+  /* T09_NEW 带 js/ 路径前缀(差分清单用), 此处探针吃裸名——去前缀后同序断言 */
+  for (const f of T09_NEW.map((p) => p.replace(/^js\//, '')).concat(['adventure-core.js',
+    'adventure-loot-registry.js', 'adventure-dims-core.js'])) {
+    assert.ok(at(f) >= 0, 'index.html 须有 ' + f + ' 装载行');
+  }
+  assert.ok(at('adventure-difficulty-core.js') > 0 && at('adventure-nest-core.js') > 0 &&
+      at('adventure-loot-core.js') > 0, '机制三件行在册(02/04/06 已接线, 勿动)');
+  /* 链序: core → loot-registry(06) → junction-registry → paths-core → maps-core
+     → town-map-core → dims-core → underground → north → south → k */
+  const seq = ['adventure-spawn-core.js', 'adventure-loot-core.js', 'adventure-core.js',
+    'adventure-loot-registry.js', 'adventure-junction-registry.js', 'adventure-paths-core.js',
+    'adventure-maps-core.js', 'town-map-core.js', 'adventure-dims-core.js',
+    'adventure-underground-core.js', 'adventure-north-core.js', 'adventure-south-core.js',
+    'adventure-k-core.js'];
+  for (let i = 1; i < seq.length; i++) {
+    assert.ok(at(seq[i - 1]) >= 0 && at(seq[i - 1]) < at(seq[i]),
+        '装载序: ' + seq[i] + ' 必须晚于 ' + seq[i - 1] +
+        '(§A.2 依赖方向: 分区核心消费 junction-registry/paths-core, 装载期以序兑现)');
+  }
+});
+
+test('T-FOR-09 恒等差分 160²: 接线前后建场逐字节一致(差异空集 = 恒等的真断言)', () => {
+  const files = t09SkeletonFiles();
+  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
+  const oldW = mkSizedWorld({size: 160, files: oldFiles, sources: t09OldCoreSources()});
+  oldW.build('home');
+  const newW = mkSizedWorld({size: 160, files: files});
+  newW.build('home');
+  const a = oldW.cells();
+  const b = newW.cells();
+  assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
+  const diff = t09DiffCells(newW, a, b);
+  assert.deepStrictEqual(diff, [],
+      '新旧建场差异格必须空集(恒等接线; 基线 ' + T09_BASE.slice(0, 7) +
+      ' 旧源码第二 vm): 足迹外漂移=' + diff.slice(0, 8).join(' ') +
+      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
+  assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
+  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
+});
+
+test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(恒等接线应近零增量, 读数留基线)', () => {
+  const files = t09SkeletonFiles();
+  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
+  const t0 = Date.now();
+  const oldW = mkSizedWorld({size: 480, files: oldFiles, sources: t09OldCoreSources()});
+  oldW.build('home');
+  const tOld = Date.now() - t0;
+  const t1 = Date.now();
+  const newW = mkSizedWorld({size: 480, files: files});
+  newW.build('home');
+  const tNew = Date.now() - t1;
+  assert.deepStrictEqual(t09DiffCells(newW, oldW.cells(), newW.cells()), [],
+      '480² 新旧建场差异格空集(恒等接线, 恒等入口在 480² 同样零写)');
+  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
+  assert.ok(tNew <= tOld * 1.5 + 100,
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; 恒等接线应近零增量): ' +
+      'old=' + tOld + 'ms new=' + tNew + 'ms');
+});
+
+test('T-FOR-09 档位判据四档取点: advOnlyProdTier / advInKRect 在 160/240/320/480 各取点', () => {
+  /* 取点表: o=(S−160)/2; K 矩形 = 内容坐标 [0,160)² 的世界像 [o, o+160)²;
+     advOnlyProdTier = ADV_O.x >= 160 仅生产默认档(480)为真。
+     320² 的 kOut 含主稿 §3.10 原例: K-19 近圈新巢 (311,284) 在 320² 的 K 矩形外。 */
+  const POINTS = [
+    {size: 160, onlyProd: false, kIn: [[0, 0], [159, 159]], kOut: [[160, 0], [-1, 0]]},
+    {size: 240, onlyProd: false, kIn: [[40, 40], [199, 199]], kOut: [[200, 40], [39, 40], [0, 0]]},
+    {size: 320, onlyProd: false, kIn: [[80, 80], [239, 239]], kOut: [[240, 80], [311, 284]]},
+    {size: 480, onlyProd: true, kIn: [[160, 160], [319, 319], [236, 272], [311, 284]],
+      kOut: [[320, 160], [159, 160]]},
+  ];
+  for (const p of POINTS) {
+    const w = mkSizedWorld({size: p.size});
+    assert.strictEqual(w.run('advOnlyProdTier()'), p.onlyProd,
+        p.size + '² advOnlyProdTier() = ' + p.onlyProd + '(仅生产默认档判据)');
+    for (const [x, z] of p.kIn) {
+      assert.strictEqual(w.run('advInKRect(' + x + ', ' + z + ')'), true,
+          p.size + '² advInKRect(' + x + ',' + z + ') = true(K 矩形内点)');
+    }
+    for (const [x, z] of p.kOut) {
+      assert.strictEqual(w.run('advInKRect(' + x + ', ' + z + ')'), false,
+          p.size + '² advInKRect(' + x + ',' + z + ') = false(K 矩形外点)');
+    }
+  }
+});
+
+test('T-FOR-09 advOnOpenLand: 160² 等价 advInCore 补集(矩形族对偶) + 480² 不压带足迹取点', () => {
+  const w16 = mkSizedWorld({size: 160});
+  /* 160² 对偶族: advOnOpenLand(闭区间矩形) ≡ 矩形全格 advInCore(票面等价判据) */
+  const eqOk = w16.run(
+      '[[40,30,50,40],[32,24,127,127],[10,10,20,20],[90,60,100,70],[0,0,159,20]].every(' +
+      '(r) => advOnOpenLand(r[0], r[1], r[2], r[3]) === (() => { let all = true;' +
+      ' for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++)' +
+      ' if (!advInCore(x, z)) all = false; return all; })())');
+  assert.strictEqual(eqOk, true, '160² advOnOpenLand ≡ advInCore 补集(矩形族五点对偶)');
+  const w48 = mkSizedWorld({size: 480});
+  assert.strictEqual(w48.run('advOnOpenLand(200, 200, 220, 220)'), true,
+      '480² K 矩形内部(带外)为真');
+  assert.strictEqual(w48.run('advOnOpenLand(160, 160, 319, 319)'), true,
+      '480² 恰 K 矩形为真(带足迹在外缘, K 矩形不压带)');
+  assert.strictEqual(w48.run('advOnOpenLand(0, 0, 100, 10)'), false,
+      '480² 压北带足迹为假');
+  assert.strictEqual(w48.run('advOnOpenLand(300, 300, 500, 500)'), false,
+      '480² 越世界矩形为假(全在档内判据)');
+});
+
+test('T-FOR-09 advFlats: 四档逐项恒等 ADV_FLATS(现表零 only480 行) + 按档过滤逻辑有牙', () => {
+  const w16 = mkSizedWorld({size: 160});
+  assert.deepStrictEqual(w16.run('advFlats()'), w16.run('ADV_FLATS'),
+      '160² advFlats() 逐项恒等 ADV_FLATS(过滤前基线)');
+  w16.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
+  assert.strictEqual(w16.run('advFlats().length'), w16.run('ADV_FLATS.length') - 1,
+      '160² only480 行被滤除(R-G4: 否则 320² 近圈被压出一串圆)');
+  const w32 = mkSizedWorld({size: 320});
+  w32.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
+  assert.strictEqual(w32.run('advFlats().length'), w32.run('ADV_FLATS.length') - 1,
+      '320² only480 行被滤除');
+  const w48 = mkSizedWorld({size: 480});
+  assert.deepStrictEqual(w48.run('advFlats()'), w48.run('ADV_FLATS'),
+      '480² advFlats() 逐项恒等 ADV_FLATS(生产默认档全保留)');
+  w48.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
+  assert.strictEqual(w48.run('advFlats().length'), w48.run('ADV_FLATS.length'),
+      '480² only480 行保留(仅生产默认档生成)');
+});
+
+test('T-FOR-09 巢位行分派: custom 行跳过通用丘(总装分派改), den 行仍走 advBuildDenNest', () => {
+  const w = mkSizedWorld({size: 160});
+  /* 追加一行 custom 巢位(§A.4-1 schema 字段)并桩掉两个丘建场函数计数——
+     总装循环对 custom 行必须跳过通用丘(§A.7-3: 否则新行多建一座通用丘) */
+  w.run('ADV_NESTS.push({x: 90, z: 90, kinds: ["zombie"], custom: true});' +
+    ' globalThis.__t09NestCalls = 0; globalThis.__t09DenCalls = 0;' +
+    ' advBuildNest = function() { __t09NestCalls++; };' +
+    ' advBuildDenNest = function() { __t09DenCalls++; };');
+  w.build('home');
+  assert.strictEqual(w.run('__t09DenCalls'), 1, 'den 行(ADV_NESTS[3])仍走 advBuildDenNest');
+  assert.strictEqual(w.run('__t09NestCalls'), 3,
+      'custom 行跳过通用丘: 4 行里 3 普通 + 1 den, 追加 custom 行后普通丘恒 3 座' +
+      '(现状分派会把 custom 行也建丘 = 4, 红基线)');
+});
+
