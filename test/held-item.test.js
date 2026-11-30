@@ -321,6 +321,88 @@ test('defFor 灯笼: 专形小装配(≥4 件、含 0xffd24a 暖芯、总高>0.4
   assert.strictEqual(HeldItems.mkLanternDef('nope'), null, '越界 id 返回 null 不抛');
 });
 
+/* ============ IMT-05 TextureAtlas 同境装载器 + remapBoxUV 直测 ============
+   管线三件: heldAtlasTex 惰性共享纹理(浏览器态, Node 守卫回落)、part.atlas
+   字段(折算归 IMT-06 mkBlockDef)、remapBoxUV 纯函数。装载器镜像浏览器
+   index.html 加载序(config → texture-atlas → items-core → held-item)——
+   TextureAtlas 零 DOM 零 THREE 可同境直载(design-lead 已实锤, 本装载器固化)。 */
+
+function loadHeldWithAtlas() {
+  const ctx = vm.createContext({console});
+  for (const f of ['config.js', 'texture-atlas.js', 'items-core.js', 'held-item.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  vm.runInContext('globalThis.__h = {HeldItems, TextureAtlas, BLOCKS, ITEMS};', ctx);
+  return ctx.__h;
+}
+
+test('TextureAtlas 同境装载: 四件模块 vm 共境零冲突, TextureAtlas.layout/tileUV 可直读', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  assert.ok(TextureAtlas && typeof TextureAtlas.tileUV === 'function', 'TextureAtlas 可直读');
+  assert.strictEqual(typeof HeldItems.remapBoxUV, 'function', 'remapBoxUV 出口可直调');
+  assert.ok(Array.isArray(TextureAtlas.tileUV(6)) && TextureAtlas.tileUV(6).length === 4,
+      'tileUV(6) 返回 [u0,v0,u1,v1]');
+});
+
+/* uv attribute 记账桩: 数组真存值 + setXY 记账, 镜像 r128 BufferAttribute 接口 */
+function mkUVAttr(count) {
+  const arr = new Float32Array(count * 2);
+  for (let f = 0; (f + 1) * 4 <= count; f++) {
+    /* r128 BoxGeometry 每面四角 (0,1)(1,1)(0,0)(1,0) */
+    arr.set([0, 1, 1, 1, 0, 0, 1, 0], f * 8);
+  }
+  return {
+    count,
+    _arr: arr,
+    _calls: [],
+    getX(i) { return this._arr[i * 2]; },
+    getY(i) { return this._arr[i * 2 + 1]; },
+    setXY(i, x, y) { this._calls.push(i); this._arr[i * 2] = x; this._arr[i * 2 + 1] = y; },
+  };
+}
+
+test('remapBoxUV 直测: 24 顶点逐面映射进 tileUV 矩形(+y=top/-y=bottom/余=side), 四角相对位置保持', () => {
+  const {HeldItems} = loadHeld();
+  /* 手挑互异矩形便于验证: top/side/bottom 各占一角 */
+  const rects = {top: [0.5, 0.5, 1, 1], side: [0, 0.5, 0.5, 1], bottom: [0, 0, 0.5, 0.5]};
+  const uv = mkUVAttr(24);
+  HeldItems.remapBoxUV(uv, rects);
+  assert.strictEqual(uv._calls.length, 24, '全部 24 顶点被映射');
+  /* 面向折算: 面 2(+y)=top、面 3(−y)=bottom、其余=side——逐面首顶点精确锚 */
+  const faceOf = (f) => f === 2 ? rects.top : (f === 3 ? rects.bottom : rects.side);
+  const map = (p, r) => [r[0] + p[0] * (r[2] - r[0]), r[1] + p[1] * (r[3] - r[1])];
+  for (let f = 0; f < 6; f++) {
+    const r = faceOf(f);
+    const want0 = map([0, 1], r); /* 面内首顶点 (0,1) → (u0, v1) */
+    const got0 = [uv._arr[f * 8], uv._arr[f * 8 + 1]];
+    assert.ok(Math.abs(got0[0] - want0[0]) < 1e-9 && Math.abs(got0[1] - want0[1]) < 1e-9,
+        '面 ' + f + ' 首顶点映射 (u0,v1) 实测 ' + got0);
+    for (let v = 0; v < 4; v++) {
+      const i = f * 4 + v;
+      const src = [[0, 1], [1, 1], [0, 0], [1, 0]][v];
+      const want = map(src, r);
+      const got = [uv._arr[i * 2], uv._arr[i * 2 + 1]];
+      assert.ok(got[0] >= r[0] - 1e-9 && got[0] <= r[2] + 1e-9 &&
+                got[1] >= r[1] - 1e-9 && got[1] <= r[3] + 1e-9,
+          '面 ' + f + ' 顶点 ' + v + ' 落在矩形内: ' + got);
+      assert.ok(Math.abs(got[0] - want[0]) < 1e-9 && Math.abs(got[1] - want[1]) < 1e-9,
+          '面 ' + f + ' 顶点 ' + v + ' 线性映射保持');
+    }
+  }
+});
+
+test('remapBoxUV 守卫: count!==24 原样不动(桩环境天然跳过)、rects 缺键整批不动(防半映射)', () => {
+  const {HeldItems} = loadHeld();
+  const short = mkUVAttr(20);
+  const before = [...short._arr];
+  HeldItems.remapBoxUV(short, {top: [0, 0, 1, 1], side: [0, 0, 1, 1], bottom: [0, 0, 1, 1]});
+  assert.strictEqual(short._calls.length, 0, 'count=20 不映射');
+  assert.deepStrictEqual([...short._arr], before, 'count=20 数组原样');
+  const missing = mkUVAttr(24);
+  HeldItems.remapBoxUV(missing, {top: [0, 0, 1, 1], side: [0, 0, 1, 1]}); /* 缺 bottom */
+  assert.strictEqual(missing._calls.length, 0, 'rects 缺键整批不动');
+});
+
 /* ============ 火把: 贴墙薄块(wall 全表唯一) → 细棒+炭头, 不落方块本体 ============
    MC 口径: 手持火把与世界内 pushTorch 共用同一 2×10×2px 专用小盒模型
    (mc-torch-model-research §1.2), 既不是方块本体小立方也不是十字片 */

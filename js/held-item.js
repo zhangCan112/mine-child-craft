@@ -16,8 +16,9 @@
    物品 → mkPlateDef 薄片, 空槽/未注册 → null=空手; MC 口径见
    docs/mc-held-item-render-research.md)。
    外加四个无状态入口: swingPose 第三人称挥击关节角 · swingView 第一
-   人称挥击偏移(两支纯函数) · mount 按 def 装配网格 · swap 释放旧
-   网格+mount 新 def(第三/第一人称渲染器共用换装生命周期)。fp 姿态
+   人称挥击偏移(两支纯函数) · mount 按 def 装配网格(atlas 部件走共享图集
+   纹理+remapBoxUV 逐面重映射, IMT-05) · swap 释放旧网格+mount 新 def
+   (第三/第一人称渲染器共用换装生命周期)。fp 姿态
    数值口径见 docs/first-person-hand-design.md D3/D6。
    肢体动画与握持施加收在 Avatar。顶层零 THREE → Node vm
    可直接加载单测; mount()/defFor()/swap() 调用期才触碰 THREE/表依赖。
@@ -516,6 +517,60 @@ function mkLanternDef(id) {
   };
 }
 
+/* ---------- 手持图集贴图管线 (IMT-05, mount 调用期消费) ----------
+   方块手持贴图化三件套的管线侧: 惰性共享纹理 + UV 重映射纯函数。
+   (part.atlas 字段的折算在 mkBlockDef, 见 IMT-06; 顶层零表依赖纪律
+   不变——TextureAtlas 只准调用期触碰。) */
+
+/* 惰性共享图集纹理: world.js makeAtlasTexture 同口径——CanvasTexture 吃
+   TextureAtlas.makeCanvas 画布, NearestFilter 关平滑 + generateMipmaps=false
+   (禁 mip 防透明边串色)。模块级缓存含 **null 回落缓存**(armor-overlay
+   ARMOR_TEX_CACHE 同纪律): TextureAtlas/document/THREE 任一不可用(Node
+   单测/桩环境)→ null, 且 try/catch 兜 boot Proxy 桩 makeCanvas 半途假成功。
+   **共享贴图不随 swap 释放**: swap 的收口只 dispose 材质(r128 材质 dispose
+   不触贴图), 本纹理模块级缓存全局复用, 永不释放。 */
+let heldAtlasTexCache; /* undefined=未初始化 · null=回落缓存 · CanvasTexture=共享纹理 */
+function heldAtlasTex() {
+  if (heldAtlasTexCache !== undefined) return heldAtlasTexCache;
+  let tex = null;
+  try {
+    if (typeof TextureAtlas !== 'undefined' && typeof document !== 'undefined' &&
+        typeof THREE !== 'undefined') {
+      tex = new THREE.CanvasTexture(TextureAtlas.makeCanvas(document));
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+    }
+  } catch (e) {
+    tex = null; /* 桩环境半途假成功兜底: 缓存 null 走纯色回落, 不反复重试 */
+  }
+  heldAtlasTexCache = tex;
+  return tex;
+}
+
+/* BoxGeometry UV 重映射纯函数(供单测直调——mkToolDef 出口同款纪律):
+   uvAttr 为 count===24 的 uv attribute(r128 BoxGeometry 默认段数, 面序
+   [+x,-x,+y,-y,+z,-z] 每面 4 顶点, 四角 (0,1)(1,1)(0,0)(1,0)), rects =
+   {top, side, bottom} 各 [u0,v0,u1,v1](取自 TextureAtlas.tileUV)。面向
+   折算镜像 mesh-core atlasTileOf 分面语义: 面 2(+y)=top、面 3(−y)=bottom、
+   其余四面=side; 映射 u' = u0 + u*(u1-u0)(v 同理), 保持面内四角相对位置。
+   守卫 count!==24 直接原样返回(桩环境天然跳过, 不炸不半映射); rects 缺键
+   整批不动(防半映射出花面)。 */
+function remapBoxUV(uvAttr, rects) {
+  if (!uvAttr || uvAttr.count !== 24) return;
+  if (!rects || !rects.top || !rects.side || !rects.bottom) return; /* 缺键整批不动(防半映射) */
+  /* BoxGeometry 面序 [+x,-x,+y,-y,+z,-z]: 索引 2=+y 顶、3=−y 底 */
+  for (let f = 0; f < 6; f++) {
+    const r = f === 2 ? rects.top : (f === 3 ? rects.bottom : rects.side);
+    for (let v = 0; v < 4; v++) {
+      const i = f * 4 + v;
+      uvAttr.setXY(i,
+          r[0] + uvAttr.getX(i) * (r[2] - r[0]),
+          r[1] + uvAttr.getY(i) * (r[3] - r[1]));
+    }
+  }
+}
+
 const HeldItems = {
   defs: HELD_DEFS,
   bare: HELD_BARE,
@@ -533,6 +588,10 @@ const HeldItems = {
       方块 id, mkTorchDef 收数字方块 id(wall 薄块, 火把), mkRodDef/mkPlateDef
       收物品 id; 越界返回 null 不抛 */
   mkBlockDef, mkTorchDef, mkRodDef, mkPlateDef, mkLanternDef,
+
+  /* UV 重映射纯函数(IMT-05 出口, 单测直调面): BoxGeometry uv attribute ×
+      {top,side,bottom} tileUV 矩形 → 逐面重映射; count!==24 原样返回 */
+  remapBoxUV,
 
   /* def 惰性出口(Avatar.setItem 的唯一取 def 通道): 工具/武器 → defs ·
       数字方块 id(建造/竞技场调色板直传)或放置型物品 → wall 薄块走
@@ -600,7 +659,7 @@ const HeldItems = {
     };
   },
 
-  /* 像素贴图薄板材质(art 部件): 图标工坊字符画 → CanvasTexture 关平滑(像素
+  /* 惰性共享图集纹理(IMT-05): world.js makeAtlasTexture 同口径——
      风), 只贴 ±Z 两大面(薄板正/背面同图, 背面镜像=MC 挤出薄片同款观感),
      alphaTest 裁透明角(弓弧中空处透出背景); 挤出侧面**不可见**(2026-11-06
      用户报告「拿着相框」: 单色侧壁围着整张矩形走, sprite 透明区没有几何,
@@ -633,16 +692,44 @@ const HeldItems = {
   /* 按 def 装配手持物网格(仅浏览器: 调用期才触碰 THREE)。
      返回以握点为原点的 Group; 握持姿态(grip)由 Avatar 施加,
      因为那是手臂坐标系的知识。def 为空 → null(空手)。
-     part 带 art 字段走 mkArtMats 像素薄片(MC item/generated 正典)。 */
+     part 带 art 字段走 mkArtMats 像素薄片(MC item/generated 正典);
+     part 带 atlas 字段走共享图集纹理+逐面 UV 重映射(IMT-05 贴图立方,
+     判定先于 art/纯色——AtlasTexture 不可用时回落下方存量纯色路径,
+     mkArtMats 分支与纯色回落表达式零改动)。 */
   mount(def) {
     if (!def) return null;
     const g = new THREE.Group();
     for (const p of def.parts) {
-      const m = new THREE.Mesh(
-          new THREE.BoxGeometry(p.w, p.h, p.d),
-          HeldItems.mkArtMats(p) || new THREE.MeshLambertMaterial({color: p.color}));
-      m.position.set(p.pos[0], p.pos[1], p.pos[2]);
-      g.add(m);
+      let mesh = null;
+      if (p.atlas) {
+        /* IMT-05 atlas 贴图立方: 六面吃共享图集(CanvasTexture 全 def 共享
+           一张, 见 heldAtlasTex 注——共享贴图不随 swap 释放), alphaTest 0.5
+           承接树叶孔洞/镂空格; side 恒 FrontSide——手持方块永不包围相机,
+           无 DoubleSide 需求(与 mkArtMats 的相框锁是两回事, 同样写死)。 */
+        const tex = heldAtlasTex();
+        if (tex) {
+          mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(p.w, p.h, p.d),
+              new THREE.MeshLambertMaterial({map: tex, alphaTest: 0.5, side: THREE.FrontSide}));
+          const uvA = mesh.geometry.attributes.uv;
+          /* count 守卫可判假: boot Proxy 桩下 uvA.count 非 number, 天然跳过 */
+          if (uvA && uvA.count === 24) {
+            remapBoxUV(uvA, {
+              top: TextureAtlas.tileUV(p.atlas.top),
+              side: TextureAtlas.tileUV(p.atlas.side),
+              bottom: TextureAtlas.tileUV(p.atlas.bottom),
+            });
+          }
+        } /* tex null → 落下方 p.color 纯色材质(存量路径, Node 单测口径) */
+      }
+      if (!mesh) {
+        /* 存量路径零改动: art 薄片(mkArtMats, 浏览器)或纯色回落 */
+        mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(p.w, p.h, p.d),
+            HeldItems.mkArtMats(p) || new THREE.MeshLambertMaterial({color: p.color}));
+      }
+      mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      g.add(mesh);
     }
     return g;
   },
