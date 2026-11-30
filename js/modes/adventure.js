@@ -1429,14 +1429,20 @@ function advSlimeWaterOk(x, z) {/* 史莱姆夜刷水边门(审查修复 P4, 设
   return false;
 }
 
-/* 当前环带档(壳内取档 helper, 森林重规划 T-FOR-03): 行旗标 tiers(森林图专属,
-    impl-plan §A.4-2)+难度核心在場(typeof 守卫, 未铺核心的既有装具恒 null)+
-    玩家位置在場才取档, 档随玩家位置走(主稿 §3.4.2 环带读数随人走)。
+/* 当前环带档(壳内取档 helper, 森林重规划 T-FOR-03): 维度门(评审 F1)+行旗标
+    tiers(森林图专属, impl-plan §A.4-2)+难度核心在場(typeof 守卫, 未铺核心的
+    既有装具恒 null)+玩家位置在場才取档, 档随玩家位置走(主稿 §3.4.2 环带读数
+    随人走)。〔维度门〕环带读数只在主世界维度生效(advDim==='overworld' 精确:
+    home+三张远征图共用主世界面, advSetMap 对副本维度有硬门不换行), den/nether/
+    town 等副本面恒 null=退化档=现网常量(impl-plan §0 副本退化档红线 + 主稿
+    §3.1.3「不动: 副本维度内部」——修前进 den 后 advMapRow 仍 home 行, 玩家位置
+    撞 home 环带几何定出伪 HOME/D0/D1 档, 副本怪伤害封顶与索敌随站位漂移)。
     null=退化档, 消费方各回落现网常量——远征图行无 tiers 字段恒 null, 行为
     逐字节不变(退化档红线)。tier 非空即难度核心在場, 其安全区/落点判据
     (advSafeZoneAt/advHomeSafeAt/advLandingSafeAt)随之可用, 不逐个 typeof */
 function advTierNow() {
-  return (advMapRow && advMapRow.tiers && typeof advTierOf === 'function' && pos) ?
+  return (advDim === 'overworld' && advMapRow && advMapRow.tiers &&
+      typeof advTierOf === 'function' && pos) ?
     advTierOf(advMapRow, pos.x, pos.z) : null;
 }
 
@@ -6222,7 +6228,8 @@ const AdventureMode = mkMode({
     if (advDim === 'den') advDenTick(dt); /* 副本刷怪补员(den-nest §3.2: 祭坛环带+光照门+配额) */
     if (advDim !== 'nether') {
       advMobAI(dt); /* 战斗 AI: 主世界巢穴怪+副本怪共用一套(下界无怪不跑;
-          副本怪家锚 __nightHome=祭坛, leash/收队/索敌零改动) */
+          副本怪家锚 __nightHome=祭坛; 副本维度走退化档(advTierNow 维度门),
+          索敌/收队半径恒现网常量, 环带读数只在 overworld 生效, T-FOR-03 F1) */
       advGolemTick(dt); /* 友方傀儡三态机(mob-crafting D5): 巡逻/索敌/归位——
           与战斗 AI 互斥的两条驱动(advHerdTick 同款拆轨), 无傀儡零开销 */
     }

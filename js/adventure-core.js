@@ -2867,9 +2867,14 @@ function advSwingDmg(heldId) {
    经难度核心(玩家所在档 dmgCap: D0=4/D1=10/D2=11/D3=12, 主稿 §3.4.2/#18 只减不增);
    守卫链全链短路求值——壳层行绑定 advMapRow 与玩家位置 pos 只在浏览器经典 script
    同一全局词法环境可见(Node require 语境装具不可见), 行旗标/难度核心/位置任一
-   缺席 → 退化旧常量 ADV_DMG_CAP(裸核心装具与远征图语境逐字节等价旧断言) */
+   缺席 → 退化旧常量 ADV_DMG_CAP(裸核心装具与远征图语境逐字节等价旧断言)。
+   〔维度门·评审 F1〕副本/下界维度(advDim 非 overworld)恒退化 ADV_DMG_CAP:
+   副本面环带读数只在主世界生效, 玩家在 den 内撞 home 环带几何不得定伪档;
+   advDim 是壳顶层 let 全局绑定(浏览器经典 script 装载期经全局名可见), 本模块
+   Node 装具无 advDim 全局 → typeof undefined 短路放行 → 既有装具零漂移 */
 function advMobDmg(m) {
   const cap = (typeof advMapRow !== 'undefined' && advMapRow && advMapRow.tiers &&
+      (typeof advDim === 'undefined' || advDim === 'overworld') &&
       typeof advTierOf === 'function' && typeof pos !== 'undefined' && pos) ?
     advTierOf(advMapRow, pos.x, pos.z).dmgCap : ADV_DMG_CAP;
   return Math.min(cap, Math.round(m.cfg.dmg * (m.dmgMult || 1)));
