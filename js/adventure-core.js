@@ -1492,12 +1492,14 @@ function advBuildPineGrove() {/* 松林: 圈内候选确定性掷点取前 N(空
    草节 1(顶段锚 below 须草皮) + 顶格 1(is2x2 顶检) · col3/col4 基部短柱 1
    (is2x2 底检)——巨树贡献 5 锚(col2 基段/顶格与双短柱计入该树种的干锚数,
    故实种普通树 = quota - 4, 红测锚数断言按「锚」计自洽)。
-   巨橡/巨桦冠 = 三层冠叶: 低层 T-1 / 中层 T / 顶层 crownTop=T+2(2x2 平台
-   可站, 东向 3 格外沿)——T+1 一层留空; T-2 层(= crownTop-4)按红方修测
-   「台阶铺满干段」裁定布台阶叶(几何上该层落在红测冠窗扫描界内);
+   巨橡/巨桦冠 = 三层连续冠体+平台: 低层 T-1 / 中层 T / 冠带 T+1(干轴
+   上方 2x2, 红方复裁二稿补带) / 顶层 crownTop=T+2(2x2 平台可站, 东向
+   4 格外沿)——红测行为语义锚实测最高叶层 maxLeafY(=crownTop): 起向下
+   crownTop/T+1/T 三层连续有叶(冠体贴平台);
    台阶 = 绕干叶阶 1 格级(主稿 §3.7.2), 自干基+1 每层一枚至 T-2 含(红方
    修测「台阶铺满干段」裁定; 二格循环东环), 顶阶与冠层首阶水平相邻(链
-   不断); 巨松 = 三层锥冠无台阶
+   不断), T-1 以上步位由冠叶/冠带/平台外沿兼任(红测扫描序逐层 cd 1..3
+   有步); 巨松 = 三层锥冠无台阶
    (N 稿 F.1: 巨松替巨橡, 顶帽在 crownTop)。
    叶落空气格才写(sweep 面: 桦叶 need 98 距 4 / 橡叶 need 5 距 4 自洽,
    台阶与冠层格对同层干柱 taxicab <=4); 全件确定性(advContentRand +
@@ -1518,8 +1520,10 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
      col2 基段至 T-2), 台阶格对 col2 taxicab = 2; 相邻层步格切比雪夫 = 1
      (二格位互为 (1,1) 邻); 末阶 (2,1) 与冠层低层首阶 (1,2) 切比雪夫 1
      衔接; 格位均在红测 cd 值域 [1,3] 内——(2,3) 是 cd 3.5 的界外格不可
-     作步格)。注意几何事实: T-2 = crownTop-4, 是红测冠窗(crownTop-4..
-     crownTop 恰 3 层有叶)的底层——布步后冠窗有叶层数按窗内实况计。 */
+     作步格)。注意: 复裁二稿判据锚实测最高叶层(maxLeafY=crownTop)而非
+     冠窗推导位——台阶层 T-2 在冠体低层下方, 不参与「三层连续」判据;
+     台阶链窗口 = 干底+1..maxLeafY 每层找 cd 1..3 步格, T-1 以上步位由
+     冠叶/冠带/平台外沿兼任。 */
   if (!pine) {
     const cycle = [[2, 1], [1, 2]];
     let ci = 0;
@@ -1551,8 +1555,8 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
     return;
   }
   /* 巨橡/巨桦: 低层 T-1(=草节层, 干只剩 col1): 东向五格 / 中层 T(两柱):
-     东环七格 / 顶层 crownTop: 平台 2x2 + 东向外沿 4 格(站位 crownTop+1
-     <= 38; (2,2) 因 taxicab 5 出局)。 */
+     东环七格 / 冠带 T+1: 干轴上方 2x2 / 顶层 crownTop: 平台 2x2 + 东向
+     外沿 4 格(站位 crownTop+1 <= 38; (2,2) 因 taxicab 5 出局)。 */
   const low = top - 1;
   const lowCells = [[1, 2], [2, -1], [2, 0], [2, 1], [3, 0]];
   for (const [dx, dz] of lowCells) {
@@ -1562,6 +1566,17 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
   const midCells = [[1, 1], [1, 2], [2, -1], [2, 0], [2, 1], [2, 2], [3, 0]];
   for (const [dx, dz] of midCells) {
     if (leafAt0(dx, dz, mid)) setBlockRaw(x + dx, mid, z + dz, leafId);
+  }
+  /* 冠带层 T+1(红方复裁二稿 2026-12-01 三层连续判据, 修法 B): 干轴上方
+     2x2 冠叶——原 T+1 空缺致冠体断层(平台 crownTop 与冠体 T 之间隔空
+     1 层, 红测「最高叶层起向下 3 层连续」红); 补带后 crownTop/T+1/T
+     连续有叶, 平台与冠体贴合。台阶链 T+1 步位由冠带兼任((0,1) cd 1.5
+     在步格值域, 对下层 (1,1)/平台步格切比 1, 链贯通); 层内无干柱,
+     4 格对最近干格(col1/col2 顶格 y=T) taxicab 1/1/2/2 全 <=2(sweep
+     need 距 4 自洽硬门)。 */
+  const belt = top + 1;
+  for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    if (leafAt0(dx, dz, belt)) setBlockRaw(x + dx, belt, z + dz, leafId);
   }
   const crown = top + 2;
   for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 0], [2, 1]]) {
