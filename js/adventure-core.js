@@ -2863,9 +2863,16 @@ function advSwingDmg(heldId) {
   return t ? t.dmg : ADV_FIST_DMG;
 }
 
-/* 怪物对玩家伤害: 表值单击封顶 ADV_DMG_CAP(苦力怕 33 → 10) */
+/* 怪物对玩家伤害: 表值单击封顶(儿童不秒杀)。森林图行(tiers 旗标)改读环带封顶
+   经难度核心(玩家所在档 dmgCap: D0=4/D1=10/D2=11/D3=12, 主稿 §3.4.2/#18 只减不增);
+   守卫链全链短路求值——壳层行绑定 advMapRow 与玩家位置 pos 只在浏览器经典 script
+   同一全局词法环境可见(Node require 语境装具不可见), 行旗标/难度核心/位置任一
+   缺席 → 退化旧常量 ADV_DMG_CAP(裸核心装具与远征图语境逐字节等价旧断言) */
 function advMobDmg(m) {
-  return Math.min(ADV_DMG_CAP, Math.round(m.cfg.dmg * (m.dmgMult || 1)));
+  const cap = (typeof advMapRow !== 'undefined' && advMapRow && advMapRow.tiers &&
+      typeof advTierOf === 'function' && typeof pos !== 'undefined' && pos) ?
+    advTierOf(advMapRow, pos.x, pos.z).dmgCap : ADV_DMG_CAP;
+  return Math.min(cap, Math.round(m.cfg.dmg * (m.dmgMult || 1)));
 }
 
 /* 击杀掉落清单(D6 链路的事件侧): onDeath 报实体 → 掷骰 → 逐条 spawn 落点
@@ -2907,8 +2914,12 @@ const ADV_NIGHT = {
 /* home 地图行缺省数据(冒险地图 T2 池参数化): 巢穴池/夜怪池从「模块常量被壳
    直读」改为「行缺省」——壳经当前地图行读取(缺省即本行, 同一引用), T4 的
    ADV_MAPS 注册表各行以替换语义自带池, T6 壳换装当前行即成覆盖; 常量本体
-   与导出口径不动(home 池行为逐字节不变是本票红线) */
-const ADV_HOME_ROW = {id: 'home', nests: ADV_NESTS, nightPool: ADV_NIGHT.POOL};
+   与导出口径不动(home 池行为逐字节不变是本票红线)。
+   tiers: true 是难度接线的行能力旗标(森林重规划 T-FOR-03, impl-plan §A.4-2):
+   壳层与 advMobDmg 见此旗标才走档取值(环带封顶/索敌收队半径/夜池), 三张
+   远征图行不加 → 恒退化档=现网常量, 其他图行为逐字节不变 */
+const ADV_HOME_ROW = {id: 'home', nests: ADV_NESTS, nightPool: ADV_NIGHT.POOL,
+  tiers: true};
 
 
 /* 夜怪出生格判定(单表达式, MC 1.18+ 语义): 方块光为 0(火把圈=防刷怪圈)
