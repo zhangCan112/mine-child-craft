@@ -152,12 +152,18 @@ function mkSizedWorld(opts = {}) {
   if (!opts || (!opts.size && !opts.prod)) {
     throw new Error('mkSizedWorld 须显式定尺寸档: {size} 开发/回归档 或 {prod: true} 产线路径(W4-00 钉档约定)');
   }
+  /* T-FOR-06 建场①差分缝(缺省行为零变化): {files} 显式装载清单(差分用旧
+     清单排除新件), {sources} 路径→源码覆盖(git show 基线旧源码装第二个 vm
+     ——impl-plan §B.3 ①「旧版源码装进第二个 vm 建场」的装具落点) */
+  const files = opts.files || FILES;
+  const sources = opts.sources || null;
   const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}, performance});
   Object.assign(ctx, mkLoadStubs()); /* 装载桩在全部源码装载前挂上(W1c-00) */
   const dev = mkDevHarness(opts); /* 钉档 location + 记账桩(W1c-01/W4-00; 装载前挂) */
   Object.assign(ctx, dev.ctxExtra);
-  for (const f of FILES) {
-    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const f of files) {
+    const src = (sources && sources[f] !== undefined) ? sources[f]
+      : fs.readFileSync(path.join(ROOT, f), 'utf8');
     vm.runInContext(src, ctx, {filename: f});
   }
   const raw = (s) => vm.runInContext(s, ctx);
@@ -213,4 +219,4 @@ function mkSizedWorld(opts = {}) {
   };
 }
 
-module.exports = {mkSizedWorld, BUILD_SRC};
+module.exports = {mkSizedWorld, BUILD_SRC, FILES};
