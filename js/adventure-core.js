@@ -3496,8 +3496,10 @@ function advOreRefillPlan(entries, read) {/* 到期矿位结算分流(纯函数)
 const ADV_PUMPKIN_SPOTS_XZ = advShiftAll([ /* 农田东南草地 3 处(拍板②「生长几个」取下限): 几何
    对位避农田(ADV_FARM)/水路(x58 列)/小径南下段(ADV_PATH[4])/围栏(ADV_PEN)/
    广场(ADV_GATE_PLAZA); y 建场期经 advHeightAt 派生(圈层高度场唯一权威,
-   常量点在核心圈幅 0 → y25) */
-  {x: 64, z: 90}, {x: 66, z: 91}, {x: 68, z: 92},
+   常量点在核心圈幅 0 → y25)。〔T-FOR-15 G9 裁决 2026-12-01〕首点 (64,90)
+   与本票农田东南岔口路碑(t15 SIGNS [64,90,4,2])同格相挤, 搬迁 x64→66
+   (世界 480 档 (224,250) → (226,250)), 过既有南瓜守卫为准 */
+  {x: 66, z: 90}, {x: 66, z: 91}, {x: 68, z: 92},
 ], ['x'], ['z']);
 
 function advPumpkinSpots() {/* 点位清单(单测直触): xz 常量 + advHeightAt 派生种植面

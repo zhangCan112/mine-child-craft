@@ -3744,10 +3744,12 @@ const SNAP_160 = {
      路床 K 段/引导物/落点件 K 区落位; 差分比对见 test/adventure-paths-build.test.js
      「建场① 差分」(git show 基线 efcafb2 旧源码装第二 vm, 新旧差异格 ⊆ 申报足迹));
      红方裁决修测后随斜段理想线逐点落床再登记。其余六场景逐字不变(desert
-     实跑复核同值)。前值(实体化首版): 65890302516a4ec402354b835a49bbb5415955
+     实跑复核同值)。前值(按时间序): f703c739c05184f3d5a58267b8c03799a880e493
+     b05ebf8a46798cba9ccdfdde(斜段逐点版, G9 南瓜搬迁 (64,90) 到 (66,90) 前版);
+     更早(实体化首版): 65890302516a4ec402354b835a49bbb5415955
      10d6227d5c7be6b511a63c37ad; 更早(T-FOR-06 重登记 2026-11-30):
      d7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a */
-  home: 'f703c739c05184f3d5a58267b8c03799a880e493b05ebf8a46798cba9ccdfdde',
+  home: '07a9c3fde030afeb8e15a30bf3a05df1567e12e56d42434f365266647dda3b13',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
