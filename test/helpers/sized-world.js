@@ -166,8 +166,8 @@ function mkSizedWorld(opts = {}) {
   const dev = mkDevHarness(opts); /* 钉档 location + 记账桩(W1c-01/W4-00; 装载前挂) */
   Object.assign(ctx, dev.ctxExtra);
   for (const f of files) {
-    const src = (sources && sources[f] !== undefined) ? sources[f]
-      : fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const src = (sources && sources[f] !== undefined) ? sources[f] :
+      fs.readFileSync(path.join(ROOT, f), 'utf8');
     vm.runInContext(src, ctx, {filename: f});
   }
   const raw = (s) => vm.runInContext(s, ctx);

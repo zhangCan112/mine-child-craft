@@ -33,7 +33,8 @@ for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/d
 const api = vm.runInContext(`({
   ITEMS, BLOCKS, WORLD_W, WORLD_D, WORLD_H,
   B_CHEST, B_LOOT_CHEST, B_LOOT_CHEST_SMALL,
-  B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE, /* adventure-core 顶层 ADV_PITS/ADV_ORES 引用(同 adventure-core.test.js:29 惯例) */
+  /* 矿石四件: adventure-core 顶层 ADV_PITS/ADV_ORES 引用(同 adventure-core.test.js 惯例) */
+  B_COAL_ORE, B_IRON_ORE, B_GOLD_ORE, B_DIAMOND_ORE,
 })`, eng);
 Object.assign(globalThis, api); /* 纯核心经全局名消费真件(经典 script 词法环境) */
 
