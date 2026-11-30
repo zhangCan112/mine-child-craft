@@ -4048,9 +4048,6 @@ test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同
    build 专题共守)。装载序/档位判据/巢位分派各测不涉恒等, 原样保留; 本段
    红面 = 对缺席的硬红(硬清单 ENOENT / ReferenceError), 不做在册退化
    (T-FOR-08 门 armed 盲区教训: 恒等绿不许变成装具缺席的影子绿)。 */
-const {FILES: T09_FILES} = require('./helpers/sized-world.js');
-const {execSync: t09ExecSync} = require('node:child_process');
-
 /* 六新模块(09 新建; 装载序 = index.html 定序: junction-registry 在
    loot-registry 之后 paths-core 之前, 分区四件紧随 dims-core 之后) */
 const T09_NEW = ['js/adventure-junction-registry.js', 'js/adventure-paths-core.js',
