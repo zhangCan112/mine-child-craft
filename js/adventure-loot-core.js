@@ -52,25 +52,23 @@ function advLootTableAt(x, y, z, small) {
    (均匀挑一支 idx=floor(rnd()*k), 挑中支按标准条目掷); rare 条目 [id,p] 标准 |
    {p, items:[子清单]} 材料包(单次掷门, 门开把子清单条目全部归一成标准 rolls
    再掷——子清单条目可以是标准或 any 组, 不许逐件重掷门, T4 滑翔包单门语义)。
-   归一只对扩形: 标准表零 rnd 消费直通; 掷骰循环与 advDenLootRoll 逐行同构
-   (保底必得 + 逐次 50% 加成 + rare 独立掷), 逐值一致由等价断言钉死
-   (test/adventure-loot-core.test.js)——dims 的 advDenLootRoll 本体零改不动。
-   自含同构循环而非直呼 advDenLootRoll 的原因: loot-registry 单测域按票面
-   装载行不装 dims-core, 直呼全局名在该域是 ReferenceError。 */
+   归一只对扩形: 零扩形表原对象直通(norm 即 table 本体), 扩形表归一成标准表;
+   归一产物一律交既有 advDenLootRoll 收口——掷骰语义单源在 dims 本体
+   (impl-plan §A.4-3「掷骰本体零改」; 委托钉测断言原表对象与 rnd 实例透传),
+   rnd 缺省 Math.random 的口径由本体自解析, 本函数不另立掷骰循环。 */
 function advLootRoll(rnd, table) {
-  const r = rnd || Math.random;
-  const t = table;
-  const ext = t.rolls.some((e) => !Array.isArray(e)) || t.rare.some((e) => !Array.isArray(e));
+  const r = rnd || Math.random; /* r 只服务归一期的挑支与门; 收口透传原始 rnd 实例 */
+  const ext = table.rolls.some((e) => !Array.isArray(e)) || table.rare.some((e) => !Array.isArray(e));
   const stdOf = (e) => { /* 扩形条目 → 标准条目(等权候选在此消费一次 rnd 挑支) */
     if (Array.isArray(e)) return e;
     if (e && Array.isArray(e.any)) return e.any[Math.floor(r() * e.any.length)];
     throw new Error('advLootRoll: 非法 rolls 条目(扩形词汇外): ' + JSON.stringify(e));
   };
-  let norm = t; /* 归一产物仍是标准表: any 挑支进 rolls, 材料包门开驮全组进 rolls */
+  let norm = table; /* 零扩形: 原表对象直通(委托钉测钉同一性) */
   if (ext) {
-    norm = {rolls: [], rare: []};
-    for (const e of t.rolls) norm.rolls.push(stdOf(e));
-    for (const e of t.rare) {
+    norm = {rolls: [], rare: []}; /* 归一产物仍是标准表: any 挑支进 rolls, 材料包门开驮全组进 rolls */
+    for (const e of table.rolls) norm.rolls.push(stdOf(e));
+    for (const e of table.rare) {
       if (Array.isArray(e)) {
         norm.rare.push(e);
         continue;
@@ -82,17 +80,7 @@ function advLootRoll(rnd, table) {
       throw new Error('advLootRoll: 非法 rare 条目(扩形词汇外): ' + JSON.stringify(e));
     }
   }
-  /* 标准表掷骰(与 advDenLootRoll 同构): 保底必得 + 逐次 50% 加成 + rare 独立掷 */
-  const out = [];
-  for (const e of norm.rolls) {
-    let n = e[1];
-    for (let i = 0; i < e[2]; i++) if (r() < 0.5) n++;
-    if (n > 0) out.push({id: e[0], n});
-  }
-  for (const e of norm.rare) {
-    if (r() < e[1]) out.push({id: e[0], n: 1});
-  }
-  return out;
+  return advDenLootRoll(rnd, norm); /* 委托收口: 掷骰语义单源(本体零改) */
 }
 
 if (typeof module !== 'undefined' && module.exports) {
