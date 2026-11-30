@@ -9,8 +9,10 @@
    mkArmorDef 工厂经 defFor 惰性首做驻 defs——held-item 顶层零表依赖,
    index.html 加载序 held-item 在 items-core 之前, 装备 T3) +
    defFor 惰性出口(运行时一律经此: wall 薄块(火把) → mkTorchDef 细棒
-   +炭头, bed 薄块(床) → mkBlockDef 床形装配, 方块 → mkBlockDef 方块本体,
-   棒状材料 → mkRodDef, 其余注册
+   +炭头, bed 薄块(床) → mkBlockDef 床形装配, thin/pane 薄块(植物/玻璃
+   板/篝火) → mkPlateDef art 薄片(IMT-02 正典路由), 方块 → mkBlockDef
+   方块本体, 棒状材料 → mkRodDef, lantern → mkLanternDef 灯笼专形(IMT-04),
+   其余注册
    物品 → mkPlateDef 薄片, 空槽/未注册 → null=空手; MC 口径见
    docs/mc-held-item-render-research.md)。
    外加四个无状态入口: swingPose 第三人称挥击关节角 · swingView 第一
@@ -487,6 +489,33 @@ function mkTorchDef(blockId) {
   };
 }
 
+/* 灯笼 def 工厂(IMT-04 专形小装配): 手持光源件值得立体——金属框+暖芯,
+   总高 ~0.45 格比 0.38 方块略高显瘦(件表尺寸以握点为原点、-Z 前)。
+   金属灰/暖黄取 ITEM_PIX.lantern map 同源(K #3d434c 深金属/h #4a5058
+   金属/暖芯 0xffd24a=图标 F #ffd83d 同族的 spec 折算值)。5 件基础装配
+   (加 4 根 w:0.03 立柱补「笼」意会到 9 件, 超件数 ≤8 上限, 不加);
+   暖芯(y 0.135~0.305)在顶盖(底缘 0.325)与底座(顶缘 0.125)之间可见。
+   灯笼光效政策(手持才亮才耗)在模式层 uGlowPos, 本 def 只管造型。
+   就一件, 不造表; defFor 链 plate 兜底前专判。 */
+function mkLanternDef(id) {
+  const it = ITEMS[id];
+  if (!it) return null;
+  return {
+    label: it.name,
+    parts: [
+      {w: 0.05, h: 0.07, d: 0.05, color: 0x3d434c, pos: [0, 0.42, 0]},  // 吊环(挂钩)
+      {w: 0.17, h: 0.05, d: 0.17, color: 0x4a5058, pos: [0, 0.35, 0]},  // 顶盖
+      {w: 0.13, h: 0.17, d: 0.13, color: 0xffd24a, pos: [0, 0.22, 0]},  // 暖芯(发光体观感)
+      {w: 0.17, h: 0.05, d: 0.17, color: 0x4a5058, pos: [0, 0.10, 0]},  // 底座
+      {w: 0.15, h: 0.05, d: 0.15, color: 0x3d434c, pos: [0, 0.045, 0]}, // 底脚
+    ],
+    grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]}, /* 提灯笼=棒档握 */
+    fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族 */
+    swing: {dur: 0.24, amp: 1.1, curlZ: 0},
+    sway: {idle: 0.03},
+  };
+}
+
 const HeldItems = {
   defs: HELD_DEFS,
   bare: HELD_BARE,
@@ -503,7 +532,7 @@ const HeldItems = {
   /* 惰性 def 工厂(单测直调面, 运行时一律经 defFor): mkBlockDef 收数字
       方块 id, mkTorchDef 收数字方块 id(wall 薄块, 火把), mkRodDef/mkPlateDef
       收物品 id; 越界返回 null 不抛 */
-  mkBlockDef, mkTorchDef, mkRodDef, mkPlateDef,
+  mkBlockDef, mkTorchDef, mkRodDef, mkPlateDef, mkLanternDef,
 
   /* def 惰性出口(Avatar.setItem 的唯一取 def 通道): 工具/武器 → defs ·
       数字方块 id(建造/竞技场调色板直传)或放置型物品 → wall 薄块走
@@ -534,6 +563,7 @@ const HeldItems = {
          IMT-04 落地后插在本链 plate 之前); 薄块路由 null 落到这里走薄片 */
       if (!def && ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
       if (!def && armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
+      if (!def && id === 'lantern') def = mkLanternDef(id); /* 灯笼专形(IMT-04): plate 兜底前专判 */
       if (!def) def = mkPlateDef(id);
     }
     return def.fp ? def : {...def, fp: fpOf(FP_HANDHELD)};

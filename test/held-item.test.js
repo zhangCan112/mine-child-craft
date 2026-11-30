@@ -287,6 +287,38 @@ test('IMT-02 thin/pane 路由: 植物4+campfire+glass_pane → art 薄片(非立
   const planks = HeldItems.defFor('planks');
   assert.strictEqual(planks.parts.length, 1, '实心方块(planks)仍方块本体, 路由不误伤');
 });
+/* ============ IMT-04 灯笼专形: 金属框+暖芯小装配(手持光源件值得立体) ============ */
+
+test('defFor 灯笼: 专形小装配(≥4 件、含 0xffd24a 暖芯、总高>0.4), 不落薄片兜底', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('lantern');
+  assert.ok(def, 'lantern 应有 def');
+  assert.strictEqual(def.label, '灯笼');
+  assert.ok(def.parts.length >= 4, '专形装配件数 ≥4(吊环/顶盖/暖芯/底座/底脚)');
+  assert.ok(def.parts.some((p) => p.color === 0xffd24a), '含暖芯件(发光体观感)');
+  /* 总高 = 部件顶缘最大值 − 底缘最小值(spec 口径: 总高 ~0.45 格 > 0.4) */
+  const top = Math.max(...def.parts.map((p) => p.pos[1] + p.h / 2));
+  const bot = Math.min(...def.parts.map((p) => p.pos[1] - p.h / 2));
+  assert.ok(top - bot > 0.4, '总高 > 0.4(比 0.38 方块略高显瘦)');
+  /* 暖芯必须在金属框之间可见: 芯件 y 范围与顶盖/底座不重叠 */
+  const core = def.parts.find((p) => p.color === 0xffd24a);
+  const cap = def.parts.find((p) => p.pos[1] === 0.35);
+  const base = def.parts.find((p) => p.pos[1] === 0.10);
+  assert.ok(core.pos[1] + core.h / 2 <= cap.pos[1] - cap.h / 2 + 1e-9,
+      '暖芯顶缘不高于顶盖底缘(芯在框之间)');
+  assert.ok(core.pos[1] - core.h / 2 >= base.pos[1] + base.h / 2 - 1e-9,
+      '暖芯底缘不低于底座顶缘(芯在框之间)');
+  assert.ok(core.w < cap.w, '暖芯比金属框窄(不被顶盖罩没)');
+  /* 金属灰与 ITEM_PIX.lantern map 同源(K #3d434c / h #4a5058) */
+  assert.ok(def.parts.some((p) => p.color === 0x3d434c) && def.parts.some((p) => p.color === 0x4a5058),
+      '金属件色=ITEM_PIX.lantern K/h 色源');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], '提灯笼=棒档握');
+  /* 出口直调面与 defFor 同构(mkBlockDef/mkRodDef 同惯例) */
+  assert.deepStrictEqual(HeldItems.mkLanternDef('lantern').parts, def.parts,
+      'mkLanternDef 工厂直调与 defFor 产物同构');
+  assert.strictEqual(HeldItems.mkLanternDef('nope'), null, '越界 id 返回 null 不抛');
+});
+
 /* ============ 火把: 贴墙薄块(wall 全表唯一) → 细棒+炭头, 不落方块本体 ============
    MC 口径: 手持火把与世界内 pushTorch 共用同一 2×10×2px 专用小盒模型
    (mc-torch-model-research §1.2), 既不是方块本体小立方也不是十字片 */
