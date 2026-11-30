@@ -87,6 +87,17 @@ globalThis.MOB_TYPES = {
 
 const Mobs = require('../js/mobs.js');
 
+/* T-FOR-07 造型变体: 测试用变体档案(from+patch 惰性派生, 机制专测见
+   test/mob-variant.test.js) — spawn 字段契约只看 m.look 的落与缺省 */
+MobLookKit.declare('zombie-rogue', {
+  from: 'zombie',
+  tex: {
+    patch(g, R) {
+      g.fill(R.head.front, [255, 0, 96]);
+    },
+  },
+});
+
 /* ============ 测试 ============ */
 
 test('怪物库: spawn 出厂即战斗就绪 — attackCd/attackT/target 已置零(下界永不攻击的回归钉)', () => {
@@ -95,6 +106,18 @@ test('怪物库: spawn 出厂即战斗就绪 — attackCd/attackT/target 已置�
   assert.strictEqual(m.attackCd, 0, 'attackCd 引擎置零(曾因模式漏初始化 → undefined<=0 恒 false, 怪物永不攻击)');
   assert.strictEqual(m.attackT, 0, 'attackT 引擎置零');
   assert.strictEqual(m.target, null, 'target 引擎置空');
+  Mobs.clear();
+});
+
+test('怪物库: spawn opts.look → 实体字段 m.look(T-FOR-07) — 缺省 null · 变体不是新怪种(type/cfg/数值不变)', () => {
+  Mobs.clear();
+  const v = Mobs.spawn('zombie', 10, 10, {look: 'zombie-rogue'});
+  assert.strictEqual(v.look, 'zombie-rogue', 'opts.look 落实体字段 m.look(骨架/批次/碎块色的消费键)');
+  assert.strictEqual(v.type, 'zombie', '变体不是新怪种: m.type 不变');
+  assert.strictEqual(v.cfg, MOB_TYPES.zombie, '变体不是新怪种: m.cfg 不变(掉落/AI/血量走 type 表)');
+  assert.strictEqual(v.hp, 30, '变体不改出厂数值');
+  const plain = Mobs.spawn('zombie', 12, 12, {});
+  assert.strictEqual(plain.look, null, '缺省路径: 无 opts.look → m.look=null(零变化钉)');
   Mobs.clear();
 });
 

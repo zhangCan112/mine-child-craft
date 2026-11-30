@@ -39,6 +39,44 @@ const MIGRATED = Object.keys(MOB_TYPES).filter((k) => k !== 'mix')
 
 const REG_REL = 'js/town-npc-registry.js';
 
+/* T-FOR-07 白名单扩规则: 变体键 <base>-<variant>(首个 '-' 前为名内基座,
+   基座 ∈ MOB_TYPES)放行, 但声明必须带 from 且与名内基座一致——变体不是
+   新怪种(m.type/cfg/掉落/AI 不变, 造型归变体档案的「基于谁+补丁」)。
+   基座不在 MOB_TYPES 的连字符键不走变体放行, 仍按 town_ 规则拒私生怪。 */
+function variantBaseOf(k, mobTypes) {
+  const i = k.indexOf('-');
+  if (i <= 0) return null;
+  const base = k.slice(0, i);
+  return base in mobTypes ? base : null;
+}
+
+/* 白名单判据单源: 返回中文缺陷文案, 合法返 null(主循环与隔离 kit 哨兵共用) */
+function lookKeyDefect(k, kit, mobTypes, townKeys) {
+  if (k === 'player' || k in mobTypes) return null;
+  const base = variantBaseOf(k, mobTypes);
+  if (base) {
+    const def = kit.defOf(k);
+    if (!def) return '变体键 ' + k + ' 无声明档案';
+    if (def.from !== base) {
+      return '变体键 ' + k + ' 必须声明 from: \'' + base + '\'(T-FOR-07: 变体档案记「基于谁+补丁」)';
+    }
+    return null;
+  }
+  if (!k.startsWith('town_')) {
+    return '造型键 ' + k + ' 不在 MOB_TYPES 且无 town_ 前缀(拼错/私生怪)';
+  }
+  if (!townKeys.includes(k)) {
+    return 'town 造型键 ' + k + ' 不在 TOWN_NPCS 注册表键集(T-NPC-03 白名单改源: 私生 look 即红)';
+  }
+  return null;
+}
+
+/* 隔离 kit(模块缓存换新, 确定性测试同款手法): 白名单哨兵不污染共享 kit */
+function freshKit() {
+  delete require.cache[require.resolve('../js/mob-look-kit.js')];
+  return require('../js/mob-look-kit.js');
+}
+
 /* T-NPC-03 消费端供源: 注册表键集从 js/town-npc-registry.js 读(唯一权威),
    本测试只消费不复制——私生 town look(有档案无注册行)在此即红。
    TOWN_NPCS 是纯数据, 裸沙盒装载即可读(校验在 townNpcRegistry 调用期)。 */
@@ -54,11 +92,17 @@ function regTownKeys() {
 
 /* ============ 测试 ============ */
 
-test('造型档案: 注册表 — 文件名=声明键 · 存量键集 ⊆ keys · town 键 ∈ 镇民注册表键集', () => {
+test('造型档案: 注册表 — 文件名=声明键 · 存量键集 ⊆ keys · town 键 ∈ 镇民注册表键集 · 变体键放行须声明 from(T-FOR-07)', () => {
   const townRegKeys = regTownKeys();
   for (const f of lookFiles) {
     const key = path.basename(f, '.js');
     assert.ok(MobLookKit.has(key), f + ' 应声明与文件名同键的造型');
+    const base = variantBaseOf(key, MOB_TYPES);
+    if (base) {
+      const def = MobLookKit.defOf(key);
+      assert.ok(def && def.from === base,
+          f + ' 是变体档案名(<base>-<variant>), 必须声明 from: \'' + base + '\'(T-FOR-07)');
+    }
   }
   const keys = MobLookKit.keys();
   for (const need of MIGRATED) {
@@ -67,11 +111,28 @@ test('造型档案: 注册表 — 文件名=声明键 · 存量键集 ⊆ keys �
   for (const k of keys) {
     const look = MobLookKit.textureBuffer(k) && k; /* 顺带触发下面覆盖测试的入口 */
     assert.ok(look, k + ' 应可绘制');
-    if (k === 'player' || k in MOB_TYPES) continue;
-    assert.ok(k.startsWith('town_'), '造型键 ' + k + ' 不在 MOB_TYPES 且无 town_ 前缀(拼错/私生怪)');
-    assert.ok(townRegKeys.includes(k),
-        'town 造型键 ' + k + ' 不在 TOWN_NPCS 注册表键集(T-NPC-03 白名单改源: 私生 look 即红)');
+    const defect = lookKeyDefect(k, MobLookKit, MOB_TYPES, townRegKeys);
+    assert.strictEqual(defect, null, k + ' ' + defect);
   }
+  /* T-FOR-07 变体键规则哨兵(隔离 kit, 共享 kit 不受扰): 放行与强制两态 */
+  const kit2 = freshKit();
+  const mkPatch = () => ({
+    patch(g, R) {
+      g.px(R.head.front[0], R.head.front[1], [255, 0, 96]);
+    },
+  });
+  kit2.declare('zombie-rogue', {from: 'zombie', tex: mkPatch()});
+  assert.strictEqual(lookKeyDefect('zombie-rogue', kit2, MOB_TYPES, townRegKeys), null,
+      '变体键 <base>-<variant> 且声明 from 应放行(T-FOR-07), 实得缺陷: ' +
+      lookKeyDefect('zombie-rogue', kit2, MOB_TYPES, townRegKeys));
+  kit2.declare('zombie-liar', {tex: mkPatch()});
+  assert.ok(lookKeyDefect('zombie-liar', kit2, MOB_TYPES, townRegKeys),
+      '变体键缺 from 声明必红(T-FOR-07: 变体档案必须记「基于谁」)');
+  kit2.declare('zombie-fake', {from: 'husk', tex: mkPatch()});
+  assert.ok(lookKeyDefect('zombie-fake', kit2, MOB_TYPES, townRegKeys),
+      '变体键 from 与名内基座不符必红(T-FOR-07)');
+  assert.ok(lookKeyDefect('nope-rogue', kit2, MOB_TYPES, townRegKeys),
+      '基座不在 MOB_TYPES 的连字符键不走变体放行(仍按 town_ 规则拒私生怪)');
 });
 
 test('造型档案: 人形基座换算 — 官方 px → 世界单位(+Z 镜像), 官方等比尺寸', () => {
