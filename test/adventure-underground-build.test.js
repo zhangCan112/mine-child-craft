@@ -42,12 +42,14 @@ const ROOT = require('node:path').join(__dirname, '..');
    tip——旧世界 = 该态(缺省清单 + git show 覆盖 js/adventure-underground-core.js
    单文件为 09 骨架), 差异格恰为本票掏洞(17/18 的格已在基线内, 不入本票差分) */
 const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
-/* T-FOR-11 裁决修测 L 随并续登: 旧世界 = 90dd9b2 underground-core 骨架 ×
-   工作树其余文件——本票 E-9 p 回填(ADV_ORES[].p)与 T-FOR-15 路网实体化
-   都落在「其余文件」面, 任一入工作树即移此值, 随并重锚实跑值(沿革:
-   5357f953 = p 回填前 90dd9b2 全量同源态; 68ebf271 = 15 并入混合态;
-   cbfd751f = 11 单票态; 本值 = 15+11 合并态实跑, 合并 commit 留证) */
-const BASE_HASH_160 = 'cbfd751fed06044310d11fac74bc4fcd2198ca3f09040c5286ea2643a47280e6';
+/* 锁值随并前滚(票 CHANGED 面演化=移锁, 515b3f6 先例, 实跑取值不凭记忆):
+   旧世界 = 90dd9b2 underground-core 骨架 × 工作树其余文件——15 路网/13 家区/
+   11 p 回填都落在「其余文件」面, 任一入工作树即移此值(沿革: 5357f953 =
+   p 回填前 90dd9b2 全量同源态; 68ebf271 = 15 并入混合态; cbfd751f = 11
+   单票态; eab3de95 = 13 家区并入态; f7ea4002 = 15+13+11 合并态实跑, 合并
+   commit 留证)。差分本体不受影响(新旧世界共享 core/k-core 家区面,
+   不入差分)。 */
+const BASE_HASH_160 = 'f7ea4002f30e0ecb4b49df6e68802f7cddb90c5424dc172501ef4c3ee6943b1d';
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
 function oldSources() {

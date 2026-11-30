@@ -41,13 +41,22 @@ const {mkSizedWorld} = require('./helpers/sized-world.js');
 const CascadeCore = require('../js/cascade-core.js');
 
 const ROOT = require('node:path').join(__dirname, '..');
+const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 路网面豁免(合并态
+    旧世界其余文件含 paths-core 实体, 路网面入差分, fbadc47 同款单源) */
+const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(同上,
+    旧世界其余文件含 k-core 家区件, fbadc47 单源) */
 /* 差分基线: 2ba9b01 = 集成 tip(T-FOR-10-R3 金腔层位修复已并; 09 骨架+10 掏洞+
    17/18/05/08 全部成果; 批 B 未实体化、p 未回填)——旧世界 = 该态覆盖本票动的
    两 js 文件, 差异格恰为本票(R3 的金腔层位格已在基线内, 不入本票差分)。
    经理追令: 本票开工时 git merge feat/forest-redesign 纳入 G1 修复, 基座随
    之上移(金腔壁矿段按 [4,6] 系新层位落位)。 */
 const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339';
-const BASE_HASH_160 = '2541aa0e8b7c414e57e741aa2829f59db4c2be7350cbb78795bc957eb7d240ab';
+/* 交叉核对锁随并前滚(票 CHANGED 面演化=移锁, 515b3f6 先例, 实跑取值):
+   旧世界 = 2ba9b01 覆盖 core/underground-core × 工作树其余——11 面全在被覆盖
+   两文件(不入旧世界), 15 路网与 13 家区在「其余文件」面(入旧世界)。沿革:
+   2541aa0e = R3 单票基线态; a5cd29c6 = 15+13 并入混合态实跑(合并 commit 留证);
+   差异判据同步并 t15 路网面 + t13 家区包络支。 */
+const BASE_HASH_160 = 'a5cd29c6afbfec82b84eebd7d77196da53b451b656877e440dcccebc8af545b7';
 const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
 
 function oldSources() {
@@ -147,27 +156,32 @@ function whitelistSet(w) {
 
 /* ============ 建场① 差分比对(160² 随票重定基线的依据) ============ */
 
-test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p 回填矿石域)且四矿严格递减', () => {
+test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p 回填矿石域 ∪ T15 路网面 ∪ T13 家区包络)且四矿严格递减', () => {
   const ow = oldW(160);
   assert.strictEqual(ow.hash(), BASE_HASH_160,
-      '旧世界哈希 = 基线 2ba9b01(R3 态)实跑值(= SNAP_160.home 现行值, 差分锚)');
+      '旧世界哈希 = 2ba9b01 覆盖两文件 × 工作树其余(15+13 并入混合态)实跑值(差分锚)');
   const nw = newW(160);
   const a = ow.cells();
   const b = nw.cells();
   assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
   const diff = diffCells(nw, a, b);
   assert.ok(diff.length > 0, '批 B 实体化+p 回填必须改 160² 世界');
+  /* 合并态其余文件面: 15 路网与 13 家区在旧世界与新世界落地形态不同源
+     (旧 core=2ba9b01 无 15/13 挂点, 挂点面整体入差分), fbadc47 同款单源豁免 */
+  const rects15 = t15.footprintRects({x: 0, z: 0});
+  const rects13 = t13.footprintRects(nw.run('ADV_O'));
   const outside = [];
   const offDomain = [];
   for (const [x, y, z, va, vb] of diff) {
     const inFp = inT11Fp(x, z) !== null;
-    if (!inFp && !inOreDomain(va, vb)) outside.push(x + ',' + y + ',' + z);
+    const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z);
+    if (!inFp && !inOreDomain(va, vb) && !inOther) outside.push(x + ',' + y + ',' + z);
     /* 足迹内差异(掏段 stone→air 等)随票申报; 足迹外只许矿石域封闭转移(裁决修测 A:
        原收集漏足迹过滤, 掏段格必入榜与消息自相矛盾) */
-    if (!inFp && !inOreDomain(va, vb)) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
+    if (!inFp && !inOreDomain(va, vb) && !inOther) offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
   }
   assert.deepStrictEqual(outside, [],
-      '差异格 ⊆(T11_FP 六域 ∪ 矿石域): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(offDomain, [],
       '足迹外差异全部矿石域封闭转移(挖方 0 不得出现在足迹外): ' +
@@ -189,7 +203,7 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
       'TN-V 不进穴室(z≤32 零掏零矿): ' + caveHits.slice(0, 6).join(' '));
 });
 
-test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域)且四矿严格递减(480 全域生成)', () => {
+test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络)且四矿严格递减(480 全域生成)', () => {
   const ow = oldW(480);
   const nw = newW(480);
   const a = ow.cells();
@@ -197,14 +211,17 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域)且四矿
   const diff = diffCells(nw, a, b);
   assert.ok(diff.length > 0, '480² 批 B 必须生效(铁硐/U-02 富脉域 240² 起生成)');
   const o = nw.run('ADV_O');
+  const rects15 = t15.footprintRects(o);
+  const rects13 = t13.footprintRects(o);
   const outside = [];
   for (const [x, y, z, va, vb] of diff) {
-    if (!inT11Fp(x - o.x, z - o.z) && !inOreDomain(va, vb)) {
+    if (!inT11Fp(x - o.x, z - o.z) && !inOreDomain(va, vb) &&
+        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z)) {
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   const ca = oreCounts(a);
   const cb = oreCounts(b);
@@ -414,6 +431,11 @@ test('advTryOre 唯一写口: 本票六域内全部矿格都在 advOreSpots 白�
     const g = snapGrid(w);
     const o = w.run('ADV_O');
     const spots = whitelistSet(w);
+    /* 〔T-FOR-15 合并态豁免〕路碑顶格矿块(15 指路设计: SIGNS topId ∈ 四矿,
+       结构件直写不记账, 与下界基座同款互锁红线)落在铁硐域内 (15,48)——
+       不属矿藏不入生态恢复账, 按碑位内容坐标豁免(合并态实跑恰 1 格) */
+    const signOreCells = new Set(t15.SIGNS.filter((s) => s[2] >= 36 && s[2] <= 39)
+        .map((s) => (s[0] + o.x) + ',' + (s[1] + o.z)));
     const missing = [];
     for (const k of Object.keys(T11_FP)) {
       const f = T11_FP[k];
@@ -422,14 +444,16 @@ test('advTryOre 唯一写口: 本票六域内全部矿格都在 advOreSpots 白�
           for (let y = 0; y < w.H; y++) {
             if (g(cx + o.x, y, cz + o.z) >= 36 && g(cx + o.x, y, cz + o.z) <= 39) {
               const key = (cx + o.x) + ',' + y + ',' + (cz + o.z);
-              if (!spots.has(key)) missing.push(k + '@' + key);
+              if (!spots.has(key) && !signOreCells.has((cx + o.x) + ',' + (cz + o.z))) {
+                missing.push(k + '@' + key);
+              }
             }
           }
         }
       }
     }
     assert.ok(missing.length === 0,
-        size + '² 域内矿格全在白名单(含散布矿: 散布亦经 advTryOre): ' +
+        size + '² 域内矿格全在白名单(含散布矿: 散布亦经 advTryOre; T15 路碑矿顶格豁免): ' +
         missing.slice(0, 8).join(' '));
   }
 });

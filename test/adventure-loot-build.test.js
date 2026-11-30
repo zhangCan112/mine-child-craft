@@ -21,12 +21,14 @@ const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 const t15 = require('./helpers/t15-spec-tables.js');
+const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
+   并集与基线前滚, 红方裁决 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
-const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339'; /* 合并 tip(经理合并解前滚:
-   T-FOR-15 红方裁决随票前滚 efcafb2, 本票并入集成时再前滚至 2ba9b01=
-   T-FOR-10 批 A 掏洞与 G1 金腔修复实体化后的合并态现网; 前值 88ada82=
-   T-FOR-06 票面基线, 见建场① 头注) */
+const BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13 红方
+   裁决随票前滚 2026-12-01: 本票施工基线, 前值 2ba9b01=经理合并解前滚(T-FOR-10
+   批 A 掏洞与 G1 金腔修复), 再前值 efcafb2(T-FOR-15 红方裁决)、88ada82=
+   T-FOR-06 票面基线, 见建场① 头注沿革链) */
 /* 快照锁存证格(唯格): 望塔顶角箱内容坐标 = ADV_TOWER(114,66) 东南角 (x2-1,z2-1)
    顶平台层 ADV_GROUND+10; 即 K 稿 E 节 480² 世界系 (276,34,228) 减 o=(160,160)。
    差分足迹自 T-FOR-15 起为本票申报足迹(t15.footprintRects 单源), 见建场① 头注 */
@@ -59,9 +61,11 @@ const LOOT_FILES = FILES.filter((f) => f.indexOf('adventure-loot') < 0)
 const OLD_FILES = FILES.slice();
 
 /* 差分覆盖: 本票动的四个 vm 装载件取基线旧源码(impl-plan §B.3 ① 口径;
-   T-FOR-15 += adventure-paths-core 实体化) */
+   T-FOR-15 += adventure-paths-core 实体化; T-FOR-13 红方修测批 +=
+   adventure-k-core(本票动其家区段, 旧 vm 须装旧 k-core 防新旧世界
+   家区面互相抵消吞差分)) */
 const CHANGED = ['js/adventure-core.js', 'js/adventure-dims-core.js', 'js/paired-block-core.js',
-  'js/adventure-paths-core.js'];
+  'js/adventure-paths-core.js', 'js/adventure-k-core.js'];
 function oldSources() {
   const src = {};
   for (const f of CHANGED) {
@@ -148,15 +152,17 @@ test('建场登记链: 顶角格取表=T2, 小/大箱破坏计划按位置掷档
 
 /* T-FOR-15 红方裁决重登记(2026-12-01): 差分基线由 88ada82(T-FOR-06)前滚至
    efcafb2(本票施工基线), 经理合并解再前滚至 2ba9b01(集成侧 T-FOR-10 批 A
-   掏洞与 G1 金腔修复已实体化的合并态现网), 差异格 ⊆ 本票申报足迹
-   (test/helpers/t15-spec-tables.js 单源: 路床/引导物/落点件/让树冠/南瓜点
-   搬迁)——差分主牙在 test/adventure-paths-build.test.js(160² 与 480² 双档),
-   本测保留 160² 面与顶角连续性作账。顶角 (116,34,68) 在基线内已为 72
-   (T-FOR-06 换型随基线), 51 时代断言随基线退役。T-FOR-11 并入融合(经理
-   合并解 fbadc47 口径: t15 单源 + T11 六域 + 矿石域支): 基线不含 11 批 B,
-   差异面另含 T11 六域与 p 回填矿石域(判据内支, 旧世界基线 core 尚无
-   carve/dress 调用点)。 */
-test('建场① 差分: 基线 2ba9b01 旧源码 vm 建场 vs 现网, 差异格 ⊆ T-FOR-15 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域', () => {
+   掏洞与 G1 金腔修复已实体化的合并态现网)。
+   T-FOR-13 红方裁决随票前滚(2026-12-01): 基线再前滚至 515b3f6(本票施工
+   基线, 经理合并点验证修正后), 差异格 ⊆ 申报足迹并集(t15 申报足迹
+   ∪ t13 家区包络, test/helpers/t13-spec-tables.js 单源)——差分主牙在
+   test/adventure-paths-build.test.js(160² 与 480² 双档)与
+   test/adventure-home-build.test.js(本票家区面主消费), 本测保留 160² 面与
+   顶角连续性作账。顶角 (116,34,68) 在基线内已为 72(T-FOR-06 换型随基线),
+   51 时代断言随基线退役。T-FOR-11 并入融合(经理合并解口径: t15/t13 单源
+   + T11 六域 + 矿石域支): 基线不含 11 批 B, 差异面另含 T11 六域与 p 回填
+   矿石域(判据内支, 旧世界基线 core 尚无 carve/dress 调用点)。 */
+test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域', () => {
   const oldW = mkSizedWorld({size: 160, files: OLD_FILES, sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160, files: LOOT_FILES});
@@ -167,13 +173,13 @@ test('建场① 差分: 基线 2ba9b01 旧源码 vm 建场 vs 现网, 差异格 
   const diff = diffCells(newW, a, b);
   /* T-FOR-11 p 回填矿石域(随票展基, 与 dress-build 同判): ADV_ORES[].p 密度
      回填(0.012/0.0035/0.0035/0.002 → 0.005/0.0016/0.0012/0.0006)的差异面 =
-     全图散布减簇, 不可能收进矩形足迹——本票旧 adventure-core(2ba9b01, 旧 p)
+     全图散布减簇, 不可能收进矩形足迹——本票旧 adventure-core(515b3f6, 旧 p)
      对现网新 p, 差异格属矿石域封闭转移(旧值与新值 ∈ {石头3, 四矿 36..39})
      即随票合法; T-FOR-11 批 B 六域 = 硐道×2/TN-V/金腔/富脉×2(与
      test/adventure-underground-dress-build.test.js T11_FP 同表语义); 任何
      挖方(空气)/植被越上述足迹仍红 */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
-  const rects = t15.footprintRects({x: 0, z: 0});
+  const rects = t15.footprintRects({x: 0, z: 0}).concat(t13.footprintRects({x: 0, z: 0}));
   const outside = diff.filter((c) => {
     if (c === CHEST_AT) return false;
     const [x, y, z] = c.split(',').map(Number);
@@ -191,7 +197,7 @@ test('建场① 差分: 基线 2ba9b01 旧源码 vm 建场 vs 现网, 差异格 
     return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ T-FOR-15 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.join(' '));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 72, '基线顶角=72(T-FOR-06 换型已随基线)');
   assert.strictEqual(cellOf(newW, b, 116, 34, 68), 72, '顶角 72 保持(零回归)');

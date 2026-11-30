@@ -31,11 +31,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
+const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
+   并集与基线前滚, 红方修测批 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
-const T15_BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339'; /* 合并 tip(经理合并解
-   前滚: 本票施工基线 efcafb2 → 并入集成时统一前滚至 2ba9b01=T-FOR-10 批 A
-   掏洞与 G1 金腔修复实体化后的合并态现网, 差异面变纯 T15 面 ⊆ 申报足迹) */
+const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13
+   红方裁决随票前滚 2026-12-01: 本票施工基线; 前值链 efcafb2(15 施工基线)→
+   2ba9b01(经理合并解前滚=T-FOR-10 批 A 掏洞与 G1 金腔修复实体化后的合并态
+   现网), 差异面随基线逐票收窄为纯最新票面) */
 const ADV_GROUND = 24;
 
 /* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
@@ -99,7 +102,9 @@ function pieceAnchorSet(o) {
       .map(([x, z]) => (x + o.x) + ',' + (z + o.z)));
 }
 
-/* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠) */
+/* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠)
+   + 〔T-FOR-13 红方修测批 2026-12-01〕基线前滚后差异面 = 纯 T-FOR-13 家区面,
+   足迹并集并入 t13 家区包络(t13.footprintRects 单源; 建场票足迹并集惯例) */
 function footprintRects(w) {
   const o = w.run('ADV_O');
   const rects = [];
@@ -110,7 +115,7 @@ function footprintRects(w) {
   for (const [x, z] of SIGNS) push(x - 1, x + 1, z - 1, z + 1);
   for (const [x, z] of WAYS) push(x - 2, x + 2, z - 2, z + 2);
   for (const [x, z] of YIELDS) push(x - 2, x + 2, z - 2, z + 2); /* 让树冠包络 */
-  return rects;
+  return rects.concat(t13.footprintRects(o));
 }
 function inRects(rects, x, y, z) {
   if (y < 20 || y > 42) return false;
@@ -138,6 +143,25 @@ test('T-FOR-15 建场②: 160/240/320/480 建场越界写哨兵零命中(内容�
   }
 });
 
+/* T-FOR-11 合并态面(随票展基, fbadc47 支并支纯加法): 基线 515b3f6 不含 11——
+   批 B 六域(硐道×2/TN-V/金腔/富脉×2, 与 dress-build T11_FP 同表语义)+ p 回填
+   矿石域(ADV_ORES[].p 密度回填差异面 = 全图散布减簇, 不可能收进矩形足迹;
+   差异格新旧值 ∈ {石头3, 四矿 36..39} 封闭转移即随票合法) */
+const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
+const T11_FP_11 = [
+  [105, 123, 51, 54], [8, 25, 48, 51], [59, 63, 33, 38],
+  [66, 71, 32, 37], [109, 126, 36, 51], [0, 17, 40, 47],
+];
+function inT11Foot(x, z, o) {
+  for (const [x1, x2, z1, z2] of T11_FP_11) {
+    if (x >= x1 + o.x && x <= x2 + o.x && z >= z1 + o.z && z <= z2 + o.z) return true;
+  }
+  return false;
+}
+function inOreDomain(va, vb) {
+  return ORE_DOMAIN_11.indexOf(va) >= 0 && ORE_DOMAIN_11.indexOf(vb) >= 0;
+}
+
 /* ============ 建场① 差分 + E-1(160²) ============ */
 test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到达朝向面零触碰)', () => {
   const oldW = worldFor(160, true);
@@ -153,38 +177,55 @@ test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到�
     for (let y = 0; y < newW.H; y++) {
       const i = y * strideY + z * strideZ + x;
       if (a[i] !== b[i]) {
+        /* 〔T-FOR-11 合并态豁免〕p 回填重排安全区内矿格(矿石域封闭转移),
+           结构面(挖方/植被/水等)仍零容忍 */
+        if (inOreDomain(a[i], b[i])) continue;
         bad++;
         if (sample.length < 6) sample.push(x + ',' + y + ',' + z + ':' + a[i] + '->' + b[i]);
       }
     }
   }
   assert.strictEqual(bad, 0,
-      '160² 四落点安全区(9 圆+走廊+南门圆)必须逐字节不变(E-1 不改朝向): ' +
+      '160² 四落点安全区(9 圆+走廊+南门圆)必须逐字节不变(矿石域封闭转移豁免, E-1 不改朝向): ' +
       sample.join(' | ') + (bad > 6 ? ' 等 ' + bad + ' 格' : ''));
 });
 
-test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落点件/让树冠包络)', () => {
+test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落点件/让树冠包络) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域', () => {
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const rects = footprintRects(newW);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const out = diff.filter(([x, y, z]) => !inRects(rects, x, y, z));
+  const o = newW.run('ADV_O');
+  const bufA = oldW.cells();
+  const bufB = newW.cells();
+  const diff = diffCells(newW, bufA, bufB);
+  const out = diff.filter(([x, y, z]) => {
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return !inOreDomain(bufA[i], bufB[i]);
+  });
   assert.deepStrictEqual(out, [],
-      '160² 差异格必须全部落在申报足迹内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(diff.length > 50, '160² 快照确有移动(路床落 160 档 K 区, 差分有牙): ' + diff.length + ' 格');
 });
 
 /* ============ 建场① 差分 480 + 建场③ 耗时 ============ */
-test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = footprintRects(newW);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const out = diff.filter(([x, y, z]) => !inRects(rects, x, y, z));
+  const o = newW.run('ADV_O');
+  const bufA = oldW.cells();
+  const bufB = newW.cells();
+  const diff = diffCells(newW, bufA, bufB);
+  const out = diff.filter(([x, y, z]) => {
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return !inOreDomain(bufA[i], bufB[i]);
+  });
   assert.deepStrictEqual(out, [],
-      '480² 差异格必须全部落在申报足迹内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');
@@ -313,12 +354,21 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
         assert.ok(hasBedNear(bx, bz), seg.name + ' 斜段终点 (' + bx + ',' + bz + ') 有床');
       }
       const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+      /* 〔T-FOR-13 红方裁决修测 2026-12-01〕风车塔基足迹内线格豁免: K-03 塔基
+         6×6 石砖整板后写(advBuildHomeMill 挂 advBuildPaths 后, 塔基与风车支径
+         床共格=规格内在——支径通到塔基门前), 支径 diag 理想线点 (234,255)/
+         (233,256) 落塔基内被石砖覆写, 3×3 邻域无圆石——床格让位与塔基整板
+         不可兼得, 申报件足迹内样本豁免(与 pieceAnchors 件锚让位同款惯例) */
+      const millFoot = t13.WINDMILL.base;
+      const inMill = (px, pz) => px >= millFoot.x1 + o.x && px <= millFoot.x2 + o.x &&
+          pz >= millFoot.z1 + o.z && pz <= millFoot.z2 + o.z;
       let miss = 0; const firstMiss = [];
       for (let i = 0; i <= steps; i++) {
         const t = steps === 0 ? 0 : i / steps;
         const px = Math.round(ax + (bx - ax) * t);
         const pz = Math.round(az + (bz - az) * t);
         if (!gates(seg, px, pz)) continue; /* 域外样本不钉(写者门外零义务) */
+        if (inMill(px, pz)) continue; /* T-FOR-13 塔基足迹内样本豁免(见上注) */
         if (!hasBedNear(px, pz)) {
           miss++;
           if (firstMiss.length < 3) firstMiss.push(px + ',' + pz);
@@ -511,12 +561,24 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
   assert.strictEqual(inList, false, '(307,241)/(312,239) 不在 advTreeSpots 核区清单(确为新地树)');
   const nSpots = w.run('advTreeSpots().length');
   assert.strictEqual(nSpots, 37, '核区树清单 37 棵不动(K 稿 G.5), 实 ' + nSpots);
-  /* 核区窗树层(原木 5/树叶 7)格集新旧全等: 让树零误伤核心橡树 */
-  const treeSet = (w2) => w2.run('(function(){ const out = [];' +
+  /* 核区窗树层(原木 5/树叶 7): 〔T-FOR-13 红方裁决修测 2026-12-01〕语义精化
+     =「旧世界树格零缺失(让树零误伤的真正语义) + 新增格 ⊆ t13 申报包络」。
+     全等断言在本票落地后失准: 风车箍带原木(trim id 5)与料堆树叶(id 7)是
+     申报件料非树木, id 扫描无法区分——改比对: 旧集 ⊆ 新集(零误伤)+
+     新集 − 旧集 ⊆ t13 包络(新增有主, 申报件格) */
+  const treeSet = (w2) => new Set(w2.run('(function(){ const out = [];' +
       ' for (let x = 192; x < 288; x++) for (let z = 184; z < 288; z++)' +
       ' for (let y = 25; y < 42; y++) { const b = worldCells[(y * WORLD_D + z) * WORLD_W + x];' +
-      ' if (b === 5 || b === 7) out.push(x + "," + y + "," + z + "," + b); } return out; })()');
-  assert.deepStrictEqual(treeSet(w), treeSet(oldW), '480 核区窗树层逐格全等(核心橡树零误伤)');
+      ' if (b === 5 || b === 7) out.push(x + "," + y + "," + z + "," + b); } return out; })()'));
+  const oldTrees = treeSet(oldW);
+  const newTrees = treeSet(w);
+  const lost = [...oldTrees].filter((k) => !newTrees.has(k));
+  assert.deepStrictEqual(lost, [], '480 核区窗树层旧树格零缺失(核心橡树零误伤): ' + lost.join(' '));
+  const rects13 = t13.footprintRects({x: 160, z: 160});
+  const gained = [...newTrees].filter((k) => !oldTrees.has(k)).map((k) => k.split(',').map(Number));
+  const stray = gained.filter(([x, y, z]) => !t13.inRects(rects13, x, y, z));
+  assert.deepStrictEqual(stray, [],
+      '窗树层新增格 ⊆ T-FOR-13 申报包络(件料非树, 新增有主): ' + stray.slice(0, 6).join(' '));
 });
 
 /* ============ 东径零变化(E-6 前置: town v2 对表) ============ */
@@ -549,7 +611,11 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
   const w = worldFor(480, false);
   const a = oldW.cells();
   const b = w.cells();
-  const FURN = new Set([4, 14, 82, 8, 9, 17, 19, 36, 37, 54, 60, 79]); /* 圆石/苔石/冷篝火/主题顶 */
+  /* 〔T-FOR-13 红方裁决修测 2026-12-01〕白名单扩: 48 火把(N-K01 已点灯柱顶格——
+     T15 灭灯柱时代柱顶空, K 稿 B.2 家环灯位表 16+2 根已点, 规格权威)与
+     65 门上叶(K 稿 G.1 西径终点=畜栏西门, K-01 门件)。t13 申报包络格另行
+     豁免(下方循环内), 覆盖风车叶盘 band1 格等地标建筑 */
+  const FURN = new Set([4, 14, 82, 8, 9, 17, 19, 36, 37, 54, 60, 79, 48, 65]); /* 圆石/苔石/冷篝火/主题顶+火把+门叶 */
   const surf = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
   /* 四径 band0/band1 矩形(世界 480; 逐段轴) */
   const bands = [
@@ -589,6 +655,10 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
         const yLo = band === 0 ? top + 2 : top + 5;
         for (let y = yLo; y < top + 12 && y < w.H; y++) {
           const i = y * w.W * w.D + z * w.W + x;
+          const FURN13 = t13.inRects(
+              t13.footprintRects({x: 160, z: 160}), x, y, z);
+          if (FURN13) continue; /* 〔T-FOR-13 红方裁决修测〕申报包络内格豁免: 已点
+              灯柱火把/风车叶盘/门上叶等本票申报件(K 稿规格权威落位), 新增有主 */
           if (a[i] === b[i]) continue;
           if (band === 0) {
             if (!FURN.has(b[i]) && b[i] !== 0) {

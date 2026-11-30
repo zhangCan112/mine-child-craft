@@ -357,6 +357,30 @@ const ADV_PATH = advShiftAll([ /* 圆石小径(§2.4 原则 2 动线成环): 门
   ADV_PATH_EAST, /* 东段: 广场东缘向东指引望塔(矿业圈外侧)——内容 {x1: 93, x2: 108, z1: 74, z2: 75} */
   {x1: 60, x2: 61, z1: 89, z2: 110}, /* 南段: 农田南缘南下指引花田 */
 ], ['x1', 'x2'], ['z1', 'z2']);
+/* 〔T-FOR-13〕屋西小径锚链(K 稿 B.1 小屋周边③/N-K12, 内容坐标 = 480 − 160):
+   门口 (61,76) → 屋西 → 畜栏东门 → 农田西南角 (57,89), advBuildPath 同语言
+   圆石铺装(锚间理想线逐点落床, 与 paths-core 斜段同式——间断铺跳写会让
+   相邻写点距超 1) */
+const ADV_WEST_PATH_ANCHORS = [[61, 76], [57, 77], [57, 84], [56, 85],
+  [57, 88], [57, 89]].map(([x, z]) => [x + ADV_O.x, z + ADV_O.z]);
+/* 〔T-FOR-13〕家区新件树禁区(K 稿 B.1~B.3; A.2 第三硬规则的植被接线点):
+   核区树候选覆写新件格的拦截(建场序 树最后写)。矩形申报足迹 ±2 冠幅包络
+   ⊆ t13 申报足迹 x[39,92]×z[56,106]; 灯柱 L3/L5/L6/L7/L8/L9 与 P2 贴足迹
+   边缘, ±2 越界不申报(现网树位探针零冲突, 候选表确定性钉死); 西南路标石
+   (76,89) 不设矩形: 树冠底 y27 恒高于石顶 y26, 且矩形会吞两棵保护核心橡树
+   (77,91)(82,89)——滑翔落区差分零变化钉所系(K 稿 B.1 既有件不动) */
+const ADV_HOME_LAMPS = [[83, 94], [74, 103], [48, 103], [74, 59],
+  [83, 69], [56, 77], [67, 78], [67, 85], [56, 84], [63, 89], [79, 76]];
+/* 灯柱位内圈 11 处(±2 包络合规者: L1/L2/L4/L10/L11/A/B/C/D/E/P1;
+   L3/L5/L6/L7/L8/L9/P2 贴 t13 足迹边缘不申报) */
+const ADV_HOME_KEEP_OUT = advShiftAll([
+  {x1: 68, x2: 72, z1: 85, z2: 89}, /* 东畦+畦东水路+稻草人 */
+  {x1: 55, x2: 56, z1: 86, z2: 88}, /* 西畦空耕 6 格 */
+  {x1: 56, x2: 61, z1: 76, z2: 89}, /* 屋西小径锚链走廊 */
+  {x1: 68, x2: 76, z1: 92, z2: 98}, /* 风车塔基+叶盘地面投影(核心橡树 (76,99) 在册不吞) */
+].concat(ADV_HOME_LAMPS.map(([x, z]) => ({
+  x1: x - 2, x2: x + 2, z1: z - 2, z2: z + 2,
+}))), ['x1', 'x2'], ['z1', 'z2']);
 
 /* ---------- 2026-10-27 扩容新增元素(主题五件, 坐标避让既有圈层) ----------
    世界 128→160 后东部/南部新敞出来的草甸, 五个POI 分主题落位:
@@ -403,11 +427,26 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
     16 格控制网格插值出 ±1 肩坡, 半径须 ≥16+结构外沿(沙漠神殿 r18 同口径) */
   {cx: ADV_STONES.cx, cz: ADV_STONES.cz, r: ADV_STONES.r + 14}, /* 石阵环场(同上口径) */
   {cx: ADV_POND.cx, cz: ADV_POND.cz, r: ADV_POND.r + 12}, /* 南池盆(同上口径, 保水面齐整) */
+  /* T-FOR-13 风车压平区申报行(K 稿 B.3, 内容 (72,95) = 480 (232,255) =
+     ADV_HUT_C + (11,14)): 不带 only480——规格在册两档一致。高度场消费面
+     见 advFlats 注: 该域在自然高度场下已是核心圈平地 y24(圈层 amp 在
+     d≤18 为 0, 塔基最远角 d=20.6 → amp=round(0.19)=0), 压平语义天然
+     成立; 而 r10 压平圆在控制格高度场里的实际影响半径是 r+32(±16 渐变
+     带 × 双线性邻域), 会把肩坡扰动泄进 t13 申报足迹外的野区(实测 426
+     格差分泄漏)——故本行只作规格申报与可读性, 不入高度场消费面。 */
+  {cx: 72 + ADV_O.x, cz: 95 + ADV_O.z, r: 10, specOnly: true},
 ];
 function advFlats() {/* 压平清单按档视图(纯函数, T-FOR-09): only480 行仅生产
    默认档(advOnlyProdTier)保留——现状表零 only480 行, 行为恒等(SNAP_160 七
-   场景锁兜底); R-G4: 非 480 档滤除 only480 行, 防 320² 近圈被压出一串圆 */
-  return ADV_FLATS.filter((f) => !f.only480 || advOnlyProdTier());
+   场景锁兜底); R-G4: 非 480 档滤除 only480 行, 防 320² 近圈被压出一串圆;
+   specOnly 行(T-FOR-13)为规格申报行, 不进高度场消费(理由见 ADV_FLATS 行注) */
+  const view = ADV_FLATS.filter((f) => (!f.only480 || advOnlyProdTier()) && !f.specOnly);
+  /* 〔T-FOR-13〕K 稿 B.3 字面行镜像(仅回归档): K 稿申报 {cx:232, cz:255, r:10}
+     为 480 世界系坐标——「480 世界系坐标的高度场查询」在回归档同样命中
+     (两档一致性, K03-c 探针)。160² 档镜像圆全在界外(world 232/255 > 160),
+     建场零格子效应零差分; 240/320 档无此查询语义, 不派发(野区零扰动)。 */
+  if (ADV_O.x === 0) view.push({cx: 232, cz: 255, r: 10});
+  return view;
 }
 function advNewlandRampAt(x, z, g) {/* 升坡形态屏障纯剖面(私有单源, W4-03):
    advNewlandRim 与补平建表基路径(advFootBuildTable)共吃同一公式——建表
@@ -795,6 +834,8 @@ function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地+檐板�
   SceneKit.fill(h.x2 + 1, 28, h.z1, h.x2 + 1, 28, h.z2, 83);
   const doorX = Math.floor((h.x1 + h.x2) / 2);
   SceneKit.fill(doorX, 25, h.z1, doorX, 26, h.z1, 0); /* 北门洞 */
+  setBlockRaw(doorX, 27, h.z1, 19); /* 门灯(T-FOR-13 K 稿 B.1: 门楣上那块木板墙
+      换灯块 19 光 15——转身见灯, 家区常亮 H2 的锚) */
   SceneKit.fill(h.x2, 26, h.z1 + 3, h.x2, 26, h.z1 + 3, 68); /* 东窗玻璃板(DB-L2, 墙体后落; 68=B_GLASS_PANE) */
   setBlockRaw(h.x2 + 1, 25, h.z1 + 3, 84); /* 窗台上半砖(DB-L2, 东墙外地面上; 84=B_SLAB_PLANKS_TOP) */
 }
@@ -952,6 +993,10 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
   if (Math.hypot(x - ADV_STONES.cx, z - ADV_STONES.cz) <= ADV_STONES.r + 2) return true; /* 石阵环场 */
   if (Math.hypot(x - ADV_MEADOW.cx, z - ADV_MEADOW.cz) <= ADV_MEADOW.r + 2) return true; /* 花田留白 */
   if (Math.hypot(x - ADV_POND.cx, z - ADV_POND.cz) <= ADV_POND.r + 2) return true; /* 南池水岸 */
+  /* 〔T-FOR-13〕家区新件禁区(树覆写拦截) */
+  for (const r of ADV_HOME_KEEP_OUT) {
+    if (advInRect(x, z, r)) return true;
+  }
   return false;
 }
 function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): 候选按散列值排序取
@@ -1075,6 +1120,26 @@ function advBuildFarm() {/* 初始农田(T5, §2.4 核心圈·屋南): 4×3 耕�
     }
   }
   for (let z = f.z1; z <= f.z2; z++) setBlockRaw(f.x1 - 1, ADV_GROUND, z, B_WATER);
+  /* 〔T-FOR-13〕农田扩容(K 稿 B.1/N-K12): ①东畦 x[68,71]×z[85,88]——z∈[85,87]
+     保底畦(耕地+熟麦 4×3)、z=88 空耕地「等着你来种」; 畦东水路 x=72(水 24,
+     与初始农田西缘水路同语言); ②西畦 x[55,56]×z[86,88] 全空耕地 6 格;
+     ③稻草人蓝图行 scarecrow(P-K01) 锚 (68,24,89) 镇维度同款锚法缺省材质 */
+  const ox13 = ADV_O.x;
+  const oz13 = ADV_O.z;
+  for (let x = 68; x <= 71; x++) {
+    for (let z = 85; z <= 88; z++) {
+      setBlockRaw(x + ox13, ADV_GROUND, z + oz13, B_FARMLAND);
+      setBlockRaw(x + ox13, ADV_GROUND + 1, z + oz13, z <= 87 ? B_WHEAT_3 : 0);
+    }
+  }
+  for (let z = 85; z <= 88; z++) setBlockRaw(72 + ox13, ADV_GROUND, z + oz13, B_WATER);
+  for (let x = 55; x <= 56; x++) {
+    for (let z = 86; z <= 88; z++) {
+      setBlockRaw(x + ox13, ADV_GROUND, z + oz13, B_FARMLAND);
+      setBlockRaw(x + ox13, ADV_GROUND + 1, z + oz13, 0);
+    }
+  }
+  PrefabKit.place('scarecrow', 68 + ox13, ADV_GROUND, 89 + oz13);
 }
 
 function advBuildPen() {/* 畜牧围栏(T5, §2.4 核心圈·屋西): 角柱原木 2 高 + 栅栏一圈透空
@@ -1095,9 +1160,28 @@ function advBuildPen() {/* 畜牧围栏(T5, §2.4 核心圈·屋西): 角柱原�
     }
   }
   for (let z = p.z1 + 1; z < p.z2; z++) {/* 东西栏线(不含角, 四角已由南北线落原木柱) */
-    for (const x of [p.x1, p.x2]) setBlockRaw(x, 25, z, 97);
+    for (const x of [p.x1, p.x2]) {
+      if (z === Math.floor((p.z1 + p.z2) / 2)) {
+        /* 〔T-FOR-13〕畜栏两道门(K 稿 B.1/N-K12): 居中门位(内容 z=82, 480 242)
+           门 64 + 门上叶 65 换掉原位木栅栏——推门就进, 不必再翻栏 */
+        setBlockRaw(x, 25, z, 64);
+        setBlockRaw(x, 26, z, 65);
+      } else {
+        setBlockRaw(x, 25, z, 97);
+      }
+    }
   }
   setBlockRaw(p.x2 + 1, 25, Math.floor((p.z1 + p.z2) / 2), 4); /* 踏石(栏外东侧居中) */
+  /* 〔T-FOR-13〕畜栏升级(K 稿 B.1/N-K12): 饮水槽/鸡窝(P-K02 锚 (51,24,88)
+     缺省材质)/料堆树叶 ×3(角柱原木菱形 4 内, 真清扫器有依)——踏石保留不动 */
+  const ox13 = ADV_O.x;
+  const oz13 = ADV_O.z;
+  setBlockRaw(43 + ox13, ADV_GROUND, 76 + oz13, B_WATER); /* 饮水槽 (203/204,24,236) */
+  setBlockRaw(44 + ox13, ADV_GROUND, 76 + oz13, B_WATER);
+  PrefabKit.place('hencoop', 51 + ox13, ADV_GROUND, 88 + oz13);
+  for (const [fx, fy, fz] of [[41, 25, 88], [42, 25, 88], [41, 26, 88]]) {
+    setBlockRaw(fx + ox13, fy, fz + oz13, 7);
+  }
 }
 
 function advBuildPath() {/* 圆石小径(T5, §2.4 原则 2 动线成环): 门口↔广场↔农田 + 扩容
@@ -1109,6 +1193,25 @@ function advBuildPath() {/* 圆石小径(T5, §2.4 原则 2 动线成环): 门�
       for (let z = r.z1; z <= r.z2; z++) {
         if ((x + z) % 2 === 0) setBlockRaw(x, ADV_GROUND + advHeightAt(x, z), z, 4);
       }
+    }
+  }
+  /* 屋西小径(T-FOR-13, K 稿 B.1 小屋周边③/N-K12): 锚链门口→屋西→畜栏东门→
+     农田西南角——锚格与锚间理想线逐点落床(paths-core 斜段同语言, 圆整采样
+     同式; 贴地表随高度场), 门口格即出生格 (61,76)。耕地/水面让位:
+     理想线圆整采样会擦过西畦东北角 (56,86)(农田 41), 农畦优先于小径
+     (K 稿 B.1 西畦「全部空耕地」与「(56,85)→(57,88) 折线」的共格仲裁) */
+  for (let i = 0; i < ADV_WEST_PATH_ANCHORS.length - 1; i++) {
+    const [ax, az] = ADV_WEST_PATH_ANCHORS[i];
+    const [bx, bz] = ADV_WEST_PATH_ANCHORS[i + 1];
+    const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+    for (let j = 0; j <= steps; j++) {
+      const t = steps === 0 ? 0 : j / steps;
+      const x = Math.round(ax + (bx - ax) * t);
+      const z = Math.round(az + (bz - az) * t);
+      const y = ADV_GROUND + advHeightAt(x, z);
+      const face = getBlock(x, y, z);
+      if (face === 41 || face === 24) continue; /* 耕地/水路让位(农田扩容先建) */
+      setBlockRaw(x, y, z, 4);
     }
   }
 }
@@ -2716,6 +2819,9 @@ function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模
   advBuildNorth(); /* N 分区建场(§A.5/U 稿 B.13) */
   advBuildSouth(); /* S 分区建场(§A.5/U 稿 B.13) */
   advBuildPaths(); /* 路网与引导物: 结构件后边缘带与植被前(§A.5/U 稿 B.13) */
+  advBuildHomeMill(); /* 〔T-FOR-13〕K-03 家标风车段: 风车支径床格与塔基 dy0 共格,
+      塔基石砖板 6×6 须整板后写(k-core 全局名, 装载序在其后; 挂在路网后、
+      边缘带与植被前——树避让矩形在 advTreeBlocked 家区禁区, 树最后写仍生效) */
   advBuildEdgeBands(); /* 〔边界转正·T7〕四方向过渡带(正式建场件, T7 转正收编) */
   advPlantTrees();
   advPlantNewlandTrees(); /* 新区橡树(W1c-03): 核区树后松林/南瓜/草丛前——草丛「顶上无物」天然让位新区树干 */
