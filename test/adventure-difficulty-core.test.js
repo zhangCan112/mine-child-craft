@@ -45,9 +45,11 @@ test('装载纪律: 顶层只有常量与函数声明, 零 THREE 零 DOM 零全�
   assert.ok(!/\bdocument\b/.test(STRIPPED) && !/\bwindow\b/.test(STRIPPED) &&
     !/\bcreateElement\b/.test(STRIPPED), '零 DOM');
   assert.ok(!/\brequire\s*\(/.test(STRIPPED), '零 require(经典 script 共享词法, 无模块系统)');
-  const moduleHits = STRIPPED.match(/\bmodule\b/g) || [];
-  assert.strictEqual(moduleHits.length, 1, 'module 仅出现在尾导出守卫一处');
-  assert.ok(/if\s*\(\s*typeof\s+module\s*!==\s*'undefined'/.test(STRIPPED), '尾导出走双端守卫形态');
+  const guardIdx = STRIPPED.search(/if\s*\(\s*typeof\s+module\s*!==\s*'undefined'/);
+  assert.ok(guardIdx >= 0, '尾导出双端守卫在位(module 守卫形)');
+  const firstModule = STRIPPED.indexOf('module');
+  assert.ok(firstModule === STRIPPED.indexOf('module', guardIdx),
+      'module 词元只在尾导出守卫内使用(装载面零模块系统残留)');
   assert.ok(!/\bglobalThis\b/.test(STRIPPED), '零全局写(顶层只声明, 不注入)');
 });
 
@@ -275,13 +277,15 @@ test('advTierY: 边界归深档——两档并存取更严(R-G10 同精神)', ()
 });
 
 test('advTierOf: tiers 行按 R-G10 取法——y<17 地层档, 否则环带档', () => {
-  assert.strictEqual(Diff.advTierOf({tiers: true, y: 19}, 0, 0).id, 'L1',
-      '行有 y 且 y<17 → 地层档(玩家位置不消费)');
+  assert.strictEqual(Diff.advTierOf({tiers: true, y: 16}, 0, 0).id, 'L1',
+      '行有 y 且 y<17 → 地层档(16<17 → L1; 玩家位置(0,0) 不消费)');
   assert.strictEqual(Diff.advTierOf({tiers: true, y: 5}, 0, 0).id, 'L4', 'y5 → 地层最严档');
   assert.strictEqual(Diff.advTierOf({tiers: true, y: 11}, 0, 0).id, 'L3', 'y11 → L3');
   assert.strictEqual(Diff.advTierOf({tiers: true, y: 15}, 0, 0).id, 'L2', 'y15 → L2');
   assert.strictEqual(Diff.advTierOf({tiers: true, y: 17}, HUT.x + 30, HUT.z).id, 'D0',
       'y=17 → 环带档(腔体 y≥17 浅层巢按玩家位置)');
+  assert.strictEqual(Diff.advTierOf({tiers: true, y: 19}, HUT.x + 30, HUT.z).id, 'D0',
+      'y=19 → 环带档(R-G10 锚: K-09 巢心室 y19 在 L1 上沿仍取 D0——玩家在 D0 环)');
   assert.strictEqual(Diff.advTierOf({tiers: true}, HUT.x + 30, HUT.z).id, 'D0',
       '行无 y(地表巢) → 环带档');
 });
@@ -392,14 +396,16 @@ test('advLandingSafeAt: 北走廊矩形 x[214,222] z[25,40] 边界内外各取�
 
 test('advLandingSafeAt: 西走廊矩形 x[33,48] z[226,234] 边界内外各取一点', () => {
   assert.strictEqual(Diff.advLandingSafeAt(46, 232), true, '西走廊内(距锚 15.1, 纯走廊点)');
-  assert.strictEqual(Diff.advLandingSafeAt(33, 232), true, 'x 下界闭');
-  assert.strictEqual(Diff.advLandingSafeAt(32.9, 232), false, 'x 界外 0.1');
-  assert.strictEqual(Diff.advLandingSafeAt(48, 232), true, 'x 上界闭');
+  /* 西门矩形 x1=33 整条边落在门圆 r9 内(锚 31,230 最近 2.0), 并集语义下不可探——
+     矩形近门侧边界由圆覆盖, 这里只探圆外可达的三条边 */
+  assert.strictEqual(Diff.advLandingSafeAt(48, 232), true, 'x 上界闭(距锚 17.1, 纯走廊点)');
   assert.strictEqual(Diff.advLandingSafeAt(48.1, 232), false, 'x 界外 +0.1');
   assert.strictEqual(Diff.advLandingSafeAt(40, 226), true, 'z 下界闭(距锚 9.85, 纯走廊点)');
   assert.strictEqual(Diff.advLandingSafeAt(40, 225.9), false, 'z 界外 0.1');
   assert.strictEqual(Diff.advLandingSafeAt(40, 234), true, 'z 上界闭(距锚 9.85, 纯走廊点)');
   assert.strictEqual(Diff.advLandingSafeAt(40, 234.1), false, 'z 界外 +0.1');
+  assert.strictEqual(Diff.advLandingSafeAt(32.9, 220.9), false,
+      '圆与矩形皆外(距锚 9.30 出圆, x<33 出矩形)');
 });
 
 test('advLandingSafeAt: 东走廊保护带 patch x[432,447] z[229,236] 边界内外各取一点', () => {
