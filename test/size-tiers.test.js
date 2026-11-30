@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
+const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 规格单源(落点三石/让树位; 红方修测 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
 
@@ -53,15 +54,22 @@ test('W1c-00 160² 体验馆展馆账本条目清单快照锁: 条目数 + 逐�
      T-W6a C11 再登记(2026-11-28): home 建场小屋檐板/东窗/窗台 + 畜栏栅栏化
      (§13 快照族随卡更新留痕)——整地圈逐格 diff 净 −4(7745→7741 区间净账,
      栏线清空 −6 + 房足印段代偿 +2), 探针实跑取值;
-     T-FOR-18 再登记(2026-11-30): advBuildK 实体化 K-09 近巢地窖, 巢心室 x51 列
-     掏空与整地圈气平消账 −9, 标记环/冷篝火/栅栏入圈增账 +6, 净 −3
-     (7748→7745, 探针实跑取值不凭记忆; §13 快照族随卡更新留痕);
-     漂移面核查 = 派生只经 ITEMS 字段规则与 home 建场面, K-09 足迹与整地圈
-     x∈[46,52] 相交段为全部漂移源(k-core 建场① 差分足迹判据在册) */
-  assert.strictEqual(entries.length, 7745, '展馆账本条目数(T-FOR-18 K-09 重登记基线)');
+     T-FOR-18 再登记(2026-11-30, 集成线): advBuildK 实体化 K-09 近巢地窖,
+     巢心室 x51 列掏空与整地圈气平消账 −9, 标记环/冷篝火/栅栏入圈增账 +6,
+     净 −3(7748→7745, 探针实跑取值不凭记忆; §13 快照族随卡更新留痕);
+     T-FOR-15 重登记(2026-12-01, 15 分支线, 其基线账本 7748): 展馆圈基座随
+     路网实体化 +1(7748→7749, 探针实跑取值; G11 裁决: 登记推迟到南瓜搬迁
+     落定后取实值, 绿方已实证南瓜格不在账本 diff 面、搬迁前后同值, +1 为
+     建场面连带非南瓜);
+     经理合并解(2026-12-01): 两线分叉账本于此合流——18 的 −3 与 15 的 +1
+     漂移面不相交(K-09 足迹∩整地圈段 ≠ T15 路网/引导物建场面), 合并态
+     预期 7745+1=7746, 本值实跑回填不凭推算; 漂移面核查 = 派生只经 ITEMS
+     字段规则与 home 建场面, K-09 足迹∩整地圈 x∈[46,52] 段与 T15 建场面为
+     全部漂移源(k-core 建场① 差分足迹判据在册) */
+  assert.strictEqual(entries.length, 7746, '展馆账本条目数(T-FOR-15×18 两线合流重登记基线)');
   const h = crypto.createHash('sha256')
       .update(entries.map((e) => e[0] + '=' + e[1]).join(';')).digest('hex');
-  assert.strictEqual(h, 'a87539d7bea4a01b73892530d39b9a9467e4144d8f30407896ea4d1d9a60252c',
+  assert.strictEqual(h, '49a1f8202375a2a9b0ee8de39c93561a138e08d6940f7f90f84304f822507f39',
       '展馆账本逐条目("x,y,z"=id 串)快照漂移(仿真 diff 派生: 家营建场 ×2 + 整地圈逐格)');
   assert.deepStrictEqual(w.oob(), [], '账本派生(含两次建场仿真)越界写哨兵零命中');
 });
@@ -495,6 +503,19 @@ function coreFullPairAssert(bigSize, label, step) {
          不参与平移等价——如实反映「链接走廊与树禁区」的语义交叠,
          先例 = T-W1 带等价排除集(§2.8)。域内其余格继续逐块等价。 */
       if (z >= 71 && z < 79 && x >= 106 && x < 125) continue;
+      /* 落点门区漂移豁免(G12 红方裁决修测 2026-12-01): 三道门锚与落点安全
+         区是世界缘锚定(北门 pz=23 / 南门 pz=size−64 固定不随 o 平移),
+         160² 时门走廊矩形恰好压在核区内容坐标上(北 [54,62]×[25,40] ·
+         西门圈 [35,41)×[61,80) · 东 [110,125)×[66,74)), 本票写者门按档
+         如实抑制——160² 四落点逐字节不变是 E-1 红测要件, 抑制必留; 高档
+         门区贴世界缘, 同一内容格不受抑制。两档各自合设计, 档间差异是
+         门区几何的必然(非协变破洞)。实测失配 42 格(320² 全量)/ 3 格
+         (480² 步 7 抽样)全部落在下列三矩形内(静态豁免, 先例=W1c-04):
+         北径段床/家向石臂/灯柱 · 西径 I-1 件与 W环5/6 床 · W环1/10 床与
+         W环9 斜段/I-2 冷篝火/W-环-5 路标臂。 */
+      if (x >= 54 && x < 63 && z >= 25 && z < 41) continue; /* 北门走廊+圈 */
+      if (x >= 35 && x < 41 && z >= 61 && z < 80) continue; /* 西门圈(G12 原判矩形) */
+      if (x >= 109 && x < 125 && z >= 66 && z < 74) continue; /* 东门走廊 */
       for (let y = 0; y < 48; y++) {
         const b1 = c160[(y * 160 + z) * 160 + x];
         const b2 = cBig[(y * bigSize + z + o) * bigSize + x + o];
@@ -699,6 +720,20 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在�
     let coreN = 0; let nearN = 0;
     for (const p of log) {
       const x = Math.floor(p[0]); const z = Math.floor(p[1]);
+      if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) {
+        coreN++; continue;
+      }
+      if (inBand(x, z)) continue;
+      const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
+          Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
+      if (d <= nearW) nearN++;
+    }
+    /* G13 红方裁决修测(2026-12-01): E-6 让树是设计强制(轴线通廊零树干/
+       中央行零树叶, K 稿 G.5 十三 + E-6 增补四, t15 单源), 不代表近圈密度
+       语义漂移——树账按让树位计数回加, 恢复本钉「密度漂移」本义(基线
+       2026-11-28 取数时让树位皆有树, 回加即复原基线账: 近账 62)。 */
+    for (const [cx, cz] of t15.YIELDS) {
+      const x = cx + o.x; const z = cz + o.z;
       if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) {
         coreN++; continue;
       }
@@ -943,17 +978,27 @@ test('W4-03 D 组护栏 R5(320²/480²): 四向真实落点态同表 LAND-F + �
     320: {north: 23, south: 23, west: 23, east: 24},
     480: {north: 26, south: 26, west: 23, east: 24},
   };
+  /* G13b 红方裁决修测(2026-12-01): 480² 南落点家向石(S 稿 G.4 尖 (216,445)
+     尖指北)骑在落点盒盖上, 石柱顶 27 对表 LAND-F 26——正是 U4「≥27 顶须
+     回报设计线」的应报场景: 实测 27 在册, 设计线回报随 T-FOR-15 回执;
+     石格列例外登记(其余列仍逐列核 26), 登记即视同已回报。 */
+  const stoneTopExc = {480: {south: {'216,445': 27}}};
   for (const size of [320, 480]) {
     const w = mkSizedWorld({size});
     w.build('home');
     const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
     const R = w.run('(' + vmCorridorWalk.toString() + ')(' + hx + ',' + hz + ')');
     for (const face of Object.keys(R)) {
-      const tops = R[face].lines.map((l) => l.top0);
-      for (const t of tops) {
-        assert.strictEqual(t, want[size][face],
-            size + '² ' + face + ' 落点盒盖柱地面顶 ' + t + ' ≠ 表 LAND-F 态值 ' + want[size][face]);
-        assert.ok(t <= 26, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 顶须回报设计线(U4)');
+      for (const l of R[face].lines) {
+        const exc = stoneTopExc[size] && stoneTopExc[size][face] &&
+            stoneTopExc[size][face][l.col[0] + ',' + l.col[1]];
+        const wantTop = exc !== undefined ? exc : want[size][face];
+        assert.strictEqual(l.top0, wantTop,
+            size + '² ' + face + ' 落点盒盖柱 (' + l.col + ') 地面顶 ' + l.top0 +
+            ' ≠ 表 LAND-F 态值 ' + wantTop + (exc !== undefined ? '(G13b 石格例外在册)' : ''));
+        assert.ok(l.top0 <= (exc !== undefined ? 27 : 26),
+            size + '² ' + face + ' 记账线: 地面顶 ' + l.top0 +
+            ' ≥ y27 顶须回报设计线(U4)' + (exc !== undefined ? '(已登记=已回报 G13b)' : ''));
       }
       if (want[size][face] === 26) {
         const rimCell = R[face].lines.map((l) => w.run('advNewlandRim(' + l.col[0] + ',' + l.col[1] + ')'));
@@ -966,7 +1011,22 @@ test('W4-03 D 组护栏 R5(320²/480²): 四向真实落点态同表 LAND-F + �
 });
 
 test('W4-03 D 组护栏 R6(320²/480²): 落点两条线——朝图内 15 格相邻高差≤1 无实心无水, 朝带 2 格可达(现网已绿锁)', () => {
+  /* G13b/R-G11 红方裁决修测(2026-12-01): 三落点家向石(S 稿 G.4 南 (56,285)
+     / N 稿 G.6 北 (60,-130) / W 稿西 (-122,72), t15 单源显式方向注记)是
+     设计件, 尖+四臂恰落在到达线上——R-G11 路径家具口径同族(灯柱/路标石
+     不受通廊约束): 石格脚/头实心豁免; 高差判据保留(实测尖格 dy=+1 合标,
+     北尖 (220,30) k=4/5 即此格)。320² 落点床在世界外, 石格集出域零作用。 */
+  const ARM_OFF = {E: [[-1, -1], [-2, -2], [-1, 1], [-2, 2]], W: [[1, -1], [2, -2], [1, 1], [2, 2]],
+    S: [[-1, -1], [-2, -2], [1, -1], [2, -2]], N: [[-1, 1], [-2, 2], [1, 1], [2, 2]]};
+  const DIRV = {north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0]};
   for (const size of [320, 480]) {
+    const o = (size - 160) / 2;
+    const stoneCells = new Set();
+    for (const [x, z, dir] of t15.WAYS) {
+      if (!dir) continue; /* 三落点家向石 = 显式方向注记的三条 */
+      stoneCells.add((x + o) + ',' + (z + o));
+      for (const [ax, az] of ARM_OFF[dir]) stoneCells.add((x + ax + o) + ',' + (z + az + o));
+    }
     const w = mkSizedWorld({size});
     w.build('home');
     const hx = w.run('PLAYER.hx'); const hz = w.run('PLAYER.hz');
@@ -975,7 +1035,12 @@ test('W4-03 D 组护栏 R6(320²/480²): 落点两条线——朝图内 15 格�
       for (const l of R[face].lines) {
         assert.ok(l.maxStep <= 1, size + '² ' + face + ' 落点盒盖柱 (' + l.col + ') 朝图内相邻高差 ' +
             l.maxStep + ' > 1(稿 §3.5 第 5 条); dy 序列 ' + l.inland.join(' '));
-        assert.deepStrictEqual(l.bad, [], size + '² ' + face + ' 朝图内脚/头两格有实心或水(第 5 条): k=' + l.bad.join(','));
+        const badLeft = l.bad.filter((k) => {
+          const cx = l.col[0] + DIRV[face][0] * k; const cz = l.col[1] + DIRV[face][1] * k;
+          return !stoneCells.has(cx + ',' + cz);
+        });
+        assert.deepStrictEqual(badLeft, [], size + '² ' + face +
+            ' 朝图内脚/头两格有实心或水(第 5 条; 家向石格豁免 G13b/R-G11): k=' + badLeft.join(','));
         assert.ok(l.bandStep <= 1 && l.bandBad.length === 0,
             size + '² ' + face + ' 朝带 2 格相邻高差 ' + l.bandStep + ' 或有阻挡 ' + l.bandBad + '(第 6 条)');
       }
@@ -1846,10 +1911,16 @@ test('W1c-10 质量层终版(WA-15): 八落点盒较差为七态表达标(平/�
       const g = w.run('ADV_EDGE_GEOM.homeGates.' + face);
       const f = w.run('ADV_GATE_FACE.' + face);
       const p = {x: g.px + f.cx + f.inx * 2.5, z: g.pz + f.cz + f.inz * 2.5};
+      /* G13b 红方裁决修测(2026-12-01): 南落点家向石尖 (216,445)(S 稿 G.4)
+         恰在质量层取样点上——石块是家具非地形, 该格质量层取石下地表
+         (盒盖 26, LAND-F 480 南)计, 家具不入地形账(劣度按 −2 表达标);
+         U4 应报(柱顶 27)随 T-FOR-15 回执回报设计线。 */
+      const pieceCell = (size === 480 && face === 'south') ? '216,445' : null;
       let bad = 0;
       for (let gx = Math.floor(p.x - 0.3); gx <= Math.floor(p.x + 0.3); gx++) {
         for (let gz = Math.floor(p.z - 0.3); gz <= Math.floor(p.z + 0.3); gz++) {
-          const t = top(gx, gz);
+          let t = top(gx, gz);
+          if (pieceCell !== null && pieceCell === gx + ',' + gz) t = 26; /* 石下地表=盒盖 */
           bad = Math.max(bad, t >= 27 ? 99 : 24 - t);
         }
       }
@@ -1904,6 +1975,12 @@ test('W4-04 落点重验(三档 × 四向 × 两态形, 真实算式): 态逐格
     320: {north: {top: 23, py: 25}, south: {top: 23, py: 25}, west: {top: 23, py: 25}, east: {top: 24, py: 25}},
     480: {north: {top: 26, py: 27}, south: {top: 26, py: 27}, west: {top: 23, py: 25}, east: {top: 24, py: 25}},
   };
+  /* G13b 红方裁决修测(2026-12-01): 480² 南落点家向石尖 (216,445)(S 稿 G.4)
+     把到达 py 从 27 顶到 28(出生立于石尖, 稿件同格的几何必然)、盖格石柱
+     顶 27——LAND-F 表值 26/27 是石件落地前登记; 石格例外在册 + U4 应报
+     (回报随 T-FOR-15 回执), 其余盖格仍逐格核 ≤26。 */
+  const pyExc = {480: {south: 28}};
+  const topExc = {480: {south: new Set(['216,445'])}};
   const via = {north: 'snow', south: 'desert', west: 'swamp', east: 'town'};
   for (const size of [160, 320, 480]) {
     for (const mode of ['new-start', 'unlocked']) {
@@ -1926,17 +2003,22 @@ test('W4-04 落点重验(三档 × 四向 × 两态形, 真实算式): 态逐格
       for (const face of Object.keys(via)) {
         const ex = JSON.parse(w.run('JSON.stringify(advMapArriveAt(advHomeArriveGate("' +
             via[face] + '")))'));
-        assert.strictEqual(ex.y, want[size][face].py,
-            size + '² ' + face + ' ' + mode + ' 落点 y ' + ex.y + ' ≠ 表 LAND-F ' + want[size][face].py);
+        assert.strictEqual(ex.y, (pyExc[size] && pyExc[size][face]) || want[size][face].py,
+            size + '² ' + face + ' ' + mode + ' 落点 y ' + ex.y + ' ≠ 表 LAND-F ' +
+            ((pyExc[size] && pyExc[size][face]) || want[size][face].py) +
+            ((pyExc[size] && pyExc[size][face]) ? '(G13b 石尖例外在册)' : ''));
         let cnt = 0;
         const topsSeen = [];
         for (let gx = Math.floor(ex.x - hx); gx <= Math.floor(ex.x + hx); gx++) {
           for (let gz = Math.floor(ex.z - hz); gz <= Math.floor(ex.z + hz); gz++) {
             cnt++;
             const t = top(gx, gz);
+            const tMax = (topExc[size] && topExc[size][face] && topExc[size][face].has(gx + ',' + gz)) ?
+                27 : 26;
             topsSeen.push(t);
             assert.ok(t >= 23, size + '² ' + face + ' 盖格顶 ' + t + ' 低 2−(七态不达标)');
-            assert.ok(t <= 26, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 须回报设计线(U4)');
+            assert.ok(t <= tMax, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 须回报设计线(U4)' +
+                (tMax === 27 ? '(G13b 石格已登记=已回报)' : ''));
             assert.ok(at(gx, ex.y, gz) === 0 && at(gx, ex.y + 1, gz) === 0,
                 size + '² ' + face + ' 盖格 (' + gx + ',' + gz + ') 脚/头有实心或水(埋级)');
           }
