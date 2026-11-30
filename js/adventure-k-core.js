@@ -10,24 +10,30 @@
    苔石斑中环+家的边界带/白羊毛茧), T-FOR-18 K-09 近巢地窖(K 稿 D.1
    地下段: 掏腔+巢心件+地表读法+地盘标记环), 后续 K 新件(K-10/K-11/
    K-19)随 K 线建场票逐件入列。
-   坐标口径: 两段各按其票口径——K-04 段内容表 160 基准字面量经 advKShift
-   装载期平移(裸装载恒等回落缝); K-09 段书写值一律 K 稿内容坐标, 写块前
-   经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效); 确定性
-   掷点走 advContentRand(世界坐标减 o 还原内容坐标再掷, 两档逐值同构)。
+   坐标口径: 各段各按其票口径——K-04 段内容表 160 基准字面量经 advKShift
+   装载期平移(裸装载恒等回落缝); K-09/T13/T14 段书写值一律 K 稿内容坐标,
+   写块前经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效);
+   确定性掷点走 advContentRand(世界坐标减 o 还原内容坐标再掷, 两档逐值
+   同构)。
    interface: advBuildK()(K 分区新件建场总入口; 现 = K-04 前庭段 +
-     K-09 近巢地窖段 + T-FOR-13 家区新件段, 调用序=前庭地表段先、地窖段
-     后、家区段再后) · advBuildHomeMill()(T-FOR-13 K-03 家标风车段, 序位
+     K-09 近巢地窖段 + T-FOR-13 家区新件段 + T-FOR-14 两坑口/山洞口/湖段
+     (K-05 湖栈桥垂柳/K-06 煤坑头架/K-07 铁坑带档门/K-08 山洞口箱; 调用
+     序=前庭地表段先、地窖段后、家区段再后、T14 段最后)) ·
+     advBuildHomeMill()(T-FOR-13 K-03 家标风车段, 序位
      特殊: 由 advBuildWorld 在 advBuildPaths 之后调用——塔基与风车支径床
      共格须整板后写, 见其头注)
    依赖(均经全局名, 调用期解析): ADV_GROUND/ADV_O/advHeightAt/advContentRand/
      advShiftAll(adventure-core 装载期常量与坐标表派生器, 装载序在其后;
      裸装载语境缺 adventure-core 时 K-04 表恒等回落 = 内容书写值,
-     junction-registry 同款缝) · voxel.js 的 getBlock/setBlockRaw ·
+     junction-registry 同款缝) · advBandHitAt(T-FOR-14 铁坑/山洞口组带档门,
+     adventure-core 薄判据) · advLampPost(T13/T14 灭灯柱消费,
+     adventure-paths-core) · voxel.js 的 getBlock/setBlockRaw ·
      scene-kit.js 的 SceneKit.fill · adventure-loot-core 的 advLootRegister
      (裸域调用零引擎件时 advBuildK 退化缝直返零副作用; 现网装载链
      voxel.js 必在场不触本缝)。方块 id 一律数值字面量(4 圆石/5 原木/
-     7 树叶/14 苔石/41 耕地/52 白羊毛/70 巢心/72 小真宝箱/82 熄篝火/
-     97 木栅栏; 宿主域无 config 具名常量, loot-build 同款口径, 零依赖)。
+     6 木板/7 树叶/14 苔石/36 煤矿/37 铁矿/41 耕地/52 白羊毛/70 巢心/
+     72 小真宝箱/82 熄篝火/97 木栅栏; 宿主域无 config 具名常量, loot-build
+     同款口径, 零依赖)。
    可测性: 零 THREE · 零 DOM · 有单测(test/adventure-k-core.test.js +
      test/adventure-forecourt-build.test.js)
    设计出处: docs/design/world-forest-redesign-spec.md §3.1.3/§10.7 #22 ·
@@ -330,6 +336,115 @@ function advBuildHomeMill() {
 }
 
 
+/* ---------- T-FOR-14 两坑口/山洞口/湖段(K 稿 B.5/B.6/B.7/B.8, 内容坐标
+   书写, 写块经 ADV_O 平移; 160² o={0,0} 恒等) ----------
+   · 湖组(K-05 B.5, 四档同建): 栈桥 5 格木板 6 嵌平水面 y24 (36,24,60..64);
+     桥头灭灯柱消费 advLampPost(36+ox, 60+oz)(板先写柱后写, 柱基=板顶+1
+     恰 y25/26); 桥头垂柳 x2——原木 5 (35,25,64)/(37,25,64) 立湖岸沙, 叶 7
+     各 3 格 [(x,26,64),(x,26,63),(x,25,63)](叶距立柱菱形 <=2, 清扫不移除)。
+   · 煤坑组(K-06 B.6, 四档同建): 硐口木框柱 5 (105,23..25,51)/(105,23..25,54)
+     +梁 6 (105,24,52)/(105,24,53); 矿井头架柱 5 (109,25..27,51)/(109,25..27,54)
+     +梁 6 (109,27,52)/(109,27,53)+吊桶栅栏 97 (109,26,52); 坑底冷篝火 82
+     (101,18,51)(嵌平换掉矿化煤面); 坑底路标石 (101,·,55) y21=4/y22=14/
+     y23=36; 安全栅栏 97 六格 [(106,23,51),(107,24,51),(106,23,54),(107,24,54),
+     (108,25,52),(108,25,53)]; T1 箱 K-06-C1=72 (109,25,56)+advLootRegister
+     (登记表 T-FOR-06 在册, 坐标与档只查登记表不抄第二份); 南沿灭灯柱
+     advLampPost(102+ox, 62+oz)、家向石尖格 (103,25,62) 直写。
+   · 铁坑组(K-07 B.7, 带档门): 木框柱 5 (23,22..24,49)/(26,22..24,49)+梁 6
+     (24,23,49)/(25,23,49); 头架柱 5 (23,25..27,52)/(26,25..27,52)+梁 6
+     (24,27,52)/(25,27,52)+吊桶 97 (24,26,52); 冷篝火 82 (22,18,46); 路标石
+     (26,·,46) y19=4/y20=14/y21=37; 栅栏 97 [(24,23,51),(25,24,51),(23,23,50),
+     (26,23,50)]; 灭灯柱 advLampPost(23+ox, 55+oz); 家向石尖格 (26,25,56);
+     本组零箱(坑口不出箱, B.7 明文——灯房 T1 箱 U-02-C1 归 U 的箱额)。
+   · 带档门(E-8 同族): 铁坑组/山洞口箱足迹压 160² 带矩形(西带 x≤31/北带
+     z≤23), 每格写前过 advBandHitAt(世界坐标)门命中即跳过——160² 整组零
+     写入零登记, 非带档 240²+ 照建; 几何唯一权威=ADV_EDGE_GEOM(core 薄判据)。
+   · 山洞口箱(K-08 B.8 ④): K-08-C1=72 (64,25,11)+advLootRegister——同一
+     advBandHitAt 门, 门开才写才登记。
+   · 直写不记账(T15 路碑先例): 本段全部直写格不进矿位白名单/宝箱账
+     (advTryOre 零调用; 唯一账面=两处 advLootRegister 建场期登记, 同
+     K-02-C1/K-03-C1 先例)。确定性: 零 Math.random(本段全直写无掷点)。
+   · 家向石口径注记: K 稿 B.6/B.7 行只申报尖格锚 (263,25,222)/(186,25,216)
+     ——V 四臂(advHomeWayStone 全件)会落出本票申报足迹(差分建场①红线),
+     故按申报锚直写尖格, 与消费测试 K06-f/K07-b 断言同口径; 方向语义由
+     尖格指家一格表达(规格订正归收口批, 红方登记)。
+   序位: advBuildK 在 advBuildPaths 之前——本段格与路网床/引导物表零共格
+     (煤坑支径床 y24 与灭灯柱/家向石 y25+ 异层; 北径间断铺奇格零写不碰
+     洞口泥皮格), 无 T13 风车式后写缝。 */
+function advBuildKLandmarks() {
+  const ox = ADV_O.x;
+  const oz = ADV_O.z;
+  /* 带档门薄壳: 内容坐标入参, 门吃世界坐标(铁坑/山洞口组专用)。
+     typeof 守卫调用期解析缝(k-core advKShift 同款纪律): advBandHitAt 缺席
+     (旧 core 源码钉死的差分装具/裸域)视同门关——几何权威缺席不可裁带,
+     带档组整组零写入零登记(conservative, E-8 同族「压带档不生成」语义) */
+  const bandHit = (x, z) => typeof advBandHitAt === 'function' &&
+      advBandHitAt(x + ox, z + oz);
+  const putG = (x, y, z, id) => {/* 门开才写(每格过门, T14 铁坑/山洞口径) */
+    if (bandHit(x, z)) return;
+    setBlockRaw(x + ox, y, z + oz, id);
+  };
+
+  /* ① 湖组(K-05 B.5): 栈桥→桥头灭灯柱(板先柱后)→垂柳 x2 */
+  for (let z = 60; z <= 64; z++) setBlockRaw(36 + ox, 24, z + oz, 6);
+  advLampPost(36 + ox, 60 + oz);
+  for (const wx of [35, 37]) {
+    setBlockRaw(wx + ox, 25, 64 + oz, 5); /* 垂柳立柱(岸沙 y24 之上) */
+    for (const [lx, ly, lz] of [[wx, 26, 64], [wx, 26, 63], [wx, 25, 63]]) {
+      setBlockRaw(lx + ox, ly, lz + oz, 7); /* 悬桥侧 3 格树叶 */
+    }
+  }
+
+  /* ② 煤坑组(K-06 B.6): 木框→头架→坑底件→安全栅栏→箱→南沿柱石 */
+  for (const pz of [51, 54]) {
+    for (let y = 23; y <= 25; y++) setBlockRaw(105 + ox, y, pz + oz, 5);
+  }
+  for (const bz of [52, 53]) setBlockRaw(105 + ox, 24, bz + oz, 6);
+  for (const pz of [51, 54]) {
+    for (let y = 25; y <= 27; y++) setBlockRaw(109 + ox, y, pz + oz, 5);
+  }
+  for (const bz of [52, 53]) setBlockRaw(109 + ox, 27, bz + oz, 6);
+  setBlockRaw(109 + ox, 26, 52 + oz, 97); /* 梁下吊桶 */
+  setBlockRaw(101 + ox, 18, 51 + oz, 82); /* 坑底冷篝火(熄灭态) */
+  setBlockRaw(101 + ox, 21, 55 + oz, 4); /* 坑底路标石: 圆石·苔石·煤矿石 */
+  setBlockRaw(101 + ox, 22, 55 + oz, 14);
+  setBlockRaw(101 + ox, 23, 55 + oz, 36);
+  for (const [fx, fy, fz] of [[106, 23, 51], [107, 24, 51], [106, 23, 54],
+    [107, 24, 54], [108, 25, 52], [108, 25, 53]]) {
+    setBlockRaw(fx + ox, fy, fz + oz, 97); /* 安全栅栏围敞槽北南东三面 */
+  }
+  setBlockRaw(109 + ox, 25, 56 + oz, 72); /* K-06-C1 头架南柱脚下 */
+  advLootRegister('K-06-C1');
+  advLampPost(102 + ox, 62 + oz); /* 南沿灭灯柱(支径床 y24 在册, 柱基落 y25) */
+  setBlockRaw(103 + ox, 25, 62 + oz, 4); /* 家向石尖格(见头注口径注记) */
+
+  /* ③ 铁坑组(K-07 B.7, 带档门; 零箱) */
+  for (const px of [23, 26]) {
+    for (let y = 22; y <= 24; y++) putG(px, y, 49, 5);
+  }
+  for (const bx of [24, 25]) putG(bx, 23, 49, 6);
+  for (const px of [23, 26]) {
+    for (let y = 25; y <= 27; y++) putG(px, y, 52, 5);
+  }
+  for (const bx of [24, 25]) putG(bx, 27, 52, 6);
+  putG(24, 26, 52, 97); /* 梁下吊桶 */
+  putG(22, 18, 46, 82); /* 坑底冷篝火 */
+  putG(26, 19, 46, 4); /* 坑底路标石: 圆石·苔石·铁矿石 */
+  putG(26, 20, 46, 14);
+  putG(26, 21, 46, 37);
+  for (const [fx, fy, fz] of [[24, 23, 51], [25, 24, 51], [23, 23, 50],
+    [26, 23, 50]]) putG(fx, fy, fz, 97);
+  if (!bandHit(23, 55)) advLampPost(23 + ox, 55 + oz); /* 南沿灭灯柱 */
+  putG(26, 25, 56, 4); /* 家向石尖格(见头注口径注记) */
+
+  /* ④ 山洞口箱(K-08 B.8 ④, 同门——门开才写才登记) */
+  if (!bandHit(64, 11)) {
+    setBlockRaw(64 + ox, 25, 11 + oz, 72); /* K-08-C1 上层侧阶旁 */
+    advLootRegister('K-08-C1');
+  }
+}
+
+
 function advBuildK() {/* K 分区新件建场总入口(§A.5/U 稿 B.13 序位: 石阵后
    北/南分区前); K-04 前庭段(T-FOR-17)、K-09 地窖段(T-FOR-18)与 T-FOR-13
    家区新件段共存, 后续 K 新件在此逐件入列; 存量件原地升级留在
@@ -354,6 +469,9 @@ function advBuildK() {/* K 分区新件建场总入口(§A.5/U 稿 B.13 序位: 
   /* T-FOR-13 家区新件段: 灯柱圈/广场枢纽/起飞坪/应急食盒(风车后写段
      advBuildHomeMill 由 advBuildWorld 在 advBuildPaths 之后调用) */
   advBuildHome();
+  /* T-FOR-14 两坑口/山洞口/湖段: 湖组/煤坑组四档同建, 铁坑组与山洞口箱
+     过 advBandHitAt 带档门(160² 整组零写入零登记, 240²+ 照建) */
+  advBuildKLandmarks();
 }
 
 if (typeof module !== 'undefined' && module.exports) {

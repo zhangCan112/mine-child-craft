@@ -119,7 +119,9 @@
       ADV_TOWN_GATE_OPEN_Z/ADV_TOWN_WALL_ZONE(W1-02 派生别名: 引用恒等
       ADV_EDGE_GEOM.east.openZ/wall, 门口开间/镇界矮墙同源不抄第二份)+
       advEdgeCornerFrame(W1-06 角区帧包: 深度轴两偏移 offX/offZ 一次算好,
-      四角 post-pass 世界坐标换算, 不进逐格循环)
+      四角 post-pass 世界坐标换算, 不进逐格循环)+
+      advBandHitAt(T-FOR-14: 四向带矩形命中薄判据——与 advTreeBlocked 首行
+      同源, 几何唯一权威=ADV_EDGE_GEOM; 铁坑/山洞口 K 组带档门消费)
    依赖(均经全局名, 调用期解析): adventure-spawn-core.js 的 advSpawnPulse/
       advWeightedPick/advRingSpot(刷怪三件, 候选 2 归一——advNestStep 薄壳/
       advNightStepPool 组装消费, 加载序先于本文件) · config.js 的
@@ -809,6 +811,48 @@ function advBuildCave() {/* 山洞: 洞口小丘 + 2 宽台阶隧道 y23→y3 �
   advTryOre(c.x1 - 2, 1, c.zEnd - 2, B_DIAMOND_ORE);
   advTryOre(c.x2 + 1, 1, c.zEnd + 2, B_DIAMOND_ORE);
   advTryOre(c.x1, 1, c.zEnd, B_DIAMOND_ORE);
+  /* 〔T-FOR-14〕山洞口地表组(K 稿 B.8, 内容坐标书写, 写块经 ADV_O 平移):
+     ① 东侧阶 2 格——(63,24,12) 掏空+(63,23,12) 换圆石(站 24)、(63,24/23,11)
+     掏空+(63,22,11) 换圆石(站 23), 自 (63,13) 站 25 一格级下到 (62,11) 站 22
+     (西折一步), 双向可走; ② 削 1 格泥皮 (59,25,8) 写 0(露草皮, 2 宽北径贴丘
+     而过)。带档门 advBandHitAt: 足迹压 160² 北带矩形(z≤23), 每格写前过门
+     命中即跳过——160² 整组不生成(E-8 同族: U 侧硐道掏面/T15 引导物同门),
+     非带档 240²+ 照建; 门坐标吃世界坐标(内容+ADV_O)。直写不记账(T15 路碑
+     先例): 本组格零 advTryOre 零宝箱账 */
+  for (const [cx, cy, cz] of [[63, 24, 12], [63, 24, 11], [63, 23, 11]]) {
+    if (!advBandHitAt(cx + ADV_O.x, cz + ADV_O.z)) {
+      setBlockRaw(cx + ADV_O.x, cy, cz + ADV_O.z, 0);
+    }
+  }
+  for (const [cx, cy, cz] of [[63, 23, 12], [63, 22, 11]]) {
+    if (!advBandHitAt(cx + ADV_O.x, cz + ADV_O.z)) {
+      setBlockRaw(cx + ADV_O.x, cy, cz + ADV_O.z, 4);
+    }
+  }
+  if (!advBandHitAt(59 + ADV_O.x, 8 + ADV_O.z)) {
+    setBlockRaw(59 + ADV_O.x, 25, 8 + ADV_O.z, 0);
+  }
+}
+
+function advCavePostPaths() {/* 〔T-FOR-14〕山洞口地表组后写收口(B.8 vs G.1 环8 共格仲裁):
+  东侧阶掏面格 (63,24,11) 与内环W环8 路床((x+z) 偶格间断铺)共格——床写者在
+  advBuildPaths(序位在本收口之前)会回填 y24 圆石, 把 B.8 的 1 格级台阶眼
+  又填平; 本收口在路网之后按 B.8 终态重申整组(T-FOR-13 advBuildHomeMill
+  「共格须后写」同款先例: 规格优先格后写取胜), 写格与写值同 advBuildCave
+  的申报组, 带档门同门(160² 门关零写入), 幂等重申共格外格零差分 */
+  for (const [cx, cy, cz] of [[63, 24, 12], [63, 24, 11], [63, 23, 11]]) {
+    if (!advBandHitAt(cx + ADV_O.x, cz + ADV_O.z)) {
+      setBlockRaw(cx + ADV_O.x, cy, cz + ADV_O.z, 0);
+    }
+  }
+  for (const [cx, cy, cz] of [[63, 23, 12], [63, 22, 11]]) {
+    if (!advBandHitAt(cx + ADV_O.x, cz + ADV_O.z)) {
+      setBlockRaw(cx + ADV_O.x, cy, cz + ADV_O.z, 4);
+    }
+  }
+  if (!advBandHitAt(59 + ADV_O.x, 8 + ADV_O.z)) {
+    setBlockRaw(59 + ADV_O.x, 25, 8 + ADV_O.z, 0);
+  }
 }
 
 function advBuildHut() {/* 出生小屋: 原木角柱+木板墙/顶/地+檐板一圈(下半砖), 东窗玻璃板+
@@ -998,6 +1042,16 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
     if (advInRect(x, z, r)) return true;
   }
   return false;
+}
+function advBandHitAt(x, z) {/* 四向带矩形命中薄判据(T-FOR-14, A.5 薄函数先例):
+  铁坑组/山洞口地表组 K 建场的带档门(E-8 同族裁: 组足迹压 160² 带矩形的档
+  整组不生成, 非带档 240²+ 照建); 几何唯一权威=ADV_EDGE_GEOM——与
+  advTreeBlocked 首行同源四带矩形, 不抄第二份坐标; 裸装载缝: ADV_EDGE_GEOM
+  缺席(裸域/求值前语境)返 false 不拦 */
+  if (typeof ADV_EDGE_GEOM === 'undefined' || !ADV_EDGE_GEOM) return false;
+  const g = ADV_EDGE_GEOM;
+  return z <= g.north.rect.z2 || z >= g.south.rect.z1 ||
+      x <= g.west.rect.x2 || x >= g.east.rect.x1;
 }
 function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): 候选按散列值排序取
   前 ADV_TREES——纯函数零世界读; F4 牧场群位避树复用同一清单(设计稿 §4.4 的
@@ -1244,7 +1298,12 @@ function advBuildTower() {/* 望塔: 7×7 石砖塔(外沿环墙, 室内 5×5 �
   羊毛在灰石环境里一眼锁定; 15/16 无级联旗标, 与圆石同行为); 顶平台木板(心部
   灯砖/宝箱/满圈垛口/四角原木柱火把)——登高看全岛的地标, 垛口满圈是给幼儿的防失足墙。
   楼梯口=6~8 级顶开在平台北缘(平台板会挡 32~34 脚位的头顶净空), 掉进口=落在
-  梯级上, 零坠落伤害; 楼梯/石材均无级联旗标, 结构全部实心落地不悬空 */
+  梯级上, 零坠落伤害; 楼梯/石材均无级联旗标, 结构全部实心落地不悬空。
+  〔T-FOR-14〕顶台两件原地升级(K 稿 B.10, 主稿 §10.7 #31/R-G12): ① 起飞坪
+  ——平台圈 3×3 中 8 格木板换圆石(中心心灯砖不动=放篝火格, 乘流起飞的落点
+  记号); ② 顶台护沿——垛口上 y35 木栅栏 ×20(周圈 24 去四角原木柱位不立,
+  柱顶火把保留): 垛口 1 高+栅栏碰撞 1.75=组合沿 2.75, 触屏自动跳跳不过——
+  站位 y34 离地 9 格的高台失足防护(#31 逐处排查行) */
   const t = ADV_TOWER;
   const x1 = t.x - 3; const x2 = t.x + 3; const z1 = t.z - 3; const z2 = t.z + 3;
   SceneKit.fill(x1, ADV_GROUND + 1, z1, x2, ADV_GROUND + 1, z2, 4); /* 基座满铺(大厅地板) */
@@ -1293,6 +1352,25 @@ function advBuildTower() {/* 望塔: 7×7 石砖塔(外沿环墙, 室内 5×5 �
   for (const [px, pz] of [[x1, z1], [x2, z1], [x1, z2], [x2, z2]]) {/* 四角原木柱+火把 */
     setBlockRaw(px, ADV_GROUND + 11, pz, 5);
     setBlockRaw(px, ADV_GROUND + 12, pz, B_TORCH);
+  }
+  /* 〔T-FOR-14〕① 顶台起飞坪(K 稿 B.10): y33 3×3 圈 8 格木板换圆石 4
+     (t.x±1/t.z±1 环减中心); 中心 (t.x,t.z) 心灯砖 B_GLOWSTONE 不动=放篝火格;
+     圈不碰楼梯口 (t.x|t.x+1, y33, t.z-2) 开天井与顶角箱 (x2-1, y34, z2-1)
+     ——两处都在圈外(z1+1..z2-1 × x-1..x+1 不含北缘 z1 行与东缘外格) */
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      if (dx === 0 && dz === 0) continue; /* 坪心灯砖保留 */
+      setBlockRaw(t.x + dx, ADV_GROUND + 9, t.z + dz, 4);
+    }
+  }
+  /* 〔T-FOR-14〕② 顶台护沿(#31): 垛口上 y35 木栅栏 97 ×20=周圈 24 格去四角
+     (四角原木柱位不立, 火把 y36 保留); 写序在四角柱之后——高台顶失足防护
+     组合沿 2.75(R-G12), 与满圈垛口(幼儿防失足墙)叠加成双保险 */
+  for (let x = x1 + 1; x <= x2 - 1; x++) {
+    for (const z of [z1, z2]) setBlockRaw(x, ADV_GROUND + 11, z, 97);
+  }
+  for (let z = z1 + 1; z < z2; z++) {
+    for (const x of [x1, x2]) setBlockRaw(x, ADV_GROUND + 11, z, 97);
   }
 }
 
@@ -2822,6 +2900,9 @@ function advBuildWorld() {/* 建场总装: 场景函数确定性重建(build 模
   advBuildHomeMill(); /* 〔T-FOR-13〕K-03 家标风车段: 风车支径床格与塔基 dy0 共格,
       塔基石砖板 6×6 须整板后写(k-core 全局名, 装载序在其后; 挂在路网后、
       边缘带与植被前——树避让矩形在 advTreeBlocked 家区禁区, 树最后写仍生效) */
+  advCavePostPaths(); /* 〔T-FOR-14〕山洞口地表组后写收口: 东侧阶掏面格与
+      内环W环8 路床偶格共格, 路网床会回填 B.8 台阶眼——按 B.8 终态重申
+      (带档门同门, 160² 零写入; 共格仲裁注记见函数头) */
   advBuildEdgeBands(); /* 〔边界转正·T7〕四方向过渡带(正式建场件, T7 转正收编) */
   advPlantTrees();
   advPlantNewlandTrees(); /* 新区橡树(W1c-03): 核区树后松林/南瓜/草丛前——草丛「顶上无物」天然让位新区树干 */
@@ -4856,6 +4937,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_PINE, ADV_TOWER, ADV_STONES, ADV_MEADOW, ADV_POND,
     advBaseTerrain, advBuildLake, advOreCluster, advScatterOres,
     advBuildPit, advTryOre, advBuildCave, advBuildHut, advBuildNest, advTreeBlocked,
+    advBandHitAt, /* T-FOR-14 四向带矩形命中薄判据(K 组带档门消费) */
     advBuildPlaza, advBuildFarm, advBuildPen, advBuildPath, advScatterFlowers,
     advBuildPond, advBuildTower, advBuildStones, advBuildPineGrove, advBuildMeadow,
     advPlantTrees, advTreeSpots, advScatterTufts, advBuildWorld, advDeathPlan,
