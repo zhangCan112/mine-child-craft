@@ -17,9 +17,10 @@
    只看在世界内(内容负坐标自然裁掉, 240/320 也不在域, 带排除豁免)。
    五建场件与
    路床语言为纯写者(裸调用直写不裁界), 世界界裁剪在 advPathsGate 逐格
-   门上, 建场全部写经门落笔(哨兵四档零命中)。件 y 一律随地表(ADV_GROUND+
-   advHeightAt+up; K 稿五处稿面字面 y 与现地表不符, 红方裁决随地表写
-   ——浮件会被清扫器移除, K 稿 G.1「嵌平件随地表写」为准)。断点(gaps)
+   门上, 建场全部写经门落笔(哨兵四档零命中)。件 y 一律随地表且逐格适用
+   (ADV_GROUND+advHeightAt(x,z)+up; 家向石尖格随锚格、四臂各随各格自身
+   地表, 起飞坪环随锚格; K 稿五处稿面字面 y 与现地表不符, 红方裁决随
+   地表写——浮件会被清扫器移除, K 稿 G.1「嵌平件随地表写」为准)。断点(gaps)
    留白仅生产档生效(红测契约两面所迫: 480 gap 断言逐格零写 + 160² 路床
    样本 (58,50) 偶格圆石——非生产档路床连续铺; advOnlyProdTier 判据,
    typeof 守卫裸装载回落 ADV_O.x>=160 同式)。
@@ -93,8 +94,11 @@ const ADV_TREE_YIELDS_SRC = [
 const ADV_TREE_YIELDS = advPathsShift(ADV_TREE_YIELDS_SRC, ['x'], ['z']);
 
 /* ---------- 落点安全区自派判据(R-G11/到达体验) ---------- */
-function advLandingZoneAt(x, z) {
-  /* 南矩形(S 稿 G.4): 内容 [50,58]x[272,287] 书写, 只吃 ADV_O 派生 */
+function advLandingRectAt(x, z) {/* 落点走廊矩形面(R-G11 landing 走廊): 南矩形(S 稿
+   G.4, 内容 [50,58]x[272,287] 书写, 只吃 ADV_O)+北/西/东走廊矩形(与
+   difficulty-core advLandingCorridors 同构)。通廊判据 landing 只认矩形——
+   门 9 圆是安全区保护面不属走廊(core 取点 (30,232) 钉: 西门圈内无径
+   不算廊, 红方裁决修测 2026-12-01)。 */
   const cx = x - ADV_O.x;
   const cz = z - ADV_O.z;
   if (cx >= 50 && cx <= 58 && cz >= 272 && cz <= 287) return true;
@@ -103,17 +107,23 @@ function advLandingZoneAt(x, z) {
   }
   const g = ADV_EDGE_GEOM.homeGates;
   const n = g.north; const w = g.west; const e = g.east;
-  /* 三门 9 圆(北/西/东; 南门由南矩形承担, difficulty-core 同口径) */
-  for (const dir of ['north', 'west', 'east']) {
-    const gate = g[dir];
-    if (gate && Math.hypot(x - gate.px, z - gate.pz) <= 9) return true;
-  }
-  /* 走廊矩形(与 difficulty-core advLandingCorridors 同构) */
   if (n && x >= n.px - 4 && x <= n.px + 4 && z >= n.pz + 2 && z <= n.pz + 17) return true;
   if (w && x >= w.px + 2 && x <= w.px + 17 && z >= w.pz - 4 && z <= w.pz + 4) return true;
   if (e) {
     if (x >= e.px - 44.5 && x <= e.px - 29.5 && z >= e.pz - 3.5 && z <= e.pz + 3.5) return true;
     if (x >= e.px - 44.5 && x <= e.px && z >= e.pz + 1.5 && z <= e.pz + 3.5) return true;
+  }
+  return false;
+}
+function advLandingZoneAt(x, z) {/* 落点安全区=走廊矩形面 + 北/西/东三门 9 圆 */
+  if (advLandingRectAt(x, z)) return true;
+  if (typeof ADV_EDGE_GEOM === 'undefined' || !ADV_EDGE_GEOM || !ADV_EDGE_GEOM.homeGates) {
+    return false; /* 门锚判据随 ADV_EDGE_GEOM 缺席退化, 不抛错 */
+  }
+  const g = ADV_EDGE_GEOM.homeGates;
+  for (const dir of ['north', 'west', 'east']) {
+    const gate = g[dir];
+    if (gate && Math.hypot(x - gate.px, z - gate.pz) <= 9) return true;
   }
   return false;
 }
@@ -134,8 +144,8 @@ const ADV_PATH_AXES = [
   {kind: 'ring', x1: 146, z1: -8, x2: 160, z2: 24}, /* 外环 K 段(J5→J6 线段) */
 ];
 
-function advPathCorridorAt(x, z) {/* 通廊判据: landing 优先 > ring/path 多段最小距 */
-  if (advLandingZoneAt(x, z)) return {kind: 'landing'};
+function advPathCorridorAt(x, z) {/* 通廊判据: landing 只认走廊矩形(门圆不属走廊) */
+  if (advLandingRectAt(x, z)) return {kind: 'landing'}; /* 走廊矩形; 门圆不属走廊 */
   const cx = x - ADV_O.x;
   const cz = z - ADV_O.z;
   let ring = false;
@@ -160,7 +170,7 @@ function advPathCorridorAt(x, z) {/* 通廊判据: landing 优先 > ring/path �
     if (best < 0 || d < best) best = d;
   }
   if (ring) return {kind: 'ring', band: 0};
-  if (best >= 0) return {kind: 'path', band: best <= 3 ? 0 : 1};
+  if (best >= 0 && best <= 8) return {kind: 'path', band: best <= 3 ? 0 : 1}; /* ≥9 出通廊 */
   return null;
 }
 
@@ -191,12 +201,14 @@ function advWayDirAt(x, z, dir) {/* 家向石方向: 显式注记优先, 缺省�
   const dz = (ADV_HUT.z1 + ADV_HUT.z2) / 2 - z;
   return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 'E' : 'W') : (dz >= 0 ? 'S' : 'N');
 }
-function advHomeWayStone(x, z, dir) {/* 家向石: 嵌平 V 五块圆石, 尖头指向家(§0.4 #3);
-   全件随锚点地表(嵌平, 高差场不歪斜) */
+function advHomeWayStone(x, z, dir) {/* 家向石: V 五块圆石, 尖头指向家(§0.4 #3);
+   逐格随地表——尖格随锚格, 四臂各随各格自身地表(K 稿 G.1「嵌平件随地表
+   写」逐格适用, 红方裁决修测 2026-12-01) */
   const d = advWayDirAt(x, z, dir);
-  const y = advPathsTop(x, z) + 1;
-  advPathsPutY(x, y, z, 4); /* 尖格 */
-  for (const [ax, az] of ADV_WAY_ARMS[d]) advPathsPutY(x + ax, y, z + az, 4);
+  advPathsPut(x, z, 1, 4); /* 尖格随锚格地表 */
+  for (const [ax, az] of ADV_WAY_ARMS[d]) {
+    advPathsPut(x + ax, z + az, 1, 4); /* 臂格随各格自身地表 */
+  }
 }
 function advSignStone(x, z, topId, h) {/* 路标石: h-1 层圆石垛身 + 顶块主题(K 稿 G.2) */
   for (let i = 1; i < h; i++) advPathsPut(x, z, i, 4);
@@ -219,7 +231,7 @@ function advTakeoffPad(x, z) {/* 起飞坪: 3x3 圆石圈中空一格(心放篝�
 const ADV_ROADS = [
   {name: '北径W北', lang: 'cobble', runs: [[58, 59, -8, 43], [58, 59, 55, 76]],
     gaps: [[58, 59, 44, 54]], diags: [[61, 76, 59, 74]], box: [58, 61, -8, 76]},
-  {name: '南径W南', lang: 'cobble', runs: [[61, 62, 111, 140], [56, 57, 150, 160]],
+  {name: '南径W南', lang: 'cobble', runs: [[61, 62, 111, 139], [56, 57, 150, 160]],
     gaps: [[56, 62, 140, 149]], diags: [], box: [56, 62, 111, 160]},
   {name: '西径W西', lang: 'cobble',
     runs: [[0, 12, 72, 73], [12, 13, 73, 93], [12, 17, 94, 95], [28, 37, 94, 95],
@@ -311,9 +323,13 @@ function advPathsGate(x, z, worldOnly) {/* 写者门: 世界内; worldOnly=落�
   if (advPathsBandHit(x, z)) return false; /* 既有带区钉面零破坏(见 advPathsBandHit 注) */
   return !advLandingZoneAt(x, z); /* 落点安全区零触碰(E-1) */
 }
-function advPathsRoadCell(seg, x, z) {/* 路床语言一格(随地表; cobble 奇格零写/dirt 非草皮零写) */
+function advPathsRoadCell(seg, x, z, diagLine) {/* 路床语言一格(随地表)。
+   直段: cobble 间断铺=((x+z)偶格写 4, 奇格零写); 斜段(diagLine): 理想线
+   逐点落床不分奇偶——间断铺跳写会让相邻写点距超 1, 理想线 3x3 有床的
+   属性断言断档(渡口支径 (2,91) 实测, 红方修测 2026-12-01 首次执行暴露);
+   dirt: 顶块草换泥土, 非草皮格零写(advEdgeRewrite 同式语义)。 */
   if (seg.lang === 'cobble') {
-    if ((x + z) % 2 === 0) advPathsPut(x, z, 0, 4);
+    if (diagLine || (x + z) % 2 === 0) advPathsPut(x, z, 0, 4);
   } else if (getBlock(x, advPathsTop(x, z), z) === 1) {
     advPathsPut(x, z, 0, 2); /* 踩出的道: 顶块草换泥土 */
   }
@@ -328,7 +344,8 @@ function advPathsRoadRect(seg, x1, x2, z1, z2, worldOnly) {/* 矩形域逐格(�
     }
   }
 }
-function advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly) {/* 斜段: 端点理想线逐点落床 */
+function advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly, runOdd) {/* 斜段: 端点理想线
+   逐点落床; 奇格点若属任一 cobble 直段 run 则让位(直段「奇格零写」权威) */
   const ax = dx1 + ADV_O.x;
   const az = dz1 + ADV_O.z;
   const bx = dx2 + ADV_O.x;
@@ -339,19 +356,34 @@ function advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly) {/* 斜段: 端点
     const x = Math.round(ax + (bx - ax) * t);
     const z = Math.round(az + (bz - az) * t);
     if (!advPathsGate(x, z, worldOnly)) continue;
-    advPathsRoadCell(seg, x, z);
+    if ((x + z) % 2 !== 0 && runOdd && runOdd.has(x + ',' + z)) continue;
+    advPathsRoadCell(seg, x, z, true); /* 斜段理想线逐点落床 */
   }
 }
 function advPathsRoads() {
   /* 断点留白仅生产档(头注红方裁决注记); typeof 守卫裸装载回落同式 */
   const prod = typeof advOnlyProdTier === 'function' ? advOnlyProdTier() : ADV_O.x >= 160;
+  /* 全段直段奇格床位集: 斜段理想线逐点落床让位——直段「奇格零写」语义
+     权威(北径 diag 端点 (59,74) 奇格在 run2 内, 实测所迫), 偶格照写与
+     直段偶格断言同向。 */
+  const runOdd = new Set();
+  for (const seg of ADV_ROADS) {
+    if (seg.lang !== 'cobble') continue;
+    for (const [x1, x2, z1, z2] of seg.runs) {
+      for (let cx = x1; cx <= x2; cx++) {
+        for (let cz = z1; cz <= z2; cz++) {
+          runOdd.add((cx + ADV_O.x) + ',' + (cz + ADV_O.z));
+        }
+      }
+    }
+  }
   for (const seg of ADV_ROADS) {
     const worldOnly = seg.name.indexOf('落点') >= 0; /* 落点三床: 只看在世界内 */
     for (const [x1, x2, z1, z2] of seg.runs) advPathsRoadRect(seg, x1, x2, z1, z2, worldOnly);
     if (!prod) {/* 非生产档: 断点照铺(160² 路床样本契约) */
       for (const [x1, x2, z1, z2] of seg.gaps) advPathsRoadRect(seg, x1, x2, z1, z2, worldOnly);
     }
-    for (const [dx1, dz1, dx2, dz2] of seg.diags) advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly);
+    for (const [dx1, dz1, dx2, dz2] of seg.diags) advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly, runOdd);
   }
 }
 function advPathsGuides() {/* 引导物落位: 逐格过写者门(件臂可跨进安全区, 门按格判) */
@@ -381,10 +413,11 @@ function advPathsGuides() {/* 引导物落位: 逐格过写者门(件臂可跨�
     const wz = z + ADV_O.z;
     const worldOnly = landing.has(x + ',' + z); /* 落点三石: 只看在世界内 */
     const d = advWayDirAt(wx, wz, dir || undefined);
-    const y = advPathsTop(wx, wz) + 1; /* 嵌平: 全件随锚点地表 */
-    if (advPathsGate(wx, wz, worldOnly)) advPathsPutY(wx, y, wz, 4); /* 尖格 */
+    if (advPathsGate(wx, wz, worldOnly)) advPathsPut(wx, wz, 1, 4); /* 尖格随锚格地表 */
     for (const [ax, az] of ADV_WAY_ARMS[d]) {
-      if (advPathsGate(wx + ax, wz + az, worldOnly)) advPathsPutY(wx + ax, y, wz + az, 4);
+      if (advPathsGate(wx + ax, wz + az, worldOnly)) {
+        advPathsPut(wx + ax, wz + az, 1, 4); /* 臂格随各格自身地表(逐格随地表) */
+      }
     }
   }
 }
