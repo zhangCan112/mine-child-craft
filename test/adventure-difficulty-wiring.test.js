@@ -42,9 +42,9 @@ for (const f of ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/d
   'js/adventure-maps-core.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), engA, {filename: f});
 }
-/* 壳层绑定镜像: 壳未装的语境只喂 advMobDmg 消费的名字(当前地图行); pos 用
-   voxel.js 自有的全局位置对象(与浏览器运行时同一引用形态) */
-vm.runInContext('var advMapRow = ADV_HOME_ROW;', engA);
+/* 壳层绑定镜像: 壳未装的语境只喂 advMobDmg 消费的名字(当前地图行 + 当前维度,
+   F1 维度门消费名); pos 用 voxel.js 自有的全局位置对象(与浏览器运行时同一引用形态) */
+vm.runInContext('var advMapRow = ADV_HOME_ROW; var advDim = "overworld";', engA);
 const runA = (src) => vm.runInContext(src, engA);
 
 /* 环带取伤害: d 为距小屋中心的 x 向偏移(同 z, 距离=|dx|) */
@@ -80,6 +80,16 @@ test('T-FOR-03 A5 钉: 裸核心装具语境(无壳层行绑定)退化旧常量 
   runA('advMapRow = undefined;');
   assert.strictEqual(dmgAtA(30, 33, 'undefined'), 10, '无行绑定 → 退化 10(advMobDmg 旧断言语境等价)');
   runA('advMapRow = ADV_HOME_ROW;');
+});
+
+test('T-FOR-03 F1-A 红: advMobDmg 维度门 — den/nether 维度恒退化 ADV_DMG_CAP(副本退化档红线)', () => {
+  runA('advMapRow = ADV_HOME_ROW; advDim = "den"; pos.x = ADV_HUT_C.x + 30; pos.y = 25; pos.z = ADV_HUT_C.z;');
+  assert.strictEqual(runA('advMobDmg({cfg: {dmg: 33}})'), 10,
+      'den 内玩家位置撞 home 环带几何 → 伪档封顶 4~0 漂移; 副本面恒 10(impl-plan §0 退化档)');
+  runA('advDim = "nether";');
+  assert.strictEqual(runA('advMobDmg({cfg: {dmg: 33}})'), 10, 'nether 同退化(现网恒 10)');
+  runA('advDim = "overworld";');
+  assert.strictEqual(runA('advMobDmg({cfg: {dmg: 33}})'), 4, '回 overworld 恢复环带(D0=4) — 门按维度精确, 不误伤森林图');
 });
 
 /* ============================================================
@@ -547,4 +557,23 @@ test('T-FOR-03 B8 钉: 远征图(desert 行无 tiers)壳行为恒现网 — 半�
   listResultW = [];
   assert.ok(Math.abs(m2.yaw) < 1e-6, '远征图恒 LEGACY: 14 > 12 不索敌');
   AN.advSetMap('home', AN.ADV.spawn); /* 切回 home, 不串扰后续用例 */
+});
+
+test('T-FOR-03 F1-B 红: den 副本退化档 — nestA 房内 5 格守卫照索敌(伪 HOME 档白拿, 修前红)', () => {
+  loadWiringFixture();
+  freshW();
+  AN.advSetDim('den'); /* 进副本: advDim='den', advMapRow 仍 home 行(F1 缺陷语境) */
+  const room = globalThis.ADV_DEN.rooms.nestA; /* 西南苦力怕巢 A(dims-core 在册) */
+  const px = (room.x1 + room.x2) / 2;
+  const pz = (room.z1 + room.z2) / 2;
+  globalThis.dayTime = 5000;
+  globalThis.pos.x = px;
+  globalThis.pos.y = 25;
+  globalThis.pos.z = pz;
+  const mob = mkMobW('zombie', px - 5, pz, {x: px - 5, z: pz});
+  listResultW = [mob];
+  AM.update(1 / 60);
+  listResultW = [];
+  assert.ok(Math.abs(mob.yaw - Math.PI / 2) < 1e-6,
+      '副本内守卫照索敌(退化档 aggroR 12, yaw=atan2(5,0)=+π/2); 伪 HOME 档 aggroR 0+家环门=白拿(impl-plan §0 副本退化档)');
 });
