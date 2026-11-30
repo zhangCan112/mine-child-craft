@@ -282,8 +282,11 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
   {x: 44, z: 60, kinds: ['zombie', 'zombie', 'skeleton']}, /* 近巢·资源圈: 僵尸一家(温和) */
   {x: 96, z: 36, kinds: ['spider', 'spider', 'zombie']}, /* 中巢·矿业圈: 虫虫族主打蜘蛛 */
   {x: 20, z: 16, kinds: ['creeper', 'creeper', 'spider']}, /* 远巢·深险圈: 草木族苦力怕(最难) */
-  {x: 26, z: 72, den: true, kinds: ['cave_spider', 'zombie', 'skeleton']}, /* 黑巢·沼泽门(西带入口段):
-      主巢(副本入口)。cave_spider 首秀=它的家(den-nest D7, MC 刷怪笼地牢正典);
+  {x: 26, z: 72, den: true, kinds: ['creeper', 'creeper', 'cave_spider']}, /* 黑巢·沼泽门(西带入口段):
+      主巢(副本入口)。守卫池 R-10 黑巢地上布点重排(PO 2026-11-29 授权地上布点重排):
+      苦力怕 x2 主打种在前 + 洞穴蜘蛛 x1 保留(cave_spider 首秀=它的家, den-nest D7,
+      MC 刷怪笼地牢正典)——只换池不改配额(ADV_NEST_MIN/MAX 2/3 不动); 与地上
+      前庭件(K 稿 B.4, advBuildK)同批落地;
       洞口涌出锚点 door 在丘南敞廊外(夜袭涌出的出生点, 节拍见 ADV_ERUPT 段)。
       2026-11-06 走查修订: 自北带东段 (100,8) 迁驻西带——苦力怕的副本蹲雪山边不合理,
       改驻沼泽门(西 spec 走查修订段)。落位口径: 丘体 r5 全在带内(x21..31)且裙边
@@ -294,6 +297,16 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
 const ADV_DEN_NEST_DOOR = {x: ADV_NESTS[3].x + 0.5, z: ADV_NESTS[3].z + 7.5}; /* 黑巢洞口外涌出点(夜怪从洞里爬出来的落位,
     敞廊南缘外 2 格——出生即「爬出洞口」观感, 家锚=洞口在壳层挂)。
     派生自 ADV_NESTS[3](单一权威, 不抄第二份坐标)——2026-11-06 副本迁驻西带, 锚随表走 */
+/* 黑巢地上守卫家锚(R-10/K 稿 B.4): 守卫出生环心 = 丘南涌出台阶东侧 n+(3,8)——
+    480 世界系 (189,240)(K 稿 B.4 微调窗内)。派生自 ADV_NESTS[3](单一权威,
+    不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)——地上布点重排(PO 2026-11-29
+    授权)后日间守卫绕此锚出生, 丘西/北外延不布守卫(锚减出生环半径 4.5 不及),
+    距西径 K 段 >=14(南段恰 14, 路床不进前庭的绕行承诺) */
+const ADV_DEN_GUARD_ANCHOR = {x: ADV_NESTS[3].x + 3, z: ADV_NESTS[3].z + 8};
+Object.assign(ADV_NESTS[3], {ax: ADV_DEN_GUARD_ANCHOR.x, az: ADV_DEN_GUARD_ANCHOR.z}); /* 守卫家锚回写行:
+    行键 ax/az 已在巢位核心 ADV_NEST_SCHEMA 清单(A.4-1 schema 坐标族, advNestRows
+    对 ax/az 与 x/z 同族装载期平移, 缺席字段不物化); 消费 = advNestSpot 掷环心
+    自取 ax/az(守卫出生环绕锚, 缺 ax 行回落 x/z 现状), K 稿 B.4 守卫家锚语义 */
 /* 四矿物深度带(D5: 煤 y12~20 簇 4-8 · 铁 y6~16 簇 3-5 · 金 y2~10 簇 2-3 · 钻 y0~5 簇 1-2)
    p=种子点密度(每列), 盐值分层避免矿种互相踩散列 */
 const ADV_ORES = [
@@ -4154,7 +4167,7 @@ const ADV_QUESTS = [
     praise: '女巫的宝箱打开啦！你是真正的大探险家！',
     prog: (c) => Math.min(c.chest_witch || 0, 1), check: (c) => (c.chest_witch || 0) >= 1},
   {id: 'q26_den_chest', icon: '🕳️', goal: '打碎怪物巢穴深处的宝箱', target: 1,
-    hint: '东北边的黑石丘下藏着怪物的巢穴，钻进最深处，敲碎小宝箱吧！',
+    hint: '西边的黑石丘藏着怪物的巢穴，钻进最深处，敲碎小宝箱吧！',
     praise: '巢穴宝箱敲碎啦！黑暗深处也难不倒你！',
     prog: (c) => Math.min(c.chest_den || 0, 1), check: (c) => (c.chest_den || 0) >= 1},
   // 滑翔翼(R2-05, glider-spec §3.7): 链尾追加不插队——step 存数组下标, 插队=
@@ -4774,7 +4787,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advExplodeCells, advTntWave, ADV_HERD_AMBLE_WALK_P, advAmbleStep,
     ADV_PORTAL, advPortalFrame, advPortalFrameX,
     advInPortal, advPortalSiteOk, advPortalExit,
-    ADV_DEN_NEST_DOOR,
+    ADV_DEN_NEST_DOOR, ADV_DEN_GUARD_ANCHOR, /* 黑巢双锚: 涌出点 + 地上守卫家锚(R-10 派生) */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,
     advDoorIdsStale, advDoorIdsMigrate,
     advBedSiteOk,
