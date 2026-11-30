@@ -142,3 +142,60 @@
 - **红线自检**：held-item.js 顶层零表依赖（全部改动在工厂/defFor 调用期）✓；mkArtMats
   相框锁与 FrontSide 一字未动 ✓；盔甲惰性首做驻 defs 语义不变 ✓；数字方块 id 路径未动 ✓；
   改动的唯一口径注记（'defFor 薄片' 标题）已随注记更新、断言本体零改动 ✓。
+
+### 批次二（P2 · IMT-05~06）· 2026-11-30 · asset-artist（同分支续工，提交 2448354/7f97bd8/8f2004e，未 push 未 merge）
+
+- **IMT-05**（2448354）· `js/held-item.js` 手持图集贴图管线三件——
+  ①`heldAtlasTex()` 惰性共享图集纹理（CanvasTexture 吃 `TextureAtlas.makeCanvas`，
+  NearestFilter×2+generateMipmaps=false 与 world.js makeAtlasTexture 同口径；模块级缓存含
+  **null 回落缓存**+try/catch 兜 boot Proxy 桩半途假成功；注释注明**共享贴图不随 swap 释放**
+  ——r128 材质 dispose 不触贴图）；②`remapBoxUV(uvAttr, rects)` 纯函数（count===24 守卫可判假、
+  面 2(+y)=top/面 3(−y)=bottom/余四面=side、`u'=u0+u*(u1-u0)` 线性映射、rects 缺键整批不动防
+  半映射；加 HeldItems 出口供单测直调）；③`mount()` 插 `p.atlas` 分支（判定先于 mkArtMats——
+  **mkArtMats 函数本体与其调用表达式一字未动**，tex null 回落存量纯色；alphaTest 0.5 承接树叶
+  孔洞、side 恒 FrontSide 注释写明与相框锁是两回事）。测试：+TextureAtlas 四件同境装载器
+  `loadHeldWithAtlas()`（config→texture-atlas→items-core→held-item，固化 design-lead 验证）、
+  remapBoxUV 直测（24 顶点逐面映射+四角相对位置保持）、守卫直测（count 20 与缺键整批不动）。
+- **IMT-06**（7f97bd8）· `js/held-item.js` `mkBlockDef` 贴图接线——开头折算
+  `ae = TextureAtlas.layout.tiles[blockId]`（调用期触碰，Node 无 TextureAtlas → ae undefined →
+  全回落存量）；新增 `atlasFacesOf()` 折算（number 简写三面同格/分面缺 bottom 用 top、缺 top 用
+  side、缺 side 用 top——镜像 mesh-core atlasTileOf 分面语义）；ae 存在 → 单部件 0.38 立方带
+  atlas 三键（b.side 分面装配只在 ae 不存在时走）；glass 旗标（玻璃 18/水 24/传送门面）→
+  translucent 半透盒无贴图（冰已摘 glass 旗标入集走 atlas，与世界一致）；tnt 旗标 → art6='tnt'
+  art 立方（新 `artTex()` 缓存表，mkArtMats 同款画法但独立函数**不重构 mkArtMats**；注释注明
+  顶面无引信为已知取舍）；bed 床垫部件从 tiles[53] 折算 atlas（不硬编码格号）+**撤白枕盒**
+  （枕已画进 T_BED_TOP 顶图防双枕）4→3 件，床头/床脚板木色件保留。`mount()` 再插
+  translucent（transparent+opacity 0.32+depthWrite false+FrontSide）与 art6 分支。
+- **新增断言名**（held-item.test.js，44→50）：
+  - 「TextureAtlas 同境装载: 四件模块 vm 共境零冲突, layout/tileUV 可直读」
+  - 「remapBoxUV 直测: 24 顶点逐面映射进 tileUV 矩形(+y=top/-y=bottom/余=side), 四角相对位置保持」
+  - 「remapBoxUV 守卫: count!==24 原样不动(桩环境天然跳过)、rects 缺键整批不动(防半映射)」
+  - 「IMT-06 atlas 接线: 木板=六面同格 8 折算、原木=分面 {top:6,side:7,bottom:6} 单部件」
+  - 「IMT-06 atlas 接线: 箱子分面三键 = layout.tiles[51] (top:30/side:29/bottom:8 木板底)」
+  - 「IMT-06 玻璃半透明: defFor(18) 单部件 translucent 且无 atlas(世界透渲同观感)」
+  - 「IMT-06 TNT art 立方: defFor tnt 部件带 art6=tnt(六面同贴侧图, 顶面无引信为已知取舍)」
+  - 「IMT-06 床垫贴图化: 床形装配撤白枕盒(4→3 件), 床垫 atlas=tiles[53] 折算(T_BED_TOP 顶图含枕)」
+  - 「IMT-06 回落: 图集未收录(石英 17)与 Node 无 TextureAtlas 均原路纯色(存量行为)」
+- **TextureAtlas 同境断言清单**（spec §3 对号）：planks 三面同格 8=layout.tiles[6] ✓ ·
+  log 分面 {6,7,6}=tiles[5] ✓ · chest 分面 {30,29,8}=tiles[51] ✓ · defFor(18) translucent
+  无 atlas ✓ · defFor('tnt') art6 ✓ · bed 床垫 tiles[53] 折算 ✓ · remapBoxUV 直测/守卫 ✓。
+- **测试证据**：held-item.test.js 单文件 **50/50 绿**；存量断言零改动照过（唯一改动=批次一
+  自加的床形断言 4→3 件，随撤白枕盒口径注记一并更新——spec §5 预告口径注记之外的追加，
+  如实记录）；全量 `npm test` **2616 tests / 2615 pass / 0 fail / 1 skipped**（批次一
+  基线 2607/2606/0/1 → 零回归+新增 9 断言，boot Proxy 桩全链冒烟走新分支零炸）；
+  `npm run lint` **零错误**（收口提交 8f2004e）。
+- **裁量点**：
+  1. `artTex()` 加了表级缓存（spec 伪码未言明）：swap 的 dispose 不触贴图，不缓存则每次
+     mount 泄漏一张 CanvasTexture——按 heldAtlasTex 同纪律缓存+null 回落。
+  2. `heldAtlasTex`/`artTex`/`atlasFacesOf` 未加 HeldItems 出口（spec 只要求 remapBoxUV 出口
+     直调；浏览器路径由 boot 全链冒烟覆盖——Proxy 桩下 count 守卫判假跳过 remap，零炸已验证）。
+  3. glass 分支置于 ae 判定之前：玻璃块即使未来入集也优先半透（当前 layout 玻璃确实不入集，
+     行为一致；冰经 config 摘旗标自然走 atlas 分支，无需特判）。
+  4. spec IMT-05 验收段的 planks/log 断言实际随 IMT-06 提交（依赖 mkBlockDef 接线才有 atlas
+     字段）；IMT-05 提交只含装载器+remapBoxUV 直测——票序串行下的归属微调，断言清单齐全。
+  5. boot.test 全放行桩下新分支走 Proxy（heldAtlasTex 缓存 any、mount 建桩 Mesh）——语义
+     零炸，全量 npm test 冒烟已过。
+- **红线自检**：mkArtMats 函数本体一字未动（diff 可查）✓；mount 的 mkArtMats 调用表达式
+  逐字保留（仅包 `if (!mesh)` 守卫）✓；共享贴图不随 swap 释放已注 ✓；held-item.js 顶层
+  零表依赖（TextureAtlas/ITEM_PIX 全在调用期）✓；数字方块 id 路径（defFor 数字分支）未动 ✓；
+  Node 存量回落=存量行为 ✓；跨 realm 断言展开后比对（boot.test 同款纪律）✓。
