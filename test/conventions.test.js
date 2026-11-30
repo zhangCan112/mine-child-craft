@@ -901,3 +901,26 @@ test('规范(§1.13): 现仓 docs/ 全扫绿 — 存量豁免快照生效, 非�
       '非豁免新文档命中黑话(改用 docs/process-glossary.md 对应标准术语): ' +
       violations.join('; '));
 });
+
+/* 规范(§7.7): eslint 全局 ignores 豁免 .scratch/ 与 .code-review-graph/ —— lint 范围
+   卫生守门(T-FOR-00 登记, 本文件执法)。契约: eslint.config.mjs 顶层 ignores 块必须
+   含 '.scratch/' 与 '.code-review-graph/' 两个工具区目录。缘起(impl-plan §B.1 实测,
+   2026-11-29): 全仓 eslint 扫 499 文件, 其中 .scratch/ 159 个、.code-review-graph/
+   1 个, 均不匹配任何 files 块(落 rules={}), 能致红的只有解析错误(UTF-16 坏档、带
+   顶层 return 的探针脚本)而非规则违例——先例 DLG-01(2026-11-16)因此红过一次。
+   豁免 lint 扫描不等于允许生成物入库: .scratch/ 入册口径仍由 §7.7 显式 git add
+   纪律管, gen js 禁入仓库的实质约束不变。断言对着 eslint.config.mjs 产物逐条核对
+   (口头约定 -> 唯一权威数据源 -> 产物断言); 文本抽取不 import 配置本体——npm test
+   零 node_modules 依赖, import 配置会连带拉起 eslint 包断测试环境。 */
+test('规范(§7.7): eslint 全局 ignores 豁免 .scratch/ 与 .code-review-graph/(lint 范围卫生)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'eslint.config.mjs'), 'utf8');
+  const m = src.match(/ignores:\s*\[([^\]]*)\]/);
+  assert.ok(m, 'eslint.config.mjs 缺顶层 ignores 块(配置结构漂移, 守门失锚)');
+  const entries = [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
+  assert.ok(entries.length >= 2, 'ignores 块抽取塌缩: ' + JSON.stringify(entries));
+  for (const dir of ['.scratch/', '.code-review-graph/']) {
+    assert.ok(entries.includes(dir),
+        'eslint 全局 ignores 缺 ' + dir + ' — .scratch 探针坏档会以解析错误致红' +
+        '(DLG-01 先例, 口径见 docs/conventions.md §7.7)');
+  }
+});
