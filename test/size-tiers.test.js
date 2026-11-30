@@ -1018,7 +1018,8 @@ test('W4-03 D 组护栏 R6(320²/480²): 落点两条线——朝图内 15 格�
           const cx = l.col[0] + DIRV[face][0] * k; const cz = l.col[1] + DIRV[face][1] * k;
           return !stoneCells.has(cx + ',' + cz);
         });
-        assert.deepStrictEqual(badLeft, [], size + '² ' + face + ' 朝图内脚/头两格有实心或水(第 5 条; 家向石格豁免 G13b/R-G11): k=' + badLeft.join(','));
+        assert.deepStrictEqual(badLeft, [], size + '² ' + face +
+            ' 朝图内脚/头两格有实心或水(第 5 条; 家向石格豁免 G13b/R-G11): k=' + badLeft.join(','));
         assert.ok(l.bandStep <= 1 && l.bandBad.length === 0,
             size + '² ' + face + ' 朝带 2 格相邻高差 ' + l.bandStep + ' 或有阻挡 ' + l.bandBad + '(第 6 条)');
       }
@@ -1991,8 +1992,8 @@ test('W4-04 落点重验(三档 × 四向 × 两态形, 真实算式): 态逐格
           for (let gz = Math.floor(ex.z - hz); gz <= Math.floor(ex.z + hz); gz++) {
             cnt++;
             const t = top(gx, gz);
-            const tMax = (topExc[size] && topExc[size][face] && topExc[size][face].has(gx + ',' + gz))
-                ? 27 : 26;
+            const tMax = (topExc[size] && topExc[size][face] && topExc[size][face].has(gx + ',' + gz)) ?
+                27 : 26;
             topsSeen.push(t);
             assert.ok(t >= 23, size + '² ' + face + ' 盖格顶 ' + t + ' 低 2−(七态不达标)');
             assert.ok(t <= tMax, size + '² ' + face + ' 记账线: 地面顶 ' + t + ' ≥ y27 须回报设计线(U4)' +

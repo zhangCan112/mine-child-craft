@@ -343,7 +343,6 @@ test('T-FOR-15 480 引导物: 冷篝火/灭灯柱/路标石/家向石逐件落�
      件锚格让位(红方裁决修测 2026-12-01; R-G11 沿线纪律由 Chebyshev 断言与
      通廊高度扫描承担) */
   /* 路床实际写入格集(语言建模: cobble 只在 (x+z) 偶格写, dirt 满铺) */
-  const pieceAnchors = pieceAnchorSet(o);
   const beds = new Set();
   for (const seg of ROADS) {
     for (const [x1, x2, z1, z2] of seg.runs) {

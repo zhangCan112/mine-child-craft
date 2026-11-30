@@ -263,15 +263,15 @@ test('ADV_TREE_YIELDS: 世界坐标派生 = 内容 + o(480 档对表; junction-r
   /* mini-vm 的 advShiftAll 桩加 160: 导出面若是世界坐标表应逐行 +160 */
   const c = mkMini();
   /* 跨 vm 域产物 JSON 往返(conventions §7.1-1; 红方裁决修测 2026-12-01) */
-  const J = (v) => JSON.parse(JSON.stringify(v));
-  const world = J(vm.runInContext('ADV_TREE_YIELDS', c));
+  const jround = (v) => JSON.parse(JSON.stringify(v));
+  const world = jround(vm.runInContext('ADV_TREE_YIELDS', c));
   assert.strictEqual(world.length, 17, '派生表 17 行');
   assert.strictEqual(world[0].x, P.ADV_TREE_YIELDS[0].x + 160, '首行 x 平移(+160)');
   assert.strictEqual(world[5].z, P.ADV_TREE_YIELDS[5].z + 160, '第 6 行 z 平移');
   /* 裸装载回落(无 advShiftAll): 恒等克隆 */
   const c2 = mkMini({advShiftAll: undefined});
-  const bare = J(vm.runInContext('ADV_TREE_YIELDS', c2));
-  assert.deepStrictEqual(bare, J(P.ADV_TREE_YIELDS), '裸装载恒等回落(junction 同款)');
+  const bare = jround(vm.runInContext('ADV_TREE_YIELDS', c2));
+  assert.deepStrictEqual(bare, jround(P.ADV_TREE_YIELDS), '裸装载恒等回落(junction 同款)');
 });
 
 /* ---------- 盐纪律与确定性(主稿 §5.3 + 建场零 Math.random 红线) ---------- */

@@ -120,7 +120,7 @@ test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳�
      I-3 被带排除门拦下不建, 列豁免空转无害)。 */
   const oAdv = globalThis.ADV_O; /* 装具把 paths 系装进 Node globalThis(非 eng vm), 宿主侧取 */
   const signCols = new Set([[63, 15], [110, 77]].map(([cx, cz]) =>
-      (cx + oAdv.x) + ',' + (cz + oAdv.z)));
+    (cx + oAdv.x) + ',' + (cz + oAdv.z)));
   for (let y = 0; y < H && ok; y++) {
     for (let z = 0; z < D && ok; z++) {
       for (let x = 0; x < W && ok; x++) {
