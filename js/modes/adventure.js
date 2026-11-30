@@ -1961,7 +1961,11 @@ function advMobAI(dt) {
           Mobs.hit(tgt, advMobDmg(m), 0, 0, 0); /* 打傀儡零击退(拍板④不击飞) */
         }
       }
-    } else if (distHome > ADV_NEST_HOME_R) {/* 收队: 慢步回巢(掉头不恋战) */
+    } else if (distHome > (m.__erupt ? ADV_ERUPT.WANDER_R : ADV_NEST_HOME_R)) {/* 收队: 慢步回巢(掉头不恋战)。
+        涌出怪游荡边 FR-K-DEN-WANDER-R=10(K 稿 J.2): __erupt 记账怪走涌出锚游荡边
+        10——涌出锚距西径 K 段 13.5~14.5/畜栏西栅 13.5, 游荡边不到路不进栏;
+        非涌出夜怪/巢守走 ADV_NEST_HOME_R=2 现状门不动。ADV_ERUPT 是 dims-core
+        全局名(装载序 dims-core 先于壳, 调用期解析) */
       Mobs.steer(m, Math.atan2(hx, hz));
       const sp = speed * 0.6;
       Mobs.move(m, hx / distHome * sp * dt, hz / distHome * sp * dt, dt); moved = sp;

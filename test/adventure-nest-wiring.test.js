@@ -768,3 +768,170 @@ test('T-FOR-05 N17 红: 守卫不上地表 — 地下巢 y=21 落位后真引擎
     globalThis.Mobs = keep; /* 还原假库(装具卫生) */
   }
 });
+
+
+/* ============================================================
+   T-FOR-18 段 — 近巢地窖(impl-plan §B.3 + K 稿 D.1): ADV_NESTS[0] 行加
+   y/near/ring 后, 05 的机制面第一次吃到真实行(第一个真实消费者)。
+   断言面: M1 行字段与平移纯净(钉) · M2 near 行 seed 不播 + 出门即遇守卫
+   (主稿 §10.8 #9: 出生点 d≈24 在近场 48 内, 进场首拍即播) · M3 守卫不上
+   地表探针在真实 K-09 腔体首测(§A.7-1: 机制落位 y19 + 真引擎走 200 步
+   逐格站面跟随, 不越腔不嵌墙不上地表; y21 临界站位在阶梯袋位补测)。
+   真实腔体坐标(内容坐标, 160² 恒等书写值; K 稿 D.1 原文):
+   巢心室 x∈[47,51]×z∈[58,62] 站位 y19 · 入口厅 x∈[43,48]×z∈[53,55] ·
+   通道 (46,56~57) · 入口阶梯 x∈[44,45] z61..56 s25..20 · 后阶梯 z52..47
+   s20..25(末三级露天) · 刷怪笼 (49,19,60) · 锚=丘心 (44,60)。
+   红期口径: M2/M3 在行字段与 advBuildK 实体化落地前必须失败(失败原因=
+   行为缺席: seed 即播/落位站面错/无腔可站), 非 ReferenceError。
+   ============================================================ */
+
+/* K-09 站面地图(内容坐标): 每格的合法脚高(腔内走动逐格跟随判据)。
+   阶梯 = 站位格与头顶格空、地板实心; 厅室 3 高站 19; 露天坡末三级站 23..25。 */
+const K09_STAND = {};
+(function fillStand() {
+  const room = (x, z) => (x >= 43 && x <= 48 && z >= 53 && z <= 55) ||
+      (x === 46 && z >= 56 && z <= 57) || (x >= 47 && x <= 51 && z >= 58 && z <= 62);
+  for (let x = 43; x <= 51; x++) {
+    for (let z = 53; z <= 62; z++) {
+      if (room(x, z)) K09_STAND[x + ',' + z] = 19; /* 厅/通道/巢心室: 地板 y18 */
+    }
+  }
+  const front = {61: 25, 60: 24, 59: 23, 58: 22, 57: 21, 56: 20}; /* 入口阶梯 */
+  const back = {52: 20, 51: 21, 50: 22, 49: 23, 48: 24, 47: 25, 46: 25}; /* 后阶梯+地表 runout */
+  for (const x of [44, 45]) {
+    for (const z of Object.keys(front)) K09_STAND[x + ',' + z] = front[z];
+    for (const z of Object.keys(back)) K09_STAND[x + ',' + z] = back[z];
+  }
+})();
+const K09_BOX = {x1: 42, x2: 52, z1: 46, z2: 63}; /* K-09 全足迹包围盒(腔体含壁+后阶梯) */
+const K09_ROOM = {x1: 47, x2: 51, z1: 58, z2: 62}; /* 巢心室(FR-K-NEST-RING 判据「环带落在室内」) */
+function k09StandAt(bx, bz) {
+  return Object.prototype.hasOwnProperty.call(K09_STAND, bx + ',' + bz) ?
+      K09_STAND[bx + ',' + bz] : null;
+}
+
+test('T-FOR-18 M1: ADV_NESTS[0] 行加 y/near/ring — y=19(巢心站位)/near=48(近场首刷)/ring 环带在册; 其余三行纯净(钉)', () => {
+  freshW5();
+  const rows = CoreW.ADV_NESTS;
+  assert.strictEqual(rows.length, 4, '四巢行数不变(T-FOR-18 只改行 0 字段)');
+  const n0 = rows[0];
+  assert.strictEqual(n0.x, 44, '巢 0 锚 x 不动(地表丘心, K 稿 C.3 行不动)');
+  assert.strictEqual(n0.z, 60, '巢 0 锚 z 不动');
+  assert.strictEqual(n0.y, 19, '巢 0 显式 y=19(巢心室站位, D.1 s19)');
+  assert.strictEqual(n0.near, 48, '巢 0 near=48(近场首刷半径, ADV_NEST_NEAR_R)');
+  assert.ok(Array.isArray(n0.ring) && n0.ring.length === 2,
+      '巢 0 ring 在册([lo,hi] 环带; FR-K-NEST-RING-NORMAL 地下巢按巢给值)');
+  assert.ok(n0.ring[0] > 0 && n0.ring[0] <= n0.ring[1],
+      'ring 形如 [lo,hi] 且 0 < lo <= hi: ' + JSON.stringify(n0.ring));
+  assert.ok(!n0.custom, '巢 0 不带 custom(丘不动, 通用 mound 行照建, K 稿 D.1)');
+  /* 其余三行纯净(钉): 机制新字段不泄漏到地表巢/黑巢 */
+  for (const i of [1, 2, 3]) {
+    assert.strictEqual(rows[i].y, undefined, '巢 ' + i + ' 无 y(缺省=列顶现状)');
+    assert.strictEqual(rows[i].near, undefined, '巢 ' + i + ' 无 near(进场即刷现状)');
+    assert.strictEqual(rows[i].ring, undefined, '巢 ' + i + ' 无 ring(缺省环带)');
+  }
+});
+
+test('T-FOR-18 M2 红: 出门即遇守卫 — 真实行 near=48: seed 不播, 出生点在带内首拍即播, 守卫落腔内站位层 y19', () => {
+  freshW5();
+  seamOk('advSpawnNest');
+  gotoP(61.5, 76.5); /* 出生点(门口两步): 距锚 (44,60) d=hypot(17.5,16.5)≈24 < 48 在带内 */
+  assert.strictEqual(nestMobs(0).length, 0, 'near 行 map 进场不 seed(05-N4 语义吃到真实行)');
+  ticks(1); /* 待首刷哨兵: 进带当拍即播(第一掷发生在本拍) */
+  /* 环带掷点落位校验存在废掷(腔内有效格有限), 掷空本拍作废——有界补掷累计
+     到 20 只再断言「环带落在室内」: 单只落室率由环带几何决定, 单批押注是
+     概率性过严(裁决修测: 首批全落厅/通道是合法形态); 60 掷上界下 P(20 只
+     全不落室) < 1e-10(ring [3,7.3] 的室内格占腔内有效格约七成半) */
+  for (let a = 0; a < 60 && nestMobs(0).length < 20; a++) AN.advSpawnNest(0);
+  const got = nestMobs(0);
+  assert.ok(got.length >= 20, '出门即遇守卫: 出生点在带内, 首拍起有界掷内必落位(got ' +
+      got.length + ')');
+  let inRoom = 0;
+  for (const m of got) {
+    assert.strictEqual(m.pos.y, 19, '守卫站巢心室站位层 y19(显式 y 落位直写): got ' + m.pos.y);
+    const bx = Math.floor(m.pos.x);
+    const bz = Math.floor(m.pos.z);
+    assert.strictEqual(apiN.getBlock(bx, 19, bz), 0, '守卫脚格空气(落位校验, 不嵌墙)');
+    assert.strictEqual(apiN.getBlock(bx, 18, bz) !== 0, true, '守卫脚下实心(腔地板 y18)');
+    assert.strictEqual(apiN.getBlock(bx, 20, bz), 0, '守卫头格空气(净空)');
+    assert.ok(bx >= K09_BOX.x1 && bx <= K09_BOX.x2 && bz >= K09_BOX.z1 && bz <= K09_BOX.z2,
+        '守卫在 K-09 腔体足迹内: (' + bx + ',' + bz + ')');
+    if (bx >= K09_ROOM.x1 && bx <= K09_ROOM.x2 && bz >= K09_ROOM.z1 && bz <= K09_ROOM.z2) inRoom++;
+  }
+  assert.ok(inRoom >= 1, '环带落在室内(FR-K-NEST-RING 判据列「巢心室 5×5, 环带落在室内」): ' +
+      inRoom + '/' + got.length + ' 在巢心室');
+});
+
+test('T-FOR-18 M3 红: 守卫不上地表探针 — 真实 K-09 腔体(§A.7-1 首测): 机制落位 y19 + 真引擎 200 步逐格站面跟随', () => {
+  freshW5();
+  seamOk('advSpawnNest');
+  const keep = globalThis.Mobs;
+  globalThis.Mobs = loadRealMobs(); /* 真引擎桥接(真 groundHeightUnder 洞判据) */
+  globalThis.Mobs.clear(); /* 装具卫生: loadRealMobs 的真实例跨测缓存(file 级单例),
+      N17 段留下的 nest0/y21 怪账不清会顶掉本测 spawn 循环并污染 y19 断言
+      (裁决修测: 跨测死怪清账, 非实现语义改动) */
+  try {
+    gotoP(61.5, 76.5);
+    for (let a = 0; a < 40 && globalThis.Mobs.list().filter((m) => m.nest === 0).length === 0; a++) {
+      AN.advSpawnNest(0);
+    }
+    const mobs = globalThis.Mobs.list().filter((m) => m.nest === 0);
+    assert.ok(mobs.length >= 1, '机制落位发生(显式 y 行真引擎 spawn)');
+    const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    let walked = 0;
+    for (const m of mobs) {
+      assert.strictEqual(m.pos.y, 19, '落位在腔内站位层 y19(壳层直写): got ' + m.pos.y);
+      for (let s = 0; s < 200; s++) {
+        const d = dirs[s % 8];
+        globalThis.Mobs.move(m, d[0] * 0.05, d[1] * 0.05, 1 / 60);
+        const bx = Math.floor(m.pos.x);
+        const bz = Math.floor(m.pos.z);
+        const stand = k09StandAt(bx, bz);
+        assert.ok(stand !== null,
+            '步 ' + s + ': 位置在 K-09 腔体站面图内 (' + bx + ',' + bz + ')');
+        assert.strictEqual(m.pos.y, stand,
+            '步 ' + s + ': 脚高逐格跟随腔体站面(站 ' + stand + ', got ' + m.pos.y + ', 格 ' +
+            bx + ',' + bz + ')');
+        assert.strictEqual(apiN.getBlock(bx, m.pos.y, bz), 0, '步 ' + s + ': 脚格空气(不嵌墙)');
+        assert.strictEqual(apiN.getBlock(bx, m.pos.y + 1, bz), 0, '步 ' + s + ': 头格空气(不嵌墙)');
+        walked++;
+      }
+    }
+    assert.ok(walked >= 200, '200 步探针完成: ' + walked);
+  } finally {
+    globalThis.Mobs = keep; /* 还原假库(装具卫生) */
+  }
+});
+
+test('T-FOR-18 M3b 红: y21 临界站位探针(§A.7-1 上界余量) — 阶梯袋位 (44,57) 站 21 走 200 步: 只沿阶梯升不越腔不嵌墙', () => {
+  freshW5();
+  const keep = globalThis.Mobs;
+  globalThis.Mobs = loadRealMobs();
+  try {
+    /* y21 在真实腔体的合法站位 = 入口阶梯袋位 (44..45,57)(空气 y21~22, 地板 y20);
+       巢心室 3 高(空气 y19~21, 顶板 y22)无 y21 站位——临界余量实测在此袋位:
+       列顶站面 25 > 21+2.5, 余量 1.5(§A.7-1 口径) */
+    const m = globalThis.Mobs.spawn('zombie', 44.5, 57.5, {yaw: 0});
+    m.pos.y = 21;
+    m.nest = 0;
+    assert.strictEqual(m.pos.y, 21, 'y21 临界站位落袋位');
+    const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    let maxStand = 0;
+    for (let s = 0; s < 200; s++) {
+      const d = dirs[s % 8];
+      globalThis.Mobs.move(m, d[0] * 0.05, d[1] * 0.05, 1 / 60);
+      const bx = Math.floor(m.pos.x);
+      const bz = Math.floor(m.pos.z);
+      const stand = k09StandAt(bx, bz);
+      assert.ok(stand !== null, '步 ' + s + ': 位置在腔体站面图内 (' + bx + ',' + bz + ')');
+      assert.strictEqual(m.pos.y, stand, '步 ' + s + ': 脚高跟随站面(站 ' + stand +
+          ', got ' + m.pos.y + ')');
+      assert.strictEqual(apiN.getBlock(bx, m.pos.y, bz), 0, '步 ' + s + ': 脚格空气');
+      assert.strictEqual(apiN.getBlock(bx, m.pos.y + 1, bz), 0, '步 ' + s + ': 头格空气');
+      if (stand > maxStand) maxStand = stand;
+    }
+    assert.ok(maxStand <= 25, '阶梯升到口即止(stand ≤25), 未越出腔体足迹: max=' + maxStand);
+  } finally {
+    globalThis.Mobs = keep;
+  }
+});

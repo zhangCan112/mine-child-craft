@@ -804,6 +804,14 @@ test('探险模式: 4 个怪物巢穴 — 土丘洞穴地形就位 + init 每巢
       assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢穴 ' + i + ' 在界内');
       assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢穴 ' + i + ' 常量表带刷怪种类池');
       if (n.den) return; /* 黑巢是石质巨丘+深洞道(黑曜石斑), 不是泥土土丘——专属断言在 adventure-den.test */
+      if (i === 0) {
+        /* T-FOR-18 近巢地窖: 丘不动但丘心被入口阶梯凿穿(D.1 s24 空气 y24~25,
+           顶板=丘体本身 y26~27)——土丘穹顶断言换成地窖道断言 */
+        assert.strictEqual(cell(n.x, 25, n.z), 0, '近巢丘心 (44,25,60) 是入口阶梯(空气)');
+        assert.strictEqual(cell(n.x, 26, n.z) !== 0, true, '近巢丘心顶板 (44,26,60) 是丘体(实心)');
+        assert.strictEqual(cell(n.x, 25, n.z + 2), 0, '近巢仍有丘南洞口(既有 mound 行不动)');
+        return;
+      }
       assert.strictEqual(cell(n.x, 25, n.z), 2, '巢穴 ' + i + ' 是土丘(泥土穹顶)');
       assert.strictEqual(cell(n.x, 25, n.z + 2), 0, '巢穴 ' + i + ' 有洞口');
     });
@@ -811,9 +819,12 @@ test('探险模式: 4 个怪物巢穴 — 土丘洞穴地形就位 + init 每巢
        依据: 巢锚坐标距小屋(61,81) → advTierAt → 主稿 §3.4.2 难度分档表存量列——
        巢0(44,60) d=27 → D0 2..3 · 巢1(96,36) d=57 → D1 3..4 ·
        巢2(20,16) d=77 → D1 3..4 · 巢3 黑巢(26,72) d=36 → D0 2..3(R-G1 例外行, 常驻不卸);
-       种类取自本巢 kinds 池, 落位在洞口附近环带(不贴脸);
+       T-FOR-18 起: 巢 0 行带 near=48 → seed 不播只武装首刷哨兵(05-N4 语义吃真实行),
+       出生点 d≈24<48 在带内 → 进场首拍即播(出门即遇守卫, 主稿 §10.8 #9)——
+       seed 期计数 0, 落位改在 K-09 地窖腔内站位层 y19(T-FOR-18 M2 承接行为断言);
+       巢1/2/3 现状不变。种类取自本巢 kinds 池, 落位在洞口附近环带(不贴脸);
        F4 牧场动物也在 spawned 里(无 nest 归属), 按挂件滤出巢穴怪再断言 */
-    const nestStockBand = [[2, 3], [3, 4], [3, 4], [2, 3]];
+    const nestStockBand = [[0, 0], [3, 4], [3, 4], [2, 3]];
     const byNest = [[], [], [], []];
     for (const m of mobsState.spawned) {
       if (m.__livestockIdx != null) continue; /* F4 牧场动物不是巢穴怪 */
@@ -1081,31 +1092,44 @@ test('探险模式: 🎒/Tab 开关背包配方书面板(本单只挂上, 合成
 test('T14 巢穴节律: 行为 — 全清 60 秒后四巢按锚位档各再刷(合计 10~14 只)', () => {
   const realRandom = Math.random;
   Math.random = () => 0.999; /* 掷骰钉死(桩先例 :9195): 再刷取档上界(D0=3/D1=4)——
-      合计恰 14, 时序与掷骰双确定性(旧期望 8~12 是读档口径前值, 巢1/巢2 锚位 D1 3..4
-      依据: 距小屋(61,81) 57/77 → advTierAt D1 → §3.4.2 存量表) */
+      时序与掷骰双确定性(巢1/巢2 锚位 D1 3..4 依据: 距小屋(61,81) 57/77 →
+      advTierAt D1 → §3.4.2 存量表)。T-FOR-18: 巢 0 行带 near=48 → 待首刷态
+      (T=-1)且出生点在带内 → 清场后首拍即播(出门即遇守卫, §10.8 #9); 其落位
+      走显式 y 环带掷点, rnd=0.999 的掷点格由行 ring 决定——可能落腔(3 只)也
+      可能废掷作废(0 只, FR-K-NEST-SPAWN-RETRY 本拍作废语义), 两形皆合法;
+      其余三巢现状不变(无 near 进场即刷/60s 拍) */
   try {
     freshInit();
     mobsState.spawned.length = 0; /* 全清(连同尸体) */
     listResult = [];
-    for (let i = 0; i < 3540; i++) AdventureMode.update(1 / 60); /* 59s: 还不到 */
-    assert.strictEqual(mobsState.spawned.length, 0, '60s 内不刷');
+    for (let i = 0; i < 1; i++) AdventureMode.update(1 / 60); /* 首拍: 巢 0 待首刷 */
+    const t1 = mobsState.spawned.length;
+    assert.ok(t1 === 0 || t1 === 3,
+        '巢 0 首拍: 掷中腔内落 3 只(D0 上界)或废掷作废 0 只: ' + t1);
+    for (let i = 1; i < 3540; i++) AdventureMode.update(1 / 60); /* 至 59s: 还不到 */
+    assert.strictEqual(mobsState.spawned.length, t1, '60s 内其余三巢不刷(巢 0 已于首拍结算)');
     for (let i = 0; i < 120; i++) AdventureMode.update(1 / 60); /* 跨过 60s */
-    assert.ok(mobsState.spawned.length >= 10 && mobsState.spawned.length <= 14,
-        '四巢按锚位档再刷合计(D0 2..3 ×2 + D1 3..4 ×2 = 10~14): ' + mobsState.spawned.length);
+    const got = mobsState.spawned.length - t1;
+    assert.ok(got >= 11 && got <= 14,
+        '60s 拍: 巢1/2 D1 上界 4+4 + 巢3 D0 上界 3 = 11 恒得, 巢 0 再刷 3 或废掷 0: ' + got);
   } finally {
     Math.random = realRandom;
   }
 });
 
-test('T14 巢穴节律: 计时逐巢独立 — B/C/D 巢有活怪不重刷, A 巢到点单独再刷', () => {
+test('T14 巢穴节律: 计时逐巢独立 — B/C/D 巢有活怪不重刷, A 巢单独出怪', () => {
   freshInit();
   mobsState.spawned.length = 0;
   listResult = [mkAdvMob('spider', 87, 25, 97, {nest: 1}), mkAdvMob('zombie', 57, 25, 21, {nest: 2}),
     mkAdvMob('cave_spider', 90, 25, 15, {nest: 3})];
   for (let i = 0; i < 3660; i++) AdventureMode.update(1 / 60); /* 61s */
   const got = mobsState.spawned;
-  assert.ok(got.length >= 2 && got.length <= 3, '只有 A 巢再刷 2~3 只: ' + got.length);
-  assert.ok(got.every((m) => m.nest === 0), '再刷的都归 A 巢(B/C/D 巢没跟着刷)');
+  /* T-FOR-18: A 巢行带 near=48 → 待首刷首拍即播 + 60s 拍再掷, 至多两掷×上界 3;
+     环带掷点有废掷作废语义, 掷数下界不钉(落位行为归 T-FOR-18 M2 有界掷钉测);
+     本测钉的是节律隔离: B/C/D 有活怪不跟着刷, 新增怪全归 A 巢 */
+  assert.ok(got.length >= 0 && got.length <= 6,
+      '只有 A 巢出怪(首拍+60s 拍至多 2 掷×3): ' + got.length);
+  assert.ok(got.every((m) => m.nest === 0), '出怪都归 A 巢(B/C/D 巢没跟着刷)');
 });
 
 test('T14 玩家挥击: 点击 → 准星方向最近怪按工具伤害受击 + 命中扣耐久 + 冷却节拍', () => {

@@ -4,10 +4,10 @@
    js/adventure-underground-core.js(批 A 掏洞实体化+advBuildShaft 标准件)
    的建场面, 同名单测不重复(cell-exact 单元面在那)。
    票面验收(impl-plan §B.3 :269-271 + 建场共同验收四件 + §C E-8):
-   建场四件 ① 160² 快照随票重定基线附差分比对——git show 基线 efcafb2 旧
-     underground-core(恒等骨架)装第二个 vm 建场, 断言新旧差异格非空(恒等
-     退役=本票掏洞生效)且 ⊆ 申报足迹(15 件, test/helpers/underground-
-     pieces.js), 全部「石头→空气」;
+   建场四件 ① 160² 快照随票重定基线附差分比对——git show 基线 90dd9b2(T-FOR-17/18
+     已并的集成 tip, 合并解后口径)旧 underground-core(恒等骨架)装第二个 vm 建场,
+     断言新旧差异格非空(恒等退役=本票掏洞生效)且 ⊆ 申报足迹(15 件,
+     test/helpers/underground-pieces.js), 全部「固体→空气」;
    ② 越界写哨兵零命中(160²/240²/480² 新旧各跑);
    ③ advBuildWorld 480² 耗时 ≤ 基线 1.5x + 100ms(先例 T-FOR-09 宽限口径),
      另加 FR-U-BUILD-TIME-U: U 批 A 段占 480² 建场 ≤25%(impl-plan §E 注记二);
@@ -23,9 +23,10 @@
    git show 基线覆盖 js/adventure-underground-core.js 单文件——本票只动
    该 js 文件, 其余装载面与基线逐字同源); 申报几何表
    test/helpers/underground-pieces.js(内容坐标 = 480 世界系减 160)。
-   快照重定基线: W1-00 SNAP_160.home 旧值 d7e19ff5...(= 基线 efcafb2 实跑,
-   本测 oldWorld.hash 交叉核对)随票在绿后由红方重登记(建场①授权, 先例
-   T-FOR-06「主岗绿后随票」)。各档新旧世界按档记忆化(每档至多建两次)。 */
+   快照重定基线: W1-00 SNAP_160.home 已随三票合并重登记(adventure-core.test.js,
+   沿革链 7238a52d 本票单票态 → 43bad3a5 三票合并态实跑); 本测 oldWorld.hash
+   交叉核对 = 5357f953(17+18 合并态, 掏洞未并)。各档新旧世界按档记忆化
+   (每档至多建两次)。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const {execSync} = require('node:child_process');
@@ -34,8 +35,11 @@ const CascadeCore = require('../js/cascade-core.js');
 const P = require('./helpers/underground-pieces.js');
 
 const ROOT = require('node:path').join(__dirname, '..');
-const BASE = 'efcafb221caea60b207e0867e6f4a94cb1bf3939'; /* 集成 tip(09 骨架, 施工基线) */
-const BASE_HASH_160 = 'd7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a';
+/* 差分基线(合并解后口径): 90dd9b2 = T-FOR-17/18 已并、批 A 掏洞未并的集成
+   tip——旧世界 = 该态(缺省清单 + git show 覆盖 js/adventure-underground-core.js
+   单文件为 09 骨架), 差异格恰为本票掏洞(17/18 的格已在基线内, 不入本票差分) */
+const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
+const BASE_HASH_160 = '5357f953b5b1aa756c9268453701b050b2ce6ab2540448c9549a58cc4e4ea074';
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
 function oldSources() {

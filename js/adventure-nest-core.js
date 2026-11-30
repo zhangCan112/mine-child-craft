@@ -23,7 +23,8 @@
      · advNestRows(raw)→[行](schema 校验 + ADV_O 平移, 缺席字段跳过
        不写 NaN, 返回新对象) · advNestGate(nest, tier, ctx)→{spawn,
        reason}(门序 far→lit→throne; tier 纯核心不消费) · advNestSpot(
-       nest, rnd, read)→{x,y,z}|null(y 缺省单掷返 y:null 零校验;
+       nest, rnd, read)→{x,y,z}|null(掷环心自取 ax/az 家锚缺省回落 x/z(K 稿
+       B.4 守卫家锚); y 缺省单掷返 y:null 零校验;
        显式 y 校验站格空气+脚下方实心, 至多三掷不过本拍作废) ·
        advNestUnload(nest, px, pz)→bool(near+16 滞回带外才卸; 无 near
        恒 false) · advNestCoreLit(read, nest)→0..15(巢心六邻方块光
@@ -115,15 +116,20 @@ function advNestGate(nest, tier, ctx) {
    (角度/半径, advRingSpot 消费序), 落位校验 = 站格(floor(x), y,
    floor(z))读数 0(空气)且脚下方 (·, y-1, ·) 读数非 0(实心), 悬空/
    嵌墙都是废掷照样消费一对; 首个有效掷返回 {x(环带浮点), y, z},
-   三掷全废返 null(本拍作废, 不结转) */
+   三掷全废返 null(本拍作废, 不结转)。
+   掷环心自取家锚(R-10/K 稿 B.4 守卫家锚语义): 两分支环心 = (ax,az)——
+   守卫出生环绕守卫家锚掷点(黑巢行 ax/az 回写见 adventure-core), 缺 ax 行
+   回落 (x,z) 现状(三普通巢落位逐字节不变) */
 function advNestSpot(nest, rnd, read) {
   const ring = nest.ring || ADV_NEST_RING;
+  const cx = nest.ax != null ? nest.ax : nest.x; /* 掷环心自取家锚(K 稿 B.4 守卫出生环绕锚; 缺 ax 回落 x 现状) */
+  const cz = nest.az != null ? nest.az : nest.z; /* 掷环心自取家锚(K 稿 B.4 守卫出生环绕锚; 缺 az 回落 z 现状) */
   if (nest.y == null) {
-    const s = advRingSpot(nest.x, nest.z, ring[0], ring[1], rnd);
+    const s = advRingSpot(cx, cz, ring[0], ring[1], rnd);
     return {x: s.x, y: null, z: s.z};
   }
   for (let i = 0; i < ADV_NEST_RETRY; i++) {
-    const s = advRingSpot(nest.x, nest.z, ring[0], ring[1], rnd);
+    const s = advRingSpot(cx, cz, ring[0], ring[1], rnd);
     const bx = Math.floor(s.x); const bz = Math.floor(s.z);
     if (read(bx, nest.y, bz) === 0 && read(bx, nest.y - 1, bz) !== 0) {
       return {x: s.x, y: nest.y, z: s.z};

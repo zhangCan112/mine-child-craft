@@ -136,8 +136,9 @@ test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 
   assert.ok(Core.ADV_CAVE.zEnd > Core.ADV_CAVE.zStart, '方向反转: 原隧道向北(zStart72→zEnd52), 现向南');
   assert.deepStrictEqual(Core.ADV_NESTS.map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
       '四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'cave_spider'],
-      '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→洞穴蜘蛛, den-nest D7)');
+  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
+      '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
+      '(cave_spider 降 x1 保留, den-nest D7 血统; 授权同步同 test/adventure-den.test.js)');
   assert.ok(Core.ADV_NESTS[3].den === true, '黑巢行带 den 旗标(建场分派 advBuildDenNest)');
   /* 小屋与出生点红线: 圈层重排一律不碰(老档的出生点/床边/站立位零悬空风险) */
   assert.deepStrictEqual(Core.ADV_HUT, {x1: 58, x2: 64, z1: 78, z2: 84}, '小屋坐标不动');
@@ -231,8 +232,10 @@ test('T5 地形接入: 地层随高度场 — 表面=24+advHeightAt 处草皮, �
   const surf = (x, z) => Core.ADV_GROUND + Core.advHeightAt(x, z);
   /* 深险圈采样列: 表面贴高度场, 层序随之
      (〔边界原型·T2~T5〕原 (10,10)/(5,80)/(80,5) 已落进北/西带改写区,
-     采样列换到四带之外, 继续钉「层序贴高度场」的语义) */
-  for (const [x, z] of [[40, 110], [120, 120], [35, 80], [80, 30]]) {
+     采样列换到四带之外, 继续钉「层序贴高度场」的语义;
+     T-FOR-17 再挪: 原 (35,80) 落进黑巢前庭苔石斑申报带(内容 x[33,36]xz[73,83]
+     按列 top-n, test/adventure-forecourt-build.test.js F1), 换 (36,72) 同款平地) */
+  for (const [x, z] of [[40, 110], [120, 120], [36, 72], [80, 30]]) {
     const sy = surf(x, z);
     assert.strictEqual(cell(x, sy, z), 1, '(' + x + ',' + z + ') 表面草皮贴高度场 y' + sy);
     assert.strictEqual(cell(x, sy - 1, z), 2, '(' + x + ',' + z + ') 表面下泥层');
@@ -3733,13 +3736,20 @@ test('T-C5 重放对账 advCampfiresReconcile: 纯查询三清单 — keep/drop/
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 
 const SNAP_160 = {
-  /* T-FOR-10 重登记(2026-12-01): home 因地下批 A 掏洞漂移(advBuildUndergroundCarve
-     实体化, 160² E-8 生成 8 件掏空 E4/J2/E3/金腔/灯房coal/车场/东坡/北环巷);
-     差分比对见 test/adventure-underground-build.test.js「建场① 差分」(基线
-     efcafb2 旧源码第二 vm, 差异格 ⊆ 15 件申报足迹, 全部固体→空气); 其余六
-     场景逐字不变。前值(基线 efcafb2 实跑):
-     d7e19ff5aef7c333a2e146e6fab0f4c31a66327e0089d1466439f430fc5b7e0a */
-  home: '7238a52d6676eb309636a4ee60d2e6d514e03d6c076709d66dcbf0054b857795',
+  /* T-FOR-10×18×17 三票合并重登记(2026-12-01): home 因三笔实体化共存漂移——
+     T-FOR-17 黑巢地上前庭(K-04 地表段, 内容矩形 x[18,36]xz[64,84])、
+     T-FOR-18 K-09 近巢地窖(掏腔+巢心件+地表读法+地盘标记环)与 T-FOR-10
+     地下批 A 掏洞(advBuildUndergroundCarve 实体化, 160² E-8 生成 8 件:
+     E4/J2/E3/金腔/灯房coal/车场/东坡/北环巷); 差分比对见
+     test/adventure-k-core.test.js 建场①(T-FOR-18 FOOTPRINT 六矩形)、
+     test/adventure-forecourt-build.test.js F4(T-FOR-17 足迹)、
+     test/adventure-underground-build.test.js「建场① 差分」(T-FOR-10 十五件,
+     全部固体→空气)与 test/adventure-loot-build.test.js 建场①(三票足迹
+     并集面); 其余六场景逐字不变。沿革(实跑链): 6002770109443b63(T-FOR-06
+     前) → d7e19ff5(T-FOR-06) → 79664dc8(T-FOR-17 前庭) → 6d3d007c(T-FOR-18
+     地窖, 单票态) → 5357f953(17+18 合并态) → 7238a52d(T-FOR-10 单票态) →
+     本三票合并态实跑值 */
+  home: '43bad3a5cbf00509a81feabfd9a1dc89ae78be002fe70ee92ed803107523638c',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3753,7 +3763,8 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-10 重登记 2026-12-01, 差分见 adventure-underground-build.test.js; 红线: 默认尺寸逐值不变)');
+        scene + ' 160² 建场快照漂移(T-FOR-10×18×17 三票合并重登记 2026-12-01, ' +
+        '差分见 adventure-underground-build/forecourt-build/k-core 三专题; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });
@@ -4014,18 +4025,62 @@ test('C11 三档同位(红; DB-L7): 160/320/480 檐板/窗/窗台随内容核同
    交界表对着消费端断言(见 adventure-junction-registry.test.js); 档位判据在
    160/240/320/480 四档各取点; boot 冒烟绿(六新行进 index.html 后由既有
    boot.test.js 全链兜底)。
-   〔T-FOR-10 红方退役登记〕T09 恒等差分 160²/480² 两测及其专用装具
-   (t09SkeletonFiles/t09DiffCells/t09OldCoreSources, 基线 44aba2b 旧源码
-   第二 vm)自本票起退役: 它们断言「接线前后建场逐字节一致(差异空集)」
-   ——T-FOR-10 批 A 掏洞实体化后该前提不再成立(掏洞正是本票的申报差分)。
-   差分面由 test/adventure-underground-build.test.js「建场① 差分」承接并
-   加强(差异格非空且 ⊆ 申报足迹 + 全部石→空气, 比空集断言严格强), 建场③
-   480² 耗时 1.5x 判据同在彼处续命。 */
+   〔判据沿革(合并解, 经理裁)〕恒等差分「差异空集」已随实体化票展基为
+   「差异 ⊆ 申报足迹并集」真执法: T-FOR-17(前庭矩形) → T-FOR-18(K-09 六矩形,
+   判据改数值解析修字符串格空转缺陷) → T-FOR-10(批 A 15 件, fp 表自
+   test/helpers/underground-pieces.js 引用单一权威)——并集外任何漂移仍红,
+   守护面只扩不缩; 本段与各票 build 专题互补(专题守掏洞面自身语义与申报
+   逐格几何, 本段守除三票足迹外零漂移的全量差分)。 */
+const T09_BASE = '44aba2bfffad4991c4c59e6f5804fd595e9e38a7'; /* 集成 tip(本票施工基线) */
+const {FILES: T09_FILES} = require('./helpers/sized-world.js');
+const {execSync: t09ExecSync} = require('node:child_process');
+
 /* 六新模块(09 新建; 装载序 = index.html 定序: junction-registry 在
    loot-registry 之后 paths-core 之前, 分区四件紧随 dims-core 之后) */
 const T09_NEW = ['js/adventure-junction-registry.js', 'js/adventure-paths-core.js',
   'js/adventure-underground-core.js', 'js/adventure-north-core.js',
   'js/adventure-south-core.js', 'js/adventure-k-core.js'];
+
+/* 差分硬清单: 缺省 FILES 先滤除六新件再按票定序直插(strip-then-insert,
+   loot-build.test.js 先例口径)——缺省 FILES 纳管六新件后, 不滤除会与硬清单
+   叠加重装载(顶层 const 重复声明 SyntaxError); 红期新件文件缺席 ENOENT 即红,
+   红因指向缺席文件, 不做在册退化(T-FOR-08 盲区教训) */
+function t09SkeletonFiles() {
+  const bare = T09_FILES.filter((f) => T09_NEW.indexOf(f) < 0);
+  const out = [];
+  for (const f of bare) {
+    if (f === 'js/adventure-loot-registry.js') {
+      out.push(f, 'js/adventure-junction-registry.js', 'js/adventure-paths-core.js');
+    } else if (f === 'js/town-npc-anchor-core.js') {
+      out.push('js/adventure-underground-core.js', 'js/adventure-north-core.js',
+          'js/adventure-south-core.js', 'js/adventure-k-core.js', f);
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
+/* 差异格坐标清单(两 Buffer 逐字节; 同 test/adventure-loot-build.test.js 口径) */
+function t09DiffCells(w, a, b) {
+  const out = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      const x = i % w.W;
+      const t = (i - x) / w.W;
+      const z = t % w.D;
+      const y = (t - z) / w.D;
+      out.push(x + ',' + y + ',' + z);
+    }
+  }
+  return out;
+}
+
+function t09OldCoreSources() {
+  return {'js/adventure-core.js': t09ExecSync(
+      'git show ' + T09_BASE + ':js/adventure-core.js',
+      {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8')};
+}
 
 test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方向 §A.2, 经典脚本顺序即依赖)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -4051,9 +4106,102 @@ test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方�
   }
 });
 
-/* 〔T-FOR-10 红方退役登记〕见本段头注: T09 恒等差分 160²/480² 两测自本票
-   起退役, 差分面由 test/adventure-underground-build.test.js「建场① 差分」
-   承接并加强, 480² 耗时 1.5x 判据同在彼处续命。 */
+const U10_PIECES = require('./helpers/underground-pieces.js').ADV_U_PIECES; /* T-FOR-10
+    批 A 15 件申报表(内容坐标 fp=[x1,z1,x2,z2], 掏洞全深 ≤19; 单一权威引用) */
+
+test('T-FOR-09 恒等差分 160²: 接线差异 ⊆ T-FOR-17∪18∪10 申报足迹并集(k-core 实体化后继判据)', () => {
+  const files = t09SkeletonFiles();
+  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
+  const oldW = mkSizedWorld({size: 160, files: oldFiles, sources: t09OldCoreSources()});
+  oldW.build('home');
+  const newW = mkSizedWorld({size: 160, files: files});
+  newW.build('home');
+  const a = oldW.cells();
+  const b = newW.cells();
+  assert.strictEqual(a.length, b.length, '同档世界字节数一致(160²)');
+  const diff = t09DiffCells(newW, a, b);
+  /* k-core 已由 T-FOR-17(前庭)与 T-FOR-18(K-09 地窖)两票实体化共存, U 分区
+     由 T-FOR-10 批 A 掏洞实体化——骨架票的「差异空集」语义展基为「差异 ⊆
+     三票申报足迹并集」(impl-plan §B.3 ① 随票口径; 经理合并裁定=三票内容
+     共存+足迹并集, 合并解 T-FOR-10 冲突案): 并集外任何漂移仍红, 守护面
+     不缩水。footprint 判据吃数值解析(t09DiffCells 返回 "x,y,z" 串, 三票
+     各自的申报表语义在此合一, 10 件 fp 与 test/helpers/underground-pieces.js
+     同源引用) */
+  const T17_FOOT = {x1: 18, x2: 36, z1: 64, z2: 84};
+  const FP18 = [
+    [44, 45, 56, 61, 20, 27], /* T-FOR-18 入口阶梯 + 丘南地窖口 */
+    [43, 48, 53, 55, 18, 22], /* 入口厅 */
+    [44, 45, 47, 52, 19, 26], /* 后阶梯露天槽 */
+    [46, 46, 56, 57, 18, 22], /* 通道 */
+    [47, 51, 58, 62, 18, 22], /* 巢心室 */
+    [36, 52, 46, 68, 24, 26], /* 地盘标记环 + 地表件 + 后坡口路标石 */
+  ];
+  const U10_FP = U10_PIECES.map((p) => p.fp);
+  const outside = diff.filter((c) => {
+    const p = c.split(',').map(Number);
+    const x = p[0];
+    const y = p[1];
+    const z = p[2];
+    const in17 = x >= T17_FOOT.x1 && x <= T17_FOOT.x2 &&
+        z >= T17_FOOT.z1 && z <= T17_FOOT.z2;
+    const in18 = FP18.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
+        y >= r[4] && y <= r[5]);
+    const in10 = U10_FP.some((f) => x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3]);
+    return !in17 && !in18 && !in10;
+  });
+  assert.deepStrictEqual(outside, [],
+      '新旧建场差异格 ⊆ T-FOR-17∪18∪10 申报足迹并集(基线 ' + T09_BASE.slice(0, 7) +
+      ' 旧源码第二 vm): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
+      (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
+  assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
+  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
+});
+
+test('T-FOR-09 恒等差分 480² + 建场③ 耗时 1.5x 判据(差异 ⊆ T-FOR-17∪18∪10 足迹并集世界像, 耗时读数留基线)', () => {
+  const files = t09SkeletonFiles();
+  const oldFiles = files.filter((f) => T09_NEW.indexOf(f) < 0);
+  const t0 = Date.now();
+  const oldW = mkSizedWorld({size: 480, files: oldFiles, sources: t09OldCoreSources()});
+  oldW.build('home');
+  const tOld = Date.now() - t0;
+  const t1 = Date.now();
+  const newW = mkSizedWorld({size: 480, files: files});
+  newW.build('home');
+  const tNew = Date.now() - t1;
+  /* 480² 差异上界 = 三票足迹的世界像并集: T-FOR-17 前庭矩形(+o, o=160) ∪
+     T-FOR-18 K-09 六矩形(内容坐标→世界系平移) ∪ T-FOR-10 批 A 15 件
+     (fp 内容坐标→世界系平移); 判据吃数值解析 */
+  const T17_FOOT480 = {x1: 18 + 160, x2: 36 + 160, z1: 64 + 160, z2: 84 + 160};
+  const FP480 = [
+    [204, 205, 216, 221, 20, 27],
+    [203, 208, 213, 215, 18, 22],
+    [204, 205, 207, 212, 19, 26],
+    [206, 206, 216, 217, 18, 22],
+    [207, 211, 218, 222, 18, 22],
+    [196, 212, 206, 228, 24, 26],
+  ];
+  const U10_FP480 = U10_PIECES.map((p) => p.fp);
+  const outside = t09DiffCells(newW, oldW.cells(), newW.cells()).filter((c) => {
+    const p = c.split(',').map(Number);
+    const x = p[0];
+    const y = p[1];
+    const z = p[2];
+    const in17 = x >= T17_FOOT480.x1 && x <= T17_FOOT480.x2 &&
+        z >= T17_FOOT480.z1 && z <= T17_FOOT480.z2;
+    const in18 = FP480.some((r) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] &&
+        y >= r[4] && y <= r[5]);
+    const in10 = U10_FP480.some((f) => x >= f[0] + 160 && x <= f[2] + 160 &&
+        z >= f[1] + 160 && z <= f[3] + 160);
+    return !in17 && !in18 && !in10;
+  });
+  assert.deepStrictEqual(outside, [],
+      '480² 差异格 ⊆ T-FOR-17∪18∪10 申报足迹并集(世界系平移): 足迹外漂移=' +
+      outside.slice(0, 8).join(' ') + (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
+  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
+  assert.ok(tNew <= tOld * 1.5 + 100,
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
+      'old=' + tOld + 'ms new=' + tNew + 'ms');
+});
 
 test('T-FOR-09 档位判据四档取点: advOnlyProdTier / advInKRect 在 160/240/320/480 各取点', () => {
   /* 取点表: o=(S−160)/2; K 矩形 = 内容坐标 [0,160)² 的世界像 [o, o+160)²;
