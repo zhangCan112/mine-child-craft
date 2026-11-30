@@ -4028,11 +4028,14 @@ const T09_NEW = ['js/adventure-junction-registry.js', 'js/adventure-paths-core.j
   'js/adventure-underground-core.js', 'js/adventure-north-core.js',
   'js/adventure-south-core.js', 'js/adventure-k-core.js'];
 
-/* 差分硬清单: 缺省 FILES 按票定序插六新件(不存在的文件不滤除——红期 ENOENT
-   即红, 红因指向缺席文件; 绿后自动纳管) */
+/* 差分硬清单: 缺省 FILES 先滤除六新件再按票定序直插(strip-then-insert,
+   loot-build.test.js 先例口径)——缺省 FILES 纳管六新件后, 不滤除会与硬清单
+   叠加重装载(顶层 const 重复声明 SyntaxError); 红期新件文件缺席 ENOENT 即红,
+   红因指向缺席文件, 不做在册退化(T-FOR-08 盲区教训) */
 function t09SkeletonFiles() {
+  const bare = T09_FILES.filter((f) => T09_NEW.indexOf(f) < 0);
   const out = [];
-  for (const f of T09_FILES) {
+  for (const f of bare) {
     if (f === 'js/adventure-loot-registry.js') {
       out.push(f, 'js/adventure-junction-registry.js', 'js/adventure-paths-core.js');
     } else if (f === 'js/town-npc-anchor-core.js') {
@@ -4069,8 +4072,9 @@ function t09OldCoreSources() {
 test('T-FOR-09 装载序: 六新模块在 index.html 的位序钉死(依赖方向 §A.2, 经典脚本顺序即依赖)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const at = (f) => html.indexOf('<script src="js/' + f + '"');
-  for (const f of T09_NEW.concat(['adventure-core.js', 'adventure-loot-registry.js',
-    'adventure-dims-core.js'])) {
+  /* T09_NEW 带 js/ 路径前缀(差分清单用), 此处探针吃裸名——去前缀后同序断言 */
+  for (const f of T09_NEW.map((p) => p.replace(/^js\//, '')).concat(['adventure-core.js',
+    'adventure-loot-registry.js', 'adventure-dims-core.js'])) {
     assert.ok(at(f) >= 0, 'index.html 须有 ' + f + ' 装载行');
   }
   assert.ok(at('adventure-difficulty-core.js') > 0 && at('adventure-nest-core.js') > 0 &&
