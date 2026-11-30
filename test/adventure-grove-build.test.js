@@ -63,13 +63,15 @@ const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t16 = require('./helpers/t16-spec-tables.js');
 
 const ROOT = path.join(__dirname, '..');
-/* 差分基线: 本票施工基线(红 commit 前的合并态 = feat tip c5f9ee3, T-FOR-13
-   家区面并入后)。钉死静态 hash — 红方修测 2026-12-01: 原动态
+/* 差分基线: 本票并入的集成态合并 tip(ae02bef, T-FOR-11 面在内; 本票
+   merge commit 1e3a5da 的集成侧父)。新世界 = 该锚 + 本票实现面, 差分
+   归纯本票。钉死静态 hash — 红方修测 2026-12-01: 原动态
    rev-parse(feat/forest-redesign) 是活锚, 建场泳道多票合并期集成 tip
-   演进(T11 已并入 ae02bef)会让旧世界源码跨进程漂移, 160/320/240 差分
-   偶发红(T11 矿域支混入), 教训 = 红测差分锚一律静态钉死(T15_BASE 先例),
-   合并时由经理按合并态统一前滚。 */
-const T16_BASE = 'c5f9ee3f762b3d2a4488777c5f8ff53755830d5c';
+   演进(T11 并入 ae02bef)会让旧世界源码跨进程漂移, 160/320/240 差分
+   偶发红(T11 矿域支混入), 教训 = 红测差分锚一律静态钉死(T15_BASE
+   先例); 锚随票前滚取「本票 merge 的集成侧父」, 合并时由经理按合并态
+   统一前滚(票自身 CHANGED 面演化中=前滚, fbadc47 口径)。 */
+const T16_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
 const ADV_GROUND = 24;
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
