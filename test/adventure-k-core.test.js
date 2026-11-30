@@ -98,7 +98,25 @@ function diffCells(w, a, b) {
 }
 /* 本票动的两个 vm 装载件取基线旧源码(§B.3 ① 口径; k-core 在基线 efcafb2
    已在册(恒等空壳), 旧源码经 sources 覆盖装入, 装载清单新旧同构) */
-const T18_BASE = 'efcafb2'; /* 集成 tip(票面施工基线, git show 接受短哈希) */
+const T18_BASE = 'efcafb2'; /* 集成 tip(T-FOR-18 票面施工基线, git show 接受短
+   哈希; 经理合并解 2026-12-01: T-FOR-15 并入后其路网面经 core 总装漂移进
+   本差分, 以 T15 申报足迹豁免(见 inT15Foot), 不前滚基线[前滚=本票差异
+   消失, 测空转失牙]) */
+const T15T = require('./helpers/t15-spec-tables.js');
+/* T-FOR-15 申报足迹豁免(160² 内容坐标; 口径与 test/adventure-paths-build
+   footprintRects 同径: ROADS.box + 件锚包络, y∈[20,42]) */
+function inT15Foot(x, y, z) {
+  if (y < 20 || y > 42) return false;
+  const rects = [];
+  for (const r of T15T.ROADS) rects.push([r.box[0], r.box[1], r.box[2], r.box[3]]);
+  for (const [px, pz] of T15T.FIRES.concat(T15T.LAMPS, T15T.SIGNS)) {
+    rects.push([px - 1, px + 1, pz - 1, pz + 1]);
+  }
+  for (const [px, pz] of T15T.WAYS.concat(T15T.YIELDS)) {
+    rects.push([px - 2, px + 2, pz - 2, pz + 2]);
+  }
+  return rects.some(([x1, x2, z1, z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2);
+}
 const CHANGED = ['js/adventure-core.js', 'js/adventure-k-core.js'];
 function oldSources() {
   const src = {};
@@ -374,7 +392,7 @@ test('T-FOR-18 红: 巢心六邻方块光建场断言 — 真光场 <8(A.7-2 六
 
 /* ---------- ⑤ 建场四件(§B.3): ①差分 ②哨兵 ③耗时 ④清扫器 ---------- */
 
-test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm, 差异格 ⊆ 申报足迹', () => {
+test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm, 差异格 ⊆ 申报足迹并集(含 T-FOR-15 路网面豁免)', () => {
   const oldW = mkSizedWorld({size: 160, sources: oldSources()});
   oldW.build('home');
   const newW = mkSizedWorld({size: 160});
@@ -397,12 +415,14 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
     const z = p[2];
     const in17 = x >= FP17.x1 && x <= FP17.x2 && z >= FP17.z1 && z <= FP17.z2;
     const in18 = inFootprint(x, y, z);
+    /* 合并解(2026-12-01): 经理 842ffdd 的 T15 路网面豁免(inT15Foot)与本票
+       红方修测批的南瓜两点+T13 家区包络并存——足迹并集四支齐全 */
     const inYield = t13.PUMPKIN_YIELD_CELLS.some(([px, pz]) => x === px && z === pz);
     const in13 = t13.inRects(t13.footprintRects({x: 0, z: 0}), x, y, z);
-    return !in17 && !in18 && !inYield && !in13;
+    return !in17 && !in18 && !inYield && !in13 && !inT15Foot(x, y, z);
   });
   assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T15 南瓜两点 ∪ T13 家区包络): 足迹外漂移=' + outside.join(' '));
+      '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T15 路网面与南瓜两点 ∪ T13 家区包络): 足迹外漂移=' + outside.join(' '));
   assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
   assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
 });
