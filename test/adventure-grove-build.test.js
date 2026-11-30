@@ -1,0 +1,714 @@
+'use strict';
+/* ============================================================
+   T-FOR-16 成簇野林 + 桦树 · 建场集成面 — node --test (零依赖)
+   ------------------------------------------------------------
+   票面: impl-plan §B.3 T-FOR-16(9 簇簇清单带盐值与建场, K-20 排除;
+   ADV_NEWLAND.tree.far 0.0008 到 0.0004; advTreeBlocked 接簇;
+   SceneKit.tree 可选 ids; config 两行; 图集 3 格; E-3 文档一行)。
+   规格权威: 主稿 R-15/§3.2/§3.7.1/§3.7.2/§5.3/E-3/E-14;
+   N 稿 N-M03/F.1/F.2; S 稿 G.2; GLOSSARY 树家族词条。
+   坐标书写 = 内容坐标(世界 480 = 内容 + o), 规格表单源
+   test/helpers/t16-spec-tables.js。
+   建场四件(§B.3 共同验收): ① 差分 ⊆ 本票申报足迹(160 零影响锁 +
+   240/320/480 回撤域判据 + 480 簇足迹); ② 越界写哨兵零命中(四档);
+   ③ 480² 耗时 ≤1.5x; ④ 真清扫器 CascadeCore.cascadeSweep 零移除。
+   红因: 本文件主体断言对实体化缺席为红(ERR_ASSERTION, 零
+   ReferenceError — 对缺席符号一律 typeof 探针先行); 少数零影响锁
+   (160 差分空/再生接口/K-20 排除)绿前即绿, 头注逐条标明〔锁〕。
+   门 armed 注记(T-FOR-08 教训): 簇建场与 advTreeBlocked 接簇的门
+   = 480 生产档(advOnlyProdTier); 门 armed 面 = 480 簇内判据 true +
+   簇盘内散布橡树让位(散布先跑被域拒); 门未武装面 = 240/320 差分
+   收紧判据「回撤格不得落簇域(簇域按该档平移坐标计)」, 档位误
+   armed 即红; 160 全域零影响锁兜底。
+   口径裁决(红方, 施工基线 = 集成 tip 515b3f6, 2026-12-01):
+   · 9 簇收窄 8 簇: 票面验收项明文「K 稿 K-20 巨橡是 P1, 不进本票」
+     — K-20 簇(心世界 (184,298))不进清单不建场, K20_DEFERRED 锚
+     零树干锁面防扩票; 主稿 P0-9「9 簇建场」与 K-20 P1 行的出入
+     列完工回执请示项。
+   · S 簇盐: S 稿 F.5 盐表(9301~9334)未给簇盐, 按主稿 §5.3 S 段
+     顺延定 9341~9344; N 簇盐 9221~9224 是 N 稿 F.1 规格明文。
+   · 树线(桦线/松线纬度散布带)是 N-M03 的 P1 段(树线密度回填),
+     票面未列, 不进本票(N 稿 F.1 下半节)。
+   · 「advTreeSpots 对簇内格返回真」按布尔判据面落 = advTreeBlocked
+     接簇(簇域返回真); 簇格不入 advTreeSpots 核区清单(再生接口留
+     T-FOR-27/R-08, 砍后不回长是设计明文)。
+   · 巨树几何按主稿 §3.7.1/§3.7.2 + N/S 稿组合钉: 2x2 干/三层冠/
+     冠顶块 <=37(站位 <=38)/巨橡与巨桦 1 格级绕干螺旋台阶+冠顶
+     平台/巨松三层锥冠无台阶/K-20 蓝图数字(N-K14 114 片)不适用。
+   · 巨树护沿: 主稿 J.3 #29 木栅栏护沿是 K-20 专条(P1); N/S 巨树
+     规格无护沿行, 本票不建不钉(N/S 冠顶落差约 13 格的 R-G12 口径
+     列完工回执请示项)。
+   · 簇建场序位: 植被段内新区散布(advPlantNewlandTrees)之前 —
+     簇先立, 散布经接簇判据让位盘内(advBuildPineGrove「圈内橡树
+     已被避让判据排除」同法); 480 差分的回撤面只有密度槽效应。
+   ============================================================ */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {execSync} = require('node:child_process');
+const {mkSizedWorld} = require('./helpers/sized-world.js');
+const t16 = require('./helpers/t16-spec-tables.js');
+
+const ROOT = path.join(__dirname, '..');
+/* 合并 tip(经理知会 2026-12-01: 集成 tip 38738b7 前滚至 515b3f6,
+   合并点全量验证修正两件, 与本票无冲突; 本票施工基线随之重锚) */
+const T16_BASE = execSync('git rev-parse feat/forest-redesign',
+    {cwd: ROOT, maxBuffer: 1024 * 1024}).toString('utf8').trim();
+const ADV_GROUND = 24;
+
+/* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
+const WORLDS = {};
+function worldFor(size, old) {
+  const key = size + (old ? 'o' : 'n');
+  if (!WORLDS[key]) {
+    const opts = {size};
+    if (old) {
+      opts.sources = {
+        'js/adventure-core.js': execSync('git show ' + T16_BASE + ':js/adventure-core.js',
+            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
+        'js/config.js': execSync('git show ' + T16_BASE + ':js/config.js',
+            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
+        'js/scene-kit.js': execSync('git show ' + T16_BASE + ':js/scene-kit.js',
+            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
+      };
+    }
+    const w = mkSizedWorld(opts);
+    const t0 = Date.now();
+    w.build('home');
+    w.ms = Date.now() - t0;
+    WORLDS[key] = w;
+  }
+  return WORLDS[key];
+}
+
+function diffCells(w, a, b) {
+  const out = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      const x = i % w.W;
+      const t = (i - x) / w.W;
+      const z = t % w.D;
+      const y = (t - z) / w.D;
+      out.push([x, y, z, a[i], b[i]]);
+    }
+  }
+  return out;
+}
+
+/* 簇域判据(世界坐标 + 该档 o): 欧氏距任一簇心 <= r(盘域, 与
+   advTreeBlocked 接簇申报域同口径; 不含树冠出盘缘的 r+2 包络) */
+function groveDomainAt(o, x, z) {
+  for (const g of t16.GROVES) {
+    if (Math.hypot(x - (g.cx + o.x), z - (g.cz + o.z)) <= g.r) return true;
+  }
+  return false;
+}
+
+/* 回撤域判据: 新区远圈 && 非簇域(门未武装面: 档位误 armed 即红) */
+function isFarOutsideGroves(w, o, x, z) {
+  const band = w.run('advNewlandBand(' + x + ',' + z + ')');
+  return band === 'far' && !groveDomainAt(o, x, z);
+}
+
+/* ============ config 两行(N 稿 F.2 B-N01/B-N02) ============ */
+test('T-FOR-16 config: B_BIRCH_LOG=98 与 B_BIRCH_LEAVES=99 逐字段 + 树叶 7 行零改动', () => {
+  const w = worldFor(160, false);
+  const ids = w.run('(function(){ return {' +
+      'logId: (typeof B_BIRCH_LOG === "number") ? B_BIRCH_LOG : null,' +
+      'leafId: (typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : null}; })()');
+  assert.strictEqual(ids.logId, 98, 'B_BIRCH_LOG 常量在册且 = 98(号段 97 后顺延, N 稿 F.2)');
+  assert.strictEqual(ids.leafId, 99, 'B_BIRCH_LEAVES 常量在册且 = 99');
+  const rows = w.run('(function(){ return {' +
+      'log: (typeof B_BIRCH_LOG === "number") ? JSON.parse(JSON.stringify(BLOCKS[B_BIRCH_LOG])) : null,' +
+      'leaf: (typeof B_BIRCH_LEAVES === "number") ? JSON.parse(JSON.stringify(BLOCKS[B_BIRCH_LEAVES])) : null,' +
+      'leaf7: JSON.parse(JSON.stringify(BLOCKS[7]))}; })()');
+  assert.ok(rows.log, '白桦木行在册(实体化缺席即红)');
+  assert.strictEqual(rows.log.name, '白桦木', '白桦木 name(N 稿 F.2)');
+  assert.deepStrictEqual(rows.log.top, [0.91, 0.87, 0.74], '白桦木 top 浅黄白(内里 #E8DEBD)');
+  assert.deepStrictEqual(rows.log.bottom, [0.91, 0.87, 0.74], '白桦木 bottom 同 top');
+  assert.deepStrictEqual(rows.log.side, [0.851, 0.835, 0.788], '白桦木 side 贴图底色锚定(皮底 #D9D5C9)');
+  assert.strictEqual(rows.log.hard, 2.0, '白桦木 hard 2.0(与木头 5 逐字段同口径)');
+  assert.strictEqual(rows.log.tool, 'axe', '白桦木 tool axe');
+  assert.strictEqual(rows.log.tier, 0, '白桦木 tier 0');
+  assert.deepStrictEqual(rows.log.drop, [['log', 1, 0]], '白桦木 drop=log 零新物品');
+  assert.ok(rows.leaf, '白桦叶行在册(实体化缺席即红)');
+  assert.strictEqual(rows.leaf.name, '白桦叶', '白桦叶 name(N 稿 F.2)');
+  assert.deepStrictEqual(rows.leaf.all, [0.416, 0.639, 0.227], '白桦叶 all 桦叶格底色 #6AA33A');
+  assert.strictEqual(rows.leaf.hard, 0.2, '白桦叶 hard 0.2(对齐树叶 7)');
+  assert.strictEqual(rows.leaf.tool, 'shears', '白桦叶 tool shears');
+  assert.strictEqual(rows.leaf.tier, 0, '白桦叶 tier 0');
+  assert.deepStrictEqual(rows.leaf.drop, rows.leaf7.drop, '白桦叶 drop 同树叶 7 表');
+  assert.deepStrictEqual(rows.leaf.shearDrop, rows.leaf7.shearDrop, '白桦叶 shearDrop 同树叶 7 表');
+  assert.deepStrictEqual(rows.leaf.need, {id: 98, dist: 4},
+      '白桦叶 need {id: B_BIRCH_LOG, dist: 4}(树倒随冠消散, F.2 核心字段)');
+  assert.strictEqual(rows.leaf7.need.id, 5, '树叶 7 行零改动(need 不变)');
+  assert.deepStrictEqual(rows.leaf7.drop,
+      [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]], '树叶 7 drop 表零改动');
+});
+
+/* ============ 图集 layout 接线(A1 只供格不接线, 接线归本票) ============ */
+test('T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 81 不动(A1 四格在册)', () => {
+  const ctx = vm.createContext({console});
+  for (const f of ['config.js', 'shape-core.js', 'texture-atlas.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  const t = vm.runInContext('(function(){ return {' +
+      'tiles: TextureAtlas.layout.tiles,' +
+      'count: TextureAtlas.count,' +
+      'logId: (typeof B_BIRCH_LOG === "number") ? B_BIRCH_LOG : null,' +
+      'leafId: (typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : null,' +
+      'paintW: 0}; })()', ctx);
+  assert.strictEqual(t.logId, 98, 'config 白桦木在册(接线前置, 实体化缺席即红)');
+  assert.strictEqual(t.leafId, 99, 'config 白桦叶在册');
+  const e98 = t.tiles[98];
+  assert.ok(e98, 'layout[98] 白桦木接线在册(A1 格 77/78 只供不接, 本票接)');
+  assert.deepStrictEqual([e98.top, e98.side, e98.bottom], [78, 77, 78],
+      '白桦木面映射: top/bottom=格 78(T-N02 桦木顶) side=格 77(T-N01 桦木侧)');
+  assert.strictEqual(t.tiles[99], 79, 'layout[99] 白桦叶整格同图=格 79(T-N03)');
+  assert.strictEqual(t.count, 81, 'count 81 不动(A1 四格 77~80 在册, 本票零新格)');
+  const all = vm.runInContext('TextureAtlas.paintAll()', ctx);
+  assert.strictEqual(all.pixels.length, 256 * 256 * 4, 'paintAll 全图像素缓冲照常(接线不破像素面)');
+});
+
+/* ============ 引擎牙 E-14: SceneKit.tree 第 6 参可选 ids ============ */
+test('T-FOR-16 引擎牙 E-14: tree ids 注入干/叶换皮(几何逐格同构) + 缺省路径零改', () => {
+  const ctx = vm.createContext({WORLD_W: 160, WORLD_D: 160, WORLD_H: 48,
+    performance, console: {log() {}, warn() {}, error() {}}});
+  for (const f of ['config.js', 'shape-core.js', 'voxel.js', 'scene-kit.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  /* A = 缺省橡树(盐 7), B = ids 注入桦树(同盐同位基): B 与 A 逐格同构,
+     仅 5 映射 98、7 映射 99(E-14: 引擎层只加几何, 换皮不换形) */
+  const grab = (x, z) => vm.runInContext('(function(){ const out = [];' +
+      ' for (let y = 20; y < 44; y++) { const b = getBlock(' + x + ', y, ' + z + ');' +
+      ' if (b) out.push(y + ":" + b); } return out; })()', ctx);
+  ctx.__probe = null;
+  vm.runInContext('SceneKit.tree(80, 24, 80, 7);', ctx);
+  const oak = grab(80, 80);
+  vm.runInContext('(typeof SceneKit.tree === "function") &&' +
+      ' SceneKit.tree(90, 24, 80, 7, undefined, {log: 98, leaf: 99});', ctx);
+  const birch = grab(90, 80);
+  const birchLogCells = birch.filter((s) => s.endsWith(':98'));
+  const birchLeafCells = birch.filter((s) => s.endsWith(':99'));
+  assert.ok(birchLogCells.length >= 4,
+      'ids 注入桦树干 = 98(实体化缺席即红: 第 6 参被忽略则干为 5), 实 ' +
+      birchLogCells.length + ' 格');
+  assert.ok(birchLeafCells.length >= 5, 'ids 注入桦树冠 = 99, 实 ' + birchLeafCells.length + ' 格');
+  const mapped = birch.map((s) => s.replace(':98', ':5').replace(':99', ':7'));
+  assert.deepStrictEqual(mapped, oak,
+      '换皮不换形: 桦树格面 98/99 回映射后与同盐橡树逐格全等(E-14 引擎只加几何)');
+  /* 缺省路径逐字节不变: 不传 ids 与旧 5 参调用同像(缺省牙, 红前即绿锁) */
+  vm.runInContext('SceneKit.tree(70, 24, 80, 7, undefined);', ctx);
+  const def = grab(70, 80);
+  assert.deepStrictEqual(def, oak, 'tree 第 5 参之后缺省调用与旧口径逐格全等(缺省路径零改)');
+});
+
+/* ============ 簇清单(R-15: 簇清单带盐值) ============ */
+test('T-FOR-16 簇清单: 8 行对规格单源逐字段(心/半径/盐/构成; K-20 排除)', () => {
+  const w = worldFor(480, false);
+  const rows = w.run('(function(){' +
+      ' if (typeof ADV_GROVES === "undefined") return null;' +
+      ' return JSON.parse(JSON.stringify(ADV_GROVES)); })()');
+  assert.ok(Array.isArray(rows), '簇清单 ADV_GROVES 在册(实体化缺席即红)');
+  assert.strictEqual(rows.length, 8, '8 簇在册(9 簇清单按验收项收窄, K-20 是 P1 不进本票)');
+  for (let i = 0; i < t16.GROVES.length; i++) {
+    const want = t16.GROVES[i];
+    const got = rows[i];
+    assert.ok(got, '簇 ' + want.id + ' 行在册');
+    assert.strictEqual(got.id, want.id, '簇 ' + want.id + ' id');
+    assert.strictEqual(got.part, want.part, '簇 ' + want.id + ' 分区');
+    assert.strictEqual(got.cx, want.cx, '簇 ' + want.id + ' 心内容 x(世界 ' + (want.cx + 160) + ')');
+    assert.strictEqual(got.cz, want.cz, '簇 ' + want.id + ' 心内容 z(世界 ' + (want.cz + 160) + ')');
+    assert.strictEqual(got.r, want.r, '簇 ' + want.id + ' 半径');
+    assert.strictEqual(got.salt, want.salt, '簇 ' + want.id + ' 盐(N 稿明文/S 段顺延)');
+    assert.deepStrictEqual(got.quota, want.quota, '簇 ' + want.id + ' 构成配额');
+    assert.strictEqual(t16.quotaTotal(want.quota), 32,
+        '簇 ' + want.id + ' 合计 32 棵(FR-GROVE-TREES 含 1 棵巨树)');
+  }
+});
+
+/* ============ 密度槽回填(R-15: ADV_NEWLAND.tree.far) ============ */
+test('T-FOR-16 密度槽回填: ADV_NEWLAND.tree.far = 0.0004(FR-TREE-FAR-P, 近圈不动)', () => {
+  const w = worldFor(480, false);
+  const slot = w.run('ADV_NEWLAND.tree');
+  assert.ok(slot, '密度槽在册');
+  assert.strictEqual(slot.far, 0.0004, '远圈橡树散布密度 0.0008 回填 0.0004(主稿 #16/DENS-F)');
+  assert.strictEqual(slot.near, 0.0044, '近圈密度不动(WA-2 定稿) ');
+});
+
+/* ============ 接簇判据(advTreeBlocked 接簇; 门 armed=480) ============ */
+test('T-FOR-16 接簇 armed(门注记: 门 armed = 480 生产档): 簇内判据真 + 盘外近邻不误伤', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  let armed = 0;
+  for (const g of t16.GROVES) {
+    /* 盘内三点样本(心/东缘内/西南内), 世界坐标 */
+    const samples = [[g.cx, g.cz], [g.cx + g.r - 1, g.cz], [g.cx - 2, g.cz + g.r - 2]];
+    for (const [cx, cz] of samples) {
+      const wx = cx + o.x;
+      const wz = cz + o.z;
+      const v = w.run('advTreeBlocked(' + wx + ',' + wz + ')');
+      assert.strictEqual(v, true,
+          g.id + ' 簇内样本 (' + wx + ',' + wz + ') 接簇判据必须为真' +
+          '(门 armed=480; 接簇缺席即红)');
+      armed++;
+    }
+    /* 盘外近邻对照(r+4 正北): 基线判据不得误伤更宽域 */
+    const ox = g.cx + o.x;
+    const oz = g.cz - g.r - 4 + o.z;
+    if (oz > 24 && oz < w.D - 24 && ox > 24 && ox < w.W - 24) {
+      const base = w.run('advTreeBlocked(' + ox + ',' + oz + ')');
+      assert.strictEqual(base, false,
+          g.id + ' 盘外近邻 (' + ox + ',' + oz + ') 不得被接簇误伤(申报域=盘 r)');
+    }
+  }
+  assert.ok(armed >= 24, 'armed 断言面有牙(实查 ' + armed + ' 样本)');
+});
+
+/* ============ 建场① 差分(160 零影响锁 + 240/320 回撤域 + 480 主差分) ============ */
+test('T-FOR-16 建场①〔锁〕: 160² 差分为空(簇只在 480 档, SNAP_160.home 零漂移)', () => {
+  const oldW = worldFor(160, true);
+  const newW = worldFor(160, false);
+  const diff = diffCells(newW, oldW.cells(), newW.cells());
+  assert.deepStrictEqual(diff, [],
+      '160² 建场逐字节不变(N 稿 J.1: 全部 N 件只在 480 档, 160 七场景快照零影响)');
+});
+
+test('T-FOR-16 建场①: 320² 差分 ⊆ 远圈密度回撤域(far 且非簇域且纯 5/7 移除; 门未武装面)', () => {
+  const oldW = worldFor(320, true);
+  const newW = worldFor(320, false);
+  const o = newW.run('ADV_O');
+  const diff = diffCells(newW, oldW.cells(), newW.cells());
+  assert.ok(diff.length > 20, '320² 差分有牙(密度槽减半必撤远圈散布树), 实 ' + diff.length + ' 格');
+  const bad = [];
+  for (const [x, y, z, oc, nc] of diff) {
+    const retract = (oc === 5 || oc === 7) && nc !== 5 && nc !== 7 &&
+        isFarOutsideGroves(newW, o, x, z);
+    if (!retract) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
+  }
+  assert.deepStrictEqual(bad.slice(0, 8), [],
+      '320² 足迹外差异只许远圈散布树回撤(密度槽效应; 簇域档位误 armed 即红): ' +
+      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+});
+
+test('T-FOR-16 建场①: 240² 差分 ⊆ 远圈密度回撤域(非对齐偏移档同判据)', () => {
+  const oldW = worldFor(240, true);
+  const newW = worldFor(240, false);
+  const o = newW.run('ADV_O');
+  const diff = diffCells(newW, oldW.cells(), newW.cells());
+  const bad = [];
+  for (const [x, y, z, oc, nc] of diff) {
+    const retract = (oc === 5 || oc === 7) && nc !== 5 && nc !== 7 &&
+        isFarOutsideGroves(newW, o, x, z);
+    if (!retract) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
+  }
+  assert.deepStrictEqual(bad.slice(0, 8), [],
+      '240² 足迹外差异只许远圈散布树回撤: ' +
+      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+});
+
+test('T-FOR-16 建场①: 480² 差分 = 簇足迹新增(有牙) + 足迹外只许远圈回撤', () => {
+  const oldW = worldFor(480, true);
+  const newW = worldFor(480, false);
+  const o = newW.run('ADV_O');
+  const rects = t16.footprintRects(o);
+  const diff = diffCells(newW, oldW.cells(), newW.cells());
+  const added = diff.filter(([x, y, z, oc, nc]) =>
+    t16.inRects(rects, x, y, z) && nc !== 0 && oc === 0);
+  assert.ok(added.length > 800,
+      '480² 簇足迹新增有牙(8 簇约 256 棵普通树 + 8 棵巨树 + 24 枯木), 实 ' +
+      added.length + ' 格');
+  const bad = [];
+  for (const [x, y, z, oc, nc] of diff) {
+    if (t16.inRects(rects, x, y, z)) continue;
+    const retract = (oc === 5 || oc === 7) && nc !== 5 && nc !== 7 &&
+        isFarOutsideGroves(newW, o, x, z);
+    if (!retract) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
+  }
+  assert.deepStrictEqual(bad.slice(0, 8), [],
+      '480² 申报足迹外差异只许远圈散布树回撤(密度槽效应, 非簇域): ' +
+      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+});
+
+/* ============ 簇锚扫描(配额/构成/枯木) ============ */
+/* 盘内干锚: 干底格(id 5 或 98, 下方非干) + 向上连续干列; 返回
+   {x, z, y, id, h}(世界坐标, h = 干列高; y 全域扫描 — 地表随高度场起伏,
+   干底 = 地表顶 +1 不定) */
+function trunkAnchors(w, g, o) {
+  const out = [];
+  const x1 = g.cx + o.x - g.r;
+  const x2 = g.cx + o.x + g.r;
+  const z1 = g.cz + o.z - g.r;
+  const z2 = g.cz + o.z + g.r;
+  for (let x = x1; x <= x2; x++) {
+    for (let z = z1; z <= z2; z++) {
+      if (Math.hypot(x - (g.cx + o.x), z - (g.cz + o.z)) > g.r) continue;
+      for (let y = 20; y <= 45; y++) {
+        const b = w.cell(x, y, z);
+        const below = w.cell(x, y - 1, z);
+        if ((b === 5 || b === 98) && below !== 5 && below !== 98) {
+          let h = 0;
+          while (w.cell(x, y + h, z) === b) h++;
+          out.push({x, z, y, id: b, h});
+        }
+      }
+    }
+  }
+  return out;
+}
+
+test('T-FOR-16 建场配额: 每簇 32 棵构成(N 桦/松/橡与 S 橡+枯木) + 枯木 3~5 高无冠', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  const BIRCH_LEAF = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  for (const g of t16.GROVES) {
+    const anchors = trunkAnchors(w, g, o);
+    const giants = anchors.filter((a) => a.h >= 10);
+    const giantCols = new Set(giants);
+    const oak = anchors.filter((a) => a.id === 5 && !giantCols.has(a));
+    const birch = anchors.filter((a) => a.id === 98 && !giantCols.has(a));
+    /* 枯木识别: 原木列高 3~5 且列顶(干顶上一格)无冠帽 — 橡/松的冠顶帽
+       恰落在干顶上一格(SceneKit.tree 顶帽/pine 冠层), 枯木无冠即空 */
+    const dead = oak.filter((a) => {
+      const topY = a.y + a.h;
+      return a.h >= 3 && a.h <= 5 && w.cell(a.x, topY, a.z) !== 7;
+    });
+    const liveOak = oak.filter((a) => !dead.includes(a));
+    assert.strictEqual(birch.length, (g.quota.birch || 0),
+        g.id + ' 桦干锚数(干 id 98): 期望 ' + (g.quota.birch || 0) + ' 实 ' + birch.length);
+    assert.strictEqual(liveOak.length, (g.quota.oak || 0) + (g.quota.pine || 0),
+        g.id + ' 原木(5)普通树锚数(橡/松, 枯木与巨树列另计): 期望 ' +
+        ((g.quota.oak || 0) + (g.quota.pine || 0)) + ' 实 ' + liveOak.length);
+    assert.strictEqual(dead.length, (g.quota.deadwood || 0),
+        g.id + ' 枯木锚数(干高 3~5 且干顶无冠): 期望 ' + (g.quota.deadwood || 0) +
+        ' 实 ' + dead.length);
+    assert.strictEqual(giants.length, 1,
+        g.id + ' 巨树恰 1 棵(干列高 >=10): 实 ' + giants.length);
+    /* G-N3 双树种种类面: 桦叶与松叶同在 */
+    if (g.quota.birch && g.quota.pine) {
+      let hasBirchLeaf = false;
+      let hasOakLeaf = false;
+      const x1 = g.cx + o.x - g.r;
+      const x2 = g.cx + o.x + g.r;
+      const z1 = g.cz + o.z - g.r;
+      const z2 = g.cz + o.z + g.r;
+      for (let x = x1; x <= x2 && !(hasBirchLeaf && hasOakLeaf); x++) {
+        for (let z = z1; z <= z2; z++) {
+          for (let y = ADV_GROUND + 4; y <= ADV_GROUND + 20; y++) {
+            const b = w.cell(x, y, z);
+            if (b === BIRCH_LEAF) hasBirchLeaf = true;
+            if (b === 7) hasOakLeaf = true;
+          }
+        }
+      }
+      assert.ok(hasBirchLeaf, g.id + ' 混交簇桦叶在册(冠 id ' + BIRCH_LEAF + ')');
+      assert.ok(hasOakLeaf, g.id + ' 混交簇松/橡叶(7)在册');
+    }
+  }
+});
+
+/* ============ 巨树牙(2x2 干/三层冠/冠顶 <=37/台阶与平台) ============ */
+function giantOf(w, g, o) {
+  const anchors = trunkAnchors(w, g, o);
+  const tall = anchors.filter((a) => a.h >= 10);
+  for (const a of tall) {
+    const h = a.h;
+    const is2x2 = w.cell(a.x + 1, a.y, a.z) === a.id && w.cell(a.x, a.y, a.z + 1) === a.id &&
+        w.cell(a.x + 1, a.y, a.z + 1) === a.id &&
+        w.cell(a.x + 1, a.y + h - 1, a.z) === a.id;
+    if (is2x2) return {...a, id: a.id};
+  }
+  return null;
+}
+
+test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 巨橡 5/7; 台阶连冠顶平台', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  const BIRCH_LEAF = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const BIRCH_LOG = w.run('(typeof B_BIRCH_LOG === "number") ? B_BIRCH_LOG : 98');
+  for (const g of t16.GROVES) {
+    const gt = giantOf(w, g, o);
+    assert.ok(gt, g.id + ' 巨树在册(2x2 干列高 >=10; 实体化缺席即红)');
+    const wantSkin = g.quota.giantBirch ? [BIRCH_LOG, BIRCH_LEAF] :
+        (g.quota.giantPine ? [5, 7] : [5, 7]);
+    assert.strictEqual(gt.id, wantSkin[0],
+        g.id + ' 巨树干皮(巨桦=白桦木 ' + wantSkin[0] + '), 实 ' + gt.id);
+    /* 冠顶块 <= 37(站位 <=38, 主稿 §3.7.1 微调) */
+    const topBlockY = gt.y + gt.h + 1;
+    assert.ok(topBlockY <= 37,
+        g.id + ' 巨树冠顶块 y=' + topBlockY + ' 必须 <= 37(冠顶站位 <=38)');
+    /* 冠叶层扫描: 干顶上方三层冠(巨橡/巨桦)或锥冠(巨松) */
+    const ax = gt.x;
+    const az = gt.z;
+    const crownTop = gt.y + gt.h + 1;
+    const leafAt = (x, y, z) => {
+      const b = w.cell(x, y, z);
+      return b === 7 || b === BIRCH_LEAF;
+    };
+    const crownIds = new Set();
+    let layers = 0;
+    for (let y = crownTop; y >= crownTop - 4; y--) {
+      let any = false;
+      for (let dx = -4; dx <= 4; dx++) {
+        for (let dz = -4; dz <= 4; dz++) {
+          if (leafAt(ax + dx, y, az + dz)) {
+            any = true;
+            crownIds.add(w.cell(ax + dx, y, az + dz));
+          }
+        }
+      }
+      if (any) layers++;
+    }
+    assert.strictEqual(layers, 3, g.id + ' 巨树冠叶层数恰 3(三层冠/三层锥冠), 实 ' + layers);
+    for (const id of crownIds) {
+      assert.ok(id === 7 || id === BIRCH_LEAF,
+          g.id + ' 冠叶 id 合法(7 或 ' + BIRCH_LEAF + '), 实 ' + id);
+    }
+    if (g.quota.giantPine) {
+      /* 巨松锥冠收敛: 顶层 rad1(顶帽), 干 2x2, 无平台义务 */
+      assert.ok(leafAt(ax, crownTop, az), g.id + ' 巨松顶层顶帽在册');
+      continue;
+    }
+    /* 冠顶平台: 最高冠层干轴 2x2 全叶(实心可站, 站位 = crownTop+1) */
+    assert.ok(leafAt(ax, crownTop, az) && leafAt(ax + 1, crownTop, az) &&
+        leafAt(ax, crownTop, az + 1) && leafAt(ax + 1, crownTop, az + 1),
+    g.id + ' 巨树冠顶平台: 最高冠层干轴 2x2 全叶(S 稿 G.2 树干螺旋台阶上冠顶平台)');
+    /* 螺旋台阶: 干底到冠顶每个 y 层存在绕干叶阶(切比雪夫距干轴 1..3),
+       相邻层阶格水平相邻(1 格级), 链断即重计; 顶阶入平台层 */
+    let prev = null;
+    let chain = 0;
+    for (let y = gt.y + 1; y <= crownTop; y++) {
+      let step = null;
+      for (let dx = -3; dx <= 3 && !step; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          const cd = Math.max(Math.abs(dx + 0.5), Math.abs(dz + 0.5));
+          if (cd < 1 || cd > 3) continue;
+          if (leafAt(ax + dx, y, az + dz)) {
+            step = [ax + dx, az + dz];
+            break;
+          }
+        }
+      }
+      if (step) {
+        if (!prev || (Math.abs(step[0] - prev[0]) <= 1 &&
+            Math.abs(step[1] - prev[1]) <= 1)) chain++;
+        else chain = 1; /* 断链重计(1 格级中断) */
+        prev = step;
+      }
+    }
+    assert.ok(chain >= gt.h,
+        g.id + ' 巨树螺旋台阶 1 格级连贯通(主稿 §3.7.2): 链长 ' + chain +
+        ' 须 >= 干高 ' + gt.h);
+    assert.ok(prev !== null, g.id + ' 台阶顶达冠顶层(平台连通)');
+  }
+});
+
+/* ============ 树只长在草上 + 簇内自管(散布让位, 门 armed 行为面) ============ */
+test('T-FOR-16 簇内自管: 锚格地表顶块草皮 + 盘内零散布杂树(接簇让位行为面)', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  for (const g of t16.GROVES) {
+    const anchors = trunkAnchors(w, g, o);
+    assert.ok(anchors.length >= 30, g.id + ' 盘内锚有牙(配额测试主钉, 此处防串扰)');
+    /* 只长草上: 干底下方顶块 = 草地 1(S 稿 G.2: 泥斑沙斑路床天然不长树) */
+    for (const a of anchors) {
+      assert.strictEqual(w.cell(a.x, a.y - 1, a.z), 1,
+          g.id + ' 锚 (' + a.x + ',' + a.z + ') 地表顶块须草皮(树只长在草上)');
+    }
+    /* 盘内零散布杂树: 全部干锚与簇锚集对齐(散布橡树让位;
+       巨树 2x2 四列与普通树/枯木列全在锚集内, 无第四来源:
+       上限 = 普通 31/25+16 或 25+15+枯 6 + 巨树 4 列 = 35) */
+    assert.ok(anchors.length <= 35,
+        g.id + ' 盘内干锚数 ' + anchors.length +
+        ' 超申报上限 35: 散布杂树漏让位(接簇让位行为面, 门 armed=480)');
+  }
+});
+
+/* ============ 簇几何约束(规格数字牙, 对 480 建场锚落点) ============ */
+test('T-FOR-16 簇约束: N 簇 K 北界/离岭/落点走廊 >=40; S 簇地标足印与路 keep-out 逐锚', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  const gates = w.run('ADV_EDGE_GEOM.homeGates');
+  for (const g of t16.GROVES) {
+    const wx = g.cx + o.x;
+    const wz = g.cz + o.z;
+    if (g.part === 'N') {
+      assert.ok(wz - g.r >= 52,
+          g.id + ' 盘北缘 z=' + (wz - g.r) + ' >= 52(离北岭 z=40 >=12, N 稿 F.1)');
+      assert.ok(wz + g.r <= t16.N_LIMITS.kNorthBorderZ,
+          g.id + ' 盘南缘 z=' + (wz + g.r) + ' <= 148(K 北界以北, G-N3 南缘口径)');
+      /* 落点走廊 >=40(簇心读法, N 稿 G.6 三矩形) */
+      let dMin = Infinity;
+      for (const r of t16.N_LIMITS.landingCorridors) {
+        dMin = Math.min(dMin, t16.distToRect(
+            [r[0] + o.x, r[1] + o.z, r[2] + o.x, r[3] + o.z], wx, wz));
+      }
+      assert.ok(dMin >= t16.N_LIMITS.minLandingDist,
+          g.id + ' 心到落点走廊 ' + (dMin === Infinity ? 'Infinity' : dMin.toFixed(1)) +
+          ' 须 >= 40(簇心读法; 盘缘读法与 N 稿 J.4 自核矛盾, 红方裁决见头注)');
+      /* 伴随牙: 心到三门锚(homeGates 权威派生) >= 9+40 */
+      let gMin = Infinity;
+      for (const dir of ['north', 'west', 'east']) {
+        const gate = gates[dir];
+        if (gate) gMin = Math.min(gMin, Math.hypot(wx - gate.px, wz - gate.pz));
+      }
+      assert.ok(gMin >= t16.N_LIMITS.gateMinDist,
+          g.id + ' 心到三门锚 ' + (gMin === Infinity ? 'Infinity' : gMin.toFixed(1)) +
+          ' 须 >= 49(落点 9 圈 + 40)');
+    } else {
+      const L = t16.S_KEEPOUT;
+      /* 直界: 不进 S-12 场地/S-06 河床/S-07 前庭/南屏障(盘缘数字) */
+      if (g.id === 'G-S1') {
+        assert.ok(wz + g.r < L.s12SouthZ + o.z,
+            'G-S1 盘南缘 ' + (wz + g.r) + ' < S-12 场地界 ' + (L.s12SouthZ + o.z));
+      }
+      if (g.id === 'G-S2') {
+        assert.ok(wz - g.r > L.s06BedZ + o.z,
+            'G-S2 盘北缘 ' + (wz - g.r) + ' > S-06 河床界 ' + (L.s06BedZ + o.z));
+      }
+      if (g.id === 'G-S3') {
+        assert.ok(wx + g.r < L.s07CourtX + o.x,
+            'G-S3 盘东缘 ' + (wx + g.r) + ' < S-07 前庭界 ' + (L.s07CourtX + o.x));
+      }
+      if (g.id === 'G-S4') {
+        assert.ok(wz + g.r < L.southBarrierZ + o.z,
+            'G-S4 盘南缘 ' + (wz + g.r) + ' < 南屏障界 ' + (L.southBarrierZ + o.z));
+      }
+      /* 足迹距离: 盘缘到 S-03/S-04 足迹包络 >= 8, S-08 泻湖 >= 6 */
+      const fpD = (rect, want) => {
+        const d = Math.max(
+            Math.max(rect[0] - (wx + g.r), 0, wx - g.r - rect[2]),
+            Math.max(rect[1] - (wz + g.r), 0, wz - g.r - rect[3]));
+        assert.ok(d >= want, g.id + ' 盘缘到足迹包络 ' + d + ' 格须 >= ' + want);
+      };
+      fpD([L.s04Footprint[0] + o.x, L.s04Footprint[1] + o.z,
+        L.s04Footprint[2] + o.x, L.s04Footprint[3] + o.z], 8);
+      fpD([L.s03Footprint[0] + o.x, L.s03Footprint[1] + o.z,
+        L.s03Footprint[2] + o.x, L.s03Footprint[3] + o.z], 8);
+      fpD([L.s08Lagoon[0] + o.x, L.s08Lagoon[1] + o.z,
+        L.s08Lagoon[2] + o.x, L.s08Lagoon[3] + o.z], 6);
+      /* 路 keep-out(逐锚, 树点位口径): 干锚距外环 S 段折线/南径中轴列 >= 3
+         (中心线 2 格 keep-out); G-S1 另加南池支径 x=258 中心线 */
+      const anchors = trunkAnchors(w, g, o);
+      assert.ok(anchors.length >= 30, g.id + ' 锚有牙(配额测试主钉, 此处防串扰)');
+      const ringWorld = L.outerRingS.map(([px, pz]) => [px + o.x, pz + o.z]);
+      const colBand = [L.southPathCols[0] + o.x, L.southPathCols[1] + o.x,
+        L.southPathCols[2] + o.z, L.southPathCols[3] + o.z];
+      for (const a of anchors) {
+        const dRing = t16.distToPolyline(ringWorld, a.x, a.z);
+        assert.ok(dRing >= 3,
+            g.id + ' 锚 (' + a.x + ',' + a.z + ') 距外环 S 段 ' + dRing.toFixed(1) +
+            ' 须 >= 3(中心线 2 格 keep-out, S 稿 G.2)');
+        const dCol = t16.distToColBand(colBand, a.x, a.z);
+        assert.ok(dCol >= 3,
+            g.id + ' 锚 (' + a.x + ',' + a.z + ') 距南径中轴列 ' + dCol.toFixed(1) +
+            ' 须 >= 3(中心线 2 格 keep-out)');
+        if (g.id === 'G-S1') {
+          const dG1 = Math.abs(a.x - (L.g1PathColX + o.x));
+          assert.ok(dG1 >= 3,
+              'G-S1 锚 (' + a.x + ',' + a.z + ') 距南池支径中心线 x=' +
+              (L.g1PathColX + o.x) + ' 仅 ' + dG1 + ' 格须 >= 3(2 格 keep-out)');
+        }
+      }
+    }
+  }
+});
+
+/* ============ 建场② 越界写哨兵(四档) ============ */
+test('T-FOR-16 建场②: 160/240/320/480 建场越界写哨兵零命中(负内容坐标簇心不越界)', () => {
+  for (const size of [160, 240, 320, 480]) {
+    const w = worldFor(size, false);
+    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+  }
+});
+
+/* ============ 建场③ 耗时 ============ */
+test('T-FOR-16 建场③: 480² 耗时 <= 基线 1.5x(读数进回执)', () => {
+  const oldW = worldFor(480, true);
+  const newW = worldFor(480, false);
+  assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms +
+      'ms new=' + newW.ms + 'ms');
+});
+
+/* ============ 建场④ 真清扫器 ============ */
+test('T-FOR-16 建场④: 160²/480² 建场过 CascadeCore.cascadeSweep 零移除(桦叶 need 几何自洽)', () => {
+  /* 有牙前置: 480 盘内桦叶在册(缺席即红, 防清扫器测试对缺席空转) */
+  const w480 = worldFor(480, false);
+  const o = w480.run('ADV_O');
+  const BIRCH_LEAF = w480.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const n1 = t16.GROVES[0];
+  let birchLeafCount = 0;
+  for (let x = n1.cx + o.x - n1.r - 2; x <= n1.cx + o.x + n1.r + 2; x++) {
+    for (let z = n1.cz + o.z - n1.r - 2; z <= n1.cz + o.z + n1.r + 2; z++) {
+      for (let y = ADV_GROUND; y <= ADV_GROUND + 20; y++) {
+        if (w480.cell(x, y, z) === BIRCH_LEAF) birchLeafCount++;
+      }
+    }
+  }
+  assert.ok(birchLeafCount > 300,
+      'G-N1 盘内桦叶在册(有牙; 实体化缺席即红): 实 ' + birchLeafCount + ' 格');
+  for (const size of [160, 480]) {
+    const w = worldFor(size, false);
+    const removed = w.run('(function(){ const localBlocks = {};' +
+        ' for (const k of Object.keys(BLOCKS)) { const b = BLOCKS[k]; const nb = {};' +
+        ' if (b.fell) nb.fell = true; if (b.thin != null) nb.thin = b.thin;' +
+        ' if (b.fall) nb.fall = true; if (b.solid === false) nb.solid = false;' +
+        ' if (b.need) nb.need = {id: b.need.id, dist: b.need.dist}; localBlocks[+k] = nb; }' +
+        ' const policy = CascadeCore.mkPolicy(localBlocks);' +
+        ' const W = WORLD_W, H = WORLD_H, D = WORLD_D;' +
+        ' const snap = new Uint8Array(worldCells);' +
+        ' const read = (x, y, z) => (x < 0 || y < 0 || z < 0 ||' +
+        '   x >= W || y >= H || z >= D) ? 0 : snap[(y * D + z) * W + x];' +
+        ' const write = (x, y, z, id) => { snap[(y * D + z) * W + x] = id; };' +
+        ' return CascadeCore.cascadeSweep(read, write, policy, W, H, D); })()');
+    assert.deepStrictEqual(removed, [], size + '² 建场后清扫器零移除(无浮件/桦冠距干 <=4), 实移 ' +
+        (Array.isArray(removed) ? removed.length : removed));
+  }
+});
+
+/* ============ 再生接口与 K-20 排除〔锁〕 ============ */
+test('T-FOR-16〔锁〕再生接口留 T-FOR-27: 簇格不入 advTreeSpots 核区清单 + K-20 锚零树干', () => {
+  const w = worldFor(480, false);
+  const o = w.run('ADV_O');
+  /* 簇格不在核区树清单(清单语义=核区树 W1c-02b 分治; 簇树再生归 R-08) */
+  const spotsInGroves = w.run('(function(){' +
+      ' const groves = (typeof ADV_GROVES === "undefined") ? [] : JSON.parse(JSON.stringify(ADV_GROVES));' +
+      ' const spots = advTreeSpots(); let hit = 0;' +
+      ' for (const s of spots) for (const g of groves) {' +
+      '  if (Math.hypot(s.x - (g.cx + ADV_O.x), s.z - (g.cz + ADV_O.z)) <= g.r) hit++; }' +
+      ' return hit; })()');
+  assert.strictEqual(spotsInGroves, 0,
+      '簇盘格不得进 advTreeSpots 清单(砍后不回长是设计明文, R-08 接线归 T-FOR-27)');
+  /* K-20 排除锚: 世界 (184,298) 盘内零树干(票面: K-20 巨橡是 P1 不进本票) */
+  const kx = t16.K20_DEFERRED.cx + o.x;
+  const kz = t16.K20_DEFERRED.cz + o.z;
+  let k20Trunks = 0;
+  for (let dx = -12; dx <= 12; dx++) {
+    for (let dz = -12; dz <= 12; dz++) {
+      for (let y = ADV_GROUND; y <= ADV_GROUND + 20; y++) {
+        const b = w.cell(kx + dx, y, kz + dz);
+        if (b === 5 || b === 98) {
+          k20Trunks++;
+          break;
+        }
+      }
+    }
+  }
+  assert.strictEqual(k20Trunks, 0, 'K-20 排除锚 (184,298) 邻域零树干(P1 归 T-FOR-24, 本票不建)');
+});
+
+/* ============ E-3: 旧规格表 DENS-F 后继指针(文档一行, 随本票) ============ */
+test('T-FOR-16 E-3: 旧规格表 DENS-F 节内后继指针在册(指向 world-forest-redesign-spec 0.0004)', () => {
+  const src = fs.readFileSync(path.join(ROOT,
+      'docs/design/world-tuning-expansion-full-visual-spec.md'), 'utf8');
+  const i = src.indexOf('### 2.3');
+  assert.ok(i >= 0, '旧规格 2.3 节(表 DENS-F)在册');
+  const seg = src.slice(i, i + 3000);
+  const hasPointer = seg.includes('world-forest-redesign-spec') &&
+      (seg.includes('0.0004') || seg.includes('.0004'));
+  assert.ok(hasPointer,
+      '表 DENS-F 节内须有后继指针行(home 远圈橡树 0.0004 取代关系指向世界森林重制稿, 主稿 §7.1 #16/E-3)');
+});
