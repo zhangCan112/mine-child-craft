@@ -3748,8 +3748,9 @@ const SNAP_160 = {
      并集面); 其余六场景逐字不变。沿革(实跑链): 6002770109443b63(T-FOR-06
      前) → d7e19ff5(T-FOR-06) → 79664dc8(T-FOR-17 前庭) → 6d3d007c(T-FOR-18
      地窖, 单票态) → 5357f953(17+18 合并态) → 7238a52d(T-FOR-10 单票态) →
-     本三票合并态实跑值 */
-  home: '43bad3a5cbf00509a81feabfd9a1dc89ae78be002fe70ee92ed803107523638c',
+     43bad3a5(三票合并态) → 2541aa0e(T-FOR-10-R3 金腔-E 层位共面修: 腔空气
+     起 = E3 同列站位 4/5/5/6, 平接; 前值层位低 1 格评审 G1) */
+  home: '2541aa0e8b7c414e57e741aa2829f59db4c2be7350cbb78795bc957eb7d240ab',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3764,7 +3765,8 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
         scene + ' 160² 建场快照漂移(T-FOR-10×18×17 三票合并重登记 2026-12-01, ' +
-        '差分见 adventure-underground-build/forecourt-build/k-core 三专题; 红线: 默认尺寸逐值不变)');
+        'R3 金腔共面修随修重定; 差分见 adventure-underground-build/forecourt-build/' +
+        'k-core 三专题; 红线: 默认尺寸逐值不变)');
     assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });
