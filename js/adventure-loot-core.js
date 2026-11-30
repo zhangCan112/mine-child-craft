@@ -33,10 +33,12 @@ function advLootReset() {
 
 function advLootRegister(id) {
   const row = ADV_LOOT_CHESTS.find((r) => r.id === id);
-  if (!row) throw new Error('advLootRegister: 登记清单查无此箱 id: ' + id +
+  if (!row) {
+    throw new Error('advLootRegister: 登记清单查无此箱 id: ' + id +
     '(建场件拼写域错——炸建场暴露, 不静默)');
+  }
   advLootIndex.set(advLootKey(row.x, row.y, row.z), row);
-  if (row.x2 !== undefined) { /* 双格箱两格同登记: 挖任一半整箱消失, 取表不偏半 */
+  if (row.x2 !== undefined) {/* 双格箱两格同登记: 挖任一半整箱消失, 取表不偏半 */
     advLootIndex.set(advLootKey(row.x2, row.y, row.z), row);
   }
 }
@@ -59,7 +61,7 @@ function advLootTableAt(x, y, z, small) {
 function advLootRoll(rnd, table) {
   const r = rnd || Math.random; /* r 只服务归一期的挑支与门; 收口透传原始 rnd 实例 */
   const ext = table.rolls.some((e) => !Array.isArray(e)) || table.rare.some((e) => !Array.isArray(e));
-  const stdOf = (e) => { /* 扩形条目 → 标准条目(等权候选在此消费一次 rnd 挑支) */
+  const stdOf = (e) => {/* 扩形条目 → 标准条目(等权候选在此消费一次 rnd 挑支) */
     if (Array.isArray(e)) return e;
     if (e && Array.isArray(e.any)) return e.any[Math.floor(r() * e.any.length)];
     throw new Error('advLootRoll: 非法 rolls 条目(扩形词汇外): ' + JSON.stringify(e));
