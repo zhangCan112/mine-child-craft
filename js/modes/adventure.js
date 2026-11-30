@@ -1410,18 +1410,20 @@ function advNestTierAt(i) {/* 巢锚环带档读数(null=退化档, T-FOR-05 读
   return (nest.y != null && nest.y < 17) ? advTierY(nest.y) : advTierAt(nest.x, nest.z);
 }
 function advNestDimOk() {/* 巢位维度门(T-FOR-05 直调缝面): 副本面(den/nether/town)
-    恒惰——但 D23 存档续局会话(init 经 advDenRestoreGate 回副本)除外, 该会话的
-    巢穴直调照播。生产调用路径(update 链 :6214 维度门禁/建场播种)恒在 overworld
-    且上游已有 enforcement, 本门只服务直调缝契约: N15 den 直调惰 ✓ / N17 续局
-    会话探针照播 ✓ 两钉由本缝裁决(红测规格) */
-  return advDim === 'overworld' || advDenRestoreGate();
+    恒惰, 单条件收口。上一版对 D23 续局会话的放行分叉(advDenRestoreGate)经红方
+    裁决撤销: 续局会话内直调巢穴会在副本场景播主世界巢, 恰是维度门红线(impl-plan
+    T-FOR-03 评审 F1 同款)要防的「副本内巢位机制误激活」; 生产零需要(seed 调用点
+    恒先于 init 的续局切界且彼时 advDim='overworld', update 链上游 :6214 已门禁)。
+    装具会话泄漏已由红方在 freshW5 清介质解决(测试侧 be35882), N15 den 直调惰 ✓ */
+  return advDim === 'overworld';
 }
-function advSpawnNest(i, seedLay) {/* 本巢首刷/再刷: 池内取种 → 巢位核心掷点落位
+function advSpawnNest(i) {/* 本巢首刷/再刷: 池内取种 → 巢位核心掷点落位
     (显式 y 直写站位层+三掷作废) → 巢主随王座箱经三门入场(T-FOR-05 §B.2)。
-    seedLay=建场后播种直写(advSeedMapMobs 专用): 腔体由建场件保证(advDenLay
-    直写先例), 环带单掷+y 直写零校验——运行期(节拍/直调)落位才走 advNestSpot
-    校验重掷(玩家可能改了地形, N10 三掷作废口径)。维度门首行: 副本面恒惰
-    不播主世界巢(advNestDimOk, 直调缝亦须惰) */
+    落位校验对播种同样生效(FR-K-NEST-SPAWN-RETRY 三掷不过本拍作废): 生产序=
+    建场(腔体就绪)后播种, 校验恒过, 可观测量不变——上一版的播种直写旁路
+    (seedLay 第二参, 环带单掷+y 直写零校验)经红方裁决撤除, 其唯一消费方(红方
+    N12 旧错序)已在测试侧修复(be35882: carve 先于 swapRows)。维度门首行:
+    副本面恒惰不播主世界巢(advNestDimOk, 直调缝亦须惰) */
   if (!advNestDimOk()) return;
   const nest = advMapRow.nests[i];
   const tier = advNestTierAt(i);
@@ -1434,13 +1436,7 @@ function advSpawnNest(i, seedLay) {/* 本巢首刷/再刷: 池内取种 → 巢�
     const type = nest.kinds[Math.floor(Math.random() * nest.kinds.length)];
     let spot = null;
     if (nestCoreOk) {
-      if (seedLay && nest.y != null) {
-        const s = advRingSpot(nest.x, nest.z, (nest.ring || ADV_NEST_RING)[0],
-            (nest.ring || ADV_NEST_RING)[1], Math.random);
-        spot = {x: s.x, y: nest.y, z: s.z}; /* 播种直写(腔体由建场件保证) */
-      } else {
-        spot = advNestSpot(nest, Math.random, getBlock);
-      }
+      spot = advNestSpot(nest, Math.random, getBlock);
     } else {
       const s = advRingSpot(nest.x, nest.z, ADV_NEST_RING_LEGACY[0],
           ADV_NEST_RING_LEGACY[1], Math.random);
@@ -1461,14 +1457,7 @@ function advSpawnNest(i, seedLay) {/* 本巢首刷/再刷: 池内取种 → 巢�
         lit: advNestCoreLit((x, y, z) => lightBlockAt(x, y, z), nest),
         lord: true, throne: true});
       if (gate.spawn) {
-        let spot = null;
-        if (seedLay && nest.y != null) {
-          const s = advRingSpot(nest.x, nest.z, (nest.ring || ADV_NEST_RING)[0],
-              (nest.ring || ADV_NEST_RING)[1], Math.random);
-          spot = {x: s.x, y: nest.y, z: s.z}; /* 播种直写(同守卫口径) */
-        } else {
-          spot = advNestSpot(nest, Math.random, getBlock);
-        }
+        const spot = advNestSpot(nest, Math.random, getBlock);
         if (spot) {
           const m = Mobs.spawn(nest.lord, spot.x, spot.z,
               {yaw: 0, hpMult: ADV_NEST_LORD_HP_MULT}); /* 血量 ×1.3 走 spawn 通道 */
@@ -1501,10 +1490,22 @@ function advNestTick(dt) {/* 巢穴节律(逐巢独立计时, T-FOR-05 §B.2): �
         方块光最大值(核心读数器, A.7-2 六邻读法) */
     const tier = advNestTierAt(i);
     if (advNestUnload(nest, pos.x, pos.z)) {/* 远场卸载: near+16 滞回带外整巢移除
-        (不掉落不计击杀, Mobs.remove 天然如此), 计时归 -1 回带重走首刷 */
-      for (const m of advNestMobs) {
-        if (!m.dead && !m.gone && m.nest === i) Mobs.remove(m);
+        (不掉落不计击杀, Mobs.remove 天然如此), 计时归 -1 回带重走首刷。
+        扫描期顺手压实账面(补强 3): dead/gone 失效条目剔除, 本巢卸载条目移除后
+        同拍剔除(Mobs.remove 置 gone=回收确认)——账内恒为「本场 spawn 过且尚未
+        回收确认」的引用, 防长会话逐次再刷累积无界增长, 扫描成本随账面收缩;
+        三处清空点(advApplyMapRow/init/回界)不动 */
+      let w = 0;
+      for (let k = 0; k < advNestMobs.length; k++) {
+        const m = advNestMobs[k];
+        if (m.dead || m.gone) continue; /* 失效条目: 压实剔除 */
+        if (m.nest === i) {
+          Mobs.remove(m); /* 本巢远场卸载(gone 即回收确认), 同拍剔除出账 */
+          continue;
+        }
+        advNestMobs[w++] = m;
       }
+      advNestMobs.length = w;
       advNestT[i] = -1;
       advNestLitPrev[i] = -1;
       continue;
@@ -2806,7 +2807,7 @@ function advSeedMapMobs() {/* 主世界怪播种(T6 行化): 当前行巢穴首�
   if (advDim === 'overworld') {/* 巢穴段维度门(T-FOR-05 N15 钉: 副本面不播主世界巢;
       near 行不 seed 只武装首刷哨兵(-1=进带当拍即播), 无 near 行进场即刷=现状四巢/黑巢 */
     for (let i = 0; i < advMapRow.nests.length; i++) {
-      if (advMapRow.nests[i].near == null) advSpawnNest(i, true);
+      if (advMapRow.nests[i].near == null) advSpawnNest(i);
       else advNestT[i] = -1;
     }
   }
