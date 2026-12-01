@@ -2,48 +2,18 @@
 /* ============================================================
    冒险·路网与引导物建场件 (AdventurePaths, 术语见 GLOSSARY.md) — 应用层·建场件
    ------------------------------------------------------------
-   K/N/S 三分区共用的路网与引导物建场件仓(T-FOR-15 实体化): 路床 K 段
-   22 段(直段 runs/断点 gaps/斜段 diags; 语言: 圆石间断铺=(x+z)偶格写 4
-   奇格零写, 踩出的道=顶块草换泥土非草皮零写——advEdgeRewrite 同式语义)
-   + K 段引导物(冷篝火 82/灭灯柱 2 高圆石顶上空着/路标石叠垛主题顶/
-   家向石 V 五块尖指家锚 ADV_HUT 心派生, 稿面显式注记覆盖派生)+
-   落点三石三床(N 稿 G.6/S 稿 G.4)。建场序位=结构件后边缘带与植被前
-   (U 稿 B.13/impl-plan §A.5; advBuildWorld 已于 T-FOR-09 接线, 本票填体)。
-   写者门: K 段路床/引导物=在世界内 && advInKRect && !advLandingZoneAt
-   (落点安全区零触碰——E-1 160² 到达朝向面逐字节不变)&& 不压四向带足迹
-   (advPathsBandHit: 160² 档 K 规格行会压进带区, 冰湖镜带/T8 西带锁定/
-   SE apron 净空等既有钉面所迫, advOnOpenLand 同款矩形; 生产档带区贴
-   世界外缘与 K 区无交, 零作用; 裸装具无 rect 不排除); 落点三石三床=
-   只看在世界内(内容负坐标自然裁掉, 240/320 也不在域, 带排除豁免)。
-   五建场件与
-   路床语言为纯写者(裸调用直写不裁界), 世界界裁剪在 advPathsGate 逐格
-   门上, 建场全部写经门落笔(哨兵四档零命中)。件 y 一律随地表且逐格适用
-   (ADV_GROUND+advHeightAt(x,z)+up; 家向石尖格随锚格、四臂各随各格自身
-   地表, 起飞坪环随锚格; K 稿五处稿面字面 y 与现地表不符, 红方裁决随
-   地表写——浮件会被清扫器移除, K 稿 G.1「嵌平件随地表写」为准)。断点(gaps)
-   留白仅生产档生效(红测契约两面所迫: 480 gap 断言逐格零写 + 160² 路床
-   样本 (58,50) 偶格圆石——非生产档路床连续铺; advOnlyProdTier 判据,
-   typeof 守卫裸装载回落 ADV_O.x>=160 同式)。
-   落点安全区自派(维度门红线): sized-world 装具不装 difficulty-core,
-   advLandingSafeAt 在建场域不存在——本模块自派 advLandingZoneAt:
-   北/西/东三门(ADV_EDGE_GEOM.homeGates, typeof 守卫)半径 9 圆+走廊矩形
-   (与 difficulty-core advLandingCorridors 同构: 北 [px-4,px+4]x[pz+2,
-   pz+17]/西 [px+2,px+17]x[pz-4,pz+4]/东两 patch)+南矩形(内容
-   [50,58]x[272,287], 只吃 ADV_O); ADV_EDGE_GEOM 缺席→门锚三区退化跳过,
-   南矩形照常, 不抛错(裸装具退化语义)。与 adventure-difficulty-core 的
-   advLandingSafeAt(出生域权威)互不替代, 名字相异零冲突。
-   通廊判据 advPathCorridorAt(R-G11): 世界坐标入参换内容比对(ADV_O),
-   距离=到轴格整格距, 多段取最小距(union 语义); 四径 band0=±3/
-   band1=4..8, 外环 K 段(J5(306,152)→J6(320,184) 线段, 内容书写)±2
-   无 band1, 落点走廊 landing 优先级最高(无家具豁免); 本票只交接口,
-   植被通廊守卫归 T-FOR-16 消费。
-   让树表 ADV_TREE_YIELDS: 内容坐标书写(=480 世界 −160, K 稿 G.5 十三
-   + E-6 探针增补四)+advShiftAll(['x'],['z']) 派生世界表(junction-registry
-   同缝, 裸装载恒等回落克隆); 消费端在 adventure-core 两处最小接线
-   (advTreeSpots 候选滤除 + advPlantNewlandTrees 植点跳过, 双双
-   typeof 守卫两态——裸装载退化语义, 维度门红线)。
-   建场零随机(随机数 API 禁用, 硬红线); 本票全表确定性零新盐
-   (盐若用必 91xx 且不撞 9101)。
+   K/N/S 三分区共用的路网与引导物建场件仓: 路床 K 段(直段/断点/斜段,
+   圆石间断铺与踩出的道两语言)+K 段引导物(冷篝火/灭灯柱/路标石/家向石
+   尖指家锚)+落点三石三床; 建场序位=结构件后边缘带与植被前(U 稿 B.13)。
+   写者门: 路床/引导物=在世界内 && advInKRect && !advLandingZoneAt(落点
+   安全区零触碰) && !advPathsBandHit(带足迹, 论证见 advPathsBandHit 注);
+   落点三石三床只看世界内。建场写经 advPathsGate 逐格门落笔; 件 y 一律
+   随地表(advHeightAt+up; 稿面不符裁决见 GLOSSARY)。断点留白仅生产档
+   生效(非生产档路床连续铺)。落点安全区自派 advLandingZoneAt(三门 9 圆+
+   走廊矩形+南矩形; ADV_EDGE_GEOM 缺席退化跳过, 与 difficulty-core 的
+   advLandingSafeAt 互不替代)。advPathCorridorAt 通廊: 四径 band0=±3/
+   band1=4..8, 外环 K 段 ±2 无 band1, 落点走廊优先。建场零随机(硬红线);
+   全表确定性零新盐(盐若用必 91xx 且不撞 9101)。
    interface: advBuildPaths()(路网与引导物建场总入口) ·
      advPathCorridorAt(x,z)(通廊判据: null | {kind:'path'|'ring'|'landing', band?}) ·
      advLandingZoneAt(x,z)(落点安全区自派判据) · advLampPost(x,z)(灭灯柱) ·
@@ -71,7 +41,8 @@ function advPathsShift(list, xFields, zFields) {
 
 /* ---------- 让树表(K 稿 G.5 十三 + E-6 探针增补四, 内容坐标书写) ----------
    行 = {x, z, why}; 全表世界 x < 448(E-6 town v2 硬约束); 核区树清单
-   (advTreeSpots)零交集(全为新地树域), 消费=两处接线(见头注)。 */
+   (advTreeSpots)零交集(全为新地树域), 消费=advTreeSpots 候选滤除+
+   advPlantNewlandTrees 植点跳过(typeof 守卫两态, 裸装载退化语义)。 */
 const ADV_TREE_YIELDS_SRC = [
   {x: 53, z: 20, why: 'K稿#1 北径通廊4~8'},
   {x: 73, z: 15, why: 'K稿#2 W环8通廊'},
@@ -227,7 +198,7 @@ function advTakeoffPad(x, z) {/* 起飞坪: 3x3 圆石圈中空一格(心放篝�
 
 /* ---------- K 段路床规格表(K 稿 G.1, 内容坐标书写; 世界=内容+ADV_O) ----------
    lang: cobble=圆石间断铺 | dirt=踩出的道; runs 全含界; gaps=断点空盒
-   (留白仅生产档, 见头注); diags=斜段端点对(理想线逐点落床); box=申报足迹 */
+   (留白仅生产档, 非生产档连续铺); diags=斜段端点对(理想线逐点落床); box=申报足迹 */
 const ADV_ROADS = [
   {name: '北径W北', lang: 'cobble', runs: [[58, 59, -8, 43], [58, 59, 55, 76]],
     gaps: [[58, 59, 44, 54]], diags: [[61, 76, 59, 74]], box: [58, 61, -8, 76]},
@@ -361,7 +332,7 @@ function advPathsRoadDiag(seg, dx1, dz1, dx2, dz2, worldOnly, runOdd) {/* 斜段
   }
 }
 function advPathsRoads() {
-  /* 断点留白仅生产档(头注红方裁决注记); typeof 守卫裸装载回落同式 */
+  /* 断点留白仅生产档(非生产档断点照铺——路床连续铺契约); typeof 守卫裸装载回落同式 */
   const prod = typeof advOnlyProdTier === 'function' ? advOnlyProdTier() : ADV_O.x >= 160;
   /* 全段直段奇格床位集: 斜段理想线逐点落床让位——直段「奇格零写」语义
      权威(北径 diag 端点 (59,74) 奇格在 run2 内, 实测所迫), 偶格照写与

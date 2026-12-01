@@ -2,54 +2,14 @@
 /* ============================================================
    冒险·地下分区建场 (AdventureUnderground, 术语见 GLOSSARY.md) — 应用层·建场件
    ------------------------------------------------------------
-   U 分区(地下)建场件仓的七个入口: 两批总装入口(advBuildUndergroundCarve
-   = U 批 A 只掏不加件, 建场序插湖后散矿前; advBuildUndergroundDress
-   = U 批 B 硐道口+接口厅+保底矿+液体+道具, 插两坑与山洞之后巢穴建场
-   之前——插入位出处 U 稿 B.13 建场序)+五标准件(advBuildAdit 硐道+
-   灯房+支架门+保底矿 / advBuildMine 矿场 / advBuildCaveNet 洞穴网 /
-   advBuildShaft 3×3 中心柱螺旋井筒 / advBuildSink 落水洞)。
-   T-FOR-10 实体化范围: advBuildUndergroundCarve(15 件申报几何, 批 A
-   只掏不加件, 全部写入空气 0, 零掷点——几何全确定性, U稿 B.13 盐值节
-   「保底矿与富脉按显式坐标表落位, 不掷点」的掏洞版)+advBuildShaft
-   (3×3 中心柱螺旋标准件)。
-   T-FOR-11 实体化范围(U 批 B, impl-plan §B.3 :273-277/E-9/E-10):
-   advBuildUndergroundDress 总装+advBuildAdit 标准平硐件掏面×2(煤/铁)+
-   advGuaranteeOre/advVein 两矿位新口(唯一写方块口 = advTryOre, 自动进
-   advOreSpots 白名单/生态恢复 C 通道)。分段契约(Dress 入口本票先立,
-   T-FOR-12 往里追加道具段; U稿 B.13 批 B 建场序 两坑与山洞后巢穴前):
-   本票段 = 硐道口/接口厅/保底矿/富脉/金腔;
-   〔T-FOR-12 道具段追加位: 支架/轨道/灯/门扇门框/箱/引导物〕
-   (恒等面收窄为 advBuildCaveNet/advBuildSink=P1 两入口)。
-   坐标口径: 几何表按内容坐标书写(= U 稿 480 世界系 − 160, junction-
-   registry/loot-registry 同口径), 运行期经 advU10O 读 ADV_O 平移成
-   世界坐标写入; 160² 钉档 o=(0,0) 恒等书写值。裸装载回落: 缺 ADV_O
-   恒等(内容书写态), 缺 advOnOpenLand 全裁(安全恒等不掏)。
-   E-8 逐件门(impl-plan §C): 每件按自己的申报足迹 fp 过 advOnOpenLand
-   (世界坐标), 不过则整件不掏——160² 生成 8 件(lampCoal/carTN_C/slopeE/
-   ringN/E3/goldE/E4/J2)裁 7 件(lampIron/carTN_I/slopeW/faceW/E1/E2/
-   toolRoom; 西厅 TN-I 落西带深水足迹 = E-8 原例), 240² 起全 15 件。
-   批 B 六件同门分档(T-FOR-11): 160² 生成煤硐/TN-V 接口厅/金腔/U-01 富脉域,
-   裁铁硐与 U-02 富脉域(西带足迹, E-8 原例同款), 240² 起全六件。
-   ADV_U_KEEPOUT 语义(U稿 I.2 :1117-1124): 六非坑行(K-09/K-10/K-11/
-   A-DEN/CAVE/K-19)禁入由申报几何自守(15 件足迹与六行无交, 逐件核对
-   过); 两坑行(COAL-PIT/IRON-PIT)非全域禁入——I.2 行语义 = 坑下留守
-   规则(U稿 B.13 :585-588), E4 在煤坑正下方按站位表掏到 10 是设计
-   本意(坑心 2 格内空气顶 12 = 煤坑最低石面 14 − 2)。
-   〔裁决中·交界表〕K-10 行(r16, y7..23)南缘 z52 压 E4 走廊(z51..53,
-   K-10 心(96,36) 到 (96,51) 距 15 < 16): U稿 B.2 :234 已请「K-10 地下
-   部分实际半径控制 ≤13」(r≤13 时距 15 在外), 本件按申报几何全量掏
-   E4 不裁格; K-10 行半径收口归交界表票裁(动 adventure-junction-
-   registry.js, 非本件)。
-   斜边体素化自由度(U稿 B.4 :280 只钉端点/折点/路点/坡率, 内部逐格
-   不钉): E1/E2/E3 走廊取 2 宽带(与门口行 2 宽同构, 坡率 ≤1/格),
-   E3 折后段(J2 北门向)取 3 宽带(坡 2/格的带间连通); 端点/折点/路点
-   逐字申报, 走通由 1 格级 BFS 探针夹住(test/helpers/underground-
-   pieces.js advU10Walkable)。
-   维度门义务(T-FOR-03 F1 红线, 实体化时防漏门): 凡消费行旗标/档位的
-   入口必须带 advDim 门——U 件只在地下图生成, 副本/镇域/体验馆场景
-   不得激活(advNestDimOk 同款先例); 本批建场级隔离由七场景快照锁
-   兑现(home 变, den/nether/town/desert/snow/swamp 逐字不变,
-   test/adventure-core.test.js W1-00)。
+   U 分区(地下)建场件仓: 两批总装(advBuildUndergroundCarve=U 批 A 只掏
+   不加件 / advBuildUndergroundDress=U 批 B 硐道口+接口厅+保底矿+液体+
+   道具; 建场序见 GLOSSARY 与 U 稿 B.13)+五标准件(硐道/矿场/洞穴网/
+   井筒/落水洞)。几何表内容坐标书写(= U 稿 480 世界系 − 160,
+   junction-registry 同口径, 160² 钉档恒等书写值), 运行期经 advU10O
+   读 ADV_O 平移写入; 逐件 E-8 开阔地门(不过整件不掏)与裸装载安全
+   回落见 advU10Gate/advU10O 就地注; 维度门义务(U 件只在地下图生成)
+   见 GLOSSARY。
    interface: advBuildUndergroundCarve()(U 批 A: 只掏不加件) ·
      advBuildUndergroundDress()(U 批 B: 硐道口+接口厅+保底矿+富脉+金腔
      +T12 道具段[矿场件/硐道道具/TN-V 导视]) · advBuildAdit()(标准平硐件
@@ -61,13 +21,14 @@
    依赖(均经全局名, 调用期解析): adventure-core 的 ADV_O(坐标平移)与
      advOnOpenLand(E-8 门), setBlockRaw/getBlock(写格/读格), advTryOre
      (矿位唯一写口+白名单记账), advContentRand(内容坐标散列, 富脉散斑);
-     裸装载(单测恒等直证)恒等回落见上, 装载零副作用(顶层只有常量表与纯函数)。
+     裸装载(单测恒等直证)恒等回落见 advU10O 注, 装载零副作用(顶层只有常量表与纯函数)。
    可测性: 零 THREE · 零 DOM · 建场零全局随机源(掷点只走
      SceneKit.rand/advContentRand; 保底矿按显式坐标表落位零掷点, 富脉散斑
      盐恒 9401——U稿 B.13 盐值节) · 有单测
      (test/adventure-underground-core.test.js)与建场专题
      (test/adventure-underground-build.test.js,
-     test/adventure-underground-dress-build.test.js)
+     test/adventure-underground-dress-build.test.js) · 走廊走通由 1 格级
+     BFS 探针夹住(test/helpers/underground-pieces.js)
    ============================================================ */
 
 /* ---------- 装载缝: o 只认 adventure-core 的 ADV_O(单一权威, W1-01

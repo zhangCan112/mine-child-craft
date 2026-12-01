@@ -104,16 +104,15 @@
       独立概率不进 advTreeSpots 清单)+
       树家族核区调用点传 org=ADV_O(advPlantTrees 的 tree/advBuildPineGrove
       的 pine)· mound 调用点传 v.org=ADV_O(advBuildNest)+
-      〔世界森林重制·T-FOR-16〕ADV_GROVES 簇清单(内容坐标表, 红测钉 got.cx=
-      内容值, 不经 advShiftAll)+ADV_GROVE_KEEPOUT/ADV_K20_DEFERRED(S 稿
-      G.1/G.2 路界 keep-out 与 K-20 排除锚, 内容单源)+advGroveSiteOk/
-      advGroveDistToPolyline/advGroveDistToCols(逐锚判据)+advBuildGroves/
-      advBuildGrove/advGroveGiant(簇建场, 门=advOnlyProdTier 只在 480;
-      advBuildPineGrove 同法确定性掷点; 巨树 2x2 干三层冠+1 格级螺旋台阶,
-      锚核算见簇建场段注)+advTreeBlocked 接簇域(生产档门; K-20 域不接
-      keep-out——既有近圈树原样保留, 防扩票守门移 advBuildGrove 候选过滤)+
-      ADV_NEWLAND.tree.far 0.0008→0.0004(主稿 #16/E-3, 旧规格表 DENS-F
-      已加后继指针)+
+      〔世界森林重制·T-FOR-16〕ADV_GROVES 簇清单(内容坐标表, 不经
+      advShiftAll, 红测钉与簇源细节见簇清单段注)+ADV_GROVE_KEEPOUT/
+      ADV_K20_DEFERRED(S 稿 G.1/G.2 路界 keep-out 与 K-20 排除锚,
+      内容单源)+advGroveSiteOk/advGroveDistToPolyline/advGroveDistToCols
+      (逐锚判据)+advBuildGroves/advBuildGrove/advGroveGiant(簇建场,
+      门=advOnlyProdTier 只在 480; advBuildPineGrove 同法确定性掷点;
+      巨树几何与锚核算见簇建场段注)+advTreeBlocked 接簇域(生产档门;
+      K-20 域不接 keep-out)+
+      ADV_NEWLAND.tree.far 0.0004(主稿 §7.1 #16/E-3)+
       ADV_PATH_EAST/东向主路链接段(W1c-04: 东段行提成具名常量免下标引用,
       链接段行装载期 push 进 ADV_PATH——仅 ADV_O.x > 0 且在 ADV_EDGE_GEOM
       求值之后, 行值全由东段行与 east.rect.x1 派生无新字面量; 160² 不追加,
