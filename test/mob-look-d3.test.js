@@ -85,13 +85,14 @@ test('D3 结构: 两档案在册 · 键 ∈ MOB_TYPES · index.html 挂载 · �
       'kit 先于档案装载(声明期依赖)');
 });
 
-test('D3 结构 · 困困僵尸: 人形基座 ×0.85 · 裸身 1.7 格 · 夜帽四盒挂头骨不越名牌线 · 步态沿僵尸', () => {
+test('D3 结构 · 困困僵尸: 人形基座 ×0.85 · 裸身 1.7 格 · 夜帽四盒挂头骨不越名牌线 · 步态垂手', () => {
   const rig = MobLookKit.rig('sleepy_zombie');
   const def = MobLookKit.defOf('sleepy_zombie');
   assert.deepStrictEqual(Array.from(def.base), ['humanoid'], '人形基座(僵尸 kit)');
   assert.ok(Math.abs(def.scale - 0.85) < 1e-9, '缩放 0.85(§6.1)');
   assert.ok(Math.abs(rig.slots.head.joint[1] - 24 * 0.85 / 16) < 1e-9, '头枢轴 24px×0.85');
-  assert.strictEqual(rig.armStyle, 'zombie', '步态沿僵尸一家(规格未列步态改动)');
+  assert.strictEqual(rig.armStyle, undefined,
+      '步态垂手: 不声明 armStyle(读作睡迷糊的小朋友, 不沿僵尸一家前伸臂; design-lead 裁定)');
   assert.ok(Math.abs(bottomOf(rig, 'legL', 0)) < 1e-9, '脚底贴地 y=0');
   assert.ok(Math.abs(topOf(rig, 'head', 0) - 1.7) < 1e-9, '裸身视觉高 = 32px×0.85 = 1.7 格');
   assert.strictEqual(rig.slots.head.cubes.length, 5, '头骨 = 基座头 + 夜帽四盒(帽身/二级/帽尖/绒球)');

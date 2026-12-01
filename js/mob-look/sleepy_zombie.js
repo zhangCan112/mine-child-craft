@@ -7,6 +7,7 @@
    (画进头贴图第 1 行, 面板头像跟帽) + 淡蓝帽身两阶盒坐头顶 + 帽尖 rz 倾斜件向一侧
    耷拉 + 白绒球; 脸 = 两条横向深线闭眼 + 一短横嘴(无眼窝无鼻影); 灰蓝睡衣长袖
    (臂下 2 行露手) + 竖纹睡裤。儿童适性: 无伤无血无獠牙。
+   步态垂手(不声明 armStyle): 读作睡迷糊的小朋友, 不沿僵尸一家前伸臂(design-lead 裁定)。
    interface: declare('sleepy_zombie', {...}) — 单一声明
    依赖: js/mob-look-kit.js(先载); 键 ∈ mob-registry.js MOB_TYPES; index.html 挂载
    可测性声明: 纯声明数据, test/mob-look.test.js 键集/覆盖断言 +
@@ -15,7 +16,6 @@
 MobLookKit.declare('sleepy_zombie', {
   base: ['humanoid'],
   scale: 0.85,
-  armStyle: 'zombie', /* 步态沿僵尸一家(双臂前伸): 规格只列造型改动, 未列步态 */
   debris: 0x68809a, /* 碎块色=睡衣灰蓝(非肤色, 击碎读作布屑不读作皮肉) */
   bones: {
     /* 夜帽四盒挂头骨(随头俯仰): 帽身坐头顶(9 宽出檐 0.5px) · 二级收窄 ·
