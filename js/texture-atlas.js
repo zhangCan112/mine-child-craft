@@ -27,7 +27,9 @@
    白桦三格已随 T-FOR-16 接线(B_BIRCH_LOG=98 分面 78/77/78 · B_BIRCH_LEAVES=99
     整格 79), 锈蚀轨道 B_RAIL_OLD=100 已随 T-FOR-12 接线整格 80) +
     水面贴图候选三格 81~83(浅水·湖 W-A/深水·河 W-B/静水·暮 W-C, 世界森林重制
-    A1 续——只供格不接线, B_WATER 的 config 行与 layout 归设计定稿 D2 消费票)。
+    A1 续——只供格不接线, B_WATER 的 config 行与 layout 归设计定稿 D2 消费票) +
+    松叶 84(T_LEAVES 同构换色: 明度 −25%/色相 +12° 深绿, 世界森林重制 A3——C 类
+    规格勘误 ⑪; 只供格不接线, B_PINE_LEAVES 的 config 行与 layout 归工程票)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -44,7 +46,7 @@
    ============================================================ */
 const TextureAtlas = (() => {
   const TILE = 16; // 每格格边(像素): MC 经典方块贴图分辨率
-  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 83(count=84: 68~76 篝火九格+77~80 森林四格+81~83 水面候选三格), 余量充足
+  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 84(count=85: 68~76 篝火九格+77~80 森林四格+81~83 水面候选三格+84 松叶 A3), 余量充足
   const SIZE = TILE * COLS; // 256: 正方形 2 的幂 — WebGL1 mipmap 约束(TNT 图集同款)
 
   /* ---------- 确定性伪随机(mulberry32): 每格派生一个种子 ----------
@@ -104,9 +106,8 @@ const TextureAtlas = (() => {
   const T_CAMPFIRE_OUT_TOP = 66; /* 篝火熄灭态·灶面顶(82, T-C13): 同构木框+灰烬坑+中央炭心 */
   const T_CAMPFIRE_OUT_SIDE = 67; /* 篝火熄灭态·侧脸(82, T-C13): 零火舌+暗炭缝+原木同位形 */
   /* T-C13-R1 v1.10 几何建模九格(68~76 连续落集, 落集时 count=77; 77~80 由世界森林
-     重制素材 T-FOR-A1 四格顺延, 81~83 由水面候选 A1 续三格顺延, 现 count=84;
-      T_LOG_SIDE 名已被 7 号格
-     占用, 本段一律 T_CF_ 前缀避撞); 接线 R-2 已落(81/82 部件表 {logEnd,logSide,top,side}) */
+     重制素材 T-FOR-A1 四格顺延, 81~83 由水面候选 A1 续三格顺延, 84 由松叶 A3 顺延, 现 count=85;
+     T_LOG_SIDE 名已被 7 号格占用, 本段一律 T_CF_ 前缀避撞); 接线 R-2 已落(81/82 部件表 {logEnd,logSide,top,side}) */
   const T_CF_LOG_END = 68; /* 原木端面: 外皮 d 环+年轮 L/l 三重方环+中心 k 节疤 */
   const T_CF_LOG_SIDE = 69; /* 原木皮侧: 上下皮缘 d/L 底横纹+l 受光长条+短划纹 */
   const T_CF_TOP_LIT = 70; /* 炭堆燃顶: a 灰烬地+k 炭斑三群+f 橙芯嵌炭内+e 灼点 */
@@ -130,6 +131,10 @@ const TextureAtlas = (() => {
   const T_WATER_SHALLOW = 81; /* 浅水·湖 W-A: 清亮偏青蓝+细微波纹高光, alpha≈0.70(看得到沙底) */
   const T_WATER_DEEP = 82; /* 深水·河 W-B: 更饱和蓝+波纹更密, alpha≈0.85 */
   const T_WATER_STILL = 83; /* 静水·暮 W-C: 偏灰蓝+极淡纹理, alpha≈0.80(最接近现纯色, 保守款) */
+  /* ---------- 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪, 只供格不接线)----------
+     先例=水面候选 81~83: B_PINE_LEAVES 的 config 行与 layout 接线归工程票,
+     本格不入 layout、按 PAINTERS 下标直测; 像素规格=派令 A3(T_LEAVES 同构换色) */
+  const T_PINE_LEAVES = 84; /* 松叶: 树叶同构强噪叶团+深斑+透明孔洞, 明度 −25%/色相 +12° 深绿(黑松锥冠专用皮) */
 
   /* ---------- 像素绘制工具(全在 16×16 RGBA 缓冲上, 无 2d 上下文) ---------- */
   const mkTile = ()=> new Uint8ClampedArray(TILE * TILE * 4); // 默认全 0 = 透明
@@ -1510,6 +1515,26 @@ const TextureAtlas = (() => {
     base: [72, 116, 204], amp: 0.03, alpha: 0.80, waves: [5, 13], notches: [0, 1],
     crest: 1.07, trough: 0.95, crestAlpha: 0.82, glints: 3, glint: [170, 196, 230], glintAlpha: 0.86});
 
+  /* ---------- 松叶画师(84, 世界森林重制 A3——C 类规格勘误 ⑪, 只供格不接线) ----------
+     根因(design-lead 实拍 D1-R2-north-path): pine() 落通用树叶格 7 与橡树同皮,
+     R2 混交林松橡一眼分不开; 本格给黑松锥冠一张皮, 接线(B_PINE_LEAVES 的 config
+     行+layout 映射+pine() ids 注入)归工程票, 本格不入 layout、按 PAINTERS 下标直测。
+     像素基线=T_LEAVES 同构: 强噪 0.14 叶团 + 10 粒深斑(随机位) + 9 粒透明孔洞
+     (setP(...,[0,0,0],0), alpha 口径逐字相同); 孔洞数/噪幅/斑数三者与 T_LEAVES 相等, 只换色。
+     色板=确定性推导(不目测调色): 以 T_LEAVES 底色 #338038 / 深斑 #226028 为基, 同一 HSL
+     变换 L×0.75(−25%) · H+12°(绿→蓝绿, 读「黑松/冷」) · S 不变, 四舍五入取整:
+       底 HSL(123.9°, 43.0%, 35.1%) → (135.9°, 43.0%, 26.3%); 精确 38.25/96/53.55 → [38,96,54] #266036
+       斑 HSL(125.8°, 47.7%, 25.5%) → (137.8°, 47.7%, 19.1%); 精确 25.5/72/39.3 → [26,72,39] #1A4827
+       (斑 R 精确值 25.5 恰半: 四舍五入与 Uint8ClampedArray 对偶舍入均取 26; JS 浮点算得
+        25.4999…取 25 属舍入伪差, 备选 #194827 差 1/255 单通道)
+     零红: 两色 R 38/26 均 ≤60 且 <G; 噪幅上沿 38×1.14=43 仍 ≤60。
+     确定性: rng=每格派生种子(mulberry32, 同 T_LEAVES 口径), 零 Math.random, 同 seed 同图。 */
+  PAINTERS[T_PINE_LEAVES] = (px, rng)=>{
+    noiseFill(px, rng, [38, 96, 54], 0.14); // 强噪叶团(T_LEAVES 同幅)
+    for (let i=0; i<10; i++) setP(px, Math.floor(rng()*TILE), Math.floor(rng()*TILE), [26, 72, 39]); // 深斑
+    for (let i=0; i<9; i++) setP(px, Math.floor(rng()*TILE), Math.floor(rng()*TILE), [0, 0, 0], 0); // 孔洞透隙
+  };
+
   /* ---------- 布局: 方块 id → 格号(MeshCore opts.atlas 载荷) ----------
      number = 全格同图; {top,side,bottom} = 分面。底面共享泥土/木板格是
      刻意复用: 面朝下几乎不可见, 省格即少一处 mipmap 串色面。 */
@@ -1601,8 +1626,8 @@ const TextureAtlas = (() => {
       [B_CAMPFIRE_OUT]: {logEnd: T_CF_LOG_END, logSide: T_CF_LOG_SIDE, top: T_CF_TOP_OUT, side: T_CF_SIDE_OUT},
       /* 格内细件 83~97(T-W6a C1, 拆解件 §1.3): 全部映射母方块既有格——
          木板系(83~85/89~92/97)复用 T_PLANKS、圆石系(86~88/93~96)复用
-         T_COBBLE, 零新图集格(count 84, 77~80 为世界森林重制 T-FOR-A1 四格,
-          81~83 为水面候选三格,
+         T_COBBLE, 零新图集格(count 85, 77~80 为世界森林重制 T-FOR-A1 四格,
+          81~83 为水面候选三格, 84 为松叶 A3,
          细件仍零占格); 细件面只取母格对应像素窗
          (世界对齐通则: 贴图上 1px=世界 1/16 格), 取窗由 mesh 侧按通则算 */
       [B_SLAB_PLANKS]: T_PLANKS, [B_SLAB_PLANKS_TOP]: T_PLANKS, [B_SLAB_PLANKS_FULL]: T_PLANKS,
@@ -1617,7 +1642,7 @@ const TextureAtlas = (() => {
           几乎不可见」既有省格口径; 白桦叶整格同图=格 79(T-N03)。
           锈蚀轨道 100(T-FOR-12 T-U01 接线; 一轮票面 98, 二轮合并与白桦撞号
           让位改 100): A1 已画的 80 号格(透明底+枕木+锈轨), 零新画师格
-          (T-FOR-12 零新格, A1 四格在册; 现 count 84 另含水面候选三格 81~83)。消费面 = mesh-core rail 专属平铺路径
+          (T-FOR-12 零新格, A1 四格在册; 现 count 85 另含水面候选三格 81~83+松叶 84 A3)。消费面 = mesh-core rail 专属平铺路径
           (R-U12): opts.atlas 注入后按 tiles[100] 取格算顶面 UV(取向从邻块
           派生), 几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
       [B_BIRCH_LOG]: {top: T_BIRCH_TOP, side: T_BIRCH_SIDE, bottom: T_BIRCH_TOP},

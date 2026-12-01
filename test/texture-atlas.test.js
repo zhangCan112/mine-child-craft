@@ -78,14 +78,15 @@ test('布局: 新方块 36~62 每个都有格子且格号合法(未入集方块�
           '方块 ' + id + '(' + t.BLOCKS[id].name + ') 格号 ' + idx + ' 应在 [0,' + count + ')');
     }
   }
-  assert.strictEqual(t.TextureAtlas.count, 84,
-      '已绘制格数 = 84(PAINTERS 0~83 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
+  assert.strictEqual(t.TextureAtlas.count, 85,
+      '已绘制格数 = 85(PAINTERS 0~84 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
       '58=铁块, 59=粉羊毛·城镇重制公共件, 60=门额牌·东带 v2 S2, 61=门额牌木底·五面纯木色, ' +
       '62/63=篝火 v1.0 全脸同图作废存档格(T-C8 旧稿, T-C13 起只读不接线), ' +
       '64~67=篝火分面双 tile 燃灶/燃侧/熄灶/熄侧·视觉返工 T-C13, ' +
       '68~76=篝火几何建模九格 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3·T-C13-R1 v1.10, ' +
       '77~80=白桦木侧/白桦木顶/桦叶/锈蚀轨道·世界森林重制素材 T-FOR-A1, ' +
-      '81~83=水面贴图候选 浅水·湖 W-A/深水·河 W-B/静水·暮 W-C·世界森林重制 A1 续, 只供格不接线)');
+      '81~83=水面贴图候选 浅水·湖 W-A/深水·河 W-B/静水·暮 W-C·世界森林重制 A1 续, 只供格不接线; ' +
+      '84=A3 松叶·世界森林重制 T_LEAVES 同构换色, 只供格不接线)');
   const snowy = t.TextureAtlas.layout.tiles[t.B_SNOWY_GRASS];
   assert.notStrictEqual(snowy.top, snowy.side, '雪覆草顶(雪白)与侧(雪泥带)应分格');
   /* 覆雪树叶 74(世界边界 T12): 独立格位整格同图 — 与树叶 7(T_LEAVES)分格,
@@ -1040,7 +1041,7 @@ test('篝火施工期断言 v1.10: 九张 B 区 char art 行宽全=16(UI 定稿 
 });
 
 test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,top:70,side:71}·82={logEnd:68,logSide:69,top:72,side:73}' +
-    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=84', () => {
+    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=85', () => {
   const t = loadAtlas();
   assert.strictEqual(t.B_CAMPFIRE, 81, '前置: 燃烧态 id=81(T-C1 已落)');
   assert.strictEqual(t.B_CAMPFIRE_OUT, 82, '前置: 熄灭态 id=82(T-C1 已落)');
@@ -1055,8 +1056,8 @@ test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,to
       '燃烧态部件表恰={logEnd:68,logSide:69,top:70,side:71}(§4.1 接线表逐键)');
   assert.deepStrictEqual({...out}, {logEnd: 68, logSide: 69, top: 72, side: 73},
       '熄灭态部件表恰={logEnd:68,logSide:69,top:72,side:73}(端面 68/皮侧 69 燃熄共用)');
-  assert.strictEqual(t.TextureAtlas.count, 84,
-      'count=84(PAINTERS 0~83 连续, R-1 已落+T-FOR-A1 四格+A1 续水面候选三格; R-2 只切接线不动画师)');
+  assert.strictEqual(t.TextureAtlas.count, 85,
+      'count=85(PAINTERS 0~84 连续, 84=A3 松叶; R-1 已落+T-FOR-A1 四格+A1 续水面候选三格; R-2 只切接线不动画师)');
   /* config 消费锚: 贴图格指向以 config 两态 id 为键(B_CAMPFIRE 行 T-C1 已落;
      玩法数据面零变更红线——本测试只看 layout 接线, 不动 config) */
   assert.strictEqual(t.BLOCKS[t.B_CAMPFIRE].campfire, 'lit', '燃烧态旗标 lit(T-C1 行)');
@@ -1798,7 +1799,7 @@ test('meshChunk: 篝火两态取光口径不回退 — 熄灭态夜间全邻无�
 
 /* ============ 格内细件图集映射(T-W6a C1 红相 7) ============ */
 
-test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 84(含 A1 续水面三格, 细件仍零新格)', () => {
+test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 85(含 A1 续水面三格+A3 松叶, 细件仍零新格)', () => {
   const t = loadAtlas();
   const L = t.TextureAtlas.layout;
   /* 零新图集格(U1 §4.2 像素窗通则): 细件全部映射到母方块既有格
@@ -1809,8 +1810,8 @@ test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方
   for (const id of [86, 87, 88, 93, 94, 95, 96]) {
     assert.strictEqual(L.tiles[id], L.tiles[4], '细件 ' + id + ' 应映射圆石母格(T_COBBLE)');
   }
-  assert.strictEqual(t.TextureAtlas.count, 84,
-      '图集格数 84(最高格 83; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 81~83 是水面候选三格, 非细件)');
+  assert.strictEqual(t.TextureAtlas.count, 85,
+      '图集格数 85(最高格 84; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 81~83 是水面候选三格, 84 是 A3 松叶, 非细件)');
 });
 
 /* ============ 白桦三格 + 锈蚀轨道(T-FOR-A1) ============
@@ -1863,11 +1864,11 @@ function withinNoise(p, base, lo, hi) {
   return true;
 }
 
-test('count 基线(T-FOR-A1 → A1 续): 77→81→84 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 + 水面候选三格 81~83 号段顺延', () => {
+test('count 基线(T-FOR-A1 → A1 续 → A3): 77→81→84→85 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 + 水面候选三格 81~83 + 松叶 84 号段顺延', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 84,
-      'count=84(77+4+3, PAINTERS 0~83 连续; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
-      '79=T-N03 桦叶 80=T-U01 锈蚀轨道 81~83=水面候选 浅水·湖/深水·河/静水·暮 A1 续)');
+  assert.strictEqual(t.TextureAtlas.count, 85,
+      'count=85(77+4+3+1, PAINTERS 0~84 连续, 84=A3 松叶; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
+      '79=T-N03 桦叶 80=T-U01 锈蚀轨道 81~83=水面候选 浅水·湖/深水·河/静水·暮 A1 续 84=松叶 A3)');
 });
 
 test('确定性(T-FOR-A1): 四新格 77~80 两次 paintAll 逐像素一致(同 seed 同图, mulberry32 每格派生种子)', () => {
@@ -2224,8 +2225,8 @@ function checkWaterTile(t, all, sp) {
 
 test('count 基线(A1 续): 81→84 — 水面贴图候选三格 81~83 号段顺延, 只供格不接线(B_WATER 不入 layout)', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 84,
-      'count=84(PAINTERS 0~83 连续; 81=W-A 浅水·湖 82=W-B 深水·河 83=W-C 静水·暮)');
+  assert.strictEqual(t.TextureAtlas.count, 85,
+      'count=85(PAINTERS 0~84 连续, 84=A3 松叶; 81=W-A 浅水·湖 82=W-B 深水·河 83=W-C 静水·暮)');
   assert.strictEqual(t.BLOCKS[24].name, '水', '前置: B_WATER=24(config 既有行, 本票不动)');
   assert.ok(!(24 in t.TextureAtlas.layout.tiles), 'B_WATER 不入图集布局(只供格不接线, 接线归 D2 消费票)');
   assert.ok(t.BLOCKS[24].glass === true, '前置: B_WATER 现仍走 glass 纯色通道(本票不改 config)');
@@ -2286,4 +2287,137 @@ test('水面候选三款可辨: W-A 最亮偏青(色相 ≤ 现纯色−15°) / 
   assert.deepStrictEqual(waveN, [3, 4, 2], '波纹道数 W-A 3 / W-B 4 / W-C 2');
   assert.ok(got[0].r.bodyA < got[2].r.bodyA && got[2].r.bodyA < got[1].r.bodyA,
       '体 alpha 序 W-A < W-C < W-B: ' + got.map((g) => g.r.bodyA));
+});
+
+/* ============ 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪, 只供格不接线) ============
+   根因=design-lead 实拍 D1-R2-north-path: pine() 落通用树叶格 7 与橡树同皮, R2 混交林
+   松橡一眼分不开; 本格给黑松锥冠一张皮(锥冠深绿, 与圆冠一眼分开)。
+   像素规格=派令 A3: T_LEAVES 同构(强噪 0.14 叶团 + 10 粒深斑 + 9 粒透明孔洞, 孔洞数/噪幅/
+   斑数三者相等)只换色; 色板=确定性推导(不目测调色): 以 T_LEAVES 底色 #338038 / 深斑 #226028
+   为基, 同一 HSL 变换 L×0.75(−25%) · H+12°(绿→蓝绿) · S 不变, 四舍五入取整:
+     底 HSL(123.9°, 43.0%, 35.1%) → (135.9°, 43.0%, 26.3%); 精确 38.25/96/53.55 → [38,96,54] #266036
+     斑 HSL(125.8°, 47.7%, 25.5%) → (137.8°, 47.7%, 19.1%); 精确 25.5/72/39.3 → [26,72,39] #1A4827
+     (斑 R 精确值 25.5 恰半: 四舍五入与 Uint8ClampedArray 对偶舍入均取 26; 备选 25=#194827)
+   硬线: 零红(R ≤ 60 且 R < G) · 可辨性 vs 橡叶 9 / 桦叶 79 逐像素 RGB 曼哈顿距离均值 ≥30。
+   接线(B_PINE_LEAVES 的 config 行 + layout 映射 + pine() ids 注入)归工程票, 本格按 PAINTERS
+   下标直测(tilePixels)不经 layout。 */
+const PINE_BASE = hexRGB('#266036'); /* 派生底色 [38,96,54] */
+const PINE_SPOT = hexRGB('#1A4827'); /* 派生深斑 [26,72,39] */
+/* RGB → HSL(h∈[0,360)°, s/l∈[0,1]): 色板推导备核 */
+function rgb2hsl(c) {
+  const r = c[0] / 255; const g = c[1] / 255; const b = c[2] / 255;
+  const mx = Math.max(r, g, b); const mn = Math.min(r, g, b); const l = (mx + mn) / 2;
+  if (mx === mn) return {h: 0, s: 0, l};
+  const d = mx - mn; const s = d / (1 - Math.abs(2 * l - 1));
+  let h;
+  if (mx === r) h = 60 * (((g - b) / d) % 6);
+  else if (mx === g) h = 60 * ((b - r) / d + 2);
+  else h = 60 * ((r - g) / d + 4);
+  return {h: (h + 360) % 360, s, l};
+}
+/* 逐像素 RGB 曼哈顿距离均值(|ΔR|+|ΔG|+|ΔB| 逐位求和取均): all=全 256 位(透明像素 RGB=0 计入,
+   字面口径) / co=双方不透明位(纯色差, 更严口径) */
+function manhattanMean(pa, pb) {
+  let all = 0; let co = 0; let n = 0;
+  for (let i = 0; i < 256; i++) {
+    const d = Math.abs(pa[i][0] - pb[i][0]) + Math.abs(pa[i][1] - pb[i][1]) + Math.abs(pa[i][2] - pb[i][2]);
+    all += d;
+    if (pa[i][3] === 255 && pb[i][3] === 255) {
+      co += d; n++;
+    }
+  }
+  return {all: all / 256, co: n ? co / n : 0};
+}
+
+test('count 基线(A3): 84→85 — 松叶 84 号段顺延, 只供格不接线(B_PINE_LEAVES 不入 layout)', () => {
+  const t = loadAtlas();
+  assert.strictEqual(t.TextureAtlas.count, 85, 'count=85(PAINTERS 0~84 连续; 84=A3 松叶)');
+  /* 不接线: layout 任何条目(number 简写 / 分面对象任一值)都不引用 84——
+      B_PINE_LEAVES 的 config 行与 layout 映射归工程票 */
+  for (const e of Object.values(t.TextureAtlas.layout.tiles)) {
+    const vals = typeof e === 'number' ? [e] : Object.values(e);
+    assert.ok(!vals.includes(84), 'layout.tiles 条目 ' + JSON.stringify(e) + ' 不得引用松叶格 84(只供格不接线)');
+  }
+  assert.ok(!usedTiles(t).has(84), '全部被引用格号集合不含 84(只供格不接线)');
+});
+
+test('像素 松叶(84, A3): 16×16 · T_LEAVES 同构强噪 0.14 叶团 底色 #266036(底噪均值 ±8) · ' +
+    '深斑恰色 #1A4827(撒 10 粒, 撞位/被孔洞覆盖可减) · 透明孔洞恰 9(alpha 0, RGB 0 与 T_LEAVES 同口径) · ' +
+    '非孔洞全不透明 · 零红(R ≤ 60 且 R < G)', () => {
+  const t = loadAtlas();
+  const px = tilePixels(t, t.TextureAtlas.paintAll(), 84);
+  assert.strictEqual(px.length, 16 * 16, '松叶格 16×16');
+  let holes = 0; let spots = 0; let noise = 0;
+  const sum = [0, 0, 0];
+  for (let i = 0; i < px.length; i++) {
+    const p = px[i];
+    if (p[3] === 0) { // 孔洞透隙(setP(...,[0,0,0],0): alpha 口径与 T_LEAVES 逐字相同)
+      assert.deepStrictEqual(p, [0, 0, 0, 0], '孔洞像素 ' + i + ' 应 [0,0,0] alpha 0, 实测 ' + p);
+      holes++;
+      continue;
+    }
+    assert.strictEqual(p[3], 255, '非孔洞像素 ' + i + ' 应全不透明, 实测 alpha ' + p[3]);
+    assert.ok(p[0] <= 60 && p[0] < p[1], '零红: 像素 ' + i + ' 应 R ≤ 60 且 R < G, 实测 ' + p.slice(0, 3));
+    if (eqRGB(p, PINE_SPOT)) {
+      spots++;
+    } else {
+      assert.ok(withinNoise(p, PINE_BASE, 0.86, 1.14),
+          '离格像素 ' + i + ' ' + p.slice(0, 3) + '(非深斑且越底噪 ±14% 界)');
+      noise++;
+      for (let c = 0; c < 3; c++) sum[c] += p[c];
+    }
+  }
+  assert.strictEqual(holes, 9, '透明孔洞恰 9 处(9 粒撒下无撞位; 实测 ' + holes + ')');
+  assert.ok(spots >= 1 && spots <= 10, '深斑可见 1~10 粒(撒 10 粒, 撞位或被孔洞覆盖可减; 实测 ' + spots + ')');
+  assert.strictEqual(noise, 256 - holes - spots, '底噪=其余全部像素(实测 ' + noise + ')');
+  for (let c = 0; c < 3; c++) {
+    const mean = sum[c] / noise;
+    assert.ok(Math.abs(mean - PINE_BASE[c]) <= 8,
+        '底噪均值通道 ' + c + ' 应≈' + PINE_BASE[c] + '(±8), 实测 ' + mean.toFixed(2));
+  }
+});
+
+test('色板推导(A3): 松叶底/斑 = T_LEAVES 底 #338038 / 斑 #226028 同一 HSL 变换 L×0.75 · H+12° · S 不变(四舍五入取整), ' +
+    '零红且 R < G', () => {
+  const OAK_BASE = hexRGB('#338038'); const OAK_SPOT = hexRGB('#226028');
+  for (const [name, oak, pine] of [['底', OAK_BASE, PINE_BASE], ['斑', OAK_SPOT, PINE_SPOT]]) {
+    const a = rgb2hsl(oak); const tgt = {h: a.h + 12, s: a.s, l: a.l * 0.75}; const got = rgb2hsl(pine);
+    assert.ok(Math.abs(got.h - tgt.h) <= 1, name + '色色相应≈' + tgt.h.toFixed(1) + '°(±1°), 实测 ' + got.h.toFixed(1));
+    assert.ok(Math.abs(got.s - tgt.s) <= 0.01,
+        name + '色饱和度应≈' + (tgt.s * 100).toFixed(1) + '%(±1%), 实测 ' + (got.s * 100).toFixed(1));
+    assert.ok(Math.abs(got.l - tgt.l) <= 0.005,
+        name + '色明度应≈' + (tgt.l * 100).toFixed(1) + '%(±0.5%), 实测 ' + (got.l * 100).toFixed(1));
+    assert.ok(pine[0] <= 60 && pine[0] < pine[1], name + '色零红(R ≤ 60 且 R < G): ' + pine);
+    assert.ok(pine[0] < oak[0] && pine[1] < oak[1], name + '色应比橡叶同位更暗(R/G 俱降): ' + oak + ' → ' + pine);
+  }
+  /* 变换前后 HSL 三元组备核(回执口径): 明度确降 25%、色相确移 12° */
+  const ob = rgb2hsl(OAK_BASE); const pb = rgb2hsl(PINE_BASE);
+  assert.ok(Math.abs((pb.l / ob.l) - 0.75) <= 0.01, '底色明度比应≈0.75, 实测 ' + (pb.l / ob.l).toFixed(3));
+  assert.ok(Math.abs((pb.h - ob.h) - 12) <= 1, '底色色相移应≈12°, 实测 ' + (pb.h - ob.h).toFixed(1));
+});
+
+test('确定性(A3): 松叶 84 两次 paintAll 逐字节相等(mulberry32 每格派生种子, 零 Math.random)', () => {
+  const t = loadAtlas();
+  const a = t.TextureAtlas.paintAll();
+  const b = t.TextureAtlas.paintAll();
+  const pa = tilePixels(t, a, 84); const pb = tilePixels(t, b, 84);
+  for (let i = 0; i < 256; i++) {
+    assert.deepStrictEqual(pb[i], pa[i], '格 84 像素 ' + i + ' 两次绘制应一致(RGBA 四字节逐字节)');
+  }
+  /* 零 Math.random 守门: 剥注释后只禁调用形(模块头「零 Math.random」声明文字不算) */
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'texture-atlas.js'), 'utf8');
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.ok(!/Math\.random\s*\(/.test(code), 'texture-atlas.js 代码零 Math.random 调用(确定性红线)');
+});
+
+test('可辨性(A3): 松叶 84 vs 橡叶 9(T_LEAVES) / 桦叶 79 逐像素 RGB 曼哈顿距离均值 ≥30 — ' +
+    '全 256 位与双方不透明位两口径均过线(黑松锥冠与圆冠一眼分开的像素面依据)', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const pine = tilePixels(t, all, 84);
+  for (const [idx, name] of [[9, '橡叶'], [79, '桦叶']]) {
+    const m = manhattanMean(pine, tilePixels(t, all, idx));
+    assert.ok(m.all >= 30, '松叶 vs ' + name + ' ' + idx + ' 全 256 位曼哈顿均值 ≥30, 实测 ' + m.all.toFixed(2));
+    assert.ok(m.co >= 30, '松叶 vs ' + name + ' ' + idx + ' 双方不透明位曼哈顿均值 ≥30, 实测 ' + m.co.toFixed(2));
+  }
 });
