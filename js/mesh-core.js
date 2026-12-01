@@ -9,7 +9,7 @@
    pushPane — 门/玻璃板, docs/door-window-design.md §5)、篝火走多部件
    pushCampfireParts+CF_PARTS 部件表(campfire 旗标两态 81/82, UI 定稿 §4.1
    v1.10 起部件表接线; ADR 0020 静态驻 chunk 批)、锈蚀轨道走平铺面片
-   pushRail(rail 旗标 98, T-FOR-12 R-U12——顶面 quad+短侧壁入实心通道,
+   pushRail(rail 旗标 B_RAIL_OLD=100, T-FOR-12 R-U12——顶面 quad+短侧壁入实心通道,
    实心通道挂 uvs 平行槽按 quad 对齐, 取向从前后邻轨现况派生零存档)。
    格内细件(T-W6a C3, 拆解件 §2.2/§2.3/§6.3): isDetail 行走 SHAPE_POLICY
    partsOf 视觉部件逐盒推面(细件分支自面 R1 整面覆盖剔除+取光分流+像素

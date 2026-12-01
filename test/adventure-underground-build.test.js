@@ -40,7 +40,7 @@ const t12 = require('./helpers/t12-spec-tables.js'); /* T-FOR-12 道具段(乙�
     适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表) */
 /* T12 道具 id 域与桩格判据(同 dress-build 口径, 两文件各持一份本地副本) */
 const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
-  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
 function t12PropCell(x, y, z, id) {
   return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
 }
@@ -60,7 +60,10 @@ const BASE = '90dd9b28c37b808138c1a0aec4218a483ab3026b';
    单票态; eab3de95 = 13 家区并入态; f7ea4002 = 15+13+11 合并态实跑, 合并
    commit 留证)。差分本体不受影响(新旧世界共享 core/k-core 家区面,
    不入差分)。 */
-const BASE_HASH_160 = 'f7ea4002f30e0ecb4b49df6e68802f7cddb90c5424dc172501ef4c3ee6943b1d';
+const BASE_HASH_160 = 'd41189a24f525f31b3ef060c4b6586fcc6490d9109dcdbe5ecf7a22e93b25f95';
+/* 〔T-FOR-14 修测批二 2026-12-01〕沿革续登: f7ea4002(15+13+11 合并态) →
+   d41189a2(14 并入态实跑: 14 动 adventure-core/k-core 即移此混合态锁值,
+   同 15/13/11 先例; 差分本体不受影响——新旧世界共享 underground-core 面)。 */
 const U_CORE = 'js/adventure-underground-core.js'; /* 本票唯一动的 js 文件 */
 
 function oldSources() {

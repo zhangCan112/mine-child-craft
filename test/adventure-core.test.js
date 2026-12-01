@@ -122,8 +122,11 @@ test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳�
      顶层块 y~26 越煤深度带是设计, 全域煤带扫描按这两根石列豁免(160² 档
      I-3 被带排除门拦下不建, 列豁免空转无害)。 */
   const oAdv = globalThis.ADV_O; /* 装具把 paths 系装进 Node globalThis(非 eng vm), 宿主侧取 */
-  const signCols = new Set([[63, 15], [110, 77]].map(([cx, cz]) =>
+  const signCols = new Set([[63, 15], [110, 77], [101, 55]].map(([cx, cz]) =>
     (cx + oAdv.x) + ',' + (cz + oAdv.z)));
+  /* 〔T-FOR-14 修测批二 2026-12-01〕+1 列 (101,55): 煤坑底路标石顶=煤矿石
+     (K 稿 B.6「圆石·苔石·煤矿石」, y23 越煤带是设计), 场景件非矿,
+     G8 豁免惯例同款(160² 在场四档同建)。 */
   for (let y = 0; y < H && ok; y++) {
     for (let z = 0; z < D && ok; z++) {
       for (let x = 0; x < W && ok; x++) {
@@ -3802,15 +3805,18 @@ const SNAP_160 = {
      注)。差分专题 = home-build + loot/paths 前滚面(home-build 建场①),
      其余六场景实跑复核逐字不变。
      本值 = 全量合并态实跑(15 路网+13 家区+11 批 B+集成三票共存), 合并
-     commit 留证。
-     T-FOR-12 重登记(2026-12-01, 地下道具层矿场件): U-01 车场·东工具房与
-     U-02 车场·西掌子面道具段落矿后实体化(支架门×2/场景火把×2/灯房灯块
-     箱路标石家向石/TN-V 导视五件/轨道 98 敞槽)+硐道支架与富脉让位(绿二轮
-     b9afada 终态选址)+ADV_NESTS 三守卫巢行, 差分专题=underground-dress-
-     build 建场① 扩展与 mine-build 建场四件; 前值 562e5b70(六票合并态, 上
-     段)。本值 = T-FOR-12 单票态实跑(绿二轮 commit b9afada, 160² home,
-     红方验收两次独立实跑同值)。 */
-  home: '48c0994f034e04b7359eb2ac86f29bcfe669ffcb465b2af46c14625fe26d3e83',
+      commit 留证。
+      〔T-FOR-14 修测批二 2026-12-01〕沿革: 562e5b70(15+13+11 合并态) →
+      285a038e(本票两坑口/湖/望塔三组实体化, 实跑取值; 铁坑组/山洞口组
+      160² 带档门关零写, 480² 差分面归 home-build 建场①+paths/loot 前滚面)。
+      T-FOR-12 重登记(2026-12-01, 地下道具层矿场件): U-01 车场·东工具房与
+      U-02 车场·西掌子面道具段落矿后实体化(支架门×2/场景火把×2/灯房灯块
+      箱路标石家向石/TN-V 导视五件/轨道 100 敞槽, 二轮合并撞号让位 98→100)
+      +硐道支架与富脉让位(绿二轮 b9afada 终态选址)+ADV_NESTS 三守卫巢行,
+      差分专题=underground-dress-build 建场① 扩展与 mine-build 建场四件;
+      单票态 48c0994f(绿二轮 b9afada 实跑, 前值链见上)。
+      本值 = T-FOR-12 二轮合并态实跑(12 面+14 面叠加, merge commit 留证)。 */
+  home: '522b3e73d4be851a9be01331ab0c205dc4cce60d3569fdb4971465a2e1b1a1ad',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',

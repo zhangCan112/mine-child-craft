@@ -504,7 +504,7 @@ test('T-FOR-11 新接口在册: advGuaranteeOre/advVein 出口在册且是函数
    内(y[2,24]) × 道具 id 域——判据单源 test/helpers/t12-spec-tables.js,
    域外或 id 域外仍按 T11 原判执法 */
 const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
-  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
 function t12PropCell(x, y, z, id) {
   return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
 }
@@ -888,7 +888,7 @@ test('T-FOR-12 advBuildMine 非恒等: 道具段成批写格, 全部 ⊆ T12_FP 
   assert.deepStrictEqual(outside, [],
       '道具格 ⊆ T12_FP 十二域(y 窗 [2,24]): 足迹外=' + outside.slice(0, 8).join(' '));
   const okIds = [0, 3, 4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70,
-    72, 82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+    72, 82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
   const bad = h.records.filter((r) => okIds.indexOf(r[3]) < 0);
   assert.deepStrictEqual(bad, [],
       '道具 id 全在图例域(雷区: 51 旧箱/71 双格不属本票面): ' +

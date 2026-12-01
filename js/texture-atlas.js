@@ -24,7 +24,8 @@
    燃熄成对 fallback=70↔72、71↔73, 权威同上 §4.2/§4.3) +
    世界森林重制素材四格 77~80(白桦木侧/白桦木顶/桦叶 N稿 F.2 T-N01~T-N03 +
    锈蚀轨道 U稿 F.4 T-U01·请示裁定 C 透明底, 世界森林重制 T-FOR-A1——
-   只供格不接线, B_BIRCH_LOG/B_BIRCH_LEAVES/B_RAIL_OLD 的 config/layout 归消费票)。
+   白桦三格已随 T-FOR-16 接线(B_BIRCH_LOG=98 分面 78/77/78 · B_BIRCH_LEAVES=99
+   整格 79), 锈蚀轨道 B_RAIL_OLD 仍只供格不接线, config/layout 归 T-FOR-12)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -113,8 +114,9 @@ const TextureAtlas = (() => {
   const T_CF_FLAME_F2 = 75; /* 焰帧 F2: 左倾位相火舌(同一火舌摆动/翻页帧) */
   const T_CF_FLAME_F3 = 76; /* 焰帧 F3: 右倾位相火舌(同一火舌摆动/翻页帧) */
   /* ---------- 世界森林重制素材四格(77~80, T-FOR-A1)----------
-     只供格不接线: B_BIRCH_LOG/B_BIRCH_LEAVES/B_RAIL_OLD 的 config 行与 layout
-     归消费票(T-FOR-16/T-FOR-12); 像素规格权威 N稿 F.2 + U稿 F.4 */
+     白桦三格(77~79)已随 T-FOR-16 接线进 layout(B_BIRCH_LOG/B_BIRCH_LEAVES);
+     锈蚀轨道(80)仍只供格不接线: B_RAIL_OLD 的 config 行与 layout 归消费票
+     (T-FOR-12); 像素规格权威 N稿 F.2 + U稿 F.4 */
   const T_BIRCH_SIDE = 77; /* 白桦木侧: 皮底竖条纹+黑短划+灰影横纹(N稿 F.2 T-N01) */
   const T_BIRCH_TOP = 78; /* 白桦木顶: 皮边带+内里木色+方环年轮+木心(N稿 F.2 T-N02) */
   const T_BIRCH_LEAF = 79; /* 桦叶: 亮黄绿强噪底+深叶斑+透明孔洞(N稿 F.2 T-N03) */
@@ -1525,10 +1527,16 @@ const TextureAtlas = (() => {
       [B_STAIRS_COBBLE_N]: T_COBBLE, [B_STAIRS_COBBLE_E]: T_COBBLE,
       [B_STAIRS_COBBLE_S]: T_COBBLE, [B_STAIRS_COBBLE_W]: T_COBBLE,
       [B_FENCE_PLANKS]: T_PLANKS,
-      /* 锈蚀轨道 98(T-FOR-12 T-U01 接线): A1 已画的 80 号格(透明底+枕木+锈轨),
-         零新画师格(count 81 本票不再动)。消费面 = mesh-core rail 专属平铺路径
-         (R-U12): opts.atlas 注入后按 tiles[98] 取格算顶面 UV(取向从邻块派生),
-         几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
+      /* 白桦木/白桦叶 98/99(T-FOR-16 接线, N稿 F.2): 白桦木分面——top/bottom=
+          桦木顶格 78(T-N02)、side=桦木侧格 77(T-N01), 底面共享顶格是「面朝下
+          几乎不可见」既有省格口径; 白桦叶整格同图=格 79(T-N03)。
+          锈蚀轨道 100(T-FOR-12 T-U01 接线; 一轮票面 98, 二轮合并与白桦撞号
+          让位改 100): A1 已画的 80 号格(透明底+枕木+锈轨), 零新画师格
+          (count 81 不动, A1 四格在册)。消费面 = mesh-core rail 专属平铺路径
+          (R-U12): opts.atlas 注入后按 tiles[100] 取格算顶面 UV(取向从邻块
+          派生), 几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
+      [B_BIRCH_LOG]: {top: T_BIRCH_TOP, side: T_BIRCH_SIDE, bottom: T_BIRCH_TOP},
+      [B_BIRCH_LEAVES]: T_BIRCH_LEAF,
       [B_RAIL_OLD]: T_RAIL_OLD,
     },
   };

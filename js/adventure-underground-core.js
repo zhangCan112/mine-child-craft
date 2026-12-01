@@ -623,7 +623,9 @@ const ADV_T12_FP = {
   tnv: [59, 33, 63, 38],
 };
 
-/* 道具格唯一写口: setBlockRaw 直写不记账(结构件直写红线) */
+/* 道具格唯一写入: setBlockRaw 直写不改账(结构件直写不记账)。
+   轨道 id 沿革: 一轮票面 98, 二轮合并与 T-16 白桦两件(98/99)撞号让位改 100
+   (F.3 顺延; 本文件 require 装载不入 config 词法, 轨道写入用字面量), 下同。 */
 function advT12Put(x, y, z, id, o) {
   setBlockRaw(x + o.x, y, z + o.z, id);
 }
@@ -670,8 +672,8 @@ function advT12Way(x, y, z, dir, o) {
    圆石台+巢心+U-01-C2+密支架 heavy 斜撑两副。 */
 function advT12MineCoal(o) {
   if (!advU10Gate(ADV_T12_FP.carTN_C, o)) return;
-  for (let x = 111; x <= 122; x++) advT12Put(x, 13, 47, 98, o); /* 轨道中线 */
-  for (let z = 48; z <= 50; z++) advT12Put(122, 13, z, 98, o); /* 一支岔向支架门 */
+  for (let x = 111; x <= 122; x++) advT12Put(x, 13, 47, 100, o); /* 轨道中线 */
+  for (let z = 48; z <= 50; z++) advT12Put(122, 13, z, 100, o); /* 一支岔向支架门 */
   if (advT12KitOk()) {
     /* 长边支架: 北缘 z44 三副(span2); 南缘 z50 一副(span3)——锚 x116 让位
        (113,15,51) 富脉煤的唯一暴露邻格 (113,15,50)(旧锚 113 梁 y15 压此格,
@@ -726,8 +728,8 @@ function advT12ToolRoom(o) {
 function advT12MineIron(o) {
   if (!advU10Gate(ADV_T12_FP.carTN_I, o)) return;
   for (let x = 6; x <= 16; x++) {
-    advT12Put(x, 11, 43, 98, o);
-    advT12Put(x, 11, 44, 98, o);
+    advT12Put(x, 11, 43, 100, o);
+    advT12Put(x, 11, 44, 100, o);
   }
   if (advT12KitOk()) {
     advT12Support(9, 11, 42, o, {face: 'south'});
@@ -782,14 +784,17 @@ function advT12AditProps(kind, o) {
   const slope = coal ? T12_SLOPE.coal : T12_SLOPE.iron; /* 下坡段 x 域(敞槽不设) */
   /* 硐道轨道: 地面中线每格一块, 从第 4 格起铺到灯房门口(B.1 平硐件 4) */
   for (let x = slope[0]; x <= slope[1]; x++) {
-    advT12Put(x, standY(x), z1, 98, o);
-    advT12Put(x, standY(x), z1 + 1, 98, o);
+    advT12Put(x, standY(x), z1, 100, o);
+    advT12Put(x, standY(x), z1 + 1, 100, o);
   }
   /* 硐道支架: 每 4 格一副 span3 face west(两柱各嵌一壁, 巷道净空不占),
      站位选在保底矿眼与候选位之外的净壁段, 且与门框柱/车场南缘木柱全距
-     ≥3(站距判据): 煤 x108/x117 · 铁 x17/x20/x23 */
+      3(站距判据): 煤 x108/x117 · 铁 x17/x20(沿革: 一轮铁站 x17/x20/x23,
+      二轮合并让位删 x23——该站 span3 梁 dy2 压 14 铁坑组硐口木框区
+      x[21,28] z[47,48] 禁建矩形与西柱让位掏面格 (23,22..24,49)(14 红方
+      裁决表注记在案), 集成已并票现态优先; 余两站间距 3 保站距判据) */
   if (advT12KitOk()) {
-    const stations = coal ? [108, 117] : [17, 20, 23];
+    const stations = coal ? [108, 117] : [17, 20];
     const az = coal ? 53 : 50;
     for (const sx of stations) {
       advT12Support(sx, standY(sx), az, o, {face: 'west', span: 3});

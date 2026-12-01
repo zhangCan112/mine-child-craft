@@ -60,7 +60,7 @@ const T12_ID = {
   FURNACE: 47, TORCH: 48, DOOR: 64, DOOR_TOP: 65, SPAWNER: 70,
   CHEST_SMALL: 72, CAMPFIRE_OUT: 82, SLAB_COBBLE: 86, SLAB_COBBLE_TOP: 87,
   SLAB_COBBLE_FULL: 88, STAIRS_COBBLE: [93, 94, 95, 96], FENCE: 97,
-  RAIL: 98, /* F.3: 号由工程在 98+ 顺延, 最大现网 id=97(B_FENCE_PLANKS) */
+  RAIL: 100, /* F.3: 一轮票面 98, 二轮合并与 T-16 白桦两件(98/99)撞号让位改 100; 非枚举注册不入 Object.keys, 号段红线界 99 不随转 */
 };
 
 /* ---------- 支架门 ×2(S-U16, U稿 B.1 标准平硐件 7 + B.1 :184/:198 +

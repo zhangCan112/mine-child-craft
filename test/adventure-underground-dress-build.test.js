@@ -45,12 +45,17 @@ const t15 = require('./helpers/t15-spec-tables.js'); /* T-FOR-15 路网面豁免
     旧世界其余文件含 paths-core 实体, 路网面入差分, fbadc47 同款单源) */
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(同上,
     旧世界其余文件含 k-core 家区件, fbadc47 单源) */
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分并集扩 T14 支 */
+
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
+    面支与远圈回撤豁免, 返工适配 2026-12-01) */
 const t12 = require('./helpers/t12-spec-tables.js'); /* T-FOR-12 道具段(乙类
-    适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表) */
+    适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表; 二轮合并支并支
+    纯加法, 14/16 支与 12 支各 y 门独立不混) */
 /* T12 道具 id 域(T-FOR-12 乙类适配): 差分判据「固体→空气/矿石」扩
    「→道具段合法落位」(域内 y[2,24]); 单源 = t12-spec-tables.js */
 const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
-  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98];
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
 function t12PropCell(x, y, z, id) {
   return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
 }
@@ -67,8 +72,14 @@ const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339';
    旧世界 = 2ba9b01 覆盖 core/underground-core × 工作树其余——11 面全在被覆盖
    两文件(不入旧世界), 15 路网与 13 家区在「其余文件」面(入旧世界)。沿革:
    2541aa0e = R3 单票基线态; a5cd29c6 = 15+13 并入混合态实跑(合并 commit 留证);
-   差异判据同步并 t15 路网面 + t13 家区包络支。 */
-const BASE_HASH_160 = 'a5cd29c6afbfec82b84eebd7d77196da53b451b656877e440dcccebc8af545b7';
+   de0c824e = 14 并入混合态实跑(修测批二 2026-12-01: 14 动 adventure-core
+   即移此混合态锁值, 同 15/13/11 先例; 差分本体不受影响——新旧世界共享
+   underground-core 面, T14 支已并差分判据); 16 并入二轮 merge 复核同值
+   (2026-12-01: far 槽仅 480 档武装、grove 面 480 专项, 16 零 160² 面故
+   旧世界 160² 混合态锁值不变, 实跑确认)。
+   差异判据同步并 t15 路网面 + t13 家区包络支 + t14 六矩形支 + t16 簇足迹
+   与远圈回撤支(480 段)。 */
+const BASE_HASH_160 = 'de0c824e98cf73d6c4f8f88ef880761c85ea1ae114e1f53c1678b59845828503';
 const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
 
 function oldSources() {
@@ -102,6 +113,41 @@ const STONE = 3;
 const ORE_IDS = [36, 37, 38, 39]; /* B_COAL/IRON/GOLD/DIAMOND_ORE(config.js :432) */
 const ORE_SET = [STONE].concat(ORE_IDS);
 const inOreDomain = (a, b) => ORE_SET.indexOf(a) >= 0 && ORE_SET.indexOf(b) >= 0;
+
+/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
+   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
+   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
+   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
+   合法效应; 柱列判据带缓存(每列一次 vm 往返) */
+function makeFarRetractJudge(oldWorld) {
+  const a = oldWorld.cells();
+  const W = oldWorld.W;
+  const D = oldWorld.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldWorld.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
+}
 
 /* 各档新旧世界记忆化(每档至多各建一次; node --test 同文件顺序执行) */
 const WORLD_CACHE = new Map();
@@ -195,14 +241,16 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
      (旧 core=2ba9b01 无 15/13 挂点, 挂点面整体入差分), fbadc47 同款单源豁免 */
   const rects15 = t15.footprintRects({x: 0, z: 0});
   const rects13 = t13.footprintRects(nw.run('ADV_O'));
+  const rects14 = t14.footprintRects({x: 0, z: 0}); /* 〔T-FOR-14 修测批二〕T14 支 */
   const outside = [];
   const offDomain = [];
   for (const [x, y, z, va, vb] of diff) {
     /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域内道具落位
-       (160² 钉档 o=0, 世界=内容书写值) */
+       (160² 钉档 o=0, 世界=内容书写值; 二轮合并支并支: 14 支并加不混 12 支) */
     const inT12 = y >= 2 && y <= 24 && t12.inT12Fp(x, z) && t12PropId(vb);
     const inFp = inT11Fp(x, z) !== null || inT12;
-    const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z);
+    const inOther = t15.inRects(rects15, x, y, z) || t13.inRects(rects13, x, y, z) ||
+        t14.inRects(rects14, x, y, z);
     if (!inFp && !inOreDomain(va, vb) && !inOther) outside.push(x + ',' + y + ',' + z);
     /* 足迹内差异(掏段 stone→air 等)随票申报; 足迹外只许矿石域封闭转移(裁决修测 A:
        原收集漏足迹过滤, 掏段格必入榜与消息自相矛盾) */
@@ -211,7 +259,8 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
     }
   }
   assert.deepStrictEqual(outside, [],
-      '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T12 十二域道具落位): 足迹外=' +
+      outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.deepStrictEqual(offDomain, [],
       '足迹外差异全部矿石域封闭转移(挖方 0 不得出现在足迹外): ' +
@@ -243,17 +292,28 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
   const o = nw.run('ADV_O');
   const rects15 = t15.footprintRects(o);
   const rects13 = t13.footprintRects(o);
+  const rects14 = t14.footprintRects(o); /* 〔T-FOR-14 修测批二〕T14 支 */
+
+  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
+     (t16 单源, 世界坐标随 o 派生) ∪ 远圈密度回撤域(簇建场与 tree.far
+     0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
+  const rects16 = t16.footprintRects(o);
+  const isFarRetract16 = makeFarRetractJudge(ow);
   const outside = [];
   for (const [x, y, z, va, vb] of diff) {
-    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域世界像内道具落位 */
+    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域世界像内道具落位
+       (二轮合并支并支: 14 六矩形+16 簇足迹+远圈回撤与 12 支各 y 门独立不混) */
     const inT12 = y >= 2 && y <= 24 && t12.inT12Fp(x - o.x, z - o.z) && t12PropId(vb);
     if (!inT11Fp(x - o.x, z - o.z) && !inT12 && !inOreDomain(va, vb) &&
-        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z)) {
+        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z) &&
+        !t14.inRects(rects14, x, y, z) &&
+        !t16.inRects(rects16, x, y, z) && !isFarRetract16(x, y, z, va, vb)) {
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络): 足迹外=' + outside.slice(0, 8).join(' ') +
+      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T16 簇足迹 ∪ 远圈回撤域 ∪ T12 十二域道具落位): 足迹外=' +
+      outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   const ca = oreCounts(a);
   const cb = oreCounts(b);

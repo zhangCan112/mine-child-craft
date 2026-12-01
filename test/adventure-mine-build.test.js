@@ -68,6 +68,10 @@ const T12_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
 const CLOSURE_PRESENT = ['js/shape-core.js'];
 const CHANGED = ['js/adventure-underground-core.js', 'js/adventure-core.js',
   'js/config.js', 'js/texture-atlas.js', 'js/mesh-core.js'];
+/* 二轮合并(991167b)锚定口径(沿 dress-build BASE_HASH_160=de0c824e 先例):
+   旧世界=基线源码覆盖本票五件+其余 FILES 文件工作树现态(含 14/16 面)——
+   旧世界哈希随并前滚为合并态实跑值, 差分=本票 12 面净差。不扩 CHANGED:
+   14 的湖/地形面差是全域连续面, 足迹矩形豁免不可达, 锚前滚是唯一合法面。 */
 
 function oldSources() {
   const src = {};
@@ -126,15 +130,60 @@ function diffCells(w, a, b) {
   }
   return out;
 }
-/* 差异格足迹判据(y 窗 [2,24]: TN-V V 尖 y3 ~ 火把 y17 + 嵌梁包络) */
-function outsideFp(diff, o) {
+/* 差异格足迹判据。160²:T12 十二域单域(160² 无 16 簇、14 铁组带档门关,
+   差异=本票净差, 实证)。480²:支并支三支豁免(dress-build 480² 同构判据
+   实证绿): T14 面矩形+T16 簇矩形(单源各自申报表)+farRetract(16 远圈
+   回撤: 旧世界列带 log/叶 5/7 且 newlandBand='far' 的移树类, 判据照抄
+   dress-build 同款; 12 写入器全在 T12 域 y2..24, 三支只为让过集成面)。
+   沿革: 二轮合并 991167b(14 湖/山洞口地形面+16 八簇树冠面入 480² 差分)。 */
+const t14m = require('./helpers/t14-spec-tables.js');
+const t16m = require('./helpers/t16-spec-tables.js');
+function makeFarRetractJudge(oldWorld) {
+  const a = oldWorld.cells();
+  const W = oldWorld.W;
+  const D = oldWorld.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldWorld.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
+}
+function outsideFp(diff, o, oldWorld) {
+  const rects14 = t14m.footprintRects(o);
+  const rects16 = t16m.footprintRects(o);
+  const far = oldWorld ? makeFarRetractJudge(oldWorld) : null;
   const out = [];
-  for (const [x, y, z] of diff) {
-    if (y < 2 || y > 24) {
+  for (const [x, y, z, va, vb] of diff) {
+    if (y < 2 || y > 40) {
       out.push(x + ',' + y + ',' + z + ':y出窗');
       continue;
     }
-    if (!inT12Fp(x - o.x, z - o.z)) out.push(x + ',' + y + ',' + z);
+    if (inT12Fp(x - o.x, z - o.z)) continue;
+    if (oldWorld &&
+        (t14m.inRects(rects14, x, y, z) || t16m.inRects(rects16, x, y, z) ||
+         far(x, y, z, va, vb))) {
+      continue;
+    }
+    out.push(x + ',' + y + ',' + z);
   }
   return out;
 }
@@ -150,11 +199,13 @@ test('建场① 差分 160²: 基线 vs 本票, 差异非空且 ⊆ 申报足迹
   const diff = diffCells(nw, a, b);
   assert.ok(diff.length > 0, '矿场道具段必须改 160² 世界(U-01 侧 E-8 放行)');
   assert.strictEqual(ow.hash(),
-      '562e5b703b7ac70e0e1e889a8bdb709d44b32cd1c53e39c1de9eb3e61e947ea8',
-      '旧世界哈希=SNAP_160.home 六票合并态实跑值(ae02bef 覆盖本票五件=基线态)');
+      'fc5143f3891c150b82f897c1a989b7e76556196bf7472c6a4cee3df1a3812a19',
+      '旧世界哈希=二轮合并态实跑值(五件覆盖+其余 FILES 现态含 14/16 面; ' +
+      '沿革 562e5b70=ae02bef 六票态, 991167b 随并前滚, dress-build ' +
+      'BASE_HASH_160=de0c824e 同款口径)');
   const o = nw.run('ADV_O');
   assert.deepStrictEqual(o, {x: 0, z: 0}, '160² 钉档 o=0');
-  const outside = outsideFp(diff, o);
+  const outside = outsideFp(diff, o, ow);
   assert.deepStrictEqual(outside, [],
       '差异格 ⊆ T12_FP 十二域: 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
@@ -166,7 +217,7 @@ test('建场① 差分 480²: 差异 ⊆ 足迹世界像(全域生成)', () => {
   const diff = diffCells(nw, ow.cells(), nw.cells());
   assert.ok(diff.length > 0, '480² 道具段必须生效(铁侧/工具房全量)');
   const o = nw.run('ADV_O');
-  const outside = outsideFp(diff, o);
+  const outside = outsideFp(diff, o, ow);
   assert.deepStrictEqual(outside, [],
       '480² 差异格 ⊆ 足迹世界像: 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
@@ -220,9 +271,9 @@ test('建场④ 清扫器: 160²/240² 本票世界过真 CascadeCore.cascadeSwe
 
 /* ============ R-11 配置行 + 图集接线(本票不再动 count) ============ */
 
-test('R-11 B_RAIL_OLD=98: 贴地薄块字段(F.3)+tiles 接线 T-U01=80, count 81 保持', () => {
+test('R-11 B_RAIL_OLD=100(二轮合并撞号让位, 原 98): 贴地薄块字段(F.3)+tiles 接线 T-U01=80, count 81 保持', () => {
   const w = newW(160);
-  const blk = w.run('BLOCKS[98]') || {};
+  const blk = w.run('BLOCKS[100]') || {};
   assert.strictEqual(blk.thin, 0.08, 'F.3 thin 贴地薄块 0.08');
   assert.strictEqual(blk.solid, false, 'F.3 solid:false 无碰撞');
   assert.strictEqual(blk.hard, 0.6, 'F.3 hard 0.6(任意工具同速)');
@@ -242,7 +293,7 @@ test('R-11 B_RAIL_OLD=98: 贴地薄块字段(F.3)+tiles 接线 T-U01=80, count 8
     vmm.runInContext('globalThis.__atlas = TextureAtlas;', ctx);
     return ctx.__atlas;
   })();
-  assert.strictEqual(atlas.layout.tiles[98], 80, 'tiles 接线: B_RAIL_OLD 到 T-U01(80)');
+  assert.strictEqual(atlas.layout.tiles[100], 80, 'tiles 接线: B_RAIL_OLD 到 T-U01(80)');
   assert.strictEqual(atlas.count, 81, 'texture-atlas count 由 A1 一次改到 81, 本票不再动');
 });
 
@@ -464,7 +515,10 @@ test('B.1 平硐件 3/4: 硐道支架 cadence(敞槽不设)+硐道轨道(第 4 �
   for (const x of T12_ZONE.coal.open) {
     let openLogs = 0;
     for (let z = 51; z <= 54; z++) {
-      for (let y = 19; y <= 23; y++) {
+      /* y 窗 19..22(二轮合并支并支收窗 23 剪除: 14 望塔腿柱 (105,23..25,51/54)
+         集成态在册, k-core :418 写入与本票敞槽带 x105 相邻落格; 12 写入器
+         全在 y16 及以下, 收窗不减本票零写入语义) */
+      for (let y = 19; y <= 22; y++) {
         if (g(x + o.x, y, z + o.z) === T12_ID.LOG) openLogs++;
       }
     }

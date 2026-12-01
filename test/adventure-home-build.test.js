@@ -44,6 +44,10 @@ const vm = require('node:vm');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js');
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分足迹并集扩 T14 支 */
+
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
+   面支与远圈回撤豁免, 返工适配 2026-12-01) */
 const CascadeLib = require('../js/cascade-core.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -95,6 +99,41 @@ function diffCells(w, a, b) {
     }
   }
   return out;
+}
+
+/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
+   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
+   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
+   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
+   合法效应; 柱列判据带缓存(每列一次 vm 往返) */
+function makeFarRetractJudge(oldW) {
+  const a = oldW.cells();
+  const W = oldW.W;
+  const D = oldW.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldW.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
 }
 
 /* ============ 段 0 消费缝在册(T-FOR-15 实体件与蓝图行, 钉) ============ */
@@ -527,8 +566,11 @@ test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs �
      封闭转移即随票合法; 基线 515b3f6 不含 11 面) */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const rects = t13.footprintRects({x: 0, z: 0});
+  const t14o = {x: 0, z: 0};
   const outside = diff.filter(([x, y, z]) => {
     if (t13.inRects(rects, x, y, z)) return false;
+    /* 〔T-FOR-14 修测批二〕T14 支(t14 自带 y 门 [16,36]) */
+    if (t14.inRects(t14.footprintRects(t14o), x, y, z)) return false;
     const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :
         x >= 8 && x <= 25 && z >= 48 && z <= 51 ? true :
         x >= 59 && x <= 63 && z >= 33 && z <= 38 ? true :
@@ -551,13 +593,24 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
   const newW = worldFor(480, false);
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = t13.footprintRects(newW.run('ADV_O'));
+  const t14o = newW.run('ADV_O');
   /* T-FOR-11 面(160² 同判, 六域世界坐标 = 内容 + 160): 见 160² 测内注 */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
+  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
+     (t16 单源, 世界坐标随 o 派生) ∪ 远圈密度回撤域(簇建场与 tree.far
+     0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
+  const o16 = newW.run('ADV_O');
+  const rects16 = t16.footprintRects(o16);
+  const isFarRetract = makeFarRetractJudge(oldW);
   const bufO = oldW.cells();
   const bufN = newW.cells();
   const diff = diffCells(newW, bufO, bufN);
   const outside = diff.filter(([x, y, z]) => {
     if (t13.inRects(rects, x, y, z)) return false;
+    /* 〔T-FOR-14 修测批二〕T14 支(t14 自带 y 门 [16,36]) */
+    if (t14.inRects(t14.footprintRects(t14o), x, y, z)) return false;
+
+    if (t16.inRects(rects16, x, y, z)) return false;
     const in11 = x >= 265 && x <= 283 && z >= 211 && z <= 214 ? true :
         x >= 168 && x <= 185 && z >= 208 && z <= 211 ? true :
         x >= 219 && x <= 223 && z >= 193 && z <= 198 ? true :
@@ -566,10 +619,11 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
         x >= 160 && x <= 177 && z >= 200 && z <= 207;
     if (in11) return false;
     const i = (y * newW.D + z) * newW.W + x;
-    return ORE_DOMAIN_11.indexOf(bufO[i]) < 0 || ORE_DOMAIN_11.indexOf(bufN[i]) < 0;
+    if (ORE_DOMAIN_11.indexOf(bufO[i]) >= 0 && ORE_DOMAIN_11.indexOf(bufN[i]) >= 0) return false;
+    return !isFarRetract(x, y, z, bufO[i], bufN[i]);
   });
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T-FOR-11 批 B 六域(世界系) ∪ p 回填矿石域: 足迹外=' +
+      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T-FOR-11 批 B 六域(世界系) ∪ p 回填矿石域 ∪ T16 簇足迹 ∪ 远圈回撤域: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
   assert.ok(diff.length >= 1, '480² 差异非空(家区件全档生成)');

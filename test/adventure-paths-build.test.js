@@ -33,6 +33,8 @@ const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集与基线前滚, 红方修测批 2026-12-01) */
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
+   面支与远圈回撤豁免, 返工适配 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
 const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13
@@ -43,6 +45,7 @@ const ADV_GROUND = 24;
 
 /* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
 const {ROADS, FIRES, LAMPS, SIGNS, WAYS, LAND_STONES, YIELDS} = require('./helpers/t15-spec-tables.js');
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分足迹并集扩 T14 支 */
 
 /* G.2 不放件口径: I-4 冷篝火归 K-12(不另放), I-5 灭灯柱不设(广场内是已点
    灯柱 P1 (239,236) · P2 (251,236), T-FOR-13 在册, 本票不碰) */
@@ -93,6 +96,41 @@ function zoneAt(w, x, z) {
   return w.run('typeof advLandingZoneAt === "function" ? !!advLandingZoneAt(' + x + ',' + z + ') : false');
 }
 
+/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
+   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
+   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
+   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
+   合法效应, 非地形/结构改动; 柱列判据带缓存(每列一次 vm 往返) */
+function makeFarRetractJudge(oldW) {
+  const a = oldW.cells();
+  const W = oldW.W;
+  const D = oldW.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldW.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
+}
+
 /* 件锚格集(G.2 节点件): runs/gaps 断言在件锚格让位——节点件与床起点/床行
    的重叠是稿面内在(I-2 火=W-环-7 起点、I-9 火=W-环-3 中行、I-1 火贴 W-环-6
    端), 件坐标权威(R-G11 沿线纪律由 Chebyshev 断言与通廊高度扫描承担;
@@ -104,7 +142,10 @@ function pieceAnchorSet(o) {
 
 /* 申报足迹矩形(世界坐标, 随档 o 派生; y 统一 [20,42]: 高度场 ±3 + 件高 + 让树冠)
    + 〔T-FOR-13 红方修测批 2026-12-01〕基线前滚后差异面 = 纯 T-FOR-13 家区面,
-   足迹并集并入 t13 家区包络(t13.footprintRects 单源; 建场票足迹并集惯例) */
+   足迹并集并入 t13 家区包络(t13.footprintRects 单源; 建场票足迹并集惯例)
+   〔T-FOR-14 修测批二 2026-12-01〕T14 支走 inT14Foot 单独过滤(t14 自带
+   y 门 [16,36] 与本地门 [20,42] 不同域, 不 concat 混门; 带档门语义反转后
+   旧世界组合态 T14 组零写, 差分面 = 正常 T14 支) */
 function footprintRects(w) {
   const o = w.run('ADV_O');
   const rects = [];
@@ -123,6 +164,11 @@ function inRects(rects, x, y, z) {
     if (x >= x1 && x <= x2 && z >= z1 && z <= z2) return true;
   }
   return false;
+}
+/* 〔T-FOR-14 修测批二〕T14 支过滤(t14 自带 y 门 [16,36]: 坑底篝火 y18 ~
+   望塔护沿 y35, 与 t15/t13 的 [20,42] 门不同域, 不混用全局门) */
+function inT14Foot(x, y, z, o) {
+  return t14.inRects(t14.footprintRects(o), x, y, z);
 }
 
 /* 落点安全区格集(paths-core 自派 advLandingZoneAt: 三门 9 圆+走廊矩形+南矩形;
@@ -173,6 +219,7 @@ test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到�
   const strideZ = newW.W;
   const strideY = newW.W * newW.D;
   let bad = 0; const sample = [];
+  const o = newW.run('ADV_O');
   for (const [x, z] of cols) {
     for (let y = 0; y < newW.H; y++) {
       const i = y * strideY + z * strideZ + x;
@@ -180,6 +227,10 @@ test('T-FOR-15 建场① E-1: 160² 四落点安全区逐列逐字节不变(到�
         /* 〔T-FOR-11 合并态豁免〕p 回填重排安全区内矿格(矿石域封闭转移),
            结构面(挖方/植被/水等)仍零容忍 */
         if (inOreDomain(a[i], b[i])) continue;
+        /* 〔T-FOR-14 修测批二〕望塔护沿列豁免(R-G12/#31 失足防护件, 塔体
+           垂直包络内非落区地面障碍; 塔体既有件本在安全区窗内, 护沿是其
+           塔顶延续): 足迹外零容忍语义不变, T14 申报足迹内且为规格件 */
+        if (inT14Foot(x, y, z, o)) continue;
         bad++;
         if (sample.length < 6) sample.push(x + ',' + y + ',' + z + ':' + a[i] + '->' + b[i]);
       }
@@ -199,12 +250,13 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
   const bufB = newW.cells();
   const diff = diffCells(newW, bufA, bufB);
   const out = diff.filter(([x, y, z]) => {
-    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o) || inT14Foot(x, y, z, o)) return false;
     const i = (y * newW.D + z) * newW.W + x;
     return !inOreDomain(bufA[i], bufB[i]);
   });
   assert.deepStrictEqual(out, [],
-      '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +
+      ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(diff.length > 50, '160² 快照确有移动(路床落 160 档 K 区, 差分有牙): ' + diff.length + ' 格');
 });
@@ -216,16 +268,28 @@ test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B �
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = footprintRects(newW);
   const o = newW.run('ADV_O');
+  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
+     (t16 单源 footprintRects, 世界坐标随 o 派生) ∪ 远圈密度回撤域(8 簇建场
+     与 tree.far 0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
+  const rects16 = t16.footprintRects(o);
+  const isFarRetract = makeFarRetractJudge(oldW);
   const bufA = oldW.cells();
   const bufB = newW.cells();
   const diff = diffCells(newW, bufA, bufB);
   const out = diff.filter(([x, y, z]) => {
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o) || inT14Foot(x, y, z, o)) return false;
+
     if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    if (t16.inRects(rects16, x, y, z)) return false;
     const i = (y * newW.D + z) * newW.W + x;
-    return !inOreDomain(bufA[i], bufB[i]);
+    if (inOreDomain(bufA[i], bufB[i])) return false;
+    return !isFarRetract(x, y, z, bufA[i], bufB[i]);
   });
   assert.deepStrictEqual(out, [],
-      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域内(实差 ' + diff.length + ' 格, 足迹外 ' +
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +
+      ' 格, 足迹外 ' +
+
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T16 簇足迹 ∪ 远圈回撤域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');
@@ -293,6 +357,17 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
           if (!gates(seg, x, z)) continue;
           if (pieceAnchors.has(x + ',' + z)) continue; /* 件锚格让位(见上注) */
           if (mixedCells.has(x + ',' + z)) continue; /* 异质共格让位(见上注) */
+          /* 〔T-FOR-14 修测批二〕B.8 东侧阶掏空格让位: 环8 断点链 (223,171)
+             (内容 (63,11)) 与 K 稿 B.8 东侧阶掏空格共格, advCavePostPaths 按
+             T13 advBuildHomeMill 共格后写先例重申 B.8 终态(掏空)——两规格
+             字面冲突, B.8 为 T-FOR-14 票面权威后写胜出, 路床该格断链归规格
+             订正收口批裁定 */
+          if (x === 223 && z === 171) continue;
+          /* 〔T-FOR-14 修测批二〕B.7 东柱基格让位: 铁坑支径 (186,209)
+             (内容 (26,49)) 与 K 稿 B.7 木框东柱 (186,22~24,209) 共格——柱
+             接地立在漏斗阶面(y22..24), dirt 床断言吃高度场面(挖方不反映)
+             旧值空气; B.7 为 T-FOR-14 票面权威, 床格断链归规格订正收口批 */
+          if (x === 186 && z === 209) continue;
           const top = s(x, z);
           checked++;
           if (seg.lang === 'cobble') {
@@ -487,6 +562,10 @@ test('T-FOR-15 480 落点: 家向石三件 + 垭口三床 + 安全区内高于�
   const strideZ = w.W;
   const strideY = w.W * w.D;
   const o = w.run('ADV_O');
+  /* T-FOR-16 返工适配(2026-12-01): 远圈密度回撤豁免——tree.far 0.0008→0.0004
+     撤掉的远圈散布树冠可溢进安全区列(实证 (36,235) 干柱 band=far, 冠叶
+     34,29,234 等 7>0), 回撤是减法不添障碍, 不算违例 */
+  const isFarRetract = makeFarRetractJudge(oldW);
   const stones = new Set(LAND_STONES.map(([x, z]) => (x + o.x) + ',' + (z + o.z)));
   const surf = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
   let violations = 0; const sample = [];
@@ -495,6 +574,7 @@ test('T-FOR-15 480 落点: 家向石三件 + 垭口三床 + 安全区内高于�
     for (let y = top + 2; y < top + 12 && y < w.H; y++) {
       const i = y * strideY + z * strideZ + x;
       if (a[i] !== b[i]) {
+        if (isFarRetract(x, y, z, a[i], b[i])) continue;
         violations++;
         if (sample.length < 6) sample.push(x + ',' + y + ',' + z + ':' + a[i] + '->' + b[i]);
       }
@@ -659,6 +739,10 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
               t13.footprintRects({x: 160, z: 160}), x, y, z);
           if (FURN13) continue; /* 〔T-FOR-13 红方裁决修测〕申报包络内格豁免: 已点
               灯柱火把/风车叶盘/门上叶等本票申报件(K 稿规格权威落位), 新增有主 */
+          /* 〔T-FOR-14 修测批二〕望塔护沿/起飞坪豁免(#31 R-G12 塔顶结构面:
+             塔体既有件本在东径 band1 窗内, 护沿/起飞坪是其塔顶延续, 非路径
+             家具; T14 申报足迹内规格件, 差分口径见建场① T14 支) */
+          if (t14.inRects(t14.footprintRects({x: 160, z: 160}), x, y, z)) continue;
           if (a[i] === b[i]) continue;
           if (band === 0) {
             if (!FURN.has(b[i]) && b[i] !== 0) {

@@ -568,7 +568,9 @@ function countId(id, pred) {
    铁 37 顶指向矿坑)是场景件非矿, 顶层块越深度带是设计——按石列豁免
    (160² 档带排除门拦下的列空转无害; 金/钻无主题顶不涉)。 */
 const SIGN_ORE_COLS = {};
-SIGN_ORE_COLS[api.B_COAL_ORE] = [[63, 15], [110, 77]];
+/* 〔T-FOR-14 修测批二 2026-12-01〕+1 列 (101,55): 煤坑底路标石顶=煤矿石
+   (K 稿 B.6, y23 越煤带是设计, 场景件非矿, G8 豁免惯例) */
+SIGN_ORE_COLS[api.B_COAL_ORE] = [[63, 15], [110, 77], [101, 55]];
 SIGN_ORE_COLS[api.B_IRON_ORE] = [[34, 46], [27, 66], [15, 48]];
 function bandOk(id, yLo, yHi) {
   const oM = globalThis.ADV_O || {x: 0, z: 0};

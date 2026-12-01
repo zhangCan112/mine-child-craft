@@ -731,18 +731,39 @@ for (const [k, v] of Object.entries({
   Object.defineProperty(BLOCKS, k, {value: v, enumerable: false});
 }
 
-/* ---------- 锈蚀轨道 (id 98, T-FOR-12 R-11, U 稿 F.3) ----------
+/* ---------- 白桦两件 (id 98~99, 世界森林重制 N-M03/F.2, T-FOR-16) ----------
+   成簇野林 G-N1 白桦林与巨桦专用(N 稿 F.2 B-N01/B-N02, 号段 97 后顺延)。
+   白桦木逐字段同木头 5 口径(hard 2.0/axe/tier 0/drop log, fell 身份随级联段
+   同批挂), 只差观感: top/bottom 浅黄白(桦木顶格内里 #E8DEBD), side 走贴图
+   底色锚定(皮底 #D9D5C9; 三位小数先例: 陶橙瓦 79/门额牌 80 两行)。
+   白桦叶逐字段对齐树叶 7(hard 0.2/shears/tier 0, drop/shearDrop 同表), 只差
+   观感(亮黄绿): all 锚定桦叶格底色 #6AA33A(贴图底色锚定 faceColor, 树叶 7
+   同款); need {id: B_BIRCH_LOG, dist: 4} 是本票核心字段——树倒随冠消散
+   (级联规则③读它), 与覆雪树叶 74 同款核区建场件专用 need 行。
+   贴图三格(T-N01~T-N03)已随 T-FOR-A1 入集(texture-atlas 格 77~79), 本票
+   layout 接线; 号段红线(blocks-fields ≤97)按 config 注释「号段测试同批转」
+   协议随本批转 99。 */
+const B_BIRCH_LOG=98; const B_BIRCH_LEAVES=99;
+BLOCKS[B_BIRCH_LOG] = {name: '白桦木', top: [0.91, 0.87, 0.74], side: [0.851, 0.835, 0.788], bottom: [0.91, 0.87, 0.74],
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['log', 1, 0]]};
+BLOCKS[B_BIRCH_LEAVES] = {name: '白桦叶', all: [0.416, 0.639, 0.227],
+  hard: 0.2, tool: 'shears', tier: 0,
+  drop: [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]],
+  shearDrop: [['leaves', 1, 0]], need: {id: B_BIRCH_LOG, dist: 4}};
+
+/* ---------- 锈蚀轨道 (id 100, T-FOR-12 R-11, U 稿 F.3; 二轮合并改号) ----------
    矿场道具段贴地轨道件: thin 0.08 贴地薄块 + solid:false 不挡人不挡光
    (B_FUSE 同款薄块纪律) + rail:true 旗标 = 平躺面片渲染身份(网格化走
    mesh-core rail 专属平铺路径 R-U12, 不入图集薄块的十字面片通道)。
    取向不存档: 沿 x / 沿 z 由网格化时从前后邻轨现况派生(火把 wall 旗标
    「取向从邻块派生」同款口径, 确定性重放红线), 故行上无 facing 字段。
    hard 0.6 = 任意工具同速快拆(F.3), tool null / tier 0 / 无 drop(结构件
-   非采集物, 挖掉即消失不掉道具)。号段 98 = 现网最大 id 97 顺延首位
-   (F.3「号由工程在 98+ 顺延」), 行与常量都走 enumerable:false 注册
-   (细件段挂表同款)——blocks-fields 号段红线测试按 Object.keys 全表
-   扫描断言 ≤97, 非枚举键不进遍历, 直接下标访问照常可用。 */
-const B_RAIL_OLD = 98;
+   非采集物, 挖掉即消失不掉道具)。号段沿革: 一轮票面顺延 98, 二轮合并与
+   T-FOR-16 白桦两件(98/99)撞号, 已并集成票优先, 本件按 F.3「98+ 顺延」
+   让位改 100(现网最大 id 99 之后); 行与常量都走 enumerable:false 注册
+   ——blocks-fields 号段红线按 Object.keys 全表扫描, 非枚举键不进遍历,
+   红线界(16 已转 99)不必随本件再转, 直接下标访问照常可用。 */
+const B_RAIL_OLD = 100;
 Object.defineProperty(BLOCKS, B_RAIL_OLD, {enumerable: false, value: {
   name: '锈蚀轨道', all: [0.55, 0.34, 0.22], thin: 0.08, solid: false,
   rail: true, hard: 0.6, tool: null, tier: 0}});
@@ -782,6 +803,7 @@ Object.assign(BLOCKS[18], {hard: 0.3, tool: null, tier: 0, drop: [['glass', 1, 0
    thin  依附身份: 旗标既有(草丛/麦/火把/树苗), 破坏侧随底座脱落——复用不新增。 */
 Object.assign(BLOCKS[5], {fell: true}); // 原木: 结构成员(木板 6 不参与——原木房子承重墙不受牵连)
 Object.assign(BLOCKS[7], {need: {id: 5, dist: 4}}); // 树叶: 4 格内有原木才存活
+Object.assign(BLOCKS[B_BIRCH_LOG], {fell: true}); // 白桦木: 同木头 5 结构成员口径(N 稿 F.2 逐字段同口径, T-FOR-16)
 Object.assign(BLOCKS[8], {fall: true}); // 沙子: 重力方块(MC 口径, 二期 D7)
 
 function faceColor(id, dir) {
