@@ -731,6 +731,26 @@ for (const [k, v] of Object.entries({
   Object.defineProperty(BLOCKS, k, {value: v, enumerable: false});
 }
 
+/* ---------- 白桦两件 (id 98~99, 世界森林重制 N-M03/F.2, T-FOR-16) ----------
+   成簇野林 G-N1 白桦林与巨桦专用(N 稿 F.2 B-N01/B-N02, 号段 97 后顺延)。
+   白桦木逐字段同木头 5 口径(hard 2.0/axe/tier 0/drop log, fell 身份随级联段
+   同批挂), 只差观感: top/bottom 浅黄白(桦木顶格内里 #E8DEBD), side 走贴图
+   底色锚定(皮底 #D9D5C9; 三位小数先例: 陶橙瓦 79/门额牌 80 两行)。
+   白桦叶逐字段对齐树叶 7(hard 0.2/shears/tier 0, drop/shearDrop 同表), 只差
+   观感(亮黄绿): all 锚定桦叶格底色 #6AA33A(贴图底色锚定 faceColor, 树叶 7
+   同款); need {id: B_BIRCH_LOG, dist: 4} 是本票核心字段——树倒随冠消散
+   (级联规则③读它), 与覆雪树叶 74 同款核区建场件专用 need 行。
+   贴图三格(T-N01~T-N03)已随 T-FOR-A1 入集(texture-atlas 格 77~79), 本票
+   layout 接线; 号段红线(blocks-fields ≤97)按 config 注释「号段测试同批转」
+   协议随本批转 99。 */
+const B_BIRCH_LOG=98; const B_BIRCH_LEAVES=99;
+BLOCKS[B_BIRCH_LOG] = {name: '白桦木', top: [0.91, 0.87, 0.74], side: [0.851, 0.835, 0.788], bottom: [0.91, 0.87, 0.74],
+  hard: 2.0, tool: 'axe', tier: 0, drop: [['log', 1, 0]]};
+BLOCKS[B_BIRCH_LEAVES] = {name: '白桦叶', all: [0.416, 0.639, 0.227],
+  hard: 0.2, tool: 'shears', tier: 0,
+  drop: [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]],
+  shearDrop: [['leaves', 1, 0]], need: {id: B_BIRCH_LOG, dist: 4}};
+
 /* ---------- 存量方块采集字段 (物品与合成一期, 设计稿 §3.4/§3.5) ----------
    只增不改: 名字/颜色/既有旗标原样, 集中在此补 hard/tool/tier/drop 四字段
    (Object.assign 赋值式, 原 soft 旗标先例已随死旗标清偿删除)。hard = MC 硬度原值(徒手石头 7.5s 口径的来源) ·
@@ -765,6 +785,7 @@ Object.assign(BLOCKS[18], {hard: 0.3, tool: null, tier: 0, drop: [['glass', 1, 0
    thin  依附身份: 旗标既有(草丛/麦/火把/树苗), 破坏侧随底座脱落——复用不新增。 */
 Object.assign(BLOCKS[5], {fell: true}); // 原木: 结构成员(木板 6 不参与——原木房子承重墙不受牵连)
 Object.assign(BLOCKS[7], {need: {id: 5, dist: 4}}); // 树叶: 4 格内有原木才存活
+Object.assign(BLOCKS[B_BIRCH_LOG], {fell: true}); // 白桦木: 同木头 5 结构成员口径(N 稿 F.2 逐字段同口径, T-FOR-16)
 Object.assign(BLOCKS[8], {fall: true}); // 沙子: 重力方块(MC 口径, 二期 D7)
 
 function faceColor(id, dir) {

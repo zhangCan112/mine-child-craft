@@ -5,7 +5,8 @@
    一句话职责: 填充、树家族(树形几何单一权威)、确定性散布与高度场,
    藏住全部体素写读细节; 调用方只需给坐标与盐。
    interface: fill(长方体填充) · 树家族四成员——tree(圆冠, 可选盐,
-     缺省 hashRand 干高口径, 既有调用点零改动兼容) / pine(锥冠, 盐必传) /
+     缺省 hashRand 干高口径, 既有调用点零改动兼容; 第 6 参可选 ids={log,leaf}
+     干/叶 id 注入缺省 5/7 逐字节不变, E-14/N-M03 桦树消费) / pine(锥冠, 盐必传) /
      pineSnowy(覆雪锥冠, snowLeafId 由调用方注入) / scrub(矮丛, top=脚下
      表面格)——成员按形命名不按图命名, 可选尾参 org=散列原点(干高/缺角
      散列吃内容坐标, 不传零偏移逐字节旧值); 几何归此, 落位政策(立面包门禁/
@@ -64,11 +65,16 @@ const SceneKit = {
   /* 圆冠橡树: 干 4~5 高(缺省 hashRand 口径)+两层 rad2 圆冠(削角+让位
      树干)+顶层 rad1 小冠+顶帽; 冠叶只落空气格。第 4 参可选盐: 传盐干高
      换 SceneKit.rand 口径({4,5,6}), 冠形不变(东带贴边树消费)。第 5 参可选
-     org=散列原点: 干高吃内容坐标, 不传零偏移(几何与写坐标不动) */
-  tree(x, baseY, z, salt, org) {
+     org=散列原点: 干高吃内容坐标, 不传零偏移(几何与写坐标不动)。第 6 参
+     可选 ids={log,leaf}: 干/叶方块 id 注入(桦树消费, N稿 F.2/E-14)——
+     缺省 5/7 逐字节不变(pineSnowy snowLeafId 同款注入先例, 引擎只加几何
+     换皮不换形); 传 ids.log/ids.leaf 才生效, 传 undefined 与旧 5 参同像 */
+  tree(x, baseY, z, salt, org, ids) {
     if (!skInWorld(x, z)) return;
+    const logId = (ids && ids.log) || 5;
+    const leafId = (ids && ids.leaf) || 7;
     const th = skTrunkH(x, z, salt, org);
-    for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, 5);
+    for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, logId);
     const top = baseY+th;
     for (let dy=-1; dy<=1; dy++) {
       const rad = dy===1?1:2;
@@ -78,11 +84,11 @@ const SceneKit = {
           if (Math.abs(dx)===rad&&Math.abs(dz)===rad&&rad===2) continue;
           const lx=x+dx; const ly=top+dy-1; const lz=z+dz;
           if (!skInWorld(lx, lz)) continue;
-          if (getBlock(lx, ly, lz)===0) setBlockRaw(lx, ly, lz, 7);
+          if (getBlock(lx, ly, lz)===0) setBlockRaw(lx, ly, lz, leafId);
         }
       }
     }
-    setBlockRaw(x, top, z, 7);
+    setBlockRaw(x, top, z, leafId);
   },
   /* 锥冠松/杉(同形换盐, 不按图命名): 干 4~6 高+锥形叶冠(下宽上尖+
      顶帽), 冠叶只落空气格、叶贴干 ≤2 格; 盐必传(消费方恒传); 第 5 参

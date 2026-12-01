@@ -33,6 +33,8 @@ const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集与基线前滚, 红方修测批 2026-12-01) */
+const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
+   面支与远圈回撤豁免, 返工适配 2026-12-01) */
 
 const ROOT = path.join(__dirname, '..');
 const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13
@@ -92,6 +94,41 @@ function diffCells(w, a, b) {
 /* 落点安全区查询(装具域可能缺 advLandingZoneAt——红期退化 false, 不炸) */
 function zoneAt(w, x, z) {
   return w.run('typeof advLandingZoneAt === "function" ? !!advLandingZoneAt(' + x + ',' + z + ') : false');
+}
+
+/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
+   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
+   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
+   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
+   合法效应, 非地形/结构改动; 柱列判据带缓存(每列一次 vm 往返) */
+function makeFarRetractJudge(oldW) {
+  const a = oldW.cells();
+  const W = oldW.W;
+  const D = oldW.D;
+  const at = (x, y, z) => a[(y * D + z) * W + x];
+  const colCache = {};
+  return function isFarRetract(x, y, z, oc, nc) {
+    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = x + dx;
+        const cz = z + dz;
+        const key = cx + ',' + cz;
+        if (!(key in colCache)) {
+          let band = null;
+          for (let yy = 20; yy <= 45; yy++) {
+            if (at(cx, yy, cz) === 5) {
+              band = oldW.run('advNewlandBand(' + cx + ',' + cz + ')');
+              break;
+            }
+          }
+          colCache[key] = band;
+        }
+        if (colCache[key] === 'far') return true;
+      }
+    }
+    return false;
+  };
 }
 
 /* 件锚格集(G.2 节点件): runs/gaps 断言在件锚格让位——节点件与床起点/床行
@@ -231,17 +268,28 @@ test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B �
   assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
   const rects = footprintRects(newW);
   const o = newW.run('ADV_O');
+  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
+     (t16 单源 footprintRects, 世界坐标随 o 派生) ∪ 远圈密度回撤域(8 簇建场
+     与 tree.far 0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
+  const rects16 = t16.footprintRects(o);
+  const isFarRetract = makeFarRetractJudge(oldW);
   const bufA = oldW.cells();
   const bufB = newW.cells();
   const diff = diffCells(newW, bufA, bufB);
   const out = diff.filter(([x, y, z]) => {
     if (inRects(rects, x, y, z) || inT11Foot(x, z, o) || inT14Foot(x, y, z, o)) return false;
+
+    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
+    if (t16.inRects(rects16, x, y, z)) return false;
     const i = (y * newW.D + z) * newW.W + x;
-    return !inOreDomain(bufA[i], bufB[i]);
+    if (inOreDomain(bufA[i], bufB[i])) return false;
+    return !isFarRetract(x, y, z, bufA[i], bufB[i]);
   });
   assert.deepStrictEqual(out, [],
       '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +
       ' 格, 足迹外 ' +
+
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T16 簇足迹 ∪ 远圈回撤域内(实差 ' + diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');
@@ -514,6 +562,10 @@ test('T-FOR-15 480 落点: 家向石三件 + 垭口三床 + 安全区内高于�
   const strideZ = w.W;
   const strideY = w.W * w.D;
   const o = w.run('ADV_O');
+  /* T-FOR-16 返工适配(2026-12-01): 远圈密度回撤豁免——tree.far 0.0008→0.0004
+     撤掉的远圈散布树冠可溢进安全区列(实证 (36,235) 干柱 band=far, 冠叶
+     34,29,234 等 7>0), 回撤是减法不添障碍, 不算违例 */
+  const isFarRetract = makeFarRetractJudge(oldW);
   const stones = new Set(LAND_STONES.map(([x, z]) => (x + o.x) + ',' + (z + o.z)));
   const surf = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
   let violations = 0; const sample = [];
@@ -522,6 +574,7 @@ test('T-FOR-15 480 落点: 家向石三件 + 垭口三床 + 安全区内高于�
     for (let y = top + 2; y < top + 12 && y < w.H; y++) {
       const i = y * strideY + z * strideZ + x;
       if (a[i] !== b[i]) {
+        if (isFarRetract(x, y, z, a[i], b[i])) continue;
         violations++;
         if (sample.length < 6) sample.push(x + ',' + y + ',' + z + ':' + a[i] + '->' + b[i]);
       }

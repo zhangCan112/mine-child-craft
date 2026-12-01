@@ -40,6 +40,7 @@ const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t14 = require('./helpers/t14-spec-tables.js');
+const t16 = require('./helpers/t16-spec-tables.js'); /* 〔合并解 2026-12-01〕480² 差分并 T16 合并态支 */
 const CascadeLib = require('../js/cascade-core.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -526,14 +527,26 @@ test('T-FOR-14 建场① 红: 160² 差分 ⊆ 本票申报足迹(六矩形)且�
   assert.ok(diff.length >= 1, '差异非空(本票实体化落地, 重定基线有据, 快照锁有牙)');
 });
 
-test('T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪ T16 合并态面 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   const rects = t14.footprintRects(O480);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const outside = diff.filter(([x, y, z]) => !t14.inRects(rects, x, y, z));
+  const rects16 = t16.footprintRects(O480);
+  const bufO = oldW.cells();
+  const bufN = newW.cells();
+  const diff = diffCells(newW, bufO, bufN);
+  const outside = diff.filter(([x, y, z]) => {
+    if (t14.inRects(rects, x, y, z)) return false;
+    /* 〔合并解 2026-12-01〕T16 合并态面: 旧世界源码锚 ae02bef(本票 merge 的
+       集成侧父)无 advBuildGrove 挂点, 差分含 ce9c8c4 的簇足迹新增格; far
+       回撤格(t16 足迹外远圈散布树撤除 5/7/98→0, 只减不增)按值形态放行
+       (根干柱带归属判据单源在 grove-build makeRetractJudge, 此处等价形态) */
+    if (t16.inRects(rects16, x, y, z)) return false;
+    const i = (y * newW.D + z) * newW.W + x;
+    return !((bufO[i] === 5 || bufO[i] === 7 || bufO[i] === 98) && bufN[i] === 0);
+  });
   assert.deepStrictEqual(outside, [],
-      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生): 足迹外=' +
+      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T16 簇足迹 ∪ 远圈回撤形态: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
   assert.ok(diff.length >= 1, '480² 差异非空(全组含带档两组生成)');
