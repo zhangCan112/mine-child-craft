@@ -472,8 +472,12 @@ function advVein(candidates, id, quota, salt) {/* 富脉口(U稿 B.15 表 2): �
 }
 
 /* 富脉候选自造(U稿 B.15 表 2 落位域): 域内石头壁格 = 四水平邻至少一格被掏
-   出空气的石头格, y 收进矿带(煤 12~15 · 铁 9~13), 内容坐标表序 x→z→y 升序 */
-function advT11VeinCands(fp, yLo, yHi) {
+   出空气的石头格, y 收进矿带(煤 12~15 · 铁 9~13), 内容坐标表序 x→z→y 升序。
+   excl = 门框格排除表(内容坐标 [x,y,z] 列表): S-U16 门框优先于 B.13 矿批
+   ——门框柱/门楣格自候选域除名, 落位矿不被道具段门框直覆(拦截申报面;
+   建场① 差分锁钉死富脉落位=集成态逐格, 候选域扣减只此一处, 道具段
+   回填邻格的埋矿面归道具选址让位, 不动矿批) */
+function advT11VeinCands(fp, yLo, yHi, excl) {
   const o = advU10O();
   const out = [];
   for (let x = fp[0]; x <= fp[2]; x++) {
@@ -484,12 +488,21 @@ function advT11VeinCands(fp, yLo, yHi) {
         if (getBlock(wx, y, wz) !== 3) continue;
         if (getBlock(wx - 1, y, wz) !== 0 && getBlock(wx + 1, y, wz) !== 0 &&
             getBlock(wx, y, wz - 1) !== 0 && getBlock(wx, y, wz + 1) !== 0) continue;
+        if (excl && excl.some((c) => c[0] === x && c[1] === y && c[2] === z)) continue;
         out.push([x, y, z]);
       }
     }
   }
   return out;
 }
+
+/* 富脉门框格排除表(S-U16 × B.15 表 2, 内容坐标): 煤门 门框柱 (121,13..15,51)
+   +门楣 (122,15,51) ∈ veinU01; 铁门 门框柱 (8,12..14,48)+门楣 (9,14,48)
+   (铁侧四格在 veinU02 扫描带外一行, 照排以保两门同构, 声明性防御) */
+const T12_VEIN_DOOR_CELLS = {
+  coal: [[121, 13, 51], [121, 14, 51], [121, 15, 51], [122, 15, 51]],
+  iron: [[8, 12, 48], [8, 13, 48], [8, 14, 48], [9, 14, 48]],
+};
 
 /* 金腔-E 壁矿 6~10(U稿 B.4 :272/B.15 表 2): 金落腔壁环格(腔列四水平邻,
    眼高 = 腔空气带同层 FLOORS=[4,5,5,6]), 全经 advTryOre; 先盘点腔壁既有金
@@ -543,10 +556,12 @@ function advT11PlaceOres(o) {
     advGuaranteeOre(advT11IronOreCands(), 37, 8);
   }
   if (advU10Gate(ADV_T11_FP.veinU01, o)) {
-    advVein(advT11VeinCands(ADV_T11_FP.veinU01, 12, 15), 36, 40, 9401);
+    advVein(advT11VeinCands(ADV_T11_FP.veinU01, 12, 15, T12_VEIN_DOOR_CELLS.coal),
+        36, 40, 9401);
   }
   if (advU10Gate(ADV_T11_FP.veinU02, o)) {
-    advVein(advT11VeinCands(ADV_T11_FP.veinU02, 9, 13), 37, 30, 9401);
+    advVein(advT11VeinCands(ADV_T11_FP.veinU02, 9, 13, T12_VEIN_DOOR_CELLS.iron),
+        37, 30, 9401);
   }
   advT11GoldWallOre(o);
 }
@@ -658,13 +673,14 @@ function advT12MineCoal(o) {
   for (let x = 111; x <= 122; x++) advT12Put(x, 13, 47, 98, o); /* 轨道中线 */
   for (let z = 48; z <= 50; z++) advT12Put(122, 13, z, 98, o); /* 一支岔向支架门 */
   if (advT12KitOk()) {
-    /* 长边支架: 北缘 z44 三副(span2); 南缘 z50 一副(span3, 柱距 3=硐道
-       支架站距判据的净壁段让位——z50 行在 aditCoal 足迹包络内, 木柱计数
-       进站距集, 柱 x111/114 与硐道站 108/117 及门框柱 121 全距 ≥3) */
+    /* 长边支架: 北缘 z44 三副(span2); 南缘 z50 一副(span3)——锚 x116 让位
+       (113,15,51) 富脉煤的唯一暴露邻格 (113,15,50)(旧锚 113 梁 y15 压此格,
+       建场④ 埋矿实证): 柱 x114/117, 与硐道站 108/117 及门框柱 121 的 LOG
+       站距集 {108,114,117,121} 全距 ≥3(6/3/4) */
     for (const [sx, sz] of [[113, 44], [117, 44], [121, 44]]) {
       advT12Support(sx, 13, sz, o, {face: 'south'});
     }
-    advT12Support(113, 13, 50, o, {face: 'south', span: 3});
+    advT12Support(116, 13, 50, o, {face: 'south', span: 3});
   }
   for (const lx of [111, 115, 119]) advT12Put(lx, 13, 46, 97, o); /* 空灯柱×3(顶空) */
   advT12Put(114, 13, 49, 46, o); /* 矿工的工作台 */
@@ -672,8 +688,11 @@ function advT12MineCoal(o) {
   advT12Put(121, 13, 49, 82, o); /* 冷篝火(熄) 门内侧 */
   advT12Put(112, 13, 45, 86, o); /* 落石堆一: 圆石半砖×2 */
   advT12Put(113, 13, 45, 87, o);
-  advT12Put(110, 13, 48, 94, o); /* 落石堆二: 圆石楼梯×2 */
-  advT12Put(111, 13, 48, 95, o);
+  /* 落石堆二: 圆石楼梯×2——堆位施工自由度(B.2), 选址让位 (109,13,48)
+     富脉煤的唯一暴露邻格 (110,13,48)(旧址 110/111 填此格, 建场④ 埋矿实证),
+     移车场中部净格 z48(邻 z47 轨=贴地薄块不遮, 四邻全空气/轨面零矿) */
+  advT12Put(115, 13, 48, 94, o);
+  advT12Put(116, 13, 48, 95, o);
   advT12Put(122, 16, 50, 19, o); /* 门内侧顶灯(B.1 平硐件 7) */
   advT12Way(118, 13, 48, null, o); /* 车场家向石: 尖格+四臂(G.2 表 A「东南」
       在 V 四向词汇外, 臂落无冲突格: (116,46)/(120,46)/(117,49)/(119,49)) */
@@ -777,8 +796,10 @@ function advT12AditProps(kind, o) {
     }
   }
   /* 支架门(S-U16): 门洞 1×2 由 11 掏, 本段装门扇(64/65 关着)+门楣(木板)
-     +门框柱(原木)+对侧石壁保持+门内侧顶灯(B.1 平硐件 7, 车场一侧门楣
-     里侧; 煤 (282,16,210) / 铁 (169,14,206) 两门各自钉格) */
+     +门框柱(原木)+门内侧顶灯(B.1 平硐件 7, 车场一侧门楣里侧; 煤 (282,16,210)
+     / 铁 (169,14,206) 两门各自钉格)。对侧 (283,·,211)/(170,·,208) keepStone
+     = 保持不写(B.1 候选表第 7 眼语义: 该壁原样保持, 掏空/门框柱/灯具才禁
+     ——直写石头会把保底铁第 7 眼 (170,14,208) 埋进壁里, FR-IRON 可见掉 1) */
   const mx = coal ? 122 : 9;
   const mz = coal ? 51 : 48;
   const my = coal ? 13 : 12;
@@ -786,7 +807,6 @@ function advT12AditProps(kind, o) {
   advT12Put(mx, my + 1, mz, 65, o);
   advT12Put(mx, my + 2, mz, 6, o); /* 门楣 */
   for (let y = my; y <= my + 2; y++) advT12Put(mx - 1, y, mz, 5, o); /* 门框柱 */
-  for (let y = my; y <= my + 2; y++) advT12Put(mx + 1, y, mz, 3, o); /* 石壁保持 */
   advT12Put(mx, coal ? 16 : 14, coal ? 50 : 46, 19, o); /* 门内侧顶灯 */
   /* 场景火把(B.1 平硐件 5, 贴壁)+火把架柱(木板一根垫底——级联薄块支承
      判据认 topFlat 底座, 悬空火把会被建场④真清扫器摘除; 架柱立在硐道
@@ -794,16 +814,17 @@ function advT12AditProps(kind, o) {
   advT12Put(coal ? 116 : 17, 16, coal ? 52 : 49, 6, o);
   advT12Put(coal ? 116 : 17, 17, coal ? 52 : 49, 48, o);
   /* 灯房: 灯块+家向石+路标石垛(B.1 平硐件 2/6); 箱归 advT12LampChests
-     收尾(分段契约: 矿种写全部先于箱写); 灯房支架柱用木板(铁灯房整间落在
-     aditIron 足迹包络内, 原木柱会进硐道支架站距集与门框柱 x8 距 2 违 ≥3,
-     木板柱无此计数面——煤铁两灯房同材质对称) */
+     收尾(分段契约: 矿种写全部先于箱写); 灯房支架柱用圆石(F.5 post 词汇
+     原木/圆石内, 与 S-U16 原木门框柱观感区分; 铁灯房整间落在 aditIron
+     足迹包络内, 原木柱会进硐道支架站距原木计数集与门框柱 x8 距 2 违 ≥3
+     ——圆石非原木不入该集, 煤铁两灯房同材质对称) */
   if (advU10Gate(coal ? ADV_T12_FP.lampCoal : ADV_T12_FP.lampIron, o)) {
     if (advT12KitOk()) {
       /* 煤: span2 face south(柱 x122/124 梁 x122..124 @z55); 铁: span3 face
          west(柱 (9,·,50)/(9,·,53) 梁 z50..53)——各让位灯房家向石/箱/垛 */
       advT12Support(coal ? 123 : 9, coal ? 13 : 12, coal ? 55 : 52, o,
-          coal ? {face: 'south', ids: {post: 6, beam: 6, brace: 89}} :
-              {face: 'west', span: 3, ids: {post: 6, beam: 6, brace: 89}});
+          coal ? {face: 'south', ids: {post: 4, beam: 6, brace: 89}} :
+              {face: 'west', span: 3, ids: {post: 4, beam: 6, brace: 89}});
     }
     if (coal) {
       advT12Put(122, 16, 55, 19, o); /* 灯房顶灯块 (282,16,215) */
