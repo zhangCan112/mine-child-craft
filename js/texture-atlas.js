@@ -1528,11 +1528,16 @@ const TextureAtlas = (() => {
       [B_STAIRS_COBBLE_S]: T_COBBLE, [B_STAIRS_COBBLE_W]: T_COBBLE,
       [B_FENCE_PLANKS]: T_PLANKS,
       /* 白桦木/白桦叶 98/99(T-FOR-16 接线, N稿 F.2): 白桦木分面——top/bottom=
-         桦木顶格 78(T-N02)、side=桦木侧格 77(T-N01), 底面共享顶格是「面朝下
-         几乎不可见」既有省格口径; 白桦叶整格同图=格 79(T-N03)。锈蚀轨道 80
-         仍只供不接线(归 T-FOR-12); count 81 不动(A1 四格在册, 本票零新格) */
+          桦木顶格 78(T-N02)、side=桦木侧格 77(T-N01), 底面共享顶格是「面朝下
+          几乎不可见」既有省格口径; 白桦叶整格同图=格 79(T-N03)。
+          锈蚀轨道 100(T-FOR-12 T-U01 接线; 一轮票面 98, 二轮合并与白桦撞号
+          让位改 100): A1 已画的 80 号格(透明底+枕木+锈轨), 零新画师格
+          (count 81 不动, A1 四格在册)。消费面 = mesh-core rail 专属平铺路径
+          (R-U12): opts.atlas 注入后按 tiles[100] 取格算顶面 UV(取向从邻块
+          派生), 几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
       [B_BIRCH_LOG]: {top: T_BIRCH_TOP, side: T_BIRCH_SIDE, bottom: T_BIRCH_TOP},
       [B_BIRCH_LEAVES]: T_BIRCH_LEAF,
+      [B_RAIL_OLD]: T_RAIL_OLD,
     },
   };
 

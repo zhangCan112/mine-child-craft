@@ -813,7 +813,9 @@ function k09StandAt(bx, bz) {
 test('T-FOR-18 M1: ADV_NESTS[0] 行加 y/near/ring — y=19(巢心站位)/near=48(近场首刷)/ring 环带在册; 其余三行纯净(钉)', () => {
   freshW5();
   const rows = CoreW.ADV_NESTS;
-  assert.strictEqual(rows.length, 4, '四巢行数不变(T-FOR-18 只改行 0 字段)');
+  /* T-FOR-12 乙类适配(2026-12-01): 4→7(尾部追加三矿场守卫行), 行 0 与
+     其余三行钉不变; 尾三行字段由 test/adventure-mine-build.test.js D.3 钉 */
+  assert.strictEqual(rows.length, 7, '七巢行(T-FOR-12 尾部追加三矿场守卫行, 0..3 下标稳定)');
   const n0 = rows[0];
   assert.strictEqual(n0.x, 44, '巢 0 锚 x 不动(地表丘心, K 稿 C.3 行不动)');
   assert.strictEqual(n0.z, 60, '巢 0 锚 z 不动');

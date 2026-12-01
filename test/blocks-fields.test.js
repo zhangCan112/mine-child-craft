@@ -33,7 +33,7 @@ function loadCfg() {
     B_SPAWNER, B_LOOT_CHEST, B_LOOT_CHEST_SMALL, B_ANCIENT_DEBRIS, B_SNOWY_LEAVES,
     B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, B_PINK_WOOL,
     B_ROOF_TILE, B_GATE_SIGN, B_CAMPFIRE, B_CAMPFIRE_OUT,
-    B_BIRCH_LOG, B_BIRCH_LEAVES,
+    B_BIRCH_LOG, B_BIRCH_LEAVES, B_RAIL_OLD,
   };`, ctx);
   /* T-W6a 格内细件 15 常量(83~97): 红阶未注册——safe 取值(eval typeof 门),
      未声明名取 undefined, 不让本装载器 ReferenceError 炸掉全文件(conventions §7.4) */
@@ -128,6 +128,7 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   assert.strictEqual(c.B_SNOWY_LEAVES, 74, '覆雪树叶占 74(世界边界 T12 号段顺延)');
   assert.strictEqual(c.B_BIRCH_LOG, 98, '白桦木占 98(世界森林重制 T-FOR-16 号段顺延, N稿 F.2)');
   assert.strictEqual(c.B_BIRCH_LEAVES, 99, '白桦叶占 99(T-FOR-16 两件连号)');
+  assert.strictEqual(c.B_RAIL_OLD, 100, '锈蚀轨道占 100(T-FOR-12; 一轮票面 98, 二轮合并与白桦撞号让位改 100, 非枚举注册不入 Object.keys)');
   assert.strictEqual(c.B_IRON_BLOCK, 75, '铁块占 75(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_PUMPKIN, 76, '南瓜占 76(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_CARVED_PUMPKIN, 77, '雕刻南瓜占 77(mob-crafting T1 号段顺延)');

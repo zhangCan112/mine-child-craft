@@ -568,7 +568,9 @@ function countId(id, pred) {
    铁 37 顶指向矿坑)是场景件非矿, 顶层块越深度带是设计——按石列豁免
    (160² 档带排除门拦下的列空转无害; 金/钻无主题顶不涉)。 */
 const SIGN_ORE_COLS = {};
-SIGN_ORE_COLS[api.B_COAL_ORE] = [[63, 15], [110, 77]];
+/* 〔T-FOR-14 修测批二 2026-12-01〕+1 列 (101,55): 煤坑底路标石顶=煤矿石
+   (K 稿 B.6, y23 越煤带是设计, 场景件非矿, G8 豁免惯例) */
+SIGN_ORE_COLS[api.B_COAL_ORE] = [[63, 15], [110, 77], [101, 55]];
 SIGN_ORE_COLS[api.B_IRON_ORE] = [[34, 46], [27, 66], [15, 48]];
 function bandOk(id, yLo, yHi) {
   const oM = globalThis.ADV_O || {x: 0, z: 0};
@@ -811,8 +813,12 @@ test('探险模式: 4 个怪物巢穴 — 土丘洞穴地形就位 + init 每巢
   try {
     freshInit();
     const nests = A.ADV.nests;
-    assert.strictEqual(nests.length, 4, '四个巢穴位点(三普通巢 + 黑巢主巢, den-nest §2)');
+    /* T-FOR-12 乙类适配(2026-12-01): 4→7, 尾三行矿场守卫行(custom 自理腔体,
+       坐标按 480 书写, 小档 E-8 门自理; 无丘无地面洞口, 落位/卸载语义由
+       nest-core/mode 机制测承继) */
+    assert.strictEqual(nests.length, 7, '七巢行(前四行三普通巢+黑巢主巢+近巢地窖, 尾三行矿场守卫)');
     nests.forEach((n, i) => {
+      if (n.custom) return;
       assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢穴 ' + i + ' 在界内');
       assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢穴 ' + i + ' 常量表带刷怪种类池');
       if (n.den) return; /* 黑巢是石质巨丘+深洞道(黑曜石斑), 不是泥土土丘——专属断言在 adventure-den.test */

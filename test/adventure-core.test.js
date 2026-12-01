@@ -108,8 +108,11 @@ test('核心地形: advBuildWorld 全图确定性(两次生成逐字节一致) +
 });
 
 test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳与单测的共同权威)', () => {
-  assert.strictEqual(Core.ADV_NESTS.length, 4, '四巢穴(三普通巢 + 黑巢主巢, den-nest §2)');
+  /* T-FOR-12 乙类适配(2026-12-01): 4→7(尾部追加三矿场守卫行, 下标 0..3 稳定);
+     custom 行自理腔体(坐标按 480 书写, 小档 E-8 门自理, 无丘不占地面 margin) */
+  assert.strictEqual(Core.ADV_NESTS.length, 7, '七巢行(前四行三普通巢+黑巢主巢+近巢地窖字段, 尾三行矿场守卫)');
   Core.ADV_NESTS.forEach((n, i) => {
+    if (n.custom) return;
     assert.ok(n.x >= 2 && n.x < W - 2 && n.z >= 2 && n.z < D - 2, '巢 ' + i + ' 在界内');
     assert.ok(Array.isArray(n.kinds) && n.kinds.length >= 2, '巢 ' + i + ' 刷怪池');
   });
@@ -119,8 +122,11 @@ test('核心地形: 巢穴位点常量与矿带不越界(地图常量表是壳�
      顶层块 y~26 越煤深度带是设计, 全域煤带扫描按这两根石列豁免(160² 档
      I-3 被带排除门拦下不建, 列豁免空转无害)。 */
   const oAdv = globalThis.ADV_O; /* 装具把 paths 系装进 Node globalThis(非 eng vm), 宿主侧取 */
-  const signCols = new Set([[63, 15], [110, 77]].map(([cx, cz]) =>
+  const signCols = new Set([[63, 15], [110, 77], [101, 55]].map(([cx, cz]) =>
     (cx + oAdv.x) + ',' + (cz + oAdv.z)));
+  /* 〔T-FOR-14 修测批二 2026-12-01〕+1 列 (101,55): 煤坑底路标石顶=煤矿石
+     (K 稿 B.6「圆石·苔石·煤矿石」, y23 越煤带是设计), 场景件非矿,
+     G8 豁免惯例同款(160² 在场四档同建)。 */
   for (let y = 0; y < H && ok; y++) {
     for (let z = 0; z < D && ok; z++) {
       for (let x = 0; x < W && ok; x++) {
@@ -141,9 +147,11 @@ test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 
   assert.deepStrictEqual([Core.ADV_CAVE.x1, Core.ADV_CAVE.x2, Core.ADV_CAVE.zStart, Core.ADV_CAVE.zEnd],
       [61, 62, 10, 30], '山洞口北缘 (62,10), 隧道向南深潜到穴室 z30');
   assert.ok(Core.ADV_CAVE.zEnd > Core.ADV_CAVE.zStart, '方向反转: 原隧道向北(zStart72→zEnd52), 现向南');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
-      '四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
-  assert.deepStrictEqual(Core.ADV_NESTS.map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
+  /* T-FOR-12 乙类适配(2026-12-01): 前四行逐项钉死不变, 尾三行矿场守卫行
+     (锚/kinds/y/near/custom)由 test/adventure-mine-build.test.js D.3 段钉 */
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
+      '前四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
       '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
       '(cave_spider 降 x1 保留, den-nest D7 血统; 授权同步同 test/adventure-den.test.js)');
   assert.ok(Core.ADV_NESTS[3].den === true, '黑巢行带 den 旗标(建场分派 advBuildDenNest)');
@@ -228,7 +236,9 @@ test('T5 高度场: 既有结构压平区归 0 — 小屋/湖盆/两坑口/山�
   for (const p of Core.ADV_PITS) circ(p.cx, p.cz, p.r + 1); /* 两坑口漏斗 */
   const c = Core.ADV_CAVE;
   rect(c.x1 - 3, c.zStart - 6, c.x2 + 3, c.zStart + 4); /* 山洞口小丘+敞廊 */
-  for (const n of Core.ADV_NESTS) circ(n.x, n.z, 3); /* 三巢丘 */
+  /* T-FOR-12 乙类适配(2026-12-01): custom 行无丘(自理腔体在地下), 不进地表
+     压平圈采样; U-04 锚 (74,187) 在 160² 世界外, 高度场采样会越界 */
+  for (const n of Core.ADV_NESTS) if (!n.custom) circ(n.x, n.z, 3); /* 三巢丘 */
   for (const [x, z] of pts) {
     assert.strictEqual(Core.advHeightAt(x, z), 0, '结构足印回落 y24: (' + x + ',' + z + ')');
   }
@@ -3795,8 +3805,18 @@ const SNAP_160 = {
      注)。差分专题 = home-build + loot/paths 前滚面(home-build 建场①),
      其余六场景实跑复核逐字不变。
      本值 = 全量合并态实跑(15 路网+13 家区+11 批 B+集成三票共存), 合并
-     commit 留证。 */
-  home: '562e5b703b7ac70e0e1e889a8bdb709d44b32cd1c53e39c1de9eb3e61e947ea8',
+      commit 留证。
+      〔T-FOR-14 修测批二 2026-12-01〕沿革: 562e5b70(15+13+11 合并态) →
+      285a038e(本票两坑口/湖/望塔三组实体化, 实跑取值; 铁坑组/山洞口组
+      160² 带档门关零写, 480² 差分面归 home-build 建场①+paths/loot 前滚面)。
+      T-FOR-12 重登记(2026-12-01, 地下道具层矿场件): U-01 车场·东工具房与
+      U-02 车场·西掌子面道具段落矿后实体化(支架门×2/场景火把×2/灯房灯块
+      箱路标石家向石/TN-V 导视五件/轨道 100 敞槽, 二轮合并撞号让位 98→100)
+      +硐道支架与富脉让位(绿二轮 b9afada 终态选址)+ADV_NESTS 三守卫巢行,
+      差分专题=underground-dress-build 建场① 扩展与 mine-build 建场四件;
+      单票态 48c0994f(绿二轮 b9afada 实跑, 前值链见上)。
+      本值 = T-FOR-12 二轮合并态实跑(12 面+14 面叠加, merge commit 留证)。 */
+  home: '522b3e73d4be851a9be01331ab0c205dc4cce60d3569fdb4971465a2e1b1a1ad',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3810,7 +3830,8 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-15×13×11×10×18×17 六票合并重登记 2026-12-01, ' +
+        scene + ' 160² 建场快照漂移(T-FOR-15×13×11×10×18×17 六票合并重登记 2026-12-01 与 ' +
+        'T-FOR-12 矿场件随票重定同日, ' +
         'R3 金腔共面修+15 路网+13 家区+11 批 B 随并重定; 差分见 adventure-paths-build/' +
         'home-build/underground-dress-build/underground-build/forecourt-build/k-core/' +
         'loot-build 七专题; 红线: 默认尺寸逐值不变)');

@@ -60,10 +60,11 @@ const ENTRIES = [
   'advBuildShaft', /* 标准件: 3×3 中心柱螺旋井筒 */
   'advBuildSink', /* 标准件: 落水洞(干井口+水垫+浅阶) */
 ];
-/* 恒等面(T-FOR-11 后再收窄; carve/shaft 已实体化, Dress/Adit 随 T-FOR-11
-   实体化退役, 行为断言见本文件 T-FOR-11 段) */
+/* 恒等面(T-FOR-12 后再收窄; carve/shaft/Dress/Adit/Mine 已实体化,
+   advBuildMine 恒等断言随 T-FOR-12 道具段退役——行为断言见本文件
+   T-FOR-12 段与 test/adventure-mine-build.test.js 建场专题) */
 const ENTRIES_IDENTITY = [
-  'advBuildMine', 'advBuildCaveNet', 'advBuildSink',
+  'advBuildCaveNet', 'advBuildSink',
 ];
 
 test('模块在册: js/adventure-underground-core.js 可装载(T-FOR-09 红基线)', () => {
@@ -498,6 +499,16 @@ test('T-FOR-11 新接口在册: advGuaranteeOre/advVein 出口在册且是函数
       'advVein(candidates, id, quota, salt) 在册(富脉口, 唯一写方块口=advTryOre)');
 });
 
+/* T12 道具段桩世界合法写入判据(乙类适配 2026-12-01, 红方裁): T11 桩段
+   断言面原「只掏不加件」, 12 道具段实体化后桩世界合法新增 = T12_FP 十二域
+   内(y[2,24]) × 道具 id 域——判据单源 test/helpers/t12-spec-tables.js,
+   域外或 id 域外仍按 T11 原判执法 */
+const T12_PROP_IDS = [4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70, 72,
+  82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
+function t12PropCell(x, y, z, id) {
+  return y >= 2 && y <= 24 && t12.inT12Fp(x, z) && T12_PROP_IDS.indexOf(id) >= 0;
+}
+
 test('T-FOR-11 Dress 非恒等: 批 B 总装在桩世界记录成批掏+矿(恒等退役)', () => {
   const h = t11ResetWorld();
   U.advBuildUndergroundCarve(); /* 批 A 先行(真建场序) */
@@ -509,8 +520,8 @@ test('T-FOR-11 Dress 非恒等: 批 B 总装在桩世界记录成批掏+矿(恒�
   assert.ok(zeros > 0, '批 B 掏段生效(硐道口+接口厅): 掏 ' + zeros + ' 格');
   assert.ok(ores > 0, '批 B 落矿段生效(保底矿/富脉/金腔): 矿 ' + ores + ' 格');
   for (const r of h.records) {
-    if (r[3] !== 0 && (r[3] < 36 || r[3] > 39)) {
-      assert.fail('批 B 只写空气与四矿(道具段归 12): 写了 ' + r[3] + ' @ ' +
+    if (r[3] !== 0 && (r[3] < 36 || r[3] > 39) && !t12PropCell(r[0], r[1], r[2], r[3])) {
+      assert.fail('批 B 只写空气/四矿/T12 道具段合法域: 写了 ' + r[3] + ' @ ' +
           r[0] + ',' + r[1] + ',' + r[2]);
     }
   }
@@ -526,16 +537,21 @@ test('T-FOR-11 煤硐 cell-exact: 敞槽削平段+下坡段站位表+地板实�
     const yLo = x <= 107 ? 21 : s; /* 敞槽段空气 21~23; 下坡段空气 [站位, 站位+2] */
     for (let z = 52; z <= 53; z++) {
       for (let y = yLo; y <= yLo + 2; y++) {
-        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('缺掏@' + x + ',' + y + ',' + z);
+        const v = h.cells.get(x + ',' + y + ',' + z);
+        if (v !== 0 && !t12PropCell(x, y, z, v)) {
+          bad.push('缺掏@' + x + ',' + y + ',' + z + '(v=' + v + ')');
+        }
       }
       if (h.cells.get(x + ',' + (yLo - 1) + ',' + z) === 0) {
         bad.push('地板被掏穿@' + x + ',' + (yLo - 1) + ',' + z);
       }
     }
   }
-  /* 支架门洞 (282,13~14,211) 减 160 = (122,13..14,51): 1 宽×2 高 */
+  /* 支架门洞 (282,13~14,211) 减 160 = (122,13..14,51): 1 宽×2 高——12 起
+     洞内装门扇(B_DOOR 64/B_DOOR_TOP 65), 掏空或门扇均合规(乙类适配) */
   for (const y of [13, 14]) {
-    if (h.cells.get('122,' + y + ',51') !== 0) bad.push('门洞未掏@122,' + y + ',51');
+    const v = h.cells.get('122,' + y + ',51');
+    if (v !== 0 && v !== 64 && v !== 65) bad.push('门洞未掏/未装门@122,' + y + ',51(v=' + v + ')');
   }
   /* 门框柱位与门楣位保持石壁(加件归 12, 本票不掏不加): (281/283,·,211) 与门楣 y15 */
   for (const x of [121, 123]) {
@@ -557,16 +573,20 @@ test('T-FOR-11 铁硐 cell-exact: 敞槽段+下坡段(向西)+门洞+(170,·,208
     const yLo = x >= 24 ? 20 : s; /* 敞槽段空气 20~22; 下坡段空气 [站位, 站位+2] */
     for (let z = 49; z <= 50; z++) {
       for (let y = yLo; y <= yLo + 2; y++) {
-        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('缺掏@' + x + ',' + y + ',' + z);
+        const v = h.cells.get(x + ',' + y + ',' + z);
+        if (v !== 0 && !t12PropCell(x, y, z, v)) {
+          bad.push('缺掏@' + x + ',' + y + ',' + z + '(v=' + v + ')');
+        }
       }
       if (h.cells.get(x + ',' + (yLo - 1) + ',' + z) === 0) {
         bad.push('地板被掏穿@' + x + ',' + (yLo - 1) + ',' + z);
       }
     }
   }
-  /* 支架门洞 (169,12~13,208) 减 160 = (9,12..13,48) */
+  /* 支架门洞 (169,12~13,208) 减 160 = (9,12..13,48)——12 起装门扇(乙类适配) */
   for (const y of [12, 13]) {
-    if (h.cells.get('9,' + y + ',48') !== 0) bad.push('门洞未掏@9,' + y + ',48');
+    const v = h.cells.get('9,' + y + ',48');
+    if (v !== 0 && v !== 64 && v !== 65) bad.push('门洞未掏/未装门@9,' + y + ',48(v=' + v + ')');
   }
   /* (170,·,208) 保持石壁(U稿 :200 原文) + 门框柱位 (168,·,208) 不掏 */
   for (const x of [8, 10]) {
@@ -585,15 +605,18 @@ test('T-FOR-11 TN-V 接口厅 cell-exact: z33 行 y2..4 / z34..38 行 y3..5+地�
   U.advBuildUndergroundDress();
   const bad = [];
   for (let x = 59; x <= 63; x++) {
-    /* z=193(内容33) 一行: 地板 1 / 站位 2 / 空气 2~4 (= A-CAVE-END) */
+    /* z=193(内容33) 一行: 地板 1 / 站位 2 / 空气 2~4 (= A-CAVE-END)——12 起
+        导视件合法落位(家向石臂/路标石, 乙类适配) */
     for (let y = 2; y <= 4; y++) {
-      if (h.cells.get(x + ',' + y + ',33') !== 0) bad.push('厅行缺掏@' + x + ',' + y + ',33');
+      const v = h.cells.get(x + ',' + y + ',33');
+      if (v !== 0 && !t12PropCell(x, y, 33, v)) bad.push('厅行缺掏@' + x + ',' + y + ',33');
     }
     if (h.cells.get(x + ',1,33') === 0) bad.push('厅地板被掏穿@' + x + ',1,33');
-    /* z≥194(内容34..38): 地板 2 / 站位 3 / 空气 3~5 */
+    /* z≥194(内容34..38): 地板 2 / 站位 3 / 空气 3~5——同上导视合法落位 */
     for (let z = 34; z <= 38; z++) {
       for (let y = 3; y <= 5; y++) {
-        if (h.cells.get(x + ',' + y + ',' + z) !== 0) bad.push('厅缺掏@' + x + ',' + y + ',' + z);
+        const v = h.cells.get(x + ',' + y + ',' + z);
+        if (v !== 0 && !t12PropCell(x, y, z, v)) bad.push('厅缺掏@' + x + ',' + y + ',' + z);
       }
       if (h.cells.get(x + ',2,' + z) === 0) bad.push('厅地板被掏穿@' + x + ',2,' + z);
     }
@@ -638,7 +661,12 @@ test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北�
         id.indexOf('支架门') === 0 || id.indexOf('TN-V') === 0;
     if (!mine) continue;
     if (z <= 32) continue; /* 北口行的穴室侧半行归 advBuildCave(上一测已钉零写入) */
-    if (h.cells.get(x + ',' + y + ',' + z) !== 0) unflipped.push(id + '@' + x + ',' + y + ',' + z);
+    /* 12 道具段实体化: 门洞内门扇(64/65)与 TN-V 家向石尖格(圆石)合法落位,
+       「翻面」判据改为翻空气或道具段合法落位(乙类适配 2026-12-01) */
+    const v = h.cells.get(x + ',' + y + ',' + z);
+    if (v !== 0 && !t12PropCell(x, y, z, v)) {
+      unflipped.push(id + '@' + x + ',' + y + ',' + z + '(v=' + v + ')');
+    }
   }
   assert.deepStrictEqual(unflipped, [],
       '本票四枚 keep 探针须翻面(已掏钉): ' + unflipped.slice(0, 8).join(' '));
@@ -802,7 +830,9 @@ test('T-FOR-11 E-8 逐件门: 160² 门桩(西带裁铁硐与 U-02 富脉域)只
   const ironVein = h.spots.filter((s) =>
     s.id === 37 && P.advU10InFp(s.x, s.z, T11_FP.veinU02)).length;
   assert.strictEqual(ironVein, 0, 'U-02 富脉域同门不落(160²)');
-  assert.strictEqual(at(110, 19, 52), 0, '煤硐放行照掏: (110,19,52)');
+  const v110 = at(110, 19, 52);
+  assert.ok(v110 === 0 || t12PropCell(110, 19, 52, v110),
+      '煤硐放行照掏(12 起含道具段合法落位): (110,19,52)=' + v110);
   assert.strictEqual(at(61, 3, 36), 0, 'TN-V 放行照掏: (61,3,36)');
 });
 
@@ -814,4 +844,89 @@ test('T-FOR-11 分段契约: 头注写明 12 追加段与分段内序 + 全文�
   }
   assert.strictEqual(src.indexOf('Math.random'), -1,
       '建场零 Math.random(U稿 B.13 盐值节): 掷点只走 SceneKit.rand/advContentRand');
+});
+
+/* ============ T-FOR-12 段: 地下道具层(矿场件) ============
+   impl-plan §B.3 :279-282: advBuildMine 道具段(支架 P-U01 经 PrefabKit/
+   轨道 B_RAIL_OLD/灯/支架门/箱 advLootRegister/引导物)+硐道道具段
+   (11 契约移交: 门框柱门楣门扇+灯房三件套)+TN-V 导视(11 契约移交)。
+   建场四件与真实世界探针在 test/adventure-mine-build.test.js(建场专题),
+   本段=桩世界单元面(两面不重复, T-FOR-11 体例)。
+   装具: t11 桩世界(真 advTryOre/advContentRand 桩, SceneKit.rand 抛错=
+   零掷点执法)+真 PrefabKit 源码进全局(经典 script 无导出, new Function
+   封装取件, mine-support 蓝图几何单源不破; pfCell 上界读 WORLD_H, 桩
+   世界补全)。规格表单一权威 = test/helpers/t12-spec-tables.js。 */
+const t12 = require('./helpers/t12-spec-tables.js');
+
+function t12PrefabKitGlobal() {
+  if (globalThis.PrefabKit) return globalThis.PrefabKit;
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'prefab-kit.js'), 'utf8');
+  globalThis.PrefabKit = new Function(src + '\nreturn PrefabKit;')();
+  return globalThis.PrefabKit;
+}
+function t12ResetWorld() {
+  const h = t11ResetWorld();
+  globalThis.WORLD_H = 48; /* pfCell 上界(t10/t11 桩未设, 本票补全) */
+  t12PrefabKitGlobal();
+  return h;
+}
+/* T12_FP 嵌壁包络已含柱/臂自由度; y 窗 [2,24](TN-V V 尖 y3 ~ 火把 y17+梁) */
+function t12OutsideFp(records) {
+  const out = [];
+  for (const [x, y, z] of records) {
+    if (y < 2 || y > 24 || !t12.inT12Fp(x, z)) out.push(x + ',' + y + ',' + z);
+  }
+  return out;
+}
+
+test('T-FOR-12 advBuildMine 非恒等: 道具段成批写格, 全部 ⊆ T12_FP 且 id 在图例域, 双跑逐格相同', () => {
+  const h = t12ResetWorld();
+  U.advBuildMine();
+  assert.ok(h.records.length >= 60,
+      '道具段必须成批落位(恒等空壳返回即红): 实记 ' + h.records.length + ' 格');
+  const outside = t12OutsideFp(h.records);
+  assert.deepStrictEqual(outside, [],
+      '道具格 ⊆ T12_FP 十二域(y 窗 [2,24]): 足迹外=' + outside.slice(0, 8).join(' '));
+  const okIds = [0, 3, 4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70,
+    72, 82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
+  const bad = h.records.filter((r) => okIds.indexOf(r[3]) < 0);
+  assert.deepStrictEqual(bad, [],
+      '道具 id 全在图例域(雷区: 51 旧箱/71 双格不属本票面): ' +
+      bad.slice(0, 6).map((r) => r.join(',')).join(' '));
+  /* 确定性双跑: 全清重跑逐格相同(零掷点, 桩 rand 抛错即执法) */
+  const first = h.records.slice();
+  const h2 = t12ResetWorld();
+  U.advBuildMine();
+  assert.deepStrictEqual(h2.records, first, '两次道具段逐格相同(确定性红线)');
+});
+
+test('T-FOR-12 E-8 逐件门: 铁侧三件+工具房足迹被裁时零落位, 煤车场照落', () => {
+  const h = t12ResetWorld();
+  const cut = [t12.T12_FP.faceW, t12.T12_FP.carTN_I, t12.T12_FP.slopeW,
+    t12.T12_FP.toolRoom];
+  const hits = (x0, z0, x1, z1) => cut.some((f) =>
+    x0 <= f[2] && x1 >= f[0] && z0 <= f[3] && z1 >= f[1]);
+  h.setGate((x0, z0, x1, z1) => !hits(x0, z0, x1, z1));
+  U.advBuildMine();
+  const inCut = h.records.filter((r) =>
+    cut.some((f) => P.advU10InFp(r[0], r[2], f)));
+  assert.deepStrictEqual(inCut, [],
+      '被裁足迹零道具格(整件门): ' + inCut.slice(0, 6).map((r) => r.join(',')).join(' '));
+  const inCar = h.records.filter((r) => P.advU10InFp(r[0], r[2], t12.T12_FP.carTN_C));
+  assert.ok(inCar.length >= 12,
+      '煤车场 E-8 放行照落(160² 场景): ' + inCar.length);
+});
+
+test('T-FOR-12 分段契约: Dress 道具段在落矿段之后(记录序 矿种写 < 箱写), 灯房箱落位', () => {
+  const h = t12ResetWorld();
+  U.advBuildUndergroundDress();
+  const oreIdx = h.records.map((r, i) => [36, 37, 38].indexOf(r[3]) >= 0 ? i : -1)
+      .filter((i) => i >= 0);
+  const chestIdx = h.records.map((r, i) =>
+    (r[3] === 72 && r[0] === 124 && r[1] === 13 && r[2] === 56) ? i : -1)
+      .filter((i) => i >= 0);
+  assert.ok(chestIdx.length >= 1, '灯房箱 U-01-C1 (124,13,56)=72 落位(Dress 段内)');
+  assert.ok(oreIdx.length >= 1, '落矿段先走(B.13 批 B 内序)');
+  assert.ok(Math.max.apply(null, chestIdx) > Math.max.apply(null, oreIdx),
+      '道具段在落矿段之后(建场序: 保底矿富脉金腔 道具)');
 });

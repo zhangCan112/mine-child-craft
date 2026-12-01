@@ -23,6 +23,7 @@ const {mkSizedWorld, FILES} = require('./helpers/sized-world.js');
 const t15 = require('./helpers/t15-spec-tables.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集与基线前滚, 红方裁决 2026-12-01) */
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分足迹并集扩 T14 支 */
 
 const ROOT = path.join(__dirname, '..');
 const BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13 红方
@@ -180,10 +181,13 @@ test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 
      挖方(空气)/植被越上述足迹仍红 */
   const ORE_DOMAIN_11 = [3, 36, 37, 38, 39];
   const rects = t15.footprintRects({x: 0, z: 0}).concat(t13.footprintRects({x: 0, z: 0}));
+  const t14o = {x: 0, z: 0};
   const outside = diff.filter((c) => {
     if (c === CHEST_AT) return false;
     const [x, y, z] = c.split(',').map(Number);
     if (t15.inRects(rects, x, y, z)) return false;
+    /* 〔T-FOR-14 修测批二〕T14 支(t14 自带 y 门 [16,36]) */
+    if (t14.inRects(t14.footprintRects(t14o), x, y, z)) return false;
     /* T-FOR-11 批 B 六域(裁决修测 F 漏适配: 旧世界基线 core 尚无 carve/dress
        调用点, 差分含批 A+批 B 全量——与 dress-build T11_FP 同表语义) */
     const in11 = x >= 105 && x <= 123 && z >= 51 && z <= 54 ? true :

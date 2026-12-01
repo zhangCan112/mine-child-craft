@@ -68,6 +68,7 @@ const vm = require('node:vm');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t16 = require('./helpers/t16-spec-tables.js');
+const t14 = require('./helpers/t14-spec-tables.js'); /* 〔合并解 2026-12-01〕160/240/320/480 差分并票 T14 支 */
 
 const ROOT = path.join(__dirname, '..');
 /* 差分基线: 本票并入的集成态合并 tip(ae02bef, T-FOR-11 面在内; 本票
@@ -368,12 +369,18 @@ test('T-FOR-16 接簇 armed(门注记: 门 armed = 480 生产档): 簇内判据�
 });
 
 /* ============ 建场① 差分(160 零影响锁 + 240/320 回撤域 + 480 主差分) ============ */
-test('T-FOR-16 建场①〔锁〕: 160² 差分为空(簇只在 480 档, SNAP_160.home 零漂移)', () => {
+test('T-FOR-16 建场①〔锁〕: 160² 差分 ⊆ T-FOR-14 支(簇只在 480 档零漂移)', () => {
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.deepStrictEqual(diff, [],
-      '160² 建场逐字节不变(N 稿 J.1: 全部 N 件只在 480 档, 160 七场景快照零影响)');
+  /* 〔合并解 2026-12-01〕16 零 160² 面保持(锁语义不松): 并票 T14 的湖/煤/
+     望塔三组 160² 实体化格走 t14 足迹豁免(y 门 [16,36]); 簇面若在 160²
+     漏效应(带档门失效等)仍红, 锁有牙 */
+  const outside = diff.filter(([x, y, z]) =>
+    !t14.inRects(t14.footprintRects({x: 0, z: 0}), x, y, z));
+  assert.deepStrictEqual(outside, [],
+      '160² 差异格 ⊆ T14 六矩形(N 稿 J.1: 全部 N 件只在 480 档; T14 三组实体化为并票面): ' +
+      outside.slice(0, 8).map((c) => c.join(',')).join(' '));
 });
 
 test('T-FOR-16 建场①: 320² 差分 ⊆ 远圈密度回撤域(根干柱带归属判据; 门未武装面)', () => {
@@ -385,6 +392,8 @@ test('T-FOR-16 建场①: 320² 差分 ⊆ 远圈密度回撤域(根干柱带归
   assert.ok(diff.length > 20, '320² 差分有牙(密度槽减半必撤远圈散布树), 实 ' + diff.length + ' 格');
   const bad = [];
   for (const [x, y, z, oc, nc] of diff) {
+    /* 〔合并解 2026-12-01〕并票 T14 支: 铁坑/山洞口组 320² 带外照建 */
+    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
     if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
   }
   assert.deepStrictEqual(bad.slice(0, 8), [],
@@ -400,6 +409,8 @@ test('T-FOR-16 建场①: 240² 差分 ⊆ 远圈密度回撤域(非对齐偏移
   const diff = diffCells(newW, oldW.cells(), newW.cells());
   const bad = [];
   for (const [x, y, z, oc, nc] of diff) {
+    /* 〔合并解 2026-12-01〕并票 T14 支: 铁坑/山洞口组 240² 带外照建 */
+    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
     if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
   }
   assert.deepStrictEqual(bad.slice(0, 8), [],
@@ -422,6 +433,8 @@ test('T-FOR-16 建场①: 480² 差分 = 簇足迹新增(有牙) + 足迹外只�
   const bad = [];
   for (const [x, y, z, oc, nc] of diff) {
     if (t16.inRects(rects, x, y, z)) continue;
+    /* 〔合并解 2026-12-01〕并票 T14 支: 五组 480² 全档生成面 */
+    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
     if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
   }
   assert.deepStrictEqual(bad.slice(0, 8), [],
