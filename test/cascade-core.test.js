@@ -106,13 +106,16 @@ test('mkPolicy: 身份判定从 config 真件派生 — fell/need/thin/support �
   assert.strictEqual(p.needOf(99).id, 98, '白桦叶依赖白桦木(T-FOR-16, N稿 F.2 need 同口径进级联)');
   assert.strictEqual(p.needOf(99).dist, 4, '白桦叶 taxicab 4(树倒随冠消散)');
   assert.strictEqual(p.needOf(98), null, '白桦木无 need 规则(原木同款)');
+  assert.strictEqual(p.needOf(101).id, 5, '松叶依赖原木(D1-impl-2 勘误 ⑪: 松干是原木 5, need 同树叶口径进级联)');
+  assert.strictEqual(p.needOf(101).dist, 4, '松叶 taxicab 4(树倒随冠消散)');
+  assert.strictEqual(p.isSupport(101), true, '松叶实心可承重(树叶同款: 无 solid 旗标)');
   assert.strictEqual(p.isSupport(48), false, 'thin 族不承重');
   assert.strictEqual(p.isSupport(7), true, '树叶实心可承重(MC 口径)');
   assert.strictEqual(p.isSupport(74), true, '覆雪树叶实心可承重(树叶同款: 无 solid 旗标)');
   assert.strictEqual(p.isSupport(99), true, '白桦叶实心可承重(树叶同款: 无 solid 旗标)');
   assert.strictEqual(p.isSupport(24), false, '水面不承重');
   assert.strictEqual(p.isSupport(1), true, '草地承重');
-  assert.strictEqual(p.needRules.length, 3, 'need 规则表恰三条(树叶+覆雪树叶+白桦叶, T-FOR-16 同批转)');
+  assert.strictEqual(p.needRules.length, 4, 'need 规则表恰四条(树叶+覆雪树叶+白桦叶+松叶, D1-impl-2 同批转)');
 });
 
 /* ============ 设计稿速查表逐行 ============ */

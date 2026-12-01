@@ -1580,7 +1580,7 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
       if (sp === 'birch') {
         SceneKit.tree(x, top + 1, z, ADV_FOREST.salt.birch, ADV_O, {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
       } else if (sp === 'pine') {
-        SceneKit.pine(x, top + 1, z, ADV_FOREST.salt.pine, ADV_O);
+        SceneKit.pine(x, top + 1, z, ADV_FOREST.salt.pine, ADV_O, {log: 5, leaf: B_PINE_LEAVES}); /* 松叶皮(§6.1 #9) */
       } else {
         SceneKit.tree(x, top + 1, z, undefined, ADV_O);
       }
@@ -2081,7 +2081,9 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
   const placed = [];
   if (giant) {
     placed.push({x: giant.x, z: giant.z, kd: 'giant'});
-    const skin = g.quota.giantBirch ? [B_BIRCH_LOG, B_BIRCH_LEAVES] : [5, 7];
+    /* 巨松皮(§6.1 #9): 锥冠分支的 leafId 换松叶, 干仍原木 5 */
+    const skin = g.quota.giantBirch ? [B_BIRCH_LOG, B_BIRCH_LEAVES] :
+        (g.quota.giantPine ? [5, B_PINE_LEAVES] : [5, 7]);
     /* 冠顶护沿门(T-FOR-16-R1): 票面 6 棵可登巨树立护沿(巨桦/巨橡);
        G-S3 确定 R3 豁免(订正批登记落差 13 与摔伤 10)不立;
        G-N2 巨松无台阶不可步行登, pine 分支天然无护沿(票面外零护沿锁)。 */
@@ -2134,7 +2136,7 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
         SceneKit.tree(cd.x, y, cd.z, g.salt + 3, ADV_O,
             {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
       } else if (kind === 'pine') {
-        SceneKit.pine(cd.x, y, cd.z, g.salt + 5, ADV_O);
+        SceneKit.pine(cd.x, y, cd.z, g.salt + 5, ADV_O, {log: 5, leaf: B_PINE_LEAVES}); /* 松叶皮(§6.1 #9) */
       } else if (kind === 'oak') {
         SceneKit.tree(cd.x, y, cd.z, undefined, ADV_O);
       } else {/* 枯木: 原木柱 3~5 高无冠(S 稿 G.2, 不入再生白名单) */

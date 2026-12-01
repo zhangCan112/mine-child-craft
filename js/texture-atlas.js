@@ -29,7 +29,7 @@
     水面贴图候选三格 81~83(浅水·湖 W-A/深水·河 W-B/静水·暮 W-C, 世界森林重制
     A1 续——只供格不接线, B_WATER 的 config 行与 layout 归设计定稿 D2 消费票) +
     松叶 84(T_LEAVES 同构换色: 明度 −25%/色相 +12° 深绿, 世界森林重制 A3——C 类
-    规格勘误 ⑪; 只供格不接线, B_PINE_LEAVES 的 config 行与 layout 归工程票)。
+    规格勘误 ⑪; 已随 D1-impl-2 接线 B_PINE_LEAVES=101 整格 84)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -131,9 +131,9 @@ const TextureAtlas = (() => {
   const T_WATER_SHALLOW = 81; /* 浅水·湖 W-A: 清亮偏青蓝+细微波纹高光, alpha≈0.70(看得到沙底) */
   const T_WATER_DEEP = 82; /* 深水·河 W-B: 更饱和蓝+波纹更密, alpha≈0.85 */
   const T_WATER_STILL = 83; /* 静水·暮 W-C: 偏灰蓝+极淡纹理, alpha≈0.80(最接近现纯色, 保守款) */
-  /* ---------- 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪, 只供格不接线)----------
-     先例=水面候选 81~83: B_PINE_LEAVES 的 config 行与 layout 接线归工程票,
-     本格不入 layout、按 PAINTERS 下标直测; 像素规格=派令 A3(T_LEAVES 同构换色) */
+  /* ---------- 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪)----------
+     A3 只供格; D1-impl-2 接线(B_PINE_LEAVES=101 → 本格, layout 表末段); 像素仍可按
+     PAINTERS 下标直测; 像素规格=派令 A3(T_LEAVES 同构换色) */
   const T_PINE_LEAVES = 84; /* 松叶: 树叶同构强噪叶团+深斑+透明孔洞, 明度 −25%/色相 +12° 深绿(黑松锥冠专用皮) */
 
   /* ---------- 像素绘制工具(全在 16×16 RGBA 缓冲上, 无 2d 上下文) ---------- */
@@ -1647,6 +1647,8 @@ const TextureAtlas = (() => {
           派生), 几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
       [B_BIRCH_LOG]: {top: T_BIRCH_TOP, side: T_BIRCH_SIDE, bottom: T_BIRCH_TOP},
       [B_BIRCH_LEAVES]: T_BIRCH_LEAF,
+      /* 松叶 101(改造 D1 勘误 ⑪ / §6.1 #9 接线, D1-impl-2): A3 供格 84 整格同图(树叶 7 同款立方体通道) */
+      [B_PINE_LEAVES]: T_PINE_LEAVES,
       [B_RAIL_OLD]: T_RAIL_OLD,
     },
   };

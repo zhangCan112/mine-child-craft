@@ -6,7 +6,8 @@
    藏住全部体素写读细节; 调用方只需给坐标与盐。
    interface: fill(长方体填充) · 树家族四成员——tree(圆冠, 可选盐,
      缺省 hashRand 干高口径, 既有调用点零改动兼容; 第 6 参可选 ids={log,leaf}
-     干/叶 id 注入缺省 5/7 逐字节不变, E-14/N-M03 桦树消费) / pine(锥冠, 盐必传) /
+     干/叶 id 注入缺省 5/7 逐字节不变, E-14/N-M03 桦树消费) / pine(锥冠, 盐必传;
+     第 6 参可选 ids 同 tree, D1 勘误 ⑪ 松叶换皮消费) /
      pineSnowy(覆雪锥冠, snowLeafId 由调用方注入) / scrub(矮丛, top=脚下
      表面格)——成员按形命名不按图命名, 可选尾参 org=散列原点(干高/缺角
      散列吃内容坐标, 不传零偏移逐字节旧值); 几何归此, 落位政策(立面包门禁/
@@ -93,11 +94,15 @@ const SceneKit = {
   },
   /* 锥冠松/杉(同形换盐, 不按图命名): 干 4~6 高+锥形叶冠(下宽上尖+
      顶帽), 冠叶只落空气格、叶贴干 ≤2 格; 盐必传(消费方恒传); 第 5 参
-     可选 org=散列原点(同 tree 口径, 干高吃内容坐标) */
-  pine(x, baseY, z, salt, org) {
+     可选 org=散列原点(同 tree 口径, 干高吃内容坐标); 第 6 参可选 ids=
+     {log,leaf} 干/叶 id 注入(同 tree 先例, D1 勘误 ⑪ 松叶换皮消费)——
+     缺省 5/7 逐字节不变; pineSnowy 内部按 5 参调本成员不传 ids, 覆雪松零变化 */
+  pine(x, baseY, z, salt, org, ids) {
     if (!skInWorld(x, z)) return;
+    const logId = (ids && ids.log) || 5;
+    const leafId = (ids && ids.leaf) || 7;
     const th = skTrunkH(x, z, salt, org);
-    for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, 5);
+    for (let i=0; i<th; i++) setBlockRaw(x, baseY+i, z, logId);
     const top = baseY+th;
     for (let ly=baseY+2; ly<=top; ly++) {
       const rad = ly >= top-1 ? 1 : 2;
@@ -107,11 +112,11 @@ const SceneKit = {
           if (Math.abs(dx)===rad&&Math.abs(dz)===rad&&rad===2) continue; /* 削角 */
           const lx=x+dx; const lz=z+dz;
           if (!skInWorld(lx, lz)) continue;
-          if (getBlock(lx, ly, lz)===0) setBlockRaw(lx, ly, lz, 7);
+          if (getBlock(lx, ly, lz)===0) setBlockRaw(lx, ly, lz, leafId);
         }
       }
     }
-    setBlockRaw(x, top+1, z, 7); /* 顶帽 */
+    setBlockRaw(x, top+1, z, leafId); /* 顶帽 */
   },
   /* 覆雪锥冠: 先按 pine 落绿冠, 再两遍式置换——冠顶 crown 与冠肩
      crown-1 的正交四叶读到的 7 叶换 snowLeafId(邻位既有 7 也换, 单遍

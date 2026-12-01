@@ -23,7 +23,7 @@ function loadAtlas() {
       ' B_BED, B_BED_FOOT, B_ICE, B_SNOWY_GRASS, B_DEAD_BUSH, B_ORCHID,' +
       ' B_OBSIDIAN, B_GLOWSTONE, B_PORTAL, B_PORTAL_DIM, B_LOOT_CHEST, B_LOOT_CHEST_SMALL,' +
       ' B_ANCIENT_DEBRIS, B_SNOWY_LEAVES, B_ROOF_TILE, B_GATE_SIGN,' +
-       ' B_CAMPFIRE, B_CAMPFIRE_OUT };', ctx);
+       ' B_CAMPFIRE, B_CAMPFIRE_OUT, B_PINE_LEAVES };', ctx);
   return ctx.__t;
 }
 
@@ -2289,7 +2289,7 @@ test('水面候选三款可辨: W-A 最亮偏青(色相 ≤ 现纯色−15°) / 
       '体 alpha 序 W-A < W-C < W-B: ' + got.map((g) => g.r.bodyA));
 });
 
-/* ============ 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪, 只供格不接线) ============
+/* ============ 松叶(84, 世界森林重制 A3——C 类规格勘误 ⑪; D1-impl-2 接线 B_PINE_LEAVES=101) ============
    根因=design-lead 实拍 D1-R2-north-path: pine() 落通用树叶格 7 与橡树同皮, R2 混交林
    松橡一眼分不开; 本格给黑松锥冠一张皮(锥冠深绿, 与圆冠一眼分开)。
    像素规格=派令 A3: T_LEAVES 同构(强噪 0.14 叶团 + 10 粒深斑 + 9 粒透明孔洞, 孔洞数/噪幅/
@@ -2299,8 +2299,9 @@ test('水面候选三款可辨: W-A 最亮偏青(色相 ≤ 现纯色−15°) / 
      斑 HSL(125.8°, 47.7%, 25.5%) → (137.8°, 47.7%, 19.1%); 精确 25.5/72/39.3 → [26,72,39] #1A4827
      (斑 R 精确值 25.5 恰半: 四舍五入与 Uint8ClampedArray 对偶舍入均取 26; 备选 25=#194827)
    硬线: 零红(R ≤ 60 且 R < G) · 可辨性 vs 橡叶 9 / 桦叶 79 逐像素 RGB 曼哈顿距离均值 ≥30。
-   接线(B_PINE_LEAVES 的 config 行 + layout 映射 + pine() ids 注入)归工程票, 本格按 PAINTERS
-   下标直测(tilePixels)不经 layout。 */
+   接线已随 D1-impl-2 落地(规格 §6.1 #9: B_PINE_LEAVES=101 → layout 整格 84, pine() 第 6 参
+   ids 注入; scene-kit / blocks-fields / cascade-core 同批钉); 像素断言仍按 PAINTERS 下标
+   直测(tilePixels)。 */
 const PINE_BASE = hexRGB('#266036'); /* 派生底色 [38,96,54] */
 const PINE_SPOT = hexRGB('#1A4827'); /* 派生深斑 [26,72,39] */
 /* RGB → HSL(h∈[0,360)°, s/l∈[0,1]): 色板推导备核 */
@@ -2329,16 +2330,20 @@ function manhattanMean(pa, pb) {
   return {all: all / 256, co: n ? co / n : 0};
 }
 
-test('count 基线(A3): 84→85 — 松叶 84 号段顺延, 只供格不接线(B_PINE_LEAVES 不入 layout)', () => {
+test('count 基线(A3 → D1-impl-2 接线): 84→85 — 松叶 84 号段顺延; 接线恰一条 = B_PINE_LEAVES(101) 整格同图', () => {
   const t = loadAtlas();
   assert.strictEqual(t.TextureAtlas.count, 85, 'count=85(PAINTERS 0~84 连续; 84=A3 松叶)');
-  /* 不接线: layout 任何条目(number 简写 / 分面对象任一值)都不引用 84——
-      B_PINE_LEAVES 的 config 行与 layout 映射归工程票 */
-  for (const e of Object.values(t.TextureAtlas.layout.tiles)) {
+  /* 〔D1-impl-2 接线, 规格 §6.1 #9〕A3「不接线」钉同批转: 松叶格 84 由「全表零引用」转
+      「恰被 B_PINE_LEAVES 一条引用(整格同图, 树叶 7 同款立方体通道)」; 号段 101 */
+  assert.strictEqual(t.B_PINE_LEAVES, 101, 'config 松叶在册 = 101(≥101 下一空号; 100 为锈蚀轨道)');
+  assert.strictEqual(t.TextureAtlas.layout.tiles[t.B_PINE_LEAVES], 84, 'layout[101] 松叶整格同图 = 格 84');
+  const refs = [];
+  for (const [k, e] of Object.entries(t.TextureAtlas.layout.tiles)) {
     const vals = typeof e === 'number' ? [e] : Object.values(e);
-    assert.ok(!vals.includes(84), 'layout.tiles 条目 ' + JSON.stringify(e) + ' 不得引用松叶格 84(只供格不接线)');
+    if (vals.includes(84)) refs.push(k);
   }
-  assert.ok(!usedTiles(t).has(84), '全部被引用格号集合不含 84(只供格不接线)');
+  assert.deepStrictEqual(refs, ['101'], '松叶格 84 恰被 B_PINE_LEAVES(101) 一条引用');
+  assert.ok(usedTiles(t).has(84), '全部被引用格号集合含 84(已接线)');
 });
 
 test('像素 松叶(84, A3): 16×16 · T_LEAVES 同构强噪 0.14 叶团 底色 #266036(底噪均值 ±8) · ' +

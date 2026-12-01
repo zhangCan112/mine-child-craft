@@ -751,6 +751,22 @@ BLOCKS[B_BIRCH_LEAVES] = {name: '白桦叶', all: [0.416, 0.639, 0.227],
   drop: [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]],
   shearDrop: [['leaves', 1, 0]], need: {id: B_BIRCH_LOG, dist: 4}};
 
+/* ---------- 松叶 (id 101, 改造 D1 勘误 ⑪ / §6.1 #9, D1-impl-2) ----------
+    黑松锥冠专用皮: SceneKit.pine 缺省与橡同皮(干 5 / 叶 7), 实拍松橡一眼分不开
+    (D1 §4.1「黑松出现」指不出)——本件只换叶观感(深绿 T_PINE_LEAVES=84, A3
+    供格), 干仍是原木 5。逐字段对齐白桦叶 99(hard 0.2/shears/tier 0, drop/
+    shearDrop 同表); need {id: 5, dist: 4} = 叶族身份(级联 needRules / LOD 冠层
+    判定读它, 数据驱动不写死 id)——松干是原木 5, 故同树叶 7。id 101: 100 已被
+    锈蚀轨道(非枚举注册)占, 取 ≥101 下一空号; 号段红线(blocks-fields)按 config
+    注释「号段测试同批转」协议随本批转 101。消费: adventure-core 基质 / 簇 /
+    巨松三处 pine 调用注入; 覆雪松(pineSnowy → B_SNOWY_LEAVES)与核心区老松林
+    advBuildPineGrove 不动(规格 #9 未列)。 */
+const B_PINE_LEAVES=101;
+BLOCKS[B_PINE_LEAVES] = {name: '松叶', all: [0.149, 0.376, 0.212],
+  hard: 0.2, tool: 'shears', tier: 0,
+  drop: [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]],
+  shearDrop: [['leaves', 1, 0]], need: {id: 5, dist: 4}};
+
 /* ---------- 锈蚀轨道 (id 100, T-FOR-12 R-11, U 稿 F.3; 二轮合并改号) ----------
    矿场道具段贴地轨道件: thin 0.08 贴地薄块 + solid:false 不挡人不挡光
    (B_FUSE 同款薄块纪律) + rail:true 旗标 = 平躺面片渲染身份(网格化走

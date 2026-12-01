@@ -454,6 +454,9 @@ test('T-FOR-16 建场配额: 每簇 32 棵构成(N 桦/松/橡与 S 橡+枯木) 
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
   const BIRCH_LEAF = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  /* 〔D1-impl-2 松叶接线〕树叶口径 = 橡 7 / 桦 99 / 松 B_PINE_LEAVES(松顶帽不再是 7) */
+  const PINE_LEAF = w.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101');
+  const LEAF = new Set([7, BIRCH_LEAF, PINE_LEAF]);
   for (const g of t16.GROVES) {
     const anchors = trunkAnchors(w, g, o);
     const giants = anchors.filter((a) => a.h >= 10);
@@ -464,7 +467,7 @@ test('T-FOR-16 建场配额: 每簇 32 棵构成(N 桦/松/橡与 S 橡+枯木) 
        恰落在干顶上一格(SceneKit.tree 顶帽/pine 冠层), 枯木无冠即空 */
     const dead = oak.filter((a) => {
       const topY = a.y + a.h;
-      return a.h >= 3 && a.h <= 5 && w.cell(a.x, topY, a.z) !== 7;
+      return a.h >= 3 && a.h <= 5 && !LEAF.has(w.cell(a.x, topY, a.z));
     });
     const liveOak = oak.filter((a) => !dead.includes(a));
     assert.strictEqual(birch.length, (g.quota.birch || 0),
@@ -490,12 +493,12 @@ test('T-FOR-16 建场配额: 每簇 32 棵构成(N 桦/松/橡与 S 橡+枯木) 
           for (let y = ADV_GROUND + 4; y <= ADV_GROUND + 20; y++) {
             const b = w.cell(x, y, z);
             if (b === BIRCH_LEAF) hasBirchLeaf = true;
-            if (b === 7) hasOakLeaf = true;
+            if (b === 7 || b === PINE_LEAF) hasOakLeaf = true;
           }
         }
       }
       assert.ok(hasBirchLeaf, g.id + ' 混交簇桦叶在册(冠 id ' + BIRCH_LEAF + ')');
-      assert.ok(hasOakLeaf, g.id + ' 混交簇松/橡叶(7)在册');
+      assert.ok(hasOakLeaf, g.id + ' 混交簇松/橡叶(7 / 松叶 ' + PINE_LEAF + ')在册');
     }
   }
 });
@@ -514,10 +517,12 @@ function giantOf(w, g, o) {
   return null;
 }
 
-test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 巨橡 5/7; 台阶连冠顶平台', () => {
+test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 巨橡 5/7 巨松 5/松叶; 台阶连冠顶平台', () => {
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
   const BIRCH_LEAF = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const PINE_LEAF = w.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101'); /* 〔D1-impl-2〕 */
+  const LEAF = new Set([7, BIRCH_LEAF, PINE_LEAF]);
   const BIRCH_LOG = w.run('(typeof B_BIRCH_LOG === "number") ? B_BIRCH_LOG : 98');
   let giantRows = 0;
   for (const g of t16.GROVES) {
@@ -526,7 +531,7 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
     const gt = giantOf(w, g, o);
     assert.ok(gt, g.id + ' 巨树在册(2x2 干列高 >=10; 实体化缺席即红)');
     const wantSkin = g.quota.giantBirch ? [BIRCH_LOG, BIRCH_LEAF] :
-        (g.quota.giantPine ? [5, 7] : [5, 7]);
+        (g.quota.giantPine ? [5, PINE_LEAF] : [5, 7]); /* 巨松皮 = 原木 5 + 松叶(§6.1 #9) */
     assert.strictEqual(gt.id, wantSkin[0],
         g.id + ' 巨树干皮(巨桦=白桦木 ' + wantSkin[0] + '), 实 ' + gt.id);
     /* 冠顶高度门移至冠体段(maxLeafY <= 37, 站位 <=38 — 行为语义锚定) */
@@ -542,7 +547,7 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
     const az = gt.z;
     const leafAt = (x, y, z) => {
       const b = w.cell(x, y, z);
-      return b === 7 || b === BIRCH_LEAF;
+      return LEAF.has(b);
     };
     /* 全树最高叶层(冠顶层, 盘域内扫描) */
     let maxLeafY = 0;
@@ -574,12 +579,14 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
     assert.strictEqual(layers, 3,
         g.id + ' 巨树冠体三层连续(最高叶层起向下 3 层, 冠体贴平台), 实 ' + layers);
     for (const id of crownIds) {
-      assert.ok(id === 7 || id === BIRCH_LEAF,
-          g.id + ' 冠叶 id 合法(7 或 ' + BIRCH_LEAF + '), 实 ' + id);
+      assert.ok(LEAF.has(id),
+          g.id + ' 冠叶 id 合法(7 / ' + BIRCH_LEAF + ' / 松叶 ' + PINE_LEAF + '), 实 ' + id);
     }
     if (g.quota.giantPine) {
       /* 巨松锥冠收敛: 顶层 rad1(顶帽), 干 2x2, 无平台义务 */
       assert.ok(leafAt(ax, maxLeafY, az), g.id + ' 巨松顶层顶帽在册');
+      assert.ok(crownIds.has(PINE_LEAF),
+          g.id + ' 巨松冠叶 = 松叶皮 ' + PINE_LEAF + '(§6.1 #9 接线), 实 ' + [...crownIds].join('/'));
       continue;
     }
     /* 冠顶平台: 最高叶层干轴 2x2 全叶(实心可站, 站位 = maxLeafY+1) */

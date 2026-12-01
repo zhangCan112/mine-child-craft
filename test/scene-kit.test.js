@@ -425,6 +425,49 @@ test('树家族·锥冠 pine: 下宽上尖+顶帽 top+1+空气格才写; 终态=
   assert.strictEqual(h.cell(x + 1, baseY + 2, z), 3, '占位格保命(空气判据)');
 });
 
+test('树家族·锥冠 pine 第 6 参 ids(D1 勘误 ⑪ 松叶接线): 不传逐字节同旧 5/7; 传 {log, leaf} 只换皮形不变', () => {
+  /* 〔D1-impl-2〕照 tree() 第 6 参先例(E-14 / N-M03 桦树): 引擎只加换皮不换形——
+     六参 undefined / 空 ids 回落 5/7 与旧参逐字节同像; 传 ids 后每个原 5 格变 ids.log、
+     每个原 7 格变 ids.leaf, 其余格逐字节不动(位置集合相同 = 形不变)。id 任意注入
+     (引擎不知玩法 id, pineSnowy 钉 SNOW=63 同款); 覆雪松不透传 ids, 下枚钉锁零变化 */
+  const h = loadKitWorld();
+  const baseY = 24;
+  h.clear(); h.sk.pine(50, baseY, 60, 8122);
+  const base = h.snap();
+  for (const [px, pz, ps] of [[50, 60, 8122], [21, 33, 0], [130, 90, 77], [8, 140, 8134]]) {
+    h.clear(); h.sk.pine(px, baseY, pz, ps, undefined, undefined);
+    const a = h.snap();
+    h.clear(); oraclePine(h, px, baseY, pz, ps);
+    assert.ok(a.equals(h.snap()), 'pine 六参 undefined 逐字节同旧: (' + px + ',' + pz + ',' + ps + ')');
+  }
+  h.clear(); h.sk.pine(50, baseY, 60, 8122, undefined, {});
+  assert.ok(base.equals(h.snap()), 'ids 空对象回落 5/7 逐字节同旧');
+  const LOG = 61; const LEAF = 62; /* 任意注入 id */
+  h.clear(); h.sk.pine(50, baseY, 60, 8122, undefined, {log: LOG, leaf: LEAF});
+  const skinned = h.snap();
+  let logs = 0; let leafs = 0; const bad = [];
+  for (let i = 0; i < base.length; i++) {
+    const b = base[i];
+    if (b === 5) {
+      logs++;
+      if (skinned[i] !== LOG) bad.push('干 ' + i + ':' + skinned[i]);
+    } else if (b === 7) {
+      leafs++;
+      if (skinned[i] !== LEAF) bad.push('叶 ' + i + ':' + skinned[i]);
+    } else if (skinned[i] !== b) bad.push('其它 ' + i + ':' + b + '>' + skinned[i]);
+  }
+  assert.strictEqual(bad.length, 0, '换皮只动干/叶格(原 5→log, 原 7→leaf, 其余不动): ' + bad.slice(0, 6).join(' '));
+  assert.ok(logs >= 4 && leafs > 0, '干 ' + logs + ' / 叶 ' + leafs + ' 非空(有牙)');
+  /* 半注入: 只传 leaf, 干仍 5 */
+  h.clear(); h.sk.pine(50, baseY, 60, 8122, undefined, {leaf: LEAF});
+  const half = h.snap();
+  const bad2 = [];
+  for (let i = 0; i < base.length; i++) {
+    if (half[i] !== (base[i] === 7 ? LEAF : base[i])) bad2.push(i);
+  }
+  assert.strictEqual(bad2.length, 0, '只传 leaf: 叶换皮、干仍 5: ' + bad2.slice(0, 6).join(' '));
+});
+
 test('树家族·覆雪锥冠 pineSnowy: 两遍式置换(四叶×2+顶帽=雪叶恰 9 格, 余叶 7); 终态=旧 spruce 几何段', () => {
   const h = loadKitWorld();
   const SNOW = 63; /* 任意注入 id(引擎不知雪叶常量, 调用方注入缝) */

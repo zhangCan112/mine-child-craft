@@ -140,8 +140,9 @@ function giantOf(w, g, o) {
    safe = 安降格(冠顶 减 2 有叶踏面, 台阶衔接面); open = 台阶口
    (零漏格且至少一侧安降 — 唯一合法开口); inner = 内圈(零漏格
    零安降 — 冠顶平台芯)。 */
-function crownScan(w, gt, birchLeaf) {
-  const isLeaf = (b) => b === 7 || b === birchLeaf;
+function crownScan(w, gt, birchLeaf, pineLeaf) {
+  /* 〔D1-impl-2 松叶接线〕叶口径含松叶: 巨松 G-N2 冠顶靠它找到, 否则票外锁空转无牙 */
+  const isLeaf = (b) => b === 7 || b === birchLeaf || b === pineLeaf;
   let crownTop = 0;
   for (let dx = -6; dx <= 6; dx++) {
     for (let dz = -6; dz <= 6; dz++) {
@@ -181,12 +182,13 @@ test('T-FOR-16-R1 护沿布设: 6 棵可登巨树冠顶外沿致死漏格行逐�
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
   const birchLeaf = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const pineLeaf = w.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101'); /* 〔D1-impl-2〕 */
   assert.ok(birchLeaf === 99, 'B_BIRCH_LEAVES 探针在册(装具前置)');
   for (const id of RAIL_TREES) {
     const g = t16.GROVES.find((r) => r.id === id);
     const gt = giantOf(w, g, o);
     assert.ok(gt, id + ' 巨树在册(2x2 干列高 >=10; 缺席即红)');
-    const c = crownScan(w, gt, birchLeaf);
+    const c = crownScan(w, gt, birchLeaf, pineLeaf);
     assert.ok(c.crownTop >= gt.y + 3 && c.crownTop <= 37,
         id + ' 实测冠顶 y=' + c.crownTop + ' 在册且 <= 37(站位 <= 38)');
     assert.strictEqual(c.S.length, 8,
@@ -247,11 +249,12 @@ test('T-FOR-16-R1 坠落路径走查: 冠顶可站立格到外沿路径护沿连
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
   const birchLeaf = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const pineLeaf = w.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101'); /* 〔D1-impl-2〕 */
   for (const id of RAIL_TREES) {
     const g = t16.GROVES.find((r) => r.id === id);
     const gt = giantOf(w, g, o);
     assert.ok(gt, id + ' 巨树在册(缺席即红)');
-    const c = crownScan(w, gt, birchLeaf);
+    const c = crownScan(w, gt, birchLeaf, pineLeaf);
     /* 可站立格集合 = 冠顶格中上一层为空(未被栅栏占位)的格;
        走查 = 从每个可站立格出发, 4 邻出口只能是: 另一冠顶格 /
        栅栏占位格(挡人) / 安降格(冠顶减 2 有叶踏面, 2 格落差无伤)。
@@ -282,11 +285,12 @@ test('T-FOR-16-R1〔锁〕票外零护沿: G-N2 巨松与 G-S3 豁免簇冠顶�
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
   const birchLeaf = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const pineLeaf = w.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101'); /* 〔D1-impl-2〕 */
   for (const id of NO_RAIL_TREES) {
     const g = t16.GROVES.find((r) => r.id === id);
     const gt = giantOf(w, g, o);
     assert.ok(gt, id + ' 巨树在册(缺席即红)');
-    const c = crownScan(w, gt, birchLeaf);
+    const c = crownScan(w, gt, birchLeaf, pineLeaf);
     let fences = 0;
     for (let dx = -4; dx <= 4; dx++) {
       for (let dz = -4; dz <= 4; dz++) {
@@ -375,12 +379,13 @@ test('T-FOR-16-R1 建场①: 480² 差分 = 36 格护沿新增(全 0 到 97 且 
       bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
   /* 逐棵对账: 每棵 6 格都在本树冠顶上一层(与布设测同源派生) */
   const birchLeaf = newW.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
+  const pineLeaf = newW.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101');
   let seen = 0;
   for (const id of RAIL_TREES) {
     const g = t16.GROVES.find((r) => r.id === id);
     const gt = giantOf(newW, g, o);
     assert.ok(gt, id + ' 巨树在册(缺席即红)');
-    const c = crownScan(newW, gt, birchLeaf);
+    const c = crownScan(newW, gt, birchLeaf, pineLeaf);
     for (const f of c.F) {
       const x = gt.x + f.dx;
       const z = gt.z + f.dz;
