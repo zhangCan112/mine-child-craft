@@ -693,80 +693,61 @@ test('W1c-03 新区草丛与花分带(320²): 草丛比值贴槽(I7); 花成分�
 
 /* ============ W4-02 补缺(Q18 自动化 + 拆解 §3.3 W4-02「补缺」): 对表卡, 产线零改动 ============ */
 
-test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在核区 ±20% 内(320²/480², ' +
-    'SceneKit.tree 拦账口径)', () => {
-  /* 口径(W4-02 取数 2026-11-28): 橡树落位 = SceneKit.tree 调用(视觉件不进体素——
-     体素原木列统计恒 0 不可用, 取数实证); 核区密度 = 核区树账 / 核矩形面积
-     (96×104 加 o), 近圈密度 = 新区近圈树账 / 近圈面积(非核非带, d<=nearW)。
-     两档核区树账同 37(清单域 = 160 基准内容坐标), 近账同 62(掷点散列吃内容
-     坐标, 槽同值) → 比值 0.990, 两档一致。判据窗 [0.8, 1.2](W1-3 WA-14)。 */
+test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加权期望 ±15% 内(320²/480², ' +
+    'SceneKit.tree+pine 拦账口径)', () => {
+  /* 口径(W4-02 取数 2026-11-28): 树落位 = SceneKit.tree / pine 调用(视觉件不进体素——体素原木
+     列统计恒 0 不可用, 取数实证); 近圈 = 非核非带非簇、到核矩形切比雪夫距 ≤ nearW; 树账按让树位
+     回加(T-FOR-15 回加口径: 让树是设计强制, 让树位在期望里也是满密度格, 两边同计)。
+     〔D1-impl-2 改断言, design-lead 口径(D1 §6.2)〕原判据「近圈密度/核区密度 ∈ [0.8, 1.2]」D1 后读数
+     2.356(近账 139/15917 vs 核账 37)——近圈槽 0.0044 → 环带 R1 0.010 是设计(§2.6 环带表), 核区 37 棵
+     是受保护清单, 不再是被比对象。新判据 = 近圈树账 / 环带表加权期望 Σ advForestDensity(x,z,'tree')
+     (近圈逐格求和; 开发档回落 ADV_NEWLAND 两档槽, 产线档读环带表 + 林带加成) ∈ [0.85, 1.15]。
+     读数(2026-12-02): 320² 75/70.0 = 1.071(新区 56 + 地标松 7 + 让树 12); 480² 175/193.4 = 0.905
+     (新区橡桦 127 + 新区松 29 + 地标松 7 + 让树 12; 低于 1 的差额 = 让树位/近门/R0~R1 band 1 跳过/
+     冠净空等种植端静态门, 期望不扣)。拦账须 tree + pine 双包: 松走 pine 入口, 单包 tree 漏松。
+     不逐环带钉: 近圈只盖 R1/R2/R3a, 逐环期望各几十棵, 泊松噪声已超 ±15%。 */
   const probe = (size) => {
     const w = mkSizedWorld({size});
-    /* 建场前包装 SceneKit.tree 记账(vm 域独立, 包装不跨域) */
-    w.run('(typeof globalThis.__treeLog === "undefined") && (globalThis.__treeLog = []);' +
-      ' if (!SceneKit.__w402) { const rt = SceneKit.tree.bind(SceneKit);' +
-      ' SceneKit.tree = function(x, y, z) { globalThis.__treeLog.push([x, z]);' +
-      ' return rt(x, y, z); }; SceneKit.__w402 = true; }');
+    /* 建场前包装 SceneKit.tree / pine 记账(vm 域独立, 包装不跨域) */
+    w.run('(globalThis.__treeLog = []);' +
+      ' for (const n of ["tree", "pine"]) { const rt = SceneKit[n].bind(SceneKit);' +
+      ' SceneKit[n] = function(x, y, z) { globalThis.__treeLog.push([x, z]); return rt(x, y, z); }; }');
     w.build('home');
-    const o = w.run('ADV_O');
-    const nearW = w.run('ADV_NEWLAND').nearW;
-    const rects = JSON.parse(w.run('JSON.stringify({n: ADV_EDGE_GEOM.north.rect,' +
-      ' s: ADV_EDGE_GEOM.south.rect, we: ADV_EDGE_GEOM.west.rect, e: ADV_EDGE_GEOM.east.rect})'));
-    const log = JSON.parse(w.run('JSON.stringify(globalThis.__treeLog)'));
-    const coreX1 = 32 + o.x; const coreX2 = 128 + o.x; const coreZ1 = 24 + o.z; const coreZ2 = 128 + o.z;
-    const inBand = (x, z) => (z <= rects.n.z2 || z >= rects.s.z1 || x <= rects.we.x2 || x >= rects.e.x1);
-    /* T-FOR-16 返工适配(2026-12-01): 簇盘域格统计豁免——本钉量的是散布密度,
-       簇树是显式建场件(簇只在 480 生产档生成, 320 侧豁免为几何占位一致性,
-       实证两档比值均在窗内); 判据引 t16 单源 GROVES, 世界坐标 = 内容 + o */
-    const inGrove16 = (x, z) => t16.GROVES.some((gr) =>
-      Math.hypot(x - (gr.cx + o.x), z - (gr.cz + o.z)) <= gr.r);
-    const W = w.run('WORLD_W'); const D = w.run('WORLD_D');
-    let nearArea = 0;
-    for (let x = 40; x < W - 40; x++) {
-      for (let z = 40; z < D - 40; z++) {
-        if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) continue;
-        if (inBand(x, z)) continue;
-        if (inGrove16(x, z)) continue;
-        const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
-            Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
-        if (d <= nearW) nearArea++;
-      }
-    }
-    let coreN = 0; let nearN = 0;
-    for (const p of log) {
-      const x = Math.floor(p[0]); const z = Math.floor(p[1]);
-      if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) {
-        coreN++; continue;
-      }
-      if (inBand(x, z)) continue;
-      const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
-          Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
-      if (d <= nearW && !inGrove16(x, z)) nearN++;
-    }
-    /* G13 红方裁决修测(2026-12-01): E-6 让树是设计强制(轴线通廊零树干/
-       中央行零树叶, K 稿 G.5 十三 + E-6 增补四, t15 单源), 不代表近圈密度
-       语义漂移——树账按让树位计数回加, 恢复本钉「密度漂移」本义(基线
-       2026-11-28 取数时让树位皆有树, 回加即复原基线账: 近账 62)。 */
-    for (const [cx, cz] of t15.YIELDS) {
-      const x = cx + o.x; const z = cz + o.z;
-      if (x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2) {
-        coreN++; continue;
-      }
-      if (inBand(x, z)) continue;
-      const d = Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),
-          Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));
-      if (d <= nearW && !inGrove16(x, z)) nearN++;
-    }
-    const coreD = coreN / ((coreX2 - coreX1) * (coreZ2 - coreZ1));
-    return {coreN: coreN, nearN: nearN, nearArea: nearArea, ratio: coreD ? nearN / nearArea / coreD : 0};
+    /* 近圈面积 / 期望 / 树账一遍算完(JSON 安全值)。簇盘判据引 t16 单源 GROVES(T-FOR-16
+       返工适配: 簇树是显式建场件, 不入散布密度账), 世界坐标 = 内容 + o */
+    return JSON.parse(w.run('JSON.stringify((function(){' +
+      ' const o = ADV_O; const nearW = ADV_NEWLAND.nearW; const g = ADV_EDGE_GEOM;' +
+      ' const coreX1 = 32 + o.x, coreX2 = 128 + o.x, coreZ1 = 24 + o.z, coreZ2 = 128 + o.z;' +
+      ' const inCore = (x, z) => x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2;' +
+      ' const inBand = (x, z) => z <= g.north.rect.z2 || z >= g.south.rect.z1 ||' +
+      '   x <= g.west.rect.x2 || x >= g.east.rect.x1;' +
+      ' const groves = ' + JSON.stringify(t16.GROVES.map((gr) => [gr.cx, gr.cz, gr.r])) + ';' +
+      ' const inGrove = (x, z) => groves.some((s) => Math.hypot(x - (s[0] + o.x), z - (s[1] + o.z)) <= s[2]);' +
+      ' const nearD = (x, z) => Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),' +
+      '   Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));' +
+      ' const inNear = (x, z) => !inCore(x, z) && !inBand(x, z) && !inGrove(x, z) && nearD(x, z) <= nearW;' +
+      ' let area = 0; let exp = 0;' +
+      ' for (let x = 40; x < WORLD_W - 40; x++) for (let z = 40; z < WORLD_D - 40; z++) {' +
+      '   if (!inNear(x, z)) continue; area++; exp += advForestDensity(x, z, "tree"); }' +
+      ' let coreN = 0; let nearN = 0;' +
+      ' for (const p of globalThis.__treeLog) {' +
+      '   const x = Math.floor(p[0]); const z = Math.floor(p[1]);' +
+      '   if (inCore(x, z)) { coreN++; continue; } if (inNear(x, z)) nearN++; }' +
+      ' for (const y of ' + JSON.stringify(t15.YIELDS) + ') {' +
+      '   const x = y[0] + o.x; const z = y[1] + o.z;' +
+      '   if (inCore(x, z)) { coreN++; continue; } if (inNear(x, z)) nearN++; }' +
+      ' return {area: area, exp: exp, coreN: coreN, nearN: nearN}; })())'));
   };
   for (const size of [320, 480]) {
     const r = probe(size);
     assert.ok(r.coreN > 0 && r.nearN > 0,
-        size + '² 核区/近圈橡树账非空(核 ' + r.coreN + ' 近 ' + r.nearN + ')');
-    assert.ok(r.ratio >= 0.8 && r.ratio <= 1.2,
-        size + '² 近圈橡树密度/核区密度 ' + r.ratio.toFixed(3) + ' 在核区 ±20% 内(WA-14; ' +
-        '近账 ' + r.nearN + '/' + r.nearArea + ' 核账 ' + r.coreN + ')');
+        size + '² 核区/近圈树账非空(核 ' + r.coreN + ' 近 ' + r.nearN + ')');
+    assert.ok(r.area > 10000 && r.exp > 0,
+        size + '² 近圈面积 ' + r.area + ' 格 / 期望 ' + r.exp.toFixed(1) + ' 棵非空');
+    const ratio = r.nearN / r.exp;
+    assert.ok(ratio >= 0.85 && ratio <= 1.15,
+        size + '² 近圈树账/环带表加权期望 ' + ratio.toFixed(3) + ' 在 ±15% 内(D1 §6.2; 近账 ' +
+        r.nearN + ' / 期望 ' + r.exp.toFixed(1) + ' = Σ advForestDensity × ' + r.area + ' 格)');
   }
 });
 
@@ -1835,12 +1816,17 @@ test('W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真
      0.0008→0.0004 密度槽整棵回撤——粗 top() 不分树柱/地形, 撤树后列顶落地
      表 24 读作「平」; 世界字节差分仅 7>0 叶格, 地形零变化(本测「修补不得
      改变地形统计」本义未破, 属密度槽合法效应面溢入, fbadc47 同款回填)。
-     320² 逐位不变。 */
+     320² 逐位不变。
+     〔D1-impl-2 重定基线(2026-12-02, D1 林相)〕480² 序列 dz=−21..−17 五位 22 → 99: 该五行
+     x=33/34 两列粗 top() 由地形顶 22/23:1 变成桦叶 29/30:99——D1 §4.1 ① 白桦出现(橡 100% →
+     橡 70 / 桦 30), 西缘远圈一棵散布桦树(R3 西向表桦 0.4)的冠盖住了列顶, 粗 top() 读作埋级。
+     地形账(剥掉树叶再取顶)新旧逐位相等 {低2 28, 埋 21}, 窗内零地形件(邻近平盘/flats 全空)
+     ——不是地形件压窗, 本测「修补不得改变地形统计」本义未破; 320² 逐位不变。 */
   const base = {
     320: [22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
       22, 22, 23, 23, 23, 23, 23, 23, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
       99, 99, 99, 99, 99, 99, 99, 99, 99],
-    480: [22, 22, 22, 22, 22, 22, 22, 22, 23, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 23,
+    480: [22, 22, 22, 99, 99, 99, 99, 99, 23, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 23,
       23, 23, 23, 23, 23, 24, 24, 24, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
       99, 99, 99, 99, 99, 99, 99, 99, 99],
   };
@@ -1886,10 +1872,14 @@ test('W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗
       = 8/49 达标数不变: dz=+2/+3 两位埋→平, 源 = 远圈带散布树冠(根干柱
       (36,235) band 为 far 实证)经 ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽
       整棵回撤, 粗 top() 撤树后读作地表「平」——地形字节零变化, 密度槽合法
-      效应面溢入(fbadc47 同款回填); 320² 不变。 */
+      效应面溢入(fbadc47 同款回填); 320² 不变。
+      〔D1-impl-2 重定基线(2026-12-02, D1 林相)〕480² {平3, 低1 7, 低2 13, 埋 26} = 达标数
+      不变: dz=−21..−17 五位低2 → 埋, 源 = 西缘远圈散布桦树的冠叶(id 99, y29/30)盖住
+      x=33/34 列顶, 粗 top() 读作埋级——D1 §4.1 ① 白桦出现的林相效应面溢入, 与上枚序列钉
+      同源; 地形账新旧相等、窗内零地形件; 320² 不变。 */
   const want = {
     320: {ping: 0, di1: 6, di2: 22, mai: 21},
-    480: {ping: 3, di1: 7, di2: 18, mai: 21},
+    480: {ping: 3, di1: 7, di2: 13, mai: 26},
   };
   for (const size of [320, 480]) {
     const w = mkSizedWorld({size});

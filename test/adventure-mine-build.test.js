@@ -296,7 +296,7 @@ test('R-11 B_RAIL_OLD=100(二轮合并撞号让位, 原 98): 贴地薄块字段(
     return ctx.__atlas;
   })();
   assert.strictEqual(atlas.layout.tiles[100], 80, 'tiles 接线: B_RAIL_OLD 到 T-U01(80)');
-  assert.strictEqual(atlas.count, 84, 'texture-atlas count: A1 四格→81, A1 续水面候选三格→84, 本票不再动');
+  assert.strictEqual(atlas.count, 85, 'texture-atlas count: A1 四格→81, A1 续水面候选三格→84, A3 松叶格→85, 本票不再动');
 });
 
 /* ============ 三处守卫巢位行(D.3) ============ */
