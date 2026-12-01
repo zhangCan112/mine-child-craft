@@ -58,9 +58,10 @@ const PALETTE_WANT = {
   prefab: {
     'tower-belfry': {base: 13, wall: 17, pillar: 5, trim: 5, roof: 9, bell: 19,
       window: 68, flag: 78, door: 64, doorTop: 65},
-    'shop-awning': {base: 13, wall: 6, plaster: 17, trim: 5, roof: 9,
-      window: 68, glassSm: 18, glow: 19, bandRed: 16,
-      signBg: 76, signBird: 52, signComb: 16, signLight: 19},
+    'shop-awning': {base: 13, wall: 58, plaster: 17, trim: 5, roof: 9,
+      glassSm: 18, glow: 19, door: 64, doorTop: 65,
+      flower1: 61, flower2: 62, eye: 11,
+      signBg: 76, signBird: 52, signComb: 16, pumpkin: 77},
     'windmill-tower': {base: 13, wall: 17, roof: 9, trim: 5, blade: 6, axle: 76, accent: 17},
     'cottage-gable': {base: 13, wall: 6, trim: 5, frame: 17, roof: 9, window: 18,
       door: 64, doorTop: 65, chimney: 4,
@@ -199,17 +200,19 @@ test('T-09 材质安全基线: 城镇十四行零危险旗标(door/doorTop 门�
         if (!town.includes(row)) continue; /* 收编行: 旗标检止于显式清单(prefab-kit 先例) */
         const def = BLOCKS[bid];
         for (const f of FLAGS) {
-          /* v2 槽名豁免(总纲 §2 字库; prefab-kit EXEMPT_SLOT_FLAGS 同源):
+          /* v2/v4 槽名豁免(总纲 §2 字库; prefab-kit EXEMPT_SLOT_FLAGS 同源):
              door/doorTop 槽=关态门叶 64/65 豁免 door 旗标; bedGrass/
              bedFlower1/bedFlower2 槽=墙根花坛 40/61/62 薄块点缀, goodsLeaf1/
-             goodsLeaf2 槽=摊位 md 中景花叶 61/62(Step D 新槽)豁免 thin/
-             replaceable; sign 槽=门额牌 80 S2 竖版贴图件(T1a ②门楼,
+             goodsLeaf2 槽=摊位 md 中景花叶 61/62(Step D 新槽), shop-awning
+             flower1/flower2 槽=门廊花箱薄片花 61/62(v4 剧照保真新槽)豁免
+             thin/replaceable; sign 槽=门额牌 80 S2 竖版贴图件(T1a ②门楼,
              thin 0.15 是形制本体)只豁免 thin。槽值仍受 BAD 显式清单管辖,
              非槽名门族块/裸草花仍违例 */
           if ((f === 'door' && (slot === 'door' || slot === 'doorTop')) ||
               ((f === 'thin' || f === 'replaceable') &&
                   (slot === 'bedGrass' || slot === 'bedFlower1' || slot === 'bedFlower2' ||
-                   slot === 'goodsLeaf1' || slot === 'goodsLeaf2')) ||
+                   slot === 'goodsLeaf1' || slot === 'goodsLeaf2' ||
+                   slot === 'flower1' || slot === 'flower2')) ||
               (f === 'thin' && slot === 'sign')) {
             continue;
           }

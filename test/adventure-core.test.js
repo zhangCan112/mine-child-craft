@@ -3671,10 +3671,10 @@ const SNAP_160 = {
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
   nether: 'de642e590ee4e83f54f8f2174325d2b8bece969862161d632bff303cb824cbf3',
   den: '7d177bd95a32df4a8394d5c92b7a868824a5e21e1a30f21d3dffe78366ee7b54',
-  /* town 锁值 2026-12-01 重算: 店铺 v3 电影保真改版(屋顶巨鸡/红白梁带/三级
-     阶梯顶, PO 直令「熔岩烤鸡店接近大电影水平」)——有意几何变更随版重锁,
-     探针 .scratch/town-shop-v3/hash-probe.cjs 实跑, 越界哨兵零命中 */
-  town: '57d0f9149211369e2d8baf0c8d03fff63ae92f1d91ea03aa608f99cdccece9b7',
+  /* town 锁值 2026-12-01 重算(v4 剧照保真二轮: 开放凉亭/红白红檐带/三角龛
+     小鸡/巨鸡 Mojang 定案+贴图薄片件——有意几何变更随版重锁, 探针
+     .scratch/town-shop-v3/hash-probe.cjs 实跑, 越界哨兵零命中) */
+  town: 'c58ba33723b5ed3513079caacfd2efaf60a12681da084dd825180c3bef965602',
 };
 
 test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 + 越界写哨兵零命中(零变化锁)', () => {
