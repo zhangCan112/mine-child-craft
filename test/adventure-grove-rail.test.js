@@ -12,8 +12,9 @@
    2 冠顶坠落路径走查(台阶口必留, 起飞口无配置不设, 逐棵探针);
    3 建场四件照跑(差分 ⊆ t16 簇足迹 / 哨兵 / 1.5x / 清扫器)。
    规格表单源: test/helpers/t16-spec-tables.js(簇清单 8 行)。
-   差分基线: 集成 tip ce9c8c4 静态钉死全 hash(纪律 6, 禁动态
-   rev-parse); 新世界 = 该锚 + 本票护沿面, 差分归纯本票。
+   差分基线: 静态钉死全 hash(纪律 6, 禁动态 rev-parse); 一轮锚
+   ce9c8c4, 二轮 merge 前滚 e927357(守候义务, 见 R1_BASE 注);
+   新世界 = 该锚 + 本票护沿面, 差分归纯本票。
    口径裁决(红方, 施工基线 = 集成 tip ce9c8c4, 2026-12-01):
    · 护沿数 ×10 每棵 是 K-20 蓝图数字(其冠顶 22 格外沿 14), 对
      本票巨树冠顶 8 格几何不可满足 — 与 t16 头注「K-20 蓝图数字
@@ -42,10 +43,13 @@ const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t16 = require('./helpers/t16-spec-tables.js');
 
 const ROOT = path.join(__dirname, '..');
-/* 差分锚: 集成 tip ce9c8c4(T-FOR-16 全部面在内)静态钉死全 hash —
-   纪律 6(t16 教训): 红测差分锚禁动态 rev-parse, 建场泳道多票合并期
-   集成 tip 演进会让旧世界源码跨进程漂移 */
-const R1_BASE = 'ce9c8c43d1181c257f5b8e806fb9aba21d3c90b2';
+/* 差分锚: 二轮 merge 前滚(纪律 6, t16 先例「锚随票前滚取本票 merge 的
+   集成侧父」): ce9c8c4 → e927357(守候期并入 T-FOR-14 与 T-FOR-12 两层,
+   经理叫号令)。新世界 = 该锚 + 本票护沿面, 差分归纯本票。旧世界
+   override 七件 = git diff ce9c8c4..e927357 的全部 js 变更件(sized-world
+   装载单内): 三件套对 12/14 动过的 mesh-core/texture-atlas/k-core/
+   underground-core 过期会炸(新件配旧 config), 逐件钉死同源。 */
+const R1_BASE = 'e927357e484638b03ab37498afc1b0a555c95a26';
 const ADV_GROUND = 24;
 /* 票面 6 棵(巨桦 1 + 巨橡 5, 全带 1 格级螺旋台阶的可登巨树) */
 const RAIL_TREES = ['G-N1', 'G-N3', 'G-N4', 'G-S1', 'G-S2', 'G-S4'];
@@ -60,14 +64,13 @@ function worldFor(size, old) {
   if (!WORLDS[key]) {
     const opts = {size};
     if (old) {
-      opts.sources = {
-        'js/adventure-core.js': execSync('git show ' + R1_BASE + ':js/adventure-core.js',
-            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/config.js': execSync('git show ' + R1_BASE + ':js/config.js',
-            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/scene-kit.js': execSync('git show ' + R1_BASE + ':js/scene-kit.js',
-            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-      };
+      opts.sources = {};
+      for (const f of ['js/adventure-core.js', 'js/adventure-k-core.js',
+        'js/adventure-loot-registry.js', 'js/adventure-underground-core.js',
+        'js/config.js', 'js/mesh-core.js', 'js/texture-atlas.js']) {
+        opts.sources[f] = execSync('git show ' + R1_BASE + ':' + f,
+            {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8');
+      }
     }
     const w = mkSizedWorld(opts);
     const t0 = Date.now();
