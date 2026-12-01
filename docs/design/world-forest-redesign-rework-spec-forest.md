@@ -318,8 +318,8 @@ out = out * (1 - w) + b * w;      /* 现式 out * (1 - w) + base * w */
 | 面数 QE — 林带 / 簇建场件 | 含在树内 | 0（簇盘候选池复用） | — | — | — |
 | **面数 QE 合计** | ≈51k | **+126k** | **≈177k** | **204k** | **87%**（含 D1 以外的 ≈14.6k 草丛基线；余 ≈27k 给 D2 / D3） |
 | 常亮光源（盏） | 28 | **0** | 28 | 60 | 47% |
-| 新方块 | — | **0** | — | 12 | 0 |
-| 图集格 | — | **0**（桦 98/99 与松 7 均已登记在案） | — | 20 | 0 |
+| 新方块 | — | **1**（勘误 ⑪：`B_PINE_LEAVES` 松叶） | — | 12 | 8% |
+| 图集格 | — | **1**（勘误 ⑪：`T_PINE_LEAVES` = 84；桦 98/99 已登记，松 7 实为通用树叶） | — | 20 | 5% |
 | 蓝图行 | — | **0** | — | 8 | 0 |
 | 建场耗时 | 480² ≈4 s | 树 +1,572 棵（≈9.4 万次 `setBlockRaw`）+ 压平圆 +16 行（`advFlats` 缓存后净增 ≈+0.5 s【估】） | ≤ 1.5× 基线 | 不翻倍 | 验收：`耗时 ≤ 基线 1.5x` 读数进回执 |
 | 网格显存 | — | +126k QE × 1.76 MiB/万 ≈ **+22 MiB** | — | ≈36 MiB（主稿 §4.1） | 61% |
@@ -342,6 +342,7 @@ out = out * (1 - w) + b * w;      /* 现式 out * (1 - w) + base * w */
 | 6 | 地形件 | `ADV_FLATS` 表尾追加 16 行 `{cx, cz, r, base, only480: true}`；`advFlats()` 装载期缓存 | `js/scene-kit.js` `heightAt` 加一处行内 `base`（§3.2，引擎通用扩展） |
 | 7 | 保留区 K | 新 `ADV_FOREST_KEEPOUT`（空表起步，D2 / D3 加行）；`advTreeBlocked` 末尾加 K 门；新 `advLandformSiteOk(x, z)`（施工自检用） | 条目格式 §2.7 |
 | 8 | 施工自检探针 | 建 480² 后跑：① 既有 `ADV_FLATS` 行圆心 `advHeightAt` 与基线逐格相等；② 全图相邻高差 ≤1（`adventure-core.test.js` T5 地形接入同式）；③ 四径轴线 ±3 / 外环 ±2 零树干；④ 树数分带计数对 §2.8 ±15% | 读数进回执 |
+| 9 | 松叶接线（勘误 ⑪） | `js/config.js` 新方块 `B_PINE_LEAVES`（照 `B_BIRCH_LEAVES` = 99 先例：`hard 0.2` · `tool 'shears'` · 掉落表同 99 · `need: {id: 5, dist: 4}`；id 取 ≥101 下一空号，号段测试同批转）· `js/texture-atlas.js` `layout.tiles[B_PINE_LEAVES] = T_PINE_LEAVES`（A3 只供格，映射行随方块定义）· `js/scene-kit.js` `pine(x, baseY, z, salt, org, ids)` 第 6 参 ids 注入（照 `tree()` 先例，缺省 5 / 7 逐字节不变）· `js/adventure-core.js` 基质与簇的 pine 调用传 `{log: 5, leaf: B_PINE_LEAVES}`，巨松皮（`advGroveGiant` 的 leafId）同换 | 覆雪松（`pineSnowy` → `T_SNOWY_LEAVES`）不动；count 84 → 85 四文件同步（`texture-atlas` / `adventure-grove-build` / `adventure-mine-build`）；验收机位仍是 `D1-R2-north-path` |
 
 ### 6.2 会红的测试（按失败原因分类）
 
@@ -377,6 +378,7 @@ out = out * (1 - w) + b * w;      /* 现式 out * (1 - w) + base * w */
 | ⑧ | 附录二 F.1「成簇野林 4 簇」· 附录三 G.2「4 簇」· `FR-GROVE-N` = 9 | K 两翼与内部新增 10 簇（part `'K'` 与 S 侧 3 簇），`FR-GROVE-N` → 18，`FR-GROVE-TREES` → r ≥10 簇 32（含巨树 1）/ r ≤7 小簇 14~20 无巨树 | 同 ① |
 | ⑨ | 主稿 §7.4 `FR-TREE-FAR-P` = 0.0004 | 保留为开发档回落值；生产档不再消费 | 同 ① |
 | ⑩ | E-M60：巨树冠顶护沿按 id 豁免（`g.id !== 'G-S3'`） | 改按环带：簇心在 R3b 的巨树不立护沿，其余立 6 块 | 新增 R3 巨树需要同一把尺 |
+| ⑪ | 本稿 §5「图集格 0（桦 98/99 与松 7 均已登记在案）」· 新方块 0 | **订正**：7 = 通用树叶格 `T_LEAVES`，`SceneKit.pine` 与橡同皮——实拍 `A10_north_r2_fp`（after-d1）松橡一眼分不开，§4.1「黑松出现」指不出。改为：新图集格 `T_PINE_LEAVES` = 84（深绿：`T_LEAVES` 底色 / 深斑同变换，HSL 明度 −25% · 色相 +12°，同像素基线；A3 票）+ 新方块 `B_PINE_LEAVES` + `pine()` ids 注入 + 三处调用换皮（§6.1 #9） | 实拍验收 2026-12-02（design-lead，37 帧 `audit/shots/after-d1/`）：数据面松已在（R2 基质 32% / R3 北 51%），差一张皮；§4.1 其余八条指得出 |
 
 ---
 

@@ -451,7 +451,7 @@ K-10 与 K-09 同向相距 30.4（地盘环间 12.4）：**东北一条「越走
 | 掉落 | `sleepy_zombie: {rolls: [['rotten_flesh', 1, 1]], rare: [['iron_ingot', 0.05]]}`（僵尸一家口径：腐肉保底 1 + 50% 加成 1；稀有铁锭 5%） |
 | 造型要点（asset-artist brief） | 僵尸 kit 缩放 **0.85**（视觉高 ≈1.6 格）；**睡帽**：圆锥帽身淡蓝、帽边一道黄、帽尖白绒球（帽尖向一侧耷拉）；**闭眼**：两条横向深线取代僵尸的眼睛；嘴一条短横线；衣色偏灰蓝（睡衣），裤子条纹；**不新增任何血腥 / 恐怖元素**（无伤、无血、无獠牙）；配色取现有僵尸绿 + 睡帽三色，图集格 ≤2（睡帽面 / 睡衣身），其余复用僵尸贴图 |
 | 儿童适性 | 读作「睡迷糊的小朋友」而不是怪物——第一次「打败 1 只怪物」打的是它（q14 的情绪落点）；个体小、动作慢、打它不心疼 |
-| 入谱五处 | ① `MOB_TYPES` 行（族已有）② `MOB_DROPS` 行 ③ `js/mob-look/sleepy_zombie.js`（文件名 = 键，`mob-look.test` 键集 = 文件集）④ `js/modes/arena.js` `ARENA_POWER` 行（`unitPower` 口径，族内最低档 ≈ 僵尸的 0.4 倍）⑤ 不登 `FAMILY_SKILLS` / `MOB_QUIRKS`（家传·狂暴随族发放，无个体特化） |
+| 入谱五处 | ① `MOB_TYPES` 行（族已有）② `MOB_DROPS` 行 ③ `js/mob-look/sleepy_zombie.js`（文件名 = 键，`mob-look.test` 键集 = 文件集）④ `js/arena-core.js` `ARENA_POWER` 行（`unitPower` 口径，族内最低档 ≈ 僵尸的 0.4 倍；C3-T1 剥核后表在 arena-core，原写 `js/modes/arena.js` 已过时）⑤ 不登 `FAMILY_SKILLS` / `MOB_QUIRKS`（家传·狂暴随族发放，无个体特化）⑥ `index.html` 档案 script 挂载（实落第 6 处，清单补列） |
 
 **回落案**（PO 不做新怪）：K-09 `kinds` = 僵尸 ×2 · 骷髅 ×1（现状池）——第 ② 级「走开就甩掉」仍成立（僵尸 2.3 < 步行），但第一巢里有一只会放箭的（夜里 R1 本来也有）。记入 §13 ①。
 
@@ -593,7 +593,7 @@ K-10 与 K-09 同向相距 30.4（地盘环间 12.4）：**东北一条「越走
 | 5 | K-10 / K-11 路边件 | 随 P1 建场票（附录一 D.2 / D.3 按本稿 §2.3 增量与 §5.2 ★ 件出） | P1 |
 | 6 | **地盘标记生成器** | 新纯核心 `js/adventure-territory-core.js`（环带判据 `advTerrRing(r)` · 覆盖率门 `advTerrHit(x, z, nest, salt)` · 一米件位表；零 THREE · 零 DOM · 配同名单测）+ 建场消费落 `adventure-k-core.js`（K 五处）与各分区 build | 落点建议，工程可定性；质量门禁：模块头五要素 + 同名单测（`test/conventions.test.js`） |
 | 7 | 保留区 | `ADV_FOREST_KEEPOUT`（D1 §2.7 的表，`adventure-core.js`）追加 §7 的 24 行 | D1 只消费 |
-| 8 | 新怪入谱 | `js/mob-registry.js`（`MOB_TYPES` 2 行 · `MOB_DROPS` 2 行）· `js/mob-look/sleepy_zombie.js` · `js/mob-look/thornling.js` · `js/modes/arena.js` `ARENA_POWER` 2 行 | 头注清单 ①~④；⑤ 不登 |
+| 8 | 新怪入谱 | `js/mob-registry.js`（`MOB_TYPES` 2 行 · `MOB_DROPS` 2 行）· `js/mob-look/sleepy_zombie.js` · `js/mob-look/thornling.js` · `js/arena-core.js` `ARENA_POWER` 2 行 · `index.html` 档案 script 挂载 | 头注清单 ①~④；⑤ 不登；**已由 A2 落地（`5576883` / `3d43ec9`）**，本票只核读数 |
 | 9 | K-09 `kinds` | `ADV_NESTS[0].kinds` → `['sleepy_zombie','sleepy_zombie','zombie']`（480 档；开发档维持现池——同一行两档不同 `kinds` 需工程裁：建议与 #1 同走 `advOnlyProdTier` 分支，或 160 档也换池（新怪两档都登记在案，换了也不红）） | 见 §10.3 Q-1 |
 | 10 | K-11 `kinds` | P1 建场时按 §2.2 出（`['creeper','creeper','thornling']`） | P1 |
 | 11 | 存档处置 | `ADV_EDIT_SCRAP`（两行遗弃矩形）· 载入埋住回落判据 | 行为面候选 R-D3-1 / R-D3-2 |
