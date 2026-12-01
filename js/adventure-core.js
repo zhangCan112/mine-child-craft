@@ -1595,13 +1595,17 @@ function advBuildPineGrove() {/* 松林: 圈内候选确定性掷点取前 N(空
    修测「台阶铺满干段」裁定; 二格循环东环), 顶阶与冠层首阶水平相邻(链
    不断), T-1 以上步位由冠叶/冠带/平台外沿兼任(红测扫描序逐层 cd 1..3
    有步); 巨松 = 三层锥冠无台阶
-   (N 稿 F.1: 巨松替巨橡, 顶帽在 crownTop)。
+   (N 稿 F.1: 巨松替巨橡, 顶帽在 crownTop);
+   冠顶护沿(T-FOR-16-R1): 橡/桦冠顶上一层外沿致死漏格行 6 格立木栅栏
+   97(东阶口与内圈设计留口不立), K-20 J.3 #29 先例同款; G-S3 确定
+   R3 豁免不立(rail 门, 簇建场调用点传), 巨松锥冠分支天然无。
    叶落空气格才写(sweep 面: 桦叶 need 98 距 4 / 橡叶 need 5 距 4 自洽,
    台阶与冠层格对同层干柱 taxicab <=4); 全件确定性(advContentRand +
    SceneKit.rand, 零 Math.random)。
    ============================================================ */
-function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格,
-    y=干基(草皮+1), logId/leafId=皮, pine=锥冠形(无台阶无平台) */
+function advGroveGiant(x, z, y, logId, leafId, pine, rail) {/* 巨树: (x,z)=干锚格,
+    y=干基(草皮+1), logId/leafId=皮, pine=锥冠形(无台阶无平台),
+    rail=冠顶护沿(T-FOR-16-R1; G-S3 R3 豁免不传, 巨松 pine 分支天然无) */
   const top = y + 9; /* 干顶层 T(crownTop = top+2 = y+11 <= 37) */
   for (let i = 0; i < 10; i++) setBlockRaw(x, y + i, z, logId); /* col1 全高(唯一高锚) */
   for (let i = 0; i < 8; i++) setBlockRaw(x + 1, y + i, z, logId); /* col2 基段(run 8) */
@@ -1677,6 +1681,22 @@ function advGroveGiant(x, z, y, logId, leafId, pine) {/* 巨树: (x,z)=干锚格
   for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 0], [2, 1]]) {
     if (leafAt0(dx, dz, crown)) setBlockRaw(x + dx, crown, z + dz, leafId);
   }
+  /* 冠顶护沿(T-FOR-16-R1, K-20 J.3 #29 先例同款): 冠顶上一层立木板栅栏
+     97(97=B_FENCE_PLANKS, 字面同小屋), 立在外沿格叶面上(脚下冠顶叶/头顶
+     空)。封外沿致死漏格行: 冠顶 8 格中 4 邻有致死漏格(冠顶减 2 无叶踏面,
+     落差 13 摔伤面)的 6 格全数立; 设计留口 2 格不立——东阶口 (2,0)(其两
+     域外邻格 (3,0)/(2,-1) 在冠顶减 2 层有叶踏面, 2 格落差安降 = 台阶衔接
+     面)与内圈 (1,1)(四邻全冠顶格, 零漏格)。栅栏碰撞 1.75 触屏自动跳越
+     不过(R-G12 失足不可能); 非树叶不受 BLOCKS need 约束(建场④清扫器
+     零移除保持); 空气格才写(与冠叶同守则, 不覆盖既有件); rail 门关
+     (G-S3 R3 豁免)整段跳过。 */
+  if (rail) {
+    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [2, 1], [0, 2], [1, 2]]) {
+      if (getBlock(x + dx, crown + 1, z + dz) === 0) {
+        setBlockRaw(x + dx, crown + 1, z + dz, 97);
+      }
+    }
+  }
 }
 
 function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确定性排序,
@@ -1730,8 +1750,11 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
   if (giant) {
     placed.push({x: giant.x, z: giant.z, kd: 'giant'});
     const skin = g.quota.giantBirch ? [B_BIRCH_LOG, B_BIRCH_LEAVES] : [5, 7];
+    /* 冠顶护沿门(T-FOR-16-R1): 票面 6 棵可登巨树立护沿(巨桦/巨橡);
+       G-S3 确定 R3 豁免(订正批登记落差 13 与摔伤 10)不立;
+       G-N2 巨松无台阶不可步行登, pine 分支天然无护沿(票面外零护沿锁)。 */
     advGroveGiant(giant.x, giant.z, ADV_GROUND + advHeightAt(giant.x, giant.z) + 1,
-        skin[0], skin[1], !!g.quota.giantPine);
+        skin[0], skin[1], !!g.quota.giantPine, g.id !== 'G-S3');
   }
   const farFromGiant = (x, z) => !giant ||
     (Math.hypot(x - giant.x, z - giant.z) >= 6.5 && Math.hypot(x + 1 - giant.x, z - giant.z) >= 6.5 &&
