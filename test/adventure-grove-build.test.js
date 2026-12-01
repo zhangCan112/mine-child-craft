@@ -347,15 +347,18 @@ test('T-FOR-16 建场①〔锁〕: 160² 差分为空(D1 全部改动 160² 零�
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.deepStrictEqual(diff, [],
-      '160² 建场逐字节不变(D1 重定基线后锚 = D1 前, 差分须为空; SNAP_160 七场景锁同义)');
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件各 deepStrictEqual(清单, []) 同改):
+      Node 24 的失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
+  assert.strictEqual(diff.length, 0,
+      '160² 建场逐字节不变(D1 重定基线后锚 = D1 前, 差分须为空; SNAP_160 七场景锁同义): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
 
 test('T-FOR-16 建场①〔锁〕: 320² 差分为空(开发档逐字节不变是 D1 红线: 环带表/树种/林带只武装生产档)', () => {
   const oldW = worldFor(320, true);
   const newW = worldFor(320, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.deepStrictEqual(diff, [],
+  assert.strictEqual(diff.length, 0,
       '320² 建场逐字节不变(D1 重定基线后锚 = D1 前; 原「远圈回撤域」判据随基线前滚退役): ' +
       diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
@@ -364,7 +367,7 @@ test('T-FOR-16 建场①〔锁〕: 240² 差分为空(非对齐偏移档同判�
   const oldW = worldFor(240, true);
   const newW = worldFor(240, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.deepStrictEqual(diff, [],
+  assert.strictEqual(diff.length, 0,
       '240² 建场逐字节不变(D1 重定基线后锚 = D1 前): ' +
       diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
@@ -416,8 +419,8 @@ test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹(新区 ±2 冠溢 ∪ 地�
     if (inBand) bandTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
     else if (inCore && !inGroveRect(o, x, z, 0)) coreTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
   }
-  assert.deepStrictEqual(bandTrunk, [], '480² 四带矩形内零树干差分(带内树由带建场件自管, D1 不碰): ' + bandTrunk.slice(0, 6).join(' '));
-  assert.deepStrictEqual(coreTrunk, [], '480² 核区矩形内树干差分只许落在簇盘(核心橡树不动): ' + coreTrunk.slice(0, 6).join(' '));
+  assert.strictEqual(bandTrunk.length, 0, '480² 四带矩形内零树干差分(带内树由带建场件自管, D1 不碰): ' + bandTrunk.slice(0, 6).join(' '));
+  assert.strictEqual(coreTrunk.length, 0, '480² 核区矩形内树干差分只许落在簇盘(核心橡树不动): ' + coreTrunk.slice(0, 6).join(' '));
 });
 
 /* ============ 簇锚扫描(配额/构成/枯木) ============ */
@@ -756,7 +759,7 @@ test('T-FOR-16 簇约束: N 簇 K 北界/离岭/落点走廊 >=40; S 簇地标�
 test('T-FOR-16 建场②: 160/240/320/480 建场越界写哨兵零命中(负内容坐标簇心不越界)', () => {
   for (const size of [160, 240, 320, 480]) {
     const w = worldFor(size, false);
-    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, size + '² 越界写哨兵零命中');
   }
 });
 
@@ -800,7 +803,7 @@ test('T-FOR-16 建场④: 160²/480² 建场过 CascadeCore.cascadeSweep 零移�
         '   x >= W || y >= H || z >= D) ? 0 : snap[(y * D + z) * W + x];' +
         ' const write = (x, y, z, id) => { snap[(y * D + z) * W + x] = id; };' +
         ' return CascadeCore.cascadeSweep(read, write, policy, W, H, D); })()');
-    assert.deepStrictEqual(removed, [], size + '² 建场后清扫器零移除(无浮件/桦冠距干 <=4), 实移 ' +
+    assert.strictEqual(removed.length, 0, size + '² 建场后清扫器零移除(无浮件/桦冠距干 <=4), 实移 ' +
         (Array.isArray(removed) ? removed.length : removed));
   }
 });

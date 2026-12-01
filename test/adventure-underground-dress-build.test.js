@@ -258,11 +258,13 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
       offDomain.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
-  assert.deepStrictEqual(outside, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
+      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+  assert.strictEqual(outside.length, 0,
       '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T12 十二域道具落位): 足迹外=' +
       outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
-  assert.deepStrictEqual(offDomain, [],
+  assert.strictEqual(offDomain.length, 0,
       '足迹外差异全部矿石域封闭转移(挖方 0 不得出现在足迹外): ' +
       offDomain.slice(0, 8).join(' '));
   const ca = oreCounts(a);
@@ -278,7 +280,7 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
      掏方(新空气)与落矿(新矿石)仍零触穴室 */
   const caveHits = diff.filter(([x, y, z, va, vb]) =>
     x >= 59 && x <= 64 && z >= 8 && z <= 32 && !inOreDomain(va, vb));
-  assert.deepStrictEqual(caveHits, [],
+  assert.strictEqual(caveHits.length, 0,
       'TN-V 不进穴室(z≤32 零掏零矿): ' + caveHits.slice(0, 6).join(' '));
 });
 
@@ -311,7 +313,7 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
       outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
     }
   }
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T16 簇足迹 ∪ 远圈回撤域 ∪ T12 十二域道具落位): 足迹外=' +
       outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
@@ -327,8 +329,8 @@ test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 �
 
 test('建场② 哨兵: 160²/240²/480² 新旧世界越界写零命中', () => {
   for (const size of [160, 240, 480]) {
-    assert.deepStrictEqual(oldW(size).oob(), [], size + '² 旧世界越界写哨兵零命中');
-    assert.deepStrictEqual(newW(size).oob(), [], size + '² 新世界越界写哨兵零命中');
+    assert.strictEqual(oldW(size).oob().length, 0, size + '² 旧世界越界写哨兵零命中');
+    assert.strictEqual(newW(size).oob().length, 0, size + '² 新世界越界写哨兵零命中');
   }
 });
 
@@ -374,7 +376,7 @@ test('建场④ 清扫器: 160² 本票世界过真 CascadeCore.cascadeSweep 零
     snap[(y * D + z) * W + x] = id;
   };
   const removed = CascadeCore.cascadeSweep(read, write, policy, W, H, D);
-  assert.deepStrictEqual(removed, [],
+  assert.strictEqual(removed.length, 0,
       '批 B 只掏不加道具件+矿镶石头+地板补石: 真清扫器零移除');
 });
 

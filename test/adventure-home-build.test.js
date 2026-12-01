@@ -307,7 +307,9 @@ test('T-FOR-13 钉 K01-g: 家门起飞坪滑翔落区零新件(15×15 内容 [77
       }
     }
   }
-  assert.deepStrictEqual(bad, [],
+  /* 〔D1-impl-2 防爆〕本文件各「清单 ⊆ 空」断言只断长度: Node 24 的 deepStrictEqual(大数组, [])
+      失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
+  assert.strictEqual(bad.length, 0,
       '滑翔落区 y25+ 差分零变化(R-G11 落区无高于 1 格新件; 两棵核心橡树不动): ' +
       bad.slice(0, 6).join(' ') + (bad.length > 6 ? ' 等 ' + bad.length : ''));
 });
@@ -400,7 +402,7 @@ test('T-FOR-13 红 K02-c(H2): 出生→农田/东畦/畜栏东门三路每格方
       const v = lit(x, 25, z);
       if (v < 1) dark.push(x + ',' + z + '=' + v);
     }
-    assert.deepStrictEqual(dark, [],
+    assert.strictEqual(dark.length, 0,
         p.name + ' 路径每格方块光 ≥1(K 稿 B.2 H2): 暗格=' + dark.slice(0, 8).join(' ') +
         (dark.length > 8 ? ' 等 ' + dark.length : ''));
   }
@@ -456,7 +458,7 @@ test('T-FOR-13 红 K02-f(R-G3): 常亮光源按块计——新增光源集=申�
   const added = [...after].filter((k) => !before.has(k));
   const declared = new Set(t13.LIGHT_SOURCES.map((s) => s.x + ',' + s.y + ',' + s.z));
   const extra = added.filter((k) => !declared.has(k));
-  assert.deepStrictEqual(extra, [],
+  assert.strictEqual(extra.length, 0,
       '新增常亮光源格 ⊆ 申报 21 格(R-G3 按块计, 灯柱火把 18+灯块 3): 多余=' +
       extra.slice(0, 8).join(' ') + (extra.length > 8 ? ' 等 ' + extra.length : ''));
   assert.strictEqual(added.length, t13.LIGHT_SOURCES.length,
@@ -581,7 +583,7 @@ test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs �
     const i = (y * newW.D + z) * newW.W + x;
     return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
   });
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '160² 差异格 ⊆ 申报足迹(家区包络 x[39,92]z[56,106] y[20,42]) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
@@ -591,7 +593,7 @@ test('T-FOR-13 建场① 红: 160² 差分——基线 515b3f6 旧源码 vm vs �
 test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
-  assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
+  assert.strictEqual(newW.oob().length, 0, '480 越界写哨兵零命中(建场②复钉)');
   const rects = t13.footprintRects(newW.run('ADV_O'));
   const t14o = newW.run('ADV_O');
   /* T-FOR-11 面(160² 同判, 六域世界坐标 = 内容 + 160): 见 160² 测内注 */
@@ -622,7 +624,7 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
     if (ORE_DOMAIN_11.indexOf(bufO[i]) >= 0 && ORE_DOMAIN_11.indexOf(bufN[i]) >= 0) return false;
     return !isFarRetract(x, y, z, bufO[i], bufN[i]);
   });
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T-FOR-11 批 B 六域(世界系) ∪ p 回填矿石域 ∪ T16 簇足迹 ∪ 远圈回撤域: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
@@ -634,7 +636,7 @@ test('T-FOR-13 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
 test('T-FOR-13 建场② 钉: 160/240/320/480 四档建场越界写哨兵零命中(家区件边界, 绿期真验)', () => {
   for (const size of [160, 240, 320, 480]) {
     const w = worldFor(size, false);
-    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, size + '² 越界写哨兵零命中');
   }
 });
 
@@ -668,7 +670,7 @@ test('T-FOR-13 建场④ 钉: 家区建场世界过真清扫器 CascadeCore.casc
     assert.ok(d <= 4, '料堆叶 (' + x + ',' + y + ',' + z + ') 距角柱原木菱形 ' + d + ' ≤4');
   }
   const removed = CascadeLib.cascadeSweep(read, write, policy, W, H, D);
-  assert.deepStrictEqual(removed, [],
+  assert.strictEqual(removed.length, 0,
       '真清扫器零移除(料堆叶有依, 家区全部树叶件过扫; 建场④)');
 });
 

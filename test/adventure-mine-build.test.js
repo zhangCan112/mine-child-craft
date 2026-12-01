@@ -206,7 +206,9 @@ test('建场① 差分 160²: 基线 vs 本票, 差异非空且 ⊆ 申报足迹
   const o = nw.run('ADV_O');
   assert.deepStrictEqual(o, {x: 0, z: 0}, '160² 钉档 o=0');
   const outside = outsideFp(diff, o, ow);
-  assert.deepStrictEqual(outside, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
+      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+  assert.strictEqual(outside.length, 0,
       '差异格 ⊆ T12_FP 十二域: 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
 });
@@ -218,7 +220,7 @@ test('建场① 差分 480²: 差异 ⊆ 足迹世界像(全域生成)', () => {
   assert.ok(diff.length > 0, '480² 道具段必须生效(铁侧/工具房全量)');
   const o = nw.run('ADV_O');
   const outside = outsideFp(diff, o, ow);
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '480² 差异格 ⊆ 足迹世界像: 足迹外=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
 });
@@ -227,8 +229,8 @@ test('建场① 差分 480²: 差异 ⊆ 足迹世界像(全域生成)', () => {
 
 test('建场② 哨兵: 160²/240²/480² 新旧世界越界写零命中', () => {
   for (const size of [160, 240, 480]) {
-    assert.deepStrictEqual(oldW(size).oob(), [], size + '² 旧世界越界写哨兵零命中');
-    assert.deepStrictEqual(newW(size).oob(), [], size + '² 新世界越界写哨兵零命中');
+    assert.strictEqual(oldW(size).oob().length, 0, size + '² 旧世界越界写哨兵零命中');
+    assert.strictEqual(newW(size).oob().length, 0, size + '² 新世界越界写哨兵零命中');
   }
 });
 
@@ -264,7 +266,7 @@ test('建场④ 清扫器: 160²/240² 本票世界过真 CascadeCore.cascadeSwe
       snap[(y * D + z) * W + x] = id;
     };
     const removed = CascadeCore.cascadeSweep(read, write, policy, W, H, D);
-    assert.deepStrictEqual(removed, [],
+    assert.strictEqual(removed.length, 0,
         size + '² 道具件零树叶面: 真清扫器零移除');
   }
 });

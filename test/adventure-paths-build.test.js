@@ -185,7 +185,7 @@ function landingZoneCols(w) {
 test('T-FOR-15 建场②: 160/240/320/480 建场越界写哨兵零命中(内容负坐标落点/外环裁剪不越界)', () => {
   for (const size of [160, 240, 320, 480]) {
     const w = worldFor(size, false);
-    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, size + '² 越界写哨兵零命中');
   }
 });
 
@@ -254,7 +254,9 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
     const i = (y * newW.D + z) * newW.W + x;
     return !inOreDomain(bufA[i], bufB[i]);
   });
-  assert.deepStrictEqual(out, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度: Node 24 的 deepStrictEqual(大数组, []) 失败路径
+      按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
+  assert.strictEqual(out.length, 0,
       '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +
       ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
@@ -265,7 +267,7 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
 test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
-  assert.deepStrictEqual(newW.oob(), [], '480 越界写哨兵零命中(建场②复钉)');
+  assert.strictEqual(newW.oob().length, 0, '480 越界写哨兵零命中(建场②复钉)');
   const rects = footprintRects(newW);
   const o = newW.run('ADV_O');
   /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
@@ -285,11 +287,10 @@ test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B �
     if (inOreDomain(bufA[i], bufB[i])) return false;
     return !isFarRetract(x, y, z, bufA[i], bufB[i]);
   });
-  assert.deepStrictEqual(out, [],
-      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +
-      ' 格, 足迹外 ' +
-
-      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T16 簇足迹 ∪ 远圈回撤域内(实差 ' + diff.length + ' 格, 足迹外 ' +
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(同建场① 160² 注) */
+  assert.strictEqual(out.length, 0,
+      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支 ∪ T16 簇足迹 ∪ 远圈回撤域内(实差 ' +
+      diff.length + ' 格, 足迹外 ' +
       out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');
@@ -604,7 +605,7 @@ test('T-FOR-15 E-6: 轴线通廊(x∈[304,468) |z-234.5|<=8)零树干 + 中央�
       }
     }
   }
-  assert.deepStrictEqual(trunks, [], 'E-6 矩形必须零树干(基线实扫 6 干全让): ' + trunks.join(' '));
+  assert.strictEqual(trunks.length, 0, 'E-6 矩形必须零树干(基线实扫 6 干全让): ' + trunks.join(' '));
   const leaves = [];
   for (let x = 304; x < 468; x++) {
     for (let z = 231; z <= 238; z++) {
@@ -616,7 +617,7 @@ test('T-FOR-15 E-6: 轴线通廊(x∈[304,468) |z-234.5|<=8)零树干 + 中央�
       }
     }
   }
-  assert.deepStrictEqual(leaves, [], '轴线中央行(z 231~238)零树叶(主径轴线一眼看穿门到塔): ' + leaves.join(' '));
+  assert.strictEqual(leaves.length, 0, '轴线中央行(z 231~238)零树叶(主径轴线一眼看穿门到塔): ' + leaves.join(' '));
 });
 
 test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区 37 棵逐棵不动', () => {
@@ -653,11 +654,11 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
   const oldTrees = treeSet(oldW);
   const newTrees = treeSet(w);
   const lost = [...oldTrees].filter((k) => !newTrees.has(k));
-  assert.deepStrictEqual(lost, [], '480 核区窗树层旧树格零缺失(核心橡树零误伤): ' + lost.join(' '));
+  assert.strictEqual(lost.length, 0, '480 核区窗树层旧树格零缺失(核心橡树零误伤): ' + lost.join(' '));
   const rects13 = t13.footprintRects({x: 160, z: 160});
   const gained = [...newTrees].filter((k) => !oldTrees.has(k)).map((k) => k.split(',').map(Number));
   const stray = gained.filter(([x, y, z]) => !t13.inRects(rects13, x, y, z));
-  assert.deepStrictEqual(stray, [],
+  assert.strictEqual(stray.length, 0,
       '窗树层新增格 ⊆ T-FOR-13 申报包络(件料非树, 新增有主): ' + stray.slice(0, 6).join(' '));
 });
 
@@ -682,7 +683,7 @@ test('T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字�
       }
     }
   }
-  assert.deepStrictEqual(bad, [], '东径床层零变化(零几何变化): ' + bad.slice(0, 8).join(' '));
+  assert.strictEqual(bad.length, 0, '东径床层零变化(零几何变化): ' + bad.slice(0, 8).join(' '));
 });
 
 /* ============ 通廊新增件扫描(R-G11/§3.8.3, 新增件口径) ============ */
@@ -755,9 +756,9 @@ test('T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 
       }
     }
   }
-  assert.deepStrictEqual(bad0, [],
+  assert.strictEqual(bad0.length, 0,
       '四径/外环 band0 通廊: 高于地表 1 格的格只许新增路径家具或让树清空: ' + bad0.slice(0, 8).join(' | '));
-  assert.deepStrictEqual(bad1, [],
+  assert.strictEqual(bad1.length, 0,
       '四径 band1(4~8 格): 高于 4 格的格只许让树清空: ' + bad1.slice(0, 8).join(' | '));
 });
 
@@ -777,7 +778,7 @@ test('T-FOR-15 建场④: 160²/480 建场过 CascadeCore.cascadeSweep 零移除
         '   x >= W || y >= H || z >= D) ? 0 : snap[(y * D + z) * W + x];' +
         ' const write = (x, y, z, id) => { snap[(y * D + z) * W + x] = id; };' +
         ' return CascadeCore.cascadeSweep(read, write, policy, W, H, D); })()');
-    assert.deepStrictEqual(removed, [], size + '² 建场后清扫器零移除(无浮件/无断支撑), 实移 ' +
+    assert.strictEqual(removed.length, 0, size + '² 建场后清扫器零移除(无浮件/无断支撑), 实移 ' +
         (Array.isArray(removed) ? removed.length : removed));
   }
 });

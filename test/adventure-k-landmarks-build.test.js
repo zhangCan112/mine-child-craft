@@ -521,7 +521,9 @@ test('T-FOR-14 建场① 红: 160² 差分 ⊆ 本票申报足迹(六矩形)且�
   const rects = t14.footprintRects(O160);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
   const outside = diff.filter(([x, y, z]) => !t14.inRects(rects, x, y, z));
-  assert.deepStrictEqual(outside, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, [])
+      失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
+  assert.strictEqual(outside.length, 0,
       '160² 差异格 ⊆ 申报足迹: 足迹外=' + outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
   assert.ok(diff.length >= 1, '差异非空(本票实体化落地, 重定基线有据, 快照锁有牙)');
@@ -545,7 +547,7 @@ test('T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
     const i = (y * newW.D + z) * newW.W + x;
     return !((bufO[i] === 5 || bufO[i] === 7 || bufO[i] === 98) && bufN[i] === 0);
   });
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T16 簇足迹 ∪ 远圈回撤形态: 足迹外=' +
       outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
@@ -558,7 +560,7 @@ test('T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪
 test('T-FOR-14 建场②: 160/240/320/480 四档建场越界写哨兵零命中', () => {
   for (const size of [160, 240, 320, 480]) {
     const w = worldFor(size, false);
-    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, size + '² 越界写哨兵零命中');
   }
 });
 

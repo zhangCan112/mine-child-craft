@@ -399,15 +399,19 @@ test('T-FOR-16-R1 建场①〔锁〕: 160 与 240 与 320² 差分为空' +
     const oldW = worldFor(size, true);
     const newW = worldFor(size, false);
     const diff = diffCells(newW, oldW.cells(), newW.cells());
-    assert.deepStrictEqual(diff, [],
-        size + '² 建场逐字节不变(簇与护沿只在 480 生产档)');
+    /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
+        deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+    assert.strictEqual(diff.length, 0,
+        size + '² 建场逐字节不变(簇与护沿只在 480 生产档): ' +
+        diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
+        (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   }
 });
 
 test('T-FOR-16-R1 建场②〔锁〕: 160/240/320/480 建场越界写哨兵零命中', () => {
   for (const size of [160, 240, 320, 480]) {
     const w = worldFor(size, false);
-    assert.deepStrictEqual(w.oob(), [], size + '² 越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, size + '² 越界写哨兵零命中');
   }
 });
 
@@ -450,7 +454,7 @@ test('T-FOR-16-R1 建场④〔锁〕: 160 与 480² 建场过 CascadeCore.cascad
         '   x >= W || y >= H || z >= D) ? 0 : snap[(y * D + z) * W + x];' +
         ' const write = (x, y, z, id) => { snap[(y * D + z) * W + x] = id; };' +
         ' return CascadeCore.cascadeSweep(read, write, policy, W, H, D); })()');
-    assert.deepStrictEqual(removed, [], size + '² 建场后清扫器零移除' +
+    assert.strictEqual(removed.length, 0, size + '² 建场后清扫器零移除' +
         '(护沿立叶面: 栅栏无 need 不入扫除账, 冠叶距干 <= 4 保持), 实移 ' +
         (Array.isArray(removed) ? removed.length : removed));
   }

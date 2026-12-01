@@ -174,10 +174,12 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
        新=矿)由 oreFill 分支放行 */
     if (a[i] === 0 && !oreFill && !in12) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
   }
-  assert.deepStrictEqual(outside, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
+      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+  assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ 申报足迹(批 A 15 件 ∪ T-FOR-11 批 B 六域): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
-  assert.deepStrictEqual(notAir, [],
+  assert.strictEqual(notAir.length, 0,
       '差异全部「固体→空气(掏)」或「石头→矿(T-FOR-11 落矿, advTryOre)」: ' + notAir.slice(0, 8).join(' '));
 });
 
@@ -211,7 +213,7 @@ test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生
     const in12 = y >= 2 && y <= 24 && t12.inT12Fp(x - o.x, z - o.z) && t12PropId(b480[i]);
     if (!in10 && !in11 && !oreFill && !in12) outside.push(x + ',' + y + ',' + z);
   }
-  assert.deepStrictEqual(outside, [],
+  assert.strictEqual(outside.length, 0,
       '480² 差异格 ⊆ 申报足迹(批 A ∪ T-FOR-11 批 B ∪ 落矿格 ∪ T12 道具段): 足迹外=' + outside.slice(0, 8).join(' '));
 });
 
@@ -219,8 +221,8 @@ test('建场① 差分 480²: 差异非空且 ⊆ 申报足迹(480 全 15 件生
 
 test('建场② 哨兵: 160²/240²/480² 新旧世界越界写零命中', () => {
   for (const size of [160, 240, 480]) {
-    assert.deepStrictEqual(oldW(size).oob(), [], size + '² 旧世界越界写哨兵零命中');
-    assert.deepStrictEqual(newW(size).oob(), [], size + '² 新世界越界写哨兵零命中');
+    assert.strictEqual(oldW(size).oob().length, 0, size + '² 旧世界越界写哨兵零命中');
+    assert.strictEqual(newW(size).oob().length, 0, size + '² 新世界越界写哨兵零命中');
   }
 });
 
@@ -269,7 +271,7 @@ test('建场④ 清扫器: 160² 本票世界过真 CascadeCore.cascadeSweep 零
     snap[(y * D + z) * W + x] = id;
   };
   const removed = CascadeCore.cascadeSweep(read, write, policy, W, H, D);
-  assert.deepStrictEqual(removed, [],
+  assert.strictEqual(removed.length, 0,
       '批 A 只掏不加件: 真清扫器零移除(基线实跑同为 0, 掏洞不得引入悬空件)');
 });
 
@@ -374,7 +376,7 @@ test('U 空气顶 ≤19: 160²/480² 差异空气格逐格 y≤19(U稿 B.13 叠�
     const bad = diffCells(nw, ow.cells(), nw.cells())
         .filter(([x, y, z]) => nw.cell(x, y, z) === 0 && y > 19 && !inAdir(x, z, o))
         .map(([x, y, z]) => size + '²@' + x + ',' + y + ',' + z);
-    assert.deepStrictEqual(bad, [], size + '² 覆盖式 U 空气顶全部 ≤19(硐道口过渡段豁免): ' + bad.slice(0, 6).join(' '));
+    assert.strictEqual(bad.length, 0, size + '² 覆盖式 U 空气顶全部 ≤19(硐道口过渡段豁免): ' + bad.slice(0, 6).join(' '));
   }
 });
 

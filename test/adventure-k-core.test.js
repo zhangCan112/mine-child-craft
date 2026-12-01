@@ -435,11 +435,13 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
     return !in17 && !in18 && !oreDom && !inYield && !in13 && !in14 &&
         !inT15Foot(x, y, z);
   });
-  assert.deepStrictEqual(outside, [],
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/added 同改): Node 24 的
+      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+  assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T-FOR-11 p 回填矿石域' +
-      ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外漂移=' + outside.join(' '));
-  assert.deepStrictEqual(newW.oob(), [], '新世界越界写哨兵零命中(建场②)');
-  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界写哨兵零命中(建场②)');
+      ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外漂移=' + outside.slice(0, 8).join(' '));
+  assert.strictEqual(newW.oob().length, 0, '新世界越界写哨兵零命中(建场②)');
+  assert.strictEqual(oldW.oob().length, 0, '旧世界越界写哨兵零命中(建场②)');
 });
 
 test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命中 + 真清扫器零移除 + den 场景零变化', () => {
@@ -462,7 +464,7 @@ test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命
       '480² K-09-C1 落 (208,19,214)(K 稿 E 节世界系; advShiftAll 平移锚)');
   assert.deepStrictEqual(newW.run('advLootTableAt(208, 19, 214, true)'), w480T1(newW),
       '480² 登记坐标随平移命中 K-09-C1 取 T1');
-  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
+  assert.strictEqual(newW.oob().length, 0, '480² 越界写哨兵零命中(建场②)');
   /* 建场④ 真清扫器: 新旧世界各扫一遍, 新增可扫除物须零(K-09 无树叶件;
      栅栏/篝火/路标石/苔石斑全部不可扫——既有基线移除集之外零新增) */
   const sweepSrc = '(() => { const r = CascadeCore.cascadeSweep(getBlock, setBlockRaw, ' +
@@ -471,8 +473,8 @@ test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命
   const oldSweep = oldW.run(sweepSrc).sort();
   const newSweep = newW.run(sweepSrc).sort();
   const added = newSweep.filter((e) => oldSweep.indexOf(e) < 0);
-  assert.deepStrictEqual(added, [],
-      '真清扫器零新增移除(K-09 件全不可扫; 主稿 §10.7 #30): ' + added.join(' '));
+  assert.strictEqual(added.length, 0,
+      '真清扫器零新增移除(K-09 件全不可扫; 主稿 §10.7 #30): ' + added.slice(0, 8).join(' '));
   /* 维度门红线: den 副本场景建场逐字节不变(hash 锁值承 SNAP_160.den) */
   const denW = mkSizedWorld({size: 160});
   denW.build('den');

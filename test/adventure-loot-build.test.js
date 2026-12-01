@@ -126,7 +126,7 @@ test('望塔顶角箱 51→72(K-13-C1): 160² 建场后顶角格=72, 全场零 B
   assert.strictEqual(cellOf(w, buf, 116, 34, 68), 72,
       '顶角箱须换成 B_LOOT_CHEST_SMALL=72(K 稿 K-13-C1; PO 第 7 点禁储物箱作场景战利品)');
   assert.strictEqual(countId(w, buf, 51), 0, '建场后零 B_CHEST(51) 场景箱(现网唯一违例=望塔顶角)');
-  assert.deepStrictEqual(w.oob(), [], '越界写哨兵零命中(建场②)');
+  assert.strictEqual(w.oob().length, 0, '越界写哨兵零命中(建场②)');
 });
 
 /* ============ 建场期登记 → 按位置取表 → 破坏计划全链 ============ */
@@ -200,13 +200,16 @@ test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 
     const i = (y * newW.D + z) * newW.W + x;
     return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
   });
-  assert.deepStrictEqual(outside, [],
-      '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.join(' '));
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, [])
+      失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
+  assert.strictEqual(outside.length, 0,
+      '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
+      (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');
   assert.strictEqual(cellOf(oldW, a, 116, 34, 68), 72, '基线顶角=72(T-FOR-06 换型已随基线)');
   assert.strictEqual(cellOf(newW, b, 116, 34, 68), 72, '顶角 72 保持(零回归)');
-  assert.deepStrictEqual(oldW.oob(), [], '旧世界越界哨兵零命中(建场②)');
-  assert.deepStrictEqual(newW.oob(), [], '新世界越界哨兵零命中(建场②)');
+  assert.strictEqual(oldW.oob().length, 0, '旧世界越界哨兵零命中(建场②)');
+  assert.strictEqual(newW.oob().length, 0, '新世界越界哨兵零命中(建场②)');
 });
 
 /* ============ 480² 建场(验收原文 + 建场③ 耗时判据) ============ */
@@ -226,7 +229,7 @@ test('480² 建场: 零 B_CHEST(51), 顶角 72 落 K 稿世界系 (276,34,228), 
       '480²(o=160) 顶角箱落 K 稿 E 节世界系坐标 (276,34,228)(advShiftAll 平移锚)');
   assert.deepStrictEqual(newW.run(t2At(276, 34, 228)), SIG_T2,
       '480² 登记坐标随平移命中 K-13-C1 取 T2');
-  assert.deepStrictEqual(newW.oob(), [], '480² 越界写哨兵零命中(建场②)');
+  assert.strictEqual(newW.oob().length, 0, '480² 越界写哨兵零命中(建场②)');
   assert.ok(tNew <= tOld * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
       'old=' + tOld + 'ms new=' + tNew + 'ms');
