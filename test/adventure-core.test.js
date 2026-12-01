@@ -3802,8 +3802,15 @@ const SNAP_160 = {
      注)。差分专题 = home-build + loot/paths 前滚面(home-build 建场①),
      其余六场景实跑复核逐字不变。
      本值 = 全量合并态实跑(15 路网+13 家区+11 批 B+集成三票共存), 合并
-     commit 留证。 */
-  home: '562e5b703b7ac70e0e1e889a8bdb709d44b32cd1c53e39c1de9eb3e61e947ea8',
+     commit 留证。
+     T-FOR-12 重登记(2026-12-01, 地下道具层矿场件): U-01 车场·东工具房与
+     U-02 车场·西掌子面道具段落矿后实体化(支架门×2/场景火把×2/灯房灯块
+     箱路标石家向石/TN-V 导视五件/轨道 98 敞槽)+硐道支架与富脉让位(绿二轮
+     b9afada 终态选址)+ADV_NESTS 三守卫巢行, 差分专题=underground-dress-
+     build 建场① 扩展与 mine-build 建场四件; 前值 562e5b70(六票合并态, 上
+     段)。本值 = T-FOR-12 单票态实跑(绿二轮 commit b9afada, 160² home,
+     红方验收两次独立实跑同值)。 */
+  home: '48c0994f034e04b7359eb2ac86f29bcfe669ffcb465b2af46c14625fe26d3e83',
   desert: '77f1b211f75d4ff58b65dbb0d27ac0953841344743c17152e2535b07aea26750',
   snow: '2c888e9039acb1603223f91ce0e68f6dadc0e974fa71abbb55904359259da5c4',
   swamp: 'd675c3d85ebea79d8987ccb1bb1d616f116c9c8846e8eb6098c072a123586450',
@@ -3817,7 +3824,8 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
     const w = mkSizedWorld({size: 160});
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160[scene],
-        scene + ' 160² 建场快照漂移(T-FOR-15×13×11×10×18×17 六票合并重登记 2026-12-01, ' +
+        scene + ' 160² 建场快照漂移(T-FOR-15×13×11×10×18×17 六票合并重登记 2026-12-01 与 ' +
+        'T-FOR-12 矿场件随票重定同日, ' +
         'R3 金腔共面修+15 路网+13 家区+11 批 B 随并重定; 差分见 adventure-paths-build/' +
         'home-build/underground-dress-build/underground-build/forecourt-build/k-core/' +
         'loot-build 七专题; 红线: 默认尺寸逐值不变)');

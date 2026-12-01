@@ -417,6 +417,32 @@ test('B.1 硐道道具铁(240² 起): 火把+灯块+U-02-C1(T1)+灯房家向石(
   assert.ok(hit >= 1, '铁硐灯房路标石垛顶=铁矿石: 命中' + hit);
 });
 
+test('B.1 灯房支架柱材质锁: 圆石柱(T-FOR-12 绿二轮裁决: F.5 post 词汇内弃木板, 与 S-U16 原木门框柱观感区分)', () => {
+  /* 几何(PrefabKit mine-support): 柱 dy0..1 两根+顶梁 dy2 全宽; 煤 span2
+     face south(orient 恒等)锚 content (123,13,55) → 柱 x=122/124;
+     铁 span3 face west((dx,dz)→(-dz,dx))锚 content (9,12,52) → 柱
+     z=50/53 @x=9。柱脚层=锚 y。红方补锁(绿二轮 (c) 落实时灯房段无
+     专测, 绿后特征锁防回退, 沿革: 绿 commit b9afada)。煤段 160²
+     ADV_O={0,0} 恒等直读(实探), 铁段 240² 走换算见下。 */
+  const g1 = snapGrid(newW(160));
+  for (const px of [122, 124]) {
+    assert.strictEqual(g1(px, 13, 55), T12_ID.COBBLE, '煤灯房柱脚 (' + px + ',13,55)');
+    assert.strictEqual(g1(px, 14, 55), T12_ID.COBBLE, '煤灯房柱顶 (' + px + ',14,55)');
+  }
+  assert.strictEqual(g1(123, 15, 55), T12_ID.PLANKS, '煤灯房顶梁中点 (123,15,55)=木板梁6(梁不随柱改)');
+  /* 240² 档 ADV_O={40,40} 非恒等, 铁段断言一律走 content+ADV_O 换算
+     (实探: 柱世界 (49,12..13,90)/(49,12..13,93)=圆石, 梁 (49,14,90..93)=6) */
+  const w2 = newW(240);
+  const g2 = snapGrid(w2);
+  const o2 = w2.run('ADV_O');
+  const at2 = (c) => g2(c[0] + o2.x, c[1], c[2] + o2.z);
+  for (const pz of [50, 53]) {
+    assert.strictEqual(at2([9, 12, pz]), T12_ID.COBBLE, '铁灯房柱脚 (9,12,' + pz + ')');
+    assert.strictEqual(at2([9, 13, pz]), T12_ID.COBBLE, '铁灯房柱顶 (9,13,' + pz + ')');
+  }
+  assert.strictEqual(at2([9, 14, 51]), T12_ID.PLANKS, '铁灯房顶梁 (9,14,51)=木板梁6(梁不随柱改)');
+});
+
 test('B.1 平硐件 3/4: 硐道支架 cadence(敞槽不设)+硐道轨道(第 4 格起, 敞槽零轨)', () => {
   const w = newW(160);
   const g = snapGrid(w);
