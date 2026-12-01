@@ -489,19 +489,29 @@ test('建筑件(T-SEAM-05 迁入): 钟塔/店/风车/双民居/储藏屋/埋室/
   assert.strictEqual(cell(82, 36, 73), 78, '钟亭檐角旗 78 樱粉 @(82,36,73)');
   assert.strictEqual(cell(79, 38, 72), 9, '阶梯顶红砖 9 @(79,38,72)');
   assert.strictEqual(cell(79, 39, 72), 78, '塔顶旗 78 樱粉 @(79,39,72)');
-  /* Lava Chicken 店(face=west 旋转): 招牌橙底石英点缀/展示窗/遮檐/前廊柱廊 */
-  /* Lava Chicken 店(face=west 旋转, k1 (dx,dz)→(-dz,dx)): 招牌鸡剪影立板行图
-     (dy6..7 恰 8×2 @x=106 列/z=75..82, Step D lead 终审)/展示窗/遮檐/前廊柱廊 */
+  /* Lava Chicken 店 v3(face=west 旋转, k1 (dx,dz)→(-dz,dx), 2026-12-01 电影
+     保真改版): 招牌鸡剪影立板行图(dy6..7 恰 8×2 @x=106 列/z=75..82 沿 v2
+     Step D 定稿)/砖檐出挑/红白相间梁带/双粗柱(旧中柱让空)/大橱窗+柜台/
+     屋顶巨鸡(腿喙 76·白身头 52·红冠 16·glow 双眼 19) */
   const SIGN7W = [5, 76, 16, 52, 52, 76, 76, 5]; /* dy7=[trim,bg,comb,bird,bird,bg,bg,trim] */
   const SIGN6W = [5, 19, 52, 52, 76, 76, 19, 5]; /* dy6=[trim,light,bird,bird,bg,bg,light,trim] */
   for (let z = 75; z <= 82; z++) {
     assert.strictEqual(cell(106, 31, z), SIGN7W[z - 75], '店招立板 dy7 行图 @(' + z + ')');
     assert.strictEqual(cell(106, 30, z), SIGN6W[z - 75], '店招立板 dy6 行图 @(' + z + ')');
   }
-  assert.strictEqual(cell(107, 27, 75), 68, '展示窗玻璃板 68 @(107,27,75)');
-  assert.strictEqual(cell(107, 26, 75), 19, '窗内藏暖光 19 @(107,26,75)');
-  assert.strictEqual(cell(106, 29, 74), 15, '前廊遮檐布幔 15 @(106,29,74)');
-  assert.strictEqual(cell(106, 26, 77), 5, '前廊柱 5 @(106,26,77)');
+  assert.strictEqual(cell(107, 27, 75), 68, '展示窗玻璃板 68 @(107,27,75)(dy3)');
+  assert.strictEqual(cell(107, 26, 75), 68, '展示窗玻璃板 68 @(107,26,75)(dy2, 旧 19 窗台光带改大橱窗)');
+  assert.strictEqual(cell(107, 25, 75), 5, '柜台 trim 5 @(107,25,75)(dy1 窗基)');
+  assert.strictEqual(cell(106, 29, 74), 9, '前廊砖檐 9 @(106,29,74)(dy5, 旧 15 布幔撤)');
+  assert.strictEqual(cell(106, 28, 76), 16, '红白梁带红格 16 @(106,28,76)(dy4 fascia)');
+  assert.strictEqual(cell(106, 26, 74), 5, '前廊西粗柱 5 @(106,26,74)(v3 双柱制)');
+  assert.strictEqual(cell(106, 26, 77), 0, '旧中柱位让空 @(106,26,77)(四柱改双柱)');
+  assert.strictEqual(cell(110, 32, 78), 76, '巨鸡西腿 76 @(110,32,78)');
+  assert.strictEqual(cell(110, 32, 80), 76, '巨鸡东腿 76 @(110,32,80)');
+  assert.strictEqual(cell(110, 33, 79), 52, '巨鸡白身 52 @(110,33,79)');
+  assert.strictEqual(cell(108, 35, 79), 76, '巨鸡喙 76 @(108,35,79)(面朝广场)');
+  assert.strictEqual(cell(109, 36, 78), 19, '巨鸡西眼 19 @(109,36,78)(暖光点)');
+  assert.strictEqual(cell(109, 37, 79), 16, '巨鸡红冠 16 @(109,37,79)(冠三格中位)');
   /* 风车塔(face=south 恒等): 塔体 voxel 照建(v.sailStatic=false 尾段翻转,
       叶片组件轴/框/帆整体退场归 spinner mesh 半边)/小窗(新蓝图无门洞) */
   assert.strictEqual(cell(56, 32, 43), 9, '风车檐层 9 @(56,32,43)(原轴根位, 叶片退场后锥檐显出)');

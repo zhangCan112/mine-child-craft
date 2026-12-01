@@ -1057,26 +1057,29 @@ test('错误两档·tower-belfry: 未知 v 键(旧 openBelfry/hasDoorNiche 拒�
 /* ============ T-PREFAB-02 shop-awning(Lava Chicken 店, 新增行) ============ */
 
 /* ids 槽子键白名单(§4.2): 全互异显式注入, 逐槽可判读(不依赖实现缺省裸数字)。
-   v2 扩槽 plaster(石英抹灰门脸)/awningTrim(布幔上滚边); Step D 招牌返工
-   -signAccent +signBird/signComb/signLight(鸡剪影立板, lead 终审), 与
-   kernel/defaults 同步(行键⊆缺省键 pfMerge 校验的测试侧同源) */
+   v3 电影保真改版: -awning/-awningTrim(布幔遮檐撤, 红白梁带+砖檐接管)
+   +glassSm(侧墙小窗)/bandRed(红白梁带红格); 招牌三槽与窗/灯沿 v2。 */
 const SHOP_IDS = {
-  base: 110, wall: 111, plaster: 119, trim: 113, roof: 112, awning: 114,
-  awningTrim: 126, signBg: 115, signBird: 130, signComb: 131, signLight: 132,
-  glow: 117, window: 118,
+  base: 110, wall: 111, plaster: 119, trim: 113, roof: 112,
+  signBg: 115, signBird: 130, signComb: 131, signLight: 132,
+  glow: 117, window: 118, glassSm: 126, bandRed: 133,
 };
 
 /* 局部系契约(字面域钉死, 防宽度漂移): face0=south 店面朝 +dz; 锚=店身地面中心
    投影(偶宽 NW 偏置同 pfSpan 约定: 宽 10→dx∈[-5,4], 深 8→dz∈[-4,3])。
    dy0 地台=店身 10×8+前廊外延 dz=4(共 10×9); dy1..4 店身墙环(四角 trim 角柱·
-   前立面抹灰门脸·侧后木板墙·门洞 2w×3h dx∈[-1,0]·橱窗 2w×2h dx∈[-4,-3]与
-   [2,3] dy3..4+窗台 dy2 光带)·前廊柱廊 dz=4(柱 dy1..3 dx∈{-5,-2,1,4}+dy4
-   横梁全宽); dy5 檐层=店身 roof+前廊遮檐 dz=4 全宽 awning 天蓝主幔; dy6 阶梯
-   顶内缩 8×6+滚边缩两端 dx∈{-5,4} awningTrim(Step D 中段让位招牌)+招牌立板
-   dy6..7 恰 8×2(dx∈[-4,3]×dz=4, 门上方居中): 行图 dy7=[trim,signBg,signComb,
-   signBird,signBird,signBg,signBg,trim]/dy6=[trim,signLight,signBird,signBird,
-   signBg,signBg,signLight,trim](端框 4/板 5/白身 4/冠 1/灯 2=16 格); dy≥8 无物。
-   红线: 无熔岩/火方块语义, glow 仅窗台暖光意象(§4.2/§8)。 */
+   前立面抹灰门脸·侧后木板墙·左大橱窗 3w dx∈[-4,-2]+右橱窗 2w dx∈[2,3] 玻璃
+   板 dy2..3+柜台 trim dy1·门洞 2w×3h dx∈[-1,0]+门楣 trim dy4)·展示装置(dz=2
+   内腔贴窗: 左窗小鸡 signBird 白身+signComb 红冠·右窗鸡肉图标·四枚 glow 暖
+   光灯 warm 档)·侧墙小窗 18 玻璃(dx=±5, dz=0, dy2..3)·前廊双粗柱(dz=4
+   dx∈{-5,4} dy1..4)+红白相间梁带(dy4 dx∈[-4,3] 偶 plaster 奇 bandRed);
+   dy5 檐层=全盖 10×9 roof; dy6 内缩 8×6+dy7 再收 6×4(三级阶梯金字塔)+招牌
+   立板 dy6..7 恰 8×2(dx∈[-4,3]×dz=4, 坐砖檐前沿上空): 行图 dy7=[trim,signBg,
+   signComb,signBird,signBird,signBg,signBg,trim]/dy6=[trim,signLight,signBird,
+   signBird,signBg,signBg,signLight,trim](端框 4/板 5/白身 4/冠 1/灯 2=16 格);
+   dy8..13 屋顶巨鸡雕像(橙腿 dy8·白身 3×3×2 dy9..10·双翼 dx=±2·尾 dy10..11
+   红梢·白头 3×2×2 dy11..12·glow 双眼·喙 dy11·肉垂 dy10·红冠三格 dy13)。
+   红线: 无熔岩/火方块语义, glow 仅暖光意象(§4.2/§8)。 */
 
 test('脚印包含·shop-awning: ×4 朝向 × mirror × 变体 — 每笔写 ∈ footOf 同参盒, footOf 零写', () => {
   const k = loadKit();
@@ -1087,7 +1090,7 @@ test('脚印包含·shop-awning: ×4 朝向 × mirror × 变体 — 每笔写 �
     ['无暖光', {ids: SHOP_IDS, windowGlow: 'none'}],
     ['素招牌', {ids: SHOP_IDS, signVariant: 'blank'}],
     ['关门+无暖光+素招牌', {ids: SHOP_IDS, doorOpen: false, windowGlow: 'none', signVariant: 'blank'}],
-    ['换材质(部分注入)', {ids: Object.assign({}, SHOP_IDS, {base: 1, roof: 2, awning: 3})}],
+    ['换材质(部分注入)', {ids: Object.assign({}, SHOP_IDS, {base: 1, roof: 2, bandRed: 3})}],
   ];
   for (const face of ['south', 'west', 'north', 'east']) {
     for (const mirror of [false, true]) {
@@ -1107,26 +1110,26 @@ test('脚印包含·shop-awning: ×4 朝向 × mirror × 变体 — 每笔写 �
         assert.deepStrictEqual(k.pf.footOf('shop-awning', 80, 24, 80, v), box,
             name + ' ' + face + (mirror ? '+m' : '') + ' footOf 同参同盒');
         assert.strictEqual(spy.rec().length, n, 'footOf 零写');
-        /* footOf 覆盖 10×8 地台+前廊外延(平面至少 10×9)与 dy0..7 全高(含招牌挑出) */
+        /* footOf 覆盖 10×8 地台+前廊外延(平面至少 10×9)与 dy0..13 全高(含巨鸡冠) */
         const spanX = box.x2 - box.x1 + 1;
         const spanZ = box.z2 - box.z1 + 1;
         assert.ok(Math.max(spanX, spanZ) >= 10 && Math.min(spanX, spanZ) >= 9,
             name + ' ' + face + (mirror ? '+m' : '') + ' footOf 平面至少覆盖 10×9(地台+前廊)');
-        assert.ok(box.y1 <= 24 && box.y2 >= 24 + 7,
-            name + ' ' + face + (mirror ? '+m' : '') + ' footOf 覆盖 dy0..7 全高');
+        assert.ok(box.y1 <= 24 && box.y2 >= 24 + 13,
+            name + ' ' + face + (mirror ? '+m' : '') + ' footOf 覆盖 dy0..13 全高');
       }
     }
   }
 });
 
-test('形状·shop-awning: 地台 10×9/墙环 dy1..4 抹灰门脸混搭/门洞 2w×3h/橱窗+窗台光带/柱廊/檐层+双层布幔/内缩顶/招牌(缺省)', () => {
+test('形状·shop-awning v3: 地台 10×9/墙环+大橱窗+柜台/门洞+门楣/展示装置/侧小窗/双柱红白梁带/三级阶梯顶/招牌/屋顶巨鸡(缺省)', () => {
   const k = loadKit();
   const ax = 80; const az = 80; const y0 = 24;
   k.clear();
   k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS});
-  /* 缺省盒手算值: 店身 dx[-5,4]×dz[-4,4](含前廊)×dy0..7 */
+  /* 缺省盒手算值: 平面 dx[-5,4]×dz[-4,4](含前廊)×dy0..13(巨鸡冠顶) */
   assert.deepStrictEqual({...k.pf.footOf('shop-awning', ax, y0, az, {ids: SHOP_IDS})},
-      {x1: 75, y1: 24, z1: 76, x2: 84, y2: 31, z2: 84}, '缺省脚印盒=手算盒');
+      {x1: 75, y1: 24, z1: 76, x2: 84, y2: 37, z2: 84}, '缺省脚印盒=手算盒');
   /* dy=0 地台: 店身 10×8(dx∈[-5,4]×dz∈[-4,3])+前廊外延 dz=4 → 恰 10×9 实心 base, 域外全空 */
   for (let dx = -7; dx <= 6; dx++) {
     for (let dz = -6; dz <= 6; dz++) {
@@ -1135,33 +1138,36 @@ test('形状·shop-awning: 地台 10×9/墙环 dy1..4 抹灰门脸混搭/门洞 
           '地台 dy0 (' + dx + ',' + dz + ') ' + (inPlat ? '实心' : '域外空'));
     }
   }
-  /* dy=1..3 店身墙环+前廊柱(周界实/内域空/环外仅柱位实): 柱 dz=4 dx∈{-5,-2,1,4} */
-  for (let dy = 1; dy <= 3; dy++) {
+  /* dy=1..4 墙环+前廊(周界实/内域仅展示装置/双柱+梁带): 前廊双柱 dz=4 dx∈{-5,4} */
+  for (let dy = 1; dy <= 4; dy++) {
     for (let dx = -7; dx <= 6; dx++) {
       for (let dz = -6; dz <= 6; dz++) {
         const onRing = dx >= -5 && dx <= 4 && dz >= -4 && dz <= 3 &&
             (dx === -5 || dx === 4 || dz === -4 || dz === 3);
-        const isPost = dz === 4 && (dx === -5 || dx === -2 || dx === 1 || dx === 4);
-        const id = k.cell(ax + dx, y0 + dy, az + dz);
-        if (!onRing && !isPost) {
-          assert.strictEqual(id, 0, 'dy' + dy + ' 环外空 (' + dx + ',' + dz + ')');
-          continue;
-        }
-        /* 门洞 2w×3h 敞开格(缺省 doorOpen=true)豁免「周界实」(T-PREFAB-02 先例) */
-        const doorHole = dz === 3 && dx >= -1 && dx <= 0 && dy <= 3;
-        if (!doorHole) {
-          assert.notStrictEqual(id, 0, 'dy' + dy + ' 周界/柱实 (' + dx + ',' + dz + ')');
+        const isPillar = dz === 4 && (dx === -5 || dx === 4);
+        const isBand = dz === 4 && dy === 4 && dx >= -4 && dx <= 3;
+        const inInterior = dy <= 3 && dx >= -4 && dx <= 3 && dz >= -3 && dz <= 2;
+        if (!onRing && !isPillar && !isBand && !inInterior) {
+          assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz), 0,
+              'dy' + dy + ' 环外空 (' + dx + ',' + dz + ')');
         }
       }
     }
-    for (let dx = -4; dx <= 3; dx++) {
-      for (let dz = -3; dz <= 2; dz++) {
-        assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz), 0, '店身 dy' + dy + ' 内域空');
+    /* 内域: dy1..3 除展示装置(dz=2 贴窗四格)全空 */
+    if (dy <= 3) {
+      for (let dx = -4; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 2; dz++) {
+          const prop = dz === 2 && ((dx >= -4 && dx <= -1) || (dx >= 2 && dx <= 3));
+          if (!prop) {
+            assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz), 0,
+                '店身 dy' + dy + ' 内域空 (' + dx + ',' + dz + ')');
+          }
+        }
       }
     }
   }
-  /* 墙环材质全钉(v2 三段式): 四角 trim 角柱·前立面(dz=3)抹灰门脸+橱窗/
-     窗台光带/门洞·侧后墙 wall; 前廊柱(dy1..3 四柱)与横梁(dy4 全宽)全 trim。
+  /* 墙环材质全钉(v3): 四角 trim 角柱·前立面(dz=3)门脸地图·侧后墙 wall;
+     侧墙小窗玻璃 18(dx=±5, dz=0, dy2..3); 前廊双柱/红白梁带全钉。
      注意 onRing 带 dz∈[-4,3] 域限制(柱位 dz=4 在店身域外, 不可并入环判定) */
   for (let dy = 1; dy <= 4; dy++) {
     for (let dx = -5; dx <= 4; dx++) {
@@ -1169,40 +1175,52 @@ test('形状·shop-awning: 地台 10×9/墙环 dy1..4 抹灰门脸混搭/门洞 
         const inShop = dz >= -4 && dz <= 3;
         const corner = inShop && (dx === -5 || dx === 4) && (dz === -4 || dz === 3);
         const onRing = inShop && (corner || dx === -5 || dx === 4 || dz === -4 || dz === 3);
-        const postOrBeam = dz === 4 && (dy <= 3 ?
-          (dx === -5 || dx === -2 || dx === 1 || dx === 4) : true);
-        if (!onRing && !postOrBeam) continue;
+        const isPillar = dz === 4 && (dx === -5 || dx === 4);
+        const isBand = dz === 4 && dy === 4 && dx >= -4 && dx <= 3;
+        if (!onRing && !isPillar && !isBand) continue;
         let want;
-        if (postOrBeam && !onRing) {
-          want = SHOP_IDS.trim; /* 前廊柱/横梁(纯 dz=4 域) */
+        if (isPillar && !onRing) {
+          want = SHOP_IDS.trim; /* 前廊双粗柱(纯 dz=4 域, dy1..4) */
+        } else if (isBand) {
+          want = dx % 2 === 0 ? SHOP_IDS.plaster : SHOP_IDS.bandRed; /* 红白梁带 */
         } else if (corner) {
           want = SHOP_IDS.trim;
         } else if (dz === 3) {/* 前立面门脸地图(后写覆写) */
-          const win = (dx >= -4 && dx <= -3) || (dx >= 2 && dx <= 3);
-          if (win && dy >= 3) want = SHOP_IDS.window; /* 橱窗玻璃板 dy3..4 */
-          else if (win && dy === 2) {
-            want = SHOP_IDS.glow; /* 窗台内藏暖光带 dy2(warm 缺省) */
-          } else if (dx >= -1 && dx <= 0 && dy <= 3) want = 0; /* 门洞 2w×3h 敞开 */
+          const win = (dx >= -4 && dx <= -2) || (dx >= 2 && dx <= 3);
+          if (win && (dy === 2 || dy === 3)) want = SHOP_IDS.window; /* 橱窗玻璃板 dy2..3 */
+          else if (win && dy === 1) want = SHOP_IDS.trim; /* 柜台 dy1 */
+          else if (dx >= -1 && dx <= 0 && dy <= 3) want = 0; /* 门洞 2w×3h 敞开 */
+          else if (dx >= -1 && dx <= 0 && dy === 4) want = SHOP_IDS.trim; /* 门楣 */
           else want = SHOP_IDS.plaster; /* 抹灰门脸 */
+        } else if (dz === 0 && dy >= 2 && dy <= 3 && (dx === -5 || dx === 4)) {
+          want = SHOP_IDS.glassSm; /* 侧墙小窗(后写覆写木板墙) */
         } else {
           want = SHOP_IDS.wall; /* 侧后木板墙 */
         }
         assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz), want,
-            '墙环/柱廊材质 dy' + dy + ' (' + dx + ',' + dz + ')');
+            '墙环/柱/梁带材质 dy' + dy + ' (' + dx + ',' + dz + ')');
       }
     }
   }
-  /* dy=5 檐层: 店身 10×8 roof + 前廊遮檐 dz=4 全宽 awning 天蓝主幔, 域外空 */
+  /* 展示装置(dz=2 内腔贴窗, warm 缺省): 左窗小鸡(白身+红冠)+两端暖光灯 ·
+     右窗鸡肉图标(红肉+白禽)+两枚暖光灯 */
+  assert.strictEqual(k.cell(ax - 2, y0 + 2, az + 2), SHOP_IDS.signBird, '展示小鸡白身 dy2');
+  assert.strictEqual(k.cell(ax - 2, y0 + 3, az + 2), SHOP_IDS.signComb, '展示小鸡红冠 dy3');
+  assert.strictEqual(k.cell(ax + 2, y0 + 2, az + 2), SHOP_IDS.signComb, '窗内红肉图标 dy2');
+  assert.strictEqual(k.cell(ax + 3, y0 + 2, az + 2), SHOP_IDS.signBird, '窗内白禽图标 dy2');
+  for (const dx of [-4, -1, 2, 3]) {
+    assert.strictEqual(k.cell(ax + dx, y0 + 3, az + 2), SHOP_IDS.glow,
+        '窗内暖光灯 dy3 dx' + dx);
+  }
+  /* dy=5 檐层: 全盖 10×9(店身+前廊上空=砖檐出挑) roof 红砖, 域外空 */
   for (let dx = -7; dx <= 6; dx++) {
     for (let dz = -6; dz <= 6; dz++) {
-      let want = 0;
-      if (dx >= -5 && dx <= 4 && dz >= -4 && dz <= 3) want = SHOP_IDS.roof;
-      if (dx >= -5 && dx <= 4 && dz === 4) want = SHOP_IDS.awning;
-      assert.strictEqual(k.cell(ax + dx, y0 + 5, az + dz), want, '檐层 dy5 (' + dx + ',' + dz + ')');
+      const inRoof = dx >= -5 && dx <= 4 && dz >= -4 && dz <= 4;
+      assert.strictEqual(k.cell(ax + dx, y0 + 5, az + dz), inRoof ? SHOP_IDS.roof : 0,
+          '檐层 dy5 (' + dx + ',' + dz + ')');
     }
   }
-  /* dy=6: 阶梯顶内缩一圈 8×6 roof + 滚边缩两端 dx∈{-5,4} awningTrim(Step D
-     中段让位招牌立板) + 招牌立板下层行图(dy6 dx∈[-4,3]×dz=4), 其余全空 */
+  /* dy=6: 内缩 8×6 roof + 招牌立板下层行图(dy6 dx∈[-4,3]×dz=4), 其余全空 */
   const SIGN6 = [SHOP_IDS.trim, SHOP_IDS.signLight, SHOP_IDS.signBird,
     SHOP_IDS.signBird, SHOP_IDS.signBg, SHOP_IDS.signBg, SHOP_IDS.signLight,
     SHOP_IDS.trim];
@@ -1213,30 +1231,63 @@ test('形状·shop-awning: 地台 10×9/墙环 dy1..4 抹灰门脸混搭/门洞 
     for (let dz = -6; dz <= 6; dz++) {
       let want = 0;
       if (dx >= -4 && dx <= 3 && dz >= -3 && dz <= 2) want = SHOP_IDS.roof;
-      if (dz === 4 && (dx === -5 || dx === 4)) want = SHOP_IDS.awningTrim;
       if (dz === 4 && dx >= -4 && dx <= 3) want = SIGN6[dx + 4];
       assert.strictEqual(k.cell(ax + dx, y0 + 6, az + dz), want, 'dy6 (' + dx + ',' + dz + ')');
     }
   }
-  /* dy=7 招牌立板上行: 行图(SIGN7)——端框 2+板 3+红冠 1+白身 2; 板外全空;
-     dy=8 全空(封顶于 7)。立板合计 8×2=16 格: 端框 4/板 5/白身 4/冠 1/灯 2 */
+  /* dy=7: 再收 6×4 roof + 招牌立板上行行图(SIGN7), 板外全空 */
   for (let dx = -7; dx <= 6; dx++) {
     for (let dz = -6; dz <= 6; dz++) {
-      const id = k.cell(ax + dx, y0 + 7, az + dz);
-      if (dz === 4 && dx >= -4 && dx <= 3) {
-        assert.strictEqual(id, SIGN7[dx + 4], '招牌立板 dy7 (' + dx + ') 行图');
-      } else {
-        assert.strictEqual(id, 0, '招牌层 dy7 板外空 (' + dx + ',' + dz + ')');
+      let want = 0;
+      if (dx >= -3 && dx <= 2 && dz >= -2 && dz <= 1) want = SHOP_IDS.roof;
+      if (dz === 4 && dx >= -4 && dx <= 3) want = SIGN7[dx + 4];
+      assert.strictEqual(k.cell(ax + dx, y0 + 7, az + dz), want, 'dy7 (' + dx + ',' + dz + ')');
+    }
+  }
+  /* dy=8..13 屋顶巨鸡雕像逐格: 腿/身/翼/尾/头/眼/喙/肉垂/冠; 域外全空 */
+  for (let dx = -7; dx <= 6; dx++) {
+    for (let dz = -6; dz <= 6; dz++) {
+      const leg = (dx === -1 || dx === 1) && dz === 0;
+      assert.strictEqual(k.cell(ax + dx, y0 + 8, az + dz), leg ? SHOP_IDS.signBg : 0,
+          'dy8 腿行 (' + dx + ',' + dz + ')');
+    }
+  }
+  for (let dy = 9; dy <= 10; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz), SHOP_IDS.signBird,
+            '巨鸡身/翼 dy' + dy + ' (' + dx + ',' + dz + ')');
       }
-      assert.strictEqual(k.cell(ax + dx, y0 + 8, az + dz), 0, 'dy8 全空(封顶于 dy7)');
+    }
+    assert.strictEqual(k.cell(ax, y0 + dy, az - 2), SHOP_IDS.signBird, '巨鸡尾根 dy' + dy);
+  }
+  assert.strictEqual(k.cell(ax, y0 + 10, az + 2), SHOP_IDS.signComb, '巨鸡肉垂 dy10');
+  assert.strictEqual(k.cell(ax, y0 + 11, az - 2), SHOP_IDS.signComb, '巨鸡尾红梢 dy11');
+  for (let dy = 11; dy <= 12; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = 0; dz <= 1; dz++) {
+        const eye = dy === 12 && (dx === -1 || dx === 1) && dz === 1;
+        assert.strictEqual(k.cell(ax + dx, y0 + dy, az + dz),
+            eye ? SHOP_IDS.glow : SHOP_IDS.signBird, '巨鸡头 dy' + dy + ' (' + dx + ',' + dz + ')');
+      }
+    }
+  }
+  assert.strictEqual(k.cell(ax, y0 + 11, az + 2), SHOP_IDS.signBg, '巨鸡喙 dy11');
+  for (let dx = -7; dx <= 6; dx++) {
+    for (let dz = -6; dz <= 6; dz++) {
+      const comb = dx >= -1 && dx <= 1 && dz === 1;
+      assert.strictEqual(k.cell(ax + dx, y0 + 13, az + dz), comb ? SHOP_IDS.signComb : 0,
+          'dy13 冠行 (' + dx + ',' + dz + ')');
+      assert.strictEqual(k.cell(ax + dx, y0 + 14, az + dz), 0, 'dy14 全空(封顶于 dy13)');
     }
   }
 });
 
-test('形状·shop-awning 变体: 关门补抹灰/无暖光窗台落灰且全场零 glow/素招牌中段全板零徽端框仍在(去威胁红线)', () => {
+test('形状·shop-awning 变体 v3: 关门补抹灰/无暖光灯带落空(店身域零 glow)/素招牌板面零鸟零灯但巨鸡仍在(去威胁红线)', () => {
   const k = loadKit();
   const ax = 80; const az = 80; const y0 = 24;
-  /* doorOpen=false: 门洞 2w×3h 补 plaster 抹灰(无敞开感), 其余几何不动(窗/角柱/柱廊抽查) */
+  /* doorOpen=false: 门洞 2w×3h 补 plaster 抹灰(无敞开感), 其余几何不动
+     (橱窗/柜台/门楣/双柱/梁带/巨鸡抽查) */
   k.clear();
   k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS, doorOpen: false});
   for (let dy = 1; dy <= 3; dy++) {
@@ -1245,26 +1296,35 @@ test('形状·shop-awning 变体: 关门补抹灰/无暖光窗台落灰且全场
           '关门: 门洞补抹灰 dy' + dy + ' dx' + dx);
     }
   }
-  assert.strictEqual(k.cell(ax - 4, y0 + 3, az + 3), SHOP_IDS.window, '关门款橱窗玻璃不变(左)');
-  assert.strictEqual(k.cell(ax + 3, y0 + 4, az + 3), SHOP_IDS.window, '关门款橱窗玻璃不变(右)');
-  assert.strictEqual(k.cell(ax - 4, y0 + 2, az + 3), SHOP_IDS.glow, '关门款窗台光带不变(左)');
-  assert.strictEqual(k.cell(ax - 5, y0 + 2, az + 3), SHOP_IDS.trim, '关门款角柱不变');
-  assert.strictEqual(k.cell(ax - 2, y0 + 2, az + 4), SHOP_IDS.trim, '关门款廊柱不变');
+  assert.strictEqual(k.cell(ax, y0 + 4, az + 3), SHOP_IDS.trim, '关门款门楣不变');
+  assert.strictEqual(k.cell(ax - 4, y0 + 2, az + 3), SHOP_IDS.window, '关门款橱窗玻璃不变(左)');
+  assert.strictEqual(k.cell(ax + 3, y0 + 3, az + 3), SHOP_IDS.window, '关门款橱窗玻璃不变(右)');
+  assert.strictEqual(k.cell(ax - 4, y0 + 1, az + 3), SHOP_IDS.trim, '关门款柜台不变(左)');
+  assert.strictEqual(k.cell(ax - 5, y0 + 2, az + 4), SHOP_IDS.trim, '关门款双粗柱不变');
+  assert.strictEqual(k.cell(ax - 3, y0 + 4, az + 4), SHOP_IDS.bandRed, '关门款红白梁带不变');
   assert.strictEqual(k.cell(ax, y0, az + 4), SHOP_IDS.base, '关门款前廊地台不变');
-  /* windowGlow=none: 窗台 dy2 四格落 plaster 抹灰, 全场零 glow 块(暖光意象关闭);
-     橱窗玻璃板 dy3..4 与门洞开合互不相干(windowGlow 独立轴) */
+  assert.strictEqual(k.cell(ax - 1, y0 + 9, az), SHOP_IDS.signBird, '关门款巨鸡白身不变');
+  /* windowGlow=none: 窗内四枚暖光灯位落空(店身域 dy1..4 零 glow 块);
+     巨鸡双眼属雕像本体不受此轴管辖(仍亮); 展示装置(小鸡/图标)保留 */
   k.clear();
   k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS, windowGlow: 'none'});
-  for (const dx of [-4, -3, 2, 3]) {
-    assert.strictEqual(k.cell(ax + dx, y0 + 2, az + 3), SHOP_IDS.plaster,
-        '无暖光: 窗台落抹灰 dx' + dx);
-    assert.strictEqual(k.cell(ax + dx, y0 + 3, az + 3), SHOP_IDS.window,
-        '无暖光: 橱窗玻璃板不动 dy3 dx' + dx);
+  for (const dx of [-4, -1, 2, 3]) {
+    assert.strictEqual(k.cell(ax + dx, y0 + 3, az + 2), 0, '无暖光: 灯位落空 dx' + dx);
   }
-  assert.ok(!k.snap().includes(SHOP_IDS.glow), 'windowGlow=none 全场零 glow 块');
+  let bodyGlow = 0;
+  for (let dy = 1; dy <= 4; dy++) {
+    for (let dx = -5; dx <= 4; dx++) {
+      for (let dz = -4; dz <= 4; dz++) {
+        if (k.cell(ax + dx, y0 + dy, az + dz) === SHOP_IDS.glow) bodyGlow++;
+      }
+    }
+  }
+  assert.strictEqual(bodyGlow, 0, 'windowGlow=none 店身域零 glow 块');
+  assert.strictEqual(k.cell(ax - 2, y0 + 2, az + 2), SHOP_IDS.signBird, '无暖光款展示小鸡保留');
+  assert.strictEqual(k.cell(ax - 1, y0 + 12, az + 1), SHOP_IDS.glow, '无暖光款巨鸡眼仍亮(雕像本体)');
   assert.strictEqual(k.cell(ax - 1, y0 + 2, az + 3), 0, '无暖光款门洞仍敞开(doorOpen 独立轴)');
-  /* signVariant=blank: 立板 dy6..7 端框 4+全板 signBg 零鸟零灯(signBird/
-     signComb/signLight 全退场); 端框属板体骨架不随 icon 开关 */
+  /* signVariant=blank: 招牌立板 dy6..7 端框+全板 signBg(板面零鸟零灯);
+     屋顶巨鸡是建筑本体不受招牌轴管辖(signBird/signComb 仍在雕像) */
   k.clear();
   k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS, signVariant: 'blank'});
   for (const dx of [-4, -3, -2, -1, 0, 1, 2, 3]) {
@@ -1274,25 +1334,25 @@ test('形状·shop-awning 变体: 关门补抹灰/无暖光窗台落灰且全场
     assert.strictEqual(k.cell(ax + dx, y0 + 6, az + 4),
         end ? SHOP_IDS.trim : SHOP_IDS.signBg, '素招牌: dy6 全板 dx' + dx);
   }
-  assert.ok(!k.snap().includes(SHOP_IDS.signBird), 'blank 变体全场零 signBird(鸟退场)');
-  assert.ok(!k.snap().includes(SHOP_IDS.signComb), 'blank 变体全场零 signComb(冠退场)');
-  assert.ok(!k.snap().includes(SHOP_IDS.signLight), 'blank 变体全场零 signLight(灯点退场)');
+  assert.strictEqual(k.cell(ax - 1, y0 + 9, az), SHOP_IDS.signBird, 'blank 款巨鸡白身仍在(建筑本体)');
+  assert.strictEqual(k.cell(ax - 1, y0 + 13, az + 1), SHOP_IDS.signComb, 'blank 款巨鸡红冠仍在');
   assert.ok(k.snap().includes(SHOP_IDS.signBg), 'blank 板体仍在(防整板消失假绿)');
 });
 
-test('逐朝向·shop-awning: 门洞/遮檐/招牌随 face 旋转(face0=south 朝 +dz), mirror 翻 dx 非对称差分', () => {
+test('逐朝向·shop-awning v3: 门洞/砖檐/红白梁带/招牌/巨鸡随 face 旋转(face0=south 朝 +dz), mirror 翻 dx 非对称差分', () => {
   const k = loadKit();
   const ax = 80; const az = 80; const y0 = 24;
   /* 手算表: k1(west)=(dx,dz)→(-dz,dx) · k2(north)=(-dx,-dz) · k3(east)=(dz,-dx);
-     门洞局部 (dx∈[-1,0], dy1..3, dz=3) · 遮檐 (·, 5, 4) · 招牌立板 (dx∈[-4,3], dy6..7, dz=4) */
+     门洞局部 (dx∈[-1,0], dy1..3, dz=3) · 砖檐 (·, 5, 4) · 红白梁带
+     (dx∈[-4,3], dy4, dz=4) · 招牌立板 (dx∈[-4,3], dy6..7, dz=4) · 巨鸡冠 (0,13,1) */
   const onBoard = (id) => id === SHOP_IDS.signBg || id === SHOP_IDS.signBird ||
     id === SHOP_IDS.signComb || id === SHOP_IDS.signLight || id === SHOP_IDS.trim;
-  const faces = [ /* [face, 门洞两格, 遮檐格, 招牌行固定轴(计数行)] */
-    ['west', [[77, 79], [77, 80]], [76, 80], ['x', 76]],
-    ['north', [[80, 77], [81, 77]], [80, 76], ['z', 76]],
-    ['east', [[83, 80], [83, 81]], [84, 80], ['x', 84]],
+  const faces = [ /* [face, 门洞两格, 檐格, 冠格, 梁带/招牌固定轴(计数行)] */
+    ['west', [[77, 79], [77, 80]], [76, 80], [79, 80], ['x', 76]],
+    ['north', [[80, 77], [81, 77]], [80, 76], [80, 79], ['z', 76]],
+    ['east', [[83, 80], [83, 81]], [84, 80], [81, 80], ['x', 84]],
   ];
-  for (const [face, door, awn, [axis, at]] of faces) {
+  for (const [face, door, eave, comb, [axis, at]] of faces) {
     k.clear();
     k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS, face});
     for (const dy of [1, 2, 3]) {
@@ -1300,24 +1360,37 @@ test('逐朝向·shop-awning: 门洞/遮檐/招牌随 face 旋转(face0=south �
         assert.strictEqual(k.cell(px, y0 + dy, pz), 0, face + ' 门洞敞开 y' + dy);
       }
     }
-    assert.strictEqual(k.cell(awn[0], y0 + 5, awn[1]), SHOP_IDS.awning,
-        face + ' 遮檐随朝向(前廊侧)');
+    assert.strictEqual(k.cell(eave[0], y0 + 5, eave[1]), SHOP_IDS.roof,
+        face + ' 砖檐随朝向(前廊侧)');
+    assert.strictEqual(k.cell(comb[0], y0 + 13, comb[1]), SHOP_IDS.signComb,
+        face + ' 巨鸡红冠随朝向');
     let board = 0;
+    let band = 0;
     for (let t = 70; t <= 90; t++) {
       const id7 = axis === 'x' ? k.cell(at, y0 + 7, t) : k.cell(t, y0 + 7, at);
       const id6 = axis === 'x' ? k.cell(at, y0 + 6, t) : k.cell(t, y0 + 6, at);
+      const id4 = axis === 'x' ? k.cell(at, y0 + 4, t) : k.cell(t, y0 + 4, at);
       if (onBoard(id7)) board++;
       if (onBoard(id6)) board++;
+      if (id4 === SHOP_IDS.bandRed) band++;
     }
     assert.strictEqual(board, 16, face + ' 招牌立板 8×2 随朝向旋转(dy6+dy7, 含端框)');
+    assert.strictEqual(band, 4, face + ' 红白梁带四红格随朝向(dy4)');
     assert.ok(onBoard(axis === 'x' ? k.cell(at, y0 + 7, az) : k.cell(ax, y0 + 7, at)),
         face + ' 招牌立板中段在位');
   }
-  /* south 恒等基线: 门洞 (79..80,·,83), 遮檐 (·,29,84), 平台西缘在 75/东缘在 84 */
+  /* south 恒等基线: 门洞 (79..80,·,83), 砖檐 (·,29,84), 冠 (80,37,81),
+     红白梁带四红格 (77/79/81/83,·,84), 平台西缘在 75/东缘在 84 */
   k.clear();
   k.pf.place('shop-awning', ax, y0, az, {ids: SHOP_IDS, face: 'south'});
   assert.strictEqual(k.cell(79, y0 + 2, 83), 0, 'south 门洞左格敞开');
   assert.strictEqual(k.cell(80, y0 + 2, 83), 0, 'south 门洞右格敞开');
+  assert.strictEqual(k.cell(80, y0 + 13, 81), SHOP_IDS.signComb, 'south 巨鸡红冠');
+  let bandS = 0;
+  for (let px = 76; px <= 83; px++) {
+    if (k.cell(px, y0 + 4, 84) === SHOP_IDS.bandRed) bandS++;
+  }
+  assert.strictEqual(bandS, 4, 'south 红白梁带四红格');
   assert.strictEqual(k.cell(75, y0, 80), SHOP_IDS.base, 'south 平台西缘=dx-5');
   assert.strictEqual(k.cell(85, y0, 80), 0, 'south 平台东缘外(dx5 域外)');
   /* mirror 非对称差分(偶宽体 [-5,4] 关于 dx=0 不对称): 先翻 dx 后旋转——
@@ -1329,7 +1402,7 @@ test('逐朝向·shop-awning: 门洞/遮檐/招牌随 face 旋转(face0=south �
   assert.strictEqual(k.cell(81, y0 + 2, 83), 0, 'south+mirror 门洞右移到 dx=1');
   assert.strictEqual(k.cell(85, y0, 80), SHOP_IDS.base, 'south+mirror 平台东移(dx5 入域)');
   assert.strictEqual(k.cell(75, y0, 80), 0, 'south+mirror 平台西让(dx-5 出域)');
-  assert.strictEqual(k.cell(80, y0 + 5, 84), SHOP_IDS.awning, 'south+mirror 遮檐仍在前廊侧');
+  assert.strictEqual(k.cell(80, y0 + 5, 84), SHOP_IDS.roof, 'south+mirror 砖檐仍在前廊侧');
 });
 
 test('确定性: shop-awning 同参两次逐字节一致(多朝向×变体)', () => {
@@ -3609,24 +3682,29 @@ test('材质基线·tower-belfry 缺省逐槽(v2 核对表): base13/wall17/roof9
   assert.strictEqual(k.cell(ax, y0 + 3, az + 2), 65, 'doorTop=65 门上叶(关态上格, 与 64 成对)');
 });
 
-test('材质基线·shop-awning 缺省逐槽(v2 核对表): base13/plaster17/awning15/signBg76/bird52/comb16/light19/window68', () => {
+/* v3 核对表槽清单: base13/plaster17/trim5/roof9/window68/glassSm18/glow19/
+   bandRed16/signBg76/bird52/comb16/light19 */
+test('材质基线·shop-awning 缺省逐槽(v3 核对表)', () => {
   const k = loadKit();
   const ax = 80; const az = 80; const y0 = 24;
   k.clear();
   k.pf.place('shop-awning', ax, y0, az); /* 全缺省 */
-  assert.strictEqual(k.cell(ax, y0, az), 13, 'base=13 石砖基座(dy0)——旧 58 砂岩, 视觉重制 §2 字库重映射');
+  assert.strictEqual(k.cell(ax, y0, az), 13, 'base=13 石砖基座(dy0)——不变');
   assert.strictEqual(k.cell(ax, y0 + 1, az - 4), 6, 'wall=6 木板侧后墙(店身周界)——不变, §3 M「6 木板为主」');
-  assert.strictEqual(k.cell(ax + 1, y0 + 1, az + 3), 17, 'plaster=17 石英抹灰门脸(前立面 dz=3 门右侧格)——v2 新槽「17 石英抹灰混搭」');
-  assert.strictEqual(k.cell(ax - 5, y0 + 2, az + 4), 5, 'trim=5 深木廊柱(前廊 dz=4 dy1..3)——v2 柱廊');
-  assert.strictEqual(k.cell(ax, y0 + 5, az - 4), 9, 'roof=9 红砖陶橙(dy5 檐层)——不变');
-  assert.strictEqual(k.cell(ax, y0 + 5, az + 4), 15, 'awning=15 天蓝主幔(dy5 遮檐全宽)——旧 52 白羊毛, §2「天蓝-布幔」');
-  assert.strictEqual(k.cell(ax - 5, y0 + 6, az + 4), 17, 'awningTrim=17 奶油滚边(dy6 两端角饰)——v2 新槽, Step D 缩两端两格');
-  assert.strictEqual(k.cell(ax - 3, y0 + 7, az + 4), 76, 'signBg=76 南瓜亮橙招牌板(dy7 板面)——旧 15, checkpoint 定稿「板 76」');
-  assert.strictEqual(k.cell(ax - 1, y0 + 7, az + 4), 52, 'signBird=52 鸡剪影白身(dy7)——Step D 新槽, lead 终审鸡立板案');
-  assert.strictEqual(k.cell(ax - 2, y0 + 7, az + 4), 16, 'signComb=16 红鸡冠(dy7)——Step D 新槽');
+  assert.strictEqual(k.cell(ax - 4, y0 + 4, az + 3), 17, 'plaster=17 石英抹灰门脸(前立面 dz=3 左橱窗楣带 dy4)——v2 起');
+  assert.strictEqual(k.cell(ax - 5, y0 + 2, az + 4), 5, 'trim=5 深木双粗柱(前廊 dz=4 dy1..4)+柜台/门楣/角柱——v3 双柱');
+  assert.strictEqual(k.cell(ax, y0 + 5, az - 4), 9, 'roof=9 红砖陶橙(dy5 檐层全盖)——不变');
+  assert.strictEqual(k.cell(ax - 4, y0 + 2, az + 3), 68, 'window=68 玻璃板橱窗(左大橱窗 dy2..3)——v2 起');
+  assert.strictEqual(k.cell(ax - 5, y0 + 2, az), 18, 'glassSm=18 玻璃侧墙小窗(dx=-5, dz=0, dy2..3)——v3 新槽');
+  assert.strictEqual(k.cell(ax - 4, y0 + 3, az + 2), 19, 'glow=19 灯块窗内暖光灯(warm 缺省)+巨鸡双眼——暖光非火 §8');
+  /* bandRed=16 红羊毛红白梁带红格(dy4 前廊 fascia)——v3 新槽,
+     电影 red & white concrete */
+  assert.strictEqual(k.cell(ax - 3, y0 + 4, az + 4), 16,
+      'bandRed=16 红白梁带红格(v3 新槽)');
+  assert.strictEqual(k.cell(ax - 3, y0 + 7, az + 4), 76, 'signBg=76 南瓜亮橙招牌板(dy7 板面)/巨鸡腿喙——v2 checkpoint 定稿');
+  assert.strictEqual(k.cell(ax - 1, y0 + 9, az), 52, 'signBird=52 白羊毛(招牌鸟身/巨鸡白身)——v2 起, v3 兼巨鸡');
+  assert.strictEqual(k.cell(ax - 1, y0 + 13, az + 1), 16, 'signComb=16 红羊毛(招牌红冠/巨鸡冠/肉垂/尾梢)——v2 起');
   assert.strictEqual(k.cell(ax - 3, y0 + 6, az + 4), 19, 'signLight=19 招牌灯点(dy6 两枚, 暖光非火 §8)——Step D 新槽');
-  assert.strictEqual(k.cell(ax - 4, y0 + 2, az + 3), 19, 'glow=19 灯块窗台内藏暖光带(dy2 左橱窗, warm 缺省)——不变');
-  assert.strictEqual(k.cell(ax - 4, y0 + 3, az + 3), 68, 'window=68 玻璃板橱窗(dy3..4)——旧 18 玻璃, 大面橱窗用带框板');
 });
 
 test('材质基线·cottage-gable 缺省逐槽(v2 核对表): base13/frame17/door64/chimney4/花坛40·61·62', () => {

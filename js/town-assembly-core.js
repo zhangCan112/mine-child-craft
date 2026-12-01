@@ -126,9 +126,12 @@ const TOWN_PALETTE = {
   prefab: {
     'tower-belfry': {base: 13, wall: 17, pillar: 5, trim: 5, roof: 9, bell: 19,
       window: 68, flag: 78, door: 64, doorTop: 65},
+    /* v3 电影保真(2026-12-01 PO 直令「熔岩烤鸡店接近大电影水平」):
+       -awning/-awningTrim(布幔遮檐撤, 红白梁带+砖檐接管) +glassSm(侧墙
+       小窗 18)/bandRed(红白梁带红格 16), 其余沿 v2; 行键⊆蓝图缺省键 */
     'shop-awning': {base: 13, wall: 6, plaster: 17, trim: 5, roof: 9,
-      awning: 15, awningTrim: 17, signBg: 76, signBird: 52, signComb: 16,
-      signLight: 19, glow: 19, window: 68},
+      window: 68, glassSm: 18, glow: 19, bandRed: 16,
+      signBg: 76, signBird: 52, signComb: 16, signLight: 19},
     'windmill-tower': {base: 13, wall: 17, roof: 9, trim: 5, blade: 6, axle: 76, accent: 17},
     'cottage-gable': {base: 13, wall: 6, trim: 5, frame: 17, roof: 9, window: 18,
       door: 64, doorTop: 65, chimney: 4,
