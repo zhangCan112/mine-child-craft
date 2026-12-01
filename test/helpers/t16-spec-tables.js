@@ -14,11 +14,14 @@
    收窄为 8 簇建场; K-20 排除锚在册防扩票(K20_DEFERRED)。
    ============================================================ */
 
-/* 簇清单 8 行(内容坐标; N 簇心 z 为负 = K 矩形北界外)。quota 键:
+/* 簇清单 18 行(内容坐标; N 簇心 z 为负 = K 矩形北界外)。quota 键:
    oak=SceneKit.tree 橡 / birch=SceneKit.tree ids 桦(98/99) /
    pine=SceneKit.pine / giantOak=巨橡(2x2 干三层冠+螺旋台阶+冠顶平台) /
    giantBirch=巨橡几何换桦皮 / giantPine=巨松(2x2 干三层锥冠, 无台阶) /
-   deadwood=枯木(原木柱 3~5 高无冠, 不入再生白名单, 仅 S 簇) */
+   deadwood=枯木(原木柱 3~5 高无冠, 不入再生白名单, 仅 S 簇)
+    〔改造 D1 §2.3〕8 行 → 18 行: K 两翼与内部 +10 簇(part 'K' 两道门 / S 侧 3 簇 /
+    r ≤7 无巨树小簇), 与 js/adventure-core.js ADV_GROVES 逐行同序; hasGiant/anchorExpect
+    = 小簇跳过巨树与盘内干锚数的消费端口径。 */
 const GROVES = [
   {id: 'G-N1', part: 'N', cx: 24, cz: -62, r: 13, salt: 9221,
     quota: {birch: 31, giantBirch: 1}, note: '白桦林: 守林人小屋屋后'},
@@ -40,6 +43,28 @@ const GROVES = [
   {id: 'G-S4', part: 'S', cx: -8, cz: 256, r: 10, salt: 9344,
     quota: {oak: 25, deadwood: 6, giantOak: 1},
     note: '避让: 不进南屏障(z>=430 不种); 离 S-03 梯田足印 >=8 格'},
+  /* 〔改造 D1 §2.3〕K 两翼与内部新增 10 簇: part 'K' 两道门(路床 band 0 / 落点安全区);
+     r ≤7 小簇 quota 无 giant*(跳过巨树选址); 盐 9231~9234 / 9345~9347 / 9121~9123 */
+  {id: 'G-N5', part: 'K', cx: 180, cz: 26, r: 12, salt: 9231,
+    quota: {oak: 20, birch: 11, giantOak: 1}, note: '橡 + 桦: 外环东段以东, 与 L1 松岭隔路相望'},
+  {id: 'G-N6', part: 'K', cx: -20, cz: 20, r: 10, salt: 9232,
+    quota: {birch: 15, pine: 16, giantBirch: 1}, note: '桦 + 松: 外环西北段东侧, 与 L2 桦台相邻'},
+  {id: 'G-W1', part: 'K', cx: -94, cz: 24, r: 10, salt: 9233,
+    quota: {oak: 31, giantOak: 1}, note: '橡: 西野 R3 的西林墙'},
+  {id: 'G-W2', part: 'K', cx: -66, cz: 30, r: 12, salt: 9234,
+    quota: {birch: 31, giantBirch: 1}, note: '白桦: 西野 R2/R3 交界, 林间道两侧'},
+  {id: 'G-S5', part: 'S', cx: 176, cz: 134, r: 11, salt: 9345,
+    quota: {oak: 25, deadwood: 6, giantOak: 1}, note: '橡 + 枯木: 外环东南段以东'},
+  {id: 'G-S6', part: 'S', cx: 90, cz: 214, r: 11, salt: 9346,
+    quota: {oak: 25, deadwood: 6, giantOak: 1}, note: '橡 + 枯木: 外环南段以南, 石圈以西'},
+  {id: 'G-S7', part: 'S', cx: 30, cz: 172, r: 10, salt: 9347,
+    quota: {oak: 18, birch: 13, giantOak: 1}, note: '橡 + 桦: 外环西南段以北, 旱梯田以北'},
+  {id: 'G-K1', part: 'K', cx: 12, cz: 26, r: 7, salt: 9121,
+    quota: {oak: 12, birch: 8}, note: 'R1 小簇(无巨树): 铁坑西北, 湖与北径之间的第一片林子'},
+  {id: 'G-K2', part: 'K', cx: 132, cz: 90, r: 6, salt: 9122,
+    quota: {oak: 9, birch: 5}, note: 'R1 小簇(无巨树): 望塔与石阵之间'},
+  {id: 'G-K4', part: 'K', cx: 8, cz: 124, r: 6, salt: 9123,
+    quota: {oak: 14}, note: 'R1 小簇(无巨树): 老屋基以南'},
 ];
 
 /* N 簇约束(N 稿 F.1: 四簇都在 K 北界以北(G-N3 南缘 z=148)、离岭 >=12、
@@ -85,9 +110,33 @@ const S_KEEPOUT = {
 /* K-20 排除锚(内容: 世界 (184,298); P1 归 T-FOR-24, 本票不建不扩) */
 const K20_DEFERRED = {cx: 24, cz: 138};
 
+/* 〔改造 D1〕S 稿 G.2 足印距离三约束(S-03/S-04 >=8, S-08 >=6)的原四簇专条 */
+const S_ORIGIN4 = ['G-S1', 'G-S2', 'G-S3', 'G-S4'];
+
+/* 〔改造 D1 §2.3〕新增 10 簇簇心所在环带(advForestRing, d = 到小屋心 (221,241)):
+   小簇与 G-S7 在 R1, 多数在 R2, G-W1 在 R3a(规格「西野 R3」); 无 R3b 簇 */
+const RINGS = {
+  'G-N5': 'R2', 'G-N6': 'R2', 'G-W1': 'R3a', 'G-W2': 'R2',
+  'G-S5': 'R2', 'G-S6': 'R2', 'G-S7': 'R1',
+  'G-K1': 'R1', 'G-K2': 'R1', 'G-K4': 'R1',
+};
+
 /* 每簇普通树+巨树棵数合计(规格 FR-GROVE-TREES ~=32 含 1 棵巨树) */
 function quotaTotal(q) {
   return Object.keys(q).reduce((s, k) => s + q[k], 0);
+}
+
+/* 〔改造 D1 §2.3〕quota 是否含巨树键(giantOak/giantBirch/giantPine): r ≤7 小簇
+   quota 无 giant* → 建场跳过巨树选址, 全部配额按普通树铺(14~20 棵) */
+function hasGiant(q) {
+  return Object.keys(q).some((k) => k.indexOf('giant') === 0);
+}
+
+/* 〔改造 D1〕盘内干锚数期望(trunkAnchors 口径: 每段连续干列一段一锚): 巨树 2x2 贡献
+   5 锚(col1 全高 + col2 基段 + col2 顶格 + col3 + col4, 巨树吃 4 棵普通树配额),
+   故有巨树簇 = (quotaTotal − 4) + 5 = quotaTotal; 无巨树小簇 = quotaTotal */
+function anchorExpect(q) {
+  return quotaTotal(q);
 }
 
 /* 申报足迹矩形(世界坐标, 随档 o 派生): 每簇盘包络 r+2(树冠 rad2 出盘缘);
@@ -140,5 +189,5 @@ function distToColBand(band, x, z) {
   return Math.hypot(dx, dz);
 }
 
-module.exports = {GROVES, N_LIMITS, S_KEEPOUT, K20_DEFERRED,
-  quotaTotal, footprintRects, inRects, distToRect, distToPolyline, distToColBand};
+module.exports = {GROVES, N_LIMITS, S_KEEPOUT, K20_DEFERRED, S_ORIGIN4, RINGS,
+  quotaTotal, hasGiant, anchorExpect, footprintRects, inRects, distToRect, distToPolyline, distToColBand};

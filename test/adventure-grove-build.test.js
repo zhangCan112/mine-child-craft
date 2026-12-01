@@ -68,18 +68,15 @@ const vm = require('node:vm');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t16 = require('./helpers/t16-spec-tables.js');
-const t14 = require('./helpers/t14-spec-tables.js'); /* 〔合并解 2026-12-01〕160/240/320/480 差分并票 T14 支 */
 
 const ROOT = path.join(__dirname, '..');
-/* 差分基线: 本票并入的集成态合并 tip(ae02bef, T-FOR-11 面在内; 本票
-   merge commit 1e3a5da 的集成侧父)。新世界 = 该锚 + 本票实现面, 差分
-   归纯本票。钉死静态 hash — 红方修测 2026-12-01: 原动态
-   rev-parse(feat/forest-redesign) 是活锚, 建场泳道多票合并期集成 tip
-   演进(T11 并入 ae02bef)会让旧世界源码跨进程漂移, 160/320/240 差分
-   偶发红(T11 矿域支混入), 教训 = 红测差分锚一律静态钉死(T15_BASE
-   先例); 锚随票前滚取「本票 merge 的集成侧父」, 合并时由经理按合并态
-   统一前滚(票自身 CHANGED 面演化中=前滚, fbadc47 口径)。 */
-const T16_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
+/* 差分基线: 〔改造 D1 · 一次性重定基线〕锚由 T-FOR-16 的 ae02bef 前滚到 D1 施工前的
+   0fa93cf(A1 入库态 = 集成 tip): 新世界 = 该锚 + D1 实现面, 差分归纯 D1(主稿 §7.1 #17
+   口径: 本批设计变更覆盖旧基线, 后续票以 D1 落地后的世界为新基线)。钉死静态 hash —
+   红方修测 2026-12-01: 原动态 rev-parse(feat/forest-redesign) 是活锚, 建场泳道多票合并期
+   集成 tip 演进会让旧世界源码跨进程漂移, 教训 = 红测差分锚一律静态钉死(T15_BASE
+   先例); 锚随票前滚取「本票 merge 的集成侧父」, 合并时由经理按合并态统一前滚。 */
+const T16_BASE = '0fa93cfad7fe7948f544da5fbccdae7825fea4c4';
 const ADV_GROUND = 24;
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
@@ -121,70 +118,9 @@ function diffCells(w, a, b) {
   return out;
 }
 
-/* 簇域判据(世界坐标 + 该档 o): 欧氏距任一簇心 <= r(盘域, 与
-   advTreeBlocked 接簇申报域同口径; 不含树冠出盘缘的 r+2 包络) */
-function groveDomainAt(o, x, z) {
-  for (const g of t16.GROVES) {
-    if (Math.hypot(x - (g.cx + o.x), z - (g.cz + o.z)) <= g.r) return true;
-  }
-  return false;
-}
-
-/* 回撤合法判据工厂(建场① 320/240/480 共用): 差异格 (5|7)→非(5|7) 且
-   根干柱在远圈带(切比雪夫 ±2 邻域内存在旧世界原木干柱, 该柱列
-   advNewlandBand === far)且非簇域 — 远圈散布树整棵回撤的语义读法
-   (树冠 rad2 可溢进近带格, 逐格看 band 会把冠溢格误标 bad, 红方
-   修测 2026-12-01); 柱列判据带缓存(每列一次 vm 往返) */
-function makeRetractJudge(oldW, o) {
-  const a = oldW.cells();
-  const W = oldW.W;
-  const D = oldW.D;
-  const at = (x, y, z) => a[(y * D + z) * W + x];
-  const colCache = {};
-  return function isDensityRetract(newW, x, y, z, oc, nc) {
-    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
-    if (groveDomainAt(o, x, z)) return false;
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
-        const cx = x + dx;
-        const cz = z + dz;
-        const key = cx + ',' + cz;
-        if (!(key in colCache)) {
-          let band = null;
-          for (let yy = 20; yy <= 45; yy++) {
-            if (at(cx, yy, cz) === 5) {
-              band = oldW.run('advNewlandBand(' + cx + ',' + cz + ')');
-              break;
-            }
-          }
-          colCache[key] = band;
-        }
-        if (colCache[key] === 'far') return true;
-      }
-    }
-    return false;
-  };
-}
-
-/* 盒域干锚清单(宿主域直读 cells, 供 K-20 排除锚等新旧对账) */
-function trunkColsInBox(w, x1, z1, x2, z2) {
-  const cells = w.cells();
-  const W = w.W;
-  const D = w.D;
-  const out = [];
-  for (let x = x1; x <= x2; x++) {
-    for (let z = z1; z <= z2; z++) {
-      for (let y = 20; y <= 45; y++) {
-        const b = cells[(y * D + z) * W + x];
-        if (b === 5 || b === 98) {
-          out.push(x + ',' + z + '@' + y + ':' + b);
-          break;
-        }
-      }
-    }
-  }
-  return out;
-}
+/* 〔改造 D1 · 重定基线〕原「远圈密度回撤判据」(groveDomainAt/makeRetractJudge)与
+   「盒域干锚清单」(trunkColsInBox)随基线前滚退役: 差分锚 = D1 施工前, 240/320 差分
+   为空、480 差分归 D1 足迹(见建场① 四件); 回撤语义不再是本文件的判据面。 */
 
 /* ============ config 两行(N 稿 F.2 B-N01/B-N02) ============ */
 test('T-FOR-16 config: B_BIRCH_LOG=98 与 B_BIRCH_LEAVES=99 逐字段 + 树叶 7 行零改动', () => {
@@ -302,13 +238,14 @@ test('T-FOR-16 引擎牙 E-14: tree ids 注入干/叶换皮(几何逐格同构) 
 });
 
 /* ============ 簇清单(R-15: 簇清单带盐值) ============ */
-test('T-FOR-16 簇清单: 8 行对规格单源逐字段(心/半径/盐/构成; K-20 排除)', () => {
+test('T-FOR-16 簇清单: 18 行对规格单源逐字段(心/半径/盐/构成; K-20 排除; D1 +10 行)', () => {
   const w = worldFor(480, false);
   const rows = w.run('(function(){' +
       ' if (typeof ADV_GROVES === "undefined") return null;' +
       ' return JSON.parse(JSON.stringify(ADV_GROVES)); })()');
   assert.ok(Array.isArray(rows), '簇清单 ADV_GROVES 在册(实体化缺席即红)');
-  assert.strictEqual(rows.length, 8, '8 簇在册(9 簇清单按验收项收窄, K-20 是 P1 不进本票)');
+  assert.strictEqual(rows.length, 18,
+      '18 簇在册(原 8 簇 + 改造 D1 §2.3 K 两翼与内部 10 簇; K-20 是 P1 不进本票)');
   for (let i = 0; i < t16.GROVES.length; i++) {
     const want = t16.GROVES[i];
     const got = rows[i];
@@ -318,11 +255,22 @@ test('T-FOR-16 簇清单: 8 行对规格单源逐字段(心/半径/盐/构成; K
     assert.strictEqual(got.cx, want.cx, '簇 ' + want.id + ' 心内容 x(世界 ' + (want.cx + 160) + ')');
     assert.strictEqual(got.cz, want.cz, '簇 ' + want.id + ' 心内容 z(世界 ' + (want.cz + 160) + ')');
     assert.strictEqual(got.r, want.r, '簇 ' + want.id + ' 半径');
-    assert.strictEqual(got.salt, want.salt, '簇 ' + want.id + ' 盐(N 稿明文/S 段顺延)');
+    assert.strictEqual(got.salt, want.salt, '簇 ' + want.id + ' 盐(N 稿明文/S 段顺延/D1 9231~9234、9345~9347、9121~9123)');
     assert.deepStrictEqual(got.quota, want.quota, '簇 ' + want.id + ' 构成配额');
-    assert.strictEqual(t16.quotaTotal(want.quota), 32,
-        '簇 ' + want.id + ' 合计 32 棵(FR-GROVE-TREES 含 1 棵巨树)');
+    /* 〔改造 D1 §2.3〕配额按行读: 含 giant* 的簇合计 32(含 1 棵巨树); r ≤7 小簇 14~20 无巨树 */
+    const total = t16.quotaTotal(want.quota);
+    if (t16.hasGiant(want.quota)) {
+      assert.strictEqual(total, 32,
+          '簇 ' + want.id + ' 合计 32 棵(FR-GROVE-TREES 含 1 棵巨树)');
+    } else {
+      assert.ok(total >= 14 && total <= 20,
+          '簇 ' + want.id + ' 无巨树小簇合计 14~20 棵(D1 §7 ⑧), 实 ' + total);
+      assert.ok(want.r <= 7, '簇 ' + want.id + ' 无巨树小簇半径 ≤7, 实 ' + want.r);
+    }
   }
+  /* 盐唯一性: 18 簇盐互不相撞, 且不撞既有 7001/7002 与 D1 树种盐 */
+  const salts = rows.map((r) => r.salt);
+  assert.strictEqual(new Set(salts).size, salts.length, '18 簇盐互不相撞');
 });
 
 /* ============ 密度槽回填(R-15: ADV_NEWLAND.tree.far) ============ */
@@ -368,79 +316,108 @@ test('T-FOR-16 接簇 armed(门注记: 门 armed = 480 生产档): 簇内判据�
   assert.ok(armed >= 24, 'armed 断言面有牙(实查 ' + armed + ' 样本)');
 });
 
-/* ============ 建场① 差分(160 零影响锁 + 240/320 回撤域 + 480 主差分) ============ */
-test('T-FOR-16 建场①〔锁〕: 160² 差分 ⊆ T-FOR-14 支(簇只在 480 档零漂移)', () => {
+/* ============ 建场① 差分 ============ */
+/* 〔改造 D1 · 一次性重定基线〕差分锚由 T-FOR-16 的 ae02bef 前滚到 D1 施工前的
+   0fa93cf(A1 入库态): 新世界 = 该锚 + D1 实现面, 差分归纯 D1(主稿 §7.1 #17 口径:
+   本批设计变更覆盖旧基线, 后续票以 D1 落地后的世界为新基线)。
+   D1 足迹(480²): 新区(非核非带) ±2 格冠溢包络 ∪ 地形件影响域(16 圆 r+40:
+   16 格渐变带 + 控制格对角邻域 16√2 取整); 核区树清单 37 棵逐棵不动; 带内零树干差分。 */
+/* D1 足迹判据(宿主域闭包; vm 域产物经 run 只回 JSON 值, 函数面不可跨域):
+   新区(非核非带, 建场循环域 [2, W−2)²) ±2 格冠溢包络 ∪ 地形件影响域(16 圆 r+40) */
+function d1FootprintFn(w, o) {
+  const lf = w.run('JSON.parse(JSON.stringify(ADV_FLATS.filter((f) => f.only480 && f.base !== undefined)))');
+  const g = w.run('ADV_EDGE_GEOM');
+  const W = w.W; const D = w.D;
+  const newland = (x, z) => x >= 2 && x < W - 2 && z >= 2 && z < D - 2 &&
+      !(x >= 32 + o.x && x < 128 + o.x && z >= 24 + o.z && z < 128 + o.z) &&
+      !(z <= g.north.rect.z2 || z >= g.south.rect.z1 || x <= g.west.rect.x2 || x >= g.east.rect.x1);
+  return function inD1(x, z) {
+    for (const f of lf) if (Math.hypot(x - f.cx, z - f.cz) < f.r + 40) return true;
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) if (newland(x + dx, z + dz)) return true;
+    }
+    return false;
+  };
+}
+function inGroveRect(o, x, z, pad) {
+  return t16.GROVES.some((g) => Math.hypot(x - (g.cx + o.x), z - (g.cz + o.z)) <= g.r + (pad || 0));
+}
+
+test('T-FOR-16 建场①〔锁〕: 160² 差分为空(D1 全部改动 160² 零效应: 簇/地形件 only480, 新区无格)', () => {
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  /* 〔合并解 2026-12-01〕16 零 160² 面保持(锁语义不松): 并票 T14 的湖/煤/
-     望塔三组 160² 实体化格走 t14 足迹豁免(y 门 [16,36]); 簇面若在 160²
-     漏效应(带档门失效等)仍红, 锁有牙 */
-  const outside = diff.filter(([x, y, z]) =>
-    !t14.inRects(t14.footprintRects({x: 0, z: 0}), x, y, z));
-  assert.deepStrictEqual(outside, [],
-      '160² 差异格 ⊆ T14 六矩形(N 稿 J.1: 全部 N 件只在 480 档; T14 三组实体化为并票面): ' +
-      outside.slice(0, 8).map((c) => c.join(',')).join(' '));
+  assert.deepStrictEqual(diff, [],
+      '160² 建场逐字节不变(D1 重定基线后锚 = D1 前, 差分须为空; SNAP_160 七场景锁同义)');
 });
 
-test('T-FOR-16 建场①: 320² 差分 ⊆ 远圈密度回撤域(根干柱带归属判据; 门未武装面)', () => {
+test('T-FOR-16 建场①〔锁〕: 320² 差分为空(开发档逐字节不变是 D1 红线: 环带表/树种/林带只武装生产档)', () => {
   const oldW = worldFor(320, true);
   const newW = worldFor(320, false);
-  const o = newW.run('ADV_O');
-  const isRetract = makeRetractJudge(oldW, o);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.ok(diff.length > 20, '320² 差分有牙(密度槽减半必撤远圈散布树), 实 ' + diff.length + ' 格');
-  const bad = [];
-  for (const [x, y, z, oc, nc] of diff) {
-    /* 〔合并解 2026-12-01〕并票 T14 支: 铁坑/山洞口组 320² 带外照建 */
-    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
-    if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
-  }
-  assert.deepStrictEqual(bad.slice(0, 8), [],
-      '320² 足迹外差异只许远圈散布树回撤(密度槽效应, 根干柱带归属; 簇域档位误 armed 即红): ' +
-      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+  assert.deepStrictEqual(diff, [],
+      '320² 建场逐字节不变(D1 重定基线后锚 = D1 前; 原「远圈回撤域」判据随基线前滚退役): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
 
-test('T-FOR-16 建场①: 240² 差分 ⊆ 远圈密度回撤域(非对齐偏移档同判据)', () => {
+test('T-FOR-16 建场①〔锁〕: 240² 差分为空(非对齐偏移档同判据, 开发档逐字节不变)', () => {
   const oldW = worldFor(240, true);
   const newW = worldFor(240, false);
-  const o = newW.run('ADV_O');
-  const isRetract = makeRetractJudge(oldW, o);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const bad = [];
-  for (const [x, y, z, oc, nc] of diff) {
-    /* 〔合并解 2026-12-01〕并票 T14 支: 铁坑/山洞口组 240² 带外照建 */
-    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
-    if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
-  }
-  assert.deepStrictEqual(bad.slice(0, 8), [],
-      '240² 足迹外差异只许远圈散布树回撤: ' +
-      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+  assert.deepStrictEqual(diff, [],
+      '240² 建场逐字节不变(D1 重定基线后锚 = D1 前): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
 
-test('T-FOR-16 建场①: 480² 差分 = 簇足迹新增(有牙) + 足迹外只许远圈回撤', () => {
+test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域) + 核区 37 棵逐棵不动 + 带内零树干差分 + 新簇足迹新增有牙', () => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   const o = newW.run('ADV_O');
-  const isRetract = makeRetractJudge(oldW, o);
   const rects = t16.footprintRects(o);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  const added = diff.filter(([x, y, z, oc, nc]) =>
-    t16.inRects(rects, x, y, z) && nc !== 0 && oc === 0);
-  assert.ok(added.length > 800,
-      '480² 簇足迹新增有牙(8 簇约 256 棵普通树 + 8 棵巨树 + 24 枯木), 实 ' +
-      added.length + ' 格');
+  const inD1 = d1FootprintFn(newW, o);
+  const g = newW.run('ADV_EDGE_GEOM');
+  const bufA = oldW.cells();
+  const bufB = newW.cells();
+  const diff = diffCells(newW, bufA, bufB);
+  const at = (buf, x, y, z) => buf[(y * newW.D + z) * newW.W + x];
+  /* 新簇足迹新增有牙: 原 8 簇之外的 10 簇盘包络内 0 → 非空 */
+  const addedNew = diff.filter(([x, y, z]) => {
+    if (!inGroveRect(o, x, z, 2) || !t16.inRects(rects, x, y, z)) return false;
+    if (['G-N1', 'G-N2', 'G-N3', 'G-N4', 'G-S1', 'G-S2', 'G-S3', 'G-S4'].some((id) => {
+      const gr = t16.GROVES.find((r) => r.id === id);
+      return Math.hypot(x - (gr.cx + o.x), z - (gr.cz + o.z)) <= gr.r + 2;
+    })) return false;
+    return at(bufA, x, y, z) === 0 && at(bufB, x, y, z) !== 0;
+  });
+  assert.ok(addedNew.length > 1500,
+      '480² 新增 10 簇足迹新增有牙(约 328 棵普通树 + 枯木 + 巨树), 实 ' + addedNew.length + ' 格');
+  /* 足迹外零差分 */
   const bad = [];
-  for (const [x, y, z, oc, nc] of diff) {
-    if (t16.inRects(rects, x, y, z)) continue;
-    /* 〔合并解 2026-12-01〕并票 T14 支: 五组 480² 全档生成面 */
-    if (t14.inRects(t14.footprintRects(o), x, y, z)) continue;
-    if (!isRetract(newW, x, y, z, oc, nc)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
+  for (const [x, y, z] of diff) {
+    if (!inD1(x, z)) bad.push(x + ',' + y + ',' + z);
   }
   assert.deepStrictEqual(bad.slice(0, 8), [],
-      '480² 申报足迹外差异只许远圈散布树回撤(密度槽效应, 根干柱带归属; ' +
-      '近圈树不动是规格红线): ' +
+      '480² 差异格必须全部落在 D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域)内: ' +
       bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+  /* 核区树清单 37 棵逐棵不动(advTreeSpots 新旧全等) */
+  const spotsOld = JSON.stringify(oldW.run('advTreeSpots()'));
+  const spotsNew = JSON.stringify(newW.run('advTreeSpots()'));
+  assert.strictEqual(spotsNew, spotsOld, '480² 核区树清单 advTreeSpots 新旧逐棵全等(核心橡树 37 棵不动)');
+  assert.strictEqual(JSON.parse(spotsNew).length, 37, '核区活树 37 棵');
+  /* 带内零树干差分; 核区矩形内树干差分只许落在簇盘(G-K2 盘缘与核矩形东缘交 2 列) */
+  const isTrunk = (v) => v === 5 || v === 98;
+  const bandTrunk = [];
+  const coreTrunk = [];
+  for (const [x, y, z] of diff) {
+    const a = at(bufA, x, y, z); const b = at(bufB, x, y, z);
+    if (!isTrunk(a) && !isTrunk(b)) continue;
+    const inBand = z <= g.north.rect.z2 || z >= g.south.rect.z1 || x <= g.west.rect.x2 || x >= g.east.rect.x1;
+    const inCore = newW.run('advInCore(' + x + ',' + z + ')');
+    if (inBand) bandTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
+    else if (inCore && !inGroveRect(o, x, z, 0)) coreTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
+  }
+  assert.deepStrictEqual(bandTrunk, [], '480² 四带矩形内零树干差分(带内树由带建场件自管, D1 不碰): ' + bandTrunk.slice(0, 6).join(' '));
+  assert.deepStrictEqual(coreTrunk, [], '480² 核区矩形内树干差分只许落在簇盘(核心橡树不动): ' + coreTrunk.slice(0, 6).join(' '));
 });
 
 /* ============ 簇锚扫描(配额/构成/枯木) ============ */
@@ -495,8 +472,8 @@ test('T-FOR-16 建场配额: 每簇 32 棵构成(N 桦/松/橡与 S 橡+枯木) 
     assert.strictEqual(dead.length, (g.quota.deadwood || 0),
         g.id + ' 枯木锚数(干高 3~5 且干顶无冠): 期望 ' + (g.quota.deadwood || 0) +
         ' 实 ' + dead.length);
-    assert.strictEqual(giants.length, 1,
-        g.id + ' 巨树恰 1 棵(干列高 >=10): 实 ' + giants.length);
+    assert.strictEqual(giants.length, t16.hasGiant(g.quota) ? 1 : 0,
+        g.id + ' 巨树恰 ' + (t16.hasGiant(g.quota) ? 1 : 0) + ' 棵(干列高 >=10; D1 无巨树小簇 0): 实 ' + giants.length);
     /* G-N3 双树种种类面: 桦叶与松叶同在 */
     if (g.quota.birch && g.quota.pine) {
       let hasBirchLeaf = false;
@@ -539,7 +516,10 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
   const o = w.run('ADV_O');
   const BIRCH_LEAF = w.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
   const BIRCH_LOG = w.run('(typeof B_BIRCH_LOG === "number") ? B_BIRCH_LOG : 98');
+  let giantRows = 0;
   for (const g of t16.GROVES) {
+    if (!t16.hasGiant(g.quota)) continue; /* 〔改造 D1〕巨树牙只对 quota 含 giant* 的行 */
+    giantRows++;
     const gt = giantOf(w, g, o);
     assert.ok(gt, g.id + ' 巨树在册(2x2 干列高 >=10; 实体化缺席即红)');
     const wantSkin = g.quota.giantBirch ? [BIRCH_LOG, BIRCH_LEAF] :
@@ -604,33 +584,35 @@ test('T-FOR-16 巨树牙: 每簇 2x2 干三层冠冠顶 <=37; 巨桦皮 98/99 �
         leafAt(ax, maxLeafY, az + 1) && leafAt(ax + 1, maxLeafY, az + 1),
     g.id + ' 巨树冠顶平台: 最高叶层干轴 2x2 全叶(S 稿 G.2 树干螺旋台阶上冠顶平台)');
     /* 螺旋台阶: 干底到冠顶层每个 y 层存在绕干叶阶(切比雪夫距干轴 1..3),
-       相邻层阶格水平相邻(1 格级), 链断即重计; 顶阶入平台层 */
-    let prev = null;
-    let chain = 0;
+       相邻层阶格水平相邻(1 格级), 链断即重计; 顶阶入平台层。
+       〔改造 D1〕密林基质下盘缘巨树旁 1~3 格可有邻树冠叶同层同环带(邻树冠在
+       巨树干段低层): 链长改「逐层动态规划取最长 1 格级连贯链」(存在性判据,
+       链语义不变)——原按扫描序取首格会把邻树叶当首阶、在其冠顶处假断链 */
+    let maxChain = 0;
+    let prevLayer = [];
     for (let y = gt.y + 1; y <= maxLeafY; y++) {
-      let step = null;
-      for (let dx = -3; dx <= 3 && !step; dx++) {
+      const layer = [];
+      for (let dx = -3; dx <= 3; dx++) {
         for (let dz = -3; dz <= 3; dz++) {
           const cd = Math.max(Math.abs(dx + 0.5), Math.abs(dz + 0.5));
           if (cd < 1 || cd > 3) continue;
-          if (leafAt(ax + dx, y, az + dz)) {
-            step = [ax + dx, az + dz];
-            break;
+          if (!leafAt(ax + dx, y, az + dz)) continue;
+          let len = 1;
+          for (const p of prevLayer) {
+            if (Math.abs(p[0] - dx) <= 1 && Math.abs(p[1] - dz) <= 1 && p[2] + 1 > len) len = p[2] + 1;
           }
+          layer.push([dx, dz, len]);
+          if (len > maxChain) maxChain = len;
         }
       }
-      if (step) {
-        if (!prev || (Math.abs(step[0] - prev[0]) <= 1 &&
-            Math.abs(step[1] - prev[1]) <= 1)) chain++;
-        else chain = 1; /* 断链重计(1 格级中断) */
-        prev = step;
-      }
+      prevLayer = layer;
     }
-    assert.ok(chain >= gt.h,
-        g.id + ' 巨树螺旋台阶 1 格级连贯通(主稿 §3.7.2): 链长 ' + chain +
+    assert.ok(maxChain >= gt.h,
+        g.id + ' 巨树螺旋台阶 1 格级连贯通(主稿 §3.7.2): 最长链 ' + maxChain +
         ' 须 >= 干高 ' + gt.h);
-    assert.ok(prev !== null, g.id + ' 台阶顶达冠顶层(平台连通)');
+    assert.ok(prevLayer.length > 0, g.id + ' 台阶顶达冠顶层(平台连通)');
   }
+  assert.strictEqual(giantRows, 15, '巨树牙覆盖 15 簇(18 簇减 3 个无巨树小簇; D1 §2.3)');
 });
 
 /* ============ 树只长在草上 + 簇内自管(散布让位, 门 armed 行为面) ============ */
@@ -639,7 +621,8 @@ test('T-FOR-16 簇内自管: 锚格地表顶块草皮 + 盘内零散布杂树(�
   const o = w.run('ADV_O');
   for (const g of t16.GROVES) {
     const anchors = trunkAnchors(w, g, o);
-    assert.ok(anchors.length >= 30, g.id + ' 盘内锚有牙(配额测试主钉, 此处防串扰)');
+    assert.ok(anchors.length >= t16.anchorExpect(g.quota),
+        g.id + ' 盘内锚有牙(期望 ' + t16.anchorExpect(g.quota) + ', D1 小簇 14~20; 配额测试主钉, 此处防串扰)');
     /* 只长草上: 干底下方顶块 = 草地 1(S 稿 G.2: 泥斑沙斑路床天然不长树) */
     for (const a of anchors) {
       assert.strictEqual(w.cell(a.x, a.y - 1, a.z), 1,
@@ -647,10 +630,12 @@ test('T-FOR-16 簇内自管: 锚格地表顶块草皮 + 盘内零散布杂树(�
     }
     /* 盘内零散布杂树: 全部干锚与簇锚集对齐(散布橡树让位;
        巨树 2x2 四列与普通树/枯木列全在锚集内, 无第四来源:
-       上限 = 普通 31/25+16 或 25+15+枯 6 + 巨树 4 列 = 35) */
-    assert.ok(anchors.length <= 35,
-        g.id + ' 盘内干锚数 ' + anchors.length +
-        ' 超申报上限 35: 散布杂树漏让位(接簇让位行为面, 门 armed=480)');
+       上限 = 普通 31/25+16 或 25+15+枯 6 + 巨树 4 列 = 35)。
+       〔改造 D1〕锚数按行精确等于期望(trunkAnchors 口径 = quotaTotal: 巨树 5 锚):
+       多 1 = 散布杂树漏让位, 少 1 = 配额未铺满 */
+    assert.strictEqual(anchors.length, t16.anchorExpect(g.quota),
+        g.id + ' 盘内干锚数须等于配额期望 ' + t16.anchorExpect(g.quota) +
+        '(散布杂树漏让位或配额未铺满; 接簇让位行为面, 门 armed=480)');
   }
 });
 
@@ -684,6 +669,23 @@ test('T-FOR-16 簇约束: N 簇 K 北界/离岭/落点走廊 >=40; S 簇地标�
       assert.ok(gMin >= t16.N_LIMITS.gateMinDist,
           g.id + ' 心到三门锚 ' + (gMin === Infinity ? 'Infinity' : gMin.toFixed(1)) +
           ' 须 >= 49(落点 9 圈 + 40)');
+    } else if (g.part === 'K') {
+      /* 〔改造 D1 §2.3〕K 两翼与内部的簇: N 分区「盘南缘 <= 148 / 离北岭」规则不适用
+         (它们在 K 的两翼与内部, 不是北野); 行为面 = part 'K' 两道门——盘内每个干锚
+         都不在路床通廊 band 0 与落点安全区内(门本体有牙在 test/adventure-forest-build);
+         环带读法对 D1 §2.3 表(t16.RINGS) */
+      const anchors = trunkAnchors(w, g, o);
+      assert.ok(anchors.length >= t16.anchorExpect(g.quota),
+          g.id + ' K 簇锚有牙(期望 ' + t16.anchorExpect(g.quota) + ')');
+      for (const a of anchors) {
+        const c = w.run('advPathCorridorAt(' + a.x + ',' + a.z + ')');
+        assert.ok(!(c && c.band === 0),
+            g.id + ' 锚 (' + a.x + ',' + a.z + ') 不得在路床通廊 band 0(K 两道门)');
+        assert.strictEqual(w.run('advLandingZoneAt(' + a.x + ',' + a.z + ')'), false,
+            g.id + ' 锚 (' + a.x + ',' + a.z + ') 不得在落点安全区(K 两道门)');
+      }
+      assert.strictEqual(w.run('advForestRing(' + wx + ',' + wz + ').id'), t16.RINGS[g.id],
+          g.id + ' 簇心所在环带(D1 §2.3 表读法)');
     } else {
       const L = t16.S_KEEPOUT;
       /* 直界: 不进 S-12 场地/S-06 河床/S-07 前庭/南屏障(盘缘数字;
@@ -712,12 +714,16 @@ test('T-FOR-16 簇约束: N 簇 K 北界/离岭/落点走廊 >=40; S 簇地标�
             Math.max(rect[1] - (wz + g.r), 0, wz - g.r - rect[3]));
         assert.ok(d >= want, g.id + ' 盘缘到足迹包络 ' + d + ' 格须 >= ' + want);
       };
-      fpD([L.s04Footprint[0] + o.x, L.s04Footprint[1] + o.z,
-        L.s04Footprint[2] + o.x, L.s04Footprint[3] + o.z], 8);
-      fpD([L.s03Footprint[0] + o.x, L.s03Footprint[1] + o.z,
-        L.s03Footprint[2] + o.x, L.s03Footprint[3] + o.z], 8);
-      fpD([L.s08Lagoon[0] + o.x, L.s08Lagoon[1] + o.z,
-        L.s08Lagoon[2] + o.x, L.s08Lagoon[3] + o.z], 6);
+      /* 〔改造 D1〕足迹距离三约束是 S 稿 G.2 对原四簇的专条; D1 新增 S 侧三簇
+         (G-S5/S6/S7)按 D1 §2.3 落位, 只吃通用 keep-out(下方外环折线/南径列带) */
+      if (t16.S_ORIGIN4.indexOf(g.id) >= 0) {
+        fpD([L.s04Footprint[0] + o.x, L.s04Footprint[1] + o.z,
+          L.s04Footprint[2] + o.x, L.s04Footprint[3] + o.z], 8);
+        fpD([L.s03Footprint[0] + o.x, L.s03Footprint[1] + o.z,
+          L.s03Footprint[2] + o.x, L.s03Footprint[3] + o.z], 8);
+        fpD([L.s08Lagoon[0] + o.x, L.s08Lagoon[1] + o.z,
+          L.s08Lagoon[2] + o.x, L.s08Lagoon[3] + o.z], 6);
+      }
       /* 路 keep-out(逐锚, 树点位口径): 干锚距外环 S 段折线/南径中轴列 >= 3
          (中心线 2 格 keep-out); G-S1 另加南池支径 x=258 中心线
          (折线/列全为世界 480 坐标, 直比不加 o) */
@@ -818,9 +824,27 @@ test('T-FOR-16〔锁〕再生接口留 T-FOR-27: 簇格不入 advTreeSpots 核�
      红方修测 2026-12-01: 原「零树干」锁面隐含清除既有树, 过度) */
   const kx = t16.K20_DEFERRED.cx + o.x;
   const kz = t16.K20_DEFERRED.cz + o.z;
-  assert.deepStrictEqual(trunkColsInBox(w, kx - 12, kz - 12, kx + 12, kz + 12),
-      trunkColsInBox(oldW, kx - 12, kz - 12, kx + 12, kz + 12),
-      'K-20 排除锚域 (184,298) 邻域干锚新旧全等(P1 不进本票: 零新增零清除)');
+  /* 〔改造 D1 · 重定基线〕原「域内干锚新旧全等」随密度变更退役: D1 §7 ⑦ K-20 盘域
+     (184,298) r12 内基质按 R1 0.010 正常散布(≈5 棵), T-FOR-24 施工时自清。P1 不进
+     本票的锁面改为三条: 核区树清单逐棵不动 / 域内零巨树(干列高 >=10) / 盘心不在
+     任何簇盘 12 格内(K-20 巨橡簇未建、未借簇建场件扩票) */
+  const spotsOld = JSON.stringify(oldW.run('advTreeSpots()'));
+  const spotsNew = JSON.stringify(w.run('advTreeSpots()'));
+  assert.strictEqual(spotsNew, spotsOld,
+      'K-20 域所在 480²: 核区树清单 advTreeSpots 新旧逐棵全等');
+  const x1 = kx - 12; const x2 = kx + 12; const z1 = kz - 12; const z2 = kz + 12;
+  const giants = w.run('(function(){ let n = 0; const W = WORLD_W, D = WORLD_D;' +
+      ' const at = (x, y, z) => worldCells[(y * D + z) * W + x];' +
+      ' for (let x = ' + x1 + '; x <= ' + x2 + '; x++) for (let z = ' + z1 + '; z <= ' + z2 + '; z++) {' +
+      '  for (let y = 20; y <= 45; y++) { const b = at(x, y, z); const bl = at(x, y - 1, z);' +
+      '   if ((b === 5 || b === 98) && bl !== 5 && bl !== 98) {' +
+      '    let h = 0; while (at(x, y + h, z) === b) h++; if (h >= 10) n++; break; } } } return n; })()');
+  assert.strictEqual(giants, 0,
+      'K-20 排除锚域 (184,298) ±12 零巨树(P1 巨橡簇不进本票: 干列高 >=10 实 ' + giants + ')');
+  const nearGrove = t16.GROVES.filter((gr) =>
+    Math.hypot(kx - (gr.cx + o.x), kz - (gr.cz + o.z)) <= gr.r + 12).map((gr) => gr.id);
+  assert.deepStrictEqual(nearGrove, [],
+      'K-20 盘心 (184,298) 不在任何簇盘 12 格内(K-20 巨橡簇未借簇建场件建起; D1 新增 3 个 R1 小簇离它 ≥ 21 格)');
 });
 
 /* ============ E-3: 旧规格表 DENS-F 后继指针(文档一行, 随本票) ============ */
