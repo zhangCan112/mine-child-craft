@@ -118,6 +118,14 @@
       求值之后, 行值全由东段行与 east.rect.x1 派生无新字面量; 160² 不追加,
       x 109..131 × z 74..75 缺口逐值不变; 铺装/树禁区/畜群避让三消费者遍历
       ADV_PATH 零改动自动覆盖)+
+      〔改造 D1〕ADV_FOREST(三层林相环带表: rings 五档/r3 方位树种/belt/belts 10 段/salt)·
+      advForestRing/advForestDensity/advForestSpecies/advForestBeltAt(四个纯函数, 零世界读;
+      开发档回落两档槽与橡树, 门=advOnlyProdTier)·ADV_GROVES 18 簇(part 'K' 两道门
+      advGroveCorridorOk; quota 无 giant* 跳过巨树; 护沿门改环带+G-S3 id 豁免并列)·
+      ADV_FLATS 表尾 16 圆 only480 带 base(D1 地形件 L1~L12)+advFlats 视图缓存·
+      ADV_FOREST_KEEPOUT(保留区 K 空表起步)/advKeepoutHit(scope+layer 命中判据: 条目
+      layer 'all' 缺省两层都拦, 'newland' 只拦新区散布——D2 §7.1 裁决)·
+      advLandformSiteOk(地形件零影响判据, 施工自检用)+
       ADV_EDGE_BASE/advEdgeGeom/ADV_EDGE_GEOM(边缘几何权威: 160 基准表→
       世界坐标纯几何+装载期常量, 含 homeGates 门表派生缝供给端; W1c-05 增
       expedition 节→expeditionGates 远征三图回程门派生, 三图 gate 装载期
@@ -309,7 +317,188 @@ const ADV_GROVES = [
   {id: 'G-S4', part: 'S', cx: -8, cz: 256, r: 10, salt: 9344,
     quota: {oak: 25, deadwood: 6, giantOak: 1},
     note: '避让: 不进南屏障(z>=430 不种); 离 S-03 梯田足印 >=8 格'},
+  /* 〔改造 D1 §2.3〕K 两翼与内部新增 10 簇(盐 9231~9234 / 9345~9347 / 9121~9123
+     不撞既有; part 'K' = okCell 追加路床/落点两道门, advGroveCorridorOk;
+     r ≤7 小簇 quota 无 giant* 键 → 跳过巨树选址, 全部配额按普通树铺) */
+  {id: 'G-N5', part: 'K', cx: 180, cz: 26, r: 12, salt: 9231,
+    quota: {oak: 20, birch: 11, giantOak: 1}, note: '橡 + 桦: 外环东段以东, 与 L1 松岭隔路相望'},
+  {id: 'G-N6', part: 'K', cx: -20, cz: 20, r: 10, salt: 9232,
+    quota: {birch: 15, pine: 16, giantBirch: 1}, note: '桦 + 松: 外环西北段东侧, 与 L2 桦台相邻'},
+  {id: 'G-W1', part: 'K', cx: -94, cz: 24, r: 10, salt: 9233,
+    quota: {oak: 31, giantOak: 1}, note: '橡: 西野 R3 的西林墙'},
+  {id: 'G-W2', part: 'K', cx: -66, cz: 30, r: 12, salt: 9234,
+    quota: {birch: 31, giantBirch: 1}, note: '白桦: 西野 R2/R3 交界, 林间道两侧'},
+  {id: 'G-S5', part: 'S', cx: 176, cz: 134, r: 11, salt: 9345,
+    quota: {oak: 25, deadwood: 6, giantOak: 1}, note: '橡 + 枯木: 外环东南段以东'},
+  {id: 'G-S6', part: 'S', cx: 90, cz: 214, r: 11, salt: 9346,
+    quota: {oak: 25, deadwood: 6, giantOak: 1}, note: '橡 + 枯木: 外环南段以南, 石圈以西'},
+  {id: 'G-S7', part: 'S', cx: 30, cz: 172, r: 10, salt: 9347,
+    quota: {oak: 18, birch: 13, giantOak: 1}, note: '橡 + 桦: 外环西南段以北, 旱梯田以北'},
+  {id: 'G-K1', part: 'K', cx: 12, cz: 26, r: 7, salt: 9121,
+    quota: {oak: 12, birch: 8}, note: 'R1 小簇(无巨树): 铁坑西北, 湖与北径之间的第一片林子'},
+  {id: 'G-K2', part: 'K', cx: 132, cz: 90, r: 6, salt: 9122,
+    quota: {oak: 9, birch: 5}, note: 'R1 小簇(无巨树): 望塔与石阵之间'},
+  {id: 'G-K4', part: 'K', cx: 8, cz: 124, r: 6, salt: 9123,
+    quota: {oak: 14}, note: 'R1 小簇(无巨树): 老屋基以南'},
 ];
+
+/* ---------- 〔改造 D1 §2.2/§2.4/§2.5〕三层林相环带表(生产档新区密度/树种/
+    簇间林带的唯一权威; 规格 docs/design/world-forest-redesign-rework-spec-forest.md
+    §2.6 字面量): rings 按序取第一个 dMax ≥ d 的行(d = 到小屋心 ADV_HUT_C 的
+    欧氏距离, 世界坐标); species 为累积概率表或 'gradient'(R3 按方位取 r3 表);
+    belt = 簇间林带半宽与密度加成; belts 端点 = 簇 id; salt 不踩 7001/7002。
+    消费: advForestRing/advForestDensity/advForestSpecies/advForestBeltAt 四个纯
+    函数(零世界读, 零字面量); 开发档(160/240/320)不读本表——回落 ADV_NEWLAND
+    两档槽(§6.3: 开发档行为零变化), 门 = advOnlyProdTier。 ---------- */
+const ADV_FOREST = {
+  rings: [
+    {id: 'R0', dMax: 40, tree: 0.0044, tuft: 0.045, flower: 0.005, species: {oak: 1}},
+    {id: 'R1', dMax: 85, tree: 0.010, tuft: 0.045, flower: 0.003, species: {oak: 0.7, birch: 0.3}},
+    {id: 'R2', dMax: 150, tree: 0.012, tuft: 0.065, flower: 0.001, species: {oak: 0.4, birch: 0.3, pine: 0.3}},
+    {id: 'R3a', dMax: 190, tree: 0.014, tuft: 0.050, flower: 0.001, species: 'gradient'},
+    {id: 'R3b', dMax: Infinity, tree: 0.005, tuft: 0.040, flower: 0.001, species: 'gradient'},
+  ],
+  r3: {N: {oak: 0.2, birch: 0.3, pine: 0.5}, E: {oak: 0.8, birch: 0.2, pine: 0},
+    S: {oak: 0.7, birch: 0, pine: 0.3}, W: {oak: 0.4, birch: 0.4, pine: 0.2}},
+  belt: {halfW: 5, tree: 0.030},
+  belts: [['G-N1', 'G-N3'], ['G-N3', 'G-N5'], ['G-N6', 'G-N2'], ['G-W1', 'G-W2'], ['G-W2', 'G-N6'],
+    ['G-S1', 'G-S5'], ['G-S1', 'G-S7'], ['G-S2', 'G-S7'], ['G-N4', 'G-N5'], ['G-S3', 'G-S5']],
+  /* 盐(不踩 7001/7002): species 由规格 7003 改 7099——SceneKit.rand 相邻盐与密度掷点
+     7002 低尾强相关(实扫: 盐 7003 下种出的树桦 85%/橡 10%/松 4%), 7099 = 7003~7399
+     扫出的条件分布最贴树种表者(41/29/29); birch/pine 为干高散列盐(skTrunkH 吃 (x+7,z+3)) */
+  salt: {species: 7099, birch: 7004, pine: 7005},
+};
+
+/* 开发档回落槽(§6.3): 非生产档的 density 取值仍走 ADV_NEWLAND 两档槽
+   (size-tiers 槽值守门: 消费点引槽不抄数, 本函数即三处引槽点) */
+function advForestDevSlot(kind, band) {
+  if (kind === 'tree') return ADV_NEWLAND.tree[band];
+  if (kind === 'tuft') return ADV_NEWLAND.tuft[band];
+  return ADV_NEWLAND.flower[band];
+}
+function advForestRing(x, z) {/* 环带行(纯函数): d = hypot(x − ADV_HUT_C.x, z − ADV_HUT_C.z),
+    按序取第一个 dMax ≥ d 的行; 簇心/任意世界坐标同用(护沿门按簇心取环带) */
+  const d = Math.hypot(x - ADV_HUT_C.x, z - ADV_HUT_C.z);
+  const rings = ADV_FOREST.rings;
+  for (let i = 0; i < rings.length; i++) {
+    if (d <= rings[i].dMax) return rings[i];
+  }
+  return rings[rings.length - 1];
+}
+/* 林带线段表(装载期派生, 内容坐标; ADV_FOREST.belts 的簇 id 对 → 簇心坐标,
+ * 与 ADV_TREE_YIELDS 同款「清单存 id、消费前派生」缝): 每格掷点免做 id 查找 */
+const ADV_FOREST_BELT_SEGS = ADV_FOREST.belts.map(([a, b]) => {
+  const ga = ADV_GROVES.find((g) => g.id === a);
+  const gb = ADV_GROVES.find((g) => g.id === b);
+  return [ga.cx, ga.cz, gb.cx, gb.cz];
+});
+function advForestInGrove(cx, cz) {/* 内容坐标 (cx,cz) 落在任一簇盘内(簇自管, 不加成) */
+  for (let i = 0; i < ADV_GROVES.length; i++) {
+    const g = ADV_GROVES[i];
+    if (Math.hypot(cx - g.cx, cz - g.cz) <= g.r) return true;
+  }
+  return false;
+}
+function advForestBeltSegAt(cx, cz) {/* 内容坐标 (cx,cz) 到任一林带线段距 ≤ halfW */
+  const hw2 = ADV_FOREST.belt.halfW * ADV_FOREST.belt.halfW;
+  const segs = ADV_FOREST_BELT_SEGS;
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    const ex = s[2] - s[0]; const ez = s[3] - s[1];
+    const l2 = ex * ex + ez * ez;
+    let t = l2 === 0 ? 0 : ((cx - s[0]) * ex + (cz - s[1]) * ez) / l2;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    const fx = cx - (s[0] + ex * t); const fz = cz - (s[1] + ez * t);
+    if (fx * fx + fz * fz <= hw2) return true;
+  }
+  return false;
+}
+function advForestCorridor(x, z) {/* 路床通廊判据(paths-core 在后装载, typeof 守卫同
+    ADV_TREE_YIELDS 先例; 缺席 = 无通廊): → null | {kind, band?} */
+  return typeof advPathCorridorAt === 'function' ? advPathCorridorAt(x, z) : null;
+}
+function advForestLanding(x, z) {/* 落点安全区判据(同上 typeof 守卫) */
+  return typeof advLandingZoneAt === 'function' && advLandingZoneAt(x, z);
+}
+function advForestBeltAt(x, z, cor) {/* 簇间林带判据(纯函数): 到任一林带线段距 ≤ halfW ∧
+    不在任一簇盘(簇自管) ∧ 路床通廊 band ≤ 1(含外环/落点走廊)不加成; cor = 调用方
+    已算好的通廊判据(可选, 省一次重复计算, 语义同自算) */
+  const cx = x - ADV_O.x; const cz = z - ADV_O.z; /* 线段端点按簇内容坐标书写 */
+  if (advForestInGrove(cx, cz)) return false;
+  const c = cor !== undefined ? cor : advForestCorridor(x, z);
+  if (c && !(c.band > 1)) return false;
+  return advForestBeltSegAt(cx, cz);
+}
+function advForestDensity(x, z, kind) {/* 新区每格落位概率(纯函数, 零世界读零字面量; kind =
+    'tree'|'tuft'|'flower'): ① 基值 = 环带行的 kind 槽; ② tree 且在林带 → 基值 +
+    belt.tree; ③ tree 且路床通廊 band 0 / 落点安全区 → 0(路床永远无树, §2.2 规则 1)。
+    开发档回落两档槽(见 advForestDevSlot)。4~8 格外带的 R0~R1 让树(规则 2)是种植
+    函数的跳过判据, 不在本函数(草丛/花照常)。 */
+  if (!(typeof advOnlyProdTier === 'function' && advOnlyProdTier())) {
+    return advForestDevSlot(kind, advNewlandBand(x, z));
+  }
+  const ring = advForestRing(x, z);
+  if (kind === 'tree') {
+    const c = advForestCorridor(x, z);
+    if ((c && c.band === 0) || advForestLanding(x, z)) return 0;
+    return ring.tree + (advForestBeltAt(x, z, c) ? ADV_FOREST.belt.tree : 0);
+  }
+  return kind === 'tuft' ? ring.tuft : ring.flower;
+}
+function advForestSpecies(x, z) {/* 基质树种(纯函数): s = advContentRand(x, z, salt.species)
+    按环带树种累积概率取 'oak'|'birch'|'pine'; 'gradient' 环带按「从家指向该格」的
+    方位取 r3 表(|dx| ≥ |dz| 取东西, 否则南北; §2.5 四方风土)。开发档恒 'oak'
+    (§6.3 开发档行为零变化, 门 = advOnlyProdTier) */
+  if (!(typeof advOnlyProdTier === 'function' && advOnlyProdTier())) return 'oak';
+  let sp = advForestRing(x, z).species;
+  if (sp === 'gradient') {
+    const dx = x - ADV_HUT_C.x; const dz = z - ADV_HUT_C.z;
+    sp = ADV_FOREST.r3[Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 'E' : 'W') : (dz < 0 ? 'N' : 'S')];
+  }
+  const s = advContentRand(x, z, ADV_FOREST.salt.species);
+  let acc = 0;
+  for (const k of Object.keys(sp)) {
+    acc += sp[k];
+    if (s < acc) return k;
+  }
+  return 'oak';
+}
+
+/* ---------- 〔改造 D1 §2.7 + D2 §7.1 裁决〕保留区 K(面状禁树 / 禁起伏 / 禁草丛花;
+    点状让树仍走 ADV_TREE_YIELDS, 路床走 advPathCorridorAt, 压平走 ADV_FLATS):
+    空表起步, 条目由 D2 / D3 在各自段登记。行格式(内容坐标书写, 消费点 + ADV_O):
+    {id, owner, shape: 'rect'(x1,x2,z1,z2 含界) | 'disc'(cx,cz,r) | 'corridor'(ax,az,bx,bz,halfW),
+     scope: 'tree' | 'tuft'(草丛花同禁) | 'landform'(地形件不起伏) | 'all',
+     layer: 'newland' | 'all'(缺省 'all'), why}
+    layer 口径: 'all' 两层树都拦(核区树清单 advTreeSpots 经 advTreeBlocked + 新区散布
+    advPlantNewlandTrees); 'newland' 只拦新区散布, 不进 advTreeBlocked 的核区段
+    (ADV_TREES 散布域是整个 K 区, 受保护的 37 棵核心橡树不被 D2 地标条目吃掉)。
+    门 = advOnlyProdTier(条目按 480 世界坐标设计, 开发档零效应)。 ---------- */
+const ADV_FOREST_KEEPOUT = [];
+
+function advKeepoutHit(x, z, scope, layer) {/* 保留区命中判据(纯函数): scope = 消费方
+    要查的面('tree'|'tuft'|'landform'), 条目 scope 为同面或 'all' 即命中; layer = 消费方
+    所在树层('core' 核区清单 | 'newland' 新区散布 | 'any' 地形面不分层): 条目 layer
+    'all' 两层皆命中, 'newland' 只命中新区层。→ 命中条目 | null */
+  if (!(typeof advOnlyProdTier === 'function' && advOnlyProdTier())) return null;
+  const cx = x - ADV_O.x; const cz = z - ADV_O.z;
+  for (let i = 0; i < ADV_FOREST_KEEPOUT.length; i++) {
+    const k = ADV_FOREST_KEEPOUT[i];
+    if (k.scope !== scope && k.scope !== 'all') continue;
+    const kl = k.layer === undefined ? 'all' : k.layer;
+    if (kl !== 'all' && kl !== layer) continue;
+    let hit = false;
+    if (k.shape === 'rect') {
+      hit = cx >= k.x1 && cx <= k.x2 && cz >= k.z1 && cz <= k.z2;
+    } else if (k.shape === 'disc') {
+      hit = Math.hypot(cx - k.cx, cz - k.cz) <= k.r;
+    } else if (k.shape === 'corridor') {
+      hit = advGroveDistToPolyline([[k.ax, k.az], [k.bx, k.bz]], x, z) <= k.halfW;
+    }
+    if (hit) return k;
+  }
+  return null;
+}
 
 /* 成簇野林 S 簇 keep-out 单源(直界四条 = S 稿 G.2 世界 480 明文, 本建场件
    只在 480 档运行故按世界坐标直判; 折线/列带/支径为内容坐标 = 世界 - 160,
@@ -366,6 +555,14 @@ function advGroveSiteOk(g, x, z) {/* 簇内树址逐锚判据(S 稿 G.2: 树只�
   if (advGroveDistToCols(k.southPathCols, x, z) < 3) return false;
   if (g.id === 'G-S1' && Math.abs(x - (k.g1PathColX + ADV_O.x)) < 3) return false;
   return true;
+}
+
+function advGroveCorridorOk(x, z) {/* K 簇两道门(纯函数, 改造 D1 §2.3 part 'K'): 路床通廊
+    band 0(四径轴线 ±3 / 外环 ±2)或落点安全区 → false(paths-core 在后装载, typeof
+    守卫); advBuildGrove okCell 对 part 'K' 行消费——K 两翼与内部的簇不种进路床 */
+  const c = advForestCorridor(x, z);
+  if (c && c.band === 0) return false;
+  return !advForestLanding(x, z);
 }
 
 /* 出生小屋: 7×7, 北墙正中门洞——坐标经 advShift 装载期派生(字面量=160 基准, W1c-02a) */
@@ -556,18 +753,63 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
      带 × 双线性邻域), 会把肩坡扰动泄进 t13 申报足迹外的野区(实测 426
      格差分泄漏)——故本行只作规格申报与可读性, 不入高度场消费面。 */
   {cx: 72 + ADV_O.x, cz: 95 + ADV_O.z, r: 10, specOnly: true},
+  /* 〔改造 D1 §3.3〕地形件 16 圆(12 件), only480 + 行内 base 偏移: 圆心区整片抬到
+     base(丘/台地 +2/+3)或压到 base(洼地 −2/−3), 四周由引擎既有 16 格渐变带过渡
+     (相邻高差 ≤1 由插值构造保证); 表序即混合序(only480 行最后混合), 与既有行
+     圆心距 ≥40 两域不相交。内容坐标书写 = 世界 − 160; 开发档经 advFlats 滤除。 */
+  {cx: 159 + ADV_O.x, cz: 16 + ADV_O.z, r: 6, base: 3, only480: true}, /* L1 松岭 a: 外环东段翻岭 */
+  {cx: 159 + ADV_O.x, cz: 36 + ADV_O.z, r: 6, base: 3, only480: true}, /* L1 松岭 b */
+  {cx: -42 + ADV_O.x, cz: 26 + ADV_O.z, r: 7, base: 2, only480: true}, /* L2 桦台: 外环西北段台地 */
+  {cx: 102 + ADV_O.x, cz: 184 + ADV_O.z, r: 8, base: -2, only480: true}, /* L3 南洼: 外环南段 */
+  {cx: 52 + ADV_O.x, cz: -56 + ADV_O.z, r: 6, base: 3, only480: true}, /* L4 垭口前坡 a: 北径翻岭回头点 */
+  {cx: 66 + ADV_O.x, cz: -56 + ADV_O.z, r: 6, base: 3, only480: true}, /* L4 垭口前坡 b */
+  {cx: 72 + ADV_O.x, cz: -76 + ADV_O.z, r: 8, base: -3, only480: true}, /* L5 北岭洼地: 北径东侧 */
+  {cx: 150 + ADV_O.x, cz: -80 + ADV_O.z, r: 7, base: 2, only480: true}, /* L6 松林台地: 北岭湖以东 */
+  {cx: 130 + ADV_O.x, cz: 252 + ADV_O.z, r: 8, base: 3, only480: true}, /* L7 沙线台地: 往沙线最后一道高台 */
+  {cx: 36 + ADV_O.x, cz: 244 + ADV_O.z, r: 8, base: -2, only480: true}, /* L8 沙线洼地: 旱梯田东北 */
+  {cx: -90 + ADV_O.x, cz: -56 + ADV_O.z, r: 5, base: 2, only480: true}, /* L9 雾沼岭 a: 往沼泽门去的岭 */
+  {cx: -90 + ADV_O.x, cz: -40 + ADV_O.z, r: 5, base: 2, only480: true}, /* L9 雾沼岭 b */
+  {cx: 222 + ADV_O.x, cz: 4 + ADV_O.z, r: 7, base: 2, only480: true}, /* L10 镇郊台: 镇郊田野里的高台 */
+  {cx: 232 + ADV_O.x, cz: 108 + ADV_O.z, r: 8, base: -2, only480: true}, /* L11 东南洼: 东径以南 */
+  {cx: -48 + ADV_O.x, cz: 208 + ADV_O.z, r: 5, base: 3, only480: true}, /* L12 西南岭 a: 石冢以北 */
+  {cx: -48 + ADV_O.x, cz: 224 + ADV_O.z, r: 5, base: 3, only480: true}, /* L12 西南岭 b */
 ];
+let advFlatsView = null; /* 压平按档视图缓存(advNoiseAt 每格调一次, 建场期约百万次——
+    装载后首次调用一次求值; 缓存键 = ADV_FLATS.length, 表 push 新行即重算) */
+let advFlatsViewLen = -1;
 function advFlats() {/* 压平清单按档视图(纯函数, T-FOR-09): only480 行仅生产
    默认档(advOnlyProdTier)保留——现状表零 only480 行, 行为恒等(SNAP_160 七
    场景锁兜底); R-G4: 非 480 档滤除 only480 行, 防 320² 近圈被压出一串圆;
-   specOnly 行(T-FOR-13)为规格申报行, 不进高度场消费(理由见 ADV_FLATS 行注) */
-  const view = ADV_FLATS.filter((f) => (!f.only480 || advOnlyProdTier()) && !f.specOnly);
-  /* 〔T-FOR-13〕K 稿 B.3 字面行镜像(仅回归档): K 稿申报 {cx:232, cz:255, r:10}
-     为 480 世界系坐标——「480 世界系坐标的高度场查询」在回归档同样命中
-     (两档一致性, K03-c 探针)。160² 档镜像圆全在界外(world 232/255 > 160),
-     建场零格子效应零差分; 240/320 档无此查询语义, 不派发(野区零扰动)。 */
-  if (ADV_O.x === 0) view.push({cx: 232, cz: 255, r: 10});
-  return view;
+   specOnly 行(T-FOR-13)为规格申报行, 不进高度场消费(理由见 ADV_FLATS 行注)。〔改造 D1 §3.2〕视图缓存: 装载后首次调用一次求值(advNoiseAt 每格
+    调一次, 建场期约百万次), 返回共享只读数组, 调用方不得改写; 表 push 新行(长度变)即重算 */
+  if (advFlatsViewLen !== ADV_FLATS.length) {
+    const view = ADV_FLATS.filter((f) => (!f.only480 || advOnlyProdTier()) && !f.specOnly);
+    /* 〔T-FOR-13〕K 稿 B.3 字面行镜像(仅回归档): K 稿申报 {cx:232, cz:255, r:10}
+       为 480 世界系坐标——「480 世界系坐标的高度场查询」在回归档同样命中
+       (两档一致性, K03-c 探针)。160² 档镜像圆全在界外(world 232/255 > 160),
+       建场零格子效应零差分; 240/320 档无此查询语义, 不派发(野区零扰动)。 */
+    if (ADV_O.x === 0) view.push({cx: 232, cz: 255, r: 10});
+    advFlatsView = view;
+    advFlatsViewLen = ADV_FLATS.length;
+  }
+  return advFlatsView;
+}
+function advLandformSiteOk(x, z) {/* 地形件零影响判据(纯函数, 施工自检用, 改造 D1
+    §3.5/§6.1 #7): 真 = (x,z) 的四个角控制格都不落在任一在档地形件(base 行)的
+    r+16 渐变带内(控制格寻址与 SceneKit.heightAt 同式), 且不在 scope 'landform'/'all'
+    的 K 条目内——足印内逐格为真 ⇒ advHeightAt 与地形件前基线逐格相等。
+    D2/D3 新件落位自检用。 */
+  if (advKeepoutHit(x, z, 'landform', 'any')) return false;
+  const ox = ADV_O.x; const oz = ADV_O.z;
+  const i = Math.floor((x - ox) / 16); const j = Math.floor((z - oz) / 16);
+  for (const f of ADV_FLATS) {
+    if (f.base === undefined || f.specOnly) continue;
+    if (f.only480 && !advOnlyProdTier()) continue;
+    for (const [ci, cj] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) {
+      if (Math.hypot(ci * 16 + ox - f.cx, cj * 16 + oz - f.cz) < f.r + 16) return false;
+    }
+  }
+  return true;
 }
 function advNewlandRampAt(x, z, g) {/* 升坡形态屏障纯剖面(私有单源, W4-03):
    advNewlandRim 与补平建表基路径(advFootBuildTable)共吃同一公式——建表
@@ -1176,6 +1418,11 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
       if (Math.hypot(x - (g.cx + ADV_O.x), z - (g.cz + ADV_O.z)) <= g.r) return true;
     }
   }
+  /* 〔改造 D1 §2.7 + D2 §7.1 裁决〕保留区 K 核区段: layer 'all'(缺省) 的 scope
+     'tree'/'all' 条目命中即禁树(核区树清单与经本函数的新区散布都吃到);
+     layer 'newland' 条目不进本段——ADV_TREES 散布域是整个 K 区, 受保护的
+     37 棵核心橡树不被 D2 地标条目吃掉(新区层由 advPlantNewlandTrees 自查) */
+  if (advKeepoutHit(x, z, 'tree', 'core')) return true;
   return false;
 }
 function advBandHitAt(x, z) {/* 四向带矩形命中薄判据(T-FOR-14, A.5 薄函数先例):
@@ -1240,6 +1487,8 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
   /* 〔T-FOR-15〕让树表(typeof 守卫, 缺失=裸装载退化): 通廊内新地树让位(E-6)
      ——让位仅生产档生效(E-6 轴线通廊是 480 设计; 非生产档保留原密度,
      size-tiers 近圈橡树密度钉所迫), 裸装载缺 advOnlyProdTier 视同生产。 */
+  /* 生产档门: 环带表密度/树种分派/规则 2 只在生产默认档生效(开发档零变化) */
+  const prod = typeof advOnlyProdTier === 'function' && advOnlyProdTier();
   const yieldSet = typeof ADV_TREE_YIELDS !== 'undefined' &&
     (typeof advOnlyProdTier !== 'function' || advOnlyProdTier()) ?
     new Set(ADV_TREE_YIELDS.map((r) => r.x + ',' + r.z)) : null;
@@ -1247,7 +1496,15 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
     for (let z = 2; z < WORLD_D - 2; z++) {
       if (advInCore(x, z)) continue; /* 核区树归 advTreeSpots 清单(W1c-02b 分治) */
       if (advTreeBlocked(x, z)) continue; /* 四向带矩形(角 ⊆ 带) + 内容禁区(平移表) */
-      if (advContentRand(x, z, 7002) >= ADV_NEWLAND.tree[advNewlandBand(x, z)]) continue;
+      if (advKeepoutHit(x, z, 'tree', 'newland')) continue; /* K 新区层: 面状禁树(scope tree/all) */
+      if (advContentRand(x, z, 7002) >= advForestDensity(x, z, 'tree')) continue;
+      if (prod) {/* 规则 2: 4~8 格外带 R0~R1 让树(田园圈通视), R2~R3 允许(密林) */
+        const c = advForestCorridor(x, z);
+        if (c && c.band === 1) {
+          const rid = advForestRing(x, z).id;
+          if (rid === 'R0' || rid === 'R1') continue;
+        }
+      }
       if (yieldSet && yieldSet.has(x + ',' + z)) continue; /* 让树位: 廊内新地树让位 */
       let nearGate = false;
       for (const dir in gates) {
@@ -1257,7 +1514,14 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
       const top = ADV_GROUND + advHeightAt(x, z);
       if (getBlock(x, top, z) !== 1) continue; /* 脚下草皮(沙/水/铺装天然排除) */
       if (getBlock(x, top + 1, z) !== 0) continue; /* 顶上无物 */
-      SceneKit.tree(x, ADV_GROUND + advHeightAt(x, z) + 1, z, undefined, ADV_O);
+      const sp = advForestSpecies(x, z);
+      if (sp === 'birch') {
+        SceneKit.tree(x, top + 1, z, ADV_FOREST.salt.birch, ADV_O, {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
+      } else if (sp === 'pine') {
+        SceneKit.pine(x, top + 1, z, ADV_FOREST.salt.pine, ADV_O);
+      } else {
+        SceneKit.tree(x, top + 1, z, undefined, ADV_O);
+      }
     }
   }
 }
@@ -1276,7 +1540,8 @@ function advScatterTufts() {/* 草丛散布(T11 缺口, D7 草丛链): 确定性
       if (x > g.west.rect.x2 && x < g.east.rect.x1 &&
           z > g.north.rect.z2 && z < g.south.rect.z1 && !advInCore(x, z)) {
         /* 新区: 新盐引槽(槽值集中守门执法不抄数) */
-        if (advContentRand(x, z, 9401) < 1 - ADV_NEWLAND.tuft[advNewlandBand(x, z)]) continue;
+        if (advKeepoutHit(x, z, 'tuft', 'newland')) continue; /* K 新区层: 不长草丛花(scope tuft/all) */
+        if (advContentRand(x, z, 9401) < 1 - advForestDensity(x, z, 'tuft')) continue;
       } else if (advContentRand(x, z, 9101) < 0.955) continue; /* core/带内: 老路(W1c-02b 掷点吃内容坐标) */
       let nearNest = false;
       for (const n of ADV_NESTS) {
@@ -1712,6 +1977,8 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
        既有近圈散布树不动(核区与近圈不动红线, advTreeBlocked 不接 K-20)。 */
     if (Math.max(Math.abs(x - (ADV_K20_DEFERRED.cx + ADV_O.x)),
         Math.abs(z - (ADV_K20_DEFERRED.cz + ADV_O.z))) <= ADV_K20_DEFERRED.r) return false;
+    /* 〔改造 D1 §2.3〕part 'K' 两道门: 路床通廊 band 0 / 落点安全区不合格(480-only) */
+    if (g.part === 'K' && !advGroveCorridorOk(x, z)) return false;
     const top = ADV_GROUND + advHeightAt(x, z);
     if (getBlock(x, top, z) !== 1) return false; /* 树只长草上(S 稿 G.2) */
     if (getBlock(x, top + 1, z) !== 0) return false; /* 顶上无物 */
@@ -1732,7 +1999,9 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
      crownTop = h0+25+11 <= 37 */
   let giant = null;
   let gd2 = -1; let gr2 = -1; let gx2 = -1; let gz2 = -1;
-  for (const cd of cands) {
+  const wantsGiant = Object.keys(g.quota).some((k) => k.indexOf('giant') === 0);
+  for (let ci0 = 0; wantsGiant && ci0 < cands.length; ci0++) {
+    const cd = cands[ci0];
     const h0 = advHeightAt(cd.x, cd.z);
     if (h0 > 1) continue;
     const cells = [[cd.x, cd.z], [cd.x + 1, cd.z], [cd.x, cd.z + 1], [cd.x + 1, cd.z + 1]];
@@ -1752,8 +2021,12 @@ function advBuildGrove(g) {/* 单簇建场: 候选池(草皮+净空+keep-out)确
     /* 冠顶护沿门(T-FOR-16-R1): 票面 6 棵可登巨树立护沿(巨桦/巨橡);
        G-S3 确定 R3 豁免(订正批登记落差 13 与摔伤 10)不立;
        G-N2 巨松无台阶不可步行登, pine 分支天然无护沿(票面外零护沿锁)。 */
+    /* 〔改造 D1 §2.3 / §7 ⑩〕护沿门: 簇心所在环带 R3b 豁免 + G-S3 维持 T-FOR-16-R1
+       的 id 豁免并列(实测 18 簇心 d 全 ≤ 190 无 R3b 簇; G-S3 d=168 落 R3a——规格
+       「≠ R3b」字面单独照搬会给 G-S3 立护沿, 与「G-S3 仍豁免」冲突, 回执呈裁) */
     advGroveGiant(giant.x, giant.z, ADV_GROUND + advHeightAt(giant.x, giant.z) + 1,
-        skin[0], skin[1], !!g.quota.giantPine, g.id !== 'G-S3');
+        skin[0], skin[1], !!g.quota.giantPine,
+        g.id !== 'G-S3' && advForestRing(gx, gz).id !== 'R3b');
   }
   const farFromGiant = (x, z) => !giant ||
     (Math.hypot(x - giant.x, z - giant.z) >= 6.5 && Math.hypot(x + 1 - giant.x, z - giant.z) >= 6.5 &&
@@ -1849,7 +2122,8 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
           z > g.north.rect.z2 && z < g.south.rect.z1 && !advInCore(x, z)) {
         /* 新区: 新盐引槽(槽值集中守门执法不抄数) */
         inNewland = true;
-        if (advContentRand(x, z, 9402) < 1 - ADV_NEWLAND.flower[advNewlandBand(x, z)]) continue;
+        if (advKeepoutHit(x, z, 'tuft', 'newland')) continue; /* K 新区层: 不长草丛花(scope tuft/all) */
+        if (advContentRand(x, z, 9402) < 1 - advForestDensity(x, z, 'flower')) continue;
         let nearNest = false;
         for (const n of ADV_NESTS) {
           if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)不吃地表避让(§A.7-3) */
@@ -5324,6 +5598,9 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_GATE_PLAZA, ADV_FARM, ADV_PEN, ADV_PATH, advInRect,
     ADV_PINE, ADV_TOWER, ADV_STONES, ADV_MEADOW, ADV_POND,
     ADV_GROVES, ADV_GROVE_KEEPOUT, ADV_K20_DEFERRED,
+    ADV_FOREST, ADV_FOREST_KEEPOUT, /* 改造 D1: 三层林相环带表 + 保留区 K 表 */
+    advForestRing, advForestDensity, advForestSpecies, advForestBeltAt, /* 改造 D1 四个纯函数 */
+    advKeepoutHit, advLandformSiteOk, advGroveCorridorOk, /* 改造 D1: K 命中判据/地形件零影响/K 簇两道门 */
     advBuildGroves, advBuildGrove, advGroveSiteOk,
     advBaseTerrain, advBuildLake, advOreCluster, advScatterOres,
     advBuildPit, advTryOre, advBuildCave, advBuildHut, advBuildNest, advTreeBlocked,

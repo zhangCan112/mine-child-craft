@@ -223,7 +223,7 @@ test('T-FOR-16 config: B_BIRCH_LOG=98 与 B_BIRCH_LEAVES=99 逐字段 + 树叶 7
 });
 
 /* ============ 图集 layout 接线(A1 只供格不接线, 接线归本票) ============ */
-test('T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 81 不动(A1 四格在册)', () => {
+test('T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 84(A1 四格+A1 续水面三格在册, 本票零新格)', () => {
   const ctx = vm.createContext({console});
   for (const f of ['config.js', 'shape-core.js', 'texture-atlas.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, {filename: f});
@@ -241,7 +241,7 @@ test('T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 81 不
   assert.deepStrictEqual([e98.top, e98.side, e98.bottom], [78, 77, 78],
       '白桦木面映射: top/bottom=格 78(T-N02 桦木顶) side=格 77(T-N01 桦木侧)');
   assert.strictEqual(t.tiles[99], 79, 'layout[99] 白桦叶整格同图=格 79(T-N03)');
-  assert.strictEqual(t.count, 81, 'count 81 不动(A1 四格 77~80 在册, 本票零新格)');
+  assert.strictEqual(t.count, 84, 'count 84(A1 四格 77~80 + A1 续水面候选 81~83 在册, 本票零新格)');
   const all = vm.runInContext('TextureAtlas.paintAll()', ctx);
   assert.strictEqual(all.pixels.length, 256 * 256 * 4, 'paintAll 全图像素缓冲照常(接线不破像素面)');
 });

@@ -86,6 +86,43 @@ test('压平区归基准: 圆心邻域回落 base, base 可调, 多圆并集', (
   /* 多圆并集: 第二个圆心也归基准(遮罩取并集) */
   const two = [{cx: 100, cz: 100, r: 24}, {cx: 208, cz: 48, r: 24}];
   assert.ok(sk.heightAt(208, 48, {flats: two}) === 0, '第二圆心也归基准');
+  /* 〔改造 D1 §3.2〕行内 base: 带 base 的圆向行内 base 过渡(丘/台地/洼地), 不带
+     base 的圆回落全局 base——缺省路径逐字节不变; base 越界钳 [-3,3] */
+  const lift = [{cx: 100, cz: 100, r: 24, base: 3}, {cx: 208, cz: 48, r: 24}];
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      assert.ok(sk.heightAt(100 + dx, 100 + dz, {flats: lift}) === 3,
+          '行内 base=3 圆心邻域 → 3: (' + (100 + dx) + ',' + (100 + dz) + ') → ' +
+          sk.heightAt(100 + dx, 100 + dz, {flats: lift}));
+      assert.ok(sk.heightAt(208 + dx, 48 + dz, {flats: lift}) === 0,
+          '无 base 行回落全局 base 0: (' + (208 + dx) + ',' + (48 + dz) + ') → ' +
+          sk.heightAt(208 + dx, 48 + dz, {flats: lift}));
+    }
+  }
+  assert.ok(sk.heightAt(100, 100, {flats: lift, base: 2}) === 3,
+      '行内 base 优先于全局 base(全局 2 被行内 3 覆盖)');
+  assert.ok(sk.heightAt(208, 48, {flats: lift, base: 2}) === 2,
+      '无 base 行跟随全局 base 2');
+  assert.ok(sk.heightAt(100, 100, {flats: [{cx: 100, cz: 100, r: 24, base: 99}]}) === 3,
+      '行内 base 越界钳到 3(幅度界红线)');
+  assert.ok(sk.heightAt(100, 100, {flats: [{cx: 100, cz: 100, r: 24, base: -99}]}) === -3,
+      '行内 base 越界钳到 -3');
+  /* 缺省路径逐字节不变: 无 base 的 flats 与旧式(全局 base)逐点同值 */
+  const plain = [{cx: 130, cz: 130, r: 24}];
+  for (let x = 64; x <= 256; x += 5) {
+    for (let z = 64; z <= 256; z += 5) {
+      assert.ok(sk.heightAt(x, z, {flats: plain}) === sk.heightAt(x, z, {flats: plain, base: 0}),
+          '无 base 行逐点同值(' + x + ',' + z + ')');
+    }
+  }
+  /* 行内 base 圆的坡: 渐变带相邻高差 ≤1(丘/洼地边缘由引擎插值摊平) */
+  for (let x = 48; x < 160; x++) {
+    for (let z = 48; z < 160; z++) {
+      const h = sk.heightAt(x, z, {flats: lift, salt: 3305, amp: 3});
+      assert.ok(Math.abs(sk.heightAt(x + 1, z, {flats: lift, salt: 3305, amp: 3}) - h) <= 1,
+          '行内 base 丘缘相邻 ≤1: (' + x + ',' + z + ')');
+    }
+  }
 });
 
 test('坡度红线: 全图任意相邻格高差 ≤1(含压平区边缘与负象限)', () => {

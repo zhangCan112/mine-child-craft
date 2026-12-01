@@ -16,7 +16,7 @@
      {x,z}——噪声控制格索引吃内容坐标 (x−org), 压平圆求距与 amp 回调所见的
      控制格世界坐标按 (ci·16+org) 锚定(flats 表本身仍是世界坐标不随 org
      平移), amp 回调拿**内容**控制格下标; 不传零偏移逐字节旧值, 树家族
-     org 同款, T-W1c §4.5(c))
+     org 同款, T-W1c §4.5(c); flats 行可选 base=行内压平基准, 缺省回落全局 base)
    依赖(均经全局名, 调用期解析): voxel.js 的 setBlockRaw/getBlock/hashRand +
      config.js 的 WORLD_W/WORLD_D(树家族守卫读世界尺寸, 与 voxel 同一
      全局词法通道), 加载序: voxel → 本文件 → 使用方
@@ -159,7 +159,8 @@ const SceneKit = {
      Math.round 整格阶梯化。同参同值, 零 Math.random。
      opts: {salt 哈希盐, amp 幅度 = 数值|(i,j)=>数值(均逐格钳 [0,3]; i/j 是
      **内容**控制格下标, 回调要算世界坐标自己加 org), base 压平基准
-     (钳 [-3,3]), flats 压平圆列表 [{cx,cz,r}](世界坐标, 不随 org 平移),
+     (钳 [-3,3]), flats 压平圆列表 [{cx,cz,r,base?}](世界坐标, 不随 org 平移;
+     行内 base 可选: 有则该圆向行内 base 过渡, 无则向全局 base, 缺省逐字节不变),
      org 噪声原点 {x,z} 可选——〔world-tuning·T-W1c〕§4.5(c): 噪声吃内容
      坐标(控制格索引按 x−org 取), 压平圆求距与 amp 回调所见的控制格
      世界坐标按 ci·16+org 计(噪声格与压平圆各自在自己的坐标系); 不传
@@ -188,9 +189,16 @@ const SceneKit = {
       for (let k = 0; k < flats.length; k++) {
         const c = flats[k];
         const dx = px - c.cx; const dz = pz - c.cz;
-        const w = Math.max(0, Math.min(1,
-            (c.r + 16 - Math.sqrt(dx * dx + dz * dz)) / 16));
-        out = out * (1 - w) + base * w;
+        const rr = c.r + 16; /* 渐变带外沿 */
+        /* 圆外(含界)早退: 该圆 w 恰为 0, 混合 out*1 + b*0 不改非零值——跳过 sqrt/除法/
+           钳位, 逐字节同值(行数多时建场期热点; 唯一可观察差异是 amp=0 区的 −0 不再
+           被归一成 +0, 消费方 advNoiseAt 以 || 0 归一, 其余消费者 amp>0 无 −0) */
+        if (dx * dx + dz * dz >= rr * rr) continue;
+        const w = Math.max(0, Math.min(1, (rr - Math.sqrt(dx * dx + dz * dz)) / 16));
+        /* 行内 base(可选): 有则该圆向行内 base 过渡(丘/台地/洼地, 钳 [-3,3]),
+           无则向全局 base——缺省路径逐字节不变(通用几何扩展, 引擎零玩法) */
+        const b = (c.base !== undefined) ? Math.max(-3, Math.min(3, c.base)) : base;
+        out = out * (1 - w) + b * w;
       }
       return out;
     };

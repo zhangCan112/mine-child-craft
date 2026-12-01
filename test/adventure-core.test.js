@@ -531,8 +531,14 @@ test('T5 压平扩容: 广场/农田/围栏足印归 0(ADV_FLATS 与建场件对
       }
     }
   }
-  assert.strictEqual(Core.ADV_FLATS.length, 15,
+  assert.strictEqual(Core.ADV_FLATS.filter((f) => !f.only480).length, 15,
       '压平清单与建场件一一对应(湖1+坑2+洞1+巢4+广场1+农田1+围栏1+望塔1+石阵1+南池1+风车1)');
+  /* 〔改造 D1 §3.3〕地形件 16 圆 only480 带 base: 160² 档经 advFlats 滤除, 上方足印回落
+     断言零接触; 行数与 base 偏移钉死(D1 §3.3 地形件清单 L1~L12) */
+  const landforms = Core.ADV_FLATS.filter((f) => f.only480);
+  assert.strictEqual(landforms.length, 16, 'D1 地形件 16 圆(only480)');
+  assert.ok(landforms.every((f) => f.base === 2 || f.base === 3 || f.base === -2 || f.base === -3),
+      'D1 地形件行内 base ∈ {±2, ±3}(丘/台地/洼地)');
 });
 
 test('扩容主题五件: 松林/望塔/石阵/花田/南池建场落位(确定性总装内的结构可读)', () => {
@@ -4199,9 +4205,10 @@ test('T-FOR-09 advFlats: 四档视图过滤逻辑有牙 + 规格行与镜像行�
      建场效应, K03-c 两档高度探针语义)。过滤逻辑钉法改「push 前后视图
      长度差」, 牙不变 */
   const w16 = mkSizedWorld({size: 160});
-  const n16 = w16.run('advFlats().length'); /* 基线视图(滤规格行+含镜像行) */
-  assert.strictEqual(n16, w16.run('ADV_FLATS.length') - 1 + 1,
-      '160² 视图 = ADV_FLATS 滤 specOnly + 字面镜像行(T-FOR-13 口径)');
+  const n16 = w16.run('advFlats().length'); /* 基线视图(滤规格行+only480 行+含镜像行;
+                                             〔改造 D1〕表尾 16 行 only480 地形件经视图滤除) */
+  assert.strictEqual(n16, w16.run('ADV_FLATS.filter((f) => !f.specOnly && !f.only480).length') + 1,
+      '160² 视图 = ADV_FLATS 滤 specOnly 与 only480 + 字面镜像行(T-FOR-13 口径; D1 地形件行滤除)');
   w16.run('ADV_FLATS.push({cx: 5, cz: 5, r: 1, only480: true})');
   assert.strictEqual(w16.run('advFlats().length'), n16,
       '160² only480 行被滤除(R-G4: 否则 320² 近圈被压出一串圆)');
