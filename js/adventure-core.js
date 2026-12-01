@@ -420,6 +420,33 @@ function advForestCorridor(x, z) {/* 路床通廊判据(paths-core 在后装载,
 function advForestLanding(x, z) {/* 落点安全区判据(同上 typeof 守卫) */
   return typeof advLandingZoneAt === 'function' && advLandingZoneAt(x, z);
 }
+/* ---------- 〔D1-impl-2 诊断修〕规则 1 补充: band 0 净空两格 ----------
+   规则 1 只按干排除(band 0 树密度 0), band 1(d=4)的树冠(rad 2)会探进 band 0 到
+   d=2: 平地冠叶最低层在地表 +3 以上不碍事, 坡地(干在低处、路格高处)可落地表 +2 =
+   头高(实测 (401,25,237)/(402,25,237), 干 (401,239) 在坡下)。本补丁: 基质树立柱前
+   查冠足印(5×5 缺角 = tree/pine 的 rad2 层)内每个 band 0 格, 冠叶最低层须 ≥ 该格
+   地表 + 3, 否则不种(design-lead 口径「中心 ±2 净空两格必须空」; 按 band 0 整带执法
+   比口径再严一列——复用 advForestCorridor, 不另造轴距判据)。核区 37 橡与簇树不吃
+   本判据(前者受保护不动, 后者 okCell 两道门自管)。 ---------- */
+function advForestCrownLowY(x, baseY, z, sp) {/* 冠叶最低层 y: 橡/桦 = baseY + 干高 − 2
+    (SceneKit.tree 的 dy=−1 层), 松 = baseY + 2(pine 自 baseY+2 起铺 rad2 层) */
+  if (sp === 'pine') return baseY + 2;
+  return baseY + SceneKit.trunkH(x, z, sp === 'birch' ? ADV_FOREST.salt.birch : undefined, ADV_O) - 2;
+}
+function advForestCrownClear(x, baseY, z, sp) {/* 冠足印内 band 0 格净空判据(纯读:
+    通廊判据 + 高度场, 零方块读——立柱前的预判) */
+  const lowY = advForestCrownLowY(x, baseY, z, sp);
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      if (dx === 0 && dz === 0) continue;
+      if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; /* rad2 层缺角 */
+      const c = advForestCorridor(x + dx, z + dz);
+      if (!c || c.band !== 0) continue;
+      if (lowY < ADV_GROUND + advHeightAt(x + dx, z + dz) + 3) return false;
+    }
+  }
+  return true;
+}
 function advForestBeltAt(x, z, cor) {/* 簇间林带判据(纯函数): 到任一林带线段距 ≤ halfW ∧
     不在任一簇盘(簇自管) ∧ 路床通廊 band ≤ 1(含外环/落点走廊)不加成; cor = 调用方
     已算好的通廊判据(可选, 省一次重复计算, 语义同自算) */
@@ -1549,6 +1576,7 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
       if (getBlock(x, top, z) !== 1) continue; /* 脚下草皮(沙/水/铺装天然排除) */
       if (getBlock(x, top + 1, z) !== 0) continue; /* 顶上无物 */
       const sp = advForestSpecies(x, z);
+      if (prod && !advForestCrownClear(x, top + 1, z, sp)) continue; /* 规则 1 补充: band 0 净空两格 */
       if (sp === 'birch') {
         SceneKit.tree(x, top + 1, z, ADV_FOREST.salt.birch, ADV_O, {log: B_BIRCH_LOG, leaf: B_BIRCH_LEAVES});
       } else if (sp === 'pine') {
