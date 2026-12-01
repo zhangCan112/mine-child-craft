@@ -175,7 +175,9 @@ function advK4Moss() {
    y20~23/石 y≤19); 地表以上的空气天然在场, 不设顶不回填。
    差分红线: 本函数写入/掏空的每一格都必须落在
    test/adventure-k-core.test.js 的 FOOTPRINT 六矩形内(建场① 执法;
-   test/adventure-core.test.js T-FOR-09 段同表语义双档复核)。 */
+   test/adventure-core.test.js T-FOR-09 段同表语义双档复核); 后阶梯露天
+   坡 y27~29 只写天然在场的空气=零差分笔, 在 FOOTPRINT 执法面之外
+   (矩形不扩、断言不改, 订正批 2026-12-01 · 依据 18 评审⑪措辞收口)。 */
 
 function advBuildK09() {
   const ox = ADV_O.x;

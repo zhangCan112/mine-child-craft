@@ -134,7 +134,8 @@ function carveCols(w, diff) {
 test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 申报足迹, 全部固体→空气', () => {
   const ow = oldW(160);
   assert.strictEqual(ow.hash(), BASE_HASH_160,
-      '旧世界哈希 = 基线 efcafb2 实跑值(差分锚; W1-00 SNAP_160.home 重定前值)');
+      '旧世界哈希 = 基线 90dd9b2 骨架实跑值(差分锚, 哈希字面以 BASE_HASH_160 为唯一权威; ' +
+      ':52 基线注释同源; 订正批 2026-12-01 · T-FOR-10 重派评审登记②, 陈旧字样 efcafb2 清退)');
   const nw = newW(160);
   const a = ow.cells();
   const b = nw.cells();
