@@ -409,7 +409,7 @@ test('墙火把: 贴墙生存(无底座有墙) · 挖支承墙规则①b 脱落'
   const h = mkH();
   h.fill(18, 1, 20, 18, 3, 20, 3); /* 石墙列(x18, y1..3) */
   h.e.setBlockRaw(19, 2, 20, 48); /* 墙火把(x19, 无底座, 贴 -x 墙) */
-  assert.deepStrictEqual(sweepWorld(h), [], '贴墙火把清扫不动(全支撑口径)');
+  assert.strictEqual(sweepWorld(h).length, 0, '贴墙火把清扫不动(全支撑口径)');
   assert.strictEqual(h.e.getBlock(19, 2, 20), 48, '墙火把存活');
   const removed = h.fell(18, 2, 20); /* 挖掉支承墙那格 */
   assert.ok(removed.some((r) => r.id === 48 && r.x === 19 && r.y === 2),
@@ -423,10 +423,10 @@ test('墙火把转依: 地面火把贴墙站着, 挖底座 → 贴墙还在 → 
   h.e.setBlockRaw(19, 1, 20, 2); /* 泥土底座(贴墙) */
   h.e.setBlockRaw(19, 2, 20, 48); /* 地面火把(底座上, -x 侧是墙) */
   const removed = h.fell(19, 1, 20); /* 挖底座 */
-  assert.deepStrictEqual(removed.filter((r) => r.id === 48), [],
+  assert.strictEqual(removed.filter((r) => r.id === 48).length, 0,
       '火把不落(规则①: 底座没了但贴墙还在 → 转依墙火把)');
   assert.strictEqual(h.e.getBlock(19, 2, 20), 48, '火把原地存活');
-  assert.deepStrictEqual(sweepWorld(h), [], '清扫同口径不动(全支撑判据单份)');
+  assert.strictEqual(sweepWorld(h).length, 0, '清扫同口径不动(全支撑判据单份)');
 });
 
 test('墙火把旗标收窄: 树苗无 wall 旗标 — 悬空时贴墙也不救命', () => {
@@ -445,8 +445,8 @@ test('清扫: 干净世界零动作(幂等) — 接地树/地面火把/实地沙
   h.e.setBlockRaw(22, 2, 22, 48); /* 地面火把 */
   h.e.setBlockRaw(24, 2, 22, 8); /* 实地沙 */
   const removed = sweepWorld(h);
-  assert.deepStrictEqual(removed, [], '零违例 → 零写入(第二次清扫同此, 幂等)');
-  assert.deepStrictEqual(sweepWorld(h), [], '二次清扫仍为空');
+  assert.strictEqual(removed.length, 0, '零违例 → 零写入(第二次清扫同此, 幂等)' + ' 实 ' + removed.length);
+  assert.strictEqual(sweepWorld(h).length, 0, '二次清扫仍为空');
   assert.strictEqual(h.e.getBlock(22, 2, 22), 48, '火把不动');
   assert.strictEqual(h.e.getBlock(24, 2, 22), 8, '实地沙不下沉');
 });
@@ -498,8 +498,8 @@ test('C10-1 贴地小件支承(红, sweep): 下半砖/栅栏上方火把被拆(�
     if (torchAt(x) !== 48) bad.push('x' + x + ' 火把误拆: ' + torchAt(x) + '(守)');
   }
   if (torchAt(17) !== 48) bad.push('墙火把(水平邻下半砖)误拆: ' + torchAt(17) + '(守)');
-  assert.deepStrictEqual(bad, [], '贴地小件支承违例(红因: isSupport 只看 solid): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, '贴地小件支承违例(红因: isSupport 只看 solid): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C10-5 沙落下半砖钉: 沙停在半砖格上一格、半砖还在(高位落与贴位放两案)', () => {
@@ -514,5 +514,5 @@ test('C10-5 沙落下半砖钉: 沙停在半砖格上一格、半砖还在(高�
   h.place(12, 12, 20, 8); /* 贴位沙: 直落即停在细件上 */
   if (h.e.getBlock(12, 12, 20) !== 8) bad.push('贴位沙未留: ' + h.e.getBlock(12, 12, 20));
   if (h.e.getBlock(12, 11, 20) !== 83) bad.push('贴位案半砖被毁');
-  assert.deepStrictEqual(bad, [], '沙落细件钉违例: ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '沙落细件钉违例: ' + bad.join('; ') + ' 实 ' + bad.length);
 });

@@ -395,7 +395,7 @@ test('T-NPC-02 G01 像素抽查: 献花盒贴图在册(花瓣/花心/茎) · 裂
       hits.push(i / 4);
     }
   }
-  assert.deepStrictEqual(hits, [], 'G01 默认画布不得含裂纹示意像素(c/X 色纹素, 票 §3)');
+  assert.strictEqual(hits.length, 0, 'G01 默认画布不得含裂纹示意像素(c/X 色纹素, 票 §3)' + ' 实 ' + hits.length);
 });
 
 test('T-NPC-02 表情帧元数据: 10 村民 greet 随 gen CAST 携带(V01=browlift 其余=eyesmile; 非村民不带)', () => {

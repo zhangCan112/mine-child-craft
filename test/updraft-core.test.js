@@ -273,7 +273,8 @@ function fill(v, x0, y0, z0, x1, y1, z1, id) {
 /* 标准场: 地板 y≤10(顶面 11) · 火源(42,11,42) r1 h20 lift3 —— 柱区列 x/z 41..43 */
 function mkScene(opts) {
   const {v, missing} = loadVoxelUp();
-  assert.deepStrictEqual(missing, [], '被测 js 文件在册(config/updraft-core/voxel), 缺: ' + missing);
+  assert.strictEqual(missing.length, 0, '被测 js 文件在册(config/updraft-core/voxel), 缺: ' + missing +
+      ' 实 ' + missing.length);
   fill(v, 38, 10, 38, 46, 10, 46, 3); // 地板(顶面 11)
   v.UPDRAFT_SIM.add({x: 42, y: 11, z: 42, r: 1, h: 20, lift: LIFT});
   if (opts && opts.stone) {
@@ -599,7 +600,7 @@ test('乘流·贴顶边界: 柱顶上方天花板压停(不穿墙), 碰撞清 ve
 
 test('乘流·空注册表零行为: sim 在册无源时既有滑翔语义零变化(非篝火模式零增量回归金丝雀)', () => {
   const {v, missing} = loadVoxelUp();
-  assert.deepStrictEqual(missing, [], '被测 js 文件在册');
+  assert.strictEqual(missing.length, 0, '被测 js 文件在册' + ' 实 ' + missing.length);
   fill(v, 38, 10, 38, 46, 10, 46, 3);
   assert.strictEqual(v.UPDRAFT_SIM.count(), 0, '注册表空(其他模式常态)');
   v.setGliderEquipped(true);
@@ -670,7 +671,7 @@ function c7Scene(v, eavesId) {
 
 test('C7-4 乘流豁免·东行入檐板列即展翅(S8, 红): 装翼自动跳关自 (10.5,12,20.5) 东行, 出现帧末 vel.y=lift 的展翅帧且此前零下落帧(帧末 vy<−0.01)', () => {
   const {v, missing} = loadVoxelUp();
-  assert.deepStrictEqual(missing, [], '被测 js 文件在册, 缺: ' + missing.join(','));
+  assert.strictEqual(missing.length, 0, '被测 js 文件在册, 缺: ' + missing.join(',') + ' 实 ' + missing.length);
   c7Scene(v, 83);
   v.setGliderEquipped(true);
   v.PLAYER.autoJump = false;
@@ -701,7 +702,7 @@ test('C7-5 乘流豁免守(S8): 檐板顶柱内静立 60 帧不展翼(gHeight �
   const bad = [];
   /* G1 静立: 站下半砖顶 (12.5,11.5,20.5) 柱内静立 */
   const a = loadVoxelUp();
-  assert.deepStrictEqual(a.missing, [], '被测 js 文件在册, 缺: ' + a.missing.join(','));
+  assert.strictEqual(a.missing.length, 0, '被测 js 文件在册, 缺: ' + a.missing.join(',') + ' 实 ' + a.missing.length);
   c7Scene(a.v, 83);
   a.v.pos.set(12.5, 11.5, 20.5);
   a.v.vel.set(0, 0, 0);
@@ -714,7 +715,7 @@ test('C7-5 乘流豁免守(S8): 檐板顶柱内静立 60 帧不展翼(gHeight �
   /* G2 整块檐板: 同布景换整块(顶 12)东行——守面=檐面段(x≤14.9)逐帧不变:
      零展翅、脚恒 12; 出檐坠虚空后的 vanilla 滑翔展翅属既有行为, 不在本守内 */
   const b = loadVoxelUp();
-  assert.deepStrictEqual(b.missing, [], '被测 js 文件在册, 缺: ' + b.missing.join(','));
+  assert.strictEqual(b.missing.length, 0, '被测 js 文件在册, 缺: ' + b.missing.join(',') + ' 实 ' + b.missing.length);
   c7Scene(b.v, 3);
   b.v.setGliderEquipped(true);
   b.v.PLAYER.autoJump = false;
@@ -731,6 +732,6 @@ test('C7-5 乘流豁免守(S8): 檐板顶柱内静立 60 帧不展翼(gHeight �
       if (Math.abs(b.v.pos.y - 12) > 1e-9) bad.push('整块帧 ' + i + ' 檐面段脚高 ' + b.v.pos.y);
     }
   }
-  assert.deepStrictEqual(bad, [],
-      '乘流守违例(静立不展翼/整块行为不变): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0,
+      '乘流守违例(静立不展翼/整块行为不变): ' + bad.join('; ') + ' 实 ' + bad.length);
 });

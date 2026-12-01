@@ -95,8 +95,8 @@ function i1TierTest(tier, dtKey, dt) {
           I1_HASHES[scene.key][dtKey] + ')');
     }
   }
-  assert.deepStrictEqual(mism, [], 'I-1 破(全整块世界逐帧读数漂移, ' + tier + '): ' +
-      mism.join('; '));
+  assert.strictEqual(mism.length, 0, 'I-1 破(全整块世界逐帧读数漂移, ' + tier + '): ' +
+      mism.join('; ') + ' 实 ' + mism.length);
 }
 
 test('C4-1a I-1 金样锁(1/60 档): 14 全整块场景逐帧 8 读数哈希=改前基线(零偏差保险丝)', () => {
@@ -248,7 +248,7 @@ test('C4-3 分数脚高真值表: collides(12.5, 脚高, 20.5) 六件七脚高(�
       }
     }
   }
-  assert.deepStrictEqual(mism, [], '真值表违例(绿相应恰空): ' + mism.join('; '));
+  assert.strictEqual(mism.length, 0, '真值表违例(绿相应恰空): ' + mism.join('; ') + ' 实 ' + mism.length);
 });
 
 /* S5 族共享布景: 栅栏 x=12(走廊 z 20..21) */
@@ -268,8 +268,8 @@ test('C4-4 站地面跳不过栅栏(S5a, 红): 3 起步 x 3 帧长终位都在�
       if (!(r.maxY <= 12.65)) bad.push(sx + '/' + k + ' 顶点 ' + r.maxY.toFixed(3));
     }
   }
-  assert.deepStrictEqual(bad, [], '站地面跳不过栅栏违例(绿相应恰空, 参考' +
-      '顶点 12.494/12.567/12.645): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '站地面跳不过栅栏违例(绿相应恰空, 参考' +
+      '顶点 12.494/12.567/12.645): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C4-5 撞栏不触发自动跳(S5b, 红): 停在栏前 x≈13.30, 自动跳帧 0 步高帧 0', () => {
@@ -284,7 +284,7 @@ test('C4-5 撞栏不触发自动跳(S5b, 红): 停在栏前 x≈13.30, 自动跳
     if (r.jumpFrames !== 0) bad.push(k + ' 自动跳帧 ' + r.jumpFrames);
     if (r.stepFrames !== 0) bad.push(k + ' 步高帧 ' + r.stepFrames);
   }
-  assert.deepStrictEqual(bad, [], '撞栏自动跳违例(绿相应恰空): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '撞栏自动跳违例(绿相应恰空): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C4-6 踏石顶只走不跳十档全挡(S5c 只走半, 红; 守越格行 I-10): 十档都停在栏前', () => {
@@ -318,7 +318,7 @@ test('C4-7 栏内向外跳不出(S5d, 红): 终位 x ≤ 11.7(1.75 碰撞顶连�
       auto: false}, dt);
     if (!(r.end[0] <= 11.7)) bad.push(k + ' 终位 ' + r.end[0].toFixed(2));
   }
-  assert.deepStrictEqual(bad, [], '栏内跳出违例(绿相应恰空): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '栏内跳出违例(绿相应恰空): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C4-8 窗台挡人与连排钻不过(S4/S5e, 守): 上半砖列关自动跳挡台前/开则跳过, 栅栏排五 z 位全挡', () => {
@@ -427,7 +427,7 @@ test('C6-1 从高处落到细件上(S6): 七落点终脚高——下半砖 11.5/
     if (!v.onGround) bad.push('id=' + id + '@x' + lx + ' 终态未贴地');
     if (v.collides(v.pos.x, v.pos.y, v.pos.z)) bad.push('id=' + id + '@x' + lx + ' 终态嵌盒');
   }
-  assert.deepStrictEqual(bad, [], 'S6 落点违例(绿相应恰空): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S6 落点违例(绿相应恰空): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C6-2 站下半砖静立(红): 起步 (12.5, 11.5, 20.5) 60 帧每帧脚高恒 11.5 且贴地(不被落地式弹到 12)', () => {
@@ -601,7 +601,7 @@ test('C6-6 踏石翻越全表走+首帧跳(S5c; 帧长 60 与 0.05): 十档全�
       }
     }
   }
-  assert.deepStrictEqual(bad, [], '踏石翻越违例(绿相应恰空): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '踏石翻越违例(绿相应恰空): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C6-7 从高级走下(S2d, 钉): 自 (16, 12) 向西走 2s 终脚高 11, 下落段数 1, 自动跳/步高帧 0, 脚高 11.5 贴地 0 帧(沿边缘直落 1.0 格)', () => {
@@ -676,8 +676,8 @@ test('C5-1 走下半砖(S1, 红): 越过砖带、步高帧 1、自动跳帧 0、
       }
     }
   }
-  assert.deepStrictEqual(bad, [], 'S1 违例(C6 态无步高: 关时挡在第一级, 开时靠自动跳): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S1 违例(C6 态无步高: 关时挡在第一级, 开时靠自动跳): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-2 单级楼梯(S2, 红): 步高帧 2(11 到 11.5 到 12)、自动跳帧 0、走上高级且楼梯上离地 0 帧(关/开 x 三帧长)', () => {
@@ -697,7 +697,7 @@ test('C5-2 单级楼梯(S2, 红): 步高帧 2(11 到 11.5 到 12)、自动跳帧
       if (r.airSegs !== 0) bad.push(auto + '/' + k + ' 离地 ' + r.airSegs + ' 段');
     }
   }
-  assert.deepStrictEqual(bad, [], 'S2 违例: ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S2 违例: ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-3 三级连续楼梯(S2e, 红): 走上步高帧 6 自动跳帧 0 上楼段离地 0 五档贴地帧齐(11.5/12/12.5/13/13.5)且总离地 1 段; 走下钉终 11 段 2', () => {
@@ -725,7 +725,7 @@ test('C5-3 三级连续楼梯(S2e, 红): 走上步高帧 6 自动跳帧 0 上楼
     if (r.end[1] !== 11) bad.push('下' + k + ' 终脚高 ' + r.end[1]);
     if (r.airSegs !== 2) bad.push('下' + k + ' 下落段数 ' + r.airSegs);
   }
-  assert.deepStrictEqual(bad, [], 'S2e 违例: ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S2e 违例: ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-4 楼梯背面(S3a, 守): 朝西件 x=12 东行, 关则挡在 x<12 步高帧 0(窗口内无可踩盒顶), 开则自动跳帧 1', () => {
@@ -747,7 +747,7 @@ test('C5-4 楼梯背面(S3a, 守): 朝西件 x=12 东行, 关则挡在 x<12 步�
         Math.round(1.5 / dt), dt);
     if (r.jumpFrames !== 1) bad.push('开' + k + ' 自动跳帧 ' + r.jumpFrames);
   }
-  assert.deepStrictEqual(bad, [], 'S3a 守违例: ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S3a 守违例: ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-5 楼梯侧面(S3b, 红; 帧长 60 与 0.05): 低级三线 x=12.0/12.1/12.2 走过且步高 1 自动跳 0; ' +
@@ -788,7 +788,7 @@ test('C5-5 楼梯侧面(S3b, 红; 帧长 60 与 0.05): 低级三线 x=12.0/12.1/
       if (r.jumpFrames !== 1) bad.push('高开' + sx + '/' + k + ' 跳 ' + r.jumpFrames);
     }
   }
-  assert.deepStrictEqual(bad, [], 'S3b 违例(C6 态无步高低级三线被挡): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S3b 违例(C6 态无步高低级三线被挡): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-6 触屏汇总(S10, 红四守四; 自动跳开; 帧长 60 与 0.05): 半砖一 1/0 斜上 1/0 楼梯低侧 2/0 ' +
@@ -838,7 +838,7 @@ test('C5-6 触屏汇总(S10, 红四守四; 自动跳开; 帧长 60 与 0.05): �
       }
     }
   }
-  assert.deepStrictEqual(bad, [], 'S10 违例(红行: C6 态无步高): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S10 违例(红行: C6 态无步高): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C5-7 参数锚(红): PLAYER.stepHeight === 0.6(注释指向 spec §5.5 登记行)', () => {
@@ -898,8 +898,8 @@ test('C7-1 十条对照射线(S8, 六红四守; 不带过滤): 命中格/法线/
       bad.push(name + '/' + judge + ' t ' + hit.t + ' want ' + t);
     }
   }
-  assert.deepStrictEqual(bad, [], 'S8 射线违例(红: 现码整格 DDA 无形状求交, ' +
-      '细件格按格界命中; 守 r5..r8 须 I-9 逐字段不变): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S8 射线违例(红: 现码整格 DDA 无形状求交, ' +
+      '细件格按格界命中; 守 r5..r8 须 I-9 逐字段不变): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C7-2 命中点精确值(S8, 红): 返回值新增 px/py/pz——法向坐标取盒面字面值' +
@@ -928,8 +928,8 @@ test('C7-2 命中点精确值(S8, 红): 返回值新增 px/py/pz——法向坐�
           ') want 严格 (' + px + ',' + py + ',' + pz + ')');
     }
   }
-  assert.deepStrictEqual(bad, [], '命中点契约违例(红: 现码不返回 px/py/pz; ' +
-      '自上而下打整块 py===格顶由 S8b 整块顶片覆盖): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '命中点契约违例(红: 现码不返回 px/py/pz; ' +
+      '自上而下打整块 py===格顶由 S8b 整块顶片覆盖): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C7-3 滑翔列探读数(S8b, 红; isSolid 过滤): 六起点向下打射线, 起点 y 减 py 严格为 0——' +
@@ -960,8 +960,8 @@ test('C7-3 滑翔列探读数(S8b, 红; isSolid 过滤): 六起点向下打射�
       bad.push(name + ' 起点 y ' + sy + ' 减 py ' + hit.py + ' 不严格为 0');
     }
   }
-  assert.deepStrictEqual(bad, [], 'S8b 列探违例(红: 现码不返回 py; ' +
-      '本片直接调射线不依赖 C6): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'S8b 列探违例(红: 现码不返回 py; ' +
+      '本片直接调射线不依赖 C6): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 /* ============ T-W6a C9: 不埋玩家带 id(§8.4) ============
@@ -992,8 +992,8 @@ test('C9-4 不埋玩家带 id(红): 站格底四细件都判相交(守形); 站�
   if (v.collidesAtPlayer(12, 11, 20) !== true) bad.push('无 id 人格内未判相交(守破)');
   v.pos.set(30.5, 11, 30.5);
   if (v.collidesAtPlayer(12, 11, 20) !== false) bad.push('无 id 远格判相交(守破)');
-  assert.deepStrictEqual(bad, [], '不埋玩家带 id 违例(红因: 现码无 id 参数, ' +
-      '细件盒被当整格): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '不埋玩家带 id 违例(红因: 现码无 id 参数, ' +
+      '细件盒被当整格): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 /* ============ 方块存取 ============ */

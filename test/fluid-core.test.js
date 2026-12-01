@@ -381,5 +381,5 @@ test('C10-6 细件流体钉: 15 行 flowable/washable 均 false; 水贴细件格
         h.e.getFluidLv(20, 12, 20));
   }
   if (h.e.getBlock(21, 12, 20) !== 24) bad.push('细件邻格未过水: ' + h.e.getBlock(21, 12, 20));
-  assert.deepStrictEqual(bad, [], '细件流体钉违例: ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '细件流体钉违例: ' + bad.join('; ') + ' 实 ' + bad.length);
 });

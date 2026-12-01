@@ -397,7 +397,7 @@ test('交叉: MOB_DROPS 与 BLOCKS.drop 引用的全部物品 id ⊆ ITEMS(防�
       if (!h.ITEMS[entry[0]]) missing.push('BLOCKS[' + bid + '].drop → ' + entry[0]);
     }
   }
-  assert.deepStrictEqual(missing, [], '掉落表引用了未注册物品: ' + missing.join(', '));
+  assert.strictEqual(missing.length, 0, '掉落表引用了未注册物品: ' + missing.join(', ') + ' 实 ' + missing.length);
 });
 
 test('交叉: ITEMS 工具 id ⊆ HeldItems.defs(Avatar.setItem 直用; shears 观感已补齐)', () => {
@@ -412,7 +412,7 @@ test('交叉: ITEMS 工具 id ⊆ HeldItems.defs(Avatar.setItem 直用; shears �
       .filter(([id, it]) => it.tool && kinds.has(it.tool.kind) && !exempt.has(id))
       .map(([id]) => id)
       .filter((id) => !h.HeldItems.defs[id]);
-  assert.deepStrictEqual(missing, [], '工具物品缺手持物 def: ' + missing.join(', '));
+  assert.strictEqual(missing.length, 0, '工具物品缺手持物 def: ' + missing.join(', ') + ' 实 ' + missing.length);
 });
 
 test('交叉: MOB_DROPS 键 ⊆ MOB_TYPES(掉落表引用的怪种必须真实存在)', () => {

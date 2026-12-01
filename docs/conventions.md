@@ -397,6 +397,12 @@ URL 钉档 `location: {search: '?wtSize=160', protocol: 'file:'}`（钉回归基
 执行者：各线自律（人工协作纪律，无自动化守门——纪律防线后误报复发再议
 机器探针，PO 裁定缓建）。
 
+### 7.10 空集断言口径（T-HARDEN 登记——纪律登记）
+
+空集断言用 `assert.strictEqual(x.length, 0, msg)`；`assert.deepStrictEqual(x, [])` 在 Node 24 对大数组的失败路径
+会吃光内存（2026-12-02 实测 139k 元素 → 90 GB commit 后 `RangeError: Array buffer allocation failed`）；`x` 可能
+非数组时改 `assert.ok(Array.isArray(x) && x.length === 0, msg)`。执行者：评审（新写空集断言抽查）。
+
 ## 变更记录
 
 - 2026-10-22：初版。基于两份调研报告成文；同日完成存量全量对齐（ESLint 清零 21057→0、
@@ -458,3 +464,6 @@ URL 钉档 `location: {search: '?wtSize=160', protocol: 'file:'}`（钉回归基
   快照）；三条跨线协作教训成文（回执在途竞态十例零丢信 / 批号撞车二-y、二-z /
   ipad5 评审计划误指）；停摆探针 PO 裁定缓建（纪律防线优先）。同批随
   process-glossary 条款入库。
+- 2026-12-02：§7.10 新增（空集断言口径——T-HARDEN 登记）：空集断言用
+  `strictEqual(x.length, 0, msg)`；`deepStrictEqual(x, [])` 在 Node 24 对大数组的失败路径吃光内存
+  （实测 139k 元素 → 90 GB）；test/ 本批 20 文件 82 处按本条改写，零断言语义变化。

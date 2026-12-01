@@ -435,9 +435,9 @@ test('闸3 几何自检: 树冠+雪盖降档输出 0 处纯色大墙(正样本)'
   const hits = flat(need(v.wallScan, 'wallScan')(
       {solid: geo.solid, glass: geo.glass},
       {blocks: v.blocksFace, atlas: v.atlas, minH: C.wallMinHeight, minArea: C.wallMinArea}));
-  assert.deepStrictEqual(hits, [],
+  assert.strictEqual(hits.length, 0,
       '同源粗块输出零命中(图集源不降纯色 + 冠不落地 ⇒ 结构性无墙; ' +
-      'T13 三层判据之②几何层)');
+      'T13 三层判据之②几何层)' + ' 实 ' + hits.length);
 });
 
 test('闸3 疫苗(树冠高塔): 纯叶色竖面 高4×宽8 → 命中 ≥1(旧 T13 形态必被抓)', () => {
@@ -455,15 +455,15 @@ test('闸3 疫苗(阈值): 高 3×宽 8(面积 24 < 32)与纯色源墙 → 均�
   const small = mkWallChannel(leafColor, 0, 25, 8, 3); /* 高 3 < 4 */
   const h1 = flat(need(v.wallScan, 'wallScan')({solid: small, glass: null},
       {blocks: v.blocksFace, atlas: v.atlas, minH: 4, minArea: 32}));
-  assert.deepStrictEqual(h1, [], '高 3 < minH 4 → 不命中(阈值下界有牙)');
+  assert.strictEqual(h1.length, 0, '高 3 < minH 4 → 不命中(阈值下界有牙)' + ' 实 ' + h1.length);
   /* 纯色源大墙(石砖类)不命中 — 「新增」判据: 关态本就纯色的不算(W1-2 §3.4) */
   const plain = v.plainId;
   const plainColor = need(v.faceColor, 'faceColor')(plain, [0, 0, 1]);
   const big = mkWallChannel(plainColor, 0, 25, 8, 5);
   const h2 = flat(need(v.wallScan, 'wallScan')({solid: big, glass: null},
       {blocks: v.blocksFace, atlas: v.atlas, minH: 4, minArea: 32}));
-  assert.deepStrictEqual(h2, [],
-      '纯色源(无图集格 id ' + plain + ')的竖墙不命中(排除本就纯色的建筑件)');
+  assert.strictEqual(h2.length, 0,
+      '纯色源(无图集格 id ' + plain + ')的竖墙不命中(排除本就纯色的建筑件)' + ' 实 ' + h2.length);
 });
 
 /* ---------- demoLodFormCheck: 表 FORM 结果自检(正样本零违规 + 疫苗) ---------- */
@@ -493,7 +493,7 @@ test('demoLodFormCheck: 树+雪+水混合场景降档输出零违规(门槛自�
   const r = flat(need(v.formCheck, 'formCheck')(pack, geo, {blocks: v.blocksFace, atlas: v.atlas, n: N}));
   assert.strictEqual(r.ok, true,
       '混合场景零违规(实 ' + JSON.stringify(r.violations) + ')');
-  assert.deepStrictEqual(r.violations, [], '违规清单空');
+  assert.strictEqual(r.violations.length, 0, '违规清单空' + ' 实 ' + r.violations.length);
 });
 
 test('demoLodFormCheck 疫苗: 冠层塌地(高塔形态)与地表抬升都被抓到(有牙自证)', () => {

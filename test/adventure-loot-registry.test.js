@@ -238,7 +238,7 @@ test('四张表物品 id 全部存在于 ITEMS(验收原文)', () => {
   }
   const keys = new Set(Object.keys(ITEMS));
   const missing = [...ids].filter((id) => !keys.has(id));
-  assert.deepStrictEqual(missing, [], '四表未知物品 id(验收: 全部存在于 ITEMS)');
+  assert.strictEqual(missing.length, 0, '四表未知物品 id(验收: 全部存在于 ITEMS)' + ' 实 ' + missing.length);
 });
 
 /* ---------- 等权候选与材料包分布: 注入常值 rnd 逐支路(验收原文) ----------

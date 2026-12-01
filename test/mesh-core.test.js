@@ -1136,7 +1136,7 @@ test('C3-1 现状等价锁(守, 动 mesh-core 之前落): 六手搭场景面集�
           c3Rects(r.glass, p).length + ' want ' + want.solid + '/' + want.glass);
     }
   }
-  assert.deepStrictEqual(bad, [], '现状等价锁破(金样一经落定不得改): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '现状等价锁破(金样一经落定不得改): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C3-2 黑面=0 重面=0(红, 432 邻居对: 8 形状×9 邻×6 向): 漏面像素零且同侧重面零——现码 308 场景漏面', () => {
@@ -1164,7 +1164,7 @@ test('C3-2 黑面=0 重面=0(红, 432 邻居对: 8 形状×9 邻×6 向): 漏面
       }
     }
   }
-  assert.deepStrictEqual(fail, [], '黑面/重面违例(红因: 现码细件当整块剔面): ' +
+  assert.strictEqual(fail.length, 0, '黑面/重面违例(红因: 现码细件当整块剔面): ' +
       fail.length + ' 场景违例; ' + fail.slice(0, 6).join(' | '));
 });
 
@@ -1286,8 +1286,8 @@ test('C3-3 逐件面集 R1 口径(红, 断言到矩形): 下半砖贴地 5/悬�
   if (c3AllRects(res, p).some((q) => q.ax === 'x' && q.pl === 13)) {
     bad.push('相邻半砖贴合侧面 x13 被绘(应不在面集)');
   }
-  assert.deepStrictEqual(bad, [], '逐件面集违例(红因: 现码细件画成整块): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, '逐件面集违例(红因: 现码细件画成整块): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C3-4 栅栏连接现算(红): 孤柱 5; 端头 13 直线 21 拐角 21 丁字 29 十字 37(每连接 8 面: 两道档各 4, ' +
@@ -1384,8 +1384,8 @@ test('C3-4 栅栏连接现算(红): 孤柱 5; 端头 13 直线 21 拐角 21 丁�
     }, 8, 9, 8, 9, 5, 6);
     if (n !== 5) bad.push('邻 ' + nb + ' 时柱面数 ' + n + '(want 5 不连)');
   }
-  assert.deepStrictEqual(bad, [], '栅栏连接违例(红因: 现码无连接现算/画整块): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, '栅栏连接违例(红因: 现码无连接现算/画整块): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 /* C3-5/6/7/8 装具: atlas 注入(1×1 tile 0 → uv 即像素窗/16)与窗提取 */
@@ -1507,8 +1507,8 @@ test('C3-5 像素窗=表 UV-D 逐行(红; atlas 注入 1×1): 下半砖四侧[0,
       bad.push('栅栏 ' + tag + ' 窗错(want ' + JSON.stringify(win) + ')');
     }
   }
-  assert.deepStrictEqual(bad, [], 'UV-D 像素窗违例(红因: 现码细件走整块全幅 UV): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'UV-D 像素窗违例(红因: 现码细件走整块全幅 UV): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C3-6 取光(红): 格内面取自身格——半砖顶面(y+0.5)顶点光=自身格 sky/block; 格边界面照旧取面朝向邻格(守)', () => {
@@ -1557,7 +1557,7 @@ test('C3-6 取光(红): 格内面取自身格——半砖顶面(y+0.5)顶点光=
       bad.push('整块顶面 sky 守破: ' + r.solid.sky[i0] + '(want ' + 13 / 15 + ')');
     }
   }
-  assert.deepStrictEqual(bad, [], '取光违例(红因: 现码细件面取上方格): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '取光违例(红因: 现码细件面取上方格): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C3-7 玻璃与流体面挨着细件(红): 玻璃面挨下半砖不被剔; 水侧面挨细件格照画', () => {
@@ -1577,8 +1577,8 @@ test('C3-7 玻璃与流体面挨着细件(红): 玻璃面挨下半砖不被剔; 
   if (!c3Rects(r.glass, p).some((q) => q.ax === 'x' && q.sg === 1 && q.pl === 9)) {
     bad.push('水侧面挨细件格被剔(应照画)');
   }
-  assert.deepStrictEqual(bad, [], '玻璃/流体细件邻接违例(红因: 现码细件当实心邻格): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, '玻璃/流体细件邻接违例(红因: 现码细件当实心邻格): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 test('C3-8 合批(红): 细件进图集通道其余三通道零增量; 无 atlas 注入回落实心立方通道(门既有降级口径)', () => {
@@ -1599,7 +1599,7 @@ test('C3-8 合批(红): 细件进图集通道其余三通道零增量; 无 atlas
   if (c3Rects(r.solid, p).length !== 12) {
     bad.push('无 atlas 回落应整块 12 面, 得 ' + c3Rects(r.solid, p).length);
   }
-  assert.deepStrictEqual(bad, [], '合批违例(红因: 现码细件无图集通道): ' + bad.join('; '));
+  assert.strictEqual(bad.length, 0, '合批违例(红因: 现码细件无图集通道): ' + bad.join('; ') + ' 实 ' + bad.length);
 });
 
 /* ============ T-FOR-12 段: B_RAIL_OLD 锈蚀轨道(R-11 + R-U12) ============

@@ -376,6 +376,6 @@ test('C9-1 resolvePlace 规则表(红, 十六行): 函数在册且半砖几何/�
       bad.push(name + ' 得 ' + JSON.stringify(flat) + ' want ' + JSON.stringify(want));
     }
   }
-  assert.deepStrictEqual(bad, [], 'resolvePlace 规则表违例(红: 现码无此函数): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'resolvePlace 规则表违例(红: 现码无此函数): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });

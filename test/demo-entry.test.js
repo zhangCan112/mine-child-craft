@@ -53,7 +53,7 @@ function demoScriptHits(srcs) {
   return srcs.filter((s) => path.basename(s).startsWith('demo-'));
 }
 function assertLoadOrderClean(src) {
-  assert.deepStrictEqual(demoScriptHits(listScriptSrcs(src)), [],
+  assert.strictEqual(demoScriptHits(listScriptSrcs(src)).length, 0,
       'index.html 默认装载序不含 demo 文件(按文件名判)');
 }
 
@@ -87,9 +87,9 @@ function topLevelNames(src) {
 function assertDemoPrefix(demoSources) {
   for (const {file, src} of demoSources) {
     const bad = topLevelNames(src).filter((n) => !/^demo/i.test(n));
-    assert.deepStrictEqual(bad, [],
+    assert.strictEqual(bad.length, 0,
         file + ' 的顶层声明必须全部以 demo 开头(不分大小写; 经典脚本共享词法环境, ' +
-        '顶层名撞了就是装载期 SyntaxError — 前缀即命名空间)');
+        '顶层名撞了就是装载期 SyntaxError — 前缀即命名空间)' + ' 实 ' + bad.length);
   }
 }
 function assertMainlineZeroDemoNames(demoNames, mainlineSources) {
@@ -178,9 +178,9 @@ const CSS_CLASS_EXEMPT = ['demo-ok'];
 function assertCssClean(src, file) {
   const classes = [...src.matchAll(/\.((?:demo)-[A-Za-z0-9_-]+)/g)].map((m) => m[1]);
   const bad = classes.filter((c) => !CSS_CLASS_EXEMPT.includes(c));
-  assert.deepStrictEqual(bad, [],
+  assert.strictEqual(bad.length, 0,
       file + ' 出现 .demo- 类名 ' + bad.join(', ') +
-      ' — 既有 css 零 demo 类名(Z4, 豁免表外; demo 样式只住 css/demo-host.css)');
+      ' — 既有 css 零 demo 类名(Z4, 豁免表外; demo 样式只住 css/demo-host.css)' + ' 实 ' + bad.length);
   assert.ok(!/#demo[A-Za-z0-9_-]/.test(src),
       file + ' 出现 #demo 开头 id — 既有 css 零 demo id(Z4)');
 }

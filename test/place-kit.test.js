@@ -369,7 +369,7 @@ test('place-kit: 低档奖励箱单格破坏 — id 认主恰掉补给表+破坏
   reset();
   api.setBlockRaw(36, 13, 36, 3);
   ed.breakBlock(36, 13, 36, 3, {time: 2, drops: true});
-  assert.deepStrictEqual(chestBreaks, [], '非奖励箱破坏不发后钩');
+  assert.strictEqual(chestBreaks.length, 0, '非奖励箱破坏不发后钩' + ' 实 ' + chestBreaks.length);
 });
 
 test('place-kit: 配对方块触发格身份门(2026-11-04 候选①) — 挖邻格不误收床/宝箱(编排层全行表走一遍)', () => {
@@ -392,7 +392,7 @@ test('place-kit: 配对方块触发格身份门(2026-11-04 候选①) — 挖邻
   assert.strictEqual(api.getBlock(31, 13, 36), api.B_LOOT_CHEST, '大箱右半不动');
   assert.strictEqual(drops.filter((d) => d[0] === 'diamond' || d[0] === 'gunpowder').length, 0,
       '零战利品掉落(身份门拦住; 石头自身常规表掉落不计)');
-  assert.deepStrictEqual(chestBreaks, [], '非宝箱触发不发探宝后钩');
+  assert.strictEqual(chestBreaks.length, 0, '非宝箱触发不发探宝后钩' + ' 实 ' + chestBreaks.length);
 });
 
 /* ============ ③ 传送门: 结构长出+网格收口 ============ */
@@ -962,7 +962,7 @@ test('place-kit 篝火重燃守门: 燃烧态/非篝火命中 — false+零世�
   assert.strictEqual(edCF.tryCampfireRelight({x: 12, y: 13, z: 20, nx: 0, ny: 1, nz: 0}), false,
       '非篝火不吞点击');
   assert.strictEqual(journal.length, 0, '零记账(石头)');
-  assert.deepStrictEqual(relit, [], '守门路径零缝回调');
+  assert.strictEqual(relit.length, 0, '守门路径零缝回调' + ' 实 ' + relit.length);
 });
 
 test('place-kit 篝火两态回收链: breakBlock 燃烧态/熄灭态均得 campfire×1(rollBlockDrop 消费, 非木炭)', () => {
@@ -1062,8 +1062,8 @@ test('C9-3 tryPlace 细件解析与 id 流转(红): 侧面上半落邻格 84(现
   if (r !== false || !says9.some((m) => String(m).includes('放不了'))) {
     bad.push('目标非空 得 r=' + r + ' 话术 ' + JSON.stringify(says9) + '(want false+放不了)');
   }
-  assert.deepStrictEqual(bad, [], 'tryPlace 细件流转违例(红因: 现码无 resolvePlace 接线): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, 'tryPlace 细件流转违例(红因: 现码无 resolvePlace 接线): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });
 
 

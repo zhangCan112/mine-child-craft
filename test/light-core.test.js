@@ -424,6 +424,6 @@ test('C10-4 opaque 细件行(红, 真表): 带 shape 的 13 行一律 false; 叠
       bad.push('登记锁 opaque(' + id + ') 得 ' + policy.opaque(id) + '(want false 照旧)');
     }
   }
-  assert.deepStrictEqual(bad, [], '挡光判据违例(红因: solid∧¬glass∧¬thin 把细件实心行判挡光): ' +
-      bad.join('; '));
+  assert.strictEqual(bad.length, 0, '挡光判据违例(红因: solid∧¬glass∧¬thin 把细件实心行判挡光): ' +
+      bad.join('; ') + ' 实 ' + bad.length);
 });

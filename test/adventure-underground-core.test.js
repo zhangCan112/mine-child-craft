@@ -174,8 +174,8 @@ test('T-FOR-10 carve 非恒等: 桩世界全量跑记录成批掏空, 且全部�
     }
     if (!inside) outside.push(x + ',' + y + ',' + z);
   }
-  assert.deepStrictEqual(outside, [],
-      '掏空格全部 ⊆ 申报足迹(15 件): 足迹外=' + outside.slice(0, 8).join(' '));
+  assert.strictEqual(outside.length, 0,
+      '掏空格全部 ⊆ 申报足迹(15 件): 足迹外=' + outside.slice(0, 8).join(' ') + ' 实 ' + outside.length);
   assert.ok(h.records.every((r) => r[1] <= 19),
       'U 空气顶 ≤19(U稿 B.13): 记录含 y>19 写入');
 });
@@ -646,9 +646,9 @@ test('T-FOR-11 U 在 z≤192 不放任何块: Dress 全记录零 z≤32 写入(A
   U.advBuildUndergroundCarve();
   U.advBuildUndergroundDress();
   const hits = h.records.filter((r) => r[2] <= 32);
-  assert.deepStrictEqual(hits, [],
+  assert.strictEqual(hits.length, 0,
       '接口厅不进穴室(U稿 B.4 :298): z≤32(世界 z≤192)零写入: ' +
-      hits.slice(0, 6).map((r) => r[0] + ',' + r[1] + ',' + r[2]).join(' '));
+      hits.slice(0, 6).map((r) => r[0] + ',' + r[1] + ',' + r[2]).join(' ') + ' 实 ' + hits.length);
 });
 
 test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北口行), 三枚非本票钉保持实心', () => {
@@ -668,8 +668,8 @@ test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北�
       unflipped.push(id + '@' + x + ',' + y + ',' + z + '(v=' + v + ')');
     }
   }
-  assert.deepStrictEqual(unflipped, [],
-      '本票四枚 keep 探针须翻面(已掏钉): ' + unflipped.slice(0, 8).join(' '));
+  assert.strictEqual(unflipped.length, 0,
+      '本票四枚 keep 探针须翻面(已掏钉): ' + unflipped.slice(0, 8).join(' ') + ' 实 ' + unflipped.length);
   /* 非本票 keep: 西南角西径口(P1)/P2 北径预留口(12 封墙)/车场南墙行(z51 实心墙) */
   const violated = [];
   for (const [x, y, z, id] of P.advU10KeepCells()) {
@@ -682,7 +682,7 @@ test('T-FOR-11 keep 翻面: 四枚未掏钉翻空气(门口×2/TN-V 样点/北�
     if (id.indexOf('车场南墙行') < 0) continue;
     if (globalThis.getBlock(x, y, z) === 0) southWall.push(x + ',' + y + ',' + z);
   }
-  assert.deepStrictEqual(violated.concat(southWall), [],
+  assert.strictEqual(violated.concat(southWall).length, 0,
       '非本票 keep 与车场南墙行保持实心(矿可镶不可掏): ' +
       violated.concat(southWall).slice(0, 8).join(' '));
 });
@@ -806,7 +806,7 @@ test('T-FOR-11 坐标协变: ADV_O=(40,40) 桩下批 B 全记录平移 +40(W1c-0
     }
   }
   const outside = h.records.filter((r) => r[0] < 40 || r[2] < 40);
-  assert.deepStrictEqual(outside, [], '全部写入在世界像内(内容表唯一权威)');
+  assert.strictEqual(outside.length, 0, '全部写入在世界像内(内容表唯一权威)' + ' 实 ' + outside.length);
 });
 
 test('T-FOR-11 E-8 逐件门: 160² 门桩(西带裁铁硐与 U-02 富脉域)只掏放行件', () => {
@@ -885,14 +885,14 @@ test('T-FOR-12 advBuildMine 非恒等: 道具段成批写格, 全部 ⊆ T12_FP 
   assert.ok(h.records.length >= 60,
       '道具段必须成批落位(恒等空壳返回即红): 实记 ' + h.records.length + ' 格');
   const outside = t12OutsideFp(h.records);
-  assert.deepStrictEqual(outside, [],
-      '道具格 ⊆ T12_FP 十二域(y 窗 [2,24]): 足迹外=' + outside.slice(0, 8).join(' '));
+  assert.strictEqual(outside.length, 0,
+      '道具格 ⊆ T12_FP 十二域(y 窗 [2,24]): 足迹外=' + outside.slice(0, 8).join(' ') + ' 实 ' + outside.length);
   const okIds = [0, 3, 4, 5, 6, 14, 19, 31, 34, 36, 37, 46, 47, 48, 64, 65, 70,
     72, 82, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100];
   const bad = h.records.filter((r) => okIds.indexOf(r[3]) < 0);
-  assert.deepStrictEqual(bad, [],
+  assert.strictEqual(bad.length, 0,
       '道具 id 全在图例域(雷区: 51 旧箱/71 双格不属本票面): ' +
-      bad.slice(0, 6).map((r) => r.join(',')).join(' '));
+      bad.slice(0, 6).map((r) => r.join(',')).join(' ') + ' 实 ' + bad.length);
   /* 确定性双跑: 全清重跑逐格相同(零掷点, 桩 rand 抛错即执法) */
   const first = h.records.slice();
   const h2 = t12ResetWorld();
@@ -910,8 +910,8 @@ test('T-FOR-12 E-8 逐件门: 铁侧三件+工具房足迹被裁时零落位, �
   U.advBuildMine();
   const inCut = h.records.filter((r) =>
     cut.some((f) => P.advU10InFp(r[0], r[2], f)));
-  assert.deepStrictEqual(inCut, [],
-      '被裁足迹零道具格(整件门): ' + inCut.slice(0, 6).map((r) => r.join(',')).join(' '));
+  assert.strictEqual(inCut.length, 0,
+      '被裁足迹零道具格(整件门): ' + inCut.slice(0, 6).map((r) => r.join(',')).join(' ') + ' 实 ' + inCut.length);
   const inCar = h.records.filter((r) => P.advU10InFp(r[0], r[2], t12.T12_FP.carTN_C));
   assert.ok(inCar.length >= 12,
       '煤车场 E-8 放行照落(160² 场景): ' + inCar.length);

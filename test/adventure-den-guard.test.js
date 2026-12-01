@@ -49,7 +49,7 @@ test('T-FOR-17 W1 红: ADV_ERUPT 换池不改配额(池 苦力怕x2 僵尸x2 蜘
         const r = advEruptStep(ADV_ERUPT.TRY_S, 0, 15000, 0, Math.random);
         if (r.spawn && !legal.has(r.spawn.type)) bad.push(r.spawn.type);
       } return bad; })()`);
-  assert.deepStrictEqual(bad, [], '涌出取种 200 掷不出池(取种口随池收口)');
+  assert.strictEqual(bad.length, 0, '涌出取种 200 掷不出池(取种口随池收口)' + ' 实 ' + bad.length);
 });
 
 test('T-FOR-17 W2 红: 黑巢守卫池改 + 派生锚 ADV_DEN_GUARD_ANCHOR 回写行 ax/az(schema A.4-1)', () => {

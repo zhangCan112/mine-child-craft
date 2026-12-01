@@ -28,7 +28,7 @@ function loadHints() {
 test('覆盖: ITEMS 全键 ⊆ ITEM_HINTS, 说明非空且 ≤24 字(新增物品忘写提示即红)', () => {
   const h = loadHints();
   const missing = Object.keys(h.ITEMS).filter((k) => !(k in h.ITEM_HINTS));
-  assert.deepStrictEqual(missing, [], '漏写提示的物品键');
+  assert.strictEqual(missing.length, 0, '漏写提示的物品键' + ' 实 ' + missing.length);
   for (const [k, v] of Object.entries(h.ITEM_HINTS)) {
     assert.strictEqual(typeof v, 'string', k);
     assert.ok(v.length > 0, '说明非空: ' + k);
@@ -39,13 +39,13 @@ test('覆盖: ITEMS 全键 ⊆ ITEM_HINTS, 说明非空且 ≤24 字(新增物�
 test('覆盖: ITEM_HINTS 无死键(⊆ ITEMS, 防物品改名后话术悬空)', () => {
   const h = loadHints();
   const dead = Object.keys(h.ITEM_HINTS).filter((k) => !(k in h.ITEMS));
-  assert.deepStrictEqual(dead, []);
+  assert.strictEqual(dead.length, 0);
 });
 
 test('覆盖: BLOCK_HINTS 键 ⊆ BLOCKS 且覆盖调色板号段 1~19(建造/竞技场选块全量)', () => {
   const h = loadHints();
   const dead = Object.keys(h.BLOCK_HINTS).filter((k) => !(k in h.BLOCKS) || !h.BLOCKS[k]);
-  assert.deepStrictEqual(dead, [], 'BLOCK_HINTS 引用了不存在的方块 id');
+  assert.strictEqual(dead.length, 0, 'BLOCK_HINTS 引用了不存在的方块 id' + ' 实 ' + dead.length);
   for (let id = 1; id <= 19; id++) {
     assert.ok(id in h.BLOCK_HINTS, '调色板号段缺说明: 方块 ' + id);
     assert.ok(h.BLOCK_HINTS[id].length > 0 && h.BLOCK_HINTS[id].length <= 24, '方块 ' + id + ' 说明长度');

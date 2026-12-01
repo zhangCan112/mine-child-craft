@@ -225,7 +225,7 @@ test('消费端防错网: js/** 的 icon:/btnImg/btnGlyph 字面量都在工坊�
   }
   assert.ok(found.length >= 25, '扫描应命中足量字面量(当前 ' + found.length + '), 正则失效即红');
   const bad = found.filter((f) => !names.has(f.name));
-  assert.deepStrictEqual(bad.map((f) => f.where + ' → ' + f.name), [],
+  assert.strictEqual(bad.map((f) => f.where + ' → ' + f.name).length, 0,
       '未登记的按钮图标键(在 button-icons.js 的 BTN_PIX/BTN_DELEGATE 补登记)');
 });
 

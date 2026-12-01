@@ -54,8 +54,9 @@ function demoScriptHits(srcs) {
 }
 function assertLoadOrderClean(src) {
   const hits = demoScriptHits(listScriptSrcs(src));
-  assert.deepStrictEqual(hits, [],
-      'index.html 默认装载序不含 demo 文件(T-W2a 丢弃式三点①: demo 专属文件不在默认装载序)');
+  assert.strictEqual(hits.length, 0,
+      'index.html 默认装载序不含 demo 文件(T-W2a 丢弃式三点①: demo 专属文件不在默认装载序)' +
+      ' 实 ' + hits.length);
 }
 
 test('R1: index.html 装载序零 demo 文件且零 demo-ratio — 自证: 合成坏例必红', () => {
@@ -63,8 +64,9 @@ test('R1: index.html 装载序零 demo 文件且零 demo-ratio — 自证: 合�
   assert.ok(srcs.length >= 100, '脚本清单解析正常(>100 条), 空集 = 解析器失灵');
   assertLoadOrderClean(html);
   const ratioHits = srcs.filter((s) => s.includes('demo-ratio'));
-  assert.deepStrictEqual(ratioHits, [],
-      '装载序零 js/demo-ratio*(demo ① 专属文件不进 index.html; 引用只允许在 js/demo-host.js 清单)');
+  assert.strictEqual(ratioHits.length, 0,
+      '装载序零 js/demo-ratio*(demo ① 专属文件不进 index.html; 引用只允许在 js/demo-host.js 清单)' +
+      ' 实 ' + ratioHits.length);
   /* js/demo-ratio* 文件落盘后, 逐一核它确实不在装载序(真源断言, 落盘前空转) */
   for (const p of ratioJsFiles) {
     assert.ok(!srcs.includes('js/' + rel(p).replace(/^js[\\/]/, '')) &&
@@ -96,10 +98,10 @@ function ratioRefHits(src) {
 function assertMainlineZeroRatioRefs(sources) {
   for (const {file, src} of sources) {
     const hits = ratioRefHits(src);
-    assert.deepStrictEqual(hits, [],
+    assert.strictEqual(hits.length, 0,
         file + ' 出现 demo-ratio 引用 ' + hits.join(', ') +
         ' — 主线零 demo-ratio 引用(T-W2a: demo 专属代码只住 demo 文件, ' +
-        '主线唯一允许的接触面是 js/voxel.js 的 collideExtra 两行缝, 它不含本字面量)');
+        '主线唯一允许的接触面是 js/voxel.js 的 collideExtra 两行缝, 它不含本字面量)' + ' 实 ' + hits.length);
   }
 }
 

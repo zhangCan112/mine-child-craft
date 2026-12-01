@@ -643,8 +643,8 @@ test('规范(A2): 现仓全清单绿 — 凡装载登记根模块的 test/ 清�
   const entries = walk(path.join(ROOT, 'test')).filter((p) => p.endsWith('.js'))
       .map((p) => ({relPath: rel(p), text: fs.readFileSync(p, 'utf8')}));
   const violations = scanCoreDepClosure(entries, CORE_TOP_DEPS);
-  assert.deepStrictEqual(violations, [],
-      '装具装载闭包违例(装载根模块必同列闭包文件): ' + violations.join('; '));
+  assert.strictEqual(violations.length, 0,
+      '装具装载闭包违例(装载根模块必同列闭包文件): ' + violations.join('; ') + ' 实 ' + violations.length);
 });
 
 /* ---------- 流程黑话回流守门(conventions §1.13, 2026-11-29) ----------
@@ -932,9 +932,9 @@ test('规范(§1.13): 现仓 docs/ 全扫绿 — 存量豁免快照生效, 非�
       docsMd.filter((f) => !GLOSS_EXEMPT.has(f))
           .map((f) => ({relPath: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8')})),
       AVOID_TERMS, GLOSS_EXEMPT);
-  assert.deepStrictEqual(violations, [],
+  assert.strictEqual(violations.length, 0,
       '非豁免新文档命中黑话(改用 docs/process-glossary.md 对应标准术语): ' +
-      violations.join('; '));
+      violations.join('; ') + ' 实 ' + violations.length);
 });
 
 /* 规范(§7.7): eslint 全局 ignores 豁免 .scratch/ 与 .code-review-graph/ —— lint 范围

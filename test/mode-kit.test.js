@@ -282,11 +282,11 @@ test('craft 面板: 搬运边界 — 再点原格=放下, 无起手点空格=无
   panel.show();
   collect(panel.root, 'mkp-cell')[18].onclick(); // 槽 0 起手(二轮: 镜像格 DOM 序 18~26)
   collect(panel.root, 'mkp-cell')[18].onclick(); // 再点原格 → 放下
-  assert.deepStrictEqual(moves, []);
+  assert.strictEqual(moves.length, 0);
   assert.ok(!collect(panel.root, 'mkp-cell')[18].classList.contains('pick'), '放下后无高亮');
   collect(panel.root, 'mkp-cell')[3].onclick(); // 无起手 + 空格 → 无事
   collect(panel.root, 'mkp-cell')[19].onclick(); // 无起手 + 空格(快捷镜像) → 无事
-  assert.deepStrictEqual(moves, []);
+  assert.strictEqual(moves.length, 0);
   panel.remove();
 });
 
@@ -324,7 +324,7 @@ test('craft 面板: 🧹 整理收起搬运起手(主格重排后起手槽号失
   collect(panel.root, 'mkp-cell')[18].onclick(); // 槽 0 起手(二轮: 镜像格 DOM 序 18~26)
   collect(panel.root, 'mkp-sort')[0].onclick(); // 整理 → 收起手
   assert.ok(!collect(panel.root, 'mkp-cell')[18].classList.contains('pick'), '整理后无高亮');
-  assert.deepStrictEqual(moves, [], '整理不是搬运');
+  assert.strictEqual(moves.length, 0, '整理不是搬运' + ' 实 ' + moves.length);
   collect(panel.root, 'mkp-cell')[18].onclick(); // 重新起手
   panel.close(); // 关面板 → 下次打开不带旧高亮
   panel.show();
@@ -733,7 +733,7 @@ test('craft 面板: 关面板格内材料退回背包; 满包装不下经 onRetu
   pickL1(p2, 'craft'); // 切造物页
   collect(p2.root, 'mkp-cell')[27].onclick(); // 入格
   p2.close();
-  assert.deepStrictEqual(lefts2, [], '装得下: 静默退包');
+  assert.strictEqual(lefts2.length, 0, '装得下: 静默退包' + ' 实 ' + lefts2.length);
   assert.deepStrictEqual({...inv2.slots[0]}, {id: 'log', n: 1}, '原木回包(add 落首个空位)');
   p2.remove();
 });
@@ -1551,7 +1551,7 @@ test('editHit 放置覆盖薄块: 命中 replaceable → 落点=被点格本身�
     globalThis.getBlock = () => 1; /* 命中实心且法线侧也实心 */
     assert.strictEqual(ModeKit.editHit(2, {x: 6, y: 7, z: 8, nx: 0, ny: 1, nz: 0}, () => 1), null,
         '实心命中+法线侧非空 → 拒(旧行为不回归)');
-    assert.deepStrictEqual(edits, [], '拒绝路径零编辑');
+    assert.strictEqual(edits.length, 0, '拒绝路径零编辑' + ' 实 ' + edits.length);
   } finally {
     for (const k of Object.keys(saved)) {
       if (saved[k] === undefined) delete globalThis[k]; else globalThis[k] = saved[k];
@@ -1621,7 +1621,7 @@ test('丢弃: chest 面板 wirePut 同口径 — armed 点背包格报 onDrop �
   const cells = collect(p.root, 'mkp-cell'); /* 箱格 9 + 背包主格 18 + 快捷镜像 9 */
   cells[9].onclick(); /* 背包主格首格 = 槽 9(木板) */
   assert.deepStrictEqual(dropped, [9], 'armed 报丢弃');
-  assert.deepStrictEqual(puts, [], '不再报入箱意图');
+  assert.strictEqual(puts.length, 0, '不再报入箱意图' + ' 实 ' + puts.length);
   p.remove();
 });
 
@@ -2302,8 +2302,8 @@ test('T-H05b css 类面: .pairbar/.healthbar 族选择器与 heart-shake 关键�
       }
     }
   }
-  assert.deepStrictEqual(cross, [],
-      '抖动类只归心条·饱和/脉冲类只归饥饿条(选择器互不串门——双条同屏类面各归其主)');
+  assert.strictEqual(cross.length, 0,
+      '抖动类只归心条·饱和/脉冲类只归饥饿条(选择器互不串门——双条同屏类面各归其主)' + ' 实 ' + cross.length);
 });
 
 /* ============ T-W6a C9: editHit 细件放置解析(§8.2 adapter 一) ============
@@ -2371,8 +2371,8 @@ test('C9-2 editHit 细件解析(红): 同材质下半砖顶面本格叠整块 id
     globalThis.collidesAtPlayer = (x, y, z) => (x === 6 && y === 8 && z === 8);
     r = ModeKit.editHit(2, hitTop, () => 83, {yaw: 0});
     if (r !== null) bad.push('不埋玩家 得 ' + JSON.stringify(r) + '(want null)');
-    assert.deepStrictEqual(bad, [], 'editHit 细件解析违例(红因: 现码无 resolvePlace 接线, ' +
-        'px/py/pz 与 opts 被忽略): ' + bad.join('; '));
+    assert.strictEqual(bad.length, 0, 'editHit 细件解析违例(红因: 现码无 resolvePlace 接线, ' +
+        'px/py/pz 与 opts 被忽略): ' + bad.join('; ') + ' 实 ' + bad.length);
   } finally {
     for (const k of Object.keys(saved)) {
       if (saved[k] === undefined) delete globalThis[k]; else globalThis[k] = saved[k];
