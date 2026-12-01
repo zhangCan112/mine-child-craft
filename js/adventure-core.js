@@ -445,6 +445,32 @@ function advForestDensity(x, z, kind) {/* 新区每格落位概率(纯函数, �
   }
   return kind === 'tuft' ? ring.tuft : ring.flower;
 }
+/* 密度上界视图(私有, 装载后首次调用一次求值并缓存; advFlats 视图缓存同款先例):
+   kind 槽在全部环带行的最大值(tree 再加林带加成 belt.tree——规则 ①② 的合成上限;
+   规则 ③ 通廊/落点只会归 0 不抬)与 ADV_NEWLAND 两档槽最大值(开发档回落)取大,
+   两档通用。〔D1-impl-2 耗时〕消费点先拿掷点值对上界早退: 掷点 ≥ 上界 ⇒ 必 ≥ 该格
+   密度(树), 掷点 < 1 − 上界 ⇒ 必 < 1 − 密度(草丛/花, IEEE 减法单调)——96%+ 的格
+   免算 advForestDensity(每格 ≈2.8μs: 环带 + 通廊 + 落点 + 林带); 上界内的格照常算
+   密度函数, 判定逐字节同值(几何零变) */
+let advForestCeilView = null;
+function advForestDensityCeil(kind) {
+  if (advForestCeilView === null) {
+    const c = {tree: 0, tuft: 0, flower: 0};
+    for (const r of ADV_FOREST.rings) {
+      if (r.tree > c.tree) c.tree = r.tree;
+      if (r.tuft > c.tuft) c.tuft = r.tuft;
+      if (r.flower > c.flower) c.flower = r.flower;
+    }
+    c.tree += ADV_FOREST.belt.tree;
+    for (const band of ['near', 'far']) {/* 开发档回落槽(引槽点同 advForestDevSlot) */
+      const t = advForestDevSlot('tree', band); if (t > c.tree) c.tree = t;
+      const u = advForestDevSlot('tuft', band); if (u > c.tuft) c.tuft = u;
+      const f = advForestDevSlot('flower', band); if (f > c.flower) c.flower = f;
+    }
+    advForestCeilView = c;
+  }
+  return advForestCeilView[kind];
+}
 function advForestSpecies(x, z) {/* 基质树种(纯函数): s = advContentRand(x, z, salt.species)
     按环带树种累积概率取 'oak'|'birch'|'pine'; 'gradient' 环带按「从家指向该格」的
     方位取 r3 表(|dx| ≥ |dz| 取东西, 否则南北; §2.5 四方风土)。开发档恒 'oak'
@@ -1415,7 +1441,11 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
      不再消费 K-20: 该域散布/核区树行为与旧世界全等。 */
   if (typeof advOnlyProdTier === 'function' && advOnlyProdTier()) {
     for (const g of ADV_GROVES) {
-      if (Math.hypot(x - (g.cx + ADV_O.x), z - (g.cz + ADV_O.z)) <= g.r) return true;
+      const dx = x - (g.cx + ADV_O.x);
+      const dz = z - (g.cz + ADV_O.z);
+      /* 〔D1-impl-2 耗时〕包围盒预判: hypot ≥ |dx|, 任一轴超 r 必不在盘内——免 hypot, 判定恒等 */
+      if (dx > g.r || dx < -g.r || dz > g.r || dz < -g.r) continue;
+      if (Math.hypot(dx, dz) <= g.r) return true;
     }
   }
   /* 〔改造 D1 §2.7 + D2 §7.1 裁决〕保留区 K 核区段: layer 'all'(缺省) 的 scope
@@ -1447,8 +1477,10 @@ function advTreeSpots() {/* 树林落位清单(advPlantTrees 的唯一权威): �
   const cands = [];
   for (let x = 2; x < WORLD_W - 2; x++) {
     for (let z = 2; z < WORLD_D - 2; z++) {
-      if (advTreeBlocked(x, z)) continue;
+      /* 〔D1-impl-2 耗时〕核格判据前置: 两道排除皆纯函数, 交换次序候选集恒等——
+         advTreeBlocked 每格 ≈2.7μs(内容禁区链 + 18 簇盘), 核外格(全图 96%)免算 */
       if (!advInCore(x, z)) continue; /* W1c-02b 分治: 非核格排除出全局排序 */
+      if (advTreeBlocked(x, z)) continue;
       const r = advContentRand(x, z, 7001);
       if (r > 0.995) cands.push({x, z, r});
     }
@@ -1497,7 +1529,9 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
       if (advInCore(x, z)) continue; /* 核区树归 advTreeSpots 清单(W1c-02b 分治) */
       if (advTreeBlocked(x, z)) continue; /* 四向带矩形(角 ⊆ 带) + 内容禁区(平移表) */
       if (advKeepoutHit(x, z, 'tree', 'newland')) continue; /* K 新区层: 面状禁树(scope tree/all) */
-      if (advContentRand(x, z, 7002) >= advForestDensity(x, z, 'tree')) continue;
+      /* 〔D1-impl-2 耗时〕掷点先对密度上界早退, 上界内再算密度函数(advForestDensityCeil) */
+      const r02 = advContentRand(x, z, 7002);
+      if (r02 >= advForestDensityCeil('tree') || r02 >= advForestDensity(x, z, 'tree')) continue;
       if (prod) {/* 规则 2: 4~8 格外带 R0~R1 让树(田园圈通视), R2~R3 允许(密林) */
         const c = advForestCorridor(x, z);
         if (c && c.band === 1) {
@@ -1541,7 +1575,9 @@ function advScatterTufts() {/* 草丛散布(T11 缺口, D7 草丛链): 确定性
           z > g.north.rect.z2 && z < g.south.rect.z1 && !advInCore(x, z)) {
         /* 新区: 新盐引槽(槽值集中守门执法不抄数) */
         if (advKeepoutHit(x, z, 'tuft', 'newland')) continue; /* K 新区层: 不长草丛花(scope tuft/all) */
-        if (advContentRand(x, z, 9401) < 1 - advForestDensity(x, z, 'tuft')) continue;
+        /* 〔D1-impl-2 耗时〕掷点先对密度上界早退, 上界内再算密度函数(advForestDensityCeil) */
+        const rTuft = advContentRand(x, z, 9401);
+        if (rTuft < 1 - advForestDensityCeil('tuft') || rTuft < 1 - advForestDensity(x, z, 'tuft')) continue;
       } else if (advContentRand(x, z, 9101) < 0.955) continue; /* core/带内: 老路(W1c-02b 掷点吃内容坐标) */
       let nearNest = false;
       for (const n of ADV_NESTS) {
@@ -2123,7 +2159,9 @@ function advScatterFlowers() {/* 花丛草场(T5, §2.4 核心圈): 蒲公英黄
         /* 新区: 新盐引槽(槽值集中守门执法不抄数) */
         inNewland = true;
         if (advKeepoutHit(x, z, 'tuft', 'newland')) continue; /* K 新区层: 不长草丛花(scope tuft/all) */
-        if (advContentRand(x, z, 9402) < 1 - advForestDensity(x, z, 'flower')) continue;
+        /* 〔D1-impl-2 耗时〕掷点先对密度上界早退, 上界内再算密度函数(advForestDensityCeil) */
+        const rFlower = advContentRand(x, z, 9402);
+        if (rFlower < 1 - advForestDensityCeil('flower') || rFlower < 1 - advForestDensity(x, z, 'flower')) continue;
         let nearNest = false;
         for (const n of ADV_NESTS) {
           if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)不吃地表避让(§A.7-3) */
