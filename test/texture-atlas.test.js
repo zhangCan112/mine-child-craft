@@ -2421,3 +2421,76 @@ test('可辨性(A3): 松叶 84 vs 橡叶 9(T_LEAVES) / 桦叶 79 逐像素 RGB �
     assert.ok(m.co >= 30, '松叶 vs ' + name + ' ' + idx + ' 双方不透明位曼哈顿均值 ≥30, 实测 ' + m.co.toFixed(2));
   }
 });
+
+/* ============ 草侧草沿加厚(格 1 T_GRASS_SIDE, 世界森林重制 A4——D2 §6 B1) ============
+   出处 D2 定稿 docs/design/world-forest-redesign-rework-spec-landmarks.md §6 B1: 顶 3 行草皮 → 5 行,
+   第 6 行「牙齿」概率 0.45 → 0.7(审查 #11 台阶泥疤缓解); PO 问题 ③ 缺省「做」, 施工按缺省走
+   (PO 若选「不做」由 design-lead 回滚本提交)。零新格(count 不变, A3 后 = 85)。
+   画师口径: 泥土壁 noiseFill(0.09) → 每列顶 5 行草绿 [110,189,87]×v(v=1±0.08) → 第 6 行按
+   rng<0.7 落牙齿精确色 [100,170,78]。草绿判据 R<G 且 G≥150(泥土 R>G 天然排除)。
+   像素钉按实际盐落钉: 第 5 行(0 基)牙齿实测恰 10(16×0.7 期望 11.2, ±3 容差带 8~14 内)。
+   消费面: 草方块 1 侧面 + 过场页卡 grass_side(transition-page 按 block id 1 取同格)。 */
+const GRASS_TOP_BASE = [110, 189, 87]; /* 草侧顶草基色(带噪 ±8%) */
+const GRASS_TOOTH = [100, 170, 78]; /* 草沿牙齿精确色(不带噪) */
+const GRASS_DIRT_BASE = [140, 102, 69]; /* 泥土壁基色(带噪 ±9%) */
+const isGrassGreen = (p) => p[0] < p[1] && p[1] >= 150;
+
+test('草侧草沿加厚(A4, 格 1): 顶 0~4 行全草绿(R<G 且 G≥150, 顶草噪界 ±8%) · 第 5 行牙齿按盐落钉恰 10 ' +
+    '(0.7 期望 11.2, 8~14 带内)且余位全泥土 · 第 6 行起零草绿 · 零新格 count 仍 85', () => {
+  const t = loadAtlas();
+  assert.strictEqual(t.TextureAtlas.layout.tiles[1].side, 1, '前置: 草方块 1 侧面=格 1(T_GRASS_SIDE)');
+  const px = tilePixels(t, t.TextureAtlas.paintAll(), 1);
+  assert.strictEqual(px.length, 16 * 16, '草侧格 16×16');
+  const at = (x, y) => px[y * 16 + x];
+  for (const p of px) assert.strictEqual(p[3], 255, '草侧像素应全不透明');
+  /* 顶 5 行(第 0~4 行): 全草绿, 且逐像素落顶草噪界 */
+  for (let y = 0; y < 5; y++) {
+    let grass = 0;
+    for (let x = 0; x < 16; x++) {
+      const p = at(x, y);
+      assert.ok(isGrassGreen(p), '第 ' + y + ' 行 (' + x + ') 应草绿(R<G 且 G≥150), 实测 ' + p.slice(0, 3));
+      assert.ok(withinNoise(p, GRASS_TOP_BASE, 0.92, 1.08),
+          '第 ' + y + ' 行 (' + x + ') 应落顶草噪界 ±8%, 实测 ' + p.slice(0, 3));
+      grass++;
+    }
+    assert.strictEqual(grass, 16, '第 ' + y + ' 行应 16 列全草绿');
+  }
+  /* 第 5 行(第 6 行): 牙齿=精确色, 非牙齿=泥土; 计数按实际盐落钉恰 10 */
+  let teeth = 0; let dirtInToothRow = 0;
+  for (let x = 0; x < 16; x++) {
+    const p = at(x, 5);
+    if (eqRGB(p, GRASS_TOOTH)) {
+      teeth++;
+      continue;
+    }
+    assert.ok(!isGrassGreen(p) && withinNoise(p, GRASS_DIRT_BASE, 0.91, 1.09),
+        '第 5 行非牙齿位 (' + x + ') 应为泥土(R>G, 噪界 ±9%), 实测 ' + p.slice(0, 3));
+    dirtInToothRow++;
+  }
+  assert.strictEqual(teeth + dirtInToothRow, 16, '第 5 行=牙齿+泥土 两分类恰 16 列');
+  assert.ok(teeth >= 8 && teeth <= 14, '第 5 行牙齿数在 8~14 容差带内(16×0.7=11.2 ±3), 实测 ' + teeth);
+  assert.strictEqual(teeth, 10, '第 5 行牙齿恰 10 粒(按实际盐落钉, 改口径后 mulberry32 派生种子确定性)');
+  let row5Grass = 0;
+  for (let x = 0; x < 16; x++) if (isGrassGreen(at(x, 5))) row5Grass++;
+  assert.strictEqual(row5Grass, teeth, '第 5 行草绿像素数=牙齿数(草绿判据与精确色同指), 实测 ' + row5Grass);
+  /* 第 6 行起: 零草绿, 全泥土噪界 */
+  for (let y = 6; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const p = at(x, y);
+      assert.ok(!isGrassGreen(p), '第 ' + y + ' 行 (' + x + ') 起应零草绿, 实测 ' + p.slice(0, 3));
+      assert.ok(withinNoise(p, GRASS_DIRT_BASE, 0.91, 1.09),
+          '第 ' + y + ' 行 (' + x + ') 应落泥土噪界 ±9%, 实测 ' + p.slice(0, 3));
+    }
+  }
+  assert.strictEqual(t.TextureAtlas.count, 85, '零新格: count 仍 85(A3 松叶 84 之后, A4 不加格)');
+});
+
+test('草侧草沿加厚确定性(A4, 格 1): 两次 paintAll 逐字节相等(mulberry32 每格派生种子, 零 Math.random)', () => {
+  const t = loadAtlas();
+  const a = t.TextureAtlas.paintAll();
+  const b = t.TextureAtlas.paintAll();
+  const pa = tilePixels(t, a, 1); const pb = tilePixels(t, b, 1);
+  for (let i = 0; i < 256; i++) {
+    assert.deepStrictEqual(pb[i], pa[i], '格 1 像素 ' + i + ' 两次绘制应一致(RGBA 四字节逐字节)');
+  }
+});

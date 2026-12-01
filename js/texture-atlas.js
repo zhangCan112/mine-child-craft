@@ -223,11 +223,11 @@ const TextureAtlas = (() => {
   PAINTERS[T_GRASS_SIDE] = (px, rng)=>{
     noiseFill(px, rng, [140, 102, 69], 0.09); // 泥土壁
     for (let x=0; x<TILE; x++) {
-      for (let y=0; y<3; y++) { // 顶 3 行草皮(带噪)
+      for (let y=0; y<5; y++) { // 顶 5 行草皮(带噪; D2 §6 B1 草沿加厚 3→5 行, 审查 #11 台阶泥疤缓解)
         const v = 1 + (rng() * 2 - 1) * 0.08;
         setP(px, x, y, [110 * v, 189 * v, 87 * v]);
       }
-      if (rng() < 0.45) setP(px, x, 3, [100, 170, 78]); // 草沿下垂的牙齿
+      if (rng() < 0.7) setP(px, x, 5, [100, 170, 78]); // 草沿下垂的牙齿(第 6 行, 概率 0.7)
     }
   };
   PAINTERS[T_DIRT] = (px, rng)=>{
