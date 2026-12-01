@@ -7,7 +7,7 @@
    加载方式与 mobs.test 的 THREE 桩), 对注册表数据做完整性/语义钉:
    · 完整性: 每个可部署怪 proto 合法 · family 键全注册 · 每怪必归种族(无兜底族)
    · 语义钉: 僵尸猪灵/僵尸疣猪兽主族=猪猪一家带僵尸血统(一身两族) · 草木族/守卫组归组
-   · 分组查询: Mobs.families() 11 种族 · 43 怪各归一桶 · 顺序按 FAMILIES.order
+   · 分组查询: Mobs.families() 11 种族 · 45 怪各归一桶 · 顺序按 FAMILIES.order
    · 掉落表: MOB_DROPS 结构/逐格 + 战斗怪全覆盖反向守门(随迁自 test/blocks-fields.test.js 的怪物段)
    · 恒等锚: Mobs.types === 注册表 MOB_TYPES(壳经共享词法环境直读, 无影子拷贝) */
 const test = require('node:test');
@@ -170,8 +170,8 @@ test('F4 spawnable 收窄: 可部署=可战斗部署 — 排除 passive 四键, 
     assert.ok(!dep.includes(k), '农场动物 ' + k + ' 不进可战斗部署清单');
   }
   /* 既有 37 战斗怪一只不少 + 苦力怕王(§7 副本关底) + 突变巨型苦力怕(§7 小 boss)
-     + 蜘蛛骑士三家(2026-10-31) + 幻术师(2026-10-31) → 43 */
-  assert.strictEqual(dep.length, 43, '战斗部署清单 43 怪(37+苦力怕王+突变巨型苦力怕+蜘蛛骑士三家+幻术师)');
+     + 蜘蛛骑士三家(2026-10-31) + 幻术师(2026-10-31) + D3 困困僵尸/荆棘仔(2026-12-01) → 45 */
+  assert.strictEqual(dep.length, 45, '战斗部署清单 45 怪(37+苦力怕王+突变巨型苦力怕+蜘蛛骑士三家+幻术师+困困僵尸+荆棘仔)');
   for (const k of ['zombie', 'skeleton', 'creeper', 'mutant_creeper', 'creeper_king', 'spider', 'slime',
     'shulker', 'dragon']) {
     assert.ok(dep.includes(k), '战斗怪 ' + k + ' 仍在清单');
@@ -189,7 +189,7 @@ test('F4 families 无农场桶: 被动动物不进展示分组(面板归组走 s
   assert.strictEqual(groups.length, 11, '展示分组仍是 11 个战斗种族');
 });
 
-test('families(): 11 种族各归一桶 · 43 怪全覆盖 · 无兜底桶 · 顺序按 FAMILIES.order', () => {
+test('families(): 11 种族各归一桶 · 45 怪全覆盖 · 无兜底桶 · 顺序按 FAMILIES.order', () => {
   const groups = Mobs.families();
   assert.equal(groups.length, 11, '展示分组 = 11 个种族, 实为 ' + groups.length);
   const seen = [];
@@ -198,8 +198,8 @@ test('families(): 11 种族各归一桶 · 43 怪全覆盖 · 无兜底桶 · �
     assert.ok(FAMILIES[g.key], '分桶应已注册: ' + g.key);
     for (const k of g.members) seen.push(k);
   }
-  assert.equal(seen.length, 43);
-  assert.equal(new Set(seen).size, 43, '每怪只归一桶(主族归组)');
+  assert.equal(seen.length, 45);
+  assert.equal(new Set(seen).size, 45, '每怪只归一桶(主族归组)');
   assert.deepEqual([...new Set(seen)].sort(), [...Mobs.spawnable()].sort());
   assert.ok(!groups.find((g) => g.key === 'lone' || g.key === 'other'), '独行侠兜底桶已撤');
   const pig = groups.find((g) => g.key === 'pig_line');
@@ -215,8 +215,8 @@ test('families(): 11 种族各归一桶 · 43 怪全覆盖 · 无兜底桶 · �
       ['elder_guardian', 'golem', 'guardian', 'warden'],
       '守卫组(职责组) = 铁傀儡/监守者/守卫者/远古守卫者');
   assert.deepEqual(groups.find((g) => g.key === 'plant').members.sort(),
-      ['creaking', 'creeper', 'creeper_king', 'mutant_creeper'],
-      '草木族 = 苦力怕+嘎枝+苦力怕王+突变巨型苦力怕(§7 小 boss 归主族)');
+      ['creaking', 'creeper', 'creeper_king', 'mutant_creeper', 'thornling'],
+      '草木族 = 苦力怕+嘎枝+苦力怕王+突变巨型苦力怕(§7 小 boss 归主族)+荆棘仔(D3 新怪)');
   assert.deepEqual(groups.find((g) => g.key === 'dragon').members, ['dragon'], '龙族 = 末影龙(单员族)');
   assert.deepEqual(groups.find((g) => g.key === 'sea').members, ['shulker'], '海族 = 潜影贝(单员族)');
   const orders = groups.map((g) => FAMILIES[g.key].order);
@@ -344,4 +344,44 @@ test('MOB_DROPS 代位转正逐格钉(2026-11-01 拍板, 正典取证 docs/mc-mo
       [['rotten_flesh', 1, 1], ['gold_nugget', 1, 1]], '僵尸猪灵腐肉+金粒双掉(金粒转正)');
   assert.deepEqual(MOB_DROPS.zombified_piglin.rare, [['gold_ingot', 0.05]],
       '僵尸猪灵稀有金锭 2.5%→5% 不变');
+});
+
+/* ============ D3 新怪入谱(2026-12-01, docs/design/world-forest-redesign-rework-spec-mobs.md §6) ============ */
+
+test('D3 新怪入谱: 困困僵尸/荆棘仔 数值行逐格照 §6.1/§6.2 · 零新族 · 族内最低档 · 单击 < 半血 15', () => {
+  const sz = MOB_TYPES.sleepy_zombie; const th = MOB_TYPES.thornling;
+  assert.ok(sz && th, '两只 D3 新怪在册 MOB_TYPES(入谱第 ① 处)');
+  assert.strictEqual(sz.name, '困困僵尸'); assert.strictEqual(th.name, '荆棘仔');
+  assert.deepEqual([sz.hp, sz.dmg, sz.speed, sz.range, sz.cd, sz.h, sz.hitR],
+      [20, 3, 1.7, 2.1, 1.4, 1.6, 0.5], '困困僵尸数值行照 §6.1');
+  assert.deepEqual([th.hp, th.dmg, th.speed, th.range, th.cd, th.h, th.hitR],
+      [20, 4, 2.2, 2.0, 1.3, 1.2, 0.45], '荆棘仔数值行照 §6.2');
+  assert.strictEqual(sz.proto, 'charger'); assert.deepEqual(sz.family, ['zombie_line']);
+  assert.strictEqual(th.proto, 'charger'); assert.deepEqual(th.family, ['plant']);
+  for (const d of [sz, th]) {
+    assert.ok(!d.ranged && !d.boom && !d.fly && !d.boss, '近战零旗标(零 AI 扩展)');
+    assert.ok(d.dmg < 15, '单击 < 半血 15(儿童适性)');
+  }
+  /* 族内最低档: 困困僵尸 ≤ 僵尸一家每口(hp/dmg/speed), 速度 < 步行 4.317 的 40%(走开就甩掉);
+     荆棘仔比嘎枝慢而弱 */
+  const zl = Object.keys(MOB_TYPES).filter((k) => MOB_TYPES[k].family && MOB_TYPES[k].family[0] === 'zombie_line');
+  assert.strictEqual(zl.length, 4, '僵尸一家 = 三口成年体 + 困困僵尸');
+  for (const k of zl) {
+    assert.ok(sz.hp <= MOB_TYPES[k].hp && sz.dmg <= MOB_TYPES[k].dmg && sz.speed <= MOB_TYPES[k].speed,
+        '困困僵尸 ≤ 族内 ' + k + '(hp/dmg/speed)');
+  }
+  assert.ok(sz.speed < 4.317 * 0.4, '困困僵尸速度 < 步行 4.317 的 40%');
+  assert.ok(th.speed < MOB_TYPES.creaking.speed && th.hp < MOB_TYPES.creaking.hp && th.dmg < MOB_TYPES.creaking.dmg,
+      '荆棘仔比嘎枝慢而弱');
+  /* 族已存在: 不补 FAMILIES 行(仍 12 族), 分桶各归主族 */
+  assert.strictEqual(famKeys.length, 12, 'FAMILIES 仍 12 族(D3 零新族)');
+  const groups = Mobs.families();
+  assert.deepEqual([...groups.find((g) => g.key === 'zombie_line').members].sort(),
+      ['drowned', 'husk', 'sleepy_zombie', 'zombie'], '困困僵尸归僵尸一家桶');
+  assert.ok(groups.find((g) => g.key === 'plant').members.includes('thornling'), '荆棘仔归草木族桶');
+  /* 掉落照族口径(入谱第 ② 处, §6.1/§6.2 逐字) */
+  assert.deepEqual(MOB_DROPS.sleepy_zombie.rolls, [['rotten_flesh', 1, 1]], '困困僵尸腐肉保底 1+加成 1');
+  assert.deepEqual(MOB_DROPS.sleepy_zombie.rare, [['iron_ingot', 0.05]], '困困僵尸稀有铁锭 5%(僵尸口径)');
+  assert.deepEqual(MOB_DROPS.thornling.rolls, [['stick', 1, 2]], '荆棘仔木棍保底 1+加成 2 次(嘎枝口径)');
+  assert.strictEqual(MOB_DROPS.thornling.rare, undefined, '荆棘仔无稀有槽');
 });

@@ -500,6 +500,9 @@ const PIN_ALLOW = new Set([
   /* T-FOR-A3 档案直测只读 index.html 源文本断言挂载行(真 kit+造型声明,
      不装载 config.js): 断言串含 <script 字样撞全链引导识别面, 免钉同上先例 */
   'test/mob-look-miner.test.js',
+  /* D3 新怪档案直测同款先例(真 kit+造型声明, 只读 index.html 源文本断言挂载行,
+     不装载 config.js) */
+  'test/mob-look-d3.test.js',
   /* demo 会话全链引导装具: 带不带 wtSize 由用例给(拆解 §1.3/附录 B——装具不在
      被钉之列, 求值记在调用方名下; 与 sized-world 同类, 后者自带钉档字样过门) */
   'test/helpers/demo-boot.js',

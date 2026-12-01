@@ -75,6 +75,9 @@ const ArenaCore = (() => {
        居苦力怕 195 与王之间; 王 hp 120+全场最高 33 爆伤+最大爆径, 居
        蛮兵 950 与劫掠兽 1150 之间 — 谱系「数值阶梯居中」口径同款 */
     mutant_creeper: 480, creeper_king: 1050,
+    /* D3 新怪两行(2026-12-01, docs/design/world-forest-redesign-rework-spec-mobs.md §6):
+       困困僵尸=僵尸 170×0.4(族内最低档, 全游戏最慢) · 荆棘仔=嘎枝 200×0.55(比嘎枝慢而弱) */
+    sleepy_zombie: 68, thornling: 110,
   };
 
   /* 地形方块别名(config 的 BLOCKS id, 名字见注册表): 免魔法数字散在地形代码里 */

@@ -75,6 +75,15 @@ test('战力: ARENA_POWER 键集都在 mob-registry MOB_TYPES(菜单文案直读
     assert.ok(ArenaCore.ARENA_POWER[k] > 0, k + ' 战力为正');
   }
   assert.ok(ArenaCore.ARENA_POWER.warden > ArenaCore.ARENA_POWER.zombie, '配平序: 监守者远强于僵尸');
+  /* D3 新怪两行(§6 入谱第 ④ 处, unitPower 口径, 规格见 mob-registry.js 困困僵尸/荆棘仔行注):
+     困困僵尸=僵尸 0.4×(族内最低档) · 荆棘仔=嘎枝 0.55× */
+  const P = ArenaCore.ARENA_POWER;
+  assert.strictEqual(P.sleepy_zombie, 68, '困困僵尸战力 = 僵尸 170×0.4');
+  assert.strictEqual(P.thornling, 110, '荆棘仔战力 = 嘎枝 200×0.55');
+  assert.ok(Math.abs(P.sleepy_zombie / P.zombie - 0.4) < 0.01, '困困/僵尸 ≈ 0.4');
+  assert.ok(Math.abs(P.thornling / P.creaking - 0.55) < 0.01, '荆棘仔/嘎枝 ≈ 0.55');
+  assert.ok(P.sleepy_zombie < P.thornling && P.thornling < P.zombie && P.thornling < P.creaking,
+      '配平序: 困困 < 荆棘仔 < 僵尸 < 嘎枝');
 });
 
 test('战力完整性(反向守门): 每个可部署战斗怪都有有限正战力(漏行=选它编队即 NaN)', () => {

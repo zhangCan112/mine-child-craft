@@ -2,9 +2,9 @@
 /* ============================================================
    怪物注册表 (MobRegistry, 术语见 GLOSSARY「怪物库」「怪物谱系」) — 引擎层
    ------------------------------------------------------------
-   怪物种类清单的唯一权威: 数值表 MOB_TYPES(48 键 = 43 战斗怪 + F4 农场四怪 +
-   mix 伪类型) · 谱系两维表 FAMILIES/PROTOS · 击杀掉落表 MOB_DROPS(47 键 =
-   43 战斗怪全覆盖 + F4 农场四怪)。
+   怪物种类清单的唯一权威: 数值表 MOB_TYPES(50 键 = 45 战斗怪 + F4 农场四怪 +
+   mix 伪类型) · 谱系两维表 FAMILIES/PROTOS · 击杀掉落表 MOB_DROPS(49 键 =
+   45 战斗怪全覆盖 + F4 农场四怪)。
    四表纯数据零函数, 表间零程序性引用(键名的语义关联由 test/mob-registry.test.js
    闭环); 消费方(怪物库 mobs.js · 竞技场 arena.js · 掷骰 drops.js)经共享词法
    环境读全局名, 只派生不复制。2026-10 自 config.js 拆出(架构治理候选 8 T1,
@@ -24,8 +24,8 @@
      守门红; 物品 id ⊆ ITEMS 由 test/drops.test.js 交叉断言)
    ③ js/mob-look/<type>.js 造型档案(一怪一文件, 文件名=MOB_TYPES 键, 键集=
      文件集由 test/mob-look.test.js 断言)
-   ④ js/modes/arena.js ARENA_POWER 战力行(漏登 unitPower=NaN, test/arena-core.
-     test.js 战力完整性反向守门红)
+   ④ js/arena-core.js ARENA_POWER 战力行(C3-T1 剥核后居核心, modes/arena.js
+     只经 ArenaCore 读; 漏登 unitPower=NaN, test/arena-core.test.js 战力完整性反向守门红)
    ⑤ 可选: arena.js 的 FAMILY_SKILLS/MOB_QUIRKS(族技能/个体特化, 不登记=无特技)
    mix 伪类型除外(编队按钮非怪)。收尾 npm test 全绿再交。 */
 
@@ -50,6 +50,11 @@ const MOB_TYPES = {
     proto: 'charger', family: ['zombie_line']},
   drowned: {name: '溺尸', hp: 30, dmg: 5, speed: 2.3, range: 2.1, cd: 1.1, h: 1.9, hitR: 0.55,
     proto: 'archer', family: ['zombie_line']},
+  /* 困困僵尸(D3 新怪, docs/design/world-forest-redesign-rework-spec-mobs.md §6.1): 僵尸一家
+      「最小的两只」——族内最低档(hp 20/dmg 3), 全游戏最慢(speed 1.7 = 步行 4.317 的 39%);
+      第一个有名字的巢 K-09 的守卫, 造型 js/mob-look/sleepy_zombie.js(缩放 0.85+夜帽) */
+  sleepy_zombie: {name: '困困僵尸', hp: 20, dmg: 3, speed: 1.7, range: 2.1, cd: 1.4, h: 1.6, hitR: 0.5,
+    proto: 'charger', family: ['zombie_line']},
   /* —— 骷髅一家(主族 skeleton_line, 家传·强力箭节奏/节奏重斩) —— */
   skeleton: {name: '骷髅', hp: 26, dmg: 6, speed: 2.6, range: 14, cd: 2.6, h: 1.9, ranged: true, hitR: 0.55,
     proto: 'archer', family: ['skeleton_line']},
@@ -137,6 +142,10 @@ const MOB_TYPES = {
     fuseS: 3, proto: 'bomber', family: ['plant']}, // 个体特化=扑袭+读条取消(原型分支); 引信 3s(用户拍板 2026-10-30 加长——儿童反应窗)
   creaking: {name: '嘎枝', hp: 30, dmg: 5, speed: 3.0, range: 2.2, cd: 1.1, h: 1.7, hitR: 0.5,
     proto: 'skirmisher', family: ['plant']},
+  /* 荆棘仔(D3 新怪, 同稿 §6.2): 草木族里「不炸的那一只」——近战 charger, 比嘎枝慢而弱;
+      K-11 苦力怕窝地下厅的可练手靶, 造型 js/mob-look/thornling.js(会走的小树丛) */
+  thornling: {name: '荆棘仔', hp: 20, dmg: 4, speed: 2.2, range: 2.0, cd: 1.3, h: 1.2, hitR: 0.45,
+    proto: 'charger', family: ['plant']},
   /* 突变巨型苦力怕(副本西翼两巢房小 boss, 2026-10-30 用户拍板; Mutant Creatures
      模组同源怪, 调研底座 docs/mc-mutant-creeper-research.md): 苦力怕谱系中层。
      体型按调研口径(高 ≈1.4 倍 → scale 1.4; 宽 ≈3.3 倍的体感由 hitR 0.7
@@ -206,7 +215,7 @@ const PROTOS = ['charger', 'archer', 'bomber', 'ambusher', 'diver', 'turret', 's
 /* ---------- 怪物掉落表 (物品与合成一期起, 设计稿 §3.3) ----------
    儿童配平: 击杀必得保底数, 再以 50% 掷「加成次数」次(替代 MC 66%×0-2 的空手可能)。
    rolls: [itemId, 保底, 加成次数] · rare: [itemId, 概率](独立小概率额外掉落)。
-   43 战斗怪全覆盖(2026-11-01 retro 按族补齐, 漏键由 test/mob-registry.test.js 反向守门红):
+   45 战斗怪全覆盖(2026-11-01 retro 按族补齐, 漏键由 test/mob-registry.test.js 反向守门红):
    同族照族内既有口径(僵尸一家→腐肉 · 骷髅一家→骨 · 虫虫族→线 · 软软族→粘液球); F4 农场四怪照二期设计稿 §4.5。
    2026-11-01 拍板: 12 只代位怪升级为正典物品(末影珍珠/烈焰棒/下界之星等, 注册见 items-core.js,
    逐条正典取证 docs/mc-mob-drops-research.md)——rolls=正典常规掉落(0-1·50% 型折算保底1+50%加成1),
@@ -219,6 +228,7 @@ const MOB_DROPS = {
   /* 僵尸一家照僵尸口径(腐肉+5% 稀有铁锭) */
   husk: {rolls: [['rotten_flesh', 1, 1]], rare: [['iron_ingot', 0.05]]},
   drowned: {rolls: [['rotten_flesh', 1, 1]], rare: [['copper_ingot', 0.11]]}, // MC 铜锭稀有 11%(玩家击杀, 每级抢夺+2%, 本游戏无抢夺)→11% 直录(2026-11-01 转正, 原铁锭代位退役)
+  sleepy_zombie: {rolls: [['rotten_flesh', 1, 1]], rare: [['iron_ingot', 0.05]]}, // 僵尸一家口径(D3 §6.1): 腐肉保底 1+50% 加成 1, 稀有铁锭 5%
   skeleton: {rolls: [['bone', 1, 1]]}, // 箭二期(弓物品化)
   /* 骷髅一家照骷髅口径(骨, 箭同骷髅二期不设); 凋灵骷髅加 MC 煤(双条目同蜘蛛骑士先例) */
   stray: {rolls: [['bone', 1, 1]]},
@@ -233,6 +243,7 @@ const MOB_DROPS = {
      的额外甜头, 不动王「必得钻石剑」的唯一性 */
   mutant_creeper: {rolls: [['gunpowder', 4, 2]], rare: [['iron_ingot', 0.25]]},
   creaking: {rolls: [['stick', 1, 2]]}, // MC 原版无掉落; 木头身子→木棍读法
+  thornling: {rolls: [['stick', 1, 2]]}, // 嘎枝口径(D3 §6.2): 木头身子→木棍保底 1+50% 加成 2 次
   spider: {rolls: [['string', 1, 1]]},
   /* 虫虫族照蜘蛛口径(线); 蜘蛛眼 2026-11-01 转正(洞穴蜘蛛加掉); 蠹虫/末影螨正典零掉落——族口径维持(保底≥1 守门, 拍板不破例) */
   cave_spider: {rolls: [['string', 1, 1], ['spider_eye', 1, 1]]}, // MC 线 0-2·66.67% + 蜘蛛眼 0-1·33.33%(玩家击杀)→眼折算保底1+加成1
