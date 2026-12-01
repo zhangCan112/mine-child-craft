@@ -78,13 +78,14 @@ test('布局: 新方块 36~62 每个都有格子且格号合法(未入集方块�
           '方块 ' + id + '(' + t.BLOCKS[id].name + ') 格号 ' + idx + ' 应在 [0,' + count + ')');
     }
   }
-  assert.strictEqual(t.TextureAtlas.count, 81,
-      '已绘制格数 = 81(PAINTERS 0~80 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
+  assert.strictEqual(t.TextureAtlas.count, 84,
+      '已绘制格数 = 84(PAINTERS 0~83 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
       '58=铁块, 59=粉羊毛·城镇重制公共件, 60=门额牌·东带 v2 S2, 61=门额牌木底·五面纯木色, ' +
       '62/63=篝火 v1.0 全脸同图作废存档格(T-C8 旧稿, T-C13 起只读不接线), ' +
       '64~67=篝火分面双 tile 燃灶/燃侧/熄灶/熄侧·视觉返工 T-C13, ' +
       '68~76=篝火几何建模九格 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3·T-C13-R1 v1.10, ' +
-      '77~80=白桦木侧/白桦木顶/桦叶/锈蚀轨道·世界森林重制素材 T-FOR-A1)');
+      '77~80=白桦木侧/白桦木顶/桦叶/锈蚀轨道·世界森林重制素材 T-FOR-A1, ' +
+      '81~83=水面贴图候选 浅水·湖 W-A/深水·河 W-B/静水·暮 W-C·世界森林重制 A1 续, 只供格不接线)');
   const snowy = t.TextureAtlas.layout.tiles[t.B_SNOWY_GRASS];
   assert.notStrictEqual(snowy.top, snowy.side, '雪覆草顶(雪白)与侧(雪泥带)应分格');
   /* 覆雪树叶 74(世界边界 T12): 独立格位整格同图 — 与树叶 7(T_LEAVES)分格,
@@ -1039,7 +1040,7 @@ test('篝火施工期断言 v1.10: 九张 B 区 char art 行宽全=16(UI 定稿 
 });
 
 test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,top:70,side:71}·82={logEnd:68,logSide:69,top:72,side:73}' +
-    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=81', () => {
+    '(UI 定稿 §4.1 v1.10 tile 接线表逐键, T-C13-R2), count=84', () => {
   const t = loadAtlas();
   assert.strictEqual(t.B_CAMPFIRE, 81, '前置: 燃烧态 id=81(T-C1 已落)');
   assert.strictEqual(t.B_CAMPFIRE_OUT, 82, '前置: 熄灭态 id=82(T-C1 已落)');
@@ -1054,8 +1055,8 @@ test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,to
       '燃烧态部件表恰={logEnd:68,logSide:69,top:70,side:71}(§4.1 接线表逐键)');
   assert.deepStrictEqual({...out}, {logEnd: 68, logSide: 69, top: 72, side: 73},
       '熄灭态部件表恰={logEnd:68,logSide:69,top:72,side:73}(端面 68/皮侧 69 燃熄共用)');
-  assert.strictEqual(t.TextureAtlas.count, 81,
-      'count=81(PAINTERS 0~80 连续, R-1 已落+T-FOR-A1 四格; R-2 只切接线不动画师)');
+  assert.strictEqual(t.TextureAtlas.count, 84,
+      'count=84(PAINTERS 0~83 连续, R-1 已落+T-FOR-A1 四格+A1 续水面候选三格; R-2 只切接线不动画师)');
   /* config 消费锚: 贴图格指向以 config 两态 id 为键(B_CAMPFIRE 行 T-C1 已落;
      玩法数据面零变更红线——本测试只看 layout 接线, 不动 config) */
   assert.strictEqual(t.BLOCKS[t.B_CAMPFIRE].campfire, 'lit', '燃烧态旗标 lit(T-C1 行)');
@@ -1797,7 +1798,7 @@ test('meshChunk: 篝火两态取光口径不回退 — 熄灭态夜间全邻无�
 
 /* ============ 格内细件图集映射(T-W6a C1 红相 7) ============ */
 
-test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 81(T-FOR-A1 四格计入, 细件仍零新格)', () => {
+test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方块](零新图集格); count 84(含 A1 续水面三格, 细件仍零新格)', () => {
   const t = loadAtlas();
   const L = t.TextureAtlas.layout;
   /* 零新图集格(U1 §4.2 像素窗通则): 细件全部映射到母方块既有格
@@ -1808,8 +1809,8 @@ test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方
   for (const id of [86, 87, 88, 93, 94, 95, 96]) {
     assert.strictEqual(L.tiles[id], L.tiles[4], '细件 ' + id + ' 应映射圆石母格(T_COBBLE)');
   }
-  assert.strictEqual(t.TextureAtlas.count, 81,
-      '图集格数 81(最高格 80; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 非细件)');
+  assert.strictEqual(t.TextureAtlas.count, 84,
+      '图集格数 84(最高格 83; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 81~83 是水面候选三格, 非细件)');
 });
 
 /* ============ 白桦三格 + 锈蚀轨道(T-FOR-A1) ============
@@ -1862,11 +1863,11 @@ function withinNoise(p, base, lo, hi) {
   return true;
 }
 
-test('count 基线(T-FOR-A1): 77→81 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 号段顺延', () => {
+test('count 基线(T-FOR-A1 → A1 续): 77→81→84 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 + 水面候选三格 81~83 号段顺延', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 81,
-      'count=81(77+4, PAINTERS 0~80 连续; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
-      '79=T-N03 桦叶 80=T-U01 锈蚀轨道)');
+  assert.strictEqual(t.TextureAtlas.count, 84,
+      'count=84(77+4+3, PAINTERS 0~83 连续; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
+      '79=T-N03 桦叶 80=T-U01 锈蚀轨道 81~83=水面候选 浅水·湖/深水·河/静水·暮 A1 续)');
 });
 
 test('确定性(T-FOR-A1): 四新格 77~80 两次 paintAll 逐像素一致(同 seed 同图, mulberry32 每格派生种子)', () => {
@@ -2101,4 +2102,188 @@ test('像素 T-U01 锈蚀轨道(80, U稿 F.4 + 请示裁定 C 2026-11-30): 透�
   let opaque = 0;
   for (const p of px) if (p[3] === 255) opaque++;
   assert.strictEqual(opaque, 136, '不透明像素恰 136(实测 ' + opaque + ')');
+});
+
+/* ============ 水面贴图候选三格(81~83, 世界森林重制 A1 续——只供格不接线) ============
+   根因=design-lead 审查 #10: B_WATER 纯色 [0.25,0.45,0.85] 走 glass 通道 opacity 0.32,
+   黄沙底混 32% 蓝趋中性灰 → 湖/池俯视读「灰色水泥」。三款同一画笔换参:
+   W-A 浅水·湖 / W-B 深水·河 / W-C 静水·暮; 像素带半透 alpha(0<a<255, 图集首例),
+   入集口径照 B_ICE 整格同图 number 简写——B_WATER 的 config 行与 layout 接线归
+   设计定稿 D2 消费票, 三格按 PAINTERS 下标直测(tilePixels)不经 layout。
+   参数表照抄画师(规格=派令 A1 三款候选); alpha 口径须知(交 D2): atlasMat 现只配
+   alphaTest 0.5 非 transparent——半透像素在现材质下渲为全实色, 透视沙底须接线票
+   另配 transparent 材质(或沿 glass 通道贴图)。本票只锁像素。 */
+const WATER_SPEC = [ /* [格号, 款名, 底色, 噪幅, 体alpha, 波纹行, 缺口lo, 缺口hi, 脊×, 谷×, 脊alpha, 闪点对数, 闪点色, 闪点alpha] */
+  [81, 'W-A 浅水·湖', [88, 184, 220], 0.04, 0.70, [3, 8, 13], 1, 2, 1.14, 0.90, 0.76, 5, [222, 242, 250], 0.88],
+  [82, 'W-B 深水·河', [48, 128, 222], 0.05, 0.85, [1, 5, 9, 13], 1, 3, 1.18, 0.84, 0.89, 7, [214, 236, 252], 0.93],
+  [83, 'W-C 静水·暮', [72, 116, 204], 0.03, 0.80, [5, 13], 0, 1, 1.07, 0.95, 0.82, 3, [170, 196, 230], 0.86],
+];
+const WATER_NOMINAL_ALPHA = {81: 0.70, 82: 0.85, 83: 0.80}; /* 派令名义体 alpha(W-A/W-B/W-C) */
+/* Uint8ClampedArray 同款舍入/钳位(与 setP 写入路径一致) */
+const u8c = (v) => new Uint8ClampedArray([v])[0];
+const scaleC = (c, k) => [u8c(c[0] * k), u8c(c[1] * k), u8c(c[2] * k)];
+/* 单格走查(三格共用): alpha 区间/色类四分/可见占比/波脊形态/闪点横对, 返回色类计数 */
+function checkWaterTile(t, all, sp) {
+  const [idx, name, base, amp, alpha, waves, nLo, nHi, crestK, troughK, crestAlpha, glintN, glint, glintAlpha] = sp;
+  const px = tilePixels(t, all, idx);
+  const at = (x, y) => px[y * 16 + x];
+  const CREST = scaleC(base, crestK); const TROUGH = scaleC(base, troughK);
+  const bodyA = Math.round(alpha * 255); const crestA = Math.round(crestAlpha * 255);
+  const glintA = Math.round(glintAlpha * 255);
+  /* 色类四分(先按 alpha 分三档, 体 alpha 档内再分暗谷精确色/底噪) */
+  const kind = (p) => p[3] === glintA ? 'glint' : p[3] === crestA ? 'crest' : (eqRGB(p, TROUGH) ? 'trough' : 'base');
+  const n = {glint: 0, crest: 0, trough: 0, base: 0};
+  const sum = [0, 0, 0];
+  let visible = 0;
+  for (const p of px) {
+    assert.ok(p[3] === bodyA || p[3] === crestA || p[3] === glintA,
+        name + ' alpha 应∈{体 ' + bodyA + ', 脊 ' + crestA + ', 闪点 ' + glintA + '}, 实测 ' + p[3]);
+    assert.ok(p[3] > 0 && p[3] < 255, name + ' 像素应半透 0<alpha<255(无全透无全实), 实测 ' + p[3]);
+    if (p[3] >= 128) visible++; /* alphaTest 0.5 线 */
+    const k = kind(p);
+    if (k === 'base') {
+      assert.ok(withinNoise(p, base, 1 - amp, 1 + amp),
+          name + ' 离格像素 [' + p[0] + ',' + p[1] + ',' + p[2] + '](非闪点/脊/谷且越底噪 ±' + amp + ' 界)');
+      for (let c = 0; c < 3; c++) sum[c] += p[c];
+    }
+    n[k]++;
+    /* 色类精确色钉死: 亮脊=底色×脊倍 / 闪点=规格色(画师不走噪, 精确相等) */
+    if (k === 'crest') assert.ok(eqRGB(p, CREST), name + ' 亮脊应精确色 ' + CREST + ', 实测 ' + p.slice(0, 3));
+    if (k === 'glint') assert.ok(eqRGB(p, glint), name + ' 闪点应精确色 ' + glint + ', 实测 ' + p.slice(0, 3));
+  }
+  /* ① alpha 区间: 体 alpha 落规格 ±0.03; 脊/闪点 ≥ 体(浪尖反光更实)且 ≤ 体+40; 全格过 alphaTest 可见 */
+  assert.ok(Math.abs(alpha - WATER_NOMINAL_ALPHA[idx]) <= 0.03, name + ' 体 alpha 应≈派令名义 ' +
+      WATER_NOMINAL_ALPHA[idx] + '(±0.03), 实测 ' + alpha);
+  assert.strictEqual(bodyA, Math.round(alpha * 255), name + ' 体 alpha 整像素量化');
+  assert.ok(crestA >= bodyA && glintA >= crestA && glintA <= bodyA + 50,
+      name + ' 闪点≥脊≥体 alpha 且闪点≤体+50, 实测 ' + bodyA + '/' + crestA + '/' + glintA);
+  assert.ok(visible >= 0.95 * 256, name + ' 过 alphaTest 0.5 的可见像素占比 ≥95%, 实测 ' + visible + '/256');
+  assert.strictEqual(n.glint, glintN * 2, name + ' 高光像素数=闪点 ' + glintN + ' 对×2px, 实测 ' + n.glint);
+  assert.strictEqual(n.trough, 16 * waves.length, name + ' 暗谷像素=16×道数 ' + waves.length + ', 实测 ' + n.trough);
+  assert.strictEqual(n.crest + n.glint, 16 * waves.length,
+      name + ' 亮脊(含闪点)=16×道数 ' + waves.length + ', 实测 ' + (n.crest + n.glint));
+  assert.strictEqual(n.base, 256 - 32 * waves.length, name + ' 底噪像素=其余, 实测 ' + n.base);
+  /* ② 基色区间: 底噪均值≈规格底色(±3%/通道) */
+  for (let c = 0; c < 3; c++) {
+    const mean = sum[c] / n.base;
+    assert.ok(mean >= base[c] * 0.97 && mean <= base[c] * 1.03,
+        name + ' 底噪均值通道 ' + c + ' 应≈' + base[c] + '(±3%), 实测 ' + mean.toFixed(1));
+  }
+  /* ③ 波脊形态: 每列恰一个脊(行 y0 或 y0+1), 暗谷紧贴脊下一行; 首尾列恒归脊行(左右向无缝);
+        缺口段=极大连续 1 段, 长 2~5, 段间 ≥2 列, 每道 lo~hi 处 */
+  const onCrest = (x, y) => {
+    const k = (x >= 0 && x < 16 && y < 16) ? kind(at(x, y)) : 'base';
+    return k === 'crest' || k === 'glint';
+  };
+  for (const y0 of waves) {
+    const off = [];
+    for (let x = 0; x < 16; x++) {
+      if (onCrest(x, y0)) off.push(0);
+      else if (onCrest(x, y0 + 1)) off.push(1);
+      else assert.fail(name + ' 列 ' + x + ' 在波纹行 ' + y0 + ' 应有亮脊, 实测 ' + at(x, y0) + ' / ' + at(x, y0 + 1));
+      assert.strictEqual(kind(at(x, y0 + off[x] + 1)), 'trough',
+          name + ' 列 ' + x + ' 暗谷应紧贴脊下一行(波纹行 ' + y0 + '), 实测 ' + at(x, y0 + off[x] + 1));
+    }
+    assert.strictEqual(off[0], 0, name + ' 波纹行 ' + y0 + ' 首列 0 应归脊行(左右向无缝)');
+    assert.strictEqual(off[15], 0, name + ' 波纹行 ' + y0 + ' 末列 15 应归脊行(左右向无缝)');
+    const segs = [];
+    for (let x = 0; x < 16;) {
+      if (off[x] === 1) {
+        let len = 1;
+        while (x + len < 16 && off[x + len] === 1) len++;
+        segs.push([x, len]);
+        x += len;
+      } else x++;
+    }
+    assert.ok(segs.length >= nLo && segs.length <= nHi,
+        name + ' 波纹行 ' + y0 + ' 缺口段 ' + nLo + '~' + nHi + ' 处, 实测 ' + segs.length);
+    for (let i = 0; i < segs.length; i++) {
+      assert.ok(segs[i][1] >= 2 && segs[i][1] <= 5, name + ' 缺口段长 2~5, 实测 ' + segs[i][1]);
+      if (i > 0) {
+        assert.ok(segs[i][0] - (segs[i - 1][0] + segs[i - 1][1]) >= 2,
+            name + ' 缺口段间 ≥2 列高脊, 实测 ' + (segs[i][0] - (segs[i - 1][0] + segs[i - 1][1])));
+      }
+    }
+  }
+  /* ④ 闪点: 恰 n 个 2px 横对, 不 3 连不粘连, 全落波脊行 */
+  let pairs = 0;
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      if (kind(at(x, y)) !== 'glint') continue;
+      assert.ok(x === 0 || kind(at(x - 1, y)) !== 'glint', name + ' 闪点对不得左粘连 (' + x + ',' + y + ')');
+      assert.ok(x + 1 < 16 && kind(at(x + 1, y)) === 'glint', name + ' 闪点应成 2px 横对 (' + x + ',' + y + ')');
+      assert.ok(x + 2 >= 16 || kind(at(x + 2, y)) !== 'glint', name + ' 闪点不得 3 连 (' + x + ',' + y + ')');
+      assert.ok(waves.some((y0) => y === y0 || y === y0 + 1), name + ' 闪点应落波脊行 (' + x + ',' + y + ')');
+      pairs++;
+      x++;
+    }
+  }
+  assert.strictEqual(pairs, glintN, name + ' 闪点恰 ' + glintN + ' 对, 实测 ' + pairs);
+  return {n, base: sum.map((s) => s / n.base), bodyA};
+}
+
+test('count 基线(A1 续): 81→84 — 水面贴图候选三格 81~83 号段顺延, 只供格不接线(B_WATER 不入 layout)', () => {
+  const t = loadAtlas();
+  assert.strictEqual(t.TextureAtlas.count, 84,
+      'count=84(PAINTERS 0~83 连续; 81=W-A 浅水·湖 82=W-B 深水·河 83=W-C 静水·暮)');
+  assert.strictEqual(t.BLOCKS[24].name, '水', '前置: B_WATER=24(config 既有行, 本票不动)');
+  assert.ok(!(24 in t.TextureAtlas.layout.tiles), 'B_WATER 不入图集布局(只供格不接线, 接线归 D2 消费票)');
+  assert.ok(t.BLOCKS[24].glass === true, '前置: B_WATER 现仍走 glass 纯色通道(本票不改 config)');
+});
+
+for (const sp of WATER_SPEC) {
+  test('像素 ' + sp[1] + '(' + sp[0] + '): 半透体 alpha ' + sp[4] + ' · 底噪±' + sp[3] + ' · ' + sp[5].length + ' 道波纹(行 ' +
+      sp[5].join('/') + ')亮脊+暗谷成对, 首尾列归脊行 · 闪点 ' + sp[11] + ' 对 2px 横对落脊 · 色类四分零离格', () => {
+    const t = loadAtlas();
+    checkWaterTile(t, t.TextureAtlas.paintAll(), sp);
+  });
+}
+
+test('确定性(A1 续): 水面候选三格 81~83 两次 paintAll 逐像素一致(mulberry32 每格派生种子, 零 Math.random)', () => {
+  const t = loadAtlas();
+  const a = t.TextureAtlas.paintAll();
+  const b = t.TextureAtlas.paintAll();
+  for (const idx of [81, 82, 83]) {
+    const pa = tilePixels(t, a, idx);
+    const pb = tilePixels(t, b, idx);
+    for (let i = 0; i < 256; i++) {
+      assert.deepStrictEqual(pb[i], pa[i], '格 ' + idx + ' 像素 ' + i + ' 两次绘制应一致');
+    }
+  }
+});
+
+test('水面候选三款可辨: W-A 最亮偏青(色相 ≤ 现纯色−15°) / W-B 最饱和·波纹最密(4 道) / W-C 色相=现纯色(保守款)·最淡; ' +
+    '体 alpha W-A 0.70 < W-C 0.80 < W-B 0.85; 波纹道数 W-C 2 < W-A 3 < W-B 4; 对比度 W-B > W-A > W-C', () => {
+  const t = loadAtlas();
+  const all = t.TextureAtlas.paintAll();
+  const hsv = (rgb) => {
+    const mx = Math.max(rgb[0], rgb[1], rgb[2]); const mn = Math.min(rgb[0], rgb[1], rgb[2]); const d = mx - mn;
+    let h;
+    if (d === 0) h = 0;
+    else if (mx === rgb[2]) h = 60 * (4 + (rgb[0] - rgb[1]) / d);
+    else if (mx === rgb[1]) h = 60 * (2 + (rgb[2] - rgb[0]) / d);
+    else h = 60 * ((rgb[1] - rgb[2]) / d);
+    return {h: (h + 360) % 360, s: d / mx, l: 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]};
+  };
+  const got = WATER_SPEC.map((sp) => ({sp, r: checkWaterTile(t, all, sp)}));
+  const [a, b, c] = got.map((g) => hsv(g.r.base));
+  const now = hsv(t.BLOCKS[24].all.map((v) => v * 255)); /* 现纯色(config BLOCKS[B_WATER].all) */
+  /* W-A 清亮偏青: 最亮(luma 高 25+), 色相比现纯色偏青 15°+ */
+  assert.ok(a.l > b.l + 25 && a.l > c.l + 25,
+      'W-A 应最亮: luma ' + a.l.toFixed(1) + ' vs ' + b.l.toFixed(1) + '/' + c.l.toFixed(1));
+  assert.ok(a.h <= now.h - 15, 'W-A 色相应比现纯色 ' + now.h.toFixed(0) + '° 偏青 15°+, 实测 ' + a.h.toFixed(1));
+  /* W-B 更饱和蓝: 饱和度最高(高出另两款 0.08+), 色相在 W-A 与 W-C 之间 */
+  assert.ok(b.s > a.s + 0.08 && b.s > c.s + 0.08,
+      'W-B 应最饱和: s ' + b.s.toFixed(3) + ' vs ' + a.s.toFixed(3) + '/' + c.s.toFixed(3));
+  assert.ok(a.h + 12 <= b.h && b.h < c.h,
+      '色相序 W-A < W-B < W-C(偏青→蓝→灰蓝): ' + a.h.toFixed(1) + '/' + b.h.toFixed(1) + '/' + c.h.toFixed(1));
+  /* W-C 保守款: 色相与现纯色一致(±6°), 对比度最低, 波纹最少 */
+  assert.ok(Math.abs(c.h - now.h) <= 6, 'W-C 色相应=现纯色 ' + now.h.toFixed(0) + '°(±6°), 实测 ' + c.h.toFixed(1));
+  const contrast = got.map((g) => g.sp[8] - g.sp[9]);
+  assert.ok(contrast[1] > contrast[0] && contrast[0] > contrast[2],
+      '对比度序 W-B > W-A > W-C: ' + contrast.map((v) => v.toFixed(2)));
+  const waveN = got.map((g) => g.sp[5].length);
+  assert.deepStrictEqual(waveN, [3, 4, 2], '波纹道数 W-A 3 / W-B 4 / W-C 2');
+  assert.ok(got[0].r.bodyA < got[2].r.bodyA && got[2].r.bodyA < got[1].r.bodyA,
+      '体 alpha 序 W-A < W-C < W-B: ' + got.map((g) => g.r.bodyA));
 });

@@ -25,7 +25,9 @@
    世界森林重制素材四格 77~80(白桦木侧/白桦木顶/桦叶 N稿 F.2 T-N01~T-N03 +
    锈蚀轨道 U稿 F.4 T-U01·请示裁定 C 透明底, 世界森林重制 T-FOR-A1——
    白桦三格已随 T-FOR-16 接线(B_BIRCH_LOG=98 分面 78/77/78 · B_BIRCH_LEAVES=99
-   整格 79), 锈蚀轨道 B_RAIL_OLD 仍只供格不接线, config/layout 归 T-FOR-12)。
+    整格 79), 锈蚀轨道 B_RAIL_OLD=100 已随 T-FOR-12 接线整格 80) +
+    水面贴图候选三格 81~83(浅水·湖 W-A/深水·河 W-B/静水·暮 W-C, 世界森林重制
+    A1 续——只供格不接线, B_WATER 的 config 行与 layout 归设计定稿 D2 消费票)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -42,7 +44,7 @@
    ============================================================ */
 const TextureAtlas = (() => {
   const TILE = 16; // 每格格边(像素): MC 经典方块贴图分辨率
-  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 80(count=81, 篝火几何九格 68~76+世界森林重制四格 77~80 T-FOR-A1), 余量充足
+  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 83(count=84: 68~76 篝火九格+77~80 森林四格+81~83 水面候选三格), 余量充足
   const SIZE = TILE * COLS; // 256: 正方形 2 的幂 — WebGL1 mipmap 约束(TNT 图集同款)
 
   /* ---------- 确定性伪随机(mulberry32): 每格派生一个种子 ----------
@@ -102,7 +104,8 @@ const TextureAtlas = (() => {
   const T_CAMPFIRE_OUT_TOP = 66; /* 篝火熄灭态·灶面顶(82, T-C13): 同构木框+灰烬坑+中央炭心 */
   const T_CAMPFIRE_OUT_SIDE = 67; /* 篝火熄灭态·侧脸(82, T-C13): 零火舌+暗炭缝+原木同位形 */
   /* T-C13-R1 v1.10 几何建模九格(68~76 连续落集, 落集时 count=77; 77~80 由世界森林
-     重制素材 T-FOR-A1 四格顺延, 现 count=81; T_LOG_SIDE 名已被 7 号格
+     重制素材 T-FOR-A1 四格顺延, 81~83 由水面候选 A1 续三格顺延, 现 count=84;
+      T_LOG_SIDE 名已被 7 号格
      占用, 本段一律 T_CF_ 前缀避撞); 接线 R-2 已落(81/82 部件表 {logEnd,logSide,top,side}) */
   const T_CF_LOG_END = 68; /* 原木端面: 外皮 d 环+年轮 L/l 三重方环+中心 k 节疤 */
   const T_CF_LOG_SIDE = 69; /* 原木皮侧: 上下皮缘 d/L 底横纹+l 受光长条+短划纹 */
@@ -115,12 +118,18 @@ const TextureAtlas = (() => {
   const T_CF_FLAME_F3 = 76; /* 焰帧 F3: 右倾位相火舌(同一火舌摆动/翻页帧) */
   /* ---------- 世界森林重制素材四格(77~80, T-FOR-A1)----------
      白桦三格(77~79)已随 T-FOR-16 接线进 layout(B_BIRCH_LOG/B_BIRCH_LEAVES);
-     锈蚀轨道(80)仍只供格不接线: B_RAIL_OLD 的 config 行与 layout 归消费票
-     (T-FOR-12); 像素规格权威 N稿 F.2 + U稿 F.4 */
+     锈蚀轨道(80)亦已随 T-FOR-12 接线(layout[B_RAIL_OLD]=80, 消费面见 layout 注);
+     像素规格权威 N稿 F.2 + U稿 F.4 */
   const T_BIRCH_SIDE = 77; /* 白桦木侧: 皮底竖条纹+黑短划+灰影横纹(N稿 F.2 T-N01) */
   const T_BIRCH_TOP = 78; /* 白桦木顶: 皮边带+内里木色+方环年轮+木心(N稿 F.2 T-N02) */
   const T_BIRCH_LEAF = 79; /* 桦叶: 亮黄绿强噪底+深叶斑+透明孔洞(N稿 F.2 T-N03) */
   const T_RAIL_OLD = 80; /* 锈蚀轨道: 透明底+枕木竖条+锈轨横条(U稿 F.4 T-U01) */
+  /* ---------- 水面贴图候选三格(81~83, 世界森林重制 A1 续——只供格不接线)----------
+     先例=锈蚀轨道 80: B_WATER 的 config 行与 layout 接线归设计定稿 D2 消费票,
+     本三格不入 layout、按 PAINTERS 下标直测; 像素规格=派令 A1 三款候选 */
+  const T_WATER_SHALLOW = 81; /* 浅水·湖 W-A: 清亮偏青蓝+细微波纹高光, alpha≈0.70(看得到沙底) */
+  const T_WATER_DEEP = 82; /* 深水·河 W-B: 更饱和蓝+波纹更密, alpha≈0.85 */
+  const T_WATER_STILL = 83; /* 静水·暮 W-C: 偏灰蓝+极淡纹理, alpha≈0.80(最接近现纯色, 保守款) */
 
   /* ---------- 像素绘制工具(全在 16×16 RGBA 缓冲上, 无 2d 上下文) ---------- */
   const mkTile = ()=> new Uint8ClampedArray(TILE * TILE * 4); // 默认全 0 = 透明
@@ -1426,6 +1435,81 @@ const TextureAtlas = (() => {
     }
   };
 
+  /* ---------- 水面贴图候选三格画师(81~83, 世界森林重制 A1 续——只供格不接线) ----------
+     根因(design-lead 审查 #10): B_WATER 纯色 [0.25,0.45,0.85] 走 glass 通道 opacity
+     0.32, 黄沙底混 32% 蓝均值趋中性灰 → 湖/池俯视读「灰色水泥」。
+     三款同一画笔 waterBase 换参(底色/体 alpha/波纹行/对比度/闪点):
+       ① 底色微噪满铺, 整格带体 alpha(setP 第 5 参; 0<a<255 半透像素为图集首例);
+       ② 波纹=亮脊+暗谷成对(暗谷紧贴脊下一行); 脊线逐列偏移 off∈{0,1}: 每道掷
+         lo~hi 处「下沉 1px」缺口段(段长 2~5, 落列 1~14, 撞位重掷, 段间留 ≥2 列
+         高脊), 首尾列恒 0 → 左右向无缝且台阶不钉格界(半格方波会在每个 16px 格界
+         读出周期凸起); 波纹行等距 → 上下向铺贴节奏均匀;
+       ③ 高光闪点=2px 横对落同一行脊上(撞位重掷恰 n 对), 更亮更实=浪尖反光。
+     alpha 口径须知(交 D2 裁定): 入集映射照 B_ICE 整格同图 number 简写, 但 B_ICE 实为
+     摘 glass 旗标走不透明通道(alpha 255); atlasMat 现只配 alphaTest 0.5(非
+     transparent)——本三格 0.70/0.85/0.80 在现材质下渲为全不透明, 透视沙底须接线票
+     另配 transparent 材质(或沿 glass 通道贴图)。本票只供像素。 */
+  /* 脊线逐列偏移表(水面波纹共用): off[x]∈{0,1}, 首尾列恒 0 */
+  function waterOffsets(rng, lo, hi) {
+    const off = new Array(TILE).fill(0);
+    const n = lo + Math.floor(rng() * (hi - lo + 1)); // 缺口段 lo~hi 处
+    const taken = []; // 已占 [x0,x1]
+    for (let i = 0; i < n; i++) {
+      for (let tries = 0; tries < 50; tries++) { // 撞位重掷(列域宽松, 守护防死循环)
+        const len = 2 + Math.floor(rng() * 4); // 段长 2~5
+        const x0 = 1 + Math.floor(rng() * (TILE - 1 - len)); // 末列 ≤14, 列 15 恒归位
+        const x1 = x0 + len - 1;
+        if (taken.some((t) => x0 <= t[1] + 2 && t[0] <= x1 + 2)) continue; // 段间 ≥2 列高脊
+        taken.push([x0, x1]);
+        for (let x = x0; x <= x1; x++) off[x] = 1;
+        break;
+      }
+    }
+    return off;
+  }
+  function waterBase(px, rng, s) {
+    const body = Math.round(s.alpha * 255); // 体 alpha(整像素量化)
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) { // ① 底色微噪满铺(带体 alpha)
+        const v = 1 + (rng() * 2 - 1) * s.amp;
+        setP(px, x, y, [s.base[0] * v, s.base[1] * v, s.base[2] * v], body);
+      }
+    }
+    const crest = [s.base[0] * s.crest, s.base[1] * s.crest, s.base[2] * s.crest];
+    const trough = [s.base[0] * s.trough, s.base[1] * s.trough, s.base[2] * s.trough];
+    const crestA = Math.round(s.crestAlpha * 255);
+    const crestAt = new Map(); // 波脊格位(y*16+x) → true: 闪点候选位
+    for (const y0 of s.waves) {
+      const off = waterOffsets(rng, s.notches[0], s.notches[1]);
+      for (let x = 0; x < TILE; x++) {
+        setP(px, x, y0 + off[x], crest, crestA); // ② 亮脊
+        setP(px, x, y0 + off[x] + 1, trough, body); // ② 暗谷
+        crestAt.set((y0 + off[x]) * TILE + x, true);
+      }
+    }
+    const keys = [...crestAt.keys()];
+    const used = new Set(); // ③ 高光闪点: 2px 横对落同一行脊上, 撞位重掷恰 n 对(守护防死循环)
+    for (let tries = 0; tries < 2000 && used.size < s.glints * 2; tries++) {
+      const k = keys[Math.floor(rng() * keys.length)];
+      if (k % TILE === TILE - 1 || !crestAt.has(k + 1) || used.has(k) || used.has(k + 1)) continue;
+      used.add(k); used.add(k + 1);
+      setP(px, k % TILE, Math.floor(k / TILE), s.glint, Math.round(s.glintAlpha * 255));
+      setP(px, (k + 1) % TILE, Math.floor(k / TILE), s.glint, Math.round(s.glintAlpha * 255));
+    }
+  }
+  /* W-A 浅水·湖: 清亮偏青蓝 #58B8DC, 3 道细波纹(行 3/8/13)低对比, 缺口 1~2 处, alpha 0.70 */
+  PAINTERS[T_WATER_SHALLOW] = (px, rng)=>waterBase(px, rng, {
+    base: [88, 184, 220], amp: 0.04, alpha: 0.70, waves: [3, 8, 13], notches: [1, 2],
+    crest: 1.14, trough: 0.90, crestAlpha: 0.76, glints: 5, glint: [222, 242, 250], glintAlpha: 0.88});
+  /* W-B 深水·河: 更饱和蓝 #3080DE, 4 道密波纹(行 1/5/9/13 等距)高对比, 缺口 1~3 处, alpha 0.85 */
+  PAINTERS[T_WATER_DEEP] = (px, rng)=>waterBase(px, rng, {
+    base: [48, 128, 222], amp: 0.05, alpha: 0.85, waves: [1, 5, 9, 13], notches: [1, 3],
+    crest: 1.18, trough: 0.84, crestAlpha: 0.89, glints: 7, glint: [214, 236, 252], glintAlpha: 0.93});
+  /* W-C 静水·暮: 偏灰蓝 #4874CC(色相=现纯色 220°), 2 道极淡波纹(行 5/13 等距)近无对比, 缺口 0~1 处, alpha 0.80 */
+  PAINTERS[T_WATER_STILL] = (px, rng)=>waterBase(px, rng, {
+    base: [72, 116, 204], amp: 0.03, alpha: 0.80, waves: [5, 13], notches: [0, 1],
+    crest: 1.07, trough: 0.95, crestAlpha: 0.82, glints: 3, glint: [170, 196, 230], glintAlpha: 0.86});
+
   /* ---------- 布局: 方块 id → 格号(MeshCore opts.atlas 载荷) ----------
      number = 全格同图; {top,side,bottom} = 分面。底面共享泥土/木板格是
      刻意复用: 面朝下几乎不可见, 省格即少一处 mipmap 串色面。 */
@@ -1517,7 +1601,8 @@ const TextureAtlas = (() => {
       [B_CAMPFIRE_OUT]: {logEnd: T_CF_LOG_END, logSide: T_CF_LOG_SIDE, top: T_CF_TOP_OUT, side: T_CF_SIDE_OUT},
       /* 格内细件 83~97(T-W6a C1, 拆解件 §1.3): 全部映射母方块既有格——
          木板系(83~85/89~92/97)复用 T_PLANKS、圆石系(86~88/93~96)复用
-         T_COBBLE, 零新图集格(count 81, 77~80 为世界森林重制 T-FOR-A1 四格,
+         T_COBBLE, 零新图集格(count 84, 77~80 为世界森林重制 T-FOR-A1 四格,
+          81~83 为水面候选三格,
          细件仍零占格); 细件面只取母格对应像素窗
          (世界对齐通则: 贴图上 1px=世界 1/16 格), 取窗由 mesh 侧按通则算 */
       [B_SLAB_PLANKS]: T_PLANKS, [B_SLAB_PLANKS_TOP]: T_PLANKS, [B_SLAB_PLANKS_FULL]: T_PLANKS,
@@ -1532,7 +1617,7 @@ const TextureAtlas = (() => {
           几乎不可见」既有省格口径; 白桦叶整格同图=格 79(T-N03)。
           锈蚀轨道 100(T-FOR-12 T-U01 接线; 一轮票面 98, 二轮合并与白桦撞号
           让位改 100): A1 已画的 80 号格(透明底+枕木+锈轨), 零新画师格
-          (count 81 不动, A1 四格在册)。消费面 = mesh-core rail 专属平铺路径
+          (T-FOR-12 零新格, A1 四格在册; 现 count 84 另含水面候选三格 81~83)。消费面 = mesh-core rail 专属平铺路径
           (R-U12): opts.atlas 注入后按 tiles[100] 取格算顶面 UV(取向从邻块
           派生), 几何走实心通道——本条目是 UV 取格依据, 非图集通道渲染路由。 */
       [B_BIRCH_LOG]: {top: T_BIRCH_TOP, side: T_BIRCH_SIDE, bottom: T_BIRCH_TOP},
