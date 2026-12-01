@@ -50,6 +50,13 @@ const ROOT = path.join(__dirname, '..');
    装载单内): 三件套对 12/14 动过的 mesh-core/texture-atlas/k-core/
    underground-core 过期会炸(新件配旧 config), 逐件钉死同源。 */
 const R1_BASE = 'e927357e484638b03ab37498afc1b0a555c95a26';
+/* 〔D1-impl-2 一次性重定基线(2026-12-02, 主稿 §7.1 #17 口径)〕480² 建场① 差分锚由 R1_BASE 前滚到
+   本票提交 d10a3f1(步骤 4 松叶接线, D1 代码与测试全在): 本票重定 = D1 林相 + 地形 + 松叶,
+   足迹 = 全图(新区密度全域变; design-lead probe-diffsize 体量 182,221 格 = 树 101,836 / 草丛花 ~38k /
+   地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 R1_BASE 实差 166,583 格, 远超 36 格护沿面,
+   足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
+    R1_BASE 仍供 160/240/320² 为空锁与建场③ 耗时基线(两枚皆绿, 不动)。 */
+const R1_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
 const ADV_GROUND = 24;
 /* 票面 6 棵(巨桦 1 + 巨橡 5, 全带 1 格级螺旋台阶的可登巨树) */
 const RAIL_TREES = ['G-N1', 'G-N3', 'G-N4', 'G-S1', 'G-S2', 'G-S4'];
@@ -59,8 +66,9 @@ const FENCE_ID = 97; /* B_FENCE_PLANKS 木板栅栏(碰撞 1.75) */
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {
-  const key = size + (old ? 'o' : 'n');
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+  const base = typeof old === 'string' ? old : R1_BASE;
+  const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
     const opts = {size};
     if (old) {
@@ -68,7 +76,7 @@ function worldFor(size, old) {
       for (const f of ['js/adventure-core.js', 'js/adventure-k-core.js',
         'js/adventure-loot-registry.js', 'js/adventure-underground-core.js',
         'js/config.js', 'js/mesh-core.js', 'js/texture-atlas.js']) {
-        opts.sources[f] = execSync('git show ' + R1_BASE + ':' + f,
+        opts.sources[f] = execSync('git show ' + base + ':' + f,
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8');
       }
     }
@@ -360,24 +368,20 @@ test('T-FOR-16-R1〔锁〕门1 自动跳: 栅栏 97 碰撞 1.75, 触屏 autoJump
 });
 
 /* ============ 建场四件(照跑, 判据零改动实跑核) ============ */
-test('T-FOR-16-R1 建场①: 480² 差分 = 36 格护沿新增(全 0 到 97 且 ⊆ t16 簇足迹)', () => {
-  const oldW = worldFor(480, true);
+test('T-FOR-16-R1 建场①〔锁〕: 480² 对 D1-impl-2 锚差分为空 + 36 格护沿逐棵对账(世界直读, 票前世界为空气)', () => {
+  /* 〔D1-impl-2 一次性重定基线〕原「差分 = 36 格护沿新增(全 0 到 97 且 ⊆ t16 簇足迹)」对 R1_BASE 的差分
+     在 D1 后为 166,583 格(林相/地形/松叶全域面), 判据失准——差分改对 R1_BASE_D1 归零(零变化锁);
+     「每棵 6 格外沿护沿 = 票前空气 → 97 且在簇足迹内」改世界直读(护沿布设测同源派生), 牙不丢。 */
+  const baseW = worldFor(480, R1_BASE_D1);
+  const preW = worldFor(480, true);
   const newW = worldFor(480, false);
   const o = newW.run('ADV_O');
+  const diff = diffCells(newW, baseW.cells(), newW.cells());
+  assert.strictEqual(diff.length, 0,
+      '480² 对 D1-impl-2 锚差分为空(零变化锁): ' +
+      diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
+      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   const rects = t16.footprintRects(o);
-  const diff = diffCells(newW, oldW.cells(), newW.cells());
-  assert.strictEqual(diff.length, 36,
-      '480² 差分恰 36 格(6 棵每棵 6 格外沿护沿; 实体化缺席即红, 实 ' +
-      diff.length + ')');
-  const bad = [];
-  for (const [x, y, z, oc, nc] of diff) {
-    if (!(oc === 0 && nc === FENCE_ID)) bad.push(x + ',' + y + ',' + z + ':' + oc + '>' + nc);
-    if (!t16.inRects(rects, x, y, z)) bad.push(x + ',' + y + ',' + z + ':出足迹');
-  }
-  assert.deepStrictEqual(bad.slice(0, 8), [],
-      '差分全格 = 0 到 97 新增且 ⊆ 簇足迹(y 20 至 42, 护沿不越申报包络): ' +
-      bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
-  /* 逐棵对账: 每棵 6 格都在本树冠顶上一层(与布设测同源派生) */
   const birchLeaf = newW.run('(typeof B_BIRCH_LEAVES === "number") ? B_BIRCH_LEAVES : 99');
   const pineLeaf = newW.run('(typeof B_PINE_LEAVES === "number") ? B_PINE_LEAVES : 101');
   let seen = 0;
@@ -389,9 +393,12 @@ test('T-FOR-16-R1 建场①: 480² 差分 = 36 格护沿新增(全 0 到 97 且 
     for (const f of c.F) {
       const x = gt.x + f.dx;
       const z = gt.z + f.dz;
-      assert.ok(diff.some(([dx, dy, dz, , nc]) =>
-        dx === x && dy === c.crownTop + 1 && dz === z && nc === FENCE_ID),
-      id + ' 外沿 (' + f.dx + ',' + f.dz + ') 在差分在册(0 到 97)');
+      assert.strictEqual(newW.cell(x, c.crownTop + 1, z), FENCE_ID,
+          id + ' 外沿 (' + f.dx + ',' + f.dz + ') 冠顶上一层 = 木栅栏 97(护沿在册)');
+      assert.strictEqual(preW.cell(x, c.crownTop + 1, z), 0,
+          id + ' 外沿 (' + f.dx + ',' + f.dz + ') 票前世界(R1_BASE)为空气(新增有据)');
+      assert.ok(t16.inRects(rects, x, c.crownTop + 1, z),
+          id + ' 外沿 (' + f.dx + ',' + f.dz + ') 在簇足迹内(护沿不越申报包络)');
       seen++;
     }
   }

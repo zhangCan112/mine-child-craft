@@ -47,8 +47,7 @@ const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 家区包络(�
     旧世界其余文件含 k-core 家区件, fbadc47 单源) */
 const t14 = require('./helpers/t14-spec-tables.js'); /* 〔T-FOR-14 修测批二〕差分并集扩 T14 支 */
 
-const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
-    面支与远圈回撤豁免, 返工适配 2026-12-01) */
+/* 〔D1-impl-2 重定基线〕原 t16 簇足迹面支(480² 差分并 T16 簇足迹)随锚前滚退役(建场① 480² 改零变化锁) */
 const t12 = require('./helpers/t12-spec-tables.js'); /* T-FOR-12 道具段(乙类
     适配 2026-12-01: 差分足迹并集扩展 + 道具 id 域, 单源表; 二轮合并支并支
     纯加法, 14/16 支与 12 支各 y 门独立不混) */
@@ -81,11 +80,19 @@ const BASE = '2ba9b0112014d864ae15bacbdcc91a9edab1f339';
    与远圈回撤支(480 段)。 */
 const BASE_HASH_160 = 'de0c824e98cf73d6c4f8f88ef880761c85ea1ae114e1f53c1678b59845828503';
 const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
+/* 〔D1-impl-2 一次性重定基线(2026-12-02, 主稿 §7.1 #17 口径)〕480² 建场① 差分锚由 BASE(2ba9b01) 前滚到
+   本票提交 d10a3f1(步骤 4 松叶接线, D1 代码与测试全在): 本票重定 = D1 林相 + 地形 + 松叶,
+   足迹 = 全图(新区密度全域变; design-lead probe-diffsize 体量 182,221 格 = 树 101,836 / 草丛花 ~38k /
+   地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 BASE 实差 185,020 格 / 足迹外 139,876 格,
+   足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
+    票前锚 BASE 仍供 160² 差分钉(含 BASE_HASH_160 锁)、480² 差异非空与「四矿严格递减」(p 回填方向, 皆绿, 不动)。 */
+const BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
 
-function oldSources() {
+function oldSources(anchor) {/* anchor 缺省 = BASE; D1-impl-2 锚传 BASE_D1 */
+  const b = anchor || BASE;
   const src = {};
   for (const f of CHANGED) {
-    src[f] = execSync('git show ' + BASE + ':' + f,
+    src[f] = execSync('git show ' + b + ':' + f,
         {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8');
   }
   return src;
@@ -114,54 +121,23 @@ const ORE_IDS = [36, 37, 38, 39]; /* B_COAL/IRON/GOLD/DIAMOND_ORE(config.js :432
 const ORE_SET = [STONE].concat(ORE_IDS);
 const inOreDomain = (a, b) => ORE_SET.indexOf(a) >= 0 && ORE_SET.indexOf(b) >= 0;
 
-/* T-FOR-16 远圈密度回撤豁免(判据思路同 adventure-grove-build 的
-   makeRetractJudge, 红方修测 2026-12-01 根干柱带归属): 差异格旧值 ∈ {5,7}
-   且新值出 {5,7}, 且 ±2 邻域存在旧世界原木干柱、该柱列 advNewlandBand ===
-   far——远圈散布树整棵回撤(ADV_NEWLAND.tree.far 0.0008→0.0004 密度槽)的
-   合法效应; 柱列判据带缓存(每列一次 vm 往返) */
-function makeFarRetractJudge(oldWorld) {
-  const a = oldWorld.cells();
-  const W = oldWorld.W;
-  const D = oldWorld.D;
-  const at = (x, y, z) => a[(y * D + z) * W + x];
-  const colCache = {};
-  return function isFarRetract(x, y, z, oc, nc) {
-    if (!((oc === 5 || oc === 7) && nc !== 5 && nc !== 7)) return false;
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
-        const cx = x + dx;
-        const cz = z + dz;
-        const key = cx + ',' + cz;
-        if (!(key in colCache)) {
-          let band = null;
-          for (let yy = 20; yy <= 45; yy++) {
-            if (at(cx, yy, cz) === 5) {
-              band = oldWorld.run('advNewlandBand(' + cx + ',' + cz + ')');
-              break;
-            }
-          }
-          colCache[key] = band;
-        }
-        if (colCache[key] === 'far') return true;
-      }
-    }
-    return false;
-  };
-}
+/* 〔D1-impl-2 重定基线〕原「远圈密度回撤豁免」makeFarRetractJudge 只服务建场① 480² 的足迹判据,
+   随锚前滚退役(差分归零, 判据面消失)。 */
 
 /* 各档新旧世界记忆化(每档至多各建一次; node --test 同文件顺序执行) */
 const WORLD_CACHE = new Map();
-function worldOf(size, old) {
-  const k = size + (old ? 'o' : 'n');
+function worldOf(size, old, anchor) {
+  const b = anchor || BASE;
+  const k = size + (old ? 'o' + b.slice(0, 7) : 'n');
   if (!WORLD_CACHE.has(k)) {
-    const w = old ? mkSizedWorld({size, sources: oldSources()}) : mkSizedWorld({size});
+    const w = old ? mkSizedWorld({size, sources: oldSources(b)}) : mkSizedWorld({size});
     const t0 = Date.now();
     w.build('home');
     WORLD_CACHE.set(k, {w, ms: Date.now() - t0});
   }
   return WORLD_CACHE.get(k);
 }
-const oldW = (size) => worldOf(size, true).w;
+const oldW = (size, anchor) => worldOf(size, true, anchor).w;
 const newW = (size) => worldOf(size, false).w;
 const buildMs = (size, old) => worldOf(size, old).ms;
 
@@ -284,39 +260,23 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
       'TN-V 不进穴室(z≤32 零掏零矿): ' + caveHits.slice(0, 6).join(' '));
 });
 
-test('建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络)且四矿严格递减(480 全域生成)', () => {
+test('建场① 差分 480²: 对 D1-impl-2 锚差分为空〔锁〕+ 对票前锚差异非空且四矿严格递减(480 全域生成)', () => {
+  /* 〔D1-impl-2 一次性重定基线〕原「差异 ⊆ 足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪
+     T16 簇足迹 ∪ 远圈回撤域 ∪ T12 十二域道具落位」对 BASE 的差分在 D1 后实差 185,020 格 / 足迹外
+     139,876 格(林相/地形/松叶全域面)——差分改对 BASE_D1 归零 = 零变化锁, 足迹判据随锚前滚退役;
+     「差异非空」(批 B 生效)与「四矿严格递减」(p 回填方向, 主稿 §3.2.1)仍对票前锚 BASE: 煤 13464→6142 /
+     铁 3521→2003 / 金 2007→725 / 钻 776→231(2026-12-02 实跑)。 */
   const ow = oldW(480);
+  const bw = oldW(480, BASE_D1);
   const nw = newW(480);
   const a = ow.cells();
   const b = nw.cells();
-  const diff = diffCells(nw, a, b);
-  assert.ok(diff.length > 0, '480² 批 B 必须生效(铁硐/U-02 富脉域 240² 起生成)');
-  const o = nw.run('ADV_O');
-  const rects15 = t15.footprintRects(o);
-  const rects13 = t13.footprintRects(o);
-  const rects14 = t14.footprintRects(o); /* 〔T-FOR-14 修测批二〕T14 支 */
-
-  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
-     (t16 单源, 世界坐标随 o 派生) ∪ 远圈密度回撤域(簇建场与 tree.far
-     0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
-  const rects16 = t16.footprintRects(o);
-  const isFarRetract16 = makeFarRetractJudge(ow);
-  const outside = [];
-  for (const [x, y, z, va, vb] of diff) {
-    /* T-FOR-12 乙类适配(2026-12-01): 道具段差异格 = T12_FP 十二域世界像内道具落位
-       (二轮合并支并支: 14 六矩形+16 簇足迹+远圈回撤与 12 支各 y 门独立不混) */
-    const inT12 = y >= 2 && y <= 24 && t12.inT12Fp(x - o.x, z - o.z) && t12PropId(vb);
-    if (!inT11Fp(x - o.x, z - o.z) && !inT12 && !inOreDomain(va, vb) &&
-        !t15.inRects(rects15, x, y, z) && !t13.inRects(rects13, x, y, z) &&
-        !t14.inRects(rects14, x, y, z) &&
-        !t16.inRects(rects16, x, y, z) && !isFarRetract16(x, y, z, va, vb)) {
-      outside.push(x + ',' + y + ',' + z + ':' + va + '->' + vb);
-    }
-  }
-  assert.strictEqual(outside.length, 0,
-      '480² 差异格 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T16 簇足迹 ∪ 远圈回撤域 ∪ T12 十二域道具落位): 足迹外=' +
-      outside.slice(0, 8).join(' ') +
-      (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
+  assert.ok(diffCells(nw, a, b).length > 0, '480² 批 B 必须生效(铁硐/U-02 富脉域 240² 起生成)');
+  const diff = diffCells(nw, bw.cells(), b);
+  assert.strictEqual(diff.length, 0,
+      '480² 对 D1-impl-2 锚差分为空(零变化锁): ' +
+      diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
+      (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   const ca = oreCounts(a);
   const cb = oreCounts(b);
   for (const id of ORE_IDS) {

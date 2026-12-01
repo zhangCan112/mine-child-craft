@@ -40,13 +40,20 @@ const path = require('node:path');
 const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t14 = require('./helpers/t14-spec-tables.js');
-const t16 = require('./helpers/t16-spec-tables.js'); /* 〔合并解 2026-12-01〕480² 差分并 T16 合并态支 */
+/* 〔D1-impl-2 重定基线〕原 t16 合并态面支(480² 差分并 T16 簇足迹)随锚前滚退役(建场①③ 改零变化锁) */
 const CascadeLib = require('../js/cascade-core.js');
 
 const ROOT = path.join(__dirname, '..');
 /* 差分锚(经理令 2026-12-01): 静态钉死全 hash, 禁动态 rev-parse——锚取
    「本票 merge 的集成侧父」= ae02bef(T-FOR-11 二轮合并解, 含 13/15) */
 const T14_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
+/* 〔D1-impl-2 一次性重定基线(2026-12-02, 主稿 §7.1 #17 口径)〕480² 建场① 差分锚由 T14_BASE(ae02bef) 前滚到
+   本票提交 d10a3f1(步骤 4 松叶接线, D1 代码与测试全在): 本票重定 = D1 林相 + 地形 + 松叶,
+   足迹 = 全图(新区密度全域变; design-lead probe-diffsize 体量 182,221 格 = 树 101,836 / 草丛花 ~38k /
+   地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 T14_BASE 实差 172,675 格 / 足迹外 143,926 格,
+   足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
+    票前锚 T14_BASE 仍供 160² 差分钉、480² 差异非空与建场③ 耗时基线(皆绿, 不动)。 */
+const T14_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
 
 /* 方块 id(字面引用——宿主域无 config 具名常量, k-core/loot-build 同款) */
 const ID = {
@@ -58,15 +65,16 @@ const ID = {
 
 /* ============ 差分装具(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {
-  const key = size + (old ? 'o' : 'n');
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+  const base = typeof old === 'string' ? old : T14_BASE;
+  const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
     const opts = {size};
     if (old) {
       opts.sources = {
-        'js/adventure-core.js': execSync('git show ' + T14_BASE + ':js/adventure-core.js',
+        'js/adventure-core.js': execSync('git show ' + base + ':js/adventure-core.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/adventure-k-core.js': execSync('git show ' + T14_BASE + ':js/adventure-k-core.js',
+        'js/adventure-k-core.js': execSync('git show ' + base + ':js/adventure-k-core.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
       };
     }
@@ -92,7 +100,7 @@ function diffCells(w, a, b) {
   return out;
 }
 const O160 = {x: 0, z: 0};
-const O480 = {x: 160, z: 160};
+/* 〔D1-impl-2 重定基线〕原 O480(480² 差分足迹派生偏移)随建场①③ 改零变化锁退役(160² 钉只用 O160) */
 
 /* ============ 段 0 缝钉(交界表对表 + T15 在场 + T06 换型防回退) ============ */
 
@@ -529,31 +537,21 @@ test('T-FOR-14 建场① 红: 160² 差分 ⊆ 本票申报足迹(六矩形)且�
   assert.ok(diff.length >= 1, '差异非空(本票实体化落地, 重定基线有据, 快照锁有牙)');
 });
 
-test('T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪ T16 合并态面 + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-14 建场①③: 480² 对 D1-impl-2 锚差分为空〔锁〕+ 对票前锚差异非空 + 耗时 ≤1.5x(读数进回执)', () => {
+  /* 〔D1-impl-2 一次性重定基线〕原「480² 差分 ⊆ 申报足迹 ∪ T16 簇足迹 ∪ 远圈回撤形态」对 T14_BASE 的
+     差分在 D1 后实差 172,675 格 / 足迹外 143,926 格(林相/地形/松叶全域面)——差分改对 T14_BASE_D1
+     归零 = 零变化锁; 「差异非空」(全组含带档两组生成)与建场③ 耗时仍对票前锚 T14_BASE。 */
   const oldW = worldFor(480, true);
+  const baseW = worldFor(480, T14_BASE_D1);
   const newW = worldFor(480, false);
-  const rects = t14.footprintRects(O480);
-  const rects16 = t16.footprintRects(O480);
-  const bufO = oldW.cells();
-  const bufN = newW.cells();
-  const diff = diffCells(newW, bufO, bufN);
-  const outside = diff.filter(([x, y, z]) => {
-    if (t14.inRects(rects, x, y, z)) return false;
-    /* 〔合并解 2026-12-01〕T16 合并态面: 旧世界源码锚 ae02bef(本票 merge 的
-       集成侧父)无 advBuildGrove 挂点, 差分含 ce9c8c4 的簇足迹新增格; far
-       回撤格(t16 足迹外远圈散布树撤除 5/7/98→0, 只减不增)按值形态放行
-       (根干柱带归属判据单源在 grove-build makeRetractJudge, 此处等价形态) */
-    if (t16.inRects(rects16, x, y, z)) return false;
-    const i = (y * newW.D + z) * newW.W + x;
-    return !((bufO[i] === 5 || bufO[i] === 7 || bufO[i] === 98) && bufN[i] === 0);
-  });
-  assert.strictEqual(outside.length, 0,
-      '480² 差异格 ⊆ 申报足迹(o={160,160} 派生) ∪ T16 簇足迹 ∪ 远圈回撤形态: 足迹外=' +
-      outside.slice(0, 8).map((c) => c.join(',')).join(' ') +
-      (outside.length > 8 ? ' 等 ' + outside.length : '') + '(实差 ' + diff.length + ' 格)');
-  assert.ok(diff.length >= 1, '480² 差异非空(全组含带档两组生成)');
+  const diff = diffCells(newW, baseW.cells(), newW.cells());
+  assert.strictEqual(diff.length, 0,
+      '480² 对 D1-impl-2 锚(' + T14_BASE_D1.slice(0, 7) + ')差分为空(零变化锁): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
+  assert.ok(diffCells(newW, oldW.cells(), newW.cells()).length >= 1,
+      '480² 对票前锚(T14_BASE)差异非空(全组含带档两组生成)');
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
-      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms +
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③, 基线 = 票前锚 T14_BASE): old=' + oldW.ms +
       'ms new=' + newW.ms + 'ms');
 });
 

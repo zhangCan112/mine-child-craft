@@ -33,14 +33,20 @@ const {execSync} = require('node:child_process');
 const {mkSizedWorld} = require('./helpers/sized-world.js');
 const t13 = require('./helpers/t13-spec-tables.js'); /* T-FOR-13 规格单源(差分足迹
    并集与基线前滚, 红方修测批 2026-12-01) */
-const t16 = require('./helpers/t16-spec-tables.js'); /* T-FOR-16 簇足迹单源(480 差分
-   面支与远圈回撤豁免, 返工适配 2026-12-01) */
+/* 〔D1-impl-2 重定基线〕原 t16 簇足迹面支(480² 差分并 T16 簇足迹)随锚前滚退役(建场①③ 改零变化锁) */
 
 const ROOT = path.join(__dirname, '..');
 const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR-13
    红方裁决随票前滚 2026-12-01: 本票施工基线; 前值链 efcafb2(15 施工基线)→
    2ba9b01(经理合并解前滚=T-FOR-10 批 A 掏洞与 G1 金腔修复实体化后的合并态
    现网), 差异面随基线逐票收窄为纯最新票面) */
+/* 〔D1-impl-2 一次性重定基线(2026-12-02, 主稿 §7.1 #17 口径)〕480² 建场① 差分锚由 T15_BASE(515b3f6) 前滚到
+   本票提交 d10a3f1(步骤 4 松叶接线, D1 代码与测试全在): 本票重定 = D1 林相 + 地形 + 松叶,
+   足迹 = 全图(新区密度全域变; design-lead probe-diffsize 体量 182,221 格 = 树 101,836 / 草丛花 ~38k /
+   地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 T15_BASE 实差 183,700 格 / 足迹外 139,876 格,
+   足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
+    票前锚 T15_BASE 仍供 160² 差分钉、E-1、E-6 / 东径 / 通廊的新旧对比与建场③ 耗时基线(皆绿, 不动)。 */
+const T15_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
 const ADV_GROUND = 24;
 
 /* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
@@ -57,15 +63,16 @@ const GUIDE_ABSENT = [
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {
-  const key = size + (old ? 'o' : 'n');
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+  const base = typeof old === 'string' ? old : T15_BASE;
+  const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
     const opts = {size};
     if (old) {
       opts.sources = {
-        'js/adventure-core.js': execSync('git show ' + T15_BASE + ':js/adventure-core.js',
+        'js/adventure-core.js': execSync('git show ' + base + ':js/adventure-core.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/adventure-paths-core.js': execSync('git show ' + T15_BASE + ':js/adventure-paths-core.js',
+        'js/adventure-paths-core.js': execSync('git show ' + base + ':js/adventure-paths-core.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
       };
     }
@@ -264,36 +271,23 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
 });
 
 /* ============ 建场① 差分 480 + 建场③ 耗时 ============ */
-test('T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-15 建场①③: 480² 对 D1-impl-2 锚差分为空〔锁〕+ 耗时 ≤1.5x(读数进回执)', () => {
+  /* 〔D1-impl-2 一次性重定基线〕原「480² 差分 ⊆ 申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支 ∪ T16 簇足迹 ∪
+     远圈回撤域」对 T15_BASE 的差分在 D1 后实差 183,700 格 / 足迹外 139,876 格(林相/地形/松叶全域面,
+     足迹矩形豁免不可达)——差分改对 T15_BASE_D1 归零 = 零变化锁, 票面足迹判据随锚前滚退役(本测只用过);
+     建场③ 耗时仍对票前锚 T15_BASE。E-6 / 东径 / 通廊的新旧对比钉不走本锚(见 T15_BASE_D1 注)。 */
   const oldW = worldFor(480, true);
+  const baseW = worldFor(480, T15_BASE_D1);
   const newW = worldFor(480, false);
   assert.strictEqual(newW.oob().length, 0, '480 越界写哨兵零命中(建场②复钉)');
-  const rects = footprintRects(newW);
-  const o = newW.run('ADV_O');
-  /* T-FOR-16 面支(返工适配 2026-12-01, fbadc47「六支并存」同先例): 簇足迹
-     (t16 单源 footprintRects, 世界坐标随 o 派生) ∪ 远圈密度回撤域(8 簇建场
-     与 tree.far 0.0004 只在 480 生产档武装; 面溢入=判据加豁免支, 非基线前滚) */
-  const rects16 = t16.footprintRects(o);
-  const isFarRetract = makeFarRetractJudge(oldW);
-  const bufA = oldW.cells();
-  const bufB = newW.cells();
-  const diff = diffCells(newW, bufA, bufB);
-  const out = diff.filter(([x, y, z]) => {
-    if (inRects(rects, x, y, z) || inT11Foot(x, z, o) || inT14Foot(x, y, z, o)) return false;
-
-    if (inRects(rects, x, y, z) || inT11Foot(x, z, o)) return false;
-    if (t16.inRects(rects16, x, y, z)) return false;
-    const i = (y * newW.D + z) * newW.W + x;
-    if (inOreDomain(bufA[i], bufB[i])) return false;
-    return !isFarRetract(x, y, z, bufA[i], bufB[i]);
-  });
+  const diff = diffCells(newW, baseW.cells(), newW.cells());
   /* 〔D1-impl-2 防爆〕差分清单只断长度(同建场① 160² 注) */
-  assert.strictEqual(out.length, 0,
-      '480² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支 ∪ T16 簇足迹 ∪ 远圈回撤域内(实差 ' +
-      diff.length + ' 格, 足迹外 ' +
-      out.slice(0, 8).map((c) => c.join(',')).join(' ') + (out.length > 8 ? ' 等 ' + out.length : '') + ')');
+  assert.strictEqual(diff.length, 0,
+      '480² 对 D1-impl-2 锚(' + T15_BASE_D1.slice(0, 7) + ')差分为空(零变化锁): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
-      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=' + oldW.ms + 'ms new=' + newW.ms + 'ms');
+      'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③, 基线 = 票前锚 T15_BASE): old=' + oldW.ms +
+      'ms new=' + newW.ms + 'ms');
 });
 
 /* ============ 480 路床逐格(K 稿 G.1) ============ */
