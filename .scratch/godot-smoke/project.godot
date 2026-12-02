@@ -1,0 +1,15 @@
+; Godot 冒烟工程：引擎装好+模板装入后,用
+;   E:\godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release Web ..\..\godot-smoke-out\index.html
+; 验证 Web 导出全链路。渲染器锁定 Compatibility(WebGL2),单线程导出。
+config_version=5
+
+[application]
+
+config/name="godot-smoke"
+config/features=PackedStringArray("4.7")
+run/main_scene="res://main.tscn"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

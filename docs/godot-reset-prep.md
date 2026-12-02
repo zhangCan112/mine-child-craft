@@ -13,6 +13,8 @@
 
 下载完成后待执行的安装步骤（本节留给执行会话）：
 
+> **✅ 2026-12-02 已全部完成**：编辑器解压至 `E:\godot\4.7.2-stable\`（单 exe 免安装），两包 SHA512 均校验 OK，模板 35 个文件（含 8 个 web 变体）已装入 `%APPDATA%\Godot\export_templates\4.7.2.stable\`，`--version`/`--headless --quit` 冒烟通过，并用 `.scratch/godot-smoke/` 脚手架实跑 `--export-release Web` 端到端导出成功（index.html + index.wasm 37.7MB + index.pck，exit 0）。下方为当时的执行步骤存档：
+
 1. 解压 `Godot_v4.7.2-stable_win64.exe.zip` → `E:\godot\4.7.2-stable\Godot_v4.7.2-stable_win64.exe`（编辑器是单 exe，免安装）；
 2. SHA512 校验两个包（对照官方 `SHA512-SUMS.txt`）；
 3. tpz 改名 `.zip` 解压，把 `templates\` 目录整体复制到 `%APPDATA%\Godot\export_templates\4.7.2.stable\`（编辑器按此路径自动发现导出模板，否则首次导出会提示重新下载）；
