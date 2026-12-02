@@ -19,7 +19,10 @@
    取 advContentRand(9111) 最小的 n(x) 格(n: x33=3 x34=2 x35=2 x36=1, 共 7
    格, 取用率 100/67/40/9% 即「由疏到密」); 弹坑/灯柱/茧 = 定点直写。
    红期口径: 标「红」的用例在实现落地前必须失败(红因=断言红, 前庭格现状
-   为空气/草皮, 非 ReferenceError); 标「钉」的用例接线前后都须绿。 */
+   为空气/草皮, 非 ReferenceError); 标「钉」的用例接线前后都须绿。
+   〔改造 D3 §10.1 #3〕480 前庭两套布局: 160 走 K4_LAYOUT_DEV(现表冻结, F1/F4 逐字节);
+   生产档 480 走 K4_LAYOUT_480(丘心相对偏移, D3 稿 §1.4 表, 黑巢迁 (66,262)), F5 改断言到
+   新布局 + 旧址零残留钉(L480 常量 = §1.4 表唯一誊抄处)。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -271,9 +274,28 @@ test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 �
   assert.strictEqual(newW.oob().length, 0, '新世界越界哨兵零命中(建场②)');
 });
 
-/* ============ 480² 建场(建场②③ + K 稿世界系坐标) ============ */
+/* ============ 480² 建场(建场②③; 〔改造 D3 §10.1 #3〕480 前庭布局) ============ */
 
-test('T-FOR-17 F5 红: 480² 前庭件落 K 稿世界系(o=160), 越界哨兵零命中, 耗时 1.5x 判据', () => {
+/* 〔改造 D3 §10.1 #3〕480 前庭布局期望(D3 稿 §1.4 表世界坐标逐格誊抄, 唯一誊抄处; 丘心 (66,262) =
+   ADV_NESTS[3] 随 ADV_NEST_RELOC480 迁西野南麓): 件 y 随各格地表(新址是坡地, k4Top = 24 + advHeightAt)。
+   件数对账(§1.4): 翻倒灯柱 ×2(删「家的边界」那根) · 弹坑 ×4 组 13 格 · 茧 ×2 · 路标石 ×2(路口 ★ +
+   北坡; §1.4 对账行写 ×3 但表内只给两垛坐标, 按表施工, 差一垛回执报 design-lead) · 家向石 ×3(路口 ★ +
+   北坡 ×2) · 灭灯柱 ×1 · 苔石斑 20 格(环带 13 + 外环 7, 盐 9140)。 */
+const QUARTZ = 17;
+const ADV_GROUND = 24; /* 地表基准 y(config ADV_GROUND 同值; 测试侧字面引用, k-core 头注口径) */
+const L480 = {
+  lamps: [[61, 268], [73, 264]], /* 柱基 + 东邻横躺 */
+  craters: [[72, 258], [73, 258], [72, 257], [70, 271], [69, 271], [70, 272], [71, 271],
+    [60, 271], [59, 271], [60, 272], [59, 258], [59, 257], [60, 258]],
+  cocoons: [{wool: [71, 259], log: [72, 259], fence: [71, 260]},
+    {wool: [72, 267], log: [73, 267], fence: [72, 268]}],
+  signs: [[66, 240], [76, 262]], /* 路标石: 圆石底 + 石英顶(2 高) */
+  ways: [[68, 240], [56, 258], [78, 256]], /* 家向石 V: 尖格 + 四臂(家锚派生, 尖指东) */
+  lampPost: [58, 254], /* 灭灯柱: 2 高圆石柱, 顶上空着 */
+};
+const DEN480 = {x: 66, z: 262};
+
+test('T-FOR-17 F5 红: 480² 前庭件落新址布局(D3 §1.4, 随地表), 越界哨兵零命中, 耗时 1.5x 判据', () => {
   const t0 = Date.now();
   const oldW = mkSizedWorld({size: 480, files: FILES.slice(), sources: oldSources()});
   oldW.build('home');
@@ -283,36 +305,119 @@ test('T-FOR-17 F5 红: 480² 前庭件落 K 稿世界系(o=160), 越界哨兵零
   newW.build('home');
   const tNew = Date.now() - t1;
   const buf = newW.cells();
-  /* 灯柱/茧: 480 世界系坐标 = 内容 + 160(advShiftAll 平移锚) */
-  for (const l of LAMPS) {
-    const wx = l.base[0] + 160;
-    const wz = l.base[1] + 160;
-    assert.strictEqual(cellOf(newW, buf, wx, 25, wz), COBBLE,
-        '480² 灯柱柱基 (480 ' + l.at480.join(',') + ')');
-    assert.strictEqual(cellOf(newW, buf, wx + 1, 25, wz), COBBLE,
-        '480² 灯柱横躺东邻 (' + wx + ',' + wz + ')');
+  const top = (x, z) => ADV_GROUND + newW.run('advHeightAt(' + x + ',' + z + ')');
+  const at = (x, y, z) => buf[(y * newW.D + z) * newW.W + x];
+  assert.deepStrictEqual([newW.run('ADV_NESTS[3].x'), newW.run('ADV_NESTS[3].z')], [DEN480.x, DEN480.z],
+      '480² 黑巢丘心 = (66,262)(D3 §1.2, RELOC480 迁位)');
+  /* 翻倒灯柱 ×2: 柱基 + 东邻横躺, 立在地表上一层 */
+  for (const [x, z] of L480.lamps) {
+    assert.strictEqual(at(x, top(x, z) + 1, z), COBBLE, '480² 翻倒灯柱柱基 (' + x + ',' + z + ')');
+    assert.strictEqual(at(x + 1, top(x + 1, z) + 1, z), COBBLE, '480² 翻倒灯柱横躺东邻 (' + (x + 1) + ',' + z + ')');
   }
-  for (const c of COCOONS) {
-    assert.strictEqual(cellOf(newW, buf, c.wool[0] + 160, 25, c.wool[1] + 160), WOOL,
-        c.tag + ' 白羊毛 (480)');
-    assert.strictEqual(cellOf(newW, buf, c.leaf[0] + 160, 26, c.leaf[2] + 160), LEAVES,
-        c.tag + ' 顶叶 (480)');
+  /* 浅弹坑 ×4 组 13 格: 表面格去草成空气, 露出脚下泥土(1 深) */
+  for (const [x, z] of L480.craters) {
+    assert.strictEqual(at(x, top(x, z), z), 0, '480² 弹坑面去草 (' + x + ',' + z + ')');
+    assert.strictEqual(at(x, top(x, z) - 1, z), DIRT, '480² 弹坑底露泥土 (' + x + ',' + z + ')');
   }
-  for (const c of CRATERS) {
-    const [cx480, cz480] = c.cells[0].map((v) => v + 160);
-    assert.strictEqual(cellOf(newW, buf, cx480, 24, cz480), 0,
-        '480² 弹坑面去草 (' + cx480 + ',' + cz480 + ')');
+  /* 白羊毛茧 ×2 */
+  for (const c of L480.cocoons) {
+    assert.strictEqual(at(c.wool[0], top(c.wool[0], c.wool[1]) + 1, c.wool[1]), WOOL, '茧白羊毛 (' + c.wool + ')');
+    assert.strictEqual(at(c.log[0], top(c.log[0], c.log[1]) + 1, c.log[1]), LOG, '茧横躺原木 (' + c.log + ')');
+    assert.strictEqual(at(c.wool[0], top(c.wool[0], c.wool[1]) + 2, c.wool[1]), LEAVES, '茧顶叶 (' + c.wool + ')');
+    assert.strictEqual(at(c.fence[0], top(c.fence[0], c.fence[1]) + 1, c.fence[1]), FENCE, '茧邻格栅栏 (' + c.fence + ')');
   }
-  const mossN = newW.run(`(() => { let n = 0;
-      for (let x = ${FOOT.x1 + 160}; x <= ${FOOT.x2 + 160}; x++) {
-        for (let z = ${FOOT.z1 + 160}; z <= ${FOOT.z2 + 160}; z++) {
-          if (worldCells[(24 * WORLD_D + z) * WORLD_W + x] === ${MOSS}) n++;
+  /* 路标石 ×2: 圆石底 + 石英顶(巢 = 石英) */
+  for (const [x, z] of L480.signs) {
+    assert.strictEqual(at(x, top(x, z) + 1, z), COBBLE, '路标石圆石底 (' + x + ',' + z + ')');
+    assert.strictEqual(at(x, top(x, z) + 2, z), QUARTZ, '路标石石英顶 (' + x + ',' + z + ')');
+  }
+  /* 家向石 ×3: 尖格 + 四臂(家锚派生指东 → 两臂向西张开), 各臂随各格地表 */
+  const armsE = [[-1, -1], [-2, -2], [-1, 1], [-2, 2]];
+  for (const [x, z] of L480.ways) {
+    assert.strictEqual(at(x, top(x, z) + 1, z), COBBLE, '家向石尖格 (' + x + ',' + z + ')');
+    for (const [ax, az] of armsE) {
+      assert.strictEqual(at(x + ax, top(x + ax, z + az) + 1, z + az), COBBLE,
+          '家向石臂 (' + (x + ax) + ',' + (z + az) + ')');
+    }
+  }
+  /* 灭灯柱 ×1: 2 高圆石柱, 顶上空着 */
+  const [lx, lz] = L480.lampPost;
+  assert.strictEqual(at(lx, top(lx, lz) + 1, lz), COBBLE, '灭灯柱下段');
+  assert.strictEqual(at(lx, top(lx, lz) + 2, lz), COBBLE, '灭灯柱上段');
+  assert.strictEqual(at(lx, top(lx, lz) + 3, lz), 0, '灭灯柱顶上空着(不写火把)');
+  /* 苔石斑恰 20 格: 丘心 5<d≤8 取 13(内) + 8<d≤12 取 7(外), 全部嵌平随地表, 内密外疏 */
+  const moss = newW.run(`(() => { const out = []; for (let x = ${DEN480.x - 13}; x <= ${DEN480.x + 13}; x++) {
+      for (let z = ${DEN480.z - 13}; z <= ${DEN480.z + 13}; z++) {
+        const top = ADV_GROUND + advHeightAt(x, z);
+        if (worldCells[(top * WORLD_D + z) * WORLD_W + x] === ${MOSS}) {
+          out.push([x, z, Math.hypot(x - ${DEN480.x}, z - ${DEN480.z}), top]);
         }
-      } return n; })()`);
-  assert.strictEqual(mossN, MOSS_ALL.length,
-      '480² 苔石斑随内容散列平移等数(20 格; advContentRand 内容坐标散列档位无关)');
+      } } return out; })()`);
+  assert.strictEqual(moss.length, 20, '480² 苔石斑恰 20 格(D3 §1.4 件数对账: 环带 13 + 外环 7 → 全部环带): got ' + moss.length);
+  let inner = 0;
+  let outer = 0;
+  for (const [x, z, d, ty] of moss) {
+    assert.ok(d > 5 && d <= 12, '苔石斑 (' + x + ',' + z + ') 在 5<d≤12 内(d=' + d.toFixed(2) + ')');
+    assert.strictEqual(at(x, ty + 1, z), 0, '苔石嵌平随地表, 顶上无物 (' + x + ',' + z + ')');
+    if (d <= 8) inner++; else outer++;
+  }
+  assert.deepStrictEqual([inner, outer], [13, 7], '苔石斑内环 13 / 外环 7(由密到疏: 内环面密度 ≥ 外环)');
   assert.strictEqual(newW.oob().length, 0, '480² 越界写哨兵零命中(建场②)');
   assert.ok(tNew <= tOld * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
       'old=' + tOld + 'ms new=' + tNew + 'ms');
+});
+
+/* 〔改造 D3 §10.2 480 钉〕旧址零残留: 黑巢迁走后 (186,232) 一带回到自然地面——丘体体积
+   x∈[181,191] × z∈[227,237] × y≥25 无黑曜石/圆石/苔石; 旧前庭件格(K4 开发档表 480 世界像)回草皮;
+   旧苔石斑扫描域(K4_FOOT 世界像)y24 零苔石。注: 西径 K 段绕行路床与 J2 节点件(T15, D2 I-1 接口)
+   在旧前庭以南/以北照旧, 不属黑巢残留。 */
+test('改造 D3 480 钉: 旧黑巢址零残留(丘体体积无黑曜石/圆石/苔石, 旧前庭件格回草皮, 旧扫描域零苔石)', () => {
+  const w = mkSizedWorld({size: 480});
+  w.build('home');
+  const buf = w.cells();
+  const at = (x, y, z) => buf[(y * w.D + z) * w.W + x];
+  const OBSIDIAN = w.run('B_OBSIDIAN');
+  const GLOW = w.run('B_GLOWSTONE');
+  const BAD = [OBSIDIAN, COBBLE, MOSS, GLOW];
+  let residue = 0;
+  for (let x = 181; x <= 191; x++) {
+    for (let z = 227; z <= 237; z++) {
+      /* 自然地面: 列内 y22~26 必有草皮(黑巢压平圆随迁撤走后旧趾回 amp 1 的自然起伏, 不再恒 y24) */
+      let grassY = -1;
+      for (let y = 22; y <= 26 && grassY < 0; y++) if (at(x, y, z) === 1) grassY = y;
+      assert.ok(grassY >= 0, '旧址 (' + x + ',' + z + ') 列内 y22~26 有自然草皮');
+      for (let y = 25; y <= 40; y++) {
+        if (BAD.includes(at(x, y, z))) residue++;
+      }
+    }
+  }
+  assert.strictEqual(residue, 0, '旧址丘体体积 x∈[181,191]×z∈[227,237]×y≥25 零黑曜石/圆石/苔石/发光岩: 实 ' + residue);
+  /* 旧前庭件格(K4 开发档表 480 世界像 = 内容 + 160): 灯柱/茧/苔石位不再是前庭件(回自然面或草皮, 随起伏);
+     弹坑位不再是坑面(列内有草皮)。判据 = 非前庭件方块 */
+  const PIECE = [COBBLE, WOOL, LEAVES, LOG, FENCE, MOSS];
+  for (const l of LAMPS) {
+    for (const [px, pz] of [l.base, l.lie]) {
+      const natural = [24, 25, 26].every((y) => !PIECE.includes(at(px[0] + 160, y, pz[1] + 160)));
+      assert.ok(natural, '旧址灯柱位 (' + l.at480 + ') 无前庭件残留');
+    }
+  }
+  for (const c of CRATERS) {
+    for (const [x, z] of c.cells) {
+      assert.ok(!PIECE.includes(at(x + 160, 24, z + 160)) && !PIECE.includes(at(x + 160, 25, z + 160)),
+          '旧址弹坑位 (' + (x + 160) + ',' + (z + 160) + ') 无前庭件残留');
+    }
+  }
+  for (const c of COCOONS) {
+    for (const p of [c.wool, c.log, c.fence]) {
+      assert.ok(!PIECE.includes(at(p[0] + 160, 25, p[1] + 160)), c.tag + ' 旧址地面件位无残留');
+    }
+    assert.ok(!PIECE.includes(at(c.leaf[0] + 160, 26, c.leaf[2] + 160)), c.tag + ' 旧址顶叶位无残留');
+  }
+  /* 旧苔石斑扫描域(K4_FOOT 世界像)y22~26 零苔石: 条带盐 9111 退役 + 环带盐 9110 不再在旧址掷点 */
+  const oldMoss = w.run(`(() => { let n = 0; for (let x = ${FOOT.x1 + 160}; x <= ${FOOT.x2 + 160}; x++) {
+      for (let z = ${FOOT.z1 + 160}; z <= ${FOOT.z2 + 160}; z++) {
+        for (let y = 22; y <= 26; y++) if (worldCells[(y * WORLD_D + z) * WORLD_W + x] === ${MOSS}) n++;
+      } } return n; })()`);
+  assert.strictEqual(oldMoss, 0, '旧址苔石斑扫描域(K4_FOOT 世界像)零苔石');
 });

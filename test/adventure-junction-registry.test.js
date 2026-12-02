@@ -224,12 +224,15 @@ test('装载平移 480² 档表值直证: 三组平移锚 + 禁入 disc 在 o=16
   const k19 = w480.run('ADV_U_KEEPOUT').find((r) => r.id === 'K-19');
   assert.deepStrictEqual([k19.cx, k19.cz], [311, 284],
       '480² K-19 = 内容 (151,124) + o(160)(禁入 disc 组真平移)');
-  /* 〔改造 D3 §10.1 #2 三表同量〕K-09 圆随巢迁位: 生产档 480 = ADV_NESTS[0] (261,172)
-     (内容 (44,60) + o + RELOC480[0] (57,-48)); 交叉登记与巢位行同读一张增量表 */
+  /* 〔改造 D3 §10.1 #2 三表同量〕K-09 圆随巢迁位: 生产档 480 = ADV_NESTS[0](内容 (44,60) + o +
+     advNestReloc(0)); 增量 (+57,-48) → (261,172), K-09 迁位暂缓开关 false 时恒等 (204,220)——
+     交叉登记与巢位行同读一张增量表, 两态都逐值相等 */
   const k09 = w480.run('ADV_U_KEEPOUT').find((r) => r.id === 'K-09');
-  assert.deepStrictEqual([k09.cx, k09.cz], [261, 172], '480² K-09 圆心 (261,172)(D3 §2.3 新址)');
   assert.deepStrictEqual([k09.cx, k09.cz], w480.run('[ADV_NESTS[0].x, ADV_NESTS[0].z]'),
-      '480² K-09 圆心 = ADV_NESTS[0](消费端逐值相等, 档位无关)');
+      '480² K-09 圆心 = ADV_NESTS[0](消费端逐值相等, 档位与暂缓开关无关)');
+  const k09On = w480.run('ADV_NEST_RELOC480_K09_ON');
+  assert.deepStrictEqual([k09.cx, k09.cz], k09On ? [261, 172] : [204, 220],
+      '480² K-09 圆心 = ' + (k09On ? '(261,172) 新址' : '(204,220) 旧址(迁位暂缓: 内环W环8 路床压新址)'));
 });
 
 test('表职责边界: 两表独立成表(各自导出, 无嵌套引用), N/S 引用型足迹边界在头注注记', () => {

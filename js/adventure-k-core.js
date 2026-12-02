@@ -11,8 +11,8 @@
    地下段: 掏腔+巢心件+地表读法+地盘标记环), 后续 K 新件(K-10/K-11/
    K-19)随 K 线建场票逐件入列。
    坐标口径: 各段各按其票口径——K-04 段内容表 160 基准字面量经 advKShift
-   装载期平移(裸装载恒等回落缝); K-09/T13/T14 段书写值一律 K 稿内容坐标,
-   写块前经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效);
+   装载期平移(裸装载恒等回落缝; 开发档冻结), 生产档 480 改走 K4_LAYOUT_480 丘心相对偏移表(改造 D3 §10.1 #3, 随地表写); K-09/T13/T14 段书写值一律 K 稿内容坐标,
+   写块前经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效; K-09 另加 advNestReloc(0) 迁位增量, 改造 D3 §10.1 #2);
    确定性掷点走 advContentRand(世界坐标减 o 还原内容坐标再掷, 两档逐值
    同构)。
    interface: advBuildK()(K 分区新件建场总入口; 现 = K-04 前庭段 +
@@ -165,6 +165,102 @@ function advK4Moss() {
 }
 
 
+/* ---------- 〔改造 D3 §10.1 #3〕K-04 前庭两套布局: DEV 冻结 / 480 丘心相对 ----------
+   K4_LAYOUT_DEV = 上段现表原样(160 基准字面量 + advKShift), 冻结给 160/240/320, 逐字节不变;
+   K4_LAYOUT_480 = D3 稿 §1.4 偏移表(丘心 = ADV_NESTS[3] 世界坐标 + 偏移; 生产档 480 黑巢已经
+   ADV_NEST_RELOC480 迁西野南麓 (66,262)): 旧址同件 Δ(-120,+30) 平移(翻倒灯柱删「家的边界」那根
+   → ×2 · 弹坑 ×4 · 茧 ×2)+ ★ 新件(路口路标石/家向石 · 北坡路标石/家向石 ×2/灭灯柱)+ 苔石斑
+   「环带 13 + 条带 7 → 全部环带 20 格」(盐 9140, 5<d≤8 取 13 · 8<d≤12 取 7, 按散列值 top-n
+   恰数, 内密外疏)。y 口径: 新址是坡地(压平圆 r9 外 ±1~3), 480 件一律随各格地表写
+   (k4Top = ADV_GROUND + advHeightAt, paths-core 件同口径); r9 内恒 y24 与旧址写法等值。
+   消费 paths-core 引导物件(advSignStone/advHomeWayStone/advLampPost)不收编, 与 T13/T14 段同口径。 */
+const K4_LAYOUT_480 = {
+  lamps: [[-5, 6], [7, 2]], /* 翻倒灯柱 ×2 (61,268)(73,264): 柱基 + 东邻横躺 */
+  craters: [[6, -4], [7, -4], [6, -5], /* 弹坑 (72,258) 3 格 */
+    [4, 9], [3, 9], [4, 10], [5, 9], /* (70,271) 4 格 */
+    [-6, 9], [-7, 9], [-6, 10], /* (60,271) 3 格 */
+    [-7, -4], [-7, -5], [-6, -4]], /* (59,258) 3 格 */
+  cocoons: [{wool: [5, -3], log: [6, -3], fence: [5, -2]}, /* 茧 (71,259) */
+    {wool: [6, 5], log: [7, 5], fence: [6, 6]}], /* 茧 (72,267) */
+  signs: [[0, -22], [10, 0]], /* 路标石 ×2 石英顶: ★ 路口 (66,240) · 北坡 (76,262) */
+  ways: [[2, -22], [-10, -4], [12, -6]], /* 家向石 ×3: ★ 路口 (68,240) · 北坡 (56,258)(78,256) */
+  lampPost: [[-8, -8]], /* 灭灯柱 ×1 北坡 (58,254) */
+  moss: {lo: 5, hi: 8, n: 13, lo2: 8, hi2: 12, n2: 7, salt: 9140}, /* 苔石斑 20 格 = 环带 13 + 外环 7 */
+  corridor: {x1: -2, x2: 2, z1: 4, z2: 8}, /* 涌出台阶走廊带(旧址 x[24,28]×z[76,80] 同相对几何) */
+};
+function advK4Top(x, z) {/* 480 件地表(随高度场): 与 paths-core advPathsTop 同式 */
+  return ADV_GROUND + advHeightAt(x, z);
+}
+
+function advK4Build480() {/* K-04 前庭 480 布局建场(丘心相对偏移, 随地表写) */
+  const n = ADV_NESTS[3];
+  const L = K4_LAYOUT_480;
+  const at = ([dx, dz]) => [n.x + dx, n.z + dz];
+  for (const l of L.lamps) {/* 翻倒灯柱: 柱基立着 + 东邻格横躺 */
+    const [x, z] = at(l);
+    setBlockRaw(x, advK4Top(x, z) + 1, z, 4);
+    setBlockRaw(x + 1, advK4Top(x + 1, z) + 1, z, 4);
+  }
+  for (const c of L.craters) {/* 浅弹坑: 表面格去草成空气, 露出脚下泥土(1 深) */
+    const [x, z] = at(c);
+    const top = advK4Top(x, z);
+    const face = getBlock(x, top, z);
+    if ((face === 1 || face === 2) && getBlock(x, top + 1, z) === 0) setBlockRaw(x, top, z, 0);
+  }
+  for (const c of L.cocoons) {/* 白羊毛茧: 羊毛 + 横躺原木 + 顶叶 + 邻格木栅栏 */
+    const [wx, wz] = at(c.wool);
+    const [lx, lz] = at(c.log);
+    const [fx, fz] = at(c.fence);
+    setBlockRaw(wx, advK4Top(wx, wz) + 1, wz, 52);
+    setBlockRaw(lx, advK4Top(lx, lz) + 1, lz, 5);
+    setBlockRaw(wx, advK4Top(wx, wz) + 2, wz, 7);
+    setBlockRaw(fx, advK4Top(fx, fz) + 1, fz, 97);
+  }
+  for (const s of L.signs) advSignStone(n.x + s[0], n.z + s[1], 17, 2); /* 路标石: 圆石垛 + 石英顶 */
+  for (const w of L.ways) advHomeWayStone(n.x + w[0], n.z + w[1]); /* 家向石: 尖头家锚派生(指东) */
+  for (const p of L.lampPost) advLampPost(n.x + p[0], n.z + p[1]); /* 灭灯柱: 2 高圆石柱 */
+  advK4Moss480();
+}
+
+function advK4Moss480() {/* 苔石斑 20 格(环带 13 + 外环 7): 候选 = 环内表面草/泥且顶上无物 +
+    不在前庭件 ±1 光环 + 不在涌出台阶走廊带; 每环按 advContentRand(盐 9140) 取散列值最小的
+    n 格(恰数; 内环面密度 ≥ 外环 = 由密到疏)。嵌平随地表(坡地苔石贴坡面) */
+  const n = ADV_NESTS[3];
+  const M = K4_LAYOUT_480.moss;
+  const C = K4_LAYOUT_480.corridor;
+  const cells = [];
+  for (const l of K4_LAYOUT_480.lamps) cells.push(l, [l[0] + 1, l[1]]);
+  for (const c of K4_LAYOUT_480.craters) cells.push(c);
+  for (const c of K4_LAYOUT_480.cocoons) cells.push(c.wool, c.log, c.fence);
+  const inHalo = (dx, dz) => cells.some((c) => Math.abs(dx - c[0]) <= 1 && Math.abs(dz - c[1]) <= 1);
+  const faceOk = (x, z) => {/* 表面草/泥且顶上无物(随地表 y) */
+    const top = advK4Top(x, z);
+    const face = getBlock(x, top, z);
+    return (face === 1 || face === 2) && getBlock(x, top + 1, z) === 0;
+  };
+  const pick = (lo, hi, count) => {
+    const cands = [];
+    for (let dx = -M.hi2 - 1; dx <= M.hi2 + 1; dx++) {
+      for (let dz = -M.hi2 - 1; dz <= M.hi2 + 1; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d <= lo || d > hi) continue;
+        if (dx >= C.x1 && dx <= C.x2 && dz >= C.z1 && dz <= C.z2) continue;
+        if (inHalo(dx, dz)) continue;
+        const x = n.x + dx;
+        const z = n.z + dz;
+        if (!faceOk(x, z)) continue;
+        cands.push({x, z, r: advContentRand(x, z, M.salt)});
+      }
+    }
+    cands.sort((a, b) => (a.r - b.r) || (a.x - b.x) || (a.z - b.z));
+    return cands.slice(0, count);
+  };
+  for (const c of pick(M.lo, M.hi, M.n).concat(pick(M.lo2, M.hi2, M.n2))) {
+    setBlockRaw(c.x, advK4Top(c.x, c.z), c.z, 14);
+  }
+}
+
+
 /* ---------- K-09 近巢地窖(10-core.md §D.1, 内容坐标) ----------
    近巢 ADV_NESTS[0] 锚 (44,60) = 地表丘心(PrefabKit 'mound' 盐 5101,
    advBuildNest 既有不动)。僵尸一家住过的农户地窖: 丘南地窖口→入口阶梯
@@ -186,6 +282,9 @@ function advBuildK09() {
   const k9 = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
   const ox = ADV_O.x + k9[0];
   const oz = ADV_O.z + k9[1];
+  /* 迁位生效(增量非零)才有 480-only 标记升级(D3 §10.1 #4): ★ 翻倒灯柱 + ★ 路边路标石 + 盐 9141;
+     暂缓/开发档维持旧址原样(盐 9110, 无 ★ 件) */
+  const moved = k9[0] !== 0 || k9[1] !== 0;
   const carve = (x1, y1, z1, x2, y2, z2) => {/* 内容坐标掏腔(空气) */
     SceneKit.fill(x1 + ox, y1, z1 + oz, x2 + ox, y2, z2 + oz, 0);
   };
@@ -235,7 +334,8 @@ function advBuildK09() {
   /* ④ 地盘标记环 r4~8(绕锚 (44,60)): 苔石 14 嵌平 y24, 盐 9110 确定性
      (D.1 盐值), 由疏到密=越靠巢越密(内带 r<6 面密度 ≥ 外带, 家的边界
      斑带同向)。只换草皮面: y24 为草皮且上方空气才写——湖面水格/丘体
-     脚下/栅栏耕地路标石脚下天然让位, 斑点嵌平可走 */
+     脚下/栅栏耕地路标石脚下天然让位, 斑点嵌平可走。
+     〔改造 D3 §10.1 #4〕迁位生效时盐改 9141(D3 §5.2 K-09 行), 环几何/密度不动; ★ 件两处随迁位生效 */
   for (let x = 36; x <= 52; x++) {
     for (let z = 52; z <= 68; z++) {
       const d = Math.hypot(x - 44, z - 60);
@@ -244,8 +344,20 @@ function advBuildK09() {
       const wz = z + oz;
       if (getBlock(wx, 24, wz) !== 1 || getBlock(wx, 25, wz) !== 0) continue;
       const p = d < 6 ? 0.30 : 0.12; /* 内带面密度 ≥ 外带(2.5x 档距) */
-      if (advContentRand(wx, wz, 9110) < p) setBlockRaw(wx, 24, wz, 14);
+      if (advContentRand(wx, wz, moved ? 9141 : 9110) < p) setBlockRaw(wx, 24, wz, 14); /* 迁位生效盐 9141(D3 §5.2) */
     }
+  }
+
+  /* ⑤ 〔改造 D3 §10.1 #4〕480-only 标记升级(随迁位生效): ★ 翻倒灯柱 ×1 世界 (255,168) =
+     旧址内容 (38,56)(丘锚 + (-6,-4); 柱基 + 东邻横躺, 随地表) · ★ 路边路标石(石英顶 17)
+     世界 (243,25~26,178) = 旧址内容 (26,66)(丘锚 + (-18,+6); 圆石底 + 石英顶, 随地表)。
+     掷点零 Math.random; 两件都在压平圆 r8 外, 故随地表写(新址是坡地) */
+  if (moved) {
+    const top = (x, z) => ADV_GROUND + advHeightAt(x + ox, z + oz);
+    put(38, top(38, 56) + 1, 56, 4);
+    put(39, top(39, 56) + 1, 56, 4);
+    put(26, top(26, 66) + 1, 66, 4);
+    put(26, top(26, 66) + 2, 66, 17);
   }
 }
 
@@ -479,19 +591,25 @@ function advBuildK() {/* K 分区新件建场总入口(§A.5/U 稿 B.13 序位: 
    adventure-core 原函数 */
   if (typeof setBlockRaw !== 'function') return; /* 裸域退化缝(k-core 同名单测
       无引擎件直调: 零读写零副作用零返回; 现网装载链 voxel.js 必在场不触缝) */
-  /* K-04 黑巢地上前庭段(T-FOR-17): ①翻倒灯柱 ②浅弹坑 ③白羊毛茧 ④苔石斑 */
-  for (const l of K4_LAMPS) {
-    setBlockRaw(l.x, ADV_GROUND + 1, l.z, 4);
-    setBlockRaw(l.x + 1, ADV_GROUND + 1, l.z, 4);
+  /* K-04 黑巢地上前庭段(T-FOR-17): ①翻倒灯柱 ②浅弹坑 ③白羊毛茧 ④苔石斑——
+     〔改造 D3 §10.1 #3〕两套布局按档选表: 生产默认档 480 走 K4_LAYOUT_480(丘心相对, 随地表);
+     开发档 160/240/320 走 K4_LAYOUT_DEV(现表原样冻结, 逐字节不变) */
+  if (typeof advOnlyProdTier === 'function' && advOnlyProdTier()) {
+    advK4Build480();
+  } else {
+    for (const l of K4_LAMPS) {
+      setBlockRaw(l.x, ADV_GROUND + 1, l.z, 4);
+      setBlockRaw(l.x + 1, ADV_GROUND + 1, l.z, 4);
+    }
+    for (const c of K4_CRATERS) setBlockRaw(c.x, ADV_GROUND, c.z, 0);
+    for (const c of K4_COCOONS) {
+      setBlockRaw(c.woolX, ADV_GROUND + 1, c.woolZ, 52);
+      setBlockRaw(c.logX, ADV_GROUND + 1, c.logZ, 5);
+      setBlockRaw(c.leafX, ADV_GROUND + 2, c.leafZ, 7);
+      setBlockRaw(c.fenceX, ADV_GROUND + 1, c.fenceZ, 97);
+    }
+    advK4Moss(); /* 苔石斑(中环环带 13 + 家的边界带 7) */
   }
-  for (const c of K4_CRATERS) setBlockRaw(c.x, ADV_GROUND, c.z, 0);
-  for (const c of K4_COCOONS) {
-    setBlockRaw(c.woolX, ADV_GROUND + 1, c.woolZ, 52);
-    setBlockRaw(c.logX, ADV_GROUND + 1, c.logZ, 5);
-    setBlockRaw(c.leafX, ADV_GROUND + 2, c.leafZ, 7);
-    setBlockRaw(c.fenceX, ADV_GROUND + 1, c.fenceZ, 97);
-  }
-  advK4Moss(); /* 苔石斑(中环环带 13 + 家的边界带 7) */
   /* K-09 近巢地窖段(T-FOR-18): 掏腔+巢心/箱+地表读法+地盘标记环 */
   advBuildK09();
   /* T-FOR-13 家区新件段: 灯柱圈/广场枢纽/起飞坪/应急食盒(风车后写段

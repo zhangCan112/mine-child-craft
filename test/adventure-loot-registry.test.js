@@ -217,12 +217,14 @@ test('行锚两枚: K-02-C1 带 table 覆盖(食物专表), K-13-C1=72/T2(望塔
 test('改造 D3: K-09-C1 生产档 480 随巢迁位 (265,19,166), 240 档恒等平移, 其余 K 行不挂增量', () => {
   const {mkSizedWorld} = require('./helpers/sized-world.js');
   const w480 = mkSizedWorld({size: 480});
+  const k09On = w480.run('ADV_NEST_RELOC480_K09_ON'); /* K-09 迁位暂缓开关(adventure-core 常量注) */
   const k09 = w480.run('ADV_LOOT_CHESTS.find((c) => c.id === "K-09-C1")');
-  assert.deepStrictEqual([k09.x, k09.y, k09.z], [265, 19, 166],
-      '480² K-09-C1 = 内容 (48,19,54) + o + RELOC480[0](57,-48)');
+  const K09_AT = k09On ? [265, 19, 166] : [208, 19, 214]; /* 新址(D3 §2.3 关键格) / 旧址(内容 + o) */
+  assert.deepStrictEqual([k09.x, k09.y, k09.z], K09_AT,
+      '480² K-09-C1 = ' + (k09On ? '内容 (48,19,54) + o + RELOC480[0](57,-48)' : '内容 (48,19,54) + o(迁位暂缓)'));
   const nest = w480.run('[ADV_NESTS[0].x, ADV_NESTS[0].z]');
   assert.deepStrictEqual([k09.x - nest[0], k09.z - nest[1]], [4, -6],
-      '箱相对巢位锚偏移 (4,-6) 档位无关(三表同量: 箱位与巢位行一起走)');
+      '箱相对巢位锚偏移 (4,-6) 档位与暂缓开关无关(三表同量: 箱位与巢位行一起走)');
   for (const [id, x, z] of [['K-02-C1', 60, 77], ['K-10-C1', 104, 32], ['K-11-C2', 17, 5]]) {
     const r = w480.run('ADV_LOOT_CHESTS.find((c) => c.id === "' + id + '")');
     assert.deepStrictEqual([r.x, r.z], [x + 160, z + 160], id + ' 480² 只随 o 平移(P1 件不挂增量)');

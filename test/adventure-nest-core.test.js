@@ -336,11 +336,12 @@ test('改造 D3: ADV_NEST_RELOC480 四增量在 240/320 档不生效(行值 = �
   for (const size of [160, 240, 320, 480]) {
     const w = mkSizedWorld({size});
     const o = w.run('ADV_O');
+    const k09On = w.run('ADV_NEST_RELOC480_K09_ON'); /* K-09 暂缓开关(见 adventure-core 常量注) */
     const rows = w.run('ADV_NESTS.map((n) => [n.x, n.z])');
     assert.deepStrictEqual(w.run('ADV_NEST_RELOC480'),
         {0: RELOC[0], 1: RELOC[1], 2: RELOC[2], 3: RELOC[3]}, size + ' 档: 增量表四行在册(单一权威)');
     for (let i = 0; i < 4; i++) {
-      const on = size === 480 ? RELOC[i] : [0, 0]; /* 仅生产默认档生效 */
+      const on = (size === 480 && (i !== 0 || k09On)) ? RELOC[i] : [0, 0]; /* 仅生产默认档生效; K-09 另吃暂缓 */
       assert.deepStrictEqual(rows[i], [RAW[i][0] + o.x + on[0], RAW[i][1] + o.z + on[1]],
           size + ' 档 ADV_NESTS[' + i + '] = 内容 ' + RAW[i] + ' + o + 增量 ' + on);
       assert.deepStrictEqual(w.run('advNestReloc(' + i + ')'), on, size + ' 档 advNestReloc(' + i + ')');
@@ -351,11 +352,13 @@ test('改造 D3: ADV_NEST_RELOC480 四增量在 240/320 档不生效(行值 = �
     }
     assert.strictEqual(rows.length, 7, size + ' 档七巢行数不动(下标 0..6 稳定)');
   }
-  /* 480 档新址(D3 §12.1 P1 读数)与三表同量读数 */
+  /* 480 档新址距小屋读数(D3 §12.1 P1): 黑巢 156.4 · K-10 106.7 · K-11 96.8 恒成立; K-09 读数随暂缓开关
+     (false = 旧址 27.0 / true = 新址 79.8), 两态都在此钉住——翻门时本测即报出 R1 外沿是否达标 */
   const w480 = mkSizedWorld({size: 480});
   const hut = w480.run('ADV_HUT_C');
   const d = w480.run('ADV_NESTS.slice(0, 4).map((n) => ' +
       'Math.hypot(n.x - ' + hut.x + ', n.z - ' + hut.z + ').toFixed(1))');
-  assert.deepStrictEqual(d, ['79.8', '106.7', '96.8', '156.4'],
-      'P1 探针: K-09 79.8 · K-10 106.7 · K-11 96.8 · 黑巢 156.4(D3 §12.1)');
+  const k09On = w480.run('ADV_NEST_RELOC480_K09_ON');
+  assert.deepStrictEqual(d, [k09On ? '79.8' : '27.0', '106.7', '96.8', '156.4'],
+      'P1 探针: K-09 ' + (k09On ? '79.8(新址 R1 外沿)' : '27.0(旧址 R0, 迁位暂缓)') + ' · K-10 106.7 · K-11 96.8 · 黑巢 156.4');
 });

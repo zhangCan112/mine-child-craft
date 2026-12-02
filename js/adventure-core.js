@@ -684,9 +684,17 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
    ADV_NESTS 之后求值, 自动跟走零改; 三张手写登记表(真宝箱 K-09-C1/交叉登记 K-09 圆/
    advBuildK09 内容坐标)各读 advNestReloc(0) 同量平移(D3 稿 §14.1: 增量收敛到一个函数) */
 const ADV_NEST_RELOC480 = {0: [57, -48], 1: [32, -38], 2: [-12, -16], 3: [-120, 30]};
+/* K-09 迁位暂缓(施工线打回 design-lead, 2026-12-02): 新址 (261,172)=内容 (101,12) 被现行 T15 路网
+   「内环W环8」路床(内容 x∈[101,102]×z∈[10,11], advBuildPaths 圆石)与节点路标石 (101,10) 正压地窖
+   入口阶梯(261~262,168~173)——D3 稿 §2.4「内环 I-3→I-4 段线距 17」与源码实况不符(路网改线归 D2,
+   D3 §4.5 I-6 接口)。本开关为 false 时 advNestReloc(0) 恒 [0,0]: K-09 行/箱/交叉登记/advBuildK09 全
+   留旧址自洽; 增量表行与三表同量机制照常在册, D2 改线落地后翻 true 即完成迁位(单测以源码覆盖翻门
+   证明机制: test/adventure-k-core.test.js「K-09 迁位暂缓」)。 */
+const ADV_NEST_RELOC480_K09_ON = false;
 function advNestReloc(i) {/* 巢位行 i 的重定位增量 [dx,dz]: 非生产默认档恒 [0,0](RELOC480 不生效);
-    下标不在表内(矿场守卫 custom 行)恒 [0,0] */
+    下标不在表内(矿场守卫 custom 行)恒 [0,0]; K-09(下标 0)另吃暂缓开关 */
   if (!advOnlyProdTier()) return [0, 0];
+  if (i === 0 && !ADV_NEST_RELOC480_K09_ON) return [0, 0];
   return ADV_NEST_RELOC480[i] || [0, 0];
 }
 ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 内的键 */
@@ -5764,6 +5772,7 @@ if (typeof module !== 'undefined' && module.exports) {
     advInPortal, advPortalSiteOk, advPortalExit,
     ADV_DEN_NEST_DOOR, ADV_DEN_GUARD_ANCHOR, /* 黑巢双锚: 涌出点 + 地上守卫家锚(R-10 派生) */
     ADV_NEST_RELOC480, advNestReloc, /* 改造 D3 §10.1 #1: 480-only 巢位重定位增量表 + 取增量缝 */
+    ADV_NEST_RELOC480_K09_ON, /* K-09 迁位暂缓开关(现行内环W环8 路床压新址, 待 D2 改线翻 true) */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,
     advDoorIdsStale, advDoorIdsMigrate,
     advBedSiteOk,
