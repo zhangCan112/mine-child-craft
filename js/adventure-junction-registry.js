@@ -73,11 +73,12 @@ const ADV_JUNCTIONS = [...ADV_JUNCTIONS_Z2, ...ADV_JUNCTIONS_X2, ...ADV_JUNCTION
    yLo/yHi 缺省)。disc 组内存稿序, rect 两行随后, 消费按 id 查行。
    〔改造 D3 §10.1 #2 三表同量〕K-09 圆与 ADV_NESTS[0] 同读一张增量表
    (advNestReloc(0), adventure-core 单一权威; 裸装载缝同恒等): 生产档 480 世界心
-   (261,172), 开发档恒等 (44,60)。 */
+   (261,172) 稿面址被 T15 内环W环8 路床正压, design-lead 裁定(D3-impl-2 方案 C)取代: 生产档 480 世界心
+   (304,206), 开发档恒等 (44,60)。 */
 const K09_DISC_RELOC = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
 const ADV_U_KEEPOUT_DISC = advJunctionShift([ /* disc 6 行 */
   /* K-09 圆随巢迁位(改造 D3 §10.1 #2 三表同量): 增量与 ADV_NESTS[0] 同读 advNestReloc(0)——
-     生产档 480 世界心 (261,172); 开发档/裸装载恒等 (44,60) */
+     生产档 480 世界心 (304,206)(D3-impl-2 裁定方案 C); 开发档/裸装载恒等 (44,60) */
   {id: 'K-09', shape: 'disc', cx: 44 + K09_DISC_RELOC[0], cz: 60 + K09_DISC_RELOC[1], r: 10,
     yLo: 14, yHi: 23}, /* 近巢(= ADV_NESTS[0]) */
   {id: 'K-10', shape: 'disc', cx: 96, cz: 36, r: 16, yLo: 7, yHi: 23}, /* 中巢(= ADV_NESTS[1]) */

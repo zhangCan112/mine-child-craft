@@ -12,13 +12,15 @@
    K-19)随 K 线建场票逐件入列。
    坐标口径: 各段各按其票口径——K-04 段内容表 160 基准字面量经 advKShift
    装载期平移(裸装载恒等回落缝; 开发档冻结), 生产档 480 改走 K4_LAYOUT_480 丘心相对偏移表(改造 D3 §10.1 #3, 随地表写); K-09/T13/T14 段书写值一律 K 稿内容坐标,
-   写块前经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效; K-09 另加 advNestReloc(0) 迁位增量, 改造 D3 §10.1 #2);
+   写块前经 ADV_O 平移(160² o={0,0} 恒等书写值, 480² o={160,160} 生效; K-09 另加 advNestReloc(0) 迁位增量, 改造 D3 §10.1 #2,
+   生产档 480 院布局改走 K9_LAYOUT_480 丘心相对偏移表 + 随地表写, D3-impl-2 裁定方案 C 西南朝向);
    确定性掷点走 advContentRand(世界坐标减 o 还原内容坐标再掷, 两档逐值
    同构)。
    interface: advBuildK()(K 分区新件建场总入口; 现 = K-04 前庭段 +
      K-09 近巢地窖段 + T-FOR-13 家区新件段 + T-FOR-14 两坑口/山洞口/湖段
      (K-05 湖栈桥垂柳/K-06 煤坑头架/K-07 铁坑带档门/K-08 山洞口箱; 调用
-     序=前庭地表段先、地窖段后、家区段再后、T14 段最后)) ·
+     序=前庭地表段先、地窖段后、家区段再后、T14 段最后; K-09 掏腔/巢心段
+      与 480 院布局 advK9Yard480 由 advBuildK09 按迁位增量分派) ·
      advBuildHomeMill()(T-FOR-13 K-03 家标风车段, 序位
      特殊: 由 advBuildWorld 在 advBuildPaths 之后调用——塔基与风车支径床
      共格须整板后写, 见其头注)
@@ -277,17 +279,82 @@ function advK4Moss480() {/* 苔石斑 20 格(环带 13 + 外环 7): 候选 = 环
    test/adventure-k-core.test.js 的 FOOTPRINT 六矩形内(建场① 执法;
    test/adventure-core.test.js T-FOR-09 段同表语义双档复核); 后阶梯露天
    坡 y27~29 只写天然在场的空气=零差分笔, 在 FOOTPRINT 执法面之外
-   (矩形不扩、断言不改, 订正批 2026-12-01 · 依据 18 评审⑪措辞收口)。 */
+   (矩形不扩、断言不改, 订正批 2026-12-01 · 依据 18 评审⑪措辞收口)。
+   〔D3-impl-2 · design-lead 裁定方案 C〕生产档 480 院布局 = K9_LAYOUT_480(丘心相对, 西南朝向,
+   件 y 随各格地表, advK9Yard480 建场); 开发档(增量零)走旧址原布局(内容坐标绝对 y), 逐字节不变。 */
+
+/* K-09 480 院布局(丘心相对偏移 [dx,dz]; 读序机位 = 环 9 东路口 (279,222) 朝丘心 (304,206), 视轴
+   u = (−0.84,+0.54)): 院外面件全部转到机位可见侧——★ 翻倒灯柱落视轴上偏左半格(柱基方位 −1.5°, 比
+   丘近 7 格; 不遮地窖口方位 2°~5°) · 翻倒栅栏 ×3 分列视轴左(−4.5°)/右(7.6°, 12.9°)前方 · 院外冷篝火在
+   地窖口东南侧(8.1°) · 耕地 2×2 右前方(13°~15°) · ★ 路边路标石落环 9 路床(x=279~280)东 2 格(§5.1「路只
+   到院外件」) · 后坡口路标石不动(朝北看 K-10 旗标, 探针 7/8 机位可见)。新址东南半边被 L1 松岭(后混入)
+   抬 +1、后坡口一带 +2(压平圆 r8 不压平), 故全部件随各格地表写。地窖道内部
+   拓扑(南口阶梯→入口厅→巢心室→后阶梯)仍是 D.1 的南北向刚体平移(D3 稿 §2.3「一字不改地平移」), 不随
+   院朝向旋转。位表登记副本在 adventure-territory-core ADV_TERR_PIECES(k-core 测试交叉核对)。 */
+const K9_LAYOUT_480 = {
+  lamp: [-7, 3], /* ★ 翻倒灯柱: 柱基 (297,209) + 东邻横躺 (298,209) */
+  fences: [[-5, 0], [-3, 5], [1, 6]], /* 翻倒栅栏 ×3: (299,206) · (301,211) · (305,212) */
+  fire: [2, 3], /* 院外冷篝火 (306,209) */
+  farm: [2, 6], /* 荒废耕地 2×2 左上角 (306,212): x∈[306,307] × z∈[212,213] */
+  backSign: [-1, -14], /* 后坡口路标石(圆石·苔石顶) (303,192), 朝北 */
+  roadSign: [-22, 8], /* ★ 路边路标石(圆石底·石英顶) (282,214) */
+  salt: 9141, /* D3 §5.2 K-09 标记盐(旧址盐 9110 随迁位退役) */
+};
+
+function advK9Yard480(ax, az) {/* K-09 480 院布局建场(丘心 (ax,az) 世界坐标): 一米件与院外件 y 随各格地表
+    (压平圆 r8 外的后坡口/路边路标石落新址坡地, 不嵌进地表; r8 内恒 y24 与旧址绝对 y 写法等值);
+    路标石消费 paths-core advSignStone(圆石垛 + 主题顶, h=2), 与 K4_LAYOUT_480 同口径不收编。
+    零 Math.random; 苔石斑走地盘标记核心覆盖率门(advTerrHit, 盐 9141) */
+  const L = K9_LAYOUT_480;
+  const top = (x, z) => ADV_GROUND + advHeightAt(x, z);
+  const at = (o) => [ax + o[0], az + o[1]];
+  for (const f of L.fences) {/* 翻倒的木板栅栏 ×3(B_FENCE_PLANKS=97) */
+    const [x, z] = at(f);
+    setBlockRaw(x, top(x, z) + 1, z, 97);
+  }
+  {/* 院外冷篝火(熄灭态 B_CAMPFIRE_OUT=82, 无光) */
+    const [x, z] = at(L.fire);
+    setBlockRaw(x, top(x, z) + 1, z, 82);
+  }
+  for (let dx = 0; dx <= 1; dx++) {/* 荒废耕地 2×2(B_FARMLAND=41, 草皮面换耕地嵌平) */
+    for (let dz = 0; dz <= 1; dz++) {
+      const x = ax + L.farm[0] + dx;
+      const z = az + L.farm[1] + dz;
+      setBlockRaw(x, top(x, z), z, 41);
+    }
+  }
+  advSignStone(ax + L.backSign[0], az + L.backSign[1], 14, 2); /* 后坡口路标石: 圆石·苔石顶 */
+  {/* ★ 翻倒灯柱: 柱基圆石立着 + 东邻格圆石横躺 */
+    const [x, z] = at(L.lamp);
+    setBlockRaw(x, top(x, z) + 1, z, 4);
+    setBlockRaw(x + 1, top(x + 1, z) + 1, z, 4);
+  }
+  advSignStone(ax + L.roadSign[0], az + L.roadSign[1], 17, 2); /* ★ 路边路标石: 圆石·石英顶 */
+  /* 地盘标记环 r4~8(绕丘心): 苔石 14 嵌平, 盐 9141, 由密到疏 = 越靠巢越密(改造 D3 §10.1 #6:
+     advTerrHit 普通巢三环 0.35/0.18/0.06; typeof 守卫裸装载回落同盐 p 表)。只换草皮面且上方
+     无物——栅栏/耕地/冷篝火脚下天然让位, 斑点嵌平可走; 先件后环 */
+  for (let x = ax - 8; x <= ax + 8; x++) {
+    for (let z = az - 8; z <= az + 8; z++) {
+      const d = Math.hypot(x - ax, z - az);
+      if (d < 4 || d > 8) continue;
+      const t = top(x, z);
+      if (getBlock(x, t, z) !== 1 || getBlock(x, t + 1, z) !== 0) continue;
+      const hit = typeof advTerrHit === 'function' ? advTerrHit(x, z, {x: ax, z: az}, L.salt, 0) :
+          advContentRand(x, z, L.salt) < (d < 6 ? 0.30 : 0.12); /* 内带面密度 ≥ 外带(2.5x 档距) */
+      if (hit) setBlockRaw(x, t, z, 14);
+    }
+  }
+}
 
 function advBuildK09() {
   /* 〔改造 D3 §10.1 #2 三表同量〕内容坐标原点 = ADV_O + 巢位重定位增量(与 ADV_NESTS[0] /
      K-09-C1 / 交叉登记 K-09 圆同读 advNestReloc(0) 一张表): 开发档增量 [0,0] 逐字节不变,
-     生产档 480 整段拓扑一字不改地平移到 (261,172); 裸装载缝(缺 adventure-core)恒等 */
+     生产档 480 整段拓扑一字不改地平移到 (304,206)(D3-impl-2 裁定方案 C); 裸装载缝(缺 adventure-core)恒等 */
   const k9 = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
   const ox = ADV_O.x + k9[0];
   const oz = ADV_O.z + k9[1];
-  /* 迁位生效(增量非零)才有 480-only 标记升级(D3 §10.1 #4): ★ 翻倒灯柱 + ★ 路边路标石 + 盐 9141;
-     暂缓/开发档维持旧址原样(盐 9110, 无 ★ 件) */
+  /* 迁位生效(增量非零)= 生产档 480: 地表读法换 K9_LAYOUT_480 西南朝向 + 盐 9141 + ★ 件(改造 D3 §10.1 #4);
+     开发档维持旧址原样(盐 9110, 无 ★ 件) */
   const moved = k9[0] !== 0 || k9[1] !== 0;
   const carve = (x1, y1, z1, x2, y2, z2) => {/* 内容坐标掏腔(空气) */
     SceneKit.fill(x1 + ox, y1, z1 + oz, x2 + ox, y2, z2 + oz, 0);
@@ -295,7 +362,7 @@ function advBuildK09() {
   const put = (x, y, z, id) => setBlockRaw(x + ox, y, z + oz, id);
 
   /* ① 掏腔。入口阶梯 x∈[44,45]: z61 s25(=丘南地窖口 2 格高那排)→z56 s20,
-     每级空气 s..s+1(2 高净空), 地板 s-1 不动=自然实心 */
+      每级空气 s..s+1(2 高净空), 地板 s-1 不动=自然实心 */
   const FRONT = [[61, 25], [60, 24], [59, 23], [58, 22], [57, 21], [56, 20]];
   for (const [z, s] of FRONT) carve(44, s, z, 45, s + 1, z);
   /* 入口厅 x∈[43,48]×z∈[53,55] 空气 y19~21(地板 y18/顶板 y22 自然不动) */
@@ -314,17 +381,23 @@ function advBuildK09() {
   }
 
   /* ② 巢心与箱。刷怪笼 (49,19,60) 巢心室正中踩地板(D.1 巢心与平息行;
-     B_SPAWNER=70); 腔内不得有其他光源——巢心平息门六邻读数恰 4(§A.7-2)。
-     真宝箱 K-09-C1 (48,19,54) 入口厅东端地上(E 节; B_LOOT_CHEST_SMALL=72);
-     建场期登记, 坐标与档只查 ADV_LOOT_CHESTS 不抄第二份(480² 随 registry
-     平移命中)。方块 id 全字面引用(宿主域无 config 具名常量, loot-build
-     同款口径——test/adventure-k-core.test.js ID 表同源) */
+      B_SPAWNER=70); 腔内不得有其他光源——巢心平息门六邻读数恰 4(§A.7-2)。
+      真宝箱 K-09-C1 (48,19,54) 入口厅东端地上(E 节; B_LOOT_CHEST_SMALL=72);
+      建场期登记, 坐标与档只查 ADV_LOOT_CHESTS 不抄第二份(480² 随 registry
+      平移命中)。方块 id 全字面引用(宿主域无 config 具名常量, loot-build
+      同款口径——test/adventure-k-core.test.js ID 表同源) */
   put(49, 19, 60, 70);
   put(48, 19, 54, 72);
   advLootRegister('K-09-C1');
 
+  /* 〔D3-impl-2〕生产档 480: 院布局换西南朝向(K9_LAYOUT_480, 丘心 = 内容锚 (44,60) 的世界像) */
+  if (moved) {
+    advK9Yard480(ox + 44, oz + 60);
+    return;
+  }
+
   /* ③ 地表读法(D.1 地表读法行, 全部草皮 y24 上落地; 先于标记环——环的
-     「只换草皮面且上方空气」判据自动让位栅栏/耕地格, 不与其叠脚) */
+      「只换草皮面且上方空气」判据自动让位栅栏/耕地格, 不与其叠脚) */
   for (const [fx, fz] of [[41, 65], [42, 66], [47, 62]]) {
     put(fx, 25, fz, 97); /* 翻倒的木板栅栏 ×3(B_FENCE_PLANKS=97) */
   }
@@ -336,11 +409,9 @@ function advBuildK09() {
   put(43, 26, 46, 14); /* 苔石顶(叠 2, BLOCKS[14]) */
 
   /* ④ 地盘标记环 r4~8(绕锚 (44,60)): 苔石 14 嵌平 y24, 盐 9110 确定性
-     (D.1 盐值), 由疏到密=越靠巢越密(内带 r<6 面密度 ≥ 外带, 家的边界
-     斑带同向)。只换草皮面: y24 为草皮且上方空气才写——湖面水格/丘体
-     脚下/栅栏耕地路标石脚下天然让位, 斑点嵌平可走。
-     〔改造 D3 §10.1 #4〕迁位生效时盐改 9141(D3 §5.2 K-09 行), 环几何/密度不动; ★ 件两处随迁位生效 */
-  const ringSalt = moved ? 9141 : 9110; /* 迁位生效盐 9141(D3 §5.2), 否则旧址原盐 9110 */
+      (D.1 盐值), 由疏到密=越靠巢越密(内带 r<6 面密度 ≥ 外带)。
+      只换草皮面: y24 为草皮且上方空气才写——湖面水格/丘体脚下/栅栏耕地
+      路标石脚下天然让位, 斑点嵌平可走(开发档旧址原样; 生产档 480 走 advK9Yard480 盐 9141) */
   for (let x = 36; x <= 52; x++) {
     for (let z = 52; z <= 68; z++) {
       const d = Math.hypot(x - 44, z - 60);
@@ -349,30 +420,8 @@ function advBuildK09() {
       const wz = z + oz;
       if (getBlock(wx, 24, wz) !== 1 || getBlock(wx, 25, wz) !== 0) continue;
       const p = d < 6 ? 0.30 : 0.12; /* 内带面密度 ≥ 外带(2.5x 档距) */
-      /* 迁位生效时走地盘标记核心覆盖率门(改造 D3 §10.1 #6: advTerrHit 普通巢三环 0.35/0.18/0.06
-         + 盐 9141; typeof 守卫裸装载回落同盐 p 表); 开发档/暂缓维持旧址原样(盐 9110 + p 表) */
-      let hit;
-      if (!moved) {
-        hit = advContentRand(wx, wz, ringSalt) < p;
-      } else if (typeof advTerrHit === 'function') {
-        hit = advTerrHit(wx, wz, ADV_NESTS[0], ringSalt, 0);
-      } else {
-        hit = advContentRand(wx, wz, ringSalt) < p;
-      }
-      if (hit) setBlockRaw(wx, 24, wz, 14);
+      if (advContentRand(wx, wz, 9110) < p) setBlockRaw(wx, 24, wz, 14);
     }
-  }
-
-  /* ⑤ 〔改造 D3 §10.1 #4〕480-only 标记升级(随迁位生效): ★ 翻倒灯柱 ×1 世界 (255,168) =
-     旧址内容 (38,56)(丘锚 + (-6,-4); 柱基 + 东邻横躺, 随地表) · ★ 路边路标石(石英顶 17)
-     世界 (243,25~26,178) = 旧址内容 (26,66)(丘锚 + (-18,+6); 圆石底 + 石英顶, 随地表)。
-     掷点零 Math.random; 两件都在压平圆 r8 外, 故随地表写(新址是坡地) */
-  if (moved) {
-    const top = (x, z) => ADV_GROUND + advHeightAt(x + ox, z + oz);
-    put(38, top(38, 56) + 1, 56, 4);
-    put(39, top(39, 56) + 1, 56, 4);
-    put(26, top(26, 66) + 1, 66, 4);
-    put(26, top(26, 66) + 2, 66, 17);
   }
 }
 

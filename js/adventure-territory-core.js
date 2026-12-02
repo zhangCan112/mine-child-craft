@@ -47,8 +47,8 @@ const ADV_TERR_SALTS = {3: 9140, 0: 9141, 1: 9142, 2: 9143, k19: 9144};
 /* 一米件位表(§5.2 格级清单, 丘心相对偏移 [dx,dz]; ★ = D3 新增件; kind 取值:
    lamp 翻倒灯柱 · crater 浅弹坑 · cocoon 茧 · sign 路标石 · waystone 家向石 ·
    flag 旗标 · fence 翻倒栅栏 · farmland 荒废耕地 · bush 枯灌木 · fire 院外冷篝火 ·
-   deadlamp 灭灯柱)。K-04 全表与 K-09 两 ★ 件由 k-core 现建(位表此处只登记 K-04
-   一米件的件数对账锚与 K-09 ★ 件, 建场写法以 k-core K4_LAYOUT_480 为准); K-10 /
+   deadlamp 灭灯柱)。K-04 全表与 K-09 480 院布局全表由 k-core 现建(位表此处是件数对账锚,
+   建场写法以 k-core K4_LAYOUT_480 / K9_LAYOUT_480 为准, k-core 测试交叉核对); K-10 /
    K-11 / K-19 随 P1 建场票按本表出(§10.1 #5)。 */
 const ADV_TERR_PIECES = [
   /* K-04 黑巢 (66,262): 件数对账锚(§1.4: 翻倒灯柱 2 · 弹坑 4 · 茧 2 · 路标石 2 · 家向石 3 · 灭灯柱 1) */
@@ -59,8 +59,15 @@ const ADV_TERR_PIECES = [
   {nest: 3, at: [0, -22], kind: 'sign'}, {nest: 3, at: [10, 0], kind: 'sign'},
   {nest: 3, at: [2, -22], kind: 'waystone'}, {nest: 3, at: [-10, -4], kind: 'waystone'},
   {nest: 3, at: [12, -6], kind: 'waystone'}, {nest: 3, at: [-8, -8], kind: 'deadlamp'},
-  /* K-09 (261,172): ★ 翻倒灯柱 (255,168) · ★ 路边路标石 (243,178)(随迁位生效, k-core 现建) */
-  {nest: 0, at: [-6, -4], kind: 'lamp'}, {nest: 0, at: [-18, 6], kind: 'sign'},
+  /* K-09 (304,206) 480 院布局(D3-impl-2 裁定方案 C 西南朝向, 读序机位 = 环 9 东路口 (279,222); k-core 现建):
+     ★ 翻倒灯柱 (297,209) · 翻倒栅栏 ×3 (299,206)(301,211)(305,212) · 院外冷篝火 (306,209) ·
+     荒废耕地 2×2 (306~307,212~213) · 后坡口路标石 (303,192) · ★ 路边路标石 (282,214) */
+  {nest: 0, at: [-7, 3], kind: 'lamp'},
+  {nest: 0, at: [-5, 0], kind: 'fence'}, {nest: 0, at: [-3, 5], kind: 'fence'}, {nest: 0, at: [1, 6], kind: 'fence'},
+  {nest: 0, at: [2, 3], kind: 'fire'},
+  {nest: 0, at: [2, 6], kind: 'farmland'}, {nest: 0, at: [3, 6], kind: 'farmland'},
+  {nest: 0, at: [2, 7], kind: 'farmland'}, {nest: 0, at: [3, 7], kind: 'farmland'},
+  {nest: 0, at: [-1, -14], kind: 'sign'}, {nest: 0, at: [-22, 8], kind: 'sign'},
   /* K-10 蛛巢 (288,158): 附录一 D.2 配方按 Δ(+32,-38) 平移 + ★ 路边路标石 (305,156)(P1) */
   {nest: 1, at: [-4, -4], kind: 'flag'}, {nest: 1, at: [-6, 0], kind: 'cocoon'},
   {nest: 1, at: [6, 1], kind: 'cocoon'}, {nest: 1, at: [-1, 6], kind: 'cocoon'},

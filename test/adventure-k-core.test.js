@@ -56,8 +56,8 @@ test('入口 advBuildK 在册且是函数', () => {
    站位 y19(空气 y19~21, 地板 y18); 刷怪笼 (49,19,60); 箱 K-09-C1 (48,19,54)。 */
 const ANCHOR = {x: 44, z: 60};
 const SPAWNER_AT = {x: 49, y: 19, z: 60};
-const CHEST_480 = '265,19,166'; /* 480² 世界系 = 内容 (48,19,54) + o(160,160) + RELOC480[0](57,-48)
-    (改造 D3 §10.1 #2: K-09 迁位 (261,172), D3 稿 §2.3 平移后关键格「箱 K-09-C1 (265,19,166)」) */
+const CHEST_480 = '308,19,200'; /* 480² 世界系 = 内容 (48,19,54) + o(160,160) + RELOC480[0](100,-14)
+    (改造 D3 §10.1 #2 + D3-impl-2 裁定方案 C: K-09 迁位 (304,206), 箱 K-09-C1 (308,19,200)) */
 /* 入口阶梯(2 宽 x∈[44,45], 自丘南口向北直下): 每级站位 s(空气 s..s+1, 地板 s-1) */
 const FRONT_STAIRS = [
   {z: 61, s: 25}, {z: 60, s: 24}, {z: 59, s: 23},
@@ -457,19 +457,18 @@ test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命
   assert.ok(tNew <= tOld * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
       'old=' + tOld + 'ms new=' + tNew + 'ms');
-  /* 480² 平移链: 箱与登记随 o=(160,160) + 重定位增量命中——〔改造 D3 §10.1 #2〕生产档
-     K-09 随 ADV_NEST_RELOC480[0]=(+57,-48) 迁到 (261,172): 旧址 (208,19,214) 零残留 */
+  /* 480² 平移链: 箱与登记随 o=(160,160) + 重定位增量命中——〔改造 D3 §10.1 #2 · D3-impl-2 方案 C〕
+      生产档 K-09 随 ADV_NEST_RELOC480[0]=(+100,-14) 迁到 (304,206): 旧址 (208,19,214) 零残留(下段逐格钉) */
   const bigBuf = newW.cells();
   const bigCell = (x, y, z) => bigBuf[(y * newW.D + z) * newW.W + x];
-  const k09On = newW.run('ADV_NEST_RELOC480_K09_ON'); /* K-09 迁位暂缓开关(adventure-core 常量注) */
-  const at480 = k09On ? CHEST_480.split(',').map(Number) : [208, 19, 214]; /* 新址(D3 §2.3 关键格) / 旧址(内容 + o) */
+  const at480 = CHEST_480.split(',').map(Number);
   assert.strictEqual(bigCell(at480[0], at480[1], at480[2]), ID.chestSmall,
-      '480² K-09-C1 落 (' + at480.join(',') + ')' + (k09On ? '(D3 新址)' : '(迁位暂缓: 旧址, 见下「K-09 迁位暂缓」测)'));
+      '480² K-09-C1 落 (' + at480.join(',') + ')(D3-impl-2 新址)');
   assert.deepStrictEqual(newW.run('advLootTableAt(' + at480.join(', ') + ', true)'), w480T1(newW),
       '480² 登记坐标与建场落位同源(三表同量: 箱位与巢位行同读一张增量表)');
   const k09nest = newW.run('[ADV_NESTS[0].x, ADV_NESTS[0].z]');
   assert.deepStrictEqual([at480[0] - k09nest[0], at480[2] - k09nest[1]], [4, -6],
-      '箱相对巢位锚偏移 (4,-6)(三表同量: 箱位与巢位行一起走, 暂缓开关两态同值)');
+      '箱相对巢位锚偏移 (4,-6)(三表同量: 箱位与巢位行一起走)');
   assert.strictEqual(newW.run('ADV_LOOT_CHESTS.find((c) => c.id === "K-09-C1").x'), at480[0],
       '登记表 K-09-C1.x 与建场落位同源');
   assert.strictEqual(newW.oob().length, 0, '480² 越界写哨兵零命中(建场②)');
@@ -495,22 +494,14 @@ function w480T1(w) {
   return w.run('ADV_LOOT_TIERS.T1');
 }
 
-/* ============ 〔改造 D3 §10.1 #2/#4〕K-09 迁位暂缓(施工线打回 design-lead)与翻门机制证明 ============
-   暂缓根因(可执行证据): D3 稿 §2.4 给 K-09 定的新址 (261,172)=内容 (101,12) 被现行 T15 路网
-   「内环W环8」路床(内容 x∈[101,102]×z∈[10,11])与节点路标石 (101,10) 正压——advBuildPaths 在
-   advBuildK 之后建场, 圆石回填进地窖入口阶梯的站位/头顶格, 孩子进不去; 稿面「内环 I-3→I-4 段
-   线距 17」与源码实况不符(路网改线归 D2, D3 §4.5 I-6 接口)。处置 = adventure-core
-   ADV_NEST_RELOC480_K09_ON=false 门住: 增量表行/三表同量/★ 件全部就位, D2 改线落地后翻 true。
-   本测两态都钉: 门住态旧址自洽; 翻门态(源码覆盖翻开关)机制全通 + 路床压口实况 = 暂缓根因。 */
-const K09_ON_DECL = 'const ADV_NEST_RELOC480_K09_ON = false;';
-function k09World(on) {/* on: 翻门态 = 源码覆盖翻开关; 缺省门住态(现网源码) */
-  const opts = {size: 480};
-  if (on) {
-    const src = fs.readFileSync(path.join(ROOT, 'js/adventure-core.js'), 'utf8');
-    assert.ok(src.includes(K09_ON_DECL), '开关声明行在册(源码覆盖锚): ' + K09_ON_DECL);
-    opts.sources = {'js/adventure-core.js': src.replace(K09_ON_DECL, 'const ADV_NEST_RELOC480_K09_ON = true;')};
-  }
-  const w = mkSizedWorld(opts);
+/* ============ 〔改造 D3 §10.1 #2/#4 · D3-impl-2 裁定方案 C〕K-09 迁位落地 ============
+    K-09 终址 = 丘心 (304,206) d=90.1(design-lead 裁定方案 C; 稿面 (261,172) 被 T15 内环W环8 路床正压,
+    施工线打回后改址), 院内件位西南朝向(读序机位 = 环 9 东路口 (279,222))。本段钉: ① 增量表 + 三表同量
+    (巢位行/箱/交叉登记同读 advNestReloc(0)) ② 旧址 (204,220) 零残留(丘体/件/巢心/箱全撤, 压平圆留)
+    ③ 掏腔拓扑刚体平移 ④ 480 院布局逐件(与 ADV_TERR_PIECES 位表交叉核对) ⑤ 开发档零效应。 */
+const K09C = {x: 304, z: 206}; /* 方案 C 丘心(世界 480) = 内容 (44,60) + o + 增量 (100,-14) */
+function k09World(size) {
+  const w = mkSizedWorld({size});
   w.build('home');
   w.buf = w.cells();
   w.at = (x, y, z) => w.buf[(y * w.D + z) * w.W + x];
@@ -518,42 +509,144 @@ function k09World(on) {/* on: 翻门态 = 源码覆盖翻开关; 缺省门住态
   return w;
 }
 
-test('改造 D3: K-09 迁位暂缓 — 门住态旧址自洽(增量恒零, 箱/交叉登记/建场留旧址, 无 ★ 件)', () => {
-  const w = k09World(false);
-  assert.strictEqual(w.run('ADV_NEST_RELOC480_K09_ON'), false, '暂缓开关现网为 false(打回待 D2 改线)');
-  assert.deepStrictEqual(w.run('ADV_NEST_RELOC480[0]'), [57, -48], '增量表行照常在册(单一权威, 设计值不丢)');
-  assert.deepStrictEqual(w.run('advNestReloc(0)'), [0, 0], '门住: K-09 增量恒 [0,0]');
-  assert.deepStrictEqual([w.run('ADV_NESTS[0].x'), w.run('ADV_NESTS[0].z')], [204, 220], '门住: K-09 旧址 (204,220)');
-  assert.strictEqual(w.at(208, 19, 214), ID.chestSmall, '门住: K-09-C1 旧址 (208,19,214) 照常在');
-  assert.strictEqual(w.at(209, 19, 220), ID.spawner, '门住: 旧址巢心 (209,19,220) 照常在');
-  assert.strictEqual(w.run('ADV_U_KEEPOUT.find((r) => r.id === "K-09").cx'), 204, '门住: 交叉登记 K-09 圆留旧址');
-  /* ★ 件不落: 以旧址锚系换算的两处 ★ 位(内容 (38,56)/(26,66) + o)无圆石/石英 */
-  for (const [x, z] of [[198, 216], [199, 216], [186, 226]]) {
-    assert.notStrictEqual(w.at(x, w.top(x, z) + 1, z), ID.cobble, '门住: ★ 位 (' + x + ',' + z + ') 无件');
+test('改造 D3 / D3-impl-2: K-09 迁位落地 — 增量表 + 三表同量 + 旧址零残留 + 掏腔拓扑随迁(480²)', () => {
+  const w = k09World(480);
+  assert.deepStrictEqual(w.run('ADV_NEST_RELOC480[0]'), [100, -14], '增量表行 = 方案 C(内容 (44,60) → (144,46))');
+  assert.deepStrictEqual(w.run('advNestReloc(0)'), [100, -14], '生产默认档增量生效');
+  assert.deepStrictEqual([w.run('ADV_NESTS[0].x'), w.run('ADV_NESTS[0].z')], [K09C.x, K09C.z], 'K-09 丘心 (304,206)');
+  assert.strictEqual(w.run('Math.hypot(ADV_NESTS[0].x - ADV_HUT_C.x, ADV_NESTS[0].z - ADV_HUT_C.z).toFixed(1)'), '90.1',
+      'K-09 d=90.1(R2 东丘心)');
+  /* 三表同量: 箱 / 交叉登记圆 / 建场落位同读一张增量表 */
+  assert.strictEqual(w.at(308, 19, 200), ID.chestSmall, 'K-09-C1 新址 (308,19,200) = 内容 (48,19,54) + o + 增量');
+  assert.deepStrictEqual(w.run('advLootTableAt(308, 19, 200, true)'), w480T1(w), '新址箱建场期登记取 T1');
+  const disc = w.run('ADV_U_KEEPOUT.find((r) => r.id === "K-09")');
+  assert.deepStrictEqual([disc.cx, disc.cz], [K09C.x, K09C.z], '交叉登记 K-09 圆随迁 (304,206)');
+  /* 旧址 (204,220) 零残留(D3 §12.1 P4): 丘体 / 件位 / 巢心 / 箱全撤——旧 K-09 足迹 x∈[201,212]×z∈[205,223]
+     内 y∈[25,26] 零丘体泥 / 苔石 / 耕地 / 栅栏 / 圆石 / 篝火, 全 y 零巢心零箱; 压平圆与丘锚禁树圈照留 */
+  const OLD = [2, 4, 14, 17, 41, 82, 97];
+  let oldResidue = 0;
+  let oldHeart = 0;
+  for (let x = 201; x <= 212; x++) {
+    for (let z = 205; z <= 223; z++) {
+      for (let y = 25; y <= 26; y++) if (OLD.includes(w.at(x, y, z))) oldResidue++;
+      for (let y = 18; y <= 27; y++) if (w.at(x, y, z) === ID.spawner || w.at(x, y, z) === ID.chestSmall) oldHeart++;
+    }
   }
-  assert.notStrictEqual(w.at(186, w.top(186, 226) + 2, 226), 17, '门住: ★ 路标石位无石英顶');
+  assert.strictEqual(oldResidue, 0, '旧址地表零残留(丘体/苔石斑/耕地/栅栏/路标石/篝火 全撤)');
+  assert.strictEqual(oldHeart, 0, '旧址零巢心零箱(巢心 (209,19,220) / 箱 (208,19,214) 回自然实心)');
+  assert.notStrictEqual(w.at(209, 19, 220), 0, '旧址巢心格回实心(地窖腔随迁撤走, 不留洞)');
+  assert.deepStrictEqual(w.run('advNestOldSites().map((s) => [s.x, s.z])'), [[204, 220], [256, 196], [180, 176]],
+      '三处迁位普通巢旧址锚全派生(K-09 / K-10 / K-11)');
+  assert.strictEqual(w.run('ADV_FLATS.some((f) => f.cx === 204 && f.cz === 220 && f.r === 8)'), true,
+      '旧 K-09 压平圆 r8 照留(地面与迁位前逐格相同, 核区 37 橡钉所系)');
+  /* 掏腔拓扑随迁(内容坐标 + o + 增量): 入口阶梯 / 入口厅 / 通道 / 巢心室 / 后阶梯 = 160 几何的刚体平移 */
+  const FRONT = [[207, 25], [206, 24], [205, 23], [204, 22], [203, 21], [202, 20]];
+  for (const [z, s] of FRONT) {/* 站位 s..s+1 空气, 地板 s-1 实心 */
+    for (const x of [304, 305]) {
+      assert.strictEqual(w.at(x, s, z), 0, '入口阶梯站位 (' + x + ',' + s + ',' + z + ') 空气');
+      assert.strictEqual(w.at(x, s + 1, z), 0, '入口阶梯头顶 (' + x + ',' + (s + 1) + ',' + z + ') 空气');
+      assert.notStrictEqual(w.at(x, s - 1, z), 0, '阶梯地板 (' + x + ',' + (s - 1) + ',' + z + ') 实心');
+    }
+  }
+  for (const [z, s] of [[198, 20], [197, 21], [196, 22], [195, 23], [194, 24], [193, 25]]) {
+    for (const x of [304, 305]) {
+      assert.strictEqual(w.at(x, s, z), 0, '后阶梯站位 (' + x + ',' + s + ',' + z + ') 空气');
+      assert.strictEqual(w.at(x, s + 1, z), 0, '后阶梯头顶 (' + x + ',' + (s + 1) + ',' + z + ') 空气');
+    }
+  }
+  for (let x = 303; x <= 308; x++) {/* 入口厅 内容 x[43,48] z[53,55] → 世界 x[303,308] z[199,201] */
+    for (let z = 199; z <= 201; z++) {
+      for (let y = 19; y <= 21; y++) {
+        if (x === 308 && z === 200 && y === 19) continue; /* K-09-C1 箱自身格 */
+        assert.strictEqual(w.at(x, y, z), 0, '入口厅 (' + x + ',' + y + ',' + z + ') 空气');
+      }
+    }
+  }
+  for (let z = 202; z <= 203; z++) {/* 通道 内容 (46, 56~57) → 世界 (306, 202~203) */
+    for (let y = 19; y <= 21; y++) assert.strictEqual(w.at(306, y, z), 0, '通道 (306,' + y + ',' + z + ') 空气');
+  }
+  for (let x = 307; x <= 311; x++) {/* 巢心室 内容 x[47,51] z[58,62] → 世界 x[307,311] z[204,208] */
+    for (let z = 204; z <= 208; z++) {
+      for (let y = 19; y <= 21; y++) {
+        if (x === 309 && z === 206 && y === 19) continue; /* 刷怪笼自身格 */
+        assert.strictEqual(w.at(x, y, z), 0, '巢心室 (' + x + ',' + y + ',' + z + ') 空气');
+      }
+    }
+  }
+  assert.strictEqual(w.at(309, 19, 206), ID.spawner, '新址巢心 (309,19,206) = 内容 (49,19,60) 平移像');
+  assert.strictEqual(w.at(309, 20, 206), 0, '巢心上方 y20 空气');
+  assert.strictEqual(w.at(309, 21, 206), 0, '巢心上方 y21 空气');
 });
 
-test('改造 D3: K-09 翻门态 — 三表同量 + ★ 件落地 + 旧址零残留; 现行内环W环8 路床压新址地窖口 = 暂缓根因', () => {
-  const w = k09World(true);
-  assert.deepStrictEqual([w.run('ADV_NESTS[0].x'), w.run('ADV_NESTS[0].z')], [261, 172], '翻门: K-09 新址 (261,172)');
-  assert.strictEqual(w.at(265, 19, 166), ID.chestSmall, '翻门: K-09-C1 新址 (265,19,166)(D3 §2.3 关键格)');
-  assert.deepStrictEqual(w.run('advLootTableAt(265, 19, 166, true)'), w480T1(w), '翻门: 新址箱建场期登记取 T1');
-  assert.strictEqual(w.run('ADV_U_KEEPOUT.find((r) => r.id === "K-09").cx'), 261, '翻门: 交叉登记 K-09 圆随迁 (261,172)');
-  assert.strictEqual(w.at(209, 19, 220), 3, '翻门: 旧址巢心格回自然实心(零残留)');
-  assert.strictEqual(w.at(208, 19, 214), 3, '翻门: 旧址箱位回自然实心');
-  /* 掏腔拓扑随迁(入口阶梯/巢心室): 新址巢心 (266,19,172) · 丘南地窖口空气 */
-  assert.strictEqual(w.at(266, 19, 172), ID.spawner, '翻门: 新址巢心 (266,19,172)(D3 §2.3)');
-  assert.strictEqual(w.at(261, 25, 173), 0, '翻门: 丘南地窖口 (261,25,173) 空气');
-  assert.strictEqual(w.at(262, 25, 173), 0, '翻门: 丘南地窖口 (262,25,173) 空气');
-  /* ★ 件两处(D3 §5.2): 翻倒灯柱 (255,168) 柱基 + 东邻横躺 · 路边路标石 (243,178) 圆石底 + 石英顶 */
-  assert.strictEqual(w.at(255, w.top(255, 168) + 1, 168), ID.cobble, '翻门: ★ 翻倒灯柱柱基 (255,168)');
-  assert.strictEqual(w.at(256, w.top(256, 168) + 1, 168), ID.cobble, '翻门: ★ 翻倒灯柱横躺东邻 (256,168)');
-  assert.strictEqual(w.at(243, w.top(243, 178) + 1, 178), ID.cobble, '翻门: ★ 路边路标石圆石底 (243,178)');
-  assert.strictEqual(w.at(243, w.top(243, 178) + 2, 178), 17, '翻门: ★ 路边路标石石英顶 (243,178)');
-  /* 暂缓根因实况: 现行 T15 内环W环8 路床(内容 x∈[101,102]×z∈[10,11])与节点路标石 (101,10) 由
-     advBuildPaths 在 advBuildK 之后写, 圆石回填新址入口阶梯的站位/头顶格 —— 门翻开即堵死地窖口 */
-  assert.strictEqual(w.at(261, 24, 171), 4, '暂缓根因: 路床圆石压入口阶梯 (261,24,171)(z=59 级头顶格)');
-  assert.strictEqual(w.at(262, 24, 172), 4, '暂缓根因: 路床圆石压入口阶梯 (262,24,172)(z=60 级站位格)');
-  assert.strictEqual(w.at(261, 25, 170), 4, '暂缓根因: 节点路标石 (261,25,170) 压在阶梯顶板上');
+test('改造 D3 / D3-impl-2: K-09 480 院布局(西南朝向)逐件落地 = ADV_TERR_PIECES 位表(交叉核对) · 路床零改写 · 开发档零效应', () => {
+  const w = k09World(480);
+  const k = w.run('ADV_NESTS[0].x + "," + ADV_NESTS[0].z');
+  assert.strictEqual(k, K09C.x + ',' + K09C.z, '院布局丘心 = ADV_NESTS[0]');
+  /* 位表(adventure-territory-core 登记副本)× 建场写法(k-core K9_LAYOUT_480 单源)逐件核对:
+     每件「丘心 + 偏移」在地表上一层(耕地在地面)恰是其方块; 灯柱东邻横躺圆石一并核 */
+  const pieces = w.run('advTerrPieces(0)');
+  const KIND_ID = {lamp: ID.cobble, fence: ID.fence, fire: ID.campfireOut, farmland: ID.farmland, sign: ID.cobble};
+  const world = pieces.map((p) => [K09C.x + p.dx, K09C.z + p.dz, p.kind])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : 1));
+  assert.deepStrictEqual(world, [
+    [282, 214, 'sign'], [297, 209, 'lamp'], [299, 206, 'fence'], [301, 211, 'fence'], [303, 192, 'sign'],
+    [305, 212, 'fence'], [306, 209, 'fire'], [306, 212, 'farmland'], [306, 213, 'farmland'],
+    [307, 212, 'farmland'], [307, 213, 'farmland'],
+  ], 'K-09 480 院布局 11 件位 = 裁定方案 C 西南朝向格级坐标(回执落 D3 稿 §5.2)');
+  for (const p of pieces) {
+    const x = K09C.x + p.dx; const z = K09C.z + p.dz;
+    const y = p.kind === 'farmland' ? w.top(x, z) : w.top(x, z) + 1;
+    assert.strictEqual(w.at(x, y, z), KIND_ID[p.kind], '件 ' + p.kind + ' (' + x + ',' + z + ') 地表' +
+        (p.kind === 'farmland' ? '面' : '+1') + ' y' + y + ' 落地(随地表写)');
+  }
+  /* 件顶: 后坡口路标石苔石顶 (303,192) · ★ 路边路标石石英顶 (282,214) · ★ 灯柱东邻横躺 (298,209) */
+  assert.strictEqual(w.at(303, w.top(303, 192) + 2, 192), ID.mossy, '后坡口路标石苔石顶 (303,192)(朝北看 K-10 旗标)');
+  assert.strictEqual(w.at(282, w.top(282, 214) + 2, 214), 17, '★ 路边路标石石英顶 (282,214)(环 9 路床 x=279~280 东 2 格)');
+  assert.strictEqual(w.at(298, w.top(298, 209) + 1, 209), ID.cobble, '★ 翻倒灯柱东邻横躺 (298,209)');
+  /* 读序机位 (279,222) 朝丘: ★ 灯柱比丘近(沿视轴 22.3 vs 丘心 29.8)——纯几何钉(方位 u = 丘→机位) */
+  const dx = 279 - K09C.x; const dz = 222 - K09C.z;
+  const len = Math.hypot(dx, dz); const ux = dx / len; const uz = dz / len;
+  const along = (x, z) => (x - K09C.x) * ux + (z - K09C.z) * uz;
+  assert.ok(along(297, 209) > 6 && along(297, 209) < len - 6, '★ 灯柱在丘与机位之间(比丘近 ≥6 格, 比机位远 ≥6 格)');
+  assert.ok(along(303, 192) < 0, '后坡口路标石在丘背侧(沿视轴 ' + along(303, 192).toFixed(1) + ' < 0, 朝北看 K-10 旗标, 不在西南读序面上)');
+  /* 苔石斑: 盐 9141 经地盘标记核心覆盖率门(advTerrHit 普通巢三环), r4~8 内苔石 > 0 且外带疏于内带 */
+  let mossIn = 0; let mossOut = 0; let cellsIn = 0; let cellsOut = 0;
+  for (let x = K09C.x - 8; x <= K09C.x + 8; x++) {
+    for (let z = K09C.z - 8; z <= K09C.z + 8; z++) {
+      const d = Math.hypot(x - K09C.x, z - K09C.z);
+      if (d < 4 || d > 8) continue;
+      if (d < 6) cellsIn++; else cellsOut++;
+      if (w.at(x, w.top(x, z), z) !== ID.mossy) continue;
+      const area = d < 6 ? 1 : 2;
+      const density = w.run('advTerrHit(' + x + ',' + z + ', ADV_NESTS[0], 9141, 0)');
+      assert.strictEqual(density, true, '苔石格 (' + x + ',' + z + ') 命中覆盖率门(盐 9141, 零 Math.random)');
+      if (area === 1) mossIn++; else mossOut++;
+    }
+  }
+  assert.ok(mossIn > 0 && mossOut > 0, '苔石斑 r4~8 内外两带都有(内 ' + mossIn + ' / 外 ' + mossOut + ')');
+  assert.ok(mossIn / cellsIn >= mossOut / cellsOut, '内带面密度 ≥ 外带(由密到疏; 内带 ' + mossIn + '/' + cellsIn +
+      ' 格 · 外带 ' + mossOut + '/' + cellsOut + ' 格)');
+  /* T15 路床零改写(丘心到环 9 路床 x=279~280 ≥24 格, §5.1 路不进环 ≥12): 路床格顶仍为草/圆石, 无 K-09 件料 */
+  const T15T2 = require('./helpers/t15-spec-tables.js');
+  /* 内环W环9: 内容 x∈[119,120] z∈[43,68] */
+  const ring9 = T15T2.ROADS.find((r) => r.runs.some((q) => q[0] === 119 && q[2] === 43));
+  assert.ok(ring9, 'T15 内环W环9 行在册');
+  const roadIds = new Set();
+  for (const [x1, x2, z1, z2] of ring9.runs) {
+    for (let x = x1 + 160; x <= x2 + 160; x++) {
+      for (let z = z1 + 160; z <= z2 + 160; z++) roadIds.add(w.at(x, w.top(x, z) + 1, z));
+    }
+  }
+  for (const id of roadIds) {
+    assert.ok(id === 0 || id === ID.cobble || id === 40,
+        '环 9 路床格顶只许空气/圆石/草丛(D1 规则 1 草丛照常; 实 ' + id + '), K-09 件不进路床');
+  }
+  /* 开发档零效应: 160² K-09 旧址原布局, 增量零, 无 480 件 */
+  const dev = k09World(160);
+  assert.deepStrictEqual(dev.run('advNestReloc(0)'), [0, 0], '160 档增量恒 [0,0]');
+  assert.deepStrictEqual([dev.run('ADV_NESTS[0].x'), dev.run('ADV_NESTS[0].z')], [44, 60], '160 档 K-09 旧址 (44,60)');
+  assert.strictEqual(dev.at(47, 25, 60), ID.campfireOut, '160 档旧址院外冷篝火 (47,25,60) 原样');
+  assert.strictEqual(dev.at(41, 25, 65), ID.fence, '160 档旧址翻倒栅栏 (41,25,65) 原样');
+  assert.strictEqual(dev.at(38, 25, 56), 0, '160 档无 ★ 翻倒灯柱(旧址锚系 (38,25,56) 空气)');
+  assert.strictEqual(dev.at(26, 25, 66), 0, '160 档无 ★ 路边路标石(旧址锚系 (26,25,66) 空气)');
 });

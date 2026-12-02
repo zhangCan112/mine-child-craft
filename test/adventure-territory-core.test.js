@@ -11,9 +11,10 @@
     · advTerrPieces: 五巢件数对账 + 「丘心 + 偏移 = 稿面世界坐标」逐件核对(§1.4 / §5.2)。
     · 480 P8 钉(D3 §12.1 P8, sized-world 建 480² 一次): ADV_FOREST_KEEPOUT 25 条——tuft 域
       零草丛花; tree 域零树干(列内 ≥2 连续原木 = 树干; 单格原木 = 茧 / 木垛件料不计);
-      'newland' 层两形内只许核区清单橡; 三处规格几何缺口形(K09-yard / K10-s-door 压 K-12 松林盘
-      · K11-s-door 探进 D1 簇 G-K1, 两建场件都不查保留区——施工线打回 design-lead)按
-      「入侵树 ⊆ 外部件盘 + 恰数」钉, 任何新增入侵即红。第二次建场(保留区清空)证让树计数 > 0 = 钉有牙。
+      'newland' 层(K09-s-door 一形, 自丘心 (304,206) 朝西南伸出)内只许核区清单橡; 规格几何缺口形
+      (K10-s-door 压 K-12 松林盘, 两建场件都不查保留区——施工线申报 design-lead)按「入侵树 ⊆ 外部件盘 +
+      恰数」钉, 任何新增入侵即红; K11-s-door 通视锥按 D3-impl-2 裁定裁短(bz 20→13), 胶囊与簇 G-K1 盘
+      几何不相交、盘内让树归零(读数钉)。第二次建场(保留区清空)证让树计数 > 0 = 钉有牙。
     消费方行为(K-04 苔石环 / K-09 环)归 adventure-k-core / forecourt-build 票测试, 此处不重复。 */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -130,10 +131,10 @@ test('advTerrHit: 覆盖率门 散列 < p 严格——普通巢三环 0.35 / 0.1
 
 /* ============ advTerrPieces ============ */
 
-/* 稿面世界坐标誊抄(丘心 480 世界: K-04 (66,262) · K-09 (261,172) · K-10 (288,158) · K-11 (168,160) ·
-   K-19 (311,284)): 件位表每件「丘心 + 偏移」须恰等于此处世界坐标 */
+/* 稿面世界坐标誊抄(丘心 480 世界: K-04 (66,262) · K-09 (304,206)(D3-impl-2 裁定方案 C, 取代稿面 (261,172))
+   · K-10 (288,158) · K-11 (168,160) · K-19 (311,284)): 件位表每件「丘心 + 偏移」须恰等于此处世界坐标 */
 const DEN = {x: 66, z: 262};
-const K09 = {x: 261, z: 172};
+const K09 = {x: 304, z: 206};
 const K10 = {x: 288, z: 158};
 const K11 = {x: 168, z: 160};
 const K19 = {x: 311, z: 284};
@@ -156,9 +157,15 @@ test('advTerrPieces: K-04 黑巢件数对账(§1.4: 翻倒灯柱 2 · 弹坑 4 �
 });
 
 test('advTerrPieces: K-09 / K-10 / K-11 / K-19 件位 = §5.2 格级世界坐标(★ 新增件在内)', () => {
+  /* K-09 480 院布局 11 件(D3-impl-2 裁定方案 C 西南朝向, 格级坐标回执落 D3 稿 §5.2); 与 k-core
+     K9_LAYOUT_480 的逐件交叉核对在 test/adventure-k-core.test.js「K-09 迁位落地」 */
   const k09 = Terr.advTerrPieces(0).map((p) => [K09.x + p.dx, K09.z + p.dz, p.kind]).sort();
-  assert.deepStrictEqual(k09, [[243, 178, 'sign'], [255, 168, 'lamp']].sort(),
-      'K-09: ★ 翻倒灯柱 (255,168) · ★ 路边路标石 (243,178)');
+  assert.deepStrictEqual(k09, [
+    [282, 214, 'sign'], [297, 209, 'lamp'], [299, 206, 'fence'], [301, 211, 'fence'], [303, 192, 'sign'],
+    [305, 212, 'fence'], [306, 209, 'fire'], [306, 212, 'farmland'], [306, 213, 'farmland'],
+    [307, 212, 'farmland'], [307, 213, 'farmland'],
+  ].sort(), 'K-09: ★ 翻倒灯柱 (297,209) · 翻倒栅栏 ×3 (299,206)(301,211)(305,212) · 院外冷篝火 (306,209) · ' +
+      '荒废耕地 2×2 (306~307,212~213) · 后坡口路标石 (303,192) · ★ 路边路标石 (282,214)');
   const k10 = Terr.advTerrPieces(1).map((p) => [K10.x + p.dx, K10.z + p.dz, p.kind]).sort();
   assert.deepStrictEqual(k10, [
     [282, 158, 'cocoon'], [283, 162, 'fire'], [284, 154, 'flag'], [287, 164, 'cocoon'],
@@ -187,15 +194,16 @@ test('advTerrPieces: 返回新数组——改返回值不污染位表单源', ()
 
 /* ============ 480 P8 钉: 保留区让树 / 让草丛花(D3 §12.1 P8) ============ */
 
-/* 规格几何缺口(adventure-core ADV_FOREST_KEEPOUT 头注同口径): 三形的入侵树全部落在两处
-   「不查保留区」的既有建场件盘内——K-12 松林(T5 advBuildPineGrove (282,188) r15) · D1 簇 G-K1
-   (advBuildGrove (172,186) r7)。按「入侵树 ⊆ 外部件盘 + 恰数」钉: 新增入侵即红; design-lead
-   裁定挪件后同步改此表。 */
+/* 规格几何缺口(adventure-core ADV_FOREST_KEEPOUT 头注同口径): 入侵树落在两处「不查保留区」的既有
+   建场件盘内——K-12 松林(T5 advBuildPineGrove (282,188) r15) · D1 簇 G-K1 (advBuildGrove (172,186) r7)。
+   按「入侵树 ⊆ 外部件盘 + 恰数」钉: 新增入侵即红; design-lead 裁定挪件后同步改此表。
+   〔D3-impl-2〕K-09 随址迁入 (304,206) 后 K09-yard 院盘脱离松林盘(盘内零松, 旧址那一棵 T5 松不再在
+   任何保留区形内)——形内读数落表, 按缺省 0 钉; K11-s-door 通视锥裁短后簇 G-K1 盘让树归零, 落表。 */
 const EXT_DISCS = [
   {id: 'K-12 松林', cx: 282, cz: 188, r: 15},
   {id: 'D1 簇 G-K1', cx: 172, cz: 186, r: 7},
 ];
-const CONFLICT = {'K09-yard': 1, 'K10-s-door': 2, 'K11-s-door': 5}; /* 现读数: 松 1 / 松 2 / 簇橡 5 */
+const CONFLICT = {'K10-s-door': 2}; /* 现读数: 松 2 */
 /* 在 vm 域跑扫描(480² × 世界高, 宿主只收 JSON 读数): 每条保留区 → {tree: [[x,z,spot]...], tuft: n, core: n}
    树干判据 = 列内 ≥2 格连续原木(5 橡/松/巨树干 · 98 桦干); 单格原木 = 茧 / 木垛件料不计 */
 const SCAN_SRC = `((keepoutOn) => {
@@ -265,15 +273,16 @@ test('改造 D3 P8: ADV_FOREST_KEEPOUT 恰 25 条(§7 代码块) · tree 20 / tu
   assert.ok(t.every((k) => k.owner === 'D3' && typeof k.why === 'string' && k.why.length > 0),
       'owner 全 D3 且 why 齐备(D1 §2.7 格式)');
   const nl = t.filter((k) => k.layer === 'newland').map((k) => k.id).sort();
-  assert.deepStrictEqual(nl, ['K09-s-door', 'K09-yard'], '仅 K-09 两形挂 newland 层(探进核心域北缘)');
-  assert.ok(t.filter((k) => k.layer === undefined).length === 23, '其余 23 条取缺省 all');
+  assert.deepStrictEqual(nl, ['K09-s-door'], '仅 K09-s-door 通视锥挂 newland 层(自 (304,206) 朝西南伸出, 西端探进核心域东缘)');
+  assert.ok(t.filter((k) => k.layer === undefined).length === 24,
+      '其余 24 条取缺省 all(K09-yard 院盘随址迁入后全在核心域外, 西缘恰切 x=288)');
   /* 开发档零效应: 保留区门 = advOnlyProdTier(条目按 480 世界坐标设计) */
   const dev = mkSizedWorld({size: 160});
   assert.strictEqual(dev.run('advKeepoutHit(66, 262, "tree", "core")'), null, '160 档 K-04 院盘心不命中(开发档零效应)');
   assert.strictEqual(dev.run('ADV_FOREST_KEEPOUT.length'), 25, '160 档表照常在册(只是门不生效)');
 });
 
-test('改造 D3 P8: tuft 域 5 条(地盘环)内零草丛花; 缺省 all 层 23 条全在核心域外', () => {
+test('改造 D3 P8: tuft 域 5 条(地盘环)内零草丛花; 缺省 all 层 24 条全在核心域外', () => {
   const w = world480('on', false);
   const res = scan480(w, w.table);
   for (const r of res) {
@@ -285,18 +294,21 @@ test('改造 D3 P8: tuft 域 5 条(地盘环)内零草丛花; 缺省 all 层 23 
   }
 });
 
-test('改造 D3 P8: tree 域零树干——17 条恰零; newland 两形内只许核区清单橡; 三处规格几何缺口形入侵树 ⊆ 外部件盘且恰数', (t) => {
+test('改造 D3 P8: tree 域零树干——19 条恰零; newland 一形内只许核区清单橡; 规格几何缺口形(K10-s-door)入侵树 ⊆ 外部件盘且恰数', (t) => {
   const w = world480('on', false);
   const res = scan480(w, w.table);
   const inExt = (x, z) => EXT_DISCS.filter((d) => Math.hypot(x - d.cx, z - d.cz) <= d.r).map((d) => d.id);
-  /* newland 层裁决的实证读数: 院盘 0 棵清单橡(67 核格内无清单树), 通视锥恰 2 棵 (256,191)(261,189)——
-     这两棵就是「挂 all 层会被吃掉」的受保护核心橡 */
-  const SPOT_PIN = {'K09-yard': [], 'K09-s-door': [[256, 191], [261, 189]]};
+  /* newland 层裁决的实证读数(D3-impl-2 方案 C): 通视锥自 (303,207) 朝西南伸到 (288,217) 半宽 6, 锥体
+     西端探进核心域东缘但锥内零清单橡(核区 37 橡全在锥外)——挂 newland 是「几何上探进核心域」的口径
+     裁决(adventure-core 头注), 不因读数为零改回 all; 锥内出现清单橡即红 */
+  const SPOT_PIN = {'K09-s-door': []};
+  let zero = 0; let conflict = 0;
   for (const r of res) {
     if (r.scope !== 'tree') continue;
     const spot = r.tree.filter((q) => q[2] === 1).map((q) => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const nonSpot = r.tree.filter((q) => q[2] === 0);
     const expect = CONFLICT[r.id] || 0;
+    expect === 0 ? zero++ : conflict++;
     if (r.layer === 'all') {
       assert.strictEqual(spot.length, 0, r.id + ' all 层条目不含核区清单橡(几何上在核心域外)');
     } else {
@@ -312,8 +324,37 @@ test('改造 D3 P8: tree 域零树干——17 条恰零; newland 两形内只许
           r.id + ' 入侵树 (' + x + ',' + z + ') 须落在不查保留区的外部建场件盘内(' + EXT_DISCS.map((d) => d.id).join(' / ') + ')');
     }
   }
-  /* 院盘(*-yard)零 D1 簇入侵: 稿面 §7 末条「任一 *-yard 圆与 D1 18 簇盘缘 ≥12」这一条成立
-     (K09-yard 的那一棵是 T5 件 K-12 松林, 不是 D1 簇) */
+  assert.deepStrictEqual([zero, conflict], [19, 1],
+      'tree 域 20 条 = 19 条恰零 + 1 条规格几何缺口形(' + Object.keys(CONFLICT).join(' / ') + ')');
+  /* 〔D3-impl-2 裁定〕K11-s-door 通视锥裁短读数钉: 表行 (8,2)→(8,13) 半宽 6(稿面 bz 20 裁到 13, 锥长 18→11);
+     几何 = 胶囊与簇 G-K1 盘 (172,186) r7 不相交——簇心到线段距离 ≥ r + 半宽 = 13(实 13.60, 余 0.60);
+     世界直读 = 锥体采样格内落簇盘的格数恰零(与上方树读数互证: 盘内让树归零) */
+  const k11 = w.table.find((k) => k.id === 'K11-s-door');
+  assert.deepStrictEqual([k11.ax, k11.az, k11.bx, k11.bz, k11.halfW], [8, 2, 8, 13, 6], 'K11-s-door 表行 = 裁短后几何');
+  const o = w.run('ADV_O');
+  const seg = '[[' + k11.ax + ',' + k11.az + '],[' + k11.bx + ',' + k11.bz + ']]';
+  const dist = (x, z) => w.run('advGroveDistToPolyline(' + seg + ', ' + x + ', ' + z + ')');
+  const segDist = dist(172, 186);
+  assert.ok(segDist >= 7 + k11.halfW, 'K11-s-door 胶囊不进簇 G-K1 盘: 簇心到锥轴线段距离 ' + segDist.toFixed(2) +
+      ' ≥ r7 + 半宽' + k11.halfW);
+  let inDisc = 0; let coneCells = 0;
+  for (let x = k11.ax - 7 + o.x; x <= k11.bx + 7 + o.x; x++) {
+    for (let z = k11.az - 7 + o.z; z <= k11.bz + 7 + o.z; z++) {
+      if (dist(x, z) > k11.halfW) continue;
+      coneCells++;
+      if (Math.hypot(x - 172, z - 186) <= 7) inDisc++;
+    }
+  }
+  assert.strictEqual(inDisc, 0, 'K11-s-door 锥体 ' + coneCells +
+      ' 采样格内落簇 G-K1 盘的格数恰零(裁短前稿面 bz 20 时探进簇盘余 5 棵簇橡)');
+  t.diagnostic('K11-s-door 裁短: 锥体 ' + coneCells + ' 格 · 簇心距 ' + segDist.toFixed(2) + ' · 盘内格 ' + inDisc);
+  /* 院盘(*-yard)零 D1 簇入侵: 稿面 §7 末条「任一 *-yard 圆与 D1 18 簇盘缘 ≥12」这一条成立。
+     〔D3-impl-2〕K09-yard 随址迁入 (304,206) 后全部 *-yard 形(K 五院盘 + 矿场十院盘)内非清单树全零
+     (旧址那一棵 T5 松不再在任何形内), 下方循环现为空转守卫: 日后任一院盘再压进树, 只许是 K-12 松林、
+     绝不许是 D1 簇 */
+  const kYards = res.filter((r) => r.scope === 'tree' && r.id.startsWith('K') && r.id.endsWith('-yard'));
+  assert.deepStrictEqual(kYards.map((r) => r.id),
+      ['K04-den-yard', 'K09-yard', 'K10-yard', 'K11-yard', 'K19-yard'], 'K 五院盘在册');
   for (const r of res) {
     if (r.scope !== 'tree' || !r.id.endsWith('-yard')) continue;
     for (const [x, z, s] of r.tree) {

@@ -532,16 +532,19 @@ const ADV_FOREST_KEEPOUT = [
      改造 D3 §7 代码块逐条誊抄(代码块实为 25 条: 稿面 prose 计「24 行」与代码块差一, 以代码块为准):
      半径 = 地表读法外沿 + pad 8(普通 r16 · 精英 r18 · 区域之主 r24 · 黑巢 r20; 唯一例外 K-19 r14 贴
      D1 簇 G-S5, 订正 ⑰); tree 域 20 条让树, tuft 域 5 条让草丛花(= 地盘环内, 地面料才读得出)。
-     layer 口径: 23 条全在核心域外取缺省 'all'; K09-yard / K09-s-door 两条几何上探进核心域北缘
-     (内容 cz∈[24,28] / [24,31], 合计 ≈221 格, 稿面「均在核心域外」对此两条不成立), 按改造 D2
-     §7.1 同款裁决挂 'newland'(只拦新区散布, 核区树清单不受影响——核区 37 橡逐棵不动钉所系;
-     实测两形内仅余清单橡 (261,189)(256,191) 两棵)。
-     K-09 迁位暂缓期间本表照登记(描述的是 D3 定稿新址, 与 ADV_NESTS 现值无关)。
-     已知规格几何缺口(施工线打回 design-lead, 不擅自挪件): 本表只被新区散布(advPlantNewlandTrees)
+     layer 口径: 24 条全在核心域外取缺省 'all'; 唯 K09-s-door 通视锥自丘心 (304,206) 朝西南(环 9
+     东路口 (279,222) 方向)伸出 18 格, 锥体西端探进核心域东缘(内容 x∈[122,127], 51 格), 按改造 D2
+     §7.1 同款裁决挂 'newland'(只拦新区散布, 核区树清单不受影响——核区 37 橡逐棵不动钉所系; 实测锥内
+     零清单橡)。K09-yard 院盘 (304,206) r16 全在核心域外(西缘恰切 x=288), 取缺省 'all'。
+     〔D3-impl-2, design-lead 裁定方案 C〕K-09 终址 = 丘心 (304,206) d=90.1: 院盘/地盘环/通视锥三形
+     随址迁入(稿面 (261,172) 被 T15 内环W环8 路床正压, 裁定取代)。
+     已知规格几何缺口(施工线申报 design-lead, 裁决在案): 本表只被新区散布(advPlantNewlandTrees)
      与核区树清单(advTreeSpots→advTreeBlocked)消费; K-12 松林(T5 件 advBuildPineGrove (282,188) r15)
-     与 D1 簇建场(advBuildGrove)不查本表——K09-yard / K10-s-door 与松林盘重叠(各余松 1 / 2 棵),
-     K11-s-door 通视锥南端探进簇 G-K1 (172,186) r7(余 5 棵), 稿面 §7 末条只核了 *-yard 圆对簇盘
-     ≥12、未核通视锥与 K-12; 读数钉在 test/adventure-territory-core.test.js P8 段。 */
+     与 D1 簇建场(advBuildGrove)不查本表——K10-s-door 与松林盘重叠(余松 2 棵); K09-yard 院盘与松林盘
+     外沿相交但盘内零松(松 (289,199) 只随新址压平圆渐变带基座抬 1 格, 裁定登记接受);
+     K11-s-door 通视锥原南端探进簇 G-K1 (172,186) r7(稿面 §7 末条只核了 *-yard 圆对簇盘 ≥12、未核通视锥),
+     〔D3-impl-2 裁定〕已裁短 bz 20→13(锥长 18→11): 胶囊(半宽 6)与簇盘几何不相交、簇盘让树归零,
+     读数钉在 test/adventure-territory-core.test.js P8 段。 */
   {id: 'K04-den-yard', owner: 'D3', shape: 'disc', cx: -94, cz: 102, r: 20, scope: 'tree',
     why: '黑巢丘 r5 + 前庭 r12 + pad 8'},
   {id: 'K04-den-floor', owner: 'D3', shape: 'disc', cx: -94, cz: 102, r: 12, scope: 'tuft',
@@ -550,12 +553,12 @@ const ADV_FOREST_KEEPOUT = [
     scope: 'tree', why: '西径→北坡看台通视锥（先看后去）'},
   {id: 'K04-den-s-door', owner: 'D3', shape: 'corridor', ax: -94, az: 104, bx: -94, bz: 124, halfW: 6,
     scope: 'tree', why: '丘南门/涌出台阶的来路通视'},
-  {id: 'K09-yard', owner: 'D3', shape: 'disc', cx: 101, cz: 12, r: 16, scope: 'tree', layer: 'newland',
-    why: '近巢丘+地盘环 r8 + pad 8（探进核心域北缘, 只拦新区层）'},
-  {id: 'K09-floor', owner: 'D3', shape: 'disc', cx: 101, cz: 12, r: 8, scope: 'tuft',
+  {id: 'K09-yard', owner: 'D3', shape: 'disc', cx: 144, cz: 46, r: 16, scope: 'tree',
+    why: '近巢丘+地盘环 r8 + pad 8（R2 东丘心 (304,206), 全在核心域外）'},
+  {id: 'K09-floor', owner: 'D3', shape: 'disc', cx: 144, cz: 46, r: 8, scope: 'tuft',
     why: '地盘环内无花无草丛'},
-  {id: 'K09-s-door', owner: 'D3', shape: 'corridor', ax: 101, az: 13, bx: 101, bz: 31, halfW: 6,
-    scope: 'tree', layer: 'newland', why: '内环方向看丘的正面通视锥（探进核心域北缘, 只拦新区层）'},
+  {id: 'K09-s-door', owner: 'D3', shape: 'corridor', ax: 143, az: 47, bx: 128, bz: 57, halfW: 6,
+    scope: 'tree', layer: 'newland', why: '环 9 东路口方向看丘的正面通视锥（西南朝向; 锥体西端探进核心域东缘, 只拦新区层）'},
   {id: 'K10-yard', owner: 'D3', shape: 'disc', cx: 128, cz: -2, r: 18, scope: 'tree',
     why: '蛛巢废墟环+地盘环 r10 + pad 8'},
   {id: 'K10-floor', owner: 'D3', shape: 'disc', cx: 128, cz: -2, r: 10, scope: 'tuft',
@@ -566,8 +569,8 @@ const ADV_FOREST_KEEPOUT = [
     why: '苦力怕窝废墟环+地盘环 r10 + pad 8（B3 林带内的空地）'},
   {id: 'K11-floor', owner: 'D3', shape: 'disc', cx: 8, cz: 0, r: 10, scope: 'tuft',
     why: '地盘环内无花无草丛'},
-  {id: 'K11-s-door', owner: 'D3', shape: 'corridor', ax: 8, az: 2, bx: 8, bz: 20, halfW: 6,
-    scope: 'tree', why: '内环 I-2 方向看门洞的通视锥'},
+  {id: 'K11-s-door', owner: 'D3', shape: 'corridor', ax: 8, az: 2, bx: 8, bz: 13, halfW: 6,
+    scope: 'tree', why: '内环 I-2 方向看门洞的通视锥（D3-impl-2 裁定裁短: 南端 z13 与簇 G-K1 (12,26) r7 心距 13.60 ≥ 7+6, 胶囊不进簇盘）'},
   {id: 'K19-yard', owner: 'D3', shape: 'disc', cx: 151, cz: 124, r: 14, scope: 'tree',
     why: '看守屋废墟环+地盘环 r8 + pad 6（pad 8 会贴到 D1 簇 G-S5 盘缘，§2.4）'},
   {id: 'K19-floor', owner: 'D3', shape: 'disc', cx: 151, cz: 124, r: 8, scope: 'tuft',
@@ -732,8 +735,9 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
      真实消费者, 出处 10-core.md §D.1 + §D.0 落位/首刷行):
      y=19 巢心室站位层(D.1 s19, 显式 y=巢守站位层, advDenLay 先例);
      near=48 近场首刷半径(D.0 首刷/卸载行「锚 48 格内」, ADV_NEST_NEAR_R
-     同值——seed 不播只武装首刷哨兵, 出生点 d≈24<48 进场首拍即播, 出门即
-     遇守卫主稿 §10.8 #9); ring=[3,7.3] 地下巢环带按巢给值(D.0 落位行
+     同值——seed 不播只武装首刷哨兵; 开发档旧址出生点 d≈24<48 进场首拍即播,
+     生产档 480 经 ADV_NEST_RELOC480 迁 (304,206) 后出生点 d≈88>48 出场近场零巢守
+     = D3 §3 J4); ring=[3,7.3] 地下巢环带按巢给值(D.0 落位行
      「普通巢绕巢心格中心」)——覆盖巢心室径向全段 [3.0, 7.28](室最近格
      (47,·) 距锚 3.0, 最远角 (51,58/62) 7.28), 通道 3.61~4.47 与入口厅
      5.0~7.28 一并在带内, 掷点经落位校验(站格空气+脚下实心)必落腔 */
@@ -769,23 +773,16 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
 /* 〔改造 D3 §10.1 #1〕480-only 重定位增量表(单一权威; 行下标 → [dx,dz], 内容坐标增量 =
    世界坐标增量): 仅生产默认档(advOnlyProdTier)在装载期加到 ADV_NESTS[i].x/z——
    160/240/320 逐字节不变, 行键零新增(ADV_NEST_SCHEMA 16 键不动), 下标 0..6 不动。
-   新址(世界 480, D3 稿 §2.3): K-09 (261,172) d=79.8 R1 外沿 · K-10 (288,158) ·
+   新址(世界 480, D3 稿 §2.3 + design-lead 裁定 D3-impl-2): K-09 (304,206) d=90.1 R2 东丘心
+   (原稿面 (261,172) 被内环W环8 路床正压, 裁定改方案 C, 见 K-09 院布局注) · K-10 (288,158) ·
    K-11 (168,160) · 黑巢 (66,262) d=156.4 西野南麓。派生面(ADV_FLATS 巢丘圆/涌出锚/
    守卫锚/ax·az 回写/advBuildDenNest/门框/advDenDoorAt/紫门光柱/4 处 r9 排除圈)全在
    ADV_NESTS 之后求值, 自动跟走零改; 三张手写登记表(真宝箱 K-09-C1/交叉登记 K-09 圆/
    advBuildK09 内容坐标)各读 advNestReloc(0) 同量平移(D3 稿 §14.1: 增量收敛到一个函数) */
-const ADV_NEST_RELOC480 = {0: [57, -48], 1: [32, -38], 2: [-12, -16], 3: [-120, 30]};
-/* K-09 迁位暂缓(施工线打回 design-lead, 2026-12-02): 新址 (261,172)=内容 (101,12) 被现行 T15 路网
-   「内环W环8」路床(内容 x∈[101,102]×z∈[10,11], advBuildPaths 圆石)与节点路标石 (101,10) 正压地窖
-   入口阶梯(261~262,168~173)——D3 稿 §2.4「内环 I-3→I-4 段线距 17」与源码实况不符(路网改线归 D2,
-   D3 §4.5 I-6 接口)。本开关为 false 时 advNestReloc(0) 恒 [0,0]: K-09 行/箱/交叉登记/advBuildK09 全
-   留旧址自洽; 增量表行与三表同量机制照常在册, D2 改线落地后翻 true 即完成迁位(单测以源码覆盖翻门
-   证明机制: test/adventure-k-core.test.js「K-09 迁位暂缓」)。 */
-const ADV_NEST_RELOC480_K09_ON = false;
+const ADV_NEST_RELOC480 = {0: [100, -14], 1: [32, -38], 2: [-12, -16], 3: [-120, 30]};
 function advNestReloc(i) {/* 巢位行 i 的重定位增量 [dx,dz]: 非生产默认档恒 [0,0](RELOC480 不生效);
-    下标不在表内(矿场守卫 custom 行)恒 [0,0]; K-09(下标 0)另吃暂缓开关 */
+    下标不在表内(矿场守卫 custom 行)恒 [0,0] */
   if (!advOnlyProdTier()) return [0, 0];
-  if (i === 0 && !ADV_NEST_RELOC480_K09_ON) return [0, 0];
   return ADV_NEST_RELOC480[i] || [0, 0];
 }
 ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 内的键 */
@@ -800,7 +797,8 @@ ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 
    孩子读成「巢丘还在」。故三处旧址保留压平圆(地形面)与丘锚禁树圈(advTreeBlocked 同款 <4), 只撤丘体与
    洞——地面与迁位前逐格相同。黑巢(下标 3)不在此列: D3 §1.8 明文「旧址回自然地面」, 其撤走态后果
    (363 格高度变化, 西径 K 段 x∈[165,185] 地表 -1)申报 design-lead / D2(I-1 改线时一并复核)。
-   480-only: 开发档增量为零无旧址; K-09 迁位暂缓期间其旧址即现址, 不派生。 */
+   480-only: 开发档增量为零无旧址; 生产档三行增量皆非零, 三处旧址全派生(K-09 (204,220) · K-10 (256,196) ·
+   K-11 (180,176))。 */
 const ADV_NEST_OLDSITE_FLAT_ROWS = [0, 1, 2];
 let advNestOldSiteCache = null; /* 惰性建一次(表装载后静态; advTreeBlocked 逐格消费, 免每格分配) */
 function advNestOldSites() {/* 迁位普通巢的旧址锚 {x, z}(世界坐标): 该巢增量非零才有旧址 */
@@ -821,7 +819,7 @@ function advNestOldSites() {/* 迁位普通巢的旧址锚 {x, z}(世界坐标):
    全撤回自然地面, 搭在已不存在的丘上的非空气 edits(火把 / 门 / 箱 / 玩家放的块)重放会悬空在
    草地上——重放前丢弃; 空气 edits(玩家挖过丘)写空气无害不滤; 地下体积(洞道 / 巢厅 / 地窖)的
    edits 一律重放(嵌在实心里不可见——平息态火把留在旧地窖 = 炉子搬家口径, 新址巢心是醒的)。
-   每行只在「该巢增量非零」时生效: K-09 迁位暂缓期间其旧址丘体仍在, 第 2 行不生效。 */
+   每行只在「该巢增量非零」时生效(生产档两行皆生效; 开发档增量零, 两行皆不生效)。 */
 const ADV_EDIT_SCRAP = [
   {nest: 3, x1: 181, x2: 191, z1: 227, z2: 237, y1: 25, y2: 39}, /* 旧黑巢地上丘体 */
   {nest: 0, x1: 201, x2: 207, z1: 217, z2: 223, y1: 25, y2: 26}, /* 旧 K-09 丘体 */
@@ -5930,7 +5928,6 @@ if (typeof module !== 'undefined' && module.exports) {
     advInPortal, advPortalSiteOk, advPortalExit,
     ADV_DEN_NEST_DOOR, ADV_DEN_GUARD_ANCHOR, /* 黑巢双锚: 涌出点 + 地上守卫家锚(R-10 派生) */
     ADV_NEST_RELOC480, advNestReloc, /* 改造 D3 §10.1 #1: 480-only 巢位重定位增量表 + 取增量缝 */
-    ADV_NEST_RELOC480_K09_ON, /* K-09 迁位暂缓开关(现行内环W环8 路床压新址, 待 D2 改线翻 true) */
     ADV_EDIT_SCRAP, advEditScrapRows, advEditScrapIn, advSpawnBuried, /* 改造 D3 §9: 迁位旧址 edits 遗弃 + 载入埋住判据 */
     ADV_NEST_OLDSITE_FLAT_ROWS, advNestOldSites, /* 改造 D3 工程判断: 迁位普通巢旧址压平圆 / 禁树圈(回执 Q 项) */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,

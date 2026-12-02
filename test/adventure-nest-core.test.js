@@ -332,16 +332,15 @@ test('advNestCoreLit: y 缺省行返 0——现状行无巢心, 光照门不适�
 test('改造 D3: ADV_NEST_RELOC480 四增量在 240/320 档不生效(行值 = 内容 + o), 160 恒等, 480 生效', () => {
   const {mkSizedWorld} = require('./helpers/sized-world.js');
   const RAW = [[44, 60], [96, 36], [20, 16], [26, 72]]; /* 内容书写值(160 基准字面量) */
-  const RELOC = [[57, -48], [32, -38], [-12, -16], [-120, 30]]; /* D3 稿 §2.3 三处迁位增量 + 黑巢 */
+  const RELOC = [[100, -14], [32, -38], [-12, -16], [-120, 30]]; /* D3 稿 §2.3 三处迁位增量(K-09 取 D3-impl-2 裁定方案 C)+ 黑巢 */
   for (const size of [160, 240, 320, 480]) {
     const w = mkSizedWorld({size});
     const o = w.run('ADV_O');
-    const k09On = w.run('ADV_NEST_RELOC480_K09_ON'); /* K-09 暂缓开关(见 adventure-core 常量注) */
     const rows = w.run('ADV_NESTS.map((n) => [n.x, n.z])');
     assert.deepStrictEqual(w.run('ADV_NEST_RELOC480'),
         {0: RELOC[0], 1: RELOC[1], 2: RELOC[2], 3: RELOC[3]}, size + ' 档: 增量表四行在册(单一权威)');
     for (let i = 0; i < 4; i++) {
-      const on = (size === 480 && (i !== 0 || k09On)) ? RELOC[i] : [0, 0]; /* 仅生产默认档生效; K-09 另吃暂缓 */
+      const on = size === 480 ? RELOC[i] : [0, 0]; /* 仅生产默认档生效 */
       assert.deepStrictEqual(rows[i], [RAW[i][0] + o.x + on[0], RAW[i][1] + o.z + on[1]],
           size + ' 档 ADV_NESTS[' + i + '] = 内容 ' + RAW[i] + ' + o + 增量 ' + on);
       assert.deepStrictEqual(w.run('advNestReloc(' + i + ')'), on, size + ' 档 advNestReloc(' + i + ')');
@@ -352,13 +351,12 @@ test('改造 D3: ADV_NEST_RELOC480 四增量在 240/320 档不生效(行值 = �
     }
     assert.strictEqual(rows.length, 7, size + ' 档七巢行数不动(下标 0..6 稳定)');
   }
-  /* 480 档新址距小屋读数(D3 §12.1 P1): 黑巢 156.4 · K-10 106.7 · K-11 96.8 恒成立; K-09 读数随暂缓开关
-     (false = 旧址 27.0 / true = 新址 79.8), 两态都在此钉住——翻门时本测即报出 R1 外沿是否达标 */
+  /* 480 档新址距小屋读数(D3 §12.1 P1): K-09 90.1(D3-impl-2 裁定方案 C 丘心 (304,206) 落 R2) · K-10 106.7 ·
+     K-11 96.8 · 黑巢 156.4 恒成立 */
   const w480 = mkSizedWorld({size: 480});
   const hut = w480.run('ADV_HUT_C');
   const d = w480.run('ADV_NESTS.slice(0, 4).map((n) => ' +
       'Math.hypot(n.x - ' + hut.x + ', n.z - ' + hut.z + ').toFixed(1))');
-  const k09On = w480.run('ADV_NEST_RELOC480_K09_ON');
-  assert.deepStrictEqual(d, [k09On ? '79.8' : '27.0', '106.7', '96.8', '156.4'],
-      'P1 探针: K-09 ' + (k09On ? '79.8(新址 R1 外沿)' : '27.0(旧址 R0, 迁位暂缓)') + ' · K-10 106.7 · K-11 96.8 · 黑巢 156.4');
+  assert.deepStrictEqual(d, ['90.1', '106.7', '96.8', '156.4'],
+      'P1 探针: K-09 90.1(方案 C 新址 R2 东) · K-10 106.7 · K-11 96.8 · 黑巢 156.4');
 });

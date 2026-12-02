@@ -493,6 +493,52 @@ test('W1c-02a 矿散布平移等价(240² 非对齐偏移): 240² === 160² 平�
    值面独立声明避免测试件互相 require——改表时两处同改, grep 互检) */
 const E12_FP = [[16, 35, 59, 43], [16, 44, 77, 53]];
 
+/* 〔改造 D3-impl-2〕D3 迁位豁免(D3 §1.8 旧址回自然地面 / §2.3 新址压平圈; 从 big 域单一权威派生——
+   advNestReloc 增量非零才有面, 开发档(160/240/320)增量零 → 豁免恒 false):
+   · 旧址建场足印(内容坐标): 普通巢压平圆 r8(丘体/苔石环/院件撤走, 地面与迁位前逐格相同)
+     ∪ K-09(下标 0, 地窖型巢)后阶梯隧道 + 后坡口路标石矩形 [锚−1, 锚+7] × [锚−14, 锚+2]
+     (k-core advBuildK09 开发档拓扑: 掏腔 x∈[43,51]×z∈[48,62] · 路标石 (43,46), 锚 (44,60));
+   · 新址压平圈影响圈(世界坐标): 圆心 ADV_NESTS[i] 现址, 半径 = ADV_FLATS 行 r + 40(D1 地形件影响域
+     同口径; 高度场实际影响 r+32 = 控制格 16 渐变带 × 双线性邻域)——只豁免「两档 advHeightAt 在该格
+     确有差」的列(高度场差 = 渐变带所致, 坡地件随地表写), 高度同值的列照旧逐块等价。
+   返回 {exempt(x, z), old, cir, st}: exempt 只在调用方已判定该列确有失配后调用(逐格相等的列不豁免不计数),
+   st 记 [旧址足印列数, 新址高度差列数] 供调用方打读数(防空转/防过宽)。 */
+function d3RelocExempt(big, small) {
+  const nests = big.run('ADV_NESTS.slice(0, 4).map((n) => [n.x, n.z])');
+  const reloc = big.run('[0, 1, 2, 3].map((i) => advNestReloc(i))');
+  const flats = big.run('ADV_FLATS.map((f) => [f.cx, f.cz, f.r])');
+  const o = big.run('ADV_O');
+  const old = []; const cir = [];
+  for (let i = 0; i < 4; i++) {
+    if (!reloc[i][0] && !reloc[i][1]) continue;
+    const fr = flats.find((f) => f[0] === nests[i][0] && f[1] === nests[i][1]);
+    const oldRow = {x: nests[i][0] - reloc[i][0] - o.x, z: nests[i][1] - reloc[i][1] - o.z, cellar: i === 0};
+    old.push(oldRow); /* 旧址足印与有无巢丘压平行无关 */
+    if (!fr) continue; /* 无巢丘压平行的迁位行(如黑巢): 不派生新址影响圈 */
+    cir.push({x: nests[i][0], z: nests[i][1], r: fr[2] + 40});
+  }
+  const st = {oldN: 0, newN: 0};
+  return {
+    old,
+    cir,
+    st,
+    exempt(x, z) {
+      for (const s of old) {
+        const dx = x - s.x; const dz = z - s.z;
+        if (Math.hypot(dx, dz) <= 8 || (s.cellar && dx >= -1 && dx <= 7 && dz >= -14 && dz <= 2)) {
+          st.oldN++;
+          return true;
+        }
+      }
+      const wx = x + o.x; const wz = z + o.z;
+      if (!cir.some((c) => Math.hypot(wx - c.x, wz - c.z) < c.r)) return false;
+      if (big.run('advHeightAt(' + wx + ',' + wz + ')') === small.run('advHeightAt(' + x + ',' + z + ')')) return false;
+      st.newN++;
+      return true;
+    },
+  };
+}
+
 function coreFullPairAssert(bigSize, label, step) {
   const o = (bigSize - 160) / 2;
   const small = mkSizedWorld({size: 160});
@@ -501,6 +547,7 @@ function coreFullPairAssert(bigSize, label, step) {
   big.build('home');
   const c160 = small.cells();
   const cBig = big.cells();
+  const d3 = d3RelocExempt(big, small);
   let bad = 0; let first = null;
   for (let x = 35; x < 125; x += step) {
     for (let z = 27; z < 125; z += step) {
@@ -523,6 +570,7 @@ function coreFullPairAssert(bigSize, label, step) {
       if (x >= 54 && x < 63 && z >= 25 && z < 41) continue; /* 北门走廊+圈 */
       if (x >= 35 && x < 41 && z >= 61 && z < 80) continue; /* 西门圈(G12 原判矩形) */
       if (x >= 109 && x < 125 && z >= 66 && z < 74) continue; /* 东门走廊 */
+      let colBad = 0; let colFirst = null;
       for (let y = 0; y < 48; y++) {
         const b1 = c160[(y * 160 + z) * 160 + x];
         const b2 = cBig[(y * bigSize + z + o) * bigSize + x + o];
@@ -535,18 +583,30 @@ function coreFullPairAssert(bigSize, label, step) {
           const inE12 = b2 === 0 && b1 !== 0 &&
               E12_FP.some(([x1, z1, x2, z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2);
           if (!inE12) {
-            bad++;
-            if (!first) first = {x, z, y, b160: b1, bBig: b2};
+            colBad++;
+            if (!colFirst) colFirst = {x, z, y, b160: b1, bBig: b2};
           }
         }
       }
+      /* 〔改造 D3-impl-2〕迁位豁免只作用于「确有失配」的列(见 d3RelocExempt 注): 逐格相等的列不计数、
+         不豁免——豁免列数 = 归因到迁位的失配列数, 多 = 豁免过宽, 少 = 豁免空转 */
+      if (colBad && d3.exempt(x, z)) continue;
+      bad += colBad;
+      if (!first) first = colFirst;
     }
   }
   assert.strictEqual(bad, 0, label + ' 家园核全量平移等价失配 ' + bad + ' 格(首失配 内容(' +
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
-      ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免与 E-8 档位裁剪豁免除外, 蓝本 §4.5(b)(d))');
+      ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免 · 门区漂移豁免 · E-8 档位裁剪豁免 · D3 迁位豁免除外, 蓝本 §4.5(b)(d))');
   assert.strictEqual(big.oob().length, 0, bigSize + '² 全量建场越界写哨兵零命中');
+  /* 〔改造 D3-impl-2〕迁位豁免读数(防空转/防过宽): 开发档增量零恒 [0,0]; 480² 抽样网格上确有失配且归址的列 =
+     旧址足印恰 2 列((49,55) 旧址苔石环 → 草地 · (49,62) 地窖腔回填) + 新址影响圈内高度场确有差恰 2 列
+     ((119,27)(119,34): 新 K-09 压平圈渐变带把环 9 西侧地表抬 1) */
+  const d3Expect = bigSize === 480 ? [2, 2] : [0, 0];
+  assert.deepStrictEqual([d3.st.oldN, d3.st.newN], d3Expect,
+      label + ' D3 迁位豁免列数 [旧址足印, 新址影响圈高度差] = ' + [d3.st.oldN, d3.st.newN] +
+      '(期望 ' + d3Expect + '; 多 = 豁免过宽, 少 = 豁免空转)');
 }
 
 test('W1c-02b 家园核全量平移等价: advBuildWorld 后核区 [35,125)×[27,125) 逐块逐 y, 320² === 160²(I2 全量)', () => {
