@@ -575,14 +575,14 @@ test('低档奖励箱掷骰: 补给表全确定 — 铁剑1/苹果10 无金无�
   for (const e of Dims.ADV_DEN_LOOT_SMALL.rolls) {
     assert.ok(ITEMS[e[0]], '低档表物品已注册: ' + e[0]);
   }
-  assert.deepStrictEqual(Dims.ADV_DEN_LOOT_SMALL.rare, [], '低档款无 rare(无压轴惊喜位)');
+  assert.strictEqual(Dims.ADV_DEN_LOOT_SMALL.rare.length, 0, '低档款无 rare(无压轴惊喜位)');
 });
 
 test('低档奖励箱破坏计划: 单格整箱无配对 — 破坏块 id 认主, 非小箱返 null(D18; T-FOR-06 起签名带位置)', () => {
   /* T-FOR-06 起签名与行计划形一致 (read, x, y, z, ctx): 位置透传给按位置取表,
      未登记坐标回落 ADV_DEN_LOOT_SMALL(旧表逐值不变) */
   const p = Dims.advLootChestSmallPlan(null, 5, 7, 5, {id: api.B_LOOT_CHEST_SMALL, rnd: () => 0.9});
-  assert.deepStrictEqual(p.cells, [], '单格无第二格要清(cells 恒空)');
+  assert.strictEqual(p.cells.length, 0, '单格无第二格要清(cells 恒空)');
   assert.deepStrictEqual(p.drops, [
     {id: 'sword_iron', n: 1}, {id: 'apple', n: 10},
   ], '补给表恰掷一次(零掷骰全确定; 未登记坐标回落旧表)');

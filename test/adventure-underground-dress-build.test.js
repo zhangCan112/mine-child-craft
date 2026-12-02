@@ -239,7 +239,7 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
     }
   }
   /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
-      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+      deepStrictEqual(大数组, 空数组字面量) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
   assert.strictEqual(outside.length, 0,
       '差异格 ⊆(T11_FP 六域 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪ T12 十二域道具落位): 足迹外=' +
       outside.slice(0, 8).join(' ') +

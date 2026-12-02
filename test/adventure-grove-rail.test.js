@@ -417,7 +417,7 @@ test('T-FOR-16-R1 建场①〔锁〕: 160 与 240 与 320² 差分为空' +
     const newW = worldFor(size, false);
     const diff = diffCells(newW, oldW.cells(), newW.cells());
     /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
-        deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+        deepStrictEqual(大数组, 空数组字面量) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
     assert.strictEqual(diff.length, 0,
         size + '² 建场逐字节不变(簇与护沿只在 480 生产档): ' +
         diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +

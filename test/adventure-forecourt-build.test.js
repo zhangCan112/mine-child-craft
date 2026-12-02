@@ -200,7 +200,7 @@ test('T-FOR-17 F1 红: 160² 前庭件逐格落地(灯柱/弹坑/苔石斑/羊�
           if (worldCells[(24 * WORLD_D + z) * WORLD_W + x] === ${MOSS}) out.push(x + ',' + z);
         }
       } return out; })()`);
-  assert.deepStrictEqual(east, [], '靠畜栏西栅 3 格(x>=37 内容)正常草地零苔石');
+  assert.strictEqual(east.length, 0, '靠畜栏西栅 3 格(x>=37 内容)正常草地零苔石');
   assert.strictEqual(w.oob().length, 0, '越界写哨兵零命中(建场②)');
 });
 
@@ -263,7 +263,7 @@ test('T-FOR-17 F4 红: 基线 efcafb2 旧源码 vm 建场 vs 本票, 差异格 �
     return !inT15Foot(c.x, c.y, c.z);
   });
   /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
-      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+      deepStrictEqual(大数组, 空数组字面量) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
   assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ 申报足迹并集(T-FOR-17 前庭矩形 ∪ T-FOR-18 K-09 六矩形 ∪ T-FOR-11 p 回填矿石域 ∪ T-FOR-15 路网面豁免): 足迹外漂移=' + fmt(outside));
   assert.ok(diff.length >= 1, '差异非空(重定基线有据, 快照锁有牙)');

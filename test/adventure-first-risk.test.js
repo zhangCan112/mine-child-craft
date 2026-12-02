@@ -222,7 +222,7 @@ test('D3 §9.2 旧址 edits 遗弃: 两行矩形字面 · 现网态只生效黑�
   assert.strictEqual(res.keys.includes('204,25,220'), !w.k09On, '旧 K-09 丘体上的块: 现网态留(丘还在) / 翻门态删');
   /* 开发档零效应: 160 档 advEditScrapRows 恒空, 桶原样 */
   const dev = mkSizedWorld({size: 160});
-  assert.deepStrictEqual(dev.run('advEditScrapRows()'), [], '160 档零遗弃行(条目按 480 世界坐标设计)');
+  assert.strictEqual(dev.run('advEditScrapRows()').length, 0, '160 档零遗弃行(条目按 480 世界坐标设计)');
   const devBucket = dev.run(`(() => { const b = new Map([['186,30,232', 48]]);
     return advEditScrapIn(b, advEditScrapRows()) + b.size; })()`);
   assert.strictEqual(devBucket, 1, '160 档桶原样(丢 0 条, 余 1)');

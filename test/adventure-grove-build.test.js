@@ -393,7 +393,7 @@ test('T-FOR-16 建场①〔锁〕: 160² 差分为空(D1 全部改动 160² 零�
   const oldW = worldFor(160, true);
   const newW = worldFor(160, false);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
-  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件各 deepStrictEqual(清单, []) 同改):
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件各 deepStrictEqual(清单, 空数组字面量) 同改):
       Node 24 的失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
   assert.strictEqual(diff.length, 0,
       '160² 建场逐字节不变(D1 重定基线后锚 = D1 前, 差分须为空; SNAP_160 七场景锁同义): ' +

@@ -2478,7 +2478,7 @@ test('T13 退炉政策纯函数: furnaceRefund — 炉内三笔全额退包 + �
   const inv = api.mkInventory();
   const left = CraftCore.furnaceRefund(inv, {input: {id: 'iron_ore', n: 3}, fuel: {id: 'coal', n: 2},
     out: {id: 'iron_ingot', n: 2}, heat: 1.5, prog: 0.8});
-  assert.deepStrictEqual(left, [], '有空位: 三笔全退(零惩罚口径)');
+  assert.strictEqual(left.length, 0, '有空位: 三笔全退(零惩罚口径)');
   assert.strictEqual(api.count(inv, 'iron_ore'), 3, '待烧料退回');
   assert.strictEqual(api.count(inv, 'coal'), 2, '燃料退回');
   assert.strictEqual(api.count(inv, 'iron_ingot'), 2, '产物退回');
@@ -4655,7 +4655,7 @@ test('副本傀儡生命周期: 同窗进出照存(重召落厅地面+桶血复�
   A.advSetDim('den');
   golems = mobsState.spawned.filter((m) => m.type === 'golem');
   assert.strictEqual(golems.length, 0, '跨窗重进: 傀儡不存在(桶已随窗除名)');
-  assert.deepStrictEqual(A.advGolemsAll().den, [], '桶除名(不复活也不留死账)');
+  assert.strictEqual(A.advGolemsAll().den.length, 0, '桶除名(不复活也不留死账)');
   assert.strictEqual(A.advDenState().wave, 1, '波次归 1(跨窗重置 D20/D23 既有口径)');
   A.advDenTodaySet(null);
   clearAim();
@@ -4789,7 +4789,7 @@ test('傀儡死亡: onDeath 出桶销账(家锚匹配)+掉铁锭 3~5(MOB_DROPS �
   const gm = mobsState.spawned.filter((m) => m.type === 'golem')[0];
   dropsState.spawned.length = 0;
   mobsState.deathCbs[0](gm); /* 走真实 onDeath 回调(出账+掉落同帧, F4 死畜测试同款手法) */
-  assert.deepStrictEqual(A.advGolemsAll().home, [], '死亡出桶(锚点 (x,z) 销账, 当天不再复活)');
+  assert.strictEqual(A.advGolemsAll().home.length, 0, '死亡出桶(锚点 (x,z) 销账, 当天不再复活)');
   assert.strictEqual(dropsState.spawned.length, 1, '掉落一条 roll(golem 表单行)');
   assert.strictEqual(dropsState.spawned[0].id, 'iron_ingot', '掉铁锭(MOB_DROPS.golem)');
   assert.ok(dropsState.spawned[0].n >= 3 && dropsState.spawned[0].n <= 5,
@@ -4821,7 +4821,7 @@ test('golems 桶持久化: 召唤随档落盘 → 重进按桶重召(家锚+hp �
   freshInit();
   golems = mobsState.spawned.filter((m) => m.type === 'golem');
   assert.strictEqual(golems.length, 0, '死亡跨档不复活(桶无条目)');
-  assert.deepStrictEqual(JSON.parse(mem.get('adventure_world_save')).golems.home, [],
+  assert.strictEqual(JSON.parse(mem.get('adventure_world_save')).golems.home.length, 0,
       '空桶落盘(不复活有据)');
   clearAim();
 });
@@ -6211,7 +6211,7 @@ test('T-NPC-12 无焦点零事件(验收①反面·默认「聚焦才发」): np
   A.advTownState().targets.focus('bell-tower'); /* 主目标挂非 NPC(对照组: g01 无人挂) */
   const r = A.advTownAnchorTick({'npc:g01': 1});
   assert.ok(r.changed, '到站跳变照记账(账本与事件分账)');
-  assert.deepStrictEqual(r.events, [], '零事件(默认策略聚焦才发, 无焦点不刷)');
+  assert.strictEqual(r.events.length, 0, '零事件(默认策略聚焦才发, 无焦点不刷)');
   A.advSetDim('overworld');
   AdventureMode.cleanup();
 });
@@ -6230,7 +6230,7 @@ test('T-NPC-13 c2 零重发翻钉(原「静态 13 键零重发」随日程扩形
   const r0 = A.advTownAnchorTick(zero);
   assert.strictEqual(r0.changed, false,
       '13 村民账本域(leg0=工作位)注入零跳变(白天在岗幂等)');
-  assert.deepStrictEqual(r0.events, [], '零重发(账本域内幂等, 验收②日程版)');
+  assert.strictEqual(r0.events.length, 0, '零重发(账本域内幂等, 验收②日程版)');
   /* 对照组: 离谱腿注入=真跳变——c2 后 13 村民是多航点日程锚,
      旧「任意 legIndex 恒返首航点零重发」死语废除(跳变照记账+聚焦重发) */
   const r2 = A.advTownAnchorTick({'npc:v01': 2});
@@ -6251,7 +6251,7 @@ test('T-NPC-12 重发稀疏幂等+账本写赢: 同腿重复 tick 零事件 · �
   assert.strictEqual(r1.events.length, 1, '首次到站恰一条(前置)');
   const r2 = A.advTownAnchorTick({'npc:g01': 1});
   assert.strictEqual(r2.changed, false, '同腿重复 tick 零跳变(账本已写赢)');
-  assert.deepStrictEqual(r2.events, [], '同锚不再发(稀疏: 重发频次≥航点步长时间)');
+  assert.strictEqual(r2.events.length, 0, '同锚不再发(稀疏: 重发频次≥航点步长时间)');
   const r3 = A.advTownAnchorTick({'npc:g01': 2});
   assert.strictEqual(r3.events.length, 1, '再跳到站(leg1→leg2)再发恰一条');
   const leg2 = anchorOf('npc:g01', 2);
@@ -6780,7 +6780,7 @@ test('T-NPC-13 c2 夜间进镇摆放同源: dayTime=night 建账 leg=家(79,96) 
     const r = A.advTownAnchorTick(nightLegs);
     assert.strictEqual(r.changed, false,
         '注入 13 村民账本 night leg(=家)零跳变——摆放/建账/注入三方同源, 进镇首拍零重发');
-    assert.deepStrictEqual(r.events, [], '零事件(夜间进镇零扰动)');
+    assert.strictEqual(r.events.length, 0, '零事件(夜间进镇零扰动)');
     A.advSetDim('overworld');
     AdventureMode.cleanup();
   } finally {
@@ -8478,7 +8478,7 @@ test('T-SPINNER-LEAK 离场排空: 进镇真注册叶片后出镇, advSceneLeave
     A.advSetDim('overworld');
     assert.strictEqual(A.advNetherState().dim, 'overworld', '前提: 已出镇');
     /* ① 注册表排空: 出镇后注册表恒空(main.js tickSpinners 对空表自然 no-op) */
-    assert.deepStrictEqual(SpinnerCore.drain(), [],
+    assert.strictEqual(SpinnerCore.drain().length, 0,
         '①出镇排空 SpinnerCore 注册表(孤儿叶片根除)');
     /* ② mesh 卸载: 进镇建上的每片叶已 scene.remove(引用一一对应)+双 dispose */
     assert.ok(spawned.every((m) => removed.includes(m)),
@@ -8491,7 +8491,7 @@ test('T-SPINNER-LEAK 离场排空: 进镇真注册叶片后出镇, advSceneLeave
     /* 跨图残留症状锁(票面: 进过一次镇, 每张地图都转): 出镇后切图, 注册表保持空 */
     A.advSetMap('desert');
     A.advSetMap('home', A.ADV.spawn);
-    assert.deepStrictEqual(SpinnerCore.drain(), [], '切图后注册表仍空(跨图零残留)');
+    assert.strictEqual(SpinnerCore.drain().length, 0, '切图后注册表仍空(跨图零残留)');
     /* 重进镇链路照常(townBuild 重入护栏与离场排空共存零冲突): 新进场新叶新注册 */
     const before = spawned.length;
     A.advSetDim('town');
@@ -8501,7 +8501,7 @@ test('T-SPINNER-LEAK 离场排空: 进镇真注册叶片后出镇, advSceneLeave
       assert.ok(m.rotation.x !== 0 || m.rotation.z !== 0, '重进镇新叶重新注册在册');
     }
     A.advSetDim('overworld');
-    assert.deepStrictEqual(SpinnerCore.drain(), [], '再次出镇再次排空(离场清单幂等)');
+    assert.strictEqual(SpinnerCore.drain().length, 0, '再次出镇再次排空(离场清单幂等)');
   } finally {
     delete globalThis.THREE;
     delete globalThis.scene;
@@ -8649,7 +8649,7 @@ test('T-C5 熄灭态重进: 浇熄→档键空数组(只记燃烧态) → 重进
   assert.strictEqual(cell(spot.x, 25, spot.z), api.B_CAMPFIRE_OUT, '前置: 浇熄(id 互换)');
   AdventureMode.cleanup();
   const saved = JSON.parse(mem.get('adventure_world_save'));
-  assert.deepStrictEqual(saved.campfires, [], '熄灭态不进档(encode 清扫永不产 ≤0 残账)');
+  assert.strictEqual(saved.campfires.length, 0, '熄灭态不进档(encode 清扫永不产 ≤0 残账)');
   freshInit(); /* 重进 */
   assert.strictEqual(cell(spot.x, 25, spot.z), api.B_CAMPFIRE_OUT, '重进: 熄灭态在(edits 重放同态)');
   assert.strictEqual(A.advCampfires.map.size, 0, '台账空(熄灭态零侧账)');

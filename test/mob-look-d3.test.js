@@ -294,7 +294,7 @@ test('D3 逐像素 · 荆棘仔的身子: 橡叶色(= 图集 T_LEAVES 底色) ·
 test('D3 儿童适性: 两只怪全图零红色像素(无血/无红眼) · 困困僵尸脸无眼窝块 · 荆棘仔无尖牙(白色恰眼)', () => {
   for (const k of ['sleepy_zombie', 'thornling']) {
     const reds = redPixels(MobLookKit.textureBuffer(k));
-    assert.deepStrictEqual(reds, [], k + ' 全图不得有红色像素(血腥/红眼), 实得 ' + reds.length);
+    assert.strictEqual(reds.length, 0, k + ' 全图不得有红色像素(血腥/红眼), 实得 ' + reds.length);
   }
   const zt = MobLookKit.textureBuffer('sleepy_zombie');
   const zf = MobLookKit.regions('sleepy_zombie').head.front;

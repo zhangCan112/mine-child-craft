@@ -1566,7 +1566,7 @@ test('副本窗口真世界: 窗内续局(破坏保留+尸账不复活+补给不
   assert.strictEqual(apiC.getBlock(cr.x1 + 1, ty, cr.z1 + 1), apiC.B_TORCH, '第三日: 破坏愈合(火把回来)');
   assert.strictEqual(apiC.getBlock(CH.x, CH.y, CH.z), apiC.B_LOOT_CHEST_SMALL,
       '第三日: 小宝箱回来(补给窗口一次)');
-  assert.deepStrictEqual(AN.advDenState().deadGuards, [], '第三日: 守卫尸账清零');
+  assert.strictEqual(AN.advDenState().deadGuards.length, 0, '第三日: 守卫尸账清零');
   assert.strictEqual(AN.advDenState().day, '2026-11-01', '日键翻篇入档');
   AN.advSetDim('overworld');
   AN.advDenTodaySet(null);
@@ -1609,7 +1609,7 @@ test('关页续局·快照取材: 在副本内落盘刷活怪/落点快照(傀�
   AN.advSetDim('overworld');
   AN.advJournal.flush();
   const sv2 = JSON.parse(memC.get('adventure_world_save'));
-  assert.deepStrictEqual(sv2.denMobs, [], '出副本: 活怪快照清空');
+  assert.strictEqual(sv2.denMobs.length, 0, '出副本: 活怪快照清空');
   assert.strictEqual(sv2.denPos, null, '出副本: 落点快照清空');
   AN.advDenTodaySet(null);
   listResultC = [];
@@ -1666,7 +1666,7 @@ test('关页续局·翻篇重置: 快照在但窗口已过 → init 回主世界
   assert.strictEqual(pos.z, globalThis.ADV_SPAWN.z, '复活点 z');
   AN.advJournal.flush(); /* 驱动一次落盘: 过期快照的出清随 payload 入档 */
   const sv = JSON.parse(memC.get('adventure_world_save'));
-  assert.deepStrictEqual(sv.denMobs, [], '过期活怪快照作废(init 侧出清)');
+  assert.strictEqual(sv.denMobs.length, 0, '过期活怪快照作废(init 侧出清)');
   assert.strictEqual(sv.denPos, null, '过期落点快照作废');
 });
 

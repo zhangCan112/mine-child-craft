@@ -175,7 +175,7 @@ test('建场① 差分 160²: 基线恒等骨架 vs 本票, 差异非空且 ⊆ 
     if (a[i] === 0 && !oreFill && !in12) notAir.push('旧非固体:' + x + ',' + y + ',' + z);
   }
   /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改): Node 24 的
-      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+      deepStrictEqual(大数组, 空数组字面量) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
   assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ 申报足迹(批 A 15 件 ∪ T-FOR-11 批 B 六域): 足迹外漂移=' + outside.slice(0, 8).join(' ') +
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));

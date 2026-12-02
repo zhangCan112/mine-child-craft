@@ -200,7 +200,7 @@ test('建场① 差分: 基线 515b3f6 旧源码 vm 建场 vs 现网, 差异格 
     const i = (y * newW.D + z) * newW.W + x;
     return ORE_DOMAIN_11.indexOf(a[i]) < 0 || ORE_DOMAIN_11.indexOf(b[i]) < 0;
   });
-  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, [])
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, 空数组字面量)
       失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
   assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ T-FOR-15∪T-FOR-13 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域(顶角格豁免): 足迹外漂移=' + outside.slice(0, 8).join(' ') +

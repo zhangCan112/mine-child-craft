@@ -173,7 +173,7 @@ test('advTerrPieces: K-09 / K-10 / K-11 / K-19 件位 = §5.2 格级世界坐标
   const k19 = Terr.advTerrPieces('k19').map((p) => [K19.x + p.dx, K19.z + p.dz, p.kind]).sort();
   assert.deepStrictEqual(k19, [[309, 277, 'fire'], [313, 272, 'sign']].sort(),
       'K-19(附录一 D.4 原样): 院外冷篝火 (309,277) · 后坡口路标石 (313,272)');
-  assert.deepStrictEqual(Terr.advTerrPieces(4), [], '下标不在表内 → 空清单');
+  assert.strictEqual(Terr.advTerrPieces(4).length, 0, '下标不在表内 → 空清单');
   assert.deepStrictEqual(Terr.advTerrPieces(3).length, 14, '重复调用稳定(每次新数组)');
 });
 

@@ -393,7 +393,7 @@ test('装配序(T-SEAM-05 迁入): townAssemblyPhases 按 §5.1.6 建场 phase �
 });
 
 test('装配容错(T-SEAM-05 迁入): 可空段不炸 — 空表得空组 · 乱序缺段表按权威序重整(每段保序)', () => {
-  assert.deepStrictEqual([...Dims.townAssemblyPhases([])], [],
+  assert.strictEqual([...Dims.townAssemblyPhases([])].length, 0,
       '空步骤表 → 空分组不抛(某段可整段为空)');
   /* 乱序+缺段输入: 输出只保留在段, 但组序=权威序(驱动序, 不信输入序);
      段内保持输入相对次序(同段条目间无重排) */

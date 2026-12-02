@@ -2467,7 +2467,7 @@ test('击杀掉落清单变体: 加成与稀有都掷中/骷髅保底骨头/未�
   const sk = Core.advDeathDrops({type: 'skeleton', pos: {x: 0, y: 24, z: 0}}, () => 0.99);
   assert.deepStrictEqual(sk.map((s) => [s.id, s.n]), [['bone', 1]], '骷髅保底骨头');
   /* 2026-11-01 按族补齐后 dragon 有掉落(金锭+必得钻石)——「真实键无条目」仅剩 mix 伪类型 */
-  assert.deepStrictEqual(Core.advDeathDrops({type: 'mix', pos: {x: 0, y: 10, z: 0}}, () => 0.5), [],
+  assert.strictEqual(Core.advDeathDrops({type: 'mix', pos: {x: 0, y: 10, z: 0}}, () => 0.5).length, 0,
       '掉落表没写就是没有(不抛错)');
 });
 
@@ -2807,7 +2807,7 @@ test('农田四判定: 锄(草地/泥土+上方空)/种(耕地+上方空)/长(42
 });
 
 test('配方解锁表(D2): 三谓词读 counts 记账键, 键序稳定, 差集只报新鲜达成', () => {
-  assert.deepStrictEqual(Core.advUnlockedRecipes({}), [], '零计数全锁');
+  assert.strictEqual(Core.advUnlockedRecipes({}).length, 0, '零计数全锁');
   assert.deepStrictEqual(Core.advUnlockedRecipes({collect_wheat: 1}), ['bread'], '首收小麦解锁面包');
   assert.deepStrictEqual(Core.advUnlockedRecipes({kill_skeleton: 1}), ['bone_meal'], '首杀骷髅解锁骨粉');
   assert.deepStrictEqual(Core.advUnlockedRecipes({kill_spider: 2}), ['bow_item'], '杀蜘蛛(≥1)解锁弓');
@@ -2818,8 +2818,8 @@ test('配方解锁表(D2): 三谓词读 counts 记账键, 键序稳定, 差集�
   assert.deepStrictEqual(
       Core.advRecipeUnlockedNew(['bread'], {collect_wheat: 1, kill_skeleton: 1}),
       ['bone_meal'], '增量只报未播过的');
-  assert.deepStrictEqual(Core.advRecipeUnlockedNew(['bread', 'bone_meal', 'bow_item'],
-      {collect_wheat: 1, kill_skeleton: 1, kill_spider: 1}), [], '已播过不再报');
+  assert.strictEqual(Core.advRecipeUnlockedNew(['bread', 'bone_meal', 'bow_item'],
+      {collect_wheat: 1, kill_skeleton: 1, kill_spider: 1}).length, 0, '已播过不再报');
 });
 
 
@@ -3693,7 +3693,7 @@ test('campfire 燃尽步进 advCampfiresStep: 整刻递减 · 到期出清单并
   assert.strictEqual(map.get('11,20,30').left, 5899, '其他条目同刻推进互不串');
   assert.strictEqual(map.size, 1, '台账只剩满时长条目');
   /* 空台账: 空清单零炸 */
-  assert.deepStrictEqual(Core.advCampfiresStep(new Map(), 5), [], '空台账空清单');
+  assert.strictEqual(Core.advCampfiresStep(new Map(), 5).length, 0, '空台账空清单');
 });
 
 test('campfire 档账清扫 advCampfiresClean: [[posKey,{left}]] 存档形状 · 零/负刻残账不进档 · 空台账空数组', () => {
@@ -3707,7 +3707,7 @@ test('campfire 档账清扫 advCampfiresClean: [[posKey,{left}]] 存档形状 ·
   assert.ok(Array.isArray(out), '返回数组(存档 campfires 字段形状)');
   assert.deepStrictEqual(out, [['3,14,15', {left: 2999}]],
       '条目=[posKey,{left}] 二元组: 只挑 left, 坐标不双写(§3.8 档键同形)');
-  assert.deepStrictEqual(Core.advCampfiresClean(new Map()), [], '空台账空数组');
+  assert.strictEqual(Core.advCampfiresClean(new Map()).length, 0, '空台账空数组');
 });
 
 /* ---------- 篝火 T-C5: 档键解码与重放对账(campfire-spec §3.8/§4, ADR 0018) ----------
@@ -3848,7 +3848,7 @@ test('W1-00 160² 七场景建场快照锁: sha256(worldCells) 逐字节锁定 +
         'R3 金腔共面修+15 路网+13 家区+11 批 B 随并重定; 差分见 adventure-paths-build/' +
         'home-build/underground-dress-build/underground-build/forecourt-build/k-core/' +
         'loot-build 七专题; 红线: 默认尺寸逐值不变)');
-    assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
+    assert.strictEqual(w.oob().length, 0, scene + ' 越界写哨兵零命中(命中=现网潜伏越界写, 上报不静默修)');
   }
 });
 
@@ -4018,7 +4018,7 @@ test('C10-2 advPlaceCheck 细件支承(红): 火把引线对下半砖顶/楼梯�
   chk('覆盖 belowId 下半砖', cov(83).ok, false);
   chk('覆盖 belowId 上半砖', cov(84).ok, true);
   chk('覆盖 belowId 整块', cov(3).ok, true);
-  assert.deepStrictEqual(bad, [], 'advPlaceCheck 细件支承违例(红因: solidSup 只看 solid): ' +
+  assert.strictEqual(bad.length, 0, 'advPlaceCheck 细件支承违例(红因: solidSup 只看 solid): ' +
       bad.join('; '));
 });
 
@@ -4038,7 +4038,7 @@ test('C10-3 门床落点细件支承(红): 下方下半砖 → nosupport; 上半
   }
   r = Core.advBedSiteOk(below(84), p, 0, 12, 13, 20);
   if (r.ok !== true) bad.push('床下方上半砖 得 ' + JSON.stringify(r) + '(want ok)');
-  assert.deepStrictEqual(bad, [], '门床落点违例(红因: 支承判 solid===false 只排非实心): ' +
+  assert.strictEqual(bad.length, 0, '门床落点违例(红因: 支承判 solid===false 只排非实心): ' +
       bad.join('; '));
 });
 

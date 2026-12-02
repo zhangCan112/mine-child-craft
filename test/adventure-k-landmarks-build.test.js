@@ -533,7 +533,7 @@ test('T-FOR-14 建场① 红: 160² 差分 ⊆ 本票申报足迹(六矩形)且�
   const rects = t14.footprintRects(O160);
   const diff = diffCells(newW, oldW.cells(), newW.cells());
   const outside = diff.filter(([x, y, z]) => !t14.inRects(rects, x, y, z));
-  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, [])
+  /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob 同改): Node 24 的 deepStrictEqual(大数组, 空数组字面量)
       失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
   assert.strictEqual(outside.length, 0,
       '160² 差异格 ⊆ 申报足迹: 足迹外=' + outside.slice(0, 8).map((c) => c.join(',')).join(' ') +

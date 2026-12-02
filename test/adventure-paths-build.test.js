@@ -265,7 +265,7 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
     const i = (y * newW.D + z) * newW.W + x;
     return !inOreDomain(bufA[i], bufB[i]);
   });
-  /* 〔D1-impl-2 防爆〕差分清单只断长度: Node 24 的 deepStrictEqual(大数组, []) 失败路径
+  /* 〔D1-impl-2 防爆〕差分清单只断长度: Node 24 的 deepStrictEqual(大数组, 空数组字面量) 失败路径
       按元素拼消息会吃光整机内存(13.9 万元素实测 90GB), 样本与总数已在消息里 */
   assert.strictEqual(out.length, 0,
       '160² 差异格必须全部落在申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支内(实差 ' + diff.length +

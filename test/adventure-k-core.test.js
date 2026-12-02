@@ -437,7 +437,7 @@ test('T-FOR-18 建场① 红: 160² 差分 — 基线 efcafb2 旧源码第二 vm
         !inT15Foot(x, y, z);
   });
   /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/added 同改): Node 24 的
-      deepStrictEqual(大数组, []) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
+      deepStrictEqual(大数组, 空数组字面量) 失败路径按元素拼消息会吃光整机内存(13.9 万元素实测 90GB) */
   assert.strictEqual(outside.length, 0,
       '新旧差异格 ⊆ 申报足迹并集(T17 前庭 ∪ FOOTPRINT 六矩形 ∪ T-FOR-11 p 回填矿石域' +
       ' ∪ T15 路网面与南瓜两点 ∪ T13 家区包络 ∪ T14 六矩形): 足迹外漂移=' + outside.slice(0, 8).join(' '));
