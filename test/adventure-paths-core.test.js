@@ -38,10 +38,11 @@ test('模块在册: js/adventure-paths-core.js 可装载', () => {
   assert.ok(P, 'js/adventure-paths-core.js 缺席: ' + (loadErr && loadErr.message));
 });
 
-test('实体化接口面在册: 建场总入口 + 通廊判据 + 五建场件 + 让树表 + 落点安全区(T-FOR-15)', () => {
+test('实体化接口面在册: 建场总入口 + 通廊判据 + 五建场件 + 让树表 + 落点安全区 + 路床格判定(T-FOR-15)', () => {
   assert.ok(P, '模块缺席, 本测依赖它在册');
   for (const k of ['advBuildPaths', 'advPathCorridorAt', 'advLandingZoneAt', 'advLampPost',
-    'advHomeWayStone', 'advSignStone', 'advColdFire', 'advTakeoffPad']) {
+    'advHomeWayStone', 'advSignStone', 'advColdFire', 'advTakeoffPad',
+    'advPathsRoadCells', 'advPathsRoadCellAt', 'advPathsRoadInCrown']) {
     assert.strictEqual(typeof P[k], 'function', k + ' 须为函数(impl-plan §A.3 paths-core 行)');
   }
   assert.ok(Array.isArray(P.ADV_TREE_YIELDS) && P.ADV_TREE_YIELDS.length === 17,
@@ -272,6 +273,47 @@ test('ADV_TREE_YIELDS: 世界坐标派生 = 内容 + o(480 档对表; junction-r
   const c2 = mkMini({advShiftAll: undefined});
   const bare = jround(vm.runInContext('ADV_TREE_YIELDS', c2));
   assert.deepStrictEqual(bare, jround(P.ADV_TREE_YIELDS), '裸装载恒等回落(junction 同款)');
+});
+
+/* ---------- T15 路床格判定(D3-impl-2 裁定①: 「路床永远无树」禁区链接线面) ---------- */
+test('advPathsRoadCells / advPathsRoadCellAt / advPathsRoadInCrown: 与建场写者落床格同集 + 冠足印 5×5 缺角', () => {
+  /* 写者门全开的生产档 mini-vm(记账 setBlockRaw): 先跑写者 advPathsRoads 取「实际落床格」 */
+  const rec = mkRec();
+  const c = mkMini({WORLD_W: 480, WORLD_D: 480, setBlockRaw: rec.fn, getBlock: () => 1, advInKRect: () => true,
+    advLandingZoneAt: () => false, advOnlyProdTier: () => true});
+  vm.runInContext('advPathsRoads()', c);
+  const written = new Set();
+  for (const k of rec.cells.keys()) {
+    const [x, , z] = k.split(',');
+    written.add(x + ',' + z);
+  }
+  const cells = JSON.parse(JSON.stringify(vm.runInContext('[...advPathsRoadCells()]', c)));
+  const set = new Set(cells);
+  assert.ok(cells.length > 1000, '路床格集非空(实 ' + cells.length + ')');
+  /* 写者落床格 ⊆ 判定集(消费面按判定集禁树, 不得漏掉任何真床格) */
+  const missing = [...written].filter((k) => !set.has(k));
+  assert.strictEqual(missing.length, 0, '写者落床格须全在判定集内(缺 ' + missing.length + '): ' + missing.slice(0, 6).join(' '));
+  /* 判定集内未落床的格只许是圆石直段奇格(间断铺「奇格零写」的草地棋盘格——正是漏项所在) */
+  const roads = JSON.parse(JSON.stringify(vm.runInContext('ADV_ROADS', c)));
+  const inCobbleRun = (x, z) => roads.some((r) => r.lang === 'cobble' &&
+    r.runs.some(([x1, x2, z1, z2]) => x >= x1 + 160 && x <= x2 + 160 && z >= z1 + 160 && z <= z2 + 160));
+  const extra = cells.filter((k) => !written.has(k)).filter((k) => {
+    const [x, z] = k.split(',').map(Number);
+    return !inCobbleRun(x, z);
+  });
+  assert.strictEqual(extra.length, 0, '判定集内非落床格只许是圆石直段奇格: ' + extra.slice(0, 6).join(' '));
+  /* advPathsRoadCellAt 与集合同源 */
+  assert.strictEqual(vm.runInContext('advPathsRoadCellAt(' + cells[0].replace(',', ',') + ')', c), true, '集内格为真');
+  assert.strictEqual(vm.runInContext('advPathsRoadCellAt(-1,-1)', c), false, '集外格为假');
+  /* 冠足印: 床格桩在 (300,300)——5×5 缺角内任一格为真, 四角与 3 格外为假(SceneKit.tree/pine rad2 层削角) */
+  c.advPathsRoadCellAt = (x, z) => x === 300 && z === 300;
+  const inCrown = (x, z) => vm.runInContext('advPathsRoadInCrown(' + x + ',' + z + ')', c);
+  assert.strictEqual(inCrown(300, 300), true, '干立床格');
+  assert.strictEqual(inCrown(302, 300), true, '东 2 格: 足印内');
+  assert.strictEqual(inCrown(302, 301), true, '(2,1): 足印内(缺角只缺四角)');
+  assert.strictEqual(inCrown(298, 302), false, '角 (2,2): rad2 层削角, 足印外');
+  assert.strictEqual(inCrown(303, 300), false, '东 3 格: 足印外');
+  assert.strictEqual(inCrown(301, 303), false, '(1,3): 足印外');
 });
 
 /* ---------- 盐纪律与确定性(主稿 §5.3 + 建场零 Math.random 红线) ---------- */

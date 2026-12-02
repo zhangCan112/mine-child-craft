@@ -781,13 +781,28 @@ test('T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字�
      372,25,235 / 385,25,234): 地形高度新旧同值、附近零地形件——不是地形件压路床, 是
      D1 §2.2 规则 1「路床永远无树(草丛 / 花照常)」的密度效应(R2 草丛 0.012 → 0.065)。
      排除草丛会抹掉已验收机位 D1-R2-grass-closeup(轴心脚下 12 丛), 故不改排除, 改断言:
-     床层差异只许「旧空气 → 新草丛/花」且恰在地表 +1(十字片非固体可穿行), 其余逐字节同旧 */
+     床层差异只许「旧空气 → 新草丛/花」且恰在地表 +1(十字片非固体可穿行), 其余逐字节同旧。
+     〔D3-impl-2 裁定②〕K-09 迁位 (304,206) 的巢丘压平圈渐变带(实际影响 r+32)把东径 x∈[298,300]
+     床下地表压低 1 格(离丘心 28~29 格), 床面随之下沉——路随 advHeightAt 走是 D1 §3.5 既定口径
+     (L1~L5 压路床 / 油棚支径下沉同款), design-lead 裁定接受: 增一类豁免「随地表竖移」= 两档地表高差
+     恰 1 + 各自地表顶块路料同 id(东径 = 圆石间断铺, 棋盘草地格同属路料) + 该格 ⊆ K-09 新址影响圈
+     (ADV_FLATS 巢丘行 r + 40);
+     读数钉: 竖移列恰 3 (298,235)(299,234)(300,234), 多一列即红(未申报世界面)。 */
   const PLANT = new Set(w.run('[B_GRASS_TUFT, B_FLOWER_Y, B_FLOWER_W]'));
+  /* K-09 新址影响圈: 圆心 ADV_NESTS[0], 半径 = ADV_FLATS 巢丘行 r + 40(D1 地形件影响域同口径) */
+  const k9 = w.run('[ADV_NESTS[0].x, ADV_NESTS[0].z, ' +
+      'ADV_FLATS.find((f) => f.cx === ADV_NESTS[0].x && f.cz === ADV_NESTS[0].z).r + 40]');
+  const shifted = [];
   const bad = [];
   let plants = 0;
   for (let x = 253; x <= 479; x++) {
     for (const z of [234, 235]) {
       const top = ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
+      const topOld = ADV_GROUND + oldW.run('advHeightAt(' + x + ',' + z + ')');
+      /* 随地表竖移豁免(先判整列, 再逐 y 归类): 东径 = 圆石间断铺, 棋盘草地格与圆石格同属路料 */
+      const shiftCol = top !== topOld && Math.abs(top - topOld) === 1 &&
+          w.cell(x, top, z) === oldW.cell(x, topOld, z) &&
+          Math.hypot(x - k9[0], z - k9[1]) < k9[2];
       for (let y = 20; y <= 26; y++) {
         if (x === 281 && y === 25 && z === 234) continue;
         const i = y * strideY + z * w.W + x;
@@ -796,12 +811,72 @@ test('T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字�
           plants++;
           continue;
         }
+        if (shiftCol) {
+          if (shifted.indexOf(x + ',' + z) < 0) shifted.push(x + ',' + z);
+          continue;
+        }
         bad.push(x + ',' + y + ',' + z);
       }
     }
   }
-  assert.strictEqual(bad.length, 0, '东径床层零变化(零几何变化; 草丛/花豁免 ' + plants +
-      ' 格): ' + bad.slice(0, 8).join(' '));
+  shifted.sort();
+  assert.deepStrictEqual(shifted, ['298,235', '299,234', '300,234'],
+      '东径随地表竖移列恰 3(新址压平圈渐变带压低 1 格; 多 = 未申报世界面)');
+  assert.strictEqual(bad.length, 0, '东径床层零变化(零几何变化, 草丛/花豁免 ' + plants +
+      ' 格 + D3 新址影响圈内随地表竖移 ' + shifted.length + ' 列): ' + bad.slice(0, 8).join(' '));
+});
+
+/* ============ 〔D3-impl-2 裁定②〕T15 路料零改写: 路随 advHeightAt 走(D1 §3.5 既定口径) ============
+   K-09 迁位 (304,206) 的巢丘压平圈 r8 经 16 格控制格渐变带 × 双线性邻域(实际影响 r+32)把新址南侧
+   油棚支径 (300~301, 219~233) 一带地表压低 1 格, 圆石床面随之下沉(y25→24 / y24→23); 家向石 (281,201)
+   周边地表抬 1(节点件, 不在本钉)。design-lead 裁定接受, 派令稿「路床 0 改写」放宽为「路料 0 改写」——
+   断言 = 480² T15 路床格(paths-core advPathsRoadCells, 建场写者同集)对票前 D3 锚(T15_BASE_D3 = 本票改动前
+   的世界; 不用 T15_BASE——D1 地形件与 D3 另三巢迁位的路面变化不属本票)逐格:
+   ① 路料不变(各自地表顶块: 圆石/泥土/草皮棋盘逐格同 id) ② 床面连续(相邻路床格高差 ≤1)
+   ③ 高度变化格 ⊆ K-09 新址影响圈(ADV_FLATS 巢丘行 r + 40, D1 地形件影响域同口径);
+   读数钉: 高度变化列恰 13, 全在油棚支径(多一列即红 = 未申报世界面)。 */
+test('D3-impl-2 裁定②: 480² T15 路料零改写(对 D3 锚) + 床面连续 + 高度变化格 ⊆ K-09 新址影响圈', (t) => {
+  const oldW = worldFor(480, T15_BASE_D3);
+  const w = worldFor(480, false);
+  const a = oldW.cells();
+  const b = w.cells();
+  const keys = w.run('[...advPathsRoadCells()]');
+  const at = (buf, x, y, z) => buf[(y * 480 + z) * 480 + x];
+  const hNew = w.run('JSON.parse(JSON.stringify([...advPathsRoadCells()].map((k) => {' +
+      ' const p = k.split(",").map(Number); return advHeightAt(p[0], p[1]); })))');
+  const hOld = oldW.run('JSON.parse(JSON.stringify((' + JSON.stringify(keys) + ').map((k) => {' +
+      ' const p = k.split(",").map(Number); return advHeightAt(p[0], p[1]); })))');
+  const k9 = w.run('[ADV_NESTS[0].x, ADV_NESTS[0].z, ' +
+      'ADV_FLATS.find((f) => f.cx === ADV_NESTS[0].x && f.cz === ADV_NESTS[0].z).r + 40]');
+  const pos = new Map(keys.map((k, i) => [k, i]));
+  const materialBad = []; const contBad = []; const moved = [];
+  for (let i = 0; i < keys.length; i++) {
+    const [x, z] = keys[i].split(',').map(Number);
+    const mA = at(a, x, ADV_GROUND + hOld[i], z);
+    const mB = at(b, x, ADV_GROUND + hNew[i], z);
+    if (mA !== mB) materialBad.push(keys[i] + ':' + mA + '>' + mB);
+    if (hOld[i] !== hNew[i]) {
+      moved.push(keys[i]);
+      assert.ok(Math.abs(hOld[i] - hNew[i]) === 1 && Math.hypot(x - k9[0], z - k9[1]) < k9[2],
+          '路床格 ' + keys[i] + ' 高度 ' + hOld[i] + '→' + hNew[i] + ' 须恰差 1 且在 K-09 新址影响圈 (r' + k9[2] + ')内');
+    }
+    /* 相邻路床格(东/南各查一次, 不重复) */
+    for (const [dx, dz] of [[1, 0], [0, 1]]) {
+      const j = pos.get((x + dx) + ',' + (z + dz));
+      if (j === undefined) continue;
+      if (Math.abs(hNew[i] - hNew[j]) > 1) contBad.push(keys[i] + '|' + keys[j] + ':' + hNew[i] + '/' + hNew[j]);
+    }
+  }
+  assert.strictEqual(materialBad.length, 0, 'T15 路床格路料逐格不变(各自地表顶块同 id): ' + materialBad.slice(0, 8).join(' '));
+  assert.strictEqual(contBad.length, 0, 'T15 床面连续(相邻路床格高差 ≤1): ' + contBad.slice(0, 8).join(' '));
+  const oil = moved.filter((k) => {
+    const [x, z] = k.split(',').map(Number);
+    return x >= 300 && x <= 301 && z >= 219 && z <= 233;
+  });
+  t.diagnostic('T15 路床格 ' + keys.length + ' · 高度变化 ' + moved.length + ' 列(油棚支径 ' + oil.length + '): ' +
+      moved.join(' '));
+  assert.strictEqual(moved.length, 13, 'T15 路床格高度变化恰 13 列(油棚支径下沉): ' + moved.join(' '));
+  assert.strictEqual(oil.length, 13, '高度变化列全在油棚支径 (300~301, 219~233)');
 });
 
 /* ============ 通廊新增件扫描(R-G11/§3.8.3, 新增件口径) ============ */

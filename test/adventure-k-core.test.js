@@ -68,10 +68,11 @@ const BACK_STAIRS = [
   {z: 52, s: 20, open: false}, {z: 51, s: 21, open: false}, {z: 50, s: 22, open: false},
   {z: 49, s: 23, open: true}, {z: 48, s: 24, open: true}, {z: 47, s: 25, open: true},
 ];
-/* 方块 id(config 数值表): 草1 泥2 石3 圆石4 苔石14 耕地41 火把48 巢心70 小箱72
-   冷篝火82 木栅栏97 —— 字面引用(宿主域无 config 具名常量, loot-build 同款口径) */
-const ID = {grass: 1, dirt: 2, stone: 3, cobble: 4, mossy: 14, farmland: 41,
-  torch: 48, spawner: 70, chestSmall: 72, campfireOut: 82, fence: 97};
+/* 方块 id(config 数值表): 草1 泥2 石3 圆石4 原木5 树叶7 苔石14 耕地41 火把48 巢心70 小箱72
+   冷篝火82 木栅栏97 白桦木98 白桦叶99 松叶101 草丛40 —— 字面引用(宿主域无 config 具名常量, loot-build 同款口径) */
+const ID = {grass: 1, dirt: 2, stone: 3, cobble: 4, log: 5, leaf: 7, mossy: 14, farmland: 41,
+  torch: 48, spawner: 70, chestSmall: 72, campfireOut: 82, fence: 97, birchLog: 98, birchLeaf: 99,
+  pineLeaf: 101, tuft: 40};
 
 /* 申报足迹(建场① 差分判据, 唯一权威清单; test/adventure-core.test.js 的
    T-FOR-09 恒等差分改判据引用同表语义——两处测试各自自足, 不共享模块) */
@@ -498,7 +499,8 @@ function w480T1(w) {
     K-09 终址 = 丘心 (304,206) d=90.1(design-lead 裁定方案 C; 稿面 (261,172) 被 T15 内环W环8 路床正压,
     施工线打回后改址), 院内件位西南朝向(读序机位 = 环 9 东路口 (279,222))。本段钉: ① 增量表 + 三表同量
     (巢位行/箱/交叉登记同读 advNestReloc(0)) ② 旧址 (204,220) 零残留(丘体/件/巢心/箱全撤, 压平圆留)
-    ③ 掏腔拓扑刚体平移 ④ 480 院布局逐件(与 ADV_TERR_PIECES 位表交叉核对) ⑤ 开发档零效应。 */
+    ③ 掏腔拓扑刚体平移 ④ 480 院布局逐件(与 ADV_TERR_PIECES 位表交叉核对) ⑤ 开发档零效应
+    ⑥ 〔裁定①〕480² 全部 T15 路床格: 新区来源零树干零冠叶 + 受保护树残留逐棵恰数(申报待裁定)。 */
 const K09C = {x: 304, z: 206}; /* 方案 C 丘心(世界 480) = 内容 (44,60) + o + 增量 (100,-14) */
 function k09World(size) {
   const w = mkSizedWorld({size});
@@ -626,21 +628,58 @@ test('改造 D3 / D3-impl-2: K-09 480 院布局(西南朝向)逐件落地 = ADV_
   assert.ok(mossIn > 0 && mossOut > 0, '苔石斑 r4~8 内外两带都有(内 ' + mossIn + ' / 外 ' + mossOut + ')');
   assert.ok(mossIn / cellsIn >= mossOut / cellsOut, '内带面密度 ≥ 外带(由密到疏; 内带 ' + mossIn + '/' + cellsIn +
       ' 格 · 外带 ' + mossOut + '/' + cellsOut + ' 格)');
-  /* T15 路床零改写(丘心到环 9 路床 x=279~280 ≥24 格, §5.1 路不进环 ≥12): 路床格顶仍为草/圆石, 无 K-09 件料 */
-  const T15T2 = require('./helpers/t15-spec-tables.js');
-  /* 内环W环9: 内容 x∈[119,120] z∈[43,68] */
-  const ring9 = T15T2.ROADS.find((r) => r.runs.some((q) => q[0] === 119 && q[2] === 43));
-  assert.ok(ring9, 'T15 内环W环9 行在册');
-  const roadIds = new Set();
-  for (const [x1, x2, z1, z2] of ring9.runs) {
-    for (let x = x1 + 160; x <= x2 + 160; x++) {
-      for (let z = z1 + 160; z <= z2 + 160; z++) roadIds.add(w.at(x, w.top(x, z) + 1, z));
+  /* 〔D3-impl-2 裁定①〕T15 路床永远无树(D1 §2.2 规则 1 漏项补接线; 替换原「环 9 路床零改写」弱代理):
+     480² 全部 T15 路床格(paths-core advPathsRoadCells, 与建场写者 advPathsRoads 落床格同集, 生产档不含
+     断点)上——(a) 新区散布来源零树干零树冠叶(advPlantNewlandTrees 禁区链: 干不落床 + 冠足印 5×5 缺角
+     内不含床格; 票前新区树立床 (166,255) 与悬床 (262,174)(266,183) 一并清零);
+     (b) 受保护树残留逐棵恰数——核区清单橡(advTreeSpots, 37 橡逐棵不动钉所系)/ D1 簇树(t16 GROVES)/
+     T5 松林盘 (282,188) r15 不吃本判据, 全是票前既有(T15 铺路时即在): 37 橡 6 棵 + G-K1 3 棵 + G-S1 1 棵 +
+     T5 松 1 棵 = 11 棵, 其中清单橡 (212,195) 干立环 7 床格, 余 10 棵冠叶悬床; 已申报 design-lead 待裁定。
+     树判据 = 列内 ≥2 连续原木且列内有树叶(风车塔柱 4 根/单格件料不计); 草丛/花照常不在此钉。 */
+  const roadKeys = w.run('[...advPathsRoadCells()]');
+  assert.strictEqual(roadKeys.length, 1355, 'T15 路床格集规模(建场写者同集)');
+  const TRUNK = new Set([ID.log, ID.birchLog]);
+  const LEAF = new Set([ID.leaf, ID.birchLeaf, ID.pineLeaf]);
+  const treeAt = (x, z) => {
+    let run = 0; let best = 0; let leaf = false;
+    for (let y = 18; y < w.H; y++) {
+      const v = w.at(x, y, z);
+      if (TRUNK.has(v)) {
+        run++;
+        if (run > best) best = run;
+      } else run = 0;
+      if (LEAF.has(v)) leaf = true;
     }
+    return best >= 2 && leaf;
+  };
+  const spots = new Set(w.run('advTreeSpots().map((s) => s.x + "," + s.z)'));
+  const t16t = require('./helpers/t16-spec-tables.js');
+  const oW = w.run('ADV_O');
+  const protectedAt = (x, z) => spots.has(x + ',' + z) ||
+      t16t.GROVES.some((g) => Math.hypot(x - (g.cx + oW.x), z - (g.cz + oW.z)) <= g.r) ||
+      Math.hypot(x - 282, z - 188) <= 15;
+  const newland = []; const residue = new Set(); let trunkOnRoad = 0;
+  for (const k of roadKeys) {
+    const [x, z] = k.split(',').map(Number);
+    let leafy = treeAt(x, z);
+    for (let y = 18; y < w.H && !leafy; y++) if (LEAF.has(w.at(x, y, z))) leafy = true;
+    if (!leafy) continue;
+    if (treeAt(x, z)) trunkOnRoad++;
+    /* 回溯源树: 该格 2 格内(冠半径)的全部树; 任一非受保护即新区违例, 无源树亦违例 */
+    const srcs = [];
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) if (treeAt(x + dx, z + dz)) srcs.push([x + dx, z + dz]);
+    }
+    if (srcs.length && srcs.every((s) => protectedAt(s[0], s[1]))) {
+      for (const s of srcs) residue.add(s.join(','));
+    } else newland.push(k + (srcs.length ? '<-' + srcs.map((s) => s.join(',')).join('|') : '<-?'));
   }
-  for (const id of roadIds) {
-    assert.ok(id === 0 || id === ID.cobble || id === 40,
-        '环 9 路床格顶只许空气/圆石/草丛(D1 规则 1 草丛照常; 实 ' + id + '), K-09 件不进路床');
-  }
+  assert.strictEqual(newland.length, 0,
+      'T15 路床格上新区来源零树干零树冠叶(实 ' + newland.length + '): ' + newland.slice(0, 8).join(' '));
+  assert.deepStrictEqual([...residue].sort(), ['174,191', '175,188', '177,188', '195,239', '212,195', '222,254',
+    '237,251', '257,284', '261,309', '273,194', '275,232'],
+  '受保护树悬床残留逐棵恰数 11 棵(37 橡 6 · G-K1 3 · G-S1 1 · T5 松 1; 票前既有, 待 design-lead 裁定)');
+  assert.strictEqual(trunkOnRoad, 1, '床格上立干的只剩清单橡 (212,195) 一棵(环 7 直段, 票前既有)');
   /* 开发档零效应: 160² K-09 旧址原布局, 增量零, 无 480 件 */
   const dev = k09World(160);
   assert.deepStrictEqual(dev.run('advNestReloc(0)'), [0, 0], '160 档增量恒 [0,0]');

@@ -541,7 +541,8 @@ const ADV_FOREST_KEEPOUT = [
      已知规格几何缺口(施工线申报 design-lead, 裁决在案): 本表只被新区散布(advPlantNewlandTrees)
      与核区树清单(advTreeSpots→advTreeBlocked)消费; K-12 松林(T5 件 advBuildPineGrove (282,188) r15)
      与 D1 簇建场(advBuildGrove)不查本表——K10-s-door 与松林盘重叠(余松 2 棵); K09-yard 院盘与松林盘
-     外沿相交但盘内零松(松 (289,199) 只随新址压平圆渐变带基座抬 1 格, 裁定登记接受);
+     外沿相交但盘内零松(K-12 松仅 (288,191) 一棵随新址压平圆渐变带基座抬 1 格 y23→24, design-lead 裁定
+     登记接受; 家向石 WAYS (121,41)=(281,201) 周边地表抬 1 同属新址影响圈, D1 新区包络内);
      K11-s-door 通视锥原南端探进簇 G-K1 (172,186) r7(稿面 §7 末条只核了 *-yard 圆对簇盘 ≥12、未核通视锥),
      〔D3-impl-2 裁定〕已裁短 bz 20→13(锥长 18→11): 胶囊(半宽 6)与簇盘几何不相交、簇盘让树归零,
      读数钉在 test/adventure-territory-core.test.js P8 段。 */
@@ -1720,8 +1721,9 @@ function advPlantTrees() {/* 树林 ~40: 落位清单逐棵种(advTreeSpots); �
 
 function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则接线): 新区格
   (非 core、非带矩形)逐格独立概率落树, **不进 advTreeSpots 清单**——清单语义
-  = 核区树(F4 牧场避让与树再生复用), 新区树在核外无冲突。三重排除次序:
-  先核(清单域)→ 再带矩形(advTreeBlocked 首行, 角 ⊆ 带)→ 后按 band 引槽;
+  = 核区树(F4 牧场避让与树再生复用), 新区树在核外无冲突。排除链: 先核(清单域)→ 再带矩形
+  (advTreeBlocked 首行, 角 ⊆ 带)→ K 保留区新区层(advKeepoutHit)→ 密度早退 → 按 band 引槽 → 让树位 → T15 路床格(干不落床 +
+  冠足印不含床格, 〔D3-impl-2 裁定①〕; 置于密度早退后保建场耗时);
   内容禁区(山洞/黑巢圈等平移表)自动覆盖新区段。四向回家落点(homeGates
   世界坐标)3 格内不落——出门走廊不被树堵。脚下草皮、顶上无物守卫同老路。
   org=ADV_O 干高散列吃内容坐标(核区树同款); 160² 全域 ⊆ core ∪ 带 →
@@ -1752,6 +1754,11 @@ function advPlantNewlandTrees() {/* 新区橡树(W1c-03 蓝本 §4.6 逐规则�
         }
       }
       if (yieldSet && yieldSet.has(x + ',' + z)) continue; /* 让树位: 廊内新地树让位 */
+      /* 〔D3-impl-2 裁定①〕T15 路床永远无树(D1 §2.2 规则 1 漏项: 环路圆石/草地棋盘的草地格能过
+         下方「脚下草皮」守卫): 干不落床格且冠足印(5×5 缺角)内不含床格——冠叶亦不落床; 草丛/花照常
+         (不走本链, D1 规则 1 原文)。paths-core 后装载, typeof 守卫同 advPathCorridorAt 先例; 置于密度
+         早退之后 = 只对将立柱的格查冠足印(建场③ 耗时钉: 置于早退前实测 480² 多耗 1.3 s) */
+      if (typeof advPathsRoadInCrown === 'function' && advPathsRoadInCrown(x, z)) continue;
       let nearGate = false;
       for (const dir in gates) {
         if (Math.hypot(x - gates[dir].px, z - gates[dir].pz) < 3) nearGate = true;

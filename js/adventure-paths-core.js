@@ -20,6 +20,9 @@
      advHomeWayStone(x,z,dir?)(家向石: 尖格+四臂) ·
      advSignStone(x,z,topId,h)(路标石: 垛身+主题顶) · advColdFire(x,z)(冷篝火) ·
      advTakeoffPad(x,z)(起飞坪: 3x3 圆石圈中空一格) ·
+     advPathsRoadCellAt(x,z)(T15 路床格判定, 与 advPathsRoads 落床格同集) ·
+     advPathsRoadInCrown(x,z)(冠足印 5×5 缺角内含床格 → 不可立树) ·
+     advPathsRoadCells()(路床格集 Set "x,z", 惰性建一次) ·
      ADV_TREE_YIELDS(让树表世界坐标行 {x,z,why})
    依赖(均经全局名, 调用期解析): js/adventure-core.js 的 ADV_O/advShiftAll
      (装载期平移缝)/advInKRect/advOnlyProdTier/ADV_HUT(家锚派生)/
@@ -397,7 +400,75 @@ function advBuildPaths() {/* 路网与引导物建场总入口(结构件后边�
   advPathsGuides();
 }
 
+/* ---------- T15 路床格判定(D3-impl-2 裁定①: D1 §2.2 规则 1「路床永远无树」漏项补接线) ----------
+   消费方: adventure-core advPlantNewlandTrees 禁区链(paths-core 后装载, 消费点 typeof 守卫同
+   advPathCorridorAt 先例)。枚举与建场写者 advPathsRoads 同口径: 各段 runs 矩形格(非生产档含
+   gaps 断点照铺) ∪ 斜段理想线点(奇格点落 cobble 直段 run 内让位), 逐格过写者门 advPathsGate。
+   圆石间断铺的奇格(草地棋盘格)同样是路床格——草地能过新区树的「脚下草皮」守卫, 正是漏项所在。
+   装载期惰性建一次 Set(表与门皆静态, 建场前后同值); 纯查表零掷点。 */
+let advPathsRoadCellsCache = null;
+function advPathsRoadCells() {/* → Set<"x,z">(世界坐标), 与 advPathsRoads 落床格逐格同集 */
+  if (advPathsRoadCellsCache) return advPathsRoadCellsCache;
+  const prod = typeof advOnlyProdTier === 'function' ? advOnlyProdTier() : ADV_O.x >= 160;
+  const runOdd = new Set();
+  for (const seg of ADV_ROADS) {
+    if (seg.lang !== 'cobble') continue;
+    for (const [x1, x2, z1, z2] of seg.runs) {
+      for (let cx = x1; cx <= x2; cx++) {
+        for (let cz = z1; cz <= z2; cz++) runOdd.add((cx + ADV_O.x) + ',' + (cz + ADV_O.z));
+      }
+    }
+  }
+  const set = new Set();
+  const add = (x, z, worldOnly) => {
+    if (advPathsGate(x, z, worldOnly)) set.add(x + ',' + z);
+  };
+  for (const seg of ADV_ROADS) {
+    const worldOnly = seg.name.indexOf('落点') >= 0;
+    const rect = (x1, x2, z1, z2) => {
+      for (let cx = x1; cx <= x2; cx++) {
+        for (let cz = z1; cz <= z2; cz++) add(cx + ADV_O.x, cz + ADV_O.z, worldOnly);
+      }
+    };
+    for (const [x1, x2, z1, z2] of seg.runs) rect(x1, x2, z1, z2);
+    if (!prod) {
+      for (const [x1, x2, z1, z2] of seg.gaps) rect(x1, x2, z1, z2);
+    }
+    for (const [dx1, dz1, dx2, dz2] of seg.diags) {
+      const ax = dx1 + ADV_O.x;
+      const az = dz1 + ADV_O.z;
+      const bx = dx2 + ADV_O.x;
+      const bz = dz2 + ADV_O.z;
+      const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+      for (let i = 0; i <= steps; i++) {
+        const t = steps === 0 ? 0 : i / steps;
+        const x = Math.round(ax + (bx - ax) * t);
+        const z = Math.round(az + (bz - az) * t);
+        if ((x + z) % 2 !== 0 && runOdd.has(x + ',' + z)) continue;
+        add(x, z, worldOnly);
+      }
+    }
+  }
+  advPathsRoadCellsCache = set;
+  return set;
+}
+function advPathsRoadCellAt(x, z) {/* 世界坐标 (x,z) 是否 T15 路床格 */
+  return advPathsRoadCells().has(x + ',' + z);
+}
+function advPathsRoadInCrown(x, z) {/* 立柱位 (x,z) 的冠足印 5×5 缺角(SceneKit.tree / pine 的 rad2
+    层削角, 同 adventure-core advForestCrownClear 足印)内含路床格 → 真 = 不可立树(干不落床,
+    冠叶亦不落床; 冠足印是冠叶实际落格的超集, 冠叶只落空气格) */
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+      if (advPathsRoadCellAt(x + dx, z + dz)) return true;
+    }
+  }
+  return false;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {advBuildPaths, advPathCorridorAt, advLandingZoneAt, advLampPost,
-    advHomeWayStone, advSignStone, advColdFire, advTakeoffPad, ADV_TREE_YIELDS};
+    advHomeWayStone, advSignStone, advColdFire, advTakeoffPad, ADV_TREE_YIELDS,
+    advPathsRoadCells, advPathsRoadCellAt, advPathsRoadInCrown};
 }
