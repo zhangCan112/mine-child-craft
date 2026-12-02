@@ -1699,7 +1699,7 @@ test('stampRewardsDue: 差集幂等(已领线不重发), 存量档一次性补�
 
 test('milestoneDue: 差集应授 = 越线且未授, 按门槛升序', () => {
   const {fp} = loadFocus();
-  assert.deepStrictEqual([...fp.milestoneDue(9, [])], [], '未越线不授(9 < 10)');
+  assert.strictEqual([...fp.milestoneDue(9, [])].length, 0, '未越线不授(9 < 10)');
   assert.deepStrictEqual([...fp.milestoneDue(10, [])], ['pick_wood'], '恰好越线授首阶');
   assert.deepStrictEqual([...fp.milestoneDue(50, [])], ['pick_wood', 'pick_stone', 'pick_iron'], '越线授全部未得阶(升序)');
   assert.deepStrictEqual([...fp.milestoneDue(50, ['pick_wood'])], ['pick_stone', 'pick_iron'], '已授者差集剔除');
@@ -1715,7 +1715,7 @@ test('milestoneDue: 幂等 — 授予结果并回 tools 后再算得空集(不�
   assert.deepStrictEqual(tools,
       ['pick_wood', 'pick_stone', 'pick_iron', 'sword_iron', 'pick_diamond', 'sword_diamond'],
       '两轮合计恰授 6 件, 无重复');
-  assert.deepStrictEqual([...fp.milestoneDue(100, tools)], [], '全授后再算为空');
+  assert.strictEqual([...fp.milestoneDue(100, tools)].length, 0, '全授后再算为空');
 });
 
 test('focusProgress: unlocked 被 99 封顶, 大师关通关经 history 兜底到 100', () => {
@@ -1879,9 +1879,9 @@ test('rollFocusLoot: 未知维度补注不炸 — 归一回落基准, 产物仍�
 test('levelBonusLoot: 未通过/教学关不发; 各段通关按表展开, 三星追加段位升档', () => {
   const {fp} = loadFocus();
   /* 返回数组克隆回本 realm 再断言(先例: focusDispatch 测试的跨 realm 注) */
-  assert.deepStrictEqual([...fp.levelBonusLoot(false, 0, stageLevel(fp, 1))], [], '未通过不发');
-  assert.deepStrictEqual([...fp.levelBonusLoot(false, 3, stageLevel(fp, 4))], [], '未通过即使三星口径也不发');
-  assert.deepStrictEqual([...fp.levelBonusLoot(true, 0, fp.FOCUS_LEVELS[0])], [], '教学关通关也不发(零压力)');
+  assert.strictEqual([...fp.levelBonusLoot(false, 0, stageLevel(fp, 1))].length, 0, '未通过不发');
+  assert.strictEqual([...fp.levelBonusLoot(false, 3, stageLevel(fp, 4))].length, 0, '未通过即使三星口径也不发');
+  assert.strictEqual([...fp.levelBonusLoot(true, 0, fp.FOCUS_LEVELS[0])].length, 0, '教学关通关也不发(零压力)');
   /* 段1: 固定 torch 单件; 三星追加固定 coal */
   for (const seed of [1, 7, 42, 99]) {
     assert.deepStrictEqual([...fp.levelBonusLoot(true, 1, stageLevel(fp, 1), {seed})], ['torch'], '段1 通关固定 torch');
@@ -1971,7 +1971,7 @@ test('focusTodayDims: 从待打关取今日额度内将轮到的维度, 去重�
   assert.deepStrictEqual([...fp.focusTodayDims(5, 2)], ['search', 'cpt'], '第 6 关(教学末关)起进螺旋: search→cpt');
   assert.deepStrictEqual([...fp.focusTodayDims(5, 1)], ['search'], '额度 1 只取 1 个');
   assert.deepStrictEqual([...fp.focusTodayDims(99, 6)], ['search'], '第 100 关大师 dim=search');
-  assert.deepStrictEqual([...fp.focusTodayDims(0, 0)], [], '今日额度耗尽返回空');
+  assert.strictEqual([...fp.focusTodayDims(0, 0)].length, 0, '今日额度耗尽返回空');
   assert.deepStrictEqual([...fp.focusTodayDims(-3, 2)], ['cpt', 'gonogo'], '负 unlocked 钳到 0');
 });
 
@@ -2017,17 +2017,17 @@ test('migrateFocusSave: 摘 v0 daily / 补 tools·stampKind / 坏 stampKind 回�
     stars: {'0': 3}, stampKind: 'ruby'};
   const once = fp.migrateFocusSave(old, 0);
   assert.strictEqual(hasOwn(once, 'daily'), false, 'v0 老形状的 daily 字段被摘除');
-  assert.deepStrictEqual([...once.tools], [], '缺 tools 补空数组');
+  assert.strictEqual([...once.tools].length, 0, '缺 tools 补空数组');
   assert.strictEqual(once.stampKind, 'pick', '损坏 stampKind 回落 pick');
   assert.strictEqual(once.unlocked, 53, '存量进度原样保留');
   assert.strictEqual(once.stars['0'], 3, '星级原样保留');
   const twice = fp.migrateFocusSave(once, 0);
   assert.strictEqual(twice, once, '原地迁移返回同一对象');
   assert.strictEqual(hasOwn(twice, 'daily'), false, '第二次仍无 daily');
-  assert.deepStrictEqual([...twice.tools], [], '第二次不重复追加 tools');
+  assert.strictEqual([...twice.tools].length, 0, '第二次不重复追加 tools');
   assert.strictEqual(twice.stampKind, 'pick', '第二次保持回落值(幂等)');
   const missing = fp.migrateFocusSave({unlocked: 0}, 0);
-  assert.deepStrictEqual([...missing.tools], [], '缺 tools 补齐');
+  assert.strictEqual([...missing.tools].length, 0, '缺 tools 补齐');
   assert.strictEqual(missing.stampKind, 'pick', '缺 stampKind 补齐');
   const legal = fp.migrateFocusSave({tools: ['pick_wood'], stampKind: 'gem'}, 1);
   assert.strictEqual(legal.stampKind, 'gem', '合法三选一图案保留');

@@ -267,7 +267,7 @@ for (const S of [320, 480]) {
     w.build('home');
     assert.strictEqual(w.topBlock(S / 2, S - 3), 8,
         '新南缘列顶=南带沙(BUG-1 空草地传送的地表证据; 滞留时带留在旧 128 区)');
-    assert.deepStrictEqual(w.oob(), [], S + '² home 建场越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, S + '² home 建场越界写哨兵零命中');
   });
 }
 
@@ -318,7 +318,7 @@ for (const S of [320, 480]) {
     w.build('home');
     assert.strictEqual(w.topBlock(S - 3, 80 + o), 13,
         '新东缘列顶=东带石砖主径材质(BUG-1 东带滞留的地表证据)');
-    assert.deepStrictEqual(w.oob(), [], S + '² home 建场越界写哨兵零命中');
+    assert.strictEqual(w.oob().length, 0, S + '² home 建场越界写哨兵零命中');
   });
 }
 
@@ -645,7 +645,7 @@ for (const S of [160, 240, 480]) {
       assert.strictEqual(cornerProblems.length, 0,
           S + '² ' + state + ' 角区 delta 失配: ' + cornerProblems.join(' | '));
       for (const side of [pair.small, pair.big]) {
-        assert.deepStrictEqual(side.w.oob(), [], S + '² ' + state + ' 建场越界写哨兵零命中');
+        assert.strictEqual(side.w.oob().length, 0, S + '² ' + state + ' 建场越界写哨兵零命中');
       }
     });
   }

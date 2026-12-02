@@ -1804,7 +1804,7 @@ test('体验馆 U3: 世界档 payload(真账本) — home 桶=派生条目 · �
   assert.strictEqual(p.map, 'home', 'map=home');
   assert.deepStrictEqual(p.edits.home, ShowroomCore.showroomWorldEdits(), 'home 桶=展馆账本原条目');
   for (const k of ['desert', 'snow', 'swamp', 'nether']) {
-    assert.deepStrictEqual(p.edits[k], [], k + ' 空桶');
+    assert.strictEqual(p.edits[k].length, 0, k + ' 空桶');
   }
   const m = new Map(p.edits.home); /* 档→桶账本归一(读档侧 decode 同款吃法) */
   assert.strictEqual(m.size, p.edits.home.length, '条目键无重复(逐格最后写赢的账本面)');
@@ -1814,7 +1814,7 @@ test('体验馆 U3: 世界档 payload(真账本) — home 桶=派生条目 · �
   assert.strictEqual(p.pos.yaw, SHOWROOM.spawn.yaw, '朝向随常量');
   assert.strictEqual(p.hp, 30, '满血');
   assert.strictEqual(p.dayTime, 0, '清晨起步');
-  assert.deepStrictEqual(p.furnaces, [], '炉空');
+  assert.strictEqual(p.furnaces.length, 0, '炉空');
   assert.deepStrictEqual(Object.keys(p.livestock).sort(),
       ['den', 'desert', 'home', 'nether', 'snow', 'swamp', 'town'],
       '死畜七桶空账(桶集随 ADV_DIMS 对齐, dimension-registry; town 空桶 T-SEAM-01 派生跟随)');

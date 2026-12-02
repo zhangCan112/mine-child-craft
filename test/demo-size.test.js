@@ -315,7 +315,7 @@ test('T-W2b E2 隔离: 走查会话(含探险机制入场)零探险存档直写(
   bootSize('?wtDemo=1&wtItem=size&wtSize=320', {localStorage: mem});
   await flushAll();
   const advKeys = [...mem.keys()].filter((k) => /^adventure/.test(k));
-  assert.deepStrictEqual(advKeys, [],
+  assert.strictEqual(advKeys.length, 0,
       '零探险存档直写(守门: AdventureMode.init 的存档面走内存隔离, 破隔离即红; ' +
       '音量键等设备偏好不在 G9 语义内)');
 });

@@ -17,7 +17,7 @@ const evTypes = (evs) => evs.map((e) => e.type);
 
 test('tap: holdMs 内按下-抬起且位移在阈值内 → tap(取松手位置)', () => {
   const g = mk();
-  assert.deepStrictEqual(evTypes(g.down(1, 100, 200, 0)), []);
+  assert.strictEqual(evTypes(g.down(1, 100, 200, 0)).length, 0);
   g.move(1, 105, 208); // 阈值内微动仍算轻点
   const evs = g.up(1, 106, 209, 120);
   assert.deepStrictEqual(evTypes(evs), ['tap']);
@@ -37,7 +37,7 @@ test('tap: 按满 holdMs 才抬起不判 tap(由 due 决定是否已成 hold)', 
 test('hold: 静止满 holdMs 由 due 升级, 后续 move 跟手, up 收尾', () => {
   const g = mk();
   g.down(7, 300, 400, 0);
-  assert.deepStrictEqual(evTypes(g.due(7, 100)), [], '未满时长不升级');
+  assert.strictEqual(evTypes(g.due(7, 100)).length, 0, '未满时长不升级');
   const start = g.due(7, 260);
   assert.deepStrictEqual(evTypes(start), ['holdstart']);
   assert.strictEqual(start[0].x, 300);
@@ -51,7 +51,7 @@ test('hold: 同一指针 due 只生效一次, 二次询问无事', () => {
   const g = mk();
   g.down(1, 0, 0, 0);
   g.due(1, 250);
-  assert.deepStrictEqual(evTypes(g.due(1, 300)), []);
+  assert.strictEqual(evTypes(g.due(1, 300)).length, 0);
 });
 
 /* ============ drag ============ */
@@ -65,7 +65,7 @@ test('drag: 阈值外位移先于 hold → 判拖动, 增量自上一事件位�
   assert.deepStrictEqual(evTypes(evs), ['dragmove']);
   assert.strictEqual(evs[0].dx, 6);
   assert.strictEqual(evs[0].dy, 14);
-  assert.deepStrictEqual(evTypes(g.due(2, 999)), [], '已判 drag 不再升级 hold');
+  assert.strictEqual(evTypes(g.due(2, 999)).length, 0, '已判 drag 不再升级 hold');
   assert.deepStrictEqual(evTypes(g.up(2, 110, 130, 1000)), ['dragend']);
 });
 
@@ -93,9 +93,9 @@ test('多指: 各指针独立分类, 互不串扰', () => {
 
 test('未知指针的 move/up/due 静默(漏 down 或已 up 不炸不产事件)', () => {
   const g = mk();
-  assert.deepStrictEqual(g.move(99, 1, 1), []);
-  assert.deepStrictEqual(g.up(99, 1, 1, 0), []);
-  assert.deepStrictEqual(g.due(99, 0), []);
+  assert.strictEqual(g.move(99, 1, 1).length, 0);
+  assert.strictEqual(g.up(99, 1, 1, 0).length, 0);
+  assert.strictEqual(g.due(99, 0).length, 0);
   g.down(1, 0, 0, 0);
   g.up(1, 0, 0, 1);
   assert.strictEqual(g.has(1), false); // up 后指针已清

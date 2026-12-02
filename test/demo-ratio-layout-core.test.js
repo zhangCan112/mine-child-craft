@@ -68,7 +68,7 @@ test('W2a-03 一个发射器派生三档: part 词表, 数量面(51/54/0), pane 
   assert.ok(t1.length > 10000 && t2.length > 10000 && t3.length > 10000, '三档发射量级合理');
   for (const [name, recs] of [['now', t1], ['fine', t2], ['small', t3]]) {
     const bad = recs.filter((r) => !VOCAB.includes(r.part)).map((r) => r.part);
-    assert.deepStrictEqual([...new Set(bad)], [], name + ' 发射的 part 全在词表内');
+    assert.strictEqual([...new Set(bad)].length, 0, name + ' 发射的 part 全在词表内');
   }
   const cnt = (recs, part) => recs.filter((r) => r.part === part).length;
   assert.strictEqual(cnt(t1, 'cross'), 51, '档一十字片 = 51(快照 69 − 清件 18)');
@@ -135,7 +135,7 @@ test('W2a-03 档一: 实景件在册(小屋/围栏/农田/水路/石带/踏石),
   assert.strictEqual(g(55, 25, 82).id, B.COBBLE, '畜栏东侧踏石 圆石');
   /* 清件 18(U9 §4.2 C-4): 草坡带 z64..71 全部十字片清空 + (61,74) + (74,85) */
   const bandCross = record(v.build, 'now').filter((r) => r.part === 'cross' && r.z >= 64 && r.z < 72);
-  assert.deepStrictEqual(bandCross, [], '草坡带(z64..71)十字片清空(16 件)');
+  assert.strictEqual(bandCross.length, 0, '草坡带(z64..71)十字片清空(16 件)');
   assert.strictEqual(g(61, 25, 74), undefined, '小径延伸段内草丛 (61,74) 清掉');
   /* (74,85) 蒲公英的清件由上面形二第三件展品断言覆盖(植物被展品替代) */
   /* 南瓜 3 只保留(实心, 非十字片) */
@@ -367,7 +367,7 @@ test('W2a-03 档三: 整块保形上采样(1 格 → 2×2×2 同材质), 窗洞�
       }
     }
   }
-  assert.deepStrictEqual(airViolations.slice(0, 8), [],
+  assert.strictEqual(airViolations.slice(0, 8).length, 0,
       '档三十字片宿主格引擎留空气(违例 ' + airViolations.length + ' 处: ' +
       airViolations.slice(0, 5).join(',') + ')');
 });
@@ -491,12 +491,12 @@ test('W2a-03 档三降采样 ≈ 档一: 51 重做项恰等 + 圆化凹角补 co
         zone(75, 79, 27, 31, 89, 93);
   };
   const wild = extra.filter(([k, v]) => !(v === 't3-only:7' && inCanopyZone(k)));
-  assert.deepStrictEqual(wild.slice(0, 8), [],
+  assert.strictEqual(wild.slice(0, 8).length, 0,
       '降采样差异 = 51 重做项 + 树冠家域内的凹角补树叶格(越界差异 ' + wild.length +
       ' 处: ' + wild.slice(0, 5).map((e) => e.join('=')).join(';') + ')');
   const fillCount = extra.length;
   assert.ok(fillCount <= 32, '凹角补格数有界: 实得 ' + fillCount + ' ≤ 32');
-  assert.deepStrictEqual(missed.slice(0, 10), [],
+  assert.strictEqual(missed.slice(0, 10).length, 0,
       '51 重做项逐键命中(缺 ' + missed.length + ' 处)');
 });
 

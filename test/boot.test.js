@@ -127,7 +127,7 @@ test('MODES 影子清单: 键集与模式注册表等价, 每键是对象且 ini
       'Object.keys(MODES).filter((k) => k !== "cur")' +
       '.filter((k) => !(MODES[k] && typeof MODES[k] === "object" &&' +
       ' typeof MODES[k].init === "function"))', ctx);
-  assert.deepStrictEqual([...broken], [],
+  assert.strictEqual([...broken].length, 0,
       'MODES 每键须为对象且 init 可调(switchMode 对全 id 都会调 init)');
 });
 
@@ -152,7 +152,7 @@ test('训练营预算契约: 注册表 !gated 的每个 id 在 Budgets 有可入
       ' return !b || ["accrue", "flush", "blocked"]' +
       '   .some((f) => typeof b[f] !== "function");' +
       '})', ctx);
-  assert.deepStrictEqual([...bad], [],
+  assert.strictEqual([...bad].length, 0,
       '训练营预算漏写只会静默降级(不入账+不限量), 这里必须红');
 });
 

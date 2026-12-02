@@ -618,7 +618,7 @@ test('存档日志滚动 90 天: mathDayIndex/trimMathLog 裁剪窗口与非法�
   assert.deepStrictEqual([...Object.keys(out)].sort(),
       ['2026-10-1', '2026-10-24', '2026-12-1', '2026-7-27']);
   assert.deepStrictEqual(log['2026-7-26'], {c: 3}, '不突变入参');
-  assert.deepStrictEqual([...Object.keys(ml.trimMathLog(null, '2026-10-24', 90))], [], '空档安全');
+  assert.strictEqual([...Object.keys(ml.trimMathLog(null, '2026-10-24', 90))].length, 0, '空档安全');
   assert.strictEqual(ml.trimMathLog(log, 'broken', 90), log, 'today 非法原样返回(不清档)');
 });
 
@@ -684,11 +684,11 @@ test('mathStampTrim/mathStampCount: 90 天滚动窗口防膨胀, 集章数 = 有
 
 test('mathStampMilestones/RewardsDue/RewardFor: 达成线差集幂等, 60/90…递进线沿用金图章', () => {
   const ml = loadMathLevels();
-  assert.deepStrictEqual(ml.mathStampMilestones(2), [], '未到首线无达成');
+  assert.strictEqual(ml.mathStampMilestones(2).length, 0, '未到首线无达成');
   assert.deepStrictEqual(ml.mathStampMilestones(7), [3, 7], '表内线升序');
   assert.deepStrictEqual(ml.mathStampMilestones(65), [3, 7, 30, 60], '递进线 60/90…每 30 章');
   assert.deepStrictEqual(ml.mathStampRewardsDue(7, [3]), [7], '已领差集');
-  assert.deepStrictEqual(ml.mathStampRewardsDue(7, [3, 7]), [], '全领后空集(幂等)');
+  assert.strictEqual(ml.mathStampRewardsDue(7, [3, 7]).length, 0, '全领后空集(幂等)');
   assert.strictEqual(ml.mathStampRewardFor(3), 'stamp_pattern', '3 章 = 三选一图案');
   assert.strictEqual(ml.mathStampRewardFor(60), 'gold_stamp', '递进线沿用金图章');
 });

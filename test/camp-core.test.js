@@ -80,7 +80,7 @@ test('mkStampBook.count: 有章天数, null/undefined 防御为 0', () => {
 });
 
 test('mkStampBook.milestones: 表内线 filter + 30 步长递进, 升序', () => {
-  assert.deepStrictEqual(book.milestones(2), []);
+  assert.strictEqual(book.milestones(2).length, 0);
   assert.deepStrictEqual(book.milestones(30), [3, 7, 30]);
   assert.deepStrictEqual(book.milestones(60), [3, 7, 30, 60]);
   assert.deepStrictEqual(book.milestones(90), [3, 7, 30, 60, 90]);
@@ -90,7 +90,7 @@ test('mkStampBook.milestones: 表内线 filter + 30 步长递进, 升序', () =>
 test('mkStampBook.rewardsDue: 已越线 − 已领差集, 幂等', () => {
   assert.deepStrictEqual(book.rewardsDue(5, []), [3]);
   assert.deepStrictEqual(book.rewardsDue(5), [3], 'claimed 缺省按空');
-  assert.deepStrictEqual(book.rewardsDue(5, [3]), [], '已领不再重发(幂等)');
+  assert.strictEqual(book.rewardsDue(5, [3]).length, 0, '已领不再重发(幂等)');
   assert.deepStrictEqual(book.rewardsDue(61, [3, 7]), [30, 60]);
 });
 
@@ -198,7 +198,7 @@ test('grantLoot: 空包逐件全 granted, 满包 full 标记且 granted 不含�
   const full = cc.mkInventory();
   full.slots = full.slots.map(() => ({id: 'coal', n: 64}));
   const r2 = cc.CampCore.grantLoot(full, ['coal', 'apple']);
-  assert.deepStrictEqual([...r2.granted], [], '溢出件不入 granted 清单');
+  assert.strictEqual([...r2.granted].length, 0, '溢出件不入 granted 清单');
   assert.strictEqual(r2.full, true);
   /* 半满: 末槽 coal 63/64, 第一件并堆入账, 第二件溢出 */
   const half = cc.mkInventory();
@@ -210,9 +210,9 @@ test('grantLoot: 空包逐件全 granted, 满包 full 标记且 granted 不含�
   assert.strictEqual(half.slots[26].n, 64, '末槽并堆到满');
   /* 空清单/缺省: 无授予无 full */
   const r4 = cc.CampCore.grantLoot(cc.mkInventory(), []);
-  assert.deepStrictEqual([...r4.granted], []);
+  assert.strictEqual([...r4.granted].length, 0);
   assert.strictEqual(r4.full, false);
   const r5 = cc.CampCore.grantLoot(cc.mkInventory());
-  assert.deepStrictEqual([...r5.granted], []);
+  assert.strictEqual([...r5.granted].length, 0);
   assert.strictEqual(r5.full, false);
 });

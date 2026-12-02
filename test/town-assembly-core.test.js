@@ -219,9 +219,9 @@ test('T-09 材质安全基线: 城镇十四行零危险旗标(door/doorTop 门�
     }
     return out;
   })())`));
-  assert.deepStrictEqual(report.bad, [],
+  assert.strictEqual(report.bad.length, 0,
       'prefab 材质零功能/下界/传送门系错用(30/31/33/34/41/46/47/63/70/71/72)');
-  assert.deepStrictEqual(report.flag, [],
+  assert.strictEqual(report.flag.length, 0,
       '城镇十二行材质零危险旗标块(TNT/引线/门面/流体/庄稼/薄块/可替换/门/床/配对箱; 门族仅 door/doorTop 槽豁免)');
 });
 

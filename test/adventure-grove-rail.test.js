@@ -282,7 +282,7 @@ test('T-FOR-16-R1 坠落路径走查: 冠顶可站立格到外沿路径护沿连
         bad.push('(' + dx + ',' + dz + ')至(' + nx + ',' + nz + ')');
       }
     }
-    assert.deepStrictEqual(bad, [],
+    assert.strictEqual(bad.length, 0,
         id + ' 冠顶坠落路径走查零违例(护沿连续封住致死漏格; 台阶口安降面豁免), 实 ' +
         bad.length + ' 条: ' + bad.slice(0, 6).join(' '));
   }

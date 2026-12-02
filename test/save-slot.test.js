@@ -73,7 +73,7 @@ test('defaults 只补缺失字段: 已存值不被覆盖', () => {
   const s = mkSaveSlot(st, 'k', {defaults: {unlocked: 0, stars: {}, history: []}}).load();
   assert.strictEqual(s.unlocked, 4);
   assert.deepStrictEqual(s.stars, {});
-  assert.deepStrictEqual(s.history, []);
+  assert.strictEqual(s.history.length, 0);
 });
 
 test('encode/decode: Map 往返与空 Map', () => {

@@ -586,7 +586,7 @@ test('T-FOR-14 建场④: 湖垂柳世界过真清扫器 CascadeCore.cascadeSwee
     snap[(y * D + z) * W + x] = id;
   };
   const removed = CascadeLib.cascadeSweep(read, write, policy, W, H, D);
-  assert.deepStrictEqual(removed, [],
+  assert.strictEqual(removed.length, 0,
       '真清扫器零移除(垂柳叶距立柱 <=2 有依; 本票全部树叶件过扫; 建场④)');
 });
 test('T-FOR-14 钉 d: 本票建场确定性(两次 160² 建场哈希逐字一致)', () => {

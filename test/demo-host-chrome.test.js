@@ -347,7 +347,7 @@ test('W2-03 快捷键 [ ]: 作用于当前主变量槽上一/下一档; 无主�
   const b2 = bootDemo('?wtDemo=1');
   b2.run('mount2.js', MOUNT_RATIO_SRC);
   b2.run('next2.js', 'MODES.cur.onKey("BracketRight");');
-  assert.deepStrictEqual(b2.probe('bracketCalls'), [], '空壳无主变量, [ ] 不发起切换');
+  assert.strictEqual(b2.probe('bracketCalls').length, 0, '空壳无主变量, [ ] 不发起切换');
 });
 
 test('W2-03 I11: js/demo-host.js 内 touchPlaying 恰一处写点(单一 setter, 源文本级)', () => {

@@ -399,7 +399,7 @@ test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹(新区 ±2 冠溢 ∪ 地�
   for (const [x, y, z] of diff) {
     if (!inD1(x, z)) bad.push(x + ',' + y + ',' + z);
   }
-  assert.deepStrictEqual(bad.slice(0, 8), [],
+  assert.strictEqual(bad.slice(0, 8).length, 0,
       '480² 差异格必须全部落在 D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域)内: ' +
       bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
   /* 核区树清单 37 棵逐棵不动(advTreeSpots 新旧全等) */
@@ -853,7 +853,7 @@ test('T-FOR-16〔锁〕再生接口留 T-FOR-27: 簇格不入 advTreeSpots 核�
       'K-20 排除锚域 (184,298) ±12 零巨树(P1 巨橡簇不进本票: 干列高 >=10 实 ' + giants + ')');
   const nearGrove = t16.GROVES.filter((gr) =>
     Math.hypot(kx - (gr.cx + o.x), kz - (gr.cz + o.z)) <= gr.r + 12).map((gr) => gr.id);
-  assert.deepStrictEqual(nearGrove, [],
+  assert.strictEqual(nearGrove.length, 0,
       'K-20 盘心 (184,298) 不在任何簇盘 12 格内(K-20 巨橡簇未借簇建场件建起; D1 新增 3 个 R1 小簇离它 ≥ 21 格)');
 });
 

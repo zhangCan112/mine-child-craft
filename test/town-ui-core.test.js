@@ -186,7 +186,7 @@ test('状态机: 进场无任务收「探索中」轻状态(P-V1); 收到主目�
       'JSON.stringify(townHudCardState(\'hidden\', {type: \'enter\'}))');
   assert.strictEqual(enter.state, 'idle-exploring',
       'hidden --enter--> idle-exploring(进场且无任务, prebuild §2.3)');
-  assert.deepStrictEqual(enter.intents, [], '轻状态无副作用意图');
+  assert.strictEqual(enter.intents.length, 0, '轻状态无副作用意图');
 
   const fromIdle = probeJson(ctx,
       'JSON.stringify(townHudCardState(\'idle-exploring\', {type: \'target-focus\', target: ' +
@@ -242,7 +242,7 @@ test('状态机: 会话衔接(dialog) — open 收敛进 dialog-dimmed 且意图
       'JSON.stringify(townHudCardState(\'active\', {type: \'dialog-open\'}))');
   assert.strictEqual(open.state, 'dialog-dimmed',
       'active --dialog-open--> dialog-dimmed(P-H1, prebuild §2.3)');
-  assert.deepStrictEqual(open.intents, [],
+  assert.strictEqual(open.intents.length, 0,
       '会话中零新意图(L3 冻结: 会话中不弹全局表扬, prebuild §2.5)');
 
   const stepOpen = probe(ctx,
@@ -253,21 +253,21 @@ test('状态机: 会话衔接(dialog) — open 收敛进 dialog-dimmed 且意图
   const foundInDialog = probeJson(ctx,
       'JSON.stringify(townHudCardState(\'dialog-dimmed\', {type: \'target-update\', id: \'t\', state: \'done\'}))');
   assert.strictEqual(foundInDialog.state, 'dialog-dimmed', '会话中 found 不切态');
-  assert.deepStrictEqual(foundInDialog.intents, [], '会话中 found 不弹表扬(L3 冻结)');
+  assert.strictEqual(foundInDialog.intents.length, 0, '会话中 found 不弹表扬(L3 冻结)');
 
   /* 会话中收到新 focus: 维持收敛且不抢话(会话播报优先, dialog-spec §2.2 TTS 通道行) */
   const focusInDialog = probeJson(ctx,
       'JSON.stringify(townHudCardState(\'dialog-dimmed\', {type: \'target-focus\', target: ' +
       JSON.stringify(mkTarget()) + '}))');
   assert.strictEqual(focusInDialog.state, 'dialog-dimmed', '会话中 focus 不切态');
-  assert.deepStrictEqual(focusInDialog.intents, [], '会话中 focus 不自动朗读(不与 B 抢话)');
+  assert.strictEqual(focusInDialog.intents.length, 0, '会话中 focus 不自动朗读(不与 B 抢话)');
 
   /* close continue/deferred → 恢复原态(prev 由装配层记忆携带, 核心每调用无内部状态) */
   const restore = probeJson(ctx,
       'JSON.stringify(townHudCardState(\'dialog-dimmed\', ' +
       '{type: \'dialog-close\', result: \'continue\', prev: \'active\'}))');
   assert.strictEqual(restore.state, 'active', 'close(continue) 恢复原态 active');
-  assert.deepStrictEqual(restore.intents, [], '恢复无副作用');
+  assert.strictEqual(restore.intents.length, 0, '恢复无副作用');
   const restoreDefer = probe(ctx,
       'townHudCardState(\'dialog-dimmed\', ' +
       '{type: \'dialog-close\', result: \'deferred\', prev: \'idle-exploring\'}).state');

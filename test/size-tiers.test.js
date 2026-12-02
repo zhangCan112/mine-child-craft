@@ -42,7 +42,7 @@ test('W1c-00 160² 建造两场景与坦克场快照锁: sha256(worldCells) 逐�
     w.build(scene);
     assert.strictEqual(w.hash(), SNAP_160_EXT[scene],
         scene + ' 160² 建场快照漂移(T-W12 重登记基线; 红线: 本票 8 处修点之外逐值不变)');
-    assert.deepStrictEqual(w.oob(), [], scene + ' 越界写哨兵零命中(记账不拦截, 显式断言兜)');
+    assert.strictEqual(w.oob().length, 0, scene + ' 越界写哨兵零命中(记账不拦截, 显式断言兜)');
   }
 });
 
@@ -78,7 +78,7 @@ test('W1c-00 160² 体验馆展馆账本条目清单快照锁: 条目数 + 逐�
       .update(entries.map((e) => e[0] + '=' + e[1]).join(';')).digest('hex');
   assert.strictEqual(h, 'e711185af207c95291cf5c8bb1eeabe9b920d894764d91d3ae69d964f698cb00',
       '展馆账本逐条目("x,y,z"=id 串)快照漂移(仿真 diff 派生: 家营建场 ×2 + 整地圈逐格)');
-  assert.deepStrictEqual(w.oob(), [], '账本派生(含两次建场仿真)越界写哨兵零命中');
+  assert.strictEqual(w.oob().length, 0, '账本派生(含两次建场仿真)越界写哨兵零命中');
 });
 
 test('W1c-00 快照锁有牙自证: 翻转一格哈希必变(扩面锁非恒真断言)', () => {
@@ -296,9 +296,9 @@ test('W1c-01 开发档存档隔离: 假 fetch 零调用 + 假 localStorage 零�
   const w = mkSizedWorld({size: 320});
   /* 镜像回填是 fetch resolve 后的 microtask 链; 留出让链走完的窗(实现前才有内容) */
   await new Promise((r) => setTimeout(r, 25));
-  assert.deepStrictEqual(w.fetchLog(), [],
+  assert.strictEqual(w.fetchLog().length, 0,
       '开发档 SyncDB.init 不发 fetch(镜像获取旁路; 实现前记账含 /id 与 /progress)');
-  assert.deepStrictEqual(w.lsLog().filter((e) => e[0] === 'set'), [],
+  assert.strictEqual(w.lsLog().filter((e) => e[0] === 'set').length, 0,
       '假 localStorage 零写入(init 不把服务端镜像的每一个键写进 localStorage)');
   assert.ok(!w.run('SYNC_KEYS').includes('build_world_save'),
       '开发档 slot 不注册进同步键册(build.js 装载期注册被隔离)');
@@ -308,7 +308,7 @@ test('W1c-01 开发档存档隔离: 假 fetch 零调用 + 假 localStorage 零�
   assert.strictEqual(round.reg, false, '探针槽同样不注册(一个缝隔离全部槽)');
   assert.strictEqual(round.load, 7, '内存槽会话内可重放(load=save 往返)');
   assert.notStrictEqual(round.got, null, 'SyncDB.get 分流可达内存表(开发档 miss 语义 = null, 命中内存值; undefined 恒不可能, 防恒真)');
-  assert.deepStrictEqual(w.lsLog().filter((e) => e[0] !== 'get'), [],
+  assert.strictEqual(w.lsLog().filter((e) => e[0] !== 'get').length, 0,
       '全程(含探针槽 save)假 localStorage 零写入(SyncDB.set 直写面被分流)');
 });
 
@@ -440,7 +440,7 @@ function coreShiftPairAssert(bigSize, label) {
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
       ')——地层高度场与矿散布随内容平移协变(蓝本 §4.5(b)(c))');
-  assert.deepStrictEqual(big.oob(), [], bigSize + '² 核区建场越界写哨兵零命中(记账不拦截, 显式断言)');
+  assert.strictEqual(big.oob().length, 0, bigSize + '² 核区建场越界写哨兵零命中(记账不拦截, 显式断言)');
 }
 
 test('W1c-02a 家园核地表平移等价: advBaseTerrain 后核区 [35,125)×[27,125) 逐块逐 y, 320² === 160² 平移 o(I2 地表段)', () => {
@@ -468,7 +468,7 @@ test('W1c-02a 家园核地表平移等价: advBaseTerrain 后核区 [35,125)×[2
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' 320²=' + (first ? first.b320 : '-') +
       ')——高度场噪声与压平圆须随内容平移协变(蓝本 §4.5(c): 噪声吃内容坐标, 压平圆锚世界坐标)');
-  assert.deepStrictEqual(big.oob(), [], '320² 地表建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 地表建场越界写哨兵零命中');
 });
 
 test('W1c-02a 矿散布平移等价: advBaseTerrain + advScatterOres 后核区 y 全高, 320² === 160² 平移 o(矿散列内容坐标化)', () => {
@@ -546,7 +546,7 @@ function coreFullPairAssert(bigSize, label, step) {
       (first ? first.x : '-') + ',' + (first ? first.z : '-') + ') y=' + (first ? first.y : '-') +
       ' 160²=' + (first ? first.b160 : '-') + ' ' + bigSize + '²=' + (first ? first.bBig : '-') +
       ')——植被/树/巢丘掷点随内容平移协变(链接走廊豁免与 E-8 档位裁剪豁免除外, 蓝本 §4.5(b)(d))');
-  assert.deepStrictEqual(big.oob(), [], bigSize + '² 全量建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, bigSize + '² 全量建场越界写哨兵零命中');
 }
 
 test('W1c-02b 家园核全量平移等价: advBuildWorld 后核区 [35,125)×[27,125) 逐块逐 y, 320² === 160²(I2 全量)', () => {
@@ -668,7 +668,7 @@ test('W1c-03 槽值集中守门: 新区密度消费点一律引槽, 不散落数
 test('W1c-03 新区橡树分带(320²): 树数>0 且近圈/远圈密度比与槽值一致(I7)', () => {
   const big = mkSizedWorld({size: 320});
   big.build('home');
-  assert.deepStrictEqual(big.oob(), [], '320² 全量建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 全量建场越界写哨兵零命中');
   assertBandRatio(newlandZones(big), 'ADV_NEWLAND.tree', 'tree', '树');
 });
 
@@ -1035,7 +1035,7 @@ test('W4-03 D 组护栏 R6(320²/480²): 落点两条线——朝图内 15 格�
           const cx = l.col[0] + DIRV[face][0] * k; const cz = l.col[1] + DIRV[face][1] * k;
           return !stoneCells.has(cx + ',' + cz);
         });
-        assert.deepStrictEqual(badLeft, [], size + '² ' + face +
+        assert.strictEqual(badLeft.length, 0, size + '² ' + face +
             ' 朝图内脚/头两格有实心或水(第 5 条; 家向石格豁免 G13b/R-G11): k=' + badLeft.join(','));
         assert.ok(l.bandStep <= 1 && l.bandBad.length === 0,
             size + '² ' + face + ' 朝带 2 格相邻高差 ' + l.bandStep + ' 或有阻挡 ' + l.bandBad + '(第 6 条)');
@@ -1198,7 +1198,7 @@ test('W1c-04 主路连续性(320²): 主路两行 z∈{74+o,75+o} x∈[109+o, ea
   const o = 80;
   const big = mkSizedWorld({size: 320});
   big.build('home');
-  assert.deepStrictEqual(big.oob(), [], '320² 全量建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 全量建场越界写哨兵零命中');
   const x1 = 109 + o;
   const x2 = big.run('ADV_EDGE_GEOM.east.rect.x1') - 1; /* 链接段右端(蓝本公式) */
   const cells = big.cells(); const W = 320; const D = 320;
@@ -1212,7 +1212,7 @@ test('W1c-04 主路连续性(320²): 主路两行 z∈{74+o,75+o} x∈[109+o, ea
   for (let x = x1; x <= x2; x++) {
     if (!colHasCobble(x, 74 + o) && !colHasCobble(x, 75 + o)) gaps.push(x);
   }
-  assert.deepStrictEqual(gaps, [],
+  assert.strictEqual(gaps.length, 0,
       '主路链接段断口 ' + gaps.length + ' 列' + (gaps.length ? '(首 ' + gaps[0] + ' 末 ' + gaps[gaps.length - 1] + ')' : '') +
       '——跨区线性内容在平移与重锚后须延伸重接(蓝本 §4.8)');
 });
@@ -1232,7 +1232,7 @@ test('W1c-04 160² 缺口回归锚: x∈[109,131] 主路两行无圆石(46 格�
       }
     }
   }
-  assert.deepStrictEqual(cobbleCols, [],
+  assert.strictEqual(cobbleCols.length, 0,
       '160² 缺口被填(默认档逐值不变红线; 东带门前路铺石砖 13 不属圆石 4)');
 });
 
@@ -1329,7 +1329,7 @@ test('W1c-05 POI 采样列平移等价(320² vs 160²): 三图建场后采样列
             ': 160²=' + b1 + ' 320²=' + b2 + '(散列/噪声须随内容平移协变)');
       }
     }
-    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+    assert.strictEqual(big.oob().length, 0, scene + ' 320² 建场越界写哨兵零命中');
   }
 });
 
@@ -1483,7 +1483,7 @@ test('W1c-06a 下界建场跟随(320²): 新锚有门体旧锚无门 + 出生区
       '新锚内口 (25+o, 21, 24+o) 须为紫色门面(门框随 portal 平移)');
   assert.strictEqual(at(25, by, 24), 0, '旧锚 (25, 21, 24) 空气(门已随 o 平移)');
   assert.strictEqual(at(24, by, 24), 0, '旧锚 (24, 21, 24) 空气');
-  assert.deepStrictEqual(big.oob(), [], '320² 下界建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 下界建场越界写哨兵零命中');
 });
 
 test('W1c-06a 两维建场内容采样等价(320² vs 160²): 熔岩/残骸/矿腔/掏空逐 y(散列内容坐标化)', () => {
@@ -1506,7 +1506,7 @@ test('W1c-06a 两维建场内容采样等价(320² vs 160²): 熔岩/残骸/矿�
             ': 160²=' + b1 + ' 320²=' + b2 + '(散列与掏空须随内容平移协变)');
       }
     }
-    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+    assert.strictEqual(big.oob().length, 0, scene + ' 320² 建场越界写哨兵零命中');
   }
 });
 
@@ -1519,7 +1519,7 @@ test('W1c-06a 建场散列直调退役(源文本): 建场函数体零 SceneKit.r
     if (!/^[a-z_]/.test(t)) return; /* 语句行首=小写关键字/标识符; 块注释中段行(如「(SceneKit.rand... 同 advDenMineRoom 口径」)以标点开头, 排除 */
     if (/SceneKit\.rand\(/.test(l)) hits.push('L' + (i + 1) + ': ' + t);
   });
-  assert.deepStrictEqual(hits, [],
+  assert.strictEqual(hits.length, 0,
       '建场散列须改 advContentRand(直调吃世界坐标不平移): ' + hits.join(' | '));
 });
 
@@ -1573,7 +1573,7 @@ test('W1c-06b 镇建场平移等价(320² vs 160²): core 域采样网格逐 y(�
       }
     }
   }
-  assert.deepStrictEqual(big.oob(), [], '320² 镇建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 镇建场越界写哨兵零命中');
 });
 
 test('W1c-06b 出生意图 + 镇行 spawn + o(320²): spawn 锚随核平移(现状字面滞留)', () => {
@@ -1668,7 +1668,7 @@ test('W1c-07 两场景结构锚点采样等价(320² vs 160²): 门洞/屋顶/�
       assert.strictEqual(b2, b1, scene + ' 锚 (' + x + ',' + y + ',' + z + '): 160²=' + b1 +
           ' 320²(x+o,z+o)=' + b2 + '(场景字面量须经垫片随核平移)');
     }
-    assert.deepStrictEqual(big.oob(), [], scene + ' 320² 建场越界写哨兵零命中');
+    assert.strictEqual(big.oob().length, 0, scene + ' 320² 建场越界写哨兵零命中');
   }
 });
 
@@ -1712,7 +1712,7 @@ test('W1c-07 野树平移等价(320² vs 160²): 内容核重叠区逐棵平移�
     return cx >= 0 && cx < 160 && cz >= 0 && cz < 160;
   };
   const missing = s1.filter((k) => !s2set.has(k));
-  assert.deepStrictEqual(missing, [],
+  assert.strictEqual(missing.length, 0,
       '160² 野树全集须逐棵平移出现在 320²(判据吃内容坐标; 失配首棵 ' +
       (missing[0] || '无') + '; 160² ' + s1.length + ' 棵)');
   const outCore = s2.filter((k) => !inCore(k));
@@ -1761,7 +1761,7 @@ test('W1c-10 八落点矩阵可站立(真算式 advMapArriveAt, 四门×两尺�
           }
         }
       }
-      assert.deepStrictEqual(bad, [], size + '² ' + face + ' 真落点 (' + ex.x + ',' + ex.y + ',' + ex.z +
+      assert.strictEqual(bad.length, 0, size + '² ' + face + ' 真落点 (' + ex.x + ',' + ex.y + ',' + ex.z +
           ') 盒盖格有埋/水(较差一格判准): ' + bad.join(' | '));
     }
   }
@@ -2207,7 +2207,7 @@ test('W1c-08b 坦克草海满铺(320²): groundY 层空气格 0(现状硬域 0..
   }
   assert.strictEqual(air, 0,
       '320² groundY 层空气格 ' + air + ' ≠ 0(草海须满铺全域; 现状硬域 0..127 缺口 86016)');
-  assert.deepStrictEqual(big.oob(), [], '320² 坦克建场越界写哨兵零命中');
+  assert.strictEqual(big.oob().length, 0, '320² 坦克建场越界写哨兵零命中');
 });
 
 test('W1c-08b TANK_RANGE 派生(320²): 场地 96×96 中心 64+o, 坦克与出生位随核(现状字面滞留)', () => {
@@ -2325,7 +2325,7 @@ test('W1c-08c 展馆账本平移等价(320² vs 160²): 条目逐条 (x,z)+o、i
       if (mism.length >= 5) break;
     }
   }
-  assert.deepStrictEqual(mism, [],
+  assert.strictEqual(mism.length, 0,
       '账本条目须逐条随核平移(前 5 失配: ' + mism.join(' | ') + ')');
 });
 

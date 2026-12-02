@@ -130,7 +130,7 @@ test('BGM 未解锁静默: 有曲有情绪但未 unlock, 推进再久也无事�
   d.setMood('calm');
   const evs = [];
   for (let i = 0; i < 100; i++) evs.push(...d.tick(1000));
-  assert.deepStrictEqual(evs, []);
+  assert.strictEqual(evs.length, 0);
   assert.deepStrictEqual(d.snapshot(), {state: 'idle', mood: 'calm', ducked: false, unlocked: false});
 });
 
@@ -138,7 +138,7 @@ test('BGM 解锁后 0.8~2s 起曲: rand=0 恰在 800ms 出 start(menu 口径, �
   const d = loadCore().mkMusicDirector({rand: seq(0, 0), tracks: TRACKS});
   d.setMood('calm');
   d.unlock();
-  assert.deepStrictEqual(d.tick(799), [], '799ms 还不起曲');
+  assert.strictEqual(d.tick(799).length, 0, '799ms 还不起曲');
   const evs = d.tick(1);
   assert.strictEqual(evs.length, 1);
   assert.strictEqual(evs[0].type, 'start');
@@ -153,7 +153,7 @@ test('BGM 起曲延迟随 rand 取区间值: rand=0.5 → 1400ms', () => {
   const d = loadCore().mkMusicDirector({rand: seq(0.5, 0), tracks: TRACKS});
   d.setMood('calm');
   d.unlock();
-  assert.deepStrictEqual(d.tick(1399), [], '1399ms 还不起曲');
+  assert.strictEqual(d.tick(1399).length, 0, '1399ms 还不起曲');
   const evs = d.tick(1); /* 1400ms */
   assert.strictEqual(evs.length, 1, '1400ms 恰起曲(0.8s + 0.5×1.2s)');
   assert.strictEqual(evs[0].type, 'start');
@@ -164,7 +164,7 @@ test('BGM 曲毕 4~10s 静默再选: rand=0 → 停后 4s 起下一首且同 moo
   d.setMood('calm');
   d.unlock();
   d.tick(800); /* start calm1 (选曲 rand: calm 池 [calm1,calm2] 取第 0) */
-  assert.deepStrictEqual(d.tick(9999), [], '曲长 10000ms 未到不停');
+  assert.strictEqual(d.tick(9999).length, 0, '曲长 10000ms 未到不停');
   let evs = d.tick(1); /* playMs=10000 → 曲毕 */
   assert.strictEqual(evs.length, 1);
   assert.strictEqual(evs[0].type, 'stop');
@@ -182,7 +182,7 @@ test('BGM 同 mood 续播: playing 中 setMood 同值不打断', () => {
   d.unlock();
   d.tick(5000);
   d.setMood('calm'); /* 同值 */
-  assert.deepStrictEqual(d.tick(2000), [], '无 fade/stop/start/gain');
+  assert.strictEqual(d.tick(2000).length, 0, '无 fade/stop/start/gain');
   assert.strictEqual(d.snapshot().state, 'playing');
 });
 
@@ -213,7 +213,7 @@ test('BGM none 恒静默: playing 中切 none 淡出停曲进 idle, 之后不再
   assert.deepStrictEqual(d.snapshot(), {state: 'idle', mood: 'none', ducked: false, unlocked: true});
   let evs = [];
   for (let i = 0; i < 120; i++) evs.push(...d.tick(1000));
-  assert.deepStrictEqual(evs, [], 'none 情绪下永不起曲');
+  assert.strictEqual(evs.length, 0, 'none 情绪下永不起曲');
   d.setMood('calm');
   evs = [];
   for (let i = 0; i < 15; i++) evs.push(...d.tick(100));
@@ -226,7 +226,7 @@ test('BGM waiting 中换 mood: 等待计时按 1.5~4s 口径重置', () => {
   d.setMood('calm');
   d.unlock(); /* rand₁=0 → 0.8s */
   d.setMood('battle'); /* rand₂=0 → 重置为 1.5s */
-  assert.deepStrictEqual(d.tick(800), [], '原 0.8s 口径作废');
+  assert.strictEqual(d.tick(800).length, 0, '原 0.8s 口径作废');
   const evs = [];
   for (let i = 0; i < 7; i++) evs.push(...d.tick(100)); /* 累计 1500ms */
   assert.strictEqual(evs.length, 1, '重置后 1.5s 起曲');
@@ -275,7 +275,7 @@ test('BGM 空曲表恒 idle: unlock/setMood 后推进再久也无 start, 但 gai
   d.unlock();
   const evs = [];
   for (let i = 0; i < 300; i++) evs.push(...d.tick(1000));
-  assert.deepStrictEqual(evs, []);
+  assert.strictEqual(evs.length, 0);
   assert.strictEqual(d.snapshot().state, 'idle');
   d.duck(true);
   assert.deepStrictEqual(d.tick(16), [{type: 'gain', target: 0.08, rampMs: 250}], '无曲也照发让路指令');

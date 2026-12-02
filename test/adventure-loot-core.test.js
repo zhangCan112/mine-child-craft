@@ -93,7 +93,7 @@ test('advLootRoll 归一·材料包子清单驮 any 组(T1 小材料形): p 门�
   const t = {rolls: [], rare: [{p: 0.5, items: [{any: [['stick', 4, 4], ['sapling', 2, 0]]}]}]};
   assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndConst(0.25), t)), ['stick:8'],
       '门开(0.25<0.5)挑首支 stick: 保底 4 + 四发加成全中(0.25<0.5)=8');
-  assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndConst(0.75), t)), [],
+  assert.strictEqual(dropsSig(Loot.advLootRoll(rndConst(0.75), t)).length, 0,
       '门关(0.75 大于 0.5): 整组空手');
   const single = {rolls: [], rare: [{p: 0.5, items: [{any: [['sapling', 2, 0]]}]}]};
   assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndConst(0.25), single)), ['sapling:2'],
@@ -104,7 +104,7 @@ test('advLootRoll 归一·材料包 rare(T4 滑翔包形): 子清单同一次掷
   const t = {rolls: [], rare: [{p: 0.5, items: [['gold_ingot', 4, 0], ['string', 2, 0]]}]};
   assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndSeq(0.1, 0.9), t)), ['gold_ingot:4', 'string:2'],
       '首掷进门: 两件全给(若逐件重掷门, 第二件吃 0.9 会被吞——单门语义可证)');
-  assert.deepStrictEqual(dropsSig(Loot.advLootRoll(rndConst(0.9), t)), [], '门关全不给');
+  assert.strictEqual(dropsSig(Loot.advLootRoll(rndConst(0.9), t)).length, 0, '门关全不给');
 });
 
 test('advLootRoll 收口 advDenLootRoll(票面 §A.4-3 设计: 归一后交既有掷骰, 本体零改)', () => {

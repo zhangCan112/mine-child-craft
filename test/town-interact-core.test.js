@@ -307,7 +307,7 @@ test('机器: focus 幂等与防火墙 — 重复同目标零事件 · 未知 id
   probe(ctx, 'var m = mkTownTargets({emit: () => {}}); m.focus(\'windmill\');');
   const r = JSON.parse(probe(ctx, 'JSON.stringify(m.focus(\'windmill\'))'));
   assert.strictEqual(r.changed, false, '重复 focus 同目标 → 不迁移');
-  assert.deepStrictEqual(r.events, [], '重复 focus 零事件(不重复打扰 HUD)');
+  assert.strictEqual(r.events.length, 0, '重复 focus 零事件(不重复打扰 HUD)');
   assert.throws(() => probe(ctx, 'm.focus(\'no-such\')'), /no-such/,
       'focus 未知 id 须抛(注册表在册性, 拼写域错误先例)');
   /* null→null 幂等(初始态重复清空) */
@@ -339,7 +339,7 @@ test('机器: found 幂等零惩罚 — 已 done 再 found 不迁移零事件 ·
   probe(ctx, 'var m = mkTownTargets({emit: () => {}}); m.found(\'task:find-bread\');');
   const r = JSON.parse(probe(ctx, 'JSON.stringify(m.found(\'task:find-bread\'))'));
   assert.strictEqual(r.changed, false, '已 done 再 found → 不迁移(不重复表扬)');
-  assert.deepStrictEqual(r.events, [], '已 done 再 found 零事件');
+  assert.strictEqual(r.events.length, 0, '已 done 再 found 零事件');
   assert.throws(() => probe(ctx, 'm.found(\'no-such\')'), /no-such/,
       'found 未知 id 须抛(与 focus 同款防火墙)');
 });
@@ -367,7 +367,7 @@ test('机器: reset 重来 — 全量回 active · focus 清空 · 零事件(装
       'm.found(\'bell-tower\'); m.found(\'task:find-bread\');');
   const r = JSON.parse(probe(ctx, 'JSON.stringify(m.reset())'));
   assert.strictEqual(r.changed, true, 'reset 有迁移');
-  assert.deepStrictEqual(r.events, [], 'reset 不发事件(重放 focus 是装配层显式动作)');
+  assert.strictEqual(r.events.length, 0, 'reset 不发事件(重放 focus 是装配层显式动作)');
   const snap = JSON.parse(probe(ctx, 'JSON.stringify(m.snapshot())'));
   assert.strictEqual(snap.focusId, null, 'reset 清空主目标');
   for (const [id, st] of Object.entries(snap.states)) {

@@ -263,7 +263,7 @@ function buildForest(h) {
 test('不变量基线: 布景森林本身干净(扫描器对无交互世界零违例)', () => {
   const h = mkH();
   buildForest(h);
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('砍整树(真 editBlock 接线): 干+叶全清, 返回级联清单, 邻树完好', () => {
@@ -274,7 +274,7 @@ test('砍整树(真 editBlock 接线): 干+叶全清, 返回级联清单, 邻树
   const removed = h.editBlock(20, 2, 20, 0);
   assert.ok(removed.length >= 40, '级联清单含整树(干+叶), 实际 ' + removed.length);
   assert.ok(removed.some((r) => r.id === 5) && removed.some((r) => r.id === 7), '清单含原木与树叶');
-  assert.deepStrictEqual(scanViolations(h), [], '交互后全图三不变量成立');
+  assert.strictEqual(scanViolations(h).length, 0, '交互后全图三不变量成立');
   assert.strictEqual(h.countIn(5, 36, 44, 1, 12, 16, 24), keepLogs, '邻树原木不少');
   assert.strictEqual(h.countIn(7, 36, 44, 1, 12, 16, 24), keepLeaves, '邻树叶不少');
 });
@@ -293,7 +293,7 @@ test('批量爆破(真 editBlockDirty 接线, 坦克/TNT 同款 seam): 波及原
     }
   }
   assert.strictEqual(h.countIn(5, 25, 35, 1, 12, 15, 25), 0, '爆心树整棵倒(级联超出爆区)');
-  assert.deepStrictEqual(scanViolations(h), [], '爆破后全图不变量成立');
+  assert.strictEqual(scanViolations(h).length, 0, '爆破后全图不变量成立');
 });
 
 test('挖火把底座(真 editBlock): 依附块脱落, 全图无悬空 thin', () => {
@@ -303,7 +303,7 @@ test('挖火把底座(真 editBlock): 依附块脱落, 全图无悬空 thin', ()
   const removed = h.editBlock(20, 1, 20, 0);
   assert.strictEqual(removed.length, 1, '火把脱落');
   assert.strictEqual(removed[0].id, 48);
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('挖树脚泥土(真 editBlock): 失接地整树倒(P5 身份原则推论)', () => {
@@ -311,7 +311,7 @@ test('挖树脚泥土(真 editBlock): 失接地整树倒(P5 身份原则推论)'
   buildForest(h);
   h.editBlock(20, 1, 20, 0); /* 挖的是泥土 */
   assert.strictEqual(h.countIn(5, 15, 25, 1, 12, 15, 25), 0, '整树倒');
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('砍树干中段(真 editBlock, P15 树桩连带): 整树倒无树桩, 邻树完好', () => {
@@ -322,7 +322,7 @@ test('砍树干中段(真 editBlock, P15 树桩连带): 整树倒无树桩, 邻�
   h.editBlock(20, 3, 20, 0); /* 砍第二节 */
   assert.strictEqual(h.countIn(5, 15, 25, 1, 12, 15, 25), 0, '树桩连带: 干全清(不残留撑冠树桩)');
   assert.strictEqual(h.countIn(7, 15, 25, 1, 12, 15, 25), 0, '树冠全清(不残留浮空叶)');
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
   assert.strictEqual(h.countIn(5, 36, 44, 1, 12, 16, 24), keepLogs, '邻树原木不少');
   assert.strictEqual(h.countIn(7, 36, 44, 1, 12, 16, 24), keepLeaves, '邻树叶不少');
 });
@@ -337,7 +337,7 @@ test('世界卫生清扫(真 applySweep 接线, P14/D9): 旧档浮空全治愈�
   h.setBlockRaw(22, 8, 22, 8); /* 浮沙 */
   h.setBlockRaw(24, 9, 24, 48); /* 悬空火把 */
   const removed = h.applySweep();
-  assert.deepStrictEqual(scanViolations(h), [], '治愈后全图三不变量成立');
+  assert.strictEqual(scanViolations(h).length, 0, '治愈后全图三不变量成立');
   assert.ok(removed.some((r) => r.id === 7), '孤儿冠叶入清单');
   assert.ok(removed.some((r) => r.id === 5), '悬浮树干入清单');
   assert.ok(removed.some((r) => r.id === 8 && r.to), '浮沙下沉(移动条目带 to)');
@@ -364,7 +364,7 @@ test('地下隧道(身份原则防线): 石头无旗标, 挖空洞穴顶板纹�
   assert.strictEqual(cascades, 0, '石头零级联(每一次破坏的返回清单都是空)');
   const carved = 11 * 11 * 3;
   assert.strictEqual(h.countIn(3, 10, 30, 1, 10, 10, 30), stoneBefore - carved, '顶板/四壁一块不少');
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('二期 D7 沙子重力(真 editBlock 接线): 挖底下沉 + 放置半空落地, 全图不变量成立', () => {
@@ -376,14 +376,14 @@ test('二期 D7 沙子重力(真 editBlock 接线): 挖底下沉 + 放置半空�
   const removed = h.editBlock(20, 0, 20, 0); /* 挖泥底 */
   assert.strictEqual(removed.length, 3, '三段移动');
   assert.ok(removed.every((r) => r.to && r.to.x === r.x && r.to.z === r.z), '纵向移动(同柱)');
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
   /* 放置半空沙(P9) → 落地 */
   const moves = h.editBlock(30, 6, 30, 8);
   assert.strictEqual(moves.length, 1);
   assert.strictEqual(moves[0].to.y, 1, '落到泥底上');
   assert.strictEqual(h.at(30, 1, 30), 8);
   assert.strictEqual(h.at(30, 6, 30), 0, '原位空');
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('二期 D7 批量爆破(editBlockDirty): 掏空沙柱下部, 上段逐次沉降不变量成立', () => {
@@ -395,7 +395,7 @@ test('二期 D7 批量爆破(editBlockDirty): 掏空沙柱下部, 上段逐次�
   for (let y = 1; y <= 3; y++) h.editBlockDirty(20, y, 20, 0); /* 爆心自底掏三格 */
   for (let y = 1; y <= 5; y++) assert.strictEqual(h.at(20, y, 20), 8, '上段沉实 y=' + y);
   for (let y = 6; y <= 8; y++) assert.strictEqual(h.at(20, y, 20), 0, '柱顶空出 y=' + y);
-  assert.deepStrictEqual(scanViolations(h), []);
+  assert.strictEqual(scanViolations(h).length, 0);
 });
 
 test('放置永不触发级联(fell/need 口径): 浮空原木/树叶放上去就悬空, 破坏邻近才结算', () => {
@@ -490,7 +490,7 @@ test('光照三不变量(昼夜 D4 §10): 光源=发射级 · 列首个挡光块
     h.setBlockRaw(23, 6, 23, 48); /* 山顶火把 14 */
     for (let y = 2; y <= 5; y++) h.setBlockRaw(45, y, 20, 8); /* 沙柱(重力移动路径) */
   });
-  assert.deepStrictEqual(scanLightViolations(h), [], '装场全量即满足两不变量');
+  assert.strictEqual(scanLightViolations(h).length, 0, '装场全量即满足两不变量');
   /* 混合编辑序列: 单块(editBlock)/批量(editBlockDirty)/光源增撤/遮挡开合/
      级联脱落/沙沉移动全路径交织(确定性伪随机 minstd, 失败可复现) */
   let s = 20261025;
@@ -503,7 +503,7 @@ test('光照三不变量(昼夜 D4 §10): 光源=发射级 · 列首个挡光块
     const id = pool[Math.floor(rnd() * pool.length)];
     (i % 3 === 0 ? h.editBlockDirty : h.editBlock)(x, y, z, id);
   }
-  assert.deepStrictEqual(scanLightViolations(h), [], '编辑后光源自亮 + 列顶天光两不变量成立');
+  assert.strictEqual(scanLightViolations(h).length, 0, '编辑后光源自亮 + 列顶天光两不变量成立');
   assertLightBake(h); /* 增量累计 === computeAll 全量重算, 双通道逐格相等 */
 });
 /* ============ 流体不变量(liquid 设计稿 D11): 极端交互后全图扫描 ============ */
@@ -520,7 +520,7 @@ test('流体: 完好湖(源阵+同高岸沿)经装场激活零违例——既有
     }
   }
   for (let i = 0; i < 600; i++) h.pumpFluids(1 / 20); /* 泵到不动点 */
-  assert.deepStrictEqual(scanFluidViolations(h), [], '零违例');
+  assert.strictEqual(scanFluidViolations(h).length, 0, '零违例');
   assert.strictEqual(h.countIn(24, 20, 26, 3, 3, 20, 26), 25, '水量不变(激活 no-op)');
 });
 
@@ -539,7 +539,7 @@ test('流体: 挖开湖岸放水漫开 → 不变量仍立(无孤儿流动块/�
   for (let i = 0; i < 1200; i++) h.pumpFluids(1 / 20); /* 60 游戏秒, 足够漫到不动点 */
   const water = h.countIn(24, 0, h.W - 1, 0, h.H - 1, 0, h.D - 1);
   assert.ok(water > 25, '水确实流出了: ' + water + ' 格');
-  assert.deepStrictEqual(scanFluidViolations(h), [], '全图流体不变量零违例');
+  assert.strictEqual(scanFluidViolations(h).length, 0, '全图流体不变量零违例');
 });
 
 test('流体: 掏源断供全退净 + 掏底穿世界不放水(界外不可渗)', () => {
@@ -565,7 +565,7 @@ test('流体: 掏源断供全退净 + 掏底穿世界不放水(界外不可渗)'
   }
   for (let i = 0; i < 1200; i++) h.pumpFluids(1 / 20);
   assert.strictEqual(h.countIn(24, 0, h.W - 1, 0, h.H - 1, 0, h.D - 1), 0, '断供全退净');
-  assert.deepStrictEqual(scanFluidViolations(h), [], '退净后零违例');
+  assert.strictEqual(scanFluidViolations(h).length, 0, '退净后零违例');
 });
 
 /* ============ T-W6a C11 高亮细件判(DB-I6) ============ */

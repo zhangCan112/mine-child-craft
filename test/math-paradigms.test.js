@@ -1820,11 +1820,11 @@ test('mathStampClaim: 集章达成线领取(差集幂等) — 越线即领, 已�
     return s;
   };
   let s = mk(2);
-  assert.deepStrictEqual(mm.mathStampClaim(s), [], '未到首线无奖励');
+  assert.strictEqual(mm.mathStampClaim(s).length, 0, '未到首线无奖励');
   s = mk(3);
   assert.deepStrictEqual(mm.mathStampClaim(s), [3], '3 章线达成');
   assert.deepStrictEqual(s.stampClaimed, [3], '已领线入档');
-  assert.deepStrictEqual(mm.mathStampClaim(s), [], '再领空集(幂等)');
+  assert.strictEqual(mm.mathStampClaim(s).length, 0, '再领空集(幂等)');
   s = mk(7);
   s.stampClaimed = [3]; // 存量档: 3 章线已领过
   assert.deepStrictEqual(mm.mathStampClaim(s), [7], '只补新越线(3 已领)');

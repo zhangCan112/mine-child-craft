@@ -192,7 +192,7 @@ test('W2a-03 快照守门: 快照 = vm 重跑 home 图裁片, 逐格一致(双�
       }
     }
   }
-  assert.deepStrictEqual(problems, [],
+  assert.strictEqual(problems.length, 0,
       '快照与实跑裁片逐格一致(主线动了出生小屋一带就红; 清单末尾最多列 20 条)' +
       (problems.length ? ': ' + problems.slice(0, 20).join('; ') : ''));
 });
@@ -218,7 +218,7 @@ test('W2a-03 快照亚格件守门: 十字片四族在册, 四类之外(门/玻�
      门额牌 80 / 篝火 81,82(thin+solid) */
   const forbidden = [21, 48, 53, 64, 65, 66, 67, 68, 69, 80, 81, 82];
   const found = forbidden.filter((id) => byId[id]);
-  assert.deepStrictEqual(found, [],
+  assert.strictEqual(found.length, 0,
       '裁片快照零「四类之外」亚格件: ' + (found.length ? found.join(',') : ''));
   /* 南瓜 76(实心, 非亚格)与关键锚点在册 */
   assert.strictEqual(byId[76], 3, '南瓜 3 只(U9 §4.2 A)');

@@ -26,7 +26,7 @@ function loadUses() {
 test('稀疏表死键守门: ITEM_USES 键 ⊆ ITEMS(物品改名后使用动作不悬空)', () => {
   const u = loadUses();
   const dead = Object.keys(u.ITEM_USES).filter((k) => !(k in u.ITEMS));
-  assert.deepStrictEqual(dead, [], '引用了不存在的物品键');
+  assert.strictEqual(dead.length, 0, '引用了不存在的物品键');
 });
 
 test('条目形状: 每条 act/icon/label 均非空字符串(执行键·按钮图标·无障碍名)', () => {

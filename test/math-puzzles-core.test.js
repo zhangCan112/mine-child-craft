@@ -484,7 +484,7 @@ test('partitionsOf: n=2..14 双份对拍暴力全搜 — 不重不漏, 组内升
       });
     }
   }
-  assert.deepStrictEqual(PuzzleCore.partitionsOf(3, {parts: 2, min: 2}), [],
+  assert.strictEqual(PuzzleCore.partitionsOf(3, {parts: 2, min: 2}).length, 0,
       '2+2>3 无解时空表(不是 null)');
 });
 

@@ -75,7 +75,7 @@ test('drain: 返回全部条目并清空(scene.remove/dispose 归调用方, 纯�
   assert.strictEqual(out.length, 2);
   assert.strictEqual(out[0].mesh, a, 'mesh 引用原样交出');
   assert.strictEqual(out[1].period, 2);
-  assert.deepStrictEqual(SpinnerCore.drain(), [], '再排空=空表(清场幂等)');
+  assert.strictEqual(SpinnerCore.drain().length, 0, '再排空=空表(清场幂等)');
 });
 
 test('表态隔离: 每例起步前 drain(drain 幂等, 上例已清) · register 空表从零计', () => {

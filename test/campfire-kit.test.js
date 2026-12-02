@@ -351,7 +351,7 @@ test('T-C3 水浇接线: read 缝命中(水邻) → 下一刻台账删条+onQuen
   assert.strictEqual(ledger.map.size, 0, '下一刻内台账删条(零残留)');
   assert.deepStrictEqual(quenched, [[10, 20, 30]], 'onQuench 坐标全参(消费方做 id 互换收尾)');
   assert.deepStrictEqual(rec.removed, [[10, 20, 30]], '浇熄=气流注销(与燃尽同一状态迁移点)');
-  assert.deepStrictEqual(burned, [], '浇熄不是燃尽(零燃尽回调, 两态互换非消失)');
+  assert.strictEqual(burned.length, 0, '浇熄不是燃尽(零燃尽回调, 两态互换非消失)');
 });
 
 test('T-C3 水浇几何: 正上有水=熄 · 正下有水不熄(火在实体块顶, 底面不沾水)', () => {

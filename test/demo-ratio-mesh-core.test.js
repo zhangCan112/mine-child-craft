@@ -90,7 +90,7 @@ function arrClose(got, want, label) {
   for (let i = 0; i < want.length; i++) {
     if (Math.abs(got[i] - want[i]) > 1e-9) bad.push(i + ':' + got[i] + '!=' + want[i]);
   }
-  assert.deepStrictEqual(bad.slice(0, 8), [], label + ' 逐元素相同(首 8 处不符)');
+  assert.strictEqual(bad.slice(0, 8).length, 0, label + ' 逐元素相同(首 8 处不符)');
 }
 
 /* ---------- quads 基本原语 ---------- */

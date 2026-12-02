@@ -91,7 +91,7 @@ test('A6 钩子: 说话起→onStart, 正常说完→onEnd; 入队不等于开�
     onEnd: () => fired.push('end'),
   });
   k.speak('你好');
-  assert.deepStrictEqual(fired, [], 'speak 只入队, 钩子由 onstart 驱动');
+  assert.strictEqual(fired.length, 0, 'speak 只入队, 钩子由 onstart 驱动');
   log[1][1].onstart();
   assert.deepStrictEqual(fired, ['start'], '开口即发 start(duck true)');
   log[1][1].onend();

@@ -217,7 +217,7 @@ test('供给核心: 世界档 payload — 五桶 edits(home=注入条目) · 房
       'edits 七桶齐(键=场景键集, 桶集随 ADV_DIMS 对齐——dimension-registry; town 回落/派生同键集)');
   assert.deepStrictEqual(p.edits.home, [['48,24,44', 6], ['50,25,50', 54]], 'home 桶=注入条目原样');
   for (const k of ['desert', 'snow', 'swamp', 'nether']) {
-    assert.deepStrictEqual(p.edits[k], [], k + ' 空桶');
+    assert.strictEqual(p.edits[k].length, 0, k + ' 空桶');
   }
   assert.strictEqual(p.map, 'home', 'map=home(重进即家营)');
   const h = Core.SHOWROOM.house;
@@ -225,7 +225,7 @@ test('供给核心: 世界档 payload — 五桶 edits(home=注入条目) · 房
   assert.strictEqual(p.pos.y, globalThis.ADV_GROUND + 1, 'pos.y=地平+1(站立面)');
   assert.strictEqual(p.pos.yaw, Core.SHOWROOM.spawn.yaw, '朝向随常量');
   assert.strictEqual(p.hp, 30, '满血(冒险玩家 30/30 口径)');
-  assert.deepStrictEqual(p.furnaces, [], '炉空');
+  assert.strictEqual(p.furnaces.length, 0, '炉空');
   assert.deepStrictEqual(Object.keys(p.livestock).sort(), ['den', 'desert', 'home', 'nether', 'snow', 'swamp', 'town'],
       '死畜七桶空账(桶集随 ADV_DIMS 对齐; town 回落跟随)');
   assert.strictEqual(p.dayTime, 0, '清晨起步');

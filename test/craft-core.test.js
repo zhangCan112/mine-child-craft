@@ -264,7 +264,7 @@ test('雪球→雪块(T9): 4 雪球 2×2 → 1 雪块 — canCraft 预检 + 2×2
   const full = invWith(h, [['snowball', 4]]);
   const ok = canCraft(full, r, false);
   assert.strictEqual(ok.ok, true, '4 球预检过(hand 级不吃站点门禁)');
-  assert.deepStrictEqual(normMissing(ok.missing), [], '无缺料');
+  assert.strictEqual(normMissing(ok.missing).length, 0, '无缺料');
   /* 2×2 随身格(cells 长度 4 → gridNorm 按 2×2)摆放合成: 每格扣 1 产 1 雪块 */
   const cells4 = new Array(4).fill(null).map(() => ({id: 'snowball', n: 1}));
   assert.strictEqual(matchGrid(cells4, r), true, '2×2 满格四球匹配');
@@ -368,8 +368,8 @@ test('smeltStep: 2.5s 产一件 · 煤热值 8 件烧 1 件余 7(政策与表同
 test('furnaceRefund: 炉内三笔全额退包(零惩罚口径)', () => {
   const h = loadCraft();
   const inv = h.mkInventory();
-  assert.deepStrictEqual([...h.furnaceRefund(inv,
-      {input: {id: 'iron_ore', n: 3}, fuel: null, out: null, heat: 0, prog: 0})], [], '三笔全退');
+  assert.strictEqual([...h.furnaceRefund(inv,
+      {input: {id: 'iron_ore', n: 3}, fuel: null, out: null, heat: 0, prog: 0})].length, 0, '三笔全退');
   assert.strictEqual(h.count(inv, 'iron_ore'), 3, '退包入账');
 });
 
@@ -519,7 +519,7 @@ test('fillGrid: 一套装入(逐规约格取 1) · 重复调用=再备一套(连
   const cells = new Array(9).fill(null);
   const f1 = fillGrid(inv, pick, cells);
   assert.deepStrictEqual([...f1.placed], ['planks', 'planks', 'planks', 'stick', 'stick']);
-  assert.deepStrictEqual([...f1.missing], []);
+  assert.strictEqual([...f1.missing].length, 0);
   assert.strictEqual(cells[0].n, 1, '图案顶格摆入');
   assert.strictEqual(cells[4].id, 'stick');
   const f2 = fillGrid(inv, pick, cells); // 再点一张卡: 备第二套
@@ -527,7 +527,7 @@ test('fillGrid: 一套装入(逐规约格取 1) · 重复调用=再备一套(连
   assert.strictEqual(cells[7].n, 2);
   assert.strictEqual(h.count(inv, 'planks'), 0, '6 板两套刚好用完');
   assert.strictEqual(h.count(inv, 'stick'), 0);
-  assert.deepStrictEqual([...f2.missing], []);
+  assert.strictEqual([...f2.missing].length, 0);
 });
 
 test('fillGrid: 缺料留空(部分摆入) + missing 报缺什么(候选报首位)', () => {
@@ -585,7 +585,7 @@ test('canCraft: 材料齐的手搓配方 ok, 缺什么 missing 报什么(含已�
   const planks = RECIPES.find((r) => r.id === 'planks');
   let r = canCraft(invWith(h, [['log', 3]]), planks, false);
   assert.strictEqual(r.ok, true);
-  assert.deepStrictEqual([...r.missing], []);
+  assert.strictEqual([...r.missing].length, 0);
   r = canCraft(h.mkInventory(), planks, false); // 空背包
   assert.strictEqual(r.ok, false);
   assert.deepStrictEqual(normMissing(r.missing), [{id: 'log', need: 1, have: 0}]);
@@ -1045,7 +1045,7 @@ test('滑翔翼合成执行: canCraft 站点门禁+缺料清单 · gridCraft 端
   const inv2 = invWith(h, [['gold_ingot', 4], ['string', 2], ['leather', 2]]);
   const cells2 = new Array(9).fill(null);
   const f = fillGrid(inv2, r, cells2);
-  assert.deepStrictEqual([...f.missing], [], '一键备料无缺料(材料恰好 4+2+2)');
+  assert.strictEqual([...f.missing].length, 0, '一键备料无缺料(材料恰好 4+2+2)');
   assert.strictEqual(gridCraft(cells2, inv2, true).ok, true, '备料后合成 ok');
   assert.strictEqual(h.count(inv2, 'gold_ingot'), 0, '金锭 4/4 扣尽(材料扣减正确)');
   assert.strictEqual(h.count(inv2, 'string'), 0, '线 2/2 扣尽');
@@ -1121,7 +1121,7 @@ test('篝火合成执行: canCraft 站点门禁+缺料清单 · gridCraft 端到
   const inv2 = invWith(h, [['stick', 3], ['coal', 1], ['log', 3]]);
   const cells2 = new Array(9).fill(null);
   const f = fillGrid(inv2, r, cells2);
-  assert.deepStrictEqual([...f.missing], [], '一键备料无缺料');
+  assert.strictEqual([...f.missing].length, 0, '一键备料无缺料');
   assert.strictEqual(gridCraft(cells2, inv2, true).ok, true, '备料后合成 ok');
   /* 材料扣减正确(验收第 1 条, 断言挂 fillGrid 管线段=滑翔翼先例 1050 口径):
      fillGrid 备料即从背包扣包 → gridCraft 消耗格内料(格账), 合成后材料三键扣尽 */

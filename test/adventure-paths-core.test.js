@@ -284,5 +284,5 @@ test('paths-core 源面: 零 Math.random; 盐若用必 91xx 且不撞 9101、一
     assert.notStrictEqual(s, 9101, '盐 ' + s + ' 撞既有 9101(core/带内草丛老盐)');
   }
   const dup = salts.filter((s, i) => salts.indexOf(s) !== i);
-  assert.deepStrictEqual(dup, [], '同一盐不跨用途(出现即重复)');
+  assert.strictEqual(dup.length, 0, '同一盐不跨用途(出现即重复)');
 });

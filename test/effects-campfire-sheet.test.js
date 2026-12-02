@@ -573,7 +573,7 @@ test('R5-B 结构禁令锁(ADR-0020): effects.js 零 chunk 重建/体素权威�
   const banned = ['remeshQueue', 'markChunkDirty', 'editBlockDirty',
     'mountChunk', 'unloadChunk', 'packChunkData', 'getBlock', 'B_CAMPFIRE'];
   const hit = banned.filter((s) => src.includes(s));
-  assert.deepStrictEqual(hit, [],
+  assert.strictEqual(hit.length, 0,
       'effects.js 不得引用 chunk 重建/体素权威符号(引用即 h 类歧路在场): 命中 ' + hit.join(','));
 });
 

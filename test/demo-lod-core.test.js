@@ -195,7 +195,7 @@ test('demoLodResidency: 环内缺失即升档、环外滞留即降档(带内保�
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
   assert.deepStrictEqual(keysOf(r.upgrade), ['9,9'], '环内缺失 → 升档(应挂载面)');
-  assert.deepStrictEqual(r.downgrade, [], '无滞留 → 零降档');
+  assert.strictEqual(r.downgrade.length, 0, '无滞留 → 零降档');
   /* 区块 (16,9) 中心 (264,152) 距图心 ≈ 104.5 格 ∈ [96,128] 滞回带 → 带内保持:
      已是 simple → 不动(不升不降) */
   const r2 = flat(need(v.residency, 'residency')({
@@ -203,16 +203,16 @@ test('demoLodResidency: 环内缺失即升档、环外滞留即降档(带内保�
     full: [], simple: ['16,9'],
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
-  assert.deepStrictEqual(r2.upgrade, [], '带内 simple 不升(滞回带保持原态 — W1-2 §4.1)');
-  assert.deepStrictEqual(r2.downgrade, [], '带内 simple 不降');
+  assert.strictEqual(r2.upgrade.length, 0, '带内 simple 不升(滞回带保持原态 — W1-2 §4.1)');
+  assert.strictEqual(r2.downgrade.length, 0, '带内 simple 不降');
   /* 同一带内区块若是 full → 保持 full(两种初始态都零动作) */
   const r3 = flat(need(v.residency, 'residency')({
     player: {x: 160, z: 160},
     full: ['16,9'], simple: [],
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
-  assert.deepStrictEqual(r3.upgrade, [], '带内 full 不升');
-  assert.deepStrictEqual(r3.downgrade, [], '带内 full 不降(滞回带零动作)');
+  assert.strictEqual(r3.upgrade.length, 0, '带内 full 不升');
+  assert.strictEqual(r3.downgrade.length, 0, '带内 full 不降(滞回带零动作)');
   /* 区块 (18,9) 中心 (296,152) 距图心 ≈ 136.5 格 > T↓ 128 → 已是 full 则降 */
   const r4 = flat(need(v.residency, 'residency')({
     player: {x: 160, z: 160},
@@ -220,7 +220,7 @@ test('demoLodResidency: 环内缺失即升档、环外滞留即降档(带内保�
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
   assert.deepStrictEqual(keysOf(r4.downgrade), ['18,9'], '带外滞留 → 降档(应降档/弃网格面)');
-  assert.deepStrictEqual(r4.upgrade, [], '带外 simple 不升');
+  assert.strictEqual(r4.upgrade.length, 0, '带外 simple 不升');
 });
 
 test('demoLodResidency: 近距优先(upgrade/downgrade 均按距离升序 — spec §2.3.2)', () => {
@@ -256,7 +256,7 @@ test('demoLodResidency: settle=band 传送结算 — 带内一律判简化(WA-8)
     full: ['16,9'], simple: [],
     bounds: mk320(), params: {ringR: R, hysteresis: BH}, settle: 'keep',
   }));
-  assert.deepStrictEqual(keep.downgrade, [], 'settle=keep: 带内保持(缺省)');
+  assert.strictEqual(keep.downgrade.length, 0, 'settle=keep: 带内保持(缺省)');
   const band = flat(need(v.residency, 'residency')({
     player: {x: 160, z: 160},
     full: ['16,9'], simple: [],
@@ -281,7 +281,7 @@ test('demoLodResidency: 边界值 — 恰在 T↑ 上不算升、恰在 T↓ 上
     full: [], simple: ['0,0'],
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
-  assert.deepStrictEqual(r.upgrade, [], '距离恰 = T↑ 不升(小于才升)');
+  assert.strictEqual(r.upgrade.length, 0, '距离恰 = T↑ 不升(小于才升)');
   /* 玩家 (8, 8+128+0.5) → 距 128.5 > T↓ 128: 已是 full → 降 */
   const r2 = flat(need(v.residency, 'residency')({
     player: {x: 8, z: 136.5},
@@ -295,7 +295,7 @@ test('demoLodResidency: 边界值 — 恰在 T↑ 上不算升、恰在 T↓ 上
     full: ['0,0'], simple: [],
     bounds: mk320(), params: {ringR: R, hysteresis: BH},
   }));
-  assert.deepStrictEqual(r3.downgrade, [], '距离恰 = T↓ 不降(大于才降)');
+  assert.strictEqual(r3.downgrade.length, 0, '距离恰 = T↓ 不降(大于才降)');
 });
 
 /* ---------- demoLodBudget: 每帧翻转预算(W1-2 §4.2 升先降后, 降不饿死) ---------- */

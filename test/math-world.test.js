@@ -258,7 +258,7 @@ test('掷骰走子(直线布局): 点骰后逐格前进读数, 落格停在该�
   assert.ok(d.spoke.some((s) => s.includes('现在站在哪块石板')),
       '题面应随卡 TTS 读出(零文字依赖)');
   assert.ok(Math.abs(p.x - r.start.x) >= 1, '走子应离开起点至少一格');
-  assert.deepStrictEqual(d.errors, [], '链路无异常');
+  assert.strictEqual(d.errors.length, 0, '链路无异常');
 });
 
 test('掷骰走子(蛇行布局): 段内进度跨帧累积, 不再卡在首段 2%', () => {
@@ -273,7 +273,7 @@ test('掷骰走子(蛇行布局): 段内进度跨帧累积, 不再卡在首段 2
       Array.from({length: r.roll}, (_, i) => i + 1), '走子应念步数 1..骰值');
   assert.ok(!d.spoke.includes(String(Math.round(p.x - 60.5))),
       '落格数字不得被念出(等于语音报答案)');
-  assert.deepStrictEqual(d.errors, [], '链路无异常');
+  assert.strictEqual(d.errors.length, 0, '链路无异常');
 });
 
 /* ============ 掷骰全链: 走子 → 问题卡 → 作答 → 结算 → end ============ */
@@ -303,5 +303,5 @@ test('掷骰全链: 三试次点对答案逐次推进, 关卡 end 收口', () =>
   assert.ok(st, '关卡应正常 end(死锁修复前永远到不了这里)');
   assert.strictEqual(st.trials, 3, '三试次全部结算');
   assert.strictEqual(st.correct, 3, '按落格位置作答全部点对');
-  assert.deepStrictEqual(d.errors, [], '全链无异常');
+  assert.strictEqual(d.errors.length, 0, '全链无异常');
 });

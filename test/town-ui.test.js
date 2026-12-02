@@ -298,7 +298,7 @@ test('会话中意图冻结(轻状态侧): idle-exploring 开会话→found 不�
       '前置: 探索中轻状态(核心状态机对 idle-exploring 无 dialog-open 收敛边, 冻结责在装配)');
   rec.ui.dialogEvent('town-ui/dialog/open', {npcId: 'V01'});
   rec.ui.targetEvent('town-ui/target/focus', {target: TARGET});
-  assert.deepStrictEqual(rec.speech.spoken, [],
+  assert.strictEqual(rec.speech.spoken.length, 0,
       'focus 零开麦(卡话术 tts-hint 随左上状态卡移除不再落地, PO 返工 2026-11-15; 会话播报优先=B 通道独占)');
   rec.ui.targetEvent('town-ui/target/update', {id: 'task:find-bread', state: 'done'});
   assert.strictEqual(slotOf(rec.ui, 'town-hud-praise').children.length, 0,
@@ -817,7 +817,7 @@ test('按下反馈与点选结算: pointerdown→is-pressed(摘 hover); pointeru
   assert.strictEqual(mkA.classList.contains('is-pressed'), false,
       '未悬停按下零按下反馈(无命中即无 pressed)');
   rec.fire('pointerup', {});
-  assert.deepStrictEqual(rec.interact, [],
+  assert.strictEqual(rec.interact.length, 0,
       '未悬停点选零派发(空放不结算)');
 });
 
@@ -836,7 +836,7 @@ test('点选不动机器(A 侧只看状态回流): 完整点选链后机器 focu
   rec.fire('mousemove', {});
   rec.fire('pointerdown', {});
   rec.fire('pointerup', {});
-  assert.deepStrictEqual(calls, [],
+  assert.strictEqual(calls.length, 0,
       '点选链零机器调用(观察点/物品类由玩法侧消费, A 侧只做反馈+状态回流)');
 });
 
@@ -926,7 +926,7 @@ test('降级不炸: camRef null→mousemove 后全标隐藏(零伪造位置); �
   }
   assert.doesNotThrow(() => rec.fire('pointerdown', {}) || rec.fire('pointerup', {}),
       '无 cam 按下/抬起不炸(降级全链安全)');
-  assert.deepStrictEqual(rec.interact, [], '无 cam 点选零派发(不伪造结算)');
+  assert.strictEqual(rec.interact.length, 0, '无 cam 点选零派发(不伪造结算)');
   /* 裸 doc: 无 addEventListener 宿主(vm boot 沙盒头插 doc 形)→不挂监听不炸 */
   const bare = {
     body: mkEl('body'),
@@ -1281,7 +1281,7 @@ test('hover 气泡: 命中可交互条目→Bubble-S 显示(局部提示); 移�
   assert.strictEqual(bubble.getAttribute('data-state'), 'bubble', '气泡态在册');
   assert.strictEqual(rec.ui.cardState(), 'idle-exploring',
       'bubble 非会话: A 卡不收敛(prebuild §2.1 bubble 不触发 A)');
-  assert.deepStrictEqual(rec.speech.spoken, [], 'bubble 默认不播(矩阵行, 不抢话)');
+  assert.strictEqual(rec.speech.spoken.length, 0, 'bubble 默认不播(矩阵行, 不抢话)');
   rec.setCam(JSON.parse(JSON.stringify(HL_CAM_DEFAULT))); /* 瞄向空地 */
   rec.fire('mousemove', {});
   assert.strictEqual(bubble.hidden, true, '移开→气泡隐(邀请非强迫)');
@@ -1938,7 +1938,7 @@ test('TIDEA-18 五槽沿语义: 气泡冒出/面板开合/选项轻点/表扬浮
   assert.ok(townUi, 'js/town-ui.js 缺席(红期)');
   const rec = dlgHarness(() => ({snapshot: () => ({focusId: null, states: {}})}));
   rec.ui.sync();
-  assert.deepStrictEqual(rec.sfxKinds, [], '静止态零声(挂载即静)');
+  assert.strictEqual(rec.sfxKinds.length, 0, '静止态零声(挂载即静)');
   rec.clickEntry(DLG_TASK_SEEK);
   assert.deepStrictEqual(rec.sfxKinds, ['bubble_pop', 'dlg_flip'],
       '气泡冒出+面板开各一声(hover 沿先于点选开面沿)');

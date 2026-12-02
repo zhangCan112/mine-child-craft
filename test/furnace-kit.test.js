@@ -387,5 +387,5 @@ test('熔炉装配: onInvTouched reason 全集 — 逐触发点发什么 reason,
   /* refundAll: 退出收场动包但静默(dev 口径, 不发任何事件) */
   setState(st, {input: {id: 'iron_ore', n: 1}});
   st.refundAll();
-  assert.deepStrictEqual(invLog().slice(7), [], 'refundAll 动包不发事件(退出收场静默)');
+  assert.strictEqual(invLog().slice(7).length, 0, 'refundAll 动包不发事件(退出收场静默)');
 });

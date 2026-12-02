@@ -129,7 +129,7 @@ test('ADV_TIERS HOME: 家环 d≤24 全零 = 无怪(§3.4.2 首行)', () => {
   assert.strictEqual(r.respawnT, 0, '再刷 0(不刷)');
   assert.strictEqual(r.aggroR, 0, '索敌 0');
   assert.strictEqual(r.leashR, 0, '收队 0');
-  assert.deepStrictEqual(r.pool, [], '夜池空(无怪)');
+  assert.strictEqual(r.pool.length, 0, '夜池空(无怪)');
 });
 
 test('ADV_TIERS HOME 上界与家圆半径同源: dHi === ADV_HOME_SAFE_R', () => {
@@ -167,7 +167,7 @@ test('ADV_STRATA: L4 L3 L2 L1 四行, 数值对 §3.4.2 L 档行', () => {
     assert.strictEqual(s.nightCap, 18, s.id + ' 夜怪封顶 18(全局)');
   }
   for (const s of Diff.ADV_STRATA) {
-    assert.deepStrictEqual(s.pool, [], s.id + ' 夜池空(地下无随机刷怪, 现状)');
+    assert.strictEqual(s.pool.length, 0, s.id + ' 夜池空(地下无随机刷怪, 现状)');
   }
 });
 

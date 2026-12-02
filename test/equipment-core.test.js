@@ -86,12 +86,12 @@ test('wornWear: 逐件扣磨损, 归零件槽清空且入 broke(入参不动)', 
 test('wornWear: 空穿无破碎; n=1 缺省; 大步磨损照扣', () => {
   const {wornWear} = loadEquipment();
   const empty = wornWear({helmet: null, chestplate: null, leggings: null, boots: null});
-  assert.deepStrictEqual([...empty.broke], []);
+  assert.strictEqual([...empty.broke].length, 0);
   const w = {helmet: {id: 'helmet_iron', dur: 10}, chestplate: null,
     leggings: null, boots: null};
   const r = wornWear(w, 3);
   assert.strictEqual(r.worn.helmet.dur, 7);
-  assert.deepStrictEqual([...r.broke], []);
+  assert.strictEqual([...r.broke].length, 0);
 });
 
 /* ============ 换装 wornPut(物品行/armorOf 已落地后的核心切片) ============ */
@@ -368,7 +368,7 @@ test('滑翔翼 T-G01: wornWear 耐久豁免 — 任意次命中 glider.dur 恒�
   let r = wornWear(mk());
   assert.strictEqual(r.worn.glider.dur, 1, '单次命中后 glider.dur 恒 1(任何路径不得扣减)');
   assert.strictEqual(r.worn.helmet.dur, 9, '对照: 盔甲照常磨损(豁免只对 glider)');
-  assert.deepStrictEqual([...r.broke], [], 'dur=1 的滑翔翼不破碎不入 broke(盔甲 dur=10 也未碎)');
+  assert.strictEqual([...r.broke].length, 0, 'dur=1 的滑翔翼不破碎不入 broke(盔甲 dur=10 也未碎)');
   /* 大步磨损 n=3 同样豁免 */
   r = wornWear(mk(), 3);
   assert.strictEqual(r.worn.glider.dur, 1, '大步磨损 n=3 同样豁免');
@@ -385,7 +385,7 @@ test('滑翔翼 T-G01: wornWear 耐久豁免 — 任意次命中 glider.dur 恒�
   const only = wornWear({helmet: null, chestplate: null, leggings: null, boots: null,
     glider: {id: 'glider', dur: 1}}, 1);
   assert.deepStrictEqual(local(only.worn.glider), {id: 'glider', dur: 1}, '只穿翼命中: 恒不变');
-  assert.deepStrictEqual([...only.broke], [], '只穿翼命中: 零破碎');
+  assert.strictEqual([...only.broke].length, 0, '只穿翼命中: 零破碎');
   /* 纯函数: 入参不动 */
   const w0 = mk();
   wornWear(w0);

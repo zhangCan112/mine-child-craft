@@ -181,7 +181,7 @@ test('bubble 边零 dialog 事件: idle↔bubble 往返不发 open/close/update(
   const down = m.handle({type: 'blur'});
   assert.strictEqual(down.changed, true, 'blur 回 idle');
   assert.strictEqual(m.state(), 'idle', '回 Idle');
-  assert.deepStrictEqual(fired, [], '往返零 town-ui/dialog/* 事件(A 不收敛, prebuild §1.3)');
+  assert.strictEqual(fired.length, 0, '往返零 town-ui/dialog/* 事件(A 不收敛, prebuild §1.3)');
 });
 
 /* ============================================================
@@ -208,7 +208,7 @@ test('open 恰发一次: click-npc 进 greet 发 open{npcId,anchor,sessionKind,t
   fired.length = 0;
   m.handle({type: 'click-npc', payload: {entry: entryOf()}});
   m.handle({type: 'focus', payload: {entry: entryOf()}});
-  assert.deepStrictEqual(fired, [], '会话中重复意图零事件(open 不重发)');
+  assert.strictEqual(fired.length, 0, '会话中重复意图零事件(open 不重发)');
   assert.strictEqual(m.state(), 'greet', '状态不变');
 });
 
@@ -688,10 +688,10 @@ test('多值边 payload.to 越边拒绝: route/next-step 只认边数组内 outc
     assert.deepStrictEqual(out, {changed: false, events: []},
         'route 越边 to="bogus-state"(边数组外) → 零惩罚拒绝');
     assert.strictEqual(m.state(), 'greet', '拒绝后状态不变(无表外态)');
-    assert.deepStrictEqual(rec, [], '越边裁决零事件');
+    assert.strictEqual(rec.length, 0, '越边裁决零事件');
     rec.length = 0;
     m.handle({type: 'route', payload: {to: 'idle'}});
-    assert.deepStrictEqual(rec, [], 'route to="idle" 同为图外 outcome → 拒绝, 不经 close 侧门收会话');
+    assert.strictEqual(rec.length, 0, 'route to="idle" 同为图外 outcome → 拒绝, 不经 close 侧门收会话');
     assert.strictEqual(m.state(), 'greet', 'to="idle" 拒绝后仍在 greet');
   }
   /* next-step 越边: praise 的边数组恰为 ['guide','seek','help','complete'] */
@@ -708,7 +708,7 @@ test('多值边 payload.to 越边拒绝: route/next-step 只认边数组内 outc
     assert.deepStrictEqual(out, {changed: false, events: []},
         'next-step to="idle" 图外 outcome → 零惩罚拒绝(不发 close)');
     assert.strictEqual(m.state(), 'praise', '拒绝后状态不变');
-    assert.deepStrictEqual(rec, [], '越边零事件(close 侧门不开)');
+    assert.strictEqual(rec.length, 0, '越边零事件(close 侧门不开)');
   }
   /* 图内 to 照常显式优先(裁决权移交特性保持, 既有测 route→guide 同口径) */
   {

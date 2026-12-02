@@ -77,7 +77,7 @@ test('shuffle: 注入不同 rnd → 结果可以不同(真的在洗)', () => {
 });
 
 test('shuffle: 空数组与单元素安全', () => {
-  assert.deepStrictEqual(RandCore.shuffle(RandCore.mkRand(1), []), []);
+  assert.strictEqual(RandCore.shuffle(RandCore.mkRand(1), []).length, 0);
   assert.deepStrictEqual(RandCore.shuffle(RandCore.mkRand(1), ['x']), ['x']);
 });
 

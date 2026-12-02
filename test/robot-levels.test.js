@@ -207,7 +207,7 @@ test('robotPassed/robotStars: 3/4 门槛 · ⭐⭐全对 · ⭐⭐⭐par 预算 
 test('rollRobotLoot: 教学关豁免 · 同 rnd 同结果 · 池键 ⊆ ITEMS · boss 保底', () => {
   const ITEMS = loadItems();
   const tut = ROBOT_LEVELS[0];
-  assert.deepStrictEqual(Levels.rollRobotLoot(mkStubRnd(1), tut, 4), [], '教学关不掷');
+  assert.strictEqual(Levels.rollRobotLoot(mkStubRnd(1), tut, 4).length, 0, '教学关不掷');
   const normal = ROBOT_LEVELS[10];
   const a = Levels.rollRobotLoot(mkStubRnd(42), normal, 4);
   const b = Levels.rollRobotLoot(mkStubRnd(42), normal, 4);
@@ -232,7 +232,7 @@ test('migrateRobotSave: 空档回默认 · 坏字段修形 · 幂等 · 当前�
   assert.deepStrictEqual(fixed.stars, {});
   assert.deepStrictEqual(fixed.stamps, {});
   assert.deepStrictEqual(fixed.log, {});
-  assert.deepStrictEqual(fixed.stampClaimed, []);
+  assert.strictEqual(fixed.stampClaimed.length, 0);
   assert.strictEqual(fixed.stampKind, 'gem');
   assert.deepStrictEqual(Levels.migrateRobotSave(fixed), fixed, '幂等');
   const keep = {v: 1, stars: {0: 3}, stamps: {'2026-10-28': 2}, log: {}, stampClaimed: [3],

@@ -600,7 +600,7 @@ test('I 探险迁移重放 480: 合成夹具经真 journal 重放落 cell, 旧�
       j.replay({block: setBlockRaw, fluid: setFluidLv}); })()`);
     assert.strictEqual(w480.cell(x + O480.x, y, z + O480.z), id, bucket + ' 桶重放落位');
   }
-  assert.deepStrictEqual(w480.oob(), [], '重放零越界写(平移后全部在 480² 界内)');
+  assert.strictEqual(w480.oob().length, 0, '重放零越界写(平移后全部在 480² 界内)');
 });
 
 test('I 建造迁移重放 480: 两场景迁移桶经真 journal 重放落 cell(改动覆盖生成物)', () => {
@@ -626,7 +626,7 @@ test('I 建造迁移重放 480: 两场景迁移桶经真 journal 重放落 cell(
           scene + ' 键 (' + x + ',' + y + ',' + z + ') 重放落位(改动覆盖生成物)');
     }
   }
-  assert.deepStrictEqual(w.oob(), [], '建造重放零越界写');
+  assert.strictEqual(w.oob().length, 0, '建造重放零越界写');
 });
 
 test('J 索引键前提: 牧场初始清单与南瓜点表跨档同长同序(守卫表序引用 W1c-06a 不复写)', () => {
@@ -702,7 +702,7 @@ test('N 真重放入口 480: 异常档经真槽真 journal 重放, oob 空+计�
     globalThis.__r5 = buildJournal.replay({block: setBlockRaw, fluid: setFluidLv});
   })()`);
   assert.strictEqual(w.run('globalThis.__r5'), 1, '重放返回被拒计数 = 1(界外键)');
-  assert.deepStrictEqual(w.oob(), [], '界外键没到 setBlockRaw(越界哨兵零命中)');
+  assert.strictEqual(w.oob().length, 0, '界外键没到 setBlockRaw(越界哨兵零命中)');
   assert.strictEqual(w.cell(10 + O480.x, 20, 30 + O480.z), 5, '界内格照落(平移后位置)');
   const ledger = w.run('[...buildJournal.edits.entries()]');
   assert.deepStrictEqual(ledger,

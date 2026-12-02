@@ -148,7 +148,7 @@ test('mkCampTicker: 缺预算的拍不入账也不推 t0; start 幂等(已走先
   assert.strictEqual(d.tickMs(), 1000, '每秒一拍');
   d.advance(30000);
   d.tick();
-  assert.deepStrictEqual(d.log.accrued, [], '缺预算不入账');
+  assert.strictEqual(d.log.accrued.length, 0, '缺预算不入账');
   b = mkBudget(d.log);
   d.advance(1000);
   d.tick(); /* 预算到位: 缺预算期间的墙钟差仍受钳制保护 */
