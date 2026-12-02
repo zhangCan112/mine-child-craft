@@ -238,12 +238,16 @@ function advK4Moss480() {/* 苔石斑 20 格(环带 13 + 外环 7): 候选 = 环
     const face = getBlock(x, top, z);
     return (face === 1 || face === 2) && getBlock(x, top + 1, z) === 0;
   };
-  const pick = (lo, hi, count) => {
+  /* 地盘标记核心消费(改造 D3 §10.1 #6): 环带判据走 advTerrRing(巢类 'den' 环半径 5/8/12 单一权威),
+     typeof 守卫裸装载回落同值三段(≤5 丘裙 0 · ≤8 中环 1 · ≤12 外环 2); 盐 = ADV_TERR_SALTS[3] = 9140 */
+  const ringOf = typeof advTerrRing === 'function' ? (d) => advTerrRing(d, 'den') :
+      (d) => (d <= M.lo ? 0 : d <= M.hi ? 1 : 2);
+  const pick = (ring, count) => {
     const cands = [];
     for (let dx = -M.hi2 - 1; dx <= M.hi2 + 1; dx++) {
       for (let dz = -M.hi2 - 1; dz <= M.hi2 + 1; dz++) {
         const d = Math.hypot(dx, dz);
-        if (d <= lo || d > hi) continue;
+        if (ringOf(d) !== ring) continue; /* 黑巢中环 1 = 5<d≤8 · 外环 2 = 8<d≤12 */
         if (dx >= C.x1 && dx <= C.x2 && dz >= C.z1 && dz <= C.z2) continue;
         if (inHalo(dx, dz)) continue;
         const x = n.x + dx;
@@ -255,7 +259,7 @@ function advK4Moss480() {/* 苔石斑 20 格(环带 13 + 外环 7): 候选 = 环
     cands.sort((a, b) => (a.r - b.r) || (a.x - b.x) || (a.z - b.z));
     return cands.slice(0, count);
   };
-  for (const c of pick(M.lo, M.hi, M.n).concat(pick(M.lo2, M.hi2, M.n2))) {
+  for (const c of pick(1, M.n).concat(pick(2, M.n2))) {
     setBlockRaw(c.x, advK4Top(c.x, c.z), c.z, 14);
   }
 }
@@ -336,6 +340,7 @@ function advBuildK09() {
      斑带同向)。只换草皮面: y24 为草皮且上方空气才写——湖面水格/丘体
      脚下/栅栏耕地路标石脚下天然让位, 斑点嵌平可走。
      〔改造 D3 §10.1 #4〕迁位生效时盐改 9141(D3 §5.2 K-09 行), 环几何/密度不动; ★ 件两处随迁位生效 */
+  const ringSalt = moved ? 9141 : 9110; /* 迁位生效盐 9141(D3 §5.2), 否则旧址原盐 9110 */
   for (let x = 36; x <= 52; x++) {
     for (let z = 52; z <= 68; z++) {
       const d = Math.hypot(x - 44, z - 60);
@@ -344,7 +349,17 @@ function advBuildK09() {
       const wz = z + oz;
       if (getBlock(wx, 24, wz) !== 1 || getBlock(wx, 25, wz) !== 0) continue;
       const p = d < 6 ? 0.30 : 0.12; /* 内带面密度 ≥ 外带(2.5x 档距) */
-      if (advContentRand(wx, wz, moved ? 9141 : 9110) < p) setBlockRaw(wx, 24, wz, 14); /* 迁位生效盐 9141(D3 §5.2) */
+      /* 迁位生效时走地盘标记核心覆盖率门(改造 D3 §10.1 #6: advTerrHit 普通巢三环 0.35/0.18/0.06
+         + 盐 9141; typeof 守卫裸装载回落同盐 p 表); 开发档/暂缓维持旧址原样(盐 9110 + p 表) */
+      let hit;
+      if (!moved) {
+        hit = advContentRand(wx, wz, ringSalt) < p;
+      } else if (typeof advTerrHit === 'function') {
+        hit = advTerrHit(wx, wz, ADV_NESTS[0], ringSalt, 0);
+      } else {
+        hit = advContentRand(wx, wz, ringSalt) < p;
+      }
+      if (hit) setBlockRaw(wx, 24, wz, 14);
     }
   }
 

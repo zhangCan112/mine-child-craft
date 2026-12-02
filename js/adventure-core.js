@@ -527,22 +527,110 @@ function advForestSpecies(x, z) {/* 基质树种(纯函数): s = advContentRand(
     advPlantNewlandTrees); 'newland' 只拦新区散布, 不进 advTreeBlocked 的核区段
     (ADV_TREES 散布域是整个 K 区, 受保护的 37 棵核心橡树不被 D2 地标条目吃掉)。
     门 = advOnlyProdTier(条目按 480 世界坐标设计, 开发档零效应)。 ---------- */
-const ADV_FOREST_KEEPOUT = [];
+const ADV_FOREST_KEEPOUT = [
+  /* ---------- D3：巢与副本入口的保留区（足印 + pad 8；D1 §2.7 格式；内容坐标 = 世界 − ADV_O） ----------
+     改造 D3 §7 代码块逐条誊抄(代码块实为 25 条: 稿面 prose 计「24 行」与代码块差一, 以代码块为准):
+     半径 = 地表读法外沿 + pad 8(普通 r16 · 精英 r18 · 区域之主 r24 · 黑巢 r20; 唯一例外 K-19 r14 贴
+     D1 簇 G-S5, 订正 ⑰); tree 域 20 条让树, tuft 域 5 条让草丛花(= 地盘环内, 地面料才读得出)。
+     layer 口径: 23 条全在核心域外取缺省 'all'; K09-yard / K09-s-door 两条几何上探进核心域北缘
+     (内容 cz∈[24,28] / [24,31], 合计 ≈221 格, 稿面「均在核心域外」对此两条不成立), 按改造 D2
+     §7.1 同款裁决挂 'newland'(只拦新区散布, 核区树清单不受影响——核区 37 橡逐棵不动钉所系;
+     实测两形内仅余清单橡 (261,189)(256,191) 两棵)。
+     K-09 迁位暂缓期间本表照登记(描述的是 D3 定稿新址, 与 ADV_NESTS 现值无关)。
+     已知规格几何缺口(施工线打回 design-lead, 不擅自挪件): 本表只被新区散布(advPlantNewlandTrees)
+     与核区树清单(advTreeSpots→advTreeBlocked)消费; K-12 松林(T5 件 advBuildPineGrove (282,188) r15)
+     与 D1 簇建场(advBuildGrove)不查本表——K09-yard / K10-s-door 与松林盘重叠(各余松 1 / 2 棵),
+     K11-s-door 通视锥南端探进簇 G-K1 (172,186) r7(余 5 棵), 稿面 §7 末条只核了 *-yard 圆对簇盘
+     ≥12、未核通视锥与 K-12; 读数钉在 test/adventure-territory-core.test.js P8 段。 */
+  {id: 'K04-den-yard', owner: 'D3', shape: 'disc', cx: -94, cz: 102, r: 20, scope: 'tree',
+    why: '黑巢丘 r5 + 前庭 r12 + pad 8'},
+  {id: 'K04-den-floor', owner: 'D3', shape: 'disc', cx: -94, cz: 102, r: 12, scope: 'tuft',
+    why: '黑巢前庭内不长草丛花（苔石斑/弹坑可读）'},
+  {id: 'K04-den-n-view', owner: 'D3', shape: 'corridor', ax: -94, az: 78, bx: -94, bz: 95, halfW: 6,
+    scope: 'tree', why: '西径→北坡看台通视锥（先看后去）'},
+  {id: 'K04-den-s-door', owner: 'D3', shape: 'corridor', ax: -94, az: 104, bx: -94, bz: 124, halfW: 6,
+    scope: 'tree', why: '丘南门/涌出台阶的来路通视'},
+  {id: 'K09-yard', owner: 'D3', shape: 'disc', cx: 101, cz: 12, r: 16, scope: 'tree', layer: 'newland',
+    why: '近巢丘+地盘环 r8 + pad 8（探进核心域北缘, 只拦新区层）'},
+  {id: 'K09-floor', owner: 'D3', shape: 'disc', cx: 101, cz: 12, r: 8, scope: 'tuft',
+    why: '地盘环内无花无草丛'},
+  {id: 'K09-s-door', owner: 'D3', shape: 'corridor', ax: 101, az: 13, bx: 101, bz: 31, halfW: 6,
+    scope: 'tree', layer: 'newland', why: '内环方向看丘的正面通视锥（探进核心域北缘, 只拦新区层）'},
+  {id: 'K10-yard', owner: 'D3', shape: 'disc', cx: 128, cz: -2, r: 18, scope: 'tree',
+    why: '蛛巢废墟环+地盘环 r10 + pad 8'},
+  {id: 'K10-floor', owner: 'D3', shape: 'disc', cx: 128, cz: -2, r: 10, scope: 'tuft',
+    why: '地盘环内无花无草丛'},
+  {id: 'K10-s-door', owner: 'D3', shape: 'corridor', ax: 128, az: 0, bx: 128, bz: 18, halfW: 6,
+    scope: 'tree', why: '外环 NE 方向看门洞的通视锥'},
+  {id: 'K11-yard', owner: 'D3', shape: 'disc', cx: 8, cz: 0, r: 18, scope: 'tree',
+    why: '苦力怕窝废墟环+地盘环 r10 + pad 8（B3 林带内的空地）'},
+  {id: 'K11-floor', owner: 'D3', shape: 'disc', cx: 8, cz: 0, r: 10, scope: 'tuft',
+    why: '地盘环内无花无草丛'},
+  {id: 'K11-s-door', owner: 'D3', shape: 'corridor', ax: 8, az: 2, bx: 8, bz: 20, halfW: 6,
+    scope: 'tree', why: '内环 I-2 方向看门洞的通视锥'},
+  {id: 'K19-yard', owner: 'D3', shape: 'disc', cx: 151, cz: 124, r: 14, scope: 'tree',
+    why: '看守屋废墟环+地盘环 r8 + pad 6（pad 8 会贴到 D1 簇 G-S5 盘缘，§2.4）'},
+  {id: 'K19-floor', owner: 'D3', shape: 'disc', cx: 151, cz: 124, r: 8, scope: 'tuft',
+    why: '地盘环内无花无草丛'},
+  {id: 'N07-yard', owner: 'D3', shape: 'disc', cx: -64, cz: -84, r: 24, scope: 'tree',
+    why: '迷雾高塔前庭 r16 + pad 8（P1）'},
+  {id: 'N08-yard', owner: 'D3', shape: 'disc', cx: -10, cz: -68, r: 18, scope: 'tree',
+    why: '怪树林精英巢（P2；林内 3 只地表锚位另有通视要求归附录二）'},
+  {id: 'N09-yard', owner: 'D3', shape: 'disc', cx: 192, cz: -64, r: 18, scope: 'tree',
+    why: '前哨站精英巢（P1）'},
+  {id: 'N12-yard', owner: 'D3', shape: 'disc', cx: 4, cz: -100, r: 16, scope: 'tree',
+    why: '冻土巢（P1）'},
+  {id: 'N13-yard', owner: 'D3', shape: 'disc', cx: 174, cz: -102, r: 16, scope: 'tree',
+    why: '骷髅箭场（P1）'},
+  {id: 'S07-yard', owner: 'D3', shape: 'disc', cx: 208, cz: 228, r: 24, scope: 'tree',
+    why: '掠夺者营地前庭 r16 + pad 8（P1）'},
+  {id: 'S08-yard', owner: 'D3', shape: 'disc', cx: 192, cz: 158, r: 18, scope: 'tree',
+    why: '沉船湾精英巢（P1）'},
+  {id: 'S13-yard', owner: 'D3', shape: 'disc', cx: -40, cz: 196, r: 18, scope: 'tree',
+    why: '史莱姆沼巢精英巢（P1）'},
+  {id: 'S14-yard', owner: 'D3', shape: 'disc', cx: 170, cz: 256, r: 16, scope: 'tree',
+    why: '尸壳巢（P1）'},
+  {id: 'S15-yard', owner: 'D3', shape: 'disc', cx: 108, cz: 262, r: 16, scope: 'tree',
+    why: '南沙箭场（P1）'},
+];
 
+/* 保留区包围盒索引(内容坐标, 惰性建一次; 表长变即重建): D3 25 条落表后每个新区格都要过本门
+   (advPlantNewlandTrees + advScatterTufts 两消费方, 480² ≈40 万次), 逐条 hypot / 折线距离
+   (含每次分配端点数组)实测量 480² 建场 +60%(1670→2680ms, k-core / loot-build 建场③ 耗时
+   1.5x 判据红)——先按条目包围盒做整数比较预判(advTreeBlocked 簇盘段「包围盒预判」同款先例),
+   盒外免算几何。包围盒是各形的外接盒, 盒内才做精确判据, 命中集恒等。 */
+let advKeepoutBoxList = null;
+let advKeepoutBoxListN = -1;
+function advKeepoutBoxes() {/* 全表外接盒清单(第 i 条 ↔ [x1, z1, x2, z2] 内容坐标); 表长变即重建 */
+  if (advKeepoutBoxListN !== ADV_FOREST_KEEPOUT.length) {
+    advKeepoutBoxList = ADV_FOREST_KEEPOUT.map((k) => {
+      if (k.shape === 'rect') return [k.x1, k.z1, k.x2, k.z2];
+      if (k.shape === 'disc') return [k.cx - k.r, k.cz - k.r, k.cx + k.r, k.cz + k.r];
+      return [Math.min(k.ax, k.bx) - k.halfW, Math.min(k.az, k.bz) - k.halfW,
+        Math.max(k.ax, k.bx) + k.halfW, Math.max(k.az, k.bz) + k.halfW];
+    });
+    advKeepoutBoxListN = ADV_FOREST_KEEPOUT.length;
+  }
+  return advKeepoutBoxList;
+}
 function advKeepoutHit(x, z, scope, layer) {/* 保留区命中判据(纯函数): scope = 消费方
     要查的面('tree'|'tuft'|'landform'), 条目 scope 为同面或 'all' 即命中; layer = 消费方
     所在树层('core' 核区清单 | 'newland' 新区散布 | 'any' 地形面不分层): 条目 layer
     'all' 两层皆命中, 'newland' 只命中新区层。→ 命中条目 | null */
   if (!(typeof advOnlyProdTier === 'function' && advOnlyProdTier())) return null;
   const cx = x - ADV_O.x; const cz = z - ADV_O.z;
-  for (let i = 0; i < ADV_FOREST_KEEPOUT.length; i++) {
+  const boxes = advKeepoutBoxes();
+  const n = ADV_FOREST_KEEPOUT.length;
+  for (let i = 0; i < n; i++) {
     const k = ADV_FOREST_KEEPOUT[i];
     if (k.scope !== scope && k.scope !== 'all') continue;
     const kl = k.layer === undefined ? 'all' : k.layer;
     if (kl !== 'all' && kl !== layer) continue;
+    const b = boxes[i];
+    if (cx < b[0] || cx > b[2] || cz < b[1] || cz > b[3]) continue; /* 包围盒预判: 盒外免算几何 */
     let hit = false;
     if (k.shape === 'rect') {
-      hit = cx >= k.x1 && cx <= k.x2 && cz >= k.z1 && cz <= k.z2;
+      hit = true; /* 矩形 = 外接盒本身 */
     } else if (k.shape === 'disc') {
       hit = Math.hypot(cx - k.cx, cz - k.cz) <= k.r;
     } else if (k.shape === 'corridor') {

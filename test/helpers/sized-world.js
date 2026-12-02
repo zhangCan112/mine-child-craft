@@ -76,7 +76,11 @@ const FILES = ['js/config.js', 'js/shape-core.js', 'js/mob-registry.js', 'js/day
      先滤除六新件再按票定序直插, 缺省清单已含亦不重装载(滤除在前, 无
      顶层 const 重复声明面)。 */
   'js/adventure-underground-core.js', 'js/adventure-north-core.js',
-  'js/adventure-south-core.js', 'js/adventure-k-core.js',
+  'js/adventure-south-core.js',
+  /* 改造 D3 §10.1 #6 地盘标记纯核心: index.html 相对位在 south-core 之后、k-core 之前
+     (k-core 经 typeof 守卫消费 advTerrRing/advTerrHit; 装载期零消费零建场影响) */
+  'js/adventure-territory-core.js',
+  'js/adventure-k-core.js',
   'js/town-npc-anchor-core.js',
   'js/showroom-core.js', 'js/town-assembly-core.js'];
 
