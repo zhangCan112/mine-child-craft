@@ -792,6 +792,28 @@ ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 
   const d = advNestReloc(i);
   n.x += d[0]; n.z += d[1];
 });
+/* 〔改造 D3 · 工程判断, 回执 Q 项〕迁位普通巢的旧址: K-09 / K-10 / K-11 三行丘体随增量迁走后, 旧址的
+   r8 压平圆与「丘锚 4 格内禁树」是否一并撤走? 实测(480², 撤走态): 压平圆在控制格高度场里的影响半径是
+   r+32, 撤走后自然地形回出来——K-10 旧址 (256,196) 一带隆起 +2 丘(1254 格高度变化), 3 棵受保护核心橡
+   (241,194)(261,189)(256,191) 随地表升降 1~2 格, 旧址圆内另长出第 38 棵清单橡 (255,199); K-11 旧址
+   (180,176) 一带抬 +1(924 格)。「核区 37 棵核心橡树逐棵不动」是 D3 派令红线, 且旧址凭空一座 +2 丘会被
+   孩子读成「巢丘还在」。故三处旧址保留压平圆(地形面)与丘锚禁树圈(advTreeBlocked 同款 <4), 只撤丘体与
+   洞——地面与迁位前逐格相同。黑巢(下标 3)不在此列: D3 §1.8 明文「旧址回自然地面」, 其撤走态后果
+   (363 格高度变化, 西径 K 段 x∈[165,185] 地表 -1)申报 design-lead / D2(I-1 改线时一并复核)。
+   480-only: 开发档增量为零无旧址; K-09 迁位暂缓期间其旧址即现址, 不派生。 */
+const ADV_NEST_OLDSITE_FLAT_ROWS = [0, 1, 2];
+let advNestOldSiteCache = null; /* 惰性建一次(表装载后静态; advTreeBlocked 逐格消费, 免每格分配) */
+function advNestOldSites() {/* 迁位普通巢的旧址锚 {x, z}(世界坐标): 该巢增量非零才有旧址 */
+  if (advNestOldSiteCache) return advNestOldSiteCache;
+  const out = [];
+  for (const i of ADV_NEST_OLDSITE_FLAT_ROWS) {
+    const d = advNestReloc(i);
+    if (d[0] === 0 && d[1] === 0) continue;
+    out.push({x: ADV_NESTS[i].x - d[0], z: ADV_NESTS[i].z - d[1]});
+  }
+  advNestOldSiteCache = out;
+  return out;
+}
 /* ---------- 〔改造 D3 §9 存档兼容〕巢穴迁位的一次性处置(纯函数段, 零新存档键) ----------
    全部巢件都是基座建场(重进重放), 玩家 edits 重放赢过新基座; 迁位带来的唯一新问题是
    ① 孤儿 edits(搭在已撤丘体上的玩家块) ② 载入点被埋(在旧洞道 / 地窖里下线)。 */
@@ -950,6 +972,8 @@ const ADV_FLATS = [ /* 结构压平区清单(heightAt 的 flats 参数, 全部�
   {cx: ADV_NESTS[2].x, cz: ADV_NESTS[2].z, r: 8}, /* 远巢丘 */
   {cx: ADV_NESTS[3].x, cz: ADV_NESTS[3].z, r: 9}, /* 黑巢主巢丘+洞口敞廊(den-nest §2):
       丘 r5 比普通巢大一圈, 压平半径随之 9 */
+  /* 〔改造 D3〕迁位普通巢旧址压平圆(K-09/K-10/K-11, 见 ADV_NEST_OLDSITE_FLAT_ROWS 注; 480-only 派生, 开发档空) */
+  ...advNestOldSites().map((s) => ({cx: s.x, cz: s.z, r: 8})),
   {cx: (ADV_GATE_PLAZA.x1 + ADV_GATE_PLAZA.x2) / 2, /* 家园广场(T9 后纯地标) */
     cz: (ADV_GATE_PLAZA.z1 + ADV_GATE_PLAZA.z2) / 2, r: 12},
   {cx: (ADV_FARM.x1 + ADV_FARM.x2) / 2, cz: (ADV_FARM.z1 + ADV_FARM.z2) / 2, r: 5}, /* 农田+水路 */
@@ -1599,6 +1623,9 @@ function advTreeBlocked(x, z, g = ADV_EDGE_GEOM) {/* 树木禁区: 出生区/湖
     if (n.custom) continue; /* 地下腔巢(T-FOR-12 D.3)无地表丘, 植被不清(§A.7-3):
         custom 行不吃地表避让——丘锚清圈是「丘体占地面」语义, 腔体在地下不占 */
     if (Math.hypot(x - n.x, z - n.z) < 4) return true;
+  }
+  for (const s of advNestOldSites()) {/* 〔改造 D3〕迁位普通巢旧址丘锚禁树圈同款(地面与迁位前逐格相同, 见表注) */
+    if (Math.hypot(x - s.x, z - s.z) < 4) return true;
   }
   const c = ADV_CAVE;
   /* 隧道向南: 洞口小丘在北(zStart-5), 穴室在南(zEnd+4) */
@@ -5905,6 +5932,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_NEST_RELOC480, advNestReloc, /* 改造 D3 §10.1 #1: 480-only 巢位重定位增量表 + 取增量缝 */
     ADV_NEST_RELOC480_K09_ON, /* K-09 迁位暂缓开关(现行内环W环8 路床压新址, 待 D2 改线翻 true) */
     ADV_EDIT_SCRAP, advEditScrapRows, advEditScrapIn, advSpawnBuried, /* 改造 D3 §9: 迁位旧址 edits 遗弃 + 载入埋住判据 */
+    ADV_NEST_OLDSITE_FLAT_ROWS, advNestOldSites, /* 改造 D3 工程判断: 迁位普通巢旧址压平圆 / 禁树圈(回执 Q 项) */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,
     advDoorIdsStale, advDoorIdsMigrate,
     advBedSiteOk,

@@ -694,7 +694,7 @@ test('W1c-03 新区草丛与花分带(320²): 草丛比值贴槽(I7); 花成分�
 /* ============ W4-02 补缺(Q18 自动化 + 拆解 §3.3 W4-02「补缺」): 对表卡, 产线零改动 ============ */
 
 test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加权期望 ±15% 内(320²/480², ' +
-    'SceneKit.tree+pine 拦账口径)', () => {
+    'SceneKit.tree+pine 拦账口径)', (t) => {
   /* 口径(W4-02 取数 2026-11-28): 树落位 = SceneKit.tree / pine 调用(视觉件不进体素——体素原木
      列统计恒 0 不可用, 取数实证); 近圈 = 非核非带非簇、到核矩形切比雪夫距 ≤ nearW; 树账按让树位
      回加(T-FOR-15 回加口径: 让树是设计强制, 让树位在期望里也是满密度格, 两边同计)。
@@ -714,7 +714,11 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加�
       ' SceneKit[n] = function(x, y, z) { globalThis.__treeLog.push([x, z]); return rt(x, y, z); }; }');
     w.build('home');
     /* 近圈面积 / 期望 / 树账一遍算完(JSON 安全值)。簇盘判据引 t16 单源 GROVES(T-FOR-16
-       返工适配: 簇树是显式建场件, 不入散布密度账), 世界坐标 = 内容 + o */
+       返工适配: 簇树是显式建场件, 不入散布密度账), 世界坐标 = 内容 + o。
+       〔改造 D3 改断言〕保留区(ADV_FOREST_KEEPOUT, D3 §7 巢保留区 25 条)同簇盘口径不入期望: 植树端
+       advPlantNewlandTrees 在掷点前对 tree 域保留区格 continue(480² 让树实测 185 棵, 近圈内 ≈39 棵),
+       原期望 193.4 把这些格当满密度候选 → 136/193.4 = 0.703 假红; 期望改按「非保留区格」求和, 判据 ±15%
+       不动(D3 §8 订正 ⑮: D1 树数推导没减巢保留区, 须重算)。开发档保留区门不生效, 320² 读数不变 */
     return JSON.parse(w.run('JSON.stringify((function(){' +
       ' const o = ADV_O; const nearW = ADV_NEWLAND.nearW; const g = ADV_EDGE_GEOM;' +
       ' const coreX1 = 32 + o.x, coreX2 = 128 + o.x, coreZ1 = 24 + o.z, coreZ2 = 128 + o.z;' +
@@ -723,12 +727,14 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加�
       '   x <= g.west.rect.x2 || x >= g.east.rect.x1;' +
       ' const groves = ' + JSON.stringify(t16.GROVES.map((gr) => [gr.cx, gr.cz, gr.r])) + ';' +
       ' const inGrove = (x, z) => groves.some((s) => Math.hypot(x - (s[0] + o.x), z - (s[1] + o.z)) <= s[2]);' +
+      ' const inKO = (x, z) => typeof advKeepoutHit === "function" && !!advKeepoutHit(x, z, "tree", "newland");' +
       ' const nearD = (x, z) => Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),' +
       '   Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));' +
       ' const inNear = (x, z) => !inCore(x, z) && !inBand(x, z) && !inGrove(x, z) && nearD(x, z) <= nearW;' +
-      ' let area = 0; let exp = 0;' +
+      ' let area = 0; let exp = 0; let koN = 0;' +
       ' for (let x = 40; x < WORLD_W - 40; x++) for (let z = 40; z < WORLD_D - 40; z++) {' +
-      '   if (!inNear(x, z)) continue; area++; exp += advForestDensity(x, z, "tree"); }' +
+      '   if (!inNear(x, z)) continue; if (inKO(x, z)) { koN++; continue; }' +
+      '   area++; exp += advForestDensity(x, z, "tree"); }' +
       ' let coreN = 0; let nearN = 0;' +
       ' for (const p of globalThis.__treeLog) {' +
       '   const x = Math.floor(p[0]); const z = Math.floor(p[1]);' +
@@ -736,7 +742,7 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加�
       ' for (const y of ' + JSON.stringify(t15.YIELDS) + ') {' +
       '   const x = y[0] + o.x; const z = y[1] + o.z;' +
       '   if (inCore(x, z)) { coreN++; continue; } if (inNear(x, z)) nearN++; }' +
-      ' return {area: area, exp: exp, coreN: coreN, nearN: nearN}; })())'));
+      ' return {area: area, exp: exp, coreN: coreN, nearN: nearN, koN: koN}; })())'));
   };
   for (const size of [320, 480]) {
     const r = probe(size);
@@ -745,9 +751,12 @@ test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加�
     assert.ok(r.area > 10000 && r.exp > 0,
         size + '² 近圈面积 ' + r.area + ' 格 / 期望 ' + r.exp.toFixed(1) + ' 棵非空');
     const ratio = r.nearN / r.exp;
+    t.diagnostic(size + '² 近圈树账/环带表加权期望 = ' + ratio.toFixed(3) + ' (近账 ' + r.nearN +
+        ' / 期望 ' + r.exp.toFixed(1) + ' = Σ advForestDensity × ' + r.area + ' 格; 保留区格 ' + r.koN + ' 不入期望)');
     assert.ok(ratio >= 0.85 && ratio <= 1.15,
         size + '² 近圈树账/环带表加权期望 ' + ratio.toFixed(3) + ' 在 ±15% 内(D1 §6.2; 近账 ' +
-        r.nearN + ' / 期望 ' + r.exp.toFixed(1) + ' = Σ advForestDensity × ' + r.area + ' 格)');
+        r.nearN + ' / 期望 ' + r.exp.toFixed(1) + ' = Σ advForestDensity × ' + r.area +
+        ' 格; 保留区格 ' + r.koN + ' 不入期望)');
   }
 });
 
