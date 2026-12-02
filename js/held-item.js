@@ -9,14 +9,18 @@
    mkArmorDef 工厂经 defFor 惰性首做驻 defs——held-item 顶层零表依赖,
    index.html 加载序 held-item 在 items-core 之前, 装备 T3) +
    defFor 惰性出口(运行时一律经此: wall 薄块(火把) → mkTorchDef 细棒
-   +炭头, bed 薄块(床) → mkBlockDef 床形装配, 细件(slab/slabTop/stairs/
-   fence) → mkDetailDef 缩小的细件本体(T-W6b §7.3), 方块 → mkBlockDef
-   方块本体, 棒状材料 → mkRodDef, 其余注册
+   +炭头, bed 薄块(床) → mkBlockDef 床形装配, thin/pane 薄块(植物/玻璃
+   板/篝火) → mkPlateDef art 薄片(IMT-02 正典路由), 细件(slab/slabTop/
+   stairs/fence) → mkDetailDef 缩小的细件本体(T-W6b §7.3), 方块 →
+   mkBlockDef 方块本体, 棒状材料 → mkRodDef, lantern → mkLanternDef
+   灯笼专形(IMT-04), 其余注册
    物品 → mkPlateDef 薄片, 空槽/未注册 → null=空手; MC 口径见
    docs/mc-held-item-render-research.md)。
    外加四个无状态入口: swingPose 第三人称挥击关节角 · swingView 第一
-   人称挥击偏移(两支纯函数) · mount 按 def 装配网格 · swap 释放旧
-   网格+mount 新 def(第三/第一人称渲染器共用换装生命周期)。fp 姿态
+   人称挥击偏移(两支纯函数) · mount 按 def 装配网格(atlas 部件走共享图集
+   纹理+remapBoxUV 逐面重映射 IMT-05; translucent 半透盒/art6 art 立方
+   IMT-06) · swap 释放旧网格+mount 新 def
+   (第三/第一人称渲染器共用换装生命周期)。fp 姿态
    数值口径见 docs/first-person-hand-design.md D3/D6。
    肢体动画与握持施加收在 Avatar。顶层零 THREE → Node vm
    可直接加载单测; mount()/defFor()/swap() 调用期才触碰 THREE/表依赖。
@@ -352,26 +356,89 @@ const HELD_DEFS = {
 const heldHex = (c) =>
   (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255);
 
+/* 图集条目 → 手持 part.atlas 三键(IMT-06, mkBlockDef 折算用): 镜像
+   mesh-core atlasTileOf 的分面语义补齐——number 简写=三面同格; 分面对象
+   缺 bottom 用 top、缺 top 用 side、缺 side 用 top(与 atlasTileOf 的
+   顶/底/侧取格规则一致, 手持与世界同观感)。 */
+function atlasFacesOf(ae) {
+  if (typeof ae === 'number') return {top: ae, side: ae, bottom: ae};
+  return {
+    top: ae.top !== undefined ? ae.top : ae.side,
+    side: ae.side !== undefined ? ae.side : ae.top,
+    bottom: ae.bottom !== undefined ? ae.bottom : ae.top,
+  };
+}
+
 /* 方块 def 工厂: 单 box 本体(边 0.38 ≈ MC 手持 scale 0.375 的观感)。
    top/side 异色方块(原木/草地/转辙器)在顶/底加端面盖(原木年轮口径):
    盖略宽防共面闪烁, 主体略矮使各面互不共面。grip: 中心在握点前上方,
    与手臂留出间隙不贴臂(2026-10-24 用户观感反馈), 绕 Y 45° 两面示人 +
    后仰让第三人称看到顶面(MC thirdperson rot[75,45,0] 的观感折算, 数值可调)。
-   床(bed 旗标, 2026-10-28 床观感票)不走单盒: 床形装配——床垫(毯红)+
-   枕头(白, -Z 前端)+床头/床脚板(木色), 白枕红毯木框与 BED_ART/图集床贴图
-   同一语言(MC 手持床=缩小床本体的观感折算)。 */
+   床(bed 旗标, 2026-10-28 床观感票)不走单盒: 床形装配——床垫+床头/床脚板
+   (木色), 白毯木框与 BED_ART/图集床贴图同一语言(MC 手持床=缩小床本体的
+   观感折算; IMT-06 床垫贴图化吃 T_BED_TOP 顶图+撤白枕盒——枕已画进顶图,
+   双枕重复)。
+   IMT-06 贴图接线(world 有贴图的手里也要有): 调用期折算 TextureAtlas
+   条目(顶层零表依赖纪律不变, Node 无 TextureAtlas → ae undefined →
+   全回落存量纯色路径, 存量断言零改动照过)——
+   · glass 旗标(玻璃 18/水 24/传送门面): translucent 半透色盒(世界同走
+     透渲纯色通道, 无贴图一致不割裂; 冰已摘 glass 旗标入集, 不走此支);
+   · tnt 旗标: art6='tnt' art 立方(六面同贴 ITEM_PIX.tnt 侧图; 顶面无
+     引信为已知取舍——六岁观感 TNT 字带可读优先);
+   · ae 存在: 单部件带 atlas 三键(atlasFacesOf 折算), 六面吃共享图集
+     (IMT-05 mount 管线); b.side 分面装配只在 ae 不存在时走(Node 回落);
+   · ae 不存在(bricks/stone_bricks/石英等图集未收录): 原路纯色盒零改动
+     (世界内它们也是 faceColor 纯色, 一致不算割裂)。 */
 function mkBlockDef(blockId) {
   const b = BLOCKS[blockId];
   if (!b) return null;
+  const ae = (typeof TextureAtlas !== 'undefined') ? TextureAtlas.layout.tiles[blockId] : undefined;
   if (b.bed) {
+    /* 床垫贴图化(IMT-06): 从 tiles[床块] 折算 atlas, 不硬编码格号; 撤白
+       枕盒(枕已画进 T_BED_TOP 顶图, 双枕重复), 床头/床脚板木色件保留 */
+    const mattress = {w: 0.38, h: 0.12, d: 0.62, color: heldHex(b.top), pos: [0, 0.06, 0]};
+    if (ae) mattress.atlas = atlasFacesOf(ae);
     return {
       label: b.name,
       parts: [
         {w: 0.42, h: 0.18, d: 0.05, color: 0x8a5a2b, pos: [0, 0.15, -0.30]}, // 床头板(前)
         {w: 0.42, h: 0.14, d: 0.05, color: 0x8a5a2b, pos: [0, 0.13, 0.30]}, // 床脚板(后)
-        {w: 0.38, h: 0.12, d: 0.62, color: heldHex(b.top), pos: [0, 0.06, 0]}, // 床垫(毯红)
-        {w: 0.26, h: 0.06, d: 0.16, color: 0xf4f4f4, pos: [0, 0.15, -0.22]}, // 枕头(白)
+        mattress, // 床垫(毯红→顶图枕+毯, IMT-06 贴图化; 白枕盒已撤防双枕)
       ],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* glass 旗标 → 半透明色盒(无贴图, 与世界透渲通道同观感; 不消费 ae) */
+  if (b.glass) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.all), pos: [0, 0, 0], translucent: true}],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* tnt 旗标 → art 立方(六面同贴 ITEM_PIX.tnt 侧图; 顶面无引信为已知取舍) */
+  if (b.tnt) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.all), pos: [0, 0, 0], art6: 'tnt'}],
+      grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
+      fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
+      swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
+      sway: {idle: 0.03},
+    };
+  }
+  /* ae 存在 → 单部件 atlas 贴图立方(IMT-06 主线: 世界有贴图的手里也要有) */
+  if (ae) {
+    return {
+      label: b.name,
+      parts: [{w: 0.38, h: 0.38, d: 0.38, color: heldHex(b.side || b.all), pos: [0, 0, 0],
+        atlas: atlasFacesOf(ae)}],
       grip: {pos: [0, -0.42, -0.20], rot: [0.50, 0.785, 0]},
       fp: fpOf(FP_BLOCK), /* 第一人称: 方块族(rotY 45° 两面示人) */
       swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
@@ -395,25 +462,52 @@ function mkBlockDef(blockId) {
   };
 }
 
-/* 通用薄片 def 工厂: MC 非方块物品 = 贴图挤出薄片(item/generated),
-   无贴图体系以单色薄板近似(0.30×0.30×0.06)。grip 前伸内倾 = MC
-   第一人称 rot[0,-90,25] 的观感折算(长轴指向前); 前移与手臂留出
-   间隙不贴臂(2026-10-24 用户观感反馈)。 */
-const PLATE_COLORS = {/* 薄片色板(物品→单色; 未登记回落中性灰) */
+/* 通用薄片 def 工厂: MC 非方块物品 = 16×16 图标挤出薄片(item/generated,
+   IMT-01 薄片化票 2026-11-30): 部件与 mkArmorDef 盔甲薄片逐字同构——
+   0.62×0.62×0.05 + art 键=物品 id(ITEM_PIX 全覆盖, icons-item.test 守门),
+   走 mkArtMats 贴工坊字符画(浏览器); 工坊/画布不可用回落 PLATE_COLORS
+   单色薄板(Node 单测口径, 旧 0.30 单色板退役)。grip 从旧前伸档
+   ([-1.13,0,0])改前倾档([-0.71,0,0] = TOOL_GRIPS/盔甲薄片档): 薄片现在
+   是「一张画」, 展示面朝外比朝下插更可读(拿起展示观感); fp 族不变,
+   第一人称观感不动。 */
+const PLATE_COLORS = {/* 薄片色板(物品→单色; 未登记回落中性灰)。
+     两用途: ①Node/无画布回落观感(浏览器态被 art 贴图盖住) ②挤出侧面色
+     (mkArtMats 侧壁 invisible, 仅回落路径可见)。值=icons.js 该键
+     ITEM_PIX[id].map 主色(字符画出现最多的非透明字符色)折 24bit;
+     IMT-01 扩 30 键覆盖全部薄片兜底件, 存量 20 键留史不动。 */
   apple: 0xd23b2e, bread: 0xc89858, rotten_flesh: 0x9a7048,
   coal: 0x2e2e30, charcoal: 0x3a2c22, iron_ore: 0xd7a878, gold_ore: 0xe8c668,
   iron_ingot: 0xd8dde4, gold_ingot: 0xe8c63e, diamond: 0x4ee1d2,
   bone: 0xe8e4d8, gunpowder: 0x8f9498, string: 0xd8d8d4, slimeball: 0x6fc44a,
   wheat: 0xd4b44a, wheat_seeds: 0x8bb04a, bone_meal: 0xe8e8e0,
   clay_ball: 0xa8845c, brick: 0xb0523e, shears: 0xb8bec6,
+  /* --- IMT-01 扩表 30 键(主色取 ITEM_PIX.map 折 24bit) --- */
+  iron_nugget: 0xd8dde4, ancient_debris: 0x312828,
+  netherite_scrap: 0x5d565d, netherite_ingot: 0x5d565d,
+  ender_pearl: 0x1fa89a, nether_star: 0xf8f4dc,
+  phantom_membrane: 0xb8bcc8, /* 主色为 rgba(184,188,200,.3) 半透明, 取 RGB 分量 */
+  spider_eye: 0xa03028, magma_cream: 0xd8622a, gold_nugget: 0xf0c53a,
+  shulker_shell: 0x8a5aa0, prismarine_shard: 0x2f9a82, prismarine_crystals: 0x3fa08a,
+  copper_ingot: 0xc0703a, ghast_tear: 0xd8dce0, golden_apple: 0xf0c53a,
+  raw_beef: 0xc23b2e, cooked_beef: 0xa8643c,
+  raw_porkchop: 0xe8938e, cooked_porkchop: 0xc98a5a,
+  raw_chicken: 0xf0d5b8, cooked_chicken: 0xd8a050,
+  raw_mutton: 0xd8604a, cooked_mutton: 0xb87848,
+  leather: 0xa8794a, feather: 0xffffff,
+  door: 0x6b451f, nether_portal: 0x8b3fd9, bag_upgrade: 0xb1804f, snowball: 0xeceff2,
 };
 function mkPlateDef(id) {
   const it = ITEMS[id];
   if (!it) return null;
   return {
     label: it.name,
-    parts: [{w: 0.30, h: 0.30, d: 0.06, color: PLATE_COLORS[id] || 0x9aa0a8, pos: [0, 0.12, 0]}],
-    grip: {pos: [0, -0.46, -0.18], rot: [-1.13, 0, 0]},
+    /* MC 口径: 非方块物品 = 16×16 图标挤出薄片(item/generated)——与
+       mkArmorDef 同构, art 键=物品 id(ITEM_PIX 全覆盖, icons-item.test
+       守门); color 仅 Node/无画布回落观感。薄片尺寸/pos 与盔甲薄片
+       逐字同构(坐姿已验证的展示观感)。 */
+    parts: [{w: 0.62, h: 0.62, d: 0.05, color: PLATE_COLORS[id] || 0x9aa0a8, art: id, pos: [0, 0.14, 0]}],
+    /* 盔甲薄片同档(拿起展示观感): 前倾 -0.71 离臂, 展示面朝外 */
+    grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]},
     fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族(generated 与 handheld 正典同值) */
     swing: {dur: 0.24, amp: 1.1, curlZ: 0},
     sway: {idle: 0.03},
@@ -421,14 +515,18 @@ function mkPlateDef(id) {
 }
 
 /* 棒状材料 def 工厂: 木柄件同款细长棒(vanilla 木棍用 handheld 握法),
-   握持与 TOOL_GRIPS 同口径(前移+前倾离臂) */
-const ROD_IDS = ['stick'];
+   握持与 TOOL_GRIPS 同口径(前移+前倾离臂)。IMT-03: 烈焰棒入棒档——
+   形状/握持/grip 完全沿用木柄件(vanilla 烈焰棒 handheld 同口径), 只换色。 */
+const ROD_IDS = ['stick', 'blaze_rod'];
+/* 棒色表: id → 棒身色(木棍=仓库木色系; 烈焰橙=ITEM_PIX.blaze_rod map 主色
+   W:#f5b32a, 未登记回落木色) */
+const ROD_COLORS = {stick: 0x8a5a2b, blaze_rod: 0xf5b32a};
 function mkRodDef(id) {
   const it = ITEMS[id];
   if (!it) return null;
   return {
     label: it.name,
-    parts: [{w: 0.055, h: 0.55, d: 0.055, color: 0x8a5a2b, pos: [0, 0.16, 0]}],
+    parts: [{w: 0.055, h: 0.55, d: 0.055, color: ROD_COLORS[id] || 0x8a5a2b, pos: [0, 0.16, 0]}],
     grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]},
     fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族(vanilla 木棍用 handheld 握法) */
     swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
@@ -503,6 +601,114 @@ function mkDetailDef(blockId) {
   };
 }
 
+/* 灯笼 def 工厂(IMT-04 专形小装配): 手持光源件值得立体——金属框+暖芯,
+   总高 ~0.45 格比 0.38 方块略高显瘦(件表尺寸以握点为原点、-Z 前)。
+   金属灰/暖黄取 ITEM_PIX.lantern map 同源(K #3d434c 深金属/h #4a5058
+   金属/暖芯 0xffd24a=图标 F #ffd83d 同族的 spec 折算值)。5 件基础装配
+   (加 4 根 w:0.03 立柱补「笼」意会到 9 件, 超件数 ≤8 上限, 不加);
+   暖芯(y 0.135~0.305)在顶盖(底缘 0.325)与底座(顶缘 0.125)之间可见。
+   灯笼光效政策(手持才亮才耗)在模式层 uGlowPos, 本 def 只管造型。
+   就一件, 不造表; defFor 链 plate 兜底前专判。 */
+function mkLanternDef(id) {
+  const it = ITEMS[id];
+  if (!it) return null;
+  return {
+    label: it.name,
+    parts: [
+      {w: 0.05, h: 0.07, d: 0.05, color: 0x3d434c, pos: [0, 0.42, 0]}, // 吊环(挂钩)
+      {w: 0.17, h: 0.05, d: 0.17, color: 0x4a5058, pos: [0, 0.35, 0]}, // 顶盖
+      {w: 0.13, h: 0.17, d: 0.13, color: 0xffd24a, pos: [0, 0.22, 0]}, // 暖芯(发光体观感)
+      {w: 0.17, h: 0.05, d: 0.17, color: 0x4a5058, pos: [0, 0.10, 0]}, // 底座
+      {w: 0.15, h: 0.05, d: 0.15, color: 0x3d434c, pos: [0, 0.045, 0]}, // 底脚
+    ],
+    grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]}, /* 提灯笼=棒档握 */
+    fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族 */
+    swing: {dur: 0.24, amp: 1.1, curlZ: 0},
+    sway: {idle: 0.03},
+  };
+}
+
+/* ---------- 手持图集贴图管线 (IMT-05, mount 调用期消费) ----------
+   方块手持贴图化三件套的管线侧: 惰性共享纹理 + UV 重映射纯函数。
+   (part.atlas 字段的折算在 mkBlockDef, 见 IMT-06; 顶层零表依赖纪律
+   不变——TextureAtlas 只准调用期触碰。) */
+
+/* 惰性共享图集纹理: world.js makeAtlasTexture 同口径——CanvasTexture 吃
+   TextureAtlas.makeCanvas 画布, NearestFilter 关平滑 + generateMipmaps=false
+   (禁 mip 防透明边串色)。模块级缓存含 **null 回落缓存**(armor-overlay
+   ARMOR_TEX_CACHE 同纪律): TextureAtlas/document/THREE 任一不可用(Node
+   单测/桩环境)→ null, 且 try/catch 兜 boot Proxy 桩 makeCanvas 半途假成功。
+   **共享贴图不随 swap 释放**: swap 的收口只 dispose 材质(r128 材质 dispose
+   不触贴图), 本纹理模块级缓存全局复用, 永不释放。 */
+let heldAtlasTexCache; /* undefined=未初始化 · null=回落缓存 · CanvasTexture=共享纹理 */
+function heldAtlasTex() {
+  if (heldAtlasTexCache !== undefined) return heldAtlasTexCache;
+  let tex = null;
+  try {
+    if (typeof TextureAtlas !== 'undefined' && typeof document !== 'undefined' &&
+        typeof THREE !== 'undefined') {
+      tex = new THREE.CanvasTexture(TextureAtlas.makeCanvas(document));
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+    }
+  } catch (e) {
+    tex = null; /* 桩环境半途假成功兜底: 缓存 null 走纯色回落, 不反复重试 */
+  }
+  heldAtlasTexCache = tex;
+  return tex;
+}
+
+/* BoxGeometry UV 重映射纯函数(供单测直调——mkToolDef 出口同款纪律):
+   uvAttr 为 count===24 的 uv attribute(r128 BoxGeometry 默认段数, 面序
+   [+x,-x,+y,-y,+z,-z] 每面 4 顶点, 四角 (0,1)(1,1)(0,0)(1,0)), rects =
+   {top, side, bottom} 各 [u0,v0,u1,v1](取自 TextureAtlas.tileUV)。面向
+   折算镜像 mesh-core atlasTileOf 分面语义: 面 2(+y)=top、面 3(−y)=bottom、
+   其余四面=side; 映射 u' = u0 + u*(u1-u0)(v 同理), 保持面内四角相对位置。
+   守卫 count!==24 直接原样返回(桩环境天然跳过, 不炸不半映射); rects 缺键
+   整批不动(防半映射出花面)。 */
+function remapBoxUV(uvAttr, rects) {
+  if (!uvAttr || uvAttr.count !== 24) return;
+  if (!rects || !rects.top || !rects.side || !rects.bottom) return; /* 缺键整批不动(防半映射) */
+  /* BoxGeometry 面序 [+x,-x,+y,-y,+z,-z]: 索引 2=+y 顶、3=−y 底 */
+  for (let f = 0; f < 6; f++) {
+    const r = f === 2 ? rects.top : (f === 3 ? rects.bottom : rects.side);
+    for (let v = 0; v < 4; v++) {
+      const i = f * 4 + v;
+      uvAttr.setXY(i,
+          r[0] + uvAttr.getX(i) * (r[2] - r[0]),
+          r[1] + uvAttr.getY(i) * (r[3] - r[1]));
+    }
+  }
+}
+
+/* art 立方纹理缓存(IMT-06, art6 部件): mkArtMats 同款 16×16 字符画
+   CanvasTexture(NearestFilter)但单材质六面同图——**独立小函数, 不重构
+   mkArtMats**(红线: 其分支一字不动)。缓存表含 null 回落(heldAtlasTex 同
+   纪律): 工坊/画布不可用 → null(mount 回落纯色); 共享纹理不随 swap 释放
+   (材质 dispose 不触贴图, 表级复用防每次 mount 泄漏一张)。 */
+const artTexCache = {}; /* art 键 → CanvasTexture | null(回落缓存) */
+function artTex(key) {
+  if (artTexCache[key] !== undefined) return artTexCache[key];
+  let tex = null;
+  try {
+    if (typeof document !== 'undefined' && typeof THREE !== 'undefined' &&
+        typeof ITEM_PIX !== 'undefined' && typeof drawArt === 'function' && ITEM_PIX[key]) {
+      const cv = document.createElement('canvas');
+      cv.width = 16; cv.height = 16;
+      drawArt(cv.getContext('2d'), ITEM_PIX[key].art, ITEM_PIX[key].map);
+      tex = new THREE.CanvasTexture(cv);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+    }
+  } catch (e) {
+    tex = null; /* 桩环境假成功兜底, 同 heldAtlasTex */
+  }
+  artTexCache[key] = tex;
+  return tex;
+}
+
 const HeldItems = {
   defs: HELD_DEFS,
   bare: HELD_BARE,
@@ -520,7 +726,11 @@ const HeldItems = {
       方块 id, mkTorchDef 收数字方块 id(wall 薄块, 火把), mkDetailDef 收
       数字方块 id(细件: slab/slabTop/stairs/fence), mkRodDef/mkPlateDef
       收物品 id; 越界返回 null 不抛 */
-  mkBlockDef, mkTorchDef, mkDetailDef, mkRodDef, mkPlateDef,
+  mkBlockDef, mkTorchDef, mkDetailDef, mkRodDef, mkPlateDef, mkLanternDef,
+
+  /* UV 重映射纯函数(IMT-05 出口, 单测直调面): BoxGeometry uv attribute ×
+      {top,side,bottom} tileUV 矩形 → 逐面重映射; count!==24 原样返回 */
+  remapBoxUV,
 
   /* def 惰性出口(Avatar.setItem 的唯一取 def 通道): 工具/武器 → defs ·
       数字方块 id(建造/竞技场调色板直传)或放置型物品 → wall 薄块走
@@ -540,10 +750,23 @@ const HeldItems = {
       const it = ITEMS[id];
       if (!it) return null;
       if (it.block != null) {
-        def = mkTorchDef(it.block) || mkDetailDef(it.block) || mkBlockDef(it.block);
-      } else if (ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
-      else if (armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
-      else def = mkPlateDef(id);
+        const b = BLOCKS[it.block];
+        /* IMT-02 thin/pane 路由 + T-W6b 细件路由(两线并装): thin(十字面片/
+           贴地薄块)与 pane(竖直薄板)= 世界内薄片语言, 手持按正典落
+           item/generated 薄片(设计定稿 §0 裁决: 不做交叉双平面)——返回
+           null 让下方链落 mkPlateDef 薄片档; wall(火把) 先命中 mkTorchDef,
+           bed 有 thin 旗标但走床形装配(!b.bed 保护), 细件形状先命中
+           mkDetailDef(缩小细件本体, T-W6b §7.3 定稿——纯色口径不变)。
+           数字方块 id 路径(建造调色板)同走细件(上方 number 分支)。 */
+        def = mkTorchDef(it.block) || mkDetailDef(it.block) ||
+              (b && (b.thin || b.pane) && !b.bed ? null : mkBlockDef(it.block));
+      }
+      /* 后续链顺序: rod → armor(惰性首做驻 defs) → lantern 专形(IMT-04)
+         → plate(art 薄片); 薄块路由 null 落到这里走薄片 */
+      if (!def && ROD_IDS.indexOf(id) >= 0) def = mkRodDef(id);
+      if (!def && armorOf(id)) def = HELD_DEFS[id] = mkArmorDef(id); /* 盔甲薄片: 惰性首做驻 defs(T3) */
+      if (!def && id === 'lantern') def = mkLanternDef(id); /* 灯笼专形(IMT-04): plate 兜底前专判 */
+      if (!def) def = mkPlateDef(id);
     }
     return def.fp ? def : {...def, fp: fpOf(FP_HANDHELD)};
   },
@@ -579,7 +802,7 @@ const HeldItems = {
     };
   },
 
-  /* 像素贴图薄板材质(art 部件): 图标工坊字符画 → CanvasTexture 关平滑(像素
+  /* 惰性共享图集纹理(IMT-05): world.js makeAtlasTexture 同口径——
      风), 只贴 ±Z 两大面(薄板正/背面同图, 背面镜像=MC 挤出薄片同款观感),
      alphaTest 裁透明角(弓弧中空处透出背景); 挤出侧面**不可见**(2026-11-06
      用户报告「拿着相框」: 单色侧壁围着整张矩形走, sprite 透明区没有几何,
@@ -612,16 +835,62 @@ const HeldItems = {
   /* 按 def 装配手持物网格(仅浏览器: 调用期才触碰 THREE)。
      返回以握点为原点的 Group; 握持姿态(grip)由 Avatar 施加,
      因为那是手臂坐标系的知识。def 为空 → null(空手)。
-     part 带 art 字段走 mkArtMats 像素薄片(MC item/generated 正典)。 */
+     part 带 art 字段走 mkArtMats 像素薄片(MC item/generated 正典);
+     part 带 atlas 字段走共享图集纹理+逐面 UV 重映射(IMT-05 贴图立方);
+     part 带 translucent 字段走半透色盒、art6 字段走 art 立方(IMT-06,
+     判定均先于 art/纯色——不可用时回落下方存量纯色路径, mkArtMats
+     分支与纯色回落表达式零改动)。 */
   mount(def) {
     if (!def) return null;
     const g = new THREE.Group();
     for (const p of def.parts) {
-      const m = new THREE.Mesh(
-          new THREE.BoxGeometry(p.w, p.h, p.d),
-          HeldItems.mkArtMats(p) || new THREE.MeshLambertMaterial({color: p.color}));
-      m.position.set(p.pos[0], p.pos[1], p.pos[2]);
-      g.add(m);
+      let mesh = null;
+      if (p.atlas) {
+        /* IMT-05 atlas 贴图立方: 六面吃共享图集(CanvasTexture 全 def 共享
+           一张, 见 heldAtlasTex 注——共享贴图不随 swap 释放), alphaTest 0.5
+           承接树叶孔洞/镂空格; side 恒 FrontSide——手持方块永不包围相机,
+           无 DoubleSide 需求(与 mkArtMats 的相框锁是两回事, 同样写死)。 */
+        const tex = heldAtlasTex();
+        if (tex) {
+          mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(p.w, p.h, p.d),
+              new THREE.MeshLambertMaterial({map: tex, alphaTest: 0.5, side: THREE.FrontSide}));
+          const uvA = mesh.geometry.attributes.uv;
+          /* count 守卫可判假: boot Proxy 桩下 uvA.count 非 number, 天然跳过 */
+          if (uvA && uvA.count === 24) {
+            remapBoxUV(uvA, {
+              top: TextureAtlas.tileUV(p.atlas.top),
+              side: TextureAtlas.tileUV(p.atlas.side),
+              bottom: TextureAtlas.tileUV(p.atlas.bottom),
+            });
+          }
+        } /* tex null → 落下方 p.color 纯色材质(存量路径, Node 单测口径) */
+      } else if (p.translucent) {
+        /* IMT-06 玻璃/水半透色盒: world glassMat 观感折算——transparent
+           + opacity 0.32 + depthWrite false(手持无内侧视, FrontSide 防
+           排序毛刺, 与世界透渲通道同观感) */
+        mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(p.w, p.h, p.d),
+            new THREE.MeshLambertMaterial({color: p.color, transparent: true,
+              opacity: 0.32, depthWrite: false, side: THREE.FrontSide}));
+      } else if (p.art6) {
+        /* IMT-06 art 立方: 六面同贴工坊字符画(artTex 单材质共享纹理;
+           alphaTest 0.5 + FrontSide, 同 atlas 分支口径); tex null 回落纯色 */
+        const tex = artTex(p.art6);
+        if (tex) {
+          mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(p.w, p.h, p.d),
+              new THREE.MeshLambertMaterial({map: tex, alphaTest: 0.5, side: THREE.FrontSide}));
+        }
+      }
+      if (!mesh) {
+        /* 存量路径零改动: art 薄片(mkArtMats, 浏览器)或纯色回落 */
+        mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(p.w, p.h, p.d),
+            HeldItems.mkArtMats(p) || new THREE.MeshLambertMaterial({color: p.color}));
+      }
+      mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      g.add(mesh);
     }
     return g;
   },

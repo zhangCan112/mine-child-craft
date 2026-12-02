@@ -132,7 +132,6 @@ const PF_ENUMS = {
   torch: 'wall/rim/none',
   torches: 'solo/pair',
   windowGlow: 'warm/none',
-  signVariant: 'icon/blank',
   roofPitch: 'low/mid',
   theme: 'bread/flower/fruit/fish/pumpkin/generic',
   size: 'sm/md',
@@ -282,7 +281,6 @@ function pfMerge(row, id, v) {
   }
   if (pfHas(d, 'mirror')) e.mirror = !!e.mirror;
   if (pfHas(d, 'door')) e.door = !!e.door;
-  if (pfHas(d, 'doorOpen')) e.doorOpen = !!e.doorOpen; /* shop-awning 门洞敞开 */
   if (pfHas(d, 'chest')) e.chest = !!e.chest;
   if (pfHas(d, 'flags')) e.flags = !!e.flags;
   if (pfHas(d, 'sailStatic')) e.sailStatic = !!e.sailStatic; /* windmill 叶轮静态 */
@@ -671,110 +669,156 @@ const PF_ROWS = {
     },
   },
   'shop-awning': {
-    /* 商店 v2(视觉重制总纲 §3 G+checkpoint 定稿): 三段式立面店身+前廊柱廊+
-       招牌层的临街铺面(town-prefab-specs §4.2 契约不变; 视觉对照 buildings-
-       visual-spec §7.2 与 §8 去威胁红线——「熔岩」仅作暖橙装饰意象, 禁真实
-       熔岩/明火, 19 灯块=暖光非火)。锚=店身地面中心投影, 局部轴 dx 横/
-       dz 前后/dy 竖, face0=south=店面朝 +dz; 偶宽 NW 偏置同 pfSpan 口径:
-       宽 10→dx∈[-5,4], 深 8→dz∈[-4,3], 前廊向 +dz 外延 dz=4 一格(平面
-       共 10×9)。v2 几何: 墙环改「石英抹灰门脸+木板侧后墙」混搭(§3 M「6
-       木板为主, 17 石英抹灰混搭」), 前廊立深木柱廊(柱 dy1..3+柱顶横梁
-        dy4), 橱窗=68 玻璃板+窗台 19 内藏暖光带(warm 档), 遮檐双层布幔
-        (dy5 天蓝主幔+dy6 奶油滚边两端两格, §2 布幔=15/17), 招牌改「端框
-        5 深木+板 76 南瓜亮橙(§2「亮橙-招牌」)+鸡剪影立板」(Step D lead
-        终审定稿: dy6..7 双层立板 8×2 门上方居中——signBird 白身鸡影
-        +signComb 红冠+signLight 灯点两枚; checkpoint 徽记案撤, 「或 17
-        勾勒」可选项未取省格); 门前桶/南瓜陈设省略(checkpoint 裁决: 归
-        scene 线摊位陈设范畴)。总高不变 dy7 封顶, footprint 10×9×8
-        契约不动。 */
+    /* 商店 v4(剧照保真二轮, 2026-12-01 PO 直令「参考电影图片再优化+多用贴图
+       和薄片力求还原」): 逐张核对 Movie 剧照(AMCM_Chicken_Roaster/Midport_
+       square/Markets)与 Mojang 官方 Minecraft 重制版(Hero Pack 预告帧)后
+       重写内核——①前廊改全开放凉亭: 双奶油柱(dx∈{-5,4} dy1..4)之间零前墙,
+       柜台退进 dz=2 一线(室内柜台 trim+台面雕刻南瓜 77 贴图+白雪糕 52),
+       柜台后内衬暗膛墙(13 石砖 dz=-3)+中央 2×2 炉火光 glow 19+西端 16 红烤箱
+       (去威胁=灯块/羊毛, 零明火 §8); ②巨鸡雕像改 Mojang 定案: 白头黑眼
+       (eye 11 暗瞳)+黄喙横带(76 三宽 dz=2)+红肉垂——头顶红冠撤除(两图均无),
+       腿黄 76/身翼头尾白 52/尾梢撤红(全白), 总高 dy12 封顶(foot y2=y+12);
+       ③檐口条带改「红-白-红」三段(9×2+17×4+9×2, 白面板居中=电影 red & white
+       concrete 的正读法, v3 交替条纹废止); ④屋顶正面三角龛(dy6 掏 dx∈[-3,2]
+       ×dz∈[1,2]/dy7 掏 dz=1): 龛内三只 1w×2h 小白鸡(身头 52+红冠 16)——电影
+       「屋顶三角龛里的活鸡群」; ⑤店身改奶油米黄(58 沙岩贴图墙身+17 石英浅
+       柱, v3 木板深墙废止), 基座 13 石砖; ⑥贴图/薄片件扩容: 西侧墙真门叶
+       64/65(门贴图)+东西玻璃小窗 18+门廊薄片花 61/62 交替四盆(窗台花坛先例)+
+       台面雕刻南瓜; ⑦v 轴精简: doorOpen/signVariant 撤除(前廊恒开放凉亭/
+       招牌板撤), windowGlow 只管吊灯(暖光=柜台上方四枚吊灯, none=落空;
+       膛内炉火光属店魂恒亮)。总高 dy12, footprint 平面 10×9 契约不变。
+       锚=店身地面中心投影, 局部轴 dx 横/dz 前后/dy 竖, face0=south=店面朝
+       +dz; 偶宽 NW 偏置同 pfSpan 口径: 宽 10→dx∈[-5,4], 深 8→dz∈[-4,3],
+       前廊向 +dz 外延 dz=4 一格(平面共 10×9)。 */
     facing0: 'south',
     defaults: {
       face: 'south', /* 缺省=行 facing0(恒等映射) */
       mirror: false,
-      doorOpen: true, /* 门洞 2w×3h: true 掏空气(白天敞开店门)/false 补抹灰墙 */
-      windowGlow: 'warm', /* 橱窗窗台带: warm=glow 19 内藏暖光 / none=plaster 抹灰 */
-      signVariant: 'icon', /* 招牌板: icon=鸡剪影立板 / blank=全板(零鸟零灯) */
-      /* 材质注入, 缺省裸数字(视觉重制 §2 字库 v2 重映射; Step D 招牌
-         返工换槽): base 石砖基座 · wall 木板侧后墙 · plaster 石英抹灰
-         门脸(v2 新槽) · trim 深木角柱/廊柱/横梁/招牌端框 · roof 红砖
-         陶橙 · awning 天蓝主幔(v2 换值) · awningTrim 奶油滚边(v2 新槽,
-         Step D 缩两端两格) · signBg 南瓜亮橙招牌板(旧 15 蓝→76) ·
-         signBird 鸡剪影白身(Step D 新槽, 52 羊毛奶油) · signComb 鸡冠
-         (Step D 新槽, 16 红羊毛) · signLight 招牌灯点(Step D 新槽, 19
-         暖光非火 §8 红线) · glow 灯块窗台内藏暖光 · window 玻璃板
-         橱窗(旧 18 玻璃→68 玻璃板, 大面橱窗用带框板) */
-      ids: {base: 13, wall: 6, plaster: 17, trim: 5, roof: 9, awning: 15,
-        awningTrim: 17, signBg: 76, signBird: 52, signComb: 16,
-        signLight: 19, glow: 19, window: 68},
+      windowGlow: 'warm', /* 柜台吊灯: warm=四枚 glow 吊灯 / none=灯位落空(膛内炉火光属店魂恒亮) */
+      /* 材质注入, 缺省裸数字(v4 剧照重映射): base 石砖(基座+膛内衬墙) ·
+         wall 沙岩米黄墙身(58 侧后墙, 电影奶油店身) · plaster 石英浅柱
+         (双柱/墙角柱/檐口白面板) · trim 深木柜台 · roof 红砖(檐口红段+
+         阶梯顶) · glassSm 玻璃小窗(东西墙, 民居口径 18) · glow 灯块
+         (膛内炉火光+吊灯, 暖光非火 §8) · door/doorTop 木门叶两格(西侧门,
+         门贴图) · flower1/flower2 薄片花(门廊花箱, 61/62) · eye 暗瞳(11,
+         Mojang 定案黑眼) · signBg 南瓜亮橙(鸡腿/喙横带) · signBird 白羊毛
+         (鸡雕像白身/龛内小鸡/台面白雪糕) · signComb 红羊毛(肉垂/龛内小鸡冠/
+         烤箱红箱) · pumpkin 雕刻南瓜(77 带脸贴图, 台面陈设) */
+      ids: {base: 13, wall: 58, plaster: 17, trim: 5, roof: 9,
+        glassSm: 18, glow: 19, door: 64, doorTop: 65, flower1: 61,
+        flower2: 62, eye: 11, signBg: 76, signBird: 52, signComb: 16,
+        pumpkin: 77},
     },
     kernel(e, x, y, z, orient, put) {/* x/y/z 未用: 纯局部系直写(无地形读数) */
       const ids = e.ids;
-      /* dy=0 地台: 店身 10×8(dx∈[-5,4]×dz∈[-4,3])+前廊外延 dz=4 → 恰 10×9 全 base */
+      /* dy=0 地台: 店身 10×8(dx∈[-5,4]×dz∈[-4,3])+前廊外延 dz=4 → 恰 10×9 全 base
+         (石砌基座, 电影垫石台阶读法) */
       for (let dx = -5; dx <= 4; dx++) {
         for (let dz = -4; dz <= 4; dz++) put(dx, 0, dz, ids.base);
       }
-      /* dy=1..4 店身墙环(店身周界, 不含前廊; 内域不写=空): 四角角柱=trim
-         (深木); 前立面 dz=3 门脸格=plaster 抹灰/侧后墙=wall 木板——后写者赢,
-         序即几何; 前立面逐格覆写橱窗/窗台光带/门洞 */
+      /* dy=1..4 侧后墙环: 东西墙(dx=±5 全 dz -4..3)+后墙(dz=-4 全 dx -5..4)
+         =58 沙岩米黄; 四角柱=17 石英浅柱(奶油框架); 前脸 dz=3 不入环=全敞
+         (开放凉亭, 无前墙)——序即几何; 侧墙逐格覆写门/窗 */
       for (let dy = 1; dy <= 4; dy++) {
         for (let dx = -5; dx <= 4; dx++) {
           for (let dz = -4; dz <= 3; dz++) {
             const corner = (dx === -5 || dx === 4) && (dz === -4 || dz === 3);
-            const onRing = corner || dx === -5 || dx === 4 || dz === -4 || dz === 3;
-            if (!onRing) continue; /* 内域空 */
-            let id = corner ? ids.trim : (dz === 3 ? ids.plaster : ids.wall);
-            if (dz === 3 && !corner) {/* 前立面门脸地图 */
-              const win = (dx >= -4 && dx <= -3) || (dx >= 2 && dx <= 3);
-              if (win) {/* 橱窗 2w×2h: dy3..4=68 玻璃板; 窗台 dy2=19 内藏暖光带 */
-                id = dy >= 3 ? ids.window :
-                  (dy === 2 ? (e.windowGlow === 'warm' ? ids.glow : ids.plaster) :
-                    ids.plaster); /* dy1 窗基=抹灰(光带只在窗台层) */
-              }
-              if (dx >= -1 && dx <= 0 && dy <= 3) id = e.doorOpen ? 0 : ids.plaster; /* 门洞 2w×3h */
+            const onRing = dx === -5 || dx === 4 || dz === -4;
+            if (!onRing && !corner) continue; /* 内域与前脸空 */
+            let id = corner ? ids.plaster : ids.wall;
+            if (dx === -5 && dz === 1) {/* 西侧真门叶(门贴图): dy1=door/dy2=doorTop */
+              id = dy === 1 ? ids.door : (dy === 2 ? ids.doorTop : ids.wall);
             }
+            if (dx === -5 && dz === -2 && (dy === 2 || dy === 3)) id = ids.glassSm; /* 西窗 */
+            if (dx === 4 && dz === 0 && (dy === 2 || dy === 3)) id = ids.glassSm; /* 东窗 */
             put(dx, dy, dz, id);
           }
         }
       }
-      /* 前廊柱廊(dz=4): 柱 dy1..3 落 dx∈{-5,-2,1,4} 四根 trim 深木柱
-         (两端+门两侧)+dy4 柱顶横梁全宽 trim 一条——廊下空间可穿行 */
-      for (const px of [-5, -2, 1, 4]) {
-        for (let dy = 1; dy <= 3; dy++) put(px, dy, 4, ids.trim);
+      /* 膛内衬墙(dz=-3 贴背墙内面, dy1..3): 13 石砖暗膛——柜台后的暗色内景
+         (Mojang 版深色店面)+中央炉火光 2×2 glow(恒亮=店魂)+西端 16 红烤箱 */
+      for (let dx = -4; dx <= 3; dx++) {
+        for (let dy = 1; dy <= 3; dy++) put(dx, dy, -3, ids.base);
       }
-      for (let dx = -5; dx <= 4; dx++) put(dx, 4, 4, ids.trim);
-      /* dy=5 檐层: 店身 10×8=roof + 前廊 dz=4 全宽=awning 天蓝主幔(前檐突出=遮檐) */
+      put(-1, 1, -3, ids.glow); put(0, 1, -3, ids.glow);
+      put(-1, 2, -3, ids.glow); put(0, 2, -3, ids.glow);
+      put(-4, 1, -3, ids.signComb); put(-4, 2, -3, ids.signComb);
+      /* 柜台(dz=2 一线退进, dy1 dx∈[-3,2])=trim 深木 + 台面两件贴图陈设:
+         雕刻南瓜 77(带脸, 右端)+白雪糕 52(左端, 电影 snow cone 彩蛋) */
+      for (let dx = -3; dx <= 2; dx++) put(dx, 1, 2, ids.trim);
+      put(2, 2, 2, ids.pumpkin);
+      put(-3, 2, 2, ids.signBird);
+      /* 吊灯(warm 才写): 柜台上方 dy3 dz=2 四枚 glow 悬灯(dx∈{-3,-1,1,3}) */
+      if (e.windowGlow === 'warm') {
+        for (const lx of [-3, -1, 1, 3]) put(lx, 3, 2, ids.glow);
+      }
+      /* 门廊花箱(薄片花, thin cross 贴地): 廊下 dy1 dz=4 四盆 61/62 交替
+         (cottage 墙根花坛同款豁免先例) */
+      put(-4, 1, 4, ids.flower1); put(-2, 1, 4, ids.flower2);
+      put(0, 1, 4, ids.flower1); put(2, 1, 4, ids.flower2);
+      /* 前廊双奶油柱(dz=4 dx∈{-5,4} dy1..4)=plaster 石英浅柱(电影「外侧
+         柱子撑起屋顶」, 与墙角柱同材成奶油框架) */
+      for (const px of [-5, 4]) {
+        for (let dy = 1; dy <= 4; dy++) put(px, dy, 4, ids.plaster);
+      }
+      /* 檐口条带(dy4 dz=4 dx∈[-4,3]): 红-白-红三段——白面板居中四格
+         (dx∈[-2,1]=17, 正对开放店面上方)+红段两端(9×2+9×2); v3 交替条纹废止 */
+      for (let dx = -4; dx <= 3; dx++) {
+        put(dx, 4, 4, (dx >= -2 && dx <= 1) ? ids.plaster : ids.roof);
+      }
+      /* dy=5 檐层: 全盖 10×9(dz∈[-4,4], 前廊上空深出挑=电影檐板) roof */
       for (let dx = -5; dx <= 4; dx++) {
-        for (let dz = -4; dz <= 3; dz++) put(dx, 5, dz, ids.roof);
-        put(dx, 5, 4, ids.awning);
+        for (let dz = -4; dz <= 4; dz++) put(dx, 5, dz, ids.roof);
       }
-      /* dy=6 屋顶内缩一圈 8×6(dx∈[-4,3]×dz∈[-3,2])=roof, 域外空; 前廊
-         dz=4 滚边缩至两端 dx∈{-5,4} 两格 awningTrim(Step D: dz=4 中段
-         让位招牌立板, 滚边成角饰) */
+      /* dy=6 内缩 8×6(dx∈[-4,3]×dz∈[-3,2]) · dy=7 再收 6×4(dx∈[-3,2]×
+         dz∈[-2,1])=阶梯金字塔顶; 正面三角龛(v4 剧照核心): dy6 掏
+         (dx∈[-3,2]×dz∈[1,2])+dy7 掏(dx∈[-3,2]×dz=1)=六宽两高龛口 */
       for (let dx = -4; dx <= 3; dx++) {
         for (let dz = -3; dz <= 2; dz++) put(dx, 6, dz, ids.roof);
       }
-      put(-5, 6, 4, ids.awningTrim);
-      put(4, 6, 4, ids.awningTrim);
-      /* dy6..7 招牌立板: 恰 8×2(dx∈[-4,3]×dz=4), 门上方居中挑出前廊上空
-         (Step D lead 终审鸡剪影案): 端框 trim 两端×2 行/板面 signBg 南瓜
-         亮橙/icon 档行图(dx=-4..3)——dy7=[trim,signBg,signComb,signBird,
-         signBird,signBg,signBg,trim](signComb 红冠+signBird 白身头颈),
-         dy6=[trim,signLight,signBird,signBird,signBg,signBg,signLight,
-         trim](signLight 灯点两枚+signBird 白身); blank 档=端框+全板
-         零鸟零灯; dy≥8 无物(封顶于 7) */
-      const sign7 = ['trim', 'signBg', 'signComb', 'signBird', 'signBird',
-        'signBg', 'signBg', 'trim'];
-      const sign6 = ['trim', 'signLight', 'signBird', 'signBird', 'signBg',
-        'signBg', 'signLight', 'trim'];
-      for (let i = 0; i < 8; i++) {
-        const icon = e.signVariant === 'icon';
-        const end = i === 0 || i === 7;
-        put(i - 4, 7, 4, icon ? ids[sign7[i]] : (end ? ids.trim : ids.signBg));
-        put(i - 4, 6, 4, icon ? ids[sign6[i]] : (end ? ids.trim : ids.signBg));
+      for (let dx = -3; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 1; dz++) put(dx, 7, dz, ids.roof);
       }
+      for (let dx = -3; dx <= 2; dx++) {
+        put(dx, 6, 1, 0); put(dx, 6, 2, 0); /* 龛掏下层 */
+        put(dx, 7, 1, 0); /* 龛掏上层前沿 */
+      }
+      /* 龛内小白鸡 ×3(dx∈{-3,-1,1}, dz=1): 身 52 dy6+头 52 dy7+红冠 16 dy8
+         ——电影「屋顶龛里的活鸡群」(巨鸡俯瞰小鸡) */
+      for (const cx of [-3, -1, 1]) {
+        put(cx, 6, 1, ids.signBird);
+        put(cx, 7, 1, ids.signBird);
+        put(cx, 8, 1, ids.signComb);
+      }
+      /* 屋顶巨鸡雕像(Mojang 官方定案): 76 亮橙双腿(dy8) → 52 白身 3×3×2
+         (dy9..10) → 双翼(dx=±2 两列) → 白尾(dy10..11, 红梢撤) → 52 白头
+         3×2×2(dy11..12) → 11 暗瞳双眼(±1,12,1) → 76 黄喙横带(三宽 dz=2,
+         dy11) → 16 红肉垂(0,10,2)——红冠撤除(两参考图均无), 「熔岩」意象
+         收在 76 亮橙与 19 炉火光, 零真实熔岩/明火(§8 红线) */
+      put(-1, 8, 0, ids.signBg); put(1, 8, 0, ids.signBg); /* 腿 */
+      for (let dy = 9; dy <= 10; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) put(dx, dy, dz, ids.signBird); /* 身 */
+        }
+        for (let dz = -1; dz <= 1; dz++) {
+          put(-2, dy, dz, ids.signBird); put(2, dy, dz, ids.signBird); /* 翼 */
+        }
+      }
+      put(0, 9, -2, ids.signBird); /* 尾根(三段翘背) */
+      put(0, 10, -2, ids.signBird);
+      put(0, 11, -2, ids.signBird); /* 尾梢(白) */
+      put(0, 10, 2, ids.signComb); /* 肉垂 */
+      for (let dy = 11; dy <= 12; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = 0; dz <= 1; dz++) put(dx, dy, dz, ids.signBird); /* 头 */
+        }
+      }
+      put(-1, 12, 1, ids.eye); put(1, 12, 1, ids.eye); /* 暗瞳 */
+      put(-1, 11, 2, ids.signBg); put(0, 11, 2, ids.signBg);
+      put(1, 11, 2, ids.signBg); /* 黄喙横带三宽 */
     },
     /* 脚印: 同参纯算术投影——平面外廓 4 角(店身宽 10×前廊外延 dz=4)过同一
-       张朝向表, y 域取写笔最低/最高层(dy0 地台..dy7 招牌) */
+       张朝向表, y 域取写笔最低/最高层(dy0 地台..dy12 巨鸡头顶) */
     foot(e, x, y, z, orient) {
       let x1 = Infinity; let x2 = -Infinity; let z1 = Infinity; let z2 = -Infinity;
       for (const dx of [-5, 4]) {
@@ -784,9 +828,10 @@ const PF_ROWS = {
           z1 = Math.min(z1, z + o[1]); z2 = Math.max(z2, z + o[1]);
         }
       }
-      return {x1, y1: y, z1, x2, y2: y + 7, z2};
+      return {x1, y1: y, z1, x2, y2: y + 12, z2};
     },
   },
+
   'stash-hut': {
     /* 秘密储藏小屋 v2(视觉重制总纲 §3 G「小屋+桶堆+51 箱子+苔石点缀」:
        外部道具升格入蓝图, 取代 town-prefab-specs §4.3「道具散布不入

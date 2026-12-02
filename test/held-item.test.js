@@ -15,7 +15,7 @@ function loadHeld() {
   for (const f of ['config.js', 'items-core.js', 'held-item.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
-  vm.runInContext('globalThis.__h = { HeldItems, PLAYER, BLOCKS, ITEMS };', ctx);
+  vm.runInContext('globalThis.__h = { HeldItems, PLAYER, BLOCKS, ITEMS, PLATE_COLORS };', ctx);
   return ctx.__h;
 }
 
@@ -196,7 +196,9 @@ test('defFor 数字方块 id 直认: 建造调色板的创造专属方块(无物
   assert.strictEqual(def.label, '石英');
 });
 
-test('defFor 薄片: 苹果/煤/铁锭 → 单色薄板(厚远小于宽), label 取 ITEMS.name', () => {
+/* 口径注记(spec §5 唯一必改): 浏览器=art 薄片(item/generated 正典),
+   Node 回落单色薄片——断言本体不变(单部件/薄片比/label) */
+test('defFor 薄片: 苹果/煤/铁锭 → 单薄片(厚远小于宽), label 取 ITEMS.name(IMT-01 薄片化: 浏览器 art 薄片/Node 回落单色)', () => {
   const {HeldItems} = loadHeld();
   for (const id of ['apple', 'coal', 'iron_ingot']) {
     const def = HeldItems.defFor(id);
@@ -207,11 +209,286 @@ test('defFor 薄片: 苹果/煤/铁锭 → 单色薄板(厚远小于宽), label 
   assert.strictEqual(HeldItems.defFor('apple').label, '苹果');
 });
 
+/* ============ IMT-01 薄片化: mkPlateDef art 薄片(= 盔甲薄片同构) ============
+   MC 口径: 非方块物品 = 16×16 图标挤出薄片(item/generated); 部件尺寸
+   0.62×0.62×0.05 与 mkArmorDef 逐字同构, art 键=物品 id(ITEM_PIX 全覆盖,
+   icons-item.test 守门)。 */
+
+test('IMT-01 薄片 art 化: golden_apple 部件 art=物品 id、尺寸 0.62 与盔甲薄片同构、grip 前倾档', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('golden_apple');
+  assert.ok(def, 'golden_apple 应有 def');
+  const p = def.parts[0];
+  assert.strictEqual(p.art, 'golden_apple', 'art 键=物品 id(图标贴图挤出薄片)');
+  assert.strictEqual(p.w, 0.62, '薄片宽 0.62(盔甲薄片同构)');
+  assert.strictEqual(p.h, 0.62, '薄片高 0.62');
+  assert.strictEqual(p.d, 0.05, '薄片厚 0.05');
+  assert.strictEqual(p.pos[1], 0.14, '片心抬高 0.14(握点落片下部, 盔甲同款)');
+  assert.deepStrictEqual([...def.grip.pos], [0, -0.50, -0.10], 'grip pos=盔甲薄片档');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], 'grip rot=前倾展示档(旧前伸 -1.13 退役)');
+  assert.deepStrictEqual([...def.fp.rot], [0, -1.5708, 0.4363], 'fp 族不变(第一人称观感不动)');
+});
+
+test('IMT-01 PLATE_COLORS 覆盖: 薄片兜底 49 件逐键登记(未登记回落中性灰=灰板回潮防线)', () => {
+  const {PLATE_COLORS} = loadHeld();
+  const IDS = ['coal', 'charcoal', 'iron_ore', 'iron_ingot', 'iron_nugget', 'gold_ore',
+    'gold_ingot', 'diamond', 'ancient_debris', 'netherite_scrap', 'netherite_ingot',
+    'rotten_flesh', 'bone', 'gunpowder', 'string', 'slimeball', 'ender_pearl',
+    'nether_star', 'phantom_membrane', 'spider_eye', 'magma_cream', 'gold_nugget',
+    'shulker_shell', 'prismarine_shard', 'prismarine_crystals', 'copper_ingot',
+    'ghast_tear', 'wheat', 'wheat_seeds', 'bone_meal', 'clay_ball', 'brick', 'apple',
+    'bread', 'golden_apple', 'raw_beef', 'cooked_beef', 'raw_porkchop', 'cooked_porkchop',
+    'raw_chicken', 'cooked_chicken', 'raw_mutton', 'cooked_mutton', 'leather', 'feather',
+    'door', 'nether_portal', 'bag_upgrade', 'snowball'];
+  for (const id of IDS) {
+    assert.ok(PLATE_COLORS[id] !== undefined, id + ' 应登记 PLATE_COLORS(主色折 24bit)');
+    assert.strictEqual(typeof PLATE_COLORS[id], 'number', id + ' 色值为 24bit 数');
+  }
+  assert.strictEqual(PLATE_COLORS.golden_apple, 0xf0c53a, '金苹果=ITEM_PIX 主色 #f0c53a(spec 例锚)');
+});
+
 test('defFor 棒状: 木棍 → 细长棒(工具握法; vanilla 木棍用 handheld, 按用途不按类目)', () => {
   const {HeldItems} = loadHeld();
   const def = HeldItems.defFor('stick');
   assert.ok(def, 'stick 应有 def');
   assert.ok(def.parts[0].h > def.parts[0].w * 4, '细长棒');
+  assert.strictEqual(def.parts[0].color, 0x8a5a2b, '木棍=仓库木色系');
+});
+
+/* ============ IMT-03 烈焰棒入棒档: 形状沿用木柄件只换烈焰橙 ============ */
+
+test('defFor 烈焰棒: 细长棒档(不落薄片灰板), 色锚烈焰橙 0xf5b32a(ITEM_PIX.blaze_rod 主色)', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('blaze_rod');
+  assert.ok(def, 'blaze_rod 应有 def');
+  assert.strictEqual(def.parts.length, 1, '单棒身部件(木棍同构)');
+  assert.ok(def.parts[0].h > def.parts[0].w * 4, '细长棒(烈焰棒 handheld 同口径)');
+  assert.strictEqual(def.parts[0].color, 0xf5b32a, '烈焰橙=ITEM_PIX.blaze_rod map 主色');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], '握持沿用木棍棒档');
+});
+
+/* ============ IMT-02 thin/pane 路由: 植物/薄板不再拿立方 ============
+   设计定稿 §0 裁决: thin(十字面片/贴地薄块)与 pane(竖直薄板)方块物品
+   手持按正典落 item/generated 薄片(非交叉双平面); wall(火把)先命中
+   mkTorchDef, bed 走床形装配。 */
+
+test('IMT-02 thin/pane 路由: 植物4+campfire+glass_pane → art 薄片(非立方), torch/bed 回归不动', () => {
+  const {HeldItems} = loadHeld();
+  /* 受益 6 件: 薄片档(art=物品 id, 厚远小于宽, 非 0.38 立方) */
+  for (const id of ['sapling', 'orchid', 'flower_y', 'flower_w', 'campfire', 'glass_pane']) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, id + ' 应有 def');
+    assert.strictEqual(def.parts[0].art, id, id + ' 薄片化(art=物品 id, item/generated 正典)');
+    assert.ok(def.parts[0].d < 0.2, id + ' 是薄片不是立方');
+    assert.notStrictEqual(def.parts.length >= 2 && def.parts[0].w === 0.38, true,
+        id + ' 不再落方块本体装配');
+  }
+  /* 回归保护: torch 现状细棒断言照旧(已有专项测试), bed 仍床形装配
+     (IMT-06 床垫贴图化撤白枕盒: 4→3 件, 枕已画进 T_BED_TOP 顶图防双枕) */
+  const bed = HeldItems.defFor('bed');
+  assert.strictEqual(bed.parts.length, 3, 'bed 床形装配(床头板/床脚板/床垫)——撤白枕盒(IMT-06)');
+  const planks = HeldItems.defFor('planks');
+  assert.strictEqual(planks.parts.length, 1, '实心方块(planks)仍方块本体, 路由不误伤');
+});
+/* ============ IMT-04 灯笼专形: 金属框+暖芯小装配(手持光源件值得立体) ============ */
+
+test('defFor 灯笼: 专形小装配(≥4 件、含 0xffd24a 暖芯、总高>0.4), 不落薄片兜底', () => {
+  const {HeldItems} = loadHeld();
+  const def = HeldItems.defFor('lantern');
+  assert.ok(def, 'lantern 应有 def');
+  assert.strictEqual(def.label, '灯笼');
+  assert.ok(def.parts.length >= 4, '专形装配件数 ≥4(吊环/顶盖/暖芯/底座/底脚)');
+  assert.ok(def.parts.some((p) => p.color === 0xffd24a), '含暖芯件(发光体观感)');
+  /* 总高 = 部件顶缘最大值 − 底缘最小值(spec 口径: 总高 ~0.45 格 > 0.4) */
+  const top = Math.max(...def.parts.map((p) => p.pos[1] + p.h / 2));
+  const bot = Math.min(...def.parts.map((p) => p.pos[1] - p.h / 2));
+  assert.ok(top - bot > 0.4, '总高 > 0.4(比 0.38 方块略高显瘦)');
+  /* 暖芯必须在金属框之间可见: 芯件 y 范围与顶盖/底座不重叠 */
+  const core = def.parts.find((p) => p.color === 0xffd24a);
+  const cap = def.parts.find((p) => p.pos[1] === 0.35);
+  const base = def.parts.find((p) => p.pos[1] === 0.10);
+  assert.ok(core.pos[1] + core.h / 2 <= cap.pos[1] - cap.h / 2 + 1e-9,
+      '暖芯顶缘不高于顶盖底缘(芯在框之间)');
+  assert.ok(core.pos[1] - core.h / 2 >= base.pos[1] + base.h / 2 - 1e-9,
+      '暖芯底缘不低于底座顶缘(芯在框之间)');
+  assert.ok(core.w < cap.w, '暖芯比金属框窄(不被顶盖罩没)');
+  /* 金属灰与 ITEM_PIX.lantern map 同源(K #3d434c / h #4a5058) */
+  assert.ok(def.parts.some((p) => p.color === 0x3d434c) && def.parts.some((p) => p.color === 0x4a5058),
+      '金属件色=ITEM_PIX.lantern K/h 色源');
+  assert.deepStrictEqual([...def.grip.rot], [-0.71, 0, 0], '提灯笼=棒档握');
+  /* 出口直调面与 defFor 同构(mkBlockDef/mkRodDef 同惯例) */
+  assert.deepStrictEqual(HeldItems.mkLanternDef('lantern').parts, def.parts,
+      'mkLanternDef 工厂直调与 defFor 产物同构');
+  assert.strictEqual(HeldItems.mkLanternDef('nope'), null, '越界 id 返回 null 不抛');
+});
+
+/* ============ IMT-05 TextureAtlas 同境装载器 + remapBoxUV 直测 ============
+   管线三件: heldAtlasTex 惰性共享纹理(浏览器态, Node 守卫回落)、part.atlas
+   字段(折算归 IMT-06 mkBlockDef)、remapBoxUV 纯函数。装载器镜像浏览器
+   index.html 加载序(config → texture-atlas → items-core → held-item)——
+   TextureAtlas 零 DOM 零 THREE 可同境直载(design-lead 已实锤, 本装载器固化)。 */
+
+function loadHeldWithAtlas() {
+  const ctx = vm.createContext({console});
+  for (const f of ['config.js', 'texture-atlas.js', 'items-core.js', 'held-item.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
+  }
+  vm.runInContext('globalThis.__h = {HeldItems, TextureAtlas, BLOCKS, ITEMS};', ctx);
+  return ctx.__h;
+}
+
+test('TextureAtlas 同境装载: 四件模块 vm 共境零冲突, TextureAtlas.layout/tileUV 可直读', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  assert.ok(TextureAtlas && typeof TextureAtlas.tileUV === 'function', 'TextureAtlas 可直读');
+  assert.strictEqual(typeof HeldItems.remapBoxUV, 'function', 'remapBoxUV 出口可直调');
+  assert.ok(Array.isArray(TextureAtlas.tileUV(6)) && TextureAtlas.tileUV(6).length === 4,
+      'tileUV(6) 返回 [u0,v0,u1,v1]');
+});
+
+/* uv attribute 记账桩: 数组真存值 + setXY 记账, 镜像 r128 BufferAttribute 接口 */
+function mkUVAttr(count) {
+  const arr = new Float32Array(count * 2);
+  for (let f = 0; (f + 1) * 4 <= count; f++) {
+    /* r128 BoxGeometry 每面四角 (0,1)(1,1)(0,0)(1,0) */
+    arr.set([0, 1, 1, 1, 0, 0, 1, 0], f * 8);
+  }
+  return {
+    count,
+    _arr: arr,
+    _calls: [],
+    getX(i) {
+      return this._arr[i * 2];
+    },
+    getY(i) {
+      return this._arr[i * 2 + 1];
+    },
+    setXY(i, x, y) {
+      this._calls.push(i);
+      this._arr[i * 2] = x;
+      this._arr[i * 2 + 1] = y;
+    },
+  };
+}
+
+test('remapBoxUV 直测: 24 顶点逐面映射进 tileUV 矩形(+y=top/-y=bottom/余=side), 四角相对位置保持', () => {
+  const {HeldItems} = loadHeld();
+  /* 手挑互异矩形便于验证: top/side/bottom 各占一角 */
+  const rects = {top: [0.5, 0.5, 1, 1], side: [0, 0.5, 0.5, 1], bottom: [0, 0, 0.5, 0.5]};
+  const uv = mkUVAttr(24);
+  HeldItems.remapBoxUV(uv, rects);
+  assert.strictEqual(uv._calls.length, 24, '全部 24 顶点被映射');
+  /* 面向折算: 面 2(+y)=top、面 3(−y)=bottom、其余=side——逐面首顶点精确锚 */
+  const faceOf = (f) => f === 2 ? rects.top : (f === 3 ? rects.bottom : rects.side);
+  const map = (p, r) => [r[0] + p[0] * (r[2] - r[0]), r[1] + p[1] * (r[3] - r[1])];
+  for (let f = 0; f < 6; f++) {
+    const r = faceOf(f);
+    const want0 = map([0, 1], r); /* 面内首顶点 (0,1) → (u0, v1) */
+    const got0 = [uv._arr[f * 8], uv._arr[f * 8 + 1]];
+    assert.ok(Math.abs(got0[0] - want0[0]) < 1e-9 && Math.abs(got0[1] - want0[1]) < 1e-9,
+        '面 ' + f + ' 首顶点映射 (u0,v1) 实测 ' + got0);
+    for (let v = 0; v < 4; v++) {
+      const i = f * 4 + v;
+      const src = [[0, 1], [1, 1], [0, 0], [1, 0]][v];
+      const want = map(src, r);
+      const got = [uv._arr[i * 2], uv._arr[i * 2 + 1]];
+      const inRect = got[0] >= r[0] - 1e-9 && got[0] <= r[2] + 1e-9 &&
+          got[1] >= r[1] - 1e-9 && got[1] <= r[3] + 1e-9;
+      assert.ok(inRect, '面 ' + f + ' 顶点 ' + v + ' 落在矩形内: ' + got);
+      const linear = Math.abs(got[0] - want[0]) < 1e-9 && Math.abs(got[1] - want[1]) < 1e-9;
+      assert.ok(linear, '面 ' + f + ' 顶点 ' + v + ' 线性映射保持');
+    }
+  }
+});
+
+test('remapBoxUV 守卫: count!==24 原样不动(桩环境天然跳过)、rects 缺键整批不动(防半映射)', () => {
+  const {HeldItems} = loadHeld();
+  const short = mkUVAttr(20);
+  const before = [...short._arr];
+  HeldItems.remapBoxUV(short, {top: [0, 0, 1, 1], side: [0, 0, 1, 1], bottom: [0, 0, 1, 1]});
+  assert.strictEqual(short._calls.length, 0, 'count=20 不映射');
+  assert.deepStrictEqual([...short._arr], before, 'count=20 数组原样');
+  const missing = mkUVAttr(24);
+  HeldItems.remapBoxUV(missing, {top: [0, 0, 1, 1], side: [0, 0, 1, 1]}); /* 缺 bottom */
+  assert.strictEqual(missing._calls.length, 0, 'rects 缺键整批不动');
+});
+
+/* ============ IMT-06 mkBlockDef 贴图接线(TextureAtlas 同境) ============
+   世界有贴图的手里也要有: ae 存在 → 单部件 atlas 三键(atlasFacesOf 折算,
+   镜像 mesh-core atlasTileOf 分面语义); glass 旗标 → translucent 无贴图;
+   tnt 旗标 → art6='tnt' art 立方; bed 床垫贴图化撤白枕盒。格号为 layout
+   契约硬值(texture-atlas.js T_* 常量), 断言独立于实现抄录。 */
+
+test('IMT-06 atlas 接线: 木板=六面同格 8 折算、原木=分面 {top:6,side:7,bottom:6} 单部件', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  /* 木板: tiles[6]=8 数字简写 → 三面同格(值与 layout.tiles[6] 一致;
+     vm realm 对象先展开再比——跨 realm 原型不同, boot.test 同款纪律) */
+  const planks = HeldItems.defFor('planks');
+  assert.strictEqual(planks.parts.length, 1, '木板单部件(贴图立方)');
+  assert.deepStrictEqual({...planks.parts[0].atlas}, {top: 8, side: 8, bottom: 8},
+      '木板 atlas=layout.tiles[6] 全格同图折算');
+  assert.ok(planks.parts[0].atlas.top === TextureAtlas.layout.tiles[6],
+      'atlas 值与 layout.tiles[6] 一致');
+  /* 原木: tiles[5]={top:T_LOG_TOP(6), side:T_LOG_SIDE(7), bottom:T_LOG_TOP(6)} 分面 */
+  const log = HeldItems.defFor('log');
+  assert.strictEqual(log.parts.length, 1, '原木单部件(同境走 atlas, 不再三件端面盖)');
+  assert.deepStrictEqual({...log.parts[0].atlas},
+      {top: 6, side: 7, bottom: 6}, '原木 atlas={T_LOG_TOP,T_LOG_SIDE,T_LOG_TOP}');
+  assert.ok(log.parts[0].color > 0, 'color 留作回落观感(b.side||b.all)');
+});
+
+test('IMT-06 atlas 接线: 箱子分面三键 = layout.tiles[51] (top:30/side:29/bottom:8 木板底)', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithAtlas();
+  const chest = HeldItems.defFor('chest');
+  assert.strictEqual(chest.parts.length, 1, '箱子单部件');
+  assert.deepStrictEqual({...chest.parts[0].atlas}, {top: 30, side: 29, bottom: 8},
+      '箱子 atlas=layout.tiles[51] 分面(金扣顶/锁扣侧/木板底)');
+  const ae = TextureAtlas.layout.tiles[51];
+  assert.strictEqual(chest.parts[0].atlas.top, ae.top, '顶格与 layout 分面一致');
+});
+
+test('IMT-06 玻璃半透明: defFor(18) 单部件 translucent 且无 atlas(世界透渲同观感)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const def = HeldItems.defFor(18); /* 数字方块 id: 建造调色板玻璃 */
+  assert.strictEqual(def.label, '玻璃');
+  assert.strictEqual(def.parts.length, 1);
+  assert.strictEqual(def.parts[0].translucent, true, 'translucent 半透件');
+  assert.strictEqual(def.parts[0].atlas, undefined, '玻璃无贴图(不入集, 纯色透渲一致)');
+  const glassItem = HeldItems.defFor('glass'); /* 物品 id 同走 glass 分支 */
+  assert.strictEqual(glassItem.parts[0].translucent, true, '物品 id 玻璃同观感');
+});
+
+test('IMT-06 TNT art 立方: defFor tnt 部件带 art6=tnt(六面同贴侧图, 顶面无引信为已知取舍)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const def = HeldItems.defFor('tnt');
+  assert.strictEqual(def.parts.length, 1, 'TNT 单部件');
+  assert.strictEqual(def.parts[0].art6, 'tnt', 'art6=工坊 TNT 键(六面同图立方)');
+  assert.strictEqual(def.parts[0].atlas, undefined, 'TNT 不走图集(art 立方专形)');
+});
+
+test('IMT-06 床垫贴图化: 床形装配撤白枕盒(4→3 件), 床垫 atlas=tiles[53] 折算(T_BED_TOP 顶图含枕)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const bed = HeldItems.defFor('bed');
+  assert.strictEqual(bed.parts.length, 3, '床头板/床脚板/床垫(白枕盒已撤防双枕)');
+  const mattress = bed.parts[2];
+  assert.deepStrictEqual({...mattress.atlas}, {top: 43, side: 44, bottom: 44},
+      '床垫 atlas={T_BED_TOP,T_BED_SIDE,T_BED_SIDE}(tiles[53] 折算, 不硬编码格号来源)');
+  assert.strictEqual(bed.parts[0].color, 0x8a5a2b, '床头板木色件保留');
+  assert.strictEqual(bed.parts[1].color, 0x8a5a2b, '床脚板木色件保留');
+});
+
+test('IMT-06 回落: 图集未收录(石英 17)与 Node 无 TextureAtlas 均原路纯色(存量行为)', () => {
+  const {HeldItems} = loadHeldWithAtlas();
+  const quartz = HeldItems.defFor(17); /* 石英不在 layout.tiles, 存量纯色盒 */
+  assert.strictEqual(quartz.parts.length, 1, '石英单盒');
+  assert.strictEqual(quartz.parts[0].atlas, undefined, '未收录方块零改动');
+  /* Node 无 TextureAtlas(loadHeld)→ 全回落存量: 方块两形/原木三件/床形
+     在 Node 下同样成立(上方存量断言组已逐条守), 此处补无 atlas 直证 */
+  const {HeldItems: plainHeld} = loadHeld();
+  const plain = plainHeld.defFor('planks');
+  assert.strictEqual(plain.parts.length, 1);
+  assert.strictEqual(plain.parts[0].atlas, undefined, 'Node 回落无 atlas 字段');
+  const plainLog = plainHeld.defFor('log');
+  assert.strictEqual(plainLog.parts.length, 3, 'Node 回落原木仍三件端面盖(存量行为)');
 });
 
 /* ============ 火把: 贴墙薄块(wall 全表唯一) → 细棒+炭头, 不落方块本体 ============
@@ -623,5 +900,174 @@ test('细件手持家族口径(T-W6b §7.3): 握法与摆动沿方块族(与方�
     assert.strictEqual(def.swing.amp, family.swing.amp, id + ' swing.amp 沿方块族');
     assert.strictEqual(def.sway.idle, family.sway.idle, id + ' 待机呼吸沿方块族');
     assert.ok(def.fp, id + ' fp 出口合同(defFor 兜底已备)');
+  }
+});
+
+/* ============ IMT-07 走查 Node 档: 全量兜底网 + 实 THREE mount UV 数值探针 ============
+   spec §3 走查表的 Node 可执行档(浏览器截图档降级为用户事后验收清单, 见
+   notes §5 批次三): 无浏览器也能钉住「defFor 全路径不炸+形状不变量+归类
+   正确」与「真 BoxGeometry 逐面 UV 落格」两道硬防线。 */
+
+/* BUILD_PALETTE 数字方块 id(建造调色板): 从 build.js 源码字面量正则提取——
+   该文件顶层依赖 mkHotbar/mkHeldSync 不能 vm 直载, 锚定 const 声明行读
+   真实单一数据源(build.js 改调色板本测试自动跟随) */
+function buildPaletteIds() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'modes', 'build.js'), 'utf8');
+  const m = src.match(/const BUILD_PALETTE = \[([^\]]*)\]/);
+  assert.ok(m, 'build.js 应有 BUILD_PALETTE 数组字面量');
+  return m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''))
+      .filter((s) => /^\d+$/.test(s)).map(Number);
+}
+
+test('IMT-07 兜底网: 全 ITEMS + BUILD_PALETTE 数字 id + 特殊键 defFor 逐一不炸且 label/parts/grip/swing/fp 不变量齐全', () => {
+  const {HeldItems, ITEMS} = loadHeldWithAtlas();
+  const v3 = (a) => Array.isArray(a) && a.length === 3 && a.every((n) => typeof n === 'number');
+  const ids = [...Object.keys(ITEMS), ...buildPaletteIds(), 'hoe', 'sword'];
+  assert.ok(ids.length >= 150, '扫描面应全量(ITEMS≈134+调色板 21+特殊 2), 实际 ' + ids.length);
+  for (const id of ids) {
+    const def = HeldItems.defFor(id); /* 不炸即过(含数字方块 id 直认) */
+    assert.ok(def, id + ' 应有 def(兜底网不漏空)');
+    assert.strictEqual(typeof def.label, 'string', id + ' label');
+    assert.ok(Array.isArray(def.parts) && def.parts.length > 0, id + ' parts 非空');
+    for (const p of def.parts) {
+      assert.ok(typeof p.w === 'number' && p.w > 0 && typeof p.h === 'number' && p.h > 0 &&
+               typeof p.d === 'number' && p.d > 0, id + ' part 尺寸正');
+      assert.ok(v3(p.pos), id + ' part.pos 三元数');
+      assert.strictEqual(typeof p.color, 'number', id + ' part.color');
+      /* atlas 件三键齐且格号为 number(atlasFacesOf 折算契约) */
+      if (p.atlas) {
+        assert.strictEqual(typeof p.atlas.top, 'number', id + ' atlas.top number');
+        assert.strictEqual(typeof p.atlas.side, 'number', id + ' atlas.side number');
+        assert.strictEqual(typeof p.atlas.bottom, 'number', id + ' atlas.bottom number');
+      }
+    }
+    assert.ok(v3(def.grip.pos) && v3(def.grip.rot), id + ' grip 三元数');
+    assert.ok(def.swing.dur > 0 && def.swing.amp > 0, id + ' swing 正');
+    assert.strictEqual(typeof def.swing.curlZ, 'number', id + ' swing.curlZ');
+    assert.ok(def.sway.idle >= 0, id + ' sway 非负');
+    assert.ok(def.fp && v3(def.fp.pos) && v3(def.fp.rot) &&
+              typeof def.fp.scale === 'number' && def.fp.scale > 0, id + ' fp 存在');
+  }
+});
+
+/* 口径注记: 归类判定链与 defFor 顺序一致(wall→bed→细件→thin/pane→glass→
+   tnt→图集→未收录); glass_pane 有 pane+glass 双旗标, 链序错会误判——本测试
+   即防该回归。细件=两线并装裁决: mkDetailDef 纯色缩小本体(T-W6b §7.3 主线
+   PO 验收定稿), 在 defFor 链先于 mkBlockDef(图集)命中, 故不吃 IMT-06 贴图 */
+test('IMT-07 归类抽核: 全量逐件对号——薄片 art=自身 id · thin/pane 薄片 · 细件纯色 · glass 半透 · tnt art6 · 图集三键齐 · 未收录纯色回落', () => {
+  const {HeldItems, ITEMS, BLOCKS, TextureAtlas} = loadHeldWithAtlas();
+  const ROD = ['stick', 'blaze_rod'];
+  for (const [id, it] of Object.entries(ITEMS)) {
+    const def = HeldItems.defFor(id);
+    assert.ok(def, id + ' 应有 def');
+    const p = def.parts[0];
+    if (it.block != null) {
+      const b = BLOCKS[it.block];
+      /* 归类判定链与 defFor 顺序一致: wall(火把) → bed(床形) → 细件
+         (mkDetailDef 纯色, 两线并装裁决) → thin/pane(薄片化, glass_pane
+         有 pane+glass 双旗标必须先判!) → glass → tnt → 图集 → 未收录
+         纯色回落 */
+      if (b.wall) {
+        assert.strictEqual(def.parts.length, 2, id + ' 火把细棒+炭头两件');
+      } else if (b.bed) {
+        assert.strictEqual(def.parts.length, 3, id + ' 床形装配三件(撤白枕盒)');
+      } else if ({slab: 1, slabTop: 1, stairs: 1, fence: 1}[b.shape]) {
+        assert.strictEqual(p.atlas, undefined,
+            id + ' 细件纯色本体(T-W6b §7.3 定稿: 母方块色不贴图)');
+        assert.strictEqual(p.art, undefined, id + ' 细件非薄片档');
+      } else if (b.thin || b.pane) {
+        assert.strictEqual(p.art, id, id + ' thin/pane 薄片化(art=自身 id)');
+      } else if (b.glass) {
+        assert.strictEqual(p.translucent, true, id + ' glass 件半透');
+        assert.strictEqual(p.atlas, undefined, id + ' glass 件无贴图');
+      } else if (b.tnt) {
+        assert.strictEqual(p.art6, 'tnt', id + ' tnt 件 art 立方');
+      } else if (TextureAtlas.layout.tiles[it.block] != null) {
+        const threeKeys = p.atlas && typeof p.atlas.top === 'number' &&
+            typeof p.atlas.side === 'number' && typeof p.atlas.bottom === 'number';
+        assert.ok(threeKeys, id + ' 图集件 atlas 三键齐');
+      } else {
+        assert.strictEqual(p.atlas, undefined, id + ' 未收录件(无 atlas)');
+        assert.strictEqual(p.art6, undefined, id + ' 未收录件(无 art6)——纯色回落=世界 faceColor 同观感');
+      }
+    } else if (HeldItems.defs[id]) {
+      /* 工具/手工武器条目(hoe/sword/bow_item/shears/工具 24): defs 直取,
+         形状与 fp 已有专项断言组守着, 此处只锚薄片件 art=键 */
+      if (def.parts[0].art) assert.strictEqual(def.parts[0].art, id, id + ' defs 条目 art=键');
+    } else if (ROD.indexOf(id) >= 0) {
+      assert.ok(def.parts[0].h > def.parts[0].w * 4, id + ' 棒档细长');
+    } else if (id === 'lantern') {
+      assert.ok(def.parts.length >= 4 && def.parts.some((q) => q.color === 0xffd24a),
+          id + ' 灯笼专形(≥4 件含暖芯)');
+    } else {
+      /* 盔甲 24 与薄片兜底全量: 同一薄片契约——art=自身 id */
+      assert.strictEqual(p.art, id, id + ' 薄片件 art=自身 id(item/generated 正典)');
+    }
+  }
+  /* BUILD_PALETTE 数字 id 抽核(无 ITEMS 条目的建造专属件): 水 24 半透/石英 17 纯色回落 */
+  const water = HeldItems.defFor(24);
+  assert.strictEqual(water.parts[0].translucent, true, '调色板水 24 半透');
+  const quartz = HeldItems.defFor(17);
+  assert.strictEqual(quartz.parts[0].atlas, undefined, '调色板石英 17 未收录纯色回落');
+});
+
+/* 实 THREE 装载器(UV 数值探针): three.min.js r128 UMD 在 vm 里走
+   globalThis 分支挂 THREE(Node 可直载, 零 DOM 依赖) + config+texture-atlas+
+   items-core+held-item 同境; document 最小桩(makeCanvas 够用:
+   createElement/getContext/createImageData/putImageData——CanvasTexture 只存
+   image 引用, UV 数值验证不需要真像素) */
+function loadHeldWithRealThree() {
+  const ctx = vm.createContext({console, document: {
+    createElement: () => ({width: 0, height: 0, getContext: () => ({
+      createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}),
+      putImageData: () => {},
+    })}),
+  }});
+  const files = ['lib/three.min.js', 'js/config.js', 'js/texture-atlas.js', 'js/items-core.js', 'js/held-item.js'];
+  for (const f of files) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, {filename: f});
+  }
+  vm.runInContext('globalThis.__h = {HeldItems, TextureAtlas};', ctx);
+  return ctx.__h;
+}
+
+/* 口径注记: 真 BoxGeometry(24 顶点)+真实 tileUV 矩形——remapBoxUV 直测桩
+   之外的最终防线, 防「桩与真几何有出入」; 格号硬值独立于实现抄录(T_* 契约) */
+test('IMT-07 实 THREE mount UV 探针: 真 BoxGeometry 逐面落格——±x/±z∈side 格、+y∈top、−y∈bottom', () => {
+  const {HeldItems, TextureAtlas} = loadHeldWithRealThree();
+  /* 格号硬值独立于实现抄录(texture-atlas.js T_* 常量 = layout 契约) */
+  const CASES = [
+    {id: 'planks', top: 8, side: 8, bottom: 8},
+    {id: 'log', top: 6, side: 7, bottom: 6},
+    {id: 'chest', top: 30, side: 29, bottom: 8},
+    {id: 'carved_pumpkin', top: 55, side: 57, bottom: 55},
+  ];
+  const eps = 1e-6;
+  const inRect = (u, v, r) => u >= r[0] - eps && u <= r[2] + eps && v >= r[1] - eps && v <= r[3] + eps;
+  for (const c of CASES) {
+    const def = HeldItems.defFor(c.id);
+    assert.ok(def.parts[0].atlas, c.id + ' 同境应带 atlas');
+    const g = HeldItems.mount(def); /* 真 THREE: 真几何/真材质/真 UV 重映射 */
+    assert.strictEqual(g.children.length, def.parts.length, c.id + ' mount 部件数');
+    def.parts.forEach((p, i) => {
+      assert.ok(p.atlas, c.id + ' part ' + i + ' 应带 atlas');
+      const uv = g.children[i].geometry.attributes.uv;
+      assert.ok(uv && uv.count === 24, c.id + ' part ' + i + ' 真 BoxGeometry uv.count=24');
+      const rects = {
+        top: TextureAtlas.tileUV(c.top),
+        side: TextureAtlas.tileUV(c.side),
+        bottom: TextureAtlas.tileUV(c.bottom),
+      };
+      for (let f = 0; f < 6; f++) {
+        const face = f === 2 ? 'top' : (f === 3 ? 'bottom' : 'side');
+        const r = rects[face];
+        for (let v = 0; v < 4; v++) {
+          const idx = f * 4 + v;
+          assert.ok(inRect(uv.getX(idx), uv.getY(idx), r),
+              c.id + ' part ' + i + ' 面 ' + f + '(' + face + ') 顶点 ' + v +
+              ' (' + uv.getX(idx) + ',' + uv.getY(idx) + ') 应落在 ' + face + ' 格矩形 ' + r);
+        }
+      }
+    });
   }
 });
