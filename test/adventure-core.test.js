@@ -151,9 +151,16 @@ test('T5 坐标迁移: 湖/两坑/山洞/三巢钉死设计稿 §2.4 圈层表, 
      (锚/kinds/y/near/custom)由 test/adventure-mine-build.test.js D.3 段钉 */
   assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => [n.x, n.z]), [[44, 60], [96, 36], [20, 16], [26, 72]],
       '前四巢落位: 近僵尸(44,60) / 中蜘蛛(96,36) / 远苦力怕(20,16) / 黑巢主巢(26,72)——黑巢 2026-11-06 走查修订迁驻西带沼泽门(原北带东段 (100,8))');
-  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => n.kinds[0]), ['zombie', 'spider', 'creeper', 'creeper'],
-      '巢穴主打种随难度递进(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
+  /* 〔改造 D3 §10.1 第 9 行 / Q-1〕近巢主打换困困僵尸(僵尸一家 zombie_line 族内, A2 入谱): 主打种的「族」
+     递进不变(僵尸一家→虫虫族→草木族苦力怕→黑巢苦力怕), 只是僵尸一家最小的那只站头位(J6 载体) */
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => n.kinds[0]),
+      ['sleepy_zombie', 'spider', 'creeper', 'creeper'],
+      '巢穴主打种随难度递进(僵尸一家困困僵尸→虫虫族→草木族苦力怕→黑巢苦力怕); 黑巢主打随 R-10 地上布点重排换苦力怕x2' +
       '(cave_spider 降 x1 保留, den-nest D7 血统; 授权同步同 test/adventure-den.test.js)');
+  const families = vm.runInContext('MobRegistry.MOB_TYPES', eng); /* 宿主侧取谱(文件内既有桥, 同 §3568 款) */
+  assert.deepStrictEqual(Core.ADV_NESTS.slice(0, 4).map((n) => families[n.kinds[0]].family[0]),
+      ['zombie_line', 'arthropod', 'plant', 'plant'],
+      '主打种所属族递进不变(D3 换池只换族内种)');
   assert.ok(Core.ADV_NESTS[3].den === true, '黑巢行带 den 旗标(建场分派 advBuildDenNest)');
   /* 小屋与出生点红线: 圈层重排一律不碰(老档的出生点/床边/站立位零悬空风险) */
   assert.deepStrictEqual(Core.ADV_HUT, {x1: 58, x2: 64, z1: 78, z2: 84}, '小屋坐标不动');

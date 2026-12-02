@@ -335,14 +335,15 @@ test('D.3 巢位行×3: 尾部追加保下标, 行字段=锚y/near/custom/kinds'
           n.mine + ' 行键 ' + k + ' 在 schema 内(A.4-1)');
     }
   });
-  /* 四旧行逐字段不动(黑巢/三普通巢/近巢地窖, 老档红线) */
+  /* 四旧行逐字段不动(黑巢/三普通巢/近巢地窖, 老档红线; 〔改造 D3 §10.1 第 9 行 / Q-1〕K-09 守卫池两档
+     同换 困困僵尸 ×2 · 僵尸 ×1——只换池不改坐标 / y / den 旗标) */
   assert.deepStrictEqual(rows.slice(0, 4).map((r) =>
     [r.x, r.z, r.y == null ? null : r.y, r.kinds, !!r.den]),
-  [[44, 60, 19, ['zombie', 'zombie', 'skeleton'], false],
+  [[44, 60, 19, ['sleepy_zombie', 'sleepy_zombie', 'zombie'], false],
     [96, 36, null, ['spider', 'spider', 'zombie'], false],
     [20, 16, null, ['creeper', 'creeper', 'spider'], false],
     [26, 72, null, ['creeper', 'creeper', 'cave_spider'], true]],
-  '前四行字段零变化(160² 钉档)');
+  '前四行字段(160² 钉档; K-09 池 = D3 困困僵尸一家)');
 });
 
 test('D.3 custom 跳丘: 巢心块总数=黑巢+K-09 地窖(+240² 起两矿场巢心, U-04 行先落不落块)', () => {

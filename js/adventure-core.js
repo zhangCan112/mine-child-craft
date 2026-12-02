@@ -724,7 +724,10 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
   kinds=本巢刷怪池(主打种在前, 重复即权重), 节律见巢穴战斗段(T14);
   den:true = 黑巢主巢(docs/den-nest-design.md §2)——地表巨丘+深洞道+巢厅巢之心,
   建场走 advBuildDenNest 分派(普通巢走 advBuildNest), 刷怪/AI/避让与普通巢同机制 */
-  {x: 44, z: 60, y: 19, near: 48, ring: [3, 7.3], kinds: ['zombie', 'zombie', 'skeleton']},
+  /* 〔改造 D3 §10.1 第 9 行 / Q-1 取「开发档也换」〕守卫池换 困困僵尸 ×2 · 僵尸 ×1(D3 §2.2 K-09 行,
+     两档同换——新怪两档登记在案): 首险规则 3 第 ② 级「第一个有名字的巢要温和」的载体,
+     J6 钉在 test/adventure-first-risk.test.js */
+  {x: 44, z: 60, y: 19, near: 48, ring: [3, 7.3], kinds: ['sleepy_zombie', 'sleepy_zombie', 'zombie']},
   /* 近巢·资源圈: 僵尸一家(温和)。T-FOR-18 近巢地窖行字段(R-04 机制第一个
      真实消费者, 出处 10-core.md §D.1 + §D.0 落位/首刷行):
      y=19 巢心室站位层(D.1 s19, 显式 y=巢守站位层, advDenLay 先例);
@@ -789,6 +792,46 @@ ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 
   const d = advNestReloc(i);
   n.x += d[0]; n.z += d[1];
 });
+/* ---------- 〔改造 D3 §9 存档兼容〕巢穴迁位的一次性处置(纯函数段, 零新存档键) ----------
+   全部巢件都是基座建场(重进重放), 玩家 edits 重放赢过新基座; 迁位带来的唯一新问题是
+   ① 孤儿 edits(搭在已撤丘体上的玩家块) ② 载入点被埋(在旧洞道 / 地窖里下线)。 */
+/* ① 旧址 edits 遗弃矩形(D3 §9.2 表第 1 行, 世界坐标 480 闭矩形 × 巢位行下标): 迁位后旧址基座
+   全撤回自然地面, 搭在已不存在的丘上的非空气 edits(火把 / 门 / 箱 / 玩家放的块)重放会悬空在
+   草地上——重放前丢弃; 空气 edits(玩家挖过丘)写空气无害不滤; 地下体积(洞道 / 巢厅 / 地窖)的
+   edits 一律重放(嵌在实心里不可见——平息态火把留在旧地窖 = 炉子搬家口径, 新址巢心是醒的)。
+   每行只在「该巢增量非零」时生效: K-09 迁位暂缓期间其旧址丘体仍在, 第 2 行不生效。 */
+const ADV_EDIT_SCRAP = [
+  {nest: 3, x1: 181, x2: 191, z1: 227, z2: 237, y1: 25, y2: 39}, /* 旧黑巢地上丘体 */
+  {nest: 0, x1: 201, x2: 207, z1: 217, z2: 223, y1: 25, y2: 26}, /* 旧 K-09 丘体 */
+];
+function advEditScrapRows() {/* 当前生效的遗弃行: 仅生产默认档(条目按 480 世界坐标设计)且该巢增量非零 */
+  if (!advOnlyProdTier()) return [];
+  return ADV_EDIT_SCRAP.filter((r) => advNestReloc(r.nest).some((d) => d !== 0));
+}
+function advEditScrapIn(bucket, rows) {/* 遗弃矩形内非空气 edits 原地删键(桶 = Map "x,y,z"→id|{id,lv}),
+    返回丢弃条数; 调用方据返回值 touch 落盘(删键随下一次节流落盘持久化 = 一次性) */
+  let n = 0;
+  for (const [k, v] of bucket) {
+    const c = k.split(',');
+    const x = +c[0]; const y = +c[1]; const z = +c[2];
+    const id = (v && typeof v === 'object') ? v.id : v;
+    if (id === 0) continue; /* 空气写空气无害 */
+    if (rows.some((r) => x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2 && z >= r.z1 && z <= r.z2)) {
+      bucket.delete(k);
+      n++;
+    }
+  }
+  return n;
+}
+/* ② 载入埋住判据(D3 §9.3): 存档 pos 的脚格或头格为实心(非空气且非可穿行件——草丛 / 花 / 火把
+   可站入不算埋)→ true, 调用方回落小屋门口 ADV_SPAWN(与 advDeathSpawn「圈外回落」同一条规则;
+   远征图回落该图回程门——小屋坐标不属那张图的世界)。既有判据核对(Q-3, 2026-12-02): 壳层原注
+   「存的 pos 不必二次校验」= 埋住判据不存在, 本处新建。read = 方块读数器, blocks = BLOCKS */
+function advSpawnBuried(spawn, read, blocks) {
+  const x = Math.floor(spawn.x); const y = Math.floor(spawn.y); const z = Math.floor(spawn.z);
+  const solid = (id) => id !== 0 && (!blocks || !blocks[id] || blocks[id].solid !== false);
+  return solid(read(x, y, z)) || solid(read(x, y + 1, z));
+}
 const ADV_DEN_NEST_DOOR = {x: ADV_NESTS[3].x + 0.5, z: ADV_NESTS[3].z + 7.5}; /* 黑巢洞口外涌出点(夜怪从洞里爬出来的落位,
     敞廊南缘外 2 格——出生即「爬出洞口」观感, 家锚=洞口在壳层挂)。
     派生自 ADV_NESTS[3](单一权威, 不抄第二份坐标)——2026-11-06 副本迁驻西带, 锚随表走 */
@@ -5861,6 +5904,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_DEN_NEST_DOOR, ADV_DEN_GUARD_ANCHOR, /* 黑巢双锚: 涌出点 + 地上守卫家锚(R-10 派生) */
     ADV_NEST_RELOC480, advNestReloc, /* 改造 D3 §10.1 #1: 480-only 巢位重定位增量表 + 取增量缝 */
     ADV_NEST_RELOC480_K09_ON, /* K-09 迁位暂缓开关(现行内环W环8 路床压新址, 待 D2 改线翻 true) */
+    ADV_EDIT_SCRAP, advEditScrapRows, advEditScrapIn, advSpawnBuried, /* 改造 D3 §9: 迁位旧址 edits 遗弃 + 载入埋住判据 */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,
     advDoorIdsStale, advDoorIdsMigrate,
     advBedSiteOk,

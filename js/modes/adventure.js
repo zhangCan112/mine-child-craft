@@ -1963,7 +1963,8 @@ function advMobAI(dt) {
       }
     } else if (distHome > (m.__erupt ? ADV_ERUPT.WANDER_R : ADV_NEST_HOME_R)) {/* 收队: 慢步回巢(掉头不恋战)。
         涌出怪游荡边 FR-K-DEN-WANDER-R=10(K 稿 J.2): __erupt 记账怪走涌出锚游荡边
-        10——涌出锚距西径 K 段 13.5~14.5/畜栏西栅 13.5, 游荡边不到路不进栏;
+        10——生产档 480 涌出锚 (66.5,269.5) 北游荡边距西径 band 0 南缘 23.5(改造 D3 §1.4;
+        开发档旧址口径「距西径 K 段 13.5~14.5 / 畜栏西栅 13.5」仍成立), 游荡边不到路不进栏;
         非涌出夜怪/巢守走 ADV_NEST_HOME_R=2 现状门不动。ADV_ERUPT 是 dims-core
         全局名(装载序 dims-core 先于壳, 调用期解析) */
       Mobs.steer(m, Math.atan2(hx, hz));
@@ -3034,6 +3035,9 @@ function advOverworldReload() {/* 主世界当前图整场重建(〔世界边界
     旧档治愈专用, 切回来的世界本来就是干净的 */
   loadScene(() => {
     advBuildScene(advMapRow);
+    /* 〔改造 D3 §9.2〕巢穴迁位旧址 edits 遗弃(重放前, 480 档一次性; 遗弃矩形是 home 图世界坐标,
+       只在 home 桶上做——删键随下一次节流落盘持久化, 再进即空操作) */
+    if (advMap === 'home' && advEditScrapIn(advStore.journal.edits, advEditScrapRows()) > 0) advStore.touch();
     advStore.journal.replay({block: setBlockRaw, fluid: setFluidLv});
     advGatesBuild(); /* 地图门重建(T7): 重放之后立门——玩家对门区的误放被门体盖回 */
     advRescanSaplings(); /* 世界里的树苗重挂 20s 计时(计时 Map 不落盘) */
@@ -6031,9 +6035,10 @@ const AdventureMode = mkMode({
     advNightReset(); /* 夜怪账本复位并对齐当下(昼夜 D5; 切图/回界共用) */
     /* 位置与血量随世界档保留(2026-10 拍板): 老档/坏档无 pos/hp → 图缺省出生/满血
        (home=小屋 ADV_SPAWN 口径, 远征图=回程门 advMapArrive); hp 钳 1~maxHp;
-       存的 pos 是退出时站的合法空腔(世界经 edits 重放同坐标系), 不必二次校验 */
+       存的 pos 是退出时站的合法空腔——同坐标系前提下不必二次校验; 〔改造 D3 §9.3〕巢穴迁位后
+       旧址回实心, 埋住回落判据在 loadScene 之后(advSpawnBuried) */
     const svPos = advLoad.pos;
-    const advSpawnAt = (svPos && typeof svPos.x === 'number' && typeof svPos.y === 'number' &&
+    let advSpawnAt = (svPos && typeof svPos.x === 'number' && typeof svPos.y === 'number' &&
         typeof svPos.z === 'number') ?
       {x: svPos.x, y: svPos.y, z: svPos.z, yaw: (typeof svPos.yaw === 'number') ? svPos.yaw : ADV_SPAWN.yaw} :
       advMapSpawn(null);
@@ -6140,6 +6145,9 @@ const AdventureMode = mkMode({
     advDenPosSave = advLoad.denPos || null; /* 副本落点快照收养(D23) */
     loadScene(() => {/* 场景装填 seam: 清场→建场(当前地图行 build, T6)→收尾入队一步到位 */
       advBuildScene(advMapRow);
+      /* 〔改造 D3 §9.2〕巢穴迁位旧址 edits 遗弃(重放前, 480 档一次性; advOverworldReload 同款):
+         搭在已撤丘体上的孤儿块(旧黑巢址火把 / 门 / 箱)不重放, 不悬空在草地上 */
+      if (advMap === 'home' && advEditScrapIn(advStore.journal.edits, advEditScrapRows()) > 0) advStore.touch();
       advStore.journal.replay({block: setBlockRaw, fluid: setFluidLv}); /* 双通道重放(liquid D8): 流体格→方块+水位, 裸值→方块 */
       /* P14 世界卫生清扫(设计稿 D9): 级联合并前的旧档浮空(孤儿冠/悬浮树/浮沙/
          悬空依附块)在重进时一次性治愈——静默结算(装场期迁移不是游戏事件:
@@ -6165,6 +6173,13 @@ const AdventureMode = mkMode({
       advGatesBuild(); /* 地图门建场(T7): 治愈之后立门——门体不被清扫/重放翻动, 每次装场同一份 */
       advRescanStations(); /* 已放置站点收进缓存(T13: edits 重放收集, O(edits)) */
     });
+    /* 〔改造 D3 §9.3 / R-D3-2〕载入埋住回落(一次性): 存档 pos 落在迁位后回实心的旧址洞道 / 巢厅 /
+       地窖里 → 脚格或头格实心 → 回落小屋门口 ADV_SPAWN(与 advDeathSpawn「圈外回落」同一条规则;
+       远征图回落该图回程门)。须在 loadScene 之后判: 世界已建场 + edits 已重放才是载入点的真值
+       (上方「不必二次校验」注作废: 那是迁位前「存档坐标系 = 基座坐标系」的前提) */
+    if (advSpawnBuried(advSpawnAt, getBlock, BLOCKS)) {
+      advSpawnAt = advMap === 'home' ? ADV_SPAWN : advMapSpawn(null);
+    }
     /* 有档用档: 上次退出的位置+朝向; T-G05 经 advTeleport 挂幻影免疫
        (同会话切模式重进时 fallPeakY 残留若高于落点即幻影扣血) */
     advTeleport(advSpawnAt.x, advSpawnAt.y, advSpawnAt.z, {yaw: advSpawnAt.yaw});
