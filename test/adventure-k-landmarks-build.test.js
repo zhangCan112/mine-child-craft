@@ -53,7 +53,11 @@ const T14_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
    地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 T14_BASE 实差 172,675 格 / 足迹外 143,926 格,
    足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
     票前锚 T14_BASE 仍供 160² 差分钉、480² 差异非空与建场③ 耗时基线(皆绿, 不动)。 */
-const T14_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕零变化锁锚由 T14_BASE_D1(d10a3f1) 前滚到 D3 迁巢提交 82b55c4
+    (步骤 5a 旧址压平圆保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 +
+    保留区 25 条让树 185 棵 + K-09 换池; 重定前对 d10a3f1 实差 22,120 格。判据不动(差分为空);
+    票前锚 T14_BASE 的 160² 差分钉 / 480² 差异非空 / 耗时基线照旧。 */
+const T14_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 
 /* 方块 id(字面引用——宿主域无 config 具名常量, k-core/loot-build 同款) */
 const ID = {
@@ -65,7 +69,7 @@ const ID = {
 
 /* ============ 差分装具(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D3 锚) */
   const base = typeof old === 'string' ? old : T14_BASE;
   const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
@@ -537,16 +541,17 @@ test('T-FOR-14 建场① 红: 160² 差分 ⊆ 本票申报足迹(六矩形)且�
   assert.ok(diff.length >= 1, '差异非空(本票实体化落地, 重定基线有据, 快照锁有牙)');
 });
 
-test('T-FOR-14 建场①③: 480² 对 D1-impl-2 锚差分为空〔锁〕+ 对票前锚差异非空 + 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-14 建场①③: 480² 对 D3 锚差分为空〔锁〕+ 对票前锚差异非空 + 耗时 ≤1.5x(读数进回执)', () => {
   /* 〔D1-impl-2 一次性重定基线〕原「480² 差分 ⊆ 申报足迹 ∪ T16 簇足迹 ∪ 远圈回撤形态」对 T14_BASE 的
-     差分在 D1 后实差 172,675 格 / 足迹外 143,926 格(林相/地形/松叶全域面)——差分改对 T14_BASE_D1
-     归零 = 零变化锁; 「差异非空」(全组含带档两组生成)与建场③ 耗时仍对票前锚 T14_BASE。 */
+     差分在 D1 后实差 172,675 格 / 足迹外 143,926 格(林相/地形/松叶全域面)——差分改对 T14_BASE_D3
+     归零 = 零变化锁; 「差异非空」(全组含带档两组生成)与建场③ 耗时仍对票前锚 T14_BASE。
+     〔改造 D3 推进〕锚由 d10a3f1 前滚到 82b55c4(迁巢 + 保留区让树, 重定前实差 22,120 格), 判据不动。 */
   const oldW = worldFor(480, true);
-  const baseW = worldFor(480, T14_BASE_D1);
+  const baseW = worldFor(480, T14_BASE_D3);
   const newW = worldFor(480, false);
   const diff = diffCells(newW, baseW.cells(), newW.cells());
   assert.strictEqual(diff.length, 0,
-      '480² 对 D1-impl-2 锚(' + T14_BASE_D1.slice(0, 7) + ')差分为空(零变化锁): ' +
+      '480² 对 D3 锚(' + T14_BASE_D3.slice(0, 7) + ')差分为空(零变化锁): ' +
       diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   assert.ok(diffCells(newW, oldW.cells(), newW.cells()).length >= 1,
       '480² 对票前锚(T14_BASE)差异非空(全组含带档两组生成)');

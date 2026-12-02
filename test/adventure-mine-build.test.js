@@ -67,7 +67,11 @@ const T12_BASE = 'ae02befc7a138c89debd5da1859715f59119ca12';
    地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 T12_BASE 实差 172,922 格 / 足迹外 142,632 格,
    足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
     票前锚 T12_BASE 仍供 160² 差分钉(含旧世界哈希锁)、480² 差异非空与建场③ 耗时基线(皆绿, 不动)。 */
-const T12_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕零变化锁锚由 T12_BASE_D1(d10a3f1) 前滚到 D3 迁巢提交 82b55c4
+    (步骤 5a 旧址压平圆保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 +
+    保留区 25 条让树 185 棵 + K-09 换池; 重定前对 d10a3f1 实差 22,129 格。判据不动(差分为空);
+    票前锚 T12_BASE 的 160² 差分钉 / 480² 差异非空 / 四矿严格递减 / 耗时基线照旧。 */
+const T12_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 /* 本票动的 vm 装载件(旧世界取基线源码, 其余文件工作树现态=基线态零漂移)。
    A2 闭包声明: mesh 件(R-U12)的装载闭包 = js/shape-core.js(与 js/config.js,
    已在 CHANGED 与装具 FILES)——两件本票零改动, 不进旧源码覆盖面, 在列只为
@@ -80,7 +84,7 @@ const CHANGED = ['js/adventure-underground-core.js', 'js/adventure-core.js',
    旧世界哈希随并前滚为合并态实跑值, 差分=本票 12 面净差。不扩 CHANGED:
    14 的湖/地形面差是全域连续面, 足迹矩形豁免不可达, 锚前滚是唯一合法面。 */
 
-function oldSources(anchor) {/* anchor 缺省 = T12_BASE; D1-impl-2 锚传 T12_BASE_D1 */
+function oldSources(anchor) {/* anchor 缺省 = T12_BASE; D3 锚传 T12_BASE_D3 */
   const b = anchor || T12_BASE;
   const src = {};
   for (const f of CHANGED) {
@@ -222,18 +226,19 @@ test('建场① 差分 160²: 基线 vs 本票, 差异非空且 ⊆ 申报足迹
       (outside.length > 8 ? ' 等 ' + outside.length + ' 格' : ''));
 });
 
-test('建场① 差分 480²: 对 D1-impl-2 锚差分为空〔锁〕+ 对票前锚差异非空(全域生成)', () => {
+test('建场① 差分 480²: 对 D3 锚差分为空〔锁〕+ 对票前锚差异非空(全域生成)', () => {
   /* 〔D1-impl-2 一次性重定基线〕原「差异 ⊆ 足迹世界像(T12_FP 十二域 ∪ T14 六矩形 ∪ T16 簇足迹 ∪ 远圈回撤)」
      对 T12_BASE 的差分在 D1 后实差 172,922 格 / 足迹外 142,632 格(林相/地形/松叶全域面)——差分改对
-     T12_BASE_D1 归零 = 零变化锁, 足迹判据随锚前滚退役(outsideFp 仍服务 160² 钉); 「差异非空」(道具段
-     生效)仍对票前锚 T12_BASE。 */
+     T12_BASE_D3 归零 = 零变化锁, 足迹判据随锚前滚退役(outsideFp 仍服务 160² 钉); 「差异非空」(道具段
+     生效)仍对票前锚 T12_BASE。
+     〔改造 D3 推进〕锚由 d10a3f1 前滚到 82b55c4(迁巢 + 保留区让树, 重定前实差 22,129 格), 判据不动。 */
   const ow = oldW(480);
   const nw = newW(480);
   assert.ok(diffCells(nw, ow.cells(), nw.cells()).length > 0, '480² 道具段必须生效(铁侧/工具房全量)');
-  const diff = diffCells(nw, oldW(480, T12_BASE_D1).cells(), nw.cells());
+  const diff = diffCells(nw, oldW(480, T12_BASE_D3).cells(), nw.cells());
   /* 〔D1-impl-2 防爆〕差分清单只断长度(本文件 oob/removed 同改) */
   assert.strictEqual(diff.length, 0,
-      '480² 对 D1-impl-2 锚差分为空(零变化锁): ' +
+      '480² 对 D3 锚差分为空(零变化锁): ' +
       diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
       (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });

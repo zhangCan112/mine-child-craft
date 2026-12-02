@@ -77,21 +77,27 @@ const ROOT = path.join(__dirname, '..');
    集成 tip 演进会让旧世界源码跨进程漂移, 教训 = 红测差分锚一律静态钉死(T15_BASE
    先例); 锚随票前滚取「本票 merge 的集成侧父」, 合并时由经理按合并态统一前滚。 */
 const T16_BASE = '0fa93cfad7fe7948f544da5fbccdae7825fea4c4';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕D3 零变化锁专用锚 = D3 迁巢提交 82b55c4(步骤 5a 旧址压平圆
+    保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 + 保留区 25 条让树
+    185 棵 + K-09 换池。T16_BASE 不动(不整文件换锚): 160/240/320² 为空锁、480²「差分 ⊆ D1 足迹 ∪ D3 旧址盘」
+    足迹判据、37 橡逐棵 / 带内零树干 / 建场③ 耗时照旧对 T16_BASE; 另立 480² 对 T16_BASE_D3 零变化锁。 */
+const T16_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 const ADV_GROUND = 24;
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {
-  const key = size + (old ? 'o' : 'n');
+function worldFor(size, old) {/* old: true = 票前锚 T16_BASE | 锚 hash 串(D3 锚) */
+  const base = typeof old === 'string' ? old : T16_BASE;
+  const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
     const opts = {size};
     if (old) {
       opts.sources = {
-        'js/adventure-core.js': execSync('git show ' + T16_BASE + ':js/adventure-core.js',
+        'js/adventure-core.js': execSync('git show ' + base + ':js/adventure-core.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/config.js': execSync('git show ' + T16_BASE + ':js/config.js',
+        'js/config.js': execSync('git show ' + base + ':js/config.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
-        'js/scene-kit.js': execSync('git show ' + T16_BASE + ':js/scene-kit.js',
+        'js/scene-kit.js': execSync('git show ' + base + ':js/scene-kit.js',
             {cwd: ROOT, maxBuffer: 64 * 1024 * 1024}).toString('utf8'),
       };
     }
@@ -302,15 +308,22 @@ test('T-FOR-16 接簇 armed(门注记: 门 armed = 480 生产档): 簇内判据�
     }
     /* 盘外近邻对照(r+4 正北): 与旧世界基线同值(接簇不改变域外判据;
        基线可为 true — 既有禁区(南池等)格照旧, 误伤扩域才是红;
-       红方修测 2026-12-01: 原固定 false 对照撞既有禁区) */
+       红方修测 2026-12-01: 原固定 false 对照撞既有禁区)。
+       〔改造 D3 推进〕D3 §7 保留区条目(owner 'D3')是新登记的既有禁区, 与接簇无关: G-K1 对照格
+       (172,175) 落 K11-yard 圆 ((168,160) r18, 距 15.5), 基线 false → 现 true 属保留区让树,
+       不是簇盘误伤扩域——新值为真且命中 D3 条目即放行, 其余差分照旧红。 */
     const ox = g.cx + o.x;
     const oz = g.cz - g.r - 4 + o.z;
     if (oz > 24 && oz < w.D - 24 && ox > 24 && ox < w.W - 24) {
       const base = oldW.run('advTreeBlocked(' + ox + ',' + oz + ')');
       const v = w.run('advTreeBlocked(' + ox + ',' + oz + ')');
-      assert.strictEqual(v, base,
+      const d3Keep = v && !base ?
+          w.run('(() => { const k = advKeepoutHit(' + ox + ',' + oz + ', "tree", "core");' +
+              ' return k ? k.owner : null; })()') : null;
+      assert.ok(v === base || d3Keep === 'D3',
           g.id + ' 盘外近邻 (' + ox + ',' + oz + ') 判据须与基线同值(' +
-          '基线 ' + base + ', 申报域=盘 r, 不得误伤扩域)');
+          '基线 ' + base + ', 现 ' + v + (d3Keep ? ', 命中 D3 保留区 ' + d3Keep : '') +
+          '; 申报域=盘 r, 不得误伤扩域)');
     }
   }
   assert.ok(armed >= 24, 'armed 断言面有牙(实查 ' + armed + ' 样本)');
@@ -337,6 +350,39 @@ function d1FootprintFn(w, o) {
       for (let dz = -2; dz <= 2; dz++) if (newland(x + dx, z + dz)) return true;
     }
     return false;
+  };
+}
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕D3 足迹判据(照 D1 同法; 中心随 advNestReloc 单一权威派生,
+    半径全是规格已登记几何, 不另发明系数)。巢穴迁位(D3 §2.3 新址 / §1.8 旧址 / §7 保留区)落进 D1 足迹外
+    的两面(重定前足迹外 30 格 + 核区树干差分 4 格, 全部归因见下):
+    · 旧址盘 inD3Old: 迁位巢旧址 = ADV_NESTS[i] 现址 − ADV_NEST_RELOC480[i](与 adventure-core
+      advNestOldSites 同源; K-09 迁位暂缓期增量 [0,0] 无旧址, 翻门后自动入列)。普通巢 r8 = 步骤 5a 保留
+      的旧址压平圆(地面留、丘体撤 → K-10 旧址 (256,196) 丘体 23 格差分: 土/苔石 21 格 → 空气, 丘脚 2 格
+      草丛 40 露出/新生; K-11 旧址 (180,176) 落 D1 新区包络内, 无足迹外格); 黑巢 r20 = D3 §7 K04-den-yard
+      同款(丘 r5 + 前庭 r12 + pad; §1.8 旧址回自然地面 + 旧前庭件随迁撤走 → 路标石 2 格(圆石 4 + 石英 17)
+      + 弹坑/灯柱圆石 5 格 + 茧横躺原木 2 格)。
+    · 新址影响圈 inD3New: 迁位巢新址压平圆 r+40(与 D1 地形件影响域同口径; 高度场实际影响 r+32)
+      ——K-12 松 (287,189) 离新 K-10 (288,158) 31 格, 被渐变带抬 1 格(坡地件随地表写), 属申报面。
+    480² 差分判据改「⊆ D1 足迹 ∪ D3 旧址盘」; 核区树干差分豁免加 D3 旧址盘 ∪ 新址影响圈。 */
+const D3_DEN_ROW = 3; /* ADV_NESTS 行下标: 0..2 普通巢(近/中/远) · 3 黑巢(D3 RELOC480 增量表同行下标) */
+function d3FootprintFn(w) {
+  const nests = w.run('JSON.parse(JSON.stringify(ADV_NESTS.slice(0, 4).map((n) => [n.x, n.z])))');
+  const reloc = w.run('JSON.parse(JSON.stringify([0, 1, 2, 3].map((i) => advNestReloc(i))))');
+  const flats = w.run('JSON.parse(JSON.stringify(ADV_FLATS.map((f) => [f.cx, f.cz, f.r])))');
+  const old = [];
+  const news = [];
+  for (let i = 0; i < 4; i++) {
+    if (!reloc[i][0] && !reloc[i][1]) continue; /* 未迁位行(K-09 暂缓)无旧址无新址 */
+    const fr = flats.find((f) => f[0] === nests[i][0] && f[1] === nests[i][1]);
+    assert.ok(fr, 'D3 新址压平圆在册(ADV_FLATS 行心 = ADV_NESTS[' + i + '] 现址): r 取表值, 不另给');
+    old.push({x: nests[i][0] - reloc[i][0], z: nests[i][1] - reloc[i][1], r: i === D3_DEN_ROW ? 20 : 8});
+    news.push({x: nests[i][0], z: nests[i][1], r: fr[2] + 40});
+  }
+  return {
+    old,
+    news,
+    inOld: (x, z) => old.some((s) => Math.hypot(x - s.x, z - s.z) <= s.r),
+    inNew: (x, z) => news.some((s) => Math.hypot(x - s.x, z - s.z) < s.r),
   };
 }
 function inGroveRect(o, x, z, pad) {
@@ -372,12 +418,14 @@ test('T-FOR-16 建场①〔锁〕: 240² 差分为空(非对齐偏移档同判�
       diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
 
-test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域) + 核区 37 棵逐棵不动 + 带内零树干差分 + 新簇足迹新增有牙', () => {
+test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹 ∪ D3 旧址盘 + 核区 37 棵逐棵不动 + 带内零树干差分 + 核区树干差分只许落簇盘/D3 足迹 + 新簇足迹新增有牙', (t) => {
   const oldW = worldFor(480, true);
   const newW = worldFor(480, false);
   const o = newW.run('ADV_O');
   const rects = t16.footprintRects(o);
   const inD1 = d1FootprintFn(newW, o);
+  /* 〔改造 D3 推进〕D3 足迹(旧址盘 + 新址影响圈, 判据与归因见 d3FootprintFn 注) */
+  const d3 = d3FootprintFn(newW);
   const g = newW.run('ADV_EDGE_GEOM');
   const bufA = oldW.cells();
   const bufB = newW.cells();
@@ -394,33 +442,68 @@ test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹(新区 ±2 冠溢 ∪ 地�
   });
   assert.ok(addedNew.length > 1500,
       '480² 新增 10 簇足迹新增有牙(约 328 棵普通树 + 枯木 + 巨树), 实 ' + addedNew.length + ' 格');
-  /* 足迹外零差分 */
+  /* 足迹外零差分: D1 足迹 ∪ D3 旧址盘。D3 新址压平圆(ADV_FLATS 巢丘行无 only480/base)不进 D1
+     地形件口径, 但新址本身落 D1 新区包络内; 其影响圈伸进核区矩形的面上差分仍按本段判(实测零格,
+     只有 K-12 松随地表抬升——落在核矩形东缘 ±2 新区包络内, 并在下方树干段按新址影响圈记账) */
   const bad = [];
+  let d3OldCells = 0;
   for (const [x, y, z] of diff) {
-    if (!inD1(x, z)) bad.push(x + ',' + y + ',' + z);
+    if (inD1(x, z)) {
+      continue;
+    }
+    if (d3.inOld(x, z)) {
+      d3OldCells++;
+      continue;
+    }
+    bad.push(x + ',' + y + ',' + z);
   }
-  assert.strictEqual(bad.slice(0, 8).length, 0,
-      '480² 差异格必须全部落在 D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域)内: ' +
+  assert.strictEqual(bad.length, 0,
+      '480² 差异格必须全部落在 D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域)∪ D3 旧址盘内: ' +
       bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
+  /* D3 旧址盘豁免有牙且不空转: 重定前足迹外 30 格全部归址盘(K-10 旧址丘体 23 + 黑巢旧址前庭件 7) */
+  t.diagnostic('480² D3 旧址盘内差分 ' + d3OldCells + ' 格(重定前足迹外 30 格的归因面)');
+  assert.ok(d3OldCells > 0 && d3OldCells <= 40,
+      'D3 旧址盘内差分应为丘体撤走 + 旧前庭件随迁撤走的小量格数(实测 30 量级), 实 ' + d3OldCells);
   /* 核区树清单 37 棵逐棵不动(advTreeSpots 新旧全等) */
   const spotsOld = JSON.stringify(oldW.run('advTreeSpots()'));
   const spotsNew = JSON.stringify(newW.run('advTreeSpots()'));
   assert.strictEqual(spotsNew, spotsOld, '480² 核区树清单 advTreeSpots 新旧逐棵全等(核心橡树 37 棵不动)');
   assert.strictEqual(JSON.parse(spotsNew).length, 37, '核区活树 37 棵');
-  /* 带内零树干差分; 核区矩形内树干差分只许落在簇盘(G-K2 盘缘与核矩形东缘交 2 列) */
+  /* 带内零树干差分; 核区矩形内树干差分只许落在簇盘(G-K2 盘缘与核矩形东缘交 2 列)
+     〔改造 D3 推进〕或 D3 足迹: 旧址盘(黑巢旧址茧横躺原木 2 格撤走)/ 新址影响圈(K-12 松随新 K-10
+     压平圈渐变带抬 1 格) */
   const isTrunk = (v) => v === 5 || v === 98;
   const bandTrunk = [];
   const coreTrunk = [];
+  let coreTrunkD3 = 0;
   for (const [x, y, z] of diff) {
     const a = at(bufA, x, y, z); const b = at(bufB, x, y, z);
     if (!isTrunk(a) && !isTrunk(b)) continue;
     const inBand = z <= g.north.rect.z2 || z >= g.south.rect.z1 || x <= g.west.rect.x2 || x >= g.east.rect.x1;
     const inCore = newW.run('advInCore(' + x + ',' + z + ')');
     if (inBand) bandTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
-    else if (inCore && !inGroveRect(o, x, z, 0)) coreTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
+    else if (inCore && !inGroveRect(o, x, z, 0)) {
+      if (d3.inOld(x, z) || d3.inNew(x, z)) coreTrunkD3++;
+      else coreTrunk.push(x + ',' + y + ',' + z + ':' + a + '>' + b);
+    }
   }
   assert.strictEqual(bandTrunk.length, 0, '480² 四带矩形内零树干差分(带内树由带建场件自管, D1 不碰): ' + bandTrunk.slice(0, 6).join(' '));
-  assert.strictEqual(coreTrunk.length, 0, '480² 核区矩形内树干差分只许落在簇盘(核心橡树不动): ' + coreTrunk.slice(0, 6).join(' '));
+  assert.strictEqual(coreTrunk.length, 0, '480² 核区矩形内树干差分只许落在簇盘 / D3 足迹(核心橡树不动): ' + coreTrunk.slice(0, 6).join(' '));
+  t.diagnostic('480² 核区 D3 足迹内树干差分 ' + coreTrunkD3 + ' 格(重定前 4 格: 茧原木 2 + K-12 松抬升 2)');
+  assert.ok(coreTrunkD3 > 0 && coreTrunkD3 <= 8,
+      'D3 足迹内核区树干差分应为茧原木撤走 + K-12 松抬升的小量格数(实测 4 量级), 实 ' + coreTrunkD3);
+});
+
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕D3 零变化锁: 480² 对 T16_BASE_D3(D3 迁巢提交 82b55c4)
+    差分为空——后续票以 D3 落地后的世界为新基线(D1 续作 5692d14 六文件专用锚同口径); 旧世界覆盖面
+    与 worldFor 同(adventure-core / config / scene-kit 三件取锚版, 其余件工作树现态 = 锚态)。 */
+test('T-FOR-16 建场①〔锁〕: 480² 对 D3 锚差分为空(零变化锁)', () => {
+  const baseW = worldFor(480, T16_BASE_D3);
+  const newW = worldFor(480, false);
+  const diff = diffCells(newW, baseW.cells(), newW.cells());
+  assert.strictEqual(diff.length, 0,
+      '480² 对 D3 锚(' + T16_BASE_D3.slice(0, 7) + ')差分为空(零变化锁): ' +
+      diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
 });
 
 /* ============ 簇锚扫描(配额/构成/枯木) ============ */

@@ -86,9 +86,13 @@ const CHANGED = ['js/adventure-core.js', 'js/adventure-underground-core.js'];
    地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 BASE 实差 185,020 格 / 足迹外 139,876 格,
    足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
     票前锚 BASE 仍供 160² 差分钉(含 BASE_HASH_160 锁)、480² 差异非空与「四矿严格递减」(p 回填方向, 皆绿, 不动)。 */
-const BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕零变化锁锚由 BASE_D1(d10a3f1) 前滚到 D3 迁巢提交 82b55c4
+    (步骤 5a 旧址压平圆保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 +
+    保留区 25 条让树 185 棵 + K-09 换池; 重定前对 d10a3f1 实差 22,129 格。判据不动(差分为空);
+    票前锚 BASE 的 160² 差分钉 / 480² 差异非空 / 四矿严格递减照旧。 */
+const BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 
-function oldSources(anchor) {/* anchor 缺省 = BASE; D1-impl-2 锚传 BASE_D1 */
+function oldSources(anchor) {/* anchor 缺省 = BASE; D3 锚传 BASE_D3 */
   const b = anchor || BASE;
   const src = {};
   for (const f of CHANGED) {
@@ -260,21 +264,22 @@ test('建场① 差分 160²: 基线 vs 本票, 差异 ⊆(申报足迹 ∪ p �
       'TN-V 不进穴室(z≤32 零掏零矿): ' + caveHits.slice(0, 6).join(' '));
 });
 
-test('建场① 差分 480²: 对 D1-impl-2 锚差分为空〔锁〕+ 对票前锚差异非空且四矿严格递减(480 全域生成)', () => {
+test('建场① 差分 480²: 对 D3 锚差分为空〔锁〕+ 对票前锚差异非空且四矿严格递减(480 全域生成)', () => {
   /* 〔D1-impl-2 一次性重定基线〕原「差异 ⊆ 足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络 ∪ T14 六矩形 ∪
      T16 簇足迹 ∪ 远圈回撤域 ∪ T12 十二域道具落位」对 BASE 的差分在 D1 后实差 185,020 格 / 足迹外
-     139,876 格(林相/地形/松叶全域面)——差分改对 BASE_D1 归零 = 零变化锁, 足迹判据随锚前滚退役;
+     139,876 格(林相/地形/松叶全域面)——差分改对 BASE_D3 归零 = 零变化锁, 足迹判据随锚前滚退役;
      「差异非空」(批 B 生效)与「四矿严格递减」(p 回填方向, 主稿 §3.2.1)仍对票前锚 BASE: 煤 13464→6142 /
-     铁 3521→2003 / 金 2007→725 / 钻 776→231(2026-12-02 实跑)。 */
+     铁 3521→2003 / 金 2007→725 / 钻 776→231(2026-12-02 实跑)。
+     〔改造 D3 推进〕锚由 d10a3f1 前滚到 82b55c4(迁巢 + 保留区让树, 重定前实差 22,129 格), 判据不动。 */
   const ow = oldW(480);
-  const bw = oldW(480, BASE_D1);
+  const bw = oldW(480, BASE_D3);
   const nw = newW(480);
   const a = ow.cells();
   const b = nw.cells();
   assert.ok(diffCells(nw, a, b).length > 0, '480² 批 B 必须生效(铁硐/U-02 富脉域 240² 起生成)');
   const diff = diffCells(nw, bw.cells(), b);
   assert.strictEqual(diff.length, 0,
-      '480² 对 D1-impl-2 锚差分为空(零变化锁): ' +
+      '480² 对 D3 锚差分为空(零变化锁): ' +
       diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
       (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   const ca = oreCounts(a);

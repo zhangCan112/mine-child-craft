@@ -56,7 +56,11 @@ const R1_BASE = 'e927357e484638b03ab37498afc1b0a555c95a26';
    地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 R1_BASE 实差 166,583 格, 远超 36 格护沿面,
    足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
     R1_BASE 仍供 160/240/320² 为空锁与建场③ 耗时基线(两枚皆绿, 不动)。 */
-const R1_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕零变化锁锚由 R1_BASE_D1(d10a3f1) 前滚到 D3 迁巢提交 82b55c4
+    (步骤 5a 旧址压平圆保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 +
+    保留区 25 条让树 185 棵 + K-09 换池; 重定前对 d10a3f1 实差 22,120 格。判据不动(差分为空);
+    票前锚 R1_BASE 的 160/240/320² 为空锁 / 建场③ 耗时基线照旧。 */
+const R1_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 const ADV_GROUND = 24;
 /* 票面 6 棵(巨桦 1 + 巨橡 5, 全带 1 格级螺旋台阶的可登巨树) */
 const RAIL_TREES = ['G-N1', 'G-N3', 'G-N4', 'G-S1', 'G-S2', 'G-S4'];
@@ -66,7 +70,7 @@ const FENCE_ID = 97; /* B_FENCE_PLANKS 木板栅栏(碰撞 1.75) */
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D3 锚) */
   const base = typeof old === 'string' ? old : R1_BASE;
   const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
@@ -368,17 +372,18 @@ test('T-FOR-16-R1〔锁〕门1 自动跳: 栅栏 97 碰撞 1.75, 触屏 autoJump
 });
 
 /* ============ 建场四件(照跑, 判据零改动实跑核) ============ */
-test('T-FOR-16-R1 建场①〔锁〕: 480² 对 D1-impl-2 锚差分为空 + 36 格护沿逐棵对账(世界直读, 票前世界为空气)', () => {
+test('T-FOR-16-R1 建场①〔锁〕: 480² 对 D3 锚差分为空 + 36 格护沿逐棵对账(世界直读, 票前世界为空气)', () => {
   /* 〔D1-impl-2 一次性重定基线〕原「差分 = 36 格护沿新增(全 0 到 97 且 ⊆ t16 簇足迹)」对 R1_BASE 的差分
-     在 D1 后为 166,583 格(林相/地形/松叶全域面), 判据失准——差分改对 R1_BASE_D1 归零(零变化锁);
+     在 D1 后为 166,583 格(林相/地形/松叶全域面), 判据失准——差分改对 R1_BASE_D3 归零(零变化锁);
+     〔改造 D3 推进〕锚由 d10a3f1 前滚到 82b55c4(迁巢 + 保留区让树, 重定前实差 22,120 格), 判据不动。
      「每棵 6 格外沿护沿 = 票前空气 → 97 且在簇足迹内」改世界直读(护沿布设测同源派生), 牙不丢。 */
-  const baseW = worldFor(480, R1_BASE_D1);
+  const baseW = worldFor(480, R1_BASE_D3);
   const preW = worldFor(480, true);
   const newW = worldFor(480, false);
   const o = newW.run('ADV_O');
   const diff = diffCells(newW, baseW.cells(), newW.cells());
   assert.strictEqual(diff.length, 0,
-      '480² 对 D1-impl-2 锚差分为空(零变化锁): ' +
+      '480² 对 D3 锚差分为空(零变化锁): ' +
       diff.slice(0, 8).map((c) => c.slice(0, 3).join(',')).join(' ') +
       (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   const rects = t16.footprintRects(o);

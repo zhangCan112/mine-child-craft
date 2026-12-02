@@ -46,7 +46,11 @@ const T15_BASE = '515b3f6f38edb42800fd3cb3a39aafcc6790084e'; /* 集成 tip(T-FOR
    地形件 ~41k / 矿石域随地形转移 ~10k); 票面「差分 ⊆ 申报足迹」判据在 D1 后失准, 重定前 T15_BASE 实差 183,700 格 / 足迹外 139,876 格,
    足迹矩形豁免不可达——差分归零 = 零变化锁, 后续票以 D1-impl-2 落地后的世界为新基线。
     票前锚 T15_BASE 仍供 160² 差分钉、E-1、E-6 / 东径 / 通廊的新旧对比与建场③ 耗时基线(皆绿, 不动)。 */
-const T15_BASE_D1 = 'd10a3f14ea25f8c32e335f665f9e69cb6690bb14';
+/* 〔改造 D3 推进(2026-12-02, D3-impl 步骤5b)〕零变化锁锚由 T15_BASE_D1(d10a3f1) 前滚到 D3 迁巢提交 82b55c4
+    (步骤 5a 旧址压平圆保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 +
+    保留区 25 条让树 185 棵 + K-09 换池; 重定前对 d10a3f1 实差 22,129 格。判据不动(差分为空);
+    票前锚 T15_BASE 的 160² 差分钉 / E-6 / 东径 / 通廊 / 耗时基线照旧。 */
+const T15_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
 const ADV_GROUND = 24;
 
 /* ============ 规格表(单源: test/helpers/t15-spec-tables.js; 内容坐标, 世界 = 内容 + o) ============ */
@@ -63,7 +67,7 @@ const GUIDE_ABSENT = [
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
 const WORLDS = {};
-function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D1-impl-2 锚) */
+function worldFor(size, old) {/* old: true = 票前锚 | 锚 hash 串(D3 锚) */
   const base = typeof old === 'string' ? old : T15_BASE;
   const key = size + (old ? 'o' + base.slice(0, 7) : 'n');
   if (!WORLDS[key]) {
@@ -271,19 +275,20 @@ test('T-FOR-15 建场①: 160² 差分格 ⊆ 申报足迹(路床/引导物/落�
 });
 
 /* ============ 建场① 差分 480 + 建场③ 耗时 ============ */
-test('T-FOR-15 建场①③: 480² 对 D1-impl-2 锚差分为空〔锁〕+ 耗时 ≤1.5x(读数进回执)', () => {
+test('T-FOR-15 建场①③: 480² 对 D3 锚差分为空〔锁〕+ 耗时 ≤1.5x(读数进回执)', () => {
   /* 〔D1-impl-2 一次性重定基线〕原「480² 差分 ⊆ 申报足迹 ∪ T11 六域 ∪ 矿石域 ∪ T14 支 ∪ T16 簇足迹 ∪
      远圈回撤域」对 T15_BASE 的差分在 D1 后实差 183,700 格 / 足迹外 139,876 格(林相/地形/松叶全域面,
-     足迹矩形豁免不可达)——差分改对 T15_BASE_D1 归零 = 零变化锁, 票面足迹判据随锚前滚退役(本测只用过);
-     建场③ 耗时仍对票前锚 T15_BASE。E-6 / 东径 / 通廊的新旧对比钉不走本锚(见 T15_BASE_D1 注)。 */
+     足迹矩形豁免不可达)——差分改对专用锚归零 = 零变化锁, 票面足迹判据随锚前滚退役(本测只用过);
+     〔改造 D3 推进〕锚由 d10a3f1 前滚到 82b55c4(迁巢 + 保留区让树, 重定前实差 22,129 格), 判据不动。
+     建场③ 耗时仍对票前锚 T15_BASE。E-6 / 东径 / 通廊的新旧对比钉不走本锚(见 T15_BASE_D3 注)。 */
   const oldW = worldFor(480, true);
-  const baseW = worldFor(480, T15_BASE_D1);
+  const baseW = worldFor(480, T15_BASE_D3);
   const newW = worldFor(480, false);
   assert.strictEqual(newW.oob().length, 0, '480 越界写哨兵零命中(建场②复钉)');
   const diff = diffCells(newW, baseW.cells(), newW.cells());
   /* 〔D1-impl-2 防爆〕差分清单只断长度(同建场① 160² 注) */
   assert.strictEqual(diff.length, 0,
-      '480² 对 D1-impl-2 锚(' + T15_BASE_D1.slice(0, 7) + ')差分为空(零变化锁): ' +
+      '480² 对 D3 锚(' + T15_BASE_D3.slice(0, 7) + ')差分为空(零变化锁): ' +
       diff.slice(0, 8).map((c) => c.join(',')).join(' ') + (diff.length > 8 ? ' 等 ' + diff.length + ' 格' : ''));
   assert.ok(newW.ms <= oldW.ms * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③, 基线 = 票前锚 T15_BASE): old=' + oldW.ms +
@@ -307,6 +312,10 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
     return w.run('advInKRect(' + x + ',' + z + ')') && !zoneAt(w, x, z);
   };
   const s = (x, z) => ADV_GROUND + w.run('advHeightAt(' + x + ',' + z + ')');
+  /* 〔改造 D3 改断言〕旧世界自身地表顶: 黑巢旧址 r9 压平圆随迁撤走 → 西径 K 段 x∈[165,185] 地表 -1
+     (自然起伏; D3 §1.8 旧址回自然, 申报 D2 I-1)——新旧同 y 比对会读到旧世界地面下一格而假红,
+     「T15 不写此格」语义改按各世界自己的地表顶比块值(本测三处同 y 比对同改) */
+  const os = (x, z) => ADV_GROUND + oldW.run('advHeightAt(' + x + ',' + z + ')');
   /* 斜段理想线格集(世界坐标, 圆整采样与下方斜段断言同式): 斜段按稿面写床
      不问直段 parity(K 稿 G.1 斜段=端点连线), 北径 diag 端点 (59,74) 恰为
      奇格且落在北径 run2 内——直段「奇格不得改写」对斜段线格不适用, 口径
@@ -371,15 +380,17 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
               assert.strictEqual(cell(x, top, z), 4,
                   seg.name + ' 间断铺 (' + x + ',' + z + ') 偶格须圆石@地表, 实 ' + cell(x, top, z));
             } else {
-              assert.strictEqual(cell(x, top, z), ocell(x, top, z),
-                  seg.name + ' 奇格不得由本票改写 (' + x + ',' + z + ')');
+              /* 〔改造 D3 改断言〕奇格「不得改写」= 两世界各自地表面上同为自然面块(原同 y 比对撞上黑巢旧址
+                 压平圈撤走后的地表 -1, 见 os 注)。「T15 不写奇格」语义不变 */
+              assert.strictEqual(cell(x, top, z), ocell(x, os(x, z), z),
+                  seg.name + ' 奇格不得由本票改写 (' + x + ',' + z + '; 新地表 y' + top + ' / 旧 y' + os(x, z) + ')');
             }
           } else {
-            if (ocell(x, top, z) === 1) {
+            if (ocell(x, os(x, z), z) === 1) {
               assert.strictEqual(cell(x, top, z), 2,
                   seg.name + ' 踩出的道 (' + x + ',' + z + ') 草皮须换泥土, 实 ' + cell(x, top, z));
             } else {
-              assert.strictEqual(cell(x, top, z), ocell(x, top, z),
+              assert.strictEqual(cell(x, top, z), ocell(x, os(x, z), z),
                   seg.name + ' 非草皮格不得改写 (' + x + ',' + z + ') 实 ' + cell(x, top, z));
             }
           }
@@ -392,8 +403,8 @@ test('T-FOR-15 480 路床: K 段直段逐格(间断铺 parity/踩出的道换皮
           if (!gates(seg, x, z)) continue;
           if (pieceAnchors.has(x + ',' + z)) continue;
           const top = s(x, z);
-          assert.strictEqual(cell(x, top, z), ocell(x, top, z),
-              seg.name + ' 断点 (' + x + ',' + z + ') 路消失(格不得改写)');
+          assert.strictEqual(cell(x, top, z), ocell(x, os(x, z), z),
+              seg.name + ' 断点 (' + x + ',' + z + ') 路消失(格不得改写; 各世界自身地表顶)');
         }
       }
     }
@@ -629,7 +640,7 @@ test('T-FOR-15 E-6: 轴线通廊(x∈[304,468) |z-234.5|<=8) R0~R1 段零树干�
       'E-6 R0~R1 段轴线中央行(z 231~238)零树叶(主径轴线一眼看穿门到塔): ' + leavesOpen.slice(0, 12).join(' '));
 });
 
-test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区 37 棵橡树逐棵(干 + 叶)逐格不动', () => {
+test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区 37 棵橡树逐棵(干 + 叶)逐格不动', (t) => {
   const oldW = worldFor(480, true);
   const w = worldFor(480, false);
   const o = w.run('ADV_O');
@@ -667,14 +678,33 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
   assert.strictEqual(JSON.stringify(spots), spotsOld, '核区树清单 advTreeSpots 新旧逐棵全等(37 棵核心橡树)');
   const bufA = oldW.cells(); const bufB = w.cells();
   const at = (buf, x, y, z) => buf[(y * w.D + z) * w.W + x];
+  /* 〔改造 D3 改断言〕D3 §10.1 #3 前庭两套布局 + §2.3 黑巢迁位: 旧世界(票前 adventure-core 黑巢仍在旧址
+     (186,232) + 工作树现态 k-core)在旧址按 K4_LAYOUT_480 建了前庭, 新世界黑巢迁西野南麓 (66,262) 后旧址件
+     随迁撤走——茧B 横躺原木 (193,25,237) 落清单橡 (195,239) 的 5×5 冠包络内, 是申报件料不是橡树格
+     (与 T13 风车轮毂原木同族, 见上注)。包络判据把「旧址前庭茧件料格」(茧原木 + 茧顶叶; 坐标由旧世界
+     K4_LAYOUT_480 × 旧址丘心派生, 不抄字面量) 从「旧 5/7 格」里剔除后, 37 棵自身干叶仍逐格全等。 */
+  const oldDen = oldW.run('JSON.parse(JSON.stringify(ADV_NESTS[3]))');
+  const oldK4 = oldW.run('JSON.parse(JSON.stringify(K4_LAYOUT_480))');
+  const d3OldForecourt = new Set();
+  for (const c of oldK4.cocoons) {
+    const lx = oldDen.x + c.log[0]; const lz = oldDen.z + c.log[1];
+    const wx = oldDen.x + c.wool[0]; const wz = oldDen.z + c.wool[1];
+    d3OldForecourt.add(lx + ',' + (ADV_GROUND + oldW.run('advHeightAt(' + lx + ',' + lz + ')') + 1) + ',' + lz);
+    d3OldForecourt.add(wx + ',' + (ADV_GROUND + oldW.run('advHeightAt(' + wx + ',' + wz + ')') + 2) + ',' + wz);
+  }
   const hurt = [];
   let oakCells = 0;
+  let d3PieceCells = 0;
   for (const s of spots) {
     for (let dx = -2; dx <= 2; dx++) {
       for (let dz = -2; dz <= 2; dz++) {
         for (let y = 25; y < 42; y++) {
           const oa = at(bufA, s.x + dx, y, s.z + dz);
           if (oa !== 5 && oa !== 7) continue;
+          if (d3OldForecourt.has((s.x + dx) + ',' + y + ',' + (s.z + dz)) && at(bufB, s.x + dx, y, s.z + dz) !== oa) {
+            d3PieceCells++;
+            continue;
+          }
           oakCells++;
           const nb = at(bufB, s.x + dx, y, s.z + dz);
           if (nb !== oa) {
@@ -685,8 +715,10 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
       }
     }
   }
-  assert.strictEqual(hurt.length, 0, '核区 37 棵橡树逐棵(干 + 叶)逐格不动(旧 ' + oakCells + ' 格零缺失, 零改值): ' +
-      hurt.slice(0, 8).join(' | '));
+  assert.strictEqual(hurt.length, 0, '核区 37 棵橡树逐棵(干 + 叶)逐格不动(旧 ' + oakCells + ' 格零缺失, 零改值; 另剔除 D3 旧址前庭茧件料 ' +
+      d3PieceCells + ' 格): ' + hurt.slice(0, 8).join(' | '));
+  assert.ok(d3PieceCells >= 1 && d3PieceCells <= 4,
+      'D3 旧址前庭茧件料格在冠包络内应为小量(实测 1: 茧B 原木 (193,25,237) 落橡 (195,239) 包络), 实 ' + d3PieceCells);
   const treeSet = (buf) => {
     const out = new Set();
     for (let x = 192; x < 288; x++) {
@@ -702,16 +734,35 @@ test('T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区
   const newTrees = treeSet(bufB);
   /* 窗缘 2 格: 核外新区散布树(干在窗外)的冠(rad 2)溢进窗内的格 */
   const nearEdge = (x, z) => x < 192 + 2 || x > 287 - 2 || z < 184 + 2 || z > 287 - 2;
+  /* 〔改造 D3 改断言〕D3 新址影响圈: 迁位巢新址压平圆 r+40(高度场实际影响 r+32, 与 D1 地形件影响域同
+     口径)。K-12 松林盘(T5 件 advBuildPineGrove (282,188) r15)北缘离新 K-10 (288,158) 31 格, 松 (287,189)
+     随渐变带地表 -2→-1 抬 1 格(坡地件随地表写), 旧冠底叶层 3 格 (285,25,188..190) 随之上移——是申报件料
+     随地表, 不是核心橡树缺失; 圈内缺失/新增按 D3 足迹放行, 圈外判据不动。 */
+  const d3Nests = w.run('JSON.parse(JSON.stringify(ADV_NESTS.slice(0, 4).map((n, i) => [n.x, n.z, advNestReloc(i)])))');
+  const d3Flats = w.run('JSON.parse(JSON.stringify(ADV_FLATS.map((f) => [f.cx, f.cz, f.r])))');
+  const d3News = [];
+  for (const [nx, nz, rel] of d3Nests) {
+    if (!rel[0] && !rel[1]) continue; /* 未迁位行(K-09 暂缓)无新址 */
+    const fr = d3Flats.find((f) => f[0] === nx && f[1] === nz);
+    assert.ok(fr, 'D3 新址压平圆在册(ADV_FLATS 行心 = ADV_NESTS 现址): r 取表值');
+    d3News.push([nx, nz, fr[2] + 40]);
+  }
+  const inD3New = (x, z) => d3News.some(([nx, nz, r]) => Math.hypot(x - nx, z - nz) < r);
   const lostFar = [...oldTrees].filter((k) => !newTrees.has(k)).map((k) => k.split(',').map(Number))
-      .filter(([x, , z]) => !nearEdge(x, z));
+      .filter(([x, , z]) => !nearEdge(x, z) && !inD3New(x, z));
   assert.strictEqual(lostFar.length, 0,
-      '窗树层旧树格缺失只许在窗缘 2 格(核外新区树冠溢, D1 密度/树种面; 窗内 = 核心橡树域零缺失): ' +
-      lostFar.slice(0, 6).map((c) => c.join(',')).join(' '));
+      '窗树层旧树格缺失只许在窗缘 2 格(核外新区树冠溢, D1 密度/树种面)∪ D3 新址影响圈(K-12 松随地表抬升); ' +
+      '窗内 = 核心橡树域零缺失: ' + lostFar.slice(0, 6).map((c) => c.join(',')).join(' '));
+  const d3Lost = [...oldTrees].filter((k) => !newTrees.has(k)).map((k) => k.split(',').map(Number))
+      .filter(([x, , z]) => !nearEdge(x, z) && inD3New(x, z));
+  t.diagnostic('窗树层 D3 新址影响圈内缺失 ' + d3Lost.length + ' 格: ' + d3Lost.map((c) => c.join(',')).join(' '));
+  assert.ok(d3Lost.length >= 1 && d3Lost.length <= 12,
+      'D3 新址影响圈内缺失应为 K-12 松 (287,189) 冠底叶层小量格数(实测 3), 实 ' + d3Lost.length);
   const rects13 = t13.footprintRects({x: 160, z: 160});
   const stray = [...newTrees].filter((k) => !oldTrees.has(k)).map((k) => k.split(',').map(Number))
-      .filter(([x, y, z]) => !t13.inRects(rects13, x, y, z) && !nearEdge(x, z));
+      .filter(([x, y, z]) => !t13.inRects(rects13, x, y, z) && !nearEdge(x, z) && !inD3New(x, z));
   assert.strictEqual(stray.length, 0,
-      '窗树层新增格 ⊆ T-FOR-13 申报包络(件料非树, 新增有主) ∪ 窗缘 2 格(核外新区树冠溢, D1): ' +
+      '窗树层新增格 ⊆ T-FOR-13 申报包络(件料非树, 新增有主) ∪ 窗缘 2 格(核外新区树冠溢, D1) ∪ D3 新址影响圈: ' +
       stray.slice(0, 6).map((c) => c.join(',')).join(' '));
 });
 
