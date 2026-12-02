@@ -70,9 +70,16 @@ const ADV_JUNCTIONS = [...ADV_JUNCTIONS_Z2, ...ADV_JUNCTIONS_X2, ...ADV_JUNCTION
 /* ---------- 禁入足迹表(U 稿 I.2 :1117-1124 显式 8 行, 内容坐标书写) ----------
    disc 行 cx/cz 平移(r/yLo/yHi 非坐标不平移); rect 行 x1/x2/z1/z2 分组平移
    (yLo/yHi 不平移)——坑两行 y 全深(I.2 :1121-1122 只留「坑下留守」规则,
-   yLo/yHi 缺省)。disc 组内存稿序, rect 两行随后, 消费按 id 查行。 */
+   yLo/yHi 缺省)。disc 组内存稿序, rect 两行随后, 消费按 id 查行。
+   〔改造 D3 §10.1 #2 三表同量〕K-09 圆与 ADV_NESTS[0] 同读一张增量表
+   (advNestReloc(0), adventure-core 单一权威; 裸装载缝同恒等): 生产档 480 世界心
+   (261,172), 开发档恒等 (44,60)。 */
+const K09_DISC_RELOC = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
 const ADV_U_KEEPOUT_DISC = advJunctionShift([ /* disc 6 行 */
-  {id: 'K-09', shape: 'disc', cx: 44, cz: 60, r: 10, yLo: 14, yHi: 23}, /* 近巢(= ADV_NESTS[0]) */
+  /* K-09 圆随巢迁位(改造 D3 §10.1 #2 三表同量): 增量与 ADV_NESTS[0] 同读 advNestReloc(0)——
+     生产档 480 世界心 (261,172); 开发档/裸装载恒等 (44,60) */
+  {id: 'K-09', shape: 'disc', cx: 44 + K09_DISC_RELOC[0], cz: 60 + K09_DISC_RELOC[1], r: 10,
+    yLo: 14, yHi: 23}, /* 近巢(= ADV_NESTS[0]) */
   {id: 'K-10', shape: 'disc', cx: 96, cz: 36, r: 16, yLo: 7, yHi: 23}, /* 中巢(= ADV_NESTS[1]) */
   {id: 'K-11', shape: 'disc', cx: 20, cz: 16, r: 16, yLo: 7, yHi: 23}, /* 远巢(= ADV_NESTS[2]) */
   {id: 'COAL-PIT', shape: 'disc', cx: 100, cz: 52, r: 8}, /* 煤坑(= ADV_PITS[0], y 全深缺省) */

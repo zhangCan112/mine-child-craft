@@ -56,7 +56,8 @@ test('入口 advBuildK 在册且是函数', () => {
    站位 y19(空气 y19~21, 地板 y18); 刷怪笼 (49,19,60); 箱 K-09-C1 (48,19,54)。 */
 const ANCHOR = {x: 44, z: 60};
 const SPAWNER_AT = {x: 49, y: 19, z: 60};
-const CHEST_480 = '208,19,214'; /* 480² 世界系 = 内容 + o(160,160) */
+const CHEST_480 = '265,19,166'; /* 480² 世界系 = 内容 (48,19,54) + o(160,160) + RELOC480[0](57,-48)
+    (改造 D3 §10.1 #2: K-09 迁位 (261,172), D3 稿 §2.3 平移后关键格「箱 K-09-C1 (265,19,166)」) */
 /* 入口阶梯(2 宽 x∈[44,45], 自丘南口向北直下): 每级站位 s(空气 s..s+1, 地板 s-1) */
 const FRONT_STAIRS = [
   {z: 61, s: 25}, {z: 60, s: 24}, {z: 59, s: 23},
@@ -456,14 +457,19 @@ test('T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命
   assert.ok(tNew <= tOld * 1.5 + 100,
       'advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): ' +
       'old=' + tOld + 'ms new=' + tNew + 'ms');
-  /* 480² 平移链: 箱与登记随 o=(160,160) 命中 K 稿 E 节世界系坐标 */
+  /* 480² 平移链: 箱与登记随 o=(160,160) + 重定位增量命中——〔改造 D3 §10.1 #2〕生产档
+     K-09 随 ADV_NEST_RELOC480[0]=(+57,-48) 迁到 (261,172): 旧址 (208,19,214) 零残留 */
   const bigBuf = newW.cells();
   const bigCell = (x, y, z) => bigBuf[(y * newW.D + z) * newW.W + x];
   const at480 = CHEST_480.split(',').map(Number);
   assert.strictEqual(bigCell(at480[0], at480[1], at480[2]), ID.chestSmall,
-      '480² K-09-C1 落 (208,19,214)(K 稿 E 节世界系; advShiftAll 平移锚)');
-  assert.deepStrictEqual(newW.run('advLootTableAt(208, 19, 214, true)'), w480T1(newW),
-      '480² 登记坐标随平移命中 K-09-C1 取 T1');
+      '480² K-09-C1 落 (265,19,166)(D3 稿 §2.3 新址; advShiftAll 平移锚 + RELOC480 增量)');
+  assert.deepStrictEqual(newW.run('advLootTableAt(265, 19, 166, true)'), w480T1(newW),
+      '480² 登记坐标随平移+增量命中 K-09-C1 取 T1(三表同量: 箱位与登记同读一张增量表)');
+  assert.strictEqual(bigCell(208, 19, 214), 3,
+      '480² 旧址 K-09-C1 格 (208,19,214) 回到自然实心(零残留; 旧地窖空气重放无害见 D3 §9.2)');
+  assert.strictEqual(newW.run('ADV_LOOT_CHESTS.find((c) => c.id === "K-09-C1").x'), 265,
+      '登记表 K-09-C1.x = 265(与建场落位同源, 三表同量)');
   assert.strictEqual(newW.oob().length, 0, '480² 越界写哨兵零命中(建场②)');
   /* 建场④ 真清扫器: 新旧世界各扫一遍, 新增可扫除物须零(K-09 无树叶件;
      栅栏/篝火/路标石/苔石斑全部不可扫——既有基线移除集之外零新增) */

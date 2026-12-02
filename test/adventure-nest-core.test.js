@@ -324,3 +324,38 @@ test('advNestCoreLit: y 缺省行返 0——现状行无巢心, 光照门不适�
   assert.strictEqual(Nest.advNestCoreLit(() => 15, {x: 8, z: 8, kinds: ['zombie']}), 0,
       '无 y 无从定巢心格: 返 0 = 门永不触发 = 现状行为');
 });
+
+/* ============ 改造 D3 §10.1 #1: ADV_NEST_RELOC480 只在生产默认档生效 ============
+   增量表住 adventure-core(装载期常量面), 本处经 sized-world 钉档 vm 装载全链读表
+   (零建场, 四档各装一次); 240/320 开发档 o=(40,40)/(80,80) 而 ADV_NESTS 逐行恰为
+   「内容书写值 + o」= 增量零生效; 160 档 o=0 恒等书写值; 仅 480 档加增量。 */
+test('改造 D3: ADV_NEST_RELOC480 四增量在 240/320 档不生效(行值 = 内容 + o), 160 恒等, 480 生效', () => {
+  const {mkSizedWorld} = require('./helpers/sized-world.js');
+  const RAW = [[44, 60], [96, 36], [20, 16], [26, 72]]; /* 内容书写值(160 基准字面量) */
+  const RELOC = [[57, -48], [32, -38], [-12, -16], [-120, 30]]; /* D3 稿 §2.3 三处迁位增量 + 黑巢 */
+  for (const size of [160, 240, 320, 480]) {
+    const w = mkSizedWorld({size});
+    const o = w.run('ADV_O');
+    const rows = w.run('ADV_NESTS.map((n) => [n.x, n.z])');
+    assert.deepStrictEqual(w.run('ADV_NEST_RELOC480'),
+        {0: RELOC[0], 1: RELOC[1], 2: RELOC[2], 3: RELOC[3]}, size + ' 档: 增量表四行在册(单一权威)');
+    for (let i = 0; i < 4; i++) {
+      const on = size === 480 ? RELOC[i] : [0, 0]; /* 仅生产默认档生效 */
+      assert.deepStrictEqual(rows[i], [RAW[i][0] + o.x + on[0], RAW[i][1] + o.z + on[1]],
+          size + ' 档 ADV_NESTS[' + i + '] = 内容 ' + RAW[i] + ' + o + 增量 ' + on);
+      assert.deepStrictEqual(w.run('advNestReloc(' + i + ')'), on, size + ' 档 advNestReloc(' + i + ')');
+    }
+    /* 尾三行矿场守卫(custom, 下标不在增量表内)四档零变化 */
+    for (let i = 4; i < 7; i++) {
+      assert.deepStrictEqual(w.run('advNestReloc(' + i + ')'), [0, 0], size + ' 档 custom 行 ' + i + ' 增量恒 [0,0]');
+    }
+    assert.strictEqual(rows.length, 7, size + ' 档七巢行数不动(下标 0..6 稳定)');
+  }
+  /* 480 档新址(D3 §12.1 P1 读数)与三表同量读数 */
+  const w480 = mkSizedWorld({size: 480});
+  const hut = w480.run('ADV_HUT_C');
+  const d = w480.run('ADV_NESTS.slice(0, 4).map((n) => ' +
+      'Math.hypot(n.x - ' + hut.x + ', n.z - ' + hut.z + ').toFixed(1))');
+  assert.deepStrictEqual(d, ['79.8', '106.7', '96.8', '156.4'],
+      'P1 探针: K-09 79.8 · K-10 106.7 · K-11 96.8 · 黑巢 156.4(D3 §12.1)');
+});

@@ -73,14 +73,19 @@ const ADV_LOOT_TIERS = {
 /* ---------- K 段 16 行(K 稿 E 节落点表锚) ----------
    内容坐标书写(= K 稿 480² 世界系减 o), advShiftAll 装载期平移派生世界坐标;
    160² 钉档下 o=(0,0) 恒等。单格行与双格行分组平移: advShift 逐字段显式是
-   硬要求, x2 缺省行不进 ['x','x2'] 名单(防 undefined+o=NaN)。 */
+   硬要求, x2 缺省行不进 ['x','x2'] 名单(防 undefined+o=NaN)。
+   〔改造 D3 §10.1 #2 三表同量〕K-09-C1 与 ADV_NESTS[0] 同读一张增量表
+   (advNestReloc(0), adventure-core 单一权威): 生产档 480 箱随巢迁到新址地窖,
+   开发档增量恒 [0,0]; 裸装载缝(缺 adventure-core)同恒等。 */
+const K09_CHEST_RELOC = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
 const K_CHESTS = advShiftAll([ /* 单格 14 行(72) */
   {id: 'K-02-C1', x: 60, y: 25, z: 77, type: 72, tier: 'T1',
     table: {rolls: [['bread', 3, 0], ['apple', 4, 0]], rare: []}}, /* 应急食盒: 面包 3+苹果 4 零掷(K 稿 B.2 食物专表) */
   {id: 'K-03-C1', x: 71, y: 25, z: 98, type: 72, tier: 'T1'}, /* 风车门前东侧 */
   {id: 'K-06-C1', x: 109, y: 25, z: 56, type: 72, tier: 'T1'}, /* 煤坑头架南柱脚下(矿井口) */
   {id: 'K-08-C1', x: 64, y: 25, z: 11, type: 72, tier: 'T1'}, /* 山洞口侧阶旁 */
-  {id: 'K-09-C1', x: 48, y: 19, z: 54, type: 72, tier: 'T1'}, /* 近巢地窖里屋 */
+  {id: 'K-09-C1', x: 48 + K09_CHEST_RELOC[0], y: 19, z: 54 + K09_CHEST_RELOC[1], type: 72, tier: 'T1'}, /* 近巢地窖里屋
+      (生产档 480 随巢迁位: 内容 (105,6) = 世界 (265,19,166), 增量与 ADV_NESTS[0] 同读一张表) */
   {id: 'K-19-C1', x: 153, y: 20, z: 119, type: 72, tier: 'T1'}, /* D2 里屋 */
   {id: 'K-21-C1', x: 140, y: 25, z: 58, type: 72, tier: 'T1'}, /* 灯油棚门西 */
   {id: 'K-22-C1', x: 14, y: 27, z: 108, type: 72, tier: 'T1'}, /* 老屋基 */

@@ -180,8 +180,12 @@ function advK4Moss() {
    (矩形不扩、断言不改, 订正批 2026-12-01 · 依据 18 评审⑪措辞收口)。 */
 
 function advBuildK09() {
-  const ox = ADV_O.x;
-  const oz = ADV_O.z;
+  /* 〔改造 D3 §10.1 #2 三表同量〕内容坐标原点 = ADV_O + 巢位重定位增量(与 ADV_NESTS[0] /
+     K-09-C1 / 交叉登记 K-09 圆同读 advNestReloc(0) 一张表): 开发档增量 [0,0] 逐字节不变,
+     生产档 480 整段拓扑一字不改地平移到 (261,172); 裸装载缝(缺 adventure-core)恒等 */
+  const k9 = typeof advNestReloc === 'function' ? advNestReloc(0) : [0, 0];
+  const ox = ADV_O.x + k9[0];
+  const oz = ADV_O.z + k9[1];
   const carve = (x1, y1, z1, x2, y2, z2) => {/* 内容坐标掏腔(空气) */
     SceneKit.fill(x1 + ox, y1, z1 + oz, x2 + ox, y2, z2 + oz, 0);
   };

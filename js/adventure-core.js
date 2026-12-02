@@ -648,7 +648,8 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
      5.0~7.28 一并在带内, 掷点经落位校验(站格空气+脚下实心)必落腔 */
   {x: 96, z: 36, kinds: ['spider', 'spider', 'zombie']}, /* 中巢·矿业圈: 虫虫族主打蜘蛛 */
   {x: 20, z: 16, kinds: ['creeper', 'creeper', 'spider']}, /* 远巢·深险圈: 草木族苦力怕(最难) */
-  {x: 26, z: 72, den: true, kinds: ['creeper', 'creeper', 'cave_spider']}, /* 黑巢·沼泽门(西带入口段):
+  {x: 26, z: 72, den: true, kinds: ['creeper', 'creeper', 'cave_spider']}, /* 黑巢·沼泽门(西带入口段; 开发档口径——
+       生产档 480 经 ADV_NEST_RELOC480 迁西野南麓 (66,262), 改造 D3 §1.2):
       主巢(副本入口)。守卫池 R-10 黑巢地上布点重排(PO 2026-11-29 授权地上布点重排):
       苦力怕 x2 主打种在前 + 洞穴蜘蛛 x1 保留(cave_spider 首秀=它的家, den-nest D7,
       MC 刷怪笼地牢正典)——只换池不改配额(ADV_NEST_MIN/MAX 2/3 不动); 与地上
@@ -674,14 +675,34 @@ const ADV_NESTS = advShiftAll([ /* 怪物巢穴位点(土丘洞穴): 难度序 =
   /* U-04 守卫房 巢位锚 (234.5,8,347): P1 腔体不建行先落(B.12/T-FOR-26,
      480² 起锚入世界像; 巢心不落=D.4 探针) */
 ], ['x'], ['z']); /* 黑巢落位注释里的带内口径字面量=160 基准沿革留档, 平移后坐标随表走 */
+/* 〔改造 D3 §10.1 #1〕480-only 重定位增量表(单一权威; 行下标 → [dx,dz], 内容坐标增量 =
+   世界坐标增量): 仅生产默认档(advOnlyProdTier)在装载期加到 ADV_NESTS[i].x/z——
+   160/240/320 逐字节不变, 行键零新增(ADV_NEST_SCHEMA 16 键不动), 下标 0..6 不动。
+   新址(世界 480, D3 稿 §2.3): K-09 (261,172) d=79.8 R1 外沿 · K-10 (288,158) ·
+   K-11 (168,160) · 黑巢 (66,262) d=156.4 西野南麓。派生面(ADV_FLATS 巢丘圆/涌出锚/
+   守卫锚/ax·az 回写/advBuildDenNest/门框/advDenDoorAt/紫门光柱/4 处 r9 排除圈)全在
+   ADV_NESTS 之后求值, 自动跟走零改; 三张手写登记表(真宝箱 K-09-C1/交叉登记 K-09 圆/
+   advBuildK09 内容坐标)各读 advNestReloc(0) 同量平移(D3 稿 §14.1: 增量收敛到一个函数) */
+const ADV_NEST_RELOC480 = {0: [57, -48], 1: [32, -38], 2: [-12, -16], 3: [-120, 30]};
+function advNestReloc(i) {/* 巢位行 i 的重定位增量 [dx,dz]: 非生产默认档恒 [0,0](RELOC480 不生效);
+    下标不在表内(矿场守卫 custom 行)恒 [0,0] */
+  if (!advOnlyProdTier()) return [0, 0];
+  return ADV_NEST_RELOC480[i] || [0, 0];
+}
+ADV_NESTS.forEach((n, i) => {/* 装载期平移: 只动 x/z 两个已在 schema 内的键 */
+  const d = advNestReloc(i);
+  n.x += d[0]; n.z += d[1];
+});
 const ADV_DEN_NEST_DOOR = {x: ADV_NESTS[3].x + 0.5, z: ADV_NESTS[3].z + 7.5}; /* 黑巢洞口外涌出点(夜怪从洞里爬出来的落位,
     敞廊南缘外 2 格——出生即「爬出洞口」观感, 家锚=洞口在壳层挂)。
     派生自 ADV_NESTS[3](单一权威, 不抄第二份坐标)——2026-11-06 副本迁驻西带, 锚随表走 */
 /* 黑巢地上守卫家锚(R-10/K 稿 B.4): 守卫出生环心 = 丘南涌出台阶东侧 n+(3,8)——
-    480 世界系 (189,240)(K 稿 B.4 微调窗内)。派生自 ADV_NESTS[3](单一权威,
-    不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)——地上布点重排(PO 2026-11-29
-    授权)后日间守卫绕此锚出生, 丘西/北外延不布守卫(锚减出生环半径 4.5 不及),
-    距西径 K 段 >=14(南段恰 14, 路床不进前庭的绕行承诺) */
+    开发档 480 世界系 (189,240)(K 稿 B.4 微调窗内); 生产档 480 随 RELOC480 迁到
+    (69,270)(改造 D3 §1.3: 西野南麓新址, 丘北坡与西半侧永远无守卫)。派生自
+    ADV_NESTS[3](单一权威, 不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)——地上布点
+    重排(PO 2026-11-29 授权)后日间守卫绕此锚出生, 丘西/北外延不布守卫(锚减出生环
+    半径 4.5 不及); 生产档锚到西径 band 0 南缘(z=236) 33 格(旧址 ≥14 的绕行承诺
+    退场, D3 §1.9 I-1) */
 const ADV_DEN_GUARD_ANCHOR = {x: ADV_NESTS[3].x + 3, z: ADV_NESTS[3].z + 8};
 Object.assign(ADV_NESTS[3], {ax: ADV_DEN_GUARD_ANCHOR.x, az: ADV_DEN_GUARD_ANCHOR.z}); /* 守卫家锚回写行:
     行键 ax/az 已在巢位核心 ADV_NEST_SCHEMA 清单(A.4-1 schema 坐标族, advNestRows
@@ -5742,6 +5763,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ADV_PORTAL, advPortalFrame, advPortalFrameX,
     advInPortal, advPortalSiteOk, advPortalExit,
     ADV_DEN_NEST_DOOR, ADV_DEN_GUARD_ANCHOR, /* 黑巢双锚: 涌出点 + 地上守卫家锚(R-10 派生) */
+    ADV_NEST_RELOC480, advNestReloc, /* 改造 D3 §10.1 #1: 480-only 巢位重定位增量表 + 取增量缝 */
     advIsDoor, advIsDoorLower, advDoorSiteOk, advDoorTogglePlan,
     advDoorIdsStale, advDoorIdsMigrate,
     advBedSiteOk,

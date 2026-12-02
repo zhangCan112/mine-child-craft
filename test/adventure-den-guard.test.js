@@ -59,7 +59,7 @@ test('T-FOR-17 W2 红: 黑巢守卫池改 + 派生锚 ADV_DEN_GUARD_ANCHOR 回�
   /* typeof 防御: 红期常量缺席读 null(红因=断言红, 非 vm 装具炸, conventions §7.4) */
   const anchor = w160.run('typeof ADV_DEN_GUARD_ANCHOR === "undefined" ? null : ADV_DEN_GUARD_ANCHOR');
   assert.deepStrictEqual(anchor, {x: 29, z: 80},
-      '派生锚 = ADV_NESTS[3] + (3,8) = 内容 (29,80); 480 世界系 (189,240)(W7 探针)');
+      '派生锚 = ADV_NESTS[3] + (3,8) = 内容 (29,80); 开发档 480 世界系 (189,240); 生产档 480 随 RELOC480 迁 (69,270)(改造 D3, 见 W7)');
   const anchorDerived = w160.run('ADV_DEN_GUARD_ANCHOR.x === ADV_NESTS[3].x + 3 && ' +
       'ADV_DEN_GUARD_ANCHOR.z === ADV_NESTS[3].z + 8');
   assert.strictEqual(anchorDerived, true, '锚是派生量(单一权威不抄第二份坐标, ADV_DEN_NEST_DOOR 同款)');
@@ -109,51 +109,79 @@ test('T-FOR-17 W3 红: advNestSpot 掷环心自取 ax/az(守卫出生环绕家�
 });
 
 /* ============================================================
-   探针段 — 守卫锚距西径 K 段(K 稿 G.1 W-西, 480 世界系)
+   探针段 — 守卫锚距西径(生产档 480 世界系, 改造 D3 迁位后新址)
    ============================================================ */
 
-const distRect = (px, pz, r) => {
-  const dx = px < r.x1 ? r.x1 - px : px > r.x2 ? px - r.x2 : 0;
-  const dz = pz < r.z1 ? r.z1 - pz : pz > r.z2 ? pz - r.z2 : 0;
-  return Math.hypot(dx, dz);
-};
-/* 西径 K 段绕前庭三段(K 稿 G.1 W-西行): J2 东行 / 前庭西缘南下 / 前庭以南东行。
-   北上畜栏西门两段(x[197,198]z[242,255] 与 z[242,243]x[197,199])不入本探针:
-   那是家界内接栏尾段, 由家环安全圈(H1, 畜栏西栅 d≈21<24)承担, 14 格承诺
-   的口径是「路床不进前庭三环」的绕行段(K 稿 B.4 西径怎么过) */
-const SEG_J2 = {x1: 160, x2: 172, z1: 232, z2: 233};
-const SEG_WEST = {x1: 172, x2: 173, z1: 232, z2: 253};
-const SEG_SOUTH = {x1: 172, x2: 197, z1: 254, z2: 255};
-
 test('T-FOR-17 W7 红: 守卫锚距西径 K 段 >=14(南段恰 14), 游荡边与涌出锚不到路不进栏, 丘西/北不布守卫', () => {
+  /* 〔改造 D3 §10.1 #1〕旧址三段的「守卫锚距西径 K 段」读数是开发档 480 世界系口径——
+     生产档 480 黑巢已经 ADV_NEST_RELOC480 迁到西野南麓 (66,262), 本测改断言到新址
+     (D3 稿 §1.2/§1.4 间距复核); 旧址读数留给 D3 退役记录(订正 ⑦: 绕行理由消失) */
   const w4 = mkSizedWorld({size: 480}); /* 装载不建场: 常量派生面(480 世界系) */
   /* typeof 防御: 红期常量缺席读 null(红因=断言红, 非 vm 装具炸, conventions §7.4) */
   const anchor = w4.run('typeof ADV_DEN_GUARD_ANCHOR === "undefined" ? null : ' +
       '{x: ADV_DEN_GUARD_ANCHOR.x, z: ADV_DEN_GUARD_ANCHOR.z}');
-  assert.deepStrictEqual(anchor, {x: 189, z: 240},
-      '480 世界系锚 (189,240) = 内容 (29,80) + o(160) (K 稿 B.4 涌出台阶东侧微调窗)');
-  const dSouth = distRect(anchor.x, anchor.z, SEG_SOUTH);
-  const dWest = distRect(anchor.x, anchor.z, SEG_WEST);
-  const dJ2 = distRect(anchor.x, anchor.z, SEG_J2);
-  assert.strictEqual(dSouth, 14, '守卫锚距前庭以南段恰 14 格(K 稿 B.4: 守卫平时驻锚 2 格内, 离路 >=12)');
-  assert.strictEqual(dWest, 16, '守卫锚距前庭西缘南下段 16 格');
-  assert.ok(Math.min(dSouth, dWest, dJ2) >= 14,
-      '守卫锚距西径 K 段 >=14 格(票面探针; 读数 14/16/18.4)');
+  assert.deepStrictEqual(anchor, {x: 69, z: 270},
+      '480 世界系锚 (69,270) = 新址丘心 (66,262) + (3,8) (D3 稿 §1.3 守卫锚派生 n+(3,8) 零改)');
   const door = w4.run('ADV_DEN_NEST_DOOR');
-  assert.deepStrictEqual(door, {x: 186.5, z: 239.5}, '480 涌出锚 (186.5,239.5)(K 稿 J.2 原值)');
+  assert.deepStrictEqual(door, {x: 66.5, z: 269.5}, '480 涌出锚 (66.5,269.5)(D3 稿 §1.3 派生 n+(0.5,7.5))');
+  /* 西径 band 0 南缘: 从路床通廊判据实读(paths-core 单一权威), 不抄第二份坐标 */
+  let southEdge = 0;
+  for (let z = 200; z <= 260; z++) {
+    const c = w4.run('advPathCorridorAt(66, ' + z + ')');
+    if (c && c.band === 0) southEdge = Math.max(southEdge, z);
+  }
+  assert.strictEqual(southEdge, 236, '西径 x=66 处 band 0 南缘 z=236(路床 z∈[232,233] + 3)');
+  const dAnchor = Math.hypot(anchor.x - 66, anchor.z - southEdge);
+  assert.ok(dAnchor >= 33, 'P2 探针: 守卫锚到 band 0 南缘 ' + dAnchor.toFixed(2) + ' >= 33');
+  assert.ok(anchor.z - southEdge >= 30, '守卫锚 z 到 band 0 南缘 ' + (anchor.z - southEdge) + ' >= 30(D3 §10.2 480 钉)');
+  const ringOut = Nest.ADV_NEST_RING[1];
+  assert.ok(anchor.z - ringOut - southEdge >= 16,
+      '守卫出生环北缘 z=' + (anchor.z - ringOut) + ' 到 band 0 南缘 ' + (anchor.z - ringOut - southEdge) +
+      ' >= 索敌 12 + 4(D3 §1.2: 北坡无守卫, 看一眼就跑得掉)');
   const wr = w4.run('ADV_ERUPT.WANDER_R');
-  const dSouthW = distRect(door.x, door.z, SEG_SOUTH);
-  const dWestW = distRect(door.x, door.z, SEG_WEST);
-  assert.ok(dSouthW >= wr && dWestW >= wr,
-      '游荡边不到路: 涌出锚距南段 14.5 / 西段 13.5 >= 游荡半径(K 稿 J.2 保证列)');
+  assert.ok(door.z - wr - southEdge >= wr,
+      '游荡边不到路: 涌出怪北游荡边 z=' + (door.z - wr) + ' 到 band 0 南缘 ' + (door.z - wr - southEdge) +
+      ' >= 游荡半径(D3 稿 §1.4 读数 23.5)');
   const penX1 = w4.run('ADV_PEN.x1');
   assert.strictEqual(penX1, 200, '畜栏西栅线 x=200(480 世界系, K 稿 B.4)');
-  assert.ok(200 - door.x >= wr,
-      '游荡边不进栏: 涌出锚距畜栏西栅 13.5 >= 游荡半径(K 稿 J.2 保证列)');
-  assert.ok(anchor.x - Nest.ADV_NEST_RING[1] >= 181,
-      '守卫出生环西界 ' + (anchor.x - Nest.ADV_NEST_RING[1]) + ' >= 181: 丘西外延不布守卫');
-  assert.ok(anchor.z - Nest.ADV_NEST_RING[1] >= 227,
-      '守卫出生环北界 ' + (anchor.z - Nest.ADV_NEST_RING[1]) + ' >= 227: 丘北外延不布守卫');
+  assert.ok(penX1 - door.x >= wr,
+      '游荡边不进栏: 涌出锚距畜栏西栅 ' + (penX1 - door.x) + ' >= 游荡半径(新址离家 156 格)');
+  /* 丘北坡与西半侧永远无守卫(D3 §1.4): 守卫出生环 1.5~4.5 → x∈[64.5,73.5] × z∈[265.5,274.5],
+   * 整个 z<265.5 的半圆(丘北坡 + 南敞廊以北)无守卫; 西缘 64.5 在丘心以东(丘西 1.5 格外无守卫) */
+  const nest = w4.run('({x: ADV_NESTS[3].x, z: ADV_NESTS[3].z})');
+  assert.deepStrictEqual([anchor.x - ringOut, anchor.x + ringOut, anchor.z - ringOut, anchor.z + ringOut],
+      [64.5, 73.5, 265.5, 274.5], '守卫出生环范围 = D3 稿 §1.4 读数 x∈[64.5,73.5] × z∈[265.5,274.5]');
+  assert.ok(anchor.z - ringOut >= nest.z + 3.5,
+      '守卫出生环北界 ' + (anchor.z - ringOut) + ' >= 敞廊中段 z=' + (nest.z + 3.5) + ': 丘北坡不布守卫');
+  assert.ok(anchor.x - ringOut >= nest.x - 1.5,
+      '守卫出生环西界 ' + (anchor.x - ringOut) + ' >= 丘心西 1.5 格: 丘西半侧外延不布守卫');
+});
+
+/* 〔改造 D3 §10.2 480 钉〕黑巢迁位派生面: ADV_NESTS[3] 世界 (66,262) · 守卫锚 (69,270) ·
+   ADV_FLATS 黑巢行圆心 = (66,262) · 压平圆/涌出锚/守卫锚三件全随 ADV_NESTS[3] 派生(零改) */
+test('改造 D3 480 钉: 黑巢行世界 (66,262) d=156.4 R3, ADV_FLATS 黑巢行圆心随迁, 派生三件零改', () => {
+  const w4 = mkSizedWorld({size: 480}); /* 装载不建场: 常量派生面 */
+  const den = w4.run('ADV_NESTS[3]');
+  assert.deepStrictEqual([den.x, den.z], [66, 262], 'ADV_NESTS[3] 世界 (66,262)(D3 §1.2 新址)');
+  assert.strictEqual(den.den, true, 'den 旗标不动(建场分派 advBuildDenNest)');
+  assert.deepStrictEqual(w4.run('ADV_NEST_RELOC480[3]'), [-120, 30], '黑巢重定位增量 Δ(-120,+30)(D3 §2.3)');
+  const hut = w4.run('ADV_HUT_C');
+  const d = Math.hypot(den.x - hut.x, den.z - hut.z);
+  assert.ok(Math.abs(d - 156.4) < 0.1, '新址距小屋 d=' + d.toFixed(1) + ' ≈ 156.4(R3, D3 §1.2)');
+  assert.strictEqual(w4.run('advForestRing(66, 262).id'), 'R3a', '新址落 R3a 环带(区域之主 + 黑巢)');
+  const denFlat = w4.run('ADV_FLATS.filter((f) => f.cx === ADV_NESTS[3].x && f.cz === ADV_NESTS[3].z)' +
+      '.map((f) => [f.cx, f.cz, f.r])');
+  assert.deepStrictEqual(denFlat, [[66, 262, 9]],
+      'ADV_FLATS 黑巢 r9 行圆心 = (66,262)(派生自 ADV_NESTS[3], 零改自动跟走)');
+  assert.deepStrictEqual(w4.run('ADV_DEN_GUARD_ANCHOR'), {x: 69, z: 270}, '守卫锚 (69,270)');
+  assert.deepStrictEqual(w4.run('ADV_DEN_NEST_DOOR'), {x: 66.5, z: 269.5}, '涌出锚 (66.5,269.5)');
+  assert.deepStrictEqual([den.ax, den.az], [69, 270], '行 ax/az 回写守卫锚(随迁)');
+  /* 行键零新增(schema 16 键): 迁位只动 x/z 两键 */
+  const Nest = require('../js/adventure-nest-core.js');
+  for (const k of Object.keys(den)) {
+    assert.ok(Nest.ADV_NEST_SCHEMA.includes(k), '黑巢行键 ' + k + ' 在 ADV_NEST_SCHEMA 内(行键零新增)');
+  }
+  assert.strictEqual(w4.run('ADV_NESTS.length'), 7, '七巢行数不动(下标 0..6 稳定)');
 });
 
 /* ============================================================

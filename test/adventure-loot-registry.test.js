@@ -211,6 +211,28 @@ test('行锚两枚: K-02-C1 带 table 覆盖(食物专表), K-13-C1=72/T2(望塔
   assert.strictEqual(k13.tier, 'T2', 'K-13-C1 档 T2');
 });
 
+/* 〔改造 D3 §10.1 #2 三表同量〕K-09-C1 与 ADV_NESTS[0] 同读 advNestReloc(0) 一张增量表:
+   生产档 480 箱随巢迁到新址地窖 (265,19,166)(D3 稿 §2.3 关键格); 240 开发档增量零生效
+   (内容 + o); 其余 K 行四档只随 o 平移(增量表只收巢位行下标 0..3, 箱只 K-09-C1 挂 [0]) */
+test('改造 D3: K-09-C1 生产档 480 随巢迁位 (265,19,166), 240 档恒等平移, 其余 K 行不挂增量', () => {
+  const {mkSizedWorld} = require('./helpers/sized-world.js');
+  const w480 = mkSizedWorld({size: 480});
+  const k09 = w480.run('ADV_LOOT_CHESTS.find((c) => c.id === "K-09-C1")');
+  assert.deepStrictEqual([k09.x, k09.y, k09.z], [265, 19, 166],
+      '480² K-09-C1 = 内容 (48,19,54) + o + RELOC480[0](57,-48)');
+  const nest = w480.run('[ADV_NESTS[0].x, ADV_NESTS[0].z]');
+  assert.deepStrictEqual([k09.x - nest[0], k09.z - nest[1]], [4, -6],
+      '箱相对巢位锚偏移 (4,-6) 档位无关(三表同量: 箱位与巢位行一起走)');
+  for (const [id, x, z] of [['K-02-C1', 60, 77], ['K-10-C1', 104, 32], ['K-11-C2', 17, 5]]) {
+    const r = w480.run('ADV_LOOT_CHESTS.find((c) => c.id === "' + id + '")');
+    assert.deepStrictEqual([r.x, r.z], [x + 160, z + 160], id + ' 480² 只随 o 平移(P1 件不挂增量)');
+  }
+  const w240 = mkSizedWorld({size: 240});
+  const k09d = w240.run('ADV_LOOT_CHESTS.find((c) => c.id === "K-09-C1")');
+  assert.deepStrictEqual([k09d.x, k09d.y, k09d.z], [48 + 40, 19, 54 + 40],
+      '240 档 K-09-C1 = 内容 + o(40,40), RELOC480 不生效');
+});
+
 /* ---------- ADV_LOOT_TIERS 四张表 ---------- */
 
 test('ADV_LOOT_TIERS 四表逐线(总纲 §3.3.2): 扩形词汇下线多集(排序比对不耦合行序)', () => {
