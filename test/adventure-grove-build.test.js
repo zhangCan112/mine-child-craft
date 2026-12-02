@@ -81,7 +81,11 @@ const T16_BASE = '0fa93cfad7fe7948f544da5fbccdae7825fea4c4';
     保留, 源改终态): D3 重定 = 黑巢迁西野南麓 (66,262) + K-10/K-11 迁位 + 前庭 480 布局 + 保留区 25 条让树
     185 棵 + K-09 换池。T16_BASE 不动(不整文件换锚): 160/240/320² 为空锁、480²「差分 ⊆ D1 足迹 ∪ D3 旧址盘」
     足迹判据、37 橡逐棵 / 带内零树干 / 建场③ 耗时照旧对 T16_BASE; 另立 480² 对 T16_BASE_D3 零变化锁。 */
-const T16_BASE_D3 = '82b55c4c5a52e58eb0396a47671ea07af68a174b';
+/* 〔D3-impl-2 推进(2026-12-02)〕锚由 D3 迁巢提交 82b55c4 前滚到 K-09 迁位落地源改终态 863ad46(K-09 终址方案 C 丘心
+   (304,206) + 西南朝向院布局 + K09-yard / 锥随址迁移 + K11-s-door 裁短 + T15 路床格新区禁树(裁决①, 生产档));
+   重定前对 82b55c4 实差 2716 格(① 落地前七文件同读) / 2623 格(① 落地后 paths-build 实读, 余六文件同机制同量级)。判据不动
+   (差分为空); T16_BASE 不整文件换锚: 160/240/320² 空锁 · 37 橡逐棵 / 带内零树干 / 建场③ 耗时照旧。 */
+const T16_BASE_D3 = '863ad468c352c9a0bb33414c7418213ae463e5c9';
 const ADV_GROUND = 24;
 
 /* ============ 世界缓存(同文件顺序执行, 惰性建一次) ============ */
@@ -356,13 +360,17 @@ function d1FootprintFn(w, o) {
     半径全是规格已登记几何, 不另发明系数)。巢穴迁位(D3 §2.3 新址 / §1.8 旧址 / §7 保留区)落进 D1 足迹外
     的两面(重定前足迹外 30 格 + 核区树干差分 4 格, 全部归因见下):
     · 旧址盘 inD3Old: 迁位巢旧址 = ADV_NESTS[i] 现址 − ADV_NEST_RELOC480[i](与 adventure-core
-      advNestOldSites 同源; K-09 迁位暂缓期增量 [0,0] 无旧址, 翻门后自动入列)。普通巢 r8 = 步骤 5a 保留
+      advNestOldSites 同源; 增量零的行无旧址)。普通巢 r8 = 步骤 5a 保留
       的旧址压平圆(地面留、丘体撤 → K-10 旧址 (256,196) 丘体 23 格差分: 土/苔石 21 格 → 空气, 丘脚 2 格
       草丛 40 露出/新生; K-11 旧址 (180,176) 落 D1 新区包络内, 无足迹外格); 黑巢 r20 = D3 §7 K04-den-yard
       同款(丘 r5 + 前庭 r12 + pad; §1.8 旧址回自然地面 + 旧前庭件随迁撤走 → 路标石 2 格(圆石 4 + 石英 17)
       + 弹坑/灯柱圆石 5 格 + 茧横躺原木 2 格)。
+      〔D3-impl-2〕K-09 旧址 (204,220) 是地窖型巢: 压平圆 r8 ∪ 后阶梯隧道 + 后坡口路标石矩形
+      [锚−1,锚+7] × [锚−14,锚+2](k-core advBuildK09 开发档拓扑; 苔石环 + 院件 + 隧道 + 巢心腔全撤,
+      约 220 格; 与 size-tiers W1c-02b 迁位豁免同口径)。
     · 新址影响圈 inD3New: 迁位巢新址压平圆 r+40(与 D1 地形件影响域同口径; 高度场实际影响 r+32)
-      ——K-12 松 (287,189) 离新 K-10 (288,158) 31 格, 被渐变带抬 1 格(坡地件随地表写), 属申报面。
+      ——K-12 松 (287,189) 离新 K-10 (288,158) 31 格, 被渐变带抬 1 格(坡地件随地表写), 属申报面;
+      〔D3-impl-2〕K-12 松 (288,191) 离新 K-09 (304,206) 22 格, 同款抬 1 格(基座 y23→24, 裁定登记接受)。
     480² 差分判据改「⊆ D1 足迹 ∪ D3 旧址盘」; 核区树干差分豁免加 D3 旧址盘 ∪ 新址影响圈。 */
 const D3_DEN_ROW = 3; /* ADV_NESTS 行下标: 0..2 普通巢(近/中/远) · 3 黑巢(D3 RELOC480 增量表同行下标) */
 function d3FootprintFn(w) {
@@ -372,16 +380,21 @@ function d3FootprintFn(w) {
   const old = [];
   const news = [];
   for (let i = 0; i < 4; i++) {
-    if (!reloc[i][0] && !reloc[i][1]) continue; /* 未迁位行(K-09 暂缓)无旧址无新址 */
+    if (!reloc[i][0] && !reloc[i][1]) continue; /* 增量零的行(开发档四行皆零)无旧址无新址 */
     const fr = flats.find((f) => f[0] === nests[i][0] && f[1] === nests[i][1]);
     assert.ok(fr, 'D3 新址压平圆在册(ADV_FLATS 行心 = ADV_NESTS[' + i + '] 现址): r 取表值, 不另给');
-    old.push({x: nests[i][0] - reloc[i][0], z: nests[i][1] - reloc[i][1], r: i === D3_DEN_ROW ? 20 : 8});
+    old.push({x: nests[i][0] - reloc[i][0], z: nests[i][1] - reloc[i][1], r: i === D3_DEN_ROW ? 20 : 8,
+      /* 〔D3-impl-2〕K-09(下标 0)是地窖型巢: 旧址足印另有后阶梯隧道 + 后坡口路标石矩形(世界坐标,
+         k-core advBuildK09 开发档拓扑 掏腔 x∈[锚−1,锚+7]×z∈[锚−14,锚+2]; 与 size-tiers W1c-02b 迁位豁免同口径) */
+      rect: i === 0 ? [nests[i][0] - reloc[i][0] - 1, nests[i][0] - reloc[i][0] + 7,
+        nests[i][1] - reloc[i][1] - 14, nests[i][1] - reloc[i][1] + 2] : null});
     news.push({x: nests[i][0], z: nests[i][1], r: fr[2] + 40});
   }
   return {
     old,
     news,
-    inOld: (x, z) => old.some((s) => Math.hypot(x - s.x, z - s.z) <= s.r),
+    inOld: (x, z) => old.some((s) => Math.hypot(x - s.x, z - s.z) <= s.r ||
+        (s.rect && x >= s.rect[0] && x <= s.rect[1] && z >= s.rect[2] && z <= s.rect[3])),
     inNew: (x, z) => news.some((s) => Math.hypot(x - s.x, z - s.z) < s.r),
   };
 }
@@ -460,10 +473,11 @@ test('T-FOR-16 建场①: 480² 差分 ⊆ D1 足迹 ∪ D3 旧址盘 + 核区 3
   assert.strictEqual(bad.length, 0,
       '480² 差异格必须全部落在 D1 足迹(新区 ±2 冠溢 ∪ 地形件影响域)∪ D3 旧址盘内: ' +
       bad.slice(0, 8).join(' ') + (bad.length > 8 ? ' 等 ' + bad.length + ' 格' : ''));
-  /* D3 旧址盘豁免有牙且不空转: 重定前足迹外 30 格全部归址盘(K-10 旧址丘体 23 + 黑巢旧址前庭件 7) */
-  t.diagnostic('480² D3 旧址盘内差分 ' + d3OldCells + ' 格(重定前足迹外 30 格的归因面)');
-  assert.ok(d3OldCells > 0 && d3OldCells <= 40,
-      'D3 旧址盘内差分应为丘体撤走 + 旧前庭件随迁撤走的小量格数(实测 30 量级), 实 ' + d3OldCells);
+  /* D3 旧址盘豁免有牙且不空转: 足迹外差分全部归址盘——K-10 旧址丘体 23 + 黑巢旧址前庭件 7 + 〔D3-impl-2〕
+     K-09 旧址(地窖型巢: 苔石环 + 院件 + 后阶梯隧道 + 巢心腔回填, 实测约 220) = 250 量级; 250 以上即新增未申报面 */
+  t.diagnostic('480² D3 旧址盘内差分 ' + d3OldCells + ' 格(K-10 丘体 23 + 黑巢前庭件 7 + K-09 地窖旧址 约 220)');
+  assert.ok(d3OldCells > 0 && d3OldCells <= 260,
+      'D3 旧址盘内差分应为丘体撤走 + 旧前庭件随迁撤走 + K-09 地窖旧址撤走的小量格数(实测 250 量级), 实 ' + d3OldCells);
   /* 核区树清单 37 棵逐棵不动(advTreeSpots 新旧全等) */
   const spotsOld = JSON.stringify(oldW.run('advTreeSpots()'));
   const spotsNew = JSON.stringify(newW.run('advTreeSpots()'));
