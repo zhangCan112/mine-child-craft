@@ -1009,9 +1009,15 @@ test('T6-4 重进幂等: cleanup→init→cleanup→init 世界逐字节一致 +
   AN.advSetMap('desert');
   const ds = mapSpotC(8);
   AM.onMouse(2, {x: ds.x, y: 24, z: ds.z, nx: 0, ny: 1, nz: 0});
-  globalThis.pos.x = ds.x + 0.5;
+  /* 〔改造 D3 §9.3 改断言〕站位挪到改动旁的另一净空列: 原站位 (ds.x+0.5, 25, ds.z+0.5) 恰在刚放的
+     木板格 (ds.x,25,ds.z) 内——脚格实体, 载入埋住回落(D3 R-D3-2: advSpawnBuried 脚格/头格实体即回落到
+     图出生点)会把它判成「被埋」而不再原位恢复。真实玩法里玩家站不进实体块, 原站位是装具摆位不是存档语义;
+     本测钉的是重进幂等 + 随图存档恢复, 站位挪开一格不改语义(埋住回落另钉 first-risk §9.3) */
+  const ds2 = mapSpotC(8); /* 改动后再扫: 木板格已非净空, 取下一净空列 */
+  assert.ok(ds2.x !== ds.x || ds2.z !== ds.z, '站位列与改动列不同(站在改动旁, 不站在改动格内)');
+  globalThis.pos.x = ds2.x + 0.5;
   globalThis.pos.y = 25;
-  globalThis.pos.z = ds.z + 0.5; /* 站在沙漠改动旁退出 */
+  globalThis.pos.z = ds2.z + 0.5; /* 站在沙漠改动旁退出 */
   AN.advJournal.flush();
   const snapD0 = Buffer.from(apiC.worldCells);
   AM.cleanup();
@@ -1019,8 +1025,8 @@ test('T6-4 重进幂等: cleanup→init→cleanup→init 世界逐字节一致 +
   assert.strictEqual(AN.advNetherState().map, 'desert', '重进恢复到退出时的图');
   const snapD1 = Buffer.from(apiC.worldCells);
   assert.ok(snapD1.equals(snapD0), '第一次重进世界逐字节一致');
-  assert.ok(Math.abs(globalThis.pos.x - (ds.x + 0.5)) < 1e-9 &&
-      Math.abs(globalThis.pos.z - (ds.z + 0.5)) < 1e-9, '重进落回退出位置(随图存)');
+  assert.ok(Math.abs(globalThis.pos.x - (ds2.x + 0.5)) < 1e-9 &&
+      Math.abs(globalThis.pos.z - (ds2.z + 0.5)) < 1e-9, '重进落回退出位置(随图存; 站位非埋住态)');
   AM.cleanup();
   AM.init(); /* 第二次重进: 幂等 */
   assert.ok(Buffer.from(apiC.worldCells).equals(snapD1), '第二次重进世界逐字节一致(幂等)');
