@@ -1,0 +1,76 @@
+{
+  "_source": "精简掉落表（票 W2-04 契约 7）· 来源 jar client-1.21.4 data/minecraft/loot_table/blocks/<name>.json（复核见 mc-canonical-verification #8）· 口径：pools 按序独立抽签；带 exclusive 的池命中即止（后续池跳过，用于砂砾燧石/砂砾互斥）· requires_tool = {type, tier}：手持工具类型匹配 mineable/<type> 且 tier ≥ 需求才掉落 · silk_touch 未实现（W3）",
+  "minecraft:stone": {
+    "drops": [{"item": "minecraft:cobblestone", "min": 1, "max": 1, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 0}
+  },
+  "minecraft:grass_block": {
+    "drops": [{"item": "minecraft:dirt", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:dirt": {
+    "drops": [{"item": "minecraft:dirt", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:oak_log": {
+    "drops": [{"item": "minecraft:oak_log", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:oak_leaves": {
+    "_source": "jar loot_table/blocks/oak_leaves.json：树苗 chances [.05,.0625,.0833,.1] 取无时运 .05；木棍 [.02,…] 1-2 根；苹果 [.005,…]",
+    "drops": [
+      {"item": "minecraft:oak_sapling", "min": 1, "max": 1, "chance": 0.05},
+      {"item": "minecraft:stick", "min": 1, "max": 2, "chance": 0.02},
+      {"item": "minecraft:apple", "min": 1, "max": 1, "chance": 0.005}
+    ]
+  },
+  "minecraft:gravel": {
+    "_source": "jar loot_table/blocks/gravel.json：燧石 chances [.1,.14285715,.25,1.0] 取无时运 .1（互斥池）",
+    "drops": [
+      {"item": "minecraft:flint", "min": 1, "max": 1, "chance": 0.1, "exclusive": true},
+      {"item": "minecraft:gravel", "min": 1, "max": 1, "chance": 1.0}
+    ]
+  },
+  "minecraft:coal_ore": {
+    "drops": [{"item": "minecraft:coal", "min": 1, "max": 1, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 0},
+    "xp": [0, 2]
+  },
+  "minecraft:iron_ore": {
+    "drops": [{"item": "minecraft:raw_iron", "min": 1, "max": 1, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 1}
+  },
+  "minecraft:copper_ore": {
+    "drops": [{"item": "minecraft:raw_copper", "min": 2, "max": 5, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 1}
+  },
+  "minecraft:lapis_ore": {
+    "drops": [{"item": "minecraft:lapis_lazuli", "min": 4, "max": 9, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 1},
+    "xp": [2, 5]
+  },
+  "minecraft:redstone_ore": {
+    "drops": [{"item": "minecraft:redstone", "min": 4, "max": 5, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 2},
+    "xp": [1, 5]
+  },
+  "minecraft:diamond_ore": {
+    "drops": [{"item": "minecraft:diamond", "min": 1, "max": 1, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 2},
+    "xp": [3, 7]
+  },
+  "minecraft:obsidian": {
+    "drops": [{"item": "minecraft:obsidian", "min": 1, "max": 1, "chance": 1.0}],
+    "requires_tool": {"type": "pickaxe", "tier": 3}
+  },
+  "minecraft:torch": {
+    "drops": [{"item": "minecraft:torch", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:oak_sapling": {
+    "drops": [{"item": "minecraft:oak_sapling", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:furnace": {
+    "drops": [{"item": "minecraft:furnace", "min": 1, "max": 1, "chance": 1.0}]
+  },
+  "minecraft:short_grass": {
+    "_source": "jar loot_table/blocks/short_grass.json： wheat_seeds 12.5%（chances [.125,.25,…] 首值）",
+    "drops": [{"item": "minecraft:wheat_seeds", "min": 1, "max": 1, "chance": 0.125}]
+  }
+}

@@ -34,4 +34,10 @@
 - 两路并行：本票在 B 线，改 `mc_world.gd`（A 线 W1-06 已收口）需 lead 合并；日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：挖掘行实测表；放置链分支；掉落分布；偏差；≤ 15 行）
+（2026-12-03 · 实现者 impl-w2-04）
+- 命令：`GUT(-gdir=res://tests -ginclude_subdirs)` exit 0（--import 零错误；unit+gate 25 套件全绿）；`node --test test/mc-engine/*.test.js` 25/29 pass、`npm test` 3426/3431——余 3 红全在 W2-07 在制域（其 4 文件缺模块头、37 处 T3 未登记、其 codec 用例红），已通知该路，本票域内 T1/T2/T3/T4/module-header/vanilla-raw 全绿。
+- §9.1 挖掘行（逐 tick 相等）：徒手泥土 15 ✓、徒手石 150 ✓（无掉落 ✓）、钻镐石 6 ✓、钻镐黑 188 ✓、木镐石 23（公式 ceil(1/(2/1.5/30))；**票面验收 2 写"15 tick"为笔误**，按公式实现并断言 23，偏差此处报架构师）；火把 break_ticks=0 首 tick 瞬破 ✓；夹具方块（hardness 0.25+mineable/pickaxe）钻镐 0 tick / 徒手非 0 ✓；水下 / 空中各 ÷5 → 75 ✓；疲劳 I → 50 ✓；裂纹首 tick 0、单调 0→9 ✓；冷却 6（15+6+15=36 步）✓。
+- 放置链：触距外 5.0 / 目标格石 / 火把放空中 / normal=ZERO / 空手 → 全 false；目标格水（replaceable）覆盖成功；玩家站在目标格（物理 overlap）false；mc:item / xp_orb 在格内 → 排除后成功；熔炉 facing=玩家反向（south）、原木 axis 随命中面 y/z/x；成功 → 栈 −1 + 下一 tick block_edited 载荷 [pos, old, new, &"player_place"]。
+- 邻居更新：拆支撑 → 当 tick block_edited + block_broken → 下一 tick PP 检查 → 再 1 tick 附着方块 AIR + 场景 1 个 mc:item（火把 / 橡树苗 ✓）；石头被拆邻居无变化；block_edited handler 内 edit 同格 100 次 → 全成功、无递归无崩（T6 ✓）。
+- 掉落分布（10⁴，±2pp 内）：橡树叶 树苗 5% / 木棍 2%（1–2 根）/ 苹果 0.5%；砂砾燧石 10% 且燧石+砂砾=100%（互斥池）；煤矿木镐 100% 煤 ×1 且 xp∈[0,2]、徒手无掉落；石镐（tier1<2）钻矿无掉落；钻镐钻矿 100% 钻石 + xp∈[3,7]；表缺 → [自身物品]。
+- 偏差：① canHarvest 需求 = loot 表 requires_tool 为主 + needs_* 标签叠加（jar 1.21.4 无 needs_wood_tool / requiresTool 不在预烘表，石头类以掉落表 requires_tool 表达"需镐"）；② `McEntities.overlap` 返回类型 Array[McEntity]→Array 且纳入 McPlayer（放置链 ③ 要查玩家 AABB，契约调用面即如此）；③ break_ticks 钩子签名 (state, tool, ctx) 不变，VanillaPack 内部读 loot 表；④ 爆炸掉落按 rule("explosion_drop_chance") 整体替换 pool chance（rules.json 补该键）；⑤ 包内构栈改经 Mc.items.stack 工厂（T2 S14 禁 pack `new` 公开类）；⑥ vanilla_items.json 补 gravel/oak_sapling/wheat_seeds/raw_copper/lapis_lazuli/redstone 6 物品（掉落表引用需要）；⑦ 玩家实机破坏 tick 计数含 ±1 帧相位（挖掘步在 tick 边界后首帧）。

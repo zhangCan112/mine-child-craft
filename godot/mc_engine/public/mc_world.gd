@@ -13,6 +13,7 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
+const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -34,6 +35,12 @@ var _scheduler = null
 var _streamer = null
 var _chunk_root: Node3D = null
 var _ready_waiters: Dictionary = {}
+# W2-07：Web 专属 JS 批量桥（internal/mesh_gen_bridge；桌面 / bridge_mode=off 恒 null）
+var _bridge = null
+# W2-04：邻居更新队列 + edit 结算队列（下一 tick 发事件）+ 掉落初速 rng（seed 派生）
+var _block_updates = null
+var _pending_edits: Array[Dictionary] = []
+var _rng: RandomNumberGenerator = null
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -43,6 +50,14 @@ const _STAGE_RANK: Dictionary = {
 	&"decorate": 3,
 	&"structure": 4,
 }
+
+
+func _ready() -> void:
+	# W2-04：tick 序 = 计划刻（clock._run_due）→ 邻居更新队列 → edit 结算（事件 + 入邻队）
+	_block_updates = _BlockUpdates.new(self)
+	Mc.clock.tick.connect(_on_tick)
+	# W2-07：deferred 安装 Web JS 批量桥（等 main.gd 的 ?bridge= 写完 ProjectSettings）
+	_install_bridge.call_deferred()
 
 
 # 未加载 / 越界 → AIR 共享实例
@@ -57,8 +72,11 @@ func get_block(pos: Vector3i) -> McBlockState:
 	return col.get_block(Vector3i(in_c.x, pos.y, in_c.z))
 
 
-# 只写格 + 返回；生成期走快速路径（直写本列区段，无钩子/事件/邻居队列；邻列拒绝）
-func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"") -> bool:
+# 唯一写入口（票 W2-04 契约 1 完整结算）：in_world 且列 ≥ GENERATED → can_edit 钩子 →
+# 立即写格（get_block 立刻可见；非 generation → modified）→ 标脏 + LANE_EDIT →
+# 非 generation 入结算队列（下一 tick 发 block_edited / block_broken + 6 邻入队）。
+# 生成期走快速路径（直写本列区段，无钩子/事件/队列；邻列拒绝）
+func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bool:
 	if not _WorldTopology.in_world(pos.y):
 		return false
 	var c: Vector2i = _WorldTopology.chunk_of(pos)
@@ -73,11 +91,87 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"") -> bool:
 	var col = _columns[c]
 	if col.state < _Column.GENERATED:
 		return false
+	var old := get_block(pos)
+	var cb := Mc.hooks.get_hook(&"can_edit")
+	if cb.is_valid() and not bool(cb.call(cause, pos, old, block)):
+		return false
 	col.set_block(_WorldTopology.in_chunk(pos), block)
 	if cause != &"generation":
 		col.modified = true
 		_mark_dirty_and_queue(c, pos)
+		_pending_edits.append({"pos": pos, "old": old, "new": block, "cause": cause})
 	return true
+
+
+# 每 tick：邻居更新队列（PP）→ edit 结算（快照清空后发事件，handler 内再 edit 只入下一 tick 队列，T6 安全）
+func _on_tick(_n: int) -> void:
+	if _generating_on:
+		return
+	_block_updates.process_tick()
+	_flush_edits()
+
+
+func _flush_edits() -> void:
+	if _pending_edits.is_empty():
+		return
+	var snapshot := _pending_edits
+	_pending_edits = []
+	for e in snapshot:
+		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
+		if e.cause == &"player_break":
+			var player = Mc.game.player if Mc.game != null else null
+			Mc.events.emit(&"block_broken", [e.pos, e.old, player])
+		_block_updates.enqueue_neighbors(e.pos)
+
+
+# 破坏结算共享路径（票 W2-04 契约 5 的掉落 / 经验球段；player_break 的耐久段在 McPlayer）：
+# drops = block_drops 钩子(old, tool, cause)（缺省 = 自身物品）→ 每 drop spawn mc:item 于
+# cell_center(pos)，初速 = _rng 的 (±0.1, 0.2, ±0.1) 格/刻；xp = xp_reward 钩子 > 0 → spawn mc:xp_orb。
+# 返回实际掉落 Array[McStack]（供耐久结算判空）
+func _settle_drops(pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName) -> Array:
+	_ensure_rng()
+	var drops := _default_drops(old)
+	if Mc.hooks != null:
+		var cb := Mc.hooks.get_hook(&"block_drops")
+		if cb.is_valid():
+			drops = cb.call(old, tool, cause)
+	var out: Array = []
+	if drops is Array:
+		for d_v in drops:
+			if not (d_v is McStack):
+				continue
+			var d: McStack = d_v
+			if d.is_empty():
+				continue
+			out.append(d)
+			var e := Mc.entities.spawn(&"mc:item", _WorldTopology.cell_center(pos), {
+				"stack": {"item_id": d.item_id, "count": d.count, "data": d.data.duplicate()},
+			})
+			if e != null:
+				e._v = Vector3(_rng.randf_range(-0.1, 0.1), 0.2, _rng.randf_range(-0.1, 0.1))  # t3:allow 掉落初速 ±0.1/0.2 格/刻（票 W2-04 契约 5）
+	if Mc.hooks != null:
+		var xcb := Mc.hooks.get_hook(&"xp_reward")
+		if xcb.is_valid():
+			var xp := int(xcb.call({"block": pos, "state": old}, {"tool": tool}))
+			if xp > 0:
+				Mc.entities.spawn(&"mc:xp_orb", _WorldTopology.cell_center(pos), {"value": xp})
+	return out
+
+
+# 缺省掉落 = 自身物品（API §3.11 缺省列）；未注册物品 id → 无
+func _default_drops(old: McBlockState) -> Array:
+	if old == null or old.is_air() or not Mc.items.has(old.def_id):
+		return []
+	var s := McStack.new()
+	s.item_id = old.def_id
+	s.count = 1
+	return [s]
+
+
+func _ensure_rng() -> void:
+	if _rng == null:
+		_rng = RandomNumberGenerator.new()
+		_rng.seed = seed
 
 
 # 矩形逐格 edit，返回成功格数；生成期快速路径：同状态每区段一次 index_of、邻列格不计数
@@ -305,6 +399,10 @@ func _begin(p_seed: int) -> void:
 	seed = p_seed
 	spawn_point = Vector3.ZERO
 	_ready_waiters.clear()
+	_pending_edits.clear()
+	_block_updates._queue.clear()
+	_block_updates._queued.clear()
+	_rng = null
 	if _chunk_root == null:
 		_chunk_root = Node3D.new()
 		_chunk_root.name = "ChunkRoot"
@@ -325,6 +423,10 @@ func _end() -> void:
 	_gen_warned.clear()
 	_generating_on = false
 	spawn_point = Vector3.ZERO
+	_pending_edits.clear()
+	_block_updates._queue.clear()
+	_block_updates._queued.clear()
+	_rng = null
 
 
 # 生成器注册（世界开始后的只读执法 = W1-06 的 _world_open 标志，本票先记录不执法）
@@ -405,6 +507,22 @@ func _recompute_heightmap(col: RefCounted) -> void:
 # 供 W1-05/06 管线使用：登记 GENERATED 列（不进公开 API）
 func _put_column(c: Vector2i, col) -> void:
 	_columns[c] = col
+
+
+# W2-07：桥安装（deferred —— main.gd 先从 ?bridge=on|off 写 ProjectSettings，再落到这里读）
+func _install_bridge() -> void:
+	if _bridge != null:
+		return
+	var mode: String = str(ProjectSettings.get_setting("mc/world/bridge_mode", "auto"))
+	if mode == "off":
+		return
+	if not OS.has_feature("web") and mode != "on":
+		return  # 桌面缺省不装（bridge_mode=on 仅基准 / 测试用，enabled 恒 false）
+	var _Bridge := preload("res://mc_engine/internal/mesh_gen_bridge.gd")
+	_bridge = _Bridge.new()
+	_bridge.name = "MeshGenBridge"
+	add_child(_bridge)
+	_bridge.setup(self)
 
 
 func _column_at(c: Vector2i):

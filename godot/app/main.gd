@@ -8,8 +8,13 @@ extends Node
 
 func _ready() -> void:
 	print("McEngine W0 boot ok; packs=", Mc.packs.list(), " api=", Mc.version())
-	# W1-02: Web 端 ?scene=proto → 挂 JS 桥原型页（桌面走 tools/js_bridge_proto.gd）
+	# W2-07: Web 端 ?bridge=on|off → ProjectSettings（Mc.world 延迟安装桥时读取；W2-06 复用）
 	if OS.has_feature("web"):
 		var query := str(JavaScriptBridge.eval("window.location.search", true))
+		if query.contains("bridge=on") or query.contains("bridge=off"):
+			ProjectSettings.set_setting("mc/world/bridge_mode", "on" if query.contains("bridge=on") else "off")
+		# W1-02: ?scene=proto → 挂 JS 桥原型页；W2-07: ?scene=bridge → 批量桥验收页
 		if query.contains("scene=proto"):
 			add_child(load("res://app/js_proto.tscn").instantiate())
+		elif query.contains("scene=bridge"):
+			add_child(load("res://app/bridge_check.tscn").instantiate())

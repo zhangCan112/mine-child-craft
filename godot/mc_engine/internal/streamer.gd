@@ -30,6 +30,9 @@ var _pending_secs: Dictionary = {}
 # 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
 var _executor: Callable = Callable()
 
+# W2-07：执行器"已接管"哨兵（桥批量 exec 返回；gen/mesh 路径据此跳过缺省执行与 commit）
+const HANDLED := "__mc_bridge_handled__"
+
 
 func attach(world, scheduler) -> void:
 	_world = world
@@ -41,8 +44,11 @@ func set_executor(cb: Callable) -> void:
 	_executor = cb
 
 
-# 返回 null 时由调用方落回缺省执行器
+# 返回 null 时由调用方落回缺省执行器；W2-07：Mc.world._bridge（Web 批量桥）优先
 func _run_executor(kind: String, req: Dictionary):
+	var bridge = _world._bridge
+	if bridge != null and bridge.enabled:
+		return bridge.exec(kind, req)
 	if _executor.is_valid():
 		return _executor.call(kind, req)
 	return null
@@ -108,6 +114,8 @@ func _do_gen(cx: int, cz: int) -> void:
 		return
 	var req := _gen_request(cx, cz)
 	var col = _run_executor("gen", req)
+	if col == HANDLED:
+		return  # W2-07 桥已内部 commit（含 LOADING 列建列 / 天光 / mesh 推进）
 	if col == null:
 		col = _world._gen_chunk(cx, cz)
 	_gen_commit(c, col)
@@ -188,6 +196,8 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 	if col.section_at(sy) != null:
 		var req: Dictionary = _mesh_request(c, sy)
 		res = _run_executor("mesh", req)
+		if res == HANDLED:
+			return  # W2-07 桥已内部 commit
 		if res == null:
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"])
@@ -255,6 +265,8 @@ func _do_unload(cx: int, cz: int) -> void:
 	_views.erase(c)
 	_gen_frame.erase(c)
 	_ready_frames.erase(c)
+	if _world._bridge != null:
+		_world._bridge.cancel_column(cx, cz)  # W2-07：丢弃桥队列内该列请求
 	for sy in range(Column.SECTION_COUNT):
 		_sched.cancel("mesh:%d,%d,%d" % [cx, cz, sy])
 	_world._drop_column(c)

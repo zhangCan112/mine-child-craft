@@ -123,9 +123,9 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, layers := -1) -> McRa
 	return hit
 
 
-# 球形重叠（只回 McEntity，最多 OVERLAP_MAX 个）
-func overlap(center: Vector3, radius: float, layers := -1) -> Array[McEntity]:
-	var out: Array[McEntity] = []
+# 球形重叠（回 McEntity 与 McPlayer，最多 OVERLAP_MAX 个；调用方按 kind 过滤）
+func overlap(center: Vector3, radius: float, layers := -1) -> Array:
+	var out: Array = []
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -134,7 +134,7 @@ func overlap(center: Vector3, radius: float, layers := -1) -> Array[McEntity]:
 	params.collision_mask = layers
 	for res in _space().intersect_shape(params, OVERLAP_MAX):
 		var collider: Object = res.collider
-		if collider is McEntity:
+		if collider is McEntity or collider is McPlayer:
 			out.append(collider)
 	return out
 

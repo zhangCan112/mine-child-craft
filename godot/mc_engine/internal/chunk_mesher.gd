@@ -1,9 +1,9 @@
 ## chunk_mesher.gd — internal
-## 职责：16³ 区段网格器正式实现 —— 18³ 填充体素 + 平铺面表 + 预分配下标写；solid / decor 双
-##       surface（邻 opaque=1 剔除；decor 只对空气发面）；与 W0-06 参考网格器逐顶点相等（cross·n < 0）。
-## interface: static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border) -> {"solid": Array, "decor": Array, "faces": int}
+## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；
+##       build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）。
+## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border) -> {"solid": Array, "decor": Array, "faces": int}
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3 / Mesh 常量）。
-## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bench_meshing.gd。
+## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bridge_fixture.gd + tools/bench_meshing.gd。
 extends RefCounted
 
 const SZ := 16
@@ -41,22 +41,12 @@ static func _init_tables() -> void:
 		_div15[i] = float(i) / 15
 
 
-# 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)。
-static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array) -> Dictionary:
+# scan 段（W2-07）：纯整数 —— 18³ 填充 + 邻 opaque=1 剔除 + decor 判定（pal_solid=0 且邻 id=0）
+# + 每面 4 角 AO 三邻计数；遍历序 y→z→x→f 与记录序即 emit() 写序。
+# 面记录 u32 LE = x | y<<4 | z<<8 | f<<12 | ao0<<15 | ao1<<17 | ao2<<19 | ao3<<21 | decor<<23
+#（ao = 该角 pad[npq+ou]+pad[npq+ov]+pad[npq+ou+ov] ∈ 0..3；decor = 非 solid 且邻为空气）。
+static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, border: Array) -> PackedInt32Array:
 	_init_tables()
-	var np := pal_opaque.size()
-	# 调色板派生：平铺图集格（-1 缺省格 → 0）与 tint 浮点表（每 def 一次）
-	var cells := PackedInt32Array()
-	cells.resize(np * 6)
-	var tint_tab := PackedFloat32Array()
-	tint_tab.resize(np)
-	for i in range(np):
-		tint_tab[i] = float(pal_tint[i])
-		var pc: PackedInt32Array = pal_cell[i]
-		if pc.size() == 6:
-			for f in range(6):
-				var c := pc[f]
-				cells[i * 6 + f] = c if c >= 0 else 0
 	# 18³ 填充：opaque（剔除 + AO）与 id（decor 只对空气发面；边界 id = 0 空气）
 	var pad := PackedByteArray()
 	var pad_id := PackedByteArray()
@@ -87,9 +77,7 @@ static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: 
 			pad[(u + 1) + PAD * (v + 1)] = border[3][ub]  # -Y
 			pad[(u + 1) + PAD * (PAD - 1) + P2 * (v + 1)] = border[4][ub]  # +Z: u=x v=y
 			pad[(u + 1) + P2 * (v + 1)] = border[5][ub]  # -Z
-	# 面计数（第一遍只做剔除判断）
-	var sf := 0
-	var df := 0
+	var recs := PackedInt32Array()
 	for y in range(SZ):
 		var py := P2 * (y + 1)
 		var vy := SZ * SZ * y
@@ -103,13 +91,43 @@ static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: 
 				var sol := pal_solid[id] == 1
 				var p := row + x + 1
 				for f in range(6):
-					var npq := p + _ft[f * 26]
+					var fb := f * 26
+					var npq := p + _ft[fb]
 					if pad[npq] == 1:
 						continue
-					if sol:
-						sf += 1
-					elif pad_id[npq] == 0:  # decor（流体/cross）只对空气发面
-						df += 1
+					if not sol and pad_id[npq] != 0:
+						continue
+					var us := _ft[fb + 4]
+					var vs := _ft[fb + 5]
+					var rec := x | y << 4 | z << 8 | f << 12
+					if not sol:
+						rec |= 1 << 23
+					for k in range(4):
+						var cb := fb + 6 + k * 5
+						var cu: int = _ft[cb + 3]
+						var cv: int = _ft[cb + 4]
+						var ou := (cu * 2 - 1) * us
+						var ov := (cv * 2 - 1) * vs
+						var s := pad[npq + ou]
+						s += pad[npq + ov]
+						s += pad[npq + ou + ov]
+						rec |= s << (15 + k * 2)
+					recs.append(rec)
+	return recs
+
+
+# emit 段（W2-07）：浮点格式化单处 —— 预分配 + 下标写 + UV / 光 / AO / tint；
+# bl / sky / id 自取自 vox / sky / block，AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
+static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray) -> Dictionary:
+	_init_tables()
+	var n := recs.size()
+	var sf := 0
+	var df := 0
+	for rec in recs:
+		if rec & (1 << 23):
+			df += 1
+		else:
+			sf += 1
 	# 预分配 + 下标写
 	var sv := PackedVector3Array()
 	sv.resize(sf * 4)
@@ -135,81 +153,64 @@ static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: 
 	var icur := 0
 	var dw := 0
 	var dicur := 0
-	for y in range(SZ):
-		var py := P2 * (y + 1)
-		var vy := SZ * SZ * y
-		for z in range(SZ):
-			var row := py + PAD * (z + 1)
-			var vz := vy + SZ * z
-			for x in range(SZ):
-				var id := vox[vz + x]
-				if id == 0:
-					continue
-				var sol := pal_solid[id] == 1
-				var p := row + x + 1
-				for f in range(6):
-					var fb := f * 26
-					var npq := p + _ft[fb]
-					if pad[npq] == 1:
-						continue
-					if not sol and pad_id[npq] != 0:
-						continue
-					var cell := cells[id * 6 + f]
-					var cu_px := (cell % CELL_PX) * CELL_PX
-					var cv_px := (cell / CELL_PX) * CELL_PX
-					var bl := _div15[block[vz + x]]
-					var skl := _div15[sky[vz + x]]
-					var tint := tint_tab[id]
-					var us := _ft[fb + 4]
-					var vs := _ft[fb + 5]
-					var nrm := Vector3(_ft[fb + 1], _ft[fb + 2], _ft[fb + 3])
-					if sol:
-						var base := w
-						for k in range(4):
-							var cb := fb + 6 + k * 5
-							var cu := _ft[cb + 3]
-							var cv := _ft[cb + 4]
-							sv[w] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
-							sn[w] = nrm
-							# AO：与参考网格器同式 s = 2×三邻固体数（参考实现三邻重复计数）
-							var ou := (cu * 2 - 1) * us
-							var ov := (cv * 2 - 1) * vs
-							var s := pad[npq + ou]
-							s += pad[npq + ov]
-							s += pad[npq + ou + ov]
-							scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-							suv[w] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
-							w += 1
-						sidx[icur] = base
-						sidx[icur + 1] = base + 3
-						sidx[icur + 2] = base + 2
-						sidx[icur + 3] = base
-						sidx[icur + 4] = base + 2
-						sidx[icur + 5] = base + 1
-						icur += 6
-					else:
-						var base := dw
-						for k in range(4):
-							var cb := fb + 6 + k * 5
-							var cu := _ft[cb + 3]
-							var cv := _ft[cb + 4]
-							dv[dw] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
-							dn[dw] = nrm
-							var ou := (cu * 2 - 1) * us
-							var ov := (cv * 2 - 1) * vs
-							var s := pad[npq + ou]
-							s += pad[npq + ov]
-							s += pad[npq + ou + ov]
-							dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-							duv[dw] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
-							dw += 1
-						didx[dicur] = base
-						didx[dicur + 1] = base + 3
-						didx[dicur + 2] = base + 2
-						didx[dicur + 3] = base
-						didx[dicur + 4] = base + 2
-						didx[dicur + 5] = base + 1
-						dicur += 6
+	for rec in recs:
+		var x := rec & 15
+		var y := (rec >> 4) & 15
+		var z := (rec >> 8) & 15
+		var f := (rec >> 12) & 7
+		var decor := rec & (1 << 23)
+		var i := x + SZ * (z + SZ * y)
+		var id := vox[i]
+		var cell: int = pal_cell[id][f]
+		if cell < 0:  # 缺省图集格 → 0（与拆分前 cells 派生一致）
+			cell = 0
+		var cu_px := (cell % CELL_PX) * CELL_PX
+		var cv_px := (cell / CELL_PX) * CELL_PX
+		var bl := _div15[block[i]]
+		var skl := _div15[sky[i]]
+		var tint := float(pal_tint[id])
+		var fb := f * 26
+		var us := _ft[fb + 4]
+		var vs := _ft[fb + 5]
+		var nrm := Vector3(_ft[fb + 1], _ft[fb + 2], _ft[fb + 3])
+		if decor == 0:
+			var base := w
+			for k in range(4):
+				var cb := fb + 6 + k * 5
+				var cu := _ft[cb + 3]
+				var cv := _ft[cb + 4]
+				var s := (rec >> (15 + k * 2)) & 3
+				sv[w] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				sn[w] = nrm
+				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
+				suv[w] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
+				w += 1
+			sidx[icur] = base
+			sidx[icur + 1] = base + 3
+			sidx[icur + 2] = base + 2
+			sidx[icur + 3] = base
+			sidx[icur + 4] = base + 2
+			sidx[icur + 5] = base + 1
+			icur += 6
+		else:
+			var base := dw
+			for k in range(4):
+				var cb := fb + 6 + k * 5
+				var cu := _ft[cb + 3]
+				var cv := _ft[cb + 4]
+				var s := (rec >> (15 + k * 2)) & 3
+				dv[dw] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				dn[dw] = nrm
+				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
+				duv[dw] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
+				dw += 1
+			didx[dicur] = base
+			didx[dicur + 1] = base + 3
+			didx[dicur + 2] = base + 2
+			didx[dicur + 3] = base
+			didx[dicur + 4] = base + 2
+			didx[dicur + 5] = base + 1
+			dicur += 6
 	var solid := Array()
 	solid.resize(Mesh.ARRAY_MAX)
 	solid[Mesh.ARRAY_VERTEX] = sv
@@ -217,11 +218,17 @@ static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: 
 	solid[Mesh.ARRAY_COLOR] = scol
 	solid[Mesh.ARRAY_TEX_UV] = suv
 	solid[Mesh.ARRAY_INDEX] = sidx
-	var decor := Array()
-	decor.resize(Mesh.ARRAY_MAX)
-	decor[Mesh.ARRAY_VERTEX] = dv
-	decor[Mesh.ARRAY_NORMAL] = dn
-	decor[Mesh.ARRAY_COLOR] = dcol
-	decor[Mesh.ARRAY_TEX_UV] = duv
-	decor[Mesh.ARRAY_INDEX] = didx
-	return {"solid": solid, "decor": decor, "faces": sf + df}
+	var decor_arr := Array()
+	decor_arr.resize(Mesh.ARRAY_MAX)
+	decor_arr[Mesh.ARRAY_VERTEX] = dv
+	decor_arr[Mesh.ARRAY_NORMAL] = dn
+	decor_arr[Mesh.ARRAY_COLOR] = dcol
+	decor_arr[Mesh.ARRAY_TEX_UV] = duv
+	decor_arr[Mesh.ARRAY_INDEX] = didx
+	return {"solid": solid, "decor": decor_arr, "faces": sf + df}
+
+
+# 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)。
+# W2-07 拆分后 = emit(scan(...))；输出与拆分前逐顶点相等（golden 由 tools/bridge_fixture.gd 落档）。
+static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array) -> Dictionary:
+	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block)

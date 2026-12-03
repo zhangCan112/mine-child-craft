@@ -10,6 +10,9 @@ extends CharacterBody3D
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const Motor := preload("res://mc_engine/internal/player_motor.gd")
 const RayMerge := preload("res://mc_engine/internal/ray_merge.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Mining := preload("res://mc_engine/internal/mining_controller.gd")
+const _Crack := preload("res://mc_engine/internal/crack_overlay.gd")
 
 signal died(player)
 signal respawned(player)
@@ -49,6 +52,9 @@ var _shape: CollisionShape3D = null
 var _stand: CapsuleShape3D = null
 var _sneak_cap: CapsuleShape3D = null
 var _camera: Camera3D = null
+# W2-04：挖掘进度 + 裂纹覆盖层（非公开成员）
+var _miner = null
+var _crack = null
 
 
 func _ready() -> void:
@@ -71,6 +77,9 @@ func _ready() -> void:
 	_camera.current = true
 	add_child(_camera)
 	_apply_pose()
+	_miner = _Mining.new()
+	_crack = _Crack.new()
+	add_child(_crack)
 
 
 # 帧序（契约 5）：_f==0 读输入 + 跳（速度 = _v×20 格/刻→格/秒）→ 每帧潜行钳位 + move_and_slide + 步高/坠落；
@@ -82,6 +91,7 @@ func _physics_process(_delta: float) -> void:
 	_f += 1
 	if _f == 0:
 		_pre_move()
+		_gameplay_tick()
 	velocity = _v * 20  # t3:allow 20 = 速度换算 格/刻→格/秒（60 Hz 物理，每帧位移 _v/3，票 W2-03 契约 7）
 	_sneak_clamp()
 	_motion = velocity
@@ -399,3 +409,168 @@ func _make_capsule(key: StringName) -> CapsuleShape3D:
 
 func _half_width() -> float:
 	return _shape.shape.radius
+
+
+# ===== W2-04：挖掘 / 放置（每 tick 一次，tick 首帧） =====
+
+# 攻击按住 → 挖掘步进（换目标/松开清零、裂纹、破坏结算）；use 按下 → 放置校验链
+func _gameplay_tick() -> void:
+	if Mc.world == null or _miner == null:
+		return
+	var held := Mc.input != null and Mc.input.is_pressed(&"attack")
+	var use := Mc.input != null and Mc.input.just_pressed(&"use")
+	if not held and not use:
+		_miner.step(null, false, McStack.new(), {}, Mc.hooks)
+		_crack.hide_overlay()
+		return
+	var hit := look_target()
+	if held:
+		var res: Dictionary = _miner.step(hit, true, inventory.get_slot(selected_slot), _mine_ctx(), Mc.hooks)
+		_update_crack(hit, int(res["crack_stage"]))
+		if res["broke"]:
+			_break_block(hit)
+	if use:
+		_try_place(hit)
+
+
+# break_ticks.ctx（engine-api §3.11 键表）：水下 = 眼位格 is_fluid（W2 口径）
+func _mine_ctx() -> Dictionary:
+	var st := Mc.world.get_block(_Topo.floor_pos(eye_pos()))
+	var fluid := st != null and st.def() != null and st.def().is_fluid
+	return {
+		"is_underwater": fluid,
+		"is_on_ground": is_on_floor(),
+		"haste": 0,
+		"mining_fatigue": 0,
+	}
+
+
+func _update_crack(hit: McRayHit, stage: int) -> void:
+	if hit != null and hit.hit_kind == &"block" and stage > 0:
+		_crack.update_overlay(hit.block_pos, stage)
+	else:
+		_crack.hide_overlay()
+
+
+# 破坏结算（契约 5）：edit(player_break) → world._settle_drops（掉落 + 经验球）→ 耐久（R-12）
+func _break_block(hit: McRayHit) -> void:
+	var pos := hit.block_pos
+	var old := Mc.world.get_block(pos)
+	if old == null or old.is_air():
+		return
+	var tool := inventory.get_slot(selected_slot)
+	if not Mc.world.edit(pos, McBlockState.new(), &"player_break"):
+		return
+	var drops: Array = Mc.world._settle_drops(pos, old, tool, &"player_break")
+	# 耐久：drops 非空且工具 durability > 0 → damage + 1 → item_damaged；达上限碎裂 → item_broke
+	if drops.is_empty() or tool.is_empty() or not Mc.items.has(tool.item_id):
+		return
+	var idef := Mc.items.get_def(tool.item_id) as McItemDef
+	if idef.durability <= 0:
+		return
+	var dmg := int(tool.data.get("damage", 0)) + 1
+	tool.data["damage"] = dmg
+	var snap := McStack.new()
+	snap.item_id = tool.item_id
+	snap.count = tool.count
+	snap.data = tool.data.duplicate()
+	Mc.events.emit(&"item_damaged", [self, snap, dmg])
+	if dmg >= idef.durability:
+		inventory.set_slot(selected_slot, McStack.new())
+		Mc.events.emit(&"item_broke", [self, tool.item_id])
+
+
+# 放置校验链（契约 6）：触距 → 可替换 → 不与实体重叠 → 支撑 → can_edit（edit 入口）→ 栈 −1；返回是否成功
+func _try_place(hit: McRayHit) -> bool:
+	if hit == null or (hit.hit_kind != &"block" and hit.hit_kind != &"fluid"):
+		return false
+	if hit.normal == Vector3.ZERO:
+		return false
+	var place := hit.block_pos + Vector3i(int(hit.normal.x), int(hit.normal.y), int(hit.normal.z))
+	var stack := inventory.get_slot(selected_slot)
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return false
+	var pb: StringName = (Mc.items.get_def(stack.item_id) as McItemDef).place_block
+	if pb == &"" or not Mc.blocks.has(pb):
+		return false
+	var state := Mc.blocks.state(pb, _place_props(pb, hit.normal))
+	var sdef := state.def()
+	if sdef == null:
+		return false
+	# ① 触距（DDA 已限 4.5 球，再查命中点距眼）
+	if hit.position.distance_to(eye_pos()) > float(Rule.value(&"reach_block")):
+		return false
+	# ② 目标格为空气或可替换
+	var tgt := Mc.world.get_block(place)
+	if not (tgt.is_air() or (tgt.def() != null and tgt.def().is_replaceable)):
+		return false
+	# ③ 不与实体（排除 item / xp_orb）碰撞箱重叠
+	if _entity_blocks(place):
+		return false
+	# ④ 支撑（W2 只做地面附着）
+	if sdef.support == &"floor":
+		var below := Mc.world.get_block(place + Vector3i(0, -1, 0))
+		if below.is_air() or below.def() == null \
+				or below.def().hitbox != "full" or below.def().is_fluid:
+			return false
+	# ⑤ can_edit 钩子在 edit 入口判
+	if not Mc.world.edit(place, state, &"player_place"):
+		return false
+	inventory.set_slot(selected_slot, stack.with_count(stack.count - 1))
+	return true
+
+
+# 重叠判定：overlap 球半径 0.87 = √3/2 覆盖整格；实体 AABB（hitbox × 足部位置）与整格相交
+func _entity_blocks(place: Vector3i) -> bool:
+	var cell := AABB(Vector3(place), Vector3(1, 1, 1))
+	var layers := McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER
+	for e in Mc.entities.overlap(_Topo.cell_center(place), 0.87, layers):  # t3:allow 0.87 = √3/2 球覆盖整格（票 W2-04 提示）
+		if e is McPlayer:
+			var hb := _entity_hitbox(e)
+			var pbox := AABB(
+				e.global_position - Vector3(hb.x * 0.5, 0, hb.x * 0.5),
+				Vector3(hb.x, hb.y, hb.x))
+			if pbox.intersects(cell):
+				return true
+			continue
+		if not (e is McEntity) or (e as McEntity).def == null:
+			continue
+		var med := (e as McEntity).def
+		if med.kind == &"item" or med.kind == &"xp_orb":
+			continue
+		var box := AABB(
+			e.global_position - Vector3(med.hitbox.x * 0.5, 0, med.hitbox.x * 0.5),
+			Vector3(med.hitbox.x, med.hitbox.y, med.hitbox.x))
+		if box.intersects(cell):
+			return true
+	return false
+
+
+# 实体碰撞箱（宽, 高）：玩家 = 站姿命中箱 rule；其余 = def.hitbox
+func _entity_hitbox(e: Node3D) -> Vector2:
+	if e is McPlayer:
+		var v: Variant = Rule.value(&"player_hitbox_stand")
+		return v if v is Vector2 else Rule.DEFAULTS[&"player_hitbox_stand"]
+	return (e as McEntity).def.hitbox
+
+
+# 朝向属性：def 有 facing → 玩家 yaw 反向四向（方块面朝玩家）；有 axis → 按命中面
+func _place_props(pb: StringName, normal: Vector3) -> Dictionary:
+	var def := Mc.blocks.get_def(pb)
+	var props := {}
+	if def.properties.has("facing"):
+		var look := -_camera.global_basis.z
+		look.y = 0
+		var dir := -look  # 玩家朝向的反向
+		if absf(dir.x) > absf(dir.z):
+			props["facing"] = &"east" if dir.x > 0 else &"west"
+		else:
+			props["facing"] = &"south" if dir.z > 0 else &"north"
+	elif def.properties.has("axis"):
+		if absf(normal.y) > 0:
+			props["axis"] = &"y"
+		elif absf(normal.x) > 0:
+			props["axis"] = &"x"
+		else:
+			props["axis"] = &"z"
+	return props

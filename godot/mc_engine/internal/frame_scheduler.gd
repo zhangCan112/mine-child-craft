@@ -1,6 +1,6 @@
 ## frame_scheduler.gd — internal
 ## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）
-## interface: LANE_EDIT/LANE_STREAM · push(lane, key, job) · cancel(key) · set_budget_usec(u) · pending() · budget_usec / record / stats
+## interface: LANE_EDIT/LANE_STREAM · push(lane, key, job) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats
 ## 依赖: Time.get_ticks_usec（墙钟只许出现在本文件，plan §1.4）、ProjectSettings 预算键
 ## 可测性: headless GUT tests/unit/test_frame_scheduler.gd
 extends Node
@@ -25,6 +25,8 @@ var stats: Dictionary = {
 # 双车道队列：[{key, job}]；_queued: key → lane 做去重
 var _queues: Array = [[], []]
 var _queued: Dictionary = {}
+# 本帧起始墙钟（remaining_usec 只读用；墙钟仍只此文件，计划 §1.4）
+var _frame_t0: int = 0
 
 
 func push(lane: int, key: String, job: Callable) -> void:
@@ -54,6 +56,11 @@ func set_budget_usec(u: int) -> void:
 	budget_usec = u
 
 
+# 只读：本帧剩余预算 µs（内部；票 W2-07 批量 N 自适应用，可为负）
+func remaining_usec() -> int:
+	return budget_usec - (Time.get_ticks_usec() - _frame_t0)
+
+
 func pending() -> int:
 	return _queues[LANE_EDIT].size() + _queues[LANE_STREAM].size()
 
@@ -68,6 +75,7 @@ func clear() -> void:
 func _process(_delta: float) -> void:
 	# 每帧：先排空 LANE_EDIT 再 LANE_STREAM；每个 job 开始前查剩余预算（开始后不打断）
 	var t0 := Time.get_ticks_usec()
+	_frame_t0 = t0
 	var done := 0
 	var over := false
 	for lane: int in [LANE_EDIT, LANE_STREAM]:
