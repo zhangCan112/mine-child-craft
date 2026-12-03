@@ -123,3 +123,12 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | P-19 | 多层入口 | M5 |
 | P-20 | 方块射线自写 DDA | 批准为 P1 原生优先的例外 |
 | P-21 | 容器方块机制 | 引擎提供最小机制（3 字段 + use/interact 钩子），熔炉/箱子逻辑在 VanillaPack |
+
+## 2026-12-03 · A-01 单一门面 autoload（实测驱动，lead 裁决）
+
+| 项 | 内容 |
+|---|---|
+| **事实** | W0-01 实测（[W0-01 票尾实测记录](../mc-base/tickets/W0-01-skeleton-gut-headless.md)）：Godot 4.7.2 **不允许** `class_name McX` 与同名 autoload 并存——`--import` 即报 `Class "McBlocks" hides an autoload singleton.` ×4（连坐 `Cannot call non-static function "list()" on the class "McPacks"`）；删掉空壳里的 `class_name` 行后 `--import`/`--quit`/GUT 全绿。即 API 面 v0.1.1 §1 的"14 个同名 autoload"在编译期就不成立。 |
+| **裁决** | 只保留 **1 个 autoload：`Mc`**（`res://mc_engine/public/mc.gd`，**无 `class_name`**），作为门面。所有公开 service 仍是带 `class_name McXxx` 的 `Node` 子类（`mc_engine/public/mc_xxx.gd`），由 `Mc._ready()` 按 API §1 加载序逐个 `new()` + `add_child`，以 snake_case 只读属性暴露：`Mc.events: McEvents` · `Mc.hooks` · `Mc.clock` · `Mc.blocks` · `Mc.items` · `Mc.recipes` · `Mc.entities` · `Mc.world` · `Mc.save` · `Mc.hud` · `Mc.audio` · `Mc.input` · `Mc.packs` · `Mc.game`（后者依赖前者，`game` 末位）。服务间依赖只能经 `Mc.xxx`（禁止 `get_node("/root/McXxx")`）。`Mc` 自己的公开面只有这 14 个只读属性 + `Mc.version() -> String`（API 版本）；`Mc.free()` / 卸载由 `Mc` 逆序负责。T1 登记表以 `path` 为锚（不变），autoload 列表改为 1 项；§0 预算 N 不变（28 类）、M +1（`Mc.version`，176 → 177）。 |
+| **影响** | ① API 面写法统一为 `Mc.xxx.method`（`McRecipes.match` → `Mc.recipes.match`，engine-api §3/§4/§6/§7 全文）；② Web 启动只加载 1 个 autoload（其余 14 个 service 由门面在 `_ready` 实例化，不再进 `[autoload]`）；③ engine-api 升 **v0.1.2**：§0 登记表形态列 `autoload` → `Mc.xxx`；§1 autoload 清单 14 → 1（理由 + 实测事实 + 加载序）、命名注"门面无 class_name 例外"；§3 开头访问写法 + 各域标题（autoload）→（`Mc.xxx`）；§6 T1 门面断言（autoload 恰 1 项、`mc.gd` 无 class_name、14 属性 + `version()`）、T2 禁 `get_node("/root/Mc…")` 且 `Mc.` 合法、T3 门面零包断言；§9 变更记录 v0.1.2；§10 处置记录追加 A-01。 |
+| **待办** | W0-01 骨架同步改为门面：`godot/project.godot` `[autoload]` 收为 `Mc=res://mc_engine/public/mc.gd` 一项；14 个 service 恢复 `class_name McXxx extends Node`（不再注册为 autoload）；`mc.gd` 实例化序 = API §1 加载序、逆序释放；T1/T2/T3 门面断言落地后复跑 headless 全绿。 |

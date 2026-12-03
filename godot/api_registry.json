@@ -1,0 +1,322 @@
+{
+  "version": "0.1.2",
+  "source": "docs/mc-base/engine-api-v0.1.md §0 登记表（v0.1.2，A-01 单一门面）",
+  "facade": {
+    "name": "Mc",
+    "path": "res://mc_engine/public/mc.gd",
+    "properties": [
+      "events",
+      "hooks",
+      "clock",
+      "blocks",
+      "items",
+      "recipes",
+      "entities",
+      "world",
+      "save",
+      "hud",
+      "audio",
+      "input",
+      "packs",
+      "game"
+    ],
+    "methods": [
+      "version"
+    ],
+    "note": "唯一 autoload；无 class_name；version() 的 1 个成员计入 M（176+1=177）"
+  },
+  "budget": {
+    "classes": 32,
+    "members": 180,
+    "fields": 56
+  },
+  "totals": {
+    "classes": 28,
+    "members": 176,
+    "fields": 53
+  },
+  "classes": [
+    {
+      "name": "McGame",
+      "form": "Mc.game",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_game.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McClock",
+      "form": "Mc.clock",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_clock.gd",
+      "members": 8,
+      "fields": []
+    },
+    {
+      "name": "McWorld",
+      "form": "Mc.world",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_world.gd",
+      "members": 17,
+      "fields": []
+    },
+    {
+      "name": "McBlocks",
+      "form": "Mc.blocks",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_blocks.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McItems",
+      "form": "Mc.items",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_items.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McRecipes",
+      "form": "Mc.recipes",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_recipes.gd",
+      "members": 4,
+      "fields": []
+    },
+    {
+      "name": "McEntities",
+      "form": "Mc.entities",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_entities.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McPlayer",
+      "form": "节点",
+      "kind": "node",
+      "path": "res://mc_engine/public/mc_player.gd",
+      "members": 23,
+      "fields": []
+    },
+    {
+      "name": "McEntity",
+      "form": "节点",
+      "kind": "node",
+      "path": "res://mc_engine/public/mc_entity.gd",
+      "members": 19,
+      "fields": []
+    },
+    {
+      "name": "McGoal",
+      "form": "基类",
+      "kind": "base",
+      "path": "res://mc_engine/public/mc_goal.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McGenerator",
+      "form": "基类",
+      "kind": "base",
+      "path": "res://mc_engine/public/mc_generator.gd",
+      "members": 3,
+      "fields": []
+    },
+    {
+      "name": "McSave",
+      "form": "Mc.save",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_save.gd",
+      "members": 9,
+      "fields": []
+    },
+    {
+      "name": "McHUD",
+      "form": "Mc.hud",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_hud.gd",
+      "members": 5,
+      "fields": []
+    },
+    {
+      "name": "McHudSkin",
+      "form": "数据",
+      "kind": "data",
+      "path": "res://mc_engine/public/mc_hud_skin.gd",
+      "members": 0,
+      "fields": [
+        "id",
+        "scenes",
+        "touch"
+      ]
+    },
+    {
+      "name": "McAudio",
+      "form": "Mc.audio",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_audio.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McInput",
+      "form": "Mc.input",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_input.gd",
+      "members": 8,
+      "fields": []
+    },
+    {
+      "name": "McEvents",
+      "form": "Mc.events",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_events.gd",
+      "members": 5,
+      "fields": []
+    },
+    {
+      "name": "McHooks",
+      "form": "Mc.hooks",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_hooks.gd",
+      "members": 3,
+      "fields": []
+    },
+    {
+      "name": "McPacks",
+      "form": "Mc.packs",
+      "kind": "service",
+      "path": "res://mc_engine/public/mc_packs.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McPack",
+      "form": "基类",
+      "kind": "base",
+      "path": "res://mc_engine/public/mc_pack.gd",
+      "members": 4,
+      "fields": []
+    },
+    {
+      "name": "McBlockDef",
+      "form": "数据",
+      "kind": "data",
+      "path": "res://mc_engine/public/mc_block_def.gd",
+      "members": 0,
+      "fields": [
+        "id",
+        "properties",
+        "tags",
+        "hardness",
+        "blast_resistance",
+        "light_opacity",
+        "light_emission",
+        "light_emission_lit",
+        "is_fluid",
+        "is_replaceable",
+        "support",
+        "hitbox",
+        "render_kind",
+        "visual",
+        "variants",
+        "tint",
+        "inventory_size",
+        "screen",
+        "sound_group"
+      ]
+    },
+    {
+      "name": "McItemDef",
+      "form": "数据",
+      "kind": "data",
+      "path": "res://mc_engine/public/mc_item_def.gd",
+      "members": 0,
+      "fields": [
+        "id",
+        "max_stack",
+        "food",
+        "tool",
+        "durability",
+        "visual",
+        "tags",
+        "place_block"
+      ]
+    },
+    {
+      "name": "McRecipe",
+      "form": "数据",
+      "kind": "data",
+      "path": "res://mc_engine/public/mc_recipe.gd",
+      "members": 0,
+      "fields": [
+        "kind",
+        "pattern",
+        "key",
+        "ingredients",
+        "result_id",
+        "result_count",
+        "input",
+        "xp",
+        "burn_ticks",
+        "cook_ticks"
+      ]
+    },
+    {
+      "name": "McEntityDef",
+      "form": "数据",
+      "kind": "data",
+      "path": "res://mc_engine/public/mc_entity_def.gd",
+      "members": 0,
+      "fields": [
+        "id",
+        "kind",
+        "physics_kind",
+        "category",
+        "max_health",
+        "move_speed",
+        "follow_range",
+        "hitbox",
+        "goals",
+        "visual",
+        "loot",
+        "burns_in_daylight",
+        "despawns"
+      ]
+    },
+    {
+      "name": "McStack",
+      "form": "值",
+      "kind": "value",
+      "path": "res://mc_engine/public/mc_stack.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McInventory",
+      "form": "值",
+      "kind": "value",
+      "path": "res://mc_engine/public/mc_inventory.gd",
+      "members": 7,
+      "fields": []
+    },
+    {
+      "name": "McBlockState",
+      "form": "值",
+      "kind": "value",
+      "path": "res://mc_engine/public/mc_block_state.gd",
+      "members": 6,
+      "fields": []
+    },
+    {
+      "name": "McRayHit",
+      "form": "值",
+      "kind": "value",
+      "path": "res://mc_engine/public/mc_ray_hit.gd",
+      "members": 7,
+      "fields": []
+    }
+  ]
+}

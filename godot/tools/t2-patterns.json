@@ -1,0 +1,20 @@
+{
+  "full_scan": ["godot/packs/**/*.{gd,tres,tscn}", "godot/tests/gate/**/*.gd", "godot/tests/integration/**/*.gd"],
+  "whitebox_scan": ["godot/tests/unit/**/*.gd"],
+  "full": {
+    "internal_class": "_Mc[A-Z]",
+    "internal_path": "mc_engine/internal/",
+    "servers": "\\b(PhysicsServer3D|PhysicsDirectSpaceState3D|RenderingServer|NavigationServer3D|AudioServer)\\b",
+    "file_io": "FileAccess|DirAccess|user://|JavaScriptBridge",
+    "wall_clock": "Time\\.get_ticks|get_unix_time|create_timer|Timer\\.new",
+    "raw_input": "(?<![A-Za-z_])Input\\.|_input\\(",
+    "physics_body": "move_and_slide|\\.velocity\\s*=",
+    "public_class": "class_name Mc",
+    "node3d_tripwire": "\\.position\\s*=|global_position\\s*=|\\.set\\(|set_deferred|\\b(Area3D|StaticBody3D|RigidBody3D|CollisionShape3D|CollisionObject3D)\\b"
+  },
+  "whitebox": ["public_class", "wall_clock"],
+  "tripwire_skip_path_contains": "/hud/",
+  "tripwire_gd_only": true,
+  "ns_prefix_fields": ["id", "result_id", "input", "place_block"],
+  "allow_marker": "# t2:allow"
+}

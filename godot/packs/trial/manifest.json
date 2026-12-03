@@ -1,0 +1,12 @@
+{
+  "id": "trial",
+  "version": "0.1.0",
+  "api": "0.1",
+  "priority": 0,
+  "depends": [],
+  "entry": "trial_pack.gd",
+  "data": {
+    "blocks": "blocks/**/*.tres",
+    "recipes": "recipes/**/*.tres"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "global_allow": ["0", "1", "-1", "2", "3", "4", "6", "8", "15", "16", "20", "60", "255", "1000", "0.5", "1.0"],
+  "known_gameplay": {
+    "0.42": "jump_velocity", "4.5": "reach", "0.08": "gravity", "0.98": "drag",
+    "24000": "day_ticks", "6000": "despawn_ticks", "1600": "coal_burn_ticks",
+    "0.4": "knockback", "0.75": "pickup_merge_dist", "59": "wood_durability",
+    "131": "stone_durability", "250": "iron_durability", "1561": "diamond_durability",
+    "2031": "netherite_durability", "1.6": "attack_speed", "0.23": "zombie_speed",
+    "35": "follow_range", "4.317": "walk_speed", "1.62": "eye_height",
+    "1.8": "player_height", "14": "torch_light", "70": "hostile_cap",
+    "23.5": "lethal_fall", "0.05": "exhaustion_jump", "0.005": "exhaustion_mine"
+  },
+  "file_allow": {
+    "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" }
+  },
+  "allow_marker": "# t3:allow"
+}

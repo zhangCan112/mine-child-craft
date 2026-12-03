@@ -1,0 +1,125 @@
+{
+  "tool": "tools/import-vanilla.mjs",
+  "generated_at": "2026-12-03T06:46:03.390Z",
+  "source": {
+    "jar": {
+      "file": "client-1.21.4.jar",
+      "version": "1.21.4",
+      "sha1": "a7e5a6024bfd3cd614625aa05629adf760020304",
+      "bytes": 28335587
+    },
+    "zh_cn": {
+      "url": "https://resources.download.minecraft.net/a8/a89aca01fd0955d28441b062821040acb7233902",
+      "sha1": "a89aca01fd0955d28441b062821040acb7233902",
+      "bytes": 572710
+    }
+  },
+  "dirs": {
+    "raw/blockstates": {
+      "count": 1097,
+      "bytes": 927611,
+      "sha1": "2c4f488ba5180bbeb6e7e86ebeed684dcd6d090d"
+    },
+    "raw/models": {
+      "count": 3289,
+      "bytes": 966583,
+      "sha1": "aeca25cca26ffc7a8592e313a4085af2a639cb2a"
+    },
+    "raw/items": {
+      "count": 1385,
+      "bytes": 292404,
+      "sha1": "728a842f7808a631e1dd7ef88dcca9926e174735"
+    },
+    "raw/textures/block": {
+      "count": 1088,
+      "bytes": 310445,
+      "sha1": "572836e63988a0c7251f4bea32316528704f99cd"
+    },
+    "raw/textures/item": {
+      "count": 644,
+      "bytes": 136569,
+      "sha1": "463097ceb1ddcb84348016daa2617f85b3946cd0"
+    },
+    "raw/recipe": {
+      "count": 1370,
+      "bytes": 345343,
+      "sha1": "bbe932999902176206f5384a77d1c6fbefd492c3"
+    },
+    "raw/loot_table": {
+      "count": 1237,
+      "bytes": 1104303,
+      "sha1": "3d24df5246c3120bc53ad27b338df7479118f940"
+    },
+    "raw/tags": {
+      "count": 562,
+      "bytes": 137214,
+      "sha1": "bbbb74884434b4a85e33255680e09424a7f0cd11"
+    }
+  },
+  "files": {
+    "raw/lang/en_us.json": {
+      "sha1": "b46ade343d2aecc7bc74f2b1b4ecee27f76d0cec",
+      "bytes": 442258
+    },
+    "raw/lang/zh_cn.json": {
+      "sha1": "a89aca01fd0955d28441b062821040acb7233902",
+      "bytes": 572710
+    }
+  },
+  "minecraft-data": {
+    "version": "3.117.0",
+    "mc": "1.21.4",
+    "base": "https://unpkg.com/minecraft-data@3.117.0/minecraft-data/data/pc/1.21.4/",
+    "files": {
+      "blocks": {
+        "sha1": "d343408c9183d8bbe656f4699468f2a92115d601",
+        "bytes": 789602
+      },
+      "items": {
+        "sha1": "583a9b7f6a049568cbd30d412c4ddade28a7d2d7",
+        "bytes": 171037
+      },
+      "recipes": {
+        "sha1": "3228d0e903e1d0ed951e749b0c816aa35c752322",
+        "bytes": 375714
+      },
+      "foods": {
+        "sha1": "f1a72fe2a2d902c0b39b44ba1500bd4fe534e218",
+        "bytes": 8482
+      },
+      "entities": {
+        "sha1": "3375c6c8728aebc95e30f4c3d7abd36f1933cd04",
+        "bytes": 82320
+      },
+      "blockCollisionShapes": {
+        "sha1": "f21eeea1e5472f8177286cf51d59d5deec75e77a",
+        "bytes": 1752462
+      },
+      "enchantments": {
+        "sha1": "42e94bbe39dc7a35ab0bf5effabbbc90fa549785",
+        "bytes": 16454
+      },
+      "effects": {
+        "sha1": "a0a7a1bce6b1736e04d21114e2c30ab5c0bf6a88",
+        "bytes": 3876
+      },
+      "materials": {
+        "sha1": "590984d35db7450c8c5bf1f37d6f63d9034270ab",
+        "bytes": 2116
+      },
+      "particles": {
+        "sha1": "2d40b73802a7432e172a778778bb556ba4483d1d",
+        "bytes": 5536
+      },
+      "tints": {
+        "sha1": "e68f36331c3af942e2edadeffaefa4c92d0b016a",
+        "bytes": 8142
+      },
+      "biomes": {
+        "sha1": "b80a3c14653846a9101514441570218c6942a2d5",
+        "bytes": 14129
+      }
+    },
+    "total_bytes": 3229870
+  }
+}
