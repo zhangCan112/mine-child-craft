@@ -11,6 +11,7 @@ const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _Section := preload("res://mc_engine/internal/section.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
+const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -79,9 +80,19 @@ func fluid_level(pos: Vector3i) -> int:
 	return -1
 
 
-# 空命中（真 DDA = W2-02）
+# 真 DDA（W2-02）：traverse 结果 → McRayHit（entity 恒 null）
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids: bool = false) -> McRayHit:
+	var res := _VolumeDda.traverse(get_block, from, dir, max_dist, hit_fluids)
 	var hit := McRayHit.new()
+	hit.hit_kind = res.hit_kind
+	if res.hit_kind == &"none":
+		return hit
+	hit.position = res.position
+	hit.normal = res.normal
+	hit.block_pos = res.block_pos
+	hit.block = res.block
+	hit.is_fluid = res.is_fluid
+	hit.entity = null
 	return hit
 
 

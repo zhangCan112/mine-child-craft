@@ -79,8 +79,10 @@ func test_edit_fill() -> void:
 	assert_eq(m, 4, "跨界 fill 只计已加载格")
 	assert_eq(Mc.world.get_block_light(pos), 0, "光照 stub 0")
 	assert_eq(Mc.world.fluid_level(pos), -1, "fluid stub -1")
+	# 真 DDA（W2-02 实装）：起点格被 fill 写入实心 → 命中
 	var hit := Mc.world.raycast(Vector3.ZERO, Vector3.FORWARD, 4.5)
-	assert_eq(hit.hit_kind, &"none", "raycast stub 空命中")
+	assert_eq(hit.hit_kind, &"block", "raycast 真 DDA 命中起点格实心")
+	assert_eq(hit.block_pos, Vector3i(0, 0, 0), "命中起点格")
 	assert_null(Mc.world.get_container(pos), "get_container stub null")
 
 

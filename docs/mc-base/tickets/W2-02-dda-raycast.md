@@ -34,3 +34,11 @@
 
 ## 实测记录
 （完成后填：DDA 步数；intersect_ray 耗时；偏差；≤ 15 行）
+- 2026-12-03 实现者 glm-5.3-flash：`godot --headless --import` 零错误；`GUT(三用例文件)` 20/20 绿（全套 -gtest 复跑 67/0 失败）；`node --test test/mc-engine/*.test.js` 28 pass / 1 skip（gdlint 不在 PATH）/ 0 fail；`npm test` 3429 pass / 0 fail（含 boot 冒烟）。T1 预算不动：N 28/32 · M 177/180 · D 53/56（McEntities/McEntity/McEntityDef/McInventory 均按登记数）。
+- DDA 步数实测（回调次数）：轴向 4.5 格六向合计 18（均值 3.0，单向最坏 5）；斜向 (1,1,1)/√3 命中 (3,3,3) 用 10，上限 ceili(4.5)×4+4 = 24 ≪ API 64。
+- intersect_ray 单次耗时（tests 侧，200 次均值，桌面 headless）：2.1–3.5 µs。
+- 偏差 1：契约 `def / health` 只读（getter-only）会多计反射条目致 T1 > 19（同 W1-03 block_material 先例），改普通 var，写仍只走 damage/heal/spawn。
+- 偏差 2：hitbox none 非流体 W2 按满块命中（契约既定，M2 形状精确）。
+- 偏差 3：负坐标用例票面 from z=-3.5 → floor_pos = -4，命中格为 (-1,10,-4) 而非票面 (-1,10,-3)（票面笔误，floor 禁截断口径下 -3 不可达）；对照 z=-2.5 时命中 (-1,10,-3) 已验。
+- 坑：CollisionShape3D 若在实体入树后才挂，同帧物理查询不可见 → McEntity 形状改在入树前 `_build_collision()`（spawn 路径）；测试收尾须 free 而非 queue_free，否则泄漏进下个用例的 overlap。
+- 坑：斜向等分界三轴 t_max 数学相等，末步进轴由浮点误差决定 → 法线断言放宽为"任一步进轴取反"。

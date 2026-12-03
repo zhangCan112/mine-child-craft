@@ -6,16 +6,29 @@
 ## 禁止事项: 禁止在本文件写玩法逻辑；禁止应用绕过 Mc 直接访问服务类；禁止把服务注册成独立 autoload
 extends Node
 
-# 加载序（完整目标序 W1+ 逐个加）：
-# events → hooks → clock → blocks → items → recipes → entities → world → save → hud → audio → input → packs → game
+# 加载序：已实现 = events → hooks → clock → blocks → items → recipes → packs → world（W1-04 起）；
+# W1+ 余下目标序：entities → save → hud → audio → input → game
 
+var _events: McEvents
+var _hooks: McHooks
+var _clock: McClock
 var _blocks: McBlocks
 var _items: McItems
 var _recipes: McRecipes
+var _entities: McEntities
 var _packs: McPacks
 var _world: McWorld
 
 # R4：门面 14 属性为 getter-only 只读属性（外部赋值即编译错误）；W0 实现 4 个子集
+var events: McEvents:
+	get:
+		return _events
+var hooks: McHooks:
+	get:
+		return _hooks
+var clock: McClock:
+	get:
+		return _clock
 var blocks: McBlocks:
 	get:
 		return _blocks
@@ -25,6 +38,9 @@ var items: McItems:
 var recipes: McRecipes:
 	get:
 		return _recipes
+var entities: McEntities:
+	get:
+		return _entities
 var world: McWorld:
 	get:
 		return _world
@@ -36,6 +52,22 @@ var _created: Array[Node] = []
 
 
 func _ready() -> void:
+	# 加载序 = API §1 依赖序（票 W1-04：events → hooks → clock 先于 blocks）
+	_events = McEvents.new()
+	_events.name = "Events"
+	add_child(_events)
+	_created.append(_events)
+
+	_hooks = McHooks.new()
+	_hooks.name = "Hooks"
+	add_child(_hooks)
+	_created.append(_hooks)
+
+	_clock = McClock.new()
+	_clock.name = "Clock"
+	add_child(_clock)
+	_created.append(_clock)
+
 	_blocks = McBlocks.new()
 	_blocks.name = "Blocks"
 	add_child(_blocks)
@@ -51,6 +83,12 @@ func _ready() -> void:
 	add_child(_recipes)
 	_created.append(_recipes)
 
+	# 票 W2-02：加载序 ⑦ entities（早于 world——_ready 内不读 Mc.world）
+	_entities = McEntities.new()
+	_entities.name = "Entities"
+	add_child(_entities)
+	_created.append(_entities)
+
 	_packs = McPacks.new()
 	_packs.name = "Packs"
 	add_child(_packs)
@@ -61,7 +99,7 @@ func _ready() -> void:
 	add_child(_world)
 	_created.append(_world)
 
-	# W1+ 逐个加：events/hooks/clock/entities/world/save/hud/audio/input/game
+	# W1+ 逐个加：entities/save/hud/audio/input/game
 
 
 func version() -> String:

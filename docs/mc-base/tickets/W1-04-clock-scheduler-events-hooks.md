@@ -34,3 +34,13 @@
 
 ## 实测记录
 （完成后填：T1 计数；GUT pass 数；偏差；≤ 15 行）
+- 2026-12-03 · 实现：`public/{mc_clock,mc_events,mc_hooks}.gd` · `internal/{frame_scheduler,rule_defaults}.gd` · 门面 `mc.gd` 按 API §1 序插 events → hooks → clock · 用例 `tests/unit/{test_clock,test_frame_scheduler,test_events_hooks}.gd` · `t3_numbers.json` file_allow（rule_defaults 整表缺省 / frame_scheduler 4000 / 12000 / mc_clock 3）
+- `godot --import` 零错误（重跑验证）
+- T1 门禁：M=177/180 · N=28/32 · D=53/56；反射计数 McClock 8/8 · McEvents 5/5 · McHooks 3/3（`test_t1_api_registry` 过）
+- GUT：`test_clock` 7/7（1000 物理帧恰 333 刻、schedule/cancel/入队序、curve 0/50/150/200 = 1/1/0.625/0.25、回绕段 12100 = 0.625、相位 sunset→night→sunrise→回绕 day、set_time_of_day 只前进、零包缺省）；`test_frame_scheduler` 5/5（预算不破、单 job 超额才计、key 去重、EDIT 先于 STREAM、cancel、pending 归零）；`test_events_hooks` 6/6（on/once/off、off_all 按.owner、递归第 5 层 push_error 丢弃计数 4、失效 Callable 跳过、钩子赢家 priority -10 / 同级后注册、`Rule.value`/`read` 缺省与覆盖）
+- T2 / T3 / module-header / T4 门禁过（`node --test test/mc-engine/*`，除 godot-headless 外全绿）
+- `npm test` 尚红：仅 GUT 全量被并行 W2-02 的 WIP 用例（entities_raycast / volume_dda / world_raycast / inventory）拖红；W1-04 三个用例文件全绿
+- 偏差 1：`McHooks.set/get` 改名 `set_hook` / `get_hook`——Godot 4.7 禁覆写 `Object.set/get`（warning-as-error Parse Error 且签名不匹配为硬错）；API §3.11 字面名不可实现，待架构师改登记
+- 偏差 2：`rule_defaults` 静态 `get` 同因改名 `read(name, default)`；`value(name)` 不变
+- 偏差 3：`McClock.tick_count / time_of_day` 改公开 var（引擎内 `_tick / set_time_of_day` 维护）——getter-only 属性会生成 `@x_getter` 方法被 T1 计成员，8 预算装不下
+- 坑：PackedInt32Array 存 Dictionary 是 COW，`stats.per_frame.append` 须取出追加再写回；GUT `process_frame` 恢复点与 `_process` 的先后差一帧，record 断言要先放掉当前帧
