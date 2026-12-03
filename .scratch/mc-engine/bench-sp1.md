@@ -39,3 +39,20 @@ NO_STEP_PROPERTY
 ## ④ 耗时拆分
 
 mesh_ms ≈ 88%、light_ms ≈ 10%、upload_ms ≈ 1%——吞吐瓶颈在 GDScript 逐顶点网格生成，光照 BFS 次之，ArrayMesh 上传可忽略。
+
+## ⑤ W1-01 引擎网格器三次实测（--impl=both --sections=180 --seed=1，exit 0）
+
+```
+ratio=3.767  reference_per_s=54.431  engine_per_s=205.040  engine_light_ms=338.661  engine_mesh_ms=495.761  engine_upload_ms=38.577  verts_equal=true
+ratio=3.825  reference_per_s=54.198  engine_per_s=207.332  engine_light_ms=337.665  engine_mesh_ms=487.407  engine_upload_ms=38.278  verts_equal=true
+ratio=3.780  reference_per_s=54.380  engine_per_s=205.565  engine_light_ms=336.699  engine_mesh_ms=495.812  engine_upload_ms=38.261  verts_equal=true
+```
+
+--impl=reference 口径核对：54.724（∈ 45–60，未漂移）。引擎分段（/180 区段）：light ≈ 1.875 ms、mesh ≈ 2.754 ms、upload ≈ 0.214 ms；基准 756 面/区段、4538.7 顶点/区段。
+
+## ⑥ 代理推算（A-02-补，按计划 §2.1；N_sec=2，gen / coll 留待 W1-05 / W1-06 回填）
+
+- 已知部分 `ms_col = light + N_sec × mesh = 1.875 + 2 × 2.754 ≈ 7.39 ms`（未含 gen / coll）。
+- ① 进场（169 列网格部分）：`169 × 7.39 ≈ 1249 ms` 桌面工作 → `entry_s_ipad ≈ 6.2 s（C=5）/ 10.0 s（C=8）`。C=8 已贴 10 s 上限，gen / coll 一旦非零即超 → **① C=5 过、C=8 贴线不过**。
+- ② 走动脚下圈（9 列）：`9 × 7.39 × C → 332 ms（C=5）/ 532 ms（C=8）`，均 > 200 ms 上限 → **② 不过**（按"每列 ≤ 4.4 ms（C=5）"判据，仅网格已知部分 7.39 ms 已超）。
+- 三值结论：**NOT_OK**（C=5 在②仍不过 → 触发计划 §4 R1 裁决：W1-02 JS 桥 / GDExtension，数字已备）。缓解注：基准区段偏密（756 面 vs 真实 300–600，约 ×0.5–0.8 工作量），真实负载下 C=5 ② 落 166–266 ms 区间、仍在边缘；待 W2-06 实测替换后重判。

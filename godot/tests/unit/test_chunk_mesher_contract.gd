@@ -1,0 +1,240 @@
+## test_chunk_mesher_contract.gd — test
+## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合
+##       SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面。
+## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces
+## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
+## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
+extends GutTest
+
+const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
+const RefMesher := preload("res://tests/unit/helpers/reference_mesher.gd")
+
+const AIR := 0
+const STONE := 1
+const GRASS := 2
+const WATER := 3
+const SZ := 16
+const CELLS := SZ * SZ * SZ
+
+
+func _idx(x: int, y: int, z: int) -> int:
+	return x + SZ * (z + SZ * y)
+
+
+# 固定夹具：石层 + 草面 + 确定性洞 + 角落水池 + 边界格（含水面 / 草）
+func _fixture_vox() -> PackedByteArray:
+	var v := PackedByteArray()
+	v.resize(CELLS)
+	for y in range(SZ):
+		for z in range(SZ):
+			for x in range(SZ):
+				var b := AIR
+				if y < 4:
+					b = STONE
+				elif y == 4:
+					b = GRASS
+				if (x * 7 + z * 13 + y * 5) % 11 == 0:
+					b = AIR  # 确定性洞
+				if y <= 3 and x >= 3 and x <= 5 and z >= 3 and z <= 5 and b == AIR:
+					b = WATER  # 洞里的静水
+				if x == 0 or x == SZ - 1 or z == 0 or z == SZ - 1:
+					if y < 4:
+						b = STONE  # 边界格保证实心到边
+				v[_idx(x, y, z)] = b
+	return v
+
+
+func _fixture_light() -> Array:
+	var sky := PackedByteArray()
+	var block := PackedByteArray()
+	sky.resize(CELLS)
+	block.resize(CELLS)
+	for y in range(SZ):
+		for z in range(SZ):
+			for x in range(SZ):
+				sky[_idx(x, y, z)] = 15 if y >= 5 else 3
+	block[_idx(8, 6, 8)] = 12  # 夹具光源格
+	return [sky, block]
+
+
+# 调色板：solid 模式 = 全部非空气 opaque+solid（对齐参考实现）；tint / 图集格可配
+func _palette(all_solid: bool) -> Dictionary:
+	var pal_opaque := PackedByteArray([0, 1, 1, 0 if not all_solid else 1])
+	var pal_solid := PackedByteArray([0, 1, 1, 0 if not all_solid else 1])
+	var pal_tint := PackedByteArray([0, 0, 1, 0])
+	var pal_cell := Array()
+	for id in range(4):
+		pal_cell.append(PackedInt32Array([id * 7, id * 7 + 1, id * 7 + 2, id * 7 + 3, id * 7 + 4, id * 7 + 5]))
+	return {"opaque": pal_opaque, "solid": pal_solid, "tint": pal_tint, "cell": pal_cell}
+
+
+func _border(val: int) -> Array:
+	var border := Array()
+	for f in range(6):
+		var b := PackedByteArray()
+		b.resize(256)
+		b.fill(val)
+		border.append(b)
+	return border
+
+
+func _build(vox: PackedByteArray, pal: Dictionary, border: Array) -> Dictionary:
+	var light := _fixture_light()
+	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], border)
+
+
+func _sha(text: String) -> String:
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	hc.update(text.to_utf8_buffer())
+	return hc.finish().hex_encode()
+
+
+# 顶点集合（位置|法线|颜色，UV 除外——参考实现 UV 恒 0，与图集契约不同口径）排序后 SHA
+func _vertex_sha(arr: Array) -> String:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var items := PackedStringArray()
+	for i in range(verts.size()):
+		items.append("%s|%s|%s" % [verts[i], norms[i], colors[i]])
+	items.sort()
+	return _sha("\n".join(items))
+
+
+func _tri_ok(arr: Array) -> bool:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for t in range(idx.size() / 3):
+		var a := verts[idx[t * 3]]
+		var b := verts[idx[t * 3 + 1]]
+		var c := verts[idx[t * 3 + 2]]
+		var n := norms[idx[t * 3]]
+		if (b - a).cross(c - a).dot(n) >= 0.0:
+			return false
+	return true
+
+
+# ① 每三角形 (v1-v0).cross(v2-v0).dot(n) < 0（Godot 正面 = 顺时针）
+func test_winding() -> void:
+	var r := _build(_fixture_vox(), _palette(false), _border(1))
+	assert_true(_tri_ok(r["solid"]), "solid 绕序 cross·n < 0")
+	assert_true(_tri_ok(r["decor"]), "decor 绕序 cross·n < 0")
+
+
+# ② 与参考实现顶点集合排序 SHA 相等 + 索引多重集相等
+func test_reference_equality() -> void:
+	var vox := _fixture_vox()
+	var light := _fixture_light()
+	var pal := _palette(true)  # 全部非空气 opaque+solid，参考口径
+	pal["tint"] = PackedByteArray([0, 0, 0, 0])  # 参考实现 tint 恒 0，对比前对齐
+	var eng := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(1))
+	var ref := RefMesher.build_arrays(vox, light[0], light[1])
+	assert_eq(_vertex_sha(eng["solid"]), _vertex_sha(ref), "顶点集合（位置|法线|颜色）SHA 相等")
+	var ei: PackedInt32Array = eng["solid"][Mesh.ARRAY_INDEX]
+	var ri: PackedInt32Array = ref[Mesh.ARRAY_INDEX]
+	var ecs := ei.duplicate()
+	ecs.sort()
+	var rcs := ri.duplicate()
+	rcs.sort()
+	assert_eq(ecs, rcs, "索引多重集相等")
+
+
+# ③ COLOR 四通道范围（b 通道按参考口径最暗 -0.2）
+func test_color_ranges() -> void:
+	var r := _build(_fixture_vox(), _palette(false), _border(1))
+	for surf_name in ["solid", "decor"]:
+		var colors: PackedColorArray = r[surf_name][Mesh.ARRAY_COLOR]
+		for i in range(colors.size()):
+			var c := colors[i]
+			assert_true(c.r >= 0.0 and c.r <= 1.0, "COLOR.r ∈ [0,1]")
+			assert_true(c.g >= 0.0 and c.g <= 1.0, "COLOR.g ∈ [0,1]")
+			assert_true(c.b >= -0.20001 and c.b <= 1.00001, "COLOR.b(AO) ∈ [-0.2,1]")
+			assert_true(c.a >= 0.0 and c.a <= 1.0, "COLOR.a(tint) ∈ [0,1]")
+
+
+# ④ UV ∈ [0,1] 且落在 pal_cell 指定格（含 ½ 像素内缩）：单石块 6 面逐面核
+func test_uv_cells() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(1, 1, 1)] = STONE
+	var pal := _palette(false)
+	pal["opaque"] = PackedByteArray([0, 1])
+	pal["solid"] = PackedByteArray([0, 1])
+	pal["tint"] = PackedByteArray([0, 0])
+	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([10, 11, 12, 13, 14, 15])]
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0))
+	var face_cells := [10, 11, 12, 13, 14, 15]
+	var face_norms := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r["solid"][Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = r["solid"][Mesh.ARRAY_TEX_UV]
+	assert_eq(r["faces"], 6, "单块六面全发")
+	for i in range(verts.size()):
+		var uv := uvs[i]
+		assert_true(uv.x >= 0.0 and uv.x <= 1.0 and uv.y >= 0.0 and uv.y <= 1.0, "UV ∈ [0,1]")
+		for f in range(6):
+			if norms[i] != face_norms[f]:
+				continue
+			var cell: int = face_cells[f]
+			var u0 := (float(cell % 16) * 16.0 + 0.5) / 256.0
+			var u1 := (float(cell % 16) * 16.0 + 15.5) / 256.0
+			var v0 := (float(cell / 16) * 16.0 + 0.5) / 256.0
+			var v1 := (float(cell / 16) * 16.0 + 15.5) / 256.0
+			assert_true(uv.x >= u0 and uv.x <= u1 and uv.y >= v0 and uv.y <= v1,
+				"UV 落在格 %d 且 ½ 内缩" % cell)
+
+
+# ⑤ 两次 build 的 5 个数组 SHA-256 相同（solid + decor 各 5）
+func test_determinism() -> void:
+	var vox := _fixture_vox()
+	var pal := _palette(false)
+	var a := _build(vox, pal, _border(1))
+	var b := _build(vox, pal, _border(1))
+	for surf_name in ["solid", "decor"]:
+		for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+			var pa: PackedByteArray = a[surf_name][slot].to_byte_array()
+			var pb: PackedByteArray = b[surf_name][slot].to_byte_array()
+			assert_eq(pa.size(), pb.size(), "两次 build %s/%d 大小相同" % [surf_name, slot])
+			if pa.size() > 0:
+				assert_eq(pa.hex_encode(), pb.hex_encode(),
+					"两次 build %s/%d 逐字节相同" % [surf_name, slot])
+	assert_eq(a["faces"], b["faces"], "两次 faces 相同")
+
+
+# decor：满格水只对空气发面（相邻水格的共享面不发）
+func test_water_decor() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(1, 1, 1)] = WATER
+	vox[_idx(2, 1, 1)] = WATER
+	var r := _build(vox, _palette(false), _border(1))
+	assert_eq(r["faces"], 10, "两格水 6+6-2 共享面 = 10")
+	assert_eq((r["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "无 solid 顶点")
+	assert_eq((r["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 40, "decor 40 顶点")
+
+
+# border：面实心性来自 border 表（-X 边界面 border=0 → 发面）
+func test_border_faces() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(0, 8, 8)] = STONE
+	var r := _build(vox, _palette(false), _border(1))
+	assert_eq(r["faces"], 5, "border 全 1 = 仅边界面剔除，余 5 面朝空气")
+	var border := _border(1)
+	var bx := PackedByteArray()
+	bx.resize(256)
+	bx.fill(0)
+	border[1] = bx
+	var r2 := _build(vox, _palette(false), border)
+	assert_eq(r2["faces"], 6, "border[1]=0 → -X 面也发出")
+	var verts: PackedVector3Array = r2["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r2["solid"][Mesh.ARRAY_NORMAL]
+	var on_face := 0
+	for i in range(verts.size()):
+		if norms[i] == Vector3(-1, 0, 0):
+			on_face += 1
+			assert_eq(verts[i].x, 0.0, "-X 面顶点 x = 0")
+	assert_eq(on_face, 4, "-X 面恰 4 顶点")

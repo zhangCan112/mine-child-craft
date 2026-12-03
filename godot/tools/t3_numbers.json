@@ -11,7 +11,15 @@
     "23.5": "lethal_fall", "0.05": "exhaustion_jump", "0.005": "exhaustion_mine"
   },
   "file_allow": {
-    "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" }
+    "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" },
+    "godot/mc_engine/internal/chunk_mesher.gd": {
+      "18": "18³ 填充体素 = 16 + 2 边界一圈的网格器结构常量（票 W1-01 契约）",
+      "256": "图集像素 256×256 / 16×16 格 ×16px 的网格器结构常量（票 W1-01 契约，§5.5 登记）",
+      "0.2": "AO 系数 0.2 = 与 W0-06 参考网格器 1 - 0.2*s 逐顶点相等所要求的结构常量（票 W1-01 契约）",
+      "5": "平铺面表每角点 5 int（cx cy cz cu cv）的结构常量（票 W1-01 契约）",
+      "26": "平铺面表每面 26 int（nstep+法线3+uv步长2+4角×5）的结构常量（票 W1-01 契约）"
+    },
+    "godot/mc_engine/internal/placeholder_atlas.gd": { "256": "占位图集 256×256 / 16×16 格 ×16px 的结构常量（票 W1-01 验收 4）" }
   },
   "allow_marker": "# t3:allow"
 }

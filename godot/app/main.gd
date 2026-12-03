@@ -8,3 +8,8 @@ extends Node
 
 func _ready() -> void:
 	print("McEngine W0 boot ok; packs=", Mc.packs.list(), " api=", Mc.version())
+	# W1-02: Web 端 ?scene=proto → 挂 JS 桥原型页（桌面走 tools/js_bridge_proto.gd）
+	if OS.has_feature("web"):
+		var query := str(JavaScriptBridge.eval("window.location.search", true))
+		if query.contains("scene=proto"):
+			add_child(load("res://app/js_proto.tscn").instantiate())
