@@ -10,6 +10,8 @@ const LANE_STREAM := 1
 
 # 预算两档经 ProjectSettings 读入（A-02-补；缺省为工程登记的结构常量，t3_numbers.json file_allow）
 var budget_usec: int = int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000))
+# loading 档预算（start_world 期间；票 W1-06 切档用）
+var loading_budget_usec: int = int(ProjectSettings.get_setting("mc/world/loading_budget_usec", 12000))
 var record: bool = false
 var stats: Dictionary = {
 	"last_usec": 0,
@@ -53,6 +55,13 @@ func set_budget_usec(u: int) -> void:
 
 func pending() -> int:
 	return _queues[LANE_EDIT].size() + _queues[LANE_STREAM].size()
+
+
+# 清空双车道（end_world 时丢弃残队）
+func clear() -> void:
+	_queues[LANE_EDIT].clear()
+	_queues[LANE_STREAM].clear()
+	_queued.clear()
 
 
 func _process(_delta: float) -> void:

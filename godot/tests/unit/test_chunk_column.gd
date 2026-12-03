@@ -94,5 +94,7 @@ func test_modified_not_on_generation() -> void:
 
 
 func test_ready_at() -> void:
-	var ok: bool = await Mc.world.ready_at(Vector2i.ZERO)
-	assert_true(ok, "ready_at 下一帧 done(true)")
+	_put_generated(Vector2i.ZERO)
+	_col.state = Column.READY
+	var ok: bool = await Mc.world.ready_at(Vector3.ZERO)
+	assert_true(ok, "READY 列 ready_at 下一帧 done(true)")

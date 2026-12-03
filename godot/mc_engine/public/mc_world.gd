@@ -12,6 +12,7 @@ const _Section := preload("res://mc_engine/internal/section.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
+const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -28,6 +29,11 @@ var _generating: Vector2i = Vector2i.ZERO
 var _generating_on: bool = false
 # 生成期邻列写拒绝的 push_warning 去重（每列一次）
 var _gen_warned: Dictionary = {}
+# W1-06：调度器 / 流式器（McGame._ensure_scheduler 注入）、列渲染挂载点、ready_at 等待表
+var _scheduler = null
+var _streamer = null
+var _chunk_root: Node3D = null
+var _ready_waiters: Dictionary = {}
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -70,6 +76,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"") -> bool:
 	col.set_block(WorldTopology.in_chunk(pos), block)
 	if cause != &"generation":
 		col.modified = true
+		_mark_dirty_and_queue(c, pos)
 	return true
 
 
@@ -128,11 +135,41 @@ func get_container(pos: Vector3i) -> Variant:
 
 
 func get_block_light(pos: Vector3i) -> int:
-	return 0
+	var sec = _section_for_read(pos)
+	if sec == null:
+		return 0
+	var i := _cell_index(pos)
+	return sec.block_light[i]
 
 
 func get_sky_light(pos: Vector3i) -> int:
-	return 0
+	if not WorldTopology.in_world(pos.y):
+		return 0
+	var col = _columns.get(WorldTopology.chunk_of(pos))
+	if col == null:
+		return 0
+	var sec = col.section_at(WorldTopology.section_of(pos.y))
+	if sec == null:
+		# 全空区段：按 heightmap 直灌口径（≥ 地表顶 = 15，与 sky_light.apply 一致）
+		var p0 := WorldTopology.in_chunk(pos)
+		return 15 if pos.y >= col.heightmap[p0.x + 16 * p0.z] else 0
+	return sec.sky[_cell_index(pos)]
+
+
+# 区段内格索引（i = x + 16 * (z + 16 * ly)）
+func _cell_index(pos: Vector3i) -> int:
+	var p := WorldTopology.in_chunk(pos)
+	return p.x + 16 * (p.z + 16 * WorldTopology.in_section(pos.y))
+
+
+# 光照读路径：未加载 / 越界 / 区段未建 → null
+func _section_for_read(pos: Vector3i):
+	if not WorldTopology.in_world(pos.y):
+		return null
+	var col = _columns.get(WorldTopology.chunk_of(pos))
+	if col == null:
+		return null
+	return col.section_at(WorldTopology.section_of(pos.y))
 
 
 func fluid_level(pos: Vector3i) -> int:
@@ -165,20 +202,129 @@ func chunk_of(p: Vector3i) -> Vector2i:
 	return WorldTopology.chunk_of(p)
 
 
-func stream_around(pos: Vector3) -> void:
-	pass
+# 流式：radius_chunks = 加载半径（0 = 停：不再推新 job，已有队列继续）；实际集合计算在 streamer.recenter
+func stream_around(pos: Vector3, radius_chunks: int) -> void:
+	if radius_chunks == 0 or _streamer == null:
+		return
+	_streamer.recenter(pos, radius_chunks)
 
 
-# 下一帧 done(true)
-func ready_at(c: Vector2i) -> Signal:
+# ready_at(pos)：列 READY → 下一帧 done(true)；否则挂列等待表，chunk_ready 时统一触发
+func ready_at(pos: Vector3) -> Signal:
 	var shot := _OneShot.new()
-	_finish_ready.call_deferred(shot)
+	var c := WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
+	var col = _columns.get(c)
+	if col != null and col.state >= _Column.READY:
+		_finish_ready.call_deferred(shot)
+	else:
+		if not _ready_waiters.has(c):
+			_ready_waiters[c] = []
+		_ready_waiters[c].append(shot)
 	return shot.done
 
 
 func _finish_ready(shot) -> void:
 	await get_tree().process_frame
 	shot.ok()
+
+
+# 流式器回调：发 chunk_ready 并触发等待表
+func _notify_ready(c: Vector2i) -> void:
+	chunk_ready.emit(c.x, c.y)
+	if _ready_waiters.has(c):
+		var waiters: Array = _ready_waiters[c]
+		_ready_waiters.erase(c)
+		for w in waiters:
+			w.ok()
+
+
+# 卸载回调：删列 + 等待表放行（fail，防 await 悬挂）
+func _drop_column(c: Vector2i) -> void:
+	_columns.erase(c)
+	if _ready_waiters.has(c):
+		var waiters: Array = _ready_waiters[c]
+		_ready_waiters.erase(c)
+		for w in waiters:
+			w.fail()
+
+
+# 标脏 + 推 LANE_EDIT 重建 job（改格在边界 → 邻列 / 邻区段同推；fill 非生成路径逐格 edit 共用）
+func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
+	var sy: int = WorldTopology.section_of(pos.y)
+	var col = _columns.get(c)
+	if col == null:
+		return
+	col.dirty |= _Column.DIRTY_MESH
+	var sec = col.section_at(sy)
+	if sec != null:
+		sec.dirty_mesh = true
+	_queue_mesh(c, sy)
+	var p := WorldTopology.in_chunk(pos)
+	var ly: int = WorldTopology.in_section(pos.y)
+	if ly == 0:
+		_dirty_neighbor(c, sy - 1)
+	if ly == WorldTopology.SECTION - 1:
+		_dirty_neighbor(c, sy + 1)
+	if p.x == 0:
+		_dirty_neighbor(Vector2i(c.x - 1, c.y), sy)
+	if p.x == WorldTopology.SECTION - 1:
+		_dirty_neighbor(Vector2i(c.x + 1, c.y), sy)
+	if p.z == 0:
+		_dirty_neighbor(Vector2i(c.x, c.y - 1), sy)
+	if p.z == WorldTopology.SECTION - 1:
+		_dirty_neighbor(Vector2i(c.x, c.y + 1), sy)
+
+
+# 邻列 / 邻区段标脏；已 MESHED 的推重建 job，未网格的留给管线首批
+func _dirty_neighbor(nc: Vector2i, nsy: int) -> void:
+	var col = _columns.get(nc)
+	if col == null or nsy < 0 or nsy >= _Column.SECTION_COUNT:
+		return
+	var sec = col.section_at(nsy)
+	if sec != null:
+		sec.dirty_mesh = true
+	if col.state >= _Column.MESHED:
+		_queue_mesh(nc, nsy)
+
+
+func _queue_mesh(c: Vector2i, sy: int) -> void:
+	if _scheduler == null or _streamer == null:
+		return
+	var col = _columns.get(c)
+	if col == null or col.state < _Column.MESHED:
+		return
+	var key := "mesh:%d,%d,%d" % [c.x, c.y, sy]
+	_scheduler.push(_FrameScheduler.LANE_EDIT, key, _streamer._mesh_job.bind(c.x, c.y, sy))
+
+
+# 世界开始（McGame.start_world 调）：清列、置 seed、建 _chunk_root
+func _begin(p_seed: int) -> void:
+	_columns.clear()
+	_gen_warned.clear()
+	_generating_on = false
+	seed = p_seed
+	spawn_point = Vector3.ZERO
+	_ready_waiters.clear()
+	if _chunk_root == null:
+		_chunk_root = Node3D.new()
+		_chunk_root.name = "ChunkRoot"
+		_chunk_root.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(_chunk_root)
+	for ch in _chunk_root.get_children():
+		ch.free()
+
+
+# 世界结束（McGame.end_world 调）：清列 + 等待表放行（视图节点由 streamer.teardown 释放）
+func _end() -> void:
+	var waiters := _ready_waiters.values()
+	_ready_waiters.clear()
+	for arr in waiters:
+		for w in arr:
+			w.fail()
+	_columns.clear()
+	_gen_warned.clear()
+	_generating_on = false
+	spawn_point = Vector3.ZERO
 
 
 # 生成器注册（世界开始后的只读执法 = W1-06 的 _world_open 标志，本票先记录不执法）

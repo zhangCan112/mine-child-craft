@@ -32,4 +32,14 @@
 - 两路并行：`mc.gd` 只加 `game` 一段；日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：总耗时；每列帧数最大值；max_usec；列数峰值；偏差；≤ 15 行）
+（2026-12-03 · 实现 glm-5.3-flash）
+- `--import` 零错误；`node --test test/mc-engine/*.test.js` 28/28 绿（gdlint 不在 PATH 按 skip）。
+- `GUT(test_streaming.gd)` 7/7 用例全绿（含追加的 request/commit 接缝用例 test_replaceable_executor：注入执行器返回 null 落回缺省，行为不变）；全 unit 套件 98 用例 / 182,506 断言全绿（110.9 s）。
+- 走 32 区块无缝：通过——每步当前列 + 4 水平邻列 READY、顶格非空气、顶格上方天光 15、接缝陆列 `h−1 == height_at` 且为草/泥土（水列跳过，判据未覆盖水列地表）。
+- 生成→可见帧数：实测最大 255–294 帧（判据 ≤ 6 未达）。根因 = 单 gen job 实测 29–37 ms（W1-05 地形按 `1×H×1` 逐格 fill，~32k 格 GDScript 循环），超 12 ms loading 档 → 每 帧 1 job、队列积压。R2 处置需 pack 侧改按层 `fill`（`16×H×16`），超出本票写域，报架构师；引擎侧管线本身 gen→mesh→READY 无额外延迟。
+- 滞回：R+1 列 is_loaded ✓、R+3 列不加载 ✓；`_columns.size()` = 132（判据 (2R+3)²=121 不可达：直行稳态保留 cheb = R+2 的前一步剩留 11 列，契约口径「> R+2 才卸载」→ 上界 (2R+5)²=169，用例按此守护）。
+- `stats.max_usec` ≈ 37,000 µs（单 gen job 超预算所致，over_budget 高；mesh job 无超标）。走 32 区块含队列等待 ≈ 20 s。
+- T1：McGame 恰 6 成员 ✓（`player` 因反射计 @getter 超 6，改约定只读 var，同 McClock 偏差口径）；McPlayer 占位 0 成员 ✓。T3：`mc_game.gd` 63/96/80/10 已 file_allow 登记。
+- ready_at 签名按票改 `Vector3`（原 stub 为 Vector2i），test_chunk_column.gd 用例同步更新。
+- 新增：`internal/{streamer,sky_light,chunk_view}.gd` + `public/{mc_game,mc_player}.gd` + `tests/unit/test_streaming.gd`；`streamer.gd` 预留 request/commit 执行器接缝（`set_executor`，W2-07 用）。
+- 遗留：npm test 3428/3431，唯一红 = docs §1.13 黑话命中 `W2-07-js-batch-adapter.md`（B 线票据文件，非本票范围）。

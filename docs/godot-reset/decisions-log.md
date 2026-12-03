@@ -141,7 +141,13 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | **影响** | ① API 面写法统一为 `Mc.xxx.method`（`McRecipes.match` → `Mc.recipes.match`，engine-api §3/§4/§6/§7 全文）；② Web 启动只加载 1 个 autoload（其余 14 个 service 由门面在 `_ready` 实例化，不再进 `[autoload]`）；③ engine-api 升 **v0.1.2**：§0 登记表形态列 `autoload` → `Mc.xxx`；§1 autoload 清单 14 → 1（理由 + 实测事实 + 加载序）、命名注"门面无 class_name 例外"；§3 开头访问写法 + 各域标题（autoload）→（`Mc.xxx`）；§6 T1 门面断言（autoload 恰 1 项、`mc.gd` 无 class_name、14 属性 + `version()`）、T2 禁 `get_node("/root/Mc…")` 且 `Mc.` 合法、T3 门面零包断言；§9 变更记录 v0.1.2；§10 处置记录追加 A-01。 |
 | **待办** | W0-01 骨架同步改为门面：`godot/project.godot` `[autoload]` 收为 `Mc=res://mc_engine/public/mc.gd` 一项；14 个 service 恢复 `class_name McXxx extends Node`（不再注册为 autoload）；`mc.gd` 实例化序 = API §1 加载序、逆序释放；T1/T2/T3 门面断言落地后复跑 headless 全绿。 |
 
-## 2026-12-03 · A-03 API 命名修正（实测驱动，lead 裁决）
+## 2026-12-03 · A-02-终局-补：Web 批量 JS 桥同时承担地形生成
+
+| 事实 | 实测（W1-05）：GDScript 平原地形生成 ≈ **25 ms/区块**（快速路径已开；慢因 ~2000 次逐格 fill/edit 调用），169 区块初始集桌面 ≈ 4.2 s，iPad 代理 20–34 s，超"进场 ≤10 s" |
+|---|---|
+| 裁决 | **lead**：A-02-终局扩展——Web 的批量 JS 桥适配器同时承担**生成（噪声 + 填充）与网格化**；算法与 VanillaPack 生成规则逐字节同构（差分比对锁）；桌面继续用 GDScript（4.2 s 进场可接受）。新票 W2-07（适配器）+ W2-06 改为模拟 169 区块初始加载的进场计时与帧分片断言 |
+| 待办 | W2-07 由架构师出票；生成规则须有"可导出到 JS"的纯函数口径（无 Godot API 依赖）——W1-05 的 packs/vanilla/gen/*.gd 若依赖 FastNoiseLite，JS 侧需同口径噪声实现并逐字节比对，或改为引擎内"噪声查表由原生一次性产出、填充由 JS 做"的分工（架构师在票里裁决） |
+## 2026-12-03 · A-03 API 命名修正（实测驱动）
 
 | 项 | 内容 |
 |---|---|

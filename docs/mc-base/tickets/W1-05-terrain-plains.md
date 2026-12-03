@@ -39,3 +39,10 @@
 - 偏差1：树干 lx,lz 改为 randi_range(2,14)——票面 [2,13] 与验收③"找 lx ≥ 14 的树"矛盾（≤10 seed×1000 cx 必空）；14+2=16 恰入右列，±1 邻域跨界契约不变。
 - 偏差2：terrain_stats 走票内备用 tscn 路径——`-s` 下 autoload 全局缺失，引擎脚本 `Mc` 标识符编译期失败，-s 直跑不可行；分位按地形面高度计（水列取其水下地面高度），引擎 heightmap 原始分位 64/67/73 另附 JSON（heightmap_p*）。
 - 偏差3：GUT 9.7.1 无 `assert_bool`，改 `assert_true`；测试内部类探针 GenProbe 验证快速路径返回值与告警去重。
+
+## W1-05b 煤矿坐标修复
+（2026-12-03 修复者 glm-5.3-flash，W2-07 架构师发现）
+- 现象：`ore_coal.gd` 的 `chunk_of/get_block/edit` 传的是局部坐标 `(px,py,pz)`，而 `McWorld` 这三个 API 收**世界坐标**（`chunk_of = (wx>>4, wz>>4)`）；局部坐标只在 |cx|,|cz| ≤ 1 时恰好与 world 坐标重合的区块可写（`edit` 生成期快速路径要求目标列 == 正在生成的列），远处区块煤全部写不进（(0,0) 附近也是侥幸命中错列）。基线 terrain_stats 的「煤 0.0078/区块」即此病征。
+- 修法：游走循环内 `pos = Vector3i(ox + px, py, oz + pz)`（ox/oz 为区块原点，`chunk_pos.x<<4`），`chunk_of/get_block/edit` 三处全用世界坐标；与 trees_oak 同口径：rng 消费顺序不变（团数→中心→团长→逐步游走），只写本列，同 seed 逐字节确定性保持。
+- 用例：`test_terrain_plains.gd` 新增 ⑧ `test_coal_world_coords_far_chunks`（seed=1）：20 个远区块（|cx|,|cz|>1，煤格合计 >0）+ 6 近区块，远/近煤均值比断言 ∈ [0.3, 3]；远区块 (3,5) 两次生成 SHA 逐字节相同。统计走区段调色板预筛（只扫含煤区段），单列计数 O(非空区段)。
+- 复跑：`GUT(-gselect=test_terrain_plains)` 8/8 全绿（4.86s，167985 asserts）；`node --test test/mc-engine/godot-headless.test.js` 全量 GUT 绿（122s，含新用例）；`npm test` 3431 tests / 3426 pass / 3 fail——3 红均为本改无关存量：① docs §1.13 命中 `W2-07-js-batch-adapter.md:32` 的黑话词条命中（架构师新票，按词表换术语）；② module-header 红 `tests/unit/tmp_debug_w205.gd`（他人遗留调试文件）；③ GUT headless 间歇红 `test_streaming`（该套件单独跑 86.6s / 3 fail，失败集两次运行不同，天光/heightmap Nil 竞态，另票处置）。

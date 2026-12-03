@@ -31,6 +31,8 @@ var sections: Array = []
 var state: int = UNLOADED
 var dirty: int = 0
 var modified: bool = false
+# 待网格区段计数（W1-06 streamer 维护：归零 → MESHED → READY）
+var _pending_mesh: int = 0
 var heightmap: PackedInt32Array = PackedInt32Array()
 
 

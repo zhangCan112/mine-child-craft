@@ -1,0 +1,176 @@
+## mc_game.gd — public
+## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）
+## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · var player（getter-only，W2-03 前恒 null）
+## 依赖: Mc（world/clock/save）、internal/{one_shot,frame_scheduler,streamer,chunk_column,world_topology}、McPlayer（占位）
+## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）
+## 禁止事项: 本文件只做世界生命周期编排；player 由 W2-03 生成，本票恒 null；公开成员恒 6 个（T1 登记）
+##   McGame.process_mode = ALWAYS；时钟 / 调度器 / 区块节点 = PAUSABLE（pause 停 tick 与流式）
+class_name McGame
+extends Node
+
+const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
+const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
+const _Streamer := preload("res://mc_engine/internal/streamer.gd")
+const _Column := preload("res://mc_engine/internal/chunk_column.gd")
+const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+
+var _scheduler = null  # frame_scheduler（PAUSABLE）
+var _streamer = null  # streamer（PAUSABLE）
+var _walk_budget: int = 0  # 切档前记录的走动档预算
+
+# getter-only：W2-03 生成玩家，本票恒 null（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
+var player: McPlayer = null
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+# opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1}
+func start_world(opts: Dictionary = {}) -> Signal:
+	var shot := _OneShot.new()
+	_do_start(opts, shot)
+	return shot.done
+
+
+func end_world(save := true) -> Signal:
+	var shot := _OneShot.new()
+	# _do_end 同步完成时 Signal 需晚于调用方 await 连接 → 延后一拍
+	_do_end.call_deferred(save, shot)
+	return shot.done
+
+
+func pause() -> void:
+	get_tree().paused = true
+
+
+func resume() -> void:
+	get_tree().paused = false
+
+
+func is_paused() -> bool:
+	return get_tree().paused
+
+
+func _do_start(opts: Dictionary, shot) -> void:
+	var s: int = int(opts.get("seed", 0))
+	var slot: int = int(opts.get("save_slot", -1))
+	var radius: int = int(opts.get("view_radius", -1))
+	if radius < 0:
+		radius = _default_radius()
+	# _begin（清列、置 seed）→ 存档（W1-07 前为空操作）→ 调度器切 loading 档
+	Mc.world._begin(s)
+	if slot >= 0 and Mc.get("save") != null:
+		Mc.save.load(slot)
+	_ensure_scheduler()
+	_walk_budget = _scheduler.budget_usec
+	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
+	# 出生点：候选点起螺旋找 h ≥ 63 的陆地列；全水则东移 96 格重试 ≤ 8 次，兜底 (0.5, 80, 0.5)
+	var cand := Vector3(0.5, 0, 0.5)
+	var found := false
+	for attempt in range(8):
+		Mc.world.stream_around(cand, radius)
+		await Mc.world.ready_at(cand)
+		var p := _find_spawn(cand, radius)
+		if p != Vector3.ZERO:
+			Mc.world.spawn_point = p
+			found = true
+			break
+		cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
+	if not found:
+		Mc.world.spawn_point = Vector3(0.5, 80, 0.5)  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
+		Mc.world.stream_around(Mc.world.spawn_point, radius)
+		await Mc.world.ready_at(Mc.world.spawn_point)
+	await Mc.world.ready_at(Mc.world.spawn_point)
+	await _wait_area_ready(Mc.world.spawn_point, radius)
+	# 出生区就绪 → 切回走动档 → done(true)
+	_scheduler.set_budget_usec(_walk_budget)
+	shot.ok()
+
+
+# view_radius < 0 → 设置键；仍缺省按 OS：web 6 / 桌面 10（A-02-补 / P-12）
+func _default_radius() -> int:
+	var cfg: int = int(ProjectSettings.get_setting("mc/world/view_radius_chunks", -1))
+	if cfg >= 0:
+		return cfg
+	return 6 if OS.has_feature("web") else 10  # t3:allow 10 = 桌面缺省视距半径（结构缺省，非玩法数）
+
+
+# 在已 GENERATED 列的 heightmap 上按螺旋找最近 h ≥ 63 且地表非水的列
+func _find_spawn(cand: Vector3, radius: int) -> Vector3:
+	var cc := _Topology.chunk_of(_Topology.floor_pos(cand))
+	for r in range(radius + 2):
+		for cell: Vector2i in _ring(r):
+			var c := Vector2i(cc.x + cell.x, cc.y + cell.y)
+			var col = Mc.world._column_at(c)
+			if col == null or col.state < _Column.GENERATED:
+				continue
+			var h: int = col.heightmap[8 + 16 * 8]
+			if h < 63:  # t3:allow 63 = 海平面结构判据（票 W1-06 契约）
+				continue
+			var wx: int = (c.x << 4) + 8
+			var wz: int = (c.y << 4) + 8
+			var st := Mc.world.get_block(Vector3i(wx, h - 1, wz))
+			if Mc.blocks.get_def(st.def_id).is_fluid:
+				continue
+			return Vector3(wx + 0.5, h + 1, wz + 0.5)
+	return Vector3.ZERO
+
+
+func _ring(r: int) -> Array:
+	var out: Array = []
+	if r == 0:
+		out.append(Vector2i.ZERO)
+		return out
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if maxi(absi(dx), absi(dz)) == r:
+				out.append(Vector2i(dx, dz))
+	return out
+
+
+# 等出生点周围切比雪夫 ≤ R 全部 READY（逐帧检查）
+func _wait_area_ready(center: Vector3, radius: int) -> void:
+	var cc := _Topology.chunk_of(_Topology.floor_pos(center))
+	while true:
+		var all := true
+		for dx in range(-radius, radius + 1):
+			for dz in range(-radius, radius + 1):
+				var col = Mc.world._column_at(Vector2i(cc.x + dx, cc.y + dz))
+				if col == null or col.state < _Column.READY:
+					all = false
+					break
+			if not all:
+				break
+		if all:
+			return
+		await get_tree().process_frame
+
+
+# 调度器 / 流式器惰性创建（PAUSABLE：pause 时 tick 与流式全停）
+func _ensure_scheduler() -> void:
+	if _scheduler != null:
+		return
+	_scheduler = _FrameScheduler.new()
+	_scheduler.name = "FrameScheduler"
+	_scheduler.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_scheduler)
+	_streamer = _Streamer.new()
+	_streamer.name = "Streamer"
+	_streamer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_streamer)
+	_streamer.attach(Mc.world, _scheduler)
+	Mc.world._scheduler = _scheduler
+	Mc.world._streamer = _streamer
+
+
+func _do_end(save: bool, shot) -> void:
+	# 存档落盘 W1-07 接入（save 参数留位；Mc.save 尚不存在时为空操作）
+	if save and Mc.get("save") != null:
+		Mc.save.save()
+	if _streamer != null:
+		_streamer.teardown()
+	if _scheduler != null:
+		_scheduler.clear()
+	Mc.world._end()
+	shot.ok()

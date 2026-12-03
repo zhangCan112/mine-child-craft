@@ -27,7 +27,8 @@ func apply(chunk_pos: Vector2i, world: McWorld, rng: RandomNumberGenerator) -> v
 		var py: int = rng.randi_range(-32, y_top)
 		var steps: int = rng.randi_range(4, 8)
 		for s in range(steps):
-			var pos := Vector3i(px, py, pz)
+			# 世界坐标口径：chunk_of/get_block/edit 都收世界坐标，局部 px/pz 必须加区块原点
+			var pos := Vector3i(ox + px, py, oz + pz)
 			if world.chunk_of(pos) == chunk_pos and world.get_block(pos).def_id == &"minecraft:stone":
 				world.edit(pos, coal, &"generation")
 			# 随机游走一步（三轴各自 -1/0/1，消费顺序固定）

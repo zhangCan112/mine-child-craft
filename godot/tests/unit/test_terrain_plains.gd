@@ -258,3 +258,65 @@ func test_neighbor_tree_isolation() -> void:
 	_fresh_world(1)
 	_gen_all([Vector2i(1, 0)])
 	assert_eq(_sha(1, 0), sha_after, "(1,0) 不受 (0,0) 是否先生成影响")
+
+
+# ⑧ W1-05b 煤矿世界坐标：远区块（|cx|>1）煤频率与近区块同量级 + 同 seed 确定性
+const _COAL: StringName = &"minecraft:coal_ore"
+
+
+# 统计一列的煤格数：按区段先查调色板是否含煤，只扫含煤区段（headless 限时内可跑完）
+func _coal_count(cx: int, cz: int) -> int:
+	var col = Mc.world._column_at(Vector2i(cx, cz))
+	var n: int = 0
+	for sy in range(24):
+		var sec = col.section_at(sy)
+		if sec == null:
+			continue
+		var coal_idx: int = -1
+		for i in range(sec.pal.size()):
+			if sec.pal[i].def_id == _COAL:
+				coal_idx = i
+				break
+		if coal_idx < 0:
+			continue
+		for v in sec.ids:
+			if v == coal_idx:
+				n += 1
+	return n
+
+
+func test_coal_world_coords_far_chunks() -> void:
+	_Fixture.register()
+	# 20 个远区块（|cx| 或 |cz| > 1）+ 6 个近区块
+	var far: Array = []
+	var near: Array = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, -1)]
+	for i in range(20):
+		far.append(Vector2i(3 + i * 2, 5 + i * 3))
+	_fresh_world(1)
+	_gen_all(near)
+	_gen_all(far)
+	var far_counts: Array = []
+	var near_counts: Array = []
+	for c in near:
+		near_counts.append(_coal_count(c.x, c.y))
+	for c in far:
+		far_counts.append(_coal_count(c.x, c.y))
+	var far_total: int = 0
+	for n in far_counts:
+		far_total += n
+	assert_true(far_total > 0, "20 个远区块合计应有煤（合计=%d）" % far_total)
+	var far_mean: float = float(far_total) / far_counts.size()
+	var near_mean: float = 0.0
+	for n in near_counts:
+		near_mean += n
+	near_mean /= near_counts.size()
+	var ratio: float = far_mean / maxf(near_mean, 1.0)
+	assert_true(ratio >= 0.3 and ratio <= 3.0,
+		"远区块煤均值 %.1f 与近区块均值 %.1f 之比 %.2f 应在 [0.3, 3]" % [far_mean, near_mean, ratio])
+	# 同 seed 确定性：远区块二次生成逐字节相同
+	_fresh_world(1)
+	_gen_all([Vector2i(3, 5)])
+	var sha_far := _sha(3, 5)
+	_fresh_world(1)
+	_gen_all([Vector2i(3, 5)])
+	assert_eq(_sha(3, 5), sha_far, "远区块 (3,5) 同 seed 逐字节相同")

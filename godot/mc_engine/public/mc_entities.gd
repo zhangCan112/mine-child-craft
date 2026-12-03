@@ -1,6 +1,6 @@
 ## mc_entities.gd — public
 ## 职责：实体服务（Mc.entities）：def 注册、spawn / 清单、原生实体射线与球形重叠、内置 mc:item / mc:xp_orb
-## interface: register / spawn / all / count_in / raycast / overlap · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
+## interface: register / spawn / all / count_in / raycast / overlap · _save_list / _load_list（W1-07 meta 接线） · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
 ## 依赖: Mc（门面）、McEntity / McEntityDef / McRayHit、world_topology（floor_pos / chunk_of）
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd）
 ## 禁止事项: 包内 PhysicsDirectSpaceState3D 只许出现在本文件；不做刷怪条件判定（can_spawn 钩子归后续票）；不做 goal / 刷怪（W7–8）
@@ -23,6 +23,10 @@ const OVERLAP_MAX: int = 32
 var _defs: Dictionary = {}
 var _list: Array[McEntity] = []
 var _seq: int = 0
+# W2-05：未加载列挂起的实体存档条目（Vector2i 列 → Array[{id, pos, data}]）
+var _pending: Dictionary = {}
+# 测试注入拾取目标（W2-03 McGame 落地后走 Mc.game.player，此变量仅供 GUT 用例）
+var _test_player: Node = null
 
 
 func _ready() -> void:
@@ -138,6 +142,78 @@ func overlap(center: Vector3, radius: float, layers := -1) -> Array[McEntity]:
 # despawn 回调：移出清单（非公开成员，仅供 McEntity 调用）
 func _forget(e: McEntity) -> void:
 	_list.erase(e)
+
+
+# W2-05 实体持久化快照（只收 kind item / xp_orb；mob W7+）：[{id, pos:[x,y,z], data}]
+func _save_list() -> Array:
+	var out: Array = []
+	for e in _list:
+		if not is_instance_valid(e) or e.def == null:
+			continue
+		if e.def.kind != &"item" and e.def.kind != &"xp_orb":
+			continue
+		out.append({
+			"id": String(e.def.id),
+			"pos": [e.position.x, e.position.y, e.position.z],
+			"data": _data_to_save(e.data),
+		})
+	return out
+
+
+# 存档前规整：McStack 字典的 StringName → String（JSON 可写）
+func _data_to_save(data: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for k in data.keys():
+		var v: Variant = data[k]
+		if k == "stack" and v is Dictionary:
+			var s: Dictionary = v
+			out[k] = {
+				"item_id": String(s.get("item_id", "")),
+				"count": int(s.get("count", 0)),
+				"data": s.get("data", {}),
+			}
+		else:
+			out[k] = v
+	return out
+
+
+# 世界 _begin 后按 GENERATED 列恢复（W1-07 meta.entities 空位）；未加载列挂起，列就绪自动 spawn
+func _load_list(list: Array) -> void:
+	for entry_v in list:
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v
+		var id := StringName(String(entry.get("id", "")))
+		var pos_a: Array = entry.get("pos", [0, 0, 0])
+		var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+		var data_v: Variant = entry.get("data", {})
+		var data: Dictionary = data_v if data_v is Dictionary else {}
+		if data.has("stack") and data["stack"] is Dictionary:
+			var s: Dictionary = data["stack"]
+			s["item_id"] = StringName(String(s.get("item_id", "")))
+		var c: Vector2i = WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
+		if Mc.world != null and Mc.world.is_loaded(c):
+			spawn(id, pos, data)
+		else:
+			if not _pending.has(c):
+				_pending[c] = []
+			_pending[c].append({"id": String(id), "pos": [pos.x, pos.y, pos.z], "data": data})
+
+
+# 挂起条目在列 GENERATED 后补 spawn（每物理帧检查一次；空表零成本）
+func _physics_process(_delta: float) -> void:
+	if _pending.is_empty():
+		return
+	for c in _pending.keys():
+		if Mc.world == null or not Mc.world.is_loaded(c):
+			continue
+		var arr: Array = _pending[c]
+		_pending.erase(c)
+		for entry_v in arr:
+			var entry: Dictionary = entry_v
+			var pos_a: Array = entry.get("pos", [0, 0, 0])
+			var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+			spawn(StringName(String(entry.get("id", ""))), pos, entry.get("data", {}))
 
 
 # 射线 / 重叠共用空间（实体挂在 Mc 子树，继承根视口 World3D）

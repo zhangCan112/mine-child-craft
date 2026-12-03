@@ -1,0 +1,329 @@
+## streamer.gd — internal
+## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片
+## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _do_unload / teardown · _views / _ready_frames
+## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,sky_light,chunk_view,chunk_mesher,chunk_column,world_topology}
+## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
+## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（粒度靠拆 job）；不用 call_deferred 绕调度器
+extends Node
+
+const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const Column := preload("res://mc_engine/internal/chunk_column.gd")
+const SkyLight := preload("res://mc_engine/internal/sky_light.gd")
+const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
+const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
+
+var _world = null  # McWorld（attach 注入；服务间只经 Mc.xxx / 注入引用）
+var _sched = null  # frame_scheduler
+var _center := Vector2i.ZERO
+var _has_center: bool = false
+var _radius: int = 0
+# Vector2i → ChunkView（列节点：gen 完成即创建，网格按区段逐个挂上）
+var _views: Dictionary = {}
+# Vector2i → gen 完成帧号（chunk_ready 时算帧差，验收 ③ 白盒计数器）
+var _gen_frame: Dictionary = {}
+# Vector2i → gen 到 chunk_ready 的帧数
+var _ready_frames: Dictionary = {}
+# 替换执行器接缝（W2-07 预留）：request 产纯整数输入 → executor 可整体接管 gen/mesh；
+# 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
+var _executor: Callable = Callable()
+
+
+func attach(world, scheduler) -> void:
+	_world = world
+	_sched = scheduler
+
+
+# 注入替换执行器（Web 批量 JS 桥等）；缺省不注入 = 现有 GDScript 路径
+func set_executor(cb: Callable) -> void:
+	_executor = cb
+
+
+# 返回 null 时由调用方落回缺省执行器
+func _run_executor(kind: String, req: Dictionary):
+	if _executor.is_valid():
+		return _executor.call(kind, req)
+	return null
+
+
+func teardown() -> void:
+	for c in _views.values():
+		if is_instance_valid(c):
+			c.free()
+	_views.clear()
+	_gen_frame.clear()
+	_ready_frames.clear()
+	_has_center = false
+
+
+# 跨区块才重算集合：数据环 0..R+1 由近到远推 gen job（近者先 = 队列序即切比雪夫排序键）
+func recenter(pos: Vector3, radius: int) -> void:
+	_radius = radius
+	_center = WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
+	_has_center = true
+	for r in range(radius + 2):
+		for cell in _ring(r):
+			var a: Vector2i = _center + cell
+			if not _world.is_loaded(a):
+				var key := "gen:%d,%d" % [a.x, a.y]
+				_sched.push(_sched.LANE_STREAM, key, _do_gen.bind(a.x, a.y))
+
+
+# 每帧卸载清扫：切比雪夫 > R+2 的已加载列推 unload job（每帧 ≤ 4 个）
+func _process(_delta: float) -> void:
+	if not _has_center or _sched == null:
+		return
+	var lim: int = _radius + 2
+	var pushed: int = 0
+	for c: Vector2i in _world._columns.keys():
+		if pushed >= 4:
+			break
+		if maxi(absi(c.x - _center.x), absi(c.y - _center.y)) > lim:
+			var key := "unload:%d,%d" % [c.x, c.y]
+			# EDIT 车道（前插）：卸载便宜且必须跟上 gen 的节奏，否则滞回失守
+			_sched.push(_sched.LANE_EDIT, key, _do_unload.bind(c.x, c.y))
+			pushed += 1
+
+
+# 环 r 上的全部区块坐标（max(|dx|,|dz|) == r），近到远
+func _ring(r: int) -> Array:
+	var out: Array = []
+	if r == 0:
+		out.append(Vector2i.ZERO)
+		return out
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if maxi(absi(dx), absi(dz)) == r:
+				out.append(Vector2i(dx, dz))
+	return out
+
+
+# gen job：request（纯整数输入）→ 执行（缺省 = _gen_chunk）→ commit（天光/LIT/建列节点/后向依赖）
+func _do_gen(cx: int, cz: int) -> void:
+	var c := Vector2i(cx, cz)
+	if _world._columns.has(c):
+		return
+	var req := _gen_request(cx, cz)
+	var col = _run_executor("gen", req)
+	if col == null:
+		col = _world._gen_chunk(cx, cz)
+	_gen_commit(c, col)
+
+
+# gen request：seed / 坐标 / 生成器路径序（纯数据，无场景引用）
+func _gen_request(cx: int, cz: int) -> Dictionary:
+	var gens: Array = []
+	for e in _world._sorted_generators():
+		var scp: Script = e[0].get_script()
+		gens.append(scp.resource_path if scp != null else "")
+	return {"seed": _world.seed, "cx": cx, "cz": cz, "gens": gens}
+
+
+# gen commit：写回列并推进状态机（天光 → LIT → 列节点 → 后向依赖推 mesh）
+func _gen_commit(c: Vector2i, col) -> void:
+	SkyLight.apply(col)
+	col.state = Column.LIT
+	var root = _world._chunk_root
+	if root != null:
+		var view := ChunkView.new()
+		view.setup(c.x, c.y)
+		root.add_child(view)
+		_views[c] = view
+	_gen_frame[c] = _sched.stats.frames
+	# 后向依赖只此一处：本列或已 LIT 邻列，若 4 水平邻列均 GENERATED → 推其全部非空区段 mesh
+	for cand: Vector2i in [c, c + Vector2i(1, 0), c + Vector2i(-1, 0), c + Vector2i(0, 1), c + Vector2i(0, -1)]:
+		_push_mesh_jobs(cand)
+
+
+# 网格前置：本列 ≥ LIT 且 4 水平邻列 ≥ GENERATED；对非空区段推 mesh job，记待网格计数
+func _push_mesh_jobs(c: Vector2i) -> void:
+	var col = _world._column_at(c)
+	if col == null or col.state < Column.LIT or col.state >= Column.MESHED:
+		return
+	if not _neighbors_generated(c):
+		return
+	var sys: Array = []
+	for sy in range(Column.SECTION_COUNT):
+		if col.section_at(sy) != null:
+			sys.append(sy)
+	col._pending_mesh = sys.size()
+	if col._pending_mesh == 0:
+		col.state = Column.READY
+		_notify_ready(c, col)
+		return
+	for sy: int in sys:
+		var key := "mesh:%d,%d,%d" % [c.x, c.y, sy]
+		_sched.push(_sched.LANE_STREAM, key, _mesh_job.bind(c.x, c.y, sy))
+
+
+func _neighbors_generated(c: Vector2i) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if not _world.is_loaded(c + d):
+			return false
+	return true
+
+
+# mesh job：request（纯整数输入：ids/光照/调色板表/border）→ 执行（缺省 = chunk_mesher.build）→ commit
+func _mesh_job(cx: int, cz: int, sy: int) -> void:
+	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col == null or col.state < Column.LIT or not _neighbors_generated(c):
+		return
+	var res = null
+	if col.section_at(sy) != null:
+		var req: Dictionary = _mesh_request(c, sy)
+		res = _run_executor("mesh", req)
+		if res == null:
+			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
+				req["cell"], req["sky"], req["block"], req["border"])
+	_mesh_commit(c, sy, res)
+
+
+# mesh request：区段纯整数输入（可被替换执行器接管）
+func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
+	var sec = _world._column_at(c).section_at(sy)
+	return {
+		"cx": c.x, "cz": c.y, "sy": sy,
+		"vox": sec.ids, "sky": sec.sky, "block": sec.block_light,
+		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
+		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
+		"border": _build_border(c, sy),
+	}
+
+
+# mesh commit：写回区段（标脏复位 + 视图同步 + 碰撞挂树）并推进列状态
+func _mesh_commit(c: Vector2i, sy: int, res) -> void:
+	var col = _world._column_at(c)
+	if col == null:
+		return
+	var sec = col.section_at(sy)
+	if sec != null and res != null:
+		sec.dirty_mesh = false
+		var view = _views.get(c)
+		if view != null and is_instance_valid(view):
+			view.sync_section(sy, res, sy * 16 + WorldTopology.MIN_Y)
+	if col.state >= Column.READY:
+		return
+	if col.state < Column.MESHED:
+		col.state = Column.MESHED
+	col._pending_mesh -= 1
+	if col._pending_mesh <= 0:
+		col.state = Column.READY
+		_notify_ready(c, col)
+
+
+# gen → chunk_ready 帧数记录 + 通知 world（chunk_ready 信号 / 等待表）
+func _notify_ready(c: Vector2i, col) -> void:
+	if _gen_frame.has(c):
+		_ready_frames[c] = _sched.stats.frames - int(_gen_frame[c])
+		_gen_frame.erase(c)
+	_world._notify_ready(c)
+
+
+# unload job：modified 列交存档钩子（W1-07 前空）→ 释放视图节点 → 删列
+func _do_unload(cx: int, cz: int) -> void:
+	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col == null:
+		return
+	if col.modified and Mc.get("save") != null:
+		Mc.save._on_unload(col)
+	var view = _views.get(c)
+	if view != null and is_instance_valid(view):
+		view.free()
+	_views.erase(c)
+	_gen_frame.erase(c)
+	_ready_frames.erase(c)
+	for sy in range(Column.SECTION_COUNT):
+		_sched.cancel("mesh:%d,%d,%d" % [cx, cz, sy])
+	_world._drop_column(c)
+
+
+# 调色板派生表：kind → PackedByteArray / Array（AIR 全 0；cube 且非流体 = opaque+solid）
+func _pal_table(sec, kind: String) -> Variant:
+	var n: int = sec.pal.size()
+	var bytes := PackedByteArray()
+	bytes.resize(n)
+	var cells: Array = []
+	cells.resize(n)
+	for i in range(n):
+		cells[i] = PackedInt32Array()
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := Mc.blocks.get_def(s.def_id)
+		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
+		var cell: int = absi(hash(String(s.def_id))) % (16 * 16)
+		match kind:
+			"opaque":
+				bytes[i] = 1 if cube else 0
+			"solid":
+				bytes[i] = 1 if cube else 0
+			"tint":
+				bytes[i] = 1 if d.tint else 0
+			"cell":
+				cells[i] = PackedInt32Array([cell, cell, cell, cell, cell, cell])
+	if kind == "cell":
+		return cells
+	return bytes
+
+
+# 区段实心性字节表（4096，border 构造用）
+func _section_solid(sec) -> PackedByteArray:
+	var tab: PackedByteArray = _pal_table(sec, "opaque")
+	var out := PackedByteArray()
+	out.resize(WorldTopology.CELLS)
+	for i in range(WorldTopology.CELLS):
+		out[i] = tab[sec.ids[i]]
+	return out
+
+
+# border：6 面各 256 字节，取自邻列同高区段的实心性（邻区段 null → 0；邻列未 GENERATED 不可能）
+func _build_border(c: Vector2i, sy: int) -> Array:
+	var out: Array = []
+	for f in range(6):
+		var b := PackedByteArray()
+		b.resize(16 * 16)
+		out.append(b)
+	# ±X：邻列 (cx±1, cz)，u=z v=y；±Z：邻列 (cx, cz±1)，u=x v=y；±Y：本列 sy±1，u=x v=z
+	#（Packed*Array 是 COW 值：从 Array 取出写完必须写回）
+	var nx := [15, 0]
+	var nz := [15, 0]
+	for side in range(2):
+		var sx = _nb_solid(Vector2i(c.x + (1 if side == 0 else -1), c.y), sy)
+		var bx: PackedByteArray = out[side]
+		if sx != null:
+			for v in range(16):
+				for u in range(16):
+					bx[u + 16 * v] = sx[nx[side] + 16 * (u + 16 * v)]
+		out[side] = bx
+		var sz = _nb_solid(Vector2i(c.x, c.y + (1 if side == 0 else -1)), sy)
+		var bz: PackedByteArray = out[4 + side]
+		if sz != null:
+			for v in range(16):
+				for u in range(16):
+					bz[u + 16 * v] = sz[u + 16 * (nz[side] + 16 * v)]
+		out[4 + side] = bz
+	var own = _world._column_at(c)
+	for side in range(2):
+		var nsy: int = sy + (1 if side == 0 else -1)
+		var sec = own.section_at(nsy) if own != null else null
+		var by: PackedByteArray = out[2 + side]
+		if sec != null:
+			var sb := _section_solid(sec)
+			var ly: int = 0 if side == 0 else 15
+			for v in range(16):
+				for u in range(16):
+					by[u + 16 * v] = sb[u + 16 * (v + 16 * ly)]
+		out[2 + side] = by
+	return out
+
+
+# 邻列同高区段实心性；列缺失（理论上不可能）或区段 null → null（调用方写 0）
+func _nb_solid(c: Vector2i, sy: int):
+	var col = _world._column_at(c)
+	if col == null or col.state < Column.GENERATED:
+		return null
+	var sec = col.section_at(sy)
+	if sec == null:
+		return null
+	return _section_solid(sec)

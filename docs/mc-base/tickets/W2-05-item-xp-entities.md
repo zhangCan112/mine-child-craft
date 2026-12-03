@@ -33,4 +33,16 @@
 - 两路并行：改 `mc_entity.gd` / `mc_entities.gd`（B 线自有）；`mc_player.gd`（A 线 W2-03 已收口）加 `inventory` 拾取与 `add_xp` 实装需 lead 合并；日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：各 tick 数；合并 / 消失 / 满包；存档实体数；偏差；≤ 15 行）
+（2026-12-03 · B 线 W2-05 实装）
+1. 验收1：--import 经 godot-headless.test.js 自动重建零错误；npm test GUT 全量 19 脚本 96/98 绿（仅 test_streaming 2 例红 = A 线 W1-06 并行未收口）；T1 绿（M 177/180，McEntity 19 成员未变、新增全 `_` 私有）；T3 绿（引擎零原版数值，全经 rule）；T2 零命中。
+2. 用例：test_item_entity.gd 8 用例 + test_xp_orb.gd 2 用例，共 10 用例 / 58 断言全绿（先经 tests/tmp205 隔离目录验证，正式跑 tests/unit 全量绿）。
+3. 拾取：自然掉落第 9 tick 不拾、第 10 tick 入包且 `item_picked_up` 载荷 [Node3D 玩家, data 快照字典] ✓；thrown 第 39 不拾、第 40 拾 ✓（结算序 = 先减 `_pickup_delay` 再判 0）。
+4. 合并：0.75 下一 tick 并 ×64（`_age`/`_pickup_delay` 取 min，despawn 幂等防同 tick 双并）✓；0.76 不合 ✓；异 id 不合 ✓。
+5. 消失：`_age=5999` 再 2 tick 消失 ✓；列卸载（`_columns.erase` 白盒模拟，stream_around 当时为 stub）`_age` 暂停、恢复续计 ✓。
+6. 满包：36×64 后掉 5 → 实体留原地、count 5、`_pickup_delay=10` ✓。
+7. 重力：y=10 落地实测 24 tick vs `v=(v−0.04)×0.98` 序列 24–25（±1 内）✓；落地后 `_v.x` 每 tick ×0.91 ✓。
+8. 经验球（替身 add_xp 按契约 7，W2-03 实装同口径）：7→L1 余 0；9→L2 余 0；30→L4 余 6（vanilla 曲线 7,9,11,13 连续拾取；票面括号"7,9,13→29"与其曲线不一致，按 rules.json 实测）；零包空曲线不升级 ✓。
+9. 存档：`_save_list` 3 item + 1 xp_orb → 清场 → `_load_list` 同位置同 data 各一 ✓；未加载列挂起不出现、列就绪后下一物理帧恢复 ✓；Mc.save meta 接线**未做**（mc_save.gd 尚不存在，W1-07 留待合并）。
+10. 坑①：`await physics_frame` 在该帧节点处理**前**发出，tick 推进须 `3n 帧 + process_frame` 收尾，否则每次调用漂 1 帧；坑②：并行合并曾覆盖本票 `_ready` 的延迟/visual 初始化分支，已补回（合并者注意保留）。
+11. 坑③：`Mc.game.player`（W2-03 未落地）经反射 `Mc.get("game")` 读取，测试用 `Mc.entities._test_player` 注入替身；契约 1 的 drop 动作与契约 7 的 `McPlayer.add_xp/inventory` 归 mc_player.gd，本票未动 A 线文件。
+12. 偏差：占位 visual 用 StandardMaterial3D + chunk 材质同一 atlas 纹理的 uv1 变换取格（BoxMesh UV 走不了 chunk shader 的像素 UV 约定）；xp_orb 无拾取延迟（票验收③要求下一 tick 即拾）。
