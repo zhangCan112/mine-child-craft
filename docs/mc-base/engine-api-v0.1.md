@@ -1,0 +1,415 @@
+# McEngine 公开 API 面 v0.1.1
+
+> 状态：**v0.1.1**（2026-12-03，回应对抗审查 `.scratch/mc-base-review/spec-api-review.md`；R/S 处置见 §10）· PO 已拍板（规格书 §12 P-01～P-21；本文 §8 只留指针）· 读者：VanillaPack 作者 = 第三层作者 = 同一类客户
+> 依据：[decisions-log](../godot-reset/decisions-log.md) P1/P2/P3 与 L2-1…5 · [existing-solutions-research](existing-solutions-research.md) §2 · 三张正典行为表的"实现要点" · [godot-facts-verification](../godot-reset/godot-facts-verification.md) 8 条关键结论。词汇口径：深模块 / 浅接口（interface = 调用者必须知道的一切：签名 + 不变量 + 顺序 + 错误模式 + 性能特征）。
+
+## 0. 设计目标与检验标准
+
+**目标**：第三层作者**只读本文**就能写出完整内容包（方块 / 物品 / 配方 / 怪 / 刷怪规则 / 生存数值 / HUD 皮肤 / 世界生成规则），不读引擎源码。接口就是产品：能隐藏的全部隐藏，第三层像搭积木（P3）；VanillaPack 作为第 0 号包走**同一套 API**，它是 API 充分性的活体证明——VanillaPack 需要内部能力的时刻，就是 API 面缺口的时刻。
+**深模块三问**（每加一个成员前）：① VanillaPack 或第三层真的需要？② 删掉它，复杂度会扩散到几处？只 1 处 → 并入调用方。③ 调用者是否被迫了解内部顺序 / 帧预算 / 存储布局？是 → 重做。
+**判据（先于预算，R-02）**：**凡 Wiki 可查的玩法数值 = 数据**（def 字段 / `rule` 钩子 / 包注册的规则表），引擎只留结构常量（20 Hz、结算顺序、钳位、坐标换算）——`McHooks.rule(name, default)` 是数值进入引擎的唯一通道，VanillaPack 一次注册全部（§3.11）。**预算**：公开类 **N ≤ 32（已用 28）** · 行为成员 **M ≤ 180（方法 + 信号 + 运行时属性，已用 176）** · 数据字段 **D ≤ 56（已用 53）**。v0.1 → v0.1.1：删 7 成员 + 1 类（S-18：`McPhysics` 并入 `McEntities`〔其 2 成员随之迁移〕、`ids()`×2、`all()`、`invoke`、`world`、`layer`、`debug_visible`），补 9 成员（R-01/R-10/S-01/S-03/S-18：`get_container`、`teleport`/`launch`、`knockback`、`air`、`request_respawn`、`end_world`、`spawn_point`、`hit_kind`），补 11 字段（R-01/R-10/R-11/S-01/S-18：`inventory_size` `screen` `blast_resistance` `variants` `render_kind` `tint` `light_emission_lit` `cook_ticks` `kind` `physics_kind` `follow_range`）⇒ **D 预算 48 → 56**。超预算 = T1 红；提高预算必须改本表并记 §9。内部类（`_Mc*` / `internal/`）不计，但禁止出现在 `res://packs/`（T2）。
+
+**登记表**（T1 解析本表逐行比对；"成"= 行为成员数，"字"= 数据字段数；职责见 §3）：
+
+| # | 类 | 形态 | 成 | # | 类 | 形态 | 成 |
+|---|---|---|---|---|---|---|---|
+| 1 | McGame | autoload | 6 | 15 | McAudio | autoload | 6 |
+| 2 | McClock | autoload | 8 | 16 | McInput | autoload | 8 |
+| 3 | McWorld | autoload | 17 | 17 | McEvents | autoload | 5 |
+| 4 | McBlocks | autoload | 6 | 18 | McHooks | autoload | 3 |
+| 5 | McItems | autoload | 6 | 19 | McPacks | autoload | 6 |
+| 6 | McRecipes | autoload | 4 | 20 | McPack | 基类 | 4 |
+| 7 | McEntities | autoload | 6 | 21 | McBlockDef | 数据 | 19 字 |
+| 8 | McPlayer | 节点 | 23 | 22 | McItemDef | 数据 | 8 字 |
+| 9 | McEntity | 节点 | 19 | 23 | McRecipe | 数据 | 10 字 |
+| 10 | McGoal | 基类 | 6 | 24 | McEntityDef | 数据 | 13 字 |
+| 11 | McGenerator | 基类 | 3 | 25 | McStack | 值 | 6 |
+| 12 | McSave | autoload | 9 | 26 | McInventory | 值 | 7 |
+| 13 | McHUD | autoload | 5 | 27 | McBlockState | 值 | 6 |
+| 14 | McHudSkin | 数据 | 3 字 | 28 | McRayHit | 值 | 7 |
+
+**三条可检验指标**（§6 落为测试）：① **质量门禁禁内部引用**——`res://packs/**` 出现 `_Mc` / `mc_engine/internal/` / `PhysicsServer*` / `RenderingServer` / `Time.get_ticks` / `FileAccess`（McSave 之外）等禁词即红（T2）。② **加怪加配方不改引擎**——TrialPack 只靠公开 API 新增 1 方块（含 1 个熔炉式容器方块，§4.5）+ 1 物品 + 1 配方 + 1 怪（含自定义 goal）+ 1 皮肤 + 1 条规则覆盖，`res://mc_engine/` 零改动全部生效（T4）。③ **VanillaPack 全部经 API**——`res://packs/vanilla/` 受同一禁令；引擎**零内容包可启动**证明引擎不含原版内容：零包下 11 个钩子全空、`rule` 全回缺省、玩家无疲劳累加 / 无自然回复 / 升级曲线为空表（T2 + T3，R-02 判据落地后才成立）。
+
+## 1. 分层与目录
+
+```
+第三层应用  res://app/            模式脚本、关卡、对话、家长面板        ──┐ 只许 import ↓ public 与 packs
+第三层内容  res://packs/<id>/      数据 + 入口脚本 + 皮肤 + 音图        ──┤
+2b 原版包   res://packs/vanilla/   第 0 号包；原版规则 = 钩子的缺省实现  ──┤
+════════════════════════ 公开面（seam）════════════════════════
+2a 引擎     res://mc_engine/public/     class_name Mc*，28 类（§0）+ VERTEX_CONTRACT.md（§5）  ← 第三层唯一可见目录
+            res://mc_engine/internal/   区块存储 / 网格化 / 光照 BFS / 流体 / 物理内部 / 序列化 / 帧预算 / 寻路网格 / HUD 组件脚本 / 资产烘焙
+第一层      Godot 4.7.2（原生优先：物理 / 射线 / 噪声 / 寻路 / 粒子 / 动画 / Resource）
+```
+
+**命名**：公开类 `class_name McXxx`（`res://mc_engine/public/mc_xxx.gd`，一文件一类）；内部类**默认不给 `class_name`**（只靠 `preload`，全局名表里根本不存在），极少数必须全局的用 `_Mc` 前缀；`public/` 签名里出现内部类型名 = 泄漏（T1）；包内类名不得以 `Mc` 开头（T2）。
+**依赖**：`packs → public → internal → Godot` 单向；2a 不知道 2b——引擎 `project.godot` 不含任何原版 id / 贴图路径 / 数值表。
+**autoload 14 个，各一句"为何需要全局"**：McGame 一局一个会话（开局 / 暂停 / 玩家与世界入口）· McClock tick 计数是全局单调量，否则出现"两个现在" · McWorld 同一时刻只有一个活动世界 · McBlocks / McItems / McRecipes / McEntities 注册表是全局命名空间，id 跨包唯一；McEntities 同时持有实体清单与原生查询（`raycast` / `overlap`，碰撞层由引擎分配）——包不碰 `PhysicsServer` 是**文档约定 + T2 tripwire，不是执法承诺**（继承 `CharacterBody3D` 的公开 `position` / `velocity` 挡不住；R-05，M2 评估 McEntity 改组合）· McSave 存档横跨世界 / 玩家 / 各包片段，一个收集点一个版本号 · McHUD 屏幕栈与输入阻断是全局状态，两个 HUD 会互相抢输入 · McAudio 一张音频图（总线 / 复音 / 预热）· McInput 一个 InputMap 一个设备档 · McEvents 跨对象通知，订阅者寿命长于任何场景 · McHooks 规则点与 `rule` 数值表被多方咨询，必须处处可达 · McPacks 加载序 = 依赖拓扑序是全局事实，只有它能保证 vanilla 第 0 个。**不设** `McUI` / `McMode` / `McSession` / `McPhysics`：模式框架 / 对话 / 家长面板是第三层的事，用 `McHUD.open()` 挂屏即可；物理查询并入 McEntities（S-18）。
+
+## 2. 核心概念与术语
+
+口径：术语 / 定义 / _Avoid_（旧名或歧义名，本文与代码一律不用）。本文是 McEngine 子域的词汇权威，稳定后升格进项目 GLOSSARY。
+
+| 术语 | 定义 | Avoid |
+|---|---|---|
+| 世界 World | 一个存档对应的方块 + 实体 + 时间的整体；v0.1 单层 | 地图、场景、关卡（第三层概念） |
+| 区块 Chunk | 16×16 列 × 世界高；流式、网格化、序列化的最小单位，第三层只用区块坐标换算 | section、region、tile |
+| 层 Layer | 世界的平行空间（主世界 / 下界），各自流式；v0.1 恒 `overworld` | 维度、切图（旧语义已作废） |
+| 方块 Block / 方块状态 BlockState | 方块 = **定义** `McBlockDef`；状态 = 世界里一格的值（id + 属性：朝向 / 半砖 / 水位…），查询与编辑的唯一单位 | 用"方块"指一格；block data、metadata |
+| 物品 Item / 物品栈 Stack | 物品 = 定义 `McItemDef`；栈 = `McStack{id,count,data}`，库存 / 掉落 / 合成的单位 | 用"物品"指库存里的一格 |
+| 库存 Inventory | `McInventory` 槽位数组；玩家背包 / 箱子 / 熔炉 / 合成格同一模型 | 背包（仅玩家主库存）、容器（指方块时用"容器方块"） |
+| 容器方块 Container block | `McBlockDef.inventory_size > 0` 或 `screen` 非空的方块：交互打开 HUD 组件 `screen`，容器内容 = `McWorld.get_container(pos)` 返回的持久 `McInventory`；烧炼 / 合成 / 翻页逻辑**在包里**，引擎只管存取与开屏（R-01） | 方块实体、TileEntity、GUI 方块 |
+| 规则 Rule | `McHooks.rule(name, default) -> Variant`：按名取一个玩法数值（疲劳表 / 回复节奏 / 进食 tick / XP 曲线 / 燃烧与消失阈值 / 刷怪节拍 / 游戏规则开关…）；VanillaPack 一次注册全部，零包全回缺省——**Wiki 可查的玩法数值只能从这里进引擎**（R-02） | 常量、配置、硬编码、GameRule（引擎无此类） |
+| 实体 Entity | `McEntity` 节点：怪、动物、掉落物、TNT、落沙；原生物理 | 怪 / 生物（子类概念）、单位、角色 |
+| 行为 Goal | `McGoal`：可开始 / 可继续 / 每刻执行的意图，带优先级与控制标志 | AI、状态机、行为树、任务 |
+| 生成规则 Generator | `McGenerator`：按阶段、按区块填充世界的规则；只承诺"规则可注册" | 地形、噪声、世界类型 |
+| 内容包 Pack | `res://packs/<id>/`：manifest + 数据 + 入口脚本 + 皮肤 + 音图；VanillaPack 是第 0 号 | 模组、插件、数据包、DLC |
+| 钩子 Hook | 规则点：引擎在决策处咨询 `McHooks`，**只有一个赢家**；原版规则 = VanillaPack 注册的钩子 | 回调、拦截器、中间件、事件 |
+| 事件 Event | 总线上的通知：**已发生、不可改结果、多订阅者** | 信号（Godot 机制名）、消息、广播 |
+| 计划刻 Scheduled tick | `McClock.schedule`：N tick 后执行一次 | 定时器、Timer 节点、延迟（墙钟语义） |
+| 皮肤 Skin | `McHudSkin`：HUD 组件 id → 场景；内置 Java 桌面 / Bedrock 触屏两套 | 主题、UI 包、样式表 |
+| 玩家 Player | `McPlayer`：会话里唯一的主角节点 | 用户、角色、相机 |
+
+**必须分清**：① 钩子 vs 事件——要**改变**结果用钩子，要**知道**结果用事件；事件回调里的 `edit` 会被延后到下一 tick（3.1）。② tick vs 帧——tick = 固定 20 Hz 逻辑步，帧 = 渲染；玩法计时一律 tick，墙钟只许出现在 `McSave` 与性能剖析。**边界场景**：物品栈是数据、掉落物是实体（`McEntityDef.kind = item`，携带一个栈；不是对 `minecraft:item` 的隐式特判）；火把是方块状态（`attach` 属性）不是实体；熔炉 / 工作台 / 箱子是**容器方块**（`inventory_size` / `screen`），不是实体，其逻辑在 VanillaPack；TNT 平时是方块状态、点燃后变实体（`kind = projectile` 同类的 `physics_kind = ballistic`）；流水是方块状态（`level`：8 = 源、0–7 流动——与原版 blockstate `level`(0–15，源 = 0) 不同名，预烘时转换，S-22）不是实体。
+
+## 3. 公开 API（按域）
+```gdscript
+class_name McGame                                    # autoload；一局一个会话（开局 / 暂停 / 玩家与世界入口）
+func start_world(opts: Dictionary) -> Signal · func end_world(save := true) -> Signal · func pause() -> void · func resume() -> void · func is_paused() -> bool  # 可等待：出生区块就绪、玩家已生成（opts = {seed, save_slot, game_mode: survival|creative}）· 结束会话：true 时先 await save 再卸世界（训练营 / 回主菜单，P-15）· 停 tick + 开屏 · 恢复 · 查询
+var player: McPlayer                                 # 只读入口（start_world 完成前为 null）；世界入口 = McWorld autoload（`world` 字段已删，S-18）
+```
+约定：签名为 GDScript；行尾 `#` 为**一句契约**；同行多个签名以 `·` 分隔（紧凑写法，非合法源码）；"不可做"= 该域永远不该由第三层做的事；"仅 `_setup` 期"= 只能在包加载回调里调用，运行期调用推送错误并忽略（世界开始后注册表只读）。
+
+### 3.1 McWorld — 世界的查与改（autoload）
+```gdscript
+var seed: int · var spawn_point: Vector3 · var block_material: ShaderMaterial  # 只读，派生 RNG 的根 · 世界出生点（床 M4 改写它；request_respawn 用）· 表现层缝（P2）：方块网格共用材质，可整体换着色器——顶点契约与承诺的 uniform 见 public/VERTEX_CONTRACT.md（§5）
+func get_block(pos: Vector3i) -> McBlockState        # 未加载区块 → 空气；要区分先问 is_loaded
+func edit(pos: Vector3i, state: McBlockState, cause := &"pack") -> bool  # 唯一写入口：先经钩子 can_edit；级联 / 流体 / 邻居更新自动跟随（下一 tick 结算）；未加载 → false。cause ∈ player_break / player_place / entity / fluid / explosion / generation / pack，进 block_edited 事件与 block_drops 钩子（苦力怕爆炸传 &"explosion"，R-10）
+func fill(origin: Vector3i, size: Vector3i, state: McBlockState) -> int  # 批量写（结构 / 手工区域），返回实际格数；一次结算
+func get_container(pos: Vector3i) -> McInventory   # 容器方块（def.inventory_size > 0）的持久库存（随存档）；非容器 / 未加载 → null；首次访问创建（R-01）
+func get_block_light(pos: Vector3i) -> int · func get_sky_light(pos: Vector3i) -> int  # 方块光 / 有效天光 0–15（天光已乘昼夜系数）
+func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
+func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids := false) -> McRayHit  # 体素 DDA（P1 显式例外，P-20）：逐体素步进无固定步长、确定性、不依赖碰撞形状、可命中流体；玩家方块目标 = 本函数 4.5（球）与 McEntities.raycast 3.0（圆柱）取近者，hit_kind 标明来源
+func is_loaded(pos: Vector3i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定 · 坐标缝：方块格 → 区块坐标，换算只此一处
+func stream_around(pos: Vector3, radius_chunks: int) -> void · func ready_at(pos: Vector3i) -> Signal · func register_generator(gen: McGenerator) -> void  # 维持半径内加载（0 = 停）· 可等待区块就绪 · 注册生成规则（仅 _setup 期，按 stage 再 priority）
+signal chunk_ready(cx: int, cz: int)                 # 生成 → 网格 → 天光直灌 → 方块光 BFS 全部完成
+```
+- **写与读**：`edit` = 破坏 / 放置 / 状态变更合一，之后自动 6 邻居 PP 更新（西→东→北→南→下→上）、附着检查（1 刻后掉落）、流体入队，全部**延后到下一 tick**——事件回调里再 `edit` 也安全（不重入网格化 / BFS）。光照两通道各 0–15、渲染取 `max(block, sky)`，几何值与时间系数分离存。流体 `level` 与行为表 4.1 一致：8 = 源、0–7 = 流动，水 5 刻 / 岩浆 30 刻重算。就绪**不是同步的**：Web 单线程下生成 / 网格 / 光照按帧预算切片，一个区块可能跨多帧就绪；`McGame.start_world` 已对出生点 `await ready_at`。
+- **不可做**：直接改区块数据 / 触发网格重建 / 读写光照数组 / 动流体队列；用 `Light3D` 做玩法光照（体素光烘顶点色；Compatibility 每网格 ≤ 8 盏动态光是表现预算）；假设区块尺寸以外的任何布局。
+### 3.2 McBlocks / McItems / McRecipes — 注册表（autoload）
+```gdscript
+class_name McBlocks
+func register(def: McBlockDef) -> void                # 仅 _setup 期；重复 id → 推送错误并忽略
+func get_def(id: StringName) -> McBlockDef            # 未注册 → 推送错误并返回内置占位 def（不崩）
+func has(id: StringName) -> bool                        # ids() 已删（S-18）：遍历请用包自己的清单或 in_tag
+func state(id: StringName, props: Dictionary = {}) -> McBlockState  # 状态工厂：非法属性名 / 值 → 推送错误并回落缺省值
+func in_tag(tag: StringName) -> Array[StringName]     # 标签成员（vanilla 标签 ∪ 包标签）
+func register_tag(tag: StringName, ids: Array[StringName], append := true) -> void  # 仅 _setup 期
+class_name McItems                                   # register / get_def / has / ids / in_tag / register_tag 与 McBlocks 同形同契约（def 换 McItemDef）
+func stack(id: StringName, count := 1, data: Dictionary = {}) -> McStack  # 栈工厂；count 钳到 [0, max_stack]
+class_name McRecipes
+func register(recipe: McRecipe) -> void               # 仅 _setup 期；kind ∈ CRAFT_SHAPED | CRAFT_SHAPELESS | SMELT | FUEL
+func match(grid: Array[McStack], width: int) -> McRecipe  # 2×2 / 3×3 格 → 首个匹配：有序含镜像、可整体平移；无序 = 多重集；无 → null
+func smelt_result(input_id: StringName) -> McStack · func fuel_ticks(item_id: StringName) -> int  # 无 → 空栈 · 非燃料 → 0（烧炼 tick 数在 McRecipe.cook_ticks，VanillaPack 的容器逻辑读它）
+```
+- **方块状态与属性**：`properties` = 属性名 → 允许值表（首个缺省）。约定属性名 `facing`(north/south/west/east) · `half`(bottom/top) · `type`(bottom/top/double) · `level`(0…8) · `attach`(floor/ceiling/north…) · `lit`(true/false)。状态相等 = id + 全部属性相等；存档只存与缺省不同的属性。堆叠：`max_stack`（64 / 工具 1 / 雪球蛋 16），`can_merge` ⇔ 同 id、同 data、count 之和 ≤ max_stack；`data` 是包自定义字典（附魔 / 第三层标记），引擎**只解释保留键 `damage: int`**（R-12：可采集破坏方块 / 命中实体时 +1，达 `durability` 即碎并发 `item_broke`；HUD 耐久条按 damage/durability 画）。
+- **不可做**：运行期注册；绕过 `McBlocks.state` 手造状态；在定义里写行为（硬度 / 掉落 / 挖掘时间由钩子决定，定义只有声明值）。
+### 3.3 McPlayer — 玩家（`class_name McPlayer extends CharacterBody3D`，引擎生成，`McGame.player` 只读暴露）
+```gdscript
+var health: float · var hunger: int · var air: int     # 0–20；health 只读（float：正典伤害含 0.5，S-04），写经 damage / heal（走钩子）；air = 剩余氧气 tick 0–300（气泡 = ceil(air/30)），出水即回满
+var saturation: float · var exhaustion: float          # 隐藏值：饱和钳 ≤ hunger；疲劳累加器，结算阈值 = rule("exhaustion_threshold")
+var xp_level: int · var xp_points: int · var selected_slot: int  # 选中格 0–8；升级所需点数 = rule("xp_level_curve")[level]
+var inventory: McInventory                            # 36 格：0–8 快捷栏，9–35 主格
+var pose: StringName                                  # stand | sneak | swim | crawl；写即切碰撞箱，头顶受阻拒绝起身
+func damage(amount: float, source: Dictionary) -> bool  # 经钩子 damage_amount；无敌帧 rule("invulnerable_ticks") 内只补差值；source.attacker 非空时自动击退 rule("knockback"){horizontal, vertical}（R-10）；返回是否实际受伤
+func heal(amount: float) -> void · func feed(hunger: int, saturation: float) -> void  # 钳上限 · 进食完成时调用（进食时长 = rule("eat_ticks")）
+func add_xp(points: int) -> void · func look_target() -> McRayHit  # 累加 + 按 rule 曲线升级 · 眼 → McWorld.raycast(4.5) 与 McEntities.raycast(3.0) 取近者；皆空 = hit_kind none
+func attack() -> float                                # 对 look_target 的实体近战：充能倍率、暴击、击退、疲劳按 rule 表；工具命中 → 栈 data.damage +1；返回实际伤害（无目标 → 0）
+func teleport(pos: Vector3) -> void · func eye_pos() -> Vector3  # 远程传送：内部 await ready_at，期间免物理 · 眼高随 pose 1.62 / 1.27 / 0.4
+func knockback(v: Vector3) -> void · func request_respawn() -> void  # 被击退（叠加速度）· death 屏按钮回调：McWorld.spawn_point 重生（S-18）
+signal died(player) · signal respawned(player) · signal stats_changed(player)  # 生命 / 饥饿 / 氧气 / 饱和 / 疲劳 / 经验任一变化；HUD 绑此不轮询
+```
+- **物理是原生、引擎驾驶**：`CharacterBody3D` + 区块碰撞形状；重力 / 阻力按 MC 每刻序列（`vy=(vy−0.08)×0.98`，系数 = `rule`）、自动上台阶 0.6、潜行不越缘（Godot 无原生步高，自写白名单）、fallDistance 只在下落落地结算、入水 / 上梯清零；物理非确定性可接受（不做回放依赖）。**生存结算是机制、数值由 `rule` 供给**（R-02）：引擎只实现顺序——疲劳累加 → 达阈值 → 先扣饱和再扣饥饿 → 回复判定 → 饥饿伤害 → 钳位；疲劳表（疾跑 / 跳 / 挖掘 / 攻击 / 游泳 / 回血耗疲劳）、回复节奏（原版 ≥18 每 4 s 1 HP、满饥饿有饱和 0.5 s）、疾跑门槛、饥饿伤害下限、进食 tick、XP 曲线、无敌帧、击退分量、`natural_regeneration` / `do_daylight_cycle` 等游戏规则开关——**全部是 VanillaPack 在 `_setup` 一次 `rule` 注册的表**；零包 = 全缺省（无累加、无回复、曲线为空表），儿童化 = 覆盖 `exhaustion` 钩子返回 0 或改 `rule`。
+- **tick ↔ 物理帧**（S-05）：20 Hz tick、60 Hz 物理帧；引擎每 tick 末按 MC 序列写一次 `velocity`，随后 3 个物理帧 `move_and_slide` 保持该值不插值；步高 0.6 / 潜行边缘 / 碰撞箱切换按**物理帧**判定，玩法计时一律按 tick。
+- **不可做**：直接改 `health / hunger`（绕过钩子）；调 `move_and_slide` / 改 `velocity` / 改碰撞形状；拿 `_physics_process` 的 delta 做玩法计时。
+### 3.4 McEntity 与 AI — 实体、行为、寻路、外观
+```gdscript
+class_name McEntities                                # autoload
+func register(def: McEntityDef) -> void              # 仅 _setup 期
+func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity  # 不做刷怪条件判定（那是钩子 can_spawn）；区块未加载 → null
+func all() -> Array[McEntity] · func count_in(category: StringName) -> int  # 已加载实体（含掉落物 / TNT / 落沙）· 刷怪上限判定用
+func raycast(from: Vector3, dir: Vector3, max_dist: float, layers := -1) -> McRayHit · func overlap(center: Vector3, radius: float, layers := -1) -> Array[McEntity]  # 原生实体层射线（-1 = 全部层；命中方块碰撞体时回填 block_pos）· 球内实体：爆炸半径 / 群体计数 / 索敌。原 McPhysics 并入（S-18）；enum LAYER_{BLOCK, ENTITY, PLAYER, ITEM, PROJECTILE, TRIGGER}
+class_name McEntity extends CharacterBody3D
+var def: McEntityDef · var health: float              # def 只读 · health 只读（float），写经 damage / heal
+var rng: RandomNumberGenerator · var data: Dictionary  # 本实体专属、按 world.seed 派生，随机只许用它 · 包自定义持久数据（随存档），引擎不解释
+func damage(amount: float, source: Dictionary) -> bool · func heal(amount: float) -> void  # 与 McPlayer.damage 同语义（attacker 非空自动击退）
+func despawn(drop_loot := false) -> void · func knockback(velocity: Vector3) -> void  # 移出世界，true 时经钩子 entity_drops 掉落 · 叠加速度（受击 / 爆炸）
+func teleport(pos: Vector3) -> void · func launch(v: Vector3) -> void  # 远程传送（内部 await ready_at；末影人 / 嘎枝）· 设初速：physics_kind = ballistic 时引擎按 rule 重力 / 阻力积分（骷髅箭 / 药水，R-10）
+func nav_to(target: Vector3) -> void                 # AStarGrid2D 包装（2D 网格；M3 洞穴 / 多层改分层或 AStar3D）：可走格 = 脚下实心 + 头上两格可穿过；允许上 1 格、落 ≤ 3 格
+func stop_nav() -> void · func can_see(target: Vector3) -> bool · func play_anim(name: StringName) -> void  # 停寻路 · 原生射线 + def.follow_range（不含隐身 / 亮度）· 转发给 visual 根 AnimationPlayer，无则忽略
+func add_goal(goal: McGoal, priority: int) -> void · func remove_goal(goal: McGoal) -> void  # 运行期加 / 移行为（驯服 / 转化 / 剧本）
+signal died(entity) · signal hurt(entity, amount) · signal nav_finished(reached: bool)  # died 在掉落与移除之前
+class_name McGoal extends RefCounted                  # 行为 = 第三层继承它
+var controls: int                                    # 位标志 McGoal.MOVE | LOOK | JUMP | TARGET；索敌类不声明标志即可与移动并行
+func can_start(e: McEntity) -> bool                  # 能否开始（可带概率，用 e.rng）
+func can_continue(e: McEntity) -> bool · func start(e: McEntity) -> void · func stop(e: McEntity) -> void  # 每刻问，false → stop · 开始 / 结束
+func tick(e: McEntity) -> void                       # 每个 tick；移动只经 e.nav_to，转向用 Node3D.look_at（原生）
+```
+- **goal-selector 公开面**：单一 `goals = [{goal, priority}]`（Bedrock 口径；Java 的 goal / target 两选择器差异 = 索敌类 goal 不声明控制标志即可与移动并行，S-08），数值小者优先；运行中的 goal **只被**"同标志、优先级更小、`can_start` 为真"者替换，同优先级互不替换；评估节拍按优先级错开（内部）。原版每只生物的 goal 表来自 Bedrock `behavior.*` 数据，VanillaPack 照抄优先级并自带约 20 种 goal 库（规格书 §7.1 全套生物，P-01）。**刷怪循环是引擎机制、条件与节拍是钩子 / `rule`**：每刻每区块每类别取 1 个 24–128 格环带随机点（环带与节拍 = `rule`）→ `can_spawn` → 真则按 def 群体大小生成；上限 70/10/15/5、亮度阈值、被动草地规则全在 VanillaPack 钩子里；消失（> 128 格立即移除、32–128 每 tick `rule("despawn_chance")`）、白天燃烧（`burns_in_daylight` 且 `get_sky_light >= rule("daylight_burn_sky_light")`，原版 12，V#43）是引擎机制。**外观挂载点**：`visual: PackedScene`（glTF 或 Bedrock geo/animation JSON 离线烘成的场景），引擎按移动距离驱动 `walk` 动画速度，`idle` 为缺省循环；烘焙管线是内部工具。
+- **不可做**：goal 里改 `velocity` / `position` / `move_and_slide`（用 `nav_to`、`launch`、`teleport` 或 `McWorld.edit`；T2 对 3D 节点专属正则只做 tripwire，见 §6）；用全局 `randi()`；假设 `nav_to` 同步到达（到位看 `nav_finished`）。
+### 3.5 McPhysics ——已删除，并入 §3.4 `McEntities.raycast / overlap / LAYER_*`（S-18 / R-06 类名统一）
+- **契约**（不变）：碰撞层由引擎分配，包不碰 ProjectSettings 层名；射线不含流体（打流体用 `McWorld.raycast`）；物理只用于手感与即时查询——光照 / 流水 / 掉落结算等确定性逻辑**不经物理引擎**（官方明文 not deterministic）。
+- **不可做**：包内出现 `PhysicsServer3D` / `PhysicsDirectSpaceState3D`；自建 `StaticBody3D / Area3D / Shape3D` 做玩法判定（触发区 = `overlap` + tick）；改重力 / solver / tick 率。
+### 3.6 McClock — 固定 tick 与计划刻（autoload）
+```gdscript
+var tick_count: int · var time_of_day: int            # 世界时间 uint64 单调（天数 = / 24000）· 只读 = tick_count % 24000
+func sky_light_factor() -> float                     # 白天 1.0 → 日落 12040–13670 线性降到 4/15 → 夜恒 4/15 → 日出回升
+func schedule(delay_ticks: int, callback: Callable) -> int  # 计划刻：delay 个 tick 后执行一次，返回 id；delay ≤ 0 视为 1
+func cancel(id: int) -> void · func set_time_of_day(t: int) -> void  # 撤销计划刻 · 调试 / 睡床跳时：只推进到下一个 t，不回拨
+signal tick(n: int) · signal phase_changed(phase: StringName)  # 固定 20 Hz（每 3 个物理帧），一切玩法计时以此为准 · day | sunset | night | sunrise
+```
+- **契约**：物理 60 Hz、逻辑 20 Hz；掉帧时 Godot 最多追 8 步后**慢放**而非跳 tick——接受慢放不补逻辑。`McGame.pause()` 停发 `tick`，计划刻随之冻结并随存档保存。需要随机的行为 / 生成规则只用自己的 `rng`，不设全局随机。
+- **不可做**：`Time.get_ticks_*` / `get_unix_time` / `_process(delta)` / `Timer` 做玩法计时；`await get_tree().create_timer()`（墙钟）；`Tween` 驱动玩法（只许表现）。
+### 3.7 McSave — 存档（autoload）
+```gdscript
+var persistence_reliable: bool                       # Web 上 = OS.is_userfs_persistent()；false 时皮肤应提示"导出存档"
+func save(slot: int) -> Signal                        # 可等待（与 start_world 同形，S-06）：写 user:// → Web 上 force_fs_sync()（无完成回调，F1b）→ 引擎墙钟等 ≥ 1 s 后发 saved(ok: bool)；桌面写完即发
+func load(slot: int) -> bool                         # 版本不同先跑迁移链；任一片段失败 → false 且不动当前世界
+func has(slot: int) -> bool · func delete(slot: int) -> bool · func list() -> Array[Dictionary]  # list = [{slot, version, saved_tick, label}]
+func export_file() -> bool · func import_file() -> bool  # 桌面：文件对话框；Web：download_buffer（须在用户手势内）/ <input type=file> 经 JS 桥；导入为新槽不覆盖
+func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void  # 仅 _setup 期；on_save() -> Dictionary；on_load(data, from_version: int) -> bool
+```
+- **契约**：一个全局版本号 + 每片段自己的版本，迁移按片段各自处理（`on_load` 收到旧版本号自己升）。包被卸载后其片段数据**保留不加载**，重装即恢复。`user://` 在 Web 是 IndexedDB、写后下一帧才异步落盘、关页丢尾——`save()` 的 Signal 发出 = "已写入且 sync 等待已满"，不是落盘确认；**自动存档** = 每 `rule("autosave_interval_ticks")`（0 = 关）+ 区块卸载时 + `end_world(true)`；HUD 在重要节点后调 `export_file()` 兜底。
+- **不可做**：包内 `FileAccess` / `DirAccess` / `user://` / `JavaScriptBridge`；把第三层进度写进引擎片段（各包只经自己的片段）；存墙钟时间戳（存 `tick_count`）。
+### 3.8 McHUD — HUD 组件与皮肤（autoload）
+```gdscript
+func register_skin(skin: McHudSkin) -> void · func set_skin(id: StringName) -> void  # 仅 _setup 期，同 id 覆盖 · 运行期可切；缺省按输入设备选 java_desktop / bedrock_touch（F3 调试页 = 内部组件 debug，经 open 打开，不再是公开属性——S-18）
+func open(screen: Control, blocks_input := true) -> void · func close(screen: Control) -> void  # 压入屏幕栈顶（blocks_input 时世界输入停、指针解锁、清保持键）· 弹到该屏含其上全部
+func toast(text: String, seconds := 2.0) -> void     # 提示条，经当前皮肤渲染；语音失败也走这里降级
+```
+- **组件 id（18 个固定，S-03）**：`hotbar health hunger xp air armor crosshair item_name held_item inventory crafting furnace chest tooltip pause debug title death`；`McHudSkin.scenes: Dictionary[id → PackedScene]`，缺的 id 回落引擎 `mc_bare` 最小皮肤（纯文字 + 矩形，只为零包可启动）。**皮肤 = 浅接口**：皮肤场景**必须继承**引擎基场景 `res://mc_engine/public/hud/<id>_base.tscn`（拖拽 / 右键分配 / 双击归并 / Shift 转移 / 触屏长按逻辑都在基场景脚本里，脚本内部不公开），只改布局 / 贴图 / 字体 / 安全区；根实例化后被调 `bind(model)`（`McPlayer` / `McInventory` / null——容器屏拿到的就是 `McWorld.get_container(pos)` 的 McInventory，引擎不暴露任何"方块实体"类型，R-01），皮肤自己绑 `stats_changed` / `changed` 刷新。**Viewport 归属（R-03）**：根 Viewport 走 `canvas_items` + `scale_mode=integer`（3D 全分辨率），HUD 挂在引擎 `McHUD` 持有的 `SubViewport`（320×240·s 画布，nearest 整数放大）或皮肤根 Control 整数缩放——由引擎决定，皮肤只管 320×240 画布内的布局；安全区 = 皮肤内设计常量（Web 不实现 `get_display_safe_area()`，F3b）。**显示名**：走 Godot `TranslationServer`，键 `block.minecraft.<id>` / `item.minecraft.<id>`，VanillaPack 出 `.translation`（S-16），def 不含 name 字段。**两套内置皮肤**由 VanillaPack 提供：`java_desktop`（键鼠 + 指针锁定）、`bedrock_touch`（拇指摇杆 + 右侧动作键 + 安全区）；`register_action(..., touch_button = true)` 的动作自动出现在当前皮肤动作栏。
+- **不可做**：包内自建第二个屏幕栈 / 往根 Viewport 直接 `add_child`；轮询玩家状态刷新 UI；HUD 里读内部类。
+### 3.9 McAudio 与 McInput — 声音与语义输入（autoload）
+```gdscript
+class_name McAudio
+func register_sounds(map: Dictionary) -> void         # 仅 _setup 期；{事件名: AudioStream}，同事件后者覆盖
+func play(event: StringName, at := Vector3.INF, pitch := 1.0) -> void  # 音效事件（block.stone.dig / step.grass / ui.click…）；at 有限 = 3D 定位
+func set_music(mood: StringName) -> void · func stop_music(fade := 1.0) -> void  # BGM 情绪（overworld_day / night / cave / none…），交叉淡入、曲间留白
+func play_voice(line_id: StringName) -> Signal · func set_volume(bus: StringName, linear: float) -> void  # 语音槽：Signal 发 "played" / "failed"，调用方自行降级为文字 · master | music | sfx | voice
+class_name McInput
+var is_touch: bool                                    # 当前设备档，按最近一次输入类型自动切换
+func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void  # 仅 _setup 期；touch_button → 出现在触屏皮肤动作栏
+func is_pressed(action: StringName) -> bool · func just_pressed(action: StringName) -> bool  # 语义动作：move_forward/back/left/right · jump · sneak · sprint · attack · use · drop · inventory · hotbar_1…9 · pause · perspective · debug
+func look_delta() -> Vector2 · func move_vector() -> Vector2  # 本 tick 视角增量 · 移动向量（摇杆 / WASD 已归一，长度 ≤ 1）
+signal action_pressed(action: StringName) · signal action_released(action: StringName)
+```
+- **声音**：Web 默认 Sample 模式，每条流首播在主线程整段解码（3 s ≈ 1 MB）→ 引擎在"开始"手势后把 ≤ 1 s 的短音效各预热一次（音量 0）；同时发声 ≤ 8（触屏）/ 12（桌面），同类冷却窗内不重复；脚步走单 `AudioStreamPolyphonic`；BGM 每首 ≤ 60 s、≤ 4 首。语音缺失 / 解码失败 / 手势前调用 → `failed`，不静默。**输入**：玩法只读动作名，不知道设备；触屏手势（轻点 = 放置 / 交互、长按静止 = 连挖、拖动 = 视角、双指并行）由引擎转为同一组动作；失焦 / 后台 / 暂停 / 开屏清保持键；`emulate_mouse_from_touch` 留给 UI 按钮，世界层吃原始触摸。
+- **不可做**：包内原生 `Input.*`（T2 用词边界 `(?<![A-Za-z_])Input\.`，`McInput.register_action` 合法——R-06）/ `InputEventMouseButton` / `set_input_as_handled` / 改 ProjectSettings 输入表 / `_input` 读触屏；自建 `AudioStreamPlayer*` / `AudioServer`。
+### 3.10 McEvents — 事件总线（autoload）
+```gdscript
+func on(event: StringName, handler: Callable) -> int · func once(event: StringName, handler: Callable) -> int  # 订阅，返回订阅 id
+func off(subscription_id: int) -> void · func off_all(owner: Object) -> void  # 退订 · McPacks 卸载时按包入口对象自动调用
+func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事件，名须带包前缀 `myth:round_won`
+```
+| 事件 | 载荷 `args`（括号内为类型；T4 对每行做一次类型化断言——S-07） | 何时（都在 tick 内同步派发） |
+|---|---|---|
+| `block_edited` · `block_broken` | `[pos: Vector3i, old: McBlockState, new: McBlockState, cause: StringName]` · `[pos, state, player\|null]` | 任何 edit 结算后（cause ∈ player_break / player_place / entity / fluid / explosion / generation / pack；VanillaPack 的熔炉逻辑据此重启烧炼计划刻）· player_break 时额外发 |
+| `entity_spawned` · `entity_died` · `entity_hurt` | `[entity]` · `[entity, cause]` · `[entity, amount: float, source: Dictionary]` | 与实体信号同源，供跨对象订阅 |
+| `player_changed` · `player_died` · `player_respawned` | `[player, what]` · `[player]` | 与 McPlayer 信号同源 |
+| `recipe_crafted` · `item_picked_up` | `[recipe, count]` · `[player, stack]` | 从结果格取走 / 入包成功 |
+| `item_damaged` · `item_broke` | `[player, stack_snapshot: McStack, damage: int]` · `[player, item_id: StringName]` | 引擎扣耐久后 / 耗尽即碎时（R-12；快照不可改，玩家 inventory 可改） |
+| `tick` · `phase_changed` | `[n]` · `[phase]` | 与 McClock 同源，给不持有时钟的纯脚本 |
+| `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
+- **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
+- **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。
+### 3.11 McHooks — 策略钩子 / 规则点（autoload）
+```gdscript
+func set(hook: StringName, handler: Callable, priority := 0) -> int  # 返回句柄；优先级数字小者赢，同级后注册者赢
+func reset(handle: int) -> void                       # 撤回一次 set；McPacks 卸载时按包自动撤回
+func get(hook: StringName) -> Callable                 # 当前赢家（无 → 空 Callable），用来"在原版之上再包一层"——直接 .call（`invoke` 已删，S-18）
+```
+| 钩子 | 签名 | 引擎缺省（零包） | VanillaPack 注册的 = 原版规则 |
+|---|---|---|---|
+| `rule` | `(name: StringName, default: Variant) -> Variant` | 返回 default（零包无数值） | **一次注册的数值表**（R-02）：`exhaustion` 表 / 回复节奏 / `eat_ticks` / `xp_level_curve` / `invulnerable_ticks` / `knockback` / `daylight_burn_sky_light` / `despawn_chance` / 刷怪环带与节拍 / `natural_regeneration` `do_daylight_cycle` 等游戏规则；未知名返回 default 并记录 |
+| `use_block` | `(pos: Vector3i, state: McBlockState, player, tool: McStack) -> bool` | `false`（无交互） | 门 / 点火 / 告示牌；返回 true = 已消费本次"使用"。**容器开屏不经过它**：引擎先查 `def.screen`，非空即 `McHUD.open(screen)` + `bind(get_container(pos))`（R-01） |
+| `damage_amount` | `(target, amount: float, source: Dictionary) -> float` | 原样返回 | 盔甲减伤公式、难度缩放；儿童包：`source.kind == "fall"` → 0 |
+| `exhaustion` | `(amount: float, action: StringName, player) -> float` | 0（零包不累加） | 查 `rule("exhaustion")` 表原样返回；儿童包 → 0（整体关饥饿） |
+| `break_ticks` | `(state, tool: McStack, ctx: Dictionary) -> int` | `hardness × 20`（−1 不可破、0 瞬破） | 完整公式：工具速度 / 急迫 / 水下 ÷5 / 空中 ÷5 / 挖掘疲劳 / canHarvest ÷100 |
+| `block_drops` | `(state, tool: McStack, cause: StringName) -> Array[McStack]` | `[自身物品]` | 掉落表 + 工具等级 + 时运；`cause == "explosion"` 时按 `rule("explosion_drop_chance")` 抽签（R-10） |
+| `entity_drops` | `(entity, ctx: Dictionary) -> Array[McStack]` | 按 `def.loot` 掷 | 掉落表 + 抢夺 + 最近伤害来源 |
+| `xp_reward` | `(source, ctx) -> int`（source = 实体 **或** `{block: pos, state}`） | 0 | 原版每怪经验 + 矿石经验（煤矿 0–2，方块破坏走 block 分支） |
+| `can_spawn` | `(def: McEntityDef, pos: Vector3, ctx) -> bool` | **false**（零包不刷怪） | 亮度（方块光 0 且有效天光 ≤ 7）/ 24–128 格 / 空间 / 类别上限 70·10·15·5 / 被动草地（阈值全查 `rule`） |
+| `can_edit` | `(kind: StringName, pos, state, player) -> bool` | `true` | `true`；儿童包：禁放 TNT、禁拆家 |
+| `death_penalty` | `(player) -> Dictionary` | `{drop_inventory: true, xp: 1.0}` | 同缺省；儿童包 → `{false, 0.0}` |
+- **`ctx` 键表**（S-07，T4 逐钩子类型化断言）：`break_ticks.ctx = {is_underwater: bool, is_on_ground: bool, haste: int, mining_fatigue: int}` · `entity_drops.ctx = {last_attacker: McEntity|McPlayer|null, looting_level: int, cause: StringName}` · `xp_reward.ctx = {attacker, tool: McStack}` · `can_spawn.ctx = {category_count: int, block_light: int, sky_light: int, is_surface: bool, biome: StringName}`。
+- **契约**：引擎在决策点调用**唯一赢家**，不做责任链——要组合就用 `get()` 取当前赢家、在自己的 handler 里先调它再改结果。handler 必须纯且快（不 `edit`、不 `await`）；抛错 → 该次回落引擎缺省并记录。`source: Dictionary` 固定键 `kind`（fall / lava / fire / drowning / attack / explosion / suffocation / void / starvation）+ `attacker`（实体或 null）。**原版 = 缺省实现**：VanillaPack 的 `_setup` 就是上表右列的 11 次 `McHooks.set`（10 条规则钩子 + 1 个 `rule` 数值表 handler）——儿童化 = 另一个包用更高优先级覆盖其中几条（或只覆盖 `rule` 里的几个键），其余原版规则不动。
+- **不可做**：用钩子做通知（无返回值的逻辑用事件）；在一个 handler 里改另一个钩子；缓存跨 tick 的可变状态（状态放实体 `data` 或包自己的节点）。
+### 3.12 McPacks — 内容包格式
+```gdscript
+class_name McPacks                                    # autoload
+func load(pack_dir: String) -> bool                   # 读 manifest.json → 依赖拓扑序 → 自动登记 data 清单 → 实例化入口 → _setup；已加载 → false
+func unload(id: StringName) -> bool                   # 回滚该包全部注册（方块 / 物品 / 配方 / 实体 / 生成规则 / 皮肤 / 音图 / 钩子 / 事件 / 存档片段）→ _teardown
+func has(id: StringName) -> bool · func list() -> Array[StringName]  # 按加载序
+signal pack_loaded(id: StringName) · signal pack_unloaded(id: StringName)
+class_name McPack extends RefCounted                  # 包入口脚本继承它（可无入口 = 纯数据包）
+var id: StringName · var dir: String                  # = manifest.id · 包根目录，用来 load 自己的场景 / 贴图 / 音频
+func _setup() -> void · func _teardown() -> void      # 覆写：_setup 内的一切注册自动归属本包、卸载自动回滚 · _teardown 只清自己 new 出来的非注册资源
+```
+manifest 示例（vanilla）：`{"id":"vanilla","version":"1.21.4","api":"0.1","priority":-1000,"depends":[],"entry":"vanilla_pack.gd","data":{"blocks":"blocks/**/*.tres","items":"items/**/*.tres","recipes":"recipes/**/*.tres","entities":"entities/**/*.tres"},"skins":["hud/java_desktop/skin.tres","hud/bedrock_touch/skin.tres"],"sounds":"sounds/sounds.json"}`
+- **格式与序**：`res://packs/<id>/manifest.json` + 数据（`.tres`，导出自动转二进制——导出预设须显式勾选"文本资源转二进制"，F10b 默认开，S-17）+ 可选入口脚本 + 皮肤 + 音图；`data` glob 由 McPacks 自动登记——**纯数据包零脚本**；glob 的值也可指向**单个打包表资源**（`Array[Resource]`，千级 `.tres` 合并为一个文件，S-17）；`api` 不符 → 拒绝加载。`depends` 拓扑序 → `priority` 升序 → id；vanilla `-1000` 永远第 0 个；依赖缺失 / 成环 → 整包不加载（无半加载态）。**热重载边界**：`unload + load` 只保证注册表回滚重放，不保证已生成世界一致：未再注册的方块 id 渲染为占位格、存档保留原 id、重注册即恢复；def 缺失的实体冻结不 tick；指向已卸载包的计划刻被取消；皮肤缺失回落 `mc_bare`；容器方块随其 def 一起回滚（容器内容保留在存档片段，重注册即恢复）。
+- **VanillaPack（第 0 号包）清单结构**：`manifest.json`（如上，`data` 另含 `rules`）· `vanilla_pack.gd`（`extends McPack`，`_setup` = 11 次钩子注册 + 生成规则注册 + **容器逻辑**：熔炉燃料 / 进度 / 经验 / `lit` 翻转 = 订阅 `block_edited` + `McClock.schedule`，进度存自己的存档片段；工作台 3×3 = HUD `crafting` 基场景调 `McRecipes.match`；箱子 = 纯容器，R-01）· `blocks/ items/ recipes/ entities/ rules/`（minecraft-data `pc/1.21.4` + client.jar `data/` 离线预烘；食物 / 工具 / 燃料 / 硬度 / 移速取 minecraft-data + wiki，jar 1.21.4 无 item 数据；`rules` = `rule` 数值表）· `gen/`（terrain / caves / ores / trees `extends McGenerator`——**相似地形，不承诺复刻 1.21 真实生成器**，P-14）· `hud/java_desktop/ hud/bedrock_touch/` · `lang/`（`.translation`）· `sounds/sounds.json` + `textures/`（atlas）。
+- **不可做**：包目录外写文件；`load()` 时改世界（只能 `_setup` 注册）；两个包注册同一 id（后者报错忽略，覆盖意图靠 `depends` + 钩子优先级表达）。
+### 3.13 数据与值类型（定义载体；字段一行一类，紧凑签名）
+
+| 类 | 字段 / 方法 | 契约 |
+|---|---|---|
+| McBlockDef `extends Resource` | `id: StringName` · `properties: Dictionary` · `tags: Array[StringName]` · `hardness: float` · `blast_resistance: float` · `light_opacity: int` · `light_emission: int` · `light_emission_lit: int` · `is_fluid: bool` · `is_replaceable: bool` · `support: StringName` · `hitbox: String` · `render_kind: StringName` · `visual: PackedScene` · `variants: Array[Dictionary]` · `tint: bool` · `inventory_size: int` · `screen: StringName` · `sound_group: StringName` | id 命名空间:路径；properties = 属性名 → 允许值数组（首个缺省）；hardness −1 不可破 / 0 瞬破；blast_resistance 原版爆炸抗性（爆炸射线按 `(blast_resistance+0.3)×0.3` 折减，R-10）；opacity 15 = 全挡（M1 水写 1，V#48；M2 定向不透明度前须改为按状态，S-23）；light_emission_lit ≥ 0 时 `lit=true` 用它（熔炉烧炼 13），−1 = 不区分（R-11）；support ∈ none/floor/ceiling/`side_<facing>`，失效 → 1 刻后掉落；hitbox ∈ full/none/原版 collisionShapes 键；render_kind ∈ cube/cross/custom/none（cross = 两交叉面网格器输入：火把 / 花；custom = visual 内 MeshInstance3D 直接烘：楼梯 / 门）；visual = 缺省状态模型，variants = [{props 子集, scene}] 属性全匹配者优先（facing / half / axis / lit）；tint = 顶点色乘 grass/foliage colormap（草 / 叶）；inventory_size > 0 = 容器方块（熔炉 3 / 箱子 27），`get_container` 据此建 McInventory；screen = 交互打开的 HUD 组件 id（空 = 不开屏，走 `use_block` 钩子）；sound_group ∈ stone/wood/grass/gravel/sand/glass/cloth/snow。**顶点契约**（COLOR.r 方块光 / COLOR.g 几何天光 / COLOR.b AO / COLOR.a tint 标记 / UV 图集）公开在 `public/VERTEX_CONTRACT.md`（§5） |
+| McItemDef `extends Resource` | `id` · `max_stack: int` · `food: Vector2` · `tool: Dictionary` · `durability: int` · `visual: PackedScene` · `tags` · `place_block: StringName` | max_stack 缺省 64（工具 1、雪球 / 蛋 16）；food = (hunger, saturation)，ZERO = 非食物（进食 tick = `rule("eat_ticks")`）；tool = {type, tier 0–4, speed, attack_damage, attack_speed}，空 = 非工具；durability 0 = 不坏，> 0 时引擎在可采集破坏 / 命中实体时给栈 `data.damage` +1、达值即碎（R-12 机制）；HUD 图标离线从 visual 烘；place_block 空 = 非方块物品；显示名走 `TranslationServer` 键 `item.minecraft.<id>`（S-16） |
+| McRecipe `extends Resource` | `kind: StringName` · `pattern: PackedStringArray` · `key: Dictionary` · `ingredients: Array[StringName]` · `result_id: StringName` · `result_count: int` · `input: StringName` · `xp: float` · `burn_ticks: int` · `cook_ticks: int` | kind ∈ CRAFT_SHAPED/CRAFT_SHAPELESS/SMELT/FUEL；pattern 如 ["PPP",".S.",".S."]；key = 字符 → 物品 id 或 "#tag"；ingredients = 多重集；.tres 不嵌对象，注册时转 McStack；SMELT 用 result_id/xp/**cook_ticks**（原版 200 来自数据而非引擎常量，R-02），FUEL 用 input/burn_ticks |
+| McEntityDef `extends Resource` | `id` · `kind: StringName` · `physics_kind: StringName` · `category: StringName` · `max_health: float` · `move_speed: float` · `follow_range: float` · `hitbox: Vector2` · `goals: Array[Dictionary]` · `visual: PackedScene` · `loot: Array[Dictionary]` · `burns_in_daylight: bool` · `despawns: bool` | kind ∈ mob/item/xp_orb/projectile/falling_block/tnt（掉落物 = kind item 携带一个栈，不再是隐式特判，S-01）；physics_kind ∈ character（CharacterBody3D 重力）/ flyer（无重力，velocity 直接写：蝙蝠 / 蜜蜂 / 鹦鹉 / 幻翼）/ ballistic（`launch` 后引擎积分：箭 / 药水 / 投掷物）/ static（R-10）；category ∈ hostile/passive/ambient/aquatic/misc；move_speed 格/tick（僵尸 0.23、牛 0.2，数据）；follow_range = `can_see` 与索敌最大距离（僵尸 35，S-01）；hitbox 宽×高；goals = [{goal: McGoal, priority}]；visual 根含 AnimationPlayer（walk/idle/hurt/death），空 = 纯逻辑实体；loot = [{item, min, max, chance}]，缺省 entity_drops 读它；despawns 敌对 true、动物 false |
+| McGenerator `extends RefCounted` | `stage: StringName` · `priority: int` · `apply(chunk_pos: Vector2i, world: McWorld, rng: RandomNumberGenerator) -> void` | stage ∈ terrain/carve/surface/decorate/structure，同 stage 小者先；apply **只写本区块**（fill / edit）。**跨界契约（R-09）**：decorate / structure 阶段须按 (seed, 规则 id) 对 ±1 区块邻域内的特征做确定性计算，只应用落在本区块的部分；写邻区块禁止（引擎对邻区块 edit 返回 false 并记录）。合格 = 同 seed 两次生成逐字节相同 + 边界树完整（T4 / 规格书 SP-4）。rng 按 (seed, chunk_pos, 规则 id) 派生，确定性 |
+| McHudSkin `extends Resource` | `id: StringName` · `scenes: Dictionary` · `touch: bool` | scenes = 组件 id → PackedScene（须继承引擎基场景）；touch = 触屏皮肤，引擎按 McInput.is_touch 自动选 |
+| McStack `extends RefCounted` | `item_id: StringName` · `count: int` · `data: Dictionary` · `is_empty() -> bool` · `can_merge(other: McStack) -> bool` · `with_count(n: int) -> McStack` | 值语义；data = 附魔 / 包自定义 + **保留键 `damage: int`**（引擎解释：耐久扣减，R-12；其余键引擎不解释）；can_merge ⇔ 同 id、同 data、count 之和 ≤ max_stack；with_count 返回新栈 |
+| McInventory `extends RefCounted` | `size: int` · `get_slot(i: int) -> McStack` · `set_slot(i: int, stack: McStack) -> void` · `add(stack: McStack) -> int` · `remove(id: StringName, n: int) -> int` · `count_of(id: StringName) -> int` · `signal changed` | 玩家 / 箱子 / 熔炉 / 合成格共用；set 越界 → 推送错误并忽略；add 先叠后空格，返回未放入数；remove 返回实际移除数；changed 是唯一通知口 |
+| McBlockState `extends RefCounted` | `def_id: StringName` · `props: Dictionary` · `def() -> McBlockDef` · `get_prop(name: StringName) -> Variant` · `with(props: Dictionary) -> McBlockState` · `is_air() -> bool` | 值语义；props 只存与缺省不同的属性；get_prop 含缺省值，未声明 → null；with 返回新状态 |
+| McRayHit `extends RefCounted` | `position: Vector3` · `normal: Vector3` · `block_pos: Vector3i` · `block: McBlockState` · `entity: McEntity` · `is_fluid: bool` · `hit_kind: StringName` | block 为空气 = 未命中方块；entity null = 未命中实体；is_fluid = 命中流体面；hit_kind ∈ block / entity / fluid / none——`look_target` 合并 DDA 4.5 与原生 3.0 两条射线后标明来源（R-04） |
+
+- 值类型全部值语义（`with_*` 返回新对象，钩子可写成纯函数）；定义里不许有行为。**不可做**：给数据 Resource 写 `_init` 之外的逻辑；用 Dictionary 替代 `McStack / McBlockState` 在包间传递。
+
+## 4. 内容包作者指南
+
+四个走查只用公开 API。示例包 `myth` 依赖 `vanilla`（其 `_setup` 在 vanilla 之后运行）；包内脚本类名**不得**以 `Mc` 开头。
+### 4.1 加一种怪（实体定义 + 自定义行为）
+```
+res://packs/myth/manifest.json             {"id":"myth","api":"0.1","depends":["vanilla"],"entry":"myth_pack.gd","data":{"entities":"entities/**/*.tres"}}
+res://packs/myth/entities/math_golem.tres  McEntityDef：id=myth:math_golem · kind=mob · physics_kind=character · category=hostile · max_health=30 · follow_range=16 · hitbox=(0.9,2.4) · visual=res://packs/myth/models/math_golem.glb
+                                            goals=[{goal:<GolemAttack 子资源>, priority:1}, {goal:<原版 RandomStroll 子资源>, priority:3}]
+res://packs/myth/scripts/golem_attack.gd   见下
+```
+```gdscript
+extends McGoal                                   # 作为子资源挂到 goals[0].goal
+func _init() -> void: controls = McGoal.MOVE | McGoal.LOOK
+func can_start(e: McEntity) -> bool:
+	var p := McGame.player
+	return is_instance_valid(p) and p.health > 0 and e.can_see(p.eye_pos()) and e.global_position.distance_to(p.global_position) < 12.0
+func can_continue(e: McEntity) -> bool: return can_start(e)
+func tick(e: McEntity) -> void: e.nav_to(McGame.player.global_position); e.play_anim("walk")
+```
+刷怪：原版 `can_spawn` 对未知 def 返回 false，所以在 `myth_pack.gd` 的 `_setup` 里 `McHooks.get("can_spawn")` 取原版赢家、再 `set` 一层"def.id 以 `myth:` 开头 → 只查亮度与距离，其余交给原版"。
+### 4.2 加一张配方（纯数据，零脚本）
+```
+res://packs/myth/items/round_shield.tres    McItemDef：id=myth:round_shield · max_stack=1 · durability=120 · visual=res://packs/myth/models/round_shield.glb
+res://packs/myth/recipes/round_shield.tres  McRecipe：kind=CRAFT_SHAPED · pattern=["PIP","ISI","PIP"] · key={P:"#minecraft:planks", I:"minecraft:iron_ingot", S:"minecraft:stick"} · result_id=myth:round_shield
+```
+manifest 的 `data.items / data.recipes` glob 自动登记；工作台 3×3 放对即出产物，2×2 背包格因形状放不下自动不匹配——平移 / 镜像 / 多重集匹配是引擎机制，包不写一行代码。
+### 4.3 加一个 HUD 皮肤（表现层可替换，P2）
+```
+res://packs/myth/hud/kid/skin.tres          McHudSkin：id=myth:kid · touch=true · scenes={hotbar: hotbar.tscn, health: health.tscn, hunger: hunger.tscn, inventory: inventory.tscn, pause: pause.tscn}
+res://packs/myth/hud/kid/hotbar.tscn         继承 res://mc_engine/public/hud/hotbar_base.tscn——只改贴图 / 字号 / 边距 / 安全区；拖拽与触屏长按逻辑来自基场景
+```
+```gdscript
+extends McPack
+func _setup() -> void:
+	McHUD.register_skin(load("res://packs/myth/hud/kid/skin.tres"))
+	McHUD.set_skin("myth:kid")   # 或在设置页按 McInput.is_touch 在 java_desktop / bedrock_touch / myth:kid 间切换
+```
+未提供的组件自动回落 `mc_bare`；`McHUD.set_skin("java_desktop")` 即换回原版，玩法代码不知道皮肤存在。
+### 4.4 覆盖一条规则（钩子：原版之上再包一层）
+```gdscript
+extends McPack
+func _setup() -> void:
+	var vanilla_damage: Callable = McHooks.get("damage_amount")   # 先取原版赢家（vanilla 已先加载）
+	McHooks.set("damage_amount", func(target, amount: float, source: Dictionary) -> float:
+		if source.get("kind") == "fall": return 0.0                 # 坠落伤害归零
+		return vanilla_damage.call(target, amount, source) if vanilla_damage.is_valid() else amount, -10)  # 优先级 −10 < 0 → 赢
+	McHooks.set("exhaustion", func(_amount, _action, _player) -> float: return 0.0, -10)   # 整体关饥饿
+	McHooks.set("can_edit", func(kind, _pos, state, _player) -> bool: return state.def_id != "minecraft:tnt" if kind == "player_place" else true, -10)
+```
+`unload("myth")` 时这三次 `set` 自动撤回、原版规则原样回来——不需要写任何清理代码。
+### 4.5 加一个熔炉式容器方块 + 改一个数值（R-01 / R-02 的活体证明：零脚本，TrialPack T4 必含）
+```
+res://packs/myth/blocks/oven.tres        McBlockDef：id=myth:oven · hardness=3.5 · inventory_size=3 · screen=furnace · light_emission=0 · light_emission_lit=13 · render_kind=custom · variants=[{props:{lit:true}, scene:oven_lit.tscn}]
+res://packs/myth/recipes/bake_ore.tres   McRecipe：kind=SMELT · input=myth:raw_ore · result_id=myth:baked_ore · xp=0.7 · cook_ticks=120   ← 烧炼时长是数据
+```
+VanillaPack 的烧炼循环对**任何** `screen=furnace` 的容器方块生效（读 `smelt_result().cook_ticks` / `fuel_ticks`，写 `get_container(pos)` 与 `lit`），`myth:oven` 不写一行脚本；要改"烧炼多快"只需在自己的 `_setup` 里 `McHooks.set("rule", func(name, d): return {"smelt_xp": 0.7}.get(name, d), -10)`——引擎常量零改动。
+
+## 5. 明确不公开的细节（黑名单）
+
+第三层**永远**不该看到、也不该需要的东西。若某位第三层作者"真的需要"其中一项，先怀疑 API 面：在 §8 登记缺口，由架构师评估加一个公开方法，而不是放开内部。T2 把这张表变成正则禁词；公开签名里若出现任何内部类型名，T1 直接红。
+
+| 域 | 永不公开 |
+|---|---|
+| 区块存储 | 调色板 / 区段布局 / `PackedByteArray` 索引公式 / 世界高度范围 / 区块表数据结构 / 未加载区块的占位策略 |
+| 网格化 | 面剔除与贪婪合并、`ArrayMesh` / `SurfaceTool` 构建、脏区块队列与每帧预算（**顶点格式不再保密**：`public/VERTEX_CONTRACT.md` 公开——`COLOR.r` 方块光 0–1、`COLOR.g` 几何天光 0–15/15、`COLOR.b` AO 0–1、`COLOR.a` tint 标记 0 无 / 1 grass / 2 foliage，`UV` = 图集像素坐标含 ½ 像素内缩；shader 承诺 uniform `atlas: sampler2D` 与 `sky_factor: float`，最终光 = `max(r, g × sky_factor) × b`。换 `block_material` 必须按它读顶点——R-11） |
+| 光照 | 双通道数组、BFS 队列与去重、减光反向传播、天光高度图、几何值与时间系数的分离存储 |
+| 物理 | 区块碰撞形状的生成 / 更新 / 合并、`CharacterBody3D` 参数与步高 / 潜行边缘探测、fallDistance 累计、碰撞层分配 |
+| 流体 | 更新队列、权重选向算法、源头生成判定、重算间隔（只有 `level` 属性值公开） |
+| AI 内部 | goal 选择器的评估节拍与错开计数、`AStarGrid2D` 网格缓存与可走性判定、视线射线合并、刷怪循环的随机点采样（环带与节拍是 `rule`，不是秘密） |
+| 序列化 / 调度 / RNG | 存档文件格式 / 压缩 / 区块编码 / 片段打包 / 迁移链 / `user://` 目录布局 · tick 与物理帧对齐 / 帧预算切片 / 计划刻堆实现 / 暂停冻结范围 · `(seed, chunk_pos, 规则 id)` 派生哈希 |
+| 资产烘焙 / HUD | Bedrock geo / animation JSON → `ArrayMesh` / `AnimationPlayer`，blockstate / model JSON 解析，atlas 打包 · 组件脚本与基场景脚本（`_McHud*`，皮肤只继承场景不读脚本） |
+| Godot 服务器 / 表现内部 | `PhysicsServer3D` / `RenderingServer` / `NavigationServer3D` / `AudioServer` / `TextServer` 直调 · 方块材质 shader 的 uniform 名（`block_material` 可整体替换，只承诺顶点契约 + `atlas` / `sky_factor` 两个 uniform，其余内部参数名不承诺） |
+
+## 6. 可检验指标与质量门禁
+
+全部为 headless 机械门禁（GUT 9.7.1 godot_4_7 分支：`godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://test/gate -gexit`；对照表最高列 4.7.1、4.7.2 未显式列出——装后跑通为准，不过则 gdUnit4 v6.2.x，F9a/9b，S-25）+ `gdlint`。顺序：`gdlint` → T1 → T2 → T3 → T4（含 T5/T6/T7 子用例）→ 引擎单测。**TrialPack 自 W1 起随 M1 增长**（最小 = 1 方块 + 1 配方），M1 末（规格书 §10.1 W11）全量断言（S-10 / P-11）。
+
+| # | 测试 | 做什么 | 红 → 说明 |
+|---|---|---|---|
+| T1 | API 面登记 | 扫 `res://mc_engine/public/` 的 `class_name Mc*`，脚本反射数方法 / 信号 / 属性 / `@export` 字段，解析 §0 登记表逐行比对（**类名以 §0 表为准：28 类，`McPhysics` 已不存在**——R-06） | 多一个未登记的类或成员、任一类超表内数字、总超 N/M/D、公开签名里出现内部类型名 |
+| T2 | 内部引用禁令 | 正则扫 `res://packs/**/*.{gd,tres,tscn}`，**先剥离注释**（`#…` 与 `"""…"""`）再匹配：`_Mc[A-Z]`、`mc_engine/internal/`、`PhysicsServer3D\|PhysicsDirectSpaceState3D\|RenderingServer\|NavigationServer3D\|AudioServer`、`FileAccess\|DirAccess\|user://\|JavaScriptBridge`、`Time.get_ticks\|get_unix_time\|create_timer\|Timer.new`、`(?<![A-Za-z_])Input\.\|_input\(`（词边界：`McInput.register_action` 合法——R-06）、`move_and_slide\|\.velocity\s*=`、`class_name Mc`；**3D 节点专属 tripwire（R-05，只扫 .gd，皮肤目录 `hud/**` 白名单）**：`\.position\s*=\|global_position\s*=\|\.set\(\|set_deferred\|\b(Area3D\|StaticBody3D\|RigidBody3D\|CollisionShape3D\|CollisionObject3D)\b`；**前缀强制（P-18）**：无 `命名空间:` 前缀的自定义 id / 事件名 → 红 | 任一命中；`res://packs/vanilla/` 同受此禁令 → 指标 ①③。**口径**：T2 是防误用 + 文档约定的 tripwire，不是对继承 `CharacterBody3D` 公开成员的执法承诺（R-05） |
+| T3 | 零内容包启动 | 不加载任何包启动：无报错；`McHooks.get` 对 11 个钩子全为空；`rule(name, default)` 对任意名返回 default；`can_spawn` 缺省 false；`McWorld.get_block` 全空气；HUD 回落 `mc_bare`；**零包无数值（R-02）**：玩家静止 1000 tick 疲劳 / 饥饿 / 生命不变、`add_xp` 不升级（曲线为空表）、破坏方块 break_ticks 走 `hardness×20` 缺省、不刷怪不燃烧不消失 | 引擎里混进了原版内容或原版数值 → 指标 ③ |
+| T4 | 第三层试验包 TrialPack | 只靠公开 API：1 方块（**含 1 个熔炉式容器方块，§4.5**）+ 1 物品 + 1 配方 + 1 怪（含自定义 goal，`physics_kind=ballistic` 用 `launch`）+ 1 皮肤 + 1 条钩子覆盖 + 1 个 `rule` 覆盖。断言：注册生效 → `spawn` 后 goal 每 tick 被调 → `McRecipes.match` 命中 → `get_container` 返回 3 槽且随存档 → `set_skin` 后组件换根节点 → 钩子返回覆盖值 → `rule` 覆盖后引擎读新值 → `unload` 后注册表 / 钩子 / 皮肤 / 订阅全部回滚；**11 个钩子签名各做一次类型化调用 + `ctx` 键表断言 + 每个事件载荷类型断言（S-07）**；同 seed 两次生成逐字节相同 + 边界树完整（R-09）；`git diff --stat res://mc_engine/` 为空；§7 的性能数字计时断言 | 任一失败 = API 缺口 → 指标 ② |
+| T5 | 零墙钟 | T2 子集单列：玩法包里出现墙钟 API 即红；headless 跑 1000 tick 断言 `tick_count` 与 `schedule` 回调计数一致 | 指标 ② 的隐含前提 |
+| T6 | 重入与纯度 | `block_edited` handler 里 `edit` 同一格 100 次 → 无递归无崩；钩子里 `edit` → 记录错误并回落缺省；同名事件递归 emit 深度 5 → 第 5 次丢弃并记录 | 总线 / 钩子契约被破坏 |
+| T7 | 热重载边界 | 运行中 `unload("trial")`：trial 方块渲染为占位、存档仍含原 id、该包计划刻被取消；再 `load` → 全部恢复 | 卸载回滚不完整 |
+
+TrialPack 永久住在仓库里，作为"第三层最小样例"（P3 可检验指标 ②）——它坏了就意味着某次引擎改动破坏了第三层的搭积木能力。
+
+## 7. 与 Godot 原生的关系
+
+P1 原生优先：Godot 有 C++ 实现的系统一律用原生，但"用"分三档。
+
+| 档 | Godot 能力 | 口径 |
+|---|---|---|
+| **直接给第三层用** | `Node` / `Node3D` / `Control`（包自己的屏幕与 visual）· `PackedScene` / `Resource` / `.tres` · `AnimationPlayer`（包自己的 visual 里）· Signal 与 `await`（对引擎公开 Signal）· `Node3D.look_at` · `Tween`（**只许驱动表现**）· `Theme` / `FontFile` / `TextureRect` 等 Control 子类（皮肤内）· `TranslationServer` + `.translation`（显示名，键 `block.minecraft.<id>` / `item.minecraft.<id>`，S-16）· `FastNoiseLite`（在 `McGenerator.apply` 里直接用）· `Image` / `ImageTexture` 运算 · `CharacterBody3D` 继承（只经 `McPlayer` / `McEntity`） | 不包一层：只转发的"封装"是浅模块 |
+| **必须经封装** | 射线 / 区域 → `McWorld.raycast`（方块 DDA）· `McEntities.raycast / overlap`（实体层）· 寻路 `AStarGrid2D` / `NavigationServer3D` → `McEntity.nav_to` · 文件 IO / `JavaScriptBridge` → `McSave` · `Input` / InputMap → `McInput` · `Time` / `Timer` → `McClock` · `DisplayServer`（TTS / 安全区 / 下载）→ `McHUD` / `McAudio` / `McSave`（安全区在 Web 不可测：`get_display_safe_area()` 未实现，皮肤用设计常量留白，F3b——S-24）· `AudioStreamPlayer*` → `McAudio` · 玩法光照 → 方块 `light_emission`（不用 `Light3D`）· `WorldEnvironment` / `DirectionalLight3D` → 引擎持有 · `RandomNumberGenerator` → 实体 / 生成规则 `rng`（种子由引擎派生）· 碰撞层 → `McEntities.LAYER_*` | 第三层看得见能力、看不见服务器：`*Server` 名字不出现在 `res://packs/` |
+| **禁止** | `RenderingServer.mesh_create` 等网格直提（区块网格归引擎）· `MultiMesh` 画方块 · 运行时改根 Viewport / `ProjectSettings` · `OS.execute` · `Thread` / `WorkerThreadPool`（Web 单线程不可用）· `load_threaded_*` · GDExtension / C#（Web 不支持） | 不只是"别用"，是导出就不工作或破坏帧预算 |
+
+**性能特征属于接口**：单线程 Web 下一个区块从 `edit` 到网格更新 ≤ 1 帧（顶点 ≤ 8 ms，否则拆两帧）、从生成到可见 ≤ 6 帧；`get_block` O(1)；`McWorld.raycast` 真 DDA（逐体素步进、无固定步长，R-04）：4.5 格典型 ≤ 32 步、最坏 ≤ 64 步；`McEntities.raycast` 原生一次；`overlap` 半径 8 格内 ≤ 0.3 ms；`nav_to` 32 格内路径计算 ≤ 2 ms、超 64 格拒绝（`nav_finished(false)`）；`get_container` O(1)（容器字典按 pos 索引）。
+
+## 8. 待 PO 拍板 / 风险
+
+**待拍板：已拍板（2026-12-03）。权威清单在规格书 §12（P-01～P-21），本文只留指针**：与 API 直接相关的 7 条——P-14 生成器验收口径（相似地形 + 范围比对，原 D1）· P-03 两套皮肤完成度（Bedrock 先做快捷栏 / 血饥 / 动作键 / 物品栏，原 D2）· P-15 不加引擎级会话 API 但补 `McGame.end_world()`（原 D3）· P-16 3 槽 + 导出 zip，格式进 ADR（原 D4）· P-17 承诺零包无原版内容，R-02 判据已落地（原 D5）· P-18 强制 `命名空间:` 前缀，T2 加规则（原 D6）· P-19 多层入口 M5（原 D7）；另有 P-20 DDA 作 P1 例外、P-21 容器方块最小机制进引擎、P-04 HUD SubViewport 归引擎持有、P-05 1.21.4 jar 无 item 数据、P-01 全套自然生成生物进 M1（VanillaPack goal 库约 20 种，§3.4）。新增待拍板项一律先登记到规格书 §12，本文不再单列。
+
+**风险**：
+
+| 风险 | 影响 | 缓解 / 触发 |
+|---|---|---|
+| GDScript 网格化 + 光照 BFS 在 iPad Safari 超帧预算（SP-1 未过） | 接口不变，但 `ready_at` 等待变长、可视距离缩 | 先量再定；退路 = 可视半径 6 → 4、顶点分两帧 |
+| 实体动画管线保真度（Bedrock JSON + Molang 离线采样；P-01 全套约 42 种生物） | 原版怪"看起来不像"；M1 W7–10 生物周放量 | SP-2 用 pig / zombie / player 三样本先过；`visual: PackedScene` 接口不受影响；goal 库按族共用 |
+| `McPlayer` / `McEntity` 继承 `CharacterBody3D`，公开 `position` / `velocity` 包可直接改（R-05） | 绕过引擎物理序列，T2 只能 tripwire | 文档"不可做" + T2 3D 节点正则；M2 评估 McEntity 改组合（内部 CharacterBody3D） |
+| HUD 分辨率方案（`canvas_items` + HUD `SubViewport`）在 iPad Safari 像素不纯 / 裁切（R-03） | HUD 模糊或 3D 降分辨率 | SP-6 实机先过；退路 = 皮肤根 Control 整数缩放 |
+| 两个第三层包覆盖同一钩子或同一 `rule` 键，后者静默赢 | 儿童化规则被另一个包意外压掉 | T4 加"同钩子多赢家"告警；`priority` 显式化 |
+| 字典载荷（`source` / `ctx` / `data` / `rule` 返回值）类型不安全 | 拼错键名运行期才发现 | 本文 §3.11 `ctx` 键表即契约；T4 对 11 个钩子 + 每个事件做类型化断言（S-07） |
+| 事件回调做重活 / Web 存档丢尾（事实 1b） | 卡顿难定位；最后一段进度丢 | T6 测 handler 耗时（`tick` handler > 0.5 ms 记录）· `persistence_reliable` 驱动皮肤提示 + 重要节点后 `export_file()` |
+
+## 9. 变更记录
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
+| 2026-12-03 | v0.1 | 首版：29 公开类 / 174 行为成员 / 42 数据字段（预算 32 / 180 / 48）；12 域 + 3.13 数据类型；四走查只用公开 API；T1–T7 质量门禁；D1–D7 待拍板。紧凑签名（`·` 同行）以满足 ≤ 400 行 |
+| 2026-12-03 | v0.1.1 | 回应对抗审查 + PO 拍板：28 公开类 / 176 行为成员 / 53 数据字段（预算 32 / 180 / **56**）；R-01 容器方块机制（`inventory_size` / `screen` / `get_container` + `use_block` 钩子，§4.5 走查）；R-02 `rule` 钩子 + §0 判据 + T3 零包无数值断言；R-04 DDA 作 P1 例外、`look_target` 两射线取近、`hit_kind`；R-05 "唯一门"措辞降级 + T2 3D 节点正则；R-06 词边界 + 类名统一；R-10 `teleport` / `launch` / `knockback` / `cause` / `blast_resistance` / `physics_kind`；R-11 顶点契约公开 + `variants` / `render_kind` / `tint` / `light_emission_lit`；R-12 `data.damage` 机制 + `item_damaged` / `item_broke`；R-09 跨界契约；S-01 `kind` / `follow_range`；S-03 `air` + 18 组件 id；S-04 health float；S-06 `save` → Signal；S-18 删 7 补 9、McPhysics 并入 McEntities；§8 改为指针；§10 处置记录 |
+
+## 10. 审查处置记录（v0.1.1；来源 `.scratch/mc-base-review/spec-api-review.md`；"落点"为本文章节，规格书侧落点见 spec §14；🟡 未采纳 = 0）
+| # | 处置 | # | 处置 | # | 处置 | # | 处置 |
+|---|---|---|---|---|---|---|---|
+| R-01 | 采纳：§0 指标②、§2 容器方块、§3.1 `get_container`、§3.8 `bind` 只传 McInventory、§3.11 `use_block`、§3.13 `inventory_size`/`screen`、§4.5 | R-02 | 采纳：§0 判据、§3.3 结算顺序、§3.11 `rule`、§3.13 `cook_ticks`、§6 T3、§3.12 VanillaPack 清单 | R-03 | 采纳：§3.8 Viewport 归属（根 canvas_items + HUD SubViewport 由引擎持有） | R-04 | 采纳：§1 P1 口径、§3.1 raycast 真 DDA、§3.3 `look_target` 两射线取近、§3.13 `hit_kind`、§7 性能 |
+| R-05 | 采纳：§1 autoload 理由改"约定 + tripwire"、§3.4 不可做、§6 T2 3D 节点正则、§8 风险 | R-06 | 采纳：§0 表删 McPhysics、§3.5 并入 McEntities、§6 T1 类名以 §0 为准、T2 `(?<![A-Za-z_])Input\.` + 剥离注释 | R-07 | 采纳：§3.12 VanillaPack 数据来源注（规格书 §2.1/§5 为主） | R-08 | 采纳：§3.4 燃烧 ≥12 经 rule、§3.11 can_spawn 注（数值同步在规格书 §3） |
+| R-09 | 采纳：§3.13 McGenerator 跨界契约、§6 T4 同 seed 逐字节 | R-10 | 采纳：§3.1 `edit(cause)`、§3.3 `knockback`、§3.4 `teleport`/`launch`、§3.11 block_drops cause、§3.13 `blast_resistance`/`physics_kind` | R-11 | 采纳：§3.1 `block_material` 注、§3.13 `variants`/`render_kind`/`tint`/`light_emission_lit`、§5 顶点契约出黑名单 | R-12 | 采纳：§3.2 data.damage、§3.10 `item_damaged`/`item_broke`、§3.13 McItemDef/McStack |
+| S-01 | 采纳：§3.4 `follow_range`、§3.13 `kind`/`physics_kind`、§2 边界场景 | S-02 | 采纳（规格书 §2.2 注 / §2.3；本文无 API 变化） | S-03 | 采纳：§3.3 `air`、§3.8 组件 id 18 个 | S-04 | 采纳：§3.3/§3.4/§3.13 health/max_health float |
+| S-05 | 采纳：§3.3 tick ↔ 物理帧 bullet、§3.6 契约 | S-06 | 采纳：§3.7 `save` → Signal + 自动存档策略 | S-07 | 采纳：§3.10 载荷类型、§3.11 `ctx` 键表、§6 T4 类型化断言 | S-08 | 采纳：§3.4 单列表 + 节拍/消失/燃烧经 rule（规格书 §7.2/§7.3 同口径） |
+| S-09 | 采纳（规格书 SP-n / `McInput` / 内部类标注；本文无变化） | S-10 | 采纳：§6 TrialPack W1 起、M1 末全量 | S-11 | 采纳（规格书 M1-09；本文无变化） | S-12 | 采纳（规格书 §11；本文无变化） |
+| S-13 | 采纳（规格书 §5.2/§11；本文无变化） | S-14 | 部分采纳（规格书 §6.1 通用几何注；Bedrock DPI 逐元素表待 PO 截图） | S-15 | 采纳（规格书 §4/§10.1/SP-1；本文 §3.8 基场景契约不变） | S-16 | 采纳：§3.8 TranslationServer、§7 允许列表、§3.13 McItemDef |
+| S-17 | 采纳：§3.12 单文件打包表 + 导出预设注 | S-18 | 采纳：§0 删 7 补 9、§3.1/§3.2/§3.3/§3.4/§3.5/§3.8/§3.11 对应行 | S-19 | 采纳（规格书 §8.2；本文 §3.12 引 P-14） | S-20 | 采纳（规格书 §9.1；本文无变化） |
+| S-21 | 采纳（规格书 P-14） | S-22 | 采纳：§2 边界场景 level 口径 | S-23 | 采纳：§3.13 light_opacity 注 | S-24 | 采纳：§3.8 安全区设计常量、§7 必须经封装行 |
+| S-25 | 采纳：§6 GUT 9.7.1 注 + gdUnit4 备选 | S-26 | 采纳（规格书 M1-15/§7.4；本文 §3.11 cause 口径） | — | — | — | — |
