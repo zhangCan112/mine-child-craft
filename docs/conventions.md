@@ -266,6 +266,7 @@ id 命名偏离见 §6。
 | 10 | 模块头注释用 `====` 框线包边（Google JS 指南 §4.8.1 "Comments are not enclosed in boxes drawn with asterisks or other characters"） | 框线是横幅契约的可识别边界，test/conventions.test.js 断言其存在；查证与裁决见 docs/agent-context-research.md §3.2 | test/conventions.test.js 横幅断言 |
 | 11 | CSS 保留 `-webkit-user-select` 前缀版（与标准版并存，行内 disable property-no-vendor-prefix） | Safari/iOS Safari 只认前缀版（caniuse 对 user-select 记的是合并前缀口径，css-tricks 前缀表明列 Safari 须 `-webkit-`）；缺前缀则 touch.css 全局防误选在 iPad 上整体失效（2026-10-28 真机复现） | css/touch.css 行内 |
 | 12 | 窄屏媒体块保留前缀记法 `(max-width: 559px)`（standard 预设要 context 记法 `width <= 559px`，行内 disable media-feature-range-notation） | UI 稿 §6 照抄块按原文钉死前缀记法且终审修复红测剥注释提取在册（`@media (max-width: 559px)` 字面 + 块内 .pairbar 实值三查）；照抄块一字不差优先，仅此一处行内豁免、别处媒体查询仍守 context 记法 | css/style.css 行内 |
+| 13 | `godot/tools/export-web.ps1` 保留 UTF-8 BOM（仓库其余文本一律 UTF-8 无 BOM + LF） | 脚本含中文输出，Windows PowerShell 5.1 对无 BOM 的 UTF-8 按 ANSI 解析，中文会变乱码甚至解析错误；带 BOM 是 PS 5.1 正确读中文的必要条件（W0 审查 B §2 S15 登记） | godot/tools/export-web.ps1（唯一豁免文件） |
 
 新增偏离必须登记在此表并给理由；未登记的偏离视为违规。
 

@@ -11,7 +11,8 @@ const {walk, processGd, readJson} = require('./helpers/scan-gd.js');
 const ROOT = path.join(__dirname, '..', '..');
 const GODOT = path.join(ROOT, 'godot');
 const CFG = readJson(path.join(GODOT, 'tools', 't3_numbers.json'));
-const NUM_RE = /(?<![\w.])(\d+\.\d+|\d+)(?![\w.])/g;
+// S8: 覆盖十六进制 0x… 与科学计数法 42e-2（词法 tripwire 固有边界：算术组合/字符串 to_float 不在拦截范围）
+const NUM_RE = /(?<![\w.])((?:0x[0-9A-Fa-f]+)|(?:(?:\d+\.\d+|\d+)(?:[eE][-+]?\d+)?))(?![\w.])/g;
 const MARKER_RE = /^\s*t3:allow\s*(.*)$/;
 
 test('T3 零包无数值：mc_engine 字面量全在白名单', () => {

@@ -23,7 +23,7 @@
     "methods": [
       "version"
     ],
-    "note": "唯一 autoload；无 class_name；version() 的 1 个成员计入 M（176+1=177）"
+    "note": "唯一 autoload；无 class_name；version() 的 1 个成员计入 M；properties 为 14 属性目标上限，W0 允许子集（缺失计数不判红）"
   },
   "budget": {
     "classes": 32,
@@ -32,7 +32,7 @@
   },
   "totals": {
     "classes": 28,
-    "members": 176,
+    "members": 177,
     "fields": 53
   },
   "classes": [
@@ -198,7 +198,8 @@
       "kind": "base",
       "path": "res://mc_engine/public/mc_pack.gd",
       "members": 4,
-      "fields": []
+      "fields": [],
+      "virtuals": ["_setup", "_teardown"]
     },
     {
       "name": "McBlockDef",

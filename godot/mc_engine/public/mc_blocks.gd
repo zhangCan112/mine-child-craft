@@ -1,7 +1,7 @@
 ## mc_blocks.gd — public
 ## 职责：方块注册表（Mc.blocks）；仅包 _setup 期可注册，卸载按包整批回滚
 ## interface: register / get_def / has / state / in_tag / register_tag（engine-api §3.2）
-## 依赖: Mc（门面）、McBlockDef / McBlockState、McPacks._loading_id（登记归属）
+## 依赖: Mc（门面）、McBlockDef / McBlockState、McPacks._loading_id（登记归属 + session 守卫）
 ## 可测性: 零 SceneTree；GUT 黑盒经 tests/gate/test_t4 验证
 class_name McBlocks
 extends Node
@@ -10,18 +10,11 @@ var _defs: Dictionary = {}
 var _owner: Dictionary = {}
 var _tags: Dictionary = {}
 var _tag_log: Dictionary = {}
-var _missing: McBlockDef
 var _loading_id: StringName = &""
 
 
-func _init() -> void:
-	# 占位 def：get_def 未注册 id 时返回，不崩（engine-api §3.2）
-	_missing = McBlockDef.new()
-	_missing.id = &"mc:missing"
-
-
 func register(def: McBlockDef) -> void:
-	if _loading_id == &"":
+	if not _session_active():
 		push_error("McBlocks.register 仅限包 _setup 期")
 		return
 	if def == null or def.id == &"":
@@ -39,7 +32,10 @@ func register(def: McBlockDef) -> void:
 func get_def(id: StringName) -> McBlockDef:
 	if not _defs.has(id):
 		push_error("McBlocks.get_def：未注册 %s，返回占位" % id)
-		return _missing
+		# S2：每次返回新占位实例，避免共享可变 Resource 被外部改坏全局
+		var d := McBlockDef.new()
+		d.id = &"mc:missing"
+		return d
 	return _defs[id]
 
 
@@ -48,9 +44,13 @@ func has(id: StringName) -> bool:
 
 
 func state(id: StringName, props: Dictionary = {}) -> McBlockState:
+	# R5：唯一状态工厂；未注册 id → 报错回空气，props 按 def 校验 + 去缺省归一化
+	if not _defs.has(id):
+		push_error("McBlocks.state：未注册 %s，返回空气" % id)
+		return McBlockState.new()
 	var s := McBlockState.new()
 	s.def_id = id
-	s.props = props.duplicate()
+	s.props = _normalize(id, props)
 	return s
 
 
@@ -62,9 +62,15 @@ func in_tag(tag: StringName) -> Array[StringName]:
 
 
 func register_tag(tag: StringName, ids: Array[StringName], append := true) -> void:
-	if _loading_id == &"":
+	if not _session_active():
 		push_error("McBlocks.register_tag 仅限包 _setup 期")
 		return
+	if _tags.has(tag) and not append:
+		# S1：append=false 不得抹掉他包的标签归属记录
+		for e in _tag_log[tag]:
+			if e[0] != _loading_id:
+				push_error("McBlocks.register_tag：标签 %s 已有他包归属，拒绝 append=false" % tag)
+				return
 	if not _tags.has(tag):
 		_tags[tag] = [] as Array[StringName]
 		_tag_log[tag] = []
@@ -77,6 +83,29 @@ func register_tag(tag: StringName, ids: Array[StringName], append := true) -> vo
 		if not arr.has(id):
 			arr.append(id)
 			entries.append([_loading_id, id])
+
+
+# R5：按 def.properties 校验属性名与取值，去掉等于缺省值（首值）的键
+func _normalize(id: StringName, props: Dictionary) -> Dictionary:
+	var def: McBlockDef = _defs[id]
+	var out: Dictionary = {}
+	for k in props:
+		if not def.properties.has(k):
+			push_error("McBlocks：未知属性 %s（%s），丢弃" % [k, id])
+			continue
+		var vals: Array = def.properties[k]
+		if vals.size() > 0 and not vals.has(props[k]):
+			push_error("McBlocks：属性 %s=%s 不在允许表（%s），丢弃" % [k, props[k], id])
+			continue
+		if vals.size() > 0 and props[k] == vals[0]:
+			continue
+		out[k] = props[k]
+	return out
+
+
+# S4：session 守卫——McPacks 漏调 _end_pack 时（其 _loading_id 已清而本表未清）拒绝运行期注册
+func _session_active() -> bool:
+	return _loading_id != &"" and Mc.packs != null and Mc.packs._loading_id == _loading_id
 
 
 func _begin_pack(id: StringName) -> void:

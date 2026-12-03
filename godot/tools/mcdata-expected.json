@@ -1,0 +1,19 @@
+{
+  "_comment": "fetch-minecraft-data.mjs 的期望值钉定：minecraft-data@3.117.0 data/pc/1.21.4 12 个 JSON 的 sha1（来源 W0-04 首拉实测 + raw-manifest.json minecraft-data 段）。首拉即比，不符即 exit 1。",
+  "version": "3.117.0",
+  "mc": "1.21.4",
+  "sha1": {
+    "blocks": "d343408c9183d8bbe656f4699468f2a92115d601",
+    "items": "583a9b7f6a049568cbd30d412c4ddade28a7d2d7",
+    "recipes": "3228d0e903e1d0ed951e749b0c816aa35c752322",
+    "foods": "f1a72fe2a2d902c0b39b44ba1500bd4fe534e218",
+    "entities": "3375c6c8728aebc95e30f4c3d7abd36f1933cd04",
+    "blockCollisionShapes": "f21eeea1e5472f8177286cf51d59d5deec75e77a",
+    "enchantments": "42e94bbe39dc7a35ab0bf5effabbbc90fa549785",
+    "effects": "a0a7a1bce6b1736e04d21114e2c30ab5c0bf6a88",
+    "materials": "590984d35db7450c8c5bf1f37d6f63d9034270ab",
+    "particles": "2d40b73802a7432e172a778778bb556ba4483d1d",
+    "tints": "e68f36331c3af942e2edadeffaefa4c92d0b016a",
+    "biomes": "b80a3c14653846a9101514441570218c6942a2d5"
+  }
+}

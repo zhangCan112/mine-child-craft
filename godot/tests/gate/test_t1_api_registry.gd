@@ -61,4 +61,5 @@ func test_registry_counts() -> void:
 			"%s 成员 %d > 登记 %d（func=%d signal=%d var=%d）" % [cname, total, int(c["members"]), methods, sigs, props])
 	if missing > 0:
 		print("T1 GUT: missing_in_repo=", missing, "/", classes.size(), "（W0 允许，W1+ 收紧）")
-	assert_true(true, "登记表反射校验完成")
+	# S11: 兜底不得空转——全部类 missing 时必须红
+	assert_gt(classes.size() - missing, 0, "至少一个登记类在仓库可反射校验")

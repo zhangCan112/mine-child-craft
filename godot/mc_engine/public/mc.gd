@@ -9,45 +9,62 @@ extends Node
 # 加载序（完整目标序 W1+ 逐个加）：
 # events → hooks → clock → blocks → items → recipes → entities → world → save → hud → audio → input → packs → game
 
-var blocks: McBlocks
-var items: McItems
-var recipes: McRecipes
-var packs: McPacks
+var _blocks: McBlocks
+var _items: McItems
+var _recipes: McRecipes
+var _packs: McPacks
+
+# R4：门面 14 属性为 getter-only 只读属性（外部赋值即编译错误）；W0 实现 4 个子集
+var blocks: McBlocks:
+	get:
+		return _blocks
+var items: McItems:
+	get:
+		return _items
+var recipes: McRecipes:
+	get:
+		return _recipes
+var packs: McPacks:
+	get:
+		return _packs
 
 var _created: Array[Node] = []
 
 
 func _ready() -> void:
-	blocks = McBlocks.new()
-	blocks.name = "Blocks"
-	add_child(blocks)
-	_created.append(blocks)
+	_blocks = McBlocks.new()
+	_blocks.name = "Blocks"
+	add_child(_blocks)
+	_created.append(_blocks)
 
-	items = McItems.new()
-	items.name = "Items"
-	add_child(items)
-	_created.append(items)
+	_items = McItems.new()
+	_items.name = "Items"
+	add_child(_items)
+	_created.append(_items)
 
-	recipes = McRecipes.new()
-	recipes.name = "Recipes"
-	add_child(recipes)
-	_created.append(recipes)
+	_recipes = McRecipes.new()
+	_recipes.name = "Recipes"
+	add_child(_recipes)
+	_created.append(_recipes)
 
-	packs = McPacks.new()
-	packs.name = "Packs"
-	add_child(packs)
-	_created.append(packs)
+	_packs = McPacks.new()
+	_packs.name = "Packs"
+	add_child(_packs)
+	_created.append(_packs)
 
 	# W1+ 逐个加：events/hooks/clock/entities/world/save/hud/audio/input/game
 
 
 func version() -> String:
-	return "0.1.2"
+	# R1：单一真源 = McPacks.API_VERSION（API 版本 "0.1"，文档修订号只留在 api_registry.json.version）
+	return McPacks.API_VERSION
 
 
 func _exit_tree() -> void:
+	# S13：退出时父节点级联即将释放子节点，queue_free 的帧末队列序不可靠 → 显式逆序 free
 	for i in range(_created.size() - 1, -1, -1):
 		var c: Node = _created[i]
 		if is_instance_valid(c):
-			c.queue_free()
+			remove_child(c)
+			c.free()
 	_created.clear()

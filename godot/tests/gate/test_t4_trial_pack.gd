@@ -44,3 +44,37 @@ func test_unload_rolls_back_then_reload() -> void:
 	assert_null(Mc.recipes.match(grid, 2), "卸载后配方回滚")
 	assert_true(Mc.packs.load(DIR), "再加载")
 	assert_true(Mc.blocks.has(&"trial:test_block"))
+
+
+## w0-review-a 修订回归（R1/R2/R3/R5）
+func test_review_a_revisions() -> void:
+	# R1：版本口径 = McPacks.API_VERSION = "0.1"
+	assert_eq(Mc.version(), "0.1", "version() 回 API 版本 0.1")
+	assert_true(Mc.packs.load(DIR))
+	var e := Mc.items.stack(&"minecraft:oak_planks", 0)
+	var w := Mc.items.stack(&"minecraft:oak_planks")
+	# R2：pattern 自带空边列（API 例 [".S.",".S."] 裁后 2x1）须可匹配
+	var col: Array[McStack] = [e, w, e, w]
+	var r := Mc.recipes.match(col, 2)
+	assert_not_null(r, "[.S.,.S.] 裁包围盒后匹配")
+	if r != null:
+		assert_eq(r.result_id, &"trial:stick")
+	var col3: Array[McStack] = [e, e, e, e, w, e, e, w, e]
+	assert_not_null(Mc.recipes.match(col3, 3), "3x3 内 1x2 列仍匹配")
+	# R5：state() 校验 + 去缺省归一化（"north" 是 properties 首值 = 缺省）
+	var s := Mc.blocks.state(&"trial:test_block", {"facing": "south"})
+	assert_true(s.props == {"facing": "south"}, "合法非缺省属性保留")
+	var s2 := Mc.blocks.state(&"trial:test_block", {"facing": "north"})
+	assert_eq(s2.props.size(), 0, "等于缺省值（首值）的属性不写入")
+	var s3 := s.with({"facing": "north"})
+	assert_eq(s3.props.size(), 0, "with() 回缺省值同样去掉")
+	var s4 := s.with({"bogus": 1, "facing": "east"})
+	assert_true(s4.props == {"facing": "east"}, "未知属性丢弃、合法属性保留")
+	var air := Mc.blocks.state(&"mc:unregistered", {"facing": "north"})
+	assert_true(air.is_air(), "未注册 id → 报错回空气")
+	# R3：glob 归零（数据目录缺失）必须红，不许静默成功
+	assert_false(Mc.packs.load("res://tests/fixtures/broken_pack"), "零数据包 load → false")
+	assert_false(Mc.packs.has(&"broken"), "零数据包不进 _order")
+	# 上述断言依赖引擎按契约 push_error（去缺省前的校验报错属预期），标记为已处理
+	for err in get_errors():
+		err.handled = true

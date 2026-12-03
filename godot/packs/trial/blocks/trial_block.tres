@@ -5,5 +5,8 @@
 [resource]
 script = ExtResource("1_def")
 id = &"trial:test_block"
+properties = {
+	"facing": ["north", "south", "east", "west"]
+}
 hardness = 1.5
 render_kind = &"cube"

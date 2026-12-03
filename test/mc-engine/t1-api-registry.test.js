@@ -33,11 +33,12 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   assert.ok(M <= reg.budget.members, `M=${M} 超 budget ${reg.budget.members}`);
   assert.ok(D <= reg.budget.fields, `D=${D} 超 budget ${reg.budget.fields}`);
   assert.strictEqual(N, reg.totals.classes, `totals.classes 漂移: ${N} ≠ ${reg.totals.classes}`);
-  assert.strictEqual(sumMembers, reg.totals.members, 'totals.members 漂移');
+  // S10 口径：totals.members = 全量 API 成员（28 类 members 和 + 门面 version() 1 个 = 177）
+  assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
   assert.strictEqual(M, 177, `M 应为 177（176 + Mc.version），实际 ${M}`);
 
-  // ② 与 API §0 Markdown 登记表逐行同步（一行两类）
+  // ② 与 API §0 Markdown 登记表逐行同步（一行两类）+ 双向集合比对（R6：JSON 多出的类也红）
   const md = fs.readFileSync(API_MD, 'utf8');
   const rowRe = /\|\s*(\d+)\s*\|\s*(Mc\w+)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*(字)?\s*(?=\|)/g;
   const mdRows = [];
@@ -46,7 +47,14 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
     mdRows.push({idx: Number(m[1]), name: m[2], form: m[3].trim(), count: Number(m[4]), isFields: Boolean(m[5])});
   }
   assert.strictEqual(mdRows.length, 28, `API §0 解析出 ${mdRows.length} 行（应为 28）`);
+  // 一行两类 → idx 交替；排序后须恰为 1..28（顺序/缺行漂移即红）
+  assert.deepStrictEqual(mdRows.map((r) => r.idx).sort((a, b) => a - b), mdRows.map((_, i) => i + 1),
+    'API §0 行号漂移（应有 1..28 各一次）');
   const byName = new Map(classes.map((c) => [c.name, c]));
+  assert.deepStrictEqual(classes.map((c) => c.name).sort(), mdRows.map((r) => r.name).sort(),
+    `api_registry.json 与 API §0 类集合不同源: JSON 独有 [${
+      classes.filter((c) => !mdRows.some((r) => r.name === c.name)).map((c) => c.name).join(', ')}] ` +
+    `MD 独有 [${mdRows.filter((r) => !byName.has(r.name)).map((r) => r.name).join(', ')}]`);
   for (const r of mdRows) {
     const c = byName.get(r.name);
     assert.ok(c, `API §0 的 ${r.name} 不在 api_registry.json`);
@@ -73,11 +81,25 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   const facadeSrc = fs.readFileSync(FACADE, 'utf8');
   assert.doesNotMatch(facadeSrc, /^\s*class_name\b/m, 'mc.gd 不得有 class_name');
   assert.match(facadeSrc, /func\s+version\s*\(/, 'mc.gd 缺 version()');
-  const facadeVer = facadeSrc.match(/func\s+version\s*\(\)\s*->\s*String[\s\S]*?return\s+"([^"]+)"/);
-  assert.ok(facadeVer, 'mc.gd version() 缺返回字面量');
-  assert.strictEqual(facadeVer[1], reg.version, `门面版本 ${facadeVer[1]} ≠ 登记 ${reg.version}`);
-  const declared = new Set([...facadeSrc.matchAll(/^var\s+(\w+)\s*:/gm)].map((x) => x[1])
-    .filter((n) => !n.startsWith('_')));
+  // R1：version() 单一真源 = McPacks.API_VERSION；API 文档 §3 口径为 "0.1"
+  assert.match(facadeSrc, /func\s+version\s*\(\)\s*->\s*String[\s\S]*?return\s+McPacks\.API_VERSION/,
+    'mc.gd version() 须 return McPacks.API_VERSION');
+  const packsSrc = fs.readFileSync(path.join(GODOT, 'mc_engine', 'public', 'mc_packs.gd'), 'utf8');
+  const apiVer = packsSrc.match(/const\s+API_VERSION\s*:=\s*"([^"]+)"/);
+  assert.ok(apiVer, 'mc_packs.gd 缺 API_VERSION');
+  assert.strictEqual(apiVer[1], '0.1', `API_VERSION 应为 "0.1"，实际 ${apiVer[1]}`);
+  // R4：门面已实现属性须 getter-only（var _x + var x: T: get:），不允许普通可写 var
+  const propRe = /^var\s+(blocks|items|recipes|packs):\s*\w+:\s*$[\s\S]*?^\tget:\s*$/gm;
+  const gettered = [...facadeSrc.matchAll(propRe)].map((x) => x[1]);
+  for (const n of ['blocks', 'items', 'recipes', 'packs']) {
+    assert.ok(gettered.includes(n), `mc.gd 属性 ${n} 缺 getter-only 写法`);
+  }
+  assert.doesNotMatch(facadeSrc, /^var\s+(blocks|items|recipes|packs):\s*\w+\s*$/m,
+    'mc.gd 门面属性不得为普通可写 var');
+  // S7：成员正则收口——@export_range(...) / @onready 等注解 + `var x :=` 推断型都计
+  const memberRe = /^(?:@\w+(?:\([^)]*\))?\s+)*(?:var|signal)\s+(\w+)/;
+  const declared = new Set([...facadeSrc.matchAll(/^(?:@\w+(?:\([^)]*\))?\s+)*(?:var|signal)\s+(\w+)\s*/gm)]
+    .map((x) => x[1]).filter((n) => !n.startsWith('_')));
   const facadeProps = new Set(reg.facade.properties);
   const extra = [...declared].filter((n) => !facadeProps.has(n));
   assert.deepStrictEqual(extra, [], `mc.gd 多出未登记的公开属性: ${extra.join(', ')}`);
@@ -118,18 +140,17 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
     const exportsSeen = [];
     const leakRe = /_Mc[A-Z]/;
     for (const r of rows) {
+      if (leakRe.test(r.code)) assert.fail(`${name}:${r.no} 泄漏内部类型（含续行签名）: ${r.code.trim()}`);
       // GDScript 顶层成员顶格写；函数体内成员带缩进，不计数
       const cf = r.code.match(/^(?:static\s+)?func\s+([A-Za-z_]\w*)/);
       if (cf) {
         if (!cf[1].startsWith('_')) funcs++;
-        if (leakRe.test(r.code)) assert.fail(`${name} 公开 func 行泄漏内部类型: ${r.code.trim()}`);
       }
-      const cv = r.code.match(/^(?:@export\s+)?(?:var|signal)\s+(\w+)/);
+      const cv = r.code.match(memberRe);
       if (cv) {
         if (r.code.includes('@export')) exportsSeen.push(cv[1]);
         if (/^signal\s/.test(r.code)) signals++;
         else if (!cv[1].startsWith('_')) vars++;
-        if (leakRe.test(r.code)) assert.fail(`${name} 公开 var 行泄漏内部类型: ${r.code.trim()}`);
       }
     }
     const total = funcs + signals + vars - (c.kind === 'data' ? exportsSeen.length : 0);

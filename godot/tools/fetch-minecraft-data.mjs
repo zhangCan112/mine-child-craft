@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const VERSION = '3.117.0';
 const MC = '1.21.4';
@@ -19,25 +20,33 @@ const FILES = [
   'enchantments', 'effects', 'materials', 'particles', 'tints', 'biomes',
 ];
 
-const ROOT = path.resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
-const CACHE_DIR = path.join(ROOT, '.cache', 'mcdata');
+// S1: fileURLToPath 解码 %20 等转义，仓库路径含空格/中文也不写错目录
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// S2: 缓存目录含版本号，升级 minecraft-data 版本不会静默复用旧数据
+const CACHE_DIR = path.join(ROOT, '.cache', 'mcdata', VERSION);
 const RAW_DIR = path.join(ROOT, 'packs', 'vanilla', 'raw', 'minecraft-data');
 const MANIFEST = path.join(ROOT, 'packs', 'vanilla', 'raw-manifest.json');
+// S2: sha1 是期望值（mcdata-expected.json 钉定），首拉即比；缺失钉定视为配置错误
+const EXPECTED = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'mcdata-expected.json'), 'utf8'));
+if (EXPECTED.version !== VERSION || EXPECTED.mc !== MC) {
+  console.error('mcdata-expected.json 版本与脚本不符: ' + EXPECTED.version + ' != ' + VERSION);
+  process.exit(1);
+}
 
 function sha1Of(buf) {
   return createHash('sha1').update(buf).digest('hex');
 }
 
-// 已存在且 JSON 可解析 → 跳过下载(避免 -C - 对完整文件报 33/416)
+// 已存在且 JSON 可解析且 sha1 与期望值一致 → 跳过下载（缓存损坏/被篡改会自动重拉）
 function cacheIsGood(name) {
   const p = path.join(CACHE_DIR, name + '.json');
   if (!fs.existsSync(p)) return false;
   try {
     JSON.parse(fs.readFileSync(p, 'utf8'));
-    return true;
   } catch {
     return false;
   }
+  return sha1Of(fs.readFileSync(p)) === EXPECTED.sha1[name];
 }
 
 function download(name) {
@@ -80,7 +89,14 @@ if (verifyOnly) {
     }
     const buf = fs.readFileSync(p);
     const sha1 = sha1Of(buf);
-    const ok = sha1 === section.files[name].sha1 && buf.length === section.files[name].bytes;
+    // S3: 清单缺键先判空报错，不炸装具
+    const rec = section.files[name];
+    if (!rec) {
+      console.error('MISSING in manifest: ' + name);
+      bad++;
+      continue;
+    }
+    const ok = sha1 === rec.sha1 && buf.length === rec.bytes;
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + name + ' bytes=' + buf.length + ' sha1=' + sha1.slice(0, 12));
     if (!ok) bad++;
   }
@@ -98,11 +114,16 @@ for (const name of FILES) {
   if (!cacheIsGood(name)) download(name);
   const cachePath = path.join(CACHE_DIR, name + '.json');
   const buf = fs.readFileSync(cachePath);
-  // 校验: JSON 可解析且字节数 > 0
+  // 校验: JSON 可解析 + sha1 与期望值一致（S2: 首拉即比，不符即红）+ 字节数 > 0
   try {
     JSON.parse(buf.toString('utf8'));
   } catch (e) {
     console.error('JSON 校验失败: ' + name + ' (' + e.message + ')');
+    process.exit(1);
+  }
+  const got = sha1Of(buf);
+  if (got !== EXPECTED.sha1[name]) {
+    console.error('sha1 不符（期望值钉定）: ' + name + ' got ' + got + ' expect ' + EXPECTED.sha1[name]);
     process.exit(1);
   }
   if (buf.length === 0) {

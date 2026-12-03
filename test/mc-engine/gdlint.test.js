@@ -7,7 +7,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DIRS = ['godot/mc_engine', 'godot/packs', 'godot/tests', 'godot/app'].map((d) => path.join(ROOT, d));
+const DIRS = ['godot/mc_engine', 'godot/packs', 'godot/tests', 'godot/app', 'godot/tools'].map((d) => path.join(ROOT, d));
 
 test('gdlint', (t) => {
   const probe = spawnSync('gdlint', ['--version'], {encoding: 'utf8'});

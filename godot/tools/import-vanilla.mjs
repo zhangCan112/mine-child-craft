@@ -113,7 +113,13 @@ function ensureZh() {
   const t0 = Date.now();
   const r = spawnSync('curl.exe', ['-k', '-L', '-C', '-', '--fail', '--retry', '3', '-o', cache, ZH_URL], {stdio: 'inherit'});
   if (r.error || r.status !== 0) die(1, `zh_cn 下载失败 curl exit ${r.status ?? r.error?.message}`);
-  if (sha1File(cache) !== ZH_SHA1) die(1, `zh_cn sha1 不符: ${sha1File(cache)}`);
+  // S4: 缓存 sha1 不符 = 损坏缓存，删掉重下一次（自愈），两次仍坏才 die
+  if (sha1File(cache) !== ZH_SHA1) {
+    fs.rmSync(cache, {force: true});
+    const r2 = spawnSync('curl.exe', ['-k', '-L', '-C', '-', '--fail', '--retry', '3', '-o', cache, ZH_URL], {stdio: 'inherit'});
+    if (r2.error || r2.status !== 0) die(1, `zh_cn 重下载失败 curl exit ${r2.status ?? r2.error?.message}`);
+    if (sha1File(cache) !== ZH_SHA1) die(1, `zh_cn sha1 仍不符: ${sha1File(cache)}`);
+  }
   fs.mkdirSync(path.dirname(dst), {recursive: true});
   fs.cpSync(cache, dst);
   console.log(`zh_cn.json 下载 + 校验 ok（${Date.now() - t0} ms, ${fs.statSync(dst).size} B）`);
@@ -195,7 +201,9 @@ function main() {
     : {};
   const MINE = new Set(['tool', 'generated_at', 'source', 'dirs', 'files']);
   const extra = Object.fromEntries(Object.entries(prev).filter(([k]) => !MINE.has(k)));
-  fs.writeFileSync(MANIFEST, JSON.stringify({
+  // S4: 原子写——先 .tmp 再 rename，避免半截清单与 W0-04 写方互踩
+  const tmp = `${MANIFEST}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({
     tool: 'tools/import-vanilla.mjs',
     generated_at: new Date().toISOString(),
     source: {
@@ -204,6 +212,7 @@ function main() {
     },
     dirs, files, ...extra,
   }, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, MANIFEST);
   console.log(`raw-manifest.json 已写出（总耗时 ${Date.now() - t0} ms）`);
   console.log(JSON.stringify({ok: true, dirs: counts, total_bytes: total}));
 }

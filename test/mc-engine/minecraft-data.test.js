@@ -1,3 +1,4 @@
+'use strict';
 // ==== minecraft-data.test.js ====
 // 名称: minecraft-data
 // 职责: 校验 W0-04 拉取的 minecraft-data 12 个 JSON 的完整性与关键内容

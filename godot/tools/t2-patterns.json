@@ -4,6 +4,7 @@
   "full": {
     "internal_class": "_Mc[A-Z]",
     "internal_path": "mc_engine/internal/",
+    "facade_bypass": "get_node\\(\\s*[\"'](/root/)?Mc",
     "servers": "\\b(PhysicsServer3D|PhysicsDirectSpaceState3D|RenderingServer|NavigationServer3D|AudioServer)\\b",
     "file_io": "FileAccess|DirAccess|user://|JavaScriptBridge",
     "wall_clock": "Time\\.get_ticks|get_unix_time|create_timer|Timer\\.new",
@@ -12,6 +13,7 @@
     "public_class": "class_name Mc",
     "node3d_tripwire": "\\.position\\s*=|global_position\\s*=|\\.set\\(|set_deferred|\\b(Area3D|StaticBody3D|RigidBody3D|CollisionShape3D|CollisionObject3D)\\b"
   },
+  "string_rules": ["internal_path", "facade_bypass", "file_io"],
   "whitebox": ["public_class", "wall_clock"],
   "tripwire_skip_path_contains": "/hud/",
   "tripwire_gd_only": true,

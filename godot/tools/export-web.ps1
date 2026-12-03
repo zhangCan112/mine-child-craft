@@ -2,6 +2,7 @@
 # 用途: headless 导出单线程 Web(Compatibility)构建并写冒烟记录
 # 边界: 只做导出与产物检查, 不做浏览器验证(实机人工)
 # 依赖: Godot 4.7.2 + Web 导出模板; godot/export_presets.cfg
+# 退出码: 0=成功; 2=Godot 可执行缺失; 3=产物缺失/0字节; 4=日志含 ERROR 行; 5=--import 失败; 6=--export-release 失败
 # 变更: 见 docs/mc-base/tickets/W0-07-web-export-smoke.md
 $ErrorActionPreference = 'Stop'
 
@@ -24,14 +25,23 @@ Write-Host "== 步骤 1/2: --import 重建类缓存 =="
 & $godot --headless --path $proj --import 2>&1 | Tee-Object -Variable importLog
 $importExit = $LASTEXITCODE
 Write-Host "--import exit=$importExit"
+# S6: 两步退出码都断言（只记录会让坏导出装绿）
+if ($importExit -ne 0) {
+    [Console]::Error.WriteLine("错误: --import 退出码 $importExit（非 0）")
+    exit 5
+}
 
 Write-Host "== 步骤 2/2: --export-release Web =="
 & $godot --headless --path $proj --export-release Web $outPath 2>&1 | Tee-Object -Variable exportLog
 $exportExit = $LASTEXITCODE
 Write-Host "--export-release exit=$exportExit"
+if ($exportExit -ne 0) {
+    [Console]::Error.WriteLine("错误: --export-release 退出码 $exportExit（非 0）")
+    exit 6
+}
 
-# ERROR 行检查(WARNING 允许)
-$errLines = @($importLog + $exportLog) | Select-String -Pattern 'ERROR|SCRIPT ERROR'
+# ERROR 行检查(WARNING 允许): 大小写敏感 + 行首锚定, 防 warning 里小写 error 假红
+$errLines = @($importLog + $exportLog) | Select-String -Pattern '^\s*(SCRIPT )?ERROR:' -CaseSensitive
 if ($errLines.Count -gt 0) {
     $errLines | ForEach-Object { Write-Host $_.Line }
     [Console]::Error.WriteLine("错误: 导出日志含 $($errLines.Count) 条 ERROR 行")

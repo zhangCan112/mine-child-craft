@@ -24,11 +24,14 @@ test('模块头五要素 + class_name↔文件名', () => {
     for (const f of walk(root, ['.gd'])) {
       const rel = path.relative(ROOT, f).replace(/\\/g, '/');
       const head = fs.readFileSync(f, 'utf8').split(/\r?\n/).slice(0, 6);
-      // 模块名 = 首行 `## <文件名> — <层>`；其余四标签在前 6 行的 `##` 行中
-      if (!/^## /.test(head[0] || '')) problems.push(`${rel} 首行须为「## 模块名 — 层」标题行`);
+      // S9: 模块名 = 首行 `## <文件名> — <层>`；层取值精确枚举
+      if (!/^## \S+ — (public|internal|pack|app|test|tool)\b/.test(head[0] || '')) {
+        problems.push(`${rel} 首行须为「## <文件名> — public|internal|pack|app|test|tool」，实际「${head[0] || ''}」`);
+      }
+      // S9: 标签精确匹配 `^## <tag>[:：]`，防"可测性行含依赖二字"的子串误中
       for (const tag of TAGS.slice(1)) {
-        const ok = head.some((l) => l.startsWith('##') && l.includes(tag));
-        if (!ok) problems.push(`${rel} 前 6 行缺模块头标签「${tag}」`);
+        const ok = head.some((l) => new RegExp(`^##\\s*${tag}\\s*[:：]`).test(l));
+        if (!ok) problems.push(`${rel} 前 6 行缺模块头标签「## ${tag}:」`);
       }
       const cm = fs.readFileSync(f, 'utf8').match(/^\s*class_name\s+(Mc\w+)/m);
       if (cm) {

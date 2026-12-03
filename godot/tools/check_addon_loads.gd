@@ -8,11 +8,14 @@ extends SceneTree
 
 const DEFAULT_DIR := "res://addons/wyvernbox"
 
+var _open_failed := false
+
 
 func _collect_gd_files(dir_path: String, out: Array) -> void:
 	var dir := DirAccess.open(dir_path)
 	if dir == null:
 		printerr("CANNOT OPEN DIR: %s" % dir_path)
+		_open_failed = true
 		return
 	dir.list_dir_begin()
 	var name := dir.get_next()
@@ -36,6 +39,14 @@ func _init() -> void:
 		target = args[0]
 	var files: Array = []
 	_collect_gd_files(target, files)
+	# A12 机器判定防骗绿：目录打不开 / 零文件都非 0 退出（审查 R5）
+	if _open_failed:
+		quit(3)
+		return
+	if files.is_empty():
+		printerr("NO GD FILES under %s" % target)
+		quit(3)
+		return
 	files.sort()
 	var failed: Array = []
 	for path in files:
