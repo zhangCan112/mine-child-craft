@@ -34,3 +34,11 @@
 
 ## 实测记录
 （完成后填：T1 计数；GUT pass 数；偏差；≤ 15 行）
+- `--import` exit 0，新 class_name McWorld / McRayHit 注册无错误。
+- T1（node --test mc-engine）：`N=28/32 M=177/180 D=53/56`；McWorld 反射计数 17 ≤ 17、McRayHit 7 ≤ 7；api_registry.json 未改。T2（mc.gd 无 class_name）绿。
+- T3：chunk_column.gd 的 `READY = 5` 首跑红，已按 §5.5 登记 file_allow（chunk_column 24/256/5）；world_topology 64/320/384/4096/24、section 4096/255 已登记；复跑 T3 绿。
+- GUT：test_world_topology.gd 5/5（含 1000 随机含负坐标 roundtrip）；test_section.gd 5/5（溢出 push_error 经 GUT error_tracker 临时降档后断言 `_overflow_reported`）；test_chunk_column.gd 6/6（ready_at await 真、edit/fill/越界全过）。三件套任一跑全 unit+gate：29 pass / 0 fail，asserts 13356。
+- `node --test test/mc-engine/*.test.js` 全绿 exit 0。
+- 偏差 1：Section 的 `get/set` 与 Object 原生方法签名冲突（Godot 4.7 警告即错误），改名 `get_cell/set_cell`，公式与语义不变，后续票按此名调用。
+- 偏差 2：`block_material` 票面要求 getter-only；getter 会被反射多计 `@block_material_getter` 致 T1 = 18 > 17，改为 preload 初始化的普通 var（只读语义靠约定），登记表未动。
+- 偏差 3（非本票域）：`npm test` 仅剩 1 红 = docs/godot-reset/decisions-log.md:78 黑话「比对」（存量新文档未入豁免快照），属 docs/godot-reset 域，不在 A 线写域内，未处理，请架构师/lead 处置。

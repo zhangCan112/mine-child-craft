@@ -19,7 +19,23 @@
       "5": "平铺面表每角点 5 int（cx cy cz cu cv）的结构常量（票 W1-01 契约）",
       "26": "平铺面表每面 26 int（nstep+法线3+uv步长2+4角×5）的结构常量（票 W1-01 契约）"
     },
-    "godot/mc_engine/internal/placeholder_atlas.gd": { "256": "占位图集 256×256 / 16×16 格 ×16px 的结构常量（票 W1-01 验收 4）" }
+    "godot/mc_engine/internal/placeholder_atlas.gd": { "256": "占位图集 256×256 / 16×16 格 ×16px 的结构常量（票 W1-01 验收 4）" },
+    "godot/mc_engine/internal/world_topology.gd": {
+      "24": "区块结构常量（票 W1-03 契约，§5.5 登记）",
+      "64": "区块结构常量：MIN_Y 与区段换算（票 W1-03 契约）",
+      "320": "区块结构常量：世界顶 y 边界（票 W1-03 契约）",
+      "384": "区块结构常量：WORLD_H（票 W1-03 契约）",
+      "4096": "区块结构常量：区段格数（票 W1-03 契约）"
+    },
+    "godot/mc_engine/internal/section.gd": {
+      "4096": "区段 16³ 格数（票 W1-03 契约，已在 global 的 255 之外补登）",
+      "255": "调色板容量上限（含 AIR 共 256 项，索引为单字节）（票 W1-03 契约）"
+    },
+    "godot/mc_engine/internal/chunk_column.gd": {
+      "24": "每列 24 区段（票 W1-03 契约）",
+      "256": "heightmap 256 格（票 W1-03 契约）",
+      "5": "状态机枚举 READY = 5（票 W1-03 契约）"
+    }
   },
   "allow_marker": "# t3:allow"
 }

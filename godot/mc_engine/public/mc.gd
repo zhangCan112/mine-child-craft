@@ -13,6 +13,7 @@ var _blocks: McBlocks
 var _items: McItems
 var _recipes: McRecipes
 var _packs: McPacks
+var _world: McWorld
 
 # R4：门面 14 属性为 getter-only 只读属性（外部赋值即编译错误）；W0 实现 4 个子集
 var blocks: McBlocks:
@@ -24,6 +25,9 @@ var items: McItems:
 var recipes: McRecipes:
 	get:
 		return _recipes
+var world: McWorld:
+	get:
+		return _world
 var packs: McPacks:
 	get:
 		return _packs
@@ -51,6 +55,11 @@ func _ready() -> void:
 	_packs.name = "Packs"
 	add_child(_packs)
 	_created.append(_packs)
+
+	_world = McWorld.new()
+	_world.name = "World"
+	add_child(_world)
+	_created.append(_world)
 
 	# W1+ 逐个加：events/hooks/clock/entities/world/save/hud/audio/input/game
 
