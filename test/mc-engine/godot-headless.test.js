@@ -50,7 +50,7 @@ test('GUT headless 全量通过', (t) => {
   const args = ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
     '-gdir=res://tests', '-ginclude_subdirs', '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`];
   const r = spawnSync(GODOT, args,
-    {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: 180000, maxBuffer: 64 * 1024 * 1024});
+    {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: 600000, maxBuffer: 64 * 1024 * 1024});
   const out = (r.stdout || '') + (r.stderr || '');
   const exitMsg = `godot exit ${r.status}` +
     (r.status === null ? `（${r.error ? `${r.error.code ?? ''} ${r.error.message}`.trim() : `signal ${r.signal}`}）` : '');

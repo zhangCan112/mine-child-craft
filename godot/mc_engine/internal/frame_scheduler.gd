@@ -1,12 +1,12 @@
 ## frame_scheduler.gd — internal
 ## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）
-## interface: LANE_EDIT/LANE_STREAM · push(lane, key, job) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats
+## interface: push(lane, key, job) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats（车道常量 _LANE_EDIT/_LANE_STREAM 下划线：T2 禁 public/packs 引用非下划线常量）
 ## 依赖: Time.get_ticks_usec（墙钟只许出现在本文件，plan §1.4）、ProjectSettings 预算键
 ## 可测性: headless GUT tests/unit/test_frame_scheduler.gd
 extends Node
 
-const LANE_EDIT := 0
-const LANE_STREAM := 1
+const _LANE_EDIT := 0
+const _LANE_STREAM := 1
 
 # 预算两档经 ProjectSettings 读入（A-02-补；缺省为工程登记的结构常量，t3_numbers.json file_allow）
 var budget_usec: int = int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000))
@@ -33,10 +33,10 @@ func push(lane: int, key: String, job: Callable) -> void:
 	if _queued.has(key):
 		return
 	var item := {"key": key, "job": job}
-	if lane == LANE_EDIT:
-		_queues[LANE_EDIT].push_front(item)
+	if lane == _LANE_EDIT:
+		_queues[_LANE_EDIT].push_front(item)
 	else:
-		_queues[LANE_STREAM].append(item)
+		_queues[_LANE_STREAM].append(item)
 	_queued[key] = lane
 
 
@@ -62,13 +62,13 @@ func remaining_usec() -> int:
 
 
 func pending() -> int:
-	return _queues[LANE_EDIT].size() + _queues[LANE_STREAM].size()
+	return _queues[_LANE_EDIT].size() + _queues[_LANE_STREAM].size()
 
 
 # 清空双车道（end_world 时丢弃残队）
 func clear() -> void:
-	_queues[LANE_EDIT].clear()
-	_queues[LANE_STREAM].clear()
+	_queues[_LANE_EDIT].clear()
+	_queues[_LANE_STREAM].clear()
 	_queued.clear()
 
 
@@ -78,7 +78,7 @@ func _process(_delta: float) -> void:
 	_frame_t0 = t0
 	var done := 0
 	var over := false
-	for lane: int in [LANE_EDIT, LANE_STREAM]:
+	for lane: int in [_LANE_EDIT, _LANE_STREAM]:
 		var q: Array = _queues[lane]
 		while not q.is_empty():
 			if Time.get_ticks_usec() - t0 >= budget_usec:

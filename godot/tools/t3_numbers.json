@@ -60,6 +60,9 @@
       "256": "heightmap 256 格（票 W1-03 契约）",
       "5": "状态机枚举 READY = 5（票 W1-03 契约）"
     },
+    "godot/mc_engine/internal/save_format.gd": {
+      "1": "存档格式版本（票 W1-07 契约 6 / T3 登记）"
+    },
     "godot/mc_engine/public/mc_entities.gd": {
       "16": "碰撞层位 PROJECTILE = 16（票 W2-02 契约，§5.5 预批）",
       "32": "碰撞层位 TRIGGER = 32 与 overlap 结果上限 32（票 W2-02 契约，§5.5 预批）"

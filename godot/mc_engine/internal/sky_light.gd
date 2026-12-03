@@ -13,16 +13,16 @@ const Column := preload("res://mc_engine/internal/chunk_column.gd")
 # 对每个非空区段逐列直灌：wy >= heightmap[x,z] → sky 15，否则 0；block_light 恒 0
 static func apply(col) -> void:
 	var hm: PackedInt32Array = col.heightmap
-	for sy in range(Column.SECTION_COUNT):
+	for sy in range(Column._SECTION_COUNT):
 		var sec = col.section_at(sy)
 		if sec == null:
 			continue
-		var base: int = sy * WorldTopology.SECTION + WorldTopology.MIN_Y
-		for x in range(WorldTopology.SECTION):
-			for z in range(WorldTopology.SECTION):
-				var top: int = hm[x + WorldTopology.SECTION * z]
-				for ly in range(WorldTopology.SECTION):
+		var base: int = sy * WorldTopology._SECTION + WorldTopology._MIN_Y
+		for x in range(WorldTopology._SECTION):
+			for z in range(WorldTopology._SECTION):
+				var top: int = hm[x + WorldTopology._SECTION * z]
+				for ly in range(WorldTopology._SECTION):
 					var wy: int = base + ly
-					var i: int = x + WorldTopology.SECTION * (z + WorldTopology.SECTION * ly)
+					var i: int = x + WorldTopology._SECTION * (z + WorldTopology._SECTION * ly)
 					sec.sky[i] = 15 if wy >= top else 0
 					sec.block_light[i] = 0

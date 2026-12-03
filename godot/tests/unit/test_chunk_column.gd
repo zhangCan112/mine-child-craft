@@ -19,7 +19,7 @@ func after_each() -> void:
 
 func _put_generated(c: Vector2i) -> void:
 	_col = Column.new(c.x, c.y)
-	_col.state = Column.GENERATED
+	_col.state = Column._GENERATED
 	Mc.world._put_column(c, _col)
 
 
@@ -41,7 +41,7 @@ func test_lazy_section_and_recycle() -> void:
 	assert_null(col.section_at(-1), "负索引 null 安全")
 	col.set_block(Vector3i(2, 100, 2), _stone())  # y=100 → sy=10
 	assert_not_null(col.section_at(10), "set_block 惰性建区段")
-	col.set_block(Vector3i(2, 100, 2), Column.Section.AIR)
+	col.set_block(Vector3i(2, 100, 2), Column.Section._AIR)
 	assert_null(col.section_at(10), "写空回收为 null")
 
 
@@ -95,6 +95,6 @@ func test_modified_not_on_generation() -> void:
 
 func test_ready_at() -> void:
 	_put_generated(Vector2i.ZERO)
-	_col.state = Column.READY
+	_col.state = Column._READY
 	var ok: bool = await Mc.world.ready_at(Vector3.ZERO)
 	assert_true(ok, "READY 列 ready_at 下一帧 done(true)")

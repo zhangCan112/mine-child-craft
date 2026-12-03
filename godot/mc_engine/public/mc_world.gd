@@ -63,10 +63,10 @@ func _ready() -> void:
 # 未加载 / 越界 → AIR 共享实例
 func get_block(pos: Vector3i) -> McBlockState:
 	if not _WorldTopology.in_world(pos.y):
-		return _Section.AIR
+		return _Section._AIR
 	var c: Vector2i = _WorldTopology.chunk_of(pos)
 	if not _columns.has(c):
-		return _Section.AIR
+		return _Section._AIR
 	var col = _columns[c]
 	var in_c := _WorldTopology.in_chunk(pos)
 	return col.get_block(Vector3i(in_c.x, pos.y, in_c.z))
@@ -89,7 +89,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 	if not _columns.has(c):
 		return false
 	var col = _columns[c]
-	if col.state < _Column.GENERATED:
+	if col.state < _Column._GENERATED:
 		return false
 	var old := get_block(pos)
 	var cb := Mc.hooks.get_hook(&"can_edit")
@@ -98,6 +98,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 	col.set_block(_WorldTopology.in_chunk(pos), block)
 	if cause != &"generation":
 		col.modified = true
+		col.save_dirty = true  # 票 W1-07：autosave 只重写脏列
 		_mark_dirty_and_queue(c, pos)
 		_pending_edits.append({"pos": pos, "old": old, "new": block, "cause": cause})
 	return true
@@ -289,7 +290,7 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids: bool = fa
 func is_loaded(c: Vector2i) -> bool:
 	if not _columns.has(c):
 		return false
-	return _columns[c].state >= _Column.GENERATED
+	return _columns[c].state >= _Column._GENERATED
 
 
 func chunk_of(p: Vector3i) -> Vector2i:
@@ -308,7 +309,7 @@ func ready_at(pos: Vector3) -> Signal:
 	var shot := _OneShot.new()
 	var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 	var col = _columns.get(c)
-	if col != null and col.state >= _Column.READY:
+	if col != null and col.state >= _Column._READY:
 		_finish_ready.call_deferred(shot)
 	else:
 		if not _ready_waiters.has(c):
@@ -348,7 +349,7 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 	var col = _columns.get(c)
 	if col == null:
 		return
-	col.dirty |= _Column.DIRTY_MESH
+	col.dirty |= _Column._DIRTY_MESH
 	var sec = col.section_at(sy)
 	if sec != null:
 		sec.dirty_mesh = true
@@ -357,27 +358,27 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 	var ly: int = _WorldTopology.in_section(pos.y)
 	if ly == 0:
 		_dirty_neighbor(c, sy - 1)
-	if ly == _WorldTopology.SECTION - 1:
+	if ly == _WorldTopology._SECTION - 1:
 		_dirty_neighbor(c, sy + 1)
 	if p.x == 0:
 		_dirty_neighbor(Vector2i(c.x - 1, c.y), sy)
-	if p.x == _WorldTopology.SECTION - 1:
+	if p.x == _WorldTopology._SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x + 1, c.y), sy)
 	if p.z == 0:
 		_dirty_neighbor(Vector2i(c.x, c.y - 1), sy)
-	if p.z == _WorldTopology.SECTION - 1:
+	if p.z == _WorldTopology._SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x, c.y + 1), sy)
 
 
 # 邻列 / 邻区段标脏；已 MESHED 的推重建 job，未网格的留给管线首批
 func _dirty_neighbor(nc: Vector2i, nsy: int) -> void:
 	var col = _columns.get(nc)
-	if col == null or nsy < 0 or nsy >= _Column.SECTION_COUNT:
+	if col == null or nsy < 0 or nsy >= _Column._SECTION_COUNT:
 		return
 	var sec = col.section_at(nsy)
 	if sec != null:
 		sec.dirty_mesh = true
-	if col.state >= _Column.MESHED:
+	if col.state >= _Column._MESHED:
 		_queue_mesh(nc, nsy)
 
 
@@ -385,10 +386,10 @@ func _queue_mesh(c: Vector2i, sy: int) -> void:
 	if _scheduler == null or _streamer == null:
 		return
 	var col = _columns.get(c)
-	if col == null or col.state < _Column.MESHED:
+	if col == null or col.state < _Column._MESHED:
 		return
 	var key := "mesh:%d,%d,%d" % [c.x, c.y, sy]
-	_scheduler.push(_FrameScheduler.LANE_EDIT, key, _streamer._mesh_job.bind(c.x, c.y, sy))
+	_scheduler.push(_FrameScheduler._LANE_EDIT, key, _streamer._mesh_job.bind(c.x, c.y, sy))
 
 
 # 世界开始（McGame.start_world 调）：清列、置 seed、建 _chunk_root
@@ -439,7 +440,7 @@ func register_generator(gen: RefCounted) -> void:
 func _gen_chunk(cx: int, cz: int) -> RefCounted:
 	var c := Vector2i(cx, cz)
 	var col: RefCounted = _Column.new(cx, cz)
-	col.state = _Column.LOADING
+	col.state = _Column._LOADING
 	_columns[c] = col
 	_gen_warned.clear()
 	_generating = c
@@ -451,7 +452,7 @@ func _gen_chunk(cx: int, cz: int) -> RefCounted:
 		rng.seed = hash([seed, cx, cz, scp.resource_path if scp != null else ""])
 		gen.apply(c, self, rng)
 	_recompute_heightmap(col)
-	col.state = _Column.GENERATED
+	col.state = _Column._GENERATED
 	_generating_on = false
 	return col
 
@@ -485,23 +486,23 @@ func _stage_rank(gen: RefCounted) -> int:
 
 # 每列最高非空格 y + 1（自顶向下扫区段，全空 = 0）
 func _recompute_heightmap(col: RefCounted) -> void:
-	for x in range(_WorldTopology.SECTION):
-		for z in range(_WorldTopology.SECTION):
+	for x in range(_WorldTopology._SECTION):
+		for z in range(_WorldTopology._SECTION):
 			var top: int = -1
-			for sy in range(_Column.SECTION_COUNT - 1, -1, -1):
+			for sy in range(_Column._SECTION_COUNT - 1, -1, -1):
 				var sec = col.section_at(sy)
 				if sec == null:
 					continue
 				var found := false
-				for ly in range(_WorldTopology.SECTION - 1, -1, -1):
-					var i: int = x + _WorldTopology.SECTION * (z + _WorldTopology.SECTION * ly)
+				for ly in range(_WorldTopology._SECTION - 1, -1, -1):
+					var i: int = x + _WorldTopology._SECTION * (z + _WorldTopology._SECTION * ly)
 					if sec.ids[i] != 0:
-						top = sy * _WorldTopology.SECTION + ly + _WorldTopology.MIN_Y
+						top = sy * _WorldTopology._SECTION + ly + _WorldTopology._MIN_Y
 						found = true
 						break
 				if found:
 					break
-			col.heightmap[x + _WorldTopology.SECTION * z] = top + 1
+			col.heightmap[x + _WorldTopology._SECTION * z] = top + 1
 
 
 # 供 W1-05/06 管线使用：登记 GENERATED 列（不进公开 API）

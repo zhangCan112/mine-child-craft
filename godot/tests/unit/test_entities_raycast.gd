@@ -35,7 +35,7 @@ func after_each() -> void:
 
 func _put_loaded_column() -> void:
 	var col := preload("res://mc_engine/internal/chunk_column.gd").new(0, 0)
-	col.state = preload("res://mc_engine/internal/chunk_column.gd").GENERATED
+	col.state = preload("res://mc_engine/internal/chunk_column.gd")._GENERATED
 	Mc.world._put_column(Vector2i(0, 0), col)
 
 

@@ -9,8 +9,8 @@ extends RefCounted
 signal done(ok: bool)
 
 
-func ok() -> void:
-	done.emit(true)
+func ok(good: bool = true) -> void:
+	done.emit(good)
 
 
 func fail() -> void:

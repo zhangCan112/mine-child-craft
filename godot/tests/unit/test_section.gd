@@ -49,7 +49,7 @@ func test_set_get_and_recycle() -> void:
 	var sec := Section.new(0)
 	sec.set_cell(5, _state(&"test:dirt"))
 	assert_false(sec.is_empty(), "写入后非空")
-	sec.set_cell(5, Section.AIR)
+	sec.set_cell(5, Section._AIR)
 	assert_true(sec.is_empty(), "写回 AIR 后复空")
 
 

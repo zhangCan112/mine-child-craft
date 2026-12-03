@@ -153,7 +153,7 @@ func test_hitbox_none_full() -> void:
 func test_world_raycast() -> void:
 	_register_defs()
 	var col := ChunkColumn.new(0, 0)
-	col.state = ChunkColumn.GENERATED
+	col.state = ChunkColumn._GENERATED
 	var stone := _solid(&"test:stone")
 	col.set_block(Vector3i(2, 0, 0), stone)
 	Mc.world._put_column(Vector2i(0, 0), col)

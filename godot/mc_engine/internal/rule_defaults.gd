@@ -1,13 +1,13 @@
 ## rule_defaults.gd — internal
 ## 职责：rule 数值读取的唯一封装——零包结构缺省表（非原版数，原版数值由 VanillaPack 注入）+ rule 钩子赢家查询
-## interface: const DEFAULTS · static value(name) -> Variant · static read(name, default) -> Variant
+## interface: const _DEFAULTS（下划线：T2 禁 public/packs 引用非下划线常量）· static value(name) -> Variant · static read(name, default) -> Variant
 ##   （偏差：票面 static get 与 Object.get 签名冲突，Godot 4.7 Parse Error，改 read）
 ## 依赖: Mc.hooks（&"rule" 钩子赢家；引擎内只许经本文件读数值）
 ## 可测性: 纯静态；GUT tests/unit/test_events_hooks.gd
 extends RefCounted
 
 # 零包结构缺省表（t3_numbers.json 已整表登记；不是原版数值）
-const DEFAULTS := {
+const _DEFAULTS := {
 	&"gravity": 0.5,
 	&"vertical_drag": 1.0,
 	&"jump_velocity": 0.0,
@@ -49,7 +49,7 @@ const DEFAULTS := {
 
 
 static func value(name: StringName) -> Variant:
-	return read(name, DEFAULTS.get(name, null))
+	return read(name, _DEFAULTS.get(name, null))
 
 
 static func read(name: StringName, default: Variant) -> Variant:

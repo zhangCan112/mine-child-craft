@@ -6,15 +6,15 @@
 ## 禁止事项: 禁止在此读 Mc、禁止时间与随机；公开面只经 Mc.world.chunk_of 暴露
 extends RefCounted
 
-# 区块结构常量（T3 已按 §5.5 登记）
-const SECTION: int = 16
-const SECTIONS: int = 24
-const MIN_Y: int = -64
-const WORLD_H: int = 384
-const CELLS: int = 4096
+# 区块结构常量（T3 已按 §5.5 登记；下划线前缀：T2 禁 public/packs 引用非下划线常量）
+const _SECTION: int = 16
+const _SECTIONS: int = 24
+const _MIN_Y: int = -64
+const _WORLD_H: int = 384
+const _CELLS: int = 4096
 
 # 区段内格索引公式（与 bench_meshing / W1-01 同式，一处定义）
-const CELL_INDEX_FMT: String = "i = x + 16 * (z + 16 * y)"
+const _CELL_INDEX_FMT: String = "i = x + 16 * (z + 16 * y)"
 
 
 static func chunk_of(p: Vector3i) -> Vector2i:
@@ -39,7 +39,7 @@ static func in_section(y: int) -> int:
 
 
 static func in_world(y: int) -> bool:
-	return y >= MIN_Y and y < MIN_Y + WORLD_H
+	return y >= _MIN_Y and y < _MIN_Y + _WORLD_H
 
 
 static func floor_pos(v: Vector3) -> Vector3i:

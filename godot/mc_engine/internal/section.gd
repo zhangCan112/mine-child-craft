@@ -7,14 +7,15 @@
 extends RefCounted
 
 # 共享 AIR 实例（def_id = &"" ⇒ is_air() 真；索引 0 恒为它）
-static var AIR: McBlockState = McBlockState.new()
+# 常量下划线前缀（T2：public/packs 禁引用 internal 非下划线常量）
+static var _AIR: McBlockState = McBlockState.new()
 
 # 结构常量（T3 已登记）
-const PALETTE_MAX: int = 255
-const CELLS: int = 4096
+const _PALETTE_MAX: int = 255
+const _CELLS: int = 4096
 
 var sy: int = 0
-var pal: Array[McBlockState] = [AIR]
+var pal: Array[McBlockState] = [_AIR]
 var ids: PackedByteArray = PackedByteArray()
 var sky: PackedByteArray = PackedByteArray()
 var block_light: PackedByteArray = PackedByteArray()
@@ -25,9 +26,9 @@ var _overflow_reported: bool = false
 
 func _init(p_sy: int = 0) -> void:
 	sy = p_sy
-	ids.resize(CELLS)
-	sky.resize(CELLS)
-	block_light.resize(CELLS)
+	ids.resize(_CELLS)
+	sky.resize(_CELLS)
+	block_light.resize(_CELLS)
 
 
 # 线性查 pal（同 def_id + 同 props 视为同一状态）；未命中且调色板未满则追加；溢出报错一次并回 0
@@ -36,7 +37,7 @@ func index_of(state: McBlockState) -> int:
 		var s: McBlockState = pal[i]
 		if s.def_id == state.def_id and s.props == state.props:
 			return i
-	if pal.size() <= PALETTE_MAX:
+	if pal.size() <= _PALETTE_MAX:
 		pal.append(state)
 		return pal.size() - 1
 	if not _overflow_reported:

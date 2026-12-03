@@ -13,10 +13,13 @@ const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _Streamer := preload("res://mc_engine/internal/streamer.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 var _scheduler = null  # frame_scheduler（PAUSABLE）
 var _streamer = null  # streamer（PAUSABLE）
 var _walk_budget: int = 0  # 切档前记录的走动档预算
+# 票 W1-07：start_world({save_slot}) 记下当前槽（下划线内部成员，不占 T1 预算）
+var _current_slot: int = -1
 
 # getter-only：W2-03 起 start_world 生成 McPlayer；end_world 释放（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
 var player: McPlayer = null
@@ -24,6 +27,8 @@ var player: McPlayer = null
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 票 W1-07：自动存档 tick 检查放 _on_tick 订阅（不在 _process）
+	Mc.clock.tick.connect(_on_autosave_tick)
 
 
 # opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1}
@@ -58,11 +63,14 @@ func _do_start(opts: Dictionary, shot) -> void:
 	var radius: int = int(opts.get("view_radius", -1))
 	if radius < 0:
 		radius = _default_radius()
-	# _begin（清列、置 seed）→ 存档（W1-07 前为空操作）→ 调度器切 loading 档
-	Mc.world._begin(s)
-	if slot >= 0 and Mc.get("save") != null:
-		Mc.save.load(slot)
+	# 契约 2（R-03）：load 不得早于调度器启动 → 先 _ensure_scheduler 再 load；
+	# 无槽存档 / has 假 → 走原 _begin(seed) 空世界路径
+	_current_slot = slot
 	_ensure_scheduler()
+	if slot >= 0 and Mc.save != null and Mc.save.has(slot):
+		Mc.save.load(slot)
+	else:
+		Mc.world._begin(s)
 	_walk_budget = _scheduler.budget_usec
 	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
 	# 出生点：候选点起螺旋找 h ≥ 63 的陆地列；全水则东移 96 格重试 ≤ 8 次，兜底 (0.5, 80, 0.5)
@@ -119,7 +127,7 @@ func _find_spawn(cand: Vector3, radius: int) -> Vector3:
 		for cell: Vector2i in _ring(r):
 			var c := Vector2i(cc.x + cell.x, cc.y + cell.y)
 			var col = Mc.world._column_at(c)
-			if col == null or col.state < _Column.GENERATED:
+			if col == null or col.state < _Column._GENERATED:
 				continue
 			var h: int = col.heightmap[8 + 16 * 8]
 			if h < 63:  # t3:allow 63 = 海平面结构判据（票 W1-06 契约）
@@ -153,7 +161,7 @@ func _wait_area_ready(center: Vector3, radius: int) -> void:
 		for dx in range(-radius, radius + 1):
 			for dz in range(-radius, radius + 1):
 				var col = Mc.world._column_at(Vector2i(cc.x + dx, cc.y + dz))
-				if col == null or col.state < _Column.READY:
+				if col == null or col.state < _Column._READY:
 					all = false
 					break
 			if not all:
@@ -181,10 +189,21 @@ func _ensure_scheduler() -> void:
 	Mc.world._streamer = _streamer
 
 
+# 票 W1-07：自动存档——每 tick 检查 rule("autosave_interval_ticks")（0 = 关）到期 save(current_slot)
+func _on_autosave_tick(n: int) -> void:
+	if _current_slot < 0 or Mc.save == null or Mc.world._columns.is_empty():
+		return
+	var interval := int(_Rule.value(&"autosave_interval_ticks"))
+	if interval <= 0 or n % interval != 0:
+		return
+	Mc.save.save(_current_slot)
+
+
 func _do_end(save: bool, shot) -> void:
-	# 存档落盘 W1-07 接入（save 参数留位；Mc.save 尚不存在时为空操作）
-	if save and Mc.get("save") != null:
-		Mc.save.save()
+	# 契约 1（R-03）：必须 await save 完成后再 teardown / 清列——存档协程未读完列就清 = 丢档
+	if save and Mc.save != null and _current_slot >= 0:
+		await Mc.save.save(_current_slot)
+	_current_slot = -1
 	if player != null and is_instance_valid(player):
 		player.free()
 	player = null

@@ -76,7 +76,7 @@ func _ticks(n: int) -> void:
 # 已 GENERATED 夹具列（0,0）
 func _put_column() -> void:
 	var col := ColumnScript.new(0, 0)
-	col.state = ColumnScript.GENERATED
+	col.state = ColumnScript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
 
 

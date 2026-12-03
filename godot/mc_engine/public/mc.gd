@@ -18,6 +18,7 @@ var _recipes: McRecipes
 var _entities: McEntities
 var _packs: McPacks
 var _world: McWorld
+var _save: McSave
 var _input: McInput
 var _game: McGame
 
@@ -46,6 +47,9 @@ var entities: McEntities:
 var world: McWorld:
 	get:
 		return _world
+var save: McSave:
+	get:
+		return _save
 var packs: McPacks:
 	get:
 		return _packs
@@ -107,6 +111,12 @@ func _ready() -> void:
 	add_child(_world)
 	_created.append(_world)
 
+	# 票 W1-07：加载序 world 之后加 save（API §1：… → world → save → …）
+	_save = McSave.new()
+	_save.name = "Save"
+	add_child(_save)
+	_created.append(_save)
+
 	# 票 W2-03：加载序 input（API §1 相对序 entities → world → save → hud → audio → input → packs；缺的跳过）
 	_input = McInput.new()
 	_input.name = "Input"
@@ -119,7 +129,7 @@ func _ready() -> void:
 	add_child(_game)
 	_created.append(_game)
 
-	# W1+ 逐个加：save/hud/audio
+# W1+ 逐个加：hud/audio
 
 
 func version() -> String:

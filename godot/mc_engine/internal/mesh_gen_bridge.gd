@@ -341,7 +341,7 @@ func exec(kind: String, req: Dictionary):
 	var c := Vector2i(int(req["cx"]), int(req["cz"]))
 	if kind == "gen":
 		var col: RefCounted = _Column.new(c.x, c.y)
-		col.state = _Column.LOADING
+		col.state = _Column._LOADING
 		_world._put_column(c, col)
 		_gen_q.append({"c": c, "col": col, "frame": _frame_now()})
 	else:
@@ -472,7 +472,7 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 			var t2 := Time.get_ticks_usec()
 			_fill_column(col2, decoded[i])
 			_world._recompute_heightmap(col2)
-			col2.state = _Column.GENERATED
+			col2.state = _Column._GENERATED
 			_world._streamer._gen_commit(it["c"], col2)
 			t_commit += Time.get_ticks_usec() - t2
 	return [t_emit, t_commit]
@@ -888,7 +888,7 @@ func _fill_column(col, secs: Array) -> void:
 	for s in secs:
 		var sec = col.ensure_section(int(s["sy"]))
 		for v in s["pal"]:
-			var st: McBlockState = _Section.AIR if int(v) == 0 else Mc.blocks.state(StringName(CANON_DEFS[int(v)]))
+			var st: McBlockState = _Section._AIR if int(v) == 0 else Mc.blocks.state(StringName(CANON_DEFS[int(v)]))
 			sec.index_of(st)  # 首用序追加（应与槽序一致）
 		var ids: PackedByteArray = s["ids"]
 		for i in range(SEC_CELLS):

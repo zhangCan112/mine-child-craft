@@ -73,10 +73,10 @@ func test_walk_32_chunks() -> void:
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			await Mc.world.ready_at(Vector3((c.x + d.x) * 16 + 8, 70, (c.y + d.y) * 16 + 8))
 		var col = Mc.world._column_at(c)
-		assert_eq(col.state, _Column.READY, "当前列 READY（%d）" % i)
+		assert_eq(col.state, _Column._READY, "当前列 READY（%d）" % i)
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nb = Mc.world._column_at(c + d)
-			assert_eq(nb.state if nb != null else -1, _Column.READY,
+			assert_eq(nb.state if nb != null else -1, _Column._READY,
 				"邻列 READY（%d +%s）" % [i, d])
 		var h: int = col.heightmap[8 + 16 * 8]
 		assert_ne(Mc.world.get_block(Vector3i(i * 16 + 8, h - 1, 8)).def_id, &"",
@@ -258,21 +258,21 @@ func test_edit_during_first_mesh_keeps_pending() -> void:
 	assert_eq(st._pending_secs.get(c, {}).size(), n0 - 1, "首区段网格化 → 集合 −1")
 	# edit 已完成的区段（队列冻结）→ 再手动跑该区段 job（模拟 edit 路径）→ 集合不得再减
 	var n1: int = st._pending_secs.get(c, {}).size()
-	var wy: int = sy0 * 16 + _Topology.MIN_Y + 8
+	var wy: int = sy0 * 16 + _Topology._MIN_Y + 8
 	assert_true(Mc.world.edit(Vector3i((c.x << 4) + 8, wy, (c.y << 4) + 8),
 		Mc.blocks.state(&"minecraft:stone")), "edit 已完成区段成功")
 	st._mesh_job(c.x, c.y, sy0)
 	assert_eq(st._pending_secs.get(c, {}).size(), n1,
 		"edit 路径 job 不动待网格集合（R-02）")
-	assert_eq(col.state, _Column.MESHED, "集合非空 → 不提前 READY")
+	assert_eq(col.state, _Column._MESHED, "集合非空 → 不提前 READY")
 	# 跑完剩余区段 → 集合空 + READY + chunk_ready 恰一次 + 全部区段 MeshInstance3D 已挂
 	for sy_v: int in st._pending_secs.get(c, {}).keys().duplicate():
 		st._mesh_job(c.x, c.y, sy_v)
 	assert_false(st._pending_secs.has(c), "集合空")
-	assert_eq(col.state, _Column.READY, "全部区段网格化 → READY")
+	assert_eq(col.state, _Column._READY, "全部区段网格化 → READY")
 	assert_eq(ready_count[0], 1, "chunk_ready 恰一次")
 	var view: Node3D = st._views[c]
-	for sy in range(_Column.SECTION_COUNT):
+	for sy in range(_Column._SECTION_COUNT):
 		if col.section_at(sy) == null:
 			continue
 		# 全实心内部区段（深埋煤/石）零外露面 → 不挂 MeshInstance3D 属正常；只断言 sync 已覆盖该区段

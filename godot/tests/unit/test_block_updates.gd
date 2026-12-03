@@ -19,7 +19,7 @@ var _broken: Array = []
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
 	var col := ColumnScript.new(0, 0)
-	col.state = ColumnScript.GENERATED
+	col.state = ColumnScript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
 	_edited = []
 	_broken = []

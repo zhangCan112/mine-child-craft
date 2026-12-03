@@ -29,6 +29,8 @@ var _pending_secs: Dictionary = {}
 # 替换执行器接缝（W2-07 预留）：request 产纯整数输入 → executor 可整体接管 gen/mesh；
 # 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
 var _executor: Callable = Callable()
+# 票 W1-07 契约 3：save 协程读列期间冻结（_process 不推新 unload job，recenter 不重算集合）
+var frozen: bool = false
 
 # W2-07：执行器"已接管"哨兵（桥批量 exec 返回；gen/mesh 路径据此跳过缺省执行与 commit）
 const HANDLED := "__mc_bridge_handled__"
@@ -75,11 +77,14 @@ func recenter(pos: Vector3, radius: int) -> void:
 			var a: Vector2i = _center + cell
 			if not _world.is_loaded(a):
 				var key := "gen:%d,%d" % [a.x, a.y]
-				_sched.push(_sched.LANE_STREAM, key, _do_gen.bind(a.x, a.y))
+				_sched.push(_sched._LANE_STREAM, key, _do_gen.bind(a.x, a.y))
 
 
 # 每帧卸载清扫：切比雪夫 > R+2 的已加载列推 unload job（每帧 ≤ 4 个）
 func _process(_delta: float) -> void:
+	# W1-07：save 期间冻结流式 tick（不推 unload / 不重算集合；已有队列由调度器继续）
+	if frozen:
+		return
 	if not _has_center or _sched == null:
 		return
 	var lim: int = _radius + 2
@@ -90,7 +95,7 @@ func _process(_delta: float) -> void:
 		if maxi(absi(c.x - _center.x), absi(c.y - _center.y)) > lim:
 			var key := "unload:%d,%d" % [c.x, c.y]
 			# EDIT 车道（前插）：卸载便宜且必须跟上 gen 的节奏，否则滞回失守
-			_sched.push(_sched.LANE_EDIT, key, _do_unload.bind(c.x, c.y))
+			_sched.push(_sched._LANE_EDIT, key, _do_unload.bind(c.x, c.y))
 			pushed += 1
 
 
@@ -111,13 +116,24 @@ func _ring(r: int) -> Array:
 func _do_gen(cx: int, cz: int) -> void:
 	var c := Vector2i(cx, cz)
 	if _world._columns.has(c):
+		# 票 W1-07 契约 2：load 的列以 LOADING 入表 → recenter 视为未加载推 gen job，
+		# 到这里不重生成，只走 commit 推进状态机（天光 → LIT → 视图 → 推 mesh）
+		var loaded = _world._column_at(c)
+		if loaded != null and loaded.state == Column._LOADING:
+			_gen_commit(c, loaded)
 		return
 	var req := _gen_request(cx, cz)
 	var col = _run_executor("gen", req)
 	if col == HANDLED:
 		return  # W2-07 桥已内部 commit（含 LOADING 列建列 / 天光 / mesh 推进）
 	if col == null:
-		col = _world._gen_chunk(cx, cz)
+		# 票 W1-07 验收 ③：槽内有该列存档（卸载落盘的 modified 列）→ 恢复而非重生成
+		if Mc.get("save") != null:
+			col = Mc.save._restore_column(cx, cz)
+			if col != null:
+				_world._put_column(c, col)  # _gen_chunk 的入表步骤由这里补（restore 不走 _gen_chunk）
+		if col == null:
+			col = _world._gen_chunk(cx, cz)
 	_gen_commit(c, col)
 
 
@@ -133,7 +149,7 @@ func _gen_request(cx: int, cz: int) -> Dictionary:
 # gen commit：写回列并推进状态机（天光 → LIT → 列节点 → 后向依赖推 mesh）
 func _gen_commit(c: Vector2i, col) -> void:
 	SkyLight.apply(col)
-	col.state = Column.LIT
+	col.state = Column._LIT
 	var root = _world._chunk_root
 	if root != null:
 		var view := ChunkView.new()
@@ -149,12 +165,12 @@ func _gen_commit(c: Vector2i, col) -> void:
 # 网格前置：本列 ≥ LIT 且 4 水平邻列 ≥ GENERATED；对非空区段推 mesh job，记待网格计数
 func _push_mesh_jobs(c: Vector2i) -> void:
 	var col = _world._column_at(c)
-	if col == null or col.state < Column.LIT or col.state >= Column.MESHED:
+	if col == null or col.state < Column._LIT or col.state >= Column._MESHED:
 		return
 	if not _neighbors_generated(c):
 		return
 	var sys: Array = []
-	for sy in range(Column.SECTION_COUNT):
+	for sy in range(Column._SECTION_COUNT):
 		if col.section_at(sy) != null:
 			sys.append(sy)
 	# R-02：待网格区段记集合（非裸计数）；空列直接 READY
@@ -164,12 +180,12 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 	_pending_secs[c] = pend
 	if pend.is_empty():
 		_pending_secs.erase(c)
-		col.state = Column.READY
+		col.state = Column._READY
 		_notify_ready(c, col)
 		return
 	for sy: int in sys:
 		var key := "mesh:%d,%d,%d" % [c.x, c.y, sy]
-		_sched.push(_sched.LANE_STREAM, key, _mesh_job.bind(c.x, c.y, sy))
+		_sched.push(_sched._LANE_STREAM, key, _mesh_job.bind(c.x, c.y, sy))
 
 
 func _neighbors_generated(c: Vector2i) -> bool:
@@ -186,11 +202,11 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 	if col == null:
 		_pending_secs.erase(c)
 		return
-	if col.state < Column.LIT or not _neighbors_generated(c):
+	if col.state < Column._LIT or not _neighbors_generated(c):
 		# 邻列缺失早退：回退 LIT 让 recenter / 后续 gen commit 可重推（集合原样保留，
 		# 重推时整体重建——不计数递减，杜绝滞留 MESHED 永不 READY）
 		if _pending_secs.has(c):
-			col.state = Column.LIT
+			col.state = Column._LIT
 		return
 	var res = null
 	if col.section_at(sy) != null:
@@ -226,18 +242,18 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		sec.dirty_mesh = false
 		var view = _views.get(c)
 		if view != null and is_instance_valid(view):
-			view.sync_section(sy, res, sy * 16 + WorldTopology.MIN_Y)
-	if col.state >= Column.READY:
+			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y)
+	if col.state >= Column._READY:
 		return
-	if col.state < Column.MESHED:
-		col.state = Column.MESHED
+	if col.state < Column._MESHED:
+		col.state = Column._MESHED
 	# R-02：只从待网格集合 erase 本区段（edit 重建的区段不在集合内 → 集合不受影响）；
 	# 集合空才 READY——计数不可被非网格路径提前归零
 	var pend: Dictionary = _pending_secs.get(c, {})
 	pend.erase(sy)
 	if pend.is_empty():
 		_pending_secs.erase(c)
-		col.state = Column.READY
+		col.state = Column._READY
 		_notify_ready(c, col)
 	else:
 		_pending_secs[c] = pend
@@ -267,7 +283,7 @@ func _do_unload(cx: int, cz: int) -> void:
 	_ready_frames.erase(c)
 	if _world._bridge != null:
 		_world._bridge.cancel_column(cx, cz)  # W2-07：丢弃桥队列内该列请求
-	for sy in range(Column.SECTION_COUNT):
+	for sy in range(Column._SECTION_COUNT):
 		_sched.cancel("mesh:%d,%d,%d" % [cx, cz, sy])
 	_world._drop_column(c)
 
@@ -305,8 +321,8 @@ func _pal_table(sec, kind: String) -> Variant:
 func _section_solid(sec) -> PackedByteArray:
 	var tab: PackedByteArray = _pal_table(sec, "opaque")
 	var out := PackedByteArray()
-	out.resize(WorldTopology.CELLS)
-	for i in range(WorldTopology.CELLS):
+	out.resize(WorldTopology._CELLS)
+	for i in range(WorldTopology._CELLS):
 		out[i] = tab[sec.ids[i]]
 	return out
 
@@ -355,7 +371,7 @@ func _build_border(c: Vector2i, sy: int) -> Array:
 # 邻列同高区段实心性；列缺失（理论上不可能）或区段 null → null（调用方写 0）
 func _nb_solid(c: Vector2i, sy: int):
 	var col = _world._column_at(c)
-	if col == null or col.state < Column.GENERATED:
+	if col == null or col.state < Column._GENERATED:
 		return null
 	var sec = col.section_at(sy)
 	if sec == null:

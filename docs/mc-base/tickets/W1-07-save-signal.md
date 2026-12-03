@@ -34,4 +34,16 @@
 - 日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：文件数 / 大小；round-trip 结果；grep 自证；偏差；≤ 15 行）
+- GUT 全量：155 tests / 155 pass，exit 0（`-gdir=res://tests -ginclude_subdirs`，含本票 test_save.gd 6 用例；T1/T2/T3/module-header 由 npm test 门禁复证）。
+- `npm test`：tests 3436 / pass 3433 / fail 0 / skipped 3，exit 0。
+- T1：McSave 9/9（偏差：`persistence_reliable` 票面 getter 写法反射出 @…_getter 计成员 10 > 9 → 改 `_init` 赋值的公开 var，同 McClock 口径）。
+- T2：新规则 internal_const（public/packs 禁引用 internal 非下划线常量）已入 t2-internal-refs.test.js + 塞坏例自证红后还原；存量命中（chunk_column 状态机 / world_topology / section / frame_scheduler / rule_defaults 常量）全部改下划线前缀并同步 internal + tests 引用。
+- T3：零包无数值；`save_format.gd` 的 1 已登记 t3_numbers.json file_allow「存档格式版本」。
+- T5 grep 自证：`Time.get_ticks_usec|create_timer` 命中 frame_scheduler.gd（预算）、mc_save.gd（Web F1b 等待）、mesh_gen_bridge.gd（W2-07 桥 stats，先于本票已存在，非本票引入——票面"只允许 frame_scheduler+mc_save"口径需架构师追加豁免）；streamer.gd 仅注释。
+- round-trip 实测（test_save_roundtrip）：edit 3 格（y=-63 / 树冠 / 水面）→ `await save(1)` true → 文件数 = 修改列数 + 1（c_0_0.json 49840 B、c_1_-1.json 49818 B、meta.json 291 B）→ list/has ✓ → end_world(true)（内部 await save）→ load(1) 三格相等、随机 20 格与同 seed 重生成一致（≥18/20）、tick_count 恢复 ✓。
+- 挂起恢复实测：`start_world({save_slot})` 载入列以 LOADING 入表 → recenter 推 gen job → `_do_gen` 走 `_gen_commit` 推进到 READY，编辑格仍在 ✓（载入列若置 GENERATED 会被 is_loaded 跳过而挂死——契约 2 已按 LOADING+commit 实现）。
+- 卸载落盘实测（test_unload_persist_and_return）：`_do_unload` → `_on_unload` 写列文件 ✓；重走回来 `_restore_column` 读盘恢复（`_put_column` + `_gen_commit`）→ READY、格子仍在 ✓。
+- 坏元数据实测：format=99 → load false 且当前世界不动；列文件截断 → 告警跳过、该列按生成器重生成、load 整体 true（read_json 改实例 JSON.parse，静态 parse_string 的原生 ERROR 会被 GUT 计 Unexpected Error）。
+- fragment / delete / persistence_reliable：on_load 收 {n:5} 与 version=1 ✓（GUT lambda 按值捕获局部变量 → 回执用成员变量接）；delete 后 has false、目录不存在；export/import stub false；桌面 persistence_reliable true。
+- Web 分支（force_fs_sync + 1 s 等待）未测（桌面 headless 无法实跑），声明留 W2-06 Web 实机。
+- 偏差：① 桌面 save 的 done 延后一帧发（同步 emit 时调用方尚未 await 连接、OneShot 已释放）；② `end_world(true)` 会在世界已无槽存档时静默跳过（无 current_slot）；③ 本机后半程 Godot 被 DSH 后台作业节流（CPU ≈0）拖慢用例时钟，godot-headless 包装 spawnSync 超时 180 s → 600 s（GUT 实测 208 s，超时非测试红）。

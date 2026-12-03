@@ -37,7 +37,7 @@ func _run_frames(n: int) -> void:
 func test_budget() -> void:
 	_sched.set_budget_usec(BUDGET)
 	for i in range(20):
-		_sched.push(FrameScheduler.LANE_STREAM, "job_%d" % i, _busy_job(JOB_USEC))
+		_sched.push(FrameScheduler._LANE_STREAM, "job_%d" % i, _busy_job(JOB_USEC))
 	# 先放掉当前帧（process_frame 信号恢复点早于/晚于 _process 的实测对齐），再开 record 计满 10 个整帧
 	await _run_frames(1)
 	_sched.record = true
@@ -57,7 +57,7 @@ func test_budget() -> void:
 # 单 job 本身 > 预算 → over_budget_frames 才增长
 func test_over_budget() -> void:
 	_sched.set_budget_usec(100)
-	_sched.push(FrameScheduler.LANE_STREAM, "big", _busy_job(JOB_USEC))
+	_sched.push(FrameScheduler._LANE_STREAM, "big", _busy_job(JOB_USEC))
 	await _run_frames(2)
 	assert_gt(_sched.stats.over_budget_frames, 0, "单 job 300 µs > 预算 100 µs → 计超额帧")
 	assert_eq(_sched.stats.jobs_done, 1, "job 开始后不打断")
@@ -68,8 +68,8 @@ func test_key_dedup() -> void:
 	var count := [0]
 	var job := func() -> void:
 		count[0] += 1
-	_sched.push(FrameScheduler.LANE_STREAM, "same", job)
-	_sched.push(FrameScheduler.LANE_STREAM, "same", job)
+	_sched.push(FrameScheduler._LANE_STREAM, "same", job)
+	_sched.push(FrameScheduler._LANE_STREAM, "same", job)
 	assert_eq(_sched.pending(), 1, "同 key 在队 → 第二次忽略")
 	await _run_frames(2)
 	assert_eq(count[0], 1, "只执行一次")
@@ -78,8 +78,8 @@ func test_key_dedup() -> void:
 # 后入队的 EDIT job 先于先入队的 STREAM job
 func test_lane_order() -> void:
 	var order: Array = []
-	_sched.push(FrameScheduler.LANE_STREAM, "s1", func() -> void: order.append("s1"))
-	_sched.push(FrameScheduler.LANE_EDIT, "e1", func() -> void: order.append("e1"))
+	_sched.push(FrameScheduler._LANE_STREAM, "s1", func() -> void: order.append("s1"))
+	_sched.push(FrameScheduler._LANE_EDIT, "e1", func() -> void: order.append("e1"))
 	await _run_frames(1)
 	assert_eq(order, ["e1", "s1"], "EDIT 车道先于 STREAM")
 
@@ -89,7 +89,7 @@ func test_cancel() -> void:
 	var count := [0]
 	var job := func() -> void:
 		count[0] += 1
-	_sched.push(FrameScheduler.LANE_STREAM, "gone", job)
+	_sched.push(FrameScheduler._LANE_STREAM, "gone", job)
 	_sched.cancel("gone")
 	assert_eq(_sched.pending(), 0, "cancel 后不在队")
 	await _run_frames(2)

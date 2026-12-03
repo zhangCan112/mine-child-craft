@@ -400,7 +400,7 @@ func _eye_height() -> float:
 
 func _make_capsule(key: StringName) -> CapsuleShape3D:
 	var v: Variant = Rule.value(key)
-	var hb: Vector2 = v if v is Vector2 else Rule.DEFAULTS[key]
+	var hb: Vector2 = v if v is Vector2 else Rule._DEFAULTS[key]
 	var cap := CapsuleShape3D.new()
 	cap.radius = hb.x / 2
 	cap.height = hb.y
@@ -550,7 +550,7 @@ func _entity_blocks(place: Vector3i) -> bool:
 func _entity_hitbox(e: Node3D) -> Vector2:
 	if e is McPlayer:
 		var v: Variant = Rule.value(&"player_hitbox_stand")
-		return v if v is Vector2 else Rule.DEFAULTS[&"player_hitbox_stand"]
+		return v if v is Vector2 else Rule._DEFAULTS[&"player_hitbox_stand"]
 	return (e as McEntity).def.hitbox
 
 

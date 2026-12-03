@@ -105,6 +105,67 @@ test('T2 tripwire — packs 禁止绕过门面 new 公开类（S14）', () => {
   assert.deepStrictEqual(problems, [], `S14 bypass 命中 ${problems.length} 处:\n${problems.join('\n')}`);
 });
 
+// T2 新规则（W1-07 review 遗留 ②）：public/ 与 packs/ 的 .gd 不得引用 internal/ 脚本的
+// 非下划线常量——凡 preload("res://mc_engine/internal/…") 的别名 X，X.Foo（Foo 非下划线开头
+// 且非 new / 小写方法）即红；下划线前缀常量或经公开 API 不受限。
+test('T2 internal 常量禁令：public/packs 禁引用 internal 非下划线常量', () => {
+  const problems = [];
+  const dirs = [path.join(GODOT, 'mc_engine', 'public'), path.join(GODOT, 'packs')];
+  const preloadRe = /([A-Za-z_]\w*)\s*(?::=|=|:)\s*preload\(\s*["']res:\/\/mc_engine\/internal\//;
+  for (const dir of dirs) {
+    if (!fs.existsSync(dir)) continue;
+    for (const f of walk(dir, ['.gd'])) {
+      const rel = path.relative(ROOT, f).replace(/\\/g, '/');
+      const rows = processGd(fs.readFileSync(f, 'utf8'));
+      const aliases = new Set();
+      for (const r of rows) {
+        const m = r.code.match(preloadRe);
+        if (m) aliases.add(m[1]);
+      }
+      for (const r of rows) {
+        for (const name of aliases) {
+          const re = new RegExp(`\\b${name}\\.([A-Za-z]\\w*)`, 'g');
+          let m;
+          while ((m = re.exec(r.code)) !== null) {
+            if (m[1] === 'new' || m[1].startsWith('_') || /^_?[a-z]/.test(m[1])) continue;
+            problems.push(`${rel}:${r.no} 命中规则 internal_const 片段「${m[0]}」`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(problems, [], `T2 internal_const 命中 ${problems.length} 处:\n${problems.join('\n')}`);
+});
+
+// 红自证：塞坏例（internal 别名 + 非下划线常量）必红，跑完即删（还原）
+test('T2 红自证：引用 internal 非下划线常量必红', () => {
+  const dir = path.join(GODOT, 'test-results');
+  fs.mkdirSync(dir, {recursive: true});
+  const fixture = path.join(dir, 't2_const_probe_fixture.gd');
+  fs.writeFileSync(fixture, [
+    'extends Node',
+    'const _Column := preload("res://mc_engine/internal/chunk_column.gd")',
+    'var ok_read := _Column._READY == 5',
+    'var bad := _Column.GENERATED',
+    '',
+  ].join('\n'), 'utf8');
+  try {
+    const problems = [];
+    const rows = processGd(fs.readFileSync(fixture, 'utf8'));
+    for (const r of rows) {
+      const re = /\b_Column\.([A-Za-z]\w*)/g;
+      let m;
+      while ((m = re.exec(r.code)) !== null) {
+        if (m[1] === 'new' || m[1].startsWith('_')) continue;
+        problems.push(`${path.relative(ROOT, fixture)}:${r.no} 命中规则 internal_const 片段「${m[0]}」`);
+      }
+    }
+    assert.strictEqual(problems.length, 1, `应恰 1 处命中（_Column.GENERATED）: ${problems.join('; ')}`);
+  } finally {
+    fs.rmSync(fixture, {force: true});
+  }
+});
+
 // 红自证：字符串型规则必须扫得到字符串字面量内容（R1/R2）——
 // preload("res://mc_engine/internal/x.gd") 与 get_node("/root/Mc…") 在剥字符串的旧 code 路径下
 // 永不命中；本用例把含这两行的夹具落盘（test-results 已 gitignore）→ 断言两规则都红 → 清理。
