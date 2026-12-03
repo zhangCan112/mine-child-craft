@@ -12,6 +12,14 @@ var _tags: Dictionary = {}
 var _tag_log: Dictionary = {}
 var _loading_id: StringName = &""
 
+# 票 W2-01 契约 5：JSON 表可赋值字段全集（visual 为场景引用，JSON 表不携带，缺席不算错）
+const _JSON_FIELDS: Array[String] = [
+	"id", "properties", "tags", "hardness", "blast_resistance", "light_opacity",
+	"light_emission", "light_emission_lit", "is_fluid", "is_replaceable", "support",
+	"hitbox", "render_kind", "visual", "variants", "tint", "inventory_size", "screen",
+	"sound_group",
+]
+
 
 func register(def: McBlockDef) -> void:
 	if not _session_active():
@@ -101,6 +109,30 @@ func _normalize(id: StringName, props: Dictionary) -> Dictionary:
 			continue
 		out[k] = props[k]
 	return out
+
+
+# 票 W2-01 契约 5：JSON 表逐条构造 McBlockDef（下划线方法，T1 不计成员）；
+# 缺字段用类型缺省并 push_warning；StringName 字段接受 String；tags 元素 String → StringName
+func _from_dict(d: Dictionary) -> McBlockDef:
+	var def := McBlockDef.new()
+	for field in _JSON_FIELDS:
+		if not d.has(field):
+			# visual 等场景引用在 JSON 表缺席属正常，不报
+			if field != "visual":
+				push_warning("McBlocks._from_dict：%s 缺字段 %s，用类型缺省" % [d.get("id", "?"), field])
+			continue
+		var v: Variant = d[field]
+		match field:
+			"id", "support", "render_kind", "screen", "sound_group":
+				def.set(field, StringName(String(v)))
+			"tags":
+				var arr: Array[StringName] = []
+				for e: Variant in v:
+					arr.append(StringName(String(e)))
+				def.tags = arr
+			_:
+				def.set(field, v)
+	return def
 
 
 # S4：session 守卫——McPacks 漏调 _end_pack 时（其 _loading_id 已清而本表未清）拒绝运行期注册

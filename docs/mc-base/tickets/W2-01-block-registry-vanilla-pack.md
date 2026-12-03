@@ -32,3 +32,11 @@
 
 ## 实测记录
 （完成后填：计数 / 体积；T2 摘要；偏差；≤ 15 行）
+- 2026-12-03 实现：方块 45 / 物品 31（契约 2/3 子集全收，跳过三种 air）；blocks/vanilla_blocks.json 26,493 B · items/vanilla_items.json 7,529 B · bake-manifest.json 474 B。
+- 验收 1：`node godot/tools/bake-vanilla-blocks.mjs` exit 0（45+31 四件指纹）；`--verify` exit 0；篡改 blocks sha1 → exit 1；重烘焙还原 → exit 0。
+- 验收 2：`--import` exit 0 零解析错误；`node --test test/mc-engine/*.test.js` = 29 tests / 28 pass / 0 fail / 1 skip；`npm test` = 3431 tests / 3429 pass / 0 fail / 2 skip exit 0；T2 对 packs/vanilla/** 零命中；T1 不变（`_from_dict` 带下划线）；T3 不变（mc_engine 无新字面量，白名单内）。
+- 验收 3：`GUT` 全量 = 15 脚本 80 测试全过（Asserts 181,989）；test_vanilla_pack.gd 6 用例：45 方块 / 31 物品命中、硬度 7 值断言、replaceable 含水+草丛不含花/树苗/火把、mineable/pickaxe·needs_iron/diamond_tool、火把 floor/14/none/cross、熔炉 lit 13、水 fluid+replaceable+opacity 1、木镐 tier0/speed2/dur59/max1、钻镐 speed8/tier3、stick×99→64、rule 5 断言 + unload 回滚全过。
+- 偏差 1：「生成四件」口径取 bake 产物两表 + 指纹刷新；rules.json / manifest.json 按契约 4 手写入库，其 sha1 纳入 bake-manifest 参与 --verify。
+- 偏差 2：blocks.json 无 `replaceable` 键 → is_replaceable 从 jar tags/block/replaceable.json 派生（与 V#7 口径一致）；sound_group 的 blocks.json `material` 是工具材质非音效材质 → 子集按方块名定点映射 8 组 + material 兜底。
+- 偏差 3：mc_packs.gd glob 解析重构（`**/*.tres` 旧口径保持兼容，`*/*.json` 单层新口径）；recipes 不支持 JSON 表。
+- 坑：.mjs 头注释内 `**/` 会提前闭合块注释；GUT 无 assert_ge/assert_bool（后者坑了并行 W1-05 一阵）；Windows PowerShell 5.1 读 UTF-8 无 BOM JSON 会乱码，篡改测试改用 node 做。

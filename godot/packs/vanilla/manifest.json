@@ -1,0 +1,12 @@
+{
+  "id": "vanilla",
+  "version": "1.21.4",
+  "api": "0.1",
+  "priority": -1000,
+  "depends": [],
+  "entry": "vanilla_pack.gd",
+  "data": {
+    "blocks": "blocks/*.json",
+    "items": "items/*.json"
+  }
+}

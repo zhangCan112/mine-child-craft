@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-03T11:48:39.818Z",
+  "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
+  "files": {
+    "blocks/vanilla_blocks.json": "75730731328187809d31a0245b66a773a2c235ed",
+    "items/vanilla_items.json": "ba2e88e6dd22023a76d1d187494964f402020631",
+    "rules/rules.json": "7c9c76516669ba243f179d9498c3bd31c7647de3",
+    "manifest.json": "ee727637e229210e8f63e453902de28061964239"
+  }
+}

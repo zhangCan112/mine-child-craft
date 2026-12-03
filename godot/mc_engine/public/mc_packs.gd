@@ -125,7 +125,8 @@ func _read_manifest(pack_dir: String) -> Dictionary:
 	return parsed
 
 
-# data glob：W0 只支持 "<子目录>/**/*.tres"，递归收集 .tres 按 kind 分发登记
+# data glob（票 W2-01 契约 5）："**/*.tres" 递归 .tres（W0 口径不变）；"*/*.json" 单层 .json
+# 以 JSON 资源（ResourceLoader.load）读 Array[Dictionary] → _from_dict 构造 def
 func _register_data(pack_dir: String, data: Dictionary) -> bool:
 	# S6：未知 kind 一次性报，不进文件循环
 	for kind in data.keys():
@@ -135,18 +136,53 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 		if not data.has(kind):
 			continue
 		var glob := String(data[kind])
+		var subdir := glob
+		var ext := ".tres"
+		var recursive := true
+		# 旧口径 "<子目录>/**/*.tres"（递归）；新口径 "<子目录>/*.json"（单层，票 W2-01 契约 5）
 		var i := glob.find(GLOB_ANY)
-		if i == -1:
-			push_error("McPacks：data glob 仅支持 <子目录>/**/*.tres（%s）" % glob)
-			return false
-		var subdir := glob.substr(0, i)
-		var files := _collect_tres(pack_dir + "/" + subdir)
+		if i != -1:
+			subdir = glob.substr(0, i)
+			var tail := glob.substr(i + GLOB_ANY.length())
+			if tail.begins_with("/*.") and tail.length() >= 4:
+				ext = tail.substr(2) # "/*.tres" → ".tres"
+		else:
+			var slash := glob.rfind("/")
+			if slash == -1:
+				push_error("McPacks：data glob 须为 <子目录>/**/*.tres 或 <子目录>/*.json（%s）" % glob)
+				return false
+			subdir = glob.substr(0, slash)
+			var pattern := glob.substr(slash + 1)
+			if not pattern.begins_with("*.") or pattern.length() < 3:
+				push_error("McPacks：data glob 尾段仅支持 *.tres / *.json（%s）" % glob)
+				return false
+			ext = pattern.substr(1)
+			recursive = false
+		var files := _collect_data(pack_dir + "/" + subdir, ext, recursive)
 		files.sort()
 		if files.is_empty():
 			# R3：glob 归零（目录缺失 / 导出 remap 后漏收）必须报错，不许静默成功
 			push_error("McPacks：data glob「%s」无数据文件（%s）" % [glob, pack_dir])
 			return false
 		for f in files:
+			if f.ends_with(".json"):
+				var jres := ResourceLoader.load(f)
+				if jres == null or not (jres is JSON):
+					push_error("McPacks：JSON 资源加载失败 %s" % f)
+					return false
+				var arr: Variant = (jres as JSON).data
+				if not (arr is Array):
+					push_error("McPacks：%s data 须为 Array[Dictionary]" % f)
+					return false
+				for item: Dictionary in arr:
+					if kind == "blocks":
+						Mc.blocks.register(Mc.blocks._from_dict(item))
+					elif kind == "items":
+						Mc.items.register(Mc.items._from_dict(item))
+					else:
+						push_error("McPacks：recipes 不支持 JSON 表（%s）" % f)
+						return false
+				continue
 			var res := ResourceLoader.load(f)
 			if res == null:
 				push_error("McPacks：资源加载失败 %s" % f)
@@ -169,7 +205,8 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 	return true
 
 
-func _collect_tres(dir_path: String) -> PackedStringArray:
+# 收集数据文件：ext = ".tres"（连带 .tres.remap）或 ".json"；recursive 时下钻子目录
+func _collect_data(dir_path: String, ext: String, recursive: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var dir := DirAccess.open(dir_path)
 	if dir == null:
@@ -177,13 +214,16 @@ func _collect_tres(dir_path: String) -> PackedStringArray:
 	dir.list_dir_begin()
 	var entry_name := dir.get_next()
 	while entry_name != "":
-		# R3：跳过 . 开头（.gdignore 对运行期 DirAccess 无效）；导出后 .tres 变 .tres.remap
+		# R3：跳过 . 开头（.gdignore 对运行期 DirAccess 无效）
 		if not entry_name.begins_with("."):
 			var full := dir_path.path_join(entry_name)
 			if dir.current_is_dir():
-				out.append_array(_collect_tres(full))
-			elif entry_name.ends_with(".tres") or entry_name.ends_with(".tres.remap"):
-				# trim 后交 ResourceLoader.load，其自动解析 remap
+				if recursive:
+					out.append_array(_collect_data(full, ext, true))
+			elif entry_name.ends_with(ext):
+				out.append(full)
+			elif ext == ".tres" and entry_name.ends_with(".tres.remap"):
+				# 导出后 .tres 变 .tres.remap，trim 后交 ResourceLoader.load 自动解析
 				out.append(full.trim_suffix(".remap"))
 		entry_name = dir.get_next()
 	dir.list_dir_end()

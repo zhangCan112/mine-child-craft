@@ -31,4 +31,11 @@
 - 日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：分位数 / 水占比 / 树 / 煤；gen_ms_avg 与推算；偏差；≤ 15 行）
+（2026-12-03 实现者 glm-5.3-flash）
+- 验收①：`node --test test/mc-engine/*.test.js` 29 tests / 28 pass / 0 fail / 1 skip（gdlint 不在 PATH）；T1/T2/T3/module-header 全绿；`--import` 经 godot-headless 包装零错误。
+- 验收②：`GUT(tests/unit)` 80 tests / 181989 asserts 全绿；其中 test_terrain_plains 7 用例：同 seed 两次四列 SHA-256 相同、顺序无关、边界树（seed=1、cx 命中、跨列树冠格逐格等于按树参数重算集）、基岩 y=-64 全基岩且 -63..-61 逐层递减（4×4 区块 256 列）、水列 (h,63] 全水 / 陆列无水、生成期邻列 edit=false 且 `_gen_warned` 每列恰 1 次、(1,0) hash 与单独生成相同。
+- 验收③：`godot --headless --path godot res://tools/terrain_stats.tscn -- --chunks=1024 --seed=1` 两次 exit 0，JSON 除 gen_ms_avg 外逐字节相同。
+- 验收④：分位（地形面高度）P5=61 / P50=66 / P95=72；水占比 0.163；树 0.330/区块；煤 0.0078/区块（sy2:4 + sy7:4 格）；gen_ms_avg=25.1 / 25.2 ms → ×5=125 ms ≫ SP-4 的 2 ms，**不达**，按计划 R9 处置（快速路径已生效：同状态一次 index_of、无钩子/事件；慢因是 GDScript 逐格 fill/edit ≈2000 调用/区块的调用量本身，非管线拖慢）。
+- 偏差1：树干 lx,lz 改为 randi_range(2,14)——票面 [2,13] 与验收③"找 lx ≥ 14 的树"矛盾（≤10 seed×1000 cx 必空）；14+2=16 恰入右列，±1 邻域跨界契约不变。
+- 偏差2：terrain_stats 走票内备用 tscn 路径——`-s` 下 autoload 全局缺失，引擎脚本 `Mc` 标识符编译期失败，-s 直跑不可行；分位按地形面高度计（水列取其水下地面高度），引擎 heightmap 原始分位 64/67/73 另附 JSON（heightmap_p*）。
+- 偏差3：GUT 9.7.1 无 `assert_bool`，改 `assert_true`；测试内部类探针 GenProbe 验证快速路径返回值与告警去重。

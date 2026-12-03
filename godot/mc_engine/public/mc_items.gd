@@ -12,6 +12,11 @@ var _tags: Dictionary = {}
 var _tag_log: Dictionary = {}
 var _loading_id: StringName = &""
 
+# 票 W2-01 契约 5：JSON 表可赋值字段全集（visual 为场景引用，JSON 表不携带，缺席不算错）
+const _JSON_FIELDS: Array[String] = [
+	"id", "max_stack", "food", "tool", "durability", "visual", "tags", "place_block",
+]
+
 
 func register(def: McItemDef) -> void:
 	if not _session_active():
@@ -84,6 +89,39 @@ func stack(id: StringName, count := 1, data: Dictionary = {}) -> McStack:
 		max_stack = (_defs[id] as McItemDef).max_stack
 	s.count = clampi(count, 0, max_stack)
 	return s
+
+
+# 票 W2-01 契约 5：JSON 表逐条构造 McItemDef（下划线方法，T1 不计成员）；
+# 缺字段用类型缺省并 push_warning；Vector2 字段（food）接受 [x, y]；StringName 接受 String
+func _from_dict(d: Dictionary) -> McItemDef:
+	var def := McItemDef.new()
+	for field in _JSON_FIELDS:
+		if not d.has(field):
+			# visual 等场景引用在 JSON 表缺席属正常，不报
+			if field != "visual":
+				push_warning("McItems._from_dict：%s 缺字段 %s，用类型缺省" % [d.get("id", "?"), field])
+			continue
+		var v: Variant = d[field]
+		match field:
+			"id", "place_block":
+				def.set(field, StringName(String(v)))
+			"food":
+				# JSON 无 Vector2：[x, y] 数组 → Vector2；null → 保持缺省 ZERO
+				if v is Array and (v as Array).size() == 2:
+					var a: Array = v
+					def.food = Vector2(float(a[0]), float(a[1]))
+				elif v == null:
+					pass
+				else:
+					push_warning("McItems._from_dict：%s food 非 [x, y]/null，用类型缺省" % String(d.get("id", "?")))
+			"tags":
+				var arr: Array[StringName] = []
+				for e: Variant in v:
+					arr.append(StringName(String(e)))
+				def.tags = arr
+			_:
+				def.set(field, v)
+	return def
 
 
 # S4：session 守卫——McPacks 漏调 _end_pack 时（其 _loading_id 已清而本表未清）拒绝运行期注册
