@@ -2,7 +2,7 @@
 ## 职责：McClock 固定刻服务（Mc.clock）——每 3 物理帧 1 刻（20 Hz）、计划刻、数据驱动昼夜曲线 / 相位（票 W1-04）
 ## interface: tick_count / time_of_day · sky_light_factor / schedule / cancel / set_time_of_day · signal tick / phase_changed
 ##   （偏差：getter-only 属性会生成 @x_getter 方法，T1 计成员超 8 → 改公开 var，由 _tick / set_time_of_day 维护）
-## 依赖: Mc.hooks（经 internal/rule_defaults.gd 读 rule；引擎零昼夜数值字面量）
+## 依赖: Mc.hooks（经 internal/rule_defaults.gd 读 _Rule；引擎零昼夜数值字面量）
 ## 可测性: headless GUT tests/unit/test_clock.gd（await get_tree().physics_frame）
 class_name McClock
 extends Node
@@ -10,7 +10,7 @@ extends Node
 signal tick(n: int)
 signal phase_changed(phase: StringName)
 
-const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const PHYSICS_FRAMES_PER_TICK := 3
 
 var _frames: int = 0
@@ -30,8 +30,8 @@ func _init() -> void:
 
 
 func sky_light_factor() -> float:
-	# rule("daylight_curve")：[[tick, factor], …] 按 time_of_day 环形线性插值；空 → 1.0
-	var curve_v: Variant = Rule.value(&"daylight_curve")
+	# _Rule("daylight_curve")：[[tick, factor], …] 按 time_of_day 环形线性插值；空 → 1.0
+	var curve_v: Variant = _Rule.value(&"daylight_curve")
 	if not (curve_v is Array) or (curve_v as Array).is_empty():
 		return 1.0
 	var pts: Array = curve_v
@@ -132,8 +132,8 @@ func _due_less(a: Dictionary, b: Dictionary) -> bool:
 
 
 func _check_phase() -> void:
-	# rule("day_phases")：{sunset_start, night_start, sunrise_start}；空 → 恒 day，不发信号
-	var phases_v: Variant = Rule.value(&"day_phases")
+	# _Rule("day_phases")：{sunset_start, night_start, sunrise_start}；空 → 恒 day，不发信号
+	var phases_v: Variant = _Rule.value(&"day_phases")
 	var dt := _day_ticks()
 	if not (phases_v is Dictionary) or (phases_v as Dictionary).is_empty() or dt <= 0:
 		_phase = &"day"
@@ -156,5 +156,5 @@ func _check_phase() -> void:
 
 
 func _day_ticks() -> int:
-	var v: Variant = Rule.value(&"day_ticks")
+	var v: Variant = _Rule.value(&"day_ticks")
 	return int(v)

@@ -18,6 +18,7 @@ var stats: Dictionary = {
 	"max_usec": 0,
 	"frames": 0,
 	"jobs_done": 0,
+	# S-02：超支帧计数——单 job > 预算 或 本帧总耗时 > 预算 任一成立即 +1（W2-06 读此计数不漏累积超支）
 	"over_budget_frames": 0,
 	"per_frame": PackedInt32Array(),
 }
@@ -86,7 +87,7 @@ func _process(_delta: float) -> void:
 	var last := Time.get_ticks_usec() - t0
 	stats.frames += 1
 	stats.jobs_done += done
-	if over:
+	if over or last > budget_usec:
 		stats.over_budget_frames += 1
 	stats.last_usec = last
 	if last > stats.max_usec:

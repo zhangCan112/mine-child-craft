@@ -18,7 +18,7 @@ var _scheduler = null  # frame_scheduler（PAUSABLE）
 var _streamer = null  # streamer（PAUSABLE）
 var _walk_budget: int = 0  # 切档前记录的走动档预算
 
-# getter-only：W2-03 生成玩家，本票恒 null（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
+# getter-only：W2-03 起 start_world 生成 McPlayer；end_world 释放（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
 var player: McPlayer = null
 
 
@@ -75,6 +75,9 @@ func _do_start(opts: Dictionary, shot) -> void:
 		if p != Vector3.ZERO:
 			Mc.world.spawn_point = p
 			found = true
+			# R-01：出生点可偏离 cand（≤ R−1）→ 以出生点重定心，否则出生点周围 R 列
+			# 只是数据环（LIT 永不网格化）→ _wait_area_ready 死等
+			Mc.world.stream_around(Mc.world.spawn_point, radius)
 			break
 		cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
 	if not found:
@@ -83,9 +86,21 @@ func _do_start(opts: Dictionary, shot) -> void:
 		await Mc.world.ready_at(Mc.world.spawn_point)
 	await Mc.world.ready_at(Mc.world.spawn_point)
 	await _wait_area_ready(Mc.world.spawn_point, radius)
+	_spawn_player()
 	# 出生区就绪 → 切回走动档 → done(true)
 	_scheduler.set_budget_usec(_walk_budget)
 	shot.ok()
+
+
+# 票 W2-03 契约 6：出生点就绪后生成 McPlayer，挂在 Mc.world._chunk_root 同级（即 Mc.world 下）
+func _spawn_player() -> void:
+	if player != null and is_instance_valid(player):
+		player.teleport(Mc.world.spawn_point)
+		return
+	player = McPlayer.new()
+	player.name = "Player"
+	Mc.world.add_child(player)
+	player.global_position = Mc.world.spawn_point
 
 
 # view_radius < 0 → 设置键；仍缺省按 OS：web 6 / 桌面 10（A-02-补 / P-12）
@@ -97,9 +112,10 @@ func _default_radius() -> int:
 
 
 # 在已 GENERATED 列的 heightmap 上按螺旋找最近 h ≥ 63 且地表非水的列
+# R-01：候选限切比雪夫 ≤ R−1——其 R 邻域全落在 cand 的 R+1 数据环内，必被网格化
 func _find_spawn(cand: Vector3, radius: int) -> Vector3:
 	var cc := _Topology.chunk_of(_Topology.floor_pos(cand))
-	for r in range(radius + 2):
+	for r in range(radius):
 		for cell: Vector2i in _ring(r):
 			var c := Vector2i(cc.x + cell.x, cc.y + cell.y)
 			var col = Mc.world._column_at(c)
@@ -129,10 +145,10 @@ func _ring(r: int) -> Array:
 	return out
 
 
-# 等出生点周围切比雪夫 ≤ R 全部 READY（逐帧检查）
+# 等出生点周围切比雪夫 ≤ R 全部 READY（逐帧检查）；上限 3600 帧防挂（超时放行并告警）
 func _wait_area_ready(center: Vector3, radius: int) -> void:
 	var cc := _Topology.chunk_of(_Topology.floor_pos(center))
-	while true:
+	for guard in range(3600):  # t3:allow 3600 = start_world 就绪等待帧上界（结构缺省）
 		var all := true
 		for dx in range(-radius, radius + 1):
 			for dz in range(-radius, radius + 1):
@@ -145,6 +161,7 @@ func _wait_area_ready(center: Vector3, radius: int) -> void:
 		if all:
 			return
 		await get_tree().process_frame
+	push_warning("McGame：出生区 3600 帧未全 READY，超时放行（中心 %s）" % cc)
 
 
 # 调度器 / 流式器惰性创建（PAUSABLE：pause 时 tick 与流式全停）
@@ -168,6 +185,9 @@ func _do_end(save: bool, shot) -> void:
 	# 存档落盘 W1-07 接入（save 参数留位；Mc.save 尚不存在时为空操作）
 	if save and Mc.get("save") != null:
 		Mc.save.save()
+	if player != null and is_instance_valid(player):
+		player.free()
+	player = null
 	if _streamer != null:
 		_streamer.teardown()
 	if _scheduler != null:

@@ -3,12 +3,12 @@
 ## interface: def / health / rng / data · damage / heal / despawn / knockback / teleport / launch / nav_to / stop_nav / can_see / play_anim / add_goal / remove_goal · died / hurt / nav_finished
 ## 依赖: Mc（门面）、McEntityDef / McRayHit、McEntities（LAYER_* 与清单）
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd 经 Mc.entities.spawn）
-## 禁止事项: 不做 goal / 寻路 / 刷怪（W7–8）；item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 rule，引擎零原版数字
+## 禁止事项: 不做 goal / 寻路 / 刷怪（W7–8）；item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字
 class_name McEntity
 extends CharacterBody3D
 
-const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
-const Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 # 偏差：契约写 def / health 只读（getter-only），但 getter 会在反射里多计条目致 T1 > 19
 # （同 mc_world.block_material 的 W1-03 处置），改为普通 var；写仍应只走 damage / heal 与 Mc.entities.spawn
@@ -20,11 +20,10 @@ var data: Dictionary = {}
 # spawn 期由 McEntities 写入的派生序号（rng 种子成分，非公开成员）
 var _seq: int = 0
 
-# W2-05 item / xp_orb 内部状态（非登记成员）：_v 格/刻 · _age 年龄 · _pickup_delay 拾取延迟 · _frames tick 帧计数
+# W2-05 item / xp_orb 内部状态（非登记成员）：_v 格/刻 · _age 年龄 · _pickup_delay 拾取延迟
 var _v: Vector3 = Vector3.ZERO
 var _age: int = 0
 var _pickup_delay: int = 0
-var _frames: int = 0
 var _visual: Node3D = null
 # despawn 幂等保护（同 tick 内防已被并方的重复结算）
 var _dead: bool = false
@@ -54,20 +53,33 @@ func _ready() -> void:
 		_build_collision()
 	# rng 种子按 world.seed 派生（随机只许用它）
 	rng.seed = hash([Mc.world.seed, def.id, _seq])
-	# W2-05：item / xp_orb 初始化——拾取延迟（thrown → 经 rule）与占位 visual
+	# W2-05：item / xp_orb 初始化——拾取延迟（thrown → 经 _Rule）与占位 visual
 	if def.kind == &"item":
 		if data.get("thrown", false):
-			_pickup_delay = int(Rule.value(&"pickup_delay_thrown_ticks"))
+			_pickup_delay = int(_Rule.value(&"pickup_delay_thrown_ticks"))
 		else:
-			_pickup_delay = int(Rule.value(&"pickup_delay_ticks"))
+			_pickup_delay = int(_Rule.value(&"pickup_delay_ticks"))
 		_build_visual()
 	elif def.kind == &"xp_orb":
 		_build_visual()
 	# physics_kind：flyer 无重力、static 不动；item / xp_orb 积分见 _physics_process（W2-05）
+	# S-03：tick 相位对齐 McClock——订阅 Mc.clock.tick（自计数与 spawn 帧相位差 0–2 帧非确定）
+	if def.kind == &"item" or def.kind == &"xp_orb":
+		Mc.clock.tick.connect(_on_clock_tick)
 	# 偏差记票尾：def / health 普通 var（见类头注释）
 
 
-# 入树前调用：建形状——item / xp_orb = 边长 s 的 BoxShape3D（s 经 rule），其余胶囊
+# S-03：每 McClock tick 结算一次（信号在 clock._physics_process 内发出，与 spawn 帧无关）
+func _on_clock_tick(_n: int) -> void:
+	_tick_item_orb()
+
+
+func _exit_tree() -> void:
+	if Mc.clock != null and Mc.clock.tick.is_connected(_on_clock_tick):
+		Mc.clock.tick.disconnect(_on_clock_tick)
+
+
+# 入树前调用：建形状——item / xp_orb = 边长 s 的 BoxShape3D（s 经 _Rule），其余胶囊
 func _build_collision() -> void:
 	var old := _find_shape()
 	if old != null:
@@ -91,10 +103,10 @@ func _build_collision() -> void:
 	add_child(shape)
 
 
-# item / xp_orb 碰撞箱边长：rule("item_hitbox"/"xp_orb_hitbox", def.hitbox.x)
+# item / xp_orb 碰撞箱边长：_Rule("item_hitbox"/"xp_orb_hitbox", def.hitbox.x)
 func _hit_size() -> float:
 	var key := &"item_hitbox" if def.kind == &"item" else &"xp_orb_hitbox"
-	return float(Rule.read(key, def.hitbox.x))
+	return float(_Rule.read(key, def.hitbox.x))
 
 
 # 占位 visual（表现层，W3 换真实渲染）：item = 图集格小方块；xp_orb = 黄绿色小方块
@@ -153,36 +165,31 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# item / xp_orb 三帧计数同玩家：首帧写速度 → move_and_slide；末帧阻力 + tick 结算
+	# item / xp_orb：每帧写速度 → move_and_slide（物理积分）；tick 结算由 Mc.clock.tick 驱动（S-03）
 	if def == null or (def.kind != &"item" and def.kind != &"xp_orb"):
 		return
 	velocity = _v * 20
 	move_and_slide()
-	_frames += 1
-	if _frames < 3:
-		return
-	_frames = 0
-	_tick_item_orb()
 
 
-# 每 tick 末帧：阻力 / 摩擦（数值全经 rule）→ 未加载列暂停计时 → 合并 → 拾取 → 消失
+# 每 tick 末帧：阻力 / 摩擦（数值全经 _Rule）→ 未加载列暂停计时 → 合并 → 拾取 → 消失
 func _tick_item_orb() -> void:
 	if _dead:
 		return
-	var g: float = float(Rule.value(&"item_gravity"))
-	var drag: float = float(Rule.value(&"item_drag"))
+	var g: float = float(_Rule.value(&"item_gravity"))
+	var drag: float = float(_Rule.value(&"item_drag"))
 	_v.y = (_v.y - g) * drag
 	if is_on_ceiling():
 		_v.y = minf(_v.y, 0)
 	if is_on_floor():
-		var f: float = float(Rule.value(&"item_ground_friction"))
+		var f: float = float(_Rule.value(&"item_ground_friction"))
 		_v.x *= f
 		_v.z *= f
 	else:
 		_v.x *= drag
 		_v.z *= drag
 	# 区块未加载 → 不计 _age、不合并、不拾取、不消失（卸载暂停）
-	if not Mc.world.is_loaded(Mc.world.chunk_of(Topo.floor_pos(global_position))):
+	if not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(global_position))):
 		return
 	_age += 1
 	if def.kind == &"item":
@@ -190,14 +197,14 @@ func _tick_item_orb() -> void:
 	_pickup_delay = maxi(0, _pickup_delay - 1)
 	if _pickup_delay == 0:
 		_try_pickup()
-	var despawn_ticks := int(Rule.value(&"item_despawn_ticks"))
+	var despawn_ticks := int(_Rule.value(&"item_despawn_ticks"))
 	if despawn_ticks > 0 and _age >= despawn_ticks:
 		despawn(false)
 
 
 # 合并（kind item）：overlap 同层同类、can_merge 且距离 ≤ item_merge_dist → 并入 self、对方 despawn；一次只并一个
 func _try_merge() -> void:
-	var dist: float = float(Rule.value(&"item_merge_dist"))
+	var dist: float = float(_Rule.value(&"item_merge_dist"))
 	if dist <= 0:
 		return
 	var mine := _stack()
@@ -242,29 +249,28 @@ func _try_pickup() -> void:
 		return
 	var left: int = (inv_v as McInventory).add(s)
 	if left == 0:
-		Mc.events.emit(&"item_picked_up", [p, data.duplicate(true)])
+		# S-01：载荷 = API §3.10 的 McStack 快照（Inventory.add 不改 s 本体，s 即入包前快照）
+		Mc.events.emit(&"item_picked_up", [p, s])
 		despawn(false)
 	else:
 		data["stack"]["count"] = left
-		_pickup_delay = int(Rule.value(&"pickup_delay_ticks"))
+		_pickup_delay = int(_Rule.value(&"pickup_delay_ticks"))
 
 
-# 拾取目标：Mc.game.player（W2-03 落地后生效）；测试经 Mc.entities._test_player 注入
+# 拾取目标：Mc.game.player（W2-03 落地后生效）。测试缝 = Mc.entities._test_player 显式注入
+#（不走 Mc.get("game").get("player") 反射——McEntity→McGame 有 preload 环风险，W2-03 后删 _test_player）
 func _player() -> Node:
 	if Mc.entities != null and Mc.entities._test_player != null:
 		return Mc.entities._test_player
-	var game_v: Variant = Mc.get("game")
-	if game_v is Node:
-		var pl_v: Variant = (game_v as Node).get("player")
-		if pl_v is Node:
-			return pl_v
+	if Mc.game != null and Mc.game.player != null:
+		return Mc.game.player
 	return null
 
 
 # 水平 / 垂直距离（玩家站姿胶囊）均 ≤ item_pickup_range
 func _in_pickup_range(p: Node3D) -> bool:
-	var r: float = float(Rule.value(&"item_pickup_range"))
-	var hb_v: Variant = Rule.value(&"player_hitbox_stand")
+	var r: float = float(_Rule.value(&"item_pickup_range"))
+	var hb_v: Variant = _Rule.value(&"player_hitbox_stand")
 	var hb: Vector2 = hb_v if hb_v is Vector2 else Vector2(0.5, 2)
 	var pp := p.global_position
 	var dh := Vector2(global_position.x - pp.x, global_position.z - pp.z).length()

@@ -23,6 +23,9 @@ var _views: Dictionary = {}
 var _gen_frame: Dictionary = {}
 # Vector2i → gen 到 chunk_ready 的帧数
 var _ready_frames: Dictionary = {}
+# R-02：Vector2i → 待网格区段集合（{sy: true}）——集合只由 _push_mesh_jobs 写、
+# _mesh_commit 只 erase；edit 重建路径不增不减，杜绝裸计数被提前归零
+var _pending_secs: Dictionary = {}
 # 替换执行器接缝（W2-07 预留）：request 产纯整数输入 → executor 可整体接管 gen/mesh；
 # 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
 var _executor: Callable = Callable()
@@ -52,6 +55,7 @@ func teardown() -> void:
 	_views.clear()
 	_gen_frame.clear()
 	_ready_frames.clear()
+	_pending_secs.clear()
 	_has_center = false
 
 
@@ -145,8 +149,13 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 	for sy in range(Column.SECTION_COUNT):
 		if col.section_at(sy) != null:
 			sys.append(sy)
-	col._pending_mesh = sys.size()
-	if col._pending_mesh == 0:
+	# R-02：待网格区段记集合（非裸计数）；空列直接 READY
+	var pend: Dictionary = {}
+	for sy: int in sys:
+		pend[sy] = true
+	_pending_secs[c] = pend
+	if pend.is_empty():
+		_pending_secs.erase(c)
 		col.state = Column.READY
 		_notify_ready(c, col)
 		return
@@ -166,7 +175,14 @@ func _neighbors_generated(c: Vector2i) -> bool:
 func _mesh_job(cx: int, cz: int, sy: int) -> void:
 	var c := Vector2i(cx, cz)
 	var col = _world._column_at(c)
-	if col == null or col.state < Column.LIT or not _neighbors_generated(c):
+	if col == null:
+		_pending_secs.erase(c)
+		return
+	if col.state < Column.LIT or not _neighbors_generated(c):
+		# 邻列缺失早退：回退 LIT 让 recenter / 后续 gen commit 可重推（集合原样保留，
+		# 重推时整体重建——不计数递减，杜绝滞留 MESHED 永不 READY）
+		if _pending_secs.has(c):
+			col.state = Column.LIT
 		return
 	var res = null
 	if col.section_at(sy) != null:
@@ -205,10 +221,16 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		return
 	if col.state < Column.MESHED:
 		col.state = Column.MESHED
-	col._pending_mesh -= 1
-	if col._pending_mesh <= 0:
+	# R-02：只从待网格集合 erase 本区段（edit 重建的区段不在集合内 → 集合不受影响）；
+	# 集合空才 READY——计数不可被非网格路径提前归零
+	var pend: Dictionary = _pending_secs.get(c, {})
+	pend.erase(sy)
+	if pend.is_empty():
+		_pending_secs.erase(c)
 		col.state = Column.READY
 		_notify_ready(c, col)
+	else:
+		_pending_secs[c] = pend
 
 
 # gen → chunk_ready 帧数记录 + 通知 world（chunk_ready 信号 / 等待表）

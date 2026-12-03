@@ -18,6 +18,7 @@ var _recipes: McRecipes
 var _entities: McEntities
 var _packs: McPacks
 var _world: McWorld
+var _input: McInput
 var _game: McGame
 
 # R4：门面 14 属性为 getter-only 只读属性（外部赋值即编译错误）；W0 实现 4 个子集
@@ -48,6 +49,9 @@ var world: McWorld:
 var packs: McPacks:
 	get:
 		return _packs
+var input: McInput:
+	get:
+		return _input
 var game: McGame:
 	get:
 		return _game
@@ -103,13 +107,19 @@ func _ready() -> void:
 	add_child(_world)
 	_created.append(_world)
 
+	# 票 W2-03：加载序 input（API §1 相对序 entities → world → save → hud → audio → input → packs；缺的跳过）
+	_input = McInput.new()
+	_input.name = "Input"
+	add_child(_input)
+	_created.append(_input)
+
 	# 票 W1-06：加载序 game 收尾（API §1：… → input → game；world 已在前）
 	_game = McGame.new()
 	_game.name = "Game"
 	add_child(_game)
 	_created.append(_game)
 
-	# W1+ 逐个加：save/hud/audio/input
+	# W1+ 逐个加：save/hud/audio
 
 
 func version() -> String:

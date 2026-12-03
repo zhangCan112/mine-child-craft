@@ -26,6 +26,7 @@ Web 导出（`OS.has_feature("web")`）下，把"每区块 ≈ 2 000 次逐格 f
 - 不新增公开成员、不改 `export_presets.cfg` / `project.godot` 主场景 / `export-web.ps1`；`packs/` 不引用 `internal/`（T2）；不下"SP-1 过 / 不过"结论（W2-06 实测后架构师裁决）。
 
 ## 提示
+- **W1 审查 §3 性能评估转写（gen job 29–37 ms vs 12 ms 档的根因分解）**：~45% `_fill_gen` 逐体素内层（mc_world ~32k 体素/列 ≈ 12–15 ms）· ~30% ~2000 次 fill/edit 调用开销 ≈ 7 ms · ~10% `_recompute_heightmap` · ~10% `SkyLight.apply`（含 4096 冗余 `block_light=0` 写）· ~5% 噪声 ×3 + rng + 树。"按层 fill" 只砍调用开销（29–37 → 20–26 ms，仍超档 2 倍），单独做不够；须与 `_fill_gen` 内层收紧（sec/idx 随 sy 刷新 + y 一次钳位 + 列归属提到 z 层，÷2.5 ≈ 5 ms）+ `pal_idx` 提到 `_gen_chunk` 级缓存 + `edit` 快速路径瘦身（生成期跳 `_warn_gen_neighbor` 查表）+ **拆 job：`SkyLight.apply`（可含 heightmap）独立为 LANE_STREAM "light:cx,cz"** 组合，预期 gen ≈ 8–12 ms、light ≈ 3 ms 进档；桌面 169 列进场 ≈ 2 s。Web 走本票桥不变（A-02-终局-补）；拆 job 后 `over_budget_frames`（S-02：帧总超支也计数）变诚实，loading 页更平滑。
 - 慢的根源是 GDScript 每格一次调用（W1-05 实测），不是单次调用贵——分工线画在"每体素循环 vs 少量原生调用"；JS 侧只有三样：18³ 整数扫描、按列填充、RLE 编码。W1-02 的 0.4 ms/次是 11.7 KB 字串的搬运费，协议按"每区段入 ≈ 5.7 KB / 出 ≈ 2 KB"设计。
 - JS `scan` 照抄 `chunk_mesher.gd`：`pad` 越界 = 1、border 面覆盖棱角格、decor 判定 `pal_solid[id] ≠ 1 && pad_id[npq] == 0`；记录序即 `emit()` 写序，索引绕序由 `emit()` 固定给出，JS 不碰。
 - JS `gen` 写序 = terrain（bedrock → 位图 → stone → dirt → 顶）→ water → coal（游走、仅替换当前为 stone）→ trees（dcx,dcz 行序；每树先干后叶；叶仅写 air）；pal 首用序两边一致（都是"写入时首次出现即分配"）。`ore_coal.gd` 用局部坐标做 `chunk_of / get_block`（仅 |cx|,|cz| ≤ 1 偶然生效，W1-05 遗留）——JS 按现状复刻，修复归 W1-05 偏差处置并重生成 fixture。JS gen 是 `gen/*.gd` 的镜像（角色→序数由 Godot 传入），M3 多群系时升为规则表驱动，另票。

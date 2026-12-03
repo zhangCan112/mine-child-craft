@@ -7,7 +7,7 @@
 class_name McEntities
 extends Node
 
-const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 
 # 碰撞层位（引擎分配；按类名访问 McEntities.LAYER_*；16 / 32 已 T3 file_allow 登记）
 const LAYER_BLOCK: int = 1
@@ -70,7 +70,7 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	if not _defs.has(id):
 		push_error("McEntities.spawn：未注册 %s" % id)
 		return null
-	if Mc.world == null or not Mc.world.is_loaded(WorldTopology.chunk_of(WorldTopology.floor_pos(pos))):
+	if Mc.world == null or not Mc.world.is_loaded(_WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))):
 		return null
 	var def: McEntityDef = _defs[id]
 	var e := McEntity.new()
@@ -115,7 +115,7 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, layers := -1) -> McRa
 		hit.entity = collider
 		hit.hit_kind = &"entity"
 	elif collider is StaticBody3D:
-		hit.block_pos = WorldTopology.floor_pos(res.position - res.normal * 0.5)
+		hit.block_pos = _WorldTopology.floor_pos(res.position - res.normal * 0.5)
 		hit.block = Mc.world.get_block(hit.block_pos)
 		hit.hit_kind = &"block"
 	else:
@@ -191,7 +191,7 @@ func _load_list(list: Array) -> void:
 		if data.has("stack") and data["stack"] is Dictionary:
 			var s: Dictionary = data["stack"]
 			s["item_id"] = StringName(String(s.get("item_id", "")))
-		var c: Vector2i = WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
+		var c: Vector2i = _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 		if Mc.world != null and Mc.world.is_loaded(c):
 			spawn(id, pos, data)
 		else:

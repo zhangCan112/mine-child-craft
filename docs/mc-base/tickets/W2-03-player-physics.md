@@ -32,4 +32,15 @@
 - 两路并行：`mc.gd` 只加 `input`；日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（完成后填：八组数值；坑；性能；偏差；≤ 15 行）
+- ① 步速（10 tick 收敛窗 + 按住前进 100 tick 位移/5 s）：步行 4.3170 / 疾跑 5.6120 / 潜行 1.2951 格/s，全部落 §9.1 ±1% 带。
+- ② 跳高 1.2530 ∈ [1.237, 1.265]；按住跳 40 tick 起跳 4 次（首跳相位可迟 2 tick，冷却 10 tick 生效）。
+- ③ 步高：0.5/0.6 均上（60 tick 内 y_max = 台顶 − 0.0009、x 越过墙面 6.3）；0.7 挡在 x = 5.699（±0.02 内，全程 y_max ≈ 0）。
+- ④ 潜行边缘：60 tick 向外走 y = 1.0008 不降、x = 7.743 钳在缘；松开潜行 30 tick 内落地（fall 1 格无伤）。
+- ⑤ 坠落 3 / 4 / 21.5 / 22.5 格 → 生命 20 / 19 / 1 / 0（22.5 `died` 恰一次）。
+- ⑥ 缝隙（净高 1.51，胶囊 1.5 + safe_margin 需隙）：潜行进入（pose=sneak）、`pose = stand` 被拒仍 sneak、离开后自动 stand。
+- ⑦ 触及：方块 4.4 → block / 4.6 → none；实体 2.9 → entity / 3.1 → none；方块 3.0 + 实体 2.0 → 取 entity。
+- ⑧ 零包：`rule("reach_block") = 0` → look_target none；gravity 缺省 0.5 落地 20 HP 不死。
+- `is_on_wall()` 不可用复现：帧末标志失真（速度已清，dbg 脚本 60 帧恒 false），越阶机会只能靠 `get_last_slide_collision()` 法线判。
+- 性能：`_physics_process` ≈ 36–58 µs/帧（两次各 600 次手动驱动采样，含 test_move/move_and_slide）。
+- 偏差：①水平序列按 V#10 口径 `vh = vh×drag + wish×accel`（契约字面 (v+a)×d 稳态 2.36 与 §9.1 4.317 矛盾；垂直照契约）；②`pose` / `is_touch` 契约的 getter/setter 会生成 @ 反射方法致 T1 成员 25/9 超预算 → 改普通 var + 每帧 reconcile（同 McClock 口径）；③步高三段量实测字面值 (step, v×dt, step+0.001) 会以下端球面卡墙角（y 停 0.394）→ 上抬 step+0.002、前移 max(v×dt, 半径+0.05)、下探 step+0.003（T3 已登记）；④潜行边缘钳位每物理帧执行（契约帧 0 一次会在帧 2–3 越缘）；⑤速度测量带 = 稳态 ±1%，自静止 100 tick 均值 4.265 落带下 0.2%（离散滤波瞬态 1.2 tick），故测前留 10 tick 收敛窗，验收语义不变。
+- 门禁：GUT 21 脚本 123 用例全绿（godot-headless 包装 ✔）；`node --test test/mc-engine/*.test.js` 27 pass / 0 fail；`npm test` 3429 pass / 0 fail / 2 skip（T1 McPlayer 23、McInput 8；T3 全白含 mc_player.gd 8 项 file_allow 登记；模块头全过）。

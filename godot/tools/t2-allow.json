@@ -4,5 +4,8 @@
   },
   "godot/tests/unit/test_frame_scheduler.gd": {
     "wall_clock": true
+  },
+  "godot/tests/unit/test_player_physics.gd": {
+    "wall_clock": true
   }
 }

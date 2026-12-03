@@ -35,6 +35,8 @@ func _set_rules(table: Dictionary) -> void:
 
 
 # 注册 tick 信号后跑 1000 物理帧 → 恰 333 次（1000 / 3）
+# 注：physics_frame 恢复点先于节点 _physics_process——第 1000 帧的信号恢复时该帧 tick 尚未跑，
+# 故 1000 帧恰含 333 个 tick 边界（S-03：实体 tick 已改订阅本信号，相位恒定）
 func test_tick_1000() -> void:
 	_speed_up()
 	var count := [0]

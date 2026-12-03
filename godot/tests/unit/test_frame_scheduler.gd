@@ -32,7 +32,8 @@ func _run_frames(n: int) -> void:
 		await get_tree().process_frame
 
 
-# 20 个各 ≥ 300 µs 的 job、预算 1000 → 每帧 last_usec < 预算 + 单 job 超额、over_budget 不增长
+# 20 个各 ≥ 300 µs 的 job、预算 1000 → 每帧 last_usec < 预算 + 单 job 超额；
+# S-02 新语义：帧总耗时 1200 > 预算 → over_budget_frames 每帧 +1（单 job 超额仍单独由 over 判）
 func test_budget() -> void:
 	_sched.set_budget_usec(BUDGET)
 	for i in range(20):
@@ -49,7 +50,8 @@ func test_budget() -> void:
 	for i in range(per_frame.size()):
 		assert_lt(per_frame[i], BUDGET + SINGLE_JOB_SLACK,
 			"帧 %d 用时 %d < 预算 + 单 job 超额" % [i, per_frame[i]])
-	assert_eq(_sched.stats.over_budget_frames, 0, "单 job 未超预算 → 不计超额帧")
+	# S-02 新语义：帧总耗时（4×300=1200 > 预算 1000）也计超支；每帧 job 数随机器浮动 → 只断言非零
+	assert_gt(_sched.stats.over_budget_frames, 0, "帧总耗时 > 预算 → 计超支帧（S-02）")
 
 
 # 单 job 本身 > 预算 → over_budget_frames 才增长

@@ -221,9 +221,21 @@ func test_sea_level_water() -> void:
 								"h=%d 水列 y=%d 应为水" % [h, y])
 					else:
 						land_cols += 1
-						for y in range(-64, 96):
-							assert_ne(Mc.world.get_block(Vector3i(wx, y, wz)).def_id, _WATER,
-								"h=%d 陆列 y=%d 不应有水" % [h, y])
+						# S-10c：陆列"无水"改抽样断言——扫该列全部非空区段调色板 + ids 是否含水
+						#（等价覆盖：任一格为水 ⇔ 调色板含水且 ids 引用；替代逐 y 160 次断言）
+						var water_hits: int = 0
+						var col = Mc.world._column_at(Vector2i(wx >> 4, wz >> 4))
+						for sy in range(24):
+							var sec = col.section_at(sy)
+							if sec == null:
+								continue
+							for i in range(sec.pal.size()):
+								if sec.pal[i].def_id != _WATER:
+									continue
+								for v in sec.ids:
+									if v == i:
+										water_hits += 1
+						assert_eq(water_hits, 0, "h=%d 陆列 (%d,%d) 不应有水" % [h, wx, wz])
 	assert_true(water_cols > 0 or land_cols > 0, "统计应非空（水 %d / 陆 %d）" % [water_cols, land_cols])
 
 

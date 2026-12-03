@@ -24,6 +24,9 @@ func after_each() -> void:
 	if Mc.game != null and Mc.game._streamer != null:
 		Mc.game._streamer.teardown()
 	if Mc.game != null and Mc.game._scheduler != null:
+		# S-10a：恢复缺省预算（正确性用例会临时改大 / 冻结）
+		Mc.game._scheduler.set_budget_usec(
+			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
 		Mc.game._scheduler.clear()
 	Mc.world._end()
 	Mc.world._generators.clear()
@@ -57,6 +60,8 @@ func test_walk_32_chunks() -> void:
 	_start_world()
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
+	# S-10a：正确性用例解耦墙钟预算（预算断言归 test_frame_scheduler / W2-06）
+	Mc.game._scheduler.set_budget_usec(10_000_000)
 	var land_seams: int = 0
 	for i in range(1, 33):
 		var pos := Vector3(i * 16 + 8, 70, 8)
@@ -113,6 +118,8 @@ func test_walk_32_chunks() -> void:
 func test_hysteresis() -> void:
 	_start_world()
 	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	# S-10a：解耦墙钟预算，排空只看 pending()==0
+	Mc.game._scheduler.set_budget_usec(10_000_000)
 	for i in range(1, 33):
 		var pos := Vector3(i * 16 + 8, 70, 8)
 		Mc.world.stream_around(pos, RADIUS)
@@ -209,3 +216,65 @@ func test_end_world() -> void:
 	assert_true(ok, "end_world done(true)")
 	assert_eq(Mc.world._columns.size(), 0, "_columns 空")
 	assert_eq(Mc.world._chunk_root.get_child_count(), 0, "_chunk_root 子节点 0")
+
+
+# R-01 海相 seed：找 (0,8,8) 格 h < 63 的 seed（中心格不可出生）→ start_world 仍须 done（不挂死）
+func test_start_world_offcenter_spawn() -> void:
+	_start_world()
+	var sea_seed: int = -1
+	for s in range(1, 65):
+		if _Noise.height_at(s, 8, 8) < 63:
+			sea_seed = s
+			break
+	assert_gt(sea_seed, 0, "1..64 内应存在 (0,8,8) 为海/低地的 seed")
+	var ok: bool = await Mc.game.start_world({"seed": sea_seed, "view_radius": RADIUS})
+	assert_true(ok, "海相 seed start_world done（非中心出生不挂死）")
+	assert_gt(Mc.world.spawn_point.y, 63, "出生点 h ≥ 63（实际 %s）" % Mc.world.spawn_point)
+
+
+# R-02：首批网格未完时 edit 已完成区段 → 待网格集合不被 edit 路径提前归零
+func test_edit_during_first_mesh_keeps_pending() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var st: Node = Mc.world._streamer
+	var ready_count := [0]
+	var on_ready := func(_cx: int, _cz: int) -> void:
+		ready_count[0] += 1
+	Mc.world.chunk_ready.connect(on_ready)
+	# 冻结调度器（预算 0 → job 不执行）→ 手工生成一列 + 四邻 → 手动推首批 mesh（排队不跑）
+	st._sched.set_budget_usec(0)
+	var c := Vector2i(60, 0)
+	var col = Mc.world._gen_chunk(c.x, c.y)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		Mc.world._gen_chunk(c.x + d.x, c.y + d.y)
+	st._gen_commit(c, col)
+	var pend: Dictionary = st._pending_secs.get(c, {})
+	assert_gt(pend.size(), 0, "首批 mesh 排队 → 待网格集合非空")
+	# 手动跑完一个区段 → MESHED 态、集合仍非空（Dictionary 是引用：先取快照长度再比较）
+	var n0: int = pend.size()
+	var sy0: int = pend.keys()[0]
+	st._mesh_job(c.x, c.y, sy0)
+	assert_eq(st._pending_secs.get(c, {}).size(), n0 - 1, "首区段网格化 → 集合 −1")
+	# edit 已完成的区段（队列冻结）→ 再手动跑该区段 job（模拟 edit 路径）→ 集合不得再减
+	var n1: int = st._pending_secs.get(c, {}).size()
+	var wy: int = sy0 * 16 + _Topology.MIN_Y + 8
+	assert_true(Mc.world.edit(Vector3i((c.x << 4) + 8, wy, (c.y << 4) + 8),
+		Mc.blocks.state(&"minecraft:stone")), "edit 已完成区段成功")
+	st._mesh_job(c.x, c.y, sy0)
+	assert_eq(st._pending_secs.get(c, {}).size(), n1,
+		"edit 路径 job 不动待网格集合（R-02）")
+	assert_eq(col.state, _Column.MESHED, "集合非空 → 不提前 READY")
+	# 跑完剩余区段 → 集合空 + READY + chunk_ready 恰一次 + 全部区段 MeshInstance3D 已挂
+	for sy_v: int in st._pending_secs.get(c, {}).keys().duplicate():
+		st._mesh_job(c.x, c.y, sy_v)
+	assert_false(st._pending_secs.has(c), "集合空")
+	assert_eq(col.state, _Column.READY, "全部区段网格化 → READY")
+	assert_eq(ready_count[0], 1, "chunk_ready 恰一次")
+	var view: Node3D = st._views[c]
+	for sy in range(_Column.SECTION_COUNT):
+		if col.section_at(sy) == null:
+			continue
+		# 全实心内部区段（深埋煤/石）零外露面 → 不挂 MeshInstance3D 属正常；只断言 sync 已覆盖该区段
+		assert_true(view._sec_nodes.has(sy), "区段 %d 已 sync（节点或零面登记）" % sy)
+	Mc.world.chunk_ready.disconnect(on_ready)

@@ -7,7 +7,7 @@
 class_name McWorld
 extends Node
 
-const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _Section := preload("res://mc_engine/internal/section.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
@@ -47,33 +47,33 @@ const _STAGE_RANK: Dictionary = {
 
 # 未加载 / 越界 → AIR 共享实例
 func get_block(pos: Vector3i) -> McBlockState:
-	if not WorldTopology.in_world(pos.y):
+	if not _WorldTopology.in_world(pos.y):
 		return _Section.AIR
-	var c: Vector2i = WorldTopology.chunk_of(pos)
+	var c: Vector2i = _WorldTopology.chunk_of(pos)
 	if not _columns.has(c):
 		return _Section.AIR
 	var col = _columns[c]
-	var in_c := WorldTopology.in_chunk(pos)
+	var in_c := _WorldTopology.in_chunk(pos)
 	return col.get_block(Vector3i(in_c.x, pos.y, in_c.z))
 
 
 # 只写格 + 返回；生成期走快速路径（直写本列区段，无钩子/事件/邻居队列；邻列拒绝）
 func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"") -> bool:
-	if not WorldTopology.in_world(pos.y):
+	if not _WorldTopology.in_world(pos.y):
 		return false
-	var c: Vector2i = WorldTopology.chunk_of(pos)
+	var c: Vector2i = _WorldTopology.chunk_of(pos)
 	if _generating_on:
 		if c != _generating:
 			_warn_gen_neighbor(c)
 			return false
-		_columns[c].set_block(WorldTopology.in_chunk(pos), block)
+		_columns[c].set_block(_WorldTopology.in_chunk(pos), block)
 		return true
 	if not _columns.has(c):
 		return false
 	var col = _columns[c]
 	if col.state < _Column.GENERATED:
 		return false
-	col.set_block(WorldTopology.in_chunk(pos), block)
+	col.set_block(_WorldTopology.in_chunk(pos), block)
 	if cause != &"generation":
 		col.modified = true
 		_mark_dirty_and_queue(c, pos)
@@ -110,12 +110,12 @@ func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 			var lz: int = wz & 15
 			for y in range(size.y):
 				var wy: int = origin.y + y
-				if not WorldTopology.in_world(wy):
+				if not _WorldTopology.in_world(wy):
 					continue
-				var sy: int = WorldTopology.section_of(wy)
+				var sy: int = _WorldTopology.section_of(wy)
 				if not pal_idx.has(sy):
 					pal_idx[sy] = col.ensure_section(sy).index_of(block)
-				var ly: int = WorldTopology.in_section(wy)
+				var ly: int = _WorldTopology.in_section(wy)
 				var i: int = lx + 16 * (lz + 16 * ly)
 				col.section_at(sy).ids[i] = pal_idx[sy]
 				n += 1
@@ -143,33 +143,33 @@ func get_block_light(pos: Vector3i) -> int:
 
 
 func get_sky_light(pos: Vector3i) -> int:
-	if not WorldTopology.in_world(pos.y):
+	if not _WorldTopology.in_world(pos.y):
 		return 0
-	var col = _columns.get(WorldTopology.chunk_of(pos))
+	var col = _columns.get(_WorldTopology.chunk_of(pos))
 	if col == null:
 		return 0
-	var sec = col.section_at(WorldTopology.section_of(pos.y))
+	var sec = col.section_at(_WorldTopology.section_of(pos.y))
 	if sec == null:
 		# 全空区段：按 heightmap 直灌口径（≥ 地表顶 = 15，与 sky_light.apply 一致）
-		var p0 := WorldTopology.in_chunk(pos)
+		var p0 := _WorldTopology.in_chunk(pos)
 		return 15 if pos.y >= col.heightmap[p0.x + 16 * p0.z] else 0
 	return sec.sky[_cell_index(pos)]
 
 
 # 区段内格索引（i = x + 16 * (z + 16 * ly)）
 func _cell_index(pos: Vector3i) -> int:
-	var p := WorldTopology.in_chunk(pos)
-	return p.x + 16 * (p.z + 16 * WorldTopology.in_section(pos.y))
+	var p := _WorldTopology.in_chunk(pos)
+	return p.x + 16 * (p.z + 16 * _WorldTopology.in_section(pos.y))
 
 
 # 光照读路径：未加载 / 越界 / 区段未建 → null
 func _section_for_read(pos: Vector3i):
-	if not WorldTopology.in_world(pos.y):
+	if not _WorldTopology.in_world(pos.y):
 		return null
-	var col = _columns.get(WorldTopology.chunk_of(pos))
+	var col = _columns.get(_WorldTopology.chunk_of(pos))
 	if col == null:
 		return null
-	return col.section_at(WorldTopology.section_of(pos.y))
+	return col.section_at(_WorldTopology.section_of(pos.y))
 
 
 func fluid_level(pos: Vector3i) -> int:
@@ -199,7 +199,7 @@ func is_loaded(c: Vector2i) -> bool:
 
 
 func chunk_of(p: Vector3i) -> Vector2i:
-	return WorldTopology.chunk_of(p)
+	return _WorldTopology.chunk_of(p)
 
 
 # 流式：radius_chunks = 加载半径（0 = 停：不再推新 job，已有队列继续）；实际集合计算在 streamer.recenter
@@ -212,7 +212,7 @@ func stream_around(pos: Vector3, radius_chunks: int) -> void:
 # ready_at(pos)：列 READY → 下一帧 done(true)；否则挂列等待表，chunk_ready 时统一触发
 func ready_at(pos: Vector3) -> Signal:
 	var shot := _OneShot.new()
-	var c := WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
+	var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 	var col = _columns.get(c)
 	if col != null and col.state >= _Column.READY:
 		_finish_ready.call_deferred(shot)
@@ -250,7 +250,7 @@ func _drop_column(c: Vector2i) -> void:
 
 # 标脏 + 推 LANE_EDIT 重建 job（改格在边界 → 邻列 / 邻区段同推；fill 非生成路径逐格 edit 共用）
 func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
-	var sy: int = WorldTopology.section_of(pos.y)
+	var sy: int = _WorldTopology.section_of(pos.y)
 	var col = _columns.get(c)
 	if col == null:
 		return
@@ -259,19 +259,19 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 	if sec != null:
 		sec.dirty_mesh = true
 	_queue_mesh(c, sy)
-	var p := WorldTopology.in_chunk(pos)
-	var ly: int = WorldTopology.in_section(pos.y)
+	var p := _WorldTopology.in_chunk(pos)
+	var ly: int = _WorldTopology.in_section(pos.y)
 	if ly == 0:
 		_dirty_neighbor(c, sy - 1)
-	if ly == WorldTopology.SECTION - 1:
+	if ly == _WorldTopology.SECTION - 1:
 		_dirty_neighbor(c, sy + 1)
 	if p.x == 0:
 		_dirty_neighbor(Vector2i(c.x - 1, c.y), sy)
-	if p.x == WorldTopology.SECTION - 1:
+	if p.x == _WorldTopology.SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x + 1, c.y), sy)
 	if p.z == 0:
 		_dirty_neighbor(Vector2i(c.x, c.y - 1), sy)
-	if p.z == WorldTopology.SECTION - 1:
+	if p.z == _WorldTopology.SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x, c.y + 1), sy)
 
 
@@ -383,23 +383,23 @@ func _stage_rank(gen: RefCounted) -> int:
 
 # 每列最高非空格 y + 1（自顶向下扫区段，全空 = 0）
 func _recompute_heightmap(col: RefCounted) -> void:
-	for x in range(WorldTopology.SECTION):
-		for z in range(WorldTopology.SECTION):
+	for x in range(_WorldTopology.SECTION):
+		for z in range(_WorldTopology.SECTION):
 			var top: int = -1
 			for sy in range(_Column.SECTION_COUNT - 1, -1, -1):
 				var sec = col.section_at(sy)
 				if sec == null:
 					continue
 				var found := false
-				for ly in range(WorldTopology.SECTION - 1, -1, -1):
-					var i: int = x + WorldTopology.SECTION * (z + WorldTopology.SECTION * ly)
+				for ly in range(_WorldTopology.SECTION - 1, -1, -1):
+					var i: int = x + _WorldTopology.SECTION * (z + _WorldTopology.SECTION * ly)
 					if sec.ids[i] != 0:
-						top = sy * WorldTopology.SECTION + ly + WorldTopology.MIN_Y
+						top = sy * _WorldTopology.SECTION + ly + _WorldTopology.MIN_Y
 						found = true
 						break
 				if found:
 					break
-			col.heightmap[x + WorldTopology.SECTION * z] = top + 1
+			col.heightmap[x + _WorldTopology.SECTION * z] = top + 1
 
 
 # 供 W1-05/06 管线使用：登记 GENERATED 列（不进公开 API）

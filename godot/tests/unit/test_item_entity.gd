@@ -92,8 +92,8 @@ func _ticks(n: int) -> void:
 func test_natural_pickup_delay() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
-	Mc.events.on(&"item_picked_up", func(pl, snap: Dictionary) -> void:
-		_picked.append([pl, snap]))
+	Mc.events.on(&"item_picked_up", func(pl, st: McStack) -> void:
+		_picked.append([pl, st]))
 	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.4, 0.5))
 	await _ticks(9)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 0, "第 9 tick 未拾取")
@@ -103,7 +103,9 @@ func test_natural_pickup_delay() -> void:
 	assert_eq(_picked.size(), 1, "item_picked_up 恰一次")
 	if _picked.size() == 1:
 		assert_true(_picked[0][0] is Node3D, "载荷 1 = 玩家节点")
-		assert_true(_picked[0][1] is Dictionary, "载荷 2 = data 快照字典")
+		assert_true(_picked[0][1] is McStack, "载荷 2 = API §3.10 McStack")
+		assert_eq((_picked[0][1] as McStack).item_id, &"minecraft:stick", "McStack.item_id")
+		assert_eq((_picked[0][1] as McStack).count, 1, "McStack.count")
 
 
 # ② 丢弃（thrown）：第 39 tick 不拾、第 40 tick 拾
