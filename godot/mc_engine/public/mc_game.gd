@@ -95,6 +95,8 @@ func _do_start(opts: Dictionary, shot) -> void:
 	await Mc.world.ready_at(Mc.world.spawn_point)
 	await _wait_area_ready(Mc.world.spawn_point, radius)
 	_spawn_player()
+	# 票 W3-03 契约 9：玩家入树 → HUD 指针捕获 + 记玩家 + 常驻组件
+	Mc.hud._on_world_started()
 	# 出生区就绪 → 切回走动档 → done(true)
 	_scheduler.set_budget_usec(_walk_budget)
 	shot.ok()
@@ -200,6 +202,9 @@ func _on_autosave_tick(n: int) -> void:
 
 
 func _do_end(save: bool, shot) -> void:
+	# 票 W3-03 契约 9：世界结束前 HUD 清屏 / 卸常驻 / 指针回可见
+	if Mc.hud != null:
+		Mc.hud._on_world_ended()
 	# 契约 1（R-03）：必须 await save 完成后再 teardown / 清列——存档协程未读完列就清 = 丢档
 	if save and Mc.save != null and _current_slot >= 0:
 		await Mc.save.save(_current_slot)

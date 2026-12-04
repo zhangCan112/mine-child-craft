@@ -14,7 +14,7 @@ var _loading_id: StringName = &""
 
 # 票 W2-01 契约 5：JSON 表可赋值字段全集（visual 为场景引用，JSON 表不携带，缺席不算错）
 const _JSON_FIELDS: Array[String] = [
-	"id", "max_stack", "food", "tool", "durability", "visual", "tags", "place_block",
+	"id", "max_stack", "food", "tool", "durability", "visual", "tags", "place_block", "icon",
 ]
 
 
@@ -97,8 +97,8 @@ func _from_dict(d: Dictionary) -> McItemDef:
 	var def := McItemDef.new()
 	for field in _JSON_FIELDS:
 		if not d.has(field):
-			# visual 等场景引用在 JSON 表缺席属正常，不报
-			if field != "visual":
+			# visual / icon 场景·贴图引用在 JSON 表缺席属正常，不报
+			if field != "visual" and field != "icon":
 				push_warning("McItems._from_dict：%s 缺字段 %s，用类型缺省" % [d.get("id", "?"), field])
 			continue
 		var v: Variant = d[field]
@@ -119,6 +119,12 @@ func _from_dict(d: Dictionary) -> McItemDef:
 				for e: Variant in v:
 					arr.append(StringName(String(e)))
 				def.tags = arr
+			"icon":
+				# W3-04：String → load(path)（res:// 正斜杠）；缺 / null / 加载失败不报，保持 null
+				if v is String and not (v as String).is_empty():
+					var tex: Texture2D = load(String(v))
+					if tex != null:
+						def.icon = tex
 			_:
 				def.set(field, v)
 	return def

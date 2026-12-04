@@ -32,4 +32,50 @@
 - `hud_shot.gd` 开屏后等 2 帧再抓；光标持物用 `grabbed.grab(ItemStack.new(...))`；tooltip 用 `hud_screen._show_tooltip(stack, pos)`（白盒）。
 
 ## 实测记录
-（待填）
+日期 2026-12-04 · 实现 glm-5.3-flash
+
+### GUT（tests/unit/test_inventory_screen.gd，headless 4.7.2）
+9 用例 / 59 断言 **全绿**（`-gunit_test_name=test_0` 定向 + 全量 godot-headless 包装跑通）。
+① E 开屏（栈 1 / screen_id / 4 视图 / java_desktop 皮肤 / hud_screen.gd 脚本）+ ESC 关（栈空 + `_blocked`
+解除）；② `_grab_stack` / `try_place_stackv`；③ 拆半 ceil(5/2)=3 + 放 1；④ 合并 4 / 溢出剩 1 / 互换；
+⑤ `gather_same` 3+5+4=12；⑥ Shift 主格→快捷栏首空槽 + 工作台 Craft 格→回背包；⑦ 点外丢弃左整组
+（mc:item count 3 thrown）/ 右 1 个（光标剩 2）；⑧ 关屏回包 + 满包掉地实体；⑨ 工作台方块 `mc_use`
+→ 栈顶 crafting、Craft 桥 3×3、根 = java_desktop/crafting.tscn。
+
+### 槽位坐标实测 vs 提示值（贴图 read_image 目检 + 截图像素断言）
+| 区域 | 提示值 | 实装 | 偏差 |
+|---|---|---|---|
+| 物品栏 盔甲 4 格 | (8, 8/26/44/62) | 同（Armor 容器 4×Panel 18×18） | 0 |
+| 物品栏 合成 2×2 | 起点 (88, 26) 步 18 | 同 | 0 |
+| 物品栏 结果格 | (148, 26) | 同 | 0 |
+| 主格 9×3 | (8, 84) 步 18 | 同 | 0 |
+| 快捷栏 9×1 | (8, 142) | 同 | 0 |
+| 工作台 3×3 | 起点 (30, 17) 步 18 | 同 | 0 |
+| 工作台 结果格 | (124, 35) | 同 | 0 |
+| 面板 176×166 | 贴图 region (0,0,176,166) | 同（StyleBoxTexture） | 0 |
+
+### 截图（godot --windowed --resolution 1280x720 tools/hud_shot.tscn -- --scene=…）
+- `godot/test-results/hud/hud_inventory.png`：HUD_SHOT_OK，面板非背景像素率 0.9981（≥ 0.6 门）；
+  目检：面板贴图 / 2×2 + 结果 / 盔甲列 / 主格 + 快捷栏（图标落格内、计数可读）/ tooltip 可见。
+- `godot/test-results/hud/hud_crafting.png`：HUD_SHOT_OK，0.9992；3×3 + 结果对齐贴图槽框。
+- T2 复查：`Select-String -Path godot/packs/vanilla/hud/java_desktop/*.tscn -Pattern '\[ext_resource type="Script"'` → 0 命中；皮肤场景零 addons 引用。
+
+### 实测发现 / 偏差（坑）
+1. **Shift 转移孤儿竞态（本票修复）**：目标视图 push → `src.changed` → 来源视图整表 pull 重建（格对象
+   换新）→ addon `_quick_transfer_anywhere` 末尾 `remove_item(旧对象)` no-op → 来源格不清（物品翻倍）。
+   补丁在 `hud_screen.gd::_on_grab_attempted`（before_quick_transfer 登记 + 整组成功即原栈 count==0 时补
+   remove 来源格新对象）；部分转移由 addon 放回残栈自愈。建议 W5 箱子屏沿用该口径。
+2. **指针锁定**：headless DisplayServer 回读恒 VISIBLE → ①/⑦ 以 `Mc.input._blocked` 断言
+   （test_container 同款偏差）。
+3. **tooltip 边框**：StyleBoxFlat 不支持逐边渐变 → 单色 #5000FF 近似（#28007F 未上），偏差记此；
+   tooltip 文本 = `HudText.item_name` 原样（当前为翻译键如 `block.minecraft.oak_planks`，tr() 归 W4-04）。
+4. **选中格高亮**：截图未目检到（`select_cell` → `grab_focus` 在截图窗口不持焦 → focus_exited 清
+   selected_cell）；交互路径选中框逻辑属 addon，不改。
+5. **物品栏 Title "crafting"**（契约 1 字面）压在贴图玩家预览黑区上（Java 版物品栏无标题文字）；照票执行，
+   视觉重叠记此。
+6. **白盒口径**：`try_place_stackv` 返回值 ≠ 光标清空——addon `drop()` 用返回值 `update_stack(found)`，
+   测试同款；`_grab_stack(index)` 的 index 走 `inventory.items` 序（非空栈序）而非格序，测试以填料对齐。
+7. **skin.tres 合并**：W4-01 并行同文件（id = &"java_desktop" + 7 常驻场景），本票并入
+   inventory / crafting / tooltip 三屏场景；vanilla_pack.gd 保留 W4-01 的 register_skin 两行。
+8. `hud_shot.gd` 为两票共享：W4-02 加 `--scene=inventory|crafting`（`_run_screen`，面板 ≥60% 非背景断言），
+   保留 W4-01 的 basic / 看门狗 / HUD_SHOT_EXIT。

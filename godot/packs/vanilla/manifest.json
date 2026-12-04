@@ -7,6 +7,8 @@
   "entry": "vanilla_pack.gd",
   "data": {
     "blocks": "blocks/*.json",
-    "items": "items/*.json"
+    "items": "items/*.json",
+    "recipes": "recipes/*.json",
+    "tags": "tags/*.json"
   }
 }

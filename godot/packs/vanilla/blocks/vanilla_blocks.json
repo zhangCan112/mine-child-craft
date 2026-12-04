@@ -547,7 +547,7 @@
     "variants": [],
     "tint": false,
     "inventory_size": 0,
-    "screen": "",
+    "screen": "crafting",
     "sound_group": "wood"
   },
   {
@@ -580,8 +580,8 @@
     "visual": null,
     "variants": [],
     "tint": false,
-    "inventory_size": 0,
-    "screen": "",
+    "inventory_size": 3,
+    "screen": "furnace",
     "sound_group": "stone"
   },
   {

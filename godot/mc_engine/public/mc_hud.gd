@@ -1,0 +1,236 @@
+## mc_hud.gd — public
+## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换、屏幕栈开 / 关、toast、内部 _open_screen /
+## 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03 契约 4 / 6 / 7 / 11，plan §1.9）
+## interface: register_skin(skin) / set_skin(id) / open(screen, blocks_input) / close(screen) / toast(text, seconds)
+## 依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、McHudSkin
+## 可测性: headless GUT tests/unit/test_container.gd（零包 T3 + 开屏阻断）
+## 禁止事项: 公开成员恒 5（T1）；不做组件实装 / 缩放（W4-01）/ 暂停设置页（W4-03）；不建第二个 GrabbedItemStackView
+class_name McHUD
+extends Node
+
+const _HudRoot := preload("res://mc_engine/internal/hud/hud_root.gd")
+const _LabelBase := preload("res://mc_engine/internal/hud/mc_bare/label_base.tscn")
+const _Settings := preload("res://mc_engine/internal/settings.gd")
+
+# 皮肤登记表：id → McHudSkin
+var _skins: Dictionary = {}
+var _current_skin: StringName = &"mc_bare"
+# 屏幕栈（栈顶 = back）
+var _stack: Array[Control] = []
+# 常驻组件挂点：id → Control（世界期间存在；实装 W4-01 七组件 + debug 占位，W4-03 补 held/pause/debug）
+var _residents: Dictionary = {}
+var _root: CanvasLayer = null
+var _viewport: SubViewport = null
+var _blocked: bool = false
+var _player = null
+# 当前 GUI scale（hud_root._layout 写回；hud_shot 像素断言经 Mc.hud.get("_s") 取，票 W4-01 提示）
+var _s: int = 1
+# 常驻组件 id（皮肤 scenes 含此键才实例化；绘制序 = 原版层级：条在心 / 腿之下）
+var _resident_ids: Array = [
+	&"crosshair", &"hotbar", &"xp", &"health", &"hunger", &"air", &"item_name", &"debug",
+]
+# toast 队列：[{node, left}]（按 Mc.clock 计）
+var _toasts: Array = []
+
+
+func _ready() -> void:
+	# 用户设置先读（hud_root._layout 经 Settings.gui_scale 取，票 W4-01 契约 7）
+	_Settings.load()
+	# 零包可启动（契约 7）：先注册 mc_bare 皮肤并设为当前
+	var skin := load("res://mc_engine/internal/hud/mc_bare/skin.tres") as McHudSkin
+	_skins[skin.id] = skin
+	_current_skin = skin.id
+	_ensure_root()
+	# Mc.input 在门面加载序中后于 hud 创建（… save → hud → audio → input …）→ 延后一拍接动作信号
+	_connect_input.call_deferred()
+	Mc.clock.tick.connect(_on_tick)
+
+
+func _connect_input() -> void:
+	if Mc.input != null and not Mc.input.action_pressed.is_connected(_on_action):
+		Mc.input.action_pressed.connect(_on_action)
+
+
+# 皮肤登记：仅包 _setup 期（照 Mc.packs._loading_id 守卫）；同 id 覆盖
+func register_skin(skin: McHudSkin) -> void:
+	if Mc.packs != null and Mc.packs._loading_id == &"":
+		push_error("McHUD.register_skin：仅包 _setup 期可调用（%s 被忽略）" % skin.id)
+		return
+	if skin == null or skin.id == &"":
+		push_error("McHUD.register_skin：skin 为空或 id 为空，忽略")
+		return
+	_skins[skin.id] = skin
+
+
+# 切皮肤：缺 → mc_bare；栈内屏幕与常驻组件下次重建时生效
+func set_skin(id: StringName) -> void:
+	if not _skins.has(id):
+		id = &"mc_bare"
+	_current_skin = id
+
+
+# 开屏入栈；blocks_input = true → 阻断输入 + 指针可见 + 释放全部 mc_* 动作
+func open(screen: Control, blocks_input := true) -> void:
+	if screen == null:
+		return
+	if not _stack.has(screen):
+		_stack.append(screen)
+	if blocks_input and not _blocked:
+		_blocked = true
+		Mc.input._set_blocked(true)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		for act in InputMap.get_actions():
+			if String(act).begins_with("mc_"):
+				Input.action_release(act)
+
+
+# 关屏：弹到该屏含其上（逐屏 unbind → queue_free）；栈空且曾阻断 → 指针捕获 + 解除阻断
+func close(screen: Control) -> void:
+	if screen == null or not _stack.has(screen):
+		return
+	while not _stack.is_empty():
+		var top: Control = _stack.pop_back()
+		if top.has_method("unbind"):
+			top.unbind()
+		top.queue_free()
+		if top == screen:
+			break
+	if _stack.is_empty() and _blocked:
+		_blocked = false
+		Mc.input._set_blocked(false)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# toast：文本标签显示 seconds 秒（按 Mc.clock 计；2.0 为 API §3.8 签名缺省）
+func toast(text: String, seconds := 2.0) -> void:  # t3:allow 2.0 = API §3.8 签名缺省（票 W3-03 契约 11）
+	_ensure_root()
+	var label := Label.new()
+	label.text = text
+	_viewport.add_child(label)
+	_toasts.append({"node": label, "left": int(seconds * 20)})  # t3:allow 20 = 每秒刻数（clock 结构常量）
+
+
+# ===== 内部（下划线，不计 T1） =====
+
+# HUD 根树惰性建（hud_root 建一次；GrabbedItemStackView 全树唯一由其保证）
+func _ensure_root() -> void:
+	if _root != null and is_instance_valid(_root):
+		return
+	_root = _HudRoot.new()
+	_root.name = "HudRoot"
+	add_child(_root)
+	_viewport = _root.viewport
+
+
+# 屏幕来源（契约 11）：皮肤 scenes → public/hud/<id>_base.tscn → mc_bare 标签回落；
+# 实例化入 HUD 子视口 → 写 screen_id → bind(model) → open(node, true)
+func _open_screen(id: StringName, model) -> Control:
+	var packed := _resolve_scene(id)
+	if packed == null:
+		push_error("McHUD._open_screen：屏幕场景缺失（%s）" % id)
+		return null
+	var node: Control = packed.instantiate()
+	if "screen_id" in node:
+		node.set("screen_id", id)
+	_ensure_root()
+	_viewport.add_child(node)
+	if node.has_method("bind"):
+		node.bind(model)
+	open(node, true)
+	return node
+
+
+func _resolve_scene(id: StringName) -> PackedScene:
+	var skin: McHudSkin = _skins.get(_current_skin)
+	if skin != null and skin.scenes.has(id):
+		var v: Variant = skin.scenes[id]
+		if v is PackedScene:
+			return v
+		if v is String and ResourceLoader.exists(v):
+			return load(v) as PackedScene
+	var base := "res://mc_engine/public/hud/%s_base.tscn" % String(id)
+	if ResourceLoader.exists(base):
+		return load(base) as PackedScene
+	return _LabelBase
+
+
+# 引擎自处理动作（plan §1.9）：E 物品栏 / ESC 关栈顶或暂停 / F3 debug 组件取反；
+# 世界未起（player == null）时忽略
+func _on_action(action: StringName) -> void:
+	if Mc.game == null or Mc.game.player == null:
+		return
+	if action == &"inventory":
+		_open_screen(&"inventory", Mc.game.player)
+	elif action == &"pause":
+		if not _stack.is_empty():
+			close(_stack.back())
+		else:
+			Mc.game.pause()
+			_open_screen(&"pause", null)
+	elif action == &"debug":
+		var d: Control = _residents.get(&"debug")
+		if d != null and is_instance_valid(d):
+			d.visible = not d.visible
+
+
+# 世界开始（McGame._do_start 玩家入树后调）：指针捕获 + 记玩家 + 实例化皮肤常驻组件
+func _on_world_started() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_player = Mc.game.player
+	_ensure_root()
+	var skin: McHudSkin = _skins.get(_current_skin)
+	if skin == null:
+		return
+	for id_v: Variant in _resident_ids:
+		var id: StringName = id_v
+		if not skin.scenes.has(id) or _residents.has(id):
+			continue
+		var packed := _resolve_scene(id)
+		if packed == null:
+			continue
+		var node: Control = packed.instantiate()
+		_viewport.add_child(node)
+		if node.has_method("bind"):
+			node.bind(_player)
+		_residents[id] = node
+
+
+# 世界结束（McGame._do_end 前调）：关全部屏 + 卸常驻 + 指针回可见
+func _on_world_ended() -> void:
+	_close_all()
+	for id_v: Variant in _residents.keys():
+		var node: Control = _residents[id_v]
+		if is_instance_valid(node):
+			node.queue_free()
+	_residents.clear()
+	_player = null
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+# 清栈（不逐屏走 close 的阻断翻转，末尾统一解除）
+func _close_all() -> void:
+	while not _stack.is_empty():
+		var top: Control = _stack.pop_back()
+		if is_instance_valid(top):
+			if top.has_method("unbind"):
+				top.unbind()
+			top.queue_free()
+	if _blocked:
+		_blocked = false
+		Mc.input._set_blocked(false)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# toast 到期回收（按 Mc.clock 计）
+func _on_tick(_n: int) -> void:
+	if _toasts.is_empty():
+		return
+	var alive: Array = []
+	for t: Dictionary in _toasts:
+		t["left"] = int(t["left"]) - 1
+		var node: Control = t["node"]
+		if int(t["left"]) > 0 and is_instance_valid(node):
+			alive.append(t)
+		elif is_instance_valid(node):
+			node.queue_free()
+	_toasts = alive

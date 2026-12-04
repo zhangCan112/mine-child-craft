@@ -6,10 +6,34 @@
 extends GutTest
 
 const DIR := "res://packs/trial"
+const _Column := preload("res://mc_engine/internal/chunk_column.gd")  # t2:allow 夹具列状态机（test_container / test_save 同款）
+const OVEN_POS := Vector3i(4, 70, 4)
 
 
 func after_each() -> void:
 	Mc.packs.unload(&"trial")
+	Mc.game._current_slot = -1
+	Mc.world._end()
+	for e in Mc.entities.all():
+		Mc.entities._forget(e)
+		e.free()
+	_remove_slot()
+
+
+func _remove_slot() -> void:
+	var dir := "user://mc/"  # t2:allow 清理存档槽（test_save 同款）
+	if not DirAccess.dir_exists_absolute(dir):  # t2:allow 清理存档槽（test_save 同款）
+		return
+	for d: String in DirAccess.get_directories_at(dir):  # t2:allow 清理存档槽（test_save 同款）
+		for f: String in DirAccess.get_files_at(dir + d):  # t2:allow 清理存档槽（test_save 同款）
+			DirAccess.remove_absolute(dir + d + "/" + f)  # t2:allow 清理存档槽（test_save 同款）
+		DirAccess.remove_absolute(dir + d)  # t2:allow 清理存档槽（test_save 同款）
+
+
+func _put_test_column() -> void:
+	var col := _Column.new(0, 0)
+	col.state = _Column._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, col)
 
 
 func test_load_registers_block_and_recipe() -> void:
@@ -78,3 +102,64 @@ func test_review_a_revisions() -> void:
 	# 上述断言依赖引擎按契约 push_error（去缺省前的校验报错属预期），标记为已处理
 	for err in get_errors():
 		err.handled = true
+
+
+# W3-03 扩展（验收 3）：零脚本容器 trial:oven —— get_container 3 槽 + 存档 round-trip +
+# use_block 赢家四参类型化调用 + unload → null / 钩子空 + 再 load 容器内容恢复
+func test_container_and_use_block_hook() -> void:
+	_remove_slot()
+	assert_true(Mc.packs.load(DIR))
+	assert_true(Mc.blocks.has(&"trial:oven"))
+	var odef := Mc.blocks.get_def(&"trial:oven")
+	assert_eq(odef.inventory_size, 3, "oven inventory_size = 3")
+	assert_eq(odef.screen, &"furnace", "oven screen = furnace")
+	assert_almost_eq(odef.hardness, 3.5, 0.0001, "oven hardness = 3.5")
+	# 零脚本：def 无附加脚本
+	_put_test_column()
+	var oven := Mc.blocks.state(&"trial:oven")
+	assert_true(Mc.world.edit(OVEN_POS, oven), "edit 放 oven")
+	var c := Mc.world.get_container(OVEN_POS)
+	assert_not_null(c, "get_container 非空")
+	if c == null:
+		return
+	assert_eq(c.size, 3, "容器 3 槽")
+	var st := McStack.new()
+	st.item_id = &"minecraft:oak_planks"
+	st.count = 7
+	c.set_slot(1, st)
+	# 存档 round-trip：save → end_world(false) → load → 列就绪 → 槽 1 planks×7
+	Mc.game._current_slot = 1
+	assert_true(await Mc.save.save(1), "save 完成")
+	assert_true(await Mc.game.end_world(false), "end_world(false)")
+	assert_null(Mc.world.get_container(OVEN_POS), "世界已清 → null")
+	assert_true(Mc.save.load(1), "load(1)")
+	# 列就绪：decode 入表为 LOADING（真机由 streamer 推进）→ 夹具推进到 GENERATED
+	#（不重建夹具列：decoded 列已含 oven，覆盖会抹掉方块）
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	assert_not_null(col, "存档列回载")
+	if col != null and col.state < _Column._GENERATED:
+		col.state = _Column._GENERATED
+	var c2 := Mc.world.get_container(OVEN_POS)
+	assert_not_null(c2, "载入后容器重建")
+	if c2 != null:
+		assert_eq(c2.size, 3, "重建容器 3 槽")
+		assert_eq(c2.get_slot(1).item_id, &"minecraft:oak_planks", "槽 1 planks")
+		assert_eq(c2.get_slot(1).count, 7, "槽 1 ×7")
+	# use_block 赢家：四参类型化调用；trial:test_block → true，其它 → false
+	var cb := Mc.hooks.get_hook(&"use_block")
+	assert_true(cb.is_valid(), "use_block 钩子已注册")
+	assert_true(cb.call(OVEN_POS, Mc.blocks.state(&"trial:test_block"), null, null),
+		"test_block → 消费 true")
+	assert_false(cb.call(OVEN_POS, Mc.blocks.state(&"trial:oven"), null, null),
+		"其它方块 → false")
+	# unload → def 缺失 get_container null（登记项保留）、钩子空；再 load → 容器内容恢复
+	assert_true(Mc.packs.unload(&"trial"))
+	assert_null(Mc.world.get_container(OVEN_POS), "unload 后 def 缺失 → null")
+	assert_false(Mc.hooks.get_hook(&"use_block").is_valid(), "teardown 后钩子空")
+	assert_true(Mc.packs.load(DIR), "再加载")
+	var c3 := Mc.world.get_container(OVEN_POS)
+	assert_not_null(c3, "重注册后容器恢复")
+	if c3 != null:
+		assert_eq(c3.get_slot(1).item_id, &"minecraft:oak_planks", "内容恢复 planks")
+		assert_eq(c3.get_slot(1).count, 7, "内容恢复 ×7")
+	assert_true(c3 == c2, "同一登记对象（字典常驻）")

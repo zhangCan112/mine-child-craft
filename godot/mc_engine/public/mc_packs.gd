@@ -128,11 +128,11 @@ func _read_manifest(pack_dir: String) -> Dictionary:
 # data glob（票 W2-01 契约 5）："**/*.tres" 递归 .tres（W0 口径不变）；"*/*.json" 单层 .json
 # 以 JSON 资源（ResourceLoader.load）读 Array[Dictionary] → _from_dict 构造 def
 func _register_data(pack_dir: String, data: Dictionary) -> bool:
-	# S6：未知 kind 一次性报，不进文件循环
+	# S6：未知 kind 一次性报，不进文件循环（W3 起支持 blocks / items / recipes / tags）
 	for kind in data.keys():
-		if kind != "blocks" and kind != "items" and kind != "recipes":
-			push_warning("McPacks：未知 data kind「%s」，W1 接入，跳过" % kind)
-	for kind in ["blocks", "items", "recipes"]:
+		if kind != "blocks" and kind != "items" and kind != "recipes" and kind != "tags":
+			push_warning("McPacks：未知 data kind「%s」，W3 起支持 blocks / items / recipes / tags，跳过" % kind)
+	for kind in ["blocks", "items", "recipes", "tags"]:
 		if not data.has(kind):
 			continue
 		var glob := String(data[kind])
@@ -179,9 +179,18 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 						Mc.blocks.register(Mc.blocks._from_dict(item))
 					elif kind == "items":
 						Mc.items.register(Mc.items._from_dict(item))
+					elif kind == "recipes":
+						Mc.recipes.register(Mc.recipes._from_dict(item))
 					else:
-						push_error("McPacks：recipes 不支持 JSON 表（%s）" % f)
-						return false
+						# tags：[{tag, ids}] → Mc.items.register_tag（归属本包，卸载自动回滚）
+						var tag := StringName(String(item.get("tag", "")))
+						if tag == &"":
+							push_error("McPacks：%s tags 行缺 tag（%s）" % [f, String(item.get("id", "?"))])
+							return false
+						var ids: Array[StringName] = []
+						for id_v: Variant in item.get("ids", []):
+							ids.append(StringName(String(id_v)))
+						Mc.items.register_tag(tag, ids)
 				continue
 			var res := ResourceLoader.load(f)
 			if res == null:

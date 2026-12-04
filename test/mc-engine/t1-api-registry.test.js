@@ -161,3 +161,39 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
     }
   }
 });
+
+// 欠账四（W4-05）：拼错名即报错的三处静态门禁（GUT 运行时用例经私有 _last_error 观测，见 tests/unit）
+test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支', () => {
+  const engine = path.join(GODOT, 'mc_engine');
+
+  // ① rule_defaults.gd：value()（同名读值函数）对未知名 rule push_error，不静默 null
+  const ruleSrc = fs.readFileSync(path.join(engine, 'internal', 'rule_defaults.gd'), 'utf8');
+  assert.match(ruleSrc, /static func value\([\s\S]{0,200}?not _DEFAULTS\.has\([\s\S]{0,200}?push_error/,
+    'Rule.value 缺未知名 push_error 守卫');
+
+  // ② mc_events.gd：EVENTS 名表 = API §3.10 全 18 名（拼错/漏抄即红）+ emit/on 接守卫
+  const evSrc = fs.readFileSync(path.join(engine, 'public', 'mc_events.gd'), 'utf8');
+  const expected = ['block_edited', 'block_broken', 'entity_spawned', 'entity_died', 'entity_hurt',
+    'player_changed', 'player_died', 'player_respawned', 'recipe_crafted', 'item_picked_up',
+    'item_damaged', 'item_broke', 'tick', 'phase_changed',
+    'save_loaded', 'save_saved', 'pack_loaded', 'pack_unloaded'];
+  const mConst = evSrc.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(mConst, 'mc_events.gd 缺 const EVENTS 名表');
+  const got = [...mConst[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);
+  assert.deepStrictEqual(got.sort(), [...expected].sort(), `EVENTS 与 API §3.10 不同源: 实际 [${got.join(', ')}]`);
+  assert.match(evSrc, /EVENTS\.has\(event\)\s+or\s+String\(event\)\.contains\(":"\)/,
+    '事件名校验须放行 EVENTS 内或带 ns: 前缀的名字');
+  assert.match(evSrc, /func emit\([\s\S]{0,200}?_check_name\(event/,
+    'emit 缺未知名守卫');
+  assert.match(evSrc, /func _add\([\s\S]{0,200}?_check_name\(event/,
+    'on/once（_add）缺未知名守卫');
+  // const 不计 T1 的 M 预算：memberRe 只数 var|signal，EVENTS 为 const —— 防将来误改成 var
+  assert.doesNotMatch(evSrc, /^var\s+EVENTS\b/m, 'EVENTS 必须保持 const（var 会计入 M 预算）');
+
+  // ③ mc_entity.gd：_player() 不再优先读测试缝 _test_player，统一走 Mc.game.player
+  const entSrc = fs.readFileSync(path.join(engine, 'public', 'mc_entity.gd'), 'utf8');
+  assert.doesNotMatch(entSrc, /_test_player/, 'mc_entity.gd 仍引用 _test_player（W2-03 后应删）');
+  const fn = entSrc.match(/func _player\(\)\s*->\s*Node:[\s\S]{0,200}?return null/);
+  assert.ok(fn, 'mc_entity.gd 缺 _player()');
+  assert.match(fn[0], /Mc\.game\.player/, '_player() 须走 Mc.game.player');
+});

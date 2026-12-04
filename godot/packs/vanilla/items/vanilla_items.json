@@ -1,548 +1,511 @@
 [
-    {
-        "id":  "minecraft:wooden_pickaxe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "pickaxe",
-                     "tier":  0,
-                     "speed":  2,
-                     "attack_damage":  2,
-                     "attack_speed":  1.2
-                 },
-        "durability":  59,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+  {
+    "id": "minecraft:wooden_pickaxe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "pickaxe",
+      "tier": 0,
+      "speed": 2,
+      "attack_damage": 2,
+      "attack_speed": 1.2
     },
-    {
-        "id":  "minecraft:wooden_axe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "axe",
-                     "tier":  0,
-                     "speed":  2,
-                     "attack_damage":  7,
-                     "attack_speed":  0.8
-                 },
-        "durability":  59,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 59,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wooden_pickaxe.png"
+  },
+  {
+    "id": "minecraft:wooden_axe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "axe",
+      "tier": 0,
+      "speed": 2,
+      "attack_damage": 7,
+      "attack_speed": 0.8
     },
-    {
-        "id":  "minecraft:wooden_shovel",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "shovel",
-                     "tier":  0,
-                     "speed":  2,
-                     "attack_damage":  2.5,
-                     "attack_speed":  1
-                 },
-        "durability":  59,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 59,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wooden_axe.png"
+  },
+  {
+    "id": "minecraft:wooden_shovel",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "shovel",
+      "tier": 0,
+      "speed": 2,
+      "attack_damage": 2.5,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:wooden_sword",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "sword",
-                     "tier":  0,
-                     "speed":  2,
-                     "attack_damage":  4,
-                     "attack_speed":  1.6
-                 },
-        "durability":  59,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 59,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wooden_shovel.png"
+  },
+  {
+    "id": "minecraft:wooden_sword",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "sword",
+      "tier": 0,
+      "speed": 2,
+      "attack_damage": 4,
+      "attack_speed": 1.6
     },
-    {
-        "id":  "minecraft:stone_pickaxe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "pickaxe",
-                     "tier":  1,
-                     "speed":  4,
-                     "attack_damage":  4,
-                     "attack_speed":  1.2
-                 },
-        "durability":  131,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 59,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wooden_sword.png"
+  },
+  {
+    "id": "minecraft:stone_pickaxe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "pickaxe",
+      "tier": 1,
+      "speed": 4,
+      "attack_damage": 4,
+      "attack_speed": 1.2
     },
-    {
-        "id":  "minecraft:stone_axe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "axe",
-                     "tier":  1,
-                     "speed":  4,
-                     "attack_damage":  9,
-                     "attack_speed":  0.9
-                 },
-        "durability":  131,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 131,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/stone_pickaxe.png"
+  },
+  {
+    "id": "minecraft:stone_axe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "axe",
+      "tier": 1,
+      "speed": 4,
+      "attack_damage": 9,
+      "attack_speed": 0.9
     },
-    {
-        "id":  "minecraft:stone_shovel",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "shovel",
-                     "tier":  1,
-                     "speed":  4,
-                     "attack_damage":  3.5,
-                     "attack_speed":  1
-                 },
-        "durability":  131,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 131,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/stone_axe.png"
+  },
+  {
+    "id": "minecraft:stone_shovel",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "shovel",
+      "tier": 1,
+      "speed": 4,
+      "attack_damage": 3.5,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:stone_sword",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "sword",
-                     "tier":  1,
-                     "speed":  4,
-                     "attack_damage":  5,
-                     "attack_speed":  1.6
-                 },
-        "durability":  131,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 131,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/stone_shovel.png"
+  },
+  {
+    "id": "minecraft:stone_sword",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "sword",
+      "tier": 1,
+      "speed": 4,
+      "attack_damage": 5,
+      "attack_speed": 1.6
     },
-    {
-        "id":  "minecraft:iron_pickaxe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "pickaxe",
-                     "tier":  2,
-                     "speed":  6,
-                     "attack_damage":  6,
-                     "attack_speed":  1.2
-                 },
-        "durability":  250,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 131,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/stone_sword.png"
+  },
+  {
+    "id": "minecraft:iron_pickaxe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "pickaxe",
+      "tier": 2,
+      "speed": 6,
+      "attack_damage": 6,
+      "attack_speed": 1.2
     },
-    {
-        "id":  "minecraft:iron_axe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "axe",
-                     "tier":  2,
-                     "speed":  6,
-                     "attack_damage":  9,
-                     "attack_speed":  1
-                 },
-        "durability":  250,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 250,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_pickaxe.png"
+  },
+  {
+    "id": "minecraft:iron_axe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "axe",
+      "tier": 2,
+      "speed": 6,
+      "attack_damage": 9,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:iron_shovel",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "shovel",
-                     "tier":  2,
-                     "speed":  6,
-                     "attack_damage":  4.5,
-                     "attack_speed":  1
-                 },
-        "durability":  250,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 250,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_axe.png"
+  },
+  {
+    "id": "minecraft:iron_shovel",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "shovel",
+      "tier": 2,
+      "speed": 6,
+      "attack_damage": 4.5,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:iron_sword",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "sword",
-                     "tier":  2,
-                     "speed":  6,
-                     "attack_damage":  6,
-                     "attack_speed":  1.6
-                 },
-        "durability":  250,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 250,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_shovel.png"
+  },
+  {
+    "id": "minecraft:iron_sword",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "sword",
+      "tier": 2,
+      "speed": 6,
+      "attack_damage": 6,
+      "attack_speed": 1.6
     },
-    {
-        "id":  "minecraft:diamond_pickaxe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "pickaxe",
-                     "tier":  3,
-                     "speed":  8,
-                     "attack_damage":  8,
-                     "attack_speed":  1.2
-                 },
-        "durability":  1561,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 250,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_sword.png"
+  },
+  {
+    "id": "minecraft:diamond_pickaxe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "pickaxe",
+      "tier": 3,
+      "speed": 8,
+      "attack_damage": 8,
+      "attack_speed": 1.2
     },
-    {
-        "id":  "minecraft:diamond_axe",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "axe",
-                     "tier":  3,
-                     "speed":  8,
-                     "attack_damage":  9,
-                     "attack_speed":  1
-                 },
-        "durability":  1561,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 1561,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_pickaxe.png"
+  },
+  {
+    "id": "minecraft:diamond_axe",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "axe",
+      "tier": 3,
+      "speed": 8,
+      "attack_damage": 9,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:diamond_shovel",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "shovel",
-                     "tier":  3,
-                     "speed":  8,
-                     "attack_damage":  5.5,
-                     "attack_speed":  1
-                 },
-        "durability":  1561,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 1561,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_axe.png"
+  },
+  {
+    "id": "minecraft:diamond_shovel",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "shovel",
+      "tier": 3,
+      "speed": 8,
+      "attack_damage": 5.5,
+      "attack_speed": 1
     },
-    {
-        "id":  "minecraft:diamond_sword",
-        "max_stack":  1,
-        "food":  null,
-        "tool":  {
-                     "type":  "sword",
-                     "tier":  3,
-                     "speed":  8,
-                     "attack_damage":  7,
-                     "attack_speed":  1.6
-                 },
-        "durability":  1561,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
+    "durability": 1561,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_shovel.png"
+  },
+  {
+    "id": "minecraft:diamond_sword",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "sword",
+      "tier": 3,
+      "speed": 8,
+      "attack_damage": 7,
+      "attack_speed": 1.6
     },
-    {
-        "id":  "minecraft:stick",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:coal",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:charcoal",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:oak_log",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:oak_log"
-    },
-    {
-        "id":  "minecraft:oak_planks",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:oak_planks"
-    },
-    {
-        "id":  "minecraft:cobblestone",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:cobblestone"
-    },
-    {
-        "id":  "minecraft:dirt",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:dirt"
-    },
-    {
-        "id":  "minecraft:crafting_table",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:crafting_table"
-    },
-    {
-        "id":  "minecraft:furnace",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:furnace"
-    },
-    {
-        "id":  "minecraft:torch",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:torch"
-    },
-    {
-        "id":  "minecraft:apple",
-        "max_stack":  64,
-        "food":  [
-                     4,
-                     2.4
-                 ],
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:bread",
-        "max_stack":  64,
-        "food":  [
-                     5,
-                     6
-                 ],
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:raw_iron",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:diamond",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:flint",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:gravel",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:gravel"
-    },
-    {
-        "id":  "minecraft:oak_sapling",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  "minecraft:oak_sapling"
-    },
-    {
-        "id":  "minecraft:wheat_seeds",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:raw_copper",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:lapis_lazuli",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    },
-    {
-        "id":  "minecraft:redstone",
-        "max_stack":  64,
-        "food":  null,
-        "tool":  null,
-        "durability":  0,
-        "visual":  null,
-        "tags":  [
-
-                 ],
-        "place_block":  ""
-    }
+    "durability": 1561,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_sword.png"
+  },
+  {
+    "id": "minecraft:stick",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/stick.png"
+  },
+  {
+    "id": "minecraft:coal",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/coal.png"
+  },
+  {
+    "id": "minecraft:charcoal",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/charcoal.png"
+  },
+  {
+    "id": "minecraft:oak_log",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_log",
+    "icon": "res://packs/vanilla/textures/block/oak_log.png"
+  },
+  {
+    "id": "minecraft:oak_planks",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_planks",
+    "icon": "res://packs/vanilla/textures/block/oak_planks.png"
+  },
+  {
+    "id": "minecraft:cobblestone",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:cobblestone",
+    "icon": "res://packs/vanilla/textures/block/cobblestone.png"
+  },
+  {
+    "id": "minecraft:dirt",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:dirt",
+    "icon": "res://packs/vanilla/textures/block/dirt.png"
+  },
+  {
+    "id": "minecraft:crafting_table",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:crafting_table",
+    "icon": "res://packs/vanilla/textures/block/crafting_table_side.png"
+  },
+  {
+    "id": "minecraft:furnace",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:furnace",
+    "icon": "res://packs/vanilla/textures/block/furnace_side.png"
+  },
+  {
+    "id": "minecraft:torch",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:torch",
+    "icon": "res://packs/vanilla/textures/block/torch.png"
+  },
+  {
+    "id": "minecraft:apple",
+    "max_stack": 64,
+    "food": [
+      4,
+      2.4
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/apple.png"
+  },
+  {
+    "id": "minecraft:bread",
+    "max_stack": 64,
+    "food": [
+      5,
+      6
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/bread.png"
+  },
+  {
+    "id": "minecraft:raw_iron",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/raw_iron.png"
+  },
+  {
+    "id": "minecraft:diamond",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond.png"
+  },
+  {
+    "id": "minecraft:flint",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/flint.png"
+  },
+  {
+    "id": "minecraft:gravel",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:gravel",
+    "icon": "res://packs/vanilla/textures/block/gravel.png"
+  },
+  {
+    "id": "minecraft:oak_sapling",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_sapling",
+    "icon": "res://packs/vanilla/textures/block/oak_sapling.png"
+  },
+  {
+    "id": "minecraft:wheat_seeds",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wheat_seeds.png"
+  },
+  {
+    "id": "minecraft:raw_copper",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/raw_copper.png"
+  },
+  {
+    "id": "minecraft:lapis_lazuli",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/lapis_lazuli.png"
+  },
+  {
+    "id": "minecraft:redstone",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/redstone.png"
+  }
 ]

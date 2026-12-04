@@ -257,11 +257,9 @@ func _try_pickup() -> void:
 		_pickup_delay = int(_Rule.value(&"pickup_delay_ticks"))
 
 
-# 拾取目标：Mc.game.player（W2-03 落地后生效）。测试缝 = Mc.entities._test_player 显式注入
-#（不走 Mc.get("game").get("player") 反射——McEntity→McGame 有 preload 环风险，W2-03 后删 _test_player）
+# 拾取目标：统一走 Mc.game.player（W2-03 已提供）。欠账四：删优先读测试缝的分支；
+# 测试缝 = mc_entities.gd 的显式测试注入口（供 GUT 拾取用例直接构造场景）
 func _player() -> Node:
-	if Mc.entities != null and Mc.entities._test_player != null:
-		return Mc.entities._test_player
 	if Mc.game != null and Mc.game.player != null:
 		return Mc.game.player
 	return null

@@ -1,8 +1,9 @@
 ## mc_recipes.gd — public
-## 职责：配方注册表（Mc.recipes）；W0 只做 CRAFT_SHAPED 有序含镜像含平移匹配
-## interface: register / match / smelt_result / fuel_ticks（engine-api §3.2；smelt/fuel W1-10）
-## 依赖: Mc（门面）、McRecipe / McStack、McPacks._loading_id（登记归属）
-## 可测性: 零 SceneTree；GUT 黑盒经 tests/gate/test_t4 验证
+## 职责：配方注册表（Mc.recipes）；CRAFT_SHAPED（平移 + 水平镜像 + # 标签键）/ CRAFT_SHAPELESS
+##   （多重集回溯）/ SMELT / FUEL；候选序 shaped 先、各按注册序（票 W3-04 契约 1）
+## interface: register / match / smelt_result / fuel_ticks（engine-api §3.2；smelt/fuel W5–6）
+## 依赖: Mc（门面）、McRecipe / McStack、Mc.items.in_tag、McPacks._loading_id（登记归属）
+## 可测性: 零 SceneTree；GUT tests/unit/test_recipes_match.gd
 class_name McRecipes
 extends Node
 
@@ -38,9 +39,9 @@ func register(recipe: McRecipe) -> void:
 					push_error("McRecipes.register：key 缺少 pattern 键「%s」，忽略" % ch)
 					return
 		for k in recipe.key:
-			if String(recipe.key[k]).begins_with("#"):
-				# W0 限制：# 标签键永不匹配
-				push_warning("McRecipes.register：# 标签键「%s」W0 不参与匹配" % k)
+			if not (String(recipe.key[k]) != "" and recipe.key[k] is String):
+				push_error("McRecipes.register：key「%s」值须为 String，忽略" % k)
+				return
 	elif recipe.kind == &"CRAFT_SHAPELESS" and recipe.ingredients.is_empty():
 		push_error("McRecipes.register：CRAFT_SHAPELESS ingredients 为空，忽略")
 		return
@@ -52,7 +53,8 @@ func register(recipe: McRecipe) -> void:
 
 
 func match(grid: Array[McStack], width: int) -> McRecipe:
-	# W0：CRAFT_SHAPED；grid 行主序，height = grid.size() / width；宽限 2 / 3
+	# W3-04：CRAFT_SHAPED（含平移 + 水平镜像 + 标签键）先于 CRAFT_SHAPELESS（多重集回溯），
+	# 各按注册序，首个命中返回；grid 行主序，height = grid.size() / width；宽限 2 / 3
 	if width != 2 and width != 3:
 		return null
 	if grid.size() == 0 or grid.size() % width != 0:
@@ -73,6 +75,8 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 		return null
 	var box_h := max_r - min_r + 1
 	var box_w := max_c - min_c + 1
+	# 候选序两遍扫：先全量 CRAFT_SHAPED（注册序），再全量 CRAFT_SHAPELESS——
+	# 单循环会在 shapeless 先注册时抢先返回，破坏 "shaped 先" 优先级
 	for recipe in _recipes:
 		if recipe.kind != &"CRAFT_SHAPED":
 			continue
@@ -87,6 +91,9 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 		var flipped := _mirror(rows)
 		if _fits(grid, width, min_r, min_c, rows, recipe.key) \
 				or _fits(grid, width, min_r, min_c, flipped, recipe.key):
+			return recipe
+	for recipe in _recipes:
+		if recipe.kind == &"CRAFT_SHAPELESS" and _shapeless_ok(grid, recipe.ingredients):
 			return recipe
 	return null
 
@@ -188,21 +195,88 @@ func _mirror(rows: PackedStringArray) -> PackedStringArray:
 
 func _fits(grid: Array[McStack], width: int, min_r: int, min_c: int,
 		rows: PackedStringArray, key: Dictionary) -> bool:
-	# 逐格比对：pattern 空位（. / 空格）须空格；物品键比对 String(item_id)；# 标签键 W0 不匹配
+	# 逐格比对：pattern 空位（. / 空格）须空格；键经 _cell_ok（物品等值 / # 标签）
 	for r in rows.size():
 		for c in rows[0].length():
 			var st := _cell(grid, width, min_r + r, min_c + c)
 			var ch := rows[r][c]
-			var is_empty_cell := st.is_empty()
 			if ch == "." or ch == " ":
-				if not is_empty_cell:
+				if not st.is_empty():
 					return false
 			else:
-				if is_empty_cell:
+				if st.is_empty():
 					return false
-				var expected := String(key.get(ch, ""))
-				if expected == "" or expected.begins_with("#"):
-					return false
-				if String(st.item_id) != expected:
+				if not _cell_ok(st, String(key.get(ch, ""))):
 					return false
 	return true
+
+
+# 键解析（W3-04）："#ns:tag" → Mc.items.in_tag(tag).has(item_id)；否则物品 id 等值
+func _cell_ok(stack: McStack, key_str: String) -> bool:
+	if key_str == "":
+		return false
+	if key_str.begins_with("#"):
+		var tag := StringName(key_str.substr(1))
+		return Mc.items.in_tag(tag).has(stack.item_id)
+	return String(stack.item_id) == key_str
+
+
+# 无序（W3-04）：非空格多重集 = ingredients 多重集（位置无关）；
+# tag 成分可配任一成员，回溯配对，每格只用一次
+func _shapeless_ok(grid: Array[McStack], ingredients: Array[StringName]) -> bool:
+	var cells: Array[McStack] = []
+	for st in grid:
+		if st != null and not st.is_empty():
+			cells.append(st)
+	if cells.size() != ingredients.size():
+		return false
+	var used := []
+	for i in cells.size():
+		used.append(false)
+	return _pair(ingredients, 0, cells, used)
+
+
+func _pair(ingredients: Array[StringName], i: int, cells: Array[McStack], used: Array) -> bool:
+	if i >= ingredients.size():
+		return true
+	for c in cells.size():
+		if used[c]:
+			continue
+		var ing := String(ingredients[i])
+		var ok := false
+		if ing.begins_with("#"):
+			ok = Mc.items.in_tag(StringName(ing.substr(1))).has(cells[c].item_id)
+		else:
+			ok = String(cells[c].item_id) == ing
+		if ok:
+			used[c] = true
+			if _pair(ingredients, i + 1, cells, used):
+				return true
+			used[c] = false
+	return false
+
+
+# W3-04 契约 1：JSON 配方行 → McRecipe（字段 kind/pattern/key/ingredients/result_id/
+# result_count/input/xp/cook_ticks；缺 result_count = 1；pattern → PackedStringArray、
+# key 键为单字符 String、值为 String、ingredients → Array[StringName]）
+func _from_dict(d: Dictionary) -> McRecipe:
+	var recipe := McRecipe.new()
+	recipe.kind = StringName(String(d.get("kind", "CRAFT_SHAPED")))
+	var pattern: PackedStringArray = []
+	for row_v: Variant in d.get("pattern", []):
+		pattern.append(String(row_v))
+	recipe.pattern = pattern
+	var key: Dictionary = {}
+	for k: Variant in d.get("key", {}).keys():
+		key[String(k)] = String(d["key"][k])
+	recipe.key = key
+	var ingredients: Array[StringName] = []
+	for ing_v: Variant in d.get("ingredients", []):
+		ingredients.append(StringName(String(ing_v)))
+	recipe.ingredients = ingredients
+	recipe.result_id = StringName(String(d.get("result_id", "")))
+	recipe.result_count = int(d.get("result_count", 1))
+	recipe.input = StringName(String(d.get("input", "")))
+	recipe.xp = float(d.get("xp", 0))
+	recipe.cook_ticks = int(d.get("cook_ticks", 0))
+	return recipe

@@ -1,10 +1,12 @@
 {
-  "generated_at": "2026-12-03T23:00:22.950Z",
+  "generated_at": "2026-12-04T02:19:53.104Z",
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
-    "blocks/vanilla_blocks.json": "75730731328187809d31a0245b66a773a2c235ed",
-    "items/vanilla_items.json": "5b59b8b95a8bfcf87d332679926d7ed4b78f02a7",
+    "blocks/vanilla_blocks.json": "869ef680fb72e149c8ae436cd47ee70331327e36",
+    "items/vanilla_items.json": "ab04ae6caa35715b8542c7d495d7fca53885ef53",
     "rules/rules.json": "93a9487ffe7549fa55dcb2d8ba1c5941b735854a",
-    "manifest.json": "ee727637e229210e8f63e453902de28061964239"
+    "manifest.json": "70734300f564578e4920803afec6378652e747f9",
+    "recipes/vanilla_recipes.json": "dfc23e20a163acdec203551ac658b048ec36434a",
+    "tags/vanilla_item_tags.json": "1073531d93b596ee4350916b239ab55c06010d72"
   }
 }

@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="StyleBoxFlat" id="sb_tip"]
+bg_color = Color(0.0625, 0, 0.0625, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3125, 0, 1, 1)
+
+[node name="TooltipBase" type="PanelContainer"]
+visible = false
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_tip")
+
+[node name="Label" type="Label" parent="."]
+mouse_filter = 2

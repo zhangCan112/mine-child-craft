@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_hotbar.gd" id="1_scr"]
+
+[sub_resource type="LabelSettings" id="ls_count"]
+font_size = 8
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Hotbar" type="Control"]
+mouse_filter = 2
+script = ExtResource("1_scr")
+
+[node name="CountProto" type="Label" parent="."]
+visible = false
+horizontal_alignment = 2
+vertical_alignment = 2
+label_settings = SubResource("ls_count")

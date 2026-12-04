@@ -1,0 +1,57 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_furnace.gd" id="1_scr"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
+
+[sub_resource type="Resource" id="inv_slot"]
+script = ExtResource("3_inv")
+width = 1
+
+[sub_resource type="StyleBoxFlat" id="sb_black"]
+bg_color = Color(0, 0, 0, 1)
+
+[node name="FurnaceBase" type="Control"]
+offset_right = 176.0
+offset_bottom = 166.0
+script = ExtResource("1_scr")
+
+[node name="Panel" type="Panel" parent="."]
+offset_right = 176.0
+offset_bottom = 166.0
+theme_override_styles/panel = SubResource("sb_black")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 4.0
+offset_right = 88.0
+offset_bottom = 20.0
+text = "furnace"
+
+[node name="Input" type="Control" parent="."]
+offset_left = 56.0
+offset_top = 30.0
+offset_right = 74.0
+offset_bottom = 48.0
+script = ExtResource("2_view")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
+
+[node name="Fuel" type="Control" parent="."]
+offset_left = 56.0
+offset_top = 66.0
+offset_right = 74.0
+offset_bottom = 84.0
+script = ExtResource("2_view")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
+
+[node name="Output" type="Control" parent="."]
+offset_left = 110.0
+offset_top = 48.0
+offset_right = 128.0
+offset_bottom = 66.0
+script = ExtResource("2_view")
+inventory = SubResource("inv_slot")
+interaction_mode = 1
+cell_size = Vector2(18, 18)

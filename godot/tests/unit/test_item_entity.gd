@@ -1,7 +1,7 @@
 ## test_item_entity.gd — test
 ## 职责：W2-05 掉落物实体用例——拾取延迟 10/40、合并 0.75、消失 6000（卸载暂停）、满包留原地、
 ##   重力 / 地面摩擦序列、实体持久化快照 round-trip 与未加载列挂起恢复
-## interface: test_*（GUT）；FakePlayer 替身（Mc.game.player 属 W2-03，落地前经 Mc.entities._test_player 注入）
+## interface: test_*（GUT）；玩家 = 真 McPlayer（欠账四后拾取目标统一走 Mc.game.player，测试直接给 Mc.game.player 注入并复位）
 ## 依赖: Mc.entities / world / packs / events、McInventory / McStack、GUT
 ## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = await 3 物理帧
 extends GutTest
@@ -13,25 +13,6 @@ const VANILLA := "res://packs/vanilla"
 var _picked: Array = []
 
 
-# 玩家替身：inventory（36 格）+ add_xp（契约 7 曲线，W2-03 在 mc_player 实装同一口径）
-class FakePlayer extends Node3D:
-	const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
-	var inventory: McInventory
-	var xp_points: int = 0
-	var xp_level: int = 0
-
-	func _init() -> void:
-		inventory = McInventory.new(36)
-
-	func add_xp(points: int) -> void:
-		xp_points += points
-		var curve_v: Variant = Rule.value(&"xp_level_curve")
-		var curve: Array = curve_v if curve_v is Array else []
-		while xp_level < curve.size() and xp_points >= int(curve[xp_level]):
-			xp_points -= int(curve[xp_level])
-			xp_level += 1
-
-
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
 	_fixture_column()
@@ -39,7 +20,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Mc.entities._test_player = null
+	Mc.game.player = null
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
@@ -66,11 +47,11 @@ func _fixture_floor() -> void:
 	add_child_autofree(body)
 
 
-func _make_player(pos: Vector3) -> FakePlayer:
-	var p := FakePlayer.new()
+func _make_player(pos: Vector3) -> McPlayer:
+	var p := McPlayer.new()
 	p.position = pos
 	add_child_autofree(p)
-	Mc.entities._test_player = p
+	Mc.game.player = p  # 欠账四：拾取目标统一 Mc.game.player（mc_entity._player 唯一来源）
 	return p
 
 

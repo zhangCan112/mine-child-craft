@@ -53,6 +53,9 @@ const _DEFAULTS := {
 
 
 static func value(name: StringName) -> Variant:
+	# 欠账四：未知名 rule → push_error 并回缺省（不静默 null）；带显式缺省的 read() 不在此拦
+	if not _DEFAULTS.has(name):
+		push_error("Rule.value：未知 rule 名 %s，回缺省 null" % name)
 	return read(name, _DEFAULTS.get(name, null))
 
 

@@ -18,3 +18,5 @@ func _ready() -> void:
 			add_child(load("res://app/js_proto.tscn").instantiate())
 		elif query.contains("scene=bridge"):
 			add_child(load("res://app/bridge_check.tscn").instantiate())
+		elif query.contains("scene=bench"):
+			add_child(load("res://app/bench_web.tscn").instantiate())  # W2-06 基准页

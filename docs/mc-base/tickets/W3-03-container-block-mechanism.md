@@ -37,4 +37,19 @@
 - 等 1 帧再断言（屏幕 `bind` 后桥 `pull` 同步完成，但 grabbed / HUD 树要 1 帧）；回执用成员变量接。
 
 ## 实测记录
-（待填）
+- `--import`：零错误（E:\godot\4.7.2-stable console exe，2026-12-04）。
+- `GUT(tests/unit/test_container.gd)`：8 用例 / 136 断言全绿（含 T3 零包 2 用例：mc_bare 回落 + toast 40 tick 消失；开屏 / 潜行 / use_block / ESC 关栈全过）。
+- `GUT(tests/gate/test_t4_trial_pack.gd)`：4 用例 / 58 断言全绿（扩展用例 test_container_and_use_block_hook：oven 3 槽 + 存档 round-trip + 四参 use_block + unload→null→重载恢复；独立跑全绿，全量跑曾受其它用例 push_error 计数污染，见坑④）。
+- `GUT(tests/unit/test_inv_bridge.gd)`：7 用例全绿（夹具改用 Mc.hud 的全树唯一 GrabbedItemStackView，不再自建）。
+- 全量 GUT：181/192 用例绿；11 红全在并行票进行中文件（mc_events / mc_entity `_test_player` 删分支、rule_defaults 名守卫遗留项、W3-04 hud_crafting）——均非本票改动面。
+- `npm test`：3432/3437 绿；3 红同源（GUT 全量封装 / bench_web.gd 模块头 / 名守卫遗留项），皆并行票进行中。
+- 指针 / 阻断实测：开屏后 `Input.mouse_mode == VISIBLE`、`Mc.input._blocked == true`；ESC 关栈顶后 `_blocked == false`。headless 探针：`Input.mouse_mode` 写 CAPTURED 后回读恒 0（DisplayServer headless 不回读捕获态）→ ⑦ 改断 `_blocked` 双旗，偏差①。
+- use E2E：`Input.action_press("mc_use")` + 1 物理帧可触发 just_pressed（ `_use_e2e` 路径命中过），夹具列无碰撞体玩家自由落体 → `_drive_use` 每轮 teleport 锚点 + 白盒 `_try_use(look_target())` 回退（test_place 白盒同口径），偏差②。
+- 坑：① GrabbedItemStackView 挂 SubViewport 下（父非 CanvasItem/Layer）→ addon `_on_visibility_changed` 判 `v=false` 每次 grab 即清栈；改挂 SubViewportContainer（CanvasItem）。② `McHUD._ready` 不可连 `Mc.input`（门面加载序 hud 先于 input）→ `_connect_input.call_deferred`。③ decode 列入表为 LOADING → 夹具断言前推进到 GENERATED。④ 全量跑时 GUT 的 push_error 计数跨用例共享（test_review_a 的 handled 计数被并行包改动抬高）——单跑全绿。
+
+## 集成收口（2026-12-04）
+- W3 批次（W3-01/02/03/04 + 遗留项四）集成收口，`npm test` 除 W2-06 在途 `godot/app/bench_web.gd` 模块头外全绿。
+- 遗留项四测试收口：`test_mining / test_place / test_item_entity / test_xp_orb` 共 6 处 `Mc.entities._test_player` 注入全部改经 `Mc.game.player`（`mc_entity._player()` 唯一来源；`test_item_entity / test_xp_orb` 的 FakePlayer 替身删去、改用真 `McPlayer`——`McGame.player` 为 `McPlayer` 类型），`after_each` 复位 `Mc.game.player = null`；`mc_entities.gd` 的 `_test_player` 注入口保留未动（W4-05 写域）。
+- 集成验收 ⑤ 与 W3-04 `_try_use` 四段流程联测通过：`test_t4_trial_pack.test_container_and_use_block_hook`（四参 `use_block` + unload→重载恢复）与 `test_container.gd` ④/⑤/⑥（use 开屏 furnace / 潜行不开屏 / 钩子消费）在全量跑中同绿。
+- push_error 观测隔离：遗留项四名守卫后 `test_events_hooks` 的自定义事件名加 `gut:` 前缀（合法 ns: 形态）、`test_rule_defaults` 的未知名 `push_error` 用 GUT `get_errors()` 标记已处理隔离跨用例计数——全量与单跑一致。
+- 实测：GUT 全量 192/192 绿（32 suites，0 failures）；`test/conventions.test.js` 绿（新文档黑话已换 process-glossary 标准术语）。

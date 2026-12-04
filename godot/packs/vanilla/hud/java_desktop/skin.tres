@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/crosshair.tscn" id="2_ch"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/hotbar.tscn" id="3_hb"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/health.tscn" id="4_he"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/hunger.tscn" id="5_hu"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/air.tscn" id="6_air"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/xp.tscn" id="7_xp"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/item_name.tscn" id="8_in"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/inventory.tscn" id="9_inv"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/crafting.tscn" id="10_craft"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/tooltip.tscn" id="11_tip"]
+
+[resource]
+script = ExtResource("1_skin")
+id = &"java_desktop"
+scenes = {
+&"air": ExtResource("6_air"),
+&"crafting": ExtResource("10_craft"),
+&"crosshair": ExtResource("2_ch"),
+&"health": ExtResource("4_he"),
+&"hunger": ExtResource("5_hu"),
+&"hotbar": ExtResource("3_hb"),
+&"inventory": ExtResource("9_inv"),
+&"item_name": ExtResource("8_in"),
+&"tooltip": ExtResource("11_tip"),
+&"xp": ExtResource("7_xp")
+}
+touch = false

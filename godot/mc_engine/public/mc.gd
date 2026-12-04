@@ -19,6 +19,7 @@ var _entities: McEntities
 var _packs: McPacks
 var _world: McWorld
 var _save: McSave
+var _hud: McHUD
 var _input: McInput
 var _game: McGame
 
@@ -50,6 +51,9 @@ var world: McWorld:
 var save: McSave:
 	get:
 		return _save
+var hud: McHUD:
+	get:
+		return _hud
 var packs: McPacks:
 	get:
 		return _packs
@@ -116,6 +120,15 @@ func _ready() -> void:
 	_save.name = "Save"
 	add_child(_save)
 	_created.append(_save)
+
+	# 票 W3-03：加载序 save 之后加 hud（API §1：… → save → hud → …）
+	_hud = McHUD.new()
+	_hud.name = "Hud"
+	add_child(_hud)
+	_created.append(_hud)
+
+	# 票 W3-03 契约 2：容器存档片段在 Mc.save 创建后、首个世界开始前注册一次
+	_save.register_fragment(&"mc:containers", _world._containers_save, _world._containers_load)
 
 	# 票 W2-03：加载序 input（API §1 相对序 entities → world → save → hud → audio → input → packs；缺的跳过）
 	_input = McInput.new()

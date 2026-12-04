@@ -37,6 +37,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Mc.game.player = null
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
@@ -215,7 +216,7 @@ func test_player_break_integration() -> void:
 	add_child_autofree(_player)
 	_player.global_position = Vector3(4.5, 0, 4.5)
 	_player._camera.rotation.x = -PI / 2  # 直视正下方
-	Mc.entities._test_player = _player
+	Mc.game.player = _player  # 欠账四：拾取目标统一 Mc.game.player
 	for i in range(4):
 		await get_tree().physics_frame
 	var hit := _player.look_target()
@@ -247,7 +248,7 @@ func test_player_break_integration() -> void:
 func test_tool_damage() -> void:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
-	Mc.entities._test_player = _player
+	Mc.game.player = _player
 	var pick := _tool(&"minecraft:wooden_pickaxe")
 	_player.inventory.set_slot(0, pick)
 	_player.selected_slot = 0
@@ -266,7 +267,7 @@ func test_tool_damage() -> void:
 func test_no_drops_hand_stone() -> void:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
-	Mc.entities._test_player = _player
+	Mc.game.player = _player
 	var drops: Array = Mc.world._settle_drops(STONE, Mc.world.get_block(STONE), McStack.new(), &"player_break")
 	assert_true(drops.is_empty(), "徒手石无掉落")
 	assert_eq(Mc.entities.all().size(), 0, "无实体生成")

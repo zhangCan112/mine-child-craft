@@ -156,6 +156,11 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | 桌面 GDScript | ≈4 s（推算） | — | — | — | ✅ |
 
 根因复盘：W2-07 未过的"rng 分歧"实为两处协议错位（基岩位图行/列主序、canonical 调色板槽序），非算法分歧。iPad Safari 实机仍待 W2-06/W11（本机只能桌面 Chrome）。裁决维持：Web 批量 JS 桥、桌面 GDScript。
+## 2026-12-04 · A-03 修订：T1 计数口径修正、恢复 getter-only（W4-05 执行）
+
+| 事实 | 架构 review（\.scratch/mc-engine/arch-review-w3.md\ 遗留项三）：T1 把 \@x_getter\ 生成的访问器算作成员，迫使服务类把本应只读的属性改成公开 \ar\——门禁反过来塑造了接口；A-03 的"服务类公开属性用普通 var"是权宜口径 |
+| 裁决 | **lead 推翻 A-03 的该条**：T1 对属性只计一次、忽略 \@\ 开头的生成访问器；恢复 getter-only（health/hunger/air/xp/inventory/pose/is_touch 等），需校验的用 setter 钳位；门面 14 属性不变。W4-05 清还票执行；W4-05 另含 T8 棘轮（跨模块 \_xxx\ 只减不增）、掉落结算并入 \edit()\、值类型盖戳、生成器归包注册与卸载回滚、bench 页迁 tools |
+| 另记 | API §3.10 事件表补 \world_started\ / \world_ended\（W4-06 可玩入口需要）；遗留项四（rule/event 名拼写保护）与删 \_test_player\ 已立即执行 |
 ## 2026-12-03 · A-03 API 命名修正（实测驱动）
 
 | 项 | 内容 |

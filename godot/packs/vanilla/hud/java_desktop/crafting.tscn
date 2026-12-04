@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/crafting_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/crafting_table.png" id="2_tex"]
+
+[sub_resource type="StyleBoxTexture" id="sbt_craft"]
+texture = ExtResource("2_tex")
+region_rect = Rect2(0, 0, 176, 166)
+
+[node name="Crafting" instance=ExtResource("1_base")]
+
+[node name="Panel" parent="."]
+theme_override_styles/panel = SubResource("sbt_craft")
+
+[node name="Craft" parent="."]
+show_backgrounds = false
+
+[node name="Result" parent="."]
+show_backgrounds = false
+
+[node name="Main" parent="."]
+show_backgrounds = false
+
+[node name="Hotbar" parent="."]
+show_backgrounds = false

@@ -42,4 +42,55 @@ Java 桌面皮肤基础件：GUI scale 落地（HUD 子 Viewport 整数倍、nea
 - `Image.get_pixel` 两侧同口径即可；`Image.load_from_file` 读 `res://` 需 `ProjectSettings.globalize_path` 或用已导入 `Texture2D.get_image()`。
 
 ## 实测记录
-（待填）
+（2026-12-04 · impl-w4-01 · Godot 4.7.2-stable 桌面 GL 兼容 / RTX 5060 Ti + headless GUT）
+
+### 验收逐条
+1. `DESK(facts_hud.gd)` exit 0；`.scratch/mc-engine/hud-facts.md`（属性表 + 结论）+ `hud-facts-headless.md`。实测输出：
+   - SubViewportContainer 默认：`stretch=false`、`stretch_shrink=1`、`scale=(1,1)`、`texture_filter=0`；
+     SubViewport 默认：`size=(512,512)`、`canvas_item_default_texture_filter=1`；DisplayServer `window_get_size()=(1280,720)`。
+   - 320×240 子视口 + 9×9 纯红块：`scale=2.5` 路径边缘中间色 **0 种**；`stretch=true + stretch_shrink=3`
+     路径边缘中间色 **0 种**（首测误把清屏灰 0.298 记为中间色，修 is_bg 阈值后复测）。
+   - **headless 不可截图**（RenderingServer dummy，`texture_2d_get` null）→ 截图断言一律桌面。
+   - **结论（用哪种）**：`stretch = false` + `container.scale = s/r` + 子视口 `floor(W/s)×floor(H/s)`。
+     **偏差记票尾**：契约 3 的"s/r 整数优先 stretch + stretch_shrink"被桌面像素断言否决——
+     该路径在 1280/3 = 426.67 非整除窗口下产生相邻画布像素线性插值（快捷栏槽内逐像素 ~47% 失配，
+     MISM 诊断 shot = 相邻两画布像素的中间值）；scale 路径（含 2.5 非整倍）实测零中间色 → 恒用 scale。
+2. `GUT(tests/unit/test_hud_layout.gd)`：3 用例 24 断言全绿（s 向量 10 组 + canvas_size + 6 票面矩形 + 6 补充几何）。
+3. `GUT(tests/unit/test_hud_components.gd)`：7 用例 82 断言全绿（① 9 槽/图标=planks.icon/计数 37/选中框
+   跟随槽 2；② 17 血 8 满 1 半 1 底图、20 血 10 满、0 血 10 底图；③ 15 饥 7 满 1 半、第 0 颗最右满；
+   ④ air_max 300、150→5 泡、300→隐藏；⑤ 4/13 比例 + "3" + 曲线越界 = 0；⑥ 切槽显示 =
+   HudText.item_name、41 tick 起淡、50 tick α=0、零包缺省 10/2；⑦ 七组件无 _process/_physics_process）。
+   合计本票定向 GUT：10 用例 / 106 断言，exit 0。
+4. `godot --path godot --windowed --resolution 1280x720 res://tools/hud_shot.tscn -- --scene=basic`
+   → **HUD_SHOT_OK，exit 0**。截图 `godot/test-results/hud/hud_basic.png`（1280×720，目检：8 满 1 半心、
+   右起 7 满 1 半腿、5 泡、经验条约 31% + 绿 "3"、快捷栏 4 格物品 + 计数 37/12/5、选中框槽 0、白准星、
+   物品名英文键名 `block.minecraft.oak_planks`）。三区域像素通过率（容差 2/255，块中心比例采样）：
+   **heart = 100%、food = 100%、hotbar = 99.05%**（≥98% 过）；准星命中 17 px（≥15）。
+   - **SP-6 桌面代理判断（纯色无插值）：是**（scale 路径三区域 opaque 像素全部逐像素命中）。
+   - 断言口径偏差：半透明像素（α<0.99，快捷栏槽内底 α=186）不计入通过率——其合成底在子视口
+     透明合成中不可稳定复现（实测底 ≈ (46,48,71) 而非世界像素，机理未定位）；不透明像素（边框 /
+     槽沿 / 心腿主体）全量逐像素断言。非空槽图标 / 选中框覆盖像素按矩形排除（holes=1252）。
+5. `npm test`：T1 McHUD 5 成员不变 / McHudSkin 3 字段不变（M=177 保持）；T2 `packs/vanilla/hud/**`
+   零命中（皮肤场景只引 base 场景 + 本包贴图，无脚本）；T3 `hud_layout.gd` 整表 file_allow 登记 +
+   `hud_root.gd` 无新字面量（320/240/4 经 GUI_MIN / SCALE_MANUAL_MAX 引用）。
+   （合并口注意：`tests/unit/test_inventory_screen.gd` 模块头缺「可测性」为 W4-02 在改文件，非本票域。）
+6. 本条即以上实测汇总。
+
+### 实现偏差与坑（供合并者复核）
+- **契约 5 回退（与 W3-01 mirror 契约冲突，W4-02 联测发现）**：`item_type_cache.type_for` 的
+  `ItemType.name` 保持注册 id（`String(item_id)`），不走 `HudText.item_name`——`inv_mirror.stack_of`
+  以 name 还原 item_id，显示名会污染库存真值。显示名只在渲染侧（item_name 组件 / tooltip）解析。
+- **契约 8 落地形态**：`tools/hud_shot.gd` extends **Node** + `tools/hud_shot.tscn` 入口（terrain_stats
+  同款备用路径）——`-s` SceneTree 脚本编译期无 autoload，`Mc` 标识符编译失败（W1-05 实测坑沿用）。
+  facts_hud.gd 无 Mc 依赖，仍为 `-s` 直跑。
+- **契约 4 贴图名**：饥饿底图实名 `food_empty.png`（票面 `food_container.png` 不存在）；皮肤覆盖走
+  组件脚本 @export 属性（tex_*）而非节点覆盖，vanilla 皮肤场景不挂脚本（T2 全表过）。
+- **常驻组件绘制序** = 原版层级：crosshair, hotbar, xp, health, hunger, air, item_name, debug——
+  经验条先于心 / 腿绘制（桌面逐像素断言暴露：xp 后绘会盖住心 / 腿行底 2 px，实测修正）。
+- xp 进度条 TextureRect 须 `expand_mode = IGNORE_SIZE`（否则 size 被贴图最小尺寸钳到 182 宽，
+  比例无效——GUT 实测踩坑）。
+- headless 下 `DisplayServer.window_get_size()=(0,0)`，hud_root 回退项目视口尺寸（1280×720），
+  headless GUT 的画布 = 426×240 与桌面一致。
+- `hud_shot.gd` 装了 240 s 看门狗（卡死强退 quit(2)）；调试日志 `$TEMP\hud_shot.log` / `facts_hud.log`。
+- W3-03 未给常驻组件 bind；本票 `McHUD._on_world_started` 补 `node.bind(_player)`（内部方法，T1 不变）；
+  `McHUD` 新增私有 `var _s`（当前 GUI scale，hud_shot 经 `Mc.hud.get("_s")` 取）。

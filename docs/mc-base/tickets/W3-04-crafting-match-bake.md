@@ -35,4 +35,15 @@
 - `vanilla-raw.test.js` 计数表在文件顶部常量，改后跑 `node --test test/mc-engine/vanilla-raw.test.js`。
 
 ## 实测记录
-（待填）
+- 三烘焙器 exit 0、三者 `--verify` exit 0；recipes 四计数 `{shaped:655, shapeless:277, smelting:71, skipped:367}` 和 = **1370**（unknown_ingredient 0）；跳过清单 `.scratch/mc-engine/recipes-skipped.md`（367 行，全为 stonecutting/special/transmute/smithing/blasting/smoking/campfire 类型跳过）。
+- `vanilla_items.json` 37 项（31 + W2-04 补数 6，未抹）全有 icon 且文件存在；`crafting_table.screen=="crafting"`、`furnace.screen=="furnace"` + `inventory_size==3`；gui 545 / font 7 已抽至 packs（raw-manifest + vanilla-raw.test.js 同步）。
+- SP-3：JSON.parse 4 ms + 1003 条 McRecipe 构造 4 ms = **8 ms** ≪ 100 ms，不拆表。
+- `GUT(test_recipes_match.gd)`：15 条全通（含产物数）+ 镜像斧 / 木炭火把 / 标签 in_tag / 2×2 木镐 null / 面包 / 工作台 / 反例（空格 / 缺棍 / 换 dirt）/ 候选序（shapeless 先注册仍回 shaped）。`GUT(test_crafting_screen.gd)`：3×3 → 结果、取走 −1 + `recipe_crafted:[McRecipe,1]` + 补新栈、`_quick_transfer_anywhere` 入背包、剩 stick×2 unbind 回包、背包屏 2×2 → 工作台，全绿。
+- `node --test test/mc-engine/*.test.js`：T1 D 54 / T2 / T3 / vanilla-raw / 模块头（本票文件）绿；GUT 182/192 过——余 10 红全在 W3-03 / W2-06 在途文件（test_t4_trial_pack、test_events_hooks、test_item_entity、test_xp_orb、bench_web.gd 模块头），非本票写域。
+- 偏差：① jar key/ingredients **数组多物品形态 63 处**（火把 X=煤|木炭 等含第一天配方）不按"未知形式跳过"，归一为合成标签 `#minecraft:_bake/<sha1-8>`（随 tags 表登记，卸包自动回滚）；② 标签嵌套 `#引用`（`*_tool_materials`=#planks）烘焙时递归展开，否则镐斧锹剑全不中；③ 候选序实现为**两遍扫**（单循环下 shapeless 先注册会抢先返回）；④ 取走消耗改**帧尾 deferred**（结果桥 push 回调内同步补栈被桥 `_busy` 守卫丢弃，镜像失真，实测 4.7.2）；⑤ crafting_table/furnace jar 无同名方块贴图，icon 回退 `<name>_side`/`_front`；⑥ 箱子图案按 jar 用木板（B2 §5 的 C 是笔误，verification #5）；⑦ SMELT `xp:0` 照票面（jar experience 未烘，W5–6 再取）；⑧ 集成验收 ⑤（use_block 开屏）依赖 W3-03 use 流程，待其收口后联测。
+- 未决：无（本票写域内全绿）。
+
+## 集成收口（2026-12-04）
+- 集成验收 ⑤（use 开屏）联测完成：依赖的 W3-03 `_try_use` 四段流程已收口，`test_t4_trial_pack.test_container_and_use_block_hook`（四参 `use_block` 赢家 + unload→重载恢复）与 `test_container.gd` ④（use 开屏 furnace）/ ⑤（潜行不开屏）/ ⑥（钩子消费→不放置）在全量 GUT 中同绿，本票 crafting 屏用例（`test_crafting_screen.gd` / `test_recipes_match.gd`）不受名守卫与 `Mc.game.player` 注入切换影响。
+- 遗留项四名守卫适配核查：本票测试事件/配方名均带 `ns:` 前缀或为 `recipe_crafted` 等表内名，零改动。
+- 实测：GUT 全量 192/192 绿（前次余 10 红已清：test_t4 / test_events_hooks / test_item_entity / test_xp_orb）；`npm test` 仅余 W2-06 在途 `godot/app/bench_web.gd` 模块头一红（非本票写域）。

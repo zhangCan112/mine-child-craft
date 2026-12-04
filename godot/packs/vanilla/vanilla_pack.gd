@@ -42,9 +42,14 @@ func _setup() -> void:
 	_drops_handle = Mc.hooks.set_hook(&"block_drops", _on_block_drops)
 	_xp_handle = Mc.hooks.set_hook(&"xp_reward", _on_xp_reward)
 	_can_edit_handle = Mc.hooks.set_hook(&"can_edit", _on_can_edit)
+	# 票 W4-01 契约 6：登记 java_desktop 皮肤；mc_bare + 桌面（非触控）→ 直接切换
+	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
+	if Mc.hud._current_skin == &"mc_bare" and not Mc.input.is_touch:
+		Mc.hud.set_skin(&"java_desktop")
 
 
 func _teardown() -> void:
+	Mc.hud.set_skin(&"mc_bare")  # 卸包回落基皮肤（皮肤场景随包失效）
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)

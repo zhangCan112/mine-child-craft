@@ -1,6 +1,6 @@
 ## test_xp_orb.gd — test
 ## 职责：W2-05 经验球用例——拾取 → add_xp 传值与升级（曲线经 rule）、零包空曲线不升级
-## interface: test_*（GUT）；FakePlayer 替身按契约 7 实装 add_xp（W2-03 在 mc_player 同一口径）
+## interface: test_*（GUT）；玩家 = 真 McPlayer（add_xp 契约 7 已在 mc_player 实装；拾取目标统一走 Mc.game.player）
 ## 依赖: Mc.entities / packs、GUT
 ## 可测性: headless GUT；tick 推进 = await 3 物理帧
 extends GutTest
@@ -8,25 +8,6 @@ extends GutTest
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
-
-
-# 玩家替身：add_xp 曲线逻辑 = 契约 7（空曲线不升级）
-class FakePlayer extends Node3D:
-	const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
-	var inventory: McInventory
-	var xp_points: int = 0
-	var xp_level: int = 0
-
-	func _init() -> void:
-		inventory = McInventory.new(36)
-
-	func add_xp(points: int) -> void:
-		xp_points += points
-		var curve_v: Variant = Rule.value(&"xp_level_curve")
-		var curve: Array = curve_v if curve_v is Array else []
-		while xp_level < curve.size() and xp_points >= int(curve[xp_level]):
-			xp_points -= int(curve[xp_level])
-			xp_level += 1
 
 
 func before_each() -> void:
@@ -46,7 +27,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Mc.entities._test_player = null
+	Mc.game.player = null
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
@@ -65,11 +46,11 @@ func _ticks(n: int) -> void:
 	await get_tree().process_frame
 
 
-func _player_at(pos: Vector3) -> FakePlayer:
-	var p := FakePlayer.new()
+func _player_at(pos: Vector3) -> McPlayer:
+	var p := McPlayer.new()
 	p.position = pos
 	add_child_autofree(p)
-	Mc.entities._test_player = p
+	Mc.game.player = p  # 欠账四：拾取目标统一 Mc.game.player（mc_entity._player 唯一来源）
 	return p
 
 

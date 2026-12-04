@@ -22,7 +22,7 @@
 ## 2 🟡 建议
 - **S1 `fetch-minecraft-data.mjs:22`** `ROOT` 用 `URL.pathname` 拼（未解码 `%20`）：仓库路径含空格/中文即写到错目录。改 `fileURLToPath(new URL('..', import.meta.url))`（import-vanilla 已用 `import.meta.dirname`）。
 - **S2 `fetch-minecraft-data.mjs:23,32-41`** 缓存键 `name.json` 不含 VERSION，`cacheIsGood` 只验 JSON 可解析 → 升版本后静默复用旧数据；sha1 是记录值非期望值，且 curl `-k`。修法：缓存目录含版本；`tools/mcdata-expected.json` 钉 12 个 sha1，首拉即比。
-- **S3 `fetch-minecraft-data.mjs:83`** `section.files[name]` 缺键 → TypeError（装具炸≠断言红）；先 `assert`/判空报 `MISSING in manifest`。
+- **S3 `fetch-minecraft-data.mjs:83`** `section.files[name]` 缺键 → TypeError（夹具炸≠断言失败）；先 `assert`/判空报 `MISSING in manifest`。
 - **S4 `import-vanilla.mjs:116,198`** zh_cn 缓存 sha1 不符只 die 不删缓存 → 损坏缓存永不自愈（mismatch 时 `rmSync` 重试一次）；清单 `writeFileSync` 非原子且与 W0-04 共用一文件（写 `.tmp` 后 `renameSync`）；`generated_at` 每跑必变 → 复跑 diff 噪音。
 - **S5 文档漂移 `m1-w0-plan.md:104`** zh_cn URL/哈希写成 `a8/9aca01fd…3902`（38 位，少 `a8` 前缀）；实测真值 `a89aca01fd…`（W0-03 实测记录:63；`import-vanilla.mjs:23` 自洽）。请架构师修文档。
 - **S6 `export-web.ps1:25-31`** 两步 `$LASTEXITCODE` 只记录不断言（≠0 应 exit 5/6）；:34 grep `ERROR` 未 `-CaseSensitive`、未锚定 `^\s*(SCRIPT )?ERROR:`（warning 里小写 error 假红）；建议 `#requires -Version 7`（`$ErrorActionPreference='Stop'` + 原生 stderr 在 PS 5.1 会提前终止）；头注释登记退出码 0/2/3/4。
@@ -34,10 +34,10 @@
 - **S12 `t2:48` / `t4:38`** ns_prefix 只认 `&"…"`：`id = "foo"`（String）或数组/字典值逃逸；放宽为 `=\s*&?"`。T4-结构 ③（:46-57）跳过 tripwire 且无视 `t2:allow`，与 T2 不一致（T2 已覆盖 trial，可直接删 ③）。
 - **S13 `bench_meshing.gd:115`** 高度图对每个区段采样同一 (x,z)，180 段地形全同（只有洞穴不同）；`"sections"` 报请求值而 counted=179；`light_ms` 含地形生成。建议 `noise.get_noise_2d(x + n*16, z)`、JSON 同时给 `counted`。
 - **S14 `vendor.json`** sha1 大写（与 raw-manifest 小写不一）；wyvernbox 钉 `master@日期`（GitHub 归档 zip 哈希不稳定）→ 不可复拉，钉 commit SHA。
-- **S15 仓库纪律** `export-web.ps1` 带 UTF-8 BOM（PS 5.1 读中文所需，合理）但 conventions §6 无登记、且文本卫生守门不覆盖 `godot/**` 与 `test/mc-engine/**`：登记例外 + 守门扩面（allowlist `.ps1`）。孤儿 `godot/tests/unit/test_red.gd.uid`（W0-01 探针残留）删除。`minecraft-data.test.js` 无 `'use strict'`、头注释用 JS 五要素而 import-vanilla 用 GDScript 五要素，统一。
+- **S15 仓库纪律** `export-web.ps1` 带 UTF-8 BOM（PS 5.1 读中文所需，合理）但 conventions §6 无登记、且文本卫生质量门禁不覆盖 `godot/**` 与 `test/mc-engine/**`：登记例外 + 质量门禁扩面（allowlist `.ps1`）。孤儿 `godot/tests/unit/test_red.gd.uid`（W0-01 探针残留）删除。`minecraft-data.test.js` 无 `'use strict'`、头注释用 JS 五要素而 import-vanilla 用 GDScript 五要素，统一。
 - **S16 `godot-headless.test.js:33,40`** 未设 `cwd`（plan §2.2 要求仓库根）；`-gjunit_xml_file` 传反斜杠绝对路径（plan §6.3 要求正斜杠）；超时/ENOENT 时 `status=null` 只报 "godot exit null" → 附 `r.error?.code` / `r.signal`。
 
-## 3 守门可信度评估
+## 3 质量门禁可信度评估
 ### T1 — 需加固
 计数规则（非 `_` 前缀 func/signal/var，data 类 @export 不计 members）与 plan §2.3 一致，GUT 侧反射真比对；W0-02 红自证（members 6→7 / budget 175）为 AssertionError 真红。缺口：MD↔JSON 单向（R6）、注解/推断型变量漏计（S7）、`extends Node` 未查。修 R6 后可升"可信"。
 ### T2 — 需加固（`internal_path` / `user://` 在 .gd 中现为不可信）
@@ -58,7 +58,7 @@
 8. [✅] S4 import-vanilla：zh_cn 缓存 sha1 不符删缓存重拉一次（自愈）、清单 `.tmp` + `renameSync` 原子写；`generated_at` 时间戳不采纳（清单语义字段，`--verify` 不比对）
 9. [✅] S6 export-web：两步退出码断言（exit 5/6）、`ERROR` 行首锚定 + 大小写敏感、头注释登记退出码 0/2/3/4/5/6；`#requires 7` 不采纳（现环境 PS 5.1 为默认运行时，BOM 即为 5.1 而设）
 10. [✅] S7/S9/S12 部分：T1 成员/属性正则收口（注解+推断型）、version 改单一真源断言（与并行 W0-A 源码修订合并）、模块头标签 `^## <tag>[:：]` 精确匹配 + 首行层枚举、ns_prefix 放宽 `&?"`；不采纳：M=177 锁死（口径归架构师）、T4-结构③ 删除（独立更严校验零成本保留）
-11. [✅] S15 部分：删 `test_red.gd.uid`、conventions §6 #13 登记 `export-web.ps1` BOM 例外；文本卫生守门扩面不采纳（守门在 test/conventions.test.js，超出本票范围文件）
+11. [✅] S15 部分：删 `test_red.gd.uid`、conventions §6 #13 登记 `export-web.ps1` BOM 例外；文本卫生质量门禁扩面不采纳（质量门禁在 test/conventions.test.js，超出本票范围文件）
 12. [✅] S5 修 plan §3.2 zh_cn 哈希前缀；S14 部分 vendor.json sha1 小写；wyvernbox 钉 commit SHA 不采纳（需在线确证归档 zip ↔ commit 哈希关系，归资产票）；另：S8 ✅（NUM_RE 补 0x/科学计数法 + t3_numbers 注明非对抗性；`until` 归票流程）、S10 ✅（gdlint 含 godot/tools；skip 计数不采纳）、S11 ✅（GUT 冒烟版本断言 + T1 反射 assert_gt 兜底）、S16 ✅（并入 R4 重写：cwd=仓库根、正斜杠、超时附 error.code）、S13 不采纳（基准方法学归 W1 性能票）
 
 ## 修复实测

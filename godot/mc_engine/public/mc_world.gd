@@ -41,6 +41,8 @@ var _bridge = null
 var _block_updates = null
 var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
+# 票 W3-03：容器登记（键 Vector3i → McInventory）；列卸载不丢，世界 _begin/_end 清空
+var _containers: Dictionary = {}
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -122,6 +124,9 @@ func _flush_edits() -> void:
 		if e.cause == &"player_break":
 			var player = Mc.game.player if Mc.game != null else null
 			Mc.events.emit(&"block_broken", [e.pos, e.old, player])
+		# 票 W3-03 契约 1：旧容器 → 新非容器（或 def 缺失）→ 内容掉落 + 删登记（结算期，下一 tick 可见）
+		if _is_container(e.old) and not _is_container(e.new):
+			_container_dropped(e.pos)
 		_block_updates.enqueue_neighbors(e.pos)
 
 
@@ -225,8 +230,72 @@ func _warn_gen_neighbor(c: Vector2i) -> void:
 	push_warning("McWorld：生成期写拒绝（目标列 %s 非生成列）" % c)
 
 
-func get_container(pos: Vector3i) -> Variant:
-	return null
+# 容器方块（票 W3-03 契约 1）：未加载 / 空气 / inventory_size ≤ 0 → null；
+# 首次访问建 McInventory.new(inventory_size) 登记；再访同对象
+func get_container(pos: Vector3i) -> McInventory:
+	if not is_loaded(_WorldTopology.chunk_of(pos)):
+		return null
+	var st := get_block(pos)
+	if not _is_container(st):
+		return null
+	if _containers.has(pos):
+		return _containers[pos]
+	var inv := McInventory.new((st.def() as McBlockDef).inventory_size)
+	_containers[pos] = inv
+	return inv
+
+
+# 状态是否为持久容器方块（非空气 + def 注册 + inventory_size > 0）
+func _is_container(st) -> bool:
+	if st == null or (st as McBlockState).is_air():
+		return false
+	var d := (st as McBlockState).def()
+	return d != null and d.inventory_size > 0
+
+
+# 容器内容掉落（票 W3-03 契约 1）：逐格非空 spawn mc:item（thrown: false）→ 删登记
+func _container_dropped(pos: Vector3i) -> void:
+	if _containers.has(pos):
+		var inv: McInventory = _containers[pos]
+		var center := Vector3(pos) + Vector3(0.5, 0.5, 0.5)
+		for i in range(inv.size):
+			var s := inv.get_slot(i)
+			if s.is_empty():
+				continue
+			Mc.entities.spawn(&"mc:item", center, {
+				"stack": {"item_id": s.item_id, "count": s.count, "data": s.data.duplicate()},
+				"thrown": false,
+			})
+		_containers.erase(pos)
+
+
+# 存档片段 mc:containers（票 W3-03 契约 2）：{"x,y,z": McInventory._to_array()}
+func _containers_save() -> Dictionary:
+	var out: Dictionary = {}
+	for pos: Vector3i in _containers:
+		var inv: McInventory = _containers[pos]
+		out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = inv._to_array()
+	return out
+
+
+# 片段重建：未加载列也登记（get_container 对未加载仍回 null）；失败只告警不拖垮世界
+func _containers_load(data: Dictionary, _version: int) -> bool:
+	_containers.clear()
+	for key_v: Variant in data.keys():
+		var key := String(key_v)
+		var parts := key.split(",")
+		if parts.size() != 3:
+			push_warning("McWorld：容器片段键坏（%s），跳过" % key)
+			continue
+		var arr_v: Variant = data[key_v]
+		if not (arr_v is Array):
+			push_warning("McWorld：容器片段值非数组（%s），跳过" % key)
+			continue
+		var arr: Array = arr_v
+		var inv := McInventory.new(arr.size())
+		inv._from_array(arr)
+		_containers[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = inv
+	return true
 
 
 func get_block_light(pos: Vector3i) -> int:
@@ -401,6 +470,7 @@ func _begin(p_seed: int) -> void:
 	spawn_point = Vector3.ZERO
 	_ready_waiters.clear()
 	_pending_edits.clear()
+	_containers.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null
@@ -425,6 +495,7 @@ func _end() -> void:
 	_generating_on = false
 	spawn_point = Vector3.ZERO
 	_pending_edits.clear()
+	_containers.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null

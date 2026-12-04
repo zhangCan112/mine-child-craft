@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="McBlockDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_block_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trial:oven"
+hardness = 3.5
+inventory_size = 3
+screen = &"furnace"
+render_kind = &"cube"

@@ -31,6 +31,8 @@ const TOOL_KINDS = ['pickaxe', 'axe', 'shovel', 'sword'];
 const ITEM_EXTRA = [
   'stick', 'coal', 'charcoal', 'oak_log', 'oak_planks', 'cobblestone', 'dirt',
   'crafting_table', 'furnace', 'torch', 'apple', 'bread', 'raw_iron', 'diamond', 'flint',
+  // W2-04 补数（loot 掉落物，勿删；重跑不抹——W3-02 发现的坑已在此收编）
+  'gravel', 'oak_sapling', 'wheat_seeds', 'raw_copper', 'lapis_lazuli', 'redstone',
 ];
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
@@ -126,8 +128,8 @@ function bake() {
       visual: null,
       variants: [],
       tint: TINT.has(name),
-      inventory_size: 0,
-      screen: '',
+      inventory_size: name === 'furnace' ? 3 : 0, // W3-04 契约 5：熔炉 3 槽容器
+      screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : ''),
       sound_group: sound_group(name, e.material),
     });
   }
@@ -164,6 +166,21 @@ function bake() {
     } else if (e.maxDurability !== undefined) {
       def.durability = e.maxDurability;
     }
+    // W3-04 契约 5：icon = 物品贴图，缺则方块物品取方块侧面贴图（M1 平面近似）。
+    // crafting_table / furnace 等无同名方块贴图（jar 只有 _front/_side 分面）→ 依次回退 <name>_side / <name>_front
+    const blockIcon = (n) => {
+      for (const cand of [n, `${n}_side`, `${n}_front`]) {
+        if (fs.existsSync(path.join(RAW, 'textures', 'block', `${cand}.png`))) {
+          return `res://packs/vanilla/textures/block/${cand}.png`;
+        }
+      }
+      return null;
+    };
+    if (fs.existsSync(path.join(RAW, 'textures', 'item', `${name}.png`))) {
+      def.icon = `res://packs/vanilla/textures/item/${name}.png`;
+    } else if (def.place_block !== '') {
+      def.icon = blockIcon(name);
+    }
     itemDefs.push(def);
   }
 
@@ -184,6 +201,11 @@ function bake() {
       'manifest.json': sha1(path.join(PACK, 'manifest.json')),
     },
   };
+  // W3-04：recipes/tags 两件由 bake-vanilla-recipes.mjs 产出，存在则并入指纹（只增不删）
+  for (const rel of ['recipes/vanilla_recipes.json', 'tags/vanilla_item_tags.json']) {
+    const abs = path.join(PACK, rel);
+    if (fs.existsSync(abs)) manifest.files[rel] = sha1(abs);
+  }
   fs.writeFileSync(path.join(PACK, 'bake-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`baked: ${blockDefs.length} blocks -> blocks/vanilla_blocks.json`);
   console.log(`baked: ${itemDefs.length} items -> items/vanilla_items.json`);

@@ -1,6 +1,6 @@
 {
   "tool": "tools/import-vanilla.mjs",
-  "generated_at": "2026-12-03T06:46:03.390Z",
+  "generated_at": "2026-12-04T01:36:23.769Z",
   "source": {
     "jar": {
       "file": "client-1.21.4.jar",
@@ -54,6 +54,16 @@
       "count": 562,
       "bytes": 137214,
       "sha1": "bbbb74884434b4a85e33255680e09424a7f0cd11"
+    },
+    "raw/textures/gui": {
+      "count": 545,
+      "bytes": 904788,
+      "sha1": "5e5fbd5fe4d7c3d2d1fa199f5b6677c0b4f7b67b"
+    },
+    "raw/font": {
+      "count": 7,
+      "bytes": 22959,
+      "sha1": "da070a60849a0df3cb497a70d9a3355cabb4acdc"
     }
   },
   "files": {

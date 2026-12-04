@@ -34,6 +34,15 @@ const MAP = [
   {jar: 'data/minecraft/recipe', rel: 'recipe', want: 1370},
   {jar: 'data/minecraft/loot_table', rel: 'loot_table', want: 1237},
   {jar: 'data/minecraft/tags', rel: 'tags', want: 562},
+  {jar: 'assets/minecraft/textures/gui', rel: 'textures/gui', want: 545}, // W3-04 实测
+  {jar: 'assets/minecraft/font', rel: 'font', want: 7}, // W3-04 实测
+];
+// W3-04：raw 之外再拷到 packs（去 assets/minecraft/textures|font/ 前缀）
+const PACK_COPIES = [
+  {cache: 'assets/minecraft/textures/item', raw: 'textures/item', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'item')}, // W3-04 icon
+  {cache: 'assets/minecraft/textures/block', raw: 'textures/block', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'block')}, // W3-04 icon（方块物品）
+  {cache: 'assets/minecraft/textures/gui', raw: 'textures/gui', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'gui')},
+  {cache: 'assets/minecraft/font', raw: 'font', pack: path.join(GODOT, 'packs', 'vanilla', 'font')},
 ];
 const LANG_FILES = ['raw/lang/en_us.json', 'raw/lang/zh_cn.json'];
 
@@ -91,7 +100,9 @@ function checkJar(jarPath) {
 // 解压到 .cache/jar：tar.exe 按条目解；失败回退 pwsh ZipFile 全量解压
 function extractJar(jarPath) {
   const marker = path.join(CACHE_JAR, 'version.json');
-  if (fs.existsSync(marker)) { console.log('.cache/jar 已存在，跳过解压'); return; }
+  // W3-04：缓存早于 gui/font 条目时不跳过（缺任一新目录 → 解压补齐）
+  const needNew = PACK_COPIES.some((c) => !fs.existsSync(path.join(CACHE_JAR, ...c.cache.split('/'))));
+  if (fs.existsSync(marker) && !needNew) { console.log('.cache/jar 已存在，跳过解压'); return; }
   fs.mkdirSync(CACHE_JAR, {recursive: true});
   const entries = MAP.map((m) => m.jar).concat('assets/minecraft/lang/en_us.json');
   let used = 'tar';
@@ -184,6 +195,12 @@ function main() {
     const src = path.join(CACHE_JAR, ...m.jar.split('/'));
     const dst = path.join(RAW, ...m.rel.split('/'));
     fs.cpSync(src, dst, {recursive: true});
+  }
+  // W3-04：再拷 gui / font 到 packs（去 assets/minecraft/textures|font/ 前缀）
+  for (const c of PACK_COPIES) {
+    const src = path.join(CACHE_JAR, ...c.cache.split('/'));
+    fs.mkdirSync(path.dirname(c.pack), {recursive: true});
+    fs.cpSync(src, c.pack, {recursive: true});
   }
   fs.mkdirSync(path.join(RAW, 'lang'), {recursive: true});
   fs.cpSync(path.join(CACHE_JAR, 'assets', 'minecraft', 'lang', 'en_us.json'), path.join(RAW, 'lang', 'en_us.json'));

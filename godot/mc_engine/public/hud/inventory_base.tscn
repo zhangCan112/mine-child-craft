@@ -37,26 +37,52 @@ offset_left = 8.0
 offset_top = 4.0
 offset_right = 88.0
 offset_bottom = 20.0
-text = "inventory"
+text = "crafting"
 
 [node name="Craft" type="Control" parent="."]
-offset_left = 98.0
-offset_top = 18.0
-offset_right = 134.0
-offset_bottom = 54.0
+offset_left = 88.0
+offset_top = 26.0
+offset_right = 124.0
+offset_bottom = 62.0
 script = ExtResource("2_view")
 inventory = SubResource("inv_craft")
+interaction_mode = 5
 cell_size = Vector2(18, 18)
 
 [node name="Result" type="Control" parent="."]
-offset_left = 154.0
-offset_top = 27.0
-offset_right = 172.0
-offset_bottom = 45.0
+offset_left = 148.0
+offset_top = 26.0
+offset_right = 166.0
+offset_bottom = 44.0
 script = ExtResource("2_view")
 inventory = SubResource("inv_result")
 interaction_mode = 1
 cell_size = Vector2(18, 18)
+
+[node name="Armor" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 26.0
+offset_bottom = 80.0
+
+[node name="Slot1" type="Panel" parent="Armor"]
+offset_right = 18.0
+offset_bottom = 18.0
+
+[node name="Slot2" type="Panel" parent="Armor"]
+offset_top = 18.0
+offset_right = 18.0
+offset_bottom = 36.0
+
+[node name="Slot3" type="Panel" parent="Armor"]
+offset_top = 36.0
+offset_right = 18.0
+offset_bottom = 54.0
+
+[node name="Slot4" type="Panel" parent="Armor"]
+offset_top = 54.0
+offset_right = 18.0
+offset_bottom = 72.0
 
 [node name="Main" type="Control" parent="."]
 offset_left = 8.0

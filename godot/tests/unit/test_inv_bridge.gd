@@ -18,17 +18,20 @@ var _screen: Control = null
 var _player: McPlayer = null
 var _entities_before: int = 0
 var _grab_host: Control = null
+var _own_grab: bool = false
 
 
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
-	# grabbed 实例须挂在 CanvasItem 下：_on_visibility_changed 以 parent.is_visible_in_tree()
-	# 判定输入处理，挂非 CanvasItem 时 grab 后 visibility_changed 会立即清光标栈（实测踩坑）
-	_grab_host = Control.new()
-	add_child_autofree(_grab_host)
-	var grabbed: Node = load("res://addons/wyvernbox_prefabs/grabbed_item_stack_view.tscn").instantiate()
-	_grab_host.add_child(grabbed)
-	await get_tree().process_frame
+	# W3-03 起 GrabbedItemStackView 全树唯一：Mc.hud 的 hud_root 已建一份（autoload 期），
+	# 缺失（直接跑旧夹具 / HUD 未建）才自建一份挂在 CanvasItem 下
+	if GrabbedItemStackView.get_instance() == null:
+		_own_grab = true
+		_grab_host = Control.new()
+		add_child_autofree(_grab_host)
+		var grabbed: Node = load("res://addons/wyvernbox_prefabs/grabbed_item_stack_view.tscn").instantiate()
+		_grab_host.add_child(grabbed)
+		await get_tree().process_frame
 	_player = McPlayer.new()
 	_player.position = Vector3(4.5, 0, 0.5)  # 丢弃点 eye+(0,0,-0.3) 落在 (0,0) 列
 	add_child_autofree(_player)
@@ -50,10 +53,12 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	if _player != null and is_instance_valid(_player):
 		_player.inventory = McInventory.new()
-	# DropSurface 是 grabbed _ready 自建的兄弟节点（非 autofree），显式清
-	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
-	if gi != null and gi.drop_surface_node != null and is_instance_valid(gi.drop_surface_node):
-		gi.drop_surface_node.free()
+	# W3-03：HUD 常驻的 grabbed 实例（含其自建 DropSurface）不释放，跨用例复用；
+	# 仅自建的场合（HUD 缺席）才显式清 DropSurface
+	if _own_grab:
+		var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+		if gi != null and gi.drop_surface_node != null and is_instance_valid(gi.drop_surface_node):
+			gi.drop_surface_node.free()
 	CacheScript.shared().clear()
 	Mc.packs.unload(&"vanilla")
 

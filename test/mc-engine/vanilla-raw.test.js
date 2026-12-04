@@ -20,6 +20,8 @@ const EXPECT = {
   'raw/recipe': 1370,
   'raw/loot_table': 1237,
   'raw/tags': 562,
+  'raw/textures/gui': 545, // W3-04：HUD 贴图源
+  'raw/font': 7, // W3-04：字体源
 };
 
 function countFiles(dir) {

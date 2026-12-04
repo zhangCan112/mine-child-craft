@@ -7,5 +7,9 @@
   },
   "godot/tests/unit/test_player_physics.gd": {
     "wall_clock": true
+  },
+  "godot/tests/gate/test_t4_trial_pack.gd": {
+    "夹具列状态机（test_container / test_save 同款）": true,
+    "清理存档槽（test_save 同款）": true
   }
 }

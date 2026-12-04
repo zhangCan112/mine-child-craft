@@ -439,7 +439,25 @@ func _gameplay_tick() -> void:
 		if res["broke"]:
 			_break_block(hit)
 	if use:
-		_try_place(hit)
+		_try_use(hit)
+
+
+# use 消费流程（票 W3-03 契约 3）：返回 true = 已消费（不放置）。
+# ① 潜行中跳过开屏 / 钩子；② 目标方块 / 流体 def.screen 非空 → HUD 开屏（bind 容器）；
+# ③ use_block 钩子赢家为 true → 消费；④ 否则放置校验链（W2-04 不动）
+func _try_use(hit: McRayHit) -> bool:
+	if not _sneak:
+		if hit != null and (hit.hit_kind == &"block" or hit.hit_kind == &"fluid") \
+				and hit.block != null:
+			var sdef := (hit.block as McBlockState).def()
+			if sdef != null and sdef.screen != &"":
+				Mc.hud._open_screen(sdef.screen, Mc.world.get_container(hit.block_pos))
+				return true
+		var cb := Mc.hooks.get_hook(&"use_block")
+		if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
+				inventory.get_slot(selected_slot))):
+			return true
+	return _try_place(hit)
 
 
 # break_ticks.ctx（engine-api §3.11 键表）：水下 = 眼位格 is_fluid（W2 口径）

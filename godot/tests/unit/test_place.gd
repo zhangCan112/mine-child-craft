@@ -27,6 +27,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Mc.game.player = null
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
@@ -46,7 +47,7 @@ func _player_ready() -> McPlayer:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
 	_player.global_position = Vector3(4.5, 0, 7.5)
-	Mc.entities._test_player = _player
+	Mc.game.player = _player  # 欠账四：拾取目标统一 Mc.game.player
 	return _player
 
 

@@ -33,4 +33,7 @@
 - `?bridge=` 开关是 W2-07 在 `app/main.gd` 的分支，本票只读不改；`Mc.world._bridge` 为 null（关桥 / 桌面）时 `bridge_*` 全部写 false / 0，不要省字段。
 
 ## 实测记录
-（完成后填：headless 两次 JSON；Chrome 开桥 / 关桥各两次 JSON；对照表 + C 实测；①② 判断依据；桥开关差异；偏差；≤ 15 行）
+（2026-12-04；详见 .scratch/mc-engine/web-budget.md）
+- 桌面口径两次 exit 0：entry_work_ms 1337.9 / 1242.2（×5 = 6.7 / 6.2 s ≤10）、foot_circle_work_ms 29.7 / 28.2（×5 = 0.148 / 0.139 s ≤0.2）、loading/walk_over_budget 全 0、max_single_job 1216 / 1129 µs、gen_to_ready_max 76 / 75（>6 目标，记 R2 信号）、columns_loaded=169、bridge_enabled=false。CPU Ultra 7 265K，Godot 4.7.2。
+- Web 口径：export exit 0（pck 3.11 MB，export_presets.cfg 未改）；桥开 / 关各两次均未捕获 bench JSON（夹具 web_bench_cdp_run.mjs 每 run 独立 Chrome + 全新 profile）。红点：McPlayer pointer lock headless 异常（已页内 no-op）、桥 gen 批回落 GDScript、修后页面在 60 s 走动段前静默 / 约 60 s 重载；W2-07b bridge_check 参照 entry_s on 8.6~8.7 / off 16.4~17.3（bridge-web-run.md）。Web 开 / 关桥数字待桥 gen 回退（回 W2-07 处置）后一次补跑。
+- 偏差：① headless 帧边界按墙钟切片，entry_frames 99↔109、gen_to_ready ±1，票面"逐字节相同"对 frames 字段不可达（*_work_ms / mem 正常浮动）；② columns_loaded 口径改为出生圈 READY 数（数据环列随卸载时序浮动，原 `_columns.size()` 695~699 非确定）；③ max_single_job_usec 为观测估计（1-job 帧采样 + 满帧超支取大；执行器接缝不能回非 null 结果，streamer HANDLED 严格比较会炸）。

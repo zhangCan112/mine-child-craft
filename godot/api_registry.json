@@ -1,5 +1,5 @@
 {
-  "version": "0.1.2",
+  "version": "0.1.4",
   "source": "docs/mc-base/engine-api-v0.1.md §0 登记表（v0.1.2，A-01 单一门面）",
   "facade": {
     "name": "Mc",
@@ -33,7 +33,7 @@
   "totals": {
     "classes": 28,
     "members": 177,
-    "fields": 53
+    "fields": 54
   },
   "classes": [
     {
@@ -243,7 +243,8 @@
         "durability",
         "visual",
         "tags",
-        "place_block"
+        "place_block",
+        "icon"
       ]
     },
     {

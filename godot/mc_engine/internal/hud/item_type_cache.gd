@@ -29,7 +29,9 @@ func type_for(item_id: StringName) -> ItemType:
 	if Mc.items.has(item_id):
 		def = Mc.items.get_def(item_id)
 	var t := ItemType.new()
-	# name = 注册 id 字符串（W4-01 换 HudText.item_name）；icon 经动态 get（W3-04 才加字段，本票 API 新增 = 0）
+	# 偏差记 W4-01 票尾：票面契约 5 要求 name 换 HudText.item_name（显示名），但 inv_mirror.stack_of
+	# 以 ItemType.name 还原 McStack.item_id（W3-01 mirror 契约）→ name 必须保持注册 id；
+	# 显示名只在渲染侧（item_name 组件 / tooltip）经 HudText.item_name 现场解析
 	t.name = String(item_id)
 	t.max_stack_count = def.max_stack
 	var icon: Variant = def.get("icon")
