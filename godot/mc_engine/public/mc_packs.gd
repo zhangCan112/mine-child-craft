@@ -18,6 +18,8 @@ const GLOB_ANY := "/**"
 var _order: Array[StringName] = []
 var _entries: Dictionary = {}
 var _loading_id: StringName = &""
+# 票 W4-04：包 id → 已注册 Translation 数组（unload 时 remove_translation 回滚）
+var _translations: Dictionary = {}
 
 
 func load(pack_dir: String) -> bool:
@@ -68,6 +70,15 @@ func load(pack_dir: String) -> bool:
 		return false
 	_entries[id] = entry
 	_order.append(id)
+	# 票 W4-04 契约 2：load 末尾装本包 .po → TranslationServer；manifest locale 非空且
+	# ProjectSettings mc/locale 未设覆盖 → set_locale（用户语言优先，引擎不覆盖用户选择）
+	if manifest.has("data") and (manifest["data"] as Dictionary).has("lang"):
+		if not _load_translations(id, pack_dir, String((manifest["data"] as Dictionary)["lang"])):
+			unload(id)
+			return false
+	var locale := String(manifest.get("locale", ""))
+	if locale != "" and String(ProjectSettings.get_setting("mc/locale", "")) == "":
+		TranslationServer.set_locale(locale)
 	pack_loaded.emit(id)
 	return true
 
@@ -80,6 +91,10 @@ func unload(id: StringName) -> bool:
 		entry._teardown()
 	for reg in _registries():
 		reg._rollback(id)
+	# 票 W4-04：卸载本包装进 TranslationServer 的翻译（回滚语义）
+	for t: Translation in _translations.get(id, []):
+		TranslationServer.remove_translation(t)
+	_translations.erase(id)
 	_entries.erase(id)
 	_order.erase(id)
 	pack_unloaded.emit(id)
@@ -128,9 +143,10 @@ func _read_manifest(pack_dir: String) -> Dictionary:
 # data glob（票 W2-01 契约 5）："**/*.tres" 递归 .tres（W0 口径不变）；"*/*.json" 单层 .json
 # 以 JSON 资源（ResourceLoader.load）读 Array[Dictionary] → _from_dict 构造 def
 func _register_data(pack_dir: String, data: Dictionary) -> bool:
-	# S6：未知 kind 一次性报，不进文件循环（W3 起支持 blocks / items / recipes / tags）
+	# S6：未知 kind 一次性报，不进文件循环（W3 起支持 blocks / items / recipes / tags；
+# W4-04 起 lang 由 _load_translations 单独处理）
 	for kind in data.keys():
-		if kind != "blocks" and kind != "items" and kind != "recipes" and kind != "tags":
+		if kind != "blocks" and kind != "items" and kind != "recipes" and kind != "tags" and kind != "lang":
 			push_warning("McPacks：未知 data kind「%s」，W3 起支持 blocks / items / recipes / tags，跳过" % kind)
 	for kind in ["blocks", "items", "recipes", "tags"]:
 		if not data.has(kind):
@@ -214,7 +230,34 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 	return true
 
 
+# 票 W4-04 契约 2：lang glob（"lang/*.po" 单层）→ 每个 .po ResourceLoader.load 得
+# Translation → TranslationServer.add_translation 并记录到本包；失败回滚已装件
+func _load_translations(id: StringName, pack_dir: String, glob: String) -> bool:
+	var slash := glob.rfind("/")
+	if slash == -1:
+		push_error("McPacks：lang glob 须为 <子目录>/*.po（%s）" % glob)
+		return false
+	var files := _collect_data(pack_dir + "/" + glob.substr(0, slash), glob.substr(slash + 1).replace("*", ""), false)
+	files.sort()
+	if files.is_empty():
+		push_error("McPacks：lang glob「%s」无 .po（%s）" % [glob, pack_dir])
+		return false
+	var loaded: Array[Translation] = []
+	for f in files:
+		var res := ResourceLoader.load(f)
+		if res == null or not (res is Translation):
+			push_error("McPacks：Translation 加载失败 %s（先 --import 产 .translation）" % f)
+			for t in loaded:
+				TranslationServer.remove_translation(t)
+			return false
+		TranslationServer.add_translation(res as Translation)
+		loaded.append(res as Translation)
+	_translations[id] = loaded
+	return true
+
+
 # 收集数据文件：ext = ".tres"（连带 .tres.remap）或 ".json"；recursive 时下钻子目录
+# （W4-04：ext 取自 glob 尾段，".po" 等第三类同样按 endswith 收集）
 func _collect_data(dir_path: String, ext: String, recursive: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var dir := DirAccess.open(dir_path)

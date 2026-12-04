@@ -45,7 +45,17 @@ func _run() -> int:
 		return await _run_basic()
 	if scene == "inventory" or scene == "crafting":
 		return await _run_screen(scene)  # W4-02 验收 3
-	return _fail("unknown scene " + scene + "（basic / inventory / crafting）")
+	if scene == "held":
+		return await _run_held()  # W4-03 验收 3
+	if scene == "pause" or scene == "settings":
+		return await _run_menu(scene)  # W4-03 验收 3
+	if scene == "f3":
+		return await _run_f3()  # W4-03 验收 3
+	if scene == "play":
+		return await _run_play()  # W4-06 验收 2
+	if scene == "zh":
+		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
+	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / zh）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
@@ -114,6 +124,264 @@ func _run_screen(scene: String) -> int:
 		return _fail("面板矩形非背景像素 < 60%（%s）" % msg)
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
+
+
+# W4-06 play 场景截图：实例化 app/play.tscn（save_slot 1，先删槽保新世界）→ 等玩家 ≤ 1800 帧 →
+# 注入 HUD 状态 → 暂停冻底 → HUD 隐藏抓真底 → 目标帧 → heart/food/hotbar/准星断言（同 basic）→ 存 PNG
+func _run_play() -> int:
+	# play 走 ProjectSettings 半径（缺省 6）；截图压到 3 缩短进场（同 basic 的 view_radius 口径）
+	ProjectSettings.set_setting("mc/world/view_radius_chunks", 3)
+	Mc.save.delete(1)  # play 用 save_slot 1：清档保新世界（seed 1），HUD 注入状态可控
+	var play: Node = load("res://app/play.tscn").instantiate()
+	add_child(play)
+	var guard := 0
+	while guard < 1800 and Mc.game.player == null:
+		guard += 1
+		await get_tree().process_frame
+	if Mc.game.player == null:
+		return _fail("play 玩家未就绪（%d 帧）" % guard)
+	var p: McPlayer = Mc.game.player
+	p.health = 17
+	p.hunger = 15
+	p.stats_changed.emit(p)
+	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 37))
+	p.selected_slot = 0
+	# 等物品名 hold+fade（rule 40+10）衰减完再抓帧；世界暂停后 tick 停 → 必须在暂停前等
+	for i in range(90 * 3):
+		await get_tree().process_frame
+	# 偏差（记票尾实测）：W4-03 held_item 手持方块/手臂常驻覆盖快捷栏右段，基础三区域像素断言
+	# （票面"同 basic"写于 held_item 存在前）→ 抓帧期间隐藏 held_item，截图不含手持物
+	var held: Control = (Mc.hud.get("_residents") as Dictionary).get(&"held_item")
+	if held != null and is_instance_valid(held):
+		held.visible = false
+	# 暂停冻结 3D 底 → HUD 隐藏抓真底 → 恢复抓目标帧（同 _run_basic 口径）
+	Mc.game.pause()
+	await get_tree().process_frame
+	var hud_root: CanvasLayer = Mc.hud.get("_root")
+	hud_root.visible = false
+	for i in range(2):
+		await get_tree().process_frame
+	var bg_img: Image = get_viewport().get_texture().get_image()
+	hud_root.visible = true
+	for i in range(2):
+		await get_tree().process_frame
+	if held != null and is_instance_valid(held):
+		held.visible = true
+	if bg_img == null or bg_img.is_empty():
+		return _fail("背景抓图为空")
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	var win := DisplayServer.window_get_size()
+	var s: int = Mc.hud.get("_s")
+	var c := Vector2(_Layout.canvas_size(win, s))
+	var sx: float = img.get_width() / c.x
+	var sy: float = img.get_height() / c.y
+	var msgs: Array[String] = []
+	if img.get_size() != Vector2i(win):
+		return _fail("图像 %s ≠ 窗口 %s" % [str(img.get_size()), str(win)])
+	msgs.append("size=%s s=%d canvas=%s guard_frames=%d" % [str(img.get_size()), s, str(c), guard])
+	var full_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/heart/full.png")
+	var food_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/food_full.png")
+	var hotbar_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/hotbar.png")
+	if full_img == null or food_img == null or hotbar_img == null:
+		return _fail("源贴图读取失败")
+	var res_heart := _region_rate(img, bg_img, full_img, _Layout.heart_rect(c, 0), sx, sy, [])
+	var res_food := _region_rate(img, bg_img, food_img, _Layout.food_rect(c, 0), sx, sy, [])
+	var holes: Array[Rect2] = []
+	for i in range(9):
+		if not p.inventory.get_slot(i).is_empty():
+			holes.append(_Layout.icon_rect(c, i))
+	holes.append(_Layout.selection_rect(c, p.selected_slot))
+	var res_hotbar := _region_rate(img, bg_img, hotbar_img, _Layout.hotbar_rect(c), sx, sy, holes)
+	msgs.append("heart=%.4f food=%.4f hotbar=%.4f (holes=%d)" % [
+		res_heart[0], res_food[0], res_hotbar[0], res_hotbar[2]])
+	var rates_ok: bool = res_heart[0] >= _PASS_RATE and res_food[0] >= _PASS_RATE \
+		and res_hotbar[0] >= _PASS_RATE
+	var out := _arg("out", "res://test-results/hud/hud_play.png")
+	var path := ProjectSettings.globalize_path(out)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var saved := img.save_png(path)
+	if saved != OK:
+		return _fail("PNG 存档失败 " + path)
+	if not rates_ok:
+		return _fail("像素通过率不足（%s）" % " ".join(msgs))
+	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
+	return 0
+
+
+# 公共启动（W4-03 各场景同款）：vanilla 载入 + 起世界 + 注入库存
+func _boot_w43() -> McPlayer:
+	if not Mc.packs.load("res://packs/vanilla"):
+		return null
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
+	if not ok:
+		return null
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return null
+	p.inventory.add(Mc.items.stack(&"minecraft:stick", 12))
+	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 64))
+	p.inventory.add(Mc.items.stack(&"minecraft:cobblestone", 32))
+	p.selected_slot = 0
+	for i in 6:
+		await get_tree().process_frame
+	return p
+
+
+# held（票 W4-03 验收 3）：右下四分之一区域非背景像素占比 ≥ 5%（挥手 t = 3 tick 中段抓图）
+func _run_held() -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（held）")
+	var held: Control = Mc.hud._residents.get(&"held_item")
+	if held == null or not is_instance_valid(held):
+		return _fail("held_item 常驻缺失")
+	p.selected_slot = 1  # oak_planks（place_block）→ BlockCube
+	if held.has_method("_refresh"):
+		held._refresh()
+	Mc.game.pause()  # 冻结底图（_run_basic 口径）
+	await get_tree().process_frame
+	held.visible = false
+	for i in 2:
+		await get_tree().process_frame
+	var bg: Image = get_viewport().get_texture().get_image()
+	held.visible = true
+	for i in 2:
+		await get_tree().process_frame
+	if bg == null or bg.is_empty():
+		return _fail("背景抓图为空")
+	if held.has_method("swing"):
+		held.swing()  # 挥手中段：3 tick（每 tick 3 物理帧）后抓图
+	for i in 9:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	Mc.game.resume()
+	var win := DisplayServer.window_get_size()
+	var s: int = Mc.hud.get("_s")
+	var c := Vector2(_Layout.canvas_size(win, s))
+	var sx: float = img.get_width() / c.x
+	var sy: float = img.get_height() / c.y
+	var total := 0
+	var non_bg := 0
+	for x in range(int(c.x / 2.0), int(c.x)):
+		for y in range(int(c.y / 2.0), int(c.y)):
+			if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
+				non_bg += 1
+			total += 1
+	var rate := 0.0 if total == 0 else float(non_bg) / float(total)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_held.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "held_rate=%.4f (total=%d non_bg=%d)" % [rate, total, non_bg]
+	if rate < 0.05:
+		return _fail("右下四分之一非背景像素 < 5%（%s）" % msg)
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
+
+
+# pause / settings（票 W4-03 验收 3）：开暂停屏（settings 加开设置面板）→ 抓图 →
+# 按钮矩形非背景断言 → PNG
+func _run_menu(scene: String) -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（" + scene + "）")
+	var bg: Image = get_viewport().get_texture().get_image()
+	if bg == null or bg.is_empty():
+		return _fail("背景抓图为空")
+	Mc.game.pause()
+	var screen: Control = Mc.hud._open_screen(&"pause", null)
+	if screen == null:
+		return _fail("开 pause 屏失败")
+	await get_tree().process_frame
+	if scene == "settings" and screen.has_method("_on_open_settings"):
+		screen._on_open_settings()
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	Mc.game.resume()
+	var s: int = Mc.hud.get("_s")
+	var rate := _rect_rate_w43(img, bg, screen.get_node("PanelPause/BtnBack"), s)
+	if scene == "settings":
+		rate = _rect_rate_w43(img, bg, screen.get_node("PanelSettings/BtnDone"), s)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_%s.png" % scene))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "btn_rate=%.4f" % rate
+	if rate < 0.6:
+		return _fail("按钮矩形非背景像素 < 60%（%s）" % msg)
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
+
+
+# f3（票 W4-03 验收 3）：debug 常驻显形 + 刷新 → 抓图 → 左上四分之一文本像素 ≥ 1% → PNG
+func _run_f3() -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（f3）")
+	var bg: Image = get_viewport().get_texture().get_image()
+	var dbg: Control = Mc.hud._residents.get(&"debug")
+	if dbg == null or not is_instance_valid(dbg):
+		return _fail("debug 常驻缺失")
+	dbg.visible = true
+	if dbg.has_method("_refresh"):
+		dbg._refresh()
+	await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	dbg.visible = false
+	var win := DisplayServer.window_get_size()
+	var s: int = Mc.hud.get("_s")
+	var c := Vector2(_Layout.canvas_size(win, s))
+	var sx: float = img.get_width() / c.x
+	var sy: float = img.get_height() / c.y
+	var total := 0
+	var non_bg := 0
+	for x in range(int(c.x / 2.0)):
+		for y in range(int(c.y / 2.0)):
+			if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
+				non_bg += 1
+			total += 1
+	var rate := 0.0 if total == 0 else float(non_bg) / float(total)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_f3.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "f3_rate=%.4f (total=%d non_bg=%d)" % [rate, total, non_bg]
+	if rate < 0.01:
+		return _fail("左上区域文本像素 < 1%（%s）" % msg)
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
+
+
+func _differs(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) * 255.0 > _TOL or absf(a.g - b.g) * 255.0 > _TOL \
+		or absf(a.b - b.b) * 255.0 > _TOL
+
+
+# Control 画布矩形 → 物理像素非背景占比（块中心采样；_run_screen 同款）
+func _rect_rate_w43(img: Image, bg: Image, node: Control, s: int) -> float:
+	var rect := Rect2(node.global_position, node.size)
+	var total := 0
+	var non_bg := 0
+	for x in range(int(rect.size.x)):
+		for y in range(int(rect.size.y)):
+			var px := Vector2i(int(rect.position.x) + x, int(rect.position.y) + y)
+			if _differs(img.get_pixel(px.x * s + s / 2, px.y * s + s / 2),
+					bg.get_pixel(px.x * s + s / 2, px.y * s + s / 2)):
+				non_bg += 1
+			total += 1
+	return 0.0 if total == 0 else float(non_bg) / float(total)
 
 
 func _run_basic() -> int:
@@ -233,6 +501,131 @@ func _tex_image(res_path: String) -> Image:
 	if tex is Texture2D:
 		return (tex as Texture2D).get_image()
 	return null
+
+
+# W4-04 zh 场景：vanilla（zh_CN）起世界 → 选中 oak_log 显示物品名「橡木原木」→ CJK 断言
+#（物品名 Label 矩形内非背景像素 ≥ 20 且字形占比 < 60%，非方框 / 非实心）→ 存
+# hud_zh_item_name.png → 再开物品栏屏显示 stick tooltip「木棍」→ 配色断言（边框 #5000FF
+# 与底 #100010 各 ≥ 1）→ 存 hud_inventory_zh.png
+func _run_zh() -> int:
+	if not Mc.packs.load("res://packs/vanilla"):
+		return _fail("vanilla 载入失败")
+	if TranslationServer.get_locale() != "zh_CN":
+		return _fail("locale 非 zh_CN（实际 %s）" % TranslationServer.get_locale())
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
+	if not ok:
+		return _fail("start_world 未完成")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return _fail("玩家未生成")
+	p.health = 17
+	p.hunger = 15
+	p.air = 150
+	p.xp_level = 3
+	p.xp_points = 4
+	p.stats_changed.emit(p)
+	p.inventory.add(Mc.items.stack(&"minecraft:oak_log", 1))
+	p.selected_slot = 0
+	for i in range(10):
+		await get_tree().process_frame
+	Mc.game.pause()
+	await get_tree().process_frame
+	var hud_root: CanvasLayer = Mc.hud.get("_root")
+	hud_root.visible = false
+	for i in range(2):
+		await get_tree().process_frame
+	var bg_img: Image = get_viewport().get_texture().get_image()
+	hud_root.visible = true
+	for i in range(2):
+		await get_tree().process_frame
+	if bg_img == null or bg_img.is_empty():
+		return _fail("背景抓图为空")
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	var s: int = Mc.hud.get("_s")
+	var win := DisplayServer.window_get_size()
+	var c := Vector2(_Layout.canvas_size(win, s))
+	var sx: float = img.get_width() / c.x
+	var sy: float = img.get_height() / c.y
+
+	# 物品名 CJK 断言：Label 全局矩形（canvas 坐标）内，对截图逐块比背景帧
+	var item_name: Control = hud_root.get_viewport().find_child("ItemName", true, false)
+	if item_name == null:
+		return _fail("找不到 ItemName 组件")
+	var lbl := item_name.get_node("Name") as Label
+	if lbl.text != "橡木原木":
+		return _fail("物品名文本非「橡木原木」（实际「%s」）" % lbl.text)
+	var rect := Rect2(lbl.global_position, lbl.size)
+	# 字形断言用白像素口径：物品名文本 = 白字 + #3F3F3F 阴影，而 Label 控件矩形下沿压在
+	# xp 条 / 快捷栏底图上（对背景帧比会大面积假阳性），故只统计近白像素（字形本体）
+	var white := 0
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := Vector2i(-1, -1)
+	for x in range(int(rect.size.x)):
+		for y in range(int(rect.size.y)):
+			var px := Vector2i(int(rect.position.x) + x, int(rect.position.y) + y)
+			var ic := _sample(img, px.x, px.y, sx, sy)
+			if ic.r >= 0.98 and ic.g >= 0.98 and ic.b >= 0.98:
+				white += 1
+				lo = Vector2i(mini(lo.x, px.x), mini(lo.y, px.y))
+				hi = Vector2i(maxi(hi.x, px.x), maxi(hi.y, px.y))
+	var bbox := 0 if hi.x < 0 else (hi.x - lo.x + 1) * (hi.y - lo.y + 1)
+	var ratio := 1.0 if bbox == 0 else float(white) / float(bbox)
+	var non_bg := white
+	var total := int(rect.size.x) * int(rect.size.y)
+	var msgs := "item_name=%s white=%d/%d bbox=%d ratio=%.4f" % [lbl.text, white, total, bbox, ratio]
+	var path := ProjectSettings.globalize_path("res://test-results/hud/hud_zh_item_name.png")
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	if non_bg < 20:
+		return _fail("物品名非背景像素 < 20（%s）" % msgs)
+	if ratio >= 0.6:
+		return _fail("字形占比 ≥ 60%%（方框 / 实心嫌疑）（%s）" % msgs)
+	print("HUD_SHOT_OK " + path + " | " + msgs)
+
+	# 物品栏屏 + stick tooltip：复用 _run_screen 流程（stick 光标持物 + tooltip），追加配色断言
+	Mc.game.resume()
+	p.inventory.add(Mc.items.stack(&"minecraft:stick", 12))
+	var screen: Control = Mc.hud._open_screen(&"inventory", p)
+	if screen == null:
+		return _fail("开屏失败 inventory")
+	await get_tree().process_frame
+	if screen.has_method("_show_tooltip"):
+		screen._show_tooltip(Mc.items.stack(&"minecraft:stick", 12), Vector2(150, 120))
+	for i in range(4):
+		await get_tree().process_frame
+	var img2: Image = get_viewport().get_texture().get_image()
+	if img2 == null or img2.is_empty():
+		return _fail("root 抓图为空（tooltip 帧）")
+	var tip := screen.find_child("TooltipBase", true, false) as Control
+	if tip == null or not tip.visible:
+		return _fail("tooltip 未显示")
+	var trect := Rect2(tip.global_position, tip.size)
+	var border := 0
+	var body := 0
+	for x in range(int(trect.size.x)):
+		for y in range(int(trect.size.y)):
+			var ic := _sample(img2, int(trect.position.x) + x, int(trect.position.y) + y, sx, sy)
+			if _near(ic, Color("5000ff")):
+				border += 1
+			if _near(ic, Color("100010")):
+				body += 1
+	var path2 := ProjectSettings.globalize_path("res://test-results/hud/hud_inventory_zh.png")
+	if img2.save_png(path2) != OK:
+		return _fail("PNG 存档失败 " + path2)
+	var msgs2 := "tooltip_border=%d tooltip_body=%d rect=%s" % [border, body, str(trect)]
+	if border < 1 or body < 1:
+		return _fail("tooltip 配色断言不过（%s）" % msgs2)
+	print("HUD_SHOT_OK " + path2 + " | " + msgs2)
+	return 0
+
+
+# 配色近似：逐通道差 ≤ 容差（tooltip 断言用）
+func _near(c: Color, want: Color) -> bool:
+	return absf(c.r - want.r) * 255.0 <= _TOL and absf(c.g - want.g) * 255.0 <= _TOL \
+		and absf(c.b - want.b) * 255.0 <= _TOL
 
 
 # 区域逐像素：截图取块中心样本，源贴图与 HUD 后真底（bg 帧）混合后比（容差 2/255）；

@@ -18,6 +18,7 @@ const EVENTS: Array[StringName] = [
 	&"item_damaged", &"item_broke",
 	&"tick", &"phase_changed",
 	&"save_loaded", &"save_saved", &"pack_loaded", &"pack_unloaded",
+	&"world_started", &"world_ended",  # 票 W4-06：API §3.10 引擎事件（world_ended 本票补 emit）
 ]
 
 # StringName → Array[{id, handler, owner, once}]

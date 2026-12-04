@@ -25,9 +25,11 @@ var _blocked: bool = false
 var _player = null
 # 当前 GUI scale（hud_root._layout 写回；hud_shot 像素断言经 Mc.hud.get("_s") 取，票 W4-01 提示）
 var _s: int = 1
-# 常驻组件 id（皮肤 scenes 含此键才实例化；绘制序 = 原版层级：条在心 / 腿之下）
+# 常驻组件 id（票 W4-03 契约 6：crosshair…item_name + held_item + debug；场景解析
+# 皮肤 → 基场景 → mc_bare 占位回落）；held_item 特例挂 hud_root（z 序在屏幕层之下）
 var _resident_ids: Array = [
-	&"crosshair", &"hotbar", &"xp", &"health", &"hunger", &"air", &"item_name", &"debug",
+	&"crosshair", &"hotbar", &"xp", &"health", &"hunger", &"air", &"item_name",
+	&"held_item", &"debug",
 ]
 # toast 队列：[{node, left}]（按 Mc.clock 计）
 var _toasts: Array = []
@@ -40,6 +42,9 @@ func _ready() -> void:
 	var skin := load("res://mc_engine/internal/hud/mc_bare/skin.tres") as McHudSkin
 	_skins[skin.id] = skin
 	_current_skin = skin.id
+	# 票 W4-03 契约 5：持久化皮肤已登记 → 生效（包皮肤晚于 _ready 注册，register_skin 再补检查）
+	if _Settings.skin() != "" and _skins.has(StringName(_Settings.skin())):
+		set_skin(StringName(_Settings.skin()))
 	_ensure_root()
 	# Mc.input 在门面加载序中后于 hud 创建（… save → hud → audio → input …）→ 延后一拍接动作信号
 	_connect_input.call_deferred()
@@ -60,6 +65,15 @@ func register_skin(skin: McHudSkin) -> void:
 		push_error("McHUD.register_skin：skin 为空或 id 为空，忽略")
 		return
 	_skins[skin.id] = skin
+	# 票 W4-03 契约 5 补充：持久化皮肤与本包 id 相同 → 即刻生效（_ready 时本包未载入，
+	# 仅 _ready 检查会漏 vanilla 等后注册皮肤）
+	if _Settings.skin() == String(skin.id):
+		set_skin(skin.id)
+
+
+# 已登记皮肤 id 列表（内部；设置页皮肤下拉项，票 W4-03 提示）
+func _skin_ids() -> Array:
+	return _skins.keys()
 
 
 # 切皮肤：缺 → mc_bare；栈内屏幕与常驻组件下次重建时生效
@@ -183,13 +197,18 @@ func _on_world_started() -> void:
 		return
 	for id_v: Variant in _resident_ids:
 		var id: StringName = id_v
-		if not skin.scenes.has(id) or _residents.has(id):
+		if _residents.has(id):
 			continue
 		var packed := _resolve_scene(id)
 		if packed == null:
 			continue
 		var node: Control = packed.instantiate()
-		_viewport.add_child(node)
+		# held_item 特例（票 W4-03 契约 6）：挂 hud_root 根并移到最底（z 序在屏幕层之下）
+		if id == &"held_item":
+			_root.add_child(node)
+			_root.move_child(node, 0)
+		else:
+			_viewport.add_child(node)
 		if node.has_method("bind"):
 			node.bind(_player)
 		_residents[id] = node

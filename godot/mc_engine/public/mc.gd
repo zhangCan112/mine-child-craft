@@ -20,6 +20,7 @@ var _packs: McPacks
 var _world: McWorld
 var _save: McSave
 var _hud: McHUD
+var _audio: McAudio
 var _input: McInput
 var _game: McGame
 
@@ -54,6 +55,9 @@ var save: McSave:
 var hud: McHUD:
 	get:
 		return _hud
+var audio: McAudio:
+	get:
+		return _audio
 var packs: McPacks:
 	get:
 		return _packs
@@ -130,6 +134,12 @@ func _ready() -> void:
 	# 票 W3-03 契约 2：容器存档片段在 Mc.save 创建后、首个世界开始前注册一次
 	_save.register_fragment(&"mc:containers", _world._containers_save, _world._containers_load)
 
+	# 票 W4-03 契约 4：加载序 hud 之后、input 之前加 audio（API §1：… → save → hud → audio → input …）
+	_audio = McAudio.new()
+	_audio.name = "Audio"
+	add_child(_audio)
+	_created.append(_audio)
+
 	# 票 W2-03：加载序 input（API §1 相对序 entities → world → save → hud → audio → input → packs；缺的跳过）
 	_input = McInput.new()
 	_input.name = "Input"
@@ -142,7 +152,8 @@ func _ready() -> void:
 	add_child(_game)
 	_created.append(_game)
 
-# W1+ 逐个加：hud/audio
+# 加载序全齐（API §1：events → hooks → clock → blocks → items → recipes → entities → packs →
+# world → save → hud → audio → input → game）
 
 
 func version() -> String:

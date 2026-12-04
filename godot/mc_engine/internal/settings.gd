@@ -42,12 +42,14 @@ static func load() -> void:
 			shared()._values[key] = cf.get_value(_SECTION, key)
 
 
-# 写盘：仅置脏后（首次改才写）；无改动为空操作
+# 写盘：仅置脏后（首次改才写）；无改动为空操作；user://mc 目录缺失时先建（实测 ConfigFile.save
+# 不建父目录，静默失败 → settings.cfg 缺失）
 static func save() -> void:
 	var s: RefCounted = shared()
 	if not s._dirty:
 		return
 	s._dirty = false
+	DirAccess.make_dir_recursive_absolute("user://mc")
 	var cf := ConfigFile.new()
 	for key: String in s._values.keys():
 		cf.set_value(_SECTION, key, s._values[key])

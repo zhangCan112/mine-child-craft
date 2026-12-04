@@ -1,0 +1,52 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/held_item.gd" id="1_scr"]
+
+[sub_resource type="StandardMaterial3D" id="mat_arm"]
+albedo_color = Color(0.545098, 0.352941, 0.219608, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="mesh_arm"]
+material = SubResource("mat_arm")
+size = Vector3(0.2, 0.2, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="mat_cube"]
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="mesh_cube"]
+material = SubResource("mat_cube")
+size = Vector3(0.35, 0.35, 0.35)
+
+[node name="HeldItem" type="SubViewportContainer"]
+mouse_filter = 2
+script = ExtResource("1_scr")
+
+[node name="Viewport" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+
+[node name="Cam" type="Camera3D" parent="Viewport"]
+fov = 70.0
+
+[node name="Light" type="DirectionalLight3D" parent="Viewport"]
+rotation = Vector3(-0.7, 0.6, 0)
+
+[node name="Hand" type="Node3D" parent="Viewport"]
+position = Vector3(0.55, -0.45, -0.85)
+rotation = Vector3(0.15, -0.3, 0.1)
+
+[node name="Arm" type="MeshInstance3D" parent="Viewport/Hand"]
+position = Vector3(0, -0.05, -0.25)
+rotation = Vector3(0.45, 0, 0)
+mesh = SubResource("mesh_arm")
+
+[node name="ItemSprite" type="Sprite3D" parent="Viewport/Hand"]
+position = Vector3(0.05, 0.05, -0.15)
+pixel_size = 0.0625
+texture_filter = 0
+visible = false
+
+[node name="BlockCube" type="MeshInstance3D" parent="Viewport/Hand"]
+position = Vector3(0.05, 0.05, -0.25)
+mesh = SubResource("mesh_cube")
+visible = false

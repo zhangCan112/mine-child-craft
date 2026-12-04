@@ -57,6 +57,13 @@ func is_paused() -> bool:
 	return get_tree().paused
 
 
+# 票 W4-03 契约 2：保存并退出（暂停菜单）——resume 后 await end_world(true)；
+# 协程句柄挂本服务（暂停屏关屏即释放，await 不能挂屏上）
+func _save_and_quit() -> void:
+	resume()
+	await end_world(true)
+
+
 func _do_start(opts: Dictionary, shot) -> void:
 	var s: int = int(opts.get("seed", 0))
 	var slot: int = int(opts.get("save_slot", -1))
@@ -113,12 +120,21 @@ func _spawn_player() -> void:
 	player.global_position = Mc.world.spawn_point
 
 
-# view_radius < 0 → 设置键；仍缺省按 OS：web 6 / 桌面 10（A-02-补 / P-12）
+# view_radius < 0 → 先读设置键 view_distance（> 0 用之，票 W4-03 契约 5）→ ProjectSettings →
+# 缺省按 OS：web 6 / 桌面 10（A-02-补 / P-12）
 func _default_radius() -> int:
+	var cfg_setting: int = _Settings_view_distance()
+	if cfg_setting > 0:
+		return cfg_setting
 	var cfg: int = int(ProjectSettings.get_setting("mc/world/view_radius_chunks", -1))
 	if cfg >= 0:
 		return cfg
 	return 6 if OS.has_feature("web") else 10  # t3:allow 10 = 桌面缺省视距半径（结构缺省，非玩法数）
+
+
+# settings.gd internal 静态读取薄封装（public 引 internal 只经静态方法，T2 口径）
+func _Settings_view_distance() -> int:
+	return (load("res://mc_engine/internal/settings.gd") as GDScript).view_distance()
 
 
 # 在已 GENERATED 列的 heightmap 上按螺旋找最近 h ≥ 63 且地表非水的列
@@ -217,4 +233,5 @@ func _do_end(save: bool, shot) -> void:
 	if _scheduler != null:
 		_scheduler.clear()
 	Mc.world._end()
+	Mc.events.emit(&"world_ended", [])  # 票 W4-06：存档已写、HUD 已回空之后派发（API §3.10）
 	shot.ok()

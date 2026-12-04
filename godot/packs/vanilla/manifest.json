@@ -9,6 +9,8 @@
     "blocks": "blocks/*.json",
     "items": "items/*.json",
     "recipes": "recipes/*.json",
-    "tags": "tags/*.json"
-  }
+    "tags": "tags/*.json",
+    "lang": "lang/*.po"
+  },
+  "locale": "zh_CN"
 }

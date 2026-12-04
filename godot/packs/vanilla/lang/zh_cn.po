@@ -1,0 +1,8397 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Project-Id-Version: vanilla 1.21.4\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"MIME-Version: 1.0\n"
+
+msgid "block.minecraft.acacia_button"
+msgstr "金合欢木按钮"
+
+msgid "block.minecraft.acacia_door"
+msgstr "金合欢木门"
+
+msgid "block.minecraft.acacia_fence"
+msgstr "金合欢木栅栏"
+
+msgid "block.minecraft.acacia_fence_gate"
+msgstr "金合欢木栅栏门"
+
+msgid "block.minecraft.acacia_hanging_sign"
+msgstr "悬挂式金合欢木告示牌"
+
+msgid "block.minecraft.acacia_leaves"
+msgstr "金合欢树叶"
+
+msgid "block.minecraft.acacia_log"
+msgstr "金合欢原木"
+
+msgid "block.minecraft.acacia_planks"
+msgstr "金合欢木板"
+
+msgid "block.minecraft.acacia_pressure_plate"
+msgstr "金合欢木压力板"
+
+msgid "block.minecraft.acacia_sapling"
+msgstr "金合欢树苗"
+
+msgid "block.minecraft.acacia_shelf"
+msgstr "金合欢木展示架"
+
+msgid "block.minecraft.acacia_sign"
+msgstr "金合欢木告示牌"
+
+msgid "block.minecraft.acacia_slab"
+msgstr "金合欢木台阶"
+
+msgid "block.minecraft.acacia_stairs"
+msgstr "金合欢木楼梯"
+
+msgid "block.minecraft.acacia_trapdoor"
+msgstr "金合欢木活板门"
+
+msgid "block.minecraft.acacia_wall_hanging_sign"
+msgstr "墙上的悬挂式金合欢木告示牌"
+
+msgid "block.minecraft.acacia_wall_sign"
+msgstr "墙上的金合欢木告示牌"
+
+msgid "block.minecraft.acacia_wood"
+msgstr "金合欢木"
+
+msgid "block.minecraft.activator_rail"
+msgstr "激活铁轨"
+
+msgid "block.minecraft.air"
+msgstr "空气"
+
+msgid "block.minecraft.allium"
+msgstr "绒球葱"
+
+msgid "block.minecraft.amethyst_block"
+msgstr "紫水晶块"
+
+msgid "block.minecraft.amethyst_cluster"
+msgstr "紫水晶簇"
+
+msgid "block.minecraft.ancient_debris"
+msgstr "远古残骸"
+
+msgid "block.minecraft.andesite"
+msgstr "安山岩"
+
+msgid "block.minecraft.andesite_slab"
+msgstr "安山岩台阶"
+
+msgid "block.minecraft.andesite_stairs"
+msgstr "安山岩楼梯"
+
+msgid "block.minecraft.andesite_wall"
+msgstr "安山岩墙"
+
+msgid "block.minecraft.anvil"
+msgstr "铁砧"
+
+msgid "block.minecraft.attached_melon_stem"
+msgstr "结果的西瓜茎"
+
+msgid "block.minecraft.attached_pumpkin_stem"
+msgstr "结果的南瓜茎"
+
+msgid "block.minecraft.azalea"
+msgstr "杜鹃花丛"
+
+msgid "block.minecraft.azalea_leaves"
+msgstr "杜鹃树叶"
+
+msgid "block.minecraft.azure_bluet"
+msgstr "蓝花美耳草"
+
+msgid "block.minecraft.bamboo"
+msgstr "竹子"
+
+msgid "block.minecraft.bamboo_block"
+msgstr "竹块"
+
+msgid "block.minecraft.bamboo_button"
+msgstr "竹按钮"
+
+msgid "block.minecraft.bamboo_door"
+msgstr "竹门"
+
+msgid "block.minecraft.bamboo_fence"
+msgstr "竹栅栏"
+
+msgid "block.minecraft.bamboo_fence_gate"
+msgstr "竹栅栏门"
+
+msgid "block.minecraft.bamboo_hanging_sign"
+msgstr "悬挂式竹告示牌"
+
+msgid "block.minecraft.bamboo_mosaic"
+msgstr "竹马赛克"
+
+msgid "block.minecraft.bamboo_mosaic_slab"
+msgstr "竹马赛克台阶"
+
+msgid "block.minecraft.bamboo_mosaic_stairs"
+msgstr "竹马赛克楼梯"
+
+msgid "block.minecraft.bamboo_planks"
+msgstr "竹板"
+
+msgid "block.minecraft.bamboo_pressure_plate"
+msgstr "竹压力板"
+
+msgid "block.minecraft.bamboo_sapling"
+msgstr "竹笋"
+
+msgid "block.minecraft.bamboo_shelf"
+msgstr "竹展示架"
+
+msgid "block.minecraft.bamboo_sign"
+msgstr "竹告示牌"
+
+msgid "block.minecraft.bamboo_slab"
+msgstr "竹台阶"
+
+msgid "block.minecraft.bamboo_stairs"
+msgstr "竹楼梯"
+
+msgid "block.minecraft.bamboo_trapdoor"
+msgstr "竹活板门"
+
+msgid "block.minecraft.bamboo_wall_hanging_sign"
+msgstr "墙上的悬挂式竹告示牌"
+
+msgid "block.minecraft.bamboo_wall_sign"
+msgstr "墙上的竹告示牌"
+
+msgid "block.minecraft.banner.base.black"
+msgstr "黑底"
+
+msgid "block.minecraft.banner.base.blue"
+msgstr "蓝底"
+
+msgid "block.minecraft.banner.base.brown"
+msgstr "棕底"
+
+msgid "block.minecraft.banner.base.cyan"
+msgstr "青底"
+
+msgid "block.minecraft.banner.base.gray"
+msgstr "灰底"
+
+msgid "block.minecraft.banner.base.green"
+msgstr "绿底"
+
+msgid "block.minecraft.banner.base.light_blue"
+msgstr "淡蓝底"
+
+msgid "block.minecraft.banner.base.light_gray"
+msgstr "淡灰底"
+
+msgid "block.minecraft.banner.base.lime"
+msgstr "黄绿底"
+
+msgid "block.minecraft.banner.base.magenta"
+msgstr "品红底"
+
+msgid "block.minecraft.banner.base.orange"
+msgstr "橙底"
+
+msgid "block.minecraft.banner.base.pink"
+msgstr "粉红底"
+
+msgid "block.minecraft.banner.base.purple"
+msgstr "紫底"
+
+msgid "block.minecraft.banner.base.red"
+msgstr "红底"
+
+msgid "block.minecraft.banner.base.white"
+msgstr "白底"
+
+msgid "block.minecraft.banner.base.yellow"
+msgstr "黄底"
+
+msgid "block.minecraft.banner.border.black"
+msgstr "黑色方框边"
+
+msgid "block.minecraft.banner.border.blue"
+msgstr "蓝色方框边"
+
+msgid "block.minecraft.banner.border.brown"
+msgstr "棕色方框边"
+
+msgid "block.minecraft.banner.border.cyan"
+msgstr "青色方框边"
+
+msgid "block.minecraft.banner.border.gray"
+msgstr "灰色方框边"
+
+msgid "block.minecraft.banner.border.green"
+msgstr "绿色方框边"
+
+msgid "block.minecraft.banner.border.light_blue"
+msgstr "淡蓝色方框边"
+
+msgid "block.minecraft.banner.border.light_gray"
+msgstr "淡灰色方框边"
+
+msgid "block.minecraft.banner.border.lime"
+msgstr "黄绿色方框边"
+
+msgid "block.minecraft.banner.border.magenta"
+msgstr "品红色方框边"
+
+msgid "block.minecraft.banner.border.orange"
+msgstr "橙色方框边"
+
+msgid "block.minecraft.banner.border.pink"
+msgstr "粉红色方框边"
+
+msgid "block.minecraft.banner.border.purple"
+msgstr "紫色方框边"
+
+msgid "block.minecraft.banner.border.red"
+msgstr "红色方框边"
+
+msgid "block.minecraft.banner.border.white"
+msgstr "白色方框边"
+
+msgid "block.minecraft.banner.border.yellow"
+msgstr "黄色方框边"
+
+msgid "block.minecraft.banner.bricks.black"
+msgstr "黑色砖纹"
+
+msgid "block.minecraft.banner.bricks.blue"
+msgstr "蓝色砖纹"
+
+msgid "block.minecraft.banner.bricks.brown"
+msgstr "棕色砖纹"
+
+msgid "block.minecraft.banner.bricks.cyan"
+msgstr "青色砖纹"
+
+msgid "block.minecraft.banner.bricks.gray"
+msgstr "灰色砖纹"
+
+msgid "block.minecraft.banner.bricks.green"
+msgstr "绿色砖纹"
+
+msgid "block.minecraft.banner.bricks.light_blue"
+msgstr "淡蓝色砖纹"
+
+msgid "block.minecraft.banner.bricks.light_gray"
+msgstr "淡灰色砖纹"
+
+msgid "block.minecraft.banner.bricks.lime"
+msgstr "黄绿色砖纹"
+
+msgid "block.minecraft.banner.bricks.magenta"
+msgstr "品红色砖纹"
+
+msgid "block.minecraft.banner.bricks.orange"
+msgstr "橙色砖纹"
+
+msgid "block.minecraft.banner.bricks.pink"
+msgstr "粉红色砖纹"
+
+msgid "block.minecraft.banner.bricks.purple"
+msgstr "紫色砖纹"
+
+msgid "block.minecraft.banner.bricks.red"
+msgstr "红色砖纹"
+
+msgid "block.minecraft.banner.bricks.white"
+msgstr "白色砖纹"
+
+msgid "block.minecraft.banner.bricks.yellow"
+msgstr "黄色砖纹"
+
+msgid "block.minecraft.banner.circle.black"
+msgstr "黑色圆形"
+
+msgid "block.minecraft.banner.circle.blue"
+msgstr "蓝色圆形"
+
+msgid "block.minecraft.banner.circle.brown"
+msgstr "棕色圆形"
+
+msgid "block.minecraft.banner.circle.cyan"
+msgstr "青色圆形"
+
+msgid "block.minecraft.banner.circle.gray"
+msgstr "灰色圆形"
+
+msgid "block.minecraft.banner.circle.green"
+msgstr "绿色圆形"
+
+msgid "block.minecraft.banner.circle.light_blue"
+msgstr "淡蓝色圆形"
+
+msgid "block.minecraft.banner.circle.light_gray"
+msgstr "淡灰色圆形"
+
+msgid "block.minecraft.banner.circle.lime"
+msgstr "黄绿色圆形"
+
+msgid "block.minecraft.banner.circle.magenta"
+msgstr "品红色圆形"
+
+msgid "block.minecraft.banner.circle.orange"
+msgstr "橙色圆形"
+
+msgid "block.minecraft.banner.circle.pink"
+msgstr "粉红色圆形"
+
+msgid "block.minecraft.banner.circle.purple"
+msgstr "紫色圆形"
+
+msgid "block.minecraft.banner.circle.red"
+msgstr "红色圆形"
+
+msgid "block.minecraft.banner.circle.white"
+msgstr "白色圆形"
+
+msgid "block.minecraft.banner.circle.yellow"
+msgstr "黄色圆形"
+
+msgid "block.minecraft.banner.creeper.black"
+msgstr "黑色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.blue"
+msgstr "蓝色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.brown"
+msgstr "棕色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.cyan"
+msgstr "青色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.gray"
+msgstr "灰色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.green"
+msgstr "绿色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.light_blue"
+msgstr "淡蓝色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.light_gray"
+msgstr "淡灰色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.lime"
+msgstr "黄绿色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.magenta"
+msgstr "品红色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.orange"
+msgstr "橙色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.pink"
+msgstr "粉红色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.purple"
+msgstr "紫色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.red"
+msgstr "红色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.white"
+msgstr "白色苦力怕盾徽"
+
+msgid "block.minecraft.banner.creeper.yellow"
+msgstr "黄色苦力怕盾徽"
+
+msgid "block.minecraft.banner.cross.black"
+msgstr "黑斜十字"
+
+msgid "block.minecraft.banner.cross.blue"
+msgstr "蓝斜十字"
+
+msgid "block.minecraft.banner.cross.brown"
+msgstr "棕斜十字"
+
+msgid "block.minecraft.banner.cross.cyan"
+msgstr "青斜十字"
+
+msgid "block.minecraft.banner.cross.gray"
+msgstr "灰斜十字"
+
+msgid "block.minecraft.banner.cross.green"
+msgstr "绿斜十字"
+
+msgid "block.minecraft.banner.cross.light_blue"
+msgstr "淡蓝斜十字"
+
+msgid "block.minecraft.banner.cross.light_gray"
+msgstr "淡灰斜十字"
+
+msgid "block.minecraft.banner.cross.lime"
+msgstr "黄绿斜十字"
+
+msgid "block.minecraft.banner.cross.magenta"
+msgstr "品红斜十字"
+
+msgid "block.minecraft.banner.cross.orange"
+msgstr "橙斜十字"
+
+msgid "block.minecraft.banner.cross.pink"
+msgstr "粉红斜十字"
+
+msgid "block.minecraft.banner.cross.purple"
+msgstr "紫斜十字"
+
+msgid "block.minecraft.banner.cross.red"
+msgstr "红斜十字"
+
+msgid "block.minecraft.banner.cross.white"
+msgstr "白斜十字"
+
+msgid "block.minecraft.banner.cross.yellow"
+msgstr "黄斜十字"
+
+msgid "block.minecraft.banner.curly_border.black"
+msgstr "黑色波纹边"
+
+msgid "block.minecraft.banner.curly_border.blue"
+msgstr "蓝色波纹边"
+
+msgid "block.minecraft.banner.curly_border.brown"
+msgstr "棕色波纹边"
+
+msgid "block.minecraft.banner.curly_border.cyan"
+msgstr "青色波纹边"
+
+msgid "block.minecraft.banner.curly_border.gray"
+msgstr "灰色波纹边"
+
+msgid "block.minecraft.banner.curly_border.green"
+msgstr "绿色波纹边"
+
+msgid "block.minecraft.banner.curly_border.light_blue"
+msgstr "淡蓝色波纹边"
+
+msgid "block.minecraft.banner.curly_border.light_gray"
+msgstr "淡灰色波纹边"
+
+msgid "block.minecraft.banner.curly_border.lime"
+msgstr "黄绿色波纹边"
+
+msgid "block.minecraft.banner.curly_border.magenta"
+msgstr "品红色波纹边"
+
+msgid "block.minecraft.banner.curly_border.orange"
+msgstr "橙色波纹边"
+
+msgid "block.minecraft.banner.curly_border.pink"
+msgstr "粉红色波纹边"
+
+msgid "block.minecraft.banner.curly_border.purple"
+msgstr "紫色波纹边"
+
+msgid "block.minecraft.banner.curly_border.red"
+msgstr "红色波纹边"
+
+msgid "block.minecraft.banner.curly_border.white"
+msgstr "白色波纹边"
+
+msgid "block.minecraft.banner.curly_border.yellow"
+msgstr "黄色波纹边"
+
+msgid "block.minecraft.banner.diagonal_left.black"
+msgstr "黑色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.blue"
+msgstr "蓝色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.brown"
+msgstr "棕色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.cyan"
+msgstr "青色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.gray"
+msgstr "灰色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.green"
+msgstr "绿色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.light_blue"
+msgstr "淡蓝色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.light_gray"
+msgstr "淡灰色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.lime"
+msgstr "黄绿色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.magenta"
+msgstr "品红色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.orange"
+msgstr "橙色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.pink"
+msgstr "粉红色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.purple"
+msgstr "紫色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.red"
+msgstr "红色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.white"
+msgstr "白色右上三角"
+
+msgid "block.minecraft.banner.diagonal_left.yellow"
+msgstr "黄色右上三角"
+
+msgid "block.minecraft.banner.diagonal_right.black"
+msgstr "黑色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.blue"
+msgstr "蓝色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.brown"
+msgstr "棕色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.cyan"
+msgstr "青色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.gray"
+msgstr "灰色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.green"
+msgstr "绿色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.light_blue"
+msgstr "淡蓝色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.light_gray"
+msgstr "淡灰色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.lime"
+msgstr "黄绿色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.magenta"
+msgstr "品红色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.orange"
+msgstr "橙色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.pink"
+msgstr "粉红色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.purple"
+msgstr "紫色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.red"
+msgstr "红色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.white"
+msgstr "白色左上三角"
+
+msgid "block.minecraft.banner.diagonal_right.yellow"
+msgstr "黄色左上三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.black"
+msgstr "黑色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.blue"
+msgstr "蓝色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.brown"
+msgstr "棕色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.cyan"
+msgstr "青色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.gray"
+msgstr "灰色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.green"
+msgstr "绿色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.light_blue"
+msgstr "淡蓝色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.light_gray"
+msgstr "淡灰色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.lime"
+msgstr "黄绿色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.magenta"
+msgstr "品红色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.orange"
+msgstr "橙色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.pink"
+msgstr "粉红色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.purple"
+msgstr "紫色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.red"
+msgstr "红色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.white"
+msgstr "白色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_left.yellow"
+msgstr "黄色右下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.black"
+msgstr "黑色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.blue"
+msgstr "蓝色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.brown"
+msgstr "棕色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.cyan"
+msgstr "青色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.gray"
+msgstr "灰色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.green"
+msgstr "绿色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.light_blue"
+msgstr "淡蓝色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.light_gray"
+msgstr "淡灰色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.lime"
+msgstr "黄绿色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.magenta"
+msgstr "品红色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.orange"
+msgstr "橙色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.pink"
+msgstr "粉红色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.purple"
+msgstr "紫色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.red"
+msgstr "红色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.white"
+msgstr "白色左下三角"
+
+msgid "block.minecraft.banner.diagonal_up_right.yellow"
+msgstr "黄色左下三角"
+
+msgid "block.minecraft.banner.flow.black"
+msgstr "黑色涡流"
+
+msgid "block.minecraft.banner.flow.blue"
+msgstr "蓝色涡流"
+
+msgid "block.minecraft.banner.flow.brown"
+msgstr "棕色涡流"
+
+msgid "block.minecraft.banner.flow.cyan"
+msgstr "青色涡流"
+
+msgid "block.minecraft.banner.flow.gray"
+msgstr "灰色涡流"
+
+msgid "block.minecraft.banner.flow.green"
+msgstr "绿色涡流"
+
+msgid "block.minecraft.banner.flow.light_blue"
+msgstr "淡蓝色涡流"
+
+msgid "block.minecraft.banner.flow.light_gray"
+msgstr "淡灰色涡流"
+
+msgid "block.minecraft.banner.flow.lime"
+msgstr "黄绿色涡流"
+
+msgid "block.minecraft.banner.flow.magenta"
+msgstr "品红色涡流"
+
+msgid "block.minecraft.banner.flow.orange"
+msgstr "橙色涡流"
+
+msgid "block.minecraft.banner.flow.pink"
+msgstr "粉红色涡流"
+
+msgid "block.minecraft.banner.flow.purple"
+msgstr "紫色涡流"
+
+msgid "block.minecraft.banner.flow.red"
+msgstr "红色涡流"
+
+msgid "block.minecraft.banner.flow.white"
+msgstr "白色涡流"
+
+msgid "block.minecraft.banner.flow.yellow"
+msgstr "黄色涡流"
+
+msgid "block.minecraft.banner.flower.black"
+msgstr "黑色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.blue"
+msgstr "蓝色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.brown"
+msgstr "棕色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.cyan"
+msgstr "青色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.gray"
+msgstr "灰色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.green"
+msgstr "绿色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.light_blue"
+msgstr "淡蓝色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.light_gray"
+msgstr "淡灰色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.lime"
+msgstr "黄绿色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.magenta"
+msgstr "品红色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.orange"
+msgstr "橙色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.pink"
+msgstr "粉红色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.purple"
+msgstr "紫色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.red"
+msgstr "红色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.white"
+msgstr "白色花朵盾徽"
+
+msgid "block.minecraft.banner.flower.yellow"
+msgstr "黄色花朵盾徽"
+
+msgid "block.minecraft.banner.globe.black"
+msgstr "黑色地球"
+
+msgid "block.minecraft.banner.globe.blue"
+msgstr "蓝色地球"
+
+msgid "block.minecraft.banner.globe.brown"
+msgstr "棕色地球"
+
+msgid "block.minecraft.banner.globe.cyan"
+msgstr "青色地球"
+
+msgid "block.minecraft.banner.globe.gray"
+msgstr "灰色地球"
+
+msgid "block.minecraft.banner.globe.green"
+msgstr "绿色地球"
+
+msgid "block.minecraft.banner.globe.light_blue"
+msgstr "淡蓝色地球"
+
+msgid "block.minecraft.banner.globe.light_gray"
+msgstr "淡灰色地球"
+
+msgid "block.minecraft.banner.globe.lime"
+msgstr "黄绿色地球"
+
+msgid "block.minecraft.banner.globe.magenta"
+msgstr "品红色地球"
+
+msgid "block.minecraft.banner.globe.orange"
+msgstr "橙色地球"
+
+msgid "block.minecraft.banner.globe.pink"
+msgstr "粉红色地球"
+
+msgid "block.minecraft.banner.globe.purple"
+msgstr "紫色地球"
+
+msgid "block.minecraft.banner.globe.red"
+msgstr "红色地球"
+
+msgid "block.minecraft.banner.globe.white"
+msgstr "白色地球"
+
+msgid "block.minecraft.banner.globe.yellow"
+msgstr "黄色地球"
+
+msgid "block.minecraft.banner.gradient.black"
+msgstr "黑色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.blue"
+msgstr "蓝色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.brown"
+msgstr "棕色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.cyan"
+msgstr "青色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.gray"
+msgstr "灰色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.green"
+msgstr "绿色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.light_blue"
+msgstr "淡蓝色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.light_gray"
+msgstr "淡灰色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.lime"
+msgstr "黄绿色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.magenta"
+msgstr "品红色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.orange"
+msgstr "橙色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.pink"
+msgstr "粉红色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.purple"
+msgstr "紫色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.red"
+msgstr "红色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.white"
+msgstr "白色自上渐淡"
+
+msgid "block.minecraft.banner.gradient.yellow"
+msgstr "黄色自上渐淡"
+
+msgid "block.minecraft.banner.gradient_up.black"
+msgstr "黑色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.blue"
+msgstr "蓝色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.brown"
+msgstr "棕色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.cyan"
+msgstr "青色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.gray"
+msgstr "灰色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.green"
+msgstr "绿色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.light_blue"
+msgstr "淡蓝色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.light_gray"
+msgstr "淡灰色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.lime"
+msgstr "黄绿色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.magenta"
+msgstr "品红色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.orange"
+msgstr "橙色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.pink"
+msgstr "粉红色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.purple"
+msgstr "紫色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.red"
+msgstr "红色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.white"
+msgstr "白色自下渐淡"
+
+msgid "block.minecraft.banner.gradient_up.yellow"
+msgstr "黄色自下渐淡"
+
+msgid "block.minecraft.banner.guster.black"
+msgstr "黑色旋风"
+
+msgid "block.minecraft.banner.guster.blue"
+msgstr "蓝色旋风"
+
+msgid "block.minecraft.banner.guster.brown"
+msgstr "棕色旋风"
+
+msgid "block.minecraft.banner.guster.cyan"
+msgstr "青色旋风"
+
+msgid "block.minecraft.banner.guster.gray"
+msgstr "灰色旋风"
+
+msgid "block.minecraft.banner.guster.green"
+msgstr "绿色旋风"
+
+msgid "block.minecraft.banner.guster.light_blue"
+msgstr "淡蓝色旋风"
+
+msgid "block.minecraft.banner.guster.light_gray"
+msgstr "淡灰色旋风"
+
+msgid "block.minecraft.banner.guster.lime"
+msgstr "黄绿色旋风"
+
+msgid "block.minecraft.banner.guster.magenta"
+msgstr "品红色旋风"
+
+msgid "block.minecraft.banner.guster.orange"
+msgstr "橙色旋风"
+
+msgid "block.minecraft.banner.guster.pink"
+msgstr "粉红色旋风"
+
+msgid "block.minecraft.banner.guster.purple"
+msgstr "紫色旋风"
+
+msgid "block.minecraft.banner.guster.red"
+msgstr "红色旋风"
+
+msgid "block.minecraft.banner.guster.white"
+msgstr "白色旋风"
+
+msgid "block.minecraft.banner.guster.yellow"
+msgstr "黄色旋风"
+
+msgid "block.minecraft.banner.half_horizontal.black"
+msgstr "黑色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.blue"
+msgstr "蓝色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.brown"
+msgstr "棕色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.cyan"
+msgstr "青色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.gray"
+msgstr "灰色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.green"
+msgstr "绿色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.light_blue"
+msgstr "淡蓝色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.light_gray"
+msgstr "淡灰色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.lime"
+msgstr "黄绿色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.magenta"
+msgstr "品红色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.orange"
+msgstr "橙色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.pink"
+msgstr "粉红色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.purple"
+msgstr "紫色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.red"
+msgstr "红色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.white"
+msgstr "白色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal.yellow"
+msgstr "黄色上半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.black"
+msgstr "黑色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.blue"
+msgstr "蓝色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.brown"
+msgstr "棕色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.cyan"
+msgstr "青色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.gray"
+msgstr "灰色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.green"
+msgstr "绿色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.light_blue"
+msgstr "淡蓝色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.light_gray"
+msgstr "淡灰色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.lime"
+msgstr "黄绿色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.magenta"
+msgstr "品红色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.orange"
+msgstr "橙色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.pink"
+msgstr "粉红色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.purple"
+msgstr "紫色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.red"
+msgstr "红色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.white"
+msgstr "白色下半方形"
+
+msgid "block.minecraft.banner.half_horizontal_bottom.yellow"
+msgstr "黄色下半方形"
+
+msgid "block.minecraft.banner.half_vertical.black"
+msgstr "黑色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.blue"
+msgstr "蓝色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.brown"
+msgstr "棕色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.cyan"
+msgstr "青色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.gray"
+msgstr "灰色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.green"
+msgstr "绿色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.light_blue"
+msgstr "淡蓝色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.light_gray"
+msgstr "淡灰色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.lime"
+msgstr "黄绿色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.magenta"
+msgstr "品红色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.orange"
+msgstr "橙色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.pink"
+msgstr "粉红色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.purple"
+msgstr "紫色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.red"
+msgstr "红色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.white"
+msgstr "白色右半方形"
+
+msgid "block.minecraft.banner.half_vertical.yellow"
+msgstr "黄色右半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.black"
+msgstr "黑色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.blue"
+msgstr "蓝色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.brown"
+msgstr "棕色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.cyan"
+msgstr "青色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.gray"
+msgstr "灰色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.green"
+msgstr "绿色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.light_blue"
+msgstr "淡蓝色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.light_gray"
+msgstr "淡灰色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.lime"
+msgstr "黄绿色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.magenta"
+msgstr "品红色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.orange"
+msgstr "橙色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.pink"
+msgstr "粉红色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.purple"
+msgstr "紫色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.red"
+msgstr "红色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.white"
+msgstr "白色左半方形"
+
+msgid "block.minecraft.banner.half_vertical_right.yellow"
+msgstr "黄色左半方形"
+
+msgid "block.minecraft.banner.mojang.black"
+msgstr "黑色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.blue"
+msgstr "蓝色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.brown"
+msgstr "棕色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.cyan"
+msgstr "青色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.gray"
+msgstr "灰色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.green"
+msgstr "绿色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.light_blue"
+msgstr "淡蓝色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.light_gray"
+msgstr "淡灰色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.lime"
+msgstr "黄绿色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.magenta"
+msgstr "品红色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.orange"
+msgstr "橙色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.pink"
+msgstr "粉红色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.purple"
+msgstr "紫色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.red"
+msgstr "红色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.white"
+msgstr "白色Mojang徽标"
+
+msgid "block.minecraft.banner.mojang.yellow"
+msgstr "黄色Mojang徽标"
+
+msgid "block.minecraft.banner.piglin.black"
+msgstr "黑色猪鼻"
+
+msgid "block.minecraft.banner.piglin.blue"
+msgstr "蓝色猪鼻"
+
+msgid "block.minecraft.banner.piglin.brown"
+msgstr "棕色猪鼻"
+
+msgid "block.minecraft.banner.piglin.cyan"
+msgstr "青色猪鼻"
+
+msgid "block.minecraft.banner.piglin.gray"
+msgstr "灰色猪鼻"
+
+msgid "block.minecraft.banner.piglin.green"
+msgstr "绿色猪鼻"
+
+msgid "block.minecraft.banner.piglin.light_blue"
+msgstr "淡蓝色猪鼻"
+
+msgid "block.minecraft.banner.piglin.light_gray"
+msgstr "淡灰色猪鼻"
+
+msgid "block.minecraft.banner.piglin.lime"
+msgstr "黄绿色猪鼻"
+
+msgid "block.minecraft.banner.piglin.magenta"
+msgstr "品红色猪鼻"
+
+msgid "block.minecraft.banner.piglin.orange"
+msgstr "橙色猪鼻"
+
+msgid "block.minecraft.banner.piglin.pink"
+msgstr "粉红色猪鼻"
+
+msgid "block.minecraft.banner.piglin.purple"
+msgstr "紫色猪鼻"
+
+msgid "block.minecraft.banner.piglin.red"
+msgstr "红色猪鼻"
+
+msgid "block.minecraft.banner.piglin.white"
+msgstr "白色猪鼻"
+
+msgid "block.minecraft.banner.piglin.yellow"
+msgstr "黄色猪鼻"
+
+msgid "block.minecraft.banner.rhombus.black"
+msgstr "黑色菱形"
+
+msgid "block.minecraft.banner.rhombus.blue"
+msgstr "蓝色菱形"
+
+msgid "block.minecraft.banner.rhombus.brown"
+msgstr "棕色菱形"
+
+msgid "block.minecraft.banner.rhombus.cyan"
+msgstr "青色菱形"
+
+msgid "block.minecraft.banner.rhombus.gray"
+msgstr "灰色菱形"
+
+msgid "block.minecraft.banner.rhombus.green"
+msgstr "绿色菱形"
+
+msgid "block.minecraft.banner.rhombus.light_blue"
+msgstr "淡蓝色菱形"
+
+msgid "block.minecraft.banner.rhombus.light_gray"
+msgstr "淡灰色菱形"
+
+msgid "block.minecraft.banner.rhombus.lime"
+msgstr "黄绿色菱形"
+
+msgid "block.minecraft.banner.rhombus.magenta"
+msgstr "品红色菱形"
+
+msgid "block.minecraft.banner.rhombus.orange"
+msgstr "橙色菱形"
+
+msgid "block.minecraft.banner.rhombus.pink"
+msgstr "粉红色菱形"
+
+msgid "block.minecraft.banner.rhombus.purple"
+msgstr "紫色菱形"
+
+msgid "block.minecraft.banner.rhombus.red"
+msgstr "红色菱形"
+
+msgid "block.minecraft.banner.rhombus.white"
+msgstr "白色菱形"
+
+msgid "block.minecraft.banner.rhombus.yellow"
+msgstr "黄色菱形"
+
+msgid "block.minecraft.banner.skull.black"
+msgstr "黑色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.blue"
+msgstr "蓝色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.brown"
+msgstr "棕色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.cyan"
+msgstr "青色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.gray"
+msgstr "灰色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.green"
+msgstr "绿色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.light_blue"
+msgstr "淡蓝色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.light_gray"
+msgstr "淡灰色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.lime"
+msgstr "黄绿色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.magenta"
+msgstr "品红色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.orange"
+msgstr "橙色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.pink"
+msgstr "粉红色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.purple"
+msgstr "紫色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.red"
+msgstr "红色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.white"
+msgstr "白色头颅盾徽"
+
+msgid "block.minecraft.banner.skull.yellow"
+msgstr "黄色头颅盾徽"
+
+msgid "block.minecraft.banner.small_stripes.black"
+msgstr "黑竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.blue"
+msgstr "蓝竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.brown"
+msgstr "棕竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.cyan"
+msgstr "青竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.gray"
+msgstr "灰竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.green"
+msgstr "绿竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.light_blue"
+msgstr "淡蓝竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.light_gray"
+msgstr "淡灰竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.lime"
+msgstr "黄绿竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.magenta"
+msgstr "品红竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.orange"
+msgstr "橙竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.pink"
+msgstr "粉红竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.purple"
+msgstr "紫竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.red"
+msgstr "红竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.white"
+msgstr "白竖条纹"
+
+msgid "block.minecraft.banner.small_stripes.yellow"
+msgstr "黄竖条纹"
+
+msgid "block.minecraft.banner.square_bottom_left.black"
+msgstr "右底黑方"
+
+msgid "block.minecraft.banner.square_bottom_left.blue"
+msgstr "右底蓝方"
+
+msgid "block.minecraft.banner.square_bottom_left.brown"
+msgstr "右底棕方"
+
+msgid "block.minecraft.banner.square_bottom_left.cyan"
+msgstr "右底青方"
+
+msgid "block.minecraft.banner.square_bottom_left.gray"
+msgstr "右底灰方"
+
+msgid "block.minecraft.banner.square_bottom_left.green"
+msgstr "右底绿方"
+
+msgid "block.minecraft.banner.square_bottom_left.light_blue"
+msgstr "右底淡蓝方"
+
+msgid "block.minecraft.banner.square_bottom_left.light_gray"
+msgstr "右底淡灰方"
+
+msgid "block.minecraft.banner.square_bottom_left.lime"
+msgstr "右底黄绿方"
+
+msgid "block.minecraft.banner.square_bottom_left.magenta"
+msgstr "右底品红方"
+
+msgid "block.minecraft.banner.square_bottom_left.orange"
+msgstr "右底橙方"
+
+msgid "block.minecraft.banner.square_bottom_left.pink"
+msgstr "右底粉红方"
+
+msgid "block.minecraft.banner.square_bottom_left.purple"
+msgstr "右底紫方"
+
+msgid "block.minecraft.banner.square_bottom_left.red"
+msgstr "右底红方"
+
+msgid "block.minecraft.banner.square_bottom_left.white"
+msgstr "右底白方"
+
+msgid "block.minecraft.banner.square_bottom_left.yellow"
+msgstr "右底黄方"
+
+msgid "block.minecraft.banner.square_bottom_right.black"
+msgstr "左底黑方"
+
+msgid "block.minecraft.banner.square_bottom_right.blue"
+msgstr "左底蓝方"
+
+msgid "block.minecraft.banner.square_bottom_right.brown"
+msgstr "左底棕方"
+
+msgid "block.minecraft.banner.square_bottom_right.cyan"
+msgstr "左底青方"
+
+msgid "block.minecraft.banner.square_bottom_right.gray"
+msgstr "左底灰方"
+
+msgid "block.minecraft.banner.square_bottom_right.green"
+msgstr "左底绿方"
+
+msgid "block.minecraft.banner.square_bottom_right.light_blue"
+msgstr "左底淡蓝方"
+
+msgid "block.minecraft.banner.square_bottom_right.light_gray"
+msgstr "左底淡灰方"
+
+msgid "block.minecraft.banner.square_bottom_right.lime"
+msgstr "左底黄绿方"
+
+msgid "block.minecraft.banner.square_bottom_right.magenta"
+msgstr "左底品红方"
+
+msgid "block.minecraft.banner.square_bottom_right.orange"
+msgstr "左底橙方"
+
+msgid "block.minecraft.banner.square_bottom_right.pink"
+msgstr "左底粉红方"
+
+msgid "block.minecraft.banner.square_bottom_right.purple"
+msgstr "左底紫方"
+
+msgid "block.minecraft.banner.square_bottom_right.red"
+msgstr "左底红方"
+
+msgid "block.minecraft.banner.square_bottom_right.white"
+msgstr "左底白方"
+
+msgid "block.minecraft.banner.square_bottom_right.yellow"
+msgstr "左底黄方"
+
+msgid "block.minecraft.banner.square_top_left.black"
+msgstr "右顶黑方"
+
+msgid "block.minecraft.banner.square_top_left.blue"
+msgstr "右顶蓝方"
+
+msgid "block.minecraft.banner.square_top_left.brown"
+msgstr "右顶棕方"
+
+msgid "block.minecraft.banner.square_top_left.cyan"
+msgstr "右顶青方"
+
+msgid "block.minecraft.banner.square_top_left.gray"
+msgstr "右顶灰方"
+
+msgid "block.minecraft.banner.square_top_left.green"
+msgstr "右顶绿方"
+
+msgid "block.minecraft.banner.square_top_left.light_blue"
+msgstr "右顶淡蓝方"
+
+msgid "block.minecraft.banner.square_top_left.light_gray"
+msgstr "右顶淡灰方"
+
+msgid "block.minecraft.banner.square_top_left.lime"
+msgstr "右顶黄绿方"
+
+msgid "block.minecraft.banner.square_top_left.magenta"
+msgstr "右顶品红方"
+
+msgid "block.minecraft.banner.square_top_left.orange"
+msgstr "右顶橙方"
+
+msgid "block.minecraft.banner.square_top_left.pink"
+msgstr "右顶粉红方"
+
+msgid "block.minecraft.banner.square_top_left.purple"
+msgstr "右顶紫方"
+
+msgid "block.minecraft.banner.square_top_left.red"
+msgstr "右顶红方"
+
+msgid "block.minecraft.banner.square_top_left.white"
+msgstr "右顶白方"
+
+msgid "block.minecraft.banner.square_top_left.yellow"
+msgstr "右顶黄方"
+
+msgid "block.minecraft.banner.square_top_right.black"
+msgstr "左顶黑方"
+
+msgid "block.minecraft.banner.square_top_right.blue"
+msgstr "左顶蓝方"
+
+msgid "block.minecraft.banner.square_top_right.brown"
+msgstr "左顶棕方"
+
+msgid "block.minecraft.banner.square_top_right.cyan"
+msgstr "左顶青方"
+
+msgid "block.minecraft.banner.square_top_right.gray"
+msgstr "左顶灰方"
+
+msgid "block.minecraft.banner.square_top_right.green"
+msgstr "左顶绿方"
+
+msgid "block.minecraft.banner.square_top_right.light_blue"
+msgstr "左顶淡蓝方"
+
+msgid "block.minecraft.banner.square_top_right.light_gray"
+msgstr "左顶淡灰方"
+
+msgid "block.minecraft.banner.square_top_right.lime"
+msgstr "左顶黄绿方"
+
+msgid "block.minecraft.banner.square_top_right.magenta"
+msgstr "左顶品红方"
+
+msgid "block.minecraft.banner.square_top_right.orange"
+msgstr "左顶橙方"
+
+msgid "block.minecraft.banner.square_top_right.pink"
+msgstr "左顶粉红方"
+
+msgid "block.minecraft.banner.square_top_right.purple"
+msgstr "左顶紫方"
+
+msgid "block.minecraft.banner.square_top_right.red"
+msgstr "左顶红方"
+
+msgid "block.minecraft.banner.square_top_right.white"
+msgstr "左顶白方"
+
+msgid "block.minecraft.banner.square_top_right.yellow"
+msgstr "左顶黄方"
+
+msgid "block.minecraft.banner.straight_cross.black"
+msgstr "黑正十字"
+
+msgid "block.minecraft.banner.straight_cross.blue"
+msgstr "蓝正十字"
+
+msgid "block.minecraft.banner.straight_cross.brown"
+msgstr "棕正十字"
+
+msgid "block.minecraft.banner.straight_cross.cyan"
+msgstr "青正十字"
+
+msgid "block.minecraft.banner.straight_cross.gray"
+msgstr "灰正十字"
+
+msgid "block.minecraft.banner.straight_cross.green"
+msgstr "绿正十字"
+
+msgid "block.minecraft.banner.straight_cross.light_blue"
+msgstr "淡蓝正十字"
+
+msgid "block.minecraft.banner.straight_cross.light_gray"
+msgstr "淡灰正十字"
+
+msgid "block.minecraft.banner.straight_cross.lime"
+msgstr "黄绿正十字"
+
+msgid "block.minecraft.banner.straight_cross.magenta"
+msgstr "品红正十字"
+
+msgid "block.minecraft.banner.straight_cross.orange"
+msgstr "橙正十字"
+
+msgid "block.minecraft.banner.straight_cross.pink"
+msgstr "粉红正十字"
+
+msgid "block.minecraft.banner.straight_cross.purple"
+msgstr "紫正十字"
+
+msgid "block.minecraft.banner.straight_cross.red"
+msgstr "红正十字"
+
+msgid "block.minecraft.banner.straight_cross.white"
+msgstr "白正十字"
+
+msgid "block.minecraft.banner.straight_cross.yellow"
+msgstr "黄正十字"
+
+msgid "block.minecraft.banner.stripe_bottom.black"
+msgstr "底黑横条"
+
+msgid "block.minecraft.banner.stripe_bottom.blue"
+msgstr "底蓝横条"
+
+msgid "block.minecraft.banner.stripe_bottom.brown"
+msgstr "底棕横条"
+
+msgid "block.minecraft.banner.stripe_bottom.cyan"
+msgstr "底青横条"
+
+msgid "block.minecraft.banner.stripe_bottom.gray"
+msgstr "底灰横条"
+
+msgid "block.minecraft.banner.stripe_bottom.green"
+msgstr "底绿横条"
+
+msgid "block.minecraft.banner.stripe_bottom.light_blue"
+msgstr "底淡蓝横条"
+
+msgid "block.minecraft.banner.stripe_bottom.light_gray"
+msgstr "底淡灰横条"
+
+msgid "block.minecraft.banner.stripe_bottom.lime"
+msgstr "底黄绿横条"
+
+msgid "block.minecraft.banner.stripe_bottom.magenta"
+msgstr "底品红横条"
+
+msgid "block.minecraft.banner.stripe_bottom.orange"
+msgstr "底橙横条"
+
+msgid "block.minecraft.banner.stripe_bottom.pink"
+msgstr "底粉红横条"
+
+msgid "block.minecraft.banner.stripe_bottom.purple"
+msgstr "底紫横条"
+
+msgid "block.minecraft.banner.stripe_bottom.red"
+msgstr "底红横条"
+
+msgid "block.minecraft.banner.stripe_bottom.white"
+msgstr "底白横条"
+
+msgid "block.minecraft.banner.stripe_bottom.yellow"
+msgstr "底黄横条"
+
+msgid "block.minecraft.banner.stripe_center.black"
+msgstr "中黑竖条"
+
+msgid "block.minecraft.banner.stripe_center.blue"
+msgstr "中蓝竖条"
+
+msgid "block.minecraft.banner.stripe_center.brown"
+msgstr "中棕竖条"
+
+msgid "block.minecraft.banner.stripe_center.cyan"
+msgstr "中青竖条"
+
+msgid "block.minecraft.banner.stripe_center.gray"
+msgstr "中灰竖条"
+
+msgid "block.minecraft.banner.stripe_center.green"
+msgstr "中绿竖条"
+
+msgid "block.minecraft.banner.stripe_center.light_blue"
+msgstr "中淡蓝竖条"
+
+msgid "block.minecraft.banner.stripe_center.light_gray"
+msgstr "中淡灰竖条"
+
+msgid "block.minecraft.banner.stripe_center.lime"
+msgstr "中黄绿竖条"
+
+msgid "block.minecraft.banner.stripe_center.magenta"
+msgstr "中品红竖条"
+
+msgid "block.minecraft.banner.stripe_center.orange"
+msgstr "中橙竖条"
+
+msgid "block.minecraft.banner.stripe_center.pink"
+msgstr "中粉红竖条"
+
+msgid "block.minecraft.banner.stripe_center.purple"
+msgstr "中紫竖条"
+
+msgid "block.minecraft.banner.stripe_center.red"
+msgstr "中红竖条"
+
+msgid "block.minecraft.banner.stripe_center.white"
+msgstr "中白竖条"
+
+msgid "block.minecraft.banner.stripe_center.yellow"
+msgstr "中黄竖条"
+
+msgid "block.minecraft.banner.stripe_downleft.black"
+msgstr "左黑斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.blue"
+msgstr "左蓝斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.brown"
+msgstr "左棕斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.cyan"
+msgstr "左青斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.gray"
+msgstr "左灰斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.green"
+msgstr "左绿斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.light_blue"
+msgstr "左淡蓝斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.light_gray"
+msgstr "左淡灰斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.lime"
+msgstr "左黄绿斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.magenta"
+msgstr "左品红斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.orange"
+msgstr "左橙斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.pink"
+msgstr "左粉红斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.purple"
+msgstr "左紫斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.red"
+msgstr "左红斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.white"
+msgstr "左白斜条"
+
+msgid "block.minecraft.banner.stripe_downleft.yellow"
+msgstr "左黄斜条"
+
+msgid "block.minecraft.banner.stripe_downright.black"
+msgstr "右黑斜条"
+
+msgid "block.minecraft.banner.stripe_downright.blue"
+msgstr "右蓝斜条"
+
+msgid "block.minecraft.banner.stripe_downright.brown"
+msgstr "右棕斜条"
+
+msgid "block.minecraft.banner.stripe_downright.cyan"
+msgstr "右青斜条"
+
+msgid "block.minecraft.banner.stripe_downright.gray"
+msgstr "右灰斜条"
+
+msgid "block.minecraft.banner.stripe_downright.green"
+msgstr "右绿斜条"
+
+msgid "block.minecraft.banner.stripe_downright.light_blue"
+msgstr "右淡蓝斜条"
+
+msgid "block.minecraft.banner.stripe_downright.light_gray"
+msgstr "右淡灰斜条"
+
+msgid "block.minecraft.banner.stripe_downright.lime"
+msgstr "右黄绿斜条"
+
+msgid "block.minecraft.banner.stripe_downright.magenta"
+msgstr "右品红斜条"
+
+msgid "block.minecraft.banner.stripe_downright.orange"
+msgstr "右橙斜条"
+
+msgid "block.minecraft.banner.stripe_downright.pink"
+msgstr "右粉红斜条"
+
+msgid "block.minecraft.banner.stripe_downright.purple"
+msgstr "右紫斜条"
+
+msgid "block.minecraft.banner.stripe_downright.red"
+msgstr "右红斜条"
+
+msgid "block.minecraft.banner.stripe_downright.white"
+msgstr "右白斜条"
+
+msgid "block.minecraft.banner.stripe_downright.yellow"
+msgstr "右黄斜条"
+
+msgid "block.minecraft.banner.stripe_left.black"
+msgstr "右黑竖条"
+
+msgid "block.minecraft.banner.stripe_left.blue"
+msgstr "右蓝竖条"
+
+msgid "block.minecraft.banner.stripe_left.brown"
+msgstr "右棕竖条"
+
+msgid "block.minecraft.banner.stripe_left.cyan"
+msgstr "右青竖条"
+
+msgid "block.minecraft.banner.stripe_left.gray"
+msgstr "右灰竖条"
+
+msgid "block.minecraft.banner.stripe_left.green"
+msgstr "右绿竖条"
+
+msgid "block.minecraft.banner.stripe_left.light_blue"
+msgstr "右淡蓝竖条"
+
+msgid "block.minecraft.banner.stripe_left.light_gray"
+msgstr "右淡灰竖条"
+
+msgid "block.minecraft.banner.stripe_left.lime"
+msgstr "右黄绿竖条"
+
+msgid "block.minecraft.banner.stripe_left.magenta"
+msgstr "右品红竖条"
+
+msgid "block.minecraft.banner.stripe_left.orange"
+msgstr "右橙竖条"
+
+msgid "block.minecraft.banner.stripe_left.pink"
+msgstr "右粉红竖条"
+
+msgid "block.minecraft.banner.stripe_left.purple"
+msgstr "右紫竖条"
+
+msgid "block.minecraft.banner.stripe_left.red"
+msgstr "右红竖条"
+
+msgid "block.minecraft.banner.stripe_left.white"
+msgstr "右白竖条"
+
+msgid "block.minecraft.banner.stripe_left.yellow"
+msgstr "右黄竖条"
+
+msgid "block.minecraft.banner.stripe_middle.black"
+msgstr "中黑横条"
+
+msgid "block.minecraft.banner.stripe_middle.blue"
+msgstr "中蓝横条"
+
+msgid "block.minecraft.banner.stripe_middle.brown"
+msgstr "中棕横条"
+
+msgid "block.minecraft.banner.stripe_middle.cyan"
+msgstr "中青横条"
+
+msgid "block.minecraft.banner.stripe_middle.gray"
+msgstr "中灰横条"
+
+msgid "block.minecraft.banner.stripe_middle.green"
+msgstr "中绿横条"
+
+msgid "block.minecraft.banner.stripe_middle.light_blue"
+msgstr "中淡蓝横条"
+
+msgid "block.minecraft.banner.stripe_middle.light_gray"
+msgstr "中淡灰横条"
+
+msgid "block.minecraft.banner.stripe_middle.lime"
+msgstr "中黄绿横条"
+
+msgid "block.minecraft.banner.stripe_middle.magenta"
+msgstr "中品红横条"
+
+msgid "block.minecraft.banner.stripe_middle.orange"
+msgstr "中橙横条"
+
+msgid "block.minecraft.banner.stripe_middle.pink"
+msgstr "中粉红横条"
+
+msgid "block.minecraft.banner.stripe_middle.purple"
+msgstr "中紫横条"
+
+msgid "block.minecraft.banner.stripe_middle.red"
+msgstr "中红横条"
+
+msgid "block.minecraft.banner.stripe_middle.white"
+msgstr "中白横条"
+
+msgid "block.minecraft.banner.stripe_middle.yellow"
+msgstr "中黄横条"
+
+msgid "block.minecraft.banner.stripe_right.black"
+msgstr "左黑竖条"
+
+msgid "block.minecraft.banner.stripe_right.blue"
+msgstr "左蓝竖条"
+
+msgid "block.minecraft.banner.stripe_right.brown"
+msgstr "左棕竖条"
+
+msgid "block.minecraft.banner.stripe_right.cyan"
+msgstr "左青竖条"
+
+msgid "block.minecraft.banner.stripe_right.gray"
+msgstr "左灰竖条"
+
+msgid "block.minecraft.banner.stripe_right.green"
+msgstr "左绿竖条"
+
+msgid "block.minecraft.banner.stripe_right.light_blue"
+msgstr "左淡蓝竖条"
+
+msgid "block.minecraft.banner.stripe_right.light_gray"
+msgstr "左淡灰竖条"
+
+msgid "block.minecraft.banner.stripe_right.lime"
+msgstr "左黄绿竖条"
+
+msgid "block.minecraft.banner.stripe_right.magenta"
+msgstr "左品红竖条"
+
+msgid "block.minecraft.banner.stripe_right.orange"
+msgstr "左橙竖条"
+
+msgid "block.minecraft.banner.stripe_right.pink"
+msgstr "左粉红竖条"
+
+msgid "block.minecraft.banner.stripe_right.purple"
+msgstr "左紫竖条"
+
+msgid "block.minecraft.banner.stripe_right.red"
+msgstr "左红竖条"
+
+msgid "block.minecraft.banner.stripe_right.white"
+msgstr "左白竖条"
+
+msgid "block.minecraft.banner.stripe_right.yellow"
+msgstr "左黄竖条"
+
+msgid "block.minecraft.banner.stripe_top.black"
+msgstr "顶黑横条"
+
+msgid "block.minecraft.banner.stripe_top.blue"
+msgstr "顶蓝横条"
+
+msgid "block.minecraft.banner.stripe_top.brown"
+msgstr "顶棕横条"
+
+msgid "block.minecraft.banner.stripe_top.cyan"
+msgstr "顶青横条"
+
+msgid "block.minecraft.banner.stripe_top.gray"
+msgstr "顶灰横条"
+
+msgid "block.minecraft.banner.stripe_top.green"
+msgstr "顶绿横条"
+
+msgid "block.minecraft.banner.stripe_top.light_blue"
+msgstr "顶淡蓝横条"
+
+msgid "block.minecraft.banner.stripe_top.light_gray"
+msgstr "顶淡灰横条"
+
+msgid "block.minecraft.banner.stripe_top.lime"
+msgstr "顶黄绿横条"
+
+msgid "block.minecraft.banner.stripe_top.magenta"
+msgstr "顶品红横条"
+
+msgid "block.minecraft.banner.stripe_top.orange"
+msgstr "顶橙横条"
+
+msgid "block.minecraft.banner.stripe_top.pink"
+msgstr "顶粉红横条"
+
+msgid "block.minecraft.banner.stripe_top.purple"
+msgstr "顶紫横条"
+
+msgid "block.minecraft.banner.stripe_top.red"
+msgstr "顶红横条"
+
+msgid "block.minecraft.banner.stripe_top.white"
+msgstr "顶白横条"
+
+msgid "block.minecraft.banner.stripe_top.yellow"
+msgstr "顶黄横条"
+
+msgid "block.minecraft.banner.triangle_bottom.black"
+msgstr "底黑三角"
+
+msgid "block.minecraft.banner.triangle_bottom.blue"
+msgstr "底蓝三角"
+
+msgid "block.minecraft.banner.triangle_bottom.brown"
+msgstr "底棕三角"
+
+msgid "block.minecraft.banner.triangle_bottom.cyan"
+msgstr "底青三角"
+
+msgid "block.minecraft.banner.triangle_bottom.gray"
+msgstr "底灰三角"
+
+msgid "block.minecraft.banner.triangle_bottom.green"
+msgstr "底绿三角"
+
+msgid "block.minecraft.banner.triangle_bottom.light_blue"
+msgstr "底淡蓝三角"
+
+msgid "block.minecraft.banner.triangle_bottom.light_gray"
+msgstr "底淡灰三角"
+
+msgid "block.minecraft.banner.triangle_bottom.lime"
+msgstr "底黄绿三角"
+
+msgid "block.minecraft.banner.triangle_bottom.magenta"
+msgstr "底品红三角"
+
+msgid "block.minecraft.banner.triangle_bottom.orange"
+msgstr "底橙三角"
+
+msgid "block.minecraft.banner.triangle_bottom.pink"
+msgstr "底粉红三角"
+
+msgid "block.minecraft.banner.triangle_bottom.purple"
+msgstr "底紫三角"
+
+msgid "block.minecraft.banner.triangle_bottom.red"
+msgstr "底红三角"
+
+msgid "block.minecraft.banner.triangle_bottom.white"
+msgstr "底白三角"
+
+msgid "block.minecraft.banner.triangle_bottom.yellow"
+msgstr "底黄三角"
+
+msgid "block.minecraft.banner.triangle_top.black"
+msgstr "顶黑三角"
+
+msgid "block.minecraft.banner.triangle_top.blue"
+msgstr "顶蓝三角"
+
+msgid "block.minecraft.banner.triangle_top.brown"
+msgstr "顶棕三角"
+
+msgid "block.minecraft.banner.triangle_top.cyan"
+msgstr "顶青三角"
+
+msgid "block.minecraft.banner.triangle_top.gray"
+msgstr "顶灰三角"
+
+msgid "block.minecraft.banner.triangle_top.green"
+msgstr "顶绿三角"
+
+msgid "block.minecraft.banner.triangle_top.light_blue"
+msgstr "顶淡蓝三角"
+
+msgid "block.minecraft.banner.triangle_top.light_gray"
+msgstr "顶淡灰三角"
+
+msgid "block.minecraft.banner.triangle_top.lime"
+msgstr "顶黄绿三角"
+
+msgid "block.minecraft.banner.triangle_top.magenta"
+msgstr "顶品红三角"
+
+msgid "block.minecraft.banner.triangle_top.orange"
+msgstr "顶橙三角"
+
+msgid "block.minecraft.banner.triangle_top.pink"
+msgstr "顶粉红三角"
+
+msgid "block.minecraft.banner.triangle_top.purple"
+msgstr "顶紫三角"
+
+msgid "block.minecraft.banner.triangle_top.red"
+msgstr "顶红三角"
+
+msgid "block.minecraft.banner.triangle_top.white"
+msgstr "顶白三角"
+
+msgid "block.minecraft.banner.triangle_top.yellow"
+msgstr "顶黄三角"
+
+msgid "block.minecraft.banner.triangles_bottom.black"
+msgstr "黑色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.blue"
+msgstr "蓝色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.brown"
+msgstr "棕色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.cyan"
+msgstr "青色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.gray"
+msgstr "灰色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.green"
+msgstr "绿色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.light_blue"
+msgstr "淡蓝色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.light_gray"
+msgstr "淡灰色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.lime"
+msgstr "黄绿色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.magenta"
+msgstr "品红色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.orange"
+msgstr "橙色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.pink"
+msgstr "粉红色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.purple"
+msgstr "紫色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.red"
+msgstr "红色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.white"
+msgstr "白色底波纹"
+
+msgid "block.minecraft.banner.triangles_bottom.yellow"
+msgstr "黄色底波纹"
+
+msgid "block.minecraft.banner.triangles_top.black"
+msgstr "黑色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.blue"
+msgstr "蓝色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.brown"
+msgstr "棕色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.cyan"
+msgstr "青色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.gray"
+msgstr "灰色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.green"
+msgstr "绿色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.light_blue"
+msgstr "淡蓝色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.light_gray"
+msgstr "淡灰色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.lime"
+msgstr "黄绿色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.magenta"
+msgstr "品红色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.orange"
+msgstr "橙色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.pink"
+msgstr "粉红色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.purple"
+msgstr "紫色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.red"
+msgstr "红色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.white"
+msgstr "白色顶波纹"
+
+msgid "block.minecraft.banner.triangles_top.yellow"
+msgstr "黄色顶波纹"
+
+msgid "block.minecraft.barrel"
+msgstr "木桶"
+
+msgid "block.minecraft.barrier"
+msgstr "屏障"
+
+msgid "block.minecraft.basalt"
+msgstr "玄武岩"
+
+msgid "block.minecraft.beacon"
+msgstr "信标"
+
+msgid "block.minecraft.beacon.primary"
+msgstr "主效果"
+
+msgid "block.minecraft.beacon.secondary"
+msgstr "辅助效果"
+
+msgid "block.minecraft.bed.no_sleep"
+msgstr "你只能在夜间或雷暴中入眠"
+
+msgid "block.minecraft.bed.not_safe"
+msgstr "你现在不能休息，周围有怪物在游荡"
+
+msgid "block.minecraft.bed.obstructed"
+msgstr "这张床已被阻挡"
+
+msgid "block.minecraft.bed.occupied"
+msgstr "这张床已被占用"
+
+msgid "block.minecraft.bed.too_far_away"
+msgstr "你现在不能休息，床太远了"
+
+msgid "block.minecraft.bedrock"
+msgstr "基岩"
+
+msgid "block.minecraft.bee_nest"
+msgstr "蜂巢"
+
+msgid "block.minecraft.beehive"
+msgstr "蜂箱"
+
+msgid "block.minecraft.beetroots"
+msgstr "甜菜根"
+
+msgid "block.minecraft.bell"
+msgstr "钟"
+
+msgid "block.minecraft.big_dripleaf"
+msgstr "大型垂滴叶"
+
+msgid "block.minecraft.big_dripleaf_stem"
+msgstr "大型垂滴叶茎"
+
+msgid "block.minecraft.birch_button"
+msgstr "白桦木按钮"
+
+msgid "block.minecraft.birch_door"
+msgstr "白桦木门"
+
+msgid "block.minecraft.birch_fence"
+msgstr "白桦木栅栏"
+
+msgid "block.minecraft.birch_fence_gate"
+msgstr "白桦木栅栏门"
+
+msgid "block.minecraft.birch_hanging_sign"
+msgstr "悬挂式白桦木告示牌"
+
+msgid "block.minecraft.birch_leaves"
+msgstr "白桦树叶"
+
+msgid "block.minecraft.birch_log"
+msgstr "白桦原木"
+
+msgid "block.minecraft.birch_planks"
+msgstr "白桦木板"
+
+msgid "block.minecraft.birch_pressure_plate"
+msgstr "白桦木压力板"
+
+msgid "block.minecraft.birch_sapling"
+msgstr "白桦树苗"
+
+msgid "block.minecraft.birch_shelf"
+msgstr "白桦木展示架"
+
+msgid "block.minecraft.birch_sign"
+msgstr "白桦木告示牌"
+
+msgid "block.minecraft.birch_slab"
+msgstr "白桦木台阶"
+
+msgid "block.minecraft.birch_stairs"
+msgstr "白桦木楼梯"
+
+msgid "block.minecraft.birch_trapdoor"
+msgstr "白桦木活板门"
+
+msgid "block.minecraft.birch_wall_hanging_sign"
+msgstr "墙上的悬挂式白桦木告示牌"
+
+msgid "block.minecraft.birch_wall_sign"
+msgstr "墙上的白桦木告示牌"
+
+msgid "block.minecraft.birch_wood"
+msgstr "白桦木"
+
+msgid "block.minecraft.black_banner"
+msgstr "黑色旗帜"
+
+msgid "block.minecraft.black_bed"
+msgstr "黑色床"
+
+msgid "block.minecraft.black_candle"
+msgstr "黑色蜡烛"
+
+msgid "block.minecraft.black_candle_cake"
+msgstr "插上黑色蜡烛的蛋糕"
+
+msgid "block.minecraft.black_carpet"
+msgstr "黑色地毯"
+
+msgid "block.minecraft.black_concrete"
+msgstr "黑色混凝土"
+
+msgid "block.minecraft.black_concrete_powder"
+msgstr "黑色混凝土粉末"
+
+msgid "block.minecraft.black_concrete_slab"
+msgstr "黑色混凝土台阶"
+
+msgid "block.minecraft.black_concrete_stairs"
+msgstr "黑色混凝土楼梯"
+
+msgid "block.minecraft.black_glazed_terracotta"
+msgstr "黑色带釉陶瓦"
+
+msgid "block.minecraft.black_shulker_box"
+msgstr "黑色潜影盒"
+
+msgid "block.minecraft.black_stained_glass"
+msgstr "黑色染色玻璃"
+
+msgid "block.minecraft.black_stained_glass_pane"
+msgstr "黑色染色玻璃板"
+
+msgid "block.minecraft.black_terracotta"
+msgstr "黑色陶瓦"
+
+msgid "block.minecraft.black_wool"
+msgstr "黑色羊毛"
+
+msgid "block.minecraft.black_wool_slab"
+msgstr "黑色羊毛台阶"
+
+msgid "block.minecraft.black_wool_stairs"
+msgstr "黑色羊毛楼梯"
+
+msgid "block.minecraft.blackstone"
+msgstr "黑石"
+
+msgid "block.minecraft.blackstone_slab"
+msgstr "黑石台阶"
+
+msgid "block.minecraft.blackstone_stairs"
+msgstr "黑石楼梯"
+
+msgid "block.minecraft.blackstone_wall"
+msgstr "黑石墙"
+
+msgid "block.minecraft.blast_furnace"
+msgstr "高炉"
+
+msgid "block.minecraft.blue_banner"
+msgstr "蓝色旗帜"
+
+msgid "block.minecraft.blue_bed"
+msgstr "蓝色床"
+
+msgid "block.minecraft.blue_candle"
+msgstr "蓝色蜡烛"
+
+msgid "block.minecraft.blue_candle_cake"
+msgstr "插上蓝色蜡烛的蛋糕"
+
+msgid "block.minecraft.blue_carpet"
+msgstr "蓝色地毯"
+
+msgid "block.minecraft.blue_concrete"
+msgstr "蓝色混凝土"
+
+msgid "block.minecraft.blue_concrete_powder"
+msgstr "蓝色混凝土粉末"
+
+msgid "block.minecraft.blue_concrete_slab"
+msgstr "蓝色混凝土台阶"
+
+msgid "block.minecraft.blue_concrete_stairs"
+msgstr "蓝色混凝土楼梯"
+
+msgid "block.minecraft.blue_glazed_terracotta"
+msgstr "蓝色带釉陶瓦"
+
+msgid "block.minecraft.blue_ice"
+msgstr "蓝冰"
+
+msgid "block.minecraft.blue_orchid"
+msgstr "兰花"
+
+msgid "block.minecraft.blue_shulker_box"
+msgstr "蓝色潜影盒"
+
+msgid "block.minecraft.blue_stained_glass"
+msgstr "蓝色染色玻璃"
+
+msgid "block.minecraft.blue_stained_glass_pane"
+msgstr "蓝色染色玻璃板"
+
+msgid "block.minecraft.blue_terracotta"
+msgstr "蓝色陶瓦"
+
+msgid "block.minecraft.blue_wool"
+msgstr "蓝色羊毛"
+
+msgid "block.minecraft.blue_wool_slab"
+msgstr "蓝色羊毛台阶"
+
+msgid "block.minecraft.blue_wool_stairs"
+msgstr "蓝色羊毛楼梯"
+
+msgid "block.minecraft.bone_block"
+msgstr "骨块"
+
+msgid "block.minecraft.bookshelf"
+msgstr "书架"
+
+msgid "block.minecraft.brain_coral"
+msgstr "脑纹珊瑚"
+
+msgid "block.minecraft.brain_coral_block"
+msgstr "脑纹珊瑚块"
+
+msgid "block.minecraft.brain_coral_fan"
+msgstr "脑纹珊瑚扇"
+
+msgid "block.minecraft.brain_coral_wall_fan"
+msgstr "墙上的脑纹珊瑚扇"
+
+msgid "block.minecraft.brewing_stand"
+msgstr "酿造台"
+
+msgid "block.minecraft.brick_slab"
+msgstr "红砖台阶"
+
+msgid "block.minecraft.brick_stairs"
+msgstr "红砖楼梯"
+
+msgid "block.minecraft.brick_wall"
+msgstr "红砖墙"
+
+msgid "block.minecraft.bricks"
+msgstr "红砖块"
+
+msgid "block.minecraft.brittle_ice"
+msgstr "脆冰"
+
+msgid "block.minecraft.brown_banner"
+msgstr "棕色旗帜"
+
+msgid "block.minecraft.brown_bed"
+msgstr "棕色床"
+
+msgid "block.minecraft.brown_candle"
+msgstr "棕色蜡烛"
+
+msgid "block.minecraft.brown_candle_cake"
+msgstr "插上棕色蜡烛的蛋糕"
+
+msgid "block.minecraft.brown_carpet"
+msgstr "棕色地毯"
+
+msgid "block.minecraft.brown_concrete"
+msgstr "棕色混凝土"
+
+msgid "block.minecraft.brown_concrete_powder"
+msgstr "棕色混凝土粉末"
+
+msgid "block.minecraft.brown_concrete_slab"
+msgstr "棕色混凝土台阶"
+
+msgid "block.minecraft.brown_concrete_stairs"
+msgstr "棕色混凝土楼梯"
+
+msgid "block.minecraft.brown_glazed_terracotta"
+msgstr "棕色带釉陶瓦"
+
+msgid "block.minecraft.brown_mushroom"
+msgstr "棕色蘑菇"
+
+msgid "block.minecraft.brown_mushroom_block"
+msgstr "棕色蘑菇方块"
+
+msgid "block.minecraft.brown_shulker_box"
+msgstr "棕色潜影盒"
+
+msgid "block.minecraft.brown_stained_glass"
+msgstr "棕色染色玻璃"
+
+msgid "block.minecraft.brown_stained_glass_pane"
+msgstr "棕色染色玻璃板"
+
+msgid "block.minecraft.brown_terracotta"
+msgstr "棕色陶瓦"
+
+msgid "block.minecraft.brown_wool"
+msgstr "棕色羊毛"
+
+msgid "block.minecraft.brown_wool_slab"
+msgstr "棕色羊毛台阶"
+
+msgid "block.minecraft.brown_wool_stairs"
+msgstr "棕色羊毛楼梯"
+
+msgid "block.minecraft.bubble_column"
+msgstr "气泡柱"
+
+msgid "block.minecraft.bubble_coral"
+msgstr "气泡珊瑚"
+
+msgid "block.minecraft.bubble_coral_block"
+msgstr "气泡珊瑚块"
+
+msgid "block.minecraft.bubble_coral_fan"
+msgstr "气泡珊瑚扇"
+
+msgid "block.minecraft.bubble_coral_wall_fan"
+msgstr "墙上的气泡珊瑚扇"
+
+msgid "block.minecraft.budding_amethyst"
+msgstr "紫水晶母岩"
+
+msgid "block.minecraft.bush"
+msgstr "灌木丛"
+
+msgid "block.minecraft.cactus"
+msgstr "仙人掌"
+
+msgid "block.minecraft.cactus_flower"
+msgstr "仙人掌花"
+
+msgid "block.minecraft.cake"
+msgstr "蛋糕"
+
+msgid "block.minecraft.calcite"
+msgstr "方解石"
+
+msgid "block.minecraft.calcite_pillar"
+msgstr "方解石柱"
+
+msgid "block.minecraft.calcite_slab"
+msgstr "方解石台阶"
+
+msgid "block.minecraft.calcite_stairs"
+msgstr "方解石楼梯"
+
+msgid "block.minecraft.calcite_wall"
+msgstr "方解石墙"
+
+msgid "block.minecraft.calibrated_sculk_sensor"
+msgstr "校频幽匿感测体"
+
+msgid "block.minecraft.campfire"
+msgstr "营火"
+
+msgid "block.minecraft.candle"
+msgstr "蜡烛"
+
+msgid "block.minecraft.candle_cake"
+msgstr "插上蜡烛的蛋糕"
+
+msgid "block.minecraft.carrots"
+msgstr "胡萝卜"
+
+msgid "block.minecraft.cartography_table"
+msgstr "制图台"
+
+msgid "block.minecraft.carved_pumpkin"
+msgstr "雕刻南瓜"
+
+msgid "block.minecraft.cauldron"
+msgstr "炼药锅"
+
+msgid "block.minecraft.cave_air"
+msgstr "洞穴空气"
+
+msgid "block.minecraft.cave_vines"
+msgstr "洞穴藤蔓"
+
+msgid "block.minecraft.cave_vines_plant"
+msgstr "洞穴藤蔓植株"
+
+msgid "block.minecraft.chain"
+msgstr "锁链"
+
+msgid "block.minecraft.chain_command_block"
+msgstr "连锁型命令方块"
+
+msgid "block.minecraft.cherry_button"
+msgstr "樱花木按钮"
+
+msgid "block.minecraft.cherry_door"
+msgstr "樱花木门"
+
+msgid "block.minecraft.cherry_fence"
+msgstr "樱花木栅栏"
+
+msgid "block.minecraft.cherry_fence_gate"
+msgstr "樱花木栅栏门"
+
+msgid "block.minecraft.cherry_hanging_sign"
+msgstr "悬挂式樱花木告示牌"
+
+msgid "block.minecraft.cherry_leaves"
+msgstr "樱花树叶"
+
+msgid "block.minecraft.cherry_log"
+msgstr "樱花原木"
+
+msgid "block.minecraft.cherry_planks"
+msgstr "樱花木板"
+
+msgid "block.minecraft.cherry_pressure_plate"
+msgstr "樱花木压力板"
+
+msgid "block.minecraft.cherry_sapling"
+msgstr "樱花树苗"
+
+msgid "block.minecraft.cherry_shelf"
+msgstr "樱花木展示架"
+
+msgid "block.minecraft.cherry_sign"
+msgstr "樱花木告示牌"
+
+msgid "block.minecraft.cherry_slab"
+msgstr "樱花木台阶"
+
+msgid "block.minecraft.cherry_stairs"
+msgstr "樱花木楼梯"
+
+msgid "block.minecraft.cherry_trapdoor"
+msgstr "樱花木活板门"
+
+msgid "block.minecraft.cherry_wall_hanging_sign"
+msgstr "墙上的悬挂式樱花木告示牌"
+
+msgid "block.minecraft.cherry_wall_sign"
+msgstr "墙上的樱花木告示牌"
+
+msgid "block.minecraft.cherry_wood"
+msgstr "樱花木"
+
+msgid "block.minecraft.chest"
+msgstr "箱子"
+
+msgid "block.minecraft.chipped_anvil"
+msgstr "开裂的铁砧"
+
+msgid "block.minecraft.chiseled_bookshelf"
+msgstr "雕纹书架"
+
+msgid "block.minecraft.chiseled_cinnabar"
+msgstr "雕纹朱砂"
+
+msgid "block.minecraft.chiseled_copper"
+msgstr "雕纹铜块"
+
+msgid "block.minecraft.chiseled_deepslate"
+msgstr "雕纹深板岩"
+
+msgid "block.minecraft.chiseled_nether_bricks"
+msgstr "雕纹下界砖块"
+
+msgid "block.minecraft.chiseled_packed_ice"
+msgstr "雕纹浮冰"
+
+msgid "block.minecraft.chiseled_polished_blackstone"
+msgstr "雕纹磨制黑石"
+
+msgid "block.minecraft.chiseled_quartz_block"
+msgstr "雕纹石英块"
+
+msgid "block.minecraft.chiseled_red_sandstone"
+msgstr "雕纹红砂岩"
+
+msgid "block.minecraft.chiseled_resin_bricks"
+msgstr "雕纹树脂砖块"
+
+msgid "block.minecraft.chiseled_sandstone"
+msgstr "雕纹砂岩"
+
+msgid "block.minecraft.chiseled_soulshale"
+msgstr "雕纹灵魂页岩"
+
+msgid "block.minecraft.chiseled_stone_bricks"
+msgstr "雕纹石砖"
+
+msgid "block.minecraft.chiseled_sulfur"
+msgstr "雕纹硫黄"
+
+msgid "block.minecraft.chiseled_tuff"
+msgstr "雕纹凝灰岩"
+
+msgid "block.minecraft.chiseled_tuff_bricks"
+msgstr "雕纹凝灰岩砖"
+
+msgid "block.minecraft.chorus_flower"
+msgstr "紫颂花"
+
+msgid "block.minecraft.chorus_plant"
+msgstr "紫颂植株"
+
+msgid "block.minecraft.cinnabar"
+msgstr "朱砂"
+
+msgid "block.minecraft.cinnabar_brick_slab"
+msgstr "朱砂砖台阶"
+
+msgid "block.minecraft.cinnabar_brick_stairs"
+msgstr "朱砂砖楼梯"
+
+msgid "block.minecraft.cinnabar_brick_wall"
+msgstr "朱砂砖墙"
+
+msgid "block.minecraft.cinnabar_bricks"
+msgstr "朱砂砖"
+
+msgid "block.minecraft.cinnabar_slab"
+msgstr "朱砂台阶"
+
+msgid "block.minecraft.cinnabar_stairs"
+msgstr "朱砂楼梯"
+
+msgid "block.minecraft.cinnabar_wall"
+msgstr "朱砂墙"
+
+msgid "block.minecraft.clay"
+msgstr "黏土"
+
+msgid "block.minecraft.closed_eyeblossom"
+msgstr "闭合的眼眸花"
+
+msgid "block.minecraft.coal_block"
+msgstr "煤炭块"
+
+msgid "block.minecraft.coal_ore"
+msgstr "煤矿石"
+
+msgid "block.minecraft.coarse_dirt"
+msgstr "砂土"
+
+msgid "block.minecraft.cobbled_deepslate"
+msgstr "深板岩圆石"
+
+msgid "block.minecraft.cobbled_deepslate_slab"
+msgstr "深板岩圆石台阶"
+
+msgid "block.minecraft.cobbled_deepslate_stairs"
+msgstr "深板岩圆石楼梯"
+
+msgid "block.minecraft.cobbled_deepslate_wall"
+msgstr "深板岩圆石墙"
+
+msgid "block.minecraft.cobblestone"
+msgstr "圆石"
+
+msgid "block.minecraft.cobblestone_slab"
+msgstr "圆石台阶"
+
+msgid "block.minecraft.cobblestone_stairs"
+msgstr "圆石楼梯"
+
+msgid "block.minecraft.cobblestone_wall"
+msgstr "圆石墙"
+
+msgid "block.minecraft.cobweb"
+msgstr "蜘蛛网"
+
+msgid "block.minecraft.cocoa"
+msgstr "可可果"
+
+msgid "block.minecraft.command_block"
+msgstr "命令方块"
+
+msgid "block.minecraft.comparator"
+msgstr "红石比较器"
+
+msgid "block.minecraft.composter"
+msgstr "堆肥桶"
+
+msgid "block.minecraft.conduit"
+msgstr "潮涌核心"
+
+msgid "block.minecraft.copper_bars"
+msgstr "铜栏杆"
+
+msgid "block.minecraft.copper_block"
+msgstr "铜块"
+
+msgid "block.minecraft.copper_bulb"
+msgstr "铜灯"
+
+msgid "block.minecraft.copper_chain"
+msgstr "铜链"
+
+msgid "block.minecraft.copper_chest"
+msgstr "铜箱子"
+
+msgid "block.minecraft.copper_door"
+msgstr "铜门"
+
+msgid "block.minecraft.copper_golem_statue"
+msgstr "铜傀儡像"
+
+msgid "block.minecraft.copper_grate"
+msgstr "铜格栅"
+
+msgid "block.minecraft.copper_lantern"
+msgstr "铜灯笼"
+
+msgid "block.minecraft.copper_ore"
+msgstr "铜矿石"
+
+msgid "block.minecraft.copper_torch"
+msgstr "铜火把"
+
+msgid "block.minecraft.copper_trapdoor"
+msgstr "铜活板门"
+
+msgid "block.minecraft.copper_wall_torch"
+msgstr "墙上的铜火把"
+
+msgid "block.minecraft.cornflower"
+msgstr "矢车菊"
+
+msgid "block.minecraft.cracked_deepslate_bricks"
+msgstr "裂纹深板岩砖"
+
+msgid "block.minecraft.cracked_deepslate_tiles"
+msgstr "裂纹深板岩瓦"
+
+msgid "block.minecraft.cracked_nether_bricks"
+msgstr "裂纹下界砖块"
+
+msgid "block.minecraft.cracked_polished_blackstone_bricks"
+msgstr "裂纹磨制黑石砖"
+
+msgid "block.minecraft.cracked_stone_bricks"
+msgstr "裂纹石砖"
+
+msgid "block.minecraft.crafter"
+msgstr "合成器"
+
+msgid "block.minecraft.crafting_table"
+msgstr "工作台"
+
+msgid "block.minecraft.creaking_heart"
+msgstr "嘎枝之心"
+
+msgid "block.minecraft.creeper_head"
+msgstr "苦力怕的头"
+
+msgid "block.minecraft.creeper_wall_head"
+msgstr "墙上的苦力怕的头"
+
+msgid "block.minecraft.crimson_button"
+msgstr "绯红木按钮"
+
+msgid "block.minecraft.crimson_door"
+msgstr "绯红木门"
+
+msgid "block.minecraft.crimson_fence"
+msgstr "绯红木栅栏"
+
+msgid "block.minecraft.crimson_fence_gate"
+msgstr "绯红木栅栏门"
+
+msgid "block.minecraft.crimson_fungus"
+msgstr "绯红菌"
+
+msgid "block.minecraft.crimson_hanging_sign"
+msgstr "悬挂式绯红木告示牌"
+
+msgid "block.minecraft.crimson_hyphae"
+msgstr "绯红菌核"
+
+msgid "block.minecraft.crimson_nylium"
+msgstr "绯红菌岩"
+
+msgid "block.minecraft.crimson_planks"
+msgstr "绯红木板"
+
+msgid "block.minecraft.crimson_pressure_plate"
+msgstr "绯红木压力板"
+
+msgid "block.minecraft.crimson_roots"
+msgstr "绯红菌索"
+
+msgid "block.minecraft.crimson_shelf"
+msgstr "绯红木展示架"
+
+msgid "block.minecraft.crimson_sign"
+msgstr "绯红木告示牌"
+
+msgid "block.minecraft.crimson_slab"
+msgstr "绯红木台阶"
+
+msgid "block.minecraft.crimson_stairs"
+msgstr "绯红木楼梯"
+
+msgid "block.minecraft.crimson_stem"
+msgstr "绯红菌柄"
+
+msgid "block.minecraft.crimson_trapdoor"
+msgstr "绯红木活板门"
+
+msgid "block.minecraft.crimson_wall_hanging_sign"
+msgstr "墙上的悬挂式绯红木告示牌"
+
+msgid "block.minecraft.crimson_wall_sign"
+msgstr "墙上的绯红木告示牌"
+
+msgid "block.minecraft.crying_obsidian"
+msgstr "哭泣的黑曜石"
+
+msgid "block.minecraft.cut_copper"
+msgstr "切制铜块"
+
+msgid "block.minecraft.cut_copper_slab"
+msgstr "切制铜台阶"
+
+msgid "block.minecraft.cut_copper_stairs"
+msgstr "切制铜楼梯"
+
+msgid "block.minecraft.cut_red_sandstone"
+msgstr "切制红砂岩"
+
+msgid "block.minecraft.cut_red_sandstone_slab"
+msgstr "切制红砂岩台阶"
+
+msgid "block.minecraft.cut_sandstone"
+msgstr "切制砂岩"
+
+msgid "block.minecraft.cut_sandstone_slab"
+msgstr "切制砂岩台阶"
+
+msgid "block.minecraft.cyan_banner"
+msgstr "青色旗帜"
+
+msgid "block.minecraft.cyan_bed"
+msgstr "青色床"
+
+msgid "block.minecraft.cyan_candle"
+msgstr "青色蜡烛"
+
+msgid "block.minecraft.cyan_candle_cake"
+msgstr "插上青色蜡烛的蛋糕"
+
+msgid "block.minecraft.cyan_carpet"
+msgstr "青色地毯"
+
+msgid "block.minecraft.cyan_concrete"
+msgstr "青色混凝土"
+
+msgid "block.minecraft.cyan_concrete_powder"
+msgstr "青色混凝土粉末"
+
+msgid "block.minecraft.cyan_concrete_slab"
+msgstr "青色混凝土台阶"
+
+msgid "block.minecraft.cyan_concrete_stairs"
+msgstr "青色混凝土楼梯"
+
+msgid "block.minecraft.cyan_glazed_terracotta"
+msgstr "青色带釉陶瓦"
+
+msgid "block.minecraft.cyan_shulker_box"
+msgstr "青色潜影盒"
+
+msgid "block.minecraft.cyan_stained_glass"
+msgstr "青色染色玻璃"
+
+msgid "block.minecraft.cyan_stained_glass_pane"
+msgstr "青色染色玻璃板"
+
+msgid "block.minecraft.cyan_terracotta"
+msgstr "青色陶瓦"
+
+msgid "block.minecraft.cyan_wool"
+msgstr "青色羊毛"
+
+msgid "block.minecraft.cyan_wool_slab"
+msgstr "青色羊毛台阶"
+
+msgid "block.minecraft.cyan_wool_stairs"
+msgstr "青色羊毛楼梯"
+
+msgid "block.minecraft.damaged_anvil"
+msgstr "损坏的铁砧"
+
+msgid "block.minecraft.dandelion"
+msgstr "蒲公英"
+
+msgid "block.minecraft.dark_oak_button"
+msgstr "深色橡木按钮"
+
+msgid "block.minecraft.dark_oak_door"
+msgstr "深色橡木门"
+
+msgid "block.minecraft.dark_oak_fence"
+msgstr "深色橡木栅栏"
+
+msgid "block.minecraft.dark_oak_fence_gate"
+msgstr "深色橡木栅栏门"
+
+msgid "block.minecraft.dark_oak_hanging_sign"
+msgstr "悬挂式深色橡木告示牌"
+
+msgid "block.minecraft.dark_oak_leaves"
+msgstr "深色橡树树叶"
+
+msgid "block.minecraft.dark_oak_log"
+msgstr "深色橡木原木"
+
+msgid "block.minecraft.dark_oak_planks"
+msgstr "深色橡木木板"
+
+msgid "block.minecraft.dark_oak_pressure_plate"
+msgstr "深色橡木压力板"
+
+msgid "block.minecraft.dark_oak_sapling"
+msgstr "深色橡树树苗"
+
+msgid "block.minecraft.dark_oak_shelf"
+msgstr "深色橡木展示架"
+
+msgid "block.minecraft.dark_oak_sign"
+msgstr "深色橡木告示牌"
+
+msgid "block.minecraft.dark_oak_slab"
+msgstr "深色橡木台阶"
+
+msgid "block.minecraft.dark_oak_stairs"
+msgstr "深色橡木楼梯"
+
+msgid "block.minecraft.dark_oak_trapdoor"
+msgstr "深色橡木活板门"
+
+msgid "block.minecraft.dark_oak_wall_hanging_sign"
+msgstr "墙上的悬挂式深色橡木告示牌"
+
+msgid "block.minecraft.dark_oak_wall_sign"
+msgstr "墙上的深色橡木告示牌"
+
+msgid "block.minecraft.dark_oak_wood"
+msgstr "深色橡木"
+
+msgid "block.minecraft.dark_prismarine"
+msgstr "暗海晶石"
+
+msgid "block.minecraft.dark_prismarine_slab"
+msgstr "暗海晶石台阶"
+
+msgid "block.minecraft.dark_prismarine_stairs"
+msgstr "暗海晶石楼梯"
+
+msgid "block.minecraft.daylight_detector"
+msgstr "阳光探测器"
+
+msgid "block.minecraft.dead_brain_coral"
+msgstr "失活的脑纹珊瑚"
+
+msgid "block.minecraft.dead_brain_coral_block"
+msgstr "失活的脑纹珊瑚块"
+
+msgid "block.minecraft.dead_brain_coral_fan"
+msgstr "失活的脑纹珊瑚扇"
+
+msgid "block.minecraft.dead_brain_coral_wall_fan"
+msgstr "墙上的失活脑纹珊瑚扇"
+
+msgid "block.minecraft.dead_bubble_coral"
+msgstr "失活的气泡珊瑚"
+
+msgid "block.minecraft.dead_bubble_coral_block"
+msgstr "失活的气泡珊瑚块"
+
+msgid "block.minecraft.dead_bubble_coral_fan"
+msgstr "失活的气泡珊瑚扇"
+
+msgid "block.minecraft.dead_bubble_coral_wall_fan"
+msgstr "墙上的失活气泡珊瑚扇"
+
+msgid "block.minecraft.dead_bush"
+msgstr "枯萎的灌木"
+
+msgid "block.minecraft.dead_fire_coral"
+msgstr "失活的火珊瑚"
+
+msgid "block.minecraft.dead_fire_coral_block"
+msgstr "失活的火珊瑚块"
+
+msgid "block.minecraft.dead_fire_coral_fan"
+msgstr "失活的火珊瑚扇"
+
+msgid "block.minecraft.dead_fire_coral_wall_fan"
+msgstr "墙上的失活火珊瑚扇"
+
+msgid "block.minecraft.dead_horn_coral"
+msgstr "失活的鹿角珊瑚"
+
+msgid "block.minecraft.dead_horn_coral_block"
+msgstr "失活的鹿角珊瑚块"
+
+msgid "block.minecraft.dead_horn_coral_fan"
+msgstr "失活的鹿角珊瑚扇"
+
+msgid "block.minecraft.dead_horn_coral_wall_fan"
+msgstr "墙上的失活鹿角珊瑚扇"
+
+msgid "block.minecraft.dead_tube_coral"
+msgstr "失活的管珊瑚"
+
+msgid "block.minecraft.dead_tube_coral_block"
+msgstr "失活的管珊瑚块"
+
+msgid "block.minecraft.dead_tube_coral_fan"
+msgstr "失活的管珊瑚扇"
+
+msgid "block.minecraft.dead_tube_coral_wall_fan"
+msgstr "墙上的失活管珊瑚扇"
+
+msgid "block.minecraft.decorated_pot"
+msgstr "饰纹陶罐"
+
+msgid "block.minecraft.deepslate"
+msgstr "深板岩"
+
+msgid "block.minecraft.deepslate_brick_slab"
+msgstr "深板岩砖台阶"
+
+msgid "block.minecraft.deepslate_brick_stairs"
+msgstr "深板岩砖楼梯"
+
+msgid "block.minecraft.deepslate_brick_wall"
+msgstr "深板岩砖墙"
+
+msgid "block.minecraft.deepslate_bricks"
+msgstr "深板岩砖"
+
+msgid "block.minecraft.deepslate_coal_ore"
+msgstr "深层煤矿石"
+
+msgid "block.minecraft.deepslate_copper_ore"
+msgstr "深层铜矿石"
+
+msgid "block.minecraft.deepslate_diamond_ore"
+msgstr "深层钻石矿石"
+
+msgid "block.minecraft.deepslate_emerald_ore"
+msgstr "深层绿宝石矿石"
+
+msgid "block.minecraft.deepslate_gold_ore"
+msgstr "深层金矿石"
+
+msgid "block.minecraft.deepslate_iron_ore"
+msgstr "深层铁矿石"
+
+msgid "block.minecraft.deepslate_lapis_ore"
+msgstr "深层青金石矿石"
+
+msgid "block.minecraft.deepslate_redstone_ore"
+msgstr "深层红石矿石"
+
+msgid "block.minecraft.deepslate_tile_slab"
+msgstr "深板岩瓦台阶"
+
+msgid "block.minecraft.deepslate_tile_stairs"
+msgstr "深板岩瓦楼梯"
+
+msgid "block.minecraft.deepslate_tile_wall"
+msgstr "深板岩瓦墙"
+
+msgid "block.minecraft.deepslate_tiles"
+msgstr "深板岩瓦"
+
+msgid "block.minecraft.detector_rail"
+msgstr "探测铁轨"
+
+msgid "block.minecraft.diamond_block"
+msgstr "钻石块"
+
+msgid "block.minecraft.diamond_ore"
+msgstr "钻石矿石"
+
+msgid "block.minecraft.diorite"
+msgstr "闪长岩"
+
+msgid "block.minecraft.diorite_slab"
+msgstr "闪长岩台阶"
+
+msgid "block.minecraft.diorite_stairs"
+msgstr "闪长岩楼梯"
+
+msgid "block.minecraft.diorite_wall"
+msgstr "闪长岩墙"
+
+msgid "block.minecraft.dirt"
+msgstr "泥土"
+
+msgid "block.minecraft.dirt_path"
+msgstr "土径"
+
+msgid "block.minecraft.dispenser"
+msgstr "发射器"
+
+msgid "block.minecraft.dragon_egg"
+msgstr "龙蛋"
+
+msgid "block.minecraft.dragon_head"
+msgstr "龙首"
+
+msgid "block.minecraft.dragon_wall_head"
+msgstr "墙上的龙首"
+
+msgid "block.minecraft.dried_ghast"
+msgstr "失水恶魂"
+
+msgid "block.minecraft.dried_kelp_block"
+msgstr "干海带块"
+
+msgid "block.minecraft.dripstone_block"
+msgstr "滴水石块"
+
+msgid "block.minecraft.dropper"
+msgstr "投掷器"
+
+msgid "block.minecraft.emerald_block"
+msgstr "绿宝石块"
+
+msgid "block.minecraft.emerald_ore"
+msgstr "绿宝石矿石"
+
+msgid "block.minecraft.enchanting_table"
+msgstr "附魔台"
+
+msgid "block.minecraft.end_gateway"
+msgstr "末地折跃门"
+
+msgid "block.minecraft.end_portal"
+msgstr "末地传送门"
+
+msgid "block.minecraft.end_portal_frame"
+msgstr "末地传送门框架"
+
+msgid "block.minecraft.end_rod"
+msgstr "末地烛"
+
+msgid "block.minecraft.end_stone"
+msgstr "末地石"
+
+msgid "block.minecraft.end_stone_brick_slab"
+msgstr "末地石砖台阶"
+
+msgid "block.minecraft.end_stone_brick_stairs"
+msgstr "末地石砖楼梯"
+
+msgid "block.minecraft.end_stone_brick_wall"
+msgstr "末地石砖墙"
+
+msgid "block.minecraft.end_stone_bricks"
+msgstr "末地石砖"
+
+msgid "block.minecraft.ender_chest"
+msgstr "末影箱"
+
+msgid "block.minecraft.exposed_chiseled_copper"
+msgstr "斑驳的雕纹铜块"
+
+msgid "block.minecraft.exposed_copper"
+msgstr "斑驳的铜块"
+
+msgid "block.minecraft.exposed_copper_bars"
+msgstr "斑驳的铜栏杆"
+
+msgid "block.minecraft.exposed_copper_bulb"
+msgstr "斑驳的铜灯"
+
+msgid "block.minecraft.exposed_copper_chain"
+msgstr "斑驳的铜链"
+
+msgid "block.minecraft.exposed_copper_chest"
+msgstr "斑驳的铜箱子"
+
+msgid "block.minecraft.exposed_copper_door"
+msgstr "斑驳的铜门"
+
+msgid "block.minecraft.exposed_copper_golem_statue"
+msgstr "斑驳的铜傀儡像"
+
+msgid "block.minecraft.exposed_copper_grate"
+msgstr "斑驳的铜格栅"
+
+msgid "block.minecraft.exposed_copper_lantern"
+msgstr "斑驳的铜灯笼"
+
+msgid "block.minecraft.exposed_copper_trapdoor"
+msgstr "斑驳的铜活板门"
+
+msgid "block.minecraft.exposed_cut_copper"
+msgstr "斑驳的切制铜块"
+
+msgid "block.minecraft.exposed_cut_copper_slab"
+msgstr "斑驳的切制铜台阶"
+
+msgid "block.minecraft.exposed_cut_copper_stairs"
+msgstr "斑驳的切制铜楼梯"
+
+msgid "block.minecraft.exposed_lightning_rod"
+msgstr "斑驳的避雷针"
+
+msgid "block.minecraft.farmland"
+msgstr "耕地"
+
+msgid "block.minecraft.fern"
+msgstr "蕨"
+
+msgid "block.minecraft.fire"
+msgstr "火"
+
+msgid "block.minecraft.fire_coral"
+msgstr "火珊瑚"
+
+msgid "block.minecraft.fire_coral_block"
+msgstr "火珊瑚块"
+
+msgid "block.minecraft.fire_coral_fan"
+msgstr "火珊瑚扇"
+
+msgid "block.minecraft.fire_coral_wall_fan"
+msgstr "墙上的火珊瑚扇"
+
+msgid "block.minecraft.firefly_bush"
+msgstr "萤火虫灌木丛"
+
+msgid "block.minecraft.fletching_table"
+msgstr "制箭台"
+
+msgid "block.minecraft.flower_pot"
+msgstr "花盆"
+
+msgid "block.minecraft.flowering_azalea"
+msgstr "盛开的杜鹃花丛"
+
+msgid "block.minecraft.flowering_azalea_leaves"
+msgstr "盛开的杜鹃树叶"
+
+msgid "block.minecraft.frogspawn"
+msgstr "青蛙卵"
+
+msgid "block.minecraft.frosted_ice"
+msgstr "霜冰"
+
+msgid "block.minecraft.furnace"
+msgstr "熔炉"
+
+msgid "block.minecraft.gilded_blackstone"
+msgstr "镶金黑石"
+
+msgid "block.minecraft.glass"
+msgstr "玻璃"
+
+msgid "block.minecraft.glass_pane"
+msgstr "玻璃板"
+
+msgid "block.minecraft.glow_lichen"
+msgstr "发光地衣"
+
+msgid "block.minecraft.glowstone"
+msgstr "荧石"
+
+msgid "block.minecraft.gold_block"
+msgstr "金块"
+
+msgid "block.minecraft.gold_ore"
+msgstr "金矿石"
+
+msgid "block.minecraft.golden_dandelion"
+msgstr "金蒲公英"
+
+msgid "block.minecraft.granite"
+msgstr "花岗岩"
+
+msgid "block.minecraft.granite_slab"
+msgstr "花岗岩台阶"
+
+msgid "block.minecraft.granite_stairs"
+msgstr "花岗岩楼梯"
+
+msgid "block.minecraft.granite_wall"
+msgstr "花岗岩墙"
+
+msgid "block.minecraft.grass"
+msgstr "草"
+
+msgid "block.minecraft.grass_block"
+msgstr "草方块"
+
+msgid "block.minecraft.gravel"
+msgstr "沙砾"
+
+msgid "block.minecraft.gray_banner"
+msgstr "灰色旗帜"
+
+msgid "block.minecraft.gray_bed"
+msgstr "灰色床"
+
+msgid "block.minecraft.gray_candle"
+msgstr "灰色蜡烛"
+
+msgid "block.minecraft.gray_candle_cake"
+msgstr "插上灰色蜡烛的蛋糕"
+
+msgid "block.minecraft.gray_carpet"
+msgstr "灰色地毯"
+
+msgid "block.minecraft.gray_concrete"
+msgstr "灰色混凝土"
+
+msgid "block.minecraft.gray_concrete_powder"
+msgstr "灰色混凝土粉末"
+
+msgid "block.minecraft.gray_concrete_slab"
+msgstr "灰色混凝土台阶"
+
+msgid "block.minecraft.gray_concrete_stairs"
+msgstr "灰色混凝土楼梯"
+
+msgid "block.minecraft.gray_glazed_terracotta"
+msgstr "灰色带釉陶瓦"
+
+msgid "block.minecraft.gray_shulker_box"
+msgstr "灰色潜影盒"
+
+msgid "block.minecraft.gray_stained_glass"
+msgstr "灰色染色玻璃"
+
+msgid "block.minecraft.gray_stained_glass_pane"
+msgstr "灰色染色玻璃板"
+
+msgid "block.minecraft.gray_terracotta"
+msgstr "灰色陶瓦"
+
+msgid "block.minecraft.gray_wool"
+msgstr "灰色羊毛"
+
+msgid "block.minecraft.gray_wool_slab"
+msgstr "灰色羊毛台阶"
+
+msgid "block.minecraft.gray_wool_stairs"
+msgstr "灰色羊毛楼梯"
+
+msgid "block.minecraft.green_banner"
+msgstr "绿色旗帜"
+
+msgid "block.minecraft.green_bed"
+msgstr "绿色床"
+
+msgid "block.minecraft.green_candle"
+msgstr "绿色蜡烛"
+
+msgid "block.minecraft.green_candle_cake"
+msgstr "插上绿色蜡烛的蛋糕"
+
+msgid "block.minecraft.green_carpet"
+msgstr "绿色地毯"
+
+msgid "block.minecraft.green_concrete"
+msgstr "绿色混凝土"
+
+msgid "block.minecraft.green_concrete_powder"
+msgstr "绿色混凝土粉末"
+
+msgid "block.minecraft.green_concrete_slab"
+msgstr "绿色混凝土台阶"
+
+msgid "block.minecraft.green_concrete_stairs"
+msgstr "绿色混凝土楼梯"
+
+msgid "block.minecraft.green_glazed_terracotta"
+msgstr "绿色带釉陶瓦"
+
+msgid "block.minecraft.green_shulker_box"
+msgstr "绿色潜影盒"
+
+msgid "block.minecraft.green_stained_glass"
+msgstr "绿色染色玻璃"
+
+msgid "block.minecraft.green_stained_glass_pane"
+msgstr "绿色染色玻璃板"
+
+msgid "block.minecraft.green_terracotta"
+msgstr "绿色陶瓦"
+
+msgid "block.minecraft.green_wool"
+msgstr "绿色羊毛"
+
+msgid "block.minecraft.green_wool_slab"
+msgstr "绿色羊毛台阶"
+
+msgid "block.minecraft.green_wool_stairs"
+msgstr "绿色羊毛楼梯"
+
+msgid "block.minecraft.grindstone"
+msgstr "砂轮"
+
+msgid "block.minecraft.hanging_roots"
+msgstr "垂根"
+
+msgid "block.minecraft.hay_block"
+msgstr "干草捆"
+
+msgid "block.minecraft.heavy_core"
+msgstr "沉重核心"
+
+msgid "block.minecraft.heavy_weighted_pressure_plate"
+msgstr "重质测重压力板"
+
+msgid "block.minecraft.honey_block"
+msgstr "蜂蜜块"
+
+msgid "block.minecraft.honeycomb_block"
+msgstr "蜜脾块"
+
+msgid "block.minecraft.hopper"
+msgstr "漏斗"
+
+msgid "block.minecraft.horn_coral"
+msgstr "鹿角珊瑚"
+
+msgid "block.minecraft.horn_coral_block"
+msgstr "鹿角珊瑚块"
+
+msgid "block.minecraft.horn_coral_fan"
+msgstr "鹿角珊瑚扇"
+
+msgid "block.minecraft.horn_coral_wall_fan"
+msgstr "墙上的鹿角珊瑚扇"
+
+msgid "block.minecraft.ice"
+msgstr "冰"
+
+msgid "block.minecraft.ice_crystal"
+msgstr "冰晶"
+
+msgid "block.minecraft.icicle"
+msgstr "冰锥"
+
+msgid "block.minecraft.infested_chiseled_stone_bricks"
+msgstr "虫蚀雕纹石砖"
+
+msgid "block.minecraft.infested_cobblestone"
+msgstr "虫蚀圆石"
+
+msgid "block.minecraft.infested_cracked_stone_bricks"
+msgstr "虫蚀裂纹石砖"
+
+msgid "block.minecraft.infested_deepslate"
+msgstr "虫蚀深板岩"
+
+msgid "block.minecraft.infested_mossy_stone_bricks"
+msgstr "虫蚀苔石砖"
+
+msgid "block.minecraft.infested_stone"
+msgstr "虫蚀石头"
+
+msgid "block.minecraft.infested_stone_bricks"
+msgstr "虫蚀石砖"
+
+msgid "block.minecraft.iron_bars"
+msgstr "铁栏杆"
+
+msgid "block.minecraft.iron_block"
+msgstr "铁块"
+
+msgid "block.minecraft.iron_chain"
+msgstr "铁链"
+
+msgid "block.minecraft.iron_door"
+msgstr "铁门"
+
+msgid "block.minecraft.iron_ore"
+msgstr "铁矿石"
+
+msgid "block.minecraft.iron_trapdoor"
+msgstr "铁活板门"
+
+msgid "block.minecraft.jack_o_lantern"
+msgstr "南瓜灯"
+
+msgid "block.minecraft.jigsaw"
+msgstr "拼图方块"
+
+msgid "block.minecraft.jukebox"
+msgstr "唱片机"
+
+msgid "block.minecraft.jungle_button"
+msgstr "丛林木按钮"
+
+msgid "block.minecraft.jungle_door"
+msgstr "丛林木门"
+
+msgid "block.minecraft.jungle_fence"
+msgstr "丛林木栅栏"
+
+msgid "block.minecraft.jungle_fence_gate"
+msgstr "丛林木栅栏门"
+
+msgid "block.minecraft.jungle_hanging_sign"
+msgstr "悬挂式丛林木告示牌"
+
+msgid "block.minecraft.jungle_leaves"
+msgstr "丛林树叶"
+
+msgid "block.minecraft.jungle_log"
+msgstr "丛林原木"
+
+msgid "block.minecraft.jungle_planks"
+msgstr "丛林木板"
+
+msgid "block.minecraft.jungle_pressure_plate"
+msgstr "丛林木压力板"
+
+msgid "block.minecraft.jungle_sapling"
+msgstr "丛林树苗"
+
+msgid "block.minecraft.jungle_shelf"
+msgstr "丛林木展示架"
+
+msgid "block.minecraft.jungle_sign"
+msgstr "丛林木告示牌"
+
+msgid "block.minecraft.jungle_slab"
+msgstr "丛林木台阶"
+
+msgid "block.minecraft.jungle_stairs"
+msgstr "丛林木楼梯"
+
+msgid "block.minecraft.jungle_trapdoor"
+msgstr "丛林木活板门"
+
+msgid "block.minecraft.jungle_wall_hanging_sign"
+msgstr "墙上的悬挂式丛林木告示牌"
+
+msgid "block.minecraft.jungle_wall_sign"
+msgstr "墙上的丛林木告示牌"
+
+msgid "block.minecraft.jungle_wood"
+msgstr "丛林木"
+
+msgid "block.minecraft.kelp"
+msgstr "海带"
+
+msgid "block.minecraft.kelp_plant"
+msgstr "海带植株"
+
+msgid "block.minecraft.ladder"
+msgstr "梯子"
+
+msgid "block.minecraft.lantern"
+msgstr "灯笼"
+
+msgid "block.minecraft.lapis_block"
+msgstr "青金石块"
+
+msgid "block.minecraft.lapis_ore"
+msgstr "青金石矿石"
+
+msgid "block.minecraft.large_amethyst_bud"
+msgstr "大型紫晶芽"
+
+msgid "block.minecraft.large_fern"
+msgstr "大型蕨"
+
+msgid "block.minecraft.lava"
+msgstr "熔岩"
+
+msgid "block.minecraft.lava_cauldron"
+msgstr "装有熔岩的炼药锅"
+
+msgid "block.minecraft.leaf_litter"
+msgstr "枯叶堆"
+
+msgid "block.minecraft.lectern"
+msgstr "讲台"
+
+msgid "block.minecraft.lever"
+msgstr "拉杆"
+
+msgid "block.minecraft.light"
+msgstr "光源方块"
+
+msgid "block.minecraft.light_blue_banner"
+msgstr "淡蓝色旗帜"
+
+msgid "block.minecraft.light_blue_bed"
+msgstr "淡蓝色床"
+
+msgid "block.minecraft.light_blue_candle"
+msgstr "淡蓝色蜡烛"
+
+msgid "block.minecraft.light_blue_candle_cake"
+msgstr "插上淡蓝色蜡烛的蛋糕"
+
+msgid "block.minecraft.light_blue_carpet"
+msgstr "淡蓝色地毯"
+
+msgid "block.minecraft.light_blue_concrete"
+msgstr "淡蓝色混凝土"
+
+msgid "block.minecraft.light_blue_concrete_powder"
+msgstr "淡蓝色混凝土粉末"
+
+msgid "block.minecraft.light_blue_concrete_slab"
+msgstr "淡蓝色混凝土台阶"
+
+msgid "block.minecraft.light_blue_concrete_stairs"
+msgstr "淡蓝色混凝土楼梯"
+
+msgid "block.minecraft.light_blue_glazed_terracotta"
+msgstr "淡蓝色带釉陶瓦"
+
+msgid "block.minecraft.light_blue_shulker_box"
+msgstr "淡蓝色潜影盒"
+
+msgid "block.minecraft.light_blue_stained_glass"
+msgstr "淡蓝色染色玻璃"
+
+msgid "block.minecraft.light_blue_stained_glass_pane"
+msgstr "淡蓝色染色玻璃板"
+
+msgid "block.minecraft.light_blue_terracotta"
+msgstr "淡蓝色陶瓦"
+
+msgid "block.minecraft.light_blue_wool"
+msgstr "淡蓝色羊毛"
+
+msgid "block.minecraft.light_blue_wool_slab"
+msgstr "淡蓝色羊毛台阶"
+
+msgid "block.minecraft.light_blue_wool_stairs"
+msgstr "淡蓝色羊毛楼梯"
+
+msgid "block.minecraft.light_gray_banner"
+msgstr "淡灰色旗帜"
+
+msgid "block.minecraft.light_gray_bed"
+msgstr "淡灰色床"
+
+msgid "block.minecraft.light_gray_candle"
+msgstr "淡灰色蜡烛"
+
+msgid "block.minecraft.light_gray_candle_cake"
+msgstr "插上淡灰色蜡烛的蛋糕"
+
+msgid "block.minecraft.light_gray_carpet"
+msgstr "淡灰色地毯"
+
+msgid "block.minecraft.light_gray_concrete"
+msgstr "淡灰色混凝土"
+
+msgid "block.minecraft.light_gray_concrete_powder"
+msgstr "淡灰色混凝土粉末"
+
+msgid "block.minecraft.light_gray_concrete_slab"
+msgstr "淡灰色混凝土台阶"
+
+msgid "block.minecraft.light_gray_concrete_stairs"
+msgstr "淡灰色混凝土楼梯"
+
+msgid "block.minecraft.light_gray_glazed_terracotta"
+msgstr "淡灰色带釉陶瓦"
+
+msgid "block.minecraft.light_gray_shulker_box"
+msgstr "淡灰色潜影盒"
+
+msgid "block.minecraft.light_gray_stained_glass"
+msgstr "淡灰色染色玻璃"
+
+msgid "block.minecraft.light_gray_stained_glass_pane"
+msgstr "淡灰色染色玻璃板"
+
+msgid "block.minecraft.light_gray_terracotta"
+msgstr "淡灰色陶瓦"
+
+msgid "block.minecraft.light_gray_wool"
+msgstr "淡灰色羊毛"
+
+msgid "block.minecraft.light_gray_wool_slab"
+msgstr "淡灰色羊毛台阶"
+
+msgid "block.minecraft.light_gray_wool_stairs"
+msgstr "淡灰色羊毛楼梯"
+
+msgid "block.minecraft.light_weighted_pressure_plate"
+msgstr "轻质测重压力板"
+
+msgid "block.minecraft.lightning_rod"
+msgstr "避雷针"
+
+msgid "block.minecraft.lilac"
+msgstr "丁香"
+
+msgid "block.minecraft.lily_of_the_valley"
+msgstr "铃兰"
+
+msgid "block.minecraft.lily_pad"
+msgstr "睡莲"
+
+msgid "block.minecraft.lime_banner"
+msgstr "黄绿色旗帜"
+
+msgid "block.minecraft.lime_bed"
+msgstr "黄绿色床"
+
+msgid "block.minecraft.lime_candle"
+msgstr "黄绿色蜡烛"
+
+msgid "block.minecraft.lime_candle_cake"
+msgstr "插上黄绿色蜡烛的蛋糕"
+
+msgid "block.minecraft.lime_carpet"
+msgstr "黄绿色地毯"
+
+msgid "block.minecraft.lime_concrete"
+msgstr "黄绿色混凝土"
+
+msgid "block.minecraft.lime_concrete_powder"
+msgstr "黄绿色混凝土粉末"
+
+msgid "block.minecraft.lime_concrete_slab"
+msgstr "黄绿色混凝土台阶"
+
+msgid "block.minecraft.lime_concrete_stairs"
+msgstr "黄绿色混凝土楼梯"
+
+msgid "block.minecraft.lime_glazed_terracotta"
+msgstr "黄绿色带釉陶瓦"
+
+msgid "block.minecraft.lime_shulker_box"
+msgstr "黄绿色潜影盒"
+
+msgid "block.minecraft.lime_stained_glass"
+msgstr "黄绿色染色玻璃"
+
+msgid "block.minecraft.lime_stained_glass_pane"
+msgstr "黄绿色染色玻璃板"
+
+msgid "block.minecraft.lime_terracotta"
+msgstr "黄绿色陶瓦"
+
+msgid "block.minecraft.lime_wool"
+msgstr "黄绿色羊毛"
+
+msgid "block.minecraft.lime_wool_slab"
+msgstr "黄绿色羊毛台阶"
+
+msgid "block.minecraft.lime_wool_stairs"
+msgstr "黄绿色羊毛楼梯"
+
+msgid "block.minecraft.lodestone"
+msgstr "磁石"
+
+msgid "block.minecraft.loom"
+msgstr "织布机"
+
+msgid "block.minecraft.magenta_banner"
+msgstr "品红色旗帜"
+
+msgid "block.minecraft.magenta_bed"
+msgstr "品红色床"
+
+msgid "block.minecraft.magenta_candle"
+msgstr "品红色蜡烛"
+
+msgid "block.minecraft.magenta_candle_cake"
+msgstr "插上品红色蜡烛的蛋糕"
+
+msgid "block.minecraft.magenta_carpet"
+msgstr "品红色地毯"
+
+msgid "block.minecraft.magenta_concrete"
+msgstr "品红色混凝土"
+
+msgid "block.minecraft.magenta_concrete_powder"
+msgstr "品红色混凝土粉末"
+
+msgid "block.minecraft.magenta_concrete_slab"
+msgstr "品红色混凝土台阶"
+
+msgid "block.minecraft.magenta_concrete_stairs"
+msgstr "品红色混凝土楼梯"
+
+msgid "block.minecraft.magenta_glazed_terracotta"
+msgstr "品红色带釉陶瓦"
+
+msgid "block.minecraft.magenta_shulker_box"
+msgstr "品红色潜影盒"
+
+msgid "block.minecraft.magenta_stained_glass"
+msgstr "品红色染色玻璃"
+
+msgid "block.minecraft.magenta_stained_glass_pane"
+msgstr "品红色染色玻璃板"
+
+msgid "block.minecraft.magenta_terracotta"
+msgstr "品红色陶瓦"
+
+msgid "block.minecraft.magenta_wool"
+msgstr "品红色羊毛"
+
+msgid "block.minecraft.magenta_wool_slab"
+msgstr "品红色羊毛台阶"
+
+msgid "block.minecraft.magenta_wool_stairs"
+msgstr "品红色羊毛楼梯"
+
+msgid "block.minecraft.magma_block"
+msgstr "岩浆块"
+
+msgid "block.minecraft.mangrove_button"
+msgstr "红树木按钮"
+
+msgid "block.minecraft.mangrove_door"
+msgstr "红树木门"
+
+msgid "block.minecraft.mangrove_fence"
+msgstr "红树木栅栏"
+
+msgid "block.minecraft.mangrove_fence_gate"
+msgstr "红树木栅栏门"
+
+msgid "block.minecraft.mangrove_hanging_sign"
+msgstr "悬挂式红树木告示牌"
+
+msgid "block.minecraft.mangrove_leaves"
+msgstr "红树树叶"
+
+msgid "block.minecraft.mangrove_log"
+msgstr "红树原木"
+
+msgid "block.minecraft.mangrove_planks"
+msgstr "红树木板"
+
+msgid "block.minecraft.mangrove_pressure_plate"
+msgstr "红树木压力板"
+
+msgid "block.minecraft.mangrove_propagule"
+msgstr "红树胎生苗"
+
+msgid "block.minecraft.mangrove_roots"
+msgstr "红树根"
+
+msgid "block.minecraft.mangrove_shelf"
+msgstr "红树木展示架"
+
+msgid "block.minecraft.mangrove_sign"
+msgstr "红树木告示牌"
+
+msgid "block.minecraft.mangrove_slab"
+msgstr "红树木台阶"
+
+msgid "block.minecraft.mangrove_stairs"
+msgstr "红树木楼梯"
+
+msgid "block.minecraft.mangrove_trapdoor"
+msgstr "红树木活板门"
+
+msgid "block.minecraft.mangrove_wall_hanging_sign"
+msgstr "墙上的悬挂式红树木告示牌"
+
+msgid "block.minecraft.mangrove_wall_sign"
+msgstr "墙上的红树木告示牌"
+
+msgid "block.minecraft.mangrove_wood"
+msgstr "红树木"
+
+msgid "block.minecraft.medium_amethyst_bud"
+msgstr "中型紫晶芽"
+
+msgid "block.minecraft.melon"
+msgstr "西瓜"
+
+msgid "block.minecraft.melon_stem"
+msgstr "西瓜茎"
+
+msgid "block.minecraft.moss_block"
+msgstr "苔藓块"
+
+msgid "block.minecraft.moss_carpet"
+msgstr "覆地苔藓"
+
+msgid "block.minecraft.mossy_cobblestone"
+msgstr "苔石"
+
+msgid "block.minecraft.mossy_cobblestone_slab"
+msgstr "苔石台阶"
+
+msgid "block.minecraft.mossy_cobblestone_stairs"
+msgstr "苔石楼梯"
+
+msgid "block.minecraft.mossy_cobblestone_wall"
+msgstr "苔石墙"
+
+msgid "block.minecraft.mossy_stone_brick_slab"
+msgstr "苔石砖台阶"
+
+msgid "block.minecraft.mossy_stone_brick_stairs"
+msgstr "苔石砖楼梯"
+
+msgid "block.minecraft.mossy_stone_brick_wall"
+msgstr "苔石砖墙"
+
+msgid "block.minecraft.mossy_stone_bricks"
+msgstr "苔石砖"
+
+msgid "block.minecraft.moving_piston"
+msgstr "移动的活塞"
+
+msgid "block.minecraft.mud"
+msgstr "泥巴"
+
+msgid "block.minecraft.mud_brick_slab"
+msgstr "泥砖台阶"
+
+msgid "block.minecraft.mud_brick_stairs"
+msgstr "泥砖楼梯"
+
+msgid "block.minecraft.mud_brick_wall"
+msgstr "泥砖墙"
+
+msgid "block.minecraft.mud_bricks"
+msgstr "泥砖"
+
+msgid "block.minecraft.muddy_mangrove_roots"
+msgstr "沾泥的红树根"
+
+msgid "block.minecraft.mushroom_stem"
+msgstr "蘑菇柄"
+
+msgid "block.minecraft.mycelium"
+msgstr "菌丝体"
+
+msgid "block.minecraft.nether_brick_fence"
+msgstr "下界砖栅栏"
+
+msgid "block.minecraft.nether_brick_slab"
+msgstr "下界砖台阶"
+
+msgid "block.minecraft.nether_brick_stairs"
+msgstr "下界砖楼梯"
+
+msgid "block.minecraft.nether_brick_wall"
+msgstr "下界砖墙"
+
+msgid "block.minecraft.nether_bricks"
+msgstr "下界砖块"
+
+msgid "block.minecraft.nether_gold_ore"
+msgstr "下界金矿石"
+
+msgid "block.minecraft.nether_portal"
+msgstr "下界传送门"
+
+msgid "block.minecraft.nether_quartz_ore"
+msgstr "下界石英矿石"
+
+msgid "block.minecraft.nether_sprouts"
+msgstr "下界苗"
+
+msgid "block.minecraft.nether_wart"
+msgstr "下界疣"
+
+msgid "block.minecraft.nether_wart_block"
+msgstr "下界疣块"
+
+msgid "block.minecraft.netherite_block"
+msgstr "下界合金块"
+
+msgid "block.minecraft.netherrack"
+msgstr "下界岩"
+
+msgid "block.minecraft.note_block"
+msgstr "音符盒"
+
+msgid "block.minecraft.oak_button"
+msgstr "橡木按钮"
+
+msgid "block.minecraft.oak_door"
+msgstr "橡木门"
+
+msgid "block.minecraft.oak_fence"
+msgstr "橡木栅栏"
+
+msgid "block.minecraft.oak_fence_gate"
+msgstr "橡木栅栏门"
+
+msgid "block.minecraft.oak_hanging_sign"
+msgstr "悬挂式橡木告示牌"
+
+msgid "block.minecraft.oak_leaves"
+msgstr "橡树树叶"
+
+msgid "block.minecraft.oak_log"
+msgstr "橡木原木"
+
+msgid "block.minecraft.oak_planks"
+msgstr "橡木木板"
+
+msgid "block.minecraft.oak_pressure_plate"
+msgstr "橡木压力板"
+
+msgid "block.minecraft.oak_sapling"
+msgstr "橡树树苗"
+
+msgid "block.minecraft.oak_shelf"
+msgstr "橡木展示架"
+
+msgid "block.minecraft.oak_sign"
+msgstr "橡木告示牌"
+
+msgid "block.minecraft.oak_slab"
+msgstr "橡木台阶"
+
+msgid "block.minecraft.oak_stairs"
+msgstr "橡木楼梯"
+
+msgid "block.minecraft.oak_trapdoor"
+msgstr "橡木活板门"
+
+msgid "block.minecraft.oak_wall_hanging_sign"
+msgstr "墙上的悬挂式橡木告示牌"
+
+msgid "block.minecraft.oak_wall_sign"
+msgstr "墙上的橡木告示牌"
+
+msgid "block.minecraft.oak_wood"
+msgstr "橡木"
+
+msgid "block.minecraft.observer"
+msgstr "侦测器"
+
+msgid "block.minecraft.obsidian"
+msgstr "黑曜石"
+
+msgid "block.minecraft.ochre_froglight"
+msgstr "赭黄蛙明灯"
+
+msgid "block.minecraft.ominous_banner"
+msgstr "不祥旗帜"
+
+msgid "block.minecraft.open_eyeblossom"
+msgstr "张开的眼眸花"
+
+msgid "block.minecraft.orange_banner"
+msgstr "橙色旗帜"
+
+msgid "block.minecraft.orange_bed"
+msgstr "橙色床"
+
+msgid "block.minecraft.orange_candle"
+msgstr "橙色蜡烛"
+
+msgid "block.minecraft.orange_candle_cake"
+msgstr "插上橙色蜡烛的蛋糕"
+
+msgid "block.minecraft.orange_carpet"
+msgstr "橙色地毯"
+
+msgid "block.minecraft.orange_concrete"
+msgstr "橙色混凝土"
+
+msgid "block.minecraft.orange_concrete_powder"
+msgstr "橙色混凝土粉末"
+
+msgid "block.minecraft.orange_concrete_slab"
+msgstr "橙色混凝土台阶"
+
+msgid "block.minecraft.orange_concrete_stairs"
+msgstr "橙色混凝土楼梯"
+
+msgid "block.minecraft.orange_glazed_terracotta"
+msgstr "橙色带釉陶瓦"
+
+msgid "block.minecraft.orange_poplar_leaves"
+msgstr "橙色杨树树叶"
+
+msgid "block.minecraft.orange_shulker_box"
+msgstr "橙色潜影盒"
+
+msgid "block.minecraft.orange_stained_glass"
+msgstr "橙色染色玻璃"
+
+msgid "block.minecraft.orange_stained_glass_pane"
+msgstr "橙色染色玻璃板"
+
+msgid "block.minecraft.orange_terracotta"
+msgstr "橙色陶瓦"
+
+msgid "block.minecraft.orange_tulip"
+msgstr "橙色郁金香"
+
+msgid "block.minecraft.orange_wool"
+msgstr "橙色羊毛"
+
+msgid "block.minecraft.orange_wool_slab"
+msgstr "橙色羊毛台阶"
+
+msgid "block.minecraft.orange_wool_stairs"
+msgstr "橙色羊毛楼梯"
+
+msgid "block.minecraft.oxeye_daisy"
+msgstr "滨菊"
+
+msgid "block.minecraft.oxidized_chiseled_copper"
+msgstr "氧化的雕纹铜块"
+
+msgid "block.minecraft.oxidized_copper"
+msgstr "氧化的铜块"
+
+msgid "block.minecraft.oxidized_copper_bars"
+msgstr "氧化的铜栏杆"
+
+msgid "block.minecraft.oxidized_copper_bulb"
+msgstr "氧化的铜灯"
+
+msgid "block.minecraft.oxidized_copper_chain"
+msgstr "氧化的铜链"
+
+msgid "block.minecraft.oxidized_copper_chest"
+msgstr "氧化的铜箱子"
+
+msgid "block.minecraft.oxidized_copper_door"
+msgstr "氧化的铜门"
+
+msgid "block.minecraft.oxidized_copper_golem_statue"
+msgstr "氧化的铜傀儡像"
+
+msgid "block.minecraft.oxidized_copper_grate"
+msgstr "氧化的铜格栅"
+
+msgid "block.minecraft.oxidized_copper_lantern"
+msgstr "氧化的铜灯笼"
+
+msgid "block.minecraft.oxidized_copper_trapdoor"
+msgstr "氧化的铜活板门"
+
+msgid "block.minecraft.oxidized_cut_copper"
+msgstr "氧化的切制铜块"
+
+msgid "block.minecraft.oxidized_cut_copper_slab"
+msgstr "氧化的切制铜台阶"
+
+msgid "block.minecraft.oxidized_cut_copper_stairs"
+msgstr "氧化的切制铜楼梯"
+
+msgid "block.minecraft.oxidized_lightning_rod"
+msgstr "氧化的避雷针"
+
+msgid "block.minecraft.packed_ice"
+msgstr "浮冰"
+
+msgid "block.minecraft.packed_ice_brick_slab"
+msgstr "浮冰砖台阶"
+
+msgid "block.minecraft.packed_ice_brick_stairs"
+msgstr "浮冰砖楼梯"
+
+msgid "block.minecraft.packed_ice_brick_wall"
+msgstr "浮冰砖墙"
+
+msgid "block.minecraft.packed_ice_bricks"
+msgstr "浮冰砖"
+
+msgid "block.minecraft.packed_mud"
+msgstr "泥坯"
+
+msgid "block.minecraft.pale_hanging_moss"
+msgstr "苍白垂须"
+
+msgid "block.minecraft.pale_moss_block"
+msgstr "苍白苔藓块"
+
+msgid "block.minecraft.pale_moss_carpet"
+msgstr "苍白覆地苔藓"
+
+msgid "block.minecraft.pale_oak_button"
+msgstr "苍白橡木按钮"
+
+msgid "block.minecraft.pale_oak_door"
+msgstr "苍白橡木门"
+
+msgid "block.minecraft.pale_oak_fence"
+msgstr "苍白橡木栅栏"
+
+msgid "block.minecraft.pale_oak_fence_gate"
+msgstr "苍白橡木栅栏门"
+
+msgid "block.minecraft.pale_oak_hanging_sign"
+msgstr "悬挂式苍白橡木告示牌"
+
+msgid "block.minecraft.pale_oak_leaves"
+msgstr "苍白橡树树叶"
+
+msgid "block.minecraft.pale_oak_log"
+msgstr "苍白橡木原木"
+
+msgid "block.minecraft.pale_oak_planks"
+msgstr "苍白橡木木板"
+
+msgid "block.minecraft.pale_oak_pressure_plate"
+msgstr "苍白橡木压力板"
+
+msgid "block.minecraft.pale_oak_sapling"
+msgstr "苍白橡树树苗"
+
+msgid "block.minecraft.pale_oak_shelf"
+msgstr "苍白橡木展示架"
+
+msgid "block.minecraft.pale_oak_sign"
+msgstr "苍白橡木告示牌"
+
+msgid "block.minecraft.pale_oak_slab"
+msgstr "苍白橡木台阶"
+
+msgid "block.minecraft.pale_oak_stairs"
+msgstr "苍白橡木楼梯"
+
+msgid "block.minecraft.pale_oak_trapdoor"
+msgstr "苍白橡木活板门"
+
+msgid "block.minecraft.pale_oak_wall_hanging_sign"
+msgstr "墙上的悬挂式苍白橡木告示牌"
+
+msgid "block.minecraft.pale_oak_wall_sign"
+msgstr "墙上的苍白橡木告示牌"
+
+msgid "block.minecraft.pale_oak_wood"
+msgstr "苍白橡木"
+
+msgid "block.minecraft.pearlescent_froglight"
+msgstr "珠光蛙明灯"
+
+msgid "block.minecraft.peony"
+msgstr "牡丹"
+
+msgid "block.minecraft.petrified_oak_slab"
+msgstr "石化橡木台阶"
+
+msgid "block.minecraft.piglin_head"
+msgstr "猪灵的头"
+
+msgid "block.minecraft.piglin_wall_head"
+msgstr "墙上的猪灵的头"
+
+msgid "block.minecraft.pink_banner"
+msgstr "粉红色旗帜"
+
+msgid "block.minecraft.pink_bed"
+msgstr "粉红色床"
+
+msgid "block.minecraft.pink_candle"
+msgstr "粉红色蜡烛"
+
+msgid "block.minecraft.pink_candle_cake"
+msgstr "插上粉红色蜡烛的蛋糕"
+
+msgid "block.minecraft.pink_carpet"
+msgstr "粉红色地毯"
+
+msgid "block.minecraft.pink_concrete"
+msgstr "粉红色混凝土"
+
+msgid "block.minecraft.pink_concrete_powder"
+msgstr "粉红色混凝土粉末"
+
+msgid "block.minecraft.pink_concrete_slab"
+msgstr "粉红色混凝土台阶"
+
+msgid "block.minecraft.pink_concrete_stairs"
+msgstr "粉红色混凝土楼梯"
+
+msgid "block.minecraft.pink_glazed_terracotta"
+msgstr "粉红色带釉陶瓦"
+
+msgid "block.minecraft.pink_petals"
+msgstr "粉红色花簇"
+
+msgid "block.minecraft.pink_shulker_box"
+msgstr "粉红色潜影盒"
+
+msgid "block.minecraft.pink_stained_glass"
+msgstr "粉红色染色玻璃"
+
+msgid "block.minecraft.pink_stained_glass_pane"
+msgstr "粉红色染色玻璃板"
+
+msgid "block.minecraft.pink_terracotta"
+msgstr "粉红色陶瓦"
+
+msgid "block.minecraft.pink_tulip"
+msgstr "粉红色郁金香"
+
+msgid "block.minecraft.pink_wool"
+msgstr "粉红色羊毛"
+
+msgid "block.minecraft.pink_wool_slab"
+msgstr "粉红色羊毛台阶"
+
+msgid "block.minecraft.pink_wool_stairs"
+msgstr "粉红色羊毛楼梯"
+
+msgid "block.minecraft.piston"
+msgstr "活塞"
+
+msgid "block.minecraft.piston_head"
+msgstr "活塞头"
+
+msgid "block.minecraft.pitcher_crop"
+msgstr "瓶子草植株"
+
+msgid "block.minecraft.pitcher_plant"
+msgstr "瓶子草"
+
+msgid "block.minecraft.player_head"
+msgstr "玩家的头"
+
+msgid "block.minecraft.player_wall_head"
+msgstr "墙上的玩家的头"
+
+msgid "block.minecraft.podzol"
+msgstr "灰化土"
+
+msgid "block.minecraft.pointed_dripstone"
+msgstr "滴水石锥"
+
+msgid "block.minecraft.polished_andesite"
+msgstr "磨制安山岩"
+
+msgid "block.minecraft.polished_andesite_slab"
+msgstr "磨制安山岩台阶"
+
+msgid "block.minecraft.polished_andesite_stairs"
+msgstr "磨制安山岩楼梯"
+
+msgid "block.minecraft.polished_basalt"
+msgstr "磨制玄武岩"
+
+msgid "block.minecraft.polished_blackstone"
+msgstr "磨制黑石"
+
+msgid "block.minecraft.polished_blackstone_brick_slab"
+msgstr "磨制黑石砖台阶"
+
+msgid "block.minecraft.polished_blackstone_brick_stairs"
+msgstr "磨制黑石砖楼梯"
+
+msgid "block.minecraft.polished_blackstone_brick_wall"
+msgstr "磨制黑石砖墙"
+
+msgid "block.minecraft.polished_blackstone_bricks"
+msgstr "磨制黑石砖"
+
+msgid "block.minecraft.polished_blackstone_button"
+msgstr "磨制黑石按钮"
+
+msgid "block.minecraft.polished_blackstone_pressure_plate"
+msgstr "磨制黑石压力板"
+
+msgid "block.minecraft.polished_blackstone_slab"
+msgstr "磨制黑石台阶"
+
+msgid "block.minecraft.polished_blackstone_stairs"
+msgstr "磨制黑石楼梯"
+
+msgid "block.minecraft.polished_blackstone_wall"
+msgstr "磨制黑石墙"
+
+msgid "block.minecraft.polished_calcite"
+msgstr "磨制方解石"
+
+msgid "block.minecraft.polished_calcite_brick_slab"
+msgstr "磨制方解石砖台阶"
+
+msgid "block.minecraft.polished_calcite_brick_stairs"
+msgstr "磨制方解石砖楼梯"
+
+msgid "block.minecraft.polished_calcite_brick_wall"
+msgstr "磨制方解石砖墙"
+
+msgid "block.minecraft.polished_calcite_bricks"
+msgstr "磨制方解石砖"
+
+msgid "block.minecraft.polished_calcite_slab"
+msgstr "磨制方解石台阶"
+
+msgid "block.minecraft.polished_calcite_stairs"
+msgstr "磨制方解石楼梯"
+
+msgid "block.minecraft.polished_calcite_wall"
+msgstr "磨制方解石墙"
+
+msgid "block.minecraft.polished_cinnabar"
+msgstr "磨制朱砂"
+
+msgid "block.minecraft.polished_cinnabar_slab"
+msgstr "磨制朱砂台阶"
+
+msgid "block.minecraft.polished_cinnabar_stairs"
+msgstr "磨制朱砂楼梯"
+
+msgid "block.minecraft.polished_cinnabar_wall"
+msgstr "磨制朱砂墙"
+
+msgid "block.minecraft.polished_deepslate"
+msgstr "磨制深板岩"
+
+msgid "block.minecraft.polished_deepslate_slab"
+msgstr "磨制深板岩台阶"
+
+msgid "block.minecraft.polished_deepslate_stairs"
+msgstr "磨制深板岩楼梯"
+
+msgid "block.minecraft.polished_deepslate_wall"
+msgstr "磨制深板岩墙"
+
+msgid "block.minecraft.polished_diorite"
+msgstr "磨制闪长岩"
+
+msgid "block.minecraft.polished_diorite_slab"
+msgstr "磨制闪长岩台阶"
+
+msgid "block.minecraft.polished_diorite_stairs"
+msgstr "磨制闪长岩楼梯"
+
+msgid "block.minecraft.polished_granite"
+msgstr "磨制花岗岩"
+
+msgid "block.minecraft.polished_granite_slab"
+msgstr "磨制花岗岩台阶"
+
+msgid "block.minecraft.polished_granite_stairs"
+msgstr "磨制花岗岩楼梯"
+
+msgid "block.minecraft.polished_sulfur"
+msgstr "磨制硫黄"
+
+msgid "block.minecraft.polished_sulfur_slab"
+msgstr "磨制硫黄台阶"
+
+msgid "block.minecraft.polished_sulfur_stairs"
+msgstr "磨制硫黄楼梯"
+
+msgid "block.minecraft.polished_sulfur_wall"
+msgstr "磨制硫黄墙"
+
+msgid "block.minecraft.polished_tuff"
+msgstr "磨制凝灰岩"
+
+msgid "block.minecraft.polished_tuff_slab"
+msgstr "磨制凝灰岩台阶"
+
+msgid "block.minecraft.polished_tuff_stairs"
+msgstr "磨制凝灰岩楼梯"
+
+msgid "block.minecraft.polished_tuff_wall"
+msgstr "磨制凝灰岩墙"
+
+msgid "block.minecraft.poplar_button"
+msgstr "杨木按钮"
+
+msgid "block.minecraft.poplar_door"
+msgstr "杨木门"
+
+msgid "block.minecraft.poplar_fence"
+msgstr "杨木栅栏"
+
+msgid "block.minecraft.poplar_fence_gate"
+msgstr "杨木栅栏门"
+
+msgid "block.minecraft.poplar_hanging_sign"
+msgstr "悬挂式杨木告示牌"
+
+msgid "block.minecraft.poplar_leaves"
+msgstr "杨树树叶"
+
+msgid "block.minecraft.poplar_log"
+msgstr "杨木原木"
+
+msgid "block.minecraft.poplar_planks"
+msgstr "杨木木板"
+
+msgid "block.minecraft.poplar_pressure_plate"
+msgstr "杨木压力板"
+
+msgid "block.minecraft.poplar_sapling"
+msgstr "杨树树苗"
+
+msgid "block.minecraft.poplar_shelf"
+msgstr "杨木展示架"
+
+msgid "block.minecraft.poplar_sign"
+msgstr "杨木告示牌"
+
+msgid "block.minecraft.poplar_slab"
+msgstr "杨木台阶"
+
+msgid "block.minecraft.poplar_stairs"
+msgstr "杨木楼梯"
+
+msgid "block.minecraft.poplar_trapdoor"
+msgstr "杨木活板门"
+
+msgid "block.minecraft.poplar_wall_hanging_sign"
+msgstr "墙上的悬挂式杨木告示牌"
+
+msgid "block.minecraft.poplar_wall_sign"
+msgstr "墙上的杨木告示牌"
+
+msgid "block.minecraft.poplar_wood"
+msgstr "杨木"
+
+msgid "block.minecraft.poppy"
+msgstr "虞美人"
+
+msgid "block.minecraft.potatoes"
+msgstr "马铃薯"
+
+msgid "block.minecraft.potent_sulfur"
+msgstr "烈性硫黄"
+
+msgid "block.minecraft.potted_acacia_sapling"
+msgstr "金合欢树苗盆栽"
+
+msgid "block.minecraft.potted_allium"
+msgstr "绒球葱盆栽"
+
+msgid "block.minecraft.potted_azalea_bush"
+msgstr "杜鹃花丛盆栽"
+
+msgid "block.minecraft.potted_azure_bluet"
+msgstr "蓝花美耳草盆栽"
+
+msgid "block.minecraft.potted_bamboo"
+msgstr "竹子盆栽"
+
+msgid "block.minecraft.potted_birch_sapling"
+msgstr "白桦树苗盆栽"
+
+msgid "block.minecraft.potted_blue_orchid"
+msgstr "兰花盆栽"
+
+msgid "block.minecraft.potted_brown_mushroom"
+msgstr "棕色蘑菇盆栽"
+
+msgid "block.minecraft.potted_cactus"
+msgstr "仙人掌盆栽"
+
+msgid "block.minecraft.potted_cherry_sapling"
+msgstr "樱花树苗盆栽"
+
+msgid "block.minecraft.potted_closed_eyeblossom"
+msgstr "闭合的眼眸花盆栽"
+
+msgid "block.minecraft.potted_cornflower"
+msgstr "矢车菊盆栽"
+
+msgid "block.minecraft.potted_crimson_fungus"
+msgstr "绯红菌盆栽"
+
+msgid "block.minecraft.potted_crimson_roots"
+msgstr "绯红菌索盆栽"
+
+msgid "block.minecraft.potted_dandelion"
+msgstr "蒲公英盆栽"
+
+msgid "block.minecraft.potted_dark_oak_sapling"
+msgstr "深色橡树树苗盆栽"
+
+msgid "block.minecraft.potted_dead_bush"
+msgstr "枯萎的灌木盆栽"
+
+msgid "block.minecraft.potted_fern"
+msgstr "蕨盆栽"
+
+msgid "block.minecraft.potted_flowering_azalea_bush"
+msgstr "盛开的杜鹃花丛盆栽"
+
+msgid "block.minecraft.potted_golden_dandelion"
+msgstr "金蒲公英盆栽"
+
+msgid "block.minecraft.potted_jungle_sapling"
+msgstr "丛林树苗盆栽"
+
+msgid "block.minecraft.potted_lily_of_the_valley"
+msgstr "铃兰盆栽"
+
+msgid "block.minecraft.potted_mangrove_propagule"
+msgstr "红树胎生苗盆栽"
+
+msgid "block.minecraft.potted_oak_sapling"
+msgstr "橡树树苗盆栽"
+
+msgid "block.minecraft.potted_open_eyeblossom"
+msgstr "张开的眼眸花盆栽"
+
+msgid "block.minecraft.potted_orange_tulip"
+msgstr "橙色郁金香盆栽"
+
+msgid "block.minecraft.potted_oxeye_daisy"
+msgstr "滨菊盆栽"
+
+msgid "block.minecraft.potted_pale_oak_sapling"
+msgstr "苍白橡树树苗盆栽"
+
+msgid "block.minecraft.potted_pink_tulip"
+msgstr "粉红色郁金香盆栽"
+
+msgid "block.minecraft.potted_poplar_sapling"
+msgstr "杨树树苗盆栽"
+
+msgid "block.minecraft.potted_poppy"
+msgstr "虞美人盆栽"
+
+msgid "block.minecraft.potted_red_mushroom"
+msgstr "红色蘑菇盆栽"
+
+msgid "block.minecraft.potted_red_tulip"
+msgstr "红色郁金香盆栽"
+
+msgid "block.minecraft.potted_spruce_sapling"
+msgstr "云杉树苗盆栽"
+
+msgid "block.minecraft.potted_torchflower"
+msgstr "火把花盆栽"
+
+msgid "block.minecraft.potted_warped_fungus"
+msgstr "诡异菌盆栽"
+
+msgid "block.minecraft.potted_warped_roots"
+msgstr "诡异菌索盆栽"
+
+msgid "block.minecraft.potted_white_tulip"
+msgstr "白色郁金香盆栽"
+
+msgid "block.minecraft.potted_wither_rose"
+msgstr "凋灵玫瑰盆栽"
+
+msgid "block.minecraft.powder_snow"
+msgstr "细雪"
+
+msgid "block.minecraft.powder_snow_cauldron"
+msgstr "装有细雪的炼药锅"
+
+msgid "block.minecraft.powered_rail"
+msgstr "动力铁轨"
+
+msgid "block.minecraft.prismarine"
+msgstr "海晶石"
+
+msgid "block.minecraft.prismarine_brick_slab"
+msgstr "海晶石砖台阶"
+
+msgid "block.minecraft.prismarine_brick_stairs"
+msgstr "海晶石砖楼梯"
+
+msgid "block.minecraft.prismarine_bricks"
+msgstr "海晶石砖"
+
+msgid "block.minecraft.prismarine_slab"
+msgstr "海晶石台阶"
+
+msgid "block.minecraft.prismarine_stairs"
+msgstr "海晶石楼梯"
+
+msgid "block.minecraft.prismarine_wall"
+msgstr "海晶石墙"
+
+msgid "block.minecraft.pumpkin"
+msgstr "南瓜"
+
+msgid "block.minecraft.pumpkin_stem"
+msgstr "南瓜茎"
+
+msgid "block.minecraft.purple_banner"
+msgstr "紫色旗帜"
+
+msgid "block.minecraft.purple_bed"
+msgstr "紫色床"
+
+msgid "block.minecraft.purple_candle"
+msgstr "紫色蜡烛"
+
+msgid "block.minecraft.purple_candle_cake"
+msgstr "插上紫色蜡烛的蛋糕"
+
+msgid "block.minecraft.purple_carpet"
+msgstr "紫色地毯"
+
+msgid "block.minecraft.purple_concrete"
+msgstr "紫色混凝土"
+
+msgid "block.minecraft.purple_concrete_powder"
+msgstr "紫色混凝土粉末"
+
+msgid "block.minecraft.purple_concrete_slab"
+msgstr "紫色混凝土台阶"
+
+msgid "block.minecraft.purple_concrete_stairs"
+msgstr "紫色混凝土楼梯"
+
+msgid "block.minecraft.purple_glazed_terracotta"
+msgstr "紫色带釉陶瓦"
+
+msgid "block.minecraft.purple_shulker_box"
+msgstr "紫色潜影盒"
+
+msgid "block.minecraft.purple_stained_glass"
+msgstr "紫色染色玻璃"
+
+msgid "block.minecraft.purple_stained_glass_pane"
+msgstr "紫色染色玻璃板"
+
+msgid "block.minecraft.purple_terracotta"
+msgstr "紫色陶瓦"
+
+msgid "block.minecraft.purple_wool"
+msgstr "紫色羊毛"
+
+msgid "block.minecraft.purple_wool_slab"
+msgstr "紫色羊毛台阶"
+
+msgid "block.minecraft.purple_wool_stairs"
+msgstr "紫色羊毛楼梯"
+
+msgid "block.minecraft.purpur_block"
+msgstr "紫珀块"
+
+msgid "block.minecraft.purpur_pillar"
+msgstr "紫珀柱"
+
+msgid "block.minecraft.purpur_slab"
+msgstr "紫珀台阶"
+
+msgid "block.minecraft.purpur_stairs"
+msgstr "紫珀楼梯"
+
+msgid "block.minecraft.quartz_block"
+msgstr "石英块"
+
+msgid "block.minecraft.quartz_bricks"
+msgstr "石英砖"
+
+msgid "block.minecraft.quartz_pillar"
+msgstr "石英柱"
+
+msgid "block.minecraft.quartz_slab"
+msgstr "石英台阶"
+
+msgid "block.minecraft.quartz_stairs"
+msgstr "石英楼梯"
+
+msgid "block.minecraft.rail"
+msgstr "铁轨"
+
+msgid "block.minecraft.raw_copper_block"
+msgstr "粗铜块"
+
+msgid "block.minecraft.raw_gold_block"
+msgstr "粗金块"
+
+msgid "block.minecraft.raw_iron_block"
+msgstr "粗铁块"
+
+msgid "block.minecraft.red_banner"
+msgstr "红色旗帜"
+
+msgid "block.minecraft.red_bed"
+msgstr "红色床"
+
+msgid "block.minecraft.red_candle"
+msgstr "红色蜡烛"
+
+msgid "block.minecraft.red_candle_cake"
+msgstr "插上红色蜡烛的蛋糕"
+
+msgid "block.minecraft.red_carpet"
+msgstr "红色地毯"
+
+msgid "block.minecraft.red_concrete"
+msgstr "红色混凝土"
+
+msgid "block.minecraft.red_concrete_powder"
+msgstr "红色混凝土粉末"
+
+msgid "block.minecraft.red_concrete_slab"
+msgstr "红色混凝土台阶"
+
+msgid "block.minecraft.red_concrete_stairs"
+msgstr "红色混凝土楼梯"
+
+msgid "block.minecraft.red_glazed_terracotta"
+msgstr "红色带釉陶瓦"
+
+msgid "block.minecraft.red_mushroom"
+msgstr "红色蘑菇"
+
+msgid "block.minecraft.red_mushroom_block"
+msgstr "红色蘑菇方块"
+
+msgid "block.minecraft.red_nether_brick_slab"
+msgstr "红色下界砖台阶"
+
+msgid "block.minecraft.red_nether_brick_stairs"
+msgstr "红色下界砖楼梯"
+
+msgid "block.minecraft.red_nether_brick_wall"
+msgstr "红色下界砖墙"
+
+msgid "block.minecraft.red_nether_bricks"
+msgstr "红色下界砖块"
+
+msgid "block.minecraft.red_poplar_leaves"
+msgstr "红色杨树树叶"
+
+msgid "block.minecraft.red_sand"
+msgstr "红沙"
+
+msgid "block.minecraft.red_sandstone"
+msgstr "红砂岩"
+
+msgid "block.minecraft.red_sandstone_slab"
+msgstr "红砂岩台阶"
+
+msgid "block.minecraft.red_sandstone_stairs"
+msgstr "红砂岩楼梯"
+
+msgid "block.minecraft.red_sandstone_wall"
+msgstr "红砂岩墙"
+
+msgid "block.minecraft.red_shrub"
+msgstr "红灌木"
+
+msgid "block.minecraft.red_shulker_box"
+msgstr "红色潜影盒"
+
+msgid "block.minecraft.red_stained_glass"
+msgstr "红色染色玻璃"
+
+msgid "block.minecraft.red_stained_glass_pane"
+msgstr "红色染色玻璃板"
+
+msgid "block.minecraft.red_terracotta"
+msgstr "红色陶瓦"
+
+msgid "block.minecraft.red_tulip"
+msgstr "红色郁金香"
+
+msgid "block.minecraft.red_wool"
+msgstr "红色羊毛"
+
+msgid "block.minecraft.red_wool_slab"
+msgstr "红色羊毛台阶"
+
+msgid "block.minecraft.red_wool_stairs"
+msgstr "红色羊毛楼梯"
+
+msgid "block.minecraft.redstone_block"
+msgstr "红石块"
+
+msgid "block.minecraft.redstone_lamp"
+msgstr "红石灯"
+
+msgid "block.minecraft.redstone_ore"
+msgstr "红石矿石"
+
+msgid "block.minecraft.redstone_torch"
+msgstr "红石火把"
+
+msgid "block.minecraft.redstone_wall_torch"
+msgstr "墙上的红石火把"
+
+msgid "block.minecraft.redstone_wire"
+msgstr "红石线"
+
+msgid "block.minecraft.reinforced_deepslate"
+msgstr "强化深板岩"
+
+msgid "block.minecraft.repeater"
+msgstr "红石中继器"
+
+msgid "block.minecraft.repeating_command_block"
+msgstr "循环型命令方块"
+
+msgid "block.minecraft.resin_block"
+msgstr "树脂块"
+
+msgid "block.minecraft.resin_brick_slab"
+msgstr "树脂砖台阶"
+
+msgid "block.minecraft.resin_brick_stairs"
+msgstr "树脂砖楼梯"
+
+msgid "block.minecraft.resin_brick_wall"
+msgstr "树脂砖墙"
+
+msgid "block.minecraft.resin_bricks"
+msgstr "树脂砖块"
+
+msgid "block.minecraft.resin_clump"
+msgstr "树脂团"
+
+msgid "block.minecraft.respawn_anchor"
+msgstr "重生锚"
+
+msgid "block.minecraft.rooted_dirt"
+msgstr "缠根泥土"
+
+msgid "block.minecraft.rose_bush"
+msgstr "玫瑰丛"
+
+msgid "block.minecraft.sand"
+msgstr "沙子"
+
+msgid "block.minecraft.sandstone"
+msgstr "砂岩"
+
+msgid "block.minecraft.sandstone_slab"
+msgstr "砂岩台阶"
+
+msgid "block.minecraft.sandstone_stairs"
+msgstr "砂岩楼梯"
+
+msgid "block.minecraft.sandstone_wall"
+msgstr "砂岩墙"
+
+msgid "block.minecraft.scaffolding"
+msgstr "脚手架"
+
+msgid "block.minecraft.sculk"
+msgstr "幽匿块"
+
+msgid "block.minecraft.sculk_catalyst"
+msgstr "幽匿催发体"
+
+msgid "block.minecraft.sculk_sensor"
+msgstr "幽匿感测体"
+
+msgid "block.minecraft.sculk_shrieker"
+msgstr "幽匿尖啸体"
+
+msgid "block.minecraft.sculk_vein"
+msgstr "幽匿脉络"
+
+msgid "block.minecraft.sea_lantern"
+msgstr "海晶灯"
+
+msgid "block.minecraft.sea_pickle"
+msgstr "海泡菜"
+
+msgid "block.minecraft.seagrass"
+msgstr "海草"
+
+msgid "block.minecraft.set_spawn"
+msgstr "已设置重生点"
+
+msgid "block.minecraft.shelf_mushroom"
+msgstr "层孔菇"
+
+msgid "block.minecraft.short_dry_grass"
+msgstr "矮枯草丛"
+
+msgid "block.minecraft.short_grass"
+msgstr "矮草丛"
+
+msgid "block.minecraft.shroomlight"
+msgstr "菌光体"
+
+msgid "block.minecraft.shulker_box"
+msgstr "潜影盒"
+
+msgid "block.minecraft.skeleton_skull"
+msgstr "骷髅头颅"
+
+msgid "block.minecraft.skeleton_wall_skull"
+msgstr "墙上的骷髅头颅"
+
+msgid "block.minecraft.slime_block"
+msgstr "黏液块"
+
+msgid "block.minecraft.small_amethyst_bud"
+msgstr "小型紫晶芽"
+
+msgid "block.minecraft.small_dripleaf"
+msgstr "小型垂滴叶"
+
+msgid "block.minecraft.smithing_table"
+msgstr "锻造台"
+
+msgid "block.minecraft.smoker"
+msgstr "烟熏炉"
+
+msgid "block.minecraft.smooth_basalt"
+msgstr "平滑玄武岩"
+
+msgid "block.minecraft.smooth_quartz"
+msgstr "平滑石英块"
+
+msgid "block.minecraft.smooth_quartz_slab"
+msgstr "平滑石英台阶"
+
+msgid "block.minecraft.smooth_quartz_stairs"
+msgstr "平滑石英楼梯"
+
+msgid "block.minecraft.smooth_red_sandstone"
+msgstr "平滑红砂岩"
+
+msgid "block.minecraft.smooth_red_sandstone_slab"
+msgstr "平滑红砂岩台阶"
+
+msgid "block.minecraft.smooth_red_sandstone_stairs"
+msgstr "平滑红砂岩楼梯"
+
+msgid "block.minecraft.smooth_sandstone"
+msgstr "平滑砂岩"
+
+msgid "block.minecraft.smooth_sandstone_slab"
+msgstr "平滑砂岩台阶"
+
+msgid "block.minecraft.smooth_sandstone_stairs"
+msgstr "平滑砂岩楼梯"
+
+msgid "block.minecraft.smooth_stone"
+msgstr "平滑石头"
+
+msgid "block.minecraft.smooth_stone_slab"
+msgstr "平滑石头台阶"
+
+msgid "block.minecraft.sniffer_egg"
+msgstr "嗅探兽蛋"
+
+msgid "block.minecraft.snow"
+msgstr "雪"
+
+msgid "block.minecraft.snow_block"
+msgstr "雪块"
+
+msgid "block.minecraft.snow_brick_slab"
+msgstr "雪砖台阶"
+
+msgid "block.minecraft.snow_brick_stairs"
+msgstr "雪砖楼梯"
+
+msgid "block.minecraft.snow_brick_wall"
+msgstr "雪砖墙"
+
+msgid "block.minecraft.snow_bricks"
+msgstr "雪砖"
+
+msgid "block.minecraft.soul_campfire"
+msgstr "灵魂营火"
+
+msgid "block.minecraft.soul_fire"
+msgstr "灵魂火"
+
+msgid "block.minecraft.soul_lantern"
+msgstr "灵魂灯笼"
+
+msgid "block.minecraft.soul_sand"
+msgstr "灵魂沙"
+
+msgid "block.minecraft.soul_soil"
+msgstr "灵魂土"
+
+msgid "block.minecraft.soul_torch"
+msgstr "灵魂火把"
+
+msgid "block.minecraft.soul_wall_torch"
+msgstr "墙上的灵魂火把"
+
+msgid "block.minecraft.spawn.not_valid"
+msgstr "你的床或已充能的重生锚不存在或已被阻挡"
+
+msgid "block.minecraft.spawner"
+msgstr "刷怪笼"
+
+msgid "block.minecraft.spawner.desc1"
+msgstr "用刷怪蛋交互时："
+
+msgid "block.minecraft.spawner.desc2"
+msgstr "设置生物种类"
+
+msgid "block.minecraft.sponge"
+msgstr "海绵"
+
+msgid "block.minecraft.spore_blossom"
+msgstr "孢子花"
+
+msgid "block.minecraft.spruce_button"
+msgstr "云杉木按钮"
+
+msgid "block.minecraft.spruce_door"
+msgstr "云杉木门"
+
+msgid "block.minecraft.spruce_fence"
+msgstr "云杉木栅栏"
+
+msgid "block.minecraft.spruce_fence_gate"
+msgstr "云杉木栅栏门"
+
+msgid "block.minecraft.spruce_hanging_sign"
+msgstr "悬挂式云杉木告示牌"
+
+msgid "block.minecraft.spruce_leaves"
+msgstr "云杉树叶"
+
+msgid "block.minecraft.spruce_log"
+msgstr "云杉原木"
+
+msgid "block.minecraft.spruce_planks"
+msgstr "云杉木板"
+
+msgid "block.minecraft.spruce_pressure_plate"
+msgstr "云杉木压力板"
+
+msgid "block.minecraft.spruce_sapling"
+msgstr "云杉树苗"
+
+msgid "block.minecraft.spruce_shelf"
+msgstr "云杉木展示架"
+
+msgid "block.minecraft.spruce_sign"
+msgstr "云杉木告示牌"
+
+msgid "block.minecraft.spruce_slab"
+msgstr "云杉木台阶"
+
+msgid "block.minecraft.spruce_stairs"
+msgstr "云杉木楼梯"
+
+msgid "block.minecraft.spruce_trapdoor"
+msgstr "云杉木活板门"
+
+msgid "block.minecraft.spruce_wall_hanging_sign"
+msgstr "墙上的悬挂式云杉木告示牌"
+
+msgid "block.minecraft.spruce_wall_sign"
+msgstr "墙上的云杉木告示牌"
+
+msgid "block.minecraft.spruce_wood"
+msgstr "云杉木"
+
+msgid "block.minecraft.sticky_piston"
+msgstr "黏性活塞"
+
+msgid "block.minecraft.stone"
+msgstr "石头"
+
+msgid "block.minecraft.stone_brick_slab"
+msgstr "石砖台阶"
+
+msgid "block.minecraft.stone_brick_stairs"
+msgstr "石砖楼梯"
+
+msgid "block.minecraft.stone_brick_wall"
+msgstr "石砖墙"
+
+msgid "block.minecraft.stone_bricks"
+msgstr "石砖"
+
+msgid "block.minecraft.stone_button"
+msgstr "石头按钮"
+
+msgid "block.minecraft.stone_pressure_plate"
+msgstr "石头压力板"
+
+msgid "block.minecraft.stone_slab"
+msgstr "石头台阶"
+
+msgid "block.minecraft.stone_stairs"
+msgstr "石头楼梯"
+
+msgid "block.minecraft.stonecutter"
+msgstr "切石机"
+
+msgid "block.minecraft.straw_bed"
+msgstr "麦秆床"
+
+msgid "block.minecraft.stripped_acacia_log"
+msgstr "去皮金合欢原木"
+
+msgid "block.minecraft.stripped_acacia_wood"
+msgstr "去皮金合欢木"
+
+msgid "block.minecraft.stripped_bamboo_block"
+msgstr "去皮竹块"
+
+msgid "block.minecraft.stripped_birch_log"
+msgstr "去皮白桦原木"
+
+msgid "block.minecraft.stripped_birch_wood"
+msgstr "去皮白桦木"
+
+msgid "block.minecraft.stripped_cherry_log"
+msgstr "去皮樱花原木"
+
+msgid "block.minecraft.stripped_cherry_wood"
+msgstr "去皮樱花木"
+
+msgid "block.minecraft.stripped_crimson_hyphae"
+msgstr "去皮绯红菌核"
+
+msgid "block.minecraft.stripped_crimson_stem"
+msgstr "去皮绯红菌柄"
+
+msgid "block.minecraft.stripped_dark_oak_log"
+msgstr "去皮深色橡木原木"
+
+msgid "block.minecraft.stripped_dark_oak_wood"
+msgstr "去皮深色橡木"
+
+msgid "block.minecraft.stripped_jungle_log"
+msgstr "去皮丛林原木"
+
+msgid "block.minecraft.stripped_jungle_wood"
+msgstr "去皮丛林木"
+
+msgid "block.minecraft.stripped_mangrove_log"
+msgstr "去皮红树原木"
+
+msgid "block.minecraft.stripped_mangrove_wood"
+msgstr "去皮红树木"
+
+msgid "block.minecraft.stripped_oak_log"
+msgstr "去皮橡木原木"
+
+msgid "block.minecraft.stripped_oak_wood"
+msgstr "去皮橡木"
+
+msgid "block.minecraft.stripped_pale_oak_log"
+msgstr "去皮苍白橡木原木"
+
+msgid "block.minecraft.stripped_pale_oak_wood"
+msgstr "去皮苍白橡木"
+
+msgid "block.minecraft.stripped_poplar_log"
+msgstr "去皮杨木原木"
+
+msgid "block.minecraft.stripped_poplar_wood"
+msgstr "去皮杨木"
+
+msgid "block.minecraft.stripped_spruce_log"
+msgstr "去皮云杉原木"
+
+msgid "block.minecraft.stripped_spruce_wood"
+msgstr "去皮云杉木"
+
+msgid "block.minecraft.stripped_warped_hyphae"
+msgstr "去皮诡异菌核"
+
+msgid "block.minecraft.stripped_warped_stem"
+msgstr "去皮诡异菌柄"
+
+msgid "block.minecraft.structure_block"
+msgstr "结构方块"
+
+msgid "block.minecraft.structure_void"
+msgstr "结构空位"
+
+msgid "block.minecraft.sugar_cane"
+msgstr "甘蔗"
+
+msgid "block.minecraft.sulfur"
+msgstr "硫黄"
+
+msgid "block.minecraft.sulfur_brick_slab"
+msgstr "硫黄砖台阶"
+
+msgid "block.minecraft.sulfur_brick_stairs"
+msgstr "硫黄砖楼梯"
+
+msgid "block.minecraft.sulfur_brick_wall"
+msgstr "硫黄砖墙"
+
+msgid "block.minecraft.sulfur_bricks"
+msgstr "硫黄砖"
+
+msgid "block.minecraft.sulfur_slab"
+msgstr "硫黄台阶"
+
+msgid "block.minecraft.sulfur_spike"
+msgstr "硫黄尖锥"
+
+msgid "block.minecraft.sulfur_stairs"
+msgstr "硫黄楼梯"
+
+msgid "block.minecraft.sulfur_wall"
+msgstr "硫黄墙"
+
+msgid "block.minecraft.sunflower"
+msgstr "向日葵"
+
+msgid "block.minecraft.suspicious_gravel"
+msgstr "可疑的沙砾"
+
+msgid "block.minecraft.suspicious_sand"
+msgstr "可疑的沙子"
+
+msgid "block.minecraft.sweet_berry_bush"
+msgstr "甜浆果丛"
+
+msgid "block.minecraft.tall_dry_grass"
+msgstr "高枯草丛"
+
+msgid "block.minecraft.tall_grass"
+msgstr "高草丛"
+
+msgid "block.minecraft.tall_seagrass"
+msgstr "高海草"
+
+msgid "block.minecraft.target"
+msgstr "标靶"
+
+msgid "block.minecraft.terracotta"
+msgstr "陶瓦"
+
+msgid "block.minecraft.test_block"
+msgstr "测试方块"
+
+msgid "block.minecraft.test_instance_block"
+msgstr "测试实例方块"
+
+msgid "block.minecraft.tinted_glass"
+msgstr "遮光玻璃"
+
+msgid "block.minecraft.tnt"
+msgstr "TNT"
+
+msgid "block.minecraft.tnt.disabled"
+msgstr "TNT爆炸已禁用"
+
+msgid "block.minecraft.torch"
+msgstr "火把"
+
+msgid "block.minecraft.torchflower"
+msgstr "火把花"
+
+msgid "block.minecraft.torchflower_crop"
+msgstr "火把花植株"
+
+msgid "block.minecraft.trapped_chest"
+msgstr "陷阱箱"
+
+msgid "block.minecraft.trial_spawner"
+msgstr "试炼刷怪笼"
+
+msgid "block.minecraft.tripwire"
+msgstr "绊线"
+
+msgid "block.minecraft.tripwire_hook"
+msgstr "绊线钩"
+
+msgid "block.minecraft.tube_coral"
+msgstr "管珊瑚"
+
+msgid "block.minecraft.tube_coral_block"
+msgstr "管珊瑚块"
+
+msgid "block.minecraft.tube_coral_fan"
+msgstr "管珊瑚扇"
+
+msgid "block.minecraft.tube_coral_wall_fan"
+msgstr "墙上的管珊瑚扇"
+
+msgid "block.minecraft.tuff"
+msgstr "凝灰岩"
+
+msgid "block.minecraft.tuff_brick_slab"
+msgstr "凝灰岩砖台阶"
+
+msgid "block.minecraft.tuff_brick_stairs"
+msgstr "凝灰岩砖楼梯"
+
+msgid "block.minecraft.tuff_brick_wall"
+msgstr "凝灰岩砖墙"
+
+msgid "block.minecraft.tuff_bricks"
+msgstr "凝灰岩砖"
+
+msgid "block.minecraft.tuff_slab"
+msgstr "凝灰岩台阶"
+
+msgid "block.minecraft.tuff_stairs"
+msgstr "凝灰岩楼梯"
+
+msgid "block.minecraft.tuff_wall"
+msgstr "凝灰岩墙"
+
+msgid "block.minecraft.turtle_egg"
+msgstr "海龟蛋"
+
+msgid "block.minecraft.twisting_vines"
+msgstr "缠怨藤"
+
+msgid "block.minecraft.twisting_vines_plant"
+msgstr "缠怨藤植株"
+
+msgid "block.minecraft.vault"
+msgstr "宝库"
+
+msgid "block.minecraft.verdant_froglight"
+msgstr "青翠蛙明灯"
+
+msgid "block.minecraft.vine"
+msgstr "藤蔓"
+
+msgid "block.minecraft.void_air"
+msgstr "虚空空气"
+
+msgid "block.minecraft.wall_torch"
+msgstr "墙上的火把"
+
+msgid "block.minecraft.warped_button"
+msgstr "诡异木按钮"
+
+msgid "block.minecraft.warped_door"
+msgstr "诡异木门"
+
+msgid "block.minecraft.warped_fence"
+msgstr "诡异木栅栏"
+
+msgid "block.minecraft.warped_fence_gate"
+msgstr "诡异木栅栏门"
+
+msgid "block.minecraft.warped_fungus"
+msgstr "诡异菌"
+
+msgid "block.minecraft.warped_hanging_sign"
+msgstr "悬挂式诡异木告示牌"
+
+msgid "block.minecraft.warped_hyphae"
+msgstr "诡异菌核"
+
+msgid "block.minecraft.warped_nylium"
+msgstr "诡异菌岩"
+
+msgid "block.minecraft.warped_planks"
+msgstr "诡异木板"
+
+msgid "block.minecraft.warped_pressure_plate"
+msgstr "诡异木压力板"
+
+msgid "block.minecraft.warped_roots"
+msgstr "诡异菌索"
+
+msgid "block.minecraft.warped_shelf"
+msgstr "诡异木展示架"
+
+msgid "block.minecraft.warped_sign"
+msgstr "诡异木告示牌"
+
+msgid "block.minecraft.warped_slab"
+msgstr "诡异木台阶"
+
+msgid "block.minecraft.warped_stairs"
+msgstr "诡异木楼梯"
+
+msgid "block.minecraft.warped_stem"
+msgstr "诡异菌柄"
+
+msgid "block.minecraft.warped_trapdoor"
+msgstr "诡异木活板门"
+
+msgid "block.minecraft.warped_wall_hanging_sign"
+msgstr "墙上的悬挂式诡异木告示牌"
+
+msgid "block.minecraft.warped_wall_sign"
+msgstr "墙上的诡异木告示牌"
+
+msgid "block.minecraft.warped_wart_block"
+msgstr "诡异疣块"
+
+msgid "block.minecraft.water"
+msgstr "水"
+
+msgid "block.minecraft.water_cauldron"
+msgstr "装有水的炼药锅"
+
+msgid "block.minecraft.waxed_chiseled_copper"
+msgstr "涂蜡的雕纹铜块"
+
+msgid "block.minecraft.waxed_copper_bars"
+msgstr "涂蜡的铜栏杆"
+
+msgid "block.minecraft.waxed_copper_block"
+msgstr "涂蜡的铜块"
+
+msgid "block.minecraft.waxed_copper_bulb"
+msgstr "涂蜡的铜灯"
+
+msgid "block.minecraft.waxed_copper_chain"
+msgstr "涂蜡的铜链"
+
+msgid "block.minecraft.waxed_copper_chest"
+msgstr "涂蜡的铜箱子"
+
+msgid "block.minecraft.waxed_copper_door"
+msgstr "涂蜡的铜门"
+
+msgid "block.minecraft.waxed_copper_golem_statue"
+msgstr "涂蜡的铜傀儡像"
+
+msgid "block.minecraft.waxed_copper_grate"
+msgstr "涂蜡的铜格栅"
+
+msgid "block.minecraft.waxed_copper_lantern"
+msgstr "涂蜡的铜灯笼"
+
+msgid "block.minecraft.waxed_copper_trapdoor"
+msgstr "涂蜡的铜活板门"
+
+msgid "block.minecraft.waxed_cut_copper"
+msgstr "涂蜡的切制铜块"
+
+msgid "block.minecraft.waxed_cut_copper_slab"
+msgstr "涂蜡的切制铜台阶"
+
+msgid "block.minecraft.waxed_cut_copper_stairs"
+msgstr "涂蜡的切制铜楼梯"
+
+msgid "block.minecraft.waxed_exposed_chiseled_copper"
+msgstr "涂蜡的斑驳雕纹铜块"
+
+msgid "block.minecraft.waxed_exposed_copper"
+msgstr "涂蜡的斑驳铜块"
+
+msgid "block.minecraft.waxed_exposed_copper_bars"
+msgstr "涂蜡的斑驳铜栏杆"
+
+msgid "block.minecraft.waxed_exposed_copper_bulb"
+msgstr "涂蜡的斑驳铜灯"
+
+msgid "block.minecraft.waxed_exposed_copper_chain"
+msgstr "涂蜡的斑驳铜链"
+
+msgid "block.minecraft.waxed_exposed_copper_chest"
+msgstr "涂蜡的斑驳铜箱子"
+
+msgid "block.minecraft.waxed_exposed_copper_door"
+msgstr "涂蜡的斑驳铜门"
+
+msgid "block.minecraft.waxed_exposed_copper_golem_statue"
+msgstr "涂蜡的斑驳铜傀儡像"
+
+msgid "block.minecraft.waxed_exposed_copper_grate"
+msgstr "涂蜡的斑驳铜格栅"
+
+msgid "block.minecraft.waxed_exposed_copper_lantern"
+msgstr "涂蜡的斑驳铜灯笼"
+
+msgid "block.minecraft.waxed_exposed_copper_trapdoor"
+msgstr "涂蜡的斑驳铜活板门"
+
+msgid "block.minecraft.waxed_exposed_cut_copper"
+msgstr "涂蜡的斑驳切制铜块"
+
+msgid "block.minecraft.waxed_exposed_cut_copper_slab"
+msgstr "涂蜡的斑驳切制铜台阶"
+
+msgid "block.minecraft.waxed_exposed_cut_copper_stairs"
+msgstr "涂蜡的斑驳切制铜楼梯"
+
+msgid "block.minecraft.waxed_exposed_lightning_rod"
+msgstr "涂蜡的斑驳避雷针"
+
+msgid "block.minecraft.waxed_lightning_rod"
+msgstr "涂蜡的避雷针"
+
+msgid "block.minecraft.waxed_oxidized_chiseled_copper"
+msgstr "涂蜡的氧化雕纹铜块"
+
+msgid "block.minecraft.waxed_oxidized_copper"
+msgstr "涂蜡的氧化铜块"
+
+msgid "block.minecraft.waxed_oxidized_copper_bars"
+msgstr "涂蜡的氧化铜栏杆"
+
+msgid "block.minecraft.waxed_oxidized_copper_bulb"
+msgstr "涂蜡的氧化铜灯"
+
+msgid "block.minecraft.waxed_oxidized_copper_chain"
+msgstr "涂蜡的氧化铜链"
+
+msgid "block.minecraft.waxed_oxidized_copper_chest"
+msgstr "涂蜡的氧化铜箱子"
+
+msgid "block.minecraft.waxed_oxidized_copper_door"
+msgstr "涂蜡的氧化铜门"
+
+msgid "block.minecraft.waxed_oxidized_copper_golem_statue"
+msgstr "涂蜡的氧化铜傀儡像"
+
+msgid "block.minecraft.waxed_oxidized_copper_grate"
+msgstr "涂蜡的氧化铜格栅"
+
+msgid "block.minecraft.waxed_oxidized_copper_lantern"
+msgstr "涂蜡的氧化铜灯笼"
+
+msgid "block.minecraft.waxed_oxidized_copper_trapdoor"
+msgstr "涂蜡的氧化铜活板门"
+
+msgid "block.minecraft.waxed_oxidized_cut_copper"
+msgstr "涂蜡的氧化切制铜块"
+
+msgid "block.minecraft.waxed_oxidized_cut_copper_slab"
+msgstr "涂蜡的氧化切制铜台阶"
+
+msgid "block.minecraft.waxed_oxidized_cut_copper_stairs"
+msgstr "涂蜡的氧化切制铜楼梯"
+
+msgid "block.minecraft.waxed_oxidized_lightning_rod"
+msgstr "涂蜡的氧化避雷针"
+
+msgid "block.minecraft.waxed_weathered_chiseled_copper"
+msgstr "涂蜡的锈蚀雕纹铜块"
+
+msgid "block.minecraft.waxed_weathered_copper"
+msgstr "涂蜡的锈蚀铜块"
+
+msgid "block.minecraft.waxed_weathered_copper_bars"
+msgstr "涂蜡的锈蚀铜栏杆"
+
+msgid "block.minecraft.waxed_weathered_copper_bulb"
+msgstr "涂蜡的锈蚀铜灯"
+
+msgid "block.minecraft.waxed_weathered_copper_chain"
+msgstr "涂蜡的锈蚀铜链"
+
+msgid "block.minecraft.waxed_weathered_copper_chest"
+msgstr "涂蜡的锈蚀铜箱子"
+
+msgid "block.minecraft.waxed_weathered_copper_door"
+msgstr "涂蜡的锈蚀铜门"
+
+msgid "block.minecraft.waxed_weathered_copper_golem_statue"
+msgstr "涂蜡的锈蚀铜傀儡像"
+
+msgid "block.minecraft.waxed_weathered_copper_grate"
+msgstr "涂蜡的锈蚀铜格栅"
+
+msgid "block.minecraft.waxed_weathered_copper_lantern"
+msgstr "涂蜡的锈蚀铜灯笼"
+
+msgid "block.minecraft.waxed_weathered_copper_trapdoor"
+msgstr "涂蜡的锈蚀铜活板门"
+
+msgid "block.minecraft.waxed_weathered_cut_copper"
+msgstr "涂蜡的锈蚀切制铜块"
+
+msgid "block.minecraft.waxed_weathered_cut_copper_slab"
+msgstr "涂蜡的锈蚀切制铜台阶"
+
+msgid "block.minecraft.waxed_weathered_cut_copper_stairs"
+msgstr "涂蜡的锈蚀切制铜楼梯"
+
+msgid "block.minecraft.waxed_weathered_lightning_rod"
+msgstr "涂蜡的锈蚀避雷针"
+
+msgid "block.minecraft.weathered_chiseled_copper"
+msgstr "锈蚀的雕纹铜块"
+
+msgid "block.minecraft.weathered_copper"
+msgstr "锈蚀的铜块"
+
+msgid "block.minecraft.weathered_copper_bars"
+msgstr "锈蚀的铜栏杆"
+
+msgid "block.minecraft.weathered_copper_bulb"
+msgstr "锈蚀的铜灯"
+
+msgid "block.minecraft.weathered_copper_chain"
+msgstr "锈蚀的铜链"
+
+msgid "block.minecraft.weathered_copper_chest"
+msgstr "锈蚀的铜箱子"
+
+msgid "block.minecraft.weathered_copper_door"
+msgstr "锈蚀的铜门"
+
+msgid "block.minecraft.weathered_copper_golem_statue"
+msgstr "锈蚀的铜傀儡像"
+
+msgid "block.minecraft.weathered_copper_grate"
+msgstr "锈蚀的铜格栅"
+
+msgid "block.minecraft.weathered_copper_lantern"
+msgstr "锈蚀的铜灯笼"
+
+msgid "block.minecraft.weathered_copper_trapdoor"
+msgstr "锈蚀的铜活板门"
+
+msgid "block.minecraft.weathered_cut_copper"
+msgstr "锈蚀的切制铜块"
+
+msgid "block.minecraft.weathered_cut_copper_slab"
+msgstr "锈蚀的切制铜台阶"
+
+msgid "block.minecraft.weathered_cut_copper_stairs"
+msgstr "锈蚀的切制铜楼梯"
+
+msgid "block.minecraft.weathered_lightning_rod"
+msgstr "锈蚀的避雷针"
+
+msgid "block.minecraft.weeping_vines"
+msgstr "垂泪藤"
+
+msgid "block.minecraft.weeping_vines_plant"
+msgstr "垂泪藤植株"
+
+msgid "block.minecraft.wet_sponge"
+msgstr "湿海绵"
+
+msgid "block.minecraft.wheat"
+msgstr "小麦植株"
+
+msgid "block.minecraft.white_banner"
+msgstr "白色旗帜"
+
+msgid "block.minecraft.white_bed"
+msgstr "白色床"
+
+msgid "block.minecraft.white_candle"
+msgstr "白色蜡烛"
+
+msgid "block.minecraft.white_candle_cake"
+msgstr "插上白色蜡烛的蛋糕"
+
+msgid "block.minecraft.white_carpet"
+msgstr "白色地毯"
+
+msgid "block.minecraft.white_concrete"
+msgstr "白色混凝土"
+
+msgid "block.minecraft.white_concrete_powder"
+msgstr "白色混凝土粉末"
+
+msgid "block.minecraft.white_concrete_slab"
+msgstr "白色混凝土台阶"
+
+msgid "block.minecraft.white_concrete_stairs"
+msgstr "白色混凝土楼梯"
+
+msgid "block.minecraft.white_glazed_terracotta"
+msgstr "白色带釉陶瓦"
+
+msgid "block.minecraft.white_shulker_box"
+msgstr "白色潜影盒"
+
+msgid "block.minecraft.white_stained_glass"
+msgstr "白色染色玻璃"
+
+msgid "block.minecraft.white_stained_glass_pane"
+msgstr "白色染色玻璃板"
+
+msgid "block.minecraft.white_terracotta"
+msgstr "白色陶瓦"
+
+msgid "block.minecraft.white_tulip"
+msgstr "白色郁金香"
+
+msgid "block.minecraft.white_wool"
+msgstr "白色羊毛"
+
+msgid "block.minecraft.white_wool_slab"
+msgstr "白色羊毛台阶"
+
+msgid "block.minecraft.white_wool_stairs"
+msgstr "白色羊毛楼梯"
+
+msgid "block.minecraft.wildflowers"
+msgstr "野花簇"
+
+msgid "block.minecraft.wither_rose"
+msgstr "凋灵玫瑰"
+
+msgid "block.minecraft.wither_skeleton_skull"
+msgstr "凋灵骷髅头颅"
+
+msgid "block.minecraft.wither_skeleton_wall_skull"
+msgstr "墙上的凋灵骷髅头颅"
+
+msgid "block.minecraft.yellow_banner"
+msgstr "黄色旗帜"
+
+msgid "block.minecraft.yellow_bed"
+msgstr "黄色床"
+
+msgid "block.minecraft.yellow_candle"
+msgstr "黄色蜡烛"
+
+msgid "block.minecraft.yellow_candle_cake"
+msgstr "插上黄色蜡烛的蛋糕"
+
+msgid "block.minecraft.yellow_carpet"
+msgstr "黄色地毯"
+
+msgid "block.minecraft.yellow_concrete"
+msgstr "黄色混凝土"
+
+msgid "block.minecraft.yellow_concrete_powder"
+msgstr "黄色混凝土粉末"
+
+msgid "block.minecraft.yellow_concrete_slab"
+msgstr "黄色混凝土台阶"
+
+msgid "block.minecraft.yellow_concrete_stairs"
+msgstr "黄色混凝土楼梯"
+
+msgid "block.minecraft.yellow_glazed_terracotta"
+msgstr "黄色带釉陶瓦"
+
+msgid "block.minecraft.yellow_poplar_leaves"
+msgstr "黄色杨树树叶"
+
+msgid "block.minecraft.yellow_shulker_box"
+msgstr "黄色潜影盒"
+
+msgid "block.minecraft.yellow_stained_glass"
+msgstr "黄色染色玻璃"
+
+msgid "block.minecraft.yellow_stained_glass_pane"
+msgstr "黄色染色玻璃板"
+
+msgid "block.minecraft.yellow_terracotta"
+msgstr "黄色陶瓦"
+
+msgid "block.minecraft.yellow_wool"
+msgstr "黄色羊毛"
+
+msgid "block.minecraft.yellow_wool_slab"
+msgstr "黄色羊毛台阶"
+
+msgid "block.minecraft.yellow_wool_stairs"
+msgstr "黄色羊毛楼梯"
+
+msgid "block.minecraft.zombie_head"
+msgstr "僵尸的头"
+
+msgid "block.minecraft.zombie_wall_head"
+msgstr "墙上的僵尸的头"
+
+msgid "item.minecraft.abandoned_camp_map"
+msgstr "废弃营地地图"
+
+msgid "item.minecraft.abandoned_campsite_map"
+msgstr "废弃营地地图"
+
+msgid "item.minecraft.acacia_boat"
+msgstr "金合欢木船"
+
+msgid "item.minecraft.acacia_chest_boat"
+msgstr "金合欢木运输船"
+
+msgid "item.minecraft.allay_spawn_egg"
+msgstr "悦灵刷怪蛋"
+
+msgid "item.minecraft.amethyst_shard"
+msgstr "紫水晶碎片"
+
+msgid "item.minecraft.ancient_city_map"
+msgstr "远古城市地图"
+
+msgid "item.minecraft.angler_pottery_shard"
+msgstr "垂钓纹样陶片"
+
+msgid "item.minecraft.angler_pottery_sherd"
+msgstr "垂钓纹样陶片"
+
+msgid "item.minecraft.apple"
+msgstr "苹果"
+
+msgid "item.minecraft.archer_pottery_shard"
+msgstr "弓箭纹样陶片"
+
+msgid "item.minecraft.archer_pottery_sherd"
+msgstr "弓箭纹样陶片"
+
+msgid "item.minecraft.armadillo_scute"
+msgstr "犰狳鳞甲"
+
+msgid "item.minecraft.armadillo_spawn_egg"
+msgstr "犰狳刷怪蛋"
+
+msgid "item.minecraft.armor_stand"
+msgstr "盔甲架"
+
+msgid "item.minecraft.arms_up_pottery_shard"
+msgstr "举臂纹样陶片"
+
+msgid "item.minecraft.arms_up_pottery_sherd"
+msgstr "举臂纹样陶片"
+
+msgid "item.minecraft.arrow"
+msgstr "箭"
+
+msgid "item.minecraft.axolotl_bucket"
+msgstr "美西螈桶"
+
+msgid "item.minecraft.axolotl_spawn_egg"
+msgstr "美西螈刷怪蛋"
+
+msgid "item.minecraft.baked_potato"
+msgstr "烤马铃薯"
+
+msgid "item.minecraft.bamboo_chest_raft"
+msgstr "运输竹筏"
+
+msgid "item.minecraft.bamboo_raft"
+msgstr "竹筏"
+
+msgid "item.minecraft.bat_spawn_egg"
+msgstr "蝙蝠刷怪蛋"
+
+msgid "item.minecraft.bee_spawn_egg"
+msgstr "蜜蜂刷怪蛋"
+
+msgid "item.minecraft.beef"
+msgstr "生牛肉"
+
+msgid "item.minecraft.beetroot"
+msgstr "甜菜根"
+
+msgid "item.minecraft.beetroot_seeds"
+msgstr "甜菜种子"
+
+msgid "item.minecraft.beetroot_soup"
+msgstr "甜菜汤"
+
+msgid "item.minecraft.birch_boat"
+msgstr "白桦木船"
+
+msgid "item.minecraft.birch_chest_boat"
+msgstr "白桦木运输船"
+
+msgid "item.minecraft.black_bundle"
+msgstr "黑色收纳袋"
+
+msgid "item.minecraft.black_cushion"
+msgstr "黑色坐垫"
+
+msgid "item.minecraft.black_dye"
+msgstr "黑色染料"
+
+msgid "item.minecraft.black_harness"
+msgstr "黑色挽具"
+
+msgid "item.minecraft.blade_pottery_shard"
+msgstr "利刃纹样陶片"
+
+msgid "item.minecraft.blade_pottery_sherd"
+msgstr "利刃纹样陶片"
+
+msgid "item.minecraft.blaze_powder"
+msgstr "烈焰粉"
+
+msgid "item.minecraft.blaze_rod"
+msgstr "烈焰棒"
+
+msgid "item.minecraft.blaze_spawn_egg"
+msgstr "烈焰人刷怪蛋"
+
+msgid "item.minecraft.blue_bundle"
+msgstr "蓝色收纳袋"
+
+msgid "item.minecraft.blue_cushion"
+msgstr "蓝色坐垫"
+
+msgid "item.minecraft.blue_dye"
+msgstr "蓝色染料"
+
+msgid "item.minecraft.blue_egg"
+msgstr "蓝色鸡蛋"
+
+msgid "item.minecraft.blue_harness"
+msgstr "蓝色挽具"
+
+msgid "item.minecraft.bogged_spawn_egg"
+msgstr "沼骸刷怪蛋"
+
+msgid "item.minecraft.bolt_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.bolt_armor_trim_smithing_template.new"
+msgstr "镶铆盔甲纹饰"
+
+msgid "item.minecraft.bone"
+msgstr "骨头"
+
+msgid "item.minecraft.bone_meal"
+msgstr "骨粉"
+
+msgid "item.minecraft.book"
+msgstr "书"
+
+msgid "item.minecraft.bordure_indented_banner_pattern"
+msgstr "波纹边旗帜图案"
+
+msgid "item.minecraft.bow"
+msgstr "弓"
+
+msgid "item.minecraft.bowl"
+msgstr "碗"
+
+msgid "item.minecraft.bread"
+msgstr "面包"
+
+msgid "item.minecraft.breeze_rod"
+msgstr "旋风棒"
+
+msgid "item.minecraft.breeze_spawn_egg"
+msgstr "旋风人刷怪蛋"
+
+msgid "item.minecraft.brewer_pottery_shard"
+msgstr "佳酿纹样陶片"
+
+msgid "item.minecraft.brewer_pottery_sherd"
+msgstr "佳酿纹样陶片"
+
+msgid "item.minecraft.brewing_stand"
+msgstr "酿造台"
+
+msgid "item.minecraft.brick"
+msgstr "红砖"
+
+msgid "item.minecraft.brown_bundle"
+msgstr "棕色收纳袋"
+
+msgid "item.minecraft.brown_cushion"
+msgstr "棕色坐垫"
+
+msgid "item.minecraft.brown_dye"
+msgstr "棕色染料"
+
+msgid "item.minecraft.brown_egg"
+msgstr "棕色鸡蛋"
+
+msgid "item.minecraft.brown_harness"
+msgstr "棕色挽具"
+
+msgid "item.minecraft.brush"
+msgstr "刷子"
+
+msgid "item.minecraft.bucket"
+msgstr "铁桶"
+
+msgid "item.minecraft.bundle"
+msgstr "收纳袋"
+
+msgid "item.minecraft.bundle.empty"
+msgstr "空"
+
+msgid "item.minecraft.bundle.empty.description"
+msgstr "可容纳一组混合的物品"
+
+msgid "item.minecraft.bundle.full"
+msgstr "满"
+
+msgid "item.minecraft.buried_ancient_city_map"
+msgstr "埋藏的远古城市地图"
+
+msgid "item.minecraft.buried_mineshaft_map"
+msgstr "埋藏的废弃矿井地图"
+
+msgid "item.minecraft.buried_treasure_map"
+msgstr "藏宝图"
+
+msgid "item.minecraft.buried_trial_chambers_map"
+msgstr "埋藏的试炼密室地图"
+
+msgid "item.minecraft.burn_pottery_shard"
+msgstr "烈焰纹样陶片"
+
+msgid "item.minecraft.burn_pottery_sherd"
+msgstr "烈焰纹样陶片"
+
+msgid "item.minecraft.camel_husk_spawn_egg"
+msgstr "骆驼尸壳刷怪蛋"
+
+msgid "item.minecraft.camel_spawn_egg"
+msgstr "骆驼刷怪蛋"
+
+msgid "item.minecraft.carrot"
+msgstr "胡萝卜"
+
+msgid "item.minecraft.carrot_on_a_stick"
+msgstr "胡萝卜钓竿"
+
+msgid "item.minecraft.cat_spawn_egg"
+msgstr "猫刷怪蛋"
+
+msgid "item.minecraft.cauldron"
+msgstr "炼药锅"
+
+msgid "item.minecraft.cave_spider_spawn_egg"
+msgstr "洞穴蜘蛛刷怪蛋"
+
+msgid "item.minecraft.chainmail_boots"
+msgstr "锁链靴子"
+
+msgid "item.minecraft.chainmail_chestplate"
+msgstr "锁链胸甲"
+
+msgid "item.minecraft.chainmail_helmet"
+msgstr "锁链头盔"
+
+msgid "item.minecraft.chainmail_leggings"
+msgstr "锁链护腿"
+
+msgid "item.minecraft.charcoal"
+msgstr "木炭"
+
+msgid "item.minecraft.cherry_boat"
+msgstr "樱花木船"
+
+msgid "item.minecraft.cherry_chest_boat"
+msgstr "樱花木运输船"
+
+msgid "item.minecraft.chest_minecart"
+msgstr "运输矿车"
+
+msgid "item.minecraft.chicken"
+msgstr "生鸡肉"
+
+msgid "item.minecraft.chicken_spawn_egg"
+msgstr "鸡刷怪蛋"
+
+msgid "item.minecraft.chorus_fruit"
+msgstr "紫颂果"
+
+msgid "item.minecraft.clay_ball"
+msgstr "黏土球"
+
+msgid "item.minecraft.clock"
+msgstr "时钟"
+
+msgid "item.minecraft.coal"
+msgstr "煤炭"
+
+msgid "item.minecraft.coast_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.coast_armor_trim_smithing_template.new"
+msgstr "海岸盔甲纹饰"
+
+msgid "item.minecraft.cocoa_beans"
+msgstr "可可豆"
+
+msgid "item.minecraft.cod"
+msgstr "生鳕鱼"
+
+msgid "item.minecraft.cod_bucket"
+msgstr "鳕鱼桶"
+
+msgid "item.minecraft.cod_spawn_egg"
+msgstr "鳕鱼刷怪蛋"
+
+msgid "item.minecraft.command_block_minecart"
+msgstr "命令方块矿车"
+
+msgid "item.minecraft.compass"
+msgstr "指南针"
+
+msgid "item.minecraft.cooked_beef"
+msgstr "牛排"
+
+msgid "item.minecraft.cooked_chicken"
+msgstr "熟鸡肉"
+
+msgid "item.minecraft.cooked_cod"
+msgstr "熟鳕鱼"
+
+msgid "item.minecraft.cooked_mutton"
+msgstr "熟羊肉"
+
+msgid "item.minecraft.cooked_porkchop"
+msgstr "熟猪排"
+
+msgid "item.minecraft.cooked_rabbit"
+msgstr "熟兔肉"
+
+msgid "item.minecraft.cooked_salmon"
+msgstr "熟鲑鱼"
+
+msgid "item.minecraft.cookie"
+msgstr "曲奇"
+
+msgid "item.minecraft.copper_axe"
+msgstr "铜斧"
+
+msgid "item.minecraft.copper_boots"
+msgstr "铜靴子"
+
+msgid "item.minecraft.copper_chestplate"
+msgstr "铜胸甲"
+
+msgid "item.minecraft.copper_golem_spawn_egg"
+msgstr "铜傀儡刷怪蛋"
+
+msgid "item.minecraft.copper_helmet"
+msgstr "铜头盔"
+
+msgid "item.minecraft.copper_hoe"
+msgstr "铜锄"
+
+msgid "item.minecraft.copper_horse_armor"
+msgstr "铜马铠"
+
+msgid "item.minecraft.copper_ingot"
+msgstr "铜锭"
+
+msgid "item.minecraft.copper_leggings"
+msgstr "铜护腿"
+
+msgid "item.minecraft.copper_nautilus_armor"
+msgstr "铜鹦鹉螺铠"
+
+msgid "item.minecraft.copper_nugget"
+msgstr "铜粒"
+
+msgid "item.minecraft.copper_pickaxe"
+msgstr "铜镐"
+
+msgid "item.minecraft.copper_shovel"
+msgstr "铜锹"
+
+msgid "item.minecraft.copper_spear"
+msgstr "铜矛"
+
+msgid "item.minecraft.copper_sword"
+msgstr "铜剑"
+
+msgid "item.minecraft.cow_spawn_egg"
+msgstr "牛刷怪蛋"
+
+msgid "item.minecraft.creaking_spawn_egg"
+msgstr "嘎枝刷怪蛋"
+
+msgid "item.minecraft.creeper_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.creeper_banner_pattern.desc"
+msgstr "苦力怕盾徽"
+
+msgid "item.minecraft.creeper_banner_pattern.new"
+msgstr "苦力怕盾徽旗帜图案"
+
+msgid "item.minecraft.creeper_spawn_egg"
+msgstr "苦力怕刷怪蛋"
+
+msgid "item.minecraft.crossbow"
+msgstr "弩"
+
+msgid "item.minecraft.crossbow.projectile"
+msgstr "弹射物："
+
+msgid "item.minecraft.cyan_bundle"
+msgstr "青色收纳袋"
+
+msgid "item.minecraft.cyan_cushion"
+msgstr "青色坐垫"
+
+msgid "item.minecraft.cyan_dye"
+msgstr "青色染料"
+
+msgid "item.minecraft.cyan_harness"
+msgstr "青色挽具"
+
+msgid "item.minecraft.danger_pottery_shard"
+msgstr "危机纹样陶片"
+
+msgid "item.minecraft.danger_pottery_sherd"
+msgstr "危机纹样陶片"
+
+msgid "item.minecraft.dark_oak_boat"
+msgstr "深色橡木船"
+
+msgid "item.minecraft.dark_oak_chest_boat"
+msgstr "深色橡木运输船"
+
+msgid "item.minecraft.debug_stick"
+msgstr "调试棒"
+
+msgid "item.minecraft.desert_pyramid_map"
+msgstr "沙漠神殿地图"
+
+msgid "item.minecraft.desert_village_map"
+msgstr "沙漠村庄地图"
+
+msgid "item.minecraft.diamond"
+msgstr "钻石"
+
+msgid "item.minecraft.diamond_axe"
+msgstr "钻石斧"
+
+msgid "item.minecraft.diamond_boots"
+msgstr "钻石靴子"
+
+msgid "item.minecraft.diamond_chestplate"
+msgstr "钻石胸甲"
+
+msgid "item.minecraft.diamond_helmet"
+msgstr "钻石头盔"
+
+msgid "item.minecraft.diamond_hoe"
+msgstr "钻石锄"
+
+msgid "item.minecraft.diamond_horse_armor"
+msgstr "钻石马铠"
+
+msgid "item.minecraft.diamond_leggings"
+msgstr "钻石护腿"
+
+msgid "item.minecraft.diamond_nautilus_armor"
+msgstr "钻石鹦鹉螺铠"
+
+msgid "item.minecraft.diamond_pickaxe"
+msgstr "钻石镐"
+
+msgid "item.minecraft.diamond_shovel"
+msgstr "钻石锹"
+
+msgid "item.minecraft.diamond_spear"
+msgstr "钻石矛"
+
+msgid "item.minecraft.diamond_sword"
+msgstr "钻石剑"
+
+msgid "item.minecraft.disc_fragment_5"
+msgstr "唱片残片"
+
+msgid "item.minecraft.disc_fragment_5.desc"
+msgstr "音乐唱片 - 5"
+
+msgid "item.minecraft.dolphin_spawn_egg"
+msgstr "海豚刷怪蛋"
+
+msgid "item.minecraft.donkey_spawn_egg"
+msgstr "驴刷怪蛋"
+
+msgid "item.minecraft.dragon_breath"
+msgstr "龙息"
+
+msgid "item.minecraft.dried_kelp"
+msgstr "干海带"
+
+msgid "item.minecraft.drowned_spawn_egg"
+msgstr "溺尸刷怪蛋"
+
+msgid "item.minecraft.dune_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.dune_armor_trim_smithing_template.new"
+msgstr "沙丘盔甲纹饰"
+
+msgid "item.minecraft.echo_shard"
+msgstr "回响碎片"
+
+msgid "item.minecraft.egg"
+msgstr "鸡蛋"
+
+msgid "item.minecraft.elder_guardian_spawn_egg"
+msgstr "远古守卫者刷怪蛋"
+
+msgid "item.minecraft.elytra"
+msgstr "鞘翅"
+
+msgid "item.minecraft.emerald"
+msgstr "绿宝石"
+
+msgid "item.minecraft.enchanted_book"
+msgstr "附魔书"
+
+msgid "item.minecraft.enchanted_golden_apple"
+msgstr "附魔金苹果"
+
+msgid "item.minecraft.end_crystal"
+msgstr "末地水晶"
+
+msgid "item.minecraft.ender_dragon_spawn_egg"
+msgstr "末影龙刷怪蛋"
+
+msgid "item.minecraft.ender_eye"
+msgstr "末影之眼"
+
+msgid "item.minecraft.ender_pearl"
+msgstr "末影珍珠"
+
+msgid "item.minecraft.enderman_spawn_egg"
+msgstr "末影人刷怪蛋"
+
+msgid "item.minecraft.endermite_spawn_egg"
+msgstr "末影螨刷怪蛋"
+
+msgid "item.minecraft.evoker_spawn_egg"
+msgstr "唤魔者刷怪蛋"
+
+msgid "item.minecraft.experience_bottle"
+msgstr "附魔之瓶"
+
+msgid "item.minecraft.explorer_pottery_shard"
+msgstr "探险纹样陶片"
+
+msgid "item.minecraft.explorer_pottery_sherd"
+msgstr "探险纹样陶片"
+
+msgid "item.minecraft.eye_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.eye_armor_trim_smithing_template.new"
+msgstr "眼眸盔甲纹饰"
+
+msgid "item.minecraft.feather"
+msgstr "羽毛"
+
+msgid "item.minecraft.fermented_spider_eye"
+msgstr "发酵蛛眼"
+
+msgid "item.minecraft.field_masoned_banner_pattern"
+msgstr "砖纹旗帜图案"
+
+msgid "item.minecraft.filled_map"
+msgstr "地图"
+
+msgid "item.minecraft.fire_charge"
+msgstr "火焰弹"
+
+msgid "item.minecraft.firework_rocket"
+msgstr "烟花火箭"
+
+msgid "item.minecraft.firework_rocket.flight"
+msgstr "飞行时间："
+
+msgid "item.minecraft.firework_star"
+msgstr "烟火之星"
+
+msgid "item.minecraft.firework_star.black"
+msgstr "黑色"
+
+msgid "item.minecraft.firework_star.blue"
+msgstr "蓝色"
+
+msgid "item.minecraft.firework_star.brown"
+msgstr "棕色"
+
+msgid "item.minecraft.firework_star.custom_color"
+msgstr "自定义"
+
+msgid "item.minecraft.firework_star.cyan"
+msgstr "青色"
+
+msgid "item.minecraft.firework_star.fade_to"
+msgstr "淡化至"
+
+msgid "item.minecraft.firework_star.flicker"
+msgstr "闪烁"
+
+msgid "item.minecraft.firework_star.gray"
+msgstr "灰色"
+
+msgid "item.minecraft.firework_star.green"
+msgstr "绿色"
+
+msgid "item.minecraft.firework_star.light_blue"
+msgstr "淡蓝色"
+
+msgid "item.minecraft.firework_star.light_gray"
+msgstr "淡灰色"
+
+msgid "item.minecraft.firework_star.lime"
+msgstr "黄绿色"
+
+msgid "item.minecraft.firework_star.magenta"
+msgstr "品红色"
+
+msgid "item.minecraft.firework_star.orange"
+msgstr "橙色"
+
+msgid "item.minecraft.firework_star.pink"
+msgstr "粉红色"
+
+msgid "item.minecraft.firework_star.purple"
+msgstr "紫色"
+
+msgid "item.minecraft.firework_star.red"
+msgstr "红色"
+
+msgid "item.minecraft.firework_star.shape"
+msgstr "未知形状"
+
+msgid "item.minecraft.firework_star.shape.burst"
+msgstr "喷发状"
+
+msgid "item.minecraft.firework_star.shape.creeper"
+msgstr "苦力怕状"
+
+msgid "item.minecraft.firework_star.shape.large_ball"
+msgstr "大型球状"
+
+msgid "item.minecraft.firework_star.shape.small_ball"
+msgstr "小型球状"
+
+msgid "item.minecraft.firework_star.shape.star"
+msgstr "星形"
+
+msgid "item.minecraft.firework_star.trail"
+msgstr "踪迹"
+
+msgid "item.minecraft.firework_star.white"
+msgstr "白色"
+
+msgid "item.minecraft.firework_star.yellow"
+msgstr "黄色"
+
+msgid "item.minecraft.fishing_rod"
+msgstr "钓鱼竿"
+
+msgid "item.minecraft.flint"
+msgstr "燧石"
+
+msgid "item.minecraft.flint_and_steel"
+msgstr "打火石"
+
+msgid "item.minecraft.flow_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.flow_armor_trim_smithing_template.new"
+msgstr "涡流盔甲纹饰"
+
+msgid "item.minecraft.flow_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.flow_banner_pattern.desc"
+msgstr "涡流"
+
+msgid "item.minecraft.flow_banner_pattern.new"
+msgstr "涡流旗帜图案"
+
+msgid "item.minecraft.flow_pottery_sherd"
+msgstr "涡流纹样陶片"
+
+msgid "item.minecraft.flower_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.flower_banner_pattern.desc"
+msgstr "花朵盾徽"
+
+msgid "item.minecraft.flower_banner_pattern.new"
+msgstr "花朵盾徽旗帜图案"
+
+msgid "item.minecraft.flower_pot"
+msgstr "花盆"
+
+msgid "item.minecraft.fox_spawn_egg"
+msgstr "狐狸刷怪蛋"
+
+msgid "item.minecraft.friend_pottery_shard"
+msgstr "挚友纹样陶片"
+
+msgid "item.minecraft.friend_pottery_sherd"
+msgstr "挚友纹样陶片"
+
+msgid "item.minecraft.frog_spawn_egg"
+msgstr "青蛙刷怪蛋"
+
+msgid "item.minecraft.frostbite_spawn_egg"
+msgstr "冻尸刷怪蛋"
+
+msgid "item.minecraft.furnace_minecart"
+msgstr "动力矿车"
+
+msgid "item.minecraft.ghast_spawn_egg"
+msgstr "恶魂刷怪蛋"
+
+msgid "item.minecraft.ghast_tear"
+msgstr "恶魂之泪"
+
+msgid "item.minecraft.glass_bottle"
+msgstr "玻璃瓶"
+
+msgid "item.minecraft.glistering_melon_slice"
+msgstr "闪烁的西瓜片"
+
+msgid "item.minecraft.globe_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.globe_banner_pattern.desc"
+msgstr "地球"
+
+msgid "item.minecraft.globe_banner_pattern.new"
+msgstr "地球旗帜图案"
+
+msgid "item.minecraft.glow_berries"
+msgstr "发光浆果"
+
+msgid "item.minecraft.glow_ink_sac"
+msgstr "荧光墨囊"
+
+msgid "item.minecraft.glow_item_frame"
+msgstr "荧光物品展示框"
+
+msgid "item.minecraft.glow_squid_spawn_egg"
+msgstr "发光鱿鱼刷怪蛋"
+
+msgid "item.minecraft.glowstone_dust"
+msgstr "荧石粉"
+
+msgid "item.minecraft.goat_horn"
+msgstr "山羊角"
+
+msgid "item.minecraft.goat_spawn_egg"
+msgstr "山羊刷怪蛋"
+
+msgid "item.minecraft.gold_ingot"
+msgstr "金锭"
+
+msgid "item.minecraft.gold_nugget"
+msgstr "金粒"
+
+msgid "item.minecraft.golden_apple"
+msgstr "金苹果"
+
+msgid "item.minecraft.golden_axe"
+msgstr "金斧"
+
+msgid "item.minecraft.golden_boots"
+msgstr "金靴子"
+
+msgid "item.minecraft.golden_carrot"
+msgstr "金胡萝卜"
+
+msgid "item.minecraft.golden_chestplate"
+msgstr "金胸甲"
+
+msgid "item.minecraft.golden_helmet"
+msgstr "金头盔"
+
+msgid "item.minecraft.golden_hoe"
+msgstr "金锄"
+
+msgid "item.minecraft.golden_horse_armor"
+msgstr "金马铠"
+
+msgid "item.minecraft.golden_leggings"
+msgstr "金护腿"
+
+msgid "item.minecraft.golden_nautilus_armor"
+msgstr "金鹦鹉螺铠"
+
+msgid "item.minecraft.golden_pickaxe"
+msgstr "金镐"
+
+msgid "item.minecraft.golden_shovel"
+msgstr "金锹"
+
+msgid "item.minecraft.golden_spear"
+msgstr "金矛"
+
+msgid "item.minecraft.golden_sword"
+msgstr "金剑"
+
+msgid "item.minecraft.gray_bundle"
+msgstr "灰色收纳袋"
+
+msgid "item.minecraft.gray_cushion"
+msgstr "灰色坐垫"
+
+msgid "item.minecraft.gray_dye"
+msgstr "灰色染料"
+
+msgid "item.minecraft.gray_harness"
+msgstr "灰色挽具"
+
+msgid "item.minecraft.green_bundle"
+msgstr "绿色收纳袋"
+
+msgid "item.minecraft.green_cushion"
+msgstr "绿色坐垫"
+
+msgid "item.minecraft.green_dye"
+msgstr "绿色染料"
+
+msgid "item.minecraft.green_harness"
+msgstr "绿色挽具"
+
+msgid "item.minecraft.guardian_spawn_egg"
+msgstr "守卫者刷怪蛋"
+
+msgid "item.minecraft.gunpowder"
+msgstr "火药"
+
+msgid "item.minecraft.guster_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.guster_banner_pattern.desc"
+msgstr "旋风"
+
+msgid "item.minecraft.guster_banner_pattern.new"
+msgstr "旋风旗帜图案"
+
+msgid "item.minecraft.guster_pottery_sherd"
+msgstr "旋风纹样陶片"
+
+msgid "item.minecraft.happy_ghast_spawn_egg"
+msgstr "快乐恶魂刷怪蛋"
+
+msgid "item.minecraft.harness"
+msgstr "挽具"
+
+msgid "item.minecraft.heart_of_the_sea"
+msgstr "海洋之心"
+
+msgid "item.minecraft.heart_pottery_shard"
+msgstr "爱心纹样陶片"
+
+msgid "item.minecraft.heart_pottery_sherd"
+msgstr "爱心纹样陶片"
+
+msgid "item.minecraft.heartbreak_pottery_shard"
+msgstr "心碎纹样陶片"
+
+msgid "item.minecraft.heartbreak_pottery_sherd"
+msgstr "心碎纹样陶片"
+
+msgid "item.minecraft.hoglin_spawn_egg"
+msgstr "疣猪兽刷怪蛋"
+
+msgid "item.minecraft.honey_bottle"
+msgstr "蜂蜜瓶"
+
+msgid "item.minecraft.honeycomb"
+msgstr "蜜脾"
+
+msgid "item.minecraft.hopper_minecart"
+msgstr "漏斗矿车"
+
+msgid "item.minecraft.horse_spawn_egg"
+msgstr "马刷怪蛋"
+
+msgid "item.minecraft.host_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.host_armor_trim_smithing_template.new"
+msgstr "雇主盔甲纹饰"
+
+msgid "item.minecraft.howl_pottery_shard"
+msgstr "狼嚎纹样陶片"
+
+msgid "item.minecraft.howl_pottery_sherd"
+msgstr "狼嚎纹样陶片"
+
+msgid "item.minecraft.husk_spawn_egg"
+msgstr "尸壳刷怪蛋"
+
+msgid "item.minecraft.ice_ball"
+msgstr "冰球"
+
+msgid "item.minecraft.ink_sac"
+msgstr "墨囊"
+
+msgid "item.minecraft.iron_axe"
+msgstr "铁斧"
+
+msgid "item.minecraft.iron_boots"
+msgstr "铁靴子"
+
+msgid "item.minecraft.iron_chestplate"
+msgstr "铁胸甲"
+
+msgid "item.minecraft.iron_golem_spawn_egg"
+msgstr "铁傀儡刷怪蛋"
+
+msgid "item.minecraft.iron_helmet"
+msgstr "铁头盔"
+
+msgid "item.minecraft.iron_hoe"
+msgstr "铁锄"
+
+msgid "item.minecraft.iron_horse_armor"
+msgstr "铁马铠"
+
+msgid "item.minecraft.iron_ingot"
+msgstr "铁锭"
+
+msgid "item.minecraft.iron_leggings"
+msgstr "铁护腿"
+
+msgid "item.minecraft.iron_nautilus_armor"
+msgstr "铁鹦鹉螺铠"
+
+msgid "item.minecraft.iron_nugget"
+msgstr "铁粒"
+
+msgid "item.minecraft.iron_pickaxe"
+msgstr "铁镐"
+
+msgid "item.minecraft.iron_shovel"
+msgstr "铁锹"
+
+msgid "item.minecraft.iron_spear"
+msgstr "铁矛"
+
+msgid "item.minecraft.iron_sword"
+msgstr "铁剑"
+
+msgid "item.minecraft.item_frame"
+msgstr "物品展示框"
+
+msgid "item.minecraft.jungle_boat"
+msgstr "丛林木船"
+
+msgid "item.minecraft.jungle_chest_boat"
+msgstr "丛林木运输船"
+
+msgid "item.minecraft.jungle_explorer_map"
+msgstr "丛林探险家地图"
+
+msgid "item.minecraft.jungle_pyramid_map"
+msgstr "丛林神庙地图"
+
+msgid "item.minecraft.knowledge_book"
+msgstr "知识之书"
+
+msgid "item.minecraft.lapis_lazuli"
+msgstr "青金石"
+
+msgid "item.minecraft.lava_bucket"
+msgstr "熔岩桶"
+
+msgid "item.minecraft.lead"
+msgstr "拴绳"
+
+msgid "item.minecraft.leather"
+msgstr "皮革"
+
+msgid "item.minecraft.leather_boots"
+msgstr "皮革靴子"
+
+msgid "item.minecraft.leather_chestplate"
+msgstr "皮革外套"
+
+msgid "item.minecraft.leather_helmet"
+msgstr "皮革帽子"
+
+msgid "item.minecraft.leather_horse_armor"
+msgstr "皮革马铠"
+
+msgid "item.minecraft.leather_leggings"
+msgstr "皮革裤子"
+
+msgid "item.minecraft.light_blue_bundle"
+msgstr "淡蓝色收纳袋"
+
+msgid "item.minecraft.light_blue_cushion"
+msgstr "淡蓝色坐垫"
+
+msgid "item.minecraft.light_blue_dye"
+msgstr "淡蓝色染料"
+
+msgid "item.minecraft.light_blue_harness"
+msgstr "淡蓝色挽具"
+
+msgid "item.minecraft.light_gray_bundle"
+msgstr "淡灰色收纳袋"
+
+msgid "item.minecraft.light_gray_cushion"
+msgstr "淡灰色坐垫"
+
+msgid "item.minecraft.light_gray_dye"
+msgstr "淡灰色染料"
+
+msgid "item.minecraft.light_gray_harness"
+msgstr "淡灰色挽具"
+
+msgid "item.minecraft.lime_bundle"
+msgstr "黄绿色收纳袋"
+
+msgid "item.minecraft.lime_cushion"
+msgstr "黄绿色坐垫"
+
+msgid "item.minecraft.lime_dye"
+msgstr "黄绿色染料"
+
+msgid "item.minecraft.lime_harness"
+msgstr "黄绿色挽具"
+
+msgid "item.minecraft.lingering_potion"
+msgstr "滞留药水"
+
+msgid "item.minecraft.lingering_potion.effect.awkward"
+msgstr "滞留型粗制的药水"
+
+msgid "item.minecraft.lingering_potion.effect.empty"
+msgstr "不可合成的滞留型药水"
+
+msgid "item.minecraft.lingering_potion.effect.fire_resistance"
+msgstr "滞留型抗火药水"
+
+msgid "item.minecraft.lingering_potion.effect.freezing"
+msgstr "滞留型冰冻药水"
+
+msgid "item.minecraft.lingering_potion.effect.harming"
+msgstr "滞留型伤害药水"
+
+msgid "item.minecraft.lingering_potion.effect.healing"
+msgstr "滞留型治疗药水"
+
+msgid "item.minecraft.lingering_potion.effect.infested"
+msgstr "滞留型虫蚀药水"
+
+msgid "item.minecraft.lingering_potion.effect.invisibility"
+msgstr "滞留型隐身药水"
+
+msgid "item.minecraft.lingering_potion.effect.leaping"
+msgstr "滞留型跳跃药水"
+
+msgid "item.minecraft.lingering_potion.effect.levitation"
+msgstr "滞留型飘浮药水"
+
+msgid "item.minecraft.lingering_potion.effect.luck"
+msgstr "滞留型幸运药水"
+
+msgid "item.minecraft.lingering_potion.effect.mundane"
+msgstr "滞留型平凡的药水"
+
+msgid "item.minecraft.lingering_potion.effect.night_vision"
+msgstr "滞留型夜视药水"
+
+msgid "item.minecraft.lingering_potion.effect.oozing"
+msgstr "滞留型渗浆药水"
+
+msgid "item.minecraft.lingering_potion.effect.poison"
+msgstr "滞留型剧毒药水"
+
+msgid "item.minecraft.lingering_potion.effect.regeneration"
+msgstr "滞留型再生药水"
+
+msgid "item.minecraft.lingering_potion.effect.slow_falling"
+msgstr "滞留型缓降药水"
+
+msgid "item.minecraft.lingering_potion.effect.slowness"
+msgstr "滞留型迟缓药水"
+
+msgid "item.minecraft.lingering_potion.effect.strength"
+msgstr "滞留型力量药水"
+
+msgid "item.minecraft.lingering_potion.effect.swiftness"
+msgstr "滞留型迅捷药水"
+
+msgid "item.minecraft.lingering_potion.effect.thick"
+msgstr "滞留型浓稠的药水"
+
+msgid "item.minecraft.lingering_potion.effect.turtle_master"
+msgstr "滞留型神龟药水"
+
+msgid "item.minecraft.lingering_potion.effect.water"
+msgstr "滞留型水瓶"
+
+msgid "item.minecraft.lingering_potion.effect.water_breathing"
+msgstr "滞留型水肺药水"
+
+msgid "item.minecraft.lingering_potion.effect.weakness"
+msgstr "滞留型虚弱药水"
+
+msgid "item.minecraft.lingering_potion.effect.weaving"
+msgstr "滞留型盘丝药水"
+
+msgid "item.minecraft.lingering_potion.effect.wind_charged"
+msgstr "滞留型蓄风药水"
+
+msgid "item.minecraft.llama_spawn_egg"
+msgstr "羊驼刷怪蛋"
+
+msgid "item.minecraft.lodestone_compass"
+msgstr "磁石指针"
+
+msgid "item.minecraft.mace"
+msgstr "重锤"
+
+msgid "item.minecraft.magenta_bundle"
+msgstr "品红色收纳袋"
+
+msgid "item.minecraft.magenta_cushion"
+msgstr "品红色坐垫"
+
+msgid "item.minecraft.magenta_dye"
+msgstr "品红色染料"
+
+msgid "item.minecraft.magenta_harness"
+msgstr "品红色挽具"
+
+msgid "item.minecraft.magma_cream"
+msgstr "岩浆膏"
+
+msgid "item.minecraft.magma_cube_spawn_egg"
+msgstr "岩浆怪刷怪蛋"
+
+msgid "item.minecraft.mangrove_boat"
+msgstr "红树木船"
+
+msgid "item.minecraft.mangrove_chest_boat"
+msgstr "红树木运输船"
+
+msgid "item.minecraft.map"
+msgstr "空地图"
+
+msgid "item.minecraft.melon_seeds"
+msgstr "西瓜种子"
+
+msgid "item.minecraft.melon_slice"
+msgstr "西瓜片"
+
+msgid "item.minecraft.milk_bucket"
+msgstr "奶桶"
+
+msgid "item.minecraft.minecart"
+msgstr "矿车"
+
+msgid "item.minecraft.miner_pottery_shard"
+msgstr "采矿纹样陶片"
+
+msgid "item.minecraft.miner_pottery_sherd"
+msgstr "采矿纹样陶片"
+
+msgid "item.minecraft.mineshaft_map"
+msgstr "废弃矿井地图"
+
+msgid "item.minecraft.mojang_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.mojang_banner_pattern.desc"
+msgstr "Mojang徽标"
+
+msgid "item.minecraft.mojang_banner_pattern.new"
+msgstr "Mojang徽标旗帜图案"
+
+msgid "item.minecraft.mooshroom_spawn_egg"
+msgstr "哞菇刷怪蛋"
+
+msgid "item.minecraft.mourner_pottery_shard"
+msgstr "悲恸纹样陶片"
+
+msgid "item.minecraft.mourner_pottery_sherd"
+msgstr "悲恸纹样陶片"
+
+msgid "item.minecraft.mule_spawn_egg"
+msgstr "骡刷怪蛋"
+
+msgid "item.minecraft.mushroom_stew"
+msgstr "蘑菇煲"
+
+msgid "item.minecraft.music_disc_11"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_11.desc"
+msgstr "C418 - 11"
+
+msgid "item.minecraft.music_disc_13"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_13.desc"
+msgstr "C418 - 13"
+
+msgid "item.minecraft.music_disc_5"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_5.desc"
+msgstr "Samuel Åberg - 5"
+
+msgid "item.minecraft.music_disc_blocks"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_blocks.desc"
+msgstr "C418 - blocks"
+
+msgid "item.minecraft.music_disc_bounce"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_cat"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_cat.desc"
+msgstr "C418 - cat"
+
+msgid "item.minecraft.music_disc_chirp"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_chirp.desc"
+msgstr "C418 - chirp"
+
+msgid "item.minecraft.music_disc_creator"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_creator.desc"
+msgstr "Lena Raine - Creator"
+
+msgid "item.minecraft.music_disc_creator_music_box"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_creator_music_box.desc"
+msgstr "Lena Raine - Creator（八音盒）"
+
+msgid "item.minecraft.music_disc_far"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_far.desc"
+msgstr "C418 - far"
+
+msgid "item.minecraft.music_disc_flurry"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_lava_chicken"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_mall"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_mall.desc"
+msgstr "C418 - mall"
+
+msgid "item.minecraft.music_disc_mellohi"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_mellohi.desc"
+msgstr "C418 - mellohi"
+
+msgid "item.minecraft.music_disc_otherside"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_otherside.desc"
+msgstr "Lena Raine - otherside"
+
+msgid "item.minecraft.music_disc_pigstep"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_pigstep.desc"
+msgstr "Lena Raine - Pigstep"
+
+msgid "item.minecraft.music_disc_precipice"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_precipice.desc"
+msgstr "Aaron Cherof - Precipice"
+
+msgid "item.minecraft.music_disc_relic"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_relic.desc"
+msgstr "Aaron Cherof - Relic"
+
+msgid "item.minecraft.music_disc_stal"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_stal.desc"
+msgstr "C418 - stal"
+
+msgid "item.minecraft.music_disc_strad"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_strad.desc"
+msgstr "C418 - strad"
+
+msgid "item.minecraft.music_disc_tears"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_wait"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_wait.desc"
+msgstr "C418 - wait"
+
+msgid "item.minecraft.music_disc_ward"
+msgstr "音乐唱片"
+
+msgid "item.minecraft.music_disc_ward.desc"
+msgstr "C418 - ward"
+
+msgid "item.minecraft.mutton"
+msgstr "生羊肉"
+
+msgid "item.minecraft.name_tag"
+msgstr "命名牌"
+
+msgid "item.minecraft.nautilus_shell"
+msgstr "鹦鹉螺壳"
+
+msgid "item.minecraft.nautilus_spawn_egg"
+msgstr "鹦鹉螺刷怪蛋"
+
+msgid "item.minecraft.nether_brick"
+msgstr "下界砖"
+
+msgid "item.minecraft.nether_star"
+msgstr "下界之星"
+
+msgid "item.minecraft.nether_wart"
+msgstr "下界疣"
+
+msgid "item.minecraft.netherite_axe"
+msgstr "下界合金斧"
+
+msgid "item.minecraft.netherite_boots"
+msgstr "下界合金靴子"
+
+msgid "item.minecraft.netherite_chestplate"
+msgstr "下界合金胸甲"
+
+msgid "item.minecraft.netherite_helmet"
+msgstr "下界合金头盔"
+
+msgid "item.minecraft.netherite_hoe"
+msgstr "下界合金锄"
+
+msgid "item.minecraft.netherite_horse_armor"
+msgstr "下界合金马铠"
+
+msgid "item.minecraft.netherite_ingot"
+msgstr "下界合金锭"
+
+msgid "item.minecraft.netherite_leggings"
+msgstr "下界合金护腿"
+
+msgid "item.minecraft.netherite_nautilus_armor"
+msgstr "下界合金鹦鹉螺铠"
+
+msgid "item.minecraft.netherite_pickaxe"
+msgstr "下界合金镐"
+
+msgid "item.minecraft.netherite_scrap"
+msgstr "下界合金碎片"
+
+msgid "item.minecraft.netherite_shovel"
+msgstr "下界合金锹"
+
+msgid "item.minecraft.netherite_spear"
+msgstr "下界合金矛"
+
+msgid "item.minecraft.netherite_sword"
+msgstr "下界合金剑"
+
+msgid "item.minecraft.netherite_upgrade_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.netherite_upgrade_smithing_template.new"
+msgstr "下界合金升级"
+
+msgid "item.minecraft.oak_boat"
+msgstr "橡木船"
+
+msgid "item.minecraft.oak_chest_boat"
+msgstr "橡木运输船"
+
+msgid "item.minecraft.ocean_explorer_map"
+msgstr "海洋探险家地图"
+
+msgid "item.minecraft.ocean_monument_map"
+msgstr "海底神殿地图"
+
+msgid "item.minecraft.ocelot_spawn_egg"
+msgstr "豹猫刷怪蛋"
+
+msgid "item.minecraft.ominous_bottle"
+msgstr "不祥之瓶"
+
+msgid "item.minecraft.ominous_trial_key"
+msgstr "不祥试炼钥匙"
+
+msgid "item.minecraft.orange_bundle"
+msgstr "橙色收纳袋"
+
+msgid "item.minecraft.orange_cushion"
+msgstr "橙色坐垫"
+
+msgid "item.minecraft.orange_dye"
+msgstr "橙色染料"
+
+msgid "item.minecraft.orange_harness"
+msgstr "橙色挽具"
+
+msgid "item.minecraft.painting"
+msgstr "画"
+
+msgid "item.minecraft.pale_oak_boat"
+msgstr "苍白橡木船"
+
+msgid "item.minecraft.pale_oak_chest_boat"
+msgstr "苍白橡木运输船"
+
+msgid "item.minecraft.panda_spawn_egg"
+msgstr "熊猫刷怪蛋"
+
+msgid "item.minecraft.paper"
+msgstr "纸"
+
+msgid "item.minecraft.parched_spawn_egg"
+msgstr "焦骸刷怪蛋"
+
+msgid "item.minecraft.parrot_spawn_egg"
+msgstr "鹦鹉刷怪蛋"
+
+msgid "item.minecraft.phantom_membrane"
+msgstr "幻翼膜"
+
+msgid "item.minecraft.phantom_spawn_egg"
+msgstr "幻翼刷怪蛋"
+
+msgid "item.minecraft.pig_spawn_egg"
+msgstr "猪刷怪蛋"
+
+msgid "item.minecraft.piglin_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.piglin_banner_pattern.desc"
+msgstr "猪鼻"
+
+msgid "item.minecraft.piglin_banner_pattern.new"
+msgstr "猪鼻旗帜图案"
+
+msgid "item.minecraft.piglin_brute_spawn_egg"
+msgstr "猪灵蛮兵刷怪蛋"
+
+msgid "item.minecraft.piglin_spawn_egg"
+msgstr "猪灵刷怪蛋"
+
+msgid "item.minecraft.pillager_spawn_egg"
+msgstr "掠夺者刷怪蛋"
+
+msgid "item.minecraft.pink_bundle"
+msgstr "粉红色收纳袋"
+
+msgid "item.minecraft.pink_cushion"
+msgstr "粉红色坐垫"
+
+msgid "item.minecraft.pink_dye"
+msgstr "粉红色染料"
+
+msgid "item.minecraft.pink_harness"
+msgstr "粉红色挽具"
+
+msgid "item.minecraft.pitcher_plant"
+msgstr "瓶子草"
+
+msgid "item.minecraft.pitcher_pod"
+msgstr "瓶子草荚果"
+
+msgid "item.minecraft.plains_village_map"
+msgstr "平原村庄地图"
+
+msgid "item.minecraft.plenty_pottery_shard"
+msgstr "富饶纹样陶片"
+
+msgid "item.minecraft.plenty_pottery_sherd"
+msgstr "富饶纹样陶片"
+
+msgid "item.minecraft.poisonous_potato"
+msgstr "毒马铃薯"
+
+msgid "item.minecraft.polar_bear_spawn_egg"
+msgstr "北极熊刷怪蛋"
+
+msgid "item.minecraft.poplar_boat"
+msgstr "杨木船"
+
+msgid "item.minecraft.poplar_chest_boat"
+msgstr "杨木运输船"
+
+msgid "item.minecraft.popped_chorus_fruit"
+msgstr "爆裂紫颂果"
+
+msgid "item.minecraft.porkchop"
+msgstr "生猪排"
+
+msgid "item.minecraft.potato"
+msgstr "马铃薯"
+
+msgid "item.minecraft.potion"
+msgstr "药水"
+
+msgid "item.minecraft.potion.effect.awkward"
+msgstr "粗制的药水"
+
+msgid "item.minecraft.potion.effect.empty"
+msgstr "不可合成的药水"
+
+msgid "item.minecraft.potion.effect.fire_resistance"
+msgstr "抗火药水"
+
+msgid "item.minecraft.potion.effect.freezing"
+msgstr "冰冻药水"
+
+msgid "item.minecraft.potion.effect.harming"
+msgstr "伤害药水"
+
+msgid "item.minecraft.potion.effect.healing"
+msgstr "治疗药水"
+
+msgid "item.minecraft.potion.effect.infested"
+msgstr "虫蚀药水"
+
+msgid "item.minecraft.potion.effect.invisibility"
+msgstr "隐身药水"
+
+msgid "item.minecraft.potion.effect.leaping"
+msgstr "跳跃药水"
+
+msgid "item.minecraft.potion.effect.levitation"
+msgstr "飘浮药水"
+
+msgid "item.minecraft.potion.effect.luck"
+msgstr "幸运药水"
+
+msgid "item.minecraft.potion.effect.mundane"
+msgstr "平凡的药水"
+
+msgid "item.minecraft.potion.effect.night_vision"
+msgstr "夜视药水"
+
+msgid "item.minecraft.potion.effect.oozing"
+msgstr "渗浆药水"
+
+msgid "item.minecraft.potion.effect.poison"
+msgstr "剧毒药水"
+
+msgid "item.minecraft.potion.effect.regeneration"
+msgstr "再生药水"
+
+msgid "item.minecraft.potion.effect.slow_falling"
+msgstr "缓降药水"
+
+msgid "item.minecraft.potion.effect.slowness"
+msgstr "迟缓药水"
+
+msgid "item.minecraft.potion.effect.strength"
+msgstr "力量药水"
+
+msgid "item.minecraft.potion.effect.swiftness"
+msgstr "迅捷药水"
+
+msgid "item.minecraft.potion.effect.thick"
+msgstr "浓稠的药水"
+
+msgid "item.minecraft.potion.effect.turtle_master"
+msgstr "神龟药水"
+
+msgid "item.minecraft.potion.effect.water"
+msgstr "水瓶"
+
+msgid "item.minecraft.potion.effect.water_breathing"
+msgstr "水肺药水"
+
+msgid "item.minecraft.potion.effect.weakness"
+msgstr "虚弱药水"
+
+msgid "item.minecraft.potion.effect.weaving"
+msgstr "盘丝药水"
+
+msgid "item.minecraft.potion.effect.wind_charged"
+msgstr "蓄风药水"
+
+msgid "item.minecraft.pottery_shard_archer"
+msgstr "弓箭纹样陶片"
+
+msgid "item.minecraft.pottery_shard_arms_up"
+msgstr "举臂纹样陶片"
+
+msgid "item.minecraft.pottery_shard_prize"
+msgstr "珍宝纹样陶片"
+
+msgid "item.minecraft.pottery_shard_skull"
+msgstr "头颅纹样陶片"
+
+msgid "item.minecraft.powder_snow_bucket"
+msgstr "细雪桶"
+
+msgid "item.minecraft.prismarine_crystals"
+msgstr "海晶砂粒"
+
+msgid "item.minecraft.prismarine_shard"
+msgstr "海晶碎片"
+
+msgid "item.minecraft.prize_pottery_shard"
+msgstr "珍宝纹样陶片"
+
+msgid "item.minecraft.prize_pottery_sherd"
+msgstr "珍宝纹样陶片"
+
+msgid "item.minecraft.pufferfish"
+msgstr "河豚"
+
+msgid "item.minecraft.pufferfish_bucket"
+msgstr "河豚桶"
+
+msgid "item.minecraft.pufferfish_spawn_egg"
+msgstr "河豚刷怪蛋"
+
+msgid "item.minecraft.pumpkin_pie"
+msgstr "南瓜派"
+
+msgid "item.minecraft.pumpkin_seeds"
+msgstr "南瓜种子"
+
+msgid "item.minecraft.purple_bundle"
+msgstr "紫色收纳袋"
+
+msgid "item.minecraft.purple_cushion"
+msgstr "紫色坐垫"
+
+msgid "item.minecraft.purple_dye"
+msgstr "紫色染料"
+
+msgid "item.minecraft.purple_harness"
+msgstr "紫色挽具"
+
+msgid "item.minecraft.quartz"
+msgstr "下界石英"
+
+msgid "item.minecraft.rabbit"
+msgstr "生兔肉"
+
+msgid "item.minecraft.rabbit_foot"
+msgstr "兔子脚"
+
+msgid "item.minecraft.rabbit_hide"
+msgstr "兔子皮"
+
+msgid "item.minecraft.rabbit_spawn_egg"
+msgstr "兔子刷怪蛋"
+
+msgid "item.minecraft.rabbit_stew"
+msgstr "兔肉煲"
+
+msgid "item.minecraft.raiser_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.raiser_armor_trim_smithing_template.new"
+msgstr "牧民盔甲纹饰"
+
+msgid "item.minecraft.ravager_spawn_egg"
+msgstr "劫掠兽刷怪蛋"
+
+msgid "item.minecraft.raw_copper"
+msgstr "粗铜"
+
+msgid "item.minecraft.raw_gold"
+msgstr "粗金"
+
+msgid "item.minecraft.raw_iron"
+msgstr "粗铁"
+
+msgid "item.minecraft.recovery_compass"
+msgstr "追溯指针"
+
+msgid "item.minecraft.red_bundle"
+msgstr "红色收纳袋"
+
+msgid "item.minecraft.red_cushion"
+msgstr "红色坐垫"
+
+msgid "item.minecraft.red_dye"
+msgstr "红色染料"
+
+msgid "item.minecraft.red_harness"
+msgstr "红色挽具"
+
+msgid "item.minecraft.redstone"
+msgstr "红石粉"
+
+msgid "item.minecraft.resin_brick"
+msgstr "树脂砖"
+
+msgid "item.minecraft.resin_clump"
+msgstr "树脂团"
+
+msgid "item.minecraft.rib_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.rib_armor_trim_smithing_template.new"
+msgstr "肋骨盔甲纹饰"
+
+msgid "item.minecraft.rotten_flesh"
+msgstr "腐肉"
+
+msgid "item.minecraft.saddle"
+msgstr "鞍"
+
+msgid "item.minecraft.salmon"
+msgstr "生鲑鱼"
+
+msgid "item.minecraft.salmon_bucket"
+msgstr "鲑鱼桶"
+
+msgid "item.minecraft.salmon_spawn_egg"
+msgstr "鲑鱼刷怪蛋"
+
+msgid "item.minecraft.savanna_village_map"
+msgstr "热带草原村庄地图"
+
+msgid "item.minecraft.scrape_pottery_sherd"
+msgstr "刮削纹样陶片"
+
+msgid "item.minecraft.scute"
+msgstr "鳞甲"
+
+msgid "item.minecraft.sentry_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.sentry_armor_trim_smithing_template.new"
+msgstr "哨兵盔甲纹饰"
+
+msgid "item.minecraft.shaper_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.shaper_armor_trim_smithing_template.new"
+msgstr "塑造盔甲纹饰"
+
+msgid "item.minecraft.sheaf_pottery_shard"
+msgstr "麦捆纹样陶片"
+
+msgid "item.minecraft.sheaf_pottery_sherd"
+msgstr "麦捆纹样陶片"
+
+msgid "item.minecraft.shears"
+msgstr "剪刀"
+
+msgid "item.minecraft.sheep_spawn_egg"
+msgstr "绵羊刷怪蛋"
+
+msgid "item.minecraft.shelter_pottery_shard"
+msgstr "树荫纹样陶片"
+
+msgid "item.minecraft.shelter_pottery_sherd"
+msgstr "树荫纹样陶片"
+
+msgid "item.minecraft.shield"
+msgstr "盾牌"
+
+msgid "item.minecraft.shield.black"
+msgstr "黑色盾牌"
+
+msgid "item.minecraft.shield.blue"
+msgstr "蓝色盾牌"
+
+msgid "item.minecraft.shield.brown"
+msgstr "棕色盾牌"
+
+msgid "item.minecraft.shield.cyan"
+msgstr "青色盾牌"
+
+msgid "item.minecraft.shield.gray"
+msgstr "灰色盾牌"
+
+msgid "item.minecraft.shield.green"
+msgstr "绿色盾牌"
+
+msgid "item.minecraft.shield.light_blue"
+msgstr "淡蓝色盾牌"
+
+msgid "item.minecraft.shield.light_gray"
+msgstr "淡灰色盾牌"
+
+msgid "item.minecraft.shield.lime"
+msgstr "黄绿色盾牌"
+
+msgid "item.minecraft.shield.magenta"
+msgstr "品红色盾牌"
+
+msgid "item.minecraft.shield.orange"
+msgstr "橙色盾牌"
+
+msgid "item.minecraft.shield.pink"
+msgstr "粉红色盾牌"
+
+msgid "item.minecraft.shield.purple"
+msgstr "紫色盾牌"
+
+msgid "item.minecraft.shield.red"
+msgstr "红色盾牌"
+
+msgid "item.minecraft.shield.white"
+msgstr "白色盾牌"
+
+msgid "item.minecraft.shield.yellow"
+msgstr "黄色盾牌"
+
+msgid "item.minecraft.shulker_shell"
+msgstr "潜影壳"
+
+msgid "item.minecraft.shulker_spawn_egg"
+msgstr "潜影贝刷怪蛋"
+
+msgid "item.minecraft.sign"
+msgstr "告示牌"
+
+msgid "item.minecraft.silence_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.silence_armor_trim_smithing_template.new"
+msgstr "幽静盔甲纹饰"
+
+msgid "item.minecraft.silverfish_spawn_egg"
+msgstr "蠹虫刷怪蛋"
+
+msgid "item.minecraft.skeleton_horse_spawn_egg"
+msgstr "骷髅马刷怪蛋"
+
+msgid "item.minecraft.skeleton_spawn_egg"
+msgstr "骷髅刷怪蛋"
+
+msgid "item.minecraft.skull_banner_pattern"
+msgstr "旗帜图案"
+
+msgid "item.minecraft.skull_banner_pattern.desc"
+msgstr "头颅盾徽"
+
+msgid "item.minecraft.skull_banner_pattern.new"
+msgstr "头颅盾徽旗帜图案"
+
+msgid "item.minecraft.skull_pottery_shard"
+msgstr "头颅纹样陶片"
+
+msgid "item.minecraft.skull_pottery_sherd"
+msgstr "头颅纹样陶片"
+
+msgid "item.minecraft.slime_ball"
+msgstr "黏液球"
+
+msgid "item.minecraft.slime_spawn_egg"
+msgstr "史莱姆刷怪蛋"
+
+msgid "item.minecraft.smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.smithing_template.applies_to"
+msgstr "可应用于："
+
+msgid "item.minecraft.smithing_template.armor_trim.additions_slot_description"
+msgstr "放入锭或晶体"
+
+msgid "item.minecraft.smithing_template.armor_trim.applies_to"
+msgstr "盔甲"
+
+msgid "item.minecraft.smithing_template.armor_trim.base_slot_description"
+msgstr "放入盔甲"
+
+msgid "item.minecraft.smithing_template.armor_trim.ingredients"
+msgstr "锭或晶体"
+
+msgid "item.minecraft.smithing_template.ingredients"
+msgstr "所需原材料："
+
+msgid "item.minecraft.smithing_template.netherite_upgrade.additions_slot_description"
+msgstr "放入下界合金锭"
+
+msgid "item.minecraft.smithing_template.netherite_upgrade.applies_to"
+msgstr "钻石装备"
+
+msgid "item.minecraft.smithing_template.netherite_upgrade.base_slot_description"
+msgstr "放入钻石盔甲、武器或工具"
+
+msgid "item.minecraft.smithing_template.netherite_upgrade.ingredients"
+msgstr "下界合金锭"
+
+msgid "item.minecraft.smithing_template.upgrade"
+msgstr "已有升级："
+
+msgid "item.minecraft.sniffer_spawn_egg"
+msgstr "嗅探兽刷怪蛋"
+
+msgid "item.minecraft.snort_pottery_shard"
+msgstr "嗅探纹样陶片"
+
+msgid "item.minecraft.snort_pottery_sherd"
+msgstr "嗅探纹样陶片"
+
+msgid "item.minecraft.snout_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.snout_armor_trim_smithing_template.new"
+msgstr "猪鼻盔甲纹饰"
+
+msgid "item.minecraft.snow_golem_spawn_egg"
+msgstr "雪傀儡刷怪蛋"
+
+msgid "item.minecraft.snowball"
+msgstr "雪球"
+
+msgid "item.minecraft.snowy_village_map"
+msgstr "雪原村庄地图"
+
+msgid "item.minecraft.spectral_arrow"
+msgstr "光灵箭"
+
+msgid "item.minecraft.spider_eye"
+msgstr "蜘蛛眼"
+
+msgid "item.minecraft.spider_spawn_egg"
+msgstr "蜘蛛刷怪蛋"
+
+msgid "item.minecraft.spire_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.spire_armor_trim_smithing_template.new"
+msgstr "尖塔盔甲纹饰"
+
+msgid "item.minecraft.splash_potion"
+msgstr "喷溅药水"
+
+msgid "item.minecraft.splash_potion.effect.awkward"
+msgstr "喷溅型粗制的药水"
+
+msgid "item.minecraft.splash_potion.effect.empty"
+msgstr "不可合成的喷溅型药水"
+
+msgid "item.minecraft.splash_potion.effect.fire_resistance"
+msgstr "喷溅型抗火药水"
+
+msgid "item.minecraft.splash_potion.effect.freezing"
+msgstr "喷溅型冰冻药水"
+
+msgid "item.minecraft.splash_potion.effect.harming"
+msgstr "喷溅型伤害药水"
+
+msgid "item.minecraft.splash_potion.effect.healing"
+msgstr "喷溅型治疗药水"
+
+msgid "item.minecraft.splash_potion.effect.infested"
+msgstr "喷溅型虫蚀药水"
+
+msgid "item.minecraft.splash_potion.effect.invisibility"
+msgstr "喷溅型隐身药水"
+
+msgid "item.minecraft.splash_potion.effect.leaping"
+msgstr "喷溅型跳跃药水"
+
+msgid "item.minecraft.splash_potion.effect.levitation"
+msgstr "喷溅型飘浮药水"
+
+msgid "item.minecraft.splash_potion.effect.luck"
+msgstr "喷溅型幸运药水"
+
+msgid "item.minecraft.splash_potion.effect.mundane"
+msgstr "喷溅型平凡的药水"
+
+msgid "item.minecraft.splash_potion.effect.night_vision"
+msgstr "喷溅型夜视药水"
+
+msgid "item.minecraft.splash_potion.effect.oozing"
+msgstr "喷溅型渗浆药水"
+
+msgid "item.minecraft.splash_potion.effect.poison"
+msgstr "喷溅型剧毒药水"
+
+msgid "item.minecraft.splash_potion.effect.regeneration"
+msgstr "喷溅型再生药水"
+
+msgid "item.minecraft.splash_potion.effect.slow_falling"
+msgstr "喷溅型缓降药水"
+
+msgid "item.minecraft.splash_potion.effect.slowness"
+msgstr "喷溅型迟缓药水"
+
+msgid "item.minecraft.splash_potion.effect.strength"
+msgstr "喷溅型力量药水"
+
+msgid "item.minecraft.splash_potion.effect.swiftness"
+msgstr "喷溅型迅捷药水"
+
+msgid "item.minecraft.splash_potion.effect.thick"
+msgstr "喷溅型浓稠的药水"
+
+msgid "item.minecraft.splash_potion.effect.turtle_master"
+msgstr "喷溅型神龟药水"
+
+msgid "item.minecraft.splash_potion.effect.water"
+msgstr "喷溅型水瓶"
+
+msgid "item.minecraft.splash_potion.effect.water_breathing"
+msgstr "喷溅型水肺药水"
+
+msgid "item.minecraft.splash_potion.effect.weakness"
+msgstr "喷溅型虚弱药水"
+
+msgid "item.minecraft.splash_potion.effect.weaving"
+msgstr "喷溅型盘丝药水"
+
+msgid "item.minecraft.splash_potion.effect.wind_charged"
+msgstr "喷溅型蓄风药水"
+
+msgid "item.minecraft.spruce_boat"
+msgstr "云杉木船"
+
+msgid "item.minecraft.spruce_chest_boat"
+msgstr "云杉木运输船"
+
+msgid "item.minecraft.spyglass"
+msgstr "望远镜"
+
+msgid "item.minecraft.squid_spawn_egg"
+msgstr "鱿鱼刷怪蛋"
+
+msgid "item.minecraft.stick"
+msgstr "木棍"
+
+msgid "item.minecraft.stone_axe"
+msgstr "石斧"
+
+msgid "item.minecraft.stone_hoe"
+msgstr "石锄"
+
+msgid "item.minecraft.stone_pickaxe"
+msgstr "石镐"
+
+msgid "item.minecraft.stone_shovel"
+msgstr "石锹"
+
+msgid "item.minecraft.stone_spear"
+msgstr "石矛"
+
+msgid "item.minecraft.stone_sword"
+msgstr "石剑"
+
+msgid "item.minecraft.straw_bed"
+msgstr "麦秆床"
+
+msgid "item.minecraft.stray_spawn_egg"
+msgstr "流浪者刷怪蛋"
+
+msgid "item.minecraft.strider_spawn_egg"
+msgstr "炽足兽刷怪蛋"
+
+msgid "item.minecraft.string"
+msgstr "线"
+
+msgid "item.minecraft.sugar"
+msgstr "糖"
+
+msgid "item.minecraft.sulfur_cube_bucket"
+msgstr "硫方怪桶"
+
+msgid "item.minecraft.sulfur_cube_spawn_egg"
+msgstr "硫方怪刷怪蛋"
+
+msgid "item.minecraft.suspicious_stew"
+msgstr "谜之炖菜"
+
+msgid "item.minecraft.swamp_explorer_map"
+msgstr "沼泽探险家地图"
+
+msgid "item.minecraft.swamp_hut_map"
+msgstr "沼泽小屋地图"
+
+msgid "item.minecraft.sweet_berries"
+msgstr "甜浆果"
+
+msgid "item.minecraft.tadpole_bucket"
+msgstr "蝌蚪桶"
+
+msgid "item.minecraft.tadpole_spawn_egg"
+msgstr "蝌蚪刷怪蛋"
+
+msgid "item.minecraft.taiga_village_map"
+msgstr "针叶林村庄地图"
+
+msgid "item.minecraft.tide_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.tide_armor_trim_smithing_template.new"
+msgstr "潮汐盔甲纹饰"
+
+msgid "item.minecraft.tipped_arrow"
+msgstr "药箭"
+
+msgid "item.minecraft.tipped_arrow.effect.awkward"
+msgstr "药箭"
+
+msgid "item.minecraft.tipped_arrow.effect.empty"
+msgstr "不可合成的药箭"
+
+msgid "item.minecraft.tipped_arrow.effect.fire_resistance"
+msgstr "抗火之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.freezing"
+msgstr "冰冻之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.harming"
+msgstr "伤害之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.healing"
+msgstr "治疗之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.infested"
+msgstr "虫蚀之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.invisibility"
+msgstr "隐身之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.leaping"
+msgstr "跳跃之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.levitation"
+msgstr "飘浮之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.luck"
+msgstr "幸运之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.mundane"
+msgstr "药箭"
+
+msgid "item.minecraft.tipped_arrow.effect.night_vision"
+msgstr "夜视之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.oozing"
+msgstr "渗浆之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.poison"
+msgstr "剧毒之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.regeneration"
+msgstr "再生之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.slow_falling"
+msgstr "缓降之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.slowness"
+msgstr "迟缓之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.strength"
+msgstr "力量之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.swiftness"
+msgstr "迅捷之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.thick"
+msgstr "药箭"
+
+msgid "item.minecraft.tipped_arrow.effect.turtle_master"
+msgstr "神龟之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.water"
+msgstr "喷溅之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.water_breathing"
+msgstr "水肺之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.weakness"
+msgstr "虚弱之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.weaving"
+msgstr "盘丝之箭"
+
+msgid "item.minecraft.tipped_arrow.effect.wind_charged"
+msgstr "蓄风之箭"
+
+msgid "item.minecraft.tnt_minecart"
+msgstr "TNT矿车"
+
+msgid "item.minecraft.torchflower_seeds"
+msgstr "火把花种子"
+
+msgid "item.minecraft.totem_of_undying"
+msgstr "不死图腾"
+
+msgid "item.minecraft.trader_llama_spawn_egg"
+msgstr "行商羊驼刷怪蛋"
+
+msgid "item.minecraft.trial_explorer_map"
+msgstr "试炼探险家地图"
+
+msgid "item.minecraft.trial_key"
+msgstr "试炼钥匙"
+
+msgid "item.minecraft.trident"
+msgstr "三叉戟"
+
+msgid "item.minecraft.tropical_fish"
+msgstr "热带鱼"
+
+msgid "item.minecraft.tropical_fish_bucket"
+msgstr "热带鱼桶"
+
+msgid "item.minecraft.tropical_fish_spawn_egg"
+msgstr "热带鱼刷怪蛋"
+
+msgid "item.minecraft.turtle_helmet"
+msgstr "海龟壳"
+
+msgid "item.minecraft.turtle_scute"
+msgstr "海龟鳞甲"
+
+msgid "item.minecraft.turtle_spawn_egg"
+msgstr "海龟刷怪蛋"
+
+msgid "item.minecraft.vex_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.vex_armor_trim_smithing_template.new"
+msgstr "恼鬼盔甲纹饰"
+
+msgid "item.minecraft.vex_spawn_egg"
+msgstr "恼鬼刷怪蛋"
+
+msgid "item.minecraft.villager_spawn_egg"
+msgstr "村民刷怪蛋"
+
+msgid "item.minecraft.vindicator_spawn_egg"
+msgstr "卫道士刷怪蛋"
+
+msgid "item.minecraft.wandering_trader_spawn_egg"
+msgstr "流浪商人刷怪蛋"
+
+msgid "item.minecraft.ward_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.ward_armor_trim_smithing_template.new"
+msgstr "监守盔甲纹饰"
+
+msgid "item.minecraft.warden_spawn_egg"
+msgstr "监守者刷怪蛋"
+
+msgid "item.minecraft.warm_ocean_ruins_map"
+msgstr "暖水海底废墟地图"
+
+msgid "item.minecraft.warped_fungus_on_a_stick"
+msgstr "诡异菌钓竿"
+
+msgid "item.minecraft.water_bucket"
+msgstr "水桶"
+
+msgid "item.minecraft.wayfinder_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.wayfinder_armor_trim_smithing_template.new"
+msgstr "向导盔甲纹饰"
+
+msgid "item.minecraft.wheat"
+msgstr "小麦"
+
+msgid "item.minecraft.wheat_seeds"
+msgstr "小麦种子"
+
+msgid "item.minecraft.white_bundle"
+msgstr "白色收纳袋"
+
+msgid "item.minecraft.white_cushion"
+msgstr "白色坐垫"
+
+msgid "item.minecraft.white_dye"
+msgstr "白色染料"
+
+msgid "item.minecraft.white_harness"
+msgstr "白色挽具"
+
+msgid "item.minecraft.wild_armor_trim_smithing_template"
+msgstr "锻造模板"
+
+msgid "item.minecraft.wild_armor_trim_smithing_template.new"
+msgstr "荒野盔甲纹饰"
+
+msgid "item.minecraft.wind_charge"
+msgstr "风弹"
+
+msgid "item.minecraft.witch_spawn_egg"
+msgstr "女巫刷怪蛋"
+
+msgid "item.minecraft.wither_skeleton_spawn_egg"
+msgstr "凋灵骷髅刷怪蛋"
+
+msgid "item.minecraft.wither_spawn_egg"
+msgstr "凋灵刷怪蛋"
+
+msgid "item.minecraft.wolf_armor"
+msgstr "狼铠"
+
+msgid "item.minecraft.wolf_spawn_egg"
+msgstr "狼刷怪蛋"
+
+msgid "item.minecraft.wooden_axe"
+msgstr "木斧"
+
+msgid "item.minecraft.wooden_hoe"
+msgstr "木锄"
+
+msgid "item.minecraft.wooden_pickaxe"
+msgstr "木镐"
+
+msgid "item.minecraft.wooden_shovel"
+msgstr "木锹"
+
+msgid "item.minecraft.wooden_spear"
+msgstr "木矛"
+
+msgid "item.minecraft.wooden_sword"
+msgstr "木剑"
+
+msgid "item.minecraft.woodland_explorer_map"
+msgstr "林地探险家地图"
+
+msgid "item.minecraft.woodland_mansion_map"
+msgstr "林地府邸地图"
+
+msgid "item.minecraft.writable_book"
+msgstr "书与笔"
+
+msgid "item.minecraft.written_book"
+msgstr "成书"
+
+msgid "item.minecraft.yellow_bundle"
+msgstr "黄色收纳袋"
+
+msgid "item.minecraft.yellow_cushion"
+msgstr "黄色坐垫"
+
+msgid "item.minecraft.yellow_dye"
+msgstr "黄色染料"
+
+msgid "item.minecraft.yellow_harness"
+msgstr "黄色挽具"
+
+msgid "item.minecraft.zoglin_spawn_egg"
+msgstr "僵尸疣猪兽刷怪蛋"
+
+msgid "item.minecraft.zombie_horse_spawn_egg"
+msgstr "僵尸马刷怪蛋"
+
+msgid "item.minecraft.zombie_nautilus_spawn_egg"
+msgstr "僵尸鹦鹉螺刷怪蛋"
+
+msgid "item.minecraft.zombie_spawn_egg"
+msgstr "僵尸刷怪蛋"
+
+msgid "item.minecraft.zombie_villager_spawn_egg"
+msgstr "僵尸村民刷怪蛋"
+
+msgid "item.minecraft.zombified_piglin_spawn_egg"
+msgstr "僵尸猪灵刷怪蛋"

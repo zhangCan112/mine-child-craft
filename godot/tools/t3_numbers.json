@@ -155,6 +155,12 @@
     },
     "godot/mc_engine/internal/hud/hud_air.gd": {
       "10": "10 气泡上限循环（规格 §6.1 结构常量，票 W4-01 契约 4）"
+    },
+    "godot/mc_engine/internal/hud/hud_pause.gd": {
+      "100.0": "音量滑条 0–100 → 线性 0–1 换算（规格 §6.1 设置页设计常量，票 W4-03 契约 2）"
+    },
+    "godot/mc_engine/public/mc_audio.gd": {
+      "0.0": "静音阈值 linear <= 0（API §3.9 set_volume 语义，票 W4-03 契约 4）"
     }
   },
   "allow_marker": "# t3:allow"

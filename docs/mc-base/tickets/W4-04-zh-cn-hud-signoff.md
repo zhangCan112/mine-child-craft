@@ -30,4 +30,14 @@
 - 回执成员变量接；`after_each`：`Mc.packs.unload("vanilla")` + `TranslationServer.set_locale("")`。
 
 ## 实测记录
-（待填）
+（2026-12-04 · 实现 glm-5.3-flash）
+
+- **keys 数**：`node godot/tools/bake-vanilla-lang.mjs` → `{"keys":2797}`（zh_cn.json 全 8803 键，收 `item/block.minecraft.*` 纯名 2797，值含 `%` 的格式串跳过）；`--verify` exit 0（`verify OK: keys=2797, lang/font 2 件 sha1 一致`）≥ 1500 ✓。产物 UTF-8 无 BOM（首字节 109='m'）+ LF。
+- **字体行列映射校正（facts）**：`default.png` = jar `textures/font/ascii.png`（128×128，索引色 1bpp，白字透明底，16×16 格 8×8/格）。像素核验（解 PNG 数每格 ink）：正确映射为 **col = code%16、row = ⌊code/16⌋**（char id 即 code 本身）；票面公式 `id=32+i, x=(i%16)*8, y=⌊i/16⌋*8` 会错位 **32/95 格**（如 'A'=code65 实际在 (row4,col1) ink=18，票面算到 (row2,col1) ink=6）。`mc_ascii.fnt` 按校正映射生成（width=6 / xadvance=7 照票面，字形实际 5×7）。
+- **坑：`default.png` 不在 W3-04 导入清单里**——jar 的 `assets/minecraft/font/` 只有 7 个 json，字形页在 `textures/font/`（import-vanilla MAP 未收）。已从 jar 手动 `tar -xf` 提取 ascii.png → `packs/vanilla/font/default.png`（810 B），bake-vanilla-lang.mjs 对缺失 exit 1 防呆。建议 W3-04 票尾补记。
+- **坑：Godot 4.7 的 `.po` 无导入器产物**——`.po` 是 core 资源加载器（translation_loader_po）直接 `ResourceLoader.load` 得 `Translation`，**不产 `zh_cn.po.import` / `zh_cn.translation`**；验收 1 的 `Test-Path .../lang/zh_cn.translation` 为 **False（偏差，本质等价）**：headless 实测 `load("res://packs/vanilla/lang/zh_cn.po")` → Translation，`translate("item.minecraft.stick") == "木棍"`、unload 后回键。`font/mc_ascii.fnt.import` 与 `font/default.png.import` 产物存在 ✓（`--import` 两遍）。
+- **GUT**：`tests/unit/test_vanilla_lang.gd` 单跑 4/4 passed（locale zh_CN / stick 木棍 / crafting_table 工作台 / oak_log 橡木原路 / oak_planks 橡木木板经 place_block 选键 / unload 回键 / `mc/locale="en"` 覆盖时不 set_locale——注：本机 OS locale 即 zh_CN，覆盖用例需先显式 `set_locale("en")`）。**全套 GUT 本轮超时红**：godot-headless 包装 600 s 超时，属 W4-03 并行在改（held_item / pause_settings / play_scene 新测试进套件），非本票引入。
+- **截图**：DESK 全套 8 场景 exit 0（basic / inventory / crafting / held / pause / settings / f3 / zh）+ zh 产 2 图共 9 张，断言输出逐条见 `.scratch/mc-engine/hud-shots.md`。CJK 断言口径偏差：物品名 Label 控件矩形（182×18）下沿压 xp 条 / 快捷栏底图，按票面"矩形内非背景像素"比得 0.74–0.78 假阳性；改统计**近白像素（字形本体）**：`橡木原木` white=111 ≥ 20、白像素外接框密度 0.1037 < 0.60 ✓。tooltip 配色：边框 #5000FF=114 px、底 #100010=374 px 各 ≥ 1 ✓。
+- **坑：皮肤场景覆写曾冲掉贴图导出**——hotbar.tscn / xp.tscn 原有 `tex_panel/tex_selection/tex_background/tex_progress` ext_resource，加字体覆写时需合并保留（basic 场景 hotbar 逐像素 0.0020 红 → 合并后 1.0000 绿）。实例子节点覆写模式 `[node name="X" parent="." index="n"]` 与 W4-02 既有 `Panel` 覆写同款，运行时生效无需 editable 标记。
+- **npm test / node --test**：mc-engine 35 测 31 绿 3 红，红项全部落 W4-03 在改文件（module-header：held_item.gd / mc_audio.gd 缺「## 可测性:」；T3：hud_debug.gd / hud_pause.gd / mc_audio.gd 5 处白名单外数值；GUT 超时）。本票新增/改动文件（bake-vanilla-lang.mjs、mc_packs.gd、manifest.json、font/lang 资产、6 个皮肤 tscn、test_vanilla_lang.gd、hud_shot.gd zh 场景）零违规。
+- **未决（移交）**：① W4-03 收尾后重跑全套 GUT / npm test / hud_shot（其 `--out` 传 zh 时第一图路径固定 res://test-results/hud，如需改落 .scratch 由 W4-03 统一）；② `.po` 无导入产物的偏差是否回写验收 1 措辞，由架构师裁定；③ default.png 提取步骤宜回补进 import-vanilla.mjs MAP（本轮未动其文件）。

@@ -1,11 +1,18 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://mc_engine/public/hud/inventory_base.tscn" id="1_base"]
 [ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/inventory.png" id="2_tex"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="3_font"]
 
 [sub_resource type="StyleBoxTexture" id="sbt_inv"]
 texture = ExtResource("2_tex")
 region_rect = Rect2(0, 0, 176, 166)
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("3_font")
+font_size = 8
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
 
 [node name="Inventory" instance=ExtResource("1_base")]
 
@@ -23,3 +30,6 @@ show_backgrounds = false
 
 [node name="Hotbar" parent="."]
 show_backgrounds = false
+
+[node name="Title" parent="." index="1"]
+label_settings = SubResource("ls_title")

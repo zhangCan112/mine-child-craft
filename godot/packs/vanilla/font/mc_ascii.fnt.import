@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://c2ogc1l2gac3y"
+path="res://.godot/imported/mc_ascii.fnt-b4897cc5f4d8a3065692ed82755b0af4.fontdata"
+
+[deps]
+
+source_file="res://packs/vanilla/font/mc_ascii.fnt"
+dest_files=["res://.godot/imported/mc_ascii.fnt-b4897cc5f4d8a3065692ed82755b0af4.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

@@ -20,3 +20,5 @@ func _ready() -> void:
 			add_child(load("res://app/bridge_check.tscn").instantiate())
 		elif query.contains("scene=bench"):
 			add_child(load("res://app/bench_web.tscn").instantiate())  # W2-06 基准页
+		elif query.contains("scene=play"):
+			add_child(load("res://app/play.tscn").instantiate())  # W4-06 可玩入口

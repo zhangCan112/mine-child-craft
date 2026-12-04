@@ -23,6 +23,18 @@ var _wheel: int = 0
 var _blocked: bool = false
 
 
+func _ready() -> void:
+	# 票 W4-03 实测补充：project.godot 预置的 mc_* 动作此前不在 _actions（action_pressed 只发
+	# 已注册动作）→ 引擎自处理动作（E / ESC / F3 / attack，plan §1.9）在生产路径永不触发。
+	# 启动时从 InputMap 收编预置 mc_* 动作（不建绑定）。
+	for act: StringName in InputMap.get_actions():
+		var s := String(act)
+		if s.begins_with("mc_"):
+			var name := StringName(s.substr(3))
+			if not _actions.has(name):
+				_actions.append(name)
+
+
 # 仅注册期：InputMap 建 mc_<name> 并挂绑定；重复注册追加绑定；触控按钮 / 图标留 W3
 func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void:
 	var act := _action_name(name)

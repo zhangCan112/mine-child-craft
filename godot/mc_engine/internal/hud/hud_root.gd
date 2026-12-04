@@ -47,8 +47,12 @@ func _layout() -> void:
 	if viewport == null or _container == null or get_viewport() == null:
 		return
 	var win := DisplayServer.window_get_size()
-	if win.x <= 0 or win.y <= 0:
-		win = Vector2i(get_viewport().get_visible_rect().size)  # headless：窗口 0×0 → 项目视口尺寸
+	# 偏差记票尾（W4-03）：headless 实测 window_get_size / visible_rect 均为 (1280, 1280)（非项目
+	# 视口 1280×720）→ GUI scale 画布失配；headless 一律读项目视口尺寸设置（同 0×0 回退路径）
+	if win.x <= 0 or win.y <= 0 or DisplayServer.get_name() == "headless":
+		win = Vector2i(
+			int(ProjectSettings.get_setting("display/window/size/viewport_width")),
+			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	var r := maxi(1, int(round(get_viewport().get_final_transform().get_scale().x)))
 	var s := _Layout.gui_scale(win, _Settings.gui_scale())
 	_write_parent_s(s)

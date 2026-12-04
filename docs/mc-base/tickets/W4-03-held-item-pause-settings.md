@@ -31,4 +31,11 @@
 - `after_each`：删 `user://mc/settings.cfg`、`end_world(false)`、`Mc.hud._on_world_ended()`；回执成员变量接。
 
 ## 实测记录
-（待填）
+- GUT(tests/unit/test_held_item.gd)：2/2 过（三态 / 图标跟随 / attack→6 tick 回位 / 暂停冻结 / player_place 新挥手）。坑①：McInput.action_pressed 只发**已注册**动作，project.godot 预置 mc_* 不在 _actions → 引擎自处理动作生产路径永不触发；已在 mc_input._ready 收编（W3-02 文件补充，偏差记此）。坑②：McEvents.emit 经 callv **展开**载荷 → 订阅方须按 (pos, old, new, cause) 四参签名，不是单 Array 参。
+- GUT(tests/unit/test_pause_settings.gd)：7/7 过、38 断言（暂停/恢复、GUI scale 2→(640,360)·自动→(426,240)、可视距离 6→_default_radius==6·0→10、皮肤 mc_bare、音量 50→linear_to_db(0.5)±0.1·0→mute、保存并退出清场 + Mc.save.has(1)、F3 八行含 XYZ/FPS/Chunk）。
+- 坑③：ConfigFile.save 不建 user://mc 父目录 → settings.cfg 静默缺失；settings.save 已补 make_dir。坑④：headless 实测 window_get_size / visible_rect 均 (1280,1280)（非 1280×720）→ hud_root._layout headless 回退读项目视口设置（W4-01 文件偏差记此）。坑⑤：暂停期间 tick 停 → 用例不得用「等 tick」推进（原始帧）；headless 下 Input.mouse_mode 不反映 CAPTURED → 用例跳过、桌面路径目检。坑⑥：跑全套前残留 slot 存档 + 上轮 start_world(load 路径) 曾挂起 → 用例 before_all 清 user://mc。
+- 偏差：保存并退出 = `Mc.game._save_and_quit()`（内部协程），暂停屏只转调——await 句柄不能挂屏上（关屏即 free，协程永不续）；用例轮询 player==null。held_split_viewport=false 分支已实现（Hand reparent 玩家相机）未单测（headless 无相机收益，记未决）。Arm 皮肤换色未接（McHudSkin 无颜色字段，占位色在 tscn）。
+- 设置页五键实测：GUI scale 2/自动 → 子视口 (640,360)/(426,240) + settings.cfg 落盘；音量 50/0 → bus0 dB/mute；可视距离 6 → _default_radius==6；皮肤 → _current_skin==mc_bare；分辨率（DisplayServer.window_set_size）仅桌面有效，headless 未断言。
+- 截图（DESK，均 exit 0）：godot/test-results/hud/hud_held.png（右下 1/4 非背景 24.1% ≥5%，挥手中段 BlockCube 目检 ✓）/ hud_pause.png（按钮矩形非背景 99.9%，三按钮 200×20 行距 24 居中 ✓）/ hud_settings.png（99.9%，设置面板 ✓）/ hud_f3.png（左上 1/4 10.6% ≥1%，八行 F3 目检 ✓）。
+- 静态门禁：T1 M=177/180（McAudio 6 + 门面 14 属性齐，missing=McGoal）；T2 零命中；T3 全白名单（登记 mc_audio 0.0 / hud_pause 100.0）；模块头五要素过。
+- 收口实测：`node --test test/mc-engine/*.test.js` 34/34 过（含 godot-headless 全量 GUT 275 s，未超时）。`npm test` 3434/3435：唯一红 = godot-headless 偶发（test_block_updates test_handler_edit_100_times / torch 当 tick 计数 2≠1——把本票共享文件改动 stash 后基线同样红 → **预存在**，test_block_updates 跨用例遗留订阅计数，归 W4-05 清还；重跑 mc-engine 域 34/34 全绿）。

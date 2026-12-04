@@ -34,4 +34,13 @@
 - 回执用成员变量接；`after_each`：`Input.action_release` 全部、`Mc.events.off(id)`、`end_world(false)`、删 `user://mc/slot1`。
 
 ## 实测记录
-（待填）
+- headless 六项（`GUT(tests/unit/test_play_scene.gd)` 隔离跑 2026-12-04，32 断言全过 12.97 s）：①走 mc_forward 30 tick 位移 6.000 格（≥2.0）②挖 18 tick 脚下格空气 + mc:item 掉落 +1 ③放 oak_planks 5→4 目标格非空气 ④E→栈顶 inventory；ESC→栈空+阻断解除 ⑤hotbar/health/hunger 常驻在树且 visible ⑥world_ended 回执 + save.has(1) + 重进玩家就绪。
+- 偏差①：headless `Input.mouse_mode` 恒读 VISIBLE(0)（DisplayServer 不持指针态）→ ④捕获断言仅非 headless 跑；ticket 提示"headless 可读写"与 4.7.2 实测不符。
+- 偏差②（引擎缺口，app 侧补）：`McInput._input` 只对 `register_action` 登记过的语义动作发 action_pressed，生产无人登记 → HUD 收不到 E/ESC。play.gd `_ready` 经公开 API `register_action(&"inventory"/&"pause"/&"debug", [])` 补登记（绑定已在 project.godot）。
+- 偏差③：W4-05 未合入 → play.gd 照 bench_web 手动注册 4 gen（票内分支）；W4-05 合入后删。
+- 桌面 `hud_shot --scene=play`：heart/food=1.0，hotbar=0.2310 红——同帧 `--scene=basic` hotbar=0.002 也红（像素探针：底图整区未绘制，img==bg==黑）→ 并行 W4-03/04 中间态回归（hotbar 底图丢失），非本票场景问题；待上游修复后复跑。
+- W4-03 held_item 手持方块/手臂盖快捷栏右段 → 抓帧期间隐藏 held_item（截图不含手持物，偏差已注释）。
+- Web：export-web.ps1 exit 0（wasm 37.68 MB / pck 3.41 MB）→ serve-web.mjs:8090 → CDP `?scene=play` 截图 `.scratch/mc-engine/hud-shots/play_web.png`（navigate 后 60 s 截，世界+HUD 在）。进场墙钟精确值未取（entry.json 在 IDB，CDP 不可达），上界 60 s。
+- Web 目检：held_item 分视口左上白块（R2 风险信号，W4-03 域待查）；hotbar 底图同样缺失（同上游回归）。
+- `Select-String play.gd 'Mc\.[a-z]+\._|mc_engine/internal'` = 0 命中；`npm test`：T1 / T2 / gdlint 绿（T1 事件名表同步 t1-api-registry.test.js expected +world_started/world_ended）；红项全部在 W4-03 并行中间态文件——T3 5 处（hud_debug/hud_pause/mc_audio）+ module-header 2 处（held_item/mc_audio 缺「## 可测性:」）+ basic 截图 hotbar 回归，均非本票写域；本票文件（play/main/test_play_scene/hud_shot）零违规。
+- GUT 全量：并行机器争用下 node 看门狗 600 s 两次超时 / 直接跑被外层超时终止（进行至 test_held_item）；本票用例隔离跑全过（32 断言），早前全量跑 36 文件仅本票已修项红。
