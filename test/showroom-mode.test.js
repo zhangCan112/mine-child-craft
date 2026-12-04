@@ -1019,13 +1019,16 @@ test('体验馆: TNT 链式接力 — 圈内第二块被接力点燃(块还在),
   ShowroomMode.onMouse(0, {x: 80, y: G + 1, z: 58});
   ShowroomMode.update(0.05); /* 点燃 A */
   assert.strictEqual(ShowroomMode.fuses.length, 1, 'A 引信在位');
-  ShowroomMode.update(1.6); /* A 爆 → B 接力点燃(不即爆) */
+  ShowroomMode.update(1.6); /* A 爆 → B 接力点燃(两拍读扫: 爆前同判, 支撑后塌) */
   assert.strictEqual(api.getBlock(80, G + 1, 58), 0, 'A 爆');
-  assert.strictEqual(api.getBlock(80, G + 1, 61), B_TNT, 'B 块还在(接力而非同爆)');
-  assert.strictEqual(ShowroomMode.fuses.length, 1, 'B 引信在位');
-  assert.strictEqual(ShowroomMode.fuses[0].z, 61, '接力引信=B 的位置');
+  assert.strictEqual(api.getBlock(80, G + 1, 61), 0, 'B 原格腾空(级联移动语义)');
+  assert.strictEqual(api.getBlock(80, G, 61), B_TNT,
+      'B 被接力点燃且带着引信下沉一格(重力 TNT 2026-12 用户票: 脚下支撑 (80,G,61) 同爆塌掉)');
+  assert.strictEqual(ShowroomMode.fuses.length, 1, 'B 引信在位(没有因移动丢失)');
+  assert.strictEqual(ShowroomMode.fuses[0].y, G, '接力引信随迁到落点(漏迁=旧位空烧永不爆)');
+  assert.strictEqual(ShowroomMode.fuses[0].z, 61, '接力引信=B 的落位');
   ShowroomMode.update(1.6); /* B 爆 */
-  assert.strictEqual(api.getBlock(80, G + 1, 61), 0, 'B 二拍连环爆');
+  assert.strictEqual(api.getBlock(80, G, 61), 0, 'B 二拍连环爆(在落点起爆)');
   assert.strictEqual(ShowroomMode.fuses.length, 0, '引信清空');
 });
 

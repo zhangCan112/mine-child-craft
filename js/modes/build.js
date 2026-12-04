@@ -543,7 +543,11 @@ const buildHoldMine = mkHoldMine((hit) => BuildMode.onMouse(0, hit));
     各自爆炸, 一节节炸过去, 2026-12 用户票改口)。
     点燃走左键(挖路径, 手持任意): 「指着 TNT 左键=引爆, 右键/
     触屏轻点=照常摆放」(2026-12 用户票改口: 摆放键不触发 TNT); 触屏点燃=挖
-    动作路径(铲子 ⛏️ 瞄 TNT 短按/长按连挖扫过), TNT 面上贴放不再被点燃吞掉。 */
+    动作路径(铲子 ⛏️ 瞄 TNT 短按/长按连挖扫过), TNT 面上贴放不再被点燃吞掉。
+    **重力**(2026-12 用户票): TNT=fall 旗标方块(config 级联白名单)——支撑被
+    炸/挖掉的 TNT 按级联规则④整体下沉(放置半空即落地 P9 同沙), 点燃中的
+    TNT 随级联移动时引信坐标随迁(buildFusesFollow, 漏迁=引信在旧坐标空烧,
+    到点「块不在就熄灭」永不爆)。 */
 const BUILD_TNT_FUSE = 1.5; /* 引信秒数(探险 ADV_TNT_FUSE 同款) */
 const BUILD_TNT_R = 3.5; /* 单块爆炸半径(探险 ADV_TNT_R 同款) */
 const BUILD_TNT_STACK_STEP = 1.25; /* 聚叠步长: 簇内每多一块 TNT 的半径增幅 */
@@ -581,6 +585,23 @@ function buildFuseTick(dt) {
       /* 块还在才爆: 被同伴聚叠爆吞并的 TNT, 其残留引信就地熄灭(否则空爆二次结算) */
       if (getBlock(f.x, f.y, f.z) === B_TNT) {
         buildExplode(f.x, f.y, f.z);
+      }
+    }
+  }
+}
+/* 引信随迁(重力 TNT 接线, 2026-12 用户票): TNT 带 fall 旗标后, 被级联移动的
+    点燃 TNT(支撑被炸/挖掉而下沉)引信坐标跟到落点——否则引信在旧坐标空烧,
+    到点「块还在才爆」守卫就地熄灭, 点着的 TNT 永远不爆。只认移动条目
+    ({x,y,z,id,to}): TNT 是 fall 块, 级联对它只移不拆, 移除条目不会出现。
+    爆炸与挖/放两条编辑路径都吃级联清单, 各调一次(清单是逐格即时结算的
+    增量, 顺序消费天然正确——先爆的先迁, 后爆的接着迁)。 */
+function buildFusesFollow(removed) {
+  for (const r of removed) {
+    if (r.id !== B_TNT || !r.to) continue;
+    for (const f of buildFuses) {
+      if (f.x === r.x && f.y === r.y && f.z === r.z) {
+        f.x = r.to.x; f.y = r.to.y; f.z = r.to.z;
+        break;
       }
     }
   }
@@ -652,6 +673,7 @@ function buildExplode(x, y, z) {
   for (const c of cells) buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
   const results = editBlockBulk(cells);
   for (const res of results) {
+    buildFusesFollow(res.removed); /* 重力 TNT 引信随迁(移动条目, 先于起爆消费) */
     for (const c of res.removed) {
       buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
       if (c.to) buildJournal.mark(blockKey(c.to.x, c.to.y, c.to.z), c.id);
@@ -733,6 +755,7 @@ const BuildMode = mkMode({
     /* 记账供存档(liquid D8): 流体格带 {id,lv}(放置=源 lv0), 其余保持数字
        (编码判据单份在 world-journal-core 的 fluidCell); mark 自带置脏 */
     buildJournal.mark(blockKey(e.x, e.y, e.z), fluidCell(e.id, 0, BLOCKS));
+    buildFusesFollow(e.removed); /* 重力 TNT 引信随迁: 挖塌点燃 TNT 的支撑, 引信跟到落点 */
     for (const r of e.removed) {/* 级联同记(D5/D7): 移动两格(原格 0+落格 id), 移除一格 */
       buildJournal.mark(blockKey(r.x, r.y, r.z), 0);
       if (r.to) buildJournal.mark(blockKey(r.to.x, r.to.y, r.to.z), r.id);

@@ -5123,29 +5123,42 @@ function advTntTapStep(state, held, blocked, dt) {
    read 为方块读 seam, 动作全经 sink({ignite, edit, sapling, drop}) 注入——
    edit 对应「触发格先记账+editBlock+级联记账」的整段(壳接线), 签名附带方块
    id(奖励箱家族破坏计划认主: 小箱按 id、大箱按四邻, D18), 爆炸观感
-   (Fx.boom)与怪物波及(advTntWave)不在此。遍历序 dx→dy→dz 与历史壳实现
-   逐字一致(同世界同破坏序=同 edits 账本, 确定性重放红线)。 */
+   (Fx.boom)与怪物波及(advTntWave)不在此。
+   **两拍读扫**(重力 TNT, 2026-12 用户票): 先整圈读快照(ring, dx→dy→dz 序)
+   再动手——引爆与破坏的判据全部取自爆炸前世界。旧单趟交错扫描里, 圈内
+   TNT 的支撑若排在它前面被炸(浅层先于深层), 支撑塌掉它当场下沉, 扫到
+   原格已是空气——「下沉逃过接力」成永不爆的哑块; 两拍后拍一先点燃全圈
+   TNT, 拍二炸塌支撑引发的级联下沉由模式层引信随迁缝接住(advFusesFollow)。
+   拍一零世界写不产账; 拍二破坏 edit 序与旧单趟逐字一致 = edits 账本序
+   不变(确定性重放红线)。 */
 function advExplodeCells(x, y, z, read, sink, rand) {
   const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
   const r = Math.ceil(ADV_TNT_R);
+  const ring = [];
   for (let dx = -r; dx <= r; dx++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dz = -r; dz <= r; dz++) {
         const bx = x + dx; const by = y + dy; const bz = z + dz;
         if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > ADV_TNT_R) continue;
-        const id = read(bx, by, bz);
-        if (id === B_TNT) {
-          sink.ignite(bx, by, bz); /* 链式引爆: 圈内 TNT 接力点燃 */
-          continue;
-        }
-        const def = id ? BLOCKS[id] : null;
-        if (!def || def.hard == null) continue; /* 空气/水/创造专属免疫(字段缺失判据) */
-        sink.edit(bx, by, bz, id); /* id 附带透传(奖励箱家族计划认主, D18; 旧 sink 桩少参不炸) */
-        if (id === B_SAPLING) sink.sapling(bx, by, bz);
-        if (def.crop && sink.crop) sink.crop(bx, by, bz); /* 掀掉麦苗撤生长计时(farm-and-recipe D3) */
-        for (const d of advTntRoll(id, rand)) sink.drop(d.id, d.n, bx + 0.5, by + 0.8, bz + 0.5);
+        ring.push([bx, by, bz]);
       }
     }
+  }
+  /* 拍一: 圈内 TNT 全部接力点燃(不破坏, MC 爆前同判口径) */
+  for (const c of ring) {
+    if (read(c[0], c[1], c[2]) === B_TNT) sink.ignite(c[0], c[1], c[2]);
+  }
+  /* 拍二: 可采集格逐格破坏(序同旧单趟) */
+  for (const c of ring) {
+    const id = read(c[0], c[1], c[2]);
+    /* 拍一已点燃(不破坏不重复点; 中途级联挪走的读新位照跳) */
+    if (id === B_TNT) continue;
+    const def = id ? BLOCKS[id] : null;
+    if (!def || def.hard == null) continue; /* 空气/水/创造专属免疫(字段缺失判据) */
+    sink.edit(c[0], c[1], c[2], id); /* id 附带透传(奖励箱家族计划认主, D18; 旧 sink 桩少参不炸) */
+    if (id === B_SAPLING) sink.sapling(c[0], c[1], c[2]);
+    if (def.crop && sink.crop) sink.crop(c[0], c[1], c[2]); /* 掀掉麦苗撤生长计时(farm-and-recipe D3) */
+    for (const d of advTntRoll(id, rand)) sink.drop(d.id, d.n, c[0] + 0.5, c[1] + 0.8, c[2] + 0.5);
   }
 }
 

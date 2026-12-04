@@ -223,6 +223,14 @@ Object.assign(BLOCKS[8], {fall: true}); // 沙子: 重力方块(失去支撑整�
   `Fx.fallBlock`（1×1×1 色块自原位坠至落位，重力加速度+着地淡出，逐块 40ms 阶梯），
   纯 overlay 不承载语义，上限 24 块超出静默。editBlockDirty（坦克批量）不放动画
   （远场景自带爆风观感）。
+- **2026-12 增补（用户票）：TNT 入列 fall 白名单**——`Object.assign(BLOCKS[B_TNT],
+  {fall: true})`（MC 口径：TNT 也是重力方块）。规则④/P9 零改动自动覆盖：支撑被炸
+  （建造 editBlockBulk/探险 editBlock）/挖掉的 TNT 整体下沉，放置半空即落。配套
+  **引信随迁**：点燃中的 TNT 被级联移动时引信坐标跟到落点（漏迁=引信在旧坐标空烧，
+  「块还在才爆」守卫就地熄灭永不爆）——建造 `buildFusesFollow`（build.js，吃爆炸
+  editBlockBulk 与挖放 editHit 两处级联清单）、探险 `advFusesFollow`（adventure.js，
+  挂 place-kit `applyCascade` 新增 `opts.onCascade` 注入缝，挖掘/蓄力链/TNT 链/配对
+  方块四路径一缝收口）。探险 init 清扫（D9）顺带治愈旧档浮空 TNT，同一口径。
 
 ## D8 · 倒树观感（二期）：落块雨（P13）
 

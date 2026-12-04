@@ -821,6 +821,9 @@ Object.assign(BLOCKS[5], {fell: true}); // 原木: 结构成员(木板 6 不参�
 Object.assign(BLOCKS[7], {need: {id: 5, dist: 4}}); // 树叶: 4 格内有原木才存活
 Object.assign(BLOCKS[B_BIRCH_LOG], {fell: true}); // 白桦木: 同木头 5 结构成员口径(N 稿 F.2 逐字段同口径, T-FOR-16)
 Object.assign(BLOCKS[8], {fall: true}); // 沙子: 重力方块(MC 口径, 二期 D7)
+// TNT: 重力方块(MC 口径, 2026-12 用户票——支撑被炸/挖即整体下沉, 与沙同款;
+// 点燃引信坐标随级联移动, 随迁缝在模式层 build/adventure 各一份)
+Object.assign(BLOCKS[B_TNT], {fall: true});
 
 function faceColor(id, dir) {
   const b = BLOCKS[id];

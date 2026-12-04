@@ -376,7 +376,10 @@ test('建造 TNT 行为链④: 左键点燃(同格重复不叠加); 右键=照�
   vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
   assert.strictEqual(vm.runInContext('buildFuses.length', ctx), 1,
       '同格重复点击不叠加引信');
-  /* 右键(触屏轻点同路) = 摆放键, 不触发 TNT: 选中 TNT 槽贴 TNT 面放置 */
+  /* 右键(触屏轻点同路) = 摆放键, 不触发 TNT: 选中 TNT 槽贴 TNT 面放置。
+     落点(31,30,30)脚下先垫石块——TNT=fall 旗标(重力 2026-12 用户票), 放置
+     半空即落(P9), 悬空落点会被级联Place 挪走, 断言就无从钉起了 */
+  vm.runInContext('setBlockRaw(31, 29, 30, 4)', ctx);
   vm.runInContext('buildHb.select(2)', ctx);
   vm.runInContext('BuildMode.onMouse(2, {x: 30, y: 30, z: 30, nx: 1, ny: 0, nz: 0})', ctx);
   const right = vm.runInContext(
@@ -388,4 +391,92 @@ test('建造 TNT 行为链④: 左键点燃(同格重复不叠加); 右键=照�
   vm.runInContext('buildTntReset()', ctx);
   assert.strictEqual(vm.runInContext('buildFuses.length', ctx), 0,
       '引信复位清场(换场景 buildLoadScene/重置/模式 cleanup 三处接线同一入口)');
+});
+
+/* ============ TNT 重力(2026-12 用户票): fall 旗标 + 引信随迁 ============ */
+
+/* 几何共用在 (120+,120+) 角落, 远离 ①..⑦ 的 x30..49 装具区——本文件共享
+   vm context 且 bootHouse 只重建场景不清世界, 前序测试的遗留块(如④的
+   (31,30,30) TNT)会参与后续爆炸半径, 同区叠装具即互相污染(⑧初版实测红)。
+   基准几何(三测同款): TNT A(120,30,120) 踩柱脚(120,29,120), 底板(120,20,120),
+   落柱(120,21..29,120)先清空(防野树垫出意外落点); 爆源 B(123,28,119):
+   d(B→柱脚)=√11≈3.32 入 3.5 被毁, d(B→A)=√14≈3.74 出半径——既不并入簇
+   (吸收半径 3.5)也不链式点燃, 纯纯只塌支撑。 */
+function bootGravity(ctx) {
+  vm.runInContext(
+      'for (let y = 21; y <= 29; y++) setBlockRaw(120, y, 120, 0);' +
+      'setBlockRaw(120, 20, 120, 4); setBlockRaw(120, 29, 120, 4);' +
+      'setBlockRaw(120, 30, 120, B_TNT); setBlockRaw(123, 28, 119, B_TNT)', ctx);
+}
+
+test('建造 TNT 行为链⑧: 重力下沉 — 支撑被炸掉, 上方未点燃 TNT 落到地面(级联移动+记账两格)', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  bootGravity(ctx);
+  vm.runInContext('BuildMode.onMouse(0, {x: 123, y: 28, z: 119, nx: 0, ny: 1, nz: 0})', ctx);
+  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.6s: B 起爆 */
+  const end = vm.runInContext(
+      '({old: getBlock(120, 30, 120), pillar: getBlock(120, 29, 120),' +
+      ' landed: getBlock(120, 21, 120), floor: getBlock(120, 20, 120),' +
+      ' markOld: buildEdits[\'house\'].get(\'120,30,120\'),' +
+      ' markNew: buildEdits[\'house\'].get(\'120,21,120\'),' +
+      ' fuses: buildFuses.length})', ctx);
+  assert.strictEqual(end.pillar, 0, '柱脚石被 B 爆毁(d≈3.32 < 3.5)');
+  assert.strictEqual(end.old, 0, 'A 原格腾空(级联移动语义: 原格 0)');
+  assert.strictEqual(end.landed, 20, 'A 落到底板上(重力下沉, 未点燃也不悬空)');
+  assert.strictEqual(end.floor, 4, '底板仍在(A 停在它上面)');
+  assert.strictEqual(end.markOld, 0, '原格记账 0(移动两格账: 原格 0+落格 id)');
+  assert.strictEqual(end.markNew, 20, '落格记账 20(重进保留 TNT 新位置)');
+  assert.strictEqual(end.fuses, 0, 'A 未点燃(引信清单空)');
+});
+
+test('建造 TNT 行为链⑨: 引信随迁 — 点燃的 TNT 支撑被炸塌, 引信跟到落点并在落点起爆', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  bootGravity(ctx);
+  /* 判别石: M1(120,33,120) d(旧位 A)=3 入假想旧位爆圈、d(B)≈5.92/d(落点)=12
+     出圈——完好即证「没有在旧坐标起爆」; M2(123,21,120) d(落点)=3 入落点
+     爆圈、d(B)≈7.07/d(旧位)≈9.5 出圈——被毁即证「确实在落点起爆」。 */
+  vm.runInContext('setBlockRaw(120, 33, 120, 4); setBlockRaw(123, 21, 120, 4)', ctx);
+  vm.runInContext('BuildMode.onMouse(0, {x: 123, y: 28, z: 119, nx: 0, ny: 1, nz: 0})', ctx); /* 点燃 B */
+  for (let i = 0; i < 5; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 0.5s */
+  vm.runInContext('BuildMode.onMouse(0, {x: 120, y: 30, z: 120, nx: 0, ny: 1, nz: 0})', ctx); /* 点燃 A */
+  for (let i = 0; i < 11; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* B 到点(1.5s)起爆: 柱脚塌, A 下坠 */
+  const mid = vm.runInContext(
+      '({landed: getBlock(120, 21, 120), old: getBlock(120, 30, 120),' +
+      ' fuses: buildFuses.length, fx: buildFuses[0] ? buildFuses[0].x : -1,' +
+      ' fy: buildFuses[0] ? buildFuses[0].y : -1, ft: buildFuses[0] ? buildFuses[0].t : -1})', ctx);
+  assert.strictEqual(mid.landed, 20, '点燃的 A 同样下坠(引信不冻住重力)');
+  assert.strictEqual(mid.old, 0, '旧格腾空');
+  assert.strictEqual(mid.fuses, 1, 'A 的引信仍在烧(没有因移动丢失)');
+  assert.strictEqual(mid.fx, 120, '引信 x 已随迁');
+  assert.strictEqual(mid.fy, 21, '引信 y 跟到落点(漏迁=停在旧 y30 空烧, 到点熄灭永不爆)');
+  assert.ok(mid.ft > 0 && mid.ft < 1.5, '是同一根引信在续烧(t≈0.4, 未被重新点燃): 实测 ' + mid.ft);
+  for (let i = 0; i < 6; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* A 到点(2.0s) */
+  const fin = vm.runInContext(
+      '({gone: getBlock(120, 21, 120), m1: getBlock(120, 33, 120),' +
+      ' m2: getBlock(123, 21, 120), fuses: buildFuses.length})', ctx);
+  assert.strictEqual(fin.gone, 0, 'A 在落点起爆(源块清除)');
+  assert.strictEqual(fin.m1, 4, '旧位判别石完好(没有在旧坐标空爆)');
+  assert.strictEqual(fin.m2, 0, '落点判别石被毁(起爆中心=落点)');
+  assert.strictEqual(fin.fuses, 0, '引信清零');
+});
+
+test('建造 TNT 行为链⑩: 挖塌支撑引信随迁 — 点燃后挖掉脚下石块(onMouse 编辑路径同迁)', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  bootGravity(ctx);
+  /* 玩家真实操作: 点燃 TNT 后挖它脚下的石头 → 级联下沉, 引信跟着走
+     (buildFusesFollow 的 onMouse 调用点; 爆炸调用点已由⑨钉住)。 */
+  vm.runInContext('BuildMode.onMouse(0, {x: 120, y: 30, z: 120, nx: 0, ny: 1, nz: 0})', ctx); /* 点燃 */
+  vm.runInContext('BuildMode.onMouse(0, {x: 120, y: 29, z: 120, nx: 0, ny: 1, nz: 0})', ctx); /* 挖柱脚 */
+  const mid = vm.runInContext(
+      '({landed: getBlock(120, 21, 120), fuses: buildFuses.length,' +
+      ' fx: buildFuses[0] ? buildFuses[0].x : -1, fy: buildFuses[0] ? buildFuses[0].y : -1})', ctx);
+  assert.strictEqual(mid.landed, 20, '点燃 TNT 随挖塌下坠');
+  assert.strictEqual(mid.fuses, 1, '引信还在');
+  assert.strictEqual(mid.fx, 120, '引信 x 随迁(onMouse 编辑路径)');
+  assert.strictEqual(mid.fy, 21, '引信 y 跟到落点');
+  for (let i = 0; i < 17; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.7s: 到点 */
+  assert.strictEqual(vm.runInContext('getBlock(120, 21, 120)', ctx), 0, '落点照常起爆');
 });

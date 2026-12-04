@@ -50,6 +50,9 @@
         在 editBlock→cascadeRemove 内已直写世界, 本缝在账本前给消费方一个
         「原位复原受保护格+从清单剔除」的口(探险=屏障格豁免); 未注入=恒等
         (体验馆/零边界带世界零影响)
+      opts.onCascade(removed) — 级联随迁缝(2026-12 用户票, onFelled 先例同构):
+        守卫过滤后的级联清单原样给消费方——重力 TNT(fall 旗标)被级联移动时
+        点燃引信坐标跟到落点(探险=advFusesFollow); 未注入容忍(体验馆无引信)
    interface: PlaceKit.mkEditor(opts) → editor {tryPlace(hit)(单格放置;
       手持细件 C9 起 resolvePlace 解析落点与最终 id——写格/记账/onPlaced
       三处流转解析 id, null=generic 失败话术; 非细件走 advPlaceCheck 旧
@@ -130,6 +133,9 @@ function mkEditor(opts) {
   function applyCascade(removed, quest) {
     if (o.cascadeGuard) removed = o.cascadeGuard(removed); /* T7 R10: 受保护格被
       级联放倒时消费方原位复原+剔除(移除已在 cascadeRemove 内直写发生) */
+    if (o.onCascade && removed.length) o.onCascade(removed); /* 级联随迁缝(重力
+      TNT 2026-12 用户票): 守卫过滤后的清单给消费方——点燃引信坐标跟级联
+      移动(探险=advFusesFollow); 在账本前发, 复原格已被剔除不会空迁 */
     const r = advCascadeLedger(removed, quest, sink);
     if (r.felled && o.onFelled) o.onFelled();
   }

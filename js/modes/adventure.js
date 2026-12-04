@@ -4195,6 +4195,10 @@ const advPlaceKit = PlaceKit.mkEditor({
     advSfx('campfire_lit'); /* 点燃声与气泡/TTS 同拍(T-C11: 熄灭态点击重燃成功同拍, 与放置同键共用, §7.1 触发列) */
   },
   cascade: advCascadeSink,
+  /* 级联随迁缝(重力 TNT, 2026-12 用户票): TNT=fall 旗标后点燃中被级联移动的
+     引信坐标跟到落点(挖掘/蓄力链/TNT 链/配对方块四路径全经 applyCascade
+     一缝收口; 体验馆共用本 kit 实例——无引信, 空转无害) */
+  onCascade: (removed) => advFusesFollow(removed),
   /* T7 R10 补口(波次二): 级联链豁免——屏障件脚下的普通地形可被炸/挖(放开语义,
      判据只保件不保土), 但 fell 连桩判定(cascade-core P15)会把原木桩/栈桩整串
      放倒, 且级联移除在 editBlock→cascadeRemove 内已直写世界(不经 sink 四出口、
@@ -5513,7 +5517,28 @@ function advFuseTick(dt) {/* 引信倒计时: 顶上火花弧观感 + 到点起�
     }
     if (f.t <= 0) {
       advFuses.splice(i, 1);
-      advExplode(f.x, f.y, f.z);
+      /* 块还在才爆(建造 buildFuseTick 同款守卫): 被挖走/被同级联吞并的 TNT,
+         残留引信就地熄灭(重力 TNT 时代旧坐标可能已是空格——防空气爆) */
+      if (getBlock(f.x, f.y, f.z) === B_TNT) {
+        advExplode(f.x, f.y, f.z);
+      }
+    }
+  }
+}
+/* 引信随迁(重力 TNT, 2026-12 用户票; 建造 buildFusesFollow 同款语义):
+    TNT=fall 旗标方块(config 级联白名单)——支撑被炸/挖掉时点燃中的 TNT 按级联
+    规则④整体下沉, 引信坐标跟到落点(漏迁=引信旧坐标空烧, 块不在就熄灭永不爆,
+    且落下的 TNT 成哑块)。只认移动条目({x,y,z,id,to}): TNT 是 fall 块, 级联
+    对它只移不拆。接线在 place-kit applyCascade 的 onCascade 注入缝——挖掘/
+    蓄力链/TNT 链/配对方块四路径全经那里, 一缝收口。 */
+function advFusesFollow(removed) {
+  for (const r of removed) {
+    if (r.id !== B_TNT || !r.to) continue;
+    for (const f of advFuses) {
+      if (f.x === r.x && f.y === r.y && f.z === r.z) {
+        f.x = r.to.x; f.y = r.to.y; f.z = r.to.z;
+        break;
+      }
     }
   }
 }
@@ -6648,6 +6673,8 @@ AdventureMode.adv = {ADV, advJournal, getSaveView: advSaveView,
   advStationOk, advNightRead, advQuestPaint, advSlimeWaterOk,
   advSetDim, advSetMap, advSceneEdits,
   advDenState: () => advDenDaily, /* 每日副本态(D20 测试挂点: 活绑定读/注入尸账) */
+  advTntFuses: () => advFuses, /* TNT 引信清单只读快照(重力随迁测试挂点,
+      2026-12 用户票——引信坐标随级联移动的断言面, advDenState 活绑定读先例) */
   advDenTodaySet: (v) => {
     advDenTodayOverride = v; /* 日键覆写(每日刷新用例模拟跨天) */
   },

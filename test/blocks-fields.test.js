@@ -34,6 +34,7 @@ function loadCfg() {
     B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, B_PINK_WOOL,
     B_ROOF_TILE, B_GATE_SIGN, B_CAMPFIRE, B_CAMPFIRE_OUT,
     B_BIRCH_LOG, B_BIRCH_LEAVES, B_RAIL_OLD, B_PINE_LEAVES,
+    B_TNT,
   };`, ctx);
   /* T-W6a 格内细件 15 常量(83~97): 红阶未注册——safe 取值(eval typeof 门),
      未声明名取 undefined, 不让本装载器 ReferenceError 炸掉全文件(conventions §7.4) */
@@ -490,6 +491,8 @@ test('方块级联身份旗标(设计稿 D1/D7): fell/need/fall 形状 + 地形�
   assert.strictEqual(c.BLOCKS[7].need.id, 5, '树叶依赖原木');
   assert.strictEqual(c.BLOCKS[7].need.dist, 4, 'taxicab 4(BE 口径 P4)');
   assert.strictEqual(c.BLOCKS[8].fall, true, '沙子 = fall 重力方块(二期 D7)');
+  assert.strictEqual(c.BLOCKS[c.B_TNT].fall, true,
+      'TNT = fall 重力方块(MC 口径, 2026-12 用户票——支撑被炸/挖即下沉; 引信随迁缝在模式层)');
   /* 地形采集方块不得携带任何级联旗标——身份即白名单: 在哪挖都不塌
      (生态地图整块 54~58 同口径: 雪块/雪覆草/冰/仙人掌/砂岩都是地形采集件) */
   for (const id of [1, 2, 3, 4, 6, 9, 13, 14, 18, 36, 37, 38, 39, 41, 46, 47, 49,

@@ -2760,6 +2760,37 @@ test('T13 TNT 短按/按住二分(D3): 按住 0.25s+ 转蓄力挖走回收, 短�
   clearAim();
 });
 
+test('T13 TNT 重力随迁(2026-12 用户票): 点燃后支撑被挖 → 级联下沉, 引信坐标跟到落点起爆', () => {
+  mem.clear();
+  freshInit();
+  const spot = findGrassSpot();
+  holdOnly('tnt', 1);
+  pos.x = spot.x + 0.5; pos.y = 25; pos.z = spot.z + 2.5;
+  AdventureMode.onMouse(2, {x: spot.x, y: 24, z: spot.z, nx: 0, ny: 1, nz: 0});
+  assert.strictEqual(cell(spot.x, 25, spot.z), api.B_TNT, 'TNT 放进世界(脚下草地=支撑, 不触发下落)');
+  const set = (x, y, z, id) => {
+    api.worldCells[(y * D + z) * W + x] = id; /* 掀床测试同款裸写装具 */
+  };
+  set(spot.x, 28, spot.z, 4); /* 旧位判别石: d(旧位 25)=3 入圈 / d(落点 24)=4 出圈 */
+  holdOnly(null);
+  calls.length = 0;
+  AdventureMode.onMouse(0, {x: spot.x, y: 25, z: spot.z, nx: 0, ny: 1, nz: 0});
+  AdventureMode.update(0.05); /* 松手即点燃(短按判定) */
+  AdventureMode.update(0.05); /* 引信首帧: 火花弧观感 */
+  /* 挖掉脚下支撑(破坏 seam 直调, 蓄力链有专测): 级联规则④把点燃 TNT 沉进坑 */
+  A.advBreakBlock(spot.x, 24, spot.z, cell(spot.x, 24, spot.z), {drops: true});
+  assert.strictEqual(cell(spot.x, 25, spot.z), 0, '原格腾空(级联移动语义: 原格 0)');
+  assert.strictEqual(cell(spot.x, 24, spot.z), api.B_TNT, '点燃 TNT 沉进坑(fall 旗标, 引信不冻住重力)');
+  const fuses = A.advTntFuses();
+  assert.strictEqual(fuses.length, 1, '引信仍在烧(没有因移动丢失)');
+  assert.strictEqual(fuses[0].y, 24, '引信 y 随迁到落点(place-kit onCascade 缝; 漏迁=旧位空烧永不爆)');
+  assert.ok(fuses[0].t > 0 && fuses[0].t < 1.5, '同一根引信续烧未重燃: t=' + fuses[0].t);
+  for (let i = 0; i < 32; i++) AdventureMode.update(0.05); /* 引信烧完(1.4s 余量+余量) */
+  assert.strictEqual(cell(spot.x, 24, spot.z), 0, '落点起爆(源块清除)');
+  assert.ok(calls.some((c) => c[0] === 'boom'), '落点爆炸观感(Fx.boom)');
+  assert.strictEqual(cell(spot.x, 28, spot.z), 4, '旧位判别石完好(没有在旧坐标空爆)');
+});
+
 test('T13 TNT 掀床=整床回收(2026-11-04 架构评审候选①: TNT 链漏接床的补线, 门/宝箱同族口径) — 掀床尾连床头+恰掉 1 张', () => {
   mem.clear();
   freshInit();
