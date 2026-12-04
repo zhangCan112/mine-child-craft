@@ -56,6 +56,8 @@ var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
 # 票 W3-03：容器登记（键 Vector3i → McInventory）；列卸载不丢，世界 _begin/_end 清空
 var _containers: Dictionary = {}
+# 票 W5-01：Vector2i → 本区块待重算天光的局部 (lx, lz) 集合（light job 读并清；_begin/_end 清空）
+var _light_cols: Dictionary = {}
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -420,6 +422,13 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 		_dirty_neighbor(Vector2i(c.x, c.y - 1), sy)
 	if p.z == _WorldTopology._SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x, c.y + 1), sy)
+	# 票 W5-01 契约 4：登记本列待重算 + 推 light job（调度器按键去重 ⇒ 同区块多次 edit 合一 job、列集合累加）
+	if not _light_cols.has(c):
+		_light_cols[c] = {}
+	_light_cols[c][Vector2i(p.x, p.z)] = true
+	if _scheduler != null and _streamer != null:
+		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
+			_streamer._light_job.bind(c.x, c.y))
 
 
 # 邻列 / 邻区段标脏；已 MESHED 的推重建 job，未网格的留给管线首批
@@ -463,6 +472,7 @@ func _begin(p_seed: int) -> void:
 	_ready_waiters.clear()
 	_pending_edits.clear()
 	_containers.clear()
+	_light_cols.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null
@@ -488,6 +498,7 @@ func _end() -> void:
 	_spawn_point = Vector3.ZERO
 	_pending_edits.clear()
 	_containers.clear()
+	_light_cols.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null

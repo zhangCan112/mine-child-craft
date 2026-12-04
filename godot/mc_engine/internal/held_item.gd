@@ -17,6 +17,7 @@ var _t: int = 0
 var _total: int = 0
 var _base_pos: Vector3 = Vector3.ZERO
 var _base_rot: Vector3 = Vector3.ZERO
+var _edit_sub: int = -1  # 票 W5-01：block_edited 订阅 id，_exit_tree 退订（防死后悬挂 handler 污染后续用例）
 
 @onready var _viewport: SubViewport = $Viewport
 @onready var _hand: Node3D = $Viewport/Hand
@@ -35,10 +36,19 @@ func _ready() -> void:
 	_cube.visible = false
 	Mc.clock.tick.connect(_on_tick)
 	Mc.input.action_pressed.connect(_on_action)
-	Mc.events.on(&"block_edited", _on_block_edited)
+	_edit_sub = Mc.events.on(&"block_edited", _on_block_edited)
 	_Settings.shared().changed.connect(_sync_view)
 	get_viewport().size_changed.connect(_sync_view)
 	_sync_view.call_deferred()
+
+
+# 退场对称退订：手持物随世界卸载被 free，残留订阅会在后续会话变成死后悬挂 handler
+func _exit_tree() -> void:
+	Mc.clock.tick.disconnect(_on_tick)
+	Mc.input.action_pressed.disconnect(_on_action)
+	if _edit_sub >= 0:
+		Mc.events.off(_edit_sub)
+		_edit_sub = -1
 
 
 func bind(player) -> void:

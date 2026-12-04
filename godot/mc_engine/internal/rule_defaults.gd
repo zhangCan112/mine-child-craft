@@ -49,6 +49,33 @@ const _DEFAULTS := {
 	&"air_max_ticks": 20,
 	&"xp_level_curve": [],
 	&"autosave_interval_ticks": 0,
+	# ===== 票 W5-04：rule 键全表一次加齐 26 键（计划 §1.3 表；零包缺省皆非原版数）=====
+	&"exhaustion": {},  # 疲劳表（VanillaPack exhaustion 钩子经 rule("exhaustion") 取）
+	&"exhaustion_threshold": 0,
+	&"natural_regeneration": false,
+	&"regen_hunger_min": 0,
+	&"regen_ticks": 0,
+	&"regen_fast_ticks": 0,
+	&"regen_fast_cap": 1.0,  # 除数，勿为 0（票 W5-04 提示）
+	&"starve_damage_interval_ticks": 0,
+	&"starve_min_health": 0,
+	&"sprint_hunger_min": 0,
+	&"invulnerable_ticks": 0,
+	&"eat_ticks": 0,
+	&"eat_slow_mult": 1.0,
+	&"drown_damage_ticks": 0,
+	&"drown_damage": 0.0,
+	&"death_xp_per_level": 0,
+	&"death_xp_cap": 0,
+	&"respawn_saturation": 0.0,
+	&"keep_inventory": false,
+	&"water_drag": 1.0,
+	&"water_sprint_drag": 1.0,
+	&"water_gravity": 0.0,
+	&"water_accel": 0.0,
+	&"water_swim_up": 0.0,
+	&"player_hitbox_swim": Vector2(0.5, 1.0),
+	&"do_daylight_cycle": true,
 }
 
 

@@ -38,4 +38,13 @@
 - 原版经验存方块内、**破坏时**掉（取产物不掉）：B2 §6 "取出时"按此理解，记实测。
 
 ## 实测记录
-（待填）
+- 上位中断续做完成：包侧熔炉状态机（唤醒源 / 七步 tick / 存档片段）、`smelt_result/fuel_ticks`、FUEL 表 10 条、`furnace_progress`、HUD 火焰/箭头均已落盘；本次修 **跨测试干扰根因** + 补验收实测。
+- **跨测试干扰根因（已修）**：GUT "Unexpected Errors" 非共享时钟未复位，而是 `bool(null)` 抛 "Invalid call. Nonexistent 'bool' constructor"——`test_lit_flip_pack_edit` 的 `block_edited` lambda 订阅未退订，泄漏到后续 `test_xp_accumulate_and_orb_on_break` 的破坏 edit（`McBlockState.new()` 无 lit 属性 → `get_prop` 回 null）。修法：`_subs` 记订阅 id，`_boot`/`after_each` 双点 `Mc.events.off(id)`；lambda 先判 `get_prop(&"lit") != null` 再 `bool()`（test_furnace.gd）。实测 `gselect=test_furnace` 由 9/10 → **10/10 全绿**。
+- 验收 1：`--import` 零错误（godot-headless.test.js 内置重建缓存，exit 0）；`npm test` **exit 0 全绿**（node 层 3439 pass / 2 skip / 0 fail；GUT 全量 441 s 通过，含 test_furnace 10 用例、T1/T3/T8 全绿）。
+- 验收 2：`bake-vanilla-recipes.mjs --verify` exit 0，`{shaped:655, shapeless:277, smelting:71, skipped:367}` 和 **1370**、`fuel 10`；铁矿石系 `xp 0.7`（含熟猪排/牛排 0.35 同表）、FUEL 10 条在 `vanilla_recipes.json`。偏差：`rules.json` sha1 过期（W5-04 并行追加饥饿键所致），bake-manifest.json 该条目按现状刷新（仅 sha 记录，非数值）。
+- 验收 3（test_furnace.gd ①–⑧）：煤+8 原木 200 tick/件 ×8、燃尽 lit 翻回 false、计划刻停 ✓；cook 保留（≈100 实测窗）✓；取走输入续烧 ✓；输出满 64 火焰照烧 ✓；lit 翻转 cause=pack ✓；铁×3 xp≈2.1、破坏掉 1 球 value=2 ✓；`furnace_progress` 载荷 `[Vector3i, float, float]` ∈[0,1] 每 tick 1 次 ✓；空闲炉零计划刻 ✓。
+- 验收 4/5：存档 round-trip（burn 900 / max 1600 / cook 120 → load 后同值、再 80 tick 出货）✓；unload 无计划刻、`smelt_result/fuel_ticks` 回滚、再 load 恢复 ✓。偏差：夹具无 `start_world`，用夹具列 + 手动派发 `world_started`（register_fragment 守卫须世界前，记票尾）。
+- 验收 6：T4 trial 段随全量 GUT 绿；`res://mc_engine/` 引擎零包数值（T3 扫描绿，node 全量含 t3-zero-pack-numbers pass）。
+- 验收 7：HUD 新用例随 `test_container.gd` 在全量 GUT 绿（emit (pos,0.5,0.25) → Flame/Arrow ratio、别 pos 不影响、关屏 emit 无错）；DESK 截图未跑（无显示环境，headless 站点）。
+- 验收 8（W5-02 联测）：光照侧 `sky_light.gd` 正被 W5-01 删除/重构在途，本票未合入联测，留待合并后补跑。
+- 期间观测（非本票，已由并行路自愈）：`held_item.gd:39` 曾有双语句同行 parse error 导致 held_item/mining/place/inventory_screen 全量红、单跑绿——套件红 ≠ 单测逻辑错，收尾时该文件已被 W5-01/W5-04 路修复，最终 `npm test` 全绿为证。

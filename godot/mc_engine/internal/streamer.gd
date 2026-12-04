@@ -1,14 +1,14 @@
 ## streamer.gd — internal
 ## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片
 ## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _do_unload / teardown · _views / _ready_frames
-## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,sky_light,chunk_view,chunk_mesher,chunk_column,world_topology}
+## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,light_engine,chunk_view,chunk_mesher,chunk_column,world_topology}
 ## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
 ## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（粒度靠拆 job）；不用 call_deferred 绕调度器
 extends Node
 
 const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const Column := preload("res://mc_engine/internal/chunk_column.gd")
-const SkyLight := preload("res://mc_engine/internal/sky_light.gd")
+const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 
@@ -26,6 +26,8 @@ var _ready_frames: Dictionary = {}
 # R-02：Vector2i → 待网格区段集合（{sy: true}）——集合只由 _push_mesh_jobs 写、
 # _mesh_commit 只 erase；edit 重建路径不增不减，杜绝裸计数被提前归零
 var _pending_secs: Dictionary = {}
+# 票 W5-01：light job 重推哨（每列一次；第二次前置仍不满足 → 放弃，_push_mesh_jobs 兜底）
+var _light_retried: Dictionary = {}
 # 替换执行器接缝（W2-07 预留）：request 产纯整数输入 → executor 可整体接管 gen/mesh；
 # 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
 var _executor: Callable = Callable()
@@ -64,6 +66,7 @@ func teardown() -> void:
 	_gen_frame.clear()
 	_ready_frames.clear()
 	_pending_secs.clear()
+	_light_retried.clear()
 	_has_center = false
 
 
@@ -148,7 +151,7 @@ func _gen_request(cx: int, cz: int) -> Dictionary:
 
 # gen commit：写回列并推进状态机（天光 → LIT → 列节点 → 后向依赖推 mesh）
 func _gen_commit(c: Vector2i, col) -> void:
-	SkyLight.apply(col)
+	LightEngine.sky_apply(col)
 	col.state = Column._LIT
 	var root = _world._chunk_root
 	if root != null:
@@ -216,20 +219,121 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 			return  # W2-07 桥已内部 commit
 		if res == null:
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
-				req["cell"], req["sky"], req["block"], req["border"])
+				req["cell"], req["sky"], req["block"], req["border"],
+				req["sky_border"], req["block_border"])
 	_mesh_commit(c, sy, res)
 
 
 # mesh request：区段纯整数输入（可被替换执行器接管）
 func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 	var sec = _world._column_at(c).section_at(sy)
+	var lb := _build_light_border(c, sy)
 	return {
 		"cx": c.x, "cz": c.y, "sy": sy,
 		"vox": sec.ids, "sky": sec.sky, "block": sec.block_light,
 		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
 		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
 		"border": _build_border(c, sy),
+		"sky_border": lb[0], "block_border": lb[1],
 	}
+
+
+# 票 W5-01 契约 6：光照边界 [sky_border, block_border]（各 6 张 16×16）。
+# 4 水平邻列同区段 + 本列上下区段；邻区段空 → 天光按 heightmap 口径（wy ≥ heightmap 15 / 0）、
+# 方块光 0；世界顶以上天光 15、底以下 0。u/v 轴向与 _build_border / scan border 同。
+func _build_light_border(c: Vector2i, sy: int) -> Array:
+	var sky_b: Array = []
+	var block_b: Array = []
+	for f in range(6):
+		var b := PackedByteArray()
+		b.resize(WorldTopology._SECTION * WorldTopology._SECTION)
+		sky_b.append(b)
+		var b2 := PackedByteArray()
+		b2.resize(WorldTopology._SECTION * WorldTopology._SECTION)
+		block_b.append(b2)
+	for side in range(2):
+		var sgn: int = 1 if side == 0 else -1
+		var nxc := Vector2i(c.x + sgn, c.y)
+		var nzc := Vector2i(c.x, c.y + sgn)
+		var lx: int = 0 if side == 0 else WorldTopology._SECTION - 1
+		var lz: int = 0 if side == 0 else WorldTopology._SECTION - 1
+		for v in range(WorldTopology._SECTION):
+			for u in range(WorldTopology._SECTION):
+				# ±X：u = lz，v = ly；±Z：u = lx，v = ly
+				var bx: PackedByteArray = sky_b[side]
+				bx[u + WorldTopology._SECTION * v] = _light_sample(nxc, sy, lx, v, u, false)
+				sky_b[side] = bx
+				var bxb: PackedByteArray = block_b[side]
+				bxb[u + WorldTopology._SECTION * v] = _light_sample(nxc, sy, lx, v, u, true)
+				block_b[side] = bxb
+				var bz: PackedByteArray = sky_b[4 + side]
+				bz[u + WorldTopology._SECTION * v] = _light_sample(nzc, sy, u, v, lz, false)
+				sky_b[4 + side] = bz
+				var bzb: PackedByteArray = block_b[4 + side]
+				bzb[u + WorldTopology._SECTION * v] = _light_sample(nzc, sy, u, v, lz, true)
+				block_b[4 + side] = bzb
+	for side in range(2):
+		var nsy: int = sy + (1 if side == 0 else -1)
+		var ly: int = 0 if side == 0 else WorldTopology._SECTION - 1
+		for v in range(WorldTopology._SECTION):
+			for u in range(WorldTopology._SECTION):
+				# ±Y：u = lx，v = lz；邻格 ly = 0(+Y) / 15(−Y)
+				var by: PackedByteArray = sky_b[2 + side]
+				by[u + WorldTopology._SECTION * v] = _light_sample(c, nsy, u, ly, v, false)
+				sky_b[2 + side] = by
+				var byb: PackedByteArray = block_b[2 + side]
+				byb[u + WorldTopology._SECTION * v] = _light_sample(c, nsy, u, ly, v, true)
+				block_b[2 + side] = byb
+	return [sky_b, block_b]
+
+
+# 光照采样：列缺失 / 区段 null → heightmap 口径（方块光 0）；世界顶以上天光 15、底以下 0
+func _light_sample(c: Vector2i, sy: int, lx: int, ly: int, lz: int, block_ch: bool) -> int:
+	if sy < 0:
+		return 0
+	if sy >= Column._SECTION_COUNT:
+		return 0 if block_ch else LightEngine.MAX_LEVEL
+	var col = _world._column_at(c)
+	if col == null:
+		return 0 if block_ch else LightEngine.MAX_LEVEL
+	var sec = col.section_at(sy)
+	if sec == null:
+		if block_ch:
+			return 0
+		var wy: int = sy * WorldTopology._SECTION + ly + WorldTopology._MIN_Y
+		return LightEngine.MAX_LEVEL if wy >= col.heightmap[lx + WorldTopology._SECTION * lz] else 0
+	var i: int = lx + WorldTopology._SECTION * (lz + WorldTopology._SECTION * ly)
+	return sec.block_light[i] if block_ch else sec.sky[i]
+
+
+# 票 W5-01 契约 3：edit 后天光列重算 job（LANE_EDIT，键 light:cx,cz，调度器去重 ⇒ 多次 edit 合一）。
+# 前置 col.state ≥ LIT 且 4 邻 GENERATED；不满足重推自身一次（第二次放弃，_push_mesh_jobs 兜底）；
+# 读并清 _light_cols → LightEngine.relight → 变化区段标脏 + 列 ≥ MESHED 则 _queue_mesh。
+func _light_job(cx: int, cz: int) -> void:
+	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col == null:
+		_world._light_cols.erase(c)
+		_light_retried.erase(c)
+		return
+	if col.state < Column._LIT or not _neighbors_generated(c):
+		if not _light_retried.has(c):
+			_light_retried[c] = true
+			_sched.push(_sched._LANE_EDIT, "light:%d,%d" % [cx, cz], _light_job.bind(cx, cz))
+		else:
+			_light_retried.erase(c)
+		return
+	_light_retried.erase(c)
+	var cols: Array = _world._light_cols.get(c, {}).keys()
+	_world._light_cols.erase(c)
+	if cols.is_empty():
+		return
+	var changed: Dictionary = LightEngine.relight(_world, c, cols)
+	for sy_v: int in changed.keys():
+		var sec = col.section_at(sy_v)
+		if sec != null:
+			sec.dirty_mesh = true
+		_world._queue_mesh(c, sy_v)
 
 
 # mesh commit：写回区段（标脏复位 + 视图同步 + 碰撞挂树）并推进列状态

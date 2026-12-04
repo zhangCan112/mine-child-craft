@@ -7,6 +7,7 @@
   "entry": "trial_pack.gd",
   "data": {
     "blocks": "blocks/**/*.tres",
+    "items": "items/**/*.tres",
     "recipes": "recipes/**/*.tres"
   }
 }

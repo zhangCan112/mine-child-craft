@@ -11,5 +11,10 @@
   "godot/tests/gate/test_t4_trial_pack.gd": {
     "夹具列状态机（test_container / test_save 同款）": true,
     "清理存档槽（test_save 同款）": true
+  },
+  "godot/tests/gate/test_t3_zero_pack.gd": {
+    "白盒读零包缺省表（票 W5-04 契约 6）": true,
+    "用例驱动输入（test_player_physics 同款）": true,
+    "白盒注入隐藏值（票面夹具口径 obj.set）": true
   }
 }

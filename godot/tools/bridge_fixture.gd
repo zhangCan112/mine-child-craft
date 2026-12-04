@@ -99,6 +99,16 @@ func _run() -> int:
 		for i in range(np * 6):
 			var c: int = cells[i]
 			out.append(255 if c < 0 else c)
+		# W5-01：emit 邻格采样的光照边界（PRG 派生，0..15；扁平 6×256 写档，golden 可复现）
+		var sky_border := PackedByteArray()
+		sky_border.resize(6 * 256)
+		var block_border := PackedByteArray()
+		block_border.resize(6 * 256)
+		for i in range(6 * 256):
+			sky_border[i] = rng_extra.randi_range(0, 15)
+			block_border[i] = rng_extra.randi_range(0, 15) if rng_extra.randf() < 0.2 else 0
+		out.append_array(sky_border)
+		out.append_array(block_border)
 		var border: Array = _Bridge._border_unflat(it["border"])
 		var recs := _Mesher.scan(vox, it["opaque"], it["solid"], border)
 		var sf := _count_sol(recs)
@@ -107,7 +117,8 @@ func _run() -> int:
 		var pal_cell: Array = []
 		for i in range(np):
 			pal_cell.append(PackedInt32Array([cells[i * 6], cells[i * 6 + 1], cells[i * 6 + 2], cells[i * 6 + 3], cells[i * 6 + 4], cells[i * 6 + 5]]))
-		var res := _Mesher.build(vox, it["opaque"], it["solid"], tint, pal_cell, sky, block, border)
+		var res := _Mesher.build(vox, it["opaque"], it["solid"], tint, pal_cell, sky, block, border,
+			_Bridge._border_unflat(sky_border), _Bridge._border_unflat(block_border))
 		out.append_array(_hex2bin(_Bridge.mesh_sha(res)))
 	# ---- gen：9 区块线格式 + GDScript canonical 参考 ----
 	mc.world._set_seed(1)  # 票 W4-05：seed getter-only，注入走内部缝

@@ -52,7 +52,10 @@ static func _default_drops(old: McBlockState) -> Array:
 # 耐久结算（原 McPlayer._break_block 耐久段）：drops 非空且 durability > 0 → data.damage + 1 →
 # item_damaged；达上限清槽 + item_broke。仅在手持槽仍是同一栈对象时执行（期间换手持则不结算）。
 static func apply_durability(player, tool: McStack, drops: Array) -> void:
-	if drops.is_empty() or tool.is_empty() or not Mc.items.has(tool.item_id):
+	if drops.is_empty():
+		return
+	player._exhaust(&"mine")  # 票 W5-04：破坏有掉落的方块 → mine 疲劳（表值 0.005 经 exhaustion 钩子）
+	if tool.is_empty() or not Mc.items.has(tool.item_id):
 		return
 	if player.inventory.get_slot(player.selected_slot) != tool:
 		return

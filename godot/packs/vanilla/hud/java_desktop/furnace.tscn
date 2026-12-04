@@ -1,0 +1,46 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/furnace_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/furnace.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/container/furnace/lit_progress.png" id="3_flame"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/container/furnace/burn_progress.png" id="4_arrow"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="5_font"]
+
+[sub_resource type="StyleBoxTexture" id="sbt_furnace"]
+texture = ExtResource("2_tex")
+region_rect = Rect2(0, 0, 176, 166)
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("5_font")
+font_size = 8
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Furnace" instance=ExtResource("1_base")]
+
+[node name="Panel" parent="."]
+theme_override_styles/panel = SubResource("sbt_furnace")
+
+[node name="Input" parent="."]
+show_backgrounds = false
+
+[node name="Fuel" parent="."]
+show_backgrounds = false
+
+[node name="Output" parent="."]
+show_backgrounds = false
+
+[node name="Title" parent="."]
+label_settings = SubResource("ls_title")
+
+[node name="Flame" parent="."]
+texture_progress = ExtResource("3_flame")
+tex_flame = ExtResource("3_flame")
+
+[node name="Arrow" parent="."]
+offset_left = 79.0
+offset_top = 32.0
+offset_right = 103.0
+offset_bottom = 48.0
+texture_progress = ExtResource("4_arrow")
+tex_arrow = ExtResource("4_arrow")

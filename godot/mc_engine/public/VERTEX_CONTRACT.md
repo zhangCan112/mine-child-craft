@@ -1,6 +1,10 @@
-# VERTEX_CONTRACT（W1-01）
+# VERTEX_CONTRACT（W1-01 · W5-01）
 
-`internal/chunk_mesher.gd` `static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border) -> {"solid", "decor", "faces"}` 的顶点契约。
+`internal/chunk_mesher.gd` `static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border) -> {"solid", "decor", "faces"}` 的顶点契约。
+
+## 变更记录
+
+- W5-01：COLOR.r / g 改为**面朝向邻格**的方块光 / 几何天光（本格 → 邻格采样）；新增 `sky_border / block_border` 入参（各 6 张 256，布局同 `border`）供越界邻格采样；`scan()` 与桥协议不变（JS 只做 scan）。
 
 ## 顶点属性（两个 surface 同构）
 
@@ -8,8 +12,8 @@
 |---|---|---|
 | POSITION | Vector3 | 区段局部坐标，分量 ∈ [0,16]（整数角点，区段原点见下） |
 | NORMAL | Vector3 | 6 常量之一（±X/±Y/±Z 轴向单位向量） |
-| COLOR.r | float | 方块光 block/15 ∈ [0,1] |
-| COLOR.g | float | 天光 sky/15 ∈ [0,1] |
+| COLOR.r | float | 面朝向邻格的方块光 block/15 ∈ [0,1] |
+| COLOR.g | float | 面朝向邻格的几何天光 sky/15 ∈ [0,1]（邻格越界 → `sky_border / block_border[f·256 + u + 16·v]`） |
 | COLOR.b | float | AO ∈ [-0.2,1] = 1 − 0.2 × s，s = 2 × 三邻固体数（与 W0-06 参考网格器逐顶点相等所要求的口径；参考实现把三邻计数重复累加一次，故最暗 = −0.2） |
 | COLOR.a | float | tint 标记 = pal_tint[idx] ∈ [0,1] |
 | TEX_UV | Vector2 | 图集归一化坐标 = (格起点像素 + 0.5 + frac × 15) / 256（½ 像素内缩防渗色）；frac 为角点在面 u/v 轴上的 0/1 |

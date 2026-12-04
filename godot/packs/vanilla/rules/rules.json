@@ -41,5 +41,32 @@
   "air_max_ticks": 300,
   "explosion_drop_chance": 1.0,
   "xp_level_curve": [7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 125, 134, 143, 152, 161, 170, 179, 188, 197],
-  "autosave_interval_ticks": 6000
+  "autosave_interval_ticks": 6000,
+  "_source_w5_04": "mc-canonical-verification V#16/#18/#19/#20/#24 + m1-w5-plan §1.3 表（票 W5-04 契约 3；键序按表）",
+  "exhaustion": {
+    "sprint": 0.1,
+    "jump": 0.05,
+    "sprint_jump": 0.2,
+    "mine": 0.005,
+    "attack": 0.1,
+    "swim": 0.01,
+    "regen": 6.0,
+    "damage:attack": 0.1,
+    "damage:lava": 0.1,
+    "damage:in_fire": 0.1,
+    "damage:cactus": 0.1,
+    "damage:sting": 0.1,
+    "damage:explosion": 0.1,
+    "damage:dry_out": 0.1
+  },
+  "exhaustion_threshold": 4.0,
+  "natural_regeneration": true,
+  "regen_hunger_min": 18,
+  "regen_ticks": 80,
+  "regen_fast_ticks": 10,
+  "regen_fast_cap": 6.0,
+  "starve_damage_interval_ticks": 80,
+  "starve_min_health": 1,
+  "sprint_hunger_min": 6,
+  "invulnerable_ticks": 10
 }

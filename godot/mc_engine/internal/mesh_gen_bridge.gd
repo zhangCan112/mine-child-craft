@@ -464,7 +464,8 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 				continue
 			var t0 := Time.get_ticks_usec()
 			var req: Dictionary = it["req"]
-			var res = Mesher.emit(decoded[i], req["vox"], req["tint"], req["cell"], req["sky"], req["block"])
+			var res = Mesher.emit(decoded[i], req["vox"], req["tint"], req["cell"], req["sky"], req["block"],
+				req["sky_border"], req["block_border"])
 			t_emit += Time.get_ticks_usec() - t0
 			var t1 := Time.get_ticks_usec()
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
@@ -498,7 +499,8 @@ func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> vo
 		else:
 			var req: Dictionary = it["req"]
 			var res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
-				req["cell"], req["sky"], req["block"], req["border"])
+				req["cell"], req["sky"], req["block"], req["border"],
+				req["sky_border"], req["block_border"])
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
 
 

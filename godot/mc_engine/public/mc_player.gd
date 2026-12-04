@@ -1,5 +1,5 @@
 ## mc_player.gd — public
-## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）
+## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
@@ -94,6 +94,8 @@ var _prev_valid: bool = false
 var _airborne: bool = false
 var _invuln: int = 0
 var _last_damage: float = 0
+var _food_timer: int = 0  # 票 W5-04：单一饥饿计时器（原版 FoodData 语义，快回/普回/饥饿伤害共用）
+var _prev_xz: Vector2 = Vector2.ZERO  # 票 W5-04：tick 末水平位移（疾跑疲劳按米数累加）
 var _motion: Vector3 = Vector3.ZERO  # 本帧写入 velocity 的值（move_and_slide 会改 velocity，步高须用原值）
 var _shape: CollisionShape3D = null
 var _stand: CapsuleShape3D = null
@@ -165,17 +167,81 @@ func _pre_move() -> void:
 		_jump = Mc.input.is_pressed(&"jump")
 		_sprint = Mc.input.is_pressed(&"sprint")
 		_sneak = Mc.input.is_pressed(&"sneak")
+	_mv_sprint_gate()
 	_wish = Motor.horizontal(mv, rotation.y)
 	var vy_before := _v.y
 	_v = Motor.pre_move(_v, {"jump": _jump}, _rules(), is_on_floor(), _jump_cd)
 	if _v.y > vy_before and _v.y > 0:
 		_jump_cd = int(Rule.value(&"jump_cooldown_ticks"))
+		_exhaust(&"sprint_jump" if _sprint else &"jump")  # 票 W5-04：起跳疲劳（V#16：0.05 / 0.2）
 	if _sneak and _pose_applied != &"sneak":
 		pose = &"sneak"
 		_reconcile_pose()
 	elif not _sneak and _pose_applied == &"sneak":
 		pose = &"stand"
 		_reconcile_pose()
+
+
+# 疾跑门槛（票 W5-04 / V#20）：sprint 按下 && hunger > sprint_hunger_min（零包缺省 0 = 不设门槛）
+func _mv_sprint_gate() -> void:
+	_sprint = _sprint and hunger > int(Rule.value(&"sprint_hunger_min"))
+
+
+# ===== 票 W5-04：生存数值在线（五步结算，顺序锁死；数值全经 rule，累加经 exhaustion 钩子）=====
+
+# 每刻（_gameplay_tick 开头）：①累加已在事件点完成 ②阈值结算 ③回复（快回 > 普回互斥）
+# ④饥饿伤害 ⑤钳位；单一计时器 _food_timer，其余分支计时清零（原版 FoodData 语义）
+func _survival_tick() -> void:
+	var hunger0 := hunger
+	var sat0 := _saturation
+	# ② 疲劳阈值结算（while：一刻可跨多个阈值）
+	var threshold := float(Rule.value(&"exhaustion_threshold"))
+	if threshold > 0:
+		while _exhaustion >= threshold:
+			_exhaustion -= threshold
+			if _saturation > 0:
+				_saturation = maxf(0, _saturation - 1.0)
+			else:
+				hunger = maxi(0, hunger - 1)
+	# ③ 回复 / ④ 饥饿伤害（分支互斥 if/elif；快回 > 普回 > 饥饿伤害）
+	if bool(Rule.value(&"natural_regeneration")) and _health < 20 \
+			and hunger == 20 and _saturation > 0 \
+			and int(Rule.value(&"regen_fast_ticks")) > 0:
+		_food_timer += 1
+		if _food_timer >= int(Rule.value(&"regen_fast_ticks")):
+			var cap := float(Rule.value(&"regen_fast_cap"))
+			var f := minf(_saturation, cap)
+			heal(f / cap)
+			_exhaust(&"regen", f / cap)
+			_saturation -= f
+			_food_timer = 0
+	elif bool(Rule.value(&"natural_regeneration")) and _health < 20 \
+			and hunger >= int(Rule.value(&"regen_hunger_min")):
+		_food_timer += 1
+		if _food_timer >= int(Rule.value(&"regen_ticks")):
+			heal(1.0)
+			_exhaust(&"regen", 1.0)
+			_food_timer = 0
+	elif hunger == 0 and int(Rule.value(&"starve_damage_interval_ticks")) > 0:
+		_food_timer += 1
+		if _food_timer >= int(Rule.value(&"starve_damage_interval_ticks")):
+			if _health > float(Rule.value(&"starve_min_health")):
+				damage(1.0, {"kind": &"starvation"})
+			_food_timer = 0
+	else:
+		_food_timer = 0
+	# ⑤ 钳位 + 有可见变化才发 stats_changed（health 变化已由 heal/damage 发过）
+	_saturation = minf(_saturation, float(hunger))
+	if hunger != hunger0 or _saturation != sat0:
+		stats_changed.emit(self)
+
+
+# 疲劳累加唯一入口：exhaustion 钩子返回值累进 _exhaustion（零包无钩子 = 不累加，R-02）
+func _exhaust(action: StringName, amount := 1.0) -> void:
+	var cb := Mc.hooks.get_hook(&"exhaustion")
+	if cb.is_valid():
+		_exhaustion += float(cb.call(amount, action, self))
+
 
 # 潜行逐轴边缘钳位（契约 5；逐轴 x/z）：前方无支撑 → 钳到 edge − (pos±half) − 0.001 再验，仍无 → 该轴 0
 func _sneak_clamp() -> void:
@@ -260,6 +326,12 @@ func _post_frame() -> void:
 			damage(dmg, {"kind": &"fall"})
 		_fall = 0
 	_airborne = not is_on_floor()
+	# 票 W5-04：疾跑疲劳按本帧水平位移米数累加（V#16：0.1/米；wish ≠ 0 才计，被墙挡住不算）
+	var xz := Vector2(global_position.x, global_position.z)
+	var dxz := xz.distance_to(_prev_xz)
+	_prev_xz = xz
+	if _sprint and _wish != Vector3.ZERO and dxz > 0:
+		_exhaust(&"sprint", dxz)
 	_prev_y = global_position.y
 	_prev_valid = true
 
@@ -288,6 +360,7 @@ func _input_dict() -> Dictionary:
 
 
 # 钩子 damage_amount → 无敌帧内只补差值 → health 钳 0–20 → stats_changed → ≤0 发 died
+# 返回是否实际受伤（API §3.3；票 W5-04 验收 ⑦ 口径实测修正：原实现在非致死时回 false）
 func damage(amount: float, source: Dictionary) -> bool:
 	var cb := Mc.hooks.get_hook(&"damage_amount")
 	if cb.is_valid():
@@ -300,13 +373,14 @@ func damage(amount: float, source: Dictionary) -> bool:
 			return false
 		amount -= _last_damage  # 无敌帧内只补差值
 	_last_damage = full
-	_invuln = int(Rule.read(&"invulnerable_ticks", 10))  # t3:allow 无敌帧缺省刻数（契约 2 字面，非 §1.10 键）
+	_invuln = int(Rule.value(&"invulnerable_ticks"))
 	_health = clampf(_health - amount, 0, 20)
+	# 票 W5-04：实际受伤 → damage:<kind> 疲劳（V#16：仅 attack / lava 等 7 类 0.1，fall/starve = 0）
+	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
 	stats_changed.emit(self)
 	if _health <= 0:
 		died.emit(self)
-		return true
-	return false
+	return true
 
 
 func heal(amount: float) -> void:
@@ -352,6 +426,7 @@ func teleport(pos: Vector3) -> void:
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
 	_fall = 0
+	_prev_xz = Vector2(pos.x, pos.z)  # 票 W5-04：传送后疾跑位移从新位置起算
 	_prev_valid = false
 
 
@@ -456,6 +531,7 @@ const _HOTBAR_N := 9
 
 # 攻击按住 → 挖掘步进（换目标/松开清零、裂纹、破坏结算）；use 按下 → 放置校验链
 func _gameplay_tick() -> void:
+	_survival_tick()  # 票 W5-04：生存结算每刻先跑（_dead 门归 W6-02）
 	_hotbar_tick()
 	if Mc.world == null or _miner == null:
 		return
@@ -484,7 +560,8 @@ func _try_use(hit: McRayHit) -> bool:
 				and hit.block != null:
 			var sdef := (hit.block as McBlockState).def()
 			if sdef != null and sdef.screen != &"":
-				Mc.hud._open_screen(sdef.screen, Mc.world.get_container(hit.block_pos))
+				# 票 W5-03 唯一改动：传命中格 pos（熔炉屏按 pos 过滤 furnace_progress）
+				Mc.hud._open_screen(sdef.screen, Mc.world.get_container(hit.block_pos), hit.block_pos)
 				return true
 		var cb := Mc.hooks.get_hook(&"use_block")
 		if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,

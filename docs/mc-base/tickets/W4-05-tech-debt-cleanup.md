@@ -55,5 +55,5 @@
 **根因**（两处，均在用例侧，引擎零改动）：
 1. `test_handler_edit_100_times` 挂死：handler 内 100 次 edit 首次结算落拍后，用例经 `await _ticks(1)`（整 tick 相位对齐）才 `off(sub)`——期间 handler 仍订阅，其 100 条 edit 下一 tick 结算时**每条再触发 handler**，`_pending_edits` 逐 tick ×100 指数膨胀（100 → 1e4 → 1e6 → …），`_flush_edits` 同步死循环占住主循环，物理帧不再推进，用例的 `await physics_frame` 永不恢复——即 600 s 超时的"挂死"。
 2. `test_torch_falls_when_support_broken` 相位红：`_ticks(1)` 尾部还有一帧收尾（physics + process），while 退出条件在帧首检查而 clock 的 tick 在帧内稍后跑，实际推进 2 tick（探针：等首拍 edited=1 @tick3，`_ticks(1)` 后 tick=5、edited=2、火把已破坏）→ "当 tick 只 1 条 edited / 火把仍在" 两断言落空。
-**修法**：① handler 在首次结算内立即 `off` 自己（emit 走快照，本次派发不受影响），消灭指数膨胀；② torch 用例把"当拍"断言挪到首条 `block_edited` 观测点（≤ 1 帧后于首拍结算，火把最早 2 刻后才破坏，当拍断言相位无关），破坏改轮询（≤ 8 tick）；③ 全部等待环加护栏：`_ticks` 1800 帧、首拍等待环 600 帧，超时即断言失败而非挂死。
+**修法**：① handler 在首次结算内立即 `off` 自己（emit 走快照，本次派发不受影响），消灭指数膨胀；② torch 用例把"当拍"断言挪到首条 `block_edited` 观测点（≤ 1 帧后于首拍结算，火把最早 2 刻后才破坏，当拍断言相位无关），破坏改轮询（≤ 8 tick）；③ 全部等待环加保护：`_ticks` 1800 帧、首拍等待环 600 帧，超时即断言失败而非挂死。
 **实测**：单跑 `test_block_updates` ×2 全绿（GUT 自报 1.1 s，进程墙钟 2 s）；`node --test test/mc-engine/godot-headless.test.js` 连续两次全绿：第 1 次 225 s、第 2 次 222 s（GUT 全量段 224 s）；`npm test` 连续两次全绿：3439 pass / 0 fail / 2 skip，墙钟 298 s / 302 s（node --test 自报 301.6 s）。

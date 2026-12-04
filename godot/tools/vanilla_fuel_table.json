@@ -1,0 +1,12 @@
+[
+  { "input": "minecraft:coal", "burn_ticks": 1600 },
+  { "input": "minecraft:charcoal", "burn_ticks": 1600 },
+  { "input": "minecraft:coal_block", "burn_ticks": 16000 },
+  { "input": "minecraft:lava_bucket", "burn_ticks": 20000 },
+  { "input": "minecraft:oak_planks", "burn_ticks": 300 },
+  { "input": "minecraft:oak_log", "burn_ticks": 300 },
+  { "input": "minecraft:crafting_table", "burn_ticks": 300 },
+  { "input": "minecraft:stick", "burn_ticks": 100 },
+  { "input": "minecraft:oak_sapling", "burn_ticks": 100 },
+  { "input": "minecraft:oak_slab", "burn_ticks": 150 }
+]

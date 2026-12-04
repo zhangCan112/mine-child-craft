@@ -351,6 +351,35 @@ func test_use_block_hook() -> void:
 
 
 # ⑦ mc_pause 一帧 → 关栈顶 → 栈空 + 指针捕获 + 解除阻断
+# W5-03 验收 7：熔炉屏 furnace_progress 接线 —— 开屏（带 pos）→ emit 同 pos → 焰 / 箭 ratio 写入；
+# 别 pos 不影响；关屏退订后 emit 无错
+func test_furnace_screen_progress_event() -> void:
+	_fixture_pack()
+	_setup_world()
+	_edit(OVEN, &"trial:oven", &"pack")
+	var screen: Control = Mc.hud._open_screen(&"furnace", Mc.world.get_container(OVEN), OVEN)
+	assert_not_null(screen, "开熔炉屏")
+	if screen == null:
+		return
+	assert_eq(screen.get("_screen_pos"), OVEN, "_screen_pos 写入")
+	Mc.events.emit(&"furnace_progress", [OVEN, 0.5, 0.25])
+	assert_almost_eq((screen.get_node("Flame") as TextureProgressBar).ratio, 0.5, 0.001,
+		"Flame.ratio = burn")
+	assert_almost_eq((screen.get_node("Arrow") as TextureProgressBar).ratio, 0.25, 0.001,
+		"Arrow.ratio = cook")
+	# 别 pos → 不动本屏
+	Mc.events.emit(&"furnace_progress", [OVEN + Vector3i(9, 9, 9), 1.0, 1.0])
+	assert_almost_eq((screen.get_node("Flame") as TextureProgressBar).ratio, 0.5, 0.001,
+		"别 pos 不影响")
+	Mc.hud.close(screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# 关屏 → unbind 退订 → 再 emit 不再触达已释放节点（无错即过）
+	Mc.events.emit(&"furnace_progress", [OVEN, 0.0, 0.0])
+	assert_true(true, "关屏后 emit 无错")
+
+
+# ⑦ mc_pause 一帧 → 关栈顶 → 栈空 + 指针捕获 + 解除阻断
 func test_esc_closes_top_screen() -> void:
 	_fixture_pack()
 	_setup_world()

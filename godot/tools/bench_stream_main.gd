@@ -85,7 +85,8 @@ func _run(radius: int, seed_v: int, walk_s: int) -> int:
 		var req: Dictionary = Mc.world._streamer._mesh_request(c0, sy)
 		var tm := Time.get_ticks_usec()
 		_Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
-			req["cell"], req["sky"], req["block"], req["border"])
+			req["cell"], req["sky"], req["block"], req["border"],
+			req["sky_border"], req["block_border"])
 		_msj = maxi(_msj, int(Time.get_ticks_usec() - tm))
 		break
 	var gc := Vector2i(c0.x, c0.y + 64)  # 视野外探针列（_gen_chunk 只产数据不入表）

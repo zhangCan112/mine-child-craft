@@ -1,14 +1,15 @@
 {
-  "generated_at": "2026-12-04T05:02:27.260Z",
+  "generated_at": "2026-12-04T12:35:45.601Z",
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
     "blocks/vanilla_blocks.json": "869ef680fb72e149c8ae436cd47ee70331327e36",
     "items/vanilla_items.json": "ab04ae6caa35715b8542c7d495d7fca53885ef53",
-    "rules/rules.json": "93a9487ffe7549fa55dcb2d8ba1c5941b735854a",
+    "rules/rules.json": "73cb40cb3ce500bee4c27d6168780038af7d204d",
     "manifest.json": "36755ebeda64463515ebaf418250cb5f45b90360",
-    "recipes/vanilla_recipes.json": "dfc23e20a163acdec203551ac658b048ec36434a",
+    "recipes/vanilla_recipes.json": "8b580a26704705cabb78598f1fbbabd0722c49fe",
     "tags/vanilla_item_tags.json": "1073531d93b596ee4350916b239ab55c06010d72",
     "lang/zh_cn.po": "7af85ea236e2f4f9b4e1ce7dd0d574a7121a0842",
-    "font/mc_ascii.fnt": "1832bd6850d36ed83491133caabffae3bb13cbff"
+    "font/mc_ascii.fnt": "1832bd6850d36ed83491133caabffae3bb13cbff",
+    "../../tools/vanilla_fuel_table.json": "aa9e3a06523d29cb3f1efb93d6522490671a0e10"
   }
 }

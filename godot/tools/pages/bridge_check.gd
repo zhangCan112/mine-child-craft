@@ -98,7 +98,8 @@ func _gd_mesh_usec(spawn: Vector3) -> int:
 		var t0 := Time.get_ticks_usec()
 		for i in range(20):
 			_Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
-				req["cell"], req["sky"], req["block"], req["border"])
+				req["cell"], req["sky"], req["block"], req["border"],
+				req["sky_border"], req["block_border"])
 		return (Time.get_ticks_usec() - t0) / 20
 	return 0
 

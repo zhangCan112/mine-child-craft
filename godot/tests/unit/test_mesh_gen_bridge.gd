@@ -60,7 +60,8 @@ func test_desktop_bridge_disabled() -> void:
 func test_build_matches_golden_sha() -> void:
 	for i in range(_fx.sections.size()):
 		var s: Dictionary = _fx.sections[i]
-		var res := _Mesher.build(s.vox, s.opaque, s.solid, s.tint, s.cell, s.sky, s.block, s.border)
+		var res := _Mesher.build(s.vox, s.opaque, s.solid, s.tint, s.cell, s.sky, s.block, s.border,
+			s.sky_border, s.block_border)
 		var sha := _Bridge.mesh_sha(res)
 		assert_eq(sha, s.golden_sha, "区段 %d build() SHA 应等于 golden" % i)
 
@@ -72,8 +73,10 @@ func test_fake_bridge_loop_matches_build() -> void:
 		var wire := _Bridge.scan_records_wire(recs, _count_sol(recs), recs.size() - _count_sol(recs))
 		var decoded: Array = _Bridge.decode_scan_output(wire)
 		assert_eq(decoded.size(), 1, "解码应得 1 区段")
-		var via_loop = _Mesher.emit(decoded[0], s.vox, s.tint, s.cell, s.sky, s.block)
-		var direct := _Mesher.build(s.vox, s.opaque, s.solid, s.tint, s.cell, s.sky, s.block, s.border)
+		var via_loop = _Mesher.emit(decoded[0], s.vox, s.tint, s.cell, s.sky, s.block,
+			s.sky_border, s.block_border)
+		var direct := _Mesher.build(s.vox, s.opaque, s.solid, s.tint, s.cell, s.sky, s.block, s.border,
+			s.sky_border, s.block_border)
 		assert_eq(_Bridge.mesh_ser(via_loop), _Bridge.mesh_ser(direct), "区段 %d 回环输出应逐字节相同" % i)
 
 
@@ -131,6 +134,14 @@ func _load_fixture() -> Dictionary:
 				var v := _u8(raw, p)
 				cs[f] = -1 if v == 255 else v
 			cell.append(cs)
+		# W5-01：emit 邻格采样光照边界（sky / block 各 6×256 扁平）
+		var sflat: PackedByteArray = raw.slice(p[0], p[0] + 1536); p[0] += 1536
+		var bflat: PackedByteArray = raw.slice(p[0], p[0] + 1536); p[0] += 1536
+		var sky_border: Array = []
+		var block_border: Array = []
+		for f in range(6):
+			sky_border.append(sflat.slice(f * 256, f * 256 + 256))
+			block_border.append(bflat.slice(f * 256, f * 256 + 256))
 		var wn := _u32(raw, p)  # scan_records_wire 头部 n = 1
 		assert_eq(wn, 1, "wire n")
 		var hdr := _u32(raw, p)
@@ -140,6 +151,7 @@ func _load_fixture() -> Dictionary:
 		out.sections.append({
 			"np": np, "opaque": opaque, "solid": solid, "border": border, "border_flat": border_flat, "vox": vox,
 			"sky": sky, "block": block, "tint": tint, "cell": cell,
+			"sky_border": sky_border, "block_border": block_border,
 			"golden_sha": sha_bytes.hex_encode(),
 		})
 	var gen_len := _u32(raw, p)

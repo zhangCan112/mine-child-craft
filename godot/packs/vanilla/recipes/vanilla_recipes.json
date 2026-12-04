@@ -282,7 +282,7 @@
     "input": "minecraft:potato",
     "result_id": "minecraft:baked_potato",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -792,7 +792,7 @@
     "input": "minecraft:black_terracotta",
     "result_id": "minecraft:black_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -992,7 +992,7 @@
     "input": "minecraft:blue_terracotta",
     "result_id": "minecraft:blue_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -1198,7 +1198,7 @@
     "input": "minecraft:clay_ball",
     "result_id": "minecraft:brick",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.3,
     "cook_ticks": 200
   },
   {
@@ -1325,7 +1325,7 @@
     "input": "minecraft:brown_terracotta",
     "result_id": "minecraft:brown_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -1538,7 +1538,7 @@
     "input": "#minecraft:logs_that_burn",
     "result_id": "minecraft:charcoal",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.15,
     "cook_ticks": 200
   },
   {
@@ -1924,7 +1924,7 @@
     "input": "minecraft:coal_ore",
     "result_id": "minecraft:coal",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -1932,7 +1932,7 @@
     "input": "minecraft:deepslate_coal_ore",
     "result_id": "minecraft:coal",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2096,7 +2096,7 @@
     "input": "minecraft:beef",
     "result_id": "minecraft:cooked_beef",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2104,7 +2104,7 @@
     "input": "minecraft:chicken",
     "result_id": "minecraft:cooked_chicken",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2112,7 +2112,7 @@
     "input": "minecraft:cod",
     "result_id": "minecraft:cooked_cod",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2120,7 +2120,7 @@
     "input": "minecraft:mutton",
     "result_id": "minecraft:cooked_mutton",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2128,7 +2128,7 @@
     "input": "minecraft:porkchop",
     "result_id": "minecraft:cooked_porkchop",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2136,7 +2136,7 @@
     "input": "minecraft:rabbit",
     "result_id": "minecraft:cooked_rabbit",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2144,7 +2144,7 @@
     "input": "minecraft:salmon",
     "result_id": "minecraft:cooked_salmon",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -2226,7 +2226,7 @@
     "input": "minecraft:copper_ore",
     "result_id": "minecraft:copper_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -2234,7 +2234,7 @@
     "input": "minecraft:deepslate_copper_ore",
     "result_id": "minecraft:copper_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -2242,7 +2242,7 @@
     "input": "minecraft:raw_copper",
     "result_id": "minecraft:copper_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -2270,7 +2270,7 @@
     "input": "minecraft:deepslate_bricks",
     "result_id": "minecraft:cracked_deepslate_bricks",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2278,7 +2278,7 @@
     "input": "minecraft:deepslate_tiles",
     "result_id": "minecraft:cracked_deepslate_tiles",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2286,7 +2286,7 @@
     "input": "minecraft:nether_bricks",
     "result_id": "minecraft:cracked_nether_bricks",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2294,7 +2294,7 @@
     "input": "minecraft:polished_blackstone_bricks",
     "result_id": "minecraft:cracked_polished_blackstone_bricks",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2302,7 +2302,7 @@
     "input": "minecraft:stone_bricks",
     "result_id": "minecraft:cracked_stone_bricks",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2681,7 +2681,7 @@
     "input": "minecraft:cyan_terracotta",
     "result_id": "minecraft:cyan_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -2972,7 +2972,7 @@
     "input": "minecraft:cobbled_deepslate",
     "result_id": "minecraft:deepslate",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -3151,7 +3151,7 @@
     "input": "minecraft:deepslate_diamond_ore",
     "result_id": "minecraft:diamond",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -3159,7 +3159,7 @@
     "input": "minecraft:diamond_ore",
     "result_id": "minecraft:diamond",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -3333,7 +3333,7 @@
     "input": "minecraft:kelp",
     "result_id": "minecraft:dried_kelp",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -3835,7 +3835,7 @@
     "input": "minecraft:deepslate_emerald_ore",
     "result_id": "minecraft:emerald",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -3843,7 +3843,7 @@
     "input": "minecraft:emerald_ore",
     "result_id": "minecraft:emerald",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4189,7 +4189,7 @@
     "input": "#minecraft:smelts_to_glass",
     "result_id": "minecraft:glass",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -4290,7 +4290,7 @@
     "input": "minecraft:deepslate_gold_ore",
     "result_id": "minecraft:gold_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4298,7 +4298,7 @@
     "input": "minecraft:gold_ore",
     "result_id": "minecraft:gold_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4306,7 +4306,7 @@
     "input": "minecraft:nether_gold_ore",
     "result_id": "minecraft:gold_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4314,7 +4314,7 @@
     "input": "minecraft:raw_gold",
     "result_id": "minecraft:gold_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4330,7 +4330,7 @@
     "input": "#minecraft:_bake/48748a4c",
     "result_id": "minecraft:gold_nugget",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -4611,7 +4611,7 @@
     "input": "minecraft:gray_terracotta",
     "result_id": "minecraft:gray_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -4736,7 +4736,7 @@
     "input": "minecraft:cactus",
     "result_id": "minecraft:green_dye",
     "result_count": 1,
-    "xp": 0,
+    "xp": 1,
     "cook_ticks": 200
   },
   {
@@ -4744,7 +4744,7 @@
     "input": "minecraft:green_terracotta",
     "result_id": "minecraft:green_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -5045,7 +5045,7 @@
     "input": "minecraft:deepslate_iron_ore",
     "result_id": "minecraft:iron_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -5053,7 +5053,7 @@
     "input": "minecraft:iron_ore",
     "result_id": "minecraft:iron_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -5061,7 +5061,7 @@
     "input": "minecraft:raw_iron",
     "result_id": "minecraft:iron_ingot",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -5090,7 +5090,7 @@
     "input": "#minecraft:_bake/fa0e23a6",
     "result_id": "minecraft:iron_nugget",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -5404,7 +5404,7 @@
     "input": "minecraft:deepslate_lapis_ore",
     "result_id": "minecraft:lapis_lazuli",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.2,
     "cook_ticks": 200
   },
   {
@@ -5412,7 +5412,7 @@
     "input": "minecraft:lapis_ore",
     "result_id": "minecraft:lapis_lazuli",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.2,
     "cook_ticks": 200
   },
   {
@@ -5616,7 +5616,7 @@
     "input": "minecraft:light_blue_terracotta",
     "result_id": "minecraft:light_blue_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -5784,7 +5784,7 @@
     "input": "minecraft:light_gray_terracotta",
     "result_id": "minecraft:light_gray_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -5942,7 +5942,7 @@
     "input": "minecraft:sea_pickle",
     "result_id": "minecraft:lime_dye",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -5950,7 +5950,7 @@
     "input": "minecraft:lime_terracotta",
     "result_id": "minecraft:lime_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -6161,7 +6161,7 @@
     "input": "minecraft:magenta_terracotta",
     "result_id": "minecraft:magenta_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -6668,7 +6668,7 @@
     "input": "minecraft:netherrack",
     "result_id": "minecraft:nether_brick",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -6789,7 +6789,7 @@
     "input": "minecraft:ancient_debris",
     "result_id": "minecraft:netherite_scrap",
     "result_count": 1,
-    "xp": 0,
+    "xp": 2,
     "cook_ticks": 200
   },
   {
@@ -7100,7 +7100,7 @@
     "input": "minecraft:orange_terracotta",
     "result_id": "minecraft:orange_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -7558,7 +7558,7 @@
     "input": "minecraft:pink_terracotta",
     "result_id": "minecraft:pink_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -7967,7 +7967,7 @@
     "input": "minecraft:chorus_fruit",
     "result_id": "minecraft:popped_chorus_fruit",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -8168,7 +8168,7 @@
     "input": "minecraft:purple_terracotta",
     "result_id": "minecraft:purple_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -8278,7 +8278,7 @@
     "input": "minecraft:nether_quartz_ore",
     "result_id": "minecraft:quartz",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.2,
     "cook_ticks": 200
   },
   {
@@ -8571,7 +8571,7 @@
     "input": "minecraft:red_terracotta",
     "result_id": "minecraft:red_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -8751,7 +8751,7 @@
     "input": "minecraft:deepslate_redstone_ore",
     "result_id": "minecraft:redstone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -8759,7 +8759,7 @@
     "input": "minecraft:redstone_ore",
     "result_id": "minecraft:redstone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.7,
     "cook_ticks": 200
   },
   {
@@ -8821,7 +8821,7 @@
     "input": "minecraft:resin_clump",
     "result_id": "minecraft:resin_brick",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9133,7 +9133,7 @@
     "input": "minecraft:basalt",
     "result_id": "minecraft:smooth_basalt",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9141,7 +9141,7 @@
     "input": "minecraft:quartz_block",
     "result_id": "minecraft:smooth_quartz",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9173,7 +9173,7 @@
     "input": "minecraft:red_sandstone",
     "result_id": "minecraft:smooth_red_sandstone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9205,7 +9205,7 @@
     "input": "minecraft:sandstone",
     "result_id": "minecraft:smooth_sandstone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9237,7 +9237,7 @@
     "input": "minecraft:stone",
     "result_id": "minecraft:smooth_stone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -9367,7 +9367,7 @@
     "input": "minecraft:wet_sponge",
     "result_id": "minecraft:sponge",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.15,
     "cook_ticks": 200
   },
   {
@@ -9589,7 +9589,7 @@
     "input": "minecraft:cobblestone",
     "result_id": "minecraft:stone",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -10109,7 +10109,7 @@
     "input": "minecraft:clay",
     "result_id": "minecraft:terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.35,
     "cook_ticks": 200
   },
   {
@@ -11293,7 +11293,7 @@
     "input": "minecraft:white_terracotta",
     "result_id": "minecraft:white_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -11562,7 +11562,7 @@
     "input": "minecraft:yellow_terracotta",
     "result_id": "minecraft:yellow_glazed_terracotta",
     "result_count": 1,
-    "xp": 0,
+    "xp": 0.1,
     "cook_ticks": 200
   },
   {
@@ -11618,5 +11618,55 @@
     },
     "result_id": "minecraft:yellow_terracotta",
     "result_count": 8
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:coal",
+    "burn_ticks": 1600
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:charcoal",
+    "burn_ticks": 1600
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:coal_block",
+    "burn_ticks": 16000
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:lava_bucket",
+    "burn_ticks": 20000
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:oak_planks",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:oak_log",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:crafting_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:stick",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:oak_sapling",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:oak_slab",
+    "burn_ticks": 150
   }
 ]

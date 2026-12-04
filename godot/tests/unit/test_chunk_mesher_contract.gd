@@ -78,9 +78,14 @@ func _border(val: int) -> Array:
 	return border
 
 
+# W5-01：光照边界（sky / block 各 6 张 256，全填 val）
+func _light_borders(val: int) -> Array:
+	return [_border(val), _border(val)]
+
+
 func _build(vox: PackedByteArray, pal: Dictionary, border: Array) -> Dictionary:
 	var light := _fixture_light()
-	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], border)
+	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], border, _light_borders(0)[0], _light_borders(0)[1])
 
 
 func _sha(text: String) -> String:
@@ -129,7 +134,7 @@ func test_reference_equality() -> void:
 	var light := _fixture_light()
 	var pal := _palette(true)  # 全部非空气 opaque+solid，参考口径
 	pal["tint"] = PackedByteArray([0, 0, 0, 0])  # 参考实现 tint 恒 0，对比前对齐
-	var eng := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(1))
+	var eng := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(1), _light_borders(0)[0], _light_borders(0)[1])
 	var ref := RefMesher.build_arrays(vox, light[0], light[1])
 	assert_eq(_vertex_sha(eng["solid"]), _vertex_sha(ref), "顶点集合（位置|法线|颜色）SHA 相等")
 	var ei: PackedInt32Array = eng["solid"][Mesh.ARRAY_INDEX]
@@ -165,7 +170,7 @@ func test_uv_cells() -> void:
 	pal["tint"] = PackedByteArray([0, 0])
 	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([10, 11, 12, 13, 14, 15])]
 	var light := _fixture_light()
-	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0))
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
 	var face_cells := [10, 11, 12, 13, 14, 15]
 	var face_norms := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
 	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
@@ -237,4 +242,57 @@ func test_border_faces() -> void:
 		if norms[i] == Vector3(-1, 0, 0):
 			on_face += 1
 			assert_eq(verts[i].x, 0.0, "-X 面顶点 x = 0")
+	assert_eq(on_face, 4, "-X 面恰 4 顶点")
+
+
+# W5-01 邻格采样：顶层块顶面 COLOR.g = 上格 sky/15（夹具 y≥5 为 15 → y=4 块顶面 g = 1.0）；
+# 侧面取侧格（y < 5 → 3/15 = 0.2）；y=0 底面越界 → border 光 0；COLOR.r = 邻格 block（外露面邻格无光源 → 0）
+func test_neighbor_light() -> void:
+	var r := _build(_fixture_vox(), _palette(true), _border(1))
+	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r["solid"][Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = r["solid"][Mesh.ARRAY_COLOR]
+	assert_gt(verts.size(), 0, "夹具应发面")
+	var top_count := 0
+	for i in range(verts.size()):
+		var c := colors[i]
+		assert_almost_eq(c.r, 0.0, 0.0001, "r = 邻格 block 0")
+		if norms[i] == Vector3(0, 1, 0) and verts[i].y == 5.0:
+			top_count += 1
+			assert_almost_eq(c.g, 1.0, 0.0001, "顶面 g = 上格 sky 15/15")
+		elif norms[i] == Vector3(0, -1, 0) and verts[i].y == 0.0:
+			assert_almost_eq(c.g, 0.0, 0.0001, "y=0 底面越界 → border 天光 0")
+		else:
+			assert_almost_eq(c.g, 0.2, 0.0001, "其余面 g = 侧格 sky 3/15")
+	assert_gt(top_count, 0, "顶面顶点非空")
+
+
+# W5-01 边界面取 sky_border：单块 (0,8,8)，-X 面由 border 剔除放行 → 采 sky_border[1]（填 7）
+func test_border_light() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(0, 8, 8)] = STONE
+	var border := _border(1)
+	var bx := PackedByteArray()
+	bx.resize(256)
+	bx.fill(0)
+	border[1] = bx
+	var sky_border := _border(0)
+	var s1 := PackedByteArray()
+	s1.resize(256)
+	s1.fill(7)
+	sky_border[1] = s1
+	var r := Mesher.build(vox, _palette(false)["opaque"], _palette(false)["solid"],
+		_palette(false)["tint"], _palette(false)["cell"], _fixture_light()[0], _fixture_light()[1],
+		border, sky_border, _border(0))
+	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r["solid"][Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = r["solid"][Mesh.ARRAY_COLOR]
+	var on_face := 0
+	for i in range(verts.size()):
+		if norms[i] == Vector3(-1, 0, 0):
+			on_face += 1
+			assert_almost_eq(colors[i].g, 7.0 / 15.0, 0.0001, "-X 面 g = sky_border 7/15")
+		else:
+			assert_almost_eq(colors[i].g, 1.0, 0.0001, "内部面 g = 上格 15/15")
 	assert_eq(on_face, 4, "-X 面恰 4 顶点")

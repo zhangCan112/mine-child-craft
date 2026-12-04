@@ -36,4 +36,9 @@
 - `break_settlement.gd` 只加一行 `player._exhaust(&"mine")`（drops 非空时），其余不动。
 
 ## 实测记录
-（待填）
+- 2026-12-04（续做完成，impl-w5-04b）：
+- `_DEFAULTS` 新增 26 键（本票 11 + W6-01 4 + W6-02 4 + W6-03 6 + W5-02 1；零包缺省皆非原版数，`regen_fast_cap` 缺省 1.0 作除数）；VanillaPack `rules.json` 本票 11 键原版值（exhaustion 表 14 项 / 4.0 / true / 18 / 80 / 10 / 6.0 / 80 / 1 / 6 / 10）；`t3_numbers.json` 删 `mc_player.gd` 的 `10` 字面登记、`t2-allow.json` 登新字面。
+- 用例：`GUT(unit/test_survival.gd)` **10/10 绿**（单跑 junit：tests=10 failures=0；①–⑩ 全过，含疾跑 40 m 饱和 5→4、挖块跨阈值饥饿 −1、普回 80t/快回 10t + regen 疲劳 6、饿至 1 HP 停、疾跑门槛 6/7、无敌帧补差、跳 0.05/疾跑跳 0.2、fall 0/attack 0.1、静止百刻 0 事件）。`GUT(gate/test_t3_zero_pack.gd)` 5 用例全绿（26 键零包缺省、无敌帧 0 连伤、门槛 0、千刻四值不变）。回归：`test_player_physics.gd` 18/18、`test_hud_components.gd` 7/7 绿；`test_mining.gd` 2 红 = W5-03 在途 `test_furnace.gd` 污染（见下）。
+- 文档六处 ✓：§3.2 `smelt_result -> McRecipe` / §3.3 `feed` 增量 / §3.6 计划刻不随存档 / §3.10 `furnace_progress` / §3.11 rule 26 键 / §9 v0.1.5 行；`api_registry.json` version "0.1.5"；`node --test test/mc-engine/t1-api-registry.test.js` 绿（M 177 / N 28 / D 54）。
+- `node --test`：除 `godot-headless.test.js` 外 37 绿；T8 棘轮 49 = 基线 49 不升；`--import` 零错误。
+- 偏差/在途红：全量 GUT 红（furnace/held_item/inventory_screen/light_edit/mining/place/streaming/survival 各 1–2 用例）全部溯源到 **W5-01/W5-03 在途文件**：`test_furnace.gd:177` lambda `bool(Vector3i)` 报"Nonexistent 'bool' constructor"（经 mc_clock 全局 tick 派发，GUT Unexpected Errors 监视把错误记到当时在跑的用例头上 → 跨套件污染），且该文件/`held_item.gd` 在实测时正被 W5-03 同步编辑出现 Parse Error。本票写域内文件单跑均绿，`npm test` 红项不在本票范围（只报告，不改）。

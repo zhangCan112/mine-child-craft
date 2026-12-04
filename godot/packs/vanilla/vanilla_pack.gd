@@ -1,9 +1,9 @@
 ## vanilla_pack.gd — pack
-## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与挖掘/掉落钩子：break_ticks /
-##   block_drops（loot/blocks.json + 工具等级 + 爆炸抽签）/ xp_reward / can_edit——票 W2-04 契约 7（T3）
+## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops /
+##   xp_reward / can_edit（票 W2-04）+ 熔炉状态机（票 W5-03）+ exhaustion / death_penalty（票 W5-04）
 ## interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_name）
 ## 依赖: res://mc_engine/public/mc_pack.gd（extends McPack）、Mc.hooks / Mc.blocks / Mc.items / Mc.world
-## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_block_drops
+## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_survival
 ## 禁止事项: 钩子 handler 纯且快、不 edit / 不 await / 不 spawn（T2/T6）；随机只用包内 _rng（禁全局 randf）；
 ##   常数只在本文件与 loot/blocks.json（包数据，不受 T3 扫）
 extends McPack
@@ -20,10 +20,24 @@ var _break_handle: int = -1
 var _drops_handle: int = -1
 var _xp_handle: int = -1
 var _can_edit_handle: int = -1
+# 票 W5-04：钩子句柄（exhaustion 疲劳表 / death_penalty 死亡罚则；引擎流程 W6-02 接）
+var _exhaust_handle: int = -1
+var _death_handle: int = -1
 # 掉落抽签 rng（懒播种自 Mc.world.seed）
 var _rng: RandomNumberGenerator = null
 # loot/blocks.json 解析缓存（_setup 期读一次）
 var _loot: Dictionary = {}
+# ===== 熔炉状态机（票 W5-03 契约 3；状态住本包对象，API §3.11 例外口径） =====
+# pos → {burn_left: int, burn_max: int, cook: int, xp: float}
+var _furnaces: Dictionary = {}
+# pos → Mc.clock 计划刻 id（单飞防重排）
+var _scheduled: Dictionary = {}
+# pos → McInventory（已订阅 changed 的容器）
+var _watched: Dictionary = {}
+# chunk_ready 连接标记（teardown 断开）
+var _chunk_connected: bool = false
+# 计划刻执行中标记（tick 内 set_slot 触发 changed → wake 需抑制，防双重排）
+var _ticking: bool = false
 
 
 func _setup() -> void:
@@ -48,6 +62,9 @@ func _setup() -> void:
 	_drops_handle = Mc.hooks.set_hook(&"block_drops", _on_block_drops)
 	_xp_handle = Mc.hooks.set_hook(&"xp_reward", _on_xp_reward)
 	_can_edit_handle = Mc.hooks.set_hook(&"can_edit", _on_can_edit)
+	# ===== 票 W5-04：钩子段（置于熔炉段之后；lead 合并时保持熔炉段在前）=====
+	_exhaust_handle = Mc.hooks.set_hook(&"exhaustion", _on_exhaustion)
+	_death_handle = Mc.hooks.set_hook(&"death_penalty", _on_death_penalty)
 	# 票 W4-05 契约 ⑤：vanilla 生成器由包自己注册（归属本包，unload 自动 _rollback 摘除）；
 	# 顺序 = 地形 → 水 → 煤 → 树（_gen_chunk 内按 stage / priority / 注册序排序）
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
@@ -56,11 +73,19 @@ func _setup() -> void:
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
 	if str(Mc.hud.get("_current_skin")) == "mc_bare" and not Mc.input.is_touch:
 		Mc.hud.set_skin(&"java_desktop")
+	# ===== 票 W5-03 契约 3：熔炉唤醒源 + 存档片段（须在世界开始前） =====
+	Mc.events.on(&"block_edited", _on_furnace_block_edited)
+	Mc.events.on(&"world_started", _on_furnace_world_started)
+	Mc.events.on(&"world_ended", _on_furnace_world_ended)
+	Mc.world.chunk_ready.connect(_on_furnace_chunk_ready)
+	_chunk_connected = true
+	Mc.save.register_fragment(&"vanilla:furnaces", _furnaces_save, _furnaces_load)
 
 
 func _teardown() -> void:
 	Mc.hud.set_skin(&"mc_bare")  # 卸包回落基皮肤（皮肤场景随包失效）
-	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle]:
+	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
+			_exhaust_handle, _death_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -68,8 +93,19 @@ func _teardown() -> void:
 	_drops_handle = -1
 	_xp_handle = -1
 	_can_edit_handle = -1
+	_exhaust_handle = -1
+	_death_handle = -1
 	_loot = {}
 	_rng = null
+	# 票 W5-03 契约 3：取消全部计划刻、断开 chunk_ready、清 _watched（events 由 off_all 回收）
+	for pos_v: Variant in _scheduled.keys():
+		Mc.clock.cancel(int(_scheduled[pos_v]))
+	_scheduled.clear()
+	_watched.clear()
+	if _chunk_connected and Mc.world != null:
+		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
+		_chunk_connected = false
+	Mc.events.off_all(self)
 
 
 # ===== break_ticks（B1 §2.3 / mc-canonical-verification #2/#3；返回破坏所需 tick 数） =====
@@ -209,6 +245,22 @@ func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _play
 	return true
 
 
+# ===== 票 W5-04：exhaustion 钩子——查 rule("exhaustion") 疲劳表原样返回（API §3.11）=====
+# amount = 1（事件型）/ 位移米数（sprint / swim）/ 回复 HP 数（regen）；表缺的 action = 0（如 damage:fall）
+func _on_exhaustion(amount: float, action: StringName, _player) -> float:
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	var table: Dictionary = rule_cb.call(&"exhaustion", {}) if rule_cb.is_valid() else {}
+	return float(table.get(String(action), 0.0)) * amount
+
+
+# ===== 票 W5-04：death_penalty 钩子——引擎死亡流程 W6-02 接；先按 API §3.11 注册原版缺省 =====
+# drop_inventory = !keepInventory；xp = 死亡经验倍率 1.0（引擎按等级公式折算，计划 §1.4）
+func _on_death_penalty(_player) -> Dictionary:
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	var keep: bool = bool(rule_cb.call(&"keep_inventory", false)) if rule_cb.is_valid() else false
+	return {"drop_inventory": not keep, "xp": 1.0}
+
+
 func _self_drop(id: StringName) -> Array:
 	if not Mc.items.has(id):
 		return []
@@ -221,3 +273,210 @@ func _loot_rng() -> RandomNumberGenerator:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = Mc.world.seed if Mc.world != null else 0
 	return _rng
+
+
+# ===== 熔炉状态机（票 W5-03 契约 4/5；计划 §1.2 七步） =====
+
+# 状态是否为熔炉类容器（对任何 screen == furnace 的 def 生效，TrialPack trial:oven 零脚本受益）
+func _is_furnace(st: McBlockState) -> bool:
+	return st != null and not st.is_air() and st.def() != null \
+		and (st.def() as McBlockDef).screen == &"furnace"
+
+
+# block_edited 唤醒源：新熔炉 → 订阅容器 + 唤醒；旧熔炉 → 非熔炉 → 退订 / 取消 / 掉经验
+func _on_furnace_block_edited(pos: Vector3i, old: McBlockState, new: McBlockState,
+		_cause: StringName) -> void:
+	var new_is := _is_furnace(new)
+	var old_is := _is_furnace(old)
+	if new_is and not old_is:
+		_furnace_watch(pos)
+		_furnace_wake(pos)
+	elif new_is and old_is:
+		_furnace_wake(pos)  # lit 翻转（cause = pack）幂等唤醒；已有计划刻则不重排
+	elif old_is and not new_is:
+		_furnace_unwatch(pos)
+
+
+# 订阅容器 changed（首次）；_watched 防重复连接
+func _furnace_watch(pos: Vector3i) -> void:
+	if _watched.has(pos):
+		return
+	var inv := Mc.world.get_container(pos)
+	if inv == null:
+		return
+	inv.changed.connect(_on_furnace_container_changed.bind(pos))
+	_watched[pos] = inv
+
+
+func _furnace_unwatch(pos: Vector3i) -> void:
+	if _watched.has(pos):
+		var inv: McInventory = _watched[pos]
+		if inv.changed.is_connected(_on_furnace_container_changed):
+			inv.changed.disconnect(_on_furnace_container_changed)
+		_watched.erase(pos)
+	if _scheduled.has(pos):
+		Mc.clock.cancel(int(_scheduled[pos]))
+		_scheduled.erase(pos)
+	# 原版：经验存方块内、破坏时掉（取产物不掉）；取整 ≥ 1 才掉 1 球（M1 不拆分）
+	var f: Dictionary = _furnaces.get(pos, {})
+	var xp := float(f.get("xp", 0.0))
+	if xp >= 1.0:
+		Mc.entities.spawn(&"mc:xp_orb", Vector3(pos) + Vector3(0.5, 0.5, 0.5),
+			{"value": int(floor(xp))})
+	_furnaces.erase(pos)
+
+
+func _on_furnace_container_changed(pos: Vector3i) -> void:
+	_furnace_wake(pos)
+
+
+func _on_furnace_chunk_ready(cx: int, cz: int) -> void:
+	for pos_v: Variant in _furnaces.keys():
+		var pos := Vector3i(pos_v)
+		if Mc.world.chunk_of(pos) == Vector2i(cx, cz):
+			_furnace_wake(pos)
+
+
+func _on_furnace_world_started(_seed: int, _slot: int) -> void:
+	for pos_v: Variant in _furnaces.keys():
+		_furnace_wake(Vector3i(pos_v))
+
+
+func _on_furnace_world_ended() -> void:
+	for pos_v: Variant in _scheduled.keys():
+		Mc.clock.cancel(int(_scheduled[pos_v]))
+	_scheduled.clear()
+	_watched.clear()
+	_furnaces.clear()
+
+
+# 无计划刻且活跃〔容器存在 且（burn_left > 0 或 可开始）〕→ 排 1 刻
+func _furnace_wake(pos: Vector3i) -> void:
+	if _ticking or _scheduled.has(pos):
+		return
+	var inv := Mc.world.get_container(pos)
+	if inv == null:
+		return
+	var f: Dictionary = _furnaces.get(pos, {"burn_left": 0, "burn_max": 0, "cook": 0, "xp": 0.0})
+	var burn_left := int(f.get("burn_left", 0))
+	if burn_left <= 0 and not _furnace_can_start(inv):
+		return
+	_furnaces[pos] = f
+	_furnace_watch(pos)
+	_scheduled[pos] = Mc.clock.schedule(1, _tick_furnace.bind(pos))
+
+
+# 可烧：燃料非空且 > 0，且输入配方非空、输出可收；空槽（count 0 栈仍带 item_id）不算燃料
+func _furnace_can_start(inv: McInventory) -> bool:
+	if inv.get_slot(1).is_empty():
+		return false
+	if Mc.recipes.fuel_ticks(inv.get_slot(1).item_id) <= 0:
+		return false
+	return _furnace_recipe(inv) != null
+
+
+# 输入槽配方；输出格满（同 id 且不可叠）→ null（不可烧，cook 保留）
+func _furnace_recipe(inv: McInventory) -> McRecipe:
+	var input := inv.get_slot(0)
+	if input.is_empty():
+		return null
+	var recipe := Mc.recipes.smelt_result(input.item_id)
+	if recipe == null:
+		return null
+	var out := inv.get_slot(2)
+	if not out.is_empty() and (out.item_id != recipe.result_id
+			or not out.can_merge(Mc.items.stack(recipe.result_id, out.count + 1))):
+		return null
+	return recipe
+
+
+# 计划刻（每活跃熔炉每刻 1 次；handler 纯快，两次赋值级别）
+func _tick_furnace(pos: Vector3i) -> void:
+	_scheduled.erase(pos)  # 首行：单飞；末尾按条件再排
+	_ticking = true  # 抑制 tick 内 set_slot → changed → wake 的重入（末尾统一决定去留）
+	var inv := Mc.world.get_container(pos)
+	if inv == null:
+		return  # ① 列未加载 / 容器 null → 停排，状态保留
+	var f: Dictionary = _furnaces.get(pos, {"burn_left": 0, "burn_max": 0, "cook": 0, "xp": 0.0})
+	var burn_left := int(f.get("burn_left", 0))
+	var burn_max := int(f.get("burn_max", 0))
+	var cook := int(f.get("cook", 0))
+	var xp := float(f.get("xp", 0.0))
+	# ② 燃烧计时
+	if burn_left > 0:
+		burn_left -= 1
+	# ③ 点火：burn 尽 + 可烧 + 燃料 > 0 → 整件燃料入炉（V#28 点火瞬间整件消耗）
+	var recipe := _furnace_recipe(inv)
+	if burn_left <= 0 and recipe != null and not inv.get_slot(1).is_empty():
+		# 空槽（count 0 栈仍带 item_id）不得点火——is_empty 先判
+		var ft := Mc.recipes.fuel_ticks(inv.get_slot(1).item_id)
+		if ft > 0:
+			burn_left = ft
+			burn_max = ft
+			var fuel := inv.get_slot(1)
+			inv.set_slot(1, fuel.with_count(fuel.count - 1))
+	# ④ 烧炼推进：burn > 0 且可烧 → cook +1；到 cook_ticks → 出货 / 输入 −1 / 累经验 / 清零
+	recipe = _furnace_recipe(inv)
+	if burn_left > 0 and recipe != null:
+		cook += 1
+		if cook >= recipe.cook_ticks:
+			var out := inv.get_slot(2)
+			if out.is_empty():
+				inv.set_slot(2, Mc.items.stack(recipe.result_id, recipe.result_count))
+			else:
+				inv.set_slot(2, out.with_count(out.count + recipe.result_count))
+			var input := inv.get_slot(0)
+			inv.set_slot(0, input.with_count(input.count - 1))
+			xp += recipe.xp
+			cook = 0
+	# ⑤ lit 应然态翻转（唯一写入口 Mc.world.edit，cause = pack；def 无 lit 属性则不翻）
+	var st := Mc.world.get_block(pos)
+	var want_lit := burn_left > 0
+	if st != null and st.def() != null and (st.def() as McBlockDef).properties.has(&"lit") \
+			and bool(st.get_prop(&"lit")) != want_lit:
+		Mc.world.edit(pos, st.with({"lit": want_lit}), &"pack")
+	# ⑥ 进度事件（比例 0–1）
+	var burn_ratio := float(burn_left) / float(maxi(burn_max, 1))
+	var cook_ratio := 0.0
+	if recipe != null:
+		cook_ratio = float(cook) / float(maxi(recipe.cook_ticks, 1))
+	Mc.events.emit(&"furnace_progress", [pos, burn_ratio, cook_ratio])
+	# ⑦ 仍活跃 → 再排；否则停（lit 翻回 false 已在 ⑤ 处理）
+	f = {"burn_left": burn_left, "burn_max": burn_max, "cook": cook, "xp": xp}
+	_furnaces[pos] = f
+	var active := burn_left > 0
+	if not active and _furnace_can_start(inv):
+		active = true
+	if active:
+		_scheduled[pos] = Mc.clock.schedule(1, _tick_furnace.bind(pos))
+	_ticking = false
+
+
+# ===== 存档片段 vanilla:furnaces（票 W5-03 契约 3；{"x,y,z": [burn_left, burn_max, cook, xp]}） =====
+
+func _furnaces_save() -> Dictionary:
+	var out: Dictionary = {}
+	for pos_v: Variant in _furnaces.keys():
+		var pos := Vector3i(pos_v)
+		var f: Dictionary = _furnaces[pos_v]
+		out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = [
+			int(f.get("burn_left", 0)), int(f.get("burn_max", 0)),
+			int(f.get("cook", 0)), float(f.get("xp", 0.0)),
+		]
+	return out
+
+
+func _furnaces_load(data: Dictionary, _version: int) -> bool:
+	_furnaces.clear()
+	for key_v: Variant in data.keys():
+		var parts := String(key_v).split(",")
+		var arr_v: Variant = data[key_v]
+		if parts.size() != 3 or not (arr_v is Array) or (arr_v as Array).size() < 4:
+			push_warning("vanilla: furnaces 片段键坏（%s），跳过" % String(key_v))
+			continue
+		var arr: Array = arr_v
+		_furnaces[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = {
+			"burn_left": int(arr[0]), "burn_max": int(arr[1]),
+			"cook": int(arr[2]), "xp": float(arr[3]),
+		}
+	return true

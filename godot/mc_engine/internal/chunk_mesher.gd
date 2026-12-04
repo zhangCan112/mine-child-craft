@@ -1,7 +1,7 @@
 ## chunk_mesher.gd — internal
 ## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；
 ##       build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）。
-## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border) -> {"solid": Array, "decor": Array, "faces": int}
+## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block, sky_border, block_border) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border) -> {"solid": Array, "decor": Array, "faces": int}
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3 / Mesh 常量）。
 ## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bridge_fixture.gd + tools/bench_meshing.gd。
 extends RefCounted
@@ -117,8 +117,10 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 
 
 # emit 段（W2-07）：浮点格式化单处 —— 预分配 + 下标写 + UV / 光 / AO / tint；
-# bl / sky / id 自取自 vox / sky / block，AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
-static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray) -> Dictionary:
+# bl / sky / id 自取自 vox / sky / block（W5-01：光照改邻格采样 —— 面朝向邻格的 (sky, block)；
+# 邻格在区段内取数组偏移，越界取 sky_border / block_border[f·256 + u + 16·v]，u/v 轴向同 scan border）；
+# AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
+static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array) -> Dictionary:
 	_init_tables()
 	var n := recs.size()
 	var sf := 0
@@ -166,13 +168,40 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			cell = 0
 		var cu_px := (cell % CELL_PX) * CELL_PX
 		var cv_px := (cell / CELL_PX) * CELL_PX
-		var bl := _div15[block[i]]
-		var skl := _div15[sky[i]]
 		var tint := float(pal_tint[id])
 		var fb := f * 26
 		var us := _ft[fb + 4]
 		var vs := _ft[fb + 5]
 		var nrm := Vector3(_ft[fb + 1], _ft[fb + 2], _ft[fb + 3])
+		# W5-01 邻格采样：面光 = 面朝向邻格的 (block, sky)；区段内取偏移，越界取光照 border
+		#（越界分支按面法线分量选 u/v 轴向；u/v 取邻格坐标）
+		var nnx: int = _ft[fb + 1]
+		var nny: int = _ft[fb + 2]
+		var nx := x + nnx
+		var ny := y + nny
+		var nz := z + _ft[fb + 3]
+		var bl: float
+		var skl: float
+		if nx >= 0 and nx < SZ and ny >= 0 and ny < SZ and nz >= 0 and nz < SZ:
+			var ni := nx + SZ * (nz + SZ * ny)
+			bl = _div15[block[ni]]
+			skl = _div15[sky[ni]]
+		else:
+			# ±X：u = z, v = y；±Y：u = x, v = z；±Z：u = x, v = y（与 scan 的 border 布局同）
+			var u: int
+			var v: int
+			if nnx != 0:
+				u = nz
+				v = ny
+			elif nny != 0:
+				u = nx
+				v = nz
+			else:
+				u = nx
+				v = ny
+			var bi := u + 16 * v
+			bl = _div15[block_border[f][bi]]
+			skl = _div15[sky_border[f][bi]]
 		if decor == 0:
 			var base := w
 			for k in range(4):
@@ -228,7 +257,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	return {"solid": solid, "decor": decor_arr, "faces": sf + df}
 
 
-# 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)。
+# 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)；
+# sky_border / block_border 同布局（W5-01 邻格采样的越界光照）。
 # W2-07 拆分后 = emit(scan(...))；输出与拆分前逐顶点相等（golden 由 tools/bridge_fixture.gd 落档）。
-static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array) -> Dictionary:
-	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block)
+static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array, sky_border: Array, block_border: Array) -> Dictionary:
+	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block, sky_border, block_border)

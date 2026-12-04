@@ -9,8 +9,10 @@
    形态，如火把 X=煤或木炭）→ 归一为合成标签 "#minecraft:_bake/<sha1-8>"（随 tags 表登记），
    不按未知形式跳过——否则火把等 12 条含数组 key 的配方（含第一天配方）会被误跳（票面偏差，
    已记实测记录）。真正未知形式 → 跳过 + 计 unknown_ingredient + 写 .scratch 清单。
+   票 W5-03 契约 2：SMELT 的 xp 改读 jar experience；末尾追加 FUEL 条目
+   （tools/vanilla_fuel_table.json，V#28/V#139）。
    --verify：重算 sha1 比 bake-manifest.json + 重算四计数打印 {shaped, shapeless, smelting,
-   skipped}，和 ≠ 1370 → exit 1。 */
+   skipped, fuel}，和 ≠ 1370 → exit 1。 */
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -20,6 +22,7 @@ const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
 const RAW = path.join(PACK, 'raw');
 const OUT_RECIPES = path.join(PACK, 'recipes', 'vanilla_recipes.json');
 const OUT_TAGS = path.join(PACK, 'tags', 'vanilla_item_tags.json');
+const FUEL_TABLE = path.join(GODOT_DIR, 'tools', 'vanilla_fuel_table.json');
 const SKIPPED_MD = path.join(GODOT_DIR, '..', '.scratch', 'mc-engine', 'recipes-skipped.md');
 const TOTAL_EXPECTED = 1370;
 const ACCEPTED = new Set(['minecraft:crafting_shaped', 'minecraft:crafting_shapeless', 'minecraft:smelting']);
@@ -130,11 +133,16 @@ function bake() {
         input: n.value,
         result_id: String(result.id),
         result_count: Number(result.count ?? 1),
-        xp: 0, // 票面口径（W5–6 烧炼实装时再按需取 jar experience）
+        xp: Number(j.experience ?? 0), // 票 W5-03 契约 2：xp 读 jar experience（熟猪排/牛排 0.35、铁矿 0.7）
         cook_ticks: Number(j.cookingtime ?? 200),
       });
       counts.smelting++;
     }
+  }
+  // 票 W5-03 契约 2：末尾追加 FUEL 条目（jar 无 fuel 表 V#139 → tools/vanilla_fuel_table.json）
+  const fuel = JSON.parse(fs.readFileSync(FUEL_TABLE, 'utf8'));
+  for (const f of fuel) {
+    recipes.push({kind: 'FUEL', input: String(f.input), burn_ticks: Number(f.burn_ticks)});
   }
 
   // 物品标签：raw/tags/item/** → [{tag, ids}]，只保留 minecraft: 命名空间；
@@ -184,7 +192,7 @@ function bake() {
   fs.mkdirSync(path.dirname(SKIPPED_MD), {recursive: true});
   fs.writeFileSync(SKIPPED_MD, skippedLines.join('\n') + '\n');
 
-  // bake-manifest.json 追加两件（保留 bake-vanilla-blocks 的既有条目，只增不删）
+  // bake-manifest.json 追加（保留 bake-vanilla-blocks 的既有条目，只增不删）
   const mfPath = path.join(PACK, 'bake-manifest.json');
   const mf = fs.existsSync(mfPath)
     ? JSON.parse(fs.readFileSync(mfPath, 'utf8'))
@@ -192,12 +200,16 @@ function bake() {
   mf.generated_at = new Date().toISOString();
   mf.files['recipes/vanilla_recipes.json'] = sha1(OUT_RECIPES);
   mf.files['tags/vanilla_item_tags.json'] = sha1(OUT_TAGS);
+  mf.files['../../tools/vanilla_fuel_table.json'] = sha1(FUEL_TABLE); // 相对 PACK（verify 的 path.join(PACK, rel) 口径）
+  delete mf.files['../tools/vanilla_fuel_table.json']; // 清理先前误写相对层级的键
+  delete mf.files['tools/vanilla_fuel_table.json'];
   fs.writeFileSync(mfPath, JSON.stringify(mf, null, 2) + '\n');
   console.log(`baked: ${recipes.length} recipes -> recipes/vanilla_recipes.json`);
   console.log(`baked: ${tagEntries.length} tags -> tags/vanilla_item_tags.json`);
   console.log(JSON.stringify({
     shaped: counts.shaped, shapeless: counts.shapeless, smelting: counts.smelting,
     skipped: counts.skipped, unknown_ingredient: counts.unknown_ingredient,
+    fuel: fuel.length,
     sum: counts.shaped + counts.shapeless + counts.smelting + counts.skipped,
   }));
 }
@@ -222,7 +234,8 @@ function verify() {
     else counts.skipped++;
   }
   const sum = counts.shaped + counts.shapeless + counts.smelting + counts.skipped;
-  console.log(JSON.stringify(counts));
+  const fuel = JSON.parse(fs.readFileSync(FUEL_TABLE, 'utf8')).length;
+  console.log(JSON.stringify({...counts, fuel}));
   if (sum !== TOTAL_EXPECTED) {
     console.error(`verify FAIL: 四计数和 ${sum} != ${TOTAL_EXPECTED}`);
     return false;
@@ -239,7 +252,7 @@ function verify() {
     console.error(`verify FAIL:\n${bad.join('\n')}`);
     return false;
   }
-  console.log(`verify OK: sum=${sum}, ${Object.keys(mf.files).length} files sha1 全部一致`);
+  console.log(`verify OK: sum=${sum}, fuel=${fuel}, ${Object.keys(mf.files).length} files sha1 全部一致`);
   return true;
 }
 

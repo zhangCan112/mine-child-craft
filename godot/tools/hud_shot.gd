@@ -45,6 +45,8 @@ func _run() -> int:
 		return await _run_basic()
 	if scene == "inventory" or scene == "crafting":
 		return await _run_screen(scene)  # W4-02 验收 3
+	if scene == "furnace":
+		return await _run_furnace()  # 票 W5-03 验收 7：火焰 / 箭头可见
 	if scene == "held":
 		return await _run_held()  # W4-03 验收 3
 	if scene == "pause" or scene == "settings":
@@ -198,6 +200,17 @@ func _run_play() -> int:
 		res_heart[0], res_food[0], res_hotbar[0], res_hotbar[2]])
 	var rates_ok: bool = res_heart[0] >= _PASS_RATE and res_food[0] >= _PASS_RATE \
 		and res_hotbar[0] >= _PASS_RATE
+	# 票 W5-01 验收 5：画面下半（地面带）平均亮度 > 0.15（改前 mesher 取本格光照 ≈ 0 → 地形全黑）
+	var lum := 0.0
+	var lum_n := 0
+	for y in range(img.get_height() / 2, img.get_height()):
+		for x in range(img.get_width()):
+			var cpx := img.get_pixel(x, y)
+			lum += (cpx.r + cpx.g + cpx.b) / 3.0
+			lum_n += 1
+	lum = 0.0 if lum_n == 0 else lum / lum_n
+	msgs.append("ground_lum=%.4f" % lum)
+	rates_ok = rates_ok and lum > 0.15
 	var out := _arg("out", "res://test-results/hud/hud_play.png")
 	var path := ProjectSettings.globalize_path(out)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -207,6 +220,50 @@ func _run_play() -> int:
 	if not rates_ok:
 		return _fail("像素通过率不足（%s）" % " ".join(msgs))
 	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
+	return 0
+
+
+# 票 W5-03 验收 7 furnace 场景：vanilla 起世界 → 开熔炉屏（pos = ZERO）→ emit
+# furnace_progress(ZERO, 0.5, 0.25) → 断言 Flame/Arrow ratio → 抓图断言焰/箭矩形非背景 → 存 PNG
+func _run_furnace() -> int:
+	if not Mc.packs.load("res://packs/vanilla"):
+		return _fail("vanilla 载入失败")
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
+	if not ok:
+		return _fail("start_world 未完成")
+	for i in 6:
+		await get_tree().process_frame
+	var bg: Image = get_viewport().get_texture().get_image()
+	if bg == null or bg.is_empty():
+		return _fail("背景抓图为空")
+	var s: int = Mc.hud.get("_s")
+	var screen: Control = Mc.hud._open_screen(&"furnace", null, Vector3i.ZERO)
+	if screen == null:
+		return _fail("开熔炉屏失败")
+	await get_tree().process_frame
+	Mc.events.emit(&"furnace_progress", [Vector3i.ZERO, 0.5, 0.25])
+	await get_tree().process_frame
+	var flame: TextureProgressBar = screen.get_node("Flame")
+	var arrow: TextureProgressBar = screen.get_node("Arrow")
+	if absf(flame.ratio - 0.5) > 0.001 or absf(arrow.ratio - 0.25) > 0.001:
+		return _fail("ratio 未写入（flame=%s arrow=%s）" % [str(flame.ratio), str(arrow.ratio)])
+	for i in 4:
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	# 焰 / 箭头矩形内非背景像素率（同 _rect_rate_w43 口径）
+	var rate_f := _rect_rate_w43(img, bg, flame, s)
+	var rate_a := _rect_rate_w43(img, bg, arrow, s)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_furnace.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "flame=%.4f arrow=%.4f" % [rate_f, rate_a]
+	if rate_f < 0.3 or rate_a < 0.3:
+		return _fail("火焰 / 箭头矩形非背景像素 < 30%（%s）" % msg)
+	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
 

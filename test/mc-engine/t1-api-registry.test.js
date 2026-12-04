@@ -171,13 +171,14 @@ test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支
   assert.match(ruleSrc, /static func value\([\s\S]{0,200}?not _DEFAULTS\.has\([\s\S]{0,200}?push_error/,
     'Rule.value 缺未知名 push_error 守卫');
 
-  // ② mc_events.gd：EVENTS 名表 = API §3.10 全 20 名（拼错/漏抄即红）+ emit/on 接守卫
+  // ② mc_events.gd：EVENTS 名表 = API §3.10 全 21 名（拼错/漏抄即红）+ emit/on 接守卫
   const evSrc = fs.readFileSync(path.join(engine, 'public', 'mc_events.gd'), 'utf8');
   const expected = ['block_edited', 'block_broken', 'entity_spawned', 'entity_died', 'entity_hurt',
     'player_changed', 'player_died', 'player_respawned', 'recipe_crafted', 'item_picked_up',
     'item_damaged', 'item_broke', 'tick', 'phase_changed',
     'save_loaded', 'save_saved', 'pack_loaded', 'pack_unloaded',
-    'world_started', 'world_ended'];  // W4-06：API §3.10 补（world_ended 本票 emit）
+    'world_started', 'world_ended',
+    'furnace_progress'];  // W5-03：API §3.10 补（VanillaPack 发，HUD 熔炉屏消费）
   const mConst = evSrc.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(mConst, 'mc_events.gd 缺 const EVENTS 名表');
   const got = [...mConst[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);

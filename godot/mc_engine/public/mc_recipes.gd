@@ -16,8 +16,12 @@ func register(recipe: McRecipe) -> void:
 	if _loading_id == &"":
 		push_error("McRecipes.register 仅限包 _setup 期")
 		return
-	if recipe == null or recipe.result_id == &"":
-		push_error("McRecipes.register：recipe 为空或 result_id 为空，忽略")
+	if recipe == null:
+		push_error("McRecipes.register：recipe 为空，忽略")
+		return
+	# 票 W5-03 契约 1：FUEL 无产物（result_id 可空）；其余 kind 仍须有 result_id
+	if recipe.kind != &"FUEL" and recipe.result_id == &"":
+		push_error("McRecipes.register：result_id 为空，忽略")
 		return
 	if recipe.kind != &"CRAFT_SHAPED" and recipe.kind != &"CRAFT_SHAPELESS" \
 			and recipe.kind != &"SMELT" and recipe.kind != &"FUEL":
@@ -47,6 +51,9 @@ func register(recipe: McRecipe) -> void:
 		return
 	elif recipe.kind == &"SMELT" and recipe.cook_ticks <= 0:
 		push_error("McRecipes.register：SMELT cook_ticks 须 > 0，忽略")
+		return
+	elif recipe.kind == &"FUEL" and (recipe.input == &"" or recipe.burn_ticks <= 0):
+		push_error("McRecipes.register：FUEL input 非空且 burn_ticks 须 > 0，忽略")
 		return
 	_recipes.append(recipe)
 	_owner[recipe] = _loading_id
@@ -98,14 +105,25 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 	return null
 
 
-func smelt_result(_input_id: StringName) -> McStack:
-	# W1-10：烧炼表真实现占位，W0 恒返回空栈
-	var s := McStack.new()
-	return s
+func smelt_result(input_id: StringName) -> McRecipe:
+	# 票 W5-03 契约 1：注册序首个 SMELT 且 input 匹配（id 等值，或 "#tag" 经 in_tag 命中——
+	# jar 烘焙的木炭等配方输入是标签）；无 → null（不缓存，每次线性扫）
+	for recipe in _recipes:
+		if recipe.kind != &"SMELT":
+			continue
+		var input := String(recipe.input)
+		if input == String(input_id):
+			return recipe
+		if input.begins_with("#") and Mc.items.in_tag(StringName(input.substr(1))).has(input_id):
+			return recipe
+	return null
 
 
-func fuel_ticks(_item_id: StringName) -> int:
-	# W1-10：燃料表真实现占位，W0 恒 0
+func fuel_ticks(item_id: StringName) -> int:
+	# 票 W5-03 契约 1：注册序首个 FUEL 的 burn_ticks；无 → 0
+	for recipe in _recipes:
+		if recipe.kind == &"FUEL" and recipe.input == item_id:
+			return recipe.burn_ticks
 	return 0
 
 
@@ -279,4 +297,5 @@ func _from_dict(d: Dictionary) -> McRecipe:
 	recipe.input = StringName(String(d.get("input", "")))
 	recipe.xp = float(d.get("xp", 0))
 	recipe.cook_ticks = int(d.get("cook_ticks", 0))
+	recipe.burn_ticks = int(d.get("burn_ticks", 0))
 	return recipe

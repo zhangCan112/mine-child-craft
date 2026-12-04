@@ -12,6 +12,7 @@ const OVEN_POS := Vector3i(4, 70, 4)
 
 func after_each() -> void:
 	Mc.packs.unload(&"trial")
+	Mc.packs.unload(&"vanilla")
 	Mc.game._current_slot = -1
 	Mc.world._end()
 	for e in Mc.entities.all():
@@ -164,3 +165,35 @@ func test_container_and_use_block_hook() -> void:
 		assert_eq(c3.get_slot(1).item_id, &"minecraft:oak_planks", "内容恢复 planks")
 		assert_eq(c3.get_slot(1).count, 7, "内容恢复 ×7")
 	assert_true(c3 == c2, "同一登记对象（字典常驻）")
+
+
+# W5-03 扩展（验收 6）：trial:oven 零脚本受益 VanillaPack 熔炉逻辑 —— vanilla + trial 双包
+# （逻辑 / 煤燃料表来自 vanilla，配方 / 产物 def 来自 trial）→ 40 tick 出 1 件 trial:baked +
+# 收到 furnace_progress
+func test_oven_smelts_via_vanilla_logic() -> void:
+	_remove_slot()
+	# trial 先载（注册序首个匹配：oak_log SMELT 归 trial 40 tick，不落 vanilla 木炭 200 tick）；
+	# vanilla 后载供熔炉逻辑 + 煤燃料表（caller 定序契约：mc_packs §load 注释）
+	assert_true(Mc.packs.load(DIR), "trial（oven + bake 配方）")
+	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla（熔炉逻辑 + 煤燃料）")
+	_put_test_column()
+	# 平地（防炉子悬空无碍；夹具列本就空）
+	var oven := Mc.blocks.state(&"trial:oven")
+	assert_true(Mc.world.edit(OVEN_POS, oven), "edit 放 trial:oven")
+	var c := Mc.world.get_container(OVEN_POS)
+	assert_not_null(c, "容器前置")
+	if c == null:
+		return
+	var progress: Array = []
+	Mc.events.on(&"furnace_progress", func(_pos: Vector3i, _b: float, _k: float) -> void:
+		progress.append(1))
+	c.set_slot(0, Mc.items.stack(&"minecraft:oak_log", 1))
+	c.set_slot(1, Mc.items.stack(&"minecraft:coal", 1))
+	var target := Mc.clock.tick_count + 44
+	while Mc.clock.tick_count < target:
+		await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_eq(c.get_slot(2).item_id, &"trial:baked", "40 tick 出 1 件 trial:baked")
+	assert_eq(c.get_slot(2).count, 1, "count 1")
+	assert_true(progress.size() >= 20, "收到 furnace_progress（%d 次）" % progress.size())
+	assert_true(Mc.packs.unload(&"trial"), "收尾 unload trial")

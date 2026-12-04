@@ -1,6 +1,6 @@
 ## reference_mesher.gd — test
 ## 职责：W0-06 参考网格器原样只读拷贝（bench_meshing.gd 的 _build_arrays 系），
-##       供契约测试做逐顶点相等对比；逻辑与 bench 完全一致，禁止修改。
+##       供契约测试做逐顶点相等对比；W5-01 光照同步邻格采样口径；禁止修改。
 ## interface: static build_arrays(v, sky_light, block_light) -> Array
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3）。
 ## 可测性：纯函数；tests/unit/test_chunk_mesher_contract.gd 使用。
@@ -57,8 +57,11 @@ static func build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_l
 						verts.append(Vector3(wx, wy, wz))
 						norms.append(nrm)
 						var s := _ao_solids(v, x, y, z, nrm, corner)
-						var bl := block_light[_idx(x, y, z)]
-						var sk := sky_light[_idx(x, y, z)]
+						# W5-01 邻格采样：面光 = 面朝向邻格的光照（参考口径无光照 border，缺省 0；
+						# 出界邻格不可达——_is_solid 出界即剔除）
+						var nl := Vector3i(x + int(nrm.x), y + int(nrm.y), z + int(nrm.z))
+						var bl := block_light[_idx(nl.x, nl.y, nl.z)]
+						var sk := sky_light[_idx(nl.x, nl.y, nl.z)]
 						colors.append(Color(float(bl) / 15.0, float(sk) / 15.0, 1.0 - 0.2 * float(s), 0.0))
 						uvs.append(Vector2(fposmod(float(wx), 1.0), fposmod(float(wy), 1.0)))
 					indices.append(base)

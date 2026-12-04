@@ -137,8 +137,9 @@ func _ensure_root() -> void:
 
 
 # 屏幕来源（契约 11）：皮肤 scenes → public/hud/<id>_base.tscn → mc_bare 标签回落；
-# 实例化入 HUD 子视口 → 写 screen_id → bind(model) → open(node, true)
-func _open_screen(id: StringName, model) -> Control:
+# 实例化入 HUD 子视口 → 写 screen_id → 写 _screen_pos（W5-03：熔炉屏按 pos 过滤进度事件，
+# 实例有该成员才写）→ bind(model) → open(node, true)
+func _open_screen(id: StringName, model, pos := Vector3i.ZERO) -> Control:
 	var packed := _resolve_scene(id)
 	if packed == null:
 		push_error("McHUD._open_screen：屏幕场景缺失（%s）" % id)
@@ -146,6 +147,8 @@ func _open_screen(id: StringName, model) -> Control:
 	var node: Control = packed.instantiate()
 	if "screen_id" in node:
 		node.set("screen_id", id)
+	if "_screen_pos" in node:
+		node.set("_screen_pos", pos)
 	_ensure_root()
 	_viewport.add_child(node)
 	if node.has_method("bind"):

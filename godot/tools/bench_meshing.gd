@@ -72,6 +72,16 @@ func _initialize() -> void:
 		b.resize(256)
 		b.fill(1)
 		border.append(b)
+	# W5-01：光照边界（基准口径：边界面全被 border=1 剔除 → 全 0 不影响输出）
+	var sky_border := Array()
+	var block_border := Array()
+	for f in range(6):
+		var sb := PackedByteArray()
+		sb.resize(256)
+		sky_border.append(sb)
+		var bb := PackedByteArray()
+		bb.resize(256)
+		block_border.append(bb)
 
 	var light_usec := 0
 	var mesh_usec := 0
@@ -106,7 +116,7 @@ func _initialize() -> void:
 			var e_voxels := _gen_voxels(noise, seed_v, n)
 			var e_light := _gen_light(e_voxels, seed_v, n)
 			var e1 := Time.get_ticks_usec()
-			var e_out: Dictionary = ChunkMesher.build(e_voxels, pal_opaque, pal_solid, pal_tint, pal_cell, e_light[0], e_light[1], border)
+			var e_out: Dictionary = ChunkMesher.build(e_voxels, pal_opaque, pal_solid, pal_tint, pal_cell, e_light[0], e_light[1], border, sky_border, block_border)
 			var e2 := Time.get_ticks_usec()
 			var e_mesh := ArrayMesh.new()
 			var e_solid: Array = e_out["solid"]
@@ -294,10 +304,12 @@ func _build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_light: 
 						var wz := z + corner.z
 						verts.append(Vector3(wx, wy, wz))
 						norms.append(nrm)
-						# AO：三邻法（两个边邻 + 角邻的固体数 s）
+						# AO：三邻法（两个边邻 + 角邻的固体数 s）；光照 = 邻格（W5-01 邻格采样口径，
+						# 出界邻格不可达：border 全 1 时边界面已剔除）
 						var s := _ao_solids(v, x, y, z, nrm, corner)
-						var bl := block_light[_idx(x, y, z)]
-						var sk := sky_light[_idx(x, y, z)]
+						var nl := Vector3i(x + int(nrm.x), y + int(nrm.y), z + int(nrm.z))
+						var bl := block_light[_idx(nl.x, nl.y, nl.z)]
+						var sk := sky_light[_idx(nl.x, nl.y, nl.z)]
 						colors.append(Color(float(bl) / 15.0, float(sk) / 15.0, 1.0 - 0.2 * float(s), 0.0))
 						uvs.append(Vector2(fposmod(float(wx), 1.0), fposmod(float(wy), 1.0)))
 					indices.append(base)

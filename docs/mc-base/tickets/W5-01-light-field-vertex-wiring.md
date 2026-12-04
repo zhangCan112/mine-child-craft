@@ -34,4 +34,13 @@
 - `hud_shot.gd` 已有读回图像工具（W4-01）：亮度 = RGB 均值；容差同 W4-01 口径。
 
 ## 实测记录
-（待填）
+（2026-12-04 续做，impl-w5-01b；上一位实现者半成品基础上收尾）
+
+- 用例数（全量 GUT，修复 held_item 悬挂订阅后）：Scripts 43 / Tests 257 / Passing 255 / Failing 2（当时仅剩 test_held_item 自身 parse 错误，修复后复跑见下）；本票三文件：test_light_engine 8/8、test_chunk_mesher_contract 9/9（含新 test_neighbor_light / test_border_light）、test_light_edit 2/2、test_streaming 9/9、test_held_item 2/2（隔离复跑）。
+- 亮度改前 / 改后：改前 hud_play.png 画面下半平均亮度 **0.0408**（地形全黑，仅天空灰）；改后 **0.8172**（> 0.15 断言过，HUD_SHOT_OK，天空 / 地面可分辨，AO 层次可见）。截图 `godot/test-results/hud/hud_play.png`。
+- 全黑根因有两个：① mesher 本格采样（本票契约 5 修复，探针实证地表区段 build 输出 gmax=1.0 / gmean=1.0）；② `chunk_material.gdshader` 未声明 `render_mode unshaded`——无场景灯时 ALBEDO 被 PBR 零光照吞掉（补 unshaded 一行 + 注释；光照全在顶点色语义本就不该吃场景灯）。
+- 悬挂订阅修复：`held_item.gd` 记 `_edit_sub` 并 `_exit_tree` 退订（Mc.clock / Mc.input 同步断开）——每个 start_world 泄漏一条 block_edited 死 handler，后续用例 emit 时触发引擎错 `slot >= slot_max` → GUT "Unexpected Errors" 连坐 11 个脚本；修复后全量 11 → 2 → 0。
+- fixture：`bridge_fixture.bin` 已由前任按 sky_border/block_border 各 6×256 扩档重生成；`--import` 修 BOM（前任留下的 probe_*.tscn 带 BOM 致 Parse Error，去 BOM 后 `--import` 零错误 exit 0）后零错误。
+- 时序（验收 4）：挖树叶后 `_wait_frames(2)` 内下方天光回 15 且区段顶点数变化（test_dig_leaf 绿）；5 次 edit → `_light_cols` 恰 1 键 5 列、调度器同键 1 job、结算后清空（test_five_edits_one_job 绿）。
+- 偏差：临时探针 `tools/probe_light_tmp.gd/.tscn`、`tools/probe_play_tmp.gd/.tscn`（前任调试用）已删；`probe_*.tscn` 的 BOM 即 `--import` 报错来源。`node --test test/mc-engine/*.test.js` 39 tests / 37 pass / 1 skip（bridge-parity 绿）；`npm test` 终跑结果见下方追加记录。
+- `npm test` 终跑（held_item 退订 + shader unshaded 落盘后）：**tests 3441 / pass 3439 / fail 0 / skip 2，exit 0 全绿**（含 GUT 全量、T1–T4 门禁、bridge-parity、boot 冒烟）。

@@ -36,6 +36,7 @@ function parseFixture() {
     const border = Uint8Array.from(take(1536));
     const vox = Uint8Array.from(take(4096));
     take(4096); take(4096); take(np); take(np * 6); // sky/block/tint/cells
+    take(1536); take(1536); // W5-01：emit 邻格采样光照边界 sky_border/block_border
     const n = u32();
     assert.strictEqual(n, 1, 'scan wire n');
     const hdr = u32();
