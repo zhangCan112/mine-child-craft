@@ -1,17 +1,20 @@
 'use strict';
 /* ============================================================
    建造模式:自由建造 · 精选初始场景(巨大地下室 / 二层小楼房)
-   - 全物品栏 27 项(母方块 + 细件五物品 T-W6b §7.6; 第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置场景 · 改动自动云同步存档
+   - 全物品栏 28 项(母方块 + 第 3 格 TNT=放置后左键点击引爆 + 细件五物品
+     T-W6b §7.6; 第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置
+     场景 · 改动自动云同步存档
      (账本/脏标/5s 节流/关页兜底/双通道重放收编 js/world-journal-core.js 的
       mkWorldJournal; 本文件只剩档形政策——分桶 edits+当前场景+200KB 守卫)
    - 家具全部由现有方块拼搭(床/沙发/桌椅/电视/书架/厨台…)
 ============================================================ */
 
-/* ---------- 物品栏:27 项 = 母方块 + 细件五物品(T-W6b §7.6, 排在与母方块
+/* ---------- 物品栏:28 项 = 母方块 + 第 3 格 TNT(放置后点击引爆, 2026-12
+    用户票)+ 细件五物品(T-W6b §7.6, 排在与母方块
     相邻的位置: 木板族随 6、圆石族随 4)+ 第 1 格铁锹(挖掘入口, 2026-10-24 用户拍板:
     智能主动作手持感知全模式统一 — 选中方块/细件→⛏️放置, 选中铲子→⛏️连挖;
     桌面左键恒挖不受影响, 右键拿铲子=无操作(MC 拿工具右键同构)) ---------- */
-const BUILD_PALETTE = ['shovel', 6, 'slab_planks', 'stairs_planks', 'fence_planks',
+const BUILD_PALETTE = ['shovel', 6, B_TNT, 'slab_planks', 'stairs_planks', 'fence_planks',
   5, 17, 3, 4, 'slab_cobble', 'stairs_cobble', 13, 9, 18, 19, 15, 16, 12, 11,
   8, 2, 1, 7, 14, 10, 24, 25];
 // ↑ 末两格 = 水/岩浆源(liquid 共识 Q17): 创造场直摆源方块, 放下即流(桶与物品链列后续票)
@@ -469,6 +472,7 @@ function buildLoadSave() {
 /* 加载场景: 生成 → 应用玩家改动 → 重建 → 出生 */
 function buildLoadScene(id) {
   const sc = BUILD_SCENES.find((s)=>s.id===id) || BUILD_SCENES[0];
+  buildTntReset(); /* 引信不跨场(换图/重进即清, TNT 链段) */
   buildSceneId = sc.id;
   if (!buildEdits[sc.id]) buildEdits[sc.id] = new Map();
   buildJournal.edits = buildEdits[sc.id]; /* 当前桶换装进 journal(记账/重放/尺寸全走它) */
@@ -480,6 +484,7 @@ function buildLoadScene(id) {
   buildJournal.touch(); // 记住当前场景(scene 随档走, 脏标驱动 5s 节流)
 }
 function buildResetScene() {
+  buildTntReset(); /* 引信不跨场(TNT 链段) */
   buildJournal.edits.clear();
   const sc = BUILD_SCENES.find((s)=>s.id===buildSceneId);
   loadScene(()=> sc.build()); buildSpawnAt(sc);
@@ -525,6 +530,79 @@ function buildToggleFly() {
     的挖路径(防误触门槛论证见 docs/touch-controls-design.md §6)。 */
 const buildHoldMine = mkHoldMine((hit) => BuildMode.onMouse(0, hit));
 
+/* ---------- TNT 链: 第 3 格 TNT 放置后点击点燃 → 引信 → 爆炸 ----------
+    口径随探险 TNT 链(modes/adventure.js advIgnite/advFuseTick/advExplode):
+    引信 1.5s(儿童留足走开时间) · 半径 3.5 · 圈内 TNT 链式点燃 · 空气/水/
+    创造专属免疫(hard 缺失判据) · 不伤玩家(儿童挖矿神器口径)。建造私有差异:
+    零掉落零任务零怪物(创造场), 破坏记账走 buildJournal——爆炸也是玩家改动,
+    重进保留弹坑。点燃走左键(挖路径, 手持任意): 「指着 TNT 左键=引爆, 右键/
+    触屏轻点=照常摆放」(2026-12 用户票改口: 摆放键不触发 TNT); 触屏点燃=挖
+    动作路径(铲子 ⛏️ 瞄 TNT 短按/长按连挖扫过), TNT 面上贴放不再被点燃吞掉。 */
+const BUILD_TNT_FUSE = 1.5; /* 引信秒数(探险 ADV_TNT_FUSE 同款) */
+const BUILD_TNT_R = 3.5; /* 爆炸破坏半径(探险 ADV_TNT_R 同款) */
+const buildFuses = []; /* 已点燃引信 {x, y, z, t, sparkT} */
+/* 引信不跨场引爆(会在新图坐标起爆=串档事故, 探险同款) */
+function buildTntReset() {
+  buildFuses.length = 0;
+}
+/* 点击点燃(手持任意); 同格重复点击不叠加 */
+function buildIgnite(x, y, z) {
+  for (const f of buildFuses) {
+    if (f.x === x && f.y === y && f.z === z) return;
+  }
+  buildFuses.push({x, y, z, t: BUILD_TNT_FUSE, sparkT: 0});
+  sfx('click');
+  SpeechKit.speak('点燃啦，快退后！');
+  showToast('🧨 点燃啦，快退后！', 2200);
+}
+/* 引信倒计时: 顶上火花弧观感 + 到点起爆 */
+function buildFuseTick(dt) {
+  for (let i = buildFuses.length - 1; i >= 0; i--) {
+    const f = buildFuses[i];
+    f.t -= dt;
+    f.sparkT -= dt;
+    if (f.sparkT <= 0) {
+      f.sparkT = 0.3;
+      Fx.arc(f.x + 0.5, f.y + 1.2, f.z + 0.5, {color: 0xffd23f, dur: 0.22}); /* 引信火花 */
+    }
+    if (f.t <= 0) {
+      buildFuses.splice(i, 1);
+      buildExplode(f.x, f.y, f.z);
+    }
+  }
+}
+/* 单格破坏+记账(与 onMouse 记账同式): 触发格先记 0 → 级联两格账 */
+function buildBlastCell(x, y, z) {
+  buildJournal.mark(blockKey(x, y, z), 0);
+  for (const c of editBlock(x, y, z, 0)) {
+    buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
+    if (c.to) buildJournal.mark(blockKey(c.to.x, c.to.y, c.to.z), c.id);
+  }
+}
+/* 爆炸结算: Fx.boom 观感(音效震屏内含) + 半径遍历破坏/链式点燃 */
+function buildExplode(x, y, z) {
+  Fx.boom(x + 0.5, y + 0.5, z + 0.5, {r1: BUILD_TNT_R + 1.5, n: 14});
+  buildBlastCell(x, y, z); /* 源块直清不经掷骰(圈内 TNT 链式点燃分支在前, 探险同款) */
+  const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
+  const r = Math.ceil(BUILD_TNT_R);
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const bx = x + dx; const by = y + dy; const bz = z + dz;
+        if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > BUILD_TNT_R) continue;
+        const id = getBlock(bx, by, bz);
+        if (id === B_TNT) {
+          buildIgnite(bx, by, bz); /* 链式引爆: 圈内 TNT 接力点燃 */
+          continue;
+        }
+        const def = id ? BLOCKS[id] : null;
+        if (!def || def.hard == null) continue; /* 空气/水/创造专属免疫(越界读 0 同此分支) */
+        buildBlastCell(bx, by, bz);
+      }
+    }
+  }
+}
+
 /* ---------- 模式对象 ---------- */
 const BuildMode = mkMode({
   id: 'build',
@@ -559,6 +637,7 @@ const BuildMode = mkMode({
     buildJournal.flush();
     setFluidEditSink(null); /* 流体账本缝解除(liquid D8: 不渗进其他模式) */
     setFly(false); /* 飞行态复位走意图入口 */
+    buildTntReset(); /* TNT 引信清场(不跨模式引爆) */
     buildHoldMine.hold(false); /* 长按连挖场: 退出模式即收 */
     Avatar.setItem(PLAYER.heldItem); /* 手持物复位(Avatar 跨模式存活, 照下界先例) */
   },
@@ -567,6 +646,7 @@ const BuildMode = mkMode({
   }, // 打开菜单页时刷新高亮
   update(dt) {
     buildHoldMine.step(dt); /* 触屏长按连挖(桌面不触发: hold 恒 false) */
+    buildFuseTick(dt); /* TNT 引信倒计时: 火花观感 + 到点起爆 */
     buildJournal.tick(); /* 世界存档节流 5s(探险同款, 时序收编 journal) */
   },
   /* 触屏长按起止(input.js 手势路由): 连挖计时器复位 */
@@ -580,6 +660,10 @@ const BuildMode = mkMode({
   /* 挖/放编辑原语走 mode-kit 的 editHit(2026-10-26 镜像收编): 底层守卫/
      手持感知/空置/玩家碰撞在 kit, 本模式只做建造私有政策——记账 */
   onMouse(button, hit) {
+    if (button === 0 && hit && getBlock(hit.x, hit.y, hit.z) === B_TNT) { // TNT: 左键点燃(手持任意), 右键/触屏轻点不拦(照常摆放)
+      buildIgnite(hit.x, hit.y, hit.z);
+      return;
+    }
     const e = editHit(button, hit, () => buildHeld.itemId());
     if (!e) return;
     /* 记账供存档(liquid D8): 流体格带 {id,lv}(放置=源 lv0), 其余保持数字

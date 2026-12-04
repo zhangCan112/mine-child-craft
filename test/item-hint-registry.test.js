@@ -4,9 +4,9 @@
    加载器: 同一 vm context 依次执行 config.js + items-core.js + item-hint-registry.js —
    精确镜像浏览器 <script defer> 的共享词法环境(镜像 drops.test.js 惯例)。
    本文件承担 -registry 契约的对消费端断言: ITEMS 全键覆盖(新增物品忘写提示即红) ·
-   BLOCK_HINTS 键 ⊆ BLOCKS 且覆盖两调色板全号段 1~19(BUILD_PALETTE 与竞技场
-   HOTBAR 的数字方块 id ⊆ 1~19, 以号段收口避免装载模式文件) — 话术口径见
-   docs/item-hint-design.md §4/§6。 */
+   BLOCK_HINTS 键 ⊆ BLOCKS 且覆盖两调色板全号段 1~20(BUILD_PALETTE 与竞技场
+   HOTBAR 的数字方块 id ⊆ 1~20〔20=TNT, 建造 2026-12 用户票入列〕, 以号段收口
+   避免装载模式文件) — 话术口径见 docs/item-hint-design.md §4/§6。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -42,11 +42,11 @@ test('覆盖: ITEM_HINTS 无死键(⊆ ITEMS, 防物品改名后话术悬空)', 
   assert.strictEqual(dead.length, 0);
 });
 
-test('覆盖: BLOCK_HINTS 键 ⊆ BLOCKS 且覆盖调色板号段 1~19(建造/竞技场选块全量)', () => {
+test('覆盖: BLOCK_HINTS 键 ⊆ BLOCKS 且覆盖调色板号段 1~20(建造/竞技场选块全量)', () => {
   const h = loadHints();
   const dead = Object.keys(h.BLOCK_HINTS).filter((k) => !(k in h.BLOCKS) || !h.BLOCKS[k]);
   assert.strictEqual(dead.length, 0, 'BLOCK_HINTS 引用了不存在的方块 id' + ' 实 ' + dead.length);
-  for (let id = 1; id <= 19; id++) {
+  for (let id = 1; id <= 20; id++) {
     assert.ok(id in h.BLOCK_HINTS, '调色板号段缺说明: 方块 ' + id);
     assert.ok(h.BLOCK_HINTS[id].length > 0 && h.BLOCK_HINTS[id].length <= 24, '方块 ' + id + ' 说明长度');
   }
