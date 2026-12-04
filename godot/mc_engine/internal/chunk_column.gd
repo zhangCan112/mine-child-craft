@@ -35,6 +35,8 @@ var modified: bool = false
 # 票 W1-07：自上次存档后有编辑（autosave 只重写脏列；decode 后为 false）
 var save_dirty: bool = true
 var heightmap: PackedInt32Array = PackedInt32Array()
+# 票 W5-02：列首次进网格前方块光已重算（存档恢复列 = false ⇒ 首网格触发 block_apply；内部字段不计 T1）
+var block_lit_done: bool = false
 
 
 func _init(p_cx: int = 0, p_cz: int = 0) -> void:

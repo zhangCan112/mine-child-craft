@@ -32,4 +32,11 @@
 - 桶队列用 `Array` of `Array[Vector3i]`，避免 Dictionary 作队列（慢）。
 
 ## 实测记录
-（待填）
+- 2026-12-04 · 实现 glm-5.3-flash · Godot 4.7.2 headless
+- 静态门（node --test test/mc-engine/*，除 godot-headless 外单独跑）：T1 / T2 / T3 / T4 结构 / module-header / gdlint / bridge-parity / minecraft-data / vanilla-raw 全绿（33 pass / 1 skip）；T8 棘轮红 1 处 = `mc_player.gd` 命中 4 > 基线 2（W6-01 并行线在改，非本票写域）
+- GUT（tests/unit 全量）：28113/28117 asserts、SCRIPT ERROR 0；仅红 test_inventory_rules ×3 / test_survival ×1（W6-01 / W5-04 并行线文件）。本票：test_block_light 新增 8 用例、test_clock 回归 + 新增 2 用例（有效天光 15/4、sky_factor ≈ 0.2667、do_daylight_cycle 门）、test_light_engine / test_light_edit / test_streaming / test_vanilla_pack（+树叶 opacity 1 断言）全绿
+- BFS 实测（验收值全中）：火把格 14、4 水平邻 + 上邻 13、距 5 格 9、距 13 格 1、距 14 格 0；封闭腔 0、墙格 0、墙顶 12；隔水 13→12；拆火把归零；区块西缘火把邻区块贴邻格 13；lamp lit true → 13/邻 12、翻回 → 0；save→load→列就绪重算 → 14
+- block_apply 耗时（测试内 Time.get_ticks_usec）：1 火把 16.3 ms（冷缓存首调）、10 火把 33.3 ms；变化区段 1（同一纵向区段）
+- 昼夜实测：set_time_of_day(6000) → 地上格 get_sky_light 15；(18000) → 4；sky_factor 材质参数 ≈ 0.2667（4/15）；rule false → 100 tick time_of_day 冻结、tick_count 照增、回 true 恢复
+- 截图：DESK hud_shot.gd 无 --tod 注入 → 按票记"未做"，未加工具
+- 偏差：① 票面"距 14 格 1、距 15 格 0"按 14−d 口径应为距 13 格 1 / 距 14 格 0；且末档 1 须入桶（契约"next > 1 入桶"改 next ≥ 1，出队 lvl ≤ 1 仍不外传）；② "一墙之隔 0"：开放空气域 BFS 必绕墙顶（实测墙后 10），按封闭腔口径断 0；③ relight 按契约末句合并 block_apply 变化集合

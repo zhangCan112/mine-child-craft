@@ -90,6 +90,7 @@ func test_torch_furnace_water_flags() -> void:
 	assert_eq(torch.hitbox, "none")
 	assert_eq(torch.render_kind, &"cross")
 	assert_eq(Mc.blocks.get_def(&"minecraft:furnace").light_emission_lit, 13)
+	assert_eq(Mc.blocks.get_def(&"minecraft:oak_leaves").light_opacity, 1)
 	var water := Mc.blocks.get_def(&"minecraft:water")
 	assert_true(water.is_fluid)
 	assert_true(water.is_replaceable)
@@ -138,3 +139,22 @@ func test_generators_pack_owned_roundtrip() -> void:
 	assert_eq(Mc.world._generators.size(), base, "unload → 生成器随包回滚（回到基线）")
 	assert_true(Mc.packs.load(DIR))
 	assert_eq(Mc.world._generators.size(), base + 4, "再 load → 4（round-trip）")
+
+
+# 票 W6-01 验收 2：6 条食物 food 逐条相等（V#26 表值）+ 4 张新图标可 load
+func test_food_values_and_icons() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var expect := {
+		&"minecraft:apple": Vector2(4.0, 2.4),
+		&"minecraft:bread": Vector2(5.0, 6.0),
+		&"minecraft:porkchop": Vector2(3.0, 1.8),
+		&"minecraft:beef": Vector2(3.0, 1.8),
+		&"minecraft:cooked_porkchop": Vector2(8.0, 12.8),
+		&"minecraft:cooked_beef": Vector2(8.0, 12.8),
+	}
+	for id: StringName in expect:
+		var d := Mc.items.get_def(id)
+		assert_almost_eq(d.food.x, expect[id].x, 0.0001, String(id) + " 饥饿值")
+		assert_almost_eq(d.food.y, expect[id].y, 0.0001, String(id) + " 饱和值")
+	for n in ["porkchop", "cooked_porkchop", "beef", "cooked_beef"]:
+		assert_not_null(load("res://packs/vanilla/textures/item/%s.png" % n), n + " 图标可 load")

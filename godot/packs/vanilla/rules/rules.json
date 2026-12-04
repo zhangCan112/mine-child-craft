@@ -68,5 +68,11 @@
   "starve_damage_interval_ticks": 80,
   "starve_min_health": 1,
   "sprint_hunger_min": 6,
-  "invulnerable_ticks": 10
+  "invulnerable_ticks": 10,
+  "_source_w6_01": "mc-canonical-verification V#25/#26/#47 + m1-w5-plan §1.3 表（票 W6-01 契约 5）",
+  "eat_ticks": 32,
+  "eat_slow_mult": 0.2,
+  "drown_damage_ticks": 20,
+  "drown_damage": 2.0,
+  "do_daylight_cycle": true
 }

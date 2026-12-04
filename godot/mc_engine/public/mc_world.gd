@@ -15,6 +15,7 @@ const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
+const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -58,6 +59,8 @@ var _rng: RandomNumberGenerator = null
 var _containers: Dictionary = {}
 # 票 W5-01：Vector2i → 本区块待重算天光的局部 (lx, lz) 集合（light job 读并清；_begin/_end 清空）
 var _light_cols: Dictionary = {}
+# 票 W5-02：当前已写入材质的天光系数（只在值变时写 shader，_begin 初始化一次）
+var _sky_factor: float = 1.0
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -132,6 +135,11 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 func _on_tick(_n: int) -> void:
 	if _generating_on:
 		return
+	# 票 W5-02 契约 3：天光系数入场——每刻取值，只在值变时写 block_material（headless 可写）
+	var f: float = Mc.clock.sky_light_factor()
+	if not is_equal_approx(f, _sky_factor):
+		_sky_factor = f
+		_block_material.set_shader_parameter(&"sky_factor", f)
 	_block_updates.process_tick()
 	_flush_edits()
 
@@ -297,12 +305,16 @@ func get_sky_light(pos: Vector3i) -> int:
 	var col = _columns.get(_WorldTopology.chunk_of(pos))
 	if col == null:
 		return 0
+	# 票 W5-02 契约 3：有效天光 = clampi(roundi(几何值 × 天光系数), 0, 15)
+	#（偏差登记：spec §8.3 写 floor，15 × 4/15 双精度下取整得 3，改 round）
+	var f: float = Mc.clock.sky_light_factor()
 	var sec = col.section_at(_WorldTopology.section_of(pos.y))
 	if sec == null:
 		# 全空区段：按 heightmap 直灌口径（≥ 地表顶 = 15，与 sky_light.apply 一致）
 		var p0 := _WorldTopology.in_chunk(pos)
-		return 15 if pos.y >= col.heightmap[p0.x + 16 * p0.z] else 0
-	return sec.sky[_cell_index(pos)]
+		var geom := 15 if pos.y >= col.heightmap[p0.x + 16 * p0.z] else 0
+		return clampi(roundi(geom * f), 0, 15)
+	return clampi(roundi(sec.sky[_cell_index(pos)] * f), 0, 15)
 
 
 # 区段内格索引（i = x + 16 * (z + 16 * ly)）
@@ -429,6 +441,20 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 	if _scheduler != null and _streamer != null:
 		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
 			_streamer._light_job.bind(c.x, c.y))
+		# 票 W5-02 契约 2：编辑格距某边 < MAX_LEVEL − 1 → 相邻区块也推方块光 job（无天光列）
+		var rad: int = _LightEngine.MAX_LEVEL - 1
+		var pushed := {}
+		if p.x < rad:
+			pushed[Vector2i(c.x - 1, c.y)] = true
+		if _WorldTopology._SECTION - 1 - p.x < rad:
+			pushed[Vector2i(c.x + 1, c.y)] = true
+		if p.y < rad:
+			pushed[Vector2i(c.x, c.y - 1)] = true
+		if _WorldTopology._SECTION - 1 - p.y < rad:
+			pushed[Vector2i(c.x, c.y + 1)] = true
+		for nc: Vector2i in pushed.keys():
+			_scheduler.push(_FrameScheduler._LANE_EDIT, "light:nc:%d,%d" % [nc.x, nc.y],
+				_streamer._block_light_job.bind(nc.x, nc.y))
 
 
 # 邻列 / 邻区段标脏；已 MESHED 的推重建 job，未网格的留给管线首批
@@ -473,6 +499,8 @@ func _begin(p_seed: int) -> void:
 	_pending_edits.clear()
 	_containers.clear()
 	_light_cols.clear()
+	_sky_factor = Mc.clock.sky_light_factor()
+	_block_material.set_shader_parameter(&"sky_factor", _sky_factor)
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null

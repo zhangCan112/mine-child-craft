@@ -1,5 +1,5 @@
 ## mc_player.gd — public
-## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）
+## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
@@ -95,6 +95,10 @@ var _airborne: bool = false
 var _invuln: int = 0
 var _last_damage: float = 0
 var _food_timer: int = 0  # 票 W5-04：单一饥饿计时器（原版 FoodData 语义，快回/普回/饥饿伤害共用）
+var _eat_left: int = 0  # 票 W6-01：进食剩余 tick（0 = 未在吃）
+var _eat_slot: int = -1  # 票 W6-01：开始进食时锁定的快捷栏格
+var _eat_id: StringName = &""  # 票 W6-01：开始进食时锁定的物品 id
+var _drown_timer: int = 0  # 票 W6-01：溺水伤害计时（_air == 0 后累计）
 var _prev_xz: Vector2 = Vector2.ZERO  # 票 W5-04：tick 末水平位移（疾跑疲劳按米数累加）
 var _motion: Vector3 = Vector3.ZERO  # 本帧写入 velocity 的值（move_and_slide 会改 velocity，步高须用原值）
 var _shape: CollisionShape3D = null
@@ -169,6 +173,9 @@ func _pre_move() -> void:
 		_sneak = Mc.input.is_pressed(&"sneak")
 	_mv_sprint_gate()
 	_wish = Motor.horizontal(mv, rotation.y)
+	if _eat_left > 0:  # 票 W6-01：进食中 _wish 减速 + 禁疾跑（V#25，减速在 _wish 上乘、不动 motor）
+		_wish *= float(Rule.value(&"eat_slow_mult"))
+		_sprint = false
 	var vy_before := _v.y
 	_v = Motor.pre_move(_v, {"jump": _jump}, _rules(), is_on_floor(), _jump_cd)
 	if _v.y > vy_before and _v.y > 0:
@@ -234,6 +241,30 @@ func _survival_tick() -> void:
 	_saturation = minf(_saturation, float(hunger))
 	if hunger != hunger0 or _saturation != sat0:
 		stats_changed.emit(self)
+	# ===== 票 W6-01：溺水结算（末段；眼格判水即计，不依赖游泳物理 W6-03）=====
+	var air0 := _air
+	if _head_in_water():
+		if _air > 0:
+			_air -= 1
+		else:
+			_drown_timer += 1
+			var dt := int(Rule.value(&"drown_damage_ticks"))
+			if dt > 0 and _drown_timer >= dt:
+				damage(float(Rule.value(&"drown_damage")), {"kind": &"drowning"})
+				_drown_timer = 0
+	else:
+		_air = int(Rule.value(&"air_max_ticks"))
+		_drown_timer = 0
+	if _air != air0:
+		stats_changed.emit(self)
+
+
+# 眼格入水 = 眼位格 def().is_fluid（W6-03 复用口径，同 _mine_ctx）
+func _head_in_water() -> bool:
+	if Mc.world == null:
+		return false
+	var st := Mc.world.get_block(_Topo.floor_pos(eye_pos()))
+	return st != null and st.def() != null and st.def().is_fluid
 
 
 # 疲劳累加唯一入口：exhaustion 钩子返回值累进 _exhaustion（零包无钩子 = 不累加，R-02）
@@ -375,6 +406,8 @@ func damage(amount: float, source: Dictionary) -> bool:
 	_last_damage = full
 	_invuln = int(Rule.value(&"invulnerable_ticks"))
 	_health = clampf(_health - amount, 0, 20)
+	if _eat_left > 0:
+		_eat_left = 0  # 票 W6-01：实际受伤打断进食（原版口径），不返还
 	# 票 W5-04：实际受伤 → damage:<kind> 疲劳（V#16：仅 attack / lava 等 7 类 0.1，fall/starve = 0）
 	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
 	stats_changed.emit(self)
@@ -388,9 +421,10 @@ func heal(amount: float) -> void:
 	stats_changed.emit(self)
 
 
+# 票 W6-01 契约 2：增量语义（钳 ≤ 20 / ≤ hunger）；进食不增疲劳（V#17）
 func feed(p_hunger: int, p_saturation: float) -> void:
-	hunger = p_hunger
-	_saturation = p_saturation
+	hunger = mini(20, hunger + p_hunger)
+	_saturation = minf(float(hunger), _saturation + p_saturation)
 	stats_changed.emit(self)
 
 
@@ -533,10 +567,11 @@ const _HOTBAR_N := 9
 func _gameplay_tick() -> void:
 	_survival_tick()  # 票 W5-04：生存结算每刻先跑（_dead 门归 W6-02）
 	_hotbar_tick()
+	_eat_tick()  # 票 W6-01：进食状态机（生存 tick 之后、use 分支之前；> 0 时下方 use 跳过）
 	if Mc.world == null or _miner == null:
 		return
 	var held := Mc.input != null and Mc.input.is_pressed(&"attack")
-	var use := Mc.input != null and Mc.input.just_pressed(&"use")
+	var use := Mc.input != null and Mc.input.just_pressed(&"use") and _eat_left == 0  # 互斥：吃时不放置/不开屏
 	if not held and not use:
 		_miner.step(null, false, McStack.new(), {}, Mc.hooks)
 		_crack.hide_overlay()
@@ -549,6 +584,37 @@ func _gameplay_tick() -> void:
 			_break_block(hit)
 	if use:
 		_try_use(hit)
+
+
+# ===== 票 W6-01：进食状态机（按住 use 计 eat_ticks；松手 / 换格 / 换物 / 阻断 / 受伤取消，不返还不扣物）=====
+func _eat_tick() -> void:
+	if Mc.input == null:
+		return
+	var estack := inventory.get_slot(selected_slot)
+	var edef: McItemDef = null
+	if not estack.is_empty() and Mc.items.has(estack.item_id):
+		edef = Mc.items.get_def(estack.item_id)
+	var is_food := edef != null and edef.food != Vector2.ZERO
+	# 阻断（HUD 开屏）不另查 _blocked：is_pressed 阻断时恒 false ⇒ 不开吃 / 已吃必取消（T8 seam 免命中）
+	var can_eat := is_food and hunger < 20
+	if _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat:
+		var ticks := int(Rule.value(&"eat_ticks"))
+		if ticks > 0:  # 0 ⇒ 不开吃（零包缺省）
+			_eat_left = ticks
+			_eat_slot = selected_slot
+			_eat_id = estack.item_id
+	if _eat_left > 0:
+		var cancel := not Mc.input.is_pressed(&"use") or selected_slot != _eat_slot \
+				or estack.is_empty() or estack.item_id != _eat_id
+		if cancel:
+			_eat_left = 0  # 中途取消：不返还、不扣物品
+		else:
+			_eat_left -= 1
+			if _eat_left == 0:
+				feed(int(edef.food.x), edef.food.y)
+				inventory.set_slot(_eat_slot, estack.with_count(estack.count - 1))  # 0 → 空栈
+				_eat_slot = -1
+				_eat_id = &""
 
 
 # use 消费流程（票 W3-03 契约 3）：返回 true = 已消费（不放置）。

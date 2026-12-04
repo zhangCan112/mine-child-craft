@@ -6,6 +6,7 @@
 extends GutTest
 
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
+const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const VANILLA := "res://packs/vanilla"
 
 const DIRT := Vector3i(4, 0, 4)
@@ -207,6 +208,9 @@ func test_idle_no_stats_events() -> void:
 	var p := _player_at(Vector3(4.5, 0, 4.5))
 	p.hunger = 20
 	p.set("_saturation", 5.0)
+	# 票 W6-01：溺水结算把空气初值同步到 rule(air_max_ticks)（首刻 20→300 会发一次 stats_changed）
+	# ⇒ 夹具预置满气，静止百刻口径不变
+	p.set("_air", int(Rule.value(&"air_max_ticks")))
 	var n := {"stats": 0}
 	p.stats_changed.connect(func(_pl) -> void: n["stats"] += 1)
 	for i in range(100):

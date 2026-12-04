@@ -33,4 +33,13 @@
 - `with_count` 返回新栈（值语义），别原地改 `count`。
 
 ## 实测记录
-（待填）
+（2026-12-04 · impl-w6-01 · Godot 4.7.2-stable headless GUT 9.7.1）
+
+- **改动**：`mc_player.gd`（`_eat_left/_eat_slot/_eat_id/_drown_timer` 字段 + `_eat_tick` 状态机 + `_head_in_water` + `_survival_tick` 末段溺水 + `feed` 增量 + `damage` 打断进食 + `_pre_move` 进食减速/禁疾跑 + `_try_use` 互斥 1 行）；`bake-vanilla-blocks.mjs`（ITEM_EXTRA +4、FOOD +4、FOOD↔foods.json 硬校验）；`rules.json` 4 键；`vanilla_items.json` 重烘 + `--verify` OK（6 件指纹一致）；新增 `tests/unit/test_food_eat.gd` / `test_drown.gd`；`test_vanilla_pack.gd` 加 `test_food_values_and_icons`；`test_survival.gd` ⑩ 夹具预置满气（见偏差③）。
+- **烘焙**：物品 37 → **41**（+4：porkchop [3,1.8] / cooked_porkchop [8,12.8] / beef [3,1.8] / cooked_beef [8,12.8]；苹果 4/2.4、面包 5/6 回归断言过）；4 张图标 `load` 非 null；`--verify` exit 0。
+- **进食实测**：31 tick 无变化、第 32 tick hunger 14 / 饱和 min(14, 0+2.4)=2.4 / 栈 −1 / stats_changed；第 20 tick 松手取消不返还、再按从 32 重计；饥饿 20 不开吃；饥饿 19+饱和 19 吃熟牛排 → 20/20（钳 ≤ hunger）；换格 / 受伤取消；木棍不触发。
+- **减速节奏实测**：预热 1 tick 后量 10 tick，进食位移 0.245 ≈ 基线 1.684 × 0.2（±10% 内）；进食中按疾跑 `_sprint == false`。
+- **溺水实测**：入水 `_air` 每刻 −1，300 tick 归零（憋气期不掉血），其后每 20 tick −2（20→18→16，≈2 HP/s V#47）；出水 1 tick 回满 300 不再扣血；仅脚格入水 `_air` 不变；air 150 → `hud_air` 5 泡 / 300 隐藏；`_mine_ctx().is_underwater` 随眼格真/假。
+- **用例数**：`test_food_eat` 8 用例 / 48 断言全绿；`test_drown` 5 用例 / 138 断言全绿；`test_vanilla_pack` 8/84；回归 `test_survival` 10/10、`test_container` / `test_place` 随全量绿。
+- **门禁**：`--import` 零错误 exit 0；全量 GUT **291 tests / 0 failures**（47 suites，含 T1/T3/T4 门禁）；`npm test` **exit 0：3439 pass / 0 fail / 2 skip**；T8 棘轮 seam 总量 49 = 基线 49 不升；T2 / module-header 全绿。
+- **偏差**：① 票面"物品 31 → 35"基数过时——本票动手前表已 37（W2-04/W3-04 历次补数），+4 后为 **41**；② minecraft-data `foods.json` 无 `saturationModifier` 字段，校验改用等价口径 `saturation = saturationRatio ÷ 2`（烘焙器内置硬校验，不符即抛）；③ 进食在 `_gameplay_tick` 开吃而 `_pre_move` 已跑完 → **开吃首 tick 仍全速**，减速量测从第 2 tick 起（票面"进食中 10 tick"口径照测，记此节奏偏差）；④ `_air` 引擎初值 20，首刻出水同步到 rule(air_max)=300 会发一次 `stats_changed`，`test_survival` ⑩ 夹具预置满气保持"静止百刻 0 次"口径；⑤ `Mc.input._blocked` 显式判断取消（T8 seam 计数）：`is_pressed` 阻断时恒 false 已覆盖"不开吃 / 必取消"语义，不另读私缝。

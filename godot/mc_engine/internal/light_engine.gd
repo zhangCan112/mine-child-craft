@@ -1,10 +1,10 @@
 ## light_engine.gd — internal
-## 职责：光照引擎（票 W5-01）：天光几何值纵向直灌（light_opacity 自顶向下衰减）+ 编辑后天光列重算 +
-##       relight 合并入口；方块光只做全 0 占位（BFS 归 W5-02）
-## interface: static MAX_LEVEL / pal_opacity(sec) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c) / relight(world, c, cols)
+## 职责：光照引擎（票 W5-01/02）：天光几何值纵向直灌（light_opacity 自顶向下衰减）+ 编辑后天光列重算 +
+##       方块光整区块重算（3×3 邻区块发光格种子、每格 −1 BFS、只写中心区块、桶队列）
+## interface: static MAX_LEVEL / pal_opacity(sec) / emission(state) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c) / relight(world, c, cols)
 ## 依赖: internal/{chunk_column,world_topology}（结构常量）、Mc.blocks（light_opacity 查询，未注册回 15）
-## 可测性: 纯静态函数、可脱离 SceneTree 单测（tests/unit/test_light_engine.gd 自建列直测）
-## 禁止事项: 无 class_name；不做横向天光 / 定向不透明度 / 昼夜系数 / lit（M2 / W5-02）
+## 可测性: 纯静态函数、可脱离 SceneTree 单测（tests/unit/test_light_engine.gd、test_block_light.gd 自建列直测）
+## 禁止事项: 无 class_name；不做横向天光 / 定向不透明度 / 减光反向传播 / 增量去重 / Light3D（M2）
 extends RefCounted
 
 const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
@@ -84,17 +84,145 @@ static func sky_recolumn(world, col, lx: int, lz: int) -> Dictionary:
 	return changed
 
 
-# 方块光（本票占位）：该列非空区段 block_light 全 0；W5-02 换 BFS。
-static func block_apply(world, c: Vector2i) -> Dictionary:
+# 状态发光等级（票 W5-02 契约 1）：lit 真 且 def.light_emission_lit ≥ 0 → light_emission_lit；
+# 否则 light_emission；未注册（def null）→ 0
+static func emission(state: McBlockState) -> int:
+	var d := state.def()
+	if d == null:
+		return 0
+	if state.get_prop(&"lit") == true and d.light_emission_lit >= 0:
+		return d.light_emission_lit
+	return d.light_emission
+
+
+# 光照查询缝：列缺失 / 区段未建 / 越界 y → null（调用方按空气 op 0 处理）
+static func _op_of(world, opcaches: Dictionary, p: Vector3i) -> int:
+	if not WorldTopology.in_world(p.y):
+		return -1
+	var c := Vector2i(p.x >> 4, p.z >> 4)
 	var col = world._column_at(c)
 	if col == null:
+		return -1
+	var sy := WorldTopology.section_of(p.y)
+	var key := Vector3i(c.x, c.y, sy)
+	var sec = col.section_at(sy)
+	if not opcaches.has(key):
+		opcaches[key] = [pal_opacity(sec) if sec != null else PackedByteArray(),
+			sec.ids if sec != null else PackedByteArray()]
+	var entry: Array = opcaches[key]
+	if (entry[0] as PackedByteArray).is_empty():
+		return 0
+	var in_c := WorldTopology.in_chunk(p)
+	var i: int = in_c.x + WorldTopology._SECTION * (in_c.z
+		+ WorldTopology._SECTION * WorldTopology.in_section(p.y))
+	var tab: PackedByteArray = entry[0]
+	var ids: PackedByteArray = entry[1]
+	return tab[ids[i]]
+
+
+# 方块光（票 W5-02 契约 1）：整区块重算——种子 = 3×3 邻区块（is_loaded 才算）全部发光格；
+# 中心列非空区段先 fill(0)；桶队列（MAX_LEVEL + 1 个桶，lvl 高→低弹出）6 邻 BFS、
+# next = lvl − max(1, op)、op ≥ 15 不进入；只写中心区块 block_light（种子格入桶时同样按出队写）；
+# 边距区（非中心格 / 中心空区段格）走 Dictionary[Vector3i → best] 只作传播连续性。
+# 返回变化区段集合 {sy: true}。
+static func block_apply(world, c: Vector2i) -> Dictionary:
+	var center = world._column_at(c)
+	if center == null:
 		return {}
+	var changed: Dictionary = {}
 	for sy in range(Column._SECTION_COUNT):
-		var sec = col.section_at(sy)
-		if sec == null:
-			continue
-		sec.block_light.fill(0)
-	return {}
+		var sec = center.section_at(sy)
+		if sec != null:
+			sec.block_light.fill(0)
+	# 种子：3×3 邻列非空区段，调色板 emission > 0 的索引扫 ids 命中格入桶
+	var buckets: Array = []
+	buckets.resize(MAX_LEVEL + 1)
+	for lvl in range(buckets.size()):
+		buckets[lvl] = []
+	var opcaches: Dictionary = {}
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var nc := c + Vector2i(dx, dz)
+			if not world.is_loaded(nc):
+				continue
+			var col = world._column_at(nc)
+			var base := Vector3i(nc.x * WorldTopology._SECTION,
+				0, nc.y * WorldTopology._SECTION)
+			for sy in range(Column._SECTION_COUNT):
+				var sec = col.section_at(sy)
+				if sec == null:
+					continue
+				var ems := PackedByteArray()
+				ems.resize(sec.pal.size())
+				var any := false
+				for pi in range(sec.pal.size()):
+					var e := emission(sec.pal[pi])
+					ems[pi] = e if e > 0 else 0
+					if e > 0:
+						any = true
+				if not any:
+					continue
+				for i in range(sec.ids.size()):
+					var e2: int = ems[sec.ids[i]]
+					if e2 <= 0:
+						continue
+					var p := Vector3i(base.x + (i & 15), sy * WorldTopology._SECTION
+						+ WorldTopology._MIN_Y + (i >> 8), base.z + ((i >> 4) & 15))
+					buckets[e2].append(p)
+	# 桶队列 BFS：lvl 高→低弹出 ⇒ 每格首次写入即最大值
+	var margin: Dictionary = {}
+	var dirs: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+		Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+	for lvl in range(MAX_LEVEL, 0, -1):
+		var bucket: Array = buckets[lvl]
+		while not bucket.is_empty():
+			var p: Vector3i = bucket.pop_back()
+			# 写入本格（中心区块非空区段才落存储；边距区 / 空区段格记 margin 去重）
+			var in_center := (p.x >> 4) == c.x and (p.z >> 4) == c.y
+			if in_center:
+				var sec0 = center.section_at(WorldTopology.section_of(p.y))
+				if sec0 != null:
+					var ic: int = _cell_i(p)
+					if sec0.block_light[ic] >= lvl:
+						continue
+					sec0.block_light[ic] = lvl
+					changed[WorldTopology.section_of(p.y)] = true
+				else:
+					if int(margin.get(p, -1)) >= lvl:
+						continue
+					margin[p] = lvl
+			else:
+				if int(margin.get(p, -1)) >= lvl:
+					continue
+				margin[p] = lvl
+			if lvl <= 1:
+				continue
+			for d: Vector3i in dirs:
+				var q: Vector3i = p + d
+				var op := _op_of(world, opcaches, q)
+				if op < 0 or op >= MAX_LEVEL:
+					continue
+				var next := lvl - maxi(1, op)
+				if next <= 0:
+					continue
+				if (q.x >> 4) == c.x and (q.z >> 4) == c.y:
+					var secq = center.section_at(WorldTopology.section_of(q.y))
+					if secq != null:
+						if secq.block_light[_cell_i(q)] >= next:
+							continue
+					elif int(margin.get(q, -1)) >= next:
+						continue
+				elif int(margin.get(q, -1)) >= next:
+					continue
+				if next >= 1:
+					buckets[next].append(q)
+	return changed
+
+
+# 区段内格索引（i = x + 16 * (z + 16 * ly)，世界坐标 → 调 world._cell_index 口径）
+static func _cell_i(p: Vector3i) -> int:
+	return (p.x & 15) + WorldTopology._SECTION * ((p.z & 15)
+		+ WorldTopology._SECTION * WorldTopology.in_section(p.y))
 
 
 # 编辑结算入口：cols = 本区块内待重算的局部 (lx, lz) 集合 → 各列 sky_recolumn + 本区块 block_apply，
@@ -108,5 +236,7 @@ static func relight(world, c: Vector2i, cols: Array) -> Dictionary:
 		var ch := sky_recolumn(world, col, p.x, p.y)
 		for k: int in ch.keys():
 			changed[k] = true
-	block_apply(world, c)
+	var bch := block_apply(world, c)
+	for k: int in bch.keys():
+		changed[k] = true
 	return changed

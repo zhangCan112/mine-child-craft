@@ -1,6 +1,6 @@
 ## streamer.gd — internal
 ## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片
-## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _do_unload / teardown · _views / _ready_frames
+## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
 ## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,light_engine,chunk_view,chunk_mesher,chunk_column,world_topology}
 ## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
 ## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（粒度靠拆 job）；不用 call_deferred 绕调度器
@@ -28,6 +28,8 @@ var _ready_frames: Dictionary = {}
 var _pending_secs: Dictionary = {}
 # 票 W5-01：light job 重推哨（每列一次；第二次前置仍不满足 → 放弃，_push_mesh_jobs 兜底）
 var _light_retried: Dictionary = {}
+# 票 W5-02：邻区块方块光 job 重推哨（同上口径，键空间独立防与 _light_retried 互踩）
+var _nlit_retried: Dictionary = {}
 # 替换执行器接缝（W2-07 预留）：request 产纯整数输入 → executor 可整体接管 gen/mesh；
 # 返回 null → 落回缺省 GDScript 执行器（W1-05 生成器 / W1-01 网格器）；commit 写回并标脏
 var _executor: Callable = Callable()
@@ -67,6 +69,7 @@ func teardown() -> void:
 	_ready_frames.clear()
 	_pending_secs.clear()
 	_light_retried.clear()
+	_nlit_retried.clear()
 	_has_center = false
 
 
@@ -172,6 +175,10 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 		return
 	if not _neighbors_generated(c):
 		return
+	# 票 W5-02 契约 2：列首次进网格前整区块方块光重算一次（覆盖存档恢复列；mesh job 随后读新值）
+	if not col.block_lit_done:
+		col.block_lit_done = true
+		LightEngine.block_apply(_world, c)
 	var sys: Array = []
 	for sy in range(Column._SECTION_COUNT):
 		if col.section_at(sy) != null:
@@ -329,6 +336,31 @@ func _light_job(cx: int, cz: int) -> void:
 	if cols.is_empty():
 		return
 	var changed: Dictionary = LightEngine.relight(_world, c, cols)
+	for sy_v: int in changed.keys():
+		var sec = col.section_at(sy_v)
+		if sec != null:
+			sec.dirty_mesh = true
+		_world._queue_mesh(c, sy_v)
+
+
+# 票 W5-02 契约 2：邻区块方块光 job（编辑距边界 < MAX_LEVEL − 1 时由 world 推；键 light:nc:cx,cz，
+# 无天光列、只跑 block_apply；前置 col ≥ LIT，不满足重推一次，第二次放弃）
+func _block_light_job(cx: int, cz: int) -> void:
+	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col == null:
+		_nlit_retried.erase(c)
+		return
+	if col.state < Column._LIT:
+		if not _nlit_retried.has(c):
+			_nlit_retried[c] = true
+			_sched.push(_sched._LANE_EDIT, "light:nc:%d,%d" % [cx, cz],
+				_block_light_job.bind(cx, cz))
+		else:
+			_nlit_retried.erase(c)
+		return
+	_nlit_retried.erase(c)
+	var changed: Dictionary = LightEngine.block_apply(_world, c)
 	for sy_v: int in changed.keys():
 		var sec = col.section_at(sy_v)
 		if sec != null:

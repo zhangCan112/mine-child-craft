@@ -103,7 +103,11 @@ func _physics_process(_delta: float) -> void:
 
 func _tick() -> void:
 	tick_count += 1
-	_sync_time_of_day(_day_ticks())
+	# 票 W5-02 契约 4（P-07）：do_daylight_cycle 门——day_ticks > 0 且 rule 真才推进 time_of_day
+	#（tick_count 照增；day_ticks 0 保零包 tod == tick_count 夹具口径）
+	var dt := _day_ticks()
+	if dt <= 0 or bool(_Rule.read(&"do_daylight_cycle", true)):
+		_sync_time_of_day(dt)
 	_run_due()
 	tick.emit(tick_count)
 	_check_phase()

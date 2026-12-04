@@ -507,5 +507,61 @@
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/redstone.png"
+  },
+  {
+    "id": "minecraft:porkchop",
+    "max_stack": 64,
+    "food": [
+      3,
+      1.8
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/porkchop.png"
+  },
+  {
+    "id": "minecraft:cooked_porkchop",
+    "max_stack": 64,
+    "food": [
+      8,
+      12.8
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_porkchop.png"
+  },
+  {
+    "id": "minecraft:beef",
+    "max_stack": 64,
+    "food": [
+      3,
+      1.8
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/beef.png"
+  },
+  {
+    "id": "minecraft:cooked_beef",
+    "max_stack": 64,
+    "food": [
+      8,
+      12.8
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_beef.png"
   }
 ]

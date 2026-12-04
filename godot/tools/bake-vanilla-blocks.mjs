@@ -26,6 +26,7 @@ const BLOCK_SUBSET = [
   'gold_block', 'diamond_block', 'bookshelf', 'tnt',
 ];
 // 契约 3：物品子集（31，>= 16）
+// 契约 3：物品子集（35，>= 16）——W6-01 补食物 4 条（生/熟猪排、生/熟牛排）
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
 const TOOL_KINDS = ['pickaxe', 'axe', 'shovel', 'sword'];
 const ITEM_EXTRA = [
@@ -33,6 +34,8 @@ const ITEM_EXTRA = [
   'crafting_table', 'furnace', 'torch', 'apple', 'bread', 'raw_iron', 'diamond', 'flint',
   // W2-04 补数（loot 掉落物，勿删；重跑不抹——W3-02 发现的坑已在此收编）
   'gravel', 'oak_sapling', 'wheat_seeds', 'raw_copper', 'lapis_lazuli', 'redstone',
+  // W6-01 补数（食物链路；值 = minecraft-data foods.json foodPoints / saturationRatio ÷ 2，V#26）
+  'porkchop', 'cooked_porkchop', 'beef', 'cooked_beef',
 ];
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
@@ -50,7 +53,8 @@ const PROPERTIES = {
   torch: {attach: ['floor', 'wall']},
 };
 const TINT = new Set(['grass_block', 'oak_leaves']);
-const FOOD = {bread: [5, 6], apple: [4, 2.4]};
+// W6-01：food = [foodPoints, saturationRatio ÷ 2]（= saturationModifier × nutrition × 2，V#26；对照 raw/minecraft-data/foods.json）
+const FOOD = {bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8]};
 // sound_group 归一（契约 3 的 8 组）：先按方块名定点覆盖，再按 material 兜底
 const SOUND_OVERRIDE = {
   dirt: 'grass', grass_block: 'grass', sand: 'sand', gravel: 'gravel', glass: 'glass',
@@ -100,6 +104,16 @@ function bake() {
   const table = JSON.parse(fs.readFileSync(path.join(GODOT_DIR, 'tools', 'vanilla_tool_table.json'), 'utf8'));
   const tags = collect_tags();
   const byName = new Map(blocks.map((b) => [b.name, b]));
+  // W6-01：食物补数与 minecraft-data foods.json 校验（foodPoints / saturationRatio ÷ 2），不符硬失败
+  const foods = JSON.parse(fs.readFileSync(path.join(RAW, 'minecraft-data', 'foods.json'), 'utf8'));
+  const foodsByName = new Map(foods.map((f) => [f.name, f]));
+  for (const [name, [hung, sat]] of Object.entries(FOOD)) {
+    const e = foodsByName.get(name);
+    if (e === undefined) throw new Error(`foods.json 缺 ${name}`);
+    if (e.foodPoints !== hung || Math.abs(e.saturationRatio / 2 - sat) > 1e-6) {
+      throw new Error(`${name} FOOD [${hung}, ${sat}] != foods.json [${e.foodPoints}, ${e.saturationRatio / 2}]`);
+    }
+  }
 
   const blockIds = new Set(BLOCK_SUBSET);
   const blockDefs = [];

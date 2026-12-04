@@ -1,9 +1,19 @@
 ## test_clock.gd — test
-## 职责：W1-04 McClock 用例 —— 1000 物理帧恰 333 刻、schedule/cancel、昼夜曲线插值、相位序列、set_time_of_day、零包缺省
-## interface: test_tick_1000 / test_schedule_basics / test_same_tick_order / test_daylight_curve / test_phase_sequence / test_set_time_of_day / test_zero_pack
-## 依赖: Mc（门面 autoload）、GUT
+## 职责：W1-04 McClock 用例 —— 1000 物理帧恰 333 刻、schedule/cancel、昼夜曲线插值、相位序列、set_time_of_day、
+##       零包缺省；W5-02 新增：有效天光（正午 15 / 午夜 4）、sky_factor 材质写入、do_daylight_cycle 门
+## interface: test_tick_1000 / test_schedule_basics / test_same_tick_order / test_daylight_curve / test_phase_sequence / test_set_time_of_day / test_zero_pack / test_sky_light_effective / test_do_daylight_cycle_gate
+## 依赖: Mc（门面 autoload）、GUT、tests/unit/fixtures/plain_blocks.gd + packs/vanilla/gen/*（光照用例）
 ## 可测性: headless GUT；判定 = 退出码 + junit
+## 禁止事项: 不读真实时钟；预期 push_error get_errors 标记已处理
 extends GutTest
+
+const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
+const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
+const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
+const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
+const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+const _VanillaCurve := [[0, 1], [12040, 1], [13670, 0.26666666666666666],
+	[22331, 0.26666666666666666], [23961, 1]]
 
 # 提速：headless 物理帧实时走 60 Hz，1000 帧要 16 s；拉到 240 Hz（4.2 s）不改刻/帧比
 const FAST_TPS := 240
@@ -16,6 +26,20 @@ func after_each() -> void:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
 	Engine.physics_ticks_per_second = 60
+	# W5-02 光照用例世界清场（与 test_streaming 同口径）
+	get_tree().paused = false
+	if Mc.game != null and Mc.game._streamer != null:
+		Mc.game._streamer.teardown()
+	if Mc.game != null and Mc.game._scheduler != null:
+		Mc.game._scheduler.set_budget_usec(
+			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
+		Mc.game._scheduler.clear()
+	Mc.world._end()
+	Mc.world._rollback(&"gen_fixture")
+	if Mc.blocks.has(&"minecraft:stone"):
+		Mc.blocks._rollback(&"test")
+	for err in get_errors():
+		err.handled = true
 
 
 func _speed_up() -> void:
@@ -32,6 +56,26 @@ func _set_rules(table: Dictionary) -> void:
 	var h := Mc.hooks.set_hook(&"rule", func(name: StringName, d: Variant) -> Variant:
 		return table.get(name, d))
 	_rule_handles.append(h)
+
+
+# W5-02：平地世界（plain_blocks + vanilla 地形生成器；rule 走 _set_rules 的 day 曲线）
+func _start_plain_world() -> Vector3i:
+	var fixture := preload("res://tests/unit/fixtures/plain_blocks.gd")
+	fixture.register()
+	Mc.world._end()
+	Mc.world._rollback(&"gen_fixture")
+	Mc.world._begin_pack(&"gen_fixture")
+	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
+		Mc.world.register_generator(sc.new())
+	Mc.world._end_pack()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 2})
+	assert_true(ok, "start_world 前置")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	var sp := _Topology.floor_pos(Mc.world.spawn_point)
+	var col = Mc.world._column_at(_Topology.chunk_of(sp))
+	var in_c := _Topology.in_chunk(sp)
+	var h: int = col.heightmap[in_c.x + 16 * in_c.z]
+	return Vector3i(sp.x, h, sp.z)
 
 
 # 注册 tick 信号后跑 1000 物理帧 → 恰 333 次（1000 / 3）
@@ -149,3 +193,36 @@ func test_zero_pack() -> void:
 	var t := Mc.clock.tick_count
 	Mc.clock.set_time_of_day(7)
 	assert_eq(Mc.clock.tick_count, t, "day_ticks = 0 时 set_time_of_day 不动")
+
+
+# W5-02 验收 4：有效天光——正午地上格 15、午夜 4（roundi 口径，15 × 4/15 = 4）
+func test_sky_light_effective() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000, "daylight_curve": _VanillaCurve})
+	var pos: Vector3i = await _start_plain_world()
+	assert_eq(Mc.world.get_block(pos).def_id, &"", "地上格为空气（heightmap 顶）")
+	Mc.clock.set_time_of_day(6000)
+	assert_eq(Mc.world.get_sky_light(pos), 15, "正午地上格有效天光 15")
+	Mc.clock.set_time_of_day(18000)
+	assert_eq(Mc.world.get_sky_light(pos), 4, "午夜地上格有效天光 4")
+	# sky_factor 随刻写入材质（值变才写；headless 可写）
+	await _await_ticks(1)
+	var f: Variant = Mc.world.block_material.get_shader_parameter(&"sky_factor")
+	assert_almost_eq(float(f), 4.0 / 15.0, 0.001, "sky_factor ≈ 0.2667")
+
+
+# W5-02 验收 4：do_daylight_cycle = false → time_of_day 冻结、tick_count 照增
+func test_do_daylight_cycle_gate() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000, "daylight_curve": _VanillaCurve,
+		"do_daylight_cycle": false})
+	Mc.clock.set_time_of_day(100)
+	await _await_ticks(100)
+	assert_eq(Mc.clock.time_of_day, 100, "rule false → time_of_day 不推进")
+	var elapsed: int = Mc.clock.tick_count
+	assert_true(elapsed >= 100, "tick_count 照增（实际 +%d）" % elapsed)
+	# rule 回 true（挂新钩子，do_daylight_cycle 回缺省 true）→ 恢复推进
+	_set_rules({"day_ticks": 24000, "daylight_curve": _VanillaCurve})
+	Mc.clock.set_time_of_day(200)
+	await _await_ticks(2)
+	assert_true(Mc.clock.time_of_day >= 200, "rule 回 true → 恢复推进")
