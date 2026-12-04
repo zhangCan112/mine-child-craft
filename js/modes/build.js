@@ -580,18 +580,10 @@ function buildFuseTick(dt) {
     }
   }
 }
-/* 单格破坏+记账(与 onMouse 记账同式): 触发格先记 0 → 级联两格账 */
-function buildBlastCell(x, y, z) {
-  buildJournal.mark(blockKey(x, y, z), 0);
-  for (const c of editBlock(x, y, z, 0)) {
-    buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
-    if (c.to) buildJournal.mark(blockKey(c.to.x, c.to.y, c.to.z), c.id);
-  }
-}
 /* 连环簇吸收(聚叠爆的「叠」字本体): 从爆源出发 flood fill——扫描半径随簇内
     块数增长(每块 +BUILD_TNT_STACK_STEP), 反复全径扫描把圈内新 TNT 并入簇,
     直到无新 TNT 或 BUILD_TNT_MAX 封顶。终态不变量: 返回半径内所有 TNT
-    或已在簇内、或属封顶溢出(破坏循环对后者只消耗不增幅)。 */
+    或已在簇内、或属封顶溢出(球遍历只消耗不增幅)。 */
 function buildTntCluster(x, y, z) {
   const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
   const cells = [[x, y, z]];
@@ -620,31 +612,56 @@ function buildTntCluster(x, y, z) {
   return {cells, n};
 }
 /* 聚叠爆结算: 簇吸收定威力 → Fx.boom 观感(音效震屏内含, 随簇放大) →
-    簇内 TNT 一次全吞(能量并入本爆, 不再各自起第二波) → 最终半径遍历破坏。
-    单块(n=1)半径=BUILD_TNT_R, 与探险口径逐值一致。 */
+    半径内可破坏格一次批量结算(editBlockBulk: 光场合带一次重算 + 单次收口,
+    取代逐格区域重算——满簇数千格逐格重算是大爆卡顿根因)。碎屑观感改为
+    破坏格采样撒粉(≤24 点, 取代逐格 6 颗 × 数千格的 Mesh 分配), 聚簇补
+    地面尘环(径向低速掀尘)。 */
 function buildExplode(x, y, z) {
   const cl = buildTntCluster(x, y, z);
   const R = BUILD_TNT_R + (cl.n - 1) * BUILD_TNT_STACK_STEP;
   Fx.boom(x + 0.5, y + 0.5, z + 0.5,
       {r1: R + 1.5, n: 14 + cl.n * 4, kick: Math.min(1, 0.6 + cl.n * 0.08)});
-  for (const c of cl.cells) buildBlastCell(c[0], c[1], c[2]);
   const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
   const r = Math.ceil(R);
+  const cells = [];
+  const seen = new Set(); /* 簇内格先入列(能量并入本爆), 球遍历按 key 去重 */
+  for (const c of cl.cells) {
+    const k = blockKey(c[0], c[1], c[2]);
+    seen.add(k);
+    cells.push({x: c[0], y: c[1], z: c[2]});
+  }
   for (let dx = -r; dx <= r; dx++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dz = -r; dz <= r; dz++) {
         const bx = x + dx; const by = y + dy; const bz = z + dz;
         if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > R) continue;
+        const k = blockKey(bx, by, bz);
+        if (seen.has(k)) continue;
         const id = getBlock(bx, by, bz);
-        if (id === B_TNT) { // 封顶溢出件: 只消耗不增幅(簇不变量的兜底分支)
-          buildBlastCell(bx, by, bz);
-          continue;
-        }
         const def = id ? BLOCKS[id] : null;
-        if (!def || def.hard == null) continue; /* 空气/水/创造专属免疫(越界读 0 同此分支) */
-        buildBlastCell(bx, by, bz);
+        if (id === 0 || !def || def.hard == null) continue; /* 空气/水/创造专属免疫(越界读 0 同此分支) */
+        seen.add(k);
+        cells.push({x: bx, y: by, z: bz});
       }
     }
+  }
+  /* 账本: 破坏格先记 0, 级联两格账结算后补(空气/水/免疫格不入账——旧逐格
+     路径连它们都记 0, 大爆会把存档账本灌到超限) */
+  for (const c of cells) buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
+  const results = editBlockBulk(cells);
+  for (const res of results) {
+    for (const c of res.removed) {
+      buildJournal.mark(blockKey(c.x, c.y, c.z), 0);
+      if (c.to) buildJournal.mark(blockKey(c.to.x, c.to.y, c.to.z), c.id);
+    }
+  }
+  /* 碎屑观感: 破坏格等距采样撒粉(真实方块位置, ≤24 点 ×4 颗), 聚簇加尘环 */
+  const stride = Math.max(1, Math.ceil(results.length / 24));
+  for (let i = 0; i < results.length; i += stride) {
+    Fx.debrisBurst(results[i].x + 0.5, results[i].y + 0.8, results[i].z + 0.5, 4, {life: 0.8});
+  }
+  if (cl.n > 1) {
+    Fx.debrisBurst(x + 0.5, y + 0.5, z + 0.5, Math.min(40, 8 + cl.n * 4), {ring: true, life: 1});
   }
 }
 

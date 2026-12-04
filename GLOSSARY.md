@@ -26,7 +26,7 @@ _Avoid_: 世界数据（仅指 Map 本体时可用）、引擎核心
 _Avoid_: 流水系统/水物理（散称）、把水位编进方块 id 段（已否决的候选，见 ADR 0004）
 
 **方块级联（Block Cascade）**:
-编辑后世界自洽的引擎能力（js/cascade-core.js 纯核心 + world.js 两编辑入口装配，设计权威 docs/block-lifecycle-design.md）：破坏方块后依身份旗标连锁结算失撑方块——原木组件**接地判定**与**树桩连带**（被移除原木正下方同柱残段一并倒——砍任何一节=整树倒，横向结构脚下非同柱不受牵连）、树叶失依而落（taxicab 4 内无原木）、thin 依附块随底座脱落（wall 旗标薄块额外认四水平实心邻为支承，取向从邻块派生不存档）、沙子**重力下沉**（连续段整体下移=移动语义，落沙砸碎沿途依附块、穿水沉底，放置半空即落）。**身份原则**：判据只读 config BLOCKS 旗标（fell/need/thin/fall/wall），不含位置/模式条件；触发面=破坏全旗标、放置仅 fall（原木/树叶/thin 放置永不触发——建造装饰保护）。**世界卫生清扫**：探险 init 重放 edits 后全图治愈既有浮空违例（孤儿叶/悬浮树/浮沙/悬空依附块；不动点迭代、逐块记 edits 幂等、静默无掉落——装场期迁移不是游戏事件），建造模式不清扫。editBlock/editBlockDirty 返回级联清单——{x,y,z,id}=移除（掉落/任务照常），带 to=移动（方块存活，**记账必须两格**：原格 0+落格 id，触发格先记移动后记，漏格/错序重进即错位）；引擎只报事件，掉落/记账/话术是模式政策；观感为纯 overlay（落块 Fx.fallBlock/碎屑），数据永远即时结算（确定性重放红线）。
+编辑后世界自洽的引擎能力（js/cascade-core.js 纯核心 + world.js 两编辑入口装配，设计权威 docs/block-lifecycle-design.md）：破坏方块后依身份旗标连锁结算失撑方块——原木组件**接地判定**与**树桩连带**（被移除原木正下方同柱残段一并倒——砍任何一节=整树倒，横向结构脚下非同柱不受牵连）、树叶失依而落（taxicab 4 内无原木）、thin 依附块随底座脱落（wall 旗标薄块额外认四水平实心邻为支承，取向从邻块派生不存档）、沙子**重力下沉**（连续段整体下移=移动语义，落沙砸碎沿途依附块、穿水沉底，放置半空即落）。**身份原则**：判据只读 config BLOCKS 旗标（fell/need/thin/fall/wall），不含位置/模式条件；触发面=破坏全旗标、放置仅 fall（原木/树叶/thin 放置永不触发——建造装饰保护）。**世界卫生清扫**：探险 init 重放 edits 后全图治愈既有浮空违例（孤儿叶/悬浮树/浮沙/悬空依附块；不动点迭代、逐块记 edits 幂等、静默无掉落——装场期迁移不是游戏事件），建造模式不清扫。破坏入口三件套：editBlock（单格，挖除反馈碎屑）、editBlockDirty（单格免逐格收口，坦克炮击批量链）、editBlockBulk（多格一次结算，建造 TNT 聚叠爆专用——光场 updateBulk 合并区域重算取代逐格 841 列重扫，空气/免疫格不入结果）。editBlock/editBlockDirty/editBlockBulk 返回级联清单——{x,y,z,id}=移除（掉落/任务照常），带 to=移动（方块存活，**记账必须两格**：原格 0+落格 id，触发格先记移动后记，漏格/错序重进即错位）；引擎只报事件，掉落/记账/话术是模式政策；观感为纯 overlay（落块 Fx.fallBlock/碎屑），数据永远即时结算（确定性重放红线）。
 _Avoid_: 倒树系统（树只是第一个消费者）、物理引擎（无刚体无连续力学）、把级联政策（掉落/任务）写进引擎
 
 **场景装填（loadScene）**:
@@ -54,7 +54,7 @@ _Avoid_: 往壳里加政策分支不经缝（历史形态——死亡切图/睡�
 _Avoid_: 昼夜系统（散称）、把折线/窗口判据散写回消费方（派生量语义单份在这里）、在核心里碰 THREE/DOM（场景接线在 world.js）
 
 **光照核心（LightCore）**:
-引擎层纯核心（js/light-core.js，零 THREE·零 DOM，有单测）：MC 双通道体素光场的算法唯一权威（docs/mc-daylight-torch-design.md §3）——方块光（六邻 BFS 逐格衰减）与天空光（列顶直灌至首个挡光块，横向/向上每格 −1，垂直下落不衰减）；挡光规则 opaque=实心且非玻璃（玻璃/水/薄块/十字片全透光，差异 #7），挡光格两通道恒 0、唯光源格例外（MC 灯口径）。interface：mkPolicy(BLOCKS)→{lightOf · opaque}（config 派生装配一次，world.js 与单测共用同一装配防两份漂移）· computeAll（全量：装场一次写满）· updateEdit（增量：方块通道增/撤两趟 BFS；天空通道 x±14 × z±14 列带区域重算，返回脏格包围盒供脏盒记账；保不变量「增量累计 === 全量重算」）。光场契约：sky/block 为 Uint8Array(W·D·H)，布局 idx=(y·D+z)·W+x 与 voxel.js cellIdx 同式（布局即契约），updateEdit 读写一体（撤光必须读旧值）；光场存储在 voxel.js，经 packChunkData 光照圈喂网格化核心烘 aSky/aBlock 顶点光。逻辑亮度=max(internalSky, blockLight) 是消费侧口径，本核心只产出两个独立通道；依赖零全局（read/W·D·H/BLOCKS 全部参数注入）。
+引擎层纯核心（js/light-core.js，零 THREE·零 DOM，有单测）：MC 双通道体素光场的算法唯一权威（docs/mc-daylight-torch-design.md §3）——方块光（六邻 BFS 逐格衰减）与天空光（列顶直灌至首个挡光块，横向/向上每格 −1，垂直下落不衰减）；挡光规则 opaque=实心且非玻璃（玻璃/水/薄块/十字片全透光，差异 #7），挡光格两通道恒 0、唯光源格例外（MC 灯口径）。interface：mkPolicy(BLOCKS)→{lightOf · opaque}（config 派生装配一次，world.js 与单测共用同一装配防两份漂移）· computeAll（全量：装场一次写满）· updateEdit（增量：方块通道增/撤两趟 BFS；天空通道 x±14 × z±14 列带区域重算，返回脏格包围盒供脏盒记账；保不变量「增量累计 === 全量重算」）· updateBulk（批量增量，TNT 聚叠爆 seam：edits 平铺账一次合并结算，天空通道变化列包围盒 ±14 列带一次重算取代逐格重扫——满簇数千格逐格重算是大爆卡顿根因，同一 ≤14 横传论证；world.js editBlockBulk 装配消费）。光场契约：sky/block 为 Uint8Array(W·D·H)，布局 idx=(y·D+z)·W+x 与 voxel.js cellIdx 同式（布局即契约），updateEdit 读写一体（撤光必须读旧值）；光场存储在 voxel.js，经 packChunkData 光照圈喂网格化核心烘 aSky/aBlock 顶点光。逻辑亮度=max(internalSky, blockLight) 是消费侧口径，本核心只产出两个独立通道；依赖零全局（read/W·D·H/BLOCKS 全部参数注入）。
 _Avoid_: 光照系统/光照引擎（散称）、把传播/撤光算法写进 voxel 或 world（算法单份在这里：存储在 voxel、烘焙在网格化核心、场景接线在 world）、光衰减与挡光判据散写第二份（mkPolicy 是唯一装配缝）
 
 **网格化核心（MeshCore）**:

@@ -69,7 +69,7 @@ function mkH() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, {filename: f});
   }
   const h = vm.runInContext(`globalThis.__h = {
-    editBlock, editBlockDirty, getBlock, setBlockRaw, SceneKit, clearWorld,
+    editBlock, editBlockDirty, editBlockBulk, getBlock, setBlockRaw, SceneKit, clearWorld,
     highlightShape, /* C11 高亮细件判(红线消费) */
     applySweep, loadScene, LightCore, LIGHT_POLICY,
     lightSky, lightBlock, dirtyChunks, CHUNK, pumpFluids, getFluidLv,
@@ -294,6 +294,46 @@ test('批量爆破(真 editBlockDirty 接线, 坦克/TNT 同款 seam): 波及原
   }
   assert.strictEqual(h.countIn(5, 25, 35, 1, 12, 15, 25), 0, '爆心树整棵倒(级联超出爆区)');
   assert.strictEqual(scanViolations(h).length, 0, '爆破后全图不变量成立');
+});
+
+test('聚叠爆批量 seam(真 editBlockBulk 接线): 一次结算与逐格路径同效, 光场两路对照逐字节相等', () => {
+  /* bulk ≡ 逐格 对照钉: 同一 buildForest 场景(先 computeAll 全量装场——真实
+     游戏装场口径; 直铺脏基线下两路的远场渗光节奏不同, 对照无意义), A 走
+     逐格 editBlockDirty, B 走 editBlockBulk——方块场与双通道光场逐格相等。 */
+  const cx = 30; const cy = 2; const cz = 20;
+  const collect = (h) => {
+    const cells = [];
+    for (let dx = -4; dx <= 4; dx++) {
+      for (let dy = -1; dy <= 4; dy++) {
+        for (let dz = -4; dz <= 4; dz++) {
+          const bx = cx + dx; const by = cy + dy; const bz = cz + dz;
+          if (Math.hypot(bx + 0.5 - cx - 0.5, by + 0.5 - cy - 0.5, bz + 0.5 - cz - 0.5) > 3.5) continue;
+          if (h.at(bx, by, bz) !== 0) cells.push({x: bx, y: by, z: bz});
+        }
+      }
+    }
+    return cells;
+  };
+  const ha = mkH();
+  buildForest(ha);
+  ha.LightCore.computeAll(ha.getBlock, ha.W, ha.D, ha.H, ha.LIGHT_POLICY, ha.lightSky, ha.lightBlock);
+  for (const c of collect(ha)) ha.editBlockDirty(c.x, c.y, c.z, 0); /* 逐格路径 */
+  const hb = mkH();
+  buildForest(hb);
+  hb.LightCore.computeAll(hb.getBlock, hb.W, hb.D, hb.H, hb.LIGHT_POLICY, hb.lightSky, hb.lightBlock);
+  const results = hb.editBlockBulk(collect(hb)); /* 批量路径 */
+  assert.ok(results.length > 0 && results.length <= 69, '结果数在界内: 实 ' + results.length);
+  assert.strictEqual(hb.editBlockBulk([]).length, 0, '空入参零炸零结果');
+  assert.strictEqual(hb.countIn(5, 25, 35, 1, 12, 15, 25), 0, '爆心树整棵倒(级联超出爆区, 与逐格路径同效)');
+  assert.strictEqual(scanViolations(hb).length, 0, '爆破后全图不变量成立');
+  /* 两路逐字节对照: 方块场 + 双通道光场 */
+  for (let i = 0; i < ha.worldCells.length; i++) {
+    assert.strictEqual(hb.worldCells[i], ha.worldCells[i], '方块场[' + i + '] bulk≠逐格');
+  }
+  for (let i = 0; i < ha.lightSky.length; i++) {
+    assert.strictEqual(hb.lightSky[i], ha.lightSky[i], '天空光[' + i + '] bulk≠逐格');
+    assert.strictEqual(hb.lightBlock[i], ha.lightBlock[i], '方块光[' + i + '] bulk≠逐格');
+  }
 });
 
 test('挖火把底座(真 editBlock): 依附块脱落, 全图无悬空 thin', () => {

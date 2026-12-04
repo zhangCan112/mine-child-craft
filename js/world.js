@@ -679,9 +679,10 @@ function editBlock(x, y, z, id, opt) {
 /* ---------- 方块级联(编辑后世界自洽, docs/block-lifecycle-design.md) ----------
    机制在 cascade-core(纯核心), 身份旗标在 config BLOCKS(D1), 这里只做装配:
    破坏结算后按身份连锁(原木组件接地砍倒/树叶失依而落/依附块随底座脱落)。
-   全模式破坏路径都收敛在 editBlock / editBlockDirty 两入口(设计稿 D3 已
-   逐一核实: 探险挖掘·探险 TNT·建造·竞技场→editBlock, 坦克炮击→editBlockDirty);
-   新的破坏路径必须走这两入口——绕过=世界不变量破洞(world-integrity 兜底)。 */
+   全模式破坏路径都收敛在 editBlock / editBlockDirty / editBlockBulk 三入口
+   (设计稿 D3 已逐一核实: 探险挖掘·探险 TNT·建造单格·竞技场→editBlock,
+   坦克炮击→editBlockDirty, 建造 TNT 聚叠爆→editBlockBulk);
+   新的破坏路径必须走这三入口——绕过=世界不变量破洞(world-integrity 兜底)。 */
 const CASCADE_POLICY = CascadeCore.mkPolicy(BLOCKS);
 /* 光照政策(BLOCKS 派生, 装配一次 — LightCore.mkPolicy 与单测共用同一装配
    防两份漂移, CASCADE_POLICY 同款缝制): lightOf 读 light 字段(火把 14/
@@ -873,6 +874,41 @@ function editBlockDirty(x, y, z, id) {
   FLUID_SIM.notifyEdit(x, y, z); // 流体挂点(批量链注入此入口, 级联已生效同拍)
   markDirty(x, z);
   return removed; // 坦克批量链注入此入口: 级联已生效(炸林区整树倒), 返回值按需消费; 批量路径不放动画(自带爆风观感)
+}
+/* ---------- 批量破坏(TNT 聚叠爆 seam, editBlockDirty 的多格推广) ----------
+   数据结算与逐格 editBlockDirty 逐格等价(raw 写入 → 级联(写也走 raw) →
+   流体挂点 → 脏记账, 序同入参), 两处批量差异:
+   · 光场: 逐格 updateEdit(每格 841 列天空带重扫)收敛为 updateBulk 一次
+     合并区域重算(变化列包围盒 ±14)——满簇数千格逐格重算正是大爆卡顿根因;
+   · 收口: flushDirty 只在末尾一次(逐格 flush 省略)。
+   空气格跳过(无破坏无级联无光账); 返回逐格 {x, y, z, removed} 清单
+   (removed=级联清单, 只含真破坏格, 序同入参)——记账/观感政策归消费方。 */
+function editBlockBulk(cells) {
+  const lightEdits = []; /* 平铺 [x,y,z,旧id,...]: raw 写入先行, 光场延迟合并重算 */
+  const results = [];
+  const rawWrite = (x, y, z, id) => { // 级联写注入: 旧值记账后裸写(光随 bulk 合并算)
+    const prev = getBlock(x, y, z);
+    setBlockRaw(x, y, z, id);
+    lightEdits.push(x, y, z, prev);
+  };
+  for (const c of cells) {
+    const old = getBlock(c.x, c.y, c.z);
+    if (old === 0) continue; /* 空气格无破坏(免疫/空气格不入结果不入光账) */
+    setBlockRaw(c.x, c.y, c.z, 0);
+    lightEdits.push(c.x, c.y, c.z, old);
+    const removed = CascadeCore.cascadeRemove(getBlock, rawWrite, c.x, c.y, c.z, old, CASCADE_POLICY);
+    for (const r of removed) markDirty(r.x, r.z); // 级联块各自区块入脏(Set 去重)
+    FLUID_SIM.notifyEdit(c.x, c.y, c.z);
+    markDirty(c.x, c.z);
+    results.push({x: c.x, y: c.y, z: c.z, removed});
+  }
+  if (lightEdits.length) {
+    const box = LightCore.updateBulk(getBlock, WORLD_W, WORLD_D, WORLD_H, LIGHT_POLICY,
+        lightEdits, lightSky, lightBlock);
+    if (box) markLightDirty(box);
+  }
+  flushDirty(); // 批量收口一次(脏区块入重建队列, pumpRemesh 按预算跨帧摊平)
+  return results;
 }
 function flushDirty() { // 记账收口: 脏区块转入重建队列
   for (const k of dirtyChunks) {

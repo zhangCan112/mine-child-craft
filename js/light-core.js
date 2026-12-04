@@ -19,8 +19,13 @@
        → 脏格包围盒 {x0,y0,z0,x1,y1,z1} | null
        增量: 方块通道增/撤两趟 BFS; 天空通道 x±14 × z±14 列带区域重算
        (从列顶重灌 + 局部 BFS, 保不变量: 增量累计 === 全量重算)。
+     · updateBulk(read, W, D, H, policy, edits, sky, block)
+       → 合并脏格包围盒 | null
+       批量增量(TNT 聚叠爆 seam): edits 平铺 [x,y,z,oldId,...] 全部写入已
+       落盘, 方块通道逐格 BFS 序同逐格路径, 天空通道变化列包围盒 ±14 列带
+       一次合并重算(取代逐格 841 列重扫, 同一 ≤14 横传论证)。
    光场契约: sky/block 为 Uint8Array(W*D*H), 布局 idx = (y*D+z)*W+x
-     (与 voxel.js cellIdx 同式, 布局即契约); updateEdit 既读又写。
+     (与 voxel.js cellIdx 同式, 布局即契约); updateEdit/updateBulk 既读又写。
    依赖(零全局, 全部经参数注入): read(x,y,z)→id(界外=0, 同 getBlock) ·
      W/D/H(世界尺寸, W↔x · D↔z · H↔y) · BLOCKS(仅 mkPolicy 消费)。
    可测性: 零 THREE·零 DOM·有单测(test/light-core.test.js)
@@ -140,17 +145,20 @@ const LightCore = (() => {
     skyCompute(read, W, D, H, policy, sky);
   }
 
-  /* ---------- 天空通道增量: 编辑列 ±14 列带区域重算(保不变量) ----------
+  /* ---------- 天空通道增量: 列带区域重算(保不变量) ----------
      挖高/填低只会改本列直灌带, 光值扰动经 ≤15 级衰减横向最多传 14 列
      (界外格的理论新值 ≤ 15−15 = 0, 不可能变) — 列带清零重灌 + 局部 BFS:
      ① 区域列自列顶重灌(直灌 15 至首个挡光块, 其下清 0);
      ② 种子: 直灌格中贴更高邻列者(邻列该高度非直灌才可能外溢; 界外邻列
         不算 — 跨界光流由③的边界现值承担);
      ③ 边界条件: 区域外墙一圈现存光作种子向内照(墙外光场不动且恒正确)。
-     BFS 只增写 → 墙外格的候选值恒 ≤ 现值, 天然不外溢, 无需钳制 */
-  function skyRegion(read, W, D, H, policy, sky, x, z, touch) {
-    const x0 = Math.max(0, x - 14); const x1 = Math.min(W - 1, x + 14);
-    const z0 = Math.max(0, z - 14); const z1 = Math.min(D - 1, z + 14);
+     BFS 只增写 → 墙外格的候选值恒 ≤ 现值, 天然不外溢, 无需钳制。
+     带界由调用方给定并在此钳到世界界: 单格编辑传 x±14/z±14(变化列在带心,
+     扰动不出带); 批量编辑(updateBulk)传变化列包围盒 ±14(带含全部变化列
+     及其扰动外缘, 同一论证对变化列集合的并集成立)。 */
+  function skyRegion(read, W, D, H, policy, sky, x0, x1, z0, z1, touch) {
+    x0 = Math.max(0, x0); x1 = Math.min(W - 1, x1);
+    z0 = Math.max(0, z0); z1 = Math.min(D - 1, z1);
     const rw = x1 - x0 + 1;
     const top = new Int16Array(rw * (z1 - z0 + 1)); // 区域列顶(首个挡光块 y, 全透 -1)
     const q = [];
@@ -204,28 +212,15 @@ const LightCore = (() => {
     bfsIncrease(read, W, D, H, policy, sky, q, touch);
   }
 
-  /* ---------- 增量更新: 单格编辑(编辑后方块态已就位, oldId = 编辑前) ----------
-     方块通道增/撤两趟 BFS(经典 increase/decrease):
+  /* ---------- 方块通道增量: 增/撤两趟 BFS(单格, updateEdit/updateBulk 共用) ----------
      · 撤光  编辑格旧光 > 0 且(新格挡光 | 旧格是光源) — 源没了或过路光
        断路, 自编辑格清零起撤: 邻格旧值 < 传播级(可能源自本路)一并清零
        续撤; ≥ 传播级的是独立光边界, 记为重照种子; 误清的光源格按自身
        发射级重照自愈。撤光半径受光级衰减天然 ≤15。
      · 挖开  旧格挡光新格透光 — 周边光涌入新孔(邻格作增光种子)。
      · 增源  新格发光 — 写入发射级入队。
-     天空通道走 skyRegion 列带重算。返回脏格包围盒(双通道实际变化格的
-     并集), 无变化返 null — D4 消费方据此 markDirty */
-  function updateEdit(read, W, D, H, policy, x, y, z, oldId, sky, block) {
-    if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) return null;
-    let bx0 = Infinity; let by0 = Infinity; let bz0 = Infinity;
-    let bx1 = -1; let by1 = -1; let bz1 = -1;
-    const touch = (tx, ty, tz) => {
-      if (tx < bx0) bx0 = tx;
-      if (ty < by0) by0 = ty;
-      if (tz < bz0) bz0 = tz;
-      if (tx > bx1) bx1 = tx;
-      if (ty > by1) by1 = ty;
-      if (tz > bz1) bz1 = tz;
-    };
+     编辑后方块态须已就位(read 读到新值); 光值变化经 touch 上报调用方包围盒。 */
+  function blockChannel(read, W, D, H, policy, x, y, z, oldId, block, touch) {
     const pi = (y * D + z) * W + x;
     const eOld = policy.lightOf(oldId);
     const newId = read(x, y, z);
@@ -277,10 +272,62 @@ const LightCore = (() => {
       relight.push(x, y, z, block[pi]);
     }
     if (relight.length) bfsIncrease(read, W, D, H, policy, block, relight, touch);
-    skyRegion(read, W, D, H, policy, sky, x, z, touch);
+  }
+
+  /* ---------- 增量更新: 单格编辑(编辑后方块态已就位, oldId = 编辑前) ----------
+     方块通道走 blockChannel(判据面注释见其头); 天空通道走 skyRegion 编辑列
+     ±14 列带重算。返回脏格包围盒(双通道实际变化格的并集), 无变化返 null —
+     D4 消费方据此 markDirty */
+  function updateEdit(read, W, D, H, policy, x, y, z, oldId, sky, block) {
+    if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) return null;
+    let bx0 = Infinity; let by0 = Infinity; let bz0 = Infinity;
+    let bx1 = -1; let by1 = -1; let bz1 = -1;
+    const touch = (tx, ty, tz) => {
+      if (tx < bx0) bx0 = tx;
+      if (ty < by0) by0 = ty;
+      if (tz < bz0) bz0 = tz;
+      if (tx > bx1) bx1 = tx;
+      if (ty > by1) by1 = ty;
+      if (tz > bz1) bz1 = tz;
+    };
+    blockChannel(read, W, D, H, policy, x, y, z, oldId, block, touch);
+    skyRegion(read, W, D, H, policy, sky, x - 14, x + 14, z - 14, z + 14, touch);
     return bx1 < 0 ? null : {x0: bx0, y0: by0, z0: bz0, x1: bx1, y1: by1, z1: bz1};
   }
 
-  return {mkPolicy, computeAll, updateEdit};
+  /* ---------- 批量增量(TNT 聚叠爆 seam): 一次合并重算取代逐格区域重算 ----------
+     edits 为平铺 [x,y,z,oldId,...](全部写入已落盘, read 读到终态); 方块通道
+     逐格 blockChannel 序同逐格路径, 天空通道以变化列包围盒 ±14 列带一次
+     重算取代逐格 841 列重扫(满簇数千格逐格重算正是大爆卡顿根因)——同一
+     「扰动横传 ≤14 列」论证: 带含全部变化列及其扰动外缘, 带外光场不动且
+     恒正确, 带内一次重灌收敛到与逐格累计相同的定点。返回合并脏格包围盒
+     | null。 */
+  function updateBulk(read, W, D, H, policy, edits, sky, block) {
+    let bx0 = Infinity; let by0 = Infinity; let bz0 = Infinity;
+    let bx1 = -1; let by1 = -1; let bz1 = -1;
+    let ex0 = Infinity; let ex1 = -1; let ez0 = Infinity; let ez1 = -1; /* 变化列包围盒(定天空带) */
+    const touch = (tx, ty, tz) => {
+      if (tx < bx0) bx0 = tx;
+      if (ty < by0) by0 = ty;
+      if (tz < bz0) bz0 = tz;
+      if (tx > bx1) bx1 = tx;
+      if (ty > by1) by1 = ty;
+      if (tz > bz1) bz1 = tz;
+    };
+    for (let i = 0; i < edits.length; i += 4) {
+      const x = edits[i]; const y = edits[i + 1]; const z = edits[i + 2];
+      if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) continue;
+      blockChannel(read, W, D, H, policy, x, y, z, edits[i + 3], block, touch);
+      if (x < ex0) ex0 = x;
+      if (x > ex1) ex1 = x;
+      if (z < ez0) ez0 = z;
+      if (z > ez1) ez1 = z;
+    }
+    if (ex1 < 0) return null; /* 无有效编辑 */
+    skyRegion(read, W, D, H, policy, sky, ex0 - 14, ex1 + 14, ez0 - 14, ez1 + 14, touch);
+    return bx1 < 0 ? null : {x0: bx0, y0: by0, z0: bz0, x1: bx1, y1: by1, z1: bz1};
+  }
+
+  return {mkPolicy, computeAll, updateEdit, updateBulk};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LightCore;

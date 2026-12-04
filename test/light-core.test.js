@@ -402,6 +402,64 @@ test('updateEdit 不变量: 随机 50 步编辑, 增量累计 === computeAll 全
   run(99); // 双种子: 单种子曾漏过 skyRegion 选种时序缺陷(扫描序读未处理列顶)
 });
 
+test('updateBulk 不变量(TNT 聚叠爆 seam): 批量合并重算 === computeAll 全量重算, 盒含光达范围', () => {
+  const W = 48; const D = 48; const H = 20;
+  const run = (seedVal) => {
+    const w = mkWorld(W, D, H);
+    const m = mkWorld(W, D, H);
+    w.fill(0, 0, 0, W - 1, 1, D - 1, 1); // 地壳 y 0..1
+    let s = seedVal; // 确定性 LCG(失败可复现)
+    const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff, s / 0x7fffffff);
+    for (let i = 0; i < 40; i++) { // 地形: 随机石墩(聚叠爆的实体弹坑材料)
+      const x = 2 + Math.floor(rnd() * (W - 4));
+      const z = 2 + Math.floor(rnd() * (D - 4));
+      const h = 1 + Math.floor(rnd() * 6);
+      w.fill(x, 2, z, x, 1 + h, z, 1);
+    }
+    for (let i = 0; i < 4; i++) { // 散置光源/透光件(撤光·挖开两路都进批量)
+      w.write(4 + Math.floor(rnd() * (W - 8)), 2 + Math.floor(rnd() * 4),
+          4 + Math.floor(rnd() * (D - 8)), [3, 4, 2, 5][Math.floor(rnd() * 4)]);
+    }
+    m.cells.set(w.cells); // 镜像地形
+    w.compute();
+    m.compute();
+    assert.deepStrictEqual([...w.sky], [...m.sky], '初始全量应一致');
+    /* 一发聚叠爆: 球形挖空一批格子(旧 id 各异, 全部写入先落) → updateBulk 一次结算 */
+    const edits = [];
+    const cxs = 8 + Math.floor(rnd() * (W - 16)); const czs = 8 + Math.floor(rnd() * (D - 16));
+    const cys = 2 + Math.floor(rnd() * 4);
+    for (let dx = -6; dx <= 6; dx++) {
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dz = -6; dz <= 6; dz++) {
+          const x = cxs + dx; const y = cys + dy; const z = czs + dz;
+          if (Math.hypot(dx + 0.5, dy + 0.5, dz + 0.5) > 5.5) continue;
+          const old = w.read(x, y, z);
+          if (old === 0) continue; // bulk 契约: 只收真编辑(空气格不进账)
+          w.write(x, y, z, 0);
+          edits.push(x, y, z, old);
+        }
+      }
+    }
+    for (let i = 0; i < edits.length; i += 4) m.write(edits[i], edits[i + 1], edits[i + 2], 0);
+    assert.ok(edits.length >= 10, '前置: 球内应有足够实体格, 实 ' + edits.length);
+    const box = LightCore.updateBulk(w.read, W, D, H, w.policy, edits, w.sky, w.block);
+    assert.ok(box, '有真编辑应返回合并脏格包围盒');
+    assert.ok(box.x0 <= cxs + 14 && box.x1 >= cxs - 14, '脏盒覆盖爆区列带');
+    m.compute(); // 镜像侧全量重算 = 终态权威
+    for (let i = 0; i < W * D * H; i++) {
+      assert.strictEqual(w.sky[i], m.sky[i], 'seed ' + seedVal + ' sky[' + i + '] bulk≠全量');
+      assert.strictEqual(w.block[i], m.block[i], 'seed ' + seedVal + ' block[' + i + '] bulk≠全量');
+    }
+  };
+  run(20261204);
+  run(7); // 双种子
+});
+
+test('updateBulk: 空 edits 返 null(零编辑零炸)', () => {
+  const w = mkWorld(16, 16, 8);
+  assert.strictEqual(LightCore.updateBulk(w.read, 16, 16, 8, w.policy, [], w.sky, w.block), null);
+});
+
 /* ============ T-W6a C10: 细件不挡光(DB-S7/WAD-8) ============
    opaque 加 ¬shape 条款: 带 shape 的 13 行细件一律透光; 叠整块 85/88
    无 shape 照旧挡光(守); 既有登记锁 80/81/82(solid∧thin 族)不红。 */
