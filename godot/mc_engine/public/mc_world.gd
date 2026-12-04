@@ -59,6 +59,8 @@ var _rng: RandomNumberGenerator = null
 var _containers: Dictionary = {}
 # 票 W5-01：Vector2i → 本区块待重算天光的局部 (lx, lz) 集合（light job 读并清；_begin/_end 清空）
 var _light_cols: Dictionary = {}
+# W5 审查 §3（edit 短路）：Vector2i → true = 本区块待跑 block_apply（编辑改了发光才登记；light job 读并清）
+var _light_block: Dictionary = {}
 # 票 W5-02：当前已写入材质的天光系数（只在值变时写 shader，_begin 初始化一次）
 var _sky_factor: float = 1.0
 
@@ -112,14 +114,17 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 	if col.state < _Column._GENERATED:
 		return false
 	var old := get_block(pos)
+	# can_edit 钩子（API §3.11，W5 审查 R2 修正）：(kind, pos, state, player)——state 在 player_place 时为将放置的**新状态**
+	# （§4.4"禁放 TNT"示例据此判新方块），其余 kind 为被替换的旧状态；player = Mc.game.player（无世界时 null）
 	var cb := Mc.hooks.get_hook(&"can_edit")
-	if cb.is_valid() and not bool(cb.call(cause, pos, old, block)):
+	if cb.is_valid() and not bool(cb.call(cause, pos, block if cause == &"player_place" else old,
+			Mc.game.player if Mc.game != null else null)):
 		return false
 	col.set_block(_WorldTopology.in_chunk(pos), block)
 	if cause != &"generation":
 		col.modified = true
 		col.save_dirty = true  # 票 W1-07：autosave 只重写脏列
-		_mark_dirty_and_queue(c, pos)
+		_mark_dirty_and_queue(c, pos, old, block)
 		var entry := {"pos": pos, "old": old, "new": block, "cause": cause}
 		# 票 W4-05 契约 1：player_break 记当时手持栈对象的引用（不复制），结算期耐久判同对象
 		if cause == &"player_break":
@@ -410,7 +415,7 @@ func _drop_column(c: Vector2i) -> void:
 
 
 # 标脏 + 推 LANE_EDIT 重建 job（改格在边界 → 邻列 / 邻区段同推；fill 非生成路径逐格 edit 共用）
-func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
+func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i, old_st: McBlockState, block: McBlockState) -> void:
 	var sy: int = _WorldTopology.section_of(pos.y)
 	var col = _columns.get(c)
 	if col == null:
@@ -435,26 +440,38 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i) -> void:
 	if p.z == _WorldTopology._SECTION - 1:
 		_dirty_neighbor(Vector2i(c.x, c.y + 1), sy)
 	# 票 W5-01 契约 4：登记本列待重算 + 推 light job（调度器按键去重 ⇒ 同区块多次 edit 合一 job、列集合累加）
-	if not _light_cols.has(c):
-		_light_cols[c] = {}
-	_light_cols[c][Vector2i(p.x, p.z)] = true
-	if _scheduler != null and _streamer != null:
-		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
-			_streamer._light_job.bind(c.x, c.y))
-		# 票 W5-02 契约 2：编辑格距某边 < MAX_LEVEL − 1 → 相邻区块也推方块光 job（无天光列）
-		var rad: int = _LightEngine.MAX_LEVEL - 1
-		var pushed := {}
-		if p.x < rad:
-			pushed[Vector2i(c.x - 1, c.y)] = true
-		if _WorldTopology._SECTION - 1 - p.x < rad:
-			pushed[Vector2i(c.x + 1, c.y)] = true
-		if p.y < rad:
-			pushed[Vector2i(c.x, c.y - 1)] = true
-		if _WorldTopology._SECTION - 1 - p.y < rad:
-			pushed[Vector2i(c.x, c.y + 1)] = true
-		for nc: Vector2i in pushed.keys():
-			_scheduler.push(_FrameScheduler._LANE_EDIT, "light:nc:%d,%d" % [nc.x, nc.y],
-				_streamer._block_light_job.bind(nc.x, nc.y))
+	# W5 审查 §3 短路：light_opacity 新旧相同 ⇒ 不登记天光列；emission 新旧相同 ⇒ 不登记 block_apply、不推邻区块 job
+	#（转 torch 朝向 / 放 cross 植物 / 同不透明度换方块不再白算整区块）；两者皆同 ⇒ 不推任何 light job
+	if _scheduler == null or _streamer == null:
+		return
+	var op_changed := _LightEngine.opacity(old_st) != _LightEngine.opacity(block)
+	var em_changed := _LightEngine.emission(old_st) != _LightEngine.emission(block)
+	if not op_changed and not em_changed:
+		return
+	if op_changed:
+		if not _light_cols.has(c):
+			_light_cols[c] = {}
+		_light_cols[c][Vector2i(p.x, p.z)] = true
+	if em_changed:
+		_light_block[c] = true
+	_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
+		_streamer._light_job.bind(c.x, c.y))
+	if not em_changed:
+		return
+	# 票 W5-02 契约 2：编辑格距某边 < MAX_LEVEL − 1 → 相邻区块也推方块光 job（无天光列）
+	var rad: int = _LightEngine.MAX_LEVEL - 1
+	var pushed := {}
+	if p.x < rad:
+		pushed[Vector2i(c.x - 1, c.y)] = true
+	if _WorldTopology._SECTION - 1 - p.x < rad:
+		pushed[Vector2i(c.x + 1, c.y)] = true
+	if p.y < rad:
+		pushed[Vector2i(c.x, c.y - 1)] = true
+	if _WorldTopology._SECTION - 1 - p.y < rad:
+		pushed[Vector2i(c.x, c.y + 1)] = true
+	for nc: Vector2i in pushed.keys():
+		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:nc:%d,%d" % [nc.x, nc.y],
+			_streamer._block_light_job.bind(nc.x, nc.y))
 
 
 # 邻列 / 邻区段标脏；已 MESHED 的推重建 job，未网格的留给管线首批
@@ -488,17 +505,18 @@ func _set_spawn_point(p: Vector3) -> void:
 	_spawn_point = p
 
 
-# 世界开始（McGame.start_world 调）：清列、置 seed、建 _chunk_root
-func _begin(p_seed: int) -> void:
+# 世界开始（McGame.start_world / McSave.load 调）：清列、置 seed / 出生点（读档路径由存档 meta 传入；新世界 ZERO 待 _find_spawn）、建 _chunk_root
+func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_columns.clear()
 	_gen_warned.clear()
 	_generating_on = false
 	_seed = p_seed
-	_spawn_point = Vector3.ZERO
+	_spawn_point = p_spawn
 	_ready_waiters.clear()
 	_pending_edits.clear()
 	_containers.clear()
 	_light_cols.clear()
+	_light_block.clear()
 	_sky_factor = Mc.clock.sky_light_factor()
 	_block_material.set_shader_parameter(&"sky_factor", _sky_factor)
 	_block_updates._queue.clear()
@@ -527,6 +545,7 @@ func _end() -> void:
 	_pending_edits.clear()
 	_containers.clear()
 	_light_cols.clear()
+	_light_block.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null

@@ -1,5 +1,6 @@
 ## test_furnace.gd — test
 ## 职责：票 W5-03 验收 GUT：烧炼/燃料/经验/lit 翻转/进度事件/存档/卸载（①煤+8原木②cook 保留③续烧
+##   ④列卸载 → 停排 → 重载续烧 + 第二台炉可唤醒（W5 审查 R1/R3）；_ticks 帧数护栏
 ## interface: test_*（GUT）；夹具：load(vanilla) 先于世界（register_fragment 须在世界开始前）
 ## 依赖: Mc 门面、packs/vanilla、internal/chunk_column（夹具列，test_container 同款）
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
@@ -89,10 +90,15 @@ func _slot(i: int, id: StringName, count: int) -> void:
 
 
 # 精确推进 n tick + 收尾（test_container 同款）
+# W5 审查 R3：帧数护栏 = 3n + 120（每 tick 3 物理帧 + 余量）——时钟停摆（pause / process_mode 变更）时 assert_lt 红，不再挂死
 func _ticks(n: int) -> void:
 	var target := Mc.clock.tick_count + n
-	while Mc.clock.tick_count < target:
+	var guard := n * 3 + 120
+	var frames := 0
+	while Mc.clock.tick_count < target and frames < guard:
+		frames += 1
 		await get_tree().physics_frame
+	assert_lt(frames, guard, "_ticks(%d) 超帧数护栏（时钟停摆？）" % n)
 	await get_tree().physics_frame
 	await get_tree().process_frame
 
@@ -296,3 +302,38 @@ func test_unload_no_schedule_then_reload() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "再 load")
 	assert_eq(Mc.recipes.smelt_result(LOG).result_id, CHARCOAL, "配方恢复")
 	assert_eq(Mc.recipes.fuel_ticks(COAL), 1600, "燃料表恢复")
+
+
+# W5 审查 R1 / R3 回归：列卸载（get_container → null）→ 停排 + _ticking 复位 + 状态保留 → 列回表 + chunk_ready →
+# 续烧出件；同会话第二台炉仍可唤醒（R1 之前 _ticking 在早退处不复位 → 四个唤醒源全哑，全会话熔炉哑火）
+func test_column_unload_then_reload_resumes() -> void:
+	_boot()
+	_slot(0, LOG, 1)
+	_slot(1, COAL, 1)
+	await _ticks(20)
+	var pack := _pack()
+	assert_true((pack.get("_scheduled") as Dictionary).has(FURNACE), "燃烧中前置")
+	var cook_before := int(_state(FURNACE).get("cook", -1))
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	Mc.world._drop_column(Vector2i.ZERO)  # 模拟流式卸载：列出表 → get_container 回 null
+	await _ticks(3)
+	assert_false((pack.get("_scheduled") as Dictionary).has(FURNACE), "列卸载 → 停排")
+	assert_false(bool(pack.get("_ticking")), "早退复位 _ticking（R1）")
+	assert_eq(int(_state(FURNACE).get("cook", -1)), cook_before, "状态保留：cook 不动")
+	assert_true(int(_state(FURNACE).get("burn_left", 0)) > 0, "状态保留：burn_left 未清")
+	assert_eq(_inv(), null, "前置：列卸载期 get_container 为 null")
+	# 重载：列回表 + chunk_ready 唤醒 → 从保留的 cook 续烧 → 出第 1 件
+	Mc.world._put_column(Vector2i.ZERO, col)
+	Mc.world._notify_ready(Vector2i.ZERO)
+	await _ticks(SMELT_TICKS + 8)
+	assert_eq(_inv().get_slot(2).count, 1, "重载后续烧出件（cook 从 %d 续）" % cook_before)
+	# 同会话第二台炉仍可唤醒
+	var f2 := FURNACE + Vector3i(2, 0, 0)
+	assert_true(Mc.world.edit(f2, Mc.blocks.state(&"minecraft:furnace"), &"pack"), "放第二台炉")
+	var inv2: McInventory = Mc.world.get_container(f2)
+	assert_not_null(inv2, "第二台容器")
+	if inv2 != null:
+		inv2.set_slot(0, Mc.items.stack(LOG, 1))
+		inv2.set_slot(1, Mc.items.stack(COAL, 1))
+		await _ticks(20)
+		assert_true((pack.get("_scheduled") as Dictionary).has(f2), "第二台炉可唤醒（_ticking 不卡死）")

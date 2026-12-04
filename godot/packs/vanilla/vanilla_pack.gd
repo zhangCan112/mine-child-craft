@@ -101,6 +101,9 @@ func _teardown() -> void:
 	for pos_v: Variant in _scheduled.keys():
 		Mc.clock.cancel(int(_scheduled[pos_v]))
 	_scheduled.clear()
+	_ticking = false  # W5 审查 R1：卸包复位
+	for pos_v: Variant in _watched.keys():
+		_furnace_disconnect(Vector3i(pos_v))
 	_watched.clear()
 	if _chunk_connected and Mc.world != null:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
@@ -297,22 +300,32 @@ func _on_furnace_block_edited(pos: Vector3i, old: McBlockState, new: McBlockStat
 		_furnace_unwatch(pos)
 
 
-# 订阅容器 changed（首次）；_watched 防重复连接
+# 订阅容器 changed（首次）；_watched[pos] = {inv, cb}——存 bound Callable，退订按同一对象比对
+#（W5 审查 §2：此前用未 bind 的 _on_furnace_container_changed 做 is_connected / disconnect，Callable 不等 → 死退订）
 func _furnace_watch(pos: Vector3i) -> void:
 	if _watched.has(pos):
 		return
 	var inv := Mc.world.get_container(pos)
 	if inv == null:
 		return
-	inv.changed.connect(_on_furnace_container_changed.bind(pos))
-	_watched[pos] = inv
+	var cb := _on_furnace_container_changed.bind(pos)
+	if not inv.changed.is_connected(cb):
+		inv.changed.connect(cb)
+	_watched[pos] = {"inv": inv, "cb": cb}
+
+
+# 按登记的 bound Callable 断开容器订阅（容器失效 / 已断则跳过）
+func _furnace_disconnect(pos: Vector3i) -> void:
+	var w: Dictionary = _watched.get(pos, {})
+	var inv: McInventory = w.get("inv")
+	var cb: Callable = w.get("cb", Callable())
+	if inv != null and is_instance_valid(inv) and cb.is_valid() and inv.changed.is_connected(cb):
+		inv.changed.disconnect(cb)
 
 
 func _furnace_unwatch(pos: Vector3i) -> void:
 	if _watched.has(pos):
-		var inv: McInventory = _watched[pos]
-		if inv.changed.is_connected(_on_furnace_container_changed):
-			inv.changed.disconnect(_on_furnace_container_changed)
+		_furnace_disconnect(pos)
 		_watched.erase(pos)
 	if _scheduled.has(pos):
 		Mc.clock.cancel(int(_scheduled[pos]))
@@ -338,6 +351,7 @@ func _on_furnace_chunk_ready(cx: int, cz: int) -> void:
 
 
 func _on_furnace_world_started(_seed: int, _slot: int) -> void:
+	_rng = null  # W5 审查 §2：掉落 / 经验随机随世界重播种（此前跨世界沿用首世界 seed）
 	for pos_v: Variant in _furnaces.keys():
 		_furnace_wake(Vector3i(pos_v))
 
@@ -346,6 +360,10 @@ func _on_furnace_world_ended() -> void:
 	for pos_v: Variant in _scheduled.keys():
 		Mc.clock.cancel(int(_scheduled[pos_v]))
 	_scheduled.clear()
+	_ticking = false  # W5 审查 R1：会话结束复位（否则下一世界四个唤醒源全被 _furnace_wake 早退拦死）
+	# W5 审查 §2：逐个断开容器订阅（容器若被 HUD / 测试持引用 → 悬挂连接跨会话）
+	for pos_v: Variant in _watched.keys():
+		_furnace_disconnect(Vector3i(pos_v))
 	_watched.clear()
 	_furnaces.clear()
 
@@ -385,8 +403,8 @@ func _furnace_recipe(inv: McInventory) -> McRecipe:
 		return null
 	var out := inv.get_slot(2)
 	if not out.is_empty() and (out.item_id != recipe.result_id
-			or not out.can_merge(Mc.items.stack(recipe.result_id, out.count + 1))):
-		return null
+			or not out.can_merge(Mc.items.stack(recipe.result_id, out.count + recipe.result_count))):
+		return null  # 输出满：按整份产量判叠（W5 审查 §2：原按 +1 判，result_count > 1 近 64 时 with_count 钳位静默丢件）
 	return recipe
 
 
@@ -396,7 +414,10 @@ func _tick_furnace(pos: Vector3i) -> void:
 	_ticking = true  # 抑制 tick 内 set_slot → changed → wake 的重入（末尾统一决定去留）
 	var inv := Mc.world.get_container(pos)
 	if inv == null:
-		return  # ① 列未加载 / 容器 null → 停排，状态保留
+		# ① 列未加载 / 容器 null → 停排，状态保留。W5 审查 R1：早退必须复位 _ticking，否则全会话熔炉哑火
+		#（chunk_ready / world_started / changed / block_edited 四个唤醒源全被 _furnace_wake 早退拦死）
+		_ticking = false
+		return
 	var f: Dictionary = _furnaces.get(pos, {"burn_left": 0, "burn_max": 0, "cook": 0, "xp": 0.0})
 	var burn_left := int(f.get("burn_left", 0))
 	var burn_max := int(f.get("burn_max", 0))

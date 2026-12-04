@@ -8,6 +8,7 @@
 extends GutTest
 
 const _Fixture := preload("res://tests/unit/fixtures/plain_blocks.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
 const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
 const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
@@ -20,15 +21,9 @@ const RADIUS: int = 4
 
 
 func after_each() -> void:
-	get_tree().paused = false
-	if Mc.game != null and Mc.game._streamer != null:
-		Mc.game._streamer.teardown()
-	if Mc.game != null and Mc.game._scheduler != null:
-		# S-10a：恢复缺省预算（正确性用例会临时改大 / 冻结）
-		Mc.game._scheduler.set_budget_usec(
-			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
-		Mc.game._scheduler.clear()
-	Mc.world._end()
+	# W5 审查 §4 / W6-02 实测根因：本文件绕过 Mc.game.end_world 直接 _end()，Mc.game.player 残留仍在树——
+	# 会读后续用例按下的 Mc.input 并坠落致死开 death 屏（阻断输入 → test_survival 疾跑 / 跳用例红）
+	_WorldReset.reset(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 

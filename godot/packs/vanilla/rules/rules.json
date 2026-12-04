@@ -40,7 +40,7 @@
   "hand_swing_ticks": 6,
   "air_max_ticks": 300,
   "explosion_drop_chance": 1.0,
-  "xp_level_curve": [7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 125, 134, 143, 152, 161, 170, 179, 188, 197],
+  "xp_level_curve": [7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 121, 130, 139, 148, 157, 166, 175, 184, 193],
   "autosave_interval_ticks": 6000,
   "_source_w5_04": "mc-canonical-verification V#16/#18/#19/#20/#24 + m1-w5-plan §1.3 表（票 W5-04 契约 3；键序按表）",
   "exhaustion": {
@@ -74,5 +74,10 @@
   "eat_slow_mult": 0.2,
   "drown_damage_ticks": 20,
   "drown_damage": 2.0,
-  "do_daylight_cycle": true
+  "do_daylight_cycle": true,
+  "_source_w6_02": "m1-w5-plan §1.3 表 / §1.4（票 W6-02 契约 5/6）；死亡 XP = min(7×等级, 100)（minecraft.wiki Player §Drops，V§3 已核 2026-12-05）、重生饱和 5（R9）、keepInventory false（P-07）；xp_level_curve 第 31–39 项 121/130/139/148/157/166/175/184/193 = 9n−158（原表 125…197 = 9n−154 偏差 4，按 minecraft.wiki Experience 表「从 30 级起 等级的 9 倍减 158」复核改值）",
+  "death_xp_per_level": 7,
+  "death_xp_cap": 100,
+  "respawn_saturation": 5.0,
+  "keep_inventory": false
 }

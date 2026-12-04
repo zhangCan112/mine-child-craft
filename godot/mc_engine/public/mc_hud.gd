@@ -1,6 +1,6 @@
 ## mc_hud.gd — public
 ## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换、屏幕栈开 / 关、toast、内部 _open_screen /
-## 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03 契约 4 / 6 / 7 / 11，plan §1.9）
+## 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03 契约 4 / 6 / 7 / 11，plan §1.9）；death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）
 ## interface: register_skin(skin) / set_skin(id) / open(screen, blocks_input) / close(screen) / toast(text, seconds)
 ## 依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、McHudSkin
 ## 可测性: headless GUT tests/unit/test_container.gd（零包 T3 + 开屏阻断）
@@ -49,6 +49,19 @@ func _ready() -> void:
 	# Mc.input 在门面加载序中后于 hud 创建（… save → hud → audio → input …）→ 延后一拍接动作信号
 	_connect_input.call_deferred()
 	Mc.clock.tick.connect(_on_tick)
+	# 票 W6-02：death 屏开 / 关走引擎事件（HUD 只收"状态→显示"事件，P2；McPlayer 不必穿 Mc.hud 私有缝——T8 棘轮）
+	Mc.events.on(&"player_died", _on_player_died)
+	Mc.events.on(&"player_respawned", _on_player_respawned)
+
+
+# 票 W6-02：致命伤 → 开 death 屏（阻断输入、指针可见；bind(player) 订 stats_changed 显示等级）
+func _on_player_died(player) -> void:
+	_open_screen(&"death", player)
+
+
+# 票 W6-02：request_respawn → player_respawned → 关 death 屏（含其上；先 unbind 退订 stats_changed）
+func _on_player_respawned(_player) -> void:
+	_close_screen_id(&"death")
 
 
 func _connect_input() -> void:
@@ -109,10 +122,37 @@ func close(screen: Control) -> void:
 		top.queue_free()
 		if top == screen:
 			break
-	if _stack.is_empty() and _blocked:
-		_blocked = false
-		Mc.input._set_blocked(false)
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if _stack.is_empty():
+		_release_block()
+
+
+# 关栈中该 id 的屏（含其上；票 W6-02 契约 2）：找到最深匹配 → 逐屏 unbind → queue_free，
+# 阻断翻转同 close 口径（先 unbind 再关——death 屏 unbind 退订 stats_changed）
+func _close_screen_id(id: StringName) -> void:
+	var depth := -1
+	for i in range(_stack.size() - 1, -1, -1):
+		var s: Control = _stack[i]
+		if "screen_id" in s and s.get("screen_id") == id:
+			depth = i
+			break
+	if depth < 0:
+		return
+	while _stack.size() > depth:
+		var top: Control = _stack.pop_back()
+		if top.has_method("unbind"):
+			top.unbind()
+		top.queue_free()
+	if _stack.is_empty():
+		_release_block()
+
+
+# 解除输入阻断（曾阻断才动）：指针捕获 + 放行 Mc.input——close / _close_screen_id / _close_all 共用口径
+func _release_block() -> void:
+	if not _blocked:
+		return
+	_blocked = false
+	Mc.input._set_blocked(false)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 # toast：文本标签显示 seconds 秒（按 Mc.clock 计；2.0 为 API §3.8 签名缺省）
@@ -237,10 +277,13 @@ func _close_all() -> void:
 			if top.has_method("unbind"):
 				top.unbind()
 			top.queue_free()
-	if _blocked:
-		_blocked = false
-		Mc.input._set_blocked(false)
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_release_block()
+	# W5 审查 §2：toast 标签随清栈释放 + 队列清空（原不随 _on_world_ended 清 → 跨会话残留）
+	for t in _toasts:
+		var node: Control = t.get("node")
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	_toasts.clear()
 
 
 # toast 到期回收（按 Mc.clock 计）

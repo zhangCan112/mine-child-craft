@@ -1,6 +1,6 @@
 ## test_t4_trial_pack.gd — test
 ## 职责：TrialPack 黑盒门禁（T4 / A9）：load → has → match → unload 回滚 → 再 load
-## interface: test_load_registers_block_and_recipe() / test_unload_rolls_back_then_reload()
+## interface: test_load_registers_block_and_recipe() / test_unload_rolls_back_then_reload() / test_can_edit_hook_args()（W5 审查 R2：钩子四参语义）
 ## 依赖: 门面 Mc（blocks/items/recipes/packs；A-01 单一门面，票面 McXxx 写法按 Mc.xxx 落地）、GUT
 ## 可测性: 需 autoload 场景，headless GUT 跑（godot-headless.test.js 包装）
 extends GutTest
@@ -103,6 +103,33 @@ func test_review_a_revisions() -> void:
 	# 上述断言依赖引擎按契约 push_error（去缺省前的校验报错属预期），标记为已处理
 	for err in get_errors():
 		err.handled = true
+
+
+## W5 审查 R2 回归：can_edit 钩子实参 (kind, pos, state, player)——place 时 state = 将放置的新方块、
+## 其余 kind = 被替换的旧方块（§4.4"禁放 TNT"示例据此判新方块）；player = McPlayer | null
+func test_can_edit_hook_args() -> void:
+	assert_true(Mc.packs.load(DIR))
+	_put_test_column()
+	var calls: Array = []
+	var rec := func(kind: StringName, pos: Vector3i, state: McBlockState, player) -> bool:
+		calls.append([kind, pos, state, player])
+		return true
+	var h := Mc.hooks.set_hook(&"can_edit", rec)
+	var pos := Vector3i(4, 70, 4)
+	var block := Mc.blocks.state(&"trial:test_block")
+	assert_true(Mc.world.edit(pos, block, &"player_place"), "place 放行")
+	assert_true(Mc.world.edit(pos, _Column.Section._AIR, &"player_break"), "break 放行")
+	Mc.hooks.reset(h)
+	assert_eq(calls.size(), 2, "钩子恰调 2 次")
+	if calls.size() == 2:
+		assert_eq(calls[0][0], &"player_place", "① kind = player_place")
+		assert_eq(calls[0][1], pos, "① pos = 目标格")
+		assert_eq((calls[0][2] as McBlockState).def_id, &"trial:test_block", "① place 时 state = 将放置的新方块")
+		assert_true(calls[0][3] == null or calls[0][3] is McPlayer, "① player = McPlayer | null")
+		assert_eq(calls[1][0], &"player_break", "② kind = player_break")
+		assert_eq((calls[1][2] as McBlockState).def_id, &"trial:test_block", "② break 时 state = 被替换的旧方块")
+		assert_true(calls[1][3] == null or calls[1][3] is McPlayer, "② player = McPlayer | null")
+	Mc.world._end()
 
 
 # W3-03 扩展（验收 3）：零脚本容器 trial:oven —— get_container 3 槽 + 存档 round-trip +

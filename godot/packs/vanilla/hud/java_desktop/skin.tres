@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="McHudSkin" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/crosshair.tscn" id="2_ch"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/crafting.tscn" id="10_craft"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/tooltip.tscn" id="11_tip"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/furnace.tscn" id="12_fur"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/death.tscn" id="13_death"]
 
 [resource]
 script = ExtResource("1_skin")
@@ -20,6 +21,7 @@ scenes = {
 &"air": ExtResource("6_air"),
 &"crafting": ExtResource("10_craft"),
 &"crosshair": ExtResource("2_ch"),
+&"death": ExtResource("13_death"),
 &"furnace": ExtResource("12_fur"),
 &"health": ExtResource("4_he"),
 &"hunger": ExtResource("5_hu"),

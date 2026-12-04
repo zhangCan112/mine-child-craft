@@ -82,3 +82,26 @@ func test_zero_pack_empty_curve_no_level() -> void:
 	await _ticks(1)
 	assert_eq(p.xp_level, 0, "空曲线 → 不升级")
 	assert_eq(p.xp_points, 30, "点数保留")
+
+
+# 票 W6-02 验收 6：曲线 31+ 段按公式 9n−158 复核（原表 125..197 → 121..193，记票尾实测）
+func test_curve_values_w6_02() -> void:
+	var curve: Array = Rule.value(&"xp_level_curve")
+	assert_eq(int(curve[0]), 7, "0→1 需 7")
+	assert_eq(int(curve[30]), 112, "30→31 需 112（5×30−38）")
+	assert_eq(int(curve[31]), 121, "31→32 需 121 = 9×31−158（复核改值）")
+	assert_eq(int(curve[35]), 157, "35→36 需 157 = 9×35−158")
+	assert_eq(int(curve[39]), 193, "39→40 需 193 = 9×39−158")
+	var p := _player_at(Vector3(4.5, 0, 0.5))
+	p.add_xp(7)
+	assert_eq(p.xp_level, 1, "add_xp(7) → 等级 1")
+	assert_eq(p.xp_points, 0, "余 0 点")
+	p.add_xp(9)
+	assert_eq(p.xp_level, 2, "累计 16 → 等级 2")
+	assert_eq(p.xp_points, 0, "余 0 点（票面「1 点」应为 17，偏差记票尾）")
+	var total := 0
+	for i in range(30):
+		total += int(curve[i])
+	p.add_xp(total - 16)
+	assert_eq(p.xp_level, 30, "等级 30 所需 = Σ 前 30 项")
+	assert_eq(p.xp_points, 0, "余 0 点")

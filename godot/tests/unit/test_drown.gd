@@ -9,6 +9,7 @@ extends GutTest
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const HudAir := preload("res://mc_engine/internal/hud/hud_air.gd")
 const RuleDefaults := preload("res://mc_engine/internal/rule_defaults.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const VANILLA := "res://packs/vanilla"
 
 const BASE := Vector3i(4, 70, 4)  # 池心：脚格 y=70、眼格 y=71（脚 70 → 眼 71.62）
@@ -25,12 +26,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Mc.game.player = null
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
-	Mc.world._columns.clear()
-	Mc.packs.unload(&"vanilla")
+	# W5 审查 §4：Mc.world._end()（含 _light_cols / 容器）+ 释放 Mc.game.player + 卸包 + 释放 mc_* 动作
+	_WorldReset.reset(self)
 
 
 # ---- 夹具 ----

@@ -1,7 +1,7 @@
 ## mc_block_state.gd — public
 ## 职责：方块状态值类型（值语义；props 只存与缺省不同的属性；缺省回落 def.properties 首值）；票 W4-05 契约 ④：工厂（McBlocks.state / with）盖 _def 引用，def() 只读盖好的数据——热路径不再每次查注册表；未盖戳状态经 _peek_def 静默查（未注册回 null 无 push_error）
 ## interface: def_id/props · def() / get_prop() / with() / is_air()
-## 依赖: Mc.blocks（McBlocks 供 def / _peek_def / _normalize 归一化——需 autoload，非纯函数）
+## 依赖: Mc.blocks（McBlocks 供 def / _peek_def / _normalize 归一化——经 Mc 门面，非纯函数；autoload 口径已废 A-01）
 ## 可测性: 零 Node·零 SceneTree·需 Mc 门面；GUT 经注册表间接验证
 class_name McBlockState
 extends RefCounted

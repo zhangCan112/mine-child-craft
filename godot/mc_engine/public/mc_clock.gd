@@ -1,7 +1,7 @@
 ## mc_clock.gd — public
 ## 职责：McClock 固定刻服务（Mc.clock）——每 3 物理帧 1 刻（20 Hz）、计划刻、数据驱动昼夜曲线 / 相位（票 W1-04）
 ## interface: tick_count / time_of_day · sky_light_factor / schedule / cancel / set_time_of_day · signal tick / phase_changed
-##   （偏差：getter-only 属性会生成 @x_getter 方法，T1 计成员超 8 → 改公开 var，由 _tick / set_time_of_day 维护）
+##   （W4-05 A-03 修订后口径：T1 对属性只计一次、忽略 @ 访问器 ⇒ getter-only 不再超预算；本类 tick_count / time_of_day 仍为公开 var——写入口 = _tick / set_time_of_day / 存档恢复）
 ## 依赖: Mc.hooks（经 internal/rule_defaults.gd 读 _Rule；引擎零昼夜数值字面量）
 ## 可测性: headless GUT tests/unit/test_clock.gd（await get_tree().physics_frame）
 class_name McClock

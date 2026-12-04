@@ -8,6 +8,7 @@ extends GutTest
 
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const VANILLA := "res://packs/vanilla"
 const APPLE := &"minecraft:apple"
 const STICK := &"minecraft:stick"
@@ -27,14 +28,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for a in [&"mc_use", &"mc_forward", &"mc_sprint", &"mc_hotbar_2"]:
-		Input.action_release(a)
-	Mc.game.player = null
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
-	Mc.world._columns.clear()
-	Mc.packs.unload(&"vanilla")
+	# W5 审查 §4：Mc.world._end()（含 _light_cols / 容器）+ 释放 Mc.game.player + 卸包 + 释放 mc_* 动作
+	_WorldReset.reset(self)
 
 
 # ---- 夹具 ----

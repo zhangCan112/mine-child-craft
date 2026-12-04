@@ -332,10 +332,12 @@ func _light_job(cx: int, cz: int) -> void:
 		return
 	_light_retried.erase(c)
 	var cols: Array = _world._light_cols.get(c, {}).keys()
+	var need_block: bool = _world._light_block.has(c)  # W5 审查 §3：编辑改了发光才跑 block_apply
 	_world._light_cols.erase(c)
-	if cols.is_empty():
+	_world._light_block.erase(c)
+	if cols.is_empty() and not need_block:
 		return
-	var changed: Dictionary = LightEngine.relight(_world, c, cols)
+	var changed: Dictionary = LightEngine.relight(_world, c, cols, need_block)
 	for sy_v: int in changed.keys():
 		var sec = col.section_at(sy_v)
 		if sec != null:

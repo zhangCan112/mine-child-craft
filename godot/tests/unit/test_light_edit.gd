@@ -8,6 +8,7 @@
 extends GutTest
 
 const _Fixture := preload("res://tests/unit/fixtures/plain_blocks.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
 const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
 const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
@@ -20,14 +21,9 @@ const WAIT_LIMIT: int = 600
 
 
 func after_each() -> void:
-	get_tree().paused = false
-	if Mc.game != null and Mc.game._streamer != null:
-		Mc.game._streamer.teardown()
-	if Mc.game != null and Mc.game._scheduler != null:
-		Mc.game._scheduler.set_budget_usec(
-			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
-		Mc.game._scheduler.clear()
-	Mc.world._end()
+	# W5 审查 §4 / W6-02 实测根因：绕过 Mc.game.end_world 直接 _end() 会留下 Mc.game.player 在树——
+	# 残留玩家坠落致死开 death 屏（阻断输入）→ 后续文件用例红；统一清场（用例中途断言失败不再漏清）
+	_WorldReset.reset(self)
 	Mc.world._rollback(&"gen_fixture")
 	_Fixture.rollback()
 	for err in get_errors():

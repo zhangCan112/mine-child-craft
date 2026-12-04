@@ -20,6 +20,8 @@ func before_each() -> void:
 func after_each() -> void:
 	for a in ACTIONS:
 		Input.action_release(&"mc_" + a)
+	if Mc.hud != null:
+		Mc.hud._close_all()  # 票 W6-02：致命伤用例会开 death 屏（阻断输入）——关栈防泄漏进后续用例
 	if _rule_handle != 0:
 		PhysicsRules.unregister(_rule_handle)
 	_rule_handle = 0

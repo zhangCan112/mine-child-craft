@@ -1,6 +1,6 @@
-# McEngine 公开 API 面 v0.1.5
+# McEngine 公开 API 面 v0.1.6
 
-> 状态：**v0.1.5**（2026-12-04，票 W5-04 一次性同步：`smelt_result` 返回类型修正 / `feed` 增量 / §3.6 计划刻口径 / `furnace_progress` 事件 / §3.11 rule 26 键；v0.1.3 = A-03 命名修正：`McHooks.set_hook/get_hook` + 服务类公开属性口径；v0.1.2 = autoload → 单一门面 `Mc`，A-01，实测驱动、lead 裁决；v0.1.1 回应对抗审查 `.scratch/mc-base-review/spec-api-review.md`，R/S 处置见 §10）· PO 已拍板（规格书 §12 P-01～P-21；本文 §8 只留指针）· 读者：VanillaPack 作者 = 第三层作者 = 同一类客户
+> 状态：**v0.1.6**（2026-12-05，W5 审查修订：§1 属性口径 A-03 修订 / §3.1 `is_loaded` 签名 / §3.10 去重 / §3.11 `can_edit` 实参；v0.1.5 = 2026-12-04，票 W5-04 一次性同步：`smelt_result` 返回类型修正 / `feed` 增量 / §3.6 计划刻口径 / `furnace_progress` 事件 / §3.11 rule 26 键；v0.1.3 = A-03 命名修正：`McHooks.set_hook/get_hook` + 服务类公开属性口径；v0.1.2 = autoload → 单一门面 `Mc`，A-01，实测驱动、lead 裁决；v0.1.1 回应对抗审查 `.scratch/mc-base-review/spec-api-review.md`，R/S 处置见 §10）· PO 已拍板（规格书 §12 P-01～P-21；本文 §8 只留指针）· 读者：VanillaPack 作者 = 第三层作者 = 同一类客户
 > 依据：[decisions-log](../godot-reset/decisions-log.md) P1/P2/P3 与 L2-1…5 · [existing-solutions-research](existing-solutions-research.md) §2 · 三张正典行为表的"实现要点" · [godot-facts-verification](../godot-reset/godot-facts-verification.md) 8 条关键结论。词汇口径：深模块 / 浅接口（interface = 调用者必须知道的一切：签名 + 不变量 + 顺序 + 错误模式 + 性能特征）。
 
 ## 0. 设计目标与检验标准
@@ -44,7 +44,7 @@
 
 **命名**：公开类 `class_name McXxx`（`res://mc_engine/public/mc_xxx.gd`，一文件一类）；门面 `mc.gd` 是**唯一例外——不给 `class_name`**（与 autoload 同名并存会冲突，A-01 实测）；内部类**默认不给 `class_name`**（只靠 `preload`，全局名表里根本不存在），极少数必须全局的用 `_Mc` 前缀；`public/` 签名里出现内部类型名 = 泄漏（T1）；包内类名不得以 `Mc` 开头（T2）。
 **依赖**：`packs → public → internal → Godot` 单向；2a 不知道 2b——引擎 `project.godot` 不含任何原版 id / 贴图路径 / 数值表。
-**autoload 只有 1 个：门面 `Mc`**（`res://mc_engine/public/mc.gd`，无 `class_name`，A-01）。**实测事实（W0-01，Godot 4.7.2）**：`class_name McX` 与同名 autoload 并存，`--import` 即报 `Class "McBlocks" hides an autoload singleton.`（并连坐 `Cannot call non-static function … on the class`）——"14 个同名 autoload"在编译期就不成立，故改单一门面。**形态**：14 个公开 service 仍是带 `class_name McXxx` 的 `Node` 子类（`mc_engine/public/mc_xxx.gd`），由 `Mc._ready()` 按下列**加载序**逐个 `new()` + `add_child`，以 snake_case **只读属性**暴露；`Mc` 自己的公开面只有这 14 个属性 + `version() -> String`（API 版本），**卸载逆序由 `Mc` 负责**；服务间依赖**只能经 `Mc.xxx`**（禁止 `get_node("/root/…")`，T2 tripwire）；枚举常量仍按类名访问（`McGoal.MOVE`、`McEntities.LAYER_*`）。**公开属性口径（A-03）**：服务类的公开属性用普通 `var`（T1 反射计数口径——getter-only 会被算作 `@x_getter` 成员而误红；只读语义靠注释与 review 保证），只有门面 `Mc` 的 14 个属性保持 getter-only。**加载序（= 依赖序，后者可用前者）与各 service 一句"为何全局可达"**：① `events: McEvents` 跨对象通知，订阅者寿命长于任何场景 · ② `hooks: McHooks` 规则点与 `rule` 数值表被多方咨询，必须处处可达 · ③ `clock: McClock` tick 计数是全局单调量，否则出现"两个现在" · ④ `blocks: McBlocks` ⑤ `items: McItems` ⑥ `recipes: McRecipes` ⑦ `entities: McEntities` 注册表是全局命名空间，id 跨包唯一；McEntities 同时持有实体清单与原生查询（`raycast` / `overlap`，碰撞层由引擎分配）——包不碰 `PhysicsServer` 是**文档约定 + T2 tripwire，不是执法承诺**（继承 `CharacterBody3D` 的公开 `position` / `velocity` 挡不住；R-05，M2 评估 McEntity 改组合）· ⑧ `world: McWorld` 同一时刻只有一个活动世界 · ⑨ `save: McSave` 存档横跨世界 / 玩家 / 各包片段，一个收集点一个版本号 · ⑩ `hud: McHUD` 屏幕栈与输入阻断是全局状态，两个 HUD 会互相抢输入 · ⑪ `audio: McAudio` 一张音频图（总线 / 复音 / 预热）· ⑫ `input: McInput` 一个 InputMap 一个设备档 · ⑬ `packs: McPacks` 加载序 = 依赖拓扑序是全局事实，只有它能保证 vanilla 第 0 个 · ⑭ `game: McGame` 一局一个会话（开局 / 暂停 / 玩家与世界入口），依赖以上全部故最后加载。**不设** `McUI` / `McMode` / `McSession` / `McPhysics`：模式框架 / 对话 / 家长面板是第三层的事，用 `Mc.hud.open()` 挂屏即可；物理查询并入 McEntities（S-18）。
+**autoload 只有 1 个：门面 `Mc`**（`res://mc_engine/public/mc.gd`，无 `class_name`，A-01）。**实测事实（W0-01，Godot 4.7.2）**：`class_name McX` 与同名 autoload 并存，`--import` 即报 `Class "McBlocks" hides an autoload singleton.`（并连坐 `Cannot call non-static function … on the class`）——"14 个同名 autoload"在编译期就不成立，故改单一门面。**形态**：14 个公开 service 仍是带 `class_name McXxx` 的 `Node` 子类（`mc_engine/public/mc_xxx.gd`），由 `Mc._ready()` 按下列**加载序**逐个 `new()` + `add_child`，以 snake_case **只读属性**暴露；`Mc` 自己的公开面只有这 14 个属性 + `version() -> String`（API 版本），**卸载逆序由 `Mc` 负责**；服务间依赖**只能经 `Mc.xxx`**（禁止 `get_node("/root/…")`，T2 tripwire）；枚举常量仍按类名访问（`McGoal.MOVE`、`McEntities.LAYER_*`）。**公开属性口径（A-03 修订，W4-05 执行）**：T1 对属性只计一次、忽略 `@` 开头的生成访问器 ⇒ 带不变量的属性用 **getter-only**（`McPlayer.health / air / saturation / exhaustion / xp_level / xp_points / inventory`、`McInput.is_touch`、`McEntity.health`、`McWorld.seed / spawn_point / block_material`；backing 字段 `_health` 等，引擎内写入点写字段），需校验的用 setter 钳位（`McPlayer.selected_slot` 钳 0–8、`pose` 校验）；其余服务类公开属性仍用普通 `var`，门面 `Mc` 的 14 个属性保持 getter-only。**加载序（= 依赖序，后者可用前者）与各 service 一句"为何全局可达"**：① `events: McEvents` 跨对象通知，订阅者寿命长于任何场景 · ② `hooks: McHooks` 规则点与 `rule` 数值表被多方咨询，必须处处可达 · ③ `clock: McClock` tick 计数是全局单调量，否则出现"两个现在" · ④ `blocks: McBlocks` ⑤ `items: McItems` ⑥ `recipes: McRecipes` ⑦ `entities: McEntities` 注册表是全局命名空间，id 跨包唯一；McEntities 同时持有实体清单与原生查询（`raycast` / `overlap`，碰撞层由引擎分配）——包不碰 `PhysicsServer` 是**文档约定 + T2 tripwire，不是执法承诺**（继承 `CharacterBody3D` 的公开 `position` / `velocity` 挡不住；R-05，M2 评估 McEntity 改组合）· ⑧ `world: McWorld` 同一时刻只有一个活动世界 · ⑨ `save: McSave` 存档横跨世界 / 玩家 / 各包片段，一个收集点一个版本号 · ⑩ `hud: McHUD` 屏幕栈与输入阻断是全局状态，两个 HUD 会互相抢输入 · ⑪ `audio: McAudio` 一张音频图（总线 / 复音 / 预热）· ⑫ `input: McInput` 一个 InputMap 一个设备档 · ⑬ `packs: McPacks` 加载序 = 依赖拓扑序是全局事实，只有它能保证 vanilla 第 0 个 · ⑭ `game: McGame` 一局一个会话（开局 / 暂停 / 玩家与世界入口），依赖以上全部故最后加载。**不设** `McUI` / `McMode` / `McSession` / `McPhysics`：模式框架 / 对话 / 家长面板是第三层的事，用 `Mc.hud.open()` 挂屏即可；物理查询并入 McEntities（S-18）。
 
 ## 2. 核心概念与术语
 
@@ -92,8 +92,8 @@ func get_container(pos: Vector3i) -> McInventory   # 容器方块（def.inventor
 func get_block_light(pos: Vector3i) -> int · func get_sky_light(pos: Vector3i) -> int  # 方块光 / 有效天光 0–15（天光已乘昼夜系数）
 func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids := false) -> McRayHit  # 体素 DDA（P1 显式例外，P-20）：逐体素步进无固定步长、确定性、不依赖碰撞形状、可命中流体；玩家方块目标 = 本函数 4.5（球）与 Mc.entities.raycast 3.0（圆柱）取近者，hit_kind 标明来源
-func is_loaded(pos: Vector3i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定 · 坐标缝：方块格 → 区块坐标，换算只此一处
-func stream_around(pos: Vector3, radius_chunks: int) -> void · func ready_at(pos: Vector3i) -> Signal · func register_generator(gen: McGenerator) -> void  # 维持半径内加载（0 = 停）· 可等待区块就绪 · 注册生成规则（仅 _setup 期，按 stage 再 priority）
+func is_loaded(c: Vector2i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定（收**区块坐标**，先经 chunk_of）· 坐标缝：方块格 → 区块坐标，换算只此一处
+func stream_around(pos: Vector3, radius_chunks: int) -> void · func ready_at(pos: Vector3) -> Signal · func register_generator(gen: McGenerator) -> void  # 维持半径内加载（0 = 停；`Mc.game` 每刻按玩家所在区块变化自动跟随调用——W6-02）· 可等待区块就绪 · 注册生成规则（仅 _setup 期，按 stage 再 priority）
 signal chunk_ready(cx: int, cz: int)                 # 生成 → 网格 → 天光直灌 → 方块光 BFS 全部完成
 ```
 - **写与读**：`edit` = 破坏 / 放置 / 状态变更合一，之后自动 6 邻居 PP 更新（西→东→北→南→下→上）、附着检查（1 刻后掉落）、流体入队，全部**延后到下一 tick**——事件回调里再 `edit` 也安全（不重入网格化 / BFS）。光照两通道各 0–15、渲染取 `max(block, sky)`，几何值与时间系数分离存。流体 `level` 与行为表 4.1 一致：8 = 源、0–7 = 流动，水 5 刻 / 岩浆 30 刻重算。就绪**不是同步的**：Web 单线程下生成 / 网格 / 光照按帧预算切片，一个区块可能跨多帧就绪；`Mc.game.start_world` 已对出生点 `await ready_at`。
@@ -216,14 +216,13 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | 事件 | 载荷 `args`（括号内为类型；T4 对每行做一次类型化断言——S-07） | 何时（都在 tick 内同步派发） |
 |---|---|---|
 | `block_edited` · `block_broken` | `[pos: Vector3i, old: McBlockState, new: McBlockState, cause: StringName]` · `[pos, state, player\|null]` | 任何 edit 结算后（cause ∈ player_break / player_place / entity / fluid / explosion / generation / pack；VanillaPack 的熔炉逻辑据此重启烧炼计划刻）· player_break 时额外发 |
-| `furnace_progress` | `[pos: Vector3i, burn: float, cook: float]` | 熔炉活跃刻（VanillaPack 熔炉计划刻发；比例 0–1，`burn_max` / `cook_ticks` 为 0 时 0；零包无人发——W5-03 补，2026-12-04） |
+| `furnace_progress` | `[pos: Vector3i, burn: float, cook: float]` | 熔炉活跃刻每刻 1 次（VanillaPack 熔炉计划刻发；比例 0–1，`burn_max` / `cook_ticks` 为 0 时 0；零包无人发——W5-03 补，2026-12-04）；HUD 熔炉屏按 pos 过滤驱动火焰 / 箭头（零轮询） |
 | `entity_spawned` · `entity_died` · `entity_hurt` | `[entity]` · `[entity, cause]` · `[entity, amount: float, source: Dictionary]` | 与实体信号同源，供跨对象订阅 |
 | `player_changed` · `player_died` · `player_respawned` | `[player, what]` · `[player]` | 与 McPlayer 信号同源 |
 | `recipe_crafted` · `item_picked_up` | `[recipe, count]` · `[player, stack]` | 从结果格取走 / 入包成功 |
 | `item_damaged` · `item_broke` | `[player, stack_snapshot: McStack, damage: int]` · `[player, item_id: StringName]` | 引擎扣耐久后 / 耗尽即碎时（R-12；快照不可改，玩家 inventory 可改） |
 | `world_started` · `world_ended` | `[seed: int, slot: int]` · `[]` | `start_world` 就绪（HUD/指针锁定在此钩起） / `end_world` 完成（存档与卸载已结束）后同步派发（W4-06 补，2026-12-04） |
 | `tick` · `phase_changed` | `[n]` · `[phase]` | 与 `Mc.clock` 同源，给不持有时钟的纯脚本 |
-| `furnace_progress` | `[pos: Vector3i, burn: float, cook: float]`（比例 0–1） | 活跃熔炉每刻 1 次（VanillaPack 发，W5-03 补，2026-12-04）；HUD 熔炉屏按 pos 过滤驱动火焰 / 箭头（零轮询） |
 | `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
 - **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
 - **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。
@@ -244,7 +243,7 @@ func get_hook(hook: StringName) -> Callable             # 当前赢家（无 →
 | `entity_drops` | `(entity, ctx: Dictionary) -> Array[McStack]` | 按 `def.loot` 掷 | 掉落表 + 抢夺 + 最近伤害来源 |
 | `xp_reward` | `(source, ctx) -> int`（source = 实体 **或** `{block: pos, state}`） | 0 | 原版每怪经验 + 矿石经验（煤矿 0–2，方块破坏走 block 分支） |
 | `can_spawn` | `(def: McEntityDef, pos: Vector3, ctx) -> bool` | **false**（零包不刷怪） | 亮度（方块光 0 且有效天光 ≤ 7）/ 24–128 格 / 空间 / 类别上限 70·10·15·5 / 被动草地（阈值全查 `rule`） |
-| `can_edit` | `(kind: StringName, pos, state, player) -> bool` | `true` | `true`；儿童包：禁放 TNT、禁拆家 |
+| `can_edit` | `(kind: StringName, pos: Vector3i, state: McBlockState, player: McPlayer\|null) -> bool` | `true` | `true`；儿童包：禁放 TNT、禁拆家。`state` = `kind == "player_place"` 时为**将放置的新状态**，其余 kind 为**被替换的旧状态**（W5 修订 R2：此前第 3 参恒传旧状态、第 4 参误传 McBlockState）；`player` = `Mc.game.player`（无世界时 null） |
 | `death_penalty` | `(player) -> Dictionary` | `{drop_inventory: true, xp: 1.0}` | 同缺省；儿童包 → `{false, 0.0}` |
 - **`ctx` 键表**（S-07，T4 逐钩子类型化断言）：`break_ticks.ctx = {is_underwater: bool, is_on_ground: bool, haste: int, mining_fatigue: int}` · `entity_drops.ctx = {last_attacker: McEntity|McPlayer|null, looting_level: int, cause: StringName}` · `xp_reward.ctx = {attacker, tool: McStack}` · `can_spawn.ctx = {category_count: int, block_light: int, sky_light: int, is_surface: bool, biome: StringName}`。
 - **契约**：引擎在决策点调用**唯一赢家**，不做责任链——要组合就用 `get_hook()` 取当前赢家、在自己的 handler 里先调它再改结果。handler 必须纯且快（不 `edit`、不 `await`）；抛错 → 该次回落引擎缺省并记录。`source: Dictionary` 固定键 `kind`（fall / lava / fire / drowning / attack / explosion / suffocation / void / starvation）+ `attacker`（实体或 null）。**原版 = 缺省实现**：VanillaPack 的 `_setup` 就是上表右列的 11 次 `Mc.hooks.set_hook`（10 条规则钩子 + 1 个 `rule` 数值表 handler）——儿童化 = 另一个包用更高优先级覆盖其中几条（或只覆盖 `rule` 里的几个键），其余原版规则不动。
@@ -408,6 +407,7 @@ P1 原生优先：Godot 有 C++ 实现的系统一律用原生，但"用"分三�
 | 2026-12-03 | v0.1.3 | **A-03 命名修正（实测驱动）**：`McHooks.set/get` 改 `set_hook/get_hook`（Godot 4.7.2 禁止覆写 `Object.set/get`，Parse Error）；§1 追加公开属性口径——服务类公开属性用普通 `var`（T1 反射计数口径），门面 `Mc` 14 属性例外保持 getter-only；ADR 见 decisions-log 2026-12-03 A-03 |
 | 2026-12-04 | v0.1.4 | McItemDef 加 icon（HUD 图标走数据，P2）；D 53 → 54 |
 | 2026-12-04 | v0.1.5 | 签名修正 1（`smelt_result` 返回 `McRecipe`，§3.2——原 `McStack` 拿不到 `cook_ticks` / `xp`）；`feed` 补增量语义（§3.3）；§3.6 计划刻修正"不随存档；包按自身片段在 `world_started` 后重排"；§3.10 +`furnace_progress` 事件（+1 名，不计 M）；§3.11 `rule` 行列出 26 键（计划 §1.3 表）；M 177 / N 28 / D 54 不变（票 W5-04 一次性同步） |
+| 2026-12-05 | v0.1.6 | **文档修订 4 处 + 钩子实参修正 1**（W5 代码审查 `.scratch/mc-engine/w5-review.md` §5 #2/#5）：§1 公开属性口径改为 **A-03 修订**（T1 属性只计一次、忽略 `@` 访问器 ⇒ 带不变量属性 getter-only + 校验 setter）；§3.1 `is_loaded(c: Vector2i)` 收区块坐标（原误写 `pos: Vector3i`）、`ready_at(pos: Vector3)`、`stream_around` 注明 `Mc.game` 按玩家跨区块自动跟随（W6-02）；§3.10 删重复的 `furnace_progress` 行；§3.11 `can_edit` 实参落实为 `(kind, pos, state, player)`——`state` 在 `player_place` 时为**新状态**、其余为**旧状态**（原实现第 3 参恒旧状态、第 4 参误传 McBlockState，§4.4 "禁放 TNT"示例因此失效），`player: McPlayer\|null`；§3.1 `start_world` 的 `opts.game_mode` 自 W6-02 起生效（`creative` = 不受伤、不饥饿）。M 177 / N 28 / D 54 不变 |
 
 ## 10. 审查处置记录（v0.1.1；来源 `.scratch/mc-base-review/spec-api-review.md`；"落点"为本文章节，规格书侧落点见 spec §14；🟡 未采纳 = 0）
 | # | 处置 | # | 处置 | # | 处置 | # | 处置 |

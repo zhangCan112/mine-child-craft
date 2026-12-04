@@ -13,6 +13,7 @@ const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 const PACK: StringName = &"w5_bl"
 const RADIUS: int = 2
@@ -38,6 +39,9 @@ func after_each() -> void:
 			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
 		Mc.game._scheduler.clear()
 	await Mc.game.end_world(false)
+	# W5 审查 §4 ②：test_save_roundtrip 手置 _current_slot = 1 且留 user://mc/slot1 → 复位 + 删槽（test_furnace 同款）
+	Mc.game._current_slot = -1
+	_WorldReset.remove_save_slots()
 	Mc.world._rollback(&"gen_fixture")
 	if Mc.blocks.has(TORCH):
 		Mc.blocks._rollback(PACK)

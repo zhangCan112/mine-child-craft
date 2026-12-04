@@ -84,10 +84,12 @@ func unbind() -> void:
 func _on_furnace_progress(pos: Vector3i, burn: float, cook: float) -> void:
 	if pos != _screen_pos:
 		return
-	var flame: TextureProgressBar = $Flame
-	var arrow: TextureProgressBar = $Arrow
-	flame.ratio = burn
-	arrow.ratio = cook
+	var flame: TextureProgressBar = get_node_or_null("Flame")  # W5 审查 §2：$Flame / $Arrow 无 has_node 守卫
+	var arrow: TextureProgressBar = get_node_or_null("Arrow")
+	if flame == null or arrow == null:
+		return
+	flame.ratio = clampf(burn, 0, 1)  # 比例钳位与 Fill 回落同口径
+	arrow.ratio = clampf(cook, 0, 1)
 	# 无贴图回落：Fill 面板按 ratio 伸缩
 	var ffill := flame.get_node_or_null("Fill")
 	if ffill != null:

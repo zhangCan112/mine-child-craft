@@ -7,6 +7,7 @@
 extends GutTest
 
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const VANILLA := "res://packs/vanilla"
 
 const GROUND := Vector3i(4, 0, 4)
@@ -27,15 +28,12 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for e in Mc.entities.all():
-		Mc.entities._forget(e)
-		e.free()
 	for id in _subs:
 		Mc.events.off(id)
 	_subs.clear()
 	Mc.events.off_all(self)
-	Mc.world._columns.clear()
-	Mc.packs.unload(&"vanilla")
+	# W5 审查 §4：Mc.world._end()（edit 写入的 _light_cols 不再靠后续文件兜底）+ 清实体 + 卸包
+	_WorldReset.reset(self)
 
 
 func _fill(pos: Vector3i, id: StringName) -> void:

@@ -35,4 +35,12 @@
 - XP 曲线改值前后各跑一次 `test_xp_orb`，差异记实测（V§3 待核）。
 
 ## 实测记录
-（待填）
+（2026-12-05 · 续做：实现者 w6-02-resume，接 flash 01:26 中断的半成品补齐；Godot 4.7.2 headless）
+- 命令：`npm test` 连续两次全绿——#1 554 s（3441 用例：3439 pass / 0 fail / 2 skip；GUT 300 用例 / 0 失败 / 48 套件）、#2 553 s（同：3441 / 3439 pass / 0 fail / 2 skip；GUT 300 / 0 / 48）；T1 N=28/32 M=177/180 D=54/56；T2 / T3 / T4 绿；T8 seam 48（基线 49 → 48 棘轮下压：mc_hud 4 → 3；`tools/t8-baseline.json` 仍为未跟踪文件，提交时须 `git add`）。
+- 验收 ①②③④⑤：`GUT(unit/test_death_respawn.gd)` 6/6——致命伤 → `died` / `player_died` 各 1、`_dead`、death 屏栈顶 + `_blocked`、再 damage 回 false；掉 5 个 `mc:item` + 1 个 `mc:xp_orb`（value 21 = min(7×3, 100)）、背包空、等级 0；`request_respawn` → 出生点 / 20 / 20 / 5.0 / 300 / 栈空 / `respawned` + `player_respawned` 各 1；`Respawn` 按钮 pressed 同效；钩子覆盖 {drop_inventory: false, xp: 0.0} → 不掉、不出球、等级保留。
+- 验收 ③ 存档出生点：`_set_spawn_point(p)` → `save(1)` → `end_world(false)` → `start_world({save_slot: 1})` → `spawn_point == p` ✓（读档路径出生点随 `Mc.world._begin(seed, spawn)` 置位、`_loaded_from_slot` 跳过 `_find_spawn`）；新世界路径 test_streaming 9/9 回归 ✓。
+- 验收 ④ game_mode：`start_world({game_mode: &"creative"})` → `damage(50)` 回 false、疾跑 1000 tick 饥饿 / 疲劳 / 生命不变 ✓。
+- 验收 ⑤ 跟随流式：teleport +17 格 → 推进帧 → `ready_at` 真、`is_loaded(新 chunk)` 真 ✓（`Mc.game._on_follow_tick` 按玩家 chunk 变化推 `stream_around`）；偏差：17 格 = 1 区块在滞回 R+2 内不触发卸载，卸载断言改用 +112 格（7 区块 > R+2）后回原点 → 远区块已卸 / 入卸载队列（白盒 `_streamer._sched._queued`）✓。
+- 验收 ⑥ XP 曲线：原表第 31–39 项 125/134/…/197（= 9n−154）→ 按 minecraft.wiki Experience「从 30 级起 等级的 9 倍减 158」改 121/130/139/148/157/166/175/184/193（源记 `_source_w6_02`）；`test_xp_orb` 3/3：add_xp(7) → 1 级 0 点、累计 16 → 2 级、Σ 前 30 项 = 1395 → 30 级。票面「累计 16 → 2 级 / 1 点」算术不符（7 + 9 = 16 恰 0 点），按公式断言。死亡 XP = min(7×等级, 100)、重生饱和 5 与 minecraft.wiki Player 一致（V§3 已核）。
+- 偏差：① death 屏改由 McHUD 订阅 `player_died` / `player_respawned` 事件开 / 关（HUD 只收"状态→显示"事件，P2），`mc_player.gd` 不调 `Mc.hud._open_screen / _close_screen_id`（T8 棘轮 mc_player 基线 2）；屏在 `player_died` 处开、掉落 / XP 其后同帧结算，无可见差异。② `hud_death` Quit 走公开 `Mc.game.resume()` + `end_world(true)`（`_save_and_quit` 私有；hud_death 基线 0）。③ XP 归零只在 `v ≥ 1`（出球）时执行——契约「恒归零」与验收 ⑤「等级保留」冲突，按验收。④ 缺省文本住 `death_base.tscn`（Title / Score / 两按钮），包给 `death.*` 翻译键时覆盖。
+- 根因修复（全量偶发红）：test_streaming / test_light_edit 绕过 `end_world` 留残留 `Mc.game.player` 在树——读后续用例按下的输入、坠落致死开 death 屏 → 输入阻断 → test_survival 3 用例红；抽 `tests/unit/helpers/world_reset.gd` 统一清场（W5 审查 §4），streaming / light_edit / survival / food_eat / drown / block_updates / death_respawn 的 after_each 接入，block_light 补 `_current_slot = -1` + 删槽。

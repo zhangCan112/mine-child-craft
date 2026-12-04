@@ -10,6 +10,10 @@ extends Node
 var _recipes: Array[McRecipe] = []
 var _owner: Dictionary = {}
 var _loading_id: StringName = &""
+# W5 审查 §3：smelt / fuel 查表记忆（input_id → McRecipe | false 无 / burn_ticks）——熔炉每刻 2 次 smelt_result
+# 原每次线性扫全部 ~1370 配方；register / _rollback / _begin_pack 清空（标签成员随包装卸变化时不吃旧值）
+var _smelt_cache: Dictionary = {}
+var _fuel_cache: Dictionary = {}
 
 
 func register(recipe: McRecipe) -> void:
@@ -57,6 +61,8 @@ func register(recipe: McRecipe) -> void:
 		return
 	_recipes.append(recipe)
 	_owner[recipe] = _loading_id
+	_smelt_cache.clear()  # 新配方可能改变某 input 的首个命中
+	_fuel_cache.clear()
 
 
 func match(grid: Array[McStack], width: int) -> McRecipe:
@@ -107,28 +113,42 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 
 func smelt_result(input_id: StringName) -> McRecipe:
 	# 票 W5-03 契约 1：注册序首个 SMELT 且 input 匹配（id 等值，或 "#tag" 经 in_tag 命中——
-	# jar 烘焙的木炭等配方输入是标签）；无 → null（不缓存，每次线性扫）
+	# jar 烘焙的木炭等配方输入是标签）；无 → null。W5 审查 §3：按 input_id 记忆查询结果（熔炉每刻热路径）
+	if _smelt_cache.has(input_id):
+		var hit: Variant = _smelt_cache[input_id]
+		return hit if hit is McRecipe else null
+	var found: McRecipe = null
 	for recipe in _recipes:
 		if recipe.kind != &"SMELT":
 			continue
 		var input := String(recipe.input)
 		if input == String(input_id):
-			return recipe
+			found = recipe
+			break
 		if input.begins_with("#") and Mc.items.in_tag(StringName(input.substr(1))).has(input_id):
-			return recipe
-	return null
+			found = recipe
+			break
+	_smelt_cache[input_id] = found if found != null else false
+	return found
 
 
 func fuel_ticks(item_id: StringName) -> int:
-	# 票 W5-03 契约 1：注册序首个 FUEL 的 burn_ticks；无 → 0
+	# 票 W5-03 契约 1：注册序首个 FUEL 的 burn_ticks；无 → 0（W5 审查 §3：按 item_id 记忆）
+	if _fuel_cache.has(item_id):
+		return int(_fuel_cache[item_id])
+	var ticks := 0
 	for recipe in _recipes:
 		if recipe.kind == &"FUEL" and recipe.input == item_id:
-			return recipe.burn_ticks
-	return 0
+			ticks = recipe.burn_ticks
+			break
+	_fuel_cache[item_id] = ticks
+	return ticks
 
 
 func _begin_pack(id: StringName) -> void:
 	_loading_id = id
+	_smelt_cache.clear()
+	_fuel_cache.clear()
 
 
 func _end_pack() -> void:
@@ -143,6 +163,8 @@ func _rollback(id: StringName) -> void:
 		else:
 			_owner.erase(recipe)
 	_recipes = kept
+	_smelt_cache.clear()
+	_fuel_cache.clear()
 
 
 func _cell(grid: Array[McStack], width: int, r: int, c: int) -> McStack:

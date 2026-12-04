@@ -1,5 +1,6 @@
 ## mc_game.gd — public
-## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）
+## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）；
+## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）
 ## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · var player（getter-only，W2-03 前恒 null）
 ## 依赖: Mc（world/clock/save）、internal/{one_shot,frame_scheduler,streamer,chunk_column,world_topology}、McPlayer（占位）
 ## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）
@@ -20,15 +21,39 @@ var _streamer = null  # streamer（PAUSABLE）
 var _walk_budget: int = 0  # 切档前记录的走动档预算
 # 票 W1-07：start_world({save_slot}) 记下当前槽（下划线内部成员，不占 T1 预算）
 var _current_slot: int = -1
+# 票 W6-02：游戏模式（start_world opts.game_mode，缺省 survival）→ _spawn_player 写入玩家
+var _game_mode: StringName = &"survival"
+# 票 W6-02：读档路径标志（真 = spawn_point 已由 Mc.save.load 恢复，跳过 _find_spawn）
+var _loaded_from_slot: bool = false
+# 票 W6-02：跟随流式（_do_start 记半径；玩家跨区块才推 stream_around）
+var _radius: int = 0
+var _last_chunk: Vector2i = Vector2i.ZERO
+var _has_last_chunk: bool = false
 
 # getter-only：W2-03 起 start_world 生成 McPlayer；end_world 释放（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
 var player: McPlayer = null
+
+
+# 票 W6-02 契约 4：跟随流式——玩家跨区块才推 stream_around（_dead 时不推，重生后恢复；
+# spawn_point == ZERO = 世界未就绪 / 已被手动 _end（测试清场口径）→ 不跟随）
+func _on_follow_tick(_n: int) -> void:
+	if _radius <= 0 or Mc.world == null or Mc.world.spawn_point == Vector3.ZERO \
+			or player == null or not is_instance_valid(player) or player._dead:
+		return
+	var c: Vector2i = _Topology.chunk_of(_Topology.floor_pos(player.global_position))
+	if _has_last_chunk and c == _last_chunk:
+		return
+	_last_chunk = c
+	_has_last_chunk = true
+	Mc.world.stream_around(player.global_position, _radius)
 
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# 票 W1-07：自动存档 tick 检查放 _on_tick 订阅（不在 _process）
 	Mc.clock.tick.connect(_on_autosave_tick)
+	# 票 W6-02：跟随流式 tick（玩家跨区块才推 stream_around）
+	Mc.clock.tick.connect(_on_follow_tick)
 
 
 # opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1}
@@ -74,31 +99,41 @@ func _do_start(opts: Dictionary, shot) -> void:
 	# 无槽存档 / has 假 → 走原 _begin(seed) 空世界路径
 	_current_slot = slot
 	_ensure_scheduler()
-	if slot >= 0 and Mc.save != null and Mc.save.has(slot):
+	var loaded := slot >= 0 and Mc.save != null and Mc.save.has(slot)
+	_loaded_from_slot = loaded
+	# 票 W6-02 契约 3：opts.game_mode 落地（缺省 survival）
+	_game_mode = StringName(String(opts.get("game_mode", &"survival")))
+	if loaded:
 		Mc.save.load(slot)
 	else:
 		Mc.world._begin(s)
 	_walk_budget = _scheduler.budget_usec
 	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
-	# 出生点：候选点起螺旋找 h ≥ 63 的陆地列；全水则东移 96 格重试 ≤ 8 次，兜底 (0.5, 80, 0.5)
-	var cand := Vector3(0.5, 0, 0.5)
-	var found := false
-	for attempt in range(8):
-		Mc.world.stream_around(cand, radius)
-		await Mc.world.ready_at(cand)
-		var p := _find_spawn(cand, radius)
-		if p != Vector3.ZERO:
-			Mc.world._set_spawn_point(p)
-			found = true
-			# R-01：出生点可偏离 cand（≤ R−1）→ 以出生点重定心，否则出生点周围 R 列
-			# 只是数据环（LIT 永不网格化）→ _wait_area_ready 死等
-			Mc.world.stream_around(Mc.world.spawn_point, radius)
-			break
-		cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
-	if not found:
-		Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
+	_radius = radius
+	if loaded:
+		# 票 W6-02 契约 3：读档路径出生点 = Mc.world.spawn_point（load 已恢复），跳过 _find_spawn
 		Mc.world.stream_around(Mc.world.spawn_point, radius)
 		await Mc.world.ready_at(Mc.world.spawn_point)
+	else:
+		# 出生点：候选点起螺旋找 h ≥ 63 的陆地列；全水则东移 96 格重试 ≤ 8 次，兜底 (0.5, 80, 0.5)
+		var cand := Vector3(0.5, 0, 0.5)
+		var found := false
+		for attempt in range(8):
+			Mc.world.stream_around(cand, radius)
+			await Mc.world.ready_at(cand)
+			var p := _find_spawn(cand, radius)
+			if p != Vector3.ZERO:
+				Mc.world._set_spawn_point(p)
+				found = true
+				# R-01：出生点可偏离 cand（≤ R−1）→ 以出生点重定心，否则出生点周围 R 列
+				# 只是数据环（LIT 永不网格化）→ _wait_area_ready 死等
+				Mc.world.stream_around(Mc.world.spawn_point, radius)
+				break
+			cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
+		if not found:
+			Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
+			Mc.world.stream_around(Mc.world.spawn_point, radius)
+			await Mc.world.ready_at(Mc.world.spawn_point)
 	await Mc.world.ready_at(Mc.world.spawn_point)
 	await _wait_area_ready(Mc.world.spawn_point, radius)
 	_spawn_player()
@@ -115,6 +150,7 @@ func _spawn_player() -> void:
 		player.teleport(Mc.world.spawn_point)
 		return
 	player = McPlayer.new()
+	player._game_mode = _game_mode  # 票 W6-02：creative 不受伤不饥饿（mc_player.gd 读）
 	player.name = "Player"
 	Mc.world.add_child(player)
 	player.global_position = Mc.world.spawn_point
@@ -225,6 +261,9 @@ func _do_end(save: bool, shot) -> void:
 	if save and Mc.save != null and _current_slot >= 0:
 		await Mc.save.save(_current_slot)
 	_current_slot = -1
+	_loaded_from_slot = false  # 票 W6-02：读档标志清位（下次无槽 start_world 走新世界路径）
+	_has_last_chunk = false  # 票 W6-02：跟随流式状态清位
+	_radius = 0  # 票 W6-02：跟随流式停（防跨世界残留半径在无世界 tick 里推 stream_around）
 	if player != null and is_instance_valid(player):
 		player.free()
 	player = null

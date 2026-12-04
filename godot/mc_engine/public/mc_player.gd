@@ -1,5 +1,6 @@
 ## mc_player.gd — public
 ## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
+## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 世界出生点满状态复活 + creative 不受伤不饥饿（票 W6-02）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
@@ -99,6 +100,8 @@ var _eat_left: int = 0  # 票 W6-01：进食剩余 tick（0 = 未在吃）
 var _eat_slot: int = -1  # 票 W6-01：开始进食时锁定的快捷栏格
 var _eat_id: StringName = &""  # 票 W6-01：开始进食时锁定的物品 id
 var _drown_timer: int = 0  # 票 W6-01：溺水伤害计时（_air == 0 后累计）
+var _dead: bool = false  # 票 W6-02：死亡门（真 → damage 回 false / 物理早退 / 玩法 tick 停）
+var _game_mode: StringName = &"survival"  # 票 W6-02：creative 不受伤不饥饿（Mc.game._spawn_player 写入）
 var _prev_xz: Vector2 = Vector2.ZERO  # 票 W5-04：tick 末水平位移（疾跑疲劳按米数累加）
 var _motion: Vector3 = Vector3.ZERO  # 本帧写入 velocity 的值（move_and_slide 会改 velocity，步高须用原值）
 var _shape: CollisionShape3D = null
@@ -139,6 +142,9 @@ func _ready() -> void:
 # _f==2 末帧 post_tick（阻力序列写回 _v）并复位
 func _physics_process(_delta: float) -> void:
 	if _shape == null or _camera == null:
+		return
+	if _dead:  # 票 W6-02：死亡早退（tick 序复位，重生后从首帧重来）
+		_f = -1
 		return
 	_reconcile_pose()
 	_f += 1
@@ -393,6 +399,10 @@ func _input_dict() -> Dictionary:
 # 钩子 damage_amount → 无敌帧内只补差值 → health 钳 0–20 → stats_changed → ≤0 发 died
 # 返回是否实际受伤（API §3.3；票 W5-04 验收 ⑦ 口径实测修正：原实现在非致死时回 false）
 func damage(amount: float, source: Dictionary) -> bool:
+	if _dead:  # 票 W6-02：死亡后 damage 无效
+		return false
+	if _game_mode == &"creative":  # 票 W6-02：creative 不受伤（验收 ④）
+		return false
 	var cb := Mc.hooks.get_hook(&"damage_amount")
 	if cb.is_valid():
 		amount = float(cb.call(amount, source))
@@ -412,8 +422,51 @@ func damage(amount: float, source: Dictionary) -> bool:
 	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
 	stats_changed.emit(self)
 	if _health <= 0:
-		died.emit(self)
+		_die()  # 票 W6-02：死亡闭环（died → player_died → 掉落/XP → death 屏）
 	return true
+
+
+# ===== 票 W6-02：死亡 / 掉落 / 重生（顺序锁死：_dead 先置真再发事件——handler 内 damage 无效）=====
+
+# 致命伤收尾：置门 + 清速度/进食 → died → player_died（McHUD 订阅此事件开 death 屏）→ death_penalty 钩子
+# 偏差（记票尾）：death 屏改由 McHUD 订阅 player_died 开、player_respawned 关（HUD 只收"状态→显示"事件，P2），
+# 本文件不再调 Mc.hud._open_screen / _close_screen_id（T8 棘轮：mc_player.gd 基线 2 不得增）
+func _die() -> void:
+	_dead = true
+	_eat_left = 0
+	_v = Vector3.ZERO
+	velocity = Vector3.ZERO
+	died.emit(self)
+	Mc.events.emit(&"player_died", [self])
+	_apply_death_penalty()
+
+
+# death_penalty 钩子（API §3.11）：{drop_inventory, xp}；缺省 {true, 1.0}
+# 掉落点 = 玩家位置 + (0, 1, 0) 结构偏移；XP 球 v = roundi(min(等级×per_level, cap) × penalty.xp)
+func _apply_death_penalty() -> void:
+	var cb := Mc.hooks.get_hook(&"death_penalty")
+	var pen: Dictionary = {"drop_inventory": true, "xp": 1.0}  # API §3.11 缺省
+	if cb.is_valid():
+		pen = cb.call(self)
+	if bool(pen.get("drop_inventory", true)):
+		var drop := global_position + Vector3(0, 1, 0)  # t3:allow (0,1,0) = 掉落结构偏移（票 W6-02 契约 2）
+		for i in range(_inventory.size):
+			var stack := _inventory.get_slot(i)
+			if stack.is_empty():
+				continue
+			Mc.entities.spawn(&"mc:item", drop, {
+				"stack": {"item_id": String(stack.item_id), "count": stack.count,
+					"data": stack.data.duplicate()},
+				"thrown": false,
+			})
+			_inventory.set_slot(i, McStack.new())  # → 空栈
+	var v := roundi(minf(float(_xp_level) * float(Rule.value(&"death_xp_per_level")),
+		float(Rule.value(&"death_xp_cap"))) * float(pen.get("xp", 1.0)))
+	if v >= 1:
+		Mc.entities.spawn(&"mc:xp_orb", global_position + Vector3(0, 1, 0), {"value": v})
+		_xp_level = 0  # 票 W6-02 验收 ⑤：倍率 0 → 不出球、等级保留（验收口径优先于「恒归零」）
+		_xp_points = 0
+	stats_changed.emit(self)
 
 
 func heal(amount: float) -> void:
@@ -477,14 +530,21 @@ func knockback(v: Vector3) -> void:
 	_v.y = maxf(_v.y, v.y)
 
 
+# 票 W6-02 契约 3：世界出生点满状态复活 → respawned / player_respawned（McHUD 订阅此事件关 death 屏）→ stats_changed
 func request_respawn() -> void:
-	global_position = Mc.world.spawn_point
+	_dead = false
+	teleport(Mc.world.spawn_point)
 	_health = 20
-	_v = Vector3.ZERO
-	velocity = Vector3.ZERO
-	_fall = 0
-	_prev_valid = false
+	hunger = 20
+	_saturation = float(Rule.value(&"respawn_saturation"))
+	_air = int(Rule.value(&"air_max_ticks"))
+	_exhaustion = 0
+	_food_timer = 0
+	_drown_timer = 0
+	_invuln = 0
 	respawned.emit(self)
+	Mc.events.emit(&"player_respawned", [self])
+	stats_changed.emit(self)
 
 
 func _save_dict() -> Dictionary:
@@ -565,7 +625,10 @@ const _HOTBAR_N := 9
 
 # 攻击按住 → 挖掘步进（换目标/松开清零、裂纹、破坏结算）；use 按下 → 放置校验链
 func _gameplay_tick() -> void:
-	_survival_tick()  # 票 W5-04：生存结算每刻先跑（_dead 门归 W6-02）
+	if _dead:  # 票 W6-02：死亡跳过玩法 tick
+		return
+	if _game_mode != &"creative":
+		_survival_tick()  # 票 W5-04：生存结算每刻先跑（creative 跳过——票 W6-02 验收 ④）
 	_hotbar_tick()
 	_eat_tick()  # 票 W6-01：进食状态机（生存 tick 之后、use 分支之前；> 0 时下方 use 跳过）
 	if Mc.world == null or _miner == null:

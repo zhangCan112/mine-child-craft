@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/death_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("2_font")
+font_size = 16
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Death" instance=ExtResource("1_base")]
+
+[node name="Title" parent="."]
+label_settings = SubResource("ls_title")
+
+[node name="Score" parent="."]
+label_settings = SubResource("ls_title")

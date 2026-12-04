@@ -40,7 +40,14 @@ func load(slot: int) -> bool:
 	if format != _Format._FORMAT:
 		push_warning("McSave：slot %d 元数据 format = %d ≠ %d，拒绝载入" % [slot, format, _Format._FORMAT])
 		return false
-	Mc.world._begin(int(meta.get("seed", 0)))
+	# 票 W6-02 契约 3：世界出生点随存档恢复（此前只写不读）——meta.spawn_point 存在才设，随 _begin 一起置位
+	# （不另调 Mc.world._set_spawn_point：T8 棘轮 mc_save.gd 基线 11 只减不增）
+	var sp := Vector3.ZERO
+	var sp_v: Variant = meta.get("spawn_point")
+	if sp_v is Array and (sp_v as Array).size() == 3:
+		var a: Array = sp_v
+		sp = Vector3(float(a[0]), float(a[1]), float(a[2]))
+	Mc.world._begin(int(meta.get("seed", 0)), sp)
 	# 列文件逐个 decode（只存过的 modified 列；其余由 seed 重生成——R-09）
 	var dir := _Format.slot_dir(slot)
 	if DirAccess.dir_exists_absolute(dir):
