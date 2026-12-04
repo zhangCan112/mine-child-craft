@@ -1,7 +1,8 @@
 'use strict';
 /* ============================================================
    建造模式:自由建造 · 精选初始场景(巨大地下室 / 二层小楼房)
-   - 全物品栏 28 项(母方块 + 第 3 格 TNT=放置后左键点击引爆 + 细件五物品
+   - 全物品栏 28 项(母方块 + 第 3 格 TNT=左键点燃聚叠爆, 多块同放威力与
+     半径叠加 8 块封顶 + 细件五物品
      T-W6b §7.6; 第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置
      场景 · 改动自动云同步存档
      (账本/脏标/5s 节流/关页兜底/双通道重放收编 js/world-journal-core.js 的
@@ -530,16 +531,21 @@ function buildToggleFly() {
     的挖路径(防误触门槛论证见 docs/touch-controls-design.md §6)。 */
 const buildHoldMine = mkHoldMine((hit) => BuildMode.onMouse(0, hit));
 
-/* ---------- TNT 链: 第 3 格 TNT 放置后点击点燃 → 引信 → 爆炸 ----------
+/* ---------- TNT 链: 第 3 格 TNT 放置后左键点燃 → 引信 → 聚叠爆 ----------
     口径随探险 TNT 链(modes/adventure.js advIgnite/advFuseTick/advExplode):
-    引信 1.5s(儿童留足走开时间) · 半径 3.5 · 圈内 TNT 链式点燃 · 空气/水/
-    创造专属免疫(hard 缺失判据) · 不伤玩家(儿童挖矿神器口径)。建造私有差异:
-    零掉落零任务零怪物(创造场), 破坏记账走 buildJournal——爆炸也是玩家改动,
-    重进保留弹坑。点燃走左键(挖路径, 手持任意): 「指着 TNT 左键=引爆, 右键/
+    引信 1.5s(儿童留足走开时间) · 空气/水/创造专属免疫(hard 缺失判据) ·
+    不伤玩家(儿童挖矿神器口径)。建造私有差异: 零掉落零任务零怪物(创造场),
+    破坏记账走 buildJournal——爆炸也是玩家改动, 重进保留弹坑。
+    **聚叠爆**(2026-12 用户票): 圈内 TNT 不再各自接力点燃, 而是并入同一次
+    爆炸——半径随簇内块数增长(每块 +BUILD_TNT_STACK_STEP), BUILD_TNT_MAX
+    封顶(玩法平衡 + 单帧结算成本护栏), 封顶后圈内多余 TNT 只被消耗不增幅。
+    点燃走左键(挖路径, 手持任意): 「指着 TNT 左键=引爆, 右键/
     触屏轻点=照常摆放」(2026-12 用户票改口: 摆放键不触发 TNT); 触屏点燃=挖
     动作路径(铲子 ⛏️ 瞄 TNT 短按/长按连挖扫过), TNT 面上贴放不再被点燃吞掉。 */
 const BUILD_TNT_FUSE = 1.5; /* 引信秒数(探险 ADV_TNT_FUSE 同款) */
-const BUILD_TNT_R = 3.5; /* 爆炸破坏半径(探险 ADV_TNT_R 同款) */
+const BUILD_TNT_R = 3.5; /* 单块爆炸半径(探险 ADV_TNT_R 同款) */
+const BUILD_TNT_STACK_STEP = 1.25; /* 聚叠步长: 簇内每多一块 TNT 的半径增幅 */
+const BUILD_TNT_MAX = 8; /* 聚叠封顶块数(超过只消耗不增幅; 8 块=半径 12.25 上限) */
 const buildFuses = []; /* 已点燃引信 {x, y, z, t, sparkT} */
 /* 引信不跨场引爆(会在新图坐标起爆=串档事故, 探险同款) */
 function buildTntReset() {
@@ -567,7 +573,10 @@ function buildFuseTick(dt) {
     }
     if (f.t <= 0) {
       buildFuses.splice(i, 1);
-      buildExplode(f.x, f.y, f.z);
+      /* 块还在才爆: 被同伴聚叠爆吞并的 TNT, 其残留引信就地熄灭(否则空爆二次结算) */
+      if (getBlock(f.x, f.y, f.z) === B_TNT) {
+        buildExplode(f.x, f.y, f.z);
+      }
     }
   }
 }
@@ -579,20 +588,56 @@ function buildBlastCell(x, y, z) {
     if (c.to) buildJournal.mark(blockKey(c.to.x, c.to.y, c.to.z), c.id);
   }
 }
-/* 爆炸结算: Fx.boom 观感(音效震屏内含) + 半径遍历破坏/链式点燃 */
-function buildExplode(x, y, z) {
-  Fx.boom(x + 0.5, y + 0.5, z + 0.5, {r1: BUILD_TNT_R + 1.5, n: 14});
-  buildBlastCell(x, y, z); /* 源块直清不经掷骰(圈内 TNT 链式点燃分支在前, 探险同款) */
+/* 连环簇吸收(聚叠爆的「叠」字本体): 从爆源出发 flood fill——扫描半径随簇内
+    块数增长(每块 +BUILD_TNT_STACK_STEP), 反复全径扫描把圈内新 TNT 并入簇,
+    直到无新 TNT 或 BUILD_TNT_MAX 封顶。终态不变量: 返回半径内所有 TNT
+    或已在簇内、或属封顶溢出(破坏循环对后者只消耗不增幅)。 */
+function buildTntCluster(x, y, z) {
   const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
-  const r = Math.ceil(BUILD_TNT_R);
+  const cells = [[x, y, z]];
+  const seen = new Set([blockKey(x, y, z)]);
+  let n = 1;
+  for (;;) {
+    const R = BUILD_TNT_R + (n - 1) * BUILD_TNT_STACK_STEP;
+    const r = Math.ceil(R);
+    let grown = false;
+    for (let dx = -r; dx <= r && n < BUILD_TNT_MAX; dx++) {
+      for (let dy = -r; dy <= r && n < BUILD_TNT_MAX; dy++) {
+        for (let dz = -r; dz <= r && n < BUILD_TNT_MAX; dz++) {
+          const bx = x + dx; const by = y + dy; const bz = z + dz;
+          if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > R) continue;
+          const k = blockKey(bx, by, bz);
+          if (seen.has(k) || getBlock(bx, by, bz) !== B_TNT) continue;
+          seen.add(k);
+          cells.push([bx, by, bz]);
+          n++;
+          grown = true;
+        }
+      }
+    }
+    if (!grown || n >= BUILD_TNT_MAX) break;
+  }
+  return {cells, n};
+}
+/* 聚叠爆结算: 簇吸收定威力 → Fx.boom 观感(音效震屏内含, 随簇放大) →
+    簇内 TNT 一次全吞(能量并入本爆, 不再各自起第二波) → 最终半径遍历破坏。
+    单块(n=1)半径=BUILD_TNT_R, 与探险口径逐值一致。 */
+function buildExplode(x, y, z) {
+  const cl = buildTntCluster(x, y, z);
+  const R = BUILD_TNT_R + (cl.n - 1) * BUILD_TNT_STACK_STEP;
+  Fx.boom(x + 0.5, y + 0.5, z + 0.5,
+      {r1: R + 1.5, n: 14 + cl.n * 4, kick: Math.min(1, 0.6 + cl.n * 0.08)});
+  for (const c of cl.cells) buildBlastCell(c[0], c[1], c[2]);
+  const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
+  const r = Math.ceil(R);
   for (let dx = -r; dx <= r; dx++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dz = -r; dz <= r; dz++) {
         const bx = x + dx; const by = y + dy; const bz = z + dz;
-        if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > BUILD_TNT_R) continue;
+        if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > R) continue;
         const id = getBlock(bx, by, bz);
-        if (id === B_TNT) {
-          buildIgnite(bx, by, bz); /* 链式引爆: 圈内 TNT 接力点燃 */
+        if (id === B_TNT) { // 封顶溢出件: 只消耗不增幅(簇不变量的兜底分支)
+          buildBlastCell(bx, by, bz);
           continue;
         }
         const def = id ? BLOCKS[id] : null;

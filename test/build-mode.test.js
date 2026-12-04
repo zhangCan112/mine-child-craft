@@ -234,20 +234,72 @@ test('建造 TNT 行为链①: 点击点燃(不挖不爆) → 引信到点爆炸
   assert.strictEqual(end.markNear, 0, '邻块入账本');
 });
 
-test('建造 TNT 行为链②: 圈内 TNT 链式点燃 — 第一波不破坏圈内 TNT, 第二波引信后清', () => {
+test('建造 TNT 行为链②: 聚叠爆(威力叠加) — 圈内 TNT 并入同一次爆炸, 半径随簇增长', () => {
   const ctx = bootBuild();
   bootHouse(ctx);
+  /* 双簇几何: 源(30,30,30) + 同伴(33,30,30)(d=3, 首轮扫描圈 3.5 内并入,
+     n=2 → 半径 4.75)。石块 A(30,30,34) d=4: 单簇 3.5 够不着、双簇够得着
+     (证明叠加); 石块 B(30,30,39) d=9: 双簇外无伤(证明叠加有界)。 */
   vm.runInContext(
-      'setBlockRaw(30, 30, 30, B_TNT); setBlockRaw(33, 30, 30, B_TNT);', ctx);
+      'setBlockRaw(30, 30, 30, B_TNT); setBlockRaw(33, 30, 30, B_TNT);' +
+      'setBlockRaw(30, 30, 34, 4); setBlockRaw(30, 30, 39, 4);', ctx);
   vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
-  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.6s: 第一波到点 */
+  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.6s: 引信到点 */
   const mid = vm.runInContext(
-      '({a: getBlock(30, 30, 30), b: getBlock(33, 30, 30), fuses: buildFuses.length})', ctx);
+      '({a: getBlock(30, 30, 30), b: getBlock(33, 30, 30),' +
+      ' inner: getBlock(30, 30, 34), outer: getBlock(30, 30, 39),' +
+      ' fuses: buildFuses.length})', ctx);
   assert.strictEqual(mid.a, 0, '被点源块已爆');
-  assert.strictEqual(mid.b, 20, '圈内 TNT 链式点燃(不随第一波破坏)');
-  assert.strictEqual(mid.fuses, 1, '第二波引信在烧');
-  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 再 1.6s */
-  assert.strictEqual(vm.runInContext('getBlock(33, 30, 30)', ctx), 0, '链式 TNT 第二波到点起爆');
+  assert.strictEqual(mid.b, 0, '圈内 TNT 并入同一次爆炸(不再各自接力起第二波)');
+  assert.strictEqual(mid.inner, 0, '半径随簇叠加: d=4 在双簇半径 4.75 内被毁(单簇 3.5 够不着)');
+  assert.strictEqual(mid.outer, 4, '叠加有界: d=9 在双簇半径外无伤');
+  assert.strictEqual(mid.fuses, 0, '无第二波引信(一次结算)');
+});
+
+test('建造 TNT 行为链⑤: 聚叠封顶 — 簇最多 BUILD_TNT_MAX 块, 溢出圈内 TNT 只消耗不增幅', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  /* 一字排开 10 块 TNT(x 30..39): 前 8 块并簇(半径封顶 12.25), 后 2 块
+     属封顶溢出——在最终半径内被消耗、不带来增幅。半径界钉: d=12 石块毁,
+     d=13 石块存。 */
+  for (let i = 0; i < 10; i++) {
+    vm.runInContext('setBlockRaw(' + (30 + i) + ', 30, 30, B_TNT)', ctx);
+  }
+  vm.runInContext('setBlockRaw(42, 30, 30, 4); setBlockRaw(43, 30, 30, 4);', ctx);
+  vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx);
+  const end = vm.runInContext(
+      '({tnt: [30,31,32,33,34,35,36,37,38,39].map((x) => getBlock(x, 30, 30)),' +
+      ' rim: getBlock(42, 30, 30), out: getBlock(43, 30, 30),' +
+      ' fuses: buildFuses.length})', ctx);
+  assert.ok(end.tnt.every((v) => v === 0), '圈内 10 块 TNT 全部消耗(8 块并簇增幅, 2 块封顶溢出消耗)');
+  assert.strictEqual(end.rim, 0, 'd=12 在封顶半径 12.25 内被毁');
+  assert.strictEqual(end.out, 4, 'd=13 超封顶半径无伤(威力有上限)');
+  assert.strictEqual(end.fuses, 0, '零残留引信');
+});
+
+test('建造 TNT 行为链⑥: 已点燃同伴被聚叠爆吞并 — 残留引信熄灭不二次起爆', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  /* A(30,30,30) 与 B(32,30,30) 相距 2、两引信都点着: 先点 A 推进 0.3s 再点 B
+     (引信 tick 从队尾往前处理, 同帧到点=后点的先爆——错开保证 A 先到点),
+     A 聚叠并 B(n=2, 半径 4.75)。石块 S(35,30,30): d(A)=5 在 A 爆之外,
+     d(B)=3 在 B 残留引信的假爆(单簇 3.5)之内——S 存活即证残引信熄灭。 */
+  vm.runInContext(
+      'setBlockRaw(30, 30, 30, B_TNT); setBlockRaw(32, 30, 30, B_TNT);' +
+      'setBlockRaw(35, 30, 30, 4);', ctx);
+  vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  for (let i = 0; i < 3; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* A 引信烧掉 0.3s */
+  vm.runInContext('BuildMode.onMouse(0, {x: 32, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  assert.strictEqual(vm.runInContext('buildFuses.length', ctx), 2, '前置: 两引信都在烧');
+  for (let i = 0; i < 20; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 2s: A 爆后 B 残引信也到点 */
+  const end = vm.runInContext(
+      '({a: getBlock(30, 30, 30), b: getBlock(32, 30, 30), s: getBlock(35, 30, 30),' +
+      ' fuses: buildFuses.length})', ctx);
+  assert.strictEqual(end.a, 0, 'A 爆');
+  assert.strictEqual(end.b, 0, 'B 被 A 爆聚叠吞并(同一次结算消耗)');
+  assert.strictEqual(end.s, 4, 'S 存活: B 残留引信熄灭(若假爆会以单簇半径 3.5 毁掉 d=3 的 S)');
+  assert.strictEqual(end.fuses, 0, '引信清空');
 });
 
 test('建造 TNT 行为链③: 空气/水免疫(hard 缺失判据) + 非命中点击照常挖掘(回归)', () => {
