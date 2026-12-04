@@ -59,7 +59,15 @@ func state(id: StringName, props: Dictionary = {}) -> McBlockState:
 	var s := McBlockState.new()
 	s.def_id = id
 	s.props = _normalize(id, props)
+	# 票 W4-05 契约 ④：工厂盖戳 _def——状态值方法不再每次查注册表
+	s._def = _defs[id]
 	return s
+
+
+# 票 W4-05 契约 ④：静默查 def（未注册回 null，无 get_def 的 push_error 副作用；
+# 与 _normalize 同属注册表内部——值类型经本缝取 def，不自查 Mc.blocks.has）
+func _peek_def(id: StringName) -> McBlockDef:
+	return _defs.get(id)
 
 
 func in_tag(tag: StringName) -> Array[StringName]:

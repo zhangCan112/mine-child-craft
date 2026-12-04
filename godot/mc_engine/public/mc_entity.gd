@@ -10,12 +10,16 @@ extends CharacterBody3D
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
-# 偏差：契约写 def / health 只读（getter-only），但 getter 会在反射里多计条目致 T1 > 19
-# （同 mc_world.block_material 的 W1-03 处置），改为普通 var；写仍应只走 damage / heal 与 Mc.entities.spawn
+# 票 W4-05 契约 3：def / health getter-only 复位（写仍只走 damage / heal 与 Mc.entities.spawn；
+# 外部赋值 = 编译错误，白盒读私有经 obj.get("_health")）
 var def: McEntityDef = null
-var health: float = 1.0
+var health: float:
+	get:
+		return _health
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var data: Dictionary = {}
+
+var _health: float = 1.0
 
 # spawn 期由 McEntities 写入的派生序号（rng 种子成分，非公开成员）
 var _seq: int = 0
@@ -39,7 +43,7 @@ signal nav_finished(reached: bool)
 func _ready() -> void:
 	if def == null:
 		def = McEntityDef.new()
-	health = def.max_health
+	_health = def.max_health
 	# 碰撞层按 kind 分配（层位由引擎分配，包不碰 ProjectSettings 层名）
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		collision_layer = McEntities.LAYER_ITEM
@@ -66,7 +70,6 @@ func _ready() -> void:
 	# S-03：tick 相位对齐 McClock——订阅 Mc.clock.tick（自计数与 spawn 帧相位差 0–2 帧非确定）
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		Mc.clock.tick.connect(_on_clock_tick)
-	# 偏差记票尾：def / health 普通 var（见类头注释）
 
 
 # S-03：每 McClock tick 结算一次（信号在 clock._physics_process 内发出，与 spawn 帧无关）
@@ -301,9 +304,9 @@ func _find_shape() -> CollisionShape3D:
 
 # 与 McPlayer.damage 同语义；本票不接 damage_amount 钩子（W2-03）；返回是否致死
 func damage(amount: float, source: Dictionary) -> bool:
-	health = maxf(0, health - amount)
+	_health = maxf(0, _health - amount)
 	hurt.emit(self, amount)
-	if health <= 0:
+	if _health <= 0:
 		died.emit(self)
 		despawn(false)
 		return true
@@ -311,7 +314,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 
 
 func heal(amount: float) -> void:
-	health = minf(def.max_health, health + amount)
+	_health = minf(def.max_health, _health + amount)
 
 
 # 移出清单 + queue_free；drop_loot → entity_drops 钩子（W7 生物掉落再接）

@@ -88,7 +88,7 @@ func _do_start(opts: Dictionary, shot) -> void:
 		await Mc.world.ready_at(cand)
 		var p := _find_spawn(cand, radius)
 		if p != Vector3.ZERO:
-			Mc.world.spawn_point = p
+			Mc.world._set_spawn_point(p)
 			found = true
 			# R-01：出生点可偏离 cand（≤ R−1）→ 以出生点重定心，否则出生点周围 R 列
 			# 只是数据环（LIT 永不网格化）→ _wait_area_ready 死等
@@ -96,7 +96,7 @@ func _do_start(opts: Dictionary, shot) -> void:
 			break
 		cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
 	if not found:
-		Mc.world.spawn_point = Vector3(0.5, 80, 0.5)  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
+		Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
 		Mc.world.stream_around(Mc.world.spawn_point, radius)
 		await Mc.world.ready_at(Mc.world.spawn_point)
 	await Mc.world.ready_at(Mc.world.spawn_point)

@@ -37,9 +37,13 @@ func _run() -> int:
 	var wseed := _arg_int("seed", 1)
 	var chunks := _arg_int("chunks", 1024)
 	var side := roundi(sqrt(float(chunks)))
-	Mc.world.seed = wseed
+	Mc.world._set_seed(wseed)  # 票 W4-05：seed getter-only，注入走内部缝
+	# 生成器归属会话（票 W4-05 契约 ⑤）：本工具依赖 plain_blocks 夹具不能 load vanilla 包 →
+	# 会话内注册同款 4 生成器，末尾 _rollback 摘除
+	Mc.world._begin_pack(&"terrain_stats")
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(sc.new())
+	Mc.world._end_pack()
 	# 顺序打乱：先 (1,0) 再 (0,0)，其余按 seed 派生 rng 洗牌（顺序无关验证）
 	var coords: Array = [Vector2i(1, 0), Vector2i(0, 0)]
 	for x in range(side):
@@ -119,7 +123,7 @@ func _run() -> int:
 	print(JSON.stringify(res))
 	_Fixture.rollback()
 	Mc.world._columns.clear()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"terrain_stats")
 	# 判据：P50 ∈ [64,68] 且 P95 ≤ 75 且 P5 ≤ 62 且树 ∈ [0.2, 1.0]
 	var ok := p50 >= 64 and p50 <= 68 and p95 <= 75 and p5 <= 62 and trees_pc >= 0.2 and trees_pc <= 1.0
 	return 0 if ok else 1

@@ -281,7 +281,7 @@ func test_gap_sneak_no_stand() -> void:
 	assert_eq(p.pose, &"sneak", "缝隙内保持潜行")
 	assert_gt(p.global_position.x, 9.0, "已潜行进入缝隙")
 	p.pose = &"stand"
-	await _ticks(1)  # pose 为普通 var（T1 偏差），下一帧 _reconcile_pose 校验后回退
+	await _ticks(1)  # 票 W4-05：pose 校验 setter 顶头当场拒绝（_reconcile_pose 只做形状应用）
 	assert_eq(p.pose, &"sneak", "缝隙内 pose = stand 被拒（仍 sneak）")
 	Input.action_release(&"mc_sneak")
 	Input.action_press(&"mc_back")

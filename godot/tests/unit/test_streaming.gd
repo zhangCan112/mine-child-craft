@@ -29,16 +29,19 @@ func after_each() -> void:
 			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
 		Mc.game._scheduler.clear()
 	Mc.world._end()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 
 
 func _start_world() -> void:
 	_Fixture.register()
 	Mc.world._end()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")
+	# 票 W4-05 契约 ⑤：夹具依赖 plain_blocks 不能 load vanilla 包 → 会话内注册（可回滚）
+	Mc.world._begin_pack(&"gen_fixture")
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(sc.new())
+	Mc.world._end_pack()
 
 
 # ① start_world await → true；spawn_point.y > 63；出生列与 8 邻 is_loaded

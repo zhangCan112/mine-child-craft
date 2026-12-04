@@ -38,7 +38,7 @@ func after_each() -> void:
 			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
 		Mc.game._scheduler.clear()
 	Mc.world._end()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 	_remove_slot()
 
@@ -56,9 +56,12 @@ func _remove_slot() -> void:
 func _register_gens() -> void:
 	_Fixture.register()
 	Mc.world._end()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")
+	# 票 W4-05 契约 ⑤：夹具依赖 plain_blocks 不能 load vanilla 包 → 会话内注册（可回滚）
+	Mc.world._begin_pack(&"gen_fixture")
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(sc.new())
+	Mc.world._end_pack()
 
 
 func _stone() -> McBlockState:
@@ -151,9 +154,7 @@ func test_save_roundtrip() -> void:
 	_check_random20()
 	# 挂起恢复全链：清场 → start_world({save_slot}) → 编辑格仍在（LOADING 入表走 _gen_commit）
 	Mc.world._end()
-	Mc.world._generators.clear()
-	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
-		Mc.world.register_generator(sc.new())
+	_register_gens()
 	var ok2: bool = await Mc.game.start_world({
 		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
 	assert_true(ok2, "start_world(save_slot) 挂起恢复 done")

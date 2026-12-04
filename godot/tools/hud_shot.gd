@@ -141,7 +141,7 @@ func _run_play() -> int:
 	if Mc.game.player == null:
 		return _fail("play 玩家未就绪（%d 帧）" % guard)
 	var p: McPlayer = Mc.game.player
-	p.health = 17
+	p.set("_health", 17)
 	p.hunger = 15
 	p.stats_changed.emit(p)
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 37))
@@ -393,11 +393,11 @@ func _run_basic() -> int:
 	var p: McPlayer = Mc.game.player
 	if p == null:
 		return _fail("玩家未生成")
-	p.health = 17
+	p.set("_health", 17)
 	p.hunger = 15
-	p.air = 150
-	p.xp_level = 3
-	p.xp_points = 4
+	p.set("_air", 150)
+	p.set("_xp_level", 3)
+	p.set("_xp_points", 4)
 	p.stats_changed.emit(p)
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 37))
 	p.inventory.add(Mc.items.stack(&"minecraft:stick", 12))
@@ -518,11 +518,11 @@ func _run_zh() -> int:
 	var p: McPlayer = Mc.game.player
 	if p == null:
 		return _fail("玩家未生成")
-	p.health = 17
+	p.set("_health", 17)
 	p.hunger = 15
-	p.air = 150
-	p.xp_level = 3
-	p.xp_points = 4
+	p.set("_air", 150)
+	p.set("_xp_level", 3)
+	p.set("_xp_points", 4)
 	p.stats_changed.emit(p)
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_log", 1))
 	p.selected_slot = 0

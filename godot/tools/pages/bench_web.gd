@@ -1,16 +1,13 @@
-## bench_web.gd — app
+## bench_web.gd — tool
 ## 职责：W2-06 Web 基准页 —— loading 进场墙钟 entry_s → 脚下圈 foot_circle_s → 60 s 墙钟走动；
 ##       per_frame / gen_to_ready / bridge_* 白盒写 user://bench/web.json + console.log + Label。
+##       （票 W4-05 契约 ⑥：诊断工具页自 app/ 迁 tools/pages/，不再算第三层样例）
 ## interface: _ready()（自跑一次；无公开成员）
-## 依赖: Mc 门面、app/loading、packs/vanilla/gen/*、internal/chunk_mesher（关桥探针）
+## 依赖: Mc 门面、app/loading、packs/vanilla（生成器随包注册）、internal/chunk_mesher（关桥探针）
 ## 可测性: Web 实跑 export-web.ps1 → serve-web.mjs → web_bench_cdp_run.mjs（?scene=bench&bridge=on|off）
 ## 禁止事项: 不改桥协议 / N / 预算 / 半径；pass 按 A-02-补 ①② + parity/fallbacks；不下 SP-1 结论
 extends Node
 
-const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
-const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
-const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
-const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 
 const WALK_BUDGET := 4000
@@ -26,9 +23,7 @@ func _ready() -> void:
 		JavaScriptBridge.eval(
 			"HTMLCanvasElement.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};", true)
 	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")
-	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
-		Mc.world.register_generator(sc.new())
+		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（票 W4-05 契约 ⑤）
 	_run()
 
 

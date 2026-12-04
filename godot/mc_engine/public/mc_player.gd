@@ -18,19 +18,66 @@ signal died(player)
 signal respawned(player)
 signal stats_changed(player)
 
-var health: float = 20
+# 票 W4-05 契约 3（A-03 口径被推翻）：带不变量属性复位 getter-only / 校验 setter——
+# 外部赋值 = 编译错误；引擎内写入点全写 _health 等下划线字段；测试注入走 damage / heal /
+# add_xp 公开方法或白盒 obj.set("_health", 17)。hunger 保持普通 var（无不变量）。
 var hunger: int = 20
-var air: int = 20
-var saturation: float = 0
-var exhaustion: float = 0
-var xp_level: int = 0
-var xp_points: int = 0
-var selected_slot: int = 0
-var inventory: McInventory = McInventory.new()
-# 偏差记票尾：契约要求 pose setter 校验起身，但 getter/setter 会生成 @pose_getter/@pose_setter
-# 反射方法致 T1 计成员 25 > 23（同 McClock / McEntity 处置）→ 改普通 var；_reconcile_pose 每帧校验，
-# 非法值（顶头起身 / swim / crawl）回退 _pose_applied 并还原形状
-var pose: StringName = &"stand"
+
+var health: float:
+	get:
+		return _health
+var air: int:
+	get:
+		return _air
+var saturation: float:
+	get:
+		return _saturation
+var exhaustion: float:
+	get:
+		return _exhaustion
+var xp_level: int:
+	get:
+		return _xp_level
+var xp_points: int:
+	get:
+		return _xp_points
+var selected_slot: int:
+	set(v):
+		_selected_slot = clampi(v, 0, _HOTBAR_N - 1)
+	get:
+		return _selected_slot
+var inventory: McInventory:
+	get:
+		return _inventory
+# 校验 setter：swim / crawl 拒绝（W5–6）；sneak→stand 先换站姿形状 test_move 探头顶，
+# 顶头 → 拒绝并还原潜行形状（不改 _pose）；通过 → 写 _pose，物理帧 _reconcile_pose 只做形状应用
+var pose: StringName:
+	set(v):
+		if v == _pose:
+			return
+		if v == &"swim" or v == &"crawl":
+			push_warning("McPlayer：pose %s 暂不支持（W5–6），忽略" % v)
+			return
+		if v == &"stand" and _pose == &"sneak" and _shape != null and _stand != null:
+			_shape.shape = _stand
+			_shape.position = Vector3(0, _stand.height / 2, 0)
+			if test_move(global_transform, Vector3.ZERO):
+				_apply_pose()  # 顶头 → 拒绝，还原潜行形状
+				return
+		_pose = v
+	get:
+		return _pose
+
+# 下划线 backing 字段（非公开成员）
+var _health: float = 20
+var _air: int = 20
+var _saturation: float = 0
+var _exhaustion: float = 0
+var _xp_level: int = 0
+var _xp_points: int = 0
+var _selected_slot: int = 0
+var _inventory: McInventory = McInventory.new()
+var _pose: StringName = &"stand"
 
 # 内部状态（非公开成员）
 var _pose_applied: StringName = &"stand"
@@ -129,7 +176,6 @@ func _pre_move() -> void:
 	elif not _sneak and _pose_applied == &"sneak":
 		pose = &"stand"
 		_reconcile_pose()
-
 
 # 潜行逐轴边缘钳位（契约 5；逐轴 x/z）：前方无支撑 → 钳到 edge − (pos±half) − 0.001 再验，仍无 → 该轴 0
 func _sneak_clamp() -> void:
@@ -255,33 +301,33 @@ func damage(amount: float, source: Dictionary) -> bool:
 		amount -= _last_damage  # 无敌帧内只补差值
 	_last_damage = full
 	_invuln = int(Rule.read(&"invulnerable_ticks", 10))  # t3:allow 无敌帧缺省刻数（契约 2 字面，非 §1.10 键）
-	health = clampf(health - amount, 0, 20)
+	_health = clampf(_health - amount, 0, 20)
 	stats_changed.emit(self)
-	if health <= 0:
+	if _health <= 0:
 		died.emit(self)
 		return true
 	return false
 
 
 func heal(amount: float) -> void:
-	health = clampf(health + amount, 0, 20)
+	_health = clampf(_health + amount, 0, 20)
 	stats_changed.emit(self)
 
 
 func feed(p_hunger: int, p_saturation: float) -> void:
 	hunger = p_hunger
-	saturation = p_saturation
+	_saturation = p_saturation
 	stats_changed.emit(self)
 
 
 # 曲线 rule("xp_level_curve") 空 = 不升级；非空按阈值逐级扣减
 func add_xp(points: int) -> void:
-	xp_points += points
+	_xp_points += points
 	var curve_v: Variant = Rule.value(&"xp_level_curve")
 	var curve: Array = curve_v if curve_v is Array else []
-	while xp_level < curve.size() and xp_points >= int(curve[xp_level]):
-		xp_points -= int(curve[xp_level])
-		xp_level += 1
+	while _xp_level < curve.size() and _xp_points >= int(curve[_xp_level]):
+		_xp_points -= int(curve[_xp_level])
+		_xp_level += 1
 	stats_changed.emit(self)
 
 
@@ -324,7 +370,7 @@ func knockback(v: Vector3) -> void:
 
 func request_respawn() -> void:
 	global_position = Mc.world.spawn_point
-	health = 20
+	_health = 20
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
 	_fall = 0
@@ -334,56 +380,43 @@ func request_respawn() -> void:
 
 func _save_dict() -> Dictionary:
 	return {
-		"health": health,
+		"health": _health,
 		"hunger": hunger,
-		"air": air,
-		"saturation": saturation,
-		"exhaustion": exhaustion,
-		"xp_level": xp_level,
-		"xp_points": xp_points,
-		"selected_slot": selected_slot,
+		"air": _air,
+		"saturation": _saturation,
+		"exhaustion": _exhaustion,
+		"xp_level": _xp_level,
+		"xp_points": _xp_points,
+		"selected_slot": _selected_slot,
 		"pose": String(_pose_applied),
 		"pos": [global_position.x, global_position.y, global_position.z],
-		"inventory": inventory._to_array(),
+		"inventory": _inventory._to_array(),
 	}
 
 
 func _load_dict(d: Dictionary) -> void:
-	health = float(d.get("health", 20))
+	_health = float(d.get("health", 20))
 	hunger = int(d.get("hunger", 20))
-	air = int(d.get("air", 20))
-	saturation = float(d.get("saturation", 0))
-	exhaustion = float(d.get("exhaustion", 0))
-	xp_level = int(d.get("xp_level", 0))
-	xp_points = int(d.get("xp_points", 0))
-	selected_slot = int(d.get("selected_slot", 0))
+	_air = int(d.get("air", 20))
+	_saturation = float(d.get("saturation", 0))
+	_exhaustion = float(d.get("exhaustion", 0))
+	_xp_level = int(d.get("xp_level", 0))
+	_xp_points = int(d.get("xp_points", 0))
+	_selected_slot = clampi(int(d.get("selected_slot", 0)), 0, _HOTBAR_N - 1)
 	var pos_a: Array = d.get("pos", [])
 	if pos_a.size() == 3:
 		teleport(Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2])))
 	var inv_a: Variant = d.get("inventory")
 	if inv_a is Array:
-		inventory._from_array(inv_a)
+		_inventory._from_array(inv_a)
 		stats_changed.emit(self)
 
 
-# pose 校验（契约 5）：swim / crawl push_warning 忽略；sneak→stand 先临时换站姿形状 test_move(ZERO)
-# 检测头顶，有碰撞 → 拒绝并还原潜行形状；通过 → 同步胶囊局部位置与相机眼高
+# pose 形状应用（物理帧只做形状应用；校验 / 拒绝已搬进 pose setter——票 W4-05 契约 3）
 func _reconcile_pose() -> void:
-	var value := pose
-	if value == _pose_applied:
+	if _pose == _pose_applied:
 		return
-	if value == &"swim" or value == &"crawl":
-		push_warning("McPlayer：pose %s 暂不支持（W5–6），忽略" % value)
-		pose = _pose_applied
-		return
-	if value == &"stand" and _pose_applied == &"sneak" and _stand != null:
-		_shape.shape = _stand
-		_shape.position = Vector3(0, _stand.height / 2, 0)
-		if test_move(global_transform, Vector3.ZERO):
-			_apply_pose()  # 顶头 → 拒绝，还原潜行
-			pose = _pose_applied
-			return
-	_pose_applied = value
+	_pose_applied = _pose
 	_apply_pose()
 
 
@@ -479,32 +512,10 @@ func _update_crack(hit: McRayHit, stage: int) -> void:
 		_crack.hide_overlay()
 
 
-# 破坏结算（契约 5）：edit(player_break) → world._settle_drops（掉落 + 经验球）→ 耐久（R-12）
+# 破坏（契约 5 / 票 W4-05 契约 1）：只剩 edit(player_break)；掉落 / 经验 / 耐久结算
+# 收进 Mc.world.edit() 的下一 tick 结算（_flush_edits 按 cause 调 BreakSettlement）
 func _break_block(hit: McRayHit) -> void:
-	var pos := hit.block_pos
-	var old := Mc.world.get_block(pos)
-	if old == null or old.is_air():
-		return
-	var tool := inventory.get_slot(selected_slot)
-	if not Mc.world.edit(pos, McBlockState.new(), &"player_break"):
-		return
-	var drops: Array = Mc.world._settle_drops(pos, old, tool, &"player_break")
-	# 耐久：drops 非空且工具 durability > 0 → damage + 1 → item_damaged；达上限碎裂 → item_broke
-	if drops.is_empty() or tool.is_empty() or not Mc.items.has(tool.item_id):
-		return
-	var idef := Mc.items.get_def(tool.item_id) as McItemDef
-	if idef.durability <= 0:
-		return
-	var dmg := int(tool.data.get("damage", 0)) + 1
-	tool.data["damage"] = dmg
-	var snap := McStack.new()
-	snap.item_id = tool.item_id
-	snap.count = tool.count
-	snap.data = tool.data.duplicate()
-	Mc.events.emit(&"item_damaged", [self, snap, dmg])
-	if dmg >= idef.durability:
-		inventory.set_slot(selected_slot, McStack.new())
-		Mc.events.emit(&"item_broke", [self, tool.item_id])
+	Mc.world.edit(hit.block_pos, McBlockState.new(), &"player_break")
 
 
 # 放置校验链（契约 6）：触距 → 可替换 → 不与实体重叠 → 支撑 → can_edit（edit 入口）→ 栈 −1；返回是否成功

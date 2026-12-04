@@ -12,6 +12,7 @@
   },
   "file_allow": {
     "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" },
+    "godot/mc_engine/public/mc_stack.gd": { "64": "未盖戳栈回落缺省堆叠上限 64 = McItemDef 结构缺省（票 W4-05 契约 4）" },
     "godot/mc_engine/internal/chunk_mesher.gd": {
       "18": "18³ 填充体素 = 16 + 2 边界一圈的网格器结构常量（票 W1-01 契约）",
       "256": "图集像素 256×256 / 16×16 格 ×16px 的网格器结构常量（票 W1-01 契约，§5.5 登记）",
@@ -109,6 +110,10 @@
     "godot/mc_engine/public/mc_world.gd": {
       "0.1": "破坏掉落物初速水平分量 ±0.1 格/刻（票 W2-04 契约 5，非原版精确数只定结构）",
       "0.2": "破坏掉落物初速垂直分量 0.2 格/刻（票 W2-04 契约 5，非原版精确数只定结构）"
+    },
+    "godot/mc_engine/internal/break_settlement.gd": {
+      "0.1": "破坏掉落物初速水平分量 ±0.1 格/刻（票 W2-04 契约 5 原样搬入，票 W4-05 契约 1）",
+      "0.2": "破坏掉落物初速垂直分量 0.2 格/刻（票 W2-04 契约 5 原样搬入，票 W4-05 契约 1）"
     },
     "godot/mc_engine/internal/mining_controller.gd": {
       "20": "break_ticks 缺省 total = hardness × 20（API §3.11 缺省列，零包结构缺省非原版数；票 W2-04 契约 3）",

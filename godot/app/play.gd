@@ -1,23 +1,14 @@
 ## play.gd — app
-## 职责：W4-06 可玩入口 —— 载 vanilla 包 → loading 页 → start_world({seed 1, save_slot 1}) →
-##       HUD / 指针锁定由 McGame 钩 HUD 世界起钩（见 mc_hud）；world_ended 后 Enter 重进 / Esc 退出。
+## 职责：W4-06 可玩入口 —— 载 vanilla 包（生成器随包注册，票 W4-05 契约 ⑤）→ loading 页 → start_world({seed 1, save_slot 1}) → HUD / 指针锁定由 McGame 钩 HUD 世界起钩（见 mc_hud）；world_ended 后 Enter 重进 / Esc 退出
 ## interface: _enter()（公开场景入口：起世界；world_ended 后 ui_accept 复用）· _exit_tree 清理
 ## 依赖: Mc 门面、app/loading、packs/vanilla（仅公开 API：T8 对 app/ 零容忍）
 ## 可测性: headless GUT tests/unit/test_play_scene.gd；桌面 godot --path godot res://app/play.tscn
 ## 禁止事项: 不碰引擎内部 seam（T8）；不改 HUD 组件 / 屏幕契约；不做 title 屏 / 槽选择
-## 偏差: W4-05 未合入 → 生成器暂在此手动注册（照 bench_web，4 个 gen；W4-05 合入后删除）
 extends Node
-
-# 生成器脚本（W4-05 前手动注册；顺序 = bench_web 同款：地形 → 水 → 矿 → 树）
-const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
-const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
-const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
-const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 
 var _ev_id := -1  # world_ended 订阅 id（_exit_tree off）
 var _ended := false  # world_ended 已收到（Enter 重进 / Esc 退出窗口）
 var _entering := false  # _enter 重入守卫（loading 期间禁重复起世界）
-var _gens_done := false  # 生成器只注册一次（生成器表跨 end/begin 存续）
 
 
 func _ready() -> void:
@@ -38,12 +29,7 @@ func _enter() -> void:
 	_entering = true
 	_clear_ended_ui()
 	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")
-	if not _gens_done:
-		# W4-05 前手动注册（票契约 2① 分支）；W4-05 合入后随包注册，此处删除
-		for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
-			Mc.world.register_generator(gen_sc.new())
-		_gens_done = true
+		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（卸载随包回滚）
 	var loading: Control = load("res://app/loading.tscn").instantiate()
 	add_child(loading)
 	var radius := int(ProjectSettings.get_setting("mc/world/view_radius_chunks", 6))

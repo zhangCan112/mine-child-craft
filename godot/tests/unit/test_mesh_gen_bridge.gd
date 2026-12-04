@@ -4,7 +4,7 @@
 ## interface: test_*（GUT 用例）+ _load_fixture 辅助
 ## 依赖: Mc 门面、internal/mesh_gen_bridge / chunk_mesher、tests/unit/fixtures/{plain_blocks,bridge_fixture.bin}
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定只认退出码 + junit
-## 禁止事项: 不起真实世界（Web 桥行为归 app/bridge_check 实跑）；不改 fixture 判据
+## 禁止事项: 不起真实世界（Web 桥行为归 tools/pages/bridge_check 实跑）；不改 fixture 判据
 extends GutTest
 
 const _Bridge := preload("res://mc_engine/internal/mesh_gen_bridge.gd")
@@ -22,9 +22,12 @@ var _fx: Dictionary = {}
 
 func before_each() -> void:
 	_Fixture.register()
+	# 票 W4-05 契约 ⑤：夹具依赖 plain_blocks 不能 load vanilla 包 → 会话内注册（可回滚）
+	Mc.world._begin_pack(&"gen_fixture")
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(sc.new())
-	Mc.world.seed = 1
+	Mc.world._end_pack()
+	Mc.world._set_seed(1)
 	_fx = _load_fixture()
 
 
@@ -34,10 +37,10 @@ func after_each() -> void:
 		Mc.world._bridge.free()
 		Mc.world._bridge = null
 	Mc.world._columns.clear()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	Mc.world._gen_warned.clear()
 	Mc.world._generating_on = false
-	Mc.world.seed = 0
+	Mc.world._set_seed(0)
 	ProjectSettings.set_setting("mc/world/bridge_mode", "off")
 
 

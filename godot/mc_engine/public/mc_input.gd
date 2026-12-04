@@ -10,9 +10,11 @@ extends Node
 signal action_pressed(name: StringName)
 signal action_released(name: StringName)
 
-# 偏差记票尾：契约要求 getter（按最近输入设备自动切），但 getter 生成 @is_touch_getter 反射方法
-# 致 T1 计成员 9 > 8（同 McClock 口径）→ 改普通 var，由 _input 按设备事件维护，只读语义靠约定
-var is_touch: bool = false
+# 票 W4-05 契约 3：getter-only 复位（按最近输入设备自动切；外部赋值 = 编译错误；_input 写 _is_touch）
+var is_touch: bool:
+	get:
+		return _is_touch
+var _is_touch: bool = false
 var _look: Vector2 = Vector2.ZERO
 var _frames: int = 0
 var _actions: Array[StringName] = []
@@ -84,7 +86,7 @@ func move_vector() -> Vector2:
 # 白盒测试用：注入视角增量（视同鼠标设备）
 func _inject_look(d: Vector2) -> void:
 	_look += d
-	is_touch = false
+	_is_touch = false
 
 
 # W3-02：滚轮累计读走（上 = 前一格 −1 / 下 = 后一格 +1），返回后清零
@@ -106,10 +108,10 @@ func _action_name(name: StringName) -> StringName:
 # 动作沿检测 + 设备口径切换 + 鼠标视角增量累计
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		is_touch = false
+		_is_touch = false
 		_look += event.relative
 	elif event is InputEventMouseButton:
-		is_touch = false
+		_is_touch = false
 		# 滚轮（W3-02）：按下沿累计；下 = 后一格 +1、上 = 前一格 −1（验收 ① 口径）
 		if event.pressed:
 			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -117,9 +119,9 @@ func _input(event: InputEvent) -> void:
 			elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				_wheel -= 1
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
-		is_touch = true
+		_is_touch = true
 	elif event is InputEventMouse:
-		is_touch = false
+		_is_touch = false
 	for name in _actions:
 		var act := _action_name(name)
 		if event.is_action_pressed(act):

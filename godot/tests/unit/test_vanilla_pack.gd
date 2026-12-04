@@ -126,3 +126,15 @@ func test_rule_hook_and_unload_rollback() -> void:
 	assert_true(Mc.packs.unload(&"vanilla"))
 	assert_false(Mc.blocks.has(&"minecraft:stone"))
 	assert_false(Mc.hooks.get_hook(&"rule").is_valid(), "unload 后 rule 回缺省（钩子已撤销）")
+
+
+# 票 W4-05 契约 ⑤：生成器随包注册 / 卸载回滚 round-trip（白盒 _generators 计数；
+# 进程内他票夹具可能留有会话外生成器 → 以载入前基线数做 delta 断言）
+func test_generators_pack_owned_roundtrip() -> void:
+	var base := Mc.world._generators.size()
+	assert_true(Mc.packs.load(DIR))
+	assert_eq(Mc.world._generators.size(), base + 4, "load(vanilla) → 生成器随包注册 4 个")
+	assert_true(Mc.packs.unload(&"vanilla"))
+	assert_eq(Mc.world._generators.size(), base, "unload → 生成器随包回滚（回到基线）")
+	assert_true(Mc.packs.load(DIR))
+	assert_eq(Mc.world._generators.size(), base + 4, "再 load → 4（round-trip）")

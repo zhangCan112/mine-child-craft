@@ -152,9 +152,10 @@ func test_container_and_use_block_hook() -> void:
 		"test_block → 消费 true")
 	assert_false(cb.call(OVEN_POS, Mc.blocks.state(&"trial:oven"), null, null),
 		"其它方块 → false")
-	# unload → def 缺失 get_container null（登记项保留）、钩子空；再 load → 容器内容恢复
+	# unload：盖戳状态值语义不变（票 W4-05 契约 4：def 引用随工厂盖在状态上，卸包后仍可读）
+	# → 容器登记保留可访问；未盖戳状态的 def() 才静默回 null（test_stack_stamp 对照）
 	assert_true(Mc.packs.unload(&"trial"))
-	assert_null(Mc.world.get_container(OVEN_POS), "unload 后 def 缺失 → null")
+	assert_not_null(Mc.world.get_container(OVEN_POS), "unload 后盖戳状态值语义不变（容器可访问）")
 	assert_false(Mc.hooks.get_hook(&"use_block").is_valid(), "teardown 后钩子空")
 	assert_true(Mc.packs.load(DIR), "再加载")
 	var c3 := Mc.world.get_container(OVEN_POS)

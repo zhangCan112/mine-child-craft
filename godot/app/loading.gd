@@ -3,8 +3,8 @@
 ##       对切比雪夫 ≤ radius 的列计数到 (2R+1)² → 发 finished、隐藏；进场时长写 user://bench/entry.json。
 ## interface: start(world_done: Signal, radius: int) · signal finished（临时组件，M1-17 替换）
 ## 依赖: Mc 门面（world.chunk_ready / spawn_point；只用公开 API）
-## 可测性: Web 实机经 bench_web 页；进场秒数由 bench JSON 记录，桌面不挂载
-## 禁止事项: 不做皮肤 / 动画 / 进度百分比细节；不判预算（判定在 bench_web）
+## 可测性: Web 实机经 tools/pages/bench_web 页；进场秒数由 bench JSON 记录，桌面不挂载
+## 禁止事项: 不做皮肤 / 动画 / 进度百分比细节；不判预算（判定在 tools/pages/bench_web）
 extends Control
 
 signal finished
@@ -46,7 +46,7 @@ func _on_chunk_ready(cx: int, cz: int) -> void:
 		return  # 出生点未定（候选搜索期）：等后续信号（数据环列也会发）触发重计
 	_center = Vector2i(int(sp.x) >> 4, int(sp.z) >> 4)
 	# 每次信号按 READY 重计圈内列数（信号可能早于出生点确定而漏计；
-	# is_loaded 只到 GENERATED，READY 口径用 _column_at 白盒判定，同 bench_web._cols_ready）
+	# is_loaded 只到 GENERATED，READY 口径用 _column_at 白盒判定，同 tools/pages/bench_web._cols_ready）
 	var need := (2 * _radius + 1) * (2 * _radius + 1)
 	var n := 0
 	for dx in range(-_radius, _radius + 1):

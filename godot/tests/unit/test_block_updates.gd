@@ -14,6 +14,7 @@ const ABOVE := Vector3i(4, 1, 4)
 
 var _edited: Array = []
 var _broken: Array = []
+var _subs: Array[int] = []  # 票 W4-05 契约 ⑧：订阅 id 记账，after_each 显式退订（lambda 无 owner，off_all 兜不住）
 
 
 func before_each() -> void:
@@ -29,6 +30,9 @@ func after_each() -> void:
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
+	for id in _subs:
+		Mc.events.off(id)
+	_subs.clear()
 	Mc.events.off_all(self)
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
@@ -39,16 +43,19 @@ func _fill(pos: Vector3i, id: StringName) -> void:
 
 
 func _record_events() -> void:
-	Mc.events.on(&"block_edited", func(pos, _old, _new, cause) -> void:
-		_edited.append([pos, cause]))
-	Mc.events.on(&"block_broken", func(pos, _state, _player) -> void:
-		_broken.append(pos))
+	_subs.append(Mc.events.on(&"block_edited", func(pos, _old, _new, cause) -> void:
+		_edited.append([pos, cause])))
+	_subs.append(Mc.events.on(&"block_broken", func(pos, _state, _player) -> void:
+		_broken.append(pos)))
 
 
-# 精确推进 n 个 tick 边界（轮询 clock.tick_count，与 await 时的帧相位无关）+ 一帧收尾
+# 精确推进 n 个 tick 边界（轮询 clock.tick_count，与 await 时的帧相位无关）+ 一帧收尾；
+# 护栏 1800 帧（≈200 tick）：时钟停摆时不挂死（票 W4-05 挂死修复）
 func _ticks(n: int) -> void:
 	var target := Mc.clock.tick_count + n
-	while Mc.clock.tick_count < target:
+	var guard := 0
+	while Mc.clock.tick_count < target and guard < 1800:
+		guard += 1
 		await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().process_frame
@@ -70,13 +77,18 @@ func test_torch_falls_when_support_broken() -> void:
 	_fill(ABOVE, &"minecraft:torch")
 	_record_events()
 	Mc.world.edit(GROUND, McBlockState.new(), &"player_break")
-	await _ticks(1)
-	# 当 tick：edit 结算 → block_edited + block_broken；PP 队列已收到火把格
+	# 票 W4-05 ⑧：等首条 block_edited 落拍（护栏 600 帧防挂死）
+	var g2 := 0
+	while _edited.is_empty() and g2 < 600:
+		g2 += 1
+		await get_tree().physics_frame
+	assert_lt(g2, 600, "block_edited 护栏内落拍")
+	# 观测点 ≤ 1 帧后于首拍结算，火把最早 2 刻后才破坏 → 此刻当拍断言成立、不依赖后续相位
 	assert_eq(_edited.size(), 1, "当 tick block_edited")
 	assert_eq(_broken.size(), 1, "player_break → block_broken")
 	assert_true(Mc.world.get_block(GROUND).is_air(), "泥土已拆")
 	assert_false(Mc.world.get_block(ABOVE).is_air(), "火把仍在（PP 尚未处理或延迟中）")
-	# 下一 tick：PP 检查 → 支撑缺失 → 1 刻计划刻延迟（轮询至多 4 tick，跨相位稳健）
+	# 下一拍起：PP 检查 → 1 刻计划刻延迟 → 破坏（轮询至多 8 tick，跨相位稳健）
 	var guard := 0
 	while not Mc.world.get_block(ABOVE).is_air() and guard < 4:
 		await _ticks(1)
@@ -125,17 +137,28 @@ func test_stone_neighbors_unchanged() -> void:
 func test_handler_edit_100_times() -> void:
 	_fill(GROUND, &"minecraft:stone")
 	var ok := [0]
+	var sid := [0]
 	var handler := func(pos, _old, _new, _cause) -> void:
 		if pos != GROUND:
 			return
 		for i in range(100):
 			if Mc.world.edit(GROUND, Mc.world.get_block(GROUND), &"pack"):
 				ok[0] += 1
+		# 挂死根因（2026-12-04）：handler 首次结算后仍订阅 → 其 100 条 edit 下一拍结算时
+		# 每条再触发 handler → pending 逐拍 ×100 指数膨胀，引擎 flush 死循环占住主循环。
+		# 首次结算内立即退订（emit 用快照，本次派发不受影响）。
+		if sid[0] != 0:
+			Mc.events.off(sid[0])
 	var sub := Mc.events.on(&"block_edited", handler)
+	sid[0] = sub
 	Mc.world.edit(GROUND, McBlockState.new(), &"player_break")
-	await _ticks(1)
+	# 等 handler 首次结算落拍（护栏 600 帧防挂死）
+	var hg := 0
+	while ok[0] == 0 and hg < 600:
+		hg += 1
+		await get_tree().physics_frame
+	assert_lt(hg, 600, "handler 首次结算护栏内落拍")
 	# 首次结算触发 handler（once）→ 100 次 edit 成功并全部入下一 tick 队列
-	Mc.events.off(sub)
 	assert_eq(ok[0], 100, "handler 内 100 次 edit 全部成功")
 	await _ticks(2)
 	# 100 条后续事件照常结算（无递归、无崩）

@@ -2,7 +2,7 @@
 ## 职责：邻居更新队列（PP 子集：6 邻回调 + 附着支撑检查 + 重力入口留位）——破坏/放置后下一 tick
 ##   处理，附着失败 1 刻计划刻延迟后破坏为掉落物（票 W2-04 契约 2）
 ## interface: enqueue_neighbors(pos) · process_tick()
-## 依赖: Mc（clock/entities/hooks/world）、world_topology、mc_world（_settle_drops 结算路径）
+## 依赖: Mc（clock/entities/hooks/world）、world_topology（掉落结算归 internal/break_settlement，票 W4-05）
 ## 可测性: headless GUT tests/unit/test_block_updates.gd（tick 推进 = await 3 物理帧）
 ## 禁止事项: 不做 PP/NC 完整语义 / 红石 / 耕地 / 流体入队（M2–3）；不给本文件加 class_name；
 ##   不在钩子 handler 内 edit/await；支撑判定与放置链同口径（hitbox full 且非流体）
@@ -79,6 +79,5 @@ func _break_detached(pos: Vector3i) -> void:
 	var old: McBlockState = _world.get_block(pos)
 	if old == null or old.is_air():
 		return
-	if not _world.edit(pos, McBlockState.new(), &"entity"):
-		return
-	_world._settle_drops(pos, old, McStack.new(), &"entity")
+	# 票 W4-05 契约 1：cause = entity，掉落 / 经验结算由 _flush_edits 按 cause 收口（下一 tick 同拍）
+	_world.edit(pos, McBlockState.new(), &"entity")

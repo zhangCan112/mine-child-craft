@@ -8,6 +8,12 @@
 ##   常数只在本文件与 loot/blocks.json（包数据，不受 T3 扫）
 extends McPack
 
+# 生成器脚本（票 W4-05 契约 ⑤：随包 _setup 注册、unload 随包回滚；顺序固定）
+const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
+const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
+const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
+const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
+
 # 钩子句柄；-1 = 未注册
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -42,9 +48,13 @@ func _setup() -> void:
 	_drops_handle = Mc.hooks.set_hook(&"block_drops", _on_block_drops)
 	_xp_handle = Mc.hooks.set_hook(&"xp_reward", _on_xp_reward)
 	_can_edit_handle = Mc.hooks.set_hook(&"can_edit", _on_can_edit)
+	# 票 W4-05 契约 ⑤：vanilla 生成器由包自己注册（归属本包，unload 自动 _rollback 摘除）；
+	# 顺序 = 地形 → 水 → 煤 → 树（_gen_chunk 内按 stage / priority / 注册序排序）
+	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
+		Mc.world.register_generator(gen_sc.new())
 	# 票 W4-01 契约 6：登记 java_desktop 皮肤；mc_bare + 桌面（非触控）→ 直接切换
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
-	if Mc.hud._current_skin == &"mc_bare" and not Mc.input.is_touch:
+	if str(Mc.hud.get("_current_skin")) == "mc_bare" and not Mc.input.is_touch:
 		Mc.hud.set_skin(&"java_desktop")
 
 

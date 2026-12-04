@@ -52,7 +52,7 @@ func after_each() -> void:
 		e.free()
 	Mc.world._columns.clear()
 	if _player != null and is_instance_valid(_player):
-		_player.inventory = McInventory.new()
+		_player.set("_inventory", McInventory.new())  # 票 W4-05：inventory getter-only → 白盒注入
 	# W3-03：HUD 常驻的 grabbed 实例（含其自建 DropSurface）不释放，跨用例复用；
 	# 仅自建的场合（HUD 缺席）才显式清 DropSurface
 	if _own_grab:

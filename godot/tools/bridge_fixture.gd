@@ -110,9 +110,12 @@ func _run() -> int:
 		var res := _Mesher.build(vox, it["opaque"], it["solid"], tint, pal_cell, sky, block, border)
 		out.append_array(_hex2bin(_Bridge.mesh_sha(res)))
 	# ---- gen：9 区块线格式 + GDScript canonical 参考 ----
-	mc.world.seed = 1
+	mc.world._set_seed(1)  # 票 W4-05：seed getter-only，注入走内部缝
+	# 生成器归属会话（票 W4-05 契约 ⑤；plain_blocks 夹具不能 load vanilla 包 → 会话内注册，末尾回滚）
+	mc.world._begin_pack(&"bridge_fixture")
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		mc.world.register_generator(sc.new())
+	mc.world._end_pack()
 	var chunks: Array = []
 	var half := _n_chunks / 2
 	for dx in range(-half, half + 1):
@@ -163,7 +166,7 @@ func _run() -> int:
 	}))
 	_Fixture.rollback()
 	mc.world._columns.clear()
-	mc.world._generators.clear()
+	mc.world._rollback(&"bridge_fixture")
 	mc.world._gen_warned.clear()
 	return 0
 

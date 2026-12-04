@@ -1,7 +1,7 @@
 ## mc_world.gd — public
 ## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十七成员）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
-## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot}
+## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
 ## 禁止事项: 不在公开签名出现 Section / ChunkColumn 类型名；生成 / 光照 / 流式各归其票
 class_name McWorld
@@ -14,17 +14,30 @@ const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
+const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
-var seed: int = 0
-var spawn_point: Vector3 = Vector3.ZERO
-# 票面要求 getter-only；但 getter 会在反射里多计 @block_material_getter 致 T1=18>17，
-# 改为常量初始化的只读语义 var（外部不应改写；W1-06 亦不换材质）
-var block_material: ShaderMaterial = preload("res://mc_engine/internal/chunk_material.tres")
+# 票 W4-05：带不变量属性复位 getter-only（外部赋值 = 编译错误；引擎内写入点走 _set_seed / _set_spawn_point）
+var seed: int:
+	get:
+		return _seed
+var spawn_point: Vector3:
+	get:
+		return _spawn_point
+var block_material: ShaderMaterial:
+	get:
+		return _block_material
+
+var _seed: int = 0
+var _spawn_point: Vector3 = Vector3.ZERO
+var _block_material: ShaderMaterial = preload("res://mc_engine/internal/chunk_material.tres")
 
 var _columns: Dictionary = {}
 var _generators: Array = []
+# 票 W4-05：生成器归属包（与 _generators 平行；_loading_id 由 McPacks._begin_pack 协议驱动，卸载 _rollback）
+var _gen_owner: Array[StringName] = []
+var _loading_id: StringName = &""
 # 生成期快速路径状态：_generating_on 时 edit/fill 直写 _generating 列
 var _generating: Vector2i = Vector2i.ZERO
 var _generating_on: bool = false
@@ -102,11 +115,18 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 		col.modified = true
 		col.save_dirty = true  # 票 W1-07：autosave 只重写脏列
 		_mark_dirty_and_queue(c, pos)
-		_pending_edits.append({"pos": pos, "old": old, "new": block, "cause": cause})
+		var entry := {"pos": pos, "old": old, "new": block, "cause": cause}
+		# 票 W4-05 契约 1：player_break 记当时手持栈对象的引用（不复制），结算期耐久判同对象
+		if cause == &"player_break":
+			var player = Mc.game.player if Mc.game != null else null
+			if player != null and player.inventory != null:
+				entry["tool"] = player.inventory.get_slot(player.selected_slot)
+		_pending_edits.append(entry)
 	return true
 
 
 # 每 tick：邻居更新队列（PP）→ edit 结算（快照清空后发事件，handler 内再 edit 只入下一 tick 队列，T6 安全）
+# 结算顺序锁死（票 W4-05 提示）：block_edited → 掉落 / 经验 → 耐久 → block_broken → 容器掉落 → 邻居入队
 func _on_tick(_n: int) -> void:
 	if _generating_on:
 		return
@@ -121,63 +141,26 @@ func _flush_edits() -> void:
 	_pending_edits = []
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
-		if e.cause == &"player_break":
-			var player = Mc.game.player if Mc.game != null else null
-			Mc.events.emit(&"block_broken", [e.pos, e.old, player])
+		var tool: McStack = e.get("tool", null)
+		if e.cause == &"player_break" or e.cause == &"entity":
+			if tool == null:
+				tool = McStack.new()  # entity（附着破坏）恒空栈
+			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause)
+			if e.cause == &"player_break":
+				var player = Mc.game.player if Mc.game != null else null
+				if player != null:
+					_BreakSettlement.apply_durability(player, tool, drops)
+				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
 		# 票 W3-03 契约 1：旧容器 → 新非容器（或 def 缺失）→ 内容掉落 + 删登记（结算期，下一 tick 可见）
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
 		_block_updates.enqueue_neighbors(e.pos)
 
 
-# 破坏结算共享路径（票 W2-04 契约 5 的掉落 / 经验球段；player_break 的耐久段在 McPlayer）：
-# drops = block_drops 钩子(old, tool, cause)（缺省 = 自身物品）→ 每 drop spawn mc:item 于
-# cell_center(pos)，初速 = _rng 的 (±0.1, 0.2, ±0.1) 格/刻；xp = xp_reward 钩子 > 0 → spawn mc:xp_orb。
-# 返回实际掉落 Array[McStack]（供耐久结算判空）
-func _settle_drops(pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName) -> Array:
-	_ensure_rng()
-	var drops := _default_drops(old)
-	if Mc.hooks != null:
-		var cb := Mc.hooks.get_hook(&"block_drops")
-		if cb.is_valid():
-			drops = cb.call(old, tool, cause)
-	var out: Array = []
-	if drops is Array:
-		for d_v in drops:
-			if not (d_v is McStack):
-				continue
-			var d: McStack = d_v
-			if d.is_empty():
-				continue
-			out.append(d)
-			var e := Mc.entities.spawn(&"mc:item", _WorldTopology.cell_center(pos), {
-				"stack": {"item_id": d.item_id, "count": d.count, "data": d.data.duplicate()},
-			})
-			if e != null:
-				e._v = Vector3(_rng.randf_range(-0.1, 0.1), 0.2, _rng.randf_range(-0.1, 0.1))  # t3:allow 掉落初速 ±0.1/0.2 格/刻（票 W2-04 契约 5）
-	if Mc.hooks != null:
-		var xcb := Mc.hooks.get_hook(&"xp_reward")
-		if xcb.is_valid():
-			var xp := int(xcb.call({"block": pos, "state": old}, {"tool": tool}))
-			if xp > 0:
-				Mc.entities.spawn(&"mc:xp_orb", _WorldTopology.cell_center(pos), {"value": xp})
-	return out
-
-
-# 缺省掉落 = 自身物品（API §3.11 缺省列）；未注册物品 id → 无
-func _default_drops(old: McBlockState) -> Array:
-	if old == null or old.is_air() or not Mc.items.has(old.def_id):
-		return []
-	var s := McStack.new()
-	s.item_id = old.def_id
-	s.count = 1
-	return [s]
-
-
 func _ensure_rng() -> void:
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
-		_rng.seed = seed
+		_rng.seed = _seed
 
 
 # 矩形逐格 edit，返回成功格数；生成期快速路径：同状态每区段一次 index_of、邻列格不计数
@@ -461,13 +444,22 @@ func _queue_mesh(c: Vector2i, sy: int) -> void:
 	_scheduler.push(_FrameScheduler._LANE_EDIT, key, _streamer._mesh_job.bind(c.x, c.y, sy))
 
 
+# 引擎内写入点（getter-only 复位后的内部注入缝：tools / McGame 用；不进公开 API）
+func _set_seed(p_seed: int) -> void:
+	_seed = p_seed
+
+
+func _set_spawn_point(p: Vector3) -> void:
+	_spawn_point = p
+
+
 # 世界开始（McGame.start_world 调）：清列、置 seed、建 _chunk_root
 func _begin(p_seed: int) -> void:
 	_columns.clear()
 	_gen_warned.clear()
 	_generating_on = false
-	seed = p_seed
-	spawn_point = Vector3.ZERO
+	_seed = p_seed
+	_spawn_point = Vector3.ZERO
 	_ready_waiters.clear()
 	_pending_edits.clear()
 	_containers.clear()
@@ -493,7 +485,7 @@ func _end() -> void:
 	_columns.clear()
 	_gen_warned.clear()
 	_generating_on = false
-	spawn_point = Vector3.ZERO
+	_spawn_point = Vector3.ZERO
 	_pending_edits.clear()
 	_containers.clear()
 	_block_updates._queue.clear()
@@ -501,9 +493,29 @@ func _end() -> void:
 	_rng = null
 
 
-# 生成器注册（世界开始后的只读执法 = W1-06 的 _world_open 标志，本票先记录不执法）
+# 生成器注册（票 W4-05 契约 ⑤：包在 _setup 期注册 → 归属当前包；会话外注册归属空 = 不随包回滚）
 func register_generator(gen: RefCounted) -> void:
 	_generators.append(gen)
+	_gen_owner.append(_loading_id)
+
+
+# ===== McPacks._registries() 协议（票 W4-05：与 blocks / items / recipes 同一 _begin/_end/_rollback）=====
+
+# 容忍重复调用（McPacks._begin_pack 对全部注册表各调一次）
+func _begin_pack(id: StringName) -> void:
+	_loading_id = id
+
+
+func _end_pack() -> void:
+	_loading_id = &""
+
+
+# 卸载回滚：摘除本包注册的生成器（保序，末尾向前删避免索引位移）
+func _rollback(id: StringName) -> void:
+	for i in range(_generators.size() - 1, -1, -1):
+		if _gen_owner[i] == id:
+			_generators.remove_at(i)
+			_gen_owner.remove_at(i)
 
 
 # 生成单列：建列（LOADING）→ 置 _generating → 按 stage 序 / priority 升序 / 注册序逐个 apply
@@ -520,7 +532,7 @@ func _gen_chunk(cx: int, cz: int) -> RefCounted:
 		var gen: RefCounted = e[0]
 		var rng := RandomNumberGenerator.new()
 		var scp: Script = gen.get_script()
-		rng.seed = hash([seed, cx, cz, scp.resource_path if scp != null else ""])
+		rng.seed = hash([_seed, cx, cz, scp.resource_path if scp != null else ""])
 		gen.apply(c, self, rng)
 	_recompute_heightmap(col)
 	col.state = _Column._GENERATED

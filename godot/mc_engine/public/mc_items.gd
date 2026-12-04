@@ -87,6 +87,8 @@ func stack(id: StringName, count := 1, data: Dictionary = {}) -> McStack:
 	var max_stack: int = McItemDef.new().max_stack
 	if _defs.has(id):
 		max_stack = (_defs[id] as McItemDef).max_stack
+	# 票 W4-05 契约 ④：工厂创建时盖戳 _max_stack——值方法只读盖好的数据（卸包后语义不变）
+	s._max_stack = max_stack
 	s.count = clampi(count, 0, max_stack)
 	return s
 

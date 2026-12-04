@@ -110,6 +110,10 @@ func test_held_modes() -> void:
 func test_swing() -> void:
 	var t0 := int(_Rule.value(&"hand_swing_ticks"))
 	assert_eq(t0, 6, "vanilla hand_swing_ticks = 6")
+	# 票 W4-05 ⑧：先对齐 tick 边界再按 attack（否则 2 个 process 帧内可能跨 tick → _t 差 1 的相位偶发红）
+	var tb := Mc.clock.tick_count
+	while Mc.clock.tick_count == tb:
+		await get_tree().physics_frame
 	# attack 按下（经 parse_input_event 驱动 McInput._input 沿检测，test_mc_input ④ 口径）
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
@@ -119,7 +123,7 @@ func test_swing() -> void:
 	ev2.button_index = MOUSE_BUTTON_LEFT
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
-	# 只等 process 帧（不跨物理帧 → 不落 tick）→ 一帧内 _t == T
+	# 只等 process 帧（边界后 2 帧内不跨物理帧 → 不落 tick）→ 一帧内 _t == T
 	for i in 2:
 		await get_tree().process_frame
 	assert_eq(_held._t, t0, "attack 一帧 → _t == T")

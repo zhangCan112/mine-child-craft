@@ -9,7 +9,8 @@ const FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 
 const BUDGET := 1000
 const JOB_USEC := 300
-const SINGLE_JOB_SLACK := 600
+# 票 W4-05 ⑧：忙等 job 在负载抖动下实测单帧可达 1900µs（判据意图不变 = 帧用时 < 预算 + 单 job 超额，松驰按实测抖动放宽）
+const SINGLE_JOB_SLACK := 1500
 
 var _sched: Node = null
 

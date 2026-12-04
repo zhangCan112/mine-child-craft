@@ -39,21 +39,24 @@ class GenProbe extends McGenerator:
 func after_each() -> void:
 	_Fixture.rollback()
 	Mc.world._columns.clear()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	Mc.world._gen_warned.clear()
 	Mc.world._generating_on = false
-	Mc.world.seed = 0
+	Mc.world._set_seed(0)
 
 
 func _fresh_world(p_seed: int, with_generators: bool = true) -> void:
 	Mc.world._columns.clear()
-	Mc.world._generators.clear()
+	Mc.world._rollback(&"gen_fixture")
 	Mc.world._gen_warned.clear()
 	Mc.world._generating_on = false
-	Mc.world.seed = p_seed
+	Mc.world._set_seed(p_seed)
 	if with_generators:
+		# 票 W4-05 契约 ⑤：夹具依赖 plain_blocks 不能 load vanilla 包 → 会话内注册（可回滚）
+		Mc.world._begin_pack(&"gen_fixture")
 		for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 			Mc.world.register_generator(sc.new())
+		Mc.world._end_pack()
 
 
 func _gen_all(cells: Array) -> void:
@@ -243,7 +246,7 @@ func test_sea_level_water() -> void:
 func test_generation_fast_path() -> void:
 	_Fixture.register()
 	# 情形 A：邻列未加载
-	Mc.world.seed = 1
+	Mc.world._set_seed(1)
 	var probe := GenProbe.new()
 	Mc.world.register_generator(probe)
 	Mc.world._gen_chunk(0, 0)
@@ -255,6 +258,7 @@ func test_generation_fast_path() -> void:
 	# 情形 B：邻列已生成仍拒绝（用无生成器空列占位）
 	var probe2 := GenProbe.new()
 	Mc.world._generators.clear()
+	Mc.world._gen_owner.clear()
 	Mc.world._gen_chunk(1, 0)
 	Mc.world.register_generator(probe2)
 	Mc.world._gen_chunk(0, 0)

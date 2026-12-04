@@ -36,6 +36,11 @@ func test_registry_counts() -> void:
 			var mn := String(m["name"])
 			if mn.begins_with("_"):
 				continue
+			# 票 W4-05 契约 2：跳过 getter/setter 生成的 @x_getter / @x_setter（属性已按
+			# get_script_property_list 计一次，反射方法不再重复计入成员）
+			# 红自证记录（2026-12-04 W4-05 实测）：停用本跳过 → McWorld 成员 20 > 登记 17（getter 复位后反射多 3 个 @ 访问器）
+			if mn.begins_with("@"):
+				continue
 			methods += 1
 			assert_false(_leak_re.search(str(m["return"].get("class_name", ""))) != null,
 				cname + "." + mn + " 返回类型泄漏内部类")

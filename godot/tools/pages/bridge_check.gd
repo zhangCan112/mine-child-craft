@@ -1,16 +1,13 @@
-## bridge_check.gd — app
+## bridge_check.gd — tool
 ## 职责：W2-07 Web 批量桥验收页 —— start_world 计 entry_s（169 列 chunk_ready）→ 走动步 foot_circle_s /
 ##       walk_over_budget → 单行 JSON（console.log + Label；含 gd_web_ms 供 js_bridge_cdp_run.mjs 捕获）。
+##       （票 W4-05 契约 ⑥：诊断工具页自 app/ 迁 tools/pages/，不再算第三层样例）
 ## interface: _ready()（自跑一次；无公开成员）
-## 依赖: Mc 门面、packs/vanilla/gen/*、internal/chunk_mesher（gd_web_ms 参照）
+## 依赖: Mc 门面、packs/vanilla（生成器随包注册）、internal/chunk_mesher（gd_web_ms 参照）
 ## 可测性: Web 实跑 export-web.ps1 → serve-web.mjs → js_bridge_cdp_run.mjs；桌面不挂载
 ## 禁止事项: 不下"SP-1 过 / 不过"结论（W2-06 实测后架构师裁决）
 extends Node
 
-const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
-const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
-const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
-const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 
 var _ready_cols: Dictionary = {}
@@ -18,9 +15,9 @@ var _ready_cols: Dictionary = {}
 
 func _ready() -> void:
 	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")  # W2-07b：Web 桥页零包启动壳不装包，gen 线 Mc.blocks.state 需方块表
-	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
-		Mc.world.register_generator(sc.new())
+		# W2-07b：Web 桥页零包启动壳不装包，gen 线 Mc.blocks.state 需方块表；
+		# 生成器随包 _setup 注册（票 W4-05 契约 ⑤，本页不再手动注册）
+		Mc.packs.load("res://packs/vanilla")
 	_run()
 
 

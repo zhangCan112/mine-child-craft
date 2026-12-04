@@ -48,11 +48,12 @@ func _stats() -> void:
 
 
 func _inject() -> void:
-	_player.health = 17
+	# 票 W4-05 契约 3：getter-only 复位 → 状态注入走白盒 obj.set("_字段", v)
+	_player.set("_health", 17)
 	_player.hunger = 15
-	_player.air = 150
-	_player.xp_level = 3
-	_player.xp_points = 4
+	_player.set("_air", 150)
+	_player.set("_xp_level", 3)
+	_player.set("_xp_points", 4)
 	_player.selected_slot = 0
 	_player.inventory.set_slot(0, McStack.new())
 	_player.inventory.set_slot(1, McStack.new())
@@ -102,7 +103,7 @@ func test_health_states() -> void:
 	var half: Texture2D = health.get("tex_half")
 	var empty: Texture2D = health.get("tex_container")
 	assert_not_null(full, "vanilla 满心贴图")
-	_player.health = 17
+	_player.set("_health", 17)
 	_stats()
 	var n_full := 0
 	var n_half := 0
@@ -117,21 +118,21 @@ func test_health_states() -> void:
 	assert_eq(n_full, 8, "17 血 = 8 满")
 	assert_eq(n_half, 1, "17 血 = 1 半")
 	assert_eq(n_empty, 1, "17 血 = 1 底图")
-	_player.health = 20
+	_player.set("_health", 20)
 	_stats()
 	n_full = 0
 	for cell in cells:
 		if cell.texture == full:
 			n_full += 1
 	assert_eq(n_full, 10, "20 血 = 10 满")
-	_player.health = 0
+	_player.set("_health", 0)
 	_stats()
 	n_empty = 0
 	for cell in cells:
 		if cell.texture == empty:
 			n_empty += 1
 	assert_eq(n_empty, 10, "0 血 = 10 底图")
-	_player.health = 20
+	_player.set("_health", 20)
 	_stats()
 
 
@@ -168,7 +169,7 @@ func test_air_bubbles() -> void:
 	if air == null:
 		return
 	assert_eq(int(_Rule.value(&"air_max_ticks")), 300, "vanilla air_max_ticks = 300")
-	_player.air = 150
+	_player.set("_air", 150)
 	_stats()
 	assert_true(air.visible, "水下呼吸行显示")
 	var bubbles: Array = air.get("_bubbles")
@@ -177,10 +178,10 @@ func test_air_bubbles() -> void:
 		if b.visible:
 			n += 1
 	assert_eq(n, 5, "150/300 → 5 泡")
-	_player.air = 300
+	_player.set("_air", 300)
 	_stats()
 	assert_false(air.visible, "air 满 → 隐藏")
-	_player.air = 20
+	_player.set("_air", 20)
 	_stats()
 	assert_true(air.visible, "air 20 < 300 → 复显（水下离开后回满前的中间态口径）")
 
@@ -191,18 +192,18 @@ func test_xp_ratio_and_level() -> void:
 	assert_not_null(xp, "xp 常驻已建")
 	if xp == null:
 		return
-	_player.xp_level = 3
-	_player.xp_points = 4
+	_player.set("_xp_level", 3)
+	_player.set("_xp_points", 4)
 	_stats()
 	var fg: TextureRect = xp.get_node("Fg")
 	var bg: TextureRect = xp.get_node("Bg")
 	assert_almost_eq(fg.size.x, bg.size.x * 4.0 / 13.0, 0.01, "进度比例 4/13")
 	assert_eq(xp.get_node("Level").text, "3", "等级数字 3")
 	# 曲线空 / 越界 = 0：越界 level → 进度 0
-	_player.xp_level = 999
+	_player.set("_xp_level", 999)
 	_stats()
 	assert_almost_eq(fg.size.x, 0.0, 0.001, "曲线越界 → 比例 0")
-	_player.xp_level = 3
+	_player.set("_xp_level", 3)
 	_stats()
 
 

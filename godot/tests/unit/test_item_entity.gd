@@ -11,6 +11,7 @@ const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
 
 var _picked: Array = []
+var _sub := -1  # 票 W4-05 契约 ⑧：订阅 id 记账（lambda 无 owner，off_all 兜不住 → after_each 显式退订）
 
 
 func before_each() -> void:
@@ -21,6 +22,10 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Mc.game.player = null
+	if _sub >= 0:
+		Mc.events.off(_sub)
+		_sub = -1
+	Mc.events.off_all(self)
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
@@ -70,13 +75,17 @@ func _ticks(n: int) -> void:
 
 
 # ① 自然掉落：第 9 tick 不拾、第 10 tick 入包 + item_picked_up 载荷类型
+# 票 W4-05 契约 ⑧：spawn 相位对齐 tick 边界（spawn 落边界前后差 1 刻 → 先对齐再计时）
 func test_natural_pickup_delay() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
-	Mc.events.on(&"item_picked_up", func(pl, st: McStack) -> void:
+	_sub = Mc.events.on(&"item_picked_up", func(pl, st: McStack) -> void:
 		_picked.append([pl, st]))
 	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.4, 0.5))
-	await _ticks(9)
+	var t0 := Mc.clock.tick_count
+	while Mc.clock.tick_count == t0:
+		await get_tree().physics_frame
+	await _ticks(8)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 0, "第 9 tick 未拾取")
 	assert_true(is_instance_valid(e), "实体仍在")
 	await _ticks(1)
@@ -89,13 +98,16 @@ func test_natural_pickup_delay() -> void:
 		assert_eq((_picked[0][1] as McStack).count, 1, "McStack.count")
 
 
-# ② 丢弃（thrown）：第 39 tick 不拾、第 40 tick 拾
+# ② 丢弃（thrown）：第 39 tick 不拾、第 40 tick 拾（spawn 后对齐 tick 边界，同 ① 相位稳健）
 func test_thrown_pickup_delay() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
 	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.4, 0.5), true)
 	assert_eq(e._pickup_delay, 40, "thrown 初值 = rule pickup_delay_thrown_ticks")
-	await _ticks(39)
+	var t0 := Mc.clock.tick_count
+	while Mc.clock.tick_count == t0:
+		await get_tree().physics_frame
+	await _ticks(38)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 0, "第 39 tick 未拾取")
 	await _ticks(1)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 1, "第 40 tick 拾取")

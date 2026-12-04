@@ -109,9 +109,10 @@ func list() -> Array[StringName]:
 	return _order.duplicate()
 
 
-# S4：三注册表协议的唯一入口；_end_pack 漏调用时注册表侧 session 守卫会拒绝运行期注册
+# S4：注册表协议唯一入口；_end_pack 漏调用时注册表侧 session 守卫会拒绝运行期注册
+# 票 W4-05 契约 ⑤：Mc.world 入列（生成器随包注册 / 卸载回滚，API §3.12 原文口径）
 func _registries() -> Array[Node]:
-	return [Mc.blocks, Mc.items, Mc.recipes]
+	return [Mc.blocks, Mc.items, Mc.recipes, Mc.world]
 
 
 func _begin_pack(id: StringName) -> void:

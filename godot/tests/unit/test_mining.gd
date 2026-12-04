@@ -7,6 +7,7 @@
 extends GutTest
 
 const Mining := preload("res://mc_engine/internal/mining_controller.gd")
+const Settlement := preload("res://mc_engine/internal/break_settlement.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
 
@@ -20,6 +21,7 @@ const SOFT_ID := &"test:soft_pick"
 
 var _player: McPlayer = null
 var _damaged: Array = []
+var _subs: Array[int] = []  # 票 W4-05 契约 ⑧：订阅 id 记账，after_each 显式退订（lambda 无 owner，off_all 兜不住）
 
 
 func before_each() -> void:
@@ -44,6 +46,9 @@ func after_each() -> void:
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
+	for id in _subs:
+		Mc.events.off(id)
+	_subs.clear()
 	Mc.events.off_all(self)
 	Mc.world._columns.clear()
 	Input.action_release(&"mc_attack")
@@ -237,6 +242,11 @@ func test_player_break_integration() -> void:
 	# 偏差记票尾：玩家 _f==0 挖掘帧相对 tick 边界的相位差 → 实测可为 14（第 15 步落在边界帧前）
 	assert_between(ticks, 14, 15, "玩家实机徒手泥土 15 tick 破坏（±1 帧相位）")
 	assert_true(Mc.world.get_block(target).is_air(), "泥土变空气")
+	# 票 W4-05 时序变化：掉落随 edit 进下一 tick 结算（与 block_edited 同拍）→ 等 flush 后取实体
+	var guard := 0
+	while Mc.entities.all().is_empty() and guard < 6:
+		await get_tree().physics_frame
+		guard += 1
 	assert_true(Mc.entities.all().size() >= 1, "破坏 → 掉落物实体生成")
 	if Mc.entities.all().size() >= 1:
 		var item := Mc.entities.all()[0]
@@ -245,6 +255,7 @@ func test_player_break_integration() -> void:
 
 
 # ⑥ 木镐耐久（R-12）：挖石 15 次 → data.damage == 15，每次 item_damaged
+# 票 W4-05 时序变化：耐久随 edit 进下一 tick 结算 → 用例手动 _flush_edits（同 tick 口径）
 func test_tool_damage() -> void:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
@@ -252,11 +263,12 @@ func test_tool_damage() -> void:
 	var pick := _tool(&"minecraft:wooden_pickaxe")
 	_player.inventory.set_slot(0, pick)
 	_player.selected_slot = 0
-	Mc.events.on(&"item_damaged", func(_p, _s, d: int) -> void: _damaged.append(d))
+	_subs.append(Mc.events.on(&"item_damaged", func(_p, _s, d: int) -> void: _damaged.append(d)))
 	for i in range(15):
 		# 重新填充石头（每块都从满耐久打到 +1）
 		_fill(STONE, &"minecraft:stone")
 		_player._break_block(_hit(STONE))
+		Mc.world._flush_edits()
 		assert_eq(int(_player.inventory.get_slot(0).data.get("damage", 0)), i + 1,
 			"第 %d 次 → damage == %d" % [i + 1, i + 1])
 	assert_eq(_damaged.size(), 15, "每次 item_damaged")
@@ -264,11 +276,12 @@ func test_tool_damage() -> void:
 
 
 # ⑦ 徒手挖石破坏后无掉落（结算链到 spawn 的空路径）
+# 票 W4-05：_settle_drops 已删 → 直调 internal/break_settlement.settle（白盒）
 func test_no_drops_hand_stone() -> void:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
 	Mc.game.player = _player
-	var drops: Array = Mc.world._settle_drops(STONE, Mc.world.get_block(STONE), McStack.new(), &"player_break")
+	var drops: Array = Settlement.settle(Mc.world, STONE, Mc.world.get_block(STONE), McStack.new(), &"player_break")
 	assert_true(drops.is_empty(), "徒手石无掉落")
 	assert_eq(Mc.entities.all().size(), 0, "无实体生成")
 	var xp_cb := Mc.hooks.get_hook(&"xp_reward")
