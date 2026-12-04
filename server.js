@@ -33,10 +33,12 @@ function safeId(id) {
 
 /* ---------- 家长加时 (服务器权威, 单设备当日) ----------
    data/play-extra.json = { 设备ID: {date:'2026-10-22', ms:36000000} }
-   每次 GET /progress 时把 play_extra_save 注入下发(无有效加时则收回) —
+   每次 GET /progress 时把 play_extra_save 注入下发(无有效值则收回) —
    读时重注, 客户端整份回写(含僵尸标签页的旧缓存)永远冲不掉它; 家长改
    此文件即时生效, 无需重启。日期格式与 daily-budget.js budgetDateStr
-   一致(年-月-日无前导零), 非今日不注入。 */
+   一致(年-月-日无前导零), 非今日不注入。
+   正数=加时; 负数=家长提前结束当日(客户端 cap 被压到已玩之下 → 立即
+   锁定), 明日自动失效恢复默认; 0/非数视为无效不注入。 */
 const EXTRA_FILE = path.join(DATA_DIR, 'play-extra.json');
 function todayStr() {
   const d = new Date();
@@ -45,10 +47,15 @@ function todayStr() {
 function applyPlayExtra(id, data) {
   const g = readJSON(EXTRA_FILE, {})[id];
   if (g && typeof g === 'object' && g.date === todayStr() &&
-     typeof g.ms === 'number' && Number.isFinite(g.ms) && g.ms > 0) {
+     typeof g.ms === 'number' && Number.isFinite(g.ms) && g.ms !== 0) {
     data.play_extra_save = JSON.stringify(g);
+    /* 服务器权威注入的键盖服务器时间戳: 客户端回填的新旧判定(sync.js
+       2026-12 存档回退修复)按 '<key>.ts' 比大小, 此键客户端零写入方——
+       不盖章则本地旧副本读 0, 「本地较新必赢」会压住服务器新注入 */
+    data['play_extra_save.ts'] = String(Date.now());
   } else {
     delete data.play_extra_save; // 无有效加时 → 客户端塞的值不保真
+    delete data['play_extra_save.ts'];
   }
 }
 const MIME = {

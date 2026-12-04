@@ -444,23 +444,16 @@ const buildSlot = SyncDB.slot(BUILD_SAVE_KEY, {
 });
 /* 世界改动日志(WorldJournal, js/world-journal-core.js): 账本/脏标/5s 节流/
    关页兜底/双通道重放收编深模块; 建造适配器只出档形政策——payload 带当前
-   场景与全部分桶, 超限守卫(toast)拦下则不落盘不清脏(下个节流窗重试) */
+   场景与全部分桶。超限口径(2026-12 存档回退修复): 旧 overSize 守卫量的是
+   未编码 payload(Map 在 JSON.stringify 里是 {}, 从未真正拦过); 且「拦下不
+   落盘」连 localStorage 一起不写=存档回退的帮凶。现摘除——本地永远照存,
+   单键超限由 SyncDB.set 只落本地不进镜像(服务器 200KB 整份上限, 拦截上移
+   到同步层, 不再连累本地档)。 */
 const buildJournal = mkWorldJournal(buildSlot, {
   /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
      即「失败不丢档」的写面防线 */
   inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
   payload: () => ({scene: buildSceneId, edits: buildEdits}),
-  overSize: (p) => {
-    /* 服务端 POST 上限 200KB(server.js): 超限会被静默拒收 — 存前粗测并提示,
-       免得重度建造的进度"看起来存了其实没存" */
-    try {
-      if (JSON.stringify(p).length > 190000) {
-        showToast('⚠ 存档太大了，试试按 R 重置场景', 3000);
-        return true;
-      }
-    } catch (e) {}
-    return false;
-  },
 });
 function buildLoadSave() {
   const s = buildJournal.load(); /* edits 是分桶对象 → journal 不收养, 这里合并各桶 */

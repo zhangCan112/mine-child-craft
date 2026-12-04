@@ -14,6 +14,17 @@
    WT_DEV_STORE(与 slot 共用同一张表), push 显式空转——冒险 3 槽 + 建造 +
    背包 + 篝火 kit + 两个直接键, 一个缝全部隔离, 模式文件零改动。产线档
    行为逐字节不变(注册制、双写、推送、镜像回填原样)。
+   每键时间戳与回填新旧判定 (2026-12 用户票 存档回退修复): set 时给每键
+   盖 '<key>.ts' 时间戳(localStorage+镜像缓存都带, POST 整份自然往返);
+   启动回填不再盲目以服务器为准——本地较新(或服务器无时间戳)的键保本地
+   并补推, 服务器较新才收养。背景: 尾批推送本就会丢(800ms 防抖窗口内关页/
+   pagehide 补发被浏览器掐/超限被服务器拆线全静默), 旧口径下新会话回填
+   会把本地最新档冲回服务器旧快照=「存档回退」; 本地永远同步写(权威),
+   服务器降级为备份。
+   超限键(单键 >SYNC_KEY_MAX)只落本地不进镜像缓存: 整份 POST 上限
+   200KB(server.js 204800 拆连接), 一颗大键会让每次推送全被拒, 连累
+   其他键的云端备份; 本地照存(清缓存后云端找回退化为该键拿不到, 但
+   「活着的小键」全保)。
 ============================================================ */
 const SYNC_KEYS = [];
 function registerSyncKeys(...keys) {
@@ -21,6 +32,11 @@ function registerSyncKeys(...keys) {
     if (SYNC_KEYS.indexOf(k) < 0) SYNC_KEYS.push(k);
   }
 }
+
+/* 每键时间戳 meta 后缀与单键镜像上限(字符): '<key>.ts' 随 POST 整份往返;
+   上限对齐 server.js 整份 204800 拆连接线, 留余量给同设备其他键 */
+const TS_SUFFIX = '.ts';
+const SYNC_KEY_MAX = 190000;
 
 /* 开发档判定(装载期一次求值; config.js 排在本文件之前, WT_SIZE 可读):
    非产线档全方法走内存隔离, 产线档原路径不动。放在 enabled 判定之外
@@ -62,27 +78,49 @@ const SyncDB = {
         })
         .then((r)=>r.ok ? r.json() : {})
         .then((blob)=>{
+          /* 回填(新旧判定版, 存档回退修复): 逐键比本地与镜像的时间戳,
+             本地较新(或服务器无时间戳)保本地并补推, 服务器较新才收养——
+             旧口径盲目以服务器为准, 上会话尾部推送一丢(关页时序/超限拆线),
+             新会话一开机就把本地最新档冲回服务器旧快照。dirty 键(本会话
+             已写)照旧铁定不动。ts meta 键只随主键判定, 不当数据直写。 */
+          let changed = false;
+          const localRead = (k) => {
+            try {
+              return localStorage.getItem(k);
+            } catch (e) {
+              return null;
+            }
+          };
+          const tsOf = (s) => (parseInt(s, 10) || 0);
           for (const k in blob) {
-            if (!this.dirty.has(k)) {
+            if (k.slice(-TS_SUFFIX.length) === TS_SUFFIX) continue;
+            if (this.dirty.has(k)) continue;
+            const local = localRead(k);
+            const localTs = tsOf(localRead(k + TS_SUFFIX) || '0');
+            const serverTs = tsOf(blob[k + TS_SUFFIX] || '0');
+            if (local !== null && localTs >= serverTs) {
+              /* 本地赢: 镜像缓存也装本地(get 是缓存优先, 不装则本会话读脏);
+                 与服务器有分歧 → 补推本地(含 ts)让服务器追上 */
+              this.cache[k] = local;
+              this.cache[k + TS_SUFFIX] = String(localTs);
+              if (local !== blob[k]) changed = true;
+            } else {
               this.cache[k] = blob[k];
+              this.cache[k + TS_SUFFIX] = String(serverTs);
               try {
                 localStorage.setItem(k, blob[k]);
+                localStorage.setItem(k + TS_SUFFIX, String(serverTs));
               } catch (e) {}
             }
           }
           // 老玩家本地有进度而服务端还没有 → 补传
-          let changed = false;
           for (const k of SYNC_KEYS) {
             if (this.cache[k] === undefined) {
-              const local = (()=>{
-                try {
-                  return localStorage.getItem(k);
-                } catch (e) {
-                  return null;
-                }
-              })();
+              const local = localRead(k);
               if (local !== null) {
                 this.cache[k] = local; changed = true;
+                const t = localRead(k + TS_SUFFIX);
+                if (t !== null) this.cache[k + TS_SUFFIX] = t;
               }
             }
           }
@@ -132,7 +170,15 @@ const SyncDB = {
     try {
       localStorage.setItem(key, value);
     } catch (e) {}
-    this.cache[key] = value;
+    const ts = String(Date.now()); /* 每键时间戳: 回填新旧判定的依据(头注) */
+    try {
+      localStorage.setItem(key + TS_SUFFIX, ts);
+    } catch (e) {}
+    this.cache[key + TS_SUFFIX] = ts;
+    /* 超单键上限: 只落本地不进镜像缓存(头注「超限键」节)——整份 POST 会
+       超服务器 200KB 线被拆连接, 连累其他键的备份; 缓存里留旧值(若有),
+       新旧判定保本地, 服务器端该键停在旧副本 */
+    if (value.length <= SYNC_KEY_MAX) this.cache[key] = value;
     this.dirty.add(key);
     this.schedule();
   },
@@ -143,7 +189,11 @@ const SyncDB = {
     try {
       localStorage.removeItem(key);
     } catch (e) {}
+    try {
+      localStorage.removeItem(key + TS_SUFFIX);
+    } catch (e) {}
     delete this.cache[key];
+    delete this.cache[key + TS_SUFFIX];
     this.dirty.add(key);
     this.schedule();
   },
@@ -163,6 +213,9 @@ const SyncDB = {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(this.cache),
+        keepalive: true, /* 关页补发也要能发出去: unload 期普通 fetch 常被浏览器
+            掐掉(尾部存档丢失的推手之一); keepalive 内保活(64KB 上限, 超限本
+            请求直接 reject, catch 吞掉与旧行为同形) */
       }).catch(()=>{});
     } catch (e) {}
   },
