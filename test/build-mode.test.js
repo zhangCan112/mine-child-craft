@@ -256,26 +256,70 @@ test('建造 TNT 行为链②: 聚叠爆(威力叠加) — 圈内 TNT 并入同�
   assert.strictEqual(mid.fuses, 0, '无第二波引信(一次结算)');
 });
 
-test('建造 TNT 行为链⑤: 聚叠封顶 — 簇最多 BUILD_TNT_MAX 块, 溢出圈内 TNT 只消耗不增幅', () => {
+test('建造 TNT 行为链⑤: 长条依次引爆 — 核心簇只吞基础半径内同伴, 圈内其余链式接力, 不会一口吞全条', () => {
   const ctx = bootBuild();
   bootHouse(ctx);
-  /* 一字排开 10 块 TNT(x 30..39): 前 8 块并簇(半径封顶 12.25), 后 2 块
-     属封顶溢出——在最终半径内被消耗、不带来增幅。半径界钉: d=12 石块毁,
-     d=13 石块存。 */
+  /* 触碰长条 x=30..39(10 块): 首爆核心簇只吞 x30..33(基础半径 3.5 内 4 块,
+     n=4 → R 7.25), 圈内 x34..37 链式点燃(还在, 各带引信), x38..39 圈外不动;
+     第二波 x34 起爆吞 34..37 并接力 38..39, 第三波清尾——一节节炸过去。 */
   for (let i = 0; i < 10; i++) {
     vm.runInContext('setBlockRaw(' + (30 + i) + ', 30, 30, B_TNT)', ctx);
   }
-  vm.runInContext('setBlockRaw(42, 30, 30, 4); setBlockRaw(43, 30, 30, 4);', ctx);
+  vm.runInContext('setBlockRaw(48, 30, 30, 4); setBlockRaw(49, 30, 30, 4);', ctx);
   vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
-  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx);
+  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.6s: 第一波 */
+  const mid = vm.runInContext(
+      '({gone: [30,31,32,33].map((x) => getBlock(x, 30, 30)),' +
+      ' fused: [34,35,36,37].map((x) => getBlock(x, 30, 30)),' +
+      ' rest: [38,39].map((x) => getBlock(x, 30, 30)),' +
+      ' far: [48,49].map((x) => getBlock(x, 30, 30)),' +
+      ' fuses: buildFuses.length})', ctx);
+  assert.ok(mid.gone.every((v) => v === 0), '首爆吞基础半径内 4 块(30..33)');
+  assert.ok(mid.fused.every((v) => v === 20), '圈内其余 TNT 链式点燃(还在, 未随首爆吞掉)');
+  assert.ok(mid.rest.every((v) => v === 20), '圈外段未被首爆波及(威力不等于全条)');
+  assert.ok(mid.far.every((v) => v === 4), '远端石块无伤');
+  assert.strictEqual(mid.fuses, 4, '链式引信 4 条在烧(依次引爆的接力棒)');
+  for (let i = 0; i < 40; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 再 4s: 接力波次清尾 */
   const end = vm.runInContext(
       '({tnt: [30,31,32,33,34,35,36,37,38,39].map((x) => getBlock(x, 30, 30)),' +
-      ' rim: getBlock(42, 30, 30), out: getBlock(43, 30, 30),' +
+      ' far: [48,49].map((x) => getBlock(x, 30, 30)), fuses: buildFuses.length})', ctx);
+  assert.ok(end.tnt.every((v) => v === 0), '整条最终全部引爆完毕(依次接力)');
+  assert.ok(end.far.every((v) => v === 4), '远端石块始终无伤');
+  assert.strictEqual(end.fuses, 0, '引信清零');
+});
+
+test('建造 TNT 行为链⑦: 致密堆叠封顶 — 基础半径内 27 块最多并 8 块(威力护栏)', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  /* 3×3×3 TNT 立方(29..31³, 27 块, 全在源 3.5 半径内): 核心簇封顶 8 块
+     → R = 3.5+7×1.25 = 12.25。石块 d=12 被 d=13 幸存——恰好区分 n=8
+     (若封顶 7 则 R=11, 石块 42 会幸存)。 */
+  for (let x = 29; x <= 31; x++) {
+    for (let y = 29; y <= 31; y++) {
+      for (let z = 29; z <= 31; z++) {
+        vm.runInContext('setBlockRaw(' + x + ',' + y + ',' + z + ', B_TNT)', ctx);
+      }
+    }
+  }
+  vm.runInContext('setBlockRaw(42, 30, 30, 4); setBlockRaw(43, 30, 30, 4);', ctx);
+  vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  for (let i = 0; i < 16; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.6s: 首爆 */
+  const mid = vm.runInContext(
+      '({rim: getBlock(42, 30, 30), out: getBlock(43, 30, 30),' +
+      ' remain: [29,30,31].reduce((s, x) => s + [29,30,31].reduce((s2, y) => s2 +' +
+      ' [29,30,31].filter((z) => getBlock(x, y, z) === 20).length, 0), 0),' +
       ' fuses: buildFuses.length})', ctx);
-  assert.ok(end.tnt.every((v) => v === 0), '圈内 10 块 TNT 全部消耗(8 块并簇增幅, 2 块封顶溢出消耗)');
-  assert.strictEqual(end.rim, 0, 'd=12 在封顶半径 12.25 内被毁');
-  assert.strictEqual(end.out, 4, 'd=13 超封顶半径无伤(威力有上限)');
-  assert.strictEqual(end.fuses, 0, '零残留引信');
+  assert.strictEqual(mid.rim, 0, 'd=12 石块被毁 → 半径 12.25 → 核心簇恰为封顶 8 块');
+  assert.strictEqual(mid.out, 4, 'd=13 石块幸存(威力护栏封顶)');
+  assert.ok(mid.remain > 0, '链式接力在烧: 实余 ' + mid.remain + ' 块');
+  assert.strictEqual(mid.fuses, 19, '圈内其余 19 块全部链式点燃');
+  for (let i = 0; i < 60; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 再 6s: 接力清完 */
+  const end = vm.runInContext(
+      '({remain: [29,30,31].reduce((s, x) => s + [29,30,31].reduce((s2, y) => s2 +' +
+      ' [29,30,31].filter((z) => getBlock(x, y, z) === 20).length, 0), 0),' +
+      ' fuses: buildFuses.length})', ctx);
+  assert.strictEqual(end.remain, 0, '整堆最终全部引爆完毕');
+  assert.strictEqual(end.fuses, 0, '引信清零');
 });
 
 test('建造 TNT 行为链⑥: 已点燃同伴被聚叠爆吞并 — 残留引信熄灭不二次起爆', () => {

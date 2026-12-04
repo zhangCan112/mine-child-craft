@@ -536,16 +536,18 @@ const buildHoldMine = mkHoldMine((hit) => BuildMode.onMouse(0, hit));
     引信 1.5s(儿童留足走开时间) · 空气/水/创造专属免疫(hard 缺失判据) ·
     不伤玩家(儿童挖矿神器口径)。建造私有差异: 零掉落零任务零怪物(创造场),
     破坏记账走 buildJournal——爆炸也是玩家改动, 重进保留弹坑。
-    **聚叠爆**(2026-12 用户票): 圈内 TNT 不再各自接力点燃, 而是并入同一次
-    爆炸——半径随簇内块数增长(每块 +BUILD_TNT_STACK_STEP), BUILD_TNT_MAX
-    封顶(玩法平衡 + 单帧结算成本护栏), 封顶后圈内多余 TNT 只被消耗不增幅。
+    **聚叠爆**(2026-12 用户票): 爆源**基础半径(BUILD_TNT_R)内**的 TNT 并入
+    同一次爆炸——半径随簇内块数增长(每块 +BUILD_TNT_STACK_STEP),
+    BUILD_TNT_MAX 封顶(致密堆叠的威力护栏); 吸收半径**不随簇增长**——
+    长条不会被一口吞成巨爆, 圈内更远的 TNT 走链式依次引爆(各自引信+
+    各自爆炸, 一节节炸过去, 2026-12 用户票改口)。
     点燃走左键(挖路径, 手持任意): 「指着 TNT 左键=引爆, 右键/
     触屏轻点=照常摆放」(2026-12 用户票改口: 摆放键不触发 TNT); 触屏点燃=挖
     动作路径(铲子 ⛏️ 瞄 TNT 短按/长按连挖扫过), TNT 面上贴放不再被点燃吞掉。 */
 const BUILD_TNT_FUSE = 1.5; /* 引信秒数(探险 ADV_TNT_FUSE 同款) */
 const BUILD_TNT_R = 3.5; /* 单块爆炸半径(探险 ADV_TNT_R 同款) */
 const BUILD_TNT_STACK_STEP = 1.25; /* 聚叠步长: 簇内每多一块 TNT 的半径增幅 */
-const BUILD_TNT_MAX = 8; /* 聚叠封顶块数(超过只消耗不增幅; 8 块=半径 12.25 上限) */
+const BUILD_TNT_MAX = 8; /* 聚叠封顶块数(致密堆叠的威力护栏; 8 块=半径 12.25 上限), 封顶溢出的圈内 TNT 链式接力 */
 const buildFuses = []; /* 已点燃引信 {x, y, z, t, sparkT} */
 /* 引信不跨场引爆(会在新图坐标起爆=串档事故, 探险同款) */
 function buildTntReset() {
@@ -561,9 +563,11 @@ function buildIgnite(x, y, z) {
   SpeechKit.speak('点燃啦，快退后！');
   showToast('🧨 点燃啦，快退后！', 2200);
 }
-/* 引信倒计时: 顶上火花弧观感 + 到点起爆 */
+/* 引信倒计时: 顶上火花弧观感 + 到点起爆。按点燃顺序处理(先点的先爆,
+   同帧到点从队首起——长条从点击处一节节炸过去); 爆炸会在队尾追加链式
+   引信(新引信 t=满值, 本帧不会连爆) */
 function buildFuseTick(dt) {
-  for (let i = buildFuses.length - 1; i >= 0; i--) {
+  for (let i = 0; i < buildFuses.length; i++) {
     const f = buildFuses[i];
     f.t -= dt;
     f.sparkT -= dt;
@@ -573,6 +577,7 @@ function buildFuseTick(dt) {
     }
     if (f.t <= 0) {
       buildFuses.splice(i, 1);
+      i--; /* 补位: 后续元素前移, 本下标不跳过 */
       /* 块还在才爆: 被同伴聚叠爆吞并的 TNT, 其残留引信就地熄灭(否则空爆二次结算) */
       if (getBlock(f.x, f.y, f.z) === B_TNT) {
         buildExplode(f.x, f.y, f.z);
@@ -580,42 +585,35 @@ function buildFuseTick(dt) {
     }
   }
 }
-/* 连环簇吸收(聚叠爆的「叠」字本体): 从爆源出发 flood fill——扫描半径随簇内
-    块数增长(每块 +BUILD_TNT_STACK_STEP), 反复全径扫描把圈内新 TNT 并入簇,
-    直到无新 TNT 或 BUILD_TNT_MAX 封顶。终态不变量: 返回半径内所有 TNT
-    或已在簇内、或属封顶溢出(球遍历只消耗不增幅)。 */
+/* 核心簇吸收(聚叠爆的「叠」字本体): 爆源**固定半径(BUILD_TNT_R)**内的
+    TNT 一次全吞并簇——吸收半径不随簇增长(长条不会被一口吞成巨爆),
+    BUILD_TNT_MAX 仍封顶(致密堆叠的威力护栏)。簇外圈内 TNT 不在这里,
+    由 buildExplode 的破坏循环链式依次点燃。 */
 function buildTntCluster(x, y, z) {
   const cx = x + 0.5; const cy = y + 0.5; const cz = z + 0.5;
   const cells = [[x, y, z]];
-  const seen = new Set([blockKey(x, y, z)]);
   let n = 1;
-  for (;;) {
-    const R = BUILD_TNT_R + (n - 1) * BUILD_TNT_STACK_STEP;
-    const r = Math.ceil(R);
-    let grown = false;
-    for (let dx = -r; dx <= r && n < BUILD_TNT_MAX; dx++) {
-      for (let dy = -r; dy <= r && n < BUILD_TNT_MAX; dy++) {
-        for (let dz = -r; dz <= r && n < BUILD_TNT_MAX; dz++) {
-          const bx = x + dx; const by = y + dy; const bz = z + dz;
-          if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > R) continue;
-          const k = blockKey(bx, by, bz);
-          if (seen.has(k) || getBlock(bx, by, bz) !== B_TNT) continue;
-          seen.add(k);
-          cells.push([bx, by, bz]);
-          n++;
-          grown = true;
-        }
+  const r = Math.ceil(BUILD_TNT_R);
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const bx = x + dx; const by = y + dy; const bz = z + dz;
+        if (bx === x && by === y && bz === z) continue; /* 源格已在簇内 */
+        if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > BUILD_TNT_R) continue;
+        if (getBlock(bx, by, bz) !== B_TNT || n >= BUILD_TNT_MAX) continue;
+        cells.push([bx, by, bz]);
+        n++;
       }
     }
-    if (!grown || n >= BUILD_TNT_MAX) break;
   }
   return {cells, n};
 }
-/* 聚叠爆结算: 簇吸收定威力 → Fx.boom 观感(音效震屏内含, 随簇放大) →
-    半径内可破坏格一次批量结算(editBlockBulk: 光场合带一次重算 + 单次收口,
-    取代逐格区域重算——满簇数千格逐格重算是大爆卡顿根因)。碎屑观感改为
-    破坏格采样撒粉(≤24 点, 取代逐格 6 颗 × 数千格的 Mesh 分配), 聚簇补
-    地面尘环(径向低速掀尘)。 */
+/* 聚叠爆结算: 核心簇(基础半径内)吸收定威力 → Fx.boom 观感(音效震屏内含,
+    随簇放大) → 簇内 TNT 一次批量吞并(editBlockBulk: 光场合带一次重算 +
+    单次收口, 取代逐格区域重算——满簇数千格逐格重算是大爆卡顿根因) →
+    最终半径遍历破坏, 圈内其余 TNT **链式依次点燃**(各自引信各自爆,
+    一节节炸过去)。碎屑观感为破坏格采样撒粉(≤24 点, 取代逐格 6 颗 ×
+    数千格的 Mesh 分配), 聚簇补地面尘环(径向低速掀尘)。 */
 function buildExplode(x, y, z) {
   const cl = buildTntCluster(x, y, z);
   const R = BUILD_TNT_R + (cl.n - 1) * BUILD_TNT_STACK_STEP;
@@ -640,6 +638,10 @@ function buildExplode(x, y, z) {
         const id = getBlock(bx, by, bz);
         const def = id ? BLOCKS[id] : null;
         if (id === 0 || !def || def.hard == null) continue; /* 空气/水/创造专属免疫(越界读 0 同此分支) */
+        if (id === B_TNT) { // 圈内 TNT 链式依次点燃(不吞并不破坏, 接力棒)
+          buildIgnite(bx, by, bz);
+          continue;
+        }
         seen.add(k);
         cells.push({x: bx, y: by, z: bz});
       }
