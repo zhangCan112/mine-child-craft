@@ -189,7 +189,7 @@ function decodeGen(rawBytes, hsets) {
   return cols;
 }
 
-test('W2-07 JS gen 与 GDScript 参考 canonical pal/ids SHA 逐区段相同（9 区块）', { skip: 'W2-07 已知未完成项：JS gen 基岩位图 rng 复刻分歧（bit 96 起与生成器错位）尚未定位修复，SHA 锁暂跳过，归票 W2-07b；修复后移除 skip' }, () => {
+test('W2-07 JS gen 与 GDScript 参考 canonical pal/ids SHA 逐区段相同（9 区块）', () => {
   const fx = parseFixture();
   const batch = makeBatch(loadJsSrc());
   const out = rd64(batch.gen(toB64(fx.genIn)));

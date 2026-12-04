@@ -1,0 +1,33 @@
+# W4-04 zh_cn 接入 + HUD 截图验收
+> 依赖：W3-04（烘焙器链 / icon）、W4-02（屏幕皮肤 / tooltip）、W4-03（全部组件）· 预估 1.0 d · 上游：m1-w3-plan §1.7、spec-v0.1 §5.1（zh_cn 行）、§6.1（字体 / 阴影 / tooltip）、decisions-log P-13、API §3.8（显示名经 `TranslationServer`）、§3.12（manifest）· 对应验收 A8 · 写域 = B 线（`.scratch` 记录）
+
+## 目标
+中文接入（P-13）：`zh_cn.json` → `.po` → `TranslationServer`（物品 / 方块名）；位图 ASCII 字体 + CJK 回落字体进 vanilla 皮肤；全 HUD 截图验收（≥ 8 张）并落 `.scratch/mc-engine/hud-shots.md`（截图索引 + 目检记录 + 像素断言结果）。
+
+## 契约
+1. `godot/tools/bake-vanilla-lang.mjs`（零依赖，风格照其它烘焙器）：输入 `raw/lang/zh_cn.json`；输出 `packs/vanilla/lang/zh_cn.po`（UTF-8 无 BOM；头 `msgid ""` / `msgstr ""` / `"Language: zh_CN\n"` / `"Project-Id-Version: vanilla 1.21.4\n"` / `"Content-Type: text/plain; charset=UTF-8\n"` / `"MIME-Version: 1.0\n"`）；只收 `item.minecraft.*` / `block.minecraft.*`；每条 `msgid "<键>"` + `msgstr "<中文>"`（转义 `"` 与 `\`，换行用 `\n`）；`--verify`：重算 sha1 比 `bake-manifest.json`（追加）并打印 `{keys}`，< 1500 → exit 1。
+2. `packs/vanilla/manifest.json` 加 `"lang": "lang/*.po"`、`"locale": "zh_CN"`；`mc_packs.gd`：`_collect_data` 支持 `.po`（非 JSON / 非 tres 的第三类）；`load` 末尾对每个 `.po` → `ResourceLoader.load(path)` 得 `Translation` → `TranslationServer.add_translation` 并记录到本包；manifest `locale` 非空且 `ProjectSettings.get_setting("mc/locale", "")` 为空 → `TranslationServer.set_locale(locale)`；`unload` → `remove_translation`。
+3. 字体：烘焙器另产 `packs/vanilla/font/mc_ascii.fnt`（BMFont 文本：`info face="mc_ascii" size=8`、`common lineHeight=9`、`page id=0 file="default.png"`、`chars count=95`：`char id=<32+i> x=(i%16)*8 y=floor(i/16)*8 width=6 height=8 xoffset=0 yoffset=0 xadvance=7 page=0 chnl=0`——行列映射**以 read_image 目检 `default.png` 校正**）；Godot 导入 `.fnt` 得 `FontFile`；`packs/vanilla/hud/java_desktop/font_cjk.tres`（`SystemFont`：`font_names = ["Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"]`，`antialiasing = 0`、`hinting = 0`、`subpixel_positioning = 0`、`font_size` 不设）；`font_main.tres`（`FontVariation`：`base_font = mc_ascii`，`fallbacks` 由 `mc_ascii` 的 `fallbacks = [font_cjk]` 承担——直接在导入后的 `mc_ascii.fnt` 导入设置里加 fallback，或用 `FontVariation`）；vanilla 皮肤所有 `Label`（物品名 / 快捷栏计数 / tooltip / 标题 / 经验等级）`theme_override_fonts/font` 指向它，`LabelSettings`：`font_size = 8`、`shadow_color = Color("#3F3F3F")`、`shadow_offset = Vector2(1, 1)`。
+4. `hud_text.gd` / `item_type_cache` 不改（W4-01 已定键序，`ItemType.name` 自动变中文）；`hud_shot.gd` 加 `--scene=zh`（= basic 且选中 `oak_log` 显示物品名；再开物品栏屏并显示 `stick` tooltip）→ `hud_zh_item_name.png` / `hud_inventory_zh.png`；CJK 断言：物品名 `Label` 矩形内非背景像素 ≥ 20 且字形占比 < 60 %（非方框 / 非实心）；tooltip 断言：边框紫 `#5000FF` 与底 `#100010` 像素各 ≥ 1。
+5. `.scratch/mc-engine/hud-shots.md`（write 直写，只追加不删）：表 = 场景 | 文件 | 命令 | 断言结果 | 目检结论（对照 spec §6.1：心 / 腿 / 快捷栏 / 经验条 / 物品名 / 面板 / 手持 / 暂停 / 设置 / F3 / 中文）。
+
+## 验收
+1. `node godot/tools/bake-vanilla-lang.mjs` → `--verify` exit 0（打印 keys ≥ 1500）；`--import` 两遍后 `Test-Path godot/packs/vanilla/lang/zh_cn.translation` 与 `font/mc_ascii.fnt` 的导入产物为 true。
+2. `GUT(res://tests/unit/test_vanilla_lang.gd)`：`Mc.packs.load("res://packs/vanilla")` 后 `TranslationServer.get_locale() == "zh_CN"`、`translate("item.minecraft.stick") == "木棍"`、`"block.minecraft.crafting_table" == "工作台"`、`"block.minecraft.oak_log" == "橡木原木"`、`HudText.item_name(&"minecraft:oak_planks") == "橡木木板"`（`place_block` 路径）、`HudText.item_name(&"minecraft:stick") == "木棍"`；`unload("vanilla")` → `translate("item.minecraft.stick") == "item.minecraft.stick"`；ProjectSettings `mc/locale = "en"` 时 `set_locale` 不被改（`after_each` 清掉）。
+3. `DESK` 全套：`basic / inventory / crafting / held / pause / settings / f3 / zh` ≥ 8 张 exit 0；`hud_zh_item_name.png` 物品名 CJK 断言过（文本 = "橡木原木"）；`hud_inventory_zh.png` tooltip "木棍" + 配色断言过。
+4. `npm test` 全绿；T1 D 54 / M 177 / N 28；`git status` 无 `raw/` 泄漏、无 `.scratch` 删除；`hud-shots.md` 表 ≥ 8 行。
+5. 票尾 `## 实测记录`：keys 数、字体行列映射校正结果、截图清单与断言、未决。
+
+## 不要做
+- 不做 en_us / 语言切换 UI；不用 unifont（GPL）；不做等距图标；不改 W4-01–03 的布局 / 契约（偏差只记实测）；不动 `addons/**`。
+- 不重烘 blocks / items / recipes（只跑 lang 烘焙器 + 三件 `--verify`）；不把中文写进引擎（名字全经 `TranslationServer`）。
+
+## 提示
+- zh_cn.json 键形如 `"item.minecraft.stick": "木棍"`、`"block.minecraft.stone": "石头"`；含 `%s` 之类的格式串不收（只收纯名）；Godot PO 导入器按 `Language` 头定 locale（头写 `zh_CN`，与 manifest `locale` 同写法，免大小写比对坑）；`TranslationServer.translate(key)` 缺键回 key。
+- `.fnt` 的 `page file` 与 PNG 同目录；`default.png` 需导入为纹理（全局 Nearest 已设）；`FontFile` 导入设置里的 Fallbacks 可直接指 `font_cjk.tres`（`.import` 文件提交）。
+- `SystemFont` 在 headless 不可渲染 → 中文断言只在桌面截图脚本做；`--import` 两遍（首次导入 `.po` / `.fnt`，第二遍确保 `.translation` 与 `.fontdata` 落盘）。
+- `bake-manifest.json` 追加 lang 件；`vanilla-raw.test.js` 不涉及。
+- 回执成员变量接；`after_each`：`Mc.packs.unload("vanilla")` + `TranslationServer.set_locale("")`。
+
+## 实测记录
+（待填）

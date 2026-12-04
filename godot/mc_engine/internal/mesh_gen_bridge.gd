@@ -148,7 +148,7 @@ var lx, lz, k, i;
 for (lx = 0; lx < 16; lx++) {
 for (lz = 0; lz < 16; lz++) {
 var hh = h[lx + 16 * lz];
-var ci = lx + 16 * lz;
+var ci = lx * 16 + lz;  // 基岩位图序 = encode 行主序 (lx·16+lz)·3+k（票 W2-07b 裁决：位图行主序）
 col[idx(lx, -64, lz)] = BEDROCK;
 for (k = 0; k < 3; k++) {
 var bi = ci * 3 + k;
@@ -216,7 +216,7 @@ if (cellOK(tx + CROSS[dd][0], tz + CROSS[dd][1]) && col[idx(tx + CROSS[dd][0], b
 }
 }
 }
-// 区段 RLE 输出（首用序 = 写序；槽键 = canonical；pal 序数 = 角色序数）
+// 区段 RLE 输出（槽序 = canonical 升序，W2-07b 裁决；槽键 = canonical；pal 序数 = 角色序数）
 var nSecPos = out.length;
 out.push(0);
 var nSec = 0;
@@ -226,18 +226,22 @@ var any = false;
 for (i = 0; i < 4096; i++) { if (col[off + i] !== 0) { any = true; break; } }
 if (!any) continue;
 nSec++;
+// W2-07b 裁决：槽序 = canonical 键升序（对齐 GDScript col_sections_canonical；写入序 JS 不可复现）
 var slot = [0, -1, -1, -1, -1, -1, -1, -1, -1];
-var pal = [0];  // GDScript Section.pal 预占槽 0 = AIR（首用序从 1 起）
+var pal = [0];  // GDScript Section.pal 预占槽 0 = AIR
+var seen = {};
+var present = [];
+for (i = 0; i < 4096; i++) {
+var m0 = col[off + i];
+if (m0 !== 0 && !seen[m0]) { seen[m0] = 1; present.push(m0); }
+}
+present.sort(function (a2, b2) { return a2 - b2; });
+for (i = 0; i < present.length; i++) { slot[present[i]] = i + 1; pal.push(present[i]); }
 var runs = [];
 var runSlot = -1, runC = 0;
 for (i = 0; i < 4096; i++) {
 var m = col[off + i];
 var sl = slot[m];
-if (sl < 0) {
-sl = pal.length;
-slot[m] = sl;
-pal.push(m === 0 ? 0 : CANON_ROLE[m]);
-}
 if (sl === runSlot && runC < 255) { runC++; }
 else {
 if (runC > 0) { runs.push(runC, runSlot); }
@@ -392,7 +396,7 @@ func _flush(kind: String) -> void:
 		bytes = scan_wire(list)
 	var t_enc := Time.get_ticks_usec()
 	# eval（入参 / 出参均 base64；get_string_from_latin1 在 4.7.2 缺失，偏差见实测记录）
-	var out = _call_js(kind, bytes)
+	var out = _call_js("scan" if kind == "mesh" else kind, bytes)  # W2-07b：JS 侧函数名 = scan（mesh 是 GDScript 侧 kind）
 	var t_eval := Time.get_ticks_usec()
 	var ok := typeof(out) == TYPE_PACKED_BYTE_ARRAY
 	var decoded: Array = []
@@ -799,7 +803,7 @@ static func _canon_of_role(role: int, h: PackedByteArray, cell_i: int) -> int:
 	return role
 
 
-# GDScript 列 → canonical 区段（pal 序 = index_of 首用序；对拍 / fixture 共用）
+# GDScript 列 → canonical 区段（pal 序 = canonical 键升序，W2-07b 裁决；对拍 / fixture 共用）
 static func col_sections_canonical(col) -> Array:
 	var out: Array = []
 	for sy in range(SECTION_N):
@@ -807,7 +811,7 @@ static func col_sections_canonical(col) -> Array:
 		if sec == null:
 			continue
 		var pal := PackedInt32Array()
-		var slot := {}
+		var uniq := {}
 		var remap := PackedByteArray()
 		remap.resize(sec.pal.size())
 		for i in range(sec.pal.size()):
@@ -815,14 +819,20 @@ static func col_sections_canonical(col) -> Array:
 			var k := 0
 			if st.def_id != &"":
 				k = _canon_of_def(String(st.def_id))
-			if not slot.has(k):
-				slot[k] = pal.size()
-				pal.append(k)
-			remap[i] = slot[k]
+			uniq[k] = true
+			remap[i] = k
+		# W2-07b 裁决：canonical 键升序定槽（JS 按格序填体素，无法复现 Section 写入序）
+		var keys: Array = uniq.keys()
+		keys.sort()
+		for i in range(keys.size()):
+			pal.append(keys[i])
+		var slot_of := {}
+		for i in range(pal.size()):
+			slot_of[pal[i]] = i
 		var ids := PackedByteArray()
 		ids.resize(SEC_CELLS)
 		for i in range(SEC_CELLS):
-			ids[i] = remap[sec.ids[i]]
+			ids[i] = slot_of[remap[sec.ids[i]]]
 		out.append({"sy": sy, "pal": pal, "ids": ids})
 	return out
 

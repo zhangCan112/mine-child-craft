@@ -1,5 +1,5 @@
 ## mc_inventory.gd — public
-## 职责：库存纯值类（玩家背包 / 箱子 / 熔炉 / 合成格同一模型；W2-03 的 McPlayer.inventory 类型前置）
+## 职责：库存纯值类（玩家背包 / 箱子 / 熔炉 / 合成格同一模型；W2-03 的 McPlayer.inventory 类型前置；W3-02 加存档快照 _to_array / _from_array）
 ## interface: size · get_slot / set_slot / add / remove / count_of · signal changed
 ## 依赖: Mc（门面）、McStack / McItemDef（堆叠上限）
 ## 可测性: 零 Node·零 SceneTree（tests/unit/test_entities_raycast.gd 直测）
@@ -92,6 +92,38 @@ func count_of(id: StringName) -> int:
 		if not slot.is_empty() and slot.item_id == id:
 			n += slot.count
 	return n
+
+
+# ===== W3-02 契约 4：存档快照（逐槽 [String(id), count, data]，空槽 = []）=====
+
+func _to_array() -> Array:
+	var out: Array = []
+	for s in _slots:
+		if s.is_empty():
+			out.append([])
+		else:
+			out.append([String(s.item_id), s.count, s.data.duplicate()])
+	return out
+
+
+# 长度 ≠ size → push_error 忽略；JSON 反序列化容错（空槽 / 缺键 → 空栈）；成功后 changed
+func _from_array(a: Array) -> void:
+	if a.size() != size:
+		push_error("McInventory._from_array：长度 %d ≠ size %d，忽略" % [a.size(), size])
+		return
+	for i in range(size):
+		var s := McStack.new()
+		var slot_v: Variant = a[i]
+		if slot_v is Array and (slot_v as Array).size() >= 3:
+			var slot: Array = slot_v
+			var cnt := int(slot[1])
+			if not String(slot[0]).is_empty() and cnt > 0:
+				s.item_id = StringName(String(slot[0]))
+				s.count = cnt
+				if slot[2] is Dictionary:
+					s.data = slot[2]
+		_slots[i] = s
+	changed.emit()
 
 
 # 堆叠上限：注册表缺省回落 McItemDef 缺省（不写死字面量）

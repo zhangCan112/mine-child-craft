@@ -1,5 +1,5 @@
 ## mc_player.gd — public
-## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）
+## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
@@ -344,6 +344,7 @@ func _save_dict() -> Dictionary:
 		"selected_slot": selected_slot,
 		"pose": String(_pose_applied),
 		"pos": [global_position.x, global_position.y, global_position.z],
+		"inventory": inventory._to_array(),
 	}
 
 
@@ -359,6 +360,10 @@ func _load_dict(d: Dictionary) -> void:
 	var pos_a: Array = d.get("pos", [])
 	if pos_a.size() == 3:
 		teleport(Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2])))
+	var inv_a: Variant = d.get("inventory")
+	if inv_a is Array:
+		inventory._from_array(inv_a)
+		stats_changed.emit(self)
 
 
 # pose 校验（契约 5）：swim / crawl push_warning 忽略；sneak→stand 先临时换站姿形状 test_move(ZERO)
@@ -413,8 +418,12 @@ func _half_width() -> float:
 
 # ===== W2-04：挖掘 / 放置（每 tick 一次，tick 首帧） =====
 
+# 快捷栏格数（结构常量，非玩法数值；t3:allow 票 W3-02 契约 6）
+const _HOTBAR_N := 9
+
 # 攻击按住 → 挖掘步进（换目标/松开清零、裂纹、破坏结算）；use 按下 → 放置校验链
 func _gameplay_tick() -> void:
+	_hotbar_tick()
 	if Mc.world == null or _miner == null:
 		return
 	var held := Mc.input != null and Mc.input.is_pressed(&"attack")
@@ -574,3 +583,36 @@ func _place_props(pb: StringName, normal: Vector3) -> Dictionary:
 		else:
 			props["axis"] = &"z"
 	return props
+
+
+# ===== W3-02：36 格规则（快捷栏 1–9 / 滚轮 / Q 丢弃，每 tick 一次，tick 首帧） =====
+
+# ① 滚轮切换（wrapi 环绕）② hotbar_1…9 直选 ③ drop（sprint 同按 = 整组）；选中格变化 → stats_changed
+func _hotbar_tick() -> void:
+	if Mc.input == null:
+		return
+	var prev := selected_slot
+	var w := Mc.input._take_wheel()
+	if w != 0:
+		selected_slot = wrapi(selected_slot + w, 0, _HOTBAR_N)
+	for k in range(1, _HOTBAR_N + 1):
+		if Mc.input.just_pressed(StringName("hotbar_" + str(k))):
+			selected_slot = k - 1
+	if Mc.input.just_pressed(&"drop"):
+		_drop_selected(Mc.input.is_pressed(&"sprint"))
+	if selected_slot != prev:
+		stats_changed.emit(self)
+
+
+# 丢弃：Q = 1 个、Ctrl+Q（sprint 同按）= 整组 → mc:item {stack, thrown: true}（初速 / 拾取延迟 W2-05 实体处理）
+func _drop_selected(all: bool) -> void:
+	var stack := inventory.get_slot(selected_slot)
+	if stack.is_empty():
+		return
+	var n: int = stack.count if all else 1
+	var look := -_camera.global_basis.z
+	Mc.entities.spawn(&"mc:item", eye_pos() + look * 0.3, {
+		"stack": {"item_id": String(stack.item_id), "count": n, "data": stack.data.duplicate()},
+		"thrown": true,
+	})
+	inventory.set_slot(selected_slot, stack.with_count(stack.count - n))

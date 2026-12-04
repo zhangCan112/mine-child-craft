@@ -91,6 +91,9 @@ func _parse_property(object : Object, type, path : String, hint, hint_text : Str
 			)).call_deferred()
 			return false
 
+		_:
+			return false
+
 
 func _on_texture_frame_value_changed(new_value : float, object : Object):
 	if object.texture is AtlasTexture:

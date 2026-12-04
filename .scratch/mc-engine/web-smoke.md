@@ -1,6 +1,6 @@
 # W0-07 Web 导出冒烟记录
 
-- 日期: 2026-12-03 18:09
+- 日期: 2026-12-04 07:21
 - Godot: E:\godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe
 - --import 退出码: 0
 - --export-release 退出码: 0
@@ -8,7 +8,7 @@
   - index.html: 5438 字节 (0.01 MB)
   - index.js: 279815 字节 (0.27 MB)
   - index.wasm: 39514754 字节 (37.68 MB)
-  - index.pck: 231096 字节 (0.22 MB)
+  - index.pck: 508732 字节 (0.49 MB)
 - pck 含 res://tests/: False (期望 False)
 - WARNING 条数: 0
 - 浏览器手开清单(实机人工):

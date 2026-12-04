@@ -17,6 +17,8 @@ var _ready_cols: Dictionary = {}
 
 
 func _ready() -> void:
+	if not Mc.packs.has(&"vanilla"):
+		Mc.packs.load("res://packs/vanilla")  # W2-07b：Web 桥页零包启动壳不装包，gen 线 Mc.blocks.state 需方块表
 	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(sc.new())
 	_run()

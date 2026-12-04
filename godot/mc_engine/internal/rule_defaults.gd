@@ -43,6 +43,10 @@ const _DEFAULTS := {
 	&"item_drag": 1.0,
 	&"item_ground_friction": 0.5,
 	&"item_throw_speed": 0.5,
+	&"item_name_hold_ticks": 10,
+	&"item_name_fade_ticks": 2,
+	&"hand_swing_ticks": 4,
+	&"air_max_ticks": 20,
 	&"xp_level_curve": [],
 	&"autosave_interval_ticks": 0,
 }
