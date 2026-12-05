@@ -1,0 +1,27 @@
+{
+  "id": "creeper",
+  "sample_rate": 20,
+  "animations": {
+    "legs": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "swelling": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "legs": 4,
+    "swelling": 6
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "creeper/creeper.png"
+}

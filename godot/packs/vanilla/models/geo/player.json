@@ -1,0 +1,539 @@
+{
+  "id": "player",
+  "texture": [
+    64,
+    32
+  ],
+  "visible_bounds": [
+    1,
+    2,
+    1
+  ],
+  "bones": [
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": []
+    },
+    {
+      "name": "body",
+      "parent": "waist",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            12,
+            -2
+          ],
+          "size": [
+            8,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              16,
+              16,
+              8,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "waist",
+      "parent": "root",
+      "pivot": [
+        0,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": []
+    },
+    {
+      "name": "head",
+      "parent": "body",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            24,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              8,
+              8,
+              8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cape",
+      "parent": "body",
+      "pivot": [
+        0,
+        24,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": []
+    },
+    {
+      "name": "hat",
+      "parent": "head",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            24,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              32,
+              0,
+              8,
+              8,
+              8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "leftArm",
+      "parent": "body",
+      "pivot": [
+        5,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            12,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              32,
+              48,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "leftSleeve",
+      "parent": "leftArm",
+      "pivot": [
+        5,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            12,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.25,
+          "uv": {
+            "box": [
+              48,
+              48,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "leftItem",
+      "parent": "leftArm",
+      "pivot": [
+        6,
+        15,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": []
+    },
+    {
+      "name": "rightArm",
+      "parent": "body",
+      "pivot": [
+        -5,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            12,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              40,
+              16,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rightSleeve",
+      "parent": "rightArm",
+      "pivot": [
+        -5,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            12,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.25,
+          "uv": {
+            "box": [
+              40,
+              32,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rightItem",
+      "parent": "rightArm",
+      "pivot": [
+        -6,
+        15,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": []
+    },
+    {
+      "name": "leftLeg",
+      "parent": "root",
+      "pivot": [
+        1.9,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -0.1,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              16,
+              48,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "leftPants",
+      "parent": "leftLeg",
+      "pivot": [
+        1.9,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -0.1,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.25,
+          "uv": {
+            "box": [
+              0,
+              48,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rightLeg",
+      "parent": "root",
+      "pivot": [
+        -1.9,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3.9,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              0,
+              16,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rightPants",
+      "parent": "rightLeg",
+      "pivot": [
+        -1.9,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3.9,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.25,
+          "uv": {
+            "box": [
+              0,
+              32,
+              4,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "jacket",
+      "parent": "body",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            12,
+            -2
+          ],
+          "size": [
+            8,
+            12,
+            4
+          ],
+          "inflate": 0.25,
+          "uv": {
+            "box": [
+              16,
+              32,
+              8,
+              12,
+              4
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "filtered_never_render": []
+}

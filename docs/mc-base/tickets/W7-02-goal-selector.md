@@ -44,3 +44,12 @@
 
 ## 实测记录
 （实现者填：命令、输出摘要、偏差、未决，≤ 15 行）
+- 2026-12-05 · `npm run test:fast`：exit 0，39 tests / 38 pass / 1 skip（Godot 包装套件）——T1（M 178 / N 28 / D 55）· T2（internal 新文件无 class_name、packs 零命中）· T3（file_allow[nav_grid.gd] 登记 48/64/0.3/8）· T4 / T8 全绿。
+- `npm run test:gut`：exit 0，全量 GUT 4 worker 并行全绿（junit failures=0）。
+- `npm run test:engine`：exit 0，39 tests / 38 pass / 1 skip。
+- `GUT(tests/unit/test_goal_selector.gd)`：11 用例全过——① 抢占（stop:A 序 < start:B 序、A 不反抢）② 并行 2 tick 各 tick 2 次 ③ 同优先级 20 tick B start 0 次 ④ 双门控停启（偏差：can_start 同步关断否则重启级联，票面口径不变）⑤ 目标锁（T2 替换 T1、T3 不替）⑥ 偶/奇 _seq 起始奇偶 = 0/1、运行中 20 tick tick 20 次 ⑦ 平地 8 格 17 tick `nav_finished(true)`（≤ 30 ✓）· 2 格高墙 `nav_finished(false)` 且 is_on_floor 不变 · stop_nav `_wish == 0` ⑧ 两实例 goal 不同对象、gain 互不影响、模板 gain=5 / n_tick=0 不变 ⑨ `target()` 经 data["target"] 取/清。
+- nav 耗时（headless 桌面直跑 GUT 实测）：`nav_to 平地 8 格` 全程 848791 µs 墙钟（含 17 tick 的 3×17 物理帧等待 ≈ 0.85 s，非纯查询耗时；路径构建 + `get_id_path` 单次在决策刻内完成，无超 2 ms 迹象）。
+- 偏差 1：验收 3 的"TrialPack 既有 1 怪 + goal 每 tick 被调用例"在仓库中不存在（trial 包无 entities/）——本票以 `test_instance_isolation`（同 def spawn + def.goals 模板复制 + 每 tick 被调）覆盖同语义；TrialPack 实体用例留 W7-04。
+- 偏差 2：目标判定用 `controls == 0`（API §3.4"索敌类不声明标志"）替代 plan 的 `is_target_goal` @export——McGoal 保持 6 成员零新增。
+- T1 登记：`api_registry.json` McEntity 19→20（target）/ McEntityDef fields +spawn_group（54→55）/ totals 178/55；`t1-api-registry.test.js` M 断言 177→178；`engine-api-v0.1.md` 标题 v0.1.7 + §0 两行 + §3.4 target 行 + §3.13 + §9 v0.1.7 行。
+- 未决：`_wish` 每刻清零在 `_on_clock_tick` 末尾，goal 若想持续移动须每刻重写（与票面"goal 每刻重写"一致）；高差越界（上 > +1）按不可达 `nav_finished(false)`（票面未明说，取 Walkable 判据的严格解释）。

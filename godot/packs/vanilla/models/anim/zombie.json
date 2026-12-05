@@ -1,0 +1,33 @@
+{
+  "id": "zombie",
+  "sample_rate": 20,
+  "animations": {
+    "attack_bare_hand": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "swimming": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_attack_bare_hand": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "attack_bare_hand": 2,
+    "swimming": 6,
+    "baby_attack_bare_hand": 2
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "zombie/zombie.png"
+}

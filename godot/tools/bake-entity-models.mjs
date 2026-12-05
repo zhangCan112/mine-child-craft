@@ -1,0 +1,196 @@
+// ==== bake-entity-models.mjs ====
+// 名称: bake-entity-models
+// 职责: 驱动 geo + anim 解析 → packs/vanilla/models/{geo,anim}/<id>.json，追加 BAKE_MANIFEST.baked
+// 用法: node godot/tools/bake-entity-models.mjs [--ids a,b,c] [--geo-only] [--verify]
+//       --ids 缺省 zombie,creeper,player；--verify 读清单+产物打印统计，任一件 bone 数 0 → 退出码 1
+// 边界: 零依赖(Node >= 20)；纯 Node 离线，不跑 Godot（W7-03 才烘 ArrayMesh）
+// 数据: geo 默认 resource_pack/models/entity/<id>.geo.json；player 特例取
+//       humanoid.custom.geo.json 的 geometry.humanoid.custom（实测：本版无 mobs.json/geometry.humanoid）；
+//       贴图名从 resource_pack/entity/<id>.entity.json 的 textures.default 解析，缺则目录同名约定
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseGeo } from './parse-geo.mjs';
+import { parseAnimation } from './parse-animation.mjs';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)); // 仓库根
+const CACHE = path.join(ROOT, 'godot', '.cache', 'bedrock-samples');
+const MODELS = path.join(ROOT, 'godot', 'packs', 'vanilla', 'models');
+const MANIFEST = path.join(MODELS, 'BAKE_MANIFEST.json');
+const GEO_SRC = path.join(CACHE, 'resource_pack', 'models', 'entity');
+const ANIM_SRC = path.join(CACHE, 'resource_pack', 'animations');
+const ENT_SRC = path.join(CACHE, 'resource_pack', 'entity');
+const TEX_PACK = path.join(ROOT, 'godot', 'packs', 'vanilla', 'textures', 'entity');
+// R11 14 敌对（M1 敌对面）；player 几何特例映射
+const GEO_ALIAS = { player: { file: 'humanoid.custom.geo.json', identifier: 'humanoid.custom' } };
+const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
+
+function geoSourcePath(id) {
+  if (GEO_ALIAS[id]) return path.join(GEO_SRC, GEO_ALIAS[id].file);
+  return path.join(GEO_SRC, id + '.geo.json');
+}
+
+function parseGeoFor(id) {
+  const p = geoSourcePath(id);
+  if (!fs.existsSync(p)) return { error: '缺 geo 源: ' + path.basename(p) };
+  const json = JSON.parse(fs.readFileSync(p, 'utf8'));
+  const ident = GEO_ALIAS[id] ? GEO_ALIAS[id].identifier : id;
+  const out = parseGeo(json, ident);
+  out.id = id; // 产物文件名 id 为准（ident 可能是 humanoid.custom 这类别名）
+  return out;
+}
+
+// textures.default → packs 内相对路径；解析失败回退目录同名约定
+function resolveTexture(id) {
+  const entFile = path.join(ENT_SRC, id + '.entity.json');
+  let raw = null;
+  if (fs.existsSync(entFile)) {
+    try {
+      const ent = JSON.parse(fs.readFileSync(entFile, 'utf8'));
+      const d = ent['minecraft:client_entity'] || {};
+      const desc = d.description || d;
+      const t = desc.textures && desc.textures.default;
+      if (typeof t === 'string') raw = t;
+    } catch { /* 损坏则走约定 */ }
+  }
+  if (raw) {
+    // 形如 textures/entity/zombie/zombie 或 textures/entity/steve
+    const rel = raw.replace(/^textures\/entity\//, '') + '.png';
+    for (const cand of [rel, 'player/wide/' + rel]) {
+      if (fs.existsSync(path.join(TEX_PACK, cand))) return cand;
+    }
+  }
+  for (const cand of [id + '/' + id + '.png', id + '.png', PLAYER_TEXTURE_FALLBACK]) {
+    if (fs.existsSync(path.join(TEX_PACK, cand))) return cand;
+  }
+  return null;
+}
+
+function bakeAnim(id) {
+  const out = parseAnimation({ animations: {} }, id);
+  // player 用 humanoid 前缀动画（实测：bedrock 无 animation.player.*，玩家挂 humanoid）
+  const prefixIds = id === 'player' ? [id, 'humanoid'] : [id];
+  // 扫全部 animation 文件，按 id 前缀过滤合并
+  const files = fs.readdirSync(ANIM_SRC).filter((f) => f.endsWith('.json'));
+  const animNames = [];
+  out.skipped_files = [];
+  for (const pid of prefixIds) {
+    for (const f of files) {
+      let json;
+      try {
+        json = JSON.parse(fs.readFileSync(path.join(ANIM_SRC, f), 'utf8'));
+      } catch {
+        // 部分官方文件含 // 注释（非严格 JSON）→ 跳过并记名，不猜内容
+        out.skipped_files.push(f);
+        continue;
+      }
+      const part = parseAnimation(json, pid);
+      Object.assign(out.animations, part.animations);
+      for (const [k, v] of Object.entries(part.skipped_molang)) out.skipped_molang[k] = v;
+    }
+  }
+  return out;
+}
+
+function bakeOne(id, geoOnly) {
+  const geo = parseGeoFor(id);
+  if (geo.error) return { id, error: geo.error };
+  const rec = {
+    id,
+    texture: resolveTexture(id),
+    bones: geo.bones.length,
+    cubes: geo.bones.reduce((s, b) => s + b.cubes.length, 0),
+  };
+  fs.mkdirSync(path.join(MODELS, 'geo'), { recursive: true });
+  fs.writeFileSync(path.join(MODELS, 'geo', id + '.json'), JSON.stringify(geo, null, 2) + '\n', 'utf8');
+  if (!geoOnly) {
+    const anim = bakeAnim(id);
+    anim.texture = rec.texture;
+    fs.mkdirSync(path.join(MODELS, 'anim'), { recursive: true });
+    fs.writeFileSync(path.join(MODELS, 'anim', id + '.json'), JSON.stringify(anim, null, 2) + '\n', 'utf8');
+    rec.anims = Object.keys(anim.animations).length;
+    rec.tracks = Object.values(anim.animations).reduce((s, a) => s + Object.keys(a.tracks).length, 0);
+    rec.skipped_molang = anim.skipped_molang;
+  }
+  return rec;
+}
+
+function loadManifest() {
+  if (fs.existsSync(MANIFEST)) {
+    try { return JSON.parse(fs.readFileSync(MANIFEST, 'utf8')); } catch { return {}; }
+  }
+  return {};
+}
+
+const args = process.argv.slice(2);
+const verifyOnly = args.includes('--verify');
+const geoOnly = args.includes('--geo-only');
+let ids = ['zombie', 'creeper', 'player'];
+const idsIdx = args.indexOf('--ids');
+if (idsIdx >= 0) ids = args[idsIdx + 1].split(',').map((s) => s.trim()).filter(Boolean);
+
+if (verifyOnly) {
+  const manifest = loadManifest();
+  let bad = 0;
+  const rows = [];
+  for (const id of ids) {
+    const geoPath = path.join(MODELS, 'geo', id + '.json');
+    const animPath = path.join(MODELS, 'anim', id + '.json');
+    if (!fs.existsSync(geoPath)) {
+      rows.push({ id, error: '缺 geo 产物' });
+      bad++;
+      continue;
+    }
+    const geo = JSON.parse(fs.readFileSync(geoPath, 'utf8'));
+    const bones = geo.bones.length;
+    const cubes = geo.bones.reduce((s, b) => s + b.cubes.length, 0);
+    let anims = 0, tracks = 0, skipped = 0;
+    if (!geoOnly) {
+      if (!fs.existsSync(animPath)) {
+        rows.push({ id, error: '缺 anim 产物' });
+        bad++;
+        continue;
+      }
+      const anim = JSON.parse(fs.readFileSync(animPath, 'utf8'));
+      anims = Object.keys(anim.animations).length;
+      tracks = Object.values(anim.animations).reduce((s, a) => s + Object.keys(a.tracks).length, 0);
+      skipped = Object.values(anim.skipped_molang || {}).reduce((s, n) => s + n, 0);
+    }
+    rows.push({ id, bones, cubes, anims, tracks, skipped_molang: skipped });
+    // 验收 5：任一件 bone 数 0 → 退出码 1
+    if (bones === 0) bad++;
+    const bakedRec = manifest.baked && manifest.baked[id];
+    if (!geoOnly && !bakedRec) { console.error('清单缺 baked.' + id); bad++; }
+  }
+  console.table ? console.table(rows) : console.log(JSON.stringify(rows, null, 2));
+  if (bad > 0) {
+    console.error('--verify 失败: ' + bad + ' 项不符');
+    process.exit(1);
+  }
+  console.log(JSON.stringify({ ok: true, ids: ids.length }));
+  process.exit(0);
+}
+
+const manifest = loadManifest();
+manifest.baked = manifest.baked || {};
+let failed = 0;
+for (const id of ids) {
+  const rec = bakeOne(id, geoOnly);
+  if (rec.error) {
+    console.error(id + ': ' + rec.error);
+    failed++;
+    continue;
+  }
+  if (rec.bones === 0) {
+    console.error(id + ': bone 数 0');
+    failed++;
+  }
+  manifest.baked[id] = rec;
+  console.log(JSON.stringify(rec));
+}
+manifest.baked_at = new Date().toISOString();
+fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
+fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+if (failed > 0) process.exit(1);
+console.log(JSON.stringify({ ok: true, baked: ids.length - failed }));

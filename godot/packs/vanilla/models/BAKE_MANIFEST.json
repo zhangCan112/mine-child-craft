@@ -1,0 +1,206 @@
+{
+  "commit": "15701fa9c13923f12662984c32c124327e40e3d3",
+  "branch": "main",
+  "url": "https://github.com/Mojang/bedrock-samples",
+  "fetched_at": "2026-12-05T04:35:50.411Z",
+  "files": {
+    "geo": 193,
+    "anim": 143,
+    "controllers": 73,
+    "entities": 180,
+    "behaviors": 128
+  },
+  "textures": {
+    "mc": "1.21.4",
+    "base": "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/entity/",
+    "files": {
+      "zombie/zombie.png": {
+        "sha1": "4cd2bad79c15ab4fa1578eb0ced03feab7b79d18",
+        "bytes": 774
+      },
+      "zombie_villager/zombie_villager.png": {
+        "sha1": "c3514b00b144ee06a01e4be9d5dfbeb4928a7d83",
+        "bytes": 1076
+      },
+      "zombie/husk.png": {
+        "sha1": "ed0c8fdd8da279748ecccf24d6388af3eee9eeba",
+        "bytes": 759
+      },
+      "zombie/drowned.png": {
+        "sha1": "d71f5060b73f7d0eb4f3426e835bc09933b7bcee",
+        "bytes": 453
+      },
+      "skeleton/skeleton.png": {
+        "sha1": "1fbf222bf97e5eb1ff43b3c975f21440b1fce30d",
+        "bytes": 518
+      },
+      "skeleton/stray.png": {
+        "sha1": "d908e64b9c9bb28c16f3f1dfa619d0fadefa911d",
+        "bytes": 439
+      },
+      "skeleton/bogged.png": {
+        "sha1": "6d37fe9dbfb7caf4a45d621f3c837ac9cedd53f9",
+        "bytes": 820
+      },
+      "creeper/creeper.png": {
+        "sha1": "43e7a3db1a46a18e48d761346ea74e79170cfc03",
+        "bytes": 2835
+      },
+      "spider/spider.png": {
+        "sha1": "587ae86f6c714ec429301fcfea1b3c2a45fbaf54",
+        "bytes": 646
+      },
+      "enderman/enderman.png": {
+        "sha1": "a4eb1e05c0ff153273c0f0d3c6215b77a3b4501e",
+        "bytes": 334
+      },
+      "witch.png": {
+        "sha1": "38196ea1038f7592ea5bad89ecabc211d9132a4b",
+        "bytes": 1092
+      },
+      "slime/slime.png": {
+        "sha1": "229601108407e195b69a8cc7c3a458d119e4cc20",
+        "bytes": 314
+      },
+      "phantom.png": {
+        "sha1": "d9aef017ca2f0505ecf5415c907d3ba5bfa7abe6",
+        "bytes": 672
+      },
+      "creaking/creaking.png": {
+        "sha1": "93871f1d3ea08ad5a2f1db8e903ef07bd4ff6bba",
+        "bytes": 1164
+      },
+      "player/wide/steve.png": {
+        "sha1": "f913213195f01696b47195710c29bb5a2da0b1f9",
+        "bytes": 920
+      }
+    },
+    "total_bytes": 12816
+  },
+  "generated_at": "2026-12-05T04:31:44.422Z",
+  "baked": {
+    "zombie": {
+      "id": "zombie",
+      "texture": "zombie/zombie.png",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 3,
+      "tracks": 0,
+      "skipped_molang": {
+        "attack_bare_hand": 2,
+        "swimming": 6,
+        "baby_attack_bare_hand": 2
+      }
+    },
+    "zombie_villager": {
+      "id": "zombie_villager",
+      "texture": "zombie_villager/zombie_villager.png",
+      "bones": 6,
+      "cubes": 8
+    },
+    "husk": {
+      "id": "husk",
+      "texture": "zombie/husk.png",
+      "bones": 6,
+      "cubes": 6
+    },
+    "drowned": {
+      "id": "drowned",
+      "texture": "zombie/drowned.png",
+      "bones": 15,
+      "cubes": 12
+    },
+    "skeleton": {
+      "id": "skeleton",
+      "texture": "skeleton/skeleton.png",
+      "bones": 7,
+      "cubes": 6
+    },
+    "stray": {
+      "id": "stray",
+      "texture": "skeleton/stray.png",
+      "bones": 7,
+      "cubes": 6
+    },
+    "bogged": {
+      "id": "bogged",
+      "texture": "skeleton/bogged.png",
+      "bones": 11,
+      "cubes": 13
+    },
+    "creeper": {
+      "id": "creeper",
+      "texture": "creeper/creeper.png",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "legs": 4,
+        "swelling": 6
+      }
+    },
+    "spider": {
+      "id": "spider",
+      "texture": "spider/spider.png",
+      "bones": 11,
+      "cubes": 11
+    },
+    "enderman": {
+      "id": "enderman",
+      "texture": "enderman/enderman.png",
+      "bones": 7,
+      "cubes": 7
+    },
+    "witch": {
+      "id": "witch",
+      "texture": "witch.png",
+      "bones": 5,
+      "cubes": 5
+    },
+    "slime": {
+      "id": "slime",
+      "texture": "slime/slime.png",
+      "bones": 4,
+      "cubes": 4
+    },
+    "phantom": {
+      "id": "phantom",
+      "texture": "phantom.png",
+      "bones": 8,
+      "cubes": 8
+    },
+    "creaking": {
+      "id": "creaking",
+      "texture": "creaking/creaking.png",
+      "bones": 8,
+      "cubes": 16
+    },
+    "player": {
+      "id": "player",
+      "texture": "player/wide/steve.png",
+      "bones": 17,
+      "cubes": 12,
+      "anims": 18,
+      "tracks": 13,
+      "skipped_molang": {
+        "attack.rotations.v1.0": 3,
+        "base_pose.v1.0": 8,
+        "big_head.v1.0": 2,
+        "bob.v1.0": 2,
+        "bow_and_arrow.v1.0": 2,
+        "brandish_spear.v1.0": 1,
+        "charging.v1.0": 1,
+        "holding.v1.0": 2,
+        "look_at_target.default.v1.0": 2,
+        "look_at_target.gliding.v1.0": 2,
+        "look_at_target.swimming.v1.0": 2,
+        "move.v1.0": 4,
+        "sneaking.v1.0": 1,
+        "swimming.v1.0": 4,
+        "use_item_progress.v1.0": 1
+      }
+    }
+  },
+  "baked_at": "2026-12-05T04:34:54.533Z"
+}

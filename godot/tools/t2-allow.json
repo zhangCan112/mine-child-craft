@@ -2,6 +2,9 @@
   "godot/tests/unit/test_entities_raycast.gd": {
     "wall_clock": true
   },
+  "godot/tests/unit/test_goal_selector.gd": {
+    "wall_clock": true
+  },
   "godot/tests/unit/test_frame_scheduler.gd": {
     "wall_clock": true
   },

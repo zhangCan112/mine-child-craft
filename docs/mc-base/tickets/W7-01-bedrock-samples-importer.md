@@ -42,4 +42,13 @@
 - 命令缩写见计划 §2；日志 write 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：命令、输出摘要、偏差、未决，≤ 15 行）
+- `node tools/fetch-bedrock-samples.mjs` → 0：commit `15701fa9c13923f12662984c32c124327e40e3d3`（main，未用 preview）；`.cache/bedrock-samples` 730 文件 / **4.1 MB**（远低于 S6 上限 30 MB）；files: geo 193 / anim 143 / controllers 73 / entity 180 / behaviors 128；BAKE_MANIFEST 含 commit ✓
+- 贴图 15/15 png（12.5 KB，逐文件 sha1 入 BAKE_MANIFEST.textures）；`zombie/zombie.png` 64×64 实测 ✓。**偏差**：本仓 jar 缓存无 entity 目录 → extract 工具加 raw 单文件退路（InventivetalentDev/minecraft-assets@1.21.4）；Java 路径实测：husk/drowned 在 `zombie/`、witch/phantom 在 entity 根
+- 验收 3 全过：zombie 6 bone 名集合符、head pivot [0,24,0] cube [8,8,8]/[-4,24,-4]、body [8,12,4]；creeper leg0 [4,6,4]；spider 头 [8,8,8] 腿 [16,2,2]（V#52）
+- 验收 4 **数据偏差**：bedrock zombie 无 walk/hurt/death（仅 attack_bare_hand/swimming/baby_attack，且全轨道 Molang）→ `skipped_molang` zombie 10/10、creeper 10/10（100% 跳，R1 命中）；常量关键帧帧数= length×20±1 由单测覆盖。摆腿走 W7-03 运行时参数化口径
+- 验收 5：三件 verify 过（zombie 6/6 bones/cubes anims 3；creeper 6/6 anims 2；player 17/12 anims 18 tracks 13 skipped 37）；14 敌对 geo/ 15 文件全烘（geo/ 含 player）；`baked` 记录齐
+- **player 几何来源**：`humanoid.custom.geo.json` 的 `geometry.humanoid.custom`（实测此版无 mobs.json、无 `geometry.humanoid`）；player 动画前缀实为 `animation.humanoid.*`（skeleton.animations.v1.0.json），bake 已按 humanoid 兜
+- 验收 6：`node --test godot/tools/test/parse_geo.test.mjs` 6/6 绿（盒式 UV 四组 / per-face+mirror / neverRender 过滤 / Molang 计数 / 中点插值 / loop 环绕）
+- 其他偏差：① geo legacy `geometry.<name>.v1.8` 文件无 format_version ≥1.12（按提示的旧版键分支处理）；identifier 按点段匹配（drowned=`geometry.zombie.drowned.v1.16`）；② neverRender 辅助骨不入 bones（否则 zombie≠6，验收口径）；③ 少数官方动画文件含 `//` 注释非法 JSON → 跳过记名 `skipped_files`
+- vendor 登记按 vendor.json 口径新增 `bedrock-samples`（commit 钉定）与 `minecraft-assets-textures` 两段
+- 未决：mobs.json/geometry.humanoid 票面假设已失效（上面已给替代）；无

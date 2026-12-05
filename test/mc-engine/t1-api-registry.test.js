@@ -1,6 +1,6 @@
 'use strict';
 /* T1 — API 面登记表门禁（票 W0-02 / API §6 T1）
-   ① 预算复算 N/M/D ≤ 32/180/56（M = 28 类 members 和 + 门面 version() 1 个 = 177）；
+   ① 预算复算 N/M/D ≤ 32/180/56（M = 28 类 members 和 + 门面 version() 1 个 = 178）；
    ② api_registry.json ↔ engine-api-v0.1.md §0 登记表逐行同步（名/形态/数）；
    ③ 仓库 mc_engine/** 每个 class_name Mc* 必在登记表且 path 一致（反向判红）；
    ④ 已实现文件成员计数 ≤ 登记 members；data 类 @export var ⊆ fields；
@@ -33,10 +33,10 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   assert.ok(M <= reg.budget.members, `M=${M} 超 budget ${reg.budget.members}`);
   assert.ok(D <= reg.budget.fields, `D=${D} 超 budget ${reg.budget.fields}`);
   assert.strictEqual(N, reg.totals.classes, `totals.classes 漂移: ${N} ≠ ${reg.totals.classes}`);
-  // S10 口径：totals.members = 全量 API 成员（28 类 members 和 + 门面 version() 1 个 = 177）
+  // S10 口径：totals.members = 全量 API 成员（28 类 members 和 + 门面 version() 1 个 = 178）
   assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
-  assert.strictEqual(M, 177, `M 应为 177（176 + Mc.version），实际 ${M}`);
+  assert.strictEqual(M, 178, `M 应为 178（177 + W7-02 McEntity.target），实际 ${M}`);
 
   // ② 与 API §0 Markdown 登记表逐行同步（一行两类）+ 双向集合比对（R6：JSON 多出的类也红）
   const md = fs.readFileSync(API_MD, 'utf8');

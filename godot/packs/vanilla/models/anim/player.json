@@ -1,0 +1,245 @@
+{
+  "id": "player",
+  "sample_rate": 20,
+  "animations": {
+    "attack.rotations.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "base_pose.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "big_head.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "bob.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "bow_and_arrow.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "brandish_spear.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "charging.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "damage_nearby_mobs.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftleg": {
+          "rot": [
+            [
+              45,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              45,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "holding.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "look_at_target.default.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "look_at_target.gliding.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "look_at_target.swimming.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "move.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "riding.arms.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              -36,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              -36,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "riding.legs.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "leftleg": {
+          "rot": [
+            [
+              -72,
+              -18,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "rot": [
+            [
+              -72,
+              18,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sneaking.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "head": {
+          "pos": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "leftarm": {
+          "rot": [
+            [
+              72,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftleg": {
+          "pos": [
+            [
+              0,
+              -3,
+              4
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              72,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "pos": [
+            [
+              0,
+              -3,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    "swimming.v1.0": {
+      "length": 1.3,
+      "loop": true,
+      "tracks": {}
+    },
+    "use_item_progress.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "attack.rotations.v1.0": 3,
+    "base_pose.v1.0": 8,
+    "big_head.v1.0": 2,
+    "bob.v1.0": 2,
+    "bow_and_arrow.v1.0": 2,
+    "brandish_spear.v1.0": 1,
+    "charging.v1.0": 1,
+    "holding.v1.0": 2,
+    "look_at_target.default.v1.0": 2,
+    "look_at_target.gliding.v1.0": 2,
+    "look_at_target.swimming.v1.0": 2,
+    "move.v1.0": 4,
+    "sneaking.v1.0": 1,
+    "swimming.v1.0": 4,
+    "use_item_progress.v1.0": 1
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json",
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "player/wide/steve.png"
+}
