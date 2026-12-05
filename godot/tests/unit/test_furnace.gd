@@ -17,6 +17,9 @@ const PLANKS := &"minecraft:oak_planks"
 const IRON_ORE := &"minecraft:iron_ore"
 const IRON_INGOT := &"minecraft:iron_ingot"
 const SMELT_TICKS := 200  # 烧炼 200 tick（复核值 mc-canonical-behaviors-2 §6）
+# 提速：本文件纯 tick 驱动（McClock 按帧计刻，判定全按 tick 数），物理帧率 60 → 240（W6 提速票）；
+# 实测全量 240 tps 跑中本套件 170.5s → 42.8s 全绿（tps 只影响墙钟，不改每刻帧数 3 与判定）
+const FAST_TPS := 240
 
 # 进度事件捕获（⑦）
 var _progress: Array = []
@@ -27,6 +30,7 @@ var _subs: Array = []
 
 
 func after_each() -> void:
+	Engine.physics_ticks_per_second = 60  # 复位（本文件 _boot 提到 FAST_TPS）
 	for id_v: Variant in _subs:
 		Mc.events.off(int(id_v))
 	_subs.clear()
@@ -54,6 +58,7 @@ func _remove_slot() -> void:
 
 # 夹具：vanilla（先于列——register_fragment 守卫）→ 平地夹具列 → 放熔炉
 func _boot() -> void:
+	Engine.physics_ticks_per_second = FAST_TPS
 	_remove_slot()
 	assert_true(Mc.packs.load("res://packs/vanilla"), "load vanilla")
 	Mc.world._end()

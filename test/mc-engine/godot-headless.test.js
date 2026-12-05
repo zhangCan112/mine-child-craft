@@ -1,16 +1,19 @@
 'use strict';
-/* Godot headless + GUT 运行包装 — node --test
+/* Godot headless + GUT 运行包装 — node --test（W6 测试提速票：套件级并行）
    运行: node --test test/mc-engine/godot-headless.test.js
    ① 缺 Godot 可执行 → skip；② global_script_class_cache 落后于源码 → 先 --import；
    ③ 跑前删旧 junit.xml/summary.json（防 Godot/GUT 异常退出但 exit 0 时沿用上次绿文件）；
-   ④ headless 跑 GUT（cwd=仓库根、junit 路径正斜杠），捕获输出；
-   ⑤ 判定 = 退出码（超时/ENOENT 也红）+ junit.xml（failures+errors=0 且 tests ≥ 1
-      且 <testsuite 数 ≥ tests/**／test_*.gd 文件数——GUT 对解析失败脚本只 warn 并移除、
-      退出码仍 0，靠脚本级对账抓静默消失）+ Godot 输出无 SCRIPT ERROR/Parse Error 行；
-   ⑥ 失败先打印输出与 junit 再断言；⑦ 落 summary.json。 */
+   ④ 套件分 4 组并行跑 4 个 Godot 进程：调度器/流式生成是纯 CPU（_process 步进，max_fps 与
+      tps 均无法压缩），20 逻辑核机器上并行是唯一合规提速；动 user://mc/ 存档槽 / settings.cfg
+      的套件固定同组（并行进程共享 user://，跨组并发写槽会互踩——实测口径见 ticket B③ 兜底）；
+      其余按基线耗时贪心均衡。GUT_SELECT=<名> 时退回单进程 -gselect（调试口径不变）；
+   ⑤ 判定 = 各 worker 退出码（超时/ENOENT 也红）+ 合并 junit.xml（failures+errors=0 且
+      tests ≥ 1 且 <testsuite 数 ≥ tests/**／test_*.gd 文件数——GUT 对解析失败脚本只 warn
+      并移除、退出码仍 0，靠脚本级对账抓静默消失）+ 各 worker 输出无 SCRIPT ERROR/Parse Error；
+   ⑥ 失败先打印输出与 junit 再断言；⑦ 落 summary.json（含每 worker 用量）。 */
 const test = require('node:test');
 const assert = require('node:assert');
-const {spawnSync} = require('node:child_process');
+const {spawn} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const {walk} = require('./helpers/scan-gd.js');
@@ -22,6 +25,24 @@ const RESULTS = path.join(GODOT_DIR, 'test-results');
 const XML = path.join(RESULTS, 'junit.xml');
 const SUMMARY = path.join(RESULTS, 'summary.json');
 
+const WORKERS = 4; // 20 逻辑核 / 每进程约单核占用；存档组固定 worker 0
+const TIMEOUT_MS = 600000;
+// 动 user://mc/（存档槽 / settings.cfg）的套件：并行进程共享 user://，必须同 worker 串行
+const SHARED_USER_DIR = new Set([
+  'test_block_light.gd', 'test_container.gd', 'test_death_respawn.gd',
+  'test_furnace.gd', 'test_inventory_rules.gd', 'test_pause_settings.gd',
+  'test_play_scene.gd', 'test_save.gd', 'test_t4_trial_pack.gd',
+]);
+// 基线权重（秒，2026-12-05 junit 实测；未知脚本缺省 1）：贪心均衡用，不参与判定
+const BASELINE_SEC = {
+  'test_furnace.gd': 43, 'test_streaming.gd': 123, 'test_death_respawn.gd': 59,
+  'test_save.gd': 30, 'test_player_physics.gd': 46, 'test_block_light.gd': 23,
+  'test_play_scene.gd': 11, 'test_mesh_gen_bridge.gd': 12, 'test_light_edit.gd': 5,
+  'test_clock.gd': 8, 'test_survival.gd': 8, 'test_food_eat.gd': 3,
+  'test_held_item.gd': 11, 'test_hud_components.gd': 1, 'test_water_swim.gd': 10,
+  'test_drown.gd': 4, 'test_pause_settings.gd': 3, 'test_terrain_plains.gd': 2,
+};
+
 const latestGdMtime = (dir) => {
   let latest = 0;
   for (const e of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -32,11 +53,69 @@ const latestGdMtime = (dir) => {
   return latest;
 };
 
-test('GUT headless 全量通过', (t) => {
+// 分组：SHARED_USER_DIR 全进 worker 0；其余按权重降序塞进当前最轻的 worker
+const partition = (scripts) => {
+  const groups = Array.from({length: WORKERS}, () => []);
+  const load = new Array(WORKERS).fill(0);
+  const rest = [];
+  for (const s of scripts) {
+    const base = path.basename(s);
+    const w = BASELINE_SEC[base] ?? 1;
+    if (SHARED_USER_DIR.has(base)) {
+      groups[0].push(s);
+      load[0] += w;
+    } else {
+      rest.push([s, w]);
+    }
+  }
+  rest.sort((a, b) => b[1] - a[1]);
+  for (const [s, w] of rest) {
+    const i = load.indexOf(Math.min(...load));
+    groups[i].push(s);
+    load[i] += w;
+  }
+  return {groups, load};
+};
+
+const runWorker = (i, scripts) => new Promise((resolve) => {
+  const cfgPath = `res://test-results/.gut_worker_${i}.json`;
+  const xmlPath = path.join(RESULTS, `.junit_worker_${i}.xml`).replace(/\\/g, '/');
+  fs.writeFileSync(path.join(GODOT_DIR, 'test-results', `.gut_worker_${i}.json`), JSON.stringify({
+    tests: scripts, log_level: 1,
+  }));
+  const args = ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
+    `-gconfig=${cfgPath}`, '-gexit', `-gjunit_xml_file=${xmlPath}`];
+  const t0 = Date.now();
+  const child = spawn(GODOT, args, {stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT,
+    timeout: TIMEOUT_MS, killSignal: 'SIGKILL'});
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  child.on('close', (code, signal) => {
+    let xml = null;
+    try { xml = fs.readFileSync(xmlPath, 'utf8'); } catch { /* 缺文件走判定红 */ }
+    resolve({i, scripts, code, signal, out, xml, sec: (Date.now() - t0) / 1000});
+  });
+});
+
+const countTag = (xml, tag) =>
+  (xml.match(new RegExp(`<${tag.replace('/', '\\/')}` + '(?:\\s[^>]*)?>', 'g')) || []).length;
+
+// 合并各 worker junit：取 <testsuites> 内部的 <testsuite> 块拼接
+const mergeJunit = (xmls) => {
+  const blocks = xmls.map((x) => {
+    const m = x.match(/<testsuites[^>]*>([\s\S]*)<\/testsuites>/);
+    return m ? m[1] : '';
+  }).join('\n');
+  return `<testsuites name="GutTests">\n${blocks}\n</testsuites>\n`;
+};
+
+test('GUT headless 全量通过', async (t) => {
   if (!fs.existsSync(GODOT)) return t.skip('GODOT_BIN 缺失');
-  // ① class_name 缓存缺失或早于最新 .gd → 先 --import 重建
+  // ① class_name 缓存缺失或早于最新 .gd → 先 --import 重建（串行一次，并行 worker 只读）
   const cache = path.join(GODOT_DIR, '.godot', 'global_script_class_cache.cfg');
   if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < latestGdMtime(GODOT_DIR)) {
+    const {spawnSync} = require('node:child_process');
     const imp = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '--import'],
       {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: 180000, maxBuffer: 64 * 1024 * 1024});
     assert.strictEqual(imp.status, 0, `godot --import 失败, exit ${imp.status}` +
@@ -47,44 +126,58 @@ test('GUT headless 全量通过', (t) => {
   fs.mkdirSync(RESULTS, {recursive: true});
   fs.rmSync(XML, {force: true});
   fs.rmSync(SUMMARY, {force: true});
-  const args = ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
-    '-gdir=res://tests', '-ginclude_subdirs', '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`];
-  // GUT_SELECT=<模式名> 时透传 -gselect= 只跑命中用例（调试单脚本/单用例用，正式门禁仍全量）
-  if (process.env.GUT_SELECT) args.push(`-gselect=${process.env.GUT_SELECT}`);
-  const r = spawnSync(GODOT, args,
-    {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: 600000, maxBuffer: 64 * 1024 * 1024});
-  const out = (r.stdout || '') + (r.stderr || '');
-  const exitMsg = `godot exit ${r.status}` +
-    (r.status === null ? `（${r.error ? `${r.error.code ?? ''} ${r.error.message}`.trim() : `signal ${r.signal}`}）` : '');
-  // ③ Godot 输出里的解析错误行 → 红（GUT 对解析失败脚本只 warn 不计失败、退出码 0）
-  const parseErrs = out.split(/\r?\n/).filter((l) => /SCRIPT ERROR|Parse Error/.test(l));
-  if (r.status !== 0 || parseErrs.length > 0) {
-    console.error('--- godot 输出 ---\n' + out);
-    assert.strictEqual(r.status, 0, exitMsg);
-    assert.deepStrictEqual(parseErrs, [], `Godot 输出含解析错误行 ${parseErrs.length} 条（GUT 静默丢弃解析失败脚本）:\n${parseErrs.join('\n')}`);
-  }
-  // ④ junit 判定
-  assert.ok(fs.existsSync(XML), `junit.xml 未生成（${exitMsg}）`);
-  const xml = fs.readFileSync(XML, 'utf8');
-  const count = (tag) => (xml.match(new RegExp(`<${tag.replace('/', '\\/')}` + '(?:\\s[^>]*)?>', 'g')) || []).length;
-  const tests = count('testcase');
-  const failures = count('failure');
-  const errors = count('error');
-  const skipped = count('skipped');
-  const suites = count('testsuite');
   const gdScripts = walk(path.join(GODOT_DIR, 'tests'), ['.gd'])
-    .filter((f) => /^test_.+\.gd$/.test(path.basename(f))).length;
-  const failMsg = `GUT 红: failures=${failures} errors=${errors} tests=${tests} suites=${suites} ` +
-    `期望 test_*.gd=${gdScripts}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`;
-  assert.ok(tests >= 1, `junit tests=${tests}（plan A2 要求 ≥ 1）\n${failMsg}`);
-  if (!process.env.GUT_SELECT) { // -gselect 只跑子集，套件数守门不适用
-    assert.ok(suites >= gdScripts && suites >= 1,
-      `testsuite 数 ${suites} < test_*.gd 文件数 ${gdScripts}（有测试脚本被 GUT 静默丢弃）\n${failMsg}`);
+    .filter((f) => /^test_.+\.gd$/.test(path.basename(f)));
+  // GUT_SELECT：单进程 -gselect（调试单脚本/套件用；子集合理应不过全量套件数门禁）
+  if (process.env.GUT_SELECT) {
+    const {spawnSync} = require('node:child_process');
+    const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s',
+      'res://addons/gut/gut_cmdln.gd', '-gdir=res://tests', '-ginclude_subdirs', '-gexit',
+      `-gselect=${process.env.GUT_SELECT}`, `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
+      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
+    const out = (r.stdout || '') + (r.stderr || '');
+    const xml = fs.existsSync(XML) ? fs.readFileSync(XML, 'utf8') : '';
+    assert.strictEqual(r.status, 0, `godot exit ${r.status}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`);
+    assert.ok(countTag(xml, 'testcase') >= 1, `GUT_SELECT=${process.env.GUT_SELECT} 未命中用例\n${out}`);
+    return;
   }
+  // ③ 套件级并行（绝对路径 → res:// 相对路径）
+  const {groups, load} = partition(gdScripts.map((f) =>
+    'res://' + path.relative(GODOT_DIR, f).replace(/\\/g, '/')));
+  const results = await Promise.all(
+    groups.map((g, i) => runWorker(i, g)));
+  const out = results.map((r) => `--- worker ${r.i} exit ${r.code}（${r.sec.toFixed(1)}s，${r.scripts.length} 脚本）---\n${r.out}`).join('\n');
+  const exitMsg = results.map((r) => `worker ${r.i} exit ${r.code}` +
+    (r.code === null ? `（${r.error ? '' : `signal ${r.signal}`}）` : '')).join(', ');
+  // ④ 各 worker 解析错误行 → 红（GUT 对解析失败脚本只 warn 不计失败、退出码 0）
+  const parseErrs = out.split(/\r?\n/).filter((l) => /SCRIPT ERROR|Parse Error/.test(l));
+  const xmls = results.map((r) => r.xml).filter((x) => x != null);
+  const xml = xmls.length === WORKERS ? mergeJunit(xmls) : '';
+  fs.writeFileSync(XML, xml);
+  const failMsg = `GUT 红: ${exitMsg}\nfailures=${countTag(xml, 'failure')} errors=${countTag(xml, 'error')} ` +
+    `tests=${countTag(xml, 'testcase')} suites=${countTag(xml, 'testsuite')} 期望 test_*.gd=${gdScripts.length}\n` +
+    `worker 分组负载（基线秒）: ${load.map((l, i) => `w${i}=${l.toFixed(0)}s/${groups[i].length}脚本`).join(', ')}\n` +
+    `--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`;
+  for (const r of results) {
+    assert.strictEqual(r.code, 0, `worker ${r.i} exit ${r.code}（超时/崩溃也红）\n${failMsg}`);
+    assert.ok(r.xml != null, `worker ${r.i} junit.xml 未生成\n${failMsg}`);
+  }
+  assert.deepStrictEqual(parseErrs, [], `Godot 输出含解析错误行 ${parseErrs.length} 条（GUT 静默丢弃解析失败脚本）:\n${parseErrs.join('\n')}`);
+  // ⑤ 合并 junit 判定
+  const tests = countTag(xml, 'testcase');
+  const failures = countTag(xml, 'failure');
+  const errors = countTag(xml, 'error');
+  const suites = countTag(xml, 'testsuite');
+  assert.ok(tests >= 1, `junit tests=${tests}（plan A2 要求 ≥ 1）\n${failMsg}`);
+  assert.ok(suites >= gdScripts.length && suites >= 1,
+    `testsuite 数 ${suites} < test_*.gd 文件数 ${gdScripts.length}（有测试脚本被 GUT 静默丢弃）\n${failMsg}`);
   assert.ok(failures + errors === 0, failMsg);
-  // ⑤ summary
+  // ⑥ summary（含每 worker 墙钟，供提速对照）
   fs.writeFileSync(SUMMARY, JSON.stringify({
-    tests, failures, errors, skipped, suites, expected_scripts: gdScripts,
-    exit_code: r.status, date: new Date().toISOString(),
+    tests, failures, errors, suites, expected_scripts: gdScripts.length,
+    workers: results.map((r) => ({i: r.i, scripts: r.scripts.length, sec: Math.round(r.sec * 10) / 10,
+      wall_max_sec: Math.round(Math.max(...results.map((x) => x.sec)) * 10) / 10})),
+    wall_sec: Math.round(Math.max(...results.map((r) => r.sec)) * 10) / 10,
+    date: new Date().toISOString(),
   }, null, 2) + '\n');
 });

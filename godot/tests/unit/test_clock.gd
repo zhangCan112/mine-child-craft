@@ -12,6 +12,7 @@ const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
 const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
 const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _VanillaCurve := [[0, 1], [12040, 1], [13670, 0.26666666666666666],
 	[22331, 0.26666666666666666], [23961, 1]]
 
@@ -25,16 +26,10 @@ func after_each() -> void:
 	for h in _rule_handles:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
-	Engine.physics_ticks_per_second = 60
-	# W5-02 光照用例世界清场（与 test_streaming 同口径）
-	get_tree().paused = false
-	if Mc.game != null and Mc.game._streamer != null:
-		Mc.game._streamer.teardown()
-	if Mc.game != null and Mc.game._scheduler != null:
-		Mc.game._scheduler.set_budget_usec(
-			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
-		Mc.game._scheduler.clear()
-	Mc.world._end()
+	Engine.physics_ticks_per_second = FAST_TPS
+	# W6 清场（含释放 Mc.game.player——test_sky_light_effective 等真 start_world 后残留玩家
+	# 会在后续套件坠落并偷输入，W6-02 实测根因）：world_reset 口径 + 本文件夹具回滚
+	_WorldReset.reset(self)
 	Mc.world._rollback(&"gen_fixture")
 	if Mc.blocks.has(&"minecraft:stone"):
 		Mc.blocks._rollback(&"test")

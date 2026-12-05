@@ -13,12 +13,16 @@ const VANILLA := "res://packs/vanilla"
 const APPLE := &"minecraft:apple"
 const STICK := &"minecraft:stick"
 const BEEF := &"minecraft:cooked_beef"
+# 提速：纯 tick 驱动（判定全按 tick 数，McClock 按帧计刻）→ 240 tps；全量 240 tps 实测全绿 11.2s → 2.9s
+const FAST_TPS := 240
+
 
 var _player: McPlayer = null
 
 
 func before_each() -> void:
 	# 票面夹具口径：load(vanilla) 先于世界使用（rule 表先就位，eat_ticks 32 等才有原版值）
+	Engine.physics_ticks_per_second = FAST_TPS
 	assert_true(Mc.packs.load(VANILLA))
 	var col := ColumnScript.new(0, 0)
 	col.state = ColumnScript._GENERATED
@@ -28,6 +32,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Engine.physics_ticks_per_second = 60  # 复位（before_each 提到 FAST_TPS）
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null

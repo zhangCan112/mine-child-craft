@@ -11,12 +11,15 @@ const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const VANILLA := "res://packs/vanilla"
 
 const DIRT := Vector3i(4, 0, 4)
+# 提速：纯 tick 驱动（移动/结算按刻离散推进，等待 = tick 目标环）→ 240 tps；全量 240 tps 实测全绿
+const FAST_TPS := 240
 
 var _player: McPlayer = null
 
 
 func before_each() -> void:
 	# 票面夹具口径：load(vanilla) 先于世界使用（包 rule 表先就位，生存数值才有原版值）
+	Engine.physics_ticks_per_second = FAST_TPS
 	assert_true(Mc.packs.load(VANILLA))
 	var col := ColumnScript.new(0, 0)
 	col.state = ColumnScript._GENERATED
@@ -26,6 +29,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Engine.physics_ticks_per_second = 60  # 复位（before_each 提到 FAST_TPS）
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null

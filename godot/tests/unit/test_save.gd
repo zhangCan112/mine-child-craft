@@ -14,6 +14,7 @@ const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _Noise := preload("res://packs/vanilla/gen/plains_noise.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 const RADIUS: int = 3
 const SEED: int = 1
@@ -30,14 +31,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	get_tree().paused = false
-	if Mc.game != null and Mc.game._streamer != null:
-		Mc.game._streamer.teardown()
-	if Mc.game != null and Mc.game._scheduler != null:
-		Mc.game._scheduler.set_budget_usec(
-			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
-		Mc.game._scheduler.clear()
-	Mc.world._end()
+	# W6 清场（含释放 Mc.game.player——start_world 后残留玩家会污染后续套件，W6-02 实测根因）
+	_WorldReset.reset(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 	_remove_slot()
