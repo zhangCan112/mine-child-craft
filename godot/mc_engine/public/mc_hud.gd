@@ -33,6 +33,9 @@ var _resident_ids: Array = [
 ]
 # toast 队列：[{node, left}]（按 Mc.clock 计）
 var _toasts: Array = []
+# 票 W6-03 契约 5：水下色覆盖（hud_root 建一次置子 Viewport 第 0 子节点；这里只切 visible）
+var _water_overlay: Control = null
+var _water_shown: bool = false
 
 
 func _ready() -> void:
@@ -174,6 +177,7 @@ func _ensure_root() -> void:
 	_root.name = "HudRoot"
 	add_child(_root)
 	_viewport = _root.viewport
+	_water_overlay = _root.viewport.get_node_or_null("WaterOverlay")  # 票 W6-03
 
 
 # 屏幕来源（契约 11）：皮肤 scenes → public/hud/<id>_base.tscn → mc_bare 标签回落；
@@ -266,6 +270,9 @@ func _on_world_ended() -> void:
 			node.queue_free()
 	_residents.clear()
 	_player = null
+	_water_shown = false  # 票 W6-03：世界结束覆盖复位（下个世界由轮询重判）
+	if _water_overlay != null and is_instance_valid(_water_overlay):
+		_water_overlay.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -286,8 +293,10 @@ func _close_all() -> void:
 	_toasts.clear()
 
 
-# toast 到期回收（按 Mc.clock 计）
+# toast 到期回收（按 Mc.clock 计）+ 水下覆盖轮询（票 W6-03：读 player 的 _head_in_water 字段，
+# 只在变化时切一次 visible——T8 棘轮口径，不走 Mc.world seam）
 func _on_tick(_n: int) -> void:
+	_update_water_overlay()
 	if _toasts.is_empty():
 		return
 	var alive: Array = []
@@ -299,3 +308,16 @@ func _on_tick(_n: int) -> void:
 		elif is_instance_valid(node):
 			node.queue_free()
 	_toasts = alive
+
+
+# 票 W6-03 契约 5：眼格入水 → 覆盖可见；出水复原（变化才写）
+func _update_water_overlay() -> void:
+	if _water_overlay == null or not is_instance_valid(_water_overlay):
+		return
+	var b := false
+	if Mc.game != null and Mc.game.player != null:
+		b = bool(Mc.game.player.get("_head_in_water"))
+	if b == _water_shown:
+		return
+	_water_shown = b
+	_water_overlay.visible = b

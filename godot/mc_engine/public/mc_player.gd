@@ -1,6 +1,6 @@
 ## mc_player.gd — public
 ## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
-## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 世界出生点满状态复活 + creative 不受伤不饥饿（票 W6-02）
+## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 出生点满状态复活 + creative 不受伤（票 W6-02）；静态水：_update_fluid_state + pose=swim + 入水 _fall 清零 + swim 疲劳（票 W6-03）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
@@ -50,14 +50,14 @@ var selected_slot: int:
 var inventory: McInventory:
 	get:
 		return _inventory
-# 校验 setter：swim / crawl 拒绝（W5–6）；sneak→stand 先换站姿形状 test_move 探头顶，
+# 校验 setter：swim 放行（票 W6-03）、crawl 仍拒；sneak→stand 先换站姿形状 test_move 探头顶，
 # 顶头 → 拒绝并还原潜行形状（不改 _pose）；通过 → 写 _pose，物理帧 _reconcile_pose 只做形状应用
 var pose: StringName:
 	set(v):
 		if v == _pose:
 			return
-		if v == &"swim" or v == &"crawl":
-			push_warning("McPlayer：pose %s 暂不支持（W5–6），忽略" % v)
+		if v == &"crawl":
+			push_warning("McPlayer：pose crawl 暂不支持，忽略")
 			return
 		if v == &"stand" and _pose == &"sneak" and _shape != null and _stand != null:
 			_shape.shape = _stand
@@ -107,7 +107,11 @@ var _motion: Vector3 = Vector3.ZERO  # 本帧写入 velocity 的值（move_and_s
 var _shape: CollisionShape3D = null
 var _stand: CapsuleShape3D = null
 var _sneak_cap: CapsuleShape3D = null
+var _swim_cap: CapsuleShape3D = null  # 票 W6-03：player_hitbox_swim
 var _camera: Camera3D = null
+# 票 W6-03：水中状态字段（每刻首帧 _update_fluid_state 刷新；world/hud 每 tick 轮询驱动水下视觉）
+var _in_water: bool = false
+var _head_in_water: bool = false
 # W2-04：挖掘进度 + 裂纹覆盖层（非公开成员）
 var _miner = null
 var _crack = null
@@ -126,6 +130,7 @@ func _ready() -> void:
 	collision_mask = McEntities.LAYER_BLOCK | McEntities.LAYER_ENTITY
 	_stand = _make_capsule(&"player_hitbox_stand")
 	_sneak_cap = _make_capsule(&"player_hitbox_sneak")
+	_swim_cap = _make_capsule(&"player_hitbox_swim")  # 票 W6-03
 	_shape = CollisionShape3D.new()
 	_shape.shape = _stand
 	add_child(_shape)
@@ -149,6 +154,7 @@ func _physics_process(_delta: float) -> void:
 	_reconcile_pose()
 	_f += 1
 	if _f == 0:
+		_update_fluid_state()  # 票 W6-03：每刻首帧一次（get_block O(1)，不在物理帧重复）
 		_pre_move()
 		_gameplay_tick()
 	velocity = _v * 20  # t3:allow 20 = 速度换算 格/刻→格/秒（60 Hz 物理，每帧位移 _v/3，票 W2-03 契约 7）
@@ -183,16 +189,20 @@ func _pre_move() -> void:
 		_wish *= float(Rule.value(&"eat_slow_mult"))
 		_sprint = false
 	var vy_before := _v.y
-	_v = Motor.pre_move(_v, {"jump": _jump}, _rules(), is_on_floor(), _jump_cd)
+	_v = Motor.pre_move(_v, {"jump": _jump, "in_water": _in_water}, _rules(), is_on_floor(), _jump_cd)
 	if _v.y > vy_before and _v.y > 0:
 		_jump_cd = int(Rule.value(&"jump_cooldown_ticks"))
 		_exhaust(&"sprint_jump" if _sprint else &"jump")  # 票 W5-04：起跳疲劳（V#16：0.05 / 0.2）
 	if _sneak and _pose_applied != &"sneak":
 		pose = &"sneak"
-		_reconcile_pose()
 	elif not _sneak and _pose_applied == &"sneak":
 		pose = &"stand"
-		_reconcile_pose()
+	# 票 W6-03 契约 3：水中（疾跑 / 潜行键）→ swim；离水退出 swim 回 sneak / stand（stand 顶头检测照旧）
+	if _in_water and (_sprint or _sneak):
+		pose = &"swim"
+	elif not _in_water and _pose == &"swim":
+		pose = &"sneak" if _sneak else &"stand"
+	_reconcile_pose()
 
 
 # 疾跑门槛（票 W5-04 / V#20）：sprint 按下 && hunger > sprint_hunger_min（零包缺省 0 = 不设门槛）
@@ -205,6 +215,7 @@ func _mv_sprint_gate() -> void:
 # 每刻（_gameplay_tick 开头）：①累加已在事件点完成 ②阈值结算 ③回复（快回 > 普回互斥）
 # ④饥饿伤害 ⑤钳位；单一计时器 _food_timer，其余分支计时清零（原版 FoodData 语义）
 func _survival_tick() -> void:
+	_update_fluid_state()  # 票 W6-03：直推进口的刷新保证（物理帧路径已在 _f==0 刷过，幂等）
 	var hunger0 := hunger
 	var sat0 := _saturation
 	# ② 疲劳阈值结算（while：一刻可跨多个阈值）
@@ -249,7 +260,7 @@ func _survival_tick() -> void:
 		stats_changed.emit(self)
 	# ===== 票 W6-01：溺水结算（末段；眼格判水即计，不依赖游泳物理 W6-03）=====
 	var air0 := _air
-	if _head_in_water():
+	if _head_in_water:
 		if _air > 0:
 			_air -= 1
 		else:
@@ -265,11 +276,20 @@ func _survival_tick() -> void:
 		stats_changed.emit(self)
 
 
-# 眼格入水 = 眼位格 def().is_fluid（W6-03 复用口径，同 _mine_ctx）
-func _head_in_water() -> bool:
+# 票 W6-03 契约 2：水中状态判定（每刻首帧一次）。眼格 = _head_in_water；脚格（+0.1 结构偏移）
+# 或眼格 is_fluid = _in_water。视觉切换由 mc_world / mc_hud 每 tick 轮询本字段（T8 棘轮：不增 seam）
+func _update_fluid_state() -> void:
+	var head := _is_fluid(_Topo.floor_pos(eye_pos())) if Mc.world != null else false
+	_head_in_water = head
+	_in_water = head or (Mc.world != null \
+			and _is_fluid(_Topo.floor_pos(global_position + Vector3(0, 0.1, 0))))
+
+
+# 格位 is_fluid 判定（def 非 null 且 is_fluid；票 W6-03 契约 2）
+func _is_fluid(pos: Vector3i) -> bool:
 	if Mc.world == null:
 		return false
-	var st := Mc.world.get_block(_Topo.floor_pos(eye_pos()))
+	var st := Mc.world.get_block(pos)
 	return st != null and st.def() != null and st.def().is_fluid
 
 
@@ -356,6 +376,8 @@ func _post_frame() -> void:
 		var dy := global_position.y - _prev_y
 		if dy < 0:
 			_fall += -dy
+	if _in_water:
+		_fall = 0  # 票 W6-03 契约 2：入水清零（淹不摔）
 	if is_on_floor() and _airborne:
 		var safe := float(Rule.value(&"fall_safe_distance"))
 		var dmg := ceilf(_fall - safe - 0.001)  # t3:allow 落地累计浮点误差护栏（恰 safe 格不掉血）
@@ -363,11 +385,15 @@ func _post_frame() -> void:
 			damage(dmg, {"kind": &"fall"})
 		_fall = 0
 	_airborne = not is_on_floor()
-	# 票 W5-04：疾跑疲劳按本帧水平位移米数累加（V#16：0.1/米；wish ≠ 0 才计，被墙挡住不算）
+	# 票 W5-04 + W6-03：疲劳按本帧水平位移米数累加——水中 swim（0.01/m，替代疾跑分支），陆地疾跑照旧
+	#（wish ≠ 0 才计，被墙挡住不算）
 	var xz := Vector2(global_position.x, global_position.z)
 	var dxz := xz.distance_to(_prev_xz)
 	_prev_xz = xz
-	if _sprint and _wish != Vector3.ZERO and dxz > 0:
+	if _in_water:
+		if dxz > 0:
+			_exhaust(&"swim", dxz)
+	elif _sprint and _wish != Vector3.ZERO and dxz > 0:
 		_exhaust(&"sprint", dxz)
 	_prev_y = global_position.y
 	_prev_valid = true
@@ -384,6 +410,12 @@ func _rules() -> Dictionary:
 		"air_drag": Rule.value(&"air_drag"),
 		"sprint_mult": Rule.value(&"sprint_mult"),
 		"sneak_mult": Rule.value(&"sneak_mult"),
+		# 票 W6-03 契约 1：水中分支 5 键
+		"water_drag": Rule.value(&"water_drag"),
+		"water_sprint_drag": Rule.value(&"water_sprint_drag"),
+		"water_gravity": Rule.value(&"water_gravity"),
+		"water_accel": Rule.value(&"water_accel"),
+		"water_swim_up": Rule.value(&"water_swim_up"),
 	}
 
 
@@ -393,6 +425,7 @@ func _input_dict() -> Dictionary:
 		"sprint": _sprint,
 		"sneak": _sneak,
 		"wish_world": Vector2(_wish.x, _wish.z),
+		"in_water": _in_water,  # 票 W6-03 契约 1
 	}
 
 
@@ -595,6 +628,8 @@ func _apply_pose() -> void:
 	var cap := _stand
 	if _pose_applied == &"sneak":
 		cap = _sneak_cap
+	elif _pose_applied == &"swim":
+		cap = _swim_cap  # 票 W6-03 契约 3
 	_shape.shape = cap
 	_shape.position = Vector3(0, cap.height / 2, 0)
 	_camera.position = Vector3(0, _eye_height(), 0)
@@ -607,7 +642,10 @@ func _eye_height() -> float:
 
 func _make_capsule(key: StringName) -> CapsuleShape3D:
 	var v: Variant = Rule.value(key)
-	var hb: Vector2 = v if v is Vector2 else Rule._DEFAULTS[key]
+	# 偏差记票尾（W6-03）：vanilla 经 rules.json 注入的 hitbox 为 JSON 数组，规则钩子原样返回 →
+	# 补 Array→Vector2 归一（否则 swim 胶囊回落零包缺省 1.0 高，票面「height ≈ 0.6」必红）
+	var hb: Vector2 = v if v is Vector2 \
+			else (Vector2(v[0], v[1]) if v is Array and v.size() == 2 else Rule._DEFAULTS[key])
 	var cap := CapsuleShape3D.new()
 	cap.radius = hb.x / 2
 	cap.height = hb.y
@@ -699,12 +737,10 @@ func _try_use(hit: McRayHit) -> bool:
 	return _try_place(hit)
 
 
-# break_ticks.ctx（engine-api §3.11 键表）：水下 = 眼位格 is_fluid（W2 口径）
+# break_ticks.ctx（engine-api §3.11 键表）：水下 = 眼格 is_fluid（票 W6-03 契约 7 复用 _head_in_water 字段）
 func _mine_ctx() -> Dictionary:
-	var st := Mc.world.get_block(_Topo.floor_pos(eye_pos()))
-	var fluid := st != null and st.def() != null and st.def().is_fluid
 	return {
-		"is_underwater": fluid,
+		"is_underwater": _head_in_water,
 		"is_on_ground": is_on_floor(),
 		"haste": 0,
 		"mining_fatigue": 0,

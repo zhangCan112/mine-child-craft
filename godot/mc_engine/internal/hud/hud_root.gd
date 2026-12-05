@@ -32,6 +32,11 @@ func _ready() -> void:
 	viewport.transparent_bg = true
 	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_container.add_child(viewport)
+	# 票 W6-03 契约 5：水下色覆盖建一次置于子 Viewport 第 0 子节点（最底、不挡鼠标；颜色住场景）
+	var overlay: Control = (load("res://mc_engine/internal/hud/water_overlay.tscn")
+			as PackedScene).instantiate()
+	overlay.name = "WaterOverlay"
+	viewport.add_child(overlay)
 	# 光标栈视图全树唯一（addon assert）：本树只建这一次；DropSurface 由其 _ready 自建。
 	# 挂 SubViewportContainer（CanvasItem）而非 SubViewport——addon _on_visibility_changed 只认
 	# CanvasItem / CanvasLayer 父亲，挂 Viewport 下 grab 后光标栈被立即清空（实测踩坑）

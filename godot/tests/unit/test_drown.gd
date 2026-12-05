@@ -138,11 +138,14 @@ func test_hud_air_bubbles() -> void:
 	assert_false(air.visible, "满气 → 组件隐藏")
 
 
-# ⑤ _mine_ctx().is_underwater 随眼格为真
+# ⑤ _mine_ctx().is_underwater 随眼格为真（票 W6-03：_mine_ctx 复用 _head_in_water 字段 →
+# 传送后先 _update_fluid_state() 刷新）
 func test_mine_ctx_underwater() -> void:
 	_floor_at_y70()
 	_pool(72)
 	var p := _player_in_pool()
+	p._update_fluid_state()
 	assert_true(bool(p._mine_ctx()["is_underwater"]), "眼格在水 → is_underwater true")
 	p.teleport(Vector3(30.5, 70, 0.5))
+	p._update_fluid_state()
 	assert_false(bool(p._mine_ctx()["is_underwater"]), "出水 → false")

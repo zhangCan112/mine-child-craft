@@ -55,9 +55,11 @@ func _run() -> int:
 		return await _run_f3()  # W4-03 验收 3
 	if scene == "play":
 		return await _run_play()  # W4-06 验收 2
+	if scene == "underwater":
+		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
-	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / zh）")
+	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / underwater / zh）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
@@ -558,6 +560,43 @@ func _tex_image(res_path: String) -> Image:
 	if tex is Texture2D:
 		return (tex as Texture2D).get_image()
 	return null
+
+
+# 票 W6-03 验收 5 underwater 场景：vanilla 起世界 → 切 underwater.tres + overlay 可见 → 抓图 →
+# 画面蓝色占比（b > r 且 b > g）> 50% → 存 hud_underwater.png
+func _run_underwater() -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（underwater）")
+	Mc.world._env.environment = load("res://mc_engine/internal/env/underwater.tres")
+	var overlay: Control = Mc.hud._water_overlay
+	if overlay == null or not is_instance_valid(overlay):
+		return _fail("water_overlay 缺失")
+	overlay.visible = true
+	for i in range(6):
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	var blue := 0
+	var total := 0
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			var c := img.get_pixel(x, y)
+			total += 1
+			if c.b > c.r and c.b > c.g:
+				blue += 1
+	var ratio := 0.0 if total == 0 else float(blue) / float(total)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_underwater.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "blue_ratio=%.4f (total=%d blue=%d)" % [ratio, total, blue]
+	if ratio <= 0.5:
+		return _fail("画面蓝色占比 ≤ 50%（%s）" % msg)
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
 
 
 # W4-04 zh 场景：vanilla（zh_CN）起世界 → 选中 oak_log 显示物品名「橡木原木」→ CJK 断言

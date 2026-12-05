@@ -49,6 +49,8 @@ test('GUT headless 全量通过', (t) => {
   fs.rmSync(SUMMARY, {force: true});
   const args = ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
     '-gdir=res://tests', '-ginclude_subdirs', '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`];
+  // GUT_SELECT=<模式名> 时透传 -gselect= 只跑命中用例（调试单脚本/单用例用，正式门禁仍全量）
+  if (process.env.GUT_SELECT) args.push(`-gselect=${process.env.GUT_SELECT}`);
   const r = spawnSync(GODOT, args,
     {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: 600000, maxBuffer: 64 * 1024 * 1024});
   const out = (r.stdout || '') + (r.stderr || '');
@@ -75,8 +77,10 @@ test('GUT headless 全量通过', (t) => {
   const failMsg = `GUT 红: failures=${failures} errors=${errors} tests=${tests} suites=${suites} ` +
     `期望 test_*.gd=${gdScripts}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`;
   assert.ok(tests >= 1, `junit tests=${tests}（plan A2 要求 ≥ 1）\n${failMsg}`);
-  assert.ok(suites >= gdScripts && suites >= 1,
-    `testsuite 数 ${suites} < test_*.gd 文件数 ${gdScripts}（有测试脚本被 GUT 静默丢弃）\n${failMsg}`);
+  if (!process.env.GUT_SELECT) { // -gselect 只跑子集，套件数守门不适用
+    assert.ok(suites >= gdScripts && suites >= 1,
+      `testsuite 数 ${suites} < test_*.gd 文件数 ${gdScripts}（有测试脚本被 GUT 静默丢弃）\n${failMsg}`);
+  }
   assert.ok(failures + errors === 0, failMsg);
   // ⑤ summary
   fs.writeFileSync(SUMMARY, JSON.stringify({

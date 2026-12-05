@@ -1,5 +1,5 @@
 ## mc_world.gd — public
-## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十七成员）
+## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十七成员）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment 水下视觉切换（票 W6-03 契约 4 / 5）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
 ## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
@@ -16,6 +16,9 @@ const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+# 票 W6-03 契约 5：水下视觉环境资源（颜色住 .tres，不在 T3 扫描面）
+const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
+const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -63,6 +66,9 @@ var _light_cols: Dictionary = {}
 var _light_block: Dictionary = {}
 # 票 W5-02：当前已写入材质的天光系数（只在值变时写 shader，_begin 初始化一次）
 var _sky_factor: float = 1.0
+# 票 W6-03 契约 5：引擎持有 WorldEnvironment（_chunk_root 同级）+ 当前水下态
+var _env: WorldEnvironment = null
+var _underwater: bool = false
 
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
@@ -145,8 +151,23 @@ func _on_tick(_n: int) -> void:
 	if not is_equal_approx(f, _sky_factor):
 		_sky_factor = f
 		_block_material.set_shader_parameter(&"sky_factor", f)
+	_update_underwater_visual()  # 票 W6-03 契约 5：只在变化时切一次
 	_block_updates.process_tick()
 	_flush_edits()
+
+
+# 水下视觉轮询（票 W6-03 契约 5）：读 Mc.game.player 的 _head_in_water 字段（T8 棘轮：
+# world→player 不走 Mc.<facade>._ seam；比对缓存只在变化时换 environment 一次）
+func _update_underwater_visual() -> void:
+	if _env == null:
+		return
+	var b := false
+	if Mc.game != null and Mc.game.player != null:
+		b = bool(Mc.game.player.get("_head_in_water"))
+	if b == _underwater:
+		return
+	_underwater = b
+	_env.environment = _EnvUnder if b else _EnvDay
 
 
 func _flush_edits() -> void:
@@ -339,6 +360,10 @@ func _section_for_read(pos: Vector3i):
 
 
 func fluid_level(pos: Vector3i) -> int:
+	# 票 W6-03 契约 4：M1 静态水全为源 → is_fluid 即 8；否则 −1
+	var st := get_block(pos)
+	if st != null and st.def() != null and st.def().is_fluid:
+		return 8
 	return -1
 
 
@@ -529,6 +554,15 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 		add_child(_chunk_root)
 	for ch in _chunk_root.get_children():
 		ch.free()
+	# 票 W6-03 契约 5：WorldEnvironment 挂 _chunk_root 同级；新世界回白天态
+	if _env == null:
+		_env = WorldEnvironment.new()
+		_env.name = "WorldEnv"
+		_env.environment = _EnvDay
+		add_child(_env)
+	_underwater = false
+	if _env.environment != _EnvDay:
+		_env.environment = _EnvDay
 
 
 # 世界结束（McGame.end_world 调）：清列 + 等待表放行（视图节点由 streamer.teardown 释放）
@@ -549,6 +583,9 @@ func _end() -> void:
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null
+	_underwater = false  # 票 W6-03：世界结束回白天态
+	if _env != null and _env.environment != _EnvDay:
+		_env.environment = _EnvDay
 
 
 # 生成器注册（票 W4-05 契约 ⑤：包在 _setup 期注册 → 归属当前包；会话外注册归属空 = 不随包回滚）

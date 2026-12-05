@@ -6,6 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
+    "test:legacy": "node --test test/*.test.js",
+    "test:engine": "node --test \"test/mc-engine/*.test.js\"",
+    "test:fast": "node --test test/mc-engine/bridge-parity.test.js test/mc-engine/gdlint.test.js test/mc-engine/minecraft-data.test.js test/mc-engine/module-header.test.js test/mc-engine/t1-api-registry.test.js test/mc-engine/t2-internal-refs.test.js test/mc-engine/t3-zero-pack-numbers.test.js test/mc-engine/t4-trialpack-structure.test.js test/mc-engine/t8-internal-seam.test.js test/mc-engine/vanilla-raw.test.js",
+    "test:gut": "node --test test/mc-engine/godot-headless.test.js",
     "lint": "eslint . && stylelint \"css/**/*.css\" && htmlhint index.html",
     "lint:fix": "eslint . --fix && stylelint \"css/**/*.css\" --fix"
   },

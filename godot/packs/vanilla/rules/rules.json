@@ -79,5 +79,12 @@
   "death_xp_per_level": 7,
   "death_xp_cap": 100,
   "respawn_saturation": 5.0,
-  "keep_inventory": false
+  "keep_inventory": false,
+  "_source_w6_03": "mc-canonical-verification V#11 / R6 / V#14 + m1-w5-plan §1.3 表（票 W6-03 契约 6）；水中每刻 ×0.8 / 疾跑 ×0.9、上浮 0.04、水重力 0.02、水加速 0.02（§4.7–4.8）、swim 碰撞箱 0.6×0.6",
+  "water_drag": 0.8,
+  "water_sprint_drag": 0.9,
+  "water_gravity": 0.02,
+  "water_accel": 0.02,
+  "water_swim_up": 0.04,
+  "player_hitbox_swim": [0.6, 0.6]
 }

@@ -34,4 +34,11 @@
 - overlay 置于 HUD 子 Viewport 第 0 子节点（最底、不挡鼠标）；`_set_water_overlay` 只是 `visible` 切换。
 
 ## 实测记录
-（待填）
+- 验收 1：`--import` 零错误；GUT 全量 49 scripts / 311 tests / 29497 asserts 全绿（T1 M 177 / N 28 / D 54 不变；T3 motor 零字面：唯一新字面 `0.0` 经 t3:allow + file_allow 登记 player_motor.gd）。
+- 验收 2 纯函数段：① 水中按 jump 首刻 vy = 0.012、60 tick 稳态 0.0600（±0.005 达标）；松手稳态 −0.1000；② 偏差：票提示式 `accel×drag/(1−drag) = 0.08` 与契约式 `vh = vh×drag + wish×accel` 的不动点 `accel/(1−drag) = 0.1` 矛盾（W2-03 头注同款摩擦序问题）→ 按契约式实装，实测稳态 0.1000 格/刻（陆地 0.2159 参照不变）；③ 撞顶 vy>0 → 0 ✓；④ 零包缺省 40 tick vy 恒 0 ✓。
+- 验收 3 场景段：⑤ 脚格入水 + 疾跑键 1 刻内 pose=swim、胶囊高 0.6（`_make_capsule` 补 Array→Vector2 归一：vanilla rules.json 数组原样返回，原实现必回落零包缺省 1.0）、眼高 0.4；teleport 岸上 → stand ✓；⑥ 10 格落水 _fall 入水清零 → _health 20 不变 ✓；⑦ 水中 jump 首刻 vy = 0.012（非 0.42 地面跳）✓；⑧ fluid_level 水 8 / 空气·石 −1 ✓；⑨ 白盒直推 _post_frame 10 m → exhaustion 0.1（swim 0.01/m）✓；⑩ 眼格入水 → `Mc.world._env.environment == underwater.tres` + `Mc.hud._water_overlay.visible` 真，出水复原 ✓。
+- 验收 5：`DESK(hud_shot.tscn -- --scene=underwater)` → `godot/test-results/hud/hud_underwater.png`，blue_ratio = 0.9055 > 50%（b > r 且 b > g 判蓝）+ 目检蓝雾 + 色覆盖 ✓。
+- 偏差（契约 5，T8 棘轮约束）：`_set_underwater` 的「玩家变化时调一次」改为 mc_world._on_tick / mc_hud._on_tick 各自轮询 `Mc.game.player` 的 `_head_in_water` 字段、变化才切换——mc_player.gd（基线 2）/ mc_world.gd（基线 0）/ mc_hud.gd（基线 3）均无 seam 余量，不得穿 `Mc.<facade>._`。
+- 偏差：`test_drown` ⑤ 传送后补 `_update_fluid_state()`（`_mine_ctx` 改读字段后需刷新；①–④ 经 `_survival_tick` 顶部刷新不受影响）。
+- 未决（非本票写域）：`test_inventory_rules.test_hotbar_key_and_wheel` 在全量 GUT 偶发红（本轮 npm test / test:engine 各命中一次；独立复跑与另两轮全量均绿）。插桩定位根因：树中残留一名叫 "Player" 的 McPlayer（y ≈ −28348 持续坠落，来自更早某 start_world 用例未清的 Mc.game.player），其 `_hotbar_tick` 先行 `_take_wheel` 偷走滚轮事件（slot=4、`Mc.input._wheel`=0、find_children 计到 2 个 McPlayer 实证）。建议后续票把该泄漏源接入 world_reset 或让 wheel 归 Mc.input 每 tick 清算。
+- 收口门禁：`node --test test/mc-engine/*.test.js` 37/37 绿（T1 M 177 / N 28 / D 54 零变；T8 seam 总量 48 = 基线 48 未增；T3 绿）；`npm run test:engine` 唯一红项即上述偶发滚轮用例，其余全绿。

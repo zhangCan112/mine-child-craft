@@ -81,6 +81,9 @@
       "1.5": "零包结构缺省（潜行命中箱高 / 站姿眼高），非原版数（计划 §1.10，票 W1-04）",
       "10": "零包结构缺省（item_name_hold_ticks），非原版数（票 W3-02 契约 5）"
     },
+    "godot/mc_engine/internal/player_motor.gd": {
+      "0.0": "水中分支未按跳的上浮结构零（票 W6-03 契约 1，非玩法数值）"
+    },
     "godot/mc_engine/internal/frame_scheduler.gd": {
       "4000": "走动档帧预算缺省 µs（A-02-补，ProjectSettings mc/world/frame_budget_usec 可覆盖）（票 W1-04）",
       "12000": "loading 档帧预算缺省 µs（A-02-补，ProjectSettings mc/world/loading_budget_usec 可覆盖）（票 W1-04）"
