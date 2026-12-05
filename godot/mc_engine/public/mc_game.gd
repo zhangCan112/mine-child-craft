@@ -1,6 +1,6 @@
 ## mc_game.gd — public
 ## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）；
-## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）
+## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）+ 就绪后派发 world_started [seed, slot]（票 W6-04 端到端暴露：此前无派发点）
 ## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · var player（getter-only，W2-03 前恒 null）
 ## 依赖: Mc（world/clock/save）、internal/{one_shot,frame_scheduler,streamer,chunk_column,world_topology}、McPlayer（占位）
 ## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）
@@ -139,6 +139,9 @@ func _do_start(opts: Dictionary, shot) -> void:
 	_spawn_player()
 	# 票 W3-03 契约 9：玩家入树 → HUD 指针捕获 + 记玩家 + 常驻组件
 	Mc.hud._on_world_started()
+	# API §3.10：world_started [seed, slot] —— start_world 就绪后同步派发（W4-06 登记但此前无派发点；
+	# 票 W6-04 端到端暴露：包按片段重排计划刻 / McSave 写回玩家字段都挂在此事件）
+	Mc.events.emit(&"world_started", [Mc.world.seed, _current_slot])
 	# 出生区就绪 → 切回走动档 → done(true)
 	_scheduler.set_budget_usec(_walk_budget)
 	shot.ok()

@@ -1,8 +1,9 @@
 ## mc_save.gd — public
 ## 职责：McSave 服务（Mc.save）存档 9 成员（engine-api §3.7）：save → Signal（可 await）、load/has/delete/list、
+##   读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）
 ## interface: persistence_reliable · save/load/has/delete/list · export_file/import_file（W3–4 stub）· register_fragment
 ## 依赖: Mc（world/clock/events/game/entities）、internal/{one_shot,save_format,chunk_codec,chunk_column}
-## 可测性: headless GUT tests/unit/test_save.gd（round-trip / 挂起恢复 / 坏元数据 / fragment）
+## 可测性: headless GUT tests/unit/test_save.gd（round-trip / 挂起恢复 / 坏元数据 / fragment）+ tests/unit/test_day_one_loop.gd ⑫
 ## 禁止事项: 本文件外引擎文件禁 FileAccess / DirAccess / user://；只存 modified 列（R-09）；不存墙钟
 class_name McSave
 extends Node
@@ -15,6 +16,8 @@ const _Codec := preload("res://mc_engine/internal/chunk_codec.gd")
 var _fragments: Dictionary = {}
 # save 协程读列期间的流式冻结标志（契约 3：列不被 unload / 状态推进）
 var _freezing: bool = false
+# 读档暂存的玩家字段（位置 / 生命 / 饥饿 / 饱和 / 经验 / 背包）：load 期玩家尚未生成 → world_started 后写回，写回即清
+var _loaded_player: Variant = null
 
 # Web IDBFS 是否可靠（桌面 true；Web is_userfs_persistent()）
 # 偏差：票面 getter 写法会生成 @persistence_reliable_getter，反射 T1 计成员 10 > 9（同 McClock 口径）→ 改 _init 赋值的公开 var
@@ -23,6 +26,7 @@ var persistence_reliable: bool = false
 
 func _init() -> void:
 	persistence_reliable = OS.is_userfs_persistent()
+	Mc.events.on(&"world_started", _on_world_started)
 
 
 # save(slot) -> Signal：可 await（桌面同步完成；Web force_fs_sync + 等 ≥ 1 s 再发）
@@ -61,6 +65,11 @@ func load(slot: int) -> bool:
 				continue
 			var col = _Codec.decode(dict)
 			Mc.world._put_column(Vector2i(col.cx, col.cz), col)
+	# 票 W6-04 端到端暴露：meta.entities / meta.player 此前只写不读 → 掉落物与玩家状态读档即丢。
+	# 实体按 GENERATED 列恢复（未加载列挂起，列就绪自动 spawn）；玩家此刻尚未生成 → 暂存到 world_started 写回
+	var entities_v: Variant = meta.get("entities", [])
+	Mc.entities._load_list(entities_v if entities_v is Array else [])
+	_loaded_player = meta.get("player")
 	# tick / 昼夜恢复（计划刻持久化随 W5）
 	Mc.clock.tick_count = int(meta.get("tick_count", 0))
 	Mc.clock.time_of_day = int(meta.get("time_of_day", 0))
@@ -210,8 +219,9 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
 		ok = false
 	# 只存 modified && save_dirty 的列（R-09：未改动列由 seed 确定性重生成）
-	for c: Vector2i in Mc.world._columns.keys():
-		var col = Mc.world._columns[c]
+	var cols: Dictionary = Mc.world._columns
+	for c: Vector2i in cols.keys():
+		var col = cols[c]
 		if col.modified and col.save_dirty:
 			if not _Format.write_json(_Format.chunk_path(s, col.cx, col.cz), _Codec.encode(col)):
 				push_error("McSave：列写盘失败 %s" % _Format.chunk_path(s, col.cx, col.cz))
@@ -240,3 +250,20 @@ func _freeze(on: bool) -> void:
 			Mc.game._streamer.frozen = on
 		if Mc.game._scheduler != null:
 			Mc.game._scheduler.set_process(not on)
+
+
+# 票 W6-04 端到端暴露：world_started（start_world 就绪）后把读档暂存的玩家字段写回 McPlayer（位置 / 生命 /
+# 饥饿 / 饱和 / 经验 / 背包，McPlayer._load_dict）；存档位置所在列未加载（远离出生点）→ 位置回退出生点、其余照常。
+# 新世界（无暂存）为空操作；写回即清，防重入
+func _on_world_started(_seed: int, _slot: int) -> void:
+	var pd: Variant = _loaded_player
+	_loaded_player = null
+	if not (pd is Dictionary) or Mc.game == null or Mc.game.player == null \
+			or not is_instance_valid(Mc.game.player):
+		return
+	var p: McPlayer = Mc.game.player
+	p._load_dict(pd)
+	var pos := p.global_position
+	var c: Vector2i = Mc.world.chunk_of(Vector3i(floori(pos.x), floori(pos.y), floori(pos.z)))
+	if not Mc.world.is_loaded(c):
+		p.teleport(Mc.world.spawn_point)

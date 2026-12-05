@@ -1,12 +1,14 @@
 ## hud_furnace.gd — internal
-## 职责：熔炉基场景脚本（screen_id = furnace）：bind 建三槽桥 + 订阅 furnace_progress（W5-03）驱动焰 / 箭
+## 职责：熔炉基场景脚本（screen_id = furnace）：bind 建三槽桥 + 订阅 furnace_progress（W5-03）驱动焰 / 箭；
+##   unbind 关屏时光标栈回包到玩家背包、满包剩货落地（票 W6-04 端到端暴露：此前取走输出后关屏物品丢失）
 ## interface: screen_id · _screen_pos（McHUD._open_screen 写入）· bind(model) · unbind()（无 class_name）
-## 依赖: inv_bridge、McInventory / McStack、Mc.events
-## 可测性: headless GUT tests/unit/test_container.gd 用例 ④ + 票 W5-03 验收 7
+## 依赖: inv_bridge、inv_mirror、McInventory / McStack、Mc.events
+## 可测性: headless GUT tests/unit/test_container.gd 用例 ④ + 票 W5-03 验收 7 + tests/unit/test_day_one_loop.gd ⑦
 ## 禁止事项: 不做烧炼逻辑 / 常驻组件；不改 hud_screen.gd 的玩家屏路径
 extends Control
 
 const _Bridge := preload("res://mc_engine/internal/hud/inv_bridge.gd")
+const _Mirror := preload("res://mc_engine/internal/hud/inv_mirror.gd")
 const _EVENT := &"furnace_progress"
 
 @export var tex_flame: Texture2D = null
@@ -72,6 +74,19 @@ func bind(model) -> void:
 
 
 func unbind() -> void:
+	# 票 W6-04 端到端暴露：关屏时光标栈回包（hud_screen.unbind 同口径；此前熔炉屏取走输出后关屏，
+	# 光标物品既不回包也不落地 = 丢失）。满包剩货掉在玩家脚下
+	var grabbed: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	if grabbed != null and GrabbedItemStackView.grabbed_stack != null \
+			and Mc.game != null and Mc.game.player != null:
+		var st := _Mirror.stack_of(GrabbedItemStackView.grabbed_stack)
+		var left: int = Mc.game.player.inventory.add(st)
+		grabbed.update_stack(null)
+		if left > 0:
+			Mc.entities.spawn(&"mc:item", Mc.game.player.global_position, {
+				"stack": {"item_id": String(st.item_id), "count": left, "data": st.data.duplicate()},
+				"thrown": false,
+			})
 	for b: Inventory in _bridges:
 		b.unbind()
 	_bridges.clear()

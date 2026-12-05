@@ -32,6 +32,7 @@ const SHARED_USER_DIR = new Set([
   'test_block_light.gd', 'test_container.gd', 'test_death_respawn.gd',
   'test_furnace.gd', 'test_inventory_rules.gd', 'test_pause_settings.gd',
   'test_play_scene.gd', 'test_save.gd', 'test_t4_trial_pack.gd',
+  'test_day_one_loop.gd', // W6-04 端到端：start_world({save_slot: 1}) + save(1) + end_world + 读档
 ]);
 // 基线权重（秒，2026-12-05 junit 实测；未知脚本缺省 1）：贪心均衡用，不参与判定
 const BASELINE_SEC = {
@@ -41,6 +42,7 @@ const BASELINE_SEC = {
   'test_clock.gd': 8, 'test_survival.gd': 8, 'test_food_eat.gd': 3,
   'test_held_item.gd': 11, 'test_hud_components.gd': 1, 'test_water_swim.gd': 10,
   'test_drown.gd': 4, 'test_pause_settings.gd': 3, 'test_terrain_plains.gd': 2,
+  'test_day_one_loop.gd': 51, // W6-04 实测 50.3s（含 2 次 start_world ≈ 5s + 过夜 21474 刻 ≈ 19s）
 };
 
 const latestGdMtime = (dir) => {

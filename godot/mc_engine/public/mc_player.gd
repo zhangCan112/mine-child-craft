@@ -1,9 +1,9 @@
 ## mc_player.gd — public
 ## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
-## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 出生点满状态复活 + creative 不受伤（票 W6-02）；静态水：_update_fluid_state + pose=swim + 入水 _fall 清零 + swim 疲劳（票 W6-03）
+## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 出生点满状态复活 + creative 不受伤（票 W6-02）；静态水：_update_fluid_state + pose=swim + 入水 _fall 清零 + swim 疲劳（票 W6-03）；按下沿采样：use / drop / hotbar_N 非首帧 just_pressed 锁存到下一刻首帧消费 + 实体射线排除方块层（票 W6-04 端到端暴露：3 帧采样漏 2/3 右键、破坏后物理射线回旧碰撞体）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
-## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）
+## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）+ tests/unit/test_day_one_loop.gd（真实输入路径端到端）
 ## 禁止事项: 引擎零原版数字（全经 rule，T3）；不做挖掘/放置（W2-04）、游泳/匍匐（W5–6）、攻击规则（W7）；不靠 is_on_wall()（帧末失真，facts）；不读 delta 计时；不用墙钟（T5）
 class_name McPlayer
 extends CharacterBody3D
@@ -104,6 +104,9 @@ var _dead: bool = false  # 票 W6-02：死亡门（真 → damage 回 false / �
 var _game_mode: StringName = &"survival"  # 票 W6-02：creative 不受伤不饥饿（Mc.game._spawn_player 写入）
 var _prev_xz: Vector2 = Vector2.ZERO  # 票 W5-04：tick 末水平位移（疾跑疲劳按米数累加）
 var _motion: Vector3 = Vector3.ZERO  # 本帧写入 velocity 的值（move_and_slide 会改 velocity，步高须用原值）
+# 票 W6-04 端到端暴露：非首帧按下的 just_pressed 动作锁存到下一刻首帧消费（玩法 tick 只在 _f==0 采样，
+# 而 Input.is_action_just_pressed 只在按下那一物理帧为真 → 实测真实鼠标右键 12 次只开 4 次屏，按住 1/3/6/9 帧均 1/3）
+var _just_latched: Dictionary = {}
 var _shape: CollisionShape3D = null
 var _stand: CapsuleShape3D = null
 var _sneak_cap: CapsuleShape3D = null
@@ -152,6 +155,11 @@ func _physics_process(_delta: float) -> void:
 		_f = -1
 		return
 	_reconcile_pose()
+	# 票 W6-04：非首帧（本帧 _f 将变 1 / 2）的按下沿锁存，下一刻首帧 _just_pressed 消费（见该注释）
+	if _f != -1 and Mc.input != null:
+		for a: StringName in _JUST_ACTIONS:
+			if Mc.input.just_pressed(a):
+				_just_latched[a] = true
 	_f += 1
 	if _f == 0:
 		_update_fluid_state()  # 票 W6-03：每刻首帧一次（get_block O(1)，不在物理帧重复）
@@ -526,13 +534,15 @@ func add_xp(points: int) -> void:
 
 
 # 两射线取近：world DDA（reach_block 球）merge entities 原生（reach_entity 圆柱）
+# 票 W6-04 端到端暴露：实体射线排除方块层（~LAYER_BLOCK）——此前 layers=-1 连区块 StaticBody 一起查，破坏后方块
+# 网格重建前碰撞体仍在 → 物理射线回"空气格 block 命中"压过 DDA（实测砍树第二格射线打到已破树叶格）；方块命中权威归 DDA
 func look_target() -> McRayHit:
 	var eye := eye_pos()
 	var look := -_camera.global_basis.z
 	var rb := float(Rule.value(&"reach_block"))
 	var re := float(Rule.value(&"reach_entity"))
 	var bh := Mc.world.raycast(eye, look, rb)
-	var eh := Mc.entities.raycast(eye, look, re)
+	var eh := Mc.entities.raycast(eye, look, re, ~McEntities.LAYER_BLOCK)
 	return RayMerge.merge(bh, eh, rb, re, eye)
 
 
@@ -661,6 +671,24 @@ func _half_width() -> float:
 # 快捷栏格数（结构常量，非玩法数值；t3:allow 票 W3-02 契约 6）
 const _HOTBAR_N := 9
 
+# 票 W6-04：经 just_pressed 读取的动作表（use / drop / hotbar_1…9）；非首帧按下沿锁存 + 首帧消费
+const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop",
+	&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6", &"hotbar_7", &"hotbar_8", &"hotbar_9"]
+
+
+# 本刻首帧按下沿：本帧 just_pressed，或本刻非首帧锁存且消费时仍按住（HUD 开屏阻断时 is_pressed 恒 false ⇒ 锁存不穿透开屏）
+func _just_pressed(action: StringName) -> bool:
+	if Mc.input == null:
+		return false
+	if Mc.input.just_pressed(action):
+		_just_latched.erase(action)
+		return true
+	if _just_latched.has(action):
+		_just_latched.erase(action)
+		return Mc.input.is_pressed(action)
+	return false
+
+
 # 攻击按住 → 挖掘步进（换目标/松开清零、裂纹、破坏结算）；use 按下 → 放置校验链
 func _gameplay_tick() -> void:
 	if _dead:  # 票 W6-02：死亡跳过玩法 tick
@@ -672,7 +700,7 @@ func _gameplay_tick() -> void:
 	if Mc.world == null or _miner == null:
 		return
 	var held := Mc.input != null and Mc.input.is_pressed(&"attack")
-	var use := Mc.input != null and Mc.input.just_pressed(&"use") and _eat_left == 0  # 互斥：吃时不放置/不开屏
+	var use := _just_pressed(&"use") and _eat_left == 0  # 互斥：吃时不放置/不开屏
 	if not held and not use:
 		_miner.step(null, false, McStack.new(), {}, Mc.hooks)
 		_crack.hide_overlay()
@@ -867,9 +895,9 @@ func _hotbar_tick() -> void:
 	if w != 0:
 		selected_slot = wrapi(selected_slot + w, 0, _HOTBAR_N)
 	for k in range(1, _HOTBAR_N + 1):
-		if Mc.input.just_pressed(StringName("hotbar_" + str(k))):
+		if _just_pressed(StringName("hotbar_" + str(k))):
 			selected_slot = k - 1
-	if Mc.input.just_pressed(&"drop"):
+	if _just_pressed(&"drop"):
 		_drop_selected(Mc.input.is_pressed(&"sprint"))
 	if selected_slot != prev:
 		stats_changed.emit(self)

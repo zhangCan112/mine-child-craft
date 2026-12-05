@@ -2,8 +2,8 @@
 ## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
 ##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
 ##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting --out=<png>
-##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径）
+## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh --out=<png>
+##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3）
 ## 依赖: Mc 门面、packs/vanilla（java_desktop 皮肤 + gui 贴图）、internal/hud_layout、DisplayServer
 ## 可测性: 桌面非 headless：godot --path godot --windowed --resolution 1280x720 res://tools/hud_shot.tscn
 ##   -- --scene=basic；判定 = 退出码 + 脚本内断言 + PNG 留档
@@ -55,11 +55,13 @@ func _run() -> int:
 		return await _run_f3()  # W4-03 验收 3
 	if scene == "play":
 		return await _run_play()  # W4-06 验收 2
+	if scene == "day" or scene == "night":
+		return await _run_day_night(scene)  # 票 W6-04 契约 3：白天地面 > 0.15 / 夜晚地面 < 0.08 且火把光斑 > 0.3
 	if scene == "underwater":
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
-	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / underwater / zh）")
+	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
@@ -597,6 +599,128 @@ func _run_underwater() -> int:
 		return _fail("画面蓝色占比 ≤ 50%（%s）" % msg)
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
+
+
+# 票 W6-04 契约 3 day / night 场景：vanilla 起世界 → 玩家落地平视 → 夜 = set_time_of_day(18000) → 暂停冻底、HUD 隐藏
+# 抓底图量地面亮度（画面下半均值，线性空间；夜在放火把前量，火把 14 格光照会点亮周围地面）→ 夜再于眼前 3 格放火把
+# （光照 job 结算 + 网格重建帧）→ 暂停抓火把帧 → 火把屏坐标 unproject ±72 px 窗取最亮像素（线性）→ 存 hud_{day,night}.png。
+# 判据（线性）：白天地面 > 0.15；夜晚地面 < 0.08 且火把光斑 > 0.3（sRGB 回读实测夜 0.27 ≈ 线性 0.06，记票尾）
+func _run_day_night(scene: String) -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（%s）" % scene)
+	var guard := 0
+	while not p.is_on_floor() and guard < 30:
+		guard += 1
+		await get_tree().physics_frame
+	p.rotation.y = 0.0
+	p._camera.rotation.x = 0.0
+	p.force_update_transform()
+	var cam: Camera3D = p._camera
+	var sx := int(p.global_position.x)
+	var sz := int(p.global_position.z)
+	var torch := Vector3i(sx, 0, sz - 3)
+	var col = Mc.world._column_at(Vector2i(torch.x >> 4, torch.z >> 4))
+	if col == null:
+		return _fail("火把列未加载")
+	torch.y = col.heightmap[(torch.x & 15) + 16 * (torch.z & 15)]
+	if scene == "night":
+		Mc.clock.set_time_of_day(18000)
+	for i in range(12):
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	var factor: float = Mc.world._sky_factor
+	var ground_img := await _capture_ground()
+	if ground_img == null:
+		return _fail("地面底图抓图为空")
+	var lum := _region_lum(ground_img, Rect2i(0, ground_img.get_height() / 2, ground_img.get_width(),
+		ground_img.get_height() / 2))
+	var spot := -1.0
+	var msgs := "ground_lum=%.4f sky_factor=%.4f" % [lum, factor]
+	if scene == "night":
+		if absf(factor - 4.0 / 15.0) > 0.01:
+			return _fail("夜 sky_factor 未到 4/15（%s）" % factor)
+		if not Mc.world.edit(torch, Mc.blocks.state(&"minecraft:torch"), &"pack"):
+			return _fail("放火把失败 %s" % torch)
+		for i in range(12):
+			await get_tree().physics_frame
+		await get_tree().process_frame
+		if Mc.world.get_block_light(torch) != 14:
+			return _fail("火把格方块光 %d ≠ 14" % Mc.world.get_block_light(torch))
+		# 光照 job 结算后网格重建（顶点烘光）另有 1–2 个 process 帧：等够再暂停抓火把帧
+		for i in range(10):
+			await get_tree().process_frame
+		Mc.game.pause()
+		await get_tree().process_frame
+		var img: Image = get_viewport().get_texture().get_image()
+		Mc.game.resume()
+		if img == null or img.is_empty():
+			return _fail("火把帧抓图为空")
+		var sp: Vector2 = cam.unproject_position(Vector3(torch) + Vector3(0.5, 0.5, 0.5))
+		# 光斑 = 火把屏坐标 ±72 px（≈ ±1.1 格，含 13 光照亮的邻格地面）内最亮像素（线性）
+		spot = _region_lum_max(img, Rect2i(int(sp.x) - 72, int(sp.y) - 72, 145, 145))
+		msgs += " torch_spot=%.4f at %s light=%d" % [spot, sp, Mc.world.get_block_light(torch)]
+		msgs += " (线性空间)"
+	var img2: Image = get_viewport().get_texture().get_image()
+	if img2 == null or img2.is_empty():
+		return _fail("root 抓图为空")
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_%s.png" % scene))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img2.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var ok := lum > 0.15 if scene == "day" else (lum < 0.08 and spot > 0.3)
+	if not ok:
+		return _fail("像素判据不过（%s；失败帧已存 %s）" % [msgs, path])
+	print("HUD_SHOT_OK " + path + " | " + msgs)
+	return 0
+
+
+# 暂停冻底 → HUD 层隐藏抓一帧（画面无 HUD 的 3D 底）→ 恢复 → resume；空图回 null
+func _capture_ground() -> Image:
+	Mc.game.pause()
+	await get_tree().process_frame
+	var hud_root: CanvasLayer = Mc.hud.get("_root")
+	hud_root.visible = false
+	for i in range(2):
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	hud_root.visible = true
+	for i in range(2):
+		await get_tree().process_frame
+	Mc.game.resume()
+	if img == null or img.is_empty():
+		return null
+	return img
+
+
+# 矩形内平均亮度（线性空间；sRGB 回读先转线性——夜晚地面 sRGB≈0.27 对应线性≈0.06，票面 0.08 按线性口径成立）；越界像素跳过
+func _region_lum(img: Image, r: Rect2i) -> float:
+	var acc := 0.0
+	var n := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+				continue
+			acc += _lin(img.get_pixel(x, y))
+			n += 1
+	return 0.0 if n == 0 else acc / n
+
+
+# 矩形内最亮像素（线性）：火把"光斑"口径 = 光斑中心亮度而非含边缘暗背景的窗口均值
+func _region_lum_max(img: Image, r: Rect2i) -> float:
+	var m := 0.0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+				continue
+			m = maxf(m, _lin(img.get_pixel(x, y)))
+	return m
+
+
+func _lin(c: Color) -> float:
+	var v := (c.r + c.g + c.b) / 3.0
+	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 
 
 # W4-04 zh 场景：vanilla（zh_CN）起世界 → 选中 oak_log 显示物品名「橡木原木」→ CJK 断言
