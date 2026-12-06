@@ -1,6 +1,6 @@
 ## break_settlement.gd — internal
 ## 职责：破坏结算（票 W4-05 契约 1）：settle = block_drops 钩子 → spawn mc:item → xp_reward 钩子 → spawn mc:xp_orb；apply_durability = 原 McPlayer._break_block 耐久段（R-12）。由 McWorld.edit() 的 tick 结算（_flush_edits）按 cause 调用，调用方不再"先 edit 再调 _settle_drops"
-## interface: settle(world, pos, old, tool, cause) -> Array[McStack] · apply_durability(player, tool, drops)
+## interface: settle(world, pos, old, tool, cause) -> Array[McStack] · apply_durability(player, tool, drops, from_hit := false)
 ## 依赖: Mc（hooks/entities）、world_topology、McStack / McItemDef（引擎值类型）
 ## 可测性: headless GUT tests/unit/test_mining.gd（白盒直调 settle）；时序经 _flush_edits 下 tick 同拍验证
 ## 禁止事项: 不加 class_name（internal 口径）；全 static；钩子 handler 纯读（spawn 在本文件统一做）
@@ -49,12 +49,14 @@ static func _default_drops(old: McBlockState) -> Array:
 	return [Mc.items.stack(old.def_id, 1)]
 
 
-# 耐久结算（原 McPlayer._break_block 耐久段）：drops 非空且 durability > 0 → data.damage + 1 →
+# 耐久结算（原 McPlayer._break_block 耐久段）：drops 非空（挖掘路径）且 durability > 0 → data.damage + 1 →
 # item_damaged；达上限清槽 + item_broke。仅在手持槽仍是同一栈对象时执行（期间换手持则不结算）。
-static func apply_durability(player, tool: McStack, drops: Array) -> void:
-	if drops.is_empty():
+# from_hit（票 W8-03 契约 2⑥）：攻击命中实体的耐久分支——跳过 drops 空 / mine 疲劳门，不新建函数
+static func apply_durability(player, tool: McStack, drops: Array, from_hit := false) -> void:
+	if not from_hit and drops.is_empty():
 		return
-	player._exhaust(&"mine")  # 票 W5-04：破坏有掉落的方块 → mine 疲劳（表值 0.005 经 exhaustion 钩子）
+	if not from_hit:
+		player._exhaust(&"mine")  # 票 W5-04：破坏有掉落的方块 → mine 疲劳（表值 0.005 经 exhaustion 钩子）
 	if tool.is_empty() or not Mc.items.has(tool.item_id):
 		return
 	if player.inventory.get_slot(player.selected_slot) != tool:

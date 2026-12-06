@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/arrow.tscn" id="2_vis"]
 
 [resource]
 script = ExtResource("1_def")
@@ -12,5 +13,9 @@ max_health = 1.0
 move_speed = 0.0
 follow_range = 16.0
 hitbox = Vector2(0.5, 0.5)
+goals = Array[Dictionary]([])
+visual = ExtResource("2_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
 despawns = true
-goals = []
+spawn_group = Vector2i(1, 1)

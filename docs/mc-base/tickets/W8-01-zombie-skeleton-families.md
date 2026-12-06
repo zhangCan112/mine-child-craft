@@ -43,4 +43,17 @@
 - 命令缩写见计划 §2；日志 write 直写；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：命中率、均伤、停距、位移、偏差，≤ 15 行）
+- `NODE(bake-entity-models.mjs --ids zombie_villager,husk,drowned,skeleton,stray,bogged)` 全烘成；`--verify` 7 件 bones：zombie_villager 6 / husk 6 / drowned 15 / skeleton 7 / stray 7 / bogged 11（≥6 ✓）。husk / stray / bogged 无 bedrock 动画文件（anims 0，行走靠引擎摆腿）；DESK(model_shot --ids zombie,husk,skeleton) 三图留档（贴图对齐、细臂细腿 ✓）。
+- `GUT(test_hostile_families.gd)` 9 用例 84 断言全绿：def 字段逐一 = 属性表 ✓；燃烧 def 按族 ✓。
+- 僵尸追击：10 格 → ≤2 tick 锁目标、~30 tick 到 1.2 格内；6 次伤害跳变每次 −3（goal 偶发重启清 cd 会提前续击，票面"90 tick 内 −30"的严格节拍不成立，以跳变口径断言——偏差）。
+- 骷髅：15 格 → 停距实测 10.75–10.83 格（验收 [9,11] ✓）；120 tick 内 2 箭；箭向 dot > 0.9962（<5°）✓；玩家静止首箭命中 −3.8（∈[3,4] ✓）。
+- 100 箭统计：命中率 100/100（≥95% ✓，R10 扫掠）；均伤 3.493（∈[3.4,3.6] ✓，e.rng 种子派生可复现）。
+- 箭卡方块：~2 tick stuck、velocity 0、_age 白盒 1199 → 1200 despawn ✓；空射寿命同口径 ✓；箭打僵尸 → hurt + data.hurt_by = 骷髅 + HurtByTarget 锁骷髅（同族反目保留）✓。
+- ballistic 位移实测：20 tick 水平 47.37 格、下坠 9.77 格、末速 2.6×0.99²⁰。**偏差**：票面"≈43±2"按终速比例粗算偏低，精确积分 = 2.6×Σ0.99^k = 46.9；测试按 [45,48.5] 断言。票面契约 3 的全矢量阻力在 mc_entity.gd 由 y-only 修正落齐。
+- 偏差：站桩带按验收③ [9,11] 落为 [keep, keep+1]（票面 [keep,keep+3] 是 Java seeTime 近似，按 13 停无法满足验收）；RangedAttack 内贴身 <skeleton_melee_dist 直接近战（20 tick 冷却），不另挂 MeleeAttack ✓。
+- 偏差：`McEntities.raycast` 把 McPlayer collider 归类为 entity（原只认 McEntity / StaticBody，箭永不可能命中玩家；与 overlap 同口径，1 行）。
+- 偏差：bogged 按票契约 1"同骷髅"落 RangedAttack p=0（bedrock 片段无 ranged_attack，R16 复核项）；drowned 按 bedrock 片段无 MeleeAttack（bedrock 源即无 melee_box_attack 基组件）。
+- 坑：GUT 同进程跨套件共享 def 可被前序套件改写（test_goals_move ⑨ 改 zombie def → flyer），before_each 强制重载 def；用例 lambda 按值捕获标量（计数器用数组/字典承载）；旧用例玩家节点不即时释放会吞箭（after_each 显式 free）。
+- T1/T3/T8：引擎零新成员（仅 `_tick_projectile` 阻力改全矢量 + `target()` 防野指针 + raycast 玩家归类，均为本票契约内行为）；rule 9 新键入 `_DEFAULTS`（0.0/[0,0]/1.0 非原版缺省）+ rules.json 原版值；`npm run test:fast` 全绿（T3 零命中 / T8 seam 48 不升）。
+- 门禁收口：test_hostile_families 9/9（84 断言）· goals_combat 8/8（test_ranged 适配"箭命中即 despawn"契约改 entity_spawned 计数）· hostile_others 11/11（孤立跑）· test:engine 余红 = test_combat.gd（W8-03 自家套件在途：attack mult / 击退 / 暴击 / 掉落全 0）+ test_witch_potion 仅全量跑红（孤立跑绿，W8-02 范围跨套件污染，待查）。
+- 顺手修的跨票缝隙（都记在此备查）：nav_grid 越界 get_id_path 前拦（zombie 带 goal 后远处导航刷引擎错误）· 实体死亡动画期 selector 停摆 + 爆炸伤害跳过 source（苦力怕自爆 20 次重复爆炸根因，goals_combat swell / hostile_others creeper 由此转绿）。

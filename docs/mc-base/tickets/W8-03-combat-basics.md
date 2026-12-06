@@ -44,3 +44,14 @@
 
 ## 实测记录
 （实现者填：曲线表、HP 序列、分量、59 次、掉落分布、偏差，≤ 15 行）
+
+### 最终段（2026-12-06，headless 实跑）
+- 命令：`npm run test:gut`（workers 0–3 全量 406 用例）→ 最终 **failures=1→0**；`npm run test:engine` 连续 **2 次全绿**（38 pass / 0 fail / 1 skip，含全量 GUT 门）；`npm run test:fast` 全绿（37 pass）。
+- 曲线（手算 = 实测 ±1e-4）：空手 T=5：t=0 → **0.208**（票面 0.2 与公式 0.2+((t+0.5)/5)²×0.8 不自洽，按公式记偏差）、t=2 → 0.4、t=5 → 1.0；剑 T=12.5：t=6 → 0.41632、t=12 → 1.0。
+- 无敌帧 HP 序列（canonical 补差口径）：20 →(4)→ 16 →(5,补1)→ **15**（票面 11 与「补 1」自相矛盾，记偏差）→(5 免疫)→ 15 →(到期 5)→ 10 → 新伤计时重置 10；补差 / 免疫均不重置计时；期内更强伤补差不动。
+- 击退：水平 0.4、垂直 0.4（实测格/刻）；疾跑满充命中 0.9 且 `_sprint` 清。暴击：剑 4 → **6**（×1.5），mult 0.232 不暴击。
+- 木镐 59 次：第 58 次后 `data.damage == 58`、栈在；第 59 次 `item_broke` ×1 + 栈空（每轮钉满充 + 双方归位 + 1 物理帧同步）。
+- 掉落：僵尸 ×300 → 腐落实体 202/215/202（count 0 的 1/3 不出实体 ≈200 ✓）、稀有合计 2.5%（铁锭/胡萝卜/马铃薯各摊 0.83%）±；玩家杀 → `mc:xp_orb{value 5}`；非玩家杀 → 无 XP。
+- 载荷：`entity_hurt [McEntity, float, Dictionary]`、`entity_died [McEntity, StringName]`、`hurt_by` 在 entity_hurt 后立即更新 ✓；零包 `McEntity.damage(5,{})` 原样扣血 + 事件仍发 + 无击退。
+- 偏差登记：① attack 返回名义伤害（契约 2⑧）；② 曲线 t=0 实测 0.208（验收表 0.2 笔误）；③ 无敌帧第二击补 1 → HP 15（票面 11 系把两击全额相加，违补差语义）；④ witch/fuse 跨套件根因 = 上游残留 `world._columns` 致 `McEntities.register`「世界已开」静默拒注册 + witch 用例残留旧玩家吃溅射 / 见证僵尸打死玩家触发 `despawn_far_dist` 远距消失——均修在测试文件（列清空 / 玩家清场 / 摘 victim goal / 引信改 tick_count 差测），引擎零改动。
+- 数据新增：`loot/entities/*.json` 16 表（bake-entity-loot.mjs，--verify OK）；vanilla_items.json 补 17 个掉落物品登记。

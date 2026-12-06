@@ -103,6 +103,8 @@ static func _damage_entities(center: Vector3, radius: float, source: Node) -> vo
 		var t := t_v as Node3D
 		if t == null or not is_instance_valid(t):
 			continue
+		if t == source:
+			continue  # 票 W8-02 契约：爆源自爆走 despawn(true) 掉落链（先于爆炸自伤结算）
 		var d := center.distance_to(t.global_position)
 		var f := clampf(1.0 - d / radius, 0.0, 1.0)
 		if f <= 0.0:

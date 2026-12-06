@@ -94,19 +94,25 @@ func test_ranged() -> void:
 	e.add_goal(g, 2)
 	var eye := e.global_position + Vector3(0, e.def.hitbox.y * 0.8, 0)
 	var dir_expect := (p.global_position - eye).normalized()
-	var arrows := []
+	# 票 W8-01 契约 4：箭命中实体即 despawn（不再滞留 all()）→ 改用 entity_spawned 计数并在飞行中读速度
+	var arrows: Array = []
+	Mc.events.on(&"entity_spawned", func(x: McEntity) -> void:
+		if x != null and x.def != null and x.def.id == &"minecraft:arrow":
+			arrows.append(x))
 	var guard := 0
-	while guard < 70 and arrows.size() < 2:
+	var dot_checked := false
+	while guard < 70 and (arrows.size() < 2 or not dot_checked):
 		await FX.push_ticks(self, 1)
 		guard += 1
-		arrows = Mc.entities.all().filter(func(x: McEntity) -> bool: return x.def.id == &"minecraft:arrow")
+		if not dot_checked and arrows.size() >= 1:
+			var a0 := arrows[0] as McEntity
+			if is_instance_valid(a0) and a0.velocity.length() > 1.0 \
+					and not bool(a0.data.get("stuck", false)):
+				dot_checked = true
+				assert_eq(a0.data.get("owner"), e, "箭 data.owner == e")
+				assert_true(a0.velocity.normalized().dot(dir_expect) > 0.99,
+						"方向 ≈ 眼→目标")
 	assert_true(arrows.size() >= 2, "70 tick 内发 ≥ 2 箭（实测 %d）" % arrows.size())
-	if arrows.size() >= 1:
-		var a: McEntity = arrows[0]
-		assert_eq(a.data.get("owner"), e, "箭 data.owner == e")
-		var v: Vector3 = a.velocity
-		assert_true(v.length() > 0.0, "箭 velocity 非零")
-		assert_true(v.normalized().dot(dir_expect) > 0.99, "方向 ≈ 眼→目标")
 	# 距 < keep_dist → 远离：玩家贴到西侧 → 实体向 +x 拉开（地板内）
 	var e2 := Mc.entities.spawn(&"minecraft:zombie", Vector3(8.5, 0.1, 8.5))
 	var p2 := FX.make_player(self, Vector3(2.0, 0.1, 8.5))

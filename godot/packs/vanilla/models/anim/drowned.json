@@ -1,0 +1,39 @@
+{
+  "id": "drowned",
+  "sample_rate": 20,
+  "animations": {
+    "attack.rotations": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "attack.rotations.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "swimming.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "attack.baby_rotations": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "attack.rotations": 3,
+    "attack.rotations.v1.0": 3,
+    "swimming.v1.0": 6,
+    "attack.baby_rotations": 3
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "zombie/drowned.png"
+}

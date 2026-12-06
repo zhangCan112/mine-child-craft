@@ -1,6 +1,5 @@
 ## vanilla_pack.gd — pack
-## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops /
-##   xp_reward / can_edit（票 W2-04）+ 熔炉状态机（票 W5-03）+ exhaustion / death_penalty（票 W5-04）+ entity_hurt → hurt_by（W7-04）
+## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops / xp_reward / can_edit（W2-04）+ 熔炉状态机（W5-03）+ exhaustion / death_penalty（W5-04）+ entity_hurt → hurt_by（W7-04）+ damage_amount / entity_drops / xp_reward 实体分支（W8-03：loot/entities 烘焙表 + mob_xp）
 ## interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_name）
 ## 依赖: res://mc_engine/public/mc_pack.gd（extends McPack）、Mc.hooks / Mc.blocks / Mc.items / Mc.world
 ## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_survival
@@ -25,10 +24,15 @@ var _exhaust_handle: int = -1
 var _death_handle: int = -1
 # 票 W7-05：can_spawn 钩子句柄
 var _can_spawn_handle: int = -1
+# 票 W8-03：damage_amount / entity_drops 钩子句柄
+var _damage_handle: int = -1
+var _eloot_handle: int = -1
 # 掉落抽签 rng（懒播种自 Mc.world.seed）
 var _rng: RandomNumberGenerator = null
 # loot/blocks.json 解析缓存（_setup 期读一次）
 var _loot: Dictionary = {}
+# 票 W8-03：loot/entities/<id>.json 解析缓存（懒读，按 def id）
+var _entity_loot: Dictionary = {}
 # ===== 熔炉状态机（票 W5-03 契约 3；状态住本包对象，API §3.11 例外口径） =====
 # pos → {burn_left: int, burn_max: int, cook: int, xp: float}
 var _furnaces: Dictionary = {}
@@ -71,6 +75,9 @@ func _setup() -> void:
 	_death_handle = Mc.hooks.set_hook(&"death_penalty", _on_death_penalty)
 	# 票 W7-05 契约 3：Java 1.18+ 敌对刷怪规则（blockLight==0 且有效天光 ≤7 再抽签 ≤rand(0..7)）
 	_can_spawn_handle = Mc.hooks.set_hook(&"can_spawn", _on_can_spawn)
+	# 票 W8-03 契约 5：damage_amount（难度缩放 1.0，儿童包切点）+ entity_drops（loot/entities 烘焙表）
+	_damage_handle = Mc.hooks.set_hook(&"damage_amount", _on_damage_amount)
+	_eloot_handle = Mc.hooks.set_hook(&"entity_drops", _on_entity_drops)
 	# 票 W4-05 契约 ⑤：vanilla 生成器由包自己注册（归属本包，unload 自动 _rollback 摘除）；
 	# 顺序 = 地形 → 水 → 煤 → 树（_gen_chunk 内按 stage / priority / 注册序排序）
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
@@ -97,7 +104,7 @@ func _setup() -> void:
 func _teardown() -> void:
 	Mc.hud.set_skin(&"mc_bare")  # 卸包回落基皮肤（皮肤场景随包失效）
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
-			_exhaust_handle, _death_handle, _can_spawn_handle]:
+			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -108,7 +115,10 @@ func _teardown() -> void:
 	_exhaust_handle = -1
 	_death_handle = -1
 	_can_spawn_handle = -1
+	_damage_handle = -1
+	_eloot_handle = -1
 	_loot = {}
+	_entity_loot = {}
 	_rng = null
 	# 票 W5-03 契约 3：取消全部计划刻、断开 chunk_ready、清 _watched（events 由 off_all 回收）
 	for pos_v: Variant in _scheduled.keys():
@@ -244,8 +254,18 @@ func _tool_ok(def: McBlockDef, entry: Dictionary, tool: McStack) -> bool:
 		and def.tags.has(StringName("minecraft:mineable/" + want))
 
 
-# ===== xp_reward：source = {block, state} 分支读 loot 表 xp 区间掷随机；其余 0 =====
-func _on_xp_reward(source: Dictionary, _ctx: Dictionary) -> int:
+# ===== xp_reward：source = {block, state} 读 loot 表 xp 区间；source = {entity} 读 rule("mob_xp")
+# （票 W8-03 契约 5：玩家击杀门控 = ctx.attacker is McPlayer；非玩家击杀 → 无 XP）
+func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
+	var ent_v: Variant = source.get("entity")
+	if ent_v is McEntity:
+		var e := ent_v as McEntity
+		if not (ctx.get("attacker") is McPlayer) or e.def == null:
+			return 0
+		var rule_cb := Mc.hooks.get_hook(&"rule")
+		var table: Dictionary = rule_cb.call(&"mob_xp", {}) if rule_cb.is_valid() else {}
+		var v: Variant = table.get(String(e.def.id), 0)
+		return int(v)
 	var state_v: Variant = source.get("state")
 	if not (state_v is McBlockState):
 		return 0
@@ -258,6 +278,56 @@ func _on_xp_reward(source: Dictionary, _ctx: Dictionary) -> int:
 		return 0
 	var arr: Array = xp_v
 	return _loot_rng().randi_range(int(arr[0]), int(arr[1]))
+
+
+# ===== 票 W8-03 契约 5：damage_amount——amount × rule("difficulty_scale")（1.0 普通；儿童包切点）=====
+func _on_damage_amount(_target, amount: float, _source: Dictionary) -> float:
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
+	return amount * scale
+
+
+# ===== 票 W8-03 契约 5：entity_drops——读 loot/entities/<id>.json（bake-entity-loot.mjs 从 jar 烘）：
+# 条目 {item, min, max, chance, requires_player_kill, looting_bonus}；requires_player_kill →
+# ctx.last_attacker is McPlayer 才掉；ctx.looting_level 每级 + looting_bonus（M1 恒 0，键留）
+func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
+	if e == null or e.def == null:
+		return []
+	var entries := _entity_loot_table(String(e.def.id))
+	var by_player: bool = ctx.get("last_attacker") is McPlayer
+	var looting := int(ctx.get("looting_level", 0))
+	var out: Array = []
+	for entry_v in entries:
+		if not (entry_v is Dictionary):
+			continue
+		var entry: Dictionary = entry_v
+		if bool(entry.get("requires_player_kill", false)) and not by_player:
+			continue
+		var chance := float(entry.get("chance", 1.0))
+		if chance < 1.0 and _loot_rng().randf() >= chance:
+			continue
+		var lo: int = maxi(int(entry.get("min", 1)), 0)
+		var hi := maxi(int(entry.get("max", lo)), lo)
+		var n := _loot_rng().randi_range(lo, hi) + looting * int(entry.get("looting_bonus", 0))
+		if n <= 0:
+			continue
+		var id := StringName(String(entry.get("item", "")))
+		if not Mc.items.has(id):
+			continue
+		out.append(Mc.items.stack(id, n))
+	return out
+
+
+# loot/entities/<id>.json 懒读缓存（表缺 / 非 JSON → 空表）
+func _entity_loot_table(id: String) -> Array:
+	if _entity_loot.has(id):
+		return _entity_loot[id]
+	var res: Variant = load("res://packs/vanilla/loot/entities/%s.json" % id.trim_prefix("minecraft:"))
+	var arr: Array = []
+	if res is JSON and (res as JSON).data is Array:
+		arr = (res as JSON).data
+	_entity_loot[id] = arr
+	return arr
 
 
 # can_edit 缺省放行（第一版无禁放清单；儿童包可再注册低 priority 覆盖）
@@ -410,9 +480,11 @@ func _on_furnace_world_ended() -> void:
 	_furnaces.clear()
 
 
-# 票 W7-04 契约 1：受伤实体的 data["hurt_by"] = 攻击者（存活 Node3D；无攻击者 / 自伤 → 不写）
+# 票 W7-04 契约 1：受伤实体的 data["hurt_by"] = 攻击者（存活 Node3D；无攻击者 / 自伤 → 不写）。
+# 票 W8-03 契约 4：entity_hurt 载荷改 3 元 [entity, amount, source]（API §3.10）
 # 票 W8-02 契约 5：末影人被击 → data.angry = true + tp_cd = 0（下一刻立即可瞬移）
-func _on_entity_hurt(entity: McEntity, _amount: float, attacker: Variant) -> void:
+func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
+	var attacker: Variant = source.get("attacker") if source is Dictionary else null
 	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity:
 		entity.data["hurt_by"] = attacker
 	if entity != null and entity.def != null and entity.def.id == &"minecraft:enderman":

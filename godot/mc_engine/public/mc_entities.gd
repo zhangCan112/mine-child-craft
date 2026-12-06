@@ -114,7 +114,8 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, layers := -1) -> McRa
 	hit.position = res.position
 	hit.normal = res.normal
 	var collider: Object = res.collider
-	if collider is McEntity:
+	# 票 W8-01 契约 4：McPlayer 与 McEntity 同归 entity（箭扫掠命中玩家；overlap 同口径先行）
+	if collider is McEntity or collider is McPlayer:
 		hit.entity = collider
 		hit.hit_kind = &"entity"
 	elif collider is StaticBody3D:

@@ -1,9 +1,10 @@
 ## mc_entity.gd — public
 ## 职责：实体节点骨架（McEntity extends CharacterBody3D；20 成员 = 4 var + 13 func + 3 signal，engine-api §3.4）
+## 战斗结算（票 W8-03）：damage() = damage_amount 钩子 + 无敌帧补差不重置（V#24）+ entity_hurt [entity, amount, source] 3 元 + 自动击退（source.knockback 优先）+ 致死 _die（died → entity_died → entity_drops / xp_reward 掉落链）；knockback 叠加 _v（与玩家同口径）
 ## interface: def / health / rng / data · damage / heal / despawn / knockback / teleport / launch / nav_to / stop_nav / can_see / play_anim / add_goal / remove_goal / target · died / hurt / nav_finished
 ## 依赖: Mc（门面）、McEntityDef / McRayHit、McEntities（LAYER_* 与清单）；internal：rule_defaults / goal_selector / nav_grid（W7-02）
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、test_goal_selector.gd 经 Mc.entities.spawn）
-## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）、不接 damage_amount 钩子（W8-03）；ballistic 积分 + 溅射归本文件
+## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）；ballistic 积分 + 溅射归本文件
 ##   _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
 ##   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
 ##   goal-selector / NavGrid 类型名不出现在 public 面（内部 preloads）；目标传递走 data["target"]（引擎保留键，零新成员）
@@ -15,6 +16,7 @@ const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _GoalSelector := preload("res://mc_engine/internal/goal_selector.gd")
 const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
+const _Combat := preload("res://mc_engine/internal/combat.gd")
 
 # 票 W4-05 契约 3：def / health getter-only 复位（写仍只走 damage / heal 与 Mc.entities.spawn；
 # 外部赋值 = 编译错误，白盒读私有经 obj.get("_health")）
@@ -37,6 +39,9 @@ var _pickup_delay: int = 0
 var _visual: Node3D = null
 # despawn 幂等保护（同 tick 内防已被并方的重复结算）
 var _dead: bool = false
+# 票 W8-03：无敌帧计时 / 上次伤害（McPlayer.damage 同语义，V#24 补差不重置计时）
+var _invuln: int = 0
+var _last_damage: float = 0.0
 
 # W7-02 goal / 寻路内部状态（非登记成员）：_selector 槽表 · _nav 寻路包装 · _wish 期望方向（goal / nav 写，每刻清零）·
 # _jump_req 寻路上 1 格的跳请求
@@ -140,7 +145,8 @@ func _on_clock_tick(_n: int) -> void:
 	if def.kind == &"projectile":
 		_tick_projectile()
 		return
-	if _selector != null and _selector.size() > 0:
+	# 票 W8-01：死亡动画期 goal 停摆（自爆实体死亡动画期反复爆炸的根因；倒地结算见 _tick_visual）
+	if _selector != null and _selector.size() > 0 and _dying_left <= 0:
 		_selector.tick(self)
 		if _nav != null:
 			_nav.progress()
@@ -150,6 +156,8 @@ func _on_clock_tick(_n: int) -> void:
 		_apply_look_at()
 	# 票 W7-03：mob 表现层每刻（摆腿 / 红闪复原 / 倒地渐隐；表现不回写玩法）
 	if def.kind == &"mob":
+		if _invuln > 0:
+			_invuln -= 1  # 票 W8-03 契约 3：无敌帧每刻 −1（max 自然钳 0）
 		_tick_visual()
 		# 票 W7-05：消失 + 白天燃烧（引擎机制；def.despawns / burns_in_daylight 全假 → 零开销早退）
 		_tick_mob()
@@ -252,7 +260,8 @@ func _hit_size() -> float:
 # model_builder 懒建 + Mc.entities 缓存 + duplicate()；其他 PackedScene 原样 instantiate()（API 原口径）；
 # item / xp_orb = 占位小方块（W3 口径）
 func _build_visual() -> void:
-	if def != null and def.kind == &"mob" and def.visual != null:
+	# 票 W8-01：projectile 的 def.visual（models/arrow.tscn BoxMesh 占位）同口径走场景实例化
+	if def != null and (def.kind == &"mob" or def.kind == &"projectile") and def.visual != null:
 		_build_mob_visual()
 		return
 	var s := _hit_size()
@@ -368,7 +377,8 @@ func _tick_projectile() -> void:
 		return
 	var g := float(_Rule.read(&"projectile_gravity", 0.0))
 	var drag := float(_Rule.read(&"projectile_drag", 1.0))
-	_v.y = (_v.y - g) * drag
+	_v.y = _v.y - g  # 票 W8-01 契约 3：重力 → 全矢量阻力（水平也衰减，弹道随距离变短）
+	_v *= drag
 	var from := global_position
 	var to := from + _v
 	var seg := to - from
@@ -410,6 +420,9 @@ func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 					and float(t.get("health")) > 0.0 and pd > 0.0:
 				t.call("damage", pd, {"kind": &"attack", "attacker": attacker, "projectile": true})
 		despawn(false)
+		return
+	if target != null:
+		despawn(false)  # 票 W8-01 契约 4：实体命中 → despawn（卡柱 = 方块命中专属）
 		return
 	data["stuck"] = true
 	_v = Vector3.ZERO
@@ -513,50 +526,126 @@ func _find_shape() -> CollisionShape3D:
 	return null
 
 
-# 与 McPlayer.damage 同语义；本票不接 damage_amount 钩子（W8-03）；返回是否致死。
-# 票 W7-03 契约 3：mob 表现层——hurt 红闪（rule hurt_flash_ticks）、death 倒地渐隐
-# （rule death_anim_ticks 内旋转 + 渐隐后 despawn，掉落已在 died 时结算——W8-03 掉落表）
+# 与 McPlayer.damage 同语义（票 W8-03 契约 4 补齐）：damage_amount(target, amount, source) 钩子 →
+# 无敌帧补差不重置计时（V#24）→ 扣血 → hurt + entity_hurt（载荷 [entity, amount, source]，API §3.10 3 元）
+# → 自动击退（source.knockback 优先，缺省 = attacker→self 方向 × rule("knockback")）→ ≤0 → _die。
+# 票 W7-03 契约 3：mob 表现层——hurt 红闪（rule hurt_flash_ticks）、death 倒地渐隐（despawn 由 _tick_death 末刻）
+# 返回是否实际受伤（无敌帧免疫 / 死亡 → false）
 func damage(amount: float, source: Dictionary) -> bool:
 	if _dead or _dying_left > 0:
 		return false
-	_health = maxf(0, _health - amount)
+	var cb := Mc.hooks.get_hook(&"damage_amount")
+	if cb.is_valid():
+		amount = float(cb.call(self, amount, source))
+	if amount <= 0.0:
+		return false
+	var full := amount
+	if _invuln > 0:
+		if amount <= _last_damage:
+			return false  # 无效攻击：不扣血、不激怒、攻击方不扣耐久
+		amount -= _last_damage  # 补差值
+	_last_damage = full
+	if _invuln == 0:  # V#24：只在新伤时置计时，补差不重置
+		_invuln = int(_Rule.value(&"invulnerable_ticks"))
+	data["_last_hurt_kind"] = String(source.get("kind", ""))
+	_health = clampf(_health - amount, 0.0, def.max_health)
 	hurt.emit(self, amount)
-	# 票 W7-04：entity_hurt 总线事件（API §3.10 已登记名表；载荷 [entity, amount, source.attacker]）
+	# entity_hurt 总线事件（载荷 [entity, amount, source]，票 W8-03 契约 4；VanillaPack 订阅写 hurt_by）
 	if Mc.events != null:
-		Mc.events.emit(&"entity_hurt", [self, amount, source.get("attacker")])
-	if _health <= 0:
-		died.emit(self)
-		# 票 W8-02：entity_died 总线事件接通（API §3.10 已登记名表；载荷 [entity, cause]，cause = source.kind）
-		if Mc.events != null:
-			Mc.events.emit(&"entity_died", [self, StringName(String(source.get("kind", "")))])
-		var dt := int(_Rule.value(&"death_anim_ticks"))
-		if def.kind == &"mob" and dt > 0:
-			_dying_left = dt
-			_death_total = dt
+		Mc.events.emit(&"entity_hurt", [self, amount, source])
+	# 自动击退（受害者侧，票 W8-03 契约 4）：source.knockback 优先，否则 attacker→self 方向缺省向量
+	var attacker_v: Variant = source.get("attacker")
+	if attacker_v is Node3D and is_instance_valid(attacker_v as Node3D):
+		var kb_v: Variant = source.get("knockback")
+		if kb_v is Vector3:
+			knockback(kb_v)
 		else:
-			despawn(false)
+			knockback(_Combat.knockback_vec(
+				global_position - (attacker_v as Node3D).global_position,
+				_Rule.value(&"knockback"), 0.0))
+	if _health <= 0.0:
+		_die(source)
 		return true
 	if def.kind == &"mob":
 		_flash_hurt()
-	return false
+	return true
+
+
+# 致死收尾（票 W8-03 契约 4，顺序锁死）：_dead 门 → died → entity_died [entity, cause] →
+# 掉落 + XP 结算 → 表现收尾（death_anim_ticks > 0 的 mob 走 _tick_death 倒地渐隐后 _remove，否则立即移除）
+func _die(source: Dictionary) -> void:
+	_dead = true
+	_v = Vector3.ZERO
+	velocity = Vector3.ZERO
+	died.emit(self)
+	var cause := StringName(String(source.get("kind", "")))
+	if Mc.events != null:
+		Mc.events.emit(&"entity_died", [self, cause])
+	_settle_loot(cause)
+	var dt := int(_Rule.value(&"death_anim_ticks"))
+	if def.kind == &"mob" and dt > 0:
+		_dying_left = dt
+		_death_total = dt
+	else:
+		_remove()
+
+
+# 掉落链（票 W8-03 契约 4）：entity_drops 钩子（ctx = {last_attacker, looting_level, cause}）→
+# spawn mc:item 于 pos + (0, 0.5, 0)；xp_reward 钩子（source = {entity}，ctx = {attacker, tool}）> 0 →
+# spawn mc:xp_orb。玩家击杀门控（requires_player_kill / attacker is McPlayer）在 VanillaPack 钩子内
+func _settle_loot(cause: StringName) -> void:
+	var drops_cb := Mc.hooks.get_hook(&"entity_drops")
+	if drops_cb.is_valid():
+		var ctx := {
+			"last_attacker": data.get("hurt_by"),
+			"looting_level": 0,
+			"cause": cause,
+		}
+		var drops_v: Variant = drops_cb.call(self, ctx)
+		if drops_v is Array:
+			for d_v in drops_v:
+				var d := d_v as McStack
+				if d == null or d.is_empty():
+					continue
+				Mc.entities.spawn(&"mc:item", global_position + Vector3(0, 0.5, 0), {
+					"stack": {"item_id": String(d.item_id), "count": d.count,
+						"data": d.data.duplicate()},
+				})
+	var xp_cb := Mc.hooks.get_hook(&"xp_reward")
+	if not xp_cb.is_valid():
+		return
+	var xp := int(xp_cb.call({"entity": self}, {"attacker": data.get("hurt_by"), "tool": null}))
+	if xp > 0:
+		Mc.entities.spawn(&"mc:xp_orb", global_position, {"value": xp})
 
 
 func heal(amount: float) -> void:
 	_health = minf(def.max_health, _health + amount)
 
 
-# 移出清单 + queue_free；drop_loot → entity_drops 钩子（W7 生物掉落再接）
+# 移出清单 + queue_free；drop_loot → entity_drops / xp_reward 钩子结算掉落（票 W8-03 契约 4；
+# cause 取 data._last_hurt_kind——苦力怕自爆 despawn(true) 时为 explosion，无伤史为空）
 func despawn(drop_loot := false) -> void:
 	if _dead:
 		return
+	if drop_loot:
+		_settle_loot(StringName(String(data.get("_last_hurt_kind", ""))))
+	_remove()
+
+
+# 内部移除（清单 + queue_free；despawn / _tick_death 共用，不动 _dead 门语义）
+func _remove() -> void:
 	_dead = true
 	if Mc.entities != null:
 		Mc.entities._forget(self)
 	queue_free()
 
 
+# 票 W8-03 契约 4：与玩家同口径——叠加到 _v（格/刻）而非 velocity（mob 每刻积分保持 _v 语义）
 func knockback(v: Vector3) -> void:
-	velocity += v
+	_v.x += v.x
+	_v.z += v.z
+	_v.y = maxf(_v.y, v.y)
 
 
 func teleport(pos: Vector3) -> void:
@@ -623,7 +712,10 @@ func remove_goal(goal: McGoal) -> void:
 # 当前目标（登记成员，T1 M 19 → 20）：目标 goal 在 start(e) 内写 e.data["target"]（引擎保留键 data 公开），
 # 引擎不解释只读出；无目标 → null
 func target() -> Node3D:
-	return data.get("target") as Node3D
+	var v: Variant = data.get("target")
+	if is_instance_valid(v) and v is Node3D:
+		return v as Node3D
+	return null  # 目标已释放（跨用例清场 / despawn 后残留）→ 视为无目标
 
 
 # ===== 票 W7-05：消失 + 白天燃烧（引擎机制，阈值全经 rule；零包缺省 ⇒ 不消失不燃烧）=====
@@ -795,4 +887,4 @@ func _tick_death() -> void:
 		for m in _mats:
 			m.albedo_color = Color(_mat_base.r, _mat_base.g, _mat_base.b, _mat_base.a * (1.0 - t))
 	if _dying_left <= 0:
-		despawn(false)
+		_remove()  # 票 W8-03：_die 已置 _dead → despawn 会早退；表现收尾直接内部移除

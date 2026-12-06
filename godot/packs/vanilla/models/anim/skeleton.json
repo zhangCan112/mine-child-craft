@@ -1,0 +1,27 @@
+{
+  "id": "skeleton",
+  "sample_rate": 20,
+  "animations": {
+    "attack": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "attack.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "attack": 2,
+    "attack.v1.0": 2
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "skeleton/skeleton.png"
+}

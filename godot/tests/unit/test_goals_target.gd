@@ -98,8 +98,8 @@ func test_hurt_by() -> void:
 	assert_null(e.target(), "stop 清目标")
 
 
-# ⑭b 引擎通道：e.damage(source.attacker) → 总线 entity_hurt [entity, amount, attacker] 发射 1 次；
-#   VanillaPack 订阅写 data.hurt_by；无攻击者 → 不写
+# ⑭b 引擎通道：e.damage(source.attacker) → 总线 entity_hurt [entity, amount, source] 发射 1 次
+#   （票 W8-03 契约 4：载荷[2] 改 source Dictionary）；VanillaPack 订阅写 data.hurt_by；无攻击者 → 不写
 func test_hurt_event() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:
@@ -115,7 +115,8 @@ func test_hurt_event() -> void:
 	if got.size() == 1:
 		assert_eq(got[0][0], e, "载荷[0] = 受伤实体")
 		assert_almost_eq(float(got[0][1]), 3.0, 0.001, "载荷[1] = 伤害量")
-		assert_eq(got[0][2], atk, "载荷[2] = 攻击者")
+		assert_true(got[0][2] is Dictionary, "载荷[2] = source Dictionary（W8-03 口径）")
+		assert_eq(got[0][2].get("attacker"), atk, "source.attacker = 攻击者")
 	assert_eq(e.data.get("hurt_by"), atk, "VanillaPack 订阅 → data.hurt_by == 攻击者")
 	assert_almost_eq(float(e.health), 17.0, 0.001, "health 20 → 17")
 	var e2 := _mob(Vector3(8.5, 0.1, 8.5))

@@ -57,6 +57,11 @@ func nav_to(target: Vector3) -> void:
 	_refresh()
 	var from := _cell_of(_e.global_position)
 	var to := _cell_of(target)
+	# 票 W8-01：起 / 终点格出 48×48 网格界（远处实体 / 目标）→ 不可达（AStarGrid2D 越界查询会
+	# push engine error，须在 get_id_path 前拦截）
+	if not (_in_bounds(from) and _in_bounds(to)):
+		_fail()
+		return
 	if not (_walk.get(to, false)):
 		to = _near_walkable(to)
 		if to.x < 0:
@@ -194,6 +199,11 @@ func _solid(pos: Vector3i) -> bool:
 func _cell_of(p: Vector3) -> Vector2i:
 	var fp := _Topo.floor_pos(p)
 	return Vector2i(int(fp.x) - _origin.x, int(fp.z) - _origin.y)
+
+
+# 网格界内（0..GRID_SIZE-1；界外查询引擎报错）
+func _in_bounds(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < GRID_SIZE and c.y < GRID_SIZE
 
 
 func _ground_of(cell: Vector2i) -> int:

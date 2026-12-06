@@ -33,6 +33,10 @@ var _rule_handle := -1
 func before_each() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
 	FX.register_defs()
+	# 跨套件污染根因（W8-03 实测）：上游文件残留 world._columns → register 在
+	# "世界已开" 守卫下静默拒注册 → witch / splash_potion 缺 def → 药水 0 只。
+	# 本文件 defs 注册必须发生在列清空之后（与自身 after_each 同口径），put_column 再补测试列。
+	Mc.world._columns.clear()
 	for path in DEFS:
 		var def: McEntityDef = load(path)
 		if not Mc.entities._defs.has(def.id):
@@ -66,6 +70,9 @@ func after_each() -> void:
 	FX.pop_rules(_rule_handle)
 	_rule_handle = -1
 	Mc.game.player = null
+	for c in get_children():
+		if c is McPlayer:
+			c.free()  # make_player 只挂不摘：残留旧玩家体会吃溅射伤害（witch 断言 20 的根因，W8-03 实测）
 	for e in Mc.entities.all():
 		Mc.entities._forget(e)
 		e.free()
@@ -108,15 +115,18 @@ func test_creeper_explode() -> void:
 	if c == null:
 		return
 	var p := FX.make_player(self, Vector3(6.5, 0.1, 4.5))  # 2 格 ≤ trigger 3
+	# 用 tick_count 差测引信（push_ticks 每次是 1–2 个 tick 相位抖动，push 计数跨套件漂移即红——W8-03 实测）
+	var t0 := int(Mc.clock.tick_count)
 	var guard := 0
 	while guard < 45 and is_instance_valid(c):
 		await FX.push_ticks(self, 1)
 		guard += 1
 	assert_false(is_instance_valid(c), "引信满 → despawn（%d tick）" % guard)
+	var used := int(Mc.clock.tick_count) - t0
 	assert_eq(_explosions.size(), 1, "explosion 事件 1 次（实测 %d）" % _explosions.size())
 	if _explosions.size() == 1:
 		assert_almost_eq(float(_explosions[0][1]), 3.0, 0.01, "power = creeper_power 3")
-		assert_true(guard >= 29 and guard <= 34, "引信 ≈ 30 tick（实测 %d）" % guard)
+		assert_true(used >= 28 and used <= 33, "引信 ≈ 30 tick（实测 %d）" % used)
 	assert_true(p.health <= 0.0, "2 格玩家死亡（20 → %f）" % p.health)
 
 
@@ -284,14 +294,20 @@ func test_witch_potion() -> void:
 	if w == null:
 		return
 	var p := FX.make_player(self, Vector3(12.0, 0.1, 4.5))  # ≈9.5 格（keep 8 → 先拉开再射）
-	var victim := Mc.entities.spawn(&"minecraft:zombie", Vector3(11.5, 0.1, 4.5))  # 溅射邻近
+	var victim := Mc.entities.spawn(&"minecraft:zombie", Vector3(11.5, 0.1, 5.5))  # 溅射邻近（偏离弹道 z=4.5，先打中玩家）
 	if victim != null:
 		victim.data.erase("target")
+		# 摘 victim goal：否则它打死玩家 → 玩家死亡/远离 → witch 被 despawn_far_dist 远距即时消失
+		# （跨套件下时序漂移即触发；witch test 只需静止见证体，W8-03 实测根因）
+		for s_v in (victim._selector._slots as Array).duplicate():
+			victim.remove_goal(s_v["goal"] as McGoal)
 	var potions: Array = []
 	var guard := 0
 	while guard < 200 and potions.size() < 1:
 		await FX.push_ticks(self, 1)
 		guard += 1
+		if is_instance_valid(p) and p.health > 0.0 and p.health <= 4.0:
+			p.heal(20.0)  # 保活下限（≤4 才回满，不掩盖药水 −6 断言）
 		potions = Mc.entities.all().filter(func(x: McEntity) -> bool:
 			return x.def.id == &"minecraft:splash_potion")
 	assert_true(potions.size() >= 1, "%d tick 内扔出药水（%d 只）" % [guard, potions.size()])

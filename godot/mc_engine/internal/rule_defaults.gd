@@ -138,6 +138,25 @@ const _DEFAULTS := {
 	&"phantom_dive_cooldown": 0,
 	&"creaking_teleport_range": 0.0,
 	&"creaking_teleport_cooldown": 0,
+	# ===== 票 W8-01：僵尸 / 骷髅族 + 箭段（计划 §1.6 表；零包缺省非原版数 ⇒ 零包不攻击不射箭箭不消失）=====
+	&"mob_attack": {},  # 原版表（rules.json）；缺省空表 ⇒ MeleeAttack 伤 0
+	&"mob_attack_speed": {},  # 原版全 1.0（20 tick 一击）；缺省空表 ⇒ _cooldown 回退 1.0
+	&"melee_reach_pad": 0.0,
+	&"arrow_speed": 0.0,
+	&"arrow_damage": [0.0, 0.0],
+	&"arrow_stuck_ticks": 0,
+	&"arrow_life_ticks": 0,
+	&"projectile_gravity": 0.0,
+	&"projectile_drag": 1.0,
+	# ===== 票 W8-03：战斗段（计划 §1.6 表；零包缺省非原版数 ⇒ 无冷却缩放 / 无击退 / 无暴击 / 空手 0 伤）=====
+	&"knockback": {"horizontal": 0.0, "vertical": 0.0},
+	&"sprint_knockback_bonus": 0.0,
+	&"crit_charge_mult": 1.1,  # 缺省 > 1.0 ⇒ mult ≤ 1 永不暴击（票契约 6）
+	&"crit_multiplier": 1.0,
+	&"hand_attack_speed": 0.0,
+	&"hand_attack_damage": 0.0,
+	&"attack_cooldown": {"min": 1, "bias": 0, "span": 0},  # min 1 ⇒ mult ≡ 1（无冷却）
+	&"mob_xp": {},  # {<def id>: xp}（VanillaPack xp_reward 实体分支读；原版值 rules.json）
 }
 
 

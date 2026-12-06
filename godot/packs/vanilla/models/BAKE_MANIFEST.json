@@ -96,37 +96,63 @@
       "id": "zombie_villager",
       "texture": "zombie_villager/zombie_villager.png",
       "bones": 6,
-      "cubes": 8
+      "cubes": 8,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
     },
     "husk": {
       "id": "husk",
       "texture": "zombie/husk.png",
       "bones": 6,
-      "cubes": 6
+      "cubes": 6,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
     },
     "drowned": {
       "id": "drowned",
       "texture": "zombie/drowned.png",
       "bones": 15,
-      "cubes": 12
+      "cubes": 12,
+      "anims": 4,
+      "tracks": 0,
+      "skipped_molang": {
+        "attack.rotations": 3,
+        "attack.rotations.v1.0": 3,
+        "swimming.v1.0": 6,
+        "attack.baby_rotations": 3
+      }
     },
     "skeleton": {
       "id": "skeleton",
       "texture": "skeleton/skeleton.png",
       "bones": 7,
-      "cubes": 6
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "attack": 2,
+        "attack.v1.0": 2
+      }
     },
     "stray": {
       "id": "stray",
       "texture": "skeleton/stray.png",
       "bones": 7,
-      "cubes": 6
+      "cubes": 6,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
     },
     "bogged": {
       "id": "bogged",
       "texture": "skeleton/bogged.png",
       "bones": 11,
-      "cubes": 13
+      "cubes": 13,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
     },
     "creeper": {
       "id": "creeper",
@@ -202,5 +228,5 @@
       }
     }
   },
-  "baked_at": "2026-12-05T04:34:54.533Z"
+  "baked_at": "2026-12-06T13:20:16.038Z"
 }

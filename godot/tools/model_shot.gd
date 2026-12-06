@@ -14,6 +14,13 @@ const _TEX := {
 	"zombie": "res://packs/vanilla/textures/entity/zombie/zombie.png",
 	"creeper": "res://packs/vanilla/textures/entity/creeper/creeper.png",
 	"player": "res://packs/vanilla/textures/entity/player/wide/steve.png",
+	# 票 W8-01 验收 3：僵尸族 4 + 骷髅族 3 贴图
+	"zombie_villager": "res://packs/vanilla/textures/entity/zombie_villager/zombie_villager.png",
+	"husk": "res://packs/vanilla/textures/entity/zombie/husk.png",
+	"drowned": "res://packs/vanilla/textures/entity/zombie/drowned.png",
+	"skeleton": "res://packs/vanilla/textures/entity/skeleton/skeleton.png",
+	"stray": "res://packs/vanilla/textures/entity/skeleton/stray.png",
+	"bogged": "res://packs/vanilla/textures/entity/skeleton/bogged.png",
 }
 
 

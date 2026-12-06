@@ -1,10 +1,10 @@
 ## mc_player.gd — public
 ## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
-## 死亡闭环：_dead 门 + death_penalty 钩子掉落/XP + request_respawn 出生点满状态复活 + creative 不受伤（票 W6-02）；静态水：_update_fluid_state + pose=swim + 入水 _fall 清零 + swim 疲劳（票 W6-03）；按下沿采样：use / drop / hotbar_N 非首帧 just_pressed 锁存到下一刻首帧消费 + 实体射线排除方块层（票 W6-04 端到端暴露：3 帧采样漏 2/3 右键、破坏后物理射线回旧碰撞体）
+## 死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
-## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge}、McInventory / McRayHit
-## 可测性: headless GUT tests/unit/test_player_physics.gd（夹具 physics_rules.gd；Input.action_press 驱动）+ tests/unit/test_day_one_loop.gd（真实输入路径端到端）
-## 禁止事项: 引擎零原版数字（全经 rule，T3）；不做挖掘/放置（W2-04）、游泳/匍匐（W5–6）、攻击规则（W7）；不靠 is_on_wall()（帧末失真，facts）；不读 delta 计时；不用墙钟（T5）
+## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge, combat, break_settlement}、McInventory / McRayHit
+## 可测性: headless GUT tests/unit/test_player_physics.gd + test_day_one_loop.gd + test_combat.gd（W8-03）
+## 禁止事项: 引擎零原版数字（全经 rule，T3）；不做挖掘/放置（W2-04）、游泳/匍匐（W5–6）；不靠 is_on_wall()（帧末失真，facts）；不读 delta 计时；不用墙钟（T5）
 class_name McPlayer
 extends CharacterBody3D
 
@@ -14,6 +14,8 @@ const RayMerge := preload("res://mc_engine/internal/ray_merge.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Mining := preload("res://mc_engine/internal/mining_controller.gd")
 const _Crack := preload("res://mc_engine/internal/crack_overlay.gd")
+const _Combat := preload("res://mc_engine/internal/combat.gd")
+const _Break := preload("res://mc_engine/internal/break_settlement.gd")
 
 signal died(player)
 signal respawned(player)
@@ -45,6 +47,9 @@ var xp_points: int:
 var selected_slot: int:
 	set(v):
 		_selected_slot = clampi(v, 0, _HOTBAR_N - 1)
+		# 票 W8-03 契约 7：切换快捷栏重置攻击冷却（Java"切换物品重置"；t 归 0）
+		if Mc.clock != null:
+			_last_attack_tick = Mc.clock.tick_count
 	get:
 		return _selected_slot
 var inventory: McInventory:
@@ -118,6 +123,9 @@ var _head_in_water: bool = false
 # W2-04：挖掘进度 + 裂纹覆盖层（非公开成员）
 var _miner = null
 var _crack = null
+# 票 W8-03：上次攻击 tick（−100 防首击被冷却；切换快捷栏重置）+ 白盒充能倍率（测试读）
+var _last_attack_tick: int = -100
+var _last_mult: float = 1.0
 
 
 func _ready() -> void:
@@ -437,8 +445,9 @@ func _input_dict() -> Dictionary:
 	}
 
 
-# 钩子 damage_amount → 无敌帧内只补差值 → health 钳 0–20 → stats_changed → ≤0 发 died
-# 返回是否实际受伤（API §3.3；票 W5-04 验收 ⑦ 口径实测修正：原实现在非致死时回 false）
+# 钩子 damage_amount(target, amount, source)（API §3.11 签名，票 W8-03 改 3 参）→ 无敌帧内只补差值
+# 且**不重置计时**（V#24：_invuln 仅在 == 0 的"新伤"置 rule("invulnerable_ticks")）→ health 钳 0–20
+# → stats_changed → ≤0 发 died。返回是否实际受伤（API §3.3）
 func damage(amount: float, source: Dictionary) -> bool:
 	if _dead:  # 票 W6-02：死亡后 damage 无效
 		return false
@@ -446,7 +455,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 		return false
 	var cb := Mc.hooks.get_hook(&"damage_amount")
 	if cb.is_valid():
-		amount = float(cb.call(amount, source))
+		amount = float(cb.call(self, amount, source))
 	if amount <= 0:
 		return false
 	var full := amount
@@ -455,7 +464,8 @@ func damage(amount: float, source: Dictionary) -> bool:
 			return false
 		amount -= _last_damage  # 无敌帧内只补差值
 	_last_damage = full
-	_invuln = int(Rule.value(&"invulnerable_ticks"))
+	if _invuln == 0:  # V#24（票 W8-03 契约 3）：只在新伤时重置计时，补差不重置
+		_invuln = int(Rule.value(&"invulnerable_ticks"))
 	_health = clampf(_health - amount, 0, 20)
 	if _eat_left > 0:
 		_eat_left = 0  # 票 W6-01：实际受伤打断进食（原版口径），不返还
@@ -546,9 +556,48 @@ func look_target() -> McRayHit:
 	return RayMerge.merge(bh, eh, rb, re, eye)
 
 
-# 本票返回 0（攻击规则 W7）
+# 近战攻击（票 W8-03 契约 2，签名不变 -> float；数值全经 rule，引擎零原版数字）：
+# ① look_target 无实体 → 挥空（进冷却，与 Java 一致）return 0；② T = 20/attack_speed（<=0 → 0 零包无冷却）
+# → mult = Combat.cooldown_mult；③ crit → dmg = base × mult × (crit ? crit_multiplier : 1)；
+# ④ kb = 眼→命中点方向击退向量（疾跑且充能 > crit_charge_mult 加成，命中后取消疾跑）；
+# ⑤ dealt = hit.entity.damage(...)，假（无敌帧免疫）→ 不扣耐久 return 0；⑥ 工具命中扣耐久（from_hit）；
+# ⑦ 疲劳 attack 累加点；⑧ 返回名义伤害 dmg（偏差记票尾：damage() 无"实际扣除量"返回值，名义口径 API §3.3）
 func attack() -> float:
-	return 0
+	var now := Mc.clock.tick_count
+	var t := now - _last_attack_tick
+	var stack := inventory.get_slot(selected_slot)
+	var idef: McItemDef = null
+	if not stack.is_empty() and Mc.items.has(stack.item_id):
+		idef = Mc.items.get_def(stack.item_id)
+	var tool: Dictionary = idef.tool if idef != null else {}
+	var speed_v: Variant = tool.get("attack_speed")
+	var speed := float(speed_v) if speed_v != null else float(Rule.value(&"hand_attack_speed"))
+	var T := float(20) / speed if speed > 0.0 else 0.0  # t3:allow 20 = 每 20 tick 1 秒（20 Hz 刻结构常量，票 W8-03）
+	var cd: Dictionary = Rule.value(&"attack_cooldown")
+	var mult := _Combat.cooldown_mult(t, T, cd)
+	_last_attack_tick = now
+	_last_mult = mult
+	var hit := look_target()
+	if hit == null or hit.entity == null:
+		return 0.0
+	var base_v: Variant = tool.get("attack_damage")
+	var base := float(base_v) if base_v != null else float(Rule.value(&"hand_attack_damage"))
+	var charge: Dictionary = {"crit_charge_mult": Rule.value(&"crit_charge_mult")}
+	var crit := _Combat.is_crit(is_on_floor(), _v.y, mult, _sprint, _in_water, charge)
+	var dmg := base * mult * (float(Rule.value(&"crit_multiplier")) if crit else 1.0)
+	var bonus := float(Rule.value(&"sprint_knockback_bonus")) \
+		if _sprint and mult > float(charge["crit_charge_mult"]) else 0.0
+	var kb := _Combat.knockback_vec(hit.position - eye_pos(), Rule.value(&"knockback"), bonus)
+	if bonus > 0.0:
+		_sprint = false  # 疾跑命中 → 取消疾跑（V#23）
+	var src := {"kind": &"attack", "attacker": self, "knockback": kb, "crit": crit}
+	var dealt: bool = hit.entity.damage(dmg, src)
+	if not dealt:
+		return 0.0  # 无敌帧免疫 → 不扣耐久、无疲劳（验收 ③ 反向）
+	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack:
+		_Break.apply_durability(self, stack, [], true)  # 票 W8-03：from_hit 分支（无 drops 门 / 无 mine 疲劳）
+	_exhaust(&"attack", 1.0)
+	return dmg
 
 
 func teleport(pos: Vector3) -> void:
