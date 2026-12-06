@@ -2,9 +2,10 @@
 ## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
 ##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
 ##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|touch_basic --out=<png> --skin=java_desktop|bedrock_touch
+## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
 ##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3；
-##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻）
+##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻；
+##   touch_inventory…touch_day = 票 W10-03 契约 5：bedrock_touch 屏幕皮肤全屏布局 6 屏 + 常驻日景，输出 touch_*.png）
 ## 依赖: Mc 门面、packs/vanilla（java_desktop 皮肤 + gui 贴图）、internal/hud_layout、DisplayServer
 ## 可测性: 桌面非 headless：godot --path godot --windowed --resolution 1280x720 res://tools/hud_shot.tscn
 ##   -- --scene=basic；判定 = 退出码 + 脚本内断言 + PNG 留档
@@ -50,6 +51,18 @@ func _run() -> int:
 		return await _run_basic()
 	if scene == "touch_basic":
 		return await _run_touch_basic()  # 票 W10-02 验收 3：D-pad / 按钮 / 放大快捷栏 / 气泡 / 无准星 + 安全区带像素
+	if scene == "touch_inventory" or scene == "touch_crafting":
+		return await _run_screen(scene.trim_prefix("touch_"),  # 票 W10-03 契约 5：全屏面板 60% + 安全区带
+			"res://test-results/hud/touch_%s.png" % scene.trim_prefix("touch_"))
+	if scene == "touch_furnace":
+		return await _run_furnace("res://test-results/hud/touch_furnace.png")  # 票 W10-03 契约 5
+	if scene == "touch_pause" or scene == "touch_settings":
+		return await _run_menu(scene.trim_prefix("touch_"),  # 票 W10-03 契约 5：按钮 ≥ 90%
+			"res://test-results/hud/touch_%s.png" % scene.trim_prefix("touch_"), 0.9)
+	if scene == "touch_death":
+		return await _run_touch_death()  # 票 W10-03 契约 5
+	if scene == "touch_day":
+		return await _run_day_night("day")  # 票 W10-03 契约 5：bedrock_touch 常驻白景（复用 W6-04 判据）
 	if scene == "inventory" or scene == "crafting":
 		return await _run_screen(scene)  # W4-02 验收 3
 	if scene == "furnace":
@@ -68,12 +81,13 @@ func _run() -> int:
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
-	return _fail("unknown scene " + scene + "（basic / touch_basic / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
+	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
 # 像素断言（面板矩形内 ≥ 60% 像素 ≠ 开屏前背景）→ 存 PNG
-func _run_screen(scene: String) -> int:
+# 票 W10-03：out_def 覆盖缺省输出名（touch_* 场景）；--skin=bedrock_touch 时附安全区带 HUD 像素 = 0 断言
+func _run_screen(scene: String, out_def: String = "") -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
@@ -107,11 +121,18 @@ func _run_screen(scene: String) -> int:
 	await get_tree().process_frame
 	if screen.has_method("_show_tooltip"):
 		screen._show_tooltip(Mc.items.stack(&"minecraft:oak_planks", 64), Vector2(150, 120))
+	# 票 W10-03：bedrock 屏幕的安全区带断言前藏光标持物（grabbed 视图跟 headless 鼠标 (0,0)，必入左上带）
+	var grab_hidden := false
+	if _arg("skin", "") == "bedrock_touch" and grabbed != null:
+		grabbed.visible = false
+		grab_hidden = true
 	for i in 4:
 		await get_tree().process_frame
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return _fail("root 抓图为空")
+	if grab_hidden:
+		grabbed.visible = true
 	var panel: Control = screen.get_node("Panel")
 	var rect := Rect2(panel.global_position, panel.size)
 	var total := 0
@@ -126,7 +147,7 @@ func _run_screen(scene: String) -> int:
 					or absf(ic.b - bc.b) * 255.0 > _TOL:
 				non_bg += 1
 	var rate := 0.0 if total == 0 else float(non_bg) / float(total)
-	var out := _arg("out", "res://test-results/hud/hud_%s.png" % scene)
+	var out := _arg("out", out_def if out_def != "" else "res://test-results/hud/hud_%s.png" % scene)
 	var path := ProjectSettings.globalize_path(out)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var saved := img.save_png(path)
@@ -135,6 +156,16 @@ func _run_screen(scene: String) -> int:
 	var msg := "panel_rate=%.4f (total=%d non_bg=%d) rect=%s" % [rate, total, non_bg, str(rect)]
 	if rate < 0.6:
 		return _fail("面板矩形非背景像素 < 60%（%s）" % msg)
+	# 票 W10-03 契约 5①：bedrock_touch 屏幕截图附安全区带（上 24 / 下 48 / 左右 24 画布 px）HUD 像素 = 0
+	if _arg("skin", "") == "bedrock_touch":
+		var c := Vector2(_Layout.canvas_size(DisplayServer.window_get_size(), s))
+		var sx: float = img.get_width() / c.x
+		var sy: float = img.get_height() / c.y
+		var band := _safe_band_hud_px(img, bg, c, sx, sy)
+		msg += " safe_band_hud_px=%d" % band
+		if band != 0:
+			msg += " " + _band_bbox(img, bg, c, sx, sy)
+			return _fail("安全区带内 HUD 像素 ≠ 0（%s）" % msg)
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
@@ -236,7 +267,7 @@ func _run_play() -> int:
 
 # 票 W5-03 验收 7 furnace 场景：vanilla 起世界 → 开熔炉屏（pos = ZERO）→ emit
 # furnace_progress(ZERO, 0.5, 0.25) → 断言 Flame/Arrow ratio → 抓图断言焰/箭矩形非背景 → 存 PNG
-func _run_furnace() -> int:
+func _run_furnace(out_def: String = "") -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
 	if _arg("skin", "") == "":  # 同 _boot_w43：未指定皮肤按 java_desktop 出图
@@ -278,8 +309,8 @@ func _run_furnace() -> int:
 	# 焰 / 箭头矩形内非背景像素率（同 _rect_rate_w43 口径）
 	var rate_f := _rect_rate_w43(img, bg, flame, s)
 	var rate_a := _rect_rate_w43(img, bg, arrow, s)
-	var path := ProjectSettings.globalize_path(_arg("out",
-		"res://test-results/hud/hud_furnace.png"))
+	var path := ProjectSettings.globalize_path(_arg("out", out_def if out_def != ""
+		else "res://test-results/hud/hud_furnace.png"))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if img.save_png(path) != OK:
 		return _fail("PNG 存档失败 " + path)
@@ -403,6 +434,30 @@ func _rect_rate_px(img: Image, bg: Image, r: Rect2, sx: float, sy: float) -> flo
 	return 0.0 if total == 0 else float(non_bg) / float(total)
 
 
+# 安全区带（上 24 / 下 48 / 左右 24 画布 px）内 HUD 像素计数（票 W10-02 / W10-03 契约 5① 同口径）
+func _safe_band_hud_px(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> int:
+	var band := 0
+	for y in range(int(c.y)):
+		for x in range(int(c.x)):
+			if y < 24 or y >= int(c.y) - 48 or x < 24 or x >= int(c.x) - 24:
+				if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
+					band += 1
+	return band
+
+
+# 安全区带内 HUD 像素包围盒（诊断用，画布坐标）
+func _band_bbox(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> String:
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := Vector2i(-1, -1)
+	for y in range(int(c.y)):
+		for x in range(int(c.x)):
+			if y < 24 or y >= int(c.y) - 48 or x < 24 or x >= int(c.x) - 24:
+				if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
+					lo = Vector2i(mini(lo.x, x), mini(lo.y, y))
+					hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
+	return "band_bbox=%s..%s" % [str(lo), str(hi)]
+
+
 # 公共启动（W4-03 各场景同款）：vanilla 载入 + 起世界 + 注入库存
 func _boot_w43() -> McPlayer:
 	if not Mc.packs.load("res://packs/vanilla"):
@@ -483,8 +538,8 @@ func _run_held() -> int:
 
 
 # pause / settings（票 W4-03 验收 3）：开暂停屏（settings 加开设置面板）→ 抓图 →
-# 按钮矩形非背景断言 → PNG
-func _run_menu(scene: String) -> int:
+# 按钮矩形非背景断言 → PNG（票 W10-03：out_def 覆盖输出名、min_rate 放宽 / 收紧判据）
+func _run_menu(scene: String, out_def: String = "", min_rate := 0.6) -> int:
 	var p := await _boot_w43()
 	if p == null:
 		return _fail("启动失败（" + scene + "）")
@@ -507,14 +562,47 @@ func _run_menu(scene: String) -> int:
 	var rate := _rect_rate_w43(img, bg, screen.get_node("PanelPause/BtnBack"), s)
 	if scene == "settings":
 		rate = _rect_rate_w43(img, bg, screen.get_node("PanelSettings/BtnDone"), s)
-	var path := ProjectSettings.globalize_path(_arg("out",
-		"res://test-results/hud/hud_%s.png" % scene))
+	var path := ProjectSettings.globalize_path(_arg("out", out_def if out_def != ""
+		else "res://test-results/hud/hud_%s.png" % scene))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if img.save_png(path) != OK:
 		return _fail("PNG 存档失败 " + path)
 	var msg := "btn_rate=%.4f" % rate
-	if rate < 0.6:
-		return _fail("按钮矩形非背景像素 < 60%（%s）" % msg)
+	if rate < min_rate:
+		return _fail("按钮矩形非背景像素 < %d%%（%s）" % [int(min_rate * 100.0), msg])
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
+
+
+# 票 W10-03 契约 5 touch_death：bedrock_touch death 屏（玩家模型）→ 重生钮矩形非背景 ≥ 90% → PNG
+func _run_touch_death() -> int:
+	if _arg("skin", "") != "bedrock_touch":
+		return _fail("touch_death 须配 --skin=bedrock_touch")
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（touch_death）")
+	var bg: Image = get_viewport().get_texture().get_image()
+	if bg == null or bg.is_empty():
+		return _fail("背景抓图为空")
+	Mc.game.pause()
+	var screen: Control = Mc.hud._open_screen(&"death", p)
+	if screen == null:
+		return _fail("开 death 屏失败")
+	await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	Mc.game.resume()
+	var s: int = Mc.hud.get("_s")
+	var rate := _rect_rate_w43(img, bg, screen.get_node("BtnRespawn"), s)
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/touch_death.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "btn_rate=%.4f" % rate
+	if rate < 0.9:
+		return _fail("重生钮矩形非背景像素 < 90%（%s）" % msg)
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 

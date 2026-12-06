@@ -16,6 +16,10 @@ const OUT = join(ROOT, 'godot', 'packs', 'vanilla', 'loot', 'entities');
 const IDS = ['zombie', 'zombie_villager', 'husk', 'drowned', 'skeleton', 'stray', 'bogged',
   'creeper', 'spider', 'enderman', 'witch', 'slime', 'slime_medium', 'slime_small',
   'phantom', 'creaking'];
+// 票 W9-01 契约 6：--ids 子集烘（缺省仍 16 敌对）
+let ids = IDS;
+const idsIdx = process.argv.indexOf('--ids');
+if (idsIdx >= 0) ids = process.argv[idsIdx + 1].split(',').map((s) => s.trim()).filter(Boolean);
 
 function bake(json) {
   const out = [];
@@ -73,7 +77,7 @@ function parseEntry(itemEntry, pool) {
 mkdirSync(OUT, {recursive: true});
 const verify = process.argv.includes('--verify');
 let problems = [];
-for (const id of IDS) {
+for (const id of ids) {
   const src = join(SRC, `${id === 'slime_medium' || id === 'slime_small' ? 'slime' : id}.json`);
   if (!existsSync(src)) { problems.push(`${id}: 源表缺失 ${src}`); continue; }
   const table = bake(JSON.parse(readFileSync(src, 'utf8')));
@@ -88,7 +92,7 @@ for (const id of IDS) {
 }
 if (verify) {
   if (problems.length) { console.error('VERIFY FAIL:\n' + problems.join('\n')); process.exit(1); }
-  console.log(`bake-entity-loot --verify OK：${IDS.length} 表与源一致`);
+  console.log(`bake-entity-loot --verify OK：${ids.length} 表与源一致`);
 } else {
-  console.log(`bake-entity-loot：写入 ${IDS.length} 表 → ${OUT}`);
+  console.log(`bake-entity-loot：写入 ${ids.length} 表 → ${OUT}`);
 }

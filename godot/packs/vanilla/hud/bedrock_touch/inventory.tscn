@@ -1,0 +1,85 @@
+﻿[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/inventory_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+
+[sub_resource type="StyleBoxFlat" id="sb_panel"]
+bg_color = Color(0.1, 0.1, 0.12, 0.9)
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("2_font")
+font_size = 10
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Inventory" instance=ExtResource("1_base")]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 296.0
+offset_bottom = 192.0
+
+[node name="Panel" parent="."]
+offset_right = 272.0
+offset_bottom = 168.0
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="Title" parent="." index="1"]
+offset_left = 80.0
+offset_top = 4.0
+offset_right = 208.0
+offset_bottom = 16.0
+horizontal_alignment = 1
+label_settings = SubResource("ls_title")
+
+[node name="Craft" parent="."]
+offset_left = 8.0
+offset_top = 0.0
+offset_right = 72.0
+offset_bottom = 64.0
+cell_size = Vector2(32, 32)
+
+[node name="Result" parent="."]
+offset_left = 112.0
+offset_top = 16.0
+offset_right = 144.0
+offset_bottom = 48.0
+cell_size = Vector2(32, 32)
+
+[node name="Armor" parent="."]
+offset_left = 250.0
+offset_top = 0.0
+offset_right = 266.0
+offset_bottom = 64.0
+
+[node name="Slot1" parent="Armor"]
+offset_right = 16.0
+offset_bottom = 16.0
+
+[node name="Slot2" parent="Armor"]
+offset_top = 16.0
+offset_right = 16.0
+offset_bottom = 32.0
+
+[node name="Slot3" parent="Armor"]
+offset_top = 32.0
+offset_right = 16.0
+offset_bottom = 48.0
+
+[node name="Slot4" parent="Armor"]
+offset_top = 48.0
+offset_right = 16.0
+offset_bottom = 64.0
+
+[node name="Main" parent="."]
+offset_left = 10.0
+offset_top = 60.0
+offset_right = 262.0
+offset_bottom = 144.0
+cell_size = Vector2(28, 28)
+
+[node name="Hotbar" parent="."]
+offset_left = 10.0
+offset_top = 135.0
+offset_right = 262.0
+offset_bottom = 163.0
+cell_size = Vector2(28, 28)

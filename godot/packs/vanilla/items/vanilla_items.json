@@ -762,5 +762,93 @@
     "tags": [],
     "place_block": "",
     "icon": null
+  },
+  {
+    "id": "minecraft:wheat",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/wheat.png"
+  },
+  {
+    "id": "minecraft:beetroot",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/beetroot.png"
+  },
+  {
+    "id": "minecraft:leather",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/leather.png"
+  },
+  {
+    "id": "minecraft:feather",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/feather.png"
+  },
+  {
+    "id": "minecraft:rabbit_hide",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/rabbit_hide.png"
+  },
+  {
+    "id": "minecraft:rabbit_foot",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/rabbit_foot.png"
+  },
+  {
+    "id": "minecraft:mutton",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/mutton.png"
+  },
+  {
+    "id": "minecraft:wool",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
   }
 ]

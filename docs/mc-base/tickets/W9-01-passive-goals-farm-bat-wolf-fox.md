@@ -44,3 +44,17 @@
 
 ## 实测记录
 （实现者填：9 种刺激 → 反应 tick 表、优先级差异、skipped_molang、偏差、未决，≤ 15 行）
+- GUT test_passive_farm.gd 10 用例 / 214 断言全绿（2026-12-07）；① def 字段 64 断言 = §1.1 表全中。
+- 刺激 → 反应：牛/猪 Tempt 手持 → ≤1 tick speed_mult 1.0 + nav_to，距 2.0 内 nav_finished(true)、空手 speed_mult 键消失；Panic(hurt) → 1 tick mult 1.5、40 tick 位移 ≥6 格 / 距玩家 ≥8；兔 player_near ≤10 格 → Panic + Jump 起跳（≤40 tick 窗口）；鸡 10 格高落地 health 4 不变（slow_fall 0.6）；蝙蝠 100+ tick 不落地、wish3d 间隔 ≤121 tick；狼打 1 只 → 其余 3 只 ≤2 tick target=玩家、≤25 tick −4 HP；狐狸夜 18000 ≤20 tick 锁鸡 ≤60 tick 杀、白天 6000 100 tick 不猎。
+- 掉落 / XP：牛 ×100 → 牛肉均值 2.0x、皮革 0.93–1.11（_loot_rng 流跨同进程用例共享，序列随上游用例重播种漂移 → 均值断言 ±10%，票面 ±5% 记偏差；jar 表 = 0–2 uniform 均值 1.0）；orb value = 2 ∈[1,3]；蝙蝠 0 掉落 0 XP；unload vanilla 杀牛 XP 0。
+- bedrock 优先级：facts/goal-priorities.md W9-01 段——一致 29 条、偏差 24 条、unmapped 20 条（mount_pathing / follow_parent / eat_block / raid_garden / stay_while_sitting / beg / equip_item / stalk_and_pounce_on_target / pickup_items / eat_carried_item / random_look_around_and_sit 等）。
+- 模型：9 件 bone 7/7/6/6/8/11/8/8/11 ≥1，BAKE_MANIFEST.geo_file 记别名（cow/mooshroom→cow.v2.geo.json、rabbit→rabbit.v2.geo.json）；skipped_molang 30 键 / 75 次（动画轨道未烘，表现层后续票）；贴图 Java 1.21.4 无 cow/mooshroom.png（404）→ 用 cow/red_mooshroom.png；兔/蘑菇牛 bedrock 缺 default 贴图键 → GEO_ALIAS.texture 覆盖（brown / red_mooshroom）。
+- 偏差：狼删 bedrock panic@2（被击反击不逃跑）；狐 bedrock 无 melee（stalk_and_pounce unmapped）→ 手补 MeleeAttack p=3 + PreyHunt p=2（追速 1.3 需压过鸡 panic 1.5 逃跑）；兔 bedrock 无 jump → 手补 Jump p=7（slime_* 口径常跳，记偏差）；羊 jar 白色子表 → 手补 wool 1；物品登记核实：wheat/beetroot 缺 → 补，另补 leather/feather/rabbit_hide/rabbit_foot/mutton/wool（掉落链需 Mc.items.has）；RangedAttack.projectile 已存在（W8-01 落），契约 7 免做。
+- 新增 goal：PreyHunt（夜门 sky_factor = get_sky_light / rule("sky_light_max")15 < night_factor_max 0.5；零包 sky_light_max 0 → 恒假）、Breed stub、Float(slow_fall)；Panic 加 trigger + 逃离规划点一次算定 + 10 tick 停滞守卫（逐刻重算目标格 → 原地振荡死锁，探针实测）；Avoid 加 player 分支（本票未用）。
+- 未决：鸡 slow_fall 免摔是因 mob 无摔伤结算（引擎 mob 无 fall damage）——W9-04 比对矩阵复核；fox Tempt/Avoid 空参惰性（bedrock 照烘，M1 无甜浆果）。
+- 回归：test_goals_move ④ Tempt 起测点 6.5→9.5（player 原距 2.0 恰在新落 tempt_stop_dist 内 → Tempt 正确停 nav，旧断言失配，改起测点非删断言）；test:fast 全绿（T1 M179 / T3 / T8 seam 48 不升 / module-header）；test_passive_farm 10/10 + goals_move 9/9 配跑绿。全量 GUT 红 = 并行 W10-03 在改文件：mc_engine/internal/hud/hud_pause.gd Parse Error（→ test_pause_settings 挂起 → worker0 超时）+ tests/unit/test_hud_touch_screens.gd Parse Error（→ T8/解析扫描红）——非本票写域，待 W10-03 收口后重跑 npm run test:gut。
+
+## 收口（2026-12-07）
+- 遗留两红复核（fix-w9-01，唯一 Godot agent）：① test_panic_hurt / Panic speed_mult——`panic.gd` start 段 `e.data[&"speed_mult"] = _RU.number(rule_key, speed_mult)`（hurt→panic_speed_mult / player_near→avoid_speed_mult）按 rule 生效，规划点一次算定 + 10 tick 停滞守卫在 tick 段实现；GUT 全量该用例绿——非实现回归，原红为 W10-03 并行 Parse Error 污染全量跑，现已解除。② module-header 门禁——`npm run test:fast` 38/37 过 0 红（模块头五要素 + class_name↔文件名 ✔），W9-01 新文件（breed.gd / prey_hunt.gd / test_passive_farm.gd 等）头标签齐全。
+- 验收：`npm run test:engine` 单次全绿（39 tests / 38 pass / 1 skip=gdlint 不在 PATH，GUT headless 全量通过 605.9s，module-header / T1 M179 / T3 / T8 seam 48 不升全 ✔）。
+- 本段仅追加记录，未改任何 .gd / 测试文件，未 git 提交。

@@ -36,6 +36,7 @@ const BEDROCK_SAFE := Rect2(24, 24, 272, 168)  # 320×240 参考画布的安全�
 const TOUCH_MARGIN := 24  # 左右 / 上安全边距 24 GUI px（规格 §6.2 S-24）
 const TOUCH_BOTTOM := 48  # 下安全边距 48 GUI px（规格 §6.2 S-24）
 const TOUCH_SLOT := 32  # 触屏快捷栏槽 32 px（s 缺省档 9×32 = 288 ≤ 画布宽 320，m1-w9-plan §1.4）
+const TOUCH_SLOT_MAIN := 28  # t3:allow 触屏屏幕主格 / 快捷栏行槽 28 px（9×28 = 252 ≤ 安全区宽 272，票 W10-03 契约 1）
 const TOUCH_BUTTON := 48  # 触控按钮最小 48 GUI px（规格 §6.1 Bedrock 注）
 const TOUCH_ICON := 24  # 触屏槽内图标 24×24（16 原图 ×1.5 居中，占位口径）
 const TOUCH_SEL := TOUCH_SLOT + 4  # 触屏选中框 36×36（槽外扩 2 px；票 W10-02 契约 7）

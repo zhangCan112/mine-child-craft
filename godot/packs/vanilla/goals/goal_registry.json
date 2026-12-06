@@ -24,7 +24,9 @@
 		"Jump": "res://packs/vanilla/goals/jump.gd",
 		"NearestAttackableTarget": "res://packs/vanilla/goals/nearest_attackable_target.gd",
 		"HurtByTarget": "res://packs/vanilla/goals/hurt_by_target.gd",
-		"RestrictSun": "res://packs/vanilla/goals/restrict_sun.gd"
+		"RestrictSun": "res://packs/vanilla/goals/restrict_sun.gd",
+		"PreyHunt": "res://packs/vanilla/goals/prey_hunt.gd",
+		"Breed": "res://packs/vanilla/goals/breed.gd"
 	},
 	"behavior_map": {
 		"melee_attack": "MeleeAttack",
@@ -44,6 +46,10 @@
 		"circle_around_anchor": "Fly",
 		"swell": "Swell",
 		"leap_at_target": "LeapAtTarget",
-		"flee_sun": "RestrictSun"
+		"flee_sun": "RestrictSun",
+		"tempt": "Tempt",
+		"panic": "Panic",
+		"breed": "Breed",
+		"float_wander": "Fly"
 	}
 }

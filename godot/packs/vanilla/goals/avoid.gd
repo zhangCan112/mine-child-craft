@@ -1,6 +1,6 @@
 ## avoid.gd — pack
-## 职责：Avoid goal（票 W7-04 契约 1 #9）：@export mob_tag（def.id 或 category 匹配）实体 ≤ 6 格 → 远离
-##   （M1 敌对不用，猫 M3 用；本票实现 + 单测）
+## 职责：Avoid goal（票 W7-04 契约 1 #9 / W9-01 契约 2 补 player 分支）：@export mob_tag（def.id 或
+##   category 匹配）实体 ≤ 6 格 → 远离；mob_tag == &"player" → 躲玩家（_player() 同 tempt 写法）
 ## interface: class_name Avoid（extends McGoal；controls = MOVE）
 ## 依赖: McGoal / McEntity / Mc.entities.all()、rule_util（follow_speed_mult）
 ## 可测性: headless GUT（tests/unit/test_goals_move.gd ⑦：替身实体 6 格内 can_start 真、远离方向断言）
@@ -13,17 +13,24 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 const RANGE := 6.0  # 结构常量：bedrock avoid_mob_type 缺省感知半径（格）
 const FLEE_DIST := 8.0  # 结构常量：一次逃离的规划距离（格）
 
-@export var mob_tag: StringName = &""  # 匹配 def.id 或 def.category
+@export var mob_tag: StringName = &""  # 匹配 def.id / def.category；&"player" = 躲玩家（W9-01 契约 2）
 @export var speed_mult := 1.0
 @export var is_target_goal := false
 
-var _threat: McEntity = null  # 每实例缓存（can_start 决策刻扫、tick 用）
+var _threat: Node3D = null  # 每实例缓存（can_start 决策刻扫、tick 用；player 分支为 McPlayer）
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)  # 上次寻路目标格（哨兵；每实例）
 var _flee_rot := 0  # 逃跑方向 45° 步进尝试（边缘 / 不可达时换向）
 
 
 func _init() -> void:
 	controls = McGoal.MOVE
+
+
+func _player() -> McPlayer:
+	var p := Mc.game.player
+	if p != null and is_instance_valid(p) and p.health > 0.0:
+		return p
+	return null
 
 
 func _match(e: McEntity, other: McEntity) -> bool:
@@ -34,7 +41,12 @@ func _match(e: McEntity, other: McEntity) -> bool:
 	return other.def.id == mob_tag or other.def.category == mob_tag
 
 
-func _scan(e: McEntity) -> McEntity:
+func _scan(e: McEntity) -> Node3D:
+	if mob_tag == &"player":  # 票 W9-01 契约 2：躲玩家分支
+		var p := _player()
+		if p != null and e.global_position.distance_to(p.global_position) <= RANGE:
+			return p
+		return null
 	for other in Mc.entities.all():
 		if _match(e, other) and e.global_position.distance_to(other.global_position) <= RANGE:
 			return other

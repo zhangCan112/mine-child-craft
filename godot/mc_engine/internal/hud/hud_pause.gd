@@ -7,7 +7,9 @@
 ## 禁止事项: 不做 title / death 屏（M1-01 / W11）；不做语言 / FOV / 灵敏度 / 按键设置；
 ##   不占组件 id（面板 A / B 都在本屏内）；文本一律 tr() 键（W4-04 接中文）
 ## 详情：根 process_mode = ALWAYS（树暂停时按钮仍可用）；ESC（mc_pause）在设置面板 = 完成、
-## 暂停面板 = 回到游戏；保存并退出经 Mc.game._save_and_quit（await 句柄不可挂本屏——关屏即被释放）
+##   暂停面板 = 回到游戏；保存并退出经 Mc.game._save_and_quit（await 句柄不可挂本屏——关屏即被释放）
+##   票 W10-03：TouchClassic（Bedrock pause 皮肤场景新增 CheckButton + tscn 连线；桌面基场景无此
+##   节点 → get_node_or_null 跳过）——开 = 经典点按（tap = attack，McInput._classic_tap 读 Settings）
 extends Control
 
 const _Settings := preload("res://mc_engine/internal/settings.gd")
@@ -48,6 +50,11 @@ func _ready() -> void:
 	$PanelSettings/LblVD.text = tr("options.viewDistance")
 	$PanelSettings/LblSkin.text = tr("options.skin")
 	_btn_done.text = tr("gui.done")
+	# 票 W10-03：TouchClassic 只在 Bedrock pause 皮肤场景存在（桌面基场景缺席 → 跳过）
+	var tc: Control = get_node_or_null("PanelSettings/TouchClassic")
+	if tc is CheckButton:
+		(tc as CheckButton).set_pressed_no_signal(_Settings.touch_classic_tap())
+		(tc as CheckButton).text = tr("options.touchClassicTap")
 	_btn_back.pressed.connect(_on_back_to_game)
 	_btn_settings.pressed.connect(_on_open_settings)
 	_btn_quit.pressed.connect(_on_save_and_quit)
@@ -168,6 +175,13 @@ func _on_skin_selected(sel: Variant) -> void:
 		return
 	Mc.hud.set_skin(id)
 	_Settings.set_key("skin", String(id))
+	_Settings.save()
+
+
+# ===== 触屏经典点按开关（票 W10-03 契约 2；Bedrock pause 皮肤场景连线至此）=====
+
+func _on_touch_classic_toggled(on: bool) -> void:
+	_Settings.set_key("touch_classic_tap", on)
 	_Settings.save()
 
 

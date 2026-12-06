@@ -1,0 +1,39 @@
+{
+  "id": "chicken",
+  "sample_rate": 20,
+  "animations": {
+    "general.v1.0": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "general": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "move": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "general.v1.0": 3,
+    "baby_transform": 1,
+    "general": 3,
+    "move": 2
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "chicken.png"
+}

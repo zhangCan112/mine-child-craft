@@ -1,0 +1,186 @@
+{
+  "id": "wolf",
+  "sample_rate": 20,
+  "animations": {
+    "angry": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_scaling": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "head": {
+          "pos": [
+            [
+              0,
+              1,
+              -2
+            ]
+          ]
+        }
+      }
+    },
+    "head_rot_z": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "leg_default": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "setup": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "shaking": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "sitting": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "tail": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "baby_sitting": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -2,
+              -1
+            ]
+          ]
+        },
+        "leg0": {
+          "rot": [
+            [
+              -90,
+              0,
+              180
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -3.35,
+              -2.5
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              -90,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -3.35,
+              -2.5
+            ]
+          ]
+        },
+        "leg2": {
+          "rot": [
+            [
+              -35,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -0.7,
+              0
+            ]
+          ]
+        },
+        "leg3": {
+          "rot": [
+            [
+              -35,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -0.7,
+              0
+            ]
+          ]
+        },
+        "tail": {
+          "rot": [
+            [
+              5,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -3.7,
+              -1
+            ]
+          ]
+        }
+      }
+    },
+    "tail_default": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "angry": 1,
+    "baby_scaling": 1,
+    "head_rot_z": 1,
+    "leg_default": 4,
+    "setup": 9,
+    "shaking": 2,
+    "sitting": 13,
+    "baby_sitting": 2,
+    "tail_default": 1
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "wolf/wolf.png"
+}

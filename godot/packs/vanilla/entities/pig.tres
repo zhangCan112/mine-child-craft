@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="2_float"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/panic.gd" id="3_panic"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/tempt.gd" id="4_tempt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="5_stroll"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="6_look"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="7_rla"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/pig.tscn" id="8_vis"]
+
+[sub_resource type="Resource" id="Resource_float"]
+script = ExtResource("2_float")
+
+[sub_resource type="Resource" id="Resource_panic"]
+script = ExtResource("3_panic")
+
+[sub_resource type="Resource" id="Resource_tempt"]
+script = ExtResource("4_tempt")
+items = Array[StringName]([&"minecraft:carrot", &"minecraft:potato", &"minecraft:beetroot"])
+
+[sub_resource type="Resource" id="Resource_stroll"]
+script = ExtResource("5_stroll")
+
+[sub_resource type="Resource" id="Resource_look"]
+script = ExtResource("6_look")
+
+[sub_resource type="Resource" id="Resource_rla"]
+script = ExtResource("7_rla")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:pig"
+kind = &"mob"
+physics_kind = &"character"
+category = &"passive"
+max_health = 10.0
+move_speed = 0.25
+follow_range = 16.0
+hitbox = Vector2(0.9, 0.9)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_float"),
+"priority": 2
+}, {
+"goal": SubResource("Resource_panic"),
+"priority": 3
+}, {
+"goal": SubResource("Resource_tempt"),
+"priority": 5
+}, {
+"goal": SubResource("Resource_stroll"),
+"priority": 7
+}, {
+"goal": SubResource("Resource_look"),
+"priority": 8
+}, {
+"goal": SubResource("Resource_rla"),
+"priority": 9
+}])
+visual = ExtResource("8_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(2, 3)

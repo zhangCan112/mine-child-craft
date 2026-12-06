@@ -61,7 +61,8 @@ func test_tempt() -> void:
 	assert_ne(e, null)
 	if e == null:
 		return
-	var p := FX.make_player(self, Vector3(6.5, 0.1, 4.5))
+	var p := FX.make_player(self, Vector3(9.5, 0.1, 4.5))  # 票 W9-01：tempt_stop_dist 2.0 已落值——
+	# 玩家须在停距外起测（原 2.0 恰在停距内 → Tempt 停 nav 不逼近，W9-01 落 rules 后实测）
 	var g := Tempt.new()
 	assert_false(g.can_start(e), "空手 can_start false")
 	var wheat := Mc.items.stack(&"minecraft:wheat", 1)

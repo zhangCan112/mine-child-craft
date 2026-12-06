@@ -13,6 +13,7 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 @export var speed_mult := 1.0  # rule("follow_speed_mult") 缺省回退（数据缺省）
 @export var angry_gate := false  # 票 W8-02 契约 1：末影人 MeleeAttack——data.angry 真才可开始
 @export var dive_gate := false  # 票 W8-02 契约 8：幻翼 MeleeAttack——data.diving 真（俯冲中）才可开始
+@export var die_on_hit := false  # 票 W9-01 契约 2：命中后自伤 999（W9-02 蜜蜂蛰后死；本票不用，一并落）
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)  # 上次寻路目标格（哨兵；每实例）
@@ -97,6 +98,8 @@ func tick(e: McEntity) -> void:
 		var dmg := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
 		t.damage(dmg, {"kind": &"attack", "attacker": e})
 		e.data[&"cd_melee_attack"] = _cooldown(e)
+		if die_on_hit:  # 票 W9-01 契约 2：蛰后死亡（W9-02 蜜蜂口径）
+			e.damage(999.0, {"kind": &"attack", "attacker": e})
 	elif d > _reach(e):
 		_nav_to_cell(e, t.global_position)
 

@@ -22,8 +22,14 @@ const GEO_SRC = path.join(CACHE, 'resource_pack', 'models', 'entity');
 const ANIM_SRC = path.join(CACHE, 'resource_pack', 'animations');
 const ENT_SRC = path.join(CACHE, 'resource_pack', 'entity');
 const TEX_PACK = path.join(ROOT, 'godot', 'packs', 'vanilla', 'textures', 'entity');
-// R11 14 敌对（M1 敌对面）；player 几何特例映射
-const GEO_ALIAS = { player: { file: 'humanoid.custom.geo.json', identifier: 'humanoid.custom' } };
+// R11 14 敌对（M1 敌对面）+ 票 W9-01 契约 4 被动别名；player 几何特例映射
+// mooshroom 共用 cow.v2（贴图 mooshroom）；cow / rabbit 取 v2（identifier 实测 geometry.<id>.v2）
+const GEO_ALIAS = {
+  player: { file: 'humanoid.custom.geo.json', identifier: 'humanoid.custom' },
+  cow: { file: 'cow.v2.geo.json', identifier: 'cow.v2' },
+  mooshroom: { file: 'cow.v2.geo.json', identifier: 'cow.v2', texture: 'cow/red_mooshroom.png' },
+  rabbit: { file: 'rabbit.v2.geo.json', identifier: 'rabbit.v2', texture: 'rabbit/brown.png' },
+};
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
 
 function geoSourcePath(id) {
@@ -41,8 +47,10 @@ function parseGeoFor(id) {
   return out;
 }
 
-// textures.default → packs 内相对路径；解析失败回退目录同名约定
+// textures.default → packs 内相对路径；别名 texture 覆盖（bedrock 多变体缺省键缺）；
+// 解析失败回退目录同名约定
 function resolveTexture(id) {
+  if (GEO_ALIAS[id] && GEO_ALIAS[id].texture) return GEO_ALIAS[id].texture;
   const entFile = path.join(ENT_SRC, id + '.entity.json');
   let raw = null;
   if (fs.existsSync(entFile)) {
@@ -99,6 +107,7 @@ function bakeOne(id, geoOnly) {
   const rec = {
     id,
     texture: resolveTexture(id),
+    geo_file: path.basename(geoSourcePath(id)), // 票 W9-01 验收 2：BAKE_MANIFEST.geo_file 记别名源文件
     bones: geo.bones.length,
     cubes: geo.bones.reduce((s, b) => s + b.cubes.length, 0),
   };

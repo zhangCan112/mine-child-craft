@@ -155,9 +155,9 @@ func test_switch_while_screen_open() -> void:
 	assert_eq(Mc.hud._stack.size(), 0, "关屏")
 	var second: Control = Mc.hud._open_screen(&"inventory", _player)
 	assert_not_null(second, "再开")
-	assert_false(second.scene_file_path.contains("java_desktop"), "再开 = 新皮肤根（%s）" % second.scene_file_path)
-	assert_true(second.scene_file_path.begins_with("res://mc_engine/public/hud/inventory_base.tscn"),
-		"bedrock 无 inventory 场景 → 引擎基场景")
+	# 票 W10-03：bedrock_touch 现有自己的 inventory 皮肤场景（全屏布局）
+	assert_true(second.scene_file_path.begins_with("res://packs/vanilla/hud/bedrock_touch/inventory.tscn"),
+		"再开 = bedrock_touch/inventory（%s）" % second.scene_file_path)
 	Mc.hud.close(second)
 	assert_false(Mc.hud._blocked, "阻断解除")
 

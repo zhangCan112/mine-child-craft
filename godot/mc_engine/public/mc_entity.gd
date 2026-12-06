@@ -185,6 +185,10 @@ func _integrate() -> void:
 	if _jump_req:
 		_v.y = float(_Rule.value(&"jump_velocity"))
 	_v.y = (_v.y - float(_Rule.value(&"gravity"))) * float(_Rule.value(&"vertical_drag"))
+	# 票 W9-01 契约 8（lead 授权，≤ 5 行）：鸡缓降——Float(slow_fall) goal 写 data.slow_fall，
+	# 下落时垂直速度 × 系数（消费后不清，常驻 goal 重写；唯一引擎改动，水中分支归 W9-03）
+	if _v.y < 0.0 and data.has("slow_fall"):
+		_v.y *= float(data["slow_fall"])
 	if is_on_floor():
 		_v.y = maxf(_v.y, 0)
 	# Float goal：水中上浮 wish（经 water_* 阻力序列后保底）

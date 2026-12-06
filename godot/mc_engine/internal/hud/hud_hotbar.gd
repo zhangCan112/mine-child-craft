@@ -5,6 +5,7 @@
 ## 依赖: internal/hud_layout、Mc（items / input）、McPlayer / McInventory、皮肤场景 CountProto 标签样式
 ## 可测性: headless GUT tests/unit/test_hud_components.gd（① 9 槽 / 图标 / 计数 / 选中跟随）+ test_hud_touch_skin.gd（槽 32 px / 热区注册）
 ## 禁止事项: 无 _process / _physics_process；不写贴图路径 / 原版 id（贴图在皮肤场景）
+## 详情（票 W10-03）：槽触控拖出快捷栏（位移 > TOUCH_BUTTON 且终点在栏外）= 整组丢弃（drop just + sprint 一拍，§6.3）
 extends Control
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
@@ -21,6 +22,7 @@ var _sel: TextureRect = null
 var _icons: Array[TextureRect] = []
 var _counts: Array[Label] = []
 var _slots: Array[Control] = []
+var _drag: Dictionary = {} # W10-03 拖出丢弃态 {i, start, pos}（空 = 无按住）
 
 
 func _ready() -> void:
@@ -80,12 +82,39 @@ func _inp() -> McInput:
 func _on_slot_input(i: int, ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch and ev.pressed:
 		accept_event()
+		_drag = {"i": i, "start": ev.position, "pos": ev.position}
 		if _inp() != null:
 			_inp()._touch_tap(StringName("hotbar_%d" % (i + 1)))
+	elif ev is InputEventScreenTouch and not ev.pressed and int(_drag.get("i", -1)) == i:
+		_drag["pos"] = ev.position
+		_try_drag_drop(i)
+		_drag = {}
+	elif ev is InputEventScreenDrag and int(_drag.get("i", -1)) == i:
+		_drag["pos"] = ev.position
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT \
 			and ev.device != InputEvent.DEVICE_ID_EMULATION:
 		if _inp() != null:
 			_inp()._touch_tap(StringName("hotbar_%d" % (i + 1)))
+
+
+# 拖出快捷栏 = 整组丢弃（票 W10-03 契约 3 / spec §6.3）：位移 > TOUCH_BUTTON 且终点出栏
+# → drop just + sprint 一拍（W3-02「Ctrl+Q」同按语义；屏幕打开时输入阻断 ⇒ 恒无效，免判栈）
+func _try_drag_drop(i: int) -> void:
+	var inp := _inp()
+	var start: Vector2 = _drag.get("start", Vector2.ZERO)
+	var end_pos: Vector2 = _drag.get("pos", Vector2.ZERO)
+	var hb := Rect2(_panel.position, _panel.size)
+	if inp == null or start.distance_to(end_pos) <= _Layout.TOUCH_BUTTON \
+			or hb.has_point(end_pos):
+		return
+	inp._touch_set(&"sprint", true)
+	inp._touch_tap(&"drop")
+	get_tree().create_timer(0.5).timeout.connect(_release_sprint)
+
+
+func _release_sprint() -> void:
+	if _inp() != null:
+		_inp()._touch_set(&"sprint", false)
 
 
 func _layout() -> void:

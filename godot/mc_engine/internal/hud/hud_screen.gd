@@ -4,6 +4,8 @@
 ## 依赖: inv_mirror / inv_bridge / inv_bridge_grid、Mc（entities / items）、McPlayer / McInventory / McStack
 ## 可测性: headless GUT tests/unit/test_inv_bridge.gd + 基场景实例化用例
 ## 禁止事项: 不做开屏 / 屏幕栈 / 输入阻断（W3-03）、合成结果（W3-04）、贴图（W4-01）
+## 详情（票 W10-03）：触屏分支——槽长按 ≥ hold_ticks 刻静止 = tooltip（触屏偏移 16,−16）+ 拆半（_grab_stack ceil 半组），
+##   位移超 tap_dist 判拖拽（addon 鼠标模拟接管）取消触发；松开收 tooltip
 extends Control
 
 const _Mirror := preload("res://mc_engine/internal/hud/inv_mirror.gd")
@@ -11,6 +13,7 @@ const _Bridge := preload("res://mc_engine/internal/hud/inv_bridge.gd")
 const _BridgeGrid := preload("res://mc_engine/internal/hud/inv_bridge_grid.gd")
 const _Crafting := preload("res://mc_engine/internal/hud/hud_crafting.gd") # W3-04 契约 8
 const _TooltipScene := preload("res://mc_engine/public/hud/tooltip_base.tscn") # W4-02 契约 3
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd") # W10-03：hold_ticks / tap_dist（引擎内唯一数值读口）
 
 const HOTBAR_COLS := 9  # t3:allow 9 = 快捷栏 9 列（规格 §6.1 结构常量，票 W3-01 契约 4）
 const MAIN_ROWS := 3  # t3:allow 3 = 主格 3 行（已在 global_allow；标注登记用）
@@ -25,6 +28,7 @@ var _bridges: Array = []
 var _crafting = null # hud_crafting（W3-04 契约 8）
 var _tooltip: Control = null # 光标悬停物品名（W4-02 契约 3）
 var _qt_pending: Dictionary = {} # {view, stack}：Shift 转移补清来源格（孤儿竞态，见 _on_grab_attempted）
+var _touch_hold: Dictionary = {} # W10-03 触屏长按态 {view, gpos, tick, fired}（空 = 无按住）
 
 
 # model：McPlayer → 玩家屏（快捷栏 offset 0 / 主格 offset 9）；McInventory → 容器屏（槽区桥接 0..size−1）；
@@ -63,6 +67,7 @@ func bind(model) -> void:
 # ③ 合成临时库存逐格回包 → 剩余丢弃 ④ 全部桥断开
 func unbind() -> void:
 	_hide_tooltip()
+	_touch_hold = {}  # W10-03：触屏长按态随手清
 	var grabbed: GrabbedItemStackView = GrabbedItemStackView.get_instance()
 	if grabbed != null and grabbed.input_on_empty.is_connected(_on_drop_outside):
 		grabbed.input_on_empty.disconnect(_on_drop_outside)
@@ -158,6 +163,11 @@ func _connect_tooltips() -> void:
 			view.before_quick_transfer.connect(_on_before_quick_transfer.bind(view))
 		if not view.grab_attempted.is_connected(_on_grab_attempted):
 			view.grab_attempted.connect(_on_grab_attempted)
+		# W10-03：触屏长按（gui_input = 空格 / 背景，item_stack_gui_input = 格上物品；桌面鼠标事件早退无害）
+		if not view.gui_input.is_connected(_on_touch_gui.bind(view)):
+			view.gui_input.connect(_on_touch_gui.bind(view))
+		if not view.item_stack_gui_input.is_connected(_on_touch_gui.bind(view)):
+			view.item_stack_gui_input.connect(_on_touch_gui.bind(view))
 
 
 func _on_stack_selected(view_node: Control) -> void:
@@ -251,3 +261,40 @@ static func bind_player_views(main_view: Control, hotbar_view: Control,
 	main_view.inventory = mn
 	bridges.append(mn)
 	mn.pull_now()
+
+
+# ===== 触屏长按（票 W10-03 契约 3）：按下起静止计时，≥ hold_ticks 刻 → 拆半 + tooltip；拖超 tap_dist 取消 =====
+
+func _process(_delta: float) -> void:
+	if _touch_hold.is_empty() or bool(_touch_hold["fired"]):
+		return
+	var hold := int(_Rule.value(&"hold_ticks"))
+	if hold <= 0 or Mc.clock.tick_count - int(_touch_hold["tick"]) < hold:
+		return
+	_touch_hold["fired"] = true
+	var view: InventoryView = _touch_hold["view"]
+	if view == null:
+		return
+	var it: ItemStack = view.inventory.get_item_at_positionv(
+		view.global_position_to_cell(_touch_hold["gpos"]))
+	if it == null:
+		return
+	var st := _Mirror.stack_of(it)
+	view._grab_stack(it.index_in_inventory, (st.count + 1) / 2)  # 右键语义：拆半 ceil（整数 = (n+1)/2）
+	_show_tooltip(st, _touch_hold["gpos"] + Vector2(4, -4))  # 触屏偏移 16,−16（_show_tooltip 内再加 12,−12）
+
+
+func _on_touch_gui(ev: InputEvent, _stack_view: Variant, view: Control) -> void:
+	if not (ev is InputEventScreenTouch or ev is InputEventScreenDrag):
+		return
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			_touch_hold = {"view": view, "gpos": ev.position,
+				"tick": Mc.clock.tick_count, "fired": false}
+		else:
+			_touch_hold = {}
+			_hide_tooltip()  # 松开收 tooltip
+	elif not _touch_hold.is_empty() and (ev.position
+			- Vector2(_touch_hold["gpos"])).length() > float(_Rule.value(&"tap_dist")):
+		_touch_hold["fired"] = true  # 位移超点按半径 = 长按拖拽（addon 鼠标模拟接管），不再拆半 / tooltip
+		_hide_tooltip()

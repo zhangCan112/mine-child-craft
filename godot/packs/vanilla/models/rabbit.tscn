@@ -1,0 +1,6 @@
+[gd_scene load_steps=1 format=3]
+
+[node name="visual" type="Node3D"]
+metadata/geo_json = "res://packs/vanilla/models/geo/rabbit.json"
+metadata/anim_json = "res://packs/vanilla/models/anim/rabbit.json"
+metadata/texture = "res://packs/vanilla/textures/entity/rabbit/brown.png"

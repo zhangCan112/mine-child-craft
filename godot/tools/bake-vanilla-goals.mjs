@@ -24,6 +24,24 @@ const FACTS = path.join(ROOT, 'docs', 'mc-base', 'facts', 'goal-priorities.md');
 const HOSTILES = ['zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged',
 	'creeper', 'spider', 'enderman', 'witch', 'slime', 'phantom', 'creaking'];
 
+// 票 W9-01 契约 3：--all = 42 全集（14 敌对 + 28 被动/中性/水生，计划 §1.1 表行序）
+const PASSIVES = ['cow', 'mooshroom', 'pig', 'sheep', 'chicken', 'rabbit', 'bat', 'wolf', 'fox',
+	'llama', 'polar_bear', 'goat', 'panda', 'armadillo', 'ocelot', 'parrot', 'horse', 'donkey',
+	'frog', 'bee', 'cod', 'salmon', 'tropical_fish', 'pufferfish', 'squid', 'dolphin', 'turtle',
+	'axolotl'];
+
+// 票 W9-01 契约 3：Tempt 物品表（数据不是 goal 逻辑；与计划 §1.1 / 表3 §2 一致，
+// 只列 vanilla_items.json 已登记的 id——登记核实见票契约 1）
+const TEMPT_ITEMS = {
+	cow: ['minecraft:wheat'],
+	mooshroom: ['minecraft:wheat'],
+	sheep: ['minecraft:wheat'],
+	pig: ['minecraft:carrot', 'minecraft:potato', 'minecraft:beetroot'],
+	chicken: ['minecraft:wheat_seeds'],
+	rabbit: ['minecraft:wheat_seeds', 'minecraft:carrot'],
+	wolf: ['minecraft:bone'],
+};
+
 // 表3 §2 通用模板（对照基线；只在 bedrock 缺该 behavior 时回退，标 source: yarn-table3）
 const TABLE3 = {
 	Float: 0, attack: 1, HurtByTarget: 1, NearestAttackableTarget: 2,
@@ -76,20 +94,25 @@ function behaviorsOf(id) {
 	return {mapped, unmapped, missing: false};
 }
 
-function writeFragments() {
+function writeFragments(ids) {
 	fs.mkdirSync(OUT_DIR, {recursive: true});
 	const rows = [];
 	const allUnmapped = [];
-	for (const id of HOSTILES) {
+	for (const id of ids) {
 		const {mapped, unmapped, missing} = behaviorsOf(id);
 		if (missing) {
 			rows.push({id, missing: true, goals: [], unmapped: []});
 			allUnmapped.push(`${id}: <entity.json 缺失>`);
 			continue;
 		}
-		const frag = mapped.map((m) => ({goal: m.goal, priority: m.priority, params: {}}));
+		// 票 W9-01 契约 3：Tempt 条目 params 写 items（TEMPT_ITEMS 常量注入，数据非逻辑）
+		const frag = mapped.map((m) => ({
+			goal: m.goal,
+			priority: m.priority,
+			params: m.goal === 'Tempt' && TEMPT_ITEMS[id] ? {items: TEMPT_ITEMS[id]} : {},
+		}));
 		fs.writeFileSync(path.join(OUT_DIR, `${id}.json`),
-			JSON.stringify({_source: 'bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄）', id, goals: frag}, null, '\t') + '\n', 'utf8');
+			JSON.stringify({_source: 'bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）', id, goals: frag}, null, '\t') + '\n', 'utf8');
 		rows.push({id, missing: false, goals: mapped, unmapped});
 		for (const u of unmapped) allUnmapped.push(`${id}: ${u.behavior} p=${u.priority}`);
 	}
@@ -157,10 +180,31 @@ function verify(rows) {
 	console.log('VERIFY OK: 14 fragments + zombie/creeper/skeleton 抽查通过');
 }
 
-const baked = writeFragments();
+// 票 W9-01 契约 3：HOSTILES → --ids 参数（缺省仍 14 敌对；--all = 42 全集）
+let ids = HOSTILES;
+const idsIdx = process.argv.indexOf('--ids');
+if (idsIdx >= 0) ids = process.argv[idsIdx + 1].split(',').map((s) => s.trim()).filter(Boolean);
+else if (process.argv.includes('--all')) ids = [...HOSTILES, ...PASSIVES];
+
+const baked = writeFragments(ids);
 const rows = baked.rows;
+const fullRun = ids.length === HOSTILES.length && ids.every((x) => HOSTILES.includes(x));
 fs.mkdirSync(path.dirname(FACTS), {recursive: true});
-fs.writeFileSync(FACTS, factsTable(rows, baked.allUnmapped), 'utf8');
-console.log(`baked ${rows.filter((r) => !r.missing).length}/${HOSTILES.length} fragments → ${path.relative(ROOT, OUT_DIR)}`);
+if (fullRun) {
+	// 缺省全量跑（14 敌对）：整表重写（W7-04 原行为）
+	fs.writeFileSync(FACTS, factsTable(rows, baked.allUnmapped), 'utf8');
+} else {
+	// 票 W9-01：子集跑（--ids / --all）→ 追加「W9-01 被动段」区域（重跑先剥旧区域，不覆盖敌对表）
+	const marker = '# ===== W9-01 被动段（bake --ids）=====';
+	let base = '';
+	if (fs.existsSync(FACTS)) {
+		base = fs.readFileSync(FACTS, 'utf8');
+		const i = base.indexOf(marker);
+		if (i >= 0) base = base.slice(0, i).replace(/\n+$/, '\n');
+	}
+	fs.writeFileSync(FACTS,
+		base + '\n' + marker + '\n\n' + factsTable(rows, baked.allUnmapped), 'utf8');
+}
+console.log(`baked ${rows.filter((r) => !r.missing).length}/${ids.length} fragments → ${path.relative(ROOT, OUT_DIR)}`);
 console.log(`facts → ${path.relative(ROOT, FACTS)}`);
 if (process.argv.includes('--verify')) verify(rows);

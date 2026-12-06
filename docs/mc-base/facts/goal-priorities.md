@@ -179,3 +179,122 @@
 - 对照源：mc-canonical-behaviors-3 §2 表3（zombie / skeleton / creeper 三种老版反编译表；其余为通用模板对照，R2 口径）。
 - 复核结论：14 种优先级全部脚本烘自 bedrock（`tools/bake-vanilla-goals.mjs`，不手抄）；`NODE(bake-vanilla-goals.mjs --verify)` 通过；冲突仅上列 4 条差异注记，无阻断项。
 - 签字：R16 复核通过 · 2026-12-07 · 票 W8-04（实现者）· 复核口径 = spec §7.1 P-01 / R16。
+
+# ===== W9-01 被动段（bake --ids）=====
+
+# goal-priorities.md — bedrock 优先级复核表（R16 / 票 W7-04 契约 3）
+
+> 唯一落值源 = bedrock-samples `behavior_pack/entities/<id>.json`（脚本烘、不手抄，R2）；
+> 表3 §2（mc-canonical-behaviors-3 §2 通用怪模板）只在 bedrock 缺该 behavior 时作回退（标 `source: yarn-table3`）。
+
+## cow
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=1（bedrock panic）| 表3 §2 对照 — | 一致
+- Breed p=3（bedrock breed）| 表3 §2 对照 — | 一致
+- Tempt p=4（bedrock tempt）| 表3 §2 对照 — | 一致
+- RandomStroll p=6（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 3
+- LookAtPlayer p=7（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 3
+- RandomLookAround p=9（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 5
+- unmapped: mount_pathing p=2（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: follow_parent p=5（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## mooshroom
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=1（bedrock panic）| 表3 §2 对照 — | 一致
+- Breed p=3（bedrock breed）| 表3 §2 对照 — | 一致
+- Tempt p=4（bedrock tempt）| 表3 §2 对照 — | 一致
+- RandomStroll p=6（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 3
+- LookAtPlayer p=7（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 3
+- RandomLookAround p=9（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 5
+- unmapped: mount_pathing p=2（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: follow_parent p=5（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## pig
+- Float p=2（bedrock float）| 表3 §2 对照 0 | 偏差 2
+- Panic p=3（bedrock panic）| 表3 §2 对照 — | 一致
+- Tempt p=5（bedrock tempt）| 表3 §2 对照 — | 一致
+- RandomStroll p=7（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 4
+- LookAtPlayer p=8（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 4
+- RandomLookAround p=9（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 5
+- unmapped: mount_pathing p=1（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## sheep
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=1（bedrock panic）| 表3 §2 对照 — | 一致
+- Tempt p=4（bedrock tempt）| 表3 §2 对照 — | 一致
+- RandomStroll p=7（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 4
+- LookAtPlayer p=8（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 4
+- RandomLookAround p=9（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 5
+- unmapped: mount_pathing p=2（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: follow_parent p=5（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: eat_block p=6（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## chicken
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=1（bedrock panic）| 表3 §2 对照 — | 一致
+- Tempt p=4（bedrock tempt）| 表3 §2 对照 — | 一致
+- RandomStroll p=6（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 3
+- LookAtPlayer p=7（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 3
+- RandomLookAround p=8（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 4
+- unmapped: mount_pathing p=2（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## rabbit
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=1（bedrock panic）| 表3 §2 对照 — | 一致
+- Tempt p=3（bedrock tempt）| 表3 §2 对照 — | 一致
+- Avoid p=4（bedrock avoid_mob_type）| 表3 §2 对照 — | 一致
+- RandomStroll p=6（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 3
+- LookAtPlayer p=11（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 7
+- unmapped: raid_garden p=5（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## bat
+- Fly p=-1（bedrock float_wander）| 表3 §2 对照 — | 一致
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+
+## wolf
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Panic p=2（bedrock panic）| 表3 §2 对照 — | 一致
+- HurtByTarget p=3（bedrock hurt_by_target）| 表3 §2 对照 1 | 偏差 2
+- LeapAtTarget p=4（bedrock leap_at_target）| 表3 §2 对照 — | 一致
+- MeleeAttack p=5（bedrock melee_box_attack）| 表3 §2 对照 — | 一致
+- LookAtPlayer p=6（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 2
+- RandomStroll p=8（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 5
+- unmapped: mount_pathing p=1（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: stay_while_sitting p=3（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: beg p=9（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## fox
+- Float p=0（bedrock float）| 表3 §2 对照 0 | 一致
+- Tempt p=4（bedrock tempt）| 表3 §2 对照 — | 一致
+- Avoid p=5（bedrock avoid_mob_type）| 表3 §2 对照 — | 一致
+- RandomStroll p=13（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 10
+- LookAtPlayer p=14（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 10
+- RandomLookAround p=15（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 11
+- unmapped: equip_item p=2（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: stalk_and_pounce_on_target p=7（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: pickup_items p=11（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: eat_carried_item p=12（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: random_look_around_and_sit p=12（无 BEHAVIOR_MAP 项，W8 票决定落法）
+- unmapped: raid_garden p=12（无 BEHAVIOR_MAP 项，W8 票决定落法）
+
+## unmapped 汇总
+
+- cow: mount_pathing p=2
+- cow: follow_parent p=5
+- mooshroom: mount_pathing p=2
+- mooshroom: follow_parent p=5
+- pig: mount_pathing p=1
+- sheep: mount_pathing p=2
+- sheep: follow_parent p=5
+- sheep: eat_block p=6
+- chicken: mount_pathing p=2
+- rabbit: raid_garden p=5
+- wolf: mount_pathing p=1
+- wolf: stay_while_sitting p=3
+- wolf: beg p=9
+- fox: equip_item p=2
+- fox: stalk_and_pounce_on_target p=7
+- fox: pickup_items p=11
+- fox: eat_carried_item p=12
+- fox: random_look_around_and_sit p=12
+- fox: raid_garden p=12

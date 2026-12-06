@@ -36,6 +36,16 @@ const WANTED = [
   'phantom.png',
   'creaking/creaking.png',
   'player/wide/steve.png',
+  // 票 W9-01 契约 4：9 被动/中性（Java 贴图，与 bedrock resolveTexture 相对路径一致）
+  'cow/cow.png',
+  'cow/red_mooshroom.png', // Java 1.21.4 无 cow/mooshroom.png（404 实测），红色蘑菇牛 = red_mooshroom
+  'pig/pig.png',
+  'sheep/sheep.png',
+  'chicken.png',
+  'rabbit/brown.png',
+  'bat.png',
+  'wolf/wolf.png',
+  'fox/fox.png',
 ];
 
 function sha1Of(buf) {

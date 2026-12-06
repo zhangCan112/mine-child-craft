@@ -264,7 +264,11 @@ func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
 			return 0
 		var rule_cb := Mc.hooks.get_hook(&"rule")
 		var table: Dictionary = rule_cb.call(&"mob_xp", {}) if rule_cb.is_valid() else {}
-		var v: Variant = table.get(String(e.def.id), 0)
+		var key := String(e.def.id)
+		if not table.has(key):
+			# 票 W9-01 契约 6：被动 XP = rule("passive_xp") 表（零包 / 键缺 → 0，T3 安全）
+			table = rule_cb.call(&"passive_xp", {}) if rule_cb.is_valid() else {}
+		var v: Variant = table.get(key, 0)
 		return int(v)
 	var state_v: Variant = source.get("state")
 	if not (state_v is McBlockState):
@@ -490,6 +494,18 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 	if entity != null and entity.def != null and entity.def.id == &"minecraft:enderman":
 		entity.data["angry"] = true
 		entity.data["tp_cd"] = 0
+	# 票 W9-01 契约 7：狼群同仇——受害者为 wolf 且攻击者是玩家 / 实体 → 半径内同 def 写 hurt_by
+	# （广播直写 data，不经 damage ⇒ 不发 entity_hurt ⇒ 天然不递归）
+	if entity != null and entity.def != null and entity.def.id == &"minecraft:wolf" \
+			and (attacker is McPlayer or attacker is McEntity):
+		var rule_cb2 := Mc.hooks.get_hook(&"rule")
+		var radius: float = rule_cb2.call(&"wolf_pack_radius", 0.0) if rule_cb2.is_valid() else 0.0
+		if radius > 0.0:
+			for other_v in Mc.entities.overlap(entity.global_position, radius):
+				var other := other_v as McEntity
+				if other != null and other != entity and other.def != null \
+						and other.def.id == &"minecraft:wolf":
+					other.data["hurt_by"] = attacker
 
 
 # ===== 票 W8-02 契约 7：史莱姆分裂（entity_died 回调；3 def 方案——大 / 中 / 小各自 def）=====

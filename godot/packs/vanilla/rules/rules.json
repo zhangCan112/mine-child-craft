@@ -149,7 +149,9 @@
     "minecraft:slime_medium": 2,
     "minecraft:slime_small": 0,
     "minecraft:phantom": 6,
-    "minecraft:creaking": 1
+    "minecraft:creaking": 1,
+    "minecraft:wolf": 4,
+    "minecraft:fox": 2
   },
   "mob_attack_speed": {
     "minecraft:zombie": 1.0,
@@ -222,6 +224,25 @@
     "minecraft:slime_small": 1,
     "minecraft:phantom": 5,
     "minecraft:creaking": 5
+  },
+  "_source_w9_01": "被动段 A 8 键（票 W9-01 契约 6 + 提示；m1-w9-plan §1.8 表）：tempt 停距 2.0（原版 ≈1.75 + 碰撞，M1 简化）、兔躲玩家距 10 / 速度 1.5（表3 §2 通用）、狼群同仇半径 16（原版狼群 16 格）、狐狸夜猎门（PreyHunt night_only，昼伏夜出）、鸡缓降 0.6（下落阻力，中置信）、满级天光 15（PreyHunt 夜判分母，W5-02 有效天光口径）、mob_attack +wolf 4 / fox 2（Java 普通，表3 §1）、passive_xp 9 种 1–3 / 蝙蝠 0（原版被动被玩家杀 1–3，⚠ 表3 未列逐种值按区间中值记偏差）",
+  "tempt_stop_dist": 2.0,
+  "avoid_dist": 10,
+  "avoid_speed_mult": 1.5,
+  "wolf_pack_radius": 16,
+  "fox_night_only": true,
+  "chicken_slow_fall": 0.6,
+  "sky_light_max": 15,
+  "passive_xp": {
+    "minecraft:cow": 2,
+    "minecraft:mooshroom": 2,
+    "minecraft:pig": 2,
+    "minecraft:sheep": 2,
+    "minecraft:chicken": 1,
+    "minecraft:rabbit": 1,
+    "minecraft:bat": 0,
+    "minecraft:wolf": 3,
+    "minecraft:fox": 3
   },
   "_source_w10_02": "触控手势段 6 键（票 W10-02 契约 9，m1-w9-plan §1.8 表；Bedrock 触控默认，中置信）：点按 ≤ 6 tick 且位移 < 10 px = use、长按 ≥ 8 tick 静止 = attack 连挖、前推双击 ≤ 10 tick = 疾跑、右半屏拖动视角灵敏度 1.0、经典模式（点按 = 攻击）缺省关",
   "tap_ticks": 6,

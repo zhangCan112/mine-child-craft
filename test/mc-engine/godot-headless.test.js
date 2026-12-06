@@ -26,12 +26,13 @@ const XML = path.join(RESULTS, 'junit.xml');
 const SUMMARY = path.join(RESULTS, 'summary.json');
 
 const WORKERS = 4; // 20 逻辑核 / 每进程约单核占用；存档组固定 worker 0
-const TIMEOUT_MS = 600000;
+const TIMEOUT_MS = 900000; // W10-03 实测：worker 3（hostile_e2e / passive_farm 等 28 套件）约 8-9 min，600 s 误杀
 // 动 user://mc/（存档槽 / settings.cfg）的套件：并行进程共享 user://，必须同 worker 串行
 const SHARED_USER_DIR = new Set([
   'test_block_light.gd', 'test_container.gd', 'test_death_respawn.gd',
   'test_furnace.gd', 'test_inventory_rules.gd', 'test_pause_settings.gd',
   'test_play_scene.gd', 'test_save.gd', 'test_t4_trial_pack.gd',
+  'test_hud_touch_screens.gd', // W10-03：TouchClassic 开关写 settings.cfg（user:// 并发互踩防护）
   'test_day_one_loop.gd', // W6-04 端到端：start_world({save_slot: 1}) + save(1) + end_world + 读档
 ]);
 // 基线权重（秒，2026-12-05 junit 实测；未知脚本缺省 1）：贪心均衡用，不参与判定
