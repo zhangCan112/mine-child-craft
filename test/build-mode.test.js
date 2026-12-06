@@ -15,6 +15,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {mkEl} = require('./helpers/fake-dom.js'); /* 假 DOM 工厂唯一来源(conventions §7.2) */
 
 /* 全放行桩(boot.test.js 同款): 任意属性/调用/构造返回自身 */
 function mkAny() {
@@ -479,4 +480,126 @@ test('建造 TNT 行为链⑩: 挖塌支撑引信随迁 — 点燃后挖掉脚�
   assert.strictEqual(mid.fy, 21, '引信 y 跟到落点');
   for (let i = 0; i < 17; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 1.7s: 到点 */
   assert.strictEqual(vm.runInContext('getBlock(120, 21, 120)', ctx), 0, '落点照常起爆');
+});
+
+/* ============ 重置钮(2026-12 用户票: pad 下创造模式要有重置按钮) ============
+   现状: 重置只有 R 键且无确认——触屏端没有键盘, pad 上根本没有重置入口。
+   修后应然: 菜单页 #buildResetBtn 经 ModeKit.confirmBtn 二次点击确认后重置
+   **当前场景**并立即落盘(另一场景的改动不动); 确认后的反馈写在钮面(菜单
+   遮罩 #overlay z20 盖住 #toast z12, 钮面是菜单页看得见的反馈位)。
+   装具: 全链 vm 的 document 是全放行桩(设进去的 onclick 取不回), 本段把它
+   临时换成 Proxy 门面——换的是 document 这个沙盒全局属性本身(可写), 用完
+   finally 还原, 不渗进后续用例。门面只截两面, 其余原样转发原桩:
+     · getElementById: 命中 els 表返真件(fake-dom mkEl; 值为 null = 该元素缺席);
+     · createElement: 仅在给了 buildScenes 真件的用例、且标签为 div 时返新
+       mkEl(场景卡片因此可检视高亮); 其余一律透传——button-icons 建图标要
+       真 canvas 语义(getContext), 换成假元素即 TypeError。
+   门面必须是 Proxy 转发, 不能拿原桩当原型 + Object.assign: 原桩的 set 陷阱
+   吞掉一切赋值, 而空门面上的赋值经 OrdinarySet 委托原型 [[Set]]——自有属性
+   根本建不出来(实踩: 门面 ownKeys 为空, 按钮接线落空)。 */
+function withResetBtn(ctx, els, fn) {
+  ctx.__rb = {doc: vm.runInContext('document', ctx), mkEl, els};
+  vm.runInContext(
+      'document = new Proxy(__rb.doc, {get: (t, k) => k === "getElementById"' +
+      '  ? (id) => (__rb.els[id] !== undefined ? __rb.els[id] : t.getElementById(id))' +
+      '  : (k === "createElement" ? (tag) => (__rb.els.buildScenes && tag === "div"' +
+      '    ? __rb.mkEl(tag) : t.createElement(tag)) : Reflect.get(t, k))});', ctx);
+  try {
+    return fn();
+  } finally {
+    vm.runInContext('document = __rb.doc', ctx);
+    delete ctx.__rb;
+  }
+}
+
+test('建造重置钮①: 首点只武装(不清场), 再点才重置当前场景并立即落盘; 另一场景的改动不动', () => {
+  const ctx = bootBuild();
+  /* 当前场景 house 摆了一块圆石(世界+账本各一笔); 另一场景 basement 也有一笔改动 */
+  vm.runInContext(
+      'buildSceneId = \'house\';' +
+      'buildEdits[\'house\'] = new Map();' +
+      'buildEdits[\'basement\'] = new Map([[\'63,19,74\', 0]]);' +
+      'buildJournal.edits = buildEdits[\'house\'];' +
+      'BUILD_SCENES.find((s) => s.id === \'house\').build();' +
+      'setBlockRaw(30, 30, 30, 4); buildJournal.mark(\'30,30,30\', 4);', ctx);
+  const btn = mkEl();
+  withResetBtn(ctx, {buildResetBtn: btn}, () => {
+    vm.runInContext('buildSceneMenu()', ctx);
+    assert.strictEqual(btn.textContent, '↺ 重置「二层小楼房」', '空闲文案点名当前场景');
+    btn.onclick(); /* 首点: 武装 */
+    assert.strictEqual(btn.textContent, '⚠ 再点一次：清空「二层小楼房」', '武装文案提醒确认');
+    assert.strictEqual(vm.runInContext('getBlock(30, 30, 30)', ctx), 4, '首点不清场: 方块还在');
+    btn.onclick(); /* 再点: 确认 */
+    assert.strictEqual(btn.textContent, '✓ 已重置「二层小楼房」', '确认后钮面给反馈(菜单页 toast 被遮罩盖住)');
+    assert.strictEqual(vm.runInContext('getBlock(30, 30, 30)', ctx), 0, '当前场景回初始: 摆的方块没了');
+    const sizes = JSON.parse(vm.runInContext(
+        'JSON.stringify({house: buildEdits[\'house\'].size, base: buildEdits[\'basement\'].size})', ctx));
+    assert.strictEqual(sizes.house, 0, '当前场景账本清空');
+    assert.strictEqual(sizes.base, 1, '另一场景 basement 的改动不动');
+    const saved = JSON.parse(vm.runInContext('SyncDB.get(\'build_world_save\')', ctx));
+    assert.deepStrictEqual(saved.edits.house, [], '重置立即落盘(不等 5s 节流窗)');
+    assert.deepStrictEqual(saved.edits.basement, [['63,19,74', 0]], '落盘档里 basement 桶原样');
+  });
+});
+
+test('建造重置钮②: 重开菜单即解除武装; 钮缺席(index.html 新旧混跑)不拖垮菜单', () => {
+  const ctx = bootBuild();
+  vm.runInContext(
+      'buildSceneId = \'house\';' +
+      'buildEdits[\'house\'] = new Map();' +
+      'buildJournal.edits = buildEdits[\'house\'];' +
+      'BUILD_SCENES.find((s) => s.id === \'house\').build();' +
+      'setBlockRaw(30, 30, 30, 4); buildJournal.mark(\'30,30,30\', 4);', ctx);
+  const btn = mkEl();
+  withResetBtn(ctx, {buildResetBtn: btn}, () => {
+    vm.runInContext('buildSceneMenu()', ctx);
+    assert.strictEqual(typeof btn.onclick, 'function', '前置: 钮已接线');
+    btn.onclick(); /* 武装 */
+    assert.strictEqual(btn.textContent, '⚠ 再点一次：清空「二层小楼房」', '前置: 已武装');
+    vm.runInContext('buildSceneMenu()', ctx); /* 重开菜单 = 重接线 */
+    assert.strictEqual(btn.textContent, '↺ 重置「二层小楼房」', '重开菜单: 武装态解除, 文案复位');
+    btn.onclick(); /* 这一下只是重新武装, 不是确认 */
+    assert.strictEqual(vm.runInContext('getBlock(30, 30, 30)', ctx), 4, '重开后的首点不清场');
+  });
+  /* 钮缺席: 旧 index.html 没有这颗钮时, 菜单照常建得起来 */
+  withResetBtn(ctx, {buildResetBtn: null}, () => {
+    assert.doesNotThrow(() => vm.runInContext('buildSceneMenu()', ctx), '钮缺席不抛');
+  });
+  assert.strictEqual(vm.runInContext('getBlock(30, 30, 30)', ctx), 4, '钮缺席: 世界原样');
+});
+
+test('建造重置钮③: 暂停回菜单(onMenu 钩子)也刷新场景页——卡片高亮与钮面文案跟上当前场景; 过期接线的确认文案仍点名实际目标', () => {
+  const ctx = bootBuild();
+  vm.runInContext(
+      'buildSceneId = \'house\';' +
+      'buildEdits[\'house\'] = new Map();' +
+      'buildEdits[\'basement\'] = new Map();' +
+      'buildJournal.edits = buildEdits[\'house\'];', ctx);
+  const btn = mkEl();
+  const grid = mkEl();
+  /* 高亮读数: 场景卡片是 buildSceneMenu 现建的 div(标题行即场景名), 取带 active 的那张 */
+  const activeName = () => {
+    const act = grid.children.filter((c) => c.classList.contains('active'));
+    return act.length === 1 ? /<h2>(.*?)<\/h2>/.exec(act[0].innerHTML)[1] : '(active=' + act.length + ')';
+  };
+  withResetBtn(ctx, {buildResetBtn: btn, buildScenes: grid}, () => {
+    vm.runInContext('buildSceneMenu()', ctx); /* 进模式时的接线: 当前 = house */
+    assert.strictEqual(btn.textContent, '↺ 重置「二层小楼房」', '前置: 钮面点名 house');
+    assert.strictEqual(activeName(), '二层小楼房', '前置: 高亮在 house');
+    /* 换场景并进场(点卡片路径: 换场 + 进场, 菜单页不重建 → 手里这份接线已过期) */
+    vm.runInContext('buildSceneId = \'basement\'; buildJournal.edits = buildEdits[\'basement\'];', ctx);
+    btn.onclick(); /* 过期接线上点一下: 武装文案仍须点名**实际**将清的场景 */
+    assert.strictEqual(btn.textContent, '⚠ 再点一次：清空「巨大地下室」', '过期接线: 确认文案不与实际目标脱节');
+    vm.runInContext('BuildMode.onMenu()', ctx); /* 暂停回菜单(触屏 ⏸ / 桌面 Esc·B) */
+    assert.strictEqual(btn.textContent, '↺ 重置「巨大地下室」', '暂停回菜单: 钮面文案刷新 + 解除武装');
+    assert.strictEqual(activeName(), '巨大地下室', '暂停回菜单: 卡片高亮刷新');
+    assert.strictEqual(grid.children.length, 2, '场景页重建后仍是两张卡(不累加)');
+  });
+});
+
+test('index.html: 建造菜单页有 #buildResetBtn(挂载点契约——js/modes/build.js 按此 id 接线)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const page = html.slice(html.indexOf('id="menuBuild"'), html.indexOf('id="menuTank"'));
+  assert.ok(page.length > 0, '前置: 建造菜单页切片非空');
+  assert.ok(/<button[^>]*id="buildResetBtn"/.test(page), '建造菜单页(#menuBuild)须有 <button id="buildResetBtn">');
 });

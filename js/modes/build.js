@@ -4,7 +4,7 @@
    - 全物品栏 28 项(母方块 + 第 3 格 TNT=左键点燃聚叠爆, 多块同放威力与
      半径叠加 8 块封顶 + 细件五物品
      T-W6b §7.6; 第 1 格铁锹=挖掘入口, 手持感知主动作) · F 飞行 · R 重置
-     场景 · 改动自动云同步存档
+     场景(菜单页「重置」钮同款, 二次点击确认) · 改动自动云同步存档
      (账本/脏标/5s 节流/关页兜底/双通道重放收编 js/world-journal-core.js 的
       mkWorldJournal; 本文件只剩档形政策——分桶 edits+当前场景+200KB 守卫)
    - 家具全部由现有方块拼搭(床/沙发/桌椅/电视/书架/厨台…)
@@ -507,6 +507,32 @@ function buildSceneMenu() {
   });
   const enter = document.getElementById('buildEnterBtn');
   if (enter) enter.onclick = ()=> requestLock();
+  /* 重置钮(菜单页): pad 没有键盘, 这里是触屏端唯一的重置入口(R 键仅桌面)。
+     二次点击确认走 ModeKit.confirmBtn——首点武装(文案改为点名将清空的场景),
+     3s 内再点才执行 buildResetScene(与 R 键同一条路径: 清当前场景账本+重建+落盘)。
+     目标=当前场景。文案走取值器, 在**写上钮面的那一刻**求值(confirmBtn 恰在
+     接线/武装/复位时读 o.label·o.confirm)——清场不可撤销, 确认提醒不允许与实际
+     目标脱节, 哪怕这份接线已经过期(开菜单的两条路径都会重接线, 见 onMenu)。
+     确认后的反馈写在钮面——菜单遮罩(#overlay z20)盖住 toast(z12), 钮面是菜单页
+     看得见的反馈位; 每次开菜单重接线, 武装态与反馈文案随之复位。
+     元素缺席守卫(同 enter 钮): 平板曾出现新旧文件混跑(server.js 头注), 旧
+     index.html 没有这颗钮时静默跳过, 不拖垮模式 init */
+  const resetBtn = document.getElementById('buildResetBtn');
+  if (resetBtn) {
+    const sceneName = () => (BUILD_SCENES.find((s) => s.id === buildSceneId) || BUILD_SCENES[0]).name;
+    ModeKit.confirmBtn(resetBtn, {
+      get label() {
+        return '↺ 重置「' + sceneName() + '」';
+      },
+      get confirm() {
+        return '⚠ 再点一次：清空「' + sceneName() + '」';
+      },
+      onConfirm() {
+        buildResetScene();
+        resetBtn.textContent = '✓ 已重置「' + sceneName() + '」';
+      },
+    });
+  }
 }
 
 /* 飞行开关 (键盘 F 与触屏 ✈️ 按钮共用, 不再自引用 BuildMode) */
@@ -722,7 +748,14 @@ const BuildMode = mkMode({
   },
   buildMenu() {
     buildSceneMenu();
-  }, // 打开菜单页时刷新高亮
+  }, // 打开菜单页时刷新高亮(主菜单点模式卡的路径)
+  onMenu() {/* 解锁回调(桌面 Esc/B · 触屏 ⏸ 暂停): onLockChanged 对定义了本钩子的
+      模式不再代翻菜单页(先例 adventure onMenu), 翻页在这里自己做; 并刷新场景页——
+      换场景走「点卡片=换场并进场」, 不重建则卡片高亮与重置钮文案停在旧场景,
+      而重置清的是当前场景: 每次回菜单都必须跟上 */
+    buildSceneMenu();
+    showPage('build');
+  },
   update(dt) {
     buildHoldMine.step(dt); /* 触屏长按连挖(桌面不触发: hold 恒 false) */
     buildFuseTick(dt); /* TNT 引信倒计时: 火花观感 + 到点起爆 */

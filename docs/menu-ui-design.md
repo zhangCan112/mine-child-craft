@@ -69,6 +69,10 @@
 
 ## 3. 模式配置页（menuArena / menuBuild / menuTank / menuAdventure）
 
+- **触屏端口径（2026-11-29 增补）**：竞技场与坦克出发页在 coarse pointer 下改为「固定顶栏（返回+标题）+
+  可滚动内容 + 固定底栏（主操作）」框架页，返回/开战/出发不再被内容挤出可视区——规格与根因
+  （`#overlay` 居中溢出把页首推到滚动区外）见 [design/arena-tank-menu-pad-spec.md](design/arena-tank-menu-pad-spec.md)，
+  **触屏端以它为准**；下文 `.back-pin` 钉左上角的描述仅适用桌面端。
 - 页面容器 `.menu-page` 设 `position: relative`；返回按钮统一加 `.back-pin` 钉在左上角
   （像素左箭头已由 button-icons 注入），主按钮流仍在 `.btn-row`。
 - `#overlay h1` 统一为品牌标题样式（32~36px + 硬投影），`span` 强调色沿用绿色系；

@@ -153,13 +153,32 @@ test('dev: accrue/count 照常记账(图章序号/家长面板数据源不断)',
 
 /* ============ 家长加时 (play_extra_save, 单设备当日有效) ============ */
 
-test('readExtraMs: 当日加时如实读出(字符串/对象), 过期·损坏·非正数记 0', () => {
+test('readExtraMs: 当日加时如实读出(字符串/对象, 正负皆可), 过期·损坏·零记 0', () => {
   assert.strictEqual(D.readExtraMs(JSON.stringify({date: '2030-5-19', ms: 10*3600000}), '2030-5-19'), 10*3600000);
   assert.strictEqual(D.readExtraMs({date: '2030-5-19', ms: 10*3600000}, '2030-5-19'), 10*3600000); // 容错: 缓存里已是对象
   assert.strictEqual(D.readExtraMs(JSON.stringify({date: '2030-5-18', ms: 10*3600000}), '2030-5-19'), 0); // 昨日加时已失效
   assert.strictEqual(D.readExtraMs('not-json{{{', '2030-5-19'), 0);
   assert.strictEqual(D.readExtraMs(null, '2030-5-19'), 0);
-  assert.strictEqual(D.readExtraMs(JSON.stringify({date: '2030-5-19', ms: -1}), '2030-5-19'), 0);
+  assert.strictEqual(D.readExtraMs(JSON.stringify({date: '2030-5-19', ms: 0}), '2030-5-19'), 0); // 零=无效
+  // 负数=提前结束当日, 如实读出
+  assert.strictEqual(D.readExtraMs(JSON.stringify({date: '2030-5-19', ms: -86400000}), '2030-5-19'),
+      -86400000);
+});
+
+test('负数加时 = 家长提前结束当日: cap 压到已玩之下立即锁定, 次日自动回落默认', () => {
+  const clk = mkClock(at(2030, 5, 19, 21, 50));
+  const st = mkStorage({play_extra_save: JSON.stringify({date: '2030-5-19', ms: -86400000})});
+  const b = D.mkDailyBudgets({now: clk.now, storage: st, defs: {
+    /* 与 main.js setupBudgets 同款接线 */
+    play: {capMsFor: (d) => 15*60000 + D.readExtraMs(st.get('play_extra_save'), d)},
+  }});
+  b.play.accrue(5*60000); // 今日已玩 5 分钟
+  assert.strictEqual(b.play.capMs(), 15*60000 - 86400000); // 负 cap: 默认 15 分钟 + 封口一整天
+  assert.strictEqual(b.play.blocked(), true); // 已玩 >= cap → 立即锁定
+  assert.strictEqual(b.play.remainingMs(), 0);
+  clk.set(at(2030, 5, 20, 0));
+  assert.strictEqual(b.play.capMs(), 15*60000); // 次日: 封口失效, 回落默认限额
+  assert.strictEqual(b.play.blocked(), false);
 });
 
 test('加时只抬当日 capMs, 跨午夜自动回落默认限额', () => {

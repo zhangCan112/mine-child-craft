@@ -51,7 +51,9 @@ function budgetDateStr(t) {
    存储值 {date:'2026-10-22', ms:36000000} — date 与当天日期串一致才生效,
    次日自动回落默认限额(不清存储, 日期不匹配即失效, 无死数据); 键随设备
    进度走(sync/localStorage), 给一台设备加时不影响其他设备。
-   损坏/非对象/过期/非正数一律记 0。 */
+   正数=加时; 负数=家长提前结束当日(cap = 默认 + 负值 < 已玩 → 立即锁定,
+   次日同样自动失效恢复默认)。
+   损坏/非对象/过期/零一律记 0。 */
 function readExtraMs(raw, date) {
   let v = raw;
   if (typeof v === 'string') {
@@ -62,7 +64,7 @@ function readExtraMs(raw, date) {
     }
   }
   if (!v || typeof v !== 'object' || v.date !== date) return 0;
-  return (typeof v.ms === 'number' && Number.isFinite(v.ms) && v.ms > 0) ? v.ms : 0;
+  return (typeof v.ms === 'number' && Number.isFinite(v.ms) && v.ms !== 0) ? v.ms : 0;
 }
 
 function mkDailyBudgets(opts) {

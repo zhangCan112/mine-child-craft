@@ -94,7 +94,7 @@ function playBlocked() {
 }
 function updateLimitText() {
   if (!Budgets) return;
-  const m = Math.round(Budgets.play.capMs()/60000);
+  const m = Math.max(0, Math.round(Budgets.play.capMs()/60000)); // 负数加时(提前结束)夹到 0, 文案不出负数
   const t = document.getElementById('playTimeRule');
   if (t) {
     t.textContent = ModeRegistry.playModeNames().join(' + ') + '每天共 ' + m + ' 分钟' +
