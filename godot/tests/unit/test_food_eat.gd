@@ -2,7 +2,7 @@
 ## 职责：票 W6-01 验收 3 —— 进食状态机：32 tick 完成 / 取消不返还 / 满饥饿不开吃 / 减速禁疾跑 / 换格 / 受伤 / 非食物 / feed 钳 ≤ hunger
 ## interface: test_apple_32_ticks · test_release_at_20_cancels · test_full_hunger_no_eat · test_eat_slow_and_no_sprint · test_slot_switch_cancels · test_damage_cancels · test_stick_not_food · test_feed_clamp_to_hunger
 ## 依赖: Mc 门面、vanilla 包、McPlayer、GUT（夹具同 W5-04：vanilla 先载 + 自建列 + Input 驱动）
-## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = 3 物理帧
+## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = 等 Mc.clock.tick_count 前进（信号 / 帧等待环，超时保护）
 ## 禁止事项: 等待环带超时保护；不测进食动画 / 音效（M2）
 extends GutTest
 
@@ -15,6 +15,8 @@ const STICK := &"minecraft:stick"
 const BEEF := &"minecraft:cooked_beef"
 # 提速：纯 tick 驱动（判定全按 tick 数，McClock 按帧计刻）→ 240 tps；全量 240 tps 实测全绿 11.2s → 2.9s
 const FAST_TPS := 240
+# 基线步速 4.317 格/s（V#10：accel ÷ (1−drag) = 0.2159 格/刻；无单一 rule，仅作健全性阈值量级）
+const WALK_SPEED := 4.317
 
 
 var _player: McPlayer = null
@@ -62,9 +64,23 @@ func _player_at(pos: Vector3) -> McPlayer:
 	return _player
 
 
+# 等 tick 必须信号等待 + 以 Mc.clock.tick_count 为准：240 tps 下按物理帧数刻会偶发偏 1 刻
+# （W7-04 收口实测：test_apple_32_ticks「31 tick 无变化」得 14、减速基线 0.494、松手未取消 间歇红）。
+# 以被测玩家（_player）的刻为准：McPlayer._f 每 3 物理帧计一刻（与 McClock 相位无关）→ 等 _f 回 0 即 1 玩家刻；
+# 松手 / 按键在刻间生效，下一刻必被 _gameplay_tick 看到。
+# 环带超时保护：单刻等待超过 240 物理帧视为玩家未推进 → 失败返回
 func _ticks(n: int) -> void:
-	for i in range(n * 3):
-		await get_tree().physics_frame
+	var p: McPlayer = _player
+	for i in range(n):
+		var frames := 0
+		while int(p.get("_f")) == 0:  # 先离开本刻（上一刻刚观测到 0），再等下一刻
+			await get_tree().physics_frame
+		while int(p.get("_f")) != 0:
+			await get_tree().physics_frame
+			frames += 1
+			if frames > 240:
+				fail_test("等待玩家刻超时（McPlayer._f 未回 0）")
+				return
 	await get_tree().process_frame
 
 
@@ -154,7 +170,10 @@ func test_eat_slow_and_no_sprint() -> void:
 	var eat_x: float = q.global_position.x - ex0
 	Input.action_release(&"mc_use")
 	Input.action_release(&"mc_forward")
-	assert_gt(base_x, 0.5, "基线在走")
+	# 健全性阈值随 tps 折算：速度按刻设定、位移按 velocity × 1/tps 每帧积分 ⇒ 240 tps 下每刻位移 = 60 tps 的
+	# 60/FAST_TPS；10 刻基线 ≈ 4.317 × 0.5 × 0.25 ≈ 0.54 格（原固定阈值 0.5 骑线 → 间歇红）
+	var base_min: float = WALK_SPEED * 0.5 * (60.0 / float(FAST_TPS)) * 0.8
+	assert_gt(base_x, base_min, "基线在走（%f > %f）" % [base_x, base_min])
 	assert_almost_eq(eat_x, base_x * float(Rule.read(&"eat_slow_mult", 0.0)), base_x * 0.1,
 			"进食中位移 ≈ 基线 × eat_slow_mult（±10%）")
 	# 禁疾跑：进食中按疾跑

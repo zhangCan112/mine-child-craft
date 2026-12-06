@@ -86,5 +86,21 @@
   "water_gravity": 0.02,
   "water_accel": 0.02,
   "water_swim_up": 0.04,
-  "player_hitbox_swim": [0.6, 0.6]
+  "player_hitbox_swim": [0.6, 0.6],
+  "_source_w7_03": "m1-w7-plan §1.6 表（票 W7-03 契约 6，表3 §5）：行走摆腿 amp 0.6 rad、每 1.2 格一周期 2π/1.2、红闪 5 tick、倒地 20 tick（表现层）",
+  "limb_swing_amp": 0.6,
+  "limb_swing_per_block": 5.235987755982988,
+  "hurt_flash_ticks": 5,
+  "death_anim_ticks": 20,
+  "_source_w7_04": "goal 参数段（票 W7-04 契约 2；表3 §2 通用模板 / V#36；goal 库缺省参数，读点 = packs/vanilla/goals/*.gd）",
+  "wander_interval": 120,
+  "wander_dist": 10,
+  "look_distance": 8,
+  "panic_speed_mult": 1.5,
+  "follow_speed_mult": 1.0,
+  "ranged_keep_dist": 10,
+  "ranged_cooldown": 60,
+  "skeleton_melee_dist": 1.5,
+  "spider_hostile_sky_light": 11,
+  "leap_vertical": 0.4
 }

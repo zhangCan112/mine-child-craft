@@ -1,0 +1,85 @@
+## goal_fixture.gd — test
+## 职责：W7-04 goal 库测试公共夹具（票 W7-04 验收 2）：zombie / arrow def 注册（.tres，一次）、平地 / 水池、
+##   玩家注入、rule 覆盖（W8 票未落键的临时表，after 还原）、tick 推进
+## interface: register_defs / fill_floor / put_water / make_player / push_ticks / push_rules / pop_rules
+## 依赖: Mc.entities / world / game / hooks、McEntityDef、chunk_column
+## 可测性: headless GUT（tests/unit/test_goals_*.gd 共用）
+## 禁止事项: 不加 class_name Mc；不引用 Time.get_ticks；def 只注册一次（幂等）
+extends RefCounted
+
+const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
+
+static var _defs_done := false
+
+
+# zombie.tres / arrow.tres 注册（跨用例复用；McEntities 无 rollback，重复注册会报错 → 幂等门）
+static func register_defs() -> void:
+	if _defs_done:
+		return
+	for res_path in ["res://packs/vanilla/entities/zombie.tres", "res://packs/vanilla/entities/arrow.tres"]:
+		var def: McEntityDef = load(res_path)
+		if not Mc.entities._defs.has(def.id):
+			Mc.entities.register(def)
+	_defs_done = true
+
+
+static func put_column() -> void:
+	var col := ColumnScript.new(0, 0)
+	col.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, col)
+
+
+# 平地：16×16 grass 顶面 y = 0 + StaticBody 供 move_and_slide
+static func fill_floor(parent: Node) -> void:
+	var grass := Mc.blocks.state(&"minecraft:grass_block")
+	Mc.world.fill(Vector3i(0, -1, 0), Vector3i(16, 1, 16), grass)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(16, 1, 16)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = Vector3(8, -0.5, 8)
+	parent.add_child(body)
+
+
+# 水池：3×1×3 静态水（from = 左下角，逐格 edit；test_water_swim 同口径）
+static func put_water(from: Vector3i) -> void:
+	var water := Mc.blocks.state(&"minecraft:water")
+	for dx in 3:
+		for dz in 3:
+			Mc.world.edit(from + Vector3i(dx, 0, dz), water, &"generation")
+
+
+static func make_player(parent: Node, pos: Vector3) -> McPlayer:
+	var p := McPlayer.new()
+	p.position = pos
+	parent.add_child(p)
+	Mc.game.player = p
+	return p
+
+
+# 推进 n 个引擎 tick（每 tick 3 物理帧 + 1 process_frame）
+static func push_ticks(node: Node, n: int) -> void:
+	for i in range(n * 3):
+		await node.get_tree().physics_frame
+	await node.get_tree().process_frame
+
+
+# rule 覆盖：W8 票未落键的临时表（优先级同 0、seq 更晚 → 赢；未知键转发原钩子）
+# 返回句柄；after_each 用 pop_rules 还原
+static func push_rules(extra: Dictionary) -> int:
+	var base := Mc.hooks.get_hook(&"rule")
+	var cb := func(name: StringName, default: Variant) -> Variant:
+		if extra.has(String(name)):
+			return extra[String(name)]
+		if base.is_valid():
+			return base.call(name, default)
+		return default
+	return Mc.hooks.set_hook(&"rule", cb)
+
+
+static func pop_rules(handle: int) -> void:
+	if handle > 0:
+		Mc.hooks.reset(handle)

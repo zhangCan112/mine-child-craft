@@ -13,6 +13,7 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _GoalSelector := preload("res://mc_engine/internal/goal_selector.gd")
 const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
+const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
 
 # 票 W4-05 契约 3：def / health getter-only 复位（写仍只走 damage / heal 与 Mc.entities.spawn；
 # 外部赋值 = 编译错误，白盒读私有经 obj.get("_health")）
@@ -42,6 +43,17 @@ var _selector: RefCounted = null
 var _nav: RefCounted = null
 var _wish: Vector3 = Vector3.ZERO
 var _jump_req: bool = false
+# 票 W7-04：goal launch 冲量缓冲（格/刻；本刻积分合并后清零——不被 _v 覆写）
+var _impulse: Vector3 = Vector3.ZERO
+
+# 票 W7-03 表现层内部状态（非登记成员）：_mats 实例材质（红闪 / 渐隐）· _mat_base 材质底色 ·
+# _flash_left 红闪剩余刻 · _dying_left / _death_total 倒地剩余 / 总刻 · _last_pos 上刻位置（摆腿位移）
+var _mats: Array[StandardMaterial3D] = []
+var _mat_base := Color(1, 1, 1, 1)
+var _flash_left: int = 0
+var _dying_left: int = 0
+var _death_total: int = 0
+var _last_pos := Vector3.ZERO
 
 # 占位图集 16×16 格（W1-01 口径，global_allow）
 const _ATLAS_GRID := 16
@@ -77,6 +89,8 @@ func _ready() -> void:
 		_build_visual()
 	elif def.kind == &"xp_orb":
 		_build_visual()
+	elif def.kind == &"mob":
+		_build_visual()
 	# physics_kind：flyer 无重力、static 不动；item / xp_orb 积分见 _physics_process（W2-05）
 	# S-03：tick 相位对齐 McClock——订阅 Mc.clock.tick（自计数与 spawn 帧相位差 0–2 帧非确定）
 	if def.kind == &"item" or def.kind == &"xp_orb":
@@ -84,6 +98,8 @@ func _ready() -> void:
 	# W7-02：mob 物理口径——首帧 move_and_slide 前显式 up_direction（floor_max_angle 用缺省）
 	elif def.kind == &"mob":
 		up_direction = Vector3.UP
+		# 票 W7-03：mob 亦订阅 tick（表现层每刻：摆腿 / 红闪 / 倒地；无 goal 也不漏）
+		Mc.clock.tick.connect(_on_clock_tick)
 	# goal-selector 接线（票 W7-02 契约 3）：def.goals 的 goal 子资源是模板——spawn 时按脚本复制 + 拷贝
 	# @export 参数（PROPERTY_USAGE_SCRIPT_VARIABLE），同 def 多实例互不串状态；零包（无 goals）零开销不订阅 clock
 	if _selector == null:
@@ -122,26 +138,60 @@ func _on_clock_tick(_n: int) -> void:
 		_integrate()
 		_wish = Vector3.ZERO
 		_jump_req = false
+		_apply_look_at()
+	# 票 W7-03：mob 表现层每刻（摆腿 / 红闪复原 / 倒地渐隐；表现不回写玩法）
+	if def.kind == &"mob":
+		_tick_visual()
 
 
 # physics_kind 积分（票 W7-02 契约 4，每刻一次；物理 3 帧保持 velocity）：
 # character = _wish.xz × move_speed + 重力 / 阻力序列 + 落地钳；flyer = _wish3d × move_speed 无重力；
-# ballistic（W8-01 接管）与 static 不积分
+# ballistic（W8-01 接管）与 static 不积分。
+# 票 W7-04 goal 通道（data 键，引擎解释、每刻清）：wish3d（flyer 三维 wish）· wish_y（character 上浮）·
+# speed_mult（goal 速度倍率，Panic/Tempt/Stroll 写）
 func _integrate() -> void:
 	if def == null or def.physics_kind == &"static" or def.physics_kind == &"ballistic":
 		return
+	var mult := _speed_mult()
 	if def.physics_kind == &"flyer":
-		_v = _wish * def.move_speed
-		velocity = _v * 20
+		var w: Vector3 = _wish
+		if data.has("wish3d") and data["wish3d"] is Vector3:
+			w = data["wish3d"]
+		_v = w * def.move_speed * mult
+		velocity = (_v + _impulse) * 20
+		_impulse = Vector3.ZERO
 		return
-	_v.x = _wish.x * def.move_speed
-	_v.z = _wish.z * def.move_speed
+	_v.x = _wish.x * def.move_speed * mult
+	_v.z = _wish.z * def.move_speed * mult
 	if _jump_req:
 		_v.y = float(_Rule.value(&"jump_velocity"))
 	_v.y = (_v.y - float(_Rule.value(&"gravity"))) * float(_Rule.value(&"vertical_drag"))
 	if is_on_floor():
 		_v.y = maxf(_v.y, 0)
-	velocity = _v * 20
+	# Float goal：水中上浮 wish（经 water_* 阻力序列后保底）
+	if data.has("wish_y"):
+		_v.y = maxf(_v.y, float(data["wish_y"]))
+	velocity = (_v + _impulse) * 20
+	_impulse = Vector3.ZERO
+
+
+# goal 写的每刻速度倍率（缺省 1；非法值忽略）
+func _speed_mult() -> float:
+	var v: Variant = data.get(&"speed_mult", 1.0)
+	if v is float or v is int:
+		return maxf(float(v), 0.0)
+	return 1.0
+
+
+# LookAtPlayer goal 的 data["look_at"] → 本刻 look_at（原生转向；用后清，goal 每刻重写）
+func _apply_look_at() -> void:
+	var look: Variant = data.get("look_at")
+	if look is Vector3:
+		var p := look as Vector3
+		var flat := Vector3(p.x - global_position.x, 0, p.z - global_position.z)
+		if flat.length() > 0.01:
+			rotation.y = atan2(-flat.x, -flat.z)
+		data.erase("look_at")
 
 
 # 寻路回调（nav_grid 内部调）：终点 / 不可达
@@ -187,8 +237,13 @@ func _hit_size() -> float:
 	return float(_Rule.read(key, def.hitbox.x))
 
 
-# 占位 visual（表现层，W3 换真实渲染）：item = 图集格小方块；xp_orb = 黄绿色小方块
+# visual 构建（票 W7-03 契约 2/3）：mob + def.visual 占位（meta geo_json / anim_json / texture）→
+# model_builder 懒建 + Mc.entities 缓存 + duplicate()；其他 PackedScene 原样 instantiate()（API 原口径）；
+# item / xp_orb = 占位小方块（W3 口径）
 func _build_visual() -> void:
+	if def != null and def.kind == &"mob" and def.visual != null:
+		_build_mob_visual()
+		return
 	var s := _hit_size()
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -237,8 +292,9 @@ func _atlas_cell() -> int:
 
 
 func _process(delta: float) -> void:
-	# 缓慢自转（表现层）
-	if _visual != null and is_instance_valid(_visual):
+	# 缓慢自转（item / xp_orb 占位方块的表现层；mob 模型不转——朝向即面朝）
+	if _visual != null and is_instance_valid(_visual) and def != null \
+			and (def.kind == &"item" or def.kind == &"xp_orb"):
 		_visual.rotate_y(delta)
 
 
@@ -382,14 +438,28 @@ func _find_shape() -> CollisionShape3D:
 	return null
 
 
-# 与 McPlayer.damage 同语义；本票不接 damage_amount 钩子（W2-03）；返回是否致死
+# 与 McPlayer.damage 同语义；本票不接 damage_amount 钩子（W8-03）；返回是否致死。
+# 票 W7-03 契约 3：mob 表现层——hurt 红闪（rule hurt_flash_ticks）、death 倒地渐隐
+# （rule death_anim_ticks 内旋转 + 渐隐后 despawn，掉落已在 died 时结算——W8-03 掉落表）
 func damage(amount: float, source: Dictionary) -> bool:
+	if _dead or _dying_left > 0:
+		return false
 	_health = maxf(0, _health - amount)
 	hurt.emit(self, amount)
+	# 票 W7-04：entity_hurt 总线事件（API §3.10 已登记名表；载荷 [entity, amount, source.attacker]）
+	if Mc.events != null:
+		Mc.events.emit(&"entity_hurt", [self, amount, source.get("attacker")])
 	if _health <= 0:
 		died.emit(self)
-		despawn(false)
+		var dt := int(_Rule.value(&"death_anim_ticks"))
+		if def.kind == &"mob" and dt > 0:
+			_dying_left = dt
+			_death_total = dt
+		else:
+			despawn(false)
 		return true
+	if def.kind == &"mob":
+		_flash_hurt()
 	return false
 
 
@@ -415,11 +485,14 @@ func teleport(pos: Vector3) -> void:
 	global_position = pos
 
 
-# 初速（格/秒）；item / xp_orb 内部以格/刻积分
+# 初速（格/秒）；item / xp_orb 内部以格/刻积分；mob = velocity 直写 + _impulse 缓冲
+# （票 W7-04：本刻积分合并后清零，goal launch 不被 _v 覆写）
 func launch(v: Vector3) -> void:
 	velocity = v
 	if def != null and (def.kind == &"item" or def.kind == &"xp_orb"):
 		_v = v / float(20)
+	elif def != null and def.kind == &"mob":
+		_impulse += v / float(20)
 
 
 # 寻路（W7-02 实装）：AStarGrid2D 包装（internal/nav_grid.gd，懒建）；不可达 → nav_finished(false)
@@ -448,7 +521,12 @@ func can_see(target: Vector3) -> bool:
 
 
 func play_anim(name: StringName) -> void:
-	pass
+	if _visual == null or not is_instance_valid(_visual):
+		return
+	var ap := _visual.get_node_or_null(NodePath("AnimationPlayer")) as AnimationPlayer
+	if ap == null or not ap.has_animation(name):
+		return  # 无该动画 → 忽略（API §3.4 口径）
+	ap.play(name)
 
 
 # goal / 行为系统（W7-02 实装）：签名收窄 McGoal（成员数不变），转发选择器；运行期可加 / 移（驯服 / 转化 / 剧本）
@@ -466,3 +544,115 @@ func remove_goal(goal: McGoal) -> void:
 # 引擎不解释只读出；无目标 → null
 func target() -> Node3D:
 	return data.get("target") as Node3D
+
+
+# ===== 票 W7-03：mob 模型挂接点（懒建 + 缓存 + duplicate）与表现层每刻 =====
+
+
+# 模型 visual：def.visual 占位（根 Node3D 带 metadata geo_json / anim_json / texture）→ builder 懒建
+# 缓存 + duplicate()；其他 PackedScene（真 glTF / .tscn）原样 instantiate()（API 原口径不变）
+func _build_mob_visual() -> void:
+	var ents := Mc.entities
+	if ents == null:
+		return
+	var scene := def.visual
+	var probe := scene.instantiate() as Node3D
+	if probe != null and probe.has_meta(&"geo_json"):
+		var geo_path := String(probe.get_meta(&"geo_json"))
+		var anim_path := String(probe.get_meta(&"anim_json"))
+		var tex_path := String(probe.get_meta(&"texture", ""))
+		probe.free()
+		var tpl_v: Variant = ents._visual_cache.get(def.id)
+		var tpl := tpl_v as Node3D
+		if tpl == null or not is_instance_valid(tpl):
+			var geo := _ModelBuilder.load_json(geo_path)
+			var an := _ModelBuilder.load_json(anim_path)
+			var tex: Texture2D = null
+			if tex_path != "":
+				tex = load(tex_path) as Texture2D
+			tpl = _ModelBuilder.build(def.id, geo, an, tex)
+			ents._visual_cache[def.id] = tpl
+		var inst := tpl.duplicate() as Node3D
+		_instance_materials(inst)
+		add_child(inst)
+		_visual = inst
+		_last_pos = global_position
+		_collect_mats(inst)
+		return
+	# 非 占位场景：实例化结果直接当 visual（API §3.13 原口径不变）
+	if probe != null:
+		add_child(probe)
+		_visual = probe
+
+
+# duplicate 后逐 MeshInstance 复制材质（override 共享 → 模板不被表现层改写）
+func _instance_materials(root: Node3D) -> void:
+	for c in root.get_children():
+		var child := c as Node
+		if child is MeshInstance3D:
+			var mi := child as MeshInstance3D
+			if mi.material_override != null:
+				mi.material_override = mi.material_override.duplicate()
+		if child is Node3D:
+			_instance_materials(child as Node3D)
+
+
+# 收集实例材质（红闪 / 渐隐用）+ 底色（递归骨架）
+func _collect_mats(root: Node3D) -> void:
+	_mats.clear()
+	_mat_base = Color(1, 1, 1, 1)
+	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_v as MeshInstance3D
+		if mi.material_override is StandardMaterial3D:
+			var m := mi.material_override as StandardMaterial3D
+			_mats.append(m)
+			_mat_base = m.albedo_color
+
+
+# mob 表现层每刻：摆腿（水平位移 → 相位）→ 红闪复原 → 倒地渐隐（表现不回写玩法）
+func _tick_visual() -> void:
+	if _dying_left > 0:
+		_tick_death()
+		return
+	if _visual == null or not is_instance_valid(_visual):
+		return
+	# 摆腿：data._swing 累加（白盒保留键）；amp / per_block 全经 rule（零包 0 ⇒ 不摆）
+	var per := float(_Rule.value(&"limb_swing_per_block"))
+	var amp := float(_Rule.value(&"limb_swing_amp"))
+	if per > 0 and amp > 0 and _visual.get_meta(&"humanoid", false):
+		var dist := Vector2(global_position.x - _last_pos.x, global_position.z - _last_pos.z).length()
+		data["_swing"] = float(data.get("_swing", 0)) + dist * per
+		_ModelBuilder.apply_swing(_visual, float(data["_swing"]), amp)
+	_last_pos = global_position
+	# 红闪复原
+	if _flash_left > 0:
+		_flash_left -= 1
+		if _flash_left == 0:
+			_restore_mats()
+
+
+# hurt 红闪：albedo_color 乘红 Color(1, 0.5, 0.5)（表3 §5），rule hurt_flash_ticks 刻后复原
+func _flash_hurt() -> void:
+	var ticks := int(_Rule.value(&"hurt_flash_ticks"))
+	if ticks <= 0 or _mats.is_empty():
+		return
+	_flash_left = ticks
+	for m in _mats:
+		m.albedo_color = Color(_mat_base.r, _mat_base.g * 0.5, _mat_base.b * 0.5, _mat_base.a)
+
+
+func _restore_mats() -> void:
+	for m in _mats:
+		m.albedo_color = _mat_base
+
+
+# death 倒地：rule death_anim_ticks 内 visual.rotation.z 0 → 90° + albedo alpha 渐隐，末刻 despawn(false)
+func _tick_death() -> void:
+	_dying_left -= 1
+	if _visual != null and is_instance_valid(_visual) and _death_total > 0:
+		var t := 1.0 - float(_dying_left) / float(_death_total)
+		_visual.rotation.z = PI / 2 * t
+		for m in _mats:
+			m.albedo_color = Color(_mat_base.r, _mat_base.g, _mat_base.b, _mat_base.a * (1.0 - t))
+	if _dying_left <= 0:
+		despawn(false)

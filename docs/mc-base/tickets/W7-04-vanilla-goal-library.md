@@ -73,3 +73,19 @@
 
 ## 实测记录
 （实现者填：用例数、优先级差异、偏差、未决，≤ 15 行）
+
+- 2026-12-05（实现期，W7-03 独占 Godot，未跑 GUT）：`npm run test:fast` 37 pass / 1 skip（gdlint 不在 PATH）/ 0 fail——T1 M 178 不变、T2 vanilla 零命中、T3 绿、T8 基线未上升、模块头全过。
+- 落盘：`packs/vanilla/goals/` 22 个 goal 类 + rule_util.gd + goal_registry.json + fragments/14 json；`tools/bake-vanilla-goals.mjs --verify` OK（14/14）；`tools/apply-goal-fragments.mjs` 渲染 stdout OK；`entities/zombie.tres`（HP 20 / 0.23 / (0.6,1.95) / goals 空）+ `arrow.tres`（projectile / ballistic / 0.5）；`rules.json` goal 参数段 10 键；GUT 用例 4 文件（move 9 / combat 8 / look 4 / target 3 = 24 用例）。
+- 优先级差异：zombie MeleeAttack bedrock `melee_box_attack` **p=4**（票验收 3 写 p=2 为旧口径，bedrock 唯一落值源 → 落 4，已记 facts/goal-priorities.md）；RandomStroll/Look/RandomLook 与表3 §2 差 +4/+4/+5；`creaking` bedrock main 无 behavior.*（R11，记偏差）；spider bedrock 无 melee/leap（M1 用 class 缺省 + W8-02 对照）。
+- 引擎缺口（上报 lead，未改 mc_entity/mc_goal）：① `_integrate` 未读 `data.look_at` / `data.wish_y`，flyer 分支读 `_wish` 不读 `data.wish3d`——goal 按契约 5 裁决只写 data 键，接通需 W7-02 增量；② goal 无速度倍率通道（Panic/Tempt/Stroll 写 `data["speed_mult"]` 待引擎读）；③ `launch` 冲量同刻被 `_integrate` 覆写（⑫⑦ 用例改直调 goal.start 后断言 velocity）；④ `entity_hurt` 事件已登记名表但引擎未发射、vanilla_pack 未订阅 hurt_by（⑭ 用 data 注入，W8 接线）；⑤ `McWorld.explode` 未实装（Swell 走 `has_method` 分支 push_error 一次）。
+- 未决：rule 缺省键（wander_interval 等 10 键）只落了 rules.json；`_DEFAULTS`（rule_defaults.gd）属引擎写域未同步——零包走 @export 数据缺省，需 lead 决定归票。
+- 待办：lead 通知 Godot 窗口后跑 `npm run test:gut`（test_goals_* 24 用例）与 `npm run test:engine`，结果补记本节。
+
+## 最终段（收口，2026-12-06，lead 授权改 mc_entity 四项；`explode` 留 W8-02）
+
+- 引擎缺口处置（`mc_entity.gd`）：① `data.look_at / wish_y / wish3d` 通道——`_integrate` 读 `wish3d`（flyer）/ `wish_y`（character 水中上浮 `maxf`）、`_apply_look_at` 每刻消费 `look_at` 后清；② `speed_mult` 通道——`_speed_mult()` 进积分（非法值回 1、负值钳 0）；③ `launch` 冲量——mob 走 `_impulse` 缓冲，`_integrate` 合并 `(_v + _impulse) × 20` 后清零，不再被 `_v` 覆写；④ `entity_hurt`——`damage()` 发射 `[entity, amount, source.attacker]`，VanillaPack `_setup` 订阅写 `data.hurt_by`（attacker 非存活 Node3D / 自伤不写）；⑤ `explode` 未动（Swell 走 `has_method` 分支）。
+- T3 红项：`mc_entity.gd:182` `0.0` = speed_mult 下界钳、`:192` `0.01` = look_at 退化水平距判据——皆结构常量，登记 `t3_numbers.json` file_allow 并写理由（非玩法数值，不入 rule）。
+- `rule_defaults.gd` `_DEFAULTS` 补 W7-04 goal 参数段 10 键（零包缺省 0 / 中性 1，非原版数；goal 实际经 `rule_util` 读钩子）——清票内"未决"。
+- 用例：`test_goals_*` 25（move 9 / combat 8 / look 4 / target 4，新增 `test_hurt_event` 走真实事件 + 订阅；Panic 增"水平速度 = move_speed × speed_mult × 20"积分断言；Leap 增"过 `_integrate` 后 `velocity.y > 0`"断言）。
+- GUT `test_food_eat` 间歇红定性：**非隔离污染、非 W7-03/04 回归**，是测试自身刻相位缺陷——套件 240 tps 提速下 `McPlayer._f` 每 3 物理帧独立计刻，按帧数（×3）或按 `McClock` 等都与玩家刻差 ±1（表现：31 刻得 14 / 松手未取消 / 基线 0.494 骑 `> 0.5` 阈值）；改 `_ticks` 以玩家刻为准（等 `_f` 离 0 再回 0，240 帧超时保护），阈值按 tps 折算。单跑 6/6 绿。
+- 验收：`npm run test:engine` 连续两次全绿——**229.2 s / 229.9 s**（39 项：38 pass / 1 skip = gdlint 不在 PATH；GUT 367 用例 0 失败 56/56 套件；T1 M 178、T2 零命中、T3 绿、T8 = 48 基线不升）。未提交；`addons/` 未动。

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:zombie"
+kind = &"mob"
+physics_kind = &"character"
+category = &"hostile"
+max_health = 20.0
+move_speed = 0.23
+follow_range = 35.0
+hitbox = Vector2(0.6, 1.95)
+burns_in_daylight = true
+despawns = true
+goals = []
+spawn_group = Vector2i(4, 4)

@@ -27,6 +27,8 @@ var _seq: int = 0
 var _pending: Dictionary = {}
 # 测试注入拾取目标（W2-03 McGame 落地后走 Mc.game.player，此变量仅供 GUT 用例）
 var _test_player: Node = null
+# 票 W7-03 契约 2：模型懒建缓存（def.id → 构建好的 Node3D 模板；spawn 时首建后 duplicate()）
+var _visual_cache: Dictionary = {}
 
 
 func _ready() -> void:

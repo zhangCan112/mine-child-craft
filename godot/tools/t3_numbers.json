@@ -69,7 +69,9 @@
       "32": "碰撞层位 TRIGGER = 32 与 overlap 结果上限 32（票 W2-02 契约，§5.5 预批）"
     },
     "godot/mc_engine/public/mc_entity.gd": {
-      "0.1": "hitbox.y 为 0 时胶囊高度钳最小 0.1（票 W2-02 提示，结构钳位）"
+      "0.1": "hitbox.y 为 0 时胶囊高度钳最小 0.1（票 W2-02 提示，结构钳位）",
+      "0.0": "goal speed_mult 下界钳 maxf(v, 0)：倍率非负的结构钳位，非玩法数值（票 W7-04 契约 5 通道）",
+      "0.01": "look_at 退化水平距判据（< 0.01 格不转向，防 atan2 奇点），结构阈值非玩法数值（票 W7-04 契约 5 通道）"
     },
     "godot/mc_engine/internal/nav_grid.gd": {
       "48": "寻路网格 48×48 = 实体区块 ±1（票 W7-02 契约 5 结构常量）",
@@ -174,6 +176,9 @@
     },
     "godot/mc_engine/public/mc_audio.gd": {
       "0.0": "静音阈值 linear <= 0（API §3.9 set_volume 语义，票 W4-03 契约 4）"
+    },
+    "godot/mc_engine/internal/model_builder.gd": {
+      "0.8": "臂摆比 0.8 = 表3 §5 行走摆腿的臂缩放（结构比例，票 W7-03 契约 1；行尾 t3:allow 同款）"
     }
   },
   "allow_marker": "# t3:allow"

@@ -46,3 +46,12 @@
 
 ## 实测记录
 （实现者填：镜像结论、UV 表、AABB、截图路径、偏差，≤ 15 行）
+- 镜像结论：候选 ② `gx = −(origin.x + size.x)/16`（pivot 同式 `gx = −pivot.x/16`）成立——leftArm（bedrock origin.x=+4）换算后 x = −5/16 ∈ Godot −X，实测锁定并写进 model_builder.gd 头注释。
+- UV 盒式表（box [u,v,w,h,d]→面序 north/east/south/west/up/down）：north=[u+d,v+d,w,h] · east=[u,v+d,d,h] · south=[u+d+w+d,v+d,w,h] · west=[u+d+w,v+d,d,h] · up=[u+d,v,w,d] · down=[u+d+w,v,w,d]；v 轴向下与 Godot 一致。zombie 头 north 四角实测 = (0.125,0.125)/(0.125,0.25)/(0.25,0.25)/(0.25,0.125)（贴图 64×64）。
+- AABB 实测（zombie，根空间）：头 cube (−0.25,1.5,−0.25)–(0.25,2.0,0.25)（顶点 bone 相对 pivot，骨链 body y=1.5）；creeper leg0 高 0.375 ✓；每 cube 一 surface、surface 0 = 24 顶点 + 36 索引。
+- 截图：`godot/test-results/models/{zombie,creeper,player}.png`（DESK 经 `res://tools/model_shot.tscn` 入口，1280×720；PO 目视：贴图不镜像、脸朝相机、无穿插）。
+- 偏差 1：票面验收 ①"head.position≈(0,1.5,0)、body≈(0,0.75,0)"与 W7-01 实际数据不符——zombie body pivot 实为 24 px（非 12）且 head 与 body 同 pivot ⇒ 契约口径（父相对 pivot 差）实测 body=(0,1.5,0)、head=(0,0,0)、leftArm.x=−5/16<0 ✓；bone 层级嵌套（head/arms/legs 挂 body 下），"根下 6 bone"按全树 6 bone 断言。
+- 偏差 2：Java 贴图实际尺寸 ≠ bedrock texturewidth/height（zombie.png 实为 64×64，geo 记 64×32）⇒ UV 归一化以 `texture.get_size()` 为准（geo 字段只作缺省），否则 v ×2 采样进透明区被 ALPHA_SCISSOR 裁掉（四肢消失，白模对照定位）。
+- 偏差 3：`Quaternion(Vector3)` 4.7.2 无此构造（Parse Error）→ `Quaternion.from_euler(...)`；PackedScene 运行期 pack 的 metadata 经包注册复制会丢/且 tscn 的 `metadata/*` 在根节点而非场景资源 ⇒ 占位场景按票格式落盘 `models/{zombie,creeper,player}.tscn`（文本，含 metadata/geo_json / anim_json / texture），运行时 instantiate 根节点读 meta。
+- 偏差 4：DESK 的 `-s res://tools/model_shot.gd` 直跑不可行（编译期无 autoload，hud_shot 同款）→ `--path godot res://tools/model_shot.tscn -- --ids=...`；相机改置 −Z 侧（模型面朝 −Z，脸朝相机）。
+- skipped_molang（BAKE_MANIFEST）：zombie 10 / creeper 10 / player 36，合计 56 条表达式被跳过，占全部轨道表达式（56 跳过 + player 13 条常量采样轨道）≈ 81%；被跳轨道不出现在 anim JSON，`walk` 由引擎空动画兜底 + 人形摆腿运行时参数化（实测 play_anim("walk") 后位移驱动 sin 摆动、左右反相 ✓）。

@@ -76,6 +76,22 @@ const _DEFAULTS := {
 	&"water_swim_up": 0.0,
 	&"player_hitbox_swim": Vector2(0.5, 1.0),
 	&"do_daylight_cycle": true,
+	# ===== 票 W7-03：表现层 rule（计划 §1.6 表；零包缺省 0 ⇒ 零包不摆 / 不闪 / 不倒）=====
+	&"limb_swing_amp": 0.0,
+	&"limb_swing_per_block": 0.0,
+	&"hurt_flash_ticks": 0,
+	&"death_anim_ticks": 0,
+	# ===== 票 W7-04：goal 库参数段（契约 2；零包缺省 0 / 中性 1 ⇒ 零包不游走 / 不注视 / 不加速；原版值只在 VanillaPack rules.json）=====
+	&"wander_interval": 0,
+	&"wander_dist": 0.0,
+	&"look_distance": 0.0,
+	&"panic_speed_mult": 1.0,
+	&"follow_speed_mult": 1.0,
+	&"ranged_keep_dist": 0.0,
+	&"ranged_cooldown": 0,
+	&"skeleton_melee_dist": 0.0,
+	&"spider_hostile_sky_light": 0,
+	&"leap_vertical": 0.0,
 }
 
 

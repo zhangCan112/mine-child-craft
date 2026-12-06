@@ -1,0 +1,41 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄）",
+	"id": "witch",
+	"goals": [
+		{
+			"goal": "Float",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "HurtByTarget",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "NearestAttackableTarget",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "RangedAttack",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "RandomStroll",
+			"priority": 4,
+			"params": {}
+		},
+		{
+			"goal": "LookAtPlayer",
+			"priority": 5,
+			"params": {}
+		},
+		{
+			"goal": "RandomLookAround",
+			"priority": 5,
+			"params": {}
+		}
+	]
+}

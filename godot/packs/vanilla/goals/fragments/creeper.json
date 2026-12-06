@@ -1,0 +1,51 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄）",
+	"id": "creeper",
+	"goals": [
+		{
+			"goal": "Float",
+			"priority": 0,
+			"params": {}
+		},
+		{
+			"goal": "NearestAttackableTarget",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "HurtByTarget",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "Swell",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "Avoid",
+			"priority": 3,
+			"params": {}
+		},
+		{
+			"goal": "MeleeAttack",
+			"priority": 4,
+			"params": {}
+		},
+		{
+			"goal": "RandomStroll",
+			"priority": 5,
+			"params": {}
+		},
+		{
+			"goal": "LookAtPlayer",
+			"priority": 6,
+			"params": {}
+		},
+		{
+			"goal": "RandomLookAround",
+			"priority": 6,
+			"params": {}
+		}
+	]
+}

@@ -1,6 +1,6 @@
 ## vanilla_pack.gd — pack
 ## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops /
-##   xp_reward / can_edit（票 W2-04）+ 熔炉状态机（票 W5-03）+ exhaustion / death_penalty（票 W5-04）
+##   xp_reward / can_edit（票 W2-04）+ 熔炉状态机（票 W5-03）+ exhaustion / death_penalty（票 W5-04）+ entity_hurt → hurt_by（W7-04）
 ## interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_name）
 ## 依赖: res://mc_engine/public/mc_pack.gd（extends McPack）、Mc.hooks / Mc.blocks / Mc.items / Mc.world
 ## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_survival
@@ -77,6 +77,8 @@ func _setup() -> void:
 	Mc.events.on(&"block_edited", _on_furnace_block_edited)
 	Mc.events.on(&"world_started", _on_furnace_world_started)
 	Mc.events.on(&"world_ended", _on_furnace_world_ended)
+	# 票 W7-04 契约 1：entity_hurt → data.hurt_by（Panic / HurtByTarget 读；attacker 失效则不写）
+	Mc.events.on(&"entity_hurt", _on_entity_hurt)
 	Mc.world.chunk_ready.connect(_on_furnace_chunk_ready)
 	_chunk_connected = true
 	Mc.save.register_fragment(&"vanilla:furnaces", _furnaces_save, _furnaces_load)
@@ -366,6 +368,12 @@ func _on_furnace_world_ended() -> void:
 		_furnace_disconnect(Vector3i(pos_v))
 	_watched.clear()
 	_furnaces.clear()
+
+
+# 票 W7-04 契约 1：受伤实体的 data["hurt_by"] = 攻击者（存活 Node3D；无攻击者 / 自伤 → 不写）
+func _on_entity_hurt(entity: McEntity, _amount: float, attacker: Variant) -> void:
+	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity:
+		entity.data["hurt_by"] = attacker
 
 
 # 无计划刻且活跃〔容器存在 且（burn_left > 0 或 可开始）〕→ 排 1 刻
