@@ -1,7 +1,7 @@
 ## goal_fixture.gd — test
 ## 职责：W7-04 goal 库测试公共夹具（票 W7-04 验收 2）：zombie / arrow def 注册（.tres，一次）、平地 / 水池、
 ##   玩家注入、rule 覆盖（W8 票未落键的临时表，after 还原）、tick 推进
-## interface: register_defs / fill_floor / put_water / make_player / push_ticks / push_rules / pop_rules
+## interface: register_defs / fill_floor / put_floor_body / put_water / make_player / push_ticks / push_rules / pop_rules
 ## 依赖: Mc.entities / world / game / hooks、McEntityDef、chunk_column
 ## 可测性: headless GUT（tests/unit/test_goals_*.gd 共用）
 ## 禁止事项: 不加 class_name Mc；不引用 Time.get_ticks；def 只注册一次（幂等）
@@ -33,6 +33,11 @@ static func put_column() -> void:
 static func fill_floor(parent: Node) -> void:
 	var grass := Mc.blocks.state(&"minecraft:grass_block")
 	Mc.world.fill(Vector3i(0, -1, 0), Vector3i(16, 1, 16), grass)
+	put_floor_body(parent)
+
+
+# 仅地面 StaticBody（不 edit 任何方块：零包用例 blocks 未注册，fill 会 push_error）
+static func put_floor_body(parent: Node) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var shape := CollisionShape3D.new()

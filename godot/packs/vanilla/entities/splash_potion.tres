@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:splash_potion"
+kind = &"projectile"
+physics_kind = &"ballistic"
+category = &"misc"
+max_health = 1.0
+move_speed = 0.0
+follow_range = 16.0
+hitbox = Vector2(0.25, 0.25)
+goals = Array[Dictionary]([])
+visual = null
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = true
+spawn_group = Vector2i(1, 1)

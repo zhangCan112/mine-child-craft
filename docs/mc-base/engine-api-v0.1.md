@@ -15,7 +15,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | McGame | Mc.game | 6 | 15 | McAudio | Mc.audio | 6 |
 | 2 | McClock | Mc.clock | 8 | 16 | McInput | Mc.input | 8 |
-| 3 | McWorld | Mc.world | 17 | 17 | McEvents | Mc.events | 5 |
+| 3 | McWorld | Mc.world | 18 | 17 | McEvents | Mc.events | 5 |
 | 4 | McBlocks | Mc.blocks | 6 | 18 | McHooks | Mc.hooks | 3 |
 | 5 | McItems | Mc.items | 6 | 19 | McPacks | Mc.packs | 6 |
 | 6 | McRecipes | Mc.recipes | 4 | 20 | McPack | 基类 | 4 |
@@ -88,6 +88,7 @@ var seed: int · var spawn_point: Vector3 · var block_material: ShaderMaterial 
 func get_block(pos: Vector3i) -> McBlockState        # 未加载区块 → 空气；要区分先问 is_loaded
 func edit(pos: Vector3i, state: McBlockState, cause := &"pack") -> bool  # 唯一写入口：先经钩子 can_edit；级联 / 流体 / 邻居更新自动跟随（下一 tick 结算）；未加载 → false。cause ∈ player_break / player_place / entity / fluid / explosion / generation / pack，进 block_edited 事件与 block_drops 钩子（苦力怕爆炸传 &"explosion"，R-10）
 func fill(origin: Vector3i, size: Vector3i, state: McBlockState) -> int  # 批量写（结构 / 手工区域），返回实际格数；一次结算
+func explode(center: Vector3, power: float, source: Node = null) -> void  # 爆炸（票 W8-02 / spec §7.4 S-26）：半径 2×power；球内每格射线衰减（每穿格 −(0.3+0.3×rng)、抗性格再 −(blast_resistance+0.3)×0.3）；到格 I>0 → edit(pos, AIR, &"explosion")（掉落归 block_drops 钩子 cause==explosion 抽 explosion_drop_chance 1/6）；blast_resistance ≥ rule("explosion_resist_cutoff")（120）不破坏且阻断；流体不破坏不阻断。实体：overlap(center, R) 内 f = clamp(1−d/R, 0, 1)，视线被方块挡 → f×=explosion_occlusion_mult，伤害 (f²+f)×base×mult+add（explosion_damage {7,6,1}）× difficulty_scale，击退沿爆心方向 f×explosion_knockback。末尾发 explosion 事件。零包（cutoff 缺省 0）= 无爆炸
 func get_container(pos: Vector3i) -> McInventory   # 容器方块（def.inventory_size > 0）的持久库存（随存档）；非容器 / 未加载 → null；首次访问创建（R-01）
 func get_block_light(pos: Vector3i) -> int · func get_sky_light(pos: Vector3i) -> int  # 方块光 / 有效天光 0–15（天光已乘昼夜系数）
 func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
@@ -224,6 +225,7 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | `item_damaged` · `item_broke` | `[player, stack_snapshot: McStack, damage: int]` · `[player, item_id: StringName]` | 引擎扣耐久后 / 耗尽即碎时（R-12；快照不可改，玩家 inventory 可改） |
 | `world_started` · `world_ended` | `[seed: int, slot: int]` · `[]` | `start_world` 就绪（HUD/指针锁定在此钩起） / `end_world` 完成（存档与卸载已结束）后同步派发（W4-06 补，2026-12-04） |
 | `tick` · `phase_changed` | `[n]` · `[phase]` | 与 `Mc.clock` 同源，给不持有时钟的纯脚本 |
+| `explosion` | `[center: Vector3, power: float]` | `Mc.world.explode` 结算末尾 1 次（票 W8-02；方块 edit 已入队、实体伤害已完成；HUD / 音效 / 粒子 M2 订阅） |
 | `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
 - **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
 - **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。
@@ -410,6 +412,7 @@ P1 原生优先：Godot 有 C++ 实现的系统一律用原生，但"用"分三�
 | 2026-12-04 | v0.1.5 | 签名修正 1（`smelt_result` 返回 `McRecipe`，§3.2——原 `McStack` 拿不到 `cook_ticks` / `xp`）；`feed` 补增量语义（§3.3）；§3.6 计划刻修正"不随存档；包按自身片段在 `world_started` 后重排"；§3.10 +`furnace_progress` 事件（+1 名，不计 M）；§3.11 `rule` 行列出 26 键（计划 §1.3 表）；M 177 / N 28 / D 54 不变（票 W5-04 一次性同步） |
 | 2026-12-05 | v0.1.6 | **文档修订 4 处 + 钩子实参修正 1**（W5 代码审查 `.scratch/mc-engine/w5-review.md` §5 #2/#5）：§1 公开属性口径改为 **A-03 修订**（T1 属性只计一次、忽略 `@` 访问器 ⇒ 带不变量属性 getter-only + 校验 setter）；§3.1 `is_loaded(c: Vector2i)` 收区块坐标（原误写 `pos: Vector3i`）、`ready_at(pos: Vector3)`、`stream_around` 注明 `Mc.game` 按玩家跨区块自动跟随（W6-02）；§3.10 删重复的 `furnace_progress` 行；§3.11 `can_edit` 实参落实为 `(kind, pos, state, player)`——`state` 在 `player_place` 时为**新状态**、其余为**旧状态**（原实现第 3 参恒旧状态、第 4 参误传 McBlockState，§4.4 "禁放 TNT"示例因此失效），`player: McPlayer\|null`；§3.1 `start_world` 的 `opts.game_mode` 自 W6-02 起生效（`creative` = 不受伤、不饥饿）。M 177 / N 28 / D 54 不变 |
 | 2026-12-05 | v0.1.7 | **票 W7-02（goal-selector 落地）**：`McEntity.target() -> Node3D` +1 方法（M 177 → **178**——当前目标 = 运行中目标 goal 在 `start(e)` 内写的 `e.data["target"]` 保留键，引擎只读不解释；`add_goal` / `remove_goal` 签名收窄 `McGoal`、成员数不变）；`McEntityDef.spawn_group: Vector2i` +1 字段（D 54 → **55**，群体大小 min–max，零包缺省 (1,1)）；§3.4 `target()` 行 + §3.13 `spawn_group` / goals 模板口径同步。goal-selector 机制（单列表 / 2 tick 错峰决策 / 标志互斥 / 同优先级永不互替 / 目标锁）与 `nav_to` AStarGrid2D 实装为内部实现，不计 API。`McWorld.explode` 归 W8-02（届时 M 178 → 179）；本行 W8-04 收口 |
+| 2026-12-06 | v0.1.7（续，票 W8-02） | **`McWorld.explode(center, power, source := null)` +1 方法**（M 178 → **179**，§3.1 新行；实现在 `internal/explosion.gd`，`mc_world` 只转发）；§3.10 `explosion` 事件 +1 名（载荷 `[center: Vector3, power: float]`，不计 M）；§3.1 `edit` 的 `cause = &"explosion"` 结算补通掉落链（`_flush_edits` 按 block_drops 钩子抽 `explosion_drop_chance`，R-10 落地）；`entity_died` 事件接通（`McEntity.damage` 致死分支发 `[entity, cause]`）；rule 键 +29（W8-02 契约 9 段 + `mob_attack` / `mob_attack_speed` / `melee_reach_pad` 战斗段，值表在 VanillaPack rules.json）。7 种敌对 def / goal 接线 / 模型占位为包数据，不计 API。本行 W8-04 收口 |
 
 ## 10. 审查处置记录（v0.1.1；来源 `.scratch/mc-base-review/spec-api-review.md`；"落点"为本文章节，规格书侧落点见 spec §14；🟡 未采纳 = 0）
 | # | 处置 | # | 处置 | # | 处置 | # | 处置 |

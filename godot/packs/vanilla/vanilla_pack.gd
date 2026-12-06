@@ -23,6 +23,8 @@ var _can_edit_handle: int = -1
 # 票 W5-04：钩子句柄（exhaustion 疲劳表 / death_penalty 死亡罚则；引擎流程 W6-02 接）
 var _exhaust_handle: int = -1
 var _death_handle: int = -1
+# 票 W7-05：can_spawn 钩子句柄
+var _can_spawn_handle: int = -1
 # 掉落抽签 rng（懒播种自 Mc.world.seed）
 var _rng: RandomNumberGenerator = null
 # loot/blocks.json 解析缓存（_setup 期读一次）
@@ -38,6 +40,8 @@ var _watched: Dictionary = {}
 var _chunk_connected: bool = false
 # 计划刻执行中标记（tick 内 set_slot 触发 changed → wake 需抑制，防双重排）
 var _ticking: bool = false
+# 票 W8-02：Mc.clock.tick 激怒轮询连接标记（teardown 断开）
+var _anger_connected: bool = false
 
 
 func _setup() -> void:
@@ -65,6 +69,8 @@ func _setup() -> void:
 	# ===== 票 W5-04：钩子段（置于熔炉段之后；lead 合并时保持熔炉段在前）=====
 	_exhaust_handle = Mc.hooks.set_hook(&"exhaustion", _on_exhaustion)
 	_death_handle = Mc.hooks.set_hook(&"death_penalty", _on_death_penalty)
+	# 票 W7-05 契约 3：Java 1.18+ 敌对刷怪规则（blockLight==0 且有效天光 ≤7 再抽签 ≤rand(0..7)）
+	_can_spawn_handle = Mc.hooks.set_hook(&"can_spawn", _on_can_spawn)
 	# 票 W4-05 契约 ⑤：vanilla 生成器由包自己注册（归属本包，unload 自动 _rollback 摘除）；
 	# 顺序 = 地形 → 水 → 煤 → 树（_gen_chunk 内按 stage / priority / 注册序排序）
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
@@ -79,6 +85,10 @@ func _setup() -> void:
 	Mc.events.on(&"world_ended", _on_furnace_world_ended)
 	# 票 W7-04 契约 1：entity_hurt → data.hurt_by（Panic / HurtByTarget 读；attacker 失效则不写）
 	Mc.events.on(&"entity_hurt", _on_entity_hurt)
+	# ===== 票 W8-02：史莱姆分裂 + 末影人被直视激怒（ Mc.clock.tick 信号每 10 tick 一查）=====
+	Mc.events.on(&"entity_died", _on_entity_died)
+	Mc.clock.tick.connect(_on_clock_anger)
+	_anger_connected = true
 	Mc.world.chunk_ready.connect(_on_furnace_chunk_ready)
 	_chunk_connected = true
 	Mc.save.register_fragment(&"vanilla:furnaces", _furnaces_save, _furnaces_load)
@@ -87,7 +97,7 @@ func _setup() -> void:
 func _teardown() -> void:
 	Mc.hud.set_skin(&"mc_bare")  # 卸包回落基皮肤（皮肤场景随包失效）
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
-			_exhaust_handle, _death_handle]:
+			_exhaust_handle, _death_handle, _can_spawn_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -97,6 +107,7 @@ func _teardown() -> void:
 	_can_edit_handle = -1
 	_exhaust_handle = -1
 	_death_handle = -1
+	_can_spawn_handle = -1
 	_loot = {}
 	_rng = null
 	# 票 W5-03 契约 3：取消全部计划刻、断开 chunk_ready、清 _watched（events 由 off_all 回收）
@@ -110,6 +121,9 @@ func _teardown() -> void:
 	if _chunk_connected and Mc.world != null:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
 		_chunk_connected = false
+	if _anger_connected and Mc.clock != null:
+		Mc.clock.tick.disconnect(_on_clock_anger)
+		_anger_connected = false
 	Mc.events.off_all(self)
 
 
@@ -181,7 +195,8 @@ func _on_block_drops(state: McBlockState, tool: McStack, cause: StringName) -> A
 	if not (entry_v is Dictionary):
 		return _self_drop(def.id)
 	var entry: Dictionary = entry_v
-	if not _tool_ok(def, entry, tool):
+	# 爆炸不查 requires_tool（Java：工具门控只在玩家挖掘路径；TNT 炸石头照样掉圆石）
+	if cause != &"explosion" and not _tool_ok(def, entry, tool):
 		return []
 	var chance := 1.0
 	if cause == &"explosion" and Mc.hooks != null:
@@ -250,8 +265,33 @@ func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _play
 	return true
 
 
-# ===== 票 W5-04：exhaustion 钩子——查 rule("exhaustion") 疲劳表原样返回（API §3.11）=====
-# amount = 1（事件型）/ 位移米数（sprint / swim）/ 回复 HP 数（regen）；表缺的 action = 0（如 damage:fall）
+# ===== 票 W7-05 契约 3：can_spawn——Java 1.18+ 敌对规则（数值全经 rule，V#39–#41）=====
+# 序：类别（M1 只 hostile）→ 上限 cap × chunk_count/289 → 方块光 0 → 有效天光 ≤7 → 抽签
+# sky ≤ rand(0..7) → is_surface（M1 无洞穴）。引擎已做空间 / 环带 / 一次一 def。
+func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
+	if def == null or def.category != &"hostile":
+		return false  # M1 只敌对每刻节拍（passive W9–10 开）
+	var rules := Mc.hooks.get_hook(&"rule")
+	var r := func(name: StringName, default: Variant) -> Variant:
+		return rules.call(name, default) if rules.is_valid() else default
+	var cap_table: Dictionary = r.call(&"mob_cap", {})
+	var cap: int = int(float(cap_table.get(String(def.category), 0)) \
+		* float(int(ctx.get("chunk_count", 0))) / 289.0)
+	if int(ctx.get("category_count", 0)) >= cap:
+		return false
+	if int(ctx.get("block_light", 0)) != 0:
+		return false  # Java 1.18+ 敌对方块光必须 0
+	var sky := int(ctx.get("sky_light", 0))
+	if sky > int(r.call(&"spawn_max_sky_light", 0)):
+		return false
+	if sky > _loot_rng().randi_range(0, int(r.call(&"spawn_sky_roll_max", 0))):
+		return false  # 抽签（V#39；rng 同 _loot_rng 世界种子派生）
+	if not bool(ctx.get("is_surface", false)):
+		return false  # M1 无洞穴
+	return true
+
+
+# ===== 票 W5-04：exhaustion 钩子——查 rule("exhaustion") 疲劳表原样返回（API §3.11）=====# amount = 1（事件型）/ 位移米数（sprint / swim）/ 回复 HP 数（regen）；表缺的 action = 0（如 damage:fall）
 func _on_exhaustion(amount: float, action: StringName, _player) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var table: Dictionary = rule_cb.call(&"exhaustion", {}) if rule_cb.is_valid() else {}
@@ -371,9 +411,55 @@ func _on_furnace_world_ended() -> void:
 
 
 # 票 W7-04 契约 1：受伤实体的 data["hurt_by"] = 攻击者（存活 Node3D；无攻击者 / 自伤 → 不写）
+# 票 W8-02 契约 5：末影人被击 → data.angry = true + tp_cd = 0（下一刻立即可瞬移）
 func _on_entity_hurt(entity: McEntity, _amount: float, attacker: Variant) -> void:
 	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity:
 		entity.data["hurt_by"] = attacker
+	if entity != null and entity.def != null and entity.def.id == &"minecraft:enderman":
+		entity.data["angry"] = true
+		entity.data["tp_cd"] = 0
+
+
+# ===== 票 W8-02 契约 7：史莱姆分裂（entity_died 回调；3 def 方案——大 / 中 / 小各自 def）=====
+# 大 → 2–4 只 slime_medium、中 → slime_small、小 → 无；子代继承 data.hurt_by（HurtByTarget 链）
+func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
+	if entity == null or entity.def == null:
+		return
+	var next := &""
+	if entity.def.id == &"minecraft:slime":
+		next = &"minecraft:slime_medium"
+	elif entity.def.id == &"minecraft:slime_medium":
+		next = &"minecraft:slime_small"
+	if next == &"":
+		return
+	var n := 2 + entity.rng.randi_range(0, 2)
+	var by: Variant = entity.data.get("hurt_by")
+	for i in n:
+		var off := Vector3(entity.rng.randf_range(-1.0, 1.0), 0.1, entity.rng.randf_range(-1.0, 1.0))
+		var payload := {}
+		if by is Node3D:
+			payload["hurt_by"] = by
+		Mc.entities.spawn(next, entity.global_position + off, payload)
+
+
+# ===== 票 W8-02 契约 5：末影人被直视激怒（每 10 tick：玩家 look_target 命中该末影人 + 它能看见玩家眼）=====
+# 偏差（记票尾）：契约原文「视线夹角 < 10°」以 look_target() 命中实体为代理（reach_entity 3 格口径，公开 API）
+func _on_clock_anger(n: int) -> void:
+	if n % 10 != 0:
+		return
+	var p := Mc.game.player if Mc.game != null else null
+	if p == null or not is_instance_valid(p) or p.health <= 0.0:
+		return
+	for e in Mc.entities.all():
+		if not is_instance_valid(e) or e.def == null or e.def.id != &"minecraft:enderman":
+			continue
+		if bool(e.data.get("angry", false)):
+			continue
+		var hit := p.look_target()
+		if hit != null and hit.hit_kind == &"entity" and hit.entity == e \
+				and e.can_see(p.eye_pos()):
+			e.data["angry"] = true
+			e.data["target"] = p
 
 
 # 无计划刻且活跃〔容器存在 且（burn_left > 0 或 可开始）〕→ 排 1 刻

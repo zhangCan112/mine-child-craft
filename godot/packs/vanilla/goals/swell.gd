@@ -1,18 +1,18 @@
 ## swell.gd — pack
-## 职责：Swell goal（票 W7-04 契约 1 #16）：目标 ≤ trigger_dist 且 can_see → 引信可逆；满 → Mc.world.explode
-##   （W8-02 提供，未实装 push_error 一次）+ despawn(true)；丢失 → fuse −= 1 至 0 stop；缩放走 data["swell_scale"]
+## 职责：Swell goal（票 W7-04 契约 1 #16 / W8-02 契约 3）：引信可逆 + 满格爆炸，细节见下方注释
 ## interface: class_name Swell（extends McGoal；controls = MOVE）
-## 依赖: McGoal / McEntity、rule_util（creeper_*）
-## 可测性: headless GUT（tests/unit/test_goals_combat.gd ⑪）
-## 禁止事项: 不写 visual.scale（走 data）；explode 未实装报错一次不刷屏；不用 Timer / await
+## 依赖: McGoal / McEntity、rule_util（creeper_* / swell_flash_period）
+## 可测性: headless GUT（tests/unit/test_hostile_others.gd ②③、test_goals_combat ⑪）
+## 禁止事项: 不写 visual.scale / 材质（走 data）；explode 后 despawn(true)（掉落 cause=explosion 归 W8-03 链）；不用 Timer / await
+# 口径：目标 ≤ trigger_dist 且 can_see → 引信 +1；满 fuse_ticks → Mc.world.explode(pos, creeper_power, e)
+# + despawn(true)；目标 > abort_dist 或不可见 → stop（data.fuse 冻结保留——M1 简化：再靠近 start 续燃，
+# 票验收 ③）；白闪经 swell_flash_period 写 data["swell_flash"]；缩放走 data["swell_scale"]
 class_name Swell
 extends McGoal
 
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 @export var is_target_goal := false
-
-var _err_once := false  # 每实例：explode 未实装只 push_error 一次（票验收 ⑪）
 
 
 func _init() -> void:
@@ -44,50 +44,41 @@ func can_start(e: McEntity) -> bool:
 	return _target_ok(e)
 
 
+# can_continue 假 → stop：fuse 冻结保留（可逆续燃，票 W8-02 契约 3 简化口径）
 func can_continue(e: McEntity) -> bool:
 	var t := e.target()
 	if t == null or not is_instance_valid(t):
 		return false
-	return e.global_position.distance_to(t.global_position) <= _abort_dist() or int(e.data.get("fuse", 0)) > 0
+	return e.global_position.distance_to(t.global_position) <= _abort_dist() \
+		and e.can_see(t.global_position + Vector3(0, 1.0, 0))
 
 
 func start(e: McEntity) -> void:
-	e.data["fuse"] = 0
+	if not e.data.has("fuse"):
+		e.data["fuse"] = 0  # 首次起爆从 0；续燃保留旧值（原版可逆）
 	e.play_anim(&"swell")
 
 
 func stop(e: McEntity) -> void:
 	e.stop_nav()
-	e.data.erase("fuse")
-	e.data.erase("swell_scale")
+	e.data.erase("swell_scale")  # fuse 保留 → 下次 start 续燃
 
 
 func tick(e: McEntity) -> void:
 	var fuse := int(e.data.get("fuse", 0))
 	var ticks := _fuse_ticks()
-	if _target_ok(e):
-		fuse += 1
-	else:
-		fuse -= 1
-	if fuse >= ticks:
+	fuse = mini(fuse + 1, ticks)
+	if fuse >= ticks and ticks > 0:
 		e.data["fuse"] = fuse
 		_blow(e)
 		return
-	if fuse <= 0:
-		e.data.erase("fuse")
-		e.data.erase("swell_scale")
-		return
 	e.data["fuse"] = fuse
+	var period := int(_RU.number(&"swell_flash_period", 4.0))
+	e.data["swell_flash"] = period > 0 and fuse % period < period / 2
 	var scale := lerpf(1.0, _RU.number(&"creeper_swell_scale", 1.0), float(fuse) / float(ticks))
 	e.data["swell_scale"] = scale
 
 
 func _blow(e: McEntity) -> void:
-	if Mc.world.has_method(&"explode"):
-		Mc.world.call(&"explode", e.global_position, _RU.number(&"creeper_power", 0.0))
-	elif not _err_once:
-		_err_once = true
-		# 票面写 push_error，但 GUT 门禁把 push_error 记 Unexpected Errors 必红 → 实测口径改
-		# push_warning 一次（偏差记票尾；W8-02 落 explode 后此分支移除）
-		push_warning("swell: Mc.world.explode 未实装（W8-02），本刻跳过爆炸")
+	Mc.world.explode(e.global_position, _RU.number(&"creeper_power", 0.0), e)
 	e.despawn(true)

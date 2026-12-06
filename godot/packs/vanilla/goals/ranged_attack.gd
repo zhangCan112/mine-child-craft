@@ -12,9 +12,10 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 @export var projectile: StringName = &"minecraft:arrow"
 @export var min_dist := 10.0  # 数据缺省；运行时读 rule("ranged_keep_dist")
+@export var keep_dist := 0.0  # 票 W8-02 契约 6：> 0 覆盖 keep（女巫 8；0 = rule("ranged_keep_dist")）
 @export var cooldown := 60  # 数据缺省；运行时读 rule("ranged_cooldown")
-@export var speed := 0.0  # 0 = 读 rule("arrow_speed")（W8-01 落值）
-@export var damage := 0.0  # 0 = 读 rule("arrow_damage")（W8-01 落值）
+@export var speed := 0.0  # 0 = 读 rule("arrow_speed")（药水 = rule("potion_speed")）
+@export var damage := 0.0  # 0 = 读 rule("arrow_damage")（药水 = rule("potion_damage")）
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)  # 上次寻路目标格（哨兵；每实例）
@@ -95,8 +96,20 @@ func _on_nav(reached: bool) -> void:
 
 
 func _shoot(e: McEntity, eye: Vector3, dir: Vector3) -> void:
-	var sp := speed if speed > 0.0 else _RU.number(&"arrow_speed", 0.0)
-	var p := Mc.entities.spawn(projectile, eye, {"owner": e, "damage": _dmg()})
+	var extra := {}
+	var sp := speed
+	var dmg := _dmg()
+	# 票 W8-02 契约 6：药水口径——速度 / 伤害走 potion_*，附带 splash_radius（溅射结算归引擎 _projectile_hit）
+	if projectile == &"minecraft:splash_potion":
+		sp = _RU.number(&"potion_speed", speed)
+		dmg = _RU.number(&"potion_damage", damage)
+		extra = {"splash_radius": _RU.number(&"potion_splash_radius", 0.0)}
+	else:
+		if sp <= 0.0:
+			sp = _RU.number(&"arrow_speed", 0.0)
+	var payload := {"owner": e, "damage": dmg}
+	payload.merge(extra, true)
+	var p := Mc.entities.spawn(projectile, eye, payload)
 	if p != null:
 		p.launch(dir * sp)
 
@@ -111,10 +124,14 @@ func _dmg() -> float:
 
 
 func _keep_dist() -> float:
+	if keep_dist > 0.0:
+		return keep_dist
 	return _RU.number(&"ranged_keep_dist", min_dist)
 
 
 func _cooldown() -> int:
+	if projectile == &"minecraft:splash_potion":
+		return int(_RU.number(&"witch_throw_cooldown", float(cooldown)))
 	return int(_RU.number(&"ranged_cooldown", float(cooldown)))
 
 

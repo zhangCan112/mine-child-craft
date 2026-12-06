@@ -20,6 +20,7 @@ const EVENTS: Array[StringName] = [
 	&"save_loaded", &"save_saved", &"pack_loaded", &"pack_unloaded",
 	&"world_started", &"world_ended",  # 票 W4-06：API §3.10 引擎事件（world_ended 本票补 emit）
 	&"furnace_progress",  # 票 W5-03：API §3.10 登记 +1；载荷 [pos: Vector3i, burn: float, cook: float]（比例 0–1）
+	&"explosion",  # 票 W8-02：API §3.10 登记 +1；载荷 [center: Vector3, power: float]（McWorld.explode 末尾发）
 ]
 
 # StringName → Array[{id, handler, owner, once}]

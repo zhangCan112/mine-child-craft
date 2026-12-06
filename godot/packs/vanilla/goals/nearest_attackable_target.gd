@@ -11,6 +11,7 @@ extends McGoal
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 @export var requires_darkness := false
+@export var anger_on_look := false  # 票 W8-02 契约 5：M1 中立（末影人）——被看 / 被击（data.angry）后才索敌
 @export var is_target_goal := true
 
 
@@ -33,6 +34,9 @@ func _light_ok(e: McEntity) -> bool:
 
 
 func can_start(e: McEntity) -> bool:
+	# anger_on_look 真：未被激怒（data.angry）→ 不索敌（激怒写入归 VanillaPack tick / entity_hurt 回调）
+	if anger_on_look and not bool(e.data.get("angry", false)):
+		return false
 	var p := _player()
 	if p == null:
 		return false

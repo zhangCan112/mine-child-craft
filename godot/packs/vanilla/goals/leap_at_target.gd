@@ -52,7 +52,7 @@ func tick(e: McEntity) -> void:
 		e.data[&"leap_cd"] = cd - 1
 
 
-# 扑跃：水平 = 朝目标方向 × move_speed × 20（格/秒）；垂直 = rule("leap_vertical") × 20
+# 扑跃（票 W8-02 契约 4）：水平 = 朝目标 × rule("leap_horizontal") × 20；垂直 = rule("leap_vertical") × 20
 func _leap(e: McEntity) -> void:
 	var t := e.target()
 	if t == null:
@@ -61,5 +61,6 @@ func _leap(e: McEntity) -> void:
 	var dir := Vector3(to_t.x, 0, to_t.z)
 	if dir.length() < 0.01:
 		return
+	var horiz := _RU.number(&"leap_horizontal", 0.0) * 20.0
 	var vert := _RU.number(&"leap_vertical", 0.0) * 20.0
-	e.launch(dir.normalized() * e.def.move_speed * 20.0 + Vector3(0, vert, 0))
+	e.launch(dir.normalized() * horiz + Vector3(0, vert, 0))

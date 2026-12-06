@@ -162,7 +162,7 @@ func test_swell() -> void:
 	assert_false(is_instance_valid(e), "引信满 → despawn（%d tick 内）" % guard)
 
 
-# ⑪b Swell 可逆：第 10 tick 移走 → fuse 递减到 0、stop（目标丢失）
+# ⑪b Swell 可逆（W8-02 契约 3 简化口径）：第 10 tick 移走 → stop，fuse 冻结保留（再次靠近续燃）
 func test_swell_abort() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
 	assert_ne(e, null)
@@ -175,11 +175,8 @@ func test_swell_abort() -> void:
 	await FX.push_ticks(self, 10)
 	assert_true(int(e.data.get("fuse", 0)) > 0, "引信 > 0")
 	p.teleport(Vector3(60.0, 0.1, 4.5))  # 移出 abort 6 格
-	var guard := 0
-	while guard < 15 and e.data.has("fuse"):
-		await FX.push_ticks(self, 1)
-		guard += 1
-	assert_false(e.data.has("fuse"), "fuse 递减到 0 → 清键（goal stop）")
+	await FX.push_ticks(self, 5)
+	assert_true(int(e.data.get("fuse", -1)) > 0, "stop 后 fuse 冻结保留（%d）" % int(e.data.get("fuse", -1)))
 
 
 # ⑫ LeapAtTarget：目标 3 格 + 在地 → launch 后 velocity.y > 0 且水平朝目标；leap_cd == 40

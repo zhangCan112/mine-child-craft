@@ -15,6 +15,7 @@ const _Streamer := preload("res://mc_engine/internal/streamer.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 
 var _scheduler = null  # frame_scheduler（PAUSABLE）
 var _streamer = null  # streamer（PAUSABLE）
@@ -29,6 +30,8 @@ var _loaded_from_slot: bool = false
 var _radius: int = 0
 var _last_chunk: Vector2i = Vector2i.ZERO
 var _has_last_chunk: bool = false
+# 票 W7-05：刷怪 rng（seed = hash([world.seed, &"spawn"])，确定性；_do_start 每世界重播种）
+var _spawn_rng: RandomNumberGenerator = null
 
 # getter-only：W2-03 起 start_world 生成 McPlayer；end_world 释放（公开只读语义靠约定维护——getter 会多计 @x_getter 超 T1，同 McClock 口径）
 var player: McPlayer = null
@@ -54,6 +57,8 @@ func _init() -> void:
 	Mc.clock.tick.connect(_on_autosave_tick)
 	# 票 W6-02：跟随流式 tick（玩家跨区块才推 stream_around）
 	Mc.clock.tick.connect(_on_follow_tick)
+	# 票 W7-05：刷怪 tick（每刻一次；引擎机制 internal/spawn_engine，条件在 VanillaPack can_spawn 钩子）
+	Mc.clock.tick.connect(_spawn_tick)
 
 
 # opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1}
@@ -110,6 +115,8 @@ func _do_start(opts: Dictionary, shot) -> void:
 	_walk_budget = _scheduler.budget_usec
 	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
 	_radius = radius
+	# 票 W7-05：每世界重播种刷怪 rng（确定性：同 seed 同刷怪序列）
+	_ensure_spawn_rng().seed = hash([Mc.world.seed, &"spawn"])
 	if loaded:
 		# 票 W6-02 契约 3：读档路径出生点 = Mc.world.spawn_point（load 已恢复），跳过 _find_spawn
 		Mc.world.stream_around(Mc.world.spawn_point, radius)
@@ -254,6 +261,23 @@ func _on_autosave_tick(n: int) -> void:
 	if interval <= 0 or n % interval != 0:
 		return
 	Mc.save.save(_current_slot)
+
+
+# 票 W7-05：刷怪每刻入口（契约 2；tick_count % 1 == 0）。引擎机制在 internal/spawn_engine.gd：
+# 零包 rule 缺省 0 ⇒ 环带为空 ⇒ 早退；无玩家 / 未开局（_radius 0：测试夹具直注 player 不算开局，
+# 同 world_reset 口径）同样零开销——否则夹具世界里会按残留 rule 真刷怪，污染其它套件
+func _spawn_tick(_n: int) -> void:
+	if _radius <= 0 or player == null or not is_instance_valid(player):
+		return
+	_SpawnEngine.tick(Mc.world, player, _ensure_spawn_rng())
+
+
+# 刷怪 rng 懒建（同 seed 同序列）：start_game 每世界重播种；测试夹具直接注入 player 未开局时按需补建
+func _ensure_spawn_rng() -> RandomNumberGenerator:
+	if _spawn_rng == null:
+		_spawn_rng = RandomNumberGenerator.new()
+		_spawn_rng.seed = hash([Mc.world.seed, &"spawn"])
+	return _spawn_rng
 
 
 func _do_end(save: bool, shot) -> void:

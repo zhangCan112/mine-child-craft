@@ -3,7 +3,8 @@
 ## interface: def / health / rng / data · damage / heal / despawn / knockback / teleport / launch / nav_to / stop_nav / can_see / play_anim / add_goal / remove_goal / target · died / hurt / nav_finished
 ## 依赖: Mc（门面）、McEntityDef / McRayHit、McEntities（LAYER_* 与清单）；internal：rule_defaults / goal_selector / nav_grid（W7-02）
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、test_goal_selector.gd 经 Mc.entities.spawn）
-## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）、不接 damage_amount 钩子（W8-03）、不做 ballistic 积分（W8-01）；
+## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）、不接 damage_amount 钩子（W8-03）；ballistic 积分 + 溅射归本文件
+##   _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
 ##   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
 ##   goal-selector / NavGrid 类型名不出现在 public 面（内部 preloads）；目标传递走 data["target"]（引擎保留键，零新成员）
 class_name McEntity
@@ -91,9 +92,14 @@ func _ready() -> void:
 		_build_visual()
 	elif def.kind == &"mob":
 		_build_visual()
+	elif def.kind == &"projectile":
+		_build_visual()  # 票 W8-02：投射物占位小方块（splash_potion 紫色口径在 def 注释；占位统一 _hit_size）
 	# physics_kind：flyer 无重力、static 不动；item / xp_orb 积分见 _physics_process（W2-05）
 	# S-03：tick 相位对齐 McClock——订阅 Mc.clock.tick（自计数与 spawn 帧相位差 0–2 帧非确定）
 	if def.kind == &"item" or def.kind == &"xp_orb":
+		Mc.clock.tick.connect(_on_clock_tick)
+	# 票 W8-02：projectile（ballistic）同口径按刻积分 + 扫掠命中（internal 逻辑在 _tick_projectile）
+	elif def.kind == &"projectile":
 		Mc.clock.tick.connect(_on_clock_tick)
 	# W7-02：mob 物理口径——首帧 move_and_slide 前显式 up_direction（floor_max_angle 用缺省）
 	elif def.kind == &"mob":
@@ -131,6 +137,9 @@ func _on_clock_tick(_n: int) -> void:
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		_tick_item_orb()
 		return
+	if def.kind == &"projectile":
+		_tick_projectile()
+		return
 	if _selector != null and _selector.size() > 0:
 		_selector.tick(self)
 		if _nav != null:
@@ -142,6 +151,8 @@ func _on_clock_tick(_n: int) -> void:
 	# 票 W7-03：mob 表现层每刻（摆腿 / 红闪复原 / 倒地渐隐；表现不回写玩法）
 	if def.kind == &"mob":
 		_tick_visual()
+		# 票 W7-05：消失 + 白天燃烧（引擎机制；def.despawns / burns_in_daylight 全假 → 零开销早退）
+		_tick_mob()
 
 
 # physics_kind 积分（票 W7-02 契约 4，每刻一次；物理 3 帧保持 velocity）：
@@ -341,6 +352,70 @@ func _tick_item_orb() -> void:
 		despawn(false)
 
 
+# ===== 票 W8-02：投射物 ballistic 积分 + 数据驱动命中效果（箭直击复用；药水 splash_radius 溅射）=====
+# 每刻：重力 / 阻力（rule，零包缺省 0/1 = 直线匀速）→ 本刻位移线段 entities.raycast 扫掠（层 = BLOCK|
+# ENTITY|PLAYER，排除自身 PROJECTILE 层防自命中）→ 命中实体 damage(data.damage, kind=attack, projectile)；
+# 命中方块 / 实体后 data.splash_radius > 0 → 命中点 overlap 溅射 potion_damage → despawn；非溅射 → 卡方块
+# （data.stuck 停积分），rule("arrow_life_ticks") 缺省 0 = 不消失（零包投射物不受此机制影响）
+func _tick_projectile() -> void:
+	if _dead:
+		return
+	if data.has("stuck"):
+		_age += 1
+		var life_stuck := int(_Rule.read(&"arrow_life_ticks", 0))
+		if life_stuck > 0 and _age >= life_stuck:
+			despawn(false)
+		return
+	var g := float(_Rule.read(&"projectile_gravity", 0.0))
+	var drag := float(_Rule.read(&"projectile_drag", 1.0))
+	_v.y = (_v.y - g) * drag
+	var from := global_position
+	var to := from + _v
+	var seg := to - from
+	var dist := seg.length()
+	if dist > 0.01:
+		var layers := McEntities.LAYER_BLOCK | McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER
+		var hit := Mc.entities.raycast(from, seg / dist, dist + 0.01, layers)  # 0.01 扫掠余量（file_allow 同款）
+		if hit.hit_kind == &"entity" and hit.entity != null:
+			_projectile_hit(hit.position, hit.entity)
+			return
+		if hit.hit_kind == &"block":
+			_projectile_hit(hit.position, null)
+			return
+	global_position = to
+	velocity = _v * 20
+	_age += 1
+	var life := int(_Rule.read(&"arrow_life_ticks", 0))
+	if life > 0 and _age >= life:
+		despawn(false)
+
+
+# 命中结算：直击目标（data.damage，attacker = data.owner）→ 溅射（data.splash_radius > 0：命中点 AoE）
+# → 溅射 despawn / 非溅射卡住（停积分，寿命由 arrow_life_ticks 结算）
+func _projectile_hit(pos: Vector3, target: Node3D) -> void:
+	var owner_v: Variant = data.get("owner")
+	var attacker: Node3D = owner_v if owner_v is Node3D else null
+	var dmg := float(data.get("damage", 0.0))
+	if target != null and is_instance_valid(target) and target.has_method("damage") and dmg > 0.0:
+		target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
+	var sr := float(data.get("splash_radius", 0.0))
+	if sr > 0.0:
+		var pd := float(_Rule.read(&"potion_damage", dmg))
+		for t_v in Mc.entities.overlap(pos, sr,
+				McEntities.LAYER_PLAYER | McEntities.LAYER_ENTITY):
+			var t := t_v as Node3D
+			if t == null or not is_instance_valid(t) or t == self:
+				continue
+			if t.has_method("damage") and t.get("health") != null \
+					and float(t.get("health")) > 0.0 and pd > 0.0:
+				t.call("damage", pd, {"kind": &"attack", "attacker": attacker, "projectile": true})
+		despawn(false)
+		return
+	data["stuck"] = true
+	_v = Vector3.ZERO
+	velocity = Vector3.ZERO
+
+
 # 合并（kind item）：overlap 同层同类、can_merge 且距离 ≤ item_merge_dist → 并入 self、对方 despawn；一次只并一个
 func _try_merge() -> void:
 	var dist: float = float(_Rule.value(&"item_merge_dist"))
@@ -451,6 +526,9 @@ func damage(amount: float, source: Dictionary) -> bool:
 		Mc.events.emit(&"entity_hurt", [self, amount, source.get("attacker")])
 	if _health <= 0:
 		died.emit(self)
+		# 票 W8-02：entity_died 总线事件接通（API §3.10 已登记名表；载荷 [entity, cause]，cause = source.kind）
+		if Mc.events != null:
+			Mc.events.emit(&"entity_died", [self, StringName(String(source.get("kind", "")))])
 		var dt := int(_Rule.value(&"death_anim_ticks"))
 		if def.kind == &"mob" and dt > 0:
 			_dying_left = dt
@@ -491,6 +569,8 @@ func launch(v: Vector3) -> void:
 	velocity = v
 	if def != null and (def.kind == &"item" or def.kind == &"xp_orb"):
 		_v = v / float(20)
+	elif def != null and def.kind == &"projectile":
+		_v = v / float(20)  # 票 W8-02：projectile 按 _v（格/刻）每刻积分 + 扫掠
 	elif def != null and def.kind == &"mob":
 		_impulse += v / float(20)
 
@@ -544,6 +624,66 @@ func remove_goal(goal: McGoal) -> void:
 # 引擎不解释只读出；无目标 → null
 func target() -> Node3D:
 	return data.get("target") as Node3D
+
+
+# ===== 票 W7-05：消失 + 白天燃烧（引擎机制，阈值全经 rule；零包缺省 ⇒ 不消失不燃烧）=====
+
+
+# 消失：距最近玩家 > despawn_far_dist 立即移除；(near, far) 闲置超 despawn_idle_ticks 后
+# 每刻以 despawn_chance 抽签（V#43）。despawn_far_dist ≤ 0（零包）→ 整段跳过（T3：置真也不消失）
+func _tick_mob() -> void:
+	if _dead:
+		return
+	if def.despawns:
+		_tick_despawn()
+	if def.burns_in_daylight:
+		_tick_burn()
+
+
+func _tick_despawn() -> void:
+	var far := float(_Rule.value(&"despawn_far_dist"))
+	if far <= 0:
+		return  # 零包双保险：区间与抽签全关
+	var p := _player() as Node3D
+	if p == null:
+		return
+	var d := global_position.distance_to(p.global_position)
+	if d > far:
+		despawn(false)
+		return
+	if d > float(_Rule.value(&"despawn_near_dist")):
+		data["_idle"] = int(data.get("_idle", 0)) + 1
+	else:
+		data["_idle"] = 0  # 玩家靠近 → 闲置归零（V#43）
+	if int(data["_idle"]) >= int(_Rule.value(&"despawn_idle_ticks")) \
+			and rng.randf() < float(_Rule.value(&"despawn_chance")):
+		despawn(false)
+
+
+# 白天燃烧：头顶格有效天光 ≥ daylight_burn_sky_light（原版 12；零包缺省 16 ⇒ sky ≤ 15 恒不满足）
+# 且脚格 / 身格非流体 → data.burning = true，每 fire_damage_ticks damage(fire_damage, on_fire)；
+# 表现 M1 只红闪（hurt 信号驱动，W7-03），火焰 overlay 归 M2 粒子
+func _tick_burn() -> void:
+	var sky := Mc.world.get_sky_light(
+		_Topo.floor_pos(global_position + Vector3(0, def.hitbox.y, 0)))
+	var threshold := int(_Rule.value(&"daylight_burn_sky_light"))
+	var wet := false
+	for dy in range(2):
+		var st := Mc.world.get_block(_Topo.floor_pos(global_position) + Vector3i(0, dy, 0))
+		if st != null and st.def() != null and (st.def() as McBlockDef).is_fluid:
+			wet = true
+			break
+	if sky >= threshold and not wet:
+		if not bool(data.get("burning", false)):
+			data["burning"] = true
+			data["_fire"] = 0
+		data["_fire"] = int(data.get("_fire", 0)) + 1
+		var every := int(_Rule.value(&"fire_damage_ticks"))
+		if every > 0 and int(data["_fire"]) % every == 0:
+			damage(float(_Rule.value(&"fire_damage")), {"kind": &"on_fire"})
+	else:
+		data["burning"] = false
+		data["_fire"] = 0
 
 
 # ===== 票 W7-03：mob 模型挂接点（懒建 + 缓存 + duplicate）与表现层每刻 =====

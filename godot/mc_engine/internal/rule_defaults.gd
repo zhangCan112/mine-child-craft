@@ -92,6 +92,52 @@ const _DEFAULTS := {
 	&"skeleton_melee_dist": 0.0,
 	&"spider_hostile_sky_light": 0,
 	&"leap_vertical": 0.0,
+	# ===== 票 W7-05：刷怪段（计划 §1.6 表；零包缺省非原版数 ⇒ 区间空 / 抽签恒拒 / 永不烧）=====
+	&"spawn_min_dist": 0,
+	&"spawn_max_dist": 0,
+	&"mob_cap": {},  # {hostile: 70, ...}（VanillaPack can_spawn 读；cap × chunk_count / 289）
+	&"spawn_max_sky_light": 0,
+	&"spawn_sky_roll_max": 0,
+	&"spawn_table": {},  # {<biome>: {<def id>: 权重}}（引擎选 def）
+	&"spawn_table_extra": {},  # {<def id>: 权重}（非 plains 怪低权重可见，S-08）
+	&"spawn_pack_spread": 0,
+	&"despawn_far_dist": 0.0,
+	&"despawn_near_dist": 0.0,
+	&"despawn_idle_ticks": 0,
+	&"despawn_chance": 0.0,
+	&"daylight_burn_sky_light": 16,  # 缺省 16 ⇒ sky ≤ 15 恒不满足（票契约 4，零包永不烧）
+	&"fire_damage_ticks": 0,
+	&"fire_damage": 0.0,
+	# ===== 票 W8-02：爆炸 / 敌对 7 种段（计划 §1.6 表；零包缺省非原版数 ⇒ 零包不炸不跳不瞬移不索敌）=====
+	&"creeper_trigger_dist": 0.0,
+	&"creeper_abort_dist": 0.0,
+	&"creeper_fuse_ticks": 0,
+	&"creeper_swell_scale": 1.0,
+	&"creeper_power": 0.0,
+	&"swell_flash_period": 0,
+	&"explosion_damage": {},  # 原版 {base: 7, mult: 6, add: 1}（VanillaPack rules.json）；缺省空表 ⇒ 伤害 0
+	&"explosion_knockback": 0.0,
+	&"explosion_resist_cutoff": 0,  # 缺省 0 ⇒ 全部视为抗性 ⇒ 不破坏不伤不击退（零包无爆炸）
+	&"explosion_occlusion_mult": 1.0,
+	&"explosion_drop_chance": 0.0,
+	&"difficulty_scale": 1.0,
+	&"spider_leap_dist": 0.0,
+	&"spider_leap_cooldown": 0,
+	&"leap_horizontal": 0.0,
+	&"enderman_teleport_range": 0.0,
+	&"enderman_teleport_cooldown": 0,
+	&"night_factor_max": 0.5,
+	&"potion_speed": 0.0,
+	&"potion_damage": 0.0,
+	&"potion_splash_radius": 0.0,
+	&"witch_throw_cooldown": 0,
+	&"slime_jump_interval": 0,
+	&"slime_jump_velocity": 0.0,
+	&"slime_jump_speed": 0.0,
+	&"phantom_dive_speed_mult": 1.0,
+	&"phantom_dive_cooldown": 0,
+	&"creaking_teleport_range": 0.0,
+	&"creaking_teleport_cooldown": 0,
 }
 
 

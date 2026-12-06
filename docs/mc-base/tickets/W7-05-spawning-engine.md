@@ -51,4 +51,12 @@
 - 命令缩写见计划 §2；日志 write 直写；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：通过率、burning 时刻、权重实测、耗时、偏差，≤ 15 行）
+（5.4 收口 2026-12-06；GUT test_spawning 10/10，`npm run test:engine` 连续两次全绿）
+- `biome_plains.json`（jar 实测）：spider 100 / zombie 95 / zombie_villager 5 / skeleton 100 / creeper 100 / slime 100 / enderman 10 / witch 5；四者 4–4、末影人 1–4 = V#38 一致。
+- 环带：首点距玩家 24–128 外不调钩子；群成员散布后实测最小 23.9（首点过环带，成员 ≤5 散布可溢出，原版同样允许）。上限：预放 70 → 1000 tick 不增；杀 1 → 1 tick 回 70。
+- 抽签（can_spawn 直测 1000 次）：sky 7 通过 104（10.4%，期望 12.5% ±3 内）；sky 15 通过 0。树叶顶棚无法钉死天光 7（10 层 → 1），故以钩子直测为准（偏差）。
+- 白天：票面"不刷"假设过强——spawn 全落在有效天光 ≤ 7 的树荫（spawn 时刻采样 0 次超阈）；`spawn_max_sky_light 0` → 1000 tick 0 次。火把（方块光 14）圆心 6 格内 1000 tick 0 次。
+- 燃烧：白天开阔地首 tick `burning`，40 tick 后 hp 18（每 20 tick −1）；树叶 4 层（天光 11）/ 脚格水不烧；`set_time_of_day(12542)` 停燃（sky 12 < 阈）。
+- 消失：130 格 → 下一 tick despawn；100 只 40–60 格闲置 1400 tick（600 闲置 + 800 抽签）despawn 60–63%（期望 63% ±8）；玩家靠近 idle 归 0。零包：1000 tick 不刷不烧不消失。
+- 耗时（headless 桌面，直调）：`_spawn_tick` ≈ 9.3–10.6 ms/刻（289 区块 × 每刻 1 点、cap 满载）；iPad 代理未测，W10 性能票复核。
+- 红根因与处置：① `_spawn_rng` 只在 `start_game` 播种，夹具直注 player 时为 null → 引擎每刻报错（刷怪以外的套件全被殃及）→ `mc_game` 加 `_ensure_spawn_rng()` 懒建；② `entity_spawned` 只由刷怪引擎手发 → 改为 `Mc.entities.spawn` 同源发（API §3.10）；③ test_zero_pack 用 `fill_floor` edit 未注册 grass_block → 夹具拆出 `put_floor_body`。

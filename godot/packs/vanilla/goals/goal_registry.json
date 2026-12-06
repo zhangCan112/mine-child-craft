@@ -21,6 +21,7 @@
 		"Ram": "res://packs/vanilla/goals/ram.gd",
 		"Climb": "res://packs/vanilla/goals/climb.gd",
 		"LeapAtTarget": "res://packs/vanilla/goals/leap_at_target.gd",
+		"Jump": "res://packs/vanilla/goals/jump.gd",
 		"NearestAttackableTarget": "res://packs/vanilla/goals/nearest_attackable_target.gd",
 		"HurtByTarget": "res://packs/vanilla/goals/hurt_by_target.gd",
 		"RestrictSun": "res://packs/vanilla/goals/restrict_sun.gd"

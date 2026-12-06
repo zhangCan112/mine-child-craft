@@ -1,6 +1,6 @@
 ## mc_world.gd — public
-## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十七成员）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment 水下视觉切换（票 W6-03 契约 4 / 5）
-## interface: seed / spawn_point / block_material / get_block / edit / fill / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
+## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment 水下视觉切换（票 W6-03 契约 4 / 5）
+## interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
 ## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
 ## 禁止事项: 不在公开签名出现 Section / ChunkColumn 类型名；生成 / 光照 / 流式各归其票
@@ -16,6 +16,8 @@ const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+# 票 W8-02：爆炸结算（internal/explosion 静态函数，本类只转发——API §3.1 explode）
+const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 # 票 W6-03 契约 5：水下视觉环境资源（颜色住 .tres，不在 T3 扫描面）
 const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
 const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
@@ -178,9 +180,9 @@ func _flush_edits() -> void:
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
 		var tool: McStack = e.get("tool", null)
-		if e.cause == &"player_break" or e.cause == &"entity":
+		if e.cause == &"player_break" or e.cause == &"entity" or e.cause == &"explosion":
 			if tool == null:
-				tool = McStack.new()  # entity（附着破坏）恒空栈
+				tool = McStack.new()  # entity / explosion（附着破坏 / 爆炸）恒空栈
 			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause)
 			if e.cause == &"player_break":
 				var player = Mc.game.player if Mc.game != null else null
@@ -381,6 +383,12 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids: bool = fa
 	hit.is_fluid = res.is_fluid
 	hit.entity = null
 	return hit
+
+
+# 爆炸（票 W8-02 契约 2 / API §3.1 +1 成员 M 17 → 18）：射线衰减 / 抗性 / edit(cause=explosion) /
+# 实体伤害 / 击退；实现归 internal/explosion.gd；source = 爆炸源（苦力怕 Swell 传自己，缺省 null）
+func explode(center: Vector3, power: float, source: Node = null) -> void:
+	_Explosion.explode(self, center, power, source)
 
 
 func is_loaded(c: Vector2i) -> bool:

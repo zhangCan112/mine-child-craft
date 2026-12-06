@@ -51,4 +51,12 @@
 - 命令缩写见计划 §2；日志 write 直写；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：伤害 / 破坏 / 掉落 / 时刻实测、偏差、未决，≤ 15 行）
+（5.4 收口 2026-12-06；GUT test_hostile_others 11/11、test_goals_move 9/9，`npm run test:engine` 连续两次全绿）
+- 苦力怕：引信 29–30 tick 爆（`explosion` 1 次、power 3、`despawn(true)`）；2 格玩家 20 → 0；3.9 格 (0.35²+0.35)×42+1 ≈ 20.8 → 20 → 0（票面"4 格 ≈16"实为 ≈19.6，记偏差）。引信可逆：15 tick 移走冻结，移回续燃再 ≤ 18 tick 炸。
+- 爆炸：7³ 石墙爆心破坏 120 格（≈ 票面"≥ 球体积 × 0.8"口径偏大，石抗性 6 每格 −1.89 实为 ≈ 2.5 格深弹坑）；掉落 20/120 = 1/6；黑曜石 / 基岩不变；墙后玩家 20 不伤；单次 `explode` ≈ 9 ms（headless 桌面）。
+- 史莱姆：大 → 3 中 → 3 小；小 `mob_attack 0` 不伤、死不分裂。幻翼：flyer 10 tick 不落地；≤ 12 格俯冲 wish3d.y < 0、0.5 格/刻；命中 −6、`diving` 假、`dive_cd` 40 拉高。
+- 末影人：初始中立；直视 ≤ 10 tick `angry` + `target()` 玩家；受击 `tp_cd` 0 → 下一 tick 瞬移 ≤ 16 格；40 tick 内 `tp_cd` 无重置。嘎枝：夜 ≤ 60 tick 瞬移近身（≤ 3 格）；白天 100 tick 无瞬移（tp_cd 无重置）；近战 −1/20 tick。
+- 蜘蛛：3 格 + 地面 → 跳扑 `velocity.y > 0`、`leap_cd` 40（设值当刻即减为 39）、水平朝目标；白天 `requires_darkness` 假、夜真。女巫（简化口径）：每 60 tick 1 药水，命中 −6，1.5 格内邻近实体 −6。
+- 红根因与处置（8 处）：① `fly.gd` `_RU().number` 解析错（预载脚本非实例）→ `_RU.number`（test_fly 同因）；② `_spawn_rng` 夹具 null（见 W7-05）；③ 爆炸射线 `I` 误按格距起算且每半步衰减 → 改 `I = R` 且每进入一格衰减一次（spec §7.4）；④ 爆心取脚位、物理微沉降落在地面格内 → 视线射线距离 0 命中恒遮挡 → `_clear_origin` 起点净化；⑤ `block_drops` 对 explosion 仍查 `requires_tool` → 石头零掉落（Java 爆炸不查工具）→ 跳过；⑥ 标志互斥：`Fly` / `Teleport`（p=1，MOVE 常驻）把 p=2 `MeleeAttack` 永久挡住（幻翼穿人、末影人 / 嘎枝不近战）→ flyer 近战只持 LOOK、Teleport 运行期 `controls = 0`；⑦ `Teleport` 夜间起跑后跨白天仍瞬移 → `can_continue` / `tick` 加 night 门控；⑧ `entity_spawned` 未由 spawn 发 → 同源发。
+- 收口连带：爆炸能打死夹具玩家后，death 屏（输入阻断）残留在同 worker 的 test_mining（挖不动，全量红 1）→ 本套件 after_each 关屏解阻断；`_spawn_tick` 加 `_radius > 0` 门（未开局的夹具不刷怪）。全量实测 398–408 s。
+- 用例缺陷（改用例不改断言语义）：4 格伤害用例等苦力怕自爆但 3.9 > trigger 3 永不起燃 → 直调 explode；抗性对照放爆心格会阻断全部射线 → 挪到离爆心 3 格；"不瞬移"以位置不变为判据但实体会步行 → 改判 tp_cd 上跳；"小 → 无分裂"把存活同类与死亡动画期实体算进去 → 只数存活；蜘蛛用例手动 start 撞 def 自身 goal 的冷却 → 采样真实跳扑。

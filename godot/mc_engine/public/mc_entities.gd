@@ -85,6 +85,7 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	e._build_collision()
 	add_child(e)
 	_list.append(e)
+	Mc.events.emit(&"entity_spawned", [e])  # API §3.10：所有 spawn 同源发事件（刷怪 / 掉落 / 分裂 / 投射物）
 	return e
 
 

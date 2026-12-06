@@ -11,6 +11,8 @@ extends McGoal
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 @export var speed_mult := 1.0  # rule("follow_speed_mult") 缺省回退（数据缺省）
+@export var angry_gate := false  # 票 W8-02 契约 1：末影人 MeleeAttack——data.angry 真才可开始
+@export var dive_gate := false  # 票 W8-02 契约 8：幻翼 MeleeAttack——data.diving 真（俯冲中）才可开始
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)  # 上次寻路目标格（哨兵；每实例）
@@ -21,6 +23,11 @@ func _init() -> void:
 
 
 func can_start(e: McEntity) -> bool:
+	_sync_controls(e)
+	if angry_gate and not bool(e.data.get("angry", false)):
+		return false
+	if dive_gate and not bool(e.data.get("diving", false)):
+		return false
 	var t := e.target()
 	if t == null or not _alive(t):
 		return false
@@ -40,7 +47,16 @@ func _aim(t: Node3D) -> Vector3:
 
 
 func can_continue(e: McEntity) -> bool:
+	_sync_controls(e)
 	return can_start(e)
+
+
+# 通道同步（selector 以实时 controls 判标志互斥）：flyer 只持 LOOK——Fly p=1 常驻持 MOVE，
+# 若本 goal 也持 MOVE 则恒被挡（幻翼俯冲只会穿过玩家不命中）；俯冲 wish3d 两边同向、由 Fly 持有即可。
+# character 保持 MOVE | LOOK。
+func _sync_controls(e: McEntity) -> void:
+	var flyer := e.def != null and e.def.physics_kind == &"flyer"
+	controls = McGoal.LOOK if flyer else McGoal.MOVE | McGoal.LOOK
 
 
 func start(e: McEntity) -> void:
@@ -61,6 +77,21 @@ func tick(e: McEntity) -> void:
 	var t := e.target()
 	if t == null:
 		return
+	# 票 W8-02 契约 8：flyer（幻翼）俯冲追击——wish3d 朝目标眼位 × dive_speed_mult；命中 → 拉高 + dive_cd
+	if e.def.physics_kind == &"flyer":
+		var aim := _aim(t)
+		e.data["wish3d"] = (aim - e.global_position).normalized()
+		if bool(e.data.get("diving", false)):
+			e.data[&"speed_mult"] = _RU.number(&"phantom_dive_speed_mult", 1.0)
+		# 触达按瞄准点量（非脚位）：幻翼被玩家碰撞体水平顶开后，脚位 3D 距恒 >1 而瞄准点距 ≈ 半宽和
+		var d_fly := e.global_position.distance_to(aim)
+		if d_fly <= maxf(_reach(e), 1.0) and cd == 0:
+			var dmg_fly := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
+			t.damage(dmg_fly, {"kind": &"attack", "attacker": e})
+			e.data[&"cd_melee_attack"] = _cooldown(e)
+			e.data.erase("diving")  # 命中 → 俯冲结束
+			e.data[&"dive_cd"] = int(_RU.number(&"phantom_dive_cooldown", 40.0))
+		return
 	var d := e.global_position.distance_to(t.global_position)
 	if d <= _reach(e) and cd == 0:
 		var dmg := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
@@ -78,9 +109,8 @@ func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 		e.nav_to(target)
 
 
-func _atk_key(e: McEntity) -> Variant:
-	if e.def.id == &"minecraft:slime":
-		return &"minecraft:slime:%d" % int(e.data.get("size", 1))
+# 攻击表键 = def.id（票 W8-02：史莱姆 M1 用 3 个 def——slime / slime_medium / slime_small 各自 mob_attack）
+func _atk_key(e: McEntity) -> StringName:
 	return e.def.id
 
 

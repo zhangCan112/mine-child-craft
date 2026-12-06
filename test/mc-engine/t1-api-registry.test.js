@@ -36,7 +36,7 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   // S10 口径：totals.members = 全量 API 成员（28 类 members 和 + 门面 version() 1 个 = 178）
   assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
-  assert.strictEqual(M, 178, `M 应为 178（177 + W7-02 McEntity.target），实际 ${M}`);
+  assert.strictEqual(M, 179, `M 应为 179（177 + W7-02 McEntity.target + W8-02 McWorld.explode），实际 ${M}`);
 
   // ② 与 API §0 Markdown 登记表逐行同步（一行两类）+ 双向集合比对（R6：JSON 多出的类也红）
   const md = fs.readFileSync(API_MD, 'utf8');

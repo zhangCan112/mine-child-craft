@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/jump.gd" id="2_jump"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="3_melee"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="4_float"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/slime.tscn" id="5_vis"]
+
+[sub_resource type="Resource" id="Resource_jump"]
+script = ExtResource("2_jump")
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("3_melee")
+
+[sub_resource type="Resource" id="Resource_float"]
+script = ExtResource("4_float")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:slime"
+kind = &"mob"
+physics_kind = &"character"
+category = &"hostile"
+max_health = 16.0
+move_speed = 0.25
+follow_range = 16.0
+hitbox = Vector2(2.08, 2.08)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_float"),
+"priority": 0
+}, {
+"goal": SubResource("Resource_jump"),
+"priority": 2
+}, {
+"goal": SubResource("Resource_melee"),
+"priority": 3
+}])
+visual = ExtResource("5_vis")
+loot = Array[Dictionary]([{
+"item": "minecraft:slime_ball",
+"min": 0,
+"max": 2
+}])
+burns_in_daylight = false
+despawns = true
+spawn_group = Vector2i(1, 2)
