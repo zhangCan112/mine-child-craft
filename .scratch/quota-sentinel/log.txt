@@ -1,0 +1,82 @@
+2026-11-29T11:30:15 ok code=200 hint=
+2026-11-29T11:33:03 ok code=200 hint=
+2026-11-29T11:42:24 ok code=200 hint= page=True pct= rst=
+2026-11-29T11:43:03 ok code=200 hint= page=False pct= rst=
+2026-11-29T11:43:04 ok code=200 hint= page=True pct=14 rst=15:35
+2026-11-29T11:53:03 ok code=200 hint= page=True pct=21 rst=15:35
+2026-11-29T12:03:03 ok code=200 hint= page=True pct=29 rst=15:35
+2026-11-29T12:05:18 ok code=200 hint= page=True pct=30 rst=15:35
+2026-11-29T12:07:38 ok code=200 hint= page=True pct=32 rst=15:35
+2026-11-29T12:13:03 ok code=200 hint= page=True pct=39 rst=15:35
+2026-11-29T12:23:03 ok code=200 hint= page=True pct=46 rst=15:35
+2026-11-29T15:40:10 ok code=200 hint= page=True pct=1 rst=20:40
+2026-11-29T15:41:11 WAKE-REARM code=200 anchor=aut_2263fe6480019WtKFtlTsXcbRl next=20:45
+2026-11-29T20:45:11 STALE-RESET resetTime=01:45 computed=2026-11-29T01:50:00 now=2026-11-29T20:45:11
+2026-11-29T20:45:11 ok code=200 hint= page=True pct=1 rst=01:45
+2026-11-29T20:46:10 WAKE-REARM code=200 pct=1 rst=01:45(next-day) nextWakeAt=BLANK(cross-midnight STALE-RESET) manual-next=2026-11-30T01:50
+2026-11-30T10:02:20 ok code=200 hint= page=True pct=1 rst=15:01
+2026-11-30T10:02 WAKE-REARM code=200 next=2026-11-30T15:06 pctUsed=1% note=01:50班传输层断档迟到补发(outSince=null,盲区无超额); relay design-sync 恢复通报已发
+2026-11-30T10:2x CORRECTION: 10:03 恢复通报投 design-sync 群名被弹回(group slug 非 line 不可投递, 当时群内无在线成员); 教训=群广播无收件人时记 bounced, 勿记已发
+2026-11-30T12:07 TAKEOVER anchor re-homed: deleted aut_22a31192a001j3vtVCq1AtSb4Q (to=boxed SM ses_dd8767856ffeoO84QkclpdkwdK) -> created aut_22aa2d27f001WBNHIEYDE5YQZ5 to=ses_dd55d8583ffejx0ETXVjDRdzJr (engineer-manager, forest build batch) at=2026-11-30T15:06 nextDueAt verified; RUNBOOK header updated; note: item-model-overhaul session takes over anchor per its own start order at 14:00 if it fires first
+2026-11-30T14:00:17 ok code=200 hint= page=True pct=12 rst=15:01
+2026-11-30T15:06:06 ok code=200 hint= page=True pct=5 rst=20:01
+2026-11-30T15:0x WAKE-REARM code=200 pct=5 rst=20:01 nextWakeAt=2026-11-30T20:06 note=15:06��·�ɵ� item-model-overhaul design-lead �Ự����; ����ê��ұ��Ự; �ָ�ͨ���ߵ���(engineer-manager+scrum-master, 12:07 CORRECTION ��ѵ: Ⱥ slug ����Ͷ)
+2026-11-30T21:52:58 STALE-RESET resetTime=02:52 computed=2026-11-30T02:57:00 now=2026-11-30T21:52:58
+2026-11-30T21:52:58 ok code=200 hint= page=True pct=1 rst=02:52
+2026-11-30T21:53 WAKE-REARM code=200 pct=1 rst=02:52(next-day) nextWakeAt=BLANK(cross-midnight STALE-RESET) manual-next=2026-12-01T02:57 aut=aut_22cbb36c6001c3Gcyz0UweM7P1 nextDueAt verified; relay scrum-master wake sent
+2026-12-01T02:57:02 ok code=200 hint= page=True pct=1 rst=07:53
+2026-12-01T02:57:47 WAKE-REARM code=200 anchor=aut_22dd1eddb0013soIs7uCq69R1S next=07:58
+2026-12-01T07:58:31 out code=429 hint= page=True pct=7 rst=12:53
+2026-12-01T08:04:22 ok code=200 hint= page=True pct=16 rst=12:53
+2026-12-01T08:04:22 WAKE-SENT exit=0 to=ses_ddabad752ffe3iTz7P3kWfmPmj
+2026-12-01T08:12:02 ok code=200 hint= page=True pct=29 rst=12:53
+2026-12-01T08:12:18 WAKE-REARM code=200 anchor=aut_22ef150a001bLwqE8prBGwkX next=12:58 note=0429-episode-recovered-0804 pct=29
+2026-12-01T08:12:23 CORRECTION prev-WAKE-REARM anchor-field wrong; correct anchor=aut_22ef1f466001n1LgTJREnxASJx next=12:58
+2026-12-01T12:58:11 ok code=200 hint= page=True pct=1 rst=17:58
+2026-12-01T12:58:42 WAKE-REARM code=200 anchor=<see-session-log> next=18:03 pct=1 episode=5h-limit-085x-recovered-1258
+2026-12-01T15:32:03 ok code=200 hint= page=True pct=22 rst=17:58
+2026-12-01T15:xx TAKEOVER: PO 改派 SM 专责值守——值守棒收回 SM 会话 ses_dd8767856ffeoO84QkclpdkwdK（清在飞班 aut_23054cba 后同刻 18:03 重挂本会话）; 设计/工程线勿接管（RUNBOOK 与锚点 prompt 已注明）
+2026-12-01T15:32:42 WAKE-REARM code=200 anchor=aut_23084eed2001CYYdHrmyCXhs15 next=18:03 pct=22 note=TAKEOVER design-lead ses_dcf7ce937ffeisosQGqWWyDk51 replaced aut_23054cba1001xr9ErYXPVo1VfX(SM ses_dcfaba2f2ffelf2WJIfV2k29b2) per-PO-order-C4
+2026-12-01T15:33:47 CORRECTION prev-WAKE-REARM(15:32:42 design-lead) superseded: aut_23084eed removed by SM dedupe per TAKEOVER line; live anchor=aut_23084f9360011ybSWlU1N67x5p to=ses_dd8767856ffeoO84QkclpdkwdK next=18:03; design-lead ses_dcf7ce937ffeisosQGqWWyDk51 releases watch (PO reassigned to SM)
+2026-12-01T18:03:11 ok code=200 hint= page=True pct=4 rst=22:58
+2026-12-01T18:03 WAKE-REARM code=200 next=2026-12-01T23:03 pctUsed=4% note=SM专责值守首班全绿; design-sync 恢复通报直达 design-lead 线
+2026-12-01T23:03:04 STALE-RESET resetTime=04:03 computed=2026-12-01T04:08:00 now=2026-12-01T23:03:04
+2026-12-01T23:03:04 ok code=200 hint= page=True pct=1 rst=04:03
+2026-12-01T23:03 WAKE-REARM code=200 next=2026-12-02T04:08 pctUsed=1% note=跨午夜STALE-RESET置空, F4手算manual-next; design-sync 通报直达
+2026-12-02T04:08:06 ok code=200 hint= page=True pct=1 rst=09:08
+2026-12-02T04:08 WAKE-REARM code=200 next=2026-12-02T09:13 pctUsed=1% note=夜间零中断; design-sync 通报直达
+2026-12-02T09:13:08 ok code=200 hint= page=True pct=1 rst=14:13
+2026-12-02T09:13 WAKE-REARM code=200 next=2026-12-02T14:18 pctUsed=1% note=零中断; design-sync 通报直达
+2026-12-02T14:18:05 ok code=200 hint= page=True pct=1 rst=19:18
+2026-12-02T14:18 WAKE-REARM code=200 next=2026-12-02T19:23 pctUsed=1% note=零中断; design-sync 通报直达
+2026-12-02T19:23:07 STALE-RESET resetTime=00:23 computed=2026-12-02T00:28:00 now=2026-12-02T19:23:07
+2026-12-02T19:23:07 ok code=200 hint= page=True pct=1 rst=00:23
+2026-12-02T19:23 WAKE-REARM code=200 next=2026-12-03T00:28 pctUsed=1% note=跨午夜STALE-RESET置空, F4手算manual-next; design-sync 通报直达
+2026-12-03T00:28:09 ok code=200 hint= page=True pct=1 rst=05:28
+2026-12-03T00:28 WAKE-REARM code=200 next=2026-12-03T05:33 pctUsed=1% note=批次已收官, design-lead 线已关, 通报无接收属预期; 值守照常滚动
+2026-12-03T05:33:08 ok code=200 hint= page=True pct=1 rst=10:33
+2026-12-03T05:33 WAKE-REARM code=200 next=2026-12-03T10:38 pctUsed=1% note=零中断; 通报弹回属预期(批次收官)
+2026-12-03T10:38:15 ok code=200 hint= page=True pct=5 rst=15:35
+2026-12-03T10:38 WAKE-REARM code=200 next=2026-12-03T15:40 pctUsed=5% note=零中断; 通报弹回属预期(批次收官)
+2026-12-03T15:40:15 ok code=200 hint= page=True pct=3 rst=20:37
+2026-12-03T15:40 WAKE-REARM code=200 next=2026-12-03T20:42 pctUsed=3% note=零中断; 通报弹回属预期(批次收官)
+2026-12-03T20:42:10 STALE-RESET resetTime=01:37 computed=2026-12-03T01:42:00 now=2026-12-03T20:42:10
+2026-12-03T20:42:10 ok code=200 hint= page=True pct=1 rst=01:37
+2026-12-03T20:42 WAKE-REARM code=200 next=2026-12-04T01:42 pctUsed=1% note=跨午夜STALE-RESET置空, F4手算manual-next; 通报弹回属预期
+2026-12-04T01:42:12 ok code=200 hint= page=True pct=1 rst=06:40
+2026-12-04T01:42 WAKE-REARM code=200 next=2026-12-04T06:45 pctUsed=1% note=零中断; 通报弹回属预期
+2026-12-04T06:45:10 ok code=200 hint= page=True pct=1 rst=11:40
+2026-12-04T06:45 WAKE-REARM code=200 next=2026-12-04T11:45 pctUsed=1% note=零中断; 通报弹回属预期
+2026-12-04T11:45:05 ok code=200 hint= page=True pct=1 rst=16:40
+2026-12-04T11:45 WAKE-REARM code=200 next=2026-12-04T16:45 pctUsed=1% note=零中断; 通报弹回属预期
+2026-12-04T16:45:06 ok code=200 hint= page=True pct=7 rst=21:40
+2026-12-04T16:45 WAKE-REARM code=200 next=2026-12-04T21:45 pctUsed=7% note=零中断; 通报弹回属预期
+2026-12-04T21:45:06 STALE-RESET resetTime=02:42 computed=2026-12-04T02:47:00 now=2026-12-04T21:45:06
+2026-12-04T21:45:06 ok code=200 hint= page=True pct=1 rst=02:42
+2026-12-04T21:45 WAKE-REARM code=200 next=2026-12-05T02:47 pctUsed=1% note=跨午夜STALE-RESET置空, F4手算manual-next; 通报弹回属预期
+2026-12-05T10:41:14 ok code=200 hint= page=True pct=49 rst=11:14
+2026-12-05T10:41 WAKE-REARM code=200 next=2026-12-05T11:19 pctUsed=49% note=02:47班传输层断档迟到补发(~8h盲区, 与11-29夜同型, 无超额); 盲区期间窗口耗49%(用户侧); 通报弹回属预期
+2026-12-05T11:19:08 ok code=200 hint= page=True pct=4 rst=16:14
+2026-12-05T11:19 WAKE-REARM code=200 next=2026-12-05T16:19 pctUsed=4% note=新窗口零中断; 通报弹回属预期
+2026-12-06T17:35:16 ok code=200 hint= page=True pct=1 rst=22:33
+2026-12-06T17:35 WAKE-REARM code=200 next=2026-12-06T22:38 pctUsed=1% note=12-05T16:19班传输层断档迟到~24h补发(8h->24h加长, 无超额盲区); 通报弹回属预期

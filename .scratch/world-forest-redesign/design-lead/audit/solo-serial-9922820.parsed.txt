@@ -1,0 +1,57 @@
+== summary ==
+{"tests":"159","suites":"0","pass":"158","fail":"0","cancelled":"0","skipped":"1","duration_ms":"16042.5524"}
+lines total 1275
+== FATAL count 1 ==
+-- FATAL @487: FATAL ERROR: Committing semi space failed. Allocation failed - JavaScript heap out of memory
+   ctx: ✖ T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字节同旧(既有东径断言零改动) (6.1702ms)
+   ctx: test at test\adventure-paths-build.test.js:689:1
+   ctx: ✖ T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 4 格零新增; 外环 ±2 同 (119.8766ms)
+   ctx: ### FILE test/adventure-paths-build.test.js EXIT=1 secs=76
+== whole-file failures ==
+✖ test\adventure-home-build.test.js (66898.7955ms)
+== test-level failures ==
+✖ 480² 建场: 零 B_CHEST(51), 顶角 72 落 K 稿世界系 (276,34,228), 登记随平移命中, 耗时 1.5x 判据 (4806.25ms)
+✖ R-11 B_RAIL_OLD=100(二轮合并撞号让位, 原 98): 贴地薄块字段(F.3)+tiles 接线 T-U01=80, count 81 保持 (4.7074ms)
+✖ T-FOR-14 建场①③ 红: 480² 差分 ⊆ 申报足迹(平移派生) ∪ T16 合并态面 + 耗时 ≤1.5x(读数进回执) (60085.1201ms)
+✖ T-FOR-15 E-6: 让树 16 处不复存 + 全为新地树(非核区) + 核区 37 棵逐棵不动 (1256.7247ms)
+✖ T-FOR-15 E-6: 轴线通廊(x∈[304,468) |z-234.5|<=8)零树干 + 中央行零树叶 (281.2649ms)
+✖ T-FOR-15 东径零变化: 床行 z∈[234,235] x∈[253,479] 床层逐字节同旧(既有东径断言零改动) (6.1702ms)
+✖ T-FOR-15 建场①③: 480² 差分 ⊆ 申报足迹 ∪ T-FOR-11 批 B 六域 ∪ p 回填矿石域 + 耗时 ≤1.5x(读数进回执) (59186.6123ms)
+✖ T-FOR-15 通廊: band0 高于地表 1 格零新增非家具; band1 高于 4 格零新增; 外环 ±2 同 (119.8766ms)
+✖ T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 84(A1 四格+A1 续水面三格在册, 本票零新格) (4.325ms)
+✖ T-FOR-16-R1 建场①: 480² 差分 = 36 格护沿新增(全 0 到 97 且 ⊆ t16 簇足迹) (2412.3384ms)
+✖ T-FOR-17 F5 红: 480² 前庭件落 K 稿世界系(o=160), 越界哨兵零命中, 耗时 1.5x 判据 (4717.6041ms)
+✖ T-FOR-18 建场③④ 钉: 480² 耗时 1.5x 判据 + K-09-C1 随平移命中 + 真清扫器零移除 + den 场景零变化 (4709.1127ms)
+✖ W1c-10 西门沿边五态绝对账(权威口径: 盒较差一格, ±24 窗以现锚为中心): 320² 达标 6/49 · 480² 达标 8/49 (3907.2263ms)
+✖ W1c-10 西门沿边落点盒较差序列基线不变(320²/480² ±24, 真算式盒): 修补不得改变地形统计 (3944.6782ms)
+✖ W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈橡树局部密度在核区 ±20% 内(320²/480², SceneKit.tree 拦账口径) (3901.0076ms)
+✖ failing tests:
+✖ 建场① 差分 480²: 差异 ⊆ 足迹世界像(全域生成) (63494.1303ms)
+✖ 建场① 差分 480²: 差异 ⊆(足迹世界像 ∪ 矿石域 ∪ T15 路网面 ∪ T13 家区包络)且四矿严格递减(480 全域生成) (60844.2148ms)
+✖ 建场② 哨兵: 160²/240²/480² 新旧世界越界写零命中 (19.6461ms)
+✖ 建场② 哨兵: 160²/240²/480² 新旧世界越界写零命中 (7.1128ms)
+✖ 建场③ 耗时 480²: 新 ≤ 旧×1.5+100ms; FR-U-DRESS-TIME: 批 B 段占比 ≤25%(读数进回执) (1.294ms)
+✖ 建场③ 耗时 480²: 新 ≤ 旧×1.5+100ms; 道具段读数进回执 (0.9213ms)
+== failure details (file:line + first error line) ==
+test\adventure-paths-build.test.js:265:1 |  | [RangeError: Array buffer allocation failed]
+test\adventure-paths-build.test.js:594:1 |  | [AssertionError [ERR_ASSERTION]: E-6 矩形必须零树干(基线实扫 6 干全让): 323,230 328,228 344,230 372,240 375,229 380,227 386,242 393,240 396,241 401,239
+test\adventure-paths-build.test.js:622:1 |  | [AssertionError [ERR_ASSERTION]: 480 核区窗树层旧树格零缺失(核心橡树零误伤): 192,27,255,7 192,28,255,7 192,27,256,7 192,28,256,7 192,27,257,7 192,28,257,7 226,27,184,7 226,28,184,7 227,27,184,7 227,28,184,7 228,27,184,
+test\adventure-paths-build.test.js:665:1 |  | [AssertionError [ERR_ASSERTION]: 东径床层零变化(零几何变化): 309,24,234 372,25,235 385,25,234
+test\adventure-paths-build.test.js:689:1 |  | [AssertionError [ERR_ASSERTION]: 四径/外环 band0 通廊: 高于地表 1 格的格只许新增路径家具或让树清空: 北径 215,26,78=7 | 北径 215,27,78=7 | 北径 215,26,79=7 | 北径 215,27,79=7 | 北径 215,26,80=7 | 北径 215,27,80=7 | 北径 215,26,145=7 | 北径 215
+test\adventure-home-build.test.js:1:1 |  | 
+test\adventure-k-landmarks-build.test.js:530:1 |  | [RangeError: Array buffer allocation failed]
+test\adventure-mine-build.test.js:214:1 |  | [RangeError: Array buffer allocation failed]
+test\adventure-mine-build.test.js:228:1 |  | [Error: Command failed: git show ae02befc7a138c89debd5da1859715f59119ca12:js/adventure-underground-core.js
+test\adventure-mine-build.test.js:235:1 |  | [AssertionError [ERR_ASSERTION]: advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=1763ms new=3156ms] { generatedMessage: false, code: 'ERR_ASSERTION', actual: false, expected: true, operator: '==', diff: 's
+test\adventure-mine-build.test.js:274:1 |  | [AssertionError [ERR_ASSERTION]: texture-atlas count: A1 四格→81, A1 续水面候选三格→84, 本票不再动
+test\adventure-underground-dress-build.test.js:285:1 |  | [RangeError: Array buffer allocation failed]
+test\adventure-underground-dress-build.test.js:328:1 |  | [Error: spawnSync C:\Windows\system32\cmd.exe UNKNOWN] { errno: -4094, code: 'UNKNOWN', syscall: 'spawnSync C:\\Windows\\system32\\cmd.exe', path: 'C:\\Windows\\system32\\cmd.exe', spawnargs: [ '/d', 
+test\adventure-underground-dress-build.test.js:335:1 |  | [AssertionError [ERR_ASSERTION]: advBuildWorld 480² 耗时超基线 1.5x 即停(建场③): old=1593ms new=3020ms] { generatedMessage: false, code: 'ERR_ASSERTION', actual: false, expected: true, operator: '==', diff: 's
+test\adventure-forecourt-build.test.js:274:1 |  | AssertionError [ERR_ASSERTION]: advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): old=1691ms new=3023ms
+test\adventure-k-core.test.js:445:1 |  | AssertionError [ERR_ASSERTION]: advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): old=1645ms new=3064ms
+test\adventure-loot-build.test.js:214:1 |  | AssertionError [ERR_ASSERTION]: advBuildWorld 480² 耗时超基线 1.5x 即停(建场③; FR-BUILD-TIME-MULT 红线一半判据): old=1739ms new=3055ms
+test\adventure-grove-rail.test.js:359:1 |  | AssertionError [ERR_ASSERTION]: 480² 差分恰 36 格(6 棵每棵 6 格外沿护沿; 实体化缺席即红, 实 163841)
+test\adventure-grove-build.test.js:162:1 |  | AssertionError [ERR_ASSERTION]: count 84(A1 四格 77~80 + A1 续水面候选 81~83 在册, 本票零新格)
+test\size-tiers.test.js:696:1 |  | AssertionError [ERR_ASSERTION]: 480² 近圈橡树密度/核区密度 2.356 在核区 ±20% 内(WA-14; 近账 139/15917 核账 37)
+test\size-tiers.test.js:1827:1 |  | AssertionError [ERR_ASSERTION]: 480² 西门沿边真落点盒较差序列须与修补前基线逐位一致(地形统计零变化)
+test\size-tiers.test.js:1874:1 |  | AssertionError [ERR_ASSERTION]: 480² 西门沿边五态账(权威较差一格判准): {"ping":3,"di1":7,"di2":13,"mai":26}

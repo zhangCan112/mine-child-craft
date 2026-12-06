@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  D5 原型 · 人物细节候选对照页（设计工具 · 一次性原型 · 非交付物）
+  ------------------------------------------------------------
+  回答的设计问题: 「同密度重绘 / 加立体件 / 提密度」在真实观感下差多少。
+  用法: 双击打开 = 对照表; URL 参数换镜头:
+    ?shot=sheet     对照表 (默认): 每行一个候选, 五个视角
+    ?shot=zoom      头肩特写 (每行一个候选); &v=0-1 / 2-3 选行区间
+    ?shot=shoulder  越肩默认机位 (iPad 五代 2048×1536 设备像素, 3.2 格, 1:1 裁切)
+    ?shot=front     第三人称 · 正面 (3.2 格)
+    ?shot=back      书签式背面近看 (约 4.1 格, 微俯)
+    &dpr=1.5        低核档画布 (1536×1152)
+    &v=0,2,3        只出指定候选 (游戏内机位类镜头)
+    &po=1           候选名换成给 PO 看的说法 (现状 / 方案甲 / 方案乙)
+  依赖: 仓库真实的 lib/three.min.js + js/mob-look-kit.js + js/mob-look/player.js
+  ============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D5 原型 · 人物细节候选对照（设计工具，非交付物）</title>
+<style>
+  html, body { margin: 0; background: #20242b; color: #fff; overflow: hidden;
+    font: 14px/1.35 "Microsoft YaHei", system-ui, sans-serif; }
+  #wrap { position: relative; display: inline-block; }
+  canvas { display: block; }
+  .lab { position: absolute; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 6px #000;
+    box-sizing: border-box; }
+  .strip { font-size: 15px; font-weight: 600; padding: 3px 10px; white-space: nowrap; overflow: hidden; }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="labs"></div></div>
+<script src="../../../../lib/three.min.js"></script>
+<script src="../../../../js/mob-look-kit.js"></script>
+<script src="../../../../js/mob-look/player.js"></script>
+<script src="../../../../js/mob-look/zombie.js"></script>
+<script src="../../../../js/mob-look/skeleton.js"></script>
+<script src="../../../../js/mob-look/pillager.js"></script>
+<script src="./d5-skins.js"></script>
+<script src="./d5-skins2.js"></script>
+<script>
+'use strict';
+(function () {
+  const q = new URLSearchParams(location.search);
+  const shot = q.get('shot') || 'sheet';
+  const dpr = q.get('dpr') === '1.5' ? 1.5 : 2;
+  const MODEL_SCALE = 0.9375; /* 对齐值 (spec §2.4.2) */
+  const REF = q.get('look') === 'ref'; /* look=ref: 按 PO 参考照换装的 v2 候选 */
+  if (q.get('hat') && window.PD_PROTO2) window.PD_PROTO2.setHat(q.get('hat')); /* ?hat=lines|dots: 2× 帽面白纹 (设计自用对照) */
+  /* ?shoes=white 鞋换白色运动鞋 · ?nopack=1 不背背包 (给 PO 看选项; 两项都只作用于换装稿) */
+  const NOPACK = q.get('nopack') === '1';
+  if (window.PD_PROTO2) window.PD_PROTO2.setOpt({shoes: q.get('shoes') === 'white' ? 'white' : 'dark', pack: !NOPACK,
+    clothes: q.get('clothes') === 'blue' || q.get('clothes') === 'bluefull' ? q.get('clothes') : 'photo',
+    hatdark: q.get('hatdark') === '1'}); /* ?hatdark=1: 帽面花纹改深色 (对照用——追加问的图曾因调色板键撞名误成此样) */
+
+  const VARIANTS = REF ? [
+    {key: 'player',        name: 'V0 现状(橙帽小探险家)'},
+    {key: 'player',        name: '(1× 不带立体件 — 换装稿不出这一档)'},
+    {key: 'pd2_sk1_md1',   name: 'V2 换装 1× + 渔夫帽/背包'},
+    {key: 'pd2_sk2_md1',   name: 'V3 换装 2× + 渔夫帽/背包'},
+    {key: 'pd2g_sk2_md1',  name: 'V4 备选: 墨镜架在帽檐上 (2×)'},
+  ] : [
+    {key: 'player',     name: 'V0 现状'},
+    {key: 'pd_sk1',     name: 'V1 同密度重绘'},
+    {key: 'pd_sk1_md1', name: 'V2 重绘 + 立体件'},
+    {key: 'pd_sk2_md1', name: 'V3 密度×2 + 立体件'},
+  ];
+  if (q.get('po')) { /* 给 PO 看的对照图: 三个方案的说法 */
+    VARIANTS[0].name = '① 现状';
+    if (REF) {
+      VARIANTS[2].name = '② 方案甲：按参考照换装 + 立体件（与我的世界同颗粒）';
+      VARIANTS[3].name = '③ 方案乙：方案甲 + 颗粒减半';
+      VARIANTS[4].name = '备选：墨镜架在帽檐上（露出眼睛）';
+    } else {
+      VARIANTS[2].name = '② 方案甲：画细 + 立体件（与我的世界同颗粒）';
+      VARIANTS[3].name = '③ 方案乙：方案甲 + 颗粒减半';
+    }
+  }
+
+  const wrap = document.getElementById('wrap');
+  const labs = document.getElementById('labs');
+  const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(1);
+  wrap.insertBefore(renderer.domElement, labs);
+
+  function mkScene(kind) {
+    const scene = new THREE.Scene();
+    if (kind === 'sheet') {
+      scene.background = new THREE.Color(0x8e9aa8);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72)); /* 纸娃娃同款打光 */
+      const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+      sun.position.set(-2.2, 4.4, 3.4);
+      scene.add(sun);
+    } else {
+      /* 游戏内打光近似: 环境 0.65 + 晨间低角度日光 (tick 0: 东侧 +X, 微偏南) */
+      scene.background = new THREE.Color(0x8fc9ef);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const sun = new THREE.DirectionalLight(0xfff4e0, 0.75);
+      sun.position.set(17, 4, 4);
+      scene.add(sun);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+          new THREE.MeshLambertMaterial({color: 0x6fb44a}));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.001;
+      scene.add(ground);
+    }
+    return scene;
+  }
+  function mkPuppet(key, scale) {
+    const p = MobLookKit.puppet(key);
+    if (p.bones.wingL) { p.bones.wingL.visible = false; p.bones.wingR.visible = false; }
+    if (NOPACK && p.bones.pack) p.bones.pack.visible = false; /* ?nopack=1: 不背背包 (贴图里背带同步换成缝线) */
+    p.root.scale.setScalar(scale);
+    /* 静止站姿: 双臂微外张 (avatar.js:252 同款) */
+    if (p.bones.armR) p.bones.armR.rotation.z = 0.05;
+    if (p.bones.armL) p.bones.armL.rotation.z = -0.05;
+    p.root.visible = false;
+    return p;
+  }
+
+  const tiles = []; /* {x, y, w, h, obj, render} */
+  function tile(x, y, w, h, obj, render) { tiles.push({x, y, w, h, obj, render}); }
+  function label(text, x, y, w, center) {
+    const d = document.createElement('div');
+    d.className = 'lab strip' + (center ? ' center' : ''); d.textContent = text;
+    Object.assign(d.style, {left: x + 'px', top: y + 'px', width: w + 'px'});
+    labs.appendChild(d);
+  }
+
+  let scene; let W; let H; let mkCam;
+
+  /* ---------- 表格类镜头 (对照表 / 头肩特写): 每行 = 表头条 + 若干格 ---------- */
+  function grid(kind) {
+    const isZoom = kind === 'zoom';
+    const TW = isZoom ? 272 : 240; const TH = isZoom ? 320 : 372; const HDR = 28;
+    const vq = q.get('v') || (isZoom ? (REF ? '0,2' : '0-1') : (REF ? '0,2,3' : '0-3')); /* 行: 'a-b' 区间 或 '0,2,3' 清单 */
+    const spec = vq.includes('-') ?
+        (() => { const a = vq.split('-').map(Number); const o = []; for (let i = a[0]; i <= a[1]; i++) o.push(i); return o; })() :
+        vq.split(',').map(Number);
+    const rows = VARIANTS.filter((x, i) => spec.includes(i));
+    const C = 1.50; /* 头心偏上 (含帽冠顶 1.91) */
+    const VIEWS = isZoom ? [
+      ['正面', [0, C - 0.02, -2.15]], ['斜前', [-1.52, C + 0.36, -1.52]], ['右侧', [2.15, C - 0.02, 0]],
+      ['背面', [0, C + 0.16, 2.15]], ['斜后(越肩)', [1.2, C + 0.82, 1.78]],
+    ] : [
+      ['正面', [0, 1.05, -3.9]], ['斜前', [-2.6, 1.5, -2.9]], ['右侧', [3.9, 1.0, 0]],
+      ['背面', [0, 1.05, 3.9]], ['斜后(越肩)', [1.5, 1.9, 3.4]],
+    ];
+    W = VIEWS.length * TW; H = HDR + rows.length * (TH + HDR);
+    scene = mkScene('sheet');
+    rows.forEach((v, r) => {
+      const p = mkPuppet(v.key, MODEL_SCALE);
+      scene.add(p.root);
+      const y = HDR + r * (TH + HDR);
+      VIEWS.forEach((vw, c) => {
+        tile(c * TW, y, TW, TH, p.root, (cam) => {
+          cam.position.set(vw[1][0], vw[1][1], vw[1][2]);
+          cam.lookAt(0, isZoom ? C - 0.04 : 0.95, 0);
+        });
+      });
+      label(v.name, 0, y + TH + 2, W, false);
+    });
+    VIEWS.forEach((vw, c) => label(vw[0], c * TW, 2, TW, true));
+    mkCam = () => new THREE.PerspectiveCamera(34, TW / TH, 0.1, 50);
+  }
+
+  /* ---------- 游戏内机位 (整幅 = iPad 五代设备像素; 每候选 1:1 裁切一块) ---------- */
+  function inGame(kind) {
+    const FW = dpr === 2 ? 2048 : 1536; const FH = dpr === 2 ? 1536 : 1152;
+    scene = mkScene('game');
+    const setups = {
+      shoulder: {pos: [0.55, 1.80, 3.2], look: [0.55, 1.80, 0], pad: [270, 385],
+          sub: '越肩默认机位 · 3.2 格'},
+      front: {pos: [0, 1.62, -3.2], look: [0, 1.62, 0], pad: [270, 385],
+          sub: '第三人称 · 正面 · 3.2 格'},
+      back: {pos: [0.9, 1.55, 3.95], look: [0, 0.95, 0], pad: [250, 330],
+          sub: '书签式背面近看 · 约 4.1 格 · 微俯'},
+      face: {pos: [0, 1.66, -1.9], look: [0, 1.62, 0], pad: [260, 190],
+          sub: '头脸特写 · 约 1.7 格 (设计自用, 非游戏机位)', box: [-0.36, 1.36, -0.42, 0.36, 1.92, 0.3]},
+      torso: {pos: [0, 1.12, -2.1], look: [0, 1.08, 0], pad: [250, 230],
+          sub: '胸腹特写 · 约 2 格 (设计自用, 非游戏机位)', box: [-0.5, 0.62, -0.3, 0.5, 1.52, 0.3]},
+    };
+    const s = setups[kind] || setups.shoulder;
+    const CW = s.pad[0] * 2; const CH = s.pad[1] * 2; const GAP = 8; const TOP = 54;
+    const pick = q.get('v'); /* ?v=0,2,3 只出指定候选 */
+    const list = pick ? VARIANTS.filter((x, i) => pick.split(',').includes(String(i))) : VARIANTS;
+    W = list.length * (CW + GAP); H = CH + TOP + 28;
+
+    /* 先求裁切框: 人物包围盒 (setups.box 可覆写; 换装稿帽檐环更宽, 横向放宽) 投到整幅上的位置 */
+    const bb = s.box || [-0.56, 0, -0.3, 0.56, 1.91, 0.3]; /* z ±0.30 = 帽檐前缘 −0.35 与背包后缘 +0.29 之间; 顶 1.91 ≈ 帽冠顶 1.904 */
+    const box = new THREE.Box3(new THREE.Vector3(bb[0], bb[1], bb[2]), new THREE.Vector3(bb[3], bb[4], bb[5]));
+    const fullCam = new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+    fullCam.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    fullCam.lookAt(s.look[0], s.look[1], s.look[2]);
+    fullCam.updateMatrixWorld();
+    let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+    const v = new THREE.Vector3();
+    for (const xx of [box.min.x, box.max.x]) for (const yy of [box.min.y, box.max.y]) {
+      for (const zz of [box.min.z, box.max.z]) {
+        v.set(xx, yy, zz).project(fullCam);
+        const px = (v.x + 1) / 2 * FW; const py = (1 - v.y) / 2 * FH;
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      }
+    }
+    const offX = Math.round((minX + maxX) / 2 - CW / 2);
+    /* 竖向裁切: 全身机位保「帽顶以上 ≥ 18 px、脚下 ≥ 10 px」, 余量居中; 装不下时保帽顶。
+       (初版按包围盒中心再下移 4%: 换装稿帽顶 1.904 格投到 730 px, 被格顶裁掉约 9 px。)
+       自带取景框的特写 (face / torso, s.box) 沿用中心法 */
+    const lo = maxY + 10 - CH; const hi = minY - 18;
+    const offY = s.box ? Math.round((minY + maxY) / 2 - CH / 2 + CH * 0.04) :
+        Math.round(lo <= hi ? (lo + hi) / 2 : hi);
+
+    list.forEach((vv, i) => {
+      const p = mkPuppet(vv.key, MODEL_SCALE);
+      scene.add(p.root);
+      const x = i * (CW + GAP);
+      tile(x, TOP, CW, CH, p.root, (cam) => {
+        cam.position.copy(fullCam.position);
+        cam.quaternion.copy(fullCam.quaternion);
+        cam.aspect = FW / FH;
+        cam.setViewOffset(FW, FH, offX, offY, CW, CH);
+      });
+      label(vv.name, x, 6, CW, true);
+      label(s.sub, x, TOP - 24, CW, true);
+    });
+    mkCam = () => new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+  }
+
+  /* ---------- 人物与怪物并排 (颗粒一致性; 每组 = 1 人物 + 3 人形怪, 正面约 4.2 格) ---------- */
+  function mobsShot() {
+    const FW = dpr === 2 ? 2048 : 1536; const FH = dpr === 2 ? 1536 : 1152;
+    scene = mkScene('game');
+    const CW = 1100; const CH = 640; const GAP = 8; const TOP = 54; const DIST = 4.2;
+    const pick = q.get('v');
+    const list = pick ? VARIANTS.filter((x, i) => pick.split(',').includes(String(i))) :
+        [VARIANTS[0], VARIANTS[2], VARIANTS[3]];
+    W = list.length * (CW + GAP); H = CH + TOP + 28;
+    const fullCam = new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+    fullCam.position.set(0, 1.3, -DIST);
+    fullCam.lookAt(0, 1.0, 0);
+    fullCam.updateMatrixWorld();
+    /* 裁切框: 并排四只的包围盒 (x -2.05..2.05, y 0..2.05) 投到整幅 */
+    const box = new THREE.Box3(new THREE.Vector3(-2.05, 0, -0.5), new THREE.Vector3(2.05, 2.2, 0.5));
+    let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+    const v = new THREE.Vector3();
+    for (const xx of [box.min.x, box.max.x]) for (const yy of [box.min.y, box.max.y]) {
+      for (const zz of [box.min.z, box.max.z]) {
+        v.set(xx, yy, zz).project(fullCam);
+        const px = (v.x + 1) / 2 * FW; const py = (1 - v.y) / 2 * FH;
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      }
+    }
+    const offX = Math.round((minX + maxX) / 2 - CW / 2);
+    const offY = Math.round((minY + maxY) / 2 - CH / 2 + CH * 0.03);
+    list.forEach((vv, i) => {
+      const grp = new THREE.Group();
+      const p = mkPuppet(vv.key, MODEL_SCALE); /* 人物: 排在画面左 */
+      p.root.position.set(1.5, 0, 0); p.root.visible = true; grp.add(p.root);
+      /* 怪: 原生 1× 贴图、缩放 1 (顶高 2.0 格); 骨架名 = 解剖学左右 (傀儡 -Z 原生) */
+      const mobs = [['zombie', 0.5], ['skeleton', -0.5], ['pillager', -1.5]];
+      mobs.forEach(([key, mx]) => {
+        const m = MobLookKit.puppet(key);
+        m.root.position.set(mx, 0, 0); m.root.visible = true;
+        if (key === 'zombie') { m.bones.armL.rotation.x = 0.95; m.bones.armR.rotation.x = 0.95; }
+        if (key === 'skeleton') { m.bones.armL.rotation.z = -0.12; m.bones.armR.rotation.z = 0.12; }
+        grp.add(m.root);
+      });
+      grp.visible = false;
+      scene.add(grp);
+      const x = i * (CW + GAP);
+      tile(x, TOP, CW, CH, grp, (cam) => {
+        cam.position.copy(fullCam.position);
+        cam.quaternion.copy(fullCam.quaternion);
+        cam.setViewOffset(FW, FH, offX, offY, CW, CH);
+      });
+      label(vv.name, x, 6, CW, true);
+      label('人物 + 僵尸 / 骷髅 / 掠夺者 · 正面约 4.2 格 · 怪物保持现状', x, TOP - 24, CW, true);
+    });
+    mkCam = () => new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+  }
+
+  if (shot === 'sheet' || shot === 'zoom') grid(shot);
+  else if (shot === 'mobs') mobsShot();
+  else inGame(shot);
+
+  renderer.setSize(W, H);
+  const cam = mkCam();
+  cam.aspect = tiles[0].w / tiles[0].h;
+  renderer.setScissorTest(true);
+  renderer.setClearColor(scene.background, 1);
+  for (const t of tiles) {
+    for (const o of tiles) o.obj.visible = false;
+    t.obj.visible = true;
+    const glY = renderer.domElement.height - t.y - t.h;
+    renderer.setViewport(t.x, glY, t.w, t.h);
+    renderer.setScissor(t.x, glY, t.w, t.h);
+    if (!cam.view) { cam.aspect = t.w / t.h; cam.updateProjectionMatrix(); }
+    t.render(cam);
+    cam.updateProjectionMatrix();
+    renderer.render(scene, cam);
+    cam.clearViewOffset();
+  }
+  document.title = 'D5 原型 ' + shot + ' dpr' + dpr + ' · 就绪';
+})();
+</script>
+</body>
+</html>

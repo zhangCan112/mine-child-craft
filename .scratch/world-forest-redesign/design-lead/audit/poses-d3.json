@@ -1,0 +1,14 @@
+[
+  { "name": "D3-K09-from-ring",   "x": 279, "y": "top", "z": 222, "yaw": -1.001, "pitch": 0.03, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "D3-K09-yard",        "x": 295, "y": "top", "z": 211, "yaw": -1.218, "pitch": 0.09, "fp": true, "hideHud": true },
+  { "name": "D3-K09-topdown",     "x": 304, "y": 60,  "z": 206, "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true, "hideHud": true },
+  { "name": "D3-K09-old-site",    "x": 215, "y": "top", "z": 232, "yaw": 0.742, "pitch": -0.05, "fp": true, "hideHud": true },
+  { "name": "D3-K10-from-ring",   "x": 306, "y": "top", "z": 160, "yaw": 2.62, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "D3-K11-from-GK1",    "x": 172, "y": "top", "z": 182, "yaw": -0.26, "pitch": 0.05, "fp": true, "hideHud": true },
+  { "name": "D3-den-from-west-path","x": 66, "y": "top", "z": 237, "yaw": 3.14159, "pitch": 0.10, "fp": true, "hideHud": true },
+  { "name": "D3-den-north-slope", "x": 66, "y": "top", "z": 248, "yaw": 3.14159, "pitch": 0.14, "fp": true, "hideHud": true },
+  { "name": "D3-den-door-side",   "x": 69, "y": "top", "z": 279, "yaw": 0, "pitch": 0.16, "fp": true, "hideHud": true },
+  { "name": "D3-den-night-crown", "x": 66, "y": "top", "z": 237, "yaw": 3.14159, "pitch": 0.12, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "D3-old-den-site",    "x": 197, "y": "top", "z": 238, "yaw": 1.5708, "pitch": 0.02, "fp": true, "hideHud": true },
+  { "name": "D3-topdown-W",       "x": 110, "y": 95, "z": 225, "yaw": 0, "pitch": -1.1, "noFog": true, "fp": true, "hideHud": true }
+]

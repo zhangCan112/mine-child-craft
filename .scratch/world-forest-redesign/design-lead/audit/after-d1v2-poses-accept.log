@@ -1,0 +1,47 @@
+[shot] navigate http://localhost:8082/
+[shot] boot ready in 119 ms
+[shot] world built in 3176 ms; chunks= 900
+[shot] headless fps ≈ 46
+[shot] spawn info {"spawn":{"x":221.5,"y":25,"z":236.5,"yaw":0},"hut":{"x":221,"z":241},"pos":{"x":240,"y":230,"z":240},"dayTime":0,"worldSize":[480,480,48]}
+[shot] A01_spawn_tp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A01_spawn_tp.png {"pos":[221.5,25,236.5],"yaw":0,"pitch":0,"top":24}
+[shot] A02_spawn_south_tp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A02_spawn_south_tp.png {"pos":[221.5,25.6,236.5],"yaw":3.14,"pitch":0.1,"top":24}
+[shot] A03_home_roof_N_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A03_home_roof_N_fp.png {"pos":[221.5,33.6,241.5],"yaw":0,"pitch":0.04,"top":28}
+[shot] A04_home_roof_E_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A04_home_roof_E_fp.png {"pos":[221.5,33.6,241.5],"yaw":-1.57,"pitch":0.04,"top":28}
+[shot] A05_home_roof_S_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A05_home_roof_S_fp.png {"pos":[221.5,33.6,241.5],"yaw":3.14,"pitch":0.04,"top":28}
+[shot] A06_home_roof_W_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A06_home_roof_W_fp.png {"pos":[221.5,33.6,241.5],"yaw":1.57,"pitch":0.04,"top":28}
+[shot] A07_windmill_from_hut_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A07_windmill_from_hut_fp.png {"pos":[221.5,32.6,241.5],"yaw":-2.47,"pitch":0.15,"top":28}
+[shot] A08_lake_from_above_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A08_lake_from_above_fp.png {"pos":[196,38,232],"yaw":0,"pitch":-0.75,"top":24}
+[shot] A09_north_r1_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A09_north_r1_fp.png {"pos":[221.5,26.6,200],"yaw":0,"pitch":0,"top":25}
+[shot] A10_north_r2_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A10_north_r2_fp.png {"pos":[221.5,24.6,140],"yaw":0,"pitch":0,"top":23}
+[shot] A11_north_r2_lookback_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A11_north_r2_lookback_fp.png {"pos":[221.5,26.6,140],"yaw":3.14,"pitch":0.06,"top":23}
+[shot] A12_south_r1_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A12_south_r1_fp.png {"pos":[221.5,24.6,290],"yaw":0,"pitch":0,"top":23}
+[shot] A13_west_r1_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A13_west_r1_fp.png {"pos":[175,25.6,241.5],"yaw":1.57,"pitch":0,"top":24}
+[shot] A14_east_r1_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A14_east_r1_fp.png {"pos":[270,25.6,241.5],"yaw":-1.57,"pitch":0,"top":24}
+[shot] A15_watchtower_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A15_watchtower_fp.png {"pos":[255,25.6,226],"yaw":-1.57,"pitch":0.15,"top":24}
+[shot] A16_coalpit_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A16_coalpit_fp.png {"pos":[245,25.6,225],"yaw":-0.86,"pitch":-0.02,"top":24}
+[shot] A17_cave_mouth_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A17_cave_mouth_fp.png {"pos":[221.5,25.6,185],"yaw":0,"pitch":0.05,"top":24}
+[shot] A18_nest_k09_fp mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A18_nest_k09_fp.png {"pos":[215,25.6,232],"yaw":0.74,"pitch":-0.05,"top":24}
+[shot] A19_night_r1_look_home_fp mesh 0 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A19_night_r1_look_home_fp.png {"pos":[221.5,27.6,272],"yaw":0,"pitch":0.05,"top":24}
+[shot] A20_topdown_core_nofog mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A20_topdown_core_nofog.png {"pos":[225,95,235],"yaw":0,"pitch":-1.57,"top":24}
+[shot] A21_topdown_world_nofog mesh 1 ms
+[shot] saved E:\my-craft-demo\.scratch\world-forest-redesign\design-lead\audit\shots\after-d1v2\A21_topdown_world_nofog.png {"pos":[240,230,240],"yaw":0,"pitch":-1.57,"top":24}

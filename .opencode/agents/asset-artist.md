@@ -1,7 +1,7 @@
 ---
 description: 素材实现工:游戏画面与造型素材的实现落地——贴图/角色场景造型/UI 素材图/体素模型,按设计规格产出素材文件落盘并回执;不擅自改设计,规格不符或做不到退回派令方回炉设计
 mode: subagent
-model: zhipuai-coding-plan/glm-5.3-flash#high
+model: zhipuai-coding-plan/glm-5.4#high
 permission:
   skill:
     "aura-asset-images": "allow"

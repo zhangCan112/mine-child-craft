@@ -1,0 +1,41 @@
+# nz: remap=0 plain=2  => 噪底取色键 = 原键
+# nz-keys S>S H>H O>O J>J F>F f>f U>U u>u B>B
+# 坐标: r 行 c 列, 均从 0 起; 列号大 = 画面左
+1x r0 T t S S S S t T
+1x r1 T T T T T t Q T
+1x r2 T T T T T t t T
+1x r3 T T T T T T T T
+1x r4 (O) Q Q Q Q Q (O) T
+1x r5 Q O G G O O Q T
+1x r6 Q O G G O Q Q T
+1x r7 Q O O O O Q (O) T
+1x r8 (O) Q (O) Q (O) Q (O) T
+1x r9 T T T T T T T T
+1x r10 T T T T T T T T
+1x r11 y y y y y y y y
+2x r0 T t t S S S S S S S S S S t t T
+2x r1 T T T T T T T T T T T t T T T T
+2x r2 T T T T T T T T T T T t Q Q T T
+2x r3 T T T T T T T T T T T t T T T T
+2x r4 T T T T T T T T T T T t Q Q T T
+2x r5 T T T T T T T T T T T t T T T T
+2x r6 T T T Q Q Q Q Q Q Q Q Q T T T T
+2x r7 T T Q O O O O O O O O O Q T T T
+2x r8 T (O) Q O Q G G G Q O O O O O Q T
+2x r9 T Q Q O Q G G G Q O O Q O O Q T
+2x r10 T Q Q O Q G G G Q O O O O O Q T
+2x r11 T Q Q O O O O O O Q Q Q Q Q T T
+2x r12 T Q Q Q G G Q Q O O Q Q Q Q T T
+2x r13 T Q Q Q G G Q Q O O Q Q Q Q T T
+2x r14 T Q Q Q O Q Q O O Q Q Q Q Q T T
+2x r15 t T T T T T T T T T T T T T T t
+2x r16 t T T T T T T T T T T T T T T t
+2x r17 t T T T T T T T T T T T T T T t
+2x r18 t T T T T T T T T T T T T T T t
+2x r19 t T T T T T T T T T T T T T T t
+2x r20 t T T T T T T T T T T T T T T t
+2x r21 t T T T T T T T T T T T T T T t
+2x r22 t T T T T T T T T T T T T T T t
+2x r23 t y t y t y t y t y t y t y t y
+# 1x 印图各列深灰粒数 c0..c6: 3,2,1,2,1,4,2  3 粒整列 at c0
+# 2x 层印图各列深灰粒数 c1..c14: 1,8,4,4,2,4,3,4,3,5,5,3,4,3  3 粒整列 at c7,c9,c12,c14

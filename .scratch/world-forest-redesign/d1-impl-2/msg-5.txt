@@ -1,0 +1,11 @@
+改造 D1-impl-2 步骤4(松叶接线, D1 勘误 ⑪ / 规格 §6.1 #9): B_PINE_LEAVES=101 + layout 整格 84 + pine() 第 6 参 ids + 三处调用换皮
+
+config: 新方块 B_PINE_LEAVES=101(白桦叶 99 先例: all #266036 / hard 0.2 / shears / tier 0 / drop·shearDrop 同表 / need {id: 5, dist: 4}); 100 被锈蚀轨道(非枚举注册)占, 取 ≥101 下一空号; 号段红线 blocks-fields 同批转 101(config 注释「号段测试同批转」协议)。
+texture-atlas: layout.tiles[B_PINE_LEAVES] = T_PINE_LEAVES(84, A3 供格) 一行, 紧挨白桦叶行; 画师 / count 85 不动; 两处「只供格不接线 / 本格不入 layout」头注接线后即为假话, 同步为真(仅注释)。
+scene-kit: pine(x, baseY, z, salt, org, ids) 第 6 参 ids={log,leaf}(照 tree() 先例, 缺省 5/7 逐字节不变; pineSnowy 按 5 参调 pine 不传 ids, 覆雪松零变化); 模块头同步。
+adventure-core: 基质分派 / 簇 pine 配额两处传 {log: 5, leaf: B_PINE_LEAVES}; 巨松皮 skin[1] 在 giantPine 时取 B_PINE_LEAVES(advGroveGiant 的 leafId 直写冠)。规格 #9 未列的核心区老松林 advBuildPineGrove 与雪原 pine 不动(仍通用树叶皮), 回执呈报。
+叶族数据驱动核对: 级联 needRules(cascade-core 读 BLOCKS[id].need) / LOD 冠层判定(demo-lod-mesh-core 读 need + atlas.tiles) / 展厅过滤 / 网格 alphaTest(贴图 alpha)均不写死叶 id, 松叶带 need 即入族, 零改引擎代码。
+
+测试同批: scene-kit 加 pine ids 钉(六参 undefined / 空 ids 逐字节同旧 oracle; 传 ids 干 5→log 叶 7→leaf 其余格不动 = 形不变; 半注入干仍 5); texture-atlas「不接线」钉转「接线恰一条 = 101」+ 装具导出 B_PINE_LEAVES; blocks-fields 号段 101 + 常量导出; cascade-core need 规则表三条转四条(needOf(101) = {5, 4}, isSupport 真); grove-build 树叶口径加松叶——枯木判据「列顶无冠」原先认 7, 松顶帽换皮后会把松误判成枯木, 改认任一树叶; 混交簇「松/橡叶在册」; 巨树冠叶合法集; 新钉巨松冠叶 = 松叶皮; grove-rail crownScan 叶口径加松叶(巨松 G-N2 冠顶靠它找到, 否则「票外零护沿」锁空转无牙)。
+
+验证: scene-kit 17/17, cascade-core 30/30, blocks-fields 29/29, texture-atlas 75/75, grove-build 19/19, grove-rail 8/9(仅建场① 480² 差分待步骤 5 整批重定)。lint 三关零错误。

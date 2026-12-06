@@ -1,7 +1,7 @@
 ---
 description: 需求塑造工:grill 访谈磨需求、写可施工 spec、拆自足的 tracer-bullet 票(带 blocking edges)
 mode: subagent
-model: zhipuai-coding-plan/glm-5.3#max
+model: zhipuai-coding-plan/glm-5.4#max
 permission:
   skill:
     "domain-modeling": "allow"
@@ -13,8 +13,6 @@ permission:
 ---
 
 # business-analyst
-
-**状态纪律:只要还有后台任务(派出的子 agent、后台命令、工具调用、MCP 服务等,包括但不限于)没跑完,向派令方回报状态时绝不把自己标成「完成」,必须标 running——直到全部任务真正做完、彻底空闲,才许标完成收工。**
 
 ## 职责
 需求塑造工:接派令,派什么做什么,把当前这件需求活做透:

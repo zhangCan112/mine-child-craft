@@ -1,0 +1,295 @@
+######## D5 翼贴图 2× 重排 · A4（画布 256² · 等比 ×2 · 五色不变） ########
+# 字母: g 金骨主[233,177,21] · l 金高光[253,255,118] · n 膜亮缘[208,138,90] · v 膜主[176,85,58] · z 暗折线[138,64,40]
+#   (五色 = glider-ui-spec §6.3 / js/mob-look/player.js 常量 / icons.js ITEM_PIX.glider 同源钉值; 字母为本交付新定, 避开定稿已占字母)。
+# UV 落位(本岗新排, 与 §4.1 三盒及人形区不重叠, 画布 256² 内):
+#   骨杆 wingL  uv [136,136] size [2,24,2]   → 区 [136..144, 136..162]
+#   膜   wingL2 uv [152,136] size [2,24,20]  → 区 [152..178, 136..162]
+#   翼尖 wingL3 uv [136,172] size [2,2,2]   → 区 [136..144, 172..176]
+#   翼区总占 [136..178, 136..176]; 人形区 y≤128 · 帽冠 y≤26 · 帽檐环 y≤58 · 背包 x≤36 —— 全部无交(脚本已断言)。
+# 1× 回退档(画布 128²): 翼维持现状 uv [68,68]/[76,68]/[68,86] 不重排(逐面字符画见 maps-1x.txt)。
+# 展/收两态同一份贴图承载(翼的展收是骨旋转, 非贴图变体; 膜 left/right 主面=展平可见, top/bottom 窄边=前后缘)。
+# node gen-maps.js 可重出。
+
+== 2x wingL(骨杆).front  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[138,138,2,24]
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+
+== 2x wingL(骨杆).back  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[142,138,2,24]
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+
+== 2x wingL(骨杆).left  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[136,138,2,24]
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+
+== 2x wingL(骨杆).right  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[140,138,2,24]
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+gg
+
+== 2x wingL(骨杆).top  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[138,136,2,2]
+gg
+gg
+
+== 2x wingL(骨杆).bottom  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[140,136,2,2]
+gg
+gg
+
+== 2x wingL2(膜).front  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[172,156,2,24]
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+
+== 2x wingL2(膜).back  (24 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[194,156,2,24]
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+
+== 2x wingL2(膜).left  (24 行 x 20 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[152,156,20,24]
+ggnnvvvvvvvvvvvvzzvv
+ggnnvvvvvvvvvvvvzzvv
+ggnnggggvvvvvvvvzzvv
+ggnnggggvvvvvvvvzzvv
+ggnnggggggggggvvzzvv
+ggnnggggggggggvvzzvv
+ggnnvvggggvvvvggggvv
+ggnnvvggggvvvvggggvv
+ggnnvvggvvggvvvvzzvv
+ggnnvvggvvggvvvvzzvv
+ggnnvvggvvggvvvvzzvv
+ggnnvvggvvggvvvvzzvv
+ggnnvvvvggvvggvvzzvv
+ggnnvvvvggvvggvvzzvv
+ggnnvvvvggvvvvggzzvv
+ggnnvvvvggvvvvggzzvv
+ggnnvvvvggvvvvvvzzvv
+ggnnvvvvggvvvvvvzzvv
+ggnnvvvvggvvvvvvzzvv
+ggnnvvvvggvvvvvvzzvv
+ggnnvvvvvvggvvvvzzvv
+ggnnvvvvvvggvvvvzzvv
+ggnnvvvvvvggvvvvzzvv
+ggnnvvvvvvggvvvvzzvv
+
+== 2x wingL2(膜).right  (24 行 x 20 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[174,156,20,24]
+vvzzvvvvvvvvvvvvnngg
+vvzzvvvvvvvvvvvvnngg
+vvzzvvvvvvvvggggnngg
+vvzzvvvvvvvvggggnngg
+vvzzvvggggggggggnngg
+vvzzvvggggggggggnngg
+vvggggvvvvggggvvnngg
+vvggggvvvvggggvvnngg
+vvzzvvvvggvvggvvnngg
+vvzzvvvvggvvggvvnngg
+vvzzvvvvggvvggvvnngg
+vvzzvvvvggvvggvvnngg
+vvzzvvggvvggvvvvnngg
+vvzzvvggvvggvvvvnngg
+vvzzggvvvvggvvvvnngg
+vvzzggvvvvggvvvvnngg
+vvzzvvvvvvggvvvvnngg
+vvzzvvvvvvggvvvvnngg
+vvzzvvvvvvggvvvvnngg
+vvzzvvvvvvggvvvvnngg
+vvzzvvvvggvvvvvvnngg
+vvzzvvvvggvvvvvvnngg
+vvzzvvvvggvvvvvvnngg
+vvzzvvvvggvvvvvvnngg
+
+== 2x wingL2(膜).top  (20 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[172,136,2,20]
+gg
+gg
+nn
+nn
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+zz
+zz
+
+== 2x wingL2(膜).bottom  (20 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[174,136,2,20]
+gg
+gg
+nn
+nn
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+vv
+zz
+zz
+
+== 2x wingL3(翼尖粒).front  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[138,174,2,2]
+ll
+ll
+
+== 2x wingL3(翼尖粒).back  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[142,174,2,2]
+ll
+ll
+
+== 2x wingL3(翼尖粒).left  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[136,174,2,2]
+ll
+ll
+
+== 2x wingL3(翼尖粒).right  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[140,174,2,2]
+ll
+ll
+
+== 2x wingL3(翼尖粒).top  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[138,172,2,2]
+ll
+ll
+
+== 2x wingL3(翼尖粒).bottom  (2 行 x 2 列)  —— 等比 ×2(= 1× 结构层每格 2×2; 辐条折线随之翻倍连续) · rect=[140,172,2,2]
+ll
+ll

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  D5 原型 · 动画候选对照（设计工具 · 一次性原型 · 非交付物）
+  ------------------------------------------------------------
+  回答的设计问题: 「轻润饰动画」比现状的钟摆式走路多出多少「活」的感觉。
+  用法: 双击打开; 左 = 现状动画 (逐式照 js/avatar.js), 右 = 轻润饰 (AN-1)。
+        按钮 / 数字键 1-4 切动作, Q/W/E 切视角, S 慢放。
+        URL: ?mode=walk|sprint|idle|jump  &view=shoulder|front|side
+  动画内核在 ./d5-anim.js (与 strip.html 共用)。
+  ============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D5 原型 · 动画候选对照（设计工具，非交付物）</title>
+<style>
+  html, body { margin: 0; background: #20242b; color: #fff; overflow: hidden;
+    font: 14px/1.35 "Microsoft YaHei", system-ui, sans-serif; }
+  #wrap { position: relative; display: inline-block; }
+  canvas { display: block; }
+  .lab { position: absolute; left: 0; width: 100%; text-align: center; pointer-events: none;
+    text-shadow: 0 1px 2px #000, 0 0 6px #000; font-size: 16px; font-weight: 600; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 10px; text-align: center; }
+  #bar button { margin: 0 4px; padding: 6px 14px; font: 14px "Microsoft YaHei", sans-serif;
+    background: rgb(0 0 0 / 55%); color: #fff; border: 2px solid rgb(255 255 255 / 35%);
+    border-radius: 10px; cursor: pointer; }
+  #bar button.on { background: rgb(124 252 0 / 35%); border-color: #7cfc00; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="labs"></div></div>
+<div id="bar"></div>
+<script src="../../../../lib/three.min.js"></script>
+<script src="../../../../js/mob-look-kit.js"></script>
+<script src="../../../../js/mob-look/player.js"></script>
+<script src="./d5-skins.js"></script>
+<script src="./d5-skins2.js"></script>
+<script src="./d5-anim.js"></script>
+<script>
+'use strict';
+(function () {
+  const D = window.D5ANIM;
+  const q = new URLSearchParams(location.search);
+  const TW = 700; const TH = 720; const W = TW * 2; const H = TH;
+  let mode = q.get('mode') || 'walk';
+  let view = q.get('view') || 'shoulder';
+  let slow = false;
+
+  const wrap = document.getElementById('wrap');
+  const labs = document.getElementById('labs');
+  const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H);
+  wrap.insertBefore(renderer.domElement, labs);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x8fc9ef);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 0.75);
+  sun.position.set(17, 4, 4);
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshLambertMaterial({color: 0x6fb44a}));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  function mk(key, x, title) {
+    const a = D.mkActor(scene, key, x, title);
+    const d = document.createElement('div');
+    d.className = 'lab'; d.textContent = title;
+    Object.assign(d.style, {left: (x < 0 ? 0 : TW) + 'px', width: TW + 'px', top: '8px'});
+    labs.appendChild(d);
+    return a;
+  }
+  /* look=ref: 右侧换成「按 PO 参考照换装」的 1× 稿 (d5-skins2.js) */
+  const NEWKEY = q.get('look') === 'ref' ? 'pd2_sk1_md1b' : 'pd_sk1_md1b';
+  if (q.get('hat') && window.PD_PROTO2) window.PD_PROTO2.setHat(q.get('hat')); /* ?hat=zig|dots: 2× 帽面白纹 (本页右侧是 1× 稿, 无效; 留着与 strip 一致) */
+  const A = mk('player', -3, '左：现状动画');            /* 现状贴图 + 现状动画 */
+  const B = mk(NEWKEY, 3, q.get('look') === 'ref' ? '右：新造型 + 轻润饰动画' : '右：轻润饰动画（重绘 + 立体件同一套）');
+  const blink = D.mkBlink(B, NEWKEY); /* 材质按 look 类型缓存: 右侧单独一份 look, 换图不影响左侧 */
+
+  /* ---------- 镜头 (相对人物脚底; 取游戏内几何) ---------- */
+  const VIEWS = {
+    shoulder: {pos: [0.55, 1.80, 3.2], look: [0.55, 1.80, 0], fov: 72},
+    front: {pos: [0, 1.62, -3.2], look: [0, 1.62, 0], fov: 72},
+    side: {pos: [3.2, 1.5, 0.6], look: [0, 0.95, 0], fov: 72},
+  };
+  const cam = new THREE.PerspectiveCamera(72, TW / TH, 0.05, 400);
+  let last = performance.now();
+  function frame(now) {
+    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (slow) dt *= 0.25;
+    for (const a of [A, B]) D.drive(a, dt, mode);
+    D.stepNow(A, dt, mode); D.stepNew(B, dt, mode, blink);
+    const v = VIEWS[view] || VIEWS.shoulder;
+    renderer.setScissorTest(true);
+    [A, B].forEach((a, i) => {
+      A.root.visible = i === 0; B.root.visible = i === 1; /* 各画各的, 不把对面那只拍进背景 */
+      const x = i * TW; const glY = 0;
+      renderer.setViewport(x, glY, TW - 4, TH);
+      renderer.setScissor(x, glY, TW - 4, TH);
+      cam.fov = v.fov; cam.aspect = (TW - 4) / TH; cam.updateProjectionMatrix();
+      cam.position.set(a.root.position.x + v.pos[0], v.pos[1], v.pos[2]);
+      cam.lookAt(a.root.position.x + v.look[0], v.look[1], v.look[2]);
+      renderer.render(scene, cam);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- 按钮 ---------- */
+  const bar = document.getElementById('bar');
+  function group(items, set) {
+    items.forEach(([id, text]) => {
+      const b = document.createElement('button');
+      b.textContent = text; b.dataset.id = id;
+      b.onclick = () => { set(id); sync(); };
+      bar.appendChild(b);
+    });
+  }
+  function sync() {
+    for (const b of bar.children) if (b.dataset) b.classList.toggle('on', b.dataset.id === mode || b.dataset.id === view || (b.dataset.id === 'slow' && slow));
+  }
+  group([['walk', '1 走路'], ['sprint', '2 跑步'], ['idle', '3 站着不动'], ['jump', '4 跳 · 落地']], (id) => { mode = id; });
+  bar.appendChild(document.createTextNode('　'));
+  group([['shoulder', 'Q 越肩'], ['front', 'W 正面'], ['side', 'E 侧面']], (id) => { view = id; });
+  bar.appendChild(document.createTextNode('　'));
+  group([['slow', 'S 慢放']], () => { slow = !slow; });
+  addEventListener('keydown', (e) => {
+    const m = {Digit1: 'walk', Digit2: 'sprint', Digit3: 'idle', Digit4: 'jump'};
+    const vv = {KeyQ: 'shoulder', KeyW: 'front', KeyE: 'side'};
+    if (m[e.code]) mode = m[e.code];
+    if (vv[e.code]) view = vv[e.code];
+    if (e.code === 'KeyS') slow = !slow;
+    sync();
+  });
+  sync();
+})();
+</script>
+</body>
+</html>

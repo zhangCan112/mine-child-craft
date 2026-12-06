@@ -1,0 +1,8 @@
+
+> mine-child-craft@1.0.0 lint
+> eslint . && stylelint "css/**/*.css" && htmlhint index.html
+
+
+   Config loaded: E:\my-craft-demo\.htmlhintrc
+
+Scanned 1 files, no errors found (10 ms).

@@ -1,0 +1,18 @@
+[
+  { "name": "D1-R0-home-roof-N",      "x": 221.5, "y": "top+4", "z": 241.5, "yaw": 0, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "D1-R1-north-path",       "x": 219,   "y": "top",   "z": 200,   "yaw": 0, "pitch": 0.06, "fp": true, "hideHud": true },
+  { "name": "D1-R1-K1-copse",         "x": 172,   "y": "top",   "z": 200,   "yaw": 0, "pitch": 0.10, "fp": true, "hideHud": true },
+  { "name": "D1-R2-north-path",       "x": 219,   "y": "top",   "z": 140,   "yaw": 0, "pitch": 0.06, "fp": true, "hideHud": true },
+  { "name": "D1-R2-grass-closeup",    "x": 219,   "y": "top+1", "z": 140,   "yaw": 0, "pitch": -0.60, "fp": true, "hideHud": true },
+  { "name": "D1-R2-L4-ridge-lookback","x": 219,   "y": "top",   "z": 104,   "yaw": 3.14159, "pitch": 0.02, "fp": true, "hideHud": true },
+  { "name": "D1-R2-L1-pine-ridge",    "x": 319,   "y": "top",   "z": 176,   "yaw": -2.70, "pitch": 0.08, "fp": true, "hideHud": true },
+  { "name": "D1-R2-L2-birch-table",   "x": 118,   "y": "top",   "z": 186,   "yaw": -1.5708, "pitch": 0.10, "fp": true, "hideHud": true },
+  { "name": "D1-R3-north-path",       "x": 219,   "y": "top",   "z": 80,    "yaw": 0, "pitch": 0.06, "fp": true, "hideHud": true },
+  { "name": "D1-R3-L5-hollow",        "x": 232,   "y": "top",   "z": 100,   "yaw": 0, "pitch": -0.25, "fp": true, "hideHud": true },
+  { "name": "D1-R3-south-L7",         "x": 290,   "y": "top",   "z": 396,   "yaw": 3.14159, "pitch": 0.12, "fp": true, "hideHud": true },
+  { "name": "D1-R3-west-L9",          "x": 70,    "y": "top",   "z": 128,   "yaw": 0, "pitch": 0.10, "fp": true, "hideHud": true },
+  { "name": "D1-topdown-world",       "x": 240,   "y": 240,     "z": 240,   "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true, "hideHud": true },
+  { "name": "D1-topdown-NW",          "x": 120,   "y": 90,      "z": 180,   "yaw": 0, "pitch": -1.2, "noFog": true, "fp": true, "hideHud": true },
+  { "name": "D1-night-R0-look-home",  "x": 221.5, "y": "top+2", "z": 272,   "yaw": 0, "pitch": 0.05, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "D1-night-R2-north-path", "x": 219,   "y": "top",   "z": 140,   "yaw": 3.14159, "pitch": 0.06, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 }
+]

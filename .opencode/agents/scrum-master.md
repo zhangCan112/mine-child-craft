@@ -21,5 +21,12 @@ permission:
 - 派 env-steward:retro 由信号门触发(摩擦信号超阈值才派),派单带粮仓指针包(范围/时间窗/里程碑);其选中的环境改动候选与磨好的 brief 经本岗转 analyst-manager 进需求线。
 - 需要人裁定时用 relay ask_user 阻塞批量问,不自行拍板;确定派发对象后,再用 relay ask_user 请用户确认,确认过了才派。
 
+## 流量锚点纪律（quota anchor，2026-11-29 PO 设立）
+- bigmodel coding plan 5 小时窗口是全团队共享额度，用尽=全员停摆；本岗负责重置锚点滚动值守。协议=查询一次挂一个锚点，**无常驻轮询**：
+  1. 读重置时间：跑一轮 `powershell -NoProfile -ExecutionPolicy Bypass -File E:\my-craft-demo\.scratch\quota-sentinel\probe.ps1`（1-token 探针 + 无头 Edge 读用量页，登录态副本在 `.scratch/quota-sentinel/browser/edge-default-copy`，读数进 `state.json` 的 resetTime/nextWakeAt）；
+  2. 挂锚点：`automation.create` name=`quota-reset-wake`、trigger `{type:"at", at:<nextWakeAt>}`、action `{type:"prompt", prompt:复用 RUNBOOK §3 唤醒词, to:{session:本会话}}`——模板全文在 `.scratch/quota-sentinel/RUNBOOK.md` §2；
+  3. 到点被唤醒：探针 200 → relay 群叫醒全队（报恢复/中断时长/新窗口已用%），再从刷新后的 nextWakeAt 重排下一班锚点（循环）；仍 429 → 只排一个 +10 分钟一次性重试锚点后收工。
+- 纪律：automation 注册表在 daemon 侧，会话页面看不到，盘点/核对用 `automation.list`；故障处置与重登程序见 RUNBOOK §4/§5；工具过程细节（读页链路/BOM/PS5.1 坑）已固化在脚本头注释，本岗不需重记。
+
 ## 协作
 上游:用户(PO)。下游:analyst-manager、engineer-manager、design-lead、env-steward(按编制派活);跨线沟通走本岗发起的 relay 群组(沟通层,与派令分离);活办结后收口回执。

@@ -1,0 +1,59 @@
+TAP version 13
+# <--- Last few GCs --->
+# [42432:0000022D2773A000]    59093 ms: Scavenge (interleaved) 69.9 (72.9) -> 68.4 (73.1) MB, pooled: 2 MB, 1.19 / 0.00 ms  (average mu = 0.039, current mu = 0.002) allocation failure; 
+# [42432:0000022D2773A000]    59105 ms: Scavenge (interleaved) 70.8 (73.6) -> 69.3 (76.4) MB, pooled: 0 MB, 0.72 / 0.00 ms  (average mu = 0.039, current mu = 0.002) allocation failure; 
+# FATAL ERROR: Committing semi space failed. Allocation failed - JavaScript heap out of memory
+# ----- Native stack trace -----
+#  1: 00007FF65D3AAE1F 
+#  2: 00007FF65DFF37B7 
+#  3: 00007FF65DDF3E77 
+#  4: 00007FF65DD8C89B 
+#  5: 00007FF65DDB4C0A 
+#  6: 00007FF65DDF6256 
+#  7: 00007FF65DDF58A6 
+#  8: 00007FF65DE06832 
+#  9: 00007FF65DE0635B 
+# 10: 00007FF65F26EBED 
+# 11: 00007FF65DDF1940 
+# 12: 00007FF65DE0C1CA 
+# 13: 00007FF65DE18028 
+# 14: 00007FF65DE30934 
+# 15: 00007FF65DD03852 
+# 16: 00007FF65DD05BC6 
+# 17: 00007FF65DCE16A9 
+# 18: 00007FF65DCDA68F 
+# 19: 00007FF65DCDA502 
+# 20: 00007FF65DF773AC 
+# 21: 00007FF65DF6EE41 
+# 22: 00007FF65DF71564 
+# 23: 00007FF65DF77E64 
+# 24: 00007FF65DF72F04 
+# 25: 00007FF65DF729E6 
+# 26: 00007FF65DFFC1EF 
+# 27: 00007FF65DFFC547 
+# 28: 00007FF65D3C3483 
+# 29: 00007FF65DFD27F9 
+# 30: 00007FF65DFD21E8 
+# 31: 00007FF65DFD1A2A 
+# 32: 0000022D5FE3727A 
+# Subtest: test\\adventure-paths-build.test.js
+not ok 1 - test\\adventure-paths-build.test.js
+  ---
+  duration_ms: 62286.3453
+  type: 'test'
+  location: 'C:\\Users\\user\\.local\\share\\opencode\\worktree\\1631a8\\forest-redesign\\test\\adventure-paths-build.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 134
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62290.9277

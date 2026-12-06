@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>进图过渡页 · 试看（给 PO 拍板用）· 2026-11-27</title>
+<style>
+  /* ====== 说明：这是设计原型，不是交付物。底图是 480² 真实构建的截帧（u6-proto/shoot-frames.cjs），
+     方块贴图取自游戏自己的贴图图集（out/atlas.png，js/texture-atlas.js 导出）。等待用「占住主线程」模拟，
+     与游戏里同步建场的占法同一种——所以等待期间本页的秒表会停，过渡页上的动效不停。 ====== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #15181f; color: #e9ecf2; font: 15px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 12px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: #b9c0cc; margin: 0 0 8px; }
+  .lead b { color: #fff; }
+  .q { background: #1d222c; border: 1px solid #2c3342; border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .q h2 { font-size: 16px; margin: 0 0 4px; }
+  .q p { margin: 3px 0; color: #c7cdd8; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 5px 0; }
+  .row .k { min-width: 52px; color: #9aa3b2; font-size: 14px; }
+  .row .k.wide { min-width: auto; margin-left: 8px; }
+  .btn { appearance: none; border: 2px solid #3a4356; background: #232a37; color: #e9ecf2; font: 600 14px/1.2 inherit;
+    padding: 7px 12px; border-radius: 10px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .btn.on { border-color: #7ec8ff; background: #1f3a52; color: #fff; }
+  .btn.go { border-color: #e9c46a; background: #4a3a14; }
+  .btn.now { border-color: #ff7a6e; background: #4a1f1b; }
+  .btn.rec { border-color: #8fd18f; background: #1d3a22; }
+  .btn.rec.bad { border-color: #ff9f9f; background: #4a1d1d; }
+  .btn:active { transform: scale(.97); }
+  #hint { color: #9aa3b2; font-size: 14px; }
+
+  /* ====== 舞台：4:3，底图 1024×768 截帧；宽度随窗口高度收，保证和控件同屏 ====== */
+  #stage { position: relative; aspect-ratio: 4 / 3; width: min(100%, calc((100vh - 395px) * 4 / 3)); min-width: min(100%, 420px);
+    margin: 8px auto 4px; overflow: hidden; background: #000; border-radius: 12px; border: 2px solid #2c3342; touch-action: manipulation; }
+  @media (max-width: 860px) { #stage { width: min(100%, calc((100vh - 545px) * 4 / 3)); } } /* 窄屏控件多折一行，给舞台留的高度更少 */
+  .layer { position: absolute; inset: 0; background: center / cover no-repeat; }
+  #after { display: none; }
+
+  /* 触发点 */
+  #hot { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; border: 0; background: none; padding: 0; cursor: pointer; }
+  #hot .ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff; background: rgba(255,255,255,.28);
+    box-shadow: 0 0 0 6px rgba(0,0,0,.35); animation: ring 1.5s ease-out infinite; will-change: transform, opacity; }
+  #hot .core { position: absolute; left: 34px; top: 34px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  #hot .lbl { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; margin-top: 6px;
+    background: rgba(0,0,0,.78); color: #fff; font: 600 16px/1.4 inherit; padding: 6px 12px; border-radius: 10px; }
+  #hot.up .lbl { top: auto; bottom: 100%; margin: 0 0 6px; }
+  @keyframes ring { from { transform: scale(.8); opacity: .95; } to { transform: scale(1.7); opacity: 0; } }
+
+  /* 秒表（脚本逐帧写——等待时会停，用来表示「游戏本体在忙」） */
+  #clock { position: absolute; right: 12px; top: 12px; background: rgba(0,0,0,.7); color: #fff; font: 700 18px/1.3 ui-monospace, Consolas, monospace;
+    padding: 6px 12px; border-radius: 10px; display: none; }
+  #phase { position: absolute; left: 12px; bottom: 12px; background: rgba(0,0,0,.7); color: #fff; font: 600 16px/1.4 inherit; padding: 6px 12px; border-radius: 10px; display: none; }
+
+  /* 揭幕用的格片（脚下先铺好、往外一圈圈铺开） */
+  #cover { position: absolute; inset: 0; display: none; }
+  #cover i { position: absolute; display: block; opacity: 1; transition: opacity .5s ease-out; will-change: opacity; }
+  #cover i.off { opacity: 0; }
+
+  /* ====== 遮罩 ====== */
+  #mask { position: absolute; inset: 0; display: none; opacity: 1; pointer-events: none; }
+  #mask.veilin { opacity: 0; transition: opacity .4s linear; }   /* 渐晕淡入：与游戏里 400ms 同款 */
+  #mask.veilin.in { opacity: 1; }
+  #mask .content { position: absolute; inset: 0; transition: opacity .4s ease; will-change: opacity; }
+  #mask.out .content { opacity: 0; }
+
+  /* 皮（底色）：进探险 = 夜空（与开机画面同一张渐变）；传送门 = 紫；边界白闪 = 暖白 */
+  .skin-night { background: linear-gradient(#2b3856 0%, #1b2438 58%, #141b2b 100%); --base: #1b2438; --ink: #fff; --ink2: rgba(255,255,255,.8); }
+  .skin-purple { background: radial-gradient(ellipse at center, #eadcff 0%, #c9a6f5 48%, #a06ef2 100%); --base: #c9a6f5; --ink: #3a1660; --ink2: rgba(58,22,96,.78); }
+  .skin-white { background: radial-gradient(ellipse at center, #fffaf0 0%, #fff4d6 48%, #ffefd0 100%); --base: #fff4d6; --ink: #6b4a1e; --ink2: rgba(107,74,30,.72); }
+  /* 现状渐晕（照抄游戏里现在的 #portalVeil / #portalVeil.edge：半透明，旧画面会透出来） */
+  .skin-veil-purple { background: radial-gradient(ellipse at center, rgba(232,214,255,.82) 0%, rgba(178,128,240,.90) 48%, #a06ef2 100%); }
+  .skin-veil-white { background: radial-gradient(ellipse at center, rgba(255,250,240,.88) 0%, rgba(255,244,214,.92) 48%, #ffefd0 100%); }
+
+  /* 风格 A：沿用现在开机的加载画面（照抄 css/style.css 的 #splash） */
+  .a-grass { position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
+    background: linear-gradient(#5abf5a 0 22px, #3f8f3f 22px 26px, #866043 26px 100%); }
+  .a-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .a-logo { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #fff;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 2px 14px rgba(0,0,0,.5); }
+  .a-logo img { width: 44px; height: 44px; image-rendering: pixelated; }
+  .bar { width: min(320px, 70%); height: 18px; border: 3px solid rgba(255,255,255,.55); border-radius: 9px; background: rgba(0,0,0,.45);
+    overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.5); position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; border-radius: 6px; background: linear-gradient(90deg, #5abf5a, #9fe8a0);
+    animation: slide 1.3s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes slide { from { transform: translateX(-60%); } to { transform: translateX(150%); } }
+  .tip { font-size: 14px; letter-spacing: 2px; color: var(--ink2, rgba(255,255,255,.8)); }
+
+  /* 风格 B：方块往上飘。飘块 = 整幅高的竖条（贴图只画在条顶的伪元素上）——位移用相对自身高度的百分比，
+     关键帧里不出现 var()；动效只动 transform（合成器属性，主线程定住时照常走） */
+  .b-float { position: absolute; inset: 0; overflow: hidden; }
+  .b-float i { position: absolute; top: 0; left: 0; width: var(--s); height: 100%; opacity: .92;
+    animation: rise var(--t) linear infinite; animation-delay: var(--d); will-change: transform; }
+  .b-float i.mid { opacity: .7; } .b-float i.far { opacity: .48; }
+  .b-float i::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: var(--s); background: url(out/atlas.png) no-repeat;
+    background-size: calc(16 * var(--s)) calc(16 * var(--s)); background-position: calc(var(--c) * -1 * var(--s)) calc(var(--r) * -1 * var(--s));
+    image-rendering: pixelated; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  @keyframes rise { from { transform: translateY(102%) rotate(0deg); } to { transform: translateY(-24%) rotate(14deg); } }
+  .b-hero { position: absolute; left: 50%; top: 50%; width: var(--hs); height: var(--hs); margin: calc(var(--hs) * -.62) 0 0 calc(var(--hs) * -.5);
+    background: url(out/atlas.png) no-repeat; background-size: calc(16 * var(--hs)) calc(16 * var(--hs)); image-rendering: pixelated; border-radius: 6px;
+    outline: 3px solid rgba(0,0,0,.2); box-shadow: 0 8px 0 rgba(0,0,0,.24); animation: bob 1.5s ease-in-out infinite alternate; will-change: transform; }
+  .skin-white .b-hero { outline-color: rgba(120,80,30,.38); box-shadow: 0 8px 0 rgba(120,80,30,.34); } /* 暖白皮上主角块（雪块）偏白，描边与投影加深一档 */
+  .skin-white .b-float i::before { box-shadow: 0 3px 0 rgba(120,80,30,.3); }
+  @keyframes bob { from { transform: translateY(-7px); } to { transform: translateY(7px); } }
+  .b-text { position: absolute; left: 0; right: 0; top: 50%; margin-top: calc(var(--hs) * .52); text-align: center; color: var(--ink);
+    font-size: clamp(18px, 2.6vw, 22px); font-weight: 700; letter-spacing: 3px; }
+  .b-bar { position: absolute; left: 50%; bottom: 11%; transform: translateX(-50%); }
+
+  /* 风格 C：极简光点 */
+  .c-dots { position: absolute; left: 50%; top: calc(50% - 36px); transform: translate(-50%, -50%); display: flex; gap: 14px; }
+  .c-dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); opacity: .25; animation: dot 1.5s ease-in-out infinite; will-change: opacity; }
+  .c-dots i:nth-child(2) { animation-delay: .22s; } .c-dots i:nth-child(3) { animation-delay: .44s; }
+  @keyframes dot { 0%, 70%, 100% { opacity: .22; } 35% { opacity: 1; } }
+  .c-text { margin-top: 40px; }
+
+  #read { text-align: center; min-height: 24px; margin: 4px 0 0; font-weight: 600; font-size: 15px; }
+  #log { font-size: 14px; color: #aeb6c3; min-height: 20px; text-align: center; }
+  .fine { color: #8d95a4; font-size: 13px; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border: 1px solid #2c3342; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #1d222c; }
+  @media (prefers-reduced-motion: reduce) { .bar i, .b-hero, .c-dots i, #hot .ring { animation: none; } .b-float { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>进图过渡页 · 试看（给 PO 拍板用）</h1>
+  <p class="lead">进了大地图以后，<b>点「探险模式」</b>和<b>切地图</b>要等一会儿（电脑上 1 秒上下，平板上更久）。等的时候，现在游戏画面是<b>定住</b>的。
+    下面是三种过渡页的做法，点一点比较。画面底图是 480² 真实构建的截帧；方块贴图就是游戏里自己的贴图（不用新画素材）。</p>
+
+  <div class="q">
+    <p>① 选<b>场景</b>、<b>风格</b>、<b>等多久</b> → ② 点画面里跳动的<b>白圈</b> → ③ 看<b>等待的时候画面像什么</b>、等完以后<b>怎么接到新画面</b>。
+      右上角的秒表在等待时会<b>停住</b>（= 游戏本体在忙，和真机一样）；过渡页上的方块 / 光点<b>应该照常在动</b>。想对比就按红色按钮「播放现状」。</p>
+    <div class="row"><span class="k">场景</span><span id="scRow"></span></div>
+    <div class="row"><span class="k">风格</span><span id="stRow"></span><span class="k wide">等多久</span><span id="wRow"></span></div>
+    <div class="row"><span class="k">加载条</span>
+      <button class="btn" data-bar="0">不加（推荐）</button><button class="btn" data-bar="1">加一条来回滑的绿条</button>
+      <span class="k wide">切地图</span>
+      <button class="btn" data-keep="0">也换过渡页（推荐）</button><button class="btn" data-keep="1">保持现在的紫 / 白闪，不加动效</button>
+    </div>
+    <div class="row">
+      <button class="btn go" id="replay">↻ 回到起点，再放一次</button>
+      <button class="btn now" id="playNow">▶ 播放现状（不加过渡）</button>
+      <span id="hint">然后点画面里的白圈 ▶</span>
+    </div>
+    <p class="fine">「进冒险模式」一按下就出过渡页（按下即盖），松手才开始等；其余几幕沿用现在「点下去才起」的节奏。</p>
+  </div>
+
+  <div id="stage">
+    <div class="layer" id="before"></div>
+    <div class="layer" id="after"></div>
+    <div id="cover"></div>
+    <div id="mask"><div class="content" id="mcontent"></div></div>
+    <button id="hot" type="button"><span class="ring"></span><span class="core"></span><span class="lbl" id="hotLbl"></span></button>
+    <div id="clock">0.00 秒</div>
+    <div id="phase"></div>
+  </div>
+  <div id="read"></div>
+  <div class="row" style="justify-content:center">
+    <span class="k" style="min-width:auto">刚才等待的时候，过渡页上的东西在动吗？</span>
+    <button class="btn rec" id="recOk">一直在动</button><button class="btn rec bad" id="recBad">卡住不动</button>
+  </div>
+  <div id="log"></div>
+
+  <div class="q">
+    <h2>三种风格是什么</h2>
+    <table>
+      <tr><th style="width:150px">风格</th><th>长什么样</th><th>怎么理解</th></tr>
+      <tr><td><b>A · 沿用现在开机的那张</b></td><td>夜空 + 草地条 + 「方块乐园」+ 来回滑的绿条——和现在打开游戏时看到的是同一张，进探险、切地图都用它。</td><td>两处是<b>同一张</b>。孩子最熟；但切地图时原来的紫色 / 白色「到达感」就没有了。</td></tr>
+      <tr><td><b>B · 新画一张：方块往上飘</b></td><td>按场景换底色（进探险 = 夜空蓝；回程门 / 下界门 = 紫色；走到边界 = 暖白），正中间一块目的地的方块轻轻上下浮，四周有方块慢慢往上飘。</td><td>同一套版式、不同底色：<b>颜色还在讲「我从哪走」</b>，中间那块方块讲「去的是哪种地方」。</td></tr>
+      <tr><td><b>C · 新画一张：极简光点</b></td><td>同样按场景换底色，只有三个一明一暗的小光点和一句话，最安静。</td><td>和 B 同骨架，只是更省、更静；等很久也不吵。</td></tr>
+    </table>
+    <p class="fine">设计线推荐 B（或 C）：保住「紫色 = 走传送门、白色 = 大地让开」这两句孩子已经学会的话，又让等待有东西看。A 也完全可用，只是切地图会少一层意思。</p>
+  </div>
+
+  <div class="q">
+    <h2>请顺手告诉我（面板上答）</h2>
+    <table>
+      <tr><th style="width:70px">问</th><th>问什么</th><th>怎么答</th></tr>
+      <tr><td>问一</td><td>过渡页风格选哪个？</td><td>A 沿用现在开机的 / B 方块往上飘 / C 极简光点</td></tr>
+      <tr><td>问二</td><td>进探险和切地图，要同一套还是各走各的？</td><td>同一套版式、按场景换色（B / C 的做法）/ 两处完全同一张（A 的做法）/ 切地图保持现在的紫·白闪不加动效</td></tr>
+      <tr><td>问三</td><td>要不要一条来回滑的「加载条」？</td><td>不要（只有柔和的动效）/ 要（上面「加载条」按钮可试）</td></tr>
+      <tr><td>问四</td><td>下界传送门、「回家」按钮、死亡回小屋这三处，现在是一瞬间硬切（大地图上会定住一下）。要不要也套上同一个过渡页？</td><td>要 / 不要</td></tr>
+      <tr><td>问五</td><td>过渡页上那句话：现在写的是「正在铺方块，马上就好…」，大地图上有时要等好几秒，「马上」就不准了。改成「正在铺方块…」好吗？</td><td>改 / 不改</td></tr>
+      <tr><td>附</td><td><b>做好以后怎么验</b>：拿 iPad 打开游戏 → 点「探险模式」→ 等待的那几秒，过渡页上的方块应该<b>一直在动</b>。（现在游戏里还看不到过渡页——本页是做出来之前的样张。）</td><td>在动 / 不动</td></tr>
+    </table>
+    <p class="fine">原型说明：这里的「等多久」是手动设的，真机时长随设备变——过渡页的设计不绑具体秒数。底图：out/frame-1…6（headless Chrome、480²、1024×768）；
+      现状渐晕照抄 css/style.css 的 #portalVeil；风格 A 照抄 #splash。</p>
+  </div>
+</div>
+

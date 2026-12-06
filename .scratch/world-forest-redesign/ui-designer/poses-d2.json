@@ -1,0 +1,22 @@
+[
+  { "name": "50_spawn_first_tp",            "x": 218.5, "y": "top",    "z": 233.5, "yaw": 0,        "pitch": 0,      "settle": 3000 },
+  { "name": "51_spawn_turn_home_tp",        "x": 218.5, "y": "top",    "z": 233.5, "yaw": 3.14159,  "pitch": 0.12,   "settle": 2500 },
+  { "name": "52_mill_from_south_path_fp",   "x": 221.5, "y": "top",    "z": 265,   "yaw": -0.983,   "pitch": 0.35,   "fp": true,  "hideHud": true },
+  { "name": "53_mill_from_plaza_sw_fp",     "x": 237.5, "y": "top",    "z": 248.5, "yaw": 2.617,    "pitch": 0.4,    "fp": true,  "hideHud": true },
+  { "name": "54_mill_from_hut_roof_fp",     "x": 221.5, "y": "top+3",  "z": 241.5, "yaw": -2.475,   "pitch": 0.15,   "fp": true,  "hideHud": true },
+  { "name": "55_tower_from_east_road_fp",   "x": 262,   "y": "top",    "z": 234.5, "yaw": -1.212,   "pitch": 0.25,   "fp": true,  "hideHud": true },
+  { "name": "56_tower_from_ring1_fp",       "x": 276.5, "y": "top",    "z": 242,   "yaw": 0.19,     "pitch": 0.3,    "fp": true,  "hideHud": true },
+  { "name": "57_tower_night_fp",            "x": 262,   "y": "top",    "z": 234.5, "yaw": -1.212,   "pitch": 0.25,   "fp": true,  "hideHud": true, "dayTime": 18000, "settle": 2500 },
+  { "name": "58_coalpit_from_spur_fp",      "x": 262.5, "y": "top",    "z": 222,   "yaw": -0.576,   "pitch": 0.2,    "fp": true,  "hideHud": true },
+  { "name": "59_ironpit_from_south_rim_fp", "x": 187,   "y": "top",    "z": 218,   "yaw": 0.395,    "pitch": 0.45,   "fp": true,  "hideHud": true },
+  { "name": "60_cave_from_north_path_fp",   "x": 218.5, "y": "top",    "z": 180,   "yaw": -0.371,   "pitch": 0.08,   "fp": true,  "hideHud": true },
+  { "name": "61_cave_close_fp",             "x": 220.5, "y": "top",    "z": 176,   "yaw": -0.29,    "pitch": 0.12,   "fp": true,  "hideHud": true },
+  { "name": "62_lake_from_I1_fp",           "x": 196.5, "y": "top",    "z": 227,   "yaw": 0.071,    "pitch": 0.05,   "fp": true,  "hideHud": true },
+  { "name": "63_lake_from_above_fp",        "x": 196,   "y": 38,      "z": 232,   "yaw": 0,        "pitch": -0.75,  "fp": true,  "hideHud": true, "noFog": true },
+  { "name": "64_pond_from_I8_fp",           "x": 259.5, "y": "top",    "z": 285,   "yaw": 2.85,     "pitch": -0.12,  "fp": true,  "hideHud": true },
+  { "name": "65_north_path_ground_fp",      "x": 218.5, "y": "top",    "z": 200,   "yaw": 0,        "pitch": -0.18,  "fp": true,  "hideHud": true },
+  { "name": "66_inner_ring_from_above_fp",  "x": 246,   "y": 45,      "z": 262,   "yaw": 0,        "pitch": -1.2,   "fp": true,  "hideHud": true, "noFog": true },
+  { "name": "67_dirt_outer_ring_fp",        "x": 306,   "y": "top",    "z": 150,   "yaw": -2.76,    "pitch": -0.12,  "fp": true,  "hideHud": true },
+  { "name": "68_night_ring1_look_home_fp",  "x": 221.5, "y": "top+2",  "z": 272,   "yaw": 0,        "pitch": 0.05,   "fp": true,  "hideHud": true, "dayTime": 18000, "settle": 2500 },
+  { "name": "69_night_spawn_turn_home_tp",  "x": 218.5, "y": "top",    "z": 233.5, "yaw": 3.14159,  "pitch": 0.12,   "dayTime": 18000, "settle": 2500 }
+]

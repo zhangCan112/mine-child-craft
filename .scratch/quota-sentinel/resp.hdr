@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+Date: Sun, 06 Dec 2026 09:35:20 GMT
+Content-Type: application/json; charset=UTF-8
+Content-Length: 440
+Connection: keep-alive
+Alt-Svc: h3=":443"; ma=3600
+Set-Cookie: acw_tc=ac10a28117965497195538635e13c85f4bbb716229a750dd250bae048fcde4;path=/;HttpOnly;Max-Age=1800
+ga-traceid: 2bbd29fdaf0cc9469a7828901c1073b6
+Vary: Accept-Encoding
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-LOG-ID: 2026120617351938bb55b18bad49f3
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Request-ID: f23105bb-20cd-4c95-938d-8d3db55c049d
+Vary: Origin
+

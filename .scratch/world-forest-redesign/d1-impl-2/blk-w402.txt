@@ -1,0 +1,57 @@
+test('W4-02 补缺(WA-14, Q18 自动化归本卡): 近圈树账在环带表加权期望 ±15% 内(320²/480², ' +
+    'SceneKit.tree+pine 拦账口径)', () => {
+  /* 口径(W4-02 取数 2026-11-28): 树落位 = SceneKit.tree / pine 调用(视觉件不进体素——体素原木
+     列统计恒 0 不可用, 取数实证); 近圈 = 非核非带非簇、到核矩形切比雪夫距 ≤ nearW; 树账按让树位
+     回加(T-FOR-15 回加口径: 让树是设计强制, 让树位在期望里也是满密度格, 两边同计)。
+     〔D1-impl-2 改断言, design-lead 口径(D1 §6.2)〕原判据「近圈密度/核区密度 ∈ [0.8, 1.2]」D1 后读数
+     2.356(近账 139/15917 vs 核账 37)——近圈槽 0.0044 → 环带 R1 0.010 是设计(§2.6 环带表), 核区 37 棵
+     是受保护清单, 不再是被比对象。新判据 = 近圈树账 / 环带表加权期望 Σ advForestDensity(x,z,'tree')
+     (近圈逐格求和; 开发档回落 ADV_NEWLAND 两档槽, 产线档读环带表 + 林带加成) ∈ [0.85, 1.15]。
+     读数(2026-12-02): 320² 75/70.0 = 1.071(新区 56 + 地标松 7 + 让树 12); 480² 175/193.4 = 0.905
+     (新区橡桦 127 + 新区松 29 + 地标松 7 + 让树 12; 低于 1 的差额 = 让树位/近门/R0~R1 band 1 跳过/
+     冠净空等种植端静态门, 期望不扣)。拦账须 tree + pine 双包: 松走 pine 入口, 单包 tree 漏松。
+     不逐环带钉: 近圈只盖 R1/R2/R3a, 逐环期望各几十棵, 泊松噪声已超 ±15%。 */
+  const probe = (size) => {
+    const w = mkSizedWorld({size});
+    /* 建场前包装 SceneKit.tree / pine 记账(vm 域独立, 包装不跨域) */
+    w.run('(globalThis.__treeLog = []);' +
+      ' for (const n of ["tree", "pine"]) { const rt = SceneKit[n].bind(SceneKit);' +
+      ' SceneKit[n] = function(x, y, z) { globalThis.__treeLog.push([x, z]); return rt(x, y, z); }; }');
+    w.build('home');
+    /* 近圈面积 / 期望 / 树账一遍算完(JSON 安全值)。簇盘判据引 t16 单源 GROVES(T-FOR-16
+       返工适配: 簇树是显式建场件, 不入散布密度账), 世界坐标 = 内容 + o */
+    return JSON.parse(w.run('(function(){' +
+      ' const o = ADV_O; const nearW = ADV_NEWLAND.nearW; const g = ADV_EDGE_GEOM;' +
+      ' const coreX1 = 32 + o.x, coreX2 = 128 + o.x, coreZ1 = 24 + o.z, coreZ2 = 128 + o.z;' +
+      ' const inCore = (x, z) => x >= coreX1 && x < coreX2 && z >= coreZ1 && z < coreZ2;' +
+      ' const inBand = (x, z) => z <= g.north.rect.z2 || z >= g.south.rect.z1 ||' +
+      '   x <= g.west.rect.x2 || x >= g.east.rect.x1;' +
+      ' const groves = ' + JSON.stringify(t16.GROVES.map((gr) => [gr.cx, gr.cz, gr.r])) + ';' +
+      ' const inGrove = (x, z) => groves.some((s) => Math.hypot(x - (s[0] + o.x), z - (s[1] + o.z)) <= s[2]);' +
+      ' const nearD = (x, z) => Math.max(Math.max(coreX1 - x, x - (coreX2 - 1), 0),' +
+      '   Math.max(coreZ1 - z, z - (coreZ2 - 1), 0));' +
+      ' const inNear = (x, z) => !inCore(x, z) && !inBand(x, z) && !inGrove(x, z) && nearD(x, z) <= nearW;' +
+      ' let area = 0; let exp = 0;' +
+      ' for (let x = 40; x < WORLD_W - 40; x++) for (let z = 40; z < WORLD_D - 40; z++) {' +
+      '   if (!inNear(x, z)) continue; area++; exp += advForestDensity(x, z, "tree"); }' +
+      ' let coreN = 0; let nearN = 0;' +
+      ' for (const p of globalThis.__treeLog) {' +
+      '   const x = Math.floor(p[0]); const z = Math.floor(p[1]);' +
+      '   if (inCore(x, z)) { coreN++; continue; } if (inNear(x, z)) nearN++; }' +
+      ' for (const y of ' + JSON.stringify(t15.YIELDS) + ') {' +
+      '   const x = y[0] + o.x; const z = y[1] + o.z;' +
+      '   if (inCore(x, z)) { coreN++; continue; } if (inNear(x, z)) nearN++; }' +
+      ' return {area: area, exp: exp, coreN: coreN, nearN: nearN}; })()'));
+  };
+  for (const size of [320, 480]) {
+    const r = probe(size);
+    assert.ok(r.coreN > 0 && r.nearN > 0,
+        size + '² 核区/近圈树账非空(核 ' + r.coreN + ' 近 ' + r.nearN + ')');
+    assert.ok(r.area > 10000 && r.exp > 0,
+        size + '² 近圈面积 ' + r.area + ' 格 / 期望 ' + r.exp.toFixed(1) + ' 棵非空');
+    const ratio = r.nearN / r.exp;
+    assert.ok(ratio >= 0.85 && ratio <= 1.15,
+        size + '² 近圈树账/环带表加权期望 ' + ratio.toFixed(3) + ' 在 ±15% 内(D1 §6.2; 近账 ' +
+        r.nearN + ' / 期望 ' + r.exp.toFixed(1) + ' = Σ advForestDensity × ' + r.area + ' 格)');
+  }
+});

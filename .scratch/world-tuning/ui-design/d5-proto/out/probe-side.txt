@@ -1,0 +1,41 @@
+image 1016x542  tile 500x460  off 774,564
+== 1x 档 (左格 = 方案甲)  (每行 = 屏幕左 -> 右; # 深灰 · g 中灰耳 · o 米白 · B 蓝 · k 肤)
+01 BBkkkkBB
+02 BBBBBB#B
+03 BBBBBBBB
+04 BBBBBBBB
+05 B#####BB
+06 #o##oo#B
+07 #o##o##B
+08 Boooo##B
+09 B#B#B#BB
+10 BBBBBBBB
+11 BBBBBBBB
+12 ?BBBBBBB
+== 2x 档 (右格 = 定稿方案乙)  (每行 = 屏幕左 -> 右; # 深灰 · g 中灰耳 · o 米白 · B 蓝 · k 肤)
+01 BBBBBBBBBBBBBBBB
+02 BBBBBBBBBBBBBBBB
+03 BBBBBBBBBBBB##BB
+04 BBBBBBBBBBBBBBBB
+05 BBBBBBBBBBBB##BB
+06 BBBBBBBBBBBBBBBB
+07 BBB#########BBBB
+08 BB#ooooooooo#BBB
+09 BB#o#####ooooo##
+10 B##o#####oo#oo##
+11 B##o#####ooooo##
+12 B##oooooo#####BB
+13 B#######oo####BB
+14 B#######oo####BB
+15 BB##o##oo#####BB
+16 BBBBBBBBBBBBBBBB
+17 BBBBBBBBBBBBBBBB
+18 BBBBBBBBBBBBBBBB
+19 kBBBBBBBBBBBBBBB
+20 kBBBBBBBBBBBBBBg
+21 kBBBBBBBBBBBBBBg
+22 kBBBBBBBBBBBBBBk
+23 gBBBBBBBBBBBBBBB
+24 BBBBBBBBBBBBBBBB
+1x 印图各行深灰计数 (列 0..7, 屏幕左->右): 2,2,3,4,1,4,3,0
+2x 印图各行深灰计数 (列 0..15, 屏幕左->右): 0,5,8,4,6,7,7,6,4,3,5,6,5,4,3,3

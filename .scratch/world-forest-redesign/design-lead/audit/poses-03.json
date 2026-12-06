@@ -1,0 +1,17 @@
+[
+  { "name": "30_fresh_spawn_tp", "spawn": true, "settle": 3000 },
+  { "name": "31_fresh_spawn_south_tp", "x": 221.5, "y": "top", "z": 236.5, "yaw": 3.14159, "pitch": 0.1, "settle": 3000 },
+  { "name": "32_lake_from_above_fp", "x": 196, "y": 38, "z": 232, "yaw": 0, "pitch": -0.75, "noFog": true, "fp": true, "hideHud": true },
+  { "name": "33_night_spawn_north_fp", "x": 221.5, "y": "top", "z": 236.5, "yaw": 0, "pitch": 0.05, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "34_night_spawn_south_fp", "x": 221.5, "y": "top", "z": 236.5, "yaw": 3.14159, "pitch": 0.1, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "35_night_r1_look_home_fp", "x": 221.5, "y": "top+2", "z": 272, "yaw": 0, "pitch": 0.05, "dayTime": 18000, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "36_grove_GS1_edge_fp", "x": 262, "y": "top", "z": 286, "yaw": 3.14159, "pitch": 0.12, "fp": true, "hideHud": true, "settle": 2500 },
+  { "name": "37_grove_GS1_inside_fp", "x": 262, "y": "top", "z": 304, "yaw": 3.14159, "pitch": 0.45, "fp": true, "hideHud": true },
+  { "name": "38_grove_GN3_edge_fp", "x": 266, "y": "top", "z": 118, "yaw": 3.14159, "pitch": 0.12, "fp": true, "hideHud": true },
+  { "name": "39_home_roof_N_fp", "x": 221.5, "y": "top+4", "z": 241.5, "yaw": 0, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "40_home_roof_E_fp", "x": 221.5, "y": "top+4", "z": 241.5, "yaw": -1.5708, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "41_home_roof_S_fp", "x": 221.5, "y": "top+4", "z": 241.5, "yaw": 3.14159, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "42_home_roof_W_fp", "x": 221.5, "y": "top+4", "z": 241.5, "yaw": 1.5708, "pitch": 0.04, "fp": true, "hideHud": true },
+  { "name": "43_hut_from_path_fp", "x": 221.5, "y": "top", "z": 226, "yaw": 3.14159, "pitch": 0.08, "fp": true, "hideHud": true },
+  { "name": "44_farm_field_fp", "x": 226, "y": "top+2", "z": 230, "yaw": -2.55, "pitch": -0.35, "fp": true, "hideHud": true }
+]

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  D5 原型 · 左右朝向探针 (设计工具 · 一次性 · 非交付物)
+  ------------------------------------------------------------
+  回答的设计问题: PO 拍板的定稿图 fin-torso.png 里, 大象印图的垂鼻 / 眼 / 耳 / 尾
+  各落在屏幕的哪一侧 (贴图列号 -> 屏幕左右 的实测, 不靠肉眼估坐标)。
+  做法: 用对照页 (index.html) 同一套相机与裁切数学, 把身正面每个纹素中心投影到
+  整幅像素坐标, 到 PNG 上取色分类, 还原成「屏幕左 -> 右」的网格。
+  用法: chrome --headless=new --allow-file-access-from-files --dump-dom "file:///.../probe-side.html"
+  ============================================================ -->
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>probe</title></head>
+<body>
+<pre id="out">pending</pre>
+<script src="../../../../lib/three.min.js"></script>
+<script>
+'use strict';
+(async function () {
+  const FW = 2048; const FH = 1536; const TOP = 54; const GAP = 8;
+  const S = 0.9375 / 16; /* 1× 模型像素 = 多少格 */
+  function load(src) {
+    return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  }
+  /* 与 index.html inGame('torso') 完全相同的机位与裁切 */
+  const setups = {
+    torso: {pos: [0, 1.12, -2.1], look: [0, 1.08, 0], pad: [250, 230],
+        box: [-0.5, 0.62, -0.3, 0.5, 1.52, 0.3]},
+    front: {pos: [0, 1.62, -3.2], look: [0, 1.62, 0], pad: [270, 385]},
+  };
+  function fullCam(s) {
+    const c = new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+    c.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    c.lookAt(s.look[0], s.look[1], s.look[2]);
+    c.updateMatrixWorld();
+    return c;
+  }
+  function offsets(s) {
+    const bb = s.box || [-0.56, 0, -0.3, 0.56, 1.91, 0.3];
+    const CW = s.pad[0] * 2; const CH = s.pad[1] * 2;
+    const fullCam = new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+    fullCam.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    fullCam.lookAt(s.look[0], s.look[1], s.look[2]);
+    fullCam.updateMatrixWorld();
+    let minX = 1e9; let maxX = -1e9; let minY = 1e9; let maxY = -1e9;
+    const v = new THREE.Vector3();
+    for (const xx of [bb[0], bb[3]]) for (const yy of [bb[1], bb[4]]) {
+      for (const zz of [bb[2], bb[5]]) {
+        v.set(xx, yy, zz).project(fullCam);
+        const px = (v.x + 1) / 2 * FW; const py = (1 - v.y) / 2 * FH;
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      }
+    }
+    const offX = Math.round((minX + maxX) / 2 - CW / 2);
+    const lo = maxY + 10 - CH; const hi = minY - 18;
+    const offY = s.box ? Math.round((minY + maxY) / 2 - CH / 2 + CH * 0.04) :
+        Math.round(lo <= hi ? (lo + hi) / 2 : hi);
+    return {CW, CH, offX, offY};
+  }
+  /* 取色分类 (正面受光 ≈ 0.65~0.75 倍, 阈值按相对关系) */
+  function cls(r, g, b) {
+    const mx = Math.max(r, g, b);
+    if (b - r > 45) return 'B';                       /* 蓝: 卫衣 / 裤 */
+    if (r - b > 40 && r > 110 && g > 80) return 'k';  /* 肤 */
+    if (mx < 85) return '#';                          /* 深灰轮廓 / 镜片 */
+    if (mx < 135) return 'g';                         /* 中灰 (耳) */
+    if (Math.abs(r - b) < 34) return 'o';             /* 米白 / 浅色 */
+    return '?';
+  }
+  const out = [];
+  try {
+    const im = await load('out/fin-torso.png');
+    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const g2 = cv.getContext('2d'); g2.drawImage(im, 0, 0);
+    const data = g2.getImageData(0, 0, im.width, im.height).data;
+    const at = (x, y) => { const o = ((y | 0) * im.width + (x | 0)) * 4; return [data[o], data[o + 1], data[o + 2]]; };
+    const s = setups.torso; const o = offsets(s);
+    out.push('image ' + im.width + 'x' + im.height + '  tile ' + o.CW + 'x' + o.CH + '  off ' + o.offX + ',' + o.offY);
+    const cam = new THREE.PerspectiveCamera(72, FW / FH, 0.05, 400);
+    cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    cam.lookAt(s.look[0], s.look[1], s.look[2]);
+    cam.setViewOffset(FW, FH, o.offX, o.offY, o.CW, o.CH);
+    cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const v = new THREE.Vector3();
+    function grid(tileX, d, label) {
+      /* 身正面: x −4..4, y 12..24, z = −2 (模型像素); 列号 col: 贴图列 0 在 −X 侧; 纹素边长 = 模型像素 / d */
+      const n = 8 * d; const m = 12 * d; const px = S / d;
+      const rows = [];
+      for (let r = 0; r < m; r++) {
+        let line = '';
+        for (let c = 0; c < n; c++) {
+          const wx = (-4 + (c + 0.5) / d) * S; const wy = (24 - (r + 0.5) / d) * S; const wz = -2 * S;
+          v.set(wx, wy, wz).project(cam);
+          const sx = Math.round((v.x + 1) / 2 * o.CW) + tileX; const sy = Math.round((1 - v.y) / 2 * o.CH) + TOP;
+          const col = at(sx, sy);
+          line += cls(col[0], col[1], col[2]);
+        }
+        rows.push(line);
+      }
+      out.push('== ' + label + '  (每行 = 屏幕左 -> 右; # 深灰 · g 中灰耳 · o 米白 · B 蓝 · k 肤)');
+      rows.forEach((l, i) => out.push(('0' + (i + 1)).slice(-2) + ' ' + l));
+      /* 实测左右: 找肩扣 (最上一粒深灰, 在蓝底里) 与印图块里最深的长竖笔 */
+      return rows;
+    }
+    const g1 = grid(0, 1, '1x 档 (左格 = 方案甲)');
+    const g2r = grid(o.CW + GAP, 2, '2x 档 (右格 = 定稿方案乙)');
+    /* 自动读数: 印图块 (1x 行 5-8 / 2x 行 7-14) 里, 每列深灰 '#' 的计数 */
+    function trunkSide(rows, r0, r1) {
+      const n = rows[0].length; const cnt = new Array(n).fill(0);
+      for (let r = r0; r <= r1; r++) for (let c = 0; c < n; c++) if (rows[r][c] === '#') cnt[c]++;
+      return cnt.join(',');
+    }
+    out.push('1x 印图各行深灰计数 (列 0..7, 屏幕左->右): ' + trunkSide(g1, 4, 8));
+    out.push('2x 印图各行深灰计数 (列 0..15, 屏幕左->右): ' + trunkSide(g2r, 6, 14));
+  } catch (e) {
+    out.push('ERROR ' + (e && e.message || e));
+  }
+  document.getElementById('out').textContent = out.join('\n');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[
+  { "name": "10_spawn_tp_settled", "here": true, "settle": 2500 },
+  { "name": "11_spawn_look_south_tp", "x": 221.5, "y": "top", "z": 236.5, "yaw": 3.14159, "pitch": 0.08, "settle": 2500 },
+  { "name": "12_windmill_near_fp", "x": 221.5, "y": "top", "z": 257, "yaw": -1.5708, "pitch": 0.25, "fp": true },
+  { "name": "13_windmill_from_hut_fp", "x": 221.5, "y": "top+3", "z": 241.5, "yaw": -2.475, "pitch": 0.15, "fp": true },
+  { "name": "14_lake_fp", "x": 205, "y": "top", "z": 230, "yaw": 0.644, "pitch": -0.05, "fp": true },
+  { "name": "15_nest_k09_fp", "x": 215, "y": "top", "z": 232, "yaw": 0.742, "pitch": -0.05, "fp": true },
+  { "name": "16_coalpit_fp", "x": 245, "y": "top", "z": 225, "yaw": -0.858, "pitch": -0.02, "fp": true },
+  { "name": "17_cave_mouth_fp", "x": 221.5, "y": "top", "z": 185, "yaw": 0, "pitch": 0.05, "fp": true },
+  { "name": "18_watchtower_fp", "x": 255, "y": "top", "z": 226, "yaw": -1.5708, "pitch": 0.15, "fp": true },
+  { "name": "19_look_home_from_south_r1_fp", "x": 221.5, "y": "top+2", "z": 275, "yaw": 0, "pitch": 0.08, "fp": true },
+  { "name": "20_north_r1_fp", "x": 221.5, "y": "top", "z": 200, "yaw": 0, "pitch": 0, "fp": true },
+  { "name": "21_north_r2_fp", "x": 221.5, "y": "top", "z": 140, "yaw": 0, "pitch": 0, "fp": true },
+  { "name": "22_north_r2_lookback_home_fp", "x": 221.5, "y": "top+2", "z": 140, "yaw": 3.14159, "pitch": 0.06, "fp": true },
+  { "name": "23_west_r1_fp", "x": 175, "y": "top", "z": 241.5, "yaw": 1.5708, "pitch": 0, "fp": true },
+  { "name": "24_east_r1_fp", "x": 270, "y": "top", "z": 241.5, "yaw": -1.5708, "pitch": 0, "fp": true },
+  { "name": "25_south_r1_fp", "x": 221.5, "y": "top", "z": 290, "yaw": 0, "pitch": 0, "fp": true },
+  { "name": "26_topdown_core_nofog", "x": 225, "y": 95, "z": 235, "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true },
+  { "name": "27_topdown_world_nofog", "x": 240, "y": 230, "z": 240, "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true }
+]

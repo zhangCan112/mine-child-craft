@@ -1,7 +1,7 @@
 ---
 description: 设计团队经理:设计需求统一接口——分析线 spec 前置的 UI 评审与设计定稿、工程线实现期的视觉与素材补活、游戏画面与造型素材的规格产出;内部分派 ui-designer 出设计、asset-artist 落素材,把关全项目风格一致性;跨团队沟通走 relay 群组 design-sync;美学裁决归用户(PO),本岗不裁美学
 mode: primary
-model: zhipuai-coding-plan/glm-5.3-flash#high
+model: zhipuai-coding-plan/glm-5.4#max
 permission:
   skill:
     "aura-asset-images": "allow"
