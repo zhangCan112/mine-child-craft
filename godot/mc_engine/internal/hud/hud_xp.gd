@@ -13,6 +13,8 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 # 皮肤覆盖点（experience_bar_{background,progress}.png）
 @export var tex_background: Texture2D = null
 @export var tex_progress: Texture2D = null
+# Bedrock 触屏几何（票 W10-02）：真 = 经验条贴放大快捷栏（宽 288、y = hotbar.y − 6）
+@export var touch_layout := false
 
 var _player = null
 
@@ -39,11 +41,11 @@ func bind(player) -> void:
 
 func _layout() -> void:
 	var c := get_viewport().get_visible_rect().size
-	var xp := _Layout.xp_rect(c)
+	var xp := _Layout.touch_xp_rect(c) if touch_layout else _Layout.xp_rect(c)
 	_bg.position = xp.position
 	_bg.size = xp.size
 	_fg.position = xp.position
-	var lb := _Layout.xp_label_pos(c)
+	var lb := _Layout.touch_xp_label_pos(c) if touch_layout else _Layout.xp_label_pos(c)
 	_level.position = lb.position
 	_level.size = lb.size
 

@@ -30,6 +30,12 @@ show_backgrounds = false
 [node name="Output" parent="."]
 show_backgrounds = false
 
+[node name="Main" parent="."]
+show_backgrounds = false
+
+[node name="Hotbar" parent="."]
+show_backgrounds = false
+
 [node name="Title" parent="."]
 label_settings = SubResource("ls_title")
 

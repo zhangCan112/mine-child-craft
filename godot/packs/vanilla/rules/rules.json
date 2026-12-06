@@ -222,5 +222,12 @@
     "minecraft:slime_small": 1,
     "minecraft:phantom": 5,
     "minecraft:creaking": 5
-  }
+  },
+  "_source_w10_02": "触控手势段 6 键（票 W10-02 契约 9，m1-w9-plan §1.8 表；Bedrock 触控默认，中置信）：点按 ≤ 6 tick 且位移 < 10 px = use、长按 ≥ 8 tick 静止 = attack 连挖、前推双击 ≤ 10 tick = 疾跑、右半屏拖动视角灵敏度 1.0、经典模式（点按 = 攻击）缺省关",
+  "tap_ticks": 6,
+  "hold_ticks": 8,
+  "tap_dist": 10,
+  "double_tap_ticks": 10,
+  "touch_look_sens": 1.0,
+  "touch_classic_tap": false
 }

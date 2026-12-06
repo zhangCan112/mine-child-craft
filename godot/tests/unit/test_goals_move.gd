@@ -171,6 +171,8 @@ func test_fly() -> void:
 	assert_ne(e, null)
 	if e == null:
 		return
+	e.def = e.def.duplicate()  # 票 W8-04 缺陷修复：直改共享缓存 def 会跨套件污染（worker 同组时
+	# test_hostile_families 的 zombie physics 断言吃到 flyer 残留）——duplicate 成实例本地副本
 	e.def.physics_kind = &"flyer"  # 幻翼 def（W8-02 落）前以注入口径验证
 	var g := Fly.new()
 	e.data["target"] = FX.make_player(self, Vector3(7.5, 0.1, 4.5))

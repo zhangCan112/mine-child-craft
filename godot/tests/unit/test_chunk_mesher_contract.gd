@@ -1,7 +1,7 @@
 ## test_chunk_mesher_contract.gd — test
 ## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合
 ##       SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面。
-## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces
+## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）
 ## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
 ## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
 extends GutTest
@@ -296,3 +296,50 @@ func test_border_light() -> void:
 		else:
 			assert_almost_eq(colors[i].g, 1.0, 0.0001, "内部面 g = 上格 15/15")
 	assert_eq(on_face, 4, "-X 面恰 4 顶点")
+
+
+# W10-01 D8：render_kind = cross 格 → 4 quad = 16 顶点 / 24 索引（decor surface）、
+# 无 AO（COLOR.b 恒 1）、顶点色 = 所在格光、UV 全贴图、几何 = 单元内两条对角面
+func test_cross_kind_geometry() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(8, 8, 8)] = STONE
+	var pal := _palette(false)
+	var pal_cross := PackedByteArray([0, 1])  # STONE 按 cross 渲染
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
+		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1], pal_cross)
+	var dv: PackedVector3Array = r["decor"][Mesh.ARRAY_VERTEX]
+	var dn: PackedVector3Array = r["decor"][Mesh.ARRAY_NORMAL]
+	var dcol: PackedColorArray = r["decor"][Mesh.ARRAY_COLOR]
+	var duv: PackedVector2Array = r["decor"][Mesh.ARRAY_TEX_UV]
+	var di: PackedInt32Array = r["decor"][Mesh.ARRAY_INDEX]
+	assert_eq(dv.size(), 16, "cross 16 顶点（4 quad × 4）")
+	assert_eq(di.size(), 24, "cross 24 索引（4 quad × 6）")
+	assert_eq(r["faces"], 4, "faces = 4 quad")
+	assert_true(_tri_ok(r["decor"]), "cross 绕序 cross·n < 0")
+	assert_eq((r["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "cross 格无 cube 面记录出顶点")
+	var cell := 7  # pal_cell[id 1] 首面格 = 1*7
+	var u0 := (float(cell % 16) * 16.0 + 0.5) / 256.0
+	var u1 := (float(cell % 16) * 16.0 + 15.5) / 256.0
+	var v0 := (float(cell / 16) * 16.0 + 0.5) / 256.0
+	var v1 := (float(cell / 16) * 16.0 + 15.5) / 256.0
+	for i in range(dv.size()):
+		assert_almost_eq(dcol[i].b, 1.0, 0.0001, "无 AO（COLOR.b 恒 1）")
+		assert_almost_eq(dcol[i].g, 1.0, 0.0001, "顶点色 = 所在格天光 15/15")
+		assert_true(duv[i].x >= u0 and duv[i].x <= u1 and duv[i].y >= v0 and duv[i].y <= v1,
+			"UV 全贴图（格 %d 四角）" % cell)
+		assert_true(dn[i] == Vector3(1, 0, -1).normalized() or dn[i] == Vector3(1, 0, 1).normalized()
+			or dn[i] == -Vector3(1, 0, -1).normalized() or dn[i] == -Vector3(1, 0, 1).normalized(),
+			"NORMAL = 对角面法线")
+		var lx := absf(dv[i].x - 8.0)
+		var lz := absf(dv[i].z - 8.0)
+		var on_diag := (absf(lx - 0.146) < 0.001 and absf(lz - 0.146) < 0.001) \
+			or (absf(lx - 0.854) < 0.001 and absf(lz - 0.854) < 0.001) \
+			or (absf(lx - 0.854) < 0.001 and absf(lz - 0.146) < 0.001) \
+			or (absf(lx - 0.146) < 0.001 and absf(lz - 0.854) < 0.001)
+		assert_true(on_diag, "顶点落在两条对角面（CROSS_INSET）上")
+	# 无 pal_cross（空表）→ 输出与旧口径一致（同夹具不标 cross → 单块 6 面 cube）
+	var r2 := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
+		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
+	assert_eq(r2["faces"], 6, "无 pal_cross → cube 6 面旧口径")

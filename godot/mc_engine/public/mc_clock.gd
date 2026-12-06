@@ -1,6 +1,6 @@
 ## mc_clock.gd — public
 ## 职责：McClock 固定刻服务（Mc.clock）——每 3 物理帧 1 刻（20 Hz）、计划刻、数据驱动昼夜曲线 / 相位（票 W1-04）
-## interface: tick_count / time_of_day · sky_light_factor / schedule / cancel / set_time_of_day · signal tick / phase_changed
+## interface: tick_count / time_of_day · sky_light_factor / schedule / cancel / set_time_of_day · signal tick / phase_changed · Mc.events phase_changed 派发 [phase, time]（票 W10-01 D9）
 ##   （W4-05 A-03 修订后口径：T1 对属性只计一次、忽略 @ 访问器 ⇒ getter-only 不再超预算；本类 tick_count / time_of_day 仍为公开 var——写入口 = _tick / set_time_of_day / 存档恢复）
 ## 依赖: Mc.hooks（经 internal/rule_defaults.gd 读 _Rule；引擎零昼夜数值字面量）
 ## 可测性: headless GUT tests/unit/test_clock.gd（await get_tree().physics_frame）
@@ -91,6 +91,9 @@ func set_time_of_day(t: int) -> void:
 		return
 	tick_count += (t - cur + dt) % dt
 	_sync_time_of_day(dt)
+	# 票 W10-01 D9：set_time_of_day 跨越日相同样派发一次（do_daylight_cycle 假不派发）
+	if bool(_Rule.read(&"do_daylight_cycle", true)):
+		_check_phase()
 
 
 func _physics_process(_delta: float) -> void:
@@ -157,6 +160,10 @@ func _check_phase() -> void:
 	if next_phase != _phase:
 		_phase = next_phase
 		phase_changed.emit(next_phase)
+		# 票 W10-01 D9：Mc.events 派发点——载荷 [phase: StringName, time: int]（API §3.10 行 W11-01 同步）；
+		# do_daylight_cycle 假不派发（McClock 信号保持原行为不变）
+		if bool(_Rule.read(&"do_daylight_cycle", true)):
+			Mc.events.emit(&"phase_changed", [next_phase, time_of_day])
 
 
 func _day_ticks() -> int:

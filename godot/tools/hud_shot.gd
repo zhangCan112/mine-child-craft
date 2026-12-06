@@ -2,8 +2,9 @@
 ## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
 ##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
 ##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh --out=<png>
-##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3）
+## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|touch_basic --out=<png> --skin=java_desktop|bedrock_touch
+##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3；
+##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻）
 ## 依赖: Mc 门面、packs/vanilla（java_desktop 皮肤 + gui 贴图）、internal/hud_layout、DisplayServer
 ## 可测性: 桌面非 headless：godot --path godot --windowed --resolution 1280x720 res://tools/hud_shot.tscn
 ##   -- --scene=basic；判定 = 退出码 + 脚本内断言 + PNG 留档
@@ -40,9 +41,15 @@ func _fail(reason: String) -> int:
 
 
 func _run() -> int:
+	# 票 W10-02：--skin=<id> 经设置键在包登记期生效（register_skin 命中持久化皮肤即 set_skin）；不写盘
+	var skin := _arg("skin", "")
+	if skin != "":
+		load("res://mc_engine/internal/settings.gd").set_key("skin", skin)
 	var scene := _arg("scene", "basic")
 	if scene == "basic":
 		return await _run_basic()
+	if scene == "touch_basic":
+		return await _run_touch_basic()  # 票 W10-02 验收 3：D-pad / 按钮 / 放大快捷栏 / 气泡 / 无准星 + 安全区带像素
 	if scene == "inventory" or scene == "crafting":
 		return await _run_screen(scene)  # W4-02 验收 3
 	if scene == "furnace":
@@ -61,7 +68,7 @@ func _run() -> int:
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
-	return _fail("unknown scene " + scene + "（basic / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
+	return _fail("unknown scene " + scene + "（basic / touch_basic / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
@@ -232,6 +239,8 @@ func _run_play() -> int:
 func _run_furnace() -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
+	if _arg("skin", "") == "":  # 同 _boot_w43：未指定皮肤按 java_desktop 出图
+		Mc.hud.set_skin(&"java_desktop")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
 	if not ok:
 		return _fail("start_world 未完成")
@@ -251,6 +260,16 @@ func _run_furnace() -> int:
 	var arrow: TextureProgressBar = screen.get_node("Arrow")
 	if absf(flame.ratio - 0.5) > 0.001 or absf(arrow.ratio - 0.25) > 0.001:
 		return _fail("ratio 未写入（flame=%s arrow=%s）" % [str(flame.ratio), str(arrow.ratio)])
+	# 票 W10-01 D7 目检件：背包槽 9 煤 ×16（Main 视图 (0,0)）+ 光标持煤 + 悬停 tooltip
+	var p: McPlayer = Mc.game.player
+	p.inventory.set_slot(9, Mc.items.stack(&"minecraft:coal", 16))
+	p.stats_changed.emit(p)
+	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	if gi != null:
+		gi.grab(ItemStack.new(preload("res://mc_engine/internal/hud/item_type_cache.gd").shared()
+			.type_for(&"minecraft:coal"), 16, {"mc_data": {}}))
+	if screen.has_method("_show_tooltip"):
+		screen._show_tooltip(Mc.items.stack(&"minecraft:coal", 16), (screen.get_node("Main") as Control).position + Vector2(24, 12))
 	for i in 4:
 		await get_tree().process_frame
 	var img: Image = get_viewport().get_texture().get_image()
@@ -271,10 +290,127 @@ func _run_furnace() -> int:
 	return 0
 
 
+# 票 W10-02 验收 3 touch_basic：--skin=bedrock_touch 起世界 → 注入血 17 / 饥 15 / 气泡 150 / 经验 → 等物品名淡出 →
+# 暂停冻底、HUD 隐藏抓底 → 恢复抓目标帧 → ① 8 钮矩形（D-pad 4 向 + jump / sneak / inv / pause）非背景 ≥ 90%
+# ② 快捷栏 / 心 / 腿 / 气泡 / 经验矩形非背景 ≥ 30% ③ 准星不可见 ④ 安全区带（上 24 / 下 48 / 左右 24 画布 px）HUD 像素 = 0
+# （held_item = 3D 层手持物，抓帧期间隐藏，同 _run_play 口径）→ 存 hud/touch_basic.png
+func _run_touch_basic() -> int:
+	if _arg("skin", "") != "bedrock_touch":
+		return _fail("touch_basic 须配 --skin=bedrock_touch")
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（touch_basic）")
+	var tc: Control = Mc.hud._residents.get(&"touch_controls")
+	if tc == null or not is_instance_valid(tc):
+		return _fail("touch_controls 常驻缺失（皮肤非 bedrock_touch？）")
+	p.set("_health", 17)
+	p.hunger = 15
+	p.set("_air", 150)
+	p.set("_xp_level", 3)
+	p.set("_xp_points", 4)
+	p.stats_changed.emit(p)
+	var cross: Control = Mc.hud._residents.get(&"crosshair")
+	var cross_hidden := cross != null and not cross.visible
+	for i in range(90 * 3):  # 物品名 hold + fade（rule 40 + 10 tick × 3 帧）衰减完再抓帧
+		await get_tree().process_frame
+	var held: Control = Mc.hud._residents.get(&"held_item")
+	if held != null and is_instance_valid(held):
+		held.visible = false
+	# 气泡：等待期玩家不在水下 → air 回满 300 即隐藏；抓帧前重注 150 再发 stats_changed（toast 不受影响）
+	p.set("_air", 150)
+	p.stats_changed.emit(p)
+	Mc.game.pause()
+	await get_tree().process_frame
+	# 底图 = 常驻组件逐个隐藏（HUD 层 / 子视口保持显示）：整层隐藏会改变 3D 底图合成口径
+	#（本机实测 HUD 隐藏帧偏亮 ≈ 幂曲线，java basic 同现象）⇒ 逐像素比必须同合成路径
+	var residents: Array = []
+	for id_v: Variant in Mc.hud._residents.keys():
+		var rn: Control = Mc.hud._residents[id_v]
+		if rn != null and is_instance_valid(rn) and rn.visible:
+			residents.append(rn)
+			rn.visible = false
+	for i in range(2):
+		await get_tree().process_frame
+	var ground: Image = get_viewport().get_texture().get_image()
+	for rn_v: Variant in residents:
+		(rn_v as Control).visible = true
+	held = Mc.hud._residents.get(&"held_item")
+	if held != null and is_instance_valid(held):
+		held.visible = false  # 目标帧仍隐藏 held（3D 层手持物不参与比）
+	for i in range(2):
+		await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	Mc.game.resume()
+	if ground == null or ground.is_empty() or img == null or img.is_empty():
+		return _fail("抓图为空（touch_basic）")
+	var win := DisplayServer.window_get_size()
+	var s: int = Mc.hud.get("_s")
+	var c := Vector2(_Layout.canvas_size(win, s))
+	var sx: float = img.get_width() / c.x
+	var sy: float = img.get_height() / c.y
+	var msgs: Array[String] = ["size=%s s=%d canvas=%s cross_hidden=%s" % [str(img.get_size()), s, str(c), str(cross_hidden)]]
+	var ok := cross_hidden
+	for which: String in ["Dpad/Up", "Dpad/Down", "Dpad/Left", "Dpad/Right", "Jump", "Sneak", "Inv", "Pause"]:
+		var btn: Control = tc.get_node(which)
+		var r := Rect2(btn.global_position, btn.size)
+		var rate := _rect_rate_px(img, ground, r, sx, sy)
+		msgs.append("%s=%.4f@%s" % [which, rate, str(r)])
+		if rate < 0.9:
+			ok = false
+	var hotbar: Control = Mc.hud._residents.get(&"hotbar")
+	var hb: Control = hotbar.get("_panel")
+	var hb_rate := _rect_rate_px(img, ground, Rect2(hb.global_position, hb.size), sx, sy)
+	var heart: Control = Mc.hud._residents.get(&"health")
+	var hcell: Control = heart.get("_cells")[1]
+	var heart_rate := _rect_rate_px(img, ground, Rect2(hcell.global_position, hcell.size), sx, sy)
+	var air: Control = Mc.hud._residents.get(&"air")
+	var abubble: Control = air.get("_bubbles")[0]
+	var air_rate := _rect_rate_px(img, ground, Rect2(abubble.global_position, abubble.size), sx, sy)
+	msgs.append("hotbar=%.4f heart=%.4f air=%.4f" % [hb_rate, heart_rate, air_rate])
+	if hb_rate < 0.3 or heart_rate < 0.3 or air_rate < 0.3:
+		ok = false
+	var band := 0
+	var band_total := 0
+	for y in range(int(c.y)):
+		for x in range(int(c.x)):
+			if y < 24 or y >= int(c.y) - 48 or x < 24 or x >= int(c.x) - 24:
+				band_total += 1
+				if _differs(_sample(img, x, y, sx, sy), _sample(ground, x, y, sx, sy)):
+					band += 1
+	msgs.append("safe_band_hud_px=%d/%d" % [band, band_total])
+	if band != 0:
+		ok = false
+	var path := ProjectSettings.globalize_path(_arg("out", "res://test-results/hud/touch_basic.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	if not ok:
+		return _fail("触屏像素判据不过（%s；失败帧已存 %s）" % [" ".join(msgs), path])
+	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
+	return 0
+
+
+# 画布矩形内非背景像素占比（块中心采样，_run_basic 同款缩放口径）
+func _rect_rate_px(img: Image, bg: Image, r: Rect2, sx: float, sy: float) -> float:
+	var total := 0
+	var non_bg := 0
+	for x in range(int(r.size.x)):
+		for y in range(int(r.size.y)):
+			var px := Vector2i(int(r.position.x) + x, int(r.position.y) + y)
+			total += 1
+			if _differs(_sample(img, px.x, px.y, sx, sy), _sample(bg, px.x, px.y, sx, sy)):
+				non_bg += 1
+	return 0.0 if total == 0 else float(non_bg) / float(total)
+
+
 # 公共启动（W4-03 各场景同款）：vanilla 载入 + 起世界 + 注入库存
 func _boot_w43() -> McPlayer:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return null
+	# 未指定 --skin 的场景按 java_desktop 出图（票 W10-02 起自动选皮只在开局且让位持久化 skin 键；
+	# user://mc/settings.cfg 残留 mc_bare 时原会回落裸皮肤，furnace 贴图 / 背包区不出）
+	if _arg("skin", "") == "":
+		Mc.hud.set_skin(&"java_desktop")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
 	if not ok:
 		return null

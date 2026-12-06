@@ -221,3 +221,56 @@ func test_do_daylight_cycle_gate() -> void:
 	Mc.clock.set_time_of_day(200)
 	await _await_ticks(2)
 	assert_true(Mc.clock.time_of_day >= 200, "rule 回 true → 恢复推进")
+
+
+# W10-01 D9：set_time_of_day(12999) → 推 2 tick → Mc.events phase_changed 恰 1 次
+# 载荷 [&"night", int] 且 time ∈ 13000±1
+func test_events_phase_changed_night() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000,
+		"day_phases": {"sunset_start": 12000, "night_start": 13000, "sunrise_start": 23000}})
+	# 相位先归 day（set_time_of_day(12999) 的跨相派发发生在订阅前）
+	Mc.clock.set_time_of_day(0)
+	await _await_ticks(1)
+	Mc.clock.set_time_of_day(12999)
+	var got: Array = []
+	var id := Mc.events.on(&"phase_changed", func(p: StringName, t: int) -> void:
+		got.append([p, t]))
+	await _await_ticks(2)
+	Mc.events.off(id)
+	assert_eq(got.size(), 1, "phase_changed 恰 1 次（实测 %d）" % got.size())
+	if got.size() == 1:
+		assert_eq(got[0][0], &"night", "相位 = night")
+		assert_true(got[0][1] is int, "载荷 time 是 int")
+		assert_true(absi(int(got[0][1]) - 13000) <= 1, "time ∈ 13000±1（实测 %d）" % int(got[0][1]))
+
+
+# W10-01 D9：set_time_of_day(11999) 推 2 tick → [&"sunset", 12000±1]
+func test_events_phase_changed_sunset() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000,
+		"day_phases": {"sunset_start": 12000, "night_start": 13000, "sunrise_start": 23000}})
+	Mc.clock.set_time_of_day(11999)
+	var got: Array = []
+	var id := Mc.events.on(&"phase_changed", func(p: StringName, t: int) -> void:
+		got.append([p, t]))
+	await _await_ticks(2)
+	Mc.events.off(id)
+	assert_eq(got.size(), 1, "phase_changed 恰 1 次（实测 %d）" % got.size())
+	if got.size() == 1:
+		assert_eq(got[0][0], &"sunset", "相位 = sunset")
+		assert_true(absi(int(got[0][1]) - 12000) <= 1, "time ∈ 12000±1（实测 %d）" % int(got[0][1]))
+
+
+# W10-01 D9：do_daylight_cycle = false → 跨相不派发（set_time_of_day 与每刻 tick 均不派发）
+func test_events_no_emit_when_daylight_off() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000, "do_daylight_cycle": false,
+		"day_phases": {"sunset_start": 12000, "night_start": 13000, "sunrise_start": 23000}})
+	Mc.clock.set_time_of_day(12999)
+	var got: Array = []
+	var id := Mc.events.on(&"phase_changed", func(_p: StringName, _t: int) -> void:
+		got.append(1))
+	await _await_ticks(3)
+	Mc.events.off(id)
+	assert_eq(got.size(), 0, "do_daylight_cycle 假 → phase_changed 不派发")

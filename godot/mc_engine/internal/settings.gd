@@ -1,6 +1,6 @@
 ## settings.gd — internal
 ## 职责：用户设置读写（user://mc/settings.cfg，ConfigFile）——gui_scale / view_distance / volume_master /
-## interface: static load / save / gui_scale / view_distance / volume_master / skin / resolution / set_key（static 单例，无 class_name；W4-03 设置页经 set_key 写）
+## interface: static load / save / gui_scale / view_distance / volume_master / skin / resolution / touch_classic_tap / set_key（static 单例，无 class_name；W4-03 设置页经 set_key 写）
 ##   set_key（static 单例，无 class_name；W4-03 设置页经 set_key 写）
 ## 依赖: 无（ConfigFile；McHUD._ready 调 Settings.load()）
 ## 可测性: headless 可读写 user://；tests/unit/test_hud_components.gd 夹具清理 settings.cfg
@@ -22,6 +22,7 @@ var _values: Dictionary = {
 	"volume_master": 1.0,
 	"skin": "",
 	"resolution": "",
+	"touch_classic_tap": false,
 }
 var _dirty := false
 
@@ -74,6 +75,11 @@ static func skin() -> String:
 
 static func resolution() -> String:
 	return String(shared()._values["resolution"])
+
+
+# 票 W10-02：触屏经典模式（点按 = 攻击 / 长按 = 使用；规格 §6.3 "模式可切"）；设置页开关归 W10-03
+static func touch_classic_tap() -> bool:
+	return bool(shared()._values["touch_classic_tap"])
 
 
 # 写键（白名单内才收）：置脏 + changed（hud_root 重排 / W4-03 应用设置）；不自动写盘

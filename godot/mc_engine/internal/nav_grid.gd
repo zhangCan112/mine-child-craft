@@ -44,7 +44,8 @@ func dispose() -> void:
 		_evt_sub = -1
 
 
-func _mark_dirty() -> void:
+# 集成收口（W10）：chunk_ready(cx, cz) 带两参，原 0 参签名致信号回调报错且网格从不失效——补可选参数
+func _mark_dirty(_cx: int = 0, _cz: int = 0) -> void:
 	_dirty = true
 
 

@@ -1,6 +1,6 @@
 ## jump.gd — pack
 ## 职责：Jump goal（票 W8-02 契约 7，史莱姆）：在地面且冷却 0 → 朝目标跳一格，细节见下方注释
-## interface: class_name Jump（extends McGoal；controls = JUMP | MOVE）
+## interface: class_name Jump（extends McGoal；controls = JUMP）
 ## 依赖: McGoal / McEntity（launch）、rule_util（slime_jump_interval / slime_jump_velocity / slime_jump_speed）
 ## 可测性: headless GUT（tests/unit/test_hostile_others.gd ⑦）
 ## 禁止事项: 只用 launch / data；冷却记 data[&"jump_cd"] 每 tick 递减；随机只用 e.rng
@@ -15,7 +15,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 
 func _init() -> void:
-	controls = McGoal.JUMP | McGoal.MOVE
+	controls = McGoal.JUMP  # 票 W8-04 缺陷修复：原 JUMP|MOVE 长期持有 MOVE 挡住 p3 MeleeAttack（史莱姆
+	# 只跳不咬，e2e 实测）；跳跃通道只占 JUMP，移动由 MeleeAttack nav 并行
 
 
 func can_start(e: McEntity) -> bool:

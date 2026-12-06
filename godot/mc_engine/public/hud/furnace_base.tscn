@@ -1,12 +1,18 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/internal/hud/hud_furnace.gd" id="1_scr"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
 
 [sub_resource type="Resource" id="inv_slot"]
 script = ExtResource("3_inv")
 width = 1
+
+[sub_resource type="Resource" id="inv_main"]
+script = ExtResource("4_grid")
+width = 9
+height = 3
 
 [sub_resource type="StyleBoxFlat" id="sb_black"]
 bg_color = Color(0, 0, 0, 1)
@@ -73,3 +79,21 @@ offset_bottom = 49.0
 max_value = 1.0
 step = 0.001
 fill_mode = 0
+
+[node name="Main" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 84.0
+offset_right = 170.0
+offset_bottom = 138.0
+script = ExtResource("2_view")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)
+
+[node name="Hotbar" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 142.0
+offset_right = 170.0
+offset_bottom = 160.0
+script = ExtResource("2_view")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)

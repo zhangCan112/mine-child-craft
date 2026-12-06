@@ -1,26 +1,29 @@
 ## hud_furnace.gd — internal
 ## 职责：熔炉基场景脚本（screen_id = furnace）：bind 建三槽桥 + 订阅 furnace_progress（W5-03）驱动焰 / 箭；
-##   unbind 关屏时光标栈回包到玩家背包、满包剩货落地（票 W6-04 端到端暴露：此前取走输出后关屏物品丢失）
-## interface: screen_id · _screen_pos（McHUD._open_screen 写入）· bind(model) · unbind()（无 class_name）
-## 依赖: inv_bridge、inv_mirror、McInventory / McStack、Mc.events
-## 可测性: headless GUT tests/unit/test_container.gd 用例 ④ + 票 W5-03 验收 7 + tests/unit/test_day_one_loop.gd ⑦
+##   unbind 关屏光标栈回包 + 桥全退订（继承 hud_screen.unbind 主体）
+## interface: screen_id · _screen_pos（McHUD._open_screen 写入）· bind(model) · unbind() · _player_inv（白盒断言口）
+## 依赖: hud_screen（extends，W10-01 D7 抽共用段）、inv_bridge、McInventory / McStack、Mc.events
+## 可测性: headless GUT tests/unit/test_furnace.gd（W10-01 验收 1）+ tests/unit/test_day_one_loop.gd ⑥
+##   W10-01 D7：容器屏额外桥接玩家背包（Main 9×3 / Hotbar 9×1，复用 hud_screen.bind_player_views）+
+##   Shift 目标过滤（燃料 → Fuel、可烧 → Input、否则 → Main / Hotbar；来源 Input / Fuel / Output → 回 Main）
 ## 禁止事项: 不做烧炼逻辑 / 常驻组件；不改 hud_screen.gd 的玩家屏路径
-extends Control
+extends "res://mc_engine/internal/hud/hud_screen.gd"
 
-const _Bridge := preload("res://mc_engine/internal/hud/inv_bridge.gd")
-const _Mirror := preload("res://mc_engine/internal/hud/inv_mirror.gd")
 const _EVENT := &"furnace_progress"
 
 @export var tex_flame: Texture2D = null
 @export var tex_arrow: Texture2D = null
 
-var screen_id: StringName = &"furnace"
+# 玩家背包镜像（W10-01 验收 ① 白盒断言口；bind 时接 Mc.game.player.inventory）
+var _player_inv: McInventory = null
 # 命中格 pos（McHUD._open_screen 按「实例有此成员」写入；默认 ZERO）
 var _screen_pos: Vector3i = Vector3i.ZERO
-var _container: McInventory = null
-var _bridges: Array = []
 # furnace_progress 订阅 id（unbind 退订）
 var _sub_id: int = -1
+
+
+func _init() -> void:
+	screen_id = &"furnace"  # 继承成员缺省 &"" → 熔炉屏覆写
 
 
 func _ready() -> void:
@@ -61,35 +64,32 @@ func _fallback() -> void:
 
 
 func bind(model) -> void:
+	_player = null
+	_player_inv = null
 	_container = null
 	if model is McInventory:
 		_container = model
-		_bridge($"Input", 0)
-		_bridge($"Fuel", 1)
-		_bridge($"Output", 2)
+		_bridge_slot($"Input", 0)
+		_bridge_slot($"Fuel", 1)
+		_bridge_slot($"Output", 2)
+		# 票 W10-01 D7：容器屏额外桥接玩家背包区（桌面可经 GUI 放料 / 取料）
+		if Mc.game != null and Mc.game.player != null:
+			_player = Mc.game.player
+			_player_inv = _player.inventory
+			bind_player_views($"Main", $"Hotbar", _player_inv, _bridges)
 	# 票 W5-03 契约 7：订阅引擎事件（关屏 unbind 退订；节点释放后 Mc.events 对失效
 	# handler 只跳过并告警，这里成对 off 保证干净）
 	if _sub_id < 0:
 		_sub_id = Mc.events.on(_EVENT, _on_furnace_progress)
+	# tooltip / 点外丢弃 / Shift 孤儿竞态补清（hud_screen 同段继承复用；Craft / Result 缺席已守卫）
+	_connect_grabbed()
+	_connect_tooltips()
+	_connect_qt_filter()
 
 
 func unbind() -> void:
-	# 票 W6-04 端到端暴露：关屏时光标栈回包（hud_screen.unbind 同口径；此前熔炉屏取走输出后关屏，
-	# 光标物品既不回包也不落地 = 丢失）。满包剩货掉在玩家脚下
-	var grabbed: GrabbedItemStackView = GrabbedItemStackView.get_instance()
-	if grabbed != null and GrabbedItemStackView.grabbed_stack != null \
-			and Mc.game != null and Mc.game.player != null:
-		var st := _Mirror.stack_of(GrabbedItemStackView.grabbed_stack)
-		var left: int = Mc.game.player.inventory.add(st)
-		grabbed.update_stack(null)
-		if left > 0:
-			Mc.entities.spawn(&"mc:item", Mc.game.player.global_position, {
-				"stack": {"item_id": String(st.item_id), "count": left, "data": st.data.duplicate()},
-				"thrown": false,
-			})
-	for b: Inventory in _bridges:
-		b.unbind()
-	_bridges.clear()
+	# 光标栈回包 + 桥格回包 + 桥退订 + tooltip 收尾 = hud_screen.unbind 主体（W6-04 D3 口径）
+	super.unbind()
 	if _sub_id >= 0:
 		Mc.events.off(_sub_id)
 		_sub_id = -1
@@ -117,8 +117,52 @@ func _on_furnace_progress(pos: Vector3i, burn: float, cook: float) -> void:
 		afill.offset_right = 0
 
 
-# 建单槽桥（一维 Inventory，width = 1）+ pull 初帧镜像
-func _bridge(view: Control, offset: int) -> void:
+# ===== Shift 转移目标过滤（票 W10-01 D7 契约 1）=====
+
+func _connect_qt_filter() -> void:
+	for view: InventoryView in [$Input, $Fuel, $Output, $Main, $Hotbar]:
+		if not view.before_quick_transfer.is_connected(_on_qt_targets):
+			view.before_quick_transfer.connect(_on_qt_targets.bind(view))
+
+
+# targets 数组按引用传（addon emit 后立即消费）→ 原位过滤：
+# 来源 Main / Hotbar（玩家背包）→ 燃料（fuel_ticks > 0）→ Fuel；可烧（smelt_result != null）→ Input；
+# 否则 → Main / Hotbar。来源 Input / Fuel / Output（容器槽）→ 只回 Main / Hotbar。
+# Output 的 interaction_mode = 1（只取）本就不进 targets（addon 需 CAN_PLACE + CAN_QUICK_TRANSFER_HERE）。
+func _on_qt_targets(targets: Array[InventoryView], stack: ItemStack, _rect: Rect2,
+		src: InventoryView) -> void:
+	var fuel: InventoryView = get_node_or_null("Fuel")
+	var input: InventoryView = get_node_or_null("Input")
+	var allow_fuel := false
+	var allow_input := false
+	var from_player := src == $"Main" or src == $"Hotbar"
+	if from_player:
+		var st: McStack = _Mirror.stack_of(stack)
+		allow_fuel = Mc.recipes.fuel_ticks(st.item_id) > 0
+		allow_input = Mc.recipes.smelt_result(st.item_id) != null
+	for i in range(targets.size() - 1, -1, -1):
+		var t: InventoryView = targets[i]
+		var keep := true
+		if t == fuel:
+			keep = from_player and allow_fuel
+		elif t == input:
+			keep = from_player and allow_input
+		else:
+			# 玩家背包区：容器槽可收时不参与（煤 → Fuel 而非 Hotbar）；容器槽来源恒保留
+			keep = not from_player or not (allow_fuel or allow_input)
+		if not keep:
+			targets.remove_at(i)
+	# 容器槽来源：Shift 目标序 Output → Main → Hotbar（addon 按实例序给 Hotbar 在前）
+	if not from_player:
+		var mi := targets.find($"Main")
+		if mi > 0:
+			targets.remove_at(mi)
+			targets.push_front($"Main")
+
+
+# 容器单槽桥（Input / Fuel / Output）：槽区 offset 0..2 → InventoryView.inventory（W5-03 原口径；
+# 父类 _bridge 签名不同（view, src, offset, size）故另名）
+func _bridge_slot(view: Control, offset: int) -> void:
 	var bridge := _Bridge.new()
 	bridge.setup(_container, offset, 1)
 	view.inventory = bridge

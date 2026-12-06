@@ -201,7 +201,9 @@ func _find_spawn(cand: Vector3, radius: int) -> Vector3:
 			var st := Mc.world.get_block(Vector3i(wx, h - 1, wz))
 			if Mc.blocks.get_def(st.def_id).is_fluid:
 				continue
-			return Vector3(wx + 0.5, h + 1, wz + 0.5)
+			# 票 W10-01 D6：出生 y = heightmap 顶格（脚底坐标；McPlayer 原点在脚底、
+			# W6-02 口径 spawn_point 即脚底位置 ⇒ 与地表齐平，不再 +1 高 1 格；GUT 实测恰 h 即落地）
+			return Vector3(wx + 0.5, h, wz + 0.5)
 	return Vector3.ZERO
 
 

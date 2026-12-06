@@ -14,6 +14,7 @@ const ATLAS_PX := 256  # t3:allow 图集结构常量（16×16 格 ×16px，§5.5
 const CELL_PX := 16
 const INV_ATLAS := 1.0 / ATLAS_PX
 const AO_STEP := 0.2  # t3:allow AO 结构系数（与参考网格器 1 - 0.2*s 一致，s = 2×三邻固体数）
+const CROSS_INSET := 0.146  # t3:allow 0.146 = cross 几何设计常量（1 − 2×0.146 ≈ 原版十字宽 0.8125，票 W10-01 D8）
 # 平铺面表（static 惰性构建）：每面 26 int =
 #   nstep(padded 邻格步长) nx ny nz us vs + 4×(cx cy cz cu cv)
 #   us/vs = padded 空间 u/v 轴步长；cu/cv = 角点在 u/v 轴上的 0/1（UV 与 AO 符号共用）
@@ -120,16 +121,29 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 # bl / sky / id 自取自 vox / sky / block（W5-01：光照改邻格采样 —— 面朝向邻格的 (sky, block)；
 # 邻格在区段内取数组偏移，越界取 sky_border / block_border[f·256 + u + 16·v]，u/v 轴向同 scan border）；
 # AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
-static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array) -> Dictionary:
+static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray()) -> Dictionary:
 	_init_tables()
 	var n := recs.size()
 	var sf := 0
 	var df := 0
+	# 票 W10-01 D8：render_kind = cross 的格不按 scan 面记录出（scan 只知实心性，桥只走 cube 路径，
+	# cross 由 GDScript 侧补）——每格 4 quad（两条对角 × 正反面）= 16 顶点 / 24 索引入 decor surface
+	var cross_cells := {}
+	var has_cross := pal_cross.size() > 0
 	for rec in recs:
+		if has_cross:
+			var ccx := rec & 15
+			var ccy := (rec >> 4) & 15
+			var ccz := (rec >> 8) & 15
+			var ci := ccx + SZ * (ccz + SZ * ccy)
+			if pal_cross[vox[ci]] == 1:
+				cross_cells[ci] = true
+				continue
 		if rec & (1 << 23):
 			df += 1
 		else:
 			sf += 1
+	var ncross := cross_cells.size()
 	# 预分配 + 下标写
 	var sv := PackedVector3Array()
 	sv.resize(sf * 4)
@@ -142,15 +156,15 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	var sidx := PackedInt32Array()
 	sidx.resize(sf * 6)
 	var dv := PackedVector3Array()
-	dv.resize(df * 4)
+	dv.resize(df * 4 + ncross * 16)
 	var dn := PackedVector3Array()
-	dn.resize(df * 4)
+	dn.resize(df * 4 + ncross * 16)
 	var dcol := PackedColorArray()
-	dcol.resize(df * 4)
+	dcol.resize(df * 4 + ncross * 16)
 	var duv := PackedVector2Array()
-	duv.resize(df * 4)
+	duv.resize(df * 4 + ncross * 16)
 	var didx := PackedInt32Array()
-	didx.resize(df * 6)
+	didx.resize(df * 6 + ncross * 4 * 6)
 	var w := 0
 	var icur := 0
 	var dw := 0
@@ -163,6 +177,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var decor := rec & (1 << 23)
 		var i := x + SZ * (z + SZ * y)
 		var id := vox[i]
+		if cross_cells.has(i):
+			continue  # D8：cross 格面记录跳过，几何由下方 cross 段写
 		var cell: int = pal_cell[id][f]
 		if cell < 0:  # 缺省图集格 → 0（与拆分前 cells 派生一致）
 			cell = 0
@@ -240,6 +256,58 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			didx[dicur + 4] = base + 2
 			didx[dicur + 5] = base + 1
 			dicur += 6
+	# D8 cross：单元内两条对角面 (0.146..0.854) × 正反面；UV 全贴图、顶点色 = 所在格 (block, sky) 光、
+	# NORMAL 取面法线、无 AO（b 通道恒 1）、不参与面剔除（不写邻格遮挡）
+	var dvt := df * 4
+	var dit := df * 6
+	var lo := CROSS_INSET
+	var hi := 1.0 - CROSS_INSET
+	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for ci_v: int in cross_cells:
+		var cx := ci_v % SZ
+		var cyy := (ci_v / SZ) % SZ
+		var czz := ci_v / (SZ * SZ)
+		var pid := vox[ci_v]
+		var xcell: int = pal_cell[pid][0]
+		if xcell < 0:  # 缺省图集格 → 0（同面记录口径）
+			xcell = 0
+		var cu_px := (xcell % CELL_PX) * CELL_PX
+		var cv_px := (xcell / CELL_PX) * CELL_PX
+		var xtint := float(pal_tint[pid])
+		var xbl := _div15[block[ci_v]]
+		var xskl := _div15[sky[ci_v]]
+		var diags := [
+			[Vector3(cx + lo, cyy, czz + lo), Vector3(cx + hi, cyy, czz + hi), Vector3(1, 0, -1).normalized()],
+			[Vector3(cx + hi, cyy, czz + lo), Vector3(cx + lo, cyy, czz + hi), Vector3(1, 0, 1).normalized()],
+		]
+		for dg: Array in diags:
+			var a: Vector3 = dg[0]
+			var b: Vector3 = dg[1]
+			var nm: Vector3 = dg[2]
+			var base := dvt
+			dv[base] = a
+			dv[base + 1] = b
+			dv[base + 2] = b + Vector3(0, 1, 0)
+			dv[base + 3] = a + Vector3(0, 1, 0)
+			dv[base + 4] = a
+			dv[base + 5] = b
+			dv[base + 6] = b + Vector3(0, 1, 0)
+			dv[base + 7] = a + Vector3(0, 1, 0)
+			for k in range(8):
+				dn[base + k] = nm if k < 4 else -nm
+				dcol[base + k] = Color(xbl, xskl, 1.0, xtint)
+				var uv: Vector2 = uvs[k % 4]
+				duv[base + k] = Vector2(
+					(cu_px + 0.5 + uv.x * (CELL_PX - 1)) * INV_ATLAS,
+					(cv_px + 0.5 + uv.y * (CELL_PX - 1)) * INV_ATLAS)
+			# 正面绕序 cross·n < 0（Godot 正面 = 顺时针），背面反绕
+			var front_idx := [0, 2, 3, 0, 1, 2]
+			var back_idx := [4, 7, 6, 4, 6, 5]
+			for k in range(6):
+				didx[dit + k] = base + front_idx[k]
+				didx[dit + 6 + k] = base + back_idx[k]
+			dit += 6 * 2
+			dvt += 8
 	var solid := Array()
 	solid.resize(Mesh.ARRAY_MAX)
 	solid[Mesh.ARRAY_VERTEX] = sv
@@ -254,11 +322,12 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	decor_arr[Mesh.ARRAY_COLOR] = dcol
 	decor_arr[Mesh.ARRAY_TEX_UV] = duv
 	decor_arr[Mesh.ARRAY_INDEX] = didx
-	return {"solid": solid, "decor": decor_arr, "faces": sf + df}
+	return {"solid": solid, "decor": decor_arr, "faces": sf + df + ncross * 4}
 
 
 # 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)；
-# sky_border / block_border 同布局（W5-01 邻格采样的越界光照）。
+# sky_border / block_border 同布局（W5-01 邻格采样的越界光照）；
+# pal_cross = 调色板 render_kind 标记（1 = cross，票 W10-01 D8；空 = 全 cube，输出与旧口径逐字节相同）。
 # W2-07 拆分后 = emit(scan(...))；输出与拆分前逐顶点相等（golden 由 tools/bridge_fixture.gd 落档）。
-static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array, sky_border: Array, block_border: Array) -> Dictionary:
-	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block, sky_border, block_border)
+static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray()) -> Dictionary:
+	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross)

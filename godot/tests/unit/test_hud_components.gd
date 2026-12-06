@@ -22,6 +22,9 @@ var _player: McPlayer = null
 
 func before_all() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	# 票 W10-02：vanilla_pack 不再在 load 期反射选皮（自动选皮归 McHUD._on_world_started，且受持久化
+	# skin 键 / is_touch 影响）→ 本套件显式选 java_desktop，不依赖同进程其它套件留下的设置状态
+	Mc.hud.set_skin(&"java_desktop")
 	assert_true(await Mc.game.start_world({"seed": 1, "view_radius": 2}), "start_world")
 	await get_tree().process_frame
 	_player = Mc.game.player

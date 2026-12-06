@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/crosshair.tscn" id="2_ch"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/hotbar.tscn" id="3_hb"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/health.tscn" id="4_he"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/hunger.tscn" id="5_hu"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/air.tscn" id="6_air"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/xp.tscn" id="7_xp"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/item_name.tscn" id="8_in"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/held_item.tscn" id="9_held"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/touch_controls.tscn" id="10_tc"]
+
+[resource]
+script = ExtResource("1_skin")
+id = &"bedrock_touch"
+scenes = {
+&"air": ExtResource("6_air"),
+&"crosshair": ExtResource("2_ch"),
+&"health": ExtResource("4_he"),
+&"held_item": ExtResource("9_held"),
+&"hotbar": ExtResource("3_hb"),
+&"hunger": ExtResource("5_hu"),
+&"item_name": ExtResource("8_in"),
+&"touch_controls": ExtResource("10_tc"),
+&"xp": ExtResource("7_xp")
+}
+touch = true

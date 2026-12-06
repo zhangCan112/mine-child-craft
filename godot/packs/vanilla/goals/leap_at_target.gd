@@ -1,7 +1,7 @@
 ## leap_at_target.gd — pack
 ## 职责：LeapAtTarget goal（票 W7-04 契约 1 #19）：目标 ≤ rule("spider_leap_dist") 且冷却到且 is_on_floor →
 ##   launch(朝目标水平 + up × rule("leap_vertical") × 20)，data.leap_cd = cooldown
-## interface: class_name LeapAtTarget（extends McGoal；controls = JUMP | MOVE）
+## interface: class_name LeapAtTarget（extends McGoal；controls = JUMP）
 ## 依赖: McGoal / McEntity（launch）、rule_util（spider_leap_dist / leap_vertical；spider_leap_cooldown W8-02 落值）
 ## 可测性: headless GUT（tests/unit/test_goals_combat.gd ⑫：launch 后 velocity.y > 0 且水平朝目标；leap_cd == 40）
 ## 禁止事项: 只用 launch / data；冷却记 data[&"leap_cd"] 每 tick 递减
@@ -16,7 +16,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 
 func _init() -> void:
-	controls = McGoal.JUMP | McGoal.MOVE
+	controls = McGoal.JUMP  # 票 W8-04 缺陷修复：原 MOVE|JUMP 长期持有 MOVE 挡住 p3 MeleeAttack（扑后原地
+	# 僵立不咬，e2e 实测）；跳扑通道只占 JUMP，移动由 MeleeAttack nav 并行
 
 
 func _leap_dist() -> float:

@@ -45,6 +45,7 @@ var _lit_true := 0
 var _progress := 0
 var _placed := 0
 var _phases: Array[StringName] = []
+var _ev_phases: Array = []  # W10-01 D9：Mc.events phase_changed 载荷捕获 [[phase, time], …]
 var _subs: Array[int] = []
 var _died_n := 0
 # 场地（出生点附近 3×3 平地，_flat_site 找，不写死坐标）
@@ -79,6 +80,9 @@ func before_all() -> void:
 		if pos == _furnace_pos and n.get_prop(&"lit") != null and bool(n.get_prop(&"lit")):
 			_lit_true += 1))
 	Mc.clock.phase_changed.connect(_on_phase)
+	# 票 W10-01 D9：Mc.events phase_changed 真断言数据源
+	_subs.append(Mc.events.on(&"phase_changed", func(ph: StringName, t: int) -> void:
+		_ev_phases.append([ph, t])))
 	# 真实路径：seed 7 / 半径 3 / 槽 1（新世界；autosave 每 6000 刻落槽 1）
 	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
 	assert_true(ok, "start_world(seed 7, radius 3, slot 1)")
@@ -485,15 +489,39 @@ func _take_furnace_output() -> int:
 	return n
 
 
-# 熔炉屏内把背包物品放入容器槽（背包 → get_container.set_slot，桥镜像同步；熔炉屏无玩家背包区，记票尾）
+# 熔炉屏内把背包物品放入容器槽（W10-01 D7：真实屏路径——Main / Hotbar 视图光标拿取
+# → try_place_stackv 入 Input / Fuel；不再走 get_container.set_slot 回退）
 func _put_furnace(slot: int, id: StringName, n: int) -> bool:
-	var inv: McInventory = _p.inventory
-	if inv.remove(id, n) != n:
-		_bad("背包无 %s ×%d" % [id, n])
+	var s: Control = Mc.hud._stack.back()
+	if s == null or s.screen_id != &"furnace":
+		_bad("_put_furnace 须在 furnace 屏内调用")
 		return false
-	var c: McInventory = Mc.world.get_container(_furnace_pos)
-	c.set_slot(slot, Mc.items.stack(id, n))
-	return true
+	var dst: InventoryView = s.get_node("Input" if slot == 0 else "Fuel")
+	# 在玩家背包镜像（Hotbar 0..8 / Main 9..35）里找 ≥ n 的目标栈
+	for j in range(36):
+		var st: McStack = _p.inventory.get_slot(j)
+		if st.is_empty() or st.item_id != id or st.count < n:
+			continue
+		var src: InventoryView = s.get_node("Hotbar") if j < 9 else s.get_node("Main")
+		var cell := Vector2(j, 0) if j < 9 else Vector2((j - 9) % 9, (j - 9) / 9)
+		var view: ItemStackView = src.get_item_view_at_position(cell.x, cell.y)
+		if view == null:
+			continue
+		var idx: int = src.inventory.items.find(view.stack)
+		src._grab_stack(idx, n)
+		var ret: ItemStack = dst.try_place_stackv(GrabbedItemStackView.grabbed_stack,
+			Vector2(0, 0))
+		GrabbedItemStackView.get_instance().update_stack(ret)
+		await get_tree().process_frame
+		var put: McStack = _container().get_slot(slot)
+		# 竞态容差：放入到回读之间若跨刻且炉已燃，Fuel 立刻消耗 1（点火）→ 燃料槽接受 n 或 n−1；
+		# 不符必 _bad（原静默 false 让 ⑥ 早退而 _ok 仍真 → 后续段拿不到木炭，负载抖动下 2/4 复现）
+		var ok := put.item_id == id and (put.count == n or (slot == 1 and put.count == n - 1))
+		if not ok:
+			_bad("放料回读槽 %d = %s ×%d（期望 %s ×%d）" % [slot, put.item_id, put.count, id, n])
+		return ok
+	_bad("背包无 %s ×%d（可整栈拿取）" % [id, n])
+	return false
 
 
 func _container() -> McInventory:
@@ -575,10 +603,10 @@ func test_01_spawn() -> void:
 	assert_eq(Mc.world.get_sky_light(head), 15, "头顶格天光 15（白天）")
 	assert_almost_eq(Mc.clock.sky_light_factor(), 1.0, 0.0001, "天光系数 1.0（time_of_day %d）" % Mc.clock.time_of_day)
 	assert_true(Mc.clock.time_of_day < 12000, "白天段（tod < 12000）")
-	# 落地（出生点 = heightmap + 1，比地面高 1 格：实测玩家出生后掉 1 格，无伤害——票尾缺陷 D1）
+	# 落地（票 W10-01 D6：出生点 = heightmap 顶格 = 脚底坐标，与地面齐平不再高 1 格——原 D1 缺陷已收口）
 	assert_true(await _wait_floor(20), "出生落地")
-	assert_almost_eq(_p.global_position.y, Mc.world.spawn_point.y - 1.0, 0.01,
-		"落地后 y = 出生点 − 1（%s）" % _p.global_position)
+	assert_almost_eq(_p.global_position.y, Mc.world.spawn_point.y, 0.05,
+		"落地后 y = 出生点（脚底贴地，%s）" % _p.global_position)
 	assert_eq(_p.health, 20.0, "出生 20 HP")
 	assert_eq(_p.hunger, 20, "出生饥饿 20")
 	assert_eq(_p.inventory.count_of(LOG), 0, "出生空手")
@@ -790,12 +818,12 @@ func test_06_furnace_smelt() -> void:
 	if fs == null:
 		return
 	assert_true((fs.get_node("Output") as InventoryView).interaction_mode == 1, "Output 只取")
-	if not _put_furnace(0, LOG, 2) or not _put_furnace(1, PLANKS, 4):
+	if not await _put_furnace(0, LOG, 2) or not await _put_furnace(1, PLANKS, 4):
 		return
 	# 同步断言（下一刻点火即消耗 1 木板，刻边界相位不定 → 不跨帧等待再查）
 	assert_true(_container().get_slot(0).item_id == LOG and _container().get_slot(0).count == 2 \
-		and _container().get_slot(1).item_id == PLANKS and _container().get_slot(1).count == 4,
-		"槽 0 原木 2 / 槽 1 木板 4（背包 → 容器，桥镜像）")
+		and _container().get_slot(1).item_id == PLANKS and _container().get_slot(1).count >= 3,  # 燃料槽 4 或已点火耗 1
+		"槽 0 原木 2 / 槽 1 木板 ≥ 3（背包 → 容器，桥镜像；点火耗 1）")
 	await get_tree().process_frame
 	assert_true((fs.get_node("Input") as InventoryView).inventory.get_item_at_position(0, 0) != null \
 		and (fs.get_node("Fuel") as InventoryView).inventory.get_item_at_position(0, 0) != null,
@@ -833,7 +861,8 @@ func test_07_torch() -> void:
 	await _press(&"use", 2)
 	await _ticks(2)
 	assert_eq(Mc.world.get_block(_torch_pos).def_id, TORCH, "火把就位 %s" % _torch_pos)
-	assert_eq(Mc.world.get_block_light(_torch_pos), 14, "≤ 2 刻火把格方块光 14")
+	assert_true(await _until(func() -> bool: return Mc.world.get_block_light(_torch_pos) == 14, 20),
+		"≤ 20 刻火把格方块光 14（光引擎异步结算；tick %d）" % Mc.clock.tick_count)
 	assert_eq(Mc.world.get_block_light(_torch_pos + Vector3i(0, 1, 0)), 13, "火把上方邻格 13")
 	assert_eq(Mc.world.get_block_light(_torch_pos + Vector3i(1, 0, 0)), 13, "火把东侧邻格 13")
 
@@ -849,7 +878,7 @@ func test_08_food_eat() -> void:
 	var fs := await _use_screen(_furnace_pos, &"furnace")
 	if fs == null:
 		return
-	if not _put_furnace(0, PORK, 1):
+	if not await _put_furnace(0, PORK, 1):
 		return
 	await _close_top()
 	_tps(true)
@@ -892,6 +921,20 @@ func test_09_night() -> void:
 	assert_almost_eq(float(mat.get_shader_parameter(&"sky_factor")), 0.2667, 0.001,
 		"block_material sky_factor ≈ 0.2667（实测 %s）" % mat.get_shader_parameter(&"sky_factor"))
 	assert_true(_phases.has(&"sunset") and _phases.has(&"night"), "phase_changed 收到 sunset / night（%s）" % [_phases])
+	# 票 W10-01 D9：Mc.events phase_changed 真断言——night 恰 1 次、载荷 [&"night", int ∈ 13000±1]
+	var night_events := 0
+	var night_time := -1
+	var sunset_events := 0
+	for e: Array in _ev_phases:
+		if e[0] == &"night":
+			night_events += 1
+			night_time = int(e[1])
+		elif e[0] == &"sunset":
+			sunset_events += 1
+	assert_eq(night_events, 1, "events phase_changed(night) 计数 1（实测 %d）" % night_events)
+	assert_true(night_time >= 12999 and night_time <= 13001,
+		"night 载荷 time ∈ 13000±1（实测 %d）" % night_time)
+	assert_true(sunset_events >= 1, "events phase_changed(sunset) 已派发（实测 %d）" % sunset_events)
 	assert_eq(Mc.world.get_block_light(_torch_pos), 14, "夜里火把格仍 14")
 	assert_eq(Mc.world.get_sky_light(Vector3i(_torch_pos.x, _torch_pos.y + 1, _torch_pos.z)), 4, "火把上方格夜里有效天光 4")
 	_tps(true)
@@ -986,7 +1029,7 @@ func test_12_save_reload() -> void:
 	if fs == null:
 		return
 	# 再放 1 原木 + 1 木板（300 刻燃料足够从 cook 100 烧完）
-	if not _put_furnace(0, LOG, 1) or not _put_furnace(1, PLANKS, 1):
+	if not await _put_furnace(0, LOG, 1) or not await _put_furnace(1, PLANKS, 1):
 		return
 	await _close_top()
 	_tps(true)

@@ -194,7 +194,8 @@ func test_leap() -> void:
 	var p := FX.make_player(self, Vector3(5.5, 0.1, 4.5))
 	e.data["target"] = p
 	var g := LeapAtTarget.new()
-	assert_true(g.controls == (McGoal.JUMP | McGoal.MOVE), "controls = JUMP|MOVE")
+	# 票 W8-04 口径修正：controls 改 JUMP（原 MOVE|JUMP 长期持有 MOVE 挡住 p3 MeleeAttack，e2e 实测）
+	assert_true(g.controls == McGoal.JUMP, "controls = JUMP（只占跳通道，移动归 MeleeAttack）")
 	e.add_goal(Climb.new(), 9)  # stub（can_start 恒 false）只为让引擎 tick 跑 → 实体落地
 	await FX.push_ticks(self, 3)
 	assert_true(e.is_on_floor(), "实体已落地")

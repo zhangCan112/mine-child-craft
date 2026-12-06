@@ -157,6 +157,13 @@ const _DEFAULTS := {
 	&"hand_attack_damage": 0.0,
 	&"attack_cooldown": {"min": 1, "bias": 0, "span": 0},  # min 1 ⇒ mult ≡ 1（无冷却）
 	&"mob_xp": {},  # {<def id>: xp}（VanillaPack xp_reward 实体分支读；原版值 rules.json）
+	# ===== 票 W10-02：触控手势段（m1-w9-plan §1.8 表；零包缺省 0 / false ⇒ 触摸无动作，T3 零包无触控映射）=====
+	&"tap_ticks": 0,
+	&"hold_ticks": 0,
+	&"tap_dist": 0,
+	&"double_tap_ticks": 0,
+	&"touch_look_sens": 0.0,
+	&"touch_classic_tap": false,
 }
 
 

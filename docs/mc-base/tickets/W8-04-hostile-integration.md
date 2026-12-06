@@ -39,4 +39,18 @@
 - 命令缩写见计划 §2；日志 write 直写；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：比对表、引信 / 59 次实测、npm 摘要、截图路径、偏差，≤ 15 行）
+（2026-12-07 实现；矩阵全表 + 复核明细见 `.scratch/mc-engine/hostile-matrix.md`，比对表原件 `godot/test-results/hostile_compare.md`）
+
+1. 比对表：`hostile_compare.gd`（DESK/headless 皆可，tscn 入口——`-s` 无 autoload，model_shot 同款备用路径）退出码 **0、15 行无 ❌**；14 种 HP / 攻击 / 移速 / hitbox 与 §1.2 表逐行相等（判据列见矩阵，源 V#33–#37 / 表3 §1）；`--crowd=1 --crowd_only=1` 夜晚 18 只同屏截图 `godot/test-results/models/night_crowd.png`（玩家钉无敌帧防死亡屏盖脸）。
+2. e2e：`GUT(unit/test_hostile_e2e.gd)` **15 用例全绿**（14 种 + 引信；每种 ≤ 400 tick）；spawn 非空 / ≤10 tick goal 运行 / 伤玩家 ≥1 / 钻石剑 13 tick 间隔击杀 / 掉落实体 ≥0 / XP orb ≥1 / entity_died 恰 1 次。
+3. 引信实测：**explosion − spawn = 30 tick**（贴身 1 格，∈ [29,31] ✓）；膨胀 = data["swell_scale"] 29/30 = **1.967**（≈2.0，偏差③：引擎表现层未接 swell_scale→visual.scale，swell.gd 头注释明示"缩放走 data"，M2 表现层批次接）。
+4. 木镐实测：命中路径第 58 次 `damage==58` 不碎 → 第 59 次 `item_broke` ×1 栈空；**跨路径**挖 30 石（damage==30）+ 打 28 次（==58）→ 第 29 击碎 ×1（test_combat ⑥ / ⑥b）。
+5. `npm run test:gut` / `test:engine`：本票写域套件全绿（e2e 15 / families / others / combat / goals_* / spawning）；**门禁全量红为并发污染**——W10-01/02 未提交改动在树（chunk_mesher fixture SHA 漂移、hud_furnace.gd / touch / spawn_point / settings / streamer），其套件红非本票写域；`npm run test:engine` 中 t3 / module-header / t1 对本票文件全绿（e2e + plain_night 头标签、t3 known_gameplay 回退见偏差⑥）。
+6. `DESK(model_shot.gd -- --all)` **14 图全 OK**（model_shot.gd 补 6 种 W8-02 贴图路径 + `--all` 参数）；`night_crowd.png` 1280×720 留档。
+7. 缺陷最小修复登记：① drowned.tres / creeper.tres 缺 MeleeAttack（烘漏，补 p=4，与 facts 表一致）；② Jump / LeapAtTarget controls `JUMP|MOVE→JUMP`（长期持 MOVE 挡 p3 MeleeAttack：史莱姆只跳不咬 / 蜘蛛扑后僵立，e2e 实测；test_goals_combat ⑫ 断言同步改口径）；③ test_goals_move ⑨ 直改共享缓存 def → duplicate（跨套件污染根因，worker 同组时 families zombie physics 断言吃 flyer 残留）；④ test_spawning test_burn 树荫断言前僵尸归位（追玩家走出荫下，负载抖动红）。
+8. 偏差与未决：① creeper e2e 自爆口径（非玩家杀 → xp_reward 门不适用，XP 豁免，掉落照断）；② 末影人 / 幻翼 / 蜘蛛 / 史莱姆索敌白盒注入（anger 门 / 夹具列无光照引擎天光恒 15 / 无 NAT——票契约 2 明示口径）；③ swell_scale→visual.scale 表现层未决（M2）；④ 契约 8 的 `30/3/43/1.5` **未登记** known_gameplay——登记即把引擎同值字面量全判红（"3" 引擎 40+ 处，T3 实测红），"1.5" 已在 rule_defaults file_allow、30/43 仅在 rules.json 值表（T3 不扫包）；⑤ Molang / 优先级差异见 facts/goal-priorities.md 差异注记（嘎枝 bedrock 无 behavior 全表回退表3 §2、蜘蛛 brightness_filter → requires_darkness 近似、末影人直视激怒为门控非优先级项）；⑥ 史莱姆 3 def 拆分只为类型化 hitbox/HP/XP，优先级同源照抄。
+9. R16：`facts/goal-priorities.md` 定稿（14 行 + 差异注记 + 签字行，落值源 bedrock-samples behavior_pack + BAKE_MANIFEST commit）。
+
+## 集成收口（2026-12-07）
+- 与 W10-01 / W10-02 同树收口后全量门禁转绿：`npm run test:engine` **连续两次全绿 570 s / 564 s**（39 项 38 过 1 跳〔gdlint 不在 PATH〕；GUT 449 用例 0 fail、64 套件），`test:fast` 37/38（1 跳）：T3 `known_gameplay` 回退后复绿、module-header 绿（e2e + plain_night 头标签）、W2-07 fixture 重生成后 bridge-parity 绿、T8 seam 48 = 基线。
+- 本票写域零回归：`test_hostile_e2e` 15 / families / others / `test_combat` 10（⑥ / ⑥b 木镐 59 次）/ `test_goals_combat` / `test_goals_move` / `test_spawning` 全绿；偏差⑧（`30/3/43/1.5` 未登记 known_gameplay）维持。跨票最小修复 1 处（集成者）：`nav_grid.gd::_mark_dirty` 补 `chunk_ready(cx, cz)` 两可选参——原 0 参签名回调报错且网格从不失效，同 worker 残留实体时触发 Unexpected Errors。

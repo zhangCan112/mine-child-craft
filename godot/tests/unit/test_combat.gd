@@ -272,6 +272,48 @@ func test_durability_59() -> void:
 	assert_true(p.inventory.get_slot(0).is_empty(), "栈空")
 
 
+# ⑥b 票 W8-04 契约 4 跨路径复核：挖掘路径（W2-04 _break_block）与命中实体路径（W8-03 attack）
+# 共用同一耐久计数——挖 30 块石头 + 打僵尸 28 次 = 58 用 → 第 59 用（第 29 击）碎；第 58 用不碎
+func test_durability_59_cross_path() -> void:
+	var zs := _zombie()
+	if zs == null:
+		return
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:wooden_pickaxe", 1))
+	p.selected_slot = 0
+	Mc.events.on(&"item_broke", _on_item_broke)
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	for i in 30:
+		var pos := Vector3i(i % 8, 0, 8 + int(i / 8.0))  # 玩家 (8,0.1,8) 前方地带（z ≥ 8）
+		Mc.world.edit(pos, stone, &"generation")
+		Mc.world._flush_edits()
+		var h := McRayHit.new()
+		h.hit_kind = &"block"
+		h.block_pos = pos
+		h.block = Mc.world.get_block(pos)
+		h.normal = Vector3(0, 1, 0)
+		h.position = Vector3(pos) + Vector3(0.5, 1.0, 0.5)
+		p._break_block(h)
+		Mc.world._flush_edits()
+		await FX.push_ticks(self, 1)  # 耐久随 edit 进下一 tick 结算（W4-05 口径）
+	assert_eq(_broke_n, 0, "挖 30 未碎")
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 30, "挖掘路径 damage == 30")
+	for i in 28:
+		await _reset_fight(zs)
+		_charge(10000)
+		var dealt := p.attack()
+		assert_gt(dealt, 0.0, "第 %d 击（dealt %f）" % [i + 1, dealt])
+		if dealt <= 0.0:
+			break
+		await FX.push_ticks(self, 13)
+	assert_eq(_broke_n, 0, "58 用（30 挖 + 28 打）未碎")
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 58, "跨路径累计 damage == 58")
+	await _reset_fight(zs)
+	_charge(10000)
+	p.attack()  # 第 29 击 = 第 59 用
+	assert_eq(_broke_n, 1, "第 59 用 item_broke 1 次")
+	assert_true(p.inventory.get_slot(0).is_empty(), "栈空")
+
+
 # ⑦ 掉落 + XP：僵尸 ×300（玩家杀）→ 腐肉 count 0 概率 1/3（count 0 不出实体）→ 掉落实体 ≈ 200（±20）、
 # 稀有合计 ≈ 2.5%；非玩家杀 → 无 XP；玩家杀 → mc:xp_orb {value 5}
 func test_drops_xp() -> void:

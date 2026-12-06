@@ -12,6 +12,8 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 # 皮肤覆盖点（air.png；null = 泡不可见但行仍占位判定）
 @export var tex_bubble: Texture2D = null
+# Bedrock 触屏几何（票 W10-02）：真 = 气泡行贴放大快捷栏（心行上 10 px）
+@export var touch_layout := false
 
 var _player = null
 var _bubbles: Array[TextureRect] = []
@@ -39,7 +41,7 @@ func bind(player) -> void:
 func _layout() -> void:
 	var c := get_viewport().get_visible_rect().size
 	for i in range(_bubbles.size()):
-		var r := _Layout.air_rect(c, i)
+		var r := _Layout.touch_air_rect(c, i) if touch_layout else _Layout.air_rect(c, i)
 		_bubbles[i].position = r.position
 		_bubbles[i].size = r.size
 

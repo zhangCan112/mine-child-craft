@@ -227,7 +227,7 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 		if res == null:
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"])
+				req["sky_border"], req["block_border"], req["cross"])
 	_mesh_commit(c, sy, res)
 
 
@@ -240,6 +240,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		"vox": sec.ids, "sky": sec.sky, "block": sec.block_light,
 		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
 		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
+		"cross": _pal_table(sec, "cross"),  # 票 W10-01 D8：cross 格 GDScript 侧补几何（桥只走 cube）
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
 	}
@@ -448,6 +449,8 @@ func _pal_table(sec, kind: String) -> Variant:
 				bytes[i] = 1 if cube else 0
 			"tint":
 				bytes[i] = 1 if d.tint else 0
+			"cross":
+				bytes[i] = 1 if d.render_kind == &"cross" else 0
 			"cell":
 				cells[i] = PackedInt32Array([cell, cell, cell, cell, cell, cell])
 	if kind == "cell":

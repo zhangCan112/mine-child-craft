@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/swell.gd" id="2_swell"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="3_nat"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/hurt_by_target.gd" id="4_hbt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="8_melee"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="5_stroll"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="6_look"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/models/creeper.tscn" id="7_vis"]
@@ -16,6 +17,9 @@ script = ExtResource("3_nat")
 
 [sub_resource type="Resource" id="Resource_hbt"]
 script = ExtResource("4_hbt")
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("8_melee")
 
 [sub_resource type="Resource" id="Resource_stroll"]
 script = ExtResource("5_stroll")
@@ -42,6 +46,9 @@ goals = Array[Dictionary]([{
 }, {
 "goal": SubResource("Resource_hbt"),
 "priority": 1
+}, {
+"goal": SubResource("Resource_melee"),
+"priority": 4
 }, {
 "goal": SubResource("Resource_stroll"),
 "priority": 5

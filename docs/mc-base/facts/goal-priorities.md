@@ -29,6 +29,7 @@
 - HurtByTarget p=1（bedrock hurt_by_target）| 表3 §2 对照 1 | 一致
 - NearestAttackableTarget p=2（bedrock nearest_attackable_target）| 表3 §2 对照 2 | 一致
 - RestrictSun p=2（bedrock flee_sun）| 表3 §2 对照 — | 一致
+- MeleeAttack p=4（票 W8-04 缺陷修复补落：bedrock 行为表缺 attack 项，表3 §2 回退口径——原 .tres 烘漏致溺尸不咬）| 表3 §2 对照 — | 回退
 - RandomStroll p=7（bedrock random_stroll）| 表3 §2 对照 3 | 偏差 4
 - LookAtPlayer p=8（bedrock look_at_player）| 表3 §2 对照 4 | 偏差 4
 - RandomLookAround p=9（bedrock random_look_around）| 表3 §2 对照 4 | 偏差 5
@@ -164,3 +165,17 @@
 - witch: drink_potion p=1
 - slime: slime_keep_on_jumping p=5
 - slime: slime_random_direction p=4
+
+## 差异注记（票 W8-04 契约 7 定稿）
+
+- **末影人（中立 / 直视激怒）**：bedrock `nearest_attackable_target` 无 Java 的"被直视激怒"门（Java `EnderMan$$checkAnger`）；M1 落法 = `NearestAttackableTarget.can_start` 门控 `data.angry`（玩家视线锥 + can_see 直视 10 tick 置位，受击亦置位）——属行为门控差异，优先级数字照抄 bedrock（p=5），记偏差"Java look-at-player-stays-neutral 机制不在 bedrock 优先级表内"。
+- **蜘蛛（亮度 ≤11 敌对）**：bedrock `brightness_filter`（min 0 / max 0.5）挂在 behavior 组上而非独立优先级；M1 落法 = `NearestAttackableTarget.requires_darkness`（`sky_light ≤ rule("spider_hostile_sky_light")` 11，V#36）——同一 p=2 slot 内的门控，不占独立优先级，记偏差"bedrock brightness_filter → M1 requires_darkness 布尔近似"。
+- **嘎枝（夜间瞬移近身）**：bedrock `behavior_pack/entities/creaking.entity.json` **无 minecraft:behavior.\***（1.21.4 行为由引擎侧 Creaking 硬编码）；M1 落法 = `Teleport`（夜间 `teleport` 到玩家 ≤ rule("creaking_teleport_range") 24 格内近身）+ `NearestAttackableTarget` / `MeleeAttack` 通用模板（表3 §2 回退，`source: yarn-table3` 口径）——整行无 bedrock 落值，记偏差"bedrock 无 behavior 数据，全表回退表3 §2"。
+- **史莱姆 3 def**：bedrock 单 `slime.entity.json`（尺寸 1–4 连续）；M1 拆 3 def（large / medium / small）只为类型化 hitbox / HP / XP——优先级三档同源照抄，非行为差异。
+
+## R16 复核签字（票 W8-04 契约 7）
+
+- 落值源文件：`godot/.cache/bedrock-samples/behavior_pack/entities/{zombie,husk,drowned,zombie_villager,skeleton,stray,bogged,creeper,spider,enderman,witch,slime,phantom,creaking}.entity.json`（commit 记 `packs/vanilla/models/BAKE_MANIFEST.json`）。
+- 对照源：mc-canonical-behaviors-3 §2 表3（zombie / skeleton / creeper 三种老版反编译表；其余为通用模板对照，R2 口径）。
+- 复核结论：14 种优先级全部脚本烘自 bedrock（`tools/bake-vanilla-goals.mjs`，不手抄）；`NODE(bake-vanilla-goals.mjs --verify)` 通过；冲突仅上列 4 条差异注记，无阻断项。
+- 签字：R16 复核通过 · 2026-12-07 · 票 W8-04（实现者）· 复核口径 = spec §7.1 P-01 / R16。

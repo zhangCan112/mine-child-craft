@@ -298,6 +298,12 @@ func test_burn() -> void:
 		Mc.world.edit(head + Vector3i(0, 1 + k, 0),
 			Mc.blocks.state(&"minecraft:oak_leaves"), &"pack")
 	await _settle()
+	# 票 W8-04 稳定化：僵尸带 NAT 会追 Mc.game.player 走出树荫（负载抖动下 40 tick 漂移即红）——
+	# 断言前归位荫下并清速度
+	z.teleport(Vector3(head.x + 0.5, head.y - 1.0, head.z + 0.5))
+	z.set("_v", Vector3.ZERO)
+	z.velocity = Vector3.ZERO
+	await _settle()
 	assert_eq(Mc.world.get_sky_light(head + Vector3i(0, 1, 0)), 11, "树叶 4 层下有效天光 11")
 	await FX.push_ticks(self, 40)
 	assert_false(bool(z.data.get("burning", false)), "天光 11 < 12 不烧")

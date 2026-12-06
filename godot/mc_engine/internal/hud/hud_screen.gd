@@ -45,8 +45,8 @@ func bind(model) -> void:
 	elif model == null and Mc.game != null and Mc.game.player != null:
 		_player = Mc.game.player
 	if _player != null:
-		_bridge_grid($"Hotbar", _player.inventory, 0, HOTBAR_COLS, 1)
-		_bridge_grid($"Main", _player.inventory, HOTBAR_COLS, HOTBAR_COLS, MAIN_ROWS)
+		# 玩家背包双视图桥接（W10-01 D7 抽出供熔炉屏共用；行为不变）
+		bind_player_views($"Main", $"Hotbar", _player.inventory, _bridges)
 	elif model is McInventory:
 		_container = model
 		var rows := ceili(_container.size / float(HOTBAR_COLS))
@@ -145,7 +145,11 @@ func _on_drop_outside(event: InputEvent, _item: ItemStack) -> void:
 # ===== tooltip（W4-02 契约 3）=====
 
 func _connect_tooltips() -> void:
-	for view: InventoryView in [$"Craft", $"Result", $"Main", $"Hotbar"]:
+	# W10-01 D7：Craft / Result 用 get_node_or_null（熔炉屏继承本段，无该二节点）
+	for view_path in ["Craft", "Result", "Main", "Hotbar"]:
+		var view: InventoryView = get_node_or_null(view_path)
+		if view == null:
+			continue
 		if not view.item_stack_selected.is_connected(_on_stack_selected):
 			view.item_stack_selected.connect(_on_stack_selected)
 		if not view.item_stack_deselected.is_connected(_on_stack_deselected):
@@ -230,3 +234,20 @@ func _attach(view: Control, bridge: Inventory, _src: McInventory, _offset: int, 
 	view.inventory = bridge
 	_bridges.append(bridge)
 	bridge.pull_now()
+
+
+# 玩家背包双视图桥接：Hotbar = inventory offset 0（9×1）、Main = offset 9（9×3）。
+# 票 W10-01 D7：抽成 static 供熔炉屏（hud_furnace extends 本脚本）与玩家屏共用；
+# 只搬 bind 的原两行桥接段，行为不变（W4-02 9 用例零回归）。
+static func bind_player_views(main_view: Control, hotbar_view: Control,
+		player_inv: McInventory, bridges: Array) -> void:
+	var hb := _BridgeGrid.new()
+	hb.setup(player_inv, 0, HOTBAR_COLS, 1)
+	hotbar_view.inventory = hb
+	bridges.append(hb)
+	hb.pull_now()
+	var mn := _BridgeGrid.new()
+	mn.setup(player_inv, HOTBAR_COLS, HOTBAR_COLS, MAIN_ROWS)
+	main_view.inventory = mn
+	bridges.append(mn)
+	mn.pull_now()

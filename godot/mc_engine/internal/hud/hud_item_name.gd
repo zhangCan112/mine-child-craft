@@ -18,6 +18,9 @@ var _fade: int = 0
 
 @onready var _label: Label = $Name
 
+# Bedrock 触屏几何（票 W10-02）：真 = 物品名贴放大快捷栏上方（心行顶上 2 px）
+@export var touch_layout := false
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,7 +39,8 @@ func bind(player) -> void:
 
 
 func _layout() -> void:
-	var r := _Layout.item_name_rect(get_viewport().get_visible_rect().size)
+	var c := get_viewport().get_visible_rect().size
+	var r := _Layout.touch_item_name_rect(c) if touch_layout else _Layout.item_name_rect(c)
 	_label.position = r.position
 	_label.size = r.size
 

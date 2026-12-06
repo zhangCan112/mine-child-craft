@@ -21,7 +21,16 @@ const _TEX := {
 	"skeleton": "res://packs/vanilla/textures/entity/skeleton/skeleton.png",
 	"stray": "res://packs/vanilla/textures/entity/skeleton/stray.png",
 	"bogged": "res://packs/vanilla/textures/entity/skeleton/bogged.png",
+	# 票 W8-04 验收 9：-- --all 14 敌对全图
+	"spider": "res://packs/vanilla/textures/entity/spider/spider.png",
+	"enderman": "res://packs/vanilla/textures/entity/enderman/enderman.png",
+	"witch": "res://packs/vanilla/textures/entity/witch.png",
+	"slime": "res://packs/vanilla/textures/entity/slime/slime.png",
+	"phantom": "res://packs/vanilla/textures/entity/phantom.png",
+	"creaking": "res://packs/vanilla/textures/entity/creaking/creaking.png",
 }
+
+const ALL_IDS := "zombie,zombie_villager,husk,drowned,skeleton,stray,bogged,creeper,spider,enderman,witch,slime,phantom,creaking"
 
 
 func _ready() -> void:
@@ -36,6 +45,8 @@ func _ready() -> void:
 
 func _arg(key: String, def_v: String) -> String:
 	for a in OS.get_cmdline_user_args():
+		if a == "--all":
+			return ALL_IDS
 		if a.begins_with("--%s=" % key):
 			return a.get_slice("=", 1)
 	return def_v

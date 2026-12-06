@@ -82,10 +82,10 @@ func _setup() -> void:
 	# 顺序 = 地形 → 水 → 煤 → 树（_gen_chunk 内按 stage / priority / 注册序排序）
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(gen_sc.new())
-	# 票 W4-01 契约 6：登记 java_desktop 皮肤；mc_bare + 桌面（非触控）→ 直接切换
+	# 票 W4-01 契约 6：登记 java_desktop 皮肤；票 W10-02：登记 bedrock_touch 皮肤——缺省皮肤由引擎开局按
+	# Mc.input.is_touch 自动选（McHUD._on_world_started），本包不再读引擎私有成员
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
-	if str(Mc.hud.get("_current_skin")) == "mc_bare" and not Mc.input.is_touch:
-		Mc.hud.set_skin(&"java_desktop")
+	Mc.hud.register_skin(load("res://packs/vanilla/hud/bedrock_touch/skin.tres"))
 	# ===== 票 W5-03 契约 3：熔炉唤醒源 + 存档片段（须在世界开始前） =====
 	Mc.events.on(&"block_edited", _on_furnace_block_edited)
 	Mc.events.on(&"world_started", _on_furnace_world_started)

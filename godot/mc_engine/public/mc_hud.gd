@@ -1,16 +1,19 @@
 ## mc_hud.gd — public
-## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换、屏幕栈开 / 关、toast、内部 _open_screen /
-## 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03 契约 4 / 6 / 7 / 11，plan §1.9）；death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）
+## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换、屏幕栈开 / 关、toast、内部 _open_screen / 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03，plan §1.9）；
+##   death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）；票 W10-02：set_skin 运行期热重建常驻（屏幕栈不动）+ 按 skin.touch 切 McInput 触控模式 + 挂内部组件 touch_controls + 开局按 is_touch 自动选皮（消 vanilla_pack 反射）；成员数 5 不变
 ## interface: register_skin(skin) / set_skin(id) / open(screen, blocks_input) / close(screen) / toast(text, seconds)
-## 依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、McHudSkin
-## 可测性: headless GUT tests/unit/test_container.gd（零包 T3 + 开屏阻断）
-## 禁止事项: 公开成员恒 5（T1）；不做组件实装 / 缩放（W4-01）/ 暂停设置页（W4-03）；不建第二个 GrabbedItemStackView
+## 依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、public/hud/touch_controls_base.tscn、McHudSkin
+## 可测性: headless GUT tests/unit/test_container.gd（零包 T3 + 开屏阻断）+ test_hud_touch_skin.gd（热重建 / 自动选皮 / 控件几何）；重建细节见 _rebuild_residents 注释（R7：只动 _residents）
+## 禁止事项: 公开成员恒 5（T1）；不做组件实装 / 缩放（W4-01）/ 暂停设置页（W4-03）；不建第二个 GrabbedItemStackView；皮肤 id 常量 = API §3.8 已点名 id（零包 _skins 只有 mc_bare 不受影响）
 class_name McHUD
 extends Node
 
 const _HudRoot := preload("res://mc_engine/internal/hud/hud_root.gd")
 const _LabelBase := preload("res://mc_engine/internal/hud/mc_bare/label_base.tscn")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+# 票 W10-02：两套内置皮肤 id（API §3.8 点名；自动选皮用）与触控控件基场景
+const _TOUCH_SKIN := &"bedrock_touch"
+const _DESKTOP_SKIN := &"java_desktop"
 
 # 皮肤登记表：id → McHudSkin
 var _skins: Dictionary = {}
@@ -92,11 +95,18 @@ func _skin_ids() -> Array:
 	return _skins.keys()
 
 
-# 切皮肤：缺 → mc_bare；栈内屏幕与常驻组件下次重建时生效
+# 切皮肤：缺 → mc_bare；世界已起 → 立即热重建常驻组件（栈内屏幕保持到关闭，下次开屏用新皮肤，票 W10-02）；
+# 世界未起只记 _current_skin；按 skin.touch 切 McInput 触控模式（两套语义同一组动作，🔴1）
 func set_skin(id: StringName) -> void:
 	if not _skins.has(id):
 		id = &"mc_bare"
 	_current_skin = id
+	if Mc.input != null:
+		var skin: McHudSkin = _skins.get(id)
+		_ensure_root()
+		Mc.input._set_touch_mode(skin != null and skin.touch, _viewport)
+	if _player != null and is_instance_valid(_player):
+		_rebuild_residents()
 
 
 # 开屏入栈；blocks_input = true → 阻断输入 + 指针可见 + 释放全部 mc_* 动作
@@ -107,7 +117,7 @@ func open(screen: Control, blocks_input := true) -> void:
 		_stack.append(screen)
 	if blocks_input and not _blocked:
 		_blocked = true
-		Mc.input._set_blocked(true)
+		_set_input_blocked(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		for act in InputMap.get_actions():
 			if String(act).begins_with("mc_"):
@@ -154,8 +164,14 @@ func _release_block() -> void:
 	if not _blocked:
 		return
 	_blocked = false
-	Mc.input._set_blocked(false)
+	_set_input_blocked(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# 输入阻断合流（open / _release_block 共用一处 seam，T8 口径）
+func _set_input_blocked(b: bool) -> void:
+	if Mc.input != null:
+		Mc.input._set_blocked(b)
 
 
 # toast：文本标签显示 seconds 秒（按 Mc.clock 计；2.0 为 API §3.8 签名缺省）
@@ -234,14 +250,30 @@ func _on_action(action: StringName) -> void:
 			d.visible = not d.visible
 
 
-# 世界开始（McGame._do_start 玩家入树后调）：指针捕获 + 记玩家 + 实例化皮肤常驻组件
+# 世界开始（McGame._do_start 玩家入树后调）：指针捕获 + 记玩家 + 自动选皮（票 W10-02）+ 实例化皮肤常驻组件
 func _on_world_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_player = Mc.game.player
 	_ensure_root()
-	var skin: McHudSkin = _skins.get(_current_skin)
-	if skin == null:
+	_auto_select_skin()
+	_build_residents()
+
+
+# 票 W10-02 契约 2 ②：设置无皮肤 + 当前 mc_bare + 两套内置皮肤已登记 → 按 Mc.input.is_touch 自动选
+func _auto_select_skin() -> void:
+	if _Settings.skin() != "" or _current_skin != &"mc_bare":
 		return
+	var want := _DESKTOP_SKIN
+	if Mc.input != null and Mc.input.is_touch:
+		want = _TOUCH_SKIN
+	if _skins.has(want):
+		set_skin(want)
+
+
+# 常驻组件实例化（_resident_ids 缺的建；held_item 挂 hud_root 根并移到最底——z 序在屏幕层之下，票 W4-03 契约 6）
+# + skin.touch 真时额外实例化内部组件 touch_controls（场景：皮肤 scenes → public 基场景 → 无则跳过）
+func _build_residents() -> void:
+	var skin: McHudSkin = _skins.get(_current_skin)
 	for id_v: Variant in _resident_ids:
 		var id: StringName = id_v
 		if _residents.has(id):
@@ -250,7 +282,6 @@ func _on_world_started() -> void:
 		if packed == null:
 			continue
 		var node: Control = packed.instantiate()
-		# held_item 特例（票 W4-03 契约 6）：挂 hud_root 根并移到最底（z 序在屏幕层之下）
 		if id == &"held_item":
 			_root.add_child(node)
 			_root.move_child(node, 0)
@@ -259,6 +290,32 @@ func _on_world_started() -> void:
 		if node.has_method("bind"):
 			node.bind(_player)
 		_residents[id] = node
+	if skin == null or not skin.touch or _residents.has(&"touch_controls"):
+		return
+	var packed_tc := _resolve_scene(&"touch_controls")
+	if packed_tc == null or packed_tc == _LabelBase:
+		return
+	var tc: Control = packed_tc.instantiate()
+	_viewport.add_child(tc)
+	if tc.has_method("bind"):
+		tc.bind(_player)
+	_residents[&"touch_controls"] = tc
+
+
+# 票 W10-02 契约 2 ①：热重建常驻（set_skin 运行期调用）——旧节点改名 + queue_free（同帧重实例化不撞名；
+# held_item 分视口关掉时 Hand 挂在玩家相机下、不随容器回收 → 单独释放）→ 重跑组件段；屏幕栈 / 光标栈不动
+func _rebuild_residents() -> void:
+	for id_v: Variant in _residents.keys():
+		var node: Control = _residents[id_v]
+		if not is_instance_valid(node):
+			continue
+		var hand: Variant = node.get("_hand")
+		if hand is Node and is_instance_valid(hand) and hand.get_parent() != node.get_node_or_null("Viewport"):
+			(hand as Node).queue_free()
+		node.name = String(node.name) + "_old"
+		node.queue_free()
+	_residents.clear()
+	_build_residents()
 
 
 # 世界结束（McGame._do_end 前调）：关全部屏 + 卸常驻 + 指针回可见

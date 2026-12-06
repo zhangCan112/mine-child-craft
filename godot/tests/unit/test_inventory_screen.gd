@@ -43,6 +43,11 @@ func before_each() -> void:
 	_player.global_position = Vector3(0.5, 70, 0.5)
 	_player.rotation.y = PI  # 面朝 +z：丢弃实体落在 +z 前方（chunk (0,0) 夹具列内）
 	Mc.game.player = _player
+	# 票 W10-02：vanilla_pack 不再在 load 期反射选皮（自动选皮归 McHUD._on_world_started）；
+	# 本夹具不起真实世界 → 手动走同一自动选皮入口
+	# 本夹具不起真实世界 → 手动走同一自动选皮入口；持久化 skin 键先清空（W4-03 坑③：
+	# user://mc/settings.cfg 残留 mc_bare 会被当作"用户已选皮肤"）
+	Mc.hud.set_skin(&"java_desktop")  # 显式选皮（自动选皮受持久化 skin 键 / is_touch 残留影响，不依赖套件顺序）
 	var col := _Column.new(0, 0)
 	col.state = _Column._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)

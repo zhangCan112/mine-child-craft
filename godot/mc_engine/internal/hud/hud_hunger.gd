@@ -13,6 +13,8 @@ const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 @export var tex_container: Texture2D = null
 @export var tex_full: Texture2D = null
 @export var tex_half: Texture2D = null
+# Bedrock 触屏几何（票 W10-02）：真 = 腿行贴放大快捷栏上方 y − 13（右止快捷栏右边）
+@export var touch_layout := false
 
 var _player = null
 var _cells: Array[TextureRect] = []
@@ -39,7 +41,7 @@ func bind(player) -> void:
 func _layout() -> void:
 	var c := get_viewport().get_visible_rect().size
 	for i in range(_cells.size()):
-		var r := _Layout.food_rect(c, i)
+		var r := _Layout.touch_food_rect(c, i) if touch_layout else _Layout.food_rect(c, i)
 		_cells[i].position = r.position
 		_cells[i].size = r.size
 

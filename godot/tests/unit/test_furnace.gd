@@ -27,15 +27,25 @@ var _progress: Array = []
 var _edits: Array = []
 # 订阅 id（after_each 退订——lambda 订阅泄漏会在后续测试的 edit 中带 null prop 触发）
 var _subs: Array = []
+# W10-01 D7：熔炉屏玩家背包区用例的夹具玩家 + 光标宿主
+var _d7_player: McPlayer = null
+var _d7_grab_host: Control = null
 
 
 func after_each() -> void:
 	Engine.physics_ticks_per_second = 60  # 复位（本文件 _boot 提到 FAST_TPS）
+	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	if gi != null:
+		gi.update_stack(null)
 	for id_v: Variant in _subs:
 		Mc.events.off(int(id_v))
 	_subs.clear()
 	Mc.hud._close_all()
 	Mc.game._current_slot = -1
+	if _d7_player != null and is_instance_valid(_d7_player):
+		_d7_player.free()
+	_d7_player = null
+	Mc.game.player = null
 	await Mc.game.end_world(false)
 	Mc.world._end()
 	if Mc.packs.has(&"vanilla"):
@@ -342,3 +352,115 @@ func test_column_unload_then_reload_resumes() -> void:
 		inv2.set_slot(1, Mc.items.stack(COAL, 1))
 		await _ticks(20)
 		assert_true((pack.get("_scheduled") as Dictionary).has(f2), "第二台炉可唤醒（_ticking 不卡死）")
+
+
+# ===== W10-01 D7：熔炉屏玩家背包区 =====
+
+# D7 夹具：_boot + 夹具玩家（Mc.game.player）+ 光标视图（prefab 宿主，test_inventory_screen 同款）
+func _d7_boot() -> McPlayer:
+	_boot()
+	_d7_player = McPlayer.new()
+	add_child(_d7_player)
+	_d7_player.global_position = Vector3(0.5, 70, 0.5)
+	Mc.game.player = _d7_player
+	if GrabbedItemStackView.get_instance() == null:
+		_d7_grab_host = Control.new()
+		add_child(_d7_grab_host)
+		var grabbed: Node = load("res://addons/wyvernbox_prefabs/grabbed_item_stack_view.tscn").instantiate()
+		_d7_grab_host.add_child(grabbed)
+		await get_tree().process_frame
+	return _d7_player
+
+
+func _d7_open() -> Control:
+	var screen: Control = Mc.hud._open_screen(&"furnace", _inv(), FURNACE)
+	assert_not_null(screen, "开熔炉屏")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return screen
+
+
+# ① 开屏 → InventoryView.get_instances() 含 Main / Hotbar；hud_furnace._player_inv == player.inventory
+func test_d7_screen_binds_player_inventory() -> void:
+	var p := await _d7_boot()
+	var screen := await _d7_open()
+	var names: Array = []
+	for v in InventoryView.get_instances():
+		names.append(String(v.name))
+	assert_true(names.has("Main"), "InventoryView 实例含 Main")
+	assert_true(names.has("Hotbar"), "InventoryView 实例含 Hotbar")
+	assert_eq(screen.get("_player_inv"), p.inventory, "_player_inv = player.inventory")
+	assert_eq((screen.get_node("Main") as InventoryView).inventory.width, 9, "Main 桥 9 列")
+	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	if gi != null:
+		gi.update_stack(null)
+	Mc.hud.close(screen)
+
+
+# ② Shift 三向：Main（煤）→ Fuel；Main（原木）→ Input；Fuel → 回 Main 首空；Output → Main
+func test_d7_quick_transfer_three_way() -> void:
+	var p := await _d7_boot()
+	var screen := await _d7_open()
+	var main: InventoryView = screen.get_node("Main")
+	var fuel: InventoryView = screen.get_node("Fuel")
+	var output: InventoryView = screen.get_node("Output")
+	# 煤 ×16 在背包槽 9（Main 视图 (0,0)）→ Shift → Fuel
+	p.inventory.set_slot(9, Mc.items.stack(COAL, 16))
+	await get_tree().process_frame
+	var cv: ItemStackView = main.get_item_view_at_position(0, 0)
+	assert_ne(cv, null, "Main (0,0) 煤视图就位")
+	var ret: ItemStack = main._quick_transfer_anywhere(cv, null, false)
+	assert_eq(ret, null, "煤转移成功")
+	assert_eq(_inv().get_slot(1).item_id, COAL, "煤进 Fuel 槽 1")
+	assert_eq(_inv().get_slot(1).count, 16, "Fuel count 16")
+	assert_true(p.inventory.get_slot(9).is_empty(), "Main 槽（背包 9）空")
+	# 原木 ×1 回到槽 9（已空）→ Shift → Input
+	p.inventory.set_slot(9, Mc.items.stack(LOG, 1))
+	await get_tree().process_frame
+	var lv: ItemStackView = main.get_item_view_at_position(0, 0)
+	var ret2: ItemStack = main._quick_transfer_anywhere(lv, null, false)
+	assert_eq(ret2, null, "原木转移成功")
+	assert_eq(_inv().get_slot(0).item_id, LOG, "原木进 Input 槽 0")
+	assert_true(p.inventory.get_slot(9).is_empty(), "原木槽空")
+	# Shift 点 Fuel（煤 16）→ 回 Main 首空 = 背包槽 9
+	var fv: ItemStackView = fuel.get_item_view_at_position(0, 0)
+	assert_ne(fv, null, "Fuel 视图就位")
+	var ret3: ItemStack = fuel._quick_transfer_anywhere(fv, null, false)
+	assert_eq(ret3, null, "Fuel 转移成功")
+	assert_eq(p.inventory.get_slot(9).item_id, COAL, "煤回 Main 首空（背包 9）")
+	assert_eq(p.inventory.get_slot(9).count, 16, "煤 16 回包")
+	assert_true(_inv().get_slot(1).is_empty(), "Fuel 槽空")
+	# Shift 点 Output（木炭 3）→ Main（槽 9 已占 → 首空 = 背包槽 10）
+	_inv().set_slot(2, Mc.items.stack(CHARCOAL, 3))
+	await get_tree().process_frame
+	var ov: ItemStackView = output.get_item_view_at_position(0, 0)
+	assert_ne(ov, null, "Output 视图就位")
+	var ret4: ItemStack = output._quick_transfer_anywhere(ov, null, false)
+	assert_eq(ret4, null, "Output 转移成功")
+	assert_eq(p.inventory.get_slot(10).item_id, CHARCOAL, "木炭回 Main（背包 10）")
+	assert_eq(p.inventory.get_slot(10).count, 3, "木炭 3")
+	assert_true(_inv().get_slot(2).is_empty(), "Output 槽空")
+	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	if gi != null:
+		gi.update_stack(null)
+	Mc.hud.close(screen)
+
+
+# ③ 关屏：光标回包 + 玩家背包桥接退订（changed.is_connected 假）+ 桥表清空
+func test_d7_close_returns_and_unbinds() -> void:
+	var p := await _d7_boot()
+	var screen := await _d7_open()
+	var main: InventoryView = screen.get_node("Main")
+	var bridge: Inventory = main.inventory
+	var bridges: Array = screen.get("_bridges")  # 引用持有：关屏后 screen 释放，数组仍可查长
+	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+	gi.grab(ItemStack.new(preload("res://mc_engine/internal/hud/item_type_cache.gd").shared()
+		.type_for(COAL), 4, {"mc_data": {}}))
+	Mc.hud.close(screen)
+	await get_tree().process_frame
+	assert_eq(p.inventory.count_of(COAL), 4, "光标栈回包 → 背包煤 4")
+	assert_eq(GrabbedItemStackView.grabbed_stack, null, "光标清空")
+	assert_false(p.inventory.changed.is_connected(Callable(bridge, "_on_src_changed")),
+		"玩家背包桥接退订（changed 无回调）")
+	assert_null(bridge.get("_src"), "桥已解源")
+	assert_eq(bridges.size(), 0, "桥表已清")
