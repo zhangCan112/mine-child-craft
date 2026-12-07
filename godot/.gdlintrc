@@ -1,0 +1,27 @@
+# gdlint 规则集（票 R1-05）。gdtoolkit 4.5 只读 gdlintrc / .gdlintrc（YAML，自 cwd 向上查找）。
+# 与现有门禁口径对齐：不改命名 / 不改语义 ⇒ 与仓库现状冲突的规则进 disable（票 >500 命中条款，理由见票尾实测记录）。
+excluded_directories: [addons, .git]
+disable:
+  # 行宽现状口径（首跑 412 命中；逐行换行改动面失控，禁语义改写）
+  - max-line-length
+  # 大文件为既有事实（3 个 >1000 行，格式化无法缩减）
+  - max-file-lines
+  # 票面指定禁用（GUT 多分支断言合法）
+  - max-returns
+  # 测试文件公开方法数天然多（1 命中）
+  - max-public-methods
+  # 与模块头契约定序冲突：公开 getter 属性在私有 var 之后（45 命中；重排成员声明有初始化顺序风险）
+  - class-definitions-order
+  # 命名类：仓库现有口径为 `_Topo`/`_AIR` 等私有 PascalCase preload 常量与短名（票禁改名，共 207 命中）
+  - load-constant-name
+  - constant-name
+  - class-load-variable-name
+  - class-variable-name
+  - function-variable-name
+  - function-argument-name
+  - function-preload-variable-name
+  - function-name
+  # 未用参数多为虚方法 / 接口签名占位，禁改签名（22 命中）
+  - unused-argument
+  # 重复 load 为分域二次加载既有写法（3 命中）
+  - duplicated-load

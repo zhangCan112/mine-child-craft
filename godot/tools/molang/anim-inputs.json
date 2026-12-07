@@ -1,0 +1,50 @@
+{
+  "_header": {
+    "name": "anim-inputs",
+    "purpose": "R1-01 Molang 外部变量输入表：animation.json 之外（entity pre_animation 脚本 / 引擎内建变量 / 控制器）赋值的变量，离线采样时按固定值绑定；未登记 = 0 并由采样器计 skipped（不猜值）",
+    "sources": "godot/.cache/bedrock-samples/resource_pack/entity/<id>.entity.json 的 scripts.pre_animation（commit 15701fa）；Molang 文档内建变量（attack_time / swim_amount / is_brandishing_spear … 由引擎写入）",
+    "rule": "defaults 按变量名给「缺省固定值 + 理由 + 可选多档 tiers（供 R1-02 插值 / W9 运行时变量驱动）」；animations 按动画名覆盖。query.* 键表示对查询的固定绑定（target_x_rotation 等），variable.* 省略前缀写短名",
+    "evaluator_keys": "variable.x → inputs['x']；query.q → inputs['query.q']；query.modified_distance_moved → inputs.__dist",
+    "scope": "三文件 zombie / creeper / humanoid（R1-01 普查 FOCUS）"
+  },
+  "defaults": {
+    "__dist": { "value": 0, "reason": "query.modified_distance_moved：静止实体累计位移 = 0；行走摆腿由 W9 运行时变量驱动（多档 0 / 26 / 52 = 两个步幅周期）", "tiers": [0, 26, 52] },
+    "attack_time": { "value": 0, "reason": "引擎内建：挥手进度 0..1；0 = 未攻击（绑定姿态）；0.5 = 挥击中段", "tiers": [0, 0.5, 1] },
+    "swim_amount": { "value": 0, "reason": "引擎内建：游泳姿态权重 0..1；陆地 = 0，水中 = 1", "tiers": [0, 0.5, 1] },
+    "leftarmswim_amount": { "value": 0, "reason": "人形第三人称左臂游泳权重（引擎内建），陆地 = 0", "tiers": [0, 0.5, 1] },
+    "rightarmswim_amount": { "value": 0, "reason": "人形第三人称右臂游泳权重（引擎内建），陆地 = 0", "tiers": [0, 0.5, 1] },
+    "swelling_scale1": { "value": 1, "reason": "creeper.entity.json pre_animation：(pow(clamp(swell_amount,0,1),4)*0.4+1.0)*wobble；swell_amount=0 → 1.0（未点燃）", "tiers": [1, 1.2, 1.4] },
+    "swelling_scale2": { "value": 1, "reason": "creeper.entity.json pre_animation：(pow(clamp(swell_amount,0,1),4)*0.1+1.0)/wobble；swell_amount=0 → 1.0", "tiers": [1, 1.05, 1.1] },
+    "leg_rot": { "value": 0, "reason": "creeper.entity.json pre_animation：cos(modified_distance_moved*38.17)*80.22*modified_move_speed；静止 move_speed=0 → 0", "tiers": [0, 80.22, -80.22] },
+    "tcos0": { "value": 0, "reason": "player / drowned.entity.json pre_animation：cos(dist*38.17)*move_speed/gliding_speed_value*57.3；静止 → 0", "tiers": [0, 57.3, -57.3] },
+    "riding_y_offset": { "value": 0, "reason": "player.entity.json pre_animation：未骑乘（is_riding_any_entity_of_type 为假）→ 0" },
+    "is_brandishing_spear": { "value": 0, "reason": "引擎内建布尔：未持矛 → 0（M1 无长矛）" },
+    "is_holding_spyglass": { "value": 0, "reason": "引擎内建布尔：未持望远镜 → 0" },
+    "is_holding_left": { "value": 0, "reason": "引擎内建布尔：左手空 → 0" },
+    "is_holding_right": { "value": 0, "reason": "引擎内建布尔：右手空 → 0" },
+    "is_sneaking": { "value": 0, "reason": "人形脚本 variable.is_sneaking = query.is_sneaking；站立 → 0", "tiers": [0, 1] },
+    "charge_amount": { "value": 0, "reason": "引擎内建：蓄力进度 0..1；未蓄力 → 0", "tiers": [0, 0.5, 1] },
+    "use_item_startup_progress": { "value": 0, "reason": "引擎内建：使用物品起步进度 0..1 → 0", "tiers": [0, 0.5, 1] },
+    "use_item_interval_progress": { "value": 0, "reason": "引擎内建：使用物品循环进度 0..1 → 0", "tiers": [0, 0.5, 1] },
+    "tp_melee_spear_base_arm_rotation_x": { "value": 0, "reason": "zombie.entity.json pre_animation 长矛第三人称脚本（temp 变量 + math.ease / inverse_lerp，子集外）；未持矛分支为 0" },
+    "tp_melee_spear_use_arm_rotation_x": { "value": 0, "reason": "同上：未持矛 → 0" },
+    "tp_melee_spear_use_arm_rotation_y": { "value": 0, "reason": "同上：未持矛 → 0" },
+    "tp_melee_spear_use_arm_rotation_z": { "value": 0, "reason": "同上：未持矛 → 0" },
+    "tp_melee_spear_use_item_rotation_x": { "value": 0, "reason": "同上：未持矛 → 0" },
+    "query.target_x_rotation": { "value": 0, "reason": "头部俯仰（度）：平视 = 0；多档 仰 30 / 俯 30", "tiers": [0, 30, -30] },
+    "query.target_y_rotation": { "value": 0, "reason": "头部偏航（度）：正前 = 0", "tiers": [0, 45, -45] },
+    "query.is_baby": { "value": 0, "reason": "成年体 → 0（幼体动画 animation.zombie.baby_attack_bare_hand 单独烘时覆盖为 1）", "tiers": [0, 1] },
+    "query.is_sneaking": { "value": 0, "reason": "query.is_sneaking 站立 → 0", "tiers": [0, 1] }
+  },
+  "animations": {
+    "animation.zombie.swimming": { "inputs": { "swim_amount": 1, "attack_time": 0 }, "reason": "游泳姿态满权重（swim_amount=1）；plan §1.1 口径" },
+    "animation.zombie.baby_attack_bare_hand": { "inputs": { "query.is_baby": 1 }, "reason": "幼体专用动画：is_baby=1" },
+    "animation.creeper.swelling": { "inputs": { "swelling_scale1": 1.4, "swelling_scale2": 1.1 }, "reason": "引信满（swell_amount=1, wobble=1）代入 pre_animation 公式：(1*0.4+1.0)=1.4 / (1*0.1+1.0)=1.1；plan §1.1 示例值 1.5 为估值，以公式为准（记入票尾出入）" },
+    "animation.creeper.legs": { "inputs": { "leg_rot": 0 }, "reason": "静止：leg_rot=0（行走摆腿留 W9 运行时，tiers 0/±80.22）" },
+    "animation.humanoid.swimming": { "inputs": { "leftarmswim_amount": 1, "rightarmswim_amount": 1, "swim_amount": 1 }, "reason": "第三人称游泳双臂满权重" },
+    "animation.humanoid.sneaking": { "inputs": { "is_sneaking": 1, "query.is_sneaking": 1 }, "reason": "潜行动画仅在潜行时播放：is_sneaking=1" },
+    "animation.humanoid.riding.arms": { "inputs": { "riding_y_offset": 0 }, "reason": "骑乘于船/矿车以外（偏移 0）" },
+    "animation.humanoid.riding.legs": { "inputs": { "riding_y_offset": 0 }, "reason": "同上" },
+    "animation.humanoid.riding.body": { "inputs": { "riding_y_offset": 0 }, "reason": "同上" }
+  }
+}

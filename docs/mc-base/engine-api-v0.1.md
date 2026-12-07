@@ -370,7 +370,7 @@ VanillaPack 的烧炼循环对**任何** `screen=furnace` 的容器方块生效�
 
 ## 6. 可检验指标与质量门禁
 
-全部为 headless 机械门禁（GUT 9.7.1 godot_4_7 分支：`godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://test/gate -gexit`；对照表最高列 4.7.1、4.7.2 未显式列出——装后跑通为准，不过则 gdUnit4 v6.2.x，F9a/9b，S-25）+ `gdlint`。顺序：`gdlint` → T1 → T2 → T3 → T4（含 T5/T6/T7 子用例）→ T8（下划线第二接口棘轮，Node 静态）→ 引擎单测。**TrialPack 自 W1 起随 M1 增长**（最小 = 1 方块 + 1 配方），M1 末（规格书 §10.1 W11）全量断言（S-10 / P-11）。
+全部为 headless 机械门禁（GUT 9.7.1 godot_4_7 分支：`godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://test/gate -gexit`；对照表最高列 4.7.1、4.7.2 未显式列出——装后跑通为准，不过则 gdUnit4 v6.2.x，F9a/9b，S-25）+ `gdlint`（R1-05：规则集 `godot/.gdlintrc`；本地缺 gdlint 则 skip，`GDLINT_REQUIRED=1` / CI 下必红）。顺序：`gdlint` → T1 → T2 → T3 → T4（含 T5/T6/T7 子用例）→ T8（下划线第二接口棘轮，Node 静态）→ 引擎单测。**TrialPack 自 W1 起随 M1 增长**（最小 = 1 方块 + 1 配方），M1 末（规格书 §10.1 W11）全量断言（S-10 / P-11）。
 
 | # | 测试 | 做什么 | 红 → 说明 |
 |---|---|---|---|

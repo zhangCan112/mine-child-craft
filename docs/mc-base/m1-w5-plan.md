@@ -132,3 +132,4 @@ C 线  W4-05 合入 ─→ W5-04 饥饿结算 + rule 全表 + T3 ─→ W6-01 �
 9. **范围与收尾**：只做票内契约；`.scratch/` 已跟踪文件不删只追加；日志 / md 用 write / edit 直写，禁 `| Out-File`；提交消息避免 `~` `#` em-dash；票尾 `## 实测记录` ≤ 15 行（命令、输出摘要、偏差、未决）；每票收口 `npm test` 全绿 + 票面验收逐条打钩。
 10. **数据不改数凑过**：烘焙值以 jar / minecraft-data / 复核表为准（`experience` 读 jar，燃料表标源 V#28）；与票面期望不符先记实测再上报，不改引擎、不改数据凑绿。
 11. **等 tick 用例必须用信号等待工具，不得裸轮询物理帧**（W6 测试提速票）：等 tick / 区块就绪 / 事件一律用信号或条件+短超时等待工具（`await Mc.world.ready_at`、`world_reset` 等 helpers 的"等信号或超时"函数）；`for i in range(N): await physics_frame` 式裸轮询只许作保护上限，不得当主等待（tps 提速后裸轮询既慢又引入边界竞态）。
+12. **gdlint 零命中**（R1-05）：`gdlint mc_engine packs tests app tools`（cwd `godot/`，规则集 `godot/.gdlintrc`）exit 0、零命中；`.gd` 改动后 `npm run lint:gd` 必须仍绿；与命名 / 顺序 / 行宽现状冲突的规则只进 `.gdlintrc` 的 `disable` 登记，不反向改代码凑绿。

@@ -8,9 +8,11 @@
     "test": "node --test",
     "test:legacy": "node --test test/*.test.js",
     "test:engine": "node --test \"test/mc-engine/*.test.js\"",
-    "test:fast": "node --test test/mc-engine/bridge-parity.test.js test/mc-engine/gdlint.test.js test/mc-engine/minecraft-data.test.js test/mc-engine/module-header.test.js test/mc-engine/t1-api-registry.test.js test/mc-engine/t2-internal-refs.test.js test/mc-engine/t3-zero-pack-numbers.test.js test/mc-engine/t4-trialpack-structure.test.js test/mc-engine/t8-internal-seam.test.js test/mc-engine/vanilla-raw.test.js",
+    "test:fast": "node --test test/mc-engine/bridge-parity.test.js test/mc-engine/gdlint.test.js test/mc-engine/minecraft-data.test.js test/mc-engine/module-header.test.js test/mc-engine/t1-api-registry.test.js test/mc-engine/t2-internal-refs.test.js test/mc-engine/t3-zero-pack-numbers.test.js test/mc-engine/t4-trialpack-structure.test.js test/mc-engine/t8-internal-seam.test.js test/mc-engine/vanilla-raw.test.js godot/tools/test/molang.test.mjs",
     "test:gut": "node --test test/mc-engine/godot-headless.test.js",
-    "lint": "eslint . && stylelint \"css/**/*.css\" && htmlhint index.html",
+    "test:ci": "node -e \"process.env.GDLINT_REQUIRED='1';require('child_process').spawnSync('node',['--test','test/mc-engine/bridge-parity.test.js','test/mc-engine/gdlint.test.js','test/mc-engine/minecraft-data.test.js','test/mc-engine/module-header.test.js','test/mc-engine/t1-api-registry.test.js','test/mc-engine/t2-internal-refs.test.js','test/mc-engine/t3-zero-pack-numbers.test.js','test/mc-engine/t4-trialpack-structure.test.js','test/mc-engine/t8-internal-seam.test.js','test/mc-engine/vanilla-raw.test.js'],{stdio:'inherit'})\"",
+    "lint:gd": "cd godot && gdlint mc_engine packs tests app tools",
+    "lint":"eslint . && stylelint \"css/**/*.css\" && htmlhint index.html",
     "lint:fix": "eslint . --fix && stylelint \"css/**/*.css\" --fix"
   },
   "devDependencies": {
