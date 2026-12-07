@@ -29,12 +29,18 @@ func after_each() -> void:
 	Engine.physics_ticks_per_second = FAST_TPS
 	# W6 清场（含释放 Mc.game.player——test_sky_light_effective 等真 start_world 后残留玩家
 	# 会在后续套件坠落并偷输入，W6-02 实测根因）：world_reset 口径 + 本文件夹具回滚
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")
 	if Mc.blocks.has(&"minecraft:stone"):
 		Mc.blocks._rollback(&"test")
 	for err in get_errors():
 		err.handled = true
+
+
+# 票 R1-03：after_each 把物理帧率留在 240 供下一用例提速，但进程级残留会改后续套件（nav_flat / cod_swim_range / avoid）
+# 的 move_and_slide 积分步长 → 套件收尾回 project.godot 缺省
+func after_all() -> void:
+	Engine.physics_ticks_per_second = _WorldReset.DEFAULT_TPS
 
 
 func _speed_up() -> void:

@@ -4,23 +4,26 @@
 ## interface: register_defs / fill_floor / put_floor_body / put_water / make_player / push_ticks / push_rules / pop_rules
 ## 依赖: Mc.entities / world / game / hooks、McEntityDef、chunk_column
 ## 可测性: headless GUT（tests/unit/test_goals_*.gd 共用）
-## 禁止事项: 不加 class_name Mc；不引用 Time.get_ticks；def 只注册一次（幂等）
+## 禁止事项: 不加 class_name Mc；不引用 Time.get_ticks；def 注册幂等（按 _defs 实况，不用进程级「已注册」门——票 R1-03）
 extends RefCounted
 
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 
-static var _defs_done := false
+# 直登 def 的归属包 id（Mc.entities._def_owner；不经 Mc.packs.load，故永不随包回滚）
+const DEF_OWNER := &"test:goal_fixture"
 
 
-# zombie.tres / arrow.tres 注册（跨用例复用；McEntities 无 rollback，重复注册会报错 → 幂等门）
+# zombie.tres / arrow.tres 注册（跨用例复用）：每次按 Mc.entities._defs 实况补登——票 R1-03 根因：W11-01 G1 起实体 def
+# 随 vanilla 卸包回滚，旧 static _defs_done 门在首个卸包后永久失效 ⇒ 零包用例 spawn zombie 得 null（顺序依赖）。
+# 走 Mc.entities._loading_id 登记窗口：与包加载同口径放行（世界有列时窗口外注册会被守卫拒）
 static func register_defs() -> void:
-	if _defs_done:
-		return
+	var prev: StringName = Mc.entities._loading_id
+	Mc.entities._loading_id = DEF_OWNER
 	for res_path in ["res://packs/vanilla/entities/zombie.tres", "res://packs/vanilla/entities/arrow.tres"]:
 		var def: McEntityDef = load(res_path)
 		if not Mc.entities._defs.has(def.id):
 			Mc.entities.register(def)
-	_defs_done = true
+	Mc.entities._loading_id = prev
 
 
 static func put_column() -> void:

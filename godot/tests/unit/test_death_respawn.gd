@@ -28,7 +28,7 @@ func after_each() -> void:
 		_player.free()
 	_player = null
 	# 关屏解阻断 + 释放 Mc.game.player + 停跟随流式 + 流式器 / 调度器清空 + _end() + 卸包 + 清实体 + 释放动作 + 删槽
-	_WorldReset.reset(self, true)
+	_WorldReset.reset_all(self, true)
 
 
 # ---- 夹具 A：单列 + 地面（死亡闭环用，照 test_xp_orb 口径）----

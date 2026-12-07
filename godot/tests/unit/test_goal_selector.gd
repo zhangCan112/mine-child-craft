@@ -7,6 +7,7 @@
 extends GutTest
 
 const PlainBlocks := preload("res://tests/unit/fixtures/plain_blocks.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 var _events: Array = []  # 全局事件序（"start:A" / "stop:A" / "tick:A"），供 stop 先于 start 的序断言
 var _defs_done := false  # McEntities 无 rollback → def 只注册一次（跨用例复用）
@@ -67,6 +68,9 @@ func after_each() -> void:
 	Mc.items._rollback(&"test:w7t")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"test:w7t")
+	# 票 R1-03：全量复位（钩子表 / Settings / 物理帧率 / 实体缓存）——nav_flat 的共享状态候选之一是上游套件
+	# （test_clock）残留的 Engine.physics_ticks_per_second = 240，改 move_and_slide 积分步长
+	_WorldReset.reset_all(self)
 
 
 func _register_defs() -> void:

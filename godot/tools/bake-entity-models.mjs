@@ -13,6 +13,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseGeo } from './parse-geo.mjs';
 import { parseAnimation } from './parse-animation.mjs';
+import { loadInputs } from './molang/inputs.mjs';
+import { stripJsonComments } from './molang/census.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)); // 仓库根
 const CACHE = path.join(ROOT, 'godot', '.cache', 'bedrock-samples');
@@ -101,27 +103,39 @@ function resolveTexture(id) {
 
 function bakeAnim(id) {
   const out = parseAnimation({ animations: {} }, id);
+  // R1-02：Molang 轨道经 R1-01 求值器烘常量帧——输入表 molang/anim-inputs.json（缺文件 ⇒ 报错不静默）
+  const table = loadInputs();
   // player 用 humanoid 前缀动画（实测：bedrock 无 animation.player.*，玩家挂 humanoid）
   const prefixIds = id === 'player' ? [id, 'humanoid'] : [id];
   // 扫全部 animation 文件，按 id 前缀过滤合并
   const files = fs.readdirSync(ANIM_SRC).filter((f) => f.endsWith('.json'));
   const animNames = [];
   out.skipped_files = [];
+  out.unsupported = [];
   for (const pid of prefixIds) {
     for (const f of files) {
       let json;
       try {
-        json = JSON.parse(fs.readFileSync(path.join(ANIM_SRC, f), 'utf8'));
+        // 官方文件含 // 行注释（humanoid / player.animation.json 实测）→ 与 R1-01 census 同口径剥注释再解析
+        json = JSON.parse(stripJsonComments(fs.readFileSync(path.join(ANIM_SRC, f), 'utf8')));
       } catch {
-        // 部分官方文件含 // 注释（非严格 JSON）→ 跳过并记名，不猜内容
+        // 仍解析失败（bee.animation.json 结构损坏实测）→ 跳过并记名，不猜内容
         out.skipped_files.push(f);
         continue;
       }
-      const part = parseAnimation(json, pid);
+      const part = parseAnimation(json, pid, { table });
       Object.assign(out.animations, part.animations);
       for (const [k, v] of Object.entries(part.skipped_molang)) out.skipped_molang[k] = v;
+      out.expr_tracks = (out.expr_tracks || 0) + part.molang.expr_tracks;
+      out.skipped_molang_total = (out.skipped_molang_total || 0) + part.molang.skipped;
+      out.unsupported.push(...part.molang.unsupported);
+      for (const [a, used] of Object.entries(part.inputs_used)) {
+        out.inputs_used = out.inputs_used || {};
+        out.inputs_used[a] = { ...(out.inputs_used[a] || {}), ...used };
+      }
     }
   }
+  out.unsupported = [...new Set(out.unsupported)];
   return out;
 }
 
@@ -145,6 +159,7 @@ function bakeOne(id, geoOnly) {
     rec.anims = Object.keys(anim.animations).length;
     rec.tracks = Object.values(anim.animations).reduce((s, a) => s + Object.keys(a.tracks).length, 0);
     rec.skipped_molang = anim.skipped_molang;
+    rec.molang = { expr_tracks: anim.expr_tracks || 0, skipped: anim.skipped_molang_total || 0, unsupported: anim.unsupported };
   }
   return rec;
 }
@@ -167,6 +182,9 @@ if (verifyOnly) {
   const manifest = loadManifest();
   let bad = 0;
   const rows = [];
+  let exprTracks = 0;
+  let molangSkipped = 0;
+  const unsupported = [];
   for (const id of ids) {
     const geoPath = path.join(MODELS, 'geo', id + '.json');
     const animPath = path.join(MODELS, 'anim', id + '.json');
@@ -189,6 +207,11 @@ if (verifyOnly) {
       anims = Object.keys(anim.animations).length;
       tracks = Object.values(anim.animations).reduce((s, a) => s + Object.keys(a.tracks).length, 0);
       skipped = Object.values(anim.skipped_molang || {}).reduce((s, n) => s + n, 0);
+      // R1-02 验收 1：skipped / 全部含表达式轨道 ≤ 30%（基线 56/69 ≈ 81%）
+      const ms = anim.molang || {};
+      exprTracks += ms.expr_tracks || 0;
+      molangSkipped += ms.skipped || 0;
+      for (const u of ms.unsupported || []) if (!unsupported.includes(u)) unsupported.push(u);
     }
     rows.push({ id, bones, cubes, anims, tracks, skipped_molang: skipped });
     // 验收 5：任一件 bone 数 0 → 退出码 1
@@ -197,6 +220,14 @@ if (verifyOnly) {
     if (!geoOnly && !bakedRec) { console.error('清单缺 baked.' + id); bad++; }
   }
   console.table ? console.table(rows) : console.log(JSON.stringify(rows, null, 2));
+  if (exprTracks > 0 || unsupported.length > 0) {
+    const pct = exprTracks ? (100 * molangSkipped) / exprTracks : 0;
+    console.log(JSON.stringify({ molang: { expr_tracks: exprTracks, skipped: molangSkipped, pct: Math.round(pct * 10) / 10, unsupported } }));
+    if (pct > 30) {
+      console.error(`--verify 失败: skipped_molang 占比 ${pct.toFixed(1)}% > 30%`);
+      bad++;
+    }
+  }
   if (bad > 0) {
     console.error('--verify 失败: ' + bad + ' 项不符');
     process.exit(1);
@@ -207,6 +238,8 @@ if (verifyOnly) {
 
 const manifest = loadManifest();
 manifest.baked = manifest.baked || {};
+// R1-02：Molang 烘焙汇总（本次运行烘焙的 id 上聚合；unsupported 去重带原因）
+const molangAgg = { expr_tracks: 0, skipped: 0, unsupported: [] };
 let failed = 0;
 for (const id of ids) {
   const rec = bakeOne(id, geoOnly);
@@ -219,8 +252,17 @@ for (const id of ids) {
     console.error(id + ': bone 数 0');
     failed++;
   }
+  if (rec.molang) {
+    molangAgg.expr_tracks += rec.molang.expr_tracks;
+    molangAgg.skipped += rec.molang.skipped;
+    for (const u of rec.molang.unsupported) if (!molangAgg.unsupported.includes(u)) molangAgg.unsupported.push(u);
+  }
   manifest.baked[id] = rec;
   console.log(JSON.stringify(rec));
+}
+if (molangAgg.expr_tracks > 0 || molangAgg.unsupported.length > 0) {
+  manifest.molang = molangAgg;
+  console.log(JSON.stringify({ molang: molangAgg, skipped_pct: molangAgg.expr_tracks ? Math.round((100 * molangAgg.skipped) / molangAgg.expr_tracks * 10) / 10 : 0 }));
 }
 manifest.baked_at = new Date().toISOString();
 fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });

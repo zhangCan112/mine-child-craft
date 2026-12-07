@@ -23,7 +23,7 @@ const WAIT_LIMIT: int = 600
 func after_each() -> void:
 	# W5 审查 §4 / W6-02 实测根因：绕过 Mc.game.end_world 直接 _end() 会留下 Mc.game.player 在树——
 	# 残留玩家坠落致死开 death 屏（阻断输入）→ 后续文件用例红；统一清场（用例中途断言失败不再漏清）
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")
 	_Fixture.rollback()
 	for err in get_errors():

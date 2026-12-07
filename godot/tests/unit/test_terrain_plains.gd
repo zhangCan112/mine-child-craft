@@ -40,6 +40,7 @@ func after_each() -> void:
 	_Fixture.rollback()
 	Mc.world._columns.clear()
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
+	Mc.world._rollback(&"gen_probe")  # 票 R1-03：test_generation_fast_path 探针
 	Mc.world._gen_warned.clear()
 	Mc.world._generating_on = false
 	Mc.world._set_seed(0)
@@ -245,10 +246,13 @@ func test_sea_level_water() -> void:
 # ⑥ 快速路径：生成期写邻列 edit 返回 false、跨边 fill 不计数、告警每列恰一次、写本列 true
 func test_generation_fast_path() -> void:
 	_Fixture.register()
-	# 情形 A：邻列未加载
+	# 情形 A：邻列未加载（票 R1-03：探针走 gen_probe 登记窗口，after_each 回滚——原先 owner 空登记永不回滚，
+	# 泄漏到同进程后续套件的 start_world：每个生成列多一块石头，被动刷怪 grass_only 全拒）
 	Mc.world._set_seed(1)
 	var probe := GenProbe.new()
+	Mc.world._begin_pack(&"gen_probe")
 	Mc.world.register_generator(probe)
+	Mc.world._end_pack()
 	Mc.world._gen_chunk(0, 0)
 	assert_true(probe.edit_self_res, "生成期写本列应成功")
 	assert_eq(probe.edit_nb_res, [false, false], "生成期写未加载邻列应拒绝")
@@ -260,7 +264,9 @@ func test_generation_fast_path() -> void:
 	Mc.world._generators.clear()
 	Mc.world._gen_owner.clear()
 	Mc.world._gen_chunk(1, 0)
+	Mc.world._begin_pack(&"gen_probe")
 	Mc.world.register_generator(probe2)
+	Mc.world._end_pack()
 	Mc.world._gen_chunk(0, 0)
 	assert_eq(probe2.edit_nb_res, [false, false], "生成期写已生成邻列也应拒绝")
 

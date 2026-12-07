@@ -1,12 +1,13 @@
 ## test_model_bake.gd — test
 ## 职责：票 W7-03 验收 2——vanilla 包 models/ 懒建断言（zombie 骨架 / 头 cube ArrayMesh + AABB + UV 盒式角点 / creeper 6 bone / walk 摆腿 sin 反相 / hurt 红闪 / death 倒地 / 零包不摆不闪不倒 / 缓存 1 份）
-## interface: test_zombie_bones / test_head_mesh / test_creeper / test_walk_swing / test_hurt_flash / test_death_anim / test_zero_pack / test_visual_cache
+## interface: test_zombie_bones / test_head_mesh / test_creeper / test_walk_swing / test_hurt_flash / test_death_anim / test_zero_pack / test_visual_cache / test_lock_*（R1-02 姿势锁 8 例）
 ## 依赖: Mc.entities / world / blocks、McEntityDef、tests/unit/fixtures/plain_blocks、vanilla 包 models/ JSON（FileAccess 读，不跑导入）
 ## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = 3n 物理帧 + process_frame
 ## 禁止事项: 不做 Molang 断言（W9）；不碰 .import；表现层数值全经 rule 钩子注入（T3 口径）
 extends GutTest
 
 const PlainBlocks := preload("res://tests/unit/fixtures/plain_blocks.gd")
+const _MB := preload("res://mc_engine/internal/model_builder.gd")  # R1-02：load_json / apply_swing 直测
 
 var _defs_done := false  # McEntities 无 rollback → def 只注册一次（跨用例复用）
 var _rules: Dictionary = {}  # rule 钩子注入表（空 = 零包缺省 0）
@@ -262,3 +263,164 @@ func test_visual_cache() -> void:
 	var e3 := _mob(&"test:mcreeper")
 	assert_eq(Mc.entities._visual_cache.size(), 2, "不同 id 各 1 份")
 	assert_ne(e3._visual.get_instance_id(), e1._visual.get_instance_id())
+
+
+# ==== R1-02 姿势比对锁（契约 5/6）====
+# 红绿对照：设 BAKE_LEGACY_DIR=<旧产物目录> 重跑 → 旧 JSON 无轨道 ⇒ 姿势锁必红 ≥ 3 例（票尾记录）；
+# 缺省读新产物（packs/vanilla/models/anim/*.json）⇒ 全绿。手抄原值表 docs/mc-base/facts/molang-census.md §5。
+# 四元数比较用 dot（q 与 −q 同旋转）：1 − |dot| ≤ 1e-3（票容差 1e-3）。
+
+func _anim_json(id: String) -> Dictionary:
+	var p := "res://packs/vanilla/models/anim/%s.json" % id
+	var legacy := OS.get_environment("BAKE_LEGACY_DIR")
+	if legacy != "":
+		p = legacy + "/" + id + ".json"
+	return _MB.load_json(p)
+
+
+# play + seek 到帧时刻并取 bone 四元数（对照采样 JSON 值）
+func _pose_at(e: McEntity, anim: String, t: float, bone_path: String) -> Quaternion:
+	var ap := (e._visual as Node3D).get_node("AnimationPlayer") as AnimationPlayer
+	assert_true(ap.has_animation(anim), "has_animation " + anim)
+	ap.play(anim)
+	ap.seek(t, true, true)
+	var b := (e._visual as Node3D).get_node(bone_path) as Node3D
+	return b.quaternion
+
+
+func _deg_q(deg: Array) -> Quaternion:
+	return Quaternion.from_euler(Vector3(deg_to_rad(float(deg[0])), deg_to_rad(float(deg[1])), deg_to_rad(float(deg[2]))))
+
+
+func _q_lock(q: Quaternion, want: Quaternion) -> bool:
+	return 1.0 - absf(q.dot(want)) <= 0.001
+
+
+func _rot_frames(anim_json: Dictionary, anim: String, bone: String) -> Array:
+	var tracks: Dictionary = anim_json.get("animations", {}).get(anim, {}).get("tracks", {})
+	var data: Dictionary = tracks.get(bone, {})
+	var r: Variant = data.get("rot", [])
+	return r if r is Array else []
+
+
+# ① 僵尸 attack_bare_hand 双臂前伸：bedrock 原值 rot.x ≈ −90°（±2°，t=0）
+func test_lock_zombie_attack_arms_json() -> void:
+	var j := _anim_json("zombie")
+	var la := _rot_frames(j, "attack_bare_hand", "leftarm")
+	var ra := _rot_frames(j, "attack_bare_hand", "rightarm")
+	assert_gt(la.size(), 0, "leftarm rot 轨道已烘（旧产物空 ⇒ 红例）")
+	assert_gt(ra.size(), 0, "rightarm rot 轨道已烘")
+	assert_almost_eq(float(la[0][0]), -90.0, 2.0, "leftarm t=0 rot.x ≈ −90°（bedrock 原值）")
+	assert_almost_eq(float(ra[0][0]), -90.0, 2.0, "rightarm t=0 rot.x ≈ −90°")
+
+
+# ② 机械锁：AnimationPlayer t=0 的 leftarm 四元数 = 采样 JSON rot[0]（1e-3）
+func test_lock_zombie_attack_pose_t0() -> void:
+	var j := _anim_json("zombie")
+	var la := _rot_frames(j, "attack_bare_hand", "leftarm")
+	assert_gt(la.size(), 0, "leftarm 轨道非空")
+	var e := _mob(&"test:mzombie")
+	var q := _pose_at(e, "attack_bare_hand", 0.0, "body/leftArm")
+	assert_true(_q_lock(q, _deg_q(la[0])), "t=0 姿势 = 采样 JSON（1e-3）")
+
+
+# ③ 机械锁：t=0.25（帧 5）四元数 = 采样 JSON rot[5]（1e-3）
+func test_lock_zombie_attack_pose_t025() -> void:
+	var j := _anim_json("zombie")
+	var la := _rot_frames(j, "attack_bare_hand", "leftarm")
+	assert_gt(la.size(), 6, "leftarm 至少 7 帧（旧产物空 ⇒ 红例）")
+	var e := _mob(&"test:mzombie")
+	var q := _pose_at(e, "attack_bare_hand", 0.25, "body/leftArm")
+	assert_true(_q_lock(q, _deg_q(la[5])), "t=0.25 姿势 = 采样 JSON 帧 5（1e-3）")
+
+
+# ④ 机械锁：swimming t=0.25 leftarm = 采样 JSON 帧 5（1e-3）+ bedrock 前伸角度（|rot.x| > 80°）
+func test_lock_zombie_swimming_pose() -> void:
+	var j := _anim_json("zombie")
+	var la := _rot_frames(j, "swimming", "leftarm")
+	assert_gt(la.size(), 6, "swimming leftarm 轨道已烘")
+	var e := _mob(&"test:mzombie")
+	var q := _pose_at(e, "swimming", 0.25, "body/leftArm")
+	assert_true(_q_lock(q, _deg_q(la[5])), "swimming t=0.25 姿势 = 采样 JSON（1e-3）")
+	assert_true(absf(float(la[5][0])) > 80.0, "swimming 左臂前伸 |rot.x| > 80°（bedrock 口径）")
+
+
+# ⑤ 苦力怕 swelling：body scale = (1.4, 1.1, 1.4)（census §5 公式值 swell_amount=1；票面 1.5 为估值，记出入）
+#   + 机械锁 t=0 活体 scale = 采样 JSON（1e-3）
+func test_lock_creeper_swelling_scale() -> void:
+	var j := _anim_json("creeper")
+	var tracks: Dictionary = j.get("animations", {}).get("swelling", {}).get("tracks", {})
+	var s: Variant = tracks.get("body", {}).get("scale", [])
+	assert_gt((s as Array).size(), 0, "swelling body scale 轨道已烘（旧产物空 ⇒ 红例）")
+	assert_almost_eq(float(s[0][0]), 1.4, 0.01, "scale.x = swelling_scale1 公式值 1.4")
+	assert_almost_eq(float(s[0][1]), 1.1, 0.01, "scale.y = swelling_scale2 公式值 1.1")
+	var e := _mob(&"test:mcreeper")
+	var ap := (e._visual as Node3D).get_node("AnimationPlayer") as AnimationPlayer
+	ap.play("swelling")
+	ap.seek(0.0, true, true)
+	var body := (e._visual as Node3D).get_node("body") as Node3D
+	assert_almost_eq(body.scale.x, 1.4, 0.001, "活体 body.scale.x = 采样值")
+	assert_almost_eq(body.scale.y, 1.1, 0.001, "活体 body.scale.y = 采样值")
+
+
+# ⑥ 苦力怕 legs：leg0 = −leg1、leg2 = −leg3（rot.x 反相，bedrock leg_rot 符号结构）+ 机械锁 t=0
+func test_lock_creeper_legs_antisym() -> void:
+	var j := _anim_json("creeper")
+	var tracks: Dictionary = j.get("animations", {}).get("legs", {}).get("tracks", {})
+	assert_gt((tracks.get("leg0", {}).get("rot", []) as Array).size(), 0, "legs leg0 轨道已烘（旧产物空 ⇒ 红例）")
+	for pair in [["leg0", "leg1"], ["leg2", "leg3"]]:
+		var a: Array = tracks.get(pair[0], {}).get("rot", [])
+		var b: Array = tracks.get(pair[1], {}).get("rot", [])
+		assert_gt(a.size(), 0, pair[0] + " 非空")
+		for i in range(mini(a.size(), b.size())):
+			for c in range(3):
+				assert_almost_eq(float(a[i][c]) + float(b[i][c]), 0.0, 0.001,
+					"%s.%d[%d] = −%s（左右反相）" % [pair[0], i, c, pair[1]])
+	var e := _mob(&"test:mcreeper")
+	var ap := (e._visual as Node3D).get_node("AnimationPlayer") as AnimationPlayer
+	ap.play("legs")
+	ap.seek(0.0, true, true)
+	var leg0 := (e._visual as Node3D).get_node("body/leg0") as Node3D
+	var leg1 := (e._visual as Node3D).get_node("body/leg1") as Node3D
+	assert_almost_eq(leg0.rotation.x + leg1.rotation.x, 0.0, 0.001, "活体 leg0+leg1 反相")
+
+
+# ⑦ 人形 sneaking.v1.0：leftarm 72°（bedrock 原值，player.json 前缀 humanoid）
+func test_lock_humanoid_sneaking_arms() -> void:
+	var j := _anim_json("player")
+	var la := _rot_frames(j, "sneaking.v1.0", "leftarm")
+	assert_gt(la.size(), 0, "sneaking.v1.0 leftarm 轨道已烘（旧产物空 ⇒ 红例）")
+	assert_almost_eq(float(la[0][0]), 72.0, 2.0, "leftarm 72°（bedrock 原值）")
+
+
+# ⑧ 契约 4 门禁直测：walk 有真实轨道 ⇒ apply_swing 不写；空 walk（兜底）⇒ 写（无动画回退保留）
+func test_lock_apply_swing_gate() -> void:
+	# 8a：构造 walk 带轨道的根 → apply_swing 不生效
+	var root := Node3D.new()
+	var leg := Node3D.new()
+	leg.name = "leftLeg"
+	root.add_child(leg)
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	var lib := AnimationLibrary.new()
+	var walk := Animation.new()
+	var ti := walk.add_track(Animation.TYPE_ROTATION_3D)
+	walk.track_set_path(ti, NodePath("leftLeg"))
+	walk.rotation_track_insert_key(ti, 0.0, Quaternion.IDENTITY)
+	lib.add_animation("walk", walk)
+	ap.add_animation_library("", lib)
+	root.add_child(ap)
+	add_child_autofree(root)
+	_MB.apply_swing(root, 1.5707, 0.6)
+	assert_almost_eq(leg.rotation.x, 0.0, 0.0001, "walk 有轨道 ⇒ apply_swing 不启用（契约 4）")
+	# 8b：空 walk 兜底 → 仍写（W7-03 行为不变）
+	ap.remove_animation_library("")
+	var lib2 := AnimationLibrary.new()
+	lib2.add_animation("walk", Animation.new())
+	ap.add_animation_library("", lib2)
+	_MB.apply_swing(root, 1.5707, 0.6)
+	assert_almost_eq(leg.rotation.x, sin(1.5707) * 0.6, 0.0001, "walk 空 ⇒ 摆腿兜底仍生效")
+	# 8c：zombie 现产物 walk = 空动画兜底（bedrock walk = tcos0 运行时变量，偏差记票尾）
+	var e := _mob(&"test:mzombie")
+	var zap := (e._visual as Node3D).get_node("AnimationPlayer") as AnimationPlayer
+	assert_eq(zap.get_animation("walk").get_track_count(), 0, "zombie walk 兜底为空动画")

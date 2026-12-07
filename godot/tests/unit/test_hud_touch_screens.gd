@@ -10,6 +10,7 @@ extends GutTest
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 var _grab_host: Control = null
 var _own_grab: bool = false
@@ -23,6 +24,9 @@ func before_all() -> void:
 			var empty: Array[InputEvent] = []
 			Mc.input.register_action(a, empty)
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	# 票 R1-03：昼夜自带夹具（Mc.clock autoload 的开局时刻 = 上游套件残留；夜里刷怪引擎往 view_radius 2 的
+	# 夹具世界刷敌对 ⇒ test_06 拖出丢弃的 Mc.entities.all().size() 漂移）
+	Mc.clock.set_time_of_day(_WorldReset.NOON)
 	assert_true(await Mc.game.start_world({"seed": 1, "view_radius": 2}), "start_world")
 	await get_tree().process_frame
 	assert_not_null(Mc.game.player, "玩家就绪")
@@ -37,6 +41,8 @@ func after_all() -> void:
 	_Settings.set_key("touch_classic_tap", false)
 	_Settings.save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 票 R1-03：autoload 级共享状态归零（钩子表 / Settings / 物理帧率 / 实体缓存 / 触控态）
+	_WorldReset.reset_all(self)
 
 
 func after_each() -> void:

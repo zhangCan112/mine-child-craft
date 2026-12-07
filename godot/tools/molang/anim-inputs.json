@@ -13,6 +13,8 @@
     "swim_amount": { "value": 0, "reason": "引擎内建：游泳姿态权重 0..1；陆地 = 0，水中 = 1", "tiers": [0, 0.5, 1] },
     "leftarmswim_amount": { "value": 0, "reason": "人形第三人称左臂游泳权重（引擎内建），陆地 = 0", "tiers": [0, 0.5, 1] },
     "rightarmswim_amount": { "value": 0, "reason": "人形第三人称右臂游泳权重（引擎内建），陆地 = 0", "tiers": [0, 0.5, 1] },
+    "left_arm_swim_amount": { "value": 0, "reason": "同 leftarmswim_amount：skeleton.animations.v1.0.json 的 animation.humanoid.swimming.v1.0 用下划线拼写（R1-02 实测），陆地 = 0", "tiers": [0, 0.5, 1] },
+    "right_arm_swim_amount": { "value": 0, "reason": "同 rightarmswim_amount：swimming.v1.0 下划线拼写（R1-02 实测），陆地 = 0", "tiers": [0, 0.5, 1] },
     "swelling_scale1": { "value": 1, "reason": "creeper.entity.json pre_animation：(pow(clamp(swell_amount,0,1),4)*0.4+1.0)*wobble；swell_amount=0 → 1.0（未点燃）", "tiers": [1, 1.2, 1.4] },
     "swelling_scale2": { "value": 1, "reason": "creeper.entity.json pre_animation：(pow(clamp(swell_amount,0,1),4)*0.1+1.0)/wobble；swell_amount=0 → 1.0", "tiers": [1, 1.05, 1.1] },
     "leg_rot": { "value": 0, "reason": "creeper.entity.json pre_animation：cos(modified_distance_moved*38.17)*80.22*modified_move_speed；静止 move_speed=0 → 0", "tiers": [0, 80.22, -80.22] },

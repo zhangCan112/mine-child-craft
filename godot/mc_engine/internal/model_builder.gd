@@ -2,7 +2,9 @@
 ## 职责：票 W7-03 契约 1——geo / anim 精简 JSON 运行时懒建模型（bone Node3D + 每 cube 一 surface ArrayMesh + AnimationPlayer 采样轨道 + 人形摆腿参数化；walk 空动画兜底）
 ## interface: static build(id, geo, anim, texture) -> Node3D · static load_json(path) -> Dictionary · static apply_swing(root, phase, amp) -> void
 ## 依赖: 无引擎内依赖（纯 Node3D / SurfaceTool / AnimationPlayer 构造）；调用方 mc_entity.gd（懒建 + Mc.entities 缓存，票 W7-03 契约 2）
-## 可测性: headless GUT tests/unit/test_model_bake.gd（FileAccess 读 vanilla 包 models/ JSON，不跑导入）
+## 可测性: headless GUT tests/unit/test_model_bake.gd（FileAccess 读 vanilla 包 models/ JSON，不跑导入）；
+##         R1-02 姿势锁 test_molang_pose_lock——烘好的动画轨道姿势 vs 采样 JSON 值（容差 1e-3）；
+##         设 BAKE_LEGACY_DIR 环境变量指旧产物目录可复现红绿对照（R1-02 契约 6）
 ## 禁止事项: 无 class_name；不做 Molang（W9）、不做顶点光 / COLOR（W9）、不做 animation_controllers 状态机（按名直播）；不用 RenderingServer / mesh_create（API §7 禁）；不烘 .tscn（懒建 + 缓存）
 extends RefCounted
 
@@ -305,7 +307,14 @@ static func _add_scale_track(a: Animation, frames_v: Variant, path: String, leng
 # 人形摆腿运行时参数化（票 W7-03 契约 1，表3 §5：行走 swing 由速度驱动）：
 # leftLeg = sin(phase)·amp、rightLeg = −sin·amp、leftArm = −sin·amp·0.8、rightArm = sin·amp·0.8；
 # amp 经 rule("limb_swing_amp")（零包 0 ⇒ 不摆），phase = 水平位移累计（McEntity 每 _swing += dist × rule）
+# R1-02 契约 4：walk 已烘真实轨道（任一 bone 轨道）⇒ 姿势以 AnimationPlayer 为准，摆腿不启用；
+# apply_swing 仅在 walk 无轨道 / 缺省（空动画兜底）时生效——即无动画回退保留（公式与 rule 键未动）。
+# 出入记票尾：zombie / player 的 bedrock walk = humanoid.move（tcos0 运行时变量驱动，W9），
+# 静态输入烘出的轨道为中性姿势——故不把 move 别名为 walk，行走摆腿暂由本函数（Java ±40° 口径）驱动。
 static func apply_swing(root: Node3D, phase: float, amp: float) -> void:
+	var ap := root.get_node_or_null(NodePath("AnimationPlayer")) as AnimationPlayer
+	if ap != null and ap.has_animation("walk") and ap.get_animation("walk").get_track_count() > 0:
+		return
 	var s := sin(phase)
 	var ll := root.find_child("leftLeg", true, false) as Node3D
 	if ll != null:

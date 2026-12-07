@@ -34,4 +34,11 @@
 - `model_builder.gd` 改动仅 1 处条件，T3 数值白名单无新增。
 
 ## 实测记录
-（实现者填：skipped 前后、姿势锁红绿、体积、unsupported 摘要、偏差，≤ 15 行）
+（glm-5.3-flash 续做完成，2026-12-07）
+
+- **skipped 前后**：前 56/69 ≈ 81% → 后 49/185 ≈ 26.5% ≤ 30%（zombie 1/14、creeper 0/10、player 48/161）；`node godot/tools/bake-entity-models.mjs --verify` 退出 0，`BAKE_MANIFEST.molang.unsupported[]` 48 条每条带原因（unregistered 输入 / 不支持 token `''`、`??`、`Math.Pi` / unparseable keyframes）。
+- **红绿对照**（票契约 6，`BAKE_LEGACY_DIR=.scratch/r102-legacy` = HEAD 旧产物）：旧产物 **6 例红**（attack arms json ×3 断言、attack t0/t025、swimming pose、creeper swelling scale、creeper legs）≥ 3；新产物 **16/16 全绿**（8 既有 + 8 姿势锁，容差 1e-3 用四元数 dot）。
+- **产物体积**：zombie 25,453 B + creeper 3,819 B + player 286,862 B ≈ **308 KB** ≤ 400 KB，采样保持 20 Hz 无降档。
+- **截图**：`godot/test-results/r102/`——zombie walk t=0/0.25/0.5（摆腿反相清晰，walk 无轨道走 `apply_swing` 回退）、creeper swelling t=0/0.5/0.9（三帧相同：静态输入 swell_amount=0 ⇒ 常量轨道 1.4/1.1，视觉无差异，变化留 W9 运行时驱动）。read_image 目检：贴图不镜像、脸朝相机、无穿插。
+- **门禁**：`npm run test:engine` 全量 **43/43 绿**（961 s，2026-12-07 第三次跑，前两次各红 1 个已知 flake：test_e2e_fox「flee ≤60 tick 位移偶发 <0.3」用例注释在案、test_06_hotbar_drag_out_drop 拖拽时序——两件单跑复绿，与本票改动无关）；`npm run test:fast` 62/62 绿；`npm run lint:gd` 零命中；T8 基线未升（t8-internal-seam 绿）。
+- **偏差**：① 票契约 5 预估 `swelling_scale1=1.5` ⇒ 实烘 1.4/1.1（creeper.entity.json pre_animation 公式在 swell_amount=0 的真值，census §5 口径，票面为估值）；② bedrock `walk` = humanoid.move 别名（tcos0 运行时变量，W9）→ 静态烘出为中性/空轨道，行走摆腿暂由 `apply_swing` 回退驱动（Java ±40° 口径），契约 4 的门禁按「walk 无轨道 ⇒ 启用摆腿」落地（test_lock_apply_swing_gate 锁两向）；③ 纯 Molang 动画 length 缺省 1.0 s（契约 2）；④ player.json 287 KB 系 humanoid 98 动画全量烘焙（含 first_person），后续如超限可裁 first_person 域。

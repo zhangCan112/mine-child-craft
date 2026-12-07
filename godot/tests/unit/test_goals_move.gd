@@ -7,6 +7,7 @@
 extends GutTest
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 var _rule_handle := -1
 
@@ -31,6 +32,9 @@ func after_each() -> void:
 	Mc.blocks._rollback(&"test")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
+	# 票 R1-03：全量复位（钩子表 / Settings / 物理帧率 / 实体缓存）——avoid 的共享状态候选 = 上游套件
+	# 残留的 Engine.physics_ticks_per_second 240（改 10 tick 内的位移积分）与泄漏 rule 钩子
+	_WorldReset.reset_all(self)
 
 
 # ③ Panic：data.hurt_by = 玩家 → 数 tick 内远离（距玩家拉开）；speed_mult = 1.5

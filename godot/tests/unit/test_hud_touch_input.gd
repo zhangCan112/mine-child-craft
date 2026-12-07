@@ -9,6 +9,7 @@ extends GutTest
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 # 触控段 6 键（vanilla 值，m1-w9-plan §1.8 表；零包 = 全 0 / false，见 ⑪）
 var _rules: Dictionary = {
@@ -39,6 +40,8 @@ func after_all() -> void:
 	Mc.input.set("_is_touch", false)  # 注入触摸置真了设备口径：复位，免得同 worker 后续套件自动选皮选到 bedrock_touch
 	if _rule_handle > 0:
 		Mc.hooks.reset(_rule_handle)
+	# 票 R1-03：autoload 级共享状态归零（Settings / 钩子表 / 触控态 / 物理帧率）
+	_WorldReset.reset_all(self)
 
 
 func before_each() -> void:

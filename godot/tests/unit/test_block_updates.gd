@@ -33,7 +33,7 @@ func after_each() -> void:
 	_subs.clear()
 	Mc.events.off_all(self)
 	# W5 审查 §4：Mc.world._end()（edit 写入的 _light_cols 不再靠后续文件兜底）+ 清实体 + 卸包
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 
 
 func _fill(pos: Vector3i, id: StringName) -> void:

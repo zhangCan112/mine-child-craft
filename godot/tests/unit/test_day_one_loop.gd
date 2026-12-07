@@ -109,7 +109,7 @@ func after_all() -> void:
 	for row: Array in _timeline:
 		print("DAY_ONE_LOOP|%s | %d | %d | %d | %d" % [row[0], row[1], row[2], row[2] - row[1], row[3]])
 	print("DAY_ONE_LOOP|FALLBACKS %d: %s" % [_fallbacks.size(), "; ".join(_fallbacks)])
-	_WorldReset.reset(self, true)
+	_WorldReset.reset_all(self, true)
 
 
 func after_each() -> void:

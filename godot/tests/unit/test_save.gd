@@ -32,7 +32,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	# W6 清场（含释放 Mc.game.player——start_world 后残留玩家会污染后续套件，W6-02 实测根因）
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 	_remove_slot()

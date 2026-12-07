@@ -43,7 +43,7 @@ func after_each() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
-	_WorldReset.reset(self)  # 含 Mc.game.player 置 null（水下视觉轮询源复位）
+	_WorldReset.reset_all(self)  # 含 Mc.game.player 置 null（水下视觉轮询源复位）
 
 
 # ---- 纯函数段（验收 2：rules 表直接给原版值，脱离 rule 钩子）----

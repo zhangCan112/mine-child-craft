@@ -10,7 +10,8 @@
    ⑤ 判定 = 各 worker 退出码（超时/ENOENT 也红）+ 合并 junit.xml（failures+errors=0 且
       tests ≥ 1 且 <testsuite 数 ≥ tests/**／test_*.gd 文件数——GUT 对解析失败脚本只 warn
       并移除、退出码仍 0，靠脚本级对账抓静默消失）+ 各 worker 输出无 SCRIPT ERROR/Parse Error；
-   ⑥ 失败先打印输出与 junit 再断言；⑦ 落 summary.json（含每 worker 用量）。 */
+   ⑥ 失败先打印输出与 junit 再断言；⑦ 落 summary.json（含每 worker 用量）；
+   ⑧ GUT_SHUFFLE=<seed>（票 R1-03）：脚本级乱序 + 轮询分桶，抓同进程顺序依赖（test:gut:shuffle 两遍）。 */
 const test = require('node:test');
 const assert = require('node:assert');
 const {spawn} = require('node:child_process');
@@ -85,6 +86,43 @@ const partition = (scripts) => {
   return {groups, load};
 };
 
+// 票 R1-03 / R1-04 §4 乱序门禁：GUT_SHUFFLE=<seed> → mulberry32(seed) 洗脚本表后轮询分桶（不按权重），
+// 只做脚本级乱序（GUT 9.7 无用例级乱序）；SHARED_USER_DIR 仍强制 worker 0（并行进程共享 user://）
+const mulberry32 = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const partitionShuffle = (scripts, seed) => {
+  const groups = Array.from({length: WORKERS}, () => []);
+  const load = new Array(WORKERS).fill(0);
+  const rest = [];
+  for (const s of scripts) {
+    if (SHARED_USER_DIR.has(path.basename(s))) {
+      groups[0].push(s);
+      load[0] += 1;
+    } else {
+      rest.push(s);
+    }
+  }
+  const rnd = mulberry32(seed);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  rest.forEach((s, k) => {
+    groups[k % WORKERS].push(s);
+    load[k % WORKERS] += 1;
+  });
+  return {groups, load};
+};
+
 const runWorker = (i, scripts) => new Promise((resolve) => {
   const cfgPath = `res://test-results/.gut_worker_${i}.json`;
   const xmlPath = path.join(RESULTS, `.junit_worker_${i}.xml`).replace(/\\/g, '/');
@@ -150,8 +188,13 @@ test('GUT headless 全量通过', async (t) => {
     return;
   }
   // ③ 套件级并行（绝对路径 → res:// 相对路径）
-  const {groups, load} = partition(gdScripts.map((f) =>
-    'res://' + path.relative(GODOT_DIR, f).replace(/\\/g, '/')));
+  const resScripts = gdScripts.map((f) =>
+    'res://' + path.relative(GODOT_DIR, f).replace(/\\/g, '/'));
+  const shuffleSeed = Number(process.env.GUT_SHUFFLE || 0);
+  const {groups, load} = shuffleSeed
+    ? partitionShuffle(resScripts, shuffleSeed)
+    : partition(resScripts);
+  if (shuffleSeed) console.log(`GUT_SHUFFLE seed=${shuffleSeed}（脚本级乱序、轮询分桶）`);
   const results = await Promise.all(
     groups.map((g, i) => runWorker(i, g)));
   const out = results.map((r) => `--- worker ${r.i} exit ${r.code}（${r.sec.toFixed(1)}s，${r.scripts.length} 脚本）---\n${r.out}`).join('\n');
@@ -182,7 +225,7 @@ test('GUT headless 全量通过', async (t) => {
   assert.ok(failures + errors === 0, failMsg);
   // ⑥ summary（含每 worker 墙钟，供提速对照）
   fs.writeFileSync(SUMMARY, JSON.stringify({
-    tests, failures, errors, suites, expected_scripts: gdScripts.length,
+    tests, failures, errors, suites, expected_scripts: gdScripts.length, shuffle_seed: shuffleSeed || null,
     workers: results.map((r) => ({i: r.i, scripts: r.scripts.length, sec: Math.round(r.sec * 10) / 10,
       wall_max_sec: Math.round(Math.max(...results.map((x) => x.sec)) * 10) / 10})),
     wall_sec: Math.round(Math.max(...results.map((r) => r.sec)) * 10) / 10,

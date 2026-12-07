@@ -11,6 +11,7 @@ extends GutTest
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _HudText := preload("res://mc_engine/internal/hud_text.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 const PLANKS := &"minecraft:oak_planks"
 const STICK := &"minecraft:stick"
@@ -22,6 +23,9 @@ var _player: McPlayer = null
 
 func before_all() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	# 票 R1-03：昼夜自带夹具——Mc.clock 是 autoload，开局时刻 = 上游套件残留（plain_night 18000 / test_spawning 12600），
+	# 不依赖「白天开局」的套件顺序
+	Mc.clock.set_time_of_day(_WorldReset.NOON)
 	# 票 W10-02：vanilla_pack 不再在 load 期反射选皮（自动选皮归 McHUD._on_world_started，且受持久化
 	# skin 键 / is_touch 影响）→ 本套件显式选 java_desktop，不依赖同进程其它套件留下的设置状态
 	Mc.hud.set_skin(&"java_desktop")
@@ -36,6 +40,8 @@ func after_all() -> void:
 	Mc.packs.unload(&"vanilla")
 	Mc.hud._current_skin = &"mc_bare"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 票 R1-03：autoload 级共享状态归零（钩子表 / Settings / 物理帧率 / 实体缓存）
+	_WorldReset.reset_all(self)
 
 
 func _ticks(n: int) -> void:

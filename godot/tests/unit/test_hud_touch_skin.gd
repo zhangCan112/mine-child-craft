@@ -9,6 +9,7 @@ extends GutTest
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _RESIDENT_IDS: Array[StringName] = [
 	&"crosshair", &"hotbar", &"xp", &"health", &"hunger", &"air", &"item_name", &"held_item",
 ]
@@ -31,6 +32,8 @@ func after_all() -> void:
 	Mc.hud.set_skin(&"mc_bare")
 	_Settings.set_key("skin", "")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 票 R1-03：autoload 级共享状态归零（Settings / 钩子表 / 触控态 / 实体缓存）
+	_WorldReset.reset_all(self)
 
 
 func after_each() -> void:

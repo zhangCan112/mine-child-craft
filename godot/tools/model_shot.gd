@@ -115,6 +115,17 @@ func _run() -> int:
 		if tex == null:
 			return _fail("贴图读不到 " + sid)
 		var model := _Builder.build(StringName(sid), geo, an, tex)
+		# R1-02 契约 ④：--anim=<名> --t=<秒> 帧序列——有轨道的动画 play + seek；
+		# walk 无轨道（bedrock walk = tcos0 运行时变量，R1-02 偏差）⇒ apply_swing(phase=t, amp=0.7 rad = Java ±40°) 展示摆腿回退
+		var anim_name := _arg("anim", "")
+		var t := float(_arg("t", "0").to_float())
+		if anim_name != "":
+			var ap := model.get_node_or_null(NodePath("AnimationPlayer")) as AnimationPlayer
+			if ap != null and ap.has_animation(anim_name) and ap.get_animation(anim_name).get_track_count() > 0:
+				ap.play(anim_name)
+				ap.seek(t, true, true)
+			else:
+				_Builder.apply_swing(model, t, 0.7)
 		add_child(model)
 		var cam := Camera3D.new()
 		add_child(cam)

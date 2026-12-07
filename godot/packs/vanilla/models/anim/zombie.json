@@ -2,32 +2,1306 @@
   "id": "zombie",
   "sample_rate": 20,
   "animations": {
-    "attack_bare_hand": {
-      "length": 0,
+    "melee_spear_hold": {
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "rightitem": {
+          "pos": [
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ]
+          ]
+        },
+        "leftarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "melee_spear_use": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "rightitem": {
+          "pos": [
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ],
+            [
+              0,
+              -1.5,
+              -1.5
+            ]
+          ]
+        },
+        "leftarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "attack_bare_hand": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              -90,
+              5.73,
+              -5.73
+            ],
+            [
+              -90.1918,
+              5.73,
+              -5.7184
+            ],
+            [
+              -90.3828,
+              5.73,
+              -5.6837
+            ],
+            [
+              -90.572,
+              5.73,
+              -5.6262
+            ],
+            [
+              -90.7587,
+              5.73,
+              -5.5463
+            ],
+            [
+              -90.9419,
+              5.73,
+              -5.4448
+            ],
+            [
+              -91.121,
+              5.73,
+              -5.3223
+            ],
+            [
+              -91.295,
+              5.73,
+              -5.18
+            ],
+            [
+              -91.4632,
+              5.73,
+              -5.0189
+            ],
+            [
+              -91.6248,
+              5.73,
+              -4.8404
+            ],
+            [
+              -91.7791,
+              5.73,
+              -4.6459
+            ],
+            [
+              -91.9255,
+              5.73,
+              -4.437
+            ],
+            [
+              -92.0632,
+              5.73,
+              -4.2154
+            ],
+            [
+              -92.1916,
+              5.73,
+              -3.9828
+            ],
+            [
+              -92.3103,
+              5.73,
+              -3.7412
+            ],
+            [
+              -92.4185,
+              5.73,
+              -3.4925
+            ],
+            [
+              -92.5159,
+              5.73,
+              -3.2387
+            ],
+            [
+              -92.602,
+              5.73,
+              -2.9818
+            ],
+            [
+              -92.6765,
+              5.73,
+              -2.7241
+            ],
+            [
+              -92.7389,
+              5.73,
+              -2.4675
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              -90,
+              -5.73,
+              5.73
+            ],
+            [
+              -89.8082,
+              -5.73,
+              5.7184
+            ],
+            [
+              -89.6172,
+              -5.73,
+              5.6837
+            ],
+            [
+              -89.428,
+              -5.73,
+              5.6262
+            ],
+            [
+              -89.2413,
+              -5.73,
+              5.5463
+            ],
+            [
+              -89.0581,
+              -5.73,
+              5.4448
+            ],
+            [
+              -88.879,
+              -5.73,
+              5.3223
+            ],
+            [
+              -88.705,
+              -5.73,
+              5.18
+            ],
+            [
+              -88.5368,
+              -5.73,
+              5.0189
+            ],
+            [
+              -88.3752,
+              -5.73,
+              4.8404
+            ],
+            [
+              -88.2209,
+              -5.73,
+              4.6459
+            ],
+            [
+              -88.0745,
+              -5.73,
+              4.437
+            ],
+            [
+              -87.9368,
+              -5.73,
+              4.2154
+            ],
+            [
+              -87.8084,
+              -5.73,
+              3.9828
+            ],
+            [
+              -87.6897,
+              -5.73,
+              3.7412
+            ],
+            [
+              -87.5815,
+              -5.73,
+              3.4925
+            ],
+            [
+              -87.4841,
+              -5.73,
+              3.2387
+            ],
+            [
+              -87.398,
+              -5.73,
+              2.9818
+            ],
+            [
+              -87.3235,
+              -5.73,
+              2.7241
+            ],
+            [
+              -87.2611,
+              -5.73,
+              2.4675
+            ]
+          ]
+        }
+      }
     },
     "swimming": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -7.5,
+              9
+            ]
+          ],
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftarm": {
+          "rot": [
+            [
+              -180,
+              14.325,
+              8.595
+            ],
+            [
+              -180.1918,
+              14.325,
+              8.6066
+            ],
+            [
+              -180.3828,
+              14.325,
+              8.6413
+            ],
+            [
+              -180.572,
+              14.325,
+              8.6988
+            ],
+            [
+              -180.7587,
+              14.325,
+              8.7787
+            ],
+            [
+              -180.9419,
+              14.325,
+              8.8802
+            ],
+            [
+              -181.121,
+              14.325,
+              9.0027
+            ],
+            [
+              -181.295,
+              14.325,
+              9.145
+            ],
+            [
+              -181.4632,
+              14.325,
+              9.3061
+            ],
+            [
+              -181.6248,
+              14.325,
+              9.4846
+            ],
+            [
+              -181.7791,
+              14.325,
+              9.6791
+            ],
+            [
+              -181.9255,
+              14.325,
+              9.888
+            ],
+            [
+              -182.0632,
+              14.325,
+              10.1096
+            ],
+            [
+              -182.1916,
+              14.325,
+              10.3422
+            ],
+            [
+              -182.3103,
+              14.325,
+              10.5838
+            ],
+            [
+              -182.4185,
+              14.325,
+              10.8325
+            ],
+            [
+              -182.5159,
+              14.325,
+              11.0863
+            ],
+            [
+              -182.602,
+              14.325,
+              11.3432
+            ],
+            [
+              -182.6765,
+              14.325,
+              11.6009
+            ],
+            [
+              -182.7389,
+              14.325,
+              11.8575
+            ]
+          ]
+        },
+        "leftleg": {
+          "rot": [
+            [
+              -0.3,
+              0,
+              0
+            ],
+            [
+              -0.2828,
+              0,
+              0
+            ],
+            [
+              -0.2331,
+              0,
+              0
+            ],
+            [
+              -0.1567,
+              0,
+              0
+            ],
+            [
+              -0.0624,
+              0,
+              0
+            ],
+            [
+              0.0392,
+              0,
+              0
+            ],
+            [
+              0.1362,
+              0,
+              0
+            ],
+            [
+              0.2176,
+              0,
+              0
+            ],
+            [
+              0.2741,
+              0,
+              0
+            ],
+            [
+              0.2991,
+              0,
+              0
+            ],
+            [
+              0.2898,
+              0,
+              0
+            ],
+            [
+              0.2472,
+              0,
+              0
+            ],
+            [
+              0.1763,
+              0,
+              0
+            ],
+            [
+              0.0852,
+              0,
+              0
+            ],
+            [
+              -0.0157,
+              0,
+              0
+            ],
+            [
+              -0.1148,
+              0,
+              0
+            ],
+            [
+              -0.2007,
+              0,
+              0
+            ],
+            [
+              -0.2636,
+              0,
+              0
+            ],
+            [
+              -0.2963,
+              0,
+              0
+            ],
+            [
+              -0.295,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              -180,
+              14.325,
+              -8.595
+            ],
+            [
+              -179.8082,
+              14.325,
+              -8.6066
+            ],
+            [
+              -179.6172,
+              14.325,
+              -8.6413
+            ],
+            [
+              -179.428,
+              14.325,
+              -8.6988
+            ],
+            [
+              -179.2413,
+              14.325,
+              -8.7787
+            ],
+            [
+              -179.0581,
+              14.325,
+              -8.8802
+            ],
+            [
+              -178.879,
+              14.325,
+              -9.0027
+            ],
+            [
+              -178.705,
+              14.325,
+              -9.145
+            ],
+            [
+              -178.5368,
+              14.325,
+              -9.3061
+            ],
+            [
+              -178.3752,
+              14.325,
+              -9.4846
+            ],
+            [
+              -178.2209,
+              14.325,
+              -9.6791
+            ],
+            [
+              -178.0745,
+              14.325,
+              -9.888
+            ],
+            [
+              -177.9368,
+              14.325,
+              -10.1096
+            ],
+            [
+              -177.8084,
+              14.325,
+              -10.3422
+            ],
+            [
+              -177.6897,
+              14.325,
+              -10.5838
+            ],
+            [
+              -177.5815,
+              14.325,
+              -10.8325
+            ],
+            [
+              -177.4841,
+              14.325,
+              -11.0863
+            ],
+            [
+              -177.398,
+              14.325,
+              -11.3432
+            ],
+            [
+              -177.3235,
+              14.325,
+              -11.6009
+            ],
+            [
+              -177.2611,
+              14.325,
+              -11.8575
+            ]
+          ]
+        },
+        "rightleg": {
+          "rot": [
+            [
+              0.3,
+              0,
+              0
+            ],
+            [
+              0.2828,
+              0,
+              0
+            ],
+            [
+              0.2331,
+              0,
+              0
+            ],
+            [
+              0.1567,
+              0,
+              0
+            ],
+            [
+              0.0624,
+              0,
+              0
+            ],
+            [
+              -0.0392,
+              0,
+              0
+            ],
+            [
+              -0.1362,
+              0,
+              0
+            ],
+            [
+              -0.2176,
+              0,
+              0
+            ],
+            [
+              -0.2741,
+              0,
+              0
+            ],
+            [
+              -0.2991,
+              0,
+              0
+            ],
+            [
+              -0.2898,
+              0,
+              0
+            ],
+            [
+              -0.2472,
+              0,
+              0
+            ],
+            [
+              -0.1763,
+              0,
+              0
+            ],
+            [
+              -0.0852,
+              0,
+              0
+            ],
+            [
+              0.0157,
+              0,
+              0
+            ],
+            [
+              0.1148,
+              0,
+              0
+            ],
+            [
+              0.2007,
+              0,
+              0
+            ],
+            [
+              0.2636,
+              0,
+              0
+            ],
+            [
+              0.2963,
+              0,
+              0
+            ],
+            [
+              0.295,
+              0,
+              0
+            ]
+          ]
+        }
+      }
     },
     "baby_attack_bare_hand": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              0,
+              5.73,
+              -5.73
+            ],
+            [
+              -0.1918,
+              5.73,
+              -5.7184
+            ],
+            [
+              -0.3828,
+              5.73,
+              -5.6837
+            ],
+            [
+              -0.572,
+              5.73,
+              -5.6262
+            ],
+            [
+              -0.7587,
+              5.73,
+              -5.5463
+            ],
+            [
+              -0.9419,
+              5.73,
+              -5.4448
+            ],
+            [
+              -1.121,
+              5.73,
+              -5.3223
+            ],
+            [
+              -1.295,
+              5.73,
+              -5.18
+            ],
+            [
+              -1.4632,
+              5.73,
+              -5.0189
+            ],
+            [
+              -1.6248,
+              5.73,
+              -4.8404
+            ],
+            [
+              -1.7791,
+              5.73,
+              -4.6459
+            ],
+            [
+              -1.9255,
+              5.73,
+              -4.437
+            ],
+            [
+              -2.0632,
+              5.73,
+              -4.2154
+            ],
+            [
+              -2.1916,
+              5.73,
+              -3.9828
+            ],
+            [
+              -2.3103,
+              5.73,
+              -3.7412
+            ],
+            [
+              -2.4185,
+              5.73,
+              -3.4925
+            ],
+            [
+              -2.5159,
+              5.73,
+              -3.2387
+            ],
+            [
+              -2.602,
+              5.73,
+              -2.9818
+            ],
+            [
+              -2.6765,
+              5.73,
+              -2.7241
+            ],
+            [
+              -2.7389,
+              5.73,
+              -2.4675
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              0,
+              -5.73,
+              5.73
+            ],
+            [
+              0.1918,
+              -5.73,
+              5.7184
+            ],
+            [
+              0.3828,
+              -5.73,
+              5.6837
+            ],
+            [
+              0.572,
+              -5.73,
+              5.6262
+            ],
+            [
+              0.7587,
+              -5.73,
+              5.5463
+            ],
+            [
+              0.9419,
+              -5.73,
+              5.4448
+            ],
+            [
+              1.121,
+              -5.73,
+              5.3223
+            ],
+            [
+              1.295,
+              -5.73,
+              5.18
+            ],
+            [
+              1.4632,
+              -5.73,
+              5.0189
+            ],
+            [
+              1.6248,
+              -5.73,
+              4.8404
+            ],
+            [
+              1.7791,
+              -5.73,
+              4.6459
+            ],
+            [
+              1.9255,
+              -5.73,
+              4.437
+            ],
+            [
+              2.0632,
+              -5.73,
+              4.2154
+            ],
+            [
+              2.1916,
+              -5.73,
+              3.9828
+            ],
+            [
+              2.3103,
+              -5.73,
+              3.7412
+            ],
+            [
+              2.4185,
+              -5.73,
+              3.4925
+            ],
+            [
+              2.5159,
+              -5.73,
+              3.2387
+            ],
+            [
+              2.602,
+              -5.73,
+              2.9818
+            ],
+            [
+              2.6765,
+              -5.73,
+              2.7241
+            ],
+            [
+              2.7389,
+              -5.73,
+              2.4675
+            ]
+          ]
+        }
+      }
     }
   },
   "skipped_molang": {
-    "attack_bare_hand": 2,
-    "swimming": 6,
-    "baby_attack_bare_hand": 2
+    "melee_spear_use": 1
+  },
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "melee_spear_hold": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "melee_spear_use": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "attack_bare_hand": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "swimming": {
+      "attack_time": 0,
+      "swim_amount": 1,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "baby_attack_bare_hand": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 1,
+      "query.is_sneaking": 0
+    }
   },
   "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+    "bee.animation.json"
   ],
+  "unsupported": [
+    "animation.zombie.melee_spear_use.rightitem.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
+  ],
+  "expr_tracks": 14,
+  "skipped_molang_total": 1,
   "texture": "zombie/zombie.png"
 }

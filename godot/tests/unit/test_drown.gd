@@ -30,7 +30,7 @@ func after_each() -> void:
 		_player.free()
 	_player = null
 	# W5 审查 §4：Mc.world._end()（含 _light_cols / 容器）+ 释放 Mc.game.player + 卸包 + 释放 mc_* 动作
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 
 
 # ---- 夹具 ----

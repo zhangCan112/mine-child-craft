@@ -33,4 +33,20 @@ W11-01 按实测权重重分桶后暴露的 8 处同进程顺序依赖红，逐�
 - 先跑 `rg -n "static var" godot/mc_engine godot/tests` 列出进程级状态，再逐处对照。
 
 ## 实测记录
-（实现者填：8 处根因表、引擎改动行、全量秒数、偏差，≤ 15 行）
+**阶段一（静态根因分析，未跑 Godot——R1-02b 独占窗口；前实现者中断后续做，落盘未提交）**。共享状态均指同进程 autoload 级；「隔离」全部落在测试侧（`world_reset.reset_all` / 夹具），**引擎零改动**。
+
+| # | 用例 | 共享状态（文件:成员） | 机制 | 隔离落点 | 反证 |
+| --- | --- | --- | --- | --- | --- |
+| ①② | spawning `passive_day_spawn` / `passive_cap` | `mc_world.gd:_generators/_gen_owner`（owner 空，不随包回滚） | `test_terrain_plains::test_generation_fast_path` 的 GenProbe 泄漏 ⇒ 后续每个生成列多一块石头，ground≠grass_block，被动刷怪全拒 | `test_terrain_plains`：探针走 `gen_probe` 登记窗 + after_each `_rollback`；`reset_all` 清 `_generators/_gen_owner` | 待窗口 |
+| ③ | `passive_aquatic::cod_swim_range` | `mc_clock.gd` 昼夜（autoload，`plain_night` 留 18000） | 零包 `set_time_of_day(0)` 无效 ⇒ 后续套件夜里开局，刷怪引擎往夹具世界刷敌对 | `plain_night.teardown` 卸包前回 `NOON`；`reset_all` 卸包前回 `NOON`；涉事套件 before_all 自带 NOON | 待窗口 |
+| ④ | `goal_selector::nav_flat` | `Engine.physics_ticks_per_second`（`test_clock` 提到 240 不还原） | 改 move_and_slide 积分步长 | `test_clock.after_all` 回 60；`reset_all` 复位 | 待窗口 |
+| ⑤ | `hud_*::item_name_hold_fade` | `mc_hooks.gd:_entries`（泄漏 rule 钩子，捕获失效前任赢家）+ `settings.gd:_values`（skin） | 引擎读 rule 回退结构缺省 ⇒ hold 40 变 10；选皮依赖上游 Settings | `reset_all` 清整表 + Settings 回缺省不置脏；`test_hud_components.before_all` 显式 `set_skin(java_desktop)`（零包下 `set_skin(java_desktop)` 必落 mc_bare，故「skin 回 java_desktop」= 套件自带给夹具，非 reset_all 职责） | 待窗口 |
+| ⑥ | `goals_move::avoid` | 同 ④ + 泄漏 rule 钩子 | 同上 | `test_goals_move.after_each` → `reset_all` | 待窗口 |
+| ⑦ | `hud_touch_screens` 拖出丢弃 | 昼夜（同 ③）+ `mc_entities.gd:_visual_cache/_pending` + `mc_input.gd` 触控态 | 夜里 `Mc.entities.all().size()` 漂移 | before_all `NOON`；after_all `reset_all`（实体缓存 / `_clear_touch` / `_blocked`） | 待窗口 |
+| ⑧ | 实测补全（W11-01 的 turtle_amphibious 归 W11-02） | — | 乱序两遍跑出即补 | — | 待窗口 |
+| 附 | def 登记顺序依赖 | `mc_entities.gd:_defs/_def_owner` | `goal_fixture` static `_defs_done` 门在卸包回滚后永久失效 ⇒ spawn 得 null | `register_defs` 按 `_defs` 实况补登（走 `_loading_id` 登记窗，owner `test:goal_fixture`）；`reset_all` 摘除该 owner 的 def，防撞 vanilla「重复 id」 | 待窗口 |
+
+- `reset_all()` 清单：`NOON`（卸包前）→ `reset()`（关屏 / 释放 `Mc.game.player` / 流式器 / `_end()` / 卸包 / 清实体 / mc_* 动作 / 可选删槽）→ 钩子表清空 → `Mc.events.off_all(test)` + 失效订阅 → Settings 回缺省 → tps 60 → 生成器表清空 → 实体缓存 / 挂起表 / `_test_player` + 夹具 def 摘除 → 触控态 / 指针。
+- 接入：原 `reset(` 的 11 套件（streaming / survival / food_eat / drown / block_updates / light_edit / save / water_swim / clock / day_one_loop / death_respawn）统一改 `reset_all(`；另 `test_hud_touch_input` / `test_hud_touch_skin` after_all 加 `reset_all`。`plain_night.teardown` 已含 ⇒ 全部 hostile / passive_e2e 套件覆盖。
+- `godot-headless.test.js`：`GUT_SHUFFLE=<seed>` → mulberry32 脚本级乱序 + 轮询分桶（SHARED_USER_DIR 仍 worker 0），种子入 summary.json；`package.json` 加 `test:gut:shuffle`（日期 seed +1/+2 两遍）。
+- 自检：`npm run lint:gd` Success；`npm run test:fast` 见下条。**阶段二待办**：乱序两遍 + 原分桶全量 + 8 处 pair 正反两序，回填「反证」列与全量秒数。

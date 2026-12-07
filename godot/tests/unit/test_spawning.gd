@@ -38,7 +38,10 @@ func after_each() -> void:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
 	Mc.events.off_all(self)
-	_WorldReset.reset(self)
+	# 票 R1-03：reset → reset_all（钩子表 / Settings / 物理帧率 / 实体缓存归零；passive_day_spawn / passive_cap 的共享状态候选 =
+	# test_terrain_plains::test_generation_fast_path 泄漏的 GenProbe 生成器（owner 空、不随包回滚）——每个生成列 (5,70,5) 多一块石头，
+	# heightmap 抬高 ⇒ 刷怪点 ground = stone ≠ grass_block ⇒ 被动 grass_only 全拒）
+	_WorldReset.reset_all(self)
 
 
 # ===== 夹具 =====

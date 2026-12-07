@@ -23,7 +23,7 @@ const RADIUS: int = 4
 func after_each() -> void:
 	# W5 审查 §4 / W6-02 实测根因：本文件绕过 Mc.game.end_world 直接 _end()，Mc.game.player 残留仍在树——
 	# 会读后续用例按下的 Mc.input 并坠落致死开 death 屏（阻断输入 → test_survival 疾跑 / 跳用例红）
-	_WorldReset.reset(self)
+	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
 	_Fixture.rollback()
 

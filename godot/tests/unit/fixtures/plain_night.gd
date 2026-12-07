@@ -4,9 +4,11 @@
 ## 依赖: goal_fixture、Mc.packs / entities / world / hud / game / clock / blocks、McPlayer
 ## 可测性: headless GUT（tests/unit/test_hostile_e2e.gd）
 ## 禁止事项: def 只注册一次（幂等门）；等 tick 一律走 ticks（goal_fixture.push_ticks 口径）
+## 票 R1-03：teardown 末尾走 world_reset.reset_all（autoload 级共享状态归零：钩子表 / Settings / 物理帧率 / 昼夜 / 实体缓存）
 extends RefCounted
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 static var _registered: Dictionary = {}
 
@@ -48,7 +50,12 @@ static func teardown(parent: Node) -> void:
 		e.free()
 	Mc.blocks._rollback(&"test")
 	Mc.world._columns.clear()
+	# 票 R1-03：昼夜须趁包在时回正午（原 teardown 的 set_time_of_day(0) 在卸包后 day_ticks 0 无效；
+	# passive_* 套件留下 18000 夜 → 之后 start_world 的套件在夜里开局，刷怪引擎往夹具世界刷敌对）
+	Mc.clock.set_time_of_day(_WorldReset.NOON)
 	Mc.packs.unload(&"vanilla")
+	# 票 R1-03：自身清场后全量复位（钩子表 / Settings / 物理帧率 / 实体缓存 / 触控态）
+	_WorldReset.reset_all(parent)
 
 
 # vanilla 载入（幂等：已加载 → false 但不红）
