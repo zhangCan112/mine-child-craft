@@ -8,6 +8,7 @@
 extends GutTest
 
 const VANILLA := "res://packs/vanilla"
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 var _play: Node = null
 var _world_ended := false
@@ -42,6 +43,9 @@ func after_each() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Mc.save.delete(1)
 	Mc.packs.unload(&"vanilla")
+	# 票 R1-04 ⑱：end_world 不清实体（② 挖出的 mc:item 掉落物留在 Mc.entities）⇒ 紧随的 test_death_respawn「掉 5 个 mc:item」
+	# 数到 6；原分桶下后随 test_save（reset_all 清实体）碰巧不红 → 本套件自理清场
+	_WorldReset.reset(self)
 
 
 # 等玩家就绪：process_frame 循环上限 1800 帧（票契约 5）

@@ -146,10 +146,10 @@ func _e2e(id: StringName) -> void:
 	_killed = e
 	Mc.events.on(&"entity_died", _on_died_e)
 	Mc.events.on(&"entity_spawned", _on_spawned)
-	# 三刺激之一 ≤ 60 tick 可观测变化（_wish 每刻清零不可后采样 → 用位移 / wish3d / velocity 口径；flee 窗 90——fox flake：Avoid 错峰评估起步晚，60 tick 位移偶发 < 0.3）
+	# 三刺激之一 ≤ 60 tick 可观测变化（_wish 每刻清零不可后采样 → 用位移 / wish3d / velocity 口径；flee 窗 90——
+	# 起点取刺激之后（flee 先挪实体再贴身）；并行负载 flake 根因见下方 flee 分支注释（票 R1-04 ②）
 	var react := false
 	if running:
-		var start_pos := e.global_position
 		var speed_seen := false
 		var shell_seen := false
 		var puff_seen := false
@@ -168,9 +168,14 @@ func _e2e(id: StringName) -> void:
 			e.damage(1.0, {"attacker": p, "kind": &"mob_attack"})
 		elif cfg[0] == "flee" and not aquatic:
 			# 先贴身进触发半径（avoid RANGE 6，W9-02 夹具口径），远离后再量距离
+			# 票 R1-04 ②（fox flake 根因）：夹具出生点 (0.5, 0.1, 8.5) 贴列西缘，玩家在 +x ⇒ 逃离方向 −x 出 16×16 夹具列，
+			# nav 目标格不可走 / 越界 ⇒ 狐狸被钉在原格来回抖一个路点（0.212√2 = 0.29999 恰 < 位移阈值 0.3；并行负载下
+			# move_and_slide 子步积分差异把它压到阈值下即红）→ flee 用例先把实体挪到列中心再贴身（逃离有 8 格余地）
+			e.teleport(Vector3(8.5, 0.1, 8.5))
 			p.teleport(e.global_position + Vector3(2.0, 0.2, 0))
 			p.set("_v", Vector3.ZERO)
 			p.velocity = Vector3.ZERO
+		var start_pos := e.global_position
 		var win := 90 if cfg[0] == "flee" else 60
 		for i in range(win):
 			await PN.ticks(self, 1)

@@ -8,6 +8,7 @@
 extends GutTest
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 # W8 票键临时表（本票测试注入；W8-01/02 落 rules.json 后本表只剩 goal 参数段口径）
 const W8_RULES := {
@@ -50,6 +51,9 @@ func after_each() -> void:
 	Mc.blocks._rollback(&"test")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
+	# 票 R1-04 ⑯：替身玩家在本套件被打死（苦力怕爆炸 / 末影人近战）⇒ 引擎开死亡屏入 Mc.hud._stack，原清场不关屏 ⇒ 泄漏到
+	# 后续 test_hud_touch_skin（「切皮肤后栈不变」读到 4 张）——全量复位（关屏 / 解阻断 + autoload 级归零）
+	_WorldReset.reset_all(self)
 
 
 # ① MeleeAttack：目标 2.5 格 → 20 tick 内 nav_finished(true) 且玩家 health 20 → 17；40 格外 can_start false

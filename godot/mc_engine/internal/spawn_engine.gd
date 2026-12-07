@@ -2,7 +2,7 @@
 ## 职责：刷怪引擎机制（票 W7-05 契约 2）：候选区块 → 随机点 → 环带 → 权重选 def → can_spawn → 成群
 ## interface: static tick(world, player, rng)（McGame._spawn_tick 每刻调；无 class_name）
 ## 依赖: Mc（hooks/entities）、rule_defaults；白盒 world 列数据（mc_game T8 恰在上限，经局部转交记票尾）
-## 可测性: headless GUT tests/unit/test_spawning.gd（_spawn_tick 直连，纯函数无 await）
+## 可测性: headless GUT tests/unit/test_spawning_{ring,cap,passive}.gd（_spawn_tick 直连，纯函数无 await）
 ## 禁止事项: 钩子假即结束本区块本刻（一次一 def）；上限不在引擎判（category_count 塞 ctx）；不在钩子 edit/await/spawn；
 ##   零包 rule 缺省 0 ⇒ 环带空 ⇒ 天然不刷（双保险）；16/8/2 = 结构常量（T3 global_allow）
 extends RefCounted

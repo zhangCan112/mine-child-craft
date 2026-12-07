@@ -30,7 +30,7 @@ const SUMMARY = path.join(RESULTS, 'summary.json');
 
 const WORKERS = 4; // 20 逻辑核 / 每进程约单核占用；存档组固定 worker 0
 const TIMEOUT_MS = 1200000; // 缺省（pair / 单进程 -gselect 调试口径）；并行 worker 超时 = timeoutMsFor(load)：
-// max(600, 最长 worker 预估 × 1.5) 向上取百（票 R1-04 §3：权重表全覆盖后按预估收放，600 s 下限 = test_spawning 单套件）
+// max(600, 最长 worker 预估 × 1.5) 向上取百（票 R1-04 §3：权重表全覆盖后按预估收放，600 s 下限 = 单套件最长 ≈ streaming 139 s 量级的防挂死兜底）
 // 动 user://mc/（存档槽 / settings.cfg）的套件：并行进程共享 user://，必须同 worker 串行
 const SHARED_USER_DIR = new Set([
   'test_block_light.gd', 'test_container.gd', 'test_death_respawn.gd',
@@ -40,10 +40,13 @@ const SHARED_USER_DIR = new Set([
   'test_day_one_loop.gd', // W6-04 端到端：start_world({save_slot: 1}) + save(1) + end_world + 读档
 ]);
 // 基线权重（秒；未知脚本缺省 1 → WARN）：贪心均衡用，不参与判定
-// 票 R1-04 全量权重表：70 套件全覆盖，来源 = R1-03 全量 junit <testsuite time=（2026-12-07 22:38，commit c006bbd4，
-// 乱序 pass 2 的 .junit_worker_*.xml，四舍五入整数；GUT suite time 不含 before_all / after_all 的 start_world 开销）
+// 票 R1-04 全量权重表：72 套件全覆盖，来源 = R1-03 全量 junit <testsuite time=（2026-12-07 22:38，commit c006bbd4，
+// 乱序 pass 2 的 .junit_worker_*.xml，四舍五入整数；GUT suite time 不含 before_all / after_all 的 start_world 开销）；
+// 票 R1-04 ③：test_spawning.gd（632 s）按用例组拆三套件（_ring 环带 / 亮度抽签 · _cap 上限回补 / 成群 / 消失 / 燃烧 · _passive 被动节拍），
+// 权重 = 原 14 用例分项之和 + 套件开销（公共夹具 fixtures/spawn_fixture.gd）
 const BASELINE_SEC = {
-  'test_spawning.gd': 632, 'test_streaming.gd': 139, 'test_day_one_loop.gd': 103,
+  'test_spawning_passive.gd': 228, 'test_spawning_cap.gd': 204, 'test_spawning_ring.gd': 201,
+  'test_streaming.gd': 139, 'test_day_one_loop.gd': 103,
   'test_passive_e2e.gd': 95, 'test_passive_aquatic.gd': 91, 'test_hostile_families.gd': 83,
   'test_death_respawn.gd': 64, 'test_combat.gd': 60, 'test_hostile_e2e.gd': 59,
   'test_player_physics.gd': 46, 'test_furnace.gd': 43, 'test_save.gd': 31,
@@ -143,7 +146,7 @@ const shuffled = (scripts, seed) => {
   return out;
 };
 
-// 超时：最长 worker 预估 × 1.5 向上取百，下限 600 s（test_spawning 单套件 ≈ 630 s）；仍防挂死
+// 超时：最长 worker 预估 × 1.5 向上取百，下限 600 s；仍防挂死
 const timeoutMsFor = (load) => Math.max(600, Math.ceil(Math.max(...load) * 1.5 / 100) * 100) * 1000;
 
 // shuffleSeed 由测试体在调 runWorker 前置（0 = 原分桶）

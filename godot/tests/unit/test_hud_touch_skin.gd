@@ -23,6 +23,9 @@ func before_all() -> void:
 		var empty: Array[InputEvent] = []
 		Mc.input.register_action(a, empty)  # app/play.gd 才登记的 HUD 动作：这里补上让按钮信号可发
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	# 票 R1-04 ⑯：前序套件的替身玩家被打死（test_goals_combat 苦力怕 / 末影人等）⇒ 引擎开死亡屏入 HUD 栈且无人关 ⇒
+	# 本套件「切皮肤后栈不变 / 关屏」读到 3 张残留 death 屏——开局前自带清栈 + 解阻断
+	Mc.hud._close_all()
 	await _start()
 
 

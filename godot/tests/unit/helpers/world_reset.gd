@@ -1,6 +1,6 @@
 ## world_reset.gd — test
 ## 职责：GUT 用例清场（W5 审查 §4）：关屏解阻断 + 释放 Mc.game.player + 停流式 + 复位读档槽 + 流式器 / 调度器清空 + _end() + 卸包 + 清实体 + 释放 mc_* 动作 + 删槽；
-##   票 R1-03 reset_all()：其上把 autoload 级共享状态归零——钩子表清空、Settings 回缺省（不写盘）、physics_ticks_per_second 回 60、昼夜回正午（须在卸包前）、生成器表 / 实体缓存 / 挂起表 / 实体序号 _seq / 夹具直登 def 清空、触控态 / 指针复位、事件总线摘测试订阅 + 失效订阅
+##   票 R1-03 reset_all()：其上把 autoload 级共享状态归零——钩子表清空、Settings 回缺省（不写盘）、physics_ticks_per_second 回 60、昼夜回正午（须在卸包前）、生成器表 / 实体缓存 / 挂起表 / 实体序号 _seq / 夹具直登 def / McSave 读档暂存玩家 清空、触控态 / 指针复位、事件总线摘测试订阅 + 失效订阅
 ## interface: static func reset(test: Node, remove_slots := false) · reset_all(test: Node, remove_slots := false) · remove_save_slots()
 ## 依赖: Mc 门面（hud / game / world / packs / entities / hooks / events / input / clock）、internal/settings.gd（静态单例白盒）、InputMap、ProjectSettings、Engine.physics_ticks_per_second
 ## 可测性: 全部调 reset / reset_all 的套件 after_each / after_all（streaming / survival / food_eat / drown / block_updates / save / water_swim / light_edit / clock / day_one_loop /
@@ -12,7 +12,7 @@ extends RefCounted
 const _Settings := preload("res://mc_engine/internal/settings.gd")
 
 const DEFAULT_TPS: int = 60  # project.godot physics/common/physics_ticks_per_second
-const NOON := 6000  # 清场用昼夜时刻（test_spawning / passive_compare 同口径）
+const NOON := 6000  # 清场用昼夜时刻（test_spawning_cap::test_burn / passive_compare 同口径）
 # settings.gd 键 → 缺省（与该文件 _values 逐键相同；新增键时同步）
 const SETTINGS_DEFAULTS := {
 	"gui_scale": 0,
@@ -51,6 +51,11 @@ static func reset(test: Node, remove_slots := false) -> void:
 		if is_instance_valid(e):
 			e.free()
 	Mc.world._end()
+	# 票 R1-04 ⑮：直接调 Mc.save.load（不经 start_world）会把 meta.player 暂存到 _loaded_player，只有下一次
+	# world_started（McSave._on_world_started）才写回玩家并清——泄漏到后续起世界的套件 = 新玩家被传送回存档坐标 +
+	# 背包被覆盖（test_inventory_rules → test_play_scene：玩家落进石头摔进虚空死亡）→ 清暂存
+	if Mc.save != null:
+		Mc.save._loaded_player = null
 	if Mc.packs != null:
 		for id in Mc.packs.list():
 			Mc.packs.unload(id)

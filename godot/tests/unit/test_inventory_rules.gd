@@ -31,6 +31,9 @@ func after_each() -> void:
 		e.free()
 	Mc.world._end()
 	Mc.world._columns.clear()
+	# 票 R1-04 ⑮：test_save_inventory_roundtrip 直接 Mc.save.load(1) → _loaded_player 暂存，只等下一次 world_started
+	# 写回新玩家（传送回夹具坐标 (2, 0.5, 0.5) + 背包覆盖）⇒ 紧随的 test_play_scene 玩家埋进石头摔死 → 清暂存
+	Mc.save._loaded_player = null
 	Mc.packs.unload(&"vanilla")
 	_slot_wipe()
 

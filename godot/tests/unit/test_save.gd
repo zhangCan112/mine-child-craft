@@ -31,6 +31,10 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	# 票 R1-04 ⑰：test_fragment 的 on_save / on_load lambda 捕获本测试脚本——Mc.save（autoload）的 _fragments 跨套件常驻，
+	# 脚本释放后成悬空 Callable：后续任何套件 save / load（_do_save 遍历 _fragments、load 的 is_valid）触发 Godot 核心错误
+	# `Condition "slot >= slot_max"`（object.h get_instance），落进用例即 GUT「Unexpected Errors」→ 本套件自理摘除
+	Mc.save._fragments.erase(&"test:frag")
 	# W6 清场（含释放 Mc.game.player——start_world 后残留玩家会污染后续套件，W6-02 实测根因）
 	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
