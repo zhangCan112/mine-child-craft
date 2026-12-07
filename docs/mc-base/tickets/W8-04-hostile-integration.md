@@ -52,5 +52,5 @@
 9. R16：`facts/goal-priorities.md` 定稿（14 行 + 差异注记 + 签字行，落值源 bedrock-samples behavior_pack + BAKE_MANIFEST commit）。
 
 ## 集成收口（2026-12-07）
-- 与 W10-01 / W10-02 同树收口后全量门禁转绿：`npm run test:engine` **连续两次全绿 570 s / 564 s**（39 项 38 过 1 跳〔gdlint 不在 PATH〕；GUT 449 用例 0 fail、64 套件），`test:fast` 37/38（1 跳）：T3 `known_gameplay` 回退后复绿、module-header 绿（e2e + plain_night 头标签）、W2-07 fixture 重生成后 bridge-parity 绿、T8 seam 48 = 基线。
+- 与 W10-01 / W10-02 同树收口后全量门禁修复通过：`npm run test:engine` **连续两次全绿 570 s / 564 s**（39 项 38 过 1 跳〔gdlint 不在 PATH〕；GUT 449 用例 0 fail、64 套件），`test:fast` 37/38（1 跳）：T3 `known_gameplay` 回退后复绿、module-header 绿（e2e + plain_night 头标签）、W2-07 fixture 重生成后 bridge-parity 绿、T8 seam 48 = 基线。
 - 本票写域零回归：`test_hostile_e2e` 15 / families / others / `test_combat` 10（⑥ / ⑥b 木镐 59 次）/ `test_goals_combat` / `test_goals_move` / `test_spawning` 全绿；偏差⑧（`30/3/43/1.5` 未登记 known_gameplay）维持。跨票最小修复 1 处（集成者）：`nav_grid.gd::_mark_dirty` 补 `chunk_ready(cx, cz)` 两可选参——原 0 参签名回调报错且网格从不失效，同 worker 残留实体时触发 Unexpected Errors。

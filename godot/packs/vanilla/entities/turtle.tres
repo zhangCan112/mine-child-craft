@@ -1,11 +1,16 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/swim.gd" id="swim"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/panic.gd" id="panic"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="float"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/wander.gd" id="stroll"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="look"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/models/turtle.tscn" id="9_vis"]
+
+[sub_resource type="Resource" id="Resource_swim"]
+script = ExtResource("swim")
+amphibious = true
 
 [sub_resource type="Resource" id="Resource_panic"]
 script = ExtResource("panic")
@@ -24,12 +29,15 @@ script = ExtResource("1_def")
 id = &"minecraft:turtle"
 kind = &"mob"
 physics_kind = &"character"
-category = &"passive"
+category = &"aquatic"
 max_health = 30.0
 move_speed = 0.25
 follow_range = 16.0
 hitbox = Vector2(1.2, 0.4)
 goals = Array[Dictionary]([{
+"goal": SubResource("Resource_swim"),
+"priority": 5
+}, {
 "goal": SubResource("Resource_panic"),
 "priority": 0
 }, {

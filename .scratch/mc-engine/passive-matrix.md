@@ -1,4 +1,4 @@
-# passive_compare 2026-12-07T14:04:28
+# passive_compare 2026-12-07T16:35:34
 
 | def | HP | 移速 | hitbox | category | 刺激 | 反应 | 掉落 | XP | 期望源 | 判定 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -54,10 +54,9 @@
 > minecraft:squid 反应口径：target=false 唾沫=0 ink=true
 | minecraft:dolphin | 10.0 | 0.25 | (0.9, 0.6) | aquatic | move | true | 无 | 2.0 | plan §1.1 | ✅ |
 > minecraft:dolphin 反应口径：wish3d=true 位移=true 速度=true vy峰=13.90
-| minecraft:turtle | 30.0 | 0.25 | (1.2, 0.4) | passive | hurt | false | 无 | 2.0 | plan §1.1 | ❌ |
-> minecraft:turtle 偏差：goal 未运行
-> minecraft:turtle 偏差：plan §1.1 列 aquatic，W9-03 落值 passive（两栖免离水窒息口径，其票用例断言 passive）——待 lead 裁决
+| minecraft:turtle | 30.0 | 0.25 | (1.2, 0.4) | aquatic | hurt | false | 无 | 2.0 | plan §1.1 | ✅ |
+> minecraft:turtle 反应口径：target=false 唾沫=0 ink=false
 | minecraft:axolotl | 14.0 | 0.25 | (0.8, 0.6) | aquatic | move | true | 无 | 2.0 | plan §1.1 | ✅ |
 > minecraft:axolotl 反应口径：wish3d=true 位移=true 速度=true vy峰=0.00
 
-汇总：❌ 1 行 · 反应 ✗ 1（minecraft:turtle（hurt））· ⏳ 未落盘 0（）
+汇总：❌ 0 行 · 反应 ✗ 1（minecraft:turtle（hurt））· ⏳ 未落盘 0（）

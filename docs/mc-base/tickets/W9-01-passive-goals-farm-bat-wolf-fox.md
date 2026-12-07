@@ -45,7 +45,7 @@
 ## 实测记录
 （实现者填：9 种刺激 → 反应 tick 表、优先级差异、skipped_molang、偏差、未决，≤ 15 行）
 - GUT test_passive_farm.gd 10 用例 / 214 断言全绿（2026-12-07）；① def 字段 64 断言 = §1.1 表全中。
-- 刺激 → 反应：牛/猪 Tempt 手持 → ≤1 tick speed_mult 1.0 + nav_to，距 2.0 内 nav_finished(true)、空手 speed_mult 键消失；Panic(hurt) → 1 tick mult 1.5、40 tick 位移 ≥6 格 / 距玩家 ≥8；兔 player_near ≤10 格 → Panic + Jump 起跳（≤40 tick 窗口）；鸡 10 格高落地 health 4 不变（slow_fall 0.6）；蝙蝠 100+ tick 不落地、wish3d 间隔 ≤121 tick；狼打 1 只 → 其余 3 只 ≤2 tick target=玩家、≤25 tick −4 HP；狐狸夜 18000 ≤20 tick 锁鸡 ≤60 tick 杀、白天 6000 100 tick 不猎。
+- 刺激 → 反应：牛/猪 Tempt 手持 → ≤1 tick speed_mult 1.0 + nav_to，距 2.0 内 nav_finished(true)、空手 speed_mult 键消失；Panic(hurt) → 1 tick mult 1.5、40 tick 位移 ≥6 格 / 距玩家 ≥8；兔 player_near ≤10 格 → Panic + Jump 起跳（≤40 tick 窗口）；鸡 10 格高落地 health 4 不变（slow_fall 0.6）；蝙蝠 100+ tick 不回填地、wish3d 间隔 ≤121 tick；狼打 1 只 → 其余 3 只 ≤2 tick target=玩家、≤25 tick −4 HP；狐狸夜 18000 ≤20 tick 锁鸡 ≤60 tick 杀、白天 6000 100 tick 不猎。
 - 掉落 / XP：牛 ×100 → 牛肉均值 2.0x、皮革 0.93–1.11（_loot_rng 流跨同进程用例共享，序列随上游用例重播种漂移 → 均值断言 ±10%，票面 ±5% 记偏差；jar 表 = 0–2 uniform 均值 1.0）；orb value = 2 ∈[1,3]；蝙蝠 0 掉落 0 XP；unload vanilla 杀牛 XP 0。
 - bedrock 优先级：facts/goal-priorities.md W9-01 段——一致 29 条、偏差 24 条、unmapped 20 条（mount_pathing / follow_parent / eat_block / raid_garden / stay_while_sitting / beg / equip_item / stalk_and_pounce_on_target / pickup_items / eat_carried_item / random_look_around_and_sit 等）。
 - 模型：9 件 bone 7/7/6/6/8/11/8/8/11 ≥1，BAKE_MANIFEST.geo_file 记别名（cow/mooshroom→cow.v2.geo.json、rabbit→rabbit.v2.geo.json）；skipped_molang 30 键 / 75 次（动画轨道未烘，表现层后续票）；贴图 Java 1.21.4 无 cow/mooshroom.png（404）→ 用 cow/red_mooshroom.png；兔/蘑菇牛 bedrock 缺 default 贴图键 → GEO_ALIAS.texture 覆盖（brown / red_mooshroom）。

@@ -56,4 +56,4 @@
 - 坑：GUT 同进程跨套件共享 def 可被前序套件改写（test_goals_move ⑨ 改 zombie def → flyer），before_each 强制重载 def；用例 lambda 按值捕获标量（计数器用数组/字典承载）；旧用例玩家节点不即时释放会吞箭（after_each 显式 free）。
 - T1/T3/T8：引擎零新成员（仅 `_tick_projectile` 阻力改全矢量 + `target()` 防野指针 + raycast 玩家归类，均为本票契约内行为）；rule 9 新键入 `_DEFAULTS`（0.0/[0,0]/1.0 非原版缺省）+ rules.json 原版值；`npm run test:fast` 全绿（T3 零命中 / T8 seam 48 不升）。
 - 门禁收口：test_hostile_families 9/9（84 断言）· goals_combat 8/8（test_ranged 适配"箭命中即 despawn"契约改 entity_spawned 计数）· hostile_others 11/11（孤立跑）· test:engine 余红 = test_combat.gd（W8-03 自家套件在途：attack mult / 击退 / 暴击 / 掉落全 0）+ test_witch_potion 仅全量跑红（孤立跑绿，W8-02 范围跨套件污染，待查）。
-- 顺手修的跨票缝隙（都记在此备查）：nav_grid 越界 get_id_path 前拦（zombie 带 goal 后远处导航刷引擎错误）· 实体死亡动画期 selector 停摆 + 爆炸伤害跳过 source（苦力怕自爆 20 次重复爆炸根因，goals_combat swell / hostile_others creeper 由此转绿）。
+- 顺手修的跨票缝隙（都记在此备查）：nav_grid 越界 get_id_path 前拦（zombie 带 goal 后远处导航刷引擎错误）· 实体死亡动画期 selector 停摆 + 爆炸伤害跳过 source（苦力怕自爆 20 次重复爆炸根因，goals_combat swell / hostile_others creeper 由此修复通过）。

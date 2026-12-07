@@ -44,7 +44,7 @@ const EXPECT := {
 	&"minecraft:pufferfish": {"hp": 10.0, "spd": 0.25, "box": Vector2(0.7, 0.7), "cat": &"aquatic"},
 	&"minecraft:squid": {"hp": 10.0, "spd": 0.25, "box": Vector2(0.8, 0.8), "cat": &"aquatic"},
 	&"minecraft:dolphin": {"hp": 10.0, "spd": 0.25, "box": Vector2(0.9, 0.6), "cat": &"aquatic"},
-	&"minecraft:turtle": {"hp": 30.0, "spd": 0.25, "box": Vector2(1.2, 0.4), "cat": &"passive"},
+	&"minecraft:turtle": {"hp": 30.0, "spd": 0.25, "box": Vector2(1.2, 0.4), "cat": &"aquatic"},
 	&"minecraft:axolotl": {"hp": 14.0, "spd": 0.25, "box": Vector2(0.8, 0.6), "cat": &"aquatic"},
 }
 
@@ -192,7 +192,7 @@ func _run_one(id: StringName) -> void:
 	var ex: Dictionary = EXPECT[id]
 	var cfg: Array = STIM[id]
 	var in_water: bool = ex["cat"] == &"aquatic"
-	# ① spawn（玩家 + 8 格；水生在池内；海龟两栖口径 = 岸上（W9-03 落值 passive，test_turtle_amphibious 同点））
+	# ① spawn（玩家 + 8 格；水生在池内；海龟两栖口径 = 岸上（W11-02 裁决：category aquatic + Swim(amphibious)，岸上免窒息））
 	var pos := Vector3(0.5, 0.1, 8.5)
 	if id == &"minecraft:turtle":
 		pos = Vector3(12.5, 0.1, 12.5)
@@ -263,8 +263,6 @@ func _run_one(id: StringName) -> void:
 		_rows.append("> %s 反应口径：%s\n" % [id, react_note])
 	if notes.size() > 0:
 		_rows.append("> %s 偏差：%s\n" % [id, "; ".join(notes)])
-	if id == &"minecraft:turtle":
-		_rows.append("> minecraft:turtle 偏差：plan §1.1 列 aquatic，W9-03 落值 passive（两栖免离水窒息口径，其票用例断言 passive）——待 lead 裁决\n")
 	if id == &"minecraft:pufferfish" and not react:
 		_rows.append("> minecraft:pufferfish 偏差：near 刺激未膨刺（池心距玩家 5.1 < puff_trigger 7，Puff p=0 应压 Swim p=5——待复测，e2e 同场景通过）\n")
 	print("PASSIVE_COMPARE_ROW %s %s react=%s" % [id, mark, react])

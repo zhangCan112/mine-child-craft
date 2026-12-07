@@ -56,9 +56,11 @@ func _ready() -> void:
 	register(orb)
 
 
-# 仅注册期：世界已开 → 忽略；重复 id 同
+# 仅注册期：世界已开（且不在包登记窗口内）→ 忽略；重复 id 同
 func register(def: McEntityDef) -> void:
-	if Mc.world != null and not Mc.world._columns.is_empty():
+	# 票 W11-01：与 blocks / items / recipes 同口径——McPacks._begin_pack…_end_pack 窗口内放行
+	#（T4 容器用例存档回载后有列再 load 包；窗口外运行期注册仍拒）
+	if Mc.world != null and not Mc.world._columns.is_empty() and _loading_id == &"":
 		push_error("McEntities.register：世界已开，忽略 %s" % def.id)
 		return
 	if def == null or def.id == &"":

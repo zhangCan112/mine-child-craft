@@ -1,5 +1,5 @@
 ## swim.gd — pack
-## 职责：Swim goal（票 W9-03 契约 2/5 重写，水生通用）：can_start 恒真常驻（引擎按 category aquatic 自动切水中积分，goal 不判水）；tick = 有 data.target → wish3d 朝目标 ｜ 玩家 ≤ avoid_dist → 远离 ｜ 每 wander_interval 取球内随机目标（钳 [池底+0.5, 水面−1.0]、须在流体，折半重取；离水 = 挣扎方向）；leap 海豚贴水面 launch + 持续上冲；bottom 美西螈 wish_y 负 = 水底行走
+## 职责：Swim goal（票 W9-03 契约 2/5 重写，水生通用）：can_start 恒真常驻（引擎按 category aquatic 自动切水中积分，goal 不判水）；tick = 有 data.target → wish3d 朝目标 ｜ 玩家 ≤ avoid_dist → 远离 ｜ 每 wander_interval 取球内随机目标（钳 [池底+0.5, 水面−1.0]、须在流体，折半重取；离水 = 挣扎方向）；leap 海豚贴水面 launch + 持续上冲；bottom 美西螈 wish_y 负 = 水底行走；amphibious 两栖变体（W11-02 海龟裁决，plan §1.1）每 tick 归零 data._dry ⇒ 离水免窒息（goal tick 在 _tick_mob 前，mc_entity.gd:152→165 顺序锁）
 ## interface: class_name Swim（extends McGoal；controls = MOVE）
 ## 依赖: McGoal / McEntity（target / rng / launch）、rule_util、Mc.world.get_block
 ## 可测性: headless GUT（tests/unit/test_goals_move.gd ⑦ 朝目标；test_passive_aquatic.gd ②⑥⑧⑨）
@@ -24,6 +24,7 @@ const LEAP_TICKS := 10  # 结构常量：跃出持续上冲 tick（单刻冲量�
 @export var speed_mult := 1.0
 @export var leap := false  # 票 W9-03 契约 5：海豚跃出水面
 @export var bottom := false  # 票 W9-03 契约 6：美西螈水底行走（wish_y 负 + 引擎落地钳）
+@export var amphibious := false  # 票 W11-02 海龟裁决：两栖免窒息——每 tick 归零 data._dry（引擎 _tick_drown 永不达阈值）
 @export var avoid_player := true  # 票 W9-03 契约 2 ①：躲玩家融合（avoid_dist）
 @export var is_target_goal := false
 
@@ -102,6 +103,8 @@ func tick(e: McEntity) -> void:
 		e.data[&"cd_leap"] = cd - 1
 	if bottom:
 		e.data["wish_y"] = -SINK
+	if amphibious:
+		e.data["_dry"] = 0  # 两栖：离水免窒息（引擎 _tick_mob 同刻后读，先归零即免疫）
 	var p := e.global_position
 	_wet = _cell_fluid(p)
 	if _leap_left > 0:  # 跃出段：持续上冲（出水后引擎自动切 character 重力落回）

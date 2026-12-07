@@ -90,7 +90,7 @@ func _kill_n(id: StringName, pos: Vector3, n: int, p: McPlayer) -> void:
 				x.free()
 
 
-# ===== ① 9 def 字段 = 计划 §1.1 表（physics 全 character，category aquatic / 海龟 passive）=====
+# ===== ① 9 def 字段 = 计划 §1.1 表（physics 全 character，category aquatic——含海龟，W11-02 裁决落地）=====
 func test_def_fields() -> void:
 	var table := {
 		&"minecraft:cod": [3.0, 0.25, Vector2(0.5, 0.3), &"character", &"aquatic"],
@@ -99,7 +99,7 @@ func test_def_fields() -> void:
 		&"minecraft:tropical_fish": [3.0, 0.25, Vector2(0.5, 0.4), &"character", &"aquatic"],
 		&"minecraft:squid": [10.0, 0.25, Vector2(0.8, 0.8), &"character", &"aquatic"],
 		&"minecraft:dolphin": [10.0, 0.25, Vector2(0.9, 0.6), &"character", &"aquatic"],
-		&"minecraft:turtle": [30.0, 0.25, Vector2(1.2, 0.4), &"character", &"passive"],
+		&"minecraft:turtle": [30.0, 0.25, Vector2(1.2, 0.4), &"character", &"aquatic"],
 		&"minecraft:axolotl": [14.0, 0.25, Vector2(0.8, 0.6), &"character", &"aquatic"],
 	}
 	assert_eq(DEFS.size(), 8, "8 def（鱼族 4 + 鱿鱼 / 海豚 / 海龟 / 美西螈；票面 9 种为计数口径偏差，见实测记录）")
@@ -116,8 +116,6 @@ func test_def_fields() -> void:
 		assert_eq(d.category, row[4], "%s category" % d.id)
 		assert_false(d.burns_in_daylight, "%s 不白天燃" % d.id)
 		assert_true(d.goals.size() >= 1, "%s goal 组合非空" % d.id)
-		if d.id == &"minecraft:turtle":
-			continue  # 海龟裁决 passive（票契约 7）：Wander · Float · LookAtPlayer，不挂 Swim
 		var has_swim := false
 		for g in d.goals:
 			if (g.get("goal") as McGoal) is Swim:
@@ -331,39 +329,53 @@ func test_dolphin_leap() -> void:
 	gut.p("海豚实测：跃出 %d tick，max velocity.y %f，最高 y %f" % [leap_at, max_vy, max_y])
 
 
-# ===== ⑦ 海龟（passive 两栖）：陆地落地、速度 5.0（不 × 0.5）；水中 100 tick health 不变 =====
+# ===== ⑦ 海龟（aquatic 两栖，W11-02 裁决）：陆地落地、速度 ×0.5（= 2.5）；岸上 310 tick 免窒息；水中 100 tick health 不变 =====
 func test_turtle_amphibious() -> void:
 	_player()
 	_pool(POOL_X0, POOL_Z0, POOL_W)
+	var d := load("res://packs/vanilla/entities/turtle.tres") as McEntityDef
+	assert_eq(d.category, &"aquatic", "海龟 category aquatic（W11-02 裁决落地）")
+	var swim_ok := false
+	for g in d.goals:
+		var goal := g.get("goal") as McGoal
+		swim_ok = swim_ok or (goal is Swim and bool(goal.get("amphibious")))
+	assert_true(swim_ok, "海龟挂 Swim(amphibious=true)")
 	var t := Mc.entities.spawn(&"minecraft:turtle", Vector3(12.5, 0.3, 12.5))
 	assert_ne(t, null)
 	if t == null:
 		return
 	await PN.ticks(self, 5)
 	assert_true(t.is_on_floor(), "陆地落地")
+	var hp0 := t.health
 	var max_h := 0.0
 	for i in 40:  # RandomStroll 1/120 概率起步，40 tick 观测窗（时长预算）
 		await PN.ticks(self, 1)
 		var h := Vector2(t.velocity.x, t.velocity.z).length()
 		max_h = maxf(max_h, h)
-	assert_true(max_h <= 0.0 or is_equal_approx(max_h, 0.25 * 20.0), "陆地水平速度 = 5.0 不 × 0.5（实测最大 %f；未起步 = 0）" % max_h)
-	# 直接口径：category passive ⇒ 引擎不走 aquatic 陆地 ×0.5（白盒读 def）
-	assert_eq((load("res://packs/vanilla/entities/turtle.tres") as McEntityDef).category, &"passive", "海龟 category passive")
-	Mc.entities._forget(t)
-	t.free()
+	assert_true(max_h <= 0.0 or is_equal_approx(max_h, 0.25 * 20.0 * 0.5), "陆地水平速度 × aquatic_land_mult = 2.5（实测最大 %f；未起步 = 0）" % max_h)
+	# 岸上 310 tick（> aquatic_drown_ticks 300）：amphibious Swim 每 tick 归零 _dry ⇒ 免窒息
+	for i in 270:
+		await PN.ticks(self, 1)
+		if not is_instance_valid(t):
+			break
+	assert_true(is_instance_valid(t) and t.health == hp0, "岸上 310 tick health 不变（免窒息）")
+	assert_true(not is_instance_valid(t) or int(t.data.get("_dry", 0)) <= 1, "岸上 _dry 恒 ≤ 1（amphibious 每刻先归零、_tick_drown 同刻 +1，不累积 = 免窒息；实测 %d）" % int(t.data.get("_dry", 0)) if is_instance_valid(t) else -1)
+	if is_instance_valid(t):
+		Mc.entities._forget(t)
+		t.free()
 	var t2 := Mc.entities.spawn(&"minecraft:turtle", Vector3(5.5, 0.1, 5.5))
 	assert_ne(t2, null)
 	if t2 == null:
 		return
-	var hp0 := t2.health
+	var hp2 := t2.health
 	var y_min := INF
 	var y_max := -INF
 	for i in 100:
 		await PN.ticks(self, 1)
 		y_min = minf(y_min, t2.global_position.y)
 		y_max = maxf(y_max, t2.global_position.y)
-	assert_eq(t2.health, hp0, "水中 100 tick health 不变")
-	assert_true(int(t2.data.get("_dry", 0)) == 0, "海龟 passive 不计 _dry")
+	assert_eq(t2.health, hp2, "水中 100 tick health 不变")
+	assert_true(int(t2.data.get("_dry", 0)) <= 1, "_dry 不累积（水中 = 0；若 Wander 岸上 = 每刻归零后 1；实测 %d）" % int(t2.data.get("_dry", 0)))
 	gut.p("海龟实测：陆地最大水平速度 %f；水中 y [%f, %f]" % [max_h, y_min, y_max])
 
 

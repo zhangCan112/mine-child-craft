@@ -409,8 +409,8 @@ func test_rule_override_chain() -> void:
 
 # ⑤ 卸包全回滚 + 再 load 全恢复（方块 / 实体 def / 皮肤 / rule / 钩子）
 func test_unload_rolls_back_all() -> void:
+	assert_true(Mc.packs.load(DIR))  # 先载（实体 def 仅注册期登记：世界有列即拒）再放夹具列
 	_put_test_column()
-	assert_true(Mc.packs.load(DIR))
 	var e := Mc.entities.spawn(&"trial:drone", D_POS)
 	assert_not_null(e, "加载期 spawn drone 非空")
 	assert_true(Mc.packs.unload(&"trial"))
@@ -426,7 +426,7 @@ func test_unload_rolls_back_all() -> void:
 	assert_true(Mc.packs.load(DIR), "再加载")
 	assert_true(Mc.blocks.has(&"trial:test_block"), "方块恢复")
 	assert_true(Mc.hud._skins.has(SKIN), "皮肤恢复")
-	assert_almost_eq(float(_rule(&"trial_speed", 1.0)), 2.0, "rule 覆盖恢复")
+	assert_almost_eq(float(_rule(&"trial_speed", 1.0)), 2.0, 0.0001, "rule 覆盖恢复")
 	assert_true(Mc.hooks.get_hook(&"use_block").is_valid(), "钩子恢复")
 	_put_test_column()
 	var e2 := Mc.entities.spawn(&"trial:drone", D_POS)
@@ -504,12 +504,13 @@ func test_all_hook_signatures() -> void:
 	assert_true(p.damage(1.0, {"kind": &"attack"}), "玩家 damage 经钩子放行")
 	assert_eq(rec.get(&"damage_amount", [])[0], p, "damage_amount.target = 玩家")
 	assert_true((rec.get(&"damage_amount", [{}, {}, {}])[2]) is Dictionary, "damage_amount.source: Dictionary")
+	var ex0 := p.exhaustion
 	p._exhaust(&"mine")
 	var ex: Array = rec.get(&"exhaustion", [])
 	assert_eq(ex.size(), 3, "exhaustion 三参")
 	if ex.size() == 3:
 		assert_true(ex[0] is float and ex[1] is StringName and ex[2] == p, "exhaustion(amount: float, action: StringName, player)")
-		assert_almost_eq(p.exhaustion, 0.25, 0.0001, "钩子返回值累进 exhaustion")
+		assert_almost_eq(p.exhaustion - ex0, 0.25, 0.0001, "钩子返回值累进 exhaustion")
 	# 实体掉落链：despawn(true) → entity_drops(ctx) + xp_reward(source, ctx)
 	e.despawn(true)
 	var ed: Array = rec.get(&"entity_drops", [])
@@ -547,7 +548,10 @@ func test_all_hook_signatures() -> void:
 	for h in hs:
 		Mc.hooks.reset(h)
 	for h in sigs.keys():
-		assert_false(Mc.hooks.get_hook(h).is_valid(), "reset 后 %s 空" % h)
+		# reset 后赢家回落为 trial 包自己的 use_block / rule（仍登记），其余钩子回空
+		if Mc.hooks.get_hook(h).is_valid():
+			assert_true(h == &"use_block" or h == &"rule", "reset 后 %s 空（包自有钩子除外）" % h)
+			assert_ne(Mc.hooks.get_hook(h), sigs[h], "reset 后 %s 不再是测试钩子" % h)
 	# API §3.2 smelt_result / §3.3 feed（票面并入"11 钩子"清单的两项方法）类型化
 	var r := Mc.recipes.smelt_result(&"minecraft:oak_log")
 	assert_not_null(r, "smelt_result(oak_log) → trial:baked 配方")

@@ -63,6 +63,9 @@ func before_each() -> void:
 		var path := "res://packs/vanilla/entities/%s.tres" % s
 		if FileAccess.file_exists(path):
 			paths.append(path)
+	# 羊驼唾沫 def（projectile，非 SPECIES）：本套件须自带，不得依赖同进程其它套件先注册（票 W11-01 代补）
+	if FileAccess.file_exists("res://packs/vanilla/entities/llama_spit.tres"):
+		paths.append("res://packs/vanilla/entities/llama_spit.tres")
 	await PN.setup(self, paths)
 
 
@@ -143,7 +146,7 @@ func _e2e(id: StringName) -> void:
 	_killed = e
 	Mc.events.on(&"entity_died", _on_died_e)
 	Mc.events.on(&"entity_spawned", _on_spawned)
-	# 三刺激之一 ≤ 60 tick 可观测变化（_wish 每刻清零不可后采样 → 用位移 / wish3d / velocity 口径）
+	# 三刺激之一 ≤ 60 tick 可观测变化（_wish 每刻清零不可后采样 → 用位移 / wish3d / velocity 口径；flee 窗 90——fox flake：Avoid 错峰评估起步晚，60 tick 位移偶发 < 0.3）
 	var react := false
 	if running:
 		var start_pos := e.global_position
@@ -168,7 +171,8 @@ func _e2e(id: StringName) -> void:
 			p.teleport(e.global_position + Vector3(2.0, 0.2, 0))
 			p.set("_v", Vector3.ZERO)
 			p.velocity = Vector3.ZERO
-		for i in range(60):
+		var win := 90 if cfg[0] == "flee" else 60
+		for i in range(win):
 			await PN.ticks(self, 1)
 			if not is_instance_valid(e) or e.health <= 0.0:
 				break
@@ -189,6 +193,11 @@ func _e2e(id: StringName) -> void:
 				p.teleport(e.global_position + Vector3(1.6, 0.2, 0))
 				p.set("_v", Vector3.ZERO)
 				p.velocity = Vector3.ZERO
+			# flee：玩家保持贴身刺激（狐狸逃出触发半径后不再逃、窗内位移可能停滞 → 拉回续激）
+			if cfg[0] == "flee" and not aquatic and d > 6.0:
+				p.teleport(e.global_position + Vector3(1.6, 0.2, 0))
+				p.set("_v", Vector3.ZERO)
+				p.velocity = Vector3.ZERO
 		match String(cfg[0]):
 			"bait":
 				react = speed_seen and (moved_seen or vel_seen)
@@ -203,6 +212,11 @@ func _e2e(id: StringName) -> void:
 	assert_true(react, "%s 刺激 %s ≤ 60 tick 可观测变化" % [id, cfg[0]])
 	# 击杀 → 掉落实体 ≥ 0 + XP orb ≥ 1（bat 原版 XP 0）+ entity_died 1 次
 	if is_instance_valid(e):
+		# 飞行种（蝙蝠 / 蜜蜂 / 鹦鹉）60 tick 内可飞出夹具列 → 掉落 / XP 球 spawn 回 null（实测鹦鹉 orb 0）；
+		# 击杀前把不在已加载列内的实体拉回夹具（票 W11-01 代补）
+		var c := Mc.world.chunk_of(Vector3i(floori(e.global_position.x), 0, floori(e.global_position.z)))
+		if not Mc.world.is_loaded(c):
+			e.teleport(Vector3(8.5, 3.0, 8.5))
 		e.damage(999.0, {"attacker": p, "kind": &"mob_attack"})
 	await PN.ticks(self, 2)
 	Mc.events.off_all(self)

@@ -26,7 +26,8 @@ const XML = path.join(RESULTS, 'junit.xml');
 const SUMMARY = path.join(RESULTS, 'summary.json');
 
 const WORKERS = 4; // 20 逻辑核 / 每进程约单核占用；存档组固定 worker 0
-const TIMEOUT_MS = 900000; // W10-03 实测：worker 3（hostile_e2e / passive_farm 等 28 套件）约 8-9 min，600 s 误杀
+const TIMEOUT_MS = 1200000; // W10-03 实测 worker 3 约 8-9 min（600 s 误杀）；W11-01：test_spawning 单套件 604 s 与存档组同桶
+//（worker 0 ≈ 840 s）+ 并行负载抖动 → 900 s 两次误杀，抬到 1200 s（仍防挂死）
 // 动 user://mc/（存档槽 / settings.cfg）的套件：并行进程共享 user://，必须同 worker 串行
 const SHARED_USER_DIR = new Set([
   'test_block_light.gd', 'test_container.gd', 'test_death_respawn.gd',
@@ -45,6 +46,9 @@ const BASELINE_SEC = {
   'test_drown.gd': 4, 'test_pause_settings.gd': 3, 'test_terrain_plains.gd': 2,
   'test_day_one_loop.gd': 51, // W6-04 实测 50.3s（含 2 次 start_world ≈ 5s + 过夜 21474 刻 ≈ 19s）
   'test_passive_aquatic.gd': 78, // W9-03 实测 77.8s（离水窒息 300 刻 + 200 刻游动窗等真实 tick 等待）
+  // W11-01 实测（2026-12-07 全量 junit）：test_spawning 单套件 604 s（W9-04 被动刷怪）、passive_e2e 91 s 等；
+  // 按实测重分桶会暴露 W9 套件间的同进程顺序依赖（passive_day_spawn / cod_swim_range / goal_selector 等 6 红），
+  // 分桶保持原样、只抬 TIMEOUT_MS——顺序依赖的根治归 W11-02（登记于 W11-01 票尾）
 };
 
 const latestGdMtime = (dir) => {
