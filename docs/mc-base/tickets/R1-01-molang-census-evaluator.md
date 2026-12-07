@@ -40,6 +40,6 @@
 - **验收 1** `node --test godot/tools/test/molang.test.mjs` → **tests 20 / pass 20 / fail 0 / skipped 0**（字面量 · `^` 右结合 `-2^2=-4` · `math.sin(180)=0` `math.cos(0)=1` · `atan2(1,1)=45` · lerp/clamp · 三元嵌套 · 短接 · 赋值仅末尾 · 缺省 0 · 输入表 · `this` 首帧 0 · 27 条红例 `pre_animation/loop/return/多语句/math.random/lerprotate/q.property/??/结构体/字符串/!` · 采样器 7 例）。
 - **验收 2 普查**：三文件实测 **33 动画 / 129 条表达式**（初查 47 / 118 为估值，已回写 plan §1.1）；敌对 9 文件 + 人形 50 动画 / 212 条；全部 142 文件 / 536 动画 / 2338 条；解析失败 1（`bee.animation.json` 原文非法 JSON）。`pre_animation` 在 `entity/*.entity.json` 而非动画文件（creeper/zombie/player 已核）。
 - **回放**：票面 env 成功 99 / Unsupported 30（`target_x_rotation` 14 · `target_y_rotation` 14 · `is_baby` 1 · `??` 1）/ **NaN 0** ✅；输入表 env 成功 128 / Unsupported 1（`??`）/ NaN 0。
-- **采样器** `node godot/tools/molang/sample-all.mjs`：动画 33 全跑通 · 含表达式轨道 64 · skipped 1 → **1.6% ≤ 30%** ✅（唯一 skipped：`humanoid.riding.body` `variable.riding_y_offset ?? 0.0`）；输出 `godot/.cache/molang-samples/{zombie,creeper,humanoid}.json`。
+- **采样器** `node godot/tools/molang/sample-all.mjs`：动画 33 全量执行通 · 含表达式轨道 64 · skipped 1 → **1.6% ≤ 30%** ✅（唯一 skipped：`humanoid.riding.body` `variable.riding_y_offset ?? 0.0`）；输出 `godot/.cache/molang-samples/{zombie,creeper,humanoid}.json`。
 - **验收 3** `npm run test:fast` → tests 62 / pass 62 / fail 0。
 - **与 plan §1.1 出入**：query 需输入表登记 `query.<q>` 才可读；`swelling_scale1/2` = 1.4 / 1.1（公式，示例 1.5 为估值）；连续表达式轨 `this` = 绑定姿态 0；`??` 不做。详见 `facts/molang-census.md` §3。
