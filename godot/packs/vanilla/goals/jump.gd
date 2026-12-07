@@ -11,6 +11,8 @@ extends McGoal
 
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
+@export var interval_key: StringName = &"slime_jump_interval"  # 票 W9-02 契约 6：青蛙 = frog_jump_interval
+@export var velocity_key: StringName = &"slime_jump_velocity"  # 票 W9-02 契约 6：青蛙 = frog_jump_velocity
 @export var is_target_goal := false
 
 
@@ -22,7 +24,7 @@ func _init() -> void:
 func can_start(e: McEntity) -> bool:
 	if int(e.data.get(&"jump_cd", 0)) != 0 or not e.is_on_floor():
 		return false
-	return int(_RU.number(&"slime_jump_interval", 0.0)) > 0  # 零包 interval 0 ⇒ 不跳
+	return int(_RU.number(interval_key, 0.0)) > 0  # 零包 interval 0 ⇒ 不跳
 
 
 func can_continue(e: McEntity) -> bool:
@@ -31,7 +33,7 @@ func can_continue(e: McEntity) -> bool:
 
 func start(e: McEntity) -> void:
 	_hop(e)
-	e.data[&"jump_cd"] = int(_RU.number(&"slime_jump_interval", 40.0))
+	e.data[&"jump_cd"] = int(_RU.number(interval_key, 40.0))
 	e.play_anim(&"walk")
 
 
@@ -42,7 +44,12 @@ func stop(e: McEntity) -> void:
 func tick(e: McEntity) -> void:
 	var cd := int(e.data.get(&"jump_cd", 0))
 	if cd > 0:
-		e.data[&"jump_cd"] = cd - 1
+		cd -= 1
+		e.data[&"jump_cd"] = cd
+		# 票 W9-02 验收⑨：cd 到 0 且已在地面（青蛙原地）→ 直接再跳（不停 goal ⇒ start 不重跑）
+		if cd == 0 and e.is_on_floor():
+			_hop(e)
+			e.data[&"jump_cd"] = int(_RU.number(interval_key, 40.0))
 
 
 # 跳：朝目标水平 slime_jump_speed（格/刻）+ UP × slime_jump_velocity（格/刻）→ launch（×20 格/秒）
@@ -55,5 +62,5 @@ func _hop(e: McEntity) -> void:
 		if dir.length() > 0.01:
 			dir = dir.normalized()
 	var spd := _RU.number(&"slime_jump_speed", 0.0)
-	var vel := _RU.number(&"slime_jump_velocity", 0.0)
+	var vel := _RU.number(velocity_key, 0.0)
 	e.launch(dir * spd * 20.0 + Vector3(0, vel * 20.0, 0))

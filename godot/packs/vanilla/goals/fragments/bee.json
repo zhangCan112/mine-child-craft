@@ -1,0 +1,16 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "bee",
+	"goals": [
+		{
+			"goal": "Tempt",
+			"priority": 5,
+			"params": {}
+		},
+		{
+			"goal": "Float",
+			"priority": 19,
+			"params": {}
+		}
+	]
+}

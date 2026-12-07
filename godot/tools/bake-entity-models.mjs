@@ -29,6 +29,19 @@ const GEO_ALIAS = {
   cow: { file: 'cow.v2.geo.json', identifier: 'cow.v2' },
   mooshroom: { file: 'cow.v2.geo.json', identifier: 'cow.v2', texture: 'cow/red_mooshroom.png' },
   rabbit: { file: 'rabbit.v2.geo.json', identifier: 'rabbit.v2', texture: 'rabbit/brown.png' },
+  // 票 W9-02 契约 9：identifier 逐个实测 bedrock geo；贴图走 Java 抽取（W4-01 皮肤链）；
+  // horse 只有 v1–v3、donkey 无独立 geo（共用 horse_v3 + 驴贴图，计划 §0 事实①）
+  llama: { file: 'llama.geo.json', identifier: 'geometry.llama.v1.8', texture: 'llama/creamy.png' },
+  polar_bear: { file: 'polar_bear.geo.json', identifier: 'geometry.polarbear', texture: 'bear/polarbear.png' },
+  goat: { file: 'goat.geo.json', identifier: 'geometry.goat', texture: 'goat/goat.png' },
+  panda: { file: 'panda.geo.json', identifier: 'geometry.panda', texture: 'panda/panda.png' },
+  armadillo: { file: 'armadillo.geo.json', identifier: 'geometry.armadillo', texture: 'armadillo.png' },
+  ocelot: { file: 'ocelot.geo.json', identifier: 'geometry.ocelot.v1.8', texture: 'cat/ocelot.png' },
+  parrot: { file: 'parrot.geo.json', identifier: 'geometry.parrot', texture: 'parrot/parrot_red_blue.png' },
+  horse: { file: 'horse_v3.geo.json', identifier: 'geometry.horse.v3', texture: 'horse/horse_white.png' },
+  donkey: { file: 'horse_v3.geo.json', identifier: 'geometry.horse.v3', texture: 'horse/donkey.png' },
+  frog: { file: 'frog.geo.json', identifier: 'geometry.frog', texture: 'frog/temperate_frog.png' },
+  bee: { file: 'bee.geo.json', identifier: 'geometry.bee', texture: 'bee/bee.png' },
 };
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
 

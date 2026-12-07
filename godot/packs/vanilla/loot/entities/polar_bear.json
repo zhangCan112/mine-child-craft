@@ -1,0 +1,18 @@
+[
+  {
+    "item": "minecraft:cod",
+    "min": 0,
+    "max": 2,
+    "chance": 0.5,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:salmon",
+    "min": 0,
+    "max": 2,
+    "chance": 0.5,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  }
+]

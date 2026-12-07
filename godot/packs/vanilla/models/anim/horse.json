@@ -1,0 +1,154 @@
+{
+  "id": "horse",
+  "sample_rate": 20,
+  "animations": {
+    "baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "eat": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "look_at_player": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "mouth": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "setup": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "shake_tail": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "stand": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "leg1a": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2a": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "walk": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.eat": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.setup": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.stand": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.tail": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.walk": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.eat": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.look_at_player": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.rear": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.tail": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.walk": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "baby_transform": 40,
+    "eat": 24,
+    "look_at_player": 12,
+    "mouth": 3,
+    "setup": 40,
+    "shake_tail": 3,
+    "stand": 67,
+    "walk": 37,
+    "v2.baby_transform": 12,
+    "v2.eat": 4,
+    "v2.setup": 22,
+    "v2.stand": 16,
+    "v2.tail": 1,
+    "v2.walk": 6,
+    "v3.baby_transform": 6,
+    "v3.eat": 1,
+    "v3.look_at_player": 1,
+    "v3.rear": 7,
+    "v3.tail": 1,
+    "v3.walk": 6
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "horse/horse_white.png"
+}

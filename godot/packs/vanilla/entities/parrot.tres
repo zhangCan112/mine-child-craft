@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/fly.gd" id="2_fly"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/avoid.gd" id="3_avoid"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/parrot.tscn" id="4_vis"]
+
+[sub_resource type="Resource" id="Resource_fly"]
+script = ExtResource("2_fly")
+wander_mode = true
+
+[sub_resource type="Resource" id="Resource_avoid"]
+script = ExtResource("3_avoid")
+mob_tag = &"player"
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:parrot"
+kind = &"mob"
+physics_kind = &"flyer"
+category = &"passive"
+max_health = 6.0
+move_speed = 0.2
+follow_range = 16.0
+hitbox = Vector2(0.5, 0.9)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_fly"),
+"priority": -1
+}, {
+"goal": SubResource("Resource_avoid"),
+"priority": 1
+}])
+visual = ExtResource("4_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 2)

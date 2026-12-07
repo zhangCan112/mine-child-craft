@@ -1,0 +1,97 @@
+{
+  "id": "parrot",
+  "sample_rate": 20,
+  "animations": {
+    "base": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "dance": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "flying": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "moving": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "sitting": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -1.9,
+              0
+            ]
+          ]
+        },
+        "leg0": {
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "standing": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "leg0": {
+          "rot": [
+            [
+              20,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              20,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "skipped_molang": {
+    "base": 14,
+    "dance": 9,
+    "flying": 2,
+    "moving": 4,
+    "sitting": 3
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "parrot/parrot_red_blue.png"
+}

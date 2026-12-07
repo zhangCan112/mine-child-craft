@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="2_float"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="3_nat"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/ram.gd" id="4_ram"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="5_stroll"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="6_look"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/goat.tscn" id="7_vis"]
+
+[sub_resource type="Resource" id="Resource_float"]
+script = ExtResource("2_float")
+
+[sub_resource type="Resource" id="Resource_nat"]
+script = ExtResource("3_nat")
+
+[sub_resource type="Resource" id="Resource_ram"]
+script = ExtResource("4_ram")
+
+[sub_resource type="Resource" id="Resource_stroll"]
+script = ExtResource("5_stroll")
+
+[sub_resource type="Resource" id="Resource_look"]
+script = ExtResource("6_look")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:goat"
+kind = &"mob"
+physics_kind = &"character"
+category = &"passive"
+max_health = 10.0
+move_speed = 0.3
+follow_range = 16.0
+hitbox = Vector2(0.9, 1.3)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_float"),
+"priority": 0
+}, {
+"goal": SubResource("Resource_nat"),
+"priority": 6
+}, {
+"goal": SubResource("Resource_ram"),
+"priority": 7
+}, {
+"goal": SubResource("Resource_stroll"),
+"priority": 9
+}, {
+"goal": SubResource("Resource_look"),
+"priority": 10
+}])
+visual = ExtResource("7_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 3)

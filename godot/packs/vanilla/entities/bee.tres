@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/fly.gd" id="2_fly"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/hurt_by_target.gd" id="3_hbt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="4_melee"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="5_float"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/bee.tscn" id="6_vis"]
+
+[sub_resource type="Resource" id="Resource_fly"]
+script = ExtResource("2_fly")
+wander_mode = true
+ground_min = 1.0
+ground_max = 4.0
+
+[sub_resource type="Resource" id="Resource_hbt"]
+script = ExtResource("3_hbt")
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("4_melee")
+die_on_hit = true
+
+[sub_resource type="Resource" id="Resource_float"]
+script = ExtResource("5_float")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:bee"
+kind = &"mob"
+physics_kind = &"flyer"
+category = &"neutral"
+max_health = 10.0
+move_speed = 0.3
+follow_range = 16.0
+hitbox = Vector2(0.7, 0.6)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_fly"),
+"priority": -1
+}, {
+"goal": SubResource("Resource_hbt"),
+"priority": 2
+}, {
+"goal": SubResource("Resource_melee"),
+"priority": 3
+}, {
+"goal": SubResource("Resource_float"),
+"priority": 19
+}])
+visual = ExtResource("6_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 3)

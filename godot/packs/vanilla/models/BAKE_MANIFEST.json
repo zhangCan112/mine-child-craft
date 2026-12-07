@@ -109,11 +109,55 @@
       "fox/fox.png": {
         "sha1": "f603372442cd8dd131735e397c84798b375e4d32",
         "bytes": 526
+      },
+      "llama/creamy.png": {
+        "sha1": "bae9b7e5196c0e84f1a9fde7fabee3b8d9a1e1a1",
+        "bytes": 1055
+      },
+      "bear/polarbear.png": {
+        "sha1": "aca91cdeaae313f1e1db631e6b39006a6b5a3657",
+        "bytes": 694
+      },
+      "goat/goat.png": {
+        "sha1": "ad0036e5276a06cad1e597d617dced8b20b3beff",
+        "bytes": 1044
+      },
+      "panda/panda.png": {
+        "sha1": "aeb9375d4854aa6b7366386ca98ec13ab180c108",
+        "bytes": 858
+      },
+      "armadillo.png": {
+        "sha1": "8c5cc76d9783673b502fd9bccd0a5501c60ed0f5",
+        "bytes": 944
+      },
+      "cat/ocelot.png": {
+        "sha1": "f616982d942478b613bea198842e7981f0c2d1db",
+        "bytes": 565
+      },
+      "parrot/parrot_red_blue.png": {
+        "sha1": "b7101c324a4f930f84ac4d173b8a6962a2577517",
+        "bytes": 630
+      },
+      "horse/horse_white.png": {
+        "sha1": "c69d52a891c436ce6d531abe49c3501a2aae2d6f",
+        "bytes": 2454
+      },
+      "horse/donkey.png": {
+        "sha1": "247920280732ffb28ea84027e5beb3c209726114",
+        "bytes": 1411
+      },
+      "frog/temperate_frog.png": {
+        "sha1": "ddb9c724b370324de0a3305ca8d3e12babf11ad6",
+        "bytes": 557
+      },
+      "bee/bee.png": {
+        "sha1": "078166e9c8b596776e6b488be5285bf21beb6e9b",
+        "bytes": 422
       }
     },
-    "total_bytes": 18676
+    "total_bytes": 29310
   },
-  "generated_at": "2026-12-06T21:36:28.314Z",
+  "generated_at": "2026-12-07T00:06:14.685Z",
   "baked": {
     "zombie": {
       "id": "zombie",
@@ -395,7 +439,170 @@
         "sleep": 1,
         "wiggle": 3
       }
+    },
+    "llama": {
+      "id": "llama",
+      "texture": "llama/creamy.png",
+      "geo_file": "llama.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 4,
+      "tracks": 12,
+      "skipped_molang": {
+        "setup": 1,
+        "setup.v1.0": 1
+      }
+    },
+    "polar_bear": {
+      "id": "polar_bear",
+      "texture": "bear/polarbear.png",
+      "geo_file": "polar_bear.geo.json",
+      "bones": 6,
+      "cubes": 10,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
+    },
+    "goat": {
+      "id": "goat",
+      "texture": "goat/goat.png",
+      "geo_file": "goat.geo.json",
+      "bones": 8,
+      "cubes": 12,
+      "anims": 5,
+      "tracks": 2,
+      "skipped_molang": {
+        "baby_scaling": 1,
+        "look_at_target": 1,
+        "walk": 4,
+        "attack": 1
+      }
+    },
+    "panda": {
+      "id": "panda",
+      "texture": "panda/panda.png",
+      "geo_file": "panda.geo.json",
+      "bones": 6,
+      "cubes": 9,
+      "anims": 9,
+      "tracks": 3,
+      "skipped_molang": {
+        "baby_transform": 1,
+        "lying": 7,
+        "baby_lying": 7,
+        "rolling": 6,
+        "baby_rolling": 6,
+        "sitting": 7,
+        "baby_sitting": 6,
+        "sneezing": 1,
+        "unhappy": 3
+      }
+    },
+    "armadillo": {
+      "id": "armadillo",
+      "texture": "armadillo.png",
+      "geo_file": "armadillo.geo.json",
+      "bones": 10,
+      "cubes": 11,
+      "anims": 13,
+      "tracks": 96,
+      "skipped_molang": {
+        "look_at_target": 1
+      }
+    },
+    "ocelot": {
+      "id": "ocelot",
+      "texture": "cat/ocelot.png",
+      "geo_file": "ocelot.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 5,
+      "tracks": 6,
+      "skipped_molang": {
+        "baby_transform": 1,
+        "sit": 10,
+        "sneak": 10,
+        "sprint": 6,
+        "walk": 6
+      }
+    },
+    "parrot": {
+      "id": "parrot",
+      "texture": "parrot/parrot_red_blue.png",
+      "geo_file": "parrot.geo.json",
+      "bones": 11,
+      "cubes": 11,
+      "anims": 6,
+      "tracks": 5,
+      "skipped_molang": {
+        "base": 14,
+        "dance": 9,
+        "flying": 2,
+        "moving": 4,
+        "sitting": 3
+      }
+    },
+    "horse": {
+      "id": "horse",
+      "texture": "horse/horse_white.png",
+      "geo_file": "horse_v3.geo.json",
+      "bones": 22,
+      "cubes": 23,
+      "anims": 20,
+      "tracks": 2,
+      "skipped_molang": {
+        "baby_transform": 40,
+        "eat": 24,
+        "look_at_player": 12,
+        "mouth": 3,
+        "setup": 40,
+        "shake_tail": 3,
+        "stand": 67,
+        "walk": 37,
+        "v2.baby_transform": 12,
+        "v2.eat": 4,
+        "v2.setup": 22,
+        "v2.stand": 16,
+        "v2.tail": 1,
+        "v2.walk": 6,
+        "v3.baby_transform": 6,
+        "v3.eat": 1,
+        "v3.look_at_player": 1,
+        "v3.rear": 7,
+        "v3.tail": 1,
+        "v3.walk": 6
+      }
+    },
+    "donkey": {
+      "id": "donkey",
+      "texture": "horse/donkey.png",
+      "geo_file": "horse_v3.geo.json",
+      "bones": 22,
+      "cubes": 23,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
+    },
+    "frog": {
+      "id": "frog",
+      "texture": "frog/temperate_frog.png",
+      "geo_file": "frog.geo.json",
+      "bones": 12,
+      "cubes": 16,
+      "anims": 6,
+      "tracks": 23,
+      "skipped_molang": {}
+    },
+    "bee": {
+      "id": "bee",
+      "texture": "bee/bee.png",
+      "geo_file": "bee.geo.json",
+      "bones": 7,
+      "cubes": 9,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
     }
   },
-  "baked_at": "2026-12-06T21:36:53.498Z"
+  "baked_at": "2026-12-07T00:06:29.231Z"
 }

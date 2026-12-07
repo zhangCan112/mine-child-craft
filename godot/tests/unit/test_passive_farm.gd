@@ -174,8 +174,14 @@ func test_panic_hurt() -> void:
 		return
 	cow.data.erase("target")
 	assert_true(cow.damage(1.0, {"kind": &"attack", "attacker": p}), "damage 成功")
-	await PN.ticks(self, 1)  # 下一决策刻 Panic start 写 speed_mult
-	assert_eq(float(cow.data.get(&"speed_mult", 0.0)), 1.5, "Panic speed_mult == 1.5")
+	# 决策错峰（每 2 tick 按 _seq 奇偶）→ 最多等 3 tick（跨套件 _seq 漂移防抖，票 W9-02 修）
+	var panic_on := false
+	for i in range(3):
+		await PN.ticks(self, 1)
+		panic_on = float(cow.data.get(&"speed_mult", 0.0)) == 1.5
+		if panic_on:
+			break
+	assert_true(panic_on, "Panic speed_mult == 1.5")
 	var d0 := cow.global_position.distance_to(Vector3(6.5, 0.1, 6.5))
 	await PN.ticks(self, 40)
 	var d1 := cow.global_position.distance_to(Vector3(6.5, 0.1, 6.5))

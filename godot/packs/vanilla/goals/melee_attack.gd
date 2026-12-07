@@ -90,6 +90,8 @@ func tick(e: McEntity) -> void:
 			var dmg_fly := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
 			t.damage(dmg_fly, {"kind": &"attack", "attacker": e})
 			e.data[&"cd_melee_attack"] = _cooldown(e)
+			if die_on_hit:  # 票 W9-02 契约 5：蜜蜂蛰后死亡（flyer 分支同 character 口径）
+				e.damage(999.0, {"kind": &"attack", "attacker": e})
 			e.data.erase("diving")  # 命中 → 俯冲结束
 			e.data[&"dive_cd"] = int(_RU.number(&"phantom_dive_cooldown", 40.0))
 		return

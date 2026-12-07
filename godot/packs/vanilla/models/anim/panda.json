@@ -1,0 +1,105 @@
+{
+  "id": "panda",
+  "sample_rate": 20,
+  "animations": {
+    "baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              1.77,
+              0
+            ]
+          ],
+          "scale": [
+            [
+              1.15,
+              1.15,
+              1
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              -0.18,
+              0.15
+            ]
+          ]
+        }
+      }
+    },
+    "lying": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_lying": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "rolling": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_rolling": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "sitting": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_sitting": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -0.5,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sneezing": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "unhappy": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "baby_transform": 1,
+    "lying": 7,
+    "baby_lying": 7,
+    "rolling": 6,
+    "baby_rolling": 6,
+    "sitting": 7,
+    "baby_sitting": 6,
+    "sneezing": 1,
+    "unhappy": 3
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "panda/panda.png"
+}

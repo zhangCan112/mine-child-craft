@@ -23,6 +23,8 @@ const WANDER_PROBE := 12  # 结构常量：向下找实心的探测格数（M1 �
 
 @export var speed_mult := 1.0
 @export var wander_mode := false  # 票 W9-01 契约 2：true = 蝙蝠随机游走（无目标环绕 / 俯冲）
+@export var ground_min := WANDER_GROUND_MIN  # 票 W9-02 契约 5：wander 高度带下界（蜜蜂 1.0）
+@export var ground_max := WANDER_GROUND_MAX  # 票 W9-02 契约 5：wander 高度带上界（蜜蜂 4.0）
 @export var is_target_goal := false
 
 var _angle := 0.0  # 每实例环绕相位（e.rng 初始化，确定性）
@@ -109,7 +111,7 @@ func _tick_wander(e: McEntity) -> void:
 			dir = Vector3.UP
 		var point := e.global_position + dir.normalized() * d * e.rng.randf()
 		var ground := _ground_y(e)
-		point.y = clampf(point.y, ground + WANDER_GROUND_MIN, ground + WANDER_GROUND_MAX)
+		point.y = clampf(point.y, ground + ground_min, ground + ground_max)
 		var w := point - e.global_position
 		if w.length() > 0.01:
 			e.data["wish3d"] = w.normalized()

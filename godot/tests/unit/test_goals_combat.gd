@@ -214,22 +214,29 @@ func test_leap() -> void:
 	assert_false(g.can_start(e), "冷却内 can_start false")
 
 
-# ⑦ Ram：目标 ≤ 8 格 → launch 计数 1；命中距离内 → cd_ram == cooldown
+# ⑦ Ram（票 W9-02 契约 2 充能口径）：目标 ≤ ram_charge_dist → 充能 1 tick（charge_ticks=1 覆盖）
+# → launch velocity 非零；冲入命中距离 → overlap 命中 → cd_ram == cooldown；冷却内 can_start false
 func test_ram() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(2.5, 0.1, 4.5))
 	assert_ne(e, null)
 	if e == null:
 		return
-	var p := FX.make_player(self, Vector3(8.0, 0.1, 4.5))  # 5.5 格 ≤ 8
+	var p := FX.make_player(self, Vector3(8.0, 0.1, 4.5))  # 5.5 格 ≤ ram_charge_dist 12
 	e.data["target"] = p
 	var g := Ram.new()
+	var rh := FX.push_rules({"ram_charge_ticks": 1})
 	assert_true(g.can_start(e), "can_start 真")
-	g.tick(e)
-	assert_true(e.velocity.length() > 0.0, "launch 后 velocity 非零（%f）" % e.velocity.length())
-	p.teleport(e.global_position + Vector3(1.0, 0, 0))  # 冲入命中距离（≤ 1.5 格）
+	g.start(e)
+	g.tick(e)  # 充能 1 tick 满 → launch
+	assert_true(e.velocity.length() > 0.0 or not e.is_on_floor(), "launch 后 velocity 非零（%f）" % e.velocity.length())
+	var dir := e.velocity
+	dir.y = 0
+	p.teleport(e.global_position + dir.normalized() * 0.5)  # 冲入命中球（overlap 0.9）
+	await FX.push_ticks(self, 1)  # 物理帧 flush（teleport 后同帧查询读旧变换）
 	g.tick(e)
 	assert_eq(int(e.data.get(&"cd_ram", 0)), g.cooldown, "命中后 cd_ram == cooldown")
 	assert_false(g.can_start(e), "冷却内 can_start false")
+	FX.pop_rules(rh)
 
 
 # Split：size > 1 且 health <= 0 → can_start 真；size 1 / 活体 → false

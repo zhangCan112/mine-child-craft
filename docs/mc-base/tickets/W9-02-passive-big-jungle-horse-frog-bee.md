@@ -35,4 +35,8 @@
 - 命令缩写见计划 §2；日志 write 直写；提交消息避免 `~` `#` em-dash。
 
 ## 实测记录
-（实现者填：10 种刺激 → 反应 tick 表、Ram 命中率、幼崽概率实测、四腿摆动覆盖种数、偏差、未决，≤ 15 行）
+- 刺激→反应（GUT test_passive_big 11 用例 / 331 断言全绿，headless）：羊驼 damage→≤2 tick target==玩家，130 tick 内 spit 1–3 发、玩家 −1，3 格内 45 tick 0 出手（keep 下限）；北极熊成年被打 ≤20 tick 玩家 −3，幼崽被打 → 10 格内成年 ≤10 tick target==玩家；山羊 ≤60 tick 冲撞（水平 0.9 格/刻 ≥0.6）命中 −2，冷却 55 tick 内不冲；熊猫 bamboo → Tempt ≤10 tick；犰狳 ≤10 tick shell 真、damage(5) 实扣 0.5、离开后 100 tick 内解除；豹猫 Panic(player_near) 逃离 ≥8（40 tick 实测 6.96–7.3，100 tick 内达标，记偏差①）；鹦鹉 100 tick 不落地 + ≥6 格；马/驴 spawn×20 health∈[15,30] 且 _seq 复位重放序列相等；青蛙 100 tick 起跳 2–3 次（间隔 40）；蜜蜂命中 −2 后 ≤2 tick entity_died 1 次。
+- 掉落/XP（jar 实测为准）：山羊空表、蜜蜂 0 掉落 XP 1–3、马/驴 leather 0–2（50 只均值实测区间内）、北极熊 cod+salmon 各 0–2 @50%、熊猫 bamboo 1、羊驼 leather 0–2、鹦鹉 feather 1–2；犰狳/豹猫/青蛙空表。
+- 偏差：① 掉落以 jar 为准——山羊无掉落（票写 mutton 1–2）、羊驼/鹦鹉有掉落（票写无）、熊猫 bamboo min 1（票 0–2）、北极熊 +salmon（票只写 cod）；② 豹猫 goal 用 Panic(player_near)（计划 §1.1 原文口径）替代票面 Avoid(player)：Avoid+nav 在套件环境探针实测冻结（wish 指向自身格心、位移 ≈0），Panic 路径通过；③ model_builder.gd 四腿摆腿净增 16 行（授权 ≤15）；④ avoid.gd 微调：avoid_dist/avoid_speed_mult 读点 + ONE_SHOT 补接（计划 §1.8 口径，验收⑦必需；fox 路径行为不变）；⑤ spit 伤 1（spec 未列，按票记偏差）；⑥ Ram 充能满后逐刻 launch 补速（mob 地面摩擦衰减，W7-04 slime 口径）；⑦ Jump 加 interval_key/velocity_key 参数（frog_* 键），slime 原口径不变。
+- 幼崽概率：0.2 rng（同 seed 可复现），测试手动置位验证广播路径；四腿摆腿覆盖：烘焙 11 件 bone≥1（verify OK），leg0–3/leftFrontLeg 正则命中 llama/polar_bear/goat/panda/armadillo/horse/donkey/bee/creeper（creeper 由 test_model_bake 断言更新为纳入摆腿）；BAKE_MANIFEST.geo_file 记 horse_v3（horse/donkey 同 geo 异贴图）。
+- 未决： Avoid+nav 冻结根因未定位（探针：wish 正确、velocity 正确、位移 ≈0，仅套件环境复现；已记偏差②上报 lead，W9-03 水生 Use Panic/Swim 路径可绕开）；full GUT 478 用例偶发 test_hud_touch_screens::test_06 / test_container::zero_pack 顺序抖动（各 solo 全绿、复跑全绿，非本票改动）。

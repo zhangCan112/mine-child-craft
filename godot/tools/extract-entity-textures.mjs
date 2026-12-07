@@ -46,6 +46,19 @@ const WANTED = [
   'bat.png',
   'wolf/wolf.png',
   'fox/fox.png',
+  // 票 W9-02 契约 9：大型 5 + 丛林 2 + 马·驴 + 青蛙·蜜蜂（Java 路径逐个 200 实测 2026-12-07；
+  // llama = creamy、horse = white 一档、donkey 与 horse 同目录、ocelot 在 cat/、北极熊在 bear/）
+  'llama/creamy.png',
+  'bear/polarbear.png',
+  'goat/goat.png',
+  'panda/panda.png',
+  'armadillo.png',
+  'cat/ocelot.png',
+  'parrot/parrot_red_blue.png',
+  'horse/horse_white.png',
+  'horse/donkey.png',
+  'frog/temperate_frog.png',
+  'bee/bee.png',
 ];
 
 function sha1Of(buf) {

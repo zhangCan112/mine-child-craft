@@ -13,6 +13,9 @@ extends RefCounted
 # （gx = −(origin.x + size.x)/16）成立；候选 ①（gx = origin.x/16）会把 leftArm 放到 +X，判红。
 # 偏差：bedrock rotation 为度、欧拉序 XYZ，Godot rotation_degrees 序 YXZ——M1 人形动画只绕 X，记票尾。
 
+# 四腿 bone 正则（票 W9-02 契约 9，lead 授权；bedrock 四腿 = leg0–3 或 leftFrontLeg 式命名）
+static var _QuadLegRe: RegEx = RegEx.create_from_string("^(?i)(left|right)(front|hind|fore)(leg)?$|^leg[0-9]$")
+
 const _ArmRatio := 0.8  # t3:allow 票 W7-03 契约 1：臂摆比 0.8 = 表3 §5 摆腿的臂缩放（结构比例）
 
 # 六面表：n = 面法线（朝外）；u / v = UV 增量方向（v = 贴图向下）；面序 north/east/south/west/up/down
@@ -64,6 +67,7 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 	var bases := {}   # bone 名 → 根相对位置（动画 pos 轨道基点）
 	var has_left_leg := false
 	var has_right_arm := false
+	var has_quad_leg := false
 	for b_v in geo.get("bones", []):
 		var b: Dictionary = b_v
 		var bname := String(b.get("name", ""))
@@ -93,6 +97,7 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 			has_left_leg = true
 		elif bname == "rightArm":
 			has_right_arm = true
+		has_quad_leg = has_quad_leg or _QuadLegRe.search(bname) != null
 		var cubes: Array = b.get("cubes", [])
 		if cubes.is_empty():
 			continue
@@ -101,7 +106,7 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 		mi.mesh = _build_cubes(cubes, pivot, tex_size)
 		mi.material_override = mat
 		bone.add_child(mi)
-	root.set_meta(&"humanoid", has_left_leg and has_right_arm)
+	root.set_meta(&"humanoid", (has_left_leg and has_right_arm) or has_quad_leg)
 	root.add_child(_build_player(anim, paths, bases))
 	return root
 
@@ -314,3 +319,14 @@ static func apply_swing(root: Node3D, phase: float, amp: float) -> void:
 	var ra := root.find_child("rightArm", true, false) as Node3D
 	if ra != null:
 		ra.rotation.x = s * amp * _ArmRatio
+	# 四腿摆腿（票 W9-02 契约 9；对角步态近似：left+前 / right+后 = +s，leg0–3 偶 +s 奇 −s）
+	var q := 0
+	for b_v in root.find_children("*", "Node3D", true, false):
+		var m := _QuadLegRe.search(String((b_v as Node3D).name))
+		if m == null:
+			continue
+		var sign_f := s if (m.get_string(1) == "left") == (m.get_string(2) in ["front", "fore"]) else -s
+		if m.get_string(1) == "":
+			sign_f = s if q % 2 == 0 else -s
+			q += 1
+		(b_v as Node3D).rotation.x = sign_f * amp

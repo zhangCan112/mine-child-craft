@@ -1,0 +1,101 @@
+{
+  "id": "ocelot",
+  "sample_rate": 20,
+  "animations": {
+    "baby_transform": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "sit": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "backlegl": {
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              -2,
+              0
+            ]
+          ]
+        },
+        "tail1": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "tail2": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sneak": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -1,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              -1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sprint": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "walk": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "baby_transform": 1,
+    "sit": 10,
+    "sneak": 10,
+    "sprint": 6,
+    "walk": 6
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "cat/ocelot.png"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "donkey",
+  "sample_rate": 20,
+  "animations": {},
+  "skipped_molang": {},
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "horse/donkey.png"
+}

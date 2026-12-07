@@ -92,6 +92,8 @@ func _setup() -> void:
 	Mc.events.on(&"world_ended", _on_furnace_world_ended)
 	# 票 W7-04 契约 1：entity_hurt → data.hurt_by（Panic / HurtByTarget 读；attacker 失效则不写）
 	Mc.events.on(&"entity_hurt", _on_entity_hurt)
+	# 票 W9-02 契约 4/7：entity_spawned → 幼崽随机（北极熊 20%）+ 马 / 驴随机 HP（spawn 同源事件）
+	Mc.events.on(&"entity_spawned", _on_entity_spawned)
 	# ===== 票 W8-02：史莱姆分裂 + 末影人被直视激怒（ Mc.clock.tick 信号每 10 tick 一查）=====
 	Mc.events.on(&"entity_died", _on_entity_died)
 	Mc.clock.tick.connect(_on_clock_anger)
@@ -285,9 +287,15 @@ func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
 
 
 # ===== 票 W8-03 契约 5：damage_amount——amount × rule("difficulty_scale")（1.0 普通；儿童包切点）=====
-func _on_damage_amount(_target, amount: float, _source: Dictionary) -> float:
+# 票 W9-02 契约 8：犰狳缩壳减伤——victim data.shell 真 → amount × rule("shell_damage_mult")（0.1）
+func _on_damage_amount(target, amount: float, _source: Dictionary) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
+	if target is McEntity and (target as McEntity).def != null \
+			and (target as McEntity).def.id == &"minecraft:armadillo" \
+			and bool((target as McEntity).data.get("shell", false)):
+		var mult: float = rule_cb.call(&"shell_damage_mult", 1.0) if rule_cb.is_valid() else 1.0
+		return amount * scale * mult
 	return amount * scale
 
 
@@ -506,6 +514,40 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 				if other != null and other != entity and other.def != null \
 						and other.def.id == &"minecraft:wolf":
 					other.data["hurt_by"] = attacker
+	# 票 W9-02 契约 4：北极熊护幼——幼崽被打 → 半径内成年熊（baby != true）写 hurt_by；
+	# 成年熊自身被击走常规 HurtByTarget（本分支只对幼崽）
+	if entity != null and entity.def != null and entity.def.id == &"minecraft:polar_bear" \
+			and bool(entity.data.get("baby", false)) \
+			and (attacker is McPlayer or attacker is McEntity):
+		var rule_cb3 := Mc.hooks.get_hook(&"rule")
+		var cub_r: float = rule_cb3.call(&"polar_bear_cub_radius", 0.0) if rule_cb3.is_valid() else 0.0
+		if cub_r > 0.0:
+			for bear_v in Mc.entities.overlap(entity.global_position, cub_r):
+				var bear := bear_v as McEntity
+				if bear != null and bear != entity and bear.def != null \
+						and bear.def.id == &"minecraft:polar_bear" \
+						and not bool(bear.data.get("baby", false)):
+					bear.data["hurt_by"] = attacker
+
+
+# ===== 票 W9-02 契约 4/7：spawn 随机（e.rng 按 seed 派生 ⇒ 同 seed 可复现）=====
+# 北极熊：20% 幼崽（data.baby = true + visual 缩 0.5，M1 简化；HP 不变记偏差）；
+# 马 / 驴：health 只读 ⇒ heal(randi_range(15, 30) − health)（初值 = def 15 ⇒ 补到 15–30）
+func _on_entity_spawned(payload: Array) -> void:
+	if payload.size() < 1 or not (payload[0] is McEntity):
+		return
+	var e := payload[0] as McEntity
+	if e.def == null:
+		return
+	var vis := e.find_child("visual", true, false) as Node3D
+	if e.def.id == &"minecraft:polar_bear":
+		var baby := e.rng.randf() < 0.2
+		if baby:
+			e.data["baby"] = true
+			if vis != null:
+				vis.scale = Vector3(0.5, 0.5, 0.5)
+	elif e.def.id == &"minecraft:horse" or e.def.id == &"minecraft:donkey":
+		e.heal(float(e.rng.randi_range(15, 30)) - e.health)
 
 
 # ===== 票 W8-02 契约 7：史莱姆分裂（entity_died 回调；3 def 方案——大 / 中 / 小各自 def）=====

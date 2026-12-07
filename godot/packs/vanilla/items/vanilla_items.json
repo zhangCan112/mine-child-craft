@@ -850,5 +850,60 @@
     "tags": [],
     "place_block": "",
     "icon": null
+  },
+  {
+    "id": "minecraft:bamboo",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:golden_apple",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:golden_carrot",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:cod",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:salmon",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
   }
 ]

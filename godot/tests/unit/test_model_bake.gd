@@ -177,7 +177,8 @@ func test_creeper() -> void:
 	var mi := leg.get_node("leg0_mesh") as MeshInstance3D
 	var aabb := (mi.mesh as ArrayMesh).get_aabb()
 	assert_almost_eq(aabb.size.y, 0.375, 0.001, "leg 高 6 px = 0.375")
-	assert_false(v.get_meta(&"humanoid", false), "creeper 非人形（不摆腿）")
+	# 票 W9-02 契约 9：四腿摆腿正则扩面（leg0–3）→ creeper 4 足纳入摆腿（humanoid meta 真，walk 时对角摆）
+	assert_true(v.get_meta(&"humanoid", false), "creeper 四足纳入摆腿（W9-02 quad 正则）")
 
 
 # ④ AnimationPlayer + walk 兜底；人形摆腿运行时参数化：位移驱动相位、左右反相

@@ -61,11 +61,15 @@ func can_start(e: McEntity) -> bool:
 func can_continue(e: McEntity) -> bool:
 	if _threat == null or not is_instance_valid(_threat):
 		return false
-	return e.global_position.distance_to(_threat.global_position) <= RANGE
+	# 票 W9-02 验收⑦：逃离持续到 avoid_dist（豹猫 ≥ 8 格；检测半径 RANGE 只管触发）
+	var bound := maxf(_RU.number(&"avoid_dist", 0.0), RANGE)
+	return e.global_position.distance_to(_threat.global_position) <= bound
 
 
 func start(e: McEntity) -> void:
-	e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
+	# 票 W9-02：player 分支读 avoid_speed_mult（计划 §1.8 读点口径；mob 分支保持 follow_speed_mult）
+	var key := &"avoid_speed_mult" if mob_tag == &"player" else &"follow_speed_mult"
+	e.data[&"speed_mult"] = _RU.number(key, speed_mult)
 	e.play_anim(&"walk")
 	if not e.nav_finished.is_connected(_on_nav):
 		e.nav_finished.connect(_on_nav, CONNECT_ONE_SHOT)
@@ -83,6 +87,10 @@ func stop(e: McEntity) -> void:
 func tick(e: McEntity) -> void:
 	if _threat == null:
 		return
+	# nav_finished 是 ONE_SHOT 连接（到点即断）——每 tick 补接（同 panic 口径；否则二次到点后
+	# _flee_target 不清零 + cell 不变 ⇒ 永久冻结在原地，票 W9-02 探针实测）
+	if not e.nav_finished.is_connected(_on_nav):
+		e.nav_finished.connect(_on_nav, CONNECT_ONE_SHOT)
 	var away := e.global_position - _threat.global_position
 	away.y = 0
 	if away.length() < 0.01:

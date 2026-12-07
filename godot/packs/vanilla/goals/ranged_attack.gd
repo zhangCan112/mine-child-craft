@@ -103,7 +103,8 @@ func tick(e: McEntity) -> void:
 		e.stop_nav()  # 站桩射击带
 	else:
 		_nav_to_cell(e, t.global_position)
-	if cd == 0:
+	# 票 W9-02 验收②：llama_spit 在 min_dist 下限内不出手（keep 带下限；仅唾沫，骷髅原口径不变）
+	if cd == 0 and not (projectile == &"minecraft:llama_spit" and d < min_dist):
 		_shoot(e, eye, (_eye_of(t) - eye).normalized())
 		e.data[&"cd_ranged_attack"] = _cooldown()
 
@@ -132,6 +133,10 @@ func _shoot(e: McEntity, eye: Vector3, dir: Vector3) -> void:
 		sp = _RU.number(&"potion_speed", speed)
 		dmg = _RU.number(&"potion_damage", damage)
 		extra = {"splash_radius": _RU.number(&"potion_splash_radius", 0.0)}
+	elif projectile == &"minecraft:llama_spit":
+		# 票 W9-02 契约 3：羊驼唾沫——速度 / 伤害走 spit_*（rules.json 被动段 B）
+		sp = _RU.number(&"spit_speed", speed)
+		dmg = _RU.number(&"spit_damage", damage)
 	else:
 		if sp <= 0.0:
 			sp = _RU.number(&"arrow_speed", 0.0)
@@ -162,6 +167,8 @@ func _keep_dist() -> float:
 func _cooldown() -> int:
 	if projectile == &"minecraft:splash_potion":
 		return int(_RU.number(&"witch_throw_cooldown", float(cooldown)))
+	if projectile == &"minecraft:llama_spit":
+		return int(_RU.number(&"spit_cooldown", float(cooldown)))  # 票 W9-02 契约 3：spit_cooldown 40
 	return int(_RU.number(&"ranged_cooldown", float(cooldown)))
 
 
