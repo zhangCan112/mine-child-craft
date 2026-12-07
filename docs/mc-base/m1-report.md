@@ -72,3 +72,14 @@ M2 接力（≥10 项）：① 粒子（破坏 / 暴击 / 火焰）② 音效核
 ## 6. 下一步 M2 入口
 
 M2 计划建议从「粒子 + 音效 + 流动水」开票（spec §10.2），沿用 W9–W11 的 A/B/C/D 并行面与两段式 Godot 协调纪律；质量门禁基线（T1 M 179 / N 28 / D 55、T8 棘轮、rule 176 键）以 `engine-api-v0.1.md` v0.1.8 为冻结起点。
+## M1.5 遗留清还（2026-12-07～08，提交 4f602dce…42dd35e2）
+
+| 遗留项 | 结果 | 证据 |
+|---|---|---|
+| Molang 动画保真 | skipped_molang **81% → 26.5%**（子集求值器：算术/比较/math.* 度制三角/ariable.*/query.*/	his，输入表固定外部变量；离线采样烘进 AnimationPlayer；姿势锁 GUT 16/16，旧产物红绿对照 6 红） | R1-01/R1-02 票尾、acts/molang-census.md |
+| GUT 顺序依赖 | 18 处根因并隔离（实体 rng 进程级种子、vanilla manifest 缺 data.entities、_loaded_player 暂存写回、death 屏/掉落物泄漏、悬空 fragment、负载卡顿…）；world_reset.reset_all() 全量复位；**乱序守门两遍全绿**；全量 **624 → 434 s**（≤480 ✓，spawning 拆三套件） | R1-03/R1-04 票尾、
+pm run test:gut:shuffle |
+| gdtoolkit 静态检查 | gdlint 4.5 落地（.gdlintrc，14 条与现有口径冲突的规则禁用并登记；714 命中配置侧归零，.gd 零改动）；lint:gd/	est:ci；缺 gdlint 时 CI 必红 | R1-05 票尾 |
+| T8 别名式 seam 盲区 | 4 处登记 lias_seams v3 + 6 类红自证（M 179 零新成员） | R1-06 票尾 |
+
+仍遗留（归 M2 入口）：点按落在非首帧即丢（mc_player.gd:729 锁存）、egister_fragment 无注销面、贴列缘实体逃离不可达原地抖动、creeper swell 动画静态输入（swell_amount=0）。
