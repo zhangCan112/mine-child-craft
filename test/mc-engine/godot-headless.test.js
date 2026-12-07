@@ -44,6 +44,7 @@ const BASELINE_SEC = {
   'test_held_item.gd': 11, 'test_hud_components.gd': 1, 'test_water_swim.gd': 10,
   'test_drown.gd': 4, 'test_pause_settings.gd': 3, 'test_terrain_plains.gd': 2,
   'test_day_one_loop.gd': 51, // W6-04 实测 50.3s（含 2 次 start_world ≈ 5s + 过夜 21474 刻 ≈ 19s）
+  'test_passive_aquatic.gd': 78, // W9-03 实测 77.8s（离水窒息 300 刻 + 200 刻游动窗等真实 tick 等待）
 };
 
 const latestGdMtime = (dir) => {

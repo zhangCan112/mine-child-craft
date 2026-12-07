@@ -1,0 +1,31 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "turtle",
+	"goals": [
+		{
+			"goal": "Panic",
+			"priority": 0,
+			"params": {}
+		},
+		{
+			"goal": "HurtByTarget",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "Tempt",
+			"priority": 3,
+			"params": {}
+		},
+		{
+			"goal": "Swim",
+			"priority": 7,
+			"params": {}
+		},
+		{
+			"goal": "LookAtPlayer",
+			"priority": 8,
+			"params": {}
+		}
+	]
+}

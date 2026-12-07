@@ -42,6 +42,17 @@ const GEO_ALIAS = {
   donkey: { file: 'horse_v3.geo.json', identifier: 'geometry.horse.v3', texture: 'horse/donkey.png' },
   frog: { file: 'frog.geo.json', identifier: 'geometry.frog', texture: 'frog/temperate_frog.png' },
   bee: { file: 'bee.geo.json', identifier: 'geometry.bee', texture: 'bee/bee.png' },
+  // 票 W9-03 契约 8：水生 8 种——计划 §0 事实①「鱼族共用 fish.geo.json」实测不成立：cod / salmon / pufferfish /
+  // tropical_fish 各有独立 geo（旧版单键 geometry.<id>，pufferfish 三尺寸取首键 small = 未膨、tropical_fish 取
+  // tropicalfish_a）；此处只登记 Java 贴图路径（fish/ 与子目录实测）
+  cod: { file: 'cod.geo.json', identifier: 'geometry.cod', texture: 'fish/cod.png' },
+  salmon: { file: 'salmon.geo.json', identifier: 'geometry.salmon', texture: 'fish/salmon.png' },
+  pufferfish: { file: 'pufferfish.geo.json', identifier: 'geometry.pufferfish.small.v1.8', texture: 'fish/pufferfish.png' },
+  tropical_fish: { file: 'tropical_fish.geo.json', identifier: 'geometry.tropicalfish_a', texture: 'fish/tropical_a.png' },
+  squid: { file: 'squid.geo.json', identifier: 'squid', texture: 'squid/squid.png' },
+  dolphin: { file: 'dolphin.geo.json', identifier: 'dolphin', texture: 'dolphin.png' },
+  turtle: { file: 'turtle.geo.json', identifier: 'geometry.turtle', texture: 'turtle/big_sea_turtle.png' },
+  axolotl: { file: 'axolotl.geo.json', identifier: 'axolotl', texture: 'axolotl/axolotl_lucy.png' },
 };
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
 

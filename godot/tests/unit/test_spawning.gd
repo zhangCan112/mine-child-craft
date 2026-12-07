@@ -1,7 +1,7 @@
 ## test_spawning.gd — test
-## 职责：票 W7-05 验收 GUT —— ⓪ 零包不刷不烧不消失（T3）· ① 夜刷一群 · ② 火把不刷 · ③ 白天不刷 ·
-## interface: test_zero_pack / test_night_spawn / test_torch_blocks / test_day_no_spawn / test_sky_roll /
-##   test_cap / test_group_shape / test_burn / test_despawn / test_ctx_keys
+## 职责：票 W7-05 验收 GUT（零包 / 夜刷 / 火把 / 白天 / 抽签 / cap / 群 / 燃烧 / 消失 / ctx 键）
+##   + 票 W9-04：被动白天平原刷怪 / 石头地不刷 / 节拍 0 不刷 / cap 10 封顶 / ctx.ground 键
+## interface: test_zero_pack / test_night_spawn / … / test_ctx_keys / test_passive_*（W9-04 共 4 条）
 ## 依赖: goal_fixture（zombie.tres）、vanilla 包、Mc.game._spawn_tick 直连（纯函数无 await）
 ## 可测性: headless GUT；等 tick 用 push_ticks；概率 ≥ 100 样本（④ 12.5% ⑧ 63% ±8%）
 ## 禁止事项: 不碰 addons/；不改引擎只调公开面 + 白盒列读（测试允许）
@@ -165,8 +165,10 @@ func test_day_no_spawn() -> void:
 	_day()
 	_clear_hostiles()
 	var spawn_skies: Array[int] = []
+	# 票 W9-04：被动白天合法刷怪（grass_only）→ 采样只记 hostile（本用例口径 = 敌对白天天光门）
 	Mc.events.on(&"entity_spawned", func(e: McEntity) -> void:
-		spawn_skies.append(Mc.world.get_sky_light(Vector3i((e as Node3D).global_position))))
+		if e != null and e.def != null and e.def.category == &"hostile":
+			spawn_skies.append(Mc.world.get_sky_light(Vector3i((e as Node3D).global_position))))
 	for i in range(1000):
 		Mc.game._spawn_tick(i)
 	assert_gt(spawn_skies.size(), 0, "白天有 spawn（全在树荫——票面'白天不刷'假设过强，记偏差）")
@@ -395,3 +397,78 @@ func test_ctx_keys() -> void:
 	assert_eq(typeof(ctx["is_surface"]), TYPE_BOOL, "is_surface bool")
 	assert_eq(typeof(ctx["biome"]), TYPE_STRING_NAME, "biome StringName")
 	assert_eq(typeof(ctx["chunk_count"]), TYPE_INT, "chunk_count int（W7-05 新键）")
+	assert_eq(typeof(ctx["ground"]), TYPE_STRING_NAME, "ground StringName（W9-04 新键）")
+	assert_eq(ctx["ground"], &"minecraft:grass_block", "玩家脚下 = 草方块")
+
+
+# ===== 票 W9-04 验收 4 ①：白天平原 2000 tick 内 count_in(passive) ∈ (0, 10]、群 2–3 =====
+func test_passive_day_spawn() -> void:
+	await _start_world()
+	_day()
+	for i in range(2000):
+		if Mc.entities.count_in(&"passive") > 0:
+			break
+		Mc.game._spawn_tick(i)
+	var n := Mc.entities.count_in(&"passive")
+	assert_true(n > 0, "白天平原 2000 tick 内刷出被动（实测 %d）" % n)
+	assert_true(n <= 10, "被动 ≤ mob_cap 10（实测 %d）" % n)
+	# 群 2–3：按 def 分组，至少一群 ≥ 2（spawn_table_passive 羊 12 / 猪 10 / 鸡 10 / 牛 8）
+	var by_def := {}
+	for e in Mc.entities.all():
+		if e.def != null and e.def.category == &"passive":
+			by_def[e.def.id] = int(by_def.get(e.def.id, 0)) + 1
+	var max_group := 0
+	for v: Variant in by_def.values():
+		max_group = maxi(max_group, int(v))
+	assert_true(max_group >= 2, "被动成群 ≥ 2（实测最大群 %d）" % max_group)
+
+
+# ===== 票 W9-04 验收 4 ②：地面全石头（20×20 grass→stone）→ 2000 tick 被动 0 =====
+func test_passive_stone_no_spawn() -> void:
+	await _start_world()
+	_day()
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	var base := Mc.game.player.global_position
+	var b := Vector3i(int(base.x), 0, int(base.z))
+	for dx in range(-10, 10):
+		for dz in range(-10, 10):
+			var c := Vector2i((b.x + dx) >> 4, (b.z + dz) >> 4)
+			var col = Mc.world._column_at(c)
+			if col == null:
+				continue
+			var ic := Vector2i((b.x + dx) & 15, (b.z + dz) & 15)
+			var y: int = col.heightmap[ic.x + 16 * ic.y]
+			Mc.world.edit(Vector3i(b.x + dx, y - 1, b.z + dz), stone, &"pack")
+	await _settle()
+	for i in range(2000):
+		Mc.game._spawn_tick(i)
+	assert_eq(Mc.entities.count_in(&"passive"), 0, "地面全石头 → 被动 0（grass_only 拒）")
+
+
+# ===== 票 W9-04 验收 4 ③：spawn_passive_interval 0（零包口径）→ 被动 0 =====
+func test_passive_interval_zero() -> void:
+	await _start_world()
+	_day()
+	_push_rules({"spawn_passive_interval": 0})
+	for i in range(2000):
+		Mc.game._spawn_tick(i)
+	assert_eq(Mc.entities.count_in(&"passive"), 0, "节拍 0 → 被动 0（该类不刷）")
+
+
+# ===== 票 W9-04 验收 4 ④：预放 10 被动 → 2000 tick 不再增（cap 10 封顶）=====
+func test_passive_cap() -> void:
+	await _start_world()
+	_day()
+	var placed := 0
+	for i in range(30):
+		if placed >= 10:
+			break
+		var e := Mc.entities.spawn(&"minecraft:sheep",
+			_surface(Vector2(randf_range(-30, 30), randf_range(-30, 30))))
+		if e != null:
+			placed += 1
+	assert_eq(placed, 10, "预放 10 只羊（夹具点全可站）")
+	for i in range(2000):
+		Mc.game._spawn_tick(i)
+	assert_true(Mc.entities.count_in(&"passive") <= 10,
+		"cap 10 → 不再增（实测 %d）" % Mc.entities.count_in(&"passive"))

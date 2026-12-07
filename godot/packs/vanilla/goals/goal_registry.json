@@ -26,9 +26,13 @@
 		"HurtByTarget": "res://packs/vanilla/goals/hurt_by_target.gd",
 		"RestrictSun": "res://packs/vanilla/goals/restrict_sun.gd",
 		"PreyHunt": "res://packs/vanilla/goals/prey_hunt.gd",
-		"Breed": "res://packs/vanilla/goals/breed.gd"
+		"Breed": "res://packs/vanilla/goals/breed.gd",
+		"Puff": "res://packs/vanilla/goals/puff.gd"
 	},
 	"behavior_map": {
+		"random_swim": "Swim",
+		"swim_wander": "Swim",
+		"squid_flee": "Panic",
 		"melee_attack": "MeleeAttack",
 		"melee_box_attack": "MeleeAttack",
 		"slime_attack": "MeleeAttack",

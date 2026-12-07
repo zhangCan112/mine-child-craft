@@ -565,6 +565,90 @@
     "icon": "res://packs/vanilla/textures/item/cooked_beef.png"
   },
   {
+    "id": "minecraft:cooked_chicken",
+    "max_stack": 64,
+    "food": [
+      6,
+      7.6
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_chicken.png"
+  },
+  {
+    "id": "minecraft:cooked_mutton",
+    "max_stack": 64,
+    "food": [
+      6,
+      9.6
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_mutton.png"
+  },
+  {
+    "id": "minecraft:cooked_rabbit",
+    "max_stack": 64,
+    "food": [
+      5,
+      6.0
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_rabbit.png"
+  },
+  {
+    "id": "minecraft:cooked_cod",
+    "max_stack": 64,
+    "food": [
+      5,
+      6.0
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_cod.png"
+  },
+  {
+    "id": "minecraft:cooked_salmon",
+    "max_stack": 64,
+    "food": [
+      6,
+      9.6
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cooked_salmon.png"
+  },
+  {
+    "id": "minecraft:baked_potato",
+    "max_stack": 64,
+    "food": [
+      5,
+      6.0
+    ],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/baked_potato.png"
+  },
+  {
     "id": "minecraft:rotten_flesh",
     "max_stack": 64,
     "food": [
@@ -897,6 +981,61 @@
   },
   {
     "id": "minecraft:salmon",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:pufferfish",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:tropical_fish",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:ink_sac",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:bone_meal",
+    "max_stack": 64,
+    "food": null,
+    "tool": {},
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": null
+  },
+  {
+    "id": "minecraft:seagrass",
     "max_stack": 64,
     "food": null,
     "tool": {},

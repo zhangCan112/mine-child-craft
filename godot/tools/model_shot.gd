@@ -28,9 +28,38 @@ const _TEX := {
 	"slime": "res://packs/vanilla/textures/entity/slime/slime.png",
 	"phantom": "res://packs/vanilla/textures/entity/phantom.png",
 	"creaking": "res://packs/vanilla/textures/entity/creaking/creaking.png",
+	# 票 W9-04 契约 7：-- --all 扩到 28 被动 / 中性 / 水生（geo / 贴图 = W9-01/02/03 烘焙产物）
+	"cow": "res://packs/vanilla/textures/entity/cow/cow.png",
+	"mooshroom": "res://packs/vanilla/textures/entity/cow/red_mooshroom.png",
+	"pig": "res://packs/vanilla/textures/entity/pig/pig.png",
+	"sheep": "res://packs/vanilla/textures/entity/sheep/sheep.png",
+	"chicken": "res://packs/vanilla/textures/entity/chicken.png",
+	"rabbit": "res://packs/vanilla/textures/entity/rabbit/brown.png",
+	"bat": "res://packs/vanilla/textures/entity/bat.png",
+	"wolf": "res://packs/vanilla/textures/entity/wolf/wolf.png",
+	"fox": "res://packs/vanilla/textures/entity/fox/fox.png",
+	"llama": "res://packs/vanilla/textures/entity/llama/creamy.png",
+	"polar_bear": "res://packs/vanilla/textures/entity/bear/polarbear.png",
+	"goat": "res://packs/vanilla/textures/entity/goat/goat.png",
+	"panda": "res://packs/vanilla/textures/entity/panda/panda.png",
+	"armadillo": "res://packs/vanilla/textures/entity/armadillo.png",
+	"ocelot": "res://packs/vanilla/textures/entity/cat/ocelot.png",
+	"parrot": "res://packs/vanilla/textures/entity/parrot/parrot_red_blue.png",
+	"horse": "res://packs/vanilla/textures/entity/horse/horse_white.png",
+	"donkey": "res://packs/vanilla/textures/entity/horse/donkey.png",
+	"frog": "res://packs/vanilla/textures/entity/frog/temperate_frog.png",
+	"bee": "res://packs/vanilla/textures/entity/bee/bee.png",
+	"cod": "res://packs/vanilla/textures/entity/fish/cod.png",
+	"salmon": "res://packs/vanilla/textures/entity/fish/salmon.png",
+	"tropical_fish": "res://packs/vanilla/textures/entity/fish/tropical_a.png",
+	"pufferfish": "res://packs/vanilla/textures/entity/fish/pufferfish.png",
+	"squid": "res://packs/vanilla/textures/entity/squid/squid.png",
+	"dolphin": "res://packs/vanilla/textures/entity/dolphin.png",
+	"turtle": "res://packs/vanilla/textures/entity/turtle/big_sea_turtle.png",
+	"axolotl": "res://packs/vanilla/textures/entity/axolotl/axolotl_lucy.png",
 }
 
-const ALL_IDS := "zombie,zombie_villager,husk,drowned,skeleton,stray,bogged,creeper,spider,enderman,witch,slime,phantom,creaking"
+const ALL_IDS := "zombie,zombie_villager,husk,drowned,skeleton,stray,bogged,creeper,spider,enderman,witch,slime,phantom,creaking,cow,mooshroom,pig,sheep,chicken,rabbit,bat,wolf,fox,llama,polar_bear,goat,panda,armadillo,ocelot,parrot,horse,donkey,frog,bee,cod,salmon,tropical_fish,pufferfish,squid,dolphin,turtle,axolotl"
 
 
 func _ready() -> void:

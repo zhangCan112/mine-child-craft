@@ -13,7 +13,8 @@
     "max": 1,
     "chance": 1,
     "requires_player_kill": false,
-    "looting_bonus": 1
+    "looting_bonus": 1,
+    "cooked_item": "minecraft:cooked_rabbit"
   },
   {
     "item": "minecraft:rabbit_foot",

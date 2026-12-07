@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/prey_hunt.gd" id="prey"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="melee"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/swim.gd" id="swim"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/wander.gd" id="stroll"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/axolotl.tscn" id="9_vis"]
+
+[sub_resource type="Resource" id="Resource_prey"]
+script = ExtResource("prey")
+prey = Array[StringName]([&"minecraft:cod", &"minecraft:salmon", &"minecraft:tropical_fish", &"minecraft:pufferfish"])
+
+[sub_resource type="Resource" id="Resource_melee"]
+script = ExtResource("melee")
+
+[sub_resource type="Resource" id="Resource_swim"]
+script = ExtResource("swim")
+bottom = true
+
+[sub_resource type="Resource" id="Resource_stroll"]
+script = ExtResource("stroll")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:axolotl"
+kind = &"mob"
+physics_kind = &"character"
+category = &"aquatic"
+max_health = 14.0
+move_speed = 0.25
+follow_range = 16.0
+hitbox = Vector2(0.8, 0.6)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_prey"),
+"priority": 2
+}, {
+"goal": SubResource("Resource_melee"),
+"priority": 3
+}, {
+"goal": SubResource("Resource_swim"),
+"priority": 5
+}, {
+"goal": SubResource("Resource_stroll"),
+"priority": 10
+}])
+visual = ExtResource("9_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 3)

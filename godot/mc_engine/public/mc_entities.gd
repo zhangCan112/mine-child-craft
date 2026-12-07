@@ -29,6 +29,9 @@ var _pending: Dictionary = {}
 var _test_player: Node = null
 # 票 W7-03 契约 2：模型懒建缓存（def.id → 构建好的 Node3D 模板；spawn 时首建后 duplicate()）
 var _visual_cache: Dictionary = {}
+# 票 W11-01 G1：def 归属（def.id → 包 id；McPacks._begin_pack 写 _loading_id，卸包按包回滚；内置 def 归属空 = 不回滚）
+var _def_owner: Dictionary = {}
+var _loading_id: StringName = &""
 
 
 func _ready() -> void:
@@ -65,6 +68,32 @@ func register(def: McEntityDef) -> void:
 		push_error("McEntities.register：重复 id %s，忽略" % def.id)
 		return
 	_defs[def.id] = def
+	_def_owner[def.id] = _loading_id
+
+
+# ===== McPacks._registries() 协议（票 W11-01 G1：实体 def 随包回滚，与 blocks / items / recipes 同一 _begin/_end/_rollback）=====
+
+func _begin_pack(id: StringName) -> void:
+	_loading_id = id
+
+
+func _end_pack() -> void:
+	_loading_id = &""
+
+
+# 卸载回滚：摘除本包注册的 def 并移除其存活实体（mc:item / mc:xp_orb 等内置 def 归属空，不动）
+func _rollback(id: StringName) -> void:
+	var gone: Array[StringName] = []
+	for did_v in _def_owner.keys():
+		if _def_owner[did_v] == id:
+			gone.append(did_v)
+	for did in gone:
+		_def_owner.erase(did)
+		_defs.erase(did)
+		_visual_cache.erase(did)
+	for e in all():
+		if e != null and is_instance_valid(e) and e.def != null and gone.has(e.def.id):
+			e.despawn(false)
 
 
 # 未注册 / 区块未加载 → null

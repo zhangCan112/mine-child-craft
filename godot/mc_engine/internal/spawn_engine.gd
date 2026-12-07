@@ -13,14 +13,34 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
 # M1 恒定群系（契约 2 ctx.biome；M1 只 plains，W9+ 世界生成落真实群系）
 const _BIOME := &"minecraft:plains"
-# M1 每刻节拍类别（passive 400 tick 节拍 W9–10 开）
-const _CATEGORY := &"hostile"
+# 票 W9-04：按类别节拍与 spawn_table 键（hostile 每刻 1；passive / ambient = spawn_passive_interval；
+# aquatic M1 不刷——无水体生成，两表均无 aquatic 键 ⇒ 天然不出）
+const _CATEGORIES: Array[StringName] = [&"hostile", &"passive", &"ambient"]
+const _HOSTILE_BEAT := 1  # 敌对每刻（结构常量，W7-05 原口径）
 # 随机点可站格扫描深度 / 身体上方需透光格数（结构常量：人形脚 + 头）
 const _SCAN_DEPTH := 8
 const _HEAD_CELLS := 2
 
 
-# 每刻入口：候选区块遍历 + 每区块 1 次尝试。世界未开 / 无玩家 / 环带空 → 零开销早退。
+# 类别节拍：hostile 1；passive / ambient = spawn_passive_interval；0 = 该类不刷（契约 4）
+static func _beat(category: StringName) -> int:
+	if category == &"hostile":
+		return _HOSTILE_BEAT
+	return int(_Rule.value(&"spawn_passive_interval"))
+
+
+# 类别 → spawn_table 键（契约 4：保留扁平表，被动 / 环境另开两键；_table_key）
+static func _table_key(category: StringName) -> StringName:
+	match category:
+		&"passive":
+			return &"spawn_table_passive"
+		&"ambient":
+			return &"spawn_table_ambient"
+	return &"spawn_table"
+
+
+# 每刻入口：候选区块遍历 + 每区块每类别 1 次尝试（spec §7.3「每刻每区块每类别 1 点」）。
+# 世界未开 / 无玩家 / 环带空 → 零开销早退；被动 / 环境按节拍日 `n % interval == 0` 才跑。
 static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
 	if world == null or player == null or not is_instance_valid(player):
 		return
@@ -46,13 +66,21 @@ static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
 		if dh <= max_d:
 			cand.append(c)
 	var chunk_count := pool
-	for c in cand:
-		_try_chunk(world, player, c, min_d, max_d, chunk_count, rng)
+	var n := int(Mc.clock.tick_count)
+	for category in _CATEGORIES:
+		var beat := _beat(category)
+		if beat <= 0 or n % beat != 0:
+			continue  # 节拍未到 / 节拍 0 = 该类不刷
+		for c in cand:
+			_try_chunk(world, player, c, min_d, max_d, chunk_count, rng, category)
 
 
-# 单区块单刻一次尝试（契约 2：随机点 → 环带球距 → ctx → 权重选 def → can_spawn → 成群）
+# 单区块单刻单类别一次尝试（契约 2：随机点 → 环带球距 → ctx → 权重选 def → can_spawn → 成群）
 static func _try_chunk(world, player: Node3D, c: Vector2i,
-		min_d: float, max_d: float, chunk_count: int, rng: RandomNumberGenerator) -> void:
+		min_d: float, max_d: float, chunk_count: int, rng: RandomNumberGenerator,
+		category: StringName) -> void:
+	if _table_weight_total(category) <= 0:
+		return  # 类别表空（零包 / aquatic 不刷）
 	var col_v: Variant = world.get("_columns").get(c)
 	if col_v == null:
 		return
@@ -65,27 +93,30 @@ static func _try_chunk(world, player: Node3D, c: Vector2i,
 	var d := pos.distance_to(player.global_position)
 	if d < min_d or d >= max_d:
 		return  # 环带外不调钩子（省 iPad 开销）
-	var def := _pick_def(rng)
-	if def == null:
-		return
-	var ctx := _build_ctx(world, pos, col, c, lx, lz, chunk_count)
+	var def := _pick_def(rng, category)
+	var ctx := _build_ctx(world, pos, col, c, lx, lz, chunk_count, category)
 	var can_spawn := Mc.hooks.get_hook(&"can_spawn")
 	if not can_spawn.is_valid() or not bool(can_spawn.call(def, pos, ctx)):
 		return
-	_spawn_group(world, player, def, pos, col, c, chunk_count, rng, can_spawn)
+	_spawn_group(world, player, def, pos, col, c, chunk_count, rng, can_spawn, category)
 
 
-# 权重选 def：rule("spawn_table")[biome] 合并 spawn_table_extra；按权重抽 1 个 def id。
+# 权重选 def：hostile = rule("spawn_table")[biome] 合并 spawn_table_extra；passive / ambient =
+# rule(_table_key)[biome]（无 biome 段则直接取表——两新键是全局表非按群系分段，W9-04 契约 4）。
 # 未注册 def 跳过重抽（W8 def 渐次落地期防 spawn push_error 刷屏；全量落地后表即全注册）
-static func _pick_def(rng: RandomNumberGenerator) -> McEntityDef:
-	var table: Dictionary = _Rule.value(&"spawn_table").get(String(_BIOME), {})
+static func _pick_def(rng: RandomNumberGenerator, category := &"hostile") -> McEntityDef:
 	var merged := {}
-	for k_v: Variant in table.keys():
-		merged[k_v] = int(table[k_v])
-	for k_v: Variant in _Rule.value(&"spawn_table_extra").keys():
-		merged[k_v] = int(_Rule.value(&"spawn_table_extra")[k_v])
-	if merged.is_empty():
-		return null
+	if category == &"hostile":
+		var table: Dictionary = _Rule.value(&"spawn_table").get(String(_BIOME), {})
+		for k_v: Variant in table.keys():
+			merged[k_v] = int(table[k_v])
+		for k_v: Variant in _Rule.value(&"spawn_table_extra").keys():
+			merged[k_v] = int(_Rule.value(&"spawn_table_extra")[k_v])
+	else:
+		var t2: Variant = _Rule.value(_table_key(category))
+		if t2 is Dictionary:
+			for k_v: Variant in (t2 as Dictionary).keys():
+				merged[k_v] = int((t2 as Dictionary)[k_v])
 	var total := 0
 	for w_v: Variant in merged.values():
 		total += int(w_v)
@@ -101,14 +132,38 @@ static func _pick_def(rng: RandomNumberGenerator) -> McEntityDef:
 				id = StringName(String(k_v))
 				break
 		if id != &"" and ents._defs.has(id):
-			return ents._defs[id]
+			var def: McEntityDef = ents._defs[id]
+			if def.category == category:
+				return def  # 类别一致才选（hostile 表混入非 hostile def 时拒，cap 计数按类别）
+		elif id != &"":
+			continue  # 未注册 / 类别不符 → 重抽（W8 渐次落地期口径）
 	return null
+
+
+# 类别表总权重（空表/零包 = 0 ⇒ 该类本区块本刻零开销早退，不抽随机）
+static func _table_weight_total(category: StringName) -> int:
+	var merged := {}
+	if category == &"hostile":
+		var table: Dictionary = _Rule.value(&"spawn_table").get(String(_BIOME), {})
+		for k_v: Variant in table.keys():
+			merged[k_v] = int(table[k_v])
+		for k_v: Variant in _Rule.value(&"spawn_table_extra").keys():
+			merged[k_v] = int(_Rule.value(&"spawn_table_extra")[k_v])
+	else:
+		var t2: Variant = _Rule.value(_table_key(category))
+		if t2 is Dictionary:
+			merged = t2
+	var total := 0
+	for w_v: Variant in merged.values():
+		total += int(w_v)
+	return total
 
 
 # 成群：n = randi_range(spawn_group.x, y)；同群水平散布 ≤ spawn_pack_spread；逐只重算 pos / ctx
 # 并过 can_spawn（空间 + 光度逐只）；成功 → Mc.entities.spawn（entity_spawned 由 spawn 同源发）
 static func _spawn_group(world, _player: Node3D, def: McEntityDef, pos: Vector3, col,
-		c: Vector2i, chunk_count: int, rng: RandomNumberGenerator, can_spawn: Callable) -> void:
+		c: Vector2i, chunk_count: int, rng: RandomNumberGenerator, can_spawn: Callable,
+		category := &"hostile") -> void:
 	var spread := float(_Rule.value(&"spawn_pack_spread"))
 	var n := rng.randi_range(def.spawn_group.x, def.spawn_group.y)
 	var origin := _Topo.chunk_origin(c)
@@ -123,7 +178,7 @@ static func _spawn_group(world, _player: Node3D, def: McEntityDef, pos: Vector3,
 			p = _pick_y(world, col, c, lx, lz, int(ceilf(def.hitbox.y)))
 			if p == Vector3.ZERO:
 				continue  # 群内该只无位 → 静默跳过（契约 2 ⑥）
-			var ctx := _build_ctx(world, p, col, c, lx, lz, chunk_count)
+			var ctx := _build_ctx(world, p, col, c, lx, lz, chunk_count, category)
 			if not bool(can_spawn.call(def, p, ctx)):
 				continue
 		Mc.entities.spawn(def.id, p, {})  # entity_spawned 由 spawn 同源发（API §3.10）
@@ -162,16 +217,22 @@ static func _opacity(st) -> int:
 	return int(d.light_opacity) if d != null else 15
 
 
-# ctx（API §3.11 键表 + 票契约 3 新键 chunk_count）：sky_light = 有效值（W5-02 已乘昼夜系数）
+# ctx（API §3.11 键表 + 票契约 3 新键 chunk_count + 票 W9-04 新键 category_count 按类别 / ground
+# = 脚下方块 id，VanillaPack can_spawn 被动分支读）：sky_light = 有效值（W5-02 已乘昼夜系数）
 static func _build_ctx(world, pos: Vector3, col, c: Vector2i, lx: int, lz: int,
-		chunk_count: int) -> Dictionary:
+		chunk_count: int, category := &"hostile") -> Dictionary:
 	var pi := Vector3i(pos)
 	var h: int = col.heightmap[lx + 16 * lz]
+	var ground := &""
+	var foot = world.get_block(Vector3i(pi.x, pi.y - 1, pi.z))
+	if foot != null:
+		ground = foot.def_id
 	return {
-		"category_count": Mc.entities.count_in(_CATEGORY),
+		"category_count": Mc.entities.count_in(category),
 		"block_light": world.get_block_light(pi),
 		"sky_light": world.get_sky_light(pi),
 		"is_surface": pos.y >= float(h - 2),
 		"biome": _BIOME,
 		"chunk_count": chunk_count,
+		"ground": ground,
 	}

@@ -28,6 +28,8 @@ script = ExtResource("5_tempt")
 
 [sub_resource type="Resource" id="Resource_avoid"]
 script = ExtResource("6_avoid")
+mob_tag = &"player"
+script = ExtResource("6_avoid")
 
 [sub_resource type="Resource" id="Resource_stroll"]
 script = ExtResource("7_stroll")

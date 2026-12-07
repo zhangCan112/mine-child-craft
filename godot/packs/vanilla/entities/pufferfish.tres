@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/puff.gd" id="puff"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/swim.gd" id="swim"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/pufferfish.tscn" id="9_vis"]
+
+[sub_resource type="Resource" id="Resource_puff"]
+script = ExtResource("puff")
+
+[sub_resource type="Resource" id="Resource_swim"]
+script = ExtResource("swim")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:pufferfish"
+kind = &"mob"
+physics_kind = &"character"
+category = &"aquatic"
+max_health = 10.0
+move_speed = 0.25
+follow_range = 16.0
+hitbox = Vector2(0.7, 0.7)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_puff"),
+"priority": 0
+}, {
+"goal": SubResource("Resource_swim"),
+"priority": 5
+}])
+visual = ExtResource("9_vis")
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 3)

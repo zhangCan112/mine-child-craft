@@ -1,0 +1,36 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "axolotl",
+	"goals": [
+		{
+			"goal": "Tempt",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "NearestAttackableTarget",
+			"priority": 3,
+			"params": {}
+		},
+		{
+			"goal": "MeleeAttack",
+			"priority": 4,
+			"params": {}
+		},
+		{
+			"goal": "Swim",
+			"priority": 8,
+			"params": {}
+		},
+		{
+			"goal": "RandomStroll",
+			"priority": 9,
+			"params": {}
+		},
+		{
+			"goal": "LookAtPlayer",
+			"priority": 10,
+			"params": {}
+		}
+	]
+}

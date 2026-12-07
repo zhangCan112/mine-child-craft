@@ -1,7 +1,7 @@
 ## mc_packs.gd — public
-## 职责：内容包管理器（Mc.packs）；读 manifest → 校验 → 自动登记 data glob → 入口 _setup → 可整包卸载回滚
+## 职责：内容包管理器（Mc.packs）；读 manifest → 校验 → 自动登记 data glob（blocks/items/recipes/tags/entities）→ 入口 _setup → 可整包卸载回滚（实体 def / 皮肤随包，票 W11-01 G1/G2）
 ## interface: load / unload / has / list · signal pack_loaded / pack_unloaded（engine-api §3.12）
-## 依赖: Mc（门面：blocks/items/recipes）、McPack 基类、FileAccess / DirAccess / JSON
+## 依赖: Mc（门面：blocks/items/recipes/entities/hud/world）、McPack 基类、FileAccess / DirAccess / JSON
 ## 可测性: 零 SceneTree；GUT 黑盒 tests/gate/test_t4 全链验证
 ## 契约（S7）：W0 只有单包 load(dir)，多包顺序由调用方按「depends 拓扑序 → priority 升序 → id」排好再逐个
 ##   load（§3.12）；W1 补 load_all() 接管排序。unload 实际序 = _teardown → 回滚（比 API 文字序更合理：
@@ -111,8 +111,10 @@ func list() -> Array[StringName]:
 
 # S4：注册表协议唯一入口；_end_pack 漏调用时注册表侧 session 守卫会拒绝运行期注册
 # 票 W4-05 契约 ⑤：Mc.world 入列（生成器随包注册 / 卸载回滚，API §3.12 原文口径）
+# 票 W11-01 G1/G2：Mc.hud（皮肤）入列——API §3.12 "皮肤随包回滚"落地；Mc.entities 待其补 _begin_pack/_end_pack/_rollback
+#（W9-03 独占 mc_entity*.gd 期间不改）后入列，届时实体 def 随包回滚
 func _registries() -> Array[Node]:
-	return [Mc.blocks, Mc.items, Mc.recipes, Mc.world]
+	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world]
 
 
 func _begin_pack(id: StringName) -> void:
@@ -145,11 +147,12 @@ func _read_manifest(pack_dir: String) -> Dictionary:
 # 以 JSON 资源（ResourceLoader.load）读 Array[Dictionary] → _from_dict 构造 def
 func _register_data(pack_dir: String, data: Dictionary) -> bool:
 	# S6：未知 kind 一次性报，不进文件循环（W3 起支持 blocks / items / recipes / tags；
-# W4-04 起 lang 由 _load_translations 单独处理）
+	# W4-04 起 lang 由 _load_translations 单独处理；W11-01 起支持 entities）
 	for kind in data.keys():
-		if kind != "blocks" and kind != "items" and kind != "recipes" and kind != "tags" and kind != "lang":
+		if kind != "blocks" and kind != "items" and kind != "recipes" and kind != "tags" \
+				and kind != "lang" and kind != "entities":
 			push_warning("McPacks：未知 data kind「%s」，W3 起支持 blocks / items / recipes / tags，跳过" % kind)
-	for kind in ["blocks", "items", "recipes", "tags"]:
+	for kind in ["blocks", "items", "recipes", "tags", "entities"]:
 		if not data.has(kind):
 			continue
 		var glob := String(data[kind])
@@ -228,6 +231,12 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 					push_error("McPacks：%s 非 McRecipe" % f)
 					return false
 				Mc.recipes.register(res as McRecipe)
+			elif kind == "entities":
+				# 票 W11-01 G1：实体 def 随包登记（.tres McEntityDef；JSON 批量表 M2+）
+				if not (res is McEntityDef):
+					push_error("McPacks：%s 非 McEntityDef" % f)
+					return false
+				Mc.entities.register(res as McEntityDef)
 	return true
 
 

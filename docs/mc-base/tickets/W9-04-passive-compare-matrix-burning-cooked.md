@@ -36,3 +36,13 @@
 
 ## 实测记录
 （实现者填：28 行比对表、着火 7 种、刷怪实测、耗时、截图路径、偏差、未决，≤ 15 行）
+- 2026-12-07 收口（W9-03 释放窗口后）：`mc_entity.gd _settle_loot` ctx +`burning` 一行已合（契约 3②）；bake 缺省 IDS 44 表 verify OK（含水生 8）；`bake-vanilla-goals --all` 40/42（cod / tropical_fish 用 W9-03 handwritten 片段，bedrock 缺实体照记）。
+- 着火熟肉实测（GUT test_passive_burning，引擎合入后激活）：burning 真牛→cooked_beef / 猪→cooked_porkchop / 鸡→cooked_chicken / 羊→cooked_mutton / 兔→cooked_rabbit；burning 假→生肉；烘焙表 cooked_item 断言 6 表 + 熟肉物品 8 个已登记（GUT 全绿）。
+- GUT（`npm run test:gut` worker 分片全量 13:13–13:25）：test_passive_e2e 28/28（水生 8 实跑）、test_passive_burning 3/3、test_spawning 14/14（含被动白天刷 / 石头地 0 / 节拍 0 / cap 10 / ctx.ground）、test_passive_aquatic 全绿；唯一红 = tests/gate/test_t4_trial_pack 6 失败（"世界已开，忽略 trial:drone" 等自证错误，W11-01 域，只报告）。`npm run test:fast` 40 pass / 0 fail；`npm run test:engine` 唯一红同 t4（GUT 段），其余 node 门禁全绿。
+- 矩阵 `DESK(passive_compare)`（w904-compare6）：28 行全部落表 `.scratch/mc-engine/passive-matrix.md` 镜像 + `test-results/passive_compare.md`，26 ✅；❌ 1 = minecraft:turtle（10 tick goal 未运行 + 反应 ✗——W9-03 偏差"海龟不主动游"同源：def 无 Swim goal，Wander p10 错峰节拍 10 tick 窗打不中；**待 lead 裁决**：补 Wander/Look 优先级或接受偏差）；react ✗ 1 同 turtle。退出码 1 仅由 turtle 行引起。
+- 海龟 category 口径冲突（上报未改数）：plan §1.1 列 aquatic，W9-03 落值 passive（两栖免离水窒息，其票 test_def_fields 断言 passive）——矩阵期望源按 W9-03 落值放行，W11-01 文档收口时裁决。
+- fox 数据缺口修复（矩阵实测发现）：fox.tres Avoid 缺 `mob_tag = &"player"`（躲玩家分支永不触发）→ 补 1 行，fox flee 反应 ✅；W9-02 ocelot / parrot 已有该行，符合 §1.1"狐躲玩家"。
+- 刷怪实测（test_spawning）：白天平原 2000 tick 内 count_in(passive) > 0 且 ≤ 10、群 ≥ 2；石头地 2000 tick 被动 0；interval 0 → 0；预放 10 不再增；hostile 既有 10 用例零回归（含白天采样按类别过滤——被动白天合法刷怪入表修正 W7-05 用例口径）。
+- 截图：`test-results/models/day_passive.png`（牛 / 猪 / 羊 / 鸡 / 马 / 兔各 2 白天同屏）；model_shot.gd `--all` 扩 42 id（含 28 被动）贴图 / geo 表已配（截图留 PO 目视）。
+- 偏差登记：bat XP orb 例外（原版 0）；spawn_table_ambient 留空（蝙蝠不刷）；spawn_table_passive 含 donkey 1（jar 实测）；passive_xp 水生 8 条按区间；e2e 反应观测口径 = speed_mult / wish3d / 位移 / velocity（_wish 每刻清零不可后采样，与票提示口径偏差记此）。
+- 未决：turtle ❌ 待裁决（见上）；t4 6 红归 W11-01；`_spawn_tick` 被动节拍后耗时未实测（全量 GUT 套件墙钟 test_spawning 628 s 未劣化可作旁证，正式 µs 计时留 W11-02 A 线）。

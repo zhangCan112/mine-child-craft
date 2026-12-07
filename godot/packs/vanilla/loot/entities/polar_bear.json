@@ -5,7 +5,8 @@
     "max": 2,
     "chance": 0.5,
     "requires_player_kill": false,
-    "looting_bonus": 1
+    "looting_bonus": 1,
+    "cooked_item": "minecraft:cooked_cod"
   },
   {
     "item": "minecraft:salmon",
@@ -13,6 +14,7 @@
     "max": 2,
     "chance": 0.5,
     "requires_player_kill": false,
-    "looting_bonus": 1
+    "looting_bonus": 1,
+    "cooked_item": "minecraft:cooked_salmon"
   }
 ]

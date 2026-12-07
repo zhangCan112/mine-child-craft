@@ -324,6 +324,10 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 		if n <= 0:
 			continue
 		var id := StringName(String(entry.get("item", "")))
+		# 票 W9-04 契约 3③：着火死亡（ctx.burning，引擎 _settle_loot 塞——待 W9-03 后补 mc_entity 2 行）
+		# → 有 cooked_item 的条目掉熟肉（jar furnace_smelt + entity_properties on_fire 分支烘）
+		if bool(ctx.get("burning", false)) and entry.has("cooked_item"):
+			id = StringName(String(entry.get("cooked_item", "")))
 		if not Mc.items.has(id):
 			continue
 		out.append(Mc.items.stack(id, n))
@@ -348,11 +352,12 @@ func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _play
 
 
 # ===== 票 W7-05 契约 3：can_spawn——Java 1.18+ 敌对规则（数值全经 rule，V#39–#41）=====
-# 序：类别（M1 只 hostile）→ 上限 cap × chunk_count/289 → 方块光 0 → 有效天光 ≤7 → 抽签
-# sky ≤ rand(0..7) → is_surface（M1 无洞穴）。引擎已做空间 / 环带 / 一次一 def。
+# 票 W9-04 契约 5：被动 / 环境分支——cap 按类别（mob_cap[category]）、不需黑暗 / 不抽签、
+# spawn_passive_grass_only 真 → 脚下方块必须是草方块（ctx.ground 引擎塞）；ambient M1 平原
+# 无洞穴不刷（spawn_table_ambient 留空 ⇒ 引擎侧天然不尝试，此分支仅兜底）；aquatic 不刷。
 func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
-	if def == null or def.category != &"hostile":
-		return false  # M1 只敌对每刻节拍（passive W9–10 开）
+	if def == null or def.category == &"aquatic":
+		return false
 	var rules := Mc.hooks.get_hook(&"rule")
 	var r := func(name: StringName, default: Variant) -> Variant:
 		return rules.call(name, default) if rules.is_valid() else default
@@ -361,6 +366,12 @@ func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 		* float(int(ctx.get("chunk_count", 0))) / 289.0)
 	if int(ctx.get("category_count", 0)) >= cap:
 		return false
+	if def.category != &"hostile":
+		# 被动 / 环境：草方块门（规则开时）+ 不需黑暗（原版被动昼刷）
+		if bool(r.call(&"spawn_passive_grass_only", false)) \
+				and ctx.get("ground", &"") != &"minecraft:grass_block":
+			return false
+		return true
 	if int(ctx.get("block_light", 0)) != 0:
 		return false  # Java 1.18+ 敌对方块光必须 0
 	var sky := int(ctx.get("sky_light", 0))

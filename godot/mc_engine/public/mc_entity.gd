@@ -3,7 +3,7 @@
 ## 战斗结算（票 W8-03）：damage() = damage_amount 钩子 + 无敌帧补差不重置（V#24）+ entity_hurt [entity, amount, source] 3 元 + 自动击退（source.knockback 优先）+ 致死 _die（died → entity_died → entity_drops / xp_reward 掉落链）；knockback 叠加 _v（与玩家同口径）
 ## interface: def / health / rng / data · damage / heal / despawn / knockback / teleport / launch / nav_to / stop_nav / can_see / play_anim / add_goal / remove_goal / target · died / hurt / nav_finished
 ## 依赖: Mc（门面）、McEntityDef / McRayHit、McEntities（LAYER_* 与清单）；internal：rule_defaults / goal_selector / nav_grid（W7-02）
-## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、test_goal_selector.gd 经 Mc.entities.spawn）
+## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、test_goal_selector.gd 经 Mc.entities.spawn；test_passive_aquatic.gd 水中积分 / 离水窒息 W9-03）
 ## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）；ballistic 积分 + 溅射归本文件
 ##   _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
 ##   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
@@ -51,6 +51,8 @@ var _wish: Vector3 = Vector3.ZERO
 var _jump_req: bool = false
 # 票 W7-04：goal launch 冲量缓冲（格/刻；本刻积分合并后清零——不被 _v 覆写）
 var _impulse: Vector3 = Vector3.ZERO
+# 票 W9-03：水生（category aquatic）判水结果（每刻 _integrate 算一次；离水窒息 _tick_mob 读；非 aquatic 恒 false）
+var _in_water: bool = false
 
 # 票 W7-03 表现层内部状态（非登记成员）：_mats 实例材质（红闪 / 渐隐）· _mat_base 材质底色 ·
 # _flash_left 红闪剩余刻 · _dying_left / _death_total 倒地剩余 / 总刻 · _last_pos 上刻位置（摆腿位移）
@@ -180,6 +182,28 @@ func _integrate() -> void:
 		velocity = (_v + _impulse) * 20
 		_impulse = Vector3.ZERO
 		return
+	# 票 W9-03 契约 1（lead 授权）：水生 = def.category aquatic（零新 physics_kind）——判水每刻一次（身格中点格
+	# is_fluid，W7-05 燃烧段同读法；0.5 = 身格中点结构常量）；水中三维积分：w（wish3d，缺省回退水平 _wish ⇒
+	# nav 驱动 goal 水中同样可走）× move_speed × mult 经 water_drag 阻力序列（W6-03 键复用）、无重力、不读落地钳；
+	# wish_y 为垂直wish（负 = 下沉）；离水走 character 分支 × aquatic_land_mult（窒息归 _tick_mob）
+	var aquatic := def.category == &"aquatic"
+	if aquatic:
+		_in_water = _cell_fluid(global_position + Vector3.UP * def.hitbox.y * 0.5)
+	if aquatic and _in_water:
+		var w3: Vector3 = _wish
+		if data.has("wish3d") and data["wish3d"] is Vector3:
+			w3 = data["wish3d"]
+		var drag: float = float(_Rule.value(&"water_drag"))
+		_v = _v * drag + w3 * def.move_speed * mult * (1.0 - drag)
+		if data.has("wish_y"):
+			_v.y = float(data["wish_y"])
+		if is_on_floor():
+			_v.y = maxf(_v.y, 0.0)
+		velocity = (_v + _impulse) * 20
+		_impulse = Vector3.ZERO
+		return
+	if aquatic:
+		mult *= float(_Rule.value(&"aquatic_land_mult"))
 	_v.x = _wish.x * def.move_speed * mult
 	_v.z = _wish.z * def.move_speed * mult
 	if _jump_req:
@@ -604,6 +628,7 @@ func _settle_loot(cause: StringName) -> void:
 			"last_attacker": data.get("hurt_by"),
 			"looting_level": 0,
 			"cause": cause,
+			"burning": bool(data.get("burning", false)) or cause == &"on_fire",  # 票 W9-04 契约 3②：着火熟肉
 		}
 		var drops_v: Variant = drops_cb.call(self, ctx)
 		if drops_v is Array:
@@ -734,6 +759,28 @@ func _tick_mob() -> void:
 		_tick_despawn()
 	if def.burns_in_daylight:
 		_tick_burn()
+	if def.category == &"aquatic":
+		_tick_drown()
+
+
+# 格是否流体（def() 为 null 视为非流体；W7-05 燃烧段同读法）
+func _cell_fluid(p: Vector3) -> bool:
+	var st := Mc.world.get_block(_Topo.floor_pos(p))
+	return st != null and st.def() != null and (st.def() as McBlockDef).is_fluid
+
+
+# 票 W9-03 契约 1：离水窒息——data._dry 每刻 +1（回水归 0），达 aquatic_drown_ticks 后每 drown_damage_ticks
+# 扣 drown_damage（W6-01 键复用）{kind: drown}；零包 aquatic_drown_ticks 0 ⇒ 永不窒息（T3）
+func _tick_drown() -> void:
+	if _in_water:
+		data["_dry"] = 0
+		return
+	var dry := int(data.get("_dry", 0)) + 1
+	data["_dry"] = dry
+	var hold := int(_Rule.value(&"aquatic_drown_ticks"))
+	var every := int(_Rule.value(&"drown_damage_ticks"))
+	if hold > 0 and every > 0 and dry >= hold and (dry - hold) % every == 0:
+		damage(float(_Rule.value(&"drown_damage")), {"kind": &"drown"})
 
 
 func _tick_despawn() -> void:

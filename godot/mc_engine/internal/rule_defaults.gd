@@ -95,7 +95,6 @@ const _DEFAULTS := {
 	# ===== 票 W7-05：刷怪段（计划 §1.6 表；零包缺省非原版数 ⇒ 区间空 / 抽签恒拒 / 永不烧）=====
 	&"spawn_min_dist": 0,
 	&"spawn_max_dist": 0,
-	&"mob_cap": {},  # {hostile: 70, ...}（VanillaPack can_spawn 读；cap × chunk_count / 289）
 	&"spawn_max_sky_light": 0,
 	&"spawn_sky_roll_max": 0,
 	&"spawn_table": {},  # {<biome>: {<def id>: 权重}}（引擎选 def）
@@ -164,6 +163,16 @@ const _DEFAULTS := {
 	&"double_tap_ticks": 0,
 	&"touch_look_sens": 0.0,
 	&"touch_classic_tap": false,
+	# ===== 票 W9-04：被动刷怪段（m1-w9-plan §1.8 表；零包缺省非原版数 ⇒ 被动不刷 / 被动 XP 0）=====
+	&"mob_cap": {"hostile": 0},  # 原版 {hostile: 70, passive: 10, ambient: 15, aquatic: 5}（零包敌对 0 ⇒ 不刷）
+	&"spawn_passive_interval": 0,  # 400 tick 被动 / 环境节拍；0 = 该类不刷
+	&"spawn_passive_grass_only": false,  # 被动只刷草方块上（VanillaPack can_spawn 读 ctx.ground）
+	&"spawn_table_passive": {},  # {<def id>: 权重}（plains creature，rules.json）
+	&"spawn_table_ambient": {},  # {<def id>: 权重}（plains ambient，M1 平原无洞穴留空）
+	&"passive_xp": {},  # {<def id>: xp}（VanillaPack xp_reward 被动分支读；原版值 rules.json）
+	# ===== 票 W9-03：水生段（引擎读点；零包缺省 1.0 / 0 ⇒ 陆地不减速、离水不窒息，T3 零包）=====
+	&"aquatic_land_mult": 1.0,
+	&"aquatic_drown_ticks": 0,
 }
 
 

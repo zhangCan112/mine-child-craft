@@ -1,0 +1,27 @@
+{
+  "id": "squid",
+  "sample_rate": 20,
+  "animations": {
+    "move": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "rotate": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "move": 9,
+    "rotate": 1
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "squid/squid.png"
+}

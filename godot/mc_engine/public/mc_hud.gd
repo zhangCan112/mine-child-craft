@@ -1,5 +1,5 @@
 ## mc_hud.gd — public
-## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换、屏幕栈开 / 关、toast、内部 _open_screen / 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03，plan §1.9）；
+## 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换（随包回滚，票 W11-01 G2）、屏幕栈开 / 关、toast、内部 _open_screen / 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03，plan §1.9）；
 ##   death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）；票 W10-02：set_skin 运行期热重建常驻（屏幕栈不动）+ 按 skin.touch 切 McInput 触控模式 + 挂内部组件 touch_controls + 开局按 is_touch 自动选皮（消 vanilla_pack 反射）；成员数 5 不变
 ## interface: register_skin(skin) / set_skin(id) / open(screen, blocks_input) / close(screen) / toast(text, seconds)
 ## 依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、public/hud/touch_controls_base.tscn、McHudSkin
@@ -17,6 +17,9 @@ const _DESKTOP_SKIN := &"java_desktop"
 
 # 皮肤登记表：id → McHudSkin
 var _skins: Dictionary = {}
+# 票 W11-01 G2：皮肤归属（皮肤 id → 包 id；McPacks._begin_pack 写 _loading_id，卸包按包回滚）
+var _skin_owner: Dictionary = {}
+var _loading_id: StringName = &""
 var _current_skin: StringName = &"mc_bare"
 # 屏幕栈（栈顶 = back）
 var _stack: Array[Control] = []
@@ -84,6 +87,7 @@ func register_skin(skin: McHudSkin) -> void:
 		push_error("McHUD.register_skin：skin 为空或 id 为空，忽略")
 		return
 	_skins[skin.id] = skin
+	_skin_owner[skin.id] = _loading_id
 	# 票 W4-03 契约 5 补充：持久化皮肤与本包 id 相同 → 即刻生效（_ready 时本包未载入，
 	# 仅 _ready 检查会漏 vanilla 等后注册皮肤）
 	if _Settings.skin() == String(skin.id):
@@ -184,6 +188,31 @@ func toast(text: String, seconds := 2.0) -> void:  # t3:allow 2.0 = API §3.8 �
 
 
 # ===== 内部（下划线，不计 T1） =====
+
+# ===== McPacks._registries() 协议（票 W11-01 G2：皮肤随包回滚，与 blocks / items / recipes 同一 _begin/_end/_rollback）=====
+
+func _begin_pack(id: StringName) -> void:
+	_loading_id = id
+
+
+func _end_pack() -> void:
+	_loading_id = &""
+
+
+# 卸载回滚：摘除本包注册的皮肤；当前皮肤被摘 → 回落 mc_bare（set_skin 同口径：触控模式 + 常驻热重建）
+func _rollback(id: StringName) -> void:
+	var lost := false
+	for sid_v in _skin_owner.keys():
+		if _skin_owner[sid_v] != id:
+			continue
+		var sid: StringName = sid_v
+		_skins.erase(sid)
+		_skin_owner.erase(sid)
+		if sid == _current_skin:
+			lost = true
+	if lost:
+		set_skin(&"mc_bare")
+
 
 # HUD 根树惰性建（hud_root 建一次；GrabbedItemStackView 全树唯一由其保证）
 func _ensure_root() -> void:

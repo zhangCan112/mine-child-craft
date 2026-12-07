@@ -8,6 +8,7 @@
   "data": {
     "blocks": "blocks/**/*.tres",
     "items": "items/**/*.tres",
-    "recipes": "recipes/**/*.tres"
+    "recipes": "recipes/**/*.tres",
+    "entities": "entities/**/*.tres"
   }
 }

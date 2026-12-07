@@ -153,11 +153,43 @@
       "bee/bee.png": {
         "sha1": "078166e9c8b596776e6b488be5285bf21beb6e9b",
         "bytes": 422
+      },
+      "fish/cod.png": {
+        "sha1": "e45fc42c38f11e24a75046348bc860afdbb5f0b1",
+        "bytes": 274
+      },
+      "fish/salmon.png": {
+        "sha1": "0d4c7a022d8a4e51e78a6d011c794074e8f0f8c6",
+        "bytes": 486
+      },
+      "fish/pufferfish.png": {
+        "sha1": "6f90a1ff374daeb41fcd868045d56486e5f1b58a",
+        "bytes": 535
+      },
+      "fish/tropical_a.png": {
+        "sha1": "b78041b0689729fedd70af300ac6027efaf24251",
+        "bytes": 180
+      },
+      "squid/squid.png": {
+        "sha1": "877556ed50301a13092006f5b100e6f8383a2ec7",
+        "bytes": 408
+      },
+      "dolphin.png": {
+        "sha1": "7228f4efafaa78ca4184c354b54bd28f7d56cf2a",
+        "bytes": 612
+      },
+      "turtle/big_sea_turtle.png": {
+        "sha1": "0075bbf864657374ce3cf208f99db963d1dc02b4",
+        "bytes": 1205
+      },
+      "axolotl/axolotl_lucy.png": {
+        "sha1": "ee1fc3f0b89a68702049e0fecb326c09aab4568b",
+        "bytes": 453
       }
     },
-    "total_bytes": 29310
+    "total_bytes": 33463
   },
-  "generated_at": "2026-12-07T00:06:14.685Z",
+  "generated_at": "2026-12-07T01:54:56.836Z",
   "baked": {
     "zombie": {
       "id": "zombie",
@@ -602,7 +634,108 @@
       "anims": 0,
       "tracks": 0,
       "skipped_molang": {}
+    },
+    "cod": {
+      "id": "cod",
+      "texture": "fish/cod.png",
+      "geo_file": "cod.geo.json",
+      "bones": 6,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 3,
+        "swim": 3
+      }
+    },
+    "salmon": {
+      "id": "salmon",
+      "texture": "fish/salmon.png",
+      "geo_file": "salmon.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 3,
+        "swim": 3
+      }
+    },
+    "pufferfish": {
+      "id": "pufferfish",
+      "texture": "fish/pufferfish.png",
+      "geo_file": "pufferfish.geo.json",
+      "bones": 4,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 2,
+        "swim": 1
+      }
+    },
+    "tropical_fish": {
+      "id": "tropical_fish",
+      "texture": "fish/tropical_a.png",
+      "geo_file": "tropical_fish.geo.json",
+      "bones": 4,
+      "cubes": 5,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {}
+    },
+    "squid": {
+      "id": "squid",
+      "texture": "squid/squid.png",
+      "geo_file": "squid.geo.json",
+      "bones": 9,
+      "cubes": 9,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 9,
+        "rotate": 1
+      }
+    },
+    "dolphin": {
+      "id": "dolphin",
+      "texture": "dolphin.png",
+      "geo_file": "dolphin.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 1,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 5
+      }
+    },
+    "turtle": {
+      "id": "turtle",
+      "texture": "turtle/big_sea_turtle.png",
+      "geo_file": "turtle.geo.json",
+      "bones": 7,
+      "cubes": 8,
+      "anims": 4,
+      "tracks": 1,
+      "skipped_molang": {
+        "general": 4,
+        "ground_move": 4,
+        "move": 4,
+        "baby_move": 4
+      }
+    },
+    "axolotl": {
+      "id": "axolotl",
+      "texture": "axolotl/axolotl_lucy.png",
+      "geo_file": "axolotl.geo.json",
+      "bones": 11,
+      "cubes": 11,
+      "anims": 14,
+      "tracks": 124,
+      "skipped_molang": {
+        "swim_angle": 1
+      }
     }
   },
-  "baked_at": "2026-12-07T00:06:29.231Z"
+  "baked_at": "2026-12-07T01:55:48.756Z"
 }

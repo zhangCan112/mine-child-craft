@@ -29,6 +29,7 @@
     "max": 1,
     "chance": 0.008333333333333333,
     "requires_player_kill": true,
-    "looting_bonus": 0
+    "looting_bonus": 0,
+    "cooked_item": "minecraft:baked_potato"
   }
 ]

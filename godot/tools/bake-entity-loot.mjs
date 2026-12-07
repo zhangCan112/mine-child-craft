@@ -15,7 +15,12 @@ const SRC = join(ROOT, 'godot', '.cache', 'jar', 'data', 'minecraft', 'loot_tabl
 const OUT = join(ROOT, 'godot', 'packs', 'vanilla', 'loot', 'entities');
 const IDS = ['zombie', 'zombie_villager', 'husk', 'drowned', 'skeleton', 'stray', 'bogged',
   'creeper', 'spider', 'enderman', 'witch', 'slime', 'slime_medium', 'slime_small',
-  'phantom', 'creaking'];
+  'phantom', 'creaking',
+  // 票 W9-04 契约 3①：被动 20 + 水生 8（W9-03 已落盘）并入缺省
+  'cow', 'mooshroom', 'pig', 'sheep', 'chicken', 'rabbit', 'bat', 'wolf', 'fox',
+  'llama', 'polar_bear', 'goat', 'panda', 'armadillo', 'ocelot', 'parrot', 'horse', 'donkey',
+  'frog', 'bee',
+  'cod', 'salmon', 'tropical_fish', 'pufferfish', 'squid', 'dolphin', 'turtle', 'axolotl'];
 // 票 W9-01 契约 6：--ids 子集烘（缺省仍 16 敌对）
 let ids = IDS;
 const idsIdx = process.argv.indexOf('--ids');
@@ -26,6 +31,8 @@ function bake(json) {
   for (const pool of json.pools ?? []) {
     if (pool.conditions?.some((c) => c?.predicate?.type_specific?.type === 'minecraft:slime'
       && c.predicate.type_specific.size !== 1)) continue; // 非小号史莱姆 → 该池不出
+    // 票 W9-03：雷击限定池（damage_source_properties，如海龟 bowl）M1 无雷击 → 该池不出
+    if (pool.conditions?.some((c) => c.condition === 'minecraft:damage_source_properties')) continue;
     const items = (pool.entries ?? []).filter((e) => e.type === 'minecraft:item');
     if (!items.length) continue; // tag 条目（音乐碟等）跳过
     // 同池多 item 条目 = 池内均匀三选一（zombie 稀有铁锭/胡萝卜/马铃薯）：唯一名各摊池 chance/n；
@@ -53,6 +60,46 @@ function poolChance(pool) {
   return chance;
 }
 
+// 票 W9-04 契约 3①：着火熟肉——jar 写法 = furnace_smelt 函数 + entity_properties 条件
+// （实测 cow.json 1.21 形态：predicate.flags.is_on_fire，any_of 含 smelts_loot 附魔分支；
+// 票面"predicate.entity.type_specific.on_fire"为旧口径，以 grep 实测键路径为准）。
+// 烘焙简化：每条 {item, cooked_item?, min, max, chance…}——生肉条目加 cooked_item 指熟肉 id，
+// 语义 = ctx.burning 真 → VanillaPack 换熟肉 id；无烧炼配方的 item（如腐肉）无 cooked_item 不变。
+function isOnFireCond(c) {
+  if (!c || c.condition !== 'minecraft:entity_properties') return false;
+  const p = c.predicate ?? {};
+  if (p.flags?.is_on_fire === true) return true; // 1.21 实测键路径
+  return p.type_specific?.on_fire === true; // 票面旧口径兜底
+}
+
+function smeltConditionOnFire(fn) {
+  for (const c of fn.conditions ?? []) {
+    if (isOnFireCond(c)) return true;
+    if (c.condition === 'minecraft:any_of' && (c.terms ?? []).some(isOnFireCond)) return true;
+  }
+  return false;
+}
+
+// jar data/minecraft/recipe/*.json（type smelting，单 item ingredient）→ {生 id: 熟 id}
+function buildSmeltMap() {
+  const dir = join(ROOT, 'godot', '.cache', 'jar', 'data', 'minecraft', 'recipe');
+  const map = {};
+  if (!existsSync(dir)) return map;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith('.json') || f.includes('_from_')) continue; // 只取原生 smelting 配方
+    let j;
+    try { j = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch { continue; }
+    if (j?.type !== 'minecraft:smelting') continue;
+    const ing = j.ingredient;
+    const ids = typeof ing === 'string' ? [ing] : Array.isArray(ing) ? ing : [];
+    if (ids.length !== 1) continue;
+    const out = j.result?.id ?? j.result;
+    if (typeof out === 'string') map[ids[0]] = out;
+  }
+  return map;
+}
+const SMELT = buildSmeltMap();
+
 function parseEntry(itemEntry, pool) {
   let requiresPlayer = false;
   for (const c of pool.conditions ?? []) {
@@ -71,7 +118,10 @@ function parseEntry(itemEntry, pool) {
     }
   }
   return {item: itemEntry.name, min, max, chance: poolChance(pool),
-    requires_player_kill: requiresPlayer, looting_bonus: looting};
+    requires_player_kill: requiresPlayer, looting_bonus: looting,
+    ...(SMELT[itemEntry.name] && (itemEntry.functions ?? []).some((f) =>
+      f.function === 'minecraft:furnace_smelt' && smeltConditionOnFire(f))
+      ? {cooked_item: SMELT[itemEntry.name]} : {})};
 }
 
 mkdirSync(OUT, {recursive: true});

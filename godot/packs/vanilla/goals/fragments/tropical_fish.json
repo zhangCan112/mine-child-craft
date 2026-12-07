@@ -1,0 +1,22 @@
+{
+	"_source": "手落 = salmon 片段（票 W9-03 契约 8；bedrock 无 tropical_fish behavior，记偏差）",
+	"_handwritten": "no behavior_pack/entities/tropical_fish.json（W9-03）",
+	"id": "tropical_fish",
+	"goals": [
+		{
+			"goal": "Avoid",
+			"priority": 1,
+			"params": {"mob_tag": "player"}
+		},
+		{
+			"goal": "Swim",
+			"priority": 3,
+			"params": {}
+		},
+		{
+			"goal": "Swim",
+			"priority": 5,
+			"params": {}
+		}
+	]
+}

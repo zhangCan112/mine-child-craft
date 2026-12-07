@@ -1,0 +1,27 @@
+{
+  "id": "cod",
+  "sample_rate": 20,
+  "animations": {
+    "flop": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "swim": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "flop": 3,
+    "swim": 3
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "fish/cod.png"
+}

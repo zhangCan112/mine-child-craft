@@ -1,0 +1,26 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "dolphin",
+	"goals": [
+		{
+			"goal": "HurtByTarget",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "Avoid",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "Swim",
+			"priority": 5,
+			"params": {}
+		},
+		{
+			"goal": "RandomLookAround",
+			"priority": 7,
+			"params": {}
+		}
+	]
+}

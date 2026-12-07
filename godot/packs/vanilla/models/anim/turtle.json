@@ -1,0 +1,49 @@
+{
+  "id": "turtle",
+  "sample_rate": 20,
+  "animations": {
+    "general": {
+      "length": 0,
+      "loop": true,
+      "tracks": {
+        "eggbelly": {
+          "pos": [
+            [
+              0,
+              -0.08,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "ground_move": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "move": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    },
+    "baby_move": {
+      "length": 0,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "general": 4,
+    "ground_move": 4,
+    "move": 4,
+    "baby_move": 4
+  },
+  "skipped_files": [
+    "bee.animation.json",
+    "humanoid.animation.json",
+    "player.animation.json",
+    "player_firstperson.animation.json"
+  ],
+  "texture": "turtle/big_sea_turtle.png"
+}

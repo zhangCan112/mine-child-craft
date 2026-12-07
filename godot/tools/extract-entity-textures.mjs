@@ -59,6 +59,16 @@ const WANTED = [
   'horse/donkey.png',
   'frog/temperate_frog.png',
   'bee/bee.png',
+  // 票 W9-03 契约 8：水生 9 种（Java 1.21.4 路径，GitHub 目录实测 2026-12-07：鱼族在 fish/、热带鱼 = tropical_a
+  // 单图 + pattern 叠层、鱿鱼 / 海龟 / 美西螈在子目录）
+  'fish/cod.png',
+  'fish/salmon.png',
+  'fish/pufferfish.png',
+  'fish/tropical_a.png',
+  'squid/squid.png',
+  'dolphin.png',
+  'turtle/big_sea_turtle.png',
+  'axolotl/axolotl_lucy.png',
 ];
 
 function sha1Of(buf) {
