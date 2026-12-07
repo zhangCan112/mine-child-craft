@@ -94,6 +94,9 @@ static func reset_all(test: Node, remove_slots := false) -> void:
 	if Mc.world != null:
 		Mc.world._generators.clear()
 		Mc.world._gen_owner.clear()
+		# 世界种子（_seed，start_world / 读档 / 生成器夹具写入）：实体 rng 种子 = hash([world.seed, def.id, seq])（mc_entity.gd:90）——
+		# 残留种子改同序号实体的随机轨迹（test_passive_aquatic ②⑤ 的 y 区间 / 位移比随之上漂）→ 回缺省 0
+		Mc.world._set_seed(0)
 	# 实体懒建模型缓存 / 未加载列挂起表 / 测试注入拾取目标
 	if Mc.entities != null:
 		Mc.entities._visual_cache.clear()

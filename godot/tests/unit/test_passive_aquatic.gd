@@ -39,6 +39,10 @@ func before_each() -> void:
 	_items = {}
 	_orb_values = {}
 	_died_ids = {}
+	# 票 R1-03：cod_swim_range / 离水窒息的 y 区间与 wish3d 轨迹随实体 rng 种子（含进程级 _seq）漂移 → 每用例从 0 起算（同干净进程口径）
+	Mc.entities._seq = 0
+	# 同因：world.seed 残留（start_world / 读档套件写入、不随卸包回滚）改 rng 种子 → 自带缺省种子 0（同干净进程）
+	Mc.world._set_seed(0)
 	await PN.setup(self, DEFS)
 
 
@@ -261,6 +265,9 @@ func test_squid_ink() -> void:
 	_pool(BIG_X0, BIG_Z0, BIG_W)
 	var center := Vector3(8.5, 1.0, 8.5)  # 深 1 格：受击上抛 0.4 不出水
 	var atk := Vector3(15.5, 0.1, 8.5)  # 7 格：Avoid RANGE 6 外（鳕鱼基线不触 Avoid）
+	# 票 R1-03：实体 rng 种子 = hash([world.seed, def.id, 进程级 _seq])（mc_entity.gd:90）——本用例的「鱿鱼 / 鳕鱼位移比」随 _seq 漂移，
+	# 固定到单套件干净进程的序号（squid 5 / 鳕鱼 6），不依赖同 worker 前序套件的 spawn 次数
+	Mc.entities._seq = 5
 	var squid := Mc.entities.spawn(&"minecraft:squid", center)
 	assert_ne(squid, null)
 	if squid == null:

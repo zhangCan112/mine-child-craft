@@ -36,6 +36,10 @@ func after_each() -> void:
 	Mc.blocks._rollback(&"test")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
+	# 票 R1-03 探针 A：释放本测试节点下的玩家 / 地面碰撞体
+	for c in get_children():
+		if c is McPlayer or c is StaticBody3D:
+			c.free()
 
 
 func _mob(pos: Vector3) -> McEntity:

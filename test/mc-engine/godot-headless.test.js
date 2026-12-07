@@ -123,6 +123,8 @@ const partitionShuffle = (scripts, seed) => {
   return {groups, load};
 };
 
+// shuffleSeed 由测试体在调 runWorker 前置（0 = 原分桶）
+let shuffleSeed = 0;
 const runWorker = (i, scripts) => new Promise((resolve) => {
   const cfgPath = `res://test-results/.gut_worker_${i}.json`;
   const xmlPath = path.join(RESULTS, `.junit_worker_${i}.xml`).replace(/\\/g, '/');
@@ -131,9 +133,12 @@ const runWorker = (i, scripts) => new Promise((resolve) => {
   }));
   const args = ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
     `-gconfig=${cfgPath}`, '-gexit', `-gjunit_xml_file=${xmlPath}`];
+  // 票 R1-03：跑前删本 worker 旧 junit——超时被杀的 worker 不许沿用上次绿文件（判定 ④ 会读到陈旧 xml）
+  fs.rmSync(path.join(RESULTS, `.junit_worker_${i}.xml`), {force: true});
+  // 乱序模式轮询分桶不做权重均衡：worker 0（存档组全在）+ 抽中 test_spawning 等 600 s 级套件即超 1200 s → 超时放宽一倍
   const t0 = Date.now();
   const child = spawn(GODOT, args, {stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT,
-    timeout: TIMEOUT_MS, killSignal: 'SIGKILL'});
+    timeout: shuffleSeed ? TIMEOUT_MS * 2 : TIMEOUT_MS, killSignal: 'SIGKILL'});
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
   child.stderr.on('data', (d) => { out += d; });
@@ -175,6 +180,26 @@ test('GUT headless 全量通过', async (t) => {
   const gdScripts = walk(path.join(GODOT_DIR, 'tests'), ['.gd'])
     .filter((f) => /^test_.+\.gd$/.test(path.basename(f)));
   // GUT_SELECT：单进程 -gselect（调试单脚本/套件用；子集合理应不过全量套件数门禁）
+  if (process.env.GUT_SELECT && process.env.GUT_SELECT.includes(',')) {
+    // 票 R1-03 pair 复现：GUT 9.7 的 -gselect 不认逗号 → 逗号项各按唯一文件名子串解析成脚本表，走 -gconfig 同进程按序跑
+    const {spawnSync} = require('node:child_process');
+    const picked = process.env.GUT_SELECT.split(',').map((token) => {
+      const hits = gdScripts.filter((f) => path.basename(f).includes(token));
+      assert.strictEqual(hits.length, 1, `GUT_SELECT 项「${token}」须唯一命中一个 test_*.gd，实际 ${hits.length}`);
+      return 'res://' + path.relative(GODOT_DIR, hits[0]).replace(/\\/g, '/');
+    });
+    const cfgPath = 'res://test-results/.gut_pair.json';
+    fs.writeFileSync(path.join(RESULTS, '.gut_pair.json'), JSON.stringify({tests: picked, log_level: 1}));
+    const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
+      `-gconfig=${cfgPath}`, '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
+      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
+    const out = (r.stdout || '') + (r.stderr || '');
+    const xml = fs.existsSync(XML) ? fs.readFileSync(XML, 'utf8') : '';
+    console.log(`GUT_PAIR ${picked.join(' → ')}`);
+    assert.strictEqual(r.status, 0, `godot exit ${r.status}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`);
+    assert.ok(countTag(xml, 'testcase') >= 1, `GUT_SELECT=${process.env.GUT_SELECT} 未命中用例\n${out}`);
+    return;
+  }
   if (process.env.GUT_SELECT) {
     const {spawnSync} = require('node:child_process');
     const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s',
@@ -190,7 +215,7 @@ test('GUT headless 全量通过', async (t) => {
   // ③ 套件级并行（绝对路径 → res:// 相对路径）
   const resScripts = gdScripts.map((f) =>
     'res://' + path.relative(GODOT_DIR, f).replace(/\\/g, '/'));
-  const shuffleSeed = Number(process.env.GUT_SHUFFLE || 0);
+  shuffleSeed = Number(process.env.GUT_SHUFFLE || 0);
   const {groups, load} = shuffleSeed
     ? partitionShuffle(resScripts, shuffleSeed)
     : partition(resScripts);
