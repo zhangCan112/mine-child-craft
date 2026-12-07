@@ -1,7 +1,7 @@
 ## goal_fixture.gd — test
 ## 职责：W7-04 goal 库测试公共夹具（票 W7-04 验收 2）：zombie / arrow def 注册（.tres，一次）、平地 / 水池、
 ##   玩家注入、rule 覆盖（W8 票未落键的临时表，after 还原）、tick 推进
-## interface: register_defs / fill_floor / put_floor_body / put_water / make_player / push_ticks / push_rules / pop_rules
+## interface: register_defs / register_paths / fill_floor / put_floor_body / put_water / make_player / push_ticks / push_rules / pop_rules
 ## 依赖: Mc.entities / world / game / hooks、McEntityDef、chunk_column
 ## 可测性: headless GUT（tests/unit/test_goals_*.gd 共用）
 ## 禁止事项: 不加 class_name Mc；不引用 Time.get_ticks；def 注册幂等（按 _defs 实况，不用进程级「已注册」门——票 R1-03）
@@ -17,9 +17,15 @@ const DEF_OWNER := &"test:goal_fixture"
 # 随 vanilla 卸包回滚，旧 static _defs_done 门在首个卸包后永久失效 ⇒ 零包用例 spawn zombie 得 null（顺序依赖）。
 # 走 Mc.entities._loading_id 登记窗口：与包加载同口径放行（世界有列时窗口外注册会被守卫拒）
 static func register_defs() -> void:
+	register_paths(["res://packs/vanilla/entities/zombie.tres", "res://packs/vanilla/entities/arrow.tres"])
+
+
+# 任意 .tres def 直登（同 DEF_OWNER 归属；R1-04 ⑧：vanilla manifest 无 data.entities，vanilla 实体 def 从不随包登记——
+# 只被前序套件夹具以空 owner 直登且永不回滚 ⇒ 依赖「别的套件先跑」；依赖 vanilla def 的套件须在此自带）
+static func register_paths(paths: Array[String]) -> void:
 	var prev: StringName = Mc.entities._loading_id
 	Mc.entities._loading_id = DEF_OWNER
-	for res_path in ["res://packs/vanilla/entities/zombie.tres", "res://packs/vanilla/entities/arrow.tres"]:
+	for res_path in paths:
 		var def: McEntityDef = load(res_path)
 		if not Mc.entities._defs.has(def.id):
 			Mc.entities.register(def)

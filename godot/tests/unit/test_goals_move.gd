@@ -127,6 +127,10 @@ func test_avoid() -> void:
 	assert_true(g.can_start(e), "6 格内敌对 tag → can_start 真")
 	e.add_goal(g, 4)
 	var d0 := e.global_position.distance_to(threat.global_position)
+	# 票 R1-04 ⑨：替身威胁也带默认 RandomStroll（wander_interval 4 覆盖 ⇒ 1/4 决策刻起步），走不走 / 往哪走随实体 rng
+	# 种子（含进程级 _seq）——单跑 / 前序换套件即「威胁斜着追上来」距离拉不开（R1-03 ⑥ 只清 tps / 钩子治不到）。
+	# 替身只当「威胁坐标」用：停其物理积分（AI 仍在跑，但不位移），断言对象 = e 的逃离位移
+	threat.set_physics_process(false)
 	await FX.push_ticks(self, 10)
 	assert_true(e.global_position.distance_to(threat.global_position) > d0 + 1.0, "远离威胁")
 	g.mob_tag = &"passive"

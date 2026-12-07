@@ -22,6 +22,10 @@ func after_each() -> void:
 
 # ① register_action 后 is_pressed 随 Input.action_press 真 / 假
 func test_register_and_is_pressed() -> void:
+	# 票 R1-04：GUT 续跑协程的上下文随前一脚本末次 await 变——若在 physics_frame 信号回调里起跑，Godot 的
+	# Input.is_action_just_pressed 走物理帧口径判假（实测 inventory_screen → mc_input：pressed 真、just_pressed 假）。
+	# 先落回 process 帧再测（与单跑口径一致）
+	await get_tree().process_frame
 	_register(&"hotbar_1", KEY_1)
 	assert_false(Mc.input.is_pressed(&"hotbar_1"), "未按 → 假")
 	Input.action_press(&"mc_hotbar_1")

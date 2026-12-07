@@ -257,9 +257,13 @@ func test_enderman() -> void:
 	if cam != null:
 		cam.rotation.x = asin(dir.y / dir.length())
 	var guard := 0
+	# 票 R1-04：末影人自带 RandomStroll，随机轨迹随实体 rng 种子（含进程级 _seq）变——走离 3 格 reach / 遮断视线即 14 刻不 angry
+	#（全量 w0 在 test_save 之后两次复现，pair 不复现）。直视段只当坐标靶：停物理积分（AI 照跑、不位移），断言后恢复
+	e.set_physics_process(false)
 	while guard < 14 and not bool(e.data.get("angry", false)):
 		await FX.push_ticks(self, 1)
 		guard += 1
+	e.set_physics_process(true)
 	assert_true(bool(e.data.get("angry", false)), "直视 ≤ 10+ tick → angry（%d tick）" % guard)
 	assert_eq(e.target(), p, "target() == 玩家")
 	# 被击 → tp_cd = 0 → 下一 tick 瞬移

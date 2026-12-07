@@ -143,6 +143,12 @@ func test_hotbar_reset() -> void:
 		return
 	_charge(10000)
 	p.attack()  # 满充打一次
+	# 票 R1-04 ⑬：setter 记 _last_attack_tick = tick_count，_reset_fight 等 1 物理帧——该帧恰跨刻边界则 t=1（0.272）
+	# 是否跨边界取决于用例体恢复点在 3 帧周期里的相位（随前序套件末次 await 变；passive_e2e → combat 实测红）。
+	# 先对齐刻边界（退出时处在新刻第 2 帧起）再走 setter：之后 1 帧必不跨刻，t = 0
+	var tb := Mc.clock.tick_count
+	while Mc.clock.tick_count == tb:
+		await get_tree().physics_frame
 	p.selected_slot = 1  # 触发 setter → _last_attack_tick = tick_count
 	await _reset_fight(zs)
 	assert_almost_eq(p.attack(), 0.208, 0.001, "换格后 t 归 0 → mult 0.208（空手）")

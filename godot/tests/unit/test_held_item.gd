@@ -128,9 +128,11 @@ func test_swing() -> void:
 		await get_tree().process_frame
 	assert_eq(_held._t, t0, "attack 一帧 → _t == T")
 	var base_rot: Vector3 = _held._base_rot
-	# 逐 tick −1
+	# 逐 tick −1（票 R1-04 ⑪：按实际经过的刻数断言——headless 迭代卡顿一次跑多步物理帧时，尾部 +1 物理帧 / process 帧窗内可跨 >1 刻，
+	# 固定写 t0 − 1 是并行负载下的偶发红，非顺序依赖）
+	var t_tick := Mc.clock.tick_count
 	await _ticks(1)
-	assert_eq(_held._t, t0 - 1, "每 tick −1")
+	assert_eq(_held._t, t0 - (Mc.clock.tick_count - t_tick), "每 tick −1")
 	# 6 tick 后回 0 且 Hand.rotation 回初始
 	for i in range(t0):
 		await _ticks(1)

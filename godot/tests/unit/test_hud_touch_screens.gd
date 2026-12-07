@@ -242,6 +242,11 @@ func test_06_hotbar_drag_out_drop() -> void:
 	p.selected_slot = 0
 	await get_tree().process_frame
 	var before := Mc.entities.all().size()
+	# 票 R1-04 ⑩：_touch_tap(&"drop") 只在 2 个物理帧内可见，而玩家只在刻首帧消费（非首帧锁存要求消费时仍按住——点按不满足）
+	# ⇒ 点按落帧相位决定丢弃与否；相位 = Mc.input 帧计数与玩家 _f 周期的相对错位，随 start_world 时刻（前序套件帧数）变。
+	# 实测：前置空转 k 个物理帧，k mod 3 == 0 红、其余绿。夹具对齐：等到玩家刻首帧（_f == -1，本帧即首帧）再发拖拽序列
+	while int(p._f) != -1:
+		await get_tree().physics_frame
 	var start: Vector2 = _Layout.touch_slot_rect(_canvas(), 0).get_center()
 	var end_pos: Vector2 = start + Vector2(0, 60)  # 下拖 60 px（> TOUCH_BUTTON 48，终点出快捷栏底）
 	hotbar._on_slot_input(0, _touch_ev(start, true))

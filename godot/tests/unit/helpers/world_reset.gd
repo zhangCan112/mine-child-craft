@@ -1,6 +1,6 @@
 ## world_reset.gd — test
 ## 职责：GUT 用例清场（W5 审查 §4）：关屏解阻断 + 释放 Mc.game.player + 停流式 + 复位读档槽 + 流式器 / 调度器清空 + _end() + 卸包 + 清实体 + 释放 mc_* 动作 + 删槽；
-##   票 R1-03 reset_all()：其上把 autoload 级共享状态归零——钩子表清空、Settings 回缺省（不写盘）、physics_ticks_per_second 回 60、昼夜回正午（须在卸包前）、生成器表 / 实体缓存 / 挂起表 / 夹具直登 def 清空、触控态 / 指针复位、事件总线摘测试订阅 + 失效订阅
+##   票 R1-03 reset_all()：其上把 autoload 级共享状态归零——钩子表清空、Settings 回缺省（不写盘）、physics_ticks_per_second 回 60、昼夜回正午（须在卸包前）、生成器表 / 实体缓存 / 挂起表 / 实体序号 _seq / 夹具直登 def 清空、触控态 / 指针复位、事件总线摘测试订阅 + 失效订阅
 ## interface: static func reset(test: Node, remove_slots := false) · reset_all(test: Node, remove_slots := false) · remove_save_slots()
 ## 依赖: Mc 门面（hud / game / world / packs / entities / hooks / events / input / clock）、internal/settings.gd（静态单例白盒）、InputMap、ProjectSettings、Engine.physics_ticks_per_second
 ## 可测性: 全部调 reset / reset_all 的套件 after_each / after_all（streaming / survival / food_eat / drown / block_updates / save / water_swim / light_edit / clock / day_one_loop /
@@ -89,6 +89,9 @@ static func reset_all(test: Node, remove_slots := false) -> void:
 		st.set("_dirty", false)
 	# 物理帧率：test_clock 提到 240 提速，process 级残留会改后续套件的 move_and_slide 积分步长
 	Engine.physics_ticks_per_second = DEFAULT_TPS
+	# ProjectSettings 视距键（test_play_scene 进场提速写 3）：进程级、不随世界回滚 → 后续套件 _default_radius 读到 3（R1-04）；回「未定义」
+	if ProjectSettings.has_setting("mc/world/view_radius_chunks"):
+		ProjectSettings.clear("mc/world/view_radius_chunks")
 	# 世界生成器：包全卸后 vanilla / gen_fixture 的已随包回滚，剩下的 = owner 空的会话外登记（test_terrain_plains
 	# GenProbe 泄漏，R1-03）→ 清空，防后续 start_world 的列被探针改写
 	if Mc.world != null:
@@ -102,6 +105,8 @@ static func reset_all(test: Node, remove_slots := false) -> void:
 		Mc.entities._visual_cache.clear()
 		Mc.entities._pending.clear()
 		Mc.entities._test_player = null
+		# 实体序号（rng 种子第三维，mc_entity.gd:90）：前序套件的 spawn 次数改后续实体的随机轨迹（R1-03 aquatic / R1-04 spawning.test_burn）→ 归零
+		Mc.entities._seq = 0
 		# 直登 def（goal_fixture.register_defs，owner test:goal_fixture）不随包回滚 → 摘除，防后续套件载 vanilla 时撞「重复 id」
 		for did_v in Mc.entities._def_owner.keys():
 			if Mc.entities._def_owner[did_v] == &"test:goal_fixture":

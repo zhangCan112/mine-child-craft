@@ -15,6 +15,13 @@ var _world_ended := false
 
 func before_all() -> void:
 	ProjectSettings.set_setting("mc/world/view_radius_chunks", 3)  # 进场提速（同 hud_shot play 口径）
+	Mc.game.player = null  # 前序套件残留的已释放玩家体会让 _wait_player 提前返回
+
+
+func after_all() -> void:
+	# 票 R1-04 ⑭：ProjectSettings 是进程级——不还原则 Mc.game._default_radius() 对后续套件恒 3
+	# （test_pause_settings「0 → 缺省（桌面 10）」实测 3；play_scene → day_one_loop 天光红同疑）；project.godot 原本未定义该键 → clear
+	ProjectSettings.clear("mc/world/view_radius_chunks")
 
 
 func before_each() -> void:

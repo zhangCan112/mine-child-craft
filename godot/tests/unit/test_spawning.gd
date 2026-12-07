@@ -21,7 +21,13 @@ var _rule_handles: Array[int] = []
 func before_each() -> void:
 	# 昼夜 tod 跨套件残留（Mc.clock 是 autoload）：先回白天，防上一用例的夜在 start_world 期间刷怪
 	Mc.clock.set_time_of_day(6000)
+	# 票 R1-04 ⑧：实体 rng 种子 = hash([world.seed, def.id, 进程级 _seq])（同 R1-03 aquatic 根因）——前序套件 spawn 次数改 _seq ⇒
+	# test_burn 的僵尸随机轨迹变（item_entity → spawning 实测：40 tick 内走出树荫，天光 11 < 12 不烧红）→ 每用例从 0 起算
+	Mc.entities._seq = 0
 	FX.register_defs()
+	# 票 R1-04 ⑧：minecraft:sheep 自带（vanilla manifest 无 data.entities ⇒ 不随包登记；此前靠前序 e2e 套件夹具
+	# 以空 owner 直登且永不回滚——同 worker 前序不是 e2e 时「未注册 minecraft:sheep」，passive_day_spawn / passive_cap 红）
+	FX.register_paths(["res://packs/vanilla/entities/sheep.tres"])
 	if not Mc.entities._defs.has(&"test:creeper"):
 		var c := McEntityDef.new()
 		c.id = &"test:creeper"
