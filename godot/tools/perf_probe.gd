@@ -11,7 +11,8 @@
 #       引擎行为；唯一写世界处 = 离线探针在视野外生成 3×3 列并立即丢弃（录制结束之后）。不 end_world(save)，
 #       autosave 6000 tick 内不触发 → PO 存档不被改写。
 # 依赖：Mc（autoload → 须经 perf_probe.tscn 运行，-s 不可行）、internal/{light_engine,chunk_mesher,chunk_column}
-# 用法：Godot --path godot res://tools/perf_probe.tscn -- --mode=walk --seconds=60 [--slot=1 --seed=1 --warmup=1]
+# 用法：Godot --path godot res://tools/perf_probe.tscn -- --mode=walk --seconds=60 [--slot=1 --seed=1 --warmup=1 --radius=8 --ready-radius=4]
+#       （票 R2-06：--ready-radius=N 传给 start_world 的 ready_radius，缺省不传 = 引擎缺省内圈；--slot=-1 起新世界不碰存档）
 #       → test-results/perf_probe_<mode>.json + 合并 perf_probe.json + 仓库根 .scratch/mc-engine/perf-desktop.md
 #       （同目录 perf-desktop-analysis.md 存在则附其正文）；--print-fps 可同进程交叉验证
 # 变更：R2-03 新建。
@@ -36,6 +37,7 @@ var _seed := 1
 var _slot := 1
 var _warmup := 1
 var _radius := -1
+var _ready_radius := -1  # --ready-radius=N（票 R2-06）；< 0 = 不传 → 引擎缺省 mini(2, R)
 var _tag := ""
 
 # ---------- 录制态 ----------
@@ -96,6 +98,8 @@ func _ready() -> void:
 			_warmup = arg.get_slice("=", 1).to_int()
 		elif arg.begins_with("--radius="):
 			_radius = arg.get_slice("=", 1).to_int()
+		elif arg.begins_with("--ready-radius="):
+			_ready_radius = arg.get_slice("=", 1).to_int()  # 票 R2-06：进场就绪内圈；< 0 = 引擎缺省 mini(2, R)
 		elif arg.begins_with("--tag="):
 			_tag = arg.get_slice("=", 1)
 		else:
@@ -132,6 +136,8 @@ func _run() -> void:
 	var opts: Dictionary = {"seed": _seed, "save_slot": _slot}
 	if _radius >= 0:
 		opts["view_radius"] = _radius  # --radius=8 / 6：视距对照（票 R2-03 ③）
+	if _ready_radius >= 0:
+		opts["ready_radius"] = _ready_radius  # 票 R2-06：进场就绪内圈对照
 	var sig: Signal = Mc.game.start_world(opts)
 	await sig
 	var entry_us := Time.get_ticks_usec() - t0
@@ -145,12 +151,14 @@ func _run() -> void:
 		"max_job_key": String(_frame_max_job.get("key", "")),
 		"columns_loaded": Mc.world._columns.size(),
 		"radius": Mc.game._radius,
+		"ready_radius": Mc.game._ready_radius,  # 票 R2-06：进场时只等这一切比雪夫内圈 READY
 		"loaded_from_slot": Mc.game._loaded_from_slot,
 		"time_of_day": Mc.clock.time_of_day,
 		"tick_count": Mc.clock.tick_count,
 	}
-	print("perf_probe: entry %.2f s, %d frames, over %d, radius %d" % [
-		_r(entry_us / 1000000.0, 2), _entry["frames"], _entry["over_budget_frames"], Mc.game._radius])
+	print("perf_probe: entry %.2f s, %d frames, over %d, radius %d, ready_radius %d" % [
+		_r(entry_us / 1000000.0, 2), _entry["frames"], _entry["over_budget_frames"], Mc.game._radius,
+		Mc.game._ready_radius])
 	# 实体都晚于此连接 → mid/late 之间 = 实体 AI tick
 	Mc.clock.tick.connect(_on_tick_mid)
 	Mc.clock.tick.connect(_on_tick_late)
@@ -607,6 +615,7 @@ func _summarize(unit: Dictionary) -> Dictionary:
 		"meta": {
 			"tool": "perf_probe", "tag": _tag, "mode": _mode, "seconds": _seconds, "warmup_s": _warmup,
 			"seed": _seed, "slot": _slot, "radius": int(_entry.get("radius", -1)),
+			"ready_radius": int(_entry.get("ready_radius", -1)),
 			"godot": String(vi["string"]), "cpu": OS.get_processor_name(), "os": OS.get_name(),
 			"vsync_mode": int(DisplayServer.window_get_vsync_mode()),
 			"window": [win.size.x, win.size.y],

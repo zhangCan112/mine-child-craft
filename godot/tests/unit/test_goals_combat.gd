@@ -189,6 +189,37 @@ func test_swell_abort() -> void:
 	assert_true(int(e.data.get("fuse", -1)) > 0, "stop 后 fuse 冻结保留（%d）" % int(e.data.get("fuse", -1)))
 
 
+# 票 R2-07 ④：膨胀表现接表现层——引信递增期间 visual 根缩放随 swell_scale 单调不减且 > 1（修复前 scale 恒 1 必红）；
+# 中止（stop 擦 swell_scale）→ 复位 1
+func test_swell_visual_scale_monotonic() -> void:
+	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
+	assert_ne(e, null)
+	if e == null:
+		return
+	var p := FX.make_player(self, Vector3(6.5, 0.1, 4.5))
+	e.data["target"] = p
+	var g := Swell.new()
+	e.add_goal(g, 1)
+	await FX.push_ticks(self, 1)
+	assert_ne(e._visual, null, "实体有表现根节点（headless 亦建）")
+	if e._visual == null:
+		return
+	var prev := 1.0
+	var peak := 1.0
+	for i in 10:
+		await FX.push_ticks(self, 1)
+		var s: float = e._visual.scale.x
+		assert_almost_eq(e._visual.scale.y, s, 0.0001, "均匀缩放（y == x）")
+		assert_true(s >= prev - 0.0001, "缩放单调不减（%f → %f）" % [prev, s])
+		prev = s
+		peak = maxf(peak, s)
+	assert_gt(peak, 1.0, "膨胀期间 visual.scale > 1（峰值 %f）" % peak)
+	p.teleport(Vector3(60.0, 0.1, 4.5))  # 移出 abort 6 格 → stop 擦 swell_scale
+	await FX.push_ticks(self, 5)
+	if is_instance_valid(e):
+		assert_almost_eq(e._visual.scale.x, 1.0, 0.0001, "中止后根缩放复位 1")
+
+
 # ⑫ LeapAtTarget：目标 3 格 + 在地 → launch 后 velocity.y > 0 且水平朝目标；leap_cd == 40
 func test_leap() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(2.5, 0.1, 4.5))

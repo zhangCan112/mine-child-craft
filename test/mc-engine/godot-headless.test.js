@@ -45,6 +45,7 @@ const SHARED_USER_DIR = new Set([
   'test_play_scene.gd', 'test_save.gd', 'test_t4_trial_pack.gd',
   'test_hud_touch_screens.gd', // W10-03：TouchClassic 开关写 settings.cfg（user:// 并发互踩防护）
   'test_day_one_loop.gd', // W6-04 端到端：start_world({save_slot: 1}) + save(1) + end_world + 读档
+  'test_game_start.gd', // 票 R2-06：读档路径用例 save_slot 1 + 缺省视距用例写 settings view_distance
 ]);
 // 基线权重（秒；未知脚本缺省 1 → WARN）：贪心均衡用，不参与判定
 // 票 R1-04 全量权重表：72 套件全覆盖，来源 = R1-03 全量 junit <testsuite time=（2026-12-07 22:38，commit c006bbd4，
@@ -77,6 +78,7 @@ const BASELINE_SEC = {
   'test_ray_merge.gd': 1, 'test_events_hooks.gd': 1, 'test_entities_raycast.gd': 1,
   'test_t1_api_registry.gd': 1, 'test_hud_layout.gd': 1, 'test_smoke.gd': 1,
   'test_chunk_column.gd': 1,
+  'test_game_start.gd': 11, // 票 R2-06：进场内圈 5 例 + 缺省视距 1 例 + R2-06b 近到远 1 例；来源 = 2026-12-08 GUT_SELECT junit suite time 11.2
 };
 
 const latestGdMtime = (dir) => {

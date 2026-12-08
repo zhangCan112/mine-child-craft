@@ -135,6 +135,7 @@
       "kind": "service",
       "path": "res://mc_engine/public/mc_save.gd",
       "members": 9,
+      "note": "票 R2-07 ②：register_fragment 登记归属包，卸包随 McPacks 注册表协议自动摘除（内部 _begin_pack/_end_pack/_rollback/_frag_owner，不计成员）",
       "fields": []
     },
     {

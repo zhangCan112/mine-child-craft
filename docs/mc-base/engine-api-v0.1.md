@@ -78,6 +78,7 @@
 ```gdscript
 class_name McGame extends Node                       # Mc.game（加载序末位）；一局一个会话（开局 / 暂停 / 玩家与世界入口）
 func start_world(opts: Dictionary) -> Signal · func end_world(save := true) -> Signal · func pause() -> void · func resume() -> void · func is_paused() -> bool  # 可等待：出生区块就绪、玩家已生成（opts = {seed, save_slot, game_mode: survival|creative}）· 结束会话：true 时先 await save 再卸世界（训练营 / 回主菜单，P-15）· 停 tick + 开屏 · 恢复 · 查询
+`start_world` 选项 `view_radius: int = -1`（视距 R，-1 = 设置键 → 平台缺省：桌面 8 / Web 6，A-08）· `ready_radius: int = -1`（**进场就绪圈内圈半径**，切比雪夫 ≤ r 的列全 READY 即返回；-1 = `min(2, view_radius)`；> view_radius 钳到 view_radius；新建与读档同口径。v0.1.11 / A-08，结构缺省、非玩法数值）——全量 R 仍由 `stream_around` 近到远后台补齐，`world_started` 后切走动档预算
 var player: McPlayer                                 # 只读入口（start_world 完成前为 null）；世界入口 = `Mc.world`（`world` 字段已删，S-18）
 ```
 约定：签名为 GDScript；行尾 `#` 为**一句契约**；同行多个签名以 `·` 分隔（紧凑写法，非合法源码）；"不可做"= 该域永远不该由第三层做的事；"仅 `_setup` 期"= 只能在包加载回调里调用，运行期调用推送错误并忽略（世界开始后注册表只读）。
@@ -181,7 +182,7 @@ func save(slot: int) -> Signal                        # 可等待（与 start_wo
 func load(slot: int) -> bool                         # 版本不同先跑迁移链；任一片段失败 → false 且不动当前世界
 func has(slot: int) -> bool · func delete(slot: int) -> bool · func list() -> Array[Dictionary]  # list = [{slot, version, saved_tick, label}]
 func export_file() -> bool · func import_file() -> bool  # 桌面：文件对话框；Web：download_buffer（须在用户手势内）/ <input type=file> 经 JS 桥；导入为新槽不覆盖
-func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void  # 仅 _setup 期；on_save() -> Dictionary；on_load(data, from_version: int) -> bool
+func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void  # 仅 _setup 期；on_save() -> Dictionary；on_load(data, from_version: int) -> bool。票 R2-07 ②：片段归属登记时正在加载的包，卸包随 `McPacks` 注册表协议自动摘除（与皮肤同口径；包外 / 引擎自注册的片段不随包回滚），无独立注销面
 ```
 - **契约**：一个全局版本号 + 每片段自己的版本，迁移按片段各自处理（`on_load` 收到旧版本号自己升）。包被卸载后其片段数据**保留不加载**，重装即恢复。`user://` 在 Web 是 IndexedDB、写后下一帧才异步落盘、关页丢尾——`save()` 的 Signal 发出 = "已写入且 sync 等待已满"，不是落盘确认；**自动存档** = 每 `rule("autosave_interval_ticks")`（0 = 关）+ 区块卸载时 + `end_world(true)`；HUD 在重要节点后调 `export_file()` 兜底。
 - **不可做**：包内 `FileAccess` / `DirAccess` / `user://` / `JavaScriptBridge`；把第三层进度写进引擎片段（各包只经自己的片段）；存墙钟时间戳（存 `tick_count`）。
@@ -430,6 +431,7 @@ P1 原生优先：Godot 有 C++ 实现的系统一律用原生，但"用"分三�
 | 2026-12-07 | v0.1.8（**冻结**，票 W11-01） | **API 面清单冻结**：M **179** / N 28 / D 55，+0 成员 +0 字段（`api_registry.json` 逐行同步；McInput 8 / McHUD 5 / McHudSkin 3 字 / McEntityDef 14 字零变）。一次性同步：§3.8 `McHudSkin.touch` 语义 + `touch_controls` 内部组件（`touch_controls_base` 第 16 基场景）+ 自动选皮规则 + `set_skin` 热重建 + 皮肤随包回滚（引擎缺口 G2 本票补齐）；§3.9 触控手势 → 动作表 + `is_touch` 预热 + `touch_classic_tap`；§3.10 `phase_changed` 载荷补 `time`、`entity_spawned` 类型注；§3.11 `rule` 行 100 → **176 键**（实测 rules.json）+ `entity_drops.ctx` +`burning` + `can_spawn.ctx` +`ground`；§3.12 `data.entities` glob + 实体 def 随包回滚（引擎缺口 G1 本票补齐）+ 卸载口径"钩子 / 订阅由 `_teardown` 自撤"；§3.13 `physics_kind` 加"无 `swim`、水生由 `category` 判定、`Swim` 是 goal 名"注；§6 T4 行落地（Orbit / Pellet）、T7 实测口径、新增 T8 行（反射正则 + `param_seams` 白名单，基线格式 v2）。TrialPack 全量化（`trial:drone` / `trial:pellet` / `trial:bare` / `trial_speed`）与 T4 +7 用例为测试资产，不计 API |
 | 2026-12-07 | v0.1.9（票 R1-04，M1.5 三票各行同步——本行只写 R1-04） | **无成员变更**（M 179 / N 28 / D 55 不动）。测试基建两约定回写：① `godot/tests` 分桶权重表 `BASELINE_SEC`（`test/mc-engine/godot-headless.test.js`，72 套件全覆盖（R1-04 ③：`test_spawning.gd` 632 s 按用例组拆 `_ring` / `_cap` / `_passive` 三套件，公共夹具 `tests/unit/fixtures/spawn_fixture.gd`），来源 = 全量 junit suite time；缺表项缺省 1 + `WARN 未知权重`；并行 worker 超时 = `max(600, 最长 worker 预估 × 1.5)` 向上取百）；② 乱序门禁 `npm run test:gut:shuffle`（`GUT_SHUFFLE=<seed>`：脚本级乱序 + 仍按权重均衡分桶，两遍 seed = 日期 +1 / +2，`GUT_SHUFFLE_SEEDS=a,b` 可指定复现；分桶 / 权重表变更须两遍绿 + `test:gut` 两次绿；不进 `test:fast`）。GUT 9.7 无用例级乱序 |
 | 2026-12-08 | v0.1.10（票 R2-04，PO「树叶太透」；W11-01 冻结的预算内例外，lead 授权） | **+1 字段**：`McBlockDef.cull_self: bool`（D 55 → **56**，预算 56 内；M 179 / N 28 不动）——false = 分层方块：两个 cull_self=false 的 cube 相邻时共享面照画（Java 精致图形树叶叶|叶六面全画，快速图形才互剔），对其他方块的遮挡 / AO / 光照不变；缺省 true = 旧口径逐字节不变。值住包数据（`vanilla_blocks.json` oak_leaves=false，bake-vanilla-blocks `NO_CULL_SELF`）；引擎 `_pal_table("opaque")` / border 三态（2）→ `chunk_mesher.scan` 叶|叶不剔 + AO 钳位，JS 桥 `scan` 同口径（wire 不变，旧 fixture 0/1 输出不变）。§0 第 7 行 20 字、§3.13 字段行 + 口径句同步 |
+| 2026-12-08 | v0.1.11（票 R2-06 + 任务 1，lead 拍板） | **无成员变更**（M 179 / N 28 / D 56 不动）：`start_world` 新选项 `ready_radius`（Dictionary 键，不占公开面；§3 开头 `McGame` 块加一行）——进场判据由「整个视距 R 的列全 READY」改为「出生点周围切比雪夫 ≤ ready_radius 的列全 READY」，缺省 `min(2, view_radius)`、钳到 view_radius、新建与读档同口径，全量 R 仍后台补齐；`McGame` 新增内部成员 `_ready_radius`（下划线，不占 T1 预算）。同票任务 1：桌面缺省视距 10 → **8**（`view_radius` / 设置键 view_distance = 0 时；Web 6 不变）。Web 加载页 `app/loading.gd` 计数半径改用同一内圈（`entry.json` 加 `ready_radius`，`entry_s` 自此为「内圈就绪」口径）。实测与理由见 decisions-log 2026-12-08 A-08 |
 
 ## 10. 审查处置记录（v0.1.1；来源 `.scratch/mc-base-review/spec-api-review.md`；"落点"为本文章节，规格书侧落点见 spec §14；🟡 未采纳 = 0）
 | # | 处置 | # | 处置 | # | 处置 | # | 处置 |

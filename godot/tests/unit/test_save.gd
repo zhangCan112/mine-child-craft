@@ -35,6 +35,7 @@ func after_each() -> void:
 	# 脚本释放后成悬空 Callable：后续任何套件 save / load（_do_save 遍历 _fragments、load 的 is_valid）触发 Godot 核心错误
 	# `Condition "slot >= slot_max"`（object.h get_instance），落进用例即 GUT「Unexpected Errors」→ 本套件自理摘除
 	Mc.save._fragments.erase(&"test:frag")
+	Mc.save._frag_owner.erase(&"test:frag")  # 票 R2-07 ②：归属表同步自理
 	# W6 清场（含释放 Mc.game.player——start_world 后残留玩家会污染后续套件，W6-02 实测根因）
 	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")  # 票 W4-05：生成器归属会话，回滚摘除
@@ -93,7 +94,7 @@ var _frag_ver: int = -1
 func test_save_roundtrip() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok_start, "start_world done(true)")
 	var sp := Mc.world.spawn_point
 	# 三格：y=-64 上方 / 树冠位置（地表上 8 格）/ 水面
@@ -155,7 +156,7 @@ func test_save_roundtrip() -> void:
 	Mc.world._end()
 	_register_gens()
 	var ok2: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok2, "start_world(save_slot) 挂起恢复 done")
 	for i in range(_p_edit.size()):
 		assert_eq(Mc.world.get_block(_p_edit[i]).def_id, _p_stored[i],
@@ -201,7 +202,7 @@ func _check_random20() -> void:
 func test_unload_persist_and_return() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok_start, "start_world 前置")
 	var sp := Mc.world.spawn_point
 	var base := _Topology.chunk_of(_Topology.floor_pos(sp))
@@ -231,7 +232,7 @@ func test_unload_persist_and_return() -> void:
 func test_corrupt_meta_and_column() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok_start, "start_world 前置")
 	# 编辑一格保证槽内有列文件
 	var spc := Mc.world.spawn_point
@@ -286,7 +287,7 @@ func test_fragment() -> void:
 		return true
 	Mc.save.register_fragment(&"test:frag", on_save, on_load)
 	var ok_start: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok_start, "start_world 前置")
 	# 注：注册期执法（世界已开 → push_error 忽略）不在此断言——push_error 会被
 	# GUT 计为 Unexpected Error 而红；行为由引擎实现保证（契约 1）
@@ -299,11 +300,32 @@ func test_fragment() -> void:
 		"on_load data = {n: 5}")
 
 
+# 票 R2-07 ②：片段随包生命周期——vanilla 的 vanilla:furnaces 卸包即摘（修复前无注销面、卸包后悬空）；
+# 引擎自注册的 mc:containers（空归属）不随包回滚；再 load 恢复；重复 _rollback 无副作用
+func test_fragment_follows_pack_lifecycle() -> void:
+	Mc.world._end()
+	assert_true(Mc.packs.load("res://packs/vanilla"), "load vanilla")
+	assert_true(Mc.save._fragments.has(&"vanilla:furnaces"), "包内登记的片段在册")
+	assert_eq(Mc.save._frag_owner.get(&"vanilla:furnaces", &"?"), &"vanilla", "片段归属登记时的包")
+	assert_true(Mc.save._fragments.has(&"mc:containers"), "引擎自注册片段在册")
+	assert_eq(Mc.save._frag_owner.get(&"mc:containers", &"?"), &"", "引擎项空归属")
+	assert_true(Mc.packs.unload(&"vanilla"), "unload vanilla")
+	assert_false(Mc.save._fragments.has(&"vanilla:furnaces"), "卸包 → 本包片段摘除")
+	assert_false(Mc.save._frag_owner.has(&"vanilla:furnaces"), "归属表同步摘除")
+	assert_true(Mc.save._fragments.has(&"mc:containers"), "引擎项不随包回滚")
+	Mc.save._rollback(&"vanilla")  # 重复回滚：无副作用
+	assert_true(Mc.save._fragments.has(&"mc:containers"), "重复回滚不动引擎项")
+	assert_false(Mc.save._fragments.has(&"vanilla:furnaces"), "重复回滚不产生新项")
+	assert_true(Mc.packs.load("res://packs/vanilla"), "再 load")
+	assert_true(Mc.save._fragments.has(&"vanilla:furnaces"), "再 load → 片段恢复")
+	assert_eq(Mc.save._frag_owner.get(&"vanilla:furnaces", &"?"), &"vanilla", "恢复后归属仍为 vanilla")
+
+
 # ⑥ delete / persistence_reliable
 func test_delete_and_reliable() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
-		"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok_start, "start_world 前置")
 	var ok: bool = await Mc.save.save(1)
 	assert_true(ok, "save 前置")

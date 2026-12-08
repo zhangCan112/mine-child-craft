@@ -1,6 +1,7 @@
 ## bench_web.gd — tool
 ## 职责：W2-06 Web 基准页 —— loading 进场墙钟 entry_s → 脚下圈 foot_circle_s → 60 s 墙钟走动；
 ##       per_frame / gen_to_ready / bridge_* 白盒写 user://bench/web.json + console.log + Label。
+##       票 R2-06：entry_s = 进场就绪内圈（ready_radius 2）就绪墙钟，非 R 全就绪。
 ##       （票 W4-05 契约 ⑥：诊断工具页自 app/ 迁 tools/pages/，不再算第三层样例）
 ## interface: _ready()（自跑一次；无公开成员）
 ## 依赖: Mc 门面、app/loading、packs/vanilla（生成器随包注册）、internal/chunk_mesher（关桥探针）
@@ -32,7 +33,9 @@ func _run() -> void:
 	add_child(loading)
 	var t_entry := Time.get_ticks_usec()
 	var sig: Signal = Mc.game.start_world({"seed": 1, "view_radius": 6})
-	loading.start(sig, 6)
+	# 票 R2-06：加载页显式按进场就绪圈内圈 ready_radius = 2 计数 → entry_s 自此为「内圈就绪」口径，
+	# 与 2026-12-04 实测的 8.61 / 8.71 s（R=6 全部 169 列 READY）不可直接比；全量 R 对照由 tools/perf_probe 覆盖
+	loading.start(sig, 6, 2)
 	await loading.finished
 	var entry_s := float(Time.get_ticks_usec() - t_entry) / 1000000.0
 	# 脚下圈：远点（+256 x，必在已加载环外）9 列 READY 墙钟
@@ -134,7 +137,7 @@ func _run() -> void:
 		var p: bool = parity and fb_all_zero and entry_s <= 10.0 \
 			and walk_over == 0 and foot_circle_s <= 0.2
 		pass_v = "true" if p else "false"
-	var line := "{\"scene\":\"bench\",\"bridge_enabled\":%s,\"entry_s\":%.3f,\"foot_circle_s\":%.3f,\"walk_s_target\":%d,\"walk_frames\":%d,\"walk_over_budget\":%d,\"per_frame_max_usec\":%d,\"per_frame_p95_usec\":%d,\"max_single_job_usec\":%d,\"gen_to_ready_frames_max\":%d,\"gen_to_ready_frames_p95\":%d,\"parity_ok\":%s,\"gen_ok\":%s,\"mesh_ok\":%s,\"fallbacks\":{\"mesh\":%d,\"gen\":%d,\"slow\":%d},\"batches\":%d,\"sections\":%d,\"n_mean\":%.1f,\"n_max\":%d,\"c_ema_usec\":%d,\"pass\":%s}" % [
+	var line := "{\"scene\":\"bench\",\"ready_radius\":2,\"bridge_enabled\":%s,\"entry_s\":%.3f,\"foot_circle_s\":%.3f,\"walk_s_target\":%d,\"walk_frames\":%d,\"walk_over_budget\":%d,\"per_frame_max_usec\":%d,\"per_frame_p95_usec\":%d,\"max_single_job_usec\":%d,\"gen_to_ready_frames_max\":%d,\"gen_to_ready_frames_p95\":%d,\"parity_ok\":%s,\"gen_ok\":%s,\"mesh_ok\":%s,\"fallbacks\":{\"mesh\":%d,\"gen\":%d,\"slow\":%d},\"batches\":%d,\"sections\":%d,\"n_mean\":%.1f,\"n_max\":%d,\"c_ema_usec\":%d,\"pass\":%s}" % [
 		"true" if bool(st.enabled) else "false", entry_s, foot_circle_s, WALK_S, frames,
 		walk_over, pf_max, pf_p95, _msj, rf_max, rf_p95,
 		"true" if parity else "false", "true" if bool(st.gen_ok) else "false",

@@ -82,4 +82,9 @@ pm run test:gut:shuffle |
 | gdtoolkit 静态检查 | gdlint 4.5 落地（.gdlintrc，14 条与现有口径冲突的规则禁用并登记；714 命中配置侧归零，.gd 零改动）；lint:gd/	est:ci；缺 gdlint 时 CI 必红 | R1-05 票尾 |
 | T8 别名式 seam 盲区 | 4 处登记 lias_seams v3 + 6 类红自证（M 179 零新成员） | R1-06 票尾 |
 
-仍遗留（归 M2 入口）：点按落在非首帧即丢（mc_player.gd:729 锁存）、egister_fragment 无注销面、贴列缘实体逃离不可达原地抖动、creeper swell 动画静态输入（swell_amount=0）。
+M1.5 清还表遗留项（R2-07，提交号占位 `<R2-07-commit>`；实测见 [tickets/R2-07-playtest-leftovers.md](tickets/R2-07-playtest-leftovers.md)）：
+- 点按落在非首帧即丢（mc_player.gd 锁存）——**已修**：锁存消费不再要求消费刻仍按住，`attack` 入 `_JUST_ACTIONS`（用例 test_player_touch_tap ×4）。
+- `register_fragment` 无注销面——**已修**：片段归属登记时的包，卸包经 `McPacks` 注册表协议自动摘除，成员数不变（用例 test_save::test_fragment_follows_pack_lifecycle）。
+- 贴列缘实体逃离不可达原地抖动——**已修**：panic / avoid 逃离点自 `_flee_rot` 起 8 向逐格回退到已加载列（用例 test_goals_move::test_panic_edge_no_back_and_forth）。
+- creeper swell 动画静态输入——**已修**（工单描述修正：烘焙把 swell_amount 固定为 1，且 swell.gd 播的动画名 `swell` 与烘出的 `swelling` 不符）：表现改走 `data.swell_scale` → `_tick_visual` 均匀根缩放，不播常量 swelling 轨（用例 test_goals_combat::test_swell_visual_scale_monotonic）。
+- 触屏灵敏度偏低——**已定位 + 换算修正**：`touch_look_sens` 已是 rule（数值 PO 定，本票不改）；根因是拖动量在 426×240 画布 px 系，现换算到根视口逻辑 px（与鼠标同单位系；对照表见工单 ⑤）。

@@ -83,7 +83,8 @@ func recenter(pos: Vector3, radius: int) -> void:
 			var a: Vector2i = _center + cell
 			if not _world.is_loaded(a):
 				var key := "gen:%d,%d" % [a.x, a.y]
-				_sched.push(_sched._LANE_STREAM, key, _do_gen.bind(a.x, a.y))
+				# 票 R2-06b：pri = 环距 r（= 列到中心的切比雪夫距离）→ 近处先出；prelight / mesh 在 _push_mesh_jobs 带同一 pri
+				_sched.push(_sched._LANE_STREAM, key, _do_gen.bind(a.x, a.y), r)
 
 
 # 每帧卸载清扫：切比雪夫 > R+2 的已加载列推 unload job（每帧 ≤ 4 个）
@@ -175,12 +176,15 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 		return
 	if not _neighbors_generated(c):
 		return
+	# 票 R2-06b：本列的调度优先级 = 到重定中心的切比雪夫距离（与 recenter 推 gen 时的环距 r 同值）；
+	# 无中心（理论上不会走到这里）= 0 = 最高优先级。重定中心后已在队的旧 pri 不重算（接受）
+	var pri: int = maxi(absi(c.x - _center.x), absi(c.y - _center.y)) if _has_center else 0
 	# 票 W5-02 契约 2：列首次进网格前整区块方块光重算一次（覆盖存档恢复列；mesh job 随后读新值）
 	if not col.block_lit_done:
 		# 票 R2-03 gen 切片：横向天光 + 方块光剥离成独立 light job（原在 gen job 内同步跑，单 job 70+ ms）；
 		# 哨兵先置 = 调度器去重外的二次保险；job 完成后回到这里推 mesh
 		col.block_lit_done = true
-		_sched.push(_sched._LANE_STREAM, "light:pre:%d,%d" % [c.x, c.y], _prelight_job.bind(c.x, c.y))
+		_sched.push(_sched._LANE_STREAM, "light:pre:%d,%d" % [c.x, c.y], _prelight_job.bind(c.x, c.y), pri)
 		return
 	var sys: Array = []
 	for sy in range(Column._SECTION_COUNT):
@@ -198,7 +202,7 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 		return
 	for sy: int in sys:
 		var key := "mesh:%d,%d,%d" % [c.x, c.y, sy]
-		_sched.push(_sched._LANE_STREAM, key, _mesh_job.bind(c.x, c.y, sy))
+		_sched.push(_sched._LANE_STREAM, key, _mesh_job.bind(c.x, c.y, sy), pri)
 
 
 func _neighbors_generated(c: Vector2i) -> bool:
@@ -241,9 +245,14 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 		if res == HANDLED:
 			return  # W2-07 桥已内部 commit
 		if res == null:
+			# 票 R2-08：群系着色 / 水面动画参数透传（tint_face / tint_colors / fluid；缺省空 = 旧口径）
+			var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
+			for k: Variant in [&"tint_face", &"fluid"]:
+				if req.has(k):
+					mopts[k] = req[k]
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"], req["cross"], {"atlas_grid": req["atlas_grid"]})
+				req["sky_border"], req["block_border"], req["cross"], mopts)
 	_mesh_commit(c, sy, res)
 
 
@@ -257,6 +266,9 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
 		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
 		"cross": _pal_table(sec, "cross"),  # 票 W10-01 D8：cross 格 GDScript 侧补几何（桥只走 cube）
+		# 票 R2-08：群系着色 / 水面动画参数透传（材质缝 meta tint_face；未写 → 空 = 不着色旧口径。色值走 shader uniform，不经请求）
+		"tint_face": _pal_table(sec, "tint_face"),
+		"fluid": _pal_table(sec, "fluid"),
 		"atlas_grid": _atlas_seam()["grid"],  # 票 R2-02：UV 换算用图集每行格数（整数，桥协议不含）
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
@@ -477,9 +489,16 @@ func _pal_table(sec, kind: String) -> Variant:
 				bytes[i] = 1 if d.tint else 0
 			"cross":
 				bytes[i] = 1 if d.render_kind == &"cross" else 0
+			"fluid":
+				bytes[i] = 1 if d.is_fluid else 0  # 票 R2-08：群系着色 / 水面动画参数透传（流体侧面 V 段）
+			# 票 R2-08：群系着色 / 水面动画参数透传 —— 材质缝 meta tint_face（id → PackedInt32Array(6) 着色类）；缺 → 六面 0
+			"tint_face":
+				var tf: Variant = _world.block_material.get_meta(&"tint_face", null) if _world.block_material.has_meta(&"tint_face") else null
+				var f6: Variant = (tf as Dictionary).get(s.def_id, null) if tf is Dictionary else null
+				cells[i] = f6 if (f6 is PackedInt32Array and (f6 as PackedInt32Array).size() == 6) else PackedInt32Array([0, 0, 0, 0, 0, 0])
 			"cell":
 				cells[i] = Mesher.face_cells(s.def_id, d.render_kind == &"cross", atlas["map"], atlas["grid"])
-	if kind == "cell":
+	if kind == "cell" or kind == "tint_face":
 		return cells
 	return bytes
 

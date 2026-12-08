@@ -42,7 +42,7 @@ func _start_world() -> void:
 # ① start_world await → true；spawn_point.y > 63；出生列与 8 邻 is_loaded
 func test_start_world() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world done(true)")
 	assert_true(Mc.world.spawn_point.y > 63, "spawn_point.y > 63（实际 %s）" % Mc.world.spawn_point)
 	var sc := Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
@@ -56,7 +56,7 @@ func test_start_world() -> void:
 #    gen → chunk_ready 每列帧数 ≤ 6（白盒计数器）
 func test_walk_32_chunks() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
 	# S-10a：正确性用例解耦墙钟预算（预算断言归 test_frame_scheduler / W2-06）
 	Mc.game._scheduler.set_budget_usec(10_000_000)
@@ -115,7 +115,7 @@ func test_walk_32_chunks() -> void:
 # ③ 滞回：走完后 R+1 的列 is_loaded、R+3 的列不加载；_columns.size() ≤ (2R+3)²
 func test_hysteresis() -> void:
 	_start_world()
-	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	# S-10a：解耦墙钟预算，排空只看 pending()==0
 	Mc.game._scheduler.set_budget_usec(10_000_000)
 	for i in range(1, 33):
@@ -140,7 +140,7 @@ func test_hysteresis() -> void:
 #    改格在 x == 0 边界 → 邻列同高区段同建（jobs_done ≥ +2）
 func test_rebuild() -> void:
 	_start_world()
-	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	var sc := Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
 	var col = Mc.world._column_at(sc)
 	var h: int = col.heightmap[8 + 16 * 8]
@@ -173,7 +173,7 @@ func test_rebuild() -> void:
 # ⑤ pause → 10 物理帧 tick_count 不变、调度器 pending 不减 → resume 恢复
 func test_pause_stops_tick() -> void:
 	_start_world()
-	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	# 留一点流式队列，pending 断言才非平凡
 	Mc.world.stream_around(Vector3(320, 70, 8), RADIUS)
 	var tick0: int = Mc.clock.tick_count
@@ -199,7 +199,7 @@ func test_replaceable_executor() -> void:
 		seen[kind] = true
 		return null  # null = 不接管，落回缺省 GDScript 执行器
 	Mc.world._streamer.set_executor(ex)
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "替换执行器注入后 start_world 行为不变")
 	assert_true(seen.has("gen"), "gen request 阶段被调用")
 	assert_true(seen.has("mesh"), "mesh request 阶段被调用")
@@ -209,7 +209,7 @@ func test_replaceable_executor() -> void:
 # ⑥ end_world(true) await → _columns 空、_chunk_root 子节点 0
 func test_end_world() -> void:
 	_start_world()
-	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	var ok: bool = await Mc.game.end_world(true)
 	assert_true(ok, "end_world done(true)")
 	assert_eq(Mc.world._columns.size(), 0, "_columns 空")
@@ -225,7 +225,7 @@ func test_start_world_offcenter_spawn() -> void:
 			sea_seed = s
 			break
 	assert_gt(sea_seed, 0, "1..64 内应存在 (0,8,8) 为海/低地的 seed")
-	var ok: bool = await Mc.game.start_world({"seed": sea_seed, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": sea_seed, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "海相 seed start_world done（非中心出生不挂死）")
 	assert_gt(Mc.world.spawn_point.y, 63, "出生点 h ≥ 63（实际 %s）" % Mc.world.spawn_point)
 
@@ -233,7 +233,7 @@ func test_start_world_offcenter_spawn() -> void:
 # R-02：首批网格未完时 edit 已完成区段 → 待网格集合不被 edit 路径提前归零
 func test_edit_during_first_mesh_keeps_pending() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
 	var st: Node = Mc.world._streamer
 	var ready_count := [0]
@@ -352,7 +352,7 @@ func _assert_faces(tag: String, faces: Array) -> void:
 # 洞格五向面（法线匹配，角点凑数不算）全部在网格里；border 根因锁 = B 的 +X 边界取 c 的邻接层 x=0（空气）而非远层 x=15（立柱实心）
 func test_dig_hole_faces_across_chunk_border() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
 	var w := _wall_cols()
 	var st: Node = w["st"]
@@ -374,7 +374,7 @@ func test_dig_hole_faces_across_chunk_border() -> void:
 # sy 20 / 21 都重建：两格的 −X 壁 / ±Z 壁各在自己的区段，洞底面在 sy 20、洞顶面在 sy 21（法线匹配）
 func test_dig_hole_faces_across_section_border() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
 	var w := _wall_cols()
 	var st: Node = w["st"]
@@ -402,7 +402,7 @@ func test_dig_hole_faces_across_section_border() -> void:
 # 票 R2-04 ① 附带：独块区段挖空 → section 回收 null → 视图清旧网格（不留幽灵面 / 幽灵碰撞）
 func test_dig_out_section_clears_view() -> void:
 	_start_world()
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
 	var w := _wall_cols()
 	var st: Node = w["st"]

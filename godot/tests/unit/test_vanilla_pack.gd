@@ -8,6 +8,7 @@ extends GutTest
 
 const _Section := preload("res://mc_engine/internal/section.gd")
 const _Streamer := preload("res://mc_engine/internal/streamer.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")  # 票 R2-07 ⑤：rule 读取点
 const DIR := "res://packs/vanilla"
 # 票契约 2 方块子集（45）
 const BLOCK_SUBSET: Array[StringName] = [
@@ -39,6 +40,13 @@ const ITEM_SUBSET: Array[StringName] = [
 
 func after_each() -> void:
 	Mc.packs.unload(&"vanilla")
+
+
+func test_touch_look_sens_is_rule() -> void:
+	# 票 R2-07 ⑤：触屏灵敏度是 VanillaPack rule 键（零包 0.0 = T3 口径；数值由 PO 定，本票不改）
+	assert_almost_eq(float(_Rule.value(&"touch_look_sens")), 0.0, 0.0001, "零包缺省 0.0")
+	assert_true(Mc.packs.load(DIR))
+	assert_almost_eq(float(_Rule.value(&"touch_look_sens")), 1.0, 0.0001, "vanilla rules.json touch_look_sens 1.0")
 
 
 func test_load_counts_subset() -> void:
@@ -187,7 +195,10 @@ func test_food_values_and_icons() -> void:
 
 
 # 票 R2-02 ②：方块图集经 block_material 材质缝注入 —— atlas = 256×256 烘焙图（非占位）、meta atlas_map 含
-# 草三槽 / grid 16、tint_color 为平原草色；unload → atlas 置空 + meta 摘除
+# 草三槽 / grid 16；unload → atlas 置空 + meta 摘除
+# 票 R2-08：tint_color uniform 删除 → 改 meta tint_face（草方块六面着色类：仅 +Y = 1 grass）+ shader uniform tint_colors[8] / tint_count（下标 1 = plains 草色、
+# 2 = plains 叶色、3 = plains 水色，来自 biome_colors.json 实算）+ 水动画 uniform water_anim（首帧格 / 格边长 / 列数）；
+# Mc.clock.tick 驱动 water_frame 每 frametime tick 一换；unload → 新 meta 摘除 + water_anim 复位
 func test_block_atlas_seam() -> void:
 	assert_true(Mc.packs.load(DIR))
 	var mat: ShaderMaterial = Mc.world.block_material
@@ -210,11 +221,50 @@ func test_block_atlas_seam() -> void:
 			assert_almost_eq(float(rect[2]) - float(rect[0]), 1.0 / 16.0, 0.0001, "草槽 %s 宽 = 1 格" % slot)
 	assert_eq(int(mat.get_meta(&"atlas_grid", 0)), 16, "atlas_grid = 16")
 	assert_true((map.get(&"_meta", {}) as Dictionary).has("grid"), "StringName 键可查 _meta（包内 get(&\"_meta\") 形态）")
-	var tint: Variant = mat.get_shader_parameter(&"tint_color")
-	assert_true(tint is Color, "tint_color 已写")
-	if tint is Color:
-		assert_almost_eq((tint as Color).r, 145.0 / 255.0, 0.001, "草色 r")
-		assert_almost_eq((tint as Color).g, 189.0 / 255.0, 0.001, "草色 g")
-		assert_true(Mc.packs.unload(&"vanilla"))
+	# 票 R2-08 ②：群系着色落点 = 材质缝 meta（色值住包，引擎网格化期写顶点色）
+	assert_true(mat.has_meta(&"tint_face"), "meta tint_face 已写")
+	var tf: Dictionary = mat.get_meta(&"tint_face", {})
+	assert_true(tf.has(&"minecraft:grass_block"), "tint_face 含草方块（StringName 键）")
+	if tf.has(&"minecraft:grass_block"):
+		assert_eq(tf[&"minecraft:grass_block"], PackedInt32Array([0, 0, 1, 0, 0, 0]), "草方块仅 +Y 面着 grass（grass_block.json up tintindex 0）")
+	if tf.has(&"minecraft:oak_leaves"):
+		assert_eq(tf[&"minecraft:oak_leaves"], PackedInt32Array([2, 2, 2, 2, 2, 2]), "橡树叶六面 foliage")
+	if tf.has(&"minecraft:water"):
+		assert_eq(tf[&"minecraft:water"], PackedInt32Array([3, 3, 3, 3, 3, 3]), "水六面 water")
+	# 色值住 shader uniform（Godot 顶点色按 8 位落 mesh，不能编码进顶点）：tint_colors[8] 下标 1/2/3 = plains 草 / 叶 / 水色，tint_count = 4
+	var tcv: Variant = mat.get_shader_parameter(&"tint_colors")
+	assert_true(tcv is PackedColorArray and (tcv as PackedColorArray).size() == 8, "tint_colors 为 8 项 uniform")
+	if tcv is PackedColorArray:
+		var cols: PackedColorArray = tcv
+		assert_almost_eq(cols[1].r, 145.0 / 255.0, 0.001, "plains 草色 r（0x91BD59）")
+		assert_almost_eq(cols[1].g, 189.0 / 255.0, 0.001, "plains 草色 g")
+		assert_almost_eq(cols[1].b, 89.0 / 255.0, 0.001, "plains 草色 b")
+		assert_almost_eq(cols[2].r, 119.0 / 255.0, 0.001, "plains 叶色 r（0x77AB2F）")
+		assert_almost_eq(cols[2].g, 171.0 / 255.0, 0.001, "plains 叶色 g")
+		assert_almost_eq(cols[3].b, 228.0 / 255.0, 0.001, "plains 水色 b（0x3F76E4）")
+	assert_eq(int(mat.get_shader_parameter(&"tint_count")), 4, "tint_count = 4（类号 1..3 有效）")
+	# 票 R2-08 ①：水动画 uniform —— 图集 _meta.anim.water_still {cell0, frames:32, cols:2, frametime:2}
+	var wa: Variant = mat.get_shader_parameter(&"water_anim")
+	assert_true(wa is Vector4, "water_anim 已写")
+	if wa is Vector4:
+		var w: Vector4 = wa
+		assert_almost_eq(w.x, 0.0, 0.0001, "首帧格 u")
+		assert_almost_eq(w.y, 0.0, 0.0001, "首帧格 v")
+		assert_almost_eq(w.z, 1.0 / 16.0, 0.0001, "格边长 = 1/grid")
+		assert_almost_eq(w.w, 2.0, 0.0001, "帧布局 2 列")
+	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 0.0, 0.0001, "开局帧 0")
+	# 游戏时钟驱动：frametime 2 → 偶数 tick 换帧、奇数 tick 不动
+	Mc.clock.tick.emit(2)
+	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 1.0, 0.0001, "tick 2 → 帧 1")
+	Mc.clock.tick.emit(3)
+	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 1.0, 0.0001, "tick 3（非 frametime 倍数）→ 帧 1 不变")
+	Mc.clock.tick.emit(4)
+	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 2.0, 0.0001, "tick 4 → 帧 2")
+	assert_true(Mc.packs.unload(&"vanilla"))
 	assert_false(mat.has_meta(&"atlas_map"), "unload → meta atlas_map 摘除")
+	assert_false(mat.has_meta(&"tint_face"), "unload → meta tint_face 摘除")
+	assert_eq(int(mat.get_shader_parameter(&"tint_count")), 0, "unload → tint_count 归零（群系着色关闭）")
 	assert_null(mat.get_shader_parameter(&"atlas"), "unload → atlas 置空（引擎 _begin 回落占位）")
+	assert_eq(mat.get_shader_parameter(&"water_anim"), Vector4.ZERO, "unload → water_anim 复位（无水动画）")
+	Mc.clock.tick.emit(6)
+	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 0.0, 0.0001, "unload 后时钟不再驱动水帧")

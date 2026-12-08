@@ -84,7 +84,7 @@ func before_all() -> void:
 	_subs.append(Mc.events.on(&"phase_changed", func(ph: StringName, t: int) -> void:
 		_ev_phases.append([ph, t])))
 	# 真实路径：seed 7 / 半径 3 / 槽 1（新世界；autosave 每 6000 刻落槽 1）
-	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": RADIUS, "save_slot": 1})
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
 	assert_true(ok, "start_world(seed 7, radius 3, slot 1)")
 	_p = Mc.game.player
 	if _p != null:
@@ -1043,7 +1043,7 @@ func test_12_save_reload() -> void:
 	assert_true(await Mc.save.save(1), "save(1) 完成")
 	assert_true(await Mc.game.end_world(false), "end_world(false)")
 	var t_reload := Time.get_ticks_msec()  # t2:allow wall_clock
-	assert_true(await Mc.game.start_world({"save_slot": 1, "view_radius": RADIUS}), "读档 start_world(save_slot 1)")
+	assert_true(await Mc.game.start_world({"save_slot": 1, "view_radius": RADIUS, "ready_radius": RADIUS}), "读档 start_world(save_slot 1)")
 	print("DAY_ONE_LOOP|RELOAD start_world %d ms" % (Time.get_ticks_msec() - t_reload))  # t2:allow wall_clock
 	_p = Mc.game.player
 	assert_not_null(_p, "读档后玩家就位")

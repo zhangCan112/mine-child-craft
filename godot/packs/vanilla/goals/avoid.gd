@@ -95,8 +95,21 @@ func tick(e: McEntity) -> void:
 	away.y = 0
 	if away.length() < 0.01:
 		return
-	var dir := away.normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
-	var target := e.global_position + dir * FLEE_DIST
+	# 票 R2-07 ③（与 panic._pick_target 同式，包内不互相依赖）：目标钳回已加载列——自 _flee_rot 起 8 个 45°
+	# 方向逐个试，每方向从 FLEE_DIST 起逐格回退到目标格所在列已加载；残余 < FLEE_DIST/2 换向；全周未加载 → 原地
+	var base := away.normalized()
+	var target := e.global_position
+	for k in range(8):
+		var dir := base.rotated(Vector3.UP, float(_flee_rot + k) * 0.25 * PI)
+		var dist := FLEE_DIST
+		while dist >= FLEE_DIST * 0.5:
+			var cand := e.global_position + dir * dist
+			if Mc.world.is_loaded(Mc.world.chunk_of(Vector3i(floori(cand.x), 0, floori(cand.z)))):
+				target = cand
+				break
+			dist -= 1.0
+		if target != e.global_position:
+			break
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
 	if cell != _nav_cell:  # 目标格变了才重算路径（逐刻重路径 → 原地抖动）
 		_nav_cell = cell

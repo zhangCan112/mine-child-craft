@@ -1,8 +1,8 @@
 ## frame_scheduler.gd — internal
-## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）
-## interface: push(lane, key, job) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats（车道常量 _LANE_EDIT/_LANE_STREAM 下划线：T2 禁 public/packs 引用非下划线常量）· trace（票 R2-03 剖析钩子）· static peak_job_usec / peak_frame_usec（F3 只读）
+## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）；STREAM 车道可选优先级 pri（小者先出，同 pri FIFO；票 R2-06b）
+## interface: push(lane, key, job, pri := 0) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats（车道常量 _LANE_EDIT/_LANE_STREAM 下划线：T2 禁 public/packs 引用非下划线常量）· trace（票 R2-03 剖析钩子）· static peak_job_usec / peak_frame_usec（F3 只读）
 ## 依赖: Time.get_ticks_usec（墙钟只许出现在本文件，plan §1.4）、ProjectSettings 预算键
-## 可测性: headless GUT tests/unit/test_frame_scheduler.gd
+## 可测性: headless GUT tests/unit/test_frame_scheduler.gd（含 STREAM 优先级序 / 缺省 0 = 最高优先级，票 R2-06b）
 extends Node
 
 const _LANE_EDIT := 0
@@ -40,17 +40,20 @@ static var _p95_ring := PackedInt32Array()
 static var p95_interval_usec: int = 0
 static var _p95_iring := PackedInt32Array()
 var _prev_t0: int = 0
-# 双车道队列：[{key, job}]；_queued: key → lane 做去重
+# 双车道队列：[{key, job, pri}]；_queued: key → lane 做去重
 var _queues: Array = [[], []]
 var _queued: Dictionary = {}
 # 本帧起始墙钟（remaining_usec 只读用；墙钟仍只此文件，计划 §1.4）
 var _frame_t0: int = 0
 
 
-func push(lane: int, key: String, job: Callable) -> void:
+# pri（票 R2-06b，只对 STREAM 车道生效）：环距等「越小越急」的整数，小者先出、同 pri 保持 FIFO。
+# 语义：pri = 0 = 「未标优先级 = 最高优先级」（0 恒为最小值）⇒ 玩家编辑触发的重网格（不带 pri）排在远处环的
+# 生成之前。EDIT 车道仍前插、每帧先排空，与本参数无关。同 key 已在队 → 忽略（不重复、不更新 pri）。
+func push(lane: int, key: String, job: Callable, pri: int = 0) -> void:
 	if _queued.has(key):
 		return
-	var item := {"key": key, "job": job}
+	var item := {"key": key, "job": job, "pri": pri}
 	if lane == _LANE_EDIT:
 		_queues[_LANE_EDIT].push_front(item)
 	else:
@@ -101,7 +104,18 @@ func _process(_delta: float) -> void:
 		while not q.is_empty():
 			if Time.get_ticks_usec() - t0 >= budget_usec:
 				break
-			var item: Dictionary = q.pop_front()
+			# 取队首（EDIT 恒前插先出）；STREAM 取 pri 最小者：队首已是 0（= 最高优先级）即最小 → 直接出，不扫描，
+			# 与全扫描结果一致（票 R2-06b；队列长几百，线性扫描即可，不引入堆）
+			var item: Dictionary
+			if lane == _LANE_EDIT or q[0].pri == 0:
+				item = q.pop_front()
+			else:
+				var best: int = 0
+				for i in range(1, q.size()):
+					if q[i].pri < q[best].pri:
+						best = i
+				item = q[best]
+				q.remove_at(best)
 			_queued.erase(item.key)
 			var jt := Time.get_ticks_usec()
 			var job: Callable = item.job

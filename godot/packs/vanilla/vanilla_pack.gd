@@ -1,5 +1,5 @@
 ## vanilla_pack.gd — pack
-## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops / xp_reward / can_edit（W2-04）+ 熔炉状态机（W5-03）+ exhaustion / death_penalty（W5-04）+ entity_hurt → hurt_by（W7-04）+ damage_amount / entity_drops / xp_reward 实体分支（W8-03：loot/entities 烘焙表 + mob_xp）+ 方块贴图图集经 block_material 材质缝注入（R2-02）
+## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops / xp_reward / can_edit（W2-04）+ 熔炉状态机（W5-03）+ exhaustion / death_penalty（W5-04）+ entity_hurt → hurt_by（W7-04）+ damage_amount / entity_drops / xp_reward 实体分支（W8-03：loot/entities 烘焙表 + mob_xp）+ 方块贴图图集经 block_material 材质缝注入（R2-02）+ 水面动画帧与群系着色色表经同一材质缝注入（R2-08）
 ## interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_name）
 ## 依赖: res://mc_engine/public/mc_pack.gd（extends McPack）、Mc.hooks / Mc.blocks / Mc.items / Mc.world
 ## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_survival
@@ -144,10 +144,23 @@ func _teardown() -> void:
 
 # ===== 票 R2-02：方块贴图图集（tools/bake-block-atlas.mjs 烘焙 → textures/atlas/block_atlas.{png,json}）=====
 # 经 block_material 既有缝注入：atlas uniform = PNG；meta atlas_map = JSON 映射（id → 槽 → 归一化格矩形），
-# atlas_grid = 每行格数；tint_color = 草 / 叶灰度贴图的乘色（colormap 按群系取色记 M2，此处平原常数）。
+# atlas_grid = 每行格数。
+# 票 R2-08：① 水面动画 —— 图集 _meta.anim（全部帧格 + frametime）→ uniform water_anim（首帧格 / 格边长 / 列数），
+#   帧号 water_frame 由 _on_clock_water 按 Mc.clock.tick 写（frametime tick 一换、循环；游戏暂停即停）；
+#   ② 群系着色 —— textures/atlas/block_tints.json（tintindex 面着色类）→ meta tint_face；biome/biome_colors.json（jar 群系
+#   + colormap 烘焙）→ shader uniform tint_colors[8] / tint_count（下标 = 着色类：1 grass / 2 foliage / 3 water；Godot 顶点色
+#   按 8 位落 mesh，色值不能编码进顶点——顶点 a 只存类号 / 8）。色值全住本包（T3），引擎不写死。
+#   群系来源：引擎暂无按坐标的群系数据面 → 单群系回退 _BIOME_ID（plains）；缺口记票 R2-08 报告。
 const _ATLAS_PNG := "res://packs/vanilla/textures/atlas/block_atlas.png"
 const _ATLAS_JSON := "res://packs/vanilla/textures/atlas/block_atlas.json"
-const _GRASS_TINT := Color(145.0 / 255.0, 189.0 / 255.0, 89.0 / 255.0)  # plains 草色 0x91BD59（jar colormap 常数）
+const _TINTS_JSON := "res://packs/vanilla/textures/atlas/block_tints.json"  # 不住 blocks/：McPacks 把 blocks/*.json 当方块表加载
+const _BIOME_JSON := "res://packs/vanilla/biome/biome_colors.json"
+const _BIOME_ID := &"minecraft:plains"  # 单群系回退（M2：群系按坐标来源待建）
+# 水面动画状态（_setup_atlas 读图集 _meta.anim；0 = 无动画）
+var _water_frames: int = 0
+var _water_frametime: int = 0
+var _water_frame: int = 0
+var _water_connected: bool = false
 
 
 func _setup_atlas() -> void:
@@ -163,7 +176,8 @@ func _setup_atlas() -> void:
 	mat.set_shader_parameter(&"atlas", tex_v)
 	mat.set_meta(&"atlas_map", data)
 	mat.set_meta(&"atlas_grid", grid)
-	mat.set_shader_parameter(&"tint_color", _GRASS_TINT)
+	_setup_water(mat, meta_v if meta_v is Dictionary else {}, grid)
+	_setup_tints(mat)
 
 
 func _teardown_atlas() -> void:
@@ -171,11 +185,91 @@ func _teardown_atlas() -> void:
 		return
 	var mat: ShaderMaterial = Mc.world.block_material
 	mat.set_shader_parameter(&"atlas", null)
-	mat.set_shader_parameter(&"tint_color", Color.WHITE)
-	if mat.has_meta(&"atlas_map"):
-		mat.remove_meta(&"atlas_map")
-	if mat.has_meta(&"atlas_grid"):
-		mat.remove_meta(&"atlas_grid")
+	# 票 R2-08：水动画复位 / 断开；群系着色 meta 摘除
+	if _water_connected and Mc.clock != null:
+		Mc.clock.tick.disconnect(_on_clock_water)
+	_water_connected = false
+	_water_frames = 0
+	_water_frametime = 0
+	_water_frame = 0
+	mat.set_shader_parameter(&"water_anim", Vector4.ZERO)
+	mat.set_shader_parameter(&"water_frame", 0.0)
+	mat.set_shader_parameter(&"tint_count", 0)  # 羨系着色关闭（tint_colors 数组留在材质上无害）
+	for k in [&"atlas_map", &"atlas_grid", &"tint_face", &"tint_colors"]:
+		if mat.has_meta(k):
+			mat.remove_meta(k)
+
+
+# 票 R2-08 ①：图集 _meta.anim.<贴图> = {cell0, frames, cols, frametime} → water_anim = (u0, v0, 格边长, 列数)；
+# 当前包只有水一条动画条，取 anim 首项（多条时后续票扩为逐条 uniform）
+func _setup_water(mat: ShaderMaterial, meta: Dictionary, grid: int) -> void:
+	var anim_v: Variant = meta.get(&"anim", null)
+	if not (anim_v is Dictionary) or (anim_v as Dictionary).is_empty():
+		return
+	var a: Variant = (anim_v as Dictionary).values()[0]
+	if not (a is Dictionary):
+		return
+	var ad: Dictionary = a
+	var cell0 := int(ad.get(&"cell0", 0))
+	_water_frames = int(ad.get(&"frames", 0))
+	_water_frametime = maxi(int(ad.get(&"frametime", 1)), 1)
+	var cs := 1.0 / float(maxi(grid, 1))
+	mat.set_shader_parameter(&"water_anim", Vector4(float(cell0 % grid) * cs, float(cell0 / grid) * cs, cs, float(int(ad.get(&"cols", 1)))))
+	mat.set_shader_parameter(&"water_frame", 0.0)
+	if _water_frames > 0 and Mc.clock != null:
+		Mc.clock.tick.connect(_on_clock_water)
+		_water_connected = true
+
+
+# 票 R2-08 ①：Mc.clock.tick（游戏时间，暂停即停）→ 每 frametime tick 换一帧、循环；只写 uniform（零 draw call 增量）
+func _on_clock_water(n: int) -> void:
+	if _water_frames <= 0 or Mc.world == null:
+		return
+	if n % _water_frametime != 0:
+		return
+	_water_frame = (_water_frame + 1) % _water_frames
+	Mc.world.block_material.set_shader_parameter(&"water_frame", float(_water_frame))
+
+
+# 票 R2-08 ②：tint_face = block_tints.json（id → 六面着色类，StringName 键）；tint_colors / tint_count = 单群系 _BIOME_ID 的
+# grass / foliage / water 色（shader uniform，下标 = 着色类，[0] 占位）。任一文件缺失 → push_warning、对应项不着色。
+func _setup_tints(mat: ShaderMaterial) -> void:
+	var tints_v: Variant = load(_TINTS_JSON)
+	if tints_v is JSON and (tints_v as JSON).data is Dictionary:
+		var src: Dictionary = (tints_v as JSON).data
+		var face: Dictionary = {}
+		for k: Variant in src.keys():
+			var v: Variant = src[k]
+			if String(k).begins_with("_") or not (v is Array) or (v as Array).size() != 6:
+				continue
+			var arr: PackedInt32Array = PackedInt32Array()
+			for n: Variant in v:
+				arr.append(int(n))
+			face[StringName(String(k))] = arr
+		mat.set_meta(&"tint_face", face)
+	else:
+		push_warning("vanilla: block_tints.json 缺失（先跑 node godot/tools/bake-block-atlas.mjs），群系着色关闭")
+	var biome_v: Variant = load(_BIOME_JSON)
+	if biome_v is JSON and (biome_v as JSON).data is Dictionary:
+		var bdata: Dictionary = (biome_v as JSON).data
+		var biomes: Variant = bdata.get(&"biomes", {})
+		var b: Variant = (biomes as Dictionary).get(_BIOME_ID, null) if biomes is Dictionary else null
+		if b is Dictionary:
+			var bd: Dictionary = b
+			# uniform tint_colors[8]（下标 = 着色类：1 grass / 2 foliage / 3 water，其余占位黑）+ tint_count = 4；色值只住 shader，不进顶点
+			var colors := PackedColorArray([Color.BLACK,
+				Color.html(String(bd.get(&"grass_color", "#FFFFFF"))),
+				Color.html(String(bd.get(&"foliage_color", "#FFFFFF"))),
+				Color.html(String(bd.get(&"water_color", bdata.get(&"default_water_color", "#FFFFFF"))))])
+			var count := colors.size()  # 有效类号 1..count−1（1 grass / 2 foliage / 3 water）
+			while colors.size() < 8:
+				colors.append(Color.BLACK)
+			mat.set_shader_parameter(&"tint_colors", colors)
+			mat.set_shader_parameter(&"tint_count", count)
+		else:
+			push_warning("vanilla: biome_colors.json 缺群系 " + String(_BIOME_ID) + "，群系着色关闭")
+	else:
+		push_warning("vanilla: biome_colors.json 缺失（先跑 node godot/tools/bake-biome-colors.mjs），群系着色关闭")
 
 
 # ===== break_ticks（B1 §2.3 / mc-canonical-verification #2/#3；返回破坏所需 tick 数） =====

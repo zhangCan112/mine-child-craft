@@ -1,6 +1,6 @@
 ## mc_save.gd — public
 ## 职责：McSave 服务（Mc.save）存档 9 成员（engine-api §3.7）：save → Signal（可 await）、load/has/delete/list、
-##   读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）
+##   读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）；票 R2-07 ②：片段登记归属包（McPacks._registries 协议，卸包回滚；成员数 9 不变）
 ## interface: persistence_reliable · save/load/has/delete/list · export_file/import_file（W3–4 stub）· register_fragment
 ## 依赖: Mc（world/clock/events/game/entities）、internal/{one_shot,save_format,chunk_codec,chunk_column}
 ## 可测性: headless GUT tests/unit/test_save.gd（round-trip / 挂起恢复 / 坏元数据 / fragment）+ tests/unit/test_day_one_loop.gd ⑫
@@ -14,6 +14,9 @@ const _Codec := preload("res://mc_engine/internal/chunk_codec.gd")
 
 # StringName → {on_save: Callable, on_load: Callable}（仅注册期写入）
 var _fragments: Dictionary = {}
+# 片段归属（票 R2-07 ②）：fragment id → 登记时正在加载的包 id（空 = 引擎项 / 包外登记，不随包回滚）
+var _frag_owner: Dictionary = {}
+var _loading_id: StringName = &""  # McPacks._begin_pack / _end_pack 写入
 # save 协程读列期间的流式冻结标志（契约 3：列不被 unload / 状态推进）
 var _freezing: bool = false
 # 读档暂存的玩家字段（位置 / 生命 / 饥饿 / 饱和 / 经验 / 背包）：load 期玩家尚未生成 → world_started 后写回，写回即清
@@ -134,12 +137,35 @@ func import_file() -> bool:
 	return false
 
 
-# 仅注册期：世界已开 → push_error 忽略
+# 仅注册期：世界已开 → push_error 忽略。票 R2-07 ②：登记归属当前加载中的包（_loading_id；包外登记 = 空归属，
+# 引擎自注册的 mc:containers 不随任何包回滚），卸包由 _rollback 摘除——此前无注销面，卸包后悬空
 func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void:
 	if Mc.world != null and not Mc.world._columns.is_empty():
 		push_error("McSave：register_fragment 须在世界开始前调用（%s 被忽略）" % id)
 		return
 	_fragments[id] = {"on_save": on_save, "on_load": on_load}
+	_frag_owner[id] = _loading_id
+
+
+# ===== McPacks._registries() 协议（票 R2-07 ②：存档片段随包回滚，与 blocks / items / recipes / 皮肤同一 _begin/_end/_rollback）=====
+
+func _begin_pack(id: StringName) -> void:
+	_loading_id = id
+
+
+func _end_pack() -> void:
+	_loading_id = &""
+
+
+# 卸载回滚：摘除本包登记的片段（空归属 = 引擎项或包外登记，不动）；重复卸载无副作用
+func _rollback(id: StringName) -> void:
+	if id == &"":
+		return
+	for fid_v in _frag_owner.keys():
+		if _frag_owner[fid_v] == id:
+			var fid: StringName = fid_v
+			_frag_owner.erase(fid)
+			_fragments.erase(fid)
 
 
 # W1-06 卸载钩子：modified 列落盘；未 modified 但槽内残留同名文件 → 删（旧编辑被生成覆盖）

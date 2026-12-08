@@ -11,7 +11,7 @@
 
 ## 契约
 ### ① 水面贴图
-1. 原版资源：`assets/minecraft/textures/block/water_still.png`（动画条，帧数以 `.mcmeta` 为准）+ `water_still.png.mcmeta`；着色口径：原版水是 `tintindex` 面乘生物群系水色 × 固定系数，且静止水位高 14/16、贴图 V 取下半——**先读 1.21.4 实际数据再定**，不要凭记忆。
+1. 原版资源：`assets/minecraft/textures/block/water_still.png`（16×512 = **32 帧**，`.mcmeta` frametime **2**）+ `water_still.png.mcmeta`；着色口径（1.21.4 实测修正，原「乘固定系数 / V 取下半」为误记）：水是 `tintindex` 面，顶点色 = 群系 `effects.water_color`（`rendertype_translucent.json` ColorModulator = (1,1,1,1)，**无额外固定系数**；缺省 0x3F76E4）；静止水位高 14/16。本项目几何不改（顶面不降高），水格侧面贴图取格内 V ∈ [1/9, 1] 近似水位段、顶面全格——记为偏差。
 2. 路线择一并在本票写明理由：(a) 图集加槽位（烘焙脚本重跑，动画靠图集帧图块 + 着色器按时间偏移 UV 行）；(b) 水单独材质（会增 draw call，需说明代价）。**优先 (a)。**
 3. 动画时间源 = `Mc.clock`（游戏时间可暂停），不用 `TIME` 直接驱动，暂停时水面不动（原版同）。如成本过高可退一步用 `TIME` 并写明偏差。
 4. 水体仍走现有透明/半透排序口径（`chunk_material` alpha 链路），不改 `cull_self`、不改面剔除规则。
@@ -39,4 +39,19 @@
 - **同一时刻只允许一个 Godot 实例跑 GUT**：第一阶段只写代码 + 跑纯 Node 脚本（烘焙），不跑 Godot，完成后停下向 lead 报告，等 lead 给窗口再跑。PO 的游戏进程不要动。
 
 ## 实测记录
--（实现者填写：路线选择理由、截图路径、draw call 前后）
+- **路线 = (a) 图集加槽**（decisions-log A-09）：32 帧全烘进 256² 图集，2 列 × 16 行、首帧格 cell0 = 0；槽 55 → 86、grid 16 不变；`_meta.anim.water_still = {cell0 0, frames 32, cols 2, frametime 2}`。帧号由 VanillaPack 在 `Mc.clock.tick` 写 `water_frame`（暂停即停）。draw call 零增量（独立水材质路线必增）。
+- **着色落点 = 顶点色**：`COLOR.a` 改**着色类 / 8**（0 不着色 / 1 grass / 2 foliage / 3 water），色值住 shader uniform `tint_colors[8]` + `tint_count`（`VERTEX_CONTRACT.md` 已更新），删 `tint_color` uniform；mesher `emit()` 新增 `opts.tint_face / fluid`，缺省输出与旧口径逐字节相同（GUT 用例核 5 数组逐字节）。**原 24 位 RGB 编码方案实测被否**（见下）。
+- **colormap 索引实测定**：首版按 `grass[(1−H)<<8 | (1−T)]` 取 plains 得 `#8ABF57` ≠ 0x91BD59；在 colormap 内反查 0x91BD59 / 0x77AB2F 坐标得 x = 51、y ≈ 173 → 索引为 x = (1−T)·255、y = (1−T·H)·255（**有效湿度 = T·H**，两图同轴）。`bake-biome-colors.mjs` 自检六群系（plains / desert / forest / taiga / snowy_plains / jungle 草 + 叶）全过；plains 草 0x91BD59 与原 `_GRASS_TINT` 常数相等。
+- **数据勘误**：`mangrove_swamp` 的 `0x8DB127` 是 **叶色** override、`0x3A7A6A` 是 **水色**（前任调研两者标反）；`swamp` 草色为 GrassColorModifier 噪声调制（非单值），表中记 `grass_modifier`；`grass_block.json` 侧面的 tintindex 0 属 `_overlay` 贴图（本票不做），烘焙跳过 → 仅 +Y 着色。
+- **群系来源缺口**：引擎无按坐标的群系数据面 → 本票单群系回退（`_BIOME_ID = plains`）；多群系需「区段 → 群系」数据面，另出票。接口已就绪（`tint_colors` 按区段换色即可）。
+- **必要修复（lead 追认在范围内）**：`mesh_gen_bridge.gd` 两处 `Mesher.emit / build` 调用原本只传 `atlas_grid`，Web 路径原会**静默丢着色**（GDScript 桌面路径有色、Web 无色且无报错）；改为 `_mesh_opts(req)` 透传三项 opts（+12/−3 行），JS 桥协议未改。
+- 第一阶段（纯 Node）：`bake-block-atlas.mjs` / `bake-biome-colors.mjs` 已跑并落盘；`npm run test:fast` 仅剩「W2-07 fixture 参考文件 SHA 未漂移」一项（预期，待 Godot 窗口重生成 fixture）；`npm run lint:gd` 零命中。
+- **第二阶段（Godot 窗口，2026-12-08）结果**：`--headless --import` 无报错；bridge fixture 重生成（16 区段 / 9 区块 ok）；GUT 四套件 `test_biome_tint_mesher` / `test_vanilla_pack` / `test_mesh_gen_bridge` / `test_chunk_mesher_contract` 全过（含手动 emit `Mc.clock.tick` 验证换帧 / unload 后停）；`npm run test:fast` **63/63**；`npm run lint:gd` 零命中；`project.godot` 未改动。
+- **截图实测揪出两处真缺陷**（单测全绿但画面不对——所以目检截图这一步不能省）：
+  1. **Godot 顶点色按 8 位落 mesh**：已提交网格读回 a = 145/255、63/255，24 位 RGB 编码在 GPU 侧被量化破坏（草顶仍为灰度）→ 按预案切回退方案「`COLOR.a` = 着色类 / 8 + `uniform vec4 tint_colors[8]`」，k/8 经 8 位量化后 floor(a·8+0.5) 精确还原（GUT 用例核类号 1..7）。
+  2. **图集帧布局与 shader 不一致**：首版把 32 帧按顺序格烘焙（第 k 帧 = 格 k），shader 却按「2 列 × 16 行」块读 → 帧 2–19 采到泥土 / 石头格、帧 20–31 采到空格（水面呈纯泥色或不可见）。改为第 k 帧格 = cell0 + k%cols + ⌊k/cols⌋·grid，普通贴图填其余空闲格（stone 落格 2）；`--verify` 一致。
+  3. 另两处实现期自查修正：`block_tints.json` 原放 `blocks/` 被 McPacks 当方块表加载致包登记失败 → 迁到 `textures/atlas/`；`_face_uv` 的 `fv := (1 - cv) if … else cv` 推断为 int 把水位段 1/9 截成 0 → 显式 float。
+- **截图**（`godot/test-results/r208/`，seed 1 / slot −1，出生点旁挖 4×4 一格深水池 + 一格橡树叶）：
+  - 修前等效：`before_water_grass.png`（静帧首帧 + 群系着色关闭：草顶灰度、树叶灰、水为灰色静帧）。**注**：此为等效模拟，非 git 回退抓图——改动前代码经旧 `tint_color` uniform 给草顶单一绿色。
+  - 修后：`after_water_grass.png` + `after_water_grass_b.png`（同机位隔 40 物理帧：草顶 plains 草色、树叶叶色、水面水色贴图且两帧不同 = 动画生效；帧号 22→29）。
+- **截图审查发现（lead）：远处湖面成排暗线 → 只读定位结论**：暗线**不是**水格间接缝——近处 4×4 水池放大 8 倍无任何格间暗线（像素扫描零命中）；暗线只有两条、各沿世界 X / Z 走向直线，按相机位姿反算落在**区块边界**（z≈0 与 x≈16）上，且在「着色关闭 + 静帧」的等效修前图里同位存在（与着色 / 帧偏移 / 图集布局无关）。根因假设 = `scan()` 既有口径：`pad_id` 边界平面恒 0（「边界 id = 0 空气」，chunk_mesher.gd:104-110），非实心格只在邻 id ≠ 0 时才不发面（:154）→ **贴区块边的水格一律朝邻区块发侧面**，哪怕邻区块同是水；该竖直窄面在掠射角下成 2 px 暗带，其光取边界光照（heightmap 口径水下天光 0）→ 近黑。候选修法：(a) scan 对边界平面的非实心格不发侧面（需给 scan 加流体标记入参 → JS 桥 scan 同步 + fixture 重生成，且湖岸恰在区块边界时会缺一面）；(b) 边界 id 改「未知」哨兵、未知不发 decor 面（同上代价）；(c) 不改——工单契约 ①.4 明写「不改面剔除规则」。**待 lead 裁决**；另记：暗线以远湖面整体偏暗（亮度约一半），疑为录制时光照传播未到位（流式时序），与本票无关、未深究。- **draw call（`perf_probe` 站立，slot −1，R=10 与基线同参）**：p50 / p95 / max = **267 / 317 / 317**，基线 312 / 312 / 312（`.scratch/mc-engine/perf-desktop.md`，lead 口头提到的 326 与该文件不符）；超 16.7 ms 帧 0.1%（基线 0.1%）。本票零新增 MeshInstance / 材质（动画与着色全在 shader uniform / 顶点色），draw call 增幅 0。图元 15.9 万 < 基线 22.4 万系 R2-06 进场改动后已加载区块更少，非本票效果。数据：`godot/test-results/r208/perf_probe_stand_r10.json`；基线 md 已 `git checkout` 还原。

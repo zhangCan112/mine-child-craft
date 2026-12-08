@@ -34,6 +34,7 @@ func _enter() -> void:
 	add_child(loading)
 	var radius := int(ProjectSettings.get_setting("mc/world/view_radius_chunks", 6))
 	var sig: Signal = Mc.game.start_world({"seed": 1, "save_slot": 1})
+	# 票 R2-06：加载页按进场就绪圈内圈计数（缺省 mini(2, radius)，与 start_world 同口径）；全量 R 后台补齐
 	loading.start(sig, radius)
 	await loading.finished
 	_entering = false

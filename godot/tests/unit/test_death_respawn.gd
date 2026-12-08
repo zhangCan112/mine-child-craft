@@ -168,7 +168,7 @@ func test_death_penalty_hook_override() -> void:
 
 # ===== 验收 ③：出生点存档 round-trip =====
 func test_spawn_point_save_roundtrip() -> void:
-	var ok: bool = await _start_world({"seed": 1, "view_radius": 3, "save_slot": 1})
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": 1})
 	assert_true(ok, "start_world 前置")
 	var p0: Vector3 = Mc.world.spawn_point + Vector3(1.5, 0, 0.5)
 	Mc.world._set_spawn_point(p0)
@@ -206,7 +206,7 @@ func test_creative_mode() -> void:
 # ===== 验收 ⑤：跟随流式（+17 格新区块加载；回程后远区块进卸载队列）=====
 # 偏差（记票尾）：17 格 = 1 区块，在滞回 R+2 内不触发卸载 → 卸载断言用 +96 格（6 区块 > R+2）
 func test_follow_streaming() -> void:
-	var ok: bool = await _start_world({"seed": 1, "view_radius": 4})
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 4, "ready_radius": 4})
 	assert_true(ok, "start_world 前置")
 	var p: McPlayer = Mc.game.player
 	var from: Vector3 = Mc.world.spawn_point

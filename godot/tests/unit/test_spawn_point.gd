@@ -40,7 +40,7 @@ func _wait_floor(p) -> Array:
 
 # start_world(seed 1) → 出生点脚底坐标：player.y − spawn_point.y ≤ 0.05、落地时下落量 ≤ 0.05、满血
 func test_spawn_on_ground() -> void:
-	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3})
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
 	assert_true(ok, "start_world(seed 1)")
 	var p = Mc.game.player
 	assert_not_null(p, "玩家就位")
@@ -57,7 +57,7 @@ func test_spawn_on_ground() -> void:
 
 # request_respawn 后同口径：位置 = spawn_point、落地、下落量 ≤ 0.05、满血
 func test_respawn_same() -> void:
-	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3})
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
 	assert_true(ok, "start_world(seed 1) 前置")
 	var p = Mc.game.player
 	var r0: Array = await _wait_floor(p)

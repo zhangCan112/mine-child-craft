@@ -59,6 +59,36 @@ func test_panic() -> void:
 	assert_almost_eq(hv, expect, expect * 0.15, "水平速度 = move_speed × speed_mult × 20（%f）" % hv)
 
 
+# 票 R2-07 ③：实体贴列缘（x = 15.5，列 (0,0) 唯一已加载列）执行逃离、威胁在列内 → 背向点落在未加载列。
+# 20 刻采样：到威胁距离不减、相邻刻位移点积 ≥ 0（无往返）、总位移 > 2 格（修复前目标不可达 → 换向 → 往返抖动）
+func test_panic_edge_no_back_and_forth() -> void:
+	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(15.5, 0.1, 8.5))
+	assert_ne(e, null)
+	if e == null:
+		return
+	var p := FX.make_player(self, Vector3(13.5, 0.1, 8.5))
+	e.data["hurt_by"] = p
+	e.add_goal(Panic.new(), 1)
+	var threat := p.global_position
+	var dist_min := e.global_position.distance_to(threat)
+	var total := Vector3.ZERO
+	var prev_step := Vector3.ZERO
+	for i in 20:
+		var before := e.global_position
+		await FX.push_ticks(self, 1)
+		var step := e.global_position - before
+		step.y = 0.0
+		if step.length() > 0.05 and prev_step.length() > 0.05:
+			assert_true(step.dot(prev_step) >= -0.001, "第 %d 刻位移不反向（%s · %s）" % [i, str(step), str(prev_step)])
+		if step.length() > 0.05:
+			prev_step = step
+		total += step
+		dist_min = minf(dist_min, e.global_position.distance_to(threat))
+	assert_true(dist_min >= 2.0 - 0.35, "到威胁距离不减（最近 %f，起始 2.0）" % dist_min)
+	assert_gt(total.length(), 2.0, "20 刻总位移 > 2 格（%f）" % total.length())
+	assert_lt(e.global_position.x, 16.0, "未跑出已加载列")
+
+
 # ④ Tempt：手持 wheat → 逼近玩家；空手 → can_start false
 func test_tempt() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))

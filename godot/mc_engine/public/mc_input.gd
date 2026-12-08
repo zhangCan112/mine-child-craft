@@ -103,7 +103,7 @@ func just_pressed(name: StringName) -> bool:
 	return InputMap.has_action(act) and Input.is_action_just_pressed(act)
 
 
-# 本 tick 累计的鼠标 / 触控视角增量（px；触控 = 拖动 px × touch_look_sens）；**读走清零**（票 R2-01：唯一消费者 =
+# 本 tick 累计的鼠标 / 触控视角增量（px；触控 = 拖动 px 换算到根视口逻辑 px × touch_look_sens，票 R2-07 ⑤）；**读走清零**（票 R2-01：唯一消费者 =
 # McPlayer 每刻首帧取走——此前"随 McInput 自计 tick 清零"与玩家 tick 相位无关，同帧先清后读会把整刻增量吞掉）；
 # 阻断（HUD 开屏）回零；连续 2 刻无人取走（菜单 / 无玩家）→ 兜底清零防陈旧增量跳变
 func look_delta() -> Vector2:
@@ -261,6 +261,15 @@ func _canvas_size() -> Vector2:
 	return Vector2.ZERO
 
 
+# 票 R2-07 ⑤：1 画布 px = 多少根视口逻辑 px（= HUD 容器缩放 s / r，与 hud_root._layout 同口径；无 HUD 视口 = 1）。
+# 不用窗口物理 px（高 DPI 下随 DPI 变）；逻辑 px 系与鼠标 event.relative 同系
+func _logical_px_per_canvas() -> float:
+	var vp := _touch_viewport
+	if vp == null or not is_instance_valid(vp) or vp.get_parent() is not Control:
+		return 1.0
+	return (vp.get_parent() as Control).get_global_transform().get_scale().x
+
+
 # 落在控件热区内（touch_controls / hotbar 注册）= GUI 自己消费，不入手势
 func _in_control(p: Vector2) -> bool:
 	for r_v: Variant in _touch_rects.values():
@@ -310,7 +319,9 @@ func _touch_drag(p: Vector2) -> void:
 	if dist > 0 and p.distance_to(pos0) >= dist:
 		_press[&"moved"] = true
 	if _press[&"kind"] == &"look":
-		_look += rel * float(_Rule.value(&"touch_look_sens"))
+		# 票 R2-07 ⑤：拖动量换算到根视口逻辑 px（画布 px × 容器缩放）——此前在 426×240 画布 px 系，
+		# 同一 rule 数值比旧网页版低一个缩放倍数；换算后 touch_look_sens = 相对鼠标灵敏度的倍率，与设备 / DPI / 窗口大小无关
+		_look += rel * _logical_px_per_canvas() * float(_Rule.value(&"touch_look_sens"))
 		return
 	if _touch_dpad_bits != 0:
 		return

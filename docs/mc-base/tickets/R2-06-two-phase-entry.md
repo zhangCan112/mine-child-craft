@@ -39,6 +39,27 @@
 - `_wait_area_ready` 的 3600 帧上限对内圈同样适用（内圈更小，不会更慢）。
 - `world_started` 事件在 `_spawn_player()` + `Mc.hud._on_world_started()` 之后派发——顺序不要动（W6-04 依赖）。
 - 读档路径（`loaded` 分支）同样走 `_wait_area_ready`，两条路径都要覆盖。
+- **测试面补充（全量整合时发现）**：除直接调 `start_world` 的套件外，还有经夹具**间接**起世界的套件——`fixtures/spawn_fixture.gd`（`view_radius` 9）的使用者 `test_spawning_cap / test_spawning_passive / test_spawning_ring / test_passive_e2e / test_passive_aquatic / test_hostile_e2e / test_passive_farm` 等。它们在整个夹具范围（40–60 格外）放怪 / 取列，内圈就绪即返回会让靠外的列未就绪（全量实测：`test_spawning_cap` 2 例、`test_spawning_passive` 1 例确定性失败）。处理 = 需要「整片夹具区域就绪」的测试显式传 `ready_radius` = `view_radius`（`spawn_fixture.gd`、`test_streaming`、`test_day_one_loop`、`test_save`、`test_spawn_point`、`test_death_respawn`），恢复原语义，业务断言不动。`test_game_start.gd` 锁的是缺省值，不传。
 
 ## 实测记录
--（实现者填写）
+
+> 后续：缺口（队列按阶段成批）已由 **R2-06b**（`R2-06b-stream-priority.md`）解决——桌面缺省进场 10.31 s → **2.50 s**，验收 2「≤ 8 s」达到。以下为 R2-06 当时的数据。
+（2026-12-08，entry-b；Godot 4.7.2 桌面、1280×720、`godot/tools/perf_probe.tscn` 站立口径、seed 1、`--slot=-1` 新世界不碰存档、`--warmup=0 --seconds=60`。改后 = HEAD d2fc6767 + 本票改动，在隔离工作树测得：主工作树当时有他人在改的文件（vanilla 包登记失败、`mesh_gen_bridge.gd` 解析错误），在主工作树跑出的 4 组为空世界数据，已作废。原始 JSON 在 `godot/test-results/r206-entry/`。）
+
+| 口径 | R | 内圈 r | 进场 wall | 进场帧 | 进场时已生成列 | 进场期 生成 / 预光照 / 网格化（次数 · 耗时） | 进场后 60 s 内 > 16.7 ms 帧 |
+|---|---|---|---|---|---|---|---|
+| 改前（R 全就绪，缺省 R=10）×2 | 10 | — | **40.12 / 39.55 s** | 2500 | 529 | 529 · 6.88 s / 441 · 6.00 s / 3957 · 26.23 s | 0 |
+| 改后 桌面缺省（不传 `--radius`） | 8 | 2 | **10.31 s** | 676 | 361 | 361 · 4.68 s / 289 · 3.92 s / 224 · 1.46 s | 4（0.0%） |
+| 改后 `--radius=10` | 10 | 2 | 14.69 s | 971 | 529 | 529 · 6.87 s / 441 · 5.99 s / 224 · 1.47 s | 3（0.0%） |
+| 改后 `--radius=8 --ready-radius=4` | 8 | 4 | 13.72 s | 876 | 361 | 361 · 4.72 s / 289 · 3.91 s / 729 · 4.74 s | 4（0.0%） |
+| 改后 `--radius=6` | 6 | 2 | 6.92 s | 452 | 225 | 225 · 2.91 s / 169 · 2.33 s / 224 · 1.47 s | 3（0.0%） |
+
+结论与偏差：
+
+1. 缺省进场 **40.1 s → 10.3 s**（−74%）；验收 2「R=8 ≤ 8 s」**未达到**（10.31 s）。
+2. 原因：返回前**整个 R+1 数据环已生成（361 列）、整个 R 环已预光照（289 列）**，与 ready_radius 无关；只有网格化按内圈截断（224 次）。即加载队列按阶段成批推进（全部生成 → 全部预光照 → 网格化），内圈网格化要等全量预光照完成。进场下限 ≈ 生成 4.7 s + 预光照 3.9 s（R=8），进场时长因此仍随 R 增长（R=6 6.9 s、R=10 14.7 s）。再降须让生成 / 预光照也按近到远分批，属 `streamer.gd`（本票不改），请 lead 另议。
+3. 内圈 r 2 → 4 多等 3.4 s（多网格化 505 次），支持缺省取 2。
+4. 进场后 60 s：四组超预算帧均为个位数（0.0%），全量 R 后台补齐不卡；录制时窗口未聚焦（实际 700–1900 fps），口径为单帧 > 16.7 ms。
+5. 进场帧全部超预算属预期（loading 档预算 ≫ 16.7 ms，每帧跑一个 ≈ 13 ms 的 job）。
+
+测试结果（2026-12-08）：`GUT_SELECT=test_game_start,test_save,test_death_respawn,test_play_scene,test_pause_settings,test_streaming` 全绿（test_game_start 6 例 24 断言，套件 13.98 s）；`npm run lint:gd` 零命中；`npm run test:fast` 62/63——唯一失败为他人范围的 T8 棘轮（`mc_player.gd` 新 seam `Mc.input._blocked`，票 R2-07），已报 lead。

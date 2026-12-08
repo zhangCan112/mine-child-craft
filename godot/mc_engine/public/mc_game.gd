@@ -1,9 +1,9 @@
 ## mc_game.gd — public
 ## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）；
-## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）+ 就绪后派发 world_started [seed, slot]（票 W6-04 端到端暴露：此前无派发点）
+## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）+ 就绪后派发 world_started [seed, slot]（票 W6-04 端到端暴露：此前无派发点）+ 进场两阶段（票 R2-06：opts.ready_radius 内圈 READY 即进场，缺省 mini(2, R)，其余后台补齐）
 ## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · var player（getter-only，W2-03 前恒 null）
 ## 依赖: Mc（world/clock/save）、internal/{one_shot,frame_scheduler,streamer,chunk_column,world_topology}、McPlayer（占位）
-## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）
+## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）+ test_game_start.gd（票 R2-06 进场内圈）
 ## 禁止事项: 本文件只做世界生命周期编排；player 由 W2-03 生成，本票恒 null；公开成员恒 6 个（T1 登记）
 ##   McGame.process_mode = ALWAYS；时钟 / 调度器 / 区块节点 = PAUSABLE（pause 停 tick 与流式）
 class_name McGame
@@ -30,6 +30,9 @@ var _loaded_from_slot: bool = false
 var _radius: int = 0
 var _last_chunk: Vector2i = Vector2i.ZERO
 var _has_last_chunk: bool = false
+# 票 R2-06：进场就绪圈内圈半径（start_world opts.ready_radius，缺省 mini(2, R)，钳到 R）——
+# _do_start 只等出生点切比雪夫 ≤ _ready_radius 的列 READY，其余由近到远后台补齐（下划线内部成员，不占 T1 预算）
+var _ready_radius: int = 0
 # 票 W7-05：刷怪 rng（seed = hash([world.seed, &"spawn"])，确定性；_do_start 每世界重播种）
 var _spawn_rng: RandomNumberGenerator = null
 
@@ -61,7 +64,8 @@ func _init() -> void:
 	Mc.clock.tick.connect(_spawn_tick)
 
 
-# opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1}
+# opts = {seed: int, save_slot: int = -1, game_mode: StringName = &"survival", view_radius: int = -1,
+#          ready_radius: int = -1（-1 → mini(2, view_radius)；> view_radius 钳到 view_radius——票 R2-06 进场两阶段）}
 func start_world(opts: Dictionary = {}) -> Signal:
 	var shot := _OneShot.new()
 	_do_start(opts, shot)
@@ -102,6 +106,12 @@ func _do_start(opts: Dictionary, shot) -> void:
 		radius = _default_radius()
 	# 契约 2（R-03）：load 不得早于调度器启动 → 先 _ensure_scheduler 再 load；
 	# 无槽存档 / has 假 → 走原 _begin(seed) 空世界路径
+	# 票 R2-06 契约 1：进场判据 = 出生点周围内圈（切比雪夫 ≤ ready_radius）全 READY，不再等整个 R；
+	# 2 = 进场就绪圈内圈半径，原版出生区口径（结构缺省，非玩法数值）
+	var ready_radius: int = int(opts.get("ready_radius", -1))
+	if ready_radius < 0:
+		ready_radius = mini(2, radius)
+	_ready_radius = clampi(ready_radius, 0, radius)
 	_current_slot = slot
 	_ensure_scheduler()
 	var loaded := slot >= 0 and Mc.save != null and Mc.save.has(slot)
@@ -142,14 +152,15 @@ func _do_start(opts: Dictionary, shot) -> void:
 			Mc.world.stream_around(Mc.world.spawn_point, radius)
 			await Mc.world.ready_at(Mc.world.spawn_point)
 	await Mc.world.ready_at(Mc.world.spawn_point)
-	await _wait_area_ready(Mc.world.spawn_point, radius)
+	# 票 R2-06：只等内圈（新建 / 读档两条路径汇合于此）；外圈仍由 stream_around(spawn, R) 的队列按近到远后台补齐
+	await _wait_area_ready(Mc.world.spawn_point, _ready_radius)
 	_spawn_player()
 	# 票 W3-03 契约 9：玩家入树 → HUD 指针捕获 + 记玩家 + 常驻组件
 	Mc.hud._on_world_started()
 	# API §3.10：world_started [seed, slot] —— start_world 就绪后同步派发（W4-06 登记但此前无派发点；
 	# 票 W6-04 端到端暴露：包按片段重排计划刻 / McSave 写回玩家字段都挂在此事件）
 	Mc.events.emit(&"world_started", [Mc.world.seed, _current_slot])
-	# 出生区就绪 → 切回走动档 → done(true)
+	# 出生内圈就绪 → 切回走动档（契约 4：不加进场后加速档）→ done(true)
 	_scheduler.set_budget_usec(_walk_budget)
 	shot.ok()
 
@@ -167,7 +178,7 @@ func _spawn_player() -> void:
 
 
 # view_radius < 0 → 先读设置键 view_distance（> 0 用之，票 W4-03 契约 5）→ ProjectSettings →
-# 缺省按 OS：web 6 / 桌面 10（A-02-补 / P-12）
+# 缺省按 OS：web 6 / 桌面 8（A-02-补 / P-12；任务 1：原 10 → 8，见 decisions-log A-08）
 func _default_radius() -> int:
 	var cfg_setting: int = _Settings_view_distance()
 	if cfg_setting > 0:
@@ -175,7 +186,7 @@ func _default_radius() -> int:
 	var cfg: int = int(ProjectSettings.get_setting("mc/world/view_radius_chunks", -1))
 	if cfg >= 0:
 		return cfg
-	return 6 if OS.has_feature("web") else 10  # t3:allow 10 = 桌面缺省视距半径（结构缺省，非玩法数）
+	return 6 if OS.has_feature("web") else 8  # t3:allow 8 = 桌面缺省视距半径（结构缺省，非玩法数；任务 1 由 10 改 8）
 
 
 # settings.gd internal 静态读取薄封装（public 引 internal 只经静态方法，T2 口径）
@@ -219,7 +230,8 @@ func _ring(r: int) -> Array:
 	return out
 
 
-# 等出生点周围切比雪夫 ≤ R 全部 READY（逐帧检查）；上限 3600 帧防挂（超时放行并告警）
+# 等出生点周围切比雪夫 ≤ radius 全部 READY（逐帧检查）；上限 3600 帧防挂（超时放行并告警）
+# 票 R2-06：radius = 进场就绪圈内圈 _ready_radius（不再传整个视距 R）
 func _wait_area_ready(center: Vector3, radius: int) -> void:
 	var cc := _Topology.chunk_of(_Topology.floor_pos(center))
 	for guard in range(3600):  # t3:allow 3600 = start_world 就绪等待帧上界（结构缺省）
@@ -293,6 +305,7 @@ func _do_end(save: bool, shot) -> void:
 	_loaded_from_slot = false  # 票 W6-02：读档标志清位（下次无槽 start_world 走新世界路径）
 	_has_last_chunk = false  # 票 W6-02：跟随流式状态清位
 	_radius = 0  # 票 W6-02：跟随流式停（防跨世界残留半径在无世界 tick 里推 stream_around）
+	_ready_radius = 0  # 票 R2-06：进场就绪圈半径清位
 	if player != null and is_instance_valid(player):
 		player.free()
 	player = null

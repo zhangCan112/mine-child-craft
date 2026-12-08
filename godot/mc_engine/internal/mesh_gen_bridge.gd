@@ -1,6 +1,6 @@
 ## mesh_gen_bridge.gd — internal
 ## 职责：W2-07 Web 专属 JS 批量桥（生成 + 网格化）——噪声高度图 / rng 决策由 Godot 原生产出，桥上只过整数；
-##       scan 纯整数可被 JS 同构执行、emit 浮点留 GDScript；三层逐字节差分锁（Node / Web 自检 + 抽检 / 回落）。
+##       scan 纯整数可被 JS 同构执行、emit 浮点留 GDScript；三层逐字节差分锁（Node / Web 自检 + 抽检 / 回落）。票 R2-08：emit / build 的 opts 透传 tint_face / tint_colors / fluid（群系着色 / 水面 UV 段；桥协议不变）。
 ## interface: setup(world) · exec(kind, req)（streamer 执行器接缝；接管成功返回 Streamer.HANDLED）· cancel_column(cx, cz) · enabled / stats / breakdown（白盒）· JS_SRC / encode_gen_input / decode_gen_output / col_sections_canonical（static，对拍共用）
 ## 依赖: internal/{chunk_mesher,streamer,chunk_column,section}、packs/vanilla/gen/{plains_noise,trees_oak}（票面裁定：决策原生产出）、Mc.blocks（角色 → 方块状态）、JavaScriptBridge（Web 专属）
 ## 可测性: headless GUT tests/unit/test_mesh_gen_bridge.gd（假桥回环 / 线格式）+ test/mc-engine/bridge-parity.test.js（Node vm 跑 JS_SRC 对 fixture）+ Web tools/pages/bridge_check 实跑
@@ -467,7 +467,7 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 			var t0 := Time.get_ticks_usec()
 			var req: Dictionary = it["req"]
 			var res = Mesher.emit(decoded[i], req["vox"], req["tint"], req["cell"], req["sky"], req["block"],
-				req["sky_border"], req["block_border"], req["cross"], {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)})
+				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))  # 票 R2-08：群系着色 / 水面动画参数透传
 			t_emit += Time.get_ticks_usec() - t0
 			var t1 := Time.get_ticks_usec()
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
@@ -502,8 +502,17 @@ func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> vo
 			var req: Dictionary = it["req"]
 			var res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"], req["cross"], {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)})
+				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))  # 票 R2-08：群系着色 / 水面动画参数透传
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
+
+
+# 票 R2-08：群系着色 / 水面动画参数透传 —— mesh 请求里的 tint_face / tint_colors / fluid（streamer 写入；桥协议不含）原样转给 Mesher
+func _mesh_opts(req: Dictionary) -> Dictionary:
+	var mopts: Dictionary = {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)}
+	for k: Variant in [&"tint_face", &"fluid"]:
+		if req.has(k):
+			mopts[k] = req[k]
+	return mopts
 
 
 # 每 256 批抽首项复比；不符 = 丢弃该批 + 该路永久回落

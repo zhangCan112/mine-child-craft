@@ -113,8 +113,9 @@ func list() -> Array[StringName]:
 # 票 W4-05 契约 ⑤：Mc.world 入列（生成器随包注册 / 卸载回滚，API §3.12 原文口径）
 # 票 W11-01 G1/G2：Mc.hud（皮肤）入列——API §3.12 "皮肤随包回滚"落地；Mc.entities 待其补 _begin_pack/_end_pack/_rollback
 #（W9-03 独占 mc_entity*.gd 期间不改）后入列，届时实体 def 随包回滚
+# 票 R2-07 ②：Mc.save 入列——存档片段（register_fragment）随包回滚，卸包不再悬空
 func _registries() -> Array[Node]:
-	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world]
+	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world, Mc.save]
 
 
 func _begin_pack(id: StringName) -> void:

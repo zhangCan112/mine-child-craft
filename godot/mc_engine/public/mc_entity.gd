@@ -59,6 +59,9 @@ var _in_water: bool = false
 var _mats: Array[StandardMaterial3D] = []
 var _mat_base := Color(1, 1, 1, 1)
 var _flash_left: int = 0
+# 票 R2-07 ④：本刻的 visual.scale 是否由 data.swell_scale 写入——只有自己写过才在键消失时复位，
+# 不覆盖包侧别的目标对根缩放的写入（河豚 Puff 直接写 visual.scale，全量实测被复位成 1）
+var _swell_scaled: bool = false
 var _dying_left: int = 0
 var _death_total: int = 0
 var _last_pos := Vector3.ZERO
@@ -943,6 +946,17 @@ func _tick_visual() -> void:
 		_flash_left -= 1
 		if _flash_left == 0:
 			_restore_mats()
+	# 票 R2-07 ④：数据驱动的根缩放——目标写 data.swell_scale（> 0）→ 均匀放大 visual.scale；
+	# 键消失且上刻是本处写的 → 复位 ONE（未写过则不动，留给包侧其它目标）。
+	# 引擎不认具体实体、不含数值（增幅 / 引信刻数全由包侧 rule 给）；均匀缩放是各轴分别缩放的近似（偏差记票尾）
+	if data.has("swell_scale"):
+		var swell := float(data["swell_scale"])
+		if swell > 0.0:
+			_visual.scale = Vector3.ONE * swell
+			_swell_scaled = true
+	elif _swell_scaled:
+		_visual.scale = Vector3.ONE
+		_swell_scaled = false
 
 
 # hurt 红闪：albedo_color 乘红 Color(1, 0.5, 0.5)（表3 §5），rule hurt_flash_ticks 刻后复原

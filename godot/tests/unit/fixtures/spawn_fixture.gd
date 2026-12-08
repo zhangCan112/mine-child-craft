@@ -49,7 +49,8 @@ static func teardown(test: Node) -> void:
 # 真世界（vanilla 生成器 + 光照 + 规则）；大预算解耦墙钟（test_block_light 同口径）
 static func start_world(test: Node) -> void:
 	test.assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	# 票 R2-06：start_world 缺省只等内圈 2 就绪即返回；本夹具要在整个 RADIUS=9 范围内放怪 / 取列，显式等全量就绪（与旧行为一致）
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	test.assert_true(ok, "start_world 前置")
 	Mc.game._scheduler.set_budget_usec(10_000_000)
 

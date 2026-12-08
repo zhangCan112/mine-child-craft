@@ -131,13 +131,25 @@ func tick(e: McEntity) -> void:
 
 
 # 逃离规划点：远离刺激源 FLEE_DIST（换向经 _flee_rot 45° 步进）
+# 票 R2-07 ③：目标钳回已加载列——贴列缘时背向威胁的点落在未加载列（nav_grid 当实心 → 不可达 → 换向 → 往返抖动）。
+# 自 _flee_rot 起 8 个 45° 方向逐个试：每方向从 FLEE_DIST 起逐格回退到目标格所在列已加载（Mc.world.is_loaded）；
+# 残余距离 < FLEE_DIST/2 视为该方向不可用换下一个；全周未加载 → 原地（nav_to 自身位置 = 立即到点）
 func _pick_target(e: McEntity, s: Node3D) -> Vector3:
 	var away := e.global_position - s.global_position
 	away.y = 0
 	if away.length() < 0.01:
 		away = Vector3(1, 0, 0)
-	var dir := away.normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
-	return e.global_position + dir * FLEE_DIST
+	var base := away.normalized()
+	for k in range(8):
+		var dir := base.rotated(Vector3.UP, float(_flee_rot + k) * 0.25 * PI)
+		var dist := FLEE_DIST
+		while dist >= FLEE_DIST * 0.5:
+			var target := e.global_position + dir * dist
+			var cell := Vector3i(floori(target.x), 0, floori(target.z))
+			if Mc.world.is_loaded(Mc.world.chunk_of(cell)):
+				return target
+			dist -= 1.0
+	return e.global_position
 
 
 # 寻路回调（一次连接，触发后自动断开）：到点 → 从新位置重选点；不可达 → 换向重选

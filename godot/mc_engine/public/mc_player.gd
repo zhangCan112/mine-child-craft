@@ -3,7 +3,7 @@
 ## 死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge, combat, break_settlement}、McInventory / McRayHit
-## 可测性: headless GUT tests/unit/test_player_physics.gd + test_day_one_loop.gd + test_combat.gd（W8-03）
+## 可测性: headless GUT tests/unit/test_player_physics.gd + test_day_one_loop.gd + test_combat.gd（W8-03）+ test_player_touch_tap.gd（票 R2-07 ① 非首帧按下沿锁存消费）
 ## 禁止事项: 引擎零原版数字（全经 rule，T3）；不做挖掘/放置（W2-04）、游泳/匍匐（W5–6）；不靠 is_on_wall()（帧末失真，facts）；不读 delta 计时；不用墙钟（T5）
 class_name McPlayer
 extends CharacterBody3D
@@ -163,7 +163,8 @@ func _physics_process(_delta: float) -> void:
 		_f = -1
 		return
 	_reconcile_pose()
-	# 票 W6-04：非首帧（本帧 _f 将变 1 / 2）的按下沿锁存，下一刻首帧 _just_pressed 消费（见该注释）
+	# 票 W6-04：非首帧（本帧 _f 将变 1 / 2）的按下沿锁存，下一刻首帧 _just_pressed 消费（见该注释）；
+	# 票 R2-07 ①：动作表含 attack（触屏经典点按 / 刻中快速点击的 2 帧脉冲），消费见 _just_pressed
 	if _f != -1 and Mc.input != null:
 		for a: StringName in _JUST_ACTIONS:
 			if Mc.input.just_pressed(a):
@@ -733,11 +734,15 @@ func _half_width() -> float:
 const _HOTBAR_N := 9
 
 # 票 W6-04：经 just_pressed 读取的动作表（use / drop / hotbar_1…9）；非首帧按下沿锁存 + 首帧消费
-const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop",
+# 票 R2-07 ①：加 attack——触屏经典点按 / 快速点击的 attack 只是 2 帧脉冲，落在刻中即丢
+const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop", &"attack",
 	&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6", &"hotbar_7", &"hotbar_8", &"hotbar_9"]
 
 
-# 本刻首帧按下沿：本帧 just_pressed，或本刻非首帧锁存且消费时仍按住（HUD 开屏阻断时 is_pressed 恒 false ⇒ 锁存不穿透开屏）
+# 本刻首帧按下沿：本帧 just_pressed，或本刻非首帧锁存（消费一次即摘）。
+# 票 R2-07 ①：锁存消费不再要求 is_pressed 仍真——触屏点按只写 _touch_once 脉冲、不写 _touch_held，经典点按 attack 的
+# 2 帧保持也在消费刻前到期，「仍按住」检查把整枚点按吞掉。不穿透开屏由入口保证：阻断期 McInput.just_pressed 恒假、
+# _touch_input 早退不写脉冲、_set_blocked(true) 清触控态 ⇒ 阻断期不会产生锁存（T8：本文件不读 Mc.input._blocked）
 func _just_pressed(action: StringName) -> bool:
 	if Mc.input == null:
 		return false
@@ -746,7 +751,7 @@ func _just_pressed(action: StringName) -> bool:
 		return true
 	if _just_latched.has(action):
 		_just_latched.erase(action)
-		return Mc.input.is_pressed(action)
+		return true
 	return false
 
 
@@ -760,7 +765,8 @@ func _gameplay_tick() -> void:
 	_eat_tick()  # 票 W6-01：进食状态机（生存 tick 之后、use 分支之前；> 0 时下方 use 跳过）
 	if Mc.world == null or _miner == null:
 		return
-	var held := Mc.input != null and Mc.input.is_pressed(&"attack")
+	# 票 R2-07 ①：按住（长按连挖）或本刻首帧的 attack 按下沿（触屏经典点按 / 刻中快速点击，经 _JUST_ACTIONS 锁存到此刻）
+	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or _just_pressed(&"attack"))
 	var use := _just_pressed(&"use") and _eat_left == 0  # 互斥：吃时不放置/不开屏
 	if not held and not use:
 		_miner.step(null, false, McStack.new(), {}, Mc.hooks)

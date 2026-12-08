@@ -116,7 +116,7 @@ func test_2_gui_scale() -> void:
 	await get_tree().process_frame
 
 
-# ③ 可视距离 6 → _default_radius == 6；0 → 缺省（桌面 10）
+# ③ 可视距离 6 → _default_radius == 6；0 → 缺省（桌面 8，任务 1 由 10 改 8）
 func test_3_view_distance() -> void:
 	var screen := _pause_screen()
 	if screen == null:
@@ -126,7 +126,7 @@ func test_3_view_distance() -> void:
 	screen._on_view_distance_changed(6.0)
 	assert_eq(Mc.game._default_radius(), 6, "可视距离 6 → _default_radius == 6")
 	_Settings.set_key("view_distance", 0)
-	assert_eq(Mc.game._default_radius(), 10, "0 → 缺省（桌面 10）")
+	assert_eq(Mc.game._default_radius(), 8, "0 → 缺省（桌面 8）")
 	screen._on_back_to_game()
 	await get_tree().process_frame
 

@@ -56,7 +56,8 @@ func can_continue(e: McEntity) -> bool:
 func start(e: McEntity) -> void:
 	if not e.data.has("fuse"):
 		e.data["fuse"] = 0  # 首次起爆从 0；续燃保留旧值（原版可逆）
-	e.play_anim(&"swell")
+	# 票 R2-07 ④：不播烘焙的 swelling 轨（该轨把 swell_amount 固定为 1、是常量 2.8× 终态，叠加实时缩放会
+	# 双重放大）；膨胀表现 = 每刻写 data["swell_scale"]（见 tick），引擎 _tick_visual 按它均匀缩放根节点
 
 
 func stop(e: McEntity) -> void:

@@ -19,6 +19,9 @@
     "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" },
     "godot/mc_engine/public/mc_stack.gd": { "64": "未盖戳栈回落缺省堆叠上限 64 = McItemDef 结构缺省（票 W4-05 契约 4）" },
     "godot/mc_engine/internal/chunk_mesher.gd": {
+      "9.0": "流体侧面格内 V 段下界 1/9（贴图 V 段结构常量；票 R2-08）",
+      "8.0": "顶点色 a = 着色类 / TINT_KIND_SCALE 编码基数（结构常量；Godot 顶点色 8 位落 mesh，票 R2-08）",
+      "0.0": "_face_uv v_lo 全格缺省 0.0（结构缺省；票 R2-08）",
       "18": "18³ 填充体素 = 16 + 2 边界一圈的网格器结构常量（票 W1-01 契约）",
       "256": "图集像素 256×256 / 16×16 格 ×16px 的网格器结构常量（票 W1-01 契约，§5.5 登记）",
       "0.2": "AO 系数 0.2 = 与 W0-06 参考网格器 1 - 0.2*s 逐顶点相等所要求的结构常量（票 W1-01 契约）",
@@ -120,7 +123,7 @@
       "96": "全水时候选点东移步长（票 W1-06 契约）",
       "80": "全水兜底出生点 y（票 W1-06 契约）",
       "3600": "start_world 出生区就绪等待帧上界（R-01 防挂死护栏，超 60 s @60 Hz 放行告警）",
-      "10": "桌面缺省视距半径（A-02-补 / P-12，ProjectSettings mc/world/view_radius_chunks 可覆盖）"
+      "8": "桌面缺省视距半径（A-02-补 / P-12，ProjectSettings mc/world/view_radius_chunks 可覆盖；任务 1 由 10 改 8，decisions-log A-08）"
     },
     "godot/mc_engine/public/mc_player.gd": {
       "0.1": "floor_snap_length 显式赋值（CharacterBody3D 缺省，facts 实测 4.7.2 = 0.1；票 W2-03 契约 3 / T3 登记）",

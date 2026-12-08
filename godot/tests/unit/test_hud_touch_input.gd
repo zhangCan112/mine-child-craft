@@ -76,6 +76,12 @@ func _to_window(p: Vector2) -> Vector2:
 	return get_tree().root.get_final_transform() * (xf * p)
 
 
+# 票 R2-07 ⑤：1 画布 px = 多少根视口逻辑 px（HUD 容器缩放；与 McInput._logical_px_per_canvas 同式，测试侧独立算）
+func _logical_px_per_canvas() -> float:
+	var xf: Transform2D = (Mc.hud._viewport.get_parent() as Control).get_global_transform()
+	return xf.get_scale().x
+
+
 func _touch(p: Vector2, pressed: bool, index := 0) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = index
@@ -127,7 +133,7 @@ func test_look_drag() -> void:
 	_drag(Vector2(c.x - 50, 80))
 	var d := Mc.input.look_delta()
 	assert_gt(d.x, 0.0, "右拖 → look_delta.x > 0（实际 %s）" % str(d))
-	assert_almost_eq(d.x, 50.0, 0.01, "× touch_look_sens 1.0 → 50")
+	assert_almost_eq(d.x, 50.0 * _logical_px_per_canvas(), 0.01, "× touch_look_sens 1.0 → 50 画布 px 换算到逻辑 px（票 R2-07 ⑤）")
 	assert_true(Mc.input.is_touch, "触摸 → is_touch 真")
 	_touch(Vector2(c.x - 50, 80), false)
 	assert_false(Mc.input.just_pressed(&"use"), "位移 > tap_dist 的松手不是点按")
