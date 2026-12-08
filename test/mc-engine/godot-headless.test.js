@@ -27,6 +27,13 @@ const GODOT_DIR = path.join(ROOT, 'godot');
 const RESULTS = path.join(GODOT_DIR, 'test-results');
 const XML = path.join(RESULTS, 'junit.xml');
 const SUMMARY = path.join(RESULTS, 'summary.json');
+// 票 R2-05：GUT 子进程的 user:// 沙箱——Windows 上 Godot 的数据根取自 %APPDATA%，子进程环境改指
+// godot/test-results/userdata/AppData ⇒ user:// = <沙箱>/Godot/app_userdata/McEngine，从进程第一行起隔离
+//（运行期改 ProjectSettings 重定向无效，实测 2026-12-08； autoload 期的 Settings.load 也读不到玩家真实设置）。
+// 根因 = 测试把 skin=mc_bare 存进玩家真实 settings.cfg + 删真实 slot1 存档。三条启动路径都带；
+// MC_USER_SANDBOX 供 tests/gate/test_user_dir_sandbox.gd 断言（漏带则红）
+const USER_SANDBOX = path.join(RESULTS, 'userdata', 'AppData');
+const GUT_ENV = {...process.env, APPDATA: USER_SANDBOX, MC_USER_SANDBOX: USER_SANDBOX};
 
 const WORKERS = 4; // 20 逻辑核 / 每进程约单核占用；存档组固定 worker 0
 const TIMEOUT_MS = 1200000; // 缺省（pair / 单进程 -gselect 调试口径）；并行 worker 超时 = timeoutMsFor(load)：
@@ -163,7 +170,7 @@ const runWorker = (i, scripts) => new Promise((resolve) => {
   // 票 R1-03：跑前删本 worker 旧 junit——超时被杀的 worker 不许沿用上次绿文件（判定 ④ 会读到陈旧 xml）
   fs.rmSync(path.join(RESULTS, `.junit_worker_${i}.xml`), {force: true});
   const t0 = Date.now();
-  const child = spawn(GODOT, args, {stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT,
+  const child = spawn(GODOT, args, {stdio: ['ignore', 'pipe', 'pipe'], cwd: ROOT, env: GUT_ENV,
     timeout: workerTimeoutMs, killSignal: 'SIGKILL'});
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
@@ -218,7 +225,7 @@ test('GUT headless 全量通过', async (t) => {
     fs.writeFileSync(path.join(RESULTS, '.gut_pair.json'), JSON.stringify({tests: picked, log_level: 1}));
     const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
       `-gconfig=${cfgPath}`, '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
-      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
+      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, env: GUT_ENV, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
     const out = (r.stdout || '') + (r.stderr || '');
     const xml = fs.existsSync(XML) ? fs.readFileSync(XML, 'utf8') : '';
     console.log(`GUT_PAIR ${picked.join(' → ')}`);
@@ -231,7 +238,7 @@ test('GUT headless 全量通过', async (t) => {
     const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s',
       'res://addons/gut/gut_cmdln.gd', '-gdir=res://tests', '-ginclude_subdirs', '-gexit',
       `-gselect=${process.env.GUT_SELECT}`, `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
-      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
+      {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, env: GUT_ENV, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
     const out = (r.stdout || '') + (r.stderr || '');
     const xml = fs.existsSync(XML) ? fs.readFileSync(XML, 'utf8') : '';
     assert.strictEqual(r.status, 0, `godot exit ${r.status}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`);
