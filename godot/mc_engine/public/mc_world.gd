@@ -1,7 +1,7 @@
 ## mc_world.gd — public
 ## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment 水下视觉切换（票 W6-03 契约 4 / 5）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
-## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement}
+## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
 ## 禁止事项: 不在公开签名出现 Section / ChunkColumn 类型名；生成 / 光照 / 流式各归其票
 class_name McWorld
@@ -21,6 +21,8 @@ const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 # 票 W6-03 契约 5：水下视觉环境资源（颜色住 .tres，不在 T3 扫描面）
 const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
 const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
+# 票 R2-02：材质 atlas 缝缺省 = 程序化占位图集（零包 / TrialPack）
+const _PlaceholderAtlas := preload("res://mc_engine/internal/placeholder_atlas.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -86,8 +88,18 @@ func _ready() -> void:
 	# W2-04：tick 序 = 计划刻（clock._run_due）→ 邻居更新队列 → edit 结算（事件 + 入邻队）
 	_block_updates = _BlockUpdates.new(self)
 	Mc.clock.tick.connect(_on_tick)
+	_ensure_atlas()
 	# W2-07：deferred 安装 Web JS 批量桥（等 main.gd 的 ?bridge= 写完 ProjectSettings）
 	_install_bridge.call_deferred()
+
+
+# 票 R2-02：材质 atlas 缝缺省 → 程序化占位图集（包 _setup 可经 block_material.set_shader_parameter(&"atlas") 覆盖，
+# 卸包置回 null 即回落本缺省）
+func _ensure_atlas() -> void:
+	var v: Variant = _block_material.get_shader_parameter(&"atlas")
+	if v is Texture2D:
+		return
+	_block_material.set_shader_parameter(&"atlas", _PlaceholderAtlas.make())
 
 
 # 未加载 / 越界 → AIR 共享实例
@@ -552,6 +564,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_light_block.clear()
 	_sky_factor = Mc.clock.sky_light_factor()
 	_block_material.set_shader_parameter(&"sky_factor", _sky_factor)
+	_ensure_atlas()  # 票 R2-02：包卸载后 atlas 置空 → 回落占位图集（零包 / TrialPack 缺省）
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_rng = null

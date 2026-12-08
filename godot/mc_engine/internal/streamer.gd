@@ -178,6 +178,8 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 	# 票 W5-02 契约 2：列首次进网格前整区块方块光重算一次（覆盖存档恢复列；mesh job 随后读新值）
 	if not col.block_lit_done:
 		col.block_lit_done = true
+		# 票 R2-02：进网格前横向天光一次（檐下 / 水边坡不再全黑；4 邻列已 GENERATED，对角缺列跳过）
+		LightEngine.sky_spread(_world, c)
 		LightEngine.block_apply(_world, c)
 	var sys: Array = []
 	for sy in range(Column._SECTION_COUNT):
@@ -227,7 +229,7 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 		if res == null:
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"], req["cross"])
+				req["sky_border"], req["block_border"], req["cross"], {"atlas_grid": req["atlas_grid"]})
 	_mesh_commit(c, sy, res)
 
 
@@ -241,6 +243,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
 		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
 		"cross": _pal_table(sec, "cross"),  # 票 W10-01 D8：cross 格 GDScript 侧补几何（桥只走 cube）
+		"atlas_grid": _atlas_seam()["grid"],  # 票 R2-02：UV 换算用图集每行格数（整数，桥协议不含）
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
 	}
@@ -428,12 +431,15 @@ func _do_unload(cx: int, cz: int) -> void:
 
 
 # 调色板派生表：kind → PackedByteArray / Array（AIR 全 0；cube 且非流体 = opaque+solid）
+# 票 R2-02：cell = Mc.world.block_material 的 atlas 映射（包 _setup 经材质缝写 meta：atlas_map / atlas_grid；
+# 无映射 / 零包 → 占位 hash 格，占位图集照常）
 func _pal_table(sec, kind: String) -> Variant:
 	var n: int = sec.pal.size()
 	var bytes := PackedByteArray()
 	bytes.resize(n)
 	var cells: Array = []
 	cells.resize(n)
+	var atlas := _atlas_seam()
 	for i in range(n):
 		cells[i] = PackedInt32Array()
 		var s: McBlockState = sec.pal[i]
@@ -441,7 +447,6 @@ func _pal_table(sec, kind: String) -> Variant:
 			continue
 		var d := Mc.blocks.get_def(s.def_id)
 		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
-		var cell: int = absi(hash(String(s.def_id))) % (16 * 16)
 		match kind:
 			"opaque":
 				bytes[i] = 1 if cube else 0
@@ -452,10 +457,21 @@ func _pal_table(sec, kind: String) -> Variant:
 			"cross":
 				bytes[i] = 1 if d.render_kind == &"cross" else 0
 			"cell":
-				cells[i] = PackedInt32Array([cell, cell, cell, cell, cell, cell])
+				cells[i] = Mesher.face_cells(s.def_id, d.render_kind == &"cross", atlas["map"], atlas["grid"])
 	if kind == "cell":
 		return cells
 	return bytes
+
+
+# 票 R2-02 材质缝：包在 block_material 上写的 meta（atlas_map = bake-block-atlas JSON；atlas_grid = 每行格数）；
+# 未写 → 空 map + 16 格（占位图集口径）
+func _atlas_seam() -> Dictionary:
+	var mat: ShaderMaterial = _world.block_material
+	var map_v: Variant = mat.get_meta(&"atlas_map", null) if mat.has_meta(&"atlas_map") else null
+	return {
+		"map": map_v if map_v is Dictionary else {},
+		"grid": int(mat.get_meta(&"atlas_grid", Mesher.ATLAS_GRID)) if mat.has_meta(&"atlas_grid") else Mesher.ATLAS_GRID,
+	}
 
 
 # 区段实心性字节表（4096，border 构造用）

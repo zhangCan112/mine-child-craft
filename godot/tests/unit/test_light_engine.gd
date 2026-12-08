@@ -1,7 +1,7 @@
 ## test_light_engine.gd — test
 ## 职责：票 W5-01 验收 2 —— light_engine 天光几何值：空气列 15 / 草顶 0 / 树叶 14·13 / 水 14·13·12 /
-##       石封 0 / sky_recolumn 挖叶回 15 变化集合 / relight 合并 / 未注册 id 不透明
-## interface: test_air_column / test_grass_top / test_leaves / test_water / test_stone_cap / test_recolumn / test_relight / test_unregistered
+##       石封 0 / sky_recolumn 挖叶回 15 变化集合 / relight 合并 / 未注册 id 不透明 / 横向天光 sky_spread 檐下 ≥ 12（票 R2-02）
+## interface: test_air_column / test_grass_top / test_leaves / test_water / test_stone_cap / test_recolumn / test_relight / test_unregistered / test_sky_spread_overhang
 ## 依赖: internal/light_engine（白盒）、internal/chunk_column、Mc 门面、自注册 opacity 夹具（plain_blocks 不含 opacity 值）
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
 ## 禁止事项: 不起真实世界（列直建 _put_column）；push_error 预期报错 get_errors 标记已处理
@@ -173,3 +173,24 @@ func test_unregistered() -> void:
 	assert_eq(_sky(col, 8, 17, 8), 15, "未注册块上方 15")
 	assert_eq(_sky(col, 8, 16, 8), 0, "未注册块本体 0")
 	assert_eq(_sky(col, 8, 15, 8), 0, "未注册块下方 0")
+
+
+# ⑨ 票 R2-02 sky_spread：石檐（y=20）下方空气格由邻列（同一区块、空列）横向得天光 14（每格 −1；邻列逐层直灌 15 故各层 14）；
+# 石檐本体仍 0；区段外远处格不受影响（距离 > 14）；变化集合含该区段
+func test_sky_spread_overhang() -> void:
+	var col := _col()
+	_put_col(col, 8, 20, 8, &"minecraft:stone")  # 檐
+	_put_col(col, 8, 0, 8, &"minecraft:stone")  # 保活
+	Mc.world._recompute_heightmap(col)
+	LightEngine.sky_apply(col)
+	assert_eq(_sky(col, 8, 19, 8), 0, "传播前檐下 0（直灌口径）")
+	var changed: Dictionary = LightEngine.sky_spread(Mc.world, Vector2i.ZERO)
+	assert_true(changed.has(5), "变化集合含区段 5（世界 y 19 → (19+64)>>4）")
+	assert_eq(_sky(col, 8, 20, 8), 0, "石檐本体仍 0（op 15 不进入）")
+	assert_eq(_sky(col, 8, 19, 8), 14, "檐下首格 14（邻列 15 − 1）")
+	assert_eq(_sky(col, 8, 18, 8), 14, "檐下次格 14（邻列同层直灌 15，各层各得 14）")
+	assert_true(_sky(col, 8, 19, 8) >= 12, "檐下面天光 ≥ 12（PO 不再全黑）")
+	assert_eq(_sky(col, 8, 0, 8), 0, "保活石本体 0")
+	# 二次传播幂等（只升不降，已 ≥ 不写）
+	var changed2: Dictionary = LightEngine.sky_spread(Mc.world, Vector2i.ZERO)
+	assert_eq(changed2.size(), 0, "二次传播无变化")

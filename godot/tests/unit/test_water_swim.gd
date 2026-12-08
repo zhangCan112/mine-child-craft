@@ -211,3 +211,15 @@ func test_underwater_visual_toggle() -> void:
 	await _ticks(2)
 	assert_eq(Mc.world._env.environment, _EnvDay, "出水 → env 复原 day.tres")
 	assert_false(Mc.hud._water_overlay.visible, "出水 → 覆盖隐藏")
+
+
+# ⑪ 票 R2-02 缺陷段：陆地上开局（从未入水）覆盖必须隐藏——场景缺省可见 + 轮询「变化才写」曾致整屏蒙水色偏暗
+func test_overlay_hidden_on_land() -> void:
+	var p := _player_at(Vector3(10.5, 70, 0.5))  # 岸上格（⑩ 出水位）
+	Mc.game.player = p
+	Mc.hud._water_overlay.visible = true  # 模拟场景缺省可见（缺陷态）；轮询须按实际可见态纠正
+	Mc.hud._water_shown = false
+	await _ticks(2)
+	assert_false(bool(p.get("_head_in_water")), "前置：眼格不在水中")
+	assert_false(Mc.hud._water_overlay.visible, "陆地开局 → 水下覆盖隐藏（不再整屏偏暗）")
+	assert_false(bool(Mc.hud._water_shown), "轮询缓存与可见态一致")

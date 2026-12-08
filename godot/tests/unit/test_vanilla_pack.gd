@@ -158,3 +158,37 @@ func test_food_values_and_icons() -> void:
 		assert_almost_eq(d.food.y, expect[id].y, 0.0001, String(id) + " 饱和值")
 	for n in ["porkchop", "cooked_porkchop", "beef", "cooked_beef"]:
 		assert_not_null(load("res://packs/vanilla/textures/item/%s.png" % n), n + " 图标可 load")
+
+
+# 票 R2-02 ②：方块图集经 block_material 材质缝注入 —— atlas = 256×256 烘焙图（非占位）、meta atlas_map 含
+# 草三槽 / grid 16、tint_color 为平原草色；unload → atlas 置空 + meta 摘除
+func test_block_atlas_seam() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var mat: ShaderMaterial = Mc.world.block_material
+	var tex_v: Variant = mat.get_shader_parameter(&"atlas")
+	assert_true(tex_v is Texture2D, "atlas 注入为 Texture2D")
+	if tex_v is Texture2D:
+		assert_eq((tex_v as Texture2D).get_width(), 256, "图集宽 256")
+		assert_eq((tex_v as Texture2D).get_height(), 256, "图集高 256")
+	assert_true(mat.has_meta(&"atlas_map"), "meta atlas_map 已写")
+	var map: Dictionary = mat.get_meta(&"atlas_map", {})
+	assert_true(map.has(&"minecraft:grass_block") or map.has("minecraft:grass_block"), "映射含草方块")
+	var grass_v: Variant = map.get("minecraft:grass_block", {})
+	assert_true(grass_v is Dictionary, "草映射为字典")
+	if grass_v is Dictionary:
+		var g: Dictionary = grass_v
+		for slot in ["top", "side", "bottom"]:
+			assert_true(g.has(slot), "草槽 %s 存在" % slot)
+			var rect: Array = g.get(slot, [])
+			assert_eq(rect.size(), 4, "草槽 %s 为 [u0,v0,u1,v1]" % slot)
+			assert_almost_eq(float(rect[2]) - float(rect[0]), 1.0 / 16.0, 0.0001, "草槽 %s 宽 = 1 格" % slot)
+	assert_eq(int(mat.get_meta(&"atlas_grid", 0)), 16, "atlas_grid = 16")
+	assert_true((map.get(&"_meta", {}) as Dictionary).has("grid"), "StringName 键可查 _meta（包内 get(&\"_meta\") 形态）")
+	var tint: Variant = mat.get_shader_parameter(&"tint_color")
+	assert_true(tint is Color, "tint_color 已写")
+	if tint is Color:
+		assert_almost_eq((tint as Color).r, 145.0 / 255.0, 0.001, "草色 r")
+		assert_almost_eq((tint as Color).g, 189.0 / 255.0, 0.001, "草色 g")
+		assert_true(Mc.packs.unload(&"vanilla"))
+	assert_false(mat.has_meta(&"atlas_map"), "unload → meta atlas_map 摘除")
+	assert_null(mat.get_shader_parameter(&"atlas"), "unload → atlas 置空（引擎 _begin 回落占位）")

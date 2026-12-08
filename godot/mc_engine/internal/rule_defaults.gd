@@ -163,6 +163,8 @@ const _DEFAULTS := {
 	&"double_tap_ticks": 0,
 	&"touch_look_sens": 0.0,
 	&"touch_classic_tap": false,
+	# ===== 票 R2-01：视角段（桌面鼠标灵敏度 rad/px，mc_player._apply_look 读；零包 0 ⇒ 视角不动）=====
+	&"look_sens": 0.0,
 	# ===== 票 W9-04：被动刷怪段（m1-w9-plan §1.8 表；零包缺省非原版数 ⇒ 被动不刷 / 被动 XP 0）=====
 	&"mob_cap": {"hostile": 0},  # 原版 {hostile: 70, passive: 10, ambient: 15, aquatic: 5}（零包敌对 0 ⇒ 不刷）
 	&"spawn_passive_interval": 0,  # 400 tick 被动 / 环境节拍；0 = 该类不刷

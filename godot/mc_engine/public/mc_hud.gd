@@ -396,14 +396,16 @@ func _on_tick(_n: int) -> void:
 	_toasts = alive
 
 
-# 票 W6-03 契约 5：眼格入水 → 覆盖可见；出水复原（变化才写）
+# 票 W6-03 契约 5：眼格入水 → 覆盖可见；出水复原。变化才写——比对覆盖**实际**可见态而非缓存
+#（票 R2-02 缺陷段：场景缺省可见 + 只比缓存 ⇒ 陆地上从未入水时全程蒙一层水色，整屏偏暗）
 func _update_water_overlay() -> void:
 	if _water_overlay == null or not is_instance_valid(_water_overlay):
 		return
 	var b := false
 	if Mc.game != null and Mc.game.player != null:
 		b = bool(Mc.game.player.get("_head_in_water"))
-	if b == _water_shown:
+	if b == _water_overlay.visible:
+		_water_shown = b
 		return
 	_water_shown = b
 	_water_overlay.visible = b

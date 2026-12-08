@@ -1,7 +1,7 @@
 ## chunk_mesher.gd — internal
-## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；
-##       build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）。
-## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block, sky_border, block_border) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border) -> {"solid": Array, "decor": Array, "faces": int}
+## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）；
+##       票 R2-02：UV 取向（侧面 v 翻转 / +X·−Z u 翻转 = 观察者视角贴图正立不镜像）+ 图集格数 opts.atlas_grid（512 图集 = 32）+ face_cells()：def 面槽 → 图集格查表（无映射回退占位 hash 格）。
+## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static face_cells(def_id, cross, atlas_map, grid) -> PackedInt32Array(6)
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3 / Mesh 常量）。
 ## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bridge_fixture.gd + tools/bench_meshing.gd。
 extends RefCounted
@@ -10,9 +10,19 @@ const SZ := 16
 const PAD := 18
 const P2 := PAD * PAD  # padded y 步长
 # 面序 +X −X +Y −Y +Z −Z；border[f] 的 u/v 轴向：±X u=z v=y / ±Y u=x v=z / ±Z u=x v=y
-const ATLAS_PX := 256  # t3:allow 图集结构常量（16×16 格 ×16px，§5.5 登记）
+const ATLAS_PX := 256  # t3:allow 图集结构常量（16×16 格 ×16px，§5.5 登记；512 图集经 opts.atlas_grid=32）
+const ATLAS_GRID := 16  # t3:allow 占位 / 缺省图集每行格数（结构常量）
 const CELL_PX := 16
 const INV_ATLAS := 1.0 / ATLAS_PX
+# 票 R2-02 UV 取向（GUT test_uv_orientation 逐顶点实测校正）：Godot UV (0,0) = 图左上；面表 cv=0 在面底 → 侧面 v 须翻转才正立
+# （面顶取格顶行）；+Y 面 v = z、贴图顶 = 北（z=0）已正确不翻；u 轴：+X / −Z 面与观察者左右相反 → 翻转（−X / +Z 已正确）。
+# 判据：观察者站在面外侧，贴图左 = 其左手侧、贴图顶 = 世界上方（顶面 = 北）。
+const UV_FLIP_V := [true, true, false, false, true, true]
+const UV_FLIP_U := [true, false, false, false, false, true]
+# 面序 → 面槽名（face_cells 查表；cross 方块取 "cross" 槽，缺则 "side"）
+const FACE_SLOT := [&"side", &"side", &"top", &"bottom", &"side", &"side"]
+# 图集映射 JSON 形制（tools/bake-block-atlas.mjs 产出）：{id: {槽: [u0, v0, u1, v1]}}，归一化格矩形；
+# _meta.size = 图集边长像素（缺省 ATLAS_PX），格号 = (u0·size/16) + (v0·size/16)·grid
 const AO_STEP := 0.2  # t3:allow AO 结构系数（与参考网格器 1 - 0.2*s 一致，s = 2×三邻固体数）
 const CROSS_INSET := 0.146  # t3:allow 0.146 = cross 几何设计常量（1 − 2×0.146 ≈ 原版十字宽 0.8125，票 W10-01 D8）
 # 平铺面表（static 惰性构建）：每面 26 int =
@@ -40,6 +50,41 @@ static func _init_tables() -> void:
 	_div15.resize(SZ)
 	for i in range(SZ):
 		_div15[i] = float(i) / 15
+
+
+# 票 R2-02：def 面槽 → 图集格查表。atlas_map 空 / id 无映射 / 槽缺 → 占位格（hash(def_id) % grid²，与
+# 拆分前 cell 派生同口径；零包 / TrialPack 走占位图集）。cross = 取 "cross" 槽（缺则 "side"），六面同格。
+static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, grid: int = ATLAS_GRID) -> PackedInt32Array:
+	var g := maxi(grid, 1)
+	var placeholder := absi(hash(String(def_id))) % (g * g)
+	var entry_v: Variant = atlas_map.get(def_id, atlas_map.get(String(def_id), null))
+	if not (entry_v is Dictionary):
+		return PackedInt32Array([placeholder, placeholder, placeholder, placeholder, placeholder, placeholder])
+	var entry: Dictionary = entry_v
+	var size := float(ATLAS_PX)
+	var meta_v: Variant = atlas_map.get("_meta", null)
+	if meta_v is Dictionary and (meta_v as Dictionary).has("size"):
+		size = float(meta_v["size"])
+	var slot_cell := func(slot: StringName) -> int:
+		var rect_v: Variant = entry.get(slot, null)
+		if not (rect_v is Array) or (rect_v as Array).size() < 4:
+			return -1
+		var rect: Array = rect_v
+		var cx := int(round(float(rect[0]) * size / float(CELL_PX)))
+		var cy := int(round(float(rect[1]) * size / float(CELL_PX)))
+		return cx + cy * g
+	if cross:
+		var xc: int = slot_cell.call(&"cross")
+		if xc < 0:
+			xc = slot_cell.call(&"side")
+		if xc < 0:
+			xc = placeholder
+		return PackedInt32Array([xc, xc, xc, xc, xc, xc])
+	var cells := PackedInt32Array()
+	for f in range(6):
+		var c: int = slot_cell.call(FACE_SLOT[f])
+		cells.append(c if c >= 0 else placeholder)
+	return cells
 
 
 # scan 段（W2-07）：纯整数 —— 18³ 填充 + 邻 opaque=1 剔除 + decor 判定（pal_solid=0 且邻 id=0）
@@ -121,8 +166,11 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 # bl / sky / id 自取自 vox / sky / block（W5-01：光照改邻格采样 —— 面朝向邻格的 (sky, block)；
 # 邻格在区段内取数组偏移，越界取 sky_border / block_border[f·256 + u + 16·v]，u/v 轴向同 scan border）；
 # AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
-static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray()) -> Dictionary:
+# opts（票 R2-02）：atlas_grid = 图集每行格数（缺省 16 = 256px 占位图集；512 图集传 32）。
+static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray(), opts: Dictionary = {}) -> Dictionary:
 	_init_tables()
+	var grid: int = int(opts.get("atlas_grid", ATLAS_GRID))
+	var inv_atlas := 1.0 / float(grid * CELL_PX)
 	var n := recs.size()
 	var sf := 0
 	var df := 0
@@ -182,8 +230,10 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var cell: int = pal_cell[id][f]
 		if cell < 0:  # 缺省图集格 → 0（与拆分前 cells 派生一致）
 			cell = 0
-		var cu_px := (cell % CELL_PX) * CELL_PX
-		var cv_px := (cell / CELL_PX) * CELL_PX
+		var cu_px := (cell % grid) * CELL_PX
+		var cv_px := (cell / grid) * CELL_PX
+		var flip_u: bool = UV_FLIP_U[f]
+		var flip_v: bool = UV_FLIP_V[f]
 		var tint := float(pal_tint[id])
 		var fb := f * 26
 		var us := _ft[fb + 4]
@@ -228,7 +278,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				sv[w] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
 				sn[w] = nrm
 				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-				suv[w] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
+				suv[w] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas)
 				w += 1
 			sidx[icur] = base
 			sidx[icur + 1] = base + 3
@@ -247,7 +297,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				dv[dw] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
 				dn[dw] = nrm
 				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-				duv[dw] = Vector2((cu_px + 0.5 + cu * (CELL_PX - 1)) * INV_ATLAS, (cv_px + 0.5 + cv * (CELL_PX - 1)) * INV_ATLAS)
+				duv[dw] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas)
 				dw += 1
 			didx[dicur] = base
 			didx[dicur + 1] = base + 3
@@ -271,8 +321,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var xcell: int = pal_cell[pid][0]
 		if xcell < 0:  # 缺省图集格 → 0（同面记录口径）
 			xcell = 0
-		var cu_px := (xcell % CELL_PX) * CELL_PX
-		var cv_px := (xcell / CELL_PX) * CELL_PX
+		var cu_px := (xcell % grid) * CELL_PX
+		var cv_px := (xcell / grid) * CELL_PX
 		var xtint := float(pal_tint[pid])
 		var xbl := _div15[block[ci_v]]
 		var xskl := _div15[sky[ci_v]]
@@ -298,8 +348,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				dcol[base + k] = Color(xbl, xskl, 1.0, xtint)
 				var uv: Vector2 = uvs[k % 4]
 				duv[base + k] = Vector2(
-					(cu_px + 0.5 + uv.x * (CELL_PX - 1)) * INV_ATLAS,
-					(cv_px + 0.5 + uv.y * (CELL_PX - 1)) * INV_ATLAS)
+					(cu_px + 0.5 + uv.x * (CELL_PX - 1)) * inv_atlas,
+					(cv_px + 0.5 + uv.y * (CELL_PX - 1)) * inv_atlas)
 			# 正面绕序 cross·n < 0（Godot 正面 = 顺时针），背面反绕
 			var front_idx := [0, 2, 3, 0, 1, 2]
 			var back_idx := [4, 7, 6, 4, 6, 5]
@@ -325,9 +375,17 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	return {"solid": solid, "decor": decor_arr, "faces": sf + df + ncross * 4}
 
 
+# 面顶点 UV（票 R2-02）：格起点 + ½ 像素内缩；cu/cv = 角点 u/v 轴 0/1，按面翻转后落在正立 / 不镜像的格内
+static func _face_uv(cu_px: int, cv_px: int, cu: int, cv: int, flip_u: bool, flip_v: bool, inv_atlas: float) -> Vector2:
+	var fu := (1 - cu) if flip_u else cu
+	var fv := (1 - cv) if flip_v else cv
+	return Vector2((cu_px + 0.5 + fu * (CELL_PX - 1)) * inv_atlas, (cv_px + 0.5 + fv * (CELL_PX - 1)) * inv_atlas)
+
+
 # 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)；
 # sky_border / block_border 同布局（W5-01 邻格采样的越界光照）；
-# pal_cross = 调色板 render_kind 标记（1 = cross，票 W10-01 D8；空 = 全 cube，输出与旧口径逐字节相同）。
+# pal_cross = 调色板 render_kind 标记（1 = cross，票 W10-01 D8；空 = 全 cube，输出与旧口径逐字节相同）；
+# opts = {atlas_grid}（票 R2-02，缺省 16）。
 # W2-07 拆分后 = emit(scan(...))；输出与拆分前逐顶点相等（golden 由 tools/bridge_fixture.gd 落档）。
-static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray()) -> Dictionary:
-	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross)
+static func build(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, border: Array, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray(), opts: Dictionary = {}) -> Dictionary:
+	return emit(scan(vox, pal_opaque, pal_solid, border), vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross, opts)

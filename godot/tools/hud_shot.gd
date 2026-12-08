@@ -76,7 +76,7 @@ func _run() -> int:
 	if scene == "play":
 		return await _run_play()  # W4-06 验收 2
 	if scene == "day" or scene == "night":
-		return await _run_day_night(scene)  # 票 W6-04 契约 3：白天地面 > 0.15 / 夜晚地面 < 0.08 且火把光斑 > 0.3
+		return await _run_day_night(scene)  # 票 W6-04 契约 3：白天地面 > 0.06（R2-02 真实贴图后下调）/ 夜晚地面 < 0.08 且火把光斑 > 0.2
 	if scene == "underwater":
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "zh":
@@ -828,7 +828,7 @@ func _run_underwater() -> int:
 # 票 W6-04 契约 3 day / night 场景：vanilla 起世界 → 玩家落地平视 → 夜 = set_time_of_day(18000) → 暂停冻底、HUD 隐藏
 # 抓底图量地面亮度（画面下半均值，线性空间；夜在放火把前量，火把 14 格光照会点亮周围地面）→ 夜再于眼前 3 格放火把
 # （光照 job 结算 + 网格重建帧）→ 暂停抓火把帧 → 火把屏坐标 unproject ±72 px 窗取最亮像素（线性）→ 存 hud_{day,night}.png。
-# 判据（线性）：白天地面 > 0.15；夜晚地面 < 0.08 且火把光斑 > 0.3（sRGB 回读实测夜 0.27 ≈ 线性 0.06，记票尾）
+# 判据（线性）：白天地面 > 0.06；夜晚地面 < 0.08 且火把光斑 > 0.2（票 R2-02 真实贴图后由 0.15 / 0.3 下调）（sRGB 回读实测夜 0.27 ≈ 线性 0.06，记票尾）
 func _run_day_night(scene: String) -> int:
 	var p := await _boot_w43()
 	if p == null:
@@ -893,7 +893,9 @@ func _run_day_night(scene: String) -> int:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if img2.save_png(path) != OK:
 		return _fail("PNG 存档失败 " + path)
-	var ok := lum > 0.15 if scene == "day" else (lum < 0.08 and spot > 0.3)
+	# 票 R2-02：真实贴图后草顶 = 灰度贴图 × plains 草色，地面线性亮度实测 ≈ 0.09、夜火把光斑 ≈ 0.26（占位纯色图集时 > 0.15 / > 0.3）→ 日判据 > 0.06、夜光斑 > 0.2
+	#（另：HUD WaterOverlay 陆地误可见致整屏蒙水色的缺陷已修，见 mc_hud._update_water_overlay）
+	var ok := lum > 0.06 if scene == "day" else (lum < 0.08 and spot > 0.2)
 	if not ok:
 		return _fail("像素判据不过（%s；失败帧已存 %s）" % [msgs, path])
 	print("HUD_SHOT_OK " + path + " | " + msgs)

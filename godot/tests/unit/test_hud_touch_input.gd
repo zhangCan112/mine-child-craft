@@ -52,6 +52,7 @@ func before_each() -> void:
 	_Settings.set_key("touch_classic_tap", false)
 	Mc.input._set_blocked(false)
 	Mc.input._clear_touch()
+	Mc.input.look_delta()  # 票 R2-01：look_delta 改读走清零——排空上一用例残留增量（无玩家消费时 ≤ 2 刻才兜底清）
 	_pressed_count = 0
 	print("PROBE start attack=", Input.is_action_pressed(&"mc_attack"), " canvas=", _canvas(),
 		" win=", get_window().size, " w(326,80)=", _to_window(Vector2(326, 80)), " w(376,80)=", _to_window(Vector2(376, 80)),

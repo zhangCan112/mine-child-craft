@@ -199,6 +199,7 @@ func _pre_move() -> void:
 		_jump = Mc.input.is_pressed(&"jump")
 		_sprint = Mc.input.is_pressed(&"sprint")
 		_sneak = Mc.input.is_pressed(&"sneak")
+		_apply_look()
 	_mv_sprint_gate()
 	_wish = Motor.horizontal(mv, rotation.y)
 	if _eat_left > 0:  # 票 W6-01：进食中 _wish 减速 + 禁疾跑（V#25，减速在 _wish 上乘、不动 motor）
@@ -224,6 +225,17 @@ func _pre_move() -> void:
 # 疾跑门槛（票 W5-04 / V#20）：sprint 按下 && hunger > sprint_hunger_min（零包缺省 0 = 不设门槛）
 func _mv_sprint_gate() -> void:
 	_sprint = _sprint and hunger > int(Rule.value(&"sprint_hunger_min"))
+
+
+# 票 R2-01：视角——每刻首帧取走 Mc.input.look_delta()（px；读走清零）× rule look_sens（rad/px，零包 0 = 视角不动）；
+# yaw 落身体 rotation.y（鼠标右移 x > 0 → 顺时针 → yaw 减）、pitch 落相机 rotation.x（鼠标上移 y < 0 → 抬头 → 加），
+# 俯仰钳 ±π/2（结构极限，非玩法数值）。此前引擎无任何消费者 → 桌面鼠标 / 触屏拖动视角均不动
+func _apply_look() -> void:
+	var d: Vector2 = Mc.input.look_delta() * float(Rule.value(&"look_sens"))
+	if d == Vector2.ZERO:
+		return
+	rotation.y -= d.x
+	_camera.rotation.x = clampf(_camera.rotation.x - d.y, -PI * 0.5, PI * 0.5)
 
 
 # ===== 票 W5-04：生存数值在线（五步结算，顺序锁死；数值全经 rule，累加经 exhaustion 钩子）=====

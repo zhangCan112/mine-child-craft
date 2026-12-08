@@ -1,10 +1,10 @@
 ## light_engine.gd — internal
 ## 职责：光照引擎（票 W5-01/02）：天光几何值纵向直灌（light_opacity 自顶向下衰减）+ 编辑后天光列重算 +
 ##       方块光整区块重算（3×3 邻区块发光格种子、每格 −1 BFS、只写中心区块、桶队列）
-## interface: static MAX_LEVEL / pal_opacity(sec) / emission(state) / opacity(state) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c)（边距剪枝）/ relight(world, c, cols, need_block := true)
+## interface: static MAX_LEVEL / pal_opacity(sec) / emission(state) / opacity(state) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c)（边距剪枝）/ sky_spread(world, c)（横向传播，R2-02）/ relight(world, c, cols, need_block := true)
 ## 依赖: internal/{chunk_column,world_topology}（结构常量）、Mc.blocks（light_opacity 查询，未注册回 15）
 ## 可测性: 纯静态函数、可脱离 SceneTree 单测（tests/unit/test_light_engine.gd、test_block_light.gd 自建列直测）
-## 禁止事项: 无 class_name；不做横向天光 / 定向不透明度 / 减光反向传播 / 增量去重 / Light3D（M2）
+## 禁止事项: 无 class_name；不做定向不透明度 / 减光反向传播 / 增量去重 / Light3D（M2）；横向天光仅 sky_spread（R2-03 整列 BFS 归 M2）
 extends RefCounted
 
 const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
@@ -112,12 +112,17 @@ static func _edge_dist(p: Vector3i, c: Vector2i) -> int:
 	return maxi(dx, dz)
 
 
+# 列查询缝（T8 param_seams 登记处：world._column_at 本文件只此一处，其余经本函数）
+static func _col_of(world, c: Vector2i) -> Variant:
+	return world._column_at(c)
+
+
 # 光照查询缝：列缺失 / 区段未建 / 越界 y → null（调用方按空气 op 0 处理）
 static func _op_of(world, opcaches: Dictionary, p: Vector3i) -> int:
 	if not WorldTopology.in_world(p.y):
 		return -1
 	var c := Vector2i(p.x >> 4, p.z >> 4)
-	var col = world._column_at(c)
+	var col = _col_of(world, c)
 	if col == null:
 		return -1
 	var sy := WorldTopology.section_of(p.y)
@@ -144,7 +149,7 @@ static func _op_of(world, opcaches: Dictionary, p: Vector3i) -> int:
 # W5 审查 §3 边距剪枝：到中心区块盒的切比雪夫距离 ≥ 自身等级的格（种子 / 扩展）够不到中心 → 不入桶。
 # 返回变化区段集合 {sy: true}。
 static func block_apply(world, c: Vector2i) -> Dictionary:
-	var center = world._column_at(c)
+	var center = _col_of(world, c)
 	if center == null:
 		return {}
 	var changed: Dictionary = {}
@@ -163,7 +168,7 @@ static func block_apply(world, c: Vector2i) -> Dictionary:
 			var nc := c + Vector2i(dx, dz)
 			if not world.is_loaded(nc):
 				continue
-			var col = world._column_at(nc)
+			var col = _col_of(world, nc)
 			var base := Vector3i(nc.x * WorldTopology._SECTION,
 				0, nc.y * WorldTopology._SECTION)
 			for sy in range(Column._SECTION_COUNT):
@@ -247,11 +252,135 @@ static func _cell_i(p: Vector3i) -> int:
 		+ WorldTopology._SECTION * WorldTopology.in_section(p.y))
 
 
+# 高度图取值：全空列 heightmap = 0（_recompute_heightmap「全空 = 0」）但空气实际延到世界底 → 回 _MIN_Y
+static func _height_or_floor(col, hm: int) -> int:
+	if hm == 0 and col.section_at(0) == null:
+		return WorldTopology._MIN_Y
+	return hm
+
+
+# 天光横向传播（票 R2-02 PO「檐下全黑」）：中心区块 3×3 邻列已加载为前提。种子 = 邻列直灌 15 且 y ∈ [h, hi] 的格
+#（h = 本格高度图 = 首个空气格；hi = 本格与 4 水平邻格高度图最大值——更高处四邻皆 15 无需传播）；
+# 6 邻 BFS、next = lvl − max(1, op)、op ≥ 15 不进入；只写中心区块非空区段 sky（取 max，直灌值不被压低），
+# 边距区（非中心 / 空区段）走 Dictionary 只作传播连续性；边距剪枝同 block_apply。返回变化区段集合 {sy: true}。
+# 口径：每格 −1（原版 15 直下不衰减已由 sky_apply 列直灌覆盖）。
+static func sky_spread(world, c: Vector2i) -> Dictionary:
+	var center = _col_of(world, c)
+	if center == null:
+		return {}
+	var changed: Dictionary = {}
+	var buckets: Array = []
+	buckets.resize(MAX_LEVEL + 1)
+	for lvl in range(buckets.size()):
+		buckets[lvl] = []
+	var opcaches: Dictionary = {}
+	var skycaches: Dictionary = {}
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var nc := c + Vector2i(dx, dz)
+			if not world.is_loaded(nc):
+				continue
+			var col = _col_of(world, nc)
+			# 种子按格：h = 本格高度图（≥ 它 = 直灌 15 的首个空气格）；hi = 本格与 4 水平邻格高度图最大值——
+			# 只有 y ≤ hi 的直灌格才可能邻接更低直灌格（邻列檐下），更高处四邻皆 15 无需传播
+			var base := Vector3i(nc.x * WorldTopology._SECTION, 0, nc.y * WorldTopology._SECTION)
+			for lz in range(WorldTopology._SECTION):
+				for lx in range(WorldTopology._SECTION):
+					var h: int = _height_or_floor(col, col.heightmap[lx + WorldTopology._SECTION * lz])
+					var hi: int = h
+					for d2: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var wx := base.x + lx + d2.x
+						var wz := base.z + lz + d2.y
+						var wc := Vector2i(wx >> 4, wz >> 4)
+						if not world.is_loaded(wc):
+							continue
+						var ncol = _col_of(world, wc)
+						hi = maxi(hi, _height_or_floor(ncol, ncol.heightmap[(wx & 15) + WorldTopology._SECTION * (wz & 15)]))
+					for wy in range(h, hi + 1):
+						var sec = col.section_at(WorldTopology.section_of(wy))
+						if sec == null:
+							continue
+						var ic: int = lx + WorldTopology._SECTION * (lz + WorldTopology._SECTION * WorldTopology.in_section(wy))
+						if sec.sky[ic] < MAX_LEVEL:
+							continue
+						var p := Vector3i(base.x + lx, wy, base.z + lz)
+						if _edge_dist(p, c) >= MAX_LEVEL:
+							continue
+						buckets[MAX_LEVEL].append(p)
+	var margin: Dictionary = {}
+	var dirs: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+		Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+	for lvl in range(MAX_LEVEL, 0, -1):
+		var bucket: Array = buckets[lvl]
+		while not bucket.is_empty():
+			var p: Vector3i = bucket.pop_back()
+			if lvl < MAX_LEVEL:
+				if not _sky_write(world, center, c, margin, p, lvl):
+					continue
+				if (p.x >> 4) == c.x and (p.z >> 4) == c.y:
+					changed[WorldTopology.section_of(p.y)] = true
+			if lvl <= 1:
+				continue
+			for d: Vector3i in dirs:
+				var q: Vector3i = p + d
+				var op := _op_of(world, opcaches, q)
+				if op < 0 or op >= MAX_LEVEL:
+					continue
+				var next := lvl - maxi(1, op)
+				if next <= 0:
+					continue
+				if _edge_dist(q, c) >= next:
+					continue
+				if _sky_of(world, skycaches, margin, q) >= next:
+					continue
+				buckets[next].append(q)
+	return changed
+
+
+# 格当前天光（传播用）：边距字典优先 → 中心非空区段 sky → 邻列非空区段 sky → 空区段按高度图（≥ 15 / < 0）→ 未加载 -1
+static func _sky_of(world, skycaches: Dictionary, margin: Dictionary, p: Vector3i) -> int:
+	if margin.has(p):
+		return int(margin[p])
+	if not WorldTopology.in_world(p.y):
+		return -1
+	var c := Vector2i(p.x >> 4, p.z >> 4)
+	var col = _col_of(world, c)
+	if col == null:
+		return -1
+	var sy := WorldTopology.section_of(p.y)
+	var key := Vector3i(c.x, c.y, sy)
+	if not skycaches.has(key):
+		var s0 = col.section_at(sy)
+		skycaches[key] = s0.sky if s0 != null else PackedByteArray()
+	var arr: PackedByteArray = skycaches[key]
+	if arr.is_empty():
+		var hm := _height_or_floor(col, col.heightmap[(p.x & 15) + WorldTopology._SECTION * (p.z & 15)])
+		return MAX_LEVEL if p.y >= hm else 0
+	return arr[_cell_i(p)]
+
+
+# 写入格天光（只升不降）：中心区块非空区段写存储；其余记 margin；返回是否接受（已 ≥ lvl → false）
+static func _sky_write(world, center, c: Vector2i, margin: Dictionary, p: Vector3i, lvl: int) -> bool:
+	var in_center := (p.x >> 4) == c.x and (p.z >> 4) == c.y
+	if in_center:
+		var sec0 = center.section_at(WorldTopology.section_of(p.y))
+		if sec0 != null:
+			var ic := _cell_i(p)
+			if sec0.sky[ic] >= lvl:
+				return false
+			sec0.sky[ic] = lvl
+			return true
+	if int(margin.get(p, -1)) >= lvl:
+		return false
+	margin[p] = lvl
+	return true
+
+
 # 编辑结算入口：cols = 本区块内待重算的局部 (lx, lz) 集合 → 各列 sky_recolumn + （need_block 时）本区块 block_apply，
 # 合并返回变化区段集合 {sy: true}。need_block = false：W5 审查 §3 短路——编辑未改发光（emission 新旧相同）只重算天光列。
 static func relight(world, c: Vector2i, cols: Array, need_block: bool = true) -> Dictionary:
 	var changed: Dictionary = {}
-	var col = world._column_at(c)
+	var col = _col_of(world, c)
 	if col == null:
 		return changed
 	for p: Vector2i in cols:
@@ -262,5 +391,9 @@ static func relight(world, c: Vector2i, cols: Array, need_block: bool = true) ->
 		return changed
 	var bch := block_apply(world, c)
 	for k: int in bch.keys():
+		changed[k] = true
+	# R2-02：横向天光随列变化重传播（檐下 / 挖开洞穴口）
+	var sch := sky_spread(world, c)
+	for k: int in sch.keys():
 		changed[k] = true
 	return changed

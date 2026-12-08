@@ -1,5 +1,5 @@
 ## vanilla_pack.gd — pack
-## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops / xp_reward / can_edit（W2-04）+ 熔炉状态机（W5-03）+ exhaustion / death_penalty（W5-04）+ entity_hurt → hurt_by（W7-04）+ damage_amount / entity_drops / xp_reward 实体分支（W8-03：loot/entities 烘焙表 + mob_xp）
+## 职责：VanillaPack 入口；_setup 注册 rule 表（rules/rules.json）与钩子：break_ticks / block_drops / xp_reward / can_edit（W2-04）+ 熔炉状态机（W5-03）+ exhaustion / death_penalty（W5-04）+ entity_hurt → hurt_by（W7-04）+ damage_amount / entity_drops / xp_reward 实体分支（W8-03：loot/entities 烘焙表 + mob_xp）+ 方块贴图图集经 block_material 材质缝注入（R2-02）
 ## interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_name）
 ## 依赖: res://mc_engine/public/mc_pack.gd（extends McPack）、Mc.hooks / Mc.blocks / Mc.items / Mc.world
 ## 可测性: headless GUT godot/tests/unit/test_vanilla_pack.gd 与 test_mining / test_survival
@@ -86,6 +86,8 @@ func _setup() -> void:
 	# Mc.input.is_touch 自动选（McHUD._on_world_started），本包不再读引擎私有成员
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/bedrock_touch/skin.tres"))
+	# ===== 票 R2-02：方块贴图图集经 block_material 材质缝注入（atlas 纹理 + meta 映射表 / 格数 + 草 / 叶着色）=====
+	_setup_atlas()
 	# ===== 票 W5-03 契约 3：熔炉唤醒源 + 存档片段（须在世界开始前） =====
 	Mc.events.on(&"block_edited", _on_furnace_block_edited)
 	Mc.events.on(&"world_started", _on_furnace_world_started)
@@ -104,6 +106,7 @@ func _setup() -> void:
 
 
 func _teardown() -> void:
+	_teardown_atlas()  # 票 R2-02：atlas 置空 → 引擎 Mc.world._begin 回落占位图集
 	Mc.hud.set_skin(&"mc_bare")  # 卸包回落基皮肤（皮肤场景随包失效）
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
 			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle]:
@@ -137,6 +140,42 @@ func _teardown() -> void:
 		Mc.clock.tick.disconnect(_on_clock_anger)
 		_anger_connected = false
 	Mc.events.off_all(self)
+
+
+# ===== 票 R2-02：方块贴图图集（tools/bake-block-atlas.mjs 烘焙 → textures/atlas/block_atlas.{png,json}）=====
+# 经 block_material 既有缝注入：atlas uniform = PNG；meta atlas_map = JSON 映射（id → 槽 → 归一化格矩形），
+# atlas_grid = 每行格数；tint_color = 草 / 叶灰度贴图的乘色（colormap 按群系取色记 M2，此处平原常数）。
+const _ATLAS_PNG := "res://packs/vanilla/textures/atlas/block_atlas.png"
+const _ATLAS_JSON := "res://packs/vanilla/textures/atlas/block_atlas.json"
+const _GRASS_TINT := Color(145.0 / 255.0, 189.0 / 255.0, 89.0 / 255.0)  # plains 草色 0x91BD59（jar colormap 常数）
+
+
+func _setup_atlas() -> void:
+	var mat: ShaderMaterial = Mc.world.block_material
+	var tex_v: Variant = load(_ATLAS_PNG)
+	var json_v: Variant = load(_ATLAS_JSON)
+	if not (tex_v is Texture2D) or not (json_v is JSON) or not ((json_v as JSON).data is Dictionary):
+		push_error("vanilla: 方块图集缺失（先跑 node godot/tools/bake-block-atlas.mjs + godot --import），区块回占位图集")
+		return
+	var data: Dictionary = (json_v as JSON).data
+	var meta_v: Variant = data.get(&"_meta", {})  # StringName 键形（W10-02 门禁：包零字符串反射 get 形态）
+	var grid := int((meta_v as Dictionary).get("grid", 16)) if meta_v is Dictionary else 16
+	mat.set_shader_parameter(&"atlas", tex_v)
+	mat.set_meta(&"atlas_map", data)
+	mat.set_meta(&"atlas_grid", grid)
+	mat.set_shader_parameter(&"tint_color", _GRASS_TINT)
+
+
+func _teardown_atlas() -> void:
+	if Mc.world == null:
+		return
+	var mat: ShaderMaterial = Mc.world.block_material
+	mat.set_shader_parameter(&"atlas", null)
+	mat.set_shader_parameter(&"tint_color", Color.WHITE)
+	if mat.has_meta(&"atlas_map"):
+		mat.remove_meta(&"atlas_map")
+	if mat.has_meta(&"atlas_grid"):
+		mat.remove_meta(&"atlas_grid")
 
 
 # ===== break_ticks（B1 §2.3 / mc-canonical-verification #2/#3；返回破坏所需 tick 数） =====

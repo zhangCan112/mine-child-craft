@@ -36,6 +36,7 @@ func _ready() -> void:
 	var overlay: Control = (load("res://mc_engine/internal/hud/water_overlay.tscn")
 			as PackedScene).instantiate()
 	overlay.name = "WaterOverlay"
+	overlay.visible = false  # 票 R2-02 缺陷段：场景缺省可见 + 轮询「变化才写」⇒ 陆地上全程蒙一层水色（整屏偏暗），建即隐藏
 	viewport.add_child(overlay)
 	# 光标栈视图全树唯一（addon assert）：本树只建这一次；DropSurface 由其 _ready 自建。
 	# 挂 SubViewportContainer（CanvasItem）而非 SubViewport——addon _on_visibility_changed 只认

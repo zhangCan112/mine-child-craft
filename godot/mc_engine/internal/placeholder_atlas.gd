@@ -1,6 +1,6 @@
 ## placeholder_atlas.gd — internal
-## 职责：程序化占位图集 —— 256×256、16×16 格，每格按格号纯色，供 W1-01 材质联调；
-##       真实贴图由后续票接入（本票不接真实贴图）。
+## 职责：程序化占位图集 —— 256×256、16×16 格，每格按格号纯色；零包 / TrialPack / 包卸载后的材质缺省（票 R2-02：
+##       McWorld._ensure_atlas 在 atlas 缝为空时写入；真实贴图由包经 block_material.set_shader_parameter(&"atlas") 注入）。
 ## interface: static make() -> ImageTexture
 ## 依赖：无（仅 Godot 原生 Image / ImageTexture / Color / Rect2i）。
 ## 可测性：纯函数；GUT 冒烟断言尺寸与格式。

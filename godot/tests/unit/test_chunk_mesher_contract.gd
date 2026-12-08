@@ -1,7 +1,6 @@
 ## test_chunk_mesher_contract.gd — test
-## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合
-##       SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面。
-## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）
+## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合 SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面；票 R2-02：face_cells 映射 / 占位回退、UV 取向（侧面正立、+X/−Z 不镜像、顶面贴图顶 = 北）、512 图集 atlas_grid。
+## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）
 ## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
 ## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
 extends GutTest
@@ -343,3 +342,104 @@ func test_cross_kind_geometry() -> void:
 	var r2 := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
 		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
 	assert_eq(r2["faces"], 6, "无 pal_cross → cube 6 面旧口径")
+
+
+# 票 R2-02 ①：face_cells —— 有映射 → top(+Y)/bottom(−Y)/side 各落对应槽格；无映射 id / 槽缺 → 占位 hash 格；cross → cross 槽六面同格
+func test_face_cells_mapping() -> void:
+	var atlas := {
+		"_meta": {"size": 256, "grid": 16},
+		"minecraft:grass_block": {"top": [0.125, 0.0, 0.1875, 0.0625], "side": [0.1875, 0.0, 0.25, 0.0625], "bottom": [0.0625, 0.0, 0.125, 0.0625]},
+		"minecraft:dandelion": {"cross": [0.0, 0.125, 0.0625, 0.1875]},
+		"minecraft:top_only": {"top": [0.5, 0.5, 0.5625, 0.5625]},
+	}
+	var g := Mesher.face_cells(&"minecraft:grass_block", false, atlas)
+	assert_eq(g, PackedInt32Array([3, 3, 2, 1, 3, 3]), "草：side=3 / top=2 / bottom=1，面序 +X −X +Y −Y +Z −Z")
+	var d := Mesher.face_cells(&"minecraft:dandelion", true, atlas)
+	assert_eq(d, PackedInt32Array([32, 32, 32, 32, 32, 32]), "cross → cross 槽格 32（v0 = 0.125 → 行 2 首格）")
+	var miss := Mesher.face_cells(&"minecraft:unknown", false, atlas)
+	var hp := absi(hash("minecraft:unknown")) % 256
+	assert_eq(miss, PackedInt32Array([hp, hp, hp, hp, hp, hp]), "无映射 id → 占位 hash 格（六面同格）")
+	var half := Mesher.face_cells(&"minecraft:top_only", false, atlas)
+	var ph := absi(hash("minecraft:top_only")) % 256
+	assert_eq(half, PackedInt32Array([ph, ph, 136, ph, ph, ph]), "槽缺 → 该面占位 hash 格，top 取映射格 8+8·16=136")
+	var none := Mesher.face_cells(&"minecraft:grass_block", false, {})
+	assert_eq(none, PackedInt32Array([absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256,
+		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256,
+		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256]), "空映射表 → 全占位格")
+
+
+# 票 R2-02 ②：UV 取向 —— 判据：观察者站在面外侧，贴图左 = 其左手侧、贴图顶 = 世界上方（顶面贴图顶 = 北）。
+# 侧面 v 翻转（面顶顶点取格顶行 = 图像顶）；+X / −Z u 翻转；+Y v = z 不翻（贴图顶 = 北）。
+# 夹具块在 (1,1,1)：南 = z 2、东 = x 2、面顶 = y 2。
+func test_uv_orientation() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(1, 1, 1)] = STONE
+	var pal := _palette(false)
+	pal["opaque"] = PackedByteArray([0, 1])
+	pal["solid"] = PackedByteArray([0, 1])
+	pal["tint"] = PackedByteArray([0, 0])
+	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 0, 0, 0, 0, 0])]
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
+	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r["solid"][Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = r["solid"][Mesh.ARRAY_TEX_UV]
+	var top_px := 0.5 / 256.0
+	var bot_px := 15.5 / 256.0
+	assert_eq(verts.size(), 24, "单块 24 顶点")
+	var checked := {}
+	for i in range(verts.size()):
+		var n := norms[i]
+		var v := verts[i]
+		var south := v.z > 1.5
+		var east := v.x > 1.5
+		var up := v.y > 1.5
+		if n.x != 0.0 or n.z != 0.0:
+			checked["side_v"] = true
+			# 侧面：面顶 → v 取格底行（图像下方）；面底 → 格顶行
+			assert_almost_eq(uvs[i].y, top_px if up else bot_px, 1e-6, "侧面 v 翻转：面顶 = 格顶行（图像顶）")
+		if n == Vector3(1, 0, 0):
+			checked["+X"] = true
+			assert_almost_eq(uvs[i].x, top_px if south else bot_px, 1e-6, "+X：南为观察者左 = u 小（翻转）")
+		if n == Vector3(0, 0, -1):
+			checked["-Z"] = true
+			assert_almost_eq(uvs[i].x, top_px if east else bot_px, 1e-6, "−Z：东为观察者左 = u 小（翻转）")
+		if n == Vector3(-1, 0, 0):
+			checked["-X"] = true
+			assert_almost_eq(uvs[i].x, top_px if not south else bot_px, 1e-6, "−X：北为观察者左 = u 小")
+		if n == Vector3(0, 0, 1):
+			checked["+Z"] = true
+			assert_almost_eq(uvs[i].x, top_px if not east else bot_px, 1e-6, "+Z：西为观察者左 = u 小")
+		if n == Vector3(0, 1, 0):
+			checked["+Y"] = true
+			assert_almost_eq(uvs[i].y, top_px if not south else bot_px, 1e-6, "+Y：贴图顶 = 北（不翻）")
+			assert_almost_eq(uvs[i].x, top_px if not east else bot_px, 1e-6, "+Y：东为观察者右 = u 大")
+	assert_eq(checked.size(), 6, "六面全覆盖")
+
+
+# 票 R2-02 ③：opts.atlas_grid = 32（512 图集）→ 格 400 的 UV 落在 32 格口径的格内（1/512 换算）；缺省 opts = 16 格旧口径
+func test_uv_atlas_grid() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(1, 1, 1)] = STONE
+	var pal := _palette(false)
+	pal["opaque"] = PackedByteArray([0, 1])
+	pal["solid"] = PackedByteArray([0, 1])
+	pal["tint"] = PackedByteArray([0, 0])
+	var cell := 400  # 32 格口径：列 400 % 32 = 16，行 12
+	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([cell, cell, cell, cell, cell, cell])]
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1], PackedByteArray(), {"atlas_grid": 32})
+	var uvs: PackedVector2Array = r["solid"][Mesh.ARRAY_TEX_UV]
+	var u0 := (16.0 * 16.0 + 0.5) / 512.0
+	var u1 := (16.0 * 16.0 + 15.5) / 512.0
+	var v0 := (12.0 * 16.0 + 0.5) / 512.0
+	var v1 := (12.0 * 16.0 + 15.5) / 512.0
+	assert_eq(uvs.size(), 24, "单块 24 顶点")
+	for i in range(uvs.size()):
+		assert_true(uvs[i].x >= u0 and uvs[i].x <= u1 and uvs[i].y >= v0 and uvs[i].y <= v1, "512 图集：UV 落在格 400（32 格口径）")
+	var r16 := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
+	var uvs16: PackedVector2Array = r16["solid"][Mesh.ARRAY_TEX_UV]
+	assert_eq(uvs16.size(), 24, "缺省 opts 仍出 24 顶点（16 格口径）")
+	assert_true(uvs16[0] != uvs[0], "缺省 16 格口径与 32 格口径 UV 不同（opts 生效）")

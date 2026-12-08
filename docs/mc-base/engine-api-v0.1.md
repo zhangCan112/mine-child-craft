@@ -204,7 +204,7 @@ class_name McInput
 var is_touch: bool                                    # 当前设备档，按最近一次输入类型自动切换
 func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void  # 仅 _setup 期；touch_button → 出现在触屏皮肤动作栏
 func is_pressed(action: StringName) -> bool · func just_pressed(action: StringName) -> bool  # 语义动作：move_forward/back/left/right · jump · sneak · sprint · attack · use · drop · inventory · hotbar_1…9 · pause · perspective · debug
-func look_delta() -> Vector2 · func move_vector() -> Vector2  # 本 tick 视角增量 · 移动向量（摇杆 / WASD 已归一，长度 ≤ 1）
+func look_delta() -> Vector2 · func move_vector() -> Vector2  # 视角增量 px（读走清零，唯一消费者 = McPlayer 每刻首帧 × rule look_sens；票 R2-01）· 移动向量（摇杆 / WASD 已归一，长度 ≤ 1）
 signal action_pressed(action: StringName) · signal action_released(action: StringName)
 ```
 - **声音**：Web 默认 Sample 模式，每条流首播在主线程整段解码（3 s ≈ 1 MB）→ 引擎在"开始"手势后把 ≤ 1 s 的短音效各预热一次（音量 0）；同时发声 ≤ 8（触屏）/ 12（桌面），同类冷却窗内不重复；脚步走单 `AudioStreamPolyphonic`；BGM 每首 ≤ 60 s、≤ 4 首。语音缺失 / 解码失败 / 手势前调用 → `failed`，不静默。**输入**：玩法只读动作名，不知道设备；失焦 / 后台 / 暂停 / 开屏清保持键；`emulate_mouse_from_touch` 留给 UI 按钮，世界层吃原始触摸（未被 GUI 消费时）。**`is_touch` 预热**（v0.1.8）：`_ready` 时 `DisplayServer.is_touchscreen_available()` 为真即置 `is_touch`（Web iPad 首次触摸前自动选皮即对）。**触控手势 → 动作表**（v0.1.8，仅皮肤 `touch = true` 时生效；阈值全为 `rule`，零包缺省 0 = 无映射）：

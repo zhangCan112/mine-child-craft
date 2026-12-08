@@ -266,6 +266,8 @@
   "double_tap_ticks": 10,
   "touch_look_sens": 1.0,
   "touch_classic_tap": false,
+  "_source_r2_01": "视角段 1 键（票 R2-01）：桌面鼠标灵敏度 0.0022 rad/px = 现状标定 js/input.js:76-79（触屏拖动另乘 touch_look_sens 1.0）；俯仰钳 ±π/2 为结构极限",
+  "look_sens": 0.0022,
   "_source_w9_03": "水生段 8 键（票 W9-03 契约 8，m1-w9-plan §1.8 表；spec §7.1 河豚伤 3；其余 M1 简化中置信）：河豚膨刺触发 7 格 / 20 tick 到满 / 伤 3、海豚跃出初速 0.5 格/刻、水生陆地移速 ×0.5、离水窒息 300 tick 后每 drown_damage_ticks 扣 drown_damage（复用 W6-01 键 2.0 / 20）、鱿鱼喷墨 20 tick / 逃逸 ×2.0；aquatic_land_mult / aquatic_drown_ticks 引擎读点（rule_defaults 缺省 1.0 / 0）",
   "puff_trigger_dist": 7,
   "puff_ticks": 20,

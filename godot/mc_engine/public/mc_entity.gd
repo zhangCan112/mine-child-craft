@@ -63,8 +63,10 @@ var _dying_left: int = 0
 var _death_total: int = 0
 var _last_pos := Vector3.ZERO
 
-# 占位图集 16×16 格（W1-01 口径，global_allow）
+# 占位图集 16×16 格（W1-01 口径，global_allow）；票 R2-02：映射矩形 → 格号换算同口径
 const _ATLAS_GRID := 16
+const _CELL_PX := 16
+const _ATLAS_PX := _ATLAS_GRID * _CELL_PX
 
 signal died(entity)
 signal hurt(entity, amount)
@@ -299,15 +301,17 @@ func _build_visual() -> void:
 	var mat := StandardMaterial3D.new()
 	if def.kind == &"item":
 		var tex := _atlas_texture()
-		if tex != null:
-			var cell := _atlas_cell()
+		var cell := _atlas_cell() if tex != null else -1
+		if tex != null and cell >= 0:
+			var grid := _atlas_grid()
 			@warning_ignore("integer_division")
-			var gx := cell % _ATLAS_GRID
+			var gx := cell % grid
 			@warning_ignore("integer_division")
-			var gy := cell / _ATLAS_GRID
+			var gy := cell / grid
 			mat.albedo_texture = tex
-			mat.uv1_scale = Vector3.ONE / float(_ATLAS_GRID)
-			mat.uv1_offset = Vector3(gx, gy, 0) / float(_ATLAS_GRID)
+			mat.uv1_scale = Vector3.ONE / float(grid)
+			mat.uv1_offset = Vector3(gx, gy, 0) / float(grid)
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		else:
 			mat.albedo_color = Color(0.5, 0.5, 0.5)
 	else:
@@ -329,14 +333,41 @@ func _atlas_texture() -> Texture2D:
 	return null
 
 
-# UV 格号：物品有 place_block → 该方块格，否则按 hash(item_id)（占位口径）
+# UV 格号（票 R2-02）：材质带 atlas 映射（block_material meta atlas_map，包 _setup 写）→ 物品的 place_block
+# 方块 side 槽格，物品无 place_block / 无映射 → -1（不贴图）；无映射表（零包 / TrialPack 占位图集）→ hash(item_id) 占位格
 func _atlas_cell() -> int:
+	var mat: ShaderMaterial = Mc.world.block_material
 	var id: StringName = def.id
 	if Mc.items != null and Mc.items.has(def.id):
 		var pb: StringName = (Mc.items.get_def(def.id) as McItemDef).place_block
 		if pb != &"":
 			id = pb
-	return absi(hash(String(id))) % (_ATLAS_GRID * _ATLAS_GRID)
+	if not mat.has_meta(&"atlas_map"):
+		return absi(hash(String(id))) % (_ATLAS_GRID * _ATLAS_GRID)
+	var map_v: Variant = mat.get_meta(&"atlas_map")
+	if not (map_v is Dictionary):
+		return -1
+	var map: Dictionary = map_v
+	var entry_v: Variant = map.get(id, map.get(String(id), null))
+	if not (entry_v is Dictionary):
+		return -1
+	var rect_v: Variant = (entry_v as Dictionary).get(&"side", null)
+	if not (rect_v is Array) or (rect_v as Array).size() < 4:
+		return -1
+	var size := float(_ATLAS_PX)
+	var meta_v: Variant = map.get("_meta", null)
+	if meta_v is Dictionary and (meta_v as Dictionary).has("size"):
+		size = float(meta_v["size"])
+	var rect: Array = rect_v
+	var grid := _atlas_grid()
+	return int(round(float(rect[0]) * size / float(_CELL_PX))) + int(round(float(rect[1]) * size / float(_CELL_PX))) * grid
+
+
+# 图集每行格数（材质 meta atlas_grid；缺省 16）
+func _atlas_grid() -> int:
+	if Mc.world != null and Mc.world.block_material.has_meta(&"atlas_grid"):
+		return int(Mc.world.block_material.get_meta(&"atlas_grid"))
+	return _ATLAS_GRID
 
 
 func _process(delta: float) -> void:

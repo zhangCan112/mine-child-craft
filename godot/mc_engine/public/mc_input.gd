@@ -26,6 +26,7 @@ const _DPAD_LEFT := 4
 const _DPAD_RIGHT := 8
 const _JUST_FRAMES := 2  # _touch_once / 脉冲保持的物理帧数（下一刻非首帧必被玩家锁存）
 const _TICK_FRAMES := 3  # 每 tick 物理帧（与 McClock PHYSICS_FRAMES_PER_TICK 同口径）
+const _LOOK_STALE_TICKS := 2  # 视角增量无人取走的兜底清零 tick 数（票 R2-01；2 = 容许消费者晚 1 刻）
 
 # 票 W4-05 契约 3：getter-only 复位（按最近输入设备自动切；外部赋值 = 编译错误；_input 写 _is_touch）
 var is_touch: bool:
@@ -40,6 +41,7 @@ var _touch_meta: Dictionary = {}
 # W3-02：滚轮累计（上 = −1 前一格 / 下 = +1 后一格，玩家 tick 经 _take_wheel 取走清零）与 HUD 开屏阻断（W3-03 调用）
 var _wheel: int = 0
 var _blocked: bool = false
+var _look_age: int = 0  # 票 R2-01：距上次 look_delta() 取走经过的 tick 数（≥ _LOOK_STALE_TICKS 兜底清零）
 
 # ===== 票 W10-02：触控手势状态机（全私有；McHUD.set_skin 经 _set_touch_mode 开关）=====
 var _touch_mode: bool = false
@@ -101,9 +103,14 @@ func just_pressed(name: StringName) -> bool:
 	return InputMap.has_action(act) and Input.is_action_just_pressed(act)
 
 
-# 本 tick 累计的鼠标 / 触控视角增量；随 tick（每 3 物理帧）清零；阻断（HUD 开屏）回零
+# 本 tick 累计的鼠标 / 触控视角增量（px；触控 = 拖动 px × touch_look_sens）；**读走清零**（票 R2-01：唯一消费者 =
+# McPlayer 每刻首帧取走——此前"随 McInput 自计 tick 清零"与玩家 tick 相位无关，同帧先清后读会把整刻增量吞掉）；
+# 阻断（HUD 开屏）回零；连续 2 刻无人取走（菜单 / 无玩家）→ 兜底清零防陈旧增量跳变
 func look_delta() -> Vector2:
-	return Vector2.ZERO if _blocked else _look
+	_look_age = 0
+	var d := Vector2.ZERO if _blocked else _look
+	_look = Vector2.ZERO
+	return d
 
 
 # WASD / 摇杆归一，长度 ≤ 1；y 前 = 正（forward − back）；阻断回零；触控模式读摇杆 / D-pad 向量
@@ -140,6 +147,7 @@ func _set_blocked(b: bool) -> void:
 	_blocked = b
 	if b:
 		_clear_touch()
+		_look = Vector2.ZERO  # 票 R2-01：开屏期间增量不跨屏残留（关屏后首刻不跳）
 
 
 func _action_name(name: StringName) -> StringName:
@@ -417,12 +425,15 @@ func _input(event: InputEvent) -> void:
 			action_released.emit(name)
 
 
-# 与 McPlayer 同帧序：每 3 物理帧（1 tick）清一次视角增量 + 自计 tick + 长按判定；每帧递减 just 计数
+# 票 R2-01：每 3 物理帧（1 tick）——视角增量只在无人取走 ≥ 2 刻时兜底清零（正常由玩家 look_delta() 读走）、
+# 自计 tick + 长按判定；每帧递减 just 计数
 func _physics_process(_delta: float) -> void:
 	_frames += 1
 	if _frames >= _TICK_FRAMES:
 		_frames = 0
-		_look = Vector2.ZERO
+		_look_age += 1
+		if _look_age >= _LOOK_STALE_TICKS:
+			_look = Vector2.ZERO
 		_ticks += 1
 		_touch_tick()
 	_touch_frame()
