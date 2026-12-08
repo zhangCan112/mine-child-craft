@@ -1,6 +1,6 @@
 ## chunk_mesher.gd — internal
 ## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）；
-##       票 R2-02：UV 取向（侧面 v 翻转 / +X·−Z u 翻转 = 观察者视角贴图正立不镜像）+ 图集格数 opts.atlas_grid（512 图集 = 32）+ face_cells()：def 面槽 → 图集格查表（无映射回退占位 hash 格）。
+##       票 R2-02：UV 取向（侧面 v 翻转 / +X·−Z u 翻转 = 观察者视角贴图正立不镜像）+ 图集格数 opts.atlas_grid（512 图集 = 32）+ face_cells()：def 面槽 → 图集格查表（无映射回退占位 hash 格）；票 R2-04：pal_opaque / border 三态（2 = 分层实心：本格与邻格同为 2 时不剔面 —— Java 精致树叶叶|叶六面全画），AO 钳位 mini(·,1)，JS 桥 scan 同口径（parity 锁）。
 ## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static face_cells(def_id, cross, atlas_map, grid) -> PackedInt32Array(6)
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3 / Mesh 常量）。
 ## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bridge_fixture.gd + tools/bench_meshing.gd。
@@ -91,6 +91,9 @@ static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, g
 # + 每面 4 角 AO 三邻计数；遍历序 y→z→x→f 与记录序即 emit() 写序。
 # 面记录 u32 LE = x | y<<4 | z<<8 | f<<12 | ao0<<15 | ao1<<17 | ao2<<19 | ao3<<21 | decor<<23
 #（ao = 该角 pad[npq+ou]+pad[npq+ov]+pad[npq+ou+ov] ∈ 0..3；decor = 非 solid 且邻为空气）。
+# 票 R2-04 三态（pal_opaque / border 同口径，0/1 旧夹具输出逐字节不变）：0 透明 · 1 实心 · 2 分层实心
+#（遮挡他者 + 计 AO 同 1；但本格亦为 2 时邻格 2 不剔 —— Java 精致树叶叶|叶六面全画，快速图形才互剔）。
+# AO 三邻按 mini(·,1) 钳位：分层格仍算 1，且防 2 进入 2 bit 字段溢出。
 static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, border: Array) -> PackedInt32Array:
 	_init_tables()
 	# 18³ 填充：opaque（剔除 + AO）与 id（decor 只对空气发面；边界 id = 0 空气）
@@ -111,7 +114,7 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 				var p := row + x + 1
 				pad_id[p] = id
 				pad[p] = pal_opaque[id]
-	# 边界 = border[f][u + 16*v]
+	# 边界 = border[f][u + 16*v]（三态同 pal_opaque）
 	for v in range(SZ):
 		var pyb := P2 * (v + 1)
 		var vb := SZ * v
@@ -134,12 +137,14 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 				var id := vox[vz + x]
 				if id == 0:
 					continue
+				var op := pal_opaque[id]
 				var sol := pal_solid[id] == 1
 				var p := row + x + 1
 				for f in range(6):
 					var fb := f * 26
 					var npq := p + _ft[fb]
-					if pad[npq] == 1:
+					var nb := pad[npq]
+					if nb != 0 and not (op == 2 and nb == 2):
 						continue
 					if not sol and pad_id[npq] != 0:
 						continue
@@ -154,9 +159,9 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 						var cv: int = _ft[cb + 4]
 						var ou := (cu * 2 - 1) * us
 						var ov := (cv * 2 - 1) * vs
-						var s := pad[npq + ou]
-						s += pad[npq + ov]
-						s += pad[npq + ou + ov]
+						var s := mini(pad[npq + ou], 1)
+						s += mini(pad[npq + ov], 1)
+						s += mini(pad[npq + ou + ov], 1)
 						rec |= s << (15 + k * 2)
 					recs.append(rec)
 	return recs
@@ -384,6 +389,7 @@ static func _face_uv(cu_px: int, cv_px: int, cu: int, cv: int, flip_u: bool, fli
 
 # 主入口：vox[i] = 调色板索引（i = x + 16*(z + 16*y)）；border = 6 张 PackedByteArray(256)；
 # sky_border / block_border 同布局（W5-01 邻格采样的越界光照）；
+# pal_opaque / border 三态（票 R2-04）：0 透明 · 1 实心 · 2 分层实心（叶|叶不剔；缺省全 0/1 = 旧口径）；
 # pal_cross = 调色板 render_kind 标记（1 = cross，票 W10-01 D8；空 = 全 cube，输出与旧口径逐字节相同）；
 # opts = {atlas_grid}（票 R2-02，缺省 16）。
 # W2-07 拆分后 = emit(scan(...))；输出与拆分前逐顶点相等（golden 由 tools/bridge_fixture.gd 落档）。

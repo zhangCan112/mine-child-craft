@@ -1,7 +1,7 @@
 ## test_streaming.gd — test
 ## 职责：W1-06 验收 GUT —— start_world 出生区就绪、走 32 区块无缝（READY/天光/接缝）、滞回、
-##       脏区块重建（含边界邻列）、pause 停 tick、end_world 清场
-## interface: test_start_world / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world
+##       脏区块重建（含边界邻列）、pause 停 tick、end_world 清场；票 R2-04：挖洞露天空根因（_build_border 取邻列邻接层）—— 跨列界 / 跨区段界 1×1×2 洞六向面 + 挖空区段清残留
+## interface: test_start_world / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）
 ## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks.gd、packs/vanilla/gen/*、白盒 Mc.world._streamer
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
 ## 禁止事项: 不读 Time.get_ticks（T2 whitebox）；不改判据
@@ -247,6 +247,8 @@ func test_edit_during_first_mesh_keeps_pending() -> void:
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		Mc.world._gen_chunk(c.x + d.x, c.y + d.y)
 	st._gen_commit(c, col)
+	# 票 R2-03：进网格前光照改为独立 job（队列冻结不跑）→ 手动跑完它才推首批 mesh
+	st._prelight_job(c.x, c.y)
 	var pend: Dictionary = st._pending_secs.get(c, {})
 	assert_gt(pend.size(), 0, "首批 mesh 排队 → 待网格集合非空")
 	# 手动跑完一个区段 → MESHED 态、集合仍非空（Dictionary 是引用：先取快照长度再比较）
@@ -276,3 +278,142 @@ func test_edit_during_first_mesh_keeps_pending() -> void:
 		# 全实心内部区段（深埋煤/石）零外露面 → 不挂 MeshInstance3D 属正常；只断言 sync 已覆盖该区段
 		assert_true(view._sec_nodes.has(sy), "区段 %d 已 sync（节点或零面登记）" % sy)
 	Mc.world.chunk_ready.disconnect(on_ready)
+
+
+# 票 R2-04 夹具：远端（视距外）手工生成 x 57..61 × z −1..1 共 15 列，B=(59,0) / c=(60,0) 走 gen_commit（LIT + 视图），
+# 调度器预算 0（job 只排队不跑，全部手动驱动）；再造跨列界实心墙：B 局部 x 14..15 ∥ c 局部 x 0..1，z 6..8（洞格 z=7 两侧有实心壁），
+# y 256..273（跨区段 20 | 21）；c 远层立柱 (15, 256..258, 7) = 真实地形"16 格外仍是台地"的复现件（根因触发条件）
+func _wall_cols() -> Dictionary:
+	var st: Node = Mc.world._streamer
+	st._sched.set_budget_usec(0)
+	for cx in range(57, 62):
+		for cz in range(-1, 2):
+			Mc.world._gen_chunk(cx, cz)
+	var b := Vector2i(59, 0)
+	var cc := Vector2i(60, 0)
+	st._gen_commit(b, Mc.world._column_at(b))
+	st._gen_commit(cc, Mc.world._column_at(cc))
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	Mc.world.fill(Vector3i(59 * 16 + 14, 256, 6), Vector3i(4, 18, 3), stone)
+	Mc.world.fill(Vector3i(60 * 16 + 15, 256, 7), Vector3i(1, 3, 1), stone)
+	for sy in [20, 21]:
+		st._mesh_job(b.x, b.y, sy)
+		st._mesh_job(cc.x, cc.y, sy)
+	return {"b": b, "c": cc, "st": st}
+
+
+# 区段网格内：法线 ≈ nrm 且位置落在该面矩形（法线轴分量 == nrm·k 给定的平面由 b_min/b_max 约束，法线轴不限）的顶点数
+#（面存在性判据：≥ 4 = 该面已画；法线匹配 = 排除相邻面角点顶点凑数的假阳性）
+func _plane_verts(view: Node, sy: int, nrm: Vector3, b_min: Vector3, b_max: Vector3) -> int:
+	var mi = view._sec_nodes.get(sy)
+	if mi == null or not is_instance_valid(mi):
+		return 0
+	var axis: int = 0 if nrm.x != 0.0 else (1 if nrm.y != 0.0 else 2)
+	var n: int = 0
+	var m: Mesh = mi.mesh
+	for s in range(m.get_surface_count()):
+		var arrays: Array = m.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in range(verts.size()):
+			var v := verts[i]
+			if norms[i].dot(nrm) < 0.9:
+				continue
+			var ok := true
+			for a in range(3):
+				if absf(v[a] - b_min[a]) > 0.001 and absf(v[a] - b_max[a]) > 0.001:
+					ok = false
+			if ok:
+				n += 1
+	return n
+
+
+# 洞格 (x, y, z=7) 周围五向面（背面 / 顶 −Y / 底 +Y / −Z 壁 +Z / +Z 壁 −Z）的法线匹配顶点数（每面 4 顶点 = 已画）
+# back_dir = +1：背面在 −X 侧（(x−1) 格的 +X 面，x 平面）；−1：背面在 +X 侧（(x+1) 格的 −X 面，x+1 平面）
+func _hole_faces(view: Node, sy: int, x: int, y: int, back_dir: int) -> Array:
+	var back: int = _plane_verts(view, sy, Vector3(1, 0, 0), Vector3(x, y, 7), Vector3(x, y + 1, 8)) if back_dir > 0 \
+		else _plane_verts(view, sy, Vector3(-1, 0, 0), Vector3(x + 1, y, 7), Vector3(x + 1, y + 1, 8))
+	return [
+		back,
+		_plane_verts(view, sy, Vector3(0, -1, 0), Vector3(x, y + 1, 7), Vector3(x + 1, y + 1, 8)),
+		_plane_verts(view, sy, Vector3(0, 1, 0), Vector3(x, y, 7), Vector3(x + 1, y, 8)),
+		_plane_verts(view, sy, Vector3(0, 0, 1), Vector3(x, y, 7), Vector3(x + 1, y + 1, 7)),
+		_plane_verts(view, sy, Vector3(0, 0, -1), Vector3(x, y, 8), Vector3(x + 1, y + 1, 8)),
+	]
+
+
+func _assert_faces(tag: String, faces: Array) -> void:
+	var names := ["背面 +X", "洞顶 −Y", "洞底 +Y", "−Z 壁", "+Z 壁"]
+	for i in range(faces.size()):
+		assert_gte(faces[i], 4, "%s：%s 面已画（顶点 %d ≥ 4）" % [tag, names[i], faces[i]])
+
+
+# 票 R2-04 ①：沿 x 挖 1×1×2 洞跨列界（c 局部 (0,257,7) + B 局部 (15,257,7)；墙 z 6..8 = 两侧有实心壁）→ 重建两列区段 20：
+# 洞格五向面（法线匹配，角点凑数不算）全部在网格里；border 根因锁 = B 的 +X 边界取 c 的邻接层 x=0（空气）而非远层 x=15（立柱实心）
+func test_dig_hole_faces_across_chunk_border() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var w := _wall_cols()
+	var st: Node = w["st"]
+	var b: Vector2i = w["b"]
+	var cc: Vector2i = w["c"]
+	var air := McBlockState.new()
+	assert_true(Mc.world.edit(Vector3i(60 * 16, 257, 7), air), "挖 c 侧格")
+	assert_true(Mc.world.edit(Vector3i(59 * 16 + 15, 257, 7), air), "挖 B 侧格（x=15 列界）")
+	st._mesh_job(b.x, b.y, 20)
+	st._mesh_job(cc.x, cc.y, 20)
+	var border: Array = st._build_border(b, 20)
+	assert_eq(border[0][7 + 16 * 1], 0, "B +X border (z=7, y=257) = c 邻接层 x=0 空气（根因：此前误取远层 x=15）")
+	assert_eq(border[0][7 + 16 * 0], 1, "B +X border (z=7, y=256) = c 邻接层 x=0 实心（未挖格仍剔）")
+	_assert_faces("B 侧洞格 (15,257,7)", _hole_faces(st._views[b], 20, 15, 1, 1))
+	_assert_faces("c 侧洞格 (0,257,7)", _hole_faces(st._views[cc], 20, 0, 1, -1))
+
+
+# 票 R2-04 ①：竖挖 1×1×2 跨区段界（B 局部 (15,271,7) 在 sy 20 顶格 + (15,272,7) 在 sy 21 底格）→
+# sy 20 / 21 都重建：两格的 −X 壁 / ±Z 壁各在自己的区段，洞底面在 sy 20、洞顶面在 sy 21（法线匹配）
+func test_dig_hole_faces_across_section_border() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var w := _wall_cols()
+	var st: Node = w["st"]
+	var b: Vector2i = w["b"]
+	var air := McBlockState.new()
+	assert_true(Mc.world.edit(Vector3i(59 * 16 + 15, 271, 7), air), "挖 sy 20 顶格")
+	assert_true(Mc.world.edit(Vector3i(59 * 16 + 15, 272, 7), air), "挖 sy 21 底格")
+	st._mesh_job(b.x, b.y, 20)
+	st._mesh_job(b.x, b.y, 21)
+	var vb: Node = st._views[b]
+	# sy 20 格 (15,15,7)：背面 +X 是 c 的实心（不画，由 c 侧格负责）→ 只查 −X 壁 / ±Z 壁 / 洞底
+	var lo20: Array = _hole_faces(vb, 20, 15, 15, 1)
+	assert_gte(lo20[1], 0, "sy 20 洞顶（通向 sy 21，不画）占位")
+	assert_gte(lo20[2], 4, "sy 20：洞底面（(15,14,7) +Y）已画")
+	assert_gte(_plane_verts(vb, 20, Vector3(1, 0, 0), Vector3(15, 15, 7), Vector3(15, 16, 8)), 4, "sy 20：−X 壁（(14,15,7) +X 面）")
+	assert_gte(lo20[3], 4, "sy 20：−Z 壁")
+	assert_gte(lo20[4], 4, "sy 20：+Z 壁")
+	var hi21: Array = _hole_faces(vb, 21, 15, 0, 1)
+	assert_gte(hi21[1], 4, "sy 21：洞顶面（(15,1,7) −Y）已画")
+	assert_gte(hi21[2], 0, "sy 21 洞底（通向 sy 20，不画）占位")
+	assert_gte(_plane_verts(vb, 21, Vector3(1, 0, 0), Vector3(15, 0, 7), Vector3(15, 1, 8)), 4, "sy 21：−X 壁")
+	assert_gte(hi21[3], 4, "sy 21：−Z 壁")
+	assert_gte(hi21[4], 4, "sy 21：+Z 壁")
+
+# 票 R2-04 ① 附带：独块区段挖空 → section 回收 null → 视图清旧网格（不留幽灵面 / 幽灵碰撞）
+func test_dig_out_section_clears_view() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var w := _wall_cols()
+	var st: Node = w["st"]
+	var b: Vector2i = w["b"]
+	var pos := Vector3i(59 * 16 + 5, 288, 5)  # sy 22（墙之上，独块区段）
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:stone")), "放独块")
+	st._mesh_job(b.x, b.y, 22)
+	var vb: Node = st._views[b]
+	assert_eq(vb.section_vertex_count(22), 24, "独块区段已网格（6 面 × 4 顶点）")
+	assert_true(Mc.world.edit(pos, McBlockState.new()), "挖独块")
+	assert_null(Mc.world._column_at(b).section_at(22), "区段全空气回收为 null")
+	st._mesh_job(b.x, b.y, 22)
+	assert_eq(vb.section_vertex_count(22), 0, "挖空后视图无残留顶点（幽灵面已清）")
+	assert_null(vb._sec_nodes.get(22), "MeshInstance3D 已释放")

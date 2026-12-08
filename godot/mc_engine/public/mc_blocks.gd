@@ -13,11 +13,12 @@ var _tag_log: Dictionary = {}
 var _loading_id: StringName = &""
 
 # 票 W2-01 契约 5：JSON 表可赋值字段全集（visual 为场景引用，JSON 表不携带，缺席不算错）
+# 票 R2-04：+cull_self（缺席 = 缺省 true，只有分层方块才写 false，不算错）
 const _JSON_FIELDS: Array[String] = [
 	"id", "properties", "tags", "hardness", "blast_resistance", "light_opacity",
 	"light_emission", "light_emission_lit", "is_fluid", "is_replaceable", "support",
 	"hitbox", "render_kind", "visual", "variants", "tint", "inventory_size", "screen",
-	"sound_group",
+	"sound_group", "cull_self",
 ]
 
 
@@ -125,8 +126,8 @@ func _from_dict(d: Dictionary) -> McBlockDef:
 	var def := McBlockDef.new()
 	for field in _JSON_FIELDS:
 		if not d.has(field):
-			# visual 等场景引用在 JSON 表缺席属正常，不报
-			if field != "visual":
+			# visual 等场景引用在 JSON 表缺席属正常；cull_self 缺席 = 缺省 true（R2-04），均不报
+			if field != "visual" and field != "cull_self":
 				push_warning("McBlocks._from_dict：%s 缺字段 %s，用类型缺省" % [d.get("id", "?"), field])
 			continue
 		var v: Variant = d[field]

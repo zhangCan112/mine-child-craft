@@ -53,6 +53,9 @@ const PROPERTIES = {
   torch: {attach: ['floor', 'wall']},
 };
 const TINT = new Set(['grass_block', 'oak_leaves']);
+// 票 R2-04：cull_self = false 的分层方块（Java 精致图形：叶|叶共享面不剔；快速图形才剔）。
+// 只对 false 写字段（true 为 McBlockDef 缺省，表内不写——与 hand-fix 后的 vanilla_blocks.json 逐字节同构）
+const NO_CULL_SELF = new Set(['oak_leaves']);
 // W6-01：food = [foodPoints, saturationRatio ÷ 2]（= saturationModifier × nutrition × 2，V#26；对照 raw/minecraft-data/foods.json）
 const FOOD = {bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8]};
 // sound_group 归一（契约 3 的 8 组）：先按方块名定点覆盖，再按 material 兜底
@@ -146,6 +149,7 @@ function bake() {
       screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : ''),
       sound_group: sound_group(name, e.material),
     });
+    if (NO_CULL_SELF.has(name)) blockDefs[blockDefs.length - 1].cull_self = false;  // R2-04（末位，同引擎字段序）
   }
 
   const itemsByName = new Map(items.map((i) => [i.name, i]));

@@ -159,7 +159,8 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "stone",
+    "cull_self": false
   },
   {
     "id": "minecraft:oak_planks",

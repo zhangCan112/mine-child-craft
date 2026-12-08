@@ -227,12 +227,17 @@ func fill(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 
 
 # 生成期 fill：只落本列的格计数并直写；同状态每区段一次调色板查找
+# 票 R2-03：内层按 y 展开成 rel = wy − MIN_Y、sy / ly 位移、区段对象跨格缓存（原每格 4 次函数调用 + Dictionary 查表，
+# 占 gen job 24 ms 的大头；口径与 WorldTopology.section_of / in_section 逐位相同）
 func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 	var col = _columns.get(_generating)
 	if col == null:
 		return 0
 	var n: int = 0
-	var pal_idx: Dictionary = {}
+	var y0: int = origin.y - _WorldTopology._MIN_Y
+	var cur_sy: int = -1
+	var sec = null
+	var idx: int = 0
 	for x in range(size.x):
 		var wx: int = origin.x + x
 		var lx: int = wx & 15
@@ -240,17 +245,17 @@ func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 			var wz: int = origin.z + z
 			if Vector2i(wx >> 4, wz >> 4) != _generating:
 				continue
-			var lz: int = wz & 15
+			var base_i: int = lx + 16 * (wz & 15)
 			for y in range(size.y):
-				var wy: int = origin.y + y
-				if not _WorldTopology.in_world(wy):
+				var rel: int = y0 + y
+				if rel < 0 or rel >= _WorldTopology._WORLD_H:
 					continue
-				var sy: int = _WorldTopology.section_of(wy)
-				if not pal_idx.has(sy):
-					pal_idx[sy] = col.ensure_section(sy).index_of(block)
-				var ly: int = _WorldTopology.in_section(wy)
-				var i: int = lx + 16 * (lz + 16 * ly)
-				col.section_at(sy).ids[i] = pal_idx[sy]
+				var sy: int = rel >> 4
+				if sy != cur_sy:
+					cur_sy = sy
+					sec = col.ensure_section(sy)
+					idx = sec.index_of(block)
+				sec.ids[base_i + 16 * 16 * (rel & 15)] = idx
 				n += 1
 	return n
 

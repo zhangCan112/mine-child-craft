@@ -41,6 +41,13 @@ static func _table_key(category: StringName) -> StringName:
 
 # 每刻入口：候选区块遍历 + 每区块每类别 1 次尝试（spec §7.3「每刻每区块每类别 1 点」）。
 # 世界未开 / 无玩家 / 环带空 → 零开销早退；被动 / 环境按节拍日 `n % interval == 0` 才跑。
+# 票 R2-03 轮转切片：每刻只扫 ⌈候选 / _SLICE_N⌉ 个候选区块（游标轮转，任一区块 ≤ N 刻必被扫到一次；
+# 候选 ≤ _SLICE_MIN 时整批扫 = 小世界 / 夹具口径不变）。原每刻 290 列全扫 ≈ 9 ms/物理帧（R=10），
+# 切后 ≤ 1 ms；单列刷怪期望频率降为 1/N（N = 12，cap 池与环带口径不变）。
+const _SLICE_N := 12  # t3:allow 轮转切片 N（性能结构常量；票 R2-03）
+const _SLICE_MIN := 25  # t3:allow 每刻最少扫描列数（性能结构常量；票 R2-03）
+static var _cursor: int = 0
+
 static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
 	if world == null or player == null or not is_instance_valid(player):
 		return
@@ -67,20 +74,27 @@ static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
 			cand.append(c)
 	var chunk_count := pool
 	var n := int(Mc.clock.tick_count)
+	# 轮转窗口：起点游标，长度 ⌈cand / N⌉（下限 _SLICE_MIN），越界回绕
+	var cn := cand.size()
+	var k := maxi(_SLICE_MIN, (cn + _SLICE_N - 1) / _SLICE_N) if cn > 0 else 0
+	_cursor = (_cursor + k) % cn if cn > 0 else 0
 	for category in _CATEGORIES:
 		var beat := _beat(category)
-		if beat <= 0 or n % beat != 0:
-			continue  # 节拍未到 / 节拍 0 = 该类不刷
-		for c in cand:
-			_try_chunk(world, player, c, min_d, max_d, chunk_count, rng, category)
+		# 票 R2-03：类别表总权重每刻每类别只算一次（原每候选区块重算 4 次 rule 钩子 + 建表，R=10 时 ~290 列 ≈ 10 ms/刻）
+		var weight: int = _table_weight_total(category)
+		if beat <= 0 or n % beat != 0 or weight <= 0:
+			continue  # 节拍未到 / 节拍 0 = 该类不刷 / 类别表空（零包 / aquatic 不刷）
+		for j in range(k):
+			_try_chunk(world, player, cand[(_cursor + j) % cn], min_d, max_d, chunk_count, rng, category, weight)
 
 
 # 单区块单刻单类别一次尝试（契约 2：随机点 → 环带球距 → ctx → 权重选 def → can_spawn → 成群）
 static func _try_chunk(world, player: Node3D, c: Vector2i,
 		min_d: float, max_d: float, chunk_count: int, rng: RandomNumberGenerator,
-		category: StringName) -> void:
-	if _table_weight_total(category) <= 0:
-		return  # 类别表空（零包 / aquatic 不刷）
+		category: StringName, weight: int) -> void:
+	if weight <= 0:
+		return  # 类别表空（零包 / aquatic 不刷；调用方每刻算一次）
+
 	var col_v: Variant = world.get("_columns").get(c)
 	if col_v == null:
 		return

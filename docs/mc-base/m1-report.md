@@ -82,4 +82,4 @@ pm run test:gut:shuffle |
 | gdtoolkit 静态检查 | gdlint 4.5 落地（.gdlintrc，14 条与现有口径冲突的规则禁用并登记；714 命中配置侧归零，.gd 零改动）；lint:gd/	est:ci；缺 gdlint 时 CI 必红 | R1-05 票尾 |
 | T8 别名式 seam 盲区 | 4 处登记 lias_seams v3 + 6 类红自证（M 179 零新成员） | R1-06 票尾 |
 
-仍遗留（归 M2 入口）：点按落在非首帧即丢（mc_player.gd:729 锁存）、egister_fragment 无注销面、贴列缘实体逃离不可达原地抖动、creeper swell 动画静态输入（swell_amount=0）。
+仍遗留（归 M2 入口）：点按落在非首帧即丢（mc_player.gd:729 锁存）、egister_fragment 无注销面、贴列缘实体逃离不可达原地抖动、creeper swell 动画静态输入（swell_amount=0）。

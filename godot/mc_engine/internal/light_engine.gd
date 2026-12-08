@@ -275,27 +275,41 @@ static func sky_spread(world, c: Vector2i) -> Dictionary:
 		buckets[lvl] = []
 	var opcaches: Dictionary = {}
 	var skycaches: Dictionary = {}
+	# 票 R2-03 种子预筛（原实现每列 35–53 ms，是走动卡顿主因）：15 级种子只对"某个水平邻格能被它照亮"的格有用——
+	# 上邻直灌 15 / 下邻实心或直灌 15 恒不入桶；3×3 之外的格 edge_dist ≥ 17 > 14 恒被剪枝。故先用 3×3 列的
+	# 区段数组直读（无 Dictionary 缓存）判定必要性，只把有用的种子入桶；判据与下方扩展逐项同口径，多推的
+	# 种子扩展为空、结果不变（margin 只会让更多邻格被跳过 = 预筛的过近似方向）。邻列高度图先摊平成 50×50
+	# 垫片（3 列 × 16 + 外圈各 1 格；格 (lx,lz) 落在 1 + (dx+1)·16 + lx）。
+	var ncols: Array = []  # 3×3 列：(dx+1)*3 + (dz+1)；null = 未加载
+	var hmp := PackedInt32Array()
+	var hp: int = WorldTopology._SECTION * 3 + 2
+	hmp.resize(hp * hp)
+	hmp.fill(-2147483648)  # t3:allow INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；非玩法数值，票 R2-03）
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
-			var nc := c + Vector2i(dx, dz)
-			if not world.is_loaded(nc):
+			var nc0 := c + Vector2i(dx, dz)
+			var col0: Variant = _col_of(world, nc0) if world.is_loaded(nc0) else null
+			ncols.append(col0)
+			if col0 == null:
 				continue
-			var col = _col_of(world, nc)
-			# 种子按格：h = 本格高度图（≥ 它 = 直灌 15 的首个空气格）；hi = 本格与 4 水平邻格高度图最大值——
-			# 只有 y ≤ hi 的直灌格才可能邻接更低直灌格（邻列檐下），更高处四邻皆 15 无需传播
-			var base := Vector3i(nc.x * WorldTopology._SECTION, 0, nc.y * WorldTopology._SECTION)
+			for lz0 in range(WorldTopology._SECTION):
+				for lx0 in range(WorldTopology._SECTION):
+					hmp[1 + (dx + 1) * WorldTopology._SECTION + lx0 + hp * (1 + (dz + 1) * WorldTopology._SECTION + lz0)] = \
+						_height_or_floor(col0, col0.heightmap[lx0 + WorldTopology._SECTION * lz0])
+	var opc: Dictionary = {}  # 区段 → 调色板不透明度表（预筛用；BFS 仍走 opcaches）
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var col = ncols[(dx + 1) * 3 + (dz + 1)]
+			if col == null:
+				continue
+			var base := Vector3i((c.x + dx) * WorldTopology._SECTION, 0, (c.y + dz) * WorldTopology._SECTION)
 			for lz in range(WorldTopology._SECTION):
 				for lx in range(WorldTopology._SECTION):
 					var h: int = _height_or_floor(col, col.heightmap[lx + WorldTopology._SECTION * lz])
-					var hi: int = h
-					for d2: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-						var wx := base.x + lx + d2.x
-						var wz := base.z + lz + d2.y
-						var wc := Vector2i(wx >> 4, wz >> 4)
-						if not world.is_loaded(wc):
-							continue
-						var ncol = _col_of(world, wc)
-						hi = maxi(hi, _height_or_floor(ncol, ncol.heightmap[(wx & 15) + WorldTopology._SECTION * (wz & 15)]))
+					var px: int = (dx + 1) * WorldTopology._SECTION + lx + 1
+					var pz: int = (dz + 1) * WorldTopology._SECTION + lz + 1
+					var hi: int = maxi(maxi(h, hmp[px + hp * pz]), maxi(hmp[px + 1 + hp * pz],
+						maxi(hmp[px - 1 + hp * pz], maxi(hmp[px + hp * (pz + 1)], hmp[px + hp * (pz - 1)]))))
 					for wy in range(h, hi + 1):
 						var sec = col.section_at(WorldTopology.section_of(wy))
 						if sec == null:
@@ -306,7 +320,8 @@ static func sky_spread(world, c: Vector2i) -> Dictionary:
 						var p := Vector3i(base.x + lx, wy, base.z + lz)
 						if _edge_dist(p, c) >= MAX_LEVEL:
 							continue
-						buckets[MAX_LEVEL].append(p)
+						if _seed_useful(ncols, opc, p, c):
+							buckets[MAX_LEVEL].append(p)
 	var margin: Dictionary = {}
 	var dirs: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
 		Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
@@ -337,6 +352,40 @@ static func sky_spread(world, c: Vector2i) -> Dictionary:
 	return changed
 
 
+
+
+# 票 R2-03 种子预筛：15 级种子 p 的 4 个水平邻格 q 中，是否存在按下方 BFS 扩展口径会被入桶的格——
+# q 在 3×3 内且列已加载、区段非空（空区段格天光恒 15 / 未加载 op = −1，均不入桶）、
+# op < 15 且 sky(q) < 15 − max(1, op) 且 edge_dist(q) < 该值。只读，不写任何存储。
+static func _seed_useful(ncols: Array, opc: Dictionary, p: Vector3i, c: Vector2i) -> bool:
+	var sy := WorldTopology.section_of(p.y)
+	var ly := WorldTopology.in_section(p.y)
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var qx: int = p.x + d.x
+		var qz: int = p.z + d.y
+		var ci: int = ((qx >> 4) - (c.x - 1)) * 3 + ((qz >> 4) - (c.y - 1))
+		if ci < 0 or ci >= ncols.size():
+			continue
+		var col: Variant = ncols[ci]
+		if col == null:
+			continue
+		var sec: Variant = col.section_at(sy)
+		if sec == null:
+			continue
+		if not opc.has(sec):
+			opc[sec] = pal_opacity(sec)
+		var tab: PackedByteArray = opc[sec]
+		var i: int = (qx & 15) + WorldTopology._SECTION * ((qz & 15) + WorldTopology._SECTION * ly)
+		var op: int = tab[sec.ids[i]]
+		if op >= MAX_LEVEL:
+			continue
+		var next: int = MAX_LEVEL - maxi(1, op)
+		if sec.sky[i] >= next:
+			continue
+		if _edge_dist(Vector3i(qx, p.y, qz), c) >= next:
+			continue
+		return true
+	return false
 # 格当前天光（传播用）：边距字典优先 → 中心非空区段 sky → 邻列非空区段 sky → 空区段按高度图（≥ 15 / < 0）→ 未加载 -1
 static func _sky_of(world, skycaches: Dictionary, margin: Dictionary, p: Vector3i) -> int:
 	if margin.has(p):

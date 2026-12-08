@@ -1,6 +1,6 @@
 ## test_chunk_mesher_contract.gd — test
-## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合 SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面；票 R2-02：face_cells 映射 / 占位回退、UV 取向（侧面正立、+X/−Z 不镜像、顶面贴图顶 = 北）、512 图集 atlas_grid。
-## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）
+## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合 SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面；票 R2-02：face_cells 映射 / 占位回退、UV 取向（侧面正立、+X/−Z 不镜像、顶面贴图顶 = 北）、512 图集 atlas_grid；票 R2-04：pal_opaque / border 三态（叶|叶不剔、叶|石互剔、border=2 跨区段叶|叶不剔、AO 钳位）。
+## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）/ test_layers_cull_self / test_layers_border_and_ao（票 R2-04）
 ## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
 ## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
 extends GutTest
@@ -12,6 +12,7 @@ const AIR := 0
 const STONE := 1
 const GRASS := 2
 const WATER := 3
+const LEAF := 4
 const SZ := 16
 const CELLS := SZ * SZ * SZ
 
@@ -443,3 +444,110 @@ func test_uv_atlas_grid() -> void:
 	var uvs16: PackedVector2Array = r16["solid"][Mesh.ARRAY_TEX_UV]
 	assert_eq(uvs16.size(), 24, "缺省 opts 仍出 24 顶点（16 格口径）")
 	assert_true(uvs16[0] != uvs[0], "缺省 16 格口径与 32 格口径 UV 不同（opts 生效）")
+
+
+# 票 R2-04：分层调色板 —— LEAF(4) opaque = 2（分层实心：遮挡他者、同类相邻不剔）、solid = 1、tint
+func _palette_layers() -> Dictionary:
+	return {
+		"opaque": PackedByteArray([0, 1, 1, 0, 2]),
+		"solid": PackedByteArray([0, 1, 1, 0, 1]),
+		"tint": PackedByteArray([0, 0, 1, 0, 1]),
+		"cell": [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([7, 8, 9, 10, 11, 12]),
+			PackedInt32Array([14, 15, 16, 17, 18, 19]), PackedInt32Array([21, 22, 23, 24, 25, 26]),
+			PackedInt32Array([28, 29, 30, 31, 32, 33])],
+	}
+
+
+# 面记录 → "x,y,z,f" 键数组（scan 遍历序）
+func _face_keys(recs: PackedInt32Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for r in recs:
+		out.append("%d,%d,%d,%d" % [r & 15, (r >> 4) & 15, (r >> 8) & 15, (r >> 12) & 7])
+	return out
+
+
+# 票 R2-04 ①：叶|叶不剔、叶|石互剔 —— 夹具叶 (0,0,0)、叶 (1,0,0)、石 (2,0,0)，border 全 0：
+# 叶0 六面全画（+X 邻叶 2 不剔）；叶1 五面（+X 邻石 1 剔）；石2 五面（−X 邻叶 ≠0 仍遮挡）= 16 面
+#（旧口径叶为 1 时：10 面）。单叶孤块 6 面 = 单棵树；两叶相邻 12 = 单棵×2 − 公共剔面 0。
+func test_layers_cull_self() -> void:
+	var pal := _palette_layers()
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(0, 0, 0)] = LEAF
+	vox[_idx(1, 0, 0)] = LEAF
+	vox[_idx(2, 0, 0)] = STONE
+	var recs := Mesher.scan(vox, pal["opaque"], pal["solid"], _border(0))
+	var keys := _face_keys(recs)
+	var want := PackedStringArray()
+	for f in range(6):
+		want.append("0,0,0,%d" % f)
+	for f in [1, 2, 3, 4, 5]:
+		want.append("1,0,0,%d" % f)
+	for f in [0, 2, 3, 4, 5]:
+		want.append("2,0,0,%d" % f)
+	assert_eq(keys.size(), 16, "叶|叶 12 + 石 4 …合计 16 面（叶0 六 + 叶1 五 + 石2 五）")
+	assert_eq(keys, want, "逐面键 = 预期（叶|叶共享面两侧都画、叶|石两侧都剔）")
+	# 单叶孤块 = 6 面；两叶相邻（无石）= 12 = 6×2 − 0
+	var one := PackedByteArray()
+	one.resize(CELLS)
+	one[_idx(0, 0, 0)] = LEAF
+	assert_eq(Mesher.scan(one, pal["opaque"], pal["solid"], _border(0)).size(), 6, "单叶孤块 6 面")
+	var two := PackedByteArray()
+	two.resize(CELLS)
+	two[_idx(0, 0, 0)] = LEAF
+	two[_idx(1, 0, 0)] = LEAF
+	assert_eq(Mesher.scan(two, pal["opaque"], pal["solid"], _border(0)).size(), 12, "两叶相邻 = 单棵×2 − 公共剔面 0 = 12")
+	# 旧口径对照：叶按 1（实心）→ 两叶 10 面（共享面互剔）
+	var old := _palette_layers()
+	old["opaque"] = PackedByteArray([0, 1, 1, 0, 1])
+	assert_eq(Mesher.scan(two, old["opaque"], old["solid"], _border(0)).size(), 10, "旧口径（叶=1）两叶 10 面 —— 新规则确有差异")
+	# 分层格仍走 solid 顶点流（非 decor）、tint 标记保留
+	var light := _fixture_light()
+	var r := Mesher.build(two, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
+	assert_eq(r["faces"], 12, "build faces = 12")
+	assert_eq((r["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "叶不进 decor")
+	var cols: PackedColorArray = r["solid"][Mesh.ARRAY_COLOR]
+	for i in range(cols.size()):
+		assert_almost_eq(cols[i].a, 1.0, 0.0001, "叶顶点 tint 标记 = 1")
+
+
+# 票 R2-04 ②：border 三态 —— 叶 (0,0,0) 的 −X 面邻 border[1]：填 2（邻区段叶）→ 不剔（发面）；填 1（邻区段石）→ 剔；
+# 填 0 → 发面。AO 钳位：叶 (0,0,0)+叶(1,0,0)+叶(0,1,0)+叶(0,0,1)+叶(1,1,1) 角落三邻全 2 → ao 字段仍 ≤ 3（无 2 bit 溢出到 decor 位）
+func test_layers_border_and_ao() -> void:
+	var pal := _palette_layers()
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(0, 0, 0)] = LEAF
+	for bv in [2, 0]:
+		var border := _border(0)
+		var bx := PackedByteArray()
+		bx.resize(256)
+		bx.fill(bv)
+		border[1] = bx
+		var recs := Mesher.scan(vox, pal["opaque"], pal["solid"], border)
+		assert_eq(_face_keys(recs).size(), 6, "border[1]=%d（%s）→ −X 面发出，共 6 面" % [bv, "邻区段叶 2：叶|叶跨区段不剔" if bv == 2 else "空气"])
+	var border1 := _border(0)
+	var bx1 := PackedByteArray()
+	bx1.resize(256)
+	bx1.fill(1)
+	border1[1] = bx1
+	assert_eq(_face_keys(Mesher.scan(vox, pal["opaque"], pal["solid"], border1)).size(), 5, "border[1]=1（邻区段石）→ −X 面剔除，共 5 面")
+	# AO 钳位：3×3×3 叶块（叶|叶不剔 ⇒ 内部面全画，角三邻全为 2）—— 不钳位时 s = 6 会溢进 k=3 的 decor 位
+	var dense := PackedByteArray()
+	dense.resize(CELLS)
+	for x in range(5, 8):
+		for y in range(5, 8):
+			for z in range(5, 8):
+				dense[_idx(x, y, z)] = LEAF
+	var recs2 := Mesher.scan(dense, pal["opaque"], pal["solid"], _border(0))
+	assert_eq(recs2.size(), 27 * 6, "3×3×3 叶块内部面全画 = 162 面")
+	var center_checked := 0
+	for r in recs2:
+		assert_eq(r & (1 << 23), 0, "全 solid 夹具 decor 位 = 0（AO 和 6 未溢进 decor 位 = 已钳位）")
+		assert_eq(r >> 24, 0, "记录高位 0")
+		if (r & 15) == 6 and ((r >> 4) & 15) == 6 and ((r >> 8) & 15) == 6:
+			center_checked += 1
+			for k in range(4):
+				assert_eq((r >> (15 + k * 2)) & 3, 3, "中心格面角三邻全叶（2）→ ao = 3（钳位后仍按实心计）")
+	assert_eq(center_checked, 6, "中心格六面均在记录内")
+	# 旧口径回归由 test_reference_equality 承担（0/1 调色板与参考网格器逐顶点相等）

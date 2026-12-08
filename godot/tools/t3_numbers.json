@@ -11,6 +11,11 @@
     "23.5": "lethal_fall", "0.05": "exhaustion_jump", "0.005": "exhaustion_mine"
   },
   "file_allow": {
+    "godot/mc_engine/internal/light_engine.gd": { "2147483648": "INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；票 R2-03）" },
+    "godot/mc_engine/internal/spawn_engine.gd": {
+      "12": "刷怪轮转切片 N：每列 ≤ 12 刻被扫一次（性能结构常量，非玩法数值；票 R2-03）",
+      "25": "刷怪轮转切片每刻最少扫描列数（小世界整批；票 R2-03）"
+    },
     "godot/mc_engine/public/mc_item_def.gd": { "64": "缺省堆叠上限 = 结构缺省，原版值由 VanillaPack 经 rule / def 覆盖" },
     "godot/mc_engine/public/mc_stack.gd": { "64": "未盖戳栈回落缺省堆叠上限 64 = McItemDef 结构缺省（票 W4-05 契约 4）" },
     "godot/mc_engine/internal/chunk_mesher.gd": {
@@ -101,7 +106,11 @@
     },
     "godot/mc_engine/internal/frame_scheduler.gd": {
       "4000": "走动档帧预算缺省 µs（A-02-补，ProjectSettings mc/world/frame_budget_usec 可覆盖）（票 W1-04）",
-      "12000": "loading 档帧预算缺省 µs（A-02-补，ProjectSettings mc/world/loading_budget_usec 可覆盖）（票 W1-04）"
+      "12000": "loading 档帧预算缺省 µs（A-02-补，ProjectSettings mc/world/loading_budget_usec 可覆盖）（票 W1-04）",
+      "120": "F3 p95 窗口帧数（剖析结构常量；票 R2-03）",
+      "30": "F3 p95 重算周期帧数（剖析结构常量；票 R2-03）",
+      "95": "p95 分位（剖析结构常量；票 R2-03）",
+      "100": "p95 分位分母（剖析结构常量；票 R2-03）"
     },
     "godot/mc_engine/public/mc_clock.gd": {
       "3": "每 3 物理帧 = 1 刻的 20 Hz 固定刻结构常量（票 W1-04）"

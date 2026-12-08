@@ -153,9 +153,9 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 |---|---|
 | A-04 | T8 别名式 seam 4 处**登记白名单**而非新增公开成员（M 保持 179，为 M2 留预算） |
 | A-05 | gdlint 规则集以"不改语义"为界：命名/顺序/行宽类与现有口径冲突的 14 条规则禁用并登记，其余零命中 |
-| A-06 | Molang 子集边界：不含 pre_animation/eturn/多语句/??/结构体；query 经输入表登记；外部变量固定输入表（swell 1.4/1.1 取 pre_animation 公式） |
-| A-07 | 乱序守门 	est:gut:shuffle 作为独立门禁（不进 test:fast）；乱序后按权重均衡分桶 |
-| 遗留 | 点按非首帧丢、egister_fragment 无注销面、贴列缘逃离抖动、swell 动画静态输入 → M2 |
+| A-06 | Molang 子集边界：不含 pre_animation/eturn/多语句/??/结构体；query 经输入表登记；外部变量固定输入表（swell 1.4/1.1 取 pre_animation 公式） |
+| A-07 | 乱序质量门禁 	est:gut:shuffle 作为独立门禁（不进 test:fast）；乱序后按权重均衡分桶 |
+| 遗留 | 点按非首帧丢、egister_fragment 无注销面、贴列缘逃离抖动、swell 动画静态输入 → M2 |
 ## 2026-12-04 · A-02 实测结论（W2-07b，Chrome 158 headless/CDP，169 区块初始集）
 
 | 口径 | entry_s | parity_ok | fallbacks | walk_over_budget | 结论 |

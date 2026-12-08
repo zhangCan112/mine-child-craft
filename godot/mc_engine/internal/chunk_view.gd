@@ -1,6 +1,6 @@
 ## chunk_view.gd — internal
 ## 职责：单列渲染/碰撞视图——按区段挂 MeshInstance3D（solid/decor 双 surface）+ StaticBody3D 碰撞（票 W1-06 契约 4）
-## interface: setup(cx, cz) · sync_section(sy, result, world_y) · free() 释放全部子节点
+## interface: setup(cx, cz) · sync_section(sy, result, world_y) · clear_section(sy)（票 R2-04：区段挖空回收）· free() 释放全部子节点
 ## 依赖: Mc（block_material）、McEntities（LAYER_BLOCK）、Godot ArrayMesh / ConcavePolygonShape3D
 ## 可测性: headless GUT test_streaming 白盒读子节点 / 顶点数
 ## 禁止事项: 不给本文件加 class_name；空 solid 不建 CollisionShape3D（create_trimesh_shape 报错）
@@ -50,6 +50,14 @@ func sync_section(sy: int, result: Dictionary, world_y: int) -> void:
 		body.add_child(cs)
 		mi.add_child(body)
 	_sec_nodes[sy] = mi
+
+
+# 票 R2-04：区段被挖空（section 回收为 null）→ 释放旧网格与碰撞；否则旧 MeshInstance3D 残留成"幽灵面"
+func clear_section(sy: int) -> void:
+	var old = _sec_nodes.get(sy)
+	if old != null and is_instance_valid(old):
+		old.free()
+	_sec_nodes[sy] = null
 
 
 # 区段顶点数（白盒断言用）

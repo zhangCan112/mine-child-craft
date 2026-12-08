@@ -2,10 +2,12 @@
 ## 职责：VanillaPack 全链验收（票 W2-01 验收 3 / A8）：JSON 表加载 → 方块/物品计数 →
 ##   硬度 / 标签 / 光照 / 火箱 / 水 / 工具补数 → rule 钩子 → unload 回滚回缺省
 ## interface: test_*（GUT）；after_each 卸包回滚全局
-## 依赖: 门面 Mc（packs/blocks/items/hooks）、GUT
+## 依赖: 门面 Mc（packs/blocks/items/hooks）、GUT；白盒 internal/{section,streamer}（票 R2-04 cull_self 三态表）
 ## 可测性: headless GUT（godot-headless.test.js 包装）
 extends GutTest
 
+const _Section := preload("res://mc_engine/internal/section.gd")
+const _Streamer := preload("res://mc_engine/internal/streamer.gd")
 const DIR := "res://packs/vanilla"
 # 票契约 2 方块子集（45）
 const BLOCK_SUBSET: Array[StringName] = [
@@ -95,6 +97,30 @@ func test_torch_furnace_water_flags() -> void:
 	assert_true(water.is_fluid)
 	assert_true(water.is_replaceable)
 	assert_eq(water.light_opacity, 1)
+
+
+# 票 R2-04：cull_self 旗标住包数据 —— oak_leaves=false（Java 精致树叶叶|叶不剔），其余缺省 true；
+# 引擎 _pal_table("opaque") 对叶子写 2（分层实心）、石仍 1、水 0；solid 叶仍 1（solid 顶点流不变）
+func test_leaves_cull_self_flag() -> void:
+	assert_true(Mc.packs.load(DIR))
+	assert_false(Mc.blocks.get_def(&"minecraft:oak_leaves").cull_self, "oak_leaves cull_self = false（包数据）")
+	assert_true(Mc.blocks.get_def(&"minecraft:stone").cull_self, "stone 缺省 cull_self = true")
+	assert_true(Mc.blocks.get_def(&"minecraft:glass").cull_self, "glass 未标记（剔面口径本票不动）")
+	var sec := _Section.new(0)
+	var i_leaf := sec.index_of(Mc.blocks.state(&"minecraft:oak_leaves"))
+	var i_stone := sec.index_of(Mc.blocks.state(&"minecraft:stone"))
+	var i_water := sec.index_of(Mc.blocks.state(&"minecraft:water"))
+	sec.ids[0] = i_leaf
+	# 白盒：独立 Streamer 实例（不依赖世界是否已启动），只借 _pal_table / _section_solid 纯派生
+	var st := _Streamer.new()
+	st._world = Mc.world
+	var opaque: PackedByteArray = st._pal_table(sec, "opaque")
+	assert_eq(opaque[i_leaf], 2, "叶 opaque = 2（分层实心：遮挡他者、同类相邻不剔）")
+	assert_eq(opaque[i_stone], 1, "石 opaque = 1")
+	assert_eq(opaque[i_water], 0, "水 opaque = 0")
+	assert_eq((st._pal_table(sec, "solid") as PackedByteArray)[i_leaf], 1, "叶 solid = 1")
+	assert_eq(st._section_solid(sec)[0], 2, "_section_solid → border 三态：叶格 = 2（邻区段叶|叶不剔）")
+	st.free()
 
 
 func test_tool_defs_and_stack() -> void:

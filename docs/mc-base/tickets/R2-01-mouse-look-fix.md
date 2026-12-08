@@ -15,7 +15,7 @@
 
 ## 验收
 1. 桌面非 headless 实跑 `res://tools/look_probe.tscn` + PowerShell `SendInput(MOUSEEVENTF_MOVE)` 真实鼠标移动：注入 N 次 (20, −5) px → `yaw_delta = −N × 20 × 0.0022`、`pitch_delta = +N × 5 × 0.0022`（见实测记录：N=11 → −0.484 / +0.121，零丢帧）。
-2. GUT `test_mc_input.gd`：桌面口径（`_touch_mode` 假、`is_touch` 假）`Input.parse_input_event(InputEventMouseMotion)` → `look_delta()` = (100, −50)；McPlayer 6 物理帧内 yaw −0.22、pitch +0.11、再读 `look_delta` 回零；俯仰钳 ±π/2；阻断期间不落 yaw；无人取走 ≥ 2 刻兜底清零。
+2. GUT `test_mc_input.gd`：桌面口径（`_touch_mode` 假、`is_touch` 假）`Input.parse_input_event(InputEventMouseMotion)` → `look_delta()` = (100, −50)；McPlayer 6 物理帧内 yaw −0.22、pitch +0.11、再读 `look_delta` 回零；俯仰钳 ±π/2；阻断期间不回填 yaw；无人取走 ≥ 2 刻兜底清零。
 3. `npm run test:fast` 绿（T1 / T2 / T3 / T8 基线不动：T8 48 / 37 / 4）；`npm run lint:gd` Success；`GUT_SELECT=test_mc_input,test_hud_touch_input,test_inventory_rules,test_play_scene,test_day_one_loop,test_player_physics,test_hud_touch_screens,test_mining,test_combat npm run test:gut` 绿（84/84）。
 4. PO 复验：`godot --path godot res://app/play.tscn` 进世界后移动鼠标可环顾、俯仰到 ±90° 停。
 
@@ -27,7 +27,7 @@
 ## 提示
 - `_input` 派发序 = 树序（autoload Mc/Input 先于场景节点）；探针在自身 `_input` 里读 `_look` 恒 0 不代表链路断——要在 `_physics_process` 或 McInput 之后再读。
 - Godot 捕获模式用 raw input（WM_INPUT）：`SetCursorPos` 不产生 raw，`SendInput(MOVE)` 产生；注入须在 `world_started`（CAPTURED）之后，且窗口前台（`AttachThreadInput` + `SetForegroundWindow`）。
-- `godot/tools/look_probe.gd` 600 物理帧自退、`save_slot −1` 不落盘。
+- `godot/tools/look_probe.gd` 600 物理帧自退、`save_slot −1` 不持久化。
 
 ## 实测记录（2026-12-08，Windows，Godot 4.7.2-stable 桌面非 headless）
 - 修前（`.scratch/look-probe-desktop6.log`）：`world_started ok=true mouse_mode=2 is_touch=false touch_mode=false blocked=false`；SendInput 12 次 (20,−5) → `_input` 收到 rel=(20,−5)、McInput `_look=(20,-5)` 累计（physics-after-motion 14 帧）；`END yaw_delta=0.00000 pitch_delta=0.00000` —— 链路到 `_look` 通、玩家不消费。

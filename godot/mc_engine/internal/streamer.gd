@@ -1,6 +1,6 @@
 ## streamer.gd — internal
-## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片
-## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
+## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）
+## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _prelight_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
 ## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,light_engine,chunk_view,chunk_mesher,chunk_column,world_topology}
 ## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
 ## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（粒度靠拆 job）；不用 call_deferred 绕调度器
@@ -177,10 +177,11 @@ func _push_mesh_jobs(c: Vector2i) -> void:
 		return
 	# 票 W5-02 契约 2：列首次进网格前整区块方块光重算一次（覆盖存档恢复列；mesh job 随后读新值）
 	if not col.block_lit_done:
+		# 票 R2-03 gen 切片：横向天光 + 方块光剥离成独立 light job（原在 gen job 内同步跑，单 job 70+ ms）；
+		# 哨兵先置 = 调度器去重外的二次保险；job 完成后回到这里推 mesh
 		col.block_lit_done = true
-		# 票 R2-02：进网格前横向天光一次（檐下 / 水边坡不再全黑；4 邻列已 GENERATED，对角缺列跳过）
-		LightEngine.sky_spread(_world, c)
-		LightEngine.block_apply(_world, c)
+		_sched.push(_sched._LANE_STREAM, "light:pre:%d,%d" % [c.x, c.y], _prelight_job.bind(c.x, c.y))
+		return
 	var sys: Array = []
 	for sy in range(Column._SECTION_COUNT):
 		if col.section_at(sy) != null:
@@ -205,6 +206,19 @@ func _neighbors_generated(c: Vector2i) -> bool:
 		if not _world.is_loaded(c + d):
 			return false
 	return true
+
+
+# 票 R2-03：进网格前光照 job（LANE_STREAM，键 light:pre:cx,cz）——R2-02 横向天光一次（檐下 / 水边坡不再全黑；
+# 4 邻列已 GENERATED，对角缺列跳过）+ W5-02 整列方块光；完成后回到 _push_mesh_jobs 推 mesh。
+# 列被卸载 → 直接结束（recenter 会重推 gen）
+func _prelight_job(cx: int, cz: int) -> void:
+	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col == null or col.state < Column._LIT:
+		return
+	LightEngine.sky_spread(_world, c)
+	LightEngine.block_apply(_world, c)
+	_push_mesh_jobs(c)
 
 
 # mesh job：request（纯整数输入：ids/光照/调色板表/border）→ 执行（缺省 = chunk_mesher.build）→ commit
@@ -380,7 +394,12 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 	if col == null:
 		return
 	var sec = col.section_at(sy)
-	if sec != null and res != null:
+	if sec == null:
+		# 票 R2-04：区段已挖空回收（set_block 全空气置 null）→ 视图同步清掉旧网格，不留幽灵面
+		var gv = _views.get(c)
+		if gv != null and is_instance_valid(gv):
+			gv.clear_section(sy)
+	elif res != null:
 		sec.dirty_mesh = false
 		var view = _views.get(c)
 		if view != null and is_instance_valid(view):
@@ -431,6 +450,8 @@ func _do_unload(cx: int, cz: int) -> void:
 
 
 # 调色板派生表：kind → PackedByteArray / Array（AIR 全 0；cube 且非流体 = opaque+solid）
+# 票 R2-04：opaque 三态 —— def.cull_self = false 的 cube 写 2（分层实心：遮挡他者、本格同类相邻不剔面，
+# _section_solid → border 同态）；solid 仍 0/1（solid 顶点流 / decor 判定不变）
 # 票 R2-02：cell = Mc.world.block_material 的 atlas 映射（包 _setup 经材质缝写 meta：atlas_map / atlas_grid；
 # 无映射 / 零包 → 占位 hash 格，占位图集照常）
 func _pal_table(sec, kind: String) -> Variant:
@@ -449,7 +470,7 @@ func _pal_table(sec, kind: String) -> Variant:
 		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
 		match kind:
 			"opaque":
-				bytes[i] = 1 if cube else 0
+				bytes[i] = (2 if not d.cull_self else 1) if cube else 0
 			"solid":
 				bytes[i] = 1 if cube else 0
 			"tint":
@@ -474,7 +495,7 @@ func _atlas_seam() -> Dictionary:
 	}
 
 
-# 区段实心性字节表（4096，border 构造用）
+# 区段实心性字节表（4096，border 构造用；三态随 _pal_table opaque —— R2-04：2 = 分层实心，邻区段叶|叶不剔）
 func _section_solid(sec) -> PackedByteArray:
 	var tab: PackedByteArray = _pal_table(sec, "opaque")
 	var out := PackedByteArray()
@@ -493,8 +514,10 @@ func _build_border(c: Vector2i, sy: int) -> Array:
 		out.append(b)
 	# ±X：邻列 (cx±1, cz)，u=z v=y；±Z：邻列 (cx, cz±1)，u=x v=y；±Y：本列 sy±1，u=x v=z
 	#（Packed*Array 是 COW 值：从 Array 取出写完必须写回）
-	var nx := [15, 0]
-	var nz := [15, 0]
+	# 票 R2-04 根因：取邻列的**邻接层**（+X 邻列 x=0 / −X 邻列 x=15，±Z 同理），与 _build_light_border 的 lx / lz 同口径；
+	# 此前取成远层（x=15 / x=0）= 拿 16 格外的实心性剔面 → 列界处露天空（PO 截图草檐背面）
+	var nx := [0, WorldTopology._SECTION - 1]
+	var nz := [0, WorldTopology._SECTION - 1]
 	for side in range(2):
 		var sx = _nb_solid(Vector2i(c.x + (1 if side == 0 else -1), c.y), sy)
 		var bx: PackedByteArray = out[side]

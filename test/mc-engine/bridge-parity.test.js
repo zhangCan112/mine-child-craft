@@ -190,6 +190,72 @@ function decodeGen(rawBytes, hsets) {
   return cols;
 }
 
+/* 票 R2-04：JS scan 三态（pal_opaque / border 值 2 = 分层实心）口径锁 —— 与 GUT test_layers_cull_self 同夹具同预期：
+   叶(0,0,0) 叶(1,0,0) 石(2,0,0)，border 全 0 → 16 面：叶0 六 / 叶1 五（+X 邻石剔）/ 石2 五（−X 邻叶 ≠0 仍遮挡）；
+   ao 每字段 ≤ 3 且记录高位 0（三邻和钳位 mini(·,1)，2 不溢 2 bit 字段）。 */
+test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT 同口径）', () => {
+  const batch = makeBatch(loadJsSrc());
+  const idx = (x, y, z) => x + 16 * (z + 16 * y);
+  const vox = new Uint8Array(4096);
+  vox[idx(0, 0, 0)] = 2;
+  vox[idx(1, 0, 0)] = 2;
+  vox[idx(2, 0, 0)] = 1;
+  const opaque = Uint8Array.of(0, 1, 2);
+  const solid = Uint8Array.of(0, 1, 1);
+  const border = new Uint8Array(1536);
+  const parts = [Uint8Array.of(1), Uint8Array.of(3), opaque, solid, border, vox];
+  const input = new Uint8Array(parts.reduce((n, b) => n + b.length, 0));
+  let o = 0;
+  for (const b of parts) { input.set(b, o); o += b.length; }
+  const out = rd64(batch.scan(toB64(input)));
+  const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  assert.strictEqual(dv.getUint32(0, true), 1, 'n');
+  const sf = dv.getUint32(4, true) & 0xffff;
+  const df = dv.getUint32(4, true) >>> 16;
+  assert.deepStrictEqual([sf, df], [16, 0], 'sf 16 / df 0');
+  const keys = [];
+  for (let i = 0; i < sf + df; i++) {
+    const r = dv.getUint32(8 + i * 4, true);
+    keys.push(`${r & 15},${(r >> 4) & 15},${(r >> 8) & 15},${(r >> 12) & 7}`);
+    assert.strictEqual(r >>> 24, 0, '记录高位 0');
+    for (let k = 0; k < 4; k++) assert.ok(((r >> (15 + k * 2)) & 3) <= 3);
+  }
+  const want = [];
+  for (let f = 0; f < 6; f++) want.push(`0,0,0,${f}`);
+  for (const f of [1, 2, 3, 4, 5]) want.push(`1,0,0,${f}`);
+  for (const f of [0, 2, 3, 4, 5]) want.push(`2,0,0,${f}`);
+  assert.deepStrictEqual(keys, want, '逐面键 = GUT test_layers_cull_self 同预期');
+  // 两叶孤块 12 面（单棵×2 − 公共剔面 0）；旧口径叶=1 时 10 面（对照，确认规则生效）
+  const vox2 = new Uint8Array(4096);
+  vox2[idx(0, 0, 0)] = 2;
+  vox2[idx(1, 0, 0)] = 2;
+  const run = (op) => {
+    const pp = [Uint8Array.of(1), Uint8Array.of(3), op, solid, border, vox2];
+    const inp = new Uint8Array(pp.reduce((n, b) => n + b.length, 0));
+    let q = 0;
+    for (const b of pp) { inp.set(b, q); q += b.length; }
+    const oo = rd64(batch.scan(toB64(inp)));
+    return new DataView(oo.buffer, oo.byteOffset, oo.byteLength).getUint32(4, true) & 0xffff;
+  };
+  assert.strictEqual(run(opaque), 12, '叶|叶 12 面');
+  assert.strictEqual(run(Uint8Array.of(0, 1, 1)), 10, '旧口径（叶=1）10 面');
+  // border 三态：叶 (0,0,0) 的 −X 面 —— border[1] 填 2 → 发面（6）；填 1 → 剔（5）
+  const vox1 = new Uint8Array(4096);
+  vox1[idx(0, 0, 0)] = 2;
+  const runB = (bv) => {
+    const bd = new Uint8Array(1536);
+    bd.fill(bv, 256, 512);
+    const pp = [Uint8Array.of(1), Uint8Array.of(3), opaque, solid, bd, vox1];
+    const inp = new Uint8Array(pp.reduce((n, b) => n + b.length, 0));
+    let q = 0;
+    for (const b of pp) { inp.set(b, q); q += b.length; }
+    const oo = rd64(batch.scan(toB64(inp)));
+    return new DataView(oo.buffer, oo.byteOffset, oo.byteLength).getUint32(4, true) & 0xffff;
+  };
+  assert.strictEqual(runB(2), 6, 'border=2（邻区段叶）→ −X 面不剔');
+  assert.strictEqual(runB(1), 5, 'border=1（邻区段石）→ −X 面剔');
+});
+
 test('W2-07 JS gen 与 GDScript 参考 canonical pal/ids SHA 逐区段相同（9 区块）', () => {
   const fx = parseFixture();
   const batch = makeBatch(loadJsSrc());

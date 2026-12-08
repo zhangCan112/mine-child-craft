@@ -97,11 +97,13 @@ for (x = 0; x < 16; x++) {
 var id2 = vox[vz2 + x];
 if (id2 === 0) continue;
 var sol = solid[id2] === 1;
+var op = opaque[id2];  // R2-04 三态（镜像 chunk_mesher.gd scan）：2 = 分层实心，本格与邻格同为 2 不剔（叶|叶）
 q = row2 + x + 1;
 for (f = 0; f < 6; f++) {
 fb = f * 26;
 var npq = q + FT[fb];
-if (pad[npq] === 1) continue;
+var nb = pad[npq];
+if (nb !== 0 && !(op === 2 && nb === 2)) continue;
 if (!sol && padId[npq] !== 0) continue;
 var us = FT[fb + 4], vs = FT[fb + 5];
 var rec = x | (y << 4) | (z << 8) | (f << 12);
@@ -110,7 +112,7 @@ for (k = 0; k < 4; k++) {
 var cb = fb + 6 + k * 5;
 var cu = FT[cb + 3], cv = FT[cb + 4];
 var ou = (cu * 2 - 1) * us, ov = (cv * 2 - 1) * vs;
-var s3 = pad[npq + ou] + pad[npq + ov] + pad[npq + ou + ov];
+var s3 = Math.min(pad[npq + ou], 1) + Math.min(pad[npq + ov], 1) + Math.min(pad[npq + ou + ov], 1);
 rec |= s3 << (15 + k * 2);
 }
 recs.push(rec);
@@ -907,7 +909,8 @@ func _fill_column(col, secs: Array) -> void:
 			sec.ids[i] = ids[i]
 
 
-# 合成 scan 自检区段（种子 PRG：50% 实心 / 棋盘 + 随机 border）
+# 合成 scan 自检区段（种子 PRG：50% 实心 / 棋盘 + 随机 border）；票 R2-04：槽 3（np = 4 时存在）= 分层实心 2、
+# border 三态 —— 自检 / 假桥回环同时覆盖叶|叶不剔与 AO 钳位分支
 static func synth_sections(n: int, seed: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -920,7 +923,7 @@ static func synth_sections(n: int, seed: int) -> Array:
 		solid.resize(np)
 		for i in range(1, np):
 			var cube := i % 3 != 2
-			opaque[i] = 1 if cube else 0
+			opaque[i] = 2 if i == 3 else (1 if cube else 0)
 			solid[i] = 1 if cube else 0
 		var vox := PackedByteArray()
 		vox.resize(SEC_CELLS)
@@ -936,7 +939,8 @@ static func synth_sections(n: int, seed: int) -> Array:
 		var border := PackedByteArray()
 		border.resize(BORDER_BYTES)
 		for i in range(BORDER_BYTES):
-			border[i] = 1 if rng.randf() < 0.3 else 0
+			var r := rng.randi_range(0, 2)
+			border[i] = r  # R2-04 三态 border（0 透明 / 1 实心 / 2 分层，各 1/3）
 		items.append({"np": np, "opaque": opaque, "solid": solid, "border": border, "vox": vox})
 	return items
 

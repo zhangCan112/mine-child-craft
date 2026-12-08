@@ -2,7 +2,7 @@
 ## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
 ##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
 ##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
+## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|hole|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
 ##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3；
 ##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻；
 ##   touch_inventory…touch_day = 票 W10-03 契约 5：bedrock_touch 屏幕皮肤全屏布局 6 屏 + 常驻日景，输出 touch_*.png）
@@ -14,6 +14,8 @@ extends Node
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _HudRootScene := "res://packs/vanilla/hud/java_desktop"
+const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")  # 票 R2-04 hole 对照重网格
+const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _TOL := 2.0  # 逐像素容差 2/255（票 W4-01 契约 8）
 const _PASS_RATE := 0.98  # 三区域逐像素通过率下限（票 W4-01 契约 8）
 const _CROSS_MIN := 15  # 准星区域须命中的贴图像素下限（十字臂 ≈ 29 px）
@@ -79,9 +81,11 @@ func _run() -> int:
 		return await _run_day_night(scene)  # 票 W6-04 契约 3：白天地面 > 0.06（R2-02 真实贴图后下调）/ 夜晚地面 < 0.08 且火把光斑 > 0.2
 	if scene == "underwater":
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
+	if scene == "hole":
+		return await _run_hole()  # 票 R2-04 ①：列界挖洞背面不露天空（--legacy=1 = 修前远层 border 对照）
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
-	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh）")
+	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh / hole）")
 
 
 # W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
@@ -829,6 +833,151 @@ func _run_underwater() -> int:
 # 抓底图量地面亮度（画面下半均值，线性空间；夜在放火把前量，火把 14 格光照会点亮周围地面）→ 夜再于眼前 3 格放火把
 # （光照 job 结算 + 网格重建帧）→ 暂停抓火把帧 → 火把屏坐标 unproject ±72 px 窗取最亮像素（线性）→ 存 hud_{day,night}.png。
 # 判据（线性）：白天地面 > 0.06；夜晚地面 < 0.08 且火把光斑 > 0.2（票 R2-02 真实贴图后由 0.15 / 0.3 下调）（sRGB 回读实测夜 0.27 ≈ 线性 0.06，记票尾）
+# 调度器排空（上限 600 帧）+ 再等 4 帧（视图 sync / 光照 job 连锁）
+func _drain_jobs() -> void:
+	for i in range(600):
+		if Mc.game._scheduler.pending() == 0:
+			break
+		await get_tree().process_frame
+	for i in range(4):
+		await get_tree().process_frame
+
+
+# 列 cq 区段 sy 网格内：法线 ≈ nrm、axis 分量 == val、其余分量落在 [b_min, b_max] 的顶点数（≥ 4 = 该面已画）
+func _plane_verts(cq: Vector2i, sy: int, nrm: Vector3, val: float, b_min: Vector3, b_max: Vector3) -> int:
+	var mi = Mc.world._streamer._views[cq]._sec_nodes.get(sy)
+	if mi == null or not is_instance_valid(mi):
+		return 0
+	var axis: int = 0 if nrm.x != 0.0 else (1 if nrm.y != 0.0 else 2)
+	var n: int = 0
+	for s in range(mi.mesh.get_surface_count()):
+		var arrays: Array = mi.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in range(verts.size()):
+			var v := verts[i]
+			if norms[i].dot(nrm) < 0.9 or absf(v[axis] - val) > 0.001:
+				continue
+			var ok := true
+			for a in range(3):
+				if a != axis and (v[a] < b_min[a] - 0.001 or v[a] > b_max[a] + 0.001):
+					ok = false
+			if ok:
+				n += 1
+	return n
+
+
+# 票 R2-04 ①：列界挖洞探针。出生列 B 东邻 c；B 局部 x 14..15 ∥ c 局部 x 0..1、z 6..8 立墙（h+1..h+4）+ c 远层
+# (15, h+1..h+4, 7) 立柱（根因触发件：修前 _build_border 取邻列远层实心 → 洞背面被剔露天空）；
+# 沿 x 挖 2 高 × 1 宽 × 2 深跨列界洞（c x0 | B x15，z=7；两侧 z 6|8 有实心壁），洞底放火把照亮背面，
+# 相机站洞口朝 −X 平视背面。判据：屏心 60×60 内天空色像素 = 0。
+# --legacy=1 = 用修前远层 border 重网格 B 区段作对照（预期红）
+func _run_hole() -> int:
+	var p := await _boot_w43()
+	if p == null:
+		return _fail("启动失败（hole）")
+	var legacy := _arg("legacy", "0") == "1"
+	var b: Vector2i = Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
+	var cc: Vector2i = b + Vector2i(1, 0)
+	var colb = Mc.world._column_at(b)
+	var colc = Mc.world._column_at(cc)
+	if colb == null or colc == null:
+		return _fail("出生列 / 东邻列未加载")
+	var h: int = 0
+	for cell: Vector2i in [Vector2i(14, 7), Vector2i(15, 8)]:
+		h = maxi(h, colb.heightmap[cell.x + 16 * cell.y])
+	h = maxi(h, colc.heightmap[0 + 16 * 8])
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	Mc.world.fill(Vector3i(b.x * 16 + 14, h + 1, 6), Vector3i(4, 4, 3), stone)
+	Mc.world.fill(Vector3i(cc.x * 16 + 15, h + 1, 7), Vector3i(1, 4, 1), stone)
+	await _drain_jobs()
+	var air := McBlockState.new()
+	for y in range(h + 2, h + 4):
+		Mc.world.edit(Vector3i(cc.x * 16, y, 7), air, &"pack")
+		Mc.world.edit(Vector3i(cc.x * 16 + 1, y, 7), air, &"pack")
+	Mc.world.edit(Vector3i(cc.x * 16, h + 2, 7), Mc.blocks.state(&"minecraft:torch"), &"pack")
+	await _drain_jobs()
+	await _drain_jobs()  # 光照 job 连锁再推的 mesh job 也排空
+	Mc.game._scheduler.set_budget_usec(0)  # 冻结：对照重网格不被后续 job 覆盖
+	if legacy:
+		var seen := {}
+		for y in range(h + 2, h + 4):
+			seen[(y + 64) >> 4] = true
+		for sy_v: int in seen.keys():
+			_rebuild_legacy_border(b, sy_v, cc)
+		for i in range(6):
+			await get_tree().process_frame
+	# 停玩家节点更新（每物理帧重写 _camera.position）→ 摆玩家相机进洞，朝 −X 平视背面
+	p.set_physics_process(false)
+	p.set_process(false)
+	var cam: Camera3D = p._camera
+	cam.position = Vector3.ZERO
+	cam.top_level = true
+	cam.global_position = Vector3(cc.x * 16 + 1.5, h + 3.0, 7.5)
+	cam.rotation = Vector3(0.0, PI / 2, 0.0)
+	cam.make_current()
+	Mc.hud.get("_root").visible = false
+	for i in range(10):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return _fail("hole 抓图为空")
+	var path := ProjectSettings.globalize_path(_arg("out",
+		"res://test-results/hud/hud_hole%s.png" % ("_legacy" if legacy else "")))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var cx := img.get_width() / 2
+	var cy := img.get_height() / 2
+	var sky_px: int = 0
+	for x in range(cx - 30, cx + 30):
+		for y in range(cy - 30, cy + 30):
+			var c := img.get_pixel(x, y)
+			if c.b > 0.45 and c.b > c.r * 1.3 and c.b > c.g * 1.1:
+				sky_px += 1
+	# 诊断：屏心射线与背面平面 x = b.x*16+16（B x15 格 +X 面）的交点 + 洞格周全面（法线匹配）顶点数
+	var ray: Vector3 = cam.project_ray_normal(get_viewport().get_visible_rect().size / 2.0)
+	var hit := cam.global_position + ray * ((b.x * 16 + 16 - cam.global_position.x) / ray.x)
+	var sy: int = (h + 2 + 64) >> 4
+	var y0 := float((h + 2) - (sy * 16 - 64))
+	var y1 := y0 + 2.0
+	var msg := "sky_px=%d%s hit=%s B[back=%d zmin=%d zmax=%d ceil=%d floor=%d] C[ceil=%d floor=%d zmin=%d zmax=%d]" % [
+		sky_px, " legacy" if legacy else "", hit,
+		_plane_verts(b, sy, Vector3(1, 0, 0), 16.0, Vector3(16, y0, 7), Vector3(16, y1, 8)),
+		_plane_verts(b, sy, Vector3(0, 0, 1), 7.0, Vector3(15, y0, 7), Vector3(16, y1, 7)),
+		_plane_verts(b, sy, Vector3(0, 0, -1), 8.0, Vector3(15, y0, 8), Vector3(16, y1, 8)),
+		_plane_verts(b, sy, Vector3(0, -1, 0), y1, Vector3(15, y1, 7), Vector3(16, y1, 8)),
+		_plane_verts(b, sy, Vector3(0, 1, 0), y0, Vector3(15, y0, 7), Vector3(16, y0, 8)),
+		_plane_verts(cc, sy, Vector3(0, -1, 0), y1, Vector3(0, y1, 7), Vector3(1, y1, 8)),
+		_plane_verts(cc, sy, Vector3(0, 1, 0), y0, Vector3(0, y0, 7), Vector3(1, y0, 8)),
+		_plane_verts(cc, sy, Vector3(0, 0, 1), 7.0, Vector3(0, y0, 7), Vector3(1, y1, 7)),
+		_plane_verts(cc, sy, Vector3(0, 0, -1), 8.0, Vector3(0, y0, 8), Vector3(1, y1, 8))]
+	print("HOLE_SHOT " + path + " | " + msg)
+	# 判据：修后 = 屏心无天空；legacy 对照 = 屏心见天空（背面被剔 → 看穿世界外壳），否则对照不成立
+	var passed := sky_px > 0 if legacy else sky_px == 0
+	if not passed:
+		return _fail("像素判据不过（%s；失败帧已存 %s）" % [msg, path])
+	print("HUD_SHOT_OK " + path + " | " + msg)
+	return 0
+
+
+# 修前口径重网格（对照用）：B 的 +X border 改取 c 远层 x=15（旧 nx = [15, 0]），其余不动
+func _rebuild_legacy_border(b: Vector2i, sy: int, cc: Vector2i) -> void:
+	var st: Node = Mc.world._streamer
+	var req: Dictionary = st._mesh_request(b, sy)
+	var far: PackedByteArray = st._section_solid(Mc.world._column_at(cc).section_at(sy))
+	var bx: PackedByteArray = req["border"][0]
+	for v in range(16):
+		for u in range(16):
+			bx[u + 16 * v] = far[15 + 16 * (u + 16 * v)]
+	req["border"][0] = bx
+	var res := _Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"], req["cell"], req["sky"],
+		req["block"], req["border"], req["sky_border"], req["block_border"], req["cross"],
+		{"atlas_grid": req["atlas_grid"]})
+	st._views[b].sync_section(sy, res, sy * 16 + _Topology._MIN_Y)
+
+
 func _run_day_night(scene: String) -> int:
 	var p := await _boot_w43()
 	if p == null:
