@@ -1,0 +1,92 @@
+{
+  "format": 3,
+  "comment": "T8 棘轮基线（票 W4-05 契约 7；W11-01 升格式 v2；R1-06 升格式 v3）：四桶各自只减不增——① counts = `Mc.<模块>._<私员>` 直接 seam（public/app，剥注释与字符串后扫）；② reflect_counts = 反射绕门 `Mc.<…>[.player].get/set(\"_x\")`（public/app，W5 review 盲区）；③ param_seams = 引擎 internal/ 对 public 对象经参数 / 别名（world|player|hud|entities|e|target|inp）的 `_私员` 访问，按文件登记成员名 = 已认可的内部缝（带理由），新 seam = 红 = 上报 lead，不得加条目（m1-w9-plan R8）；④ alias_seams（v3 新增）= 引擎树 / app 的别名式缝（var x := Mc.<svc>; x._y），只许登记 R1-06 实测 2 文件 4 处（spawn_engine.gd _defs ×2 / mc_entity.gd _visual_cache ×2），其余引擎树 + packs 零容忍；已被 param_seams 同文件同接收者同成员登记的别名命中归 ③ 棘轮，不重复计（break_settlement.gd:35 e._v 即此形态）。packs/ 三规则零容忍不入基线。历史：改前全量 59 处 → W4-05 基线 49 → W5 审查修订 48（2026-12-05）；R1-06（2026-12-07）lead 裁决零新公开成员（M 保持 179），get_def / visual_template 均不公开化，4 处逐条登记。",
+  "regex": {
+    "seam": "Mc\\.[a-z]+\\._[a-z]",
+    "reflect": "\\b(Mc(?:\\.[a-z][a-z0-9]*)+|world|player|hud|entities|e|target|inp)\\.(get|set)\\(\"(_[a-z][a-z0-9_]*)\"",
+    "param": "\\b(world|player|hud|entities|e|target|inp)\\._[a-z][a-z0-9_]*",
+    "alias": "(?:var|const)\\s+(\\w+)\\s*(?::=|=)\\s*Mc\\.[a-z]+\\b"
+  },
+  "counts": {
+    "godot/app/loading.gd": 1,
+    "godot/mc_engine/internal/held_item.gd": 3,
+    "godot/mc_engine/internal/hud/hud_pause.gd": 5,
+    "godot/mc_engine/internal/streamer.gd": 2,
+    "godot/mc_engine/public/mc_block_state.gd": 3,
+    "godot/mc_engine/public/mc_blocks.gd": 1,
+    "godot/mc_engine/public/mc_entities.gd": 1,
+    "godot/mc_engine/public/mc_entity.gd": 1,
+    "godot/mc_engine/public/mc_game.gd": 11,
+    "godot/mc_engine/public/mc_hud.gd": 3,
+    "godot/mc_engine/public/mc_items.gd": 1,
+    "godot/mc_engine/public/mc_packs.gd": 3,
+    "godot/mc_engine/public/mc_player.gd": 2,
+    "godot/mc_engine/public/mc_save.gd": 11
+  },
+  "reflect_counts": {
+    "godot/mc_engine/public/mc_hud.gd": 1,
+    "godot/mc_engine/public/mc_world.gd": 1
+  },
+  "reflect_reason": "mc_hud.gd / mc_world.gd 各 1 处 = Mc.game.player.get(\"_head_in_water\")（票 W6-03 水下覆盖 / 雾色读玩家私有标记；引擎内部同层，公开 is_in_water() 经 W9 计划 §1.7 裁决不加）",
+  "param_seams_total": 37,
+  "param_seams": {
+    "godot/mc_engine/internal/break_settlement.gd": {
+      "members": ["_ensure_rng", "_rng", "_v", "_exhaust"],
+      "hits": 5,
+      "reason": "破坏结算取世界 RNG（确定性掉落抽签）+ 实体击退速度 _v + 玩家疲劳累加 _exhaust（疲劳通道 exhaustion 钩子之外的结构写入）"
+    },
+    "godot/mc_engine/internal/explosion.gd": {
+      "members": ["_ensure_rng", "_rng"],
+      "hits": 2,
+      "reason": "爆炸射线衰减抽签取世界 RNG（与 break_settlement 同源，确定性）"
+    },
+    "godot/mc_engine/internal/goal_selector.gd": {
+      "members": ["_seq"],
+      "hits": 1,
+      "reason": "错峰评估 (tick_count + e._seq) % 2——spawn 序号是引擎结构量，goal-selector 与 McEntity 同层"
+    },
+    "godot/mc_engine/internal/held_item.gd": {
+      "members": ["_camera", "_viewport", "_s"],
+      "hits": 4,
+      "reason": "手持物挂玩家相机（经 get(\"_camera\") 反射，玩家相机是引擎私有）；HUD 子视口与 GUI scale 读 Mc.hud 私有（held_item 是 HUD 内部组件）"
+    },
+    "godot/mc_engine/internal/hud/hud_hotbar.gd": {
+      "members": ["_touch_rects", "_touch_set", "_touch_tap"],
+      "hits": 3,
+      "reason": "W10-02 触控：组件经 _inp() 取 Mc.input 后写触控热区 / 动作（McInput 无公开触控回调，内部缝单点 _inp）"
+    },
+    "godot/mc_engine/internal/hud/hud_pause.gd": {
+      "members": ["_skin_ids", "_root"],
+      "hits": 4,
+      "reason": "暂停设置页皮肤下拉读 Mc.hud._skin_ids；提示条挂 Mc.hud._root（HUD 内部组件读自家服务）"
+    },
+    "godot/mc_engine/internal/hud/touch/touch_controls.gd": {
+      "members": ["_touch_rects", "_touch_dpad", "_touch_set", "_touch_meta"],
+      "hits": 12,
+      "reason": "W10-02 触控控件：D-pad 位掩码 / 保持钮 / 动作栏（读 _touch_meta）/ 热区注册全部经 _inp() 写 McInput 私有触控态（单点内部缝）"
+    },
+    "godot/mc_engine/internal/light_engine.gd": {
+      "members": ["_column_at"],
+      "hits": 4,
+      "reason": "光照 BFS 按列取区块（W5 review 列项）：列查询是内部缝，公开面只有 get_block / is_loaded（逐格太慢）"
+    },
+    "godot/mc_engine/internal/spawn_engine.gd": {
+      "members": ["_columns"],
+      "hits": 2,
+      "reason": "刷怪环带抽样遍历已加载列（经 get(\"_columns\") 反射）：列清单无公开访问器"
+    }
+  },
+  "alias_seams_total": 4,
+  "alias_seams": {
+    "godot/mc_engine/internal/spawn_engine.gd": {
+      "members": ["_defs"],
+      "hits": 2,
+      "reason": "加权抽 id 后校验 def 存在与类别（ents._defs.has / [id]）；McEntities 无公开 get_def（R1-06 实测），lead 裁决零新公开成员（M 保持 179）⇒ 登记，待 R1-03 后有公开替代即删"
+    },
+    "godot/mc_engine/public/mc_entity.gd": {
+      "members": ["_visual_cache"],
+      "hits": 2,
+      "reason": "McEntity 跨类读写 McEntities._visual_cache 模板缓存（get / 赋值）；同类内缓存，公开化会暴露模板 Node 生命周期，lead 裁决不加 visual_template ⇒ 登记"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+# 票 R2-02 ②：UV 取向 —— 判据：观察者站在面外侧，贴图左 = 其左手侧、贴图顶 = 世界上方（顶面贴图顶 = 北）。
+# 侧面 v 翻转（面底顶点取格顶行、面顶顶点取格底行）；+X / −Z u 翻转；+Y v 翻转（贴图顶 = 北）。
+# 夹具块在 (1,1,1)：南 = z 2、东 = x 2、面顶 = y 2。
+func test_uv_orientation() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(1, 1, 1)] = STONE
+	var pal := _palette(false)
+	pal["opaque"] = PackedByteArray([0, 1])
+	pal["solid"] = PackedByteArray([0, 1])
+	pal["tint"] = PackedByteArray([0, 0])
+	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 0, 0, 0, 0, 0])]
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
+	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = r["solid"][Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = r["solid"][Mesh.ARRAY_TEX_UV]
+	var top_px := 0.5 / 256.0
+	var bot_px := 15.5 / 256.0
+	assert_eq(verts.size(), 24, "单块 24 顶点")
+	var checked := {}
+	for i in range(verts.size()):
+		var n := norms[i]
+		var v := verts[i]
+		var south := v.z > 1.5
+		var east := v.x > 1.5
+		var up := v.y > 1.5
+		if n.x != 0.0 or n.z != 0.0:
+			checked["side_v"] = true
+			# 侧面：面顶 → v 取格底行（图像下方）；面底 → 格顶行
+			assert_almost_eq(uvs[i].y, bot_px if up else top_px, 1e-6, "侧面 v 翻转：面顶 = 格底行")
+		if n == Vector3(1, 0, 0):
+			checked["+X"] = true
+			assert_almost_eq(uvs[i].x, top_px if south else bot_px, 1e-6, "+X：南为观察者左 = u 小（翻转）")
+		if n == Vector3(0, 0, -1):
+			checked["-Z"] = true
+			assert_almost_eq(uvs[i].x, top_px if east else bot_px, 1e-6, "−Z：东为观察者左 = u 小（翻转）")
+		if n == Vector3(-1, 0, 0):
+			checked["-X"] = true
+			assert_almost_eq(uvs[i].x, top_px if not south else bot_px, 1e-6, "−X：北为观察者左 = u 小")
+		if n == Vector3(0, 0, 1):
+			checked["+Z"] = true
+			assert_almost_eq(uvs[i].x, top_px if not east else bot_px, 1e-6, "+Z：西为观察者左 = u 小")
+		if n == Vector3(0, 1, 0):
+			checked["+Y"] = true
+			assert_almost_eq(uvs[i].y, top_px if not south else bot_px, 1e-6, "+Y：贴图顶 = 北（翻转）")
+			assert_almost_eq(uvs[i].x, top_px if not east else bot_px, 1e-6, "+Y：东为观察者右 = u 大")
+	assert_eq(checked.size(), 6, "六面全覆盖")
