@@ -1,10 +1,10 @@
 ## mc_game.gd — public
 ## 职责：McGame 服务（Mc.game）：世界生命周期 start_world / end_world + 暂停 pause / resume / is_paused + player（票 W1-06）；
 ## 读档恢复出生点跳过 _find_spawn + game_mode 落地 + 跟随流式（玩家跨区块推 stream_around，票 W6-02）+ 就绪后派发 world_started [seed, slot]（票 W6-04 端到端暴露：此前无派发点）+ 进场两阶段（票 R2-06：opts.ready_radius 内圈 READY 即进场，缺省 mini(2, R)，其余后台补齐）
-## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · var player（getter-only，W2-03 前恒 null）
+## interface: start_world(opts) -> Signal · end_world(save := true) -> Signal · pause / resume / is_paused · set_view_radius(radius) · var player（getter-only，W2-03 前恒 null）
 ## 依赖: Mc（world/clock/save）、internal/{one_shot,frame_scheduler,streamer,chunk_column,world_topology}、McPlayer（占位）
 ## 可测性: headless GUT tests/unit/test_streaming.gd（start_world await / pause 停 tick / end_world 清场）+ test_game_start.gd（票 R2-06 进场内圈）
-## 禁止事项: 本文件只做世界生命周期编排；player 由 W2-03 生成，本票恒 null；公开成员恒 6 个（T1 登记）
+## 禁止事项: 本文件只做世界生命周期编排；player 由 W2-03 生成，本票恒 null；公开成员恒 7 个（T1 登记；票 G-02 加 set_view_radius，M 179 → 180，lead 授权）
 ##   McGame.process_mode = ALWAYS；时钟 / 调度器 / 区块节点 = PAUSABLE（pause 停 tick 与流式）
 class_name McGame
 extends Node
@@ -175,6 +175,18 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	Mc.world.add_child(player)
 	player.global_position = Mc.world.spawn_point
+
+
+# 票 G-02：运行期改视距（设置页用）。钳 ≥ 1（上限由设置页 SpinBox 约束，引擎不设上限）→ 写 _radius（跟随流式此后用新值，
+# 否则玩家下一次跨区块即被推回开局视距）→ 以玩家当前位置（无玩家 = 出生点）重定加载区。无世界（spawn_point ZERO）时只记值
+func set_view_radius(radius: int) -> void:
+	_radius = maxi(radius, 1)
+	if Mc.world == null or Mc.world.spawn_point == Vector3.ZERO:
+		return
+	var pos: Vector3 = Mc.world.spawn_point
+	if player != null and is_instance_valid(player):
+		pos = player.global_position
+	Mc.world.stream_around(pos, _radius)
 
 
 # view_radius < 0 → 先读设置键 view_distance（> 0 用之，票 W4-03 契约 5）→ ProjectSettings →

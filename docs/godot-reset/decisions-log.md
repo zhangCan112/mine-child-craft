@@ -147,6 +147,30 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 |---|---|
 | 裁决 | **lead**：A-02-终局扩展——Web 的批量 JS 桥适配器同时承担**生成（噪声 + 填充）与网格化**；算法与 VanillaPack 生成规则逐字节同构（差分比对锁）；桌面继续用 GDScript（4.2 s 进场可接受）。新票 W2-07（适配器）+ W2-06 改为模拟 169 区块初始加载的进场计时与帧分片断言 |
 | 待办 | W2-07 由架构师出票；生成规则须有"可导出到 JS"的纯函数口径（无 Godot API 依赖）——W1-05 的 packs/vanilla/gen/*.gd 若依赖 FastNoiseLite，JS 侧需同口径噪声实现并逐字节比对，或改为引擎内"噪声查表由原生一次性产出、填充由 JS 做"的分工（架构师在票里裁决） |
+## 2026-12-09 · A-10 环境实例化 + 天空色随昼夜 + 距离雾与可见距离裁剪（票 G-02，lead 裁决）
+
+| 项 | 内容 |
+|---|---|
+| **事实** | ① 改前 `McWorld` 在两份**共享的** `Environment` 资源（`internal/env/day.tres` / `underwater.tres`）之间切换，运行期无法改属性。② 天空色固定为白天蓝，夜里只有方块经材质 `sky_factor` 变暗。③ 无距离雾：视距 R 的方形加载区边界处地形直接裸露为天空色，两阶段进场后外圈区块逐秒出现看得见。④ 区段 `MeshInstance3D` 无 `visibility_range*`，相机远裁剪面为 Camera3D 缺省，视距内全部区段都提交绘制（站立 draw call p50/p95/max = 267/317/317，R=10）。 |
+| **裁决 ① 环境实例化** | 两份 `.tres` 只作模板，`McWorld._ensure_env()` 各 `duplicate()` 一份实例（`_env_day` / `_env_under`），按需建一次、跨世界复用；运行期只改实例，模板不被写。水下实例保持模板的指数雾原样。 |
+| **裁决 ② 天空色随昼夜** | 颜色值不住引擎：VanillaPack `rules.json` 新增 `sky_day_color` / `sky_night_color`（RGBA 0–255 数组，与原版 jar 色值同写法——rules.json 此前无颜色键）；零包结构缺省两键同为 `[120,167,255,255]`（= `day.tres` 的白天蓝，零包天空不随时间变）。原版值：白天 = plains 群系天色 0x78A7FF；夜间 = #0A1430（既有调研 `docs/mc-daylight-torch-design.md` §2.3 的观测值，中置信，非 jar 常量）。每刻与 `sky_factor` 同处、仅值变时写实例的 `background_color` 与 `fog_light_color`。水下环境不受昼夜影响。 |
+| **偏差 归一化** | 票面写 `background_color = night.lerp(day, f)`、`f = sky_light_factor()`。原版夜间天光因子下限为 4/15 ≈ 0.267，`f` 到不了 0，照票面写午夜天空只能到夜色与白天色之间。实装为 `_day_phase(f) = (f − 夜底) / (1 − 夜底)`，夜底 = `daylight_curve` 各点最小因子（零包曲线空 → 夜底 0、`f` 恒 1 → 恒白天）。`sky_light_factor` 曲线本身未改。lead 认可。 |
+| **裁决 ③ 距离雾** | 白天实例：`fog_enabled`、`FOG_MODE_DEPTH`、`fog_depth_curve = 1`、`fog_density = 1`、`fog_sky_affect = 1`、`fog_aerial_perspective = 0`、`fog_sun_scatter = 0`；`fog_depth_end = (R + 0.5) × 16`、`fog_depth_begin = end − 24`，雾色 = 背景色。R 到达世界的入口 = 现有 `Mc.world.stream_around()`（内部方法 `_sync_view_range`，零新公开成员），设置页改视距与 `start_world(view_radius)` 两条路径都经此。进场期不延长雾程。 |
+| **实测 雾通道** | gl_compatibility（Godot 4.7.2 桌面）下，未声明 `fog_disabled` 的自定义 `unshaded` 区块着色器**自动应用 Environment 深度雾**。同机位 R=8 正午三组截图：Environment 雾 / 片元手动 `smoothstep` 雾 / 全关——前两者画面一致（远端地形融入天空色），全关组远处地形原色清晰、边界裸露。证据 `godot/test-results/g02/probe_fog_{env,manual,none}.png`。据此只保留 Environment 雾一条通道，手动雾代码已删除（不留默认关闭的分支）。实体 `StandardMaterial3D` 与区块同一套雾；手持物与方块裂纹在近处（距离小于雾起点）不受影响，未见吃两遍。 |
+| **裁决 ④ 可见距离裁剪** | 区段节点 `visibility_range_end = (R + 1) × 16`、余量 0、`VISIBILITY_RANGE_FADE_DISABLED`（Compatibility 不支持淡入淡出，硬切由雾遮挡）。R 由 streamer 用自有 `_radius` 经 `ChunkView.setup(cx, cz, radius)` / `sync_section(…, radius)` 显式传入；R 变化时 `_sync_view_range` 遍历 `_chunk_root` 回写已建节点。相机 `far = (R + 2) × 16`。 |
+| **偏差 相机 far** | 相机参数由 world 侧经视口查询回写（`get_viewport().get_camera_3d()`，按相机身份缓存、仅换相机或 R 变化时写）。根因：`mc_player.gd` / `mc_game.gd` 的 T8 下划线访问基线已满（2/2、11/11），world 侧再读玩家私有成员即推高。lead 暂时接受；后续若预算放开应改由玩家自设。 |
+| **裁决 ⑤ 改视距回退** | 既有缺陷：设置页改视距只调 `Mc.world.stream_around(…, n)`，`Mc.game._radius` 未同步，玩家下一次跨区块时跟随流式把视距推回开局值。调用方 `hud_pause.gd` 的 T8 下划线访问基线已满（5/5），不能直写私有成员；lead 授权新增公开方法 **`Mc.game.set_view_radius(radius: int) -> void`**（M 179 → **180**，用掉最后一个预算槽；engine-api v0.1.12）：钳 ≥ 1 → 写 `_radius` → 以玩家当前位置（无玩家 = 出生点）重定加载区。设置页改走该公开面。用例 `test_world_env::test_set_view_radius_persists_across_chunks`（R=3 开局 → 改 2 → 雾程 / 区段同步 → 玩家跨区块后半径仍 2）。 |
+| **实测 截图** | `godot/test-results/g02/g02_r{8,10}_{noon,midnight,underwater}.png`（站出生点平视；探针 `tools/hud_shot.gd --scene=horizon`）。午夜天空为 #0A1430 暗蓝、雾色同步、加载区外沿融入天空看不出裸边；正午远处渐隐；水下为蓝雾。 |
+
+| 口径（Godot 4.7.2 桌面、1280×720、seed 1、`--slot=-1`） | draw call p50 / p95 / max | 图形图元 p50 | > 16.7 ms 帧 |
+|---|---|---|---|
+| 改前 站立 R=10（基线 `r208/perf_probe_stand_r10.json`） | 267 / 317 / 317 | 约 15.9 万 | — |
+| 改后 站立 R=10 | **232 / 232 / 232**（p95 −27%） | 13.1 万 | 0.1% |
+| 改后 站立 R=8（桌面缺省） | 159 / 159 / 159 | 8.7 万 | 0.0% |
+| 改后 走动 60 s R=8 | 154 / 173 / 174 | 8.9 万 | 0.2%（基线 0.2%，未升） |
+
+原始数据：`godot/test-results/g02/perf_probe_{stand,stand_r10,walk}.json`。
+
 ## 2026-12-08 · A-09 水面贴图路线 + 群系着色落点（票 R2-08，lead 裁决）
 
 | 项 | 内容 |

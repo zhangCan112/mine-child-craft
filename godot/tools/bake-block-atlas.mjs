@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /* bake-block-atlas.mjs — 票 R2-02 契约 ①：方块贴图图集烘焙器（Node >= 20，零依赖，自带 PNG 编解码）
-    输入 packs/vanilla/blocks/vanilla_blocks.json（方块表 = 方块序 + render_kind）+ packs/vanilla/textures/block/*.png
+    输入 packs/vanilla/blocks/vanilla_blocks.json（方块表 = 方块序 + render_kind）+ packs/vanilla/raw/textures/block/*.png
+      （原料 = import-vanilla.mjs 从 jar 解出的 raw/，不入库、不导入；res:// 里的 textures/block/ 只留运行时图标，
+       票 G-01 起不再作为烘焙输入；raw/ 缺失先运行 node godot/tools/import-vanilla.mjs）
     输出 packs/vanilla/textures/atlas/block_atlas.png（256×256 = 16×16 格 ×16px；> 256 槽 → 512×512）
         + packs/vanilla/textures/atlas/block_atlas.json：
           { "_meta": {size, grid, cell_px, png_sha1, slots, anim?}, "<block id>": { "top"|"side"|"bottom"|"front"|"cross": [u0,v0,u1,v1] } }
@@ -23,7 +25,8 @@ import {createHash} from 'node:crypto';
 
 const GODOT_DIR = path.resolve(import.meta.dirname, '..');
 const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
-const BLOCK_TEX = path.join(PACK, 'textures', 'block');
+// 票 G-01：源贴图改读 jar 解包目录 raw/（.gdignore + gitignore，Godot 不扫描）；res:// textures/block/ 只放运行时图标
+const BLOCK_TEX = path.join(PACK, 'raw', 'textures', 'block');
 const OUT_DIR = path.join(PACK, 'textures', 'atlas');
 const PNG_OUT = path.join(OUT_DIR, 'block_atlas.png');
 const JSON_OUT = path.join(OUT_DIR, 'block_atlas.json');
@@ -191,7 +194,7 @@ function bake() {
   let slotTotal = 0;
   for (const name of texNames) {
     const file = path.join(BLOCK_TEX, `${name}.png`);
-    if (!fs.existsSync(file)) throw new Error(`贴图缺失 textures/block/${name}.png`);
+    if (!fs.existsSync(file)) throw new Error(`贴图缺失 raw/textures/block/${name}.png（raw/ 由 node godot/tools/import-vanilla.mjs 解出）`);
     const img = decodePng(fs.readFileSync(file));
     if (img.w !== CELL_PX || img.h % CELL_PX !== 0) throw new Error(`贴图 ${name}.png 为 ${img.w}×${img.h}，非 ${CELL_PX}×${CELL_PX}`);
     const meta = animMeta(name, img);

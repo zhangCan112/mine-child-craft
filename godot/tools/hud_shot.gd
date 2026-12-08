@@ -2,7 +2,7 @@
 ## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
 ##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
 ##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|hole|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
+## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|hole|horizon|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
 ##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3；
 ##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻；
 ##   touch_inventory…touch_day = 票 W10-03 契约 5：bedrock_touch 屏幕皮肤全屏布局 6 屏 + 常驻日景，输出 touch_*.png）
@@ -83,6 +83,8 @@ func _run() -> int:
 		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
 	if scene == "hole":
 		return await _run_hole()  # 票 R2-04 ①：列界挖洞背面不露天空（--legacy=1 = 修前远层 border 对照）
+	if scene == "horizon":
+		return await _run_horizon()  # 票 G-02：地平线雾探针（--radius --tod --yaw --fog=env|none --underwater=1）
 	if scene == "zh":
 		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
 	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh / hole）")
@@ -792,13 +794,13 @@ func _tex_image(res_path: String) -> Image:
 	return null
 
 
-# 票 W6-03 验收 5 underwater 场景：vanilla 起世界 → 切 underwater.tres + overlay 可见 → 抓图 →
+# 票 W6-03 验收 5 underwater 场景：vanilla 起世界 → 切水下环境实例 + overlay 可见 → 抓图 →
 # 画面蓝色占比（b > r 且 b > g）> 50% → 存 hud_underwater.png
 func _run_underwater() -> int:
 	var p := await _boot_w43()
 	if p == null:
 		return _fail("启动失败（underwater）")
-	Mc.world._env.environment = load("res://mc_engine/internal/env/underwater.tres")
+	Mc.world._env.environment = Mc.world._env_under  # 票 G-02：环境实例（.tres 只作模板）
 	var overlay: Control = Mc.hud._water_overlay
 	if overlay == null or not is_instance_valid(overlay):
 		return _fail("water_overlay 缺失")
@@ -865,6 +867,84 @@ func _plane_verts(cq: Vector2i, sy: int, nrm: Vector3, val: float, b_min: Vector
 			if ok:
 				n += 1
 	return n
+
+
+# 票 G-02 验收 ⑥.1 / 契约 ③ 雾实测探针：vanilla 起世界（--radius=R，等全 R 就绪 + 排空 job）→ 玩家站出生点平视朝 --yaw →
+# 设 --tod（6000 正午 / 18000 午夜）→ 暂停抓图 → 量地平线下两条横带的「≈ 天空色像素占比」：
+#   远带 = 屏心下 3..12 行（平地眼高 1.6 m ⇒ 距离 ≈ 92 m 以远，R=8 时雾终点 136 m 落带内）、近带 = 屏心下 40..60 行（≈ 15–23 m，对照）。
+# 雾生效判据：远带占比高、近带 ≈ 0；不生效：两带皆 ≈ 0（远处地形原色）。只取中间 40% 列避开 HUD。
+# --fog=env（缺省）= Environment 深度雾；none = 全关对照（定论前的 manual 对照通道已随结论删除，见工单实测记录）。
+func _color_dist(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+
+
+func _run_horizon() -> int:
+	if not Mc.packs.load("res://packs/vanilla"):
+		return _fail("vanilla 载入失败（horizon）")
+	if _arg("skin", "") == "":
+		Mc.hud.set_skin(&"java_desktop")
+	var radius: int = _arg("radius", "8").to_int()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": radius, "ready_radius": radius})
+	if not ok:
+		return _fail("启动失败（horizon）")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return _fail("玩家缺失（horizon）")
+	var w := Mc.world
+	var env: Environment = w._env_day
+	var fog := _arg("fog", "env")
+	if fog == "none":
+		env.fog_enabled = false
+	Mc.clock.set_time_of_day(_arg("tod", "6000").to_int())
+	var guard := 0
+	while not p.is_on_floor() and guard < 60:
+		guard += 1
+		await get_tree().physics_frame
+	await _drain_jobs()
+	p.rotation.y = _arg("yaw", "0").to_float()
+	p._camera.rotation.x = 0.0
+	p.force_update_transform()
+	for i in range(12):
+		await get_tree().physics_frame
+	if _arg("underwater", "0") == "1":
+		w._env.environment = w._env_under
+		Mc.hud._water_overlay.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Mc.game.pause()
+	await get_tree().process_frame
+	var img: Image = get_viewport().get_texture().get_image()
+	Mc.game.resume()
+	if img == null or img.is_empty():
+		return _fail("root 抓图为空")
+	var wid: int = img.get_width()
+	var hei: int = img.get_height()
+	var x0: int = wid * 3 / 10
+	var x1: int = wid * 7 / 10
+	var sky := img.get_pixel(wid / 2, hei / 2 - 60)
+	var far_n := 0
+	var near_n := 0
+	var total := 0
+	for x in range(x0, x1):
+		for dy in range(3, 13):
+			total += 1
+			if _color_dist(img.get_pixel(x, hei / 2 + dy), sky) < 0.04:
+				far_n += 1
+		for dy in range(40, 61):
+			if _color_dist(img.get_pixel(x, hei / 2 + dy), sky) < 0.04:
+				near_n += 1
+	var far_ratio := float(far_n) / float(total)
+	var near_ratio := float(near_n) / float(total * 2)
+	var path := ProjectSettings.globalize_path(_arg("out", "res://test-results/g02/horizon.png"))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		return _fail("PNG 存档失败 " + path)
+	var msg := "fog=%s R=%d tod=%s fog_end=%.1f sky=%s far_band_sky=%.3f near_band_sky=%.3f draw=%d cam_far=%.0f" % [
+		fog, radius, _arg("tod", "6000"), env.fog_depth_end, str(sky), far_ratio, near_ratio,
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		p._camera.far]
+	print("HORIZON_OK " + path + " | " + msg)
+	return 0
 
 
 # 票 R2-04 ①：列界挖洞探针。出生列 B 东邻 c；B 局部 x 14..15 ∥ c 局部 x 0..1、z 6..8 立墙（h+1..h+4）+ c 远层

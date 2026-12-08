@@ -160,7 +160,7 @@ func _gen_commit(c: Vector2i, col) -> void:
 	var root = _world._chunk_root
 	if root != null:
 		var view := ChunkView.new()
-		view.setup(c.x, c.y)
+		view.setup(c.x, c.y, _radius)  # 票 G-02：视距半径显式传入（区段可见距离）
 		root.add_child(view)
 		_views[c] = view
 	_gen_frame[c] = _sched.stats.frames
@@ -415,7 +415,7 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		sec.dirty_mesh = false
 		var view = _views.get(c)
 		if view != null and is_instance_valid(view):
-			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y)
+			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
 	if col.state >= Column._READY:
 		return
 	if col.state < Column._MESHED:

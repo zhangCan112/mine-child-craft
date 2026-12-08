@@ -36,7 +36,7 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   // S10 口径：totals.members = 全量 API 成员（28 类 members 和 + 门面 version() 1 个 = 178）
   assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
-  assert.strictEqual(M, 179, `M 应为 179（177 + W7-02 McEntity.target + W8-02 McWorld.explode），实际 ${M}`);
+  assert.strictEqual(M, 180, `M 应为 180（177 + W7-02 McEntity.target + W8-02 McWorld.explode + G-02 McGame.set_view_radius），实际 ${M}`);
 
   // ② 与 API §0 Markdown 登记表逐行同步（一行两类）+ 双向集合比对（R6：JSON 多出的类也红）
   const md = fs.readFileSync(API_MD, 'utf8');
@@ -76,8 +76,15 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   const iEnd = proj.indexOf('\n[', iStart + 1);
   const secText = proj.slice(iStart + '[autoload]'.length, iEnd === -1 ? proj.length : iEnd);
   const entries = secText.split(/\r?\n/).filter((l) => /^\w+=/.test(l));
-  assert.strictEqual(entries.length, 1, `[autoload] 应恰 1 项，实际: ${entries.join('; ')}`);
-  assert.match(entries[0], /^Mc="\*?res:\/\/mc_engine\/public\/mc\.gd"$/, `autoload 项不对: ${entries[0]}`);
+  // G-01（2026-12-09）：接入 godot-ai 编辑器插件后，插件会往 [autoload] 登记开发期辅助节点 _mcp_game_helper
+  //（其导出插件在导出时摘掉，不进任何发布包）——A-01「唯一门面 autoload」口径不变：除它之外只允许 Mc 一项
+  const MCP_HELPER = '_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"';
+  const own = entries.filter((l) => l !== MCP_HELPER);
+  const unknown = own.filter((l) => !/^Mc="\*?res:\/\/mc_engine\/public\/mc\.gd"$/.test(l));
+  assert.deepStrictEqual(unknown, [],
+    `[autoload] 出现未知项（只允许 Mc 与 godot-ai 的 _mcp_game_helper），实际: ${unknown.join('; ')}`);
+  assert.strictEqual(own.length, 1, `[autoload] 自有项应恰 1 项（Mc），实际: ${own.join('; ')}`);
+  assert.match(own[0], /^Mc="\*?res:\/\/mc_engine\/public\/mc\.gd"$/, `autoload 项不对: ${own[0]}`);
   const facadeSrc = fs.readFileSync(FACADE, 'utf8');
   assert.doesNotMatch(facadeSrc, /^\s*class_name\b/m, 'mc.gd 不得有 class_name');
   assert.match(facadeSrc, /func\s+version\s*\(/, 'mc.gd 缺 version()');

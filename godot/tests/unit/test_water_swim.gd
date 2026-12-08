@@ -205,11 +205,17 @@ func test_underwater_visual_toggle() -> void:
 	var p := _player_at(Vector3(5.5, 70, 5.5))
 	Mc.game.player = p
 	await _ticks(2)
-	assert_eq(Mc.world._env.environment, _EnvUnder, "眼格入水 → env = underwater.tres")
+	# 票 G-02 契约 ①：environment 是实例（复制自 underwater.tres），不是共享模板
+	var under: Environment = Mc.world._env_under
+	assert_true(under != null and under != _EnvUnder, "水下环境为实例（非共享模板）")
+	assert_eq(Mc.world._env.environment, under, "眼格入水 → env = underwater 实例")
+	assert_almost_eq(under.background_color.r, 0.05, 0.001, "实例背景色同模板")
 	assert_true(Mc.hud._water_overlay.visible, "水下色覆盖可见")
 	p.teleport(Vector3(10.5, 70, 0.5))
 	await _ticks(2)
-	assert_eq(Mc.world._env.environment, _EnvDay, "出水 → env 复原 day.tres")
+	var day: Environment = Mc.world._env_day
+	assert_true(day != null and day != _EnvDay, "白天环境为实例（非共享模板）")
+	assert_eq(Mc.world._env.environment, day, "出水 → env 复原白天实例")
 	assert_false(Mc.hud._water_overlay.visible, "出水 → 覆盖隐藏")
 
 

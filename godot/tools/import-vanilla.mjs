@@ -6,7 +6,8 @@
               --check 只校验 jar 与 zh_cn；--verify 只复算清单比对；默认 = 完整导入
    依赖: node:fs / node:path / node:crypto / node:child_process（tar.exe、curl.exe、pwsh 回退）
    可测性: node --test test/mc-engine/vanilla-raw.test.js（产物就位时校验清单与金丝雀）
-   备注: 不解析任何 JSON 含义、不改文件名；raw/ 不进仓库（.gitignore + .gdignore） */
+   备注: 不解析任何 JSON 含义、不改文件名；raw/ 不进仓库（.gitignore + .gdignore）；
+          整包拷入后运行 npm run prune:textures:apply（清掉 res:// 里无引用的贴图，只留运行时用到的产物） */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

@@ -1,7 +1,7 @@
 ## test_streaming.gd — test
 ## 职责：W1-06 验收 GUT —— start_world 出生区就绪、走 32 区块无缝（READY/天光/接缝）、滞回、
 ##       脏区块重建（含边界邻列）、pause 停 tick、end_world 清场；票 R2-04：挖洞露天空根因（_build_border 取邻列邻接层）—— 跨列界 / 跨区段界 1×1×2 洞六向面 + 挖空区段清残留
-## interface: test_start_world / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）
+## interface: test_start_world / test_section_nodes_have_visibility_range / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）
 ## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks.gd、packs/vanilla/gen/*、白盒 Mc.world._streamer
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
 ## 禁止事项: 不读 Time.get_ticks（T2 whitebox）；不改判据
@@ -50,6 +50,23 @@ func test_start_world() -> void:
 		for dz in range(-1, 2):
 			assert_true(Mc.world.is_loaded(Vector2i(sc.x + dx, sc.y + dz)),
 				"出生列 + 8 邻 is_loaded（%d,%d）" % [dx, dz])
+
+
+# 票 G-02 契约 ④ / 验收 ⑤：区段网格节点带可见距离裁剪——visibility_range_end = (R + 1) × 16、无淡入淡出、无余量
+func test_section_nodes_have_visibility_range() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var found := 0
+	for view in Mc.world._chunk_root.get_children():
+		for ch in view.get_children():
+			if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+				found += 1
+				var mi := ch as MeshInstance3D
+				assert_almost_eq(mi.visibility_range_end, float(RADIUS + 1) * 16.0, 1e-4, "visibility_range_end = (R + 1) × 16")
+				assert_eq(mi.visibility_range_end_margin, 0.0, "余量 0")
+				assert_eq(mi.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED, "无淡入淡出")
+	assert_gt(found, 0, "已建区段网格节点 > 0")
 
 
 # ② 沿 +x 走 32 区块：每步当前列 + 4 邻 READY、顶格非空气、天光 15、接缝与生成器纯函数一致、

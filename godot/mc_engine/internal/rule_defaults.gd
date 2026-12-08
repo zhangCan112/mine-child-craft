@@ -1,5 +1,5 @@
 ## rule_defaults.gd — internal
-## 职责：rule 数值读取的唯一封装——零包结构缺省表（非原版数，原版数值由 VanillaPack 注入）+ rule 钩子赢家查询
+## 职责：rule 数值读取的唯一封装——零包结构缺省表（非原版数，原版数值由 VanillaPack 注入）+ rule 钩子赢家查询；票 G-02：天空昼夜两色（sky_day_color / sky_night_color）
 ## interface: const _DEFAULTS（下划线：T2 禁 public/packs 引用非下划线常量）· static value(name) -> Variant · static read(name, default) -> Variant
 ##   （偏差：票面 static get 与 Object.get 签名冲突，Godot 4.7 Parse Error，改 read）
 ## 依赖: Mc.hooks（&"rule" 钩子赢家；引擎内只许经本文件读数值）
@@ -175,6 +175,9 @@ const _DEFAULTS := {
 	# ===== 票 W9-03：水生段（引擎读点；零包缺省 1.0 / 0 ⇒ 陆地不减速、离水不窒息，T3 零包）=====
 	&"aquatic_land_mult": 1.0,
 	&"aquatic_drown_ticks": 0,
+	# ===== 票 G-02：天空色段（RGBA 0–255 数组，与原版 jar 色值同写法；零包两键同 = internal/env/day.tres 的白天蓝 ⇒ 天空不随时间变）=====
+	&"sky_day_color": [120, 167, 255, 255],  # t3:allow 255 制色值，零包结构缺省非原版数（票 G-02 契约 ②）
+	&"sky_night_color": [120, 167, 255, 255],  # t3:allow 255 制色值，零包结构缺省非原版数（票 G-02 契约 ②）
 }
 
 

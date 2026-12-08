@@ -18,6 +18,8 @@ uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.5;
 // water_anim = (首帧格左上 u, 左上 v, 单格归一化边长, 帧布局列数)；边长 0 = 无水动画（缺省）。water_frame = 当前帧（包按 Mc.clock 写，暂停即停）。
 uniform vec4 water_anim = vec4(0.0);
 uniform float water_frame = 0.0;
+// 票 G-02 契约 ③：距离雾走 Environment 深度雾——桌面实测 gl_compatibility 下本自定义 unshaded 着色器自动吃到环境雾
+//（与片元手动 smoothstep 雾同机位截图一致，见工单实测记录），故不声明 fog_disabled、不另设雾 uniform。
 
 void fragment() {
 	vec2 uv = UV;

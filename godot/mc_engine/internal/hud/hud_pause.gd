@@ -153,8 +153,8 @@ func _on_volume_changed(v: float) -> void:
 func _on_view_distance_changed(v: float) -> void:
 	var n := int(v)
 	_Settings.set_key("view_distance", n)
-	if Mc.game != null and Mc.game.player != null and Mc.world != null:
-		Mc.world.stream_around(Mc.game.player.global_position, n)
+	if Mc.game != null:
+		Mc.game.set_view_radius(n)  # 票 G-02：经公开面改视距（同步跟随流式半径 + 雾程 / 可见距离 / 相机 far）
 
 
 # sel = OptionButton item_selected(index) 或直接传皮肤 id（StringName / String，用例口径）

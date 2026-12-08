@@ -1,5 +1,5 @@
 ## mc_world.gd — public
-## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment 水下视觉切换（票 W6-03 契约 4 / 5）
+## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment（票 W6-03 水下视觉切换；票 G-02：环境实例化 + 天空色随昼夜 + 距离雾随视距）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
 ## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
@@ -19,8 +19,14 @@ const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 # 票 W8-02：爆炸结算（internal/explosion 静态函数，本类只转发——API §3.1 explode）
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 # 票 W6-03 契约 5：水下视觉环境资源（颜色住 .tres，不在 T3 扫描面）
+# 票 G-02 契约 ①：两份 .tres 只作模板——运行期只改 _ensure_env 建的实例（_env_day / _env_under），不写共享资源
 const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
 const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")  # 票 G-02：天空两色 rule 读取
+# 票 G-02 契约 ③：雾程 = 起点在加载区外沿 (R + 0.5) 区块处、往回 0.5 区块起雾（结构缺省，非原版数）
+const _FOG_END_BLOCKS := 0.5  # t3:allow 0.5 区块 = 雾终点的半格余量（结构缺省，票 G-02 契约 ③）
+const _FOG_LENGTH_BLOCKS := 1.5  # t3:allow 1.5 区块 = 雾程长度 24 格（结构缺省，票 G-02 契约 ③）
+const _CAM_FAR_BLOCKS := 2  # t3:allow 2 区块 = 相机远裁剪面在雾终点之外的余量（结构缺省，票 G-02 契约 ④）
 # 票 R2-02：材质 atlas 缝缺省 = 程序化占位图集（零包 / TrialPack）
 const _PlaceholderAtlas := preload("res://mc_engine/internal/placeholder_atlas.gd")
 
@@ -70,10 +76,16 @@ var _light_cols: Dictionary = {}
 var _light_block: Dictionary = {}
 # 票 W5-02：当前已写入材质的天光系数（只在值变时写 shader，_begin 初始化一次）
 var _sky_factor: float = 1.0
-# 票 W6-03 契约 5：引擎持有 WorldEnvironment（_chunk_root 同级）+ 当前水下态
+# 票 W6-03 契约 5：引擎持有 WorldEnvironment（_chunk_root 同级）+ 当前水下态；票 G-02：环境实例 + 视距 + 天空色缓存
 var _env: WorldEnvironment = null
 var _underwater: bool = false
-
+# 票 G-02 契约 ①：白天 / 水下两份环境实例（_ensure_env 按需建一次、跨世界复用）
+var _env_day: Environment = null
+var _env_under: Environment = null
+# 票 G-02 契约 ③ / ④：当前视距半径 R（stream_around 入口同步；0 = 未定）+ 上次写入的天空色
+var _view_radius: int = 0
+var _sky_color: Color = Color.TRANSPARENT
+var _far_cam: Camera3D = null  # 已写 far 的相机（身份缓存；换相机 / R 变化后置 null 重写）
 # stage 名 → 排序权重（terrain 0 … structure 4）
 const _STAGE_RANK: Dictionary = {
 	&"terrain": 0,
@@ -165,9 +177,51 @@ func _on_tick(_n: int) -> void:
 	if not is_equal_approx(f, _sky_factor):
 		_sky_factor = f
 		_block_material.set_shader_parameter(&"sky_factor", f)
+	# 票 G-02 契约 ②：天空色 = night.lerp(day, 昼夜相位)，与 sky_factor 同处、仅值变时写
+	_update_sky_color(f)
+	_apply_camera_far()  # 票 G-02：开局相机晚于 R 到达 → 每刻比对身份补写 far
 	_update_underwater_visual()  # 票 W6-03 契约 5：只在变化时切一次
 	_block_updates.process_tick()
 	_flush_edits()
+
+
+# 票 G-02 契约 ②：昼夜相位 t = (f − 夜底) / (1 − 夜底)。夜底 = rule daylight_curve 的最小因子（原版夜间天光 4/15 ≈ 0.267，
+# f 到不了 0——不归一化则午夜天空永远到不了夜色）；零包曲线空 → 夜底 0、f 恒 1 → 恒白天。不改 sky_light_factor 曲线本身
+func _day_phase(f: float) -> float:
+	var curve_v: Variant = _Rule.value(&"daylight_curve")
+	var floor_f: float = 1.0  # 曲线最小因子（原版夜间 4/15；初值 1 = 白天上限）
+	if curve_v is Array:
+		for pt: Variant in curve_v:
+			if pt is Array and pt.size() >= 2:
+				floor_f = minf(floor_f, float(pt[1]))
+	var span: float = 1.0 - floor_f
+	if span <= 0:
+		return 0
+	return clampf((f - floor_f) / span, 0, 1)
+
+
+# rule 色值 → Color：RGBA 0–255 数组（原版 jar 色值同写法，VanillaPack rules.json）或已归一的 Color
+func _rule_color(name: StringName) -> Color:
+	var v: Variant = _Rule.value(name)
+	if v is Color:
+		return v
+	if v is Array and (v as Array).size() >= 3:
+		var a: Array = v
+		var alpha: int = int(a[3]) if a.size() >= 4 else 255  # t3:allow 255 = 不透明（RGBA 分量上限，结构缺省）
+		return Color8(int(a[0]), int(a[1]), int(a[2]), alpha)
+	return Color(0, 0, 0, 1)
+
+
+# 票 G-02 契约 ② / ③：白天实例的背景色与雾色每刻同步（水下实例不受昼夜影响）；force = 无视缓存强写（_begin / 换回白天态）
+func _update_sky_color(f: float, force: bool = false) -> void:
+	if _env_day == null:
+		return
+	var t: float = _day_phase(f)
+	var c: Color = _rule_color(&"sky_night_color").lerp(_rule_color(&"sky_day_color"), t)
+	if force or not c.is_equal_approx(_sky_color):
+		_sky_color = c
+		_env_day.background_color = c
+		_env_day.fog_light_color = c
 
 
 # 水下视觉轮询（票 W6-03 契约 5）：读 Mc.game.player 的 _head_in_water 字段（T8 棘轮：
@@ -181,7 +235,70 @@ func _update_underwater_visual() -> void:
 	if b == _underwater:
 		return
 	_underwater = b
-	_env.environment = _EnvUnder if b else _EnvDay
+	_env.environment = _env_under if b else _env_day
+
+
+# 票 G-02 契约 ① / ③：环境实例按需建一次（白天实例挂距离雾——桌面实测 gl_compatibility 下区块自定义 unshaded 着色器、
+# 实体 StandardMaterial3D 同吃这套雾；水下实例保持模板的指数雾原样，不随昼夜 / 视距变）
+func _ensure_env() -> void:
+	if _env_day == null:
+		_env_day = _EnvDay.duplicate()
+		_env_under = _EnvUnder.duplicate()
+		var e: Environment = _env_day
+		e.fog_enabled = true
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_depth_curve = 1.0  # t3:allow 1.0 = 线性深度雾曲线（结构缺省，票 G-02 契约 ③）
+		e.fog_density = 1.0  # t3:allow 1.0 = 满浓度（结构缺省，票 G-02 契约 ③）
+		e.fog_sky_affect = 1.0  # t3:allow 1.0 = 雾全量作用于天空（结构缺省，票 G-02 契约 ③）
+		e.fog_aerial_perspective = 0
+		e.fog_sun_scatter = 0
+		_sky_color = Color.TRANSPARENT  # 强制首写
+		_sync_view_range(_view_radius)
+	if _env == null:
+		_env = WorldEnvironment.new()
+		_env.name = "WorldEnv"
+		_env.environment = _env_day
+		add_child(_env)
+
+
+# 票 G-02 契约 ③ / ④：视距半径 R 到达世界的唯一入口（stream_around 调；不新增公开成员）。R ≤ 0 = 未定，不动既有雾程。
+# 同步三处：白天实例雾程（终点 = (R + 0.5) × 16、起点 = 终点 − 24）→ 已建区段节点 visibility_range_end = (R + 1) × 16 →
+# 玩家相机 far = (R + 2) × 16。R 变化是低频操作（开局 / 设置页改视距），遍历 _chunk_root 可接受
+func _sync_view_range(radius: int) -> void:
+	if radius <= 0:
+		return
+	_view_radius = radius
+	var cs: float = float(_WorldTopology._SECTION)
+	var vr: float = float(radius + 1) * cs  # t3:allow 1 区块 = 可见距离终点比雾终点远一格（结构缺省，票 G-02 契约 ④）
+	if _env_day != null:
+		var fog_end: float = (float(radius) + _FOG_END_BLOCKS) * cs
+		_env_day.fog_depth_end = fog_end
+		_env_day.fog_depth_begin = fog_end - _FOG_LENGTH_BLOCKS * cs
+	if _chunk_root != null:
+		for view in _chunk_root.get_children():
+			if not (view is Node3D):
+				continue
+			for mi: Node in view.get_children():
+				if mi is MeshInstance3D:
+					(mi as MeshInstance3D).visibility_range_end = vr
+	# 玩家相机远裁剪面：取本节点所在视口的当前相机（玩家相机 current = true；T8 口径：不读玩家私有成员）。
+	# 开局时 stream_around 先于玩家生成 → 相机可能尚未入树，_on_tick 每刻比对相机身份补写一次
+	_far_cam = null
+	_apply_camera_far(radius)
+
+
+# 相机身份缓存：换相机 / R 变化后才写 far；相机不存在时每刻重查（get_camera_3d 为 O(1)）；R 尚未到达世界（≤ 0）不写
+func _apply_camera_far(radius: int = -1) -> void:
+	if not is_inside_tree():
+		return
+	var r: int = _view_radius if radius < 0 else radius
+	if r <= 0:
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or cam == _far_cam:
+		return
+	_far_cam = cam
+	cam.far = float(r + _CAM_FAR_BLOCKS) * float(_WorldTopology._SECTION)
 
 
 func _flush_edits() -> void:
@@ -422,6 +539,7 @@ func chunk_of(p: Vector3i) -> Vector2i:
 func stream_around(pos: Vector3, radius_chunks: int) -> void:
 	if radius_chunks == 0 or _streamer == null:
 		return
+	_sync_view_range(radius_chunks)  # 票 G-02：R 到达世界的唯一入口（雾程 / 可见距离 / 相机 far 同步）
 	_streamer.recenter(pos, radius_chunks)
 
 
@@ -580,15 +698,12 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 		add_child(_chunk_root)
 	for ch in _chunk_root.get_children():
 		ch.free()
-	# 票 W6-03 契约 5：WorldEnvironment 挂 _chunk_root 同级；新世界回白天态
-	if _env == null:
-		_env = WorldEnvironment.new()
-		_env.name = "WorldEnv"
-		_env.environment = _EnvDay
-		add_child(_env)
+	# 票 W6-03 契约 5 / 票 G-02 契约 ①：WorldEnvironment 挂 _chunk_root 同级，environment = 白天实例（非共享模板）；
+	# 新世界回白天态并按当前包 rule 重算天空色（包可能已换）
+	_ensure_env()
 	_underwater = false
-	if _env.environment != _EnvDay:
-		_env.environment = _EnvDay
+	_env.environment = _env_day
+	_update_sky_color(_sky_factor, true)
 
 
 # 世界结束（McGame.end_world 调）：清列 + 等待表放行（视图节点由 streamer.teardown 释放）
@@ -610,8 +725,8 @@ func _end() -> void:
 	_block_updates._queued.clear()
 	_rng = null
 	_underwater = false  # 票 W6-03：世界结束回白天态
-	if _env != null and _env.environment != _EnvDay:
-		_env.environment = _EnvDay
+	if _env != null:
+		_env.environment = _env_day
 
 
 # 生成器注册（票 W4-05 契约 ⑤：包在 _setup 期注册 → 归属当前包；会话外注册归属空 = 不随包回滚）
