@@ -1,6 +1,6 @@
 ## test_mining.gd — test
 ## 职责：W2-04 挖掘用例——§9.1 挖掘行逐 tick 相等（徒手泥土 15 / 徒手石 150 / 钻镐石 6 / 钻镐黑 188 /
-##   木镐石 23〔公式值，票面 15 为笔误〕）、瞬破阈值、换目标/松开清零、裂纹、冷却、水下/空中、实机链 + 耐久
+##   木镐石 23〔公式值，票面 15 为笔误〕）、瞬破阈值、换目标/松开清零、裂纹、冷却、水下/空中、实机链 + 耐久 + R3-01 裂纹锚定
 ## interface: test_*（GUT）；MiningController 直驱 + McPlayer 白盒（Input.action_press 驱动）
 ## 依赖: Mc 门面、internal/mining_controller、vanilla 包、GUT
 ## 可测性: headless GUT（godot-headless.test.js 包装）；tick = await 3 物理帧
@@ -286,3 +286,33 @@ func test_no_drops_hand_stone() -> void:
 	assert_eq(Mc.entities.all().size(), 0, "无实体生成")
 	var xp_cb := Mc.hooks.get_hook(&"xp_reward")
 	assert_eq(int(xp_cb.call({"block": STONE, "state": Mc.world.get_block(STONE)}, {})), 0, "石无经验")
+
+
+# ⑧ R3-01 裂纹世界锚定：覆盖层挂位移 + 旋转父节点下，update_overlay 后全局位置 == 目标格心
+# （修复前 position 写世界系格心但父级是玩家 → 渲染在玩家偏移×2 处，实机看不到裂纹）
+func test_crack_overlay_world_anchored() -> void:
+	var Topo := preload("res://mc_engine/internal/world_topology.gd")
+	var parent := Node3D.new()
+	add_child_autofree(parent)
+	parent.global_position = Vector3(10, 5, 7)
+	parent.rotation.y = 0.7
+	var crack: MeshInstance3D = preload("res://mc_engine/internal/crack_overlay.gd").new()
+	parent.add_child(crack)
+	assert_true(crack.top_level, "R3-01：覆盖层 top_level（父变换不参与）")
+	var pos := Vector3i(3, 9, -2)
+	crack.update_overlay(pos, 3)
+	assert_true(crack.visible, "stage > 0 → 可见")
+	var center: Vector3 = Topo.cell_center(pos)
+	for ax in 3:
+		assert_almost_eq(crack.global_position[ax], center[ax], 0.001,
+			"全局位置 == 格心（轴 %d）" % ax)
+	# 父节点移动后再贴新格：仍世界锚定
+	parent.global_position += Vector3(-4, 2, 9)
+	var pos2 := Vector3i(-1, 2, 5)
+	crack.update_overlay(pos2, 5)
+	var center2: Vector3 = Topo.cell_center(pos2)
+	for ax in 3:
+		assert_almost_eq(crack.global_position[ax], center2[ax], 0.001,
+			"换目标后仍贴格心（轴 %d）" % ax)
+	crack.hide_overlay()
+	assert_false(crack.visible, "隐藏 → visible 假")

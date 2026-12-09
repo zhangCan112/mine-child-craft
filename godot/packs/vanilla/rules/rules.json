@@ -120,7 +120,6 @@
   "spawn_table_extra": {
     "minecraft:witch": 2,
     "minecraft:slime": 4,
-    "minecraft:phantom": 3,
     "minecraft:creaking": 3
   },
   "spawn_pack_spread": 5,

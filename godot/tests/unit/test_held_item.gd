@@ -1,6 +1,6 @@
 ## test_held_item.gd — test
 ## 职责：W4-03 验收 1 GUT —— held_item 三态显示（空手 Arm / 方块 BlockCube / 物品 ItemSprite）、
-## 选中格立即换、attack → 6 tick 挥手回位、暂停冻结、block_edited(player_place) 新挥手
+## 选中格立即换、attack → 6 tick 挥手回位、暂停冻结、player_place 新挥手；R3-01 按住 attack 续挥
 ## interface: test_*（GUT）；before_all 起 vanilla 世界，after_all 收场（同 test_hud_components 口径）
 ## 依赖: Mc 门面、packs/vanilla、internal/{rule_defaults, held_item}
 ## 可测性: headless GUT（godot-headless.test.js 包装）；无渲染 → 只断状态 / 变换，不抓图
@@ -155,3 +155,32 @@ func test_swing() -> void:
 	assert_eq(_held._t, 0, "player_break 不触发")
 	Mc.events.emit(&"block_edited", [Vector3i.ZERO, null, null, &"player_place"])
 	assert_eq(_held._t, t0, "player_place → 新挥手")
+	await _ticks(t0 + 1)  # 收尾归零，给下一用例干净相位
+
+
+# ③ R3-01 attack swing loop：按住 attack 挥完同 tick 续挥（_t 不过 0）；松手后不再续
+func test_swing_loop_while_held() -> void:
+	var t0 := int(_Rule.value(&"hand_swing_ticks"))
+	var tb := Mc.clock.tick_count
+	while Mc.clock.tick_count == tb:
+		await get_tree().physics_frame
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	Input.parse_input_event(ev)  # 只按不放（按住连挖）
+	for i in 2:
+		await get_tree().process_frame
+	assert_eq(_held._t, t0, "按下沿 → 首挥 T")
+	var ta := Mc.clock.tick_count
+	await _ticks(t0)
+	assert_gt(_held._t, 0, "按住 → 挥完立即续挥（修复前此处 _t == 0）")
+	var ta2 := Mc.clock.tick_count
+	await _ticks(t0)
+	var d2 := Mc.clock.tick_count - ta2
+	var expected := t0 if d2 % t0 == 0 else t0 - (d2 % t0)  # 循环相位按实过刻数推（R1-04 ⑪ 口径）
+	assert_eq(_held._t, expected, "续挥按 T 循环（实过 %d 刻）" % d2)
+	Input.action_release(&"mc_attack")
+	await _ticks(t0 + 1)
+	assert_eq(_held._t, 0, "松手 → 挥完即停")
+	await _ticks(3)
+	assert_eq(_held._t, 0, "松手后不再续挥")

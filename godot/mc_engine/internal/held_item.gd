@@ -5,7 +5,7 @@
 ## 可测性: headless GUT tests/unit/test_held_item.gd；桌面 hud_shot.gd --scene=held
 ## 禁止事项: 无 _process（只订 Mc.clock.tick）；位置 / 旋转 / FOV 常量全在 held_item_base.tscn
 ## 详情：空手 Arm / 方块 BlockCube（icon 贴材质）/ 物品 ItemSprite；attack 与放置成功（block_edited
-## cause == player_place）→ swing（rule hand_swing_ticks，sin 弧线，暂停即停）；
+## cause == player_place）→ swing（rule hand_swing_ticks，sin 弧线，暂停即停）；按住 attack 挥完即续挥（R3-01 loop）；
 ## ProjectSettings mc/hud/held_split_viewport = false → Hand 挂玩家相机子节点（穿墙，计划 §3 R2）
 extends Control
 
@@ -109,12 +109,18 @@ func swing() -> void:
 	_apply_swing()
 
 
-# 每 tick −1；进度 p = 1 − t / T → 弧线（sin(p·π)），暂停期间 tick 已停即自然冻结
+# 每 tick −1；进度 p = 1 − t / T → 弧线（sin(p·π)），暂停期间 tick 已停即自然冻结。
+# R3-01 attack swing loop：按住 attack 挥完同 tick 立即续挥（末帧 p=1 与起点 p=0 同为 base 姿态，
+# 循环无缝）；空闲（_t 已 0，如按下沿的 signal 挥手已被消费）也按住即起挥；松手 / 开屏阻断即停
 func _on_tick(_n: int) -> void:
 	if _t <= 0:
+		if Mc.input != null and Mc.input.is_pressed(&"attack"):
+			swing()
 		return
 	_t -= 1
 	_apply_swing()
+	if _t == 0 and Mc.input != null and Mc.input.is_pressed(&"attack"):
+		swing()
 
 
 func _apply_swing() -> void:
