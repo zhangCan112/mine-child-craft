@@ -1,5 +1,5 @@
 ## mc_world.gd — public
-## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment（票 W6-03 水下视觉切换；票 G-02：环境实例化 + 天空色随昼夜 + 距离雾随视距）
+## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment（票 W6-03 水下视觉切换；票 G-02：环境实例化 + 天空色随昼夜 + 距离雾随视距；票 R3-03 C4：WorldEnv 取 mc_world.tscn 子场景，缺则 new）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
 ## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas,nav_grid（缓存作废通知）}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
@@ -242,7 +242,9 @@ func _update_underwater_visual() -> void:
 
 
 # 票 G-02 契约 ① / ③：环境实例按需建一次（白天实例挂距离雾——桌面实测 gl_compatibility 下区块自定义 unshaded 着色器、
-# 实体 StandardMaterial3D 同吃这套雾；水下实例保持模板的指数雾原样，不随昼夜 / 视距变）
+# 实体 StandardMaterial3D 同吃这套雾；水下实例保持模板的指数雾原样，不随昼夜 / 视距变）。
+# 票 R3-03 C4（B+）：WorldEnvironment 优先取场景子节点 mc_world_env.tscn（有形态 → 场景），缺则 new()；
+# 两路都把 environment 换成白天**实例**（场景里的 ExtResource 是共享模板，不可直接改写）
 func _ensure_env() -> void:
 	if _env_day == null:
 		_env_day = _EnvDay.duplicate()
@@ -258,10 +260,12 @@ func _ensure_env() -> void:
 		_sky_color = Color.TRANSPARENT  # 强制首写
 		_sync_view_range(_view_radius)
 	if _env == null:
-		_env = WorldEnvironment.new()
-		_env.name = "WorldEnv"
-		_env.environment = _env_day
-		add_child(_env)
+		_env = get_node_or_null(^"WorldEnv") as WorldEnvironment
+		if _env == null:
+			_env = WorldEnvironment.new()
+			_env.name = "WorldEnv"
+			add_child(_env)
+	_env.environment = _env_day
 
 
 # 票 G-02 契约 ③ / ④：视距半径 R 到达世界的唯一入口（stream_around 调；不新增公开成员）。R ≤ 0 = 未定，不动既有雾程。

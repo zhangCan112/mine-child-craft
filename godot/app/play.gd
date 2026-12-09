@@ -1,5 +1,5 @@
 ## play.gd — app
-## 职责：W4-06 可玩入口 —— 载 vanilla 包（生成器随包注册，票 W4-05 契约 ⑤）→ loading 页 → start_world({seed 1, save_slot 1}) → HUD / 指针锁定由 McGame 钩 HUD 世界起钩（见 mc_hud）；world_ended 后 Enter 重进 / Esc 退出
+## 职责：W4-06 可玩入口 —— 载 vanilla 包（生成器随包注册，票 W4-05 契约 ⑤）→ loading 页 → start_world({seed 1, save_slot 1}) → HUD / 指针锁定由 McGame 钩 HUD 世界起钩（见 mc_hud）；world_ended 后 Enter 重进 / Esc 退出；票 R3-03 C5/C6：加载页与结束提示是 play.tscn 子节点；本场景即 main_scene（F5 进游戏）
 ## interface: _enter()（公开场景入口：起世界；world_ended 后 ui_accept 复用）· _exit_tree 清理
 ## 依赖: Mc 门面、app/loading、packs/vanilla（仅公开 API：T8 对 app/ 零容忍）
 ## 可测性: headless GUT tests/unit/test_play_scene.gd；桌面 godot --path godot res://app/play.tscn
@@ -9,6 +9,9 @@ extends Node
 var _ev_id := -1  # world_ended 订阅 id（_exit_tree off）
 var _ended := false  # world_ended 已收到（Enter 重进 / Esc 退出窗口）
 var _entering := false  # _enter 重入守卫（loading 期间禁重复起世界）
+# 票 R3-03 C5（B+）：加载页 / 结束提示是 play.tscn 的子节点（有形态 → 场景），不再代码建
+@onready var _loading: Control = $Loading
+@onready var _ended_label: Label = $EndedLabel
 
 
 func _ready() -> void:
@@ -29,8 +32,8 @@ func _enter() -> void:
 	_entering = true
 	_clear_ended_ui()
 	# 票 R2-12 ②：先出加载页并画出至少一帧，再载包（首次约 0.3–0.6 s，此前发生在加载页出现前 ⇒ PO 见一次无提示停顿）
-	var loading: Control = load("res://app/loading.tscn").instantiate()
-	add_child(loading)
+	var loading: Control = _loading
+	loading.visible = true
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return  # 等待期间场景已拆（_exit_tree）
@@ -46,18 +49,12 @@ func _enter() -> void:
 
 func _on_world_ended() -> void:
 	_ended = true
-	var label := Label.new()
-	label.name = "EndedLabel"
-	label.text = "World saved and quit — Enter to re-enter / Esc to exit"
-	label.set_anchors_preset(Control.PRESET_CENTER)
-	add_child(label)
+	_ended_label.visible = true
 
 
 func _clear_ended_ui() -> void:
 	_ended = false
-	var label := get_node_or_null("EndedLabel")
-	if label != null:
-		label.queue_free()
+	_ended_label.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

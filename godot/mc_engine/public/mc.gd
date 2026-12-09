@@ -1,10 +1,12 @@
 ## mc.gd — public 门面（唯一 autoload）
-## 职责：按加载序创建并持有全部引擎服务，对应用暴露统一入口 Mc
+## 职责：按加载序创建并持有全部引擎服务，对应用暴露统一入口 Mc；票 R3-03 C4：World 从 mc_world.tscn 实例化（含 WorldEnv 子场景），加载序不变
 ## interface: 属性 blocks/items/recipes/packs（W1+ 扩充）；version() -> String
 ## 依赖: 各服务类（McBlocks/McItems/McRecipes/McPacks）；Godot 4.7.2 不允许 class_name 与同名 autoload 并存，故本文件无 class_name
 ## 可测性: 需 autoload 场景，headless GUT 验证 boot 行（tests/gate/test_t3_zero_pack）
 ## 禁止事项: 禁止在本文件写玩法逻辑；禁止应用绕过 Mc 直接访问服务类；禁止把服务注册成独立 autoload
 extends Node
+
+const _WorldScene := preload("res://mc_engine/public/mc_world.tscn")  # 票 R3-03 C4
 
 # 加载序：已实现 = events → hooks → clock → blocks → items → recipes → packs → world（W1-04 起）；
 # W1+ 余下目标序：entities → save → hud → audio → input → game
@@ -114,7 +116,8 @@ func _ready() -> void:
 	add_child(_packs)
 	_created.append(_packs)
 
-	_world = McWorld.new()
+	# 票 R3-03 C4（B+）：World 从场景实例化（mc_world.tscn：McWorld + WorldEnv 子场景）；加载序不变
+	_world = _WorldScene.instantiate() as McWorld
 	_world.name = "World"
 	add_child(_world)
 	_created.append(_world)
