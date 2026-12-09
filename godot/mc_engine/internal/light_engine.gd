@@ -1,9 +1,9 @@
 ## light_engine.gd — internal
 ## 职责：光照引擎（票 W5-01/02）：天光几何值纵向直灌（light_opacity 自顶向下衰减）+ 编辑后天光列重算 +
 ##       方块光整区块重算（3×3 邻区块发光格种子、每格 −1 BFS、只写中心区块、桶队列）
-## interface: static MAX_LEVEL / pal_opacity(sec) / emission(state) / opacity(state) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c)（边距剪枝）/ sky_spread(world, c)（横向传播，R2-02）/ relight(world, c, cols, need_block := true)
-## 依赖: internal/{chunk_column,world_topology}（结构常量）、Mc.blocks（light_opacity 查询，未注册回 15）
-## 可测性: 纯静态函数、可脱离 SceneTree 单测（tests/unit/test_light_engine.gd、test_block_light.gd 自建列直测）
+## interface: static MAX_LEVEL / pal_opacity(sec) / emission(state) / opacity(state) / sky_apply(col) / sky_recolumn(world, col, lx, lz) / block_apply(world, c)（边距剪枝）/ sky_spread(world, c)（横向传播，R2-02）/ sky_spread_new(world, c) + sky_spread_step(world, st, allow_yield)（可续版，R2-13）/ relight(world, c, cols, need_block := true)
+## 依赖: internal/{chunk_column,world_topology,frame_scheduler（可续 sky_spread 问切片预算）}（结构常量）、Mc.blocks（light_opacity 查询，未注册回 15）
+## 可测性: 纯静态函数、可脱离 SceneTree 单测（tests/unit/test_light_engine.gd、test_block_light.gd 自建列直测；R2-13 可续等价例在 test_light_engine）
 ## 禁止事项: 无 class_name；不做定向不透明度 / 减光反向传播 / 增量去重 / Light3D（M2）；横向天光仅 sky_spread（R2-03 整列 BFS 归 M2）
 extends RefCounted
 
@@ -30,27 +30,55 @@ static func pal_opacity(sec) -> PackedByteArray:
 
 # 天光直灌：逐列自顶向下 lvl = 15；每格 op ≥ 15 → lvl = 0，否则 lvl = max(0, lvl − op)；
 # 先更新再写 sec.sky。区段为 null 时该列 lvl 不变、不写。
-static func sky_apply(col) -> void:
+# 票 R2-13 ②：可续版 sky_apply_new / sky_apply_step——按区段（24 个）推进，每做完一个区段问一次切片预算；
+# 逐列的 lvl 跨区段继续住状态里，结果与一次性执行逐字节相同
+class _SkyApplyState extends RefCounted:
+	var col = null
 	var lvls := PackedInt32Array()
-	lvls.resize(WorldTopology._SECTION * WorldTopology._SECTION)
-	lvls.fill(MAX_LEVEL)
-	for sy in range(Column._SECTION_COUNT - 1, -1, -1):
-		var sec = col.section_at(sy)
-		if sec == null:
-			continue
-		var op := pal_opacity(sec)
-		for x in range(WorldTopology._SECTION):
-			for z in range(WorldTopology._SECTION):
-				var ci: int = x + WorldTopology._SECTION * z
-				var lvl: int = lvls[ci]
-				for ly in range(WorldTopology._SECTION - 1, -1, -1):
-					var o: int = op[sec.ids[x + WorldTopology._SECTION * (z + WorldTopology._SECTION * ly)]]
-					if o >= MAX_LEVEL:
-						lvl = 0
-					else:
-						lvl = maxi(0, lvl - o)
-					sec.sky[x + WorldTopology._SECTION * (z + WorldTopology._SECTION * ly)] = lvl
-				lvls[ci] = lvl
+	var sy: int = 0
+	var done: bool = false
+
+
+static func sky_apply(col) -> void:
+	var st := sky_apply_new(col)
+	while sky_apply_step(st, false):
+		pass
+
+
+static func sky_apply_new(col) -> _SkyApplyState:
+	var st := _SkyApplyState.new()
+	st.col = col
+	st.lvls.resize(WorldTopology._SECTION * WorldTopology._SECTION)
+	st.lvls.fill(MAX_LEVEL)
+	st.sy = Column._SECTION_COUNT - 1
+	return st
+
+
+# 推进；真 = 已到让出点、未完；假 = 完成
+static func sky_apply_step(st: _SkyApplyState, allow_yield: bool) -> bool:
+	if st.done:
+		return false
+	while st.sy >= 0:
+		var sec = st.col.section_at(st.sy)
+		if sec != null:
+			var op := pal_opacity(sec)
+			for x in range(WorldTopology._SECTION):
+				for z in range(WorldTopology._SECTION):
+					var ci: int = x + WorldTopology._SECTION * z
+					var lvl: int = st.lvls[ci]
+					for ly in range(WorldTopology._SECTION - 1, -1, -1):
+						var o: int = op[sec.ids[x + WorldTopology._SECTION * (z + WorldTopology._SECTION * ly)]]
+						if o >= MAX_LEVEL:
+							lvl = 0
+						else:
+							lvl = maxi(0, lvl - o)
+						sec.sky[x + WorldTopology._SECTION * (z + WorldTopology._SECTION * ly)] = lvl
+					st.lvls[ci] = lvl
+		st.sy -= 1
+		if allow_yield and _FrameScheduler.should_yield():
+			return true
+	st.done = true
+	return false
 
 
 # 重算单列（局部坐标 lx, lz）跨 24 区段：与 sky_apply 同口径，只对比 + 写回有变化区段；
@@ -265,95 +293,164 @@ static func _height_or_floor(col, hm: int) -> int:
 # 边距区（非中心 / 空区段）走 Dictionary 只作传播连续性；边距剪枝同 block_apply。返回变化区段集合 {sy: true}。
 # 口径：每格 −1（原版 15 直下不衰减已由 sky_apply 列直灌覆盖）。
 static func sky_spread(world, c: Vector2i) -> Dictionary:
-	var center = _col_of(world, c)
-	if center == null:
-		return {}
+	var st := sky_spread_new(world, c)
+	while sky_spread_step(world, st, false):
+		pass
+	return st.changed
+
+
+# 票 R2-13：可续的 sky_spread——状态住 _SkyState；sky_spread_step 从上次停处继续，到让出点返回真（暂停），做完返回假。
+# 让出点只落在自然边界：种子按 3×3 的 9 个列逐列入桶、BFS 每弹 64 格与每个亮度级结束；弹出入桶的先后与一次性执行逐格相同
+const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
+const _YIELD_EVERY := 64  # t3:allow 64 = BFS 每弹出 64 格查一次切片预算（剖析结构常量，非玩法数值；票 R2-13）
+
+
+class _SkyState extends RefCounted:
+	var c: Vector2i = Vector2i.ZERO
+	var center = null
 	var changed: Dictionary = {}
 	var buckets: Array = []
-	buckets.resize(MAX_LEVEL + 1)
-	for lvl in range(buckets.size()):
-		buckets[lvl] = []
 	var opcaches: Dictionary = {}
 	var skycaches: Dictionary = {}
-	# 票 R2-03 种子预筛（原实现每列 35–53 ms，是走动卡顿主因）：15 级种子只对"某个水平邻格能被它照亮"的格有用——
-	# 上邻直灌 15 / 下邻实心或直灌 15 恒不入桶；3×3 之外的格 edge_dist ≥ 17 > 14 恒被剪枝。故先用 3×3 列的
-	# 区段数组直读（无 Dictionary 缓存）判定必要性，只把有用的种子入桶；判据与下方扩展逐项同口径，多推的
-	# 种子扩展为空、结果不变（margin 只会让更多邻格被跳过 = 预筛的过近似方向）。邻列高度图先摊平成 50×50
-	# 垫片（3 列 × 16 + 外圈各 1 格；格 (lx,lz) 落在 1 + (dx+1)·16 + lx）。
-	var ncols: Array = []  # 3×3 列：(dx+1)*3 + (dz+1)；null = 未加载
+	var ncols: Array = []
 	var hmp := PackedInt32Array()
-	var hp: int = WorldTopology._SECTION * 3 + 2
-	hmp.resize(hp * hp)
-	hmp.fill(-2147483648)  # t3:allow INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；非玩法数值，票 R2-03）
+	var hp: int = 0
+	var opc: Dictionary = {}
+	var phase: int = 0  # 0 待初始化 · 1 入种 · 2 BFS · 3 完成
+	var seed_k: int = 0
+	var lvl: int = 0
+	var margin: Dictionary = {}
+	var pops: int = 0
+	var force_yield: bool = false  # 单测：每个让出点都让
+	var allow_yield: bool = false  # 由调度器 job 驱动时为真（问 should_yield）
+
+
+static func sky_spread_new(world, c: Vector2i) -> _SkyState:
+	var st := _SkyState.new()
+	st.c = c
+	st.center = _col_of(world, c)
+	if st.center == null:
+		st.phase = 3
+	return st
+
+
+static func _sky_yield(st: _SkyState) -> bool:
+	return st.force_yield or (st.allow_yield and _FrameScheduler.should_yield())
+
+
+static func _sky_spread_setup(world, st: _SkyState) -> void:
+	st.buckets.resize(MAX_LEVEL + 1)
+	for lvl in range(st.buckets.size()):
+		st.buckets[lvl] = []
+	st.hp = WorldTopology._SECTION * 3 + 2
+	st.hmp.resize(st.hp * st.hp)
+	st.hmp.fill(-2147483648)  # t3:allow INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；非玩法数值，票 R2-03）
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
-			var nc0 := c + Vector2i(dx, dz)
+			var nc0: Vector2i = st.c + Vector2i(dx, dz)
 			var col0: Variant = _col_of(world, nc0) if world.is_loaded(nc0) else null
-			ncols.append(col0)
+			st.ncols.append(col0)
 			if col0 == null:
 				continue
 			for lz0 in range(WorldTopology._SECTION):
 				for lx0 in range(WorldTopology._SECTION):
-					hmp[1 + (dx + 1) * WorldTopology._SECTION + lx0 + hp * (1 + (dz + 1) * WorldTopology._SECTION + lz0)] = \
-						_height_or_floor(col0, col0.heightmap[lx0 + WorldTopology._SECTION * lz0])
-	var opc: Dictionary = {}  # 区段 → 调色板不透明度表（预筛用；BFS 仍走 opcaches）
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			var col = ncols[(dx + 1) * 3 + (dz + 1)]
-			if col == null:
-				continue
-			var base := Vector3i((c.x + dx) * WorldTopology._SECTION, 0, (c.y + dz) * WorldTopology._SECTION)
-			for lz in range(WorldTopology._SECTION):
-				for lx in range(WorldTopology._SECTION):
-					var h: int = _height_or_floor(col, col.heightmap[lx + WorldTopology._SECTION * lz])
-					var px: int = (dx + 1) * WorldTopology._SECTION + lx + 1
-					var pz: int = (dz + 1) * WorldTopology._SECTION + lz + 1
-					var hi: int = maxi(maxi(h, hmp[px + hp * pz]), maxi(hmp[px + 1 + hp * pz],
-						maxi(hmp[px - 1 + hp * pz], maxi(hmp[px + hp * (pz + 1)], hmp[px + hp * (pz - 1)]))))
-					for wy in range(h, hi + 1):
-						var sec = col.section_at(WorldTopology.section_of(wy))
-						if sec == null:
-							continue
-						var ic: int = lx + WorldTopology._SECTION * (lz + WorldTopology._SECTION * WorldTopology.in_section(wy))
-						if sec.sky[ic] < MAX_LEVEL:
-							continue
-						var p := Vector3i(base.x + lx, wy, base.z + lz)
-						if _edge_dist(p, c) >= MAX_LEVEL:
-							continue
-						if _seed_useful(ncols, opc, p, c):
-							buckets[MAX_LEVEL].append(p)
-	var margin: Dictionary = {}
+					st.hmp[1 + (dx + 1) * WorldTopology._SECTION + lx0 + st.hp * (1 + (dz + 1) * WorldTopology._SECTION + lz0)] = \
+							_height_or_floor(col0, col0.heightmap[lx0 + WorldTopology._SECTION * lz0])
+
+
+# 推进一步；真 = 已到让出点、未完（调用方绑成下一段再推）；假 = 完成（结果在 st.changed）。
+# 中心列已被卸出世界（表里不再是它）→ 直接结束
+static func sky_spread_step(world, st: _SkyState, allow_yield: bool) -> bool:
+	if st.phase >= 3:
+		return false
+	if st.center == null or _col_of(world, st.c) != st.center:
+		st.phase = 3
+		return false
+	st.allow_yield = allow_yield
+	if st.phase == 0:
+		_sky_spread_setup(world, st)
+		st.phase = 1
+	var c: Vector2i = st.c
+	while st.phase == 1:
+		var k: int = st.seed_k
+		var dx: int = k / 3 - 1
+		var dz: int = k % 3 - 1
+		var col: Variant = st.ncols[k]
+		if col != null:
+			_sky_spread_seed_col(st, col, dx, dz)
+		st.seed_k = k + 1
+		if st.seed_k >= st.ncols.size():
+			st.phase = 2
+			st.lvl = MAX_LEVEL
+			break
+		if _sky_yield(st):
+			return true
 	var dirs: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
 		Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
-	for lvl in range(MAX_LEVEL, 0, -1):
-		var bucket: Array = buckets[lvl]
+	while st.lvl >= 1:
+		var bucket: Array = st.buckets[st.lvl]
 		while not bucket.is_empty():
 			var p: Vector3i = bucket.pop_back()
-			if lvl < MAX_LEVEL:
-				if not _sky_write(world, center, c, margin, p, lvl):
+			if st.lvl < MAX_LEVEL:
+				if not _sky_write(world, st.center, c, st.margin, p, st.lvl):
 					continue
 				if (p.x >> 4) == c.x and (p.z >> 4) == c.y:
-					changed[WorldTopology.section_of(p.y)] = true
-			if lvl <= 1:
+					st.changed[WorldTopology.section_of(p.y)] = true
+			if st.lvl <= 1:
 				continue
 			for d: Vector3i in dirs:
 				var q: Vector3i = p + d
-				var op := _op_of(world, opcaches, q)
+				var op := _op_of(world, st.opcaches, q)
 				if op < 0 or op >= MAX_LEVEL:
 					continue
-				var next := lvl - maxi(1, op)
+				var next := st.lvl - maxi(1, op)
 				if next <= 0:
 					continue
 				if _edge_dist(q, c) >= next:
 					continue
-				if _sky_of(world, skycaches, margin, q) >= next:
+				if _sky_of(world, st.skycaches, st.margin, q) >= next:
 					continue
-				buckets[next].append(q)
-	return changed
+				st.buckets[next].append(q)
+			st.pops += 1
+			if st.pops % _YIELD_EVERY == 0 and _sky_yield(st):
+				return true
+		st.lvl -= 1
+		if _sky_yield(st):
+			return true
+	st.phase = 3
+	return false
 
 
+# 入种一个列（原 dx 外层 / dz 内层嵌套循环的循环体，逐字相同）
+static func _sky_spread_seed_col(st: _SkyState, col, dx: int, dz: int) -> void:
+	var c: Vector2i = st.c
+	var base := Vector3i((c.x + dx) * WorldTopology._SECTION, 0, (c.y + dz) * WorldTopology._SECTION)
+	for lz in range(WorldTopology._SECTION):
+		for lx in range(WorldTopology._SECTION):
+			var h: int = _height_or_floor(col, col.heightmap[lx + WorldTopology._SECTION * lz])
+			var px: int = (dx + 1) * WorldTopology._SECTION + lx + 1
+			var pz: int = (dz + 1) * WorldTopology._SECTION + lz + 1
+			var hi: int = maxi(maxi(h, st.hmp[px + st.hp * pz]), maxi(st.hmp[px + 1 + st.hp * pz],
+					maxi(st.hmp[px - 1 + st.hp * pz], maxi(st.hmp[px + st.hp * (pz + 1)], st.hmp[px + st.hp * (pz - 1)]))))
+			for wy in range(h, hi + 1):
+				var sec = col.section_at(WorldTopology.section_of(wy))
+				if sec == null:
+					continue
+				var ic: int = lx + WorldTopology._SECTION * (lz + WorldTopology._SECTION * WorldTopology.in_section(wy))
+				if sec.sky[ic] < MAX_LEVEL:
+					continue
+				var p := Vector3i(base.x + lx, wy, base.z + lz)
+				if _edge_dist(p, c) >= MAX_LEVEL:
+					continue
+				if _seed_useful(st.ncols, st.opc, p, c):
+					st.buckets[MAX_LEVEL].append(p)
 
 
+# 票 R2-03 种子预筛（原实现每列 35–53 ms，是走动卡顿主因）：15 级种子只对"某个水平邻格能被它照亮"的格有用——
+# 上邻直灌 15 / 下邻实心或直灌 15 恒不入桶；3×3 之外的格 edge_dist ≥ 17 > 14 恒被剪枝。故先用 3×3 列的
+# 区段数组直读（无 Dictionary 缓存）判定必要性，只把有用的种子入桶；判据与下方扩展逐项同口径，多推的
+# 种子扩展为空、结果不变（margin 只会让更多邻格被跳过 = 预筛的过近似方向）。邻列高度图先摊平成 50×50
+# 垫片（3 列 × 16 + 外圈各 1 格；格 (lx,lz) 落在 1 + (dx+1)·16 + lx）。
 # 票 R2-03 种子预筛：15 级种子 p 的 4 个水平邻格 q 中，是否存在按下方 BFS 扩展口径会被入桶的格——
 # q 在 3×3 内且列已加载、区段非空（空区段格天光恒 15 / 未加载 op = −1，均不入桶）、
 # op < 15 且 sky(q) < 15 − max(1, op) 且 edge_dist(q) < 该值。只读，不写任何存储。

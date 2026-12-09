@@ -1,8 +1,8 @@
 ## frame_scheduler.gd — internal
-## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）；STREAM 车道可选优先级 pri（小者先出，同 pri FIFO；票 R2-06b）
-## interface: push(lane, key, job, pri := 0) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats（车道常量 _LANE_EDIT/_LANE_STREAM 下划线：T2 禁 public/packs 引用非下划线常量）· trace（票 R2-03 剖析钩子）· static peak_job_usec / peak_frame_usec（F3 只读）
-## 依赖: Time.get_ticks_usec（墙钟只许出现在本文件，plan §1.4）、ProjectSettings 预算键
-## 可测性: headless GUT tests/unit/test_frame_scheduler.gd（含 STREAM 优先级序 / 缺省 0 = 最高优先级，票 R2-06b）
+## 职责：帧调度器——两档预算、EDIT/STREAM 双车道、同 key 去重、stats（W2-06 基准唯一数据源）；STREAM 车道可选优先级 pri（小者先出，同 pri FIFO；票 R2-06b）；票 R2-13：可续 job（返回下一段 Callable → 回同车道队首，到切片预算让出；loading 档不切片）
+## interface: push(lane, key, job, pri := 0) · cancel(key) · set_budget_usec(u) · pending() · remaining_usec()（内部，票 W2-07）· budget_usec / record / stats（车道常量 _LANE_EDIT/_LANE_STREAM 下划线：T2 禁 public/packs 引用非下划线常量）· trace（票 R2-03 剖析钩子）· static peak_job_usec / peak_frame_usec（F3 只读）· static should_yield() / slice_usec()（票 R2-13）
+## 依赖: Time.get_ticks_usec（墙钟只许出现在本文件，plan §1.4）、ProjectSettings 预算键（frame_budget_usec / loading_budget_usec / job_slice_usec）
+## 可测性: headless GUT tests/unit/test_frame_scheduler.gd（含 STREAM 优先级序 / 缺省 0 = 最高优先级，票 R2-06b；可续 job 4 例，票 R2-13）
 extends Node
 
 const _LANE_EDIT := 0
@@ -45,6 +45,7 @@ var _queues: Array = [[], []]
 var _queued: Dictionary = {}
 # 本帧起始墙钟（remaining_usec 只读用；墙钟仍只此文件，计划 §1.4）
 var _frame_t0: int = 0
+var _running: bool = false  # 正在 _process 内（should_yield 只在这期间为真）
 
 
 # pri（票 R2-06b，只对 STREAM 车道生效）：环距等「越小越急」的整数，小者先出、同 pri 保持 FIFO。
@@ -93,13 +94,51 @@ func clear() -> void:
 	_queued.clear()
 
 
+# ===== 票 R2-13 ①：可续 job =====
+# job 可以返回一个 Callable（下一段）而不是返回值：调度器把它放回同车道队首（保 key 与 pri、不重复计入 _queued），
+# 并在本帧已用 ≥ 切片预算时停止继续执行、留到下一帧。job 内部用 should_yield() 决定是否让出。
+# 切片预算 job_slice_usec：ProjectSettings mc/world/job_slice_usec（> 0 用之；缺省 0 = 走动预算的一半）；
+# loading 档（预算 = loading_budget_usec，进场期）不切片——大 job 连跑，行为与之前一致。返回非 Callable 的旧 job 逐字节不变
+var job_slice_usec: int = int(ProjectSettings.get_setting("mc/world/job_slice_usec", 0))
+static var _inst = null  # should_yield 的静态入口指向当前实例（世界同时只有一个调度器）
+
+
+func _ready() -> void:
+	_inst = self
+
+
+# 当前切片预算（µs）；0 = 不切片（loading 档）
+func slice_usec() -> int:
+	if budget_usec >= loading_budget_usec:
+		return 0
+	return job_slice_usec if job_slice_usec > 0 else budget_usec / 2
+
+
+# 正在 _process 内执行 job？（streamer 的可续 job 被外部直接调用时据此决定一口气跑完而不是返回续段）
+static func is_running() -> bool:
+	return _inst != null and _inst._running
+
+
+# 本帧调度器已用 ≥ 切片预算？（可续 job 在自然边界处问它决定是否让出；不在 _process 内或 loading 档恒为假）
+static func should_yield() -> bool:
+	if _inst == null or not _inst._running:
+		return false
+	var s: int = _inst.slice_usec()
+	return s > 0 and Time.get_ticks_usec() - _inst._frame_t0 >= s
+
+
 func _process(_delta: float) -> void:
-	# 每帧：先排空 LANE_EDIT 再 LANE_STREAM；每个 job 开始前查剩余预算（开始后不打断）
+	# 每帧：先排空 LANE_EDIT 再 LANE_STREAM；每个 job 开始前查剩余预算（开始后不打断）；
+	# 可续 job 每段结束若已到切片预算 → 本帧不再执行任何 job（续段留在队首）
+	_running = true
 	var t0 := Time.get_ticks_usec()
 	_frame_t0 = t0
 	var done := 0
 	var over := false
+	var stop := false
 	for lane: int in [_LANE_EDIT, _LANE_STREAM]:
+		if stop:
+			break
 		var q: Array = _queues[lane]
 		while not q.is_empty():
 			if Time.get_ticks_usec() - t0 >= budget_usec:
@@ -116,12 +155,17 @@ func _process(_delta: float) -> void:
 						best = i
 				item = q[best]
 				q.remove_at(best)
-			_queued.erase(item.key)
 			var jt := Time.get_ticks_usec()
 			var job: Callable = item.job
-			if job.is_valid():
-				job.call()
-			done += 1
+			var res: Variant = job.call() if job.is_valid() else null
+			var continued := res is Callable and (res as Callable).is_valid()
+			if continued:
+				# 续段回队首：key / pri 不变，_queued 条目保留（同 key 同时刻只有一段在队）
+				item.job = res
+				q.push_front(item)
+			else:
+				_queued.erase(item.key)
+				done += 1
 			var ju := Time.get_ticks_usec() - jt
 			if ju > budget_usec:
 				over = true
@@ -130,7 +174,11 @@ func _process(_delta: float) -> void:
 			if ju > peak_job_usec or stats.frames - _peak_job_frame > 60:
 				peak_job_usec = ju
 				_peak_job_frame = stats.frames
+			if continued and should_yield():
+				stop = true
+				break
 	var last := Time.get_ticks_usec() - t0
+	_running = false
 	if last > peak_frame_usec or stats.frames - _peak_frame > 60:
 		peak_frame_usec = last
 		_peak_frame = stats.frames

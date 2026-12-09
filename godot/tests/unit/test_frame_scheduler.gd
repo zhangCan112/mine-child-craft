@@ -1,6 +1,6 @@
 ## test_frame_scheduler.gd — test
-## 职责：W1-04 帧调度器用例 —— 预算不破、超额只计单 job、key 去重、双车道序、cancel、pending 归零；票 R2-06b STREAM 优先级（pri 升序 / 同 pri FIFO / 缺省 0 = 最高优先级）
-## interface: test_budget / test_key_dedup / test_lane_order / test_cancel / test_over_budget / test_stream_priority_order / test_stream_priority_default_and_dedup / test_stream_priority_zero_is_highest
+## 职责：W1-04 帧调度器用例 —— 预算不破、超额只计单 job、key 去重、双车道序、cancel、pending 归零；票 R2-06b STREAM 优先级（pri 升序 / 同 pri FIFO / 缺省 0 = 最高优先级）；票 R2-13 可续 job 4 例（续段回队首保 pri / 到切片预算让出且 loading 档不切 / cancel 续段 / 旧 job 不变）
+## interface: test_budget / test_key_dedup / test_lane_order / test_cancel / test_over_budget / test_stream_priority_order / test_stream_priority_default_and_dedup / test_stream_priority_zero_is_highest / test_resumable_requeues_front_keeps_pri / test_slice_budget_yields / test_cancel_continuation / test_legacy_job_unchanged
 ## 依赖: internal/frame_scheduler.gd（preload）、GUT
 ## 可测性: headless GUT；判定 = 退出码 + junit
 extends GutTest
@@ -138,3 +138,92 @@ func test_stream_priority_zero_is_highest() -> void:
 	_sched.push(FrameScheduler._LANE_STREAM, "far1", func() -> void: order.append("far1"), 1)
 	await _run_frames(1)
 	assert_eq(order, ["edit2", "far1"], "队首 pri 0 快路径 = 最小 pri 先出")
+
+
+# ===== 票 R2-13 ①：可续 job 4 例 =====
+
+# 三段的可续 job：每次调用记一段并返回下一段，最后一段返回 null
+class Seg extends RefCounted:
+	var log: Array = []
+	var busy_usec: int = 0
+	var n: int = 0
+
+	func next() -> Variant:
+		log.append(n)
+		n += 1
+		if busy_usec > 0:
+			var t := Time.get_ticks_usec() # t2:allow wall_clock
+			while Time.get_ticks_usec() - t < busy_usec: # t2:allow wall_clock
+				pass
+		return Callable(self, "next") if n < 3 else null
+
+
+func _three_segments(busy_usec: int) -> Seg:
+	var s := Seg.new()
+	s.busy_usec = busy_usec
+	return s
+
+
+# ① 续段回同车道队首、保 key 与 pri；同 key 重推被忽略；完成后只计 1 个 job、pending 归零
+func test_resumable_requeues_front_keeps_pri() -> void:
+	var order: Array = []
+	var s := _three_segments(0)
+	_sched.push(FrameScheduler._LANE_STREAM, "ra", Callable(s, "next"), 1)
+	_sched.push(FrameScheduler._LANE_STREAM, "b", func() -> void: order.append("b"), 1)
+	_sched.push(FrameScheduler._LANE_STREAM, "ra", func() -> void: order.append("ra-dup"), 0)  # 在队 → 忽略
+	await _run_frames(1)
+	assert_eq(s.log, [0, 1, 2], "三段都执行")
+	assert_eq(order, ["b"], "同 key 重推不执行")
+	assert_eq(_sched.stats.jobs_done, 2, "可续 job 完成只计 1 个（加 b）")
+	assert_eq(_sched.pending(), 0, "完成后 pending 归零")
+
+
+# ② 到切片预算让出：切片 200 µs、每段忙等 300 µs ⇒ 每帧只跑一段；loading 档（预算 = loading 档）不切片 ⇒ 一帧跑完
+func test_slice_budget_yields() -> void:
+	_sched.set_budget_usec(BUDGET)
+	_sched.job_slice_usec = 200
+	var s := _three_segments(JOB_USEC)
+	_sched.push(FrameScheduler._LANE_STREAM, "r", Callable(s, "next"))
+	await _run_frames(1)
+	assert_eq(s.log.size(), 1, "第一帧只跑第一段（已到切片预算 200 µs）")
+	assert_eq(_sched.pending(), 1, "续段在队，pending 不变")
+	await _run_frames(1)
+	assert_eq(s.log.size(), 2, "第二帧跑第二段")
+	await _run_frames(2)
+	assert_eq(s.log, [0, 1, 2], "三段跑完")
+	# loading 档：预算 = loading 档 ⇒ slice_usec = 0、should_yield 恒假 ⇒ 一帧连跑
+	_sched.set_budget_usec(_sched.loading_budget_usec)
+	assert_eq(_sched.slice_usec(), 0, "loading 档切片预算 = 0（不切片）")
+	var s2 := _three_segments(JOB_USEC)
+	_sched.push(FrameScheduler._LANE_STREAM, "r2", Callable(s2, "next"))
+	await _run_frames(1)
+	assert_eq(s2.log, [0, 1, 2], "loading 档一帧连跑三段")
+	_sched.set_budget_usec(BUDGET)
+
+
+# ③ cancel 能取消续段：让出后 cancel(key) → 续段不再执行、pending 归零
+func test_cancel_continuation() -> void:
+	_sched.set_budget_usec(BUDGET)
+	_sched.job_slice_usec = 200
+	var s := _three_segments(JOB_USEC)
+	_sched.push(FrameScheduler._LANE_STREAM, "rc", Callable(s, "next"))
+	await _run_frames(1)
+	assert_eq(s.log.size(), 1, "前置：第一段已跑、续段在队")
+	_sched.cancel("rc")
+	assert_eq(_sched.pending(), 0, "cancel 续段后不在队")
+	await _run_frames(3)
+	assert_eq(s.log.size(), 1, "续段不再执行")
+
+
+# ④ 旧 job 行为不变：无返回值 / 返回非 Callable 的 job 一次跑完，不回队
+func test_legacy_job_unchanged() -> void:
+	var calls := [0, 0]
+	_sched.push(FrameScheduler._LANE_STREAM, "void", func() -> void: calls[0] += 1)
+	_sched.push(FrameScheduler._LANE_STREAM, "int", func() -> int:
+		calls[1] += 1
+		return 5)
+	assert_eq(_sched.pending(), 2, "两 job 在队")
+	await _run_frames(1)
+	assert_eq(calls, [1, 1], "各执行一次")
+	assert_eq(_sched.pending(), 0, "不回队")
+	assert_eq(_sched.stats.jobs_done, 2, "各计 1 个")

@@ -1,9 +1,9 @@
 ## streamer.gd — internal
-## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）；票 R2-10：列新生成时带地形生成动物群（_gen_commit generated 分支，调 internal/spawn_engine.on_column_generated）
+## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）；票 R2-10：列新生成时带地形生成动物群（_gen_commit generated 分支，调 internal/spawn_engine.on_column_generated）；票 R2-13：gen / 提交里的 sky_apply / 横向天光改为可续 job（到切片预算在自然边界让出，loading 档不切）
 ## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _prelight_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
 ## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,light_engine,chunk_view,chunk_mesher,chunk_column,world_topology}
-## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
-## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（粒度靠拆 job）；不用 call_deferred 绕调度器
+## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats；票 R2-13 可续生成等价例）
+## 禁止事项: 本文件外不读 Time.get_ticks_usec；不在 job 中途打断（打断点只在本文件 / 被调引擎函数的自然边界，经 should_yield）；不用 call_deferred 绕调度器
 extends Node
 
 const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
@@ -12,6 +12,7 @@ const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
+const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")  # 票 R2-13：可续 job 问切片预算
 
 var _world = null  # McWorld（attach 注入；服务间只经 Mc.xxx / 注入引用）
 var _sched = null  # frame_scheduler
@@ -121,7 +122,9 @@ func _ring(r: int) -> Array:
 
 
 # gen job：request（纯整数输入）→ 执行（缺省 = _gen_chunk）→ commit（天光/LIT/建列节点/后向依赖）
-func _do_gen(cx: int, cz: int) -> void:
+# 票 R2-13 ②：缺省路径是可续 job——列生成按自然单元让出（_gen_chunk 传 _slice_yield）、提交里的 sky_apply 按区段让出；
+# loading 档 / 不在调度器 _process 内时 should_yield 恒假 ⇒ 一口气跑完（返回 null），与旧行为相同
+func _do_gen(cx: int, cz: int) -> Variant:
 	var c := Vector2i(cx, cz)
 	if _world._columns.has(c):
 		# 票 W1-07 契约 2：load 的列以 LOADING 入表 → recenter 视为未加载推 gen job，
@@ -129,13 +132,13 @@ func _do_gen(cx: int, cz: int) -> void:
 		var loaded = _world._column_at(c)
 		if loaded != null and loaded.state == Column._LOADING:
 			_gen_commit(c, loaded, false)  # 读档入表列：不生成动物群（存档里已有实体）
-		return
+		return null
 	var req := _gen_request(cx, cz)
 	var col = _run_executor("gen", req)
 	if col == HANDLED:
 		# W2-07 桥已接管（列此刻只是空 LOADING，天光 / mesh 推进稍后由桥自行调 _gen_commit 完成）。
 		# 票 R2-10 ②：桥不读档恢复 ⇒ 其 commit 一律是列新生成，走 _gen_commit 缺省 generated = true 带动物群
-		return
+		return null
 	if col == null:
 		# 票 W1-07 验收 ③：槽内有该列存档（卸载落盘的 modified 列）→ 恢复而非重生成
 		if Mc.get("save") != null:
@@ -144,9 +147,47 @@ func _do_gen(cx: int, cz: int) -> void:
 				_world._put_column(c, col)  # _gen_chunk 的入表步骤由这里补（restore 不走 _gen_chunk）
 				# 票 R2-10 ②：读档恢复列与 LOADING 入表同一 generated = false 分支（动物已在实体存档片段）
 				_gen_commit(c, col, false)
-				return
-		col = _world._gen_chunk(cx, cz)
-	_gen_commit(c, col)  # 按生成器新生成
+				return null
+		return _settle(_gen_resume(_world._gen_chunk(cx, cz, _slice_yield)))
+	_gen_commit(c, col)  # 自定义执行器交回的列：按生成器新生成，一次性提交
+	return null
+
+
+# 可续 job 的收尾：由调度器执行（正在 _process 内）→ 原样交回续段；被外部直接调用（测试 / 探针 / loading 之外的
+# 同步路径）→ 当场把续段跑完（此时 should_yield 恒假，不会让出），行为与可续化之前相同
+func _settle(cont: Variant) -> Variant:
+	while cont is Callable and not _FrameScheduler.is_running():
+		cont = (cont as Callable).call()
+	return cont
+
+
+# 列生成的续段：任务 = 续跑一个单元（没让出就继续到完）；返回列 = 生成完 → 接可续提交；null = 列已被卸载
+func _gen_resume(res: RefCounted) -> Variant:
+	if res == null:
+		return null
+	if res.has_method("is_gen_task"):
+		res = _world._gen_chunk(res.c.x, res.c.y, _slice_yield, res)
+		if res == null:
+			return null
+		if res.has_method("is_gen_task"):
+			return _gen_resume.bind(res)
+	var c := Vector2i(res.cx, res.cz)
+	return _commit_step.bind(c, res, LightEngine.sky_apply_new(res))
+
+
+# 让出判定（McWorld._gen_chunk 的回调）：只在调度器 _process 内、走动档为真
+func _slice_yield() -> bool:
+	return _FrameScheduler.should_yield()
+
+
+# 票 R2-13 ②：可续提交——sky_apply 按区段推进，到切片预算让出；做完接 _gen_commit_after_sky（生成动物群等）
+func _commit_step(c: Vector2i, col, st) -> Variant:
+	if _world._column_at(c) != col:
+		return null  # 提交途中列被卸载 → 放弃（recenter 会重推）
+	if LightEngine.sky_apply_step(st, true):
+		return _commit_step.bind(c, col, st)
+	_gen_commit_after_sky(c, col)
+	return null
 
 
 # gen request：seed / 坐标 / 生成器路径序（纯数据，无场景引用）
@@ -163,6 +204,11 @@ func _gen_request(cx: int, cz: int) -> Dictionary:
 #（mesh_gen_bridge）的三处 commit 都是新生成列且不传参；读档恢复 / LOADING 入表两条路径由本文件显式传 false
 func _gen_commit(c: Vector2i, col, generated := true) -> void:
 	LightEngine.sky_apply(col)
+	_gen_commit_after_sky(c, col, generated)
+
+
+# gen commit 的后半（天光已算完）：生成动物群 → LIT → 列节点 → 后向依赖推 mesh
+func _gen_commit_after_sky(c: Vector2i, col, generated := true) -> void:
 	if generated:
 		# 列已在表且 GENERATED（spawn 要求列已加载）；rng 缺省 = 世界种子 × 列坐标派生（同 seed 同分布）
 		_SpawnEngine.on_column_generated(_world, col, c)
@@ -224,15 +270,23 @@ func _neighbors_generated(c: Vector2i) -> bool:
 
 # 票 R2-03：进网格前光照 job（LANE_STREAM，键 light:pre:cx,cz）——R2-02 横向天光一次（檐下 / 水边坡不再全黑；
 # 4 邻列已 GENERATED，对角缺列跳过）+ W5-02 整列方块光；完成后回到 _push_mesh_jobs 推 mesh。
-# 列被卸载 → 直接结束（recenter 会重推 gen）
-func _prelight_job(cx: int, cz: int) -> void:
+# 列被卸载 → 直接结束（recenter 会重推 gen）。
+# 票 R2-13 ②：横向天光改为可续 job——每段推进一步 sky_spread_step，到切片预算返回下一段（保 key / pri），
+# 没让出时与原先一样一口气跑完再接方块光与推网格
+func _prelight_job(cx: int, cz: int) -> Variant:
 	var c := Vector2i(cx, cz)
 	var col = _world._column_at(c)
 	if col == null or col.state < Column._LIT:
-		return
-	LightEngine.sky_spread(_world, c)
-	LightEngine.block_apply(_world, c)
-	_push_mesh_jobs(c)
+		return null
+	return _settle(_prelight_step(LightEngine.sky_spread_new(_world, c)))
+
+
+func _prelight_step(st) -> Variant:
+	if LightEngine.sky_spread_step(_world, st, true):
+		return _prelight_step.bind(st)
+	LightEngine.block_apply(_world, st.c)
+	_push_mesh_jobs(st.c)
+	return null
 
 
 # mesh job：request（纯整数输入：ids/光照/调色板表/border）→ 执行（缺省 = chunk_mesher.build）→ commit

@@ -761,24 +761,79 @@ func _rollback(id: StringName) -> void:
 
 # 生成单列：建列（LOADING）→ 置 _generating → 按 stage 序 / priority 升序 / 注册序逐个 apply
 #（rng.seed = hash([seed, cx, cz, 生成器脚本路径])）→ 重算 heightmap → GENERATED → 清 _generating
-func _gen_chunk(cx: int, cz: int) -> RefCounted:
-	var c := Vector2i(cx, cz)
-	var col: RefCounted = _Column.new(cx, cz)
-	col.state = _Column._LOADING
-	_columns[c] = col
-	_gen_warned.clear()
-	_generating = c
-	_generating_on = true
-	for e in _sorted_generators():
-		var gen: RefCounted = e[0]
-		var rng := RandomNumberGenerator.new()
-		var scp: Script = gen.get_script()
-		rng.seed = hash([_seed, cx, cz, scp.resource_path if scp != null else ""])
-		gen.apply(c, self, rng)
-	_recompute_heightmap(col)
-	col.state = _Column._GENERATED
-	_generating_on = false
-	return col
+# 票 R2-13 ②：可续列生成——yield_cb 有效时，每做完一个自然单元（实现了 apply_step 的生成器的一步 / 一个整体 apply /
+# 重算高度图）问它一次，要就让出：返回 _GenTask（调用方经本函数的 task 参数续跑）；做完返回列。
+# 不传 yield_cb（测试 / 自定义执行器 / loading 档之外的直接调用）⇒ 一口气跑完，与原先逐字节相同
+func _gen_chunk(cx: int, cz: int, yield_cb: Callable = Callable(), task: RefCounted = null) -> RefCounted:
+	if task == null:
+		var c := Vector2i(cx, cz)
+		task = _GenTask.new()
+		task.c = c
+		task.col = _Column.new(cx, cz)
+		task.col.state = _Column._LOADING
+		_columns[c] = task.col
+		_gen_warned.clear()
+	task.yield_cb = yield_cb
+	return _gen_run(task)
+
+
+# 推进一个可续列生成；返回：做完 = 列，让出 = _GenTask，列已被卸出世界 = null。
+# _generating_on 只在本函数执行期间为真（让出期间为假：别的列的 edit / fill 照常，不会被生成快速路径误拒）
+func _gen_run(task: RefCounted) -> RefCounted:
+	var c: Vector2i = task.c
+	var col: RefCounted = task.col
+	if _columns.get(c) != col:
+		return null  # 生成途中列被卸载（recenter）→ 放弃
+	var gens: Array = _sorted_generators()
+	while true:
+		_generating = c
+		_generating_on = true
+		var finished := true
+		var gi: int = task.gi
+		if gi < gens.size():
+			var gen: RefCounted = gens[gi][0]
+			if task.rng == null:
+				var rng := RandomNumberGenerator.new()
+				var scp: Script = gen.get_script()
+				rng.seed = hash([_seed, c.x, c.y, scp.resource_path if scp != null else ""])
+				task.rng = rng
+			if gen.has_method("apply_step"):
+				# 票 R2-13：可选协议——apply_step(c, world, rng, state) 做一个自然单元，真 = 没做完（可在此让出）
+				finished = not bool(gen.call("apply_step", c, self, task.rng, task.gstate))
+			else:
+				gen.apply(c, self, task.rng)
+				finished = true
+			if finished:
+				task.gi = gi + 1
+				task.rng = null
+				task.gstate = {}
+		_generating_on = false
+		if finished and task.gi >= gens.size():
+			if not task.hm_done:
+				task.hm_done = true
+				_recompute_heightmap(col)
+			else:
+				col.state = _Column._GENERATED
+				_generating_on = false
+				return col
+		if task.yield_cb.is_valid() and bool(task.yield_cb.call()):
+			_generating_on = false
+			return task
+	return null  # 不可达（循环内必返回）
+
+
+# 票 R2-13：可续列生成的状态（不进公开 API；streamer 经 _gen_chunk 的 task 参数续跑）
+class _GenTask extends RefCounted:
+	var c: Vector2i = Vector2i.ZERO
+	var col: RefCounted = null
+	var gi: int = 0  # 当前生成器下标
+	var rng: RandomNumberGenerator = null  # 当前生成器的 rng（seed = hash([seed, cx, cz, 脚本路径])）
+	var gstate: Dictionary = {}  # 当前生成器自有状态（apply_step 用）
+	var hm_done: bool = false
+	var yield_cb: Callable = Callable()
+
+	func is_gen_task() -> bool:
+		return true
 
 
 # stage 序 → priority 升序 → 注册序（sort_custom 非稳定，注册序作末键）

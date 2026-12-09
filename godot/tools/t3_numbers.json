@@ -11,7 +11,7 @@
     "23.5": "lethal_fall", "0.05": "exhaustion_jump", "0.005": "exhaustion_mine"
   },
   "file_allow": {
-    "godot/mc_engine/internal/light_engine.gd": { "2147483648": "INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；票 R2-03）" },
+    "godot/mc_engine/internal/light_engine.gd": { "2147483648": "INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；票 R2-03）", "64": "BFS 每弹出 64 格查一次切片预算（剖析结构常量，非玩法数值；票 R2-13）" },
     "godot/mc_engine/internal/spawn_engine.gd": {
       "12": "刷怪轮转切片 N：每列 ≤ 12 刻被扫一次（性能结构常量，非玩法数值；票 R2-03）",
       "25": "刷怪轮转切片每刻最少扫描列数（小世界整批；票 R2-03）"

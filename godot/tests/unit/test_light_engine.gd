@@ -9,6 +9,7 @@ extends GutTest
 
 const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const Column := preload("res://mc_engine/internal/chunk_column.gd")
+const FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")  # 票 R2-13：可续 sky_apply 经真调度器分片
 
 const PACK: StringName = &"w5_light_test"
 const _IDS := {
@@ -194,3 +195,79 @@ func test_sky_spread_overhang() -> void:
 	# 二次传播幂等（只升不降，已 ≥ 不写）
 	var changed2: Dictionary = LightEngine.sky_spread(Mc.world, Vector2i.ZERO)
 	assert_eq(changed2.size(), 0, "二次传播无变化")
+
+
+# ⑩ 票 R2-13：可续 sky_spread（每个让出点都让）与一次性执行结果逐字节相同——天光数组逐格、变化集合相同
+func _overhang_world() -> void:
+	var col := _col()
+	for dz in range(4, 13):  # 一道石檐（多格，横向传播有实际工作量）+ 保活石
+		_put_col(col, 8, 20, dz, &"minecraft:stone")
+		_put_col(col, 8, 0, dz, &"minecraft:stone")
+	for dx in range(3, 7):
+		_put_col(col, dx, 20, 4, &"minecraft:stone")
+	Mc.world._recompute_heightmap(col)
+	LightEngine.sky_apply(col)
+
+
+func _sky_snapshot() -> PackedByteArray:
+	var out := PackedByteArray()
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	for sy in range(Column._SECTION_COUNT):
+		var sec = col.section_at(sy)
+		if sec == null:
+			out.append(255)  # 空区段标记
+			continue
+		out.append(254)
+		out.append_array(sec.sky)
+	return out
+
+
+func test_sky_spread_resumable_equals_oneshot() -> void:
+	_overhang_world()
+	var changed: Dictionary = LightEngine.sky_spread(Mc.world, Vector2i.ZERO)
+	var snap: PackedByteArray = _sky_snapshot()
+	assert_eq(_sky(Mc.world._column_at(Vector2i.ZERO), 8, 19, 8), 14, "前置：一次性执行檐下 14")
+	# 同一世界重来：重建同款列，可续版每个让出点都让
+	Mc.world._columns.clear()
+	_overhang_world()
+	var st = LightEngine.sky_spread_new(Mc.world, Vector2i.ZERO)
+	st.force_yield = true
+	var steps := 0
+	while LightEngine.sky_spread_step(Mc.world, st, true):
+		steps += 1
+		assert_lt(steps, 5000, "让出次数有上限（不会停不下来）")
+	assert_gt(steps, 12, "强制让出下确实分了多段（实测 %d 次让出）" % steps)
+	assert_eq(st.changed, changed, "变化区段集合相同")
+	assert_eq(_sky_snapshot(), snap, "天光数组逐字节相同（一次性 vs 强制分片）")
+
+
+# ⑪ 票 R2-13：可续 sky_apply（经真调度器、切片预算 1 µs ⇒ 每个区段后都让出）与一次性执行天光数组逐字节相同
+class SkyJob extends RefCounted:
+	var st = null
+	var n: int = 0
+
+	func next() -> Variant:
+		n += 1
+		return Callable(self, "next") if LightEngine.sky_apply_step(st, true) else null
+
+
+func test_sky_apply_resumable_equals_oneshot() -> void:
+	_overhang_world()
+	LightEngine.sky_apply(Mc.world._column_at(Vector2i.ZERO))
+	var snap: PackedByteArray = _sky_snapshot()
+	Mc.world._columns.clear()
+	_overhang_world()
+	var sched = FrameScheduler.new()
+	add_child_autofree(sched)
+	sched.set_budget_usec(4000)
+	sched.job_slice_usec = 1  # 每个区段做完都已超 ⇒ 下一帧再继续
+	var job := SkyJob.new()
+	job.st = LightEngine.sky_apply_new(Mc.world._column_at(Vector2i.ZERO))
+	sched.push(FrameScheduler._LANE_STREAM, "sky", Callable(job, "next"))
+	for i in range(40):
+		await get_tree().process_frame
+		if sched.pending() == 0:
+			break
+	assert_eq(sched.pending(), 0, "可续 sky_apply 跑完")
+	assert_gt(job.n, 4, "确实分了多段（实测 %d 段）" % job.n)
+	assert_eq(_sky_snapshot(), snap, "天光数组逐字节相同（一次性 vs 经调度器分片）")

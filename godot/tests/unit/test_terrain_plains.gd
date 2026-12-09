@@ -1,5 +1,5 @@
 ## test_terrain_plains.gd — test
-## 职责：W1-05 验收 GUT：同 seed SHA / 顺序无关 / 边界树冠 / 基岩渐变 / 静水 / 快速路径 / 邻列隔离
+## 职责：W1-05 验收 GUT：同 seed SHA / 顺序无关 / 边界树冠 / 基岩渐变 / 静水 / 快速路径 / 邻列隔离；票 R2-13 强制分片的可续列生成与一次性逐字节相同
 ## interface: test_*（GUT 用例）+ _fresh_world / _sha / _gen_all / _tree_cells 辅助
 ## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks.gd、packs/vanilla/gen/*、McGenerator
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定只认退出码 + junit
@@ -105,6 +105,35 @@ func _tree_cells(t: Dictionary, nc: Vector2i) -> Dictionary:
 	for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		out[Vector3i(tx + d.x, base + th + 1, tz + d.y)] = _LEAF
 	return out
+
+
+# ①b 票 R2-13：强制每个让出点都让的可续列生成（_gen_chunk 传恒真的 yield_cb）→ 与一次性生成 SHA-256 逐字节相同、
+# 高度图相同（rng 调用顺序不变是硬要求：基岩渐变逐格用 rng）
+func test_sliced_gen_identical() -> void:
+	_Fixture.register()
+	var cells := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)]
+	var first := {}
+	var hm := {}
+	_fresh_world(7)
+	_gen_all(cells)
+	for c in cells:
+		first[c] = _sha(c.x, c.y)
+		hm[c] = PackedInt32Array(Mc.world._column_at(c).heightmap)
+	_fresh_world(7)
+	var always := func() -> bool: return true
+	var pauses := 0
+	for c in cells:
+		var res: RefCounted = Mc.world._gen_chunk(c.x, c.y, always)
+		while res != null and res.has_method("is_gen_task"):
+			pauses += 1
+			res = Mc.world._gen_chunk(c.x, c.y, always, res)
+		assert_ne(res, null, "分片生成做完返回列")
+		assert_eq(res.state, 2, "列状态 GENERATED")
+	for c in cells:
+		assert_eq(_sha(c.x, c.y), first[c], "列 %s 分片生成与一次性逐字节相同" % c)
+		assert_eq(PackedInt32Array(Mc.world._column_at(c).heightmap), hm[c], "列 %s 高度图相同" % c)
+	assert_gt(pauses, 16 * cells.size(), "确实分了很多段（实测让出 %d 次）" % pauses)
+	assert_false(Mc.world._generating_on, "让出期间 / 做完后生成快速路径关闭")
 
 
 # ① 同 seed 两次生成四列 → SHA-256 逐字节相同
