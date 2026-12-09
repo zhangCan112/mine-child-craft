@@ -1,6 +1,6 @@
 ## mc_entities.gd — public
 ## 职责：实体服务（Mc.entities）：def 注册、spawn / 清单、原生实体射线与球形重叠、内置 mc:item / mc:xp_orb、进场期模型预热写入懒建缓存（票 G-03，自驱）
-## interface: register / spawn / all / count_in / raycast / overlap · _save_list / _load_list（W1-07 meta 接线） · _prewarm_model_ids / _prewarm_drive / _prewarm_step（G-03，内部） · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
+## interface: register / spawn / all / count_in / raycast / overlap · _save_list / _load_list（W1-07 meta 接线） · _clear_all（世界结束清场，R2-12 ①，内部） · _prewarm_model_ids / _prewarm_drive / _prewarm_step（G-03，内部） · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
 ## 依赖: Mc（门面）、McEntity / McEntityDef / McRayHit、world_topology（floor_pos / chunk_of）、internal/model_builder.gd
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、tests/unit/test_model_prewarm.gd）
 ## 禁止事项: 包内 PhysicsDirectSpaceState3D 只许出现在本文件；不做刷怪条件判定（can_spawn 钩子归后续票）；不做 goal / 刷怪（W7–8）
@@ -55,6 +55,8 @@ func _ready() -> void:
 	orb.visual = null
 	orb.despawns = false
 	register(orb)
+	# 票 R2-12 ①：世界结束清场挂 world_ended（API §3.10；McGame._do_end 在存档落盘之后派发 ⇒ 掉落物片段不漏）
+	Mc.events.on(&"world_ended", _clear_all)
 
 
 # 仅注册期：世界已开（且不在包登记窗口内）→ 忽略；重复 id 同
@@ -256,6 +258,20 @@ func _prewarm_drive() -> void:
 # despawn 回调：移出清单（非公开成员，仅供 McEntity 调用）
 func _forget(e: McEntity) -> void:
 	_list.erase(e)
+
+
+# 票 R2-12 ①：世界结束清场（world_ended 回调，McGame._do_end 存档落盘后派发）。此前 end_world 不清实体 ⇒ 重进后上一会话的 mob 仍留在树里，
+# 新世界又按地形生成一遍 ⇒ 被动每会话 +10（实测 10 → 20 → 30 → 40，R2-12 reload_probe）。mob 不入存档
+#（_save_list 只收 item / xp_orb），读档后动物由未改动列的地形生成重建；未加载列挂起条目同清（跨世界残留）
+func _clear_all(_args: Array = []) -> void:
+	var alive: Array[McEntity] = []
+	for e in _list:
+		if e != null and is_instance_valid(e) and not e._dead:
+			alive.append(e)
+	for e in alive:
+		e.despawn(false)
+	_list.clear()
+	_pending.clear()
 
 
 # W2-05 实体持久化快照（只收 kind item / xp_orb；mob W7+）：[{id, pos:[x,y,z], data}]

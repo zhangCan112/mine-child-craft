@@ -23,14 +23,17 @@ func _ready() -> void:
 		# → 页内覆写为 no-op（只影响本基准页的自动测量，不进玩法路径）
 		JavaScriptBridge.eval(
 			"HTMLCanvasElement.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};", true)
-	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（票 W4-05 契约 ⑤）
 	_run()
 
 
 func _run() -> void:
 	var loading: Node = load("res://app/loading.tscn").instantiate()
 	add_child(loading)
+	await get_tree().process_frame  # 票 R2-12 ②：加载页先画一帧，再载包（与 app/play 同序）
+	if not is_inside_tree():
+		return
+	if not Mc.packs.has(&"vanilla"):
+		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（票 W4-05 契约 ⑤）
 	var t_entry := Time.get_ticks_usec()
 	var sig: Signal = Mc.game.start_world({"seed": 1, "view_radius": 6})
 	# 票 R2-06：加载页显式按进场就绪圈内圈 ready_radius = 2 计数 → entry_s 自此为「内圈就绪」口径，

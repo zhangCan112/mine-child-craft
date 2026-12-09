@@ -57,6 +57,11 @@ var _in_water: bool = false
 # 票 R2-10（lead 裁决）：实体模拟范围——_frozen = 本刻在 rule entity_tick_range 之外（只对 mob）：不跑 goal / 寻路 /
 # 积分 / 消失·燃烧·溺水，物理帧不 move_and_slide（与原版模拟距离外不 tick 一致）；每刻在 _on_clock_tick 判一次
 var _frozen: bool = false
+# 票 R2-12 ③：空闲 mob 物理帧跳步——_idle = 上一刻积分时落地且速度为零；_slide_tick = 本物理帧是 tick 帧（空闲也滑一次）
+var _idle: bool = false
+var _slide_tick: bool = false
+# 票 R2-12 甲①：摆腿姿态是否已写过首次（静止 mob 只在首刻定姿态，之后有位移才重写骨骼）
+var _swing_init: bool = false
 
 # 票 W7-03 表现层内部状态（非登记成员）：_mats 实例材质（红闪 / 渐隐）· _mat_base 材质底色 ·
 # _flash_left 红闪剩余刻 · _dying_left / _death_total 倒地剩余 / 总刻 · _last_pos 上刻位置（摆腿位移）
@@ -150,6 +155,7 @@ func _ready() -> void:
 func _on_clock_tick(_n: int) -> void:
 	if def == null:
 		return
+	_slide_tick = true
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		_tick_item_orb()
 		return
@@ -199,6 +205,7 @@ func _out_of_sim_range() -> bool:
 func _integrate() -> void:
 	if def == null or def.physics_kind == &"static" or def.physics_kind == &"ballistic":
 		return
+	_idle = false
 	var mult := _speed_mult()
 	if def.physics_kind == &"flyer":
 		var w: Vector3 = _wish
@@ -246,6 +253,8 @@ func _integrate() -> void:
 		_v.y = maxf(_v.y, float(data["wish_y"]))
 	velocity = (_v + _impulse) * 20
 	_impulse = Vector3.ZERO
+	# 票 R2-12 ③：空闲判定（落地且本刻速度为零）——非 tick 物理帧跳过 move_and_slide（见 _physics_process）
+	_idle = is_on_floor() and velocity.is_zero_approx()
 
 
 # goal 写的每刻速度倍率（缺省 1；非法值忽略）
@@ -411,8 +420,13 @@ func _physics_process(_delta: float) -> void:
 		return
 	# mob（character / flyer）：velocity 已在 tick 积分，物理 3 帧保持（S-05 口径）；ballistic / static 不动（W8-01）；
 	# 票 R2-10：模拟范围外（_frozen，每刻判一次）不 move_and_slide
+	# 票 R2-12 ③：空闲 mob（_idle = 落地且速度为零）只在 tick 帧滑一次（每刻一次落地复核，脚下被挖 ≤ 1 刻内恢复下落），
+	# 其余物理帧跳过——站着的动物占多数，省掉的是无谓的形状查询；有速度 / 悬空 / 冻结的照常
 	if def.kind == &"mob" and def.physics_kind != &"static" and def.physics_kind != &"ballistic" \
 			and not _frozen:
+		if _idle and not _slide_tick:
+			return
+		_slide_tick = false
 		move_and_slide()
 
 
@@ -748,6 +762,7 @@ func launch(v: Vector3) -> void:
 		_v = v / float(20)  # 票 W8-02：projectile 按 _v（格/刻）每刻积分 + 扫掠
 	elif def != null and def.kind == &"mob":
 		_impulse += v / float(20)
+		_idle = false  # 票 R2-12 ③：发射 / 击退立即生效，不等下一刻的空闲判定翻转
 
 
 # 寻路（W7-02 实装）：AStarGrid2D 包装（internal/nav_grid.gd，懒建）；不可达 → nav_finished(false)
@@ -957,12 +972,16 @@ func _tick_visual() -> void:
 	if _visual == null or not is_instance_valid(_visual):
 		return
 	# 摆腿：data._swing 累加（白盒保留键）；amp / per_block 全经 rule（零包 0 ⇒ 不摆）
-	var per := float(_Rule.value(&"limb_swing_per_block"))
-	var amp := float(_Rule.value(&"limb_swing_amp"))
-	if per > 0 and amp > 0 and _visual.get_meta(&"humanoid", false):
-		var dist := Vector2(global_position.x - _last_pos.x, global_position.z - _last_pos.z).length()
-		data["_swing"] = float(data.get("_swing", 0)) + dist * per
-		_ModelBuilder.apply_swing(_visual, float(data["_swing"]), amp)
+	# 票 R2-12 甲①：只有位移 > 0（真有摆腿输入）或首次（定姿态）才累加并写骨骼；静止 / 冻结的 mob 不再每刻重写同一姿态
+	var ddx := global_position.x - _last_pos.x
+	var ddz := global_position.z - _last_pos.z
+	if _visual.get_meta(&"humanoid", false) and (ddx != 0.0 or ddz != 0.0 or not _swing_init):
+		var per := float(_Rule.value(&"limb_swing_per_block"))
+		var amp := float(_Rule.value(&"limb_swing_amp"))
+		if per > 0 and amp > 0:
+			data["_swing"] = float(data.get("_swing", 0)) + Vector2(ddx, ddz).length() * per
+			_ModelBuilder.apply_swing(_visual, float(data["_swing"]), amp)
+		_swing_init = true
 	_last_pos = global_position
 	# 红闪复原
 	if _flash_left > 0:

@@ -21,17 +21,21 @@ func _ready() -> void:
 	_enter()
 
 
-# 起世界（世界未起时才有效）：①vanilla 包 ②loading → start_world(seed 1, slot 1) ③HUD / 指针
+# 起世界（世界未起时才有效）：①loading 页（先画一帧） ②vanilla 包（生成器随包 _setup 注册） ③start_world(seed 1, slot 1) ④HUD / 指针
 # 锁定 / E·ESC 由 McGame → HUD 世界起钩接手，本场景成功后什么都不做
 func _enter() -> void:
 	if _entering or (Mc.game.player != null and is_instance_valid(Mc.game.player)):
 		return
 	_entering = true
 	_clear_ended_ui()
-	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（卸载随包回滚）
+	# 票 R2-12 ②：先出加载页并画出至少一帧，再载包（首次约 0.3–0.6 s，此前发生在加载页出现前 ⇒ PO 见一次无提示停顿）
 	var loading: Control = load("res://app/loading.tscn").instantiate()
 	add_child(loading)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return  # 等待期间场景已拆（_exit_tree）
+	if not Mc.packs.has(&"vanilla"):
+		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（卸载随包回滚）
 	var radius := int(ProjectSettings.get_setting("mc/world/view_radius_chunks", 6))
 	var sig: Signal = Mc.game.start_world({"seed": 1, "save_slot": 1})
 	# 票 R2-06：加载页按进场就绪圈内圈计数（缺省 mini(2, radius)，与 start_world 同口径）；全量 R 后台补齐

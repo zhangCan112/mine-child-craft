@@ -1,6 +1,6 @@
 ## test_spawning_passive.gd — test
 ## 职责：票 W9-04 验收 4 GUT（被动节拍组）——白天平原刷被动 ∈ (0, 10] 且成群 ≥ 2 / 石头地不刷 / 节拍 0 不刷 / 预放 10 封顶不再增（票 R1-04 ③：自 test_spawning.gd 拆出）；票 R2-10：节拍刻全量扫描候选 / 列新生成带动物群且不受类别上限封顶 / 概率 0 不刷 / LOADING 入表路径不刷 / 批量桥接管列同样生成（R=4 小世界）
-## interface: test_passive_day_spawn / test_passive_stone_no_spawn / test_passive_interval_zero / test_passive_cap · test_passive_beat_scans_all_candidates / test_gen_spawn_group_on_new_column / test_gen_spawn_zero_rule_no_animals / test_gen_spawn_not_on_restored_column / test_gen_spawn_on_bridge_handled_column（GUT）
+## interface: test_passive_day_spawn / test_passive_stone_no_spawn / test_passive_interval_zero / test_passive_cap · test_passive_beat_scans_all_candidates / test_gen_spawn_group_on_new_column / test_gen_spawn_zero_rule_no_animals / test_gen_spawn_not_on_restored_column / test_gen_spawn_on_bridge_handled_column / test_gen_passive_not_growing_across_reload（R2-12 ①）（GUT）
 ## 依赖: spawn_fixture（def / 真世界 / 昼夜 / 可站格 / rule 句柄）、Mc.game._spawn_tick 直连、internal/spawn_engine.tick 白盒、Mc.game._streamer._do_gen / set_executor 白盒（纯函数无 await）
 ## 可测性: headless GUT（godot-headless.test.js 包装）；被动节拍按 rule spawn_passive_interval，2000 tick 覆盖多个节拍；R2-10 各例用 can_spawn 计数探针钩子，不跑周期刷怪 tick；世界起手带地形生成动物 ⇒ W9-04 四例先清场
 ## 禁止事项: 不碰 addons/；不改引擎只调公开面 + 白盒列读（测试允许）；R2-10 例的动物只来自列生成路径（新列远离加载区）
@@ -272,3 +272,34 @@ func test_gen_spawn_on_bridge_handled_column() -> void:
 	assert_false(herd.is_empty(), "桥接管的新生成列带动物群（实测 %d 只）" % herd.size())
 	assert_true(herd.size() <= 4, "群规模不超 rule 上界 4（实测 %d）" % herd.size())
 	st.set_executor(Callable())
+
+
+# ===== 票 R2-12 ①：存档 → 重进 3 次被动总数不增长（修复前 end_world 不清实体 ⇒ 每会话 +本世界地形生成数）=====
+# 判据：首次进场被动数 n0 > 0；每次 end_world(true) 后实体清单为空；同槽重进后被动数 == n0（地形生成 rng 由种子 × 列坐标派生，
+# 同 seed 同分布；周期性刷新关掉 = 只留地形生成路径，排除节拍刻补刷的抖动）
+func test_gen_passive_not_growing_across_reload() -> void:
+	var slot := 1
+	Mc.save.delete(slot)
+	SF.push_rules({"spawn_passive_interval": 0})
+	var opts := {"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": slot}
+	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	_push_gen_rules(0.5)
+	var ok: bool = await Mc.game.start_world(opts)
+	assert_true(ok, "首次 start_world 前置")
+	var n0 := Mc.entities.count_in(&"passive")
+	assert_true(n0 > 0, "首次进场带地形生成动物（实测 %d）" % n0)
+	for i in range(3):
+		var ended := {"ok": false}
+		Mc.events.on(&"world_ended", func() -> void: ended["ok"] = true)
+		await Mc.game.end_world(true)
+		assert_true(bool(ended["ok"]), "第 %d 次 end_world 派发 world_ended" % (i + 1))
+		assert_eq(Mc.entities.all().size(), 0, "第 %d 次 end_world 后实体清单为空" % (i + 1))
+		assert_eq(Mc.entities._pending.size(), 0, "第 %d 次 end_world 后挂起表为空" % (i + 1))
+		var ok2: bool = await Mc.game.start_world(opts)
+		assert_true(ok2, "第 %d 次重进 start_world 前置" % (i + 1))
+		var n := Mc.entities.count_in(&"passive")
+		# 容差 ≤ 一群（rule 上界 4）：重进以存档出生点重定心，边缘一列是否在加载区与首次起手的螺旋找点不同 ⇒ 该列的群可有可无；
+		# 「增长」的判据 = 超过一群（修复前每会话 +n0）
+		assert_true(n <= n0 and n0 - n <= 4,
+			"第 %d 次重进被动数不增长（首次 %d，实测 %d）" % [i + 1, n0, n])
+	Mc.save.delete(slot)

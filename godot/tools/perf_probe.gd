@@ -39,6 +39,7 @@ var _warmup := 1
 var _radius := -1
 var _ready_radius := -1  # --ready-radius=N（票 R2-06）；< 0 = 不传 → 引擎缺省 mini(2, R)
 var _tag := ""
+var _no_gen_animals := false  # --no-gen-animals（票 R2-12 受控对照）
 
 # ---------- 录制态 ----------
 var _phase := "entry"  # entry | warmup | record | done
@@ -102,6 +103,8 @@ func _ready() -> void:
 			_ready_radius = arg.get_slice("=", 1).to_int()  # 票 R2-06：进场就绪内圈；< 0 = 引擎缺省 mini(2, R)
 		elif arg.begins_with("--tag="):
 			_tag = arg.get_slice("=", 1)
+		elif arg == "--no-gen-animals":
+			_no_gen_animals = true  # 票 R2-12：经 rule 钩子把 spawn_gen_passive_chance 压 0（受控对照用，不改包数据）
 		else:
 			printerr("perf_probe: unknown arg: " + arg)
 			get_tree().quit(2)
@@ -124,6 +127,12 @@ func _ready() -> void:
 func _run() -> void:
 	if not Mc.packs.has(&"vanilla"):
 		Mc.packs.load("res://packs/vanilla")
+	if _no_gen_animals:
+		var base_rule := Mc.hooks.get_hook(&"rule")
+		Mc.hooks.set_hook(&"rule", func(name: StringName, default: Variant) -> Variant:
+			if name == &"spawn_gen_passive_chance":
+				return 0.0
+			return base_rule.call(name, default) if base_rule.is_valid() else default)
 	Mc.game._ensure_scheduler()
 	var sched = Mc.game._scheduler
 	sched.trace = _on_job

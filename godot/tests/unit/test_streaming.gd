@@ -1,7 +1,7 @@
 ## test_streaming.gd — test
 ## 职责：W1-06 验收 GUT —— start_world 出生区就绪、走 32 区块无缝（READY/天光/接缝）、滞回、
 ##       脏区块重建（含边界邻列）、pause 停 tick、end_world 清场；票 R2-04：挖洞露天空根因（_build_border 取邻列邻接层）—— 跨列界 / 跨区段界 1×1×2 洞六向面 + 挖空区段清残留
-## interface: test_start_world / test_section_nodes_have_visibility_range / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）/ test_water_across_chunk_border_no_seam_face（票 R2-09）
+## interface: test_start_world / test_section_nodes_have_visibility_range / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）/ test_water_across_chunk_border_no_seam_face（票 R2-09）/ test_section_collision_is_boxes（票 R2-12 乙）
 ## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks.gd、packs/vanilla/gen/*、白盒 Mc.world._streamer
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
 ## 禁止事项: 不读 Time.get_ticks（T2 whitebox）；不改判据
@@ -467,3 +467,92 @@ func test_water_across_chunk_border_no_seam_face() -> void:
 	assert_eq(st._fluid_border(b, 20)[0][7 + 16 * 1], 0, "挖空后表项 = 0（邻为空气）")
 	assert_gte(_plane_verts(st._views[b], 20, Vector3(1, 0, 0), Vector3(16, 1, 7), Vector3(16, 2, 8)), 4,
 		"水|空气：B 侧水格朝 c 的 +X 面已画（湖岸不缺面）")
+
+
+# 票 R2-12 乙：区段碰撞体是合并长方体——起世界后区段节点下的碰撞形状全是 BoxShape3D、无三角网格；
+# 挖一格重建后仍是盒子且盒数不减（挖不穿实心区）。输出每区段盒数分布 p50 / p95 / max 供抄录
+func test_section_collision_is_boxes() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var counts := _collision_census()
+	assert_gt(counts["shapes"], 0, "有碰撞形状")
+	assert_eq(int(counts["trimesh"]), 0, "无三角网格碰撞（实测 %d）" % int(counts["trimesh"]))
+	assert_eq(int(counts.get("other", 0)), 0, "碰撞形状全是 BoxShape3D（非盒子 %d 个）" % int(counts.get("other", 0)))
+	var per: Array = counts["per_section"]
+	per.sort()
+	print("[collision_boxes] sections=%d shapes=%d per_section p50=%d p95=%d max=%d" % [
+		per.size(), int(counts["shapes"]), per[per.size() / 2], per[mini(per.size() - 1, int(per.size() * 0.95))], per.back()])
+	# 挖出生点脚下一格 → 该区段重建，仍是盒子
+	var sc := _Topology.floor_pos(Mc.game.player.global_position)
+	var foot := Vector3i(sc.x, sc.y - 1, sc.z)
+	assert_false(Mc.world.get_block(foot).is_air(), "前置：脚下非空气")
+	assert_true(Mc.world.edit(foot, McBlockState.new()), "挖脚下格")
+	var st: Node = Mc.world._streamer
+	st._mesh_job(sc.x >> 4, sc.z >> 4, (sc.y - 1 + 64) >> 4)
+	var c2 := _collision_census()
+	assert_eq(int(c2["trimesh"]), 0, "重建后仍无三角网格碰撞")
+	assert_gt(int(c2["shapes"]), 0, "重建后仍有盒子")
+
+
+	# 直接调 sync_section：result 缺 section / solid_pal → 回落三角网格；带两键（区段引用 + 实心调色板）→ 盒子
+	var tmpl: Script = (st._views[Vector2i(sc.x >> 4, sc.z >> 4)] as Node).get_script()
+	var v1: Node3D = tmpl.new()
+	add_child_autofree(v1)
+	var res := _one_tri_result()
+	v1.sync_section(0, res, 0)
+	assert_eq(_shape_kinds(v1), "ConcavePolygonShape3D", "缺 section / solid_pal → 回落三角网格")
+	var sec = Mc.world._column_at(Vector2i(sc.x >> 4, sc.z >> 4)).section_at((sc.y - 1 + 64) >> 4)
+	res["section"] = sec
+	res["solid_pal"] = st._pal_table(sec, "solid")
+	v1.sync_section(0, res, 0)
+	assert_eq(_shape_kinds(v1), "BoxShape3D", "result 带 section + solid_pal → 盒子碰撞")
+
+
+# 一个三角形的 solid 流 + 空 decor 流（最小区段网格结果）
+func _one_tri_result() -> Dictionary:
+	var solid: Array = []
+	solid.resize(Mesh.ARRAY_MAX)
+	solid[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)])
+	solid[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	solid[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	var decor: Array = []
+	decor.resize(Mesh.ARRAY_MAX)
+	decor[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	return {"solid": solid, "decor": decor}
+
+
+func _shape_kinds(node: Node3D) -> String:
+	var kinds := {}
+	for mi in node.get_children():
+		for body in mi.get_children():
+			if not (body is CollisionObject3D):
+				continue
+			var st: CollisionObject3D = body
+			for own in st.get_shape_owners():
+				for k in range(st.shape_owner_get_shape_count(own)):
+					kinds[st.shape_owner_get_shape(own, k).get_class()] = true
+	return ",".join(kinds.keys())
+
+
+func _collision_census() -> Dictionary:
+	var out := {"shapes": 0, "trimesh": 0, "per_section": []}
+	for view in Mc.world._chunk_root.get_children():
+		for mi in view.get_children():
+			var n := 0
+			for body in mi.get_children():
+				if not (body is StaticBody3D):
+					continue
+				for own in (body as StaticBody3D).get_shape_owners():
+					var st: CollisionObject3D = body
+					for k in range(st.shape_owner_get_shape_count(own)):
+						var sh = st.shape_owner_get_shape(own, k)
+						out["shapes"] = int(out["shapes"]) + 1
+						n += 1
+						if sh is ConcavePolygonShape3D:
+							out["trimesh"] = int(out["trimesh"]) + 1
+						elif not (sh is BoxShape3D):
+							out["other"] = int(out.get("other", 0)) + 1
+			if n > 0:
+				(out["per_section"] as Array).append(n)
+	return out

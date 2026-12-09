@@ -426,6 +426,11 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		sec.dirty_mesh = false
 		var view = _views.get(c)
 		if view != null and is_instance_valid(view):
+			# 票 R2-12：碰撞体构建所需的区段实心位图由调用方传入（区段只读引用 + 实心调色板，口径同 _pal_table("solid")）；
+			# GDScript 与 Web 批量桥两条路径都经此处，统一在这里补
+			if res is Dictionary:
+				(res as Dictionary)["section"] = sec
+				(res as Dictionary)["solid_pal"] = _pal_table(sec, "solid")
 			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
 	if col.state >= Column._READY:
 		return

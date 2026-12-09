@@ -1,7 +1,7 @@
 ## mc_world.gd — public
 ## 职责：McWorld 服务（Mc.world）：区块数据门面 + 坐标换算 + 编辑入口（engine-api §3.1 十八成员，W8-02 加 explode）；fluid_level 静态水口径 + 引擎持有 WorldEnvironment（票 W6-03 水下视觉切换；票 G-02：环境实例化 + 天空色随昼夜 + 距离雾随视距）
 ## interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
-## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas}
+## 依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas,nav_grid（缓存作废通知）}
 ## 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
 ## 禁止事项: 不在公开签名出现 Section / ChunkColumn 类型名；生成 / 光照 / 流式各归其票
 class_name McWorld
@@ -29,6 +29,7 @@ const _FOG_LENGTH_BLOCKS := 1.5  # t3:allow 1.5 区块 = 雾程长度 24 格（�
 const _CAM_FAR_BLOCKS := 2  # t3:allow 2 区块 = 相机远裁剪面在雾终点之外的余量（结构缺省，票 G-02 契约 ④）
 # 票 R2-02：材质 atlas 缝缺省 = 程序化占位图集（零包 / TrialPack）
 const _PlaceholderAtlas := preload("res://mc_engine/internal/placeholder_atlas.gd")
+const _NavCache := preload("res://mc_engine/internal/nav_grid.gd")  # 票 R2-12 甲②：写格 / 卸列 / 世界结束 → 通知寻路缓存作废（静态函数）
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -139,6 +140,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 			_warn_gen_neighbor(c)
 			return false
 		_columns[c].set_block(_WorldTopology.in_chunk(pos), block)
+		_NavCache.invalidate_cell(pos)  # 票 R2-12 甲②：寻路按格缓存由世界统一通知作废（任何 cause）
 		return true
 	if not _columns.has(c):
 		return false
@@ -153,6 +155,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 			Mc.game.player if Mc.game != null else null)):
 		return false
 	col.set_block(_WorldTopology.in_chunk(pos), block)
+	_NavCache.invalidate_cell(pos)  # 票 R2-12 甲②：寻路按格缓存由世界统一通知作废（任何 cause，含 generation——它不发 block_edited）
 	if cause != &"generation":
 		col.modified = true
 		col.save_dirty = true  # 票 W1-07：autosave 只重写脏列
@@ -575,6 +578,7 @@ func _notify_ready(c: Vector2i) -> void:
 # 卸载回调：删列 + 等待表放行（fail，防 await 悬挂）
 func _drop_column(c: Vector2i) -> void:
 	_columns.erase(c)
+	_NavCache.invalidate_column(c.x, c.y)  # 票 R2-12 甲②：列卸载 → 寻路缓存作废该列
 	if _ready_waiters.has(c):
 		var waiters: Array = _ready_waiters[c]
 		_ready_waiters.erase(c)
@@ -708,6 +712,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 
 # 世界结束（McGame.end_world 调）：清列 + 等待表放行（视图节点由 streamer.teardown 释放）
 func _end() -> void:
+	_NavCache.invalidate_all()  # 票 R2-12 甲②：世界结束 → 寻路缓存整表作废
 	var waiters := _ready_waiters.values()
 	_ready_waiters.clear()
 	for arr in waiters:
