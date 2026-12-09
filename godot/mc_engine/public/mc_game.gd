@@ -16,6 +16,7 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
+const _PlayerScene := preload("res://mc_engine/public/mc_player.tscn")  # 票 R3-02 C2
 
 var _scheduler = null  # frame_scheduler（PAUSABLE）
 var _streamer = null  # streamer（PAUSABLE）
@@ -166,11 +167,12 @@ func _do_start(opts: Dictionary, shot) -> void:
 
 
 # 票 W2-03 契约 6：出生点就绪后生成 McPlayer，挂在 Mc.world._chunk_root 同级（即 Mc.world 下）
+# 票 R3-02 C2（B+）：玩家从场景实例化（mc_player.tscn：体节 + Collision + Camera + Crack）
 func _spawn_player() -> void:
 	if player != null and is_instance_valid(player):
 		player.teleport(Mc.world.spawn_point)
 		return
-	player = McPlayer.new()
+	player = _PlayerScene.instantiate() as McPlayer
 	player._game_mode = _game_mode  # 票 W6-02：creative 不受伤不饥饿（mc_player.gd 读）
 	player.name = "Player"
 	Mc.world.add_child(player)

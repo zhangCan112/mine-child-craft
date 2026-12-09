@@ -110,14 +110,19 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	if Mc.world == null or not Mc.world.is_loaded(_WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))):
 		return null
 	var def: McEntityDef = _defs[id]
-	var e := McEntity.new()
+	# 票 R3-02 C1：def.visual 根为 CharacterBody3D = 全实体场景（体节 + Collision + Visual 烘在场景里，
+	# B+ 口径）→ instantiate；占位薄壳 / 真外观场景 / 无 visual 仍走 McEntity.new() 代码路径
+	var e: McEntity = null
+	if def.visual != null and String((def.visual as PackedScene).get_state().get_node_type(0)) == "CharacterBody3D":
+		e = (def.visual as PackedScene).instantiate() as McEntity
+	else:
+		e = McEntity.new()
+		e._build_collision()  # 形状须在入树前建好（CollisionShape3D 入树后才挂，同帧物理查询不可见）；场景路径形状随实例自带
 	e.def = def
 	e.data = data.duplicate()
 	e._seq = _seq
 	_seq += 1
 	e.position = pos
-	# 形状须在入树前建好（CollisionShape3D 入树后才挂，同帧物理查询不可见）
-	e._build_collision()
 	add_child(e)
 	_list.append(e)
 	Mc.events.emit(&"entity_spawned", [e])  # API §3.10：所有 spawn 同源发事件（刷怪 / 掉落 / 分裂 / 投射物）

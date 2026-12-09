@@ -1,6 +1,6 @@
 ## mc_player.gd — public
 ## 职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
-## 死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick
+## 死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick；票 R3-02 C2：可从 mc_player.tscn 实例化（_ready 场景子节点优先，缺则补建，与 McPlayer.new() 结果一致）
 ## interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 ## 依赖: Mc（world/entities/hooks）、internal/{rule_defaults, player_motor, ray_merge, combat, break_settlement}、McInventory / McRayHit
 ## 可测性: headless GUT tests/unit/test_player_physics.gd + test_day_one_loop.gd + test_combat.gd（W8-03）+ test_player_touch_tap.gd（票 R2-07 ① 非首帧按下沿锁存消费）
@@ -142,16 +142,23 @@ func _ready() -> void:
 	_stand = _make_capsule(&"player_hitbox_stand")
 	_sneak_cap = _make_capsule(&"player_hitbox_sneak")
 	_swim_cap = _make_capsule(&"player_hitbox_swim")  # 票 W6-03
-	_shape = CollisionShape3D.new()
+	# 票 R3-02 C2（B+）：场景路径（mc_player.tscn 子节点）优先，缺则补建（McPlayer.new() 代码路径，结果一致）
+	_shape = get_node_or_null(^"Collision") as CollisionShape3D
+	if _shape == null:
+		_shape = CollisionShape3D.new()
+		add_child(_shape)
 	_shape.shape = _stand
-	add_child(_shape)
-	_camera = Camera3D.new()
+	_camera = get_node_or_null(^"Camera") as Camera3D
+	if _camera == null:
+		_camera = Camera3D.new()
+		add_child(_camera)
 	_camera.current = true
-	add_child(_camera)
 	_apply_pose()
 	_miner = _Mining.new()
-	_crack = _Crack.new()
-	add_child(_crack)
+	_crack = get_node_or_null(^"Crack")
+	if _crack == null:
+		_crack = _Crack.new()
+		add_child(_crack)
 
 
 # 帧序（契约 5）：_f==0 读输入 + 跳（速度 = _v×20 格/刻→格/秒）→ 每帧潜行钳位 + move_and_slide + 步高/坠落；

@@ -49,10 +49,20 @@ func _rule_hook(name: StringName, default: Variant) -> Variant:
 	return _rules.get(name, default)
 
 
-# W7-01/03 占位 PackedScene（根 Node3D + metadata geo_json / anim_json / texture，票 W7-03 契约 2；
-# 运行期 pack 的 meta 经包注册复制会丢——实测记票尾，改用落盘文本 .tscn）
+# W7-01/03 占位 PackedScene（根 Node3D + metadata geo_json / anim_json / texture，票 W7-03 契约 2）。
+# 票 R3-02：vanilla models/<id>.tscn 已烘成全实体场景（根 CharacterBody3D，走实例化路径），
+# 本套件专测 model_builder 懒建路径 ⇒ 占位改为内存自建薄壳（同 test_model_prewarm._placeholder 口径），
+# 原料仍是 vanilla 的 geo / anim JSON 与贴图（实测：运行期 pack 的 meta 经包注册复制会丢，故用 PackedScene.pack）
 func _placeholder(id: String) -> PackedScene:
-	return load("res://packs/vanilla/models/%s.tscn" % id) as PackedScene
+	var root := Node3D.new()
+	root.name = "visual"
+	root.set_meta(&"geo_json", "res://packs/vanilla/models/geo/%s.json" % id)
+	root.set_meta(&"anim_json", "res://packs/vanilla/models/anim/%s.json" % id)
+	root.set_meta(&"texture", "res://packs/vanilla/textures/entity/%s/%s.png" % [id, id])
+	var ps := PackedScene.new()
+	assert_eq(ps.pack(root), OK, "占位薄壳打包 %s" % id)
+	root.free()
+	return ps
 
 
 func _register_defs() -> void:

@@ -1,0 +1,106 @@
+## test_entity_scenes.gd — test
+## 职责：R3-02 C1 用例——mob def 的 models/<id>.tscn 已烘成全实体场景（根 CharacterBody3D 挂 mc_entity.gd +
+##   Collision（def.hitbox 胶囊）+ Visual（模型树 + 原料 metadata））；spawn 走场景实例化；item / xp_orb 仍代码建
+## interface: test_*（GUT）
+## 依赖: Mc 门面、packs/vanilla、internal/{model_builder, chunk_column}、GUT
+## 可测性: headless GUT（godot-headless.test.js 包装）；白盒读 Mc.entities._defs
+## 禁止事项: 不 load packs/trial；不动 44 个烘好的场景文件；不用墙钟
+extends GutTest
+
+const Builder := preload("res://mc_engine/internal/model_builder.gd")
+const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
+const VANILLA := "res://packs/vanilla"
+
+
+func before_each() -> void:
+	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
+	var col := ColumnScript.new(0, 0)
+	col.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, col)
+
+
+func after_each() -> void:
+	for e in Mc.entities.all():
+		Mc.entities._forget(e)
+		e.free()
+	Mc.world._end()
+	Mc.world._columns.clear()
+	Mc.packs.unload(&"vanilla")
+
+
+func _mob_defs() -> Array:
+	var out: Array = []
+	for def_v: Variant in Mc.entities._defs.values():
+		var def: McEntityDef = def_v
+		# 只取 vanilla（minecraft: 命名空间）；其他套件残留的 test: 夹具 def 不在本票范围
+		if def.kind == &"mob" and def.visual != null and String(def.id).begins_with("minecraft:"):
+			out.append(def)
+	return out
+
+
+# ① 全部 mob def 的 visual 是全实体场景（根类型 = 判别键）
+func test_all_mob_defs_are_full_scenes() -> void:
+	var mobs := _mob_defs()
+	assert_true(mobs.size() >= 40, "vanilla mob def ≥ 40（实测 44 含 slime 分型），实际 %d" % mobs.size())
+	for def_v: Variant in mobs:
+		var def: McEntityDef = def_v
+		var root_type: StringName = (def.visual as PackedScene).get_state().get_node_type(0)
+		assert_eq(root_type, &"CharacterBody3D", "%s visual 根类型" % def.id)
+
+
+# ② 场景子节点：Collision（def.hitbox 胶囊）+ Visual（模型树 + 原料 metadata）；抽 3 类代表
+func test_scene_children_and_shape() -> void:
+	for fid in ["zombie", "cow", "chicken"]:
+		var scene: PackedScene = load("res://packs/vanilla/models/%s.tscn" % fid)
+		var root := scene.instantiate() as McEntity
+		assert_not_null(root, "%s 根为 McEntity" % fid)
+		var col := root.get_node_or_null(^"Collision") as CollisionShape3D
+		assert_not_null(col, "%s 有 Collision" % fid)
+		var cap := col.shape as CapsuleShape3D
+		assert_not_null(cap, "%s 形状为胶囊" % fid)
+		var visual := root.get_node_or_null(^"Visual") as Node3D
+		assert_not_null(visual, "%s 有 Visual" % fid)
+		assert_true(visual.get_child_count() > 0, "%s Visual 非空" % fid)
+		assert_true(visual.has_meta(&"geo_json"), "%s Visual 带原料 metadata" % fid)
+		var def: McEntityDef = Mc.entities._defs[StringName("minecraft:" + fid)]
+		assert_almost_eq(cap.radius, def.hitbox.x / 2, 0.001, "%s 胶囊半径 == hitbox.x/2" % fid)
+		assert_almost_eq(col.position.y, maxf(def.hitbox.y, 0.1) / 2, 0.001, "%s 形状 y == h/2" % fid)
+		root.free()
+
+
+# ③ Visual 子树 == 运行时现建（同 model_builder.build 产物：一级子节点逐名相同）
+func test_scene_visual_matches_runtime_build() -> void:
+	var def: McEntityDef = Mc.entities._defs[&"minecraft:zombie"]
+	var scene: PackedScene = def.visual
+	var visual := (scene.instantiate() as Node).get_node(^"Visual")
+	var geo := Builder.load_json(String(visual.get_meta(&"geo_json")))
+	var an := Builder.load_json(String(visual.get_meta(&"anim_json")))
+	var tex := load(String(visual.get_meta(&"texture"))) as Texture2D
+	var runtime := Builder.build(def.id, geo, an, tex)
+	assert_eq(visual.get_child_count(), runtime.get_child_count(), "zombie Visual 一级子节点数一致")
+	for i in range(visual.get_child_count()):
+		assert_eq((visual.get_child(i) as Node).name, (runtime.get_child(i) as Node).name,
+			"子节点 %d 名一致" % i)
+	runtime.free()
+
+
+# ④ spawn 走场景实例化：_visual == Visual、形状随实例、goal 仍接（def.goals → selector）
+func test_spawn_uses_scene_instance() -> void:
+	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4, 0, 4))
+	assert_not_null(e, "spawn zombie")
+	if e == null:
+		return
+	var visual := e.get_node_or_null(^"Visual") as Node3D
+	assert_not_null(visual, "实体有 Visual 子节点")
+	assert_eq(e._visual, visual, "_visual 指向场景 Visual")
+	assert_almost_eq((e._find_shape().shape as CapsuleShape3D).radius, 0.3, 0.001, "形状半径 == hitbox.x/2")
+	assert_gt(e._selector.size(), 0, "goal 已接（selector 非空）")
+	assert_not_null(visual.get_node_or_null(^"AnimationPlayer"), "动画播放器随场景烘入（Visual 下）")
+
+
+# ⑤ item / xp_orb 不走场景（占位方块代码路径不变）
+func test_item_orb_still_code_built() -> void:
+	var it := Mc.entities.spawn(&"mc:item", Vector3(4, 0, 4), {"stack": {"item_id": &"minecraft:dirt", "count": 1}})
+	assert_not_null(it, "spawn item")
+	assert_null(it.get_node_or_null(^"Visual"), "item 无 Visual 子节点（占位方块）")
+	assert_eq(it._visual.get_class(), "MeshInstance3D", "item visual = 占位 MeshInstance3D")

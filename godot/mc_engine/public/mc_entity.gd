@@ -321,8 +321,17 @@ func _hit_size() -> float:
 
 # visual 构建（票 W7-03 契约 2/3）：mob + def.visual 占位（meta geo_json / anim_json / texture）→
 # model_builder 懒建 + Mc.entities 缓存 + duplicate()；其他 PackedScene 原样 instantiate()（API 原口径）；
-# item / xp_orb = 占位小方块（W3 口径）
+# item / xp_orb = 占位小方块（W3 口径）。
+# 票 R3-02 C1：全实体场景（B+）——Visual 子节点已烘在场景里，直接采用；instantiate 的 sub_resource
+# 跨实例共享同 duplicate 语义，材质仍须逐实例复制（红闪不改模板）
 func _build_visual() -> void:
+	var baked := get_node_or_null(^"Visual") as Node3D
+	if baked != null:
+		_visual = baked
+		_instance_materials(baked)
+		_collect_mats(baked)
+		_last_pos = global_position
+		return
 	# 票 W8-01：projectile 的 def.visual（models/arrow.tscn BoxMesh 占位）同口径走场景实例化
 	if def != null and (def.kind == &"mob" or def.kind == &"projectile") and def.visual != null:
 		_build_mob_visual()

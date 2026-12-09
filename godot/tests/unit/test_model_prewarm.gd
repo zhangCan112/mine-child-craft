@@ -1,8 +1,9 @@
 ## test_model_prewarm.gd — test
-## 职责: 票 G-03 验收 5——进场期实体模型预热（Mc.entities 自驱）：① 世界开始后推进若干物理帧，所有带模型的已登记实体 id 都进视觉缓存（无模型 def 不在）；② 预热后首次 spawn 不再建模（缓存模板对象前后同一实例）；③ 每物理帧最多建一个模型，N 帧建完 N 个（零包世界 + 内存占位 def，避开刷怪同帧懒建）；④ 零包世界 / 非占位场景 def 不报错、零预热
+## 职责: 票 G-03 验收 5——实体模型预热（Mc.entities 自驱）。票 R3-02 后 vanilla mob def 已全场景化 ⇒ 预热只剩占位 def 口径：
+##   ① 占位 def 全部入缓存；② 首次 spawn 用模板副本；③ 每物理帧 ≤ 1；④ 非占位场景 def 零预热不报错
 ## interface: test_prewarm_fills_cache / test_first_spawn_hits_cache / test_one_model_per_frame / test_zero_pack_no_model
-## 依赖: Mc 门面、vanilla 包（entities/*.tres + models/）、tests/unit/fixtures/{plain_blocks,goal_fixture}.gd、packs/vanilla/gen/*、tests/unit/helpers/world_reset.gd；白盒 Mc.entities._visual_cache / _prewarm_model_ids / _prewarm_armed / _prewarm_queue
-## 可测性: headless GUT（godot-headless.test.js 包装）；预热只由引擎自身的 _physics_process 驱动，用例只推进帧
+## 依赖: Mc 门面、tests/unit/fixtures/{plain_blocks,goal_fixture}.gd、packs/vanilla/gen/*、helpers/world_reset.gd
+## 可测性: headless GUT（godot-headless.test.js 包装）；白盒 _visual_cache / _prewarm_model_ids / _prewarm_queue
 ## 禁止事项: 不改引擎行为（不手工调 _prewarm_step）；不删断言凑绿；不跑两个 Godot 实例
 extends GutTest
 
@@ -17,10 +18,8 @@ const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const RADIUS: int = 2
 # 等预热完成的帧数余量（名单数之外再给的物理帧）
 const MARGIN_FRAMES: int = 8
-# ③ 步调用例的占位模型 def 数
+# ①②③ 用例的占位模型 def 数（内存 PackedScene 占位，R3-02 后 vanilla 不再含占位 def）
 const PACED_N: int = 3
-# vanilla 必有的占位模型实体（test_model_bake 同款 zombie）
-const KNOWN_MODEL_ID: StringName = &"minecraft:zombie"
 
 
 func before_each() -> void:
@@ -33,24 +32,30 @@ func after_each() -> void:
 	_Fixture.rollback()
 
 
-# vanilla 包世界（perf_probe 同口径：不起夹具方块表）。vanilla manifest 无 data.entities（R1-04 ⑧），实体 def
-# 不随包登记 → 照 goal_fixture 口径经登记窗口直登 entities/*.tres 全部（owner test:goal_fixture，world_reset 会摘）
-func _start_vanilla_world() -> void:
-	var ok_pack := Mc.packs.load("res://packs/vanilla")
-	assert_true(ok_pack or Mc.packs.has(&"vanilla"), "vanilla 载入")
-	var paths: Array[String] = []
-	var dir := DirAccess.open("res://packs/vanilla/entities")
-	assert_ne(dir, null, "entities 目录")
-	if dir == null:
-		return
-	for f in dir.get_files():
-		if f.ends_with(".tres"):
-			paths.append("res://packs/vanilla/entities/" + f)
-	paths.sort()
-	FX.register_paths(paths)
-	assert_gt(paths.size(), 0, "vanilla 实体 def 文件")
-	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
-	assert_true(ok, "start_world 返回")
+# 占位模型 def 登记（经 goal_fixture 窗口，owner 固定；world_reset 会摘）：geo / anim / 贴图 = vanilla cow 原料
+func _register_placeholder(id: StringName) -> void:
+	var d := McEntityDef.new()
+	d.id = id
+	d.kind = &"mob"
+	d.physics_kind = &"character"
+	d.category = &"misc"
+	d.hitbox = Vector2(0.6, 1.9)
+	d.visual = _placeholder()
+	var prev: StringName = Mc.entities._loading_id
+	Mc.entities._loading_id = FX.DEF_OWNER
+	Mc.entities.register(d)
+	Mc.entities._loading_id = prev
+
+
+# 零包世界（plain_blocks + vanilla 地形生成器；test_world_env 同口径）
+func _start_zero_pack_world() -> void:
+	_Fixture.register()
+	Mc.world._end()
+	Mc.world._rollback(&"gen_fixture")
+	Mc.world._begin_pack(&"gen_fixture")
+	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
+		Mc.world.register_generator(sc.new())
+	Mc.world._end_pack()
 
 
 func _cached(id: StringName) -> bool:
@@ -80,12 +85,17 @@ func _free_templates() -> void:
 	Mc.entities._visual_cache.clear()
 
 
-# ① 世界开始后：带模型的已登记实体全部进缓存，模板有效；无模型内置 def 不在
+# ① 世界开始后：占位模型 def 全部进缓存，模板有效；无模型内置 def 不在
+#   （R3-02 后 vanilla mob def 已全场景化 → 预热名单只含占位 def；vanilla 世界名单位空，行为并入 ④ 口径）
 func test_prewarm_fills_cache() -> void:
-	await _start_vanilla_world()
+	_start_zero_pack_world()
+	for i in range(PACED_N):
+		_register_placeholder(StringName("test:prewarm_paced_%d" % i))
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 返回")
 	var ids: Array = Mc.entities._prewarm_model_ids()
-	assert_gt(ids.size(), 0, "vanilla 应有带模型的 def")
-	assert_true(ids.has(KNOWN_MODEL_ID), "zombie 在预热名单")
+	assert_eq(ids.size(), PACED_N, "vanilla 无占位 def（全场景化）→ 名单 = 内存占位 def 数")
+	assert_true(ids.has(&"test:prewarm_paced_0"), "占位 def 在预热名单")
 	var done := await _wait_prewarm(ids)
 	assert_true(done, "名单内模型在 %d 帧内全部入缓存" % (ids.size() + MARGIN_FRAMES))
 	for id_v in ids:
@@ -103,20 +113,23 @@ func test_prewarm_fills_cache() -> void:
 
 # ② 预热后首次 spawn：visual 已建，且缓存里的模板是同一实例（未重新建模）
 func test_first_spawn_hits_cache() -> void:
-	await _start_vanilla_world()
+	_start_zero_pack_world()
+	_register_placeholder(&"test:prewarm_paced_0")
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 返回")
 	var ids: Array = Mc.entities._prewarm_model_ids()
 	var done := await _wait_prewarm(ids)
 	assert_true(done, "预热完成前置")
-	assert_true(Mc.entities._visual_cache.has(KNOWN_MODEL_ID), "zombie 模板已预热")
-	var before = Mc.entities._visual_cache[KNOWN_MODEL_ID]
+	assert_true(Mc.entities._visual_cache.has(&"test:prewarm_paced_0"), "占位 def 模板已预热")
+	var before = Mc.entities._visual_cache[&"test:prewarm_paced_0"]
 	var pos: Vector3 = Mc.world.spawn_point + Vector3(0.5, 0.1, 0.5)
-	var e := Mc.entities.spawn(KNOWN_MODEL_ID, pos)
-	assert_ne(e, null, "spawn zombie")
+	var e := Mc.entities.spawn(&"test:prewarm_paced_0", pos)
+	assert_ne(e, null, "spawn 占位 def 实体")
 	if e == null:
 		return
 	var v := e._visual as Node3D
 	assert_ne(v, null, "visual 已建")
-	assert_true(Mc.entities._visual_cache[KNOWN_MODEL_ID] == before, "模板同一实例 = 未重新建模")
+	assert_true(Mc.entities._visual_cache[&"test:prewarm_paced_0"] == before, "模板同一实例 = 未重新建模")
 	assert_ne(v, before, "实体 visual 是模板的副本而非模板本身")
 	assert_eq(Mc.entities._visual_cache.size(), ids.size(), "spawn 不新增缓存条目")
 
@@ -127,18 +140,7 @@ func test_first_spawn_hits_cache() -> void:
 func test_one_model_per_frame() -> void:
 	_start_zero_pack_world()
 	for i in range(PACED_N):
-		var d := McEntityDef.new()
-		d.id = StringName("test:prewarm_paced_%d" % i)
-		d.kind = &"mob"
-		d.physics_kind = &"character"
-		d.category = &"misc"
-		d.hitbox = Vector2(0.6, 1.9)
-		d.visual = _placeholder()
-		# 经 goal_fixture 的登记窗口（owner test:goal_fixture）：world_reset 会摘除，不漏给 ④ 与后续套件
-		var prev: StringName = Mc.entities._loading_id
-		Mc.entities._loading_id = FX.DEF_OWNER
-		Mc.entities.register(d)
-		Mc.entities._loading_id = prev
+		_register_placeholder(StringName("test:prewarm_paced_%d" % i))
 	var want: int = Mc.entities._prewarm_model_ids().size()
 	assert_eq(want, PACED_N, "名单数 = 占位模型 def 数")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
@@ -169,17 +171,6 @@ func _placeholder() -> PackedScene:
 	assert_eq(ps.pack(root), OK, "占位场景打包")
 	root.free()
 	return ps
-
-
-# 零包平地世界（plain_blocks + vanilla 地形生成器；test_world_env 同口径）
-func _start_zero_pack_world() -> void:
-	_Fixture.register()
-	Mc.world._end()
-	Mc.world._rollback(&"gen_fixture")
-	Mc.world._begin_pack(&"gen_fixture")
-	for sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
-		Mc.world.register_generator(sc.new())
-	Mc.world._end_pack()
 
 
 # ④ 零包（不载 vanilla）：非占位场景 def → start_world 正常返回、零预热、缓存为空；该实体仍按原口径实例化

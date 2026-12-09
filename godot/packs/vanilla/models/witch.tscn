@@ -1,6 +1,141 @@
-[gd_scene load_steps=1 format=3]
+[gd_scene format=4]
 
-[node name="visual" type="Node3D"]
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity.gd" id="1_0c3w3"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/entity/witch.png" id="2_8rcb8"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_mr4qi"]
+radius = 0.3
+height = 1.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1is0k"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_8rcb8")
+texture_filter = 0
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_8n8sn"]
+_surfaces = [{
+"aabb": AABB(-0.046875, 1.578125, -0.40625, 0.03125, 0.03125, 0.03125),
+"attribute_data": PackedByteArray("AACAPAAAADwAAIA8AACAPAAAAD0AAIA8AAAAPQAAADwAAAAAAAAAPAAAgDwAAAA8AACAPAAAgDwAAAAAAACAPAAAQD0AAAA8AABAPQAAgDwAAIA9AACAPAAAgD0AAAA8AAAAPQAAADwAAEA9AAAAPAAAQD0AAIA8AAAAPQAAgDwAAIA8AAAAAAAAAD0AAAAAAAAAPQAAADwAAIA8AAAAPAAAAD0AAAAAAABAPQAAAAAAAEA9AAAAPAAAAD0AAAA8"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AACAvAAAzj8AANC+AACAvAAAyj8AANC+AABAvQAAyj8AANC+AABAvQAAzj8AANC+AACAvAAAzj8AANC+AACAvAAAzj8AAMC+AACAvAAAyj8AAMC+AACAvAAAyj8AANC+AABAvQAAzj8AAMC+AABAvQAAyj8AAMC+AACAvAAAyj8AAMC+AACAvAAAzj8AAMC+AABAvQAAzj8AAMC+AABAvQAAzj8AANC+AABAvQAAyj8AANC+AABAvQAAyj8AAMC+AABAvQAAzj8AAMC+AACAvAAAzj8AAMC+AACAvAAAzj8AANC+AABAvQAAzj8AANC+AABAvQAAyj8AANC+AACAvAAAyj8AANC+AACAvAAAyj8AAMC+AABAvQAAyj8AAMC+//////9/AID//////38AgP//////fwCA//////9/AID///9//3//v////3//f/+/////f/9//7////9//3//v/9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCAAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_mxqoe"]
+_surfaces = [{
+"aabb": AABB(-0.625, 0.0011718273, 0, 0.625, 0.125, 0.625),
+"attribute_data": PackedByteArray("AAAgPgAAFD8AACA+AAAYPwAAoD4AABg/AACgPgAAFD8AAAAAAAAUPwAAID4AABQ/AAAgPgAAGD8AAAAAAAAYPwAA8D4AABQ/AADwPgAAGD8AACA/AAAYPwAAID8AABQ/AACgPgAAFD8AAPA+AAAUPwAA8D4AABg/AACgPgAAGD8AACA+AAAAPwAAoD4AAAA/AACgPgAAFD8AACA+AAAUPwAAoD4AAAA/AADwPgAAAD8AAPA+AAAUPwAAoD4AABQ/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAADAzAT4AAAAAAAAAAACYmToAAAAAAAAgvwCYmToAAAAAAAAgvzAzAT4AAAAAAAAAADAzAT4AAAAAAAAAADAzAT4AACA/AAAAAACYmToAACA/AAAAAACYmToAAAAAAAAgvzAzAT4AACA/AAAgvwCYmToAACA/AAAAAACYmToAACA/AAAAADAzAT4AACA/AAAgvzAzAT4AACA/AAAgvzAzAT4AAAAAAAAgvwCYmToAAAAAAAAgvwCYmToAACA/AAAgvzAzAT4AACA/AAAAADAzAT4AACA/AAAAADAzAT4AAAAAAAAgvzAzAT4AAAAAAAAgvwCYmToAAAAAAAAAAACYmToAAAAAAAAAAACYmToAACA/AAAgvwCYmToAACA///////9/AID//////38AgP//////fwCA//////9/AID///9//3//v////3//f/+/////f/9//7////9//3//v/9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCAAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_lb4td"]
+_surfaces = [{
+"aabb": AABB(-0.125, 0.09375, -0.3125, 0.4375, 0.25, 0.4375),
+"attribute_data": PackedByteArray("AADgPQAAJj8AAOA9AAAuPwAAYD4AAC4/AABgPgAAJj8AAAAAAAAmPwAA4D0AACY/AADgPQAALj8AAAAAAAAuPwAAqD4AACY/AACoPgAALj8AAOA+AAAuPwAA4D4AACY/AABgPgAAJj8AAKg+AAAmPwAAqD4AAC4/AABgPgAALj8AAOA9AAAYPwAAYD4AABg/AABgPgAAJj8AAOA9AAAmPwAAYD4AABg/AACoPgAAGD8AAKg+AAAmPwAAYD4AACY/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AACgPgAAsD4AAKC+AACgPgAAwD0AAKC+AAAAvgAAwD0AAKC+AAAAvgAAsD4AAKC+AACgPgAAsD4AAKC+AACgPgAAsD4AAAA+AACgPgAAwD0AAAA+AACgPgAAwD0AAKC+AAAAvgAAsD4AAAA+AAAAvgAAwD0AAAA+AACgPgAAwD0AAAA+AACgPgAAsD4AAAA+AAAAvgAAsD4AAAA+AAAAvgAAsD4AAKC+AAAAvgAAwD0AAKC+AAAAvgAAwD0AAAA+AAAAvgAAsD4AAAA+AACgPgAAsD4AAAA+AACgPgAAsD4AAKC+AAAAvgAAsD4AAKC+AAAAvgAAwD0AAKC+AACgPgAAwD0AAKC+AACgPgAAwD0AAAA+AAAAvgAAwD0AAAA+//////9/AID//////38AgP//////fwCA//////9/AID///9//3//v////3//f/+/////f/9//7////9//3//v/9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCAAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_fi5qo"]
+_surfaces = [{
+"aabb": AABB(-0.046875, 0.09375, -0.1875, 0.25, 0.25, 0.25),
+"attribute_data": PackedByteArray("AACAPQAANj8AAIA9AAA+PwAAAD4AAD4/AAAAPgAANj8AAAAAAAA2PwAAgD0AADY/AACAPQAAPj8AAAAAAAA+PwAAQD4AADY/AABAPgAAPj8AAIA+AAA+PwAAgD4AADY/AAAAPgAANj8AAEA+AAA2PwAAQD4AAD4/AAAAPgAAPj8AAIA9AAAuPwAAAD4AAC4/AAAAPgAANj8AAIA9AAA2PwAAAD4AAC4/AABAPgAALj8AAEA+AAA2PwAAAD4AADY/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AABQPgAAsD4AAEC+AABQPgAAwD0AAEC+AABAvQAAwD0AAEC+AABAvQAAsD4AAEC+AABQPgAAsD4AAEC+AABQPgAAsD4AAIA9AABQPgAAwD0AAIA9AABQPgAAwD0AAEC+AABAvQAAsD4AAIA9AABAvQAAwD0AAIA9AABQPgAAwD0AAIA9AABQPgAAsD4AAIA9AABAvQAAsD4AAIA9AABAvQAAsD4AAEC+AABAvQAAwD0AAEC+AABAvQAAwD0AAIA9AABAvQAAsD4AAIA9AABQPgAAsD4AAIA9AABQPgAAsD4AAEC+AABAvQAAsD4AAEC+AABAvQAAwD0AAEC+AABQPgAAwD0AAEC+AABQPgAAwD0AAIA9AABAvQAAwD0AAIA9//////9/AID//////38AgP//////fwCA//////9/AID///9//3//v////3//f/+/////f/9//7////9//3//v/9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCAAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_brnje"]
+_surfaces = [{
+"aabb": AABB(0.015625, 0.109375, -0.078125, 0.09375, 0.15625, 0.09375),
+"attribute_data": PackedByteArray("AACAPAAAQD8AAIA8AABEPwAAAD0AAEQ/AAAAPQAAQD8AAAAAAABAPwAAgDwAAEA/AACAPAAARD8AAAAAAABEPwAAQD0AAEA/AABAPQAARD8AAIA9AABEPwAAgD0AAEA/AAAAPQAAQD8AAEA9AABAPwAAQD0AAEQ/AAAAPQAARD8AAIA8AAA+PwAAAD0AAD4/AAAAPQAAQD8AAIA8AABAPwAAAD0AAD4/AABAPQAAPj8AAEA9AABAPwAAAD0AAEA/"),
+"format": 34359742487,
+"index_count": 36,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AADgPQAAiD4AAKC9AADgPQAA4D0AAKC9AACAPAAA4D0AAKC9AACAPAAAiD4AAKC9AADgPQAAiD4AAKC9AADgPQAAiD4AAIA8AADgPQAA4D0AAIA8AADgPQAA4D0AAKC9AACAPAAAiD4AAIA8AACAPAAA4D0AAIA8AADgPQAA4D0AAIA8AADgPQAAiD4AAIA8AACAPAAAiD4AAIA8AACAPAAAiD4AAKC9AACAPAAA4D0AAKC9AACAPAAA4D0AAIA8AACAPAAAiD4AAIA8AADgPQAAiD4AAIA8AADgPQAAiD4AAKC9AACAPAAAiD4AAKC9AACAPAAA4D0AAKC9AADgPQAA4D0AAKC9AADgPQAA4D0AAIA8AACAPAAA4D0AAIA8//////9/AID//////38AgP//////fwCA//////9/AID///9//3//v////3//f/+/////f/9//7////9//3//v/9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCAAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="Animation" id="Animation_bq56e"]
+loop_mode = 1
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_dxgmy"]
+_data = {
+&"walk": SubResource("Animation_bq56e")
+}
+
+[node name="Witch" type="CharacterBody3D" unique_id=201843245]
+script = ExtResource("1_0c3w3")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1914761461]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
+shape = SubResource("CapsuleShape3D_mr4qi")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1154999142]
+metadata/model_id = &"minecraft:witch"
+metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/witch.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/witch.json"
 metadata/texture = "res://packs/vanilla/textures/entity/witch.png"
+
+[node name="nose" type="Node3D" parent="Visual" unique_id=1862887030]
+
+[node name="nose_mesh" type="MeshInstance3D" parent="Visual/nose" unique_id=219838984]
+material_override = SubResource("StandardMaterial3D_1is0k")
+mesh = SubResource("ArrayMesh_8n8sn")
+
+[node name="hat" type="Node3D" parent="Visual" unique_id=354947943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3125, 2.0019531, -0.3125)
+
+[node name="hat_mesh" type="MeshInstance3D" parent="Visual/hat" unique_id=86177767]
+material_override = SubResource("StandardMaterial3D_1is0k")
+mesh = SubResource("ArrayMesh_mxqoe")
+
+[node name="hat2" type="Node3D" parent="Visual/hat" unique_id=1753234670]
+transform = Transform3D(0.99965733, -0.02617695, 0, 0.026141075, 0.9982873, 0.05233596, -0.0013699958, -0.052318025, 0.9986295, -0.421875, -0.001953125, 0.4375)
+
+[node name="hat2_mesh" type="MeshInstance3D" parent="Visual/hat/hat2" unique_id=1709462139]
+material_override = SubResource("StandardMaterial3D_1is0k")
+mesh = SubResource("ArrayMesh_lb4td")
+
+[node name="hat3" type="Node3D" parent="Visual/hat/hat2" unique_id=934474905]
+transform = Transform3D(0.9986295, -0.05233596, 0, 0.052049257, 0.99315894, 0.104528464, -0.0054705977, -0.10438521, 0.9945219, 0, 0.1875, 0)
+
+[node name="hat3_mesh" type="MeshInstance3D" parent="Visual/hat/hat2/hat3" unique_id=2133104000]
+material_override = SubResource("StandardMaterial3D_1is0k")
+mesh = SubResource("ArrayMesh_fi5qo")
+
+[node name="hat4" type="Node3D" parent="Visual/hat/hat2/hat3" unique_id=801086564]
+transform = Transform3D(0.9945219, -0.104528464, 0, 0.10224427, 0.9727892, 0.2079117, -0.02173269, -0.20677274, 0.9781476, 0, 0.1875, 0)
+
+[node name="hat4_mesh" type="MeshInstance3D" parent="Visual/hat/hat2/hat3/hat4" unique_id=1101905771]
+material_override = SubResource("StandardMaterial3D_1is0k")
+mesh = SubResource("ArrayMesh_brnje")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=482551399]
+libraries/ = SubResource("AnimationLibrary_dxgmy")
