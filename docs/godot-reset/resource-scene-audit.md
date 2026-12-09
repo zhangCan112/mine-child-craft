@@ -46,27 +46,50 @@
 
 **处置（= 第 3 步的落点清单，B+ 取舍已由 PO 定）**
 
-| # | 落点 | 现状 → 目标 |
-|---|---|---|
-| C1 | 实体场景真化 | 44 个薄壳 → 每种怪物一个真 `.tscn`：体节（CharacterBody3D）+ 碰撞形状 + 外观子树 + 挂载脚本；`McEntityDef.visual` 指真场景；spawn 改 instantiate（机制不变） |
-| C2 | 玩家场景 | `McPlayer.tscn`：体节 + 形状 + 相机 + 裂纹覆盖层 + 手持挂点 + 脚本；`mc_game._spawn_player` 改 instantiate |
-| C3 | 世界根场景 | 世界骨架进场景：World 根 + 环境节点 + 刷怪管理 + 区块容器等；`start_world` 从场景取节点而非 new；算法（区块加载 / 网格化 / 光照 / 寻路 / 帧调度）继续住脚本 |
-| C4 | 环境场景 | 两份共享 `.tres` → `env.tscn`（WorldEnvironment + 天空 + 雾）挂世界根（G-02 的实例化口径不变） |
-| C5 | 加载页 | 已有（`loading.tscn`）保留 |
-| C6 | 从编辑器启动 | main scene 指向新世界场景（用 `project_manage set_main_scene` 改，防 project.godot 被 Godot 进程重写）；F5 即游戏，调试器「远程」树可见 |
-| C7 | 不做（维持上一轮判定） | 区块网格场景化（运行时数据）、JSON 包改 `.tres`、引擎算法拆空节点 |
+| # | 落点 | 现状 → 目标 | 状态 |
+|---|---|---|---|
+| C1 | 实体场景真化 | 44 个薄壳 → 每种怪物一个真 `.tscn`：体节（CharacterBody3D）+ 碰撞形状 + 外观子树 + 挂载脚本；`McEntityDef.visual` 指真场景；spawn 改 instantiate（机制不变） | **完成** R3-02（a5050827）：44 个场景烘成真场景，zombie 5 行 / 1 节点 → 279 行 / 16 节点；47 个 def 零改动 |
+| C2 | 玩家场景 | `mc_player.tscn`：体节 + 形状 + 相机 + 裂纹覆盖层 + 脚本；`mc_game._spawn_player` 改 instantiate | **完成** R3-02：场景路径优先、`McPlayer.new()` 代码路径保留（结果一致）。「手持挂点」未进场景——手持物是 HUD 常驻组件（`held_item_base.tscn`，挂相机），本就独立成场景 |
+| C3 | 世界根场景 | 世界骨架进场景：World 根 + 环境节点 + 刷怪管理 + 区块容器等 | **部分完成 + 裁决不改**（R3-03）：World 从 `mc_world.tscn` 实例化（根 + WorldEnv 子场景）；`Mc` 的 12 服务树**不进场景**——加载序是 T1 契约、服务是纯规则无形态；`ChunkRoot` / 区段是运行时数据，不场景化 |
+| C4 | 环境场景 | 两份共享 `.tres` → `env.tscn`（WorldEnvironment + 天空 + 雾）挂世界根（G-02 的实例化口径不变） | **完成** R3-03（2a70e78f）：`mc_world_env.tscn`；运行时 environment 仍是实例（场景 ExtResource 是共享模板，`_ensure_env` 统一换实例） |
+| C5 | 加载页 | 已有（`loading.tscn`）保留 | **完成** R3-03：从代码 `load().instantiate()` 改为 `play.tscn` 常驻子节点（含 `EndedLabel`）；`play.gd` 的 `load` / `.new()` 调用 2 → 0 |
+| C6 | 从编辑器启动 | main scene 指向新世界场景；F5 即游戏，调试器「远程」树可见 | **完成** R3-03：`run/main_scene` → `res://app/play.tscn`（恰改一行）；`main.tscn` 保留作 Web `?scene=` 路由壳 |
+| C7 | 不做（维持上一轮判定） | 区块网格场景化（运行时数据）、JSON 包改 `.tres`、引擎算法拆空节点 | 维持 |
 
 ## C. 数字汇总
 
-| 指标 | 数值 | 来源 |
-|---|---|---|
-| 项目 `.tscn`（不含 addons/.cache） | 113：app 4 / HUD 43 / 实体模型 44 / tools 20 | git ls-files + 逐文件 [node 计数 |
-| 引擎代码构建节点 | `mc_engine` 19 文件 / 59 处 `add_child` / 148 处 `.new()`；`app` 10 处 `add_child` | git grep 计数 |
-| 在用贴图（prune 范围） | 114 张，0 张可删 | `prune:textures` 干跑 |
-| 在用 `.import` | 132 个 | git ls-files |
-| 抽查导入参数合规 | 3/3（无损 / 无 mipmap / 关 Detect 3D） | godot-ai `import_get` |
-| 导出排除项 | godot_ai / tools / test-results / docs 全在表 | `export_presets.cfg` |
+| 指标 | 第 3 步前 | 第 3 步后（2026-12-10） | 来源 |
+|---|---|---|---|
+| 项目 `.tscn`（不含 addons/.cache） | 113 | **119**：app 4 / HUD 47 / 模型 45（44 mob + arrow）/ 引擎公开场景 3（mc_world / mc_world_env / mc_player）/ tools 20 | git ls-files |
+| mob 场景节点数（zombie） | 5 行 / 1 节点 | **279 行 / 16 节点** | 逐文件 `[node` 计数 |
+| `play.tscn` | 6 行 / 1 节点 | **26 行 / 3 节点** | 同上 |
+| `play.gd` 建节点的 `load().instantiate()` / `.new()` | 2 | **0**（余 1 处 `Mc.packs.load()` 是载包，不是建节点） | git grep |
+| 引擎代码构建节点 | `mc_engine` 59 处 `add_child` / 148 处 `.new()` | 同数量级（World / WorldEnv / Player / mob visual 四类改走场景；其余是运行时数据：区段 / 形状 / 掉落物） | git grep 计数 |
+| 在用贴图（prune 范围） | 114 张，0 张可删 | 不变 | `prune:textures` 干跑（已进 test:fast） |
+| 在用 `.import` | 132 个 | 不变 | git ls-files |
+| 抽查导入参数合规 | 3/3 | 不变 | godot-ai `import_get` |
+| 导出排除项 | godot_ai / tools / test-results / docs 全在表 | 不变 | `export_presets.cfg` |
+| main_scene | `app/main.tscn`（W0 空壳） | **`app/play.tscn`**（F5 即游戏） | `project.godot` |
 
 ## 与第 3 步的衔接
 
-本文 B/C 两节即第 3 步的输入。第 3 步动工时以 C1→C6 顺序展开（每项一票），验收口径沿用 PO 的最终确认：编辑器能打开任意怪物看模型与脚本、游戏从编辑器启动、调试器远程树可见真实结构。
+本文 B/C 两节即第 3 步的输入。第 3 步已按 R3-02（C1 / C2）+ R3-03（C4 / C5 / C6，C3 裁决部分不做）落地，状态见上表末列。
+
+**第 3 步后的结构（2026-12-10 实测，按 main_scene 启动 = F5 同路径）**：
+
+```
+Mc (autoload)                         ← 12 服务：纯规则，加载序是 T1 契约，不进场景
+├── Events … Packs
+├── World                             ← mc_world.tscn
+│   ├── WorldEnv                      ← mc_world_env.tscn
+│   ├── ChunkRoot (运行时区段)
+│   └── Player                        ← mc_player.tscn（Collision / Camera / Crack）
+└── Save Hud Audio Input Game
+Main
+└── Play                              ← app/play.tscn = main_scene
+    ├── Loading                       ← app/loading.tscn 实例
+    └── EndedLabel
+Entities/*                            ← 44 个 mob 各自的真场景（体节 + Collision + Visual 骨骼树）
+```
+
+编辑器可见性前后：打开 `play.tscn` 1 个空节点 → 3 节点（Play / Loading / EndedLabel）；打开 `models/zombie.tscn` 1 个空 MeshInstance → 16 节点（根挂脚本 + Collision + Visual 骨骼树 + AnimationPlayer）；F5 即进游戏，调试器「远程」树与上表一致。
