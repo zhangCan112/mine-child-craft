@@ -488,6 +488,7 @@ func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _play
 # 票 W9-04 契约 5：被动 / 环境分支——cap 按类别（mob_cap[category]）、不需黑暗 / 不抽签、
 # spawn_passive_grass_only 真 → 脚下方块必须是草方块（ctx.ground 引擎塞）；ambient M1 平原
 # 无洞穴不刷（spawn_table_ambient 留空 ⇒ 引擎侧天然不尝试，此分支仅兜底）；aquatic 不刷。
+# 票 R2-10：ctx.from_generation 真（地形生成动物群）→ 跳过类别上限门，草方块门等其余条件照旧。
 func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 	if def == null or def.category == &"aquatic":
 		return false
@@ -497,7 +498,10 @@ func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 	var cap_table: Dictionary = r.call(&"mob_cap", {})
 	var cap: int = int(float(cap_table.get(String(def.category), 0)) \
 		* float(int(ctx.get("chunk_count", 0))) / 289.0)
-	if int(ctx.get("category_count", 0)) >= cap:
+	# 票 R2-10（lead 裁决，对齐原版）：地形生成动物群（ctx.from_generation）不做类别上限门；
+	# 周期性刷新 ctx 不带此键 ⇒ 上限门照常
+	if not bool(ctx.get("from_generation", false)) \
+			and int(ctx.get("category_count", 0)) >= cap:
 		return false
 	if def.category != &"hostile":
 		# 被动 / 环境：草方块门（规则开时）+ 不需黑暗（原版被动昼刷）

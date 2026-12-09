@@ -187,6 +187,16 @@ const runWorker = (i, scripts) => new Promise((resolve) => {
 const countTag = (xml, tag) =>
   (xml.match(new RegExp(`<${tag.replace('/', '\\/')}` + '(?:\\s[^>]*)?>', 'g')) || []).length;
 
+// 票 G-04（2026-12-09）：GUT 对加载失败的测试脚本（解析错误等）静默丢弃，只跑其余脚本并以 0 退出
+// ⇒ 单套件 / pair 运行会「假绿」（test_model_prewarm 首跑即如此）。子集运行的期望套件集必须全部出现在 junit 里。
+const assertAllSuitesReported = (expectedScripts, xml, out) => {
+  const reported = new Set(
+    (xml.match(/<testsuite name="([^"]+)"/g) || []).map((m) => m.slice(m.indexOf('"') + 1, -1).replace(/^res:\/\//, '')));
+  const missing = expectedScripts.map((s) => s.replace(/^res:\/\//, '')).filter((s) => !reported.has(s));
+  assert.deepStrictEqual(missing, [],
+    `以下套件没有出现在 junit（多半是脚本加载失败被 GUT 丢弃，看上面的 godot 输出找解析错误）：${missing.join(', ')}`);
+};
+
 // 合并各 worker junit：取 <testsuites> 内部的 <testsuite> 块拼接
 const mergeJunit = (xmls) => {
   const blocks = xmls.map((x) => {
@@ -225,6 +235,7 @@ test('GUT headless 全量通过', async (t) => {
     });
     const cfgPath = 'res://test-results/.gut_pair.json';
     fs.writeFileSync(path.join(RESULTS, '.gut_pair.json'), JSON.stringify({tests: picked, log_level: 1}));
+    fs.rmSync(XML, {force: true}); // 票 G-04：先删旧 junit，防读到上次的绿文件
     const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s', 'res://addons/gut/gut_cmdln.gd',
       `-gconfig=${cfgPath}`, '-gexit', `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
       {stdio: 'pipe', encoding: 'utf8', cwd: ROOT, env: GUT_ENV, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024});
@@ -233,10 +244,17 @@ test('GUT headless 全量通过', async (t) => {
     console.log(`GUT_PAIR ${picked.join(' → ')}`);
     assert.strictEqual(r.status, 0, `godot exit ${r.status}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`);
     assert.ok(countTag(xml, 'testcase') >= 1, `GUT_SELECT=${process.env.GUT_SELECT} 未命中用例\n${out}`);
+    assertAllSuitesReported(picked, xml, out);
     return;
   }
   if (process.env.GUT_SELECT) {
     const {spawnSync} = require('node:child_process');
+    // 票 G-04：-gselect 按子串选脚本；加载失败（解析错误等）的脚本会被 GUT 静默丢弃 ⇒ 必须「期望集 ⊆ junit 套件集」
+    const expected = gdScripts
+      .filter((f) => path.basename(f).includes(process.env.GUT_SELECT))
+      .map((f) => 'res://' + path.relative(GODOT_DIR, f).replace(/\\/g, '/'));
+    assert.ok(expected.length >= 1, `GUT_SELECT=${process.env.GUT_SELECT} 未命中任何 test_*.gd`);
+    fs.rmSync(XML, {force: true});
     const r = spawnSync(GODOT, ['--headless', '--path', GODOT_DIR, '-s',
       'res://addons/gut/gut_cmdln.gd', '-gdir=res://tests', '-ginclude_subdirs', '-gexit',
       `-gselect=${process.env.GUT_SELECT}`, `-gjunit_xml_file=${XML.replace(/\\/g, '/')}`],
@@ -245,6 +263,7 @@ test('GUT headless 全量通过', async (t) => {
     const xml = fs.existsSync(XML) ? fs.readFileSync(XML, 'utf8') : '';
     assert.strictEqual(r.status, 0, `godot exit ${r.status}\n--- godot 输出 ---\n${out}\n--- junit ---\n${xml}`);
     assert.ok(countTag(xml, 'testcase') >= 1, `GUT_SELECT=${process.env.GUT_SELECT} 未命中用例\n${out}`);
+    assertAllSuitesReported(expected, xml, out);
     return;
   }
   // ③ 套件级并行（绝对路径 → res:// 相对路径）

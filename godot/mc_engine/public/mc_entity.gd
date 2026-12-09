@@ -5,6 +5,7 @@
 ## 依赖: Mc（门面）、McEntityDef / McRayHit、McEntities（LAYER_* 与清单）；internal：rule_defaults / goal_selector / nav_grid（W7-02）
 ## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、test_goal_selector.gd 经 Mc.entities.spawn；test_passive_aquatic.gd 水中积分 / 离水窒息 W9-03）
 ## 禁止事项: 不做刷怪 / 燃烧 / 消失（W7-05）；ballistic 积分 + 溅射归本文件
+##   票 R2-10（lead 裁决）：实体模拟范围门——rule entity_tick_range 外的 mob 冻结（_out_of_sim_range / _frozen；数值只经 rule，零包 0 = 不设限；不动 mc_entities.gd）；
 ##   _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
 ##   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
 ##   goal-selector / NavGrid 类型名不出现在 public 面（内部 preloads）；目标传递走 data["target"]（引擎保留键，零新成员）
@@ -53,6 +54,9 @@ var _jump_req: bool = false
 var _impulse: Vector3 = Vector3.ZERO
 # 票 W9-03：水生（category aquatic）判水结果（每刻 _integrate 算一次；离水窒息 _tick_mob 读；非 aquatic 恒 false）
 var _in_water: bool = false
+# 票 R2-10（lead 裁决）：实体模拟范围——_frozen = 本刻在 rule entity_tick_range 之外（只对 mob）：不跑 goal / 寻路 /
+# 积分 / 消失·燃烧·溺水，物理帧不 move_and_slide（与原版模拟距离外不 tick 一致）；每刻在 _on_clock_tick 判一次
+var _frozen: bool = false
 
 # 票 W7-03 表现层内部状态（非登记成员）：_mats 实例材质（红闪 / 渐隐）· _mat_base 材质底色 ·
 # _flash_left 红闪剩余刻 · _dying_left / _death_total 倒地剩余 / 总刻 · _last_pos 上刻位置（摆腿位移）
@@ -152,8 +156,10 @@ func _on_clock_tick(_n: int) -> void:
 	if def.kind == &"projectile":
 		_tick_projectile()
 		return
+	# 票 R2-10：实体模拟范围门（到此只剩 mob 类；掉落物 / 经验球 / 投射物已在上面 return，不受此门）
+	_frozen = def.kind == &"mob" and _out_of_sim_range()
 	# 票 W8-01：死亡动画期 goal 停摆（自爆实体死亡动画期反复爆炸的根因；倒地结算见 _tick_visual）
-	if _selector != null and _selector.size() > 0 and _dying_left <= 0:
+	if not _frozen and _selector != null and _selector.size() > 0 and _dying_left <= 0:
 		_selector.tick(self)
 		if _nav != null:
 			_nav.progress()
@@ -166,8 +172,23 @@ func _on_clock_tick(_n: int) -> void:
 		if _invuln > 0:
 			_invuln -= 1  # 票 W8-03 契约 3：无敌帧每刻 −1（max 自然钳 0）
 		_tick_visual()
+		if _frozen:
+			return  # 模拟范围外：表现层照常（倒地 / 红闪复原），玩法结算（消失 / 燃烧 / 溺水）停
 		# 票 W7-05：消失 + 白天燃烧（引擎机制；def.despawns / burns_in_daylight 全假 → 零开销早退）
 		_tick_mob()
+
+
+# 票 R2-10（lead 裁决）：实体模拟范围。rule entity_tick_range = 格（水平距离；0 = 不设限，零包口径）。范围外的 mob 冻结
+#（见 _frozen）；掉落物 / 经验球 / 投射物是别的 kind 不受此门；无玩家（进场期）不设限。每刻一次、平方距离、不分配。
+# 距离口径：本引擎取水平欧氏距离；原版是玩家所在区块为中心的方形区域（边长 min(2s+1, 63) 区块）——记偏差
+func _out_of_sim_range() -> bool:
+	var r := float(_Rule.value(&"entity_tick_range"))
+	if r <= 0:
+		return false
+	if Mc.game == null or Mc.game.player == null or not is_instance_valid(Mc.game.player):
+		return false
+	var o: Vector3 = Mc.game.player.global_position
+	return Vector2(global_position.x - o.x, global_position.z - o.z).length_squared() > r * r
 
 
 # physics_kind 积分（票 W7-02 契约 4，每刻一次；物理 3 帧保持 velocity）：
@@ -388,8 +409,10 @@ func _physics_process(_delta: float) -> void:
 		velocity = _v * 20
 		move_and_slide()
 		return
-	# mob（character / flyer）：velocity 已在 tick 积分，物理 3 帧保持（S-05 口径）；ballistic / static 不动（W8-01）
-	if def.kind == &"mob" and def.physics_kind != &"static" and def.physics_kind != &"ballistic":
+	# mob（character / flyer）：velocity 已在 tick 积分，物理 3 帧保持（S-05 口径）；ballistic / static 不动（W8-01）；
+	# 票 R2-10：模拟范围外（_frozen，每刻判一次）不 move_and_slide
+	if def.kind == &"mob" and def.physics_kind != &"static" and def.physics_kind != &"ballistic" \
+			and not _frozen:
 		move_and_slide()
 
 

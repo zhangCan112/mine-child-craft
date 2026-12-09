@@ -40,6 +40,9 @@ var _spawn_pos := Vector3.ZERO  # start_world 刚返回（物理未跑）时的�
 var _ok := true  # 任一段失败 → 后续段 pending（避免级联噪音；脚本整体仍红）
 # 事件计数（lambda 按值捕获 → 成员变量接，票提示 5）
 var _picked := 0
+# 票 R2-10：拾取到的木棍数——清树叶的随机掉落（木棍 2%）会混进背包；③ 段合成产出断言按增量算，排除拾取
+var _picked_sticks := 0
+var _stick_after_03 := 0
 var _crafted := 0
 var _lit_true := 0
 var _progress := 0
@@ -62,6 +65,11 @@ var _seg_ms := 0
 var _t0_ms := 0
 
 
+func _on_pick_stick(_pl, st) -> void:
+	if st != null and st.item_id == STICK:
+		_picked_sticks += 1
+
+
 func before_all() -> void:
 	_t0_ms = Time.get_ticks_msec()  # t2:allow wall_clock
 	Engine.max_fps = 0
@@ -72,6 +80,7 @@ func before_all() -> void:
 	assert_true(Mc.packs.load(VANILLA), "load vanilla")
 	Mc.save.delete(1)
 	_subs.append(Mc.events.on(&"item_picked_up", func(_pl, _st) -> void: _picked += 1))
+	_subs.append(Mc.events.on(&"item_picked_up", _on_pick_stick))
 	_subs.append(Mc.events.on(&"recipe_crafted", func(_r, _n) -> void: _crafted += 1))
 	_subs.append(Mc.events.on(&"furnace_progress", func(_pos, _b, _c) -> void: _progress += 1))
 	_subs.append(Mc.events.on(&"block_edited", func(pos: Vector3i, _o: McBlockState, n: McBlockState, cause: StringName) -> void:
@@ -676,6 +685,8 @@ func test_03_craft_2x2() -> void:
 	if not _pre("砍树"):
 		return
 	var crafted0 := _crafted
+	var stick0 := _p.inventory.count_of(STICK)
+	var pick0 := _picked_sticks
 	var s := await _open_inventory()
 	if s == null:
 		return
@@ -686,7 +697,11 @@ func test_03_craft_2x2() -> void:
 	for i in range(2):
 		if not await _craft(s, {0: [PLANKS, 1], 2: [PLANKS, 1]}, "shift"):
 			return
-	assert_eq(_p.inventory.count_of(STICK), 8, "2×（2 木板 → 4 木棍）= 8")
+	# 票 R2-10：按增量断言（背包木棍增量 − 期间拾取的木棍 = 合成产出）。原写法断言背包总数 == 8，把「清树叶零掉落」
+	# 当成了确定值：vanilla 清单登记全部敌对 def 后，敌对刷怪的亮度抽签次数变了，而 VanillaPack 的掉落与该抽签
+	# 共用同一个随机数发生器 ⇒ 树叶随机掉落序列随之改变，会多拾 1 根木棍（实测 9）
+	assert_eq(_p.inventory.count_of(STICK) - stick0 - (_picked_sticks - pick0), 8, "2×（2 木板 → 4 木棍）= 8（不含拾取）")
+	_stick_after_03 = _p.inventory.count_of(STICK)
 	if not await _craft(s, {0: [PLANKS, 1], 1: [PLANKS, 1], 2: [PLANKS, 1], 3: [PLANKS, 1]}, "grab"):
 		return
 	assert_eq(_p.inventory.count_of(TABLE), 1, "工作台 ×1（光标拿取 → 放快捷栏）")
@@ -732,7 +747,7 @@ func test_04_table_and_wooden_pickaxe() -> void:
 	if not await _craft(s, {0: [PLANKS, 1], 1: [PLANKS, 1], 2: [PLANKS, 1], 4: [STICK, 1], 7: [STICK, 1]}, "grab"):
 		return
 	assert_eq(_p.inventory.count_of(W_PICK), 1, "木镐入包（光标拿取 → 快捷栏）")
-	assert_eq(_p.inventory.count_of(STICK), 6, "木棍 8 − 2")
+	assert_eq(_p.inventory.count_of(STICK), _stick_after_03 - 2, "木棍 − 2（③ 段末基数 %d）" % _stick_after_03)
 	await _close_top()
 	assert_true(Mc.hud._stack.is_empty(), "ESC 关工作台屏")
 

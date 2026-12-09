@@ -35,6 +35,12 @@ const ZERO_DEFAULTS := {
 	&"water_swim_up": 0.0,
 	&"player_hitbox_swim": Vector2(0.5, 1.0),
 	&"do_daylight_cycle": true,
+	# 票 R2-10 契约 ②：地形生成动物群 3 键零包缺省 0（新区块不带动物；原版值只住 VanillaPack）
+	&"spawn_gen_passive_chance": 0.0,
+	&"spawn_gen_group_min": 0,
+	&"spawn_gen_group_max": 0,
+	# 票 R2-10（lead 裁决追加）：实体模拟范围零包缺省 0 = 不设限
+	&"entity_tick_range": 0,
 }
 
 

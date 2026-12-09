@@ -1,5 +1,5 @@
 ## streamer.gd — internal
-## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）
+## 职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）；票 R2-10：列新生成时带地形生成动物群（_gen_commit generated 分支，调 internal/spawn_engine.on_column_generated）
 ## interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _prelight_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
 ## 依赖: Mc.world（列数据/生成器）、internal/{frame_scheduler,light_engine,chunk_view,chunk_mesher,chunk_column,world_topology}
 ## 可测性: headless GUT tests/unit/test_streaming.gd（白盒读 _views / _ready_frames / stats）
@@ -11,6 +11,7 @@ const Column := preload("res://mc_engine/internal/chunk_column.gd")
 const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
+const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 
 var _world = null  # McWorld（attach 注入；服务间只经 Mc.xxx / 注入引用）
 var _sched = null  # frame_scheduler
@@ -127,21 +128,25 @@ func _do_gen(cx: int, cz: int) -> void:
 		# 到这里不重生成，只走 commit 推进状态机（天光 → LIT → 视图 → 推 mesh）
 		var loaded = _world._column_at(c)
 		if loaded != null and loaded.state == Column._LOADING:
-			_gen_commit(c, loaded)
+			_gen_commit(c, loaded, false)  # 读档入表列：不生成动物群（存档里已有实体）
 		return
 	var req := _gen_request(cx, cz)
 	var col = _run_executor("gen", req)
 	if col == HANDLED:
-		return  # W2-07 桥已内部 commit（含 LOADING 列建列 / 天光 / mesh 推进）
+		# W2-07 桥已接管（列此刻只是空 LOADING，天光 / mesh 推进稍后由桥自行调 _gen_commit 完成）。
+		# 票 R2-10 ②：桥不读档恢复 ⇒ 其 commit 一律是列新生成，走 _gen_commit 缺省 generated = true 带动物群
+		return
 	if col == null:
 		# 票 W1-07 验收 ③：槽内有该列存档（卸载落盘的 modified 列）→ 恢复而非重生成
 		if Mc.get("save") != null:
 			col = Mc.save._restore_column(cx, cz)
 			if col != null:
 				_world._put_column(c, col)  # _gen_chunk 的入表步骤由这里补（restore 不走 _gen_chunk）
-		if col == null:
-			col = _world._gen_chunk(cx, cz)
-	_gen_commit(c, col)
+				# 票 R2-10 ②：读档恢复列与 LOADING 入表同一 generated = false 分支（动物已在实体存档片段）
+				_gen_commit(c, col, false)
+				return
+		col = _world._gen_chunk(cx, cz)
+	_gen_commit(c, col)  # 按生成器新生成
 
 
 # gen request：seed / 坐标 / 生成器路径序（纯数据，无场景引用）
@@ -154,8 +159,13 @@ func _gen_request(cx: int, cz: int) -> Dictionary:
 
 
 # gen commit：写回列并推进状态机（天光 → LIT → 列节点 → 后向依赖推 mesh）
-func _gen_commit(c: Vector2i, col) -> void:
+# generated（票 R2-10 ②）：缺省 true = 本列按生成器新生成 → 天光后带地形生成动物群。缺省取真是因为批量桥
+#（mesh_gen_bridge）的三处 commit 都是新生成列且不传参；读档恢复 / LOADING 入表两条路径由本文件显式传 false
+func _gen_commit(c: Vector2i, col, generated := true) -> void:
 	LightEngine.sky_apply(col)
+	if generated:
+		# 列已在表且 GENERATED（spawn 要求列已加载）；rng 缺省 = 世界种子 × 列坐标派生（同 seed 同分布）
+		_SpawnEngine.on_column_generated(_world, col, c)
 	col.state = Column._LIT
 	var root = _world._chunk_root
 	if root != null:
@@ -247,7 +257,7 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 		if res == null:
 			# 票 R2-08：群系着色 / 水面动画参数透传（tint_face / tint_colors / fluid；缺省空 = 旧口径）
 			var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
-			for k: Variant in [&"tint_face", &"fluid"]:
+			for k: Variant in [&"tint_face", &"fluid", &"fluid_border"]:
 				if req.has(k):
 					mopts[k] = req[k]
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
@@ -269,6 +279,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		# 票 R2-08：群系着色 / 水面动画参数透传（材质缝 meta tint_face；未写 → 空 = 不着色旧口径。色值走 shader uniform，不经请求）
 		"tint_face": _pal_table(sec, "tint_face"),
 		"fluid": _pal_table(sec, "fluid"),
+		"fluid_border": _fluid_border(c, sy),  # 票 R2-09：区块边界邻格同种流体 1 bit（剔水|水 边界侧面）
 		"atlas_grid": _atlas_seam()["grid"],  # 票 R2-02：UV 换算用图集每行格数（整数，桥协议不含）
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
@@ -576,3 +587,53 @@ func _nb_solid(c: Vector2i, sy: int):
 	if sec == null:
 		return null
 	return _section_solid(sec)
+
+
+# 票 R2-09：区块边界「邻格同种流体」1 bit 表（6 张 256，布局同 _build_border；±Y 两张恒 0）。
+# 1 = 本区段边缘格是流体且邻列同高区段的邻接格是**同一种**流体（def_id 相等且 is_fluid）→ mesher 据此丢弃水|水 的边界侧面；
+# 邻列 / 邻区段缺失、任一格非流体或种类不同 → 0（不丢：水|空气 的湖岸面照旧发）。
+func _fluid_border(c: Vector2i, sy: int) -> Array:
+	var out: Array = []
+	for f in range(6):
+		var b := PackedByteArray()
+		b.resize(16 * 16)
+		out.append(b)
+	var own = _world._column_at(c)
+	var sec = own.section_at(sy) if own != null else null
+	if sec == null:
+		return out
+	# 本区段调色板：槽 → 是否流体 + def_id（避免 1024 次 get_def）
+	var n: int = sec.pal.size()
+	var fluid_def: Array = []
+	fluid_def.resize(n)
+	for i in range(n):
+		fluid_def[i] = &""
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := Mc.blocks.get_def(s.def_id)
+		fluid_def[i] = s.def_id if d.is_fluid else &""
+	# ±X：邻列 (cx±1, cz) 邻接层 x = 0 / 15，u=z v=y；±Z：邻列 (cx, cz±1) 邻接层 z = 0 / 15，u=x v=y（面号 = k<2 ? k : k+2）
+	var edge := [15, 0, 15, 0]
+	var nb_layer := [0, 15, 0, 15]
+	for k in range(4):
+		var f: int = k if k < 2 else k + 2
+		var sgn: int = 1 if (k == 0 or k == 2) else -1
+		var nbc := Vector2i(c.x + (sgn if k < 2 else 0), c.y + (0 if k < 2 else sgn))
+		var ncol = _world._column_at(nbc)
+		var nsec = ncol.section_at(sy) if (ncol != null and ncol.state >= Column._GENERATED) else null
+		var bx: PackedByteArray = out[f]
+		if nsec != null:
+			var nids: PackedByteArray = nsec.ids
+			var ids: PackedByteArray = sec.ids
+			for v in range(16):
+				for u in range(16):
+					var own_i: int = (edge[k] + 16 * (u + 16 * v)) if k < 2 else (u + 16 * (edge[k] + 16 * v))
+					var fd: StringName = fluid_def[ids[own_i]]
+					if fd == &"":
+						continue
+					var nb_i: int = (nb_layer[k] + 16 * (u + 16 * v)) if k < 2 else (u + 16 * (nb_layer[k] + 16 * v))
+					var ns: McBlockState = nsec.pal[nids[nb_i]]
+					bx[u + 16 * v] = 1 if ns.def_id == fd else 0
+		out[f] = bx
+	return out

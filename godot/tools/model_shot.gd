@@ -1,7 +1,8 @@
 ## model_shot.gd — tool
 ## 职责：票 W7-03 契约 5 / 验收 3——三件试点截图：geo + anim JSON → model_builder 运行时懒建 →
 ##   相机 45° 俯视 2.5 格 + NEAREST 材质 → 抓 1280×720 PNG 存 test-results/models/<id>.png
-## interface: 场景入口 tools/model_shot.tscn；user args --ids=zombie,creeper,player --out=res://test-results/models
+## interface: 场景入口 tools/model_shot.tscn；user args --ids=zombie,creeper --out=res://test-results/models
+##   （票 G-03：player 模型为死数据已删，缺省 ids 去掉 player；显式给 player 会因 geo 读不到而失败）
 ##   （偏差：票面 -s 直跑不可行——-s 编译期无 autoload，Mc 标识符编译失败，hud_shot 同款 tscn 备用路径）
 ## 依赖: mc_engine/internal/model_builder（tools 允许内部路径）、packs/vanilla/models + textures/entity
 ## 可测性: 桌面非 headless：godot --path godot --windowed --resolution 1280x720 res://tools/model_shot.tscn
@@ -13,7 +14,7 @@ const _Builder := preload("res://mc_engine/internal/model_builder.gd")
 const _TEX := {
 	"zombie": "res://packs/vanilla/textures/entity/zombie/zombie.png",
 	"creeper": "res://packs/vanilla/textures/entity/creeper/creeper.png",
-	"player": "res://packs/vanilla/textures/entity/player/wide/steve.png",
+	"player": "res://packs/vanilla/textures/entity/player/wide/steve.png",  # 票 G-03：player 模型已删，仅留贴图行（重烘后可直接用）
 	# 票 W8-01 验收 3：僵尸族 4 + 骷髅族 3 贴图
 	"zombie_villager": "res://packs/vanilla/textures/entity/zombie_villager/zombie_villager.png",
 	"husk": "res://packs/vanilla/textures/entity/zombie/husk.png",
@@ -87,7 +88,7 @@ func _fail(reason: String) -> int:
 
 
 func _run() -> int:
-	var ids := _arg("ids", "zombie,creeper,player").split(",")
+	var ids := _arg("ids", "zombie,creeper").split(",")
 	var out_dir := _arg("out", "res://test-results/models")
 	# 环境：中性底 + 环境光 + 平行光（无引擎依赖，纯表现）
 	var env := Environment.new()

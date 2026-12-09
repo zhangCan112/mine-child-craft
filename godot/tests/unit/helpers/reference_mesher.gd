@@ -1,6 +1,6 @@
 ## reference_mesher.gd — test
 ## 职责：W0-06 参考网格器原样只读拷贝（bench_meshing.gd 的 _build_arrays 系），
-##       供契约测试做逐顶点相等对比；W5-01 光照同步邻格采样口径；禁止修改。
+##       供契约测试做逐顶点相等对比；W5-01 光照同步邻格采样口径；禁止修改（例外：票 R2-11 AO 两轴出界的「棱」格改为不算实心，与引擎 scan 同口径）。
 ## interface: static build_arrays(v, sky_light, block_light) -> Array
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3）。
 ## 可测性：纯函数；tests/unit/test_chunk_mesher_contract.gd 使用。
@@ -95,10 +95,21 @@ static func _ao_solids(v: PackedByteArray, x: int, y: int, z: int, nrm: Vector3,
 		while nrm[b] != 0:
 			b = (b + 1) % 3
 		d2[b] = 1 if corner[b] == 1 else -1
-		if _is_solid(v, ox + int(d1.x), oy + int(d1.y), oz + int(d1.z)):
+		# 票 R2-11：两轴同时出界的格（= 引擎 scan 填充数组的「棱」）不算实心——与 chunk_mesher.gd scan 的棱清 0 同口径
+		#（无证据不遮挡）；单轴出界（边界面）仍按「出界即实心」，只可能出现在 border 全实心的对比夹具里
+		if not _is_edge(v, ox + int(d1.x), oy + int(d1.y), oz + int(d1.z)) and _is_solid(v, ox + int(d1.x), oy + int(d1.y), oz + int(d1.z)):
 			count += 1
-		if _is_solid(v, ox + int(d2.x), oy + int(d2.y), oz + int(d2.z)):
+		if not _is_edge(v, ox + int(d2.x), oy + int(d2.y), oz + int(d2.z)) and _is_solid(v, ox + int(d2.x), oy + int(d2.y), oz + int(d2.z)):
 			count += 1
-		if _is_solid(v, ox + int(d1.x + d2.x), oy + int(d1.y + d2.y), oz + int(d1.z + d2.z)):
+		if not _is_edge(v, ox + int(d1.x + d2.x), oy + int(d1.y + d2.y), oz + int(d1.z + d2.z)) and _is_solid(v, ox + int(d1.x + d2.x), oy + int(d1.y + d2.y), oz + int(d1.z + d2.z)):
 			count += 1
 	return count
+
+
+# 票 R2-11：该格是否同时有两个坐标出界
+static func _is_edge(_v: PackedByteArray, x: int, y: int, z: int) -> bool:
+	var out := 0
+	for c in [x, y, z]:
+		if c < 0 or c >= SIZE:
+			out += 1
+	return out >= 2

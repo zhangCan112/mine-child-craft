@@ -30,6 +30,8 @@ func test_zero_pack() -> void:
 	Mc.world._put_column(Vector2i(12, 0), col2)
 	SF.FX.put_floor_body(self)  # 零包：blocks 未注册，只放地面刚体（fill_floor 会 edit grass_block → push_error）
 	SF.FX.make_player(self, Vector3(2.5, 1.1, 2.5))
+	# 票 R2-10：夹具不再预登原版 def（vanilla 清单登记）；本例不载包 ⇒ 自己补登僵尸，teardown 回滚
+	SF.FX.register_defs()
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(196.5, 1.1, 2.5))
 	assert_ne(e, null, "夹具僵尸已放（≈ 距玩家 194 格，未加载带由夹具列盖）")
 	if e == null:

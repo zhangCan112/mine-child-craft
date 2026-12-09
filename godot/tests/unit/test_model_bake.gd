@@ -386,8 +386,13 @@ func test_lock_creeper_legs_antisym() -> void:
 
 
 # ⑦ 人形 sneaking.v1.0：leftarm 72°（bedrock 原值，player.json 前缀 humanoid）
+# 票 G-03：player 模型为无运行期消费者的死数据，已从 vanilla 包移除（tests/* 不进导出包）；
+# 全部现存产物中仅 player.json 含 sneaking.v1.0 轨道 ⇒ 被测数据移作测试夹具 fixtures/player_anim.json
+#（= 提交 1ffdaafe 时 packs/vanilla/models/anim/player.json 的原样，仅此用例读；重取：
+#   git show 1ffdaafe:godot/packs/vanilla/models/anim/player.json > godot/tests/unit/fixtures/player_anim.json）
 func test_lock_humanoid_sneaking_arms() -> void:
-	var j := _anim_json("player")
+	var j := _MB.load_json("res://tests/unit/fixtures/player_anim.json")
+	assert_false(j.is_empty(), "夹具 player_anim.json 可读")
 	var la := _rot_frames(j, "sneaking.v1.0", "leftarm")
 	assert_gt(la.size(), 0, "sneaking.v1.0 leftarm 轨道已烘（旧产物空 ⇒ 红例）")
 	assert_almost_eq(float(la[0][0]), 72.0, 2.0, "leftarm 72°（bedrock 原值）")

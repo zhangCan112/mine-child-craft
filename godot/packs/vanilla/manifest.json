@@ -10,6 +10,7 @@
     "items": "items/*.json",
     "recipes": "recipes/*.json",
     "tags": "tags/*.json",
+    "entities": "entities/**/*.tres",
     "lang": "lang/*.po"
   },
   "locale": "zh_CN"

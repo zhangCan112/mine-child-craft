@@ -371,16 +371,19 @@ func test_loot_xp() -> void:
 		assert_eq(_orb_n, 0, "蝙蝠 0 XP")
 
 
-# ===== ⑨b 零包：unload vanilla（passive_xp 空表口径）→ 杀牛 XP 0 =====
+# ===== ⑨b 零包口径：passive_xp 空表 → 杀牛 XP 0 =====
+# 票 R2-10：不再真卸 vanilla——清单登记后卸包会回滚 def 并 despawn 其实体（cow 未注册 → spawn 得 null）；
+# 零包口径改用 rule 句柄把 passive_xp 覆盖成空表（与 combat / xp_orb 的零包段同手法），after 用 pop_rules 还原
 func test_zero_pack_xp() -> void:
 	var p := _player()
 	_items_n = 0
 	_orb_n = 0
 	Mc.events.on(&"entity_spawned", _on_spawned)
-	Mc.packs.unload(&"vanilla")
+	var h := FX.push_rules({"passive_xp": {}})
 	var cow := Mc.entities.spawn(&"minecraft:cow", Vector3(4.5, 0.1, 4.5))
 	assert_ne(cow, null)
 	if cow != null:
 		cow.damage(999.0, {"kind": &"attack", "attacker": p})
 		await PN.ticks(self, 2)
-		assert_eq(_orb_n, 0, "零包（rule 钩子缺）杀牛 XP 0")
+		assert_eq(_orb_n, 0, "零包口径（passive_xp 空表）杀牛 XP 0")
+	FX.pop_rules(h)

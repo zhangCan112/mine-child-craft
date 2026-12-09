@@ -172,6 +172,12 @@ const _DEFAULTS := {
 	&"spawn_table_passive": {},  # {<def id>: 权重}（plains creature，rules.json）
 	&"spawn_table_ambient": {},  # {<def id>: 权重}（plains ambient，M1 平原无洞穴留空）
 	&"passive_xp": {},  # {<def id>: xp}（VanillaPack xp_reward 被动分支读；原版值 rules.json）
+	# ===== 票 R2-10：地形生成动物群段（引擎 internal/spawn_engine.on_column_generated 读；零包缺省 0 ⇒ 新区块不带动物，T3）=====
+	&"spawn_gen_passive_chance": 0.0,  # 新生成区块带动物群的概率（0–1）
+	&"spawn_gen_group_min": 0,  # 地形生成动物群规模下界（0 = 回落 def.spawn_group）
+	&"spawn_gen_group_max": 0,  # 地形生成动物群规模上界（0 = 回落 def.spawn_group）
+	# 票 R2-10（lead 裁决）：实体模拟范围（public/mc_entity._out_of_sim_range 读；零包缺省 0 = 不设限，现有行为不变，T3）
+	&"entity_tick_range": 0,  # 范围外的 mob 不 tick（格，到玩家的水平距离）
 	# ===== 票 W9-03：水生段（引擎读点；零包缺省 1.0 / 0 ⇒ 陆地不减速、离水不窒息，T3 零包）=====
 	&"aquatic_land_mult": 1.0,
 	&"aquatic_drown_ticks": 0,

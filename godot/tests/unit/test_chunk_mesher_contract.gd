@@ -1,6 +1,6 @@
 ## test_chunk_mesher_contract.gd — test
 ## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合 SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面；票 R2-02：face_cells 映射 / 占位回退、UV 取向（侧面正立、+X/−Z 不镜像、顶面贴图顶 = 北）、512 图集 atlas_grid；票 R2-04：pal_opaque / border 三态（叶|叶不剔、叶|石互剔、border=2 跨区段叶|叶不剔、AO 钳位）。
-## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）/ test_layers_cull_self / test_layers_border_and_ao（票 R2-04）
+## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）/ test_layers_cull_self / test_layers_border_and_ao（票 R2-04）/ test_fluid_border_culls_same_fluid_side / test_fluid_border_pool_2x2_across_chunk_border（票 R2-09）/ test_edge_rim_ao_no_phantom_solid / test_edge_rim_ao_interior_unchanged / test_edge_rim_ao_faces_unchanged（票 R2-11）
 ## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
 ## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
 extends GutTest
@@ -551,3 +551,157 @@ func test_layers_border_and_ao() -> void:
 				assert_eq((r >> (15 + k * 2)) & 3, 3, "中心格面角三邻全叶（2）→ ao = 3（钳位后仍按实心计）")
 	assert_eq(center_checked, 6, "中心格六面均在记录内")
 	# 旧口径回归由 test_reference_equality 承担（0/1 调色板与参考网格器逐顶点相等）
+
+
+# 票 R2-09：decor surface 内法线 ≈ nrm 且法线轴坐标 == plane 的顶点数（面存在性：≥ 4 = 该面已画；法线匹配排除相邻面角点凑数）
+func _side_verts(arr: Array, nrm: Vector3, axis: int, plane: int) -> int:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var n := 0
+	for i in range(verts.size()):
+		if norms[i].dot(nrm) > 0.9 and absf(verts[i][axis] - float(plane)) < 0.001:
+			n += 1
+	return n
+
+
+func _build_fb(vox: PackedByteArray, fb: Variant) -> Dictionary:
+	var pal := _palette(false)
+	var light := _fixture_light()
+	var lb := _light_borders(0)
+	var opts: Dictionary = {}
+	if fb != null:
+		opts["fluid_border"] = fb
+	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), lb[0], lb[1], PackedByteArray(), opts)
+
+
+# 票 R2-09 ①：贴区段边界的水格 (15,4,4)，其 +X 面落在平面 x = 16（格坐标 + 1）—— scan 的边界 pad_id 恒 0，+X 侧面照发（既有缺陷 = 湖面区块边界近黑直线）；
+# opts.fluid_border[0][z+16y] = 1（邻区同种流体）→ emit 丢弃该面；= 0（邻为空气 / 无表）→ 面保留（湖岸不缺面）。其余五面不受影响。
+func test_fluid_border_culls_same_fluid_side() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(15, 4, 4)] = WATER
+	var base := _build_fb(vox, null)
+	var bv: PackedVector3Array = base["decor"][Mesh.ARRAY_VERTEX]
+	assert_eq(bv.size(), 24, "无表：单水格六面 24 顶点（含朝邻区的 +X 侧面）")
+	assert_eq(_side_verts(base["decor"], Vector3(1, 0, 0), 0, 16), 4, "无表：+X 边界侧面已画（既有行为）")
+	var fb := _border(0)
+	fb[0][4 + 16 * 4] = 1  # 邻区 (0,4,4) 同种流体
+	var culled := _build_fb(vox, fb)
+	assert_eq(_side_verts(culled["decor"], Vector3(1, 0, 0), 0, 16), 0, "水|水：+X 边界侧面已剔")
+	assert_eq((culled["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 20, "只少这一面（20 顶点）")
+	assert_eq(culled["faces"], 5, "faces = 5")
+	for pr in [[Vector3(-1, 0, 0), 0, 15], [Vector3(0, 1, 0), 1, 5], [Vector3(0, -1, 0), 1, 4], [Vector3(0, 0, 1), 2, 5], [Vector3(0, 0, -1), 2, 4]]:  # −X 面在平面 x = 15（格坐标），+Y / +Z 在格坐标 + 1
+		assert_eq(_side_verts(culled["decor"], pr[0], pr[1], pr[2]), 4, "其余面保留（法线 %s）" % str(pr[0]))
+	# 表项 = 0（邻为空气）→ 面保留
+	fb[0][4 + 16 * 4] = 0
+	var kept := _build_fb(vox, fb)
+	assert_eq(_side_verts(kept["decor"], Vector3(1, 0, 0), 0, 16), 4, "水|空气：+X 边界侧面保留（湖岸在区块边界不缺面）")
+	# 表项 1 但本格不是流体（石格）：核「表只对流体侧面生效」—— 换成石格
+	vox[_idx(15, 4, 4)] = STONE
+	fb[0][4 + 16 * 4] = 1
+	var st := _build_fb(vox, fb)
+	assert_eq(_side_verts(st["solid"], Vector3(1, 0, 0), 0, 16), 4, "石格的 +X 边界面不受流体表影响（solid 面照发）")
+	assert_eq((st["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "石格无 decor")
+
+
+# 票 R2-09 ①：跨区块 2×2 水池（本区段 x=14,15 × z=4,5，邻区段两格由表代表）→ 区块边界处「水|水」竖直面顶点 = 0；
+# 同夹具把边界外侧一列挖空（表项 0 = 邻为空气）→ 「水|空气」面存在（法线匹配，口径同 R2-04）
+func test_fluid_border_pool_2x2_across_chunk_border() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	for x in [14, 15]:
+		for z in [4, 5]:
+			vox[_idx(x, 4, z)] = WATER
+	var base := _build_fb(vox, null)
+	# 无表：x=15 两格各朝邻区发 +X 面；z=4 格的 −Z 面 / z=5 格的 +Z 面亦各一发（区段内侧空气）
+	assert_eq(_side_verts(base["decor"], Vector3(1, 0, 0), 0, 16), 8, "无表：区块边界 x=15 上两张水|水 侧面（8 顶点）")
+	var fb := _border(0)
+	for z in [4, 5]:
+		fb[0][z + 16 * 4] = 1  # 邻区段 (0,4,z) 同种水
+	var full := _build_fb(vox, fb)
+	assert_eq(_side_verts(full["decor"], Vector3(1, 0, 0), 0, 16), 0, "水|水：区块边界处竖直面顶点 = 0")
+	assert_eq(full["faces"], base["faces"] - 2, "只少边界两张侧面")
+	# 边界外侧一列挖空：邻区 (0,4,4) 改空气 → z=4 格 +X 面回来；z=5 格仍剔
+	fb[0][4 + 16 * 4] = 0
+	var shore := _build_fb(vox, fb)
+	assert_eq(_side_verts(shore["decor"], Vector3(1, 0, 0), 0, 16), 4, "水|空气：z=4 格朝邻区的面存在（4 顶点）")
+	var shore_v: PackedVector3Array = shore["decor"][Mesh.ARRAY_VERTEX]
+	var shore_n: PackedVector3Array = shore["decor"][Mesh.ARRAY_NORMAL]
+	var at_z4 := 0
+	for i in range(shore_v.size()):
+	# +X 面在平面 x = 16，z 跨 [4, 5]（v0 落 z = 5，故上界取 5.5 排除 z=5 格的面）
+		if shore_n[i].dot(Vector3(1, 0, 0)) > 0.9 and absf(shore_v[i].x - 16.0) < 0.001 and shore_v[i].z >= 4.0 and shore_v[i].z < 5.5:
+			at_z4 += 1
+	assert_eq(at_z4, 4, "该面落在 z=4 格（法线 +X、x=16 平面）")
+	assert_eq(shore["faces"], base["faces"] - 1, "挖空一列后只少一张")
+
+
+# 票 R2-11：方块格 (x,y,z) 在零 border 下的 solid 顶点色 b 通道（AO）最小值
+func _ao_min_b(x: int, y: int, z: int) -> float:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(x, y, z)] = STONE
+	var res := _build(vox, _palette(false), _border(0))
+	var cols: PackedColorArray = res["solid"][Mesh.ARRAY_COLOR]
+	var m := 1.0
+	for c in cols:
+		m = minf(m, c.b)
+	return m
+
+
+# 票 R2-11 契约 3 ①②③：区段顶层边缘格 (15,15,5)、底层边缘格 (15,0,5)、角格 (15,15,0) / (0,15,0) 的孤立方块，
+# 四邻（边界面）皆空气 → 六面 24 顶点的 AO 全为 1。修前 (15,15,5) 顶面两个顶点 0.2、角点 0（scan 的 18³ 填充数组
+# 棱格停在 fill(1)，被 AO 侧邻 / 角采样读成幻影实心）。区段正中 (8,8,8) 同为 1（棱清理不动区段内采样）
+func test_edge_rim_ao_no_phantom_solid() -> void:
+	for p in [[15, 15, 5], [15, 0, 5], [15, 15, 0], [0, 15, 0], [0, 0, 15], [8, 8, 8]]:
+		assert_eq(_ao_min_b(p[0], p[1], p[2]), 1.0, "孤立方块 %s 的 AO 全为 1（无幻影实心）" % str(p))
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(15, 15, 5)] = STONE
+	var recs := Mesher.scan(vox, _palette(false)["opaque"], _palette(false)["solid"], _border(0))
+	assert_eq(recs.size(), 6, "六条面记录")
+	for r in recs:
+		assert_eq((r >> 15) & 0xFFFF, 0, "记录 (15,15,5) f=%d 的四个 AO 字段全 0（修前顶面为 0220）" % ((r >> 12) & 7))
+
+
+# 票 R2-11 契约 3 ③：区段内 AO 语义不变 —— (8,8,8) 石块，其顶面上方一层 (9,9,8) / (8,9,9) / (9,9,9) 三格实心（AO 三邻取面朝向
+# 邻格 (8,9,8) 的切向侧邻与对角）→ +Y 面四角三邻实心数排序 = [0, 1, 1, 3]；b = 1 − 0.2·(s·2)
+func test_edge_rim_ao_interior_unchanged() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	for p in [[8, 8, 8], [9, 9, 8], [8, 9, 9], [9, 9, 9]]:
+		vox[_idx(p[0], p[1], p[2])] = STONE
+	var pal := _palette(false)
+	var recs := Mesher.scan(vox, pal["opaque"], pal["solid"], _border(0))
+	for r in recs:
+		if (r & 15) == 8 and ((r >> 4) & 15) == 8 and ((r >> 8) & 15) == 8 and ((r >> 12) & 7) == 2:
+			var fields: Array = [(r >> 15) & 3, (r >> 17) & 3, (r >> 19) & 3, (r >> 21) & 3]
+			fields.sort()
+			assert_eq(fields, [0, 1, 1, 3], "区段内 (8,8,8) +Y 面 AO 字段 = [0,1,1,3]")
+	var res := _build(vox, pal, _border(0))
+	assert_eq(res["faces"], recs.size(), "build 面数 = scan 记录数（AO 改动不改面数）")
+	var cols: PackedColorArray = res["solid"][Mesh.ARRAY_COLOR]
+	var has_02 := false
+	var has_06 := false
+	for c in cols:
+		has_02 = has_02 or absf(c.b - 0.2) < 0.001
+		has_06 = has_06 or absf(c.b - 0.6) < 0.001
+	assert_true(has_02 and has_06, "b 通道含 0.2（s=2）与 0.6（s=1）")
+
+
+# 票 R2-11 契约 3 ④：剔面不变（本票只改 AO）—— +X 边界面实心（border[0] 填 1）时 (15,15,5) 的 +X 面照剔（5 面），
+# 顶面（border[2] = 0）照发；四面全空则 6 面。棱清 0 不参与剔面判据 pad[npq]
+func test_edge_rim_ao_faces_unchanged() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(15, 15, 5)] = STONE
+	var pal := _palette(false)
+	var bd := _border(0)
+	bd[0].fill(1)
+	var res := _build(vox, pal, bd)
+	assert_eq(res["faces"], 5, "+X 边界实心 → +X 面剔，余 5 面（与修前同）")
+	assert_eq(_side_verts(res["solid"], Vector3(0, 1, 0), 1, 16), 4, "顶面照发（+Y 边界为空气）")
+	assert_eq((res["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 20, "20 顶点")
+	bd[2].fill(1)
+	assert_eq(_build(vox, pal, bd)["faces"], 4, "+Y 边界也实心 → 顶面剔，余 4 面")
+	assert_eq(_build(vox, pal, _border(0))["faces"], 6, "四面全空 → 6 面")

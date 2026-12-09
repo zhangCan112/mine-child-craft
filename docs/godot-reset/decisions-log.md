@@ -171,6 +171,36 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 
 原始数据：`godot/test-results/g02/perf_probe_{stand,stand_r10,walk}.json`。
 
+## 2026-12-09 · A-11 实体模型懒建 → 进场期预热（票 G-03，lead 裁决）
+
+| 项 | 内容 |
+|---|---|
+| **事实** | 实体模型在**首次生成时**才现场 `load_json(geo)` + `load_json(anim)` + `ModelBuilder.build()`（W7-03 契约 2 懒建缓存）。只读探针 `godot/tools/model_load_probe.{gd,tscn}` 桌面实测 44 个模型：「解析 + 建模」合计 64.3 ms、中位 0.99 ms；超过 8 ms 可见卡顿线的只有 axolotl 9.60 ms；player 5.63、armadillo 4.43、fox 2.90、rabbit 2.47、frog 2.37。iPad Web 口径（×2–4，**推算非实测**）：axolotl 19–38、player 11–23、armadillo 9–18 ms。风险集中在 6 个 anim JSON > 100 KB 的模型。包加载 289–300 ms 的大头不在 JSON 解析（真实被解析的包数据约 2.6 MB，解析约几十毫秒）⇒ 包加载不立项。数据：`godot/test-results/g03/model_load{,_desktop}.{json,md}`。 |
+| **裁决 预热而非烘焙** | **不做二进制烘焙**（原方案作废，工单留作备查）。全部模型加起来才 64 ms，问题只是「第一次刷出时才建」⇒ 改在**进场期**把已登记实体的模型分帧建好并写入**现有**视觉缓存，首次生成零开销。理由：改动小、不引入新资源格式、TrialPack / 第三方包自动受益、建模代码不变故无一致性风险（`test_model_bake` 行为断言原样有效）。 |
+| **实装** | **自驱预热，零耦合**：全部在 `Mc.entities` 内部，不经调度器、`McGame._do_start` 不加触发点（先试过「调度器任务 + `_do_start` await」与「懒建改调 `Mc.entities._template_for`」两处，均推高 T8 下划线访问基线而撤回）。世界开始（`spawn_point` 非 ZERO）后首个物理帧算出名单（带占位模型的已登记 def，按 id 排序，确定性），之后每个物理帧建一个模型写入**现有** `_visual_cache`，建完即止；世界结束名单清空、下次开始重算；卸包回滚同时摘名单条目与缓存条目，不泄漏。预热建模与 `McEntity._build_mob_visual` 懒建同式（两处并列，注释互指，改一处须同改另一处）。不保证早于首次生成：预热在进场加载期的前 44 个物理帧内完成，此间若有实体刷出仍按懒建（结果相同，只是该次仍付建模耗时）。 |
+| **实测 进场时长** | perf_probe 桌面 R=8 缺省、seed 1、`--slot=-1`：基线 2.52 s / 153 帧，本次 2.60–2.61 s / 163–164 帧（`perf_probe_stand_g03.json`），差异与运行间抖动同量级。**但其中预热成本为零**：vanilla manifest 无 `entities` glob，真机从未登记任何原版生物 def（只有内置 mc:item / mc:xp_orb），预热名单为空。预热机制就绪、4 例证明；def 登记由 R2-10 补上后自动生效，届时须重测进场。GUT 57 例 0 失败；探针去 player 后 43 模型合计 58.3 ms（桌面）。 |
+| **说明** | `McPlayer` 自身的模型不经 `Mc.entities` 缓存（玩家不是 McEntity）。`models/anim/player.json`（280 KB）及其占位 tscn / geo **无任何运行期消费者**（实体 def 无一引用、引擎零命中，只有工具脚本 glob 到它）⇒ lead 裁决为死数据去除：烘焙脚本加排除名单（含 `player`；第三人称 / 多人时移出名单重烘）、删三件产物（44 → 43 模型，合计 64.3 → 58.3 ms）、`steve.png` 保留作贴图回退候选。已知代价：`test_model_bake` 姿势锁 ⑦（`sneaking.v1.0`）的被测物只在 player.json 里，现挂 pending 待定。 |
+
+## 2026-12-09 · A-12 看不到动物：清单漏登记 + 慢节拍被切片 + 缺地形生成动物群；实体模拟范围（票 R2-10，lead 裁决）
+
+| 项 | 内容 |
+|---|---|
+| **根因（三层）** | ① **首要**：vanilla `manifest.json` 的 `data` 没有 `entities`，`McPacks` 的实体登记路径从未被走到 ⇒ 真实游戏里 `Mc.entities._defs` 只有内置 `mc:item` / `mc:xp_orb`，从没有任何原版生物（敌对也没有）；测试全靠夹具手动登记才绿。M1.5 ⑧ 当时已发现「靠前序套件直登且永不回滚」，只做了隔离、没有修。② R2-03 轮转切片对每刻刷的 hostile 成立，但 passive / ambient 400 tick 才尝试一次，节拍刻也只扫 k 列 ⇒ 密度降一个数量级。③ 缺原版「区块生成时按群系表成群出动物」这一半。 |
+| **裁决** | ① manifest 加 `"entities": "entities/**/*.tres"`（47 def，全 `minecraft:` 命名空间，与 `mc:` / `trial:` 无冲突）；夹具不再在载包前预登原版 def（带 owner 的登记跨用例泄漏，会让后续载包报「重复 id」），零包用例自己登记并在 teardown 经 `goal_fixture.rollback_defs()` 回滚。② hostile 维持切片；passive / ambient 在节拍刻全量扫描。③ 新 rule `spawn_gen_passive_chance` / `spawn_gen_group_min` / `spawn_gen_group_max`；`spawn_engine.on_column_generated` 内部入口（仍过 `can_spawn`，rng = hash([seed, "spawn_gen", cx, cz])）；`streamer._gen_commit` 的 `generated` **缺省为真**（批量桥的三处 commit 不传参即自动覆盖；读档恢复与 LOADING 入表显式传假）。地形生成路径的 ctx 带 `from_generation: true`，VanillaPack 据此**跳过类别上限门**（对齐原版区块生成；周期性刷新不带此键，上限门照常）。④ 新 rule `entity_tick_range`：范围外的 mob 不 tick、不 `move_and_slide`；掉落物 / 经验球 / 投射物是别的 kind 天然不受限。四项零包缺省均 0。 |
+| **数值与来源** | 概率 0.1 = 群系字段 `creature_spawn_probability` 缺省（`plains.json` 未写），中高置信（wiki + 既有复核，未做字节码确认）；群规模 4–4 = jar `plains.json` `spawners.creature` 主力四种 minCount–maxCount，高置信，马 2–6 / 驴 1–3 未区分。`entity_tick_range` 80 = 专用服务器 `simulation-distance` 缺省 5 区块（单机缺省 12 区块 = 192 格在 R=8 下不起作用），中高置信；原版是方形区域，本引擎取水平欧氏距离。数值只住 VanillaPack，日后调整走包规则或设置页，不改引擎。 |
+| **实测 动物** | 只读探针 `godot/tools/animal_probe.{gd,tscn}`，seed 1、R=8、headless：修前（HEAD）0 / 30 / 60 s 全为 0 只；修后玩家 48 格内 **17 / 17 / 17** 只（羊 4、牛 4、鸡 4、驴 4、猪 1），全场被动 21 / 63 / 83，60 s 时敌对 70（上限）、冻结 96。目标（30 s ≥ 3、60 s ≥ 8）达成。 |
+| **实测 性能（未达目标）** | perf_probe 走动 60 s、seed 1、R=8、`--slot=-1`、桌面，同机同时段五组：今日 HEAD 基线超预算帧 **0.30%**（R2-06b 历史基线 0.20%）→ 门开 + 无动物 **8.2%** → 门开 + 有动物（当前主树）**25.0%**（>33 ms 110 帧、>50 ms 60 帧）→ 门关 + 有动物 **50.6%**（>50 ms 289 帧）。模拟范围门把超预算帧减半，但离「不高于基线」差两个数量级。归因：有动物时每物理帧 p50 0.12 → 2.58 ms（约 80 只在范围内 tick），「刻前（时钟 / 刷怪 / 玩家）」一桶占超预算帧 432；无动物时的 8.2% 与动物无关，来自清单登记后的其它开销或同期未提交改动，未拆分。原始 JSON：`godot/test-results/r210/`。**需 lead / PO 裁决**（密度、上限、范围都是 PO 口径的数值）。 |
+| **连带发现** | 载包墙钟首次 276.7 → 566.3 ms（+290 ms，都在载包那一帧），卸后重载 66 → 87 ms；`play.gd` 先载包后建加载页 ⇒ 这 0.29 s 停顿发生在加载页出现之前。读档（存档 → 重进，seed 7、R=3、槽 1，headless）：修前 4.61 s ×3 稳定，修后 5.96 / 6.61 / 7.00 s，且**每读一次档实体多 10 只**（读档回来的被动在未加载列里挂起、不计入类别上限，周期性刷新又补满 10）⇒ 跨会话无界增长，待查。GUT 清单后新红 2 例（水中跳、`test_12_save_reload`）由 lead 接手，线索见工单「遗留」。 |
+
+## 2026-12-09 · A-13 网格化填充数组的「棱」记 0（无证据不遮挡）（票 R2-11，lead 裁决）
+
+| 项 | 内容 |
+|---|---|
+| **事实** | `chunk_mesher.gd` `scan()` 的 18³ 填充数组先 `fill(1)`（越界即实心），边界循环再写六张边界面。两张面**都写不到**的 12 条棱（两个坐标同为越界层）停在 1。AO 的侧邻 / 角采样 `pad[npq+ou(+ov)]` 会读到棱：区段顶层（y=15）边缘格的顶面、以及贴边格的侧面向另一条边方向偏移时。表现 = 顶点色 b 通道 0.2 / 0 → 湖面沿区块边界的近黑直线与黑十字。取证（区块 (2,-1) sy=7）：光照通道全 15、`_build_border` 索引正确、邻列 READY 且有 view；`Mesher.scan` 同输入 rec (15,15,5) f=2 ao=0220，复刻 pad 在 +Y 邻格层 x=15 的 side / corner 全 1、x=13/14 全 0。R2-09 的「水|水 侧面」剔除对截图**字节无变化**，已证不是来源。 |
+| **裁决** | **棱一律记 0**。棱格对应邻列对角 / 斜上方的格，本区段拿不到它的实心性，没有证据就不遮挡。未取「两侧边界面皆实心才记 1」：那样的格在两侧确为实心时会让角点多计 1（b 从 0.2 再降到 −0.2 截 0），但没有任何实测场景需要它，先不加。 |
+| **同步面** | JS 桥 `mesh_gen_bridge.gd` 的 scan 镜像同口径（iPad 走这条路）；`tests/unit/helpers/reference_mesher.gd` 的 AO 出界口径改为「两轴同时出界不算实心」（单轴出界仍按实心，仅剔面用）；`bridge_fixture.bin` 重生成；`bridge-parity` 加「R2-11 棱」用例；GUT 加 3 例。只改顶点色、不改面数、不改 AO 公式与 `_build_border` / `_build_light_border`。 |
+| **实测** | 同机位截图 `godot/test-results/r209/lake_fixed.png`（修前）对比 `godot/test-results/r211/lake_fixed.png`（修后）：暗线、黑十字、线以远偏暗全部消失。scan 单次耗时（密集夹具 3000 次 p50）修前 2264 / 2258 / 2272 µs → 修后 2295 / 2334 / 2282 µs（+1.1% ~ +1.5%）。perf 站立 R=10 draw p50/p95/max 209 / 238 / 238（基线 267 / 317 / 317）。 |
+
 ## 2026-12-08 · A-09 水面贴图路线 + 群系着色落点（票 R2-08，lead 裁决）
 
 | 项 | 内容 |

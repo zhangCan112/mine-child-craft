@@ -1,7 +1,7 @@
 ## test_streaming.gd — test
 ## 职责：W1-06 验收 GUT —— start_world 出生区就绪、走 32 区块无缝（READY/天光/接缝）、滞回、
 ##       脏区块重建（含边界邻列）、pause 停 tick、end_world 清场；票 R2-04：挖洞露天空根因（_build_border 取邻列邻接层）—— 跨列界 / 跨区段界 1×1×2 洞六向面 + 挖空区段清残留
-## interface: test_start_world / test_section_nodes_have_visibility_range / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）
+## interface: test_start_world / test_section_nodes_have_visibility_range / test_walk_32_chunks / test_hysteresis / test_rebuild / test_pause_stops_tick / test_end_world / test_dig_hole_faces_across_chunk_border / test_dig_hole_faces_across_section_border / test_dig_out_section_clears_view（票 R2-04）/ test_water_across_chunk_border_no_seam_face（票 R2-09）
 ## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks.gd、packs/vanilla/gen/*、白盒 Mc.world._streamer
 ## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
 ## 禁止事项: 不读 Time.get_ticks（T2 whitebox）；不改判据
@@ -434,3 +434,36 @@ func test_dig_out_section_clears_view() -> void:
 	st._mesh_job(b.x, b.y, 22)
 	assert_eq(vb.section_vertex_count(22), 0, "挖空后视图无残留顶点（幽灵面已清）")
 	assert_null(vb._sec_nodes.get(22), "MeshInstance3D 已释放")
+
+
+# 票 R2-09 ①：跨列界 1×1×2 水池（B 局部 (15,257,7) + c 局部 (0,257,7)，四周石壁）→ _fluid_border 标「邻格同种流体」= 1，
+# 两列区段 20 网格里**区块边界处水|水 竖直面顶点 = 0**（B 格 (15,1,7) 的 +X 面落在区段局部平面 x = 16）（法线匹配）；把 c 侧格挖成空气 → B 侧水格朝邻区的 +X 面（水|空气）存在。
+func test_water_across_chunk_border_no_seam_face() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	var w := _wall_cols()
+	var st: Node = w["st"]
+	var b: Vector2i = w["b"]
+	var cc: Vector2i = w["c"]
+	var water := Mc.blocks.state(&"minecraft:water")
+	assert_true(Mc.world.edit(Vector3i(59 * 16 + 15, 257, 7), water), "B 侧列界格放水")
+	assert_true(Mc.world.edit(Vector3i(60 * 16 + 0, 257, 7), water), "c 侧列界格放水")
+	var fb_b: Array = st._fluid_border(b, 20)
+	assert_eq(fb_b.size(), 6, "流体边界表 6 张")
+	assert_eq(fb_b[0][7 + 16 * 1], 1, "B +X 边界 (z=7, y=257)：c 邻接层同种水 → 1")
+	assert_eq(fb_b[0][7 + 16 * 0], 0, "B +X 边界 (z=7, y=256)：石 → 0")
+	assert_eq(st._fluid_border(cc, 20)[1][7 + 16 * 1], 1, "c −X 边界 (z=7, y=257)：B 邻接层同种水 → 1")
+	st._mesh_job(b.x, b.y, 20)
+	st._mesh_job(cc.x, cc.y, 20)
+	assert_eq(_plane_verts(st._views[b], 20, Vector3(1, 0, 0), Vector3(16, 1, 7), Vector3(16, 2, 8)), 0,
+		"水|水：B 侧水格朝 c 的 +X 竖直面顶点 = 0（区块边界无侧面）")
+	assert_eq(_plane_verts(st._views[cc], 20, Vector3(-1, 0, 0), Vector3(0, 1, 7), Vector3(0, 2, 8)), 0,
+		"水|水：c 侧水格朝 B 的 −X 竖直面顶点 = 0")
+	# 湖岸恰在区块边界：c 侧格改空气 → B 侧水格朝邻区的面必须存在
+	assert_true(Mc.world.edit(Vector3i(60 * 16 + 0, 257, 7), McBlockState.new()), "c 侧列界格挖空")
+	st._mesh_job(b.x, b.y, 20)
+	st._mesh_job(cc.x, cc.y, 20)
+	assert_eq(st._fluid_border(b, 20)[0][7 + 16 * 1], 0, "挖空后表项 = 0（邻为空气）")
+	assert_gte(_plane_verts(st._views[b], 20, Vector3(1, 0, 0), Vector3(16, 1, 7), Vector3(16, 2, 8)), 4,
+		"水|空气：B 侧水格朝 c 的 +X 面已画（湖岸不缺面）")

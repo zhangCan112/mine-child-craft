@@ -1,13 +1,14 @@
 ## mc_entities.gd — public
-## 职责：实体服务（Mc.entities）：def 注册、spawn / 清单、原生实体射线与球形重叠、内置 mc:item / mc:xp_orb
-## interface: register / spawn / all / count_in / raycast / overlap · _save_list / _load_list（W1-07 meta 接线） · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
-## 依赖: Mc（门面）、McEntity / McEntityDef / McRayHit、world_topology（floor_pos / chunk_of）
-## 可测性: headless GUT（tests/unit/test_entities_raycast.gd）
+## 职责：实体服务（Mc.entities）：def 注册、spawn / 清单、原生实体射线与球形重叠、内置 mc:item / mc:xp_orb、进场期模型预热写入懒建缓存（票 G-03，自驱）
+## interface: register / spawn / all / count_in / raycast / overlap · _save_list / _load_list（W1-07 meta 接线） · _prewarm_model_ids / _prewarm_drive / _prewarm_step（G-03，内部） · enum LAYER_{BLOCK=1, ENTITY=2, PLAYER=4, ITEM=8, PROJECTILE=16, TRIGGER=32}
+## 依赖: Mc（门面）、McEntity / McEntityDef / McRayHit、world_topology（floor_pos / chunk_of）、internal/model_builder.gd
+## 可测性: headless GUT（tests/unit/test_entities_raycast.gd、tests/unit/test_model_prewarm.gd）
 ## 禁止事项: 包内 PhysicsDirectSpaceState3D 只许出现在本文件；不做刷怪条件判定（can_spawn 钩子归后续票）；不做 goal / 刷怪（W7–8）
 class_name McEntities
 extends Node
 
 const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")  # 票 G-03：进场期模型预热（解析 + 建模；与 mc_entity 懒建同式）
 
 # 碰撞层位（引擎分配；按类名访问 McEntities.LAYER_*；16 / 32 已 T3 file_allow 登记）
 const LAYER_BLOCK: int = 1
@@ -93,6 +94,7 @@ func _rollback(id: StringName) -> void:
 		_def_owner.erase(did)
 		_defs.erase(did)
 		_visual_cache.erase(did)
+		_prewarm_queue.erase(did)
 	for e in all():
 		if e != null and is_instance_valid(e) and e.def != null and gone.has(e.def.id):
 			e.despawn(false)
@@ -174,6 +176,83 @@ func overlap(center: Vector3, radius: float, layers := -1) -> Array:
 	return out
 
 
+# ===== 票 G-03：进场期模型预热（自驱：不经调度器、不在 McGame 加触发点）=====
+# 预热名单 = 带占位模型的已登记 def（按 id 排序，确定性）。世界开始（spawn_point 非 ZERO）后每个物理帧建一个
+# 模型写入现有懒建缓存 _visual_cache，首次生成即命中、不再现场解析 + 建模（桌面全部模型合计约 64 ms，最重约 10 ms；
+# 落在进场加载期，单帧超长不可见）。世界结束（spawn_point 归 ZERO）名单清空，下次开始重算；卸包回滚摘除本包条目。
+var _prewarm_queue: Array = []
+var _prewarm_armed: bool = false  # 真 = 世界已开始、名单待重算
+
+
+# 可预热的已登记实体 id，按 id 字典序（确定性）；无模型 / 非占位场景 def 不在内
+func _prewarm_model_ids() -> Array:
+	var keys: Array = []
+	for id in _defs.keys():
+		if _is_model_def(_defs[id]):
+			keys.append(String(id))
+	keys.sort()
+	var out: Array = []
+	for k: String in keys:
+		out.append(StringName(k))
+	return out
+
+
+# def.visual 是否为 占位模型场景（根 Node3D 带 metadata geo_json）
+func _is_model_def(def: McEntityDef) -> bool:
+	if def == null or def.visual == null:
+		return false
+	var probe := def.visual.instantiate() as Node3D
+	var ok := probe != null and probe.has_meta(&"geo_json")
+	if probe != null:
+		probe.free()
+	return ok
+
+
+# 预热一步：名单队首模型建好入缓存（缓存已有效则零开销）
+func _prewarm_step() -> void:
+	if _prewarm_queue.is_empty():
+		return
+	var id: StringName = _prewarm_queue.pop_front()
+	var def: McEntityDef = _defs.get(id)
+	if def == null or def.visual == null:
+		return
+	var tpl_v: Variant = _visual_cache.get(id)
+	if tpl_v != null and is_instance_valid(tpl_v as Node3D):
+		return
+	# 与 mc_entity._build_mob_visual 的懒建同式（占位场景 metadata → ModelBuilder）——改一处须同改另一处
+	var probe := def.visual.instantiate() as Node3D
+	if probe == null or not probe.has_meta(&"geo_json"):
+		if probe != null:
+			probe.free()
+		return
+	var geo_path := String(probe.get_meta(&"geo_json"))
+	var anim_path := String(probe.get_meta(&"anim_json"))
+	var tex_path := String(probe.get_meta(&"texture", ""))
+	probe.free()
+	var geo := _ModelBuilder.load_json(geo_path)
+	var an := _ModelBuilder.load_json(anim_path)
+	var tex: Texture2D = null
+	if tex_path != "":
+		tex = load(tex_path) as Texture2D
+	_visual_cache[id] = _ModelBuilder.build(id, geo, an, tex)
+
+
+# 预热驱动：世界未开始 / 已结束 → 清名单并待命；世界开始后首帧算名单，之后每物理帧建一个直到清空
+func _prewarm_drive() -> void:
+	var started := Mc.world != null and Mc.world.spawn_point != Vector3.ZERO
+	if not started:
+		if not _prewarm_queue.is_empty():
+			_prewarm_queue.clear()
+		_prewarm_armed = true
+		return
+	if _prewarm_armed:
+		_prewarm_armed = false
+		_prewarm_queue = _prewarm_model_ids()
+	if _prewarm_queue.is_empty():
+		return
+	_prewarm_step()
+
+
 # despawn 回调：移出清单（非公开成员，仅供 McEntity 调用）
 func _forget(e: McEntity) -> void:
 	_list.erase(e)
@@ -235,8 +314,9 @@ func _load_list(list: Array) -> void:
 			_pending[c].append({"id": String(id), "pos": [pos.x, pos.y, pos.z], "data": data})
 
 
-# 挂起条目在列 GENERATED 后补 spawn（每物理帧检查一次；空表零成本）
+# 挂起条目在列 GENERATED 后补 spawn（每物理帧检查一次；空表零成本）；同处驱动进场期模型预热（票 G-03）
 func _physics_process(_delta: float) -> void:
+	_prewarm_drive()
 	if _pending.is_empty():
 		return
 	for c in _pending.keys():

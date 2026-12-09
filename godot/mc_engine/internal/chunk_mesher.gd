@@ -1,6 +1,6 @@
 ## chunk_mesher.gd — internal
 ## 职责：16³ 区段网格器 scan/emit 两段拆分（票 W2-07）：scan() 纯整数面记录、emit() 浮点格式化单处；build() = emit(scan(...))，输出与拆分前逐顶点相等（W0-06 参考网格器 cross·n < 0）；
-##       票 R2-02：UV 取向（侧面 v 翻转 / +X·−Z u 翻转 = 观察者视角贴图正立不镜像）+ 图集格数 opts.atlas_grid（512 图集 = 32）+ face_cells()：def 面槽 → 图集格查表（无映射回退占位 hash 格）；票 R2-04：pal_opaque / border 三态（2 = 分层实心：本格与邻格同为 2 时不剔面 —— Java 精致树叶叶|叶六面全画），AO 钳位 mini(·,1)，JS 桥 scan 同口径（parity 锁）。票 R2-08：群系着色落顶点色 —— opts.tint_face（每 def 六面着色类 0 无 / 1 grass / 2 foliage / 3 water）；COLOR.a 改为**着色类 / 8**（0 = 不着色；色值住 shader uniform tint_colors[类号]——Godot 顶点色按 8 位落 mesh，24 位 RGB 编码实测被量化破坏，故走回退预案），零新通道；opts.fluid → 流体侧面格内 V 取 [1/9, 1]、顶底面全格；两项缺省 → 与旧口径逐字节相同；颜色 / 帧数不住引擎（T3）。
+##       票 R2-02：UV 取向（侧面 v 翻转 / +X·−Z u 翻转 = 观察者视角贴图正立不镜像）+ 图集格数 opts.atlas_grid（512 图集 = 32）+ face_cells()：def 面槽 → 图集格查表（无映射回退占位 hash 格）；票 R2-04：pal_opaque / border 三态（2 = 分层实心：本格与邻格同为 2 时不剔面 —— Java 精致树叶叶|叶六面全画），AO 钳位 mini(·,1)，JS 桥 scan 同口径（parity 锁）。票 R2-08：群系着色落顶点色 —— opts.tint_face（每 def 六面着色类 0 无 / 1 grass / 2 foliage / 3 water）；COLOR.a 改为**着色类 / 8**（0 = 不着色；色值住 shader uniform tint_colors[类号]——Godot 顶点色按 8 位落 mesh，24 位 RGB 编码实测被量化破坏，故走回退预案），零新通道；opts.fluid → 流体侧面格内 V 取 [1/9, 1]、顶底面全格；两项缺省 → 与旧口径逐字节相同；颜色 / 帧数不住引擎（T3）。票 R2-09：opts.fluid_border（区块边界邻格同种流体 1 bit 表，streamer 给）→ emit 丢弃水|水 的边界侧面记录，scan 不变。票 R2-11：scan 的 18³ 填充数组 12 条棱清 0（两张边界面写不到、原留 fill(1) 被 AO 角采样读成幻影实心 → 区段顶层边缘格顶面沿区块边界发暗）；JS 桥 scan 镜像同口径（parity 锁）；只改 AO、不改面数。
 ## interface: static scan(vox, pal_opaque, pal_solid, border) -> PackedInt32Array · static emit(recs, vox, pal_tint, pal_cell, sky, block, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static build(vox, pal_opaque, pal_solid, pal_tint, pal_cell, sky, block, border, sky_border, block_border, pal_cross = [], opts = {}) -> {"solid": Array, "decor": Array, "faces": int} · static face_cells(def_id, cross, atlas_map, grid) -> PackedInt32Array(6)
 ## 依赖：无（仅 Godot 原生 Packed*Array / Color / Vector3 / Mesh 常量）。
 ## 可测性：纯函数、无场景依赖；tests/unit/test_chunk_mesher_contract.gd + tools/bridge_fixture.gd + tools/bench_meshing.gd。
@@ -106,7 +106,7 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 	var pad_id := PackedByteArray()
 	pad.resize(PAD * PAD * PAD)
 	pad_id.resize(PAD * PAD * PAD)
-	pad.fill(1)  # 越界（含 border 平面交叠的棱 / 角格）一律实心 = 与参考实现出界口径一致
+	pad.fill(1)  # 越界一律实心 = 与参考实现出界口径一致；边界**面**随后由 border 覆盖，边界**棱**随后清 0（票 R2-11）
 	pad_id.fill(0)
 	for y in range(SZ):
 		var py := P2 * (y + 1)
@@ -131,6 +131,15 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 			pad[(u + 1) + PAD * (v + 1)] = border[3][ub]  # -Y
 			pad[(u + 1) + PAD * (PAD - 1) + P2 * (v + 1)] = border[4][ub]  # +Z: u=x v=y
 			pad[(u + 1) + P2 * (v + 1)] = border[5][ub]  # -Z
+	# 票 R2-11：12 条棱（两坐标同为越界层）两张边界面都写不到，若留 fill(1) 会被 AO 的侧邻 / 角采样读成幻影实心
+	#（区段顶层边缘格的顶面 → 顶点色 b 通道 0.2 → 湖面沿区块边界的近黑直线）。棱一律记 0：「无证据不遮挡」——
+	# 棱格对应邻列对角 / 斜上方的格，本区段拿不到它的实心性；边界面已写的格不受影响（它们只有一个坐标在越界层）。
+	for t in range(PAD):
+		for ei in [0, PAD - 1]:
+			for ej in [0, PAD - 1]:
+				pad[t + PAD * ei + P2 * ej] = 0
+				pad[ei + PAD * t + P2 * ej] = 0
+				pad[ei + PAD * ej + P2 * t] = 0
 	var recs := PackedInt32Array()
 	for y in range(SZ):
 		var py := P2 * (y + 1)
@@ -178,7 +187,7 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 # AO / 位置 / 面向自取自面记录；记录序 = scan() 遍历序。
 # opts（票 R2-02）：atlas_grid = 图集每行格数（缺省 16 = 256px 占位图集；512 图集传 32）。
 # opts（票 R2-08）：tint_face = 每 def 的 PackedInt32Array(6) 着色类（0 无 / 1 grass / 2 foliage / 3 water，面序同 pal_cell）；
-#   fluid = PackedByteArray（1 = 流体）。两者任一缺省 → 对应项走旧口径。色值不在顶点里：shader uniform tint_colors[类号]（包给）。
+#   fluid = PackedByteArray（1 = 流体）；fluid_border = 6 张 PackedByteArray(256)（票 R2-09：区块边界邻格同种流体 1 bit，丢弃水|水边界侧面）。任一缺省 → 对应项走旧口径。色值不在顶点里：shader uniform tint_colors[类号]（包给）。
 static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray(), opts: Dictionary = {}) -> Dictionary:
 	_init_tables()
 	var grid: int = int(opts.get("atlas_grid", ATLAS_GRID))
@@ -188,6 +197,10 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	var has_tint: bool = tint_face.size() > 0
 	var fluid: PackedByteArray = opts.get("fluid", PackedByteArray())
 	var has_fluid: bool = fluid.size() > 0
+	# 票 R2-09：区块边界「邻格同种流体」1 bit 表（6 张 256，布局同 border；仅竖直面 0/1/4/5 有效）→ 丢弃
+	# 流体|同种流体的边界侧面记录（scan 的边界 pad_id 恒 0，否则贴边水格一律朝邻区发竖直面 → 湖面区块边界近黑直线）
+	var fluid_border: Array = opts.get("fluid_border", [])
+	var has_fb: bool = fluid_border.size() == 6
 	var n := recs.size()
 	var sf := 0
 	var df := 0
@@ -204,6 +217,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			if pal_cross[vox[ci]] == 1:
 				cross_cells[ci] = true
 				continue
+		if has_fb and rec & (1 << 23) and _same_fluid_edge(rec, fluid_border):
+			continue  # 票 R2-09：水|水 边界侧面不计
 		if rec & (1 << 23):
 			df += 1
 		else:
@@ -244,6 +259,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var id := vox[i]
 		if cross_cells.has(i):
 			continue  # D8：cross 格面记录跳过，几何由下方 cross 段写
+		if has_fb and decor and _same_fluid_edge(rec, fluid_border):
+			continue  # 票 R2-09：流体|同种流体 的区块边界侧面丢弃（水|空气 / 水|固体照旧）
 		var cell: int = pal_cell[id][f]
 		if cell < 0:  # 缺省图集格 → 0（与拆分前 cells 派生一致）
 			cell = 0
@@ -410,6 +427,38 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	decor_arr[Mesh.ARRAY_TEX_UV] = duv
 	decor_arr[Mesh.ARRAY_INDEX] = didx
 	return {"solid": solid, "decor": decor_arr, "faces": sf + df + ncross * 4}
+
+
+# 票 R2-09：面记录是否为「贴区段边界、朝邻区段、且邻格为同种流体」的竖直侧面（fluid_border[f][u + 16·v]，u/v 轴向同 border：
+# ±X u=z v=y / ±Z u=x v=y）。只对竖直面 0/1/4/5 与区段边缘格成立；邻列缺失时表项为 0 → 不丢（保留旧行为）。
+static func _same_fluid_edge(rec: int, fb: Array) -> bool:
+	var x := rec & 15
+	var y := (rec >> 4) & 15
+	var z := (rec >> 8) & 15
+	var f := (rec >> 12) & 7
+	var t: PackedByteArray
+	match f:
+		0:
+			if x != 15:
+				return false
+			t = fb[0]
+			return t[z + 16 * y] == 1
+		1:
+			if x != 0:
+				return false
+			t = fb[1]
+			return t[z + 16 * y] == 1
+		4:
+			if z != 15:
+				return false
+			t = fb[4]
+			return t[x + 16 * y] == 1
+		5:
+			if z != 0:
+				return false
+			t = fb[5]
+			return t[x + 16 * y] == 1
+	return false
 
 
 # 面顶点 UV（票 R2-02）：格起点 + ½ 像素内缩；cu/cv = 角点 u/v 轴 0/1，按面翻转后落在正立 / 不镜像的格内

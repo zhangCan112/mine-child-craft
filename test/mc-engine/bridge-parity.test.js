@@ -256,6 +256,41 @@ test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT
   assert.strictEqual(runB(1), 5, 'border=1（邻区段石）→ −X 面剔');
 });
 
+/* 票 R2-11：JS scan 棱口径锁 —— 与 GUT test_edge_rim_ao_* 同夹具同预期：
+   区段顶层边缘格 (15,15,5) / 底层边缘格 (15,0,5) / 角格 (15,15,0) 的孤立方块，四邻（边界面）全 0 →
+   6 面照发（本票不改面数）、24 个 AO 字段全 0。修前 (15,15,5) 顶面 ao = 0220（棱格幻影实心）。
+   对照：孤块放区段正中 (8,8,8) 时 24 个 AO 字段同为 0（棱清理不动区段内采样）。 */
+test('R2-11 JS scan 棱：顶层 / 底层边缘格与角格的 AO 无幻影实心，面数不变', () => {
+  const batch = makeBatch(loadJsSrc());
+  const idx = (x, y, z) => x + 16 * (z + 16 * y);
+  const border = new Uint8Array(1536);
+  const runAt = (x, y, z) => {
+    const vox = new Uint8Array(4096);
+    vox[idx(x, y, z)] = 1;
+    const parts = [Uint8Array.of(1), Uint8Array.of(2), Uint8Array.of(0, 1), Uint8Array.of(0, 1), border, vox];
+    const input = new Uint8Array(parts.reduce((n, b) => n + b.length, 0));
+    let o = 0;
+    for (const b of parts) { input.set(b, o); o += b.length; }
+    const out = rd64(batch.scan(toB64(input)));
+    const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+    const sf = dv.getUint32(4, true) & 0xffff;
+    const recs = [];
+    for (let i = 0; i < sf; i++) recs.push(dv.getUint32(8 + i * 4, true));
+    return { sf, recs };
+  };
+  for (const [x, y, z] of [[15, 15, 5], [15, 0, 5], [15, 15, 0], [0, 15, 0], [8, 8, 8]]) {
+    const r = runAt(x, y, z);
+    assert.strictEqual(r.sf, 6, `(${x},${y},${z}) 六面照发`);
+    let aoSum = 0;
+    for (const rec of r.recs) {
+      assert.strictEqual(rec & 15, x, '记录 x');
+      assert.strictEqual((rec >> 4) & 15, y, '记录 y');
+      for (let k = 0; k < 4; k++) aoSum += (rec >> (15 + k * 2)) & 3;
+    }
+    assert.strictEqual(aoSum, 0, `(${x},${y},${z}) 24 个 AO 字段全 0（修前顶层边缘格顶面为 0220）`);
+  }
+});
+
 test('W2-07 JS gen 与 GDScript 参考 canonical pal/ids SHA 逐区段相同（9 区块）', () => {
   const fx = parseFixture();
   const batch = makeBatch(loadJsSrc());

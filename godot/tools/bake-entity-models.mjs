@@ -2,11 +2,14 @@
 // 名称: bake-entity-models
 // 职责: 驱动 geo + anim 解析 → packs/vanilla/models/{geo,anim}/<id>.json，追加 BAKE_MANIFEST.baked
 // 用法: node godot/tools/bake-entity-models.mjs [--ids a,b,c] [--geo-only] [--verify]
-//       --ids 缺省 zombie,creeper,player；--verify 读清单+产物打印统计，任一件 bone 数 0 → 退出码 1
+//       --ids 缺省 zombie,creeper；--verify 读清单+产物打印统计，任一件 bone 数 0 → 退出码 1
 // 边界: 零依赖(Node >= 20)；纯 Node 离线，不跑 Godot（W7-03 才烘 ArrayMesh）
-// 数据: geo 默认 resource_pack/models/entity/<id>.geo.json；player 特例取
-//       humanoid.custom.geo.json 的 geometry.humanoid.custom（实测：本版无 mobs.json/geometry.humanoid）；
+// 数据: geo 默认 resource_pack/models/entity/<id>.geo.json；
 //       贴图名从 resource_pack/entity/<id>.entity.json 的 textures.default 解析，缺则目录同名约定
+// 排除名单（票 G-03，lead 裁决）: player —— 玩家模型无运行期消费者（McPlayer 不走 ModelBuilder，vanilla
+//       无实体 def 引用 models/player*；2026-12-09 核实）。不再产出它的 geo / anim；占位 tscn 已删。
+//       第三人称 / 多人时把 'player' 从 EXCLUDE 移出并重烘（geo 源 = humanoid.custom.geo.json 的
+//       geometry.humanoid.custom；动画取 humanoid 前缀），同时补回 models/player.tscn。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,10 +27,9 @@ const GEO_SRC = path.join(CACHE, 'resource_pack', 'models', 'entity');
 const ANIM_SRC = path.join(CACHE, 'resource_pack', 'animations');
 const ENT_SRC = path.join(CACHE, 'resource_pack', 'entity');
 const TEX_PACK = path.join(ROOT, 'godot', 'packs', 'vanilla', 'textures', 'entity');
-// R11 14 敌对（M1 敌对面）+ 票 W9-01 契约 4 被动别名；player 几何特例映射
+// R11 14 敌对（M1 敌对面）+ 票 W9-01 契约 4 被动别名
 // mooshroom 共用 cow.v2（贴图 mooshroom）；cow / rabbit 取 v2（identifier 实测 geometry.<id>.v2）
 const GEO_ALIAS = {
-  player: { file: 'humanoid.custom.geo.json', identifier: 'humanoid.custom' },
   cow: { file: 'cow.v2.geo.json', identifier: 'cow.v2' },
   mooshroom: { file: 'cow.v2.geo.json', identifier: 'cow.v2', texture: 'cow/red_mooshroom.png' },
   rabbit: { file: 'rabbit.v2.geo.json', identifier: 'rabbit.v2', texture: 'rabbit/brown.png' },
@@ -56,7 +58,9 @@ const GEO_ALIAS = {
   turtle: { file: 'turtle.geo.json', identifier: 'geometry.turtle', texture: 'turtle/big_sea_turtle.png' },
   axolotl: { file: 'axolotl.geo.json', identifier: 'axolotl', texture: 'axolotl/axolotl_lucy.png' },
 };
-const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
+const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png'; // 仍作贴图回退候选（steve.png 保留）
+// 排除名单（见文件头）：命中的 id 不烘、--verify 不查；显式 --ids 给出时报错退出
+const EXCLUDE = new Set(['player']);
 
 function geoSourcePath(id) {
   if (GEO_ALIAS[id]) return path.join(GEO_SRC, GEO_ALIAS[id].file);
@@ -105,8 +109,7 @@ function bakeAnim(id) {
   const out = parseAnimation({ animations: {} }, id);
   // R1-02：Molang 轨道经 R1-01 求值器烘常量帧——输入表 molang/anim-inputs.json（缺文件 ⇒ 报错不静默）
   const table = loadInputs();
-  // player 用 humanoid 前缀动画（实测：bedrock 无 animation.player.*，玩家挂 humanoid）
-  const prefixIds = id === 'player' ? [id, 'humanoid'] : [id];
+  const prefixIds = [id];
   // 扫全部 animation 文件，按 id 前缀过滤合并
   const files = fs.readdirSync(ANIM_SRC).filter((f) => f.endsWith('.json'));
   const animNames = [];
@@ -174,9 +177,16 @@ function loadManifest() {
 const args = process.argv.slice(2);
 const verifyOnly = args.includes('--verify');
 const geoOnly = args.includes('--geo-only');
-let ids = ['zombie', 'creeper', 'player'];
+let ids = ['zombie', 'creeper'];
 const idsIdx = args.indexOf('--ids');
 if (idsIdx >= 0) ids = args[idsIdx + 1].split(',').map((s) => s.trim()).filter(Boolean);
+{
+  const hit = ids.filter((id) => EXCLUDE.has(id));
+  if (hit.length) {
+    console.error(`排除名单内的 id 不烘（见文件头）: ${hit.join(', ')}`);
+    process.exit(2);
+  }
+}
 
 if (verifyOnly) {
   const manifest = loadManifest();
@@ -238,6 +248,8 @@ if (verifyOnly) {
 
 const manifest = loadManifest();
 manifest.baked = manifest.baked || {};
+// 排除名单内的 id 从清单摘除（产物已删，清单不留陈旧记录）
+for (const id of EXCLUDE) delete manifest.baked[id];
 // R1-02：Molang 烘焙汇总（本次运行烘焙的 id 上聚合；unsupported 去重带原因）
 const molangAgg = { expr_tracks: 0, skipped: 0, unsupported: [] };
 let failed = 0;

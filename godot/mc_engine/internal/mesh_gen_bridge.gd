@@ -88,6 +88,17 @@ pad[(u + 1) + PAD * 17 + P2 * (v + 1)] = border[1024 + ub];
 pad[(u + 1) + P2 * (v + 1)] = border[1280 + ub];
 }
 }
+// 票 R2-11（镜像 chunk_mesher.gd scan）：12 条棱清 0 —— 两坐标同为越界层的格两张边界面都写不到，
+// 留 fill(1) 会被 AO 角采样读成幻影实心（区段顶层边缘格顶面发暗）；棱格实心性无证据 → 不遮挡
+for (var te = 0; te < PAD; te++) {
+for (var e1 = 0; e1 <= 17; e1 += 17) {
+for (var e2 = 0; e2 <= 17; e2 += 17) {
+pad[te + PAD * e1 + P2 * e2] = 0;
+pad[e1 + PAD * te + P2 * e2] = 0;
+pad[e1 + PAD * e2 + P2 * te] = 0;
+}
+}
+}
 var sf = 0, df = 0, recs = [];
 for (y = 0; y < 16; y++) {
 var py2 = P2 * (y + 1), vy2 = 256 * y;
@@ -509,7 +520,7 @@ func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> vo
 # 票 R2-08：群系着色 / 水面动画参数透传 —— mesh 请求里的 tint_face / tint_colors / fluid（streamer 写入；桥协议不含）原样转给 Mesher
 func _mesh_opts(req: Dictionary) -> Dictionary:
 	var mopts: Dictionary = {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)}
-	for k: Variant in [&"tint_face", &"fluid"]:
+	for k: Variant in [&"tint_face", &"fluid", &"fluid_border"]:
 		if req.has(k):
 			mopts[k] = req[k]
 	return mopts

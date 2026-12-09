@@ -229,10 +229,17 @@ func test_crit() -> void:
 	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:wooden_sword", 1))
 	p.selected_slot = 0  # setter 归 t → 需恢复满充
 	await _reset_fight(zs)
-	# 悬空下落：抬升 0.3 格 + 1 物理帧同步 → is_on_floor 假 + _v.y < 0（眼 ≈2.0 < 僵尸头顶 2.05 保射线命中）
+	# 悬空下落：抬升 0.3 格 → 恰走过一个刻末帧（post_tick 把重力写回 _v）→ is_on_floor 假 + _v.y < 0
+	#（眼 ≈2.0 < 僵尸头顶 2.05 保射线命中）
+	# 票 R2-10：先对齐到玩家自身 tick 相位（_f == 1 = 刻首帧已过），再抬升、等 1 物理帧——下一帧必是刻末帧 _f == 2，
+	# 位移用旧速度（0）而 post_tick 已把重力写回 _v。原写法「抬升后固定等 2 帧」依赖载包后起手帧的相位
+	#（vanilla 清单登记 47 个 def 后载包帧变重 ⇒ 相位错位：_v.y 仍 0）；等满一整 tick 则玩家贴地
+	var guard := 0
+	while int(p.get("_f")) != 1 and guard < 8:
+		guard += 1
+		await get_tree().physics_frame
 	p.teleport(Vector3(8.0, 0.4, 8.0))
 	await get_tree().physics_frame
-	await get_tree().physics_frame  # 2 帧：await 只到下一帧开头，1 帧读 _v.y 仍为 0（W8-03 实测）
 	assert_false(p.is_on_floor(), "玩家悬空")
 	var vy: float = (p.get("_v") as Vector3).y
 	assert_true(vy < 0.0, "下落中（_v.y = %f）" % vy)

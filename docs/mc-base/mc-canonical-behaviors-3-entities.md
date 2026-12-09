@@ -79,7 +79,7 @@
 | 生物上限（每类别） | cap × 范围内区块数 / 289；单人基准：敌对 70、被动 10、环境(蝙蝠) 15、水生 5 | [minecraft.wiki/w/Spawning § Spawn cycle](https://minecraft.wiki/w/Spawning)（中置信） | 已命名/驯服生物不计入 |
 | 尝试频率 | 每刻每区块每类别试 1 个随机位置；动物每 400 tick（20 秒）才试一次 | 同上（wikily 镜像，中置信） | — |
 | 群体大小 | 敌对一次最多 3 群，每群 1–4 只（僵尸 4、蜘蛛 4、骷髅 4）；同群个体水平相距 ≤5 格 | [Zombie](https://ja.minecraft.wiki/w/Zombie)、Spider（同上镜像） | 骷髅蜘蛛等附特殊条件（蜘蛛需 3×3×1.5 空间，末影人需 3 格高） |
-| 被动生成 | 新区块约 10% 概率带动物群（成群最高 4 只，生成于最高不透明方块、上方两格透明）；已探索区块草地生成需**亮度 ≥9 且草方块** | [Spawn § Animal spawning](https://minecraft.wiki/w/Spawn)（经 [gaming.stackexchange 引用](https://gaming.stackexchange.com/revisions/4e850295-83e7-43d7-a947-8ef792ba8c6c/view-source)，中置信） | 蘑菇岛/深暗之域除外 |
+| 被动生成 | 新区块约 10% 概率带动物群（成群最高 4 只，生成于最高不透明方块、上方两格透明）；已探索区块草地生成需**亮度 ≥9 且草方块** | [Spawn § Animal spawning](https://minecraft.wiki/w/Spawn)（经 [gaming.stackexchange 引用](https://gaming.stackexchange.com/revisions/4e850295-83e7-43d7-a947-8ef792ba8c6c/view-source)，中置信） | 蘑菇岛/深暗之域除外。**现状（票 R2-10，2026-12-09）**：真实游戏此前从未登记任何原版生物 def（清单漏 `entities`），现已补；新区块按 `spawn_gen_passive_chance` 0.1 成群 4 只且不受 10 只类别上限封顶；周期性刷新要求草方块、不要求亮度 ≥9；马 / 驴的群规模未按原版 2–6 / 1–3 区分；动物在玩家 `entity_tick_range`（80 格）外不 tick（原版为方形模拟区域，缺省 12 区块）；水生 / 环境生物没有地形生成 |
 | 消失 | 距最近玩家 >128 格立即移除；32–128 格间随机消失（30 秒无玩家靠近后每刻 1/800）；动物不消失 | wikily 镜像（中置信） | — |
 | 白天燃烧 | 僵尸/骷髅/僵尸马/溺尸（水下不烧）：天光 12+ 且无遮阳方块（头盔可挡骷髅）时着火；苦力怕/蜘蛛/末影人不烧 | [Zombie](https://ja.minecraft.wiki/w/Zombie)（中置信） | 亡灵额外属性：对治疗药水受伤、受伤害药水治疗、被伤害 "undead" 类 |
 | 难度对伤害 | 同一怪三档固定伤害（见 §1 表），非统一倍率；和平难度敌对生物不生成且移除 | [Zombie](https://ja.minecraft.wiki/w/Zombie)、wikily mob-spawning | 部分机制（如饥饿致死）只在困难档生效 |
