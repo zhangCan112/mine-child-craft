@@ -32,8 +32,8 @@ static var peak_frame_usec: int = 0
 static var _peak_frame: int = 0
 static var _peak_job_frame: int = 0
 # 票 R2-03：近 _P95_N 帧调度耗时（job 合计）的 p95，每 _P95_EVERY 帧重算；F3 一行读
-const _P95_N := 120  # t3:allow p95 窗口帧数（剖析结构常量，非玩法数值；票 R2-03）
-const _P95_EVERY := 30  # t3:allow p95 重算周期帧数（剖析结构常量；票 R2-03）
+const _P95_N := 120
+const _P95_EVERY := 30
 static var p95_frame_usec: int = 0
 static var _p95_ring := PackedInt32Array()
 # 真·帧间隔 p95（近 _P95_N 帧；F3「frame p95」）与本节点上帧 t0
@@ -193,10 +193,10 @@ func _process(_delta: float) -> void:
 	if stats.frames % _P95_EVERY == 0:
 		var s := _p95_ring.duplicate()
 		s.sort()
-		p95_frame_usec = s[(s.size() * 95) / 100]  # t3:allow p95 分位（剖析结构常量；票 R2-03）
+		p95_frame_usec = s[(s.size() * 95) / 100]
 		var si := _p95_iring.duplicate()
 		si.sort()
-		p95_interval_usec = si[(si.size() * 95) / 100]  # t3:allow p95 分位（剖析结构常量；票 R2-03）
+		p95_interval_usec = si[(si.size() * 95) / 100]
 	stats.frames += 1
 	stats.jobs_done += done
 	if over or last > budget_usec:

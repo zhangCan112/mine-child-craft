@@ -132,11 +132,11 @@ func _ready() -> void:
 	# 契约 3：显式参数（T3 登记 0.1 / 0.001 = CharacterBody3D 显式缺省；max_slides 6 同 facts 实测）
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	up_direction = Vector3.UP
-	floor_snap_length = 0.1  # t3:allow CharacterBody3D 显式缺省（facts 实测 4.7.2 默认 0.1，票 W2-03 契约 3）
+	floor_snap_length = 0.1
 	max_slides = 6
 	slide_on_ceiling = false
 	floor_block_on_wall = true
-	safe_margin = 0.001  # t3:allow CharacterBody3D 显式缺省（facts 实测 4.7.2 默认 0.001，票 W2-03 契约 3）
+	safe_margin = 0.001
 	collision_layer = McEntities.LAYER_PLAYER
 	collision_mask = McEntities.LAYER_BLOCK | McEntities.LAYER_ENTITY
 	_stand = _make_capsule(&"player_hitbox_stand")
@@ -181,7 +181,7 @@ func _physics_process(_delta: float) -> void:
 		_update_fluid_state()  # 票 W6-03：每刻首帧一次（get_block O(1)，不在物理帧重复）
 		_pre_move()
 		_gameplay_tick()
-	velocity = _v * 20  # t3:allow 20 = 速度换算 格/刻→格/秒（60 Hz 物理，每帧位移 _v/3，票 W2-03 契约 7）
+	velocity = _v * 20
 	_sneak_clamp()
 	_motion = velocity
 	move_and_slide()
@@ -353,7 +353,7 @@ func _sneak_clamp() -> void:
 			continue
 		var front: float = global_position[axis] + half * signf(dv)
 		var edge: float = floorf(front) + 1
-		var d2: float = edge - front - 0.001  # t3:allow 边缘留 safe_margin 量级间隙（票 W2-03 契约 5）
+		var d2: float = edge - front - 0.001
 		if signf(d2) != signf(dv):
 			d2 = 0
 		if not _supported(axis, d2, step):
@@ -362,7 +362,7 @@ func _sneak_clamp() -> void:
 		nv[axis] = d2 / delta
 		velocity = nv
 		var nvt := _v
-		nvt[axis] = velocity[axis] / 20  # t3:allow 20 = 速度换算（同上）
+		nvt[axis] = velocity[axis] / 20
 		_v = nvt
 
 
@@ -393,15 +393,15 @@ func _try_step() -> void:
 	# 偏差记票尾：上抬量 = step + 0.001、前移量 = max(v×dt, 半径 + 0.05)、下探量 = step + 0.002——
 	# 字面 (step, v×dt, step+0.001) 实测会以下端球面卡在墙角（0.5 台阶 y 停 0.394、x 回退），
 	# 前移不足一帧 v×dt ≈ 0.072 越不过墙平面；+0.001/-量级与 safe_margin 同阶（T3 已登记）
-	var lift := step + 0.002  # t3:allow 上抬余量 > safe_margin（票 W2-03 提示实测）
-	var fwd := hvel.normalized() * maxf(hvel.length() * delta, _half_width() + 0.05)  # t3:allow 越墙角余量（票 W2-03 提示实测）
+	var lift := step + 0.002
+	var fwd := hvel.normalized() * maxf(hvel.length() * delta, _half_width() + 0.05)
 	if test_move(t, Vector3.UP * lift):  # (a) 抬起无碰撞
 		return
 	var t_up := t.translated(Vector3.UP * lift)
 	if test_move(t_up, fwd):  # (b) 抬起后前移无碰撞
 		return
 	global_transform = t_up.translated(fwd)
-	if move_and_collide(Vector3.DOWN * (step + 0.003)) == null:  # t3:allow 下探覆盖上抬余量（票 W2-03 提示实测）
+	if move_and_collide(Vector3.DOWN * (step + 0.003)) == null:
 		global_transform = t
 
 
@@ -416,7 +416,7 @@ func _post_frame() -> void:
 		_fall = 0  # 票 W6-03 契约 2：入水清零（淹不摔）
 	if is_on_floor() and _airborne:
 		var safe := float(Rule.value(&"fall_safe_distance"))
-		var dmg := ceilf(_fall - safe - 0.001)  # t3:allow 落地累计浮点误差护栏（恰 safe 格不掉血）
+		var dmg := ceilf(_fall - safe - 0.001)
 		if dmg > 0:
 			damage(dmg, {"kind": &"fall"})
 		_fall = 0
@@ -520,7 +520,7 @@ func _apply_death_penalty() -> void:
 	if cb.is_valid():
 		pen = cb.call(self)
 	if bool(pen.get("drop_inventory", true)):
-		var drop := global_position + Vector3(0, 1, 0)  # t3:allow (0,1,0) = 掉落结构偏移（票 W6-02 契约 2）
+		var drop := global_position + Vector3(0, 1, 0)
 		for i in range(_inventory.size):
 			var stack := _inventory.get_slot(i)
 			if stack.is_empty():
@@ -592,7 +592,7 @@ func attack() -> float:
 	var tool: Dictionary = idef.tool if idef != null else {}
 	var speed_v: Variant = tool.get("attack_speed")
 	var speed := float(speed_v) if speed_v != null else float(Rule.value(&"hand_attack_speed"))
-	var T := float(20) / speed if speed > 0.0 else 0.0  # t3:allow 20 = 每 20 tick 1 秒（20 Hz 刻结构常量，票 W8-03）
+	var T := float(20) / speed if speed > 0.0 else 0.0
 	var cd: Dictionary = Rule.value(&"attack_cooldown")
 	var mult := _Combat.cooldown_mult(t, T, cd)
 	_last_attack_tick = now
@@ -906,7 +906,7 @@ func _try_place(hit: McRayHit) -> bool:
 func _entity_blocks(place: Vector3i) -> bool:
 	var cell := AABB(Vector3(place), Vector3(1, 1, 1))
 	var layers := McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER
-	for e in Mc.entities.overlap(_Topo.cell_center(place), 0.87, layers):  # t3:allow 0.87 = √3/2 球覆盖整格（票 W2-04 提示）
+	for e in Mc.entities.overlap(_Topo.cell_center(place), 0.87, layers):
 		if e is McPlayer:
 			var hb := _entity_hitbox(e)
 			var pbox := AABB(

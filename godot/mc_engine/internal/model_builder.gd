@@ -18,7 +18,7 @@ extends RefCounted
 # 四腿 bone 正则（票 W9-02 契约 9，lead 授权；bedrock 四腿 = leg0–3 或 leftFrontLeg 式命名）
 static var _QuadLegRe: RegEx = RegEx.create_from_string("^(?i)(left|right)(front|hind|fore)(leg)?$|^leg[0-9]$")
 
-const _ArmRatio := 0.8  # t3:allow 票 W7-03 契约 1：臂摆比 0.8 = 表3 §5 摆腿的臂缩放（结构比例）
+const _ArmRatio := 0.8
 
 # 六面表：n = 面法线（朝外）；u / v = UV 增量方向（v = 贴图向下）；面序 north/east/south/west/up/down
 const _Faces := [

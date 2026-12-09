@@ -63,7 +63,7 @@ static func _ray_destroy(world, center: Vector3, target: Vector3, radius: float,
 		if cell == last:
 			continue
 		last = cell
-		intensity -= 0.3 + 0.3 * rng.randf()  # t3:allow 0.3 = 每进入一格衰减一次（spec §7.4「每格」口径；按半步衰减弹坑减半）
+		intensity -= 0.3 + 0.3 * rng.randf()
 		if intensity <= 0.0:
 			return
 		var st = world.get_block(cell)  # 无类型赋值（world 参数无类型，:= 推断失败——mc_game 同款口径）
@@ -74,7 +74,7 @@ static func _ray_destroy(world, center: Vector3, target: Vector3, radius: float,
 			continue  # 流体不破坏不阻断
 		if d.blast_resistance >= cutoff:
 			return  # 基岩 / 黑曜石：阻断射线且自身不破坏
-		intensity -= (d.blast_resistance + 0.3) * 0.3  # t3:allow 0.3 = 抗性衰减系数（spec §7.4 结构常量）
+		intensity -= (d.blast_resistance + 0.3) * 0.3
 		if intensity <= 0.0:
 			return
 	# 到目标格仍有余量 → 破坏（同 tick 入队，下一 tick 结算事件 / 掉落 / 邻居）

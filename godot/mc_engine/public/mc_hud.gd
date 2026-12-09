@@ -179,12 +179,12 @@ func _set_input_blocked(b: bool) -> void:
 
 
 # toast：文本标签显示 seconds 秒（按 Mc.clock 计；2.0 为 API §3.8 签名缺省）
-func toast(text: String, seconds := 2.0) -> void:  # t3:allow 2.0 = API §3.8 签名缺省（票 W3-03 契约 11）
+func toast(text: String, seconds := 2.0) -> void:
 	_ensure_root()
 	var label := Label.new()
 	label.text = text
 	_viewport.add_child(label)
-	_toasts.append({"node": label, "left": int(seconds * 20)})  # t3:allow 20 = 每秒刻数（clock 结构常量）
+	_toasts.append({"node": label, "left": int(seconds * 20)})
 
 
 # ===== 内部（下划线，不计 T1） =====

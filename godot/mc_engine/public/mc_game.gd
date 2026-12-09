@@ -147,9 +147,9 @@ func _do_start(opts: Dictionary, shot) -> void:
 				# 只是数据环（LIT 永不网格化）→ _wait_area_ready 死等
 				Mc.world.stream_around(Mc.world.spawn_point, radius)
 				break
-			cand.x += 96  # t3:allow 96 = 全水候选点东移步长（票 W1-06 契约）
+			cand.x += 96
 		if not found:
-			Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))  # t3:allow 80 = 全水兜底出生 y（票 W1-06 契约）
+			Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))
 			Mc.world.stream_around(Mc.world.spawn_point, radius)
 			await Mc.world.ready_at(Mc.world.spawn_point)
 	await Mc.world.ready_at(Mc.world.spawn_point)
@@ -200,7 +200,7 @@ func _default_radius() -> int:
 	var cfg: int = int(ProjectSettings.get_setting("mc/world/view_radius_chunks", -1))
 	if cfg >= 0:
 		return cfg
-	return 6 if OS.has_feature("web") else 8  # t3:allow 8 = 桌面缺省视距半径（结构缺省，非玩法数；任务 1 由 10 改 8）
+	return 6 if OS.has_feature("web") else 8
 
 
 # settings.gd internal 静态读取薄封装（public 引 internal 只经静态方法，T2 口径）
@@ -219,7 +219,7 @@ func _find_spawn(cand: Vector3, radius: int) -> Vector3:
 			if col == null or col.state < _Column._GENERATED:
 				continue
 			var h: int = col.heightmap[8 + 16 * 8]
-			if h < 63:  # t3:allow 63 = 海平面结构判据（票 W1-06 契约）
+			if h < 63:
 				continue
 			var wx: int = (c.x << 4) + 8
 			var wz: int = (c.y << 4) + 8
@@ -248,7 +248,7 @@ func _ring(r: int) -> Array:
 # 票 R2-06：radius = 进场就绪圈内圈 _ready_radius（不再传整个视距 R）
 func _wait_area_ready(center: Vector3, radius: int) -> void:
 	var cc := _Topology.chunk_of(_Topology.floor_pos(center))
-	for guard in range(3600):  # t3:allow 3600 = start_world 就绪等待帧上界（结构缺省）
+	for guard in range(3600):
 		var all := true
 		for dx in range(-radius, radius + 1):
 			for dz in range(-radius, radius + 1):

@@ -24,9 +24,9 @@ const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
 const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")  # 票 G-02：天空两色 rule 读取
 # 票 G-02 契约 ③：雾程 = 起点在加载区外沿 (R + 0.5) 区块处、往回 0.5 区块起雾（结构缺省，非原版数）
-const _FOG_END_BLOCKS := 0.5  # t3:allow 0.5 区块 = 雾终点的半格余量（结构缺省，票 G-02 契约 ③）
-const _FOG_LENGTH_BLOCKS := 1.5  # t3:allow 1.5 区块 = 雾程长度 24 格（结构缺省，票 G-02 契约 ③）
-const _CAM_FAR_BLOCKS := 2  # t3:allow 2 区块 = 相机远裁剪面在雾终点之外的余量（结构缺省，票 G-02 契约 ④）
+const _FOG_END_BLOCKS := 0.5
+const _FOG_LENGTH_BLOCKS := 1.5
+const _CAM_FAR_BLOCKS := 2
 # 票 R2-02：材质 atlas 缝缺省 = 程序化占位图集（零包 / TrialPack）
 const _PlaceholderAtlas := preload("res://mc_engine/internal/placeholder_atlas.gd")
 const _NavCache := preload("res://mc_engine/internal/nav_grid.gd")  # 票 R2-12 甲②：写格 / 卸列 / 世界结束 → 通知寻路缓存作废（静态函数）
@@ -210,7 +210,7 @@ func _rule_color(name: StringName) -> Color:
 		return v
 	if v is Array and (v as Array).size() >= 3:
 		var a: Array = v
-		var alpha: int = int(a[3]) if a.size() >= 4 else 255  # t3:allow 255 = 不透明（RGBA 分量上限，结构缺省）
+		var alpha: int = int(a[3]) if a.size() >= 4 else 255
 		return Color8(int(a[0]), int(a[1]), int(a[2]), alpha)
 	return Color(0, 0, 0, 1)
 
@@ -252,9 +252,9 @@ func _ensure_env() -> void:
 		var e: Environment = _env_day
 		e.fog_enabled = true
 		e.fog_mode = Environment.FOG_MODE_DEPTH
-		e.fog_depth_curve = 1.0  # t3:allow 1.0 = 线性深度雾曲线（结构缺省，票 G-02 契约 ③）
-		e.fog_density = 1.0  # t3:allow 1.0 = 满浓度（结构缺省，票 G-02 契约 ③）
-		e.fog_sky_affect = 1.0  # t3:allow 1.0 = 雾全量作用于天空（结构缺省，票 G-02 契约 ③）
+		e.fog_depth_curve = 1.0
+		e.fog_density = 1.0
+		e.fog_sky_affect = 1.0
 		e.fog_aerial_perspective = 0
 		e.fog_sun_scatter = 0
 		_sky_color = Color.TRANSPARENT  # 强制首写
@@ -276,7 +276,7 @@ func _sync_view_range(radius: int) -> void:
 		return
 	_view_radius = radius
 	var cs: float = float(_WorldTopology._SECTION)
-	var vr: float = float(radius + 1) * cs  # t3:allow 1 区块 = 可见距离终点比雾终点远一格（结构缺省，票 G-02 契约 ④）
+	var vr: float = float(radius + 1) * cs
 	if _env_day != null:
 		var fog_end: float = (float(radius) + _FOG_END_BLOCKS) * cs
 		_env_day.fog_depth_end = fog_end

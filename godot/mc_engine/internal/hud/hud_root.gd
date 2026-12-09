@@ -20,7 +20,7 @@ var _container: SubViewportContainer = null
 
 
 func _ready() -> void:
-	layer = 10  # t3:allow CanvasLayer 层级（规格 §6 HUD 层序，票 W3-03 契约 5）
+	layer = 10
 	_container = SubViewportContainer.new()
 	_container.name = "ViewportContainer"
 	_container.stretch = false

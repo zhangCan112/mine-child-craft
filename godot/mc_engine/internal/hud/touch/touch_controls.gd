@@ -26,7 +26,7 @@ const _OWNED: Array[StringName] = [&"jump", &"sneak", &"inventory", &"pause"]
 @export var rect_inv := Rect2()
 @export var rect_pause := Rect2()
 @export var action_bar_origin := Vector2.ZERO
-@export var button_size: float = 48.0  # t3:allow 触控按钮最小 48 GUI px = hud_layout.TOUCH_BUTTON（规格 §6.1，票 W10-02 契约 3）
+@export var button_size: float = 48.0
 
 var _player = null
 var _bits: int = 0

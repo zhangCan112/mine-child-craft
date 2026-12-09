@@ -286,18 +286,18 @@ const ROLES := ["air", "bedrock", "stone", "dirt", "land_top", "water", "coal", 
 # canonical 材料键（两边共用）：0=AIR 1=bedrock 2=stone 3=dirt 4=grass 5=water 6=coal 7=log 8=leaf
 const CANON_DEFS := ["", "minecraft:bedrock", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:water", "minecraft:coal_ore", "minecraft:oak_log", "minecraft:oak_leaves"]
 
-const SEC_CELLS := 4096  # t3:allow 区段 16³ 格数（协议结构常量，票 W2-07）
-const BORDER_BYTES := 1536  # t3:allow 6 面 × 256 格（协议结构常量，票 W2-07）
-const SECTION_N := 24  # t3:allow 每列 24 区段（协议结构常量，票 W2-07）
-const N_MAX := 64  # t3:allow 批量上界（协议结构常量，票 W2-07 契约 4）
-const C_EMA0 := 800  # t3:allow 每区段 EMA 初值 µs（协议结构常量，票 W2-07 契约 4）
-const SAMPLE_EVERY := 256  # t3:allow 每 256 批抽 1 复比（协议结构常量，票 W2-07 契约 6）
-const SLOW_STREAK := 3  # t3:allow 连续 3 批超时回落（协议结构常量，票 W2-07 契约 6）
+const SEC_CELLS := 4096
+const BORDER_BYTES := 1536
+const SECTION_N := 24
+const N_MAX := 64
+const C_EMA0 := 800
+const SAMPLE_EVERY := 256
+const SLOW_STREAK := 3
 
 var enabled: bool = false  # 执行器接缝开关（与 stats.enabled 同步）
 var stats: Dictionary = {
 	"enabled": false, "gen_ok": false, "mesh_ok": false, "parity_ok": false,
-	"batches": 0, "sections": 0, "n_mean": 0.0, "n_max": 0,  # t3:allow 统计初值（票 W2-07 契约 7）
+	"batches": 0, "sections": 0, "n_mean": 0.0, "n_max": 0,
 	"c_ema_usec": C_EMA0, "last_batch_usec": 0,
 	"fallbacks": {"mesh": 0, "gen": 0, "slow": 0},
 }
@@ -341,7 +341,7 @@ func setup(world) -> void:
 		return
 	JavaScriptBridge.eval(JS_SRC, true)
 	var ping = JavaScriptBridge.eval("window.__mcBatch.ping()", true)
-	if ping == null or int(ping) != 42:  # t3:allow 42 = 桥探针常量（票 W1-02 同款）
+	if ping == null or int(ping) != 42:
 		push_warning("McEngine：JS 桥安装失败，不启用")
 		return
 	_js_ready = true
@@ -382,7 +382,7 @@ func _target_n() -> int:
 	var rem := 0
 	if _world._scheduler != null:
 		rem = _world._scheduler.remaining_usec()
-	var n := int(float(rem) * 0.9 / float(maxi(int(stats["c_ema_usec"]), 1)))  # t3:allow 0.9 批量预算系数（票契约 4）
+	var n := int(float(rem) * 0.9 / float(maxi(int(stats["c_ema_usec"]), 1)))
 	return clampi(n, 1, N_MAX)
 
 
@@ -449,9 +449,9 @@ func _flush(kind: String) -> void:
 	stats["n_max"] = maxi(int(stats["n_max"]), n)
 	stats["last_batch_usec"] = batch_usec
 	var per_sec := float(batch_usec) / float(n)
-	stats["c_ema_usec"] = int(float(stats["c_ema_usec"]) * 0.75 + per_sec * 0.25)  # t3:allow 0.25 EMA α（票契约 4）
+	stats["c_ema_usec"] = int(float(stats["c_ema_usec"]) * 0.75 + per_sec * 0.25)
 	# 超时监测：单批 > 2× 预算连续 3 批 → 该路回落（本批结果已有效，仍提交）
-	var budget := 12000  # t3:allow loading 档预算兜底 µs（缺省 = frame_scheduler 登记值）
+	var budget := 12000
 	if _world._scheduler != null:
 		budget = _world._scheduler.budget_usec
 	if batch_usec > 2 * budget:
@@ -640,7 +640,7 @@ static func border_flat(border: Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(BORDER_BYTES)
 	for f in range(6):
-		for i in range(256):  # t3:allow 256 = 每面边界格数（协议结构常量）
+		for i in range(256):
 			out[f * 256 + i] = border[f][i]
 	return out
 
@@ -649,8 +649,8 @@ static func _border_unflat(flat: PackedByteArray) -> Array:
 	var out: Array = []
 	for f in range(6):
 		var b := PackedByteArray()
-		b.resize(256)  # t3:allow 256 = 每面边界格数（协议结构常量）
-		for i in range(256):  # t3:allow 256 = 每面边界格数（协议结构常量）
+		b.resize(256)
+		for i in range(256):
 			b[i] = flat[f * 256 + i]
 		out.append(b)
 	return out
@@ -663,7 +663,7 @@ static func decode_scan_output(raw: PackedByteArray) -> Array:
 	var out: Array = []
 	for i in range(n):
 		var hdr := _rd_u32(raw, cur)
-		var cnt := (hdr & 65535) + (hdr >> 16)  # t3:allow 65535 = u32 记录数半字段掩码（协议结构常量）
+		var cnt := (hdr & 65535) + (hdr >> 16)
 		var recs := PackedInt32Array()
 		recs.resize(cnt)
 		for j in range(cnt):
@@ -688,7 +688,7 @@ static func scan_records_wire(recs: PackedInt32Array, sf: int, df: int) -> Packe
 static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.append(chunks.size())
-	for r in range(9):  # t3:allow 9 = 协议角色表长度（票 W2-07 契约 3）
+	for r in range(9):
 		out.append(r)  # 角色 → 序数（序数 = 角色下标）
 	for ch in chunks:
 		var cx: int = ch["cx"]
@@ -696,7 +696,7 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 		var ox := cx << 4
 		var oz := cz << 4
 		var h := PackedByteArray()
-		h.resize(256)  # t3:allow 256 = 高度图格数（协议结构常量，票 W2-07 契约 3）
+		h.resize(256)
 		for lx in range(16):
 			for lz in range(16):
 				h[lx + 16 * lz] = PlainsNoise.height_at(seed, ox + lx, oz + lz)
@@ -705,9 +705,9 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 		# 基岩位图（terrain rng 原生消费序 lx→lz→k，768 次 randf）
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([seed, cx, cz, "res://packs/vanilla/gen/terrain_plains.gd"])
-		var grad: Array = [0.75, 0.5, 0.25]  # t3:allow 基岩渐变概率（票 W2-07 契约，与 terrain_plains 同源）
+		var grad: Array = [0.75, 0.5, 0.25]
 		var bits := PackedByteArray()
-		bits.resize(96)  # t3:allow 96 = 基岩位图字节数（协议结构常量，票 W2-07 契约 3）
+		bits.resize(96)
 		for lx2 in range(16):
 			for lz2 in range(16):
 				for k in range(3):
@@ -724,7 +724,7 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 			var px := orngr.randi_range(0, 15)
 			var pz := orngr.randi_range(0, 15)
 			var hb: int = PlainsNoise.height_at(seed, ox + px, oz + pz)
-			var py := orngr.randi_range(-32, hb - 4)  # t3:allow 32 = 煤矿 py 下界（ore_coal 同源结构常量，票 W2-07 契约）
+			var py := orngr.randi_range(-32, hb - 4)
 			var steps := orngr.randi_range(4, 8)
 			out.append(px)
 			out.append(pz)
@@ -1009,7 +1009,7 @@ static func _u32(out: PackedByteArray, v: int) -> void:
 
 
 static func _i16(out: PackedByteArray, v: int) -> void:
-	_u16(out, v & 65535)  # t3:allow 65535 = i16 掩码（协议结构常量）
+	_u16(out, v & 65535)
 
 
 static func _rd_u8(a: PackedByteArray, cur: Array) -> int:

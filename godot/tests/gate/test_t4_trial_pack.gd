@@ -9,7 +9,7 @@ extends GutTest
 const DIR := "res://packs/trial"
 const VANILLA := "res://packs/vanilla"
 const SKIN := &"trial:bare"
-const _Column := preload("res://mc_engine/internal/chunk_column.gd")  # t2:allow 夹具列状态机（test_container / test_save 同款）
+const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const OVEN_POS := Vector3i(4, 70, 4)
 const P_POS := Vector3(4.5, 0.1, 4.5)
@@ -35,13 +35,13 @@ func after_each() -> void:
 
 
 func _remove_slot() -> void:
-	var dir := "user://mc/"  # t2:allow 清理存档槽（test_save 同款）
-	if not DirAccess.dir_exists_absolute(dir):  # t2:allow 清理存档槽（test_save 同款）
+	var dir := "user://mc/"
+	if not DirAccess.dir_exists_absolute(dir):
 		return
-	for d: String in DirAccess.get_directories_at(dir):  # t2:allow 清理存档槽（test_save 同款）
-		for f: String in DirAccess.get_files_at(dir + d):  # t2:allow 清理存档槽（test_save 同款）
-			DirAccess.remove_absolute(dir + d + "/" + f)  # t2:allow 清理存档槽（test_save 同款）
-		DirAccess.remove_absolute(dir + d)  # t2:allow 清理存档槽（test_save 同款）
+	for d: String in DirAccess.get_directories_at(dir):
+		for f: String in DirAccess.get_files_at(dir + d):
+			DirAccess.remove_absolute(dir + d + "/" + f)
+		DirAccess.remove_absolute(dir + d)
 
 
 func _put_test_column() -> void:

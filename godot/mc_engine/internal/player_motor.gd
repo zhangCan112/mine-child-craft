@@ -28,7 +28,7 @@ static func post_tick(v: Vector3, input: Dictionary, rules: Dictionary, on_floor
 	if input.get("in_water", false):
 		var wup: float = float(rules.get("water_swim_up", 0))
 		var wdrag_v: float = float(rules.get("water_drag", 1.0))
-		var wup_v := wup if input.get("jump", false) else 0.0  # t3:allow 0.0 = 未按跳的上浮结构零（票 W6-03 契约 1）
+		var wup_v := wup if input.get("jump", false) else 0.0
 		v.y = (v.y + wup_v) * wdrag_v - float(rules.get("water_gravity", 0))
 		if v.y > 0 and input.get("hit_ceiling", false):
 			v.y = 0

@@ -69,7 +69,7 @@ func _total_ticks(state: McBlockState, tool: McStack, ctx: Dictionary, hooks) ->
 	var h := 0.0
 	if state != null and state.def() != null:
 		h = state.def().hardness
-	return int(h * 20)  # t3:allow 缺省 total = hardness × 20（API §3.11 缺省列，零包结构缺省）
+	return int(h * 20)
 
 
 func _crack_stages() -> int:

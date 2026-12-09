@@ -22,7 +22,7 @@ var _cells: Array[TextureRect] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in range(10):  # t3:allow 10 腿（规格 §6.1 结构常量）
+	for i in range(10):
 		var cell := TextureRect.new()
 		add_child(cell)
 		_cells.append(cell)

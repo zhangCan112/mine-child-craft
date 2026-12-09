@@ -118,10 +118,10 @@ func test_ray_timing() -> void:
 	_put_loaded_column()
 	Mc.entities.spawn(&"mc:item", Vector3(3.5, 0.25, 0.5))
 	# 预热（票 W2-02 验收 5：tests 侧测 intersect_ray 单次耗时）
-	Mc.entities.raycast(Vector3(0.5, 0.5, 0.5), Vector3(1, 0, 0), 5.0)  # t2:allow wall_clock
-	var t0 := Time.get_ticks_usec()  # t2:allow wall_clock
+	Mc.entities.raycast(Vector3(0.5, 0.5, 0.5), Vector3(1, 0, 0), 5.0)
+	var t0 := Time.get_ticks_usec()
 	for i in range(200):
 		Mc.entities.raycast(Vector3(0.5, 0.5, 0.5), Vector3(1, 0, 0), 5.0)
-	var per_us := float(Time.get_ticks_usec() - t0) / 200.0  # t2:allow wall_clock
+	var per_us := float(Time.get_ticks_usec() - t0) / 200.0
 	print(" intersect_ray 单次耗时 = %.2f us" % per_us)
 	assert_true(per_us >= 0.0, "耗时测量有效")

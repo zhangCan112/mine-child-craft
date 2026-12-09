@@ -302,7 +302,7 @@ static func sky_spread(world, c: Vector2i) -> Dictionary:
 # 票 R2-13：可续的 sky_spread——状态住 _SkyState；sky_spread_step 从上次停处继续，到让出点返回真（暂停），做完返回假。
 # 让出点只落在自然边界：种子按 3×3 的 9 个列逐列入桶、BFS 每弹 64 格与每个亮度级结束；弹出入桶的先后与一次性执行逐格相同
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
-const _YIELD_EVERY := 64  # t3:allow 64 = BFS 每弹出 64 格查一次切片预算（剖析结构常量，非玩法数值；票 R2-13）
+const _YIELD_EVERY := 64
 
 
 class _SkyState extends RefCounted:
@@ -344,7 +344,7 @@ static func _sky_spread_setup(world, st: _SkyState) -> void:
 		st.buckets[lvl] = []
 	st.hp = WorldTopology._SECTION * 3 + 2
 	st.hmp.resize(st.hp * st.hp)
-	st.hmp.fill(-2147483648)  # t3:allow INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；非玩法数值，票 R2-03）
+	st.hmp.fill(-2147483648)
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
 			var nc0: Vector2i = st.c + Vector2i(dx, dz)

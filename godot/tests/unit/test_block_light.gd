@@ -254,9 +254,9 @@ func test_block_apply_cost() -> void:
 	var base := _ground(Vector3(8, 0, 8))
 	assert_true(_edit(base, TORCH), "放火把 1")
 	await _settle()
-	var t0 := Time.get_ticks_usec()  # t2:allow wall_clock
+	var t0 := Time.get_ticks_usec()
 	var ch1: Dictionary = _LightEngine.block_apply(Mc.world, _Topology.chunk_of(base))
-	var t1 := Time.get_ticks_usec()  # t2:allow wall_clock
+	var t1 := Time.get_ticks_usec()
 	print("W5-02 实测：1 火把 block_apply %d µs（变化区段 %d）" % [t1 - t0, ch1.size()])
 	var placed := 0
 	for i in range(1, 10):
@@ -266,8 +266,8 @@ func test_block_apply_cost() -> void:
 		if _edit(p, TORCH):
 			placed += 1
 	await _settle()
-	var t2 := Time.get_ticks_usec()  # t2:allow wall_clock
+	var t2 := Time.get_ticks_usec()
 	var ch2: Dictionary = _LightEngine.block_apply(Mc.world, _Topology.chunk_of(base))
-	var t3 := Time.get_ticks_usec()  # t2:allow wall_clock
+	var t3 := Time.get_ticks_usec()
 	print("W5-02 实测：%d 火把 block_apply %d µs（变化区段 %d）" % [placed + 1, t3 - t2, ch2.size()])
 	assert_true(t3 - t2 > 0, "计时有效")

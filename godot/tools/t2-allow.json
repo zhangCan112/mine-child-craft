@@ -1,29 +1,78 @@
 {
   "godot/tests/unit/test_entities_raycast.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "Mc.entities.raycast(Vector3(0.5, 0.5, 0.5), Vector3(1, 0, 0), 5.0)": "wall_clock",
+      "var t0 := Time.get_ticks_usec()": "wall_clock",
+      "var per_us := float(Time.get_ticks_usec() - t0) / 200.0": "wall_clock"
+    }
   },
   "godot/tests/unit/test_goal_selector.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "var t_us := 0": "wall_clock",
+      "t_us = Time.get_ticks_usec()": "wall_clock",
+      "var us := Time.get_ticks_usec() - t_us": "wall_clock"
+    }
   },
   "godot/tests/unit/test_frame_scheduler.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "var t := Time.get_ticks_usec()": "wall_clock",
+      "while Time.get_ticks_usec() - t < usec:": "wall_clock",
+      "while Time.get_ticks_usec() - t < busy_usec:": "wall_clock"
+    }
   },
   "godot/tests/unit/test_player_physics.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "var t0 := Time.get_ticks_usec()": "wall_clock",
+      "var us := float(Time.get_ticks_usec() - t0) / float(n)": "wall_clock"
+    }
   },
   "godot/tests/unit/test_block_light.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "var t0 := Time.get_ticks_usec()": "wall_clock",
+      "var t1 := Time.get_ticks_usec()": "wall_clock",
+      "var t2 := Time.get_ticks_usec()": "wall_clock",
+      "var t3 := Time.get_ticks_usec()": "wall_clock"
+    }
   },
   "godot/tests/unit/test_day_one_loop.gd": {
-    "wall_clock": true
+    "wall_clock": true,
+    "lines": {
+      "_t0_ms = Time.get_ticks_msec()": "wall_clock",
+      "get_tree().create_timer(WATCHDOG_SEC).timeout.connect(func() -> void:": "wall_clock",
+      "var wall := Time.get_ticks_msec() - _t0_ms": "wall_clock",
+      "_seg_ms = Time.get_ticks_msec()": "wall_clock",
+      "_timeline.append([_seg_name, _seg_tick, Mc.clock.tick_count, Time.get_ticks_msec() - _seg_ms])": "wall_clock",
+      "var t_reload := Time.get_ticks_msec()": "wall_clock",
+      "print(\"DAY_ONE_LOOP|RELOAD start_world %d ms\" % (Time.get_ticks_msec() - t_reload))": "wall_clock"
+    }
   },
   "godot/tests/gate/test_t4_trial_pack.gd": {
     "夹具列状态机（test_container / test_save 同款）": true,
-    "清理存档槽（test_save 同款）": true
+    "清理存档槽（test_save 同款）": true,
+    "lines": {
+      "const _Column := preload(\"res://mc_engine/internal/chunk_column.gd\")": "夹具列状态机（test_container / test_save 同款）",
+      "var dir := \"user://mc/\"": "清理存档槽（test_save 同款）",
+      "if not DirAccess.dir_exists_absolute(dir):": "清理存档槽（test_save 同款）",
+      "for d: String in DirAccess.get_directories_at(dir):": "清理存档槽（test_save 同款）",
+      "for f: String in DirAccess.get_files_at(dir + d):": "清理存档槽（test_save 同款）",
+      "DirAccess.remove_absolute(dir + d + \"/\" + f)": "清理存档槽（test_save 同款）",
+      "DirAccess.remove_absolute(dir + d)": "清理存档槽（test_save 同款）"
+    }
   },
   "godot/tests/gate/test_t3_zero_pack.gd": {
     "白盒读零包缺省表（票 W5-04 契约 6）": true,
     "用例驱动输入（test_player_physics 同款）": true,
-    "白盒注入隐藏值（票面夹具口径 obj.set）": true
+    "白盒注入隐藏值（票面夹具口径 obj.set）": true,
+    "lines": {
+      "const Rule := preload(\"res://mc_engine/internal/rule_defaults.gd\")": "白盒读零包缺省表（票 W5-04 契约 6）",
+      "Input.action_press(&\"mc_sprint\")": "用例驱动输入（test_player_physics 同款）",
+      "Input.action_release(&\"mc_sprint\")": "用例驱动输入（test_player_physics 同款）",
+      "p.set(\"_saturation\", 5.0)": "白盒注入隐藏值（票面夹具口径 obj.set）"
+    }
   }
 }

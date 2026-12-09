@@ -23,8 +23,8 @@ func before_each() -> void:
 # 忙等 job：耗时 ≥ JOB_USEC µs（tests/ 不受 T5 约束）
 static func _busy_job(usec: int) -> Callable:
 	return func() -> void:
-		var t := Time.get_ticks_usec() # t2:allow wall_clock
-		while Time.get_ticks_usec() - t < usec: # t2:allow wall_clock
+		var t := Time.get_ticks_usec()
+		while Time.get_ticks_usec() - t < usec:
 			pass
 
 
@@ -152,8 +152,8 @@ class Seg extends RefCounted:
 		log.append(n)
 		n += 1
 		if busy_usec > 0:
-			var t := Time.get_ticks_usec() # t2:allow wall_clock
-			while Time.get_ticks_usec() - t < busy_usec: # t2:allow wall_clock
+			var t := Time.get_ticks_usec()
+			while Time.get_ticks_usec() - t < busy_usec:
 				pass
 		return Callable(self, "next") if n < 3 else null
 

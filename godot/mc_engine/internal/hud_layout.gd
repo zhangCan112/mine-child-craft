@@ -8,35 +8,35 @@
 ## 详情：自动 = 最大整数 k 使 W/k ≥ 320 且 H/k ≥ 240；手选 1–4 不满足回自动（原版 calculateScale）
 extends RefCounted
 
-const GUI_MIN := Vector2i(320, 240)  # t3:allow GUI scale 最小画布（规格 §6.2 / 票 W4-01 契约 2）
-const SCALE_MANUAL_MAX := 4  # t3:allow GUI scale 手选上限（规格 §6.2 滑块 1–4）
-const SLOT_PITCH := 18  # t3:allow 容器槽距 18 px（规格 §6.1 通用几何）
-const ICON_OFFSET := 1  # t3:allow 容器图标 16×16 槽内偏移 1,1（规格 §6.1 通用几何）
+const GUI_MIN := Vector2i(320, 240)
+const SCALE_MANUAL_MAX := 4
+const SLOT_PITCH := 18
+const ICON_OFFSET := 1
 
-const _HOTBAR_W := 182  # t3:allow hotbar 底图 182×22（规格 §6.1 实测）
+const _HOTBAR_W := 182
 const _HOTBAR_H := 22
-const _SEL_W := 24  # t3:allow 选中框 24×23（规格 §6.1 实测）
+const _SEL_W := 24
 const _SEL_H := 23
-const _SLOT_N := 9  # t3:allow 快捷栏 9 槽（规格 §6.1 结构常量）
-const _CELL := 20  # t3:allow 快捷栏槽 20×20（规格 §6.1 实测）
-const _ICON := 16  # t3:allow 槽内图标 16×16（规格 §6.1 通用几何）
-const _ICON_IN_SLOT := 2  # t3:allow 快捷栏图标在 20×20 槽内偏移 (2,2)（规格 §6.1 几何）
-const _PIECE := 9  # t3:allow 心 / 腿 / 气泡 9×9（规格 §6.1 实测）
-const _PIECE_PITCH := 8  # t3:allow 心 / 腿行距 8 px（规格 §6.1 通用几何）
-const _HEART_Y_UP := 39  # t3:allow 心行 y = 高 − 39（规格 §6.1 实测）
-const _AIR_Y_UP := 49  # t3:allow 气泡行在心上一行：y = 高 − 49（规格 §6.1 实测）
-const _XP_H := 5  # t3:allow 经验条 182×5，y = 高 − 32（规格 §6.1 实测）
+const _SLOT_N := 9
+const _CELL := 20
+const _ICON := 16
+const _ICON_IN_SLOT := 2
+const _PIECE := 9
+const _PIECE_PITCH := 8
+const _HEART_Y_UP := 39
+const _AIR_Y_UP := 49
+const _XP_H := 5
 const _XP_Y_UP := 32
-const _LINE_H := 9  # t3:allow 文本行高 9 GUI px（规格 §6.1 debug 行高 / 位图字 8+1）
-const _CROSS := 15  # t3:allow 准星 15×15（规格 §6.1 实测）
-const _NAME_GAP := 2  # t3:allow 物品名栏顶上 2 px（规格 §6.1 实测）
+const _LINE_H := 9
+const _CROSS := 15
+const _NAME_GAP := 2
 
 # ===== 票 W10-02：Bedrock 触屏几何（设计常量，非玩法数值；规格 §6.2 S-24 安全边距 / §6.1 触控最小 48 px）=====
 const BEDROCK_SAFE := Rect2(24, 24, 272, 168)  # 320×240 参考画布的安全区：上 24 / 下 48 / 左右 24 GUI px
 const TOUCH_MARGIN := 24  # 左右 / 上安全边距 24 GUI px（规格 §6.2 S-24）
 const TOUCH_BOTTOM := 48  # 下安全边距 48 GUI px（规格 §6.2 S-24）
 const TOUCH_SLOT := 32  # 触屏快捷栏槽 32 px（s 缺省档 9×32 = 288 ≤ 画布宽 320，m1-w9-plan §1.4）
-const TOUCH_SLOT_MAIN := 28  # t3:allow 触屏屏幕主格 / 快捷栏行槽 28 px（9×28 = 252 ≤ 安全区宽 272，票 W10-03 契约 1）
+const TOUCH_SLOT_MAIN := 28
 const TOUCH_BUTTON := 48  # 触控按钮最小 48 GUI px（规格 §6.1 Bedrock 注）
 const TOUCH_ICON := 24  # 触屏槽内图标 24×24（16 原图 ×1.5 居中，占位口径）
 const TOUCH_SEL := TOUCH_SLOT + 4  # 触屏选中框 36×36（槽外扩 2 px；票 W10-02 契约 7）

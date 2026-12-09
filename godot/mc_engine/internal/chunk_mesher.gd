@@ -10,8 +10,8 @@ const SZ := 16
 const PAD := 18
 const P2 := PAD * PAD  # padded y 步长
 # 面序 +X −X +Y −Y +Z −Z；border[f] 的 u/v 轴向：±X u=z v=y / ±Y u=x v=z / ±Z u=x v=y
-const ATLAS_PX := 256  # t3:allow 图集结构常量（16×16 格 ×16px，§5.5 登记；512 图集经 opts.atlas_grid=32）
-const ATLAS_GRID := 16  # t3:allow 占位 / 缺省图集每行格数（结构常量）
+const ATLAS_PX := 256
+const ATLAS_GRID := 16
 const CELL_PX := 16
 const INV_ATLAS := 1.0 / ATLAS_PX
 # 票 R2-02 UV 取向（GUT test_uv_orientation 逐顶点实测校正）：Godot UV (0,0) = 图左上；面表 cv=0 在面底 → 侧面 v 须翻转才正立
@@ -23,13 +23,13 @@ const UV_FLIP_U := [true, false, false, false, false, true]
 const FACE_SLOT := [&"side", &"side", &"top", &"bottom", &"side", &"side"]
 # 图集映射 JSON 形制（tools/bake-block-atlas.mjs 产出）：{id: {槽: [u0, v0, u1, v1]}}，归一化格矩形；
 # _meta.size = 图集边长像素（缺省 ATLAS_PX），格号 = (u0·size/16) + (v0·size/16)·grid
-const AO_STEP := 0.2  # t3:allow AO 结构系数（与参考网格器 1 - 0.2*s 一致，s = 2×三邻固体数）
-const CROSS_INSET := 0.146  # t3:allow 0.146 = cross 几何设计常量（1 − 2×0.146 ≈ 原版十字宽 0.8125，票 W10-01 D8）
+const AO_STEP := 0.2
+const CROSS_INSET := 0.146
 # 票 R2-08 顶点色着色类编码（结构常量）：COLOR.a = 着色类 / 8（Godot 顶点色按 8 位落 mesh，实测 24 位 RGB 编码会被量化破坏 → 回退预案：
 # a 只存类号，色值住 shader uniform tint_colors[8]）；类号 0..7 → a ∈ {0, 1/8..7/8}，8 位量化后 floor(a·8+0.5) 仍精确还原
-const TINT_KIND_SCALE := 8.0  # t3:allow 着色类编码基数（结构常量）
+const TINT_KIND_SCALE := 8.0
 # 票 R2-08 流体侧面格内 V 下界：水面几何不降高（顶面仍在 y+1），侧面贴图取格内 V ∈ [1/9, 1] 近似水位段（原版 14/16，记偏差）
-const FLUID_SIDE_V_LO := 1.0 / 9.0  # t3:allow 流体贴图 V 段结构常量
+const FLUID_SIDE_V_LO := 1.0 / 9.0
 # 平铺面表（static 惰性构建）：每面 26 int =
 #   nstep(padded 邻格步长) nx ny nz us vs + 4×(cx cy cz cu cv)
 #   us/vs = padded 空间 u/v 轴步长；cu/cv = 角点在 u/v 轴上的 0/1（UV 与 AO 符号共用）
@@ -278,7 +278,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				var kind: int = tf[f]
 				if kind > 0 and kind < 8:
 					tint = float(kind) / TINT_KIND_SCALE
-		var v_lo := 0.0  # t3:allow 0.0 = 全格缺省（结构缺省）
+		var v_lo := 0.0
 		if has_fluid and id < fluid.size() and fluid[id] == 1 and f != 2 and f != 3:
 			v_lo = FLUID_SIDE_V_LO  # 流体侧面：格内 V ∈ [1/9, 1]
 		var fb := f * 26
@@ -463,10 +463,10 @@ static func _same_fluid_edge(rec: int, fb: Array) -> bool:
 
 # 面顶点 UV（票 R2-02）：格起点 + ½ 像素内缩；cu/cv = 角点 u/v 轴 0/1，按面翻转后落在正立 / 不镜像的格内
 # v_lo（票 R2-08）：格内 V 下界，fv 映射到 [v_lo, 1]（0 = 全格；流体侧面 = 1/9 水位段）
-static func _face_uv(cu_px: int, cv_px: int, cu: int, cv: int, flip_u: bool, flip_v: bool, inv_atlas: float, v_lo: float = 0.0) -> Vector2:  # t3:allow 0.0 = 全格缺省（结构缺省）
+static func _face_uv(cu_px: int, cv_px: int, cu: int, cv: int, flip_u: bool, flip_v: bool, inv_atlas: float, v_lo: float = 0.0) -> Vector2:
 	var fu := (1 - cu) if flip_u else cu
 	var fv: float = float((1 - cv) if flip_v else cv)  # 须显式 float：int 推断会把水位段 1/9 截成 0
-	if v_lo > 0.0:  # t3:allow 0.0 = 全格缺省判定（结构缺省）
+	if v_lo > 0.0:
 		fv = v_lo + fv * (1.0 - v_lo)
 	return Vector2((cu_px + 0.5 + fu * (CELL_PX - 1)) * inv_atlas, (cv_px + 0.5 + fv * (CELL_PX - 1)) * inv_atlas)
 

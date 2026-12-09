@@ -71,9 +71,9 @@ func _on_pick_stick(_pl, st) -> void:
 
 
 func before_all() -> void:
-	_t0_ms = Time.get_ticks_msec()  # t2:allow wall_clock
+	_t0_ms = Time.get_ticks_msec()
 	Engine.max_fps = 0
-	get_tree().create_timer(WATCHDOG_SEC).timeout.connect(func() -> void:  # t2:allow wall_clock
+	get_tree().create_timer(WATCHDOG_SEC).timeout.connect(func() -> void:
 		print("DAY_ONE_LOOP|WATCHDOG 超时 %.0fs，强退" % WATCHDOG_SEC)
 		get_tree().quit(3))
 	_tps(false)
@@ -110,7 +110,7 @@ func after_all() -> void:
 		Mc.events.off(id)
 	_subs.clear()
 	# 时间线（票验收 5 + lead 要求的"第一天时间线"表）
-	var wall := Time.get_ticks_msec() - _t0_ms  # t2:allow wall_clock
+	var wall := Time.get_ticks_msec() - _t0_ms
 	print("DAY_ONE_LOOP|asserts=%d pass=%d fail=%d pending=%d tick_end=%d wall_ms=%d" % [
 		get_assert_count(), get_pass_count(), get_fail_count(), get_pending_count(),
 		Mc.clock.tick_count, wall])
@@ -178,13 +178,13 @@ func _pre(what: String) -> bool:
 func _seg(name: String) -> void:
 	_seg_name = name
 	_seg_tick = Mc.clock.tick_count
-	_seg_ms = Time.get_ticks_msec()  # t2:allow wall_clock
+	_seg_ms = Time.get_ticks_msec()
 
 
 func _seg_end() -> void:
 	if _seg_name == "":
 		return
-	_timeline.append([_seg_name, _seg_tick, Mc.clock.tick_count, Time.get_ticks_msec() - _seg_ms])  # t2:allow wall_clock
+	_timeline.append([_seg_name, _seg_tick, Mc.clock.tick_count, Time.get_ticks_msec() - _seg_ms])
 	_seg_name = ""
 
 
@@ -1057,9 +1057,9 @@ func test_12_save_reload() -> void:
 	var inv_before := _p.inventory.count_of(STICK)
 	assert_true(await Mc.save.save(1), "save(1) 完成")
 	assert_true(await Mc.game.end_world(false), "end_world(false)")
-	var t_reload := Time.get_ticks_msec()  # t2:allow wall_clock
+	var t_reload := Time.get_ticks_msec()
 	assert_true(await Mc.game.start_world({"save_slot": 1, "view_radius": RADIUS, "ready_radius": RADIUS}), "读档 start_world(save_slot 1)")
-	print("DAY_ONE_LOOP|RELOAD start_world %d ms" % (Time.get_ticks_msec() - t_reload))  # t2:allow wall_clock
+	print("DAY_ONE_LOOP|RELOAD start_world %d ms" % (Time.get_ticks_msec() - t_reload))
 	_p = Mc.game.player
 	assert_not_null(_p, "读档后玩家就位")
 	_tps(true)

@@ -21,7 +21,7 @@ var _bubbles: Array[TextureRect] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in range(10):  # t3:allow 10 泡上限（规格 §6.1 结构常量）
+	for i in range(10):
 		var bubble := TextureRect.new()
 		bubble.texture = tex_bubble
 		add_child(bubble)

@@ -15,9 +15,9 @@ const _Crafting := preload("res://mc_engine/internal/hud/hud_crafting.gd") # W3-
 const _TooltipScene := preload("res://mc_engine/public/hud/tooltip_base.tscn") # W4-02 契约 3
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd") # W10-03：hold_ticks / tap_dist（引擎内唯一数值读口）
 
-const HOTBAR_COLS := 9  # t3:allow 9 = 快捷栏 9 列（规格 §6.1 结构常量，票 W3-01 契约 4）
-const MAIN_ROWS := 3  # t3:allow 3 = 主格 3 行（已在 global_allow；标注登记用）
-const DROP_AHEAD := 0.3  # t3:allow 0.3 = 丢弃物落点在眼前方 0.3 格（W2-05 契约 1 口径，票 W3-01 契约 4）
+const HOTBAR_COLS := 9
+const MAIN_ROWS := 3
+const DROP_AHEAD := 0.3
 
 var screen_id: StringName = &""
 var _player = null
@@ -217,7 +217,7 @@ func _show_tooltip(stack: McStack, pos: Vector2) -> void:
 		label.text = load("res://mc_engine/internal/hud_text.gd").item_name(stack.item_id)
 	else:
 		label.text = String(stack.item_id)
-	_tooltip.position = pos + Vector2(12, -12)  # t3:allow 12/-12 = tooltip 指针偏移（规格 §6.1，票 W4-02 契约 3）
+	_tooltip.position = pos + Vector2(12, -12)
 	_tooltip.visible = true
 
 

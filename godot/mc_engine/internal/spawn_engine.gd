@@ -47,8 +47,8 @@ static func _table_key(category: StringName) -> StringName:
 # 切后 ≤ 1 ms；单列刷怪期望频率降为 1/N（N = 12，cap 池与环带口径不变）。
 # 票 R2-10 ①：切片只对每刻类别（hostile）成立——每刻都补回来；passive / ambient 节拍 400 tick 一次，
 # 节拍刻若也只扫 k 列则单次节拍尝试数降到 1/N 且无处补回（动物密度同比降一个数量级）⇒ 慢节拍类别节拍刻全量扫描。
-const _SLICE_N := 12  # t3:allow 轮转切片 N（性能结构常量；票 R2-03）
-const _SLICE_MIN := 25  # t3:allow 每刻最少扫描列数（性能结构常量；票 R2-03）
+const _SLICE_N := 12
+const _SLICE_MIN := 25
 static var _cursor: int = 0
 
 static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
@@ -103,8 +103,8 @@ static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
 # 概率 / 群规模只经 rule（spawn_gen_passive_chance / spawn_gen_group_min / spawn_gen_group_max；零包缺省 0 ⇒ 不刷）。
 # 类别上限（lead 裁决，对齐原版区块生成不做 cap 检查）：本路径 ctx 带 from_generation = true（首只 + 群内逐只），
 # VanillaPack can_spawn 据此跳过类别上限门，其余条件（草方块等）照旧；周期性刷新的 ctx 不带此键 ⇒ 上限门照常。
-const _GEN_TRIES := 4  # t3:allow 列内找可站格的随机格尝试次数（结构常量；票 R2-10）
-const _POOL_R := 8  # t3:allow cap 池半径 = 玩家区块 ± 8（结构常量，tick() 同口径；票 R2-10）
+const _GEN_TRIES := 4
+const _POOL_R := 8
 static func on_column_generated(world, col, c: Vector2i, rng: RandomNumberGenerator = null) -> void:
 	var chance := float(_Rule.value(&"spawn_gen_passive_chance"))
 	if world == null or col == null or chance <= 0:

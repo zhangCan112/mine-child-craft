@@ -6,7 +6,7 @@
 ## 可测性：纯函数；GUT 冒烟断言尺寸与格式。
 extends RefCounted
 
-const ATLAS_PX := 256  # t3:allow 图集结构常量（16×16 格 ×16px，§5.5 登记）
+const ATLAS_PX := 256
 const CELL_PX := 16
 
 

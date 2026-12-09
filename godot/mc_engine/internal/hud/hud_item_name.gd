@@ -58,7 +58,7 @@ func _check(_p: Variant = null) -> void:
 		_label.text = ""
 		return
 	_label.text = _HudText.item_name(id)
-	modulate.a = 1.0  # t3:allow 1.0 = 淡出初值（global_allow）
+	modulate.a = 1.0
 	_hold = int(_Rule.value(&"item_name_hold_ticks"))
 	_fade = int(_Rule.value(&"item_name_fade_ticks"))
 

@@ -275,19 +275,19 @@ func test_nav_flat() -> void:
 	a.controls = McGoal.MOVE
 	e.add_goal(a, 3)
 	await _ticks(2)
-	var t_us := 0  # t2:allow wall_clock
+	var t_us := 0
 	var done := [false, false]
 	var cb := func(reached: bool) -> void:
 		done[0] = true
 		done[1] = reached
 	e.nav_finished.connect(cb)
-	t_us = Time.get_ticks_usec()  # t2:allow wall_clock
+	t_us = Time.get_ticks_usec()
 	e.nav_to(Vector3(9.5, 0.1, 8.5))
 	var guard := 0
 	while not done[0] and guard < 60:
 		await _ticks(1)
 		guard += 1
-	var us := Time.get_ticks_usec() - t_us  # t2:allow wall_clock
+	var us := Time.get_ticks_usec() - t_us
 	print(" nav_to 平地 8 格：耗时 %d µs、%d tick 到点" % [us, guard])
 	assert_true(done[0], "nav_finished 已发")
 	assert_true(done[1], "平地到达 → true（%d tick）" % guard)

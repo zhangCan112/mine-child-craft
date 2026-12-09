@@ -32,7 +32,7 @@ static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause
 				"stack": {"item_id": d.item_id, "count": d.count, "data": d.data.duplicate()},
 			})
 			if e != null:
-				e._v = Vector3(world._rng.randf_range(-0.1, 0.1), 0.2, world._rng.randf_range(-0.1, 0.1))  # t3:allow 掉落初速 ±0.1/0.2 格/刻（票 W2-04 契约 5）
+				e._v = Vector3(world._rng.randf_range(-0.1, 0.1), 0.2, world._rng.randf_range(-0.1, 0.1))
 	if Mc.hooks != null:
 		var xcb := Mc.hooks.get_hook(&"xp_reward")
 		if xcb.is_valid():

@@ -368,10 +368,10 @@ func test_physics_process_perf_us() -> void:
 	await _ticks(2)
 	Input.action_press(&"mc_forward")
 	var n := 600
-	var t0 := Time.get_ticks_usec()  # t2:allow wall_clock
+	var t0 := Time.get_ticks_usec()
 	for i in range(n):
 		p._physics_process(1.0 / 60)
-	var us := float(Time.get_ticks_usec() - t0) / float(n)  # t2:allow wall_clock
+	var us := float(Time.get_ticks_usec() - t0) / float(n)
 	Input.action_release(&"mc_forward")
 	print("[W2-03] _physics_process 平均 %.1f µs/帧（%d 次）" % [us, n])
 	assert_lt(us, 1000.0, "_physics_process 单帧 < 1 ms")

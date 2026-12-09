@@ -86,7 +86,7 @@ func _fill_options() -> void:
 	for i in range(_resolutions.size()):
 		if _resolutions[i] == cur:
 			_resolution.select(i)
-	_volume.set_value_no_signal(_Settings.volume_master() * 100.0)  # t3:allow 100.0 = 滑条 0–100（同上）
+	_volume.set_value_no_signal(_Settings.volume_master() * 100.0)
 	var vd := _Settings.view_distance()
 	if vd >= int(_view_dist.min_value) and vd <= int(_view_dist.max_value):
 		_view_dist.set_value_no_signal(float(vd))
@@ -145,7 +145,7 @@ func _on_resolution_selected(index: int) -> void:
 
 
 func _on_volume_changed(v: float) -> void:
-	var linear := v / 100.0  # t3:allow 100.0 = 音量滑条 0–100 → 线性 0–1 换算（票 W4-03 契约 2）
+	var linear := v / 100.0
 	_Settings.set_key("volume_master", linear)
 	Mc.audio.set_volume(&"master", linear)
 

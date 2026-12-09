@@ -38,7 +38,7 @@ func _ready() -> void:
 	add_child(_panel)
 	add_child(_sel)
 	var proto: Label = get_node("CountProto")
-	for i in range(9):  # t3:allow 快捷栏 9 槽（规格 §6.1 结构常量）
+	for i in range(9):
 		var icon := TextureRect.new()
 		if touch_layout:
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

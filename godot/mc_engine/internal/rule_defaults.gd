@@ -182,8 +182,8 @@ const _DEFAULTS := {
 	&"aquatic_land_mult": 1.0,
 	&"aquatic_drown_ticks": 0,
 	# ===== 票 G-02：天空色段（RGBA 0–255 数组，与原版 jar 色值同写法；零包两键同 = internal/env/day.tres 的白天蓝 ⇒ 天空不随时间变）=====
-	&"sky_day_color": [120, 167, 255, 255],  # t3:allow 255 制色值，零包结构缺省非原版数（票 G-02 契约 ②）
-	&"sky_night_color": [120, 167, 255, 255],  # t3:allow 255 制色值，零包结构缺省非原版数（票 G-02 契约 ②）
+	&"sky_day_color": [120, 167, 255, 255],
+	&"sky_night_color": [120, 167, 255, 255],
 }
 
 

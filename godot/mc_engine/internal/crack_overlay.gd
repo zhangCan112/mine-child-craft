@@ -15,7 +15,7 @@ var _mat: ShaderMaterial = null
 
 func _init() -> void:
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.002, 1.002, 1.002)  # t3:allow 外扩 2mm 防 z-fighting（票 W2-04 契约 4）
+	mesh.size = Vector3(1.002, 1.002, 1.002)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://mc_engine/internal/crack_overlay.gdshader")
 	_mat.set_shader_parameter("crack_stage", 0)

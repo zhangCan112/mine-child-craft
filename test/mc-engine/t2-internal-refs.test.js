@@ -17,19 +17,24 @@ const ROOT = path.join(__dirname, '..', '..');
 const GODOT = path.join(ROOT, 'godot');
 const PATTERNS = readJson(path.join(GODOT, 'tools', 't2-patterns.json'));
 const ALLOW = readJson(path.join(GODOT, 'tools', 't2-allow.json'));
-const ALLOW_MARKER = /^\s*t2:allow\s+(.+?)\s*$/;
 const STRING_RULES = new Set(PATTERNS.string_rules || []);
+const ALLOW_USED_PER_FILE = {}; // 文件 → 本轮扫描实际放行过的 code 文本（基线过期检查用）
 
 function scanFile(file, ruleNames, problems, gdStrip) {
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   const raw = fs.readFileSync(file, 'utf8');
   const rows = gdStrip ? processGd(raw) : raw.split(/\r?\n/).map((l, i) => ({no: i + 1, code: l, text: l, comment: ''}));
+  // 登记键 = 原始行去尾注释后 trim（与 tools/_r304_strip_t2.js 写入 t2-allow.json 时同口径；
+  // 不能用 r.code——它剥掉了字符串字面量，preload("res://…") 对不上）
+  const rawLines = raw.split(/\r?\n/);
+  const keyOf = (r) => rawLines[r.no - 1].replace(/\s*#\s*t[23]:allow\b.*$/, '').trim();
   const isGd = file.endsWith('.gd');
+  const lineAllow = (ALLOW[rel] && ALLOW[rel].lines) || {};
+  const allowUsed = ALLOW_USED_PER_FILE[rel] || (ALLOW_USED_PER_FILE[rel] = new Set());
   for (const r of rows) {
-    const allow = r.comment.match(ALLOW_MARKER);
-    if (allow && !(ALLOW[rel] && ALLOW[rel][allow[1]] === true)) {
-      problems.push(`${rel}:${r.no} t2:allow 理由未登记 「${allow[1]}」`);
-    }
+    const codeKey = keyOf(r);
+    const allow = Object.prototype.hasOwnProperty.call(lineAllow, codeKey) ? lineAllow[codeKey] : null;
+    if (allow) allowUsed.add(codeKey);
     for (const rule of ruleNames) {
       let re = PATTERNS.full[rule];
       if (rule === 'node3d_tripwire') {
@@ -90,6 +95,19 @@ test('T2 内部引用禁令：full_scan 零命中 + manifest.id 纯命名空间'
   assert.deepStrictEqual(problems, [], `T2 命中 ${problems.length} 处:\n${problems.join('\n')}`);
 });
 
+// 票 R3-04：t2-allow.json 的 lines 段只减不增——登记了却没有任何一行命中的豁免 = 陈旧项，须删除
+test('T2 t2-allow.json 基线不过期：lines 登记项全部仍被用到', () => {
+  const stale = [];
+  for (const [rel, entry] of Object.entries(ALLOW)) {
+    for (const code of Object.keys(entry.lines || {})) {
+      if (!(ALLOW_USED_PER_FILE[rel] && ALLOW_USED_PER_FILE[rel].has(code))) {
+        stale.push(`${rel} lines["${code.slice(0, 70)}"]`);
+      }
+    }
+  }
+  assert.deepStrictEqual(stale, [], `t2-allow.json 陈旧登记 ${stale.length} 条（代码里已无该行，删除该条）:\n${stale.join('\n')}`);
+});
+
 test('T2 tripwire — packs 禁止绕过门面 new 公开类（S14）', () => {
   const problems = [];
   const packsDir = path.join(GODOT, 'packs');
@@ -103,6 +121,31 @@ test('T2 tripwire — packs 禁止绕过门面 new 公开类（S14）', () => {
     }
   }
   assert.deepStrictEqual(problems, [], `S14 bypass 命中 ${problems.length} 处:\n${problems.join('\n')}`);
+});
+
+// 红自证（票 R3-04）：豁免迁进 t2-allow.json 后门禁仍有牙——未登记的行即使内容与某条登记「相似」也必红；
+// 且放行是按整行精确匹配，不是按理由文本（旧的行内标记可被随手抄到别的行上）。
+test('T2 红自证：未登记的违规行必红，登记只放行精确匹配的那一行', () => {
+  const dir = path.join(GODOT, 'test-results');
+  fs.mkdirSync(dir, {recursive: true});
+  const fixture = path.join(dir, 't2_lines_probe_fixture.gd');
+  const rel = 'godot/test-results/t2_lines_probe_fixture.gd';
+  const allowedLine = 'const _Probe := preload("res://mc_engine/internal/chunk_column.gd")';
+  const sneakyLine = 'const _Probe2 := preload("res://mc_engine/internal/chunk_column.gd")';
+  fs.writeFileSync(fixture, [allowedLine, sneakyLine, ''].join('\n'), 'utf8');
+  ALLOW[rel] = {lines: {[allowedLine]: '夹具放行行'}};
+  ALLOW_USED_PER_FILE[rel] = new Set();
+  try {
+    const problems = [];
+    scanFile(fixture, ['internal_path'], problems, true);
+    assert.strictEqual(problems.length, 1, `应恰 1 处命中（只有未登记的那行）: ${problems.join('; ')}`);
+    assert.ok(problems[0].startsWith(`${rel}:2 `), `命中的应是第 2 行（未登记者）: ${problems[0]}`);
+    assert.ok(ALLOW_USED_PER_FILE[rel].has(allowedLine), '登记行被记为已用到');
+  } finally {
+    delete ALLOW[rel];
+    delete ALLOW_USED_PER_FILE[rel];
+    fs.rmSync(fixture, {force: true});
+  }
 });
 
 // T2 新规则（W1-07 review 遗留 ②）：public/ 与 packs/ 的 .gd 不得引用 internal/ 脚本的

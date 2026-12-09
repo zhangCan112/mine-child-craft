@@ -5,7 +5,7 @@
 ## 可测性: 需 autoload 场景，headless GUT（godot-headless.test.js 包装）
 extends GutTest
 
-const Rule := preload("res://mc_engine/internal/rule_defaults.gd")  # t2:allow 白盒读零包缺省表（票 W5-04 契约 6）
+const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 # 计划 §1.3 表 26 键的零包缺省列（皆非原版数；R-02）
 const ZERO_DEFAULTS := {
@@ -75,9 +75,9 @@ func test_zero_pack_sprint_gate() -> void:
 	var p := McPlayer.new()
 	add_child_autofree(p)
 	p.hunger = 3
-	Input.action_press(&"mc_sprint")  # t2:allow 用例驱动输入（test_player_physics 同款）
+	Input.action_press(&"mc_sprint")
 	p._pre_move()
-	Input.action_release(&"mc_sprint")  # t2:allow 用例驱动输入（test_player_physics 同款）
+	Input.action_release(&"mc_sprint")
 	assert_true(p._sprint, "门槛 0 → hunger 3 仍疾跑")
 
 
@@ -86,7 +86,7 @@ func test_zero_pack_survival_idle() -> void:
 	var p := McPlayer.new()
 	add_child_autofree(p)
 	p.hunger = 20
-	p.set("_saturation", 5.0)  # t2:allow 白盒注入隐藏值（票面夹具口径 obj.set）
+	p.set("_saturation", 5.0)
 	var n := {"stats": 0}
 	p.stats_changed.connect(func(_pl) -> void: n["stats"] += 1)
 	for i in range(1000):

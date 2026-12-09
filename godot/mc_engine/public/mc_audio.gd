@@ -59,4 +59,4 @@ func set_volume(bus: StringName, linear: float) -> void:
 		return
 	var v := clampf(linear, 0.0, 1.0)
 	AudioServer.set_bus_volume_db(idx, linear_to_db(v))
-	AudioServer.set_bus_mute(idx, v <= 0.0)  # t3:allow 0.0 = 静音阈值（API §3.9 set_volume 语义）
+	AudioServer.set_bus_mute(idx, v <= 0.0)
