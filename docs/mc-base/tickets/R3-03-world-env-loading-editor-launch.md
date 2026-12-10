@@ -63,5 +63,10 @@ Main
 - `lint:gd` 零命中；`test:fast` 65/65；GUT `test_scene_structure`（新，4 例）+ `test_world_env` 7 + `test_play_scene` 1 + `test_game_start` 7 + `test_day_one_loop` 12 全绿。
 - 用例编写踩坑两处（已改）：`PackedScene.get_state().get_node_type(i)` 对 **instance 节点**返回空 StringName（改用 instantiate 后验类型）；`SceneState` 无 `is_instance`（改用实例的 `scene_file_path` 验来源）。
 
-### 未做 / 留给 PO
-- 编辑器侧「F5 → 调试器远程树」的**截图**：PO 的编辑器（pid 32308）在 R3-02 被我误杀后未重启，本轮用 headless 探针按同一启动链取等价证据。编辑器重启后 F5 即可复现上面的树。
+### 编辑器实机验收（2026-12-10 12:30，PO 重启编辑器后，godot-ai 4.5.3 / Godot 4.7.2）
+
+- **场景结构可见**（PO 第 3 步验收核心）：编辑器打开 `app/play.tscn` → 3 节点（Play / Loading / EndedLabel）；打开 `packs/vanilla/models/zombie.tscn` → **16 节点**（根 CharacterBody3D 挂 `res://mc_engine/public/mc_entity.gd`〔`node_get_properties` 确认〕+ Collision + Visual/body{head, rightArm, leftArm, rightLeg, leftLeg 各带 mesh} + AnimationPlayer）。
+- **C6 从编辑器启动**：`project_run(mode=main)` 按 `application/run/main_scene = res://app/play.tscn` 启动（`settings_get` 确认）。运行时树（`game_eval` 实读）：`root{Mc{_mcp_game_helper}, Play{Loading, EndedLabel}}`；`Mc` 14 子节点 `Events Hooks Clock Blocks Items Recipes Entities Packs World Save Hud Audio Input Game`；`World` 子节点 `WorldEnv / ChunkRoot / Player`；玩家就绪、88 只实体、`crack.top_level=true`、`WorldEnv.environment` 是实例（非 day.tres 模板）。进场后 Loading / EndedLabel 均 `visible=false`。
+- 游戏画面正常（截图：HUD 心 / 饥饿 / 快捷栏在，第一人称视角），游戏日志零脚本错误。
+- 编辑器打开 / 运行期间**未重写** `project.godot`（`git status` 干净）——之前因编辑器不可用而用 edit 工具直改的那一行与编辑器识别一致。
+- 备注：F5 启动时主场景根名是 `Play`（不是 `Main`——`Main` 是 Web `?scene=` 路由壳的根名）；调试器「远程」面板里按此名找。

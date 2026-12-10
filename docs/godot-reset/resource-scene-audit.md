@@ -53,7 +53,7 @@
 | C3 | 世界根场景 | 世界骨架进场景：World 根 + 环境节点 + 刷怪管理 + 区块容器等 | **部分完成 + 裁决不改**（R3-03）：World 从 `mc_world.tscn` 实例化（根 + WorldEnv 子场景）；`Mc` 的 12 服务树**不进场景**——加载序是 T1 契约、服务是纯规则无形态；`ChunkRoot` / 区段是运行时数据，不场景化 |
 | C4 | 环境场景 | 两份共享 `.tres` → `env.tscn`（WorldEnvironment + 天空 + 雾）挂世界根（G-02 的实例化口径不变） | **完成** R3-03（2a70e78f）：`mc_world_env.tscn`；运行时 environment 仍是实例（场景 ExtResource 是共享模板，`_ensure_env` 统一换实例） |
 | C5 | 加载页 | 已有（`loading.tscn`）保留 | **完成** R3-03：从代码 `load().instantiate()` 改为 `play.tscn` 常驻子节点（含 `EndedLabel`）；`play.gd` 的 `load` / `.new()` 调用 2 → 0 |
-| C6 | 从编辑器启动 | main scene 指向新世界场景；F5 即游戏，调试器「远程」树可见 | **完成** R3-03：`run/main_scene` → `res://app/play.tscn`（恰改一行）；`main.tscn` 保留作 Web `?scene=` 路由壳 |
+| C6 | 从编辑器启动 | main scene 指向新世界场景；F5 即游戏，调试器「远程」树可见 | **完成并经编辑器实机验收** R3-03：`run/main_scene` → `res://app/play.tscn`（恰改一行）；`main.tscn` 保留作 Web `?scene=` 路由壳。2026-12-10 PO 重启编辑器后 `project_run(main)` 实测：运行时树 `root{Mc{14 服务, World{WorldEnv, ChunkRoot, Player}}, Play{Loading, EndedLabel}}`，88 只实体，零脚本错误 |
 | C7 | 不做（维持上一轮判定） | 区块网格场景化（运行时数据）、JSON 包改 `.tres`、引擎算法拆空节点 | 维持 |
 
 ## C. 数字汇总
@@ -92,4 +92,4 @@ Main
 Entities/*                            ← 44 个 mob 各自的真场景（体节 + Collision + Visual 骨骼树）
 ```
 
-编辑器可见性前后：打开 `play.tscn` 1 个空节点 → 3 节点（Play / Loading / EndedLabel）；打开 `models/zombie.tscn` 1 个空 MeshInstance → 16 节点（根挂脚本 + Collision + Visual 骨骼树 + AnimationPlayer）；F5 即进游戏，调试器「远程」树与上表一致。
+编辑器可见性前后：打开 `play.tscn` 1 个空节点 → 3 节点（Play / Loading / EndedLabel）；打开 `models/zombie.tscn` 1 个空 MeshInstance → 16 节点（根挂脚本 + Collision + Visual 骨骼树 + AnimationPlayer）；F5 即进游戏，调试器「远程」树与上表一致。**三项均已于 2026-12-10 在编辑器里实测确认**（`scene_get_hierarchy` / `node_get_properties` / `project_run` + `game_eval`，详见 `tickets/R3-03`）。
