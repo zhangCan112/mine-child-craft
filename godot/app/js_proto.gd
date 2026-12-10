@@ -1,15 +1,8 @@
-## js_proto.gd — app
-## 职责：W1-02 JS 桥原型 —— 16³ 面剔除掩码热循环，GDScript 与 eval 全链路分段计时
-## interface: static run(sections: int, warmup: int) -> Dictionary（headless 可调，不碰场景）
-## 依赖: Godot 原生（Marshalls / JavaScriptBridge / Time / RandomNumberGenerator），不依赖 mc_engine
-## 可测性: tools/js_bridge_proto.gd（-s headless）与 app/js_proto.tscn（Web ?scene=proto）两侧同调 run
 extends Node
 
 const SIZE := 16
 const CELLS := 4096
 
-
-# 生成体素：RandomNumberGenerator(seed=7) 50% 实心，全部区段复用同一批 bytes。
 static func _gen_ids() -> PackedByteArray:
 	var ids := PackedByteArray()
 	ids.resize(CELLS)
@@ -19,9 +12,6 @@ static func _gen_ids() -> PackedByteArray:
 		ids[i] = 1 if rng.randf() < 0.5 else 0
 	return ids
 
-
-# 热循环（GDScript 版）：每格 6 位可见面掩码（+X −X +Y −Y +Z −Z，邻格为空气才置位，
-# 出界视为实心）；返回 {mask: PackedByteArray, faces: int}。
 static func _gd_mask(ids: PackedByteArray) -> Dictionary:
 	var mask := PackedByteArray()
 	mask.resize(CELLS)
@@ -51,8 +41,6 @@ static func _gd_mask(ids: PackedByteArray) -> Dictionary:
 				faces += (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1) + ((m >> 4) & 1) + ((m >> 5) & 1)
 	return {"mask": mask, "faces": faces}
 
-
-# JS 侧源码：同一热循环；输入输出均走 base64 字符串（避免逐元素 Variant 转换）。
 static func _js_source(b64_in: String) -> String:
 	var js := "var IN=\"%s\";" % b64_in
 	js += "var bin=atob(IN);var ids=new Uint8Array(bin.length);"
@@ -71,8 +59,6 @@ static func _js_source(b64_in: String) -> String:
 	js += "btoa(s)"
 	return js
 
-
-# 全链路基准；返回字段见 _format_json。桌面（eval 不可用）只填 gd 项。
 static func run(sections: int, warmup: int) -> Dictionary:
 	var ids := _gen_ids()
 	var gd_ref := {}
@@ -92,7 +78,7 @@ static func run(sections: int, warmup: int) -> Dictionary:
 	var decode_usec := 0
 	var js_ref := PackedByteArray()
 	var js_faces := 0
-	var probe = JavaScriptBridge.eval("1+1", true)  # 桌面返回 null = 不可用
+	var probe = JavaScriptBridge.eval("1+1", true)
 	if probe != null:
 		js_ok = true
 		var bad := false
@@ -134,15 +120,12 @@ static func run(sections: int, warmup: int) -> Dictionary:
 		"warmup": warmup,
 	}
 
-
 static func _count_faces(mask: PackedByteArray) -> int:
 	var faces := 0
 	for m in mask:
 		faces += (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1) + ((m >> 4) & 1) + ((m >> 5) & 1)
 	return faces
 
-
-# 单行 JSON（口径：桌面 gd_desktop_ms / Web gd_web_ms + js_web_ms）。
 static func format_json(r: Dictionary) -> String:
 	var gd_key := "gd_web_ms" if OS.has_feature("web") else "gd_desktop_ms"
 	var line := "{\"%s\":%.3f,\"js_web_ms\":%.3f,\"encode_ms\":%.3f,\"eval_ms\":%.3f,\"decode_ms\":%.3f,\"faces_check\":%s,\"cpu\":\"%s\",\"godot\":\"%s\"}" % [
@@ -151,7 +134,6 @@ static func format_json(r: Dictionary) -> String:
 		OS.get_processor_name(), Engine.get_version_info().string,
 	]
 	return line
-
 
 func _ready() -> void:
 	var r := run(180, 10)
