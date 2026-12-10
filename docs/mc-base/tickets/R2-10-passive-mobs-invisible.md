@@ -27,7 +27,7 @@
 
 ### ⑤ 文档
 - `docs/godot-reset/decisions-log.md` 追加决策（编号顺延，当前最新 A-10，下一位实现者可能用 A-11——用 **A-12**）：慢节拍类别不切片；地形生成动物群的口径与数值来源。
-- `docs/mc-base/mc-canonical-behaviors-entities.md` 若有「被动生物生成」条目，补一句现状与偏差。
+- `docs/mc-base/mc-canonical-behaviors-3-entities.md` 若有「被动生物生成」条目，补一句现状与偏差。
 
 ## 验收
 1. 新增 4 例修复前必红、修复后绿；`GUT_SELECT=test_spawning_passive,test_spawning_ring,test_spawning_cap,test_streaming,test_save,test_hostile_e2e` 全绿。

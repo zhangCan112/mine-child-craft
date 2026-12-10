@@ -13,7 +13,7 @@ const EVENTS: Array[StringName] = [
 	&"save_loaded", &"save_saved", &"pack_loaded", &"pack_unloaded",
 	&"world_started", &"world_ended",
 	&"furnace_progress",
-	&"explosion",
+	&"explosion", &"block_group_broken",
 ]
 
 var _subs: Dictionary = {}

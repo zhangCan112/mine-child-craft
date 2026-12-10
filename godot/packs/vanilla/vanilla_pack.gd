@@ -4,6 +4,8 @@ const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
 const _GenWater := preload("res://packs/vanilla/gen/water_plains.gd")
 const _GenCoal := preload("res://packs/vanilla/gen/ore_coal.gd")
 const _GenTrees := preload("res://packs/vanilla/gen/trees_oak.gd")
+const _TreeFell := preload("res://packs/vanilla/tree_fell.gd")
+const _TreeFallVisual := preload("res://packs/vanilla/tree_fall_visual.gd")
 
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -18,6 +20,9 @@ var _can_spawn_handle: int = -1
 
 var _damage_handle: int = -1
 var _eloot_handle: int = -1
+var _group_handle: int = -1
+
+var _fall_nodes: Array = []
 
 var _rng: RandomNumberGenerator = null
 
@@ -63,6 +68,9 @@ func _setup() -> void:
 	_can_spawn_handle = Mc.hooks.set_hook(&"can_spawn", _on_can_spawn)
 	_damage_handle = Mc.hooks.set_hook(&"damage_amount", _on_damage_amount)
 	_eloot_handle = Mc.hooks.set_hook(&"entity_drops", _on_entity_drops)
+	_group_handle = Mc.hooks.set_hook(&"break_group", _TreeFell.group_for)
+	Mc.events.on(&"block_group_broken", _on_group_broken)
+	Mc.events.on(&"world_ended", _on_fall_world_ended)
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		Mc.world.register_generator(gen_sc.new())
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
@@ -84,7 +92,8 @@ func _teardown() -> void:
 	_teardown_atlas()
 	Mc.hud.set_skin(&"mc_bare")
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
-			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle]:
+			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle,
+			_group_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -97,6 +106,8 @@ func _teardown() -> void:
 	_can_spawn_handle = -1
 	_damage_handle = -1
 	_eloot_handle = -1
+	_group_handle = -1
+	_clear_fall_nodes()
 	_loot = {}
 	_entity_loot = {}
 	_rng = null
@@ -114,6 +125,24 @@ func _teardown() -> void:
 		Mc.clock.tick.disconnect(_on_clock_anger)
 		_anger_connected = false
 	Mc.events.off_all(self)
+
+func _on_group_broken(origin: Vector3i, members: Array, _cause: StringName) -> void:
+	if Mc.world == null or members.is_empty():
+		return
+	var n: Node3D = _TreeFallVisual.new()
+	n.setup(origin, members)
+	Mc.world.add_child(n)
+	_fall_nodes = _fall_nodes.filter(func(v: Variant) -> bool: return is_instance_valid(v))
+	_fall_nodes.append(n)
+
+func _on_fall_world_ended() -> void:
+	_clear_fall_nodes()
+
+func _clear_fall_nodes() -> void:
+	_fall_nodes = _fall_nodes.filter(func(v: Variant) -> bool: return is_instance_valid(v))
+	for v: Variant in _fall_nodes:
+		(v as Node3D).queue_free()
+	_fall_nodes.clear()
 
 const _ATLAS_PNG := "res://packs/vanilla/textures/atlas/block_atlas.png"
 const _ATLAS_JSON := "res://packs/vanilla/textures/atlas/block_atlas.json"

@@ -421,8 +421,11 @@ func test_all_hook_signatures() -> void:
 		&"death_penalty": func(who: McPlayer) -> Dictionary:
 			rec[&"death_penalty"] = [who]
 			return {"drop_inventory": false, "xp": 0.0},
+		&"break_group": func(pos: Vector3i, state: McBlockState, cause: StringName) -> Array[Vector3i]:
+			rec[&"break_group"] = [pos, state, cause]
+			return [],
 	}
-	assert_eq(sigs.size(), 11, "11 钩子")
+	assert_eq(sigs.size(), 12, "12 钩子")
 	for h in sigs.keys():
 		hs.append(Mc.hooks.set_hook(h, sigs[h]))
 		assert_true(Mc.hooks.get_hook(h).is_valid(), "get_hook(%s) 非空" % h)
@@ -477,7 +480,12 @@ func test_all_hook_signatures() -> void:
 	assert_eq(bd.size(), 3, "block_drops(state, tool, cause)")
 	if bd.size() == 3:
 		assert_true(bd[0] is McBlockState and bd[0].def_id == &"trial:test_block", "block_drops.state = 被破坏方块")
-		assert_eq(bd[2], &"player_break", "block_drops.cause")
+	assert_eq(bd[2], &"player_break", "block_drops.cause")
+	var bg: Array = rec.get(&"break_group", [])
+	assert_eq(bg.size(), 3, "break_group(pos, state, cause) 随 player_break 被咨询")
+	if bg.size() == 3:
+		assert_eq(bg[0], Vector3i(4, 70, 5), "break_group.pos = 被破坏格")
+		assert_true(bg[1] is McBlockState and bg[2] == &"player_break", "break_group(state, cause)")
 	var xr2: Array = rec.get(&"xp_reward", [])
 	if xr2.size() == 2 and xr2[0] is Dictionary and (xr2[0] as Dictionary).has("block"):
 		assert_true((xr2[0] as Dictionary).has("state") and (xr2[0] as Dictionary).block is Vector3i, "xp_reward 方块分支 {block, state}")
@@ -542,6 +550,9 @@ func test_event_payload_types() -> void:
 			func(phase: StringName, t: int) -> void: got[&"phase_changed"] = [phase, t]],
 		[&"explosion", [Vector3.ONE, 3.0],
 			func(center: Vector3, power: float) -> void: got[&"explosion"] = [center, power]],
+		[&"block_group_broken", [Vector3i(1, 2, 3), [Vector3i(1, 3, 3)], &"player_break"],
+			func(origin: Vector3i, members: Array, cause: StringName) -> void:
+				got[&"block_group_broken"] = [origin, members, cause]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],

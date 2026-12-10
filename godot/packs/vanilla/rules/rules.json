@@ -327,5 +327,7 @@
   },
   "_source_g02": "天空色段 2 键（票 G-02 契约 ②；RGBA 0–255 数组）：白天 = plains 群系天色 0x78A7FF（温度公式 T=0.8 → (0.6222−0.05T, 0.5+0.1T, 1)，mc-world-border-research §天色公式；= 引擎零包缺省同值）；夜间 = 午夜天色观测值 #0A1430（mc-daylight-torch-design §2.3「白日 #8FC7FF ↔ 夜 #0A1430」既有调研口径，中置信：Java 版天色 = 群系天色 × 天体亮度，午夜近黑的暗蓝）",
   "sky_day_color": [120, 167, 255, 255],
-  "sky_night_color": [10, 20, 48, 255]
+  "sky_night_color": [10, 20, 48, 255],
+  "_source_r3_05": "整树倒下段 1 键（票 R3-05 契约 B.4）：tree_fall_seconds 0.8 = 整树倒下动画时长秒（纯表现层，仅 packs/vanilla/tree_fall_visual.gd 读；无碰撞、不影响玩法状态，零包无此键也无玩法影响）",
+  "tree_fall_seconds": 0.8
 }

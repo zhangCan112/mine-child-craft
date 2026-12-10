@@ -55,6 +55,7 @@ const BASELINE_SEC = {
   'test_ray_merge.gd': 1, 'test_events_hooks.gd': 1, 'test_entities_raycast.gd': 1,
   'test_t1_api_registry.gd': 1, 'test_hud_layout.gd': 1, 'test_smoke.gd': 1,
   'test_chunk_column.gd': 1,
+  'test_block_group.gd': 1, 'test_tree_fell.gd': 6,
   'test_game_start.gd': 11,
 };
 

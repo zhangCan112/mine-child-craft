@@ -267,7 +267,18 @@ func _flush_edits() -> void:
 			if tool == null:
 				tool = McStack.new()
 			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause)
-			if e.cause == &"player_break":
+			if not bool(e.get("group", false)):
+				var members: Array = _expand_group(e)
+				if not members.is_empty():
+					Mc.events.emit(&"block_group_broken", [e.pos, members, e.cause])
+					var base: int = _pending_edits.size()
+					for p: Vector3i in members:
+						self.edit(p, McBlockState.new(), e.cause)
+					for i in range(base, _pending_edits.size()):
+						if members.has(_pending_edits[i].pos):
+							_pending_edits[i]["group"] = true
+							_pending_edits[i]["tool"] = tool
+			if e.cause == &"player_break" and not bool(e.get("group", false)):
 				var player = Mc.game.player if Mc.game != null else null
 				if player != null:
 					_BreakSettlement.apply_durability(player, tool, drops)
@@ -275,6 +286,31 @@ func _flush_edits() -> void:
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
 		_block_updates.enqueue_neighbors(e.pos)
+
+func _expand_group(e: Dictionary) -> Array:
+	var cb := Mc.hooks.get_hook(&"break_group")
+	if not cb.is_valid():
+		return []
+	var raw: Variant = cb.call(e.pos, e.old, e.cause)
+	if not (raw is Array):
+		return []
+	var members: Array = []
+	for v: Variant in raw:
+		if not (v is Vector3i):
+			continue
+		var p: Vector3i = v
+		if p == e.pos:
+			continue
+		if not _WorldTopology.in_world(p.y):
+			continue
+		if not is_loaded(_WorldTopology.chunk_of(p)):
+			continue
+		if get_block(p).is_air():
+			continue
+		if members.has(p):
+			continue
+		members.append(p)
+	return members
 
 func _ensure_rng() -> void:
 	if _rng == null:

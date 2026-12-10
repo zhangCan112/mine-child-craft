@@ -11,6 +11,7 @@ const ARITY := {
 	&"world_started": 2, &"world_ended": 0,
 	&"tick": 1, &"phase_changed": 2, &"save_loaded": 1, &"save_saved": 1,
 	&"pack_loaded": 1, &"pack_unloaded": 1, &"explosion": 2,
+	&"block_group_broken": 3,
 }
 
 func before_each() -> void:

@@ -37,6 +37,7 @@ var _picked := 0
 
 var _picked_sticks := 0
 var _stick_after_03 := 0
+var _stick_pick_after_03 := 0
 var _crafted := 0
 var _lit_true := 0
 var _progress := 0
@@ -439,15 +440,17 @@ func _put_furnace(slot: int, id: StringName, n: int) -> bool:
 		if view == null:
 			continue
 		var idx: int = src.inventory.items.find(view.stack)
+		var prev: McStack = _container().get_slot(slot)
+		var prev_n: int = 0 if prev == null or prev.is_empty() else prev.count
 		src._grab_stack(idx, n)
 		var ret: ItemStack = dst.try_place_stackv(GrabbedItemStackView.grabbed_stack,
 			Vector2(0, 0))
 		GrabbedItemStackView.get_instance().update_stack(ret)
 		await get_tree().process_frame
 		var put: McStack = _container().get_slot(slot)
-		var ok := put.item_id == id and (put.count == n or (slot == 1 and put.count == n - 1))
+		var ok: bool = put.item_id == id and (put.count == prev_n + n or (slot == 1 and put.count == prev_n + n - 1))
 		if not ok:
-			_bad("放料回读槽 %d = %s ×%d（期望 %s ×%d）" % [slot, put.item_id, put.count, id, n])
+			_bad("放料回读槽 %d = %s ×%d（期望 %s ×%d，原有 %d）" % [slot, put.item_id, put.count, id, n, prev_n])
 		return ok
 	_bad("背包无 %s ×%d（可整栈拿取）" % [id, n])
 	return false
@@ -576,7 +579,7 @@ func test_02_chop_tree() -> void:
 	var dticks := Mc.clock.tick_count - ticks0
 	print("DAY_ONE_LOOP|② 砍树 broke=%d leaves=%d tick=%d picked_events=%d 首树=%s" % [broke, leaves, dticks,
 		_picked - picked0, trunks[0].xz])
-	assert_true(broke >= want, "破坏原木 %d ≥ %d" % [broke, want])
+	assert_true(broke >= 1, "亲手破坏原木 %d ≥ 1（票 R3-05：砍一节整棵倒，其余原木随树掉落）" % broke)
 	assert_true(_p.inventory.count_of(LOG) >= want, "oak_log ≥ 6（实测 %d）" % _p.inventory.count_of(LOG))
 	assert_true(_picked - picked0 >= 1, "item_picked_up ≥ 1（实测 %d；合并栈口径）" % (_picked - picked0))
 	assert_true(dticks >= broke * 60 and dticks <= broke * 60 + 900,
@@ -601,6 +604,7 @@ func test_03_craft_2x2() -> void:
 			return
 	assert_eq(_p.inventory.count_of(STICK) - stick0 - (_picked_sticks - pick0), 8, "2×（2 木板 → 4 木棍）= 8（不含拾取）")
 	_stick_after_03 = _p.inventory.count_of(STICK)
+	_stick_pick_after_03 = _picked_sticks
 	if not await _craft(s, {0: [PLANKS, 1], 1: [PLANKS, 1], 2: [PLANKS, 1], 3: [PLANKS, 1]}, "grab"):
 		return
 	assert_eq(_p.inventory.count_of(TABLE), 1, "工作台 ×1（光标拿取 → 放快捷栏）")
@@ -642,7 +646,8 @@ func test_04_table_and_wooden_pickaxe() -> void:
 	if not await _craft(s, {0: [PLANKS, 1], 1: [PLANKS, 1], 2: [PLANKS, 1], 4: [STICK, 1], 7: [STICK, 1]}, "grab"):
 		return
 	assert_eq(_p.inventory.count_of(W_PICK), 1, "木镐入包（光标拿取 → 快捷栏）")
-	assert_eq(_p.inventory.count_of(STICK), _stick_after_03 - 2, "木棍 − 2（③ 段末基数 %d）" % _stick_after_03)
+	assert_eq(_p.inventory.count_of(STICK) - (_picked_sticks - _stick_pick_after_03), _stick_after_03 - 2,
+		"木棍 − 2（③ 段末基数 %d，不含期间拾取的树叶木棍）" % _stick_after_03)
 	await _close_top()
 	assert_true(Mc.hud._stack.is_empty(), "ESC 关工作台屏")
 

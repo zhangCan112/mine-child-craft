@@ -1,9 +1,42 @@
 # AGENTS.md — my-craft-demo
 
-给 6 岁孩子的 Minecraft 风格体素注意力训练游戏。原生 JS + Three.js r128，
-经典 `<script>` 共享词法环境（顶层声明互为全局，加载序即依赖序），**无构建步骤**。
+给 6 岁孩子的 Minecraft 风格体素注意力训练游戏。仓库里有两套代码，规范各管各的：
 
-## 必读（按需到达）
+| 代码 | 技术栈 | 规范 |
+|---|---|---|
+| **Godot 版（当前主战场）** `godot/` | Godot 4.7.2 / GDScript，项目目录 `godot/` | 本文「Godot 版」一节 |
+| 旧网页版 `js/` `css/` `index.html` `server.js` | 原生 JS + Three.js r128，经典 `<script>` 共享词法环境，无构建步骤 | 本文「旧网页版」一节 |
+
+两套代码的注释规范互不适用：动手前先确认自己改的是哪一套。
+
+## Godot 版
+
+目标：以 Godot 最佳实践为标准重建「我的世界底座」。三层框架 = Godot 引擎 → 引擎 `McEngine`（`godot/mc_engine/`，无内容机制层）+ `VanillaPack`（`godot/packs/vanilla/`，第 0 号内容包）→ 玩法内容（`godot/app/`，暂不进入）。
+
+- **改引擎、写内容包、加公开成员前**读 [docs/mc-base/engine-api-v0.1.md](docs/mc-base/engine-api-v0.1.md)：公开 API 面的唯一权威（分层、预算、钩子 / 事件 / `rule` 表、质量门禁 T1–T10）。公开成员预算已满，新能力优先走钩子、事件、`rule` 键与内部机制。
+- **查决策理由、设计取舍**读 [docs/godot-reset/decisions-log.md](docs/godot-reset/decisions-log.md) 与 [docs/mc-base/tickets/](docs/mc-base/tickets/)（每张工单末尾有实测记录）。
+- **写代码**：自写代码零注释，范围 `godot/{app,mc_engine,packs,tests,tools}` + `test/mc-engine`，唯一例外是给工具看的指令行（`# gdlint…` / `// eslint-disable…`）；质量门禁 `test/mc-engine/no-comments.test.js` 对新增注释报红并给出 `文件:行号`。设计意图写进 `docs/`：模块说明在 [docs/mc-base/engine-modules.md](docs/mc-base/engine-modules.md)，门禁说明在 [docs/mc-base/quality-gates.md](docs/mc-base/quality-gates.md)。GDScript 用 Tab 缩进。
+- **引擎与包的边界**：引擎零内容（不出现原版方块 id 与玩法数值），`res://packs/` 只经公开 API；数值进引擎的唯一通道是 `Mc.hooks.rule(name, default)`，值表住 `godot/packs/vanilla/rules/rules.json`。
+- **结构约定由测试强制**（`test/mc-engine/module-structure.test.js`）：`public/` 脚本必有 `class_name Mc*` 且与文件名对应、`internal/` 零 `class_name`、引擎零墙钟、HUD 零帧回调。
+- **改了 `chunk_mesher.gd` 或 `packs/vanilla/gen/*.gd` 的任何字节**后重生成 fixture，否则 `bridge-parity` 质量门禁报红：
+  `Godot --headless --path godot res://tools/bridge_fixture.tscn -- --sections=16 --chunks=9`
+- **启动游戏**：主场景是 `res://app/play.tscn`（编辑器 F5 即进游戏）；headless 探针必须走场景，`-s` 直跑 `.gd` 没有 autoload `Mc`。
+- **进程纪律**：结束进程只按自己启动的 pid；PO 开着的 Godot 编辑器与游戏窗口不要动。两个 Godot 实例不同时跑 GUT——子代理先只写代码，由 lead 按序发放运行窗口。
+- **文档**：LF、无 BOM、收尾换行；commit 用 `git commit -q -F <消息文件>`。
+
+收尾前必跑，零错误才算过：
+
+```
+npm run test:fast   # 质量门禁 T1–T10 + bridge fixture 比对
+npm run lint:gd     # gdlint
+npm test            # 全量（含全量 GUT）
+```
+
+跑 GUT 子集：`$env:GUT_SELECT='<套件名>'; npm run test:gut; Remove-Item Env:GUT_SELECT`（套件名先在 `godot/tests/` 下确认存在）。
+
+## 旧网页版
+
+### 必读（按需到达）
 
 - **MISSION.md** — 项目使命、成功标准、技术栈约束。动工前先读。
 - **docs/conventions.md** — 工程与代码规范正文。改任何代码前读；本地偏离登记表在它的 §6。
@@ -11,7 +44,7 @@
 - **docs/README.md** — 文档地图（索引页）：设计权威/调研/ADR/历史工件按主题域分类跳转，别在 docs/ 平铺目录里猜文件名。
 - docs/google-style-research.md · docs/project-structure-research.md — 规范背后的来源论证（改规范前读）。
 
-## 硬规则（conventions.md 的浓缩，细节以正文为准）
+### 硬规则（conventions.md 的浓缩，细节以正文为准；只适用于 `js/` `css/` `index.html`）
 
 - 一文件一模块：文件名即模块索引，kebab-case + 后缀语义（`-core` 纯核心必配同名单测、
   `-registry` 清单唯一权威、`-kit` 跨模式工具、`-worker` Worker 入口）。
@@ -24,7 +57,7 @@
 - 测试装具假 DOM 一律 require test/helpers/fake-dom.js 的 mkEl（禁自定义元素工厂，守门测试执法）；
   vm 装载/红因分类/Windows 提交纪律见 conventions.md §7。
 
-## 收尾前必跑
+### 收尾前必跑
 
 ```
 npm test        # 全部单测 + boot 全链冒烟 + 规范守门（test/conventions.test.js）
