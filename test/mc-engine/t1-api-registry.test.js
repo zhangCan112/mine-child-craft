@@ -178,19 +178,26 @@ test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支
   assert.match(ruleSrc, /static func value\([\s\S]{0,200}?not _DEFAULTS\.has\([\s\S]{0,200}?push_error/,
     'Rule.value 缺未知名 push_error 守卫');
 
-  // ② mc_events.gd：EVENTS 名表 = API §3.10 全 21 名（拼错/漏抄即红）+ emit/on 接守卫
-  const evSrc = fs.readFileSync(path.join(engine, 'public', 'mc_events.gd'), 'utf8');
+  // ② mc_events.gd：EVENTS 名表 = API §3.10 全名（拼错/漏抄即红）+ emit/on 接守卫
+  //   票 R3-04 发现本断言此前假绿：行尾注释里的「载荷 [a, b]」让非贪婪正则提前在注释的 ] 处终止，
+  //   W8-02 登记的 explosion 从未被数到。现用剥注释后的文本匹配，并补齐期望表。
+  const evRaw = fs.readFileSync(path.join(engine, 'public', 'mc_events.gd'), 'utf8');
+  // 名表比对用 text（剥注释、留字符串——&"name" 的字面量要留着数）；守卫断言用 code（剥字符串）
+  const evRows = processGd(evRaw);
+  const evSrc = evRows.map((r) => r.code).join('\n');
+  const evText = evRows.map((r) => r.text).join('\n');
   const expected = ['block_edited', 'block_broken', 'entity_spawned', 'entity_died', 'entity_hurt',
     'player_changed', 'player_died', 'player_respawned', 'recipe_crafted', 'item_picked_up',
     'item_damaged', 'item_broke', 'tick', 'phase_changed',
     'save_loaded', 'save_saved', 'pack_loaded', 'pack_unloaded',
     'world_started', 'world_ended',
-    'furnace_progress'];  // W5-03：API §3.10 补（VanillaPack 发，HUD 熔炉屏消费）
-  const mConst = evSrc.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
+    'furnace_progress',  // W5-03：API §3.10 补（VanillaPack 发，HUD 熔炉屏消费）
+    'explosion'];  // W8-02：API §3.10 登记 +1（McWorld.explode 末尾发）
+  const mConst = evText.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(mConst, 'mc_events.gd 缺 const EVENTS 名表');
   const got = [...mConst[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);
   assert.deepStrictEqual(got.sort(), [...expected].sort(), `EVENTS 与 API §3.10 不同源: 实际 [${got.join(', ')}]`);
-  assert.match(evSrc, /EVENTS\.has\(event\)\s+or\s+String\(event\)\.contains\(":"\)/,
+  assert.match(evText, /EVENTS\.has\(event\)\s+or\s+String\(event\)\.contains\(":"\)/,
     '事件名校验须放行 EVENTS 内或带 ns: 前缀的名字');
   assert.match(evSrc, /func emit\([\s\S]{0,200}?_check_name\(event/,
     'emit 缺未知名守卫');
@@ -205,4 +212,23 @@ test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支
   const fn = entSrc.match(/func _player\(\)\s*->\s*Node:[\s\S]{0,200}?return null/);
   assert.ok(fn, 'mc_entity.gd 缺 _player()');
   assert.match(fn[0], /Mc\.game\.player/, '_player() 须走 Mc.game.player');
+});
+
+// 红自证（票 R3-04）：EVENTS 名表比对必须不受注释影响。此前行尾注释里的「载荷 [a, b]」让非贪婪正则
+// 在注释的 ] 处提前终止，W8-02 的 explosion 登记从未被数到——测试假绿。喂一段带同类注释的夹具：
+// 剥注释后应数到最后一个名字。
+test('T1 红自证：EVENTS 名表比对不受行尾注释里的方括号影响', () => {
+  const fixture = [
+    'const EVENTS: Array[StringName] = [',
+    '\t&"a", &"b",  # 载荷 [x: int, y: int]（注释里有方括号）',
+    '\t&"c",',
+    ']',
+  ].join('\n');
+  const text = processGd(fixture).map((r) => r.text).join('\n');
+  const m = text.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
+  const got = [...m[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);
+  assert.deepStrictEqual(got, ['a', 'b', 'c'], '剥注释后应数到全部 3 个名字');
+  const naive = fixture.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
+  const naiveGot = [...naive[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);
+  assert.deepStrictEqual(naiveGot, ['a', 'b'], '对照：原文匹配会被注释里的 ] 截断（漏 c）');
 });

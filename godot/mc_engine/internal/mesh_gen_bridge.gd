@@ -1,10 +1,3 @@
-## mesh_gen_bridge.gd — internal
-## 职责：W2-07 Web 专属 JS 批量桥（生成 + 网格化）——噪声高度图 / rng 决策由 Godot 原生产出，桥上只过整数；
-##       scan 纯整数可被 JS 同构执行、emit 浮点留 GDScript；三层逐字节差分锁（Node / Web 自检 + 抽检 / 回落）。票 R2-08：emit / build 的 opts 透传 tint_face / tint_colors / fluid（群系着色 / 水面 UV 段；桥协议不变）。
-## interface: setup(world) · exec(kind, req)（streamer 执行器接缝；接管成功返回 Streamer.HANDLED）· cancel_column(cx, cz) · enabled / stats / breakdown（白盒）· JS_SRC / encode_gen_input / decode_gen_output / col_sections_canonical（static，对拍共用）
-## 依赖: internal/{chunk_mesher,streamer,chunk_column,section}、packs/vanilla/gen/{plains_noise,trees_oak}（票面裁定：决策原生产出）、Mc.blocks（角色 → 方块状态）、JavaScriptBridge（Web 专属）
-## 可测性: headless GUT tests/unit/test_mesh_gen_bridge.gd（假桥回环 / 线格式）+ test/mc-engine/bridge-parity.test.js（Node vm 跑 JS_SRC 对 fixture）+ Web tools/pages/bridge_check 实跑
-## 禁止事项: 桥上不过浮点；不在 JS 实现噪声 / PCG32 / rng；桌面（OS.has_feature("web") 为假）恒 enabled=false
 extends Node
 
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
@@ -281,9 +274,8 @@ return { ping: ping, scan: scan, gen: gen };
 // </js-batch>
 """
 
-# 协议角色表（0=AIR；序数 = 角色下标；JS 不写死方块 id，Godot 由 Mc.blocks.state 查得）
 const ROLES := ["air", "bedrock", "stone", "dirt", "land_top", "water", "coal", "log", "leaf"]
-# canonical 材料键（两边共用）：0=AIR 1=bedrock 2=stone 3=dirt 4=grass 5=water 6=coal 7=log 8=leaf
+
 const CANON_DEFS := ["", "minecraft:bedrock", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:water", "minecraft:coal_ore", "minecraft:oak_log", "minecraft:oak_leaves"]
 
 const SEC_CELLS := 4096
@@ -294,7 +286,7 @@ const C_EMA0 := 800
 const SAMPLE_EVERY := 256
 const SLOW_STREAK := 3
 
-var enabled: bool = false  # 执行器接缝开关（与 stats.enabled 同步）
+var enabled: bool = false
 var stats: Dictionary = {
 	"enabled": false, "gen_ok": false, "mesh_ok": false, "parity_ok": false,
 	"batches": 0, "sections": 0, "n_mean": 0.0, "n_max": 0,
@@ -309,28 +301,23 @@ var _slow_streak := {"gen": 0, "mesh": 0}
 var _since_check := {"gen": 0, "mesh": 0}
 var _gen_q: Array = []
 var _mesh_q: Array = []
-# 每区段 µs 分解（白盒实测供 W2-06 / 实测记录；不计入 stats 契约）
-var breakdown: Dictionary = {"encode_usec": 0, "eval_usec": 0, "decode_usec": 0, "emit_usec": 0, "commit_usec": 0}
 
+var breakdown: Dictionary = {"encode_usec": 0, "eval_usec": 0, "decode_usec": 0, "emit_usec": 0, "commit_usec": 0}
 
 func _process(_delta: float) -> void:
 	if not _js_ready:
 		return
 	var fr := _frame_now()
-	# 只冲上帧以前的残批：本帧 job 入队的留给批量阈值 / 下帧，避免逐条 eval
 	if not _dead["gen"] and not _gen_q.is_empty() and int(_gen_q[0]["frame"]) < fr:
 		_flush("gen")
 	if not _dead["mesh"] and not _mesh_q.is_empty() and int(_mesh_q[0]["frame"]) < fr:
 		_flush("mesh")
-
 
 func _frame_now() -> int:
 	if _world._scheduler != null:
 		return int(_world._scheduler.stats.frames)
 	return 0
 
-
-# 安装探测：Web 且 bridge_mode ≠ off 由 McWorld._install_bridge 调；桌面恒 disabled
 func setup(world) -> void:
 	_world = world
 	if not OS.has_feature("web"):
@@ -348,8 +335,6 @@ func setup(world) -> void:
 	enabled = true
 	stats.enabled = true
 
-
-# streamer 执行器接缝（_run_executor 调）：返回 Streamer.HANDLED = 已接管；null = 落回 GDScript
 func exec(kind: String, req: Dictionary):
 	if kind == "gen" and not _checked:
 		return _selfcheck_and_commit(req)
@@ -368,15 +353,10 @@ func exec(kind: String, req: Dictionary):
 		_flush(kind)
 	return Streamer.HANDLED
 
-
-# unload 时丢弃队列内该列请求（streamer._do_unload 调）
 func cancel_column(cx: int, cz: int) -> void:
 	var c := Vector2i(cx, cz)
 	_gen_q = _gen_q.filter(func(it) -> bool: return it["c"] != c)
 	_mesh_q = _mesh_q.filter(func(it) -> bool: return it["c"] != c)
-
-
-# ---- 批量执行 ----
 
 func _target_n() -> int:
 	var rem := 0
@@ -385,7 +365,6 @@ func _target_n() -> int:
 	var n := int(float(rem) * 0.9 / float(maxi(int(stats["c_ema_usec"]), 1)))
 	return clampi(n, 1, N_MAX)
 
-
 func _flush(kind: String) -> void:
 	var q: Array = _gen_q if kind == "gen" else _mesh_q
 	if q.is_empty():
@@ -393,7 +372,6 @@ func _flush(kind: String) -> void:
 	var t_all := Time.get_ticks_usec()
 	var items: Array = q.duplicate()
 	q.clear()
-	# 编码
 	var t0 := Time.get_ticks_usec()
 	var bytes := PackedByteArray()
 	var hsets: Array = []
@@ -408,8 +386,7 @@ func _flush(kind: String) -> void:
 			list.append(_scan_item(it["req"]))
 		bytes = scan_wire(list)
 	var t_enc := Time.get_ticks_usec()
-	# eval（入参 / 出参均 base64；get_string_from_latin1 在 4.7.2 缺失，偏差见实测记录）
-	var out = _call_js("scan" if kind == "mesh" else kind, bytes)  # W2-07b：JS 侧函数名 = scan（mesh 是 GDScript 侧 kind）
+	var out = _call_js("scan" if kind == "mesh" else kind, bytes)
 	var t_eval := Time.get_ticks_usec()
 	var ok := typeof(out) == TYPE_PACKED_BYTE_ARRAY
 	var decoded: Array = []
@@ -420,12 +397,10 @@ func _flush(kind: String) -> void:
 			decoded = decode_scan_output(out)
 		ok = decoded.size() == items.size()
 	var t_dec := Time.get_ticks_usec()
-	# 抽检（每 256 批 1 区段/列双路复比）
 	var sampled := false
 	if ok and _since_check[kind] >= SAMPLE_EVERY:
 		sampled = true
 		ok = _sample_parity(kind, items, decoded)
-	# 提交 / 回落
 	var t_emit := 0
 	var t_commit := 0
 	if ok:
@@ -435,7 +410,6 @@ func _flush(kind: String) -> void:
 	else:
 		_drop_batch(kind, items, "parity" if sampled else "eval", sampled)
 	var t_end := Time.get_ticks_usec()
-	# 计时与 stats（每区段 µs 分解累加）
 	var batch_usec := t_end - t_all
 	var n := items.size()
 	breakdown["encode_usec"] = int(breakdown["encode_usec"]) + (t_enc - t0)
@@ -450,7 +424,6 @@ func _flush(kind: String) -> void:
 	stats["last_batch_usec"] = batch_usec
 	var per_sec := float(batch_usec) / float(n)
 	stats["c_ema_usec"] = int(float(stats["c_ema_usec"]) * 0.75 + per_sec * 0.25)
-	# 超时监测：单批 > 2× 预算连续 3 批 → 该路回落（本批结果已有效，仍提交）
 	var budget := 12000
 	if _world._scheduler != null:
 		budget = _world._scheduler.budget_usec
@@ -464,8 +437,6 @@ func _flush(kind: String) -> void:
 		_slow_streak[kind] = 0
 	_since_check[kind] = 0 if sampled else int(_since_check[kind]) + 1
 
-
-# 提交一批（解码已通过比对门）；返回 [emit_usec, commit_usec]
 func _commit(kind: String, items: Array, decoded: Array) -> Array:
 	var t_emit := 0
 	var t_commit := 0
@@ -473,12 +444,12 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 		var it: Dictionary = items[i]
 		if kind == "mesh":
 			var col = _world._column_at(it["c"])
-			if col == null:  # commit 前列不存在（unload）→ 丢弃
+			if col == null:
 				continue
 			var t0 := Time.get_ticks_usec()
 			var req: Dictionary = it["req"]
 			var res = Mesher.emit(decoded[i], req["vox"], req["tint"], req["cell"], req["sky"], req["block"],
-				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))  # 票 R2-08：群系着色 / 水面动画参数透传
+				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))
 			t_emit += Time.get_ticks_usec() - t0
 			var t1 := Time.get_ticks_usec()
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
@@ -495,9 +466,6 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 			t_commit += Time.get_ticks_usec() - t2
 	return [t_emit, t_commit]
 
-
-# 本批整体回落：队列内 request 原样改走桌面路径（GDScript 重算 + commit）；
-# permanent = true 时该路永久回落（比对不符），false 仅本批（eval 异常）
 func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> void:
 	stats["fallbacks"][kind] = int(stats["fallbacks"][kind]) + 1
 	stats["parity_ok"] = false
@@ -513,11 +481,9 @@ func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> vo
 			var req: Dictionary = it["req"]
 			var res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
 				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))  # 票 R2-08：群系着色 / 水面动画参数透传
+				req["sky_border"], req["block_border"], req["cross"], _mesh_opts(req))
 			_world._streamer._mesh_commit(it["c"], it["sy"], res)
 
-
-# 票 R2-08：群系着色 / 水面动画参数透传 —— mesh 请求里的 tint_face / tint_colors / fluid（streamer 写入；桥协议不含）原样转给 Mesher
 func _mesh_opts(req: Dictionary) -> Dictionary:
 	var mopts: Dictionary = {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)}
 	for k: Variant in [&"tint_face", &"fluid", &"fluid_border"]:
@@ -525,8 +491,6 @@ func _mesh_opts(req: Dictionary) -> Dictionary:
 			mopts[k] = req[k]
 	return mopts
 
-
-# 每 256 批抽首项复比；不符 = 丢弃该批 + 该路永久回落
 func _sample_parity(kind: String, items: Array, decoded: Array) -> bool:
 	var it: Dictionary = items[0]
 	if kind == "mesh":
@@ -547,14 +511,10 @@ func _sample_parity(kind: String, items: Array, decoded: Array) -> bool:
 				return false
 	return true
 
-
-# 自检（首个 gen job 处触发 = start_world 时）：② 9 列 gen 双路（GDScript 结果留用）；
-# ① 合成 16 区段 scan 双路；gen_ok / mesh_ok 独立开关
 func _selfcheck_and_commit(req: Dictionary) -> Variant:
 	_checked = true
 	if not _js_ready:
 		return Streamer.HANDLED
-	# ② gen：9 列（含本 job 列）
 	var c := Vector2i(int(req["cx"]), int(req["cz"]))
 	var chunks: Array = []
 	for dx in range(-1, 2):
@@ -575,7 +535,6 @@ func _selfcheck_and_commit(req: Dictionary) -> Variant:
 				if sections_sha(decoded[i]) != sections_sha(col_sections_canonical(cols[i])):
 					gen_ok = false
 					break
-	# ① mesh：合成 16 区段 scan 双路（gen / mesh 独立开关）
 	var mesh_ok := true
 	var items := synth_sections(16, 7)
 	var wire := scan_wire(items)
@@ -602,16 +561,11 @@ func _selfcheck_and_commit(req: Dictionary) -> Variant:
 		stats["fallbacks"]["mesh"] = int(stats["fallbacks"]["mesh"]) + 1
 		_dead["mesh"] = true
 		push_warning("McEngine：JS 桥比对不符，回落 GDScript（mesh / 自检）")
-	# 结果留用：GDScript 列照常 commit（次序 = 行序）
 	for i in range(cols.size()):
 		var ch: Dictionary = chunks[i]
 		_world._streamer._gen_commit(Vector2i(ch["cx"], ch["cz"]), cols[i])
 	return Streamer.HANDLED
 
-
-# ---- 协议：scan ----
-
-# 单区段 scan 输入项（req = streamer._mesh_request 产出的纯整数输入）
 func _scan_item(req: Dictionary) -> Dictionary:
 	return {
 		"np": req["opaque"].size(),
@@ -621,8 +575,6 @@ func _scan_item(req: Dictionary) -> Dictionary:
 		"vox": req["vox"],
 	}
 
-
-# scan 入参 wire（static；fixture / GUT / 桥共用）
 static func scan_wire(items: Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.append(items.size())
@@ -634,8 +586,6 @@ static func scan_wire(items: Array) -> PackedByteArray:
 		out.append_array(it["vox"])
 	return out
 
-
-# border：6 张 256 B → f·256 + u + 16·v 扁平 1536 B
 static func border_flat(border: Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(BORDER_BYTES)
@@ -643,7 +593,6 @@ static func border_flat(border: Array) -> PackedByteArray:
 		for i in range(256):
 			out[f * 256 + i] = border[f][i]
 	return out
-
 
 static func _border_unflat(flat: PackedByteArray) -> Array:
 	var out: Array = []
@@ -655,8 +604,6 @@ static func _border_unflat(flat: PackedByteArray) -> Array:
 		out.append(b)
 	return out
 
-
-# scan 出参解码：[n:u32] × [hdr][sf+df 条 u32 记录] → 每区段 PackedInt32Array
 static func decode_scan_output(raw: PackedByteArray) -> Array:
 	var cur := [0]
 	var n := _rd_u32(raw, cur)
@@ -671,8 +618,6 @@ static func decode_scan_output(raw: PackedByteArray) -> Array:
 		out.append(recs)
 	return out
 
-
-# GDScript scan 记录 → 出参 wire（假桥回环 / fixture 用）
 static func scan_records_wire(recs: PackedInt32Array, sf: int, df: int) -> PackedByteArray:
 	var out := PackedByteArray()
 	_u32(out, 1)
@@ -681,15 +626,11 @@ static func scan_records_wire(recs: PackedInt32Array, sf: int, df: int) -> Packe
 		_u32(out, r)
 	return out
 
-
-# ---- 协议：gen ----
-
-# gen 入参 wire；hsets_out 回填每列 {h: 256 B}（解码 land_top 用）
 static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.append(chunks.size())
 	for r in range(9):
-		out.append(r)  # 角色 → 序数（序数 = 角色下标）
+		out.append(r)
 	for ch in chunks:
 		var cx: int = ch["cx"]
 		var cz: int = ch["cz"]
@@ -702,7 +643,6 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 				h[lx + 16 * lz] = PlainsNoise.height_at(seed, ox + lx, oz + lz)
 		out.append_array(h)
 		hsets_out.append({"h": h})
-		# 基岩位图（terrain rng 原生消费序 lx→lz→k，768 次 randf）
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([seed, cx, cz, "res://packs/vanilla/gen/terrain_plains.gd"])
 		var grad: Array = [0.75, 0.5, 0.25]
@@ -715,7 +655,6 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 						var bi := (lx2 * 16 + lz2) * 3 + k
 						bits[bi >> 3] |= 1 << (bi & 7)
 		out.append_array(bits)
-		# 煤矿游走（ore rng 原生消费，JS 只重放 steps）
 		var orngr := RandomNumberGenerator.new()
 		orngr.seed = hash([seed, cx, cz, "res://packs/vanilla/gen/ore_coal.gd"])
 		var blob_n := orngr.randi_range(0, 2)
@@ -735,7 +674,6 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 				var dy := orngr.randi_range(-1, 1)
 				var dz := orngr.randi_range(-1, 1)
 				out.append((dx + 1) | ((dy + 1) << 2) | ((dz + 1) << 4))
-		# 树（9 邻域行序计数；tree_positions_for 同 rng 派生，原生产出）
 		var per: Array = []
 		for dcx in range(-1, 2):
 			for dcz in range(-1, 2):
@@ -755,9 +693,6 @@ static func encode_gen_input(seed: int, chunks: Array, hsets_out: Array) -> Pack
 				out.append(cb)
 	return out
 
-
-# gen 出参解码：[n_sec:u8] × [sy][pal_len][pal 序数][n_run:u16] × [count][value]
-# 返回每列 [{sy, pal: PackedInt32Array(canonical), ids: PackedByteArray(4096)}]
 static func decode_gen_output(raw: PackedByteArray, hsets: Array) -> Array:
 	var cur := [0]
 	var n := _rd_u8(raw, cur)
@@ -774,7 +709,6 @@ static func decode_gen_output(raw: PackedByteArray, hsets: Array) -> Array:
 			for i in range(pal_len):
 				roles[i] = _rd_u8(raw, cur)
 			var n_run := _rd_u16(raw, cur)
-			# 第一遍：解析槽 canonical（land_top 依首用格 h）；pal 槽序 = wire 槽序
 			var slot_canon := PackedInt32Array()
 			slot_canon.resize(pal_len)
 			slot_canon.fill(-1)
@@ -788,13 +722,12 @@ static func decode_gen_output(raw: PackedByteArray, hsets: Array) -> Array:
 				pairs.append(cnt)
 				pairs.append(v)
 				ci += cnt
-			# 第二遍：pal = 槽序 canonical 去重；ids = 去重后索引
 			var pal := PackedInt32Array()
 			var slot_map := PackedInt32Array()
 			slot_map.resize(pal_len)
 			for i in range(pal_len):
 				if slot_canon[i] < 0:
-					slot_canon[i] = 0  # 未引用槽 = AIR（GDScript Section.pal 槽 0 预占）
+					slot_canon[i] = 0
 				var pos := -1
 				for pi in range(pal.size()):
 					if pal[pi] == slot_canon[i]:
@@ -815,8 +748,6 @@ static func decode_gen_output(raw: PackedByteArray, hsets: Array) -> Array:
 		out.append(secs)
 	return out
 
-
-# 角色 → canonical（land_top 依该列首用格的 h 解析 grass / dirt，与 JS 首用槽一致）
 static func _canon_of_role(role: int, h: PackedByteArray, cell_i: int) -> int:
 	if role == 4:
 		var lx := cell_i & 15
@@ -826,8 +757,6 @@ static func _canon_of_role(role: int, h: PackedByteArray, cell_i: int) -> int:
 		return 3
 	return role
 
-
-# GDScript 列 → canonical 区段（pal 序 = canonical 键升序，W2-07b 裁决；对拍 / fixture 共用）
 static func col_sections_canonical(col) -> Array:
 	var out: Array = []
 	for sy in range(SECTION_N):
@@ -845,7 +774,6 @@ static func col_sections_canonical(col) -> Array:
 				k = _canon_of_def(String(st.def_id))
 			uniq[k] = true
 			remap[i] = k
-		# W2-07b 裁决：canonical 键升序定槽（JS 按格序填体素，无法复现 Section 写入序）
 		var keys: Array = uniq.keys()
 		keys.sort()
 		for i in range(keys.size()):
@@ -860,15 +788,12 @@ static func col_sections_canonical(col) -> Array:
 		out.append({"sy": sy, "pal": pal, "ids": ids})
 	return out
 
-
 static func _canon_of_def(def_id: String) -> int:
 	for i in range(CANON_DEFS.size()):
 		if CANON_DEFS[i] == def_id:
 			return i
 	return 0
 
-
-# 区段列表 SHA-256（pal canonical 字节 + ids，逐区段拼接）
 static func sections_sha(secs: Array) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
@@ -878,15 +803,12 @@ static func sections_sha(secs: Array) -> String:
 		ctx.update(s["ids"])
 	return ctx.finish().hex_encode()
 
-
-# GDScript 列 → gen 出参 wire（GUT ④ 假桥回环；槽序 = index_of 首用序，序数 = canonical）
 static func encode_gen_output(col) -> PackedByteArray:
 	var secs: Array = col_sections_canonical(col)
 	var out := PackedByteArray()
-	out.append(1)  # n_cols（解码器口径 = 每批列数）
+	out.append(1)
 	out.append(secs.size())
 	for s in secs:
-		# s["pal"] = canonical 列表（槽 0 = AIR，canonical 1..8 = 角色序数）；s["ids"] = 槽序
 		var runs := PackedInt32Array()
 		var n_run := 0
 		var cur_v := -1
@@ -916,21 +838,16 @@ static func encode_gen_output(col) -> PackedByteArray:
 			out.append(runs[i + 1])
 	return out
 
-
-# 解码列填入 GDScript Section（pal 状态由 Mc.blocks.state 查得；槽序 = 首用序，0 = AIR）
 func _fill_column(col, secs: Array) -> void:
 	for s in secs:
 		var sec = col.ensure_section(int(s["sy"]))
 		for v in s["pal"]:
 			var st: McBlockState = _Section._AIR if int(v) == 0 else Mc.blocks.state(StringName(CANON_DEFS[int(v)]))
-			sec.index_of(st)  # 首用序追加（应与槽序一致）
+			sec.index_of(st)
 		var ids: PackedByteArray = s["ids"]
 		for i in range(SEC_CELLS):
 			sec.ids[i] = ids[i]
 
-
-# 合成 scan 自检区段（种子 PRG：50% 实心 / 棋盘 + 随机 border）；票 R2-04：槽 3（np = 4 时存在）= 分层实心 2、
-# border 三态 —— 自检 / 假桥回环同时覆盖叶|叶不剔与 AO 钳位分支
 static func synth_sections(n: int, seed: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -960,12 +877,10 @@ static func synth_sections(n: int, seed: int) -> Array:
 		border.resize(BORDER_BYTES)
 		for i in range(BORDER_BYTES):
 			var r := rng.randi_range(0, 2)
-			border[i] = r  # R2-04 三态 border（0 透明 / 1 实心 / 2 分层，各 1/3）
+			border[i] = r
 		items.append({"np": np, "opaque": opaque, "solid": solid, "border": border, "vox": vox})
 	return items
 
-
-# build() 输出序列化 + SHA-256（golden / 回环比对）
 static func mesh_ser(res: Dictionary) -> PackedByteArray:
 	var out := PackedByteArray()
 	for arr in [res["solid"], res["decor"]]:
@@ -973,15 +888,11 @@ static func mesh_ser(res: Dictionary) -> PackedByteArray:
 			out.append_array(arr[k].to_byte_array())
 	return out
 
-
 static func mesh_sha(res: Dictionary) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
 	ctx.update(mesh_ser(res))
 	return ctx.finish().hex_encode()
-
-
-# ---- eval 通道（入参 / 出参均 base64）----
 
 func _call_js(fn: String, bytes: PackedByteArray):
 	var payload := Marshalls.raw_to_base64(bytes)
@@ -991,15 +902,12 @@ func _call_js(fn: String, bytes: PackedByteArray):
 		return null
 	return Marshalls.base64_to_raw(String(out))
 
-
 static func _u8(out: PackedByteArray, v: int) -> void:
 	out.append(v & 255)
-
 
 static func _u16(out: PackedByteArray, v: int) -> void:
 	out.append(v & 255)
 	out.append((v >> 8) & 255)
-
 
 static func _u32(out: PackedByteArray, v: int) -> void:
 	out.append(v & 255)
@@ -1007,22 +915,18 @@ static func _u32(out: PackedByteArray, v: int) -> void:
 	out.append((v >> 16) & 255)
 	out.append((v >> 24) & 255)
 
-
 static func _i16(out: PackedByteArray, v: int) -> void:
 	_u16(out, v & 65535)
-
 
 static func _rd_u8(a: PackedByteArray, cur: Array) -> int:
 	var v: int = a[cur[0]]
 	cur[0] += 1
 	return v
 
-
 static func _rd_u16(a: PackedByteArray, cur: Array) -> int:
 	var v := a[cur[0]] | (a[cur[0] + 1] << 8)
 	cur[0] += 2
 	return v
-
 
 static func _rd_u32(a: PackedByteArray, cur: Array) -> int:
 	var v := a[cur[0]] | (a[cur[0] + 1] << 8) | (a[cur[0] + 2] << 16) | (a[cur[0] + 3] << 24)

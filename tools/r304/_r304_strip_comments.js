@@ -95,7 +95,7 @@ for (const s of SCOPES[scope]) {
     if (before.length === 0) continue;
     const eol = src.includes('\r\n') ? '\r\n' : '\n';
     let next;
-    if (ext === '.gdshader') next = stripGdshader(src);
+    if (ext === '.gdshader') next = collapse(stripGdshader(src));
     else next = collapse(src.split(/\r?\n/).map((l) => stripLine(l, ext)).join(eol));
     const after = scanComments(next, ext);
     stripped += before.length - after.length;
@@ -106,28 +106,36 @@ for (const s of SCOPES[scope]) {
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
 
 // 空行收敛（剥注释后后处理；不改任何 code 行）：
-//   ① 文件头部空行全去；② 连续空行压成 ≤ 1（原代码自身的双空行分隔一并收敛）；
-//   ③ 块首紧接冒号的空行去掉。收敛后仍走 processGd code 序列等价校验（比 code 序列，不比行号）。
+//   ① 文件头部 / 尾部空行全去；② 顶层连续空行压成 ≤ 1（原代码自身的双空行分隔一并收敛）；
+//   ③ 缩进块内部的空行全去（空行**前后两行**都缩进 > 0 才算块内——函数间分隔的空行前缩进 > 0、后为 0，保留）；
+//   ④ 块首紧接冒号的空行去掉。收敛后仍走 processGd code 序列等价校验（比 code 序列，不比行号）。
 function collapse(text) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);
+  const indentOf = (ln) => (ln.trim() === '' ? -1 : ln.search(/\S/));
+  const nonBlankAround = (i, dir) => {
+    for (let j = i + dir; j >= 0 && j < lines.length; j += dir) {
+      if (lines[j].trim() !== '') return {indent: indentOf(lines[j]), text: lines[j]};
+    }
+    return null;
+  };
   const out = [];
-  let prevBlank = true; // 文件头视为「前面是空」⇒ 头部空行全去
-  let prevIsBlockOpen = false;
-  for (const ln of lines) {
-    const blank = ln.trim() === '';
-    if (blank) {
-      if (prevBlank || prevIsBlockOpen) continue;
-      out.push('');
-      prevBlank = true;
-      prevIsBlockOpen = false;
+  let pendingBlank = false;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (ln.trim() === '') {
+      const prev = nonBlankAround(i, -1);
+      const next = nonBlankAround(i, +1);
+      if (!prev || !next) continue; // 文件头 / 尾
+      if (prev.indent > 0 && next.indent > 0) continue; // 块内部
+      if (/:\s*(?:else\s*:)?\s*$/.test(prev.text.replace(/#.*$/, ''))) continue; // 块首
+      pendingBlank = true;
       continue;
     }
+    if (pendingBlank && out.length > 0) out.push('');
+    pendingBlank = false;
     out.push(ln);
-    prevBlank = false;
-    prevIsBlockOpen = /:\s*(?:else\s*:)?\s*$/.test(ln.replace(/#.*$/, ''));
   }
-  while (out.length > 0 && out[out.length - 1] === '') out.pop();
   return out.join(eol) + eol;
 }
 console.log(`${apply ? 'APPLY' : 'DRY-RUN'} scope=${scope}: files=${planned.length} commentLinesRemoved≈${stripped}`);
@@ -144,7 +152,24 @@ if (!apply) process.exit(0);
 let refused = 0;
 // code 序列 = processGd 每行 code（trimEnd）去掉全空行；收敛只删空行 ⇒ 序列必须逐项相同
 const codeSeq = (s) => processGd(s).map((r) => r.code.trimEnd()).filter((c) => c.trim() !== '');
+// gdshader：processGd 只懂 GDScript 的 # 注释 ⇒ 按GLSL 语法（// 与 /* */）自行剥，再按空白切 token 比序列
+function shaderTokens(src) {
+  let s = src.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  s = s.replace(/\/\/[^\n]*/g, ' ');
+  return s.split(/\s+/).filter((t) => t !== '');
+}
 for (const p of planned) {
+  if (p.ext === '.gdshader') {
+    const a = shaderTokens(p.src);
+    const b = shaderTokens(p.next);
+    if (p.next.trim().length === 0 || a.length !== b.length) {
+      console.error(`REFUSED (shader tokens) ${rel(p.f)}: ${a.length}→${b.length}`); refused++; continue;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) { console.error(`REFUSED (shader token) ${rel(p.f)} #${i + 1}: 「${a[i]}」→「${b[i]}」`); refused++; break; }
+    }
+    continue;
+  }
   const a = codeSeq(p.src);
   const b = codeSeq(p.next);
   if (p.next.trim().length === 0 || b.length < a.length * 0.9) {

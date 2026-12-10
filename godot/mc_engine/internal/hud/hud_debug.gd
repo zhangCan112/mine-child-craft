@@ -1,37 +1,25 @@
-## hud_debug.gd — internal
-## 职责：常驻组件 `debug`（F3 调试屏，票 W4-03 契约 3）——左上 Label 白字 + 阴影，行高 9 GUI px；
-## 每 Mc.clock.tick 刷新（版本 / XYZ / Block / Chunk / Facing / Light / FPS + frame p95 + max job ms（票 R2-03）/ Tick）
-## interface: bind(player)（无 class_name）；默认隐藏，显隐由 McHUD._on_action（debug 动作取反）
-## 依赖: internal/world_topology、internal/frame_scheduler（static 峰值 / p95，只读）、Mc（clock / version / world / game）、Engine（FPS）
-## 可测性: headless GUT tests/unit/test_pause_settings.gd（⑦）；桌面 hud_shot.gd --scene=f3
-## 禁止事项: 无 _process / _physics_process（只订 tick）；不用 Time 墙钟（T5）；
-##   Engine.get_frames_per_second() 非墙钟 API（票面提示）；文本英文键面（W4-04 只翻 HUD 名称）
 extends Control
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
-# 票 R2-03：调度器滚动峰值（static 只读；近 60 帧窗口）——F3 一行看卡顿归因
+
 const _Sched := preload("res://mc_engine/internal/frame_scheduler.gd")
 
 var _player = null
 
 @onready var _label: Label = $Info
 
-
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	Mc.clock.tick.connect(_on_tick)
 
-
 func bind(player) -> void:
 	_player = player
-
 
 func _on_tick(_n: int) -> void:
 	if not visible:
 		return
 	_refresh()
-
 
 func _refresh() -> void:
 	if _player == null:
