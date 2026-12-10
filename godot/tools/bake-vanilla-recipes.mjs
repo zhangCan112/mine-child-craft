@@ -1,18 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* bake-vanilla-recipes.mjs — 票 W3-04 契约 4：配方 + 物品标签烘焙器（Node >= 20，零依赖）
-   输入 raw/recipe 递归全部 JSON + raw/tags/item 递归全部 JSON（jar 1.21.4 解包产物）
-   输出 packs/vanilla/recipes/vanilla_recipes.json（Array[Dictionary]，文件名序 = 注册序）
-       + packs/vanilla/tags/vanilla_item_tags.json（[{tag, ids}]，只保留 minecraft: 命名空间）
-   收录：crafting_shaped / crafting_shapeless / smelting；其余类型跳过计数。
-   原料形态："#tag" 字符串 / {"tag"} / {"item"} 对象 → 归一；值数组（jar 键/成分的多物品
-   形态，如火把 X=煤或木炭）→ 归一为合成标签 "#minecraft:_bake/<sha1-8>"（随 tags 表登记），
-   不按未知形式跳过——否则火把等 12 条含数组 key 的配方（含第一天配方）会被误跳（票面偏差，
-   已记实测记录）。真正未知形式 → 跳过 + 计 unknown_ingredient + 写 .scratch 清单。
-   票 W5-03 契约 2：SMELT 的 xp 改读 jar experience；末尾追加 FUEL 条目
-   （tools/vanilla_fuel_table.json，V#28/V#139）。
-   --verify：重算 sha1 比 bake-manifest.json + 重算四计数打印 {shaped, shapeless, smelting,
-   skipped, fuel}，和 ≠ 1370 → exit 1。 */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -36,8 +24,6 @@ function walkJson(dir, prefix, out) {
   }
 }
 
-// 原料形态归一：返回 {kind: 'id'|'tag'|'syn', value} 或 null（未知形式）
-// syn = 值数组 → 合成标签（value = 标签全名），需要登记进 tags 表
 function normIngredient(v, synTags) {
   if (typeof v === 'string') {
     if (v.startsWith('#')) return {kind: 'tag', value: v};
@@ -61,10 +47,10 @@ function normIngredient(v, synTags) {
 
 function bake() {
   const recipeFiles = [];
-  walkJson(path.join(RAW, 'recipe'), '', recipeFiles); // 文件名排序 = 注册序（_collect_data 同口径）
+  walkJson(path.join(RAW, 'recipe'), '', recipeFiles);
   const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0, unknown_ingredient: 0};
   const skippedLines = ['# recipes-skipped.md — 烘焙跳过清单（bake-vanilla-recipes.mjs 追加制）', ''];
-  const synTags = new Map(); // 合成标签 → ids（数组形态原料归一产物）
+  const synTags = new Map();
   const recipes = [];
   for (const {file, p} of recipeFiles) {
     let j;
@@ -98,7 +84,7 @@ function bake() {
       for (const [ch, v] of Object.entries(j.key || {})) {
         const n = normIngredient(v, synTags);
         if (n === null) { bad = ['key', v]; break; }
-        key[ch] = n.value; // 'tag' 形态已带 "#syn" 前缀，id 原样
+        key[ch] = n.value;
       }
       if (bad) { unknown(...bad); continue; }
       const pattern = (j.pattern || []).map(String);
@@ -133,27 +119,21 @@ function bake() {
         input: n.value,
         result_id: String(result.id),
         result_count: Number(result.count ?? 1),
-        xp: Number(j.experience ?? 0), // 票 W5-03 契约 2：xp 读 jar experience（熟猪排/牛排 0.35、铁矿 0.7）
+        xp: Number(j.experience ?? 0),
         cook_ticks: Number(j.cookingtime ?? 200),
       });
       counts.smelting++;
     }
   }
-  // 票 W5-03 契约 2：末尾追加 FUEL 条目（jar 无 fuel 表 V#139 → tools/vanilla_fuel_table.json）
   const fuel = JSON.parse(fs.readFileSync(FUEL_TABLE, 'utf8'));
   for (const f of fuel) {
     recipes.push({kind: 'FUEL', input: String(f.input), burn_ticks: Number(f.burn_ticks)});
   }
-
-  // 物品标签：raw/tags/item/** → [{tag, ids}]，只保留 minecraft: 命名空间；
-  // 嵌套 "#tag" 引用递归展开（jar 1.21.4 的 *_tool_materials 等即引用 #planks）；
-  // 合成标签一并登记
-  const tagRaw = new Map(); // tag 全名 → 原始 values（含 # 引用）
+  const tagRaw = new Map();
   const tagEntries = [];
   const tagFiles = [];
   walkJson(path.join(RAW, 'tags', 'item'), '', tagFiles);
   for (const {file, p} of tagFiles) {
-    // jar tags/item 根即 minecraft 命名空间（walkJson 前缀为空），file 形如 "planks.json"
     let j;
     try {
       j = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -169,7 +149,7 @@ function bake() {
     tagRaw.set(`minecraft:${file.slice(0, -5)}`, arr.map(String));
   }
   const resolveTag = (tag, seen) => {
-    if (seen.has(tag)) return []; // 环引用防御
+    if (seen.has(tag)) return [];
     seen.add(tag);
     const out = [];
     for (const v of tagRaw.get(tag) || []) {
@@ -184,15 +164,12 @@ function bake() {
   }
   for (const tag of [...synTags.keys()].sort()) tagEntries.push({tag, ids: synTags.get(tag)});
   tagEntries.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
-
   fs.mkdirSync(path.join(PACK, 'recipes'), {recursive: true});
   fs.mkdirSync(path.join(PACK, 'tags'), {recursive: true});
   fs.writeFileSync(OUT_RECIPES, JSON.stringify(recipes, null, 2) + '\n');
   fs.writeFileSync(OUT_TAGS, JSON.stringify(tagEntries, null, 2) + '\n');
   fs.mkdirSync(path.dirname(SKIPPED_MD), {recursive: true});
   fs.writeFileSync(SKIPPED_MD, skippedLines.join('\n') + '\n');
-
-  // bake-manifest.json 追加（保留 bake-vanilla-blocks 的既有条目，只增不删）
   const mfPath = path.join(PACK, 'bake-manifest.json');
   const mf = fs.existsSync(mfPath)
     ? JSON.parse(fs.readFileSync(mfPath, 'utf8'))
@@ -200,8 +177,8 @@ function bake() {
   mf.generated_at = new Date().toISOString();
   mf.files['recipes/vanilla_recipes.json'] = sha1(OUT_RECIPES);
   mf.files['tags/vanilla_item_tags.json'] = sha1(OUT_TAGS);
-  mf.files['../../tools/vanilla_fuel_table.json'] = sha1(FUEL_TABLE); // 相对 PACK（verify 的 path.join(PACK, rel) 口径）
-  delete mf.files['../tools/vanilla_fuel_table.json']; // 清理先前误写相对层级的键
+  mf.files['../../tools/vanilla_fuel_table.json'] = sha1(FUEL_TABLE);
+  delete mf.files['../tools/vanilla_fuel_table.json'];
   delete mf.files['tools/vanilla_fuel_table.json'];
   fs.writeFileSync(mfPath, JSON.stringify(mf, null, 2) + '\n');
   console.log(`baked: ${recipes.length} recipes -> recipes/vanilla_recipes.json`);
@@ -220,7 +197,6 @@ function verify() {
     console.error('verify FAIL: bake-manifest.json 不存在（先跑无参烘焙）');
     return false;
   }
-  // 四计数复核（直接重算，独立于产物文件）
   const recipeFiles = [];
   walkJson(path.join(RAW, 'recipe'), '', recipeFiles);
   const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0};

@@ -1,25 +1,13 @@
-## bridge_check.gd — tool
-## 职责：W2-07 Web 批量桥验收页 —— start_world 计 entry_s（169 列 chunk_ready）→ 走动步 foot_circle_s /
-##       walk_over_budget → 单行 JSON（console.log + Label；含 gd_web_ms 供 js_bridge_cdp_run.mjs 捕获）。
-##       （票 W4-05 契约 ⑥：诊断工具页自 app/ 迁 tools/pages/，不再算第三层样例）
-## interface: _ready()（自跑一次；无公开成员）
-## 依赖: Mc 门面、packs/vanilla（生成器随包注册）、internal/chunk_mesher（gd_web_ms 参照）
-## 可测性: Web 实跑 export-web.ps1 → serve-web.mjs → js_bridge_cdp_run.mjs；桌面不挂载
-## 禁止事项: 不下"SP-1 过 / 不过"结论（W2-06 实测后架构师裁决）
 extends Node
 
 const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 
 var _ready_cols: Dictionary = {}
 
-
 func _ready() -> void:
 	if not Mc.packs.has(&"vanilla"):
-		# W2-07b：Web 桥页零包启动壳不装包，gen 线 Mc.blocks.state 需方块表；
-		# 生成器随包 _setup 注册（票 W4-05 契约 ⑤，本页不再手动注册）
 		Mc.packs.load("res://packs/vanilla")
 	_run()
-
 
 func _run() -> void:
 	var count := {"n": 0}
@@ -28,12 +16,10 @@ func _run() -> void:
 	Mc.world.chunk_ready.connect(on_ready)
 	var t0 := Time.get_ticks_usec()
 	Mc.game.start_world({"seed": 1, "view_radius": 6})
-	# 等 169 列 chunk_ready（start_world 本身等全 READY，此处按信号口径另计墙钟）
 	while int(count["n"]) < 169:
 		await get_tree().process_frame
 	var entry_s := float(Time.get_ticks_usec() - t0) / 1000000.0
 	var spawn: Vector3 = Mc.world.spawn_point
-	# 走动步：东移 3 列 → 脚下圈 9 列 READY 墙钟 + 超支帧增量
 	var sched = Mc.world._scheduler
 	var over0: int = int(sched.stats.over_budget_frames)
 	var t1 := Time.get_ticks_usec()
@@ -57,9 +43,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	var foot_circle_s := float(Time.get_ticks_usec() - t1) / 1000000.0
 	var walk_over_budget: int = int(sched.stats.over_budget_frames) - over0
-	# GDScript 网格参照（两口径并列）：出生列一个非空区段 build × 20
 	var gd_usec := _gd_mesh_usec(spawn)
-	# 桥白盒
 	var b = Mc.world._bridge
 	var st: Dictionary = {
 		"enabled": false, "parity_ok": false, "fallbacks": {"mesh": 0, "gen": 0, "slow": 0},
@@ -82,8 +66,6 @@ func _run() -> void:
 	label.text = line
 	add_child(label)
 
-
-# GDScript mesh 参照 µs/区段（spawn 列任一非空区段 build × 20 均值）
 func _gd_mesh_usec(spawn: Vector3) -> int:
 	var c := Vector2i(int(spawn.x) >> 4, int(spawn.z) >> 4)
 	var col = Mc.world._column_at(c)
@@ -103,8 +85,6 @@ func _gd_mesh_usec(spawn: Vector3) -> int:
 		return (Time.get_ticks_usec() - t0) / 20
 	return 0
 
-
-# 桥每区段全链路 ms（encode+eval+decode+emit+commit / sections）
 func _js_per_section_ms(b) -> float:
 	if b == null or int(b.stats.sections) == 0:
 		return 0.0

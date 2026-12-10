@@ -1,8 +1,5 @@
 'use strict';
-/* vanilla raw 产物校验 — node --test
-   运行: node --test test/mc-engine/vanilla-raw.test.js
-   raw/ 不存在 → skip（先跑 node godot/tools/import-vanilla.mjs）；
-   存在则校验清单、每目录计数、金丝雀 JSON、.gdignore、zh_cn 关键词。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -20,8 +17,8 @@ const EXPECT = {
   'raw/recipe': 1370,
   'raw/loot_table': 1237,
   'raw/tags': 562,
-  'raw/textures/gui': 545, // W3-04：HUD 贴图源
-  'raw/font': 7, // W3-04：字体源
+  'raw/textures/gui': 545,
+  'raw/font': 7,
 };
 
 function countFiles(dir) {

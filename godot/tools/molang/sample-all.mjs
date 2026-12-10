@@ -1,11 +1,3 @@
-/* ==== sample-all.mjs ====
- * 名称: molang_sample_all
- * 职责: R1-01 采样驱动——对 bedrock-samples 动画文件（缺省 zombie / creeper / humanoid 三文件）逐动画跑
- *       Molang 子集采样 → 常量关键帧 JSON 写入 godot/.cache/molang-samples/<file>.json（R1-02 烘 AnimationPlayer 的输入），
- *       打印 skipped 统计（skipped / 含表达式轨道），超过阈值退出码 2（门禁）
- * 用法: node godot/tools/molang/sample-all.mjs [--files zombie,creeper,humanoid] [--fps 20] [--out <dir>] [--max-skipped 30]
- * 边界: 纯 Node、只读 .cache；不写 packs/**（产物由 R1-02 烘）；本票不运行 Godot
- */
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAnimationFile, FOCUS_FILES } from './census.mjs';

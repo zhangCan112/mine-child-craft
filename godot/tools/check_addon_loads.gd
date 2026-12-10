@@ -1,15 +1,8 @@
-# ==== check_addon_loads.gd ====
-# 职责: headless 逐个 load() 指定目录下全部 .gd 脚本, 证明其可编译加载 (W0-08 验收 A12)
-# 依赖: SceneTree 内建, 无外部依赖
-# 边界: 只做加载校验, 不实例化, 不执行工具代码, 不修改任何文件
-# 用法: Godot_console.exe --headless --path godot --log-file <log> -s res://tools/check_addon_loads.gd -- res://addons/wyvernbox
-# ====
 extends SceneTree
 
 const DEFAULT_DIR := "res://addons/wyvernbox"
 
 var _open_failed := false
-
 
 func _collect_gd_files(dir_path: String, out: Array) -> void:
 	var dir := DirAccess.open(dir_path)
@@ -31,7 +24,6 @@ func _collect_gd_files(dir_path: String, out: Array) -> void:
 		name = dir.get_next()
 	dir.list_dir_end()
 
-
 func _init() -> void:
 	var target := DEFAULT_DIR
 	var args := OS.get_cmdline_user_args()
@@ -39,7 +31,6 @@ func _init() -> void:
 		target = args[0]
 	var files: Array = []
 	_collect_gd_files(target, files)
-	# A12 机器判定防骗绿：目录打不开 / 零文件都非 0 退出（审查 R5）
 	if _open_failed:
 		quit(3)
 		return

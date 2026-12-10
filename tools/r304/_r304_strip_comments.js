@@ -88,8 +88,7 @@ function stripGdshader(src) {
 const planned = [];
 let stripped = 0;
 for (const s of SCOPES[scope]) {
-  for (const f of walk(path.join(GODOT, s), ['.gd', '.gdshader'])) {
-    const src = fs.readFileSync(f, 'utf8');
+  for (const f of walk(path.join(GODOT, s), ['.gd', '.gdshader'])) {    const src = fs.readFileSync(f, 'utf8');
     const ext = path.extname(f);
     const before = scanComments(src, ext);
     if (before.length === 0) continue;

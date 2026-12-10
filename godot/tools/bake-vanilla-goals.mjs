@@ -1,13 +1,5 @@
 #!/usr/bin/env node
 'use strict';
-/* bake-vanilla-goals.mjs — 票 W7-04 契约 3：
-   读 .cache/bedrock-samples/behavior_pack/entities/<id>.json（带 // 注释，先剥）
-   → components ∪ component_groups 的 minecraft:behavior.*（priority 整数）
-   → BEHAVIOR_MAP（单源 = packs/vanilla/goals/goal_registry.json 的 behavior_map 段）
-   → packs/vanilla/goals/fragments/<id>.json：[{goal, priority, params}]
-   → 合并 docs/mc-base/facts/goal-priorities.md（R16 复核表：bedrock 优先级 | 表3 §2 对照 | 偏差）。
-   优先级不手抄：bedrock 为唯一落值源（R2）；表3 §2 只在 bedrock 缺该 behavior 时回退（标 source: yarn-table3）。
-   用法：node tools/bake-vanilla-goals.mjs [--verify] */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,14 +16,11 @@ const FACTS = path.join(ROOT, 'docs', 'mc-base', 'facts', 'goal-priorities.md');
 const HOSTILES = ['zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged',
 	'creeper', 'spider', 'enderman', 'witch', 'slime', 'phantom', 'creaking'];
 
-// 票 W9-01 契约 3：--all = 42 全集（14 敌对 + 28 被动/中性/水生，计划 §1.1 表行序）
 const PASSIVES = ['cow', 'mooshroom', 'pig', 'sheep', 'chicken', 'rabbit', 'bat', 'wolf', 'fox',
 	'llama', 'polar_bear', 'goat', 'panda', 'armadillo', 'ocelot', 'parrot', 'horse', 'donkey',
 	'frog', 'bee', 'cod', 'salmon', 'tropical_fish', 'pufferfish', 'squid', 'dolphin', 'turtle',
 	'axolotl'];
 
-// 票 W9-01 契约 3：Tempt 物品表（数据不是 goal 逻辑；与计划 §1.1 / 表3 §2 一致，
-// 只列 vanilla_items.json 已登记的 id——登记核实见票契约 1）
 const TEMPT_ITEMS = {
 	cow: ['minecraft:wheat'],
 	mooshroom: ['minecraft:wheat'],
@@ -42,7 +31,6 @@ const TEMPT_ITEMS = {
 	wolf: ['minecraft:bone'],
 };
 
-// 表3 §2 通用模板（对照基线；只在 bedrock 缺该 behavior 时回退，标 source: yarn-table3）
 const TABLE3 = {
 	Float: 0, attack: 1, HurtByTarget: 1, NearestAttackableTarget: 2,
 	'Swell/快走': 2, RandomStroll: 3, LookAtPlayer: 4, RandomLookAround: 4,
@@ -105,7 +93,6 @@ function writeFragments(ids) {
 			allUnmapped.push(`${id}: <entity.json 缺失>`);
 			continue;
 		}
-		// 票 W9-01 契约 3：Tempt 条目 params 写 items（TEMPT_ITEMS 常量注入，数据非逻辑）
 		const frag = mapped.map((m) => ({
 			goal: m.goal,
 			priority: m.priority,
@@ -164,7 +151,7 @@ function verify(rows) {
 	};
 	has('zombie', 'NearestAttackableTarget', 2);
 	has('zombie', 'HurtByTarget', 1);
-	has('zombie', 'MeleeAttack'); // bedrock melee_box_attack（票验收写 p=2 为旧口径，实值记偏差）
+	has('zombie', 'MeleeAttack');
 	has('zombie', 'RandomStroll');
 	has('zombie', 'LookAtPlayer');
 	has('creeper', 'Swell');
@@ -180,7 +167,6 @@ function verify(rows) {
 	console.log('VERIFY OK: 14 fragments + zombie/creeper/skeleton 抽查通过');
 }
 
-// 票 W9-01 契约 3：HOSTILES → --ids 参数（缺省仍 14 敌对；--all = 42 全集）
 let ids = HOSTILES;
 const idsIdx = process.argv.indexOf('--ids');
 if (idsIdx >= 0) ids = process.argv[idsIdx + 1].split(',').map((s) => s.trim()).filter(Boolean);
@@ -191,10 +177,10 @@ const rows = baked.rows;
 const fullRun = ids.length === HOSTILES.length && ids.every((x) => HOSTILES.includes(x));
 fs.mkdirSync(path.dirname(FACTS), {recursive: true});
 if (fullRun) {
-	// 缺省全量跑（14 敌对）：整表重写（W7-04 原行为）
+
 	fs.writeFileSync(FACTS, factsTable(rows, baked.allUnmapped), 'utf8');
 } else {
-	// 票 W9-01：子集跑（--ids / --all）→ 追加「W9-01 被动段」区域（重跑先剥旧区域，不覆盖敌对表）
+
 	const marker = '# ===== W9-01 被动段（bake --ids）=====';
 	let base = '';
 	if (fs.existsSync(FACTS)) {

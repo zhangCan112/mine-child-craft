@@ -1,11 +1,3 @@
-// ==== js_bridge_cdp_run.mjs（tool）====
-// 名称：js_bridge_cdp_run
-// 职责：W1-02 Web 实测驱动 —— 启动 headless Chrome（--remote-debugging-port），
-//       经 CDP 监听 console 直到出现 js_proto 的单行 JSON（含 gd_web_ms），最多等 90 s；
-//       随后 Page.captureScreenshot 存图。零第三方依赖（Node 内建 WebSocket）。
-// 边界：只做测量装具；不做任何下结论逻辑。
-// 用法：node godot/tools/js_bridge_cdp_run.mjs <url> <截图输出.png> [--runs=2]
-// 变更：W1-02 新建。
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
@@ -31,7 +23,7 @@ async function cdpSession() {
     try {
       list = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json();
       if (list.length > 0) break;
-    } catch { /* chrome 未就绪 */ }
+    } catch {  }
     await sleep(200);
   }
   const target = list[0];
@@ -61,7 +53,7 @@ await session.send('Page.navigate', { url });
 const lines = [];
 const deadline = Date.now() + 90_000;
 for (let run = 1; run <= runs && Date.now() < deadline; run++) {
-  // 每个 run 等到一条含 gd_web_ms 的新 JSON 行
+
   const startIdx = lines.length;
   while (Date.now() < deadline) {
     for (const ev of session.events) {
@@ -76,11 +68,9 @@ for (let run = 1; run <= runs && Date.now() < deadline; run++) {
     await sleep(300);
   }
   if (lines.length === startIdx) break;
-  // 同一页面跑下一轮：重新导航刷新
   if (run < runs) await session.send('Page.navigate', { url });
 }
 
-// 截图（最后一次页面状态）
 const shot = await session.send('Page.captureScreenshot', { format: 'png' });
 if (shot.result?.data) writeFileSync(shotPath, Buffer.from(shot.result.data, 'base64'));
 

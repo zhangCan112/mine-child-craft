@@ -1,15 +1,7 @@
-## gen_probe.gd — tools
-## 职责：票 R2-13 ② 实测探针（只读计时）——载 vanilla → 新世界（slot −1）后，对玩家周围若干已生成列在离线重跑一遍列生成，
-##   逐项报耗时：每个生成器的 apply、重算高度图、sky_apply（各自 p50 / max，µs），给 gen 分片定边界；不落盘、不改世界（重跑结果丢弃）
-## interface: 无（独立场景 tools/gen_probe.tscn；参数 --seed= --cols=）
-## 依赖: Mc 门面、packs/vanilla；白盒 Mc.world._gen_chunk / _sorted_generators / _recompute_heightmap、LightEngine.sky_apply（tools 不在 T8 扫描域）
-## 可测性: headless 实跑 Godot --headless --path godot res://tools/gen_probe.tscn -- --cols=12；输出 [gen_probe] 行供人工抄录
-## 禁止事项: 不改 rule、不写世界；不进 T1 / T2 / T3 扫描域
 extends Node
 
 var _seed := 1
 var _cols := 12
-
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -39,11 +31,9 @@ func _ready() -> void:
 		if n >= _cols:
 			break
 		n += 1
-		# 整体一次（对照）
 		var t_all := Time.get_ticks_usec()
 		var col = Mc.world._gen_chunk(c_v.x, c_v.y)
 		whole.append(Time.get_ticks_usec() - t_all)
-		# 分项：逐生成器（列重建一次后各自重跑；生成器对同一列重跑结果相同，耗时口径有效）
 		var col2: RefCounted = Mc.world._gen_chunk(c_v.x, c_v.y)
 		for i in range(gens.size()):
 			var gen: RefCounted = gens[i][0]
@@ -72,13 +62,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().quit()
 
-
 func _p(a: Array, pct: int) -> int:
 	if a.is_empty():
 		return 0
 	var s := a.duplicate()
 	s.sort()
 	return int(s[mini(s.size() - 1, (s.size() * pct) / 100)])
-
 
 const LightEngine := preload("res://mc_engine/internal/light_engine.gd")

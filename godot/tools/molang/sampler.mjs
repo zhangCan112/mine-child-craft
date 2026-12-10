@@ -1,12 +1,3 @@
-/* ==== sampler.mjs ====
- * 名称: molang_sampler
- * 职责: R1-01 动画采样——bones.<bone>.<prop>（常量数组 / 关键帧对象 pre|post / 标量）→ 按 fps 逐帧求值
- *       Molang 子集 → 常量关键帧 JSON（frames:[[x,y,z]…] 或 constant:[x,y,z]），供 R1-02 烘进 AnimationPlayer；
- *       未支持语法 / 未登记输入 / 非有限值 ⇒ 整轨 skipped + 原因（不猜值）
- * 用法: import { sampleAnimation } from './sampler.mjs'; const r = sampleAnimation(anim, name, table, { fps: 20 });
- * 边界: 纯 Node；this 口径：关键帧轨 = 同轨前一关键帧值（首键 0），连续表达式轨 = 绑定姿态 0；
- *       animation_length 缺省 1.0 s 周期（bedrock 缺省，plan §1.1）；loop 省首尾环绕、非 loop 钉到末帧
- */
 import { evaluate, Unsupported } from './evaluator.mjs';
 import { parse, collectReferences } from './parser.mjs';
 import { resolveAnimationInputs, missingInputs } from './inputs.mjs';
@@ -20,7 +11,6 @@ function asUnsupported(e) {
   throw e;
 }
 
-/** 求值单个标量（数字直接返回；表达式检查登记后求值；非有限值 ⇒ skipped） */
 function evalScalar(v, env, registered) {
   if (typeof v === 'number') return Number.isFinite(v) ? { ok: true, value: v } : { ok: false, reason: `non-finite: ${v}` };
   if (typeof v !== 'string') return { ok: false, reason: `bad value type: ${typeof v}` };
@@ -36,7 +26,6 @@ function evalScalar(v, env, registered) {
   }
 }
 
-/** 关键帧值 → 三分量（标量铺三份；数组取前 3） */
 function toComps(v) {
   if (Array.isArray(v)) return [v[0], v[1], v[2]];
   if (typeof v === 'number' || typeof v === 'string') return [v, v, v];
@@ -45,18 +34,11 @@ function toComps(v) {
 
 function lerp(a, b, f) { return a + (b - a) * f; }
 
-/**
- * 采样一条轨道（bone.prop）。
- * @returns {{status:'ok', constant?:number[], frames?:number[][], hasExpr:boolean}
- *          |{status:'skipped', reasons:string[], hasExpr:boolean}}
- */
 export function sampleTrack(raw, ctx) {
   const { fps, length, loop, inputs, registered } = ctx;
   const n = Math.max(1, Math.round(length * fps));
   const count = loop ? n : n + 1;
   const times = Array.from({ length: count }, (_, i) => i / fps);
-
-  // 连续表达式轨：数组(3) / 标量 / 字符串
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     const comps = toComps(raw);
     const hasExpr = comps.some((c) => isMolangText(c));
@@ -73,8 +55,6 @@ export function sampleTrack(raw, ctx) {
     }
     return finish(frames, hasExpr);
   }
-
-  // 关键帧对象：时间戳 → 值（含 pre/post）
   let keys = [];
   let hasExpr = false;
   const env0 = { time: 0, length, vars: {}, inputs, prev: 0 };
@@ -94,13 +74,10 @@ export function sampleTrack(raw, ctx) {
     keys.push({ t, post: postC, pre: preC });
   }
   keys.sort((a, b) => a.t - b.t);
-
-  // 关键帧求值：this = 同轨前一关键帧（首键 0）
   const prevPost = [0, 0, 0]; const prevPre = [0, 0, 0];
   for (const k of keys) {
     const envPost = { time: k.t, length, vars: {}, inputs, prev: 0 };
     const envPre = { time: k.t, length, vars: {}, inputs, prev: 0 };
-    // 三分量各自 this 不同 ⇒ 逐分量构造 env
     const postV = []; const preV = [];
     for (let i = 0; i < 3; i += 1) {
       envPost.prev = prevPost[i]; envPre.prev = prevPre[i];
@@ -113,15 +90,12 @@ export function sampleTrack(raw, ctx) {
     k.postV = postV; k.preV = preV;
     for (let i = 0; i < 3; i += 1) { prevPost[i] = postV[i]; prevPre[i] = preV[i]; }
   }
-
   const frames = [];
   const nk = keys.length;
   for (const t of times) {
     if (nk === 1) { frames.push(keys[0].postV.slice()); continue; }
-    // 恰在关键帧时刻 → 取该键 post（bedrock：到达即取 post）
     const exact = keys.find((k) => k.t === t);
     if (exact) { frames.push(exact.postV.slice()); continue; }
-    // 定位段 [j, j+1]
     let j = -1;
     for (let i = 0; i < nk - 1; i += 1) if (t >= keys[i].t && t <= keys[i + 1].t) { j = i; break; }
     if (j < 0) {
@@ -150,13 +124,6 @@ function finish(frames, hasExpr) {
   return allSame ? { status: 'ok', constant: first, hasExpr } : { status: 'ok', frames, hasExpr };
 }
 
-/**
- * 采样整条动画。
- * @param {object} anim animations.<name> 对象
- * @param {string} animName 动画全名
- * @param {object} table loadInputs() 结果
- * @param {{fps?:number}} opts
- */
 export function sampleAnimation(anim, animName, table, opts = {}) {
   const fps = opts.fps ?? SAMPLE_FPS;
   const loop = anim.loop === true;
@@ -168,7 +135,7 @@ export function sampleAnimation(anim, animName, table, opts = {}) {
   for (const [bone, bd] of Object.entries(anim.bones || {})) {
     bones[bone] = {};
     for (const [prop, raw] of Object.entries(bd)) {
-      if (!TRANSFORM_PROPS.has(prop)) continue; // relative_to 等结构键不是轨道
+      if (!TRANSFORM_PROPS.has(prop)) continue;
       const r = sampleTrack(raw, ctx);
       stats.tracks += 1;
       if (r.hasExpr) stats.exprTracks += 1;

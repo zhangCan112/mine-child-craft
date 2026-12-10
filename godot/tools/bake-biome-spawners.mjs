@@ -1,10 +1,5 @@
 'use strict';
-/* bake-biome-spawners.mjs — 票 W7-05 契约 1：从 1.21.4 client jar 解 worldgen/biome/plains.json
-   → packs/vanilla/spawn/biome_plains.json（monster / creature 每条 {weight, group:[min,max]}）。
-   用法: node tools/bake-biome-spawners.mjs [--verify]
-   --verify: 断言四个 4–4（zombie 95 / skeleton 100 / creeper 100 / spider 100）与末影人 1–4
-   （mc-canonical-verification V#38）；不符 → 打印差异并 exit 1。
-   来源优先级：jar 数据文件 > wiki 转述（V#38 已核值，此处只做机器复核）。 */
+
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +14,6 @@ const INNER = path.join(CACHE, ENTRY);
 
 function extract() {
   fs.mkdirSync(path.dirname(INNER), {recursive: true});
-  // tar -xf 支持 zip 与 jar（Windows bsdtar）；票面指定口径
   execFileSync('tar', ['-xf', JAR, '-C', CACHE, ENTRY], {stdio: 'pipe'});
 }
 

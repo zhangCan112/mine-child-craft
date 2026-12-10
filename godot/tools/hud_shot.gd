@@ -1,28 +1,14 @@
-## hud_shot.gd — tool
-## 职责：桌面截图 + 像素断言（票 W4-01 契约 8，basic 场景）——vanilla 起世界 → 注入玩家状态 →
-##   等 10 帧 → 抓根视口图 → 存 godot/test-results/hud/hud_basic.png → 三区域像素断言 →
-##   HUD_SHOT_OK / HUD_SHOT_FAIL + quit(0|1)
-## interface: 场景入口 tools/hud_shot.tscn；user args --scene=basic|inventory|crafting|furnace|held|pause|settings|f3|play|day|night|underwater|zh|hole|horizon|touch_basic|touch_inventory|touch_crafting|touch_furnace|touch_pause|touch_settings|touch_death|touch_day --out=<png> --skin=java_desktop|bedrock_touch
-##   （票面 -s 直跑不可行：-s 编译期无 autoload，Mc 标识符编译失败——terrain_stats 同款 tscn 备用路径；day / night = 票 W6-04 契约 3；
-##   --skin / touch_basic = 票 W10-02 契约 8：皮肤经 Settings.skin 在包登记期生效，开局 _on_world_started 按皮肤建常驻；
-##   touch_inventory…touch_day = 票 W10-03 契约 5：bedrock_touch 屏幕皮肤全屏布局 6 屏 + 常驻日景，输出 touch_*.png）
-## 依赖: Mc 门面、packs/vanilla（java_desktop 皮肤 + gui 贴图）、internal/hud_layout、DisplayServer
-## 可测性: 桌面非 headless：godot --path godot --windowed --resolution 1280x720 res://tools/hud_shot.tscn
-##   -- --scene=basic；判定 = 退出码 + 脚本内断言 + PNG 留档
-## 禁止事项: 不 headless 抓图（facts 实测不可用）；不为过线改判据；调试日志写 $TEMP
 extends Node
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _HudRootScene := "res://packs/vanilla/hud/java_desktop"
-const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")  # 票 R2-04 hole 对照重网格
+const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
-const _TOL := 2.0  # 逐像素容差 2/255（票 W4-01 契约 8）
-const _PASS_RATE := 0.98  # 三区域逐像素通过率下限（票 W4-01 契约 8）
-const _CROSS_MIN := 15  # 准星区域须命中的贴图像素下限（十字臂 ≈ 29 px）
-
+const _TOL := 2.0
+const _PASS_RATE := 0.98
+const _CROSS_MIN := 15
 
 func _ready() -> void:
-	# 看门狗：卡死 240 s 强退（tools 不受 T5 墙钟禁令）
 	get_tree().create_timer(240.0).timeout.connect(func() -> void:
 		print("HUD_SHOT_FAIL watchdog timeout")
 		get_tree().quit(2))
@@ -30,21 +16,17 @@ func _ready() -> void:
 	print("HUD_SHOT_EXIT code=", code)
 	get_tree().quit(code)
 
-
 func _arg(key: String, def_v: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
 			return a.get_slice("=", 1)
 	return def_v
 
-
 func _fail(reason: String) -> int:
 	print("HUD_SHOT_FAIL " + reason)
 	return 1
 
-
 func _run() -> int:
-	# 票 W10-02：--skin=<id> 经设置键在包登记期生效（register_skin 命中持久化皮肤即 set_skin）；不写盘
 	var skin := _arg("skin", "")
 	if skin != "":
 		load("res://mc_engine/internal/settings.gd").set_key("skin", skin)
@@ -52,47 +34,43 @@ func _run() -> int:
 	if scene == "basic":
 		return await _run_basic()
 	if scene == "touch_basic":
-		return await _run_touch_basic()  # 票 W10-02 验收 3：D-pad / 按钮 / 放大快捷栏 / 气泡 / 无准星 + 安全区带像素
+		return await _run_touch_basic()
 	if scene == "touch_inventory" or scene == "touch_crafting":
-		return await _run_screen(scene.trim_prefix("touch_"),  # 票 W10-03 契约 5：全屏面板 60% + 安全区带
+		return await _run_screen(scene.trim_prefix("touch_"),
 			"res://test-results/hud/touch_%s.png" % scene.trim_prefix("touch_"))
 	if scene == "touch_furnace":
-		return await _run_furnace("res://test-results/hud/touch_furnace.png")  # 票 W10-03 契约 5
+		return await _run_furnace("res://test-results/hud/touch_furnace.png")
 	if scene == "touch_pause" or scene == "touch_settings":
-		return await _run_menu(scene.trim_prefix("touch_"),  # 票 W10-03 契约 5：按钮 ≥ 90%
+		return await _run_menu(scene.trim_prefix("touch_"),
 			"res://test-results/hud/touch_%s.png" % scene.trim_prefix("touch_"), 0.9)
 	if scene == "touch_death":
-		return await _run_touch_death()  # 票 W10-03 契约 5
+		return await _run_touch_death()
 	if scene == "touch_day":
-		return await _run_day_night("day")  # 票 W10-03 契约 5：bedrock_touch 常驻白景（复用 W6-04 判据）
+		return await _run_day_night("day")
 	if scene == "inventory" or scene == "crafting":
-		return await _run_screen(scene)  # W4-02 验收 3
+		return await _run_screen(scene)
 	if scene == "furnace":
-		return await _run_furnace()  # 票 W5-03 验收 7：火焰 / 箭头可见
+		return await _run_furnace()
 	if scene == "held":
-		return await _run_held()  # W4-03 验收 3
+		return await _run_held()
 	if scene == "pause" or scene == "settings":
-		return await _run_menu(scene)  # W4-03 验收 3
+		return await _run_menu(scene)
 	if scene == "f3":
-		return await _run_f3()  # W4-03 验收 3
+		return await _run_f3()
 	if scene == "play":
-		return await _run_play()  # W4-06 验收 2
+		return await _run_play()
 	if scene == "day" or scene == "night":
-		return await _run_day_night(scene)  # 票 W6-04 契约 3：白天地面 > 0.06（R2-02 真实贴图后下调）/ 夜晚地面 < 0.08 且火把光斑 > 0.2
+		return await _run_day_night(scene)
 	if scene == "underwater":
-		return await _run_underwater()  # 票 W6-03 验收 5：水下视觉蓝色占比 > 50%
+		return await _run_underwater()
 	if scene == "hole":
-		return await _run_hole()  # 票 R2-04 ①：列界挖洞背面不露天空（--legacy=1 = 修前远层 border 对照）
+		return await _run_hole()
 	if scene == "horizon":
-		return await _run_horizon()  # 票 G-02：地平线雾探针（--radius --tod --yaw --fog=env|none --underwater=1）
+		return await _run_horizon()
 	if scene == "zh":
-		return await _run_zh()  # W4-04 验收 3：中文物品名 + stick tooltip
+		return await _run_zh()
 	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh / hole）")
 
-
-# W4-02 屏幕截图：vanilla 起世界 → 开对应屏 + 光标持物 + tooltip + 选中格 → 抓图 →
-# 像素断言（面板矩形内 ≥ 60% 像素 ≠ 开屏前背景）→ 存 PNG
-# 票 W10-03：out_def 覆盖缺省输出名（touch_* 场景）；--skin=bedrock_touch 时附安全区带 HUD 像素 = 0 断言
 func _run_screen(scene: String, out_def: String = "") -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
@@ -127,7 +105,6 @@ func _run_screen(scene: String, out_def: String = "") -> int:
 	await get_tree().process_frame
 	if screen.has_method("_show_tooltip"):
 		screen._show_tooltip(Mc.items.stack(&"minecraft:oak_planks", 64), Vector2(150, 120))
-	# 票 W10-03：bedrock 屏幕的安全区带断言前藏光标持物（grabbed 视图跟 headless 鼠标 (0,0)，必入左上带）
 	var grab_hidden := false
 	if _arg("skin", "") == "bedrock_touch" and grabbed != null:
 		grabbed.visible = false
@@ -162,7 +139,6 @@ func _run_screen(scene: String, out_def: String = "") -> int:
 	var msg := "panel_rate=%.4f (total=%d non_bg=%d) rect=%s" % [rate, total, non_bg, str(rect)]
 	if rate < 0.6:
 		return _fail("面板矩形非背景像素 < 60%（%s）" % msg)
-	# 票 W10-03 契约 5①：bedrock_touch 屏幕截图附安全区带（上 24 / 下 48 / 左右 24 画布 px）HUD 像素 = 0
 	if _arg("skin", "") == "bedrock_touch":
 		var c := Vector2(_Layout.canvas_size(DisplayServer.window_get_size(), s))
 		var sx: float = img.get_width() / c.x
@@ -175,13 +151,9 @@ func _run_screen(scene: String, out_def: String = "") -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# W4-06 play 场景截图：实例化 app/play.tscn（save_slot 1，先删槽保新世界）→ 等玩家 ≤ 1800 帧 →
-# 注入 HUD 状态 → 暂停冻底 → HUD 隐藏抓真底 → 目标帧 → heart/food/hotbar/准星断言（同 basic）→ 存 PNG
 func _run_play() -> int:
-	# play 走 ProjectSettings 半径（缺省 6）；截图压到 3 缩短进场（同 basic 的 view_radius 口径）
 	ProjectSettings.set_setting("mc/world/view_radius_chunks", 3)
-	Mc.save.delete(1)  # play 用 save_slot 1：清档保新世界（seed 1），HUD 注入状态可控
+	Mc.save.delete(1)
 	var play: Node = load("res://app/play.tscn").instantiate()
 	add_child(play)
 	var guard := 0
@@ -196,15 +168,11 @@ func _run_play() -> int:
 	p.stats_changed.emit(p)
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 37))
 	p.selected_slot = 0
-	# 等物品名 hold+fade（rule 40+10）衰减完再抓帧；世界暂停后 tick 停 → 必须在暂停前等
 	for i in range(90 * 3):
 		await get_tree().process_frame
-	# 偏差（记票尾实测）：W4-03 held_item 手持方块/手臂常驻覆盖快捷栏右段，基础三区域像素断言
-	# （票面"同 basic"写于 held_item 存在前）→ 抓帧期间隐藏 held_item，截图不含手持物
 	var held: Control = (Mc.hud.get("_residents") as Dictionary).get(&"held_item")
 	if held != null and is_instance_valid(held):
 		held.visible = false
-	# 暂停冻结 3D 底 → HUD 隐藏抓真底 → 恢复抓目标帧（同 _run_basic 口径）
 	Mc.game.pause()
 	await get_tree().process_frame
 	var hud_root: CanvasLayer = Mc.hud.get("_root")
@@ -248,7 +216,6 @@ func _run_play() -> int:
 		res_heart[0], res_food[0], res_hotbar[0], res_hotbar[2]])
 	var rates_ok: bool = res_heart[0] >= _PASS_RATE and res_food[0] >= _PASS_RATE \
 		and res_hotbar[0] >= _PASS_RATE
-	# 票 W5-01 验收 5：画面下半（地面带）平均亮度 > 0.15（改前 mesher 取本格光照 ≈ 0 → 地形全黑）
 	var lum := 0.0
 	var lum_n := 0
 	for y in range(img.get_height() / 2, img.get_height()):
@@ -270,13 +237,10 @@ func _run_play() -> int:
 	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
 	return 0
 
-
-# 票 W5-03 验收 7 furnace 场景：vanilla 起世界 → 开熔炉屏（pos = ZERO）→ emit
-# furnace_progress(ZERO, 0.5, 0.25) → 断言 Flame/Arrow ratio → 抓图断言焰/箭矩形非背景 → 存 PNG
 func _run_furnace(out_def: String = "") -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
-	if _arg("skin", "") == "":  # 同 _boot_w43：未指定皮肤按 java_desktop 出图
+	if _arg("skin", "") == "":
 		Mc.hud.set_skin(&"java_desktop")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
 	if not ok:
@@ -297,7 +261,6 @@ func _run_furnace(out_def: String = "") -> int:
 	var arrow: TextureProgressBar = screen.get_node("Arrow")
 	if absf(flame.ratio - 0.5) > 0.001 or absf(arrow.ratio - 0.25) > 0.001:
 		return _fail("ratio 未写入（flame=%s arrow=%s）" % [str(flame.ratio), str(arrow.ratio)])
-	# 票 W10-01 D7 目检件：背包槽 9 煤 ×16（Main 视图 (0,0)）+ 光标持煤 + 悬停 tooltip
 	var p: McPlayer = Mc.game.player
 	p.inventory.set_slot(9, Mc.items.stack(&"minecraft:coal", 16))
 	p.stats_changed.emit(p)
@@ -312,7 +275,6 @@ func _run_furnace(out_def: String = "") -> int:
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return _fail("root 抓图为空")
-	# 焰 / 箭头矩形内非背景像素率（同 _rect_rate_w43 口径）
 	var rate_f := _rect_rate_w43(img, bg, flame, s)
 	var rate_a := _rect_rate_w43(img, bg, arrow, s)
 	var path := ProjectSettings.globalize_path(_arg("out", out_def if out_def != ""
@@ -326,11 +288,6 @@ func _run_furnace(out_def: String = "") -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# 票 W10-02 验收 3 touch_basic：--skin=bedrock_touch 起世界 → 注入血 17 / 饥 15 / 气泡 150 / 经验 → 等物品名淡出 →
-# 暂停冻底、HUD 隐藏抓底 → 恢复抓目标帧 → ① 8 钮矩形（D-pad 4 向 + jump / sneak / inv / pause）非背景 ≥ 90%
-# ② 快捷栏 / 心 / 腿 / 气泡 / 经验矩形非背景 ≥ 30% ③ 准星不可见 ④ 安全区带（上 24 / 下 48 / 左右 24 画布 px）HUD 像素 = 0
-# （held_item = 3D 层手持物，抓帧期间隐藏，同 _run_play 口径）→ 存 hud/touch_basic.png
 func _run_touch_basic() -> int:
 	if _arg("skin", "") != "bedrock_touch":
 		return _fail("touch_basic 须配 --skin=bedrock_touch")
@@ -348,18 +305,15 @@ func _run_touch_basic() -> int:
 	p.stats_changed.emit(p)
 	var cross: Control = Mc.hud._residents.get(&"crosshair")
 	var cross_hidden := cross != null and not cross.visible
-	for i in range(90 * 3):  # 物品名 hold + fade（rule 40 + 10 tick × 3 帧）衰减完再抓帧
+	for i in range(90 * 3):
 		await get_tree().process_frame
 	var held: Control = Mc.hud._residents.get(&"held_item")
 	if held != null and is_instance_valid(held):
 		held.visible = false
-	# 气泡：等待期玩家不在水下 → air 回满 300 即隐藏；抓帧前重注 150 再发 stats_changed（toast 不受影响）
 	p.set("_air", 150)
 	p.stats_changed.emit(p)
 	Mc.game.pause()
 	await get_tree().process_frame
-	# 底图 = 常驻组件逐个隐藏（HUD 层 / 子视口保持显示）：整层隐藏会改变 3D 底图合成口径
-	#（本机实测 HUD 隐藏帧偏亮 ≈ 幂曲线，java basic 同现象）⇒ 逐像素比必须同合成路径
 	var residents: Array = []
 	for id_v: Variant in Mc.hud._residents.keys():
 		var rn: Control = Mc.hud._residents[id_v]
@@ -373,7 +327,7 @@ func _run_touch_basic() -> int:
 		(rn_v as Control).visible = true
 	held = Mc.hud._residents.get(&"held_item")
 	if held != null and is_instance_valid(held):
-		held.visible = false  # 目标帧仍隐藏 held（3D 层手持物不参与比）
+		held.visible = false
 	for i in range(2):
 		await get_tree().process_frame
 	var img: Image = get_viewport().get_texture().get_image()
@@ -426,8 +380,6 @@ func _run_touch_basic() -> int:
 	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
 	return 0
 
-
-# 画布矩形内非背景像素占比（块中心采样，_run_basic 同款缩放口径）
 func _rect_rate_px(img: Image, bg: Image, r: Rect2, sx: float, sy: float) -> float:
 	var total := 0
 	var non_bg := 0
@@ -439,8 +391,6 @@ func _rect_rate_px(img: Image, bg: Image, r: Rect2, sx: float, sy: float) -> flo
 				non_bg += 1
 	return 0.0 if total == 0 else float(non_bg) / float(total)
 
-
-# 安全区带（上 24 / 下 48 / 左右 24 画布 px）内 HUD 像素计数（票 W10-02 / W10-03 契约 5① 同口径）
 func _safe_band_hud_px(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> int:
 	var band := 0
 	for y in range(int(c.y)):
@@ -450,8 +400,6 @@ func _safe_band_hud_px(img: Image, bg: Image, c: Vector2, sx: float, sy: float) 
 					band += 1
 	return band
 
-
-# 安全区带内 HUD 像素包围盒（诊断用，画布坐标）
 func _band_bbox(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> String:
 	var lo := Vector2i(1 << 30, 1 << 30)
 	var hi := Vector2i(-1, -1)
@@ -463,13 +411,9 @@ func _band_bbox(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> Stri
 					hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
 	return "band_bbox=%s..%s" % [str(lo), str(hi)]
 
-
-# 公共启动（W4-03 各场景同款）：vanilla 载入 + 起世界 + 注入库存
 func _boot_w43() -> McPlayer:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return null
-	# 未指定 --skin 的场景按 java_desktop 出图（票 W10-02 起自动选皮只在开局且让位持久化 skin 键；
-	# user://mc/settings.cfg 残留 mc_bare 时原会回落裸皮肤，furnace 贴图 / 背包区不出）
 	if _arg("skin", "") == "":
 		Mc.hud.set_skin(&"java_desktop")
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 3})
@@ -486,8 +430,6 @@ func _boot_w43() -> McPlayer:
 		await get_tree().process_frame
 	return p
 
-
-# held（票 W4-03 验收 3）：右下四分之一区域非背景像素占比 ≥ 5%（挥手 t = 3 tick 中段抓图）
 func _run_held() -> int:
 	var p := await _boot_w43()
 	if p == null:
@@ -495,10 +437,10 @@ func _run_held() -> int:
 	var held: Control = Mc.hud._residents.get(&"held_item")
 	if held == null or not is_instance_valid(held):
 		return _fail("held_item 常驻缺失")
-	p.selected_slot = 1  # oak_planks（place_block）→ BlockCube
+	p.selected_slot = 1
 	if held.has_method("_refresh"):
 		held._refresh()
-	Mc.game.pause()  # 冻结底图（_run_basic 口径）
+	Mc.game.pause()
 	await get_tree().process_frame
 	held.visible = false
 	for i in 2:
@@ -510,7 +452,7 @@ func _run_held() -> int:
 	if bg == null or bg.is_empty():
 		return _fail("背景抓图为空")
 	if held.has_method("swing"):
-		held.swing()  # 挥手中段：3 tick（每 tick 3 物理帧）后抓图
+		held.swing()
 	for i in 9:
 		await get_tree().physics_frame
 	await get_tree().process_frame
@@ -542,9 +484,6 @@ func _run_held() -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# pause / settings（票 W4-03 验收 3）：开暂停屏（settings 加开设置面板）→ 抓图 →
-# 按钮矩形非背景断言 → PNG（票 W10-03：out_def 覆盖输出名、min_rate 放宽 / 收紧判据）
 func _run_menu(scene: String, out_def: String = "", min_rate := 0.6) -> int:
 	var p := await _boot_w43()
 	if p == null:
@@ -579,8 +518,6 @@ func _run_menu(scene: String, out_def: String = "", min_rate := 0.6) -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# 票 W10-03 契约 5 touch_death：bedrock_touch death 屏（玩家模型）→ 重生钮矩形非背景 ≥ 90% → PNG
 func _run_touch_death() -> int:
 	if _arg("skin", "") != "bedrock_touch":
 		return _fail("touch_death 须配 --skin=bedrock_touch")
@@ -612,8 +549,6 @@ func _run_touch_death() -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# f3（票 W4-03 验收 3）：debug 常驻显形 + 刷新 → 抓图 → 左上四分之一文本像素 ≥ 1% → PNG
 func _run_f3() -> int:
 	var p := await _boot_w43()
 	if p == null:
@@ -654,13 +589,10 @@ func _run_f3() -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
 func _differs(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) * 255.0 > _TOL or absf(a.g - b.g) * 255.0 > _TOL \
 		or absf(a.b - b.b) * 255.0 > _TOL
 
-
-# Control 画布矩形 → 物理像素非背景占比（块中心采样；_run_screen 同款）
 func _rect_rate_w43(img: Image, bg: Image, node: Control, s: int) -> float:
 	var rect := Rect2(node.global_position, node.size)
 	var total := 0
@@ -673,7 +605,6 @@ func _rect_rate_w43(img: Image, bg: Image, node: Control, s: int) -> float:
 				non_bg += 1
 			total += 1
 	return 0.0 if total == 0 else float(non_bg) / float(total)
-
 
 func _run_basic() -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
@@ -697,13 +628,8 @@ func _run_basic() -> int:
 	p.selected_slot = 0
 	for i in range(10):
 		await get_tree().process_frame
-
-	# 暂停世界：冻结 3D 底（玩家物理 / 刻），使 HUD 隐藏帧与目标帧的背景逐像素一致
 	Mc.game.pause()
 	await get_tree().process_frame
-
-	# 背景参考帧：光标栈为空 → 允许短暂隐藏 HUD 层抓一帧（半透明贴图 alpha 混合的真底），
-	# 恢复后再抓目标帧（plan §4.10 硬约束口径）
 	var hud_root: CanvasLayer = Mc.hud.get("_root")
 	hud_root.visible = false
 	for i in range(2):
@@ -714,23 +640,18 @@ func _run_basic() -> int:
 		await get_tree().process_frame
 	if bg_img == null or bg_img.is_empty():
 		return _fail("背景抓图为空")
-
 	var img := get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return _fail("root 抓图为空")
 	var win := DisplayServer.window_get_size()
 	var s: int = Mc.hud.get("_s")
 	var c := Vector2(_Layout.canvas_size(win, s))
-	# 实际物理缩放（stretch_shrink 路径 = W/canvas.x ≈ 3.0047 非整）→ 按块中心比例采样
 	var sx: float = img.get_width() / c.x
 	var sy: float = img.get_height() / c.y
 	var msgs: Array[String] = []
-	# ① 图像尺寸 == 窗口尺寸
 	if img.get_size() != Vector2i(win):
 		return _fail("图像 %s ≠ 窗口 %s" % [str(img.get_size()), str(win)])
 	msgs.append("size=%s s=%d canvas=%s" % [str(img.get_size()), s, str(c)])
-
-	# ② 心（第 0 颗满心）/ 腿（第 0 颗）/ 快捷栏区域逐像素（贴图 alpha 与截图像素混合后比）
 	var full_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/heart/full.png")
 	var food_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/food_full.png")
 	var hotbar_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/hotbar.png")
@@ -741,7 +662,6 @@ func _run_basic() -> int:
 	var r_hotbar := _Layout.hotbar_rect(c)
 	var res_heart := _region_rate(img, bg_img, full_img, r_heart, sx, sy, [])
 	var res_food := _region_rate(img, bg_img, food_img, r_food, sx, sy, [])
-	# 快捷栏区域排除覆盖像素：非空槽图标（含计数）+ 选中框与区域交集
 	var holes: Array[Rect2] = []
 	for i in range(9):
 		if not p.inventory.get_slot(i).is_empty():
@@ -752,8 +672,6 @@ func _run_basic() -> int:
 		res_heart[0], res_food[0], res_hotbar[0], res_hotbar[2]])
 	var rates_ok: bool = res_heart[0] >= _PASS_RATE and res_food[0] >= _PASS_RATE \
 		and res_hotbar[0] >= _PASS_RATE
-
-	# ③ 中心 15×15 有非背景像素（准星）：源贴图 alpha > 0.5 且与截图命中
 	var cross_img: Image = _tex_image("res://packs/vanilla/textures/gui/sprites/hud/crosshair.png")
 	var r_cross := _Layout.crosshair_rect(c)
 	var cross_hit := 0
@@ -767,8 +685,6 @@ func _run_basic() -> int:
 					cross_hit += 1
 	msgs.append("cross_hit=%d" % cross_hit)
 	var cross_ok := cross_img != null and cross_hit >= _CROSS_MIN
-
-	# 存档 + 日志（$TEMP）
 	var out := _arg("out", "res://test-results/hud/hud_basic.png")
 	var path := ProjectSettings.globalize_path(out)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -786,21 +702,17 @@ func _run_basic() -> int:
 	print("HUD_SHOT_OK " + path + " | " + " ".join(msgs))
 	return 0
 
-
 func _tex_image(res_path: String) -> Image:
 	var tex: Variant = load(res_path)
 	if tex is Texture2D:
 		return (tex as Texture2D).get_image()
 	return null
 
-
-# 票 W6-03 验收 5 underwater 场景：vanilla 起世界 → 切水下环境实例 + overlay 可见 → 抓图 →
-# 画面蓝色占比（b > r 且 b > g）> 50% → 存 hud_underwater.png
 func _run_underwater() -> int:
 	var p := await _boot_w43()
 	if p == null:
 		return _fail("启动失败（underwater）")
-	Mc.world._env.environment = Mc.world._env_under  # 票 G-02：环境实例（.tres 只作模板）
+	Mc.world._env.environment = Mc.world._env_under
 	var overlay: Control = Mc.hud._water_overlay
 	if overlay == null or not is_instance_valid(overlay):
 		return _fail("water_overlay 缺失")
@@ -830,12 +742,6 @@ func _run_underwater() -> int:
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# 票 W6-04 契约 3 day / night 场景：vanilla 起世界 → 玩家落地平视 → 夜 = set_time_of_day(18000) → 暂停冻底、HUD 隐藏
-# 抓底图量地面亮度（画面下半均值，线性空间；夜在放火把前量，火把 14 格光照会点亮周围地面）→ 夜再于眼前 3 格放火把
-# （光照 job 结算 + 网格重建帧）→ 暂停抓火把帧 → 火把屏坐标 unproject ±72 px 窗取最亮像素（线性）→ 存 hud_{day,night}.png。
-# 判据（线性）：白天地面 > 0.06；夜晚地面 < 0.08 且火把光斑 > 0.2（票 R2-02 真实贴图后由 0.15 / 0.3 下调）（sRGB 回读实测夜 0.27 ≈ 线性 0.06，记票尾）
-# 调度器排空（上限 600 帧）+ 再等 4 帧（视图 sync / 光照 job 连锁）
 func _drain_jobs() -> void:
 	for i in range(600):
 		if Mc.game._scheduler.pending() == 0:
@@ -844,8 +750,6 @@ func _drain_jobs() -> void:
 	for i in range(4):
 		await get_tree().process_frame
 
-
-# 列 cq 区段 sy 网格内：法线 ≈ nrm、axis 分量 == val、其余分量落在 [b_min, b_max] 的顶点数（≥ 4 = 该面已画）
 func _plane_verts(cq: Vector2i, sy: int, nrm: Vector3, val: float, b_min: Vector3, b_max: Vector3) -> int:
 	var mi = Mc.world._streamer._views[cq]._sec_nodes.get(sy)
 	if mi == null or not is_instance_valid(mi):
@@ -868,15 +772,8 @@ func _plane_verts(cq: Vector2i, sy: int, nrm: Vector3, val: float, b_min: Vector
 				n += 1
 	return n
 
-
-# 票 G-02 验收 ⑥.1 / 契约 ③ 雾实测探针：vanilla 起世界（--radius=R，等全 R 就绪 + 排空 job）→ 玩家站出生点平视朝 --yaw →
-# 设 --tod（6000 正午 / 18000 午夜）→ 暂停抓图 → 量地平线下两条横带的「≈ 天空色像素占比」：
-#   远带 = 屏心下 3..12 行（平地眼高 1.6 m ⇒ 距离 ≈ 92 m 以远，R=8 时雾终点 136 m 落带内）、近带 = 屏心下 40..60 行（≈ 15–23 m，对照）。
-# 雾生效判据：远带占比高、近带 ≈ 0；不生效：两带皆 ≈ 0（远处地形原色）。只取中间 40% 列避开 HUD。
-# --fog=env（缺省）= Environment 深度雾；none = 全关对照（定论前的 manual 对照通道已随结论删除，见工单实测记录）。
 func _color_dist(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
-
 
 func _run_horizon() -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
@@ -946,12 +843,6 @@ func _run_horizon() -> int:
 	print("HORIZON_OK " + path + " | " + msg)
 	return 0
 
-
-# 票 R2-04 ①：列界挖洞探针。出生列 B 东邻 c；B 局部 x 14..15 ∥ c 局部 x 0..1、z 6..8 立墙（h+1..h+4）+ c 远层
-# (15, h+1..h+4, 7) 立柱（根因触发件：修前 _build_border 取邻列远层实心 → 洞背面被剔露天空）；
-# 沿 x 挖 2 高 × 1 宽 × 2 深跨列界洞（c x0 | B x15，z=7；两侧 z 6|8 有实心壁），洞底放火把照亮背面，
-# 相机站洞口朝 −X 平视背面。判据：屏心 60×60 内天空色像素 = 0。
-# --legacy=1 = 用修前远层 border 重网格 B 区段作对照（预期红）
 func _run_hole() -> int:
 	var p := await _boot_w43()
 	if p == null:
@@ -977,8 +868,8 @@ func _run_hole() -> int:
 		Mc.world.edit(Vector3i(cc.x * 16 + 1, y, 7), air, &"pack")
 	Mc.world.edit(Vector3i(cc.x * 16, h + 2, 7), Mc.blocks.state(&"minecraft:torch"), &"pack")
 	await _drain_jobs()
-	await _drain_jobs()  # 光照 job 连锁再推的 mesh job 也排空
-	Mc.game._scheduler.set_budget_usec(0)  # 冻结：对照重网格不被后续 job 覆盖
+	await _drain_jobs()
+	Mc.game._scheduler.set_budget_usec(0)
 	if legacy:
 		var seen := {}
 		for y in range(h + 2, h + 4):
@@ -987,7 +878,6 @@ func _run_hole() -> int:
 			_rebuild_legacy_border(b, sy_v, cc)
 		for i in range(6):
 			await get_tree().process_frame
-	# 停玩家节点更新（每物理帧重写 _camera.position）→ 摆玩家相机进洞，朝 −X 平视背面
 	p.set_physics_process(false)
 	p.set_process(false)
 	var cam: Camera3D = p._camera
@@ -1016,7 +906,6 @@ func _run_hole() -> int:
 			var c := img.get_pixel(x, y)
 			if c.b > 0.45 and c.b > c.r * 1.3 and c.b > c.g * 1.1:
 				sky_px += 1
-	# 诊断：屏心射线与背面平面 x = b.x*16+16（B x15 格 +X 面）的交点 + 洞格周全面（法线匹配）顶点数
 	var ray: Vector3 = cam.project_ray_normal(get_viewport().get_visible_rect().size / 2.0)
 	var hit := cam.global_position + ray * ((b.x * 16 + 16 - cam.global_position.x) / ray.x)
 	var sy: int = (h + 2 + 64) >> 4
@@ -1034,15 +923,12 @@ func _run_hole() -> int:
 		_plane_verts(cc, sy, Vector3(0, 0, 1), 7.0, Vector3(0, y0, 7), Vector3(1, y1, 7)),
 		_plane_verts(cc, sy, Vector3(0, 0, -1), 8.0, Vector3(0, y0, 8), Vector3(1, y1, 8))]
 	print("HOLE_SHOT " + path + " | " + msg)
-	# 判据：修后 = 屏心无天空；legacy 对照 = 屏心见天空（背面被剔 → 看穿世界外壳），否则对照不成立
 	var passed := sky_px > 0 if legacy else sky_px == 0
 	if not passed:
 		return _fail("像素判据不过（%s；失败帧已存 %s）" % [msg, path])
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
-
-# 修前口径重网格（对照用）：B 的 +X border 改取 c 远层 x=15（旧 nx = [15, 0]），其余不动
 func _rebuild_legacy_border(b: Vector2i, sy: int, cc: Vector2i) -> void:
 	var st: Node = Mc.world._streamer
 	var req: Dictionary = st._mesh_request(b, sy)
@@ -1056,7 +942,6 @@ func _rebuild_legacy_border(b: Vector2i, sy: int, cc: Vector2i) -> void:
 		req["block"], req["border"], req["sky_border"], req["block_border"], req["cross"],
 		{"atlas_grid": req["atlas_grid"]})
 	st._views[b].sync_section(sy, res, sy * 16 + _Topology._MIN_Y)
-
 
 func _run_day_night(scene: String) -> int:
 	var p := await _boot_w43()
@@ -1100,7 +985,6 @@ func _run_day_night(scene: String) -> int:
 		await get_tree().process_frame
 		if Mc.world.get_block_light(torch) != 14:
 			return _fail("火把格方块光 %d ≠ 14" % Mc.world.get_block_light(torch))
-		# 光照 job 结算后网格重建（顶点烘光）另有 1–2 个 process 帧：等够再暂停抓火把帧
 		for i in range(10):
 			await get_tree().process_frame
 		Mc.game.pause()
@@ -1110,7 +994,6 @@ func _run_day_night(scene: String) -> int:
 		if img == null or img.is_empty():
 			return _fail("火把帧抓图为空")
 		var sp: Vector2 = cam.unproject_position(Vector3(torch) + Vector3(0.5, 0.5, 0.5))
-		# 光斑 = 火把屏坐标 ±72 px（≈ ±1.1 格，含 13 光照亮的邻格地面）内最亮像素（线性）
 		spot = _region_lum_max(img, Rect2i(int(sp.x) - 72, int(sp.y) - 72, 145, 145))
 		msgs += " torch_spot=%.4f at %s light=%d" % [spot, sp, Mc.world.get_block_light(torch)]
 		msgs += " (线性空间)"
@@ -1122,16 +1005,12 @@ func _run_day_night(scene: String) -> int:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if img2.save_png(path) != OK:
 		return _fail("PNG 存档失败 " + path)
-	# 票 R2-02：真实贴图后草顶 = 灰度贴图 × plains 草色，地面线性亮度实测 ≈ 0.09、夜火把光斑 ≈ 0.26（占位纯色图集时 > 0.15 / > 0.3）→ 日判据 > 0.06、夜光斑 > 0.2
-	#（另：HUD WaterOverlay 陆地误可见致整屏蒙水色的缺陷已修，见 mc_hud._update_water_overlay）
 	var ok := lum > 0.06 if scene == "day" else (lum < 0.08 and spot > 0.2)
 	if not ok:
 		return _fail("像素判据不过（%s；失败帧已存 %s）" % [msgs, path])
 	print("HUD_SHOT_OK " + path + " | " + msgs)
 	return 0
 
-
-# 暂停冻底 → HUD 层隐藏抓一帧（画面无 HUD 的 3D 底）→ 恢复 → resume；空图回 null
 func _capture_ground() -> Image:
 	Mc.game.pause()
 	await get_tree().process_frame
@@ -1148,8 +1027,6 @@ func _capture_ground() -> Image:
 		return null
 	return img
 
-
-# 矩形内平均亮度（线性空间；sRGB 回读先转线性——夜晚地面 sRGB≈0.27 对应线性≈0.06，票面 0.08 按线性口径成立）；越界像素跳过
 func _region_lum(img: Image, r: Rect2i) -> float:
 	var acc := 0.0
 	var n := 0
@@ -1161,8 +1038,6 @@ func _region_lum(img: Image, r: Rect2i) -> float:
 			n += 1
 	return 0.0 if n == 0 else acc / n
 
-
-# 矩形内最亮像素（线性）：火把"光斑"口径 = 光斑中心亮度而非含边缘暗背景的窗口均值
 func _region_lum_max(img: Image, r: Rect2i) -> float:
 	var m := 0.0
 	for y in range(r.position.y, r.end.y):
@@ -1172,16 +1047,10 @@ func _region_lum_max(img: Image, r: Rect2i) -> float:
 			m = maxf(m, _lin(img.get_pixel(x, y)))
 	return m
 
-
 func _lin(c: Color) -> float:
 	var v := (c.r + c.g + c.b) / 3.0
 	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 
-
-# W4-04 zh 场景：vanilla（zh_CN）起世界 → 选中 oak_log 显示物品名「橡木原木」→ CJK 断言
-#（物品名 Label 矩形内非背景像素 ≥ 20 且字形占比 < 60%，非方框 / 非实心）→ 存
-# hud_zh_item_name.png → 再开物品栏屏显示 stick tooltip「木棍」→ 配色断言（边框 #5000FF
-# 与底 #100010 各 ≥ 1）→ 存 hud_inventory_zh.png
 func _run_zh() -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
 		return _fail("vanilla 载入失败")
@@ -1223,8 +1092,6 @@ func _run_zh() -> int:
 	var c := Vector2(_Layout.canvas_size(win, s))
 	var sx: float = img.get_width() / c.x
 	var sy: float = img.get_height() / c.y
-
-	# 物品名 CJK 断言：Label 全局矩形（canvas 坐标）内，对截图逐块比背景帧
 	var item_name: Control = hud_root.get_viewport().find_child("ItemName", true, false)
 	if item_name == null:
 		return _fail("找不到 ItemName 组件")
@@ -1232,8 +1099,6 @@ func _run_zh() -> int:
 	if lbl.text != "橡木原木":
 		return _fail("物品名文本非「橡木原木」（实际「%s」）" % lbl.text)
 	var rect := Rect2(lbl.global_position, lbl.size)
-	# 字形断言用白像素口径：物品名文本 = 白字 + #3F3F3F 阴影，而 Label 控件矩形下沿压在
-	# xp 条 / 快捷栏底图上（对背景帧比会大面积假阳性），故只统计近白像素（字形本体）
 	var white := 0
 	var lo := Vector2i(1 << 30, 1 << 30)
 	var hi := Vector2i(-1, -1)
@@ -1259,8 +1124,6 @@ func _run_zh() -> int:
 	if ratio >= 0.6:
 		return _fail("字形占比 ≥ 60%%（方框 / 实心嫌疑）（%s）" % msgs)
 	print("HUD_SHOT_OK " + path + " | " + msgs)
-
-	# 物品栏屏 + stick tooltip：复用 _run_screen 流程（stick 光标持物 + tooltip），追加配色断言
 	Mc.game.resume()
 	p.inventory.add(Mc.items.stack(&"minecraft:stick", 12))
 	var screen: Control = Mc.hud._open_screen(&"inventory", p)
@@ -1296,16 +1159,10 @@ func _run_zh() -> int:
 	print("HUD_SHOT_OK " + path2 + " | " + msgs2)
 	return 0
 
-
-# 配色近似：逐通道差 ≤ 容差（tooltip 断言用）
 func _near(c: Color, want: Color) -> bool:
 	return absf(c.r - want.r) * 255.0 <= _TOL and absf(c.g - want.g) * 255.0 <= _TOL \
 		and absf(c.b - want.b) * 255.0 <= _TOL
 
-
-# 区域逐像素：截图取块中心样本，源贴图与 HUD 后真底（bg 帧）混合后比（容差 2/255）；
-# holes = 排除矩形（icons / 选中框覆盖）；α < 0.99 的半透明像素不计入（子视口透明合成的
-# 实际底不可稳定复现——见票尾实测记录）；返回 [通过率, 总像素, 排除数, 半透明数]
 func _region_rate(img: Image, bg: Image, src: Image, region: Rect2, sx: float, sy: float,
 		holes: Array[Rect2]) -> Array:
 	var total := 0
@@ -1333,14 +1190,9 @@ func _region_rate(img: Image, bg: Image, src: Image, region: Rect2, sx: float, s
 	var rate := 1.0 if total == 0 else float(passed) / float(total)
 	return [rate, total, excluded, translucent]
 
-
-# 块中心采样：canvas 像素 (x, y) → 物理 (int((x+0.5)·sx), int((y+0.5)·sy))
-# （nearest 放大 = 原像素值；sx/sy = 实际物理缩放，允许非整）
 func _sample(img: Image, x: int, y: int, sx: float, sy: float) -> Color:
 	return img.get_pixel(int((x + 0.5) * sx), int((y + 0.5) * sy))
 
-
-# composite = src·a + b·(1−a)（b = HUD 隐藏帧同物理位置像素 = 真底），逐通道差 ≤ 容差
 func _blend_cmp(src: Color, shot: Color, b: Color) -> bool:
 	var a := src.a
 	var comp := Color(

@@ -1,15 +1,5 @@
-/* ==== parser.mjs ====
- * 名称: molang_parser
- * 职责: R1-01 Molang 子集语法——token 流 → AST（递归下降，优先级低→高）：
- *       赋值 variable.x = E（仅整表达式末尾）→ 三元 ? : → || → && → == != → < > <= >=
- *       → + - → * / % → 一元 - → ^（右结合）→ 原子（数字 / 括号 / 变量 / 查询 / 函数 / this）；
- *       子集外形态（未知命名空间、未知函数、尾随 token）抛 Unsupported
- * 用法: import { parse } from './parser.mjs'; const ast = parse('math.lerp(this, 0, v.a)');
- * 边界: 纯函数、零依赖；AST 形态见 NODE 说明；不求值
- */
 import { tokenize, Unsupported } from './lexer.mjs';
 
-// 函数元数：1 = 单参；[2, Infinity] = ≥2（min/max 可变参）；3 = 恰三参（clamp）
 export const FN_ARITY = {
   sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1, abs: 1, ceil: 1, floor: 1, round: 1,
   sqrt: 1, exp: 1,
@@ -19,7 +9,6 @@ export const FN_ARITY = {
 export const FN_VARIADIC_MIN_2 = new Set(['min', 'max']);
 export const CONSTANTS = new Set(['pi']);
 
-// 命名空间别名：v. = variable.，q. = query.，c. = context.
 const NS_ALIAS = { variable: 'variable', v: 'variable', query: 'query', q: 'query', context: 'context', c: 'context' };
 
 class Parser {
@@ -27,17 +16,13 @@ class Parser {
     this.toks = toks;
     this.i = 0;
   }
-
   peek() { return this.toks[this.i]; }
-
   next() { return this.toks[this.i++]; }
-
   expect(type) {
     const t = this.next();
     if (t.type !== type) throw new Unsupported(`语法错误：期望 ${type} 实得 ${t.type}('${t.value}')`);
     return t;
   }
-
   parseProgram() {
     let node = this.ternary();
     if (this.peek().type === 'ASSIGN') {
@@ -54,7 +39,6 @@ class Parser {
     }
     return node;
   }
-
   ternary() {
     const c = this.or();
     if (this.peek().type === 'QUESTION') {
@@ -66,19 +50,16 @@ class Parser {
     }
     return c;
   }
-
   or() {
     let a = this.and();
     while (this.peek().type === 'OR') { this.next(); a = { k: 'bin', op: '||', a, b: this.and() }; }
     return a;
   }
-
   and() {
     let a = this.equality();
     while (this.peek().type === 'AND') { this.next(); a = { k: 'bin', op: '&&', a, b: this.equality() }; }
     return a;
   }
-
   binLevel(ops, next) {
     let a = next.call(this);
     for (;;) {
@@ -88,12 +69,10 @@ class Parser {
       a = { k: 'bin', op: t.value, a, b: next.call(this) };
     }
   }
-
   equality() { return this.binLevel(new Set(['EQ', 'NE']), this.relational); }
   relational() { return this.binLevel(new Set(['LT', 'GT', 'LE', 'GE']), this.additive); }
   additive() { return this.binLevel(new Set(['PLUS', 'MINUS']), this.multiplicative); }
   multiplicative() { return this.binLevel(new Set(['STAR', 'SLASH', 'PERCENT']), this.unary); }
-
   unary() {
     if (this.peek().type === 'MINUS') {
       this.next();
@@ -101,8 +80,6 @@ class Parser {
     }
     return this.power();
   }
-
-  // 右结合：2^3^2 = 2^(3^2)；指数位置允许一元负号 2^-1
   power() {
     const a = this.atom();
     if (this.peek().type === 'CARET') {
@@ -111,7 +88,6 @@ class Parser {
     }
     return a;
   }
-
   atom() {
     const t = this.next();
     if (t.type === 'NUM') return { k: 'num', v: Number(t.value) };
@@ -152,12 +128,6 @@ class Parser {
 
 const CACHE = new Map();
 
-/**
- * 解析表达式为 AST（带缓存）。
- * @param {string} expr
- * @returns {object} AST（根节点）
- * @throws {Unsupported}
- */
 export function parse(expr) {
   const key = expr;
   let ast = CACHE.get(key);
@@ -168,7 +138,6 @@ export function parse(expr) {
   return ast;
 }
 
-/** 遍历 AST 收集 variable / query 名字（用于输入表登记核对） */
 export function collectReferences(ast, out = { variables: new Set(), queries: new Set(), contexts: new Set() }) {
   switch (ast.k) {
     case 'var': out[ast.ns === 'variable' ? 'variables' : ast.ns === 'query' ? 'queries' : 'contexts'].add(ast.name); break;

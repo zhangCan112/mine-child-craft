@@ -1,13 +1,3 @@
-/* ==== evaluator.mjs ====
- * 名称: molang_evaluator
- * 职责: R1-01 Molang 子集求值——AST + Env → number。Env = { time, length, vars, inputs, prev }；
- *       variable.x = vars[x] ?? inputs[x] ?? 0；query.anim_time/life_time = time；
- *       其余 query 须由输入表登记（inputs['query.<q>']），否则抛 Unsupported（不猜值）；
- *       三角入参为度、反三角输出为度；结果四舍五入 1e-4；NaN/Infinity 原样返回
- * 用法: import { evaluate, Unsupported } from './evaluator.mjs';
- *       evaluate('math.sin(180)', { time: 0, length: null, vars: {}, inputs: {}, prev: undefined });
- * 边界: 纯函数、零依赖、不进引擎；this = env.prev（undefined ⇒ 0，由调用方给同轨道前值）
- */
 import { parse } from './parser.mjs';
 import { Unsupported } from './lexer.mjs';
 
@@ -16,7 +6,6 @@ const RAD2DEG = 180 / Math.PI;
 
 export { Unsupported };
 
-// 函数实现表（三角入参度 → 弧度；反三角输出度）
 export const FN = {
   sin: (d) => Math.sin(d * DEG2RAD),
   cos: (d) => Math.cos(d * DEG2RAD),
@@ -32,7 +21,6 @@ export const FN = {
   sqrt: Math.sqrt,
   exp: Math.exp,
   pow: Math.pow,
-  // molang math.mod 为「向下取整模」：mod(-1, 3) = 2（与 JS % 对负数不同，故不直接用 %）
   mod: (a, b) => a - b * Math.floor(a / b),
   lerp: (a, b, t) => a + (b - a) * t,
   clamp: (a, lo, hi) => Math.min(Math.max(a, lo), hi),
@@ -41,7 +29,6 @@ export const FN = {
 };
 const CONSTS = { pi: Math.PI };
 
-/** 四舍五入到 1e-4；非有限值原样返回（调用方判 skipped） */
 export function round4(x) {
   return Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : x;
 }
@@ -54,7 +41,6 @@ function queryValue(name, env) {
     case 'modified_distance_moved':
       return env.inputs.__dist ?? env.inputs['query.modified_distance_moved'] ?? 0;
     default: {
-      // 输入表登记（键 'query.<name>'）→ 固定值；未登记 ⇒ Unsupported（不猜值）
       if (Object.prototype.hasOwnProperty.call(env.inputs, `query.${name}`)) return env.inputs[`query.${name}`];
       throw new Unsupported(`query.${name} 未支持且未在输入表登记`);
     }
@@ -109,21 +95,12 @@ function evalNode(n, env) {
   }
 }
 
-/**
- * 求值表达式。
- * @param {string} expr
- * @param {{time:number, length:number|null, vars:Record<string,number>,
- *          inputs:Record<string,number>, prev:number|undefined}} env
- * @returns {number}
- * @throws {Unsupported} 子集外语法 / 未登记 query
- */
 export function evaluate(expr, env) {
   const ast = parse(expr);
   const full = { time: 0, length: null, vars: {}, inputs: {}, prev: undefined, ...env };
   return round4(evalNode(ast, full));
 }
 
-/** 便捷：单次求值（time 固定、无变量），供测试 / REPL */
 export function evaluateAt(expr, time = 0, inputs = {}) {
   return evaluate(expr, { time, length: null, vars: {}, inputs, prev: undefined });
 }

@@ -1,13 +1,3 @@
-# ==== bench_meshing.gd ====
-# 名称：bench_meshing
-# 职责：SP-1 桌面 headless 基准 —— 参考网格器（一次性，天光直灌 + 方块光 BFS +
-#       面剔除 + 顶点色/AO + ArrayMesh 上传）与引擎网格器（mc_engine/internal/chunk_mesher）
-#       在同体素 / 同光照输入上分段计时，末行输出单行 JSON，
-#       --impl=both 时退出码 = ratio ≥ 2.0（0 过 / 1 不过 / 2 参数非法）。
-# 边界：参考实现函数保持 W0-06 原样（口径基准）；引擎实现只经 chunk_mesher.build；
-#       Time.get_ticks_usec 只在本 tools 脚本使用。
-# 依赖：mc_engine/internal/chunk_mesher.gd（preload）+ Godot 原生。
-# 变更：W0-06 新建；W1-01 加 --impl=reference|engine|both 与引擎对比字段。
 extends SceneTree
 
 const ChunkMesher := preload("res://mc_engine/internal/chunk_mesher.gd")
@@ -17,7 +7,7 @@ const CELLS := SIZE * SIZE * SIZE
 const AIR := 0
 const STONE := 1
 const GRASS := 2
-# 面表：法线 + 4 顶点（保证从外侧看逆时针，索引 0,1,2 / 0,2,3）
+
 const FACES := [
 	[Vector3(1, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(1, 1, 1), Vector3(1, 0, 1)],
 	[Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(0, 1, 0), Vector3(0, 0, 0)],
@@ -33,7 +23,6 @@ const FACE_NORMALS := [
 ]
 
 var _quiet := false
-
 
 func _initialize() -> void:
 	var sections := 180
@@ -54,12 +43,10 @@ func _initialize() -> void:
 	if sections <= 0 or seed_v < 0 or (impl != "reference" and impl != "engine" and impl != "both"):
 		_fail("bad --sections/--seed/--impl")
 		return
-
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_v
 	noise.frequency = 0.05
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	# 引擎侧调色板派生表与 border（全 1 = 出界实心，与参考口径一致）
 	var pal_opaque := PackedByteArray([0, 1, 1])
 	var pal_solid := PackedByteArray([0, 1, 1])
 	var pal_tint := PackedByteArray([0, 0, 0])
@@ -72,7 +59,6 @@ func _initialize() -> void:
 		b.resize(256)
 		b.fill(1)
 		border.append(b)
-	# W5-01：光照边界（基准口径：边界面全被 border=1 剔除 → 全 0 不影响输出）
 	var sky_border := Array()
 	var block_border := Array()
 	for f in range(6):
@@ -82,7 +68,6 @@ func _initialize() -> void:
 		var bb := PackedByteArray()
 		bb.resize(256)
 		block_border.append(bb)
-
 	var light_usec := 0
 	var mesh_usec := 0
 	var upload_usec := 0
@@ -93,7 +78,6 @@ func _initialize() -> void:
 	var verts_sum := 0
 	var verts_equal := true
 	var ref_arrays: Array = Array()
-
 	for n in range(sections):
 		if impl == "reference" or impl == "both":
 			var t0 := Time.get_ticks_usec()
@@ -132,7 +116,6 @@ func _initialize() -> void:
 				engine_upload_usec += e3 - e2
 				if impl == "both" and not _verts_equal(ref_arrays, e_out):
 					verts_equal = false
-
 	var ms_light := float(light_usec) / 1000.0
 	var ms_mesh := float(mesh_usec) / 1000.0
 	var ms_upload := float(upload_usec) / 1000.0
@@ -160,9 +143,6 @@ func _initialize() -> void:
 	else:
 		quit(0 if ratio >= 2.0 else 1)
 
-
-# 引擎 vs 参考逐顶点相等：位置 / 法线 / 颜色逐分量相等（UV 图集口径与参考 fposmod 不同，
-# 不在对比内；索引按多重集，绕序契约不同）。bench 专用（无内部堆对象要求）。
 func _verts_equal(ref_arr: Array, eng: Dictionary) -> bool:
 	var s: Array = eng["solid"]
 	var rv: PackedVector3Array = ref_arr[Mesh.ARRAY_VERTEX]
@@ -184,18 +164,14 @@ func _verts_equal(ref_arr: Array, eng: Dictionary) -> bool:
 	es.sort()
 	return rs == es
 
-
 func _fail(msg: String) -> void:
 	if not _quiet:
 		printerr("bench_meshing: ", msg)
 	quit(2)
 
-
 func _idx(x: int, y: int, z: int) -> int:
 	return x + SIZE * (z + SIZE * y)
 
-
-# 地形：噪声高度 h ∈ [4,12]，y < h-1 石头、y == h-1 草；随后 RNG 8% 挖洞。
 func _gen_voxels(noise: FastNoiseLite, seed_v: int, n: int) -> PackedByteArray:
 	var v := PackedByteArray()
 	v.resize(CELLS)
@@ -215,8 +191,6 @@ func _gen_voxels(noise: FastNoiseLite, seed_v: int, n: int) -> PackedByteArray:
 				v[_idx(x, y, z)] = b
 	return v
 
-
-# 天光直灌 + 方块光单通道 BFS；返回 [sky: PackedByteArray, block: PackedByteArray]。
 func _gen_light(v: PackedByteArray, seed_v: int, n: int) -> Array:
 	var sky := PackedByteArray()
 	sky.resize(CELLS)
@@ -228,7 +202,7 @@ func _gen_light(v: PackedByteArray, seed_v: int, n: int) -> Array:
 	var block := PackedInt32Array()
 	block.resize(CELLS)
 	var queue := PackedInt32Array()
-	if n % 8 == 7:  # 每 8 个区段放 1 个光源
+	if n % 8 == 7:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_v * 1000 + n
 		for _try in range(64):
@@ -266,21 +240,17 @@ func _gen_light(v: PackedByteArray, seed_v: int, n: int) -> Array:
 		block_b[i] = block[i]
 	return [sky, block_b]
 
-
 func _column_height(v: PackedByteArray, x: int, z: int) -> int:
 	for y in range(SIZE - 1, -1, -1):
 		if v[_idx(x, y, z)] != AIR:
 			return y + 1
 	return 0
 
-
 func _is_solid(v: PackedByteArray, x: int, y: int, z: int) -> bool:
 	if x < 0 or x >= SIZE or y < 0 or y >= SIZE or z < 0 or z >= SIZE:
-		return true  # 出界视为固体 = 剔除
+		return true
 	return v[_idx(x, y, z)] != AIR
 
-
-# 面剔除 + 顶点色 COLOR=(block/15, sky/15, ao, 0)，AO 简化三邻法。
 func _build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_light: PackedByteArray) -> Array:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
@@ -295,7 +265,7 @@ func _build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_light: 
 				for f in range(6):
 					var nrm: Vector3 = FACE_NORMALS[f]
 					if _is_solid(v, x + nrm.x, y + nrm.y, z + nrm.z):
-						continue  # 邻居为固体（含出界）= 剔除
+						continue
 					var base := verts.size()
 					for k in range(4):
 						var corner: Vector3 = FACES[f][k + 1]
@@ -304,8 +274,6 @@ func _build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_light: 
 						var wz := z + corner.z
 						verts.append(Vector3(wx, wy, wz))
 						norms.append(nrm)
-						# AO：三邻法（两个边邻 + 角邻的固体数 s）；光照 = 邻格（W5-01 邻格采样口径，
-						# 出界邻格不可达：border 全 1 时边界面已剔除）
 						var s := _ao_solids(v, x, y, z, nrm, corner)
 						var nl := Vector3i(x + int(nrm.x), y + int(nrm.y), z + int(nrm.z))
 						var bl := block_light[_idx(nl.x, nl.y, nl.z)]
@@ -327,8 +295,6 @@ func _build_arrays(v: PackedByteArray, sky_light: PackedByteArray, block_light: 
 	arrays[Mesh.ARRAY_INDEX] = indices
 	return arrays
 
-
-# 顶点 corner（0/1 坐标）沿法线外侧一层：两边邻 + 角邻的固体数。
 func _ao_solids(v: PackedByteArray, x: int, y: int, z: int, nrm: Vector3, corner: Vector3) -> int:
 	var ox := x + nrm.x
 	var oy := y + nrm.y

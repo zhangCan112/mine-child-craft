@@ -1,23 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* bake-block-atlas.mjs — 票 R2-02 契约 ①：方块贴图图集烘焙器（Node >= 20，零依赖，自带 PNG 编解码）
-    输入 packs/vanilla/blocks/vanilla_blocks.json（方块表 = 方块序 + render_kind）+ packs/vanilla/raw/textures/block/*.png
-      （原料 = import-vanilla.mjs 从 jar 解出的 raw/，不入库、不导入；res:// 里的 textures/block/ 只留运行时图标，
-       票 G-01 起不再作为烘焙输入；raw/ 缺失先运行 node godot/tools/import-vanilla.mjs）
-    输出 packs/vanilla/textures/atlas/block_atlas.png（256×256 = 16×16 格 ×16px；> 256 槽 → 512×512）
-        + packs/vanilla/textures/atlas/block_atlas.json：
-          { "_meta": {size, grid, cell_px, png_sha1, slots, anim?}, "<block id>": { "top"|"side"|"bottom"|"front"|"cross": [u0,v0,u1,v1] } }
-          UV 为归一化格矩形（引擎侧再做 ½ 像素内缩）；同贴图去重共槽；透明通道原样保留（树叶 / 玻璃 / 花草）。
-    分面表 FACES = 方块 → 槽位贴图名（jar 实名；缺省 <name>.png；缺文件硬失败）。变体随机贴图本票取第一张（M2）。
-    票 R2-08 ①：动画条（<name>.png 高 = 帧数 ×16px，帧数 / frametime 读 <name>.png.mcmeta）全部帧烘进图集，
-      布局 cols = ceil(frames / 16) 列 × ceil(frames / cols) 行、首帧格 cell0 = 0；第 k 帧格 = cell0 + k % cols + floor(k / cols)·grid
-      （与 shader 帧格偏移同式；普通贴图取其余空闲格）；方块面映射仍指向首帧格，_meta.anim = {<name>: {cell0, frames, cols, frametime}}
-      用法：node godot/tools/bake-block-atlas.mjs [--verify] [--tints-only]（缺省图集 + 着色类表一并烘）
-    票 R2-08 ②：另烘 packs/vanilla/textures/atlas/block_tints.json —— 读 raw/models/block/<name>.json（沿 parent 链取
-      elements 与 #贴图引用），凡带 tintindex 的面记着色类（面序 +X −X +Y −Y +Z −Z；0 无 / 1 grass / 2 foliage / 3 water）；
-      着色类由 TINT_KIND 表按方块名定，缺表时沿 parent 链名推（tinted_cross → grass、leaves → foliage）、流体 → water；
-      贴图名以 _overlay 结尾的面跳过（草侧叠加层本票不做）。着色类查表是烘焙期工具常数（原版 tintindex 只标「着色」不标色系）。
-    --verify：内存重烘（确定性编码）与落盘 PNG / JSON 的 sha1 比对，全符 exit 0、任一不符 exit 1。 */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -25,7 +8,7 @@ import {createHash} from 'node:crypto';
 
 const GODOT_DIR = path.resolve(import.meta.dirname, '..');
 const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
-// 票 G-01：源贴图改读 jar 解包目录 raw/（.gdignore + gitignore，Godot 不扫描）；res:// textures/block/ 只放运行时图标
+
 const BLOCK_TEX = path.join(PACK, 'raw', 'textures', 'block');
 const OUT_DIR = path.join(PACK, 'textures', 'atlas');
 const PNG_OUT = path.join(OUT_DIR, 'block_atlas.png');
@@ -33,7 +16,7 @@ const JSON_OUT = path.join(OUT_DIR, 'block_atlas.json');
 const sha1 = (b) => createHash('sha1').update(b).digest('hex');
 
 const CELL_PX = 16;
-// 槽位贴图表：缺省 = <name>.png；表值 = {top, side, bottom, front?, cross?}（cross 方块只需 cross）
+
 const FACES = {
   grass_block: {top: 'grass_block_top', side: 'grass_block_side', bottom: 'dirt'},
   oak_log: {top: 'oak_log_top', side: 'oak_log', bottom: 'oak_log_top'},
@@ -46,7 +29,6 @@ const FACES = {
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
 };
 
-// ===== PNG 编解码（仅本工具用；解码支持色型 0/2/3/4/6、位深 1/2/4/8/16、非隔行；编码固定 RGBA8 filter 0）=====
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -109,8 +91,8 @@ function decodePng(buf) {
     const sample = (x, ch) => {
       const bitPos = x * channels * depth + ch * depth;
       const byte = line[bitPos >> 3];
-      if (depth === 8 || depth === 16) return byte; // 16 位取高字节
-      return (byte >> (8 - depth - (bitPos & 7))) & ((1 << depth) - 1); // 1/2/4 位：原始样本值
+      if (depth === 8 || depth === 16) return byte;
+      return (byte >> (8 - depth - (bitPos & 7))) & ((1 << depth) - 1);
     };
     const gray = (v) => (depth === 1 ? v * 255 : depth === 2 ? v * 85 : depth === 4 ? v * 17 : v);
     for (let x = 0; x < w; x++) {
@@ -158,8 +140,6 @@ function encodePng(w, h, rgba) {
   ]);
 }
 
-// ===== 烘焙 =====
-// 票 R2-08 ①：动画条元数据 —— {frames, frametime}（缺 .mcmeta = 单帧；帧数 = 高 / 16）
 function animMeta(name, img) {
   if (img.h === CELL_PX) return null;
   const metaFile = path.join(BLOCK_TEX, `${name}.png.mcmeta`);
@@ -174,7 +154,6 @@ function animMeta(name, img) {
 
 function bake() {
   const defs = JSON.parse(fs.readFileSync(path.join(PACK, 'blocks', 'vanilla_blocks.json'), 'utf8'));
-  // 第一遍：方块 → 面槽 → 贴图名（先收集再分配，动画帧数决定图集尺寸）
   const blocks = {};
   const texNames = new Set();
   for (const def of defs) {
@@ -190,7 +169,7 @@ function bake() {
     }
     blocks[def.id] = out;
   }
-  const anims = {}; // 贴图名 → {frames, frametime, cols, rows}
+  const anims = {};
   let slotTotal = 0;
   for (const name of texNames) {
     const file = path.join(BLOCK_TEX, `${name}.png`);
@@ -207,12 +186,10 @@ function bake() {
     }
   }
   const grid = slotTotal > 256 ? 32 : 16;
-  const cache = new Map(); // 贴图名 → {slot, rgba}
-  const slots = []; // slot → {cell, rgba}（cell = 图集格号）
-  const used = new Set(); // 已占格号（动画帧占 cols 列 × rows 行的整块，其余格按序填普通贴图）
+  const cache = new Map();
+  const slots = [];
+  const used = new Set();
   const cellOf = (e) => [e.cell % grid, Math.floor(e.cell / grid)];
-  // 第二遍：分配格位 —— 动画帧先占块（第 k 帧 = cell0 + k % cols + floor(k / cols)·grid，与 shader 帧格偏移同式；
-  // cell0 = 0 起、cols 列 × rows 行不出图集），普通贴图再按面槽序去重、取最小空闲格
   const animOut = {};
   for (const [name, a] of Object.entries(anims)) {
     if (a.rows > grid) throw new Error(`动画条 ${name} ${a.rows} 行超出 ${grid} 格图集`);
@@ -258,7 +235,6 @@ function bake() {
       nRects += 1;
     }
   }
-  // 写图集：全部槽（动画帧含首帧）各占一格
   for (const e of slots) {
     const [cx, cy] = cellOf(e);
     for (let row = 0; row < CELL_PX; row++) {
@@ -277,14 +253,12 @@ function bake() {
   return {png, json, meta: {size, grid, blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent, bytes: png.length}};
 }
 
-// ===== 票 R2-08 ②：tintindex 面着色类表 =====
 const RAW_MODELS = path.join(PACK, 'raw', 'models', 'block');
-// 产物住 textures/atlas/（与 block_atlas.json 同处）：packs/<包>/blocks/ 单层 *.json 会被 McPacks 当方块表加载（实测登记失败），不可放
+
 const TINTS_OUT = path.join(OUT_DIR, 'block_tints.json');
-// 引擎面序 +X −X +Y −Y +Z −Z（VERTEX_CONTRACT.md）← 模型面名（east/west/up/down/south/north = ±X/±Y/±Z）
+
 const MODEL_FACE_TO_ENGINE = {east: 0, west: 1, up: 2, down: 3, south: 4, north: 5};
-// 着色类表（方块名 → grass / foliage / water）；缺表时沿 parent 链名推、流体 → water
-// （云杉 / 白桦树叶 Java 用常数色 0x619961 / 0x80A755，不走 colormap——本包当前未含，记偏差待后续票）
+
 const TINT_KIND = {
   grass_block: 'grass', short_grass: 'grass', fern: 'grass', bush: 'grass', lily_of_the_valley: 'grass',
   oak_leaves: 'foliage', jungle_leaves: 'foliage', acacia_leaves: 'foliage', dark_oak_leaves: 'foliage',
@@ -299,7 +273,6 @@ function loadModel(name) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 }
 
-// 沿 parent 链：textures 子覆盖父（子先写、父只补缺）、取链上第一个带 elements 的模型（子无则用父）
 function resolveModel(name) {
   const textures = {};
   let elements = null;
@@ -327,7 +300,6 @@ function bakeTints() {
   const kinds = {};
   for (const def of defs) {
     const name = def.id.replace(/^minecraft:/, '');
-    // 着色类：表 > parent 链名推 > 流体
     let kind = TINT_KIND[name] ?? null;
     const res = name === 'water' || def.is_fluid ? {textures: {}, elements: null, chain: []} : resolveModel(name);
     if (kind === null && res.chain.includes('tinted_cross')) kind = 'grass';
@@ -336,7 +308,7 @@ function bakeTints() {
     if (kind === null) continue;
     const faces = [0, 0, 0, 0, 0, 0];
     if (res.elements === null) {
-      if (def.is_fluid) faces.fill(KIND_INT[kind]); // 流体无模型：六面全着色
+      if (def.is_fluid) faces.fill(KIND_INT[kind]);
     } else {
       for (const el of res.elements) {
         for (const [fname, face] of Object.entries(el.faces ?? {})) {
@@ -344,12 +316,12 @@ function bakeTints() {
           if (f === undefined || face.tintindex === undefined) continue;
           let tex = String(face.texture ?? '');
           while (tex.startsWith('#')) tex = String(res.textures[tex.slice(1)] ?? '');
-          if (/_overlay$/.test(tex.replace(/^minecraft:block\//, ''))) continue; // 草侧叠加层跳过
+          if (/_overlay$/.test(tex.replace(/^minecraft:block\//, ''))) continue;
           faces[f] = KIND_INT[kind];
         }
       }
     }
-    if (def.render_kind === 'cross' && faces.some((v) => v > 0)) faces.fill(faces.find((v) => v > 0)); // cross 六面同格同类
+    if (def.render_kind === 'cross' && faces.some((v) => v > 0)) faces.fill(faces.find((v) => v > 0));
     if (faces.some((v) => v > 0)) {
       out[def.id] = faces;
       kinds[name] = kind;
@@ -411,6 +383,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
     console.log(`block_atlas.png: ${r.meta.size}×${r.meta.size}（grid ${r.meta.grid}）${r.meta.bytes} B sha1=${sha1(r.png)}`);
     console.log(`block_atlas.json: ${Buffer.byteLength(r.json)} B`);
   }
-  // 票 R2-08：着色类表随图集一并烘（--tints-only 只烘它）
   writeTints();
 }

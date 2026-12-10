@@ -1,32 +1,18 @@
-/* ==== census.mjs ====
- * 名称: molang_census
- * 职责: R1-01 Molang 语法普查——扫 bedrock-samples animations/*.json（先剥块注释与行注释再 JSON.parse），
- *       按 {query|variable|context}.name / math.<fn> / 运算符计数；分「14 敌对 + 人形」与「全部」两列；
- *       并导出每条表达式（供 118 回放与采样器）
- * 用法: import { stripJsonComments, loadAnimationFile, iterExpressions, censusText } from './census.mjs';
- * 边界: 纯 Node、零依赖、只读；解析失败文件只记录不中断
- */
 import fs from 'node:fs';
 import path from 'node:path';
 
 export const ANIM_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../.cache/bedrock-samples/resource_pack/animations');
 
-// 14 敌对（W7-01 名单）→ 动画文件名（族共用：zombie_villager/husk → zombie；stray/bogged → skeleton；slime 无独立动画文件）
 export const HOSTILE_FILES = [
   'zombie', 'drowned', 'skeleton', 'creeper', 'spider', 'enderman', 'witch', 'phantom', 'creaking',
 ];
 export const HUMANOID_FILES = ['humanoid'];
 export const FOCUS_FILES = ['zombie', 'creeper', 'humanoid'];
 
-/** 剥块注释与行注释（bedrock 动画文件含行注释，直接 JSON.parse 必失败） */
 export function stripJsonComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
-/**
- * 装载一个动画文件。
- * @returns {{ok:true, file:string, data:object}|{ok:false, file:string, error:string}}
- */
 export function loadAnimationFile(file) {
   const full = path.isAbsolute(file) ? file : path.join(ANIM_DIR, file);
   try {
@@ -43,10 +29,6 @@ export function listAnimationFiles() {
 
 export const TRANSFORM_PROPS = new Set(['rotation', 'position', 'scale']);
 
-/**
- * 遍历动画里所有「表达式位置」字符串值（只看 rotation / position / scale；relative_to 等结构键不是轨道）。
- * yields {animation, bone, prop, key, expr}；key = 数组下标（常量数组 / 关键帧值的分量）或对象键（关键帧时间戳）
- */
 export function* iterExpressions(data) {
   const anims = data.animations || {};
   for (const [animName, anim] of Object.entries(anims)) {
@@ -70,7 +52,6 @@ function* iterProp(animName, bone, prop, raw) {
   }
   if (raw && typeof raw === 'object') {
     for (const [k, v] of Object.entries(raw)) {
-      // 关键帧时间戳本身可为表达式
       if (!/^\s*-?\d*\.?\d+\s*$/.test(k)) yield { animation: animName, bone, prop, key: '@time', expr: k, isTime: true };
       yield* yieldScalar(animName, bone, prop, k, v);
     }
@@ -95,7 +76,6 @@ export function isMolangText(s) {
   return typeof s === 'string' && MOLANG_RE.test(s);
 }
 
-/** 单条表达式文本计数（增量累加到 counts） */
 export function censusText(expr, counts) {
   const c = counts;
   c.exprs += 1;
@@ -136,7 +116,6 @@ function newCounts() {
   return c;
 }
 
-/** 扫一组文件 → 汇总计数 + 表达式清单 */
 export function censusFiles(files) {
   const c = newCounts();
   const exprs = [];

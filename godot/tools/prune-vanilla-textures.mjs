@@ -1,26 +1,11 @@
 #!/usr/bin/env node
-// prune-vanilla-textures.mjs — tools
-// 职责: 清理 packs/vanilla/textures/**（不含 atlas/）里没有任何引用的 png（及其 .import / .mcmeta / .uid），
-//       并把保留下来的 .png.import 的导入参数统一为无损、无 mipmap、关闭 Detect 3D（像素风）。
-// interface: node godot/tools/prune-vanilla-textures.mjs [--dry-run | --apply]
-//            --dry-run（默认）只打印统计与删除清单前 50 条；--apply 落盘。幂等：第二次运行 0 改动。
-// 依赖: 仅 node:fs / node:path；引用集来自 mc_engine、packs（不含 raw/）、app、tools、tests、addons/wyvernbox*/ 的文本源。
-// 可测性: 仓库根 npm run prune:textures（dry-run）/ npm run prune:textures:apply；两次 apply 第二次须报 0 删除 0 改写。
-// 禁止事项: 不动 textures/atlas/、packs/vanilla/raw/、addons、引擎与测试代码；不 git 提交；不整目录排除 textures/block（运行时按 id 加载图标）。
-//
-// 引用判定（满足任一即保留）：
-//   1. res:// 完整路径或裸文件名（如 dirt.png）出现在任一文本源里；
-//   2. 目录级保留：文本源里有 `res://packs/<pack>/textures/<dir>/` 后跟格式化占位（%s / %d / ${）的路径模板，
-//      该目录整体保留——**例外** textures/item 与 textures/block：它们的动态拼接结果已由 bake-vanilla-blocks.mjs
-//      回填进 packs/vanilla/items/*.json 与 blocks/*.json，所以按 JSON 引用集逐文件判断（图集的源贴图在 raw/，不在此目录保留）。
-//   3. 其余目录（entity/**、gui/**）只按第 1 条判断。
-// 注意：目录级保留只决定「不删」，不替它们改写 import 参数之外的东西；import 参数改写作用于全部保留下来的 png。
+
 import fs from 'node:fs';
 import path from 'node:path';
 
 const GODOT = path.resolve(import.meta.dirname, '..');
 const TEX_ROOT = path.join(GODOT, 'packs', 'vanilla', 'textures');
-const KEEP_TOP = 'atlas'; // 永不触碰
+const KEEP_TOP = 'atlas';
 const SOURCE_DIRS = [
   {dir: 'mc_engine', skip: []},
   {dir: 'packs', skip: [path.join('vanilla', 'raw')]},
@@ -47,7 +32,6 @@ function walk(dir, out) {
   return out;
 }
 
-// ---- 1. 收集文本源 ----
 const sourceFiles = [];
 for (const s of SOURCE_DIRS) {
   const root = path.join(GODOT, s.dir);
@@ -60,30 +44,26 @@ for (const s of SOURCE_DIRS) {
   }
 }
 
-const referencedFiles = new Set(); // 例如 "dirt.png"
-const templateDirs = new Map();    // "textures/item" -> [出处...]
+const referencedFiles = new Set();
+const templateDirs = new Map();
 const RES_RE = /res:\/\/packs\/[a-z]+\/textures\/([A-Za-z0-9_./]+)/g;
 
 for (const file of sourceFiles) {
   const text = fs.readFileSync(file, 'utf8');
   const rel = path.relative(GODOT, file).replace(/\\/g, '/');
-  // 目录级模板：res://packs/<pack>/textures/<...>/ 后在同一个字符串字面量内出现占位
   for (const m of text.matchAll(RES_RE)) {
     const tail = text.slice(m.index + m[0].length);
     const lit = tail.split(/["'\n]/)[0];
     if (!PLACEHOLDER.test(lit)) continue;
-    // 正则以「目录/」结尾捕获，组内即目录（可多级，如 gui/sprites/hud）
     const dir = 'textures/' + m[1].replace(/\/$/, '');
     if (!templateDirs.has(dir)) templateDirs.set(dir, new Set());
     templateDirs.get(dir).add(rel + ':' + (text.slice(0, m.index).split('\n').length));
   }
-  // 完整路径引用：把 res://packs/<pack>/textures/<rel>.png 归一成 <rel>
   for (const m of text.matchAll(/packs\/[a-z]+\/textures\/([A-Za-z0-9_./-]+\.png)/g)) {
     referencedFiles.add(m[1]);
   }
 }
 
-// ---- 2. 扫描删除范围 ----
 const allPng = walk(TEX_ROOT, []).filter((p) => p.endsWith('.png'));
 const inScope = [];
 for (const p of allPng) {
@@ -94,21 +74,18 @@ for (const p of allPng) {
 
 const keep = [];
 const remove = [];
-// item / block 的动态拼接结果已由 bake-vanilla-blocks.mjs 回填进 packs/vanilla/items/*.json 与 blocks/*.json，
-// 这两个目录内部按 JSON 引用集逐文件判断；其它模板目录整体保留。
+
 const JSON_BACKED_DIRS = new Set(['textures/item', 'textures/block']);
 for (const f of inScope) {
   const dir = 'textures/' + path.posix.dirname(f.rel);
   let keepIt = referencedFiles.has(f.rel) || (templateDirs.has(dir) && !JSON_BACKED_DIRS.has(dir));
   if (!keepIt) {
-    // 兜底：裸文件名出现在任一文本源
     const base = path.posix.basename(f.rel);
     if (referencedFiles.has(base)) keepIt = true;
   }
   (keepIt ? keep : remove).push(f);
 }
 
-// ---- 3. import 参数改写（保留下来的） ----
 const importTargets = [
   {key: 'detect_3d/compress_to', value: '0'},
   {key: 'mipmaps/generate', value: 'false'},
@@ -127,7 +104,6 @@ for (const f of keep) {
   if (out !== src) importRewrites.push({file: imp, content: out});
 }
 
-// ---- 4. 落盘 / 报告 ----
 const deleteTargets = [];
 for (const f of remove) {
   for (const ext of ['', '.import', '.mcmeta', '.uid']) {

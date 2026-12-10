@@ -1,10 +1,5 @@
 'use strict';
-/* W2-07 — JS 批量桥 Node 对拍锁（票 docs/mc-base/tickets/W2-07-js-batch-adapter.md 验收 2）
-   ① vm 跑 mesh_gen_bridge.gd 的 JS_SRC（// <js-batch> … // </js-batch>）：
-      scan 16 区段 → 出参与 GDScript scan 记录 wire 逐字节相同；
-      gen 9 区块 → 解码 canonical pal/ids SHA 与 fixture 逐区段相同；
-   ② fixture 记参考文件 SHA（chunk_mesher.gd / gen/*.gd）：源码变更未重生成 fixture → 红并提示重生成命令。
-   fixture 由 godot/tools/bridge_fixture.tscn 生成（票内备用 tscn 路径，-s 直跑 gen/*.gd 编译不可行）。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -35,8 +30,8 @@ function parseFixture() {
     const solid = Uint8Array.from(take(np));
     const border = Uint8Array.from(take(1536));
     const vox = Uint8Array.from(take(4096));
-    take(4096); take(4096); take(np); take(np * 6); // sky/block/tint/cells
-    take(1536); take(1536); // W5-01：emit 邻格采样光照边界 sky_border/block_border
+    take(4096); take(4096); take(np); take(np * 6);
+    take(1536); take(1536);
     const n = u32();
     assert.strictEqual(n, 1, 'scan wire n');
     const hdr = u32();
@@ -135,12 +130,11 @@ test('W2-07 JS scan 与 GDScript scan 记录逐字节相同（16 区段）', () 
   }
 });
 
-// gen 出参解码（镜像 mesh_gen_bridge.decode_gen_output：canonical 去重 + land_top 依 h）
 function decodeGen(rawBytes, hsets) {
   let p = 0;
   const u8 = () => rawBytes[p++];
   const u16 = () => { const v = rawBytes[p] | (rawBytes[p + 1] << 8); p += 2; return v; };
-  const n = u8(); // n_cols（出参无角色表）
+  const n = u8();
   const cols = [];
   for (let c = 0; c < n; c++) {
     const h = hsets[c];
@@ -190,9 +184,6 @@ function decodeGen(rawBytes, hsets) {
   return cols;
 }
 
-/* 票 R2-04：JS scan 三态（pal_opaque / border 值 2 = 分层实心）口径锁 —— 与 GUT test_layers_cull_self 同夹具同预期：
-   叶(0,0,0) 叶(1,0,0) 石(2,0,0)，border 全 0 → 16 面：叶0 六 / 叶1 五（+X 邻石剔）/ 石2 五（−X 邻叶 ≠0 仍遮挡）；
-   ao 每字段 ≤ 3 且记录高位 0（三邻和钳位 mini(·,1)，2 不溢 2 bit 字段）。 */
 test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT 同口径）', () => {
   const batch = makeBatch(loadJsSrc());
   const idx = (x, y, z) => x + 16 * (z + 16 * y);
@@ -225,7 +216,6 @@ test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT
   for (const f of [1, 2, 3, 4, 5]) want.push(`1,0,0,${f}`);
   for (const f of [0, 2, 3, 4, 5]) want.push(`2,0,0,${f}`);
   assert.deepStrictEqual(keys, want, '逐面键 = GUT test_layers_cull_self 同预期');
-  // 两叶孤块 12 面（单棵×2 − 公共剔面 0）；旧口径叶=1 时 10 面（对照，确认规则生效）
   const vox2 = new Uint8Array(4096);
   vox2[idx(0, 0, 0)] = 2;
   vox2[idx(1, 0, 0)] = 2;
@@ -239,7 +229,6 @@ test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT
   };
   assert.strictEqual(run(opaque), 12, '叶|叶 12 面');
   assert.strictEqual(run(Uint8Array.of(0, 1, 1)), 10, '旧口径（叶=1）10 面');
-  // border 三态：叶 (0,0,0) 的 −X 面 —— border[1] 填 2 → 发面（6）；填 1 → 剔（5）
   const vox1 = new Uint8Array(4096);
   vox1[idx(0, 0, 0)] = 2;
   const runB = (bv) => {
@@ -256,10 +245,6 @@ test('R2-04 JS scan 三态：叶|叶不剔、叶|石互剔、AO 钳位（与 GUT
   assert.strictEqual(runB(1), 5, 'border=1（邻区段石）→ −X 面剔');
 });
 
-/* 票 R2-11：JS scan 棱口径锁 —— 与 GUT test_edge_rim_ao_* 同夹具同预期：
-   区段顶层边缘格 (15,15,5) / 底层边缘格 (15,0,5) / 角格 (15,15,0) 的孤立方块，四邻（边界面）全 0 →
-   6 面照发（本票不改面数）、24 个 AO 字段全 0。修前 (15,15,5) 顶面 ao = 0220（棱格幻影实心）。
-   对照：孤块放区段正中 (8,8,8) 时 24 个 AO 字段同为 0（棱清理不动区段内采样）。 */
 test('R2-11 JS scan 棱：顶层 / 底层边缘格与角格的 AO 无幻影实心，面数不变', () => {
   const batch = makeBatch(loadJsSrc());
   const idx = (x, y, z) => x + 16 * (z + 16 * y);

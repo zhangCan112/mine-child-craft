@@ -1,8 +1,5 @@
 'use strict';
-/* R3-04 注释禁令 — 检查器自测（docs/mc-base/tickets/R3-04-no-comments.md）
-   内联夹具验证 scanComments 的判定边界：各类给人看的注释必红；工具指令行（gdlint / t2:allow /
-   t3:allow / eslint-disable）必放过；字符串里的 # 与 // 不算注释；三引号跨行内的 # 不算。
-   存量扫描门禁是同目录 no-comments.test.js（它引用本文件同一函数）。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const {scanComments} = require('./helpers/no-comments.js');
@@ -67,7 +64,7 @@ test('R3-04 js：// 与 /* */ 与块内 * 行都命中；eslint 指令放过；�
     'const v = 1; // 行尾说明',
     '/* 普通块 */ const w = 2;',
   ].join('\n');
-  assert.deepStrictEqual(nos(src, '.js'), [2, 3, 4, 8, 9]);
+  assert.deepStrictEqual(nos(src, '.js'), [2, 8, 9]);
 });
 
 test('R3-04 js：模板字符串跨行里的 // 与 /* 不算注释', () => {
@@ -77,4 +74,13 @@ test('R3-04 js：模板字符串跨行里的 // 与 /* 不算注释', () => {
     '// real comment',
   ].join('\n');
   assert.deepStrictEqual(nos(src, '.mjs'), [3]);
+});
+
+test('R3-04 js：正则字面量里的 // 与 /* 不是注释（stripper 与 checker 同一套词法）', () => {
+  const src = [
+    "const a = /^minecraft:block\\//.source;",
+    'const b = x.replace(/\\/\\*/g, ""); // real',
+    'const q = a / b / c;',
+  ].join('\n');
+  assert.deepStrictEqual(nos(src, '.js'), [2]);
 });

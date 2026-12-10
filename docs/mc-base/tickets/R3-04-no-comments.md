@@ -42,9 +42,13 @@
 | 1 | 门禁体系 + 归档 + `godot/app`（4 文件） | 56 | ✅ 提交 `3e3095db` | test:fast 76/76 ×3；smoke six 绿 |
 | 2 | `godot/mc_engine`（83 文件 = 81 gd + 2 gdshader） | 2305 | ✅ | lint 零命中；test:fast **77/77** ×2（含 fixture SHA + canonical parity）；GUT **16 套件 175 例 0 失败**（玩家物理 / 战斗 / AI / 实体 / 昼夜 / 光照 / 调度器 / play 全链） |
 | 3 | `godot/packs`（37 文件） | 647 | ✅ | lint 零命中；test:fast 77/77；bridge_fixture 重生成 + canonical parity 5/5；GUT **15 套件 141 例 0 失败**；顺带修两处存量缺陷（见下） |
-| 4 | `godot/tests`（90 文件） | 2367 | ⏳ | |
-| 5 | `godot/tools`（60 文件 gd + 32 js） | 1243 + 457 | ⏳ | |
-| 6 | `test/mc-engine`（js 门禁） | ≈1100 | ⏳ | |
+| 4 | `godot/tests`（91 文件） | 2388 | ✅ 提交 `7a1b119d` | 全量 GUT 84 套件 / 646 例 / 3 红（全是已登记旧例）；无套件解析失败 |
+| 5 | `godot/tools`（28 gd + 32 js/mjs） | 615 + 457 | ✅ | gd：code 序列相同；js：行数守恒 + `node --check` 32/32 + token 序列相同；molang 测试 26/26；`prune:textures` 结果不变 |
+| 6 | `test/mc-engine`（17 js 门禁 + helper） | 263 | ✅ | **门禁清完自己照跑**：fast 78/78 ×2 |
+
+**范围全部清零（2026-12-10 13:08）**：`godot/{app,mc_engine,packs,tests,tools}` + `test/mc-engine` 共 **296 文件**、**给人看的注释 0 行**（固定检查器全扫）；`no-comments.test.js` 的 `SCOPES` 已扩到全量、`PENDING` 清空。全量 GUT 84 套件 / 646 例，3 红全是交接文档 §2 与 R2-12 早已登记的顺序 / 负载敏感旧例。
+
+**不扫**（按设计）：`addons/`（第三方）、`.cache` / `.godot` / `test-results` / `node_modules`、`godot/export/`（Godot 导出产物，已 gitignore）、旧网页版 `js/` / `server.js` / `test/*.test.js`（PO 裁决 ①）。
 
 ### 清注释前做的设计盘点（这是本步真正的设计工作，不是机械删除）
 
@@ -63,7 +67,15 @@
 
 **③ 新门禁 `test_event_subscriptions`（5 例）**：T4 只断言引擎 emit 的载荷类型，不断言订阅者收得到。两层：arity（`Callable.get_argument_count()` ≥ 载荷个数，遍历 `Mc.events._subs`）+ 行为（真实载荷实弹派发，含「个数对、类型错 ⇒ 静默跳过」的实证用例 + 幼年北极熊出现率）。
 
+### JS 词法器（清 js 批的核心工具，三轮自测迭代）
+
+`test/mc-engine/helpers/strip-js.js`：JS 注释剥离必须做**词法级**——`//` 与 `/* */` 是注释，但 `'…'` / `"…"` / `` `…` `` 字符串与 `/regex/` 字面量里的不是。正则判定用「前一个有效 token 是否为表达式位置」（行首 / 运算符 / `( [ { , ; : =` / 关键字之后 → `/` 是正则；标识符 / `) ]` / 字面量之后 → 除号）；模板字符串用显式栈跟踪 `` ` `` 与 `${}` 嵌套。 stripper 与 checker（`no-comments.js` 的 `scanJs`）**委托同一套词法**，不会出现「剥得对、查错」。自测 `strip-js-self.test.js` 8 例 + `no-comments-self.test.js` 7 例。
+
+三轮自测各抓出一个真 bug：① 正则里的 `//` 被当注释（安全网拒绝整批，零写入）→ 加正则识别；② 跨行块注释行数不守恒（行号会漂）→ 为被吞的换行补空行；③ 嵌套模板 `` `a${`x`}b` `` 提前闭合 → 显式栈。另：第一版把**行首缩进全吞**（`lineStart` 逻辑错），清出的 50 个 js 全部顶格——token / 语法未变所以门禁没拦，但可读性差；修词法器后从 git 还原重清，并加「行首缩进保留」自测。
+
 ### 踩坑
+- **`git checkout HEAD -- <glob>` 会连带冲掉同文件的未提交改动**：为修复缩进 bug 还原 50 个 js 重清时，`test/mc-engine/*.js` 这个 glob 把我**同轮尚未提交**的改动一并还原了——`no-comments.js` 的委托版 `scanJs`（退回旧的逐行实现 → 对正则里的 `//` 误报 4 处）、`no-comments-self.test.js` 的两个新用例、`no-comments.test.js` 的全量 `SCOPES`。靠「门禁报的误报与 bisect 结果矛盾」→「`stripJs(src)` 0 命中但 `scanJs(src)` 2 命中」→「同一输入两个函数结果不同 ⇒ 加载的不是同一份代码」追出来。**纪律**：还原只按**明确文件清单**（`git ls-files` 先列再 checkout），不用宽 glob；且一批改动提交后再做会触碰同批文件的操作。
+- 门禁报的行号可信：本轮几次「以为检查器误报」，最终都是检查器对、我的推理错（`_r304_t3_equiv` 的 global_allow 漏算、handler 签名类型不符、正则字面量）。
 - **清注释暴露了一条一直假绿的测试（重要）**：`t1-api-registry` 的「EVENTS 名表 = API §3.10」断言用非贪婪正则 `\[([\s\S]*?)\]` 抓名表，而 `furnace_progress` 行尾注释里写着「载荷 [pos: Vector3i, burn: float, cook: float]」——正则在**注释里的第一个 `]`** 处提前终止，W8-02 登记的 `explosion` 事件**从未被数到**；当时期望表漏更新本该红，却因注释里的括号侥幸通过。注释一清，测试第一次真实数到 22 个名字 → 红。修法：名表比对改用剥注释文本（`processGd().text`，保留 `&"name"` 字面量），期望表补 `explosion`，并加红自证（夹具注释里带方括号 → 剥注释后数全 3 个、原文匹配漏 1 个）。**教训**：靠原文正则匹配源码的门禁，会被注释内容干扰；一律先 `processGd` 再匹配。
 - gdshader 不能用 `processGd` 校验（它只认 GDScript 的 `#`）⇒ 清注释脚本对 shader 走独立的 token 序列比对（按 GLSL `//` 与 `/* */` 剥后按空白切 token）。安全网第一次就因这个拒绝了整批（零文件写入）——正确行为。
 - 检查器自测先抓出检查器自身两个 bug（GD 指令正则少剥 `#`；JS 模板字符串不跨行）——先写自测的价值。

@@ -1,11 +1,3 @@
-// ==== fetch-minecraft-data.mjs ====
-// 名称: fetch-minecraft-data
-// 职责: 从 unpkg 拉取 minecraft-data@3.117.0 data/pc/1.21.4 的 12 个 JSON,
-//       校验(sha1/字节)后放置到 packs/vanilla/raw/minecraft-data, 写 raw-manifest.json
-// 用法: node godot/tools/fetch-minecraft-data.mjs [--verify]
-//       --verify 不下载, 只对已放置文件重算 sha1 与清单比对
-// 边界: 零依赖(Node >= 20), 不解析数据内容; 下载经 curl.exe, 串行(<= 3 并发约束)
-// 实现: spawnSync curl.exe -k -L -C - --fail --retry 3 --retry-delay 2, stdio inherit
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -20,13 +12,12 @@ const FILES = [
   'enchantments', 'effects', 'materials', 'particles', 'tints', 'biomes',
 ];
 
-// S1: fileURLToPath 解码 %20 等转义，仓库路径含空格/中文也不写错目录
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-// S2: 缓存目录含版本号，升级 minecraft-data 版本不会静默复用旧数据
+
 const CACHE_DIR = path.join(ROOT, '.cache', 'mcdata', VERSION);
 const RAW_DIR = path.join(ROOT, 'packs', 'vanilla', 'raw', 'minecraft-data');
 const MANIFEST = path.join(ROOT, 'packs', 'vanilla', 'raw-manifest.json');
-// S2: sha1 是期望值（mcdata-expected.json 钉定），首拉即比；缺失钉定视为配置错误
+
 const EXPECTED = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'mcdata-expected.json'), 'utf8'));
 if (EXPECTED.version !== VERSION || EXPECTED.mc !== MC) {
   console.error('mcdata-expected.json 版本与脚本不符: ' + EXPECTED.version + ' != ' + VERSION);
@@ -37,7 +28,6 @@ function sha1Of(buf) {
   return createHash('sha1').update(buf).digest('hex');
 }
 
-// 已存在且 JSON 可解析且 sha1 与期望值一致 → 跳过下载（缓存损坏/被篡改会自动重拉）
 function cacheIsGood(name) {
   const p = path.join(CACHE_DIR, name + '.json');
   if (!fs.existsSync(p)) return false;
@@ -89,7 +79,6 @@ if (verifyOnly) {
     }
     const buf = fs.readFileSync(p);
     const sha1 = sha1Of(buf);
-    // S3: 清单缺键先判空报错，不炸装具
     const rec = section.files[name];
     if (!rec) {
       console.error('MISSING in manifest: ' + name);
@@ -114,7 +103,6 @@ for (const name of FILES) {
   if (!cacheIsGood(name)) download(name);
   const cachePath = path.join(CACHE_DIR, name + '.json');
   const buf = fs.readFileSync(cachePath);
-  // 校验: JSON 可解析 + sha1 与期望值一致（S2: 首拉即比，不符即红）+ 字节数 > 0
   try {
     JSON.parse(buf.toString('utf8'));
   } catch (e) {

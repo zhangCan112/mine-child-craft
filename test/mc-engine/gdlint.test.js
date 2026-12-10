@@ -1,8 +1,5 @@
 'use strict';
-/* gdlint 门禁（票 W0-02 / R1-05）：gdlint（gdtoolkit）不在 PATH → skip；
-   GDLINT_REQUIRED=1 或 CI 下缺 gdlint → 红（CI 门禁）；
-   在 PATH 则 cwd=godot 跑五个目录（mc_engine/packs/tests/app/tools），非 0 退出 → 红。
-   规则集见 godot/.gdlintrc。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');

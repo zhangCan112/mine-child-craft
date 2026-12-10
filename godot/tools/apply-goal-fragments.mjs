@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 'use strict';
-/* apply-goal-fragments.mjs — 票 W7-04 契约 4：
-   把 packs/vanilla/goals/fragments/<id>.json 渲染成 .tres 文本块打印到 stdout（供 W8-01/02 粘贴进
-   entities/<id>.res 的 goals Array[Dictionary]——本工具不直接写 .tres，避免与 W8 def 主体冲突）。
-   用法：node tools/apply-goal-fragments.mjs <id> [id…]   （无参 = 全部 14 敌对） */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +12,6 @@ const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, 'godot', 'packs', 'v
 const HOSTILES = ['zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged',
 	'creeper', 'spider', 'enderman', 'witch', 'slime', 'phantom', 'creaking'];
 
-// ext_resource id：goal 名 snake_case（与文件名一致）
 const snake = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
 function render(id) {

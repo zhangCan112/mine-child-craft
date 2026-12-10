@@ -1,19 +1,9 @@
-## atlas_probe.gd — tool
-## 职责：材质色彩探针（票 R2-02 缺陷段）——vanilla 起世界后在玩家相机前并排挂 3 块 QuadMesh：
-##       ① chunk_material（COLOR.a=0）② chunk_material（COLOR.a=1 tint 乘色）③ StandardMaterial3D albedo=图集（unshaded）；
-##       抓根视口帧读三块中心像素打印 sRGB / 线性值，另读天空一点——定位游戏内整体偏暗来自哪一环（材质 / 相机 / 覆盖层）。
-## interface: 场景入口 tools/atlas_probe.tscn；打印 ATLAS_PROBE a=.. b=.. c=.. sky=.. 后 quit(0)
-## 依赖: Mc 门面（起世界）、chunk_material.tres、packs/vanilla/textures/atlas/block_atlas.png、Godot Image。
-## 可测性: 桌面运行 godot --path godot --windowed --resolution 1280x720 res://tools/atlas_probe.tscn；判定 = 打印行人工比对。
-## 禁止事项: 不 headless（facts 实测不可用）；只读不写任何资源。
 extends Node3D
 
-const CELL := 2  # 草顶槽 2 → 格 (2, 0)
-
+const CELL := 2
 
 func _ready() -> void:
 	_run.call_deferred()
-
 
 func _quad(parent: Node3D, mat: Material, pos: Vector3, xform: Transform3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -34,7 +24,6 @@ func _quad(parent: Node3D, mat: Material, pos: Vector3, xform: Transform3D) -> M
 	mi.position = pos
 	parent.add_child(mi)
 	return mi
-
 
 func _run() -> void:
 	if not Mc.packs.load("res://packs/vanilla"):

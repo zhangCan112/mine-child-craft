@@ -1,11 +1,4 @@
-## facts_furnace_gui.gd — tools
-## 职责：票 W5-03 提示：实测 furnace.png（256×256 图集）中 x ∈ [176, 256] 的非透明连通块包围盒
-##   → 火焰（lit_progress）/ 箭头（burn_progress）两块 UV，供 java_desktop/furnace.tscn 的
-##   AtlasTexture 区域使用。headless 可跑：
-##   godot --headless --path godot -s res://tools/facts_furnace_gui.gd
-## 依赖: Image.load_from_file（headless 可用）；零场景
 extends SceneTree
-
 
 func _init() -> void:
 	var img := Image.load_from_file(
@@ -17,7 +10,6 @@ func _init() -> void:
 	var w := img.get_width()
 	var h := img.get_height()
 	print("size=%dx%d" % [w, h])
-	# 连通块（4 邻）标号；只扫 x ∈ [176, 256)
 	var seen := {}
 	for y in h:
 		for x in range(176, w):

@@ -1,50 +1,38 @@
-## entity_probe.gd — tools
-## 职责：票 R2-12 契约 ③ 剖析探针（只读计时）——载 vanilla → 新世界（slot −1）→ 预热 1 s → 走动 60 s（玩家每物理帧前进 4.317 m/s，同 perf_probe）；
-##   每物理帧把 Mc 子树物理相拆段（时间戳取自 McClock.tick 订阅序 + 插在 Mc 子树里的标记节点；tick 20 Hz = 每 3 个物理帧一次）：
-##   ① 刻前回调 = tick 信号里早于本探针的订阅（时钟 / 自动存档 / 跟随流式 / 刷怪 tick / 包钩子），逐个订阅另出 p50 / p95
-##   ② 实体 AI 刻 = tick 信号里晚于本探针的订阅（全部 McEntity._on_clock_tick：goal / 寻路 / 积分 / 表现层；仅 tick 帧），
-##      并按 def.id 逐实体计时（p50 / p95 / max + 单次最慢样本）
-##   ③ 实体物理帧 = 全部 McEntity._physics_process（move_and_slide；每物理帧）
-##   ④ 其余（world / save / hud / input / game）；并报每帧非冻结 mob 数、实体总数、process 帧间隔超预算比例
-## interface: 无（独立场景 tools/entity_probe.tscn；参数 --seed= --radius= --seconds= --tick-range=N（覆盖 rule entity_tick_range，对照用））
-## 依赖: Mc 门面、packs/vanilla、McEntity._frozen / _on_clock_tick（白盒；订阅换同序计时包装，行为不变）；小探针节点 _Mark
-## 可测性: 桌面实跑 Godot --path godot res://tools/entity_probe.tscn -- --seconds=60；输出 [entity_probe] 行供人工抄录
-## 禁止事项: 不改 rule 数值（仅 --tick-range 对照模式经钩子覆盖 entity_tick_range 一项）；不落盘、不写存档；不进 T1 / T2 / T3 扫描域
 extends Node
 
-const WALK_SPEED := 4.317  # 原版步行速度 m/s（同 perf_probe）
-const _NavScript := preload("res://mc_engine/internal/nav_grid.gd")  # 甲②：读寻路网格缓存大小（白盒）
+const WALK_SPEED := 4.317
+const _NavScript := preload("res://mc_engine/internal/nav_grid.gd")
 
 var _seed := 1
 var _radius := 8
 var _seconds := 60
 var _tick_range := -1.0
-var _no_gen_animals := false  # --no-gen-animals（受控对照：地形生成概率压 0，只剩周期性刷新的 mob）
+var _no_gen_animals := false
 
-var _mark_phys: Node = null  # Mc 内紧随 entities 之后（全部实体 _physics_process 之后）
-var _t0 := 0  # 刻前回调全部结束（本探针 tick 回调）
-var _t1 := 0  # tick 信号发完（Mc.entities 首子标记）
-var _t2 := 0  # 全部实体 _physics_process 结束
-var _tfs := 0  # physics_frame 信号时刻（Mc 子树物理相起点）
+var _mark_phys: Node = null
+var _t0 := 0
+var _t1 := 0
+var _t2 := 0
+var _tfs := 0
 var _t_pf := 0
 var _phase := "entry"
-var _pre_cb_us := 0  # 本 tick 内已包装的刻前回调合计
-var _cb_us: Dictionary = {}  # 刻前订阅名 → PackedInt64Array
-var _ent_us: Dictionary = {}  # def.id → PackedInt64Array（逐实体 _on_clock_tick）
-var _ent_n: Dictionary = {}  # def.id → 已包装实体数
-var _ent_top: Array = []  # 单次最慢样本 [{us, id}]
-var _wrapped: Dictionary = {}  # 实体实例 id → 真
-var _ents: Array[McEntity] = []  # 已包装（物理帧代调）的实体
-var _ent_phys: Dictionary = {}  # def.id → PackedInt64Array（逐实体 _physics_process）
-var _phys_spikes: Array = []  # 本帧最慢实体物理帧 > 5 ms：["id:us"]
-var _s_pre: Array = []  # tick 帧：刻前回调合计
+var _pre_cb_us := 0
+var _cb_us: Dictionary = {}
+var _ent_us: Dictionary = {}
+var _ent_n: Dictionary = {}
+var _ent_top: Array = []
+var _wrapped: Dictionary = {}
+var _ents: Array[McEntity] = []
+var _ent_phys: Dictionary = {}
+var _phys_spikes: Array = []
+var _s_pre: Array = []
 var _s_ai := PackedInt64Array()
 var _s_phys := PackedInt64Array()
 var _s_rest := PackedInt64Array()
 var _s_active := PackedInt32Array()
 var _s_total := PackedInt32Array()
 var _s_wall := PackedInt64Array()
-# 甲② 打点
+
 var _seg_a := PackedInt64Array()
 var _seg_b := PackedInt64Array()
 var _s_items := PackedInt32Array()
@@ -54,9 +42,6 @@ var _frame_now := 0
 var _cols_prev := -1
 var _cols_change_frame := -1000
 
-
-# 尖峰事实：实体所在列 ±1、区段 ±2 内的碰撞盒数；距上一次列数变化（就绪 / 卸载）的物理帧数；
-# 寻路网格缓存是否在本 tick 前后变化（= 有网格被重建）；该帧活跃 mob 数、该实体是否带寻路、是否冻结
 func _spike_facts(id: String, us: int, ent) -> Dictionary:
 	var cache_before: int = _NavScript._ground_cache.size()
 	var p: Vector3 = ent.global_position
@@ -84,7 +69,6 @@ func _spike_facts(id: String, us: int, ent) -> Dictionary:
 		"vlen": snappedf((ent.velocity as Vector3).length(), 0.01), "y": snappedf(p.y, 0.1),
 	}
 
-
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
@@ -98,7 +82,7 @@ func _ready() -> void:
 		elif arg == "--no-gen-animals":
 			_no_gen_animals = true
 		elif arg == "--cell-cache":
-			_NavScript._cell_cache_enabled = true  # 对照：打开寻路按格缓存（缺省关）
+			_NavScript._cell_cache_enabled = true
 		else:
 			printerr("entity_probe: unknown arg: " + arg)
 			get_tree().quit(2)
@@ -115,7 +99,6 @@ func _ready() -> void:
 			if _no_gen_animals and name == &"spawn_gen_passive_chance":
 				return 0.0
 			return base.call(name, default) if base.is_valid() else default)
-	# 探针就位须早于任何实体 spawn（tick 订阅序 = 连接序）：刻前各订阅换同序计时包装，本探针的刻前结束标记排在其后
 	_wrap_tick_connections()
 	Mc.clock.tick.connect(_on_tick_pre)
 	get_tree().physics_frame.connect(_on_phys_frame)
@@ -141,31 +124,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().quit()
 
-
 func _on_tick_pre(_n: int) -> void:
 	_t0 = Time.get_ticks_usec()
 	_s_pre.append(_pre_cb_us)
 	_pre_cb_us = 0
 
-
 func _on_ai_done() -> void:
 	_t1 = Time.get_ticks_usec()
-
 
 func _on_phys_done() -> void:
 	_t2 = Time.get_ticks_usec()
 
-
 func _on_phys_frame() -> void:
 	_tfs = Time.get_ticks_usec()
-
 
 func _process(_delta: float) -> void:
 	var t := Time.get_ticks_usec()
 	if _phase == "record" and _t_pf > 0:
 		_s_wall.append(t - _t_pf)
 	_t_pf = t
-
 
 func _physics_process(delta: float) -> void:
 	var t3 := Time.get_ticks_usec()
@@ -174,8 +151,8 @@ func _physics_process(delta: float) -> void:
 		if has_tick:
 			_s_ai.append(_t1 - _t0)
 		else:
-			_seg_a.append(maxi(0, _t1 - _tfs))  # 非 tick 帧：物理相起点 → tick 信号发完（Mc.entities 自身 + 其前面的节点）
-			_seg_b.append(maxi(0, _t2 - _t1))  # 非 tick 帧：各实体 _physics_process
+			_seg_a.append(maxi(0, _t1 - _tfs))
+			_seg_b.append(maxi(0, _t2 - _t1))
 		_s_phys.append(maxi(0, _t2 - _tfs))
 		_s_rest.append(t3 - _t2)
 		var active := 0
@@ -204,8 +181,6 @@ func _physics_process(delta: float) -> void:
 	_t0 = 0
 	_t2 = 0
 
-
-# 刻前订阅 → 同序计时包装（此刻已有的订阅 = autoload 级；实体的订阅在此之后才连，不在此表）
 func _wrap_tick_connections() -> void:
 	var orig: Array = []
 	for c: Dictionary in Mc.clock.tick.get_connections():
@@ -226,8 +201,6 @@ func _wrap_tick_connections() -> void:
 			arr.append(us)
 			_pre_cb_us += us, flags)
 
-
-# 逐实体 tick 订阅 → 计时包装（按 def.id 归并）；录制期每 30 物理帧补包新 spawn 的实体
 func _wrap_entities() -> void:
 	if _phase != "record":
 		return
@@ -244,7 +217,6 @@ func _wrap_entities() -> void:
 			_ent_n[id] = 0
 		_ent_n[id] = int(_ent_n[id]) + 1
 		var arr: PackedInt64Array = _ent_us[id]
-		# 不在 lambda 里捕获实体本身（实体被释放后 lambda 捕获逐次报错刷屏）；字典持引用，调用前判有效
 		var rec := {"e": e}
 		Mc.clock.tick.connect(func(n: int) -> void:
 			var ent: Variant = rec.get("e")
@@ -254,16 +226,12 @@ func _wrap_entities() -> void:
 			ent._on_clock_tick(n)
 			var us := Time.get_ticks_usec() - t
 			arr.append(us)
-			# 票 R2-12 甲②：单实体 tick > 30 ms 的尖峰打点（该帧的周边事实，定位来源用）
 			if us > 30000 and _phase == "record":
 				_spikes.append(_spike_facts(String(id), us, ent))
 			_ent_top.append({"us": us, "id": String(id)}))
 
-
-# Mc.entities 首子标记：tick 信号已发完（全部实体 _on_clock_tick 之后、实体 _physics_process 之前）
 func _drive_phys(_delta: float) -> void:
 	_t1 = Time.get_ticks_usec()
-
 
 func _report() -> void:
 	var n := _s_phys.size()
@@ -303,10 +271,7 @@ func _report() -> void:
 		act[n / 2], act[mini(n - 1, int(n * 0.95))], act.back(), tot[n / 2], tot[mini(n - 1, int(n * 0.95))], tot.back()])
 	print("[entity_probe] process_frames=%d interval p50/p95/p99/max ms=%s over16.7=%d (%.1f%%) over50=%d" % [
 		wall.size(), _q(wall), _over(wall, 16667), 100.0 * _over(wall, 16667) / maxf(1.0, wall.size()), _over(wall, 50000)])
-
-
 	print("[entity_probe] collider_faces(section trimesh) %s" % _collider_face_stats())
-	# 甲②：非 tick 帧的物理相拆两段（定位全冻结对照里实体物理帧 p95 的余量）+ 尖峰事实表
 	var sa := _sorted(_seg_a)
 	var sb := _sorted(_seg_b)
 	var it := _sorted_i(_s_items)
@@ -315,7 +280,6 @@ func _report() -> void:
 	print("[entity_probe] entity_ticks_over_30ms n=%d" % _spikes.size())
 	for s: Dictionary in _spikes.slice(0, 14):
 		print("[entity_probe] spike %s" % str(s))
-
 
 func _collider_face_stats() -> String:
 	var counts: Array = []
@@ -346,31 +310,26 @@ func _collider_face_stats() -> String:
 	var ts := "trimesh=0" if counts.is_empty() else "trimesh n=%d faces p50=%d max=%d" % [trimesh, counts[counts.size() / 2], counts.back()]
 	return "%s | %s | chunk_root_nodes=%d" % [bs, ts, nodes]
 
-
 func _sorted(a) -> Array:
 	var out := Array(a)
 	out.sort()
 	return out
-
 
 func _sorted_i(a: PackedInt32Array) -> Array:
 	var out := Array(a)
 	out.sort()
 	return out
 
-
 func _q(s: Array) -> String:
 	var n := s.size()
 	return "%.3f / %.3f / %.3f / %.3f" % [s[n / 2] / 1000.0, s[mini(n - 1, int(n * 0.95))] / 1000.0,
 		s[mini(n - 1, int(n * 0.99))] / 1000.0, s.back() / 1000.0]
-
 
 func _sum_ms(s: Array) -> float:
 	var n := 0
 	for v in s:
 		n += int(v)
 	return n / 1000.0
-
 
 func _over(s: Array, thr: int) -> int:
 	var n := 0
@@ -379,15 +338,11 @@ func _over(s: Array, thr: int) -> int:
 			n += 1
 	return n
 
-
-# 探针节点：自己的 _physics_process 入口即发 hit（父节点 _physics_process 之后、各自其余子节点之前 / 之后）
 class _Mark extends Node:
 	signal hit
 	signal drive
-
 	func _ready() -> void:
 		set_physics_process(true)
-
 	func _physics_process(delta: float) -> void:
 		hit.emit()
 		drive.emit(delta)

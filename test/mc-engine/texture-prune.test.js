@@ -1,7 +1,5 @@
 'use strict';
-/* 死贴图门禁（自检报告 A6 / docs/godot-reset/resource-scene-audit.md）：
-   prune-vanilla-textures.mjs 干跑，出现可删贴图即红并列出文件；
-   防回潮——res:// 里不得新增无引用贴图。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');

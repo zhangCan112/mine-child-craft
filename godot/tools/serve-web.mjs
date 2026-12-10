@@ -1,10 +1,3 @@
-// ==== serve-web.mjs（tool）====
-// 名称：serve-web
-// 职责：W1-02 Web 实测本地静态服务 —— 零依赖 node:http，仅绑 127.0.0.1:8090，
-//       根目录固定 godot/export/web/，供 Chrome 打开 index.html?scene=proto。
-// 边界：只做静态文件与 MIME，不做任何代理/缓存协商；不是游戏服务器。
-// 依赖：node 内建 http/fs/path/url；无第三方包。
-// 变更：W1-02 新建。
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';

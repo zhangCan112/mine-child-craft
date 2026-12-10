@@ -1,13 +1,3 @@
-# ==== facts_hud.gd ====
-# 名称：facts_hud
-# 职责：HUD GUI scale 事实核查（票 W4-01 契约 1）——① 枚举 SubViewportContainer / SubViewport /
-#       DisplayServer 中名含 stretch|scale|shrink|filter|size 的属性与默认值；② 320×240 子视口放
-#       9×9 纯红块，用"容器 scale = 2.5"与"stretch = true + stretch_shrink = 3"各抓一次图，
-#       统计红块边缘是否出现中间色（插值）；③ 同脚本 --headless 下再抓一次图（尺寸 > 0 且非全黑
-#       ⇒ "headless 可截图"）。结论落 .scratch/mc-engine/hud-facts.md（桌面）/ hud-facts-headless.md。
-# 边界：只读引擎 API + 临时节点；不碰 Mc / 游戏世界；调试日志写 $TEMP。
-# 依赖：无（SceneTree 自足脚本，桌面非 headless -s 运行）。
-# 变更：W4-01 新建。
 extends SceneTree
 
 const _OUT_DESKTOP := "hud-facts.md"
@@ -15,10 +5,8 @@ const _OUT_HEADLESS := "hud-facts-headless.md"
 
 var _lines: Array[String] = []
 
-
 func _initialize() -> void:
 	_main.call_deferred()
-
 
 func _main() -> void:
 	var headless := DisplayServer.get_name() == "headless"
@@ -29,7 +17,6 @@ func _main() -> void:
 	_dump_display_server()
 	_lines.append("")
 	if headless:
-		# dummy RenderingServer：texture_2d_get 为 null（引擎 ERROR），不抓图，直接记结论
 		_lines.append("## 抓图（headless）")
 		_lines.append("- root.get_texture().get_image() = null（RenderingServer dummy，texture_2d_get null）")
 		_lines.append("- headless 结论：不可截图 → 截图断言一律走桌面非 headless（plan §4.9 实测复核）")
@@ -51,8 +38,6 @@ func _main() -> void:
 	print("FACTS_OK ", out_name)
 	quit(0)
 
-
-# ① 属性枚举：名含 stretch|scale|shrink|filter|size 的属性与默认值
 func _dump_properties(cls_name: String, obj: Object) -> void:
 	_lines.append("## %s 属性（默认值）" % cls_name)
 	var key := ["stretch", "scale", "shrink", "filter", "size"]
@@ -74,12 +59,9 @@ func _dump_properties(cls_name: String, obj: Object) -> void:
 		_lines.append("- get_name() = %s" % DisplayServer.get_name())
 		_lines.append("- window_get_size() = %s" % str(DisplayServer.window_get_size()))
 
-
 func _dump_display_server() -> void:
-	pass  # 已并入 _dump_properties 尾部（DisplayServer 无 get_property_list）
+	pass
 
-
-# ② 320×240 子视口 + 9×9 纯红块：scale = 2.5 与 stretch_shrink = 3 各抓一图，数红块边缘中间色
 func _capture_cases() -> void:
 	var container := SubViewportContainer.new()
 	root.add_child(container)
@@ -95,7 +77,6 @@ func _capture_cases() -> void:
 	vp.add_child(block)
 	for i in range(3):
 		await process_frame
-
 	var img := root.get_texture().get_image()
 	_lines.append("## 抓图（desktop）")
 	_lines.append("- root 图像尺寸 = %s，非空 = %s" % [str(img.get_size()) if img != null else "null", str(img != null and not img.is_empty())])
@@ -103,8 +84,6 @@ func _capture_cases() -> void:
 		_lines.append("- 桌面抓图失败（空图）")
 		container.free()
 		return
-
-	# 红块屏幕区：pos×scale 起；沿块中线横向扫 12 px，数"非纯红且非背景"的中间色
 	for case in ["scale2.5", "shrink3"]:
 		if case == "scale2.5":
 			container.stretch = false
@@ -125,7 +104,6 @@ func _capture_cases() -> void:
 		for dx in range(-2, 12):
 			var px := img.get_pixel(x0 + dx, y_mid)
 			colors[px] = true
-			# 背景 = 默认清屏灰 (0.3, 0.3, 0.3)；纯红 = (1, 0, 0)；其余为插值中间色
 			var is_bg := px.get_luminance() < 0.35 and px.r < 0.45
 			var is_red := px.r > 0.95 and px.g < 0.05 and px.b < 0.05
 			if not is_bg and not is_red:

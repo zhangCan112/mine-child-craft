@@ -1,22 +1,7 @@
-## passive_compare.gd — tool
-## 职责：票 W9-04 契约 1——28 种被动 / 中性 / 水生逐种机械比对：vanilla 包、白天、平地夹具 +
-##   水池（水生 spawn 在池内）；每种 ① spawn（玩家 + 8 格）② ≤10 tick 有运行中 goal ③ 200 tick
-##   内按种类施加一种刺激（诱饵 / 靠近 / 受击 / 游动观察）记"有反应" ④ 击杀 → 掉落实体种类 +
-##   XP orb ⑤ 表 test-results/passive_compare.md（镜像 .scratch/mc-engine/passive-matrix.md）：
-##   `| def | HP | 移速 | hitbox | category | 刺激 | 反应 | 掉落 | XP | 期望源 | 判定 |`；
-##   HP / 移速 / hitbox / category 与 m1-w9-plan §1.1 表不等 → ❌ + 退出码 1；"反应" ✗ 只在表尾
-##   汇总不阻塞退出码；def 未落盘（水生 8 种待 W9-03）→ 该行 ⏳ 不计 ❌
-## interface: 场景入口 tools/passive_compare.tscn（hostile_compare 同款）；
-##   DESK：godot --path godot --windowed --resolution 1280x720 res://tools/passive_compare.tscn
-##   -- --out=test-results/passive_compare.md；headless 亦可（截图跳过）
-## 依赖: Mc.*（autoload）、packs/vanilla、internal/chunk_column（白盒夹具列）
-## 可测性: 实时钟推进（每 tick await Mc.clock.tick）；判定 = 退出码 + md 表留档
-## 禁止事项: 期望列只来自属性表常量（不写死实测值）；不为凑绿改判据；DESK 单实例
 extends Node
 
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
-# m1-w9-plan §1.1 属性表常量（期望源；与 def .tres 同源校验）
 const EXPECT := {
 	&"minecraft:cow": {"hp": 10.0, "spd": 0.2, "box": Vector2(0.9, 1.4), "cat": &"passive"},
 	&"minecraft:mooshroom": {"hp": 10.0, "spd": 0.2, "box": Vector2(0.9, 1.4), "cat": &"passive"},
@@ -48,8 +33,6 @@ const EXPECT := {
 	&"minecraft:axolotl": {"hp": 14.0, "spd": 0.25, "box": Vector2(0.8, 0.6), "cat": &"aquatic"},
 }
 
-# 28 种刺激表（契约 1 ③；stim = bait 手持诱饵 / flee 玩家靠近记远离 / hurt 受击记反击 /
-#   near 玩家靠近记标记 / move 游动飞行观察 wish3d）；bait_item = Tempt 物品（§1.1 表）
 const STIM := {
 	&"minecraft:cow": ["bait", &"minecraft:wheat"],
 	&"minecraft:mooshroom": ["bait", &"minecraft:wheat"],
@@ -100,7 +83,6 @@ var _items: Array[String] = []
 var _orbs: Array[float] = []
 var _spit_n := 0
 
-# def 注册清单（hostile_compare 同款：包加载不注册实体 def，工具自己注册）
 const DEF_PATHS: Array[String] = [
 	"res://packs/vanilla/entities/cow.tres",
 	"res://packs/vanilla/entities/mooshroom.tres",
@@ -132,7 +114,6 @@ const DEF_PATHS: Array[String] = [
 	"res://packs/vanilla/entities/axolotl.tres",
 ]
 
-
 func _ready() -> void:
 	get_tree().create_timer(3000.0).timeout.connect(func() -> void:
 		print("PASSIVE_COMPARE_FAIL watchdog timeout")
@@ -141,18 +122,15 @@ func _ready() -> void:
 	print("PASSIVE_COMPARE_EXIT code=", code)
 	get_tree().quit(code)
 
-
 func _arg(key: String, def_v: String) -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--%s=" % key):
 			return a.get_slice("=", 1)
 	return def_v
 
-
 func _tick(n := 1) -> void:
 	for i in range(n):
 		await Mc.clock.tick
-
 
 func _has_running_goal(e: McEntity) -> bool:
 	if e._selector == null:
@@ -161,7 +139,6 @@ func _has_running_goal(e: McEntity) -> bool:
 		if bool(s_v.get("running", false)):
 			return true
 	return false
-
 
 func _cleanup() -> void:
 	for e in Mc.entities.all():
@@ -174,7 +151,6 @@ func _cleanup() -> void:
 		p.velocity = Vector3.ZERO
 		p.rotation = Vector3.ZERO
 
-
 func _on_spawned(x: McEntity) -> void:
 	if x == null or x.def == null:
 		return
@@ -186,31 +162,26 @@ func _on_spawned(x: McEntity) -> void:
 	elif x.def.id == &"minecraft:llama_spit":
 		_spit_n += 1
 
-
-# 单种比对 → md 行；核心属性不等 → ❌
 func _run_one(id: StringName) -> void:
 	var ex: Dictionary = EXPECT[id]
 	var cfg: Array = STIM[id]
 	var in_water: bool = ex["cat"] == &"aquatic"
-	# ① spawn（玩家 + 8 格；水生在池内；海龟两栖口径 = 岸上（W11-02 裁决：category aquatic + Swim(amphibious)，岸上免窒息））
 	var pos := Vector3(0.5, 0.1, 8.5)
 	if id == &"minecraft:turtle":
 		pos = Vector3(12.5, 0.1, 12.5)
 	elif in_water:
-		pos = Vector3(8.5, 1.1, 3.5)  # 池心（池顶 -1 → 水面 y≈1）
+		pos = Vector3(8.5, 1.1, 3.5)
 	var e := Mc.entities.spawn(id, pos)
 	if e == null:
 		_rows.append("| %s | - | - | - | - | - | - | - | - | %s | ⏳ |\n" % [id, "plan §1.1"])
 		_pending.append(String(id))
 		return
-	# ② ≤ 10 tick 有运行中 goal
 	var goal_ok := false
 	for i in range(10):
 		await _tick(1)
 		goal_ok = _has_running_goal(e)
 		if goal_ok:
 			break
-	# ③ 200 tick 刺激 → 反应
 	var react := false
 	var react_note := ""
 	if goal_ok:
@@ -223,7 +194,6 @@ func _run_one(id: StringName) -> void:
 	var notes: Array[String] = []
 	if not goal_ok:
 		notes.append("goal 未运行")
-	# 属性实测 vs §1.1 表
 	var def: McEntityDef = Mc.entities._defs[id]
 	if not is_equal_approx(def.max_health, float(ex["hp"])):
 		ok = false
@@ -237,7 +207,6 @@ func _run_one(id: StringName) -> void:
 	if def.category != ex["cat"]:
 		ok = false
 		notes.append("category %s ≠ %s" % [def.category, ex["cat"]])
-	# ④ 击杀 → 掉落 + XP（≤ 2 tick 结算）
 	_items = []
 	_orbs = []
 	_spit_n = 0
@@ -267,9 +236,6 @@ func _run_one(id: StringName) -> void:
 		_rows.append("> minecraft:pufferfish 偏差：near 刺激未膨刺（池心距玩家 5.1 < puff_trigger 7，Puff p=0 应压 Swim p=5——待复测，e2e 同场景通过）\n")
 	print("PASSIVE_COMPARE_ROW %s %s react=%s" % [id, mark, react])
 
-
-# 刺激施加与反应判定（≤ 200 tick；返回 [反应?, 口径注]）
-# _wish 每刻清零不可后采样 → 用位移 / data.wish3d / velocity 口径（test_passive_e2e 同步）
 func _stimulus(e: McEntity, pl: McPlayer, stim: String, item: Variant) -> Array:
 	var start_pos := e.global_position
 	var aquatic: bool = e.def != null and e.def.category == &"aquatic"
@@ -310,7 +276,6 @@ func _stimulus(e: McEntity, pl: McPlayer, stim: String, item: Variant) -> Array:
 		peak_vy = maxf(peak_vy, e.velocity.y)
 		close_seen = close_seen or d < 3.5
 		away_seen = away_seen or close_seen and d > 4.5
-		# near：贴到触发距离（goat 12 / armadillo 3 / puff 7）；水生贴身入池（防距离边界）
 		if stim == "near" and d > 3.0:
 			var off := Vector3(1.2, 0.3, 0) if aquatic else Vector3(1.6, 0.2, 0)
 			pl.teleport(e.global_position + off)
@@ -320,25 +285,23 @@ func _stimulus(e: McEntity, pl: McPlayer, stim: String, item: Variant) -> Array:
 	var note := ""
 	match stim:
 		"bait":
-			react = speed_seen and (moved_seen or vel_seen)  # 诱饵 → speed_mult + 位移
+			react = speed_seen and (moved_seen or vel_seen)
 			note = "speed_mult=%s 位移/速度=%s/%s" % [speed_seen, moved_seen, vel_seen]
 		"flee":
-			react = away_seen or moved_seen  # 玩家贴身 → 远离
+			react = away_seen or moved_seen
 			note = "close→away=%s 位移=%s" % [away_seen, moved_seen]
 		"hurt":
-			react = target_seen or _spit_n > 0 or ink_seen  # 反击 / 唾沫 / 喷墨
+			react = target_seen or _spit_n > 0 or ink_seen
 			note = "target=%s 唾沫=%d ink=%s" % [target_seen, _spit_n, ink_seen]
 		"near":
-			react = shell_seen or puff_seen or target_seen  # 缩壳 / 膨刺 / 充能锁定
+			react = shell_seen or puff_seen or target_seen
 			note = "shell=%s puff=%s target=%s" % [shell_seen, puff_seen, target_seen]
 		"move":
-			react = wish3d_seen or moved_seen or vel_seen or peak_vy > 0.1  # 游动 / 飞行 / 跃出
+			react = wish3d_seen or moved_seen or vel_seen or peak_vy > 0.1
 			note = "wish3d=%s 位移=%s 速度=%s vy峰=%.2f" % [wish3d_seen, moved_seen, vel_seen, peak_vy]
 	return [react, note]
 
-
 func _run() -> int:
-	# 夹具：vanilla 包、平地列、玩家固定、白天 + 水池（水生 9 种 spawn 在池内）
 	if not Mc.packs.load("res://packs/vanilla"):
 		print("PASSIVE_COMPARE_FAIL vanilla load")
 		return 1
@@ -351,7 +314,6 @@ func _run() -> int:
 	Mc.world._put_column(Vector2i.ZERO, col)
 	var grass := Mc.blocks.state(&"minecraft:grass_block")
 	Mc.world.fill(Vector3i(0, -1, 0), Vector3i(16, 1, 16), grass)
-	# 水池 5×4×5（池壁草、池体水；水面 y = 2）
 	var water := Mc.blocks.state(&"minecraft:water")
 	for dx in range(6, 11):
 		for dz in range(1, 6):
@@ -370,7 +332,7 @@ func _run() -> int:
 	p.position = Vector3(8.5, 0.1, 8.5)
 	add_child(p)
 	Mc.game.player = p
-	Mc.clock.set_time_of_day(6000)  # 白天（平原动物群口径）
+	Mc.clock.set_time_of_day(6000)
 	await _tick(2)
 	_rows.append("| def | HP | 移速 | hitbox | category | 刺激 | 反应 | 掉落 | XP | 期望源 | 判定 |\n")
 	_rows.append("|---|---|---|---|---|---|---|---|---|---|---|\n")
@@ -381,7 +343,6 @@ func _run() -> int:
 	_rows.append("\n汇总：❌ %d 行 · 反应 ✗ %d（%s）· ⏳ 未落盘 %d（%s）\n" % [
 		_bad, _react_bad.size(), ", ".join(_react_bad),
 		_pending.size(), ", ".join(_pending)])
-	# 写表（票面 out + lead 镜像 .scratch/mc-engine/passive-matrix.md）
 	var path_md := ProjectSettings.globalize_path(_arg("out", "res://test-results/passive_compare.md"))
 	DirAccess.make_dir_recursive_absolute(path_md.get_base_dir())
 	var text := "# passive_compare %s\n\n" % Time.get_datetime_string_from_system()
@@ -390,7 +351,6 @@ func _run() -> int:
 	var f := FileAccess.open(path_md, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
-	# 镜像 .scratch 在仓库根（res:// = godot/，上一级取根；路径空则跳过镜像）
 	var root := ProjectSettings.globalize_path("res://").trim_suffix("/")
 	var mirror := root.get_base_dir() + "/.scratch/mc-engine/passive-matrix.md"
 	DirAccess.make_dir_recursive_absolute(mirror.get_base_dir())
@@ -399,7 +359,6 @@ func _run() -> int:
 	f2.close()
 	print("PASSIVE_COMPARE_OUT %s bad=%d react_bad=%d pending=%d" % [
 		path_md, _bad, _react_bad.size(), _pending.size()])
-	# 契约 7：白天平原动物群截图（牛 / 猪 / 羊 / 鸡 / 马 / 兔各 2 只同屏；DESK 非 headless 才拍）
 	var shot := DisplayServer.get_name() != "headless"
 	if shot:
 		Mc.clock.set_time_of_day(6000)

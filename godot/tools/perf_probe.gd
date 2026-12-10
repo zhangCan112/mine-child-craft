@@ -1,21 +1,3 @@
-# ==== perf_probe.gd（tool）====
-# 名称：perf_probe
-# 职责：R2-03 桌面帧剖析（可复现）—— 载 vanilla → start_world({seed 1, slot 1}) → 进入后录制 N 秒：
-#       每帧 _process delta + 墙钟帧间隔、帧调度器各 job 类型（gen/mesh/light/relight/unload/other）耗时
-#       （frame_scheduler.trace 钩子，sky_spread/block_apply 在 gen job 内同步跑，由末尾离线探针拆分）、
-#       物理相（physics_frame 信号 → 本节点 _physics_process，树序在 Mc 子树之后）内按 tick 信号连接序
-#       分桶：实体 AI tick / HUD tick / 刻前（时钟+刷怪+玩家）、Godot Performance 监视器；输出直方图 +
-#       分位 + 超 16.7 ms 帧归因；走动口径（玩家 teleport 前进 4.317 m/s 触发流式）与站立口径对照；
-#       末尾离线单件探针（gen / sky_apply / sky_spread / block_apply / mesh_request / mesher.build 单列 µs）。
-# 边界：只读白盒（Mc.game._scheduler / Mc.world._streamer / light_engine / chunk_mesher）；不改预算、不改
-#       引擎行为；唯一写世界处 = 离线探针在视野外生成 3×3 列并立即丢弃（录制结束之后）。不 end_world(save)，
-#       autosave 6000 tick 内不触发 → PO 存档不被改写。
-# 依赖：Mc（autoload → 须经 perf_probe.tscn 运行，-s 不可行）、internal/{light_engine,chunk_mesher,chunk_column}
-# 用法：Godot --path godot res://tools/perf_probe.tscn -- --mode=walk --seconds=60 [--slot=1 --seed=1 --warmup=1 --radius=8 --ready-radius=4]
-#       （票 R2-06：--ready-radius=N 传给 start_world 的 ready_radius，缺省不传 = 引擎缺省内圈；--slot=-1 起新世界不碰存档）
-#       → test-results/perf_probe_<mode>.json + 合并 perf_probe.json + 仓库根 .scratch/mc-engine/perf-desktop.md
-#       （同目录 perf-desktop-analysis.md 存在则附其正文）；--print-fps 可同进程交叉验证
-# 变更：R2-03 新建。
 extends Node
 
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
@@ -24,25 +6,22 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const KINDS: Array[String] = ["gen", "prelight", "mesh", "light", "relight", "unload", "other"]
-const WALK_SPEED := 4.317  # 原版步行速度 m/s（同 bench_stream_main）
+const WALK_SPEED := 4.317
 const PHYS_HZ := 60.0
-const FRAME_BUDGET_US := 16667  # 60 fps 一帧
-const PEAK_WINDOW_FRAMES := 60  # 与 frame_scheduler 滚动峰值同窗（归因统计用）
+const FRAME_BUDGET_US := 16667
+const PEAK_WINDOW_FRAMES := 60
 
-
-# ---------- 参数 ----------
 var _mode := "walk"
 var _seconds := 60
 var _seed := 1
 var _slot := 1
 var _warmup := 1
 var _radius := -1
-var _ready_radius := -1  # --ready-radius=N（票 R2-06）；< 0 = 不传 → 引擎缺省 mini(2, R)
+var _ready_radius := -1
 var _tag := ""
-var _no_gen_animals := false  # --no-gen-animals（票 R2-12 受控对照）
+var _no_gen_animals := false
 
-# ---------- 录制态 ----------
-var _phase := "entry"  # entry | warmup | record | done
+var _phase := "entry"
 var _t_frame := 0
 var _t_phys := 0
 var _t_tick_early := 0
@@ -50,18 +29,16 @@ var _t_tick_mid := 0
 var _frame_phys := 0
 var _frame_hud := 0
 var _frame_ai := 0
-var _frame_jobs: Dictionary = {}  # kind → 本帧 µs
-var _frame_job_list: Array = []  # 本帧 [{key, us}]
+var _frame_jobs: Dictionary = {}
+var _frame_job_list: Array = []
 var _frame_max_job: Dictionary = {}
 var _t_record := 0
 var _record_wall := 0
 var _crossings := 0
 var _died := false
 
-# ---------- 进场段 ----------
 var _entry := {}
 
-# ---------- 序列（record 段；µs 整数）----------
 var s_frame := PackedInt32Array()
 var s_delta := PackedInt32Array()
 var s_sched := PackedInt32Array()
@@ -73,17 +50,16 @@ var s_tproc := PackedInt32Array()
 var s_tphys := PackedInt32Array()
 var s_entities := PackedInt32Array()
 var s_columns := PackedInt32Array()
-var s_kind: Dictionary = {}  # kind → PackedInt32Array（每帧该类 job µs 合计）
-var j_kind: Dictionary = {}  # kind → PackedInt32Array（每个 job 的 µs）
-var s_ai := PackedInt32Array()  # 每 tick
+var s_kind: Dictionary = {}
+var j_kind: Dictionary = {}
+var s_ai := PackedInt32Array()
 var s_hud := PackedInt32Array()
 var s_pre := PackedInt32Array()
 var _orphan_max := 0
 var _mem_max := 0
 var _vmem_max := 0
 var s_objects := PackedInt32Array()
-var _over_rows: Array = []  # 超预算帧行（归因 + 本帧 job 明细）
-
+var _over_rows: Array = []
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -100,11 +76,11 @@ func _ready() -> void:
 		elif arg.begins_with("--radius="):
 			_radius = arg.get_slice("=", 1).to_int()
 		elif arg.begins_with("--ready-radius="):
-			_ready_radius = arg.get_slice("=", 1).to_int()  # 票 R2-06：进场就绪内圈；< 0 = 引擎缺省 mini(2, R)
+			_ready_radius = arg.get_slice("=", 1).to_int()
 		elif arg.begins_with("--tag="):
 			_tag = arg.get_slice("=", 1)
 		elif arg == "--no-gen-animals":
-			_no_gen_animals = true  # 票 R2-12：经 rule 钩子把 spawn_gen_passive_chance 压 0（受控对照用，不改包数据）
+			_no_gen_animals = true
 		else:
 			printerr("perf_probe: unknown arg: " + arg)
 			get_tree().quit(2)
@@ -118,12 +94,9 @@ func _ready() -> void:
 		j_kind[k] = PackedInt32Array()
 	get_tree().process_frame.connect(_on_process_frame)
 	get_tree().physics_frame.connect(_on_physics_frame)
-	# tick 连接序 = 回调序：early 在 start_world 前接（HUD 常驻组件 / 实体都晚于它）
 	Mc.clock.tick.connect(_on_tick_early)
 	_run()
 
-
-# ================= 主流程 =================
 func _run() -> void:
 	if not Mc.packs.has(&"vanilla"):
 		Mc.packs.load("res://packs/vanilla")
@@ -144,9 +117,9 @@ func _run() -> void:
 	var t0 := Time.get_ticks_usec()
 	var opts: Dictionary = {"seed": _seed, "save_slot": _slot}
 	if _radius >= 0:
-		opts["view_radius"] = _radius  # --radius=8 / 6：视距对照（票 R2-03 ③）
+		opts["view_radius"] = _radius
 	if _ready_radius >= 0:
-		opts["ready_radius"] = _ready_radius  # 票 R2-06：进场就绪内圈对照
+		opts["ready_radius"] = _ready_radius
 	var sig: Signal = Mc.game.start_world(opts)
 	await sig
 	var entry_us := Time.get_ticks_usec() - t0
@@ -160,7 +133,7 @@ func _run() -> void:
 		"max_job_key": String(_frame_max_job.get("key", "")),
 		"columns_loaded": Mc.world._columns.size(),
 		"radius": Mc.game._radius,
-		"ready_radius": Mc.game._ready_radius,  # 票 R2-06：进场时只等这一切比雪夫内圈 READY
+		"ready_radius": Mc.game._ready_radius,
 		"loaded_from_slot": Mc.game._loaded_from_slot,
 		"time_of_day": Mc.clock.time_of_day,
 		"tick_count": Mc.clock.tick_count,
@@ -168,10 +141,8 @@ func _run() -> void:
 	print("perf_probe: entry %.2f s, %d frames, over %d, radius %d, ready_radius %d" % [
 		_r(entry_us / 1000000.0, 2), _entry["frames"], _entry["over_budget_frames"], Mc.game._radius,
 		Mc.game._ready_radius])
-	# 实体都晚于此连接 → mid/late 之间 = 实体 AI tick
 	Mc.clock.tick.connect(_on_tick_mid)
 	Mc.clock.tick.connect(_on_tick_late)
-	# 走动起点 = 玩家当前位置
 	_walk_pos = pl.global_position
 	_last_cc = Vector2i(int(floor(_walk_pos.x)) >> 4, int(floor(_walk_pos.z)) >> 4)
 	j_kind_clear()
@@ -182,25 +153,20 @@ func _run() -> void:
 	_t_frame = _t_record
 	while _phase == "record":
 		await get_tree().process_frame
-	# ---------- 录制结束 ----------
 	sched.trace = Callable()
 	sched.record = false
 	var unit := _offline_units()
 	var res := _summarize(unit)
 	_write(res)
 
-
-# ================= 每帧采样 =================
 func _on_process_frame() -> void:
 	var now := Time.get_ticks_usec()
 	if _phase == "record":
 		s_frame.append(now - _t_frame)
 	_t_frame = now
 
-
 func _on_physics_frame() -> void:
 	_t_phys = Time.get_ticks_usec()
-
 
 func _physics_process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
@@ -211,11 +177,8 @@ func _physics_process(_delta: float) -> void:
 	if _mode == "walk":
 		_walk_step()
 
-
-# tick 连接序分桶：[world, game(刷怪), hud(autoload) | early → HUD 常驻 | mid → 实体 AI | late]
 func _on_tick_early(_n: int) -> void:
 	_t_tick_early = Time.get_ticks_usec()
-
 
 func _on_tick_mid(_n: int) -> void:
 	if _phase != "record":
@@ -225,7 +188,6 @@ func _on_tick_mid(_n: int) -> void:
 	s_hud.append(d)
 	_frame_hud += d
 	_t_tick_mid = now
-
 
 func _on_tick_late(_n: int) -> void:
 	if _phase != "record":
@@ -237,8 +199,6 @@ func _on_tick_late(_n: int) -> void:
 	var pre: int = _t_tick_early - _t_phys
 	s_pre.append(maxi(pre, 0))
 
-
-# 调度器每 job 完成回调（frame_scheduler.trace）
 func _on_job(key: String, usec: int, _frame: int) -> void:
 	var k := _kind_of(key)
 	if _phase == "record":
@@ -258,7 +218,6 @@ func _on_job(key: String, usec: int, _frame: int) -> void:
 		if usec > int(m2.get("us", 0)):
 			_frame_max_job = {"key": key, "us": usec, "phase": _phase}
 
-
 func _kind_of(key: String) -> String:
 	if key.begins_with("gen:"):
 		return "gen"
@@ -267,18 +226,15 @@ func _kind_of(key: String) -> String:
 	if key.begins_with("light:nc:"):
 		return "light"
 	if key.begins_with("light:pre:"):
-		return "prelight"  # 票 R2-03：进网格前光照 job（sky_spread + block_apply，自 gen job 剥离）
+		return "prelight"
 	if key.begins_with("light:"):
 		return "relight"
 	if key.begins_with("unload:"):
 		return "unload"
 	return "other"
 
-
-# ---------- 走动 ----------
 var _walk_pos := Vector3.ZERO
 var _last_cc := Vector2i.ZERO
-
 
 func _walk_step() -> void:
 	var pl = Mc.game.player
@@ -296,12 +252,9 @@ func _walk_step() -> void:
 	if cc != _last_cc:
 		_last_cc = cc
 		_crossings += 1
-		# 玩家死亡时 game 的跟随流式停摆 → 探针自己推（recenter 幂等：只推未加载列，键去重）
 		Mc.world.stream_around(_walk_pos, Mc.game._radius)
 	pl.teleport(_walk_pos)
 
-
-# ================= 每帧记录（本节点 _process 在 Mc 子树之后）=================
 func _process(delta: float) -> void:
 	if _phase != "record":
 		return
@@ -341,7 +294,6 @@ func _process(delta: float) -> void:
 			kmax_k = k
 		_frame_jobs[k] = 0
 	if frame_us > FRAME_BUDGET_US:
-		# 归因：调度器 job / 物理相 / 其余（渲染+引擎）三者取大；job 再按本帧最大类
 		var rest := frame_us - su - _frame_phys
 		if su >= _frame_phys and su >= rest and kmax > 0:
 			row["cause"] = "job:" + kmax_k
@@ -370,17 +322,13 @@ func _process(delta: float) -> void:
 	if elapsed >= _seconds * 1000000:
 		_phase = "done"
 
-
-# ================= 离线单件探针 =================
-# 视野外 3×3 列：逐列 _gen_chunk + sky_apply 计时 → 中心列 sky_spread / block_apply →
-# 非空区段 _mesh_request / Mesher.build 计时 → 全部丢弃（录制结束之后跑，不污染帧数据）
 func _offline_units() -> Dictionary:
 	var world = Mc.world
 	var pl = Mc.game.player
 	var base := Vector2i.ZERO
 	if pl != null and is_instance_valid(pl):
 		base = Vector2i(int(floor(pl.global_position.x)) >> 4, int(floor(pl.global_position.z)) >> 4)
-	var bc := base + Vector2i(512, 512)  # 视野外（> 任意 R+2）
+	var bc := base + Vector2i(512, 512)
 	var cols: Array = []
 	var gen_us: Array = []
 	var sky_us: Array = []
@@ -428,7 +376,6 @@ func _offline_units() -> Dictionary:
 	out["mesh_vertex_count"] = _stats(Array(verts))
 	for c: Vector2i in cols:
 		world._drop_column(c)
-	# 刷怪单件微基准（纯读，不刷怪）：权重表重算 / 随机点可站格扫描 / rule 读
 	var sp :=preload("res://mc_engine/internal/spawn_engine.gd")
 	var pc := Vector2i(int(floor(pl.global_position.x)) >> 4, int(floor(pl.global_position.z)) >> 4) if pl != null and is_instance_valid(pl) else base
 	var pcol = world._column_at(pc)
@@ -451,8 +398,6 @@ func _offline_units() -> Dictionary:
 	out["rule_read_us"] = _stats(rls)
 	return out
 
-
-# ================= 统计 =================
 func _stats(arr: Array) -> Dictionary:
 	if arr.is_empty():
 		return {"n": 0}
@@ -468,7 +413,6 @@ func _stats(arr: Array) -> Dictionary:
 		"p99_us": _r(_p(s, 0.99), 0), "max_us": _r(float(s[n - 1]), 0),
 	}
 
-
 func _p(sorted: Array, q: float) -> float:
 	var n := sorted.size()
 	if n == 0:
@@ -476,14 +420,11 @@ func _p(sorted: Array, q: float) -> float:
 	var i := int(ceil(q * n)) - 1
 	return float(sorted[clampi(i, 0, n - 1)])
 
-
 func _stats_p(pa: PackedInt32Array) -> Dictionary:
 	return _stats(Array(pa))
 
-
 func _stats_p64(pa: PackedInt64Array) -> Dictionary:
 	return _stats(Array(pa))
-
 
 func _hist(arr: Array, edges_us: Array) -> Dictionary:
 	var out := {}
@@ -507,11 +448,9 @@ func _hist(arr: Array, edges_us: Array) -> Dictionary:
 			out[">=%d" % prev] = int(out[">=%d" % prev]) + 1
 	return out
 
-
 func _r(v: float, d: int) -> float:
 	var m := pow(10.0, d)
 	return roundf(v * m) / m
-
 
 func _jobs_summary(src: Dictionary) -> Dictionary:
 	var out := {}
@@ -519,11 +458,9 @@ func _jobs_summary(src: Dictionary) -> Dictionary:
 		out[k] = _stats_p(src[k])
 	return out
 
-
 func j_kind_clear() -> void:
 	for k: String in KINDS:
 		j_kind[k] = PackedInt32Array()
-
 
 func _summarize(unit: Dictionary) -> Dictionary:
 	var n := s_frame.size()
@@ -639,7 +576,6 @@ func _summarize(unit: Dictionary) -> Dictionary:
 	}
 	return res
 
-
 func _ms_stats(arr: Array) -> Dictionary:
 	if arr.is_empty():
 		return {"n": 0}
@@ -655,7 +591,6 @@ func _ms_stats(arr: Array) -> Dictionary:
 		"max": _r(float(s[n - 1]) / 1000.0, 2),
 	}
 
-
 func _sorted_dict(d: Dictionary) -> Dictionary:
 	var keys: Array = d.keys()
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(d[a]) > int(d[b]))
@@ -664,8 +599,6 @@ func _sorted_dict(d: Dictionary) -> Dictionary:
 		out[String(k)] = d[k]
 	return out
 
-
-# ================= 输出 =================
 func _write(res: Dictionary) -> void:
 	var dir := ProjectSettings.globalize_path("res://test-results")
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -673,7 +606,6 @@ func _write(res: Dictionary) -> void:
 	if f != null:
 		f.store_string(JSON.stringify(res, "  "))
 		f.close()
-	# 合并两口径 → perf_probe.json
 	var merged := {"walk": null, "stand": null}
 	for m: String in ["walk", "stand"]:
 		var p := "res://test-results/perf_probe_%s%s.json" % [m, _tag_suffix()]
@@ -685,7 +617,6 @@ func _write(res: Dictionary) -> void:
 	if f2 != null:
 		f2.store_string(JSON.stringify({"generated": res["meta"]["date"], "tag": _tag, "walk": merged["walk"], "stand": merged["stand"]}, "  "))
 		f2.close()
-	# 人读表（仓库根 .scratch/mc-engine/perf-desktop.md）
 	var root := ProjectSettings.globalize_path("res://").path_join("..")
 	DirAccess.make_dir_recursive_absolute(root.path_join(".scratch/mc-engine"))
 	var md := _render_md(merged)
@@ -707,10 +638,8 @@ func _write(res: Dictionary) -> void:
 		int(r["render"]["primitives"].get("p50_us", 0))])
 	get_tree().quit(0)
 
-
 func _tag_suffix() -> String:
 	return "_" + _tag if _tag != "" else ""
-
 
 func _render_md(merged: Dictionary) -> String:
 	var w: Variant = merged.get("walk")
@@ -809,10 +738,8 @@ func _render_md(merged: Dictionary) -> String:
 	lines.append("")
 	return "\n".join(lines)
 
-
 func _row(lines: Array[String], name: String, a: String, b: String) -> void:
 	lines.append("| %s | %s | %s |" % [name, a, b])
-
 
 func _gv(d: Variant, path: String, def: Variant = "–") -> Variant:
 	var cur: Variant = d
@@ -822,11 +749,9 @@ func _gv(d: Variant, path: String, def: Variant = "–") -> Variant:
 		cur = (cur as Dictionary)[part]
 	return cur
 
-
 func _f(d: Variant, path: String, def: Variant = "–") -> String:
 	var v: Variant = _gv(d, path, def)
 	return str(v) if v != null else "–"
-
 
 func _m(w: Variant, st: Variant, key: String, idx: int = -1) -> String:
 	var d: Variant = w if w != null else st
@@ -835,30 +760,23 @@ func _m(w: Variant, st: Variant, key: String, idx: int = -1) -> String:
 		return str(v[idx])
 	return str(v)
 
-
 func _ms4(d: Variant, path: String, a: String, b: String) -> String:
 	return "%s / %s" % [_f(d, path + "." + a), _f(d, path + "." + b)]
-
 
 func _ms3(d: Variant, path: String) -> String:
 	return "%s / %s / %s" % [_f(d, path + ".p50"), _f(d, path + ".p95"), _f(d, path + ".max")]
 
-
 func _p3(d: Variant, path: String, a: String = "p50_us", b: String = "p95_us", c: String = "max_us") -> String:
 	return "%s / %s / %s" % [_f(d, path + "." + a), _f(d, path + "." + b), _f(d, path + "." + c)]
-
 
 func _job3(d: Variant, k: String) -> String:
 	return "%s / %s / %s" % [_f(d, "record.jobs." + k + ".p50_us"), _f(d, "record.jobs." + k + ".p95_us"), _f(d, "record.jobs." + k + ".max_us")]
 
-
 func _over(d: Variant) -> String:
 	return "%s（%s%%）" % [_f(d, "record.over_budget.gt_16_7ms", "0"), _f(d, "record.over_budget.pct", "0")]
 
-
 func _over2(d: Variant) -> String:
 	return "%s / %s" % [_f(d, "record.over_budget.gt_33_3ms", "0"), _f(d, "record.over_budget.gt_50ms", "0")]
-
 
 func _top3(d: Variant) -> String:
 	if d == null:
@@ -875,17 +793,14 @@ func _top3(d: Variant) -> String:
 			break
 	return "; ".join(parts) if not parts.is_empty() else "无超预算帧"
 
-
 func _entry_s(d: Variant) -> String:
 	return "%s s / %s / %s" % [_f(d, "entry.wall_s"), _f(d, "entry.frames"), _f(d, "entry.over_budget_frames")]
-
 
 func _maxjob(d: Variant) -> String:
 	var mj: Variant = _gv(d, "record.sched.max_job", null)
 	if mj is Dictionary and (mj as Dictionary).has("us"):
 		return "%s @ %s" % [_r(float(mj["us"]) / 1000.0, 2), mj["key"]]
 	return "–"
-
 
 func _unit(d: Variant, u: String) -> String:
 	var s: Variant = _gv(d, "offline_unit." + u, null)

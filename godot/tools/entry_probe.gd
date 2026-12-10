@@ -1,11 +1,3 @@
-## entry_probe.gd — tools
-## 职责：票 R2-12 契约 ② 实测探针（只读计时）——量 Mc.packs.load(vanilla) 首次墙钟；start_world（新世界，不碰存档）后前 N 个物理帧里
-##   Mc 子树物理帧耗时（physics_frame 信号 → 本节点 _physics_process，同 perf_probe 口径），列出 top 10 帧及该帧前后
-##   模型懒建缓存新增的 def id（= 预热在该帧建的那个模型）；末尾报预热名单长度、建完耗时、end_world(false) 自退
-## interface: 无（独立场景 tools/entry_probe.tscn；参数 --seed= --radius= --frames=）
-## 依赖: Mc 门面、packs/vanilla；白盒读 Mc.entities._visual_cache / _prewarm_queue 仅为诊断（tools 不在 T8 扫描域）
-## 可测性: 桌面 / headless 实跑 Godot --path godot res://tools/entry_probe.tscn -- --seed=1 --radius=8；输出 [entry_probe] 行供人工抄录
-## 禁止事项: 不改 rule、不改引擎状态、不落盘；不进 T1 / T2 / T3 扫描域
 extends Node
 
 var _seed := 1
@@ -13,12 +5,11 @@ var _radius := 8
 var _frames := 240
 
 var _us := PackedInt64Array()
-var _new_ids: Array = []  # 每帧：[{frame, ids:[新增 def]}]
+var _new_ids: Array = []
 var _cache_before: Array = []
 var _t_phys := 0
 var _recording := false
 var _t_started := 0
-
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -43,7 +34,6 @@ func _ready() -> void:
 	var ok: bool = await Mc.game.start_world({"seed": _seed, "save_slot": -1, "view_radius": _radius})
 	print("[entry_probe] started ok=%s start_ms=%.0f prewarm_queue=%d cache=%d" % [
 		ok, (Time.get_ticks_usec() - ts) / 1000.0, Mc.entities._prewarm_queue.size(), Mc.entities._visual_cache.size()])
-	# 预热建完墙钟：轮询到名单清空
 	var tw := Time.get_ticks_usec()
 	while not Mc.entities._prewarm_queue.is_empty():
 		await get_tree().physics_frame
@@ -71,7 +61,6 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().quit()
 
-
 func _count_over(sorted: Array, thr: int) -> int:
 	var n := 0
 	for v in sorted:
@@ -79,10 +68,8 @@ func _count_over(sorted: Array, thr: int) -> int:
 			n += 1
 	return n
 
-
 func _on_phys_frame() -> void:
 	_t_phys = Time.get_ticks_usec()
-
 
 func _physics_process(_delta: float) -> void:
 	if not _recording or _us.size() >= _frames or _t_phys == 0:

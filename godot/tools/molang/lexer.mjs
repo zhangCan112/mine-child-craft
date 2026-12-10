@@ -1,10 +1,3 @@
-/* ==== lexer.mjs ====
- * 名称: molang_lexer
- * 职责: R1-01 Molang 子集词法——表达式字符串 → token 流；子集外 token（; return 循环关键字
- *       字符串 大括号 数组下标 ! 等）抛 Unsupported（调用方计 skipped，不猜值）
- * 用法: import { tokenize, Unsupported } from './lexer.mjs'; const toks = tokenize('math.sin(180)');
- * 边界: 纯函数、零依赖、Node >= 18；不认识 bedrock 语义，只认「字符形态」
- */
 export class Unsupported extends Error {
   constructor(message) {
     super(message);
@@ -12,20 +5,19 @@ export class Unsupported extends Error {
   }
 }
 
-// Molang 保留字：全部在子集外（出现即 Unsupported，便于 skipped 清单定位）
 const KEYWORDS_UNSUPPORTED = new Set([
   'return', 'loop', 'foreach', 'for', 'while', 'continue', 'break', 'in',
   'structure', 'pending', 'pre_animation', 'transition', 'script', 'function',
   'math', 'query', 'variable', 'context',
 ]);
-// 单字符 token → 类型；'?' ':' '=' 等由语法层判定位置是否合法
+
 const PUNCT = new Map([
   ['(', 'LPAREN'], [')', 'RPAREN'], [',', 'COMMA'], ['?', 'QUESTION'], [':', 'COLON'],
   ['=', 'ASSIGN'], ['+', 'PLUS'], ['-', 'MINUS'], ['*', 'STAR'], ['/', 'SLASH'], ['%', 'PERCENT'],
   ['^', 'CARET'], ['<', 'LT'], ['>', 'GT'], ['<=', 'LE'], ['>=', 'GE'], ['==', 'EQ'], ['!=', 'NE'],
   ['&&', 'AND'], ['||', 'OR'],
 ]);
-// 明确不支持的字符（给出可读原因，进 skipped 清单）
+
 const REJECT = new Map([
   [';', '多语句（;）'], ['{', '结构体/代码块'], ['}', '结构体/代码块'], ['[', '数组下标'], [']', '数组下标'],
   ['!', '逻辑非 !'], ['&', '位运算 &'], ['|', '位运算 |'], ['~', '位运算 ~'], ['"', '字符串'], ["'", '字符串'],
@@ -36,12 +28,6 @@ const NUM_RE = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 const ID_START_RE = /[A-Za-z_]/;
 const ID_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/;
 
-/**
- * 词法分析。
- * @param {string} src 表达式原文
- * @returns {{type:string, value:string, pos:number}[]} token 列表（末尾追加 EOF）
- * @throws {Unsupported} 子集外 token
- */
 export function tokenize(src) {
   const toks = [];
   let i = 0;
@@ -49,7 +35,6 @@ export function tokenize(src) {
   while (i < n) {
     const ch = src[i];
     if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') { i += 1; continue; }
-    // 数字：180.0 / .5 / 1e-3 / 1.0e2
     const rest = src.slice(i);
     const nm = rest.match(NUM_RE);
     if (nm && (ch !== '.' || (ch === '.' && /\d/.test(src[i + 1] || '')))) {

@@ -1,18 +1,3 @@
-// ==== parse-animation.mjs ====
-// 名称: parse-animation
-// 职责: bedrock animations/*.animation.json → 20 Hz 采样 JSON；Molang 轨道不再整条跳过，经 R1-01
-//       求值器（molang/sampler）+ 输入表（molang/anim-inputs.json）按 20 Hz 逐帧烘成常量关键帧；
-//       抛 Unsupported / 未登记输入 / NaN ⇒ 仍整轨跳过 + skipped_molang 计数 + unsupported 原因（不猜值）
-// 用法: import { parseAnimation } from './parse-animation.mjs'
-//       或 node godot/tools/parse-animation.mjs <in.animation.json> <out.json> [--id <id>]
-// 边界: 零依赖(Node >= 20)；常量轨道本地线性插值不变；Molang 轨道关键帧时间戳间对「关键帧求值结果」
-//       线性插值（bedrock 口径，R1-02 票契约 2）；env = {time: t, vars:{}, inputs, prev}——帧 t = k/20
-//       ≤ length，契约的 loop 取模 / min 钳在此范围内恒等于 t（与 R1-01 sampler 口径一致）
-// 采样: 帧 k 时间 k/20；相邻关键帧线性插值；loop 真首尾环绕、非 loop 钳到末帧；
-//       animation_length 缺省 = 最大关键帧时间（常量轨口径不变，偏差记票尾）；
-//       rotation 单位度、position 单位像素——只采样不换算（W7-03 换算）
-// 过滤: 只取 animation.<id>.<name> 前缀动画，<name> 作键（animation.zombie.walk → walk）；
-//       无输入表调用（opts.table 缺省）时 Molang 轨道整条跳过（W7-01 兼容口径，parse_geo 单测锁此行为）
 import fs from 'node:fs';
 import { sampleTrack } from './molang/sampler.mjs';
 import { resolveAnimationInputs } from './molang/inputs.mjs';
@@ -24,7 +9,6 @@ function isMolang(v) {
   return typeof v === 'string' && MOLANG.test(v);
 }
 
-// 关键帧值 → [x,y,z]；数组形（三轴表达式数组）视为 t=0 单帧；对象形取 post
 function kfValue(v) {
   if (Array.isArray(v)) return v;
   if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -35,14 +19,11 @@ function kfValue(v) {
   return null;
 }
 
-// 轨道原始值 → {frames: [[t,[x,y,z]],…]}（纯常量轨）| {molang: true}（含 Molang，走 R1-01 采样器）
-// | null（不可采样：非数值时间 / 非法结构 / 非有限数）
 function extractKeyframes(raw) {
   const frames = [];
-  if (typeof raw === 'number') return { frames: [[0, [raw, raw, raw]]] }; // 标量轨（big_head scale: 1.4）
+  if (typeof raw === 'number') return { frames: [[0, [raw, raw, raw]]] };
   if (typeof raw === 'string') return { molang: true };
   if (Array.isArray(raw) && raw.length === 3) {
-    // 无时间键的三轴数组 = t=0 单帧；任一轴 Molang → 采样器
     if (raw.some(isMolang)) return { molang: true };
     const v = raw.map(Number);
     if (v.some((n) => !Number.isFinite(n))) return null;
@@ -52,10 +33,9 @@ function extractKeyframes(raw) {
   if (!raw || typeof raw !== 'object') return null;
   for (const [tKey, val] of Object.entries(raw)) {
     const t = typeof tKey === 'number' ? tKey : Number(tKey);
-    if (!Number.isFinite(t)) return null; // 非数值时间（一般不会出现）→ 视为不可采样
+    if (!Number.isFinite(t)) return null;
     let v = kfValue(val);
     if (!v) {
-      // 对象形 pre/post：Molang 交给采样器（其对 pre/post 有原生处理）
       if (val && typeof val === 'object' && !Array.isArray(val)
         && [val.post, val.pre].flat().some(isMolang)) return { molang: true };
       return null;
@@ -71,14 +51,12 @@ function extractKeyframes(raw) {
   return { frames };
 }
 
-// 帧时刻 t 插值：frames 升序；loop 真首尾环绕（首帧 p0 末帧 p1，跨段按环绕插）
 function sampleAt(frames, t, length, loop) {
   const n = frames.length;
   if (n === 1) return frames[0][1];
   if (loop) {
     const span = length > 0 ? length : frames[n - 1][0];
     t = ((t % span) + span) % span;
-    // 末帧与首帧之间按环绕插（末帧时间视作 span）
     if (t >= frames[n - 1][0]) {
       const t0 = frames[n - 1][0];
       const t1 = span;
@@ -100,8 +78,6 @@ function sampleAt(frames, t, length, loop) {
   return frames[n - 1][1];
 }
 
-// R1-02：Molang 轨道采样（输入表按 animation.<pid>.<short> 解析覆盖）。
-// unsupported / NaN ⇒ 整轨跳过：计 skipped_molang[short] + unsupported 原因串（票 BAKE_MANIFEST.molang.unsupported[]）
 function sampleMolangTrack(raw, pid, short, bone, kind, length, loop, table, agg) {
   const full = 'animation.' + pid + '.' + short;
   const { inputs, registered, sources } = resolveAnimationInputs(table, full);
@@ -117,7 +93,7 @@ function sampleMolangTrack(raw, pid, short, bone, kind, length, loop, table, agg
     if (!agg.unsupported.includes(why)) agg.unsupported.push(why);
     return null;
   }
-  return r.constant ? [r.constant.slice()] : r.frames; // 常量轨存单帧（model_builder 同样处理）
+  return r.constant ? [r.constant.slice()] : r.frames;
 }
 
 const KIND_KEY = { rotation: 'rot', position: 'pos', scale: 'scale' };
@@ -129,13 +105,11 @@ export function parseAnimation(json, id, opts = {}) {
   const skipped = {};
   const agg = { expr: 0, skipped: 0, unsupported: [], skippedMap: skipped, inputsUsed: {} };
   for (const [name, anim] of Object.entries(all)) {
-    // 按 id 过滤前缀：animation.<id>.<其余整体>（bob.v1.0 这类带版本尾也完整保留）
     const m = name.match(/^animation\.([A-Za-z0-9_]+)\.(.+)$/);
     if (!m || m[1] !== id) continue;
     const short = m[2];
     const loop = anim.loop === true;
     const bones = anim.bones || {};
-    // 动画长度：缺省 = 最大关键帧时间；无任何关键帧（纯 Molang 动画）⇒ 1.0 s（票 R1-02 契约 2 / bedrock 缺省）
     let maxT = 0;
     const rawTracks = {};
     const molangTracks = [];
@@ -148,11 +122,11 @@ export function parseAnimation(json, id, opts = {}) {
           agg.skipped += 1;
           const why = `animation.${id}.${short}.${bone}.${kind}: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)`;
           if (!agg.unsupported.includes(why)) agg.unsupported.push(why);
-          continue; // 不可采样结构 → 整轨跳过
+          continue;
         }
         if (ex.molang) {
           molangTracks.push([bone, kind, raw]);
-          continue; // 第二阶段：长度定后经采样器烘
+          continue;
         }
         rawTracks[bone + '|' + kind] = ex.frames;
         for (const [t] of ex.frames) if (t > maxT) maxT = t;
@@ -178,7 +152,6 @@ export function parseAnimation(json, id, opts = {}) {
         tracks[bone][KIND_KEY[kind]] = frames;
       }
     } else {
-      // 无输入表（兼容口径）：Molang 轨道整条跳过并计数
       for (const [bone, kind] of molangTracks) {
         agg.expr += 1;
         agg.skipped += 1;
@@ -199,7 +172,6 @@ export function parseAnimation(json, id, opts = {}) {
   };
 }
 
-// CLI
 if (process.argv[1] && process.argv[1].endsWith('parse-animation.mjs')) {
   const [,, inFile, outFile] = process.argv;
   let id = 'entity';
@@ -210,7 +182,6 @@ if (process.argv[1] && process.argv[1].endsWith('parse-animation.mjs')) {
   }
   const json = JSON.parse(fs.readFileSync(inFile, 'utf8'));
   if (id === 'entity') {
-    // 缺省从文件名推：zombie.animation.json → zombie
     id = inFile.split(/[\\/]/).pop().replace(/\.animation\.json$/, '');
   }
   let table;

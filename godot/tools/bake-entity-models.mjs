@@ -1,15 +1,3 @@
-// ==== bake-entity-models.mjs ====
-// 名称: bake-entity-models
-// 职责: 驱动 geo + anim 解析 → packs/vanilla/models/{geo,anim}/<id>.json，追加 BAKE_MANIFEST.baked
-// 用法: node godot/tools/bake-entity-models.mjs [--ids a,b,c] [--geo-only] [--verify]
-//       --ids 缺省 zombie,creeper；--verify 读清单+产物打印统计，任一件 bone 数 0 → 退出码 1
-// 边界: 零依赖(Node >= 20)；纯 Node 离线，不跑 Godot（W7-03 才烘 ArrayMesh）
-// 数据: geo 默认 resource_pack/models/entity/<id>.geo.json；
-//       贴图名从 resource_pack/entity/<id>.entity.json 的 textures.default 解析，缺则目录同名约定
-// 排除名单（票 G-03，lead 裁决）: player —— 玩家模型无运行期消费者（McPlayer 不走 ModelBuilder，vanilla
-//       无实体 def 引用 models/player*；2026-12-09 核实）。不再产出它的 geo / anim；占位 tscn 已删。
-//       第三人称 / 多人时把 'player' 从 EXCLUDE 移出并重烘（geo 源 = humanoid.custom.geo.json 的
-//       geometry.humanoid.custom；动画取 humanoid 前缀），同时补回 models/player.tscn。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +7,7 @@ import { parseAnimation } from './parse-animation.mjs';
 import { loadInputs } from './molang/inputs.mjs';
 import { stripJsonComments } from './molang/census.mjs';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url)); // 仓库根
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CACHE = path.join(ROOT, 'godot', '.cache', 'bedrock-samples');
 const MODELS = path.join(ROOT, 'godot', 'packs', 'vanilla', 'models');
 const MANIFEST = path.join(MODELS, 'BAKE_MANIFEST.json');
@@ -27,14 +15,11 @@ const GEO_SRC = path.join(CACHE, 'resource_pack', 'models', 'entity');
 const ANIM_SRC = path.join(CACHE, 'resource_pack', 'animations');
 const ENT_SRC = path.join(CACHE, 'resource_pack', 'entity');
 const TEX_PACK = path.join(ROOT, 'godot', 'packs', 'vanilla', 'textures', 'entity');
-// R11 14 敌对（M1 敌对面）+ 票 W9-01 契约 4 被动别名
-// mooshroom 共用 cow.v2（贴图 mooshroom）；cow / rabbit 取 v2（identifier 实测 geometry.<id>.v2）
+
 const GEO_ALIAS = {
   cow: { file: 'cow.v2.geo.json', identifier: 'cow.v2' },
   mooshroom: { file: 'cow.v2.geo.json', identifier: 'cow.v2', texture: 'cow/red_mooshroom.png' },
   rabbit: { file: 'rabbit.v2.geo.json', identifier: 'rabbit.v2', texture: 'rabbit/brown.png' },
-  // 票 W9-02 契约 9：identifier 逐个实测 bedrock geo；贴图走 Java 抽取（W4-01 皮肤链）；
-  // horse 只有 v1–v3、donkey 无独立 geo（共用 horse_v3 + 驴贴图，计划 §0 事实①）
   llama: { file: 'llama.geo.json', identifier: 'geometry.llama.v1.8', texture: 'llama/creamy.png' },
   polar_bear: { file: 'polar_bear.geo.json', identifier: 'geometry.polarbear', texture: 'bear/polarbear.png' },
   goat: { file: 'goat.geo.json', identifier: 'geometry.goat', texture: 'goat/goat.png' },
@@ -46,9 +31,6 @@ const GEO_ALIAS = {
   donkey: { file: 'horse_v3.geo.json', identifier: 'geometry.horse.v3', texture: 'horse/donkey.png' },
   frog: { file: 'frog.geo.json', identifier: 'geometry.frog', texture: 'frog/temperate_frog.png' },
   bee: { file: 'bee.geo.json', identifier: 'geometry.bee', texture: 'bee/bee.png' },
-  // 票 W9-03 契约 8：水生 8 种——计划 §0 事实①「鱼族共用 fish.geo.json」实测不成立：cod / salmon / pufferfish /
-  // tropical_fish 各有独立 geo（旧版单键 geometry.<id>，pufferfish 三尺寸取首键 small = 未膨、tropical_fish 取
-  // tropicalfish_a）；此处只登记 Java 贴图路径（fish/ 与子目录实测）
   cod: { file: 'cod.geo.json', identifier: 'geometry.cod', texture: 'fish/cod.png' },
   salmon: { file: 'salmon.geo.json', identifier: 'geometry.salmon', texture: 'fish/salmon.png' },
   pufferfish: { file: 'pufferfish.geo.json', identifier: 'geometry.pufferfish.small.v1.8', texture: 'fish/pufferfish.png' },
@@ -58,8 +40,8 @@ const GEO_ALIAS = {
   turtle: { file: 'turtle.geo.json', identifier: 'geometry.turtle', texture: 'turtle/big_sea_turtle.png' },
   axolotl: { file: 'axolotl.geo.json', identifier: 'axolotl', texture: 'axolotl/axolotl_lucy.png' },
 };
-const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png'; // 仍作贴图回退候选（steve.png 保留）
-// 排除名单（见文件头）：命中的 id 不烘、--verify 不查；显式 --ids 给出时报错退出
+const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
+
 const EXCLUDE = new Set(['player']);
 
 function geoSourcePath(id) {
@@ -73,12 +55,10 @@ function parseGeoFor(id) {
   const json = JSON.parse(fs.readFileSync(p, 'utf8'));
   const ident = GEO_ALIAS[id] ? GEO_ALIAS[id].identifier : id;
   const out = parseGeo(json, ident);
-  out.id = id; // 产物文件名 id 为准（ident 可能是 humanoid.custom 这类别名）
+  out.id = id;
   return out;
 }
 
-// textures.default → packs 内相对路径；别名 texture 覆盖（bedrock 多变体缺省键缺）；
-// 解析失败回退目录同名约定
 function resolveTexture(id) {
   if (GEO_ALIAS[id] && GEO_ALIAS[id].texture) return GEO_ALIAS[id].texture;
   const entFile = path.join(ENT_SRC, id + '.entity.json');
@@ -90,10 +70,9 @@ function resolveTexture(id) {
       const desc = d.description || d;
       const t = desc.textures && desc.textures.default;
       if (typeof t === 'string') raw = t;
-    } catch { /* 损坏则走约定 */ }
+    } catch {  }
   }
   if (raw) {
-    // 形如 textures/entity/zombie/zombie 或 textures/entity/steve
     const rel = raw.replace(/^textures\/entity\//, '') + '.png';
     for (const cand of [rel, 'player/wide/' + rel]) {
       if (fs.existsSync(path.join(TEX_PACK, cand))) return cand;
@@ -107,10 +86,8 @@ function resolveTexture(id) {
 
 function bakeAnim(id) {
   const out = parseAnimation({ animations: {} }, id);
-  // R1-02：Molang 轨道经 R1-01 求值器烘常量帧——输入表 molang/anim-inputs.json（缺文件 ⇒ 报错不静默）
   const table = loadInputs();
   const prefixIds = [id];
-  // 扫全部 animation 文件，按 id 前缀过滤合并
   const files = fs.readdirSync(ANIM_SRC).filter((f) => f.endsWith('.json'));
   const animNames = [];
   out.skipped_files = [];
@@ -119,10 +96,8 @@ function bakeAnim(id) {
     for (const f of files) {
       let json;
       try {
-        // 官方文件含 // 行注释（humanoid / player.animation.json 实测）→ 与 R1-01 census 同口径剥注释再解析
         json = JSON.parse(stripJsonComments(fs.readFileSync(path.join(ANIM_SRC, f), 'utf8')));
       } catch {
-        // 仍解析失败（bee.animation.json 结构损坏实测）→ 跳过并记名，不猜内容
         out.skipped_files.push(f);
         continue;
       }
@@ -148,7 +123,7 @@ function bakeOne(id, geoOnly) {
   const rec = {
     id,
     texture: resolveTexture(id),
-    geo_file: path.basename(geoSourcePath(id)), // 票 W9-01 验收 2：BAKE_MANIFEST.geo_file 记别名源文件
+    geo_file: path.basename(geoSourcePath(id)),
     bones: geo.bones.length,
     cubes: geo.bones.reduce((s, b) => s + b.cubes.length, 0),
   };
@@ -217,14 +192,12 @@ if (verifyOnly) {
       anims = Object.keys(anim.animations).length;
       tracks = Object.values(anim.animations).reduce((s, a) => s + Object.keys(a.tracks).length, 0);
       skipped = Object.values(anim.skipped_molang || {}).reduce((s, n) => s + n, 0);
-      // R1-02 验收 1：skipped / 全部含表达式轨道 ≤ 30%（基线 56/69 ≈ 81%）
       const ms = anim.molang || {};
       exprTracks += ms.expr_tracks || 0;
       molangSkipped += ms.skipped || 0;
       for (const u of ms.unsupported || []) if (!unsupported.includes(u)) unsupported.push(u);
     }
     rows.push({ id, bones, cubes, anims, tracks, skipped_molang: skipped });
-    // 验收 5：任一件 bone 数 0 → 退出码 1
     if (bones === 0) bad++;
     const bakedRec = manifest.baked && manifest.baked[id];
     if (!geoOnly && !bakedRec) { console.error('清单缺 baked.' + id); bad++; }
@@ -248,9 +221,9 @@ if (verifyOnly) {
 
 const manifest = loadManifest();
 manifest.baked = manifest.baked || {};
-// 排除名单内的 id 从清单摘除（产物已删，清单不留陈旧记录）
+
 for (const id of EXCLUDE) delete manifest.baked[id];
-// R1-02：Molang 烘焙汇总（本次运行烘焙的 id 上聚合；unsupported 去重带原因）
+
 const molangAgg = { expr_tracks: 0, skipped: 0, unsupported: [] };
 let failed = 0;
 for (const id of ids) {

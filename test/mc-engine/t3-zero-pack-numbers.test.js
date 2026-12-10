@@ -1,10 +1,5 @@
 'use strict';
-/* T3 — 零包无数值（票 W0-02 / API §6 T3 R-02）
-   扫 godot/mc_engine 下全部 .gd 的字面量数字（剥注释与字符串后）：
-   命中 known_gameplay → 红（应经 McHooks.rule 由 VanillaPack 供给）；
-   否则须在 global_allow ∪ file_allow[文件]。
-   票 R3-04：豁免理由只住 t3_numbers.json（file_allow[文件][数值] = 理由），代码里不再写行内标记；
-   登记了但代码里已无该数值的条目 = 基线过期，须删除（防登记表积陈旧项）。 */
+
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -14,7 +9,7 @@ const {walk, processGd, readJson} = require('./helpers/scan-gd.js');
 const ROOT = path.join(__dirname, '..', '..');
 const GODOT = path.join(ROOT, 'godot');
 const CFG = readJson(path.join(GODOT, 'tools', 't3_numbers.json'));
-// S8：覆盖十六进制 0x… 与科学计数法 42e-2（词法 tripwire 固有边界：算术组合/字符串 to_float 不在拦截范围）
+
 const NUM_RE = /(?<![\w.])((?:0x[0-9A-Fa-f]+)|(?:(?:\d+\.\d+|\d+)(?:[eE][-+]?\d+)?))(?![\w.])/g;
 
 test('T3 零包无数值：mc_engine 字面量全在白名单', () => {
@@ -43,7 +38,6 @@ test('T3 零包无数值：mc_engine 字面量全在白名单', () => {
     }
   }
   assert.deepStrictEqual(problems, [], `T3 白名单外数值 ${problems.length} 处:\n${problems.join('\n')}`);
-  // 基线不过期：登记了却没用到 = 陈旧项（只减不增纪律，同 T8）
   const stale = [];
   for (const [file, nums] of Object.entries(CFG.file_allow)) {
     for (const num of Object.keys(nums)) {

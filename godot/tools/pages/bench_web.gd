@@ -1,12 +1,3 @@
-## bench_web.gd — tool
-## 职责：W2-06 Web 基准页 —— loading 进场墙钟 entry_s → 脚下圈 foot_circle_s → 60 s 墙钟走动；
-##       per_frame / gen_to_ready / bridge_* 白盒写 user://bench/web.json + console.log + Label。
-##       票 R2-06：entry_s = 进场就绪内圈（ready_radius 2）就绪墙钟，非 R 全就绪。
-##       （票 W4-05 契约 ⑥：诊断工具页自 app/ 迁 tools/pages/，不再算第三层样例）
-## interface: _ready()（自跑一次；无公开成员）
-## 依赖: Mc 门面、app/loading、packs/vanilla（生成器随包注册）、internal/chunk_mesher（关桥探针）
-## 可测性: Web 实跑 export-web.ps1 → serve-web.mjs → web_bench_cdp_run.mjs（?scene=bench&bridge=on|off）
-## 禁止事项: 不改桥协议 / N / 预算 / 半径；pass 按 A-02-补 ①② + parity/fallbacks；不下 SP-1 结论
 extends Node
 
 const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
@@ -14,37 +5,28 @@ const _Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const WALK_BUDGET := 4000
 const WALK_S := 60
 
-var _msj := 0  # 观测最大单 job µs：桥开 = 批次 job（last_batch_usec 采样）；桥关 = 计时执行器
-
+var _msj := 0
 
 func _ready() -> void:
 	if OS.has_feature("web"):
-		# headless 实测装具：requestPointerLock 无用户手势会抛 WrongDocumentError 并打断引擎帧循环
-		# → 页内覆写为 no-op（只影响本基准页的自动测量，不进玩法路径）
 		JavaScriptBridge.eval(
 			"HTMLCanvasElement.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};", true)
 	_run()
 
-
 func _run() -> void:
 	var loading: Node = load("res://app/loading.tscn").instantiate()
 	add_child(loading)
-	await get_tree().process_frame  # 票 R2-12 ②：加载页先画一帧，再载包（与 app/play 同序）
+	await get_tree().process_frame
 	if not is_inside_tree():
 		return
 	if not Mc.packs.has(&"vanilla"):
-		Mc.packs.load("res://packs/vanilla")  # 生成器随包 _setup 注册（票 W4-05 契约 ⑤）
+		Mc.packs.load("res://packs/vanilla")
 	var t_entry := Time.get_ticks_usec()
 	var sig: Signal = Mc.game.start_world({"seed": 1, "view_radius": 6})
-	# 票 R2-06：加载页显式按进场就绪圈内圈 ready_radius = 2 计数 → entry_s 自此为「内圈就绪」口径，
-	# 与 2026-12-04 实测的 8.61 / 8.71 s（R=6 全部 169 列 READY）不可直接比；全量 R 对照由 tools/perf_probe 覆盖
 	loading.start(sig, 6, 2)
 	await loading.finished
 	var entry_s := float(Time.get_ticks_usec() - t_entry) / 1000000.0
-	# 脚下圈：远点（+256 x，必在已加载环外）9 列 READY 墙钟
 	var spawn: Vector3 = Mc.world.spawn_point
-	# max_single_job_usec 校准：出生列一个真实区段 build + 视野外一列 gen 各计时一次
-	#（执行器接缝不能回非 null 结果 —— HANDLED 哨兵严格比较 —— 故离线探针，同桌面口径）
 	var c0 := Vector2i(int(spawn.x) >> 4, int(spawn.z) >> 4)
 	var col0 = Mc.world._column_at(c0)
 	for sy in range(24):
@@ -71,7 +53,6 @@ func _run() -> void:
 		guard += 1
 		await get_tree().process_frame
 	var foot_circle_s := float(Time.get_ticks_usec() - t_foot) / 1000000.0
-	# 走动 60 s 墙钟：+x 4.317 格/s（按真实帧 delta 推进），per_frame 记录走动窗
 	var sched = Mc.world._scheduler
 	var b = Mc.world._bridge
 	sched.record = true
@@ -90,7 +71,6 @@ func _run() -> void:
 		Mc.world.stream_around(walk_pt, 6)
 		await get_tree().process_frame
 		frames += 1
-		# 单 job 帧采样（桥关 / GDScript job）：jobs_done 增量=1 的帧其 last_usec 即单 job
 		var jobs := int(sched.stats.jobs_done)
 		if jobs - prev_jobs == 1 and int(sched.stats.last_usec) > _msj:
 			_msj = int(sched.stats.last_usec)
@@ -101,9 +81,7 @@ func _run() -> void:
 				_msj = int(b.stats.last_batch_usec)
 			prev_batches = bt
 	sched.record = false
-	# 走动窗统计
 	var pf: PackedInt32Array = sched.stats.per_frame
-	# 真·最大单 job 估计：满帧超支 ≈ 其最后一个 job 时长（开始前检查语义）；与采样取大
 	for i in range(pf0, pf.size()):
 		if int(pf[i]) > WALK_BUDGET:
 			_msj = maxi(_msj, int(pf[i]) - WALK_BUDGET)
@@ -124,7 +102,6 @@ func _run() -> void:
 	rf.sort()
 	var rf_max: int = rf[rf.size() - 1] if rf.size() > 0 else 0
 	var rf_p95: int = rf[int((rf.size() - 1) * 0.95)] if rf.size() > 0 else 0
-	# 桥白盒（桥为 null 时全 false / 0）
 	var st: Dictionary = {
 		"enabled": false, "parity_ok": false, "gen_ok": false, "mesh_ok": false,
 		"batches": 0, "sections": 0, "n_mean": 0.0, "n_max": 0, "c_ema_usec": 0,
@@ -162,11 +139,10 @@ func _run() -> void:
 	label.text = line
 	add_child(label)
 
-
 func _cols_ready(tc: Vector2i) -> bool:
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
 			var col = Mc.world._column_at(tc + Vector2i(dx, dz))
-			if col == null or col.state < 5:  # 5 = READY（app 层字面量，同 bridge_check）
+			if col == null or col.state < 5:
 				return false
 	return true

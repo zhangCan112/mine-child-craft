@@ -1,12 +1,3 @@
-## reload_probe.gd — tools
-## 职责：票 R2-12 契约 ① 实测探针（只读计数 + 墙钟拆分）——载 vanilla → 新世界（seed / R / 槽可配）→ 站立 N 秒 → end_world(true) 存档 → 同槽重进 ×N：
-##   每次报被动 / 全类别实体数、挂起条目数、冻结数；每次重进报墙钟拆分（start_world 总墙钟、到 save_loaded 的 Mc.save.load 段、
-##   离线复算列文件解码段、列入表 LOADING / 新生成计数）；末尾 end_world(false) 自退
-## interface: 无（独立场景 tools/reload_probe.tscn；参数 --seed= --radius= --slot= --runs= --wait=）
-## 依赖: Mc 门面、packs/vanilla；白盒读 Mc.save._Format / Mc.entities._pending / McEntity._frozen 仅为诊断（tools 不在 T8 扫描域）
-## 可测性: 桌面 / headless 实跑 Godot --path godot res://tools/reload_probe.tscn -- --seed=7 --radius=3 --slot=1；
-##   必须在沙箱用户目录下跑（子进程环境 APPDATA 指到临时目录，防写脏玩家存档）；输出 [reload_probe] 行供人工抄录
-## 禁止事项: 不改 rule、不改引擎状态（只走 Mc.game.start_world / end_world 公开流程）；不进 T1 / T2 / T3 扫描域
 extends Node
 
 var _seed := 7
@@ -18,7 +9,6 @@ var _wait := 10.0
 var _t_call := 0
 var _t_load_end := 0
 var _ev_id := -1
-
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -43,7 +33,6 @@ func _ready() -> void:
 	_ev_id = Mc.events.on(&"save_loaded", _on_save_loaded)
 	if Mc.save.has(_slot):
 		Mc.save.delete(_slot)
-	# 第 0 轮：新世界（不读档）
 	await _one_run(true, "new")
 	for i in range(_runs):
 		await _one_run(false, "reload%d" % (i + 1))
@@ -51,7 +40,6 @@ func _ready() -> void:
 	Mc.game.end_world(false)
 	await get_tree().process_frame
 	get_tree().quit()
-
 
 func _one_run(fresh: bool, tag: String) -> void:
 	var n0 := _count_all()
@@ -80,12 +68,9 @@ func _one_run(fresh: bool, tag: String) -> void:
 	await Mc.game.end_world(true)
 	print("[reload_probe] %s end_world_save_ms=%.0f entities_left_after_end=%d" % [tag, (Time.get_ticks_usec() - t1) / 1000.0, _count_all()])
 
-
 func _on_save_loaded(_slot: int) -> void:
 	_t_load_end = Time.get_ticks_usec()
 
-
-# 离线复算：槽内列文件逐个 read_json + decode（与 Mc.save.load 同式；不改世界——decode 只建新列对象不入表）
 func _offline_decode_ms() -> float:
 	var fmt = Mc.save._Format
 	var dir: String = fmt.slot_dir(_slot)
@@ -102,14 +87,12 @@ func _offline_decode_ms() -> float:
 	print("[reload_probe] offline_decode_files=%d" % n)
 	return (Time.get_ticks_usec() - t0) / 1000.0
 
-
 func _count_all() -> int:
 	var n := 0
 	for e in Mc.entities.all():
 		if e != null and is_instance_valid(e) and e.def != null:
 			n += 1
 	return n
-
 
 func _report(tag: String, delta: int) -> void:
 	var by_cat := {}

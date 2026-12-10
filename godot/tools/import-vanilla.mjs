@@ -1,13 +1,5 @@
 'use strict';
-/* ==== vanilla jar 解包导入器 — tool ====
-   职责: 把本机 client-1.21.4.jar 中 W0 需要的目录原样解到 godot/packs/vanilla/raw/
-        并写出可复算的 raw-manifest.json；--verify 不解压复算清单比对。
-   interface: node godot/tools/import-vanilla.mjs [--check] [--verify] [--jar <path>]
-              --check 只校验 jar 与 zh_cn；--verify 只复算清单比对；默认 = 完整导入
-   依赖: node:fs / node:path / node:crypto / node:child_process（tar.exe、curl.exe、pwsh 回退）
-   可测性: node --test test/mc-engine/vanilla-raw.test.js（产物就位时校验清单与金丝雀）
-   备注: 不解析任何 JSON 含义、不改文件名；raw/ 不进仓库（.gitignore + .gdignore）；
-          整包拷入后运行 npm run prune:textures:apply（清掉 res:// 里无引用的贴图，只留运行时用到的产物） */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -25,7 +17,6 @@ const ZH_SHA1 = 'a89aca01fd0955d28441b062821040acb7233902';
 const ZH_URL = `https://resources.download.minecraft.net/${ZH_SHA1.slice(0, 2)}/${ZH_SHA1}`;
 const JAR_DEFAULT = 'E:\\mc-assets\\1.21.4\\client-1.21.4.jar';
 
-// 左 = jar 内条目（相对 jar 根）；中 = jar 内完整路径；右 = raw/ 下路径
 const MAP = [
   {jar: 'assets/minecraft/blockstates', rel: 'blockstates', want: 1097},
   {jar: 'assets/minecraft/models', rel: 'models', want: 3289},
@@ -35,13 +26,13 @@ const MAP = [
   {jar: 'data/minecraft/recipe', rel: 'recipe', want: 1370},
   {jar: 'data/minecraft/loot_table', rel: 'loot_table', want: 1237},
   {jar: 'data/minecraft/tags', rel: 'tags', want: 562},
-  {jar: 'assets/minecraft/textures/gui', rel: 'textures/gui', want: 545}, // W3-04 实测
-  {jar: 'assets/minecraft/font', rel: 'font', want: 7}, // W3-04 实测
+  {jar: 'assets/minecraft/textures/gui', rel: 'textures/gui', want: 545},
+  {jar: 'assets/minecraft/font', rel: 'font', want: 7},
 ];
-// W3-04：raw 之外再拷到 packs（去 assets/minecraft/textures|font/ 前缀）
+
 const PACK_COPIES = [
-  {cache: 'assets/minecraft/textures/item', raw: 'textures/item', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'item')}, // W3-04 icon
-  {cache: 'assets/minecraft/textures/block', raw: 'textures/block', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'block')}, // W3-04 icon（方块物品）
+  {cache: 'assets/minecraft/textures/item', raw: 'textures/item', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'item')},
+  {cache: 'assets/minecraft/textures/block', raw: 'textures/block', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'block')},
   {cache: 'assets/minecraft/textures/gui', raw: 'textures/gui', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'gui')},
   {cache: 'assets/minecraft/font', raw: 'font', pack: path.join(GODOT, 'packs', 'vanilla', 'font')},
 ];
@@ -49,7 +40,7 @@ const LANG_FILES = ['raw/lang/en_us.json', 'raw/lang/zh_cn.json'];
 
 function die(code, msg) { console.error(`[import-vanilla] 失败: ${msg}`); process.exit(code); }
 function sha1File(p) {
-  // 流式读取，避免大文件一次性进内存
+
   const h = crypto.createHash('sha1');
   const fd = fs.openSync(p, 'r');
   try {
@@ -59,7 +50,7 @@ function sha1File(p) {
   } finally { fs.closeSync(fd); }
   return h.digest('hex');
 }
-// 目录聚合 sha1：按相对路径(正斜杠)排序拼 "<相对路径>\n<文件 sha1>\n" 再 sha1
+
 function aggregateDir(dir, base = dir) {
   const h = crypto.createHash('sha1');
   let count = 0, bytes = 0;
@@ -98,10 +89,9 @@ function checkJar(jarPath) {
   console.log(`jar 校验 ok: sha1=${sha} bytes=${st.size} (${Date.now() - t0} ms)`);
   return st.size;
 }
-// 解压到 .cache/jar：tar.exe 按条目解；失败回退 pwsh ZipFile 全量解压
+
 function extractJar(jarPath) {
   const marker = path.join(CACHE_JAR, 'version.json');
-  // W3-04：缓存早于 gui/font 条目时不跳过（缺任一新目录 → 解压补齐）
   const needNew = PACK_COPIES.some((c) => !fs.existsSync(path.join(CACHE_JAR, ...c.cache.split('/'))));
   if (fs.existsSync(marker) && !needNew) { console.log('.cache/jar 已存在，跳过解压'); return; }
   fs.mkdirSync(CACHE_JAR, {recursive: true});
@@ -125,7 +115,6 @@ function ensureZh() {
   const t0 = Date.now();
   const r = spawnSync('curl.exe', ['-k', '-L', '-C', '-', '--fail', '--retry', '3', '-o', cache, ZH_URL], {stdio: 'inherit'});
   if (r.error || r.status !== 0) die(1, `zh_cn 下载失败 curl exit ${r.status ?? r.error?.message}`);
-  // S4: 缓存 sha1 不符 = 损坏缓存，删掉重下一次（自愈），两次仍坏才 die
   if (sha1File(cache) !== ZH_SHA1) {
     fs.rmSync(cache, {force: true});
     const r2 = spawnSync('curl.exe', ['-k', '-L', '-C', '-', '--fail', '--retry', '3', '-o', cache, ZH_URL], {stdio: 'inherit'});
@@ -136,7 +125,7 @@ function ensureZh() {
   fs.cpSync(cache, dst);
   console.log(`zh_cn.json 下载 + 校验 ok（${Date.now() - t0} ms, ${fs.statSync(dst).size} B）`);
 }
-// 计算 raw/ 全部数据 → dirs / files 段
+
 function measureRaw() {
   const dirs = {}, files = {};
   let total = 0;
@@ -181,7 +170,6 @@ function main() {
   const jarPath = findJar(argv);
   const jarBytes = checkJar(jarPath);
   if (argv.includes('--check')) {
-    // --check 顺带校验 zh_cn（缺失不下载，只报告）
     const z = path.join(RAW, 'lang', 'zh_cn.json');
     const zOk = fs.existsSync(z) && sha1File(z) === ZH_SHA1;
     console.log(`zh_cn.json: ${zOk ? `sha1 ok (${ZH_SHA1})` : '缺失或 sha1 不符（默认导入时会下载）'}`);
@@ -191,13 +179,11 @@ function main() {
   const t0 = Date.now();
   extractJar(jarPath);
   console.log(`解压步骤耗时 ${Date.now() - t0} ms`);
-  // 原样拷贝（缓存目录 → raw/），不改名不过滤
   for (const m of MAP) {
     const src = path.join(CACHE_JAR, ...m.jar.split('/'));
     const dst = path.join(RAW, ...m.rel.split('/'));
     fs.cpSync(src, dst, {recursive: true});
   }
-  // W3-04：再拷 gui / font 到 packs（去 assets/minecraft/textures|font/ 前缀）
   for (const c of PACK_COPIES) {
     const src = path.join(CACHE_JAR, ...c.cache.split('/'));
     fs.mkdirSync(path.dirname(c.pack), {recursive: true});
@@ -213,13 +199,11 @@ function main() {
     const want = MAP.find((m) => `raw/${m.rel}` === k).want;
     if (c !== want) die(1, `${k} 文件数 ${c} != 期望 ${want}`);
   }
-  // 保留清单中本工具不管的既有段（如 W0-04 的 minecraft-data），避免重跑时互相覆盖
   const prev = fs.existsSync(MANIFEST)
     ? (() => { try { return JSON.parse(fs.readFileSync(MANIFEST, 'utf8')); } catch { return {}; } })()
     : {};
   const MINE = new Set(['tool', 'generated_at', 'source', 'dirs', 'files']);
   const extra = Object.fromEntries(Object.entries(prev).filter(([k]) => !MINE.has(k)));
-  // S4: 原子写——先 .tmp 再 rename，避免半截清单与 W0-04 写方互踩
   const tmp = `${MANIFEST}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify({
     tool: 'tools/import-vanilla.mjs',

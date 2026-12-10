@@ -1,8 +1,5 @@
 'use strict';
-/* scan-gd.js — T1/T2/T3 静态门禁共用装具（零依赖）
-   walk: 按扩展名递归收集文件；processGd: 每行产出 code（剥字符串+注释）/ text（剥注释留字符串）/
-   comment（注释正文）（三引号跨行、引号内 # 不当注释、注释内引号不当字符串）；readJson/readJsonRel: 读 JSON；
-   globToRegExp: 支持 ** / * / {a,b} 的极简 glob。 */
+
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -21,10 +18,6 @@ function walk(root, exts, out = []) {
   return out;
 }
 
-// 返回 [{no, code, text, comment}]：
-//   code    = 该行去掉字符串与注释后的代码（标识符规则扫这个）
-//   text    = 该行去掉注释、保留字符串字面量（含引号）的文本（字符串型规则扫这个）
-//   comment = 注释正文
 function processGd(src) {
   const lines = src.split(/\r?\n/);
   const out = [];
@@ -58,7 +51,7 @@ function processGd(src) {
           if (raw[j] === c) { j++; break; }
           j++;
         }
-        text += raw.slice(start, j); // 字面量整段（含引号）保留进 text
+        text += raw.slice(start, j);
         continue;
       }
       code += c;
@@ -75,7 +68,7 @@ function readJson(p) {
 }
 
 function globToRegExp(glob) {
-  // 保留 * 与 { }，先转义其余元字符，再展开 brace 与 ** / *
+
   let s = glob.replace(/[.+^$()[\]\\]/g, '\\$&');
   s = s.replace(/\{([^}]+)\}/g, (_, g) => `(${g.split(',').join('|')})`);
   s = s.replace(/\*\*\//g, '\u0000').replace(/\*\*/g, '(?:.*/)?')

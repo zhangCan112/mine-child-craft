@@ -1,16 +1,9 @@
-## animal_probe.gd — tools
-## 职责：票 R2-10 实测探针（只读计数）——载 vanilla → start_world（seed 1、slot −1 不落盘、R=8）→ 进场后 0 / 30 / 60 s 各报一次：玩家 48 格内被动生物数量与种类、全场被动总数、按类别计数、模拟范围外冻结的 mob 数；60 s 后 end_world(false) 自退
-## interface: 无（独立场景 tools/animal_probe.tscn；参数 --seed= --radius= --near= --at=秒,秒,秒）
-## 依赖: Mc 门面、packs/vanilla；白盒读 McEntity._frozen 仅为诊断（tools 不在 T8 扫描域）
-## 可测性: 桌面实跑 Godot_v4.7.2-stable_win64.exe --path godot res://tools/animal_probe.tscn -- --seed=1；输出 [animal_probe] 行供人工抄录
-## 禁止事项: 不改引擎状态、不改 rule、不落盘、不写存档；不进 T1 / T2 / T3 扫描域
 extends Node
 
 var _seed := 1
 var _radius := 8
 var _near := 48.0
 var _at: Array = [0, 30, 60]
-
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -44,7 +37,6 @@ func _ready() -> void:
 	Mc.game.end_world(false)
 	await get_tree().process_frame
 	get_tree().quit()
-
 
 func _report(tag: String) -> void:
 	var p: Vector3 = Mc.game.player.global_position

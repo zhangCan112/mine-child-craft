@@ -1,14 +1,3 @@
-## model_load_probe.gd — tools
-## 职责：只读计时探针（票 G-03 第一阶段立项用；结论见 decisions-log A-11）——载 vanilla 包（计墙钟）后对 models/*.tscn
-##       全部实体模型逐个计时：load_json(geo) + load_json(anim)（parse）与 ModelBuilder.build()（build），每模型 3 次
-##       （首次单独记为 cold，后两次取中位为 warm）；打印汇总表并写 test-results/g03/model_load.{json,md}。
-##       不起世界（无 save_slot，零落盘到 userdata）。保留为工具：模型 JSON / 建模代码改动后重跑，看单模型耗时是否仍低于
-##       8 ms 可见卡顿线、进场预热总量是否可接受。
-## interface: 场景入口 tools/model_load_probe.tscn；打印 MODEL_LOAD_PROBE 后 quit(0)；无输入参数。
-## 依赖: Mc 门面（Mc.packs.load）、mc_engine/internal/model_builder.gd、packs/vanilla/models。
-## 可测性: E:\godot\4.7.2-stable\Godot_v4.7.2-stable_win64_console.exe --path godot res://tools/model_load_probe.tscn
-##       （加 --headless 走 headless 渲染；非 headless 的桌面窗口跑法产物带 _desktop 后缀）
-## 禁止事项: 不改引擎状态（不 spawn、不写 _visual_cache，自建模板测完即 free）；不写 test-results/g03 以外任何文件。
 extends Node
 
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
@@ -16,16 +5,13 @@ const _PACK := "res://packs/vanilla"
 const _OUT := "res://test-results/g03"
 const _REPS := 3
 
-
 func _ready() -> void:
 	_run.call_deferred()
-
 
 func _median(v: Array) -> float:
 	var s := v.duplicate()
 	s.sort()
 	return float(s[s.size() / 2])
-
 
 func _run() -> void:
 	var headless := DisplayServer.get_name() == "headless"
@@ -40,11 +26,9 @@ func _run() -> void:
 			push_error("[probe] 包加载失败")
 			get_tree().quit(1)
 			return
-	# 包内全部 .json 字节（含 models/geo、models/anim、数据 json）——解析占比估算用
 	var jb := _walk_json(_PACK)
 	var json_bytes: int = jb.all
 	var model_json_bytes: int = jb.model
-
 	var rows: Array = []
 	var ids: Array[String] = []
 	var dir := DirAccess.open(_PACK + "/models")
@@ -53,7 +37,7 @@ func _run() -> void:
 			if f.ends_with(".tscn"):
 				ids.append(f.get_basename())
 	ids.sort()
-	var rate_w := 0.0  # 字节 / ms（warm，按全部模型累计）
+	var rate_w := 0.0
 	var bytes_w := 0
 	var parse_w_sum := 0.0
 	for id in ids:
@@ -101,7 +85,6 @@ func _run() -> void:
 			"build_ms": snappedf(pb, 0.001), "total_ms": snappedf(pg + pa + pb, 0.001),
 		})
 	rate_w = bytes_w / parse_w_sum if parse_w_sum > 0.0 else 0.0
-	# 包加载里 JSON 解析占比估算：按模型 warm 解析速率外推到包内全部 json 字节
 	var est_parse_ms := (json_bytes / rate_w) if rate_w > 0.0 else -1.0
 	var out := {
 		"mode": "headless" if headless else "desktop",
@@ -129,7 +112,6 @@ func _run() -> void:
 		print("  %s max=%.2f median=%.2f sum=%.1f" % [k, stats[k].max, stats[k].median, stats[k].sum])
 	get_tree().quit(0)
 
-
 func _walk_json(path: String) -> Dictionary:
 	var res := {"all": 0, "model": 0}
 	var d := DirAccess.open(path)
@@ -147,27 +129,20 @@ func _walk_json(path: String) -> Dictionary:
 		res.model += r.model
 	return res
 
-
-# 文件不存在返回 -1（如 phantom / slime 等无 anim json，load_json 返回 {}）
 func _kb(path: String) -> float:
 	var f := FileAccess.open(path, FileAccess.READ)
 	return -1.0 if f == null else f.get_length() / 1024.0
 
-
 func _ms(us: int) -> float:
 	return us / 1000.0
 
-
-# 只写本探针的产物（test-results/g03/）；LF / 无 BOM / 结尾换行
 func _write(path: String, text: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text.replace("\r\n", "\n") + "\n")
 	f.close()
 
-
 func _n(kb: float) -> String:
 	return "无" if kb < 0.0 else "%.1f" % kb
-
 
 func _md(o: Dictionary) -> String:
 	var s: Dictionary = o.summary
