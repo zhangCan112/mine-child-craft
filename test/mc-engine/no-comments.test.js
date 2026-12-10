@@ -20,10 +20,10 @@ const EXTS = ['.gd', '.gdshader', '.js', '.mjs'];
 const SCOPES = {
   'godot/app': [path.join(GODOT, 'app')],
   'godot/mc_engine': [path.join(GODOT, 'mc_engine')],
+  'godot/packs': [path.join(GODOT, 'packs')],
 };
 // 尚未清零的范围（清完一批就挪进 SCOPES）：仅做统计不判红，数字写进 R3-04 工单
 const PENDING = {
-  'godot/packs': [path.join(GODOT, 'packs')],
   'godot/tests': [path.join(GODOT, 'tests')],
   'godot/tools': [path.join(GODOT, 'tools')],
   'test/mc-engine': [path.join(ROOT, 'test', 'mc-engine')],
@@ -46,7 +46,7 @@ test('R3-04 注释禁令：已清零范围零注释（工具指令行除外）',
       }
     }
   }
-  assert.ok(files >= 85, `已清零范围文件数异常（${files}；应含 app 4 + mc_engine 85）`);
+  assert.ok(files >= 125, `已清零范围文件数异常（${files}；应含 app 4 + mc_engine 85 + packs 37）`);
   assert.deepStrictEqual(problems, [],
     `注释 ${problems.length} 处（PO 第 4 步：自写代码不留注释；设计意图 / 决策写进 docs/）。` +
     `前 50 处：\n${problems.slice(0, 50).join('\n')}`);

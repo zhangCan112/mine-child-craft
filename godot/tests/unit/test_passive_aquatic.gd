@@ -238,7 +238,7 @@ func test_pufferfish_puff() -> void:
 			full_at = i + 1
 			break
 	assert_true(full_at >= 0, "≤ 22 tick puff == 1.0（实测 %d）" % full_at)
-	var vis := fish.get_node_or_null(NodePath("visual")) as Node3D
+	var vis := fish.get_node_or_null(^"Visual") as Node3D
 	assert_ne(vis, null, "visual 根节点存在")
 	if vis != null:
 		assert_almost_eq(vis.scale.x, 1.5, 0.01, "visual.scale.x ≈ 1.5")

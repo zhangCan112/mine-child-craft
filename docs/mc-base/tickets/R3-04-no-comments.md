@@ -41,7 +41,7 @@
 | 0 | 检查器 + 自测 + T2/T3 迁 JSON | （144 行登记注释） | ✅ 提交 `95005ec0` | test:fast 67/67；T3 迁移等价性 old 0 / new 0 |
 | 1 | 门禁体系 + 归档 + `godot/app`（4 文件） | 56 | ✅ 提交 `3e3095db` | test:fast 76/76 ×3；smoke six 绿 |
 | 2 | `godot/mc_engine`（83 文件 = 81 gd + 2 gdshader） | 2305 | ✅ | lint 零命中；test:fast **77/77** ×2（含 fixture SHA + canonical parity）；GUT **16 套件 175 例 0 失败**（玩家物理 / 战斗 / AI / 实体 / 昼夜 / 光照 / 调度器 / play 全链） |
-| 3 | `godot/packs`（37 文件） | 647 | ⏳ | |
+| 3 | `godot/packs`（37 文件） | 647 | ✅ | lint 零命中；test:fast 77/77；bridge_fixture 重生成 + canonical parity 5/5；GUT **15 套件 141 例 0 失败**；顺带修两处存量缺陷（见下） |
 | 4 | `godot/tests`（90 文件） | 2367 | ⏳ | |
 | 5 | `godot/tools`（60 文件 gd + 32 js） | 1243 + 457 | ⏳ | |
 | 6 | `test/mc-engine`（js 门禁） | ≈1100 | ⏳ | |
@@ -52,6 +52,16 @@
 - **A 已有门禁**（T1 成员预算 / T3 数值 / T2 internal 引用 / T8 下划线缝 / class_name↔文件名）——无损。
 - **B 纯结构约定、无机器约束**（12 条 class_name 禁令、26 条「无 _process」、5 条墙钟 / 随机）——**补了 `module-structure.test.js`**。盘点发现两条注释写的是过于绝对的经验法则：`hud_screen.gd` 有 `_process`（库存屏幕基类的合法帧内轮询）、`frame_scheduler` / `mesh_gen_bridge` 用墙钟（性能测量本职）⇒ 规则带精确例外表，例外不得积陈旧项。另发现一条只写在注释里的真实架构约束「墙钟只许出现在 frame_scheduler（plan §1.4）」此前**没有任何测试强制**，现已机器化。
 - **C 范围声明**（「不做红石 / 耕地（M2–3）」等 29 条）——是待办说明不是约束，随模块头归档进 `engine-modules.md`。
+
+### 清 packs 批时发现并修复的缺陷（都不是注释清除造成的）
+
+**① R3-02 的回归（我的）**：烘实体场景时把 visual 根从 `visual` 改名 `Visual`，只改了引擎与我写的测试，**漏了 packs 里按旧名字符串查找的两处**——`puff.gd::_scale`（河豚靠近玩家不再膨膨）、`vanilla_pack.gd::_on_entity_spawned`（幼年北极熊不缩小）。两处改新名；`test_passive_aquatic::test_pufferfish_puff` 忠实地抓到了它（11/11 绿）。
+
+**② VanillaPack 存量缺陷（W9-02 起，非我引入）**：`vanilla_pack._on_entity_spawned` 签名写成 `func(payload: Array)`，而 API §3.10 的 `entity_spawned` 载荷是 `[entity: McEntity]`——handler 要 1 个 `Array`，引擎 `callv([e])` 传的是 1 个 `McEntity`，**类型不符 ⇒ GDScript 静默不调用**。该 handler 自 W9-02 写下起**从未执行**：600 次自然 spawn，rng 判定应有 135 只幼年北极熊，实际 0。已在 **R3-02 之前的提交（1f446cbd）上用隔离 worktree 复现同样 0/135**，排除我的回归。修法：签名改为 `func(e: McEntity)`，与同文件 `_on_entity_hurt` / `_on_entity_died` 对齐。修后 600 次：`expected=135 / actual=135 / scaled=135`。
+
+**定位过程（记方法论）**：先以为是 rng 偏移（探针否了：首个 randf 分布正常）→ 以为是 R3-02 回归（旧提交复现否了）→ 在 handler 首行加 print 发现**根本没进入** → 最小复现：同一总线 `tick` 能派发、`entity_spawned` 不能 → 最终发现「handler 参数类型与载荷不符时静默跳过」。教训：**GDScript 的 `Callable.callv` 对类型不匹配不报错、不 warning，直接不调**——事件订阅者签名错误是静默失效。
+
+**③ 新门禁 `test_event_subscriptions`（5 例）**：T4 只断言引擎 emit 的载荷类型，不断言订阅者收得到。两层：arity（`Callable.get_argument_count()` ≥ 载荷个数，遍历 `Mc.events._subs`）+ 行为（真实载荷实弹派发，含「个数对、类型错 ⇒ 静默跳过」的实证用例 + 幼年北极熊出现率）。
 
 ### 踩坑
 - **清注释暴露了一条一直假绿的测试（重要）**：`t1-api-registry` 的「EVENTS 名表 = API §3.10」断言用非贪婪正则 `\[([\s\S]*?)\]` 抓名表，而 `furnace_progress` 行尾注释里写着「载荷 [pos: Vector3i, burn: float, cook: float]」——正则在**注释里的第一个 `]`** 处提前终止，W8-02 登记的 `explosion` 事件**从未被数到**；当时期望表漏更新本该红，却因注释里的括号侥幸通过。注释一清，测试第一次真实数到 22 个名字 → 红。修法：名表比对改用剥注释文本（`processGd().text`，保留 `&"name"` 字面量），期望表补 `explosion`，并加红自证（夹具注释里带方括号 → 剥注释后数全 3 个、原文匹配漏 1 个）。**教训**：靠原文正则匹配源码的门禁，会被注释内容干扰；一律先 `processGd` 再匹配。

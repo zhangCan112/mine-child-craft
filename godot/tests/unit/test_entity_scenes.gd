@@ -104,3 +104,57 @@ func test_item_orb_still_code_built() -> void:
 	assert_not_null(it, "spawn item")
 	assert_null(it.get_node_or_null(^"Visual"), "item 无 Visual 子节点（占位方块）")
 	assert_eq(it._visual.get_class(), "MeshInstance3D", "item visual = 占位 MeshInstance3D")
+
+
+# ⑥ 契约（R3-02 回归教训）：包侧按名字取 mob 的 visual 根——全实体场景里它恒为直接子节点 "Visual"。
+#   回归背景：R3-02 把薄壳 visual 改名 Visual 后，puff.gd（河豚膨膨）与 vanilla_pack.gd（幼年北极熊缩小）
+#   仍按旧名 "visual" 查找 → 静默取到 null，两处表现层失效。
+#   **本例不替代行为用例**：它只锁引擎节点名（名字契约）。包侧「按名能取到并生效」由 ⑦（确定性重放）
+#   与 test_passive_aquatic::test_pufferfish_puff（真跑 puff goal）证明——引擎节点名对了、包代码查错名，本例仍绿。
+func test_pack_finds_visual_root_by_name() -> void:
+	var checked := 0
+	for def_v: Variant in Mc.entities._defs.values():
+		var def: McEntityDef = def_v
+		if def == null or def.kind != &"mob" or def.visual == null:
+			continue
+		if not String(def.id).begins_with("minecraft:"):
+			continue
+		var e := Mc.entities.spawn(def.id, Vector3(4, 0, 4))
+		if e == null:
+			continue
+		var vis := e.get_node_or_null(^"Visual") as Node3D
+		assert_not_null(vis, "%s：包侧按 ^\"Visual\" 应取到 visual 根" % def.id)
+		assert_eq(vis, e._visual, "%s：按名取到的根 == 引擎 _visual" % def.id)
+		assert_null(e.get_node_or_null(^"visual"), "%s：旧名 \"visual\" 不应存在（防再改回）" % def.id)
+		e.despawn(false)
+		checked += 1
+	assert_true(checked >= 40, "应遍历 ≥ 40 个 vanilla mob（实际 %d）" % checked)
+
+
+# ⑦ 包侧「按名取 visual 并生效」的端到端证据：对同一只北极熊重放 entity_spawned 多次（每次换 rng 种子），
+#   必出现幼年与成年两种结果；断言「幼年 ⇒ visual 根 0.5」「成年 ⇒ 留 1」的因果在包侧 handler 里成立。
+#   修复前 find_child("visual") 取 null ⇒ 幼年次 scale 留 1 ⇒ 必红（已在修复前代码上实证）。
+#   不碰包私有成员：只经公开的 Mc.events.emit 重放；rng 经公开的 e.rng.seed 换种子。
+func test_polar_bear_baby_scales_visual() -> void:
+	var e := Mc.entities.spawn(&"minecraft:polar_bear", Vector3(4, 0, 4))
+	assert_not_null(e, "spawn polar_bear")
+	if e == null:
+		return
+	var vis := e.get_node_or_null(^"Visual") as Node3D
+	assert_not_null(vis, "polar_bear 有 Visual")
+	var saw_baby := false
+	var saw_adult := false
+	for s in range(1, 65):
+		e.data.erase("baby")
+		vis.scale = Vector3.ONE
+		e.rng.seed = s
+		Mc.events.emit(&"entity_spawned", [e])
+		var baby := bool(e.data.get("baby", false))
+		if baby:
+			saw_baby = true
+			assert_almost_eq(vis.scale.x, 0.5, 0.001,
+				"幼年（seed %d）→ 包侧把 visual 根缩到 0.5（修复前取 null → 留 1 → 红）" % s)
+		else:
+			saw_adult = true
+			assert_almost_eq(vis.scale.x, 1.0, 0.001, "成年（seed %d）→ visual 根留 1" % s)
+	assert_true(saw_baby and saw_adult, "64 次重放应同时覆盖幼年与成年（baby=%s adult=%s）" % [saw_baby, saw_adult])
