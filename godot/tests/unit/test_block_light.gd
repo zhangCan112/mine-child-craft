@@ -1,9 +1,3 @@
-## test_block_light.gd — test
-## 职责：票 W5-02 验收 —— 方块光 BFS（火把 14/邻 13/距离衰减/封闭腔 0/隔水 12/拆火把归零/区块边界/lit 翻转）+ 存档恢复 + block_apply 耗时
-## interface: test_torch_basic / test_wall_detour / test_water / test_remove_torch / test_chunk_border / test_lamp_lit_flip / test_save_roundtrip / test_block_apply_cost
-## 依赖: Mc 门面、McBlockDef、自注册夹具包 &"w5_bl"、packs/vanilla/gen/*（平地生成）、白盒 light_engine / streamer
-## 可测性: headless GUT（godot-headless.test.js 包装），判定 = 退出码 + junit
-## 禁止事项: 不起真实包（夹具自注册可回滚）；Time.get_ticks_usec 只在测试内
 extends GutTest
 
 const _GenTerrain := preload("res://packs/vanilla/gen/terrain_plains.gd")
@@ -22,10 +16,8 @@ const LAMP: StringName = &"test:lamp"
 
 var _rule_handles: Array[int] = []
 
-
 func before_each() -> void:
 	_register_blocks()
-
 
 func after_each() -> void:
 	for h in _rule_handles:
@@ -39,7 +31,6 @@ func after_each() -> void:
 			int(ProjectSettings.get_setting("mc/world/frame_budget_usec", 4000)))
 		Mc.game._scheduler.clear()
 	await Mc.game.end_world(false)
-	# W5 审查 §4 ②：test_save_roundtrip 手置 _current_slot = 1 且留 user://mc/slot1 → 复位 + 删槽（test_furnace 同款）
 	Mc.game._current_slot = -1
 	_WorldReset.remove_save_slots()
 	Mc.world._rollback(&"gen_fixture")
@@ -48,8 +39,6 @@ func after_each() -> void:
 	for err in get_errors():
 		err.handled = true
 
-
-# 夹具包：地形 8 块（water / oak_leaves opacity 1）+ test:torch（emission 14）+ test:lamp（lit + 13）
 func _register_blocks() -> void:
 	if Mc.blocks.has(TORCH):
 		return
@@ -83,7 +72,6 @@ func _register_blocks() -> void:
 	Mc.packs._end_pack(PACK, true)
 	Mc.packs._loading_id = &""
 
-
 func _start_world() -> void:
 	Mc.world._end()
 	Mc.world._rollback(&"gen_fixture")
@@ -93,11 +81,8 @@ func _start_world() -> void:
 	Mc.world._end_pack()
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
 	assert_true(ok, "start_world 前置")
-	# R-02：正确性用例解耦墙钟预算（光照 job 一帧内结算）
 	Mc.game._scheduler.set_budget_usec(10_000_000)
 
-
-# 削平 +x 方向 n 格（光照层 y 与 y+1）为空气，消除地形起伏对距离断言的干扰
 func _flatten(t: Vector3i, n: int) -> void:
 	for i in range(1, n + 1):
 		for dy in range(2):
@@ -105,12 +90,9 @@ func _flatten(t: Vector3i, n: int) -> void:
 			if not Mc.world.get_block(q).is_air():
 				Mc.world.edit(q, McBlockState.new(), &"pack")
 
-
 func _edit(pos: Vector3i, id: StringName, props: Dictionary = {}) -> bool:
 	return Mc.world.edit(pos, Mc.blocks.state(id, props), &"pack")
 
-
-# 列顶空气格 y（heightmap = 最高非空格 + 1）
 func _ground(pos: Vector3) -> Vector3i:
 	var p := _Topology.floor_pos(pos)
 	var c: Vector2i = _Topology.chunk_of(p)
@@ -120,19 +102,14 @@ func _ground(pos: Vector3) -> Vector3i:
 	var h: int = col.heightmap[in_c.x + 16 * in_c.z]
 	return Vector3i(p.x, h, p.z)
 
-
-# 编辑 → 光照 job（LANE_EDIT）结算：等物理帧 + process_frame 收尾（票提示 ≥ 2 帧，取 6 帧带余量）
 func _settle() -> void:
 	for i in range(6):
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
 func _bl(pos: Vector3i) -> int:
 	return Mc.world.get_block_light(pos)
 
-
-# ① 火把格 14、水平 4 邻 + 上 13、距 5 格 9、距 13 格 1、距 14 格 0
 func test_torch_basic() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
@@ -147,16 +124,13 @@ func test_torch_basic() -> void:
 	assert_eq(_bl(t + Vector3i(13, 0, 0)), 1, "距 13 格 1")
 	assert_eq(_bl(t + Vector3i(14, 0, 0)), 0, "距 14 格 0（14 − d 口径，票面距 15 格 0 等价）")
 
-
-# ② 一墙之隔（封闭腔）0、墙格 0、墙顶绕射侧 12
-#（偏差：开放空气域 BFS 必然绕顶，"墙后 0"按封闭腔口径实测；绕射 12 = 墙顶格曼哈顿 2）
 func test_wall_detour() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
 	_flatten(t, 8)
 	assert_true(_edit(t, TORCH), "放火把")
 	assert_true(_edit(t + Vector3i(1, 0, 0), &"minecraft:stone"), "放墙")
-	var b := t + Vector3i(5, 0, 0)  # 封闭腔：B 及其 6 邻全石 → 光不可达
+	var b := t + Vector3i(5, 0, 0)
 	for d in [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
 		Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 		assert_true(_edit(b + d, &"minecraft:stone"), "封闭腔壁 %s" % d)
@@ -165,8 +139,6 @@ func test_wall_detour() -> void:
 	assert_eq(_bl(b), 0, "封闭腔 0（一墙之隔）")
 	assert_eq(_bl(t + Vector3i(1, 1, 0)), 12, "绕射侧 12（墙顶格，14 − 2）")
 
-
-# ③ 隔 1 格水：水格 13、水后 12（opacity 1 每格 −1）
 func test_water() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
@@ -177,8 +149,6 @@ func test_water() -> void:
 	assert_eq(_bl(t + Vector3i(1, 0, 0)), 13, "水格 13")
 	assert_eq(_bl(t + Vector3i(2, 0, 0)), 12, "水后 12（13 → 12）")
 
-
-# ④ 拆火把 → ≤ 2 物理帧后全 0（放宽到 _settle 帧预算）
 func test_remove_torch() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
@@ -186,20 +156,18 @@ func test_remove_torch() -> void:
 	assert_true(_edit(t, TORCH), "放火把")
 	await _settle()
 	assert_eq(_bl(t + Vector3i(3, 0, 0)), 11, "拆除前前置")
-	Mc.world.edit(t, McBlockState.new(), &"pack")  # 拆火把（edit AIR）
+	Mc.world.edit(t, McBlockState.new(), &"pack")
 	await _settle()
 	for d in [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(3, 0, 0),
 		Vector3i(7, 0, 0), Vector3i(13, 0, 0)]:
 		assert_eq(_bl(t + d), 0, "拆后归零（+%s）" % d)
 
-
-# ⑤ 区块边界放火把：两侧都正确（中心 14、邻区块贴邻格 13）
 func test_chunk_border() -> void:
 	await _start_world()
 	var c: Vector2i = _Topology.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
-	var t := _ground(Vector3(c.x * 16 + 0.5, 0, c.y * 16 + 8.5))  # lx = 0（西缘）
+	var t := _ground(Vector3(c.x * 16 + 0.5, 0, c.y * 16 + 8.5))
 	assert_eq(t.x & 15, 0, "火把在区块西缘")
-	for dx in [-1, -2]:  # 削平邻区块贴邻格，消除地形起伏干扰
+	for dx in [-1, -2]:
 		var q: Vector3i = t + Vector3i(dx, 0, 0)
 		if not Mc.world.get_block(q).is_air():
 			Mc.world.edit(q, McBlockState.new(), &"pack")
@@ -208,8 +176,6 @@ func test_chunk_border() -> void:
 	assert_eq(_bl(t), 14, "本区块火把格 14")
 	assert_eq(_bl(t + Vector3i(-1, 0, 0)), 13, "邻区块贴邻格 13")
 
-
-# ⑦ lamp lit 翻转：lit true → 本格 13、邻 12；翻回 false → 0
 func test_lamp_lit_flip() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
@@ -225,8 +191,6 @@ func test_lamp_lit_flip() -> void:
 	await _settle()
 	assert_eq(_bl(t), 0, "翻回后归零")
 
-
-# ③ 存档恢复：放火把 → save → end_world → load + 列就绪 → block_apply（首网格触发同款调用）→ 14
 func test_save_roundtrip() -> void:
 	await _start_world()
 	var t := _ground(Vector3(8, 0, 8))
@@ -243,12 +207,9 @@ func test_save_roundtrip() -> void:
 		col.state = _Column._GENERATED
 	col.block_lit_done = false
 	assert_eq(Mc.world.get_block(Vector3i(t.x, t.y, t.z)).def_id, TORCH, "火把方块随存档恢复")
-	# 列就绪后首次网格触发点（streamer._push_mesh_jobs 内同款调用）
 	_LightEngine.block_apply(Mc.world, c)
 	assert_eq(_bl(t), 14, "存档恢复列重算后火把格 14")
 
-
-# 票验收 6：单次 block_apply 耗时（1 / 10 火把；Time.get_ticks_usec 只在测试内）
 func test_block_apply_cost() -> void:
 	await _start_world()
 	var base := _ground(Vector3(8, 0, 8))

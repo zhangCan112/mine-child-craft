@@ -1,9 +1,3 @@
-## test_t4_trial_pack.gd — test
-## 职责：TrialPack 黑盒门禁（T4 / A9）：load → has → match → unload 回滚 → 再 load；票 W11-01 全量：1 怪（Orbit + Pellet
-##   ballistic launch）+ 1 皮肤（trial:bare）+ 1 rule 覆盖链 + 卸包全回滚 + 11 钩子签名 / ctx 键表 + 事件载荷类型
-## interface: test_load_registers_block_and_recipe() / test_unload_rolls_back_then_reload() / test_can_edit_hook_args() / test_mob_goal_runs() / test_pellet_ballistic_launch() / test_skin_switch() / test_rule_override_chain() / test_unload_rolls_back_all() / test_all_hook_signatures() / test_event_payload_types()
-## 依赖: 门面 Mc（blocks/items/recipes/packs/entities/hud/hooks/events；A-01 单一门面，票面 McXxx 写法按 Mc.xxx 落地）、GUT、tests/unit/fixtures/goal_fixture
-## 可测性: 需 autoload 场景，headless GUT 跑（godot-headless.test.js 包装）
 extends GutTest
 
 const DIR := "res://packs/trial"
@@ -14,7 +8,6 @@ const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const OVEN_POS := Vector3i(4, 70, 4)
 const P_POS := Vector3(4.5, 0.1, 4.5)
 const D_POS := Vector3(8.5, 0.1, 4.5)
-
 
 func after_each() -> void:
 	Mc.packs.unload(&"trial")
@@ -33,7 +26,6 @@ func after_each() -> void:
 		e.free()
 	_remove_slot()
 
-
 func _remove_slot() -> void:
 	var dir := "user://mc/"
 	if not DirAccess.dir_exists_absolute(dir):
@@ -43,12 +35,10 @@ func _remove_slot() -> void:
 			DirAccess.remove_absolute(dir + d + "/" + f)
 		DirAccess.remove_absolute(dir + d)
 
-
 func _put_test_column() -> void:
 	var col := _Column.new(0, 0)
 	col.state = _Column._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
-
 
 func test_load_registers_block_and_recipe() -> void:
 	assert_true(Mc.packs.load(DIR))
@@ -71,7 +61,6 @@ func test_load_registers_block_and_recipe() -> void:
 	var bad: Array[McStack] = [e, e, e, e, w, w, e, w, e]
 	assert_null(Mc.recipes.match(bad, 3), "少一格不匹配")
 
-
 func test_unload_rolls_back_then_reload() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_true(Mc.packs.unload(&"trial"))
@@ -83,15 +72,11 @@ func test_unload_rolls_back_then_reload() -> void:
 	assert_true(Mc.packs.load(DIR), "再加载")
 	assert_true(Mc.blocks.has(&"trial:test_block"))
 
-
-## w0-review-a 修订回归（R1/R2/R3/R5）
 func test_review_a_revisions() -> void:
-	# R1：版本口径 = McPacks.API_VERSION = "0.1"
 	assert_eq(Mc.version(), "0.1", "version() 回 API 版本 0.1")
 	assert_true(Mc.packs.load(DIR))
 	var e := Mc.items.stack(&"minecraft:oak_planks", 0)
 	var w := Mc.items.stack(&"minecraft:oak_planks")
-	# R2：pattern 自带空边列（API 例 [".S.",".S."] 裁后 2x1）须可匹配
 	var col: Array[McStack] = [e, w, e, w]
 	var r := Mc.recipes.match(col, 2)
 	assert_not_null(r, "[.S.,.S.] 裁包围盒后匹配")
@@ -99,7 +84,6 @@ func test_review_a_revisions() -> void:
 		assert_eq(r.result_id, &"trial:stick")
 	var col3: Array[McStack] = [e, e, e, e, w, e, e, w, e]
 	assert_not_null(Mc.recipes.match(col3, 3), "3x3 内 1x2 列仍匹配")
-	# R5：state() 校验 + 去缺省归一化（"north" 是 properties 首值 = 缺省）
 	var s := Mc.blocks.state(&"trial:test_block", {"facing": "south"})
 	assert_true(s.props == {"facing": "south"}, "合法非缺省属性保留")
 	var s2 := Mc.blocks.state(&"trial:test_block", {"facing": "north"})
@@ -110,16 +94,11 @@ func test_review_a_revisions() -> void:
 	assert_true(s4.props == {"facing": "east"}, "未知属性丢弃、合法属性保留")
 	var air := Mc.blocks.state(&"mc:unregistered", {"facing": "north"})
 	assert_true(air.is_air(), "未注册 id → 报错回空气")
-	# R3：glob 归零（数据目录缺失）必须红，不许静默成功
 	assert_false(Mc.packs.load("res://tests/fixtures/broken_pack"), "零数据包 load → false")
 	assert_false(Mc.packs.has(&"broken"), "零数据包不进 _order")
-	# 上述断言依赖引擎按契约 push_error（去缺省前的校验报错属预期），标记为已处理
 	for err in get_errors():
 		err.handled = true
 
-
-## W5 审查 R2 回归：can_edit 钩子实参 (kind, pos, state, player)——place 时 state = 将放置的新方块、
-## 其余 kind = 被替换的旧方块（§4.4"禁放 TNT"示例据此判新方块）；player = McPlayer | null
 func test_can_edit_hook_args() -> void:
 	assert_true(Mc.packs.load(DIR))
 	_put_test_column()
@@ -144,9 +123,6 @@ func test_can_edit_hook_args() -> void:
 		assert_true(calls[1][3] == null or calls[1][3] is McPlayer, "② player = McPlayer | null")
 	Mc.world._end()
 
-
-# W3-03 扩展（验收 3）：零脚本容器 trial:oven —— get_container 3 槽 + 存档 round-trip +
-# use_block 赢家四参类型化调用 + unload → null / 钩子空 + 再 load 容器内容恢复
 func test_container_and_use_block_hook() -> void:
 	_remove_slot()
 	assert_true(Mc.packs.load(DIR))
@@ -155,7 +131,6 @@ func test_container_and_use_block_hook() -> void:
 	assert_eq(odef.inventory_size, 3, "oven inventory_size = 3")
 	assert_eq(odef.screen, &"furnace", "oven screen = furnace")
 	assert_almost_eq(odef.hardness, 3.5, 0.0001, "oven hardness = 3.5")
-	# 零脚本：def 无附加脚本
 	_put_test_column()
 	var oven := Mc.blocks.state(&"trial:oven")
 	assert_true(Mc.world.edit(OVEN_POS, oven), "edit 放 oven")
@@ -168,14 +143,11 @@ func test_container_and_use_block_hook() -> void:
 	st.item_id = &"minecraft:oak_planks"
 	st.count = 7
 	c.set_slot(1, st)
-	# 存档 round-trip：save → end_world(false) → load → 列就绪 → 槽 1 planks×7
 	Mc.game._current_slot = 1
 	assert_true(await Mc.save.save(1), "save 完成")
 	assert_true(await Mc.game.end_world(false), "end_world(false)")
 	assert_null(Mc.world.get_container(OVEN_POS), "世界已清 → null")
 	assert_true(Mc.save.load(1), "load(1)")
-	# 列就绪：decode 入表为 LOADING（真机由 streamer 推进）→ 夹具推进到 GENERATED
-	#（不重建夹具列：decoded 列已含 oven，覆盖会抹掉方块）
 	var col = Mc.world._column_at(Vector2i.ZERO)
 	assert_not_null(col, "存档列回载")
 	if col != null and col.state < _Column._GENERATED:
@@ -186,15 +158,12 @@ func test_container_and_use_block_hook() -> void:
 		assert_eq(c2.size, 3, "重建容器 3 槽")
 		assert_eq(c2.get_slot(1).item_id, &"minecraft:oak_planks", "槽 1 planks")
 		assert_eq(c2.get_slot(1).count, 7, "槽 1 ×7")
-	# use_block 赢家：四参类型化调用；trial:test_block → true，其它 → false
 	var cb := Mc.hooks.get_hook(&"use_block")
 	assert_true(cb.is_valid(), "use_block 钩子已注册")
 	assert_true(cb.call(OVEN_POS, Mc.blocks.state(&"trial:test_block"), null, null),
 		"test_block → 消费 true")
 	assert_false(cb.call(OVEN_POS, Mc.blocks.state(&"trial:oven"), null, null),
 		"其它方块 → false")
-	# unload：盖戳状态值语义不变（票 W4-05 契约 4：def 引用随工厂盖在状态上，卸包后仍可读）
-	# → 容器登记保留可访问；未盖戳状态的 def() 才静默回 null（test_stack_stamp 对照）
 	assert_true(Mc.packs.unload(&"trial"))
 	assert_not_null(Mc.world.get_container(OVEN_POS), "unload 后盖戳状态值语义不变（容器可访问）")
 	assert_false(Mc.hooks.get_hook(&"use_block").is_valid(), "teardown 后钩子空")
@@ -206,18 +175,11 @@ func test_container_and_use_block_hook() -> void:
 		assert_eq(c3.get_slot(1).count, 7, "内容恢复 ×7")
 	assert_true(c3 == c2, "同一登记对象（字典常驻）")
 
-
-# W5-03 扩展（验收 6）：trial:oven 零脚本受益 VanillaPack 熔炉逻辑 —— vanilla + trial 双包
-# （逻辑 / 煤燃料表来自 vanilla，配方 / 产物 def 来自 trial）→ 40 tick 出 1 件 trial:baked +
-# 收到 furnace_progress
 func test_oven_smelts_via_vanilla_logic() -> void:
 	_remove_slot()
-	# trial 先载（注册序首个匹配：oak_log SMELT 归 trial 40 tick，不落 vanilla 木炭 200 tick）；
-	# vanilla 后载供熔炉逻辑 + 煤燃料表（caller 定序契约：mc_packs §load 注释）
 	assert_true(Mc.packs.load(DIR), "trial（oven + bake 配方）")
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla（熔炉逻辑 + 煤燃料）")
 	_put_test_column()
-	# 平地（防炉子悬空无碍；夹具列本就空）
 	var oven := Mc.blocks.state(&"trial:oven")
 	assert_true(Mc.world.edit(OVEN_POS, oven), "edit 放 trial:oven")
 	var c := Mc.world.get_container(OVEN_POS)
@@ -238,21 +200,15 @@ func test_oven_smelts_via_vanilla_logic() -> void:
 	assert_true(progress.size() >= 20, "收到 furnace_progress（%d 次）" % progress.size())
 	assert_true(Mc.packs.unload(&"trial"), "收尾 unload trial")
 
-
-# ===== 票 W11-01：T4 全量（1 怪 + 1 皮肤 + 1 rule 覆盖 + 卸包全回滚 + 11 钩子 / 事件载荷）=====
-
-# 夹具：trial 单包 + 夹具列 + 地板 StaticBody（零包不 fill 方块）+ 玩家；返回玩家
 func _mob_fixture() -> McPlayer:
 	assert_true(Mc.packs.load(DIR), "trial 载入")
 	_put_test_column()
 	FX.put_floor_body(self)
 	return FX.make_player(self, P_POS)
 
-
 func _rule(name: StringName, default: Variant) -> Variant:
 	var cb := Mc.hooks.get_hook(&"rule")
 	return cb.call(name, default) if cb.is_valid() else default
-
 
 func _pellets() -> Array:
 	var out: Array = []
@@ -261,8 +217,6 @@ func _pellets() -> Array:
 			out.append(x)
 	return out
 
-
-# ① 1 怪：drone def 字段 + Orbit（MOVE）每 tick 被调（data.orbit_ticks 每刻 +1）+ Pellet 200 tick 内 ≥ 4 弹
 func test_mob_goal_runs() -> void:
 	var p := _mob_fixture()
 	var spawned: Array = []
@@ -305,9 +259,6 @@ func test_mob_goal_runs() -> void:
 	assert_true(spawned.size() >= 4, "200 tick 内 trial:pellet ≥ 4（实测 %d，%d tick）" % [spawned.size(), guard])
 	assert_true(e.data.get("cd_pellet") != null and int(e.data["cd_pellet"]) > 0, "发射后进冷却")
 
-
-# ② ballistic launch：pellet physics_kind = ballistic；初速方向 ≈ (玩家 − drone) 归一（±0.05）；
-# 30 tick 内命中玩家 health −1（或卡方块 stuck）；命中即 despawn
 func test_pellet_ballistic_launch() -> void:
 	var p := _mob_fixture()
 	var e := Mc.entities.spawn(&"trial:drone", D_POS)
@@ -347,8 +298,6 @@ func test_pellet_ballistic_launch() -> void:
 		assert_almost_eq(h0 - p.health, 1.0, 0.0001, "命中 −1")
 		assert_false(_pellets().has(first), "命中后 pellet despawn（不在清单）")
 
-
-# ③ 1 皮肤：set_skin(trial:bare) → hotbar / health 常驻根 = trial/hud/*；set_skin(mc_bare) 回落基场景
 func test_skin_switch() -> void:
 	assert_false(Mc.hud._skins.has(SKIN), "加载前无 trial 皮肤")
 	assert_true(Mc.packs.load(DIR))
@@ -384,9 +333,6 @@ func test_skin_switch() -> void:
 		assert_true(hb2.scene_file_path.contains("public/hud/hotbar_base.tscn"), "set_skin(mc_bare) 回落（%s）" % hb2.scene_file_path)
 		assert_null(hb2.get("tex_panel"), "回落后底图为空")
 
-
-# ④ 1 rule 覆盖链：trial 单包 trial_speed → 2.0、未知键回缺省；vanilla + trial（trial 后载）trial_speed 2.0 且
-# vanilla 键不受影响（gravity 0.08）；trial 先于 vanilla 加载 → vanilla 整表后到覆盖（原版不受影响，记实测）
 func test_rule_override_chain() -> void:
 	assert_true(Mc.packs.load(DIR), "trial 单包")
 	assert_almost_eq(float(_rule(&"trial_speed", 1.0)), 2.0, 0.0001, "trial_speed 覆盖 → 2.0")
@@ -406,10 +352,8 @@ func test_rule_override_chain() -> void:
 	assert_true(Mc.packs.load(VANILLA), "vanilla 后载")
 	assert_eq(_rule(&"trial_speed", 1.0), 1.0, "实测：trial 先于 vanilla → vanilla 整表覆盖（覆盖依赖加载序）")
 
-
-# ⑤ 卸包全回滚 + 再 load 全恢复（方块 / 实体 def / 皮肤 / rule / 钩子）
 func test_unload_rolls_back_all() -> void:
-	assert_true(Mc.packs.load(DIR))  # 先载（实体 def 仅注册期登记：世界有列即拒）再放夹具列
+	assert_true(Mc.packs.load(DIR))
 	_put_test_column()
 	var e := Mc.entities.spawn(&"trial:drone", D_POS)
 	assert_not_null(e, "加载期 spawn drone 非空")
@@ -421,7 +365,7 @@ func test_unload_rolls_back_all() -> void:
 	assert_false(Mc.hooks.get_hook(&"rule").is_valid(), "rule 钩子回滚")
 	assert_null(Mc.entities.spawn(&"trial:drone", D_POS), "实体 def 回滚 → spawn null（G1）")
 	for err in get_errors():
-		err.handled = true  # 未注册 id 的 push_error 属预期
+		err.handled = true
 	Mc.world._end()
 	assert_true(Mc.packs.load(DIR), "再加载")
 	assert_true(Mc.blocks.has(&"trial:test_block"), "方块恢复")
@@ -433,8 +377,6 @@ func test_unload_rolls_back_all() -> void:
 	assert_not_null(e2, "实体 def 恢复 → spawn 非空")
 	assert_not_null(Mc.entities.spawn(&"trial:pellet", D_POS + Vector3(0, 1, 0)), "pellet def 恢复")
 
-
-# ⑥ 11 钩子签名各一次类型化调用 + ctx 键表（API §3.11；ctx 由引擎真实调用点采得）；另 smelt_result / feed 类型化
 func test_all_hook_signatures() -> void:
 	var p := _mob_fixture()
 	var e := Mc.entities.spawn(&"trial:drone", D_POS)
@@ -484,11 +426,10 @@ func test_all_hook_signatures() -> void:
 	for h in sigs.keys():
 		hs.append(Mc.hooks.set_hook(h, sigs[h]))
 		assert_true(Mc.hooks.get_hook(h).is_valid(), "get_hook(%s) 非空" % h)
-	# 类型化直调（实参类型按 API §3.11）
 	assert_eq(Mc.hooks.get_hook(&"rule").call(&"gravity", 0.5), 0.5)
 	assert_true(bool(Mc.hooks.get_hook(&"use_block").call(OVEN_POS, block, p, tool)))
 	assert_almost_eq(float(Mc.hooks.get_hook(&"damage_amount").call(e, 1.5, {"kind": &"attack"})), 1.5, 0.0001)
-	var mine_ctx: Dictionary = p._mine_ctx()  # 引擎 break_ticks.ctx 真实构造点（mc_player._mine_ctx）
+	var mine_ctx: Dictionary = p._mine_ctx()
 	assert_eq(Mc.hooks.get_hook(&"break_ticks").call(block, tool, mine_ctx), 7)
 	for k in ["is_underwater", "is_on_ground", "haste", "mining_fatigue"]:
 		assert_true(mine_ctx.has(k), "break_ticks.ctx 含 %s" % k)
@@ -500,7 +441,6 @@ func test_all_hook_signatures() -> void:
 	assert_true(bool(Mc.hooks.get_hook(&"can_edit").call(&"player_place", OVEN_POS, block, p)))
 	var dp: Dictionary = Mc.hooks.get_hook(&"death_penalty").call(p)
 	assert_true(dp.has("drop_inventory") and dp.has("xp"), "death_penalty 返回 {drop_inventory, xp}")
-	# 引擎真实调用点采 ctx：damage_amount（玩家 damage）/ exhaustion（_exhaust）
 	assert_true(p.damage(1.0, {"kind": &"attack"}), "玩家 damage 经钩子放行")
 	assert_eq(rec.get(&"damage_amount", [])[0], p, "damage_amount.target = 玩家")
 	assert_true((rec.get(&"damage_amount", [{}, {}, {}])[2]) is Dictionary, "damage_amount.source: Dictionary")
@@ -511,7 +451,6 @@ func test_all_hook_signatures() -> void:
 	if ex.size() == 3:
 		assert_true(ex[0] is float and ex[1] is StringName and ex[2] == p, "exhaustion(amount: float, action: StringName, player)")
 		assert_almost_eq(p.exhaustion - ex0, 0.25, 0.0001, "钩子返回值累进 exhaustion")
-	# 实体掉落链：despawn(true) → entity_drops(ctx) + xp_reward(source, ctx)
 	e.despawn(true)
 	var ed: Array = rec.get(&"entity_drops", [])
 	assert_eq(ed.size(), 2, "entity_drops(entity, ctx)")
@@ -521,18 +460,15 @@ func test_all_hook_signatures() -> void:
 		for k in ["last_attacker", "looting_level", "cause"]:
 			assert_true(ecx.has(k), "entity_drops.ctx 含 %s" % k)
 		assert_true(ecx.looting_level is int and ecx.cause is StringName, "entity_drops.ctx 类型")
-		# 票 W9-04 +burning：引擎未落则记偏差（API §3.11 键表已写），落了则须 bool
 		if ecx.has("burning"):
 			assert_true(ecx.burning is bool, "entity_drops.ctx.burning: bool")
 	var xr: Array = rec.get(&"xp_reward", [])
 	assert_eq(xr.size(), 2, "xp_reward(source, ctx)")
 	if xr.size() == 2:
 		var src: Variant = xr[0]
-		# 实测偏差：引擎实体分支传 {entity: self}（API 写"实体"）；方块分支传 {block, state}
 		assert_true(src is McEntity or (src is Dictionary and src.has("entity")), "xp_reward.source = 实体或 {entity}")
 		var xctx: Dictionary = xr[1]
 		assert_true(xctx.has("attacker") and xctx.has("tool"), "xp_reward.ctx = {attacker, tool}")
-	# 方块分支：player_break 结算 → block_drops(state, tool, cause) + xp_reward({block, state}, {tool})
 	Mc.world.edit(Vector3i(4, 70, 5), block, &"player_place")
 	await FX.push_ticks(self, 1)
 	Mc.world.edit(Vector3i(4, 70, 5), _Column.Section._AIR, &"player_break")
@@ -548,11 +484,9 @@ func test_all_hook_signatures() -> void:
 	for h in hs:
 		Mc.hooks.reset(h)
 	for h in sigs.keys():
-		# reset 后赢家回落为 trial 包自己的 use_block / rule（仍登记），其余钩子回空
 		if Mc.hooks.get_hook(h).is_valid():
 			assert_true(h == &"use_block" or h == &"rule", "reset 后 %s 空（包自有钩子除外）" % h)
 			assert_ne(Mc.hooks.get_hook(h), sigs[h], "reset 后 %s 不再是测试钩子" % h)
-	# API §3.2 smelt_result / §3.3 feed（票面并入"11 钩子"清单的两项方法）类型化
 	var r := Mc.recipes.smelt_result(&"minecraft:oak_log")
 	assert_not_null(r, "smelt_result(oak_log) → trial:baked 配方")
 	if r != null:
@@ -563,8 +497,6 @@ func test_all_hook_signatures() -> void:
 	assert_eq(p.hunger, 17, "feed(+2) 饥饿 15 → 17")
 	assert_almost_eq(p.saturation, 1.0, 0.0001, "feed 饱和 +1.0")
 
-
-# ⑦ 每事件载荷类型：McEvents.EVENTS 逐名 emit 一次（载荷按 API §3.10 表构造）→ 订阅回调类型化断言
 func test_event_payload_types() -> void:
 	var p := _mob_fixture()
 	var e := Mc.entities.spawn(&"trial:drone", D_POS)

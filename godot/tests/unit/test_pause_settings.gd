@@ -1,25 +1,14 @@
-## test_pause_settings.gd — test
-## 职责：W4-03 验收 2 GUT —— ESC 暂停 / 回到游戏、GUI scale 存盘 + 子视口尺寸、可视距离缺省链、
-## 皮肤切换、音量 → 总线 dB / 静音、保存并退出清场、F3 调试屏
-## interface: test_*（GUT）；before_all 起 vanilla 世界（save_slot 1，⑥ 需存档），⑥ 后世界结束
-## 依赖: Mc 门面、packs/vanilla、internal/settings、McAudio / AudioServer
-## 可测性: headless GUT（godot-headless.test.js 包装）；无渲染 → 只断状态，不抓图
-## 禁止事项: 不 load packs/trial；不释放 GrabbedItemStackView；不用墙钟
 extends GutTest
 
 const _Settings := preload("res://mc_engine/internal/settings.gd")
 
 var _player: McPlayer = null
 
-
 func _ready() -> void:
-	# 暂停期间本测试节点继续跑（await physics_frame 靠 SceneTree 信号，不受 pause 影响，
-	# 但 GUT runner 断言路径保险起见显式 ALWAYS）
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-
 func before_all() -> void:
-	_reset_settings()  # 清陈旧存档 / 设置：start_world 恒走新建路径（load 陈旧 slot 实测会挂起）
+	_reset_settings()
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
 	assert_true(await Mc.game.start_world({"seed": 1, "save_slot": 1, "view_radius": 2}),
 		"start_world（save_slot 1）")
@@ -33,7 +22,6 @@ func before_all() -> void:
 		var empty: Array[InputEvent] = []
 		Mc.input.register_action(&"debug", empty)
 
-
 func after_all() -> void:
 	if Mc.game.player != null:
 		await Mc.game.end_world(false)
@@ -41,7 +29,6 @@ func after_all() -> void:
 	Mc.hud._current_skin = &"mc_bare"
 	_reset_settings()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
 
 func _reset_settings() -> void:
 	var dir := "user://mc/"
@@ -53,18 +40,14 @@ func _reset_settings() -> void:
 	(load("res://mc_engine/internal/settings.gd") as GDScript)._shared = null
 	_Settings.load()
 
-
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
 func _pause_screen() -> Control:
 	return Mc.hud._stack.back() if not Mc.hud._stack.is_empty() else null
 
-
-# ① ESC → 暂停 + 栈顶 pause + 指针可见 + tick 冻结；回到游戏恢复 + CAPTURED
 func test_1_pause_toggle() -> void:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = KEY_ESCAPE
@@ -89,14 +72,11 @@ func test_1_pause_toggle() -> void:
 		screen._on_back_to_game()
 	await _frames(3)
 	assert_false(Mc.game.is_paused(), "回到游戏 → 恢复")
-	# 偏差记票尾：headless 实测 Input.mouse_mode 不反映 CAPTURED（桌面 hud_shot 路径目检）→ 头less 跳过
 	if DisplayServer.get_name() != "headless":
 		assert_eq(Input.mouse_mode, Input.MOUSE_MODE_CAPTURED, "指针回捕获")
 	assert_eq(Mc.hud._stack.size(), 0, "栈空")
 	assert_false(Mc.hud._blocked, "阻断解除")
 
-
-# ② GUI scale：2 → cfg 存在 + 子视口 (640, 360)；自动 → (426, 240)
 func test_2_gui_scale() -> void:
 	var screen := _pause_screen()
 	if screen == null:
@@ -109,14 +89,12 @@ func test_2_gui_scale() -> void:
 	assert_true(FileAccess.file_exists("user://mc/settings.cfg"), "settings.cfg 存在")
 	assert_eq(Mc.hud._viewport.size, Vector2i(640, 360), "scale 2 → 子视口 640×360")
 	if screen.has_method("_on_gui_scale_selected"):
-		screen._on_gui_scale_selected(0)  # 自动
+		screen._on_gui_scale_selected(0)
 	await get_tree().process_frame
 	assert_eq(Mc.hud._viewport.size, Vector2i(426, 240), "自动 → 子视口 426×240")
 	screen._on_back_to_game()
 	await get_tree().process_frame
 
-
-# ③ 可视距离 6 → _default_radius == 6；0 → 缺省（桌面 8，任务 1 由 10 改 8）
 func test_3_view_distance() -> void:
 	var screen := _pause_screen()
 	if screen == null:
@@ -130,8 +108,6 @@ func test_3_view_distance() -> void:
 	screen._on_back_to_game()
 	await get_tree().process_frame
 
-
-# ④ 皮肤：_on_skin_selected(mc_bare) → _current_skin == mc_bare
 func test_4_skin() -> void:
 	Mc.hud.set_skin(&"java_desktop")
 	assert_eq(Mc.hud._current_skin, &"java_desktop", "前置：java_desktop")
@@ -145,8 +121,6 @@ func test_4_skin() -> void:
 	screen._on_back_to_game()
 	await get_tree().process_frame
 
-
-# ⑤ 音量 50 → bus 0 ≈ linear_to_db(0.5)；0 → mute
 func test_5_volume() -> void:
 	var screen := _pause_screen()
 	if screen == null:
@@ -162,8 +136,6 @@ func test_5_volume() -> void:
 	screen._on_back_to_game()
 	await get_tree().process_frame
 
-
-# ⑦ F3：debug 可见 + 文本含 XYZ / FPS / Chunk、行数 ≥ 6、栈空未阻断；再按隐藏
 func test_7_f3_debug() -> void:
 	var dbg: Control = Mc.hud._residents.get(&"debug")
 	assert_not_null(dbg, "debug 常驻实例化")
@@ -192,8 +164,6 @@ func test_7_f3_debug() -> void:
 	await _frames(3)
 	assert_false(dbg.visible, "再按 → 隐藏")
 
-
-# ⑥ 保存并退出（最后跑）：player null、has(slot)、常驻全卸、指针可见
 func test_6_save_and_quit() -> void:
 	Mc.game.pause()
 	var screen: Control = Mc.hud._open_screen(&"pause", null)

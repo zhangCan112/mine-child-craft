@@ -1,19 +1,11 @@
-## test_goal_selector.gd — test
-## 职责：票 W7-02 验收 2 用例——抢占（stop 先于 start / 不反抢）、标志并行、同优先级不互替、can_continue 停启、目标锁、
-##   _seq 错峰节拍 + 运行中每刻 tick、nav_to 平地 / 高墙 / stop_nav、同 def 两实例隔离 + 模板不改、target()
-## interface: test_preempt / test_parallel / test_same_priority_no_swap / test_can_continue_restart / test_target_lock
-## 依赖: Mc.entities / world / blocks、McGoal / McEntityDef、GUT（plain_blocks 夹具 + 自写 FakeGoal）
-## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = 3n 物理帧 + 1 process_frame；等信号用超时保护
 extends GutTest
 
 const PlainBlocks := preload("res://tests/unit/fixtures/plain_blocks.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
-var _events: Array = []  # 全局事件序（"start:A" / "stop:A" / "tick:A"），供 stop 先于 start 的序断言
-var _defs_done := false  # McEntities 无 rollback → def 只注册一次（跨用例复用）
+var _events: Array = []
+var _defs_done := false
 
-
-# 记录 start / stop / tick 计数的假 goal；control 可设，start_parity 记 start 时 tick_count 奇偶（⑥ 节拍）
 class FakeGoal extends McGoal:
 	var tag := "A"
 	var start_ok := true
@@ -23,27 +15,21 @@ class FakeGoal extends McGoal:
 	var n_tick := 0
 	var start_parity := -1
 	var sink: Array = []
-	@export var gain := 5  # 模板属性拷贝断言用（⑧）
-
+	@export var gain := 5
 	func can_start(_e: McEntity) -> bool:
 		return start_ok
-
 	func can_continue(_e: McEntity) -> bool:
 		return cont_ok
-
 	func start(_e: McEntity) -> void:
 		n_start += 1
 		start_parity = Mc.clock.tick_count % 2
 		sink.append("start:" + tag)
-
 	func stop(_e: McEntity) -> void:
 		n_stop += 1
 		sink.append("stop:" + tag)
-
 	func tick(_e: McEntity) -> void:
 		n_tick += 1
 		sink.append("tick:" + tag)
-
 
 func before_each() -> void:
 	if not _defs_done:
@@ -57,7 +43,6 @@ func before_each() -> void:
 	_put_column()
 	_events = []
 
-
 func after_each() -> void:
 	Mc.game.player = null
 	Mc.events.off_all(self)
@@ -68,10 +53,7 @@ func after_each() -> void:
 	Mc.items._rollback(&"test:w7t")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"test:w7t")
-	# 票 R1-03：全量复位（钩子表 / Settings / 物理帧率 / 实体缓存）——nav_flat 的共享状态候选之一是上游套件
-	# （test_clock）残留的 Engine.physics_ticks_per_second = 240，改 move_and_slide 积分步长
 	_WorldReset.reset_all(self)
-
 
 func _register_defs() -> void:
 	var d := McEntityDef.new()
@@ -98,15 +80,12 @@ func _register_defs() -> void:
 	dg.goals = [{"goal": tpl, "priority": 3}]
 	Mc.entities.register(dg)
 
-
 func _put_column() -> void:
 	var cscript := preload("res://mc_engine/internal/chunk_column.gd")
 	var col := cscript.new(0, 0)
 	col.state = cscript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
 
-
-# 平地：16×16 夹具方块顶面（顶面 y = 0，即 y = -1 层为 grass）+ 同尺寸 StaticBody 供 move_and_slide
 func _fixture_floor() -> void:
 	var grass := Mc.blocks.state(&"minecraft:grass_block")
 	assert_true(Mc.world.fill(Vector3i(0, -1, 0), Vector3i(16, 1, 16), grass) > 0, "夹具地块填充")
@@ -120,7 +99,6 @@ func _fixture_floor() -> void:
 	body.position = Vector3(8, -0.5, 8)
 	add_child_autofree(body)
 
-
 func _mob(pos: Vector3, seq := -1) -> McEntity:
 	var e := Mc.entities.spawn(&"test:mob", pos)
 	assert_ne(e, null, "spawn test:mob")
@@ -128,16 +106,11 @@ func _mob(pos: Vector3, seq := -1) -> McEntity:
 		e._seq = seq
 	return e
 
-
-# 推进 n 个引擎 tick（每 tick 3 物理帧；末尾 process_frame 等末帧处理完）
 func _ticks(n: int) -> void:
 	for i in range(n * 3):
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
-# ① 抢占：A(MOVE,3) 运行中 → B(MOVE,1) 加入 → 决策刻 B start 1 次、A stop 1 次，且 stop 先于 start；
-#   之后 A can_start 真也不再抢回
 func test_preempt() -> void:
 	_fixture_floor()
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
@@ -163,8 +136,6 @@ func test_preempt() -> void:
 	assert_eq(a.n_start, 1, "A 之后不再抢回（priority 3 > 1）")
 	assert_eq(b.n_stop, 0, "B 不被同优先级外抢占")
 
-
-# ② 并行：A(MOVE,3) + B(LOOK,4) 标志不交 → 同刻各 tick 1 次
 func test_parallel() -> void:
 	_fixture_floor()
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
@@ -181,8 +152,6 @@ func test_parallel() -> void:
 	await _ticks(2)
 	assert_eq(a.n_tick + b.n_tick - t0, 4, "2 tick 各 tick 2 次（运行中每刻 tick）")
 
-
-# ③ 同优先级不互替：A(MOVE,2) 运行中，B(MOVE,2) can_start 真 → 10 决策刻后 B start 0 次
 func test_same_priority_no_swap() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
 	var a := FakeGoal.new()
@@ -197,8 +166,6 @@ func test_same_priority_no_swap() -> void:
 	assert_eq(b.n_start, 0, "同优先级永不互替")
 	assert_eq(a.n_stop, 0, "A 未被打断")
 
-
-# ④ can_continue 假 → stop 1 次；下一决策刻 can_start 又真 → 重新 start
 func test_can_continue_restart() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
 	var a := FakeGoal.new()
@@ -206,7 +173,6 @@ func test_can_continue_restart() -> void:
 	e.add_goal(a, 3)
 	await _ticks(4)
 	assert_eq(a.n_start, 1, "首次 start")
-	# 同刻关双门：can_continue 假 → stop 一次；can_start 也假 → 不立刻重启（断言窗口确定）
 	a.cont_ok = false
 	a.start_ok = false
 	await _ticks(2)
@@ -217,8 +183,6 @@ func test_can_continue_restart() -> void:
 	await _ticks(4)
 	assert_eq(a.n_start, 2, "can_start 又真 → 重新 start")
 
-
-# ⑤ 目标锁：T1(controls=0, p=2) 与 M(MOVE,3) 并行；T2(controls=0, p=1) 替换 T1；T3(controls=0, p=3) 不替换 T2
 func test_target_lock() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
 	var t1 := FakeGoal.new()
@@ -244,8 +208,6 @@ func test_target_lock() -> void:
 	assert_eq(t3.n_start, 0, "T3（priority 3 > 1）不替换 T2")
 	assert_eq(t2.n_stop, 0, "T2 不受影响")
 
-
-# ⑥ 节拍：_seq 偶数实体只在偶 tick_count 决策（start 记奇偶）；运行中 goal 每 tick tick（20 tick = 20 次）
 func test_eval_cadence() -> void:
 	var e0 := _mob(Vector3(4.5, 0.1, 4.5), 0)
 	e0._seq = 0
@@ -266,8 +228,6 @@ func test_eval_cadence() -> void:
 	await _ticks(20)
 	assert_eq(a.n_tick - t0, 20, "运行中 goal 20 tick = tick 20 次")
 
-
-# ⑦ nav_to：10 格平地 → 保护内 nav_finished(true)；高墙 → nav_finished(false) 且 is_on_floor 不变
 func test_nav_flat() -> void:
 	_fixture_floor()
 	var e := _mob(Vector3(1.5, 0.1, 8.5), 0)
@@ -293,7 +253,6 @@ func test_nav_flat() -> void:
 	assert_true(done[1], "平地到达 → true（%d tick）" % guard)
 	assert_true(guard >= 10 and guard <= 40, "20–30 tick 量级到点（实测 %d）" % guard)
 
-
 func test_nav_wall() -> void:
 	_fixture_floor()
 	var stone := Mc.blocks.state(&"minecraft:stone")
@@ -316,8 +275,6 @@ func test_nav_wall() -> void:
 	assert_false(done[1], "2 格高墙 → 不可达 false")
 	assert_true(e.is_on_floor(), "is_on_floor 不变")
 
-
-# stop_nav：清路径 + _wish 清零
 func test_stop_nav() -> void:
 	_fixture_floor()
 	var e := _mob(Vector3(1.5, 0.1, 8.5), 0)
@@ -329,8 +286,6 @@ func test_stop_nav() -> void:
 	e.stop_nav()
 	assert_eq(e.get("_wish"), Vector3.ZERO, "stop_nav 后 _wish = 0")
 
-
-# ⑧ 实例隔离：同 def spawn 两只 → goal 实例互不相同、属性互不影响；模板子资源运行后不被改写
 func test_instance_isolation() -> void:
 	var e1 := Mc.entities.spawn(&"test:mobg", Vector3(4.5, 0.1, 4.5))
 	var e2 := Mc.entities.spawn(&"test:mobg", Vector3(6.5, 0.1, 4.5))
@@ -350,8 +305,6 @@ func test_instance_isolation() -> void:
 	assert_eq((e1.def.goals[0].goal as FakeGoal).gain, 5, "模板子资源属性运行后不变")
 	assert_eq((e1.def.goals[0].goal as FakeGoal).n_tick, 0, "模板不被 tick")
 
-
-# ⑨ target()：data["target"] = 节点 → 返回该节点；清空 → null
 func test_target_get() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5), 0)
 	var other := _mob(Vector3(6.5, 0.1, 4.5))

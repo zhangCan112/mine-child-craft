@@ -1,11 +1,3 @@
-## test_hud_touch_screens.gd — test
-## 职责：票 W10-03 验收 1 GUT —— vanilla + 真实世界 + bedrock_touch：6 屏全屏布局（视图 / cell_size / 面板 =
-##   安全区 / 槽映射）、熔炉 Shift 煤 → Fuel、暂停钮 + 按钮 ≥ 48 + TouchClassic、长按拆半 + tooltip、
-## interface: test_*（GUT）；拖出快捷栏 = 整组丢弃、两皮肤 14 组件等价、交互 rect ⊆ 安全区；
-## 依赖: Mc 门面、packs/vanilla（两皮肤）、internal/{hud_layout, settings}、GrabbedItemStackView；
-## 可测性: headless GUT（godot-headless.test.js 包装）；只断几何 / 状态不抓图；长按 / 拖拽直调白盒
-## 禁止事项：不 headless 抓图；不释放 HUD 常驻 GrabbedItemStackView；before_all 起世界选 bedrock_touch，
-##   after_each 清栈 / 光标 / 触控态 / touch_classic_tap；不 load packs/trial
 extends GutTest
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
@@ -15,7 +7,6 @@ const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 var _grab_host: Control = null
 var _own_grab: bool = false
 
-
 func before_all() -> void:
 	_Settings.set_key("skin", "")
 	_Settings.set_key("touch_classic_tap", false)
@@ -24,14 +15,11 @@ func before_all() -> void:
 			var empty: Array[InputEvent] = []
 			Mc.input.register_action(a, empty)
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
-	# 票 R1-03：昼夜自带夹具（Mc.clock autoload 的开局时刻 = 上游套件残留；夜里刷怪引擎往 view_radius 2 的
-	# 夹具世界刷敌对 ⇒ test_06 拖出丢弃的 Mc.entities.all().size() 漂移）
 	Mc.clock.set_time_of_day(_WorldReset.NOON)
 	assert_true(await Mc.game.start_world({"seed": 1, "view_radius": 2}), "start_world")
 	await get_tree().process_frame
 	assert_not_null(Mc.game.player, "玩家就绪")
 	Mc.hud.set_skin(&"bedrock_touch")
-
 
 func after_all() -> void:
 	await Mc.game.end_world(false)
@@ -41,9 +29,7 @@ func after_all() -> void:
 	_Settings.set_key("touch_classic_tap", false)
 	_Settings.save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# 票 R1-03：autoload 级共享状态归零（钩子表 / Settings / 物理帧率 / 实体缓存 / 触控态）
 	_WorldReset.reset_all(self)
-
 
 func after_each() -> void:
 	var gi: GrabbedItemStackView = GrabbedItemStackView.get_instance()
@@ -57,16 +43,11 @@ func after_each() -> void:
 			and is_instance_valid(gi.drop_surface_node):
 		gi.drop_surface_node.free()
 
-
-# ---- 夹具助手 ----
-
 func _canvas() -> Vector2:
 	return Mc.hud._viewport.size
 
-
 func _rect(ctrl: Control) -> Rect2:
 	return Rect2(ctrl.global_position, ctrl.size)
-
 
 func _open_screen(id: StringName, model = null) -> Control:
 	var model_arg: Variant = model
@@ -78,14 +59,12 @@ func _open_screen(id: StringName, model = null) -> Control:
 	await get_tree().process_frame
 	return screen
 
-
 func _ticks(n: int) -> void:
 	var target := Mc.clock.tick_count + n
 	while Mc.clock.tick_count < target:
 		await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().process_frame
-
 
 func _touch_ev(p: Vector2, pressed: bool) -> InputEventScreenTouch:
 	var ev := InputEventScreenTouch.new()
@@ -94,19 +73,14 @@ func _touch_ev(p: Vector2, pressed: bool) -> InputEventScreenTouch:
 	ev.pressed = pressed
 	return ev
 
-
 func _view_rects(screen: Control) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for v: InventoryView in screen.find_children("*", "InventoryView", true, false):
 		out.append(_rect(v))
 	return out
 
-
 func _assert_in_safe(ctrl: Control, label: String) -> void:
 	assert_true(_Layout.in_safe(_rect(ctrl), _canvas()), "%s ⊆ 安全区（%s）" % [label, str(_rect(ctrl))])
-
-
-# ===== ① inventory：根 = bedrock 场景、4 视图、cell 32/28、面板 = 安全区、槽映射 =====
 
 func test_01_inventory_layout() -> void:
 	var screen := await _open_screen(&"inventory")
@@ -120,7 +94,6 @@ func test_01_inventory_layout() -> void:
 	assert_eq(_rect(panel), _Layout.BEDROCK_SAFE, "面板 rect == 安全区（%s）" % str(_rect(panel)))
 	for v: Control in screen.find_children("*", "InventoryView", true, false):
 		_assert_in_safe(v, String(v.name))
-	# 槽映射：背包槽 0 → Hotbar[0]、槽 9 → Main(0,0)
 	Mc.game.player.inventory.set_slot(0, Mc.items.stack(&"minecraft:stick", 5))
 	Mc.game.player.inventory.set_slot(9, Mc.items.stack(&"minecraft:apple", 3))
 	await get_tree().process_frame
@@ -135,9 +108,6 @@ func test_01_inventory_layout() -> void:
 	if mn != null:
 		assert_eq(mn.count, 3, "Main(0,0) = apple×3")
 
-
-# ===== ② crafting：3×3 (32,32) + Result + Main + Hotbar =====
-
 func test_02_crafting_layout() -> void:
 	var screen := await _open_screen(&"crafting")
 	assert_true(screen.scene_file_path.contains("bedrock_touch/crafting"), "根 = bedrock crafting")
@@ -146,9 +116,6 @@ func test_02_crafting_layout() -> void:
 	assert_eq(InventoryView.get_instances().size(), 4, "4 视图（Craft / Result / Main / Hotbar）")
 	for v: Control in screen.find_children("*", "InventoryView", true, false):
 		_assert_in_safe(v, String(v.name))
-
-
-# ===== ③ furnace：Input / Fuel / Output (32,32) + Main + Hotbar；Shift 点 Main 煤 → Fuel =====
 
 func test_03_furnace_layout_and_shift() -> void:
 	var container := McInventory.new(3)
@@ -170,9 +137,6 @@ func test_03_furnace_layout_and_shift() -> void:
 	for v: Control in screen.find_children("*", "InventoryView", true, false):
 		_assert_in_safe(v, String(v.name))
 
-
-# ===== ④ 暂停钮 → 栈顶 pause + 按钮 ≥ 48 + 设置页五控件 + TouchClassic 联动 =====
-
 func test_04_pause_settings_touch_classic() -> void:
 	var tc: Control = Mc.hud._residents.get(&"touch_controls")
 	assert_not_null(tc, "touch_controls 常驻在")
@@ -193,27 +157,23 @@ func test_04_pause_settings_touch_classic() -> void:
 	for n: String in ["GuiScale", "Resolution", "Volume", "ViewDist", "Skin", "TouchClassic", "BtnDone"]:
 		var ctl: Control = screen.get_node("PanelSettings/" + n)
 		assert_true(ctl.visible, "设置页 %s 可见" % n)
-	# 偏差（票尾）：OptionButton 最小尺寸 206 px 出安全区右缘（基场景 Java 紧凑布局不重排）⇒ 只断 Done / TouchClassic
 	_assert_in_safe(screen.get_node("PanelSettings/BtnDone"), "BtnDone")
 	_assert_in_safe(screen.get_node("PanelSettings/TouchClassic"), "TouchClassic")
 	screen.get_node("PanelSettings/TouchClassic").toggled.emit(true)
 	assert_true(_Settings.touch_classic_tap(), "TouchClassic 开 → settings touch_classic_tap 真")
 	Mc.hud.close(screen)
 	assert_false(Mc.input.get("_blocked"), "关屏解除阻断")
-	Mc.input._tap_action()  # 经典点按：tap = attack（联动 W10-02 ⑦）
+	Mc.input._tap_action()
 	assert_true(Mc.input.just_pressed(&"attack"), "经典模式点按 = attack just")
 	assert_false(Mc.input.just_pressed(&"use"), "经典模式不发 use")
 	Mc.input._clear_touch()
-
-
-# ===== ⑤⑦ 长按槽 9 tick 静止 → 拆半（光标 ceil 半）+ tooltip，松开收 =====
 
 func test_05_touch_hold_split_tooltip() -> void:
 	var screen := await _open_screen(&"inventory")
 	var main: InventoryView = screen.get_node("Main")
 	Mc.game.player.inventory.set_slot(20, Mc.items.stack(&"minecraft:stick", 5))
 	await get_tree().process_frame
-	var pos: Vector2 = _rect(main).position + Vector2(2 * 28 + 14, 28 + 14)  # Main(2,1) 格内 = 背包槽 20
+	var pos: Vector2 = _rect(main).position + Vector2(2 * 28 + 14, 28 + 14)
 	screen._on_touch_gui(_touch_ev(pos, true), null, main)
 	await _ticks(9)
 	var tip: Control = screen.get("_tooltip")
@@ -229,9 +189,6 @@ func test_05_touch_hold_split_tooltip() -> void:
 	assert_false(tip.visible, "松开 → tooltip 收")
 	GrabbedItemStackView.get_instance().update_stack(null)
 
-
-# ===== ⑥ 拖出快捷栏 = 整组丢弃（mc:item thrown + 槽空）=====
-
 func test_06_hotbar_drag_out_drop() -> void:
 	var hotbar: Control = Mc.hud._residents.get(&"hotbar")
 	assert_not_null(hotbar, "bedrock hotbar 常驻在")
@@ -242,13 +199,10 @@ func test_06_hotbar_drag_out_drop() -> void:
 	p.selected_slot = 0
 	await get_tree().process_frame
 	var before := Mc.entities.all().size()
-	# 票 R1-04 ⑩：_touch_tap(&"drop") 只在 2 个物理帧内可见，而玩家只在刻首帧消费（非首帧锁存要求消费时仍按住——点按不满足）
-	# ⇒ 点按落帧相位决定丢弃与否；相位 = Mc.input 帧计数与玩家 _f 周期的相对错位，随 start_world 时刻（前序套件帧数）变。
-	# 实测：前置空转 k 个物理帧，k mod 3 == 0 红、其余绿。夹具对齐：等到玩家刻首帧（_f == -1，本帧即首帧）再发拖拽序列
 	while int(p._f) != -1:
 		await get_tree().physics_frame
 	var start: Vector2 = _Layout.touch_slot_rect(_canvas(), 0).get_center()
-	var end_pos: Vector2 = start + Vector2(0, 60)  # 下拖 60 px（> TOUCH_BUTTON 48，终点出快捷栏底）
+	var end_pos: Vector2 = start + Vector2(0, 60)
 	hotbar._on_slot_input(0, _touch_ev(start, true))
 	var drag := InputEventScreenDrag.new()
 	drag.index = 0
@@ -267,9 +221,6 @@ func test_06_hotbar_drag_out_drop() -> void:
 				assert_eq(bool(e.data.get("thrown", false)), true, "thrown = true")
 	assert_true(found, "apple mc:item 已抛出")
 	assert_true(p.inventory.get_slot(0).is_empty(), "槽 0 空")
-
-
-# ===== ⑧ 两皮肤信息等价：15 组件场景数 / 根类型 / InventoryView 数 / 槽映射 =====
 
 func test_07_two_skins_equivalence() -> void:
 	var ids: Array = []
@@ -293,7 +244,6 @@ func test_07_two_skins_equivalence() -> void:
 			counts["%s/%s" % [skin, id]] = n_views
 			roots["%s/%s" % [skin, id]] = node.get_class()
 			node.free()
-		# 屏幕槽映射：槽 9 → Main(0,0) 两皮肤一致
 		var screen := await _open_screen(&"inventory")
 		Mc.game.player.inventory.set_slot(9, Mc.items.stack(&"minecraft:stick", 4))
 		await get_tree().process_frame
@@ -302,15 +252,12 @@ func test_07_two_skins_equivalence() -> void:
 		assert_ne(mn, null, "%s：槽 9 → Main(0,0)" % skin)
 		assert_eq(screen.screen_id, &"inventory", "%s：screen_id 相等" % skin)
 		Mc.hud.close(screen)
-	Mc.hud.set_skin(&"bedrock_touch")  # 等价循环回 bedrock（后续用例依赖触控常驻）
+	Mc.hud.set_skin(&"bedrock_touch")
 	for id: StringName in ids:
 		assert_eq(counts["bedrock_touch/%s" % id], counts["java_desktop/%s" % id],
 			"%s 两皮肤 InventoryView 数相等" % id)
 		assert_eq(roots["bedrock_touch/%s" % id], roots["java_desktop/%s" % id],
 			"%s 两皮肤根类型相等" % id)
-
-
-# ===== ⑨ 全部 6 屏 + 常驻交互 rect ⊆ 安全区 =====
 
 func test_08_all_screens_in_safe() -> void:
 	for id_v: Variant in Mc.hud._residents:
@@ -328,13 +275,12 @@ func test_08_all_screens_in_safe() -> void:
 		elif id == &"death":
 			screen = await _open_screen(&"death", null)
 		elif id == &"furnace":
-			screen = await _open_screen(&"furnace", McInventory.new(3))  # 容器模型才桥接 Main / Hotbar
+			screen = await _open_screen(&"furnace", McInventory.new(3))
 		else:
 			screen = await _open_screen(id, null)
 		for node_v: Variant in screen.find_children("*", "InventoryView", true, false):
 			_assert_in_safe(node_v, "%s/%s" % [id, node_v.name])
 		for btn: Control in screen.find_children("*", "Button", true, false):
-			# OptionButton 最小宽 206 出安全区右缘（基场景紧凑布局不重排，票尾偏差）⇒ 跳过
 			if btn.visible and not btn is OptionButton:
 				_assert_in_safe(btn, "%s/%s" % [id, btn.name])
 		Mc.hud._close_all()

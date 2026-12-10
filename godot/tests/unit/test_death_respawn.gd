@@ -1,10 +1,3 @@
-## test_death_respawn.gd — test
-## 职责：票 W6-02 验收 ②③④⑤ —— 死亡掉落 / XP 球 / death 屏、request_respawn 出生点满状态复活、钩子覆盖、出生点存档 round-trip、
-##   creative 不受伤不饥饿、跟随流式（跨区块加载 / 远区块卸载）
-## interface: test_*（GUT）
-## 依赖: Mc 门面、vanilla 包（rule 原版值 / 生成器 / 食物物品）、McPlayer、helpers/world_reset.gd、GUT
-## 可测性: headless GUT；等待环带超时保护；卸载断言用白盒 Mc.game._streamer._sched._queued
-## 禁止事项: 不做床 / 重生锚（M4）、死亡消息（W11）；验收偏差记票尾实测
 extends GutTest
 
 const VANILLA := "res://packs/vanilla"
@@ -12,13 +5,11 @@ const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
 var _player: McPlayer = null
-var _hook_h: int = -1  # 验收 ⑤ 钩子覆盖句柄（after_each 兜底 reset，防泄漏到后续用例）
-
+var _hook_h: int = -1
 
 func before_each() -> void:
 	_hook_h = -1
 	assert_true(Mc.packs.load(VANILLA))
-
 
 func after_each() -> void:
 	if _hook_h > 0 and Mc.hooks != null:
@@ -27,11 +18,7 @@ func after_each() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.free()
 	_player = null
-	# 关屏解阻断 + 释放 Mc.game.player + 停跟随流式 + 流式器 / 调度器清空 + _end() + 卸包 + 清实体 + 释放动作 + 删槽
 	_WorldReset.reset_all(self, true)
-
-
-# ---- 夹具 A：单列 + 地面（死亡闭环用，照 test_xp_orb 口径）----
 
 func _simple_world() -> McPlayer:
 	var col := ColumnScript.new(0, 0)
@@ -52,8 +39,6 @@ func _simple_world() -> McPlayer:
 	Mc.world._set_spawn_point(Vector3(4.5, 0, 4.5))
 	return _player
 
-
-# 背包放 5 格物品（5 种物品各 1，避免同 id 合并成一格）+ 经验到等级 3（7+9+11 = 27）
 func _load_player() -> McPlayer:
 	var p := _simple_world()
 	for id: StringName in [&"minecraft:apple", &"minecraft:bread", &"minecraft:porkchop",
@@ -61,7 +46,6 @@ func _load_player() -> McPlayer:
 		p.inventory.add(Mc.items.stack(id, 1))
 	p.add_xp(27)
 	return p
-
 
 func _counts() -> Dictionary:
 	var items := 0
@@ -79,27 +63,20 @@ func _counts() -> Dictionary:
 			orb_val = int(e.data.get("value", 0))
 	return {"items": items, "item_cnt": item_cnt, "orbs": orbs, "orb_val": orb_val}
 
-
 func _inv_empty(p: McPlayer) -> bool:
 	for i in range(p.inventory.size):
 		if not p.inventory.get_slot(i).is_empty():
 			return false
 	return true
 
-
-# ---- 夹具 B：真 start_world（存档 / creative / 跟随流式用；vanilla 自带生成器）----
-
 func _start_world(opts: Dictionary) -> bool:
 	return await Mc.game.start_world(opts)
-
 
 func _frames(n: int) -> void:
 	for i in range(n * 3):
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
-# ===== 验收 ②①：致命伤 → died / player_died / 掉落 / XP 球 / death 屏 =====
 func test_death_drops_xp_screen() -> void:
 	var p := _load_player()
 	assert_eq(p.xp_level, 3, "前置：等级 3")
@@ -123,8 +100,6 @@ func test_death_drops_xp_screen() -> void:
 	assert_true(_inv_empty(p), "背包全空")
 	assert_eq(p.xp_level, 0, "等级归 0")
 
-
-# ===== 验收 ②③：request_respawn 出生点满状态复活 + ④ Respawn 按钮 =====
 func test_respawn_full_reset_and_button() -> void:
 	var p := _load_player()
 	var sp: Vector3 = Mc.world.spawn_point
@@ -144,7 +119,6 @@ func test_respawn_full_reset_and_button() -> void:
 	assert_false(Mc.hud._blocked, "_blocked 复位")
 	assert_eq(rsp_n["n"], 1, "respawned 恰 1 次")
 	assert_eq(ev_n["n"], 1, "player_respawned 恰 1 次")
-	# ④ 再死一次 → Respawn 按钮 pressed 同效
 	p.damage(50.0, {"kind": &"fall"})
 	assert_true(bool(p.get("_dead")), "前置：再死")
 	var screen: Control = Mc.hud._stack.back()
@@ -153,8 +127,6 @@ func test_respawn_full_reset_and_button() -> void:
 	assert_false(bool(p.get("_dead")), "按钮复活同效")
 	assert_eq(p.global_position, Mc.world.spawn_point, "按钮复活位置 = 出生点")
 
-
-# ===== 验收 ②⑤：钩子覆盖 {drop_inventory: false, xp: 0.0} =====
 func test_death_penalty_hook_override() -> void:
 	var p := _load_player()
 	_hook_h = Mc.hooks.set_hook(&"death_penalty",
@@ -165,8 +137,6 @@ func test_death_penalty_hook_override() -> void:
 	assert_eq(int(c["orbs"]), 0, "不出 XP 球")
 	assert_eq(p.xp_level, 3, "等级保留")
 
-
-# ===== 验收 ③：出生点存档 round-trip =====
 func test_spawn_point_save_roundtrip() -> void:
 	var ok: bool = await _start_world({"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": 1})
 	assert_true(ok, "start_world 前置")
@@ -178,8 +148,6 @@ func test_spawn_point_save_roundtrip() -> void:
 	assert_true(ok, "读档 start_world")
 	assert_eq(Mc.world.spawn_point, p0, "出生点随存档恢复")
 
-
-# ===== 验收 ④：creative 不受伤、疾跑千刻饥饿/疲劳不变 =====
 func test_creative_mode() -> void:
 	if not InputMap.has_action(&"mc_sprint"):
 		var key := InputEventKey.new()
@@ -193,7 +161,7 @@ func test_creative_mode() -> void:
 	assert_false(p.damage(50.0, {"kind": &"fall"}), "creative damage 回 false")
 	assert_eq(p.health, 20.0, "不受伤")
 	p.hunger = 20
-	Input.action_press(&"mc_sprint")  # 用例驱动输入（tests/unit 白盒口径同 test_player_physics）
+	Input.action_press(&"mc_sprint")
 	for i in range(1000):
 		p._pre_move()
 		p._gameplay_tick()
@@ -202,9 +170,6 @@ func test_creative_mode() -> void:
 	assert_eq(p.exhaustion, 0.0, "疾跑千刻疲劳不变")
 	assert_eq(p.health, 20.0, "千刻生命不变")
 
-
-# ===== 验收 ⑤：跟随流式（+17 格新区块加载；回程后远区块进卸载队列）=====
-# 偏差（记票尾）：17 格 = 1 区块，在滞回 R+2 内不触发卸载 → 卸载断言用 +96 格（6 区块 > R+2）
 func test_follow_streaming() -> void:
 	var ok: bool = await _start_world({"seed": 1, "view_radius": 4, "ready_radius": 4})
 	assert_true(ok, "start_world 前置")
@@ -212,16 +177,15 @@ func test_follow_streaming() -> void:
 	var from: Vector3 = Mc.world.spawn_point
 	var near := from + Vector3(17, 0, 0)
 	p.teleport(near)
-	Mc.game.set("_has_last_chunk", false)  # 白盒：强制下个 tick 重推 stream_around
+	Mc.game.set("_has_last_chunk", false)
 	assert_true(await Mc.world.ready_at(near), "新区块 ready_at（超时保护由 ready_at 内置）")
 	assert_true(Mc.world.is_loaded(Mc.world.chunk_of(Vector3i(int(near.x), 0, int(near.z)))),
 		"+17 格新 chunk 已加载")
-	var far := from + Vector3(112, 0, 0)  # 7 区块 > R+2 = 6 → 回原点后必入卸载清扫（偏差记票尾）
+	var far := from + Vector3(112, 0, 0)
 	p.teleport(far)
 	Mc.game.set("_has_last_chunk", false)
 	assert_true(await Mc.world.ready_at(far), "远区块 ready_at")
 	var far_c: Vector2i = Mc.world.chunk_of(Vector3i(int(far.x), 0, int(far.z)))
-	# 回原点 → far 区块退出加载（卸载 job 已跑）或仍在卸载队列（白盒 _streamer._sched._queued）
 	p.teleport(from)
 	Mc.game.set("_has_last_chunk", false)
 	var done := false

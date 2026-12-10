@@ -1,8 +1,3 @@
-## test_chunk_mesher_contract.gd — test
-## 职责：W1-01 网格器顶点契约白盒用例 —— 绕序 cross·n < 0、与参考实现逐顶点相等（顶点集合 SHA + 索引多重集）、COLOR 范围、UV 落格、两次 build 逐字节相同、水 decor、border 边界面；票 R2-02：face_cells 映射 / 占位回退、UV 取向（侧面正立、+X/−Z 不镜像、顶面贴图顶 = 北）、512 图集 atlas_grid；票 R2-04：pal_opaque / border 三态（叶|叶不剔、叶|石互剔、border=2 跨区段叶|叶不剔、AO 钳位）。
-## interface: test_winding / test_reference_equality / test_color_ranges / test_uv_cells / test_determinism / test_water_decor / test_border_faces / test_cross_kind_geometry（票 W10-01 D8）/ test_face_cells_mapping / test_uv_orientation / test_uv_atlas_grid（票 R2-02）/ test_layers_cull_self / test_layers_border_and_ao（票 R2-04）/ test_fluid_border_culls_same_fluid_side / test_fluid_border_pool_2x2_across_chunk_border（票 R2-09）/ test_edge_rim_ao_no_phantom_solid / test_edge_rim_ao_interior_unchanged / test_edge_rim_ao_faces_unchanged（票 R2-11）
-## 依赖: chunk_mesher（internal，白盒）、tests/unit/helpers/reference_mesher.gd、GUT。
-## 可测性: headless GUT 跑（godot-headless.test.js 包装），判定 = 退出码 + junit。
 extends GutTest
 
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
@@ -16,12 +11,9 @@ const LEAF := 4
 const SZ := 16
 const CELLS := SZ * SZ * SZ
 
-
 func _idx(x: int, y: int, z: int) -> int:
 	return x + SZ * (z + SZ * y)
 
-
-# 固定夹具：石层 + 草面 + 确定性洞 + 角落水池 + 边界格（含水面 / 草）
 func _fixture_vox() -> PackedByteArray:
 	var v := PackedByteArray()
 	v.resize(CELLS)
@@ -34,15 +26,14 @@ func _fixture_vox() -> PackedByteArray:
 				elif y == 4:
 					b = GRASS
 				if (x * 7 + z * 13 + y * 5) % 11 == 0:
-					b = AIR  # 确定性洞
+					b = AIR
 				if y <= 3 and x >= 3 and x <= 5 and z >= 3 and z <= 5 and b == AIR:
-					b = WATER  # 洞里的静水
+					b = WATER
 				if x == 0 or x == SZ - 1 or z == 0 or z == SZ - 1:
 					if y < 4:
-						b = STONE  # 边界格保证实心到边
+						b = STONE
 				v[_idx(x, y, z)] = b
 	return v
-
 
 func _fixture_light() -> Array:
 	var sky := PackedByteArray()
@@ -53,11 +44,9 @@ func _fixture_light() -> Array:
 		for z in range(SZ):
 			for x in range(SZ):
 				sky[_idx(x, y, z)] = 15 if y >= 5 else 3
-	block[_idx(8, 6, 8)] = 12  # 夹具光源格
+	block[_idx(8, 6, 8)] = 12
 	return [sky, block]
 
-
-# 调色板：solid 模式 = 全部非空气 opaque+solid（对齐参考实现）；tint / 图集格可配
 func _palette(all_solid: bool) -> Dictionary:
 	var pal_opaque := PackedByteArray([0, 1, 1, 0 if not all_solid else 1])
 	var pal_solid := PackedByteArray([0, 1, 1, 0 if not all_solid else 1])
@@ -66,7 +55,6 @@ func _palette(all_solid: bool) -> Dictionary:
 	for id in range(4):
 		pal_cell.append(PackedInt32Array([id * 7, id * 7 + 1, id * 7 + 2, id * 7 + 3, id * 7 + 4, id * 7 + 5]))
 	return {"opaque": pal_opaque, "solid": pal_solid, "tint": pal_tint, "cell": pal_cell}
-
 
 func _border(val: int) -> Array:
 	var border := Array()
@@ -77,16 +65,12 @@ func _border(val: int) -> Array:
 		border.append(b)
 	return border
 
-
-# W5-01：光照边界（sky / block 各 6 张 256，全填 val）
 func _light_borders(val: int) -> Array:
 	return [_border(val), _border(val)]
-
 
 func _build(vox: PackedByteArray, pal: Dictionary, border: Array) -> Dictionary:
 	var light := _fixture_light()
 	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], border, _light_borders(0)[0], _light_borders(0)[1])
-
 
 func _sha(text: String) -> String:
 	var hc := HashingContext.new()
@@ -94,8 +78,6 @@ func _sha(text: String) -> String:
 	hc.update(text.to_utf8_buffer())
 	return hc.finish().hex_encode()
 
-
-# 顶点集合（位置|法线|颜色，UV 除外——参考实现 UV 恒 0，与图集契约不同口径）排序后 SHA
 func _vertex_sha(arr: Array) -> String:
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -105,7 +87,6 @@ func _vertex_sha(arr: Array) -> String:
 		items.append("%s|%s|%s" % [verts[i], norms[i], colors[i]])
 	items.sort()
 	return _sha("\n".join(items))
-
 
 func _tri_ok(arr: Array) -> bool:
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -120,20 +101,16 @@ func _tri_ok(arr: Array) -> bool:
 			return false
 	return true
 
-
-# ① 每三角形 (v1-v0).cross(v2-v0).dot(n) < 0（Godot 正面 = 顺时针）
 func test_winding() -> void:
 	var r := _build(_fixture_vox(), _palette(false), _border(1))
 	assert_true(_tri_ok(r["solid"]), "solid 绕序 cross·n < 0")
 	assert_true(_tri_ok(r["decor"]), "decor 绕序 cross·n < 0")
 
-
-# ② 与参考实现顶点集合排序 SHA 相等 + 索引多重集相等
 func test_reference_equality() -> void:
 	var vox := _fixture_vox()
 	var light := _fixture_light()
-	var pal := _palette(true)  # 全部非空气 opaque+solid，参考口径
-	pal["tint"] = PackedByteArray([0, 0, 0, 0])  # 参考实现 tint 恒 0，对比前对齐
+	var pal := _palette(true)
+	pal["tint"] = PackedByteArray([0, 0, 0, 0])
 	var eng := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(1), _light_borders(0)[0], _light_borders(0)[1])
 	var ref := RefMesher.build_arrays(vox, light[0], light[1])
 	assert_eq(_vertex_sha(eng["solid"]), _vertex_sha(ref), "顶点集合（位置|法线|颜色）SHA 相等")
@@ -145,8 +122,6 @@ func test_reference_equality() -> void:
 	rcs.sort()
 	assert_eq(ecs, rcs, "索引多重集相等")
 
-
-# ③ COLOR 四通道范围（b 通道按参考口径最暗 -0.2）
 func test_color_ranges() -> void:
 	var r := _build(_fixture_vox(), _palette(false), _border(1))
 	for surf_name in ["solid", "decor"]:
@@ -158,8 +133,6 @@ func test_color_ranges() -> void:
 			assert_true(c.b >= -0.20001 and c.b <= 1.00001, "COLOR.b(AO) ∈ [-0.2,1]")
 			assert_true(c.a >= 0.0 and c.a <= 1.0, "COLOR.a(tint) ∈ [0,1]")
 
-
-# ④ UV ∈ [0,1] 且落在 pal_cell 指定格（含 ½ 像素内缩）：单石块 6 面逐面核
 func test_uv_cells() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -191,8 +164,6 @@ func test_uv_cells() -> void:
 			assert_true(uv.x >= u0 and uv.x <= u1 and uv.y >= v0 and uv.y <= v1,
 				"UV 落在格 %d 且 ½ 内缩" % cell)
 
-
-# ⑤ 两次 build 的 5 个数组 SHA-256 相同（solid + decor 各 5）
 func test_determinism() -> void:
 	var vox := _fixture_vox()
 	var pal := _palette(false)
@@ -208,8 +179,6 @@ func test_determinism() -> void:
 					"两次 build %s/%d 逐字节相同" % [surf_name, slot])
 	assert_eq(a["faces"], b["faces"], "两次 faces 相同")
 
-
-# decor：满格水只对空气发面（相邻水格的共享面不发）
 func test_water_decor() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -220,8 +189,6 @@ func test_water_decor() -> void:
 	assert_eq((r["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "无 solid 顶点")
 	assert_eq((r["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 40, "decor 40 顶点")
 
-
-# border：面实心性来自 border 表（-X 边界面 border=0 → 发面）
 func test_border_faces() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -244,9 +211,6 @@ func test_border_faces() -> void:
 			assert_eq(verts[i].x, 0.0, "-X 面顶点 x = 0")
 	assert_eq(on_face, 4, "-X 面恰 4 顶点")
 
-
-# W5-01 邻格采样：顶层块顶面 COLOR.g = 上格 sky/15（夹具 y≥5 为 15 → y=4 块顶面 g = 1.0）；
-# 侧面取侧格（y < 5 → 3/15 = 0.2）；y=0 底面越界 → border 光 0；COLOR.r = 邻格 block（外露面邻格无光源 → 0）
 func test_neighbor_light() -> void:
 	var r := _build(_fixture_vox(), _palette(true), _border(1))
 	var verts: PackedVector3Array = r["solid"][Mesh.ARRAY_VERTEX]
@@ -266,8 +230,6 @@ func test_neighbor_light() -> void:
 			assert_almost_eq(c.g, 0.2, 0.0001, "其余面 g = 侧格 sky 3/15")
 	assert_gt(top_count, 0, "顶面顶点非空")
 
-
-# W5-01 边界面取 sky_border：单块 (0,8,8)，-X 面由 border 剔除放行 → 采 sky_border[1]（填 7）
 func test_border_light() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -297,15 +259,12 @@ func test_border_light() -> void:
 			assert_almost_eq(colors[i].g, 1.0, 0.0001, "内部面 g = 上格 15/15")
 	assert_eq(on_face, 4, "-X 面恰 4 顶点")
 
-
-# W10-01 D8：render_kind = cross 格 → 4 quad = 16 顶点 / 24 索引（decor surface）、
-# 无 AO（COLOR.b 恒 1）、顶点色 = 所在格光、UV 全贴图、几何 = 单元内两条对角面
 func test_cross_kind_geometry() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
 	vox[_idx(8, 8, 8)] = STONE
 	var pal := _palette(false)
-	var pal_cross := PackedByteArray([0, 1])  # STONE 按 cross 渲染
+	var pal_cross := PackedByteArray([0, 1])
 	var light := _fixture_light()
 	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
 		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1], pal_cross)
@@ -319,7 +278,7 @@ func test_cross_kind_geometry() -> void:
 	assert_eq(r["faces"], 4, "faces = 4 quad")
 	assert_true(_tri_ok(r["decor"]), "cross 绕序 cross·n < 0")
 	assert_eq((r["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "cross 格无 cube 面记录出顶点")
-	var cell := 7  # pal_cell[id 1] 首面格 = 1*7
+	var cell := 7
 	var u0 := (float(cell % 16) * 16.0 + 0.5) / 256.0
 	var u1 := (float(cell % 16) * 16.0 + 15.5) / 256.0
 	var v0 := (float(cell / 16) * 16.0 + 0.5) / 256.0
@@ -339,13 +298,10 @@ func test_cross_kind_geometry() -> void:
 			or (absf(lx - 0.854) < 0.001 and absf(lz - 0.146) < 0.001) \
 			or (absf(lx - 0.146) < 0.001 and absf(lz - 0.854) < 0.001)
 		assert_true(on_diag, "顶点落在两条对角面（CROSS_INSET）上")
-	# 无 pal_cross（空表）→ 输出与旧口径一致（同夹具不标 cross → 单块 6 面 cube）
 	var r2 := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
 		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
 	assert_eq(r2["faces"], 6, "无 pal_cross → cube 6 面旧口径")
 
-
-# 票 R2-02 ①：face_cells —— 有映射 → top(+Y)/bottom(−Y)/side 各落对应槽格；无映射 id / 槽缺 → 占位 hash 格；cross → cross 槽六面同格
 func test_face_cells_mapping() -> void:
 	var atlas := {
 		"_meta": {"size": 256, "grid": 16},
@@ -368,10 +324,6 @@ func test_face_cells_mapping() -> void:
 		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256,
 		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256]), "空映射表 → 全占位格")
 
-
-# 票 R2-02 ②：UV 取向 —— 判据：观察者站在面外侧，贴图左 = 其左手侧、贴图顶 = 世界上方（顶面贴图顶 = 北）。
-# 侧面 v 翻转（面顶顶点取格顶行 = 图像顶）；+X / −Z u 翻转；+Y v = z 不翻（贴图顶 = 北）。
-# 夹具块在 (1,1,1)：南 = z 2、东 = x 2、面顶 = y 2。
 func test_uv_orientation() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -398,7 +350,6 @@ func test_uv_orientation() -> void:
 		var up := v.y > 1.5
 		if n.x != 0.0 or n.z != 0.0:
 			checked["side_v"] = true
-			# 侧面：面顶 → v 取格底行（图像下方）；面底 → 格顶行
 			assert_almost_eq(uvs[i].y, top_px if up else bot_px, 1e-6, "侧面 v 翻转：面顶 = 格顶行（图像顶）")
 		if n == Vector3(1, 0, 0):
 			checked["+X"] = true
@@ -418,8 +369,6 @@ func test_uv_orientation() -> void:
 			assert_almost_eq(uvs[i].x, top_px if not east else bot_px, 1e-6, "+Y：东为观察者右 = u 大")
 	assert_eq(checked.size(), 6, "六面全覆盖")
 
-
-# 票 R2-02 ③：opts.atlas_grid = 32（512 图集）→ 格 400 的 UV 落在 32 格口径的格内（1/512 换算）；缺省 opts = 16 格旧口径
 func test_uv_atlas_grid() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -428,7 +377,7 @@ func test_uv_atlas_grid() -> void:
 	pal["opaque"] = PackedByteArray([0, 1])
 	pal["solid"] = PackedByteArray([0, 1])
 	pal["tint"] = PackedByteArray([0, 0])
-	var cell := 400  # 32 格口径：列 400 % 32 = 16，行 12
+	var cell := 400
 	pal["cell"] = [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([cell, cell, cell, cell, cell, cell])]
 	var light := _fixture_light()
 	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1], PackedByteArray(), {"atlas_grid": 32})
@@ -445,8 +394,6 @@ func test_uv_atlas_grid() -> void:
 	assert_eq(uvs16.size(), 24, "缺省 opts 仍出 24 顶点（16 格口径）")
 	assert_true(uvs16[0] != uvs[0], "缺省 16 格口径与 32 格口径 UV 不同（opts 生效）")
 
-
-# 票 R2-04：分层调色板 —— LEAF(4) opaque = 2（分层实心：遮挡他者、同类相邻不剔）、solid = 1、tint
 func _palette_layers() -> Dictionary:
 	return {
 		"opaque": PackedByteArray([0, 1, 1, 0, 2]),
@@ -457,18 +404,12 @@ func _palette_layers() -> Dictionary:
 			PackedInt32Array([28, 29, 30, 31, 32, 33])],
 	}
 
-
-# 面记录 → "x,y,z,f" 键数组（scan 遍历序）
 func _face_keys(recs: PackedInt32Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for r in recs:
 		out.append("%d,%d,%d,%d" % [r & 15, (r >> 4) & 15, (r >> 8) & 15, (r >> 12) & 7])
 	return out
 
-
-# 票 R2-04 ①：叶|叶不剔、叶|石互剔 —— 夹具叶 (0,0,0)、叶 (1,0,0)、石 (2,0,0)，border 全 0：
-# 叶0 六面全画（+X 邻叶 2 不剔）；叶1 五面（+X 邻石 1 剔）；石2 五面（−X 邻叶 ≠0 仍遮挡）= 16 面
-#（旧口径叶为 1 时：10 面）。单叶孤块 6 面 = 单棵树；两叶相邻 12 = 单棵×2 − 公共剔面 0。
 func test_layers_cull_self() -> void:
 	var pal := _palette_layers()
 	var vox := PackedByteArray()
@@ -487,7 +428,6 @@ func test_layers_cull_self() -> void:
 		want.append("2,0,0,%d" % f)
 	assert_eq(keys.size(), 16, "叶|叶 12 + 石 4 …合计 16 面（叶0 六 + 叶1 五 + 石2 五）")
 	assert_eq(keys, want, "逐面键 = 预期（叶|叶共享面两侧都画、叶|石两侧都剔）")
-	# 单叶孤块 = 6 面；两叶相邻（无石）= 12 = 6×2 − 0
 	var one := PackedByteArray()
 	one.resize(CELLS)
 	one[_idx(0, 0, 0)] = LEAF
@@ -497,11 +437,9 @@ func test_layers_cull_self() -> void:
 	two[_idx(0, 0, 0)] = LEAF
 	two[_idx(1, 0, 0)] = LEAF
 	assert_eq(Mesher.scan(two, pal["opaque"], pal["solid"], _border(0)).size(), 12, "两叶相邻 = 单棵×2 − 公共剔面 0 = 12")
-	# 旧口径对照：叶按 1（实心）→ 两叶 10 面（共享面互剔）
 	var old := _palette_layers()
 	old["opaque"] = PackedByteArray([0, 1, 1, 0, 1])
 	assert_eq(Mesher.scan(two, old["opaque"], old["solid"], _border(0)).size(), 10, "旧口径（叶=1）两叶 10 面 —— 新规则确有差异")
-	# 分层格仍走 solid 顶点流（非 decor）、tint 标记保留
 	var light := _fixture_light()
 	var r := Mesher.build(two, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
 	assert_eq(r["faces"], 12, "build faces = 12")
@@ -510,9 +448,6 @@ func test_layers_cull_self() -> void:
 	for i in range(cols.size()):
 		assert_almost_eq(cols[i].a, 1.0, 0.0001, "叶顶点 tint 标记 = 1")
 
-
-# 票 R2-04 ②：border 三态 —— 叶 (0,0,0) 的 −X 面邻 border[1]：填 2（邻区段叶）→ 不剔（发面）；填 1（邻区段石）→ 剔；
-# 填 0 → 发面。AO 钳位：叶 (0,0,0)+叶(1,0,0)+叶(0,1,0)+叶(0,0,1)+叶(1,1,1) 角落三邻全 2 → ao 字段仍 ≤ 3（无 2 bit 溢出到 decor 位）
 func test_layers_border_and_ao() -> void:
 	var pal := _palette_layers()
 	var vox := PackedByteArray()
@@ -532,7 +467,6 @@ func test_layers_border_and_ao() -> void:
 	bx1.fill(1)
 	border1[1] = bx1
 	assert_eq(_face_keys(Mesher.scan(vox, pal["opaque"], pal["solid"], border1)).size(), 5, "border[1]=1（邻区段石）→ −X 面剔除，共 5 面")
-	# AO 钳位：3×3×3 叶块（叶|叶不剔 ⇒ 内部面全画，角三邻全为 2）—— 不钳位时 s = 6 会溢进 k=3 的 decor 位
 	var dense := PackedByteArray()
 	dense.resize(CELLS)
 	for x in range(5, 8):
@@ -550,10 +484,7 @@ func test_layers_border_and_ao() -> void:
 			for k in range(4):
 				assert_eq((r >> (15 + k * 2)) & 3, 3, "中心格面角三邻全叶（2）→ ao = 3（钳位后仍按实心计）")
 	assert_eq(center_checked, 6, "中心格六面均在记录内")
-	# 旧口径回归由 test_reference_equality 承担（0/1 调色板与参考网格器逐顶点相等）
 
-
-# 票 R2-09：decor surface 内法线 ≈ nrm 且法线轴坐标 == plane 的顶点数（面存在性：≥ 4 = 该面已画；法线匹配排除相邻面角点凑数）
 func _side_verts(arr: Array, nrm: Vector3, axis: int, plane: int) -> int:
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -562,7 +493,6 @@ func _side_verts(arr: Array, nrm: Vector3, axis: int, plane: int) -> int:
 		if norms[i].dot(nrm) > 0.9 and absf(verts[i][axis] - float(plane)) < 0.001:
 			n += 1
 	return n
-
 
 func _build_fb(vox: PackedByteArray, fb: Variant) -> Dictionary:
 	var pal := _palette(false)
@@ -573,9 +503,6 @@ func _build_fb(vox: PackedByteArray, fb: Variant) -> Dictionary:
 		opts["fluid_border"] = fb
 	return Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1], _border(0), lb[0], lb[1], PackedByteArray(), opts)
 
-
-# 票 R2-09 ①：贴区段边界的水格 (15,4,4)，其 +X 面落在平面 x = 16（格坐标 + 1）—— scan 的边界 pad_id 恒 0，+X 侧面照发（既有缺陷 = 湖面区块边界近黑直线）；
-# opts.fluid_border[0][z+16y] = 1（邻区同种流体）→ emit 丢弃该面；= 0（邻为空气 / 无表）→ 面保留（湖岸不缺面）。其余五面不受影响。
 func test_fluid_border_culls_same_fluid_side() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -585,27 +512,22 @@ func test_fluid_border_culls_same_fluid_side() -> void:
 	assert_eq(bv.size(), 24, "无表：单水格六面 24 顶点（含朝邻区的 +X 侧面）")
 	assert_eq(_side_verts(base["decor"], Vector3(1, 0, 0), 0, 16), 4, "无表：+X 边界侧面已画（既有行为）")
 	var fb := _border(0)
-	fb[0][4 + 16 * 4] = 1  # 邻区 (0,4,4) 同种流体
+	fb[0][4 + 16 * 4] = 1
 	var culled := _build_fb(vox, fb)
 	assert_eq(_side_verts(culled["decor"], Vector3(1, 0, 0), 0, 16), 0, "水|水：+X 边界侧面已剔")
 	assert_eq((culled["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 20, "只少这一面（20 顶点）")
 	assert_eq(culled["faces"], 5, "faces = 5")
-	for pr in [[Vector3(-1, 0, 0), 0, 15], [Vector3(0, 1, 0), 1, 5], [Vector3(0, -1, 0), 1, 4], [Vector3(0, 0, 1), 2, 5], [Vector3(0, 0, -1), 2, 4]]:  # −X 面在平面 x = 15（格坐标），+Y / +Z 在格坐标 + 1
+	for pr in [[Vector3(-1, 0, 0), 0, 15], [Vector3(0, 1, 0), 1, 5], [Vector3(0, -1, 0), 1, 4], [Vector3(0, 0, 1), 2, 5], [Vector3(0, 0, -1), 2, 4]]:
 		assert_eq(_side_verts(culled["decor"], pr[0], pr[1], pr[2]), 4, "其余面保留（法线 %s）" % str(pr[0]))
-	# 表项 = 0（邻为空气）→ 面保留
 	fb[0][4 + 16 * 4] = 0
 	var kept := _build_fb(vox, fb)
 	assert_eq(_side_verts(kept["decor"], Vector3(1, 0, 0), 0, 16), 4, "水|空气：+X 边界侧面保留（湖岸在区块边界不缺面）")
-	# 表项 1 但本格不是流体（石格）：核「表只对流体侧面生效」—— 换成石格
 	vox[_idx(15, 4, 4)] = STONE
 	fb[0][4 + 16 * 4] = 1
 	var st := _build_fb(vox, fb)
 	assert_eq(_side_verts(st["solid"], Vector3(1, 0, 0), 0, 16), 4, "石格的 +X 边界面不受流体表影响（solid 面照发）")
 	assert_eq((st["decor"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 0, "石格无 decor")
 
-
-# 票 R2-09 ①：跨区块 2×2 水池（本区段 x=14,15 × z=4,5，邻区段两格由表代表）→ 区块边界处「水|水」竖直面顶点 = 0；
-# 同夹具把边界外侧一列挖空（表项 0 = 邻为空气）→ 「水|空气」面存在（法线匹配，口径同 R2-04）
 func test_fluid_border_pool_2x2_across_chunk_border() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -613,15 +535,13 @@ func test_fluid_border_pool_2x2_across_chunk_border() -> void:
 		for z in [4, 5]:
 			vox[_idx(x, 4, z)] = WATER
 	var base := _build_fb(vox, null)
-	# 无表：x=15 两格各朝邻区发 +X 面；z=4 格的 −Z 面 / z=5 格的 +Z 面亦各一发（区段内侧空气）
 	assert_eq(_side_verts(base["decor"], Vector3(1, 0, 0), 0, 16), 8, "无表：区块边界 x=15 上两张水|水 侧面（8 顶点）")
 	var fb := _border(0)
 	for z in [4, 5]:
-		fb[0][z + 16 * 4] = 1  # 邻区段 (0,4,z) 同种水
+		fb[0][z + 16 * 4] = 1
 	var full := _build_fb(vox, fb)
 	assert_eq(_side_verts(full["decor"], Vector3(1, 0, 0), 0, 16), 0, "水|水：区块边界处竖直面顶点 = 0")
 	assert_eq(full["faces"], base["faces"] - 2, "只少边界两张侧面")
-	# 边界外侧一列挖空：邻区 (0,4,4) 改空气 → z=4 格 +X 面回来；z=5 格仍剔
 	fb[0][4 + 16 * 4] = 0
 	var shore := _build_fb(vox, fb)
 	assert_eq(_side_verts(shore["decor"], Vector3(1, 0, 0), 0, 16), 4, "水|空气：z=4 格朝邻区的面存在（4 顶点）")
@@ -629,14 +549,11 @@ func test_fluid_border_pool_2x2_across_chunk_border() -> void:
 	var shore_n: PackedVector3Array = shore["decor"][Mesh.ARRAY_NORMAL]
 	var at_z4 := 0
 	for i in range(shore_v.size()):
-	# +X 面在平面 x = 16，z 跨 [4, 5]（v0 落 z = 5，故上界取 5.5 排除 z=5 格的面）
 		if shore_n[i].dot(Vector3(1, 0, 0)) > 0.9 and absf(shore_v[i].x - 16.0) < 0.001 and shore_v[i].z >= 4.0 and shore_v[i].z < 5.5:
 			at_z4 += 1
 	assert_eq(at_z4, 4, "该面落在 z=4 格（法线 +X、x=16 平面）")
 	assert_eq(shore["faces"], base["faces"] - 1, "挖空一列后只少一张")
 
-
-# 票 R2-11：方块格 (x,y,z) 在零 border 下的 solid 顶点色 b 通道（AO）最小值
 func _ao_min_b(x: int, y: int, z: int) -> float:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -648,10 +565,6 @@ func _ao_min_b(x: int, y: int, z: int) -> float:
 		m = minf(m, c.b)
 	return m
 
-
-# 票 R2-11 契约 3 ①②③：区段顶层边缘格 (15,15,5)、底层边缘格 (15,0,5)、角格 (15,15,0) / (0,15,0) 的孤立方块，
-# 四邻（边界面）皆空气 → 六面 24 顶点的 AO 全为 1。修前 (15,15,5) 顶面两个顶点 0.2、角点 0（scan 的 18³ 填充数组
-# 棱格停在 fill(1)，被 AO 侧邻 / 角采样读成幻影实心）。区段正中 (8,8,8) 同为 1（棱清理不动区段内采样）
 func test_edge_rim_ao_no_phantom_solid() -> void:
 	for p in [[15, 15, 5], [15, 0, 5], [15, 15, 0], [0, 15, 0], [0, 0, 15], [8, 8, 8]]:
 		assert_eq(_ao_min_b(p[0], p[1], p[2]), 1.0, "孤立方块 %s 的 AO 全为 1（无幻影实心）" % str(p))
@@ -663,9 +576,6 @@ func test_edge_rim_ao_no_phantom_solid() -> void:
 	for r in recs:
 		assert_eq((r >> 15) & 0xFFFF, 0, "记录 (15,15,5) f=%d 的四个 AO 字段全 0（修前顶面为 0220）" % ((r >> 12) & 7))
 
-
-# 票 R2-11 契约 3 ③：区段内 AO 语义不变 —— (8,8,8) 石块，其顶面上方一层 (9,9,8) / (8,9,9) / (9,9,9) 三格实心（AO 三邻取面朝向
-# 邻格 (8,9,8) 的切向侧邻与对角）→ +Y 面四角三邻实心数排序 = [0, 1, 1, 3]；b = 1 − 0.2·(s·2)
 func test_edge_rim_ao_interior_unchanged() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)
@@ -688,9 +598,6 @@ func test_edge_rim_ao_interior_unchanged() -> void:
 		has_06 = has_06 or absf(c.b - 0.6) < 0.001
 	assert_true(has_02 and has_06, "b 通道含 0.2（s=2）与 0.6（s=1）")
 
-
-# 票 R2-11 契约 3 ④：剔面不变（本票只改 AO）—— +X 边界面实心（border[0] 填 1）时 (15,15,5) 的 +X 面照剔（5 面），
-# 顶面（border[2] = 0）照发；四面全空则 6 面。棱清 0 不参与剔面判据 pad[npq]
 func test_edge_rim_ao_faces_unchanged() -> void:
 	var vox := PackedByteArray()
 	vox.resize(CELLS)

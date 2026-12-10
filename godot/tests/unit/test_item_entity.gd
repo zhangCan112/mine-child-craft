@@ -1,9 +1,3 @@
-## test_item_entity.gd — test
-## 职责：W2-05 掉落物实体用例——拾取延迟 10/40、合并 0.75、消失 6000（卸载暂停）、满包留原地、
-##   重力 / 地面摩擦序列、实体持久化快照 round-trip 与未加载列挂起恢复
-## interface: test_*（GUT）；玩家 = 真 McPlayer（欠账四后拾取目标统一走 Mc.game.player，测试直接给 Mc.game.player 注入并复位）
-## 依赖: Mc.entities / world / packs / events、McInventory / McStack、GUT
-## 可测性: headless GUT（godot-headless.test.js 包装）；tick 推进 = await 3 物理帧
 extends GutTest
 
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
@@ -11,14 +5,12 @@ const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
 
 var _picked: Array = []
-var _sub := -1  # 票 W4-05 契约 ⑧：订阅 id 记账（lambda 无 owner，off_all 兜不住 → after_each 显式退订）
-
+var _sub := -1
 
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
 	_fixture_column()
 	_picked = []
-
 
 func after_each() -> void:
 	Mc.game.player = null
@@ -32,14 +24,11 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
 
-
 func _fixture_column() -> void:
 	var col := ColumnScript.new(0, 0)
 	col.state = ColumnScript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
 
-
-# 平地：64×64 StaticBody 顶面 y = 0（LAYER_BLOCK = 1）
 func _fixture_floor() -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -51,14 +40,12 @@ func _fixture_floor() -> void:
 	body.position = Vector3(0, -0.5, 0)
 	add_child_autofree(body)
 
-
 func _make_player(pos: Vector3) -> McPlayer:
 	var p := McPlayer.new()
 	p.position = pos
 	add_child_autofree(p)
-	Mc.game.player = p  # 欠账四：拾取目标统一 Mc.game.player（mc_entity._player 唯一来源）
+	Mc.game.player = p
 	return p
-
 
 func _item(id: StringName, count: int, pos: Vector3, thrown := false) -> McEntity:
 	var data := {"stack": {"item_id": id, "count": count, "data": {}}}
@@ -66,16 +53,11 @@ func _item(id: StringName, count: int, pos: Vector3, thrown := false) -> McEntit
 		data["thrown"] = true
 	return Mc.entities.spawn(&"mc:item", pos, data)
 
-
-# 推进 n 个引擎 tick（每 tick 3 物理帧；physics_frame 在节点处理前发出 → 末尾以 process_frame 等末帧处理完）
 func _ticks(n: int) -> void:
 	for i in range(n * 3):
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
-# ① 自然掉落：第 9 tick 不拾、第 10 tick 入包 + item_picked_up 载荷类型
-# 票 W4-05 契约 ⑧：spawn 相位对齐 tick 边界（spawn 落边界前后差 1 刻 → 先对齐再计时）
 func test_natural_pickup_delay() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
@@ -97,8 +79,6 @@ func test_natural_pickup_delay() -> void:
 		assert_eq((_picked[0][1] as McStack).item_id, &"minecraft:stick", "McStack.item_id")
 		assert_eq((_picked[0][1] as McStack).count, 1, "McStack.count")
 
-
-# ② 丢弃（thrown）：第 39 tick 不拾、第 40 tick 拾（spawn 后对齐 tick 边界，同 ① 相位稳健）
 func test_thrown_pickup_delay() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
@@ -112,8 +92,6 @@ func test_thrown_pickup_delay() -> void:
 	await _ticks(1)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 1, "第 40 tick 拾取")
 
-
-# ③ 合并：0.75 并、0.76 不并、不同 id 不并
 func test_merge_distance() -> void:
 	_fixture_floor()
 	var a := _item(&"minecraft:stick", 32, Vector3(4, 0.1, 0.5))
@@ -122,19 +100,15 @@ func test_merge_distance() -> void:
 	assert_eq(Mc.entities.all().size(), 1, "相距 0.75 → 下一 tick 并为一堆")
 	if not Mc.entities.all().is_empty():
 		assert_eq(a._stack().count, 64, "合并后 count = 64")
-	# 0.76：不合
 	var c := _item(&"minecraft:stick", 32, Vector3(8, 0.1, 0.5))
 	var d := _item(&"minecraft:stick", 32, Vector3(8.76, 0.1, 0.5))
 	await _ticks(1)
 	assert_eq(Mc.entities.all().size(), 3, "相距 0.76 → 不合并（余 a+c+d）")
-	# 不同 id：不合
 	var f := _item(&"minecraft:dirt", 32, Vector3(12, 0.1, 0.5))
 	var g := _item(&"minecraft:apple", 32, Vector3(12.5, 0.1, 0.5))
 	await _ticks(1)
 	assert_eq(Mc.entities.all().size(), 5, "不同 id → 不合并（a+c+d+f+g）")
 
-
-# ④ 消失 6000（加速置 _age）+ 卸载列暂停计时
 func test_despawn_and_unload_pause() -> void:
 	_fixture_floor()
 	var e := _item(&"minecraft:stick", 1, Vector3(6.5, 0.1, 0.5))
@@ -149,8 +123,6 @@ func test_despawn_and_unload_pause() -> void:
 	await _ticks(1)
 	assert_eq(e2._age, 1, "列恢复 → 继续计时")
 
-
-# ⑤ 满包：36 格全满 → 实体留原地、_pickup_delay = 防抖延迟
 func test_full_inventory_stays() -> void:
 	_fixture_floor()
 	var p := _make_player(Vector3(4.5, 0, 0.5))
@@ -166,8 +138,6 @@ func test_full_inventory_stays() -> void:
 	assert_eq(e._pickup_delay, 10, "防抖 _pickup_delay = rule pickup_delay_ticks")
 	assert_eq(p.inventory.count_of(&"minecraft:dirt"), 36 * 64, "包未变")
 
-
-# ⑥ 重力：落地 tick 数与 v=(v-0.04)×0.98 序列一致（±1）；落地后水平速度每 tick ×0.91
 func test_gravity_and_friction() -> void:
 	_fixture_floor()
 	var e := _item(&"minecraft:stick", 1, Vector3(8.5, 10, 0.5))
@@ -190,15 +160,12 @@ func test_gravity_and_friction() -> void:
 	assert_almost_eq(e.global_position.y, 0.0, 0.05, "落在地面 y = 0")
 	assert_true(absi(real_ticks - sim_ticks) <= 1,
 		"落地 tick 实测 %d vs 序列 %d（±1）" % [real_ticks, sim_ticks])
-	# 地面摩擦：初速 10 格/秒 → 每 tick _v.x × 0.91
 	e.launch(Vector3(10, 0, 0))
 	for i in range(5):
 		var prev: float = e._v.x
 		await _ticks(1)
 		assert_almost_eq(e._v.x, prev * 0.91, 0.0001, "落地后水平 _v.x × 0.91（第 %d tick）" % i)
 
-
-# ④(存档) 实体快照 round-trip：3 掉落物 + 1 经验球；未加载列挂起 → 列就绪恢复
 func test_save_list_roundtrip_and_pending() -> void:
 	_fixture_floor()
 	var e1 := _item(&"minecraft:stick", 3, Vector3(4, 0.1, 0.5))
@@ -222,7 +189,6 @@ func test_save_list_roundtrip_and_pending() -> void:
 					and JSON.stringify(e.data) == JSON.stringify(entry["data"]):
 				ok += 1
 	assert_eq(ok, 4, "位置与 data 全部对上")
-	# 未加载列：挂起不出现；列就绪后下一物理帧恢复
 	Mc.world._columns.erase(Vector2i.ZERO)
 	var pend := [{"id": "mc:item", "pos": [12.5, 0.1, 0.5],
 		"data": {"stack": {"item_id": "minecraft:stick", "count": 2, "data": {}}}}]
@@ -233,8 +199,6 @@ func test_save_list_roundtrip_and_pending() -> void:
 	await get_tree().process_frame
 	assert_eq(Mc.entities.all().size(), 5, "列就绪 → 挂起实体恢复")
 
-
-# T3 对照：引擎读数全经 rule（本用例改 rule 赢家即改变行为）
 func test_rules_drive_behavior() -> void:
 	_fixture_floor()
 	assert_almost_eq(float(Rule.value(&"item_merge_dist")), 0.75, 0.0001, "vanilla 包供 0.75")

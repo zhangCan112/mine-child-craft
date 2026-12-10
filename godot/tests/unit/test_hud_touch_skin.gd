@@ -1,10 +1,3 @@
-## test_hud_touch_skin.gd — test
-## 职责：票 W10-02 验收 2 GUT —— vanilla + 真实世界：bedrock_touch 皮肤热重建 / 控件几何（≥ 48 px ⊆ 安全区）/
-##   切回 java_desktop / 屏中切皮肤栈不变 / is_touch 自动选皮 / vanilla_pack 零反射
-## interface: test_*（GUT）；before_all 起 vanilla 世界（桌面 → java_desktop），after_each 回桌面皮肤
-## 依赖: Mc 门面、packs/vanilla（两皮肤）、internal/{hud_layout, settings}
-## 可测性: headless GUT（godot-headless.test.js 包装）；只断几何 / 状态不抓图
-## 禁止事项：不 headless 抓图；不释放 GrabbedItemStackView；不 load packs/trial
 extends GutTest
 
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
@@ -16,18 +9,14 @@ const _RESIDENT_IDS: Array[StringName] = [
 
 var _player: McPlayer = null
 
-
 func before_all() -> void:
 	_Settings.set_key("skin", "")
 	for a: StringName in [&"inventory", &"pause"]:
 		var empty: Array[InputEvent] = []
-		Mc.input.register_action(a, empty)  # app/play.gd 才登记的 HUD 动作：这里补上让按钮信号可发
+		Mc.input.register_action(a, empty)
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
-	# 票 R1-04 ⑯：前序套件的替身玩家被打死（test_goals_combat 苦力怕 / 末影人等）⇒ 引擎开死亡屏入 HUD 栈且无人关 ⇒
-	# 本套件「切皮肤后栈不变 / 关屏」读到 3 张残留 death 屏——开局前自带清栈 + 解阻断
 	Mc.hud._close_all()
 	await _start()
-
 
 func after_all() -> void:
 	await _end()
@@ -35,13 +24,10 @@ func after_all() -> void:
 	Mc.hud.set_skin(&"mc_bare")
 	_Settings.set_key("skin", "")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# 票 R1-03：autoload 级共享状态归零（Settings / 钩子表 / 触控态 / 实体缓存）
 	_WorldReset.reset_all(self)
-
 
 func after_each() -> void:
 	Mc.hud.set_skin(&"java_desktop")
-
 
 func _start() -> void:
 	assert_true(await Mc.game.start_world({"seed": 1, "view_radius": 2}), "start_world")
@@ -49,29 +35,23 @@ func _start() -> void:
 	_player = Mc.game.player
 	assert_not_null(_player, "玩家就绪")
 
-
 func _end() -> void:
 	if Mc.game.player == null or not is_instance_valid(Mc.game.player):
 		return
 	await Mc.game.end_world(false)
 	_player = null
 
-
 func _canvas() -> Vector2:
 	return Mc.hud._viewport.size
 
-
 func _rect(ctrl: Control) -> Rect2:
 	return Rect2(ctrl.global_position, ctrl.size)
-
 
 func _assert_button(ctrl: Control, label: String, c: Vector2) -> void:
 	var r := _rect(ctrl)
 	assert_true(r.size.x >= 48.0 and r.size.y >= 48.0, "%s ≥ 48×48（实际 %s）" % [label, str(r.size)])
 	assert_true(_Layout.in_safe(r, c), "%s ⊆ 安全区（%s，画布 %s）" % [label, str(r), str(c)])
 
-
-# ① set_skin(bedrock_touch) → 当前皮肤、8 常驻根 = bedrock_touch/、_residents 含 touch_controls、_touch_mode 真
 func test_bedrock_skin_residents() -> void:
 	Mc.hud.set_skin(&"bedrock_touch")
 	assert_eq(Mc.hud._current_skin, &"bedrock_touch", "当前皮肤 bedrock_touch")
@@ -85,7 +65,6 @@ func test_bedrock_skin_residents() -> void:
 	assert_true(Mc.input._touch_mode, "McInput 触控模式开")
 	assert_false(Mc.hud._stack.has(Mc.hud._residents[&"touch_controls"]), "控件不在屏幕栈")
 	assert_eq(Mc.hud._root.get_child(0).name, &"HeldItem", "held_item 仍在 hud_root 最底")
-	# 旧节点不残留（改名 + queue_free 后一帧释放）
 	await get_tree().process_frame
 	var n_hb := 0
 	for ch in Mc.hud._viewport.get_children():
@@ -93,8 +72,6 @@ func test_bedrock_skin_residents() -> void:
 			n_hb += 1
 	assert_eq(n_hb, 1, "热重建后 Hotbar 只剩 1 份")
 
-
-# ② 5 控件 rect ≥ 48×48 且 ⊆ 安全区；hotbar 槽 32 px；crosshair 不可见；热区已注册到 Mc.input
 func test_touch_controls_geometry() -> void:
 	Mc.hud.set_skin(&"bedrock_touch")
 	var c := _canvas()
@@ -107,7 +84,6 @@ func test_touch_controls_geometry() -> void:
 	var dpad := _rect(tc.get_node("Dpad"))
 	assert_eq(dpad.size, Vector2(96, 96), "D-pad 96×96")
 	assert_true(_Layout.in_safe(dpad, c), "D-pad ⊆ 安全区")
-	# 互不重叠
 	var names := ["Jump", "Sneak", "Inv", "Pause", "Dpad"]
 	for i in range(names.size()):
 		for j in range(i + 1, names.size()):
@@ -126,8 +102,6 @@ func test_touch_controls_geometry() -> void:
 		assert_true(rects.has(k), "热区 %s 已注册" % k)
 	assert_eq(rects.get(&"jump"), _Layout.touch_button_rect(c, &"jump"), "jump 热区 = hud_layout 矩形")
 
-
-# ③ 切回 java_desktop → 控件卸载、_touch_mode 假、常驻根 = java_desktop/、crosshair 可见
 func test_switch_back_desktop() -> void:
 	Mc.hud.set_skin(&"bedrock_touch")
 	Mc.hud.set_skin(&"java_desktop")
@@ -147,8 +121,6 @@ func test_switch_back_desktop() -> void:
 	assert_almost_eq((hotbar.get("_panel") as Control).position.y, _Layout.hotbar_rect(_canvas()).position.y, 0.01,
 		"java 快捷栏回贴屏底")
 
-
-# ④ 开 inventory 屏中切皮肤 → 栈不变 → 关屏 → 再开 = 新皮肤根（bedrock 无 inventory 场景 → 引擎基场景，非 java）
 func test_switch_while_screen_open() -> void:
 	var first: Control = Mc.hud._open_screen(&"inventory", _player)
 	assert_not_null(first, "开屏")
@@ -161,14 +133,11 @@ func test_switch_while_screen_open() -> void:
 	assert_eq(Mc.hud._stack.size(), 0, "关屏")
 	var second: Control = Mc.hud._open_screen(&"inventory", _player)
 	assert_not_null(second, "再开")
-	# 票 W10-03：bedrock_touch 现有自己的 inventory 皮肤场景（全屏布局）
 	assert_true(second.scene_file_path.begins_with("res://packs/vanilla/hud/bedrock_touch/inventory.tscn"),
 		"再开 = bedrock_touch/inventory（%s）" % second.scene_file_path)
 	Mc.hud.close(second)
 	assert_false(Mc.hud._blocked, "阻断解除")
 
-
-# ⑤ is_touch 自动选皮：_Settings 无皮肤 + 开局 → is_touch 真 = bedrock_touch、假 = java_desktop
 func test_auto_select_by_is_touch() -> void:
 	await _end()
 	Mc.hud.set_skin(&"mc_bare")
@@ -183,13 +152,10 @@ func test_auto_select_by_is_touch() -> void:
 	await _start()
 	assert_eq(Mc.hud._current_skin, &"java_desktop", "is_touch 假 → 自动 java_desktop")
 	assert_false(Mc.hud._residents.has(&"touch_controls"), "桌面无触控控件")
-	# 设置页显式皮肤键（W10-03 设置页写）为空才自动选
 	_Settings.set_key("skin", "bedrock_touch")
 	assert_eq(String(_Settings.skin()), "bedrock_touch", "设置皮肤键可写")
 	_Settings.set_key("skin", "")
 
-
-# ⑥ vanilla_pack.gd 零 get("_（反射消）；皮肤场景不挂脚本不引 addons；rule 6 键落 vanilla 值
 func test_no_reflection_and_scene_rules() -> void:
 	var src := FileAccess.get_file_as_string("res://packs/vanilla/vanilla_pack.gd")
 	assert_false(src.contains("get(\"_"), "vanilla_pack.gd 零 get(\"_")

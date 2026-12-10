@@ -1,10 +1,3 @@
-## test_model_prewarm.gd — test
-## 职责: 票 G-03 验收 5——实体模型预热（Mc.entities 自驱）。票 R3-02 后 vanilla mob def 已全场景化 ⇒ 预热只剩占位 def 口径：
-##   ① 占位 def 全部入缓存；② 首次 spawn 用模板副本；③ 每物理帧 ≤ 1；④ 非占位场景 def 零预热不报错
-## interface: test_prewarm_fills_cache / test_first_spawn_hits_cache / test_one_model_per_frame / test_zero_pack_no_model
-## 依赖: Mc 门面、tests/unit/fixtures/{plain_blocks,goal_fixture}.gd、packs/vanilla/gen/*、helpers/world_reset.gd
-## 可测性: headless GUT（godot-headless.test.js 包装）；白盒 _visual_cache / _prewarm_model_ids / _prewarm_queue
-## 禁止事项: 不改引擎行为（不手工调 _prewarm_step）；不删断言凑绿；不跑两个 Godot 实例
 extends GutTest
 
 const _Fixture := preload("res://tests/unit/fixtures/plain_blocks.gd")
@@ -16,23 +9,19 @@ const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 
 const RADIUS: int = 2
-# 等预热完成的帧数余量（名单数之外再给的物理帧）
-const MARGIN_FRAMES: int = 8
-# ①②③ 用例的占位模型 def 数（内存 PackedScene 占位，R3-02 后 vanilla 不再含占位 def）
-const PACED_N: int = 3
 
+const MARGIN_FRAMES: int = 8
+
+const PACED_N: int = 3
 
 func before_each() -> void:
 	_WorldReset.reset_all(self)
-
 
 func after_each() -> void:
 	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")
 	_Fixture.rollback()
 
-
-# 占位模型 def 登记（经 goal_fixture 窗口，owner 固定；world_reset 会摘）：geo / anim / 贴图 = vanilla cow 原料
 func _register_placeholder(id: StringName) -> void:
 	var d := McEntityDef.new()
 	d.id = id
@@ -46,8 +35,6 @@ func _register_placeholder(id: StringName) -> void:
 	Mc.entities.register(d)
 	Mc.entities._loading_id = prev
 
-
-# 零包世界（plain_blocks + vanilla 地形生成器；test_world_env 同口径）
 func _start_zero_pack_world() -> void:
 	_Fixture.register()
 	Mc.world._end()
@@ -57,13 +44,10 @@ func _start_zero_pack_world() -> void:
 		Mc.world.register_generator(sc.new())
 	Mc.world._end_pack()
 
-
 func _cached(id: StringName) -> bool:
 	var tpl := Mc.entities._visual_cache.get(id) as Node3D
 	return tpl != null and is_instance_valid(tpl)
 
-
-# 推进物理帧直到名单内模型全部入缓存（上限 = 名单数 + 余量）；回 false = 超限仍未齐
 func _wait_prewarm(ids: Array) -> bool:
 	for i in range(ids.size() + MARGIN_FRAMES):
 		var all := true
@@ -76,7 +60,6 @@ func _wait_prewarm(ids: Array) -> bool:
 		await get_tree().physics_frame
 	return false
 
-
 func _free_templates() -> void:
 	for id_v in Mc.entities._visual_cache.keys():
 		var tpl := Mc.entities._visual_cache[id_v] as Node3D
@@ -84,9 +67,6 @@ func _free_templates() -> void:
 			tpl.free()
 	Mc.entities._visual_cache.clear()
 
-
-# ① 世界开始后：占位模型 def 全部进缓存，模板有效；无模型内置 def 不在
-#   （R3-02 后 vanilla mob def 已全场景化 → 预热名单只含占位 def；vanilla 世界名单位空，行为并入 ④ 口径）
 func test_prewarm_fills_cache() -> void:
 	_start_zero_pack_world()
 	for i in range(PACED_N):
@@ -102,7 +82,6 @@ func test_prewarm_fills_cache() -> void:
 		assert_true(_cached(id_v), "%s 模板有效" % id_v)
 	assert_eq(Mc.entities._visual_cache.size(), ids.size(), "缓存条目数 = 名单数（不多建）")
 	assert_false(Mc.entities._visual_cache.has(&"mc:item"), "mc:item 无模型，不入缓存")
-	# 名单按 id 排序（确定性）
 	var as_str: Array = []
 	for id_v in ids:
 		as_str.append(String(id_v))
@@ -110,8 +89,6 @@ func test_prewarm_fills_cache() -> void:
 	sorted_ids.sort()
 	assert_eq(as_str, sorted_ids, "名单有序")
 
-
-# ② 预热后首次 spawn：visual 已建，且缓存里的模板是同一实例（未重新建模）
 func test_first_spawn_hits_cache() -> void:
 	_start_zero_pack_world()
 	_register_placeholder(&"test:prewarm_paced_0")
@@ -133,10 +110,6 @@ func test_first_spawn_hits_cache() -> void:
 	assert_ne(v, before, "实体 visual 是模板的副本而非模板本身")
 	assert_eq(Mc.entities._visual_cache.size(), ids.size(), "spawn 不新增缓存条目")
 
-
-# ③ 每物理帧最多建一个；完成所需帧数 = 名单数。在零包世界（无刷怪干扰）放 PACED_N 个占位模型 def
-#   （内存 PackedScene，根 Node3D 带 metadata geo_json / anim_json / texture，与 vanilla 占位 tscn 同式），
-#   start_world 后清缓存重新待命，逐帧采样缓存条目数。vanilla 世界不作此测：刷怪引擎会在同帧懒建刷出的实体
 func test_one_model_per_frame() -> void:
 	_start_zero_pack_world()
 	for i in range(PACED_N):
@@ -160,8 +133,6 @@ func test_one_model_per_frame() -> void:
 	assert_eq(sizes[sizes.size() - 1], want, "建完后不再变动")
 	assert_true(Mc.entities._prewarm_queue.is_empty(), "名单已清空")
 
-
-# 占位模型场景（vanilla cow 的 geo / anim / 贴图；同 packs/vanilla/models/cow.tscn 的 metadata 写法）
 func _placeholder() -> PackedScene:
 	var root := Node3D.new()
 	root.set_meta(&"geo_json", "res://packs/vanilla/models/geo/cow.json")
@@ -172,11 +143,8 @@ func _placeholder() -> PackedScene:
 	root.free()
 	return ps
 
-
-# ④ 零包（不载 vanilla）：非占位场景 def → start_world 正常返回、零预热、缓存为空；该实体仍按原口径实例化
 func test_zero_pack_no_model() -> void:
 	_start_zero_pack_world()
-	# 非占位场景 def（真 .tscn 口径：原样实例化，不进预热名单）
 	var root := Node3D.new()
 	var ps := PackedScene.new()
 	assert_eq(ps.pack(root), OK, "夹具场景打包")
@@ -197,7 +165,6 @@ func test_zero_pack_no_model() -> void:
 		await get_tree().physics_frame
 	assert_true(Mc.entities._prewarm_queue.is_empty(), "零预热任务")
 	assert_eq(Mc.entities._visual_cache.size(), 0, "缓存为空")
-	# 非占位场景实体仍按原口径实例化
 	var e := Mc.entities.spawn(plain.id, Mc.world.spawn_point + Vector3(0.5, 0.1, 0.5))
 	assert_ne(e, null, "spawn 非占位场景实体")
 	if e != null:

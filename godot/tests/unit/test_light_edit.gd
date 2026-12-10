@@ -1,10 +1,3 @@
-## test_light_edit.gd — test
-## 职责：票 W5-01 验收 4 —— edit → light job → 变化区段重网格：挖树叶后 ≤2 物理帧区段重建 +
-##       下方天光 15；同区块 5 次不同列 edit 合 1 个 light job、5 列都重算（白盒 _light_cols）
-## interface: test_dig_leaf / test_five_edits_one_job
-## 依赖: Mc 门面、tests/unit/fixtures/plain_blocks、packs/vanilla/gen/*、白盒 _light_cols / _streamer
-## 可测性: headless GUT（godot-headless.test.js 包装）；等待环一律带帧数上限护栏
-## 禁止事项: 不读墙钟；超时护栏上限 600 帧
 extends GutTest
 
 const _Fixture := preload("res://tests/unit/fixtures/plain_blocks.gd")
@@ -19,16 +12,12 @@ const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const RADIUS: int = 2
 const WAIT_LIMIT: int = 600
 
-
 func after_each() -> void:
-	# W5 审查 §4 / W6-02 实测根因：绕过 Mc.game.end_world 直接 _end() 会留下 Mc.game.player 在树——
-	# 残留玩家坠落致死开 death 屏（阻断输入）→ 后续文件用例红；统一清场（用例中途断言失败不再漏清）
 	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")
 	_Fixture.rollback()
 	for err in get_errors():
 		err.handled = true
-
 
 func _start_world() -> void:
 	_Fixture.register()
@@ -39,14 +28,11 @@ func _start_world() -> void:
 		Mc.world.register_generator(sc.new())
 	Mc.world._end_pack()
 
-
 func _wait_frames(n: int) -> void:
 	for f in range(n):
 		await get_tree().physics_frame
 	await get_tree().process_frame
 
-
-# 带护栏的等待环：pred 满足即停；超限返回 false
 func _wait_until(pred: Callable) -> bool:
 	for f in range(WAIT_LIMIT):
 		if pred.call():
@@ -55,8 +41,6 @@ func _wait_until(pred: Callable) -> bool:
 	await get_tree().process_frame
 	return pred.call()
 
-
-# 找一个"上方全空气、下方格空气"的树叶格（挖掉后下方天光应回 15）
 func _find_leaf(sc: Vector2i):
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
@@ -91,8 +75,6 @@ func _find_leaf(sc: Vector2i):
 						"below": Vector3i(c.x * 16 + x, wy - 1, c.y * 16 + z)}
 	return null
 
-
-# ① 挖树叶 → ≤2 物理帧内该区段重新网格 + 下方天光 15
 func test_dig_leaf() -> void:
 	_start_world()
 	var found := {}
@@ -118,8 +100,6 @@ func test_dig_leaf() -> void:
 	assert_ne(view.section_vertex_count(sy), vc0, "该区段已重新网格（顶点数变化）")
 	await Mc.game.end_world(false)
 
-
-# ② 同区块连续 5 次 edit 不同列 → 1 个 light job、5 列都重算
 func test_five_edits_one_job() -> void:
 	_start_world()
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
@@ -131,7 +111,6 @@ func test_five_edits_one_job() -> void:
 	for k in range(5):
 		var p := Vector3i(sc.x * 16 + k, wy, sc.y * 16 + 2 * k)
 		assert_true(Mc.world.edit(p, Mc.blocks.state(&"minecraft:stone")), "edit %d 成功" % k)
-	# 未跑帧：5 列集合累加 + 调度器键恰 1 个
 	assert_eq(Mc.world._light_cols.size(), 1, "只有本区块一个键")
 	var set_c: Dictionary = Mc.world._light_cols[sc]
 	assert_eq(set_c.size(), 5, "5 列都登记")
@@ -143,7 +122,6 @@ func test_five_edits_one_job() -> void:
 			if it.key == key:
 				cnt += 1
 	assert_eq(cnt, 1, "同键去重 → 恰 1 个 job")
-	# job 跑完：集合清空（带护栏）
 	var drained := func() -> bool:
 		return Mc.world._light_cols.is_empty()
 	assert_true(await _wait_until(drained), "light job 结算并清空集合")

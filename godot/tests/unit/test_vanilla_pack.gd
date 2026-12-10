@@ -1,16 +1,10 @@
-## test_vanilla_pack.gd — test
-## 职责：VanillaPack 全链验收（票 W2-01 验收 3 / A8）：JSON 表加载 → 方块/物品计数 →
-##   硬度 / 标签 / 光照 / 火箱 / 水 / 工具补数 → rule 钩子 → unload 回滚回缺省
-## interface: test_*（GUT）；after_each 卸包回滚全局
-## 依赖: 门面 Mc（packs/blocks/items/hooks）、GUT；白盒 internal/{section,streamer}（票 R2-04 cull_self 三态表）
-## 可测性: headless GUT（godot-headless.test.js 包装）
 extends GutTest
 
 const _Section := preload("res://mc_engine/internal/section.gd")
 const _Streamer := preload("res://mc_engine/internal/streamer.gd")
-const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")  # 票 R2-07 ⑤：rule 读取点
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const DIR := "res://packs/vanilla"
-# 票契约 2 方块子集（45）
+
 const BLOCK_SUBSET: Array[StringName] = [
 	&"minecraft:stone", &"minecraft:dirt", &"minecraft:grass_block", &"minecraft:cobblestone",
 	&"minecraft:oak_log", &"minecraft:oak_leaves", &"minecraft:oak_planks", &"minecraft:sand",
@@ -25,7 +19,7 @@ const BLOCK_SUBSET: Array[StringName] = [
 	&"minecraft:iron_block", &"minecraft:gold_block", &"minecraft:diamond_block", &"minecraft:bookshelf",
 	&"minecraft:tnt",
 ]
-# 票契约 3 物品子集（31）
+
 const ITEM_SUBSET: Array[StringName] = [
 	&"minecraft:wooden_pickaxe", &"minecraft:wooden_axe", &"minecraft:wooden_shovel", &"minecraft:wooden_sword",
 	&"minecraft:stone_pickaxe", &"minecraft:stone_axe", &"minecraft:stone_shovel", &"minecraft:stone_sword",
@@ -37,17 +31,13 @@ const ITEM_SUBSET: Array[StringName] = [
 	&"minecraft:raw_iron", &"minecraft:diamond", &"minecraft:flint",
 ]
 
-
 func after_each() -> void:
 	Mc.packs.unload(&"vanilla")
 
-
 func test_touch_look_sens_is_rule() -> void:
-	# 票 R2-07 ⑤：触屏灵敏度是 VanillaPack rule 键（零包 0.0 = T3 口径；数值由 PO 定，本票不改）
 	assert_almost_eq(float(_Rule.value(&"touch_look_sens")), 0.0, 0.0001, "零包缺省 0.0")
 	assert_true(Mc.packs.load(DIR))
 	assert_almost_eq(float(_Rule.value(&"touch_look_sens")), 1.0, 0.0001, "vanilla rules.json touch_look_sens 1.0")
-
 
 func test_load_counts_subset() -> void:
 	assert_true(Mc.packs.load(DIR))
@@ -63,7 +53,6 @@ func test_load_counts_subset() -> void:
 			icount += 1
 	assert_true(icount >= 16, "物品子集命中 >= 16（实际 %d）" % icount)
 
-
 func test_hardness_values() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_almost_eq(Mc.blocks.get_def(&"minecraft:dirt").hardness, 0.5, 0.0001)
@@ -73,7 +62,6 @@ func test_hardness_values() -> void:
 	assert_almost_eq(Mc.blocks.get_def(&"minecraft:bedrock").hardness, -1.0, 0.0001)
 	assert_almost_eq(Mc.blocks.get_def(&"minecraft:torch").hardness, 0.0, 0.0001)
 	assert_almost_eq(Mc.blocks.get_def(&"minecraft:water").hardness, 100.0, 0.0001)
-
 
 func test_tags_replaceable_and_mineable() -> void:
 	assert_true(Mc.packs.load(DIR))
@@ -91,7 +79,6 @@ func test_tags_replaceable_and_mineable() -> void:
 	assert_true(Mc.blocks.in_tag(&"minecraft:needs_iron_tool").has(&"minecraft:redstone_ore"))
 	assert_true(Mc.blocks.in_tag(&"minecraft:needs_diamond_tool").has(&"minecraft:obsidian"))
 
-
 func test_torch_furnace_water_flags() -> void:
 	assert_true(Mc.packs.load(DIR))
 	var torch := Mc.blocks.get_def(&"minecraft:torch")
@@ -106,9 +93,6 @@ func test_torch_furnace_water_flags() -> void:
 	assert_true(water.is_replaceable)
 	assert_eq(water.light_opacity, 1)
 
-
-# 票 R2-04：cull_self 旗标住包数据 —— oak_leaves=false（Java 精致树叶叶|叶不剔），其余缺省 true；
-# 引擎 _pal_table("opaque") 对叶子写 2（分层实心）、石仍 1、水 0；solid 叶仍 1（solid 顶点流不变）
 func test_leaves_cull_self_flag() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_false(Mc.blocks.get_def(&"minecraft:oak_leaves").cull_self, "oak_leaves cull_self = false（包数据）")
@@ -119,7 +103,6 @@ func test_leaves_cull_self_flag() -> void:
 	var i_stone := sec.index_of(Mc.blocks.state(&"minecraft:stone"))
 	var i_water := sec.index_of(Mc.blocks.state(&"minecraft:water"))
 	sec.ids[0] = i_leaf
-	# 白盒：独立 Streamer 实例（不依赖世界是否已启动），只借 _pal_table / _section_solid 纯派生
 	var st := _Streamer.new()
 	st._world = Mc.world
 	var opaque: PackedByteArray = st._pal_table(sec, "opaque")
@@ -129,7 +112,6 @@ func test_leaves_cull_self_flag() -> void:
 	assert_eq((st._pal_table(sec, "solid") as PackedByteArray)[i_leaf], 1, "叶 solid = 1")
 	assert_eq(st._section_solid(sec)[0], 2, "_section_solid → border 三态：叶格 = 2（邻区段叶|叶不剔）")
 	st.free()
-
 
 func test_tool_defs_and_stack() -> void:
 	assert_true(Mc.packs.load(DIR))
@@ -148,7 +130,6 @@ func test_tool_defs_and_stack() -> void:
 	assert_almost_eq(bread.food.x, 5.0, 0.0001)
 	assert_almost_eq(bread.food.y, 6.0, 0.0001)
 
-
 func test_rule_hook_and_unload_rollback() -> void:
 	assert_true(Mc.packs.load(DIR))
 	var rule := Mc.hooks.get_hook(&"rule")
@@ -162,9 +143,6 @@ func test_rule_hook_and_unload_rollback() -> void:
 	assert_false(Mc.blocks.has(&"minecraft:stone"))
 	assert_false(Mc.hooks.get_hook(&"rule").is_valid(), "unload 后 rule 回缺省（钩子已撤销）")
 
-
-# 票 W4-05 契约 ⑤：生成器随包注册 / 卸载回滚 round-trip（白盒 _generators 计数；
-# 进程内他票夹具可能留有会话外生成器 → 以载入前基线数做 delta 断言）
 func test_generators_pack_owned_roundtrip() -> void:
 	var base := Mc.world._generators.size()
 	assert_true(Mc.packs.load(DIR))
@@ -174,8 +152,6 @@ func test_generators_pack_owned_roundtrip() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_eq(Mc.world._generators.size(), base + 4, "再 load → 4（round-trip）")
 
-
-# 票 W6-01 验收 2：6 条食物 food 逐条相等（V#26 表值）+ 4 张新图标可 load
 func test_food_values_and_icons() -> void:
 	assert_true(Mc.packs.load(DIR))
 	var expect := {
@@ -193,12 +169,6 @@ func test_food_values_and_icons() -> void:
 	for n in ["porkchop", "cooked_porkchop", "beef", "cooked_beef"]:
 		assert_not_null(load("res://packs/vanilla/textures/item/%s.png" % n), n + " 图标可 load")
 
-
-# 票 R2-02 ②：方块图集经 block_material 材质缝注入 —— atlas = 256×256 烘焙图（非占位）、meta atlas_map 含
-# 草三槽 / grid 16；unload → atlas 置空 + meta 摘除
-# 票 R2-08：tint_color uniform 删除 → 改 meta tint_face（草方块六面着色类：仅 +Y = 1 grass）+ shader uniform tint_colors[8] / tint_count（下标 1 = plains 草色、
-# 2 = plains 叶色、3 = plains 水色，来自 biome_colors.json 实算）+ 水动画 uniform water_anim（首帧格 / 格边长 / 列数）；
-# Mc.clock.tick 驱动 water_frame 每 frametime tick 一换；unload → 新 meta 摘除 + water_anim 复位
 func test_block_atlas_seam() -> void:
 	assert_true(Mc.packs.load(DIR))
 	var mat: ShaderMaterial = Mc.world.block_material
@@ -221,7 +191,6 @@ func test_block_atlas_seam() -> void:
 			assert_almost_eq(float(rect[2]) - float(rect[0]), 1.0 / 16.0, 0.0001, "草槽 %s 宽 = 1 格" % slot)
 	assert_eq(int(mat.get_meta(&"atlas_grid", 0)), 16, "atlas_grid = 16")
 	assert_true((map.get(&"_meta", {}) as Dictionary).has("grid"), "StringName 键可查 _meta（包内 get(&\"_meta\") 形态）")
-	# 票 R2-08 ②：群系着色落点 = 材质缝 meta（色值住包，引擎网格化期写顶点色）
 	assert_true(mat.has_meta(&"tint_face"), "meta tint_face 已写")
 	var tf: Dictionary = mat.get_meta(&"tint_face", {})
 	assert_true(tf.has(&"minecraft:grass_block"), "tint_face 含草方块（StringName 键）")
@@ -231,7 +200,6 @@ func test_block_atlas_seam() -> void:
 		assert_eq(tf[&"minecraft:oak_leaves"], PackedInt32Array([2, 2, 2, 2, 2, 2]), "橡树叶六面 foliage")
 	if tf.has(&"minecraft:water"):
 		assert_eq(tf[&"minecraft:water"], PackedInt32Array([3, 3, 3, 3, 3, 3]), "水六面 water")
-	# 色值住 shader uniform（Godot 顶点色按 8 位落 mesh，不能编码进顶点）：tint_colors[8] 下标 1/2/3 = plains 草 / 叶 / 水色，tint_count = 4
 	var tcv: Variant = mat.get_shader_parameter(&"tint_colors")
 	assert_true(tcv is PackedColorArray and (tcv as PackedColorArray).size() == 8, "tint_colors 为 8 项 uniform")
 	if tcv is PackedColorArray:
@@ -243,7 +211,6 @@ func test_block_atlas_seam() -> void:
 		assert_almost_eq(cols[2].g, 171.0 / 255.0, 0.001, "plains 叶色 g")
 		assert_almost_eq(cols[3].b, 228.0 / 255.0, 0.001, "plains 水色 b（0x3F76E4）")
 	assert_eq(int(mat.get_shader_parameter(&"tint_count")), 4, "tint_count = 4（类号 1..3 有效）")
-	# 票 R2-08 ①：水动画 uniform —— 图集 _meta.anim.water_still {cell0, frames:32, cols:2, frametime:2}
 	var wa: Variant = mat.get_shader_parameter(&"water_anim")
 	assert_true(wa is Vector4, "water_anim 已写")
 	if wa is Vector4:
@@ -253,7 +220,6 @@ func test_block_atlas_seam() -> void:
 		assert_almost_eq(w.z, 1.0 / 16.0, 0.0001, "格边长 = 1/grid")
 		assert_almost_eq(w.w, 2.0, 0.0001, "帧布局 2 列")
 	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 0.0, 0.0001, "开局帧 0")
-	# 游戏时钟驱动：frametime 2 → 偶数 tick 换帧、奇数 tick 不动
 	Mc.clock.tick.emit(2)
 	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 1.0, 0.0001, "tick 2 → 帧 1")
 	Mc.clock.tick.emit(3)

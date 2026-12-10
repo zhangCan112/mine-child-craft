@@ -1,23 +1,14 @@
-## test_entity_scenes.gd — test
-## 职责：R3-02 C1 用例——mob def 的 models/<id>.tscn 已烘成全实体场景（根 CharacterBody3D 挂 mc_entity.gd +
-##   Collision（def.hitbox 胶囊）+ Visual（模型树 + 原料 metadata））；spawn 走场景实例化；item / xp_orb 仍代码建
-## interface: test_*（GUT）
-## 依赖: Mc 门面、packs/vanilla、internal/{model_builder, chunk_column}、GUT
-## 可测性: headless GUT（godot-headless.test.js 包装）；白盒读 Mc.entities._defs
-## 禁止事项: 不 load packs/trial；不动 44 个烘好的场景文件；不用墙钟
 extends GutTest
 
 const Builder := preload("res://mc_engine/internal/model_builder.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
 
-
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
 	var col := ColumnScript.new(0, 0)
 	col.state = ColumnScript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
-
 
 func after_each() -> void:
 	for e in Mc.entities.all():
@@ -27,18 +18,14 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
 
-
 func _mob_defs() -> Array:
 	var out: Array = []
 	for def_v: Variant in Mc.entities._defs.values():
 		var def: McEntityDef = def_v
-		# 只取 vanilla（minecraft: 命名空间）；其他套件残留的 test: 夹具 def 不在本票范围
 		if def.kind == &"mob" and def.visual != null and String(def.id).begins_with("minecraft:"):
 			out.append(def)
 	return out
 
-
-# ① 全部 mob def 的 visual 是全实体场景（根类型 = 判别键）
 func test_all_mob_defs_are_full_scenes() -> void:
 	var mobs := _mob_defs()
 	assert_true(mobs.size() >= 40, "vanilla mob def ≥ 40（实测 44 含 slime 分型），实际 %d" % mobs.size())
@@ -47,8 +34,6 @@ func test_all_mob_defs_are_full_scenes() -> void:
 		var root_type: StringName = (def.visual as PackedScene).get_state().get_node_type(0)
 		assert_eq(root_type, &"CharacterBody3D", "%s visual 根类型" % def.id)
 
-
-# ② 场景子节点：Collision（def.hitbox 胶囊）+ Visual（模型树 + 原料 metadata）；抽 3 类代表
 func test_scene_children_and_shape() -> void:
 	for fid in ["zombie", "cow", "chicken"]:
 		var scene: PackedScene = load("res://packs/vanilla/models/%s.tscn" % fid)
@@ -67,8 +52,6 @@ func test_scene_children_and_shape() -> void:
 		assert_almost_eq(col.position.y, maxf(def.hitbox.y, 0.1) / 2, 0.001, "%s 形状 y == h/2" % fid)
 		root.free()
 
-
-# ③ Visual 子树 == 运行时现建（同 model_builder.build 产物：一级子节点逐名相同）
 func test_scene_visual_matches_runtime_build() -> void:
 	var def: McEntityDef = Mc.entities._defs[&"minecraft:zombie"]
 	var scene: PackedScene = def.visual
@@ -83,8 +66,6 @@ func test_scene_visual_matches_runtime_build() -> void:
 			"子节点 %d 名一致" % i)
 	runtime.free()
 
-
-# ④ spawn 走场景实例化：_visual == Visual、形状随实例、goal 仍接（def.goals → selector）
 func test_spawn_uses_scene_instance() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4, 0, 4))
 	assert_not_null(e, "spawn zombie")
@@ -97,20 +78,12 @@ func test_spawn_uses_scene_instance() -> void:
 	assert_gt(e._selector.size(), 0, "goal 已接（selector 非空）")
 	assert_not_null(visual.get_node_or_null(^"AnimationPlayer"), "动画播放器随场景烘入（Visual 下）")
 
-
-# ⑤ item / xp_orb 不走场景（占位方块代码路径不变）
 func test_item_orb_still_code_built() -> void:
 	var it := Mc.entities.spawn(&"mc:item", Vector3(4, 0, 4), {"stack": {"item_id": &"minecraft:dirt", "count": 1}})
 	assert_not_null(it, "spawn item")
 	assert_null(it.get_node_or_null(^"Visual"), "item 无 Visual 子节点（占位方块）")
 	assert_eq(it._visual.get_class(), "MeshInstance3D", "item visual = 占位 MeshInstance3D")
 
-
-# ⑥ 契约（R3-02 回归教训）：包侧按名字取 mob 的 visual 根——全实体场景里它恒为直接子节点 "Visual"。
-#   回归背景：R3-02 把薄壳 visual 改名 Visual 后，puff.gd（河豚膨膨）与 vanilla_pack.gd（幼年北极熊缩小）
-#   仍按旧名 "visual" 查找 → 静默取到 null，两处表现层失效。
-#   **本例不替代行为用例**：它只锁引擎节点名（名字契约）。包侧「按名能取到并生效」由 ⑦（确定性重放）
-#   与 test_passive_aquatic::test_pufferfish_puff（真跑 puff goal）证明——引擎节点名对了、包代码查错名，本例仍绿。
 func test_pack_finds_visual_root_by_name() -> void:
 	var checked := 0
 	for def_v: Variant in Mc.entities._defs.values():
@@ -130,11 +103,6 @@ func test_pack_finds_visual_root_by_name() -> void:
 		checked += 1
 	assert_true(checked >= 40, "应遍历 ≥ 40 个 vanilla mob（实际 %d）" % checked)
 
-
-# ⑦ 包侧「按名取 visual 并生效」的端到端证据：对同一只北极熊重放 entity_spawned 多次（每次换 rng 种子），
-#   必出现幼年与成年两种结果；断言「幼年 ⇒ visual 根 0.5」「成年 ⇒ 留 1」的因果在包侧 handler 里成立。
-#   修复前 find_child("visual") 取 null ⇒ 幼年次 scale 留 1 ⇒ 必红（已在修复前代码上实证）。
-#   不碰包私有成员：只经公开的 Mc.events.emit 重放；rng 经公开的 e.rng.seed 换种子。
 func test_polar_bear_baby_scales_visual() -> void:
 	var e := Mc.entities.spawn(&"minecraft:polar_bear", Vector3(4, 0, 4))
 	assert_not_null(e, "spawn polar_bear")

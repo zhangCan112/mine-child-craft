@@ -1,9 +1,3 @@
-## test_goals_target.gd — test
-## 职责：票 W7-04 验收 2 目标类 goal 用例——⑬ NearestAttackableTarget（controls == 0；start → target() == 玩家；
-##   requires_darkness 白天 false / 夜 true）、⑭ HurtByTarget（hurt_by → start → target()；死亡 → can_continue false）
-## interface: test_nearest_basic / test_nearest_darkness / test_hurt_by / test_hurt_event
-## 依赖: goal_fixture、Mc.entities / world / game / events、GUT
-## 可测性: headless GUT；⑭b 走真实 entity_hurt 发射 + VanillaPack hurt_by 订阅（W7-04 收口接通），⑭ 保留 data 注入口径
 extends GutTest
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
@@ -11,11 +5,8 @@ const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 var _rule_handle := -1
 var _hurt_got: Array = []
 
-
-# entity_hurt 收集器（成员方法 ⇒ after_each 的 off_all(self) 可回收）
 func _on_hurt(ent: McEntity, amount: float, attacker: Variant) -> void:
 	_hurt_got.append([ent, amount, attacker])
-
 
 func before_each() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
@@ -23,7 +14,6 @@ func before_each() -> void:
 	FX.put_column()
 	FX.fill_floor(self)
 	_rule_handle = FX.push_rules({"spider_hostile_sky_light": 11})
-
 
 func after_each() -> void:
 	FX.pop_rules(_rule_handle)
@@ -36,19 +26,15 @@ func after_each() -> void:
 	Mc.blocks._rollback(&"test")
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
-	# 票 R1-03 探针 A：释放本测试节点下的玩家 / 地面碰撞体
 	for c in get_children():
 		if c is McPlayer or c is StaticBody3D:
 			c.free()
-
 
 func _mob(pos: Vector3) -> McEntity:
 	var e := Mc.entities.spawn(&"minecraft:zombie", pos)
 	assert_ne(e, null)
 	return e
 
-
-# ⑬ 基础：controls == 0（目标类不声明标志）；玩家存活 ≤ follow_range + 可见 → start 后 target() == 玩家；stop 清
 func test_nearest_basic() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:
@@ -63,8 +49,6 @@ func test_nearest_basic() -> void:
 	g.stop(e)
 	assert_null(e.target(), "stop → 清目标")
 
-
-# ⑬ requires_darkness：白天天光 15 → can_start false；夜 → true（蜘蛛亮度门控）
 func test_nearest_darkness() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:
@@ -72,15 +56,13 @@ func test_nearest_darkness() -> void:
 	FX.make_player(self, Vector3(6.5, 0.1, 4.5))
 	var g := NearestAttackableTarget.new()
 	g.requires_darkness = true
-	Mc.clock.set_time_of_day(6000)  # 白天（有效天光 15）
+	Mc.clock.set_time_of_day(6000)
 	await FX.push_ticks(self, 2)
 	assert_false(g.can_start(e), "白天（天光 15）can_start false")
-	Mc.clock.set_time_of_day(18000)  # 夜
+	Mc.clock.set_time_of_day(18000)
 	await FX.push_ticks(self, 2)
 	assert_true(g.can_start(e), "夜 can_start true")
 
-
-# ⑭ HurtByTarget：hurt_by 注入 → start → target()；攻击者死 → can_continue false
 func test_hurt_by() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:
@@ -101,9 +83,6 @@ func test_hurt_by() -> void:
 	g.stop(e)
 	assert_null(e.target(), "stop 清目标")
 
-
-# ⑭b 引擎通道：e.damage(source.attacker) → 总线 entity_hurt [entity, amount, source] 发射 1 次
-#   （票 W8-03 契约 4：载荷[2] 改 source Dictionary）；VanillaPack 订阅写 data.hurt_by；无攻击者 → 不写
 func test_hurt_event() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:

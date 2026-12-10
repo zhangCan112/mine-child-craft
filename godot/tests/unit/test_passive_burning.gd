@@ -1,11 +1,3 @@
-## test_passive_burning.gd — test
-## 职责：票 W9-04 验收 3——着火熟肉：e.data.burning = true + damage(999, {kind: on_fire}) →
-##   牛掉 cooked_beef（非 beef）；猪 / 鸡 / 羊 / 兔同；burning 假 → 生肉；烘焙表含 cooked_item
-## interface: test_burning_cooked / test_raw_without_burning / test_loot_tables_have_cooked_item
-## 依赖: plain_night 夹具、goal_fixture、Mc.*、GUT
-## 可测性: headless GUT；ctx.burning 由引擎 _settle_loot 塞（mc_entity.gd 2 行，契约 3②——
-##   W9-03 独占 mc_entity.gd，本票先落探测门：引擎未合时整组 pending，合入后自动激活）
-## 禁止事项: 不删断言凑绿；不改 mc_entity.gd（W9-03 窗口）
 extends GutTest
 
 const PN := preload("res://tests/unit/fixtures/plain_night.gd")
@@ -19,7 +11,6 @@ const DEFS: Array[String] = [
 	"res://packs/vanilla/entities/rabbit.tres",
 ]
 
-# 种 → [生肉, 熟肉]
 const PAIRS := {
 	&"minecraft:cow": [&"minecraft:beef", &"minecraft:cooked_beef"],
 	&"minecraft:pig": [&"minecraft:porkchop", &"minecraft:cooked_porkchop"],
@@ -31,18 +22,14 @@ const PAIRS := {
 var _cooked: Array[String] = []
 var _raw: Array[String] = []
 
-
 func before_each() -> void:
 	await PN.setup(self, DEFS)
-
 
 func after_each() -> void:
 	PN.teardown(self)
 
-
 func _player() -> McPlayer:
 	return FX.make_player(self, Vector3(8.5, 0.1, 8.5))
-
 
 func _on_spawned(x: McEntity) -> void:
 	if x == null or x.def == null or x.def.id != &"mc:item":
@@ -50,8 +37,6 @@ func _on_spawned(x: McEntity) -> void:
 	var s: Dictionary = x.data.get("stack", {})
 	_cooked.append(String(s.get("item_id", "?")))
 
-
-# 引擎 ctx.burning 是否已合（探测：burning 假的牛必掉生肉；burning 真掉熟肉才算合）
 func _engine_burning_ready() -> bool:
 	var p := _player()
 	var e := Mc.entities.spawn(&"minecraft:cow", Vector3(0.5, 0.1, 8.5))
@@ -65,8 +50,6 @@ func _engine_burning_ready() -> bool:
 	Mc.events.off_all(self)
 	return _cooked.has("minecraft:cooked_beef")
 
-
-# ===== 验收 3：着火 5 种 → 熟肉 =====
 func test_burning_cooked() -> void:
 	if not await _engine_burning_ready():
 		pending("引擎 ctx.burning 2 行待 W9-03 后补（mc_entity.gd 独占窗口）")
@@ -88,8 +71,6 @@ func test_burning_cooked() -> void:
 		assert_false(_cooked.has(String(PAIRS[id][0])),
 			"%s 着火死亡不掉生 %s" % [id, PAIRS[id][0]])
 
-
-# ===== 验收 3：burning 假 → 生肉 =====
 func test_raw_without_burning() -> void:
 	var p := _player()
 	var e := Mc.entities.spawn(&"minecraft:cow", Vector3(0.5, 0.1, 8.5))
@@ -104,8 +85,6 @@ func test_raw_without_burning() -> void:
 	assert_true(_cooked.has("minecraft:beef"), "burning 假 → 生牛肉（实测 %s）" % [_cooked])
 	assert_false(_cooked.has("minecraft:cooked_beef"), "burning 假 → 不掉熟牛肉")
 
-
-# ===== 验收 3：烘焙表 cooked_item（牛 / 猪 / 鸡 / 羊 / 兔 / 北极熊 / 僵尸族 5 表起）=====
 func test_loot_tables_have_cooked_item() -> void:
 	var expect := {
 		"cow": "minecraft:cooked_beef", "mooshroom": "minecraft:cooked_beef",
@@ -124,7 +103,6 @@ func test_loot_tables_have_cooked_item() -> void:
 				found = true
 				break
 		assert_true(found, "%s 表含 cooked_item = %s" % [id, expect[id]])
-	# 熟肉物品已登记（Mc.items.has 门，缺则引擎换 id 后静默丢件）
 	for cooked: String in ["minecraft:cooked_beef", "minecraft:cooked_porkchop",
 			"minecraft:cooked_chicken", "minecraft:cooked_mutton", "minecraft:cooked_rabbit",
 			"minecraft:cooked_cod", "minecraft:cooked_salmon", "minecraft:baked_potato"]:
