@@ -107,16 +107,17 @@ for (f = 0; f < 6; f++) {
 fb = f * 26;
 var npq = q + FT[fb];
 var nb = pad[npq];
-if (nb !== 0 && !(op === 2 && nb === 2)) continue;
+if (nb !== 0 && nb !== 3 && op !== 3 && !(op === 2 && nb === 2)) continue;
 if (!sol && padId[npq] !== 0) continue;
 var us = FT[fb + 4], vs = FT[fb + 5];
 var rec = x | (y << 4) | (z << 8) | (f << 12);
 if (!sol) rec |= 1 << 23;
+if (op === 3) { recs.push(rec); sf++; continue; }
 for (k = 0; k < 4; k++) {
 var cb = fb + 6 + k * 5;
 var cu = FT[cb + 3], cv = FT[cb + 4];
 var ou = (cu * 2 - 1) * us, ov = (cv * 2 - 1) * vs;
-var s3 = Math.min(pad[npq + ou], 1) + Math.min(pad[npq + ov], 1) + Math.min(pad[npq + ou + ov], 1);
+var s3 = (pad[npq + ou] > 0 && pad[npq + ou] < 3 ? 1 : 0) + (pad[npq + ov] > 0 && pad[npq + ov] < 3 ? 1 : 0) + (pad[npq + ou + ov] > 0 && pad[npq + ou + ov] < 3 ? 1 : 0);
 rec |= s3 << (15 + k * 2);
 }
 recs.push(rec);
@@ -486,7 +487,7 @@ func _drop_batch(kind: String, items: Array, why: String, permanent: bool) -> vo
 
 func _mesh_opts(req: Dictionary) -> Dictionary:
 	var mopts: Dictionary = {"atlas_grid": req.get("atlas_grid", Mesher.ATLAS_GRID)}
-	for k: Variant in [&"tint_face", &"fluid", &"fluid_border"]:
+	for k: Variant in [&"tint_face", &"fluid", &"fluid_border", &"partial"]:
 		if req.has(k):
 			mopts[k] = req[k]
 	return mopts

@@ -237,7 +237,7 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 			return
 		if res == null:
 			var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
-			for k: Variant in [&"tint_face", &"fluid", &"fluid_border"]:
+			for k: Variant in [&"tint_face", &"fluid", &"fluid_border", &"partial"]:
 				if req.has(k):
 					mopts[k] = req[k]
 			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
@@ -256,6 +256,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		"cross": _pal_table(sec, "cross"),
 		"tint_face": _pal_table(sec, "tint_face"),
 		"fluid": _pal_table(sec, "fluid"),
+		"partial": _pal_table(sec, "partial"),
 		"fluid_border": _fluid_border(c, sy),
 		"atlas_grid": _atlas_seam()["grid"],
 		"border": _build_border(c, sy),
@@ -441,11 +442,14 @@ func _pal_table(sec, kind: String) -> Variant:
 			continue
 		var d := Mc.blocks.get_def(s.def_id)
 		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
+		var box: bool = d.render_kind == &"box"
 		match kind:
 			"opaque":
-				bytes[i] = (2 if not d.cull_self else 1) if cube else 0
+				bytes[i] = 3 if box else ((2 if not d.cull_self else 1) if cube else 0)
 			"solid":
-				bytes[i] = 1 if cube else 0
+				bytes[i] = 1 if (cube or box) else 0
+			"partial":
+				bytes[i] = 1 if box else 0
 			"tint":
 				bytes[i] = 1 if d.tint else 0
 			"cross":

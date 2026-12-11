@@ -40,6 +40,7 @@ const ITEM_ICON_ALIAS = {
   wool: 'block/white_wool',
 };
 const GENERATED_ITEM_ICONS = new Set(['chest']);
+const BOX_RENDER = new Set(['chest']);
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
 ];
@@ -153,7 +154,7 @@ function bake() {
       is_replaceable: defTags.includes('minecraft:replaceable'),
       support: isCross ? 'floor' : 'none',
       hitbox: shape === 1 || HITBOX_FULL_OK.has(name) ? 'full' : 'none',
-      render_kind: isCross ? 'cross' : 'cube',
+      render_kind: isCross ? 'cross' : (BOX_RENDER.has(name) ? 'box' : 'cube'),
       visual: null,
       variants: [],
       tint: TINT.has(name),

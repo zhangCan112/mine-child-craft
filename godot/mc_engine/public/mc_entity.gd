@@ -260,6 +260,18 @@ func _build_visual() -> void:
 		_build_mob_visual()
 		return
 	var s := _hit_size()
+	if def.kind == &"item":
+		var idef := _stack_item_def()
+		if idef != null and idef.place_block == &"" and idef.icon != null:
+			var sp := Sprite3D.new()
+			sp.texture = idef.icon
+			sp.pixel_size = s / float(_CELL_PX)
+			sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp.position = Vector3(0, s * 0.5, 0)
+			add_child(sp)
+			_visual = sp
+			return
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(s, s, s)
@@ -295,13 +307,24 @@ func _atlas_texture() -> Texture2D:
 		return v
 	return null
 
+func _stack_item_def() -> McItemDef:
+	var st_v: Variant = data.get("stack", {})
+	if Mc.items == null or not (st_v is Dictionary):
+		return null
+	var id_v: Variant = (st_v as Dictionary).get("item_id", null)
+	if not (id_v is String or id_v is StringName):
+		return null
+	var id := StringName(id_v)
+	if not Mc.items.has(id):
+		return null
+	return Mc.items.get_def(id) as McItemDef
+
 func _atlas_cell() -> int:
 	var mat: ShaderMaterial = Mc.world.block_material
 	var id: StringName = def.id
-	if Mc.items != null and Mc.items.has(def.id):
-		var pb: StringName = (Mc.items.get_def(def.id) as McItemDef).place_block
-		if pb != &"":
-			id = pb
+	var idef := _stack_item_def()
+	if idef != null and idef.place_block != &"":
+		id = idef.place_block
 	if not mat.has_meta(&"atlas_map"):
 		return absi(hash(String(id))) % (_ATLAS_GRID * _ATLAS_GRID)
 	var map_v: Variant = mat.get_meta(&"atlas_map")

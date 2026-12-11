@@ -17,6 +17,10 @@ const FACE_SLOT := [&"side", &"side", &"top", &"bottom", &"side", &"side"]
 const AO_STEP := 0.2
 const CROSS_INSET := 0.146
 
+const _BOX_INSET := 1.0 / float(CELL_PX)
+const _BOX_TOP := float(CELL_PX - 1) / float(CELL_PX)
+const _BOX_SPAN := float(CELL_PX - 2)
+
 const TINT_KIND_SCALE := 8.0
 
 const FLUID_SIDE_V_LO := 1.0 / 9.0
@@ -132,7 +136,7 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 					var fb := f * 26
 					var npq := p + _ft[fb]
 					var nb := pad[npq]
-					if nb != 0 and not (op == 2 and nb == 2):
+					if nb != 0 and nb != 3 and op != 3 and not (op == 2 and nb == 2):
 						continue
 					if not sol and pad_id[npq] != 0:
 						continue
@@ -141,18 +145,37 @@ static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: P
 					var rec := x | y << 4 | z << 8 | f << 12
 					if not sol:
 						rec |= 1 << 23
+					if op == 3:
+						recs.append(rec)
+						continue
 					for k in range(4):
 						var cb := fb + 6 + k * 5
 						var cu: int = _ft[cb + 3]
 						var cv: int = _ft[cb + 4]
 						var ou := (cu * 2 - 1) * us
 						var ov := (cv * 2 - 1) * vs
-						var s := mini(pad[npq + ou], 1)
-						s += mini(pad[npq + ov], 1)
-						s += mini(pad[npq + ou + ov], 1)
+						var s := _ao_occluder(pad[npq + ou])
+						s += _ao_occluder(pad[npq + ov])
+						s += _ao_occluder(pad[npq + ou + ov])
 						rec |= s << (15 + k * 2)
 					recs.append(rec)
 	return recs
+
+static func _ao_occluder(v: int) -> int:
+	return 1 if v > 0 and v < 3 else 0
+
+static func _box_pos(x: int, y: int, z: int, cx: float, cy: float, cz: float) -> Vector3:
+	var px := _BOX_INSET if cx <= 0.0 else 1.0 - _BOX_INSET
+	var pz := _BOX_INSET if cz <= 0.0 else 1.0 - _BOX_INSET
+	var py := 0.0 if cy <= 0.0 else _BOX_TOP
+	return Vector3(float(x) + px, float(y) + py, float(z) + pz)
+
+static func _box_uv(uv: Vector2, cu_px: int, cv_px: int, inv: float) -> Vector2:
+	var full := float(CELL_PX - 1)
+	var fu := (uv.x / inv - float(cu_px) - 0.5) / full
+	var fv := (uv.y / inv - float(cv_px) - 0.5) / full
+	return Vector2((float(cu_px) + 1.0 + fu * _BOX_SPAN) * inv,
+		(float(cv_px) + 1.0 + fv * _BOX_SPAN) * inv)
 
 static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray(), opts: Dictionary = {}) -> Dictionary:
 	_init_tables()
@@ -161,6 +184,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	var tint_face: Array = opts.get("tint_face", [])
 	var has_tint: bool = tint_face.size() > 0
 	var fluid: PackedByteArray = opts.get("fluid", PackedByteArray())
+	var partial: PackedByteArray = opts.get("partial", PackedByteArray())
+	var has_partial: bool = partial.size() > 0
 	var has_fluid: bool = fluid.size() > 0
 	var fluid_border: Array = opts.get("fluid_border", [])
 	var has_fb: bool = fluid_border.size() == 6
@@ -239,6 +264,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var v_lo := 0.0
 		if has_fluid and id < fluid.size() and fluid[id] == 1 and f != 2 and f != 3:
 			v_lo = FLUID_SIDE_V_LO
+		var is_box: bool = has_partial and id < partial.size() and partial[id] == 1
 		var fb := f * 26
 		var us := _ft[fb + 4]
 		var vs := _ft[fb + 5]
@@ -276,10 +302,15 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				var cu := _ft[cb + 3]
 				var cv := _ft[cb + 4]
 				var s := (rec >> (15 + k * 2)) & 3
-				sv[w] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				var pos := Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				if is_box:
+					pos = _box_pos(x, y, z, _ft[cb], _ft[cb + 1], _ft[cb + 2])
+				sv[w] = pos
 				sn[w] = nrm
 				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
 				suv[w] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas, v_lo)
+				if is_box:
+					suv[w] = _box_uv(suv[w], cu_px, cv_px, inv_atlas)
 				w += 1
 			sidx[icur] = base
 			sidx[icur + 1] = base + 3
@@ -295,10 +326,15 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				var cu := _ft[cb + 3]
 				var cv := _ft[cb + 4]
 				var s := (rec >> (15 + k * 2)) & 3
-				dv[dw] = Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				var pos := Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				if is_box:
+					pos = _box_pos(x, y, z, _ft[cb], _ft[cb + 1], _ft[cb + 2])
+				dv[dw] = pos
 				dn[dw] = nrm
 				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
 				duv[dw] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas, v_lo)
+				if is_box:
+					duv[dw] = _box_uv(duv[dw], cu_px, cv_px, inv_atlas)
 				dw += 1
 			didx[dicur] = base
 			didx[dicur + 1] = base + 3

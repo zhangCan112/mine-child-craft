@@ -205,3 +205,43 @@ func test_rules_drive_behavior() -> void:
 	assert_eq(int(Rule.value(&"item_despawn_ticks")), 6000, "vanilla 包供 6000")
 	assert_eq(int(Rule.value(&"pickup_delay_ticks")), 10, "vanilla 包供 10")
 	assert_eq(int(Rule.value(&"pickup_delay_thrown_ticks")), 40, "vanilla 包供 40")
+
+func test_block_drop_shows_own_texture() -> void:
+	var e := _item(&"minecraft:cobblestone", 3, Vector3(4.5, 0.3, 4.5))
+	assert_not_null(e, "掉落物生成")
+	if e == null:
+		return
+	await get_tree().process_frame
+	var mi := (e.get("_visual") as Variant) as MeshInstance3D
+	assert_not_null(mi, "方块掉落物是网格")
+	if mi == null or mi.mesh == null:
+		return
+	var mat := mi.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_not_null(mat, "方块掉落物有材质")
+	if mat == null:
+		return
+	assert_not_null(mat.albedo_texture, "方块掉落物贴图取自方块图集（修复前恒为无贴图的灰块）")
+	assert_almost_eq(mat.uv1_scale.x, 1.0 / 16.0, 0.0001, "UV 缩放到单个图集格")
+	assert_false(is_zero_approx(mat.uv1_offset.x), "UV 偏移指向圆石所在格")
+	var other := _item(&"minecraft:oak_planks", 1, Vector3(6.5, 0.3, 4.5))
+	await get_tree().process_frame
+	var mi2 := (other.get("_visual") as Variant) as MeshInstance3D
+	if mi2 != null and mi2.mesh != null:
+		var mat2 := mi2.mesh.surface_get_material(0) as StandardMaterial3D
+		if mat2 != null:
+			assert_true(mat2.uv1_offset != mat.uv1_offset, "不同方块落到不同图集格")
+
+func test_non_block_drop_shows_item_icon() -> void:
+	var e := _item(&"minecraft:apple", 2, Vector3(4.5, 0.3, 4.5))
+	assert_not_null(e, "掉落物生成")
+	if e == null:
+		return
+	await get_tree().process_frame
+	var sp := (e.get("_visual") as Variant) as Sprite3D
+	assert_not_null(sp, "非方块掉落物是图标精灵")
+	if sp == null:
+		return
+	assert_eq(sp.texture, Mc.items.get_def(&"minecraft:apple").icon, "精灵贴图 = 物品图标")
+	assert_eq(sp.billboard, BaseMaterial3D.BILLBOARD_ENABLED, "始终面向相机")
+	assert_almost_eq(sp.pixel_size * 16.0, float(Rule.read(&"item_hitbox", 0.25)), 0.01,
+		"图标高度 = 掉落物碰撞尺寸")

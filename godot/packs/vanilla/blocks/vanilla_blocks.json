@@ -1176,7 +1176,7 @@
     "is_replaceable": false,
     "support": "none",
     "hitbox": "full",
-    "render_kind": "cube",
+    "render_kind": "box",
     "visual": null,
     "variants": [],
     "tint": false,
