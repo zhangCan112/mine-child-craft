@@ -570,7 +570,7 @@ const PuzzleCore = (() => {
     const vals = RandCore.shuffle(rnd, Array.from({length: hi}, (v, i) => i + 1)).slice(0, 3);
     const entities = ['a', 'b', 'c'].map((k, i) => ({key: k, value: vals[i]}));
     const order = entities.slice().sort((x, y) => y.value - x.value).map((e) => e.key);
-    let clues = [{hi: order[0], lo: order[1]}, {hi: order[1], lo: order[2]}];
+    const clues = [{hi: order[0], lo: order[1]}, {hi: order[1], lo: order[2]}];
     /* 冗余线索按 want 出(2026-10-29 P1): 缺省保持旧行为(35% 概率加一条,
        整体任意子集仍可解); want=2 不出(want 条恒可解, 引擎截断不再误伤);
        want≥3 补齐到 3(链+冗余, 红线 ≤3) */

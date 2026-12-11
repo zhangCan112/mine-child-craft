@@ -64,10 +64,13 @@ test('规范: -core/-registry 纯核心与注册表必有同名单测(可测性�
 });
 
 test('规范: 源文件文本卫生 — LF 行尾 · 无 BOM · 收尾换行 · 无尾随空白', () => {
-  const dirs = ['js', 'css', 'test', 'docs'];
-  const extras = ['index.html', 'server.js', 'GLOSSARY.md', 'MISSION.md',
-    'eslint.config.mjs', 'stylelint.config.mjs'];
-  const files = [...jsModules, ...extras];
+  const dirs = ['js', 'css', 'test'];
+  if (fs.existsSync(path.join(ROOT, 'docs'))) dirs.push('docs');
+  const extras = ['index.html', 'server.js', 'eslint.config.mjs', 'stylelint.config.mjs'];
+  for (const name of fs.readdirSync(ROOT)) {
+    if (name.endsWith('.md')) extras.push(name);
+  }
+  const files = [...jsModules, ...extras.map((f) => path.join(ROOT, f))];
   for (const d of dirs) for (const p of walk(path.join(ROOT, d))) files.push(p);
   for (const p of files) {
     if (!/\.(js|mjs|cjs|css|html|md|json)$/.test(p)) continue;
@@ -86,66 +89,136 @@ test('规范: 源文件文本卫生 — LF 行尾 · 无 BOM · 收尾换行 · 
   }
 });
 
-/* ---------- 文档指针零死链(2026-10-28) ----------
-   依据 docs/agent-context-research.md §4.3(可机械检验的文档契约下沉测试,
-   deterministic 层): 两个断言面——
-   ① js/test/html/md 文本里的 docs/<path>.md 引用必须指向存在文件
-     (注释与正文同权——RESOURCES.md 式 ../ 断链即时红);
-   ② md 文件内 markdown 相对链接 ](xxx.md) 按文件位置解析后必须存在。
-   正则限定小写 kebab: 占位符路径(docs/adr/NNNN-slug.md)不在此列。 */
-test('规范: 文档指针零死链 — docs/ 引用与 md 相对链接必须指向存在的文件', () => {
-  const files = ['index.html', 'server.js', 'AGENTS.md', 'MISSION.md', 'GLOSSARY.md',
-    'NOTES.md', 'RESOURCES.md', 'README.md'].map((f) => path.join(ROOT, f));
-  for (const d of ['js', 'test', 'docs', 'learning-records']) {
-    for (const p of walk(path.join(ROOT, d))) files.push(p);
+/* ---------- 现存 Markdown 相对链接零死链(不硬编码文档清单) ---------- */
+test('规范: 现存 Markdown 相对链接零死链', () => {
+  const mdFiles = [];
+  for (const name of fs.readdirSync(ROOT)) {
+    if (name.endsWith('.md')) mdFiles.push(path.join(ROOT, name));
   }
-  let refs = 0;
-  for (const p of files) {
-    if (!/\.(js|mjs|cjs|css|html|md)$/.test(p)) continue;
+  if (fs.existsSync(path.join(ROOT, 'docs'))) {
+    for (const p of walk(path.join(ROOT, 'docs'))) {
+      if (p.endsWith('.md')) mdFiles.push(p);
+    }
+  }
+  for (const p of mdFiles) {
     const src = fs.readFileSync(p, 'utf8');
-    for (const m of src.matchAll(/docs\/[a-z0-9][a-z0-9/._-]*\.md/g)) {
-      refs++;
-      assert.ok(fs.existsSync(path.join(ROOT, m[0])),
-          rel(p) + ' 引用 ' + m[0] + ' 是死链(文件不存在)');
-    }
-    if (p.endsWith('.md')) {
-      for (const m of src.matchAll(/\]\(([^)#\s]+\.md)\)/g)) {
-        if (m[1].includes('://')) continue; /* http 外链(如 github 上的 .md)不归仓内死链管 */
-        refs++;
-        assert.ok(fs.existsSync(path.resolve(path.dirname(p), m[1])),
-            rel(p) + ' 链接 ' + m[1] + ' 解析到不存在的文件(死链)');
-      }
+    for (const m of src.matchAll(/\]\(([^)#\s]+\.md)\)/g)) {
+      if (m[1].includes('://')) continue;
+      assert.ok(fs.existsSync(path.resolve(path.dirname(p), m[1])),
+          rel(p) + ' 链接 ' + m[1] + ' 解析到不存在的文件(死链)');
     }
   }
-  assert.ok(refs >= 80, '死链扫描应覆盖 ≥80 处文档引用 — 扫描空集 = 守门静默失效');
 });
 
-/* ---------- 设计权威索引完整性(T-FOR-01, 2026-11-30) ----------
-   docs/README.md「设计权威」节是设计稿的唯一索引面: 检索链路
-   (AGENTS.md → 本页 → 正文)靠它导流。零死链测试(上方)只管「链了的必须
-   存在」, 不管「该链的没漏」——索引漏行对它是静默绿。本断言钉住主世界
-   森林重规划六件(主稿+K/N/S/U 四分区附录+救护过渡 D 稿)必须各以
-   markdown 相对链接出现在该节: ](design/<文件名>) 同时钉住链名、相对
-   路径与链接形态, 与 docs/design/ 实际文件逐字一致; 文件本身的存在性
-   由零死链测试验平, 此处不重复。 */
-test('规范: docs/README.md 设计权威节必索引森林重规划六件 — 主稿+K/N/S/U四附录+救护过渡D稿', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'docs', 'README.md'), 'utf8');
-  const m = src.match(/### 设计权威[^\n]*\n([\s\S]*?)(?=\n### |\n## |$)/);
-  assert.ok(m, 'docs/README.md 应有「### 设计权威」节 — 节没了 = 索引面消失');
-  const section = m[1];
-  const SIX = [
-    'design/world-forest-redesign-spec.md',
-    'design/world-forest-redesign-spec-core.md',
-    'design/world-forest-redesign-spec-north.md',
-    'design/world-forest-redesign-spec-south.md',
-    'design/world-forest-redesign-spec-underground.md',
-    'design/death-rescue-transition-visual-spec.md',
-  ];
-  assert.ok(section.includes(']('),
-      '设计权威节扫描空集(无任何 markdown 链接) = 守门静默失效');
-  for (const f of SIX) {
-    assert.ok(section.includes('](' + f + ')'),
-        'docs/README.md 设计权威节缺索引链接 ](' + f + ') — 定稿设计稿必须入索引(T-FOR-01)');
+/* ---------- 运行时零 npm 依赖守门(替代散文技术栈约束) ---------- */
+test('规范: 运行时零 npm 依赖 — package.json 无 dependencies, server.js 与 tools/*.mjs 只引 Node 内建或本地路径', () => {
+  const {builtinModules} = require('node:module');
+  const builtins = new Set([...builtinModules, ...builtinModules.map((m) => 'node:' + m)]);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const deps = Object.keys(pkg.dependencies || {});
+  assert.strictEqual(deps.length, 0,
+      'package.json 运行时 dependencies 必须为空(工具链只放 devDependencies): ' + JSON.stringify(deps));
+  const runtimeFiles = [path.join(ROOT, 'server.js')];
+  if (fs.existsSync(path.join(ROOT, 'tools'))) {
+    for (const p of walk(path.join(ROOT, 'tools'))) {
+      if (/\.(js|mjs|cjs)$/.test(p)) runtimeFiles.push(p);
+    }
+  }
+  for (const p of runtimeFiles) {
+    const src = fs.readFileSync(p, 'utf8');
+    const specs = [
+      ...[...src.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]),
+      ...[...src.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1]),
+    ];
+    for (const sp of specs) {
+      if (sp.startsWith('./') || sp.startsWith('../')) continue;
+      assert.ok(builtins.has(sp),
+          rel(p) + ' 禁止引入三方运行时包 \'' + sp + '\'(只允许 Node 内建模块或相对路径)');
+    }
+  }
+});
+
+/* ---------- index.html 挂载完整性与 CSS 覆盖顺序守门 ---------- */
+test('规范: index.html 挂载完整性 · 零外链 · Worker 不直挂 · 全量非 demo 脚本在册 · CSS 顺序', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+  const links = [...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(scripts.length >= 100, 'index.html script 列表应 ≥100 条');
+  assert.strictEqual(scripts[0], 'lib/three.min.js', 'lib/three.min.js 必须是首条 script');
+  for (const s of scripts) {
+    assert.ok(!/^https?:\/\//i.test(s), 'index.html 禁止外链 script(须支持离线/file://): ' + s);
+    assert.ok(!s.includes('-worker.js'), 'Worker 入口禁止直挂 index.html: ' + s);
+    assert.ok(fs.existsSync(path.join(ROOT, s)), 'index.html 挂载了不存在的脚本: ' + s);
+  }
+  const cssLinks = links.filter((l) => l.endsWith('.css'));
+  for (const l of links) {
+    assert.ok(!/^https?:\/\//i.test(l), 'index.html 禁止外链 link(须支持离线/file://): ' + l);
+  }
+  assert.strictEqual(cssLinks[0], 'css/style.css', 'css/style.css 必须首位加载(桌面基线)');
+  assert.strictEqual(cssLinks[cssLinks.length - 1], 'css/touch.css',
+      'css/touch.css 必须末位加载(触屏覆盖桌面)');
+  const scriptSet = new Set(scripts);
+  for (const p of walk(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))) {
+    const r = rel(p);
+    if (r.endsWith('-worker.js') || /^js\/demo-/.test(r)) continue;
+    assert.ok(scriptSet.has(r), r + ' 未在 index.html 挂载(遗漏脚本在浏览器中不会加载)');
+  }
+});
+
+/* ---------- 代码与测试零 .scratch/ 运行时依赖守门 ---------- */
+test('规范: js/ 与 test/ 源码不读取 .scratch/ 临时工件', () => {
+  const files = [...walk(path.join(ROOT, 'js')), ...walk(path.join(ROOT, 'test'))]
+      .filter((p) => p.endsWith('.js'));
+  const IO_SCRATCH = /(?:path\.join|path\.resolve|readFileSync|existsSync|readdirSync|require)\s*\([^)\n]*\.scratch/;
+  for (const p of files) {
+    const src = fs.readFileSync(p, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+    if (rel(p) === 'test/conventions.test.js') continue;
+    assert.ok(!IO_SCRATCH.test(src),
+        rel(p) + ' 代码/测试不得直接读写 .scratch/ — 持久化测试夹具应放在 test/fixtures/');
+  }
+});
+
+/* ---------- tools/desktop Windows 编码守门(替代 tools/desktop/README.md 维护注意) ---------- */
+test('规范: tools/desktop/*.ps1 必须带 UTF-8 BOM, *.bat 必须纯 ASCII(Windows PS5.1/cmd 兼容)', () => {
+  const dir = path.join(ROOT, 'tools', 'desktop');
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    const p = path.join(dir, name);
+    const buf = fs.readFileSync(p);
+    if (name.endsWith('.ps1')) {
+      assert.ok(buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF,
+          rel(p) + ' 必须保留 UTF-8 BOM(Windows PowerShell 5.1 无 BOM 按 GBK 解析中文会乱码)');
+    } else if (name.endsWith('.bat')) {
+      assert.ok([...buf].every((b) => b < 128),
+          rel(p) + ' 必须保持纯 ASCII(cmd 按 OEM 代码页解析 bat)');
+    }
+  }
+});
+
+/* ---------- MISSION 认知科学安全与儿童反馈红线守门 ---------- */
+test('规范: 专注训练营零 n-back 范式 · 三训练营家长面板含诚实免责 · 表扬话术零能力标签/羞辱词', () => {
+  for (const f of ['js/focus-levels.js', 'js/focus-paradigms.js']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    assert.ok(!/\bn-?back\b/i.test(src), f + ' 禁止引入 n-back 范式(<8 岁无实证)');
+  }
+  for (const f of ['js/modes/focus.js', 'js/modes/math.js', 'js/modes/robot.js']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(/不宣称提升(?:数学成绩或)?智|不用于诊断或治疗/.test(src),
+        f + ' 家长面板必须保留诚实免责声明(不宣称治疗/提升智商)');
+  }
+  const FORBID_PRAISE = /聪明|天才|笨|蠢|智商|治疗|ADHD/;
+  for (const [file, varName] of [
+    ['js/modes/focus.js', 'FOCUS_PRAISE'],
+    ['js/modes/math.js', 'MATH_PRAISE'],
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const m = src.match(new RegExp('const\\s+' + varName + '\\s*=\\s*\\[([\\s\\S]*?)\\];'));
+    assert.ok(m, file + ' 应定义 ' + varName);
+    assert.ok(!FORBID_PRAISE.test(m[1]),
+        file + ' 的 ' + varName + ' 含禁词(夸过程努力, 不贴能力标签/羞辱词): ' + m[1]);
   }
 });
 
@@ -392,57 +465,6 @@ test('规范: 假 DOM 工厂 smoke — 标准面行为抽验(className↔classLi
   assert.strictEqual(el.__classOps.add, 1, '__classOps 按调用次计数(签名门控观测面)');
 });
 
-/* ---------- GLOSSARY 词条确定性检查(A2, 2026-11-14) ----------
-   缝线 retro 建议 4: 词条一览 declared 计数=实际 + 一览条目↔正文词条双向对齐。
-   手修计数漂移史 69→70→71→74(两度手数出错), 确定性检查一次到位——
-   收录/改名/除名一律改 GLOSSARY 后由本断言验平, 不再手数。 */
-test('规范: GLOSSARY 词条一览 declared 计数=实际, 一览与正文词条双向对齐', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'GLOSSARY.md'), 'utf8');
-  const lines = src.split('\n');
-  /* 正文面: ### 分区 → **词条名**: 清单 */
-  const bodySections = new Map();
-  let cur = null;
-  for (const L of lines) {
-    const h = L.match(/^### (.+)$/);
-    if (h) {
-      cur = h[1].trim();
-      bodySections.set(cur, new Set());
-      continue;
-    }
-    if (cur) {
-      /* 词条头形态: **名字**: 或 **名字**（退役标注）: —— 标注括号是 §1.11 生命周期内容 */
-      const e = L.match(/^\*\*(.+?)\*\*(?:（[^）]*）)?\s*:/);
-      if (e) bodySections.get(cur).add(e[1].trim());
-    }
-  }
-  /* 一览面: - **分区**（N）: 条目 · 条目 …… */
-  const idxRe = /^- \*\*(.+?)\*\*（(\d+)）:\s*(.*)$/;
-  let idxSections = 0;
-  let idxEntries = 0;
-  for (const L of lines) {
-    const m = L.match(idxRe);
-    if (!m) continue;
-    idxSections++;
-    const names = m[3].split('·').map((s) => s.trim()).filter(Boolean);
-    assert.strictEqual(names.length, Number(m[2]),
-        'GLOSSARY 词条一览「' + m[1] + '」declared=' + m[2] + ' 实际=' + names.length + ' — 手数漂移');
-    idxEntries += names.length;
-    const body = bodySections.get(m[1]);
-    assert.ok(body, 'GLOSSARY 一览分区「' + m[1] + '」在正文无对应 ### 小节');
-    const idxSet = new Set(names);
-    for (const n of idxSet) {
-      assert.ok(body.has(n),
-          'GLOSSARY 一览条目「' + n + '」在正文「' + m[1] + '」小节无 **' + n + '**: 词条');
-    }
-    for (const n of body) {
-      assert.ok(idxSet.has(n),
-          'GLOSSARY 正文词条「' + n + '」未登记进词条一览「' + m[1] + '」(收录/改名须同步一览)');
-    }
-  }
-  assert.ok(idxSections >= 4, 'GLOSSARY 一览应 ≥4 分区 — 扫描空集 = 守门静默失效');
-  assert.ok(idxEntries >= 100, 'GLOSSARY 一览应 ≥100 词条 — 扫描空集 = 守门静默失效');
-});
-
 /* ============ W4-00 尺寸档钉档守门(产线默认档唯一权威 WT_PROD_SIZE) ============
    T-W4 拆解 §2.2/§2.3/§3.3 W4-00: 「哪个档是产线」只许有一份具名常量——
    config 解析器三处回退与 js/sync.js 隔离判定行都引它, 不许再写档位字面
@@ -645,296 +667,6 @@ test('规范(A2): 现仓全清单绿 — 凡装载登记根模块的 test/ 清�
   const violations = scanCoreDepClosure(entries, CORE_TOP_DEPS);
   assert.strictEqual(violations.length, 0,
       '装具装载闭包违例(装载根模块必同列闭包文件): ' + violations.join('; ') + ' 实 ' + violations.length);
-});
-
-/* ---------- 流程黑话回流守门(conventions §1.13, 2026-11-29) ----------
-   docs/process-glossary.md 的 _Avoid_ 行是唯一权威源: 团队旧称只在词表内作
-   对照存在, 不回流正式文档——防新读者带两套词读仓(§1.13 判据原文)。
-   扫描面 = docs/ 全部 md(递归); 豁免模型 = 存量文件快照(3b9f718 时点 198 件
-   硬编码于 GLOSS_EXEMPT——照 tw-env CORE_TOP_DEPS「登记一行即纳入」的反向
-   增量先例: 不在豁免集合的文件 = 新文档, 全扫, 命中黑话即红; 新文档永远
-   不回填豁免, 快照只减不增)。
-   已知边界(文件级豁免): 存量文件新写入黑话不拦——§1.13 主风险面 = 新文档,
-   边界可接受。
-   扫描器纯函数在 test/helpers/glossary-guard.js, fixture 三证(新文档含黑话
-   红 / 新文档标准词绿 / 豁免文件黑话不红)+现仓全扫绿双面自证, 同 A2 口径;
-   正向控制(去豁免对现仓必命中)防解析/匹配器塌缩成空转假绿。 */
-
-/* 存量豁免快照: git ls-files docs(仅 *.md)@ 3b9f718, 198 件按路径排序。
-   只减不增: 文件删除/改名须同步修剪(存在性断言兜红); 新文档一律不进本表。 */
-const GLOSS_EXEMPT = new Set([
-  'docs/README.md',
-  'docs/adr/0001-daily-budget-single-key.md',
-  'docs/adr/0002-focus-loot-integration.md',
-  'docs/adr/0003-audio-assets-in-repo.md',
-  'docs/adr/0004-parallel-fluid-level-plane.md',
-  'docs/adr/0005-unified-adventure-shell-dev-profile.md',
-  'docs/adr/0006-eco-recovery.md',
-  'docs/adr/0007-chest-two-track-capacity.md',
-  'docs/adr/0008-search-sixth-dim.md',
-  'docs/adr/0009-town-standalone-mode.md',
-  'docs/adr/0010-town-prefab-ingest-and-material-authority.md',
-  'docs/adr/0011-town-dimension-seam-and-entry-transit.md',
-  'docs/adr/0012-gate-sign-t4-light-neighbor-sampling.md',
-  'docs/adr/0012-glider-no-cost-permanent.md',
-  'docs/adr/0013-glider-fifth-equip-slot.md',
-  'docs/adr/0013-town-beyond-whitelist.md',
-  'docs/adr/0014-no-glider-fall-damage.md',
-  'docs/adr/0015-glider-recipe-goldwing-midgame.md',
-  'docs/adr/0016-glider-trigger-and-cancel-contract.md',
-  'docs/adr/0017-campfire-updraft-glider-exception.md',
-  'docs/adr/0017-town-day-cycle-unfreeze.md',
-  'docs/adr/0018-campfire-burnout-lifecycle.md',
-  'docs/adr/0018-town-protection-criteria.md',
-  'docs/adr/0019-campfire-contact-damage.md',
-  'docs/adr/0020-campfire-static-chunk-batch-and-flame-sheet.md',
-  'docs/adr/0021-campfire-light-opacity-thin-fork.md',
-  'docs/adr/0022-expansion-tradeoff-principles.md',
-  'docs/adr/0023-content-offset-single-authority.md',
-  'docs/adr/0024-expand-and-center-content-coordinates.md',
-  'docs/adr/0025-dev-session-entry-and-save-isolation.md',
-  'docs/adr/0026-save-migration-strategy-a.md',
-  'docs/adr/0028-detail-blocks-structure-id-shape-core-step-height.md',
-  'docs/adr/0029-food-nutrition-semantics.md',
-  'docs/adr/0030-sprint-policy-seam-and-player-meters.md',
-  'docs/adventure-maps-acceptance.md',
-  'docs/adventure-maps-design.md',
-  'docs/adventure-maps-plan.md',
-  'docs/adventure-maps-spec.md',
-  'docs/adventure-maps-tickets.md',
-  'docs/adventure-shell-unification-design.md',
-  'docs/agent-context-research.md',
-  'docs/arena-core-unification-design.md',
-  'docs/bag-and-drop-design.md',
-  'docs/block-lifecycle-design.md',
-  'docs/block-lifecycle-research.md',
-  'docs/botw-campfire-research.md',
-  'docs/camp-core-unification-design.md',
-  'docs/camp-kit-unification-design.md',
-  'docs/camp-rotation-design.md',
-  'docs/campfire-acceptance-report.md',
-  'docs/campfire-spec.md',
-  'docs/campfire-tickets.md',
-  'docs/chunk-streaming-lod-research.md',
-  'docs/combat-kit-unification-design.md',
-  'docs/conventions.md',
-  'docs/crafting-grid-design.md',
-  'docs/den-nest-design.md',
-  'docs/design/arena-tank-menu-pad-spec.md',
-  'docs/design/campfire-visual-spec.md',
-  'docs/design/glider-ui-spec.md',
-  'docs/design/hunger-ui-spec.md',
-  'docs/design/town-buildings-visual-spec.md',
-  'docs/design/town-east-boundary-landscape-spec-v2.md',
-  'docs/design/town-east-boundary-landscape-spec.md',
-  'docs/design/town-entry-transition-visual-spec.md',
-  'docs/design/town-lamp-shade-styling-spec.md',
-  'docs/design/town-night-ambiance-design.md',
-  'docs/design/town-prefab-specs.md',
-  'docs/design/town-side-gate-and-edge-fence-spec.md',
-  'docs/design/town-ui-dialog-prebuild.md',
-  'docs/design/town-ui-dialog-spec.md',
-  'docs/design/town-ui-entry-hud-spec.md',
-  'docs/design/town-ui-entry-tokens.md',
-  'docs/design/town-ui-hud-prebuild.md',
-  'docs/design/town-ui-polish-prebuild.md',
-  'docs/design/town-villagers-visual-spec.md',
-  'docs/design/town-visual-revamp-spec.md',
-  'docs/design/world-tuning-demo-ratio-visual-spec.md',
-  'docs/design/world-tuning-detail-blocks-visual-spec.md',
-  'docs/design/world-tuning-expansion-full-visual-spec.md',
-  'docs/design/world-tuning-loading-visual-spec.md',
-  'docs/design/world-tuning-lod-visual-spec.md',
-  'docs/design/world-tuning-map-expansion-sample-visual-spec.md',
-  'docs/design/world-tuning-player-alignment-visual-spec.md',
-  'docs/design/world-tuning-player-detail-visual-spec.md',
-  'docs/dev-mode-design.md',
-  'docs/dimension-registry-design.md',
-  'docs/door-window-design.md',
-  'docs/door-window-research.md',
-  'docs/eco-recovery-design.md',
-  'docs/equipment-design.md',
-  'docs/farm-and-recipe-design.md',
-  'docs/first-person-hand-design.md',
-  'docs/first-person-hand-tickets.md',
-  'docs/focus-interaction-research.md',
-  'docs/focus-revamp-design.md',
-  'docs/focus-revamp-spec.md',
-  'docs/focus-revamp-tickets.md',
-  'docs/focus-reward-tuning-design.md',
-  'docs/focus-search-dim-design.md',
-  'docs/furnace-design.md',
-  'docs/furnace-plan.md',
-  'docs/game-audio-plan.md',
-  'docs/game-audio-research.md',
-  'docs/game-audio-spec.md',
-  'docs/game-audio-tickets.md',
-  'docs/glider-acceptance-report.md',
-  'docs/glider-spec.md',
-  'docs/glider-tickets.md',
-  'docs/google-style-research.md',
-  'docs/held-sprite-tuning-playbook.md',
-  'docs/hunger-spec.md',
-  'docs/hunger-tickets.md',
-  'docs/ipad5-performance-design.md',
-  'docs/ipad5-performance-research.md',
-  'docs/ipad5-review-plan.md',
-  'docs/iron-golem-research.md',
-  'docs/item-crafting-design.md',
-  'docs/item-crafting-plan.md',
-  'docs/item-crafting-tickets.md',
-  'docs/item-hint-design.md',
-  'docs/liquid-design.md',
-  'docs/liquid-plan.md',
-  'docs/map-transition-research.md',
-  'docs/math-mode-design.md',
-  'docs/math-mode-plan.md',
-  'docs/math-mode-spec.md',
-  'docs/math-thinking-research.md',
-  'docs/math-track-unification-design.md',
-  'docs/mc-button-icons-research.md',
-  'docs/mc-crafting-grid-research.md',
-  'docs/mc-daylight-torch-design.md',
-  'docs/mc-daylight-torch-research.md',
-  'docs/mc-equipment-research.md',
-  'docs/mc-first-person-hand-research.md',
-  'docs/mc-held-item-action-research.md',
-  'docs/mc-held-item-render-research.md',
-  'docs/mc-hunger-research.md',
-  'docs/mc-liquid-research.md',
-  'docs/mc-mob-drops-research.md',
-  'docs/mc-mob-models-research.md',
-  'docs/mc-mutant-creeper-research.md',
-  'docs/mc-sword-model-research.md',
-  'docs/mc-torch-model-research.md',
-  'docs/mc-touch-controls-research.md',
-  'docs/mc-world-border-research.md',
-  'docs/menu-ui-design.md',
-  'docs/minecraft-biome-research.md',
-  'docs/minecraft-eco-recovery-research.md',
-  'docs/minecraft-furnace-research.md',
-  'docs/minecraft-item-crafting-research.md',
-  'docs/minecraft-mechanism-research.md',
-  'docs/minecraft-mining-hardness-research.md',
-  'docs/minecraft-movie-town-research.md',
-  'docs/mining-gap-analysis.md',
-  'docs/mining-hardness-design.md',
-  'docs/mob-crafting-design.md',
-  'docs/mob-look-design.md',
-  'docs/mob-registry-unification-design.md',
-  'docs/mode-switch-unification-design.md',
-  'docs/monster-taxonomy-design.md',
-  'docs/monster-taxonomy-plan.md',
-  'docs/monster-taxonomy-research.md',
-  'docs/nether-merge-design.md',
-  'docs/nether-plan.md',
-  'docs/pixel-pipeline-design.md',
-  'docs/player-state-seam-design.md',
-  'docs/process-glossary.md',
-  'docs/project-structure-research.md',
-  'docs/reward-model-research.md',
-  'docs/robot-program-design.md',
-  'docs/robot-program-research.md',
-  'docs/shared-monsters-design.md',
-  'docs/shared-monsters-plan.md',
-  'docs/showroom-design.md',
-  'docs/showroom-spec.md',
-  'docs/showroom-tickets.md',
-  'docs/story-quest-research.md',
-  'docs/tank-impl-design.md',
-  'docs/tank-plan.md',
-  'docs/touch-controls-design.md',
-  'docs/town-architecture-design.md',
-  'docs/town-assets-requirements.md',
-  'docs/town-map-design.md',
-  'docs/town-villagers-design.md',
-  'docs/worktree-pitfalls.md',
-  'docs/world-edge-design/east-spec.md',
-  'docs/world-edge-design/north-spec.md',
-  'docs/world-edge-design/south-spec.md',
-  'docs/world-edge-design/west-spec.md',
-  'docs/world-edge-map.md',
-  'docs/world-edge-t7-plan.md',
-  'docs/world-edge-t8-plan.md',
-  'docs/world-edge-tickets.md',
-  'docs/world-tuning-deepening-audit.md',
-  'docs/world-tuning-spec.md',
-  'docs/world-tuning-tickets.md',
-  'docs/world-tuning-walkthrough.md',
-]);
-
-const {parseAvoidTerms, scanGlossaryJargon} =
-    require('./helpers/glossary-guard.js');
-const AVOID_TERMS = parseAvoidTerms(
-    fs.readFileSync(path.join(ROOT, 'docs', 'process-glossary.md'), 'utf8'));
-
-test('规范(§1.13): 词表 _Avoid_ 行解析自证 — 黑话清单提净, 换算指引不入清单', () => {
-  assert.ok(AVOID_TERMS.length >= 100,
-      '黑话清单应有 ≥100 词(2026-11-29 读数 126: 50 词条每条 _Avoid_ 至少一词), 实得 ' +
-      AVOID_TERMS.length + ' — 解析塌缩');
-  /* 代表词抽样跨三域, 含嵌套括号修复对(浸泡先合/混批——括号内再含全角括号
-     的两条 _Avoid_)与三域尾词: 任一缺席 = 解析中途断链 */
-  for (const t of ['派令', '追令', '判型', '誊抄', '交棒', '派主', '拍板线', '在飞',
-    '预并', '蓝本', '子边', '一把梭', '混批', '浸泡先合', '树净', '打回', '推演绿',
-    '金样锁', '装具', '有牙', '对拍', '翻值', '免测体例']) {
-    assert.ok(AVOID_TERMS.includes(t), '黑话清单缺代表词「' + t + '」— 解析断链');
-  }
-  /* 换算指引(新文用…)在括号里, 不得漏进清单; 残留括号/超长词 = 剥括号定式
-     失守(嵌套剥净自证, 亦是词表未来偏离定式的漂移警报) */
-  for (const t of AVOID_TERMS) {
-    assert.ok(!t.includes('（') && !t.includes('）') && !t.includes('新文用') &&
-        t.length <= 20, '解析残留(括号指引混入或剥括号失守): 「' + t + '」');
-  }
-});
-
-test('规范(§1.13): fixture 三证 — 新文档含黑话红 / 新文档标准词绿 / 豁免文件黑话不红', () => {
-  /* 前置防假绿: 夹具黑话必须在解析清单内(清单塌缩则三证空转) */
-  assert.ok(AVOID_TERMS.includes('派令') && AVOID_TERMS.includes('交棒文'),
-      '夹具黑话「派令/交棒文」必须在解析清单内');
-  const cases = [
-    {relPath: 'fixture-new-jargon.md', text: '# 新规范\n\n任务用派令下发。\n\n交棒文随附。\n'},
-    {relPath: 'fixture-new-clean.md', text: '# 新规范\n\n任务用任务派发下发, 交接文档随附。\n'},
-    {relPath: 'docs/process-glossary.md', text: '# 流程术语表\n\n_Avoid_: 派令、追令\n'},
-  ];
-  const exempt = new Set(['docs/process-glossary.md']);
-  const violations = scanGlossaryJargon(cases, AVOID_TERMS, exempt);
-  /* 包含对双计(交棒 ⊂ 交棒文, 两词都是词表真词)是子串匹配的照实行为——
-     宁多报不漏报, 3 条 = 派令 + 交棒 + 交棒文; 词表包含对同型(预并⊂预并
-     门禁/挂靠⊂源码挂靠点/装具⊂测试装具/蓝本⊂蓝本同步) */
-  const hitJargon = violations.filter((v) => v.includes('fixture-new-jargon.md'));
-  assert.strictEqual(hitJargon.length, 3,
-      '新文档含黑话必须红(派令+交棒+交棒文, 包含对双计): ' + JSON.stringify(violations));
-  assert.ok(hitJargon.every((v) =>
-    v.includes('黑话「派令」') || v.includes('黑话「交棒」') || v.includes('黑话「交棒文」')),
-  '违例须指认黑话词: ' + JSON.stringify(hitJargon));
-  assert.ok(!violations.some((v) => v.startsWith('fixture-new-clean.md:')),
-      '新文档全用标准词不得误拦: ' + JSON.stringify(violations));
-  assert.ok(!violations.some((v) => v.startsWith('docs/process-glossary.md:')),
-      '豁免集合内文件含黑话不红(文件级豁免生效): ' + JSON.stringify(violations));
-});
-
-test('规范(§1.13): 现仓 docs/ 全扫绿 — 存量豁免快照生效, 非豁免新文档命中黑话即红', () => {
-  const docsMd = walk(path.join(ROOT, 'docs')).filter((p) => p.endsWith('.md')).map(rel);
-  assert.ok(docsMd.length >= 198,
-      'docs/ md 应 ≥198 件(3b9f718 快照读数) — 扫描面塌缩 = 守门静默失效');
-  for (const f of GLOSS_EXEMPT) {
-    assert.ok(fs.existsSync(path.join(ROOT, f)),
-        '豁免快照含不存在的文件(文件已删或改名, 快照须修剪): ' + f);
-  }
-  /* 正向控制: 不带豁免对现仓扫必命中(2026-11-29 读数 774/138 件)——匹配器
-     对真实文本有牙; 塌缩为零则本守门的「绿」是空转假绿 */
-  const raw = scanGlossaryJargon(
-      docsMd.map((f) => ({relPath: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8')})),
-      AVOID_TERMS, new Set());
-  assert.ok(raw.length >= 100,
-      '去豁免正向控制应命中 ≥100 处(读数 774), 实得 ' + raw.length + ' — 匹配器塌缩');
-  const violations = scanGlossaryJargon(
-      docsMd.filter((f) => !GLOSS_EXEMPT.has(f))
-          .map((f) => ({relPath: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8')})),
-      AVOID_TERMS, GLOSS_EXEMPT);
-  assert.strictEqual(violations.length, 0,
-      '非豁免新文档命中黑话(改用 docs/process-glossary.md 对应标准术语): ' +
-      violations.join('; ') + ' 实 ' + violations.length);
 });
 
 /* 规范(§7.7): eslint 全局 ignores 豁免 .scratch/ 与 .code-review-graph/ —— lint 范围

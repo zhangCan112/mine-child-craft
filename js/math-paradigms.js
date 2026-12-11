@@ -344,7 +344,7 @@ function mCountFetch(stage, p, rnd, ctx) {
    按空格一一对应) */
 function mCountCompare(stage, p, rnd, ctx) {
   const cap = Math.max(4, Math.min(p.max || 10, 12));
-  let a = mRi(rnd, 1, cap);
+  const a = mRi(rnd, 1, cap);
   let b = a;
   while (b === a) b = mRi(rnd, 1, cap);
   const diffMode = p.reasoning && p.reasoning !== 'single';

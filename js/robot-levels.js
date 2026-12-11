@@ -105,7 +105,7 @@ for (let band = 0; band < 4; band++) {
    构念保护: 教学类关不消退); trapRate=托盘出现闪亮陷阱卡概率(带2 起渐进
    混入——focus-revamp「台阶变坡道」口径); decoy=假旗数(带3 起, 无害档);
    turnsMin=路径转弯下限(形状闸③, D15 转弯爬坡, mkBoard 装不下自动降档) */
-function paramsFor(level) {
+function robotParamsFor(level) {
   const band = level.band;
   const t = level.tier;
   const meta = ROBOT_PACKS.find((p) => p.key === level.pack) || {};
@@ -247,7 +247,7 @@ const boardSeed = (levelIdx, boardIdx) =>
    w=3 只留最小纵深(v7 探针 i=58 实锤): 小盘 + 特征 + 装饰洞的深纵深
    旁路组合会系统性耗尽重试(glide/climb 尤其)。返回 null = 直路盘 */
 function boardFlavor(level, boardIdx) {
-  const p = paramsFor(level);
+  const p = robotParamsFor(level);
   if (p.turnsMin <= 0) return null;
   const bd = boardIdx || 0;
   const anchorBd = (level.i === 0) ? 1 : 0;
@@ -276,7 +276,7 @@ function boardFlavor(level, boardIdx) {
 }
 
 const boardOpts = (level, boardIdx) => {
-  const p = paramsFor(level);
+  const p = robotParamsFor(level);
   const bd = boardIdx || 0;
   /* 第 1 关第 1 盘特批直路(v6 用户拍板「除了第一关第一盘都带点弯」):
      全游戏第一盘恒纯直线 F 走法首秀, 此后每盘至少 1 转 */
@@ -451,7 +451,7 @@ const ROBOT_LOG_KEEP_DAYS = 90;
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {ROBOT_BANDS, ROBOT_PACKS, ROBOT_KIND_TEMPLATES, ROBOT_LEVELS,
     ROBOT_SEED_BASE, ROBOT_LOOT, ROBOT_SAVE_VERSION, ROBOT_SAVE_DEFAULTS,
-    migrateRobotSave, paramsFor, presetFor, debugPresetFor, robotPassed,
+    migrateRobotSave, robotParamsFor, paramsFor: robotParamsFor, presetFor, debugPresetFor, robotPassed,
     robotStars, rollRobotLoot, boardSeed, boardOpts, mkBoardUnique, robotTierFor,
     ROBOT_STAMP_KINDS, ROBOT_STAMP_DAILY, ROBOT_STAMP_REWARDS,
     ROBOT_STAMP_REWARD_TEXT, ROBOT_STAMP_KEEP_DAYS, robotStampRecord,

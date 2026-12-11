@@ -260,8 +260,8 @@ const HELD_DEFS = {
       {w: 0.075, h: 0.07, d: 0.075, color: 0x4a4d52, pos: [0, 0.42, 0]}, // 铁箍
       {w: 0.20, h: 0.045, d: 0.07, color: 0x6a6f78, pos: [0, 0.435, -0.115]}, // 锄刃(前伸)
     ],
-    /* 挂在右臂手部枢轴: 手心略前, 柄顶前倾离臂(与 TOOL_GRIPS 同口径) */
-    grip: {pos: [0, -0.50, -0.10], rot: [-0.71, 0, 0]},
+    /* 挂在右臂手部枢轴: 手心略前, 柄顶前倾离臂(直接派生自 TOOL_GRIPS.pick 防漂移) */
+    grip: {pos: [...TOOL_GRIPS.pick.pos], rot: [...TOOL_GRIPS.pick.rot]},
     fp: fpOf(FP_HANDHELD), /* 第一人称: 手持物族(正典 handheld, 锄无一例外, 调研 Q4) */
     /* 挥击: 0.24 秒内前挥 1.3 rad, 带轻微内收 */
     swing: {dur: 0.24, amp: 1.3, curlZ: 0.12},
@@ -281,8 +281,8 @@ const HELD_DEFS = {
     parts: [
       {w: 0.62, h: 0.62, d: 0.05, color: 0xd8dde4, art: 'sword_iron', pos: [0.17, 0.17, 0]},
     ],
-    /* 挂在右臂手部枢轴: 正典 thirdperson [0,-90,55]° 基座+微调 RZ→95° 更朝前(同 TOOL_GRIPS.sword) */
-    grip: {pos: [0.10, -0.30, -0.18], rot: [0, -1.5708, 1.6581]},
+    /* 挂在右臂手部枢轴: 直接派生自 TOOL_GRIPS.sword 防两处漂移 */
+    grip: {pos: [...TOOL_GRIPS.sword.pos], rot: [...TOOL_GRIPS.sword.rot]},
     fp: fpOf(FP_SWORD), /* 第一人称: 剑对角补偿档(同工具剑族, 见 FP_SWORD) */
     /* 挥击: 比锄头更快更阔(剑感) */
     swing: {dur: 0.2, amp: 1.6, curlZ: 0.05},

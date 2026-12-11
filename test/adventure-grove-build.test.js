@@ -954,15 +954,9 @@ test('T-FOR-16〔锁〕再生接口留 T-FOR-27: 簇格不入 advTreeSpots 核�
       'K-20 盘心 (184,298) 不在任何簇盘 12 格内(K-20 巨橡簇未借簇建场件建起; D1 新增 3 个 R1 小簇离它 ≥ 21 格)');
 });
 
-/* ============ E-3: 旧规格表 DENS-F 后继指针(文档一行, 随本票) ============ */
-test('T-FOR-16 E-3: 旧规格表 DENS-F 节内后继指针在册(指向 world-forest-redesign-spec 0.0004)', () => {
-  const src = fs.readFileSync(path.join(ROOT,
-      'docs/design/world-tuning-expansion-full-visual-spec.md'), 'utf8');
-  const i = src.indexOf('### 2.3');
-  assert.ok(i >= 0, '旧规格 2.3 节(表 DENS-F)在册');
-  const seg = src.slice(i, i + 3000);
-  const hasPointer = seg.includes('world-forest-redesign-spec') &&
-      (seg.includes('0.0004') || seg.includes('.0004'));
-  assert.ok(hasPointer,
-      '表 DENS-F 节内须有后继指针行(home 远圈橡树 0.0004 取代关系指向世界森林重制稿, 主稿 §7.1 #16/E-3)');
+/* ============ E-3: 远圈橡树密度常量单源(0.0004) ============ */
+test('T-FOR-16 E-3: js/adventure-core.js 的 ADV_NEWLAND.tree.far === 0.0004(代码真值)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'adventure-core.js'), 'utf8');
+  assert.match(src, /tree:\s*\{\s*near:\s*0\.0044\s*,\s*far:\s*0\.0004\s*\}/,
+      'ADV_NEWLAND.tree.far 应锁定为 0.0004');
 });

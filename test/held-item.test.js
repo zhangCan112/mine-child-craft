@@ -44,6 +44,12 @@ test('剑在注册表: 手工模板 = 铁剑像素薄片(下界换剑口径已�
   assert.strictEqual(sword.parts.length, 1, '单 art 薄片部件');
   assert.strictEqual(sword.parts[0].art, 'sword_iron', '模板观感=铁剑(art 键=ITEM_PIX 工具键)');
   assert.ok(sword.parts[0].d < sword.parts[0].w * 0.2, '薄片(厚远小于宽)');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(sword.grip)),
+      JSON.parse(JSON.stringify(HeldItems.defs['sword_iron'].grip)),
+      '模板 sword.grip 与工具剑 TOOL_GRIPS.sword 单源同步防漂移');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(HeldItems.defs['hoe'].grip)),
+      JSON.parse(JSON.stringify(HeldItems.defs['pick_wood'].grip)),
+      '模板 hoe.grip 与工具组 TOOL_GRIPS.pick 单源同步防漂移');
 });
 
 test('弓在注册表: 键名与物品 id 逐字一致(bow_item)——Avatar.setItem 直用, 战斗政策在模式层', () => {

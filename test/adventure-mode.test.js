@@ -6168,14 +6168,11 @@ test('T-SEAM-04 core 零改动守门: 壳层只消费 mkTownTargets 工厂 — �
       'core 同名单测指向不变(零改动基线)');
 });
 
-test('T-SEAM-04 登记回填: dimension-registry-design.md §5 不进表清单有 town 分支登记(票面授权的一句话新增, 设计权威新增条目非改写)', () => {
-  const doc = fs.readFileSync(path.join(ROOT, 'docs', 'dimension-registry-design.md'), 'utf8');
-  const s5 = doc.indexOf('## 5. 「不进表」清单');
-  const s6 = doc.indexOf('## 6. 新副本施工单');
-  assert.ok(s5 >= 0 && s6 > s5, '§5 节可定位');
-  const body = doc.slice(s5, s6);
-  assert.ok(body.indexOf('town') >= 0,
-      '§5 不进表清单有 town 分支登记(建机/弃机宿主挂壳层, ADR-0011 决策 6a 落地登记)');
+test('T-SEAM-04 维度注册表与壳层托管: ADV_DIMS 含 town 行且 adventure.js 托管镇民建机/弃机', () => {
+  const dimsSrc = fs.readFileSync(path.join(ROOT, 'js', 'adventure-dims-core.js'), 'utf8');
+  assert.ok(/id:\s*'town'/.test(dimsSrc), 'ADV_DIMS 注册表应含 town 维度行');
+  const advSrc = fs.readFileSync(path.join(ROOT, 'js', 'modes', 'adventure.js'), 'utf8');
+  assert.ok(advSrc.includes('mkTownTargets'), 'adventure.js 壳层应托管镇民建机 mkTownTargets');
 });
 
 /* ============ T-NPC-12 锚点动态化消费机(anchorOf 消费 + focus 重发节奏) ============
@@ -7857,18 +7854,7 @@ test('T-G04 死亡重生: 滑翔中致死 → 滑翔态清零+装备保留+无�
   AdventureMode.cleanup();
 });
 
-/* ---------- 收口: spec §7 U-01 回填(票面硬性交付) + 体验馆同口径(§3.8) ---------- */
-
-test('T-G04 spec §7 U-01 行已回填: 相机路径结论+理由一句(票面硬性交付, 缺此不做完)', () => {
-  const spec = fs.readFileSync(path.join(ROOT, 'docs', 'glider-spec.md'), 'utf8');
-  const row = spec.split('\n').find((l) => l.indexOf('| U-01 |') >= 0);
-  assert.ok(row, '§7 U-01 行在场');
-  assert.ok(row.indexOf('路径 B') >= 0 || row.indexOf('路径 A') >= 0,
-      'U-01 行已回填结论(路径 A 或 B)');
-  assert.ok(/代价|理由|基建|落在/.test(row), '结论附理由一句(实现侧评估记录)');
-  assert.ok(row.indexOf('回填本行') < 0 || row.indexOf('路径') >= 0,
-      '遗留回填语已被结论取代');
-});
+/* ---------- 收口: 体验馆滑翔同口径 ---------- */
 
 test('T-G04 体验馆同口径(§3.8): showroom 壳零滑翔面覆写(同一 adventure 内核, 零场景硬编码分支)', () => {
   /* 守门型: 结构证明——体验馆=adventure.js 同一内核+dev 政策缝, 滑翔面无第二实现 */

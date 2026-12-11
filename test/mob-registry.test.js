@@ -231,7 +231,7 @@ test('MOB_DROPS 反向守门: 每只可战斗部署怪必有掉落条目(2026-11
   /* 与 arena-core 战力完整性反向守门同款: 正向键集⊆MOB_TYPES 防死键(下方),
      反向 spawnable⊆MOB_DROPS 防漏键——加怪五处同步之一, 漏了这里就红 */
   const missing = Mobs.spawnable().filter((k) => !MOB_DROPS[k]);
-  assert.deepEqual(missing, [],
+  assert.strictEqual(missing.length, 0,
       '战斗怪缺 MOB_DROPS 条目(见 mob-registry.js 头注「新怪入谱清单」): ' + missing.join(', '));
 });
 

@@ -29,8 +29,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DIR = path.join(__dirname, '..', '..', '.scratch', 'world-tuning',
-    'asset-artist', 'd5-skin');
+const DIR = path.join(__dirname, '..', 'fixtures', 'd5-skin');
 
 /* palette.md §1 定稿消费集 36 字母↔RGB(表 PD-PAL 同值; 测试持独立真值,
    与 player.js 内 PAL/现有测试文件各持一份互为防漂移钉——仓内惯例)。

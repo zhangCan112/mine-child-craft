@@ -203,7 +203,7 @@ const RobotWorld = (() => {
     const z0w = z0 + rwO.z;
     const boardCx = x0w + Math.floor(board.w / 2); // 棋盘中线(观景台/出生的 64±字面的权威式)
     const T = rwTimers();
-    const relay = !!(typeof paramsFor === 'function' && paramsFor(level).relay);
+    const relay = !!(typeof robotParamsFor === 'function' && robotParamsFor(level).relay);
     const cellAt = (x, z) =>
       (x < 0 || x >= board.w || z < 0 || z >= board.h) ? -1 : board.cells[z * board.w + x];
     const yawOf = (dir) => {

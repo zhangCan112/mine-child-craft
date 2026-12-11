@@ -344,3 +344,15 @@ test('T-NPC-10 进镇摆放 14 实体(状态探针, 不恢复现场): advSetDim(
     ' return Array.isArray(s.puppets) ? s.puppets.length : -1; })()', ctx);
   assert.strictEqual(off, 0, '离镇清场: puppets 快照回空(弃机半边同款)');
 });
+
+test('经典脚本防静默覆盖: focus paramsFor 与 robot robotParamsFor 互不覆盖', () => {
+  const ctx = boot();
+  const res = JSON.parse(vm.runInContext(`
+    JSON.stringify({
+      focusIsCpt: typeof paramsFor === 'function' && paramsFor('cpt', 2).isi > 0,
+      robotHasSlots: typeof robotParamsFor === 'function' && robotParamsFor(ROBOT_LEVELS[0]).slots >= 1,
+    })
+  `, ctx));
+  assert.strictEqual(res.focusIsCpt, true, 'focus-levels 的 paramsFor 不应被后续脚本静默覆盖');
+  assert.strictEqual(res.robotHasSlots, true, 'robot-levels 应暴露独立全局名 robotParamsFor');
+});

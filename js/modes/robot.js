@@ -498,7 +498,7 @@ function cardName(card, level) {
 /* 陷阱卡掷骰(禁 Math.random): 每盘一枚确定性骰, 从棋盘种子派生独立流 —
    同 seed 同托盘, 重打同关陷阱卡的出现与位置恒定 */
 function rollTrapCard(level, boardIdx) {
-  const p = paramsFor(level);
+  const p = robotParamsFor(level);
   if (p.trapRate <= 0) return false;
   const rnd = RandCore.mkRand(RandCore.seedAt(boardSeed(level.i, boardIdx), 7, 7));
   return rnd() < p.trapRate;
@@ -507,7 +507,7 @@ function rollTrapCard(level, boardIdx) {
 function mountRobotBoard() {
   const st = robotRunCtx;
   const level = st.level;
-  const p = paramsFor(level);
+  const p = robotParamsFor(level);
   const rw = robotWorldApi();
   if (!rw) {
     showRobotMap();
@@ -553,7 +553,7 @@ function renderTray() {
   const box = document.getElementById('rTray');
   if (!box) return;
   const st = robotRunCtx;
-  const p = paramsFor(st.level);
+  const p = robotParamsFor(st.level);
   const cards = ['F', 'L', 'R'];
   if (p.skill) cards.push('S'); // 特技卡随包解锁(每包只教一个新语义)
   if (rollTrapCard(st.level, st.boardIdx)) cards.push('X'); // 陷阱卡(带2 起, 概率=paramsFor.trapRate)
@@ -570,7 +570,7 @@ function renderSlots() {
   const box = document.getElementById('rSlots');
   if (!box) return;
   const st = robotRunCtx;
-  const p = paramsFor(st.level);
+  const p = robotParamsFor(st.level);
   let html = '';
   for (let k = 0; k < p.slots; k++) {
     const card = st.prog[k];
@@ -620,7 +620,7 @@ function tapTrayCard(card) {
     tutStep(card); // D4: 直接驱动 — 点一张走一步
     return;
   }
-  if (st.prog.length >= paramsFor(st.level).slots) return; // 槽满: 静默不落
+  if (st.prog.length >= robotParamsFor(st.level).slots) return; // 槽满: 静默不落
   st.prog.push(card);
   renderSlots();
   updateRunBtn();
@@ -639,7 +639,7 @@ function speakBoardRule(level, p) {
 function beginBoardPrelude() {
   const st = robotRunCtx;
   const level = st.level;
-  const p = paramsFor(level);
+  const p = robotParamsFor(level);
   speakBoardRule(level, p);
   /* decode 关: 预置程序(最短解去尾卡)先入槽, 孩子补最后一张 */
   const preset = presetFor(level, st.boardIdx);
@@ -753,7 +753,7 @@ function advanceBoard() { // 过盘间歇(让 win 时刻落地) → 下一盘 / 
     robotBeat = 0;
     if (robotRunCtx !== st) return;
     st.boardIdx++;
-    if (st.boardIdx >= paramsFor(st.level).boards) endRobotLevel();
+    if (st.boardIdx >= robotParamsFor(st.level).boards) endRobotLevel();
     else mountRobotBoard();
   }, 1100);
 }

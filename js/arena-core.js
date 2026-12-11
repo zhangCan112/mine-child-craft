@@ -265,7 +265,7 @@ const ArenaCore = (() => {
   /* 击杀信用入账: 累计信用并数出本次连跳档数(同帧多杀可连跳级) —
      存活口径(!dead/!gone)与 levelUp 循环留壳 */
   function killCredit(kills, credit, level, k2, k3) {
-    let k = kills + credit;
+    const k = kills + credit;
     let lv = level;
     let ups = 0;
     while (lv < 3 && k >= (lv===1 ? k2 : k3)) {

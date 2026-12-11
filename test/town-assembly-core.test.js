@@ -1002,19 +1002,13 @@ test('确定性: 同参同输出 — townAssemblyOps(townBuildSteps()) 两次调
 
 /* ---------- ⑨ 微改守门 ---------- */
 
-test('微改守门: town-map-core 头注释与 GLOSSARY 词条「九段→十段」措辞校正(数据零改动)', () => {
+test('微改守门: TOWN_MAP 确有十段且 town-map-core 头注释与代码键数一致', () => {
+  const ctx = loadCore();
+  const keys = JSON.parse(vm.runInContext('JSON.stringify(Object.keys(TOWN_MAP))', ctx));
+  assert.strictEqual(keys.length, 10, 'TOWN_MAP 应恰含 10 个段键: ' + JSON.stringify(keys));
   const coreSrc = fs.readFileSync(path.join(ROOT, 'js', 'town-map-core.js'), 'utf8');
   assert.ok(!/八段/.test(coreSrc) && !/九段/.test(coreSrc) && /十段/.test(coreSrc),
-      'town-map-core interface 行「九段」→「十段」(TOWN_MAP 实有十键: core/plaza/beyond + 七清单; T0 beyond 判据票进位)');
-  const gloss = fs.readFileSync(path.join(ROOT, 'GLOSSARY.md'), 'utf8');
-  /* 定位锚用正文词条头形态(带换行+**: 后缀): 词条一览索引行也含同名条目
-     (A2 双向对齐后), 裸名 indexOf 会先命中索引行致切片失效——精确锚非放宽 */
-  const at = gloss.indexOf('\n**城镇地图核心（TownMapCore）**:');
-  assert.ok(at > 0, 'GLOSSARY TownMapCore 词条在场(装具自检)');
-  const entry = gloss.slice(at, gloss.indexOf('\n### ', at));
-  assert.ok(!/八段/.test(entry) && !/九段/.test(entry) && /十段/.test(entry), '词条段数措辞同校「十段」');
-  assert.ok(/_Avoid_:.*城镇地图（散称）/.test(entry),
-      '词条补 _Avoid_: 城镇地图（散称）(模块名唯一, 散称禁用)');
+      'town-map-core interface 行应与 TOWN_MAP 十段一致');
 });
 
 /* ---------- ⑩ 南缘攀登走廊与裙板合脊(PO 亲需②+scene 6413b00 协同) ---------- */

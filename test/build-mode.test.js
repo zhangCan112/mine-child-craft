@@ -537,7 +537,7 @@ test('建造重置钮①: 首点只武装(不清场), 再点才重置当前场�
     assert.strictEqual(sizes.house, 0, '当前场景账本清空');
     assert.strictEqual(sizes.base, 1, '另一场景 basement 的改动不动');
     const saved = JSON.parse(vm.runInContext('SyncDB.get(\'build_world_save\')', ctx));
-    assert.deepStrictEqual(saved.edits.house, [], '重置立即落盘(不等 5s 节流窗)');
+    assert.strictEqual(saved.edits.house.length, 0, '重置立即落盘(不等 5s 节流窗)');
     assert.deepStrictEqual(saved.edits.basement, [['63,19,74', 0]], '落盘档里 basement 桶原样');
   });
 });

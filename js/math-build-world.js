@@ -583,7 +583,7 @@ const MATH_WORLD_VARIANTS = {
       for (const pi of plan.piers) col(xB0 + pi.x, pi.top);
       /* 预算牌: 「只用 N 块」数字点阵(多位逐位, 判定无关的展示牌) */
       const ds = String(t.budgetN).split('').map(Number);
-      let nbx = 64 + wwO.x - Math.floor((ds.length * 3 + (ds.length - 1)) / 2);
+      const nbx = 64 + wwO.x - Math.floor((ds.length * 3 + (ds.length - 1)) / 2);
       for (let i = 0; i < ds.length; i++) {
         for (const [dx, dy] of BuildWorldCore.digitCells(ds[i])) {
           setBlockRaw(nbx + i * 4 + dx, Y + 1 + dy, zW + 6, W.digitBlock);

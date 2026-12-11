@@ -4670,10 +4670,10 @@ function advGolemSiteOk(x, y, z, read) {/* 召唤结构判据(纯函数, read �
    身体(x,y−1,z)+(x,y−2,z)双铁块 + 手臂(x±1 或 z±1, y−1)双铁块 + 四空气位 */
   if (read(x, y, z) !== B_CARVED_PUMPKIN) return null; /* 头=雕刻南瓜(本体) */
   if (read(x, y - 1, z) !== B_IRON_BLOCK || read(x, y - 2, z) !== B_IRON_BLOCK) return null;
-  let okX = read(x - 1, y - 1, z) === B_IRON_BLOCK && read(x + 1, y - 1, z) === B_IRON_BLOCK &&
+  const okX = read(x - 1, y - 1, z) === B_IRON_BLOCK && read(x + 1, y - 1, z) === B_IRON_BLOCK &&
     read(x, y - 1, z - 1) === 0 && read(x, y - 1, z + 1) === 0 &&
     read(x - 1, y, z) === 0 && read(x + 1, y, z) === 0; /* x 轴向: 臂+另一轴臂位空+肩上位空 */
-  let okZ = read(x, y - 1, z - 1) === B_IRON_BLOCK && read(x, y - 1, z + 1) === B_IRON_BLOCK &&
+  const okZ = read(x, y - 1, z - 1) === B_IRON_BLOCK && read(x, y - 1, z + 1) === B_IRON_BLOCK &&
     read(x - 1, y - 1, z) === 0 && read(x + 1, y - 1, z) === 0 &&
     read(x, y, z - 1) === 0 && read(x, y, z + 1) === 0; /* z 轴向: 同构换轴 */
   if (okX) return {axis: 'x'};

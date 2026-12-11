@@ -411,11 +411,16 @@ test('机器: 确定性与零突变 — 同序列同事件轨迹 · snapshot 拷
 });
 
 /* ============================================================
-   ⑥ 术语: GLOSSARY 词条(跨模块消费, 收录判据 §1.8-1)
+   ⑥ 跨模块挂载与消费守门(替代文档词条检查)
    ============================================================ */
 
-test('术语: GLOSSARY 收录「城镇交互核心(TownInteractCore)」词条', () => {
-  const g = fs.readFileSync(path.join(ROOT, 'GLOSSARY.md'), 'utf8');
-  assert.ok(g.includes('TownInteractCore'),
-      'GLOSSARY 缺 TownInteractCore 词条(core+mode 两文件消费, 收录判据 1)');
+test('挂载: TownInteractCore 已在 index.html 挂载且被 town-npc-registry 与 adventure 消费', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('src="js/town-interact-core.js"'), 'index.html 应加载 town-interact-core.js');
+  const regSrc = fs.readFileSync(path.join(ROOT, 'js', 'town-npc-registry.js'), 'utf8');
+  const advSrc = fs.readFileSync(path.join(ROOT, 'js', 'modes', 'adventure.js'), 'utf8');
+  assert.ok(regSrc.includes('TOWN_SESSION_KINDS') || regSrc.includes('TownInteractCore'),
+      'town-npc-registry 应消费城镇交互核心');
+  assert.ok(advSrc.includes('mkTownTargets') || advSrc.includes('TownInteractCore'),
+      'adventure.js 应消费城镇交互核心');
 });
