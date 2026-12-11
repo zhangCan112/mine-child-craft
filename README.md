@@ -19,7 +19,7 @@
 
 ## 开发模式（`?dev=1`）
 
-面向开发者的读侧旁路（设计见 `docs/dev-mode-design.md`）：dev 向模式卡可见（体验馆）、
+面向开发者的读侧旁路：dev 向模式卡可见（体验馆）、
 儿童时限与训练营每日限额失效（无限游玩）、数学岛 120 关全亮可点、专注训练营今日页
 跳关直达任意关、每日体检/魔鬼特训可重复进。无参数路径行为零变化，存档照常写。
 
@@ -66,8 +66,7 @@ npm run lint    # ESLint(google 基线) + Stylelint + htmlhint
 ```
 
 技术栈：原生 JavaScript + Three.js r128，经典 `<script>` 多文件共享词法环境，
-**无构建步骤**；网格构建走 Web Worker。模块划分、命名与工程约定见
-[docs/conventions.md](docs/conventions.md) 与 [GLOSSARY.md](GLOSSARY.md)。
+**无构建步骤**；网格构建走 Web Worker。工程结构与架构约束由 `npm test` 与 `npm run lint` 自动守门。
 
 ## 许可证
 

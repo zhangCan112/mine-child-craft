@@ -1,3 +1,0 @@
-# ④ 诊断两条: 两个源文件取 ④ 态(去掉 ⑤ 松叶接线); paths-build 取工作区当前内容(直接 add)
-js/adventure-core.js=.scratch/world-forest-redesign/d1-impl-2/states/D-adventure-core.js
-js/scene-kit.js=.scratch/world-forest-redesign/d1-impl-2/states/D-scene-kit.js

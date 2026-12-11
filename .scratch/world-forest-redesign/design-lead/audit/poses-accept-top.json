@@ -1,4 +1,0 @@
-[
-  { "name": "A20_topdown_core_nofog", "x": 225, "y": 95, "z": 235, "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true, "hideHud": true },
-  { "name": "A21_topdown_world_nofog", "x": 240, "y": 230, "z": 240, "yaw": 0, "pitch": -1.5708, "noFog": true, "fp": true, "hideHud": true }
-]

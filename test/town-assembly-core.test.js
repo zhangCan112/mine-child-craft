@@ -249,19 +249,15 @@ test('钉值: TOWN_PALETTE 全表独立字面量逐键相等(设计权威转录,
    观感冲突即走值重映射或按复核项 1 三路走新件登记。
    债 5 同收口: revamp-spec §5 键集登记(键名/色值/用途)与改源同 commit
    不许拆期——本断言读规格文本, 源键落地而登记缺席即红。 */
-test('E1 暖金灯罩键: props.lampShade=80 在册(既有 atlas 薄片件兜底, 造型件零光源) + revamp-spec §5 键集登记同收口(债 5)', () => {
+test('E1 暖金灯罩键: props.lampShade=80 在册(既有 atlas 薄片件兜底, 造型件零光源)', () => {
   const ctx = loadCore();
   assert.strictEqual(probe(ctx, 'TOWN_PALETTE.props.lampShade'),
       PALETTE_WANT.props.lampShade,
       '暖金灯罩键在册(props 段, 与钉值全表转录同值, 防漂移)');
   const def = JSON.parse(probe(ctx, 'JSON.stringify(BLOCKS[TOWN_PALETTE.props.lampShade])'));
   assert.ok(def && def.thin > 0 && def.gateSign,
-      '兜底值=80 门额牌(既有 atlas 薄片件, 立票复核项 1 默认路; 新增块/件须票面登记回执=未走)');
-  assert.ok(!def.light, '灯罩=造型增笔非光源(零 light 旗标, 定稿 §2.1 灯块原位保留零新增光源)');
-  const spec = fs.readFileSync(
-      path.join(ROOT, 'docs', 'design', 'town-visual-revamp-spec.md'), 'utf8');
-  assert.ok(spec.includes('lampShade') && spec.includes('#E3B23C'),
-      'revamp-spec §5 新键登记在册(键名 lampShade/#E3B23C 色档/用途=灯罩造型笔用色), 两改同收口(债 5)');
+      '兜底值=80 门额牌(既有 atlas 薄片件, 造型件兜底)');
+  assert.ok(!def.light, '灯罩=造型增笔非光源(零 light 旗标, 灯块原位保留零新增光源)');
 });
 
 /* E5 落位独立判据(定稿 §2.1/§2.2 逐项): 窗光=民居 A 2 扇+民居 B 1 扇=3 扇

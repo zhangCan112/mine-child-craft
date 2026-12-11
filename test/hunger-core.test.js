@@ -578,3 +578,26 @@ test('rescue 形状: 只吃 st 零参数注入(不读 config——模型常量�
   assert.strictEqual(HungerCore.rescue(st), st, '就地改账并返回同引用(reset 同款惯例)');
   assert.strictEqual(st.hunger, 4, '9 → 4(floor(9/2))');
 });
+
+test('跨表不漂移: js/items-core.js 全部食物条目营养字段合法且 eatPolicy 端到端通过', () => {
+  coreReady();
+  const ctx = vm.createContext({console: {log() {}, warn() {}, error() {}}});
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'items-core.js'), 'utf8'),
+      ctx, {filename: 'items-core.js'});
+  const items = JSON.parse(vm.runInContext('JSON.stringify(ITEMS)', ctx));
+  const foods = Object.entries(items).filter(([, it]) => 'food' in it);
+  assert.ok(foods.length >= 10, 'ITEMS 应含 ≥10 种食物条目');
+  for (const [id, it] of foods) {
+    assert.ok(typeof it.food === 'number' && it.food > 0, id + ' food 应为正数');
+    assert.ok(typeof it.sat === 'number' && it.sat >= 0, id + ' sat 应为非负数');
+    assert.ok(!('full' in it), id + ' 不应保留已退役的 full 旗标');
+    const st = mkSt({hunger: 8, sat: 1});
+    const r = HungerCore.eatPolicy(st, it, {rnd: () => 0.99, sickExh: H.sickExh});
+    assert.strictEqual(r.canEat, true, id + ' 饥饿态可吃');
+    assert.strictEqual(st.hunger, Math.min(20, 8 + it.food), id + ' hunger 入账准确');
+    assert.ok(Math.abs(st.sat - Math.min(1 + it.sat, st.hunger)) < 1e-9, id + ' sat 入账与上限钳制准确');
+    const stFull = mkSt({hunger: 20, sat: 5});
+    const rFull = HungerCore.eatPolicy(stFull, it, {rnd: () => 0.99, sickExh: H.sickExh});
+    assert.strictEqual(rFull.canEat, !!it.heal, id + ' 满腹语义: 仅 heal 食物可吃');
+  }
+});

@@ -235,20 +235,16 @@ test('IMT-01 薄片 art 化: golden_apple 部件 art=物品 id、尺寸 0.62 与
   assert.deepStrictEqual([...def.fp.rot], [0, -1.5708, 0.4363], 'fp 族不变(第一人称观感不动)');
 });
 
-test('IMT-01 PLATE_COLORS 覆盖: 薄片兜底 49 件逐键登记(未登记回落中性灰=灰板回潮防线)', () => {
-  const {PLATE_COLORS} = loadHeld();
-  const IDS = ['coal', 'charcoal', 'iron_ore', 'iron_ingot', 'iron_nugget', 'gold_ore',
-    'gold_ingot', 'diamond', 'ancient_debris', 'netherite_scrap', 'netherite_ingot',
-    'rotten_flesh', 'bone', 'gunpowder', 'string', 'slimeball', 'ender_pearl',
-    'nether_star', 'phantom_membrane', 'spider_eye', 'magma_cream', 'gold_nugget',
-    'shulker_shell', 'prismarine_shard', 'prismarine_crystals', 'copper_ingot',
-    'ghast_tear', 'wheat', 'wheat_seeds', 'bone_meal', 'clay_ball', 'brick', 'apple',
-    'bread', 'golden_apple', 'raw_beef', 'cooked_beef', 'raw_porkchop', 'cooked_porkchop',
-    'raw_chicken', 'cooked_chicken', 'raw_mutton', 'cooked_mutton', 'leather', 'feather',
-    'door', 'nether_portal', 'bag_upgrade', 'snowball'];
-  for (const id of IDS) {
-    assert.ok(PLATE_COLORS[id] !== undefined, id + ' 应登记 PLATE_COLORS(主色折 24bit)');
+test('IMT-01 PLATE_COLORS 覆盖: 全部非方块薄片兜底物品均已登记 PLATE_COLORS(动态派生自 ITEMS, 禁灰板回潮)', () => {
+  const {HeldItems, ITEMS, PLATE_COLORS} = loadHeld();
+  const SKIP = new Set(['stick', 'blaze_rod', 'lantern']);
+  const plateIds = Object.keys(ITEMS).filter((id) =>
+    !(id in HeldItems.defs) && ITEMS[id].block == null && !ITEMS[id].armor && !SKIP.has(id));
+  assert.ok(plateIds.length >= 49, '动态派生的薄片兜底清单应 ≥49 件, 实得 ' + plateIds.length);
+  for (const id of plateIds) {
+    assert.ok(PLATE_COLORS[id] !== undefined, id + ' 应登记 PLATE_COLORS(主色折 24bit, 禁灰板回落)');
     assert.strictEqual(typeof PLATE_COLORS[id], 'number', id + ' 色值为 24bit 数');
+    assert.notStrictEqual(PLATE_COLORS[id], 0x9aa0a8, id + ' 不应使用中性灰兜底色');
   }
   assert.strictEqual(PLATE_COLORS.golden_apple, 0xf0c53a, '金苹果=ITEM_PIX 主色 #f0c53a(spec 例锚)');
 });

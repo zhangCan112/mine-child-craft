@@ -1,1 +1,0 @@
-    return JSON.parse(w.run('JSON.stringify((function(){' +

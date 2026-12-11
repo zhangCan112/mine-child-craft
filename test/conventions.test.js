@@ -48,7 +48,8 @@ test('规范: 每个模块文件以 "use strict" 开头且有 ==== 包边的头�
     const src = fs.readFileSync(p, 'utf8');
     assert.ok(/^['"]use strict['"];/.test(src), rel(p) + ' 缺 "use strict"; 首行');
     const head = src.split('\n').slice(0, 15).join('\n');
-    assert.ok(/={5,}/.test(head), rel(p) + ' 缺 ==== 包边的模块头注释(契约见 docs/conventions.md)');
+    assert.ok(/={5,}/.test(head),
+        rel(p) + ' 缺 ==== 包边的模块头注释(首 15 行须含至少 5 个 = 的横幅边界)');
   }
 });
 
@@ -437,7 +438,7 @@ test('规范: 假 DOM 元素工厂单一来源 — test/ 禁自定义 fakeEl/mkE
       const allowed = (ALLOW[p] || []).includes(m[1]);
       assert.ok(allowed,
           p + ' 自定义假 DOM 元素工厂 ' + m[1] + ' — 一律 require test/helpers/fake-dom.js ' +
-          '的 mkEl(防「第四站点」, conventions §7.2); 确需专用驱动桩须在此登记例外+理由');
+          '的 mkEl(防非标准假 DOM 漂移); 确需专用驱动桩须在此处 ALLOW 表登记例外+理由');
       hits.push(p);
     }
   }
@@ -637,6 +638,11 @@ test('规范(A2): 模拟漏网 — 缺闭包依赖的装载清单被守门拦下
       missing: ['js/config.js'],
     },
     {
+      relPath: 'test/helpers/fixture-harness-split-string.js',
+      text: 'load([\n  \'js/vox\' + \'el.js\',\n]);\n',
+      missing: ['js/config.js', 'js/shape-core.js'],
+    },
+    {
       relPath: 'test/helpers/fixture-harness-compliant.js',
       text: 'load([\n  \'js/config.js\',\n  \'js/shape-core.js\',\n' +
           '  \'js/voxel.js\',\n  \'js/mesh-core.js\',\n]);\n',
@@ -688,6 +694,6 @@ test('规范(§7.7): eslint 全局 ignores 豁免 .scratch/ 与 .code-review-gra
   for (const dir of ['.scratch/', '.code-review-graph/']) {
     assert.ok(entries.includes(dir),
         'eslint 全局 ignores 缺 ' + dir + ' — .scratch 探针坏档会以解析错误致红' +
-        '(DLG-01 先例, 口径见 docs/conventions.md §7.7)');
+        'eslint 全局 ignores 缺 ' + dir + ' — .scratch 探针坏档会以解析错误致红');
   }
 });

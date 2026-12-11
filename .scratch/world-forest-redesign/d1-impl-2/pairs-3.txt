@@ -1,3 +1,0 @@
-# ③ 改断言: 两个文件取 ③ 态(其余 ③ 文件直接 add 工作区)
-test/adventure-paths-build.test.js=.scratch/world-forest-redesign/d1-impl-2/states/A-adventure-paths-build.test.js
-test/adventure-grove-build.test.js=.scratch/world-forest-redesign/d1-impl-2/states/A-adventure-grove-build.test.js

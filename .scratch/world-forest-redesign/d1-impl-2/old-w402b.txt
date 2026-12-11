@@ -1,1 +1,0 @@
-      ' return {area: area, exp: exp, coreN: coreN, nearN: nearN}; })()'));

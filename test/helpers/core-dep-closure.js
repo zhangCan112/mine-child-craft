@@ -18,9 +18,11 @@ const normLiteral = (lit) => {
 module.exports.scanCoreDepClosure = function scanCoreDepClosure(entries, depsMap) {
   const violations = [];
   for (const entry of entries) {
-    /* 剥块注释与行注释(与 T-W6a C2 守门同口径), 注释里的字面量不计 */
+    /* 剥块注释与行注释(与 T-W6a C2 守门同口径), 注释里的字面量不计;
+       折叠相邻字符串字面量拼接('a' + 'b' -> 'ab'), 防止拆串绕过闭包守门 */
     const clean = entry.text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
-        .map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+        .map((l) => l.replace(/\/\/.*$/, '')).join('\n')
+        .replace(/'([^']*)'\s*\+\s*'([^']*)'/g, '\'$1$2\'');
     const present = new Set();
     for (const lit of (clean.match(/'[^']*'/g) || [])) {
       const m = normLiteral(lit);
