@@ -62,7 +62,7 @@ func _refresh(_p: Variant = null) -> void:
 	var def: McItemDef = null
 	if not st.is_empty() and Mc.items.has(st.item_id):
 		def = Mc.items.get_def(st.item_id)
-	_arm.visible = def == null
+	_arm.visible = true
 	_sprite.visible = def != null and def.place_block == &""
 	_cube.visible = def != null and def.place_block != &""
 	if _sprite.visible:

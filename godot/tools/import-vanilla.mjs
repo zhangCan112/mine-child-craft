@@ -27,6 +27,7 @@ const MAP = [
   {jar: 'data/minecraft/loot_table', rel: 'loot_table', want: 1237},
   {jar: 'data/minecraft/tags', rel: 'tags', want: 562},
   {jar: 'assets/minecraft/textures/gui', rel: 'textures/gui', want: 545},
+  {jar: 'assets/minecraft/textures/entity/chest', rel: 'textures/entity/chest', want: 10},
   {jar: 'assets/minecraft/font', rel: 'font', want: 7},
 ];
 

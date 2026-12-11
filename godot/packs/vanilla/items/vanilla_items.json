@@ -1044,5 +1044,16 @@
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/seagrass.png"
+  },
+  {
+    "id": "minecraft:chest",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:chest",
+    "icon": "res://packs/vanilla/textures/item/chest.png"
   }
 ]

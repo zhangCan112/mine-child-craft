@@ -33,16 +33,20 @@ const ITEM_EXTRA = [
   'phantom_membrane', 'glowstone_dust', 'sugar', 'glass_bottle', 'copper_ingot', 'wheat',
   'beetroot', 'leather', 'feather', 'rabbit_hide', 'rabbit_foot', 'mutton', 'wool', 'bamboo',
   'golden_apple', 'golden_carrot', 'cod', 'salmon', 'pufferfish', 'tropical_fish', 'ink_sac',
-  'bone_meal', 'seagrass',
+  'bone_meal', 'seagrass', 'chest',
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
   wool: 'block/white_wool',
 };
+const GENERATED_ITEM_ICONS = new Set(['chest']);
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
 ];
-const ITEMS_SYNTHETIC = {wool: {name: 'wool', displayName: 'Wool', stackSize: 64}};
+const ITEMS_SYNTHETIC = {
+  wool: {name: 'wool', displayName: 'Wool', stackSize: 64},
+  chest: {name: 'chest', displayName: 'Chest', stackSize: 64},
+};
 const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond'};
 
 const CROSS_FLOOR = new Set([
@@ -209,8 +213,11 @@ function bake() {
       if (alias !== undefined) return path.posix.basename(alias);
       return n;
     };
+    const generatedIcon = (n) => path.join(PACK, 'textures', 'item', `${n}.png`);
     if (fs.existsSync(iconSrc(name))) {
       def.icon = `res://packs/vanilla/textures/item/${iconDst(name)}.png`;
+    } else if (GENERATED_ITEM_ICONS.has(name) && fs.existsSync(generatedIcon(name))) {
+      def.icon = `res://packs/vanilla/textures/item/${name}.png`;
     } else if (def.place_block !== '') {
       def.icon = blockIcon(name);
     }

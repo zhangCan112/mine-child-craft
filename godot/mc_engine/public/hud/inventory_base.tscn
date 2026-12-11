@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/internal/hud/hud_screen.gd" id="1_scr"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
 [ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_preview.gd" id="6_prev"]
 
 [sub_resource type="Resource" id="inv_craft"]
 script = ExtResource("4_grid")
@@ -87,6 +88,14 @@ offset_bottom = 54.0
 offset_top = 54.0
 offset_right = 18.0
 offset_bottom = 72.0
+
+[node name="Preview" type="SubViewportContainer" parent="."]
+offset_left = 25.0
+offset_top = 8.0
+offset_right = 75.0
+offset_bottom = 80.0
+mouse_filter = 2
+script = ExtResource("6_prev")
 
 [node name="Main" type="Control" parent="."]
 offset_left = 8.0

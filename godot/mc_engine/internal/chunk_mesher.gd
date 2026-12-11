@@ -69,9 +69,12 @@ static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, g
 		if xc < 0:
 			xc = placeholder
 		return PackedInt32Array([xc, xc, xc, xc, xc, xc])
+	var front_c: int = slot_cell.call(&"front")
 	var cells := PackedInt32Array()
 	for f in range(6):
 		var c: int = slot_cell.call(FACE_SLOT[f])
+		if f == 5 and front_c >= 0:
+			c = front_c
 		cells.append(c if c >= 0 else placeholder)
 	return cells
 

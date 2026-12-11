@@ -53,6 +53,15 @@
       "32": "煤矿 py 下界 32（ore_coal 同源结构常量）与 SHA 摘要长度"
     },
     "godot/mc_engine/internal/placeholder_atlas.gd": { "256": "占位图集 256×256 / 16×16 格 ×16px 的结构常量（票 W1-01 验收 4）" },
+    "godot/mc_engine/internal/hud/hud_preview.gd": {
+      "0.0": "yaw 缺省角（结构缺省）",
+      "0.012": "预览每刻转身角速度（HUD 展示常量，非玩法数值）",
+      "0.9": "模型重心高度 / 相机取景中枢（HUD 展示常量）",
+      "32.0": "预览相机 fov（HUD 展示常量）",
+      "0.15": "相机取景上移量（HUD 展示常量）",
+      "4.2": "相机取景距离（HUD 展示常量）",
+      "0.45": "预览补光俯仰角（HUD 展示常量）"
+    },
     "godot/mc_engine/internal/world_topology.gd": {
       "24": "区块结构常量（票 W1-03 契约，§5.5 登记）",
       "64": "区块结构常量：MIN_Y 与区段换算（票 W1-03 契约）",

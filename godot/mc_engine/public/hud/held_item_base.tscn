@@ -15,7 +15,7 @@ texture_filter = 0
 
 [sub_resource type="BoxMesh" id="mesh_cube"]
 material = SubResource("mat_cube")
-size = Vector3(0.35, 0.35, 0.35)
+size = Vector3(0.32, 0.32, 0.32)
 
 [node name="HeldItem" type="SubViewportContainer"]
 mouse_filter = 2
@@ -29,24 +29,24 @@ transparent_bg = true
 fov = 70.0
 
 [node name="Light" type="DirectionalLight3D" parent="Viewport"]
-rotation = Vector3(-0.7, 0.6, 0)
+rotation = Vector3(-0.9, -0.55, 0)
 
 [node name="Hand" type="Node3D" parent="Viewport"]
-position = Vector3(0.55, -0.45, -0.85)
-rotation = Vector3(0.15, -0.3, 0.1)
+position = Vector3(0.5, -0.34, -0.64)
+rotation = Vector3(0.15, -0.35, 0.1)
 
 [node name="Arm" type="MeshInstance3D" parent="Viewport/Hand"]
-position = Vector3(0, -0.05, -0.25)
-rotation = Vector3(0.45, 0, 0)
+position = Vector3(0.16, -0.26, 0.12)
+rotation = Vector3(0.6, -0.4, -0.25)
 mesh = SubResource("mesh_arm")
 
 [node name="ItemSprite" type="Sprite3D" parent="Viewport/Hand"]
-position = Vector3(0.05, 0.05, -0.15)
-pixel_size = 0.0625
+position = Vector3(0, 0.2, -0.45)
+pixel_size = 0.022
 texture_filter = 0
 visible = false
 
 [node name="BlockCube" type="MeshInstance3D" parent="Viewport/Hand"]
-position = Vector3(0.05, 0.05, -0.25)
+position = Vector3(0, 0.2, -0.5)
 mesh = SubResource("mesh_cube")
 visible = false

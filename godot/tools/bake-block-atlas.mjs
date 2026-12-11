@@ -27,7 +27,7 @@ const FACES = {
   water: {top: 'water_still', side: 'water_still', bottom: 'water_still'},
   snow_block: {top: 'snow', side: 'snow', bottom: 'snow'},
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
-  chest: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  chest: {top: 'chest_top', side: 'chest_side', bottom: 'chest_bottom', front: 'chest_front'},
 };
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
@@ -153,6 +153,45 @@ function animMeta(name, img) {
   return {frames, frametime};
 }
 
+const CHEST_PNG = path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'normal.png');
+const CHEST_ICON_OUT = path.join(PACK, 'textures', 'item', 'chest.png');
+
+const chestCells = (() => {
+  let memo = null;
+  return () => {
+    if (memo !== null) return memo;
+    const img = decodePng(fs.readFileSync(CHEST_PNG));
+    const px = (x, y) => {
+      const o = (y * img.w + x) * 4;
+      return img.rgba.slice(o, o + 4);
+    };
+    const tile = (x, y) => {
+      const out = new Uint8Array(CELL_PX * CELL_PX * 4);
+      for (let r = 0; r < 14; r++) {
+        for (let c = 0; c < 14; c++) out.set(px(x + c, y + r), ((r + 1) * CELL_PX + c + 1) * 4);
+      }
+      return out;
+    };
+    const stack = (x) => {
+      const out = new Uint8Array(CELL_PX * CELL_PX * 4);
+      const rows = [[14, 4, 1], [33, 10, 5]];
+      for (const [y0, n, dst] of rows) {
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < 14; c++) out.set(px(x + c, y0 + r), ((dst + r) * CELL_PX + c + 1) * 4);
+        }
+      }
+      return out;
+    };
+    memo = {
+      chest_top: tile(14, 0),
+      chest_bottom: tile(14, 19),
+      chest_side: stack(0),
+      chest_front: stack(42),
+    };
+    return memo;
+  };
+})();
+
 function bake() {
   const defs = JSON.parse(fs.readFileSync(path.join(PACK, 'blocks', 'vanilla_blocks.json'), 'utf8'));
   const blocks = {};
@@ -173,6 +212,7 @@ function bake() {
   const anims = {};
   let slotTotal = 0;
   for (const name of texNames) {
+    if (chestCells()[name] !== undefined) continue;
     const file = path.join(BLOCK_TEX, `${name}.png`);
     if (!fs.existsSync(file)) throw new Error(`贴图缺失 raw/textures/block/${name}.png（raw/ 由 node godot/tools/import-vanilla.mjs 解出）`);
     const img = decodePng(fs.readFileSync(file));
@@ -212,7 +252,10 @@ function bake() {
   }
   const slotOf = (name) => {
     if (cache.has(name)) return cache.get(name);
-    const img = decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
+    const synth = chestCells()[name];
+    let img = null;
+    if (synth !== undefined) img = {w: CELL_PX, h: CELL_PX, rgba: synth};
+    else img = decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
     let cell = 0;
     while (used.has(cell)) cell++;
     if (cell >= grid * grid) throw new Error(`图集 ${grid}×${grid} 格已满（${name}.png 无处安放）`);
@@ -245,13 +288,14 @@ function bake() {
   }
   for (let i = 3; i < atlas.length; i += 4) if (atlas[i] < 255) transparent += 1;
   const png = encodePng(size, size, atlas);
+  const iconPng = encodePng(CELL_PX, CELL_PX, chestCells().chest_front);
   const json = JSON.stringify({_meta: {
     size, grid, cell_px: CELL_PX, png_sha1: sha1(png), png_bytes: png.length,
     blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent_pixels: transparent,
     ...(Object.keys(animOut).length > 0 ? {anim: animOut} : {}),
     source: 'packs/vanilla/textures/block（W3-04 import-vanilla 抽取）；分面表 tools/bake-block-atlas.mjs FACES',
   }, ...Object.fromEntries(Object.entries(mapping))}, null, 2) + '\n';
-  return {png, json, meta: {size, grid, blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent, bytes: png.length}};
+  return {png, json, iconPng, meta: {size, grid, blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent, bytes: png.length}};
 }
 
 const RAW_MODELS = path.join(PACK, 'raw', 'models', 'block');
@@ -339,6 +383,8 @@ function writeOut(r) {
   fs.mkdirSync(OUT_DIR, {recursive: true});
   fs.writeFileSync(PNG_OUT, r.png);
   fs.writeFileSync(JSON_OUT, r.json);
+  fs.mkdirSync(path.dirname(CHEST_ICON_OUT), {recursive: true});
+  fs.writeFileSync(CHEST_ICON_OUT, r.iconPng);
 }
 
 function writeTints() {
@@ -350,13 +396,16 @@ function writeTints() {
 
 function verify() {
   const bad = [];
-  for (const f of [PNG_OUT, JSON_OUT]) if (!fs.existsSync(f)) bad.push(`${path.basename(f)}: 文件缺失`);
+  const files = [PNG_OUT, JSON_OUT, CHEST_ICON_OUT];
+  for (const f of files) if (!fs.existsSync(f)) bad.push(`${path.basename(f)}: 文件缺失`);
   if (bad.length === 0) {
     const r = bake();
     const diskPng = fs.readFileSync(PNG_OUT);
     const diskJson = fs.readFileSync(JSON_OUT, 'utf8');
+    const diskIcon = fs.readFileSync(CHEST_ICON_OUT);
     if (sha1(diskPng) !== sha1(r.png)) bad.push('block_atlas.png: 与内存重烘不一致');
     if (diskJson !== r.json) bad.push('block_atlas.json: 与内存重烘不一致');
+    if (sha1(diskIcon) !== sha1(r.iconPng)) bad.push('item/chest.png: 与内存重烘不一致');
     const meta = JSON.parse(diskJson)._meta;
     if (meta.png_sha1 !== sha1(diskPng)) bad.push('block_atlas.json._meta.png_sha1 != 落盘 PNG sha1');
   }
@@ -367,7 +416,7 @@ function verify() {
     console.error(`verify FAIL:\n${bad.join('\n')}`);
     return false;
   }
-  console.log('verify OK: block_atlas.png / block_atlas.json / block_tints.json 全部一致');
+  console.log('verify OK: block_atlas.png / block_atlas.json / item/chest.png / block_tints.json 全部一致');
   return true;
 }
 

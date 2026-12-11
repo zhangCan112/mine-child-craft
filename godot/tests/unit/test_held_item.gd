@@ -23,7 +23,7 @@ func before_all() -> void:
 func after_all() -> void:
 	await Mc.game.end_world(false)
 	Mc.packs.unload(&"vanilla")
-	Mc.hud._current_skin = &"mc_bare"
+	Mc.hud.set_skin(&"mc_bare")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for a: StringName in [&"attack"]:
 		if InputMap.has_action("mc_" + String(a)):
@@ -71,7 +71,8 @@ func test_held_modes() -> void:
 	_slot(0, PLANKS, 37)
 	_held._refresh()
 	assert_true(_cube().visible, "place_block → BlockCube")
-	assert_false(_arm().visible and _sprite().visible, "BlockCube 独占")
+	assert_true(_arm().visible, "持方块 → Arm 仍可见")
+	assert_false(_sprite().visible, "BlockCube 时 ItemSprite 隐藏")
 	assert_eq(_cube_tex(), Mc.items.get_def(PLANKS).icon, "albedo_texture == def.icon")
 	_slot(0, STICK, 12)
 	_held._refresh()
@@ -150,7 +151,45 @@ func test_swing_loop_while_held() -> void:
 	var expected := t0 if d2 % t0 == 0 else t0 - (d2 % t0)
 	assert_eq(_held._t, expected, "续挥按 T 循环（实过 %d 刻）" % d2)
 	Input.action_release(&"mc_attack")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	Input.parse_input_event(up)
 	await _ticks(t0 + 1)
 	assert_eq(_held._t, 0, "松手 → 挥完即停")
 	await _ticks(3)
 	assert_eq(_held._t, 0, "松手后不再续挥")
+
+func test_held_item_sizing() -> void:
+	_slot(0, STICK, 12)
+	_held._refresh()
+	assert_true(_sprite().visible, "前置：ItemSprite 可见")
+	assert_between(_sprite().pixel_size * 16.0, 0.3, 0.4, "16px 图标 0.3–0.4 世界单位")
+	_slot(0, PLANKS, 1)
+	_held._refresh()
+	assert_true(_cube().visible, "前置：BlockCube 可见")
+	var cube := _cube().mesh as BoxMesh
+	assert_between(cube.size.x, 0.25, 0.4, "方块边长 0.25–0.4 世界单位")
+	_slot(0, &"")
+
+func test_desktop_arm_skin() -> void:
+	Mc.hud.set_skin(&"java_desktop")
+	_held = Mc.hud._residents.get(&"held_item")
+	assert_not_null(_held, "java_desktop held_item 常驻")
+	assert_true(String(_held.scene_file_path).contains("java_desktop/held_item"),
+		"皮肤场景覆盖 held_item（实际 %s）" % _held.scene_file_path)
+	_slot(0, &"")
+	_held._refresh()
+	assert_true(_arm().visible, "空手 → Arm 可见")
+	var mesh := _arm().mesh
+	assert_true(mesh is ArrayMesh, "手臂为 UV ArrayMesh（非纯色 BoxMesh）")
+	if mesh is ArrayMesh and (mesh as ArrayMesh).get_surface_count() > 0:
+		var mat := (mesh as ArrayMesh).surface_get_material(0) as StandardMaterial3D
+		assert_not_null(mat, "手臂材质存在")
+		assert_not_null(mat.albedo_texture, "手臂贴图非空（玩家皮肤）")
+	_slot(0, STICK, 12)
+	_held._refresh()
+	assert_true(_arm().visible, "持物 → Arm 仍可见")
+	_slot(0, &"")
+	Mc.hud.set_skin(&"mc_bare")
+	_held = Mc.hud._residents.get(&"held_item")

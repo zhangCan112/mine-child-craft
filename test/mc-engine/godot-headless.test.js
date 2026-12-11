@@ -57,6 +57,7 @@ const BASELINE_SEC = {
   'test_chunk_column.gd': 1,
   'test_block_group.gd': 1, 'test_tree_fell.gd': 6,
   'test_hud_close.gd': 1, 'test_hud_chest.gd': 1, 'test_vanilla_hud.gd': 1,
+  'test_hud_preview.gd': 1, 'test_chest_look.gd': 1,
   'test_game_start.gd': 11,
 };
 
