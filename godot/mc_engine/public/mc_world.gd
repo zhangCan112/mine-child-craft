@@ -558,7 +558,7 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i, old_st: McBlockState, blo
 		if not _light_cols.has(c):
 			_light_cols[c] = {}
 		_light_cols[c][Vector2i(p.x, p.z)] = true
-	if em_changed:
+	if em_changed or op_changed:
 		_light_block[c] = true
 	_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
 		_streamer._light_job.bind(c.x, c.y))

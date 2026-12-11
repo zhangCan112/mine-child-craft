@@ -83,6 +83,11 @@ func test_play_scene_smoke_six() -> void:
 	assert_true(Mc.world.get_block(foot).is_air(), "② 脚下格变空气（≤ 60 tick）")
 	assert_eq(_count_items(), n0 + 1, "② 掉落 mc:item + 1")
 	print("PLAY_SMOKE dig=%d ticks" % dig)
+	var drain := 0
+	while drain < 300 and Mc.game._scheduler.pending() > 0:
+		drain += 1
+		await get_tree().physics_frame
+	await get_tree().process_frame
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 5))
 	var slot := -1
 	for i in range(9):
@@ -101,12 +106,12 @@ func test_play_scene_smoke_six() -> void:
 		if not Mc.world.get_block(place).is_air():
 			break
 		Input.action_press(&"mc_use")
-		await get_tree().physics_frame
+		await _ticks(2)
 		Input.action_release(&"mc_use")
-		await get_tree().process_frame
+		await _ticks(1)
 		if Mc.world.get_block(place).is_air():
 			p._try_use(p.look_target())
-			await get_tree().process_frame
+			await _ticks(1)
 	placed = not Mc.world.get_block(place).is_air()
 	assert_true(placed, "③ 目标格非空气")
 	assert_eq(p.inventory.get_slot(slot).count, 4, "③ 手持 5 → 4")

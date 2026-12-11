@@ -239,8 +239,8 @@ static func _height_or_floor(col, hm: int) -> int:
 		return WorldTopology._MIN_Y
 	return hm
 
-static func sky_spread(world, c: Vector2i) -> Dictionary:
-	var st := sky_spread_new(world, c)
+static func sky_spread(world, c: Vector2i, cols: Array = []) -> Dictionary:
+	var st := sky_spread_new(world, c, cols)
 	while sky_spread_step(world, st, false):
 		pass
 	return st.changed
@@ -266,10 +266,13 @@ class _SkyState extends RefCounted:
 	var pops: int = 0
 	var force_yield: bool = false
 	var allow_yield: bool = false
+	var cols: Array = []
+	var seeded: Dictionary = {}
 
-static func sky_spread_new(world, c: Vector2i) -> _SkyState:
+static func sky_spread_new(world, c: Vector2i, cols: Array = []) -> _SkyState:
 	var st := _SkyState.new()
 	st.c = c
+	st.cols = cols
 	st.center = _col_of(world, c)
 	if st.center == null:
 		st.phase = 3
@@ -317,6 +320,7 @@ static func sky_spread_step(world, st: _SkyState, allow_yield: bool) -> bool:
 			_sky_spread_seed_col(st, col, dx, dz)
 		st.seed_k = k + 1
 		if st.seed_k >= st.ncols.size():
+			_seed_cols(world, st)
 			st.phase = 2
 			st.lvl = MAX_LEVEL
 			break
@@ -329,9 +333,10 @@ static func sky_spread_step(world, st: _SkyState, allow_yield: bool) -> bool:
 		while not bucket.is_empty():
 			var p: Vector3i = bucket.pop_back()
 			if st.lvl < MAX_LEVEL:
-				if not _sky_write(world, st.center, c, st.margin, p, st.lvl):
+				var w: int = _sky_write(world, st.center, c, st.margin, p, st.lvl)
+				if w == 0:
 					continue
-				if (p.x >> 4) == c.x and (p.z >> 4) == c.y:
+				if w == 1 and (p.x >> 4) == c.x and (p.z >> 4) == c.y:
 					st.changed[WorldTopology.section_of(p.y)] = true
 			if st.lvl <= 1:
 				continue
@@ -430,20 +435,44 @@ static func _sky_of(world, skycaches: Dictionary, margin: Dictionary, p: Vector3
 		return MAX_LEVEL if p.y >= hm else 0
 	return arr[_cell_i(p)]
 
-static func _sky_write(world, center, c: Vector2i, margin: Dictionary, p: Vector3i, lvl: int) -> bool:
+static func _seed_cols(world, st: _SkyState) -> void:
+	var c: Vector2i = st.c
+	var side: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for colp: Vector2i in st.cols:
+		var bx: int = c.x * WorldTopology._SECTION + colp.x
+		var bz: int = c.y * WorldTopology._SECTION + colp.y
+		for wy in range(WorldTopology._WORLD_H):
+			var p := Vector3i(bx, WorldTopology._MIN_Y + wy, bz)
+			if _op_of(world, st.opcaches, p) >= MAX_LEVEL:
+				continue
+			for d: Vector2i in side:
+				var q := Vector3i(p.x + d.x, p.y, p.z + d.y)
+				if st.seeded.has(q):
+					continue
+				var lvl: int = _sky_of(world, st.skycaches, st.margin, q)
+				if lvl < 2:
+					continue
+				if _edge_dist(q, c) >= lvl:
+					continue
+				st.seeded[q] = true
+				st.buckets[lvl].append(q)
+
+static func _sky_write(world, center, c: Vector2i, margin: Dictionary, p: Vector3i, lvl: int) -> int:
 	var in_center := (p.x >> 4) == c.x and (p.z >> 4) == c.y
 	if in_center:
 		var sec0 = center.section_at(WorldTopology.section_of(p.y))
 		if sec0 != null:
 			var ic := _cell_i(p)
-			if sec0.sky[ic] >= lvl:
-				return false
+			if sec0.sky[ic] > lvl:
+				return 0
+			if sec0.sky[ic] == lvl:
+				return 2
 			sec0.sky[ic] = lvl
-			return true
+			return 1
 	if int(margin.get(p, -1)) >= lvl:
-		return false
+		return 0
 	margin[p] = lvl
-	return true
+	return 1
 
 static func relight(world, c: Vector2i, cols: Array, need_block: bool = true) -> Dictionary:
 	var changed: Dictionary = {}
@@ -459,7 +488,7 @@ static func relight(world, c: Vector2i, cols: Array, need_block: bool = true) ->
 	var bch := block_apply(world, c)
 	for k: int in bch.keys():
 		changed[k] = true
-	var sch := sky_spread(world, c)
+	var sch := sky_spread(world, c, cols)
 	for k: int in sch.keys():
 		changed[k] = true
 	return changed

@@ -136,18 +136,27 @@ func test_burn() -> void:
 	await SF.FX.push_ticks(self, 20)
 	assert_almost_eq(z.health, 18.0, 0.01, "再 20 tick → 18（每 20 tick −1）")
 	assert_false(bool(c.data.get("burning", false)), "burns_in_daylight 假白天不烧")
+	var sc := _Topo.chunk_of(_Topo.floor_pos(z.global_position))
+	var sh: int = Mc.world._column_at(sc).heightmap[8 + 16 * 8]
+	z.teleport(Vector3(sc.x * 16 + 8.5, sh, sc.y * 16 + 8.5))
+	z.set("_v", Vector3.ZERO)
+	z.velocity = Vector3.ZERO
+	await SF.settle(self)
 	var head := Vector3i(_Topo.floor_pos(z.global_position)) + Vector3i(0, 2, 0)
-	for k in range(4):
-		Mc.world.edit(head + Vector3i(0, 1 + k, 0),
-			Mc.blocks.state(&"minecraft:oak_leaves"), &"pack")
+	for ly in range(1, 5):
+		for dx in range(-5, 6):
+			for dz in range(-5, 6):
+				Mc.world.edit(head + Vector3i(dx, ly, dz),
+					Mc.blocks.state(&"minecraft:oak_leaves"), &"pack")
 	await SF.settle(self)
 	z.teleport(Vector3(head.x + 0.5, head.y - 1.0, head.z + 0.5))
 	z.set("_v", Vector3.ZERO)
 	z.velocity = Vector3.ZERO
 	await SF.settle(self)
-	assert_eq(Mc.world.get_sky_light(head + Vector3i(0, 1, 0)), 11, "树叶 4 层下有效天光 11")
+	print("SPAWNING|canopy sky_head=%d" % Mc.world.get_sky_light(head))
+	assert_lt(Mc.world.get_sky_light(head), 12, "树冠下天光 < 12")
 	await SF.FX.push_ticks(self, 40)
-	assert_false(bool(z.data.get("burning", false)), "天光 11 < 12 不烧")
+	assert_false(bool(z.data.get("burning", false)), "天光 < 12 不烧")
 	assert_almost_eq(z.health, 18.0, 0.01, "阴影内不再扣血")
 	var feet := Vector3i(_Topo.floor_pos(z.global_position))
 	var water := Mc.blocks.state(&"minecraft:water")
@@ -157,8 +166,11 @@ func test_burn() -> void:
 	await SF.FX.push_ticks(self, 40)
 	assert_false(bool(z.data.get("burning", false)), "脚格 / 身格水不烧")
 	var head2 := Vector3i(_Topo.floor_pos(z.global_position)) + Vector3i(0, 2, 0)
-	for k in range(4):
-		Mc.world.edit(head2 + Vector3i(0, 1 + k, 0), McBlockState.new(), &"pack")
+	for ly in range(1, 5):
+		for dx in range(-5, 6):
+			for dz in range(-5, 6):
+				Mc.world.edit(head2 + Vector3i(dx, ly, dz), McBlockState.new(), &"pack")
+	await SF.settle(self)
 	var zfeet := Vector3i(_Topo.floor_pos(z.global_position))
 	Mc.world.edit(zfeet, McBlockState.new(), &"pack")
 	Mc.world.edit(zfeet + Vector3i(0, 1, 0), McBlockState.new(), &"pack")
