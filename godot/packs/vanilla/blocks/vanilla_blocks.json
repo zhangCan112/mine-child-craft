@@ -1158,5 +1158,30 @@
     "inventory_size": 0,
     "screen": "",
     "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:chest",
+    "properties": {},
+    "tags": [
+      "minecraft:features_cannot_replace",
+      "minecraft:guarded_by_piglins",
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 27,
+    "screen": "chest",
+    "sound_group": "wood"
   }
 ]

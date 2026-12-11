@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/internal/hud/hud_furnace.gd" id="1_scr"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
 
 [sub_resource type="Resource" id="inv_slot"]
 script = ExtResource("3_inv")
@@ -36,37 +37,40 @@ text = "furnace"
 
 [node name="Input" type="Control" parent="."]
 offset_left = 56.0
-offset_top = 30.0
+offset_top = 17.0
 offset_right = 74.0
-offset_bottom = 48.0
+offset_bottom = 35.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_slot")
 cell_size = Vector2(18, 18)
 
 [node name="Fuel" type="Control" parent="."]
 offset_left = 56.0
-offset_top = 66.0
+offset_top = 53.0
 offset_right = 74.0
-offset_bottom = 84.0
+offset_bottom = 71.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_slot")
 cell_size = Vector2(18, 18)
 
 [node name="Output" type="Control" parent="."]
-offset_left = 110.0
-offset_top = 48.0
-offset_right = 128.0
-offset_bottom = 66.0
+offset_left = 114.0
+offset_top = 35.0
+offset_right = 132.0
+offset_bottom = 53.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_slot")
 interaction_mode = 1
 cell_size = Vector2(18, 18)
 
 [node name="Flame" type="TextureProgressBar" parent="."]
 offset_left = 56.0
-offset_top = 17.0
+offset_top = 36.0
 offset_right = 70.0
-offset_bottom = 31.0
+offset_bottom = 50.0
 max_value = 1.0
 step = 0.001
 fill_mode = 3
@@ -86,6 +90,7 @@ offset_top = 84.0
 offset_right = 170.0
 offset_bottom = 138.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")
 cell_size = Vector2(18, 18)
 
@@ -95,5 +100,6 @@ offset_top = 142.0
 offset_right = 170.0
 offset_bottom = 160.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")
 cell_size = Vector2(18, 18)

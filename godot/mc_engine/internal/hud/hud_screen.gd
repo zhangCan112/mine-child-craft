@@ -40,6 +40,9 @@ func bind(model) -> void:
 		_container = model
 		var rows := ceili(_container.size / float(HOTBAR_COLS))
 		_bridge_grid($"Main", _container, 0, HOTBAR_COLS, rows)
+		if screen_id == &"chest" and Mc.game != null and Mc.game.player != null:
+			_player = Mc.game.player
+			bind_player_views($"PlayerMain", $"Hotbar", _player.inventory, _bridges)
 	_crafting = _Crafting.new()
 	_crafting.setup(_craft, craft_width, _result,
 		_player.inventory if _player != null else null)
@@ -118,7 +121,7 @@ func _on_drop_outside(event: InputEvent, _item: ItemStack) -> void:
 			grabbed.update_stack(null)
 
 func _connect_tooltips() -> void:
-	for view_path in ["Craft", "Result", "Main", "Hotbar"]:
+	for view_path in ["Craft", "Result", "Main", "Hotbar", "PlayerMain"]:
 		var view: InventoryView = get_node_or_null(view_path)
 		if view == null:
 			continue

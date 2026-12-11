@@ -36,6 +36,10 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"test:w7m")
 
+func after_all() -> void:
+	Mc.entities._rollback(&"test:w7m")
+	_defs_done = false
+
 func _rule_hook(name: StringName, default: Variant) -> Variant:
 	return _rules.get(name, default)
 

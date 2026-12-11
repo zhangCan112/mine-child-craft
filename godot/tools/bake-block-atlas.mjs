@@ -27,6 +27,7 @@ const FACES = {
   water: {top: 'water_still', side: 'water_still', bottom: 'water_still'},
   snow_block: {top: 'snow', side: 'snow', bottom: 'snow'},
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
+  chest: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
 };
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {

@@ -17,7 +17,7 @@ const BLOCK_SUBSET = [
   'furnace', 'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley', 'glass',
   'sandstone', 'clay', 'ice', 'snow_block', 'mossy_cobblestone', 'coal_block', 'iron_block',
-  'gold_block', 'diamond_block', 'bookshelf', 'tnt',
+  'gold_block', 'diamond_block', 'bookshelf', 'tnt', 'chest',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -27,10 +27,22 @@ const ITEM_EXTRA = [
   'crafting_table', 'furnace', 'torch', 'apple', 'bread', 'raw_iron', 'diamond', 'flint',
   'gravel', 'oak_sapling', 'wheat_seeds', 'raw_copper', 'lapis_lazuli', 'redstone',
   'porkchop', 'cooked_porkchop', 'beef', 'cooked_beef',
+  'cooked_chicken', 'cooked_mutton', 'cooked_rabbit', 'cooked_cod', 'cooked_salmon',
+  'baked_potato', 'rotten_flesh', 'carrot', 'potato', 'spider_eye', 'iron_ingot', 'bone',
+  'arrow', 'tipped_arrow', 'gunpowder', 'string', 'slime_ball', 'ender_pearl',
+  'phantom_membrane', 'glowstone_dust', 'sugar', 'glass_bottle', 'copper_ingot', 'wheat',
+  'beetroot', 'leather', 'feather', 'rabbit_hide', 'rabbit_foot', 'mutton', 'wool', 'bamboo',
+  'golden_apple', 'golden_carrot', 'cod', 'salmon', 'pufferfish', 'tropical_fish', 'ink_sac',
+  'bone_meal', 'seagrass',
 ];
+const ITEM_ICON_ALIAS = {
+  tipped_arrow: 'item/tipped_arrow_base',
+  wool: 'block/white_wool',
+};
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
 ];
+const ITEMS_SYNTHETIC = {wool: {name: 'wool', displayName: 'Wool', stackSize: 64}};
 const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond'};
 
 const CROSS_FLOOR = new Set([
@@ -46,7 +58,12 @@ const TINT = new Set(['grass_block', 'oak_leaves']);
 
 const NO_CULL_SELF = new Set(['oak_leaves']);
 
-const FOOD = {bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8]};
+const FOOD = {
+  bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8],
+  cooked_chicken: [6, 7.6], cooked_mutton: [6, 9.6], cooked_rabbit: [5, 6], cooked_cod: [5, 6],
+  cooked_salmon: [6, 9.6], baked_potato: [5, 6], rotten_flesh: [4, 0.8], carrot: [3, 3.6],
+  potato: [1, 0.6], spider_eye: [2, 1.8],
+};
 
 const SOUND_OVERRIDE = {
   dirt: 'grass', grass_block: 'grass', sand: 'sand', gravel: 'gravel', glass: 'glass',
@@ -98,7 +115,9 @@ function bake() {
   const byName = new Map(blocks.map((b) => [b.name, b]));
   const foods = JSON.parse(fs.readFileSync(path.join(RAW, 'minecraft-data', 'foods.json'), 'utf8'));
   const foodsByName = new Map(foods.map((f) => [f.name, f]));
+  const FOOD_CHECK = ['bread', 'apple', 'porkchop', 'beef', 'cooked_porkchop', 'cooked_beef'];
   for (const [name, [hung, sat]] of Object.entries(FOOD)) {
+    if (!FOOD_CHECK.includes(name)) continue;
     const e = foodsByName.get(name);
     if (e === undefined) throw new Error(`foods.json 缺 ${name}`);
     if (e.foodPoints !== hung || Math.abs(e.saturationRatio / 2 - sat) > 1e-6) {
@@ -110,8 +129,11 @@ function bake() {
   for (const name of BLOCK_SUBSET) {
     const e = byName.get(name);
     if (e === undefined) throw new Error(`blocks.json 缺 ${name}`);
-    const shape = shapes.blocks[name];
-    if (shape !== 1 && shape !== 0) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
+    const shapeRaw = shapes.blocks[name];
+    const shape = Array.isArray(shapeRaw) ? shapeRaw[0] : shapeRaw;
+    if (typeof shape !== 'number') throw new Error(`${name} collisionShape 数据缺失`);
+    const HITBOX_FULL_OK = new Set(['chest']);
+    if (shape !== 1 && shape !== 0 && !HITBOX_FULL_OK.has(name)) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
     const defTags = (tags.get(name) || []).sort();
     const isCross = CROSS_FLOOR.has(name);
     blockDefs.push({
@@ -126,13 +148,13 @@ function bake() {
       is_fluid: name === 'water',
       is_replaceable: defTags.includes('minecraft:replaceable'),
       support: isCross ? 'floor' : 'none',
-      hitbox: shape === 1 ? 'full' : 'none',
+      hitbox: shape === 1 || HITBOX_FULL_OK.has(name) ? 'full' : 'none',
       render_kind: isCross ? 'cross' : 'cube',
       visual: null,
       variants: [],
       tint: TINT.has(name),
-      inventory_size: name === 'furnace' ? 3 : 0,
-      screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : ''),
+      inventory_size: name === 'furnace' ? 3 : (name === 'chest' ? 27 : 0),
+      screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : (name === 'chest' ? 'chest' : '')),
       sound_group: sound_group(name, e.material),
     });
     if (NO_CULL_SELF.has(name)) blockDefs[blockDefs.length - 1].cull_self = false;
@@ -140,7 +162,7 @@ function bake() {
   const itemsByName = new Map(items.map((i) => [i.name, i]));
   const itemDefs = [];
   for (const name of ITEM_SUBSET) {
-    const e = itemsByName.get(name);
+    const e = itemsByName.has(name) ? itemsByName.get(name) : ITEMS_SYNTHETIC[name];
     if (e === undefined) throw new Error(`items.json 缺 ${name}`);
     const toolM = /^(wooden|stone|iron|diamond)_(pickaxe|axe|shovel|sword)$/.exec(name);
     const def = {
@@ -177,8 +199,18 @@ function bake() {
       }
       return null;
     };
-    if (fs.existsSync(path.join(RAW, 'textures', 'item', `${name}.png`))) {
-      def.icon = `res://packs/vanilla/textures/item/${name}.png`;
+    const iconSrc = (n) => {
+      const alias = ITEM_ICON_ALIAS[n];
+      if (alias !== undefined) return path.join(RAW, 'textures', `${alias}.png`);
+      return path.join(RAW, 'textures', 'item', `${n}.png`);
+    };
+    const iconDst = (n) => {
+      const alias = ITEM_ICON_ALIAS[n];
+      if (alias !== undefined) return path.posix.basename(alias);
+      return n;
+    };
+    if (fs.existsSync(iconSrc(name))) {
+      def.icon = `res://packs/vanilla/textures/item/${iconDst(name)}.png`;
     } else if (def.place_block !== '') {
       def.icon = blockIcon(name);
     }

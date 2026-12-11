@@ -597,7 +597,7 @@
     "max_stack": 64,
     "food": [
       5,
-      6.0
+      6
     ],
     "tool": null,
     "durability": 0,
@@ -611,7 +611,7 @@
     "max_stack": 64,
     "food": [
       5,
-      6.0
+      6
     ],
     "tool": null,
     "durability": 0,
@@ -639,7 +639,7 @@
     "max_stack": 64,
     "food": [
       5,
-      6.0
+      6
     ],
     "tool": null,
     "durability": 0,
@@ -655,12 +655,12 @@
       4,
       0.8
     ],
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/rotten_flesh.png"
   },
   {
     "id": "minecraft:carrot",
@@ -669,12 +669,12 @@
       3,
       3.6
     ],
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/carrot.png"
   },
   {
     "id": "minecraft:potato",
@@ -683,12 +683,12 @@
       1,
       0.6
     ],
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/potato.png"
   },
   {
     "id": "minecraft:spider_eye",
@@ -697,161 +697,161 @@
       2,
       1.8
     ],
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/spider_eye.png"
   },
   {
     "id": "minecraft:iron_ingot",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/iron_ingot.png"
   },
   {
     "id": "minecraft:bone",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/bone.png"
   },
   {
     "id": "minecraft:arrow",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/arrow.png"
   },
   {
     "id": "minecraft:tipped_arrow",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/tipped_arrow_base.png"
   },
   {
     "id": "minecraft:gunpowder",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/gunpowder.png"
   },
   {
     "id": "minecraft:string",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/string.png"
   },
   {
     "id": "minecraft:slime_ball",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/slime_ball.png"
   },
   {
     "id": "minecraft:ender_pearl",
     "max_stack": 16,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/ender_pearl.png"
   },
   {
     "id": "minecraft:phantom_membrane",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/phantom_membrane.png"
   },
   {
     "id": "minecraft:glowstone_dust",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/glowstone_dust.png"
   },
   {
     "id": "minecraft:sugar",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/sugar.png"
   },
   {
     "id": "minecraft:glass_bottle",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/glass_bottle.png"
   },
   {
     "id": "minecraft:copper_ingot",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/copper_ingot.png"
   },
   {
     "id": "minecraft:wheat",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -862,7 +862,7 @@
     "id": "minecraft:beetroot",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -873,7 +873,7 @@
     "id": "minecraft:leather",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -884,7 +884,7 @@
     "id": "minecraft:feather",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -895,7 +895,7 @@
     "id": "minecraft:rabbit_hide",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -906,7 +906,7 @@
     "id": "minecraft:rabbit_foot",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -917,7 +917,7 @@
     "id": "minecraft:mutton",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
@@ -928,121 +928,121 @@
     "id": "minecraft:wool",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/white_wool.png"
   },
   {
     "id": "minecraft:bamboo",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/bamboo.png"
   },
   {
     "id": "minecraft:golden_apple",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/golden_apple.png"
   },
   {
     "id": "minecraft:golden_carrot",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/golden_carrot.png"
   },
   {
     "id": "minecraft:cod",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/cod.png"
   },
   {
     "id": "minecraft:salmon",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/salmon.png"
   },
   {
     "id": "minecraft:pufferfish",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/pufferfish.png"
   },
   {
     "id": "minecraft:tropical_fish",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/tropical_fish.png"
   },
   {
     "id": "minecraft:ink_sac",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/ink_sac.png"
   },
   {
     "id": "minecraft:bone_meal",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/bone_meal.png"
   },
   {
     "id": "minecraft:seagrass",
     "max_stack": 64,
     "food": null,
-    "tool": {},
+    "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
-    "icon": null
+    "icon": "res://packs/vanilla/textures/item/seagrass.png"
   }
 ]

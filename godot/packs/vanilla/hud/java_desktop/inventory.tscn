@@ -32,4 +32,5 @@ show_backgrounds = false
 show_backgrounds = false
 
 [node name="Title" parent="." index="1"]
+visible = false
 label_settings = SubResource("ls_title")

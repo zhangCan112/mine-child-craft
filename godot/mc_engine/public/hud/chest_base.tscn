@@ -1,0 +1,96 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_screen.gd" id="1_scr"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
+
+[sub_resource type="Resource" id="inv_craft"]
+script = ExtResource("4_grid")
+width = 2
+height = 2
+
+[sub_resource type="Resource" id="inv_result"]
+script = ExtResource("3_inv")
+width = 1
+
+[sub_resource type="Resource" id="inv_grid"]
+script = ExtResource("4_grid")
+width = 9
+height = 3
+
+[sub_resource type="StyleBoxFlat" id="sb_black"]
+bg_color = Color(0, 0, 0, 1)
+
+[node name="ChestBase" type="Control"]
+offset_right = 176.0
+offset_bottom = 224.0
+script = ExtResource("1_scr")
+
+[node name="Panel" type="Panel" parent="."]
+offset_right = 176.0
+offset_bottom = 224.0
+theme_override_styles/panel = SubResource("sb_black")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 100.0
+offset_bottom = 14.0
+text = "chest"
+vertical_alignment = 1
+
+[node name="Main" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 18.0
+offset_right = 170.0
+offset_bottom = 72.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_grid")
+cell_size = Vector2(18, 18)
+
+[node name="PlayerMain" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 80.0
+offset_right = 170.0
+offset_bottom = 134.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_grid")
+cell_size = Vector2(18, 18)
+
+[node name="Hotbar" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 142.0
+offset_right = 170.0
+offset_bottom = 160.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_grid")
+cell_size = Vector2(18, 18)
+
+[node name="Craft" type="Control" parent="."]
+visible = false
+offset_left = 180.0
+offset_top = 18.0
+offset_right = 216.0
+offset_bottom = 54.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_craft")
+interaction_mode = 5
+cell_size = Vector2(18, 18)
+
+[node name="Result" type="Control" parent="."]
+visible = false
+offset_left = 220.0
+offset_top = 26.0
+offset_right = 238.0
+offset_bottom = 44.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_result")
+interaction_mode = 1
+cell_size = Vector2(18, 18)

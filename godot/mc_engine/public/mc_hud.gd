@@ -4,6 +4,7 @@ extends Node
 const _HudRoot := preload("res://mc_engine/internal/hud/hud_root.gd")
 const _LabelBase := preload("res://mc_engine/internal/hud/mc_bare/label_base.tscn")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _Theme := preload("res://mc_engine/internal/hud/hud_theme.tres")
 
 const _TOUCH_SKIN := &"bedrock_touch"
 const _DESKTOP_SKIN := &"java_desktop"
@@ -86,6 +87,8 @@ func set_skin(id: StringName) -> void:
 func open(screen: Control, blocks_input := true) -> void:
 	if screen == null:
 		return
+	if _dup_screen_id(screen) != &"":
+		return
 	if not _stack.has(screen):
 		_stack.append(screen)
 	if blocks_input and not _blocked:
@@ -108,6 +111,14 @@ func close(screen: Control) -> void:
 			break
 	if _stack.is_empty():
 		_release_block()
+
+func _dup_screen_id_of(id: StringName) -> bool:
+	if id == &"":
+		return false
+	for s: Control in _stack:
+		if "screen_id" in s and s.get("screen_id") == id:
+			return true
+	return false
 
 func _close_screen_id(id: StringName) -> void:
 	var depth := -1
@@ -172,7 +183,20 @@ func _ensure_root() -> void:
 	_viewport = _root.viewport
 	_water_overlay = _root.viewport.get_node_or_null("WaterOverlay")
 
+func _dup_screen_id(screen: Control) -> StringName:
+	if not ("screen_id" in screen):
+		return &""
+	var sid: StringName = screen.get("screen_id")
+	if sid == &"":
+		return &""
+	for s: Control in _stack:
+		if "screen_id" in s and s.get("screen_id") == sid:
+			return sid
+	return &""
+
 func _open_screen(id: StringName, model, pos := Vector3i.ZERO) -> Control:
+	if _dup_screen_id_of(id):
+		return null
 	var packed := _resolve_scene(id)
 	if packed == null:
 		push_error("McHUD._open_screen：屏幕场景缺失（%s）" % id)
@@ -182,6 +206,7 @@ func _open_screen(id: StringName, model, pos := Vector3i.ZERO) -> Control:
 		node.set("screen_id", id)
 	if "_screen_pos" in node:
 		node.set("_screen_pos", pos)
+	node.theme = _Theme
 	_ensure_root()
 	_viewport.add_child(node)
 	if node.has_method("bind"):
@@ -206,6 +231,12 @@ func _on_action(action: StringName) -> void:
 	if Mc.game == null or Mc.game.player == null:
 		return
 	if action == &"inventory":
+		if not _stack.is_empty():
+			var top: Control = _stack.back()
+			var tid: StringName = top.get("screen_id") if "screen_id" in top else &""
+			if tid == &"inventory":
+				_close_screen_id(&"inventory")
+			return
 		_open_screen(&"inventory", Mc.game.player)
 	elif action == &"pause":
 		if not _stack.is_empty():

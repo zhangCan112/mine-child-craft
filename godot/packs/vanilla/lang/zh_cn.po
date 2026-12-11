@@ -6002,6 +6002,825 @@ msgstr "僵尸的头"
 msgid "block.minecraft.zombie_wall_head"
 msgstr "墙上的僵尸的头"
 
+msgid "death.attack.badRespawnPoint.link"
+msgstr "刻意的游戏设计"
+
+msgid "gui.abuseReport.attestation"
+msgstr "提交此举报，即代表你确认你提供的信息已尽可能准确和完整。"
+
+msgid "gui.abuseReport.comments"
+msgstr "留言"
+
+msgid "gui.abuseReport.describe"
+msgstr "提供详情可以帮助我们更严谨地做出决定。"
+
+msgid "gui.abuseReport.discard.content"
+msgstr "如果离开，该举报及留言将不会被保留。\n确定要离开吗？"
+
+msgid "gui.abuseReport.discard.discard"
+msgstr "离开并放弃举报"
+
+msgid "gui.abuseReport.discard.draft"
+msgstr "保存为草稿"
+
+msgid "gui.abuseReport.discard.draft.overwrite"
+msgstr "你已经保存了一份举报草稿。保存新的草稿会永久覆盖它。"
+
+msgid "gui.abuseReport.discard.return"
+msgstr "继续编辑"
+
+msgid "gui.abuseReport.discard.title"
+msgstr "放弃举报和留言？"
+
+msgid "gui.abuseReport.draft.content"
+msgstr "继续编辑现有举报还是放弃并新建另一份举报？"
+
+msgid "gui.abuseReport.draft.discard"
+msgstr "放弃"
+
+msgid "gui.abuseReport.draft.edit"
+msgstr "继续编辑"
+
+msgid "gui.abuseReport.draft.quittotitle.content"
+msgstr "继续编辑还是放弃？"
+
+msgid "gui.abuseReport.draft.quittotitle.content.new"
+msgstr "你有一份未完成的举报将在退出时丢失。继续编辑还是放弃？"
+
+msgid "gui.abuseReport.draft.quittotitle.discard"
+msgstr "退出并放弃举报"
+
+msgid "gui.abuseReport.draft.quittotitle.title"
+msgstr "你有一份聊天举报草稿将在退出时丢失"
+
+msgid "gui.abuseReport.draft.quittotitle.title.new"
+msgstr "放弃举报草稿？"
+
+msgid "gui.abuseReport.draft.quittotitle.tooltip"
+msgstr "退出将永久删除你的草稿。"
+
+msgid "gui.abuseReport.draft.quittotitle.tooltip.chat"
+msgstr "退出将永久删除你的草稿。之后无法再举报这些聊天消息。"
+
+msgid "gui.abuseReport.draft.restart"
+msgstr "放弃并新建举报"
+
+msgid "gui.abuseReport.draft.title"
+msgstr "编辑聊天举报草稿？"
+
+msgid "gui.abuseReport.draft.title.new"
+msgstr "编辑举报草稿？"
+
+msgid "gui.abuseReport.error.title"
+msgstr "发送举报时出现问题"
+
+msgid "gui.abuseReport.message"
+msgstr "你在哪里观察到了不良行为？\n这有助于我们调查你的案例。"
+
+msgid "gui.abuseReport.more_comments"
+msgstr "请描述发生的状况："
+
+msgid "gui.abuseReport.name.comment_box_label"
+msgstr "请描述举报该名称的理由："
+
+msgid "gui.abuseReport.name.title"
+msgstr "举报不当玩家名称"
+
+msgid "gui.abuseReport.observed_what"
+msgstr "你为什么要举报？"
+
+msgid "gui.abuseReport.read_info"
+msgstr "了解举报功能"
+
+msgid "gui.abuseReport.reason.alcohol_tobacco_drugs"
+msgstr "吸毒或饮酒"
+
+msgid "gui.abuseReport.reason.alcohol_tobacco_drugs.description"
+msgstr "有人教唆他人涉毒或教唆未成年人饮酒。"
+
+msgid "gui.abuseReport.reason.child_sexual_exploitation_or_abuse"
+msgstr "对儿童的性剥削或虐待"
+
+msgid "gui.abuseReport.reason.child_sexual_exploitation_or_abuse.description"
+msgstr "有人谈论或以其他方式宣扬涉及儿童的不当行为。"
+
+msgid "gui.abuseReport.reason.defamation_impersonation_false_information"
+msgstr "诽谤"
+
+msgid "gui.abuseReport.reason.defamation_impersonation_false_information.description"
+msgstr "有人以利用或误导他人为目的，正在损害你或他人的名誉，例如散布虚假信息。"
+
+msgid "gui.abuseReport.reason.description"
+msgstr "描述："
+
+msgid "gui.abuseReport.reason.false_reporting"
+msgstr "不实举报"
+
+msgid "gui.abuseReport.reason.generic"
+msgstr "我想举报该玩家"
+
+msgid "gui.abuseReport.reason.generic.description"
+msgstr "该玩家使我恼怒或做的事情使我反感。"
+
+msgid "gui.abuseReport.reason.harassment_or_bullying"
+msgstr "骚扰或霸凌"
+
+msgid "gui.abuseReport.reason.harassment_or_bullying.description"
+msgstr "有人羞辱、攻击、霸凌你或其他人。这包括在未经允许的情况下不断尝试联系你或其他人，或发布你或其他人的隐私信息。"
+
+msgid "gui.abuseReport.reason.hate_speech"
+msgstr "仇恨言论"
+
+msgid "gui.abuseReport.reason.hate_speech.description"
+msgstr "有人因身份要素（如宗教信仰、种族或性相关）攻击你或其他玩家。"
+
+msgid "gui.abuseReport.reason.imminent_harm"
+msgstr "威胁伤害他人"
+
+msgid "gui.abuseReport.reason.imminent_harm.description"
+msgstr "有人威胁要在现实生活中伤害你或其他人。"
+
+msgid "gui.abuseReport.reason.non_consensual_intimate_imagery"
+msgstr "未经同意发布私密图像"
+
+msgid "gui.abuseReport.reason.non_consensual_intimate_imagery.description"
+msgstr "有人谈论、分享私密或亲密的图像，或以其他方式宣扬有关行为。"
+
+msgid "gui.abuseReport.reason.self_harm_or_suicide"
+msgstr "自残或自杀"
+
+msgid "gui.abuseReport.reason.self_harm_or_suicide.description"
+msgstr "有人威胁要自残或谈论现实生活中的自残行为。"
+
+msgid "gui.abuseReport.reason.sexually_inappropriate"
+msgstr "性相关不当内容"
+
+msgid "gui.abuseReport.reason.sexually_inappropriate.description"
+msgstr "皮肤图案与性行为、性器官和性暴力相关。"
+
+msgid "gui.abuseReport.reason.terrorism_or_violent_extremism"
+msgstr "恐怖主义或暴力极端主义"
+
+msgid "gui.abuseReport.reason.terrorism_or_violent_extremism.description"
+msgstr "有人因政治、宗教、意识形态或其他原因，谈论、宣扬、威胁实施恐怖主义或极端暴力行为。"
+
+msgid "gui.abuseReport.reason.title"
+msgstr "选择举报类型"
+
+msgid "gui.abuseReport.report_sent_msg"
+msgstr "我们已经成功收到你的举报。非常感谢！\n\n我们的团队将尽快进行审核。"
+
+msgid "gui.abuseReport.select_reason"
+msgstr "选择举报类型"
+
+msgid "gui.abuseReport.send"
+msgstr "发送举报"
+
+msgid "gui.abuseReport.send.comment_too_long"
+msgstr "请缩短留言"
+
+msgid "gui.abuseReport.send.generic_error"
+msgstr "发送举报时遇到意外错误。"
+
+msgid "gui.abuseReport.send.http_error"
+msgstr "发送举报时发生了意外的HTTP错误。"
+
+msgid "gui.abuseReport.send.json_error"
+msgstr "发送举报时遇到了格式错误的负载。"
+
+msgid "gui.abuseReport.send.no_reason"
+msgstr "请选择举报类型"
+
+msgid "gui.abuseReport.send.not_attested"
+msgstr "请先阅读上方文本并勾选复选框后，再发送举报"
+
+msgid "gui.abuseReport.send.service_unavailable"
+msgstr "无法使用举报服务。请检查是否已联网，然后重试。"
+
+msgid "gui.abuseReport.sending.title"
+msgstr "发送举报中…"
+
+msgid "gui.abuseReport.sent.title"
+msgstr "举报已发送"
+
+msgid "gui.abuseReport.skin.title"
+msgstr "举报玩家皮肤"
+
+msgid "gui.abuseReport.title"
+msgstr "举报玩家"
+
+msgid "gui.abuseReport.type.chat"
+msgstr "聊天消息"
+
+msgid "gui.abuseReport.type.name"
+msgstr "玩家名称"
+
+msgid "gui.abuseReport.type.skin"
+msgstr "玩家皮肤"
+
+msgid "gui.acknowledge"
+msgstr "了解"
+
+msgid "gui.advancements"
+msgstr "进度"
+
+msgid "gui.all"
+msgstr "全部"
+
+msgid "gui.back"
+msgstr "返回"
+
+msgid "gui.banned.description.permanent"
+msgstr "你的账户已被永久封禁，无法进行在线游戏或加入Realms。"
+
+msgid "gui.banned.description.unknownreason"
+msgstr "我们最近收到举报称你的账户存在不良行为。我们的监督员已审核你的案件并认定你违反了Minecraft社区准则。"
+
+msgid "gui.banned.name.title"
+msgstr "多人游戏中不允许使用当前名称"
+
+msgid "gui.banned.reason.defamation_impersonation_false_information"
+msgstr "假冒或分享信息以利用或误导他人"
+
+msgid "gui.banned.reason.drugs"
+msgstr "推销非法药品"
+
+msgid "gui.banned.reason.extreme_violence_or_gore"
+msgstr "描述现实生活中过度暴力或血腥的场面"
+
+msgid "gui.banned.reason.false_reporting"
+msgstr "过多虚假或不实举报"
+
+msgid "gui.banned.reason.fraud"
+msgstr "欺骗性获取或使用内容"
+
+msgid "gui.banned.reason.generic_violation"
+msgstr "违反社区准则"
+
+msgid "gui.banned.reason.harassment_or_bullying"
+msgstr "有针对性地、有害地使用辱骂性语言"
+
+msgid "gui.banned.reason.hate_speech"
+msgstr "仇恨或歧视言论"
+
+msgid "gui.banned.reason.hate_terrorism_notorious_figure"
+msgstr "推广仇恨群体、恐怖组织或不法分子"
+
+msgid "gui.banned.reason.imminent_harm_to_person_or_property"
+msgstr "意图在现实生活中造成人身或财产伤害"
+
+msgid "gui.banned.reason.nudity_or_pornography"
+msgstr "展示淫秽或色情材料"
+
+msgid "gui.banned.reason.sexually_inappropriate"
+msgstr "性相关话题或内容"
+
+msgid "gui.banned.reason.spam_or_advertising"
+msgstr "滥发消息或广告宣传"
+
+msgid "gui.banned.skin.title"
+msgstr "当前皮肤不允许使用"
+
+msgid "gui.banned.title.permanent"
+msgstr "账户已被永久封禁"
+
+msgid "gui.banned.title.temporary"
+msgstr "账户已被暂时封禁"
+
+msgid "gui.cancel"
+msgstr "取消"
+
+msgid "gui.chatReport.comments"
+msgstr "留言"
+
+msgid "gui.chatReport.describe"
+msgstr "提供详情可以帮助我们更严谨地做出决定。"
+
+msgid "gui.chatReport.discard.content"
+msgstr "如果离开，该举报及留言将不会被保留。\n确定要离开吗？"
+
+msgid "gui.chatReport.discard.discard"
+msgstr "离开并放弃举报"
+
+msgid "gui.chatReport.discard.draft"
+msgstr "保存为草稿"
+
+msgid "gui.chatReport.discard.return"
+msgstr "继续编辑"
+
+msgid "gui.chatReport.discard.title"
+msgstr "放弃举报和留言？"
+
+msgid "gui.chatReport.draft.content"
+msgstr "继续编辑现有举报还是放弃并新建另一份举报？"
+
+msgid "gui.chatReport.draft.discard"
+msgstr "放弃"
+
+msgid "gui.chatReport.draft.edit"
+msgstr "继续编辑"
+
+msgid "gui.chatReport.draft.quittotitle.content"
+msgstr "继续编辑还是放弃？"
+
+msgid "gui.chatReport.draft.quittotitle.title"
+msgstr "你有一份聊天举报草稿将在退出时丢失"
+
+msgid "gui.chatReport.draft.title"
+msgstr "编辑聊天举报草稿？"
+
+msgid "gui.chatReport.more_comments"
+msgstr "请描述发生的状况："
+
+msgid "gui.chatReport.observed_what"
+msgstr "你为什么要举报？"
+
+msgid "gui.chatReport.read_info"
+msgstr "了解举报功能"
+
+msgid "gui.chatReport.report_sent_msg"
+msgstr "我们已经成功收到你的举报。非常感谢！\n\n我们的团队会尽快进行审核。"
+
+msgid "gui.chatReport.select_chat"
+msgstr "选择要举报的聊天消息"
+
+msgid "gui.chatReport.select_reason"
+msgstr "选择举报类型"
+
+msgid "gui.chatReport.send"
+msgstr "发送举报"
+
+msgid "gui.chatReport.send.comments_too_long"
+msgstr "请缩短留言"
+
+msgid "gui.chatReport.send.no_reason"
+msgstr "请选择举报类型"
+
+msgid "gui.chatReport.send.no_reported_messages"
+msgstr "请选择至少一条要举报的聊天消息"
+
+msgid "gui.chatReport.send.too_many_messages"
+msgstr "举报中包含的消息过多"
+
+msgid "gui.chatReport.title"
+msgstr "举报玩家聊天"
+
+msgid "gui.chatSelection.context"
+msgstr "所选消息前后的部分消息将会用于提供额外的辅助信息"
+
+msgid "gui.chatSelection.title"
+msgstr "选择要举报的聊天消息"
+
+msgid "gui.continue"
+msgstr "继续"
+
+msgid "gui.copy_link_to_clipboard"
+msgstr "复制链接到剪贴板"
+
+msgid "gui.done"
+msgstr "完成"
+
+msgid "gui.down"
+msgstr "向下"
+
+msgid "gui.fileDropFailure.title"
+msgstr "添加文件失败"
+
+msgid "gui.friends.accept"
+msgstr "接受"
+
+msgid "gui.friends.accept.tooltip"
+msgstr "接受好友请求。"
+
+msgid "gui.friends.button.loading"
+msgstr "请稍候…"
+
+msgid "gui.friends.button.loading.invite_request_pending"
+msgstr "正在等待确认"
+
+msgid "gui.friends.button.loading.join_request_pending"
+msgstr "正在等待确认"
+
+msgid "gui.friends.cancel_request"
+msgstr "取消请求"
+
+msgid "gui.friends.confirm_title"
+msgstr "确认"
+
+msgid "gui.friends.confirm_unfriend"
+msgstr "你确定要将该玩家从好友列表中移除吗？"
+
+msgid "gui.friends.copy_to_clipboard"
+msgstr "复制到剪贴板"
+
+msgid "gui.friends.decline"
+msgstr "拒绝"
+
+msgid "gui.friends.decline.tooltip"
+msgstr "拒绝好友请求。"
+
+msgid "gui.friends.empty_nickname"
+msgstr "发送好友请求前，请输入有效的玩家档案名称。"
+
+msgid "gui.friends.empty_state.link"
+msgstr "Microsoft账户"
+
+msgid "gui.friends.enter_nickname"
+msgstr "输入玩家档案名称"
+
+msgid "gui.friends.error.connection_issue"
+msgstr "好友列表目前无法使用。\n\n请检查网络连接后再试。"
+
+msgid "gui.friends.error.failed.message"
+msgstr "暂时无法发送好友请求。"
+
+msgid "gui.friends.error.forbidden.message"
+msgstr "无法执行此好友操作。这可能是账户的隐私设置导致的。"
+
+msgid "gui.friends.error.generic"
+msgstr "出了些问题——当然是说功能本身，好友们当然好着呢。\n\n请稍后再试。"
+
+msgid "gui.friends.error.rateLimited.message"
+msgstr "执行好友列表操作过快。请稍等片刻再试。"
+
+msgid "gui.friends.error.temporary_unavailable"
+msgstr "好友列表目前无法使用。\n\n请稍后再试。"
+
+msgid "gui.friends.error.unauthorized"
+msgstr "提供的令牌无效。请重启游戏及启动器并重试。"
+
+msgid "gui.friends.error.unavailable.message"
+msgstr "好友列表服务当前不可用。请检查你的网络连接，稍后重试。"
+
+msgid "gui.friends.error.upgrade_needed"
+msgstr "请更新游戏以访问好友列表。"
+
+msgid "gui.friends.error.user_may_lack_active_profile"
+msgstr "没有找到使用该档案名称的玩家。"
+
+msgid "gui.friends.join"
+msgstr "加入"
+
+msgid "gui.friends.loading_friends"
+msgstr "加载好友列表中…"
+
+msgid "gui.friends.loading_requests"
+msgstr "加载请求中…"
+
+msgid "gui.friends.multiplayer.invite"
+msgstr "邀请"
+
+msgid "gui.friends.multiplayer.invite_accept"
+msgstr "接受"
+
+msgid "gui.friends.multiplayer.invite_reject"
+msgstr "拒绝"
+
+msgid "gui.friends.multiplayer.join_request"
+msgstr "请求加入"
+
+msgid "gui.friends.multiplayer.join_request_accept"
+msgstr "接受"
+
+msgid "gui.friends.multiplayer.join_request_reject"
+msgstr "拒绝"
+
+msgid "gui.friends.my_profile_name"
+msgstr "我的玩家档案名称："
+
+msgid "gui.friends.open"
+msgstr "好友"
+
+msgid "gui.friends.open.narration"
+msgstr "好友列表"
+
+msgid "gui.friends.open.tooltip"
+msgstr "好友"
+
+msgid "gui.friends.pending.disabled"
+msgstr "好友请求已禁用。\n\n你可以在“在线选项”屏幕中启用好友请求。"
+
+msgid "gui.friends.pending.empty"
+msgstr "没有待处理的好友请求"
+
+msgid "gui.friends.pending.received"
+msgstr "已收到"
+
+msgid "gui.friends.pending.search"
+msgstr "搜索…"
+
+msgid "gui.friends.pending.search.no_results"
+msgstr "此处没有玩家使用该档案名称。"
+
+msgid "gui.friends.pending.sent"
+msgstr "已发送"
+
+msgid "gui.friends.player_options"
+msgstr "玩家选项"
+
+msgid "gui.friends.presence.status.offline"
+msgstr "离线"
+
+msgid "gui.friends.presence.status.online"
+msgstr "在线"
+
+msgid "gui.friends.presence.status.playing_hosted_server"
+msgstr "在线（局域网）"
+
+msgid "gui.friends.presence.status.playing_offline"
+msgstr "在线（世界）"
+
+msgid "gui.friends.presence.status.playing_realms"
+msgstr "在线（Realm）"
+
+msgid "gui.friends.presence.status.playing_server"
+msgstr "在线（服务器）"
+
+msgid "gui.friends.search.no_results"
+msgstr "未找到玩家。"
+
+msgid "gui.friends.send_request"
+msgstr "发送好友请求"
+
+msgid "gui.friends.sort"
+msgstr "排序玩家"
+
+msgid "gui.friends.sort.alphabetical"
+msgstr "按字母顺序排序"
+
+msgid "gui.friends.sort.presence"
+msgstr "按在线玩家排序"
+
+msgid "gui.friends.tab_friends"
+msgstr "好友"
+
+msgid "gui.friends.title"
+msgstr "好友"
+
+msgid "gui.friends.toast.generic_error"
+msgstr "更新好友列表时出现意外错误。请稍后再试。"
+
+msgid "gui.friends.unfriend"
+msgstr "移除好友"
+
+msgid "gui.friends.validation.cannot_add_self"
+msgstr "你无法向自己发送好友请求"
+
+msgid "gui.game_rule.search"
+msgstr "搜索…"
+
+msgid "gui.language.search"
+msgstr "搜索…"
+
+msgid "gui.loading"
+msgstr "请稍候…"
+
+msgid "gui.loadingMinecraft"
+msgstr "正在加载Minecraft"
+
+msgid "gui.no"
+msgstr "否"
+
+msgid "gui.none"
+msgstr "无"
+
+msgid "gui.ok"
+msgstr "确定"
+
+msgid "gui.open_report_dir"
+msgstr "打开报告目录"
+
+msgid "gui.packSelection.search"
+msgstr "搜索…"
+
+msgid "gui.player_interactions.empty"
+msgstr "此世界对多人游戏开放，但目前还没有其他玩家！"
+
+msgid "gui.player_interactions.empty_blocked.link"
+msgstr "Microsoft账户"
+
+msgid "gui.player_interactions.empty_muted"
+msgstr "聊天中没有被屏蔽消息的玩家"
+
+msgid "gui.player_interactions.search"
+msgstr "搜索…"
+
+msgid "gui.player_interactions.search.no_results"
+msgstr "未找到使用此名称的玩家"
+
+msgid "gui.player_interactions.tab_blocked"
+msgstr "已屏蔽"
+
+msgid "gui.player_interactions.tab_muted"
+msgstr "已屏蔽消息"
+
+msgid "gui.player_interactions.title"
+msgstr "其他玩家"
+
+msgid "gui.player_options.cancel_request"
+msgstr "取消好友请求"
+
+msgid "gui.player_options.edit_report"
+msgstr "编辑举报"
+
+msgid "gui.player_options.edit_report.tooltip"
+msgstr "继续编辑现有举报或放弃并新建另一份举报。"
+
+msgid "gui.player_options.mute"
+msgstr "屏蔽消息"
+
+msgid "gui.player_options.mute.tooltip"
+msgstr "隐藏此玩家的聊天消息。"
+
+msgid "gui.player_options.report"
+msgstr "举报"
+
+msgid "gui.player_options.report.tooltip"
+msgstr "创建关于此玩家外观或行为的举报。"
+
+msgid "gui.player_options.report.tooltip.disabled"
+msgstr "举报服务不可用。"
+
+msgid "gui.player_options.send_request"
+msgstr "发送好友请求"
+
+msgid "gui.player_options.title"
+msgstr "玩家选项"
+
+msgid "gui.player_options.unfriend"
+msgstr "移除好友"
+
+msgid "gui.player_options.unfriend.confirm"
+msgstr "该玩家将从你的好友列表中移除。"
+
+msgid "gui.player_options.unmute"
+msgstr "取消屏蔽消息"
+
+msgid "gui.player_options.unmute.tooltip"
+msgstr "显示此玩家的聊天消息。"
+
+msgid "gui.privacy_link.message"
+msgstr "打开此链接来管理隐私和在线安全设置。"
+
+msgid "gui.privacy_link.title"
+msgstr "更改Xbox设置可能需要一些时间才能生效。\n\n如果这些设置没有及时更新，请重启游戏。"
+
+msgid "gui.proceed"
+msgstr "继续"
+
+msgid "gui.recipebook.filter"
+msgstr "配方过滤器"
+
+msgid "gui.recipebook.moreRecipes"
+msgstr "单击鼠标右键获取更多信息"
+
+msgid "gui.recipebook.moreRecipes.keyboard"
+msgstr "按下Ctrl + Enter获取更多信息"
+
+msgid "gui.recipebook.next_page"
+msgstr "下一页"
+
+msgid "gui.recipebook.previous_page"
+msgstr "上一页"
+
+msgid "gui.recipebook.search_box"
+msgstr "搜索配方"
+
+msgid "gui.recipebook.search_hint"
+msgstr "搜索…"
+
+msgid "gui.recipebook.tab.all"
+msgstr "所有配方"
+
+msgid "gui.recipebook.toggleRecipes.all"
+msgstr "显示全部"
+
+msgid "gui.recipebook.toggleRecipes.blastable"
+msgstr "仅显示可冶炼"
+
+msgid "gui.recipebook.toggleRecipes.craftable"
+msgstr "仅显示可合成"
+
+msgid "gui.recipebook.toggleRecipes.smeltable"
+msgstr "仅显示可烧炼"
+
+msgid "gui.recipebook.toggleRecipes.smokable"
+msgstr "仅显示可熏制"
+
+msgid "gui.recipebook.tooltip"
+msgstr "配方书"
+
+msgid "gui.remove"
+msgstr "移除"
+
+msgid "gui.report_to_server"
+msgstr "向服务器报告"
+
+msgid "gui.selectWorld.search"
+msgstr "搜索…"
+
+msgid "gui.socialInteractions.blocking_hint"
+msgstr "使用Microsoft账户管理"
+
+msgid "gui.socialInteractions.empty_blocked"
+msgstr "未屏蔽任何玩家的聊天消息"
+
+msgid "gui.socialInteractions.empty_hidden"
+msgstr "未隐藏任何玩家的聊天消息"
+
+msgid "gui.socialInteractions.hide"
+msgstr "在聊天中隐藏"
+
+msgid "gui.socialInteractions.report"
+msgstr "举报"
+
+msgid "gui.socialInteractions.search_empty"
+msgstr "未找到使用此名称的玩家"
+
+msgid "gui.socialInteractions.search_hint"
+msgstr "搜索…"
+
+msgid "gui.socialInteractions.show"
+msgstr "在聊天中显示"
+
+msgid "gui.socialInteractions.status_blocked"
+msgstr "已屏蔽"
+
+msgid "gui.socialInteractions.status_blocked_offline"
+msgstr "已屏蔽 - 离线"
+
+msgid "gui.socialInteractions.status_hidden"
+msgstr "隐藏"
+
+msgid "gui.socialInteractions.status_hidden_offline"
+msgstr "隐藏 - 离线"
+
+msgid "gui.socialInteractions.status_offline"
+msgstr "离线"
+
+msgid "gui.socialInteractions.tab_all"
+msgstr "全部"
+
+msgid "gui.socialInteractions.tab_blocked"
+msgstr "已屏蔽"
+
+msgid "gui.socialInteractions.tab_hidden"
+msgstr "已隐藏"
+
+msgid "gui.socialInteractions.title"
+msgstr "社交"
+
+msgid "gui.socialInteractions.tooltip.hide"
+msgstr "隐藏消息"
+
+msgid "gui.socialInteractions.tooltip.report"
+msgstr "举报玩家"
+
+msgid "gui.socialInteractions.tooltip.report.chat_disabled_or_blocked"
+msgstr "无法举报该玩家，聊天已被禁用或屏蔽。"
+
+msgid "gui.socialInteractions.tooltip.report.disabled"
+msgstr "举报服务不可用。"
+
+msgid "gui.socialInteractions.tooltip.report.not_reportable"
+msgstr "无法举报该玩家，因为其聊天消息无法被服务器验证。"
+
+msgid "gui.socialInteractions.tooltip.report.skin_not_reportable"
+msgstr "无法举报该玩家，因为无法验证其皮肤。"
+
+msgid "gui.socialInteractions.tooltip.show"
+msgstr "显示消息"
+
+msgid "gui.stats"
+msgstr "统计信息"
+
+msgid "gui.stats.none_found"
+msgstr "未找到统计信息。"
+
+msgid "gui.toMenu"
+msgstr "返回到服务器列表"
+
+msgid "gui.toRealms"
+msgstr "返回到Realm列表"
+
+msgid "gui.toTitle"
+msgstr "返回到标题屏幕"
+
+msgid "gui.toWorld"
+msgstr "返回到世界列表"
+
+msgid "gui.togglable_slot"
+msgstr "点击以禁用槽位"
+
+msgid "gui.up"
+msgstr "向上"
+
+msgid "gui.waitingForResponse.title"
+msgstr "正在等待服务器响应"
+
+msgid "gui.yes"
+msgstr "是"
+
 msgid "item.minecraft.abandoned_camp_map"
 msgstr "废弃营地地图"
 
@@ -8395,3 +9214,1245 @@ msgstr "僵尸村民刷怪蛋"
 
 msgid "item.minecraft.zombified_piglin_spawn_egg"
 msgstr "僵尸猪灵刷怪蛋"
+
+msgid "menu.custom_options"
+msgstr "自定义选项…"
+
+msgid "menu.custom_options.title"
+msgstr "自定义选项"
+
+msgid "menu.custom_options.tooltip"
+msgstr "注：自定义选项由第三方服务器或内容提供。\n请小心操作！"
+
+msgid "menu.custom_screen_info.button_narration"
+msgstr "这是一个自定义屏幕。了解更多信息。"
+
+msgid "menu.custom_screen_info.contents"
+msgstr "此屏幕的内容由第三方服务器或地图控制，不由Mojang Studios或Microsoft拥有、运营和监督。\n\n请小心操作！点击链接时请务必谨慎，确保不要泄露你的个人信息，包括账号密码等。\n\n如果此屏幕阻止你继续，可以点击下方按钮与当前服务器断开连接。"
+
+msgid "menu.custom_screen_info.disconnect"
+msgstr "已拒绝自定义屏幕"
+
+msgid "menu.custom_screen_info.input.tooltip"
+msgstr "警告：你似乎正在输入账户信息等个人资料。切勿在游戏内表单中输入登录信息。"
+
+msgid "menu.custom_screen_info.title"
+msgstr "关于自定义屏幕的说明"
+
+msgid "menu.custom_screen_info.tooltip"
+msgstr "这是一个自定义屏幕。点击此处了解更多信息。"
+
+msgid "menu.disconnect"
+msgstr "断开连接"
+
+msgid "menu.disconnect.draft_report.tooltip"
+msgstr "你有一份未发送的玩家举报草稿。"
+
+msgid "menu.feedback"
+msgstr "反馈…"
+
+msgid "menu.feedback.title"
+msgstr "反馈"
+
+msgid "menu.game"
+msgstr "游戏菜单"
+
+msgid "menu.modded"
+msgstr "（已修改）"
+
+msgid "menu.multiplayer"
+msgstr "多人游戏"
+
+msgid "menu.multiplayerOptions.applyChanges"
+msgstr "应用更改"
+
+msgid "menu.multiplayerOptions.button"
+msgstr "对局域网开放"
+
+msgid "menu.multiplayerOptions.lan"
+msgstr "局域网"
+
+msgid "menu.multiplayerOptions.network"
+msgstr "多人游戏"
+
+msgid "menu.multiplayerOptions.network.header"
+msgstr "网络"
+
+msgid "menu.multiplayerOptions.network.lan"
+msgstr "局域网"
+
+msgid "menu.multiplayerOptions.network.lan.tooltip"
+msgstr "处于同一网络上的玩家可加入。"
+
+msgid "menu.multiplayerOptions.network.off"
+msgstr "关"
+
+msgid "menu.multiplayerOptions.network.off.tooltip"
+msgstr "无人可以加入。"
+
+msgid "menu.multiplayerOptions.network.online"
+msgstr "在线"
+
+msgid "menu.multiplayerOptions.network.online.tooltip"
+msgstr "在线好友可以加入。"
+
+msgid "menu.multiplayerOptions.otherPlayers.header"
+msgstr "对其他玩家的设置"
+
+msgid "menu.multiplayerOptions.publish.started.online"
+msgstr "此世界现已对在线多人游戏开放。"
+
+msgid "menu.multiplayerOptions.publish.stopped"
+msgstr "此世界不再对多人游戏开放"
+
+msgid "menu.multiplayerOptions.title"
+msgstr "局域网选项"
+
+msgid "menu.online"
+msgstr "Minecraft Realms"
+
+msgid "menu.options"
+msgstr "选项…"
+
+msgid "menu.other_players"
+msgstr "其他玩家"
+
+msgid "menu.other_players.no_players"
+msgstr "当前其他玩家无法加入此世界"
+
+msgid "menu.paused"
+msgstr "游戏暂停"
+
+msgid "menu.playdemo"
+msgstr "开始试玩世界"
+
+msgid "menu.playerReporting"
+msgstr "举报玩家"
+
+msgid "menu.playerReporting.no_players"
+msgstr "此世界中没有玩家可以举报。"
+
+msgid "menu.quick_actions"
+msgstr "快捷操作…"
+
+msgid "menu.quick_actions.title"
+msgstr "快捷操作"
+
+msgid "menu.quit"
+msgstr "退出游戏"
+
+msgid "menu.reportBugs"
+msgstr "报告漏洞"
+
+msgid "menu.resetdemo"
+msgstr "重置试玩世界"
+
+msgid "menu.returnToGame"
+msgstr "回到游戏"
+
+msgid "menu.returnToMenu"
+msgstr "保存并退回到标题屏幕"
+
+msgid "menu.savingChunks"
+msgstr "保存区块中"
+
+msgid "menu.savingLevel"
+msgstr "保存世界中"
+
+msgid "menu.sendFeedback"
+msgstr "提供反馈"
+
+msgid "menu.server_links"
+msgstr "服务器链接…"
+
+msgid "menu.server_links.title"
+msgstr "服务器链接"
+
+msgid "menu.shareToLan"
+msgstr "对局域网开放"
+
+msgid "menu.singleplayer"
+msgstr "单人游戏"
+
+msgid "menu.working"
+msgstr "处理中…"
+
+msgid "options.accessibility"
+msgstr "辅助功能设置…"
+
+msgid "options.accessibility.high_contrast"
+msgstr "高对比度"
+
+msgid "options.accessibility.high_contrast.error.tooltip"
+msgstr "高对比度资源包不可用。"
+
+msgid "options.accessibility.high_contrast.tooltip"
+msgstr "提高UI控件的对比度。"
+
+msgid "options.accessibility.high_contrast_block_outline"
+msgstr "高对比度方块轮廓"
+
+msgid "options.accessibility.high_contrast_block_outline.tooltip"
+msgstr "提高选中方块的轮廓对比度。"
+
+msgid "options.accessibility.link"
+msgstr "辅助功能指南"
+
+msgid "options.accessibility.menu_background_blurriness"
+msgstr "菜单背景模糊程度"
+
+msgid "options.accessibility.menu_background_blurriness.tooltip"
+msgstr "更改菜单背景的模糊程度。"
+
+msgid "options.accessibility.narrator_hotkey"
+msgstr "复述功能快捷键"
+
+msgid "options.accessibility.narrator_hotkey.mac.tooltip"
+msgstr "允许使用“Cmd + B”开关复述功能。"
+
+msgid "options.accessibility.narrator_hotkey.tooltip"
+msgstr "允许使用“Ctrl + B”开关复述功能。"
+
+msgid "options.accessibility.panorama_speed"
+msgstr "全景图滚动速度"
+
+msgid "options.accessibility.text_background"
+msgstr "文本背景"
+
+msgid "options.accessibility.text_background.chat"
+msgstr "聊天"
+
+msgid "options.accessibility.text_background.everywhere"
+msgstr "全局"
+
+msgid "options.accessibility.text_background_opacity"
+msgstr "文本背景不透明度"
+
+msgid "options.accessibility.title"
+msgstr "辅助功能设置"
+
+msgid "options.accessibility.tooltip"
+msgstr "辅助功能设置"
+
+msgid "options.allowCursorChanges"
+msgstr "允许光标变化"
+
+msgid "options.allowCursorChanges.tooltip"
+msgstr "允许鼠标光标悬停在特定UI控件上时改变形状。"
+
+msgid "options.allowFriendRequests"
+msgstr "允许请求"
+
+msgid "options.allowFriendRequests.tooltip"
+msgstr "允许其他玩家向你发送好友请求。"
+
+msgid "options.allowServerListing"
+msgstr "允许列入服务器玩家列表"
+
+msgid "options.allowServerListing.tooltip"
+msgstr "服务器可能会公开列出目前在线的玩家。\n若关闭此选项，你的名字将不会显示在此列表中。"
+
+msgid "options.ao"
+msgstr "平滑光照"
+
+msgid "options.ao.max"
+msgstr "最大"
+
+msgid "options.ao.min"
+msgstr "最小"
+
+msgid "options.ao.off"
+msgstr "关"
+
+msgid "options.attack.crosshair"
+msgstr "十字准星"
+
+msgid "options.attack.hotbar"
+msgstr "快捷栏"
+
+msgid "options.attackIndicator"
+msgstr "攻击指示器"
+
+msgid "options.audioDevice"
+msgstr "设备"
+
+msgid "options.audioDevice.default"
+msgstr "系统默认"
+
+msgid "options.autoJump"
+msgstr "自动跳跃"
+
+msgid "options.autoSuggestCommands"
+msgstr "命令提示"
+
+msgid "options.autosaveIndicator"
+msgstr "自动保存指示器"
+
+msgid "options.biomeBlendRadius"
+msgstr "生物群系过渡距离"
+
+msgid "options.biomeBlendRadius.1"
+msgstr "关（最快）"
+
+msgid "options.biomeBlendRadius.11"
+msgstr "11×11（极高）"
+
+msgid "options.biomeBlendRadius.13"
+msgstr "13×13（显著）"
+
+msgid "options.biomeBlendRadius.15"
+msgstr "15×15（最高）"
+
+msgid "options.biomeBlendRadius.3"
+msgstr "3×3（快）"
+
+msgid "options.biomeBlendRadius.5"
+msgstr "5×5（普通）"
+
+msgid "options.biomeBlendRadius.7"
+msgstr "7×7（高）"
+
+msgid "options.biomeBlendRadius.9"
+msgstr "9×9（很高）"
+
+msgid "options.chat"
+msgstr "聊天设置…"
+
+msgid "options.chat.color"
+msgstr "颜色"
+
+msgid "options.chat.delay_none"
+msgstr "聊天延迟：无"
+
+msgid "options.chat.drafts"
+msgstr "保存未发送的聊天消息"
+
+msgid "options.chat.drafts.tooltip"
+msgstr "未发送的消息将被保存，可以在下次打开聊天时发送。"
+
+msgid "options.chat.height.focused"
+msgstr "聚焦高度"
+
+msgid "options.chat.height.unfocused"
+msgstr "淡化高度"
+
+msgid "options.chat.line_spacing"
+msgstr "行距"
+
+msgid "options.chat.links"
+msgstr "网页链接"
+
+msgid "options.chat.links.prompt"
+msgstr "链接提示"
+
+msgid "options.chat.opacity"
+msgstr "聊天文本不透明度"
+
+msgid "options.chat.scale"
+msgstr "聊天文本大小"
+
+msgid "options.chat.title"
+msgstr "聊天设置"
+
+msgid "options.chat.visibility"
+msgstr "聊天"
+
+msgid "options.chat.visibility.full"
+msgstr "显示"
+
+msgid "options.chat.visibility.hidden"
+msgstr "隐藏"
+
+msgid "options.chat.visibility.system"
+msgstr "仅限命令"
+
+msgid "options.chat.width"
+msgstr "宽度"
+
+msgid "options.chunkFade"
+msgstr "区块淡入时长"
+
+msgid "options.chunkFade.none"
+msgstr "区块淡入：无"
+
+msgid "options.chunkFade.tooltip"
+msgstr "区块首次渲染时需要多少秒淡入。"
+
+msgid "options.clouds.fancy"
+msgstr "高品质"
+
+msgid "options.clouds.fast"
+msgstr "流畅"
+
+msgid "options.controls"
+msgstr "按键控制…"
+
+msgid "options.credits_and_attribution"
+msgstr "鸣谢与著作权说明…"
+
+msgid "options.ctrlClickEmulatesRightClick"
+msgstr "右键单击模拟"
+
+msgid "options.ctrlClickEmulatesRightClick.tooltip"
+msgstr "启用后，Control + 左键单击将被视为右键单击。仅适用于 macOS。"
+
+msgid "options.cutoutLeaves"
+msgstr "可透视树叶"
+
+msgid "options.cutoutLeaves.tooltip"
+msgstr "允许透过树叶间隙观察。禁用此功能可以提高性能。"
+
+msgid "options.damageTiltStrength"
+msgstr "受伤抖动效果"
+
+msgid "options.damageTiltStrength.tooltip"
+msgstr "受到伤害导致的游戏视角晃动程度。"
+
+msgid "options.darkMojangStudiosBackgroundColor"
+msgstr "黑白徽标"
+
+msgid "options.darkMojangStudiosBackgroundColor.tooltip"
+msgstr "将Mojang Studios加载屏幕的背景颜色更改为黑色。"
+
+msgid "options.darknessEffectScale"
+msgstr "黑暗脉动效果"
+
+msgid "options.darknessEffectScale.tooltip"
+msgstr "控制监守者或幽匿尖啸体给予的黑暗脉动效果程度。"
+
+msgid "options.debugGuiScale.tooltip"
+msgstr "为调试叠加层单独设置与游戏其他界面不同的界面尺寸。"
+
+msgid "options.debugGuiScale.unchanged"
+msgstr "不变"
+
+msgid "options.difficulty"
+msgstr "难度"
+
+msgid "options.difficulty.easy"
+msgstr "简单"
+
+msgid "options.difficulty.easy.info"
+msgstr "敌对生物会生成，但伤害较低。生命值在饥饿值耗尽后最终会降至5颗心。"
+
+msgid "options.difficulty.hard"
+msgstr "困难"
+
+msgid "options.difficulty.hard.info"
+msgstr "敌对生物会生成，且伤害较高。饥饿值耗尽后最终会饿死。"
+
+msgid "options.difficulty.hardcore"
+msgstr "极限"
+
+msgid "options.difficulty.normal"
+msgstr "普通"
+
+msgid "options.difficulty.normal.info"
+msgstr "敌对生物会生成，且伤害适中。生命值在饥饿值耗尽后最终会降至半颗心。"
+
+msgid "options.difficulty.online"
+msgstr "服务器难度"
+
+msgid "options.difficulty.peaceful"
+msgstr "和平"
+
+msgid "options.difficulty.peaceful.info"
+msgstr "不会生成绝大多数敌对生物。饥饿值不会消耗，且生命值会自然恢复。"
+
+msgid "options.directionalAudio"
+msgstr "定向音频"
+
+msgid "options.directionalAudio.off.tooltip"
+msgstr "经典立体声。"
+
+msgid "options.directionalAudio.on.tooltip"
+msgstr "通过基于HRTF算法的定向环绕音频来改善立体音效的模拟。需使用与HRTF兼容的音频硬件，推荐在使用时佩戴耳机。"
+
+msgid "options.discrete_mouse_scroll"
+msgstr "离散滚动"
+
+msgid "options.entityDistanceScaling"
+msgstr "实体渲染距离"
+
+msgid "options.entityShadows"
+msgstr "实体阴影"
+
+msgid "options.exclusiveFullscreen"
+msgstr "独占全屏"
+
+msgid "options.exclusiveFullscreen.off.tooltip"
+msgstr "在此全屏模式下，所有输入法都应当能正常使用，但自适应同步（Nvidia G-Sync、AMD FreeSync）将无法使用。"
+
+msgid "options.exclusiveFullscreen.on.tooltip"
+msgstr "在此全屏模式下，部分输入法可能无法使用，但自适应同步（Nvidia G-Sync、AMD FreeSync）应当能正常使用。"
+
+msgid "options.exclusiveFullscreen.warningTooltip"
+msgstr "该选项可能会导致某些输入法无法正常使用。"
+
+msgid "options.font"
+msgstr "字体设置…"
+
+msgid "options.font.title"
+msgstr "字体设置"
+
+msgid "options.forceUnicodeFont"
+msgstr "强制使用Unicode字体"
+
+msgid "options.fov"
+msgstr "视场角"
+
+msgid "options.fov.max"
+msgstr "广角"
+
+msgid "options.fov.min"
+msgstr "中"
+
+msgid "options.fovEffectScale"
+msgstr "视场角效果"
+
+msgid "options.fovEffectScale.tooltip"
+msgstr "控制游戏机制效果改变视场角的程度。"
+
+msgid "options.framerateLimit"
+msgstr "最大帧率"
+
+msgid "options.framerateLimit.max"
+msgstr "无限制"
+
+msgid "options.friendsList"
+msgstr "好友列表"
+
+msgid "options.friendsList.confirm.message.link"
+msgstr "Microsoft账户"
+
+msgid "options.friendsList.confirm.title"
+msgstr "好友列表"
+
+msgid "options.friendsList.confirm.turnOff"
+msgstr "关闭"
+
+msgid "options.friendsList.confirm.turnOn"
+msgstr "开启"
+
+msgid "options.fullscreen"
+msgstr "全屏"
+
+msgid "options.fullscreen.current"
+msgstr "当前分辨率"
+
+msgid "options.fullscreen.exclusive.mode"
+msgstr "独占全屏模式"
+
+msgid "options.fullscreen.exclusive.mode.tooltip"
+msgstr "此设置仅在“独占全屏”启用时生效。"
+
+msgid "options.fullscreen.resolution"
+msgstr "全屏分辨率"
+
+msgid "options.fullscreen.unavailable"
+msgstr "设置不可用"
+
+msgid "options.gamma"
+msgstr "亮度"
+
+msgid "options.gamma.default"
+msgstr "默认"
+
+msgid "options.gamma.max"
+msgstr "明亮"
+
+msgid "options.gamma.min"
+msgstr "昏暗"
+
+msgid "options.glintSpeed"
+msgstr "附魔光效闪烁速度"
+
+msgid "options.glintSpeed.tooltip"
+msgstr "控制附魔物品光效的闪动速度。"
+
+msgid "options.glintStrength"
+msgstr "附魔光效闪烁强度"
+
+msgid "options.glintStrength.tooltip"
+msgstr "控制附魔物品光效的透明程度。"
+
+msgid "options.graphics"
+msgstr "图像品质"
+
+msgid "options.graphics.custom"
+msgstr "自定义"
+
+msgid "options.graphics.fabulous"
+msgstr "极佳！"
+
+msgid "options.graphics.fancy"
+msgstr "高品质"
+
+msgid "options.graphics.fancy.tooltip"
+msgstr "高品质画质会为大多数设备平衡性能和画面效果。\n天气、云和粒子可能不会在半透明方块或水的后面显示。"
+
+msgid "options.graphics.fast"
+msgstr "流畅"
+
+msgid "options.graphics.fast.tooltip"
+msgstr "流畅画质将减少雨雪的可见数量。\n树叶等方块的透明效果将被禁用。"
+
+msgid "options.graphics.preset"
+msgstr "预设"
+
+msgid "options.graphics.preset.tooltip"
+msgstr "根据需要为“品质与性能”设置合适的默认值。"
+
+msgid "options.graphics.warning.accept"
+msgstr "在不受支持的情况下继续"
+
+msgid "options.graphics.warning.cancel"
+msgstr "算了"
+
+msgid "options.graphics.warning.title"
+msgstr "图形设备不受支持"
+
+msgid "options.graphicsApi"
+msgstr "图形API"
+
+msgid "options.graphicsApi.default"
+msgstr "默认"
+
+msgid "options.graphicsApi.opengl"
+msgstr "优先使用OpenGL"
+
+msgid "options.graphicsApi.restart"
+msgstr "必须重启游戏才能更改图形API。"
+
+msgid "options.graphicsApi.tooltip"
+msgstr "选择渲染使用的图形API。除非有特殊需求需要更改，否则请维持此设置为默认不变！"
+
+msgid "options.graphicsApi.tooltip.vulkan"
+msgstr "实验性设置。在部分系统上使用可能会降低性能或导致不稳定。"
+
+msgid "options.graphicsApi.vulkan"
+msgstr "优先使用Vulkan（实验性）"
+
+msgid "options.graphicsApi.vulkanNonExperimental"
+msgstr "优先使用Vulkan"
+
+msgid "options.guiScale"
+msgstr "界面尺寸"
+
+msgid "options.guiScale.auto"
+msgstr "自动"
+
+msgid "options.hidden"
+msgstr "隐藏"
+
+msgid "options.hideLightningFlashes"
+msgstr "隐藏天空闪烁效果"
+
+msgid "options.hideLightningFlashes.tooltip"
+msgstr "防止闪电束或其他环境效果使天空闪烁。闪烁源本身仍将可见。"
+
+msgid "options.hideMatchedNames"
+msgstr "隐藏匹配的名称"
+
+msgid "options.hideMatchedNames.tooltip"
+msgstr "第三方服务器也许会发送非标准格式的聊天消息。\n此设置打开后，被屏蔽消息的玩家将会被根据发言者的名字匹配。"
+
+msgid "options.hideSplashTexts"
+msgstr "隐藏闪烁标语"
+
+msgid "options.hideSplashTexts.tooltip"
+msgstr "隐藏主菜单上的黄色闪烁标语。"
+
+msgid "options.improvedFog"
+msgstr "改进迷雾显示"
+
+msgid "options.improvedFog.tooltip"
+msgstr "将天空背景与基于渲染距离的迷雾混合，使地形与天空之间的边界不那么明显。禁用时，迷雾显示为纯色。\n如果同时启用了改进透明显示，云也会与迷雾混合。"
+
+msgid "options.improvedTransparency"
+msgstr "改进透明显示"
+
+msgid "options.improvedTransparency.oit.tooltip"
+msgstr "实验性方案，使用顺序无关透明算法，以避免透视多层半透明物体时常见的图形问题。\n此设置会影响性能。"
+
+msgid "options.improvedTransparency.oitWithCloudsInFog.tooltip"
+msgstr "实验性方案，使用顺序无关透明算法，以避免透视多层半透明物体时常见的图形问题。\n如果同时启用了改进迷雾显示，云也会与基于渲染距离的雾混合。\n此选项会影响性能。"
+
+msgid "options.improvedTransparency.oitWithImprovedFog.tooltip"
+msgstr "实验性方案，使用顺序无关透明算法，以避免透视多层半透明物体时常见的图形问题。此选项还会将天空背景和云与基于渲染距离的迷雾进行混合，使地形与天空之间的边界不可见。\n此选项会影响性能。"
+
+msgid "options.improvedTransparency.tooltip"
+msgstr "使用屏幕着色器在半透明方块和水后面绘制天气、云和粒子的实验性方案。\n此设置会影响GPU性能。"
+
+msgid "options.inGameNotification"
+msgstr "游戏内通知"
+
+msgid "options.inGameNotification.tooltip"
+msgstr "在游戏内显示好友通知。"
+
+msgid "options.inactivityFpsLimit"
+msgstr "降低帧率"
+
+msgid "options.inactivityFpsLimit.afk"
+msgstr "无操作时"
+
+msgid "options.inactivityFpsLimit.afk.tooltip"
+msgstr "若超过1分钟无操作，帧率将被限制至30。9分钟后进一步降至10。"
+
+msgid "options.inactivityFpsLimit.minimized"
+msgstr "最小化时"
+
+msgid "options.inactivityFpsLimit.minimized.tooltip"
+msgstr "仅在游戏窗口最小化时限制帧率。"
+
+msgid "options.invertMouse"
+msgstr "鼠标反转"
+
+msgid "options.invertMouseX"
+msgstr "反转鼠标X轴"
+
+msgid "options.invertMouseY"
+msgstr "反转鼠标Y轴"
+
+msgid "options.japaneseGlyphVariants"
+msgstr "日本字形变体"
+
+msgid "options.japaneseGlyphVariants.tooltip"
+msgstr "在默认字体中为CJK字符使用日本字形。"
+
+msgid "options.key.hold"
+msgstr "按住"
+
+msgid "options.key.toggle"
+msgstr "切换"
+
+msgid "options.language"
+msgstr "语言…"
+
+msgid "options.language.load_translations_failed"
+msgstr "翻译加载失败"
+
+msgid "options.language.narration"
+msgstr "更改语言"
+
+msgid "options.language.title"
+msgstr "语言"
+
+msgid "options.language.tooltip"
+msgstr "更改语言"
+
+msgid "options.macFullscreenMenuVisibility"
+msgstr "菜单/程序坞可见性"
+
+msgid "options.macFullscreenMenuVisibility.tooltip"
+msgstr "在非独占全屏模式下，是否可以将鼠标移动到屏幕边缘来显示macOS菜单栏和程序坞。"
+
+msgid "options.mainHand"
+msgstr "主手"
+
+msgid "options.mainHand.left"
+msgstr "左手"
+
+msgid "options.mainHand.right"
+msgstr "右手"
+
+msgid "options.maxAnisotropy"
+msgstr "各向异性过滤"
+
+msgid "options.maxAnisotropy.tooltip"
+msgstr "每个级别都能显著改善纹理在显示时的平滑效果，但会影响性能，并大幅增加显存占用。需要将纹理过滤设置为各向异性。"
+
+msgid "options.mipmapLevels"
+msgstr "Mipmap级别"
+
+msgid "options.modelPart.cape"
+msgstr "披风"
+
+msgid "options.modelPart.hat"
+msgstr "帽子"
+
+msgid "options.modelPart.jacket"
+msgstr "外套"
+
+msgid "options.modelPart.left_pants_leg"
+msgstr "左裤腿"
+
+msgid "options.modelPart.left_sleeve"
+msgstr "左袖"
+
+msgid "options.modelPart.right_pants_leg"
+msgstr "右裤腿"
+
+msgid "options.modelPart.right_sleeve"
+msgstr "右袖"
+
+msgid "options.mouseWheelSensitivity"
+msgstr "滚轮灵敏度"
+
+msgid "options.mouse_settings"
+msgstr "鼠标设置…"
+
+msgid "options.mouse_settings.title"
+msgstr "鼠标设置"
+
+msgid "options.multiplayer.title"
+msgstr "对局域网开放"
+
+msgid "options.musicToast"
+msgstr "音乐弹窗"
+
+msgid "options.musicToast.never"
+msgstr "不显示"
+
+msgid "options.musicToast.never.tooltip"
+msgstr "不显示音乐弹窗。"
+
+msgid "options.musicToast.pauseMenu"
+msgstr "暂停菜单"
+
+msgid "options.musicToast.pauseMenu.tooltip"
+msgstr "歌曲正在播放时，在游戏暂停菜单中持续显示音乐弹窗。"
+
+msgid "options.musicToast.pauseMenuAndToast"
+msgstr "暂停菜单和弹窗"
+
+msgid "options.musicToast.pauseMenuAndToast.tooltip"
+msgstr "当有歌曲开始播放时显示弹窗。歌曲正在播放时，会在游戏暂停菜单中持续显示同一弹窗。"
+
+msgid "options.music_frequency"
+msgstr "音乐播放频率"
+
+msgid "options.music_frequency.constant"
+msgstr "持续"
+
+msgid "options.music_frequency.default"
+msgstr "默认"
+
+msgid "options.music_frequency.frequent"
+msgstr "频繁"
+
+msgid "options.music_frequency.tooltip"
+msgstr "调整游戏世界中音乐播放的频率。"
+
+msgid "options.narrator"
+msgstr "复述功能"
+
+msgid "options.narrator.all"
+msgstr "复述所有"
+
+msgid "options.narrator.chat"
+msgstr "复述聊天消息"
+
+msgid "options.narrator.notavailable"
+msgstr "不可用"
+
+msgid "options.narrator.off"
+msgstr "关"
+
+msgid "options.narrator.system"
+msgstr "复述系统消息"
+
+msgid "options.needsRestart"
+msgstr "需要重启游戏才能生效。"
+
+msgid "options.notifications.display_time"
+msgstr "通知显示时长"
+
+msgid "options.notifications.display_time.tooltip"
+msgstr "影响所有通知在屏幕上停留的时长。"
+
+msgid "options.off"
+msgstr "关"
+
+msgid "options.on"
+msgstr "开"
+
+msgid "options.online"
+msgstr "在线选项…"
+
+msgid "options.online.friends.header"
+msgstr "好友列表"
+
+msgid "options.online.realms.header"
+msgstr "Realms"
+
+msgid "options.online.servers.header"
+msgstr "服务器"
+
+msgid "options.online.title"
+msgstr "在线选项"
+
+msgid "options.online.xboxSettings"
+msgstr "Xbox设置…"
+
+msgid "options.onlyShowSecureChat"
+msgstr "仅显示安全的聊天"
+
+msgid "options.onlyShowSecureChat.tooltip"
+msgstr "对于来自其他玩家的消息，仅当其经过验证，确认为由本人发送且未被修改时，才会显示。"
+
+msgid "options.operatorItemsTab"
+msgstr "管理员用品标签页"
+
+msgid "options.particles"
+msgstr "粒子效果"
+
+msgid "options.particles.all"
+msgstr "全部"
+
+msgid "options.particles.decreased"
+msgstr "少量"
+
+msgid "options.particles.minimal"
+msgstr "最少"
+
+msgid "options.preferDXGIPresent.experimental"
+msgstr "优先使用DXGI呈现"
+
+msgid "options.preferDXGIPresent.tooltip.experimental"
+msgstr "实验性功能。尝试使用DirectX呈现游戏画面，可能改善与某些输入法的兼容性，并提供更完善的可变刷新率支持。"
+
+msgid "options.prioritizeChunkUpdates"
+msgstr "区块构建器"
+
+msgid "options.prioritizeChunkUpdates.byPlayer"
+msgstr "半阻塞"
+
+msgid "options.prioritizeChunkUpdates.byPlayer.tooltip"
+msgstr "区块中的某些行为会导致区块的重新编译。例如对方块进行放置或破坏。"
+
+msgid "options.prioritizeChunkUpdates.nearby"
+msgstr "全阻塞"
+
+msgid "options.prioritizeChunkUpdates.nearby.tooltip"
+msgstr "附近的区块总会被立刻编译。这可能影响放置或破坏方块时的游戏性能。"
+
+msgid "options.prioritizeChunkUpdates.none"
+msgstr "线程化"
+
+msgid "options.prioritizeChunkUpdates.none.tooltip"
+msgstr "附近的区块会在并行的线程中编译。这可能导致破坏方块时短暂出现图像空洞。"
+
+msgid "options.quitShortcuts"
+msgstr "退出游戏快捷键"
+
+msgid "options.quitShortcuts.tooltip"
+msgstr "能否使用键盘快捷键关闭游戏。禁用时，无法通过Windows和Linux上的Alt + F4以及macOS上的Command + Q退出游戏。"
+
+msgid "options.rawMouseInput"
+msgstr "原始输入"
+
+msgid "options.realmsNotifications"
+msgstr "Realms新闻与邀请"
+
+msgid "options.realmsNotifications.button"
+msgstr "新闻与邀请"
+
+msgid "options.realmsNotifications.tooltip"
+msgstr "在标题屏幕上获取Realms新闻和邀请，并在Realms按钮上显示相应图标。"
+
+msgid "options.reducedDebugInfo"
+msgstr "简化调试信息"
+
+msgid "options.renderClouds"
+msgstr "云"
+
+msgid "options.renderCloudsDistance"
+msgstr "云层距离"
+
+msgid "options.renderDistance"
+msgstr "渲染距离"
+
+msgid "options.resourcepack"
+msgstr "资源包…"
+
+msgid "options.restartRequired"
+msgstr "部分更改需要重启游戏才能生效。"
+
+msgid "options.rotateWithMinecart"
+msgstr "同步矿车转动"
+
+msgid "options.rotateWithMinecart.tooltip"
+msgstr "是否在矿车转动时同步转动玩家视角。仅在开启“矿车改进”实验性设置的世界中可用。"
+
+msgid "options.screenEffectScale"
+msgstr "屏幕扭曲效果"
+
+msgid "options.screenEffectScale.tooltip"
+msgstr "反胃状态效果和下界传送门所使用的屏幕扭曲效果的强度。\n值较低时，反胃的扭曲效果会被一层绿色的视觉效果替代。"
+
+msgid "options.sensitivity"
+msgstr "鼠标灵敏度"
+
+msgid "options.sensitivity.max"
+msgstr "超高速！！！"
+
+msgid "options.sensitivity.min"
+msgstr "*哈欠*"
+
+msgid "options.sharePresence"
+msgstr "在线状态可见性"
+
+msgid "options.sharePresence.all"
+msgstr "全部展示"
+
+msgid "options.sharePresence.all.description"
+msgstr "你将显示为在线且活跃"
+
+msgid "options.sharePresence.all.name"
+msgstr "完全可见"
+
+msgid "options.sharePresence.all.tooltip"
+msgstr "向好友显示你的游戏活动。"
+
+msgid "options.sharePresence.limited"
+msgstr "仅展示部分"
+
+msgid "options.sharePresence.limited.description"
+msgstr "你将显示为在线"
+
+msgid "options.sharePresence.limited.name"
+msgstr "部分可见"
+
+msgid "options.sharePresence.limited.tooltip"
+msgstr "向好友显示在线状态，但不显示你的游戏活动。"
+
+msgid "options.sharePresence.none"
+msgstr "隐藏"
+
+msgid "options.sharePresence.none.description"
+msgstr "你将显示为离线"
+
+msgid "options.sharePresence.none.name"
+msgstr "不可见"
+
+msgid "options.sharePresence.none.tooltip"
+msgstr "始终向好友显示离线状态。"
+
+msgid "options.showNowPlayingToast"
+msgstr "显示音乐弹窗"
+
+msgid "options.showNowPlayingToast.tooltip"
+msgstr "当有歌曲开始播放时显示弹窗。歌曲正在播放时，会在游戏暂停菜单中持续显示同一弹窗。"
+
+msgid "options.showSubtitles"
+msgstr "隐藏式字幕"
+
+msgid "options.showSubtitles.tooltip"
+msgstr "为游戏中播放的声音启用字幕。"
+
+msgid "options.simulationDistance"
+msgstr "模拟距离"
+
+msgid "options.skinCustomisation"
+msgstr "自定义皮肤…"
+
+msgid "options.skinCustomisation.title"
+msgstr "自定义皮肤"
+
+msgid "options.sounds"
+msgstr "音乐和声音…"
+
+msgid "options.sounds.title"
+msgstr "音乐和声音选项"
+
+msgid "options.sprintWindow"
+msgstr "疾跑间隔"
+
+msgid "options.sprintWindow.tooltip"
+msgstr "双击前进键激活疾跑的最大时间间隔，以刻为单位。"
+
+msgid "options.telemetry"
+msgstr "遥测数据…"
+
+msgid "options.telemetry.button"
+msgstr "数据收集"
+
+msgid "options.telemetry.disabled"
+msgstr "遥测已禁用。"
+
+msgid "options.telemetry.state.all"
+msgstr "全部"
+
+msgid "options.telemetry.state.minimal"
+msgstr "最少"
+
+msgid "options.telemetry.state.none"
+msgstr "无"
+
+msgid "options.textureFiltering"
+msgstr "纹理过滤"
+
+msgid "options.textureFiltering.anisotropic"
+msgstr "各向异性"
+
+msgid "options.textureFiltering.anisotropic.tooltip"
+msgstr "基于硬件的过滤方法，但会影响性能，并大幅增加显存占用。可能不支持所有硬件。"
+
+msgid "options.textureFiltering.none"
+msgstr "无"
+
+msgid "options.textureFiltering.none.tooltip"
+msgstr "纹理显示时不经任何过滤。从特定角度观察方块可能会模糊。"
+
+msgid "options.textureFiltering.rgss"
+msgstr "RGSS"
+
+msgid "options.textureFiltering.rgss.tooltip"
+msgstr "（旋转网格超采样）\n基于着色器的过滤方法，可在适度性能影响下提高纹理品质。"
+
+msgid "options.title"
+msgstr "选项"
+
+msgid "options.touchscreen"
+msgstr "触屏模式"
+
+msgid "options.video"
+msgstr "视频设置…"
+
+msgid "options.video.display.header"
+msgstr "显示"
+
+msgid "options.video.interface.header"
+msgstr "界面"
+
+msgid "options.video.preferences.header"
+msgstr "偏好设置"
+
+msgid "options.video.quality.header"
+msgstr "品质与性能"
+
+msgid "options.videoTitle"
+msgstr "视频设置"
+
+msgid "options.viewBobbing"
+msgstr "视角摇晃"
+
+msgid "options.vignette"
+msgstr "显示晕影"
+
+msgid "options.vignette.tooltip"
+msgstr "游戏屏幕周围的细微纹理，用于减弱屏幕边缘亮度和警示世界边界。"
+
+msgid "options.visible"
+msgstr "显示"
+
+msgid "options.vsync"
+msgstr "垂直同步"
+
+msgid "options.weatherRadius"
+msgstr "天气效果半径"
+
+msgid "options.weatherRadius.tooltip"
+msgstr "可见雨雪效果区域的半径。对性能影响很小。"
+
+msgid "options.worldOptions.allow_commands.disabled.demo.tooltip"
+msgstr "无法在试玩世界中开启“允许命令”。"
+
+msgid "options.worldOptions.allow_commands.disabled.tooltip"
+msgstr "无法在极限模式世界中开启“允许命令”。"
+
+msgid "options.worldOptions.allow_commands.tooltip"
+msgstr "允许在此世界中使用命令。"
+
+msgid "options.worldOptions.button"
+msgstr "世界选项…"
+
+msgid "options.worldOptions.difficulty.disabled.hardcore.tooltip"
+msgstr "无法在极限模式世界中更改难度。"
+
+msgid "options.worldOptions.difficulty.disabled.locked.tooltip"
+msgstr "难度已锁定。"
+
+msgid "options.worldOptions.difficulty.disabled.operator.tooltip"
+msgstr "更改难度需要管理员权限。"
+
+msgid "options.worldOptions.game_mode"
+msgstr "默认游戏模式"
+
+msgid "options.worldOptions.game_mode.disabled.operator.tooltip"
+msgstr "更改游戏模式需要管理员权限。"
+
+msgid "options.worldOptions.game_mode.disabled.tooltip"
+msgstr "无法在极限模式世界中更改游戏模式。"
+
+msgid "options.worldOptions.game_mode.tooltip"
+msgstr "更改世界的默认游戏模式。"
+
+msgid "options.worldOptions.general.title"
+msgstr "通用"
+
+msgid "options.worldOptions.guest.command_access"
+msgstr "命令使用权限"
+
+msgid "options.worldOptions.guest.command_access.disabled.commands.tooltip"
+msgstr "无法在禁用命令时更改加入世界的玩家的命令使用权限。"
+
+msgid "options.worldOptions.guest.command_access.disabled.scope.tooltip"
+msgstr "无法在“局域网”设置为“关”时更改加入世界的玩家的命令使用权限。"
+
+msgid "options.worldOptions.guest.command_access.tooltip"
+msgstr "控制加入世界的玩家能否使用命令。"
+
+msgid "options.worldOptions.guest.force_game_mode"
+msgstr "强制游戏模式"
+
+msgid "options.worldOptions.guest.force_game_mode.off.commands.tooltip"
+msgstr "其他玩家可以通过命令设置自己的游戏模式。"
+
+msgid "options.worldOptions.guest.force_game_mode.off.hardcore.tooltip"
+msgstr "无法在极限模式世界中更改此设置。"
+
+msgid "options.worldOptions.guest.force_game_mode.off.scope.tooltip"
+msgstr "无法在“局域网”设置为“关”时更改此设置。"
+
+msgid "options.worldOptions.guest.force_game_mode.off.tooltip"
+msgstr "其他玩家将保留其当前游戏模式，且不受世界默认游戏模式的影响。"
+
+msgid "options.worldOptions.guest.force_game_mode.on.tooltip"
+msgstr "其他玩家将被强制设为世界的默认游戏模式。"
+
+msgid "options.worldOptions.multiplayer.title"
+msgstr "多人游戏"
+
+msgid "options.worldOptions.personal_game_mode"
+msgstr "个人游戏模式"
+
+msgid "options.worldOptions.personal_game_mode.tooltip"
+msgstr "更改你在此世界中的游戏模式。"
+
+msgid "options.worldOptions.title"
+msgstr "世界选项"
+
+msgid "death.quit"
+msgstr "返回标题屏幕"
+
+msgid "death.respawn"
+msgstr "重生"
+
+msgid "death.score"
+msgstr "分数"
+
+msgid "death.title"
+msgstr "你死了！"
+
+msgid "menu.gameMenu"
+msgstr "游戏菜单"
+
+msgid "menu.saveAndQuit"
+msgstr "保存并退出"
+
+msgid "options.resolution"
+msgstr "分辨率"
+
+msgid "options.skin"
+msgstr "皮肤"
+
+msgid "options.touchClassicTap"
+msgstr "经典触控点按"
+
+msgid "options.viewDistance"
+msgstr "视野距离"
+
+msgid "options.volumeMaster"
+msgstr "主音量"

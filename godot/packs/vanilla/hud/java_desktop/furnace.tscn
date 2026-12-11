@@ -37,6 +37,7 @@ show_backgrounds = false
 show_backgrounds = false
 
 [node name="Title" parent="."]
+text = "熔炉"
 label_settings = SubResource("ls_title")
 
 [node name="Flame" parent="."]

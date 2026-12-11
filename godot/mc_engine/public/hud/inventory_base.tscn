@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/internal/hud/hud_screen.gd" id="1_scr"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
 [ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
 
 [sub_resource type="Resource" id="inv_craft"]
 script = ExtResource("4_grid")
@@ -34,27 +35,30 @@ theme_override_styles/panel = SubResource("sb_black")
 
 [node name="Title" type="Label" parent="."]
 offset_left = 8.0
-offset_top = 4.0
-offset_right = 88.0
-offset_bottom = 20.0
+offset_top = 2.0
+offset_right = 100.0
+offset_bottom = 14.0
 text = "crafting"
+vertical_alignment = 1
 
 [node name="Craft" type="Control" parent="."]
-offset_left = 88.0
-offset_top = 26.0
-offset_right = 124.0
-offset_bottom = 62.0
+offset_left = 96.0
+offset_top = 17.0
+offset_right = 132.0
+offset_bottom = 53.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_craft")
 interaction_mode = 5
 cell_size = Vector2(18, 18)
 
 [node name="Result" type="Control" parent="."]
-offset_left = 148.0
-offset_top = 26.0
-offset_right = 166.0
-offset_bottom = 44.0
+offset_left = 153.0
+offset_top = 27.0
+offset_right = 171.0
+offset_bottom = 45.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_result")
 interaction_mode = 1
 cell_size = Vector2(18, 18)
@@ -90,6 +94,7 @@ offset_top = 84.0
 offset_right = 170.0
 offset_bottom = 138.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")
 cell_size = Vector2(18, 18)
 
@@ -99,5 +104,6 @@ offset_top = 142.0
 offset_right = 170.0
 offset_bottom = 160.0
 script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")
 cell_size = Vector2(18, 18)

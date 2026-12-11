@@ -5,9 +5,9 @@
     "cell_px": 16,
     "png_sha1": "683cc1b39bc67dc2fb1880fa57d1691b0e4a0141",
     "png_bytes": 14252,
-    "blocks": 45,
+    "blocks": 46,
     "slots": 86,
-    "rects": 115,
+    "rects": 118,
     "transparent_pixels": 54423,
     "anim": {
       "water_still": {
@@ -797,6 +797,26 @@
       0.1875,
       0.875,
       0.25
+    ]
+  },
+  "minecraft:chest": {
+    "top": [
+      0.625,
+      0,
+      0.6875,
+      0.0625
+    ],
+    "side": [
+      0.625,
+      0,
+      0.6875,
+      0.0625
+    ],
+    "bottom": [
+      0.625,
+      0,
+      0.6875,
+      0.0625
     ]
   }
 }

@@ -13,13 +13,29 @@ const OUT_FNT = path.join(PACK, 'font', 'mc_ascii.fnt');
 const PAGE_PNG = path.join(PACK, 'font', 'default.png');
 const KEYS_MIN = 1500;
 const KEY_RE = /^(item|block)\.minecraft\./;
+const KEY_EXTRA_RE = /^(menu|gui|death|options)\./;
+const EXTRA_ZH = {
+  'menu.gameMenu': '游戏菜单',
+  'menu.saveAndQuit': '保存并退出',
+  'options.resolution': '分辨率',
+  'options.volumeMaster': '主音量',
+  'options.viewDistance': '视野距离',
+  'options.skin': '皮肤',
+  'options.touchClassicTap': '经典触控点按',
+  'death.title': '你死了！',
+  'death.respawn': '重生',
+  'death.quit': '返回标题屏幕',
+  'death.score': '分数',
+};
 const sha1 = (p) => createHash('sha1').update(fs.readFileSync(p)).digest('hex');
 
 const esc = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
 
 function bakePo() {
   const j = JSON.parse(fs.readFileSync(RAW_LANG, 'utf8'));
-  const keys = Object.keys(j).filter((k) => KEY_RE.test(k) && !String(j[k]).includes('%')).sort();
+  const keys = Object.keys(j).filter((k) => (KEY_RE.test(k) || KEY_EXTRA_RE.test(k)) && !String(j[k]).includes('%')).sort();
+  const merged = {...j, ...EXTRA_ZH};
+  const ordered = [...keys, ...Object.keys(EXTRA_ZH).filter((k) => !keys.includes(k)).sort()];
   const lines = [
     'msgid ""',
     'msgstr ""',
@@ -29,9 +45,9 @@ function bakePo() {
     '"MIME-Version: 1.0\\n"',
     '',
   ];
-  for (const k of keys) {
+  for (const k of ordered) {
     lines.push(`msgid "${esc(k)}"`);
-    lines.push(`msgstr "${esc(String(j[k]))}"`);
+    lines.push(`msgstr "${esc(String(merged[k]))}"`);
     lines.push('');
   }
   fs.mkdirSync(path.dirname(OUT_PO), {recursive: true});
