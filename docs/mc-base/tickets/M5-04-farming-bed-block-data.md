@@ -30,3 +30,9 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_player.gd`、`mc_entity.gd`、`packs/vanilla/*`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查微调：`test_farming_bed_block_data.gd:79` 去掉无类型返回值上的 `:=` 推断并登记进 `SHARED_USER_DIR`。
+- 实测：`test_farming_bed_block_data.gd` **3/3 全绿**（含 v2 存档往返验证 `mc:block_data` 持久化与拆块清理）；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

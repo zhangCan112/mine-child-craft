@@ -36,3 +36,9 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_player.gd`、`mc_entity.gd`、`status_effects.gd`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`villager_raid.gd` 中 `_prune_raid` / `_count_villagers` / `_award_hero` 改为先判 `is_instance_valid` 再转型防已释放对象报错；`test_villager_raid_m5_e2e.gd` 改用 `despawn(false)` 清理受管实体避免污染 `Mc.entities._list`。
+- 实测：`test_villager_raid_m5_e2e.gd` **7/7 全绿**、`test_vanilla_m3_sandbox.gd` / `test_t4_trial_pack.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+
