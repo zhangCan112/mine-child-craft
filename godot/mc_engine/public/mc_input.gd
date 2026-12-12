@@ -51,6 +51,19 @@ func _ready() -> void:
 			if not _actions.has(name):
 				_actions.append(name)
 	_is_touch = DisplayServer.is_touchscreen_available()
+	_ensure_default_action(&"perspective", [KEY_F5])
+	_ensure_default_action(&"chat", [KEY_T, KEY_SLASH])
+
+func _ensure_default_action(name: StringName, keys: Array) -> void:
+	var act := _action_name(name)
+	if InputMap.has_action(act):
+		return
+	var bindings: Array[InputEvent] = []
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = int(k) as Key
+		bindings.append(ev)
+	register_action(name, bindings)
 
 func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void:
 	var act := _action_name(name)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 
 const DEFAULT_TPS: int = 60
 const NOON := 6000
@@ -88,6 +89,7 @@ static func reset_all(test: Node, remove_slots := false) -> void:
 	if Mc.input != null:
 		Mc.input._clear_touch()
 		Mc.input._blocked = false
+	_GameRules.reset()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 static func remove_save_slots() -> void:

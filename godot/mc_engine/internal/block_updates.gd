@@ -16,7 +16,7 @@ var _queued: Dictionary = {}
 func _init(p_world = null) -> void:
 	_world = p_world
 
-func enqueue_neighbors(pos: Vector3i) -> void:
+func enqueue_neighbors(pos: Vector3i, _from_state: McBlockState = null) -> void:
 	for off in _NEIGHBOR_ORDER:
 		var p := pos + off
 		if not _Topo.in_world(p.y):

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+
 const _DEFAULTS := {
 	&"gravity": 0.5,
 	&"vertical_drag": 1.0,
@@ -213,6 +215,37 @@ const _DEFAULTS := {
 	&"freeze_ticks": 0,
 	&"freeze_damage": 0,
 	&"fall_damage_reset_tags": [],
+	&"block_shapes": {},
+	&"translucent_alpha": {},
+	&"random_tick_speed": 0,
+	&"random_tick_radius": 0,
+	&"neighbor_update_limit": 0,
+	&"grass_spread_min_light": 0,
+	&"grass_decay_max_light": 0,
+	&"sapling_grow_chance": 0,
+	&"gravity_block_tags": [],
+	&"falling_block_gravity": 0,
+	&"falling_block_drag": 1.0,
+	&"falling_block_max_ticks": 0,
+	&"tnt_fuse_ticks": 0,
+	&"tnt_power": 0,
+	&"tnt_chain_fuse_min": 0,
+	&"tnt_chain_fuse_max": 0,
+	&"fire_block_tags": [],
+	&"cactus_block_tags": [],
+	&"powder_snow_tags": [],
+	&"climbable_tags": [],
+	&"climb_speed": 0,
+	&"climb_max_fall": 0,
+	&"player_hitbox_crawl": Vector2(0.5, 0.5),
+	&"eye_height_crawl": 0.5,
+	&"block_slipperiness": {},
+	&"block_slipperiness_default": 0,
+	&"slip_drag_mult": 1.0,
+	&"use_item_charge_max_ticks": 0,
+	&"do_weather_cycle": true,
+	&"gamerule_defaults": {},
+	&"gamerule_rule_map": {},
 }
 
 static func value(name: StringName) -> Variant:
@@ -221,6 +254,9 @@ static func value(name: StringName) -> Variant:
 	return read(name, _DEFAULTS.get(name, null))
 
 static func read(name: StringName, default: Variant) -> Variant:
+	var ov: Variant = _GameRules.override_for(name)
+	if ov != null:
+		return ov
 	var cb := Mc.hooks.get_hook(&"rule") if Mc.hooks != null else Callable()
 	if not cb.is_valid():
 		return default

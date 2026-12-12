@@ -562,6 +562,12 @@ func test_event_payload_types() -> void:
 		[&"view_changed", [p, 1],
 			func(who: McPlayer, mode: int) -> void:
 				got[&"view_changed"] = [who, mode]],
+		[&"chat_command", [p, "/seed", {"ok": true}],
+			func(sender, raw: String, result: Dictionary) -> void:
+				got[&"chat_command"] = [sender, raw, result]],
+		[&"gamerule_changed", [&"keepInventory", true],
+			func(rname: StringName, val: Variant) -> void:
+				got[&"gamerule_changed"] = [rname, val]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],

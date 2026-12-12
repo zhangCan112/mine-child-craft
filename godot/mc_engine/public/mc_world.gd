@@ -15,6 +15,8 @@ const _BlockOutline := preload("res://mc_engine/internal/block_outline.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const _SkyRig := preload("res://mc_engine/internal/sky_rig.gd")
 const _Weather := preload("res://mc_engine/internal/weather.gd")
+const _RandomTick := preload("res://mc_engine/internal/random_tick.gd")
+const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 
@@ -65,6 +67,7 @@ var _bridge = null
 
 var _block_updates = null
 var _fluid_engine = null
+var _random_tick = null
 var _particles = null
 var _outline = null
 var _sky_rig = null
@@ -102,6 +105,7 @@ const _STAGE_RANK: Dictionary = {
 func _ready() -> void:
 	_block_updates = _BlockUpdates.new(self)
 	_fluid_engine = _FluidEngine.new()
+	_random_tick = _RandomTick.new()
 	_particles = _ParticleEngine.new()
 	_particles.name = "Particles"
 	_particles.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -118,6 +122,7 @@ func _ready() -> void:
 	_ensure_atlas()
 	_install_bridge.call_deferred()
 	_register_weather_fragment.call_deferred()
+	Mc.events.on(&"mc:set_weather", _on_set_weather)
 
 func _make_rain() -> GPUParticles3D:
 	var node := GPUParticles3D.new()
@@ -143,6 +148,11 @@ func _register_weather_fragment() -> void:
 	if Mc.save == null or _weather == null:
 		return
 	Mc.save.register_fragment(&"mc:weather", _weather_save, _weather_load)
+	Mc.save.register_fragment(&"mc:gamerules", _GameRules.snapshot, _GameRules.restore)
+
+func _on_set_weather(state: StringName) -> void:
+	if _weather != null:
+		_weather.force_state(state)
 
 func _weather_save() -> Dictionary:
 	if _weather == null:
@@ -219,6 +229,9 @@ func _on_tick(_n: int) -> void:
 	_update_underwater_visual()
 	_block_updates.process_tick()
 	_fluid_engine.process_tick(Mc.clock.tick_count)
+	if _random_tick != null:
+		_ensure_rng()
+		_random_tick.tick(_columns, _rng)
 	_flush_edits()
 
 func _weather_tick() -> void:
@@ -375,7 +388,7 @@ func _flush_edits() -> void:
 				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
-		_block_updates.enqueue_neighbors(e.pos)
+		_block_updates.enqueue_neighbors(e.pos, e.new)
 		_fluid_engine.on_edit(e.pos, e.old, e.new)
 
 func _expand_group(e: Dictionary) -> Array:
@@ -757,6 +770,7 @@ func _end() -> void:
 		_sky_rig = null
 	if _weather != null:
 		_weather.reset(0)
+	_GameRules.reset()
 	if _rain != null:
 		_rain.visible = false
 	_rng = null

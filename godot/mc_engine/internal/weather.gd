@@ -64,7 +64,19 @@ func _set_state(s: StringName) -> void:
 	current = s
 	_ticks = 0
 
+func force_state(s: StringName) -> bool:
+	if s != &"clear" and s != &"rain" and s != &"thunder":
+		return false
+	var changed := s != _state
+	_set_state(s)
+	_sync_rain()
+	if changed and Mc.events != null:
+		Mc.events.emit(&"weather_changed", [_state, _state == &"thunder"])
+	return true
+
 func _advance() -> void:
+	if not bool(_Rule.value(&"do_weather_cycle")):
+		return
 	if _state == &"clear" and _age < _first_min():
 		return
 	var r := _rng.randf()

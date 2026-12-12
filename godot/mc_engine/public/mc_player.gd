@@ -130,6 +130,7 @@ var _body_leg_l: Node3D = null
 var _body_leg_r: Node3D = null
 var _body_arm_l: Node3D = null
 var _body_arm_r: Node3D = null
+var _gm_sub: int = -1
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -170,6 +171,23 @@ func _ready() -> void:
 	_body_arm_l = _body.get_node_or_null(^"leftArm") as Node3D
 	_body_arm_r = _body.get_node_or_null(^"rightArm") as Node3D
 	_body_last = global_position
+	if Mc.events != null:
+		_gm_sub = Mc.events.on(&"mc:set_gamemode", _on_set_gamemode)
+
+func _exit_tree() -> void:
+	if _gm_sub >= 0 and Mc.events != null:
+		Mc.events.off(_gm_sub)
+		_gm_sub = -1
+
+func _on_set_gamemode(target, mode: StringName) -> void:
+	if target != self:
+		return
+	if mode != &"survival" and mode != &"creative":
+		return
+	_game_mode = mode
+	if _game_mode != &"creative":
+		_flying = false
+		_fly_tap_left = 0
 
 func _physics_process(_delta: float) -> void:
 	if _shape == null or _camera == null:

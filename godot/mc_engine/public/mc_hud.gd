@@ -248,6 +248,9 @@ func _on_action(action: StringName) -> void:
 		var d: Control = _residents.get(&"debug")
 		if d != null and is_instance_valid(d):
 			d.visible = not d.visible
+	elif action == &"chat":
+		if _stack.is_empty():
+			_open_screen(&"chat", Mc.game.player)
 
 func _on_world_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
