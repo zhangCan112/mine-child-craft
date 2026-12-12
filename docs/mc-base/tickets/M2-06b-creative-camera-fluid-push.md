@@ -58,3 +58,18 @@
 - `held_item.gd` 订阅 `view_changed` 时 handler 形参必须恰好 2 个（T10）。
 - `_FluidEngine` 常量可在 `mc_player.gd` / `mc_entity.gd` 顶部 `preload("res://mc_engine/internal/fluid_engine.gd")` 取静态函数，不属于 T8 seam。
 - 改 `rules.json` 后跑 `node godot/tools/bake-vanilla-blocks.mjs` 再跑 `--verify`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 首轮审查与回归修复：
+  - 修复 `environment_damage.gd` 燃烧节奏与 `mc_player.gd` 燃烧倒计时及视角俯仰方向（正向第三人称不再反转俯仰）。
+  - 修复 `mc_player.gd::_update_body` 在第一人称与静止时提前返回，避免多余 `limb_swing_per_block` 规则查询（保持 `test_entity_tick_range::test_idle_mob_does_not_reapply_swing` 0 次读数）。
+  - 修复 `break_settlement.gd::_is_marked_creative` 先查 `world.has_meta(&"player_break_creative")` 再读，消除无 meta 时 Godot `get_meta(..., null)` 引擎报错。
+  - `mc_entity.gd` 在 `_integrate()` 与 `_tick_item_orb()` 接入流体推力，保留无 goal 实体不进 `_integrate()` 的既有靶子行为（`test_combat::test_crit` 保持绿）；`test_env_damage.gd` 同步验证 mob 与掉落物 `mc:item` 的下游推力。
+- 实测结果：
+  - `test_creative_camera.gd`：**11/11 全绿**（6.9 s）
+  - `test_env_damage.gd`：**11/11 全绿**（14.6 s）
+  - `npm run test:fast`：**78/78 全绿**（T1 `N=28/32 M=180/180 D=56/56`、T8 seam/alias/param_seams 零新增、T9 零注释）
+  - `npm run lint:gd`：零告警
+  - 全量 `npm run test:gut`：**100 套件 / 780 用例 / 777 通过**，仅余 3 条存量基线旧红（`test_drop_one`、`test_gravity_and_friction`、`test_water_jump_not_ground_jump`），零新增回归。
+

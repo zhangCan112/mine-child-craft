@@ -9,6 +9,10 @@ const _Mining := preload("res://mc_engine/internal/mining_controller.gd")
 const _Crack := preload("res://mc_engine/internal/crack_overlay.gd")
 const _Combat := preload("res://mc_engine/internal/combat.gd")
 const _Break := preload("res://mc_engine/internal/break_settlement.gd")
+const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
+const _CameraRig := preload("res://mc_engine/internal/player_camera.gd")
+const _PlayerModel := preload("res://mc_engine/internal/player_model.gd")
+const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 
 signal died(player)
 signal respawned(player)
@@ -112,6 +116,21 @@ var _crack = null
 var _last_attack_tick: int = -100
 var _last_mult: float = 1.0
 
+var _flying: bool = false
+var _fly_tap_left: int = 0
+var _view_mode: int = 0
+var _cam_pitch: float = 0
+var _fire_ticks: int = 0
+var _env_ticks: int = 0
+var _env_kind: StringName = &""
+var _body: Node3D = null
+var _body_swing: float = 0
+var _body_last: Vector3 = Vector3.ZERO
+var _body_leg_l: Node3D = null
+var _body_leg_r: Node3D = null
+var _body_arm_l: Node3D = null
+var _body_arm_r: Node3D = null
+
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	up_direction = Vector3.UP
@@ -141,6 +160,16 @@ func _ready() -> void:
 	if _crack == null:
 		_crack = _Crack.new()
 		add_child(_crack)
+	_body = get_node_or_null(^"Body") as Node3D
+	if _body == null:
+		_body = _PlayerModel.build()
+		add_child(_body)
+	_body.visible = false
+	_body_leg_l = _body.get_node_or_null(^"leftLeg") as Node3D
+	_body_leg_r = _body.get_node_or_null(^"rightLeg") as Node3D
+	_body_arm_l = _body.get_node_or_null(^"leftArm") as Node3D
+	_body_arm_r = _body.get_node_or_null(^"rightArm") as Node3D
+	_body_last = global_position
 
 func _physics_process(_delta: float) -> void:
 	if _shape == null or _camera == null:
@@ -163,6 +192,8 @@ func _physics_process(_delta: float) -> void:
 	_motion = velocity
 	move_and_slide()
 	_post_frame()
+	_update_camera()
+	_update_body()
 	if _f == 2:
 		var inp := _input_dict()
 		inp["hit_ceiling"] = is_on_ceiling()
@@ -177,19 +208,24 @@ func _pre_move() -> void:
 	_jump = false
 	_sprint = false
 	_sneak = false
+	var tapped := false
 	if Mc.input != null:
 		mv = Mc.input.move_vector()
 		_jump = Mc.input.is_pressed(&"jump")
 		_sprint = Mc.input.is_pressed(&"sprint")
 		_sneak = Mc.input.is_pressed(&"sneak")
+		tapped = _just_pressed(&"jump")
 		_apply_look()
+	_fly_gate(tapped)
 	_mv_sprint_gate()
 	_wish = Motor.horizontal(mv, rotation.y)
 	if _eat_left > 0:
 		_wish *= float(Rule.value(&"eat_slow_mult"))
 		_sprint = false
+	_flow_push()
 	var vy_before := _v.y
-	_v = Motor.pre_move(_v, {"jump": _jump, "in_water": _in_water}, _rules(), is_on_floor(), _jump_cd)
+	_v = Motor.pre_move(_v, {"jump": _jump, "in_water": _in_water, "flying": _flying},
+		_rules(), is_on_floor(), _jump_cd)
 	if _v.y > vy_before and _v.y > 0:
 		_jump_cd = int(Rule.value(&"jump_cooldown_ticks"))
 		_exhaust(&"sprint_jump" if _sprint else &"jump")
@@ -211,7 +247,93 @@ func _apply_look() -> void:
 	if d == Vector2.ZERO:
 		return
 	rotation.y -= d.x
-	_camera.rotation.x = clampf(_camera.rotation.x - d.y, -PI * 0.5, PI * 0.5)
+	var base := _live_pitch()
+	_cam_pitch = clampf(base - d.y, -PI * 0.5, PI * 0.5)
+	if _view_mode != 2:
+		_camera.rotation.x = _cam_pitch
+
+func _fly_gate(tapped: bool) -> void:
+	var win := int(Rule.value(&"creative_double_jump_ticks"))
+	if _game_mode != &"creative" or win <= 0:
+		_flying = false
+		_fly_tap_left = 0
+		return
+	if tapped:
+		if _fly_tap_left > 0:
+			_flying = not _flying
+			_fly_tap_left = 0
+			if _flying:
+				_v.y = 0
+		else:
+			_fly_tap_left = win
+	elif _fly_tap_left > 0:
+		_fly_tap_left -= 1
+	if _flying:
+		_fall = 0
+
+func _flow_push() -> void:
+	if Mc.world == null or _flying:
+		return
+	var feet_cell := _Topo.floor_pos(global_position)
+	if Mc.world.fluid_level(feet_cell) < 0:
+		return
+	var flow := _Fluid.flow_vector(feet_cell)
+	_v.x += flow.x
+	_v.z += flow.z
+
+func _live_pitch() -> float:
+	if _view_mode != 2:
+		_cam_pitch = _camera.rotation.x
+	return _cam_pitch
+
+func _look_dir() -> Vector3:
+	return Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, _live_pitch()) \
+		* Vector3(0, 0, -1)
+
+func _update_camera() -> void:
+	if _view_mode == 2:
+		_camera.rotation = Vector3(-_cam_pitch, PI, 0)
+	else:
+		_cam_pitch = _camera.rotation.x
+		_camera.rotation = Vector3(_cam_pitch, 0, 0)
+	var off := _CameraRig.eye_offset(_view_mode, -_look_dir(), _ray_dist)
+	_camera.global_position = eye_pos() + off
+
+func _ray_dist(dir: Vector3, far: float) -> float:
+	if Mc.world == null:
+		return -1.0
+	var eye := eye_pos()
+	var hit := Mc.world.raycast(eye, dir, far)
+	if hit == null or hit.hit_kind != &"block":
+		return -1.0
+	return eye.distance_to(hit.position)
+
+func _update_body() -> void:
+	if _body == null:
+		return
+	_body.visible = _view_mode != 0
+	var d := global_position - _body_last
+	_body_last = global_position
+	if not _body.visible:
+		return
+	var step := Vector2(d.x, d.z).length()
+	if step <= 0:
+		return
+	var per := float(Rule.value(&"limb_swing_per_block"))
+	var amp := float(Rule.value(&"limb_swing_amp"))
+	if per <= 0 or amp <= 0:
+		return
+	_body_swing += step * per
+	var swing := sin(_body_swing) * amp
+	var ratio := float(16) / 20
+	if _body_leg_l != null:
+		_body_leg_l.rotation.x = swing
+	if _body_leg_r != null:
+		_body_leg_r.rotation.x = -swing
+	if _body_arm_l != null:
+		_body_arm_l.rotation.x = -swing * ratio
+	if _body_arm_r != null:
+		_body_arm_r.rotation.x = swing * ratio
 
 func _survival_tick() -> void:
 	_update_fluid_state()
@@ -269,6 +391,94 @@ func _survival_tick() -> void:
 		_drown_timer = 0
 	if _air != air0:
 		stats_changed.emit(self)
+	_env_tick()
+
+func _env_tick() -> void:
+	if Mc.world == null:
+		return
+	var rules := {
+		"lava_damage_ticks": Rule.value(&"lava_damage_ticks"),
+		"lava_damage": Rule.value(&"lava_damage"),
+		"suffocate_damage_ticks": Rule.value(&"suffocate_damage_ticks"),
+		"suffocate_damage": Rule.value(&"suffocate_damage"),
+		"void_damage_ticks": Rule.value(&"void_damage_ticks"),
+		"void_damage": Rule.value(&"void_damage"),
+		"cactus_damage_ticks": Rule.value(&"cactus_damage_ticks"),
+		"cactus_damage": Rule.value(&"cactus_damage"),
+		"freeze_ticks": Rule.value(&"freeze_ticks"),
+		"freeze_damage": Rule.value(&"freeze_damage"),
+		"fire_duration_ticks": Rule.value(&"fire_duration_ticks"),
+		"fire_damage_ticks": Rule.value(&"fire_damage_ticks"),
+		"fire_damage": Rule.value(&"fire_damage"),
+	}
+	var feet_cell := _Topo.floor_pos(global_position)
+	var burning := _is_lava_cell(feet_cell)
+	if burning:
+		_fire_ticks = int(Rule.value(&"fire_duration_ticks"))
+	elif _in_water:
+		_fire_ticks = 0
+	elif _fire_ticks > 0:
+		_fire_ticks -= 1
+	var vmin := int(Rule.value(&"void_min_y"))
+	var flags := {
+		"lava": burning,
+		"fire_left": _fire_ticks,
+		"head_solid": _head_in_solid(),
+		"void": vmin > -1000 and global_position.y < float(vmin),
+		"cactus": false,
+		"snow_ticks": 0,
+		"creative": _game_mode == &"creative",
+	}
+	var res := _EnvDmg.evaluate(flags, rules)
+	if res.is_empty():
+		_env_kind = &""
+		_env_ticks = 0
+		return
+	if res["kind"] != _env_kind:
+		_env_kind = res["kind"]
+		_env_ticks = 0
+	_env_ticks += 1
+	var iv := int(res["interval"])
+	if iv <= 0 or _env_ticks % iv != 0:
+		return
+	damage(float(res["amount"]), {"kind": res["kind"]})
+
+func _is_lava_cell(pos: Vector3i) -> bool:
+	if Mc.world == null:
+		return false
+	var st := Mc.world.get_block(pos)
+	if st == null or st.def() == null:
+		return false
+	var d := st.def()
+	return d.is_fluid and d.light_emission > 0
+
+func _head_in_solid() -> bool:
+	if Mc.world == null:
+		return false
+	var st := Mc.world.get_block(_Topo.floor_pos(eye_pos()))
+	if st == null or st.def() == null:
+		return false
+	var d := st.def()
+	if d.is_fluid:
+		return false
+	return d.light_opacity >= 15 and d.hitbox == "full"
+
+func _landing_reset() -> bool:
+	var tags_v: Variant = Rule.value(&"fall_damage_reset_tags")
+	if not (tags_v is Array) or (tags_v as Array).is_empty():
+		return false
+	if Mc.world == null:
+		return false
+	var feet_cell := _Topo.floor_pos(global_position)
+	var below := _Topo.floor_pos(global_position - Vector3(0, 0.1, 0))
+	for cell: Vector3i in [feet_cell, below]:
+		var st := Mc.world.get_block(cell)
+		if st == null or st.def() == null:
+			continue
+		for t: StringName in tags_v:
+			if (st.def() as McBlockDef).tags.has(t):
+				return true
+	return false
 
 func _update_fluid_state() -> void:
 	var head := _is_fluid(_Topo.floor_pos(eye_pos())) if Mc.world != null else false
@@ -358,7 +568,7 @@ func _post_frame() -> void:
 	if is_on_floor() and _airborne:
 		var safe := float(Rule.value(&"fall_safe_distance"))
 		var dmg := ceilf(_fall - safe - 0.001)
-		if dmg > 0:
+		if dmg > 0 and _game_mode != &"creative" and not _landing_reset():
 			damage(dmg, {"kind": &"fall"})
 		_fall = 0
 	_airborne = not is_on_floor()
@@ -389,6 +599,9 @@ func _rules() -> Dictionary:
 		"water_gravity": Rule.value(&"water_gravity"),
 		"water_accel": Rule.value(&"water_accel"),
 		"water_swim_up": Rule.value(&"water_swim_up"),
+		"creative_fly_speed": Rule.value(&"creative_fly_speed"),
+		"creative_fly_vertical_speed": Rule.value(&"creative_fly_vertical_speed"),
+		"creative_fly_drag": Rule.value(&"creative_fly_drag"),
 	}
 
 func _input_dict() -> Dictionary:
@@ -398,6 +611,7 @@ func _input_dict() -> Dictionary:
 		"sneak": _sneak,
 		"wish_world": Vector2(_wish.x, _wish.z),
 		"in_water": _in_water,
+		"flying": _flying,
 	}
 
 func damage(amount: float, source: Dictionary) -> bool:
@@ -481,7 +695,7 @@ func add_xp(points: int) -> void:
 
 func look_target() -> McRayHit:
 	var eye := eye_pos()
-	var look := -_camera.global_basis.z
+	var look := _look_dir()
 	var rb := float(Rule.value(&"reach_block"))
 	var re := float(Rule.value(&"reach_entity"))
 	var bh := Mc.world.raycast(eye, look, rb)
@@ -520,7 +734,8 @@ func attack() -> float:
 	var dealt: bool = hit.entity.damage(dmg, src)
 	if not dealt:
 		return 0.0
-	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack:
+	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack \
+			and _game_mode != &"creative":
 		_Break.apply_durability(self, stack, [], true)
 	_exhaust(&"attack", 1.0)
 	return dmg
@@ -532,6 +747,7 @@ func teleport(pos: Vector3) -> void:
 	_fall = 0
 	_prev_xz = Vector2(pos.x, pos.z)
 	_prev_valid = false
+	_body_last = pos
 
 func eye_pos() -> Vector3:
 	var v: Variant = Rule.value(StringName("eye_height_" + String(_pose_applied)))
@@ -553,6 +769,11 @@ func request_respawn() -> void:
 	_food_timer = 0
 	_drown_timer = 0
 	_invuln = 0
+	_fire_ticks = 0
+	_env_ticks = 0
+	_env_kind = &""
+	_flying = false
+	_fly_tap_left = 0
 	respawned.emit(self)
 	Mc.events.emit(&"player_respawned", [self])
 	stats_changed.emit(self)
@@ -625,7 +846,7 @@ func _half_width() -> float:
 
 const _HOTBAR_N := 9
 
-const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop", &"attack",
+const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop", &"attack", &"jump", &"perspective",
 	&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6", &"hotbar_7", &"hotbar_8", &"hotbar_9"]
 
 func _just_pressed(action: StringName) -> bool:
@@ -642,10 +863,12 @@ func _just_pressed(action: StringName) -> bool:
 func _gameplay_tick() -> void:
 	if _dead:
 		return
+	_view_tick()
 	if _game_mode != &"creative":
 		_survival_tick()
 	_hotbar_tick()
-	_eat_tick()
+	if _game_mode != &"creative":
+		_eat_tick()
 	if Mc.world == null or _miner == null:
 		return
 	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or _just_pressed(&"attack"))
@@ -656,12 +879,39 @@ func _gameplay_tick() -> void:
 		return
 	var hit := look_target()
 	if held:
-		var res: Dictionary = _miner.step(hit, true, inventory.get_slot(selected_slot), _mine_ctx(), Mc.hooks)
-		_update_crack(hit, int(res["crack_stage"]))
-		if res["broke"]:
-			_break_block(hit)
+		if _game_mode == &"creative":
+			_creative_break(hit)
+		else:
+			var res: Dictionary = _miner.step(hit, true, inventory.get_slot(selected_slot),
+				_mine_ctx(), Mc.hooks)
+			_update_crack(hit, int(res["crack_stage"]))
+			if res["broke"]:
+				_break_block(hit)
 	if use:
 		_try_use(hit)
+
+func _view_tick() -> void:
+	if _just_pressed(&"perspective"):
+		_cycle_view()
+
+func _cycle_view() -> void:
+	if _camera != null and _view_mode != 2:
+		_cam_pitch = _camera.rotation.x
+	_view_mode = (_view_mode + 1) % 3
+	if _camera != null and _view_mode != 2:
+		_camera.rotation.x = _cam_pitch
+	Mc.events.emit(&"view_changed", [self, _view_mode])
+
+func _creative_break(hit: McRayHit) -> void:
+	_crack.hide_overlay()
+	if hit == null or hit.hit_kind != &"block" or hit.block == null \
+			or (hit.block as McBlockState).is_air():
+		return
+	if _miner.cooldown > 0:
+		_miner.cooldown -= 1
+		return
+	_miner.cooldown = int(Rule.value(&"block_break_cooldown_ticks"))
+	_break_block(hit)
 
 func _eat_tick() -> void:
 	if Mc.input == null:
@@ -711,6 +961,7 @@ func _mine_ctx() -> Dictionary:
 		"is_on_ground": is_on_floor(),
 		"haste": 0,
 		"mining_fatigue": 0,
+		"creative": _game_mode == &"creative",
 	}
 
 func _update_crack(hit: McRayHit, stage: int) -> void:
@@ -720,6 +971,9 @@ func _update_crack(hit: McRayHit, stage: int) -> void:
 		_crack.hide_overlay()
 
 func _break_block(hit: McRayHit) -> void:
+	if Mc.world != null:
+		var stamp := int(Mc.clock.tick_count) if Mc.clock != null else -1
+		Mc.world.set_meta(&"player_break_creative", [_game_mode == &"creative", stamp])
 	Mc.world.edit(hit.block_pos, McBlockState.new(), &"player_break")
 
 func _try_place(hit: McRayHit) -> bool:
@@ -752,7 +1006,8 @@ func _try_place(hit: McRayHit) -> bool:
 			return false
 	if not Mc.world.edit(place, state, &"player_place"):
 		return false
-	inventory.set_slot(selected_slot, stack.with_count(stack.count - 1))
+	if _game_mode != &"creative":
+		inventory.set_slot(selected_slot, stack.with_count(stack.count - 1))
 	return true
 
 func _entity_blocks(place: Vector3i) -> bool:
@@ -789,7 +1044,7 @@ func _place_props(pb: StringName, normal: Vector3) -> Dictionary:
 	var def := Mc.blocks.get_def(pb)
 	var props := {}
 	if def.properties.has("facing"):
-		var look := -_camera.global_basis.z
+		var look := _look_dir()
 		look.y = 0
 		var dir := -look
 		if absf(dir.x) > absf(dir.z):
@@ -825,7 +1080,7 @@ func _drop_selected(all: bool) -> void:
 	if stack.is_empty():
 		return
 	var n: int = stack.count if all else 1
-	var look := -_camera.global_basis.z
+	var look := _look_dir()
 	Mc.entities.spawn(&"mc:item", eye_pos() + look * 0.3, {
 		"stack": {"item_id": String(stack.item_id), "count": n, "data": stack.data.duplicate()},
 		"thrown": true,

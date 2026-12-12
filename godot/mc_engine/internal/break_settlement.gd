@@ -2,7 +2,12 @@ extends RefCounted
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
-static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName) -> Array:
+static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName,
+		creative := false) -> Array:
+	if creative:
+		return []
+	if cause == &"player_break" and _is_marked_creative(world):
+		return []
 	world._ensure_rng()
 	var drops := _default_drops(old)
 	if Mc.hooks != null:
@@ -36,7 +41,19 @@ static func _default_drops(old: McBlockState) -> Array:
 		return []
 	return [Mc.items.stack(old.def_id, 1)]
 
-static func apply_durability(player, tool: McStack, drops: Array, from_hit := false) -> void:
+static func _is_marked_creative(world) -> bool:
+	if not world.has_meta(&"player_break_creative"):
+		return false
+	var mark_v: Variant = world.get_meta(&"player_break_creative")
+	if not (mark_v is Array) or (mark_v as Array).size() != 2 or Mc.clock == null:
+		return false
+	var mark: Array = mark_v
+	return bool(mark[0]) and int(Mc.clock.tick_count) - int(mark[1]) <= 1
+
+static func apply_durability(player, tool: McStack, drops: Array, from_hit := false,
+		creative := false) -> void:
+	if creative:
+		return
 	if not from_hit and drops.is_empty():
 		return
 	if not from_hit:

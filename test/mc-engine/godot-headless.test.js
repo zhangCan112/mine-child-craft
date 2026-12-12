@@ -66,6 +66,7 @@ const BASELINE_SEC = {
   'test_save_archive.gd': 1, 'test_hud_title.gd': 1,
   'test_light_incremental.gd': 31, 'test_sky_weather.gd': 176,
   'test_particles_outline.gd': 2,
+  'test_creative_camera.gd': 13, 'test_env_damage.gd': 16,
 };
 
 const latestGdMtime = (dir) => {

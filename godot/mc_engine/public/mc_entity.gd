@@ -8,6 +8,7 @@ const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
 const _Combat := preload("res://mc_engine/internal/combat.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
 
 var def: McEntityDef = null
 var health: float:
@@ -195,6 +196,12 @@ func _integrate() -> void:
 		_v.y = maxf(_v.y, 0)
 	if data.has("wish_y"):
 		_v.y = maxf(_v.y, float(data["wish_y"]))
+	if Mc.world != null:
+		var feet_cell := _Topo.floor_pos(global_position)
+		if Mc.world.fluid_level(feet_cell) >= 0:
+			var flow := _Fluid.flow_vector(feet_cell)
+			_v.x += flow.x
+			_v.z += flow.z
 	velocity = (_v + _impulse) * 20
 	_impulse = Vector3.ZERO
 	_idle = is_on_floor() and velocity.is_zero_approx()
@@ -386,6 +393,12 @@ func _tick_item_orb() -> void:
 	else:
 		_v.x *= drag
 		_v.z *= drag
+	if Mc.world != null:
+		var feet_cell := _Topo.floor_pos(global_position)
+		if Mc.world.fluid_level(feet_cell) >= 0:
+			var flow := _Fluid.flow_vector(feet_cell)
+			_v.x += flow.x
+			_v.z += flow.z
 	if not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(global_position))):
 		return
 	_age += 1

@@ -9,6 +9,9 @@ var _total: int = 0
 var _base_pos: Vector3 = Vector3.ZERO
 var _base_rot: Vector3 = Vector3.ZERO
 var _edit_sub: int = -1
+var _view_sub: int = -1
+var _split_cam: bool = false
+var _view_hidden: bool = false
 
 @onready var _viewport: SubViewport = $Viewport
 @onready var _hand: Node3D = $Viewport/Hand
@@ -27,6 +30,7 @@ func _ready() -> void:
 	Mc.clock.tick.connect(_on_tick)
 	Mc.input.action_pressed.connect(_on_action)
 	_edit_sub = Mc.events.on(&"block_edited", _on_block_edited)
+	_view_sub = Mc.events.on(&"view_changed", _on_view_changed)
 	_Settings.shared().changed.connect(_sync_view)
 	get_viewport().size_changed.connect(_sync_view)
 	_sync_view.call_deferred()
@@ -37,6 +41,9 @@ func _exit_tree() -> void:
 	if _edit_sub >= 0:
 		Mc.events.off(_edit_sub)
 		_edit_sub = -1
+	if _view_sub >= 0:
+		Mc.events.off(_view_sub)
+		_view_sub = -1
 
 func bind(player) -> void:
 	_player = player
@@ -53,7 +60,15 @@ func _apply_split_flag(player) -> void:
 	var cam: Variant = player.get("_camera")
 	if cam is Camera3D and _hand.get_parent() != cam:
 		_hand.reparent(cam)
+		_split_cam = true
 		visible = false
+
+func _on_view_changed(_who, mode: int) -> void:
+	_view_hidden = mode != 0
+	_sync_visible()
+
+func _sync_visible() -> void:
+	visible = not _split_cam and not _view_hidden
 
 func _refresh(_p: Variant = null) -> void:
 	if _player == null:
