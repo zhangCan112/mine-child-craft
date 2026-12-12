@@ -36,3 +36,8 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_player.gd`、`mc_entity.gd`、`packs/vanilla/*`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-13，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 实测：`test_elytra_and_bosses.gd` **18/18 一次全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

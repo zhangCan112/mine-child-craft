@@ -33,3 +33,9 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`vanilla_pack.gd`、`terrain_plains.gd`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-13，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`portal_engine.gd:67` 对 `eye_v` 改用 `eye_v is bool and bool(eye_v)` 避免 `bool(null)` 构造报错；`test_dimensions_portals.gd` 替换 `PackedInt32Array.max()` 为循环求最大并给 `McPlayer` 用 `add_child_autofree` 入树，登记入 `SHARED_USER_DIR`。
+- 实测：`test_dimensions_portals.gd` **4/4 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

@@ -7,6 +7,8 @@ signal pack_unloaded(id: StringName)
 const API_VERSION := "0.1"
 const GLOB_ANY := "/**"
 
+const _PackResolver := preload("res://mc_engine/internal/pack_resolver.gd")
+
 var _order: Array[StringName] = []
 var _entries: Dictionary = {}
 var _loading_id: StringName = &""
@@ -91,6 +93,33 @@ func has(id: StringName) -> bool:
 
 func list() -> Array[StringName]:
 	return _order.duplicate()
+
+func _load_batch(pack_dirs: Array[String]) -> bool:
+	var manifests: Array[Dictionary] = []
+	var dirs: Dictionary = {}
+	for pack_dir in pack_dirs:
+		var manifest := _read_manifest(pack_dir)
+		if manifest.is_empty():
+			push_error("McPacks._load_batch：manifest 缺失或不可读（%s）" % pack_dir)
+			return false
+		manifests.append(manifest)
+		dirs[String(manifest.get("id", ""))] = pack_dir
+	var res: Dictionary = _PackResolver.resolve(manifests)
+	if not bool(res.get("ok", false)):
+		push_error("McPacks._load_batch：拓扑解析拒绝（%s）" % String(res.get("error", "")))
+		return false
+	var loaded: Array[StringName] = []
+	for item in res.get("order", []):
+		var m: Dictionary = item
+		var id := StringName(String(m.get("id", "")))
+		var dir := String(dirs.get(String(id), ""))
+		if not self.load(dir):
+			push_error("McPacks._load_batch：包 %s 加载失败，逆序回滚整批" % String(id))
+			for i in range(loaded.size() - 1, -1, -1):
+				unload(loaded[i])
+			return false
+		loaded.append(id)
+	return true
 
 func _registries() -> Array[Node]:
 	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world, Mc.save, Mc.audio]

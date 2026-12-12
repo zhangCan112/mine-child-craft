@@ -34,3 +34,9 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_player.gd`、`mc_entity.gd`、`packs/vanilla/*`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-13，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`mc_packs.gd::_load_batch` 改为 `self.load(dir)` 避免命中全局内置 `ResourceLoader.load()`；`test_advancements_pack_topo.gd` 使用 `assert_push_error_count` 校验拒绝报错并登记入 `SHARED_USER_DIR`。
+- 实测：`test_advancements_pack_topo.gd` **7/7 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

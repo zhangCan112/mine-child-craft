@@ -34,6 +34,8 @@ const SHARED_USER_DIR = new Set([
   'test_save_v2_migration_chunks.gd',
   'test_m4_overworld_e2e.gd',
   'test_farming_bed_block_data.gd',
+  'test_dimensions_portals.gd',
+  'test_advancements_pack_topo.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -85,6 +87,8 @@ const BASELINE_SEC = {
   'test_villager_raid_m5_e2e.gd': 4,
   'test_redstone_engine.gd': 2, 'test_piston_engine.gd': 2,
   'test_automation_rails.gd': 2, 'test_vanilla_m6_e2e.gd': 3,
+  'test_dimensions_portals.gd': 4, 'test_elytra_and_bosses.gd': 2,
+  'test_advancements_pack_topo.gd': 3,
 };
 
 const latestGdMtime = (dir) => {
