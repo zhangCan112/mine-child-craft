@@ -6,9 +6,11 @@ signal changed
 var size: int = 0
 
 var _slots: Array[McStack] = []
+var _add_limit: int = -1
 
-func _init(p_size := 36) -> void:
+func _init(p_size := 36, p_add_limit := -1) -> void:
 	size = p_size
+	_add_limit = p_add_limit
 	for i in range(size):
 		_slots.append(McStack.new())
 
@@ -31,7 +33,8 @@ func add(stack: McStack) -> int:
 		return 0
 	var mx := _max_stack(stack.item_id)
 	var remaining: int = stack.count
-	for i in range(size):
+	var lim: int = size if _add_limit < 0 else mini(_add_limit, size)
+	for i in range(lim):
 		if remaining <= 0:
 			break
 		var slot := _slots[i]
@@ -39,7 +42,7 @@ func add(stack: McStack) -> int:
 			var take: int = mini(mx - slot.count, remaining)
 			slot.count += take
 			remaining -= take
-	for i in range(size):
+	for i in range(lim):
 		if remaining <= 0:
 			break
 		if _slots[i].is_empty():
@@ -88,20 +91,22 @@ func _to_array() -> Array:
 	return out
 
 func _from_array(a: Array) -> void:
-	if a.size() != size:
+	var ok_len: bool = a.size() == size or (_add_limit > 0 and a.size() == _add_limit)
+	if not ok_len:
 		push_error("McInventory._from_array：长度 %d ≠ size %d，忽略" % [a.size(), size])
 		return
 	for i in range(size):
 		var s := McStack.new()
-		var slot_v: Variant = a[i]
-		if slot_v is Array and (slot_v as Array).size() >= 3:
-			var slot: Array = slot_v
-			var cnt := int(slot[1])
-			if not String(slot[0]).is_empty() and cnt > 0:
-				s.item_id = StringName(String(slot[0]))
-				s.count = cnt
-				if slot[2] is Dictionary:
-					s.data = slot[2]
+		if i < a.size():
+			var slot_v: Variant = a[i]
+			if slot_v is Array and (slot_v as Array).size() >= 3:
+				var slot: Array = slot_v
+				var cnt := int(slot[1])
+				if not String(slot[0]).is_empty() and cnt > 0:
+					s.item_id = StringName(String(slot[0]))
+					s.count = cnt
+					if slot[2] is Dictionary:
+						s.data = slot[2]
 		_slots[i] = s
 	changed.emit()
 

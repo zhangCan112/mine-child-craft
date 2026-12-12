@@ -568,6 +568,9 @@ func test_event_payload_types() -> void:
 		[&"gamerule_changed", [&"keepInventory", true],
 			func(rname: StringName, val: Variant) -> void:
 				got[&"gamerule_changed"] = [rname, val]],
+		[&"player_slept", [p, Vector3i(4, 64, 4)],
+			func(who: McPlayer, bed: Vector3i) -> void:
+				got[&"player_slept"] = [who, bed]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],

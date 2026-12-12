@@ -521,5 +521,132 @@
     "village_house": {"spacing": 10, "separation": 3, "salt": 10387312},
     "ruined_portal": {"spacing": 14, "separation": 5, "salt": 34222645},
     "mineshaft": {"spacing": 8, "separation": 2, "salt": 29183741}
-  }
+  },
+  "_source_m5": "M5 完整生存面共享规则段（票 M5-01～M5-06，Java 1.21.4 口径）：盔甲防御/韧性、盾牌格挡扇区 90°、剑横扫、弓蓄力 20t、20 种状态效果、酿造配方表（400t）、附魔定义与铁砧成本（上限 40）、农耕生长与床夜晚起点 12542、载具/繁殖/驯服、村民职业交易与袭击波次",
+  "armor_values": {
+    "minecraft:leather_helmet": {"defense": 1, "toughness": 0},
+    "minecraft:leather_chestplate": {"defense": 3, "toughness": 0},
+    "minecraft:leather_leggings": {"defense": 2, "toughness": 0},
+    "minecraft:leather_boots": {"defense": 1, "toughness": 0},
+    "minecraft:iron_helmet": {"defense": 2, "toughness": 0},
+    "minecraft:iron_chestplate": {"defense": 6, "toughness": 0},
+    "minecraft:iron_leggings": {"defense": 5, "toughness": 0},
+    "minecraft:iron_boots": {"defense": 2, "toughness": 0},
+    "minecraft:diamond_helmet": {"defense": 3, "toughness": 2},
+    "minecraft:diamond_chestplate": {"defense": 8, "toughness": 2},
+    "minecraft:diamond_leggings": {"defense": 6, "toughness": 2},
+    "minecraft:diamond_boots": {"defense": 3, "toughness": 2},
+    "minecraft:netherite_helmet": {"defense": 3, "toughness": 3},
+    "minecraft:netherite_chestplate": {"defense": 8, "toughness": 3},
+    "minecraft:netherite_leggings": {"defense": 6, "toughness": 3},
+    "minecraft:netherite_boots": {"defense": 3, "toughness": 3}
+  },
+  "shield_block_arc_deg": 90.0,
+  "sweep_radius": 1.5,
+  "sweep_damage_ratio": 0.5,
+  "bow_draw_ticks": 20,
+  "bow_max_speed": 3.0,
+  "bow_max_damage": 9.0,
+  "status_effects": {
+    "minecraft:speed": {"speed_per_level": 0.2},
+    "minecraft:slowness": {"speed_per_level": -0.15},
+    "minecraft:haste": {"mining_per_level": 0.2},
+    "minecraft:mining_fatigue": {"mining_per_level": -0.3},
+    "minecraft:strength": {"damage_add_per_level": 3.0},
+    "minecraft:weakness": {"damage_add_per_level": -4.0},
+    "minecraft:instant_health": {"instant_heal": 4.0},
+    "minecraft:instant_damage": {"instant_damage": 6.0},
+    "minecraft:jump_boost": {"jump_add_per_level": 0.1},
+    "minecraft:regeneration": {"heal_interval": 50, "heal_amount": 1.0},
+    "minecraft:resistance": {"damage_taken_per_level": -0.2},
+    "minecraft:fire_resistance": {"fire_immune": true},
+    "minecraft:water_breathing": {"water_breathing": true},
+    "minecraft:invisibility": {"invisible": true},
+    "minecraft:night_vision": {"night_vision": true},
+    "minecraft:poison": {"damage_interval": 25, "damage_amount": 1.0, "min_health": 1.0},
+    "minecraft:wither": {"damage_interval": 40, "damage_amount": 1.0, "min_health": 0.0},
+    "minecraft:hunger": {"exhaust_per_tick": 0.005},
+    "minecraft:slow_falling": {"slow_fall": true},
+    "minecraft:absorption": {"shield_per_level": 4.0},
+    "minecraft:hero_of_the_village": {"trade_discount": 0.3}
+  },
+  "brewing_recipes": [
+    {"base": "water", "ingredient": "minecraft:nether_wart", "result": "awkward"},
+    {"base": "awkward", "ingredient": "minecraft:sugar", "result": "swiftness", "effect": "minecraft:speed", "duration": 3600, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:glistering_melon_slice", "result": "healing", "effect": "minecraft:instant_health", "duration": 1, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:blaze_powder", "result": "strength", "effect": "minecraft:strength", "duration": 3600, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:magma_cream", "result": "fire_resistance", "effect": "minecraft:fire_resistance", "duration": 3600, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:spider_eye", "result": "poison", "effect": "minecraft:poison", "duration": 900, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:ghast_tear", "result": "regeneration", "effect": "minecraft:regeneration", "duration": 900, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:pufferfish", "result": "water_breathing", "effect": "minecraft:water_breathing", "duration": 3600, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:golden_carrot", "result": "night_vision", "effect": "minecraft:night_vision", "duration": 3600, "amplifier": 0},
+    {"base": "awkward", "ingredient": "minecraft:phantom_membrane", "result": "slow_falling", "effect": "minecraft:slow_falling", "duration": 1800, "amplifier": 0},
+    {"base": "*", "ingredient": "minecraft:redstone", "modifier": "extend", "mult": 2.667},
+    {"base": "*", "ingredient": "minecraft:glowstone_dust", "modifier": "amplify", "add_amp": 1, "duration_mult": 0.5},
+    {"base": "*", "ingredient": "minecraft:gunpowder", "modifier": "splash"}
+  ],
+  "brew_ticks": 400,
+  "enchant_defs": {
+    "sharpness": {"max_level": 5, "weight": 10, "applies_to": ["sword", "axe"], "conflicts": ["smite"]},
+    "smite": {"max_level": 5, "weight": 5, "applies_to": ["sword", "axe"], "conflicts": ["sharpness"]},
+    "knockback": {"max_level": 2, "weight": 5, "applies_to": ["sword"], "conflicts": []},
+    "fire_aspect": {"max_level": 2, "weight": 2, "applies_to": ["sword"], "conflicts": []},
+    "looting": {"max_level": 3, "weight": 2, "applies_to": ["sword"], "conflicts": []},
+    "efficiency": {"max_level": 5, "weight": 10, "applies_to": ["pickaxe", "axe", "shovel"], "conflicts": []},
+    "silk_touch": {"max_level": 1, "weight": 1, "applies_to": ["pickaxe", "axe", "shovel"], "conflicts": ["fortune"]},
+    "fortune": {"max_level": 3, "weight": 2, "applies_to": ["pickaxe", "axe", "shovel"], "conflicts": ["silk_touch"]},
+    "unbreaking": {"max_level": 3, "weight": 5, "applies_to": ["sword", "pickaxe", "axe", "shovel", "bow", "armor", "shield"], "conflicts": []},
+    "mending": {"max_level": 1, "weight": 2, "applies_to": ["sword", "pickaxe", "axe", "shovel", "bow", "armor", "shield"], "conflicts": ["infinity"]},
+    "power": {"max_level": 5, "weight": 10, "applies_to": ["bow"], "conflicts": []},
+    "infinity": {"max_level": 1, "weight": 1, "applies_to": ["bow"], "conflicts": ["mending"]},
+    "protection": {"max_level": 4, "weight": 10, "applies_to": ["armor"], "conflicts": []},
+    "feather_falling": {"max_level": 4, "weight": 5, "applies_to": ["armor"], "conflicts": []}
+  },
+  "enchant_cost_base": 1,
+  "anvil_rename_cost": 1,
+  "anvil_max_cost": 40,
+  "crop_growth_chance": 0.25,
+  "bed_sleep_night_start": 12542,
+  "vehicle_boat_speed": 0.4,
+  "vehicle_horse_speed": 0.35,
+  "breed_cooldown_ticks": 6000,
+  "breed_love_ticks": 600,
+  "breed_foods": {
+    "minecraft:cow": ["minecraft:wheat"],
+    "minecraft:sheep": ["minecraft:wheat"],
+    "minecraft:pig": ["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"],
+    "minecraft:chicken": ["minecraft:wheat_seeds"],
+    "minecraft:wolf": ["minecraft:beef", "minecraft:porkchop", "minecraft:cooked_beef", "minecraft:cooked_porkchop"],
+    "minecraft:horse": ["minecraft:golden_apple", "minecraft:golden_carrot"]
+  },
+  "tame_foods": {
+    "minecraft:wolf": {"items": ["minecraft:bone"], "chance": 0.333},
+    "minecraft:ocelot": {"items": ["minecraft:cod", "minecraft:salmon"], "chance": 0.333},
+    "minecraft:parrot": {"items": ["minecraft:wheat_seeds"], "chance": 0.333},
+    "minecraft:horse": {"items": ["minecraft:apple", "minecraft:wheat", "minecraft:sugar"], "chance": 0.5}
+  },
+  "villager_trades": {
+    "farmer": {
+      "1": [
+        {"buy": ["minecraft:wheat", 20], "sell": ["minecraft:bread", 6], "max_uses": 16, "xp": 2},
+        {"buy": ["minecraft:carrot", 22], "sell": ["minecraft:apple", 4], "max_uses": 16, "xp": 2}
+      ],
+      "2": [
+        {"buy": ["minecraft:apple", 4], "sell": ["minecraft:golden_carrot", 3], "max_uses": 12, "xp": 5}
+      ]
+    },
+    "weaponsmith": {
+      "1": [
+        {"buy": ["minecraft:coal", 15], "sell": ["minecraft:iron_sword", 1], "max_uses": 12, "xp": 2}
+      ],
+      "2": [
+        {"buy": ["minecraft:iron_ingot", 4], "sell": ["minecraft:diamond_sword", 1], "max_uses": 6, "xp": 10}
+      ]
+    }
+  },
+  "raid_waves": [
+    [{"id": "minecraft:zombie", "count": 3}, {"id": "minecraft:skeleton", "count": 1}],
+    [{"id": "minecraft:zombie", "count": 3}, {"id": "minecraft:skeleton", "count": 2}, {"id": "minecraft:witch", "count": 1}],
+    [{"id": "minecraft:zombie", "count": 4}, {"id": "minecraft:skeleton", "count": 2}, {"id": "minecraft:creeper", "count": 1}]
+  ]
 }

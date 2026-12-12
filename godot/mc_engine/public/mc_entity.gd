@@ -12,6 +12,7 @@ const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
 const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 const _FallingTnt := preload("res://mc_engine/internal/falling_tnt.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
+const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 
 var def: McEntityDef = null
 var health: float:
@@ -47,6 +48,8 @@ var _frozen: bool = false
 
 var _idle: bool = false
 var _slide_tick: bool = false
+var _effects: Dictionary = {}
+var _effect_mods: Dictionary = {}
 
 var _swing_init: bool = false
 
@@ -126,6 +129,15 @@ func _ready() -> void:
 		_selector.add(g, int(entry.get("priority", 0)))
 	if _selector.size() > 0 and not Mc.clock.tick.is_connected(_on_clock_tick):
 		Mc.clock.tick.connect(_on_clock_tick)
+
+func add_effect(id: StringName, duration: int, amplifier: int = 0) -> void:
+	_StatusEffects.add(_effects, id, duration, amplifier)
+
+func remove_effect(id: StringName) -> void:
+	_StatusEffects.remove(_effects, id)
+
+func get_effects() -> Array[Dictionary]:
+	return _StatusEffects.list(_effects)
 
 func _on_clock_tick(_n: int) -> void:
 	if def == null:

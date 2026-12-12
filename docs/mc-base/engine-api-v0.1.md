@@ -15,13 +15,13 @@
 |---|---|---|---|---|---|---|---|
 | 1 | McGame | Mc.game | 7 | 15 | McAudio | Mc.audio | 6 |
 | 2 | McClock | Mc.clock | 8 | 16 | McInput | Mc.input | 8 |
-| 3 | McWorld | Mc.world | 20 | 17 | McEvents | Mc.events | 5 |
+| 3 | McWorld | Mc.world | 22 | 17 | McEvents | Mc.events | 5 |
 | 4 | McBlocks | Mc.blocks | 6 | 18 | McHooks | Mc.hooks | 3 |
 | 5 | McItems | Mc.items | 6 | 19 | McPacks | Mc.packs | 6 |
 | 6 | McRecipes | Mc.recipes | 4 | 20 | McPack | 基类 | 4 |
 | 7 | McEntities | Mc.entities | 6 | 21 | McBlockDef | 数据 | 20 字 |
-| 8 | McPlayer | 节点 | 23 | 22 | McItemDef | 数据 | 9 字 |
-| 9 | McEntity | 节点 | 20 | 23 | McRecipe | 数据 | 10 字 |
+| 8 | McPlayer | 节点 | 29 | 22 | McItemDef | 数据 | 9 字 |
+| 9 | McEntity | 节点 | 23 | 23 | McRecipe | 数据 | 10 字 |
 | 10 | McGoal | 基类 | 6 | 24 | McEntityDef | 数据 | 14 字 |
 | 11 | McGenerator | 基类 | 3 | 25 | McStack | 值 | 6 |
 | 12 | McSave | Mc.save | 9 | 26 | McInventory | 值 | 7 |
@@ -94,6 +94,7 @@ func explode(center: Vector3, power: float, source: Node = null) -> void  # 爆�
 func get_container(pos: Vector3i) -> McInventory   # 容器方块（def.inventory_size > 0）的持久库存（随存档）；非容器 / 未加载 → null；首次访问创建（R-01）
 func get_block_light(pos: Vector3i) -> int · func get_sky_light(pos: Vector3i) -> int  # 方块光 / 有效天光 0–15（天光已乘昼夜系数）
 func get_biome(pos: Vector3i) -> StringName · func set_biome(pos: Vector3i, id: StringName) -> void  # 3D 4×4×4 群系读写（API v0.2 批 1，M4；未加载或未写返回 &""，生成期仅允许写本生成列）
+func get_block_data(pos: Vector3i) -> Dictionary · func set_block_data(pos: Vector3i, data: Dictionary) -> void  # 非库存方块附加数据（API v0.2 批 2，M5；告示牌/作物/床/音符盒，经 mc:block_data 持久化，替换方块自动清除）
 func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids := false) -> McRayHit  # 体素 DDA（P1 显式例外，P-20）：逐体素步进无固定步长、确定性、不依赖碰撞形状、可命中流体；玩家方块目标 = 本函数 4.5（球）与 Mc.entities.raycast 3.0（圆柱）取近者，hit_kind 标明来源
 func is_loaded(c: Vector2i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定（收**区块坐标**，先经 chunk_of）· 坐标缝：方块格 → 区块坐标，换算只此一处
@@ -243,7 +244,7 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | `block_group_broken` | `[origin: Vector3i, members: Array[Vector3i], cause: StringName]` | 破坏结算时 `break_group` 钩子返回了非空成员（票 R3-05）：成员格**尚未移除**时发 1 次，随后引擎以同一 cause 移除它们。表现层（整体倒下动画 / 音效）订阅它；玩法结果已定，不可改 |
 | `weather_changed` · `lightning_struck` | `[state: StringName, thunder: bool]` · `[pos: Vector3i]` | 天气状态切换（clear / rain / thunder，票 M2-03）· 闪电落点触发（供生物转化 / 表现订阅，票 M2-03） |
 | `view_changed` | `[player: McPlayer, mode: int]` | 玩家视角模式切换（0 第一人称 / 1 背向第三人称 / 2 正向第三人称，票 M2-06b） |
-| `chat_command` · `gamerule_changed` | `[sender, raw: String, result: Dictionary]` · `[name: StringName, value: Variant]` | `/` 命令执行回执（无论成功失败，票 M3-06）· 动态 GameRule 变更（票 M3-06） |
+| `chat_command` · `gamerule_changed` · `player_slept` | `[sender, raw: String, result: Dictionary]` · `[name: StringName, value: Variant]` · `[player: McPlayer, bed_pos: Vector3i]` | `/` 命令执行回执（M3-06）· 动态 GameRule 变更（M3-06）· 玩家夜晚入睡跳过至黎明（M5-04） |
 | `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
 - **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
 - **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。

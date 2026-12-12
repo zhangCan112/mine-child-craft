@@ -78,6 +78,7 @@ var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
 
 var _containers: Dictionary = {}
+var _block_data: Dictionary = {}
 
 var _light_cols: Dictionary = {}
 
@@ -150,6 +151,7 @@ func _register_weather_fragment() -> void:
 		return
 	Mc.save.register_fragment(&"mc:weather", _weather_save, _weather_load)
 	Mc.save.register_fragment(&"mc:gamerules", _GameRules.snapshot, _GameRules.restore)
+	Mc.save.register_fragment(&"mc:block_data", _block_data_save, _block_data_load)
 
 func _on_set_weather(state: StringName) -> void:
 	if _weather != null:
@@ -413,6 +415,8 @@ func _flush_edits() -> void:
 				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
+		if e.old.def_id != e.new.def_id:
+			_block_data.erase(e.pos)
 		_block_updates.enqueue_neighbors(e.pos, e.new)
 		_fluid_engine.on_edit(e.pos, e.old, e.new)
 
@@ -524,6 +528,34 @@ func _container_dropped(pos: Vector3i) -> void:
 				"thrown": false,
 			})
 		_containers.erase(pos)
+
+func get_block_data(pos: Vector3i) -> Dictionary:
+	if not _block_data.has(pos):
+		return {}
+	return (_block_data[pos] as Dictionary).duplicate(true)
+
+func set_block_data(pos: Vector3i, data: Dictionary) -> void:
+	if data == null or data.is_empty():
+		_block_data.erase(pos)
+		return
+	_block_data[pos] = data.duplicate(true)
+
+func _block_data_save() -> Dictionary:
+	var out: Dictionary = {}
+	for pos: Vector3i in _block_data:
+		out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = (_block_data[pos] as Dictionary).duplicate(true)
+	return out
+
+func _block_data_load(data: Dictionary, _version: int) -> bool:
+	_block_data.clear()
+	for key_v: Variant in data.keys():
+		var parts := String(key_v).split(",")
+		if parts.size() != 3:
+			continue
+		var val_v: Variant = data[key_v]
+		if val_v is Dictionary:
+			_block_data[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = (val_v as Dictionary).duplicate(true)
+	return true
 
 func _containers_save() -> Dictionary:
 	var out: Dictionary = {}
@@ -744,6 +776,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_ready_waiters.clear()
 	_pending_edits.clear()
 	_containers.clear()
+	_block_data.clear()
 	_light_cols.clear()
 	_light_block.clear()
 	_sky_factor = Mc.clock.sky_light_factor()
@@ -783,6 +816,7 @@ func _end() -> void:
 	_spawn_point = Vector3.ZERO
 	_pending_edits.clear()
 	_containers.clear()
+	_block_data.clear()
 	_light_cols.clear()
 	_light_block.clear()
 	_block_updates._queue.clear()

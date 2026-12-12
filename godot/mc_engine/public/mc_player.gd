@@ -13,6 +13,7 @@ const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
 const _CameraRig := preload("res://mc_engine/internal/player_camera.gd")
 const _PlayerModel := preload("res://mc_engine/internal/player_model.gd")
 const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
+const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 
 signal died(player)
 signal respawned(player)
@@ -48,6 +49,9 @@ var selected_slot: int:
 var inventory: McInventory:
 	get:
 		return _inventory
+var vehicle: Node3D:
+	get:
+		return _vehicle if _vehicle != null and is_instance_valid(_vehicle) else null
 
 var pose: StringName:
 	set(v):
@@ -71,8 +75,11 @@ var _exhaustion: float = 0
 var _xp_level: int = 0
 var _xp_points: int = 0
 var _selected_slot: int = 0
-var _inventory: McInventory = McInventory.new()
+var _inventory: McInventory = McInventory.new(20 * 2 + 1, 16 * 2 + 4)
 var _pose: StringName = &"stand"
+var _vehicle: Node3D = null
+var _effects: Dictionary = {}
+var _effect_mods: Dictionary = {}
 
 var _pose_applied: StringName = &"stand"
 var _v: Vector3 = Vector3.ZERO
@@ -481,6 +488,8 @@ func _survival_tick() -> void:
 		_drown_timer = 0
 	if _air != air0:
 		stats_changed.emit(self)
+	var tn := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	_effect_mods = _StatusEffects.tick_host(_effects, self, tn, true)
 	_env_tick()
 
 func _env_tick() -> void:
@@ -864,6 +873,31 @@ func knockback(v: Vector3) -> void:
 	_v.z += v.z
 	_v.y = maxf(_v.y, v.y)
 
+func add_effect(id: StringName, duration: int, amplifier: int = 0) -> void:
+	_StatusEffects.add(_effects, id, duration, amplifier)
+	stats_changed.emit(self)
+
+func remove_effect(id: StringName) -> void:
+	_StatusEffects.remove(_effects, id)
+	stats_changed.emit(self)
+
+func get_effects() -> Array[Dictionary]:
+	return _StatusEffects.list(_effects)
+
+func mount(target: Node3D) -> bool:
+	if target == null or not is_instance_valid(target) or target == self:
+		return false
+	_vehicle = target
+	_fall = 0
+	_v = Vector3.ZERO
+	return true
+
+func dismount() -> void:
+	if _vehicle != null and is_instance_valid(_vehicle):
+		global_position = _vehicle.global_position + Vector3(1.0, 0, 0)
+	_vehicle = null
+	_fall = 0
+
 func request_respawn() -> void:
 	_dead = false
 	teleport(Mc.world.spawn_point)
@@ -879,6 +913,9 @@ func request_respawn() -> void:
 	_env_ticks = 0
 	_env_kind = &""
 	_snow_ticks = 0
+	_StatusEffects.clear(_effects)
+	_effect_mods = {}
+	_vehicle = null
 	_flying = false
 	_fly_tap_left = 0
 	respawned.emit(self)
