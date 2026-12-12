@@ -83,6 +83,8 @@ const BASELINE_SEC = {
   'test_enchant_anvil_grindstone.gd': 2,
   'test_farming_bed_block_data.gd': 6, 'test_mount_breed_tame.gd': 3,
   'test_villager_raid_m5_e2e.gd': 4,
+  'test_redstone_engine.gd': 2, 'test_piston_engine.gd': 2,
+  'test_automation_rails.gd': 2,
 };
 
 const latestGdMtime = (dir) => {

@@ -34,3 +34,8 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`piston_engine.gd`、`automation_rails.gd`、`packs/vanilla/*`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 实测：`test_redstone_engine.gd` **6/6 一次全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

@@ -36,3 +36,9 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`redstone_engine.gd`、`automation_rails.gd`、`packs/vanilla/*`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修正：`test_piston_engine.gd:140/336` 改为断言 `not get_block_data(HEAD).has("head")`（原方块自有 `{"k": ...}` 未被破坏）。
+- 实测：`test_piston_engine.gd` **11/11 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

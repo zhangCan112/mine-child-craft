@@ -37,3 +37,9 @@
 
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_entity.gd`、`redstone_engine.gd`、`piston_engine.gd`、`packs/vanilla/*`；不运行 Godot / GUT。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修正：`test_automation_rails.gd` 对齐漏斗先推后拉初始装料及发射器正前方 `FRONT_DISPENSER = (5, 2, 8)` 坐标。
+- 实测：`test_automation_rails.gd` **6/6 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+
