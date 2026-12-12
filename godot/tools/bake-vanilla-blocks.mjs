@@ -22,6 +22,9 @@ const BLOCK_SUBSET = [
   'deepslate', 'red_sand', 'podzol', 'birch_log', 'birch_leaves', 'spruce_log',
   'spruce_leaves', 'jungle_log', 'jungle_leaves', 'acacia_log', 'acacia_leaves',
   'dark_oak_log', 'dark_oak_leaves',
+  'redstone_block', 'redstone_lamp', 'lever', 'piston', 'sticky_piston',
+  'slime_block', 'honey_block', 'hopper', 'dispenser', 'dropper',
+  'rail', 'powered_rail', 'detector_rail',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -63,9 +66,17 @@ const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond
 const CROSS_FLOOR = new Set([
   'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley',
+  'lever', 'rail', 'powered_rail', 'detector_rail',
 ]);
 const PROPERTIES = {
   furnace: {facing: ['north', 'south', 'west', 'east'], lit: [false, true]},
+  redstone_lamp: {lit: [false, true]},
+  lever: {powered: [false, true]},
+  piston: {facing: ['north', 'south', 'west', 'east'], extended: [false, true]},
+  sticky_piston: {facing: ['north', 'south', 'west', 'east'], extended: [false, true]},
+  hopper: {facing: ['down', 'north', 'south', 'west', 'east']},
+  dispenser: {facing: ['north', 'south', 'west', 'east']},
+  dropper: {facing: ['north', 'south', 'west', 'east']},
   oak_log: {axis: ['x', 'y', 'z']},
   birch_log: {axis: ['x', 'y', 'z']},
   spruce_log: {axis: ['x', 'y', 'z']},
@@ -98,6 +109,17 @@ const EXTRA_TAGS = {
   cactus: ['minecraft:cactus'],
   powder_snow: ['minecraft:powder_snow'],
   ladder: ['minecraft:climbable'],
+  obsidian: ['minecraft:obsidian'],
+  redstone_block: ['minecraft:redstone_block'],
+  redstone_lamp: ['minecraft:redstone_lamp'],
+  lever: ['minecraft:redstone_lever'],
+  piston: ['minecraft:piston'],
+  sticky_piston: ['minecraft:sticky_piston'],
+  slime_block: ['minecraft:slime_blocks'],
+  honey_block: ['minecraft:slime_blocks'],
+  hopper: ['minecraft:hopper'],
+  dispenser: ['minecraft:dispenser'],
+  dropper: ['minecraft:dropper'],
 };
 
 const BLOCK_OVERRIDES = {
@@ -186,7 +208,7 @@ function bake() {
     const shape = Array.isArray(shapeRaw) ? shapeRaw[0] : shapeRaw;
     const override = BLOCK_OVERRIDES[name];
     if (typeof shape !== 'number') throw new Error(`${name} collisionShape 数据缺失`);
-    const HITBOX_FULL_OK = new Set(['chest']);
+    const HITBOX_FULL_OK = new Set(['chest', 'piston', 'sticky_piston', 'honey_block', 'hopper']);
     if (override === undefined && shape !== 1 && shape !== 0 && !HITBOX_FULL_OK.has(name)) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
     const defTags = [...new Set([...(tags.get(name) || []), ...(EXTRA_TAGS[name] ?? [])])].sort();
     const isCross = CROSS_FLOOR.has(name);
@@ -198,7 +220,7 @@ function bake() {
       blast_resistance: e.resistance,
       light_opacity: light_opacity(e, name),
       light_emission: e.emitLight,
-      light_emission_lit: name === 'furnace' ? 13 : -1,
+      light_emission_lit: name === 'furnace' ? 13 : (name === 'redstone_lamp' ? 15 : -1),
       is_fluid: name === 'water' || name === 'lava',
       is_replaceable: defTags.includes('minecraft:replaceable'),
       support: isCross ? 'floor' : 'none',
@@ -207,7 +229,10 @@ function bake() {
       visual: null,
       variants: [],
       tint: TINT.has(name),
-      inventory_size: name === 'furnace' ? 3 : (name === 'chest' ? 27 : 0),
+      inventory_size: name === 'furnace' ? 3
+        : (name === 'chest' ? 27
+          : (name === 'hopper' ? 5
+            : ((name === 'dispenser' || name === 'dropper') ? 9 : 0))),
       screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : (name === 'chest' ? 'chest' : '')),
       sound_group: sound_group(name, e.material),
     });

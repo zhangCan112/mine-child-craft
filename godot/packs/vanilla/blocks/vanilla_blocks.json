@@ -560,7 +560,8 @@
     "tags": [
       "minecraft:dragon_immune",
       "minecraft:mineable/pickaxe",
-      "minecraft:needs_diamond_tool"
+      "minecraft:needs_diamond_tool",
+      "minecraft:obsidian"
     ],
     "hardness": 50,
     "blast_resistance": 1200,
@@ -1857,5 +1858,365 @@
     "screen": "",
     "sound_group": "stone",
     "cull_self": false
+  },
+  {
+    "id": "minecraft:redstone_block",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:redstone_block"
+    ],
+    "hardness": 5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:redstone_lamp",
+    "properties": {
+      "lit": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_lamp"
+    ],
+    "hardness": 0.3,
+    "blast_resistance": 0.3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": 15,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:lever",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_lever"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:piston",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "extended": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:piston"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 1.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:sticky_piston",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "extended": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:sticky_piston"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 1.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:slime_block",
+    "properties": {},
+    "tags": [
+      "minecraft:slime_blocks"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:honey_block",
+    "properties": {},
+    "tags": [
+      "minecraft:slime_blocks",
+      "minecraft:snow_layer_can_survive_on"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:hopper",
+    "properties": {
+      "facing": [
+        "down",
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:hopper",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3,
+    "blast_resistance": 4.8,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 5,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:dispenser",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:dispenser",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3.5,
+    "blast_resistance": 3.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 9,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:dropper",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:dropper",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3.5,
+    "blast_resistance": 3.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 9,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:rail",
+    "properties": {},
+    "tags": [
+      "minecraft:rails"
+    ],
+    "hardness": 0.7,
+    "blast_resistance": 0.7,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:powered_rail",
+    "properties": {},
+    "tags": [
+      "minecraft:rails"
+    ],
+    "hardness": 0.7,
+    "blast_resistance": 0.7,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:detector_rail",
+    "properties": {},
+    "tags": [
+      "minecraft:rails"
+    ],
+    "hardness": 0.7,
+    "blast_resistance": 0.7,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
   }
 ]

@@ -13,6 +13,7 @@ const _TreeFell := preload("res://packs/vanilla/tree_fell.gd")
 const _TreeFallVisual := preload("res://packs/vanilla/tree_fall_visual.gd")
 const _M3 := preload("res://packs/vanilla/m3_behaviors.gd")
 const _M5 := preload("res://packs/vanilla/m5_survival.gd")
+const _M6 := preload("res://packs/vanilla/m6_redstone.gd")
 
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -38,6 +39,8 @@ var _m5_use_entity_handle: int = -1
 var _m5_use_block_handle: int = -1
 var _m5_use_item_handle: int = -1
 var _m5_random_handle: int = -1
+
+var _m6_use_block_handle: int = -1
 
 var _fall_nodes: Array = []
 
@@ -97,6 +100,8 @@ func _setup() -> void:
 		_M5.on_use_item.bind(Mc.hooks.get_hook(&"use_item")))
 	_m5_random_handle = Mc.hooks.set_hook(&"random_tick",
 		_M5.on_random_tick.bind(Mc.hooks.get_hook(&"random_tick")))
+	_m6_use_block_handle = Mc.hooks.set_hook(&"use_block",
+		_M6.on_use_block.bind(Mc.hooks.get_hook(&"use_block")))
 	Mc.events.on(&"block_group_broken", _on_group_broken)
 	Mc.events.on(&"world_ended", _on_fall_world_ended)
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
@@ -129,7 +134,7 @@ func _teardown() -> void:
 			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle,
 			_group_handle, _m3_random_handle, _m3_neighbor_handle, _m3_use_block_handle,
 			_m3_use_item_handle, _m5_use_entity_handle, _m5_use_block_handle,
-			_m5_use_item_handle, _m5_random_handle]:
+			_m5_use_item_handle, _m5_random_handle, _m6_use_block_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -151,6 +156,7 @@ func _teardown() -> void:
 	_m5_use_block_handle = -1
 	_m5_use_item_handle = -1
 	_m5_random_handle = -1
+	_m6_use_block_handle = -1
 	_clear_fall_nodes()
 	_loot = {}
 	_entity_loot = {}

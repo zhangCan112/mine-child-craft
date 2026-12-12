@@ -31,3 +31,8 @@
 
 ## 不要做
 - 不修改 `mc_engine/` 任何文件；不运行 Godot / GUT。
+
+## 实测记录（2026-12-13，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 实测：`test_vanilla_m6_e2e.gd` **6/6 一次全绿**、`test_villager_raid_m5_e2e.gd` / `test_t4_trial_pack.gd` 全绿；`bake-vanilla-blocks --verify` / `bake-block-atlas --verify`（82 方块、207/256 槽、既有 69 块图集格位漂移 0）/ `texture-prune`（删 0 张）/ `bridge-parity`（5/5）/ `npm run test:fast`（78/78）/ `npm run lint:gd` 全绿。
+

@@ -42,12 +42,24 @@ const FACES = {
   oak_door: {top: 'oak_door_top', side: 'oak_door_top', bottom: 'oak_door_bottom', front: 'oak_door_top'},
   fire: {cross: 'fire_0'},
   cactus: {top: 'cactus_top', side: 'cactus_side', bottom: 'cactus_bottom'},
+  piston: {top: 'piston_top', side: 'piston_side', bottom: 'piston_bottom'},
+  sticky_piston: {top: 'piston_top_sticky', side: 'piston_side', bottom: 'piston_bottom'},
+  honey_block: {top: 'honey_block_top', side: 'honey_block_side', bottom: 'honey_block_bottom'},
+  hopper: {top: 'hopper_top', side: 'hopper_outside', bottom: 'hopper_inside'},
+  dispenser: {top: 'furnace_top', side: 'furnace_side', front: 'dispenser_front', bottom: 'furnace_top'},
+  dropper: {top: 'furnace_top', side: 'furnace_side', front: 'dropper_front', bottom: 'furnace_top'},
 };
 
 const M3_BLOCKS = new Set([
   'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door', 'oak_trapdoor', 'ladder', 'fire', 'cactus', 'powder_snow',
 ]);
 const M3_ANIMS = new Set(['fire_0']);
+
+const M6_BLOCKS = new Set([
+  'redstone_block', 'redstone_lamp', 'lever', 'piston', 'sticky_piston',
+  'slime_block', 'honey_block', 'hopper', 'dispenser', 'dropper',
+  'rail', 'powered_rail', 'detector_rail',
+]);
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -315,22 +327,24 @@ function bake() {
     cache.set(name, entry);
     return entry;
   };
-  const placeStatics = (wantM3) => {
+  const placeStatics = (pick) => {
     for (const [id, faces] of Object.entries(blocks)) {
-      if (wantM3 !== M3_BLOCKS.has(id.replace(/^minecraft:/, ''))) continue;
+      const n = id.replace(/^minecraft:/, '');
+      if (!pick(n)) continue;
       for (const tex of Object.values(faces)) {
         if (anims[tex] === undefined) slotOf(tex);
       }
     }
   };
-  placeStatics(false);
+  placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
     if (name !== 'water_still' && !M3_ANIMS.has(name)) placeAnim(name, a);
   }
-  placeStatics(true);
+  placeStatics((n) => !M6_BLOCKS.has(n) && M3_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
     if (name !== 'water_still' && M3_ANIMS.has(name)) placeAnim(name, a);
   }
+  placeStatics((n) => M6_BLOCKS.has(n));
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);
   const mapping = {};
