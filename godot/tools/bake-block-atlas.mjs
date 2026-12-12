@@ -48,6 +48,7 @@ const FACES = {
   hopper: {top: 'hopper_top', side: 'hopper_outside', bottom: 'hopper_inside'},
   dispenser: {top: 'furnace_top', side: 'furnace_side', front: 'dispenser_front', bottom: 'furnace_top'},
   dropper: {top: 'furnace_top', side: 'furnace_side', front: 'dropper_front', bottom: 'furnace_top'},
+  end_portal_frame: {top: 'end_portal_frame_top', side: 'end_portal_frame_side', bottom: 'end_stone'},
 };
 
 const M3_BLOCKS = new Set([
@@ -59,6 +60,11 @@ const M6_BLOCKS = new Set([
   'redstone_block', 'redstone_lamp', 'lever', 'piston', 'sticky_piston',
   'slime_block', 'honey_block', 'hopper', 'dispenser', 'dropper',
   'rail', 'powered_rail', 'detector_rail',
+]);
+
+const M7_BLOCKS = new Set([
+  'netherrack', 'soul_sand', 'glowstone', 'nether_bricks', 'nether_quartz_ore',
+  'end_stone', 'end_portal_frame', 'dragon_egg',
 ]);
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
@@ -336,7 +342,7 @@ function bake() {
       }
     }
   };
-  placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n));
+  placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n) && !M7_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
     if (name !== 'water_still' && !M3_ANIMS.has(name)) placeAnim(name, a);
   }
@@ -345,6 +351,7 @@ function bake() {
     if (name !== 'water_still' && M3_ANIMS.has(name)) placeAnim(name, a);
   }
   placeStatics((n) => M6_BLOCKS.has(n));
+  placeStatics((n) => M7_BLOCKS.has(n));
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);
   const mapping = {};

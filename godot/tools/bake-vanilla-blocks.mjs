@@ -25,6 +25,8 @@ const BLOCK_SUBSET = [
   'redstone_block', 'redstone_lamp', 'lever', 'piston', 'sticky_piston',
   'slime_block', 'honey_block', 'hopper', 'dispenser', 'dropper',
   'rail', 'powered_rail', 'detector_rail',
+  'netherrack', 'soul_sand', 'glowstone', 'nether_bricks', 'nether_quartz_ore',
+  'end_stone', 'end_portal_frame', 'dragon_egg',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -131,6 +133,9 @@ const BLOCK_OVERRIDES = {
   ladder: {render_kind: 'custom', hitbox: 'ladder', support: 'side_facing'},
   fire: {render_kind: 'cross', support: 'floor'},
   cactus: {render_kind: 'box', hitbox: 'cactus', support: 'floor', light_opacity: 0},
+  soul_sand: {hitbox: 'full'},
+  end_portal_frame: {hitbox: 'full'},
+  dragon_egg: {hitbox: 'full'},
 };
 
 const FOOD = {
@@ -143,6 +148,7 @@ const FOOD = {
 const SOUND_OVERRIDE = {
   dirt: 'grass', grass_block: 'grass', sand: 'sand', gravel: 'gravel', glass: 'glass',
   snow_block: 'snow', clay: 'gravel', water: 'stone', ice: 'glass', lava: 'stone',
+  soul_sand: 'sand',
 };
 function sound_group(name, material) {
   if (SOUND_OVERRIDE[name] !== undefined) return SOUND_OVERRIDE[name];

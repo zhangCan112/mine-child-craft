@@ -9,6 +9,8 @@ const _GenCaves := preload("res://packs/vanilla/gen/caves_3d.gd")
 const _GenOres := preload("res://packs/vanilla/gen/ores_full.gd")
 const _GenTreesBiomes := preload("res://packs/vanilla/gen/trees_biomes.gd")
 const _GenStructures := preload("res://packs/vanilla/gen/structures_overworld.gd")
+const _GenNether := preload("res://packs/vanilla/gen/nether_terrain.gd")
+const _GenEnd := preload("res://packs/vanilla/gen/end_terrain.gd")
 const _TreeFell := preload("res://packs/vanilla/tree_fell.gd")
 const _TreeFallVisual := preload("res://packs/vanilla/tree_fall_visual.gd")
 const _M3 := preload("res://packs/vanilla/m3_behaviors.gd")
@@ -71,6 +73,10 @@ func _setup() -> void:
 	_rule_handle = Mc.hooks.set_hook(&"rule", func(name: StringName, default: Variant) -> Variant:
 		var k := String(name)
 		if rules.has(k):
+			if k == "worldgen_profile" and Mc.world != null:
+				var layer := Mc.world.current_layer()
+				if layer == &"nether" or layer == &"the_end":
+					return String(layer)
 			return rules[k]
 		push_warning("vanilla: 未知 rule " + k)
 		return default)
@@ -112,6 +118,12 @@ func _setup() -> void:
 		var overworld_gen: McGenerator = m4_sc.new()
 		overworld_gen.set_meta(&"profile", "overworld")
 		Mc.world.register_generator(overworld_gen)
+	var nether_gen: McGenerator = _GenNether.new()
+	nether_gen.set_meta(&"profile", "nether")
+	Mc.world.register_generator(nether_gen)
+	var end_gen: McGenerator = _GenEnd.new()
+	end_gen.set_meta(&"profile", "the_end")
+	Mc.world.register_generator(end_gen)
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/java_desktop/skin.tres"))
 	Mc.hud.register_skin(load("res://packs/vanilla/hud/bedrock_touch/skin.tres"))
 	_setup_atlas()
