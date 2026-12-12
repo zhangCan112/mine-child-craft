@@ -191,6 +191,7 @@
     "tags": [
       "minecraft:azalea_root_replaceable",
       "minecraft:enderman_holdable",
+      "minecraft:falling_blocks",
       "minecraft:lush_ground_replaceable",
       "minecraft:mineable/shovel",
       "minecraft:rabbits_spawnable_on",
@@ -222,6 +223,7 @@
       "minecraft:azalea_root_replaceable",
       "minecraft:bamboo_plantable_on",
       "minecraft:enderman_holdable",
+      "minecraft:falling_blocks",
       "minecraft:goats_spawnable_on",
       "minecraft:lush_ground_replaceable",
       "minecraft:mineable/shovel",
@@ -1232,5 +1234,269 @@
     "inventory_size": 27,
     "screen": "chest",
     "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_stairs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_fence",
+    "properties": {},
+    "tags": [
+      "minecraft:wooden_fences"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "fence",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:ladder",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:climbable",
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 0.4,
+    "blast_resistance": 0.4,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "ladder",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:fire",
+    "properties": {},
+    "tags": [
+      "minecraft:fire",
+      "minecraft:replaceable"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 15,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": true,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cactus",
+    "properties": {},
+    "tags": [
+      "minecraft:cactus",
+      "minecraft:enderman_holdable"
+    ],
+    "hardness": 0.4,
+    "blast_resistance": 0.4,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "cactus",
+    "render_kind": "box",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:powder_snow",
+    "properties": {},
+    "tags": [
+      "minecraft:azalea_grows_on",
+      "minecraft:azalea_root_replaceable",
+      "minecraft:inside_step_sound_blocks",
+      "minecraft:powder_snow",
+      "minecraft:snow"
+    ],
+    "hardness": 0.25,
+    "blast_resistance": 0.25,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "none",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
   }
 ]

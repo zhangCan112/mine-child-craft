@@ -70,6 +70,8 @@ const BASELINE_SEC = {
   'test_creative_camera.gd': 13, 'test_env_damage.gd': 16,
   'test_nonfull_geometry.gd': 2, 'test_random_tick_neighbors.gd': 3,
   'test_commands_gamerules.gd': 8,
+  'test_falling_tnt_entity_env.gd': 15, 'test_use_climb_crawl_slip.gd': 15,
+  'test_vanilla_m3_sandbox.gd': 10,
 };
 
 const latestGdMtime = (dir) => {

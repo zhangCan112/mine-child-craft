@@ -29,7 +29,18 @@ const FACES = {
   snow_block: {top: 'snow', side: 'snow', bottom: 'snow'},
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
   chest: {top: 'chest_top', side: 'chest_side', bottom: 'chest_bottom', front: 'chest_front'},
+  oak_slab: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  oak_stairs: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  oak_fence: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  oak_door: {top: 'oak_door_top', side: 'oak_door_top', bottom: 'oak_door_bottom', front: 'oak_door_top'},
+  fire: {cross: 'fire_0'},
+  cactus: {top: 'cactus_top', side: 'cactus_side', bottom: 'cactus_bottom'},
 };
+
+const M3_BLOCKS = new Set([
+  'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door', 'oak_trapdoor', 'ladder', 'fire', 'cactus', 'powder_snow',
+]);
+const M3_ANIMS = new Set(['fire_0']);
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -297,13 +308,21 @@ function bake() {
     cache.set(name, entry);
     return entry;
   };
-  for (const faces of Object.values(blocks)) {
-    for (const tex of Object.values(faces)) {
-      if (anims[tex] === undefined) slotOf(tex);
+  const placeStatics = (wantM3) => {
+    for (const [id, faces] of Object.entries(blocks)) {
+      if (wantM3 !== M3_BLOCKS.has(id.replace(/^minecraft:/, ''))) continue;
+      for (const tex of Object.values(faces)) {
+        if (anims[tex] === undefined) slotOf(tex);
+      }
     }
-  }
+  };
+  placeStatics(false);
   for (const [name, a] of Object.entries(anims)) {
-    if (name !== 'water_still') placeAnim(name, a);
+    if (name !== 'water_still' && !M3_ANIMS.has(name)) placeAnim(name, a);
+  }
+  placeStatics(true);
+  for (const [name, a] of Object.entries(anims)) {
+    if (name !== 'water_still' && M3_ANIMS.has(name)) placeAnim(name, a);
   }
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);

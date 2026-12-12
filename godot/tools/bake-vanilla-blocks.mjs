@@ -17,7 +17,8 @@ const BLOCK_SUBSET = [
   'furnace', 'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley', 'glass',
   'sandstone', 'clay', 'ice', 'snow_block', 'mossy_cobblestone', 'coal_block', 'iron_block',
-  'gold_block', 'diamond_block', 'bookshelf', 'tnt', 'chest',
+  'gold_block', 'diamond_block', 'bookshelf', 'tnt', 'chest', 'oak_slab', 'oak_stairs',
+  'oak_fence', 'oak_door', 'oak_trapdoor', 'ladder', 'fire', 'cactus', 'powder_snow',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -33,11 +34,16 @@ const ITEM_EXTRA = [
   'phantom_membrane', 'glowstone_dust', 'sugar', 'glass_bottle', 'copper_ingot', 'wheat',
   'beetroot', 'leather', 'feather', 'rabbit_hide', 'rabbit_foot', 'mutton', 'wool', 'bamboo',
   'golden_apple', 'golden_carrot', 'cod', 'salmon', 'pufferfish', 'tropical_fish', 'ink_sac',
-  'bone_meal', 'seagrass', 'chest',
+  'bone_meal', 'seagrass', 'chest', 'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door',
+  'oak_trapdoor', 'ladder', 'sand', 'tnt', 'glass', 'ice', 'cactus', 'powder_snow',
+  'flint_and_steel', 'bucket', 'water_bucket', 'lava_bucket',
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
   wool: 'block/white_wool',
+  oak_slab: 'block/oak_planks',
+  oak_stairs: 'block/oak_planks',
+  oak_fence: 'block/oak_planks',
 };
 const GENERATED_ITEM_ICONS = new Set(['chest']);
 const BOX_RENDER = new Set(['chest']);
@@ -47,6 +53,7 @@ const ITEM_SUBSET = [
 const ITEMS_SYNTHETIC = {
   wool: {name: 'wool', displayName: 'Wool', stackSize: 64},
   chest: {name: 'chest', displayName: 'Chest', stackSize: 64},
+  powder_snow: {name: 'powder_snow', displayName: 'Powder Snow', stackSize: 64},
 };
 const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond'};
 
@@ -60,10 +67,35 @@ const PROPERTIES = {
   torch: {attach: ['floor', 'wall']},
   water: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
   lava: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
+  oak_slab: {type: ['bottom', 'top', 'double']},
+  oak_stairs: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top']},
+  oak_door: {facing: ['north', 'south', 'west', 'east'], open: [false, true]},
+  oak_trapdoor: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]},
+  ladder: {facing: ['north', 'south', 'west', 'east']},
 };
 const TINT = new Set(['grass_block', 'oak_leaves']);
 
 const NO_CULL_SELF = new Set(['oak_leaves']);
+
+const EXTRA_TAGS = {
+  sand: ['minecraft:falling_blocks'],
+  gravel: ['minecraft:falling_blocks'],
+  fire: ['minecraft:fire'],
+  cactus: ['minecraft:cactus'],
+  powder_snow: ['minecraft:powder_snow'],
+  ladder: ['minecraft:climbable'],
+};
+
+const BLOCK_OVERRIDES = {
+  oak_slab: {render_kind: 'custom', hitbox: 'slab', light_opacity: 0},
+  oak_stairs: {render_kind: 'custom', hitbox: 'stairs', light_opacity: 0},
+  oak_fence: {render_kind: 'custom', hitbox: 'fence', light_opacity: 0},
+  oak_door: {render_kind: 'custom', hitbox: 'door', support: 'floor', light_opacity: 0},
+  oak_trapdoor: {render_kind: 'custom', hitbox: 'trapdoor', light_opacity: 0},
+  ladder: {render_kind: 'custom', hitbox: 'ladder', support: 'side_facing'},
+  fire: {render_kind: 'cross', support: 'floor'},
+  cactus: {render_kind: 'box', hitbox: 'cactus', support: 'floor', light_opacity: 0},
+};
 
 const FOOD = {
   bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8],
@@ -138,10 +170,11 @@ function bake() {
     if (e === undefined) throw new Error(`blocks.json 缺 ${name}`);
     const shapeRaw = shapes.blocks[name];
     const shape = Array.isArray(shapeRaw) ? shapeRaw[0] : shapeRaw;
+    const override = BLOCK_OVERRIDES[name];
     if (typeof shape !== 'number') throw new Error(`${name} collisionShape 数据缺失`);
     const HITBOX_FULL_OK = new Set(['chest']);
-    if (shape !== 1 && shape !== 0 && !HITBOX_FULL_OK.has(name)) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
-    const defTags = (tags.get(name) || []).sort();
+    if (override === undefined && shape !== 1 && shape !== 0 && !HITBOX_FULL_OK.has(name)) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
+    const defTags = [...new Set([...(tags.get(name) || []), ...(EXTRA_TAGS[name] ?? [])])].sort();
     const isCross = CROSS_FLOOR.has(name);
     blockDefs.push({
       id: `minecraft:${name}`,
@@ -165,6 +198,7 @@ function bake() {
       sound_group: sound_group(name, e.material),
     });
     if (NO_CULL_SELF.has(name)) blockDefs[blockDefs.length - 1].cull_self = false;
+    if (override !== undefined) Object.assign(blockDefs[blockDefs.length - 1], override);
   }
   const itemsByName = new Map(items.map((i) => [i.name, i]));
   const itemDefs = [];

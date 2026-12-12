@@ -9,6 +9,9 @@ const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
 const _Combat := preload("res://mc_engine/internal/combat.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
+const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
+const _FallingTnt := preload("res://mc_engine/internal/falling_tnt.gd")
+const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 
 var def: McEntityDef = null
 var health: float:
@@ -91,12 +94,18 @@ func _ready() -> void:
 		_build_visual()
 	elif def.kind == &"projectile":
 		_build_visual()
+	elif def.kind == &"falling_block" or def.kind == &"tnt":
+		_build_block_visual()
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		Mc.clock.tick.connect(_on_clock_tick)
 	elif def.kind == &"projectile":
 		Mc.clock.tick.connect(_on_clock_tick)
+	elif def.kind == &"falling_block" or def.kind == &"tnt":
+		Mc.clock.tick.connect(_on_clock_tick)
 	elif def.kind == &"mob":
 		up_direction = Vector3.UP
+		_frozen = Mc.world != null and _ChunkView.is_pending(
+			Mc.world.chunk_of(_Topo.floor_pos(global_position)))
 		Mc.clock.tick.connect(_on_clock_tick)
 	if _selector == null:
 		_selector = _GoalSelector.new()
@@ -128,7 +137,15 @@ func _on_clock_tick(_n: int) -> void:
 	if def.kind == &"projectile":
 		_tick_projectile()
 		return
-	_frozen = def.kind == &"mob" and _out_of_sim_range()
+	if def.kind == &"falling_block":
+		_tick_falling_block()
+		return
+	if def.kind == &"tnt":
+		_tick_tnt()
+		return
+	_frozen = def.kind == &"mob" and (_out_of_sim_range() \
+		or (Mc.world != null and _ChunkView.is_pending(
+			Mc.world.chunk_of(_Topo.floor_pos(global_position)))))
 	if not _frozen and _selector != null and _selector.size() > 0 and _dying_left <= 0:
 		_selector.tick(self)
 		if _nav != null:
@@ -287,7 +304,7 @@ func _build_visual() -> void:
 	var mat := StandardMaterial3D.new()
 	if def.kind == &"item":
 		var tex := _atlas_texture()
-		var cell := _atlas_cell() if tex != null else -1
+		var cell := _atlas_cell(def.id) if tex != null else -1
 		if tex != null and cell >= 0:
 			var grid := _atlas_grid()
 			@warning_ignore("integer_division")
@@ -328,9 +345,8 @@ func _stack_item_def() -> McItemDef:
 		return null
 	return Mc.items.get_def(id) as McItemDef
 
-func _atlas_cell() -> int:
+func _atlas_cell(id: StringName) -> int:
 	var mat: ShaderMaterial = Mc.world.block_material
-	var id: StringName = def.id
 	var idef := _stack_item_def()
 	if idef != null and idef.place_block != &"":
 		id = idef.place_block
@@ -368,6 +384,12 @@ func _physics_process(_delta: float) -> void:
 	if def == null:
 		return
 	if def.kind == &"item" or def.kind == &"xp_orb":
+		velocity = _v * 20
+		move_and_slide()
+		return
+	if def.kind == &"falling_block" or def.kind == &"tnt":
+		if _dead:
+			return
 		velocity = _v * 20
 		move_and_slide()
 		return
@@ -469,6 +491,116 @@ func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 	data["stuck"] = true
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
+
+func _tick_falling_block() -> void:
+	if _dead:
+		return
+	if Mc.world == null or not Mc.world.is_loaded(
+			Mc.world.chunk_of(_Topo.floor_pos(global_position))):
+		return
+	_age += 1
+	var rules := {
+		"falling_block_gravity": _Rule.value(&"falling_block_gravity"),
+		"falling_block_drag": _Rule.value(&"falling_block_drag"),
+		"falling_block_max_ticks": _Rule.value(&"falling_block_max_ticks"),
+	}
+	var res: Dictionary = _FallingTnt.step_falling(global_position, _v, _age,
+		is_on_floor(), rules)
+	var action := StringName(String(res.get("action", &"noop")))
+	if action == &"noop":
+		return
+	if action == &"drop":
+		_spawn_block_drop()
+		despawn(false)
+		return
+	var v_v: Variant = res.get("v", Vector3.ZERO)
+	_v = v_v if v_v is Vector3 else Vector3.ZERO
+	if action == &"move":
+		velocity = _v * 20
+		return
+	_land_block()
+
+func _land_block() -> void:
+	var id_v: Variant = data.get("block_id")
+	if not (id_v is String or id_v is StringName) \
+			or not Mc.blocks.has(StringName(String(id_v))):
+		_spawn_block_drop()
+		despawn(false)
+		return
+	var props_v: Variant = data.get("props", {})
+	var props: Dictionary = props_v if props_v is Dictionary else {}
+	var cell := _Topo.floor_pos(global_position + Vector3(0, 0.5, 0))
+	var st := Mc.world.get_block(cell)
+	if st == null or st.is_air() \
+			or (st.def() != null and (st.def() as McBlockDef).is_replaceable):
+		Mc.world.edit(cell, Mc.blocks.state(StringName(String(id_v)), props), &"entity")
+		despawn(false)
+		return
+	_spawn_block_drop()
+	despawn(false)
+
+func _spawn_block_drop() -> void:
+	var id_v: Variant = data.get("block_id")
+	if not (id_v is String or id_v is StringName):
+		return
+	Mc.entities.spawn(&"mc:item", global_position + Vector3(0, 0.5, 0), {
+		"stack": {"item_id": StringName(String(id_v)), "count": 1, "data": {}},
+	})
+
+func _tick_tnt() -> void:
+	if _dead:
+		return
+	if Mc.world == null or not Mc.world.is_loaded(
+			Mc.world.chunk_of(_Topo.floor_pos(global_position))):
+		return
+	var fuse := int(data.get("fuse", int(_Rule.value(&"tnt_fuse_ticks"))))
+	var rules := {
+		"falling_block_gravity": _Rule.value(&"falling_block_gravity"),
+		"falling_block_drag": _Rule.value(&"falling_block_drag"),
+		"tnt_power": _Rule.value(&"tnt_power"),
+	}
+	var res: Dictionary = _FallingTnt.step_tnt(_v, fuse, is_on_floor(), rules)
+	var v_v: Variant = res.get("v", Vector3.ZERO)
+	_v = v_v if v_v is Vector3 else Vector3.ZERO
+	var left := int(res.get("fuse", fuse))
+	data["fuse"] = left
+	if StringName(String(res.get("action", &"tick"))) != &"explode":
+		return
+	var power := float(res.get("power", 0))
+	despawn(false)
+	if power > 0:
+		Mc.world.explode(global_position, power, self)
+
+func _build_block_visual() -> void:
+	var id_v: Variant = data.get("block_id")
+	if not (id_v is String or id_v is StringName):
+		return
+	var id := StringName(String(id_v))
+	if Mc.world == null or not Mc.blocks.has(id):
+		return
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	var mat := StandardMaterial3D.new()
+	var tex := _atlas_texture()
+	var cell := _atlas_cell(id) if tex != null else -1
+	if tex != null and cell >= 0:
+		var grid := _atlas_grid()
+		@warning_ignore("integer_division")
+		var gx := cell % grid
+		@warning_ignore("integer_division")
+		var gy := cell / grid
+		mat.albedo_texture = tex
+		mat.uv1_scale = Vector3.ONE / float(grid)
+		mat.uv1_offset = Vector3(gx, gy, 0) / float(grid)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	else:
+		mat.albedo_color = Color(0.5, 0.5, 0.5)
+	mesh.material = mat
+	mi.mesh = mesh
+	mi.position = Vector3(0, 0.5, 0)
+	add_child(mi)
+	_visual = mi
 
 func _try_merge() -> void:
 	var dist: float = float(_Rule.value(&"item_merge_dist"))
@@ -714,6 +846,7 @@ func _tick_mob() -> void:
 		_tick_despawn()
 	if def.burns_in_daylight:
 		_tick_burn()
+	_env_tick_mob()
 	if def.category == &"aquatic":
 		_tick_drown()
 
@@ -755,23 +888,112 @@ func _tick_burn() -> void:
 	var sky := Mc.world.get_sky_light(
 		_Topo.floor_pos(global_position + Vector3(0, def.hitbox.y, 0)))
 	var threshold := int(_Rule.value(&"daylight_burn_sky_light"))
-	var wet := false
-	for dy in range(2):
-		var st := Mc.world.get_block(_Topo.floor_pos(global_position) + Vector3i(0, dy, 0))
-		if st != null and st.def() != null and (st.def() as McBlockDef).is_fluid:
-			wet = true
-			break
-	if sky >= threshold and not wet:
-		if not bool(data.get("burning", false)):
-			data["burning"] = true
-			data["_fire"] = 0
-		data["_fire"] = int(data.get("_fire", 0)) + 1
-		var every := int(_Rule.value(&"fire_damage_ticks"))
-		if every > 0 and int(data["_fire"]) % every == 0:
-			damage(float(_Rule.value(&"fire_damage")), {"kind": &"on_fire"})
-	else:
+	if sky >= threshold and not _env_wet():
+		data["burning"] = true
+		data["_burn_src"] = &"day"
+	elif StringName(String(data.get("_burn_src", &""))) != &"hot":
 		data["burning"] = false
 		data["_fire"] = 0
+
+func _env_tick_mob() -> void:
+	if Mc.world == null:
+		return
+	var rules := {
+		"lava_damage_ticks": _Rule.value(&"lava_damage_ticks"),
+		"lava_damage": _Rule.value(&"lava_damage"),
+		"suffocate_damage_ticks": _Rule.value(&"suffocate_damage_ticks"),
+		"suffocate_damage": _Rule.value(&"suffocate_damage"),
+		"void_damage_ticks": _Rule.value(&"void_damage_ticks"),
+		"void_damage": _Rule.value(&"void_damage"),
+		"cactus_damage_ticks": _Rule.value(&"cactus_damage_ticks"),
+		"cactus_damage": _Rule.value(&"cactus_damage"),
+		"freeze_ticks": _Rule.value(&"freeze_ticks"),
+		"freeze_damage": _Rule.value(&"freeze_damage"),
+		"fire_duration_ticks": _Rule.value(&"fire_duration_ticks"),
+		"fire_damage_ticks": _Rule.value(&"fire_damage_ticks"),
+		"fire_damage": _Rule.value(&"fire_damage"),
+	}
+	var feet := _Topo.floor_pos(global_position)
+	var lava := _is_lava_cell(feet)
+	var hot := lava or _EnvDmg.cell_matches_tags(feet, &"fire_block_tags")
+	var wet := _env_wet() and not hot
+	var dur := int(_Rule.value(&"fire_duration_ticks"))
+	var fire := int(data.get("_fire", 0))
+	if hot:
+		data["burning"] = true
+		data["_burn_src"] = &"hot"
+		fire = maxi(fire, dur)
+	elif wet:
+		data["burning"] = false
+		data["_burn_src"] = &""
+		fire = 0
+	elif bool(data.get("burning", false)) \
+			and StringName(String(data.get("_burn_src", &""))) == &"day":
+		fire = maxi(fire, dur)
+	elif fire > 0:
+		fire -= 1
+		if fire == 0:
+			data["burning"] = false
+			data["_burn_src"] = &""
+	data["_fire"] = fire
+	var freeze := int(_Rule.value(&"freeze_ticks"))
+	var snow := int(data.get("_snow", 0))
+	if _EnvDmg.cell_matches_tags(feet, &"powder_snow_tags"):
+		snow = mini(snow + 1, maxi(freeze, 1))
+	else:
+		snow = 0
+	data["_snow"] = snow
+	var vmin := int(_Rule.value(&"void_min_y"))
+	var flags := {
+		"lava": lava,
+		"fire_left": fire,
+		"head_solid": _head_in_solid(),
+		"void": vmin > -1000 and global_position.y < float(vmin),
+		"cactus": _EnvDmg.adjacent_matches_tags(feet, &"cactus_block_tags"),
+		"snow_ticks": snow,
+		"creative": false,
+	}
+	var res: Dictionary = _EnvDmg.evaluate(flags, rules)
+	if res.is_empty():
+		data["_env_kind"] = &""
+		data["_env_ticks"] = 0
+		return
+	var kind := StringName(String(res.get("kind", &"")))
+	if kind != StringName(String(data.get("_env_kind", &""))):
+		data["_env_kind"] = kind
+		data["_env_ticks"] = 0
+	var ticks := int(data.get("_env_ticks", 0)) + 1
+	data["_env_ticks"] = ticks
+	var iv := int(res.get("interval", 0))
+	if iv <= 0 or ticks % iv != 0:
+		return
+	damage(float(res.get("amount", 0)), {"kind": kind})
+
+func _env_wet() -> bool:
+	for dy in range(2):
+		var st := Mc.world.get_block(_Topo.floor_pos(global_position) + Vector3i(0, dy, 0))
+		if st != null and st.def() != null:
+			var d := st.def() as McBlockDef
+			if d.is_fluid and d.light_emission == 0:
+				return true
+	return false
+
+func _is_lava_cell(pos: Vector3i) -> bool:
+	var st := Mc.world.get_block(pos)
+	if st == null or st.def() == null:
+		return false
+	var d := st.def()
+	return d.is_fluid and d.light_emission > 0
+
+func _head_in_solid() -> bool:
+	var st := Mc.world.get_block(
+		_Topo.floor_pos(global_position + Vector3(0, def.hitbox.y * float(3) / 4, 0)))
+	if st == null or st.is_air() or st.def() == null:
+		return false
+	var d := st.def()
+	if d.is_fluid:
+		return false
+	return d.light_opacity >= 15 and d.hitbox == "full"
 
 func _build_mob_visual() -> void:
 	var ents := Mc.entities

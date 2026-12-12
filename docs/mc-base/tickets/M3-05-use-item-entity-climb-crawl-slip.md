@@ -42,3 +42,9 @@
 ## 不要做
 - 不修改 `mc_entity.gd`、`mc_world.gd`、`packs/vanilla/*`（Wave 2 其他票写域）。
 - 不运行 Godot / GUT；只写代码 + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`mc_player.gd::_env_tick` 拆分 `in_lava` 与 `in_fire`（火方块仅点燃 `_fire_ticks` 走 `on_fire` 扣血，不再误传 `flags.lava = true`）；`_try_use` 对 `use_block` 加 `hit != null and hit.hit_kind == &"block" and hit.block != null` 守卫；`test_use_climb_crawl_slip.gd` 修正 `assert_gte`、用真实实体 `minecraft:pig` 测 `use_entity` 并为滑行赛道补齐 3 个区块列（冰面滑行距离远大于草地）。
+- 实测：`test_use_climb_crawl_slip.gd` **10/10 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

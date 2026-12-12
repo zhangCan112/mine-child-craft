@@ -5,6 +5,19 @@ const _CollisionBuilder := preload("res://mc_engine/internal/collision_builder.g
 const _TransShader := preload("res://mc_engine/internal/chunk_translucent.gdshader")
 
 static var _trans_mat: ShaderMaterial = null
+static var _pending_chunks: Dictionary = {}
+
+static func mark_pending(c: Vector2i, pending: bool) -> void:
+	if pending:
+		_pending_chunks[c] = true
+	else:
+		_pending_chunks.erase(c)
+
+static func is_pending(c: Vector2i) -> bool:
+	return _pending_chunks.has(c)
+
+static func clear_pending() -> void:
+	_pending_chunks.clear()
 
 var _cx: int = 0
 var _cz: int = 0

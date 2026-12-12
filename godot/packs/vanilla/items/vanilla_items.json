@@ -1055,5 +1055,181 @@
     "tags": [],
     "place_block": "minecraft:chest",
     "icon": "res://packs/vanilla/textures/item/chest.png"
+  },
+  {
+    "id": "minecraft:oak_slab",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_slab",
+    "icon": "res://packs/vanilla/textures/item/oak_planks.png"
+  },
+  {
+    "id": "minecraft:oak_stairs",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_stairs",
+    "icon": "res://packs/vanilla/textures/item/oak_planks.png"
+  },
+  {
+    "id": "minecraft:oak_fence",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_fence",
+    "icon": "res://packs/vanilla/textures/item/oak_planks.png"
+  },
+  {
+    "id": "minecraft:oak_door",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_door",
+    "icon": "res://packs/vanilla/textures/item/oak_door.png"
+  },
+  {
+    "id": "minecraft:oak_trapdoor",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:oak_trapdoor",
+    "icon": "res://packs/vanilla/textures/block/oak_trapdoor.png"
+  },
+  {
+    "id": "minecraft:ladder",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:ladder",
+    "icon": "res://packs/vanilla/textures/block/ladder.png"
+  },
+  {
+    "id": "minecraft:sand",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:sand",
+    "icon": "res://packs/vanilla/textures/block/sand.png"
+  },
+  {
+    "id": "minecraft:tnt",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:tnt",
+    "icon": "res://packs/vanilla/textures/block/tnt_side.png"
+  },
+  {
+    "id": "minecraft:glass",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:glass",
+    "icon": "res://packs/vanilla/textures/block/glass.png"
+  },
+  {
+    "id": "minecraft:ice",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:ice",
+    "icon": "res://packs/vanilla/textures/block/ice.png"
+  },
+  {
+    "id": "minecraft:cactus",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:cactus",
+    "icon": "res://packs/vanilla/textures/block/cactus_side.png"
+  },
+  {
+    "id": "minecraft:powder_snow",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:powder_snow",
+    "icon": "res://packs/vanilla/textures/block/powder_snow.png"
+  },
+  {
+    "id": "minecraft:flint_and_steel",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 64,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/flint_and_steel.png"
+  },
+  {
+    "id": "minecraft:bucket",
+    "max_stack": 16,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/bucket.png"
+  },
+  {
+    "id": "minecraft:water_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/water_bucket.png"
+  },
+  {
+    "id": "minecraft:lava_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/lava_bucket.png"
   }
 ]

@@ -52,3 +52,9 @@
 ## 不要做
 - 不修改 `mc_engine/` 任何文件（全部引擎能力由 Wave 1 与 M3-04/05 提供）。
 - 不运行 Godot / GUT；只写代码 + `bake` + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`m3_behaviors.gd` 中落沙失支与点燃 TNT 擦除原方块改用 `cause = &"pack"`（避免 `cause = &"entity"` 触发多余掉落物复制）；`test_vanilla_m3_sandbox.gd` 为落沙用例补碰撞地板、修正岩浆倾倒目标格坐标 `(8, 1, 4)`、修正草蔓延用例保留源草顶格空气并推进多刻采样；运行 `godot --import` 为新增 14 张图标生成 `.import`。
+- 实测：`test_vanilla_m3_sandbox.gd` **8/8 全绿**；`bake-vanilla-blocks --verify` / `bake-block-atlas --verify`（既有 47 块格号零漂移）/ `texture-prune`（删 0 张）/ `bridge-parity`（5/5）/ `npm run test:fast`（78/78）/ `npm run lint:gd` 全绿。
+

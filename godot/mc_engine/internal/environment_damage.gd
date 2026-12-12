@@ -1,5 +1,31 @@
 extends RefCounted
 
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+
+static func cell_matches_tags(pos: Vector3i, tags_rule: StringName) -> bool:
+	if Mc.world == null:
+		return false
+	var tags_v: Variant = _Rule.value(tags_rule)
+	if not (tags_v is Array) or (tags_v as Array).is_empty():
+		return false
+	var st := Mc.world.get_block(pos)
+	if st == null or st.is_air() or st.def() == null:
+		return false
+	var block_tags: Array[StringName] = (st.def() as McBlockDef).tags
+	for t_v: Variant in (tags_v as Array):
+		if block_tags.has(StringName(String(t_v))):
+			return true
+	return false
+
+static func adjacent_matches_tags(cell: Vector3i, tags_rule: StringName) -> bool:
+	if cell_matches_tags(cell, tags_rule):
+		return true
+	for off: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+			Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		if cell_matches_tags(cell + off, tags_rule):
+			return true
+	return false
+
 static func evaluate(flags: Dictionary, rules: Dictionary) -> Dictionary:
 	if bool(flags.get("creative", false)):
 		return {}

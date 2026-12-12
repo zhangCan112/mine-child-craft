@@ -53,10 +53,8 @@ var pose: StringName:
 	set(v):
 		if v == _pose:
 			return
-		if v == &"crawl":
-			push_warning("McPlayer：pose crawl 暂不支持，忽略")
-			return
-		if v == &"stand" and _pose == &"sneak" and _shape != null and _stand != null:
+		if v == &"stand" and (_pose == &"sneak" or _pose == &"crawl") \
+				and _shape != null and _stand != null:
 			_shape.shape = _stand
 			_shape.position = Vector3(0, _stand.height / 2, 0)
 			if test_move(global_transform, Vector3.ZERO):
@@ -94,6 +92,8 @@ var _food_timer: int = 0
 var _eat_left: int = 0
 var _eat_slot: int = -1
 var _eat_id: StringName = &""
+var _use_charge_ticks: int = 0
+var _use_charge_slot: int = -1
 var _drown_timer: int = 0
 var _dead: bool = false
 var _game_mode: StringName = &"survival"
@@ -105,6 +105,7 @@ var _shape: CollisionShape3D = null
 var _stand: CapsuleShape3D = null
 var _sneak_cap: CapsuleShape3D = null
 var _swim_cap: CapsuleShape3D = null
+var _crawl_cap: CapsuleShape3D = null
 var _camera: Camera3D = null
 
 var _in_water: bool = false
@@ -123,6 +124,8 @@ var _cam_pitch: float = 0
 var _fire_ticks: int = 0
 var _env_ticks: int = 0
 var _env_kind: StringName = &""
+var _snow_ticks: int = 0
+var _on_climbable: bool = false
 var _body: Node3D = null
 var _body_swing: float = 0
 var _body_last: Vector3 = Vector3.ZERO
@@ -145,6 +148,7 @@ func _ready() -> void:
 	_stand = _make_capsule(&"player_hitbox_stand")
 	_sneak_cap = _make_capsule(&"player_hitbox_sneak")
 	_swim_cap = _make_capsule(&"player_hitbox_swim")
+	_crawl_cap = _make_capsule(&"player_hitbox_crawl")
 	_shape = get_node_or_null(^"Collision") as CollisionShape3D
 	if _shape == null:
 		_shape = CollisionShape3D.new()
@@ -236,6 +240,7 @@ func _pre_move() -> void:
 		_apply_look()
 	_fly_gate(tapped)
 	_mv_sprint_gate()
+	_on_climbable = not _flying and _is_on_climbable()
 	_wish = Motor.horizontal(mv, rotation.y)
 	if _eat_left > 0:
 		_wish *= float(Rule.value(&"eat_slow_mult"))
@@ -247,18 +252,85 @@ func _pre_move() -> void:
 	if _v.y > vy_before and _v.y > 0:
 		_jump_cd = int(Rule.value(&"jump_cooldown_ticks"))
 		_exhaust(&"sprint_jump" if _sprint else &"jump")
-	if _sneak and _pose_applied != &"sneak":
-		pose = &"sneak"
-	elif not _sneak and _pose_applied == &"sneak":
-		pose = &"stand"
-	if _in_water and (_sprint or _sneak):
-		pose = &"swim"
-	elif not _in_water and _pose == &"swim":
-		pose = &"sneak" if _sneak else &"stand"
+	pose = _desired_pose()
 	_reconcile_pose()
 
 func _mv_sprint_gate() -> void:
 	_sprint = _sprint and hunger > int(Rule.value(&"sprint_hunger_min"))
+
+func _is_on_climbable() -> bool:
+	var tags_v: Variant = Rule.value(&"climbable_tags")
+	if not (tags_v is Array) or (tags_v as Array).is_empty():
+		return false
+	if Mc.world == null:
+		return false
+	var feet := _Topo.floor_pos(global_position)
+	var chest := feet + Vector3i(0, 1, 0)
+	for cell: Vector3i in [feet, chest]:
+		var st := Mc.world.get_block(cell)
+		if st == null or st.def() == null:
+			continue
+		for t: StringName in tags_v:
+			if (st.def() as McBlockDef).tags.has(t):
+				return true
+	return false
+
+func _ground_slipperiness() -> float:
+	if Mc.world == null:
+		return 0
+	var slip_v: Variant = Rule.value(&"block_slipperiness")
+	if not (slip_v is Dictionary):
+		return 0
+	var slip: Dictionary = slip_v
+	if slip.is_empty():
+		return 0
+	var cell := _Topo.floor_pos(global_position - Vector3(0, 1.0 / 16, 0))
+	var st := Mc.world.get_block(cell)
+	if st == null or st.is_air() or st.def() == null:
+		return 0
+	var did := String((st as McBlockState).def_id)
+	for k: Variant in slip:
+		if String(k) == did:
+			return float(slip[k])
+	return 0
+
+func _low_space() -> bool:
+	if _in_water or Mc.world == null:
+		return false
+	var st := Mc.world.get_block(_Topo.floor_pos(global_position + Vector3(0, 1, 0)))
+	if st == null or st.def() == null:
+		return false
+	var d := st.def()
+	if d.is_fluid or d.hitbox != "full" or d.light_opacity < 15:
+		return false
+	return not _can_fit(_stand) and _can_fit(_crawl_cap)
+
+func _can_stand() -> bool:
+	return _can_fit(_stand)
+
+func _can_fit(cap: CapsuleShape3D) -> bool:
+	if _shape == null or cap == null:
+		return true
+	_shape.shape = cap
+	_shape.position = Vector3(0, cap.height / 2, 0)
+	var blocked := test_move(global_transform, Vector3.ZERO)
+	_apply_pose()
+	return not blocked
+
+func _desired_pose() -> StringName:
+	if _in_water:
+		if _sprint or _sneak:
+			return &"swim"
+		return _pose
+	if _pose == &"swim":
+		return &"sneak" if _sneak else &"stand"
+	if _low_space():
+		return &"crawl"
+	if _pose_applied == &"crawl" and not _can_stand():
+		return &"crawl"
+	if _sneak:
+		return &"sneak"
+	return &"stand"
 
 func _apply_look() -> void:
 	var d: Vector2 = Mc.input.look_delta() * float(Rule.value(&"look_sens"))
@@ -430,21 +502,29 @@ func _env_tick() -> void:
 		"fire_damage": Rule.value(&"fire_damage"),
 	}
 	var feet_cell := _Topo.floor_pos(global_position)
-	var burning := _is_lava_cell(feet_cell)
-	if burning:
+	var body_cell := feet_cell + Vector3i(0, 1, 0)
+	var in_lava := _is_lava_cell(feet_cell)
+	var in_fire := _EnvDmg.cell_matches_tags(feet_cell, &"fire_block_tags") \
+			or _EnvDmg.cell_matches_tags(body_cell, &"fire_block_tags")
+	if in_lava or in_fire:
 		_fire_ticks = int(Rule.value(&"fire_duration_ticks"))
 	elif _in_water:
 		_fire_ticks = 0
 	elif _fire_ticks > 0:
 		_fire_ticks -= 1
+	if _EnvDmg.cell_matches_tags(feet_cell, &"powder_snow_tags") \
+			or _EnvDmg.cell_matches_tags(body_cell, &"powder_snow_tags"):
+		_snow_ticks += 1
+	elif _snow_ticks > 0:
+		_snow_ticks -= 1
 	var vmin := int(Rule.value(&"void_min_y"))
 	var flags := {
-		"lava": burning,
+		"lava": in_lava,
 		"fire_left": _fire_ticks,
 		"head_solid": _head_in_solid(),
 		"void": vmin > -1000 and global_position.y < float(vmin),
-		"cactus": false,
-		"snow_ticks": 0,
+		"cactus": _EnvDmg.adjacent_matches_tags(feet_cell, &"cactus_block_tags"),
+		"snow_ticks": _snow_ticks,
 		"creative": _game_mode == &"creative",
 	}
 	var res := _EnvDmg.evaluate(flags, rules)
@@ -583,6 +663,8 @@ func _post_frame() -> void:
 			_fall += -dy
 	if _in_water:
 		_fall = 0
+	if _on_climbable:
+		_fall = 0
 	if is_on_floor() and _airborne:
 		var safe := float(Rule.value(&"fall_safe_distance"))
 		var dmg := ceilf(_fall - safe - 0.001)
@@ -620,6 +702,11 @@ func _rules() -> Dictionary:
 		"creative_fly_speed": Rule.value(&"creative_fly_speed"),
 		"creative_fly_vertical_speed": Rule.value(&"creative_fly_vertical_speed"),
 		"creative_fly_drag": Rule.value(&"creative_fly_drag"),
+		"climb_speed": Rule.value(&"climb_speed"),
+		"climb_max_fall": Rule.value(&"climb_max_fall"),
+		"slip": _ground_slipperiness(),
+		"slip_drag_mult": Rule.value(&"slip_drag_mult"),
+		"slip_default": Rule.value(&"block_slipperiness_default"),
 	}
 
 func _input_dict() -> Dictionary:
@@ -630,6 +717,7 @@ func _input_dict() -> Dictionary:
 		"wish_world": Vector2(_wish.x, _wish.z),
 		"in_water": _in_water,
 		"flying": _flying,
+		"climbing": _on_climbable,
 	}
 
 func damage(amount: float, source: Dictionary) -> bool:
@@ -790,6 +878,7 @@ func request_respawn() -> void:
 	_fire_ticks = 0
 	_env_ticks = 0
 	_env_kind = &""
+	_snow_ticks = 0
 	_flying = false
 	_fly_tap_left = 0
 	respawned.emit(self)
@@ -842,6 +931,8 @@ func _apply_pose() -> void:
 		cap = _sneak_cap
 	elif _pose_applied == &"swim":
 		cap = _swim_cap
+	elif _pose_applied == &"crawl":
+		cap = _crawl_cap
 	_shape.shape = cap
 	_shape.position = Vector3(0, cap.height / 2, 0)
 	_camera.position = Vector3(0, _eye_height(), 0)
@@ -887,6 +978,7 @@ func _gameplay_tick() -> void:
 	_hotbar_tick()
 	if _game_mode != &"creative":
 		_eat_tick()
+	_charge_tick()
 	if Mc.world == null or _miner == null:
 		return
 	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or _just_pressed(&"attack"))
@@ -959,7 +1051,33 @@ func _eat_tick() -> void:
 				_eat_slot = -1
 				_eat_id = &""
 
+func _charge_tick() -> void:
+	if Mc.input == null:
+		return
+	var cb := Mc.hooks.get_hook(&"use_item_release")
+	if not cb.is_valid() or _eat_left > 0 \
+			or inventory.get_slot(selected_slot).is_empty():
+		_use_charge_ticks = 0
+		_use_charge_slot = -1
+		return
+	if selected_slot != _use_charge_slot:
+		_use_charge_slot = selected_slot
+		_use_charge_ticks = 0
+		return
+	if Mc.input.is_pressed(&"use"):
+		var cap := int(Rule.value(&"use_item_charge_max_ticks"))
+		_use_charge_ticks = mini(_use_charge_ticks + 1, maxi(cap, 0))
+		return
+	if _use_charge_ticks > 0:
+		cb.call(self, inventory.get_slot(selected_slot), _use_charge_ticks)
+		_use_charge_ticks = 0
+
 func _try_use(hit: McRayHit) -> bool:
+	var stack := inventory.get_slot(selected_slot)
+	if hit != null and hit.hit_kind == &"entity" and hit.entity != null:
+		var cbe := Mc.hooks.get_hook(&"use_entity")
+		if cbe.is_valid() and bool(cbe.call(self, hit.entity, stack)):
+			return true
 	if not _sneak:
 		if hit != null and (hit.hit_kind == &"block" or hit.hit_kind == &"fluid") \
 				and hit.block != null:
@@ -967,10 +1085,15 @@ func _try_use(hit: McRayHit) -> bool:
 			if sdef != null and sdef.screen != &"":
 				Mc.hud._open_screen(sdef.screen, Mc.world.get_container(hit.block_pos), hit.block_pos)
 				return true
-		var cb := Mc.hooks.get_hook(&"use_block")
-		if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
-				inventory.get_slot(selected_slot))):
-			return true
+		if hit != null and hit.hit_kind == &"block" and hit.block != null:
+			var cb := Mc.hooks.get_hook(&"use_block")
+			if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
+					inventory.get_slot(selected_slot))):
+				return true
+	var cbi := Mc.hooks.get_hook(&"use_item")
+	if cbi.is_valid() and not stack.is_empty() \
+			and bool(cbi.call(self, stack, hit)):
+		return true
 	return _try_place(hit)
 
 func _mine_ctx() -> Dictionary:

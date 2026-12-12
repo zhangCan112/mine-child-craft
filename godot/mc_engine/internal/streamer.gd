@@ -56,6 +56,7 @@ func teardown() -> void:
 	_gen_frame.clear()
 	_ready_frames.clear()
 	_pending_secs.clear()
+	ChunkView.clear_pending()
 	_light_retried.clear()
 	_nlit_retried.clear()
 	_has_center = false
@@ -159,6 +160,7 @@ func _gen_commit(c: Vector2i, col, generated := true) -> void:
 	_gen_commit_after_sky(c, col, generated)
 
 func _gen_commit_after_sky(c: Vector2i, col, generated := true) -> void:
+	ChunkView.mark_pending(c, true)
 	if generated:
 		_SpawnEngine.on_column_generated(_world, col, c)
 	col.state = Column._LIT
@@ -451,6 +453,7 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		_pending_secs[c] = pend
 
 func _notify_ready(c: Vector2i, col) -> void:
+	ChunkView.mark_pending(c, false)
 	if _gen_frame.has(c):
 		_ready_frames[c] = _sched.stats.frames - int(_gen_frame[c])
 		_gen_frame.erase(c)

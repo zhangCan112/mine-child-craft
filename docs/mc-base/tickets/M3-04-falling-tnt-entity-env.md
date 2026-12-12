@@ -45,3 +45,9 @@
 ## 不要做
 - 不修改 `mc_player.gd`、`mc_world.gd`、`packs/vanilla/*`（Wave 2 其他票写域）。
 - 不运行 Godot / GUT；只写代码 + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查微调：`mc_entity.gd` 中 `_env_wet` 仅判非发光水流体（避免岩浆误判灭火）；`_head_in_solid` 改为 `def.hitbox.y * float(3) / 4`（所有体型严格落于头部格内，避免小型动物脚底误窒息或 2 格生物顶格误窒息）；`_tick_tnt` 仅在 `power > 0` 时调用 `Mc.world.explode`；通过 `ChunkView` 零 seam `_pending_chunks` 冻结尚未完成碰撞网格化的流式区块上的生物（根治世界初载期动物穿地坠入虚空死亡的问题，使 `test_spawning_passive::test_gen_passive_not_growing_across_reload` 10/10 全绿）；`test_falling_tnt_entity_env.gd` 将 `_put_col()` 移至 `Mc.packs.load(VANILLA)` 之后并调整窒息方块格至 `y = 1`。
+- 实测：`test_falling_tnt_entity_env.gd` **9/9 全绿**、`test_spawning_passive.gd` **10/10 全绿**、`test_day_one_loop.gd` **12/12 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

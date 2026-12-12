@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-12T11:31:03.694Z",
+  "generated_at": "2026-12-12T12:24:53.855Z",
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
-    "blocks/vanilla_blocks.json": "85b434fefffbcbf4f13a5288a6887f57537fd8c5",
-    "items/vanilla_items.json": "a37e247a3227358b19e10c43b1140ecb4b4ec845",
+    "blocks/vanilla_blocks.json": "d079a1c541265a070fdf58dcf6e3f3fae4e895d8",
+    "items/vanilla_items.json": "16266850d583d5e211233b481f30a1de89dd73ac",
     "rules/rules.json": "0281bfe80466ff4855ff5dfc5a635503e1564172",
     "manifest.json": "9254bd081c9a5c8ca46eabca4f00ee4a02f2e3aa",
     "recipes/vanilla_recipes.json": "8b580a26704705cabb78598f1fbbabd0722c49fe",
