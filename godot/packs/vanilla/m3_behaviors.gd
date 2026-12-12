@@ -24,12 +24,21 @@ static func on_random_tick(pos: Vector3i, state: McBlockState) -> void:
 	elif state.def_id == _SAPLING:
 		_sapling_tick(pos)
 
+static var _grav_tags_tick: int = -1
+static var _grav_tags_cache: Array = []
+
 static func on_neighbor_update(pos: Vector3i, state: McBlockState, _from_pos: Vector3i,
 		_from_state: McBlockState) -> void:
 	if state == null or state.is_air() or Mc.world == null or Mc.entities == null:
 		return
 	var def := state.def()
-	if not _has_any_tag(def, _tags(&"gravity_block_tags")):
+	if def == null or def.tags.is_empty():
+		return
+	var cur_tick := int(Mc.clock.tick_count) if Mc.clock != null else -1
+	if cur_tick != _grav_tags_tick:
+		_grav_tags_tick = cur_tick
+		_grav_tags_cache = _tags(&"gravity_block_tags")
+	if not _has_any_tag(def, _grav_tags_cache):
 		return
 	var below := Mc.world.get_block(pos + Vector3i(0, -1, 0))
 	if not below.is_air() and not _replaceable(below):

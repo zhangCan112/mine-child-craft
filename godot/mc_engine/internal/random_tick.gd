@@ -3,6 +3,7 @@ extends RefCounted
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 
 const _CELLS: int = 16 * 16 * 16
 
@@ -29,6 +30,8 @@ func tick(cols: Dictionary, rng: RandomNumberGenerator) -> void:
 	for key_v: Variant in keys:
 		var c: Vector2i = key_v
 		if radius > 0 and _chebyshev(c, center) > radius:
+			continue
+		if _ChunkView.is_pending(c):
 			continue
 		var col_v: Variant = cols.get(c)
 		if col_v == null:

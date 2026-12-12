@@ -47,13 +47,16 @@ func process_tick() -> void:
 	var snapshot: Array = _queue
 	_queue = []
 	_queued.clear()
+	var cb := Mc.hooks.get_hook(&"neighbor_update")
+	var has_cb := cb.is_valid()
 	for rec_v: Variant in snapshot:
 		var rec: Dictionary = rec_v
 		var pos: Vector3i = rec["pos"]
 		var from: Vector3i = rec["from"]
 		var from_state: McBlockState = rec["from_state"]
 		_check_support(pos)
-		_notify_neighbor(pos, from, from_state)
+		if has_cb:
+			_notify_neighbor(cb, pos, from, from_state)
 
 func _seen(p: Vector3i, from: Vector3i) -> bool:
 	if not _queued.has(p):
@@ -112,10 +115,7 @@ func _facing_anchor(pos: Vector3i, state: McBlockState) -> Vector3i:
 		return pos + (_FACING_ANCHOR[v] as Vector3i)
 	return pos + Vector3i(0, -1, 0)
 
-func _notify_neighbor(pos: Vector3i, from_pos: Vector3i, from_state: McBlockState) -> void:
-	var cb := Mc.hooks.get_hook(&"neighbor_update")
-	if not cb.is_valid():
-		return
+func _notify_neighbor(cb: Callable, pos: Vector3i, from_pos: Vector3i, from_state: McBlockState) -> void:
 	if _world == null or not _world.is_loaded(_Topo.chunk_of(pos)):
 		return
 	var state: McBlockState = _world.get_block(pos)
