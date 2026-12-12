@@ -9,6 +9,7 @@ const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
+const _FluidEngine := preload("res://mc_engine/internal/fluid_engine.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
@@ -59,6 +60,7 @@ var _ready_waiters: Dictionary = {}
 var _bridge = null
 
 var _block_updates = null
+var _fluid_engine = null
 var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
 
@@ -90,6 +92,7 @@ const _STAGE_RANK: Dictionary = {
 
 func _ready() -> void:
 	_block_updates = _BlockUpdates.new(self)
+	_fluid_engine = _FluidEngine.new()
 	Mc.clock.tick.connect(_on_tick)
 	_ensure_atlas()
 	_install_bridge.call_deferred()
@@ -156,6 +159,7 @@ func _on_tick(_n: int) -> void:
 	_apply_camera_far()
 	_update_underwater_visual()
 	_block_updates.process_tick()
+	_fluid_engine.process_tick(Mc.clock.tick_count)
 	_flush_edits()
 
 func _day_phase(f: float) -> float:
@@ -286,6 +290,7 @@ func _flush_edits() -> void:
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
 		_block_updates.enqueue_neighbors(e.pos)
+		_fluid_engine.on_edit(e.pos, e.old, e.new)
 
 func _expand_group(e: Dictionary) -> Array:
 	var cb := Mc.hooks.get_hook(&"break_group")
@@ -456,9 +461,12 @@ func _section_for_read(pos: Vector3i):
 
 func fluid_level(pos: Vector3i) -> int:
 	var st := get_block(pos)
-	if st != null and st.def() != null and st.def().is_fluid:
-		return 8
-	return -1
+	if st == null or st.def() == null or not st.def().is_fluid:
+		return -1
+	var v: Variant = st.get_prop(&"level")
+	if v is int:
+		return v
+	return 8
 
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids: bool = false) -> McRayHit:
 	var res := _VolumeDda.traverse(get_block, from, dir, max_dist, hit_fluids)
@@ -619,6 +627,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_ensure_atlas()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	_fluid_engine.clear()
 	_rng = null
 	if _chunk_root == null:
 		_chunk_root = Node3D.new()
@@ -649,6 +658,7 @@ func _end() -> void:
 	_light_block.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	_fluid_engine.clear()
 	_rng = null
 	_underwater = false
 	if _env != null:

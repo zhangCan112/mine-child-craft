@@ -27,6 +27,8 @@ const SHARED_USER_DIR = new Set([
   'test_hud_touch_screens.gd',
   'test_day_one_loop.gd',
   'test_game_start.gd',
+  'test_save_archive.gd',
+  'test_hud_title.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -59,6 +61,8 @@ const BASELINE_SEC = {
   'test_hud_close.gd': 1, 'test_hud_chest.gd': 1, 'test_vanilla_hud.gd': 1,
   'test_hud_preview.gd': 1, 'test_chest_look.gd': 1,
   'test_game_start.gd': 11,
+  'test_fluid_engine.gd': 28, 'test_audio.gd': 1,
+  'test_save_archive.gd': 1, 'test_hud_title.gd': 1,
 };
 
 const latestGdMtime = (dir) => {

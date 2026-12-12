@@ -163,6 +163,9 @@ const _DEFAULTS := {
 	&"aquatic_drown_ticks": 0,
 	&"sky_day_color": [120, 167, 255, 255],
 	&"sky_night_color": [120, 167, 255, 255],
+	&"fluid_rules": {},
+	&"fluid_interactions": [],
+	&"fluid_push_scale": 0,
 }
 
 static func value(name: StringName) -> Variant:

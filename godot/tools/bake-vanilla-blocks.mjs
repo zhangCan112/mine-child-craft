@@ -12,7 +12,7 @@ const sha1 = (p) => createHash('sha1').update(fs.readFileSync(p)).digest('hex');
 
 const BLOCK_SUBSET = [
   'stone', 'dirt', 'grass_block', 'cobblestone', 'oak_log', 'oak_leaves', 'oak_planks',
-  'sand', 'gravel', 'water', 'bedrock', 'coal_ore', 'iron_ore', 'copper_ore', 'gold_ore',
+  'sand', 'gravel', 'water', 'lava', 'bedrock', 'coal_ore', 'iron_ore', 'copper_ore', 'gold_ore',
   'diamond_ore', 'redstone_ore', 'lapis_ore', 'emerald_ore', 'obsidian', 'crafting_table',
   'furnace', 'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley', 'glass',
@@ -58,6 +58,8 @@ const PROPERTIES = {
   furnace: {facing: ['north', 'south', 'west', 'east'], lit: [false, true]},
   oak_log: {axis: ['x', 'y', 'z']},
   torch: {attach: ['floor', 'wall']},
+  water: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
+  lava: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
 };
 const TINT = new Set(['grass_block', 'oak_leaves']);
 
@@ -72,7 +74,7 @@ const FOOD = {
 
 const SOUND_OVERRIDE = {
   dirt: 'grass', grass_block: 'grass', sand: 'sand', gravel: 'gravel', glass: 'glass',
-  snow_block: 'snow', clay: 'gravel', water: 'stone', ice: 'glass',
+  snow_block: 'snow', clay: 'gravel', water: 'stone', ice: 'glass', lava: 'stone',
 };
 function sound_group(name, material) {
   if (SOUND_OVERRIDE[name] !== undefined) return SOUND_OVERRIDE[name];
@@ -150,7 +152,7 @@ function bake() {
       light_opacity: light_opacity(e, name),
       light_emission: e.emitLight,
       light_emission_lit: name === 'furnace' ? 13 : -1,
-      is_fluid: name === 'water',
+      is_fluid: name === 'water' || name === 'lava',
       is_replaceable: defTags.includes('minecraft:replaceable'),
       support: isCross ? 'floor' : 'none',
       hitbox: shape === 1 || HITBOX_FULL_OK.has(name) ? 'full' : 'none',

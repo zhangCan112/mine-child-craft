@@ -248,7 +248,19 @@
   },
   {
     "id": "minecraft:water",
-    "properties": {},
+    "properties": {
+      "level": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ]
+    },
     "tags": [
       "minecraft:geode_invalid_blocks",
       "minecraft:overworld_carver_replaceables",
@@ -259,6 +271,43 @@
     "blast_resistance": 100,
     "light_opacity": 1,
     "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": true,
+    "is_replaceable": true,
+    "support": "none",
+    "hitbox": "none",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:lava",
+    "properties": {
+      "level": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ]
+    },
+    "tags": [
+      "minecraft:geode_invalid_blocks",
+      "minecraft:replaceable",
+      "minecraft:strider_warm_blocks"
+    ],
+    "hardness": 100,
+    "blast_resistance": 100,
+    "light_opacity": 0,
+    "light_emission": 15,
     "light_emission_lit": -1,
     "is_fluid": true,
     "is_replaceable": true,

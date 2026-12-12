@@ -1,0 +1,157 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_title.gd" id="1_scr"]
+
+[node name="TitleRoot" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+process_mode = 3
+script = ExtResource("1_scr")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="PanelMain" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -112.0
+offset_right = 100.0
+offset_bottom = -96.0
+text = "My Craft"
+horizontal_alignment = 1
+
+[node name="Notice" type="Label" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -92.0
+offset_right = 100.0
+offset_bottom = -80.0
+horizontal_alignment = 1
+
+[node name="SlotList" type="ItemList" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -76.0
+offset_right = 100.0
+offset_bottom = -16.0
+
+[node name="BtnPlay" type="Button" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 8.0
+text = "Play"
+
+[node name="BtnNew" type="Button" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 12.0
+offset_right = 100.0
+offset_bottom = 32.0
+text = "New World"
+
+[node name="BtnDelete" type="Button" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 36.0
+offset_right = 100.0
+offset_bottom = 56.0
+text = "Delete"
+
+[node name="BtnExport" type="Button" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 60.0
+offset_right = 100.0
+offset_bottom = 80.0
+text = "Export"
+
+[node name="BtnImport" type="Button" parent="PanelMain"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 84.0
+offset_right = 100.0
+offset_bottom = 104.0
+text = "Import"
+
+[node name="PanelNew" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="SeedEdit" type="LineEdit" parent="PanelNew"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -48.0
+offset_right = 100.0
+offset_bottom = -28.0
+placeholder_text = "Seed"
+
+[node name="ModeSelect" type="OptionButton" parent="PanelNew"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -24.0
+offset_right = 100.0
+offset_bottom = -4.0
+
+[node name="BtnCreate" type="Button" parent="PanelNew"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 0.0
+offset_right = 100.0
+offset_bottom = 20.0
+text = "Create"
+
+[node name="BtnCancel" type="Button" parent="PanelNew"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 24.0
+offset_right = 100.0
+offset_bottom = 44.0
+text = "Cancel"

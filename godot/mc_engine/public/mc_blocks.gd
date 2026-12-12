@@ -108,6 +108,21 @@ func _from_dict(d: Dictionary) -> McBlockDef:
 		match field:
 			"id", "support", "render_kind", "screen", "sound_group":
 				def.set(field, StringName(String(v)))
+			"properties":
+				var props: Dictionary = {}
+				for k: Variant in v:
+					var raw_vals: Variant = v[k]
+					if not (raw_vals is Array):
+						props[k] = raw_vals
+						continue
+					var vals: Array = []
+					for e: Variant in raw_vals:
+						if e is float and is_equal_approx(e, floorf(e)):
+							vals.append(int(e))
+						else:
+							vals.append(e)
+					props[k] = vals
+				def.properties = props
 			"tags":
 				var arr: Array[StringName] = []
 				for e: Variant in v:

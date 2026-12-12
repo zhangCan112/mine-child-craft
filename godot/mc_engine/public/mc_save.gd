@@ -4,6 +4,7 @@ extends Node
 const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _Format := preload("res://mc_engine/internal/save_format.gd")
 const _Codec := preload("res://mc_engine/internal/chunk_codec.gd")
+const _Archive := preload("res://mc_engine/internal/save_archive.gd")
 
 var _fragments: Dictionary = {}
 
@@ -13,6 +14,10 @@ var _loading_id: StringName = &""
 var _freezing: bool = false
 
 var _loaded_player: Variant = null
+
+var _last_export_path: String = ""
+
+var _last_imported_slot: int = -1
 
 var persistence_reliable: bool = false
 
@@ -98,12 +103,61 @@ func list() -> Array[Dictionary]:
 	return out
 
 func export_file() -> bool:
-	push_warning("W3–4 接 HUD 文件对话框")
-	return false
+	var slot := _export_slot()
+	if slot < 0:
+		return false
+	DirAccess.make_dir_recursive_absolute(_export_dir())
+	var dest := "%sslot%d_%d.zip" % [_export_dir(), slot, Mc.clock.tick_count]
+	if not _Archive.export_slot(slot, dest):
+		return false
+	_last_export_path = dest
+	if OS.has_feature("web"):
+		var bytes := FileAccess.get_file_as_bytes(dest)
+		JavaScriptBridge.download_buffer(bytes, "mc_slot%d.zip" % slot, "application/zip")
+	return true
 
 func import_file() -> bool:
-	push_warning("W3–4 接 HUD 文件对话框")
-	return false
+	var src := _pick_import_source()
+	if src.is_empty():
+		return false
+	var new_slot := _Archive.import_zip(src)
+	_last_imported_slot = new_slot
+	return new_slot >= 0
+
+func _export_dir() -> String:
+	return "user://mc/exports/"
+
+func _import_dir() -> String:
+	return "user://mc/imports/"
+
+func _export_slot() -> int:
+	var slot := _current_slot()
+	if slot >= 0 and has(slot):
+		return slot
+	var entries := list()
+	if entries.is_empty():
+		return -1
+	return int((entries[0] as Dictionary).get("slot", -1))
+
+func _pick_import_source() -> String:
+	var src := _latest_zip(_import_dir())
+	if not src.is_empty():
+		return src
+	if not _last_export_path.is_empty() and FileAccess.file_exists(_last_export_path):
+		return _last_export_path
+	return _latest_zip(_export_dir())
+
+func _latest_zip(dir: String) -> String:
+	var best := ""
+	if DirAccess.dir_exists_absolute(dir):
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".zip"):
+				continue
+			if best.is_empty() or f > best:
+				best = f
+	if best.is_empty():
+		return ""
+	return dir + best
 
 func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void:
 	if Mc.world != null and not Mc.world._columns.is_empty():

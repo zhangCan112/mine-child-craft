@@ -25,6 +25,7 @@ const FACES = {
   sandstone: {top: 'sandstone_top', side: 'sandstone', bottom: 'sandstone_bottom'},
   tnt: {top: 'tnt_top', side: 'tnt_side', bottom: 'tnt_bottom'},
   water: {top: 'water_still', side: 'water_still', bottom: 'water_still'},
+  lava: {top: 'lava_still', side: 'lava_still', bottom: 'lava_still'},
   snow_block: {top: 'snow', side: 'snow', bottom: 'snow'},
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
   chest: {top: 'chest_top', side: 'chest_side', bottom: 'chest_bottom', front: 'chest_front'},
@@ -147,10 +148,15 @@ function animMeta(name, img) {
   if (!fs.existsSync(metaFile)) throw new Error(`动画条 ${name}.png 缺 .mcmeta`);
   const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8')).animation ?? {};
   const frametime = meta.frametime ?? 1;
-  let frames = meta.frames ?? img.h / CELL_PX;
-  if (!Array.isArray(frames)) frames = img.h / CELL_PX;
-  if (img.h % CELL_PX !== 0 || frames > img.h / CELL_PX) throw new Error(`动画条 ${name}.png 帧数与高度不符`);
-  return {frames, frametime};
+  const rows = img.h / CELL_PX;
+  if (img.h % CELL_PX !== 0) throw new Error(`动画条 ${name}.png 帧数与高度不符`);
+  if (Array.isArray(meta.frames)) {
+    if (meta.frames.length < 1 || meta.frames.some((v) => !Number.isInteger(v) || v < 0 || v >= rows)) {
+      throw new Error(`动画条 ${name}.png 帧数与高度不符`);
+    }
+    return {frames: meta.frames, frametime};
+  }
+  return {frames: rows, frametime};
 }
 
 const CHEST_PNG = path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'normal.png');
@@ -219,9 +225,16 @@ function bake() {
     if (img.w !== CELL_PX || img.h % CELL_PX !== 0) throw new Error(`贴图 ${name}.png 为 ${img.w}×${img.h}，非 ${CELL_PX}×${CELL_PX}`);
     const meta = animMeta(name, img);
     if (meta !== null) {
-      const cols = Math.ceil(meta.frames / 16);
-      anims[name] = {...meta, cols, rows: Math.ceil(meta.frames / cols)};
-      slotTotal += meta.frames;
+      const count = Array.isArray(meta.frames) ? meta.frames.length : meta.frames;
+      const cols = Math.ceil(count / 16);
+      anims[name] = {
+        count,
+        order: Array.isArray(meta.frames) ? meta.frames : null,
+        frametime: meta.frametime,
+        cols,
+        rows: Math.ceil(count / cols),
+      };
+      slotTotal += count;
     } else {
       slotTotal += 1;
     }
@@ -235,20 +248,33 @@ function bake() {
   for (const [name, a] of Object.entries(anims)) {
     if (a.rows > grid) throw new Error(`动画条 ${name} ${a.rows} 行超出 ${grid} 格图集`);
     const img = decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
-    const cell0 = 0;
     if (a.cols > grid) throw new Error(`动画条 ${name} ${a.cols} 列超出 ${grid} 格图集`);
+    const fits = (c0) => {
+      for (let r = 0; r < a.rows; r++) {
+        for (let c = 0; c < a.cols; c++) {
+          if (used.has(c0 + r * grid + c)) return false;
+        }
+      }
+      return true;
+    };
+    let cell0 = 0;
+    while (!fits(cell0)) cell0++;
+    if (cell0 + (a.rows - 1) * grid + a.cols > grid * grid) {
+      throw new Error(`动画条 ${name} 超出 ${grid}×${grid} 格图集`);
+    }
     let first = null;
-    for (let k = 0; k < a.frames; k++) {
+    for (let k = 0; k < a.count; k++) {
+      const row = a.order === null ? k : a.order[k];
       const cell = cell0 + (k % a.cols) + Math.floor(k / a.cols) * grid;
       if (used.has(cell)) throw new Error(`动画条 ${name} 帧 ${k} 格 ${cell} 重叠`);
       used.add(cell);
-      const rgba = img.rgba.slice(k * CELL_PX * CELL_PX * 4, (k + 1) * CELL_PX * CELL_PX * 4);
+      const rgba = img.rgba.slice(row * CELL_PX * CELL_PX * 4, (row + 1) * CELL_PX * CELL_PX * 4);
       const entry = {cell, rgba};
       slots.push(entry);
       if (first === null) first = entry;
     }
     cache.set(name, first);
-    animOut[name] = {cell0, frames: a.frames, cols: a.cols, frametime: a.frametime};
+    animOut[name] = {cell0, frames: a.count, cols: a.cols, frametime: a.frametime};
   }
   const slotOf = (name) => {
     if (cache.has(name)) return cache.get(name);
@@ -349,7 +375,7 @@ function bakeTints() {
     const res = name === 'water' || def.is_fluid ? {textures: {}, elements: null, chain: []} : resolveModel(name);
     if (kind === null && res.chain.includes('tinted_cross')) kind = 'grass';
     if (kind === null && res.chain.includes('leaves')) kind = 'foliage';
-    if (kind === null && def.is_fluid) kind = 'water';
+    if (kind === null && name === 'water') kind = 'water';
     if (kind === null) continue;
     const faces = [0, 0, 0, 0, 0, 0];
     if (res.elements === null) {

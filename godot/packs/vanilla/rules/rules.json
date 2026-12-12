@@ -329,5 +329,16 @@
   "sky_day_color": [120, 167, 255, 255],
   "sky_night_color": [10, 20, 48, 255],
   "_source_r3_05": "整树倒下段 1 键（票 R3-05 契约 B.4）：tree_fall_seconds 0.8 = 整树倒下动画时长秒（纯表现层，仅 packs/vanilla/tree_fall_visual.gd 读；无碰撞、不影响玩法状态，零包无此键也无玩法影响）",
-  "tree_fall_seconds": 0.8
+  "tree_fall_seconds": 0.8,
+  "_source_m2_01": "流体段 3 键（票 M2-01 契约 2）：water tick_rate 5 / drop 1 = 原版水流每 5 刻一步、8→7..1 恰扩散 7 格；lava tick_rate 30 / drop 2 = 原版岩浆 30 刻一步、8→6,4,2 恰扩散 3 格；flow_search 4 = 最短落差寻向 BFS 步数；infinite_source/min_sources 2 = 2×2 对角双源无限水；interactions 三态 = 原版水↔岩浆转化（源→黑曜石、流动→圆石、岩浆落水上→石头）；fluid_push_scale 0.014 = 流体推力每刻标量（M2-06b 实体接入读点，中置信）。零包缺省 {} / [] / 0（rule_defaults，零包静默）",
+  "fluid_rules": {
+    "minecraft:water": {"tick_rate": 5, "drop": 1, "infinite_source": true, "min_sources": 2, "flow_search": 4},
+    "minecraft:lava": {"tick_rate": 30, "drop": 2, "infinite_source": false, "min_sources": 0, "flow_search": 4}
+  },
+  "fluid_interactions": [
+    {"fluid": "minecraft:lava", "touch": "minecraft:water", "when": "source", "result": "minecraft:obsidian"},
+    {"fluid": "minecraft:lava", "touch": "minecraft:water", "when": "flowing", "result": "minecraft:cobblestone"},
+    {"fluid": "minecraft:water", "touch": "minecraft:lava", "when": "above_is_touch", "result": "minecraft:stone"}
+  ],
+  "fluid_push_scale": 0.014
 }

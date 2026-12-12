@@ -50,6 +50,8 @@ func load(pack_dir: String) -> bool:
 	var ok := true
 	if manifest.has("data"):
 		ok = _register_data(pack_dir, manifest["data"])
+	if ok and manifest.has("sounds"):
+		ok = _register_sounds(pack_dir, String(manifest["sounds"]))
 	if ok and entry != null:
 		entry._setup()
 	_end_pack(id, ok)
@@ -91,7 +93,7 @@ func list() -> Array[StringName]:
 	return _order.duplicate()
 
 func _registries() -> Array[Node]:
-	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world, Mc.save]
+	return [Mc.blocks, Mc.items, Mc.recipes, Mc.entities, Mc.hud, Mc.world, Mc.save, Mc.audio]
 
 func _begin_pack(id: StringName) -> void:
 	for reg in _registries():
@@ -201,6 +203,36 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 					push_error("McPacks：%s 非 McEntityDef" % f)
 					return false
 				Mc.entities.register(res as McEntityDef)
+	return true
+
+func _register_sounds(pack_dir: String, rel: String) -> bool:
+	var path := pack_dir + "/" + rel
+	if not FileAccess.file_exists(path):
+		push_error("McPacks：sounds 清单缺失 %s" % path)
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary):
+		push_error("McPacks：sounds 清单须为字典（%s）" % path)
+		return false
+	var map: Dictionary = {}
+	for k_v: Variant in (parsed as Dictionary):
+		var spec: Variant = (parsed as Dictionary)[k_v]
+		var items: Array = []
+		if spec is Array:
+			items = spec
+		else:
+			items.append(spec)
+		var streams: Array = []
+		for s_v: Variant in items:
+			var res := ResourceLoader.load(pack_dir + "/" + String(s_v))
+			if res == null or not (res is AudioStream):
+				push_warning("McPacks：音轨加载失败，跳过 %s（%s）" % [String(s_v), k_v])
+				continue
+			streams.append(res)
+		if not streams.is_empty():
+			map[StringName(String(k_v))] = streams[0] if streams.size() == 1 else streams
+	if not map.is_empty():
+		Mc.audio.register_sounds(map)
 	return true
 
 func _load_translations(id: StringName, pack_dir: String, glob: String) -> bool:
