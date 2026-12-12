@@ -14,6 +14,7 @@ const _CameraRig := preload("res://mc_engine/internal/player_camera.gd")
 const _PlayerModel := preload("res://mc_engine/internal/player_model.gd")
 const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
+const _EquipCombat := preload("res://mc_engine/internal/equipment_combat.gd")
 
 signal died(player)
 signal respawned(player)
@@ -80,6 +81,7 @@ var _pose: StringName = &"stand"
 var _vehicle: Node3D = null
 var _effects: Dictionary = {}
 var _effect_mods: Dictionary = {}
+var _shield_blocking: bool = false
 
 var _pose_applied: StringName = &"stand"
 var _v: Vector3 = Vector3.ZERO
@@ -256,6 +258,8 @@ func _pre_move() -> void:
 	var vy_before := _v.y
 	_v = Motor.pre_move(_v, {"jump": _jump, "in_water": _in_water, "flying": _flying},
 		_rules(), is_on_floor(), _jump_cd)
+	if bool(_effect_mods.get("slow_fall", false)) and _v.y < 0.0:
+		_v.y = maxf(_v.y, -(0.05 + 0.05 / 2))
 	if _v.y > vy_before and _v.y > 0:
 		_jump_cd = int(Rule.value(&"jump_cooldown_ticks"))
 		_exhaust(&"sprint_jump" if _sprint else &"jump")
@@ -475,7 +479,10 @@ func _survival_tick() -> void:
 		stats_changed.emit(self)
 	var air0 := _air
 	if _head_in_water:
-		if _air > 0:
+		if bool(_effect_mods.get("water_breathing", false)):
+			_air = int(Rule.value(&"air_max_ticks"))
+			_drown_timer = 0
+		elif _air > 0:
 			_air -= 1
 		else:
 			_drown_timer += 1
@@ -739,6 +746,28 @@ func damage(amount: float, source: Dictionary) -> bool:
 		amount = float(cb.call(self, amount, source))
 	if amount <= 0:
 		return false
+	var kind := StringName(String(source.get("kind", &"")))
+	if bool(_effect_mods.get("fire_immune", false)) \
+			and (kind == &"lava" or kind == &"on_fire"):
+		return false
+	if not _EquipCombat.kind_bypasses(kind) and source.get("attacker") is Node3D:
+		var shield_slot := _shield_slot()
+		if shield_slot >= 0 and _shield_up() \
+				and _EquipCombat.is_shield_blocking(_look_dir(),
+					(source.get("attacker") as Node3D).global_position,
+					global_position, true):
+			_hurt_stack(shield_slot, 1)
+			return false
+	if not _EquipCombat.kind_bypasses(kind):
+		var stats := _EquipCombat.armor_stats(inventory)
+		amount = _EquipCombat.reduce_damage(amount, float(stats["defense"]),
+			float(stats["toughness"]), int(stats["epf"]), kind)
+		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
+		if amount <= 0:
+			return false
+		var wear := maxi(1, int(amount / 4))
+		for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
+			_hurt_stack(i, wear)
 	var full := amount
 	if _invuln > 0:
 		if amount <= _last_damage:
@@ -759,6 +788,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 func _die() -> void:
 	_dead = true
 	_eat_left = 0
+	_shield_blocking = false
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
 	died.emit(self)
@@ -839,7 +869,12 @@ func attack() -> float:
 	var base := float(base_v) if base_v != null else float(Rule.value(&"hand_attack_damage"))
 	var charge: Dictionary = {"crit_charge_mult": Rule.value(&"crit_charge_mult")}
 	var crit := _Combat.is_crit(is_on_floor(), _v.y, mult, _sprint, _in_water, charge)
-	var dmg := base * mult * (float(Rule.value(&"crit_multiplier")) if crit else 1.0)
+	var sprinting := _sprint
+	var sharp := _ench_level(stack, &"sharpness")
+	var sharp_add := (0.5 * float(sharp) + 0.5) if sharp > 0 else 0.0
+	var effect_add := float(_effect_mods.get("damage_add", 0))
+	var dmg := (base + sharp_add + effect_add) * mult \
+		* (float(Rule.value(&"crit_multiplier")) if crit else 1.0)
 	var bonus := float(Rule.value(&"sprint_knockback_bonus")) \
 		if _sprint and mult > float(charge["crit_charge_mult"]) else 0.0
 	var kb := _Combat.knockback_vec(hit.position - eye_pos(), Rule.value(&"knockback"), bonus)
@@ -849,11 +884,73 @@ func attack() -> float:
 	var dealt: bool = hit.entity.damage(dmg, src)
 	if not dealt:
 		return 0.0
+	_sweep_after_hit(base, mult, crit, sprinting, hit.entity as Node3D, tool,
+		float(charge["crit_charge_mult"]))
 	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack \
 			and _game_mode != &"creative":
 		_Break.apply_durability(self, stack, [], true)
 	_exhaust(&"attack", 1.0)
 	return dmg
+
+func _ench_level(stack: McStack, ench: StringName) -> int:
+	var v: Variant = stack.data.get("enchants", null)
+	if not (v is Dictionary):
+		return 0
+	return int((v as Dictionary).get(ench, 0))
+
+func _sweep_after_hit(base: float, mult: float, crit: bool, sprinting: bool, primary: Node3D,
+		tool: Dictionary, charge_mult: float) -> void:
+	if String(tool.get("type", "")) != "sword":
+		return
+	if mult <= charge_mult or crit or sprinting or not is_on_floor():
+		return
+	var radius := float(Rule.value(&"sweep_radius"))
+	if radius <= 0.0:
+		return
+	var sweep_dmg := 1.0 + base * float(Rule.value(&"sweep_damage_ratio"))
+	for t_v in _EquipCombat.sweep_targets(self, primary, radius):
+		var t := t_v as Node3D
+		if t == null or not is_instance_valid(t):
+			continue
+		var kb := _Combat.knockback_vec(t.global_position - eye_pos(),
+			Rule.value(&"knockback"), 0.0) * 0.5
+		t.call("damage", sweep_dmg, {"kind": &"attack", "attacker": self,
+			"knockback": kb, "sweep": true})
+
+func _shield_slot() -> int:
+	if _is_shield_stack(inventory.get_slot(selected_slot)):
+		return selected_slot
+	if _is_shield_stack(inventory.get_slot(_OFFHAND)):
+		return _OFFHAND
+	return -1
+
+func _is_shield_stack(stack: McStack) -> bool:
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return false
+	return Mc.items.get_def(stack.item_id).tags.has(&"shield")
+
+func _shield_up() -> bool:
+	if _shield_blocking:
+		return true
+	return Mc.input != null and Mc.input.is_pressed(&"use")
+
+func _hurt_stack(slot: int, n: int) -> void:
+	var stack := inventory.get_slot(slot)
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return
+	var idef := Mc.items.get_def(stack.item_id)
+	if idef.durability <= 0:
+		return
+	var dmg := int(stack.data.get("damage", 0)) + n
+	stack.data["damage"] = dmg
+	var snap := McStack.new()
+	snap.item_id = stack.item_id
+	snap.count = stack.count
+	snap.data = stack.data.duplicate()
+	Mc.events.emit(&"item_damaged", [self, snap, dmg])
+	if dmg >= idef.durability:
+		inventory.set_slot(slot, McStack.new())
+		Mc.events.emit(&"item_broke", [self, stack.item_id])
 
 func teleport(pos: Vector3) -> void:
 	global_position = pos
@@ -915,6 +1012,7 @@ func request_respawn() -> void:
 	_snow_ticks = 0
 	_StatusEffects.clear(_effects)
 	_effect_mods = {}
+	_shield_blocking = false
 	_vehicle = null
 	_flying = false
 	_fly_tap_left = 0
@@ -991,6 +1089,8 @@ func _half_width() -> float:
 	return _shape.shape.radius
 
 const _HOTBAR_N := 9
+const _ARMOR_FIRST := 16 * 2 + 4
+const _OFFHAND := 20 * 2
 
 const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop", &"attack", &"jump", &"perspective",
 	&"hotbar_1", &"hotbar_2", &"hotbar_3", &"hotbar_4", &"hotbar_5", &"hotbar_6", &"hotbar_7", &"hotbar_8", &"hotbar_9"]
@@ -1092,8 +1192,8 @@ func _charge_tick() -> void:
 	if Mc.input == null:
 		return
 	var cb := Mc.hooks.get_hook(&"use_item_release")
-	if not cb.is_valid() or _eat_left > 0 \
-			or inventory.get_slot(selected_slot).is_empty():
+	var held := inventory.get_slot(selected_slot)
+	if (not cb.is_valid() and not _held_is_bow(held)) or _eat_left > 0 or held.is_empty():
 		_use_charge_ticks = 0
 		_use_charge_slot = -1
 		return
@@ -1106,8 +1206,48 @@ func _charge_tick() -> void:
 		_use_charge_ticks = mini(_use_charge_ticks + 1, maxi(cap, 0))
 		return
 	if _use_charge_ticks > 0:
-		cb.call(self, inventory.get_slot(selected_slot), _use_charge_ticks)
+		var consumed := false
+		if cb.is_valid():
+			var res: Variant = cb.call(self, held, _use_charge_ticks)
+			consumed = res is bool and bool(res)
+		var charge := _use_charge_ticks
 		_use_charge_ticks = 0
+		if not consumed:
+			_fire_bow(charge)
+
+func _held_is_bow(stack: McStack) -> bool:
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return false
+	return String(Mc.items.get_def(stack.item_id).tool.get("type", "")) == "bow"
+
+func _find_arrow_slot() -> int:
+	var arrows := Mc.items.in_tag(&"minecraft:arrows")
+	for i in range(_ARMOR_FIRST):
+		var stack := inventory.get_slot(i)
+		if not stack.is_empty() and arrows.has(stack.item_id):
+			return i
+	return -1
+
+func _fire_bow(charge_ticks: int) -> McEntity:
+	if not _held_is_bow(inventory.get_slot(selected_slot)):
+		return null
+	var power := _EquipCombat.bow_power(charge_ticks)
+	if power <= 0.0:
+		return null
+	var creative := _game_mode == &"creative"
+	var arrow_slot := _find_arrow_slot()
+	if arrow_slot < 0 and not creative:
+		return null
+	var dir := _look_dir()
+	var proj := Mc.entities.spawn(&"minecraft:arrow", eye_pos() + dir * 0.5,
+		{"owner": self, "damage": power * float(Rule.value(&"bow_max_damage"))})
+	if proj == null:
+		return null
+	proj.launch(dir * power * float(Rule.value(&"bow_max_speed")))
+	if not creative:
+		var arrow := inventory.get_slot(arrow_slot)
+		inventory.set_slot(arrow_slot, arrow.with_count(arrow.count - 1))
+	return proj
 
 func _try_use(hit: McRayHit) -> bool:
 	var stack := inventory.get_slot(selected_slot)

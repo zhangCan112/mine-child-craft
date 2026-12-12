@@ -38,3 +38,9 @@
 ## 不要做
 - 不修改 `mc_entity.gd`、`status_effects.gd`、`mc_world.gd`、`packs/vanilla/*`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修复：`mc_player.gd::_charge_tick()` 中 `use_item_release` 钩子可能返回 `void(null)`，改用 `res is bool and bool(res)` 防 Godot `bool(null)` 构造报错（`test_use_climb_crawl_slip` 恢复 10/10 全绿）；`test_equipment_combat.gd:184` 修正未举盾 `p.damage` 返回 `true` 断言。
+- 实测：`test_equipment_combat.gd` **11/11 全绿**、`test_combat.gd` / `test_use_climb_crawl_slip.gd` / `test_env_damage.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

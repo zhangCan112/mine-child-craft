@@ -78,6 +78,8 @@ const BASELINE_SEC = {
   'test_save_v2_migration_chunks.gd': 4,
   'test_overworld_biomes_caves.gd': 8, 'test_structures_cross_chunk.gd': 5,
   'test_m4_overworld_e2e.gd': 6,
+  'test_equipment_combat.gd': 5, 'test_status_effects_brewing.gd': 5,
+  'test_enchant_anvil_grindstone.gd': 2,
 };
 
 const latestGdMtime = (dir) => {

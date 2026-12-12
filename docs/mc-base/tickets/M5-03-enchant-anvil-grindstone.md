@@ -37,3 +37,9 @@
 ## 不要做
 - 不修改 `mc_player.gd`、`mc_entity.gd`、`mc_world.gd`、`packs/vanilla/*`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修正：`test_enchant_anvil_grindstone.gd:217/223` 对齐无损伤同附魔剑升级成本 3 级口径（`cost_levels == 3`）。
+- 实测：`test_enchant_anvil_grindstone.gd` **11/11 全绿**；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

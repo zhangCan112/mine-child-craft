@@ -221,6 +221,8 @@ func _integrate() -> void:
 	_v.y = (_v.y - float(_Rule.value(&"gravity"))) * float(_Rule.value(&"vertical_drag"))
 	if _v.y < 0.0 and data.has("slow_fall"):
 		_v.y *= float(data["slow_fall"])
+	if _v.y < 0.0 and bool(_effect_mods.get("slow_fall", false)):
+		_v.y *= 0.5
 	if is_on_floor():
 		_v.y = maxf(_v.y, 0)
 	if data.has("wish_y"):
@@ -237,9 +239,10 @@ func _integrate() -> void:
 
 func _speed_mult() -> float:
 	var v: Variant = data.get(&"speed_mult", 1.0)
+	var em := float(_effect_mods.get("speed_mult", 1.0))
 	if v is float or v is int:
-		return maxf(float(v), 0.0)
-	return 1.0
+		return maxf(float(v), 0.0) * em
+	return em
 
 func _apply_look_at() -> void:
 	var look: Variant = data.get("look_at")
@@ -854,6 +857,7 @@ func target() -> Node3D:
 func _tick_mob() -> void:
 	if _dead:
 		return
+	_effect_mods = _StatusEffects.tick_host(_effects, self, int(Mc.clock.tick_count), false)
 	if def.despawns:
 		_tick_despawn()
 	if def.burns_in_daylight:
@@ -965,6 +969,9 @@ func _env_tick_mob() -> void:
 		"snow_ticks": snow,
 		"creative": false,
 	}
+	if bool(_effect_mods.get("fire_immune", false)):
+		flags["lava"] = false
+		flags["fire_left"] = 0
 	var res: Dictionary = _EnvDmg.evaluate(flags, rules)
 	if res.is_empty():
 		data["_env_kind"] = &""
