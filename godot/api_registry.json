@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1",
-  "source": "docs/mc-base/engine-api-v0.1.md §0 登记表（API v0.2 批 2，路线图 M5 启用：McWorld +2 get/set_block_data → 22、McPlayer +6 effects/mount → 29、McEntity +3 effects → 23，M=193/195，预留 2 槽给 M7 多维度）",
+  "version": "0.2.2",
+  "source": "docs/mc-base/engine-api-v0.1.md §0 登记表（API v0.2 批 3 满额定稿，路线图 M7：McWorld +2 switch_layer/current_layer → 24，M=195/195，N=28/32，D=56/56）",
   "changes_g02": "票 G-02（lead 授权用掉最后一个预算槽）：McGame.set_view_radius(radius: int) -> void +1 方法（M 179 → 180）——运行期改视距：钳 ≥ 1、同步跟随流式半径、重定加载区（雾程 / 区段可见距离 / 相机 far 随之同步）；设置页 view_distance 改走此公开面",
   "changes_r3_05": "票 R3-05（整体性物件·树，PO 五步之第 ⑤ 步）：钩子 break_group +1 行、事件 block_group_broken +1 名（McEvents.EVENTS）、rule 键 +1（tree_fall_seconds，177）——三者均不计 M；M 180 / N 28 / D 56 与 engine-api v0.1.13 §0 逐行相等，+0 成员 +0 字段",
   "changes_r2_04": "票 R2-04（PO 树叶太透）：McBlockDef.cull_self: bool +1 字段（D 55 → 56，预算 56 内；lead 授权「leaves def 加旗标」）——false = 分层方块，同类相邻不剔面（Java 精致树叶），值住 VanillaPack vanilla_blocks.json；M 179 / N 28 不变；scan 三态 pal_opaque / border 不改 wire",
@@ -39,7 +39,7 @@
   },
   "totals": {
     "classes": 28,
-    "members": 193,
+    "members": 195,
     "fields": 56
   },
   "classes": [
@@ -64,7 +64,7 @@
       "form": "Mc.world",
       "kind": "service",
       "path": "res://mc_engine/public/mc_world.gd",
-      "members": 22,
+      "members": 24,
       "fields": []
     },
     {

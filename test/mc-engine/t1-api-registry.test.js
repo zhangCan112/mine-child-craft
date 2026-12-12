@@ -26,7 +26,7 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   assert.strictEqual(N, reg.totals.classes, `totals.classes 漂移: ${N} ≠ ${reg.totals.classes}`);
   assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
-  assert.strictEqual(M, 193, `M 应为 193（182 + M5 API v0.2 批 2 block_data/effects/mount），实际 ${M}`);
+  assert.strictEqual(M, 195, `M 应为 195（193 + M7 API v0.2 批 3 McWorld.switch_layer/current_layer），实际 ${M}`);
   const md = fs.readFileSync(API_MD, 'utf8');
   const rowRe = /\|\s*(\d+)\s*\|\s*(Mc\w+)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*(字)?\s*(?=\|)/g;
   const mdRows = [];
@@ -160,7 +160,8 @@ test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支
     'explosion',
     'block_group_broken',
     'weather_changed', 'lightning_struck', 'view_changed',
-    'chat_command', 'gamerule_changed', 'player_slept'];
+    'chat_command', 'gamerule_changed', 'player_slept',
+    'layer_changed', 'advancement_earned'];
   const mConst = evText.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(mConst, 'mc_events.gd 缺 const EVENTS 名表');
   const got = [...mConst[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);

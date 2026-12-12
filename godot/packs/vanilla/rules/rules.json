@@ -674,5 +674,29 @@
   },
   "hopper_cooldown_ticks": 8,
   "rail_max_speed": 0.4,
-  "rail_boost_accel": 0.06
+  "rail_boost_accel": 0.06,
+  "_source_m7": "M7 多维度、终局 Boss 与进度统计共享规则段（票 M7-01～M7-04，Java 1.21.4 口径）：3 维度属性表、下界 8:1 缩放与 4×5..23×23 传送门尺寸、鞘翅阻尼/升力/烟花推进、末影龙 200 HP + 水晶回血、凋灵 300 HP + 回血、进度树定义",
+  "layer_defs": {
+    "overworld": {"has_sky": true, "ambient_light": 0.0, "coord_scale": 1.0},
+    "nether": {"has_sky": false, "ambient_light": 0.1, "coord_scale": 8.0, "ultrawarm": true},
+    "the_end": {"has_sky": false, "ambient_light": 0.0, "coord_scale": 1.0}
+  },
+  "nether_coord_scale": 8.0,
+  "portal_min_width": 4,
+  "portal_min_height": 5,
+  "portal_max_size": 23,
+  "elytra_glide_drag": 0.99,
+  "elytra_lift_factor": 0.04,
+  "elytra_firework_boost": 1.5,
+  "dragon_max_health": 200.0,
+  "dragon_crystal_heal_per_tick": 0.1,
+  "wither_max_health": 300.0,
+  "wither_regen_per_tick": 0.05,
+  "advancements": {
+    "mine_wood": {"category": "mined", "key": "minecraft:oak_log", "count": 1, "parent": ""},
+    "craft_table": {"category": "crafted", "key": "minecraft:crafting_table", "count": 1, "parent": "mine_wood"},
+    "monster_hunter": {"category": "killed", "key": "minecraft:zombie", "count": 1, "parent": ""},
+    "enter_nether": {"category": "custom", "key": "enter_nether", "count": 1, "parent": ""},
+    "free_the_end": {"category": "custom", "key": "kill_ender_dragon", "count": 1, "parent": "enter_nether"}
+  }
 }

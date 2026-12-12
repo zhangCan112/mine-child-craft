@@ -291,6 +291,19 @@ const _DEFAULTS := {
 	&"hopper_cooldown_ticks": 0,
 	&"rail_max_speed": 0,
 	&"rail_boost_accel": 0,
+	&"layer_defs": {},
+	&"nether_coord_scale": 0,
+	&"portal_min_width": 0,
+	&"portal_min_height": 0,
+	&"portal_max_size": 0,
+	&"elytra_glide_drag": 0,
+	&"elytra_lift_factor": 0,
+	&"elytra_firework_boost": 0,
+	&"dragon_max_health": 0,
+	&"dragon_crystal_heal_per_tick": 0,
+	&"wither_max_health": 0,
+	&"wither_regen_per_tick": 0,
+	&"advancements": {},
 }
 
 static func value(name: StringName) -> Variant:

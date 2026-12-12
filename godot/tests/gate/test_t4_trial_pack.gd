@@ -571,6 +571,12 @@ func test_event_payload_types() -> void:
 		[&"player_slept", [p, Vector3i(4, 64, 4)],
 			func(who: McPlayer, bed: Vector3i) -> void:
 				got[&"player_slept"] = [who, bed]],
+		[&"layer_changed", [&"overworld", &"nether"],
+			func(from_l: StringName, to_l: StringName) -> void:
+				got[&"layer_changed"] = [from_l, to_l]],
+		[&"advancement_earned", [p, &"mine_wood"],
+			func(who, adv_id: StringName) -> void:
+				got[&"advancement_earned"] = [who, adv_id]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],

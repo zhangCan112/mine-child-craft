@@ -18,6 +18,8 @@ const _Weather := preload("res://mc_engine/internal/weather.gd")
 const _RandomTick := preload("res://mc_engine/internal/random_tick.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
+const _ChunkCodec := preload("res://mc_engine/internal/chunk_codec.gd")
+const _AdvStats := preload("res://mc_engine/internal/advancements_stats.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 
@@ -79,6 +81,8 @@ var _rng: RandomNumberGenerator = null
 
 var _containers: Dictionary = {}
 var _block_data: Dictionary = {}
+var _layer: StringName = &"overworld"
+var _layers: Dictionary = {}
 
 var _light_cols: Dictionary = {}
 
@@ -152,6 +156,8 @@ func _register_weather_fragment() -> void:
 	Mc.save.register_fragment(&"mc:weather", _weather_save, _weather_load)
 	Mc.save.register_fragment(&"mc:gamerules", _GameRules.snapshot, _GameRules.restore)
 	Mc.save.register_fragment(&"mc:block_data", _block_data_save, _block_data_load)
+	Mc.save.register_fragment(&"mc:layers", _layers_save, _layers_load)
+	Mc.save.register_fragment(&"mc:advancements", _AdvStats.snapshot, _AdvStats.restore)
 
 func _on_set_weather(state: StringName) -> void:
 	if _weather != null:
@@ -529,6 +535,96 @@ func _container_dropped(pos: Vector3i) -> void:
 			})
 		_containers.erase(pos)
 
+func current_layer() -> StringName:
+	return _layer
+
+func switch_layer(id: StringName) -> bool:
+	if id == &"":
+		return false
+	if id == _layer:
+		return true
+	var prev := _layer
+	_layers[prev] = {
+		"columns": _columns.duplicate(),
+		"containers": _containers.duplicate(),
+		"block_data": _block_data.duplicate(true),
+		"spawn_point": _spawn_point,
+	}
+	_NavCache.invalidate_all()
+	_pending_edits.clear()
+	_block_updates._queue.clear()
+	_block_updates._queued.clear()
+	_fluid_engine.clear()
+	_light_cols.clear()
+	_light_block.clear()
+	_layer = id
+	if _layers.has(id):
+		var snap: Dictionary = _layers[id]
+		_columns = (snap["columns"] as Dictionary).duplicate()
+		_containers = (snap["containers"] as Dictionary).duplicate()
+		_block_data = (snap["block_data"] as Dictionary).duplicate(true)
+		_spawn_point = snap["spawn_point"]
+		_layers.erase(id)
+	else:
+		_columns = {}
+		_containers = {}
+		_block_data = {}
+	if Mc.events != null:
+		Mc.events.emit(&"layer_changed", [prev, id])
+	return true
+
+func _layers_save() -> Dictionary:
+	var out: Dictionary = {"active": String(_layer), "inactive": {}}
+	var inactive: Dictionary = {}
+	for lid: StringName in _layers:
+		var snap: Dictionary = _layers[lid]
+		var cols_out: Array = []
+		var cols: Dictionary = snap.get("columns", {})
+		for c_v: Variant in cols.values():
+			if c_v != null and c_v.modified:
+				cols_out.append(_ChunkCodec.encode(c_v))
+		var bd_out: Dictionary = {}
+		var bd: Dictionary = snap.get("block_data", {})
+		for pos: Vector3i in bd:
+			bd_out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = (bd[pos] as Dictionary).duplicate(true)
+		var sp: Vector3 = snap.get("spawn_point", Vector3.ZERO)
+		inactive[String(lid)] = {
+			"columns": cols_out,
+			"block_data": bd_out,
+			"spawn_point": [sp.x, sp.y, sp.z],
+		}
+	out["inactive"] = inactive
+	return out
+
+func _layers_load(data: Dictionary, _version: int) -> bool:
+	_layers.clear()
+	_layer = StringName(String(data.get("active", "overworld")))
+	var inactive_v: Variant = data.get("inactive", {})
+	if not (inactive_v is Dictionary):
+		return true
+	for lid_s: Variant in (inactive_v as Dictionary).keys():
+		var lid := StringName(String(lid_s))
+		var entry: Dictionary = (inactive_v as Dictionary)[lid_s]
+		var cols: Dictionary = {}
+		for cd_v: Variant in entry.get("columns", []):
+			if cd_v is Dictionary:
+				var col = _ChunkCodec.decode(cd_v)
+				col.state = _Column._GENERATED
+				cols[Vector2i(col.cx, col.cz)] = col
+		var bd: Dictionary = {}
+		var bd_v: Variant = entry.get("block_data", {})
+		if bd_v is Dictionary:
+			for k_v: Variant in (bd_v as Dictionary).keys():
+				var parts := String(k_v).split(",")
+				if parts.size() == 3 and (bd_v as Dictionary)[k_v] is Dictionary:
+					bd[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = ((bd_v as Dictionary)[k_v] as Dictionary).duplicate(true)
+		var sp := Vector3.ZERO
+		var sp_v: Variant = entry.get("spawn_point")
+		if sp_v is Array and (sp_v as Array).size() == 3:
+			sp = Vector3(float(sp_v[0]), float(sp_v[1]), float(sp_v[2]))
+		_layers[lid] = {"columns": cols, "containers": {}, "block_data": bd, "spawn_point": sp}
+	return true
+
 func get_block_data(pos: Vector3i) -> Dictionary:
 	if not _block_data.has(pos):
 		return {}
@@ -777,6 +873,9 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_pending_edits.clear()
 	_containers.clear()
 	_block_data.clear()
+	_layer = &"overworld"
+	_layers.clear()
+	_AdvStats.reset()
 	_light_cols.clear()
 	_light_block.clear()
 	_sky_factor = Mc.clock.sky_light_factor()
@@ -817,6 +916,9 @@ func _end() -> void:
 	_pending_edits.clear()
 	_containers.clear()
 	_block_data.clear()
+	_layer = &"overworld"
+	_layers.clear()
+	_AdvStats.reset()
 	_light_cols.clear()
 	_light_block.clear()
 	_block_updates._queue.clear()
