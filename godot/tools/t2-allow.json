@@ -39,6 +39,15 @@
       "var t3 := Time.get_ticks_usec()": "wall_clock"
     }
   },
+  "godot/tests/unit/test_light_incremental.gd": {
+    "wall_clock": true,
+    "lines": {
+      "var t0 := Time.get_ticks_usec()": "M2-02 增量 relight 计时（test_block_light 同款口径）",
+      "var t1 := Time.get_ticks_usec()": "M2-02 增量 relight 计时（test_block_light 同款口径）",
+      "var t4 := Time.get_ticks_usec()": "M2-02 整列 block_apply 计时（test_block_light 同款口径）",
+      "var t5 := Time.get_ticks_usec()": "M2-02 整列 block_apply 计时（test_block_light 同款口径）"
+    }
+  },
   "godot/tests/unit/test_day_one_loop.gd": {
     "wall_clock": true,
     "lines": {

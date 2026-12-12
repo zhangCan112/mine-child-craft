@@ -13,6 +13,8 @@ func _init() -> void:
 	_mat.set_shader_parameter("crack_stage", 0)
 	_mat.set_shader_parameter("stages", int(_Rule.value(&"crack_stages")))
 	_mat.set_shader_parameter("crack_tex", _build_noise())
+	_mat.set_shader_parameter("frames", 0)
+	_apply_atlas()
 	mesh.material = _mat
 	self.mesh = mesh
 	visible = false
@@ -27,6 +29,16 @@ func update_overlay(pos: Vector3i, stage: int) -> void:
 func hide_overlay() -> void:
 	visible = false
 	_mat.set_shader_parameter("crack_stage", 0)
+
+func _apply_atlas() -> void:
+	var path := String(_Rule.value(&"crack_texture_path"))
+	if path.is_empty():
+		return
+	var res: Variant = load(path)
+	if not (res is Texture2D):
+		return
+	_mat.set_shader_parameter("crack_tex", res)
+	_mat.set_shader_parameter("frames", int(_Rule.value(&"crack_texture_frames")))
 
 func _build_noise() -> ImageTexture:
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)

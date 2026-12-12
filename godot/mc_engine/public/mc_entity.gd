@@ -7,6 +7,7 @@ const _GoalSelector := preload("res://mc_engine/internal/goal_selector.gd")
 const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
 const _Combat := preload("res://mc_engine/internal/combat.gd")
+const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 
 var def: McEntityDef = null
 var health: float:
@@ -47,6 +48,7 @@ var _swing_init: bool = false
 
 var _mats: Array[StandardMaterial3D] = []
 var _mat_base := Color(1, 1, 1, 1)
+var _light_scale: float = 1.0
 var _flash_left: int = 0
 
 var _swell_scaled: bool = false
@@ -803,12 +805,40 @@ func _instance_materials(root: Node3D) -> void:
 func _collect_mats(root: Node3D) -> void:
 	_mats.clear()
 	_mat_base = Color(1, 1, 1, 1)
+	_light_scale = 1.0
 	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_v as MeshInstance3D
 		if mi.material_override is StandardMaterial3D:
 			var m := mi.material_override as StandardMaterial3D
 			_mats.append(m)
 			_mat_base = m.albedo_color
+	_tick_light()
+
+func _tick_light() -> void:
+	if _mats.is_empty():
+		return
+	var interval := int(_Rule.value(&"entity_light_interval_ticks"))
+	if interval <= 0 or int(Mc.clock.tick_count) % interval != 0:
+		return
+	var p := _Topo.floor_pos(global_position)
+	var lvl := maxi(Mc.world.get_block_light(p), Mc.world.get_sky_light(p))
+	var scale := maxf(float(_Rule.value(&"entity_light_min")),
+		float(lvl) / float(_LightEngine.MAX_LEVEL))
+	if is_equal_approx(scale, _light_scale):
+		return
+	_light_scale = scale
+	_apply_mats()
+
+func _mat_tint() -> Color:
+	var c := _mat_base
+	if _flash_left > 0:
+		c = Color(c.r, c.g * 0.5, c.b * 0.5, c.a)
+	return Color(c.r * _light_scale, c.g * _light_scale, c.b * _light_scale, c.a)
+
+func _apply_mats() -> void:
+	var tint := _mat_tint()
+	for m in _mats:
+		m.albedo_color = tint
 
 func _tick_visual() -> void:
 	if _dying_left > 0:
@@ -816,6 +846,7 @@ func _tick_visual() -> void:
 		return
 	if _visual == null or not is_instance_valid(_visual):
 		return
+	_tick_light()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z
 	if _visual.get_meta(&"humanoid", false) and (ddx != 0.0 or ddz != 0.0 or not _swing_init):
@@ -844,19 +875,19 @@ func _flash_hurt() -> void:
 	if ticks <= 0 or _mats.is_empty():
 		return
 	_flash_left = ticks
-	for m in _mats:
-		m.albedo_color = Color(_mat_base.r, _mat_base.g * 0.5, _mat_base.b * 0.5, _mat_base.a)
+	_apply_mats()
 
 func _restore_mats() -> void:
-	for m in _mats:
-		m.albedo_color = _mat_base
+	_apply_mats()
 
 func _tick_death() -> void:
 	_dying_left -= 1
 	if _visual != null and is_instance_valid(_visual) and _death_total > 0:
 		var t := 1.0 - float(_dying_left) / float(_death_total)
 		_visual.rotation.z = PI / 2 * t
+		var tint := Color(_mat_base.r * _light_scale, _mat_base.g * _light_scale,
+			_mat_base.b * _light_scale, _mat_base.a * (1.0 - t))
 		for m in _mats:
-			m.albedo_color = Color(_mat_base.r, _mat_base.g, _mat_base.b, _mat_base.a * (1.0 - t))
+			m.albedo_color = tint
 	if _dying_left <= 0:
 		_remove()

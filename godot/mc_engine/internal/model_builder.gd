@@ -37,6 +37,7 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var pivots := {}
 	var nodes := {}
 	var paths := {}

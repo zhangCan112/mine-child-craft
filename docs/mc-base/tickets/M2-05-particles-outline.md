@@ -51,3 +51,9 @@
 - `mc_player.tscn` 已有 `Crack` 子节点；新增 `Outline` 子节点同款挂法；`mc_player.gd::_ready()` 用 `get_node_or_null(^"Outline")` 取，缺则补建（与 Crack 同款写法），保持「`McPlayer.new()` 与场景实例化结果一致」的 R3-02 契约。
 - `test_mining.gd` 断言 `crack.visible / crack_stage`，不要改变这两个可观测量的语义。
 - MultiMesh 在 headless 下不渲染但 API 可用；用例只断言活跃计数与 `visible`/`instance_count`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 审查与实测修复 6 处：`particle_engine.gd` 改连 `Mc.clock.tick` 信号并补 `_exit_tree` 清理；`particle_material.gdshader` 修正保留缩放的标准 Billboard 矩阵；`crack_overlay.gd::_init` 显式初始化 `frames = 0` 修复零包 `int(null)` 报错；`test_particles_outline.gd` 改 `surface_get_arrays(0)` 并以非禁用实体的水平视线测遮挡。
+- 实测：`test_particles_outline.gd` **9/9 全绿**、`test_mining.gd` / `test_chest_look.gd` 全绿；`bake-destroy-stages.mjs --verify` / `bake-vanilla-blocks.mjs --verify` / `prune-vanilla-textures --dry-run`（删除 0 张）全过；`npm run test:fast` 78/78、`npm run lint:gd` 零错误。
+

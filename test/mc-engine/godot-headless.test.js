@@ -29,6 +29,7 @@ const SHARED_USER_DIR = new Set([
   'test_game_start.gd',
   'test_save_archive.gd',
   'test_hud_title.gd',
+  'test_sky_weather.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -63,6 +64,8 @@ const BASELINE_SEC = {
   'test_game_start.gd': 11,
   'test_fluid_engine.gd': 28, 'test_audio.gd': 1,
   'test_save_archive.gd': 1, 'test_hud_title.gd': 1,
+  'test_light_incremental.gd': 31, 'test_sky_weather.gd': 176,
+  'test_particles_outline.gd': 2,
 };
 
 const latestGdMtime = (dir) => {

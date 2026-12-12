@@ -55,3 +55,9 @@
 - `get_sky_light(pos)` 当前返回 `roundi(sec.sky × f)`；加 `Weather.sky_mult()` 后一并乘。
 - 材质 `sky_factor` uniform（`chunk_material.gdshader`）也应乘天气系数：`_block_material.set_shader_parameter(&"sky_factor", f × mult)`。
 - headless 下 `GPUParticles3D` 不渲染但不报错；用例只断言状态与事件，不断言粒子可见性。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 审查与实测修复 5 处：恢复 `mc_world.gd::_apply_camera_far()` 不撑大 `cam.far`（改在 `sky_rig.gd` 按 `cam.far * 0.5` 自适应缩放天空球 + `render_priority = -16`）；`weather.gd::_sync_rain` 补 `emitting` 与相机跟随及暴露格 4 刻缓存；`sky_rig.gd::_uniform_color` 转 `Vector3` 对齐 shader；`weather.gd::_strike_at` 闪电计划刻改捕获 `instance_id` 消除清场后 freed capture 报错；落雷测试改夜间隔离自燃。
+- 实测：`test_sky_weather.gd` **11/11 全绿**、`test_world_env.gd` / `test_scene_structure.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零错误；T1 M 180 / T8 48 不动。
+

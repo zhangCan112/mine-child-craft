@@ -378,7 +378,7 @@
   },
   "flame_interval_ticks": 4,
   "outline_width": 1.0,
-  "crack_texture_path": "",
+  "crack_texture_path": "res://packs/vanilla/textures/atlas/destroy_stages.png",
   "crack_texture_frames": 10,
   "creative_double_jump_ticks": 8,
   "creative_fly_speed": 0.5,

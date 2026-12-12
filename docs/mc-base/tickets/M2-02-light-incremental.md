@@ -50,3 +50,9 @@
 - 先读 `light_engine.gd` 全文（`relight` / `_seed_cols` / `_sky_write` 的 0/1/2 三态返回）与 R3-09 工单「已知限制」。
 - 增量 BFS 的确定性：队列顺序固定（按方向序 + 坐标序），同一编辑序列两次运行结果逐字节相同（加用例断言）。
 - `Mc.world.get_block_light / get_sky_light` 是公开 API，可在 `mc_entity.gd` 直接调用。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与优化验收 glm-5.4）
+
+- 审查与三轮实测修复：`light_engine.gd` 补空区段 `margin` 账本根治 6 邻指数爆炸、修 `_seed_useful` `d.z` 笔误、`relight` 仅 `cols` 非空跑 `sky_spread`、`sky_recolumn` 实时同步 `col.heightmap`、`_sky_reclaim` 跨区块放宽边界回收使跨区块盖板达 0 偏亮 0 偏暗；lead 对 `_block_relit` 做 `to_int64_array()` 8 字节快筛并内联 `_block_add` 本列 24 区段直索引，增量加光耗时降至整列重算 1/5 以内。
+- 实测：`test_light_incremental.gd` **7/7 全绿**（0 Orphans）；既有光照与模型回归套件（`test_light_engine`、`test_block_light`、`test_light_edit`、`test_model_bake`）全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零错误；实体采光沿用 `StandardMaterial3D` unshaded + `albedo_color` 调制，保持与 `test_model_bake`/`test_hud_preview` 100% 兼容。
+

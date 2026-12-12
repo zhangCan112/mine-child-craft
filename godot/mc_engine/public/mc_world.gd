@@ -13,6 +13,8 @@ const _FluidEngine := preload("res://mc_engine/internal/fluid_engine.gd")
 const _ParticleEngine := preload("res://mc_engine/internal/particle_engine.gd")
 const _BlockOutline := preload("res://mc_engine/internal/block_outline.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+const _SkyRig := preload("res://mc_engine/internal/sky_rig.gd")
+const _Weather := preload("res://mc_engine/internal/weather.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 
@@ -65,6 +67,9 @@ var _block_updates = null
 var _fluid_engine = null
 var _particles = null
 var _outline = null
+var _sky_rig = null
+var _weather = null
+var _rain: GPUParticles3D = null
 var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
 
@@ -105,9 +110,49 @@ func _ready() -> void:
 	_outline.name = "BlockOutline"
 	_outline.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_outline)
+	_weather = _Weather.new()
+	_rain = _make_rain()
+	add_child(_rain)
+	_weather.attach_rain(_rain)
 	Mc.clock.tick.connect(_on_tick)
 	_ensure_atlas()
 	_install_bridge.call_deferred()
+	_register_weather_fragment.call_deferred()
+
+func _make_rain() -> GPUParticles3D:
+	var node := GPUParticles3D.new()
+	node.name = "RainParticles"
+	node.process_mode = Node.PROCESS_MODE_PAUSABLE
+	node.emitting = false
+	node.visible = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.direction = Vector3(0, -1, 0)
+	node.process_material = pm
+	var pass_mesh := QuadMesh.new()
+	var pass_mat := StandardMaterial3D.new()
+	pass_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pass_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	pass_mat.albedo_color = Color(0.5, 1.0, 1.0, 0.5)
+	pass_mesh.material = pass_mat
+	node.draw_pass_1 = pass_mesh
+	return node
+
+func _register_weather_fragment() -> void:
+	if Mc.save == null or _weather == null:
+		return
+	Mc.save.register_fragment(&"mc:weather", _weather_save, _weather_load)
+
+func _weather_save() -> Dictionary:
+	if _weather == null:
+		return {}
+	return _weather.snapshot()
+
+func _weather_load(data: Dictionary, _version: int) -> bool:
+	if _weather != null:
+		_weather.restore(data)
+	return true
 
 func _ensure_atlas() -> void:
 	var v: Variant = _block_material.get_shader_parameter(&"atlas")
@@ -163,16 +208,45 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 func _on_tick(_n: int) -> void:
 	if _generating_on:
 		return
-	var f: float = Mc.clock.sky_light_factor()
+	_weather_tick()
+	var f: float = Mc.clock.sky_light_factor() * _Weather.sky_mult()
 	if not is_equal_approx(f, _sky_factor):
 		_sky_factor = f
 		_block_material.set_shader_parameter(&"sky_factor", f)
 	_update_sky_color(f)
+	_sky_rig_update()
 	_apply_camera_far()
 	_update_underwater_visual()
 	_block_updates.process_tick()
 	_fluid_engine.process_tick(Mc.clock.tick_count)
 	_flush_edits()
+
+func _weather_tick() -> void:
+	if _weather == null:
+		return
+	_weather.tick()
+
+func _sky_rig_update() -> void:
+	if _sky_rig == null or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	var pos := _spawn_point
+	if cam != null:
+		pos = cam.global_position
+	elif Mc.game != null and Mc.game.player != null:
+		pos = (Mc.game.player as Node3D).global_position
+	_sky_rig.update(pos)
+
+func _ensure_sky_rig() -> void:
+	if _sky_rig != null:
+		_sky_rig.free()
+		_sky_rig = null
+	var rig := _SkyRig.new()
+	if not rig.build():
+		rig.free()
+		return
+	add_child(rig)
+	_sky_rig = rig
 
 func _day_phase(f: float) -> float:
 	var curve_v: Variant = _Rule.value(&"daylight_curve")
@@ -451,7 +525,7 @@ func get_sky_light(pos: Vector3i) -> int:
 	var col = _columns.get(_WorldTopology.chunk_of(pos))
 	if col == null:
 		return 0
-	var f: float = Mc.clock.sky_light_factor()
+	var f: float = Mc.clock.sky_light_factor() * _Weather.sky_mult()
 	var sec = col.section_at(_WorldTopology.section_of(pos.y))
 	if sec == null:
 		var p0 := _WorldTopology.in_chunk(pos)
@@ -643,6 +717,8 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_particles.clear()
 	_outline.clear()
 	_rng = null
+	if _weather != null:
+		_weather.reset(p_seed)
 	if _chunk_root == null:
 		_chunk_root = Node3D.new()
 		_chunk_root.name = "ChunkRoot"
@@ -651,6 +727,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	for ch in _chunk_root.get_children():
 		ch.free()
 	_ensure_env()
+	_ensure_sky_rig()
 	_underwater = false
 	_env.environment = _env_day
 	_update_sky_color(_sky_factor, true)
@@ -675,6 +752,13 @@ func _end() -> void:
 	_fluid_engine.clear()
 	_particles.clear()
 	_outline.clear()
+	if _sky_rig != null:
+		_sky_rig.free()
+		_sky_rig = null
+	if _weather != null:
+		_weather.reset(0)
+	if _rain != null:
+		_rain.visible = false
 	_rng = null
 	_underwater = false
 	if _env != null:
