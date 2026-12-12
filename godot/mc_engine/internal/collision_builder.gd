@@ -72,3 +72,6 @@ static func _slab_free(solid: PackedByteArray, used: PackedByteArray, base: int,
 
 static func shape_count(boxes: PackedInt32Array) -> int:
 	return boxes.size() / 6
+
+static func sub_box_count(sub_boxes: PackedFloat32Array) -> int:
+	return sub_boxes.size() / 6

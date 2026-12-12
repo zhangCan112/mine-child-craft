@@ -60,3 +60,9 @@
 ## 不要做
 - 不修改 `chunk_mesher.gd`、`mc_world.gd`、`mc_player.gd`、`mc_entity.gd`、`block_updates.gd`、`rule_defaults.gd`、`rules.json`。
 - 不运行 Godot / GUT；只写代码 + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 审查修复 6 处：`volume_dda.gd` 补齐子 AABB 未命中时的穿透继续步进并改用完整 `max_dist` 预算；`chunk_view.gd` 修正半透明子节点 `tmi.position = Vector3.ZERO`（消除双倍 `world_y` 偏移）并补 `sync_translucent` 随 `mc_world._on_tick` 同步 `sky_factor` / `water_frame`；`custom_mesher.gd` 修正 `merge_surface` 基顶点数偏移与 `UV2` 长度对齐、修正 `_emit_boxes` 块光/天光通道互换、修正 `_emit_scene_cell` 根 `MeshInstance3D` 与 `Transform3D` 旋转乘法、修正 `_route` 累加而非覆盖 `trans` 表面；`test_nonfull_geometry.gd` 修正 `_end_pack` 双参及 `before_each` 恢复默认 `_shapes`。
+- 实测：`test_nonfull_geometry.gd` **18/18 全绿**、`test_volume_dda.gd` / `test_chunk_mesher_contract.gd` / `test_fluid_engine.gd` / `test_play_scene.gd` 全绿；`chunk_mesher.gd` 零字节改动、`bridge-parity` 全绿、`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

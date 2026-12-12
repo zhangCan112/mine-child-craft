@@ -5,6 +5,7 @@ const Column := preload("res://mc_engine/internal/chunk_column.gd")
 const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
+const _CustomMesher := preload("res://mc_engine/internal/custom_mesher.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 
@@ -250,7 +251,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 	var lb := _build_light_border(c, sy)
 	return {
 		"cx": c.x, "cz": c.y, "sy": sy,
-		"vox": sec.ids, "sky": sec.sky, "block": sec.block_light,
+		"vox": _mesh_vox(sec), "sky": sec.sky, "block": sec.block_light,
 		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
 		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
 		"cross": _pal_table(sec, "cross"),
@@ -262,6 +263,50 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
 	}
+
+func _mesh_vox(sec) -> PackedByteArray:
+	var n: int = sec.pal.size()
+	var mask := PackedByteArray()
+	mask.resize(n)
+	var any := false
+	for i in range(n):
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := Mc.blocks.get_def(s.def_id)
+		if d.render_kind == &"custom":
+			mask[i] = 1
+			any = true
+	if not any:
+		return sec.ids
+	var out := PackedByteArray()
+	out.resize(WorldTopology._CELLS)
+	for i in range(WorldTopology._CELLS):
+		out[i] = 0 if mask[sec.ids[i]] == 1 else sec.ids[i]
+	return out
+
+func _has_custom_cells(sec) -> bool:
+	for s: McBlockState in sec.pal:
+		if s.def_id == &"":
+			continue
+		var d := Mc.blocks.get_def(s.def_id)
+		if d.render_kind == &"custom":
+			return true
+	return false
+
+func _mesh_augment(c: Vector2i, sy: int, sec, res: Dictionary) -> void:
+	var split: Dictionary = _CustomMesher.split_translucent(sec, res["decor"], res["solid"])
+	res["decor"] = split["decor"]
+	res["solid"] = split["solid"]
+	res["translucent"] = split["translucent"]
+	if _has_custom_cells(sec):
+		var atlas := _atlas_seam()
+		var lb := _build_light_border(c, sy)
+		var custom: Dictionary = _CustomMesher.build_custom(sec, lb[0], lb[1], atlas["map"], int(atlas["grid"]))
+		res["solid"] = _CustomMesher.merge_surface(res["solid"], custom["solid"])
+		res["translucent"] = _CustomMesher.merge_surface(res["translucent"], custom["translucent"])
+		res["faces"] = int(res.get("faces", 0)) + int(custom.get("faces", 0))
+	res["sub_boxes"] = _CustomMesher.sub_collision_boxes(sec)
 
 func _build_light_border(c: Vector2i, sy: int) -> Array:
 	var sky_b: Array = []
@@ -387,8 +432,10 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 		var view = _views.get(c)
 		if view != null and is_instance_valid(view):
 			if res is Dictionary:
-				(res as Dictionary)["section"] = sec
-				(res as Dictionary)["solid_pal"] = _pal_table(sec, "solid")
+				var rd: Dictionary = res
+				rd["section"] = sec
+				rd["solid_pal"] = _pal_table(sec, "solid")
+				_mesh_augment(c, sy, sec, rd)
 			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
 	if col.state >= Column._READY:
 		return

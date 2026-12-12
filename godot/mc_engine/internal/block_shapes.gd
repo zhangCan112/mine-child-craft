@@ -1,0 +1,157 @@
+extends RefCounted
+
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+
+const _EPS: float = 1.0 / 1000
+
+static func boxes_for(state: McBlockState) -> Array[AABB]:
+	var out: Array[AABB] = []
+	if state == null or state.is_air():
+		return out
+	var def: McBlockDef = state.def()
+	if def == null or def.is_fluid or def.hitbox == "none":
+		return out
+	if def.hitbox == "full" and def.render_kind != &"box":
+		out.append(AABB(Vector3.ZERO, Vector3.ONE))
+		return out
+	var shapes_v: Variant = _Rule.value(&"block_shapes")
+	if not (shapes_v is Dictionary):
+		return out
+	var shapes: Dictionary = shapes_v
+	var hit: String = def.hitbox
+	var raw_v: Variant = _shape_entry(shapes, state, hit)
+	if not (raw_v is Array):
+		return out
+	var mirror := false
+	var half_v: Variant = state.get_prop(&"half")
+	if half_v is String and String(half_v) == "top" and not shapes.has(hit + ":top"):
+		mirror = true
+	var facing := "north"
+	var facing_v: Variant = state.get_prop(&"facing")
+	if facing_v is String:
+		facing = String(facing_v)
+	for ev: Variant in (raw_v as Array):
+		if not (ev is Array) or (ev as Array).size() < 6:
+			continue
+		var e: Array = ev
+		var x0: float = float(e[0])
+		var y0: float = float(e[1])
+		var z0: float = float(e[2])
+		var x1: float = float(e[3])
+		var y1: float = float(e[4])
+		var z1: float = float(e[3 + 2])
+		if mirror:
+			var my0: float = 1.0 - y1
+			var my1: float = 1.0 - y0
+			y0 = my0
+			y1 = my1
+		var rx0: float = x0
+		var ry0: float = y0
+		var rz0: float = z0
+		var rx1: float = x1
+		var rz1: float = z1
+		if facing == "east":
+			x0 = 1.0 - rz1
+			x1 = 1.0 - rz0
+			z0 = rx0
+			z1 = rx1
+		elif facing == "south":
+			x0 = 1.0 - rx1
+			x1 = 1.0 - rx0
+			z0 = 1.0 - rz1
+			z1 = 1.0 - rz0
+		elif facing == "west":
+			x0 = rz0
+			x1 = rz1
+			z0 = 1.0 - rx1
+			z1 = 1.0 - rx0
+		var mnx: float = minf(x0, x1)
+		var mny: float = minf(y0, y1)
+		var mnz: float = minf(z0, z1)
+		var mxx: float = maxf(x0, x1)
+		var mxy: float = maxf(y0, y1)
+		var mxz: float = maxf(z0, z1)
+		out.append(AABB(Vector3(mnx, mny, mnz), Vector3(mxx - mnx, mxy - mny, mxz - mnz)))
+	return out
+
+static func is_full_cube(state: McBlockState) -> bool:
+	var boxes := boxes_for(state)
+	if boxes.size() != 1:
+		return false
+	var a: AABB = boxes[0]
+	return a.position.x <= _EPS and a.position.y <= _EPS and a.position.z <= _EPS \
+		and a.end.x >= 1.0 - _EPS and a.end.y >= 1.0 - _EPS and a.end.z >= 1.0 - _EPS
+
+static func ray_hit(from_local: Vector3, dir: Vector3, max_t: float, boxes: Array[AABB]) -> Dictionary:
+	if max_t <= 0:
+		return {"hit": false}
+	var best_t: float = max_t
+	var best_n := Vector3.ZERO
+	var found := false
+	for a: AABB in boxes:
+		var t_lo: float = 0
+		var t_hi: float = max_t
+		var axis: int = -1
+		var ok := true
+		for ax in range(3):
+			var o: float = from_local[ax]
+			var d: float = dir[ax]
+			var lo: float = a.position[ax]
+			var hi: float = a.end[ax]
+			if d == 0:
+				if o < lo or o > hi:
+					ok = false
+					break
+				continue
+			var t0: float = (lo - o) / d
+			var t1: float = (hi - o) / d
+			if t0 > t1:
+				var tmp: float = t0
+				t0 = t1
+				t1 = tmp
+			if t0 > t_lo:
+				t_lo = t0
+				axis = ax
+			if t1 < t_hi:
+				t_hi = t1
+		if not ok or t_lo > t_hi:
+			continue
+		if found and t_lo >= best_t:
+			continue
+		var sg := 1.0
+		if axis == 0:
+			sg = -1.0 if dir.x > 0 else 1.0
+			best_n = Vector3(sg, 0, 0)
+		elif axis == 1:
+			sg = -1.0 if dir.y > 0 else 1.0
+			best_n = Vector3(0, sg, 0)
+		elif axis == 2:
+			sg = -1.0 if dir.z > 0 else 1.0
+			best_n = Vector3(0, 0, sg)
+		else:
+			best_n = Vector3.ZERO
+		best_t = t_lo
+		found = true
+	if not found:
+		return {"hit": false}
+	return {"hit": true, "t": best_t, "normal": best_n}
+
+static func _shape_entry(shapes: Dictionary, state: McBlockState, hit: String) -> Variant:
+	var type_v: Variant = state.get_prop(&"type")
+	if type_v != null:
+		var kt: String = hit + ":" + String(type_v)
+		if shapes.has(kt):
+			return shapes[kt]
+	var open_v: Variant = state.get_prop(&"open")
+	if open_v != null:
+		var ko: String = hit + (":open" if bool(open_v) else ":closed")
+		if shapes.has(ko):
+			return shapes[ko]
+	var half_v: Variant = state.get_prop(&"half")
+	if half_v != null:
+		var kh: String = hit + ":" + String(half_v)
+		if shapes.has(kh):
+			return shapes[kh]
+	if shapes.has(hit):
+		return shapes[hit]
+	return null

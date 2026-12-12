@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const _NEIGHBOR_ORDER: Array[Vector3i] = [
 	Vector3i(-1, 0, 0), Vector3i(1, 0, 0),
@@ -8,34 +9,64 @@ const _NEIGHBOR_ORDER: Array[Vector3i] = [
 	Vector3i(0, -1, 0), Vector3i(0, 1, 0),
 ]
 
+const _FACING_ANCHOR := {
+	"north": Vector3i(0, 0, 1),
+	"south": Vector3i(0, 0, -1),
+	"east": Vector3i(-1, 0, 0),
+	"west": Vector3i(1, 0, 0),
+}
+
+const _FALLBACK_LIMIT: int = 1000
+
 var _world = null
 
-var _queue: Array[Vector3i] = []
+var _queue: Array[Dictionary] = []
 var _queued: Dictionary = {}
 
 func _init(p_world = null) -> void:
 	_world = p_world
 
-func enqueue_neighbors(pos: Vector3i, _from_state: McBlockState = null) -> void:
-	for off in _NEIGHBOR_ORDER:
+func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null) -> void:
+	var limit: int = _limit()
+	for off: Vector3i in _NEIGHBOR_ORDER:
 		var p := pos + off
 		if not _Topo.in_world(p.y):
 			continue
-		if _queued.has(p):
+		if _seen(p, pos):
 			continue
-		_queued[p] = true
-		_queue.append(p)
+		if _queue.size() >= limit:
+			return
+		var froms: Dictionary = _queued.get(p, {})
+		froms[pos] = true
+		_queued[p] = froms
+		_queue.append({"pos": p, "from": pos, "from_state": from_state})
 
 func process_tick() -> void:
 	if _queue.is_empty():
 		return
-	var snapshot := _queue
+	var snapshot: Array = _queue
 	_queue = []
 	_queued.clear()
-	for pos in snapshot:
-		_check_one(pos)
+	for rec_v: Variant in snapshot:
+		var rec: Dictionary = rec_v
+		var pos: Vector3i = rec["pos"]
+		var from: Vector3i = rec["from"]
+		var from_state: McBlockState = rec["from_state"]
+		_check_support(pos)
+		_notify_neighbor(pos, from, from_state)
 
-func _check_one(pos: Vector3i) -> void:
+func _seen(p: Vector3i, from: Vector3i) -> bool:
+	if not _queued.has(p):
+		return false
+	return (_queued[p] as Dictionary).has(from)
+
+func _limit() -> int:
+	var v: int = int(_Rule.value(&"neighbor_update_limit"))
+	if v <= 0:
+		return _FALLBACK_LIMIT
+	return v
+
+func _check_support(pos: Vector3i) -> void:
 	if _world == null or not _world.is_loaded(_Topo.chunk_of(pos)):
 		return
 	var state: McBlockState = _world.get_block(pos)
@@ -44,7 +75,7 @@ func _check_one(pos: Vector3i) -> void:
 	var def := state.def()
 	if def == null or def.support == &"" or def.support == &"none":
 		return
-	var anchor := pos + (Vector3i(0, -1, 0) if def.support == &"floor" else Vector3i(0, 1, 0))
+	var anchor := _anchor_of(pos, def, state)
 	var anchored := false
 	var a_state: McBlockState = _world.get_block(anchor)
 	if a_state != null and not a_state.is_air():
@@ -54,8 +85,47 @@ func _check_one(pos: Vector3i) -> void:
 		return
 	Mc.clock.schedule(1, func() -> void: _break_detached(pos))
 
+func _anchor_of(pos: Vector3i, def: McBlockDef, state: McBlockState) -> Vector3i:
+	var attach_v: Variant = state.get_prop(&"attach")
+	if attach_v is String and attach_v == "wall":
+		return _facing_anchor(pos, state)
+	match def.support:
+		&"floor":
+			return pos + Vector3i(0, -1, 0)
+		&"ceiling":
+			return pos + Vector3i(0, 1, 0)
+		&"side_north":
+			return pos + Vector3i(0, 0, 1)
+		&"side_south":
+			return pos + Vector3i(0, 0, -1)
+		&"side_east":
+			return pos + Vector3i(-1, 0, 0)
+		&"side_west":
+			return pos + Vector3i(1, 0, 0)
+		&"side_facing":
+			return _facing_anchor(pos, state)
+	return pos + Vector3i(0, -1, 0)
+
+func _facing_anchor(pos: Vector3i, state: McBlockState) -> Vector3i:
+	var v: Variant = state.get_prop(&"facing")
+	if v is String and _FACING_ANCHOR.has(v):
+		return pos + (_FACING_ANCHOR[v] as Vector3i)
+	return pos + Vector3i(0, -1, 0)
+
+func _notify_neighbor(pos: Vector3i, from_pos: Vector3i, from_state: McBlockState) -> void:
+	var cb := Mc.hooks.get_hook(&"neighbor_update")
+	if not cb.is_valid():
+		return
+	if _world == null or not _world.is_loaded(_Topo.chunk_of(pos)):
+		return
+	var state: McBlockState = _world.get_block(pos)
+	var src := from_state
+	if src == null:
+		src = _world.get_block(from_pos)
+	cb.call(pos, state, from_pos, src)
+
 func _break_detached(pos: Vector3i) -> void:
-	if _world == null:
+	if _world == null or not is_instance_valid(_world):
 		return
 	var old: McBlockState = _world.get_block(pos)
 	if old == null or old.is_air():

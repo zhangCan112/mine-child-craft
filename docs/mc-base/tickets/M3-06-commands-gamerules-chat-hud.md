@@ -61,3 +61,9 @@
 ## 不要做
 - 不修改 `rule_defaults.gd`、`mc_world.gd`、`mc_player.gd`、`mc_hud.gd`、`mc_input.gd`、`weather.gd`（已由预置完成挂点）。
 - 不运行 Godot / GUT；只写代码 + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 审查优化：`gamerules.gd` 移除与 `rule_defaults.gd` 的循环 preload（直接经 `Mc.hooks.get_hook(&"rule")` 读缺省/映射表）并兼容 `String` / `StringName` 字典键；`test_commands_gamerules.gd` 修正 `Vector2i.y` 与 `assert_gte` 拼写并登记进 `SHARED_USER_DIR`。
+- 实测：`test_commands_gamerules.gd` **6/6 全绿**、`test_save.gd` / `test_t4_trial_pack.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

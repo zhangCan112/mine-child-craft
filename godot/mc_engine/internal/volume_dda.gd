@@ -1,6 +1,7 @@
 extends RefCounted
 
 const WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
 
 static func traverse(blocks: Callable, from: Vector3, dir: Vector3, max_dist: float, hit_fluids: bool) -> Dictionary:
 	if dir == Vector3.ZERO or max_dist <= 0:
@@ -31,7 +32,14 @@ static func traverse(blocks: Callable, from: Vector3, dir: Vector3, max_dist: fl
 	var state: McBlockState = blocks.call(pos)
 	var kind := _hit_kind(state, hit_fluids)
 	if kind != &"":
-		return _result(kind, from, Vector3.ZERO, pos, state)
+		if kind == &"block":
+			var sub: Dictionary = _shape_hit(state, from, dir, max_dist, pos)
+			if bool(sub.get("pass", false)):
+				kind = &""
+			elif not (sub.get("hit", {}) as Dictionary).is_empty():
+				return sub["hit"]
+		if kind != &"":
+			return _result(kind, from, Vector3.ZERO, pos, state)
 	var normal := Vector3.ZERO
 	for s in range(max_steps):
 		var axis := 0
@@ -57,8 +65,30 @@ static func traverse(blocks: Callable, from: Vector3, dir: Vector3, max_dist: fl
 		state = blocks.call(pos)
 		kind = _hit_kind(state, hit_fluids)
 		if kind != &"":
+			if kind == &"block":
+				var sub: Dictionary = _shape_hit(state, from, dir, max_dist, pos)
+				if bool(sub.get("pass", false)):
+					continue
+				if not (sub.get("hit", {}) as Dictionary).is_empty():
+					return sub["hit"]
 			return _result(kind, from + dir * t_enter, normal, pos, state)
 	return {"hit_kind": &"none"}
+
+static func _shape_hit(state: McBlockState, from: Vector3, dir: Vector3, max_dist: float, pos: Vector3i) -> Dictionary:
+	if state == null:
+		return {"pass": false, "hit": {}}
+	var def: McBlockDef = state.def()
+	if def == null or def.is_fluid or def.hitbox == "full" or def.hitbox == "none":
+		return {"pass": false, "hit": {}}
+	var boxes := _BlockShapes.boxes_for(state)
+	if boxes.is_empty() or _BlockShapes.is_full_cube(state):
+		return {"pass": false, "hit": {}}
+	var hit: Dictionary = _BlockShapes.ray_hit(from - Vector3(pos), dir, max_dist, boxes)
+	if not bool(hit.get("hit", false)):
+		return {"pass": true, "hit": {}}
+	var t: float = float(hit.get("t", 0))
+	var n: Vector3 = hit.get("normal", Vector3.ZERO)
+	return {"pass": false, "hit": _result(&"block", from + dir * t, n, pos, state)}
 
 static func _hit_kind(state: McBlockState, hit_fluids: bool) -> StringName:
 	if state == null or state.is_air():

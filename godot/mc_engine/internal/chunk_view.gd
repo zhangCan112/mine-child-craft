@@ -2,6 +2,9 @@ extends Node3D
 
 const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _CollisionBuilder := preload("res://mc_engine/internal/collision_builder.gd")
+const _TransShader := preload("res://mc_engine/internal/chunk_translucent.gdshader")
+
+static var _trans_mat: ShaderMaterial = null
 
 var _cx: int = 0
 var _cz: int = 0
@@ -25,9 +28,20 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 	_sec_nodes[sy] = null
 	var solid: Array = result["solid"]
 	var decor: Array = result["decor"]
+	var trans: Array = []
+	var trans_v: Variant = result.get("translucent", null)
+	if trans_v is Array:
+		trans = trans_v
+	var sub_boxes := PackedFloat32Array()
+	var sub_v: Variant = result.get("sub_boxes", null)
+	if sub_v is PackedFloat32Array:
+		sub_boxes = sub_v
 	var nv_solid: int = (solid[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var nv_decor: int = (decor[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	if nv_solid == 0 and nv_decor == 0:
+	var nv_trans := 0
+	if not trans.is_empty():
+		nv_trans = (trans[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if nv_solid == 0 and nv_decor == 0 and nv_trans == 0 and sub_boxes.is_empty():
 		return
 	var mesh := ArrayMesh.new()
 	if nv_solid > 0:
@@ -36,14 +50,28 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, decor)
 	var mi := MeshInstance3D.new()
 	mi.name = "sec_%d" % sy
-	mi.mesh = mesh
+	if nv_solid > 0 or nv_decor > 0:
+		mi.mesh = mesh
 	mi.material_override = Mc.world.block_material
 	mi.position = Vector3(0, world_y, 0)
 	mi.visibility_range_end = _visibility_end(_radius if radius < 0 else radius)
 	mi.visibility_range_end_margin = 0
 	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	add_child(mi)
-	if nv_solid > 0:
+	if nv_trans > 0:
+		var tmesh := ArrayMesh.new()
+		tmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trans)
+		tmesh.surface_set_material(0, _translucent_material())
+		var tmi := MeshInstance3D.new()
+		tmi.name = "sec_%d_t" % sy
+		tmi.mesh = tmesh
+		tmi.position = Vector3.ZERO
+		tmi.visibility_range_end = mi.visibility_range_end
+		tmi.visibility_range_end_margin = 0
+		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(tmi)
+	if nv_solid > 0 or not sub_boxes.is_empty():
 		var body := StaticBody3D.new()
 		body.collision_layer = McEntities.LAYER_BLOCK
 		var boxes := _collision_boxes(result)
@@ -57,15 +85,38 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 				var owner_id: int = body.create_shape_owner(body)
 				body.shape_owner_add_shape(owner_id, box)
 				body.shape_owner_set_transform(owner_id, Transform3D(Basis(), Vector3(mn[0], mn[1], mn[2]) + box.size / 2))
-		else:
+		elif nv_solid > 0 and sub_boxes.is_empty():
 			if not _warned_no_section:
 				_warned_no_section = true
 				push_warning("ChunkView.sync_section：result 缺 section / solid_pal，区段碰撞回落三角网格（票 R2-12）")
 			var cs := CollisionShape3D.new()
 			cs.shape = mesh.create_trimesh_shape()
 			body.add_child(cs)
+		if not sub_boxes.is_empty():
+			for b in range(_CollisionBuilder.sub_box_count(sub_boxes)):
+				var o2: int = b * 6
+				var sbox := BoxShape3D.new()
+				sbox.size = Vector3(sub_boxes[o2 + 3] - sub_boxes[o2], sub_boxes[o2 + 4] - sub_boxes[o2 + 1],
+					sub_boxes[o2 + 3 + 2] - sub_boxes[o2 + 2])
+				var owner2: int = body.create_shape_owner(body)
+				body.shape_owner_add_shape(owner2, sbox)
+				body.shape_owner_set_transform(owner2, Transform3D(Basis(),
+					Vector3(sub_boxes[o2], sub_boxes[o2 + 1], sub_boxes[o2 + 2]) + sbox.size / 2))
 		mi.add_child(body)
 	_sec_nodes[sy] = mi
+
+static func sync_translucent(src: ShaderMaterial) -> void:
+	if _trans_mat == null or src == null:
+		return
+	for p: StringName in [&"atlas", &"sky_factor", &"tint_colors", &"tint_count", &"water_anim", &"water_frame"]:
+		_trans_mat.set_shader_parameter(p, src.get_shader_parameter(p))
+
+func _translucent_material() -> ShaderMaterial:
+	if _trans_mat == null:
+		_trans_mat = ShaderMaterial.new()
+		_trans_mat.shader = _TransShader
+	sync_translucent(Mc.world.block_material)
+	return _trans_mat
 
 func _collision_boxes(result: Dictionary) -> PackedInt32Array:
 	var sec_v: Variant = result.get("section")
@@ -93,6 +144,8 @@ func section_vertex_count(sy: int) -> int:
 	if mi == null or not is_instance_valid(mi):
 		return 0
 	var m: Mesh = mi.mesh
+	if m == null:
+		return 0
 	var n: int = 0
 	for s in range(m.get_surface_count()):
 		n += (m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()

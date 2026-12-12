@@ -17,6 +17,7 @@ const _SkyRig := preload("res://mc_engine/internal/sky_rig.gd")
 const _Weather := preload("res://mc_engine/internal/weather.gd")
 const _RandomTick := preload("res://mc_engine/internal/random_tick.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
 
@@ -223,6 +224,7 @@ func _on_tick(_n: int) -> void:
 	if not is_equal_approx(f, _sky_factor):
 		_sky_factor = f
 		_block_material.set_shader_parameter(&"sky_factor", f)
+	_ChunkView.sync_translucent(_block_material)
 	_update_sky_color(f)
 	_sky_rig_update()
 	_apply_camera_far()

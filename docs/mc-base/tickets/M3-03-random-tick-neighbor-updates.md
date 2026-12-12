@@ -46,3 +46,9 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`chunk_mesher.gd`、`mc_player.gd`、`mc_entity.gd`、`rule_defaults.gd`、`rules.json`。
 - 不运行 Godot / GUT；只写代码 + `npm run test:fast` + `npm run lint:gd`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash / 审查与验收 glm-5.4）
+
+- 审查微调：`block_updates.gd::_anchor_of` 将 `attach == "wall"` 判定提前到 `match def.support` 之前，确保带 `support = floor` 的壁挂火把按朝向锚墙。
+- 实测：`test_random_tick_neighbors.gd` **8/8 全绿**、`test_block_updates.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+
