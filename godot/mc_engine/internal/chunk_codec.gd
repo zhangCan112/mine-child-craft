@@ -71,6 +71,8 @@ static func _restore_props(props: Dictionary) -> Dictionary:
 		var v: Variant = props[k]
 		if v is String:
 			v = StringName(v)
+		elif v is float and is_equal_approx(v, floorf(v)):
+			v = int(v)
 		out[StringName(k)] = v
 	return out
 
