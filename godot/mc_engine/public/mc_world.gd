@@ -10,6 +10,8 @@ const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
 const _FluidEngine := preload("res://mc_engine/internal/fluid_engine.gd")
+const _ParticleEngine := preload("res://mc_engine/internal/particle_engine.gd")
+const _BlockOutline := preload("res://mc_engine/internal/block_outline.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
@@ -61,6 +63,8 @@ var _bridge = null
 
 var _block_updates = null
 var _fluid_engine = null
+var _particles = null
+var _outline = null
 var _pending_edits: Array[Dictionary] = []
 var _rng: RandomNumberGenerator = null
 
@@ -93,6 +97,14 @@ const _STAGE_RANK: Dictionary = {
 func _ready() -> void:
 	_block_updates = _BlockUpdates.new(self)
 	_fluid_engine = _FluidEngine.new()
+	_particles = _ParticleEngine.new()
+	_particles.name = "Particles"
+	_particles.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_particles)
+	_outline = _BlockOutline.new()
+	_outline.name = "BlockOutline"
+	_outline.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_outline)
 	Mc.clock.tick.connect(_on_tick)
 	_ensure_atlas()
 	_install_bridge.call_deferred()
@@ -628,6 +640,8 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_fluid_engine.clear()
+	_particles.clear()
+	_outline.clear()
 	_rng = null
 	if _chunk_root == null:
 		_chunk_root = Node3D.new()
@@ -659,6 +673,8 @@ func _end() -> void:
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
 	_fluid_engine.clear()
+	_particles.clear()
+	_outline.clear()
 	_rng = null
 	_underwater = false
 	if _env != null:

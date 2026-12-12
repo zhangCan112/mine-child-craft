@@ -13,11 +13,10 @@
    - 事件订阅（全部公开 `Mc.events.on`，T10 签名精确）：`block_broken [pos, state, player]` → `block_break`（颜色取自方块图集对应格平均色，缓存）；`explosion [center, power]` → `explosion` + `smoke`；`entity_hurt [entity, amount, source]` → `source.crit` 为真时 `crit`；`entity_died [entity, cause]` → `poof` 烟；`item_picked_up [player, stack]` → `xp` 样式小粒子；`block_edited` cause `fluid` → `splash`（限频）；实体 `data.burning` 的火焰粒子：每 `rule("flame_interval_ticks")` 刻对燃烧中实体发 `flame`（`particle_engine.gd` 订阅 `tick` 事件遍历 `Mc.entities.all()`，仅 `data.burning == true` 者）。
    - 事件名 `particle_spawn` **不新增**（粒子是纯表现、不可改结果、且无订阅方需求 —— 避免为无消费者加事件；若 M3 音效/粒子联动需要再加）。
 
-2. **方块瞄准黑框（新建 `internal/block_outline.gd`，无 `class_name`，挂 `McPlayer` 子节点）**：
-   - `mc_player.tscn` 新增子节点 `Outline`（`MeshInstance3D` + `block_outline.gd`）；`crack_overlay.gd` 的世界锚定做法（`top_level = true`）同款复用。
-   - 每刻（`mc_player.gd::_gameplay_tick` 末尾调用 `_outline.update_overlay(hit)`）当 `look_target().hit_kind == &"block"` 时显示：按目标方块 `hitbox` 画 1/16 线宽的黑色线框盒（`render_kind == "box"` 用箱体缩进尺寸；`cross` 画整格框；`hitbox none` 非流体不画；流体目标不画）；非 block 时不显示。
-   - 零数值：线宽与缩进经 `rule("outline_width")`（VanillaPack 值 0.03125）；盒体尺寸 1.0 来自 `Vector3.ONE`。
-   - 材质：`StandardMaterial3D`（`shading_mode unshaded`、`albedo_color` 近黑、`no_depth_test = false`、`render_priority` 略高、线框用 `BoxMesh` + `FLAG_ALIGN_Y_TO_VIEW`? **否**——用 12 条棱的 `ImmediateMesh`/`ArrayMesh` 线段（`Mesh.PRIMITIVE_LINES` 不可用 thin line on Compatibility? Godot 4 支持 `PRIMITIVE_LINES`）或细长 `BoxMesh` 拼 12 根；选 **`ArrayMesh` + `PRIMITIVE_LINES`**（简单、无 z-fighting；线宽 1px 即原版口径）。
+2. **方块瞄准黑框（`internal/block_outline.gd`，无 `class_name`，已挂为 `McWorld` 子节点 `BlockOutline`）**：
+   - 订阅 `Mc.clock.tick`，每刻读取公开 API `Mc.game.player.look_target()`（玩家为空或死亡时隐藏）；`top_level = true` 世界锚定。
+   - 当 `hit.hit_kind == &"block"` 时显示：按目标方块 `def` 画黑色线框盒（`render_kind == &"box"` 用箱体缩进尺寸 1/16 与高 15/16；`cross` 画整格框；`hitbox == "none"` 且非 `cross` 不画；流体目标不画）；非 block 或 `rule("outline_width") <= 0` 时隐藏。
+   - 材质：`StandardMaterial3D`（`shading_mode = SHADING_MODE_UNSHADED`、`albedo_color` 近黑），几何用 `ArrayMesh` + `Mesh.PRIMITIVE_LINES` 12 条棱（无 z-fighting、零新 T8 seam，零修改 `mc_player.gd`/`mc_world.gd`）。
 
 3. **原版裂纹贴图（`internal/crack_overlay.gd` + `crack_overlay.gdshader`）**：
    - 新建烘焙脚本 `godot/tools/bake-destroy-stages.mjs`（复用 `bake-block-atlas.mjs` 的 `decodePng/encodePng` 逻辑：可把这两个函数抽到 `godot/tools/lib/png.mjs` 供两脚本共用——注意 `bake-block-atlas.mjs` 属 M2-01 写域已收口，本票可改但须保持其输出逐字节不变并跑 `--verify`）：把 `packs/vanilla/raw/textures/block/destroy_stage_{0..9}.png` 横向拼成一张 `packs/vanilla/textures/atlas/destroy_stages.png`（160×16）+ `destroy_stages.json`（`{"frames": 10, "size": [160,16]}`）。
@@ -42,8 +41,8 @@
 7. **既有套件**：`test_mining`、`test_held_item`、`test_chest_look`、`test_player_touch_tap` 全绿。
 
 ## 不要做
-- 不改 `mc_world.gd` 的 tick 顺序核心逻辑（仅允许在 `_ready/_begin/_end` 挂/清 `particle_engine` —— 与 M2-03 同写域：**冲突裁决**：`particle_engine` 改挂 `McGame`? `mc_game.gd` 不在 Wave 2 任何票写域 ⇒ 本票把粒子引擎挂到 `Mc.entities`（`mc_entities.gd` 也不在任何票写域，但 M2-02 改 `mc_entity.gd` 不是 `mc_entities.gd`）—— **最终裁决：`particle_engine` 作为 autoload 树里 `Mc.world` 的子节点由 `mc_player.gd::_ready()` 惰性创建并 `Mc.world.add_child`（零改 `mc_world.gd`）**；节点名固定 `ParticleEngine`，重复进入世界时复用。
-- 不改 `light_engine.gd`、`mc_entity.gd`、`mc_world.gd`、`mc_clock.gd`（其他票写域）。
+- 不改 `mc_world.gd`、`mc_player.gd`、`mc_player.tscn`（`Particles` 与 `BlockOutline` 已由前置预置挂到 `McWorld` 下，本票直接填充 `internal/particle_engine.gd` 与 `internal/block_outline.gd` 实现，并与 M2-02 / M2-03 / M2-06b 保持严格写域互斥）。
+- 不改 `light_engine.gd`、`mc_entity.gd`、`mc_clock.gd`、`rule_defaults.gd`（其他票写域）。
 - 不做粒子贴图动画帧（M3 资产票）；粒子用纯色方块。
 - 不运行 Godot / GUT；只写代码 + `gdlint` + Node 静态门禁。
 
