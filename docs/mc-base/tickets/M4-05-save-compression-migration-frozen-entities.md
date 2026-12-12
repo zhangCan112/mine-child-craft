@@ -50,3 +50,9 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`chunk_column.gd`、`streamer.gd`、`nav_grid.gd`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查与联动同步：`save_archive.gd::_validated` 放宽为 `_Format.is_supported(...)` 兼容 v1 ZIP 导入；`test_save.gd:112` 版本断言同步升至 `2`；`test_save_v2_migration_chunks.gd` 登记入 `SHARED_USER_DIR` 并修正 v1 列坐标 `(5, -64, 0)` 与清场调用 `Mc.entities._clear_all()`。
+- 实测：`test_save_v2_migration_chunks.gd` **4/4 全绿**、`test_save.gd` **6/6 全绿**、`test_save_archive.gd` **4/4 全绿**、`test_t4_trial_pack.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Nav3D := preload("res://mc_engine/internal/nav_3d.gd")
 
 const GRID_SIZE := 48
 const PATH_MAX := 64
@@ -19,6 +21,7 @@ var _path: Array[Dictionary] = []
 var _active := false
 var _dirty := true
 var _evt_sub := -1
+var _wish_y_nav := false
 
 func _init(e: McEntity) -> void:
 	_e = e
@@ -76,6 +79,8 @@ func nav_to(target: Vector3) -> void:
 	if not (_in_bounds(from) and _in_bounds(to)):
 		_fail()
 		return
+	if bool(_Rule.value(&"nav_3d_enabled")) and _try_nav_3d(target):
+		return
 	if not (_walk.get(to, false)):
 		to = _near_walkable(to)
 		if to.x < 0:
@@ -111,6 +116,7 @@ func nav_to(target: Vector3) -> void:
 func stop_nav() -> void:
 	_path.clear()
 	_active = false
+	_set_climb_y(false)
 	_e._wish = Vector3.ZERO
 
 func progress() -> void:
@@ -121,12 +127,13 @@ func progress() -> void:
 		var wp: Dictionary = _path[0]
 		var wpos: Vector3 = wp.pos
 		var dh := Vector2(p.x - wpos.x, p.z - wpos.z).length()
-		if dh < WAYPOINT_EPS:
+		if dh < WAYPOINT_EPS and _climb_settled(wp, p, wpos):
 			_path.pop_front()
 		else:
 			break
 	if _path.is_empty():
 		_active = false
+		_set_climb_y(false)
 		_e._nav_finish(true)
 		return
 	_step()
@@ -138,12 +145,50 @@ func _step() -> void:
 	_e._wish = dir.normalized() if dir.length() > 0 else Vector3.ZERO
 	if wp.jump:
 		_e._jump_req = true
+	_set_climb_y(wp.has("climb") and bool(wp.get("climb", false)))
 
 func _fail() -> void:
 	_path.clear()
 	_active = false
+	_set_climb_y(false)
 	_e._wish = Vector3.ZERO
 	_e._nav_finish(false)
+
+func _try_nav_3d(target: Vector3) -> bool:
+	var from := _Topo.floor_pos(_e.global_position)
+	var to := _Topo.floor_pos(target)
+	var opts := {
+		"entity_height": maxi(ceili(_e.def.hitbox.y), 1),
+		"can_climb": bool(_e.data.get("can_climb", true)),
+		"can_open_doors": bool(_e.data.get("can_open_doors", false)),
+	}
+	var p3 := _Nav3D.find_path(from, to, opts)
+	if p3.is_empty() or p3.size() > PATH_MAX:
+		return false
+	if p3.size() <= 1:
+		_path.clear()
+		_active = false
+		_set_climb_y(false)
+		_e._wish = Vector3.ZERO
+		_e._nav_finish(true)
+		return true
+	_path = p3
+	_active = true
+	_step()
+	return true
+
+func _set_climb_y(on: bool) -> void:
+	if on:
+		_e.data["wish_y"] = float(_Rule.value(&"climb_speed"))
+		_wish_y_nav = true
+	elif _wish_y_nav:
+		_e.data.erase("wish_y")
+		_wish_y_nav = false
+
+func _climb_settled(wp: Dictionary, p: Vector3, wpos: Vector3) -> bool:
+	if not wp.has("climb") or not bool(wp.get("climb", false)):
+		return true
+	return absf(p.y - wpos.y) < WAYPOINT_EPS
 
 static var _ground_cache: Dictionary = {}
 static var _cache_world = null

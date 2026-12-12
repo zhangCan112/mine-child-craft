@@ -3,8 +3,10 @@ extends RefCounted
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Section := preload("res://mc_engine/internal/section.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
-static func encode(col: RefCounted) -> Dictionary:
+static func encode(col: RefCounted, col_entities: Array = []) -> Dictionary:
+	var compress := bool(_Rule.value(&"save_compression"))
 	var sections: Dictionary = {}
 	for sy in range(_Column._SECTION_COUNT):
 		var sec = col.section_at(sy)
@@ -20,9 +22,14 @@ static func encode(col: RefCounted) -> Dictionary:
 			pal.append([String(s.def_id), s.props.duplicate()])
 		sections[str(sy)] = {
 			"pal": pal,
-			"ids": Marshalls.raw_to_base64(sec.ids),
+			"ids": _pack_bytes(sec.ids, compress),
+			"codec": "deflate" if compress else "raw",
 		}
-	return {"cx": col.cx, "cz": col.cz, "sections": sections}
+	var out := {"cx": col.cx, "cz": col.cz, "sections": sections}
+	_write_biomes(out, col, compress)
+	if not col_entities.is_empty():
+		out["entities"] = col_entities
+	return out
 
 static func decode(dict: Dictionary) -> RefCounted:
 	var col: RefCounted = _Column.new(int(dict.get("cx", 0)), int(dict.get("cz", 0)))
@@ -55,15 +62,61 @@ static func decode(dict: Dictionary) -> RefCounted:
 		if pal.is_empty():
 			pal.append(_Section._AIR)
 		sec.pal = pal
-		var ids_v: Variant = sec_v.get("ids", "")
-		var ids := Marshalls.base64_to_raw(str(ids_v))
+		var ids := _unpack_bytes(str(sec_v.get("ids", "")), str(sec_v.get("codec", "raw")),
+			_Section._CELLS)
 		if ids.size() == _Section._CELLS:
 			sec.ids = ids
+	_restore_biomes(col, dict)
 	_recompute_heightmap(col)
 	col.state = _Column._LOADING
 	col.modified = true
 	col.save_dirty = false
 	return col
+
+static func decode_entities(dict: Dictionary) -> Array:
+	var v: Variant = dict.get("entities", [])
+	if v is Array:
+		var arr: Array = v
+		return arr
+	return []
+
+static func _pack_bytes(data: PackedByteArray, compress: bool) -> String:
+	if compress:
+		return Marshalls.raw_to_base64(data.compress(FileAccess.COMPRESSION_DEFLATE))
+	return Marshalls.raw_to_base64(data)
+
+static func _unpack_bytes(b64: String, codec: String, expect: int) -> PackedByteArray:
+	var raw := Marshalls.base64_to_raw(b64)
+	if raw.is_empty() or codec != "deflate":
+		return raw
+	return raw.decompress(expect, FileAccess.COMPRESSION_DEFLATE)
+
+static func _write_biomes(out: Dictionary, col: RefCounted, compress: bool) -> void:
+	if col.biomes.is_empty() or col.biome_pal.is_empty():
+		return
+	var pal: Array = []
+	for id: StringName in col.biome_pal:
+		pal.append(String(id))
+	out["biome_pal"] = pal
+	out["biomes"] = _pack_bytes(col.biomes, compress)
+	out["biomes_codec"] = "deflate" if compress else "raw"
+
+static func _restore_biomes(col: RefCounted, dict: Dictionary) -> void:
+	var pal_v: Variant = dict.get("biome_pal", [])
+	var bio_v: Variant = dict.get("biomes", "")
+	if not (pal_v is Array) or not (bio_v is String) or (bio_v as String).is_empty():
+		return
+	var expect := 4 * 4 * 4 * _Column._SECTION_COUNT
+	var bio := _unpack_bytes(bio_v, str(dict.get("biomes_codec", "raw")), expect)
+	if bio.size() != expect:
+		return
+	var pal: Array[StringName] = []
+	for v: Variant in pal_v:
+		pal.append(StringName(str(v)))
+	if pal.is_empty():
+		return
+	col.biome_pal = pal
+	col.biomes = bio
 
 static func _restore_props(props: Dictionary) -> Dictionary:
 	var out: Dictionary = {}

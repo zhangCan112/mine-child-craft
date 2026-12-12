@@ -1,6 +1,9 @@
 extends RefCounted
 
-const _FORMAT: int = 1
+const _FORMAT: int = 2
+
+static func is_supported(fmt: int) -> bool:
+	return fmt >= 1 and fmt <= _FORMAT
 
 static func slot_dir(slot: int) -> String:
 	return "user://mc/slot%d/" % slot

@@ -19,6 +19,8 @@ var _seq: int = 0
 
 var _pending: Dictionary = {}
 
+var _frozen_unknown: Array[Dictionary] = []
+
 var _test_player: Node = null
 
 var _visual_cache: Dictionary = {}
@@ -59,6 +61,35 @@ func register(def: McEntityDef) -> void:
 		return
 	_defs[def.id] = def
 	_def_owner[def.id] = _loading_id
+	_thaw_unknown(def.id)
+
+func _thaw_unknown(id: StringName) -> void:
+	if _frozen_unknown.is_empty():
+		return
+	var stay: Array[Dictionary] = []
+	for entry_v in _frozen_unknown:
+		var entry: Dictionary = entry_v
+		if StringName(String(entry.get("id", ""))) != id:
+			stay.append(entry)
+			continue
+		_restore_entry(id, entry)
+	_frozen_unknown = stay
+
+func _restore_entry(id: StringName, entry: Dictionary) -> void:
+	var pos_a: Array = entry.get("pos", [0, 0, 0])
+	var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+	var data_v: Variant = entry.get("data", {})
+	var data: Dictionary = data_v if data_v is Dictionary else {}
+	if data.has("stack") and data["stack"] is Dictionary:
+		var s: Dictionary = data["stack"]
+		s["item_id"] = StringName(String(s.get("item_id", "")))
+	var c: Vector2i = _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
+	if Mc.world != null and Mc.world.is_loaded(c):
+		spawn(id, pos, data)
+		return
+	if not _pending.has(c):
+		_pending[c] = []
+	_pending[c].append({"id": String(id), "pos": [pos.x, pos.y, pos.z], "data": data})
 
 func _begin_pack(id: StringName) -> void:
 	_loading_id = id
@@ -224,20 +255,30 @@ func _clear_all(_args: Array = []) -> void:
 		e.despawn(false)
 	_list.clear()
 	_pending.clear()
+	_frozen_unknown.clear()
 
 func _save_list() -> Array:
 	var out: Array = []
 	for e in _list:
 		if not is_instance_valid(e) or e.def == null:
 			continue
-		if e.def.kind != &"item" and e.def.kind != &"xp_orb":
+		if not _is_persistent(e):
 			continue
 		out.append({
 			"id": String(e.def.id),
 			"pos": [e.position.x, e.position.y, e.position.z],
 			"data": _data_to_save(e.data),
 		})
+	for entry_v in _frozen_unknown:
+		if entry_v is Dictionary:
+			out.append(entry_v)
 	return out
+
+func _is_persistent(e: McEntity) -> bool:
+	var k: StringName = e.def.kind
+	if k == &"item" or k == &"xp_orb" or k == &"falling_block" or k == &"tnt":
+		return true
+	return k == &"mob" and bool(e.data.get("persistent", false))
 
 func _data_to_save(data: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
@@ -260,20 +301,10 @@ func _load_list(list: Array) -> void:
 			continue
 		var entry: Dictionary = entry_v
 		var id := StringName(String(entry.get("id", "")))
-		var pos_a: Array = entry.get("pos", [0, 0, 0])
-		var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
-		var data_v: Variant = entry.get("data", {})
-		var data: Dictionary = data_v if data_v is Dictionary else {}
-		if data.has("stack") and data["stack"] is Dictionary:
-			var s: Dictionary = data["stack"]
-			s["item_id"] = StringName(String(s.get("item_id", "")))
-		var c: Vector2i = _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
-		if Mc.world != null and Mc.world.is_loaded(c):
-			spawn(id, pos, data)
-		else:
-			if not _pending.has(c):
-				_pending[c] = []
-			_pending[c].append({"id": String(id), "pos": [pos.x, pos.y, pos.z], "data": data})
+		if not _defs.has(id):
+			_frozen_unknown.append(entry)
+			continue
+		_restore_entry(id, entry)
 
 func _physics_process(_delta: float) -> void:
 	_prewarm_drive()

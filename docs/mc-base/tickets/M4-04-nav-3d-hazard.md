@@ -43,3 +43,9 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`mc_entity.gd`、`streamer.gd`、`chunk_codec.gd`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查调整：`nav_grid.gd::_try_nav_3d` 透传 `can_climb`（缺省 `true`）与 `can_open_doors`（来自 `e.data`）；`test_nav_3d_hazard.gd` 补齐真实台阶墙体与 `_loading_id` 注册窗口及 2D 柱位口径。
+- 实测：`test_nav_3d_hazard.gd` **13/13 全绿**、`test_goals_move.gd` **10/10 全绿**、`test_goal_selector.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

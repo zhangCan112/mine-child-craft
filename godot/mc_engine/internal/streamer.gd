@@ -8,6 +8,8 @@ const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const _CustomMesher := preload("res://mc_engine/internal/custom_mesher.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
 
 var _world = null
 var _sched = null
@@ -32,6 +34,8 @@ var _executor: Callable = Callable()
 var frozen: bool = false
 
 const HANDLED := "__mc_bridge_handled__"
+
+const _TINT_CHANNELS: Array[StringName] = [&"grass", &"foliage", &"water"]
 
 func attach(world, scheduler) -> void:
 	_world = world
@@ -310,6 +314,25 @@ func _mesh_augment(c: Vector2i, sy: int, sec, res: Dictionary) -> void:
 		res["faces"] = int(res.get("faces", 0)) + int(custom.get("faces", 0))
 	res["sub_boxes"] = _CustomMesher.sub_collision_boxes(sec)
 
+func _section_biome_tint(c: Vector2i, sy: int) -> Dictionary:
+	var colors_v: Variant = _Rule.value(&"biome_colors")
+	if not (colors_v is Dictionary) or (colors_v as Dictionary).is_empty():
+		return {}
+	var col = _world._column_at(c)
+	if col == null or not _has_biome_cells(col):
+		return {}
+	var y: int = sy * WorldTopology._SECTION + WorldTopology._SECTION / 2 + WorldTopology._MIN_Y
+	var out := {}
+	for ch: StringName in _TINT_CHANNELS:
+		out[String(ch)] = _BiomeBlend.section_tint_color(_world, c.x, c.y, y, ch, Color(0, 0, 0))
+	return out
+
+func _has_biome_cells(col) -> bool:
+	for b: int in col.biomes:
+		if b != 0:
+			return true
+	return false
+
 func _build_light_border(c: Vector2i, sy: int) -> Array:
 	var sky_b: Array = []
 	var block_b: Array = []
@@ -438,6 +461,9 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 				rd["section"] = sec
 				rd["solid_pal"] = _pal_table(sec, "solid")
 				_mesh_augment(c, sy, sec, rd)
+				var tint := _section_biome_tint(c, sy)
+				if not tint.is_empty():
+					rd["biome_tint"] = tint
 			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
 	if col.state >= Column._READY:
 		return

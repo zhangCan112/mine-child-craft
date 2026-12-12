@@ -109,7 +109,7 @@ func test_save_roundtrip() -> void:
 	assert_eq(lst.size(), 1, "list 1 项")
 	assert_eq(lst[0].slot, 1, "list slot")
 	assert_eq(lst[0].saved_tick, saved_tick, "list saved_tick == save 时 tick")
-	assert_eq(lst[0].version, 1, "list version = 1")
+	assert_eq(lst[0].version, 2, "list version = 2")
 	assert_true(Mc.save.has(1), "has(1) 真")
 	var end_ok: bool = await Mc.game.end_world(true)
 	assert_true(end_ok, "end_world(true) done")

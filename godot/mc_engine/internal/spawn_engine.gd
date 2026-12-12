@@ -92,7 +92,8 @@ static func on_column_generated(world, col, c: Vector2i, rng: RandomNumberGenera
 		var pos := _pick_y(world, col, c, lx, lz, _HEAD_CELLS)
 		if pos == Vector3.ZERO:
 			continue
-		var def := _pick_def(r, &"passive")
+		var biome: StringName = world.get_biome(_Topo.floor_pos(pos))
+		var def := _pick_def(r, &"passive", biome)
 		if def == null:
 			return
 		var ctx := _build_ctx(world, pos, col, c, lx, lz, chunk_count, &"passive", true)
@@ -134,14 +135,15 @@ static func _try_chunk(world, player: Node3D, c: Vector2i,
 	var d := pos.distance_to(player.global_position)
 	if d < min_d or d >= max_d:
 		return
-	var def := _pick_def(rng, category)
+	var biome: StringName = world.get_biome(_Topo.floor_pos(pos))
+	var def := _pick_def(rng, category, biome)
 	var ctx := _build_ctx(world, pos, col, c, lx, lz, chunk_count, category)
 	var can_spawn := Mc.hooks.get_hook(&"can_spawn")
 	if not can_spawn.is_valid() or not bool(can_spawn.call(def, pos, ctx)):
 		return
 	_spawn_group(world, player, def, pos, col, c, chunk_count, rng, can_spawn, category)
 
-static func _pick_def(rng: RandomNumberGenerator, category := &"hostile") -> McEntityDef:
+static func _generic_table(category: StringName) -> Dictionary:
 	var merged := {}
 	if category == &"hostile":
 		var table: Dictionary = _Rule.value(&"spawn_table").get(String(_BIOME), {})
@@ -154,6 +156,35 @@ static func _pick_def(rng: RandomNumberGenerator, category := &"hostile") -> McE
 		if t2 is Dictionary:
 			for k_v: Variant in (t2 as Dictionary).keys():
 				merged[k_v] = int((t2 as Dictionary)[k_v])
+	return merged
+
+static func _biome_table(category: StringName, biome: StringName) -> Dictionary:
+	if biome == &"":
+		return {}
+	var all_v: Variant = _Rule.value(&"biome_spawn_tables")
+	if not (all_v is Dictionary):
+		return {}
+	var biomes: Dictionary = all_v
+	var sub_v: Variant = biomes.get(biome)
+	if sub_v == null:
+		sub_v = biomes.get(String(biome))
+	if not (sub_v is Dictionary):
+		return {}
+	var cats: Dictionary = sub_v
+	var t_v: Variant = cats.get(category)
+	if t_v == null:
+		t_v = cats.get(String(category))
+	if not (t_v is Dictionary) or (t_v as Dictionary).is_empty():
+		return {}
+	var out := {}
+	for k_v: Variant in (t_v as Dictionary).keys():
+		out[k_v] = int((t_v as Dictionary)[k_v])
+	return out
+
+static func _pick_def(rng: RandomNumberGenerator, category := &"hostile", biome := &"") -> McEntityDef:
+	var merged := _biome_table(category, biome)
+	if merged.is_empty():
+		merged = _generic_table(category)
 	var total := 0
 	for w_v: Variant in merged.values():
 		total += int(w_v)
@@ -176,18 +207,10 @@ static func _pick_def(rng: RandomNumberGenerator, category := &"hostile") -> McE
 			continue
 	return null
 
-static func _table_weight_total(category: StringName) -> int:
-	var merged := {}
-	if category == &"hostile":
-		var table: Dictionary = _Rule.value(&"spawn_table").get(String(_BIOME), {})
-		for k_v: Variant in table.keys():
-			merged[k_v] = int(table[k_v])
-		for k_v: Variant in _Rule.value(&"spawn_table_extra").keys():
-			merged[k_v] = int(_Rule.value(&"spawn_table_extra")[k_v])
-	else:
-		var t2: Variant = _Rule.value(_table_key(category))
-		if t2 is Dictionary:
-			merged = t2
+static func _table_weight_total(category: StringName, biome := &"") -> int:
+	var merged := _biome_table(category, biome)
+	if merged.is_empty():
+		merged = _generic_table(category)
 	var total := 0
 	for w_v: Variant in merged.values():
 		total += int(w_v)
@@ -250,12 +273,15 @@ static func _build_ctx(world, pos: Vector3, col, c: Vector2i, lx: int, lz: int,
 	var foot = world.get_block(Vector3i(pi.x, pi.y - 1, pi.z))
 	if foot != null:
 		ground = foot.def_id
+	var b: StringName = world.get_biome(pi)
+	if b == &"":
+		b = _BIOME
 	var ctx := {
 		"category_count": Mc.entities.count_in(category),
 		"block_light": world.get_block_light(pi),
 		"sky_light": world.get_sky_light(pi),
 		"is_surface": pos.y >= float(h - 2),
-		"biome": _BIOME,
+		"biome": b,
 		"chunk_count": chunk_count,
 		"ground": ground,
 	}

@@ -5,6 +5,8 @@ const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _Format := preload("res://mc_engine/internal/save_format.gd")
 const _Codec := preload("res://mc_engine/internal/chunk_codec.gd")
 const _Archive := preload("res://mc_engine/internal/save_archive.gd")
+const _Migration := preload("res://mc_engine/internal/save_migration.gd")
+const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 
 var _fragments: Dictionary = {}
 
@@ -31,10 +33,9 @@ func save(slot: int = -1) -> Signal:
 	return shot.done
 
 func load(slot: int) -> bool:
-	var meta := _Format.read_json(_Format.meta_path(slot))
-	var format: int = int(meta.get("format", 0))
-	if format != _Format._FORMAT:
-		push_warning("McSave：slot %d 元数据 format = %d ≠ %d，拒绝载入" % [slot, format, _Format._FORMAT])
+	var meta := _Migration.migrate_meta(_Format.read_json(_Format.meta_path(slot)))
+	if meta.is_empty():
+		push_warning("McSave：slot %d 元数据缺失或版本不支持，拒绝载入" % slot)
 		return false
 	var sp := Vector3.ZERO
 	var sp_v: Variant = meta.get("spawn_point")
@@ -43,6 +44,7 @@ func load(slot: int) -> bool:
 		sp = Vector3(float(a[0]), float(a[1]), float(a[2]))
 	Mc.world._begin(int(meta.get("seed", 0)), sp)
 	var dir := _Format.slot_dir(slot)
+	var col_ents: Array = []
 	if DirAccess.dir_exists_absolute(dir):
 		for f: String in DirAccess.get_files_at(dir):
 			if not f.begins_with("c_") or not f.ends_with(".json"):
@@ -51,10 +53,13 @@ func load(slot: int) -> bool:
 			if dict.is_empty():
 				push_warning("McSave：列文件坏（%s），该列按生成器重生成" % f)
 				continue
-			var col = _Codec.decode(dict)
+			var col = _Codec.decode(_Migration.migrate_chunk(dict))
+			col_ents.append_array(_Codec.decode_entities(dict))
 			Mc.world._put_column(Vector2i(col.cx, col.cz), col)
 	var entities_v: Variant = meta.get("entities", [])
-	Mc.entities._load_list(entities_v if entities_v is Array else [])
+	var all_ents: Array = entities_v if entities_v is Array else []
+	all_ents.append_array(col_ents)
+	Mc.entities._load_list(all_ents)
 	_loaded_player = meta.get("player")
 	Mc.clock.tick_count = int(meta.get("tick_count", 0))
 	Mc.clock.time_of_day = int(meta.get("time_of_day", 0))
@@ -228,6 +233,8 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 	var entities_list: Array = []
 	if Mc.entities != null:
 		entities_list = Mc.entities._save_list()
+	var cols: Dictionary = Mc.world._columns
+	var groups := _split_entities(entities_list, cols)
 	var frags: Dictionary = {}
 	for id: StringName in _fragments:
 		var cb: Callable = _fragments[id].on_save
@@ -242,20 +249,22 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		"time_of_day": Mc.clock.time_of_day,
 		"spawn_point": [sp.x, sp.y, sp.z],
 		"player": player_dict,
-		"entities": entities_list,
+		"entities": groups["loose"],
 		"fragments": frags,
 	}
 	if not _Format.write_json(_Format.meta_path(s), meta):
 		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
 		ok = false
-	var cols: Dictionary = Mc.world._columns
 	for c: Vector2i in cols.keys():
 		var col = cols[c]
-		if col.modified and col.save_dirty:
-			if not _Format.write_json(_Format.chunk_path(s, col.cx, col.cz), _Codec.encode(col)):
-				push_error("McSave：列写盘失败 %s" % _Format.chunk_path(s, col.cx, col.cz))
-				ok = false
-			col.save_dirty = false
+		if not col.modified:
+			continue
+		var col_ents: Array = (groups["by_chunk"] as Dictionary).get(c, [])
+		if not _Format.write_json(_Format.chunk_path(s, col.cx, col.cz),
+				_Codec.encode(col, col_ents)):
+			push_error("McSave：列写盘失败 %s" % _Format.chunk_path(s, col.cx, col.cz))
+			ok = false
+		col.save_dirty = false
 	_freeze(false)
 	Mc.events.emit(&"save_saved", [s])
 	if OS.has_feature("web"):
@@ -274,6 +283,23 @@ func _freeze(on: bool) -> void:
 			Mc.game._streamer.frozen = on
 		if Mc.game._scheduler != null:
 			Mc.game._scheduler.set_process(not on)
+
+func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
+	var by_chunk: Dictionary = {}
+	var loose: Array = []
+	for entry_v: Variant in list:
+		var entry: Dictionary = entry_v
+		var pos_a: Array = entry.get("pos", [0, 0, 0])
+		var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+		var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
+		var col_v: Variant = cols.get(c)
+		if col_v == null or not col_v.modified:
+			loose.append(entry)
+			continue
+		if not by_chunk.has(c):
+			by_chunk[c] = []
+		(by_chunk[c] as Array).append(entry)
+	return {"by_chunk": by_chunk, "loose": loose}
 
 func _on_world_started(_seed: int, _slot: int) -> void:
 	var pd: Variant = _loaded_player

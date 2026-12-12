@@ -33,3 +33,9 @@
 ## 不要做
 - 不修改 `chunk_mesher.gd`、`mc_world.gd`、`chunk_column.gd`、`chunk_codec.gd`、`nav_grid.gd`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查补充：`spawn_engine.gd` 在 `on_column_generated` 与 `_try_chunk` 实调 `_pick_def` 时补传 `world.get_biome(_Topo.floor_pos(pos))`，确保世界真实刷怪按群系覆写表生效。
+- 实测：`test_biome_storage_blend.gd` **7/7 全绿**、`npm run test:fast` 78/78、`npm run lint:gd` 零告警、`bridge-parity` 5/5 全绿。
+

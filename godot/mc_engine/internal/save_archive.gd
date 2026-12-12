@@ -108,7 +108,7 @@ static func _validated(reader: ZIPReader) -> Dictionary:
 			payload.append(name)
 			continue
 		return {}
-	if not seen_meta or int(meta.get("format", 0)) != _Format._FORMAT:
+	if not seen_meta or not _Format.is_supported(int(meta.get("format", 0))):
 		return {}
 	return {"meta": meta, "payload": payload}
 
