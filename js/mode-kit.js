@@ -252,8 +252,10 @@ function mkShapeResolve() {
 function editHit(button, hit, placeId, opts) {
   if (!hit) return null;
   if (button === 0) {
-    /* 世界底层保护(儿童口径, 建造既有守卫) */
-    if (hit.y === 0) {
+    /* 世界底层与绝对基岩保护(儿童口径, 建造既有守卫): y===0 或基岩块均不可挖 */
+    const isBedrock = typeof B_BEDROCK === 'number' && typeof getBlock === 'function' &&
+        getBlock(hit.x, hit.y, hit.z) === B_BEDROCK;
+    if (hit.y === 0 || isBedrock) {
       if (typeof showToast === 'function') showToast('🪨 底层基岩挖不动哦');
       return null;
     }
@@ -314,6 +316,8 @@ function mkHoldMine(fire) {
       const aim = CameraRig.aim(camera);
       const hit = raycastVoxel(aim.origin, aim.dir, PLAYER.reach);
       if (!hit || hit.y === 0) return; /* 指空/底层: 静默等下一拍 */
+      if (typeof B_BEDROCK === 'number' && typeof getBlock === 'function' &&
+          getBlock(hit.x, hit.y, hit.z) === B_BEDROCK) return; /* 绝对基岩: 静默等下一拍 */
       fire(hit);
     },
   };

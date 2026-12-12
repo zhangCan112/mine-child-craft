@@ -33,7 +33,7 @@ function loadCfg() {
     B_SPAWNER, B_LOOT_CHEST, B_LOOT_CHEST_SMALL, B_ANCIENT_DEBRIS, B_SNOWY_LEAVES,
     B_IRON_BLOCK, B_PUMPKIN, B_CARVED_PUMPKIN, B_PINK_WOOL,
     B_ROOF_TILE, B_GATE_SIGN, B_CAMPFIRE, B_CAMPFIRE_OUT,
-    B_BIRCH_LOG, B_BIRCH_LEAVES, B_RAIL_OLD, B_PINE_LEAVES,
+    B_BIRCH_LOG, B_BIRCH_LEAVES, B_RAIL_OLD, B_PINE_LEAVES, B_BEDROCK,
     B_TNT,
   };`, ctx);
   /* T-W6a 格内细件 15 常量(83~97): 红阶未注册——safe 取值(eval typeof 门),
@@ -131,6 +131,7 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   assert.strictEqual(c.B_BIRCH_LEAVES, 99, '白桦叶占 99(T-FOR-16 两件连号)');
   assert.strictEqual(c.B_RAIL_OLD, 100, '锈蚀轨道占 100(T-FOR-12; 一轮票面 98, 二轮合并与白桦撞号让位改 100, 非枚举注册不入 Object.keys)');
   assert.strictEqual(c.B_PINE_LEAVES, 101, '松叶占 101(改造 D1 勘误 ⑪ / §6.1 #9, D1-impl-2; 100 被锈蚀轨道占故跳一位)');
+  assert.strictEqual(c.B_BEDROCK, 102, '基岩占 102(建造模式底层绝对基岩票, 号段顺延)');
   assert.strictEqual(c.B_IRON_BLOCK, 75, '铁块占 75(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_PUMPKIN, 76, '南瓜占 76(mob-crafting T1 号段顺延)');
   assert.strictEqual(c.B_CARVED_PUMPKIN, 77, '雕刻南瓜占 77(mob-crafting T1 号段顺延)');
@@ -148,9 +149,22 @@ test('门/玻璃板常量与 id 一一对应: 64~68 顺延(63 已被熄门 B_POR
   for (const id of Object.keys(c.BLOCKS)) {
     /* 号段红线同批转 97→99(T-FOR-16 白桦两件 98/99 顺延; config 注释「号段
        测试同批转」协议: 号段演进随携带新 id 的票同批更新本界) → 101(D1-impl-2
-       松叶顺延; 100 = 锈蚀轨道非枚举注册不入 Object.keys) */
-    assert.ok(Number(id) <= 101, 'BLOCKS 出现 102+ 方块 id: ' + id + '(号段红线, D1-impl-2 转 101)');
+       松叶顺延; 100 = 锈蚀轨道非枚举注册不入 Object.keys) → 102(建造底层基岩) */
+    assert.ok(Number(id) <= 102, 'BLOCKS 出现 103+ 方块 id: ' + id + '(号段红线, 建造基岩转 102)');
   }
+});
+
+test('基岩字段(B_BEDROCK=102): 声明式不可破坏(无 hard/drop) · 全实心不透明 · 无级联/覆盖/光源旗标', () => {
+  const c = loadCfg();
+  const b = c.BLOCKS[c.B_BEDROCK];
+  assert.ok(b, 'BLOCKS[B_BEDROCK] 应有定义');
+  assert.strictEqual(b.name, '基岩');
+  assert.deepEqual(b.all, [0.24, 0.24, 0.26], '基岩暗灰基色');
+  assert.ok(!('hard' in b), '无 hard = 声明式不可破坏(TNT 免疫 + 探险不可挖)');
+  assert.ok(!('drop' in b), '无 drop(不掉落不进背包)');
+  assert.strictEqual(b.solid, undefined, '缺省实心(承重/挡人/挡流体)');
+  assert.ok(!b.thin && !b.glass && !b.replaceable && !b.light, '整块不透明不可替换不发光');
+  assert.ok(!b.fell && !b.need && !b.fall, '无级联旗标(永不塌不落)');
 });
 
 /* ============ 格内细件 id 段(83~97, T-W6a 格内细件 a: D1 结构即 id) ============ */

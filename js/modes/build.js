@@ -157,7 +157,7 @@ function propBoulder(cx, cz, rad) {
   }
 }
 
-/* 平坦草原: 顶 y=grassY 草地, 下 4 层泥土, 其下石头; 保护区内不种树
+/* 平坦草原: 顶 y=grassY 草地, 下 4 层泥土, 其下石头, 最底 y=0 整层绝对基岩; 保护区内不种树
    (垫片帧契约: 场景代码只说内容坐标——循环直接迭代内容 cx/cz, 覆盖全域
    世界窗 [−o, 尺寸−o); 判据与野树散列吃内容坐标, 野树集合随核平移逐棵
    不变; 保护矩形字面量是内容坐标原样不动; 树传 org=偏移原点——写入走
@@ -165,7 +165,8 @@ function propBoulder(cx, cz, rad) {
 function buildGrassField(grassY, px1, pz1, px2, pz2) {
   for (let cx=-bfX; cx<WORLD_W-bfX; cx++) {
     for (let cz=-bfZ; cz<WORLD_D-bfZ; cz++) {
-      for (let y=0; y<=grassY-5; y++) bPut(cx, y, cz, 3);
+      bPut(cx, 0, cz, B_BEDROCK); /* y=0 绝对基岩底板: 不可挖、TNT 不可炸穿 */
+      for (let y=1; y<=grassY-5; y++) bPut(cx, y, cz, 3);
       for (let y=grassY-4; y<grassY; y++) bPut(cx, y, cz, 2);
       bPut(cx, grassY, cz, 1);
       if ((cx<px1||cx>px2||cz<pz1||cz>pz2) &&
@@ -463,16 +464,35 @@ function buildLoadSave() {
   return null;
 }
 
+/* 旧档底板自愈(底层绝对基岩票): 历史存档若曾被 TNT 在 y=0 炸出坑洞(或落水),
+   删掉账本里的 y<=0 条目, 并在重放写入侧再兜一层 y>0 门禁——确保重进自动封好
+   最底层基岩, 不留虚空洞, 也不再白占云存档额度与已建造计数。 */
+function buildHealBedrockEdits(edits) {
+  for (const k of [...edits.keys()]) {
+    const i1 = k.indexOf(',');
+    const i2 = k.indexOf(',', i1 + 1);
+    if (i1 >= 0 && i2 > i1 && +k.slice(i1 + 1, i2) <= 0) edits.delete(k);
+  }
+}
+
 /* 加载场景: 生成 → 应用玩家改动 → 重建 → 出生 */
 function buildLoadScene(id) {
   const sc = BUILD_SCENES.find((s)=>s.id===id) || BUILD_SCENES[0];
   buildTntReset(); /* 引信不跨场(换图/重进即清, TNT 链段) */
   buildSceneId = sc.id;
   if (!buildEdits[sc.id]) buildEdits[sc.id] = new Map();
+  buildHealBedrockEdits(buildEdits[sc.id]); /* 旧档自愈: 清掉曾被炸穿的 y=0 残留账 */
   buildJournal.edits = buildEdits[sc.id]; /* 当前桶换装进 journal(记账/重放/尺寸全走它) */
   loadScene(()=>{
     sc.build();
-    buildJournal.replay({block: setBlockRaw, fluid: setFluidLv}); /* 双通道重放(liquid D8): 流体格→方块+水位 */
+    buildJournal.replay({
+      block: (x, y, z, bid) => {
+        if (y > 0) setBlockRaw(x, y, z, bid);
+      },
+      fluid: (x, y, z, lv) => {
+        if (y > 0) setFluidLv(x, y, z, lv);
+      },
+    }); /* 双通道重放(liquid D8): 流体格→方块+水位; y=0 绝对基岩永不被覆写 */
   });
   buildSpawnAt(sc);
   buildJournal.touch(); // 记住当前场景(scene 随档走, 脏标驱动 5s 节流)
@@ -578,6 +598,7 @@ function buildTntReset() {
 }
 /* 点击点燃(手持任意); 同格重复点击不叠加 */
 function buildIgnite(x, y, z) {
+  if (y <= 0) return; /* y=0 绝对基岩层不参与 TNT 点燃 */
   for (const f of buildFuses) {
     if (f.x === x && f.y === y && f.z === z) return;
   }
@@ -638,6 +659,7 @@ function buildTntCluster(x, y, z) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dz = -r; dz <= r; dz++) {
         const bx = x + dx; const by = y + dy; const bz = z + dz;
+        if (by <= 0) continue; /* y=0 绝对基岩层不参与 TNT 簇吸收 */
         if (bx === x && by === y && bz === z) continue; /* 源格已在簇内 */
         if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > BUILD_TNT_R) continue;
         if (getBlock(bx, by, bz) !== B_TNT || n >= BUILD_TNT_MAX) continue;
@@ -672,12 +694,13 @@ function buildExplode(x, y, z) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dz = -r; dz <= r; dz++) {
         const bx = x + dx; const by = y + dy; const bz = z + dz;
+        if (by <= 0) continue; /* y=0 绝对基岩硬底线: TNT 永不炸穿世界最底层 */
         if (Math.hypot(bx + 0.5 - cx, by + 0.5 - cy, bz + 0.5 - cz) > R) continue;
         const k = blockKey(bx, by, bz);
         if (seen.has(k)) continue;
         const id = getBlock(bx, by, bz);
         const def = id ? BLOCKS[id] : null;
-        if (id === 0 || !def || def.hard == null) continue; /* 空气/水/创造专属免疫(越界读 0 同此分支) */
+        if (id === 0 || id === B_BEDROCK || !def || def.hard == null) continue; /* 空气/基岩/水/创造专属免疫 */
         if (id === B_TNT) { // 圈内 TNT 链式依次点燃(不吞并不破坏, 接力棒)
           buildIgnite(bx, by, bz);
           continue;
@@ -725,6 +748,7 @@ const BuildMode = mkMode({
     /* 流体账本缝(liquid D8): 流体写格(流动/消退/混合/冲毁)即时入当前场景 edits
        账本——逐格最后写赢, 重进精确恢复水位; 流体格带 {id,lv}, 其余保持数字 */
     setFluidEditSink((x, y, z, id, lv) => {
+      if (y <= 0) return; /* y=0 绝对基岩不入流体账本 */
       buildJournal.mark(blockKey(x, y, z), fluidCell(id, lv, BLOCKS));
       /* 流体写格入节流窗: 漏置位 → 只动水时永不触发 5s 落盘, 关页即丢水位(mark 自带置脏) */
     });

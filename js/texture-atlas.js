@@ -29,7 +29,8 @@
     水面贴图候选三格 81~83(浅水·湖 W-A/深水·河 W-B/静水·暮 W-C, 世界森林重制
     A1 续——只供格不接线, B_WATER 的 config 行与 layout 归设计定稿 D2 消费票) +
     松叶 84(T_LEAVES 同构换色: 明度 −25%/色相 +12° 深绿, 世界森林重制 A3——C 类
-    规格勘误 ⑪; 已随 D1-impl-2 接线 B_PINE_LEAVES=101 整格 84)。
+    规格勘误 ⑪; 已随 D1-impl-2 接线 B_PINE_LEAVES=101 整格 84) +
+    基岩 85(暗灰斑驳整格同图, 建造模式底层绝对基岩票; 接线 B_BEDROCK=102 整格 85)。
    风格参考
    我的世界的观感语言, 像素全部自绘(零外部素材, 版权口径见设计稿 D13)。
    像素先写进纯数据缓冲(Uint8ClampedArray), 画布只是壳(makeCanvas 惰性
@@ -46,7 +47,7 @@
    ============================================================ */
 const TextureAtlas = (() => {
   const TILE = 16; // 每格格边(像素): MC 经典方块贴图分辨率
-  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 84(count=85: 68~76 篝火九格+77~80 森林四格+81~83 水面候选三格+84 松叶 A3), 余量充足
+  const COLS = 16; const ROWS = 16; // 16×16 格 = 最高格号 85(count=86: 84 松叶+85 基岩), 余量充足
   const SIZE = TILE * COLS; // 256: 正方形 2 的幂 — WebGL1 mipmap 约束(TNT 图集同款)
 
   /* ---------- 确定性伪随机(mulberry32): 每格派生一个种子 ----------
@@ -135,6 +136,7 @@ const TextureAtlas = (() => {
      A3 只供格; D1-impl-2 接线(B_PINE_LEAVES=101 → 本格, layout 表末段); 像素仍可按
      PAINTERS 下标直测; 像素规格=派令 A3(T_LEAVES 同构换色) */
   const T_PINE_LEAVES = 84; /* 松叶: 树叶同构强噪叶团+深斑+透明孔洞, 明度 −25%/色相 +12° 深绿(黑松锥冠专用皮) */
+  const T_BEDROCK = 85; /* 基岩(102, 建造模式底层绝对基岩票): 暗灰粗砺岩底+炭黑裂斑+浅灰岩脊斑(高对比不可破坏观感) */
 
   /* ---------- 像素绘制工具(全在 16×16 RGBA 缓冲上, 无 2d 上下文) ---------- */
   const mkTile = ()=> new Uint8ClampedArray(TILE * TILE * 4); // 默认全 0 = 透明
@@ -1535,6 +1537,32 @@ const TextureAtlas = (() => {
     for (let i=0; i<9; i++) setP(px, Math.floor(rng()*TILE), Math.floor(rng()*TILE), [0, 0, 0], 0); // 孔洞透隙
   };
 
+  /* ---------- 基岩画师(85, 建造模式底层绝对基岩票) ----------
+     经典暗灰斑驳基岩语言: 深灰岩底([64,64,68] 锚定 faceColor 0.24/0.24/0.26)
+     + 暗炭横裂斑块([26,26,30]/[40,40,44]) + 浅灰岩脊高光斑([100,100,106]/
+     [126,126,132]) + 深黑坑点([16,16,20]), 全不透明, 暗坑底与普通石头/黑曜石
+     一眼可辨。确定性: mulberry32 每格派生种子, 零 Math.random。 */
+  PAINTERS[T_BEDROCK] = (px, rng)=>{
+    noiseFill(px, rng, [64, 64, 68], 0.14); // 深灰岩底(粗砺颗粒)
+    for (let i=0; i<16; i++) { // 暗炭横裂斑块(2~4px)
+      const w = 2 + Math.floor(rng() * 3);
+      const x = Math.floor(rng() * (TILE - w + 1));
+      const y = Math.floor(rng() * TILE);
+      const col = rng() < 0.55 ? [26, 26, 30] : [40, 40, 44];
+      for (let dx=0; dx<w; dx++) setP(px, x + dx, y, col);
+    }
+    for (let i=0; i<12; i++) { // 浅灰岩脊高光斑(2~3px, 暗坑底一眼辨识)
+      const w = 2 + Math.floor(rng() * 2);
+      const x = Math.floor(rng() * (TILE - w + 1));
+      const y = Math.floor(rng() * TILE);
+      const col = rng() < 0.45 ? [126, 126, 132] : [100, 100, 106];
+      for (let dx=0; dx<w; dx++) setP(px, x + dx, y, col);
+    }
+    for (let i=0; i<10; i++) { // 深黑坑点
+      setP(px, Math.floor(rng()*TILE), Math.floor(rng()*TILE), [16, 16, 20]);
+    }
+  };
+
   /* ---------- 布局: 方块 id → 格号(MeshCore opts.atlas 载荷) ----------
      number = 全格同图; {top,side,bottom} = 分面。底面共享泥土/木板格是
      刻意复用: 面朝下几乎不可见, 省格即少一处 mipmap 串色面。 */
@@ -1650,6 +1678,8 @@ const TextureAtlas = (() => {
       /* 松叶 101(改造 D1 勘误 ⑪ / §6.1 #9 接线, D1-impl-2): A3 供格 84 整格同图(树叶 7 同款立方体通道) */
       [B_PINE_LEAVES]: T_PINE_LEAVES,
       [B_RAIL_OLD]: T_RAIL_OLD,
+      /* 基岩 102(建造模式底层绝对基岩票): 85 号格整格同图(标准不透明通道) */
+      [B_BEDROCK]: T_BEDROCK,
     },
   };
 

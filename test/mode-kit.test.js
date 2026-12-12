@@ -2379,3 +2379,48 @@ test('C9-2 editHit 细件解析(红): 同材质下半砖顶面本格叠整块 id
     }
   }
 });
+
+test('editHit / mkHoldMine 绝对基岩保护: y===0 或目标块为 B_BEDROCK 均不可挖(单击提示+长按静默跳过)', () => {
+  const saved = {
+    B_BEDROCK: globalThis.B_BEDROCK, getBlock: globalThis.getBlock,
+    editBlock: globalThis.editBlock, showToast: globalThis.showToast,
+    CameraRig: globalThis.CameraRig, raycastVoxel: globalThis.raycastVoxel,
+    camera: globalThis.camera, PLAYER: globalThis.PLAYER,
+  };
+  globalThis.B_BEDROCK = 102;
+  const edits = [];
+  const toasts = [];
+  globalThis.editBlock = (x, y, z, id) => {
+    edits.push([x, y, z, id]); return [];
+  };
+  globalThis.showToast = (msg) => toasts.push(msg);
+  globalThis.getBlock = (x, y, z) => (y === 0 || (x === 5 && y === 3 && z === 5)) ? 102 : 3;
+  try {
+    assert.strictEqual(ModeKit.editHit(0, {x: 1, y: 0, z: 1, nx: 0, ny: 1, nz: 0}), null, 'y=0 不可挖');
+    assert.strictEqual(ModeKit.editHit(0, {x: 5, y: 3, z: 5, nx: 0, ny: 1, nz: 0}), null, 'B_BEDROCK 身份不可挖');
+    assert.strictEqual(edits.length, 0, '基岩/底层拒挖零编辑');
+    assert.deepStrictEqual(toasts, ['🪨 底层基岩挖不动哦', '🪨 底层基岩挖不动哦'], '两次拒挖均给儿童提示');
+    const ok = ModeKit.editHit(0, {x: 5, y: 4, z: 5, nx: 0, ny: 1, nz: 0});
+    assert.ok(ok && ok.y === 4 && ok.id === 0, '普通石块照常可挖');
+    /* mkHoldMine: 长按连挖对 y=0 与 B_BEDROCK 均静默跳过, 普通块照常触发 */
+    const fired = [];
+    let aimHit = {x: 5, y: 3, z: 5, nx: 0, ny: 1, nz: 0};
+    globalThis.CameraRig = {aim: () => ({origin: [0, 0, 0], dir: [0, -1, 0]})};
+    globalThis.camera = {};
+    globalThis.PLAYER = {reach: 6};
+    globalThis.raycastVoxel = () => aimHit;
+    const hm = ModeKit.mkHoldMine((h) => fired.push(h));
+    hm.hold(true);
+    hm.step(0.3); /* 命中 y=3 基岩 */
+    aimHit = {x: 1, y: 0, z: 1, nx: 0, ny: 1, nz: 0};
+    hm.step(0.3); /* 命中 y=0 底层 */
+    assert.strictEqual(fired.length, 0, '长按连挖跳过 y=0 与 B_BEDROCK');
+    aimHit = {x: 5, y: 4, z: 5, nx: 0, ny: 1, nz: 0};
+    hm.step(0.3); /* 命中普通块 */
+    assert.strictEqual(fired.length, 1, '长按连挖普通块照常触发');
+  } finally {
+    for (const k of Object.keys(saved)) {
+      if (saved[k] === undefined) delete globalThis[k]; else globalThis[k] = saved[k];
+    }
+  }
+});

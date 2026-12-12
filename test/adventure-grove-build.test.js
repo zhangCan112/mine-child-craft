@@ -187,7 +187,7 @@ test('T-FOR-16 图集接线: layout 98=桦侧/桦顶 99=桦叶格 + count 85(A1 
   assert.deepStrictEqual([e98.top, e98.side, e98.bottom], [78, 77, 78],
       '白桦木面映射: top/bottom=格 78(T-N02 桦木顶) side=格 77(T-N01 桦木侧)');
   assert.strictEqual(t.tiles[99], 79, 'layout[99] 白桦叶整格同图=格 79(T-N03)');
-  assert.strictEqual(t.count, 85, 'count 85(A1 四格 77~80 + A1 续水面候选 81~83 + A3 松叶格 84 在册, 本票零新格)');
+  assert.strictEqual(t.count, 86, 'count 86(A1 四格 77~80 + 水面候选 81~83 + 松叶 84 + 基岩 85, 本票零新格)');
   const all = vm.runInContext('TextureAtlas.paintAll()', ctx);
   assert.strictEqual(all.pixels.length, 256 * 256 * 4, 'paintAll 全图像素缓冲照常(接线不破像素面)');
 });

@@ -28,11 +28,11 @@ const ROOT = path.join(__dirname, '..');
 /* ============ 段 A: 160² 新建场入口快照锁(W1c-00 扩面; 零变化锁) ============ */
 
 const SNAP_160_EXT = {
-  /* T-W12 重登记(2026-11-27): basement/house 因野树回归漂移(修点①,
-     判据走 SceneKit.rand 盐 65; 漂移面核查 = tank 场建场无本票受害点,
-     其 sha 逐字不变 — 漂移仅来自野树, 无意外漂移); tank 原值保留 */
-  basement: '5ace3f50645a595c2a96d5077bb8628ad8539236e7cce7040488bb79215ab396',
-  house: '1e05c2262cb74d5b322fd63cb7945f53dab3f6f67ff135fccac2ede1fa6c0ea1',
+  /* 建造底层绝对基岩重登记(2026-12): basement/house 仅 y=0 全层由石头(3)改铺
+     绝对基岩 B_BEDROCK(102), y>=1 逐字节同前(已验证替换回 3 后 sha 逐字一致);
+     tank 场未受影响, 原值保留 */
+  basement: '6b5e0b2eb235de9d144b55a415dfa258ac9280c0f0c7d2911f64e85c37ba4221',
+  house: 'e8f8f8ff4cce746bd49504d900bbb9c6ecb5dcf65cef4a71c482de91a4a0c7e7',
   tank: 'ecf4c95dcd91b769af79a1418bffb24283c04fbcec578083054b6c92724a4abd',
 };
 

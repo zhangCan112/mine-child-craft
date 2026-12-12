@@ -603,3 +603,127 @@ test('index.html: 建造菜单页有 #buildResetBtn(挂载点契约——js/mode
   assert.ok(page.length > 0, '前置: 建造菜单页切片非空');
   assert.ok(/<button[^>]*id="buildResetBtn"/.test(page), '建造菜单页(#menuBuild)须有 <button id="buildResetBtn">');
 });
+
+/* ============ 底层绝对基岩(2026-12 用户票: 防 TNT 炸穿与玩家挖穿) ============ */
+
+test('建造底层绝对基岩①: 两场景(house/basement) y=0 全图满铺 B_BEDROCK, y=1 仍石头, 基岩不入调色板', () => {
+  const ctx = bootBuild();
+  const pal = JSON.parse(vm.runInContext('JSON.stringify({pal: BUILD_PALETTE, bedrock: B_BEDROCK})', ctx));
+  assert.strictEqual(pal.bedrock, 102, 'B_BEDROCK=102');
+  assert.ok(!pal.pal.includes(pal.bedrock), '基岩不进入建造调色板(防误摆拆不掉)');
+  for (const sceneId of ['house', 'basement']) {
+    vm.runInContext('BUILD_SCENES.find((s) => s.id === \'' + sceneId + '\').build()', ctx);
+    const {snap, at} = loadWorld(ctx);
+    let nonBedrock = 0; let nonStoneY1 = 0;
+    for (let x = 0; x < snap.w; x++) {
+      for (let z = 0; z < snap.d; z++) {
+        if (at(x, 0, z) !== 102) nonBedrock++;
+        if (at(x, 1, z) !== 3) nonStoneY1++;
+      }
+    }
+    assert.strictEqual(nonBedrock, 0, sceneId + ' y=0 全图应 100% 为绝对基岩');
+    assert.strictEqual(nonStoneY1, 0, sceneId + ' y=1 保持普通石头(地表高度与结构不变)');
+  }
+});
+
+test('建造底层绝对基岩②: 贴底单发 TNT 与满簇 27 块聚叠/连环/重力 TNT 爆炸均炸不穿 y=0 基岩', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  /* 场景 A: 单发 TNT 直接放在 y=1(紧贴 y=0 基岩)引爆 */
+  vm.runInContext(
+      'setBlockRaw(30, 1, 30, B_TNT); setBlockRaw(30, 2, 30, 0);' +
+      'BuildMode.onMouse(0, {x: 30, y: 1, z: 30, nx: 0, ny: 1, nz: 0});', ctx);
+  for (let i = 0; i < 20; i++) vm.runInContext('BuildMode.update(0.1)', ctx);
+  const single = JSON.parse(vm.runInContext(
+      'JSON.stringify((() => {' +
+      '  let holes = 0; let y0Marks = 0;' +
+      '  for (let x = 24; x <= 36; x++) for (let z = 24; z <= 36; z++) {' +
+      '    if (getBlock(x, 0, z) !== B_BEDROCK) holes++;' +
+      '  }' +
+      '  for (const k of buildEdits[\'house\'].keys()) if (+k.split(\',\')[1] === 0) y0Marks++;' +
+      '  return {src: getBlock(30, 1, 30), nearY1: getBlock(31, 1, 30), holes, y0Marks};' +
+      '})())', ctx));
+  assert.strictEqual(single.src, 0, '贴底单发 TNT 正常起爆');
+  assert.strictEqual(single.nearY1, 0, 'y=1 周围石头正常炸开');
+  assert.strictEqual(single.holes, 0, '单发贴底爆炸后 y=0 绝对基岩零破洞');
+  assert.strictEqual(single.y0Marks, 0, 'y=0 不写入破坏账本');
+
+  /* 场景 B: 3×3×3 共 27 块 TNT 贴底堆叠(y=1..3, 满簇 8 块 R=12.25 + 19 块链式接力 + 重力落底再炸) */
+  vm.runInContext(
+      'for (let x = 89; x <= 91; x++) for (let y = 1; y <= 3; y++) for (let z = 89; z <= 91; z++)' +
+      '  setBlockRaw(x, y, z, B_TNT);' +
+      'BuildMode.onMouse(0, {x: 90, y: 2, z: 90, nx: 0, ny: 1, nz: 0});', ctx);
+  for (let i = 0; i < 80; i++) vm.runInContext('BuildMode.update(0.1)', ctx); /* 8s: 全部接力波次炸完 */
+  const mega = JSON.parse(vm.runInContext(
+      'JSON.stringify((() => {' +
+      '  let holes = 0; let y0Marks = 0; let tntLeft = 0;' +
+      '  for (let x = 75; x <= 105; x++) for (let z = 75; z <= 105; z++) {' +
+      '    if (getBlock(x, 0, z) !== B_BEDROCK) holes++;' +
+      '    for (let y = 1; y <= 3; y++) if (getBlock(x, y, z) === B_TNT) tntLeft++;' +
+      '  }' +
+      '  for (const k of buildEdits[\'house\'].keys()) if (+k.split(\',\')[1] === 0) y0Marks++;' +
+      '  return {holes, y0Marks, tntLeft, craterY1: getBlock(95, 1, 90), fuses: buildFuses.length};' +
+      '})())', ctx));
+  assert.strictEqual(mega.tntLeft, 0, '27 块 TNT 全部引爆完毕');
+  assert.strictEqual(mega.fuses, 0, '引信全部清零');
+  assert.strictEqual(mega.craterY1, 0, 'y=1 弹坑照常炸开(d=5 < 12.25)');
+  assert.strictEqual(mega.holes, 0, '满簇聚叠+链式+重力贴底爆炸后 y=0 绝对基岩零破洞');
+  assert.strictEqual(mega.y0Marks, 0, '满簇大爆也不向账本写入任何 y=0 破坏记录');
+});
+
+test('建造底层绝对基岩③: 重力 TNT 落到基岩上停在 y=1 且玩家左键挖不掉基岩、但可在基岩顶面正常摆放', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  /* 挖空 (40,1..5,40) 竖井, 在 (40,5,40) 放 TNT → 重力落到 (40,1,40), 基岩 (40,0,40) 承重完好 */
+  vm.runInContext(
+      'for (let y = 1; y <= 6; y++) setBlockRaw(40, y, 40, 0);' +
+      'buildHb.select(2);' + /* TNT 槽 */
+      'BuildMode.onMouse(2, {x: 41, y: 5, z: 40, nx: -1, ny: 0, nz: 0});', ctx);
+  const grav = JSON.parse(vm.runInContext(
+      'JSON.stringify({y0: getBlock(40, 0, 40), y1: getBlock(40, 1, 40), y5: getBlock(40, 5, 40)})', ctx));
+  assert.strictEqual(grav.y0, 102, 'y=0 仍为基岩(重力块不穿透)');
+  assert.strictEqual(grav.y1, 20, '半空 TNT 经重力稳落在 y=1 基岩顶面上');
+  assert.strictEqual(grav.y5, 0, '原放置格腾空');
+
+  /* 玩家左键挖 y=0 基岩 & 挖异常位置的基岩块均被拦截; 右键在基岩顶面摆放方块照常可用 */
+  vm.runInContext(
+      'setBlockRaw(40, 1, 40, 0);' +
+      'setBlockRaw(42, 10, 42, B_BEDROCK);' +
+      'BuildMode.onMouse(0, {x: 40, y: 0, z: 40, nx: 0, ny: 1, nz: 0});' +
+      'BuildMode.onMouse(0, {x: 42, y: 10, z: 42, nx: 0, ny: 1, nz: 0});' +
+      'buildHb.select(1);' + /* 木板槽(id 6) */
+      'BuildMode.onMouse(2, {x: 40, y: 0, z: 40, nx: 0, ny: 1, nz: 0});', ctx);
+  const dig = JSON.parse(vm.runInContext(
+      'JSON.stringify({y0: getBlock(40, 0, 40), bHigh: getBlock(42, 10, 42),' +
+      ' placedOnBedrock: getBlock(40, 1, 40),' +
+      ' markY0: buildEdits[\'house\'].has(\'40,0,40\')})', ctx));
+  assert.strictEqual(dig.y0, 102, '左键挖 y=0 基岩纹丝不动');
+  assert.strictEqual(dig.bHigh, 102, '左键挖基岩方块身份同样纹丝不动');
+  assert.strictEqual(dig.markY0, false, '拒挖 y=0 不记账');
+  assert.strictEqual(dig.placedOnBedrock, 6, '在基岩顶面右键摆放方块照常生效(落 y=1)');
+});
+
+test('建造底层绝对基岩④: 旧档自愈 — 历史存档含 y=0 炸坑/落水时, buildLoadScene 自动封回基岩并保留 y>=1 改动', () => {
+  const ctx = bootBuild();
+  vm.runInContext(
+      'buildEdits[\'house\'] = new Map([' +
+      '  [\'50,0,50\', 0],' +
+      '  [\'51,0,50\', {id: B_WATER, lv: 0}],' +
+      '  [\'50,5,50\', 6],' +
+      ']);' +
+      'buildLoadScene(\'house\');', ctx);
+  const res = JSON.parse(vm.runInContext(
+      'JSON.stringify({' +
+      '  c0: getBlock(50, 0, 50), c1: getBlock(51, 0, 50),' +
+      '  lv1: getFluidLv(51, 0, 50), keepY5: getBlock(50, 5, 50),' +
+      '  has0: buildEdits[\'house\'].has(\'50,0,50\'),' +
+      '  has1: buildEdits[\'house\'].has(\'51,0,50\'),' +
+      '  has5: buildEdits[\'house\'].has(\'50,5,50\')})', ctx));
+  assert.strictEqual(res.c0, 102, '旧档 y=0 空气坑重进自动封回基岩');
+  assert.strictEqual(res.c1, 102, '旧档 y=0 流体格重进自动封回基岩');
+  assert.strictEqual(res.lv1, 0, '旧档 y=0 流体水位清零');
+  assert.strictEqual(res.keepY5, 6, 'y>=1 的正常建造改动完整保留');
+  assert.strictEqual(res.has0, false, '失效的 y=0 空气账本条目已清理');
+  assert.strictEqual(res.has1, false, '失效的 y=0 流体账本条目已清理');
+  assert.strictEqual(res.has5, true, '有效账本条目保留');
+});

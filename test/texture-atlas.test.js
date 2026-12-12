@@ -23,7 +23,7 @@ function loadAtlas() {
       ' B_BED, B_BED_FOOT, B_ICE, B_SNOWY_GRASS, B_DEAD_BUSH, B_ORCHID,' +
       ' B_OBSIDIAN, B_GLOWSTONE, B_PORTAL, B_PORTAL_DIM, B_LOOT_CHEST, B_LOOT_CHEST_SMALL,' +
       ' B_ANCIENT_DEBRIS, B_SNOWY_LEAVES, B_ROOF_TILE, B_GATE_SIGN,' +
-       ' B_CAMPFIRE, B_CAMPFIRE_OUT, B_PINE_LEAVES };', ctx);
+      ' B_CAMPFIRE, B_CAMPFIRE_OUT, B_PINE_LEAVES, B_BEDROCK };', ctx);
   return ctx.__t;
 }
 
@@ -78,15 +78,8 @@ test('布局: 新方块 36~62 每个都有格子且格号合法(未入集方块�
           '方块 ' + id + '(' + t.BLOCKS[id].name + ') 格号 ' + idx + ' 应在 [0,' + count + ')');
     }
   }
-  assert.strictEqual(t.TextureAtlas.count, 85,
-      '已绘制格数 = 85(PAINTERS 0~84 连续; 50/51=宝箱, 52=残骸, 53=覆雪叶, 54=冰, 55~57=南瓜/刻脸, ' +
-      '58=铁块, 59=粉羊毛·城镇重制公共件, 60=门额牌·东带 v2 S2, 61=门额牌木底·五面纯木色, ' +
-      '62/63=篝火 v1.0 全脸同图作废存档格(T-C8 旧稿, T-C13 起只读不接线), ' +
-      '64~67=篝火分面双 tile 燃灶/燃侧/熄灶/熄侧·视觉返工 T-C13, ' +
-      '68~76=篝火几何建模九格 端面/皮侧/燃顶/燃侧/熄顶/熄侧/焰帧×3·T-C13-R1 v1.10, ' +
-      '77~80=白桦木侧/白桦木顶/桦叶/锈蚀轨道·世界森林重制素材 T-FOR-A1, ' +
-      '81~83=水面贴图候选 浅水·湖 W-A/深水·河 W-B/静水·暮 W-C·世界森林重制 A1 续, 只供格不接线; ' +
-      '84=A3 松叶·世界森林重制 T_LEAVES 同构换色, 只供格不接线)');
+  assert.strictEqual(t.TextureAtlas.count, 86,
+      '已绘制格数 = 86(PAINTERS 0~85 连续; 84=A3 松叶, 85=建造底层基岩)');
   const snowy = t.TextureAtlas.layout.tiles[t.B_SNOWY_GRASS];
   assert.notStrictEqual(snowy.top, snowy.side, '雪覆草顶(雪白)与侧(雪泥带)应分格');
   /* 覆雪树叶 74(世界边界 T12): 独立格位整格同图 — 与树叶 7(T_LEAVES)分格,
@@ -1056,8 +1049,8 @@ test('篝火布局 R-2: 两态切部件表形状 — 81={logEnd:68,logSide:69,to
       '燃烧态部件表恰={logEnd:68,logSide:69,top:70,side:71}(§4.1 接线表逐键)');
   assert.deepStrictEqual({...out}, {logEnd: 68, logSide: 69, top: 72, side: 73},
       '熄灭态部件表恰={logEnd:68,logSide:69,top:72,side:73}(端面 68/皮侧 69 燃熄共用)');
-  assert.strictEqual(t.TextureAtlas.count, 85,
-      'count=85(PAINTERS 0~84 连续, 84=A3 松叶; R-1 已落+T-FOR-A1 四格+A1 续水面候选三格; R-2 只切接线不动画师)');
+  assert.strictEqual(t.TextureAtlas.count, 86,
+      'count=86(PAINTERS 0~85 连续, 84=A3 松叶, 85=基岩; R-2 只切接线不动画师)');
   /* config 消费锚: 贴图格指向以 config 两态 id 为键(B_CAMPFIRE 行 T-C1 已落;
      玩法数据面零变更红线——本测试只看 layout 接线, 不动 config) */
   assert.strictEqual(t.BLOCKS[t.B_CAMPFIRE].campfire, 'lit', '燃烧态旗标 lit(T-C1 行)');
@@ -1810,8 +1803,8 @@ test('细件图集映射(T-W6a): layout.tiles[细件 id] === layout.tiles[母方
   for (const id of [86, 87, 88, 93, 94, 95, 96]) {
     assert.strictEqual(L.tiles[id], L.tiles[4], '细件 ' + id + ' 应映射圆石母格(T_COBBLE)');
   }
-  assert.strictEqual(t.TextureAtlas.count, 85,
-      '图集格数 85(最高格 84; 细件零新格——77~80 是 T-FOR-A1 白桦三格+锈蚀轨道, 81~83 是水面候选三格, 84 是 A3 松叶, 非细件)');
+  assert.strictEqual(t.TextureAtlas.count, 86,
+      '图集格数 86(最高格 85; 细件零新格——77~80 T-FOR-A1, 81~83 水面候选, 84 松叶, 85 基岩)');
 });
 
 /* ============ 白桦三格 + 锈蚀轨道(T-FOR-A1) ============
@@ -1866,9 +1859,8 @@ function withinNoise(p, base, lo, hi) {
 
 test('count 基线(T-FOR-A1 → A1 续 → A3): 77→81→84→85 — 白桦木侧/白桦木顶/桦叶/锈蚀轨道四格 77~80 + 水面候选三格 81~83 + 松叶 84 号段顺延', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 85,
-      'count=85(77+4+3+1, PAINTERS 0~84 连续, 84=A3 松叶; 77=T-N01 白桦木侧 78=T-N02 白桦木顶 ' +
-      '79=T-N03 桦叶 80=T-U01 锈蚀轨道 81~83=水面候选 浅水·湖/深水·河/静水·暮 A1 续 84=松叶 A3)');
+  assert.strictEqual(t.TextureAtlas.count, 86,
+      'count=86(PAINTERS 0~85 连续; 77~80 T-FOR-A1, 81~83 水面候选, 84 松叶, 85 基岩)');
 });
 
 test('确定性(T-FOR-A1): 四新格 77~80 两次 paintAll 逐像素一致(同 seed 同图, mulberry32 每格派生种子)', () => {
@@ -2225,8 +2217,8 @@ function checkWaterTile(t, all, sp) {
 
 test('count 基线(A1 续): 81→84 — 水面贴图候选三格 81~83 号段顺延, 只供格不接线(B_WATER 不入 layout)', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 85,
-      'count=85(PAINTERS 0~84 连续, 84=A3 松叶; 81=W-A 浅水·湖 82=W-B 深水·河 83=W-C 静水·暮)');
+  assert.strictEqual(t.TextureAtlas.count, 86,
+      'count=86(PAINTERS 0~85 连续, 84=A3 松叶, 85=基岩; 81=W-A 82=W-B 83=W-C)');
   assert.strictEqual(t.BLOCKS[24].name, '水', '前置: B_WATER=24(config 既有行, 本票不动)');
   assert.ok(!(24 in t.TextureAtlas.layout.tiles), 'B_WATER 不入图集布局(只供格不接线, 接线归 D2 消费票)');
   assert.ok(t.BLOCKS[24].glass === true, '前置: B_WATER 现仍走 glass 纯色通道(本票不改 config)');
@@ -2332,7 +2324,7 @@ function manhattanMean(pa, pb) {
 
 test('count 基线(A3 → D1-impl-2 接线): 84→85 — 松叶 84 号段顺延; 接线恰一条 = B_PINE_LEAVES(101) 整格同图', () => {
   const t = loadAtlas();
-  assert.strictEqual(t.TextureAtlas.count, 85, 'count=85(PAINTERS 0~84 连续; 84=A3 松叶)');
+  assert.strictEqual(t.TextureAtlas.count, 86, 'count=86(PAINTERS 0~85 连续; 84=A3 松叶, 85=基岩)');
   /* 〔D1-impl-2 接线, 规格 §6.1 #9〕A3「不接线」钉同批转: 松叶格 84 由「全表零引用」转
       「恰被 B_PINE_LEAVES 一条引用(整格同图, 树叶 7 同款立方体通道)」; 号段 101 */
   assert.strictEqual(t.B_PINE_LEAVES, 101, 'config 松叶在册 = 101(≥101 下一空号; 100 为锈蚀轨道)');
@@ -2487,7 +2479,7 @@ test('草侧草沿加厚(A4, 格 1): 顶 0~4 行全草绿(R<G 且 G≥150, 顶�
           '第 ' + y + ' 行 (' + x + ') 应落泥土噪界 ±9%, 实测 ' + p.slice(0, 3));
     }
   }
-  assert.strictEqual(t.TextureAtlas.count, 85, '零新格: count 仍 85(A3 松叶 84 之后, A4 不加格)');
+  assert.strictEqual(t.TextureAtlas.count, 86, 'count=86(84 松叶+85 基岩; A4 本身不加格)');
 });
 
 test('草侧草沿加厚确定性(A4, 格 1): 两次 paintAll 逐字节相等(mulberry32 每格派生种子, 零 Math.random)', () => {
@@ -2498,4 +2490,33 @@ test('草侧草沿加厚确定性(A4, 格 1): 两次 paintAll 逐字节相等(mu
   for (let i = 0; i < 256; i++) {
     assert.deepStrictEqual(pb[i], pa[i], '格 1 像素 ' + i + ' 两次绘制应一致(RGBA 四字节逐字节)');
   }
+});
+
+/* ============ 基岩(85, 建造模式底层绝对基岩票; B_BEDROCK=102) ============ */
+
+test('基岩贴图(格 85 → B_BEDROCK=102): 整格同图接线 · 全不透明 · 暗灰高对比斑驳 · 确定性', () => {
+  const t = loadAtlas();
+  assert.strictEqual(t.B_BEDROCK, 102, 'B_BEDROCK=102 在册');
+  assert.strictEqual(t.TextureAtlas.count, 86, 'count=86(PAINTERS 0~85 连续, 85=基岩)');
+  assert.strictEqual(t.TextureAtlas.layout.tiles[t.B_BEDROCK], 85, 'layout[102] 整格同图=格 85');
+  const a = t.TextureAtlas.paintAll();
+  const b = t.TextureAtlas.paintAll();
+  const px = tilePixels(t, a, 85);
+  const pxB = tilePixels(t, b, 85);
+  let dark = 0; let light = 0; let lumaSum = 0;
+  for (let i = 0; i < 256; i++) {
+    assert.deepStrictEqual(pxB[i], px[i], '基岩像素 ' + i + ' 两次绘制逐字节确定');
+    assert.strictEqual(px[i][3], 255, '基岩像素全不透明');
+    const luma = 0.299 * px[i][0] + 0.587 * px[i][1] + 0.114 * px[i][2];
+    lumaSum += luma;
+    if (luma <= 42) dark++;
+    if (luma >= 98) light++;
+  }
+  const meanLuma = lumaSum / 256;
+  assert.ok(meanLuma >= 45 && meanLuma <= 85, '基岩整体偏暗灰(远暗于石头 128), 实测 ' + meanLuma.toFixed(1));
+  assert.ok(dark >= 20, '基岩应有暗炭裂斑层次(≥20 像素), 实测 ' + dark);
+  assert.ok(light >= 12, '基岩应有浅灰岩脊高光斑(≥12 像素, 坑底可辨), 实测 ' + light);
+  const stonePx = tilePixels(t, a, 3);
+  const distStone = manhattanMean(px, stonePx).all;
+  assert.ok(distStone >= 120, '基岩与石头观感显著区分(曼哈顿距 ≥120), 实测 ' + distStone.toFixed(1));
 });

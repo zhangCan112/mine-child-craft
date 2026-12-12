@@ -767,6 +767,15 @@ BLOCKS[B_PINE_LEAVES] = {name: '松叶', all: [0.149, 0.376, 0.212],
   drop: [['sapling', 0, 0.12], ['apple', 0, 0.04], ['stick', 0, 0.08]],
   shearDrop: [['leaves', 1, 0]], need: {id: 5, dist: 4}};
 
+/* ---------- 基岩 (id 102, 建造模式底层绝对基岩票) ----------
+   建造模式两场景 y=0 世界底板: 无 hard = 声明式不可破坏(TNT 免疫判据 +
+   craft-core breakTime 返 Infinity), 不带 fall/fell/need/thin/replaceable
+   (全实心不透明, 不被级联/流体/覆盖放置破坏), 零 drop、不入建造调色板。
+   贴图见 texture-atlas(T_BEDROCK=85 暗灰斑驳整格同图); 号段红线(blocks-fields)
+   按「号段测试同批转」协议随本批转 102。 */
+const B_BEDROCK=102;
+BLOCKS[B_BEDROCK] = {name: '基岩', all: [0.24, 0.24, 0.26]};
+
 /* ---------- 锈蚀轨道 (id 100, T-FOR-12 R-11, U 稿 F.3; 二轮合并改号) ----------
    矿场道具段贴地轨道件: thin 0.08 贴地薄块 + solid:false 不挡人不挡光
    (B_FUSE 同款薄块纪律) + rail:true 旗标 = 平躺面片渲染身份(网格化走
