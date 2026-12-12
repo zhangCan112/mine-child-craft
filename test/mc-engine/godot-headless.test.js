@@ -32,6 +32,7 @@ const SHARED_USER_DIR = new Set([
   'test_sky_weather.gd',
   'test_commands_gamerules.gd',
   'test_save_v2_migration_chunks.gd',
+  'test_m4_overworld_e2e.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -75,6 +76,8 @@ const BASELINE_SEC = {
   'test_vanilla_m3_sandbox.gd': 10,
   'test_biome_storage_blend.gd': 2, 'test_nav_3d_hazard.gd': 3,
   'test_save_v2_migration_chunks.gd': 4,
+  'test_overworld_biomes_caves.gd': 8, 'test_structures_cross_chunk.gd': 5,
+  'test_m4_overworld_e2e.gd': 6,
 };
 
 const latestGdMtime = (dir) => {

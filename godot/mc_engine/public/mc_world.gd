@@ -884,9 +884,13 @@ class _GenTask extends RefCounted:
 		return true
 
 func _sorted_generators() -> Array:
+	var prof := String(_Rule.value(&"worldgen_profile"))
 	var order: Array = []
 	for i in range(_generators.size()):
-		order.append([_generators[i], i])
+		var g: RefCounted = _generators[i]
+		if prof != "" and g.has_meta(&"profile") and String(g.get_meta(&"profile")) != prof:
+			continue
+		order.append([g, i])
 	order.sort_custom(func(a, b) -> bool:
 		var ga: RefCounted = a[0]
 		var gb: RefCounted = b[0]

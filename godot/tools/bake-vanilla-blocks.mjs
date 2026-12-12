@@ -19,6 +19,9 @@ const BLOCK_SUBSET = [
   'sandstone', 'clay', 'ice', 'snow_block', 'mossy_cobblestone', 'coal_block', 'iron_block',
   'gold_block', 'diamond_block', 'bookshelf', 'tnt', 'chest', 'oak_slab', 'oak_stairs',
   'oak_fence', 'oak_door', 'oak_trapdoor', 'ladder', 'fire', 'cactus', 'powder_snow',
+  'deepslate', 'red_sand', 'podzol', 'birch_log', 'birch_leaves', 'spruce_log',
+  'spruce_leaves', 'jungle_log', 'jungle_leaves', 'acacia_log', 'acacia_leaves',
+  'dark_oak_log', 'dark_oak_leaves',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -64,6 +67,11 @@ const CROSS_FLOOR = new Set([
 const PROPERTIES = {
   furnace: {facing: ['north', 'south', 'west', 'east'], lit: [false, true]},
   oak_log: {axis: ['x', 'y', 'z']},
+  birch_log: {axis: ['x', 'y', 'z']},
+  spruce_log: {axis: ['x', 'y', 'z']},
+  jungle_log: {axis: ['x', 'y', 'z']},
+  acacia_log: {axis: ['x', 'y', 'z']},
+  dark_oak_log: {axis: ['x', 'y', 'z']},
   torch: {attach: ['floor', 'wall']},
   water: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
   lava: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
@@ -73,9 +81,15 @@ const PROPERTIES = {
   oak_trapdoor: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]},
   ladder: {facing: ['north', 'south', 'west', 'east']},
 };
-const TINT = new Set(['grass_block', 'oak_leaves']);
+const TINT = new Set([
+  'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',
+  'acacia_leaves', 'dark_oak_leaves',
+]);
 
-const NO_CULL_SELF = new Set(['oak_leaves']);
+const NO_CULL_SELF = new Set([
+  'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves', 'acacia_leaves',
+  'dark_oak_leaves',
+]);
 
 const EXTRA_TAGS = {
   sand: ['minecraft:falling_blocks'],
@@ -117,7 +131,7 @@ function sound_group(name, material) {
 }
 function light_opacity(e, name) {
   if (!e.transparent) return 15;
-  if (name === 'water' || name === 'oak_leaves' || name === 'ice') return 1;
+  if (name === 'water' || name === 'ice' || name.endsWith('_leaves')) return 1;
   return 0;
 }
 

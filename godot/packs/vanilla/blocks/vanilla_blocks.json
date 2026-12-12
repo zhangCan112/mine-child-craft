@@ -1498,5 +1498,364 @@
     "inventory_size": 0,
     "screen": "",
     "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:deepslate",
+    "properties": {},
+    "tags": [
+      "minecraft:ancient_city_replaceable",
+      "minecraft:base_stone_overworld",
+      "minecraft:deepslate_ore_replaceables",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:red_sand",
+    "properties": {},
+    "tags": [
+      "minecraft:armadillo_spawnable_on",
+      "minecraft:azalea_root_replaceable",
+      "minecraft:enderman_holdable",
+      "minecraft:mineable/shovel",
+      "minecraft:sand",
+      "minecraft:sculk_replaceable",
+      "minecraft:smelts_to_glass"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:podzol",
+    "properties": {},
+    "tags": [
+      "minecraft:dirt",
+      "minecraft:foxes_spawnable_on",
+      "minecraft:mineable/shovel",
+      "minecraft:mushroom_grow_block",
+      "minecraft:sniffer_diggable_block",
+      "minecraft:valid_spawn",
+      "minecraft:wolves_spawnable_on"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:birch_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:birch_logs",
+      "minecraft:overworld_natural_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
+  },
+  {
+    "id": "minecraft:spruce_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:overworld_natural_logs",
+      "minecraft:spruce_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
+  },
+  {
+    "id": "minecraft:jungle_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:jungle_logs",
+      "minecraft:overworld_natural_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
+  },
+  {
+    "id": "minecraft:acacia_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:acacia_logs",
+      "minecraft:overworld_natural_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
+  },
+  {
+    "id": "minecraft:dark_oak_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:dark_oak_logs",
+      "minecraft:overworld_natural_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
   }
 ]

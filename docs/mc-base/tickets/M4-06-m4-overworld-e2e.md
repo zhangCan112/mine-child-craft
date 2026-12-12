@@ -26,3 +26,10 @@
 ## 不要做
 - 不修改 `mc_engine/` 任何文件与原有 4 个平原生成器文件。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 架构接线：`mc_world.gd::_sorted_generators()` 增加零 seam 的 `profile` 元数据过滤；`vanilla_pack.gd` 原样注册 4 个 `plains` 生成器与 5 个 `overworld` 生成器，既有平原生成器零字节改动、JS 桥与 `bridge-parity` 100% 兼容。
+- 审查微调：`test_m4_overworld_e2e.gd` 在读档解冻前将已加载列状态置为 `_GENERATED` 以同步激活解冻实体。
+- 实测：`test_m4_overworld_e2e.gd` **4/4 全绿**、`test_terrain_plains.gd` / `test_mesh_gen_bridge.gd` 全绿；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

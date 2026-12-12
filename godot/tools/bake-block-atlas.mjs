@@ -28,6 +28,13 @@ const FACES = {
   lava: {top: 'lava_still', side: 'lava_still', bottom: 'lava_still'},
   snow_block: {top: 'snow', side: 'snow', bottom: 'snow'},
   bookshelf: {top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks'},
+  deepslate: {top: 'deepslate_top', side: 'deepslate', bottom: 'deepslate_top'},
+  podzol: {top: 'podzol_top', side: 'podzol_side', bottom: 'dirt'},
+  birch_log: {top: 'birch_log_top', side: 'birch_log', bottom: 'birch_log_top'},
+  spruce_log: {top: 'spruce_log_top', side: 'spruce_log', bottom: 'spruce_log_top'},
+  jungle_log: {top: 'jungle_log_top', side: 'jungle_log', bottom: 'jungle_log_top'},
+  acacia_log: {top: 'acacia_log_top', side: 'acacia_log', bottom: 'acacia_log_top'},
+  dark_oak_log: {top: 'dark_oak_log_top', side: 'dark_oak_log', bottom: 'dark_oak_log_top'},
   chest: {top: 'chest_top', side: 'chest_side', bottom: 'chest_bottom', front: 'chest_front'},
   oak_slab: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
   oak_stairs: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
@@ -365,7 +372,8 @@ const MODEL_FACE_TO_ENGINE = {east: 0, west: 1, up: 2, down: 3, south: 4, north:
 
 const TINT_KIND = {
   grass_block: 'grass', short_grass: 'grass', fern: 'grass', bush: 'grass', lily_of_the_valley: 'grass',
-  oak_leaves: 'foliage', jungle_leaves: 'foliage', acacia_leaves: 'foliage', dark_oak_leaves: 'foliage',
+  oak_leaves: 'foliage', birch_leaves: 'foliage', spruce_leaves: 'foliage',
+  jungle_leaves: 'foliage', acacia_leaves: 'foliage', dark_oak_leaves: 'foliage',
   flowering_azalea_leaves: 'foliage', azalea_leaves: 'foliage', cherry_leaves: 'foliage',
   pale_oak_leaves: 'foliage', mangrove_leaves: 'foliage',
   water: 'water',

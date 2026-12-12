@@ -37,3 +37,8 @@
 ## 不要做
 - 不修改 `mc_world.gd`、`vanilla_pack.gd`、`terrain_plains.gd`、`chunk_mesher.gd`。
 - 不运行 Godot / GUT；只写代码 + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 实测：`test_structures_cross_chunk.gd` **11/11 一次全绿**（覆盖 `StructureEngine` 确定性网格与裁剪、沙漠神殿 21×12×21 / 村庄小屋 / 废弃传送门 / 废矿跨 4 区块零裂痕拼接、任意生成顺序逐格一致、`_gen_warned` 为空零越界警告及确定性战利品箱）；`npm run test:fast` 78/78、`npm run lint:gd` 零告警。
+

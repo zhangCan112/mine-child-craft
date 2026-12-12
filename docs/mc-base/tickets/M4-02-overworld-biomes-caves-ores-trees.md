@@ -36,3 +36,9 @@
 ## 不要做
 - 不修改 `terrain_plains.gd`、`water_plains.gd`、`ore_coal.gd`、`trees_oak.gd`、`mc_engine/` 任何文件。
 - 不运行 Godot / GUT；只写代码 + `bake` + `gdlint`。
+
+## 实测记录（2026-12-12，施工 glm-5.3-flash#high / 审查与验收 glm-5.4）
+
+- 审查修正：`test_overworld_biomes_caves.gd:357` 补齐 `var leaf_id: StringName = StringName(String(spec["leaf"]))`。
+- 实测：`test_overworld_biomes_caves.gd` **7/7 全绿**；`bake-vanilla-blocks --verify` / `bake-block-atlas --verify`（69 方块、grid 16、188/256 槽）/ `texture-prune`（删 0 张）/ `bridge-parity`（5/5）/ `npm run test:fast`（78/78）/ `npm run lint:gd` 全绿。
+

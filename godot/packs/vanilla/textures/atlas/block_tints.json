@@ -11,7 +11,12 @@
       "grass_block": "grass",
       "oak_leaves": "foliage",
       "water": "water",
-      "short_grass": "grass"
+      "short_grass": "grass",
+      "birch_leaves": "foliage",
+      "spruce_leaves": "foliage",
+      "jungle_leaves": "foliage",
+      "acacia_leaves": "foliage",
+      "dark_oak_leaves": "foliage"
     }
   },
   "minecraft:grass_block": [
@@ -45,5 +50,45 @@
     1,
     1,
     1
+  ],
+  "minecraft:birch_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:spruce_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:jungle_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:acacia_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:dark_oak_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
   ]
 }
