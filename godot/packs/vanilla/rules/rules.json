@@ -648,5 +648,31 @@
     [{"id": "minecraft:zombie", "count": 3}, {"id": "minecraft:skeleton", "count": 1}],
     [{"id": "minecraft:zombie", "count": 3}, {"id": "minecraft:skeleton", "count": 2}, {"id": "minecraft:witch", "count": 1}],
     [{"id": "minecraft:zombie", "count": 4}, {"id": "minecraft:skeleton", "count": 2}, {"id": "minecraft:creeper", "count": 1}]
-  ]
+  ],
+  "_source_m6": "M6 红石与机械自动化共享规则段（票 M6-01～M6-04，Java 1.21.4 口径）：红石满级 15 / 火把 2t / 中继器档位 2t / 按钮 20t / 元件角色映射表 / 活塞推限 12 / 不可推标签与粘液蜂蜜组 / 漏斗 8t 冷却 / 铁轨上限 0.4 格每刻与充能轨加速 0.06",
+  "redstone_max_power": 15,
+  "redstone_torch_delay": 2,
+  "redstone_repeater_unit": 2,
+  "redstone_button_ticks": 20,
+  "redstone_tags": {
+    "wire": "minecraft:redstone_wire",
+    "block": "minecraft:redstone_block",
+    "lever": "minecraft:redstone_lever",
+    "button": "minecraft:redstone_button",
+    "plate": "minecraft:redstone_plate",
+    "torch": "minecraft:redstone_torch",
+    "repeater": "minecraft:redstone_repeater",
+    "comparator": "minecraft:redstone_comparator",
+    "observer": "minecraft:redstone_observer",
+    "lamp": "minecraft:redstone_lamp"
+  },
+  "piston_push_limit": 12,
+  "piston_immovable_tags": ["minecraft:immovable", "minecraft:obsidian"],
+  "piston_slime_blocks": {
+    "minecraft:slime_block": "slime",
+    "minecraft:honey_block": "honey"
+  },
+  "hopper_cooldown_ticks": 8,
+  "rail_max_speed": 0.4,
+  "rail_boost_accel": 0.06
 }

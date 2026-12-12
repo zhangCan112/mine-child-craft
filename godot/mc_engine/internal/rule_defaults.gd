@@ -280,6 +280,17 @@ const _DEFAULTS := {
 	&"tame_foods": {},
 	&"villager_trades": {},
 	&"raid_waves": [],
+	&"redstone_max_power": 0,
+	&"redstone_torch_delay": 0,
+	&"redstone_repeater_unit": 0,
+	&"redstone_button_ticks": 0,
+	&"redstone_tags": {},
+	&"piston_push_limit": 0,
+	&"piston_immovable_tags": [],
+	&"piston_slime_blocks": {},
+	&"hopper_cooldown_ticks": 0,
+	&"rail_max_speed": 0,
+	&"rail_boost_accel": 0,
 }
 
 static func value(name: StringName) -> Variant:
