@@ -13,6 +13,7 @@ class _Ctx extends RefCounted:
 	var climb := false
 	var doors := false
 	var avoid := true
+	var aquatic := false
 	var hz := {}
 	var ladder: Array = []
 
@@ -24,6 +25,7 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 	c.climb = bool(opts.get("can_climb", false))
 	c.doors = bool(opts.get("can_open_doors", false))
 	c.avoid = bool(opts.get("avoid_hazards", true))
+	c.aquatic = bool(opts.get("aquatic", false))
 	var hz_v: Variant = _Rule.value(&"nav_hazard_tags")
 	if hz_v is Dictionary:
 		c.hz = hz_v
@@ -152,7 +154,7 @@ static func _cell_cost(cell: Vector3i, c: _Ctx) -> float:
 		if bd != null and _def_lethal(bd, c):
 			return -1.0
 	var cost := 1.0
-	if Mc.world.fluid_level(cell) >= 0:
+	if not c.aquatic and Mc.world.fluid_level(cell) >= 0:
 		cost += float(COST_WATER)
 	if c.avoid and _hazard_near(cell, c):
 		cost += float(COST_HAZARD_ADJ)

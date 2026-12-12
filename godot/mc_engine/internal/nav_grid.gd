@@ -79,7 +79,8 @@ func nav_to(target: Vector3) -> void:
 	if not (_in_bounds(from) and _in_bounds(to)):
 		_fail()
 		return
-	if bool(_Rule.value(&"nav_3d_enabled")) and _try_nav_3d(target):
+	if (_e.def == null or _e.def.category != &"aquatic") \
+			and bool(_Rule.value(&"nav_3d_enabled")) and _try_nav_3d(target):
 		return
 	if not (_walk.get(to, false)):
 		to = _near_walkable(to)
@@ -161,6 +162,7 @@ func _try_nav_3d(target: Vector3) -> bool:
 		"entity_height": maxi(ceili(_e.def.hitbox.y), 1),
 		"can_climb": bool(_e.data.get("can_climb", true)),
 		"can_open_doors": bool(_e.data.get("can_open_doors", false)),
+		"aquatic": _e.def.category == &"aquatic",
 	}
 	var p3 := _Nav3D.find_path(from, to, opts)
 	if p3.is_empty() or p3.size() > PATH_MAX:
