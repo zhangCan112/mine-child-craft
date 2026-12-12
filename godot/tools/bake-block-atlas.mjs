@@ -245,27 +245,32 @@ function bake() {
   const used = new Set();
   const cellOf = (e) => [e.cell % grid, Math.floor(e.cell / grid)];
   const animOut = {};
-  for (const [name, a] of Object.entries(anims)) {
-    if (a.rows > grid) throw new Error(`动画条 ${name} ${a.rows} 行超出 ${grid} 格图集`);
+  const placeAnim = (name, a) => {
     const img = decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
-    if (a.cols > grid) throw new Error(`动画条 ${name} ${a.cols} 列超出 ${grid} 格图集`);
-    const fits = (c0) => {
-      for (let r = 0; r < a.rows; r++) {
-        for (let c = 0; c < a.cols; c++) {
-          if (used.has(c0 + r * grid + c)) return false;
+    let chosenCols = a.cols;
+    let chosenCell0 = -1;
+    for (let cols = a.cols; cols <= grid; cols++) {
+      const rows = Math.ceil(a.count / cols);
+      if (rows > grid) continue;
+      for (let c0 = 0; c0 < grid * grid; c0++) {
+        const x0 = c0 % grid;
+        const y0 = Math.floor(c0 / grid);
+        if (x0 + cols > grid || y0 + rows > grid) continue;
+        let ok = true;
+        for (let r = 0; r < rows && ok; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (used.has(c0 + r * grid + c)) { ok = false; break; }
+          }
         }
+        if (ok) { chosenCols = cols; chosenCell0 = c0; break; }
       }
-      return true;
-    };
-    let cell0 = 0;
-    while (!fits(cell0)) cell0++;
-    if (cell0 + (a.rows - 1) * grid + a.cols > grid * grid) {
-      throw new Error(`动画条 ${name} 超出 ${grid}×${grid} 格图集`);
+      if (chosenCell0 >= 0) break;
     }
+    if (chosenCell0 < 0) throw new Error(`动画条 ${name} 超出 ${grid}×${grid} 格图集`);
     let first = null;
     for (let k = 0; k < a.count; k++) {
       const row = a.order === null ? k : a.order[k];
-      const cell = cell0 + (k % a.cols) + Math.floor(k / a.cols) * grid;
+      const cell = chosenCell0 + (k % chosenCols) + Math.floor(k / chosenCols) * grid;
       if (used.has(cell)) throw new Error(`动画条 ${name} 帧 ${k} 格 ${cell} 重叠`);
       used.add(cell);
       const rgba = img.rgba.slice(row * CELL_PX * CELL_PX * 4, (row + 1) * CELL_PX * CELL_PX * 4);
@@ -274,8 +279,9 @@ function bake() {
       if (first === null) first = entry;
     }
     cache.set(name, first);
-    animOut[name] = {cell0, frames: a.count, cols: a.cols, frametime: a.frametime};
-  }
+    animOut[name] = {cell0: chosenCell0, frames: a.count, cols: chosenCols, frametime: a.frametime};
+  };
+  if (anims.water_still !== undefined) placeAnim('water_still', anims.water_still);
   const slotOf = (name) => {
     if (cache.has(name)) return cache.get(name);
     const synth = chestCells()[name];
@@ -291,6 +297,14 @@ function bake() {
     cache.set(name, entry);
     return entry;
   };
+  for (const faces of Object.values(blocks)) {
+    for (const tex of Object.values(faces)) {
+      if (anims[tex] === undefined) slotOf(tex);
+    }
+  }
+  for (const [name, a] of Object.entries(anims)) {
+    if (name !== 'water_still') placeAnim(name, a);
+  }
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);
   const mapping = {};
