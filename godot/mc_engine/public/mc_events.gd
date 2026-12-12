@@ -14,6 +14,7 @@ const EVENTS: Array[StringName] = [
 	&"world_started", &"world_ended",
 	&"furnace_progress",
 	&"explosion", &"block_group_broken",
+	&"weather_changed", &"lightning_struck", &"view_changed",
 ]
 
 var _subs: Dictionary = {}

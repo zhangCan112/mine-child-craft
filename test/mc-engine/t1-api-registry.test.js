@@ -158,7 +158,8 @@ test('欠账四：rule/事件未知名报错 + mc_entity 删 _test_player 分支
     'world_started', 'world_ended',
     'furnace_progress',
     'explosion',
-    'block_group_broken'];
+    'block_group_broken',
+    'weather_changed', 'lightning_struck', 'view_changed'];
   const mConst = evText.match(/const EVENTS:\s*Array\[StringName\]\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(mConst, 'mc_events.gd 缺 const EVENTS 名表');
   const got = [...mConst[1].matchAll(/&"(\w+)"/g)].map((x) => x[1]);

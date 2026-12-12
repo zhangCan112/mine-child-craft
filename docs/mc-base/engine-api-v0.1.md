@@ -240,6 +240,8 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | `tick` · `phase_changed` | `[n: int]` · `[phase: StringName, time: int]` | 与 `Mc.clock` 同源，给不持有时钟的纯脚本；`phase_changed` 由日相跨越 `day_phases` 阈值时派发（票 W10-01 D9，载荷补 `time = time_of_day`；`Mc.clock` 同名信号仍只有 `phase`） |
 | `explosion` | `[center: Vector3, power: float]` | `Mc.world.explode` 结算末尾 1 次（票 W8-02；方块 edit 已入队、实体伤害已完成；HUD / 音效 / 粒子 M2 订阅） |
 | `block_group_broken` | `[origin: Vector3i, members: Array[Vector3i], cause: StringName]` | 破坏结算时 `break_group` 钩子返回了非空成员（票 R3-05）：成员格**尚未移除**时发 1 次，随后引擎以同一 cause 移除它们。表现层（整体倒下动画 / 音效）订阅它；玩法结果已定，不可改 |
+| `weather_changed` · `lightning_struck` | `[state: StringName, thunder: bool]` · `[pos: Vector3i]` | 天气状态切换（clear / rain / thunder，票 M2-03）· 闪电落点触发（供生物转化 / 表现订阅，票 M2-03） |
+| `view_changed` | `[player: McPlayer, mode: int]` | 玩家视角模式切换（0 第一人称 / 1 背向第三人称 / 2 正向第三人称，票 M2-06b） |
 | `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
 - **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
 - **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。

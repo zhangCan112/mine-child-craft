@@ -553,6 +553,15 @@ func test_event_payload_types() -> void:
 		[&"block_group_broken", [Vector3i(1, 2, 3), [Vector3i(1, 3, 3)], &"player_break"],
 			func(origin: Vector3i, members: Array, cause: StringName) -> void:
 				got[&"block_group_broken"] = [origin, members, cause]],
+		[&"weather_changed", [&"rain", false],
+			func(state: StringName, thunder: bool) -> void:
+				got[&"weather_changed"] = [state, thunder]],
+		[&"lightning_struck", [Vector3i(1, 64, 1)],
+			func(pos: Vector3i) -> void:
+				got[&"lightning_struck"] = [pos]],
+		[&"view_changed", [p, 1],
+			func(who: McPlayer, mode: int) -> void:
+				got[&"view_changed"] = [who, mode]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],
