@@ -28,6 +28,8 @@ var save_dirty: bool = true
 var heightmap: PackedInt32Array = PackedInt32Array()
 
 var block_lit_done: bool = false
+var biome_pal: Array[StringName] = [&""]
+var biomes: PackedByteArray = PackedByteArray()
 
 func _init(p_cx: int = 0, p_cz: int = 0) -> void:
 	cx = p_cx
@@ -69,3 +71,36 @@ func ensure_section(sy: int) -> Section:
 	if sections[sy] == null:
 		sections[sy] = Section.new(sy)
 	return sections[sy]
+
+func get_biome(local: Vector3i) -> StringName:
+	if biomes.is_empty() or not WorldTopology.in_world(local.y):
+		return &""
+	var bi: int = _biome_idx(local)
+	if bi < 0 or bi >= biomes.size():
+		return &""
+	var pi: int = biomes[bi]
+	return biome_pal[pi] if pi < biome_pal.size() else &""
+
+func set_biome(local: Vector3i, id: StringName) -> void:
+	if not WorldTopology.in_world(local.y):
+		return
+	if biomes.is_empty():
+		if id == &"":
+			return
+		biomes.resize(4 * 4 * 4 * _SECTION_COUNT)
+	var pi: int = biome_pal.find(id)
+	if pi < 0:
+		if biome_pal.size() >= 255:
+			return
+		pi = biome_pal.size()
+		biome_pal.append(id)
+	biomes[_biome_idx(local)] = pi
+
+func _biome_idx(local: Vector3i) -> int:
+	var p := WorldTopology.in_chunk(local)
+	var sy: int = WorldTopology.section_of(local.y)
+	var ly: int = WorldTopology.in_section(local.y)
+	var bx: int = p.x >> 2
+	var bz: int = p.z >> 2
+	var by: int = ly >> 2
+	return bx + 4 * (bz + 4 * (by + 4 * sy))

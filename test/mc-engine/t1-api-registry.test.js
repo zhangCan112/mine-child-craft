@@ -26,7 +26,7 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
   assert.strictEqual(N, reg.totals.classes, `totals.classes 漂移: ${N} ≠ ${reg.totals.classes}`);
   assert.strictEqual(sumMembers + reg.facade.methods.length, reg.totals.members, 'totals.members 漂移');
   assert.strictEqual(D, reg.totals.fields, 'totals.fields 漂移');
-  assert.strictEqual(M, 180, `M 应为 180（177 + W7-02 McEntity.target + W8-02 McWorld.explode + G-02 McGame.set_view_radius），实际 ${M}`);
+  assert.strictEqual(M, 182, `M 应为 182（180 + M4 API v0.2 批 1 McWorld.get_biome/set_biome），实际 ${M}`);
   const md = fs.readFileSync(API_MD, 'utf8');
   const rowRe = /\|\s*(\d+)\s*\|\s*(Mc\w+)\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*(字)?\s*(?=\|)/g;
   const mdRows = [];
@@ -108,7 +108,7 @@ test('T1 API 登记表：预算 + 表同步 + 仓库一致 + 门面断言', () =
     assert.strictEqual(info.expectedPath, c.path, `${name} path 漂移: 文件在 ${info.expectedPath}，登记 ${c.path}`);
   }
   const missingInRepo = classes.filter((c) => !fs.existsSync(path.join(GODOT, c.path.replace('res://', ''))));
-  console.log(`T1: N=${N}/32 M=${M}/180 D=${D}/56; missing_in_repo=${missingInRepo.length} ` +
+  console.log(`T1: N=${N}/${reg.budget.classes} M=${M}/${reg.budget.members} D=${D}/${reg.budget.fields}; missing_in_repo=${missingInRepo.length} ` +
     `[${missingInRepo.map((c) => c.name).join(', ')}]; missing_facade_props=${missingFacade.length} ` +
     `[${missingFacade.join(', ')}]`);
   for (const [name, info] of repoClasses) {

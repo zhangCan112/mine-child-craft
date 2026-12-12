@@ -15,7 +15,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | McGame | Mc.game | 7 | 15 | McAudio | Mc.audio | 6 |
 | 2 | McClock | Mc.clock | 8 | 16 | McInput | Mc.input | 8 |
-| 3 | McWorld | Mc.world | 18 | 17 | McEvents | Mc.events | 5 |
+| 3 | McWorld | Mc.world | 20 | 17 | McEvents | Mc.events | 5 |
 | 4 | McBlocks | Mc.blocks | 6 | 18 | McHooks | Mc.hooks | 3 |
 | 5 | McItems | Mc.items | 6 | 19 | McPacks | Mc.packs | 6 |
 | 6 | McRecipes | Mc.recipes | 4 | 20 | McPack | 基类 | 4 |
@@ -93,6 +93,7 @@ func fill(origin: Vector3i, size: Vector3i, state: McBlockState) -> int  # 批�
 func explode(center: Vector3, power: float, source: Node = null) -> void  # 爆炸（票 W8-02 / spec §7.4 S-26）：半径 2×power；球内每格射线衰减（每穿格 −(0.3+0.3×rng)、抗性格再 −(blast_resistance+0.3)×0.3）；到格 I>0 → edit(pos, AIR, &"explosion")（掉落归 block_drops 钩子 cause==explosion 抽 explosion_drop_chance 1/6）；blast_resistance ≥ rule("explosion_resist_cutoff")（120）不破坏且阻断；流体不破坏不阻断。实体：overlap(center, R) 内 f = clamp(1−d/R, 0, 1)，视线被方块挡 → f×=explosion_occlusion_mult，伤害 (f²+f)×base×mult+add（explosion_damage {7,6,1}）× difficulty_scale，击退沿爆心方向 f×explosion_knockback。末尾发 explosion 事件。零包（cutoff 缺省 0）= 无爆炸
 func get_container(pos: Vector3i) -> McInventory   # 容器方块（def.inventory_size > 0）的持久库存（随存档）；非容器 / 未加载 → null；首次访问创建（R-01）
 func get_block_light(pos: Vector3i) -> int · func get_sky_light(pos: Vector3i) -> int  # 方块光 / 有效天光 0–15（天光已乘昼夜系数）
+func get_biome(pos: Vector3i) -> StringName · func set_biome(pos: Vector3i, id: StringName) -> void  # 3D 4×4×4 群系读写（API v0.2 批 1，M4；未加载或未写返回 &""，生成期仅允许写本生成列）
 func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids := false) -> McRayHit  # 体素 DDA（P1 显式例外，P-20）：逐体素步进无固定步长、确定性、不依赖碰撞形状、可命中流体；玩家方块目标 = 本函数 4.5（球）与 Mc.entities.raycast 3.0（圆柱）取近者，hit_kind 标明来源
 func is_loaded(c: Vector2i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定（收**区块坐标**，先经 chunk_of）· 坐标缝：方块格 → 区块坐标，换算只此一处

@@ -246,6 +246,16 @@ const _DEFAULTS := {
 	&"do_weather_cycle": true,
 	&"gamerule_defaults": {},
 	&"gamerule_rule_map": {},
+	&"biome_colors": {},
+	&"biome_blend_radius": 0,
+	&"biome_spawn_tables": {},
+	&"save_compression": false,
+	&"nav_hazard_tags": {},
+	&"nav_3d_enabled": false,
+	&"worldgen_profile": "",
+	&"cave_config": {},
+	&"ore_veins": [],
+	&"structure_spacing": {},
 }
 
 static func value(name: StringName) -> Variant:

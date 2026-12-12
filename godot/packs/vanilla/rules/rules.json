@@ -469,5 +469,57 @@
     "keepInventory": "keep_inventory",
     "randomTickSpeed": "random_tick_speed",
     "naturalRegeneration": "natural_regeneration"
+  },
+  "_source_m4": "M4 宏观主世界共享规则段（票 M4-01～M4-06，Java 1.21.4 口径）：12 群系调色板 biome_colors + 5×5 混合半径 2；群系刷怪覆写表；Deflate 存档压缩；3D 避险寻路危险 tag；worldgen_profile 默认 plains（兼容既有平原/bridge-parity，设 overworld 启用多群系+3D洞穴+全矿脉+多树种+跨区块结构）；3D 洞穴阈值、8 矿脉高度分布与 4 类结构间距",
+  "biome_colors": {
+    "minecraft:plains": {"grass": [145, 189, 89], "foliage": [119, 171, 47], "water": [63, 118, 228], "sky": [120, 167, 255]},
+    "minecraft:forest": {"grass": [121, 192, 90], "foliage": [89, 174, 48], "water": [63, 118, 228], "sky": [121, 166, 255]},
+    "minecraft:birch_forest": {"grass": [136, 187, 103], "foliage": [107, 169, 65], "water": [63, 118, 228], "sky": [122, 165, 255]},
+    "minecraft:desert": {"grass": [191, 183, 85], "foliage": [174, 164, 42], "water": [63, 118, 228], "sky": [110, 169, 255]},
+    "minecraft:taiga": {"grass": [134, 183, 131], "foliage": [104, 164, 100], "water": [63, 118, 228], "sky": [125, 163, 255]},
+    "minecraft:snowy_plains": {"grass": [128, 180, 151], "foliage": [96, 161, 123], "water": [63, 118, 228], "sky": [128, 161, 255]},
+    "minecraft:savanna": {"grass": [191, 183, 85], "foliage": [174, 164, 42], "water": [63, 118, 228], "sky": [110, 169, 255]},
+    "minecraft:jungle": {"grass": [89, 201, 60], "foliage": [48, 187, 11], "water": [63, 118, 228], "sky": [119, 168, 255]},
+    "minecraft:swamp": {"grass": [106, 112, 57], "foliage": [106, 112, 57], "water": [97, 123, 100], "sky": [120, 167, 255]},
+    "minecraft:ocean": {"grass": [142, 185, 113], "foliage": [113, 167, 77], "water": [63, 118, 228], "sky": [122, 165, 255]},
+    "minecraft:river": {"grass": [142, 185, 113], "foliage": [113, 167, 77], "water": [63, 118, 228], "sky": [122, 165, 255]},
+    "minecraft:beach": {"grass": [145, 189, 89], "foliage": [119, 171, 47], "water": [63, 118, 228], "sky": [120, 167, 255]}
+  },
+  "biome_blend_radius": 2,
+  "biome_spawn_tables": {
+    "minecraft:desert": {"passive": {"minecraft:rabbit": 4}, "hostile": {"minecraft:husk": 80, "minecraft:skeleton": 20, "minecraft:creeper": 20}},
+    "minecraft:snowy_plains": {"passive": {"minecraft:rabbit": 10, "minecraft:polar_bear": 1}, "hostile": {"minecraft:stray": 80, "minecraft:zombie": 20}},
+    "minecraft:taiga": {"passive": {"minecraft:wolf": 8, "minecraft:fox": 8, "minecraft:sheep": 12}},
+    "minecraft:jungle": {"passive": {"minecraft:ocelot": 2, "minecraft:parrot": 40, "minecraft:panda": 1, "minecraft:chicken": 10}},
+    "minecraft:swamp": {"passive": {"minecraft:frog": 10, "minecraft:pig": 10}, "hostile": {"minecraft:slime": 30, "minecraft:bogged": 30, "minecraft:witch": 5}}
+  },
+  "save_compression": true,
+  "nav_hazard_tags": {"danger": ["minecraft:fire", "minecraft:cactus"], "avoid_fluid_emission": true},
+  "nav_3d_enabled": true,
+  "worldgen_profile": "plains",
+  "cave_config": {
+    "min_y": -54,
+    "max_y": 56,
+    "lava_y": -54,
+    "cheese_freq": 0.04,
+    "cheese_thresh": 0.42,
+    "spaghetti_freq": 0.055,
+    "spaghetti_band": 0.075
+  },
+  "ore_veins": [
+    {"block": "minecraft:coal_ore", "min_y": 0, "max_y": 128, "tries": 14, "size": 12},
+    {"block": "minecraft:copper_ore", "min_y": -16, "max_y": 96, "tries": 10, "size": 9},
+    {"block": "minecraft:iron_ore", "min_y": -56, "max_y": 64, "tries": 12, "size": 8},
+    {"block": "minecraft:gold_ore", "min_y": -60, "max_y": 32, "tries": 4, "size": 8},
+    {"block": "minecraft:lapis_ore", "min_y": -60, "max_y": 32, "tries": 3, "size": 6},
+    {"block": "minecraft:redstone_ore", "min_y": -60, "max_y": 15, "tries": 6, "size": 7},
+    {"block": "minecraft:diamond_ore", "min_y": -60, "max_y": 16, "tries": 5, "size": 6},
+    {"block": "minecraft:emerald_ore", "min_y": -16, "max_y": 128, "tries": 2, "size": 2}
+  ],
+  "structure_spacing": {
+    "desert_pyramid": {"spacing": 12, "separation": 4, "salt": 14357617},
+    "village_house": {"spacing": 10, "separation": 3, "salt": 10387312},
+    "ruined_portal": {"spacing": 14, "separation": 5, "salt": 34222645},
+    "mineshaft": {"spacing": 8, "separation": 2, "salt": 29183741}
   }
 }

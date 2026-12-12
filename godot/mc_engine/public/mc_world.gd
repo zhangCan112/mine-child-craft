@@ -181,6 +181,29 @@ func get_block(pos: Vector3i) -> McBlockState:
 	var in_c := _WorldTopology.in_chunk(pos)
 	return col.get_block(Vector3i(in_c.x, pos.y, in_c.z))
 
+func get_biome(pos: Vector3i) -> StringName:
+	if not _WorldTopology.in_world(pos.y):
+		return &""
+	var c: Vector2i = _WorldTopology.chunk_of(pos)
+	if not _columns.has(c):
+		return &""
+	var col = _columns[c]
+	var in_c := _WorldTopology.in_chunk(pos)
+	return col.get_biome(Vector3i(in_c.x, pos.y, in_c.z))
+
+func set_biome(pos: Vector3i, id: StringName) -> void:
+	if not _WorldTopology.in_world(pos.y):
+		return
+	var c: Vector2i = _WorldTopology.chunk_of(pos)
+	if _generating_on and c != _generating:
+		_warn_gen_neighbor(c)
+		return
+	if not _columns.has(c):
+		return
+	var col = _columns[c]
+	var in_c := _WorldTopology.in_chunk(pos)
+	col.set_biome(Vector3i(in_c.x, pos.y, in_c.z), id)
+
 func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bool:
 	if not _WorldTopology.in_world(pos.y):
 		return false
