@@ -7,6 +7,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 @export var night_only := false
 @export var is_target_goal := true
 
+var _next_scan := 0
+
 func _init() -> void:
 	controls = 0
 
@@ -25,6 +27,10 @@ func _night_ok(e: McEntity) -> bool:
 func can_start(e: McEntity) -> bool:
 	if bool(e.data.get("baby", false)) or bool(e.data.get("tamed", false)):
 		return false
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	if now < _next_scan:
+		return false
+	_next_scan = now + 8
 	return _nearest(e) != null
 
 func _nearest(e: McEntity) -> McEntity:

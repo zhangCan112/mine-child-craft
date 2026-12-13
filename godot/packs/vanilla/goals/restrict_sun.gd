@@ -4,11 +4,14 @@ extends McGoal
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 const SHELTER_RADIUS := 8
+const SHELTER_SAMPLES := 10
+const SCAN_COOLDOWN := 20
 const ARRIVE := 0.8
 
 @export var is_target_goal := false
 
 var _shelter := Vector3.ZERO
+var _next_scan := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE
@@ -41,19 +44,23 @@ func _shelter_ok(cell: Vector3i) -> bool:
 func _find_shelter(e: McEntity) -> Vector3:
 	var p := e.global_position
 	var base := Vector3i(floori(p.x), floori(p.y), floori(p.z))
-	for r in range(1, SHELTER_RADIUS + 1):
-		for dx in range(-r, r + 1):
-			for dz in range(-r, r + 1):
-				if maxi(absi(dx), absi(dz)) != r:
-					continue
-				var cell := base + Vector3i(dx, 0, dz)
-				if _shelter_ok(cell):
-					return Vector3(float(cell.x) + 0.5, float(cell.y) + 1.0, float(cell.z) + 0.5)
+	for _i in range(SHELTER_SAMPLES):
+		var dx := e.rng.randi_range(-SHELTER_RADIUS, SHELTER_RADIUS)
+		var dz := e.rng.randi_range(-SHELTER_RADIUS, SHELTER_RADIUS)
+		if dx == 0 and dz == 0:
+			continue
+		var cell := base + Vector3i(dx, 0, dz)
+		if _shelter_ok(cell):
+			return Vector3(float(cell.x) + 0.5, float(cell.y) + 1.0, float(cell.z) + 0.5)
 	return Vector3.ZERO
 
 func can_start(e: McEntity) -> bool:
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	if now < _next_scan:
+		return false
 	if not _burning(e):
 		return false
+	_next_scan = now + SCAN_COOLDOWN
 	_shelter = _find_shelter(e)
 	return _shelter != Vector3.ZERO
 

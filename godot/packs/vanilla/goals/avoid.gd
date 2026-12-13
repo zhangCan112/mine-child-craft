@@ -17,6 +17,7 @@ const _LOVE_FOODS_EXTRA := {
 var _threat: Node3D = null
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)
 var _flee_rot := 0
+var _next_scan := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE
@@ -69,8 +70,13 @@ func _scan(e: McEntity) -> Node3D:
 		if _holds_food(p, e):
 			return null
 		return p
-	for other in Mc.entities.all():
-		if _match(e, other) and e.global_position.distance_to(other.global_position) <= RANGE:
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	if now < _next_scan:
+		return null
+	_next_scan = now + 6
+	for other_v in Mc.entities.overlap(e.global_position, RANGE, McEntities.LAYER_ENTITY):
+		var other := other_v as McEntity
+		if other != null and _match(e, other):
 			return other
 	return null
 

@@ -127,6 +127,9 @@ var _pose_tail: int = 0
 var _mats: Array[StandardMaterial3D] = []
 var _mat_base := Color(1, 1, 1, 1)
 var _last_tint := Color(1, 1, 1, 1)
+var _feet_tick: int = -1
+var _feet_cell := Vector3i.ZERO
+var _feet_st: McBlockState = null
 var _light_scale: float = 1.0
 var _flash_left: int = 0
 
@@ -299,20 +302,30 @@ func _out_of_sim_range() -> bool:
 func _integrate() -> void:
 	if def == null or def.physics_kind == &"static" or def.physics_kind == &"ballistic":
 		return
+	var aquatic := def.category == &"aquatic"
+	var has_w3 := data.has("wish3d") and data["wish3d"] is Vector3
+	if not aquatic and not has_w3 and _idle and is_on_floor() and not _jump_req \
+			and _wish.is_zero_approx() and _kb.is_zero_approx() and _impulse.is_zero_approx() \
+			and _v.is_zero_approx() and not data.has("ride_drive") and not data.has("wish_y"):
+		if Mc.world != null:
+			var fc0 := _Topo.floor_pos(global_position)
+			var fs0 := _block_at_tick(fc0)
+			if fs0 == null or fs0.is_air() or fs0.def() == null or not (fs0.def() as McBlockDef).is_fluid:
+				_in_water = false
+				return
 	_idle = false
 	var mr := _mob_rules()
 	var mult := _speed_mult()
 	if def.physics_kind == &"flyer":
 		var w: Vector3 = _wish
-		if data.has("wish3d") and data["wish3d"] is Vector3:
+		if has_w3:
 			w = data["wish3d"]
 		_v = w * def.move_speed * mult
 		velocity = (_v + _impulse) * 20
 		_impulse = Vector3.ZERO
 		return
 	_update_in_water()
-	var aquatic := def.category == &"aquatic"
-	if _in_water and (aquatic or (data.has("wish3d") and data["wish3d"] is Vector3)):
+	if _in_water and (aquatic or has_w3):
 		var w3: Vector3 = _wish
 		if data.has("wish3d") and data["wish3d"] is Vector3:
 			w3 = data["wish3d"]
@@ -372,7 +385,7 @@ func _integrate() -> void:
 		_v.y = maxf(_v.y, float(data["wish_y"]))
 	if Mc.world != null:
 		var feet_cell := _Topo.floor_pos(global_position)
-		var fst := Mc.world.get_block(feet_cell)
+		var fst := _block_at_tick(feet_cell)
 		if fst != null and not fst.is_air() and fst.def() != null and (fst.def() as McBlockDef).is_fluid:
 			var flow := _Fluid.flow_vector(feet_cell)
 			_v.x += flow.x
@@ -415,6 +428,8 @@ func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 func _head_look(look_v: Variant) -> void:
 	if def == null:
 		return
+	if look_v == null and absf(_head_yaw) < 0.01 and absf(_head_pitch) < 0.01:
+		return
 	var head_v: Variant = _rig.get("head")
 	if not (head_v is Node3D) or not is_instance_valid(head_v as Node3D):
 		return
@@ -435,6 +450,9 @@ func _head_look(look_v: Variant) -> void:
 	var head := head_v as Node3D
 	_head_yaw = lerpf(_head_yaw, target_yaw, float(1) / float(4))
 	_head_pitch = lerpf(_head_pitch, target_pitch, float(1) / float(4))
+	if look_v == null and absf(_head_yaw) < 0.01 and absf(_head_pitch) < 0.01:
+		_head_yaw = 0.0
+		_head_pitch = 0.0
 	head.rotation = Vector3(_head_base.x + _head_pitch, _head_base.y + _head_yaw, _head_base.z)
 
 func _head_anim_drives() -> bool:
@@ -1188,13 +1206,24 @@ func _tick_mob() -> void:
 			if _visual != null and is_instance_valid(_visual):
 				_visual.scale = Vector3.ONE
 
+func _block_at_tick(cell: Vector3i) -> McBlockState:
+	var tn := int(Mc.clock.tick_count) if Mc.clock != null else -1
+	if tn > 0 and tn == _feet_tick and cell == _feet_cell:
+		return _feet_st
+	var st := Mc.world.get_block(cell)
+	if tn > 0:
+		_feet_tick = tn
+		_feet_cell = cell
+		_feet_st = st
+	return st
+
 func _update_in_water() -> void:
 	if def == null or Mc.world == null:
 		return
 	_in_water = _cell_fluid(global_position + Vector3.UP * def.hitbox.y * 0.5)
 
 func _cell_fluid(p: Vector3) -> bool:
-	var st := Mc.world.get_block(_Topo.floor_pos(p))
+	var st := _block_at_tick(_Topo.floor_pos(p))
 	return st != null and st.def() != null and (st.def() as McBlockDef).is_fluid \
 		and (st.def() as McBlockDef).light_emission == 0
 
@@ -1273,7 +1302,7 @@ func _env_tick_mob() -> void:
 		return
 	var cfg := _EnvDmg.tick_config()
 	var feet := _Topo.floor_pos(global_position)
-	var feet_st := Mc.world.get_block(feet)
+	var feet_st := _block_at_tick(feet)
 	var lava := false
 	var hot := false
 	var wet_feet := false
@@ -1336,7 +1365,9 @@ func _env_tick_mob() -> void:
 	var in_void: bool = vmin > -1000 and global_position.y < float(vmin)
 	var cactus := false
 	if int(cfg["cactus_ticks"]) > 0:
-		cactus = _EnvDmg.adjacent_matches_set(feet, feet_st, cfg["cactus_tags"])
+		var env_t := int(data.get("_env_ticks", 0))
+		if not _idle or env_t > 0 or (int(Mc.clock.tick_count) + _seq) % 4 == 0:
+			cactus = _EnvDmg.adjacent_matches_set(feet, feet_st, cfg["cactus_tags"])
 	var fire_eff: int = 0 if bool(_effect_mods.get("fire_immune", false)) else fire
 	var lava_eff: bool = false if bool(_effect_mods.get("fire_immune", false)) else lava
 	if not lava_eff and fire_eff <= 0 and not head_solid and not in_void and not cactus and snow <= 0:
@@ -1590,10 +1621,11 @@ func _tick_visual() -> void:
 	if _visual == null or not is_instance_valid(_visual):
 		return
 	_tick_light()
-	var tv := _read_tint()
-	if not tv.is_equal_approx(_last_tint):
-		_last_tint = tv
-		_apply_mats()
+	if data.has("tint") or not _last_tint.is_equal_approx(Color(1, 1, 1, 1)):
+		var tv := _read_tint()
+		if not tv.is_equal_approx(_last_tint):
+			_last_tint = tv
+			_apply_mats()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z
 	if not _frozen:

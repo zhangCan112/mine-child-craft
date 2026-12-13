@@ -306,3 +306,14 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | **事实** | ① Godot 4.7.2 禁止覆写 `Object.set/get`：`McHooks` 按 API §3.11 字面名实现 `set/get` 即 Parse Error，实际实现为 `set_hook/get_hook`（`mc_engine/public/mc_hooks.gd`）；`internal/rule_defaults.gd` 的读值方法名 `read`（内部类，不入公开面）。② 服务类公开属性若做成 getter-only，T1 反射计数会把 `@x_getter` 算作成员而误红。③ `internal/section.gd` 格读写为 `get_cell/set_cell`（撞 `Object` 原生签名；内部类，不入公开面）。 |
 | **裁决** | 命名：`McHooks` 公开方法定为 `set_hook(hook, handler, priority) -> int` / `get_hook(hook) -> Callable`（`reset` 不变），API 文档 §3.11 与 §4 走查全部同步；内部类不入登记表、不受此限。公开属性口径：**服务类的公开属性用普通 `var`**（T1 反射计数口径，只读语义靠注释与 review 保证），**只有门面 `Mc` 的 14 个属性保持 getter-only**（§1 已写明门面例外）。 |
 | **影响** | engine-api 升 **v0.1.3**：标题/状态行、§1 命名注追加公开属性口径、§3.11 签名与契约、§4 走查调用示例、§9 变更记录 v0.1.3、§10 处置记录追加 A-03。登记表 `api_registry.json` 只记成员计数（McHooks members=3），不改；T1 实测绿（N=28/32 M=177/180 D=53/56）。第三方作者若沿用旧文档的 `Mc.hooks.set(...)` 写法会编译失败，须改 `set_hook/get_hook`。 |
+
+## 2026-12-13 · 42 种生物建模与 AI 全面改造（W0–W4，lead 拍板与实测）
+
+| 项 | 内容 |
+|---|---|
+| **Bedrock 旋转与欧拉序** | 经 Godot `euler_probe.gd` 实测确认：`Basis.from_euler((-rx, -ry, +rz), EULER_ORDER_XYZ)` 对应 `Rx·Ry·Rz`（Blockbench/Bedrock 矩阵乘法序）；静态骨骼与 `AnimationPlayer` 旋转关键帧统一使用 `_bedrock_basis`，实拍确认僵尸举臂/攻击挥臂、马驴脖尾、蜜蜂翅膀、豹猫两节尾、狐狸水平躯干与尾巴全部对齐原版。 |
+| **`bind_pose_rotation` 语义** | 仅旋转本骨骼自身的 cube 顶点与法线，不带动子骨骼；两趟建骨先建齐所有节点再按 `parent` 挂接，避免子骨先于父骨声明时挂错到根。 |
+| **东 / 西面 U 轴与贴图错配** | 东面 U 轴沿 -Z、西面沿 +Z，解决鱼类与美西螈断尾；跨版本贴图在离线工具 `extract-entity-textures.mjs` / `bake-entity-models.mjs` 统一修正（5 张双层外衣合成、4 张发光眼提取、狐狸对齐 Java 48×32 UV 布局），运行期零开销。 |
+| **单材质变体着色通道** | 为守住 `1.00` 材质/mob 与 `1` Surface/骨红线，不增新贴图或着色器变体：`mc_entity.gd` 新增 `data["tint"]` 脏检查（存在时替代 `_mat_base` 防与热带鱼静态默认色 `default_tint` 二次相乘），投射物与死亡淡出同步保色；22 种热带鱼、16 色绵羊、5 色美西螈/鹦鹉、3 色青蛙、雪狐、药水瓶 4 色均走单材质实现，零 DrawCall 增长。 |
+| **Goal 通道与性能对冲** | 非目标后台辅助 Goal（如 `DolphinGrace`）不得用 `controls = 0`（会进 `is_target` 槽与 `HurtByTarget` 互斥），改用独立位 `McGoal.TARGET`；飞行体近战通过 `dive_gate`/`die_on_hit`/`flyer_look_only` setter 置 `McGoal.LOOK` 不抢 `Fly` 的 `MOVE`。性能侧经 `rule_util.gd` 同刻缓存、`Avoid`/`PreyHunt` 改空间 `overlap` + 节流、`RestrictSun` 改 10 点随机抽样 + 20 刻冷却、`mc_entity.gd` 静止快路径与同刻脚格缓存，实测 `entity_probe`（20 s，seed=1，headless）`entity_ai_tick` p95 **8.43 → 7.41 ms（-12.1%）**，p99 **10.67 → 8.54 ms**，max **12.08 → 8.94 ms**，单实体 >10 ms 尖峰 0 次。 |
+| **产出与验证** | 提交链 `76b3c422`（W0）→ `b66a3b13`（W1）→ `310680c3`（W2）→ `9655657f`（W3）→ W4 终验；详账落盘 `docs/mc-base/mob-audit-report.md` §9。`test:fast` 78/78、`gdlint` 0 错误、`parse_geo.test.mjs` 13/13，新建 7 套 60 项 GUT 用例 100% 通过，全量 134 套 / 1067 用例 0 新增回归。 |
