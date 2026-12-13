@@ -88,6 +88,10 @@ func _apply_start(def: Dictionary, sc: Vector2i, chunk_pos: Vector2i, world: McW
 	if not _biome_ok(def, world, chunk_pos, sc, by):
 		return
 	_apply_pieces(_pieces(kind, wseed, ax, az, by), chunk_pos, world)
+	if kind == "house" and chunk_pos == sc:
+		var center := Vector3i(ax, by, az)
+		world.set_block_data(center, {"village_spawn": true})
+		Mc.events.emit(&"vanilla:village_house", [center])
 
 func _base_y(kind: String, wseed: int, ax: int, az: int) -> int:
 	if kind == "mineshaft":

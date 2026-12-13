@@ -65,6 +65,12 @@ var _ticking: bool = false
 
 var _anger_connected: bool = false
 
+var _village_pending: Dictionary = {}
+
+var _village_spawned: Dictionary = {}
+
+var _trader_next: int = 0
+
 func _setup() -> void:
 	var res: Variant = load("res://packs/vanilla/rules/rules.json")
 	if not (res is JSON):
@@ -155,6 +161,7 @@ func _setup() -> void:
 	Mc.events.on(&"entity_hurt", _on_entity_hurt)
 	Mc.events.on(&"entity_spawned", _on_entity_spawned)
 	Mc.events.on(&"entity_died", _on_entity_died)
+	Mc.events.on(&"vanilla:village_house", _on_village_house_built)
 	Mc.clock.tick.connect(_on_clock_mobs)
 	_anger_connected = true
 	Mc.world.chunk_ready.connect(_on_furnace_chunk_ready)
@@ -209,6 +216,9 @@ func _teardown() -> void:
 	for pos_v: Variant in _watched.keys():
 		_furnace_disconnect(Vector3i(pos_v))
 	_watched.clear()
+	_village_pending.clear()
+	_village_spawned.clear()
+	_trader_next = 0
 	if _chunk_connected and Mc.world != null:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
 		_chunk_connected = false
@@ -520,6 +530,10 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 				if b != null and b != bee_e and is_instance_valid(b) \
 						and b.def != null and b.def.id == &"minecraft:bee":
 					b.data["hurt_by"] = target
+		if aid == _IRON_GOLEM_ID and target is McEntity \
+				and (target as McEntity).def != null \
+				and (target as McEntity).def.category == &"hostile":
+			(target as McEntity).knockback(Vector3(0, _GOLEM_KNOCK_UP, 0))
 	if _is_lightning(source) and target is McEntity and is_instance_valid(target) \
 			and (target as McEntity).def != null:
 		var tid: StringName = (target as McEntity).def.id
@@ -723,6 +737,7 @@ func _on_furnace_chunk_ready(cx: int, cz: int) -> void:
 		var pos := Vector3i(pos_v)
 		if Mc.world.chunk_of(pos) == Vector2i(cx, cz):
 			_furnace_wake(pos)
+	_village_flush(cx, cz)
 
 func _on_furnace_world_started(_seed: int, _slot: int) -> void:
 	_rng = null
@@ -738,6 +753,9 @@ func _on_furnace_world_ended() -> void:
 		_furnace_disconnect(Vector3i(pos_v))
 	_watched.clear()
 	_furnaces.clear()
+	_village_pending.clear()
+	_village_spawned.clear()
+	_trader_next = 0
 
 func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 	if entity == null or entity.def == null:
@@ -860,6 +878,13 @@ func _on_entity_spawned(e: McEntity) -> void:
 		e.data["air_breather"] = true
 		e.data["submerged_limit_ticks"] = 4800
 		e.data["dry_limit_ticks"] = 2400
+	elif e.def.id == _PILLAGER_ID:
+		e.data["held_item"] = _CROSSBOW_ID
+	elif e.def.id == _VILLAGER_ID:
+		_assign_villager_job(e)
+	elif e.def.id == _TRADER_ID:
+		e.data["profession"] = "wandering_trader"
+		e.data["level"] = 1
 
 func _equip_spawned(e: McEntity) -> void:
 	if _HELD_BOW_IDS.has(e.def.id):
@@ -936,6 +961,23 @@ const _BOGGED_ID := &"minecraft:bogged"
 const _DROWNED_ID := &"minecraft:drowned"
 const _MOOSHROOM_ID := &"minecraft:mooshroom"
 const _VILLAGER_ID := &"minecraft:villager"
+const _PILLAGER_ID := &"minecraft:pillager"
+const _IRON_GOLEM_ID := &"minecraft:iron_golem"
+const _TRADER_ID := &"minecraft:wandering_trader"
+const _CROSSBOW_ID := &"minecraft:crossbow"
+const _GOLEM_KNOCK_UP := 0.55
+const _CURE_DESPAWN_DELAY := 40
+const _TRADER_SPAN_KEY := &"wandering_trader_interval"
+const _TRADER_SPAN_DEFAULT := 24000
+const _TRADER_RETRY := 200
+const _TRADER_MIN_DIST := 18.0
+const _TRADER_MAX_DIST := 28.0
+const _VILLAGE_SPAWNS: Array = [
+	[&"minecraft:villager", Vector3(1.5, 1.0, 1.5)],
+	[&"minecraft:villager", Vector3(-1.5, 1.0, 1.5)],
+	[&"minecraft:cat", Vector3(-1.5, 1.0, -1.5)],
+	[&"minecraft:iron_golem", Vector3(2.5, 1.0, -2.5)],
+]
 const _BOW_ID := &"minecraft:bow"
 const _TRIDENT_ID := &"minecraft:trident"
 const _LIGHTNING_KIND := &"lightning"
@@ -969,6 +1011,7 @@ func _on_clock_mobs(n: int) -> void:
 			_skeleton_clock(e)
 		elif e.def.id == &"minecraft:wolf" or e.def.id == &"minecraft:bee":
 			_Variants.sync_mood_tint(e)
+	_trader_clock(n, p)
 
 func _enderman_clock(e: McEntity, p: McPlayer, fwd: Vector3, eye: Vector3,
 		tick_n: int) -> void:
@@ -999,15 +1042,102 @@ func _villager_clock(e: McEntity, tick_n: int) -> void:
 		if e.data.has("curing_shiver"):
 			e.data.erase("curing_shiver")
 			e.data.erase("swell_vec")
+		if bool(e.data.get("cured", false)) and e.data.has("cure_despawn_at") \
+				and tick_n >= int(e.data["cure_despawn_at"]):
+			e.despawn(false)
 		return
 	if tick_n >= int(e.data["curing_until"]):
 		e.data["cured"] = true
 		e.data.erase("curing_until")
 		e.data.erase("curing_shiver")
 		e.data.erase("swell_vec")
+		e.data["no_loot"] = true
+		_spawn_cured_villager(e)
+		e.data["cure_despawn_at"] = tick_n + _CURE_DESPAWN_DELAY
 		return
 	e.data["curing_shiver"] = true
 	e.data["swell_vec"] = _CURE_SHIVER_A if tick_n % 20 < 10 else _CURE_SHIVER_B
+
+func _spawn_cured_villager(e: McEntity) -> void:
+	if bool(e.data.get("cure_spawned", false)):
+		return
+	e.data["cure_spawned"] = true
+	Mc.entities.spawn(_VILLAGER_ID, e.global_position,
+		{"persistent": true, "profession": "farmer", "level": 1})
+
+func _assign_villager_job(e: McEntity) -> void:
+	if e.data.has("profession"):
+		return
+	var roll := RandomNumberGenerator.new()
+	roll.seed = hash([Mc.world.seed if Mc.world != null else 0,
+		String(e.def.id), e.get_instance_id(), "profession"])
+	e.data["profession"] = "farmer" if roll.randf() < 0.5 else "weaponsmith"
+	e.data["level"] = 1
+
+func _trader_clock(n: int, p: McPlayer) -> void:
+	if p == null or not is_instance_valid(p) or p.health <= 0.0:
+		return
+	if n < _trader_next:
+		return
+	var span := _TRADER_SPAN_DEFAULT
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	if rule_cb.is_valid():
+		span = int(rule_cb.call(_TRADER_SPAN_KEY, _TRADER_SPAN_DEFAULT))
+	for v in Mc.entities.overlap(p.global_position, 64.0, McEntities.LAYER_ENTITY):
+		var near := v as McEntity
+		if near != null and near.def != null and near.def.id == _TRADER_ID:
+			_trader_next = n + span
+			return
+	var roll := RandomNumberGenerator.new()
+	roll.seed = hash([Mc.world.seed if Mc.world != null else 0, n, "trader"])
+	for i in 12:
+		var ang := roll.randf() * TAU
+		var dist := roll.randf_range(_TRADER_MIN_DIST, _TRADER_MAX_DIST)
+		var pos := p.global_position + Vector3(cos(ang) * dist, 0, sin(ang) * dist)
+		var cell := Vector3i(floori(pos.x), floori(pos.y), floori(pos.z))
+		if Mc.world == null or not Mc.world.is_loaded(
+				Mc.world.chunk_of(Vector3i(cell.x, 0, cell.z))):
+			continue
+		var ground := Mc.world.get_block(cell + Vector3i(0, -1, 0))
+		var feet := Mc.world.get_block(cell)
+		var head := Mc.world.get_block(cell + Vector3i(0, 1, 0))
+		if ground == null or ground.is_air() or feet == null or not feet.is_air() \
+				or head == null or not head.is_air():
+			continue
+		var spawned := Mc.entities.spawn(_TRADER_ID,
+			Vector3(float(cell.x) + 0.5, float(cell.y) + 0.1, float(cell.z) + 0.5), {})
+		if spawned != null:
+			_trader_next = n + span
+			return
+	_trader_next = n + _TRADER_RETRY
+
+func _on_village_house_built(pos_v: Variant) -> void:
+	if Mc.world == null or not (pos_v is Vector3i):
+		return
+	var pos := pos_v as Vector3i
+	if _village_spawned.has(pos):
+		return
+	if not Mc.world.is_loaded(Mc.world.chunk_of(pos)):
+		if not _village_pending.has(pos):
+			_village_pending[pos] = true
+		return
+	_spawn_village_npcs(pos)
+
+func _village_flush(cx: int, cz: int) -> void:
+	for pos_v: Variant in _village_pending.keys():
+		var pos := Vector3i(pos_v)
+		if Mc.world.chunk_of(pos) == Vector2i(cx, cz):
+			_spawn_village_npcs(pos)
+
+func _spawn_village_npcs(pos: Vector3i) -> void:
+	if _village_spawned.has(pos):
+		return
+	_village_spawned[pos] = true
+	_village_pending.erase(pos)
+	Mc.world.set_block_data(pos, {})
+	for entry_v: Variant in _VILLAGE_SPAWNS:
+		var entry: Array = entry_v
+		Mc.entities.spawn(entry[0] as StringName, Vector3(pos) + (entry[1] as Vector3), {})
 
 func _skeleton_clock(e: McEntity) -> void:
 	var p := e.global_position

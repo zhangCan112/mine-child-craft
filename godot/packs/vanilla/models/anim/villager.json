@@ -1,0 +1,773 @@
+{
+  "id": "villager",
+  "sample_rate": 20,
+  "animations": {
+    "baby_transform": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "head": {
+          "scale": [
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ]
+          ]
+        }
+      }
+    },
+    "general": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "arms": {
+          "pos": [
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ],
+            [
+              0,
+              -1,
+              -1
+            ]
+          ],
+          "rot": [
+            [
+              -42.97,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "general.v1.0": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "arms": {
+          "pos": [
+            [
+              0,
+              -3,
+              -1
+            ]
+          ],
+          "rot": [
+            [
+              -42.97,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "get_in_bed": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "rot": [
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              1,
+              -15
+            ]
+          ]
+        }
+      }
+    },
+    "move": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leg0": {
+          "rot": [
+            [
+              40,
+              0,
+              0
+            ],
+            [
+              39.9778,
+              0,
+              0
+            ],
+            [
+              39.9113,
+              0,
+              0
+            ],
+            [
+              39.8005,
+              0,
+              0
+            ],
+            [
+              39.6455,
+              0,
+              0
+            ],
+            [
+              39.4465,
+              0,
+              0
+            ],
+            [
+              39.2038,
+              0,
+              0
+            ],
+            [
+              38.9176,
+              0,
+              0
+            ],
+            [
+              38.5882,
+              0,
+              0
+            ],
+            [
+              38.216,
+              0,
+              0
+            ],
+            [
+              37.8014,
+              0,
+              0
+            ],
+            [
+              37.3448,
+              0,
+              0
+            ],
+            [
+              36.8469,
+              0,
+              0
+            ],
+            [
+              36.308,
+              0,
+              0
+            ],
+            [
+              35.7289,
+              0,
+              0
+            ],
+            [
+              35.1101,
+              0,
+              0
+            ],
+            [
+              34.4524,
+              0,
+              0
+            ],
+            [
+              33.7565,
+              0,
+              0
+            ],
+            [
+              33.0231,
+              0,
+              0
+            ],
+            [
+              32.253,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              -40,
+              0,
+              0
+            ],
+            [
+              -39.9778,
+              0,
+              0
+            ],
+            [
+              -39.9113,
+              0,
+              0
+            ],
+            [
+              -39.8005,
+              0,
+              0
+            ],
+            [
+              -39.6455,
+              0,
+              0
+            ],
+            [
+              -39.4465,
+              0,
+              0
+            ],
+            [
+              -39.2038,
+              0,
+              0
+            ],
+            [
+              -38.9176,
+              0,
+              0
+            ],
+            [
+              -38.5882,
+              0,
+              0
+            ],
+            [
+              -38.216,
+              0,
+              0
+            ],
+            [
+              -37.8014,
+              0,
+              0
+            ],
+            [
+              -37.3448,
+              0,
+              0
+            ],
+            [
+              -36.8469,
+              0,
+              0
+            ],
+            [
+              -36.308,
+              0,
+              0
+            ],
+            [
+              -35.7289,
+              0,
+              0
+            ],
+            [
+              -35.1101,
+              0,
+              0
+            ],
+            [
+              -34.4524,
+              0,
+              0
+            ],
+            [
+              -33.7565,
+              0,
+              0
+            ],
+            [
+              -33.0231,
+              0,
+              0
+            ],
+            [
+              -32.253,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "raise_arms": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "raise_arms": 1
+  },
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "general": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "general.v1.0": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "get_in_bed": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "move": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "raise_arms": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.villager.raise_arms.arms.rotation: unregistered: variable.raise_arms"
+  ],
+  "expr_tracks": 7,
+  "skipped_molang_total": 1,
+  "texture": "villager/villager.png"
+}

@@ -55,6 +55,9 @@ func _match(e: McEntity, other: McEntity) -> bool:
 		return false
 	if mob_tag == &"":
 		return false
+	if mob_tag == &"minecraft:ocelot" or mob_tag == &"minecraft:cat":
+		if other.def.id == &"minecraft:cat" or other.def.id == &"minecraft:ocelot":
+			return true
 	return other.def.id == mob_tag or other.def.category == mob_tag
 
 func _scan(e: McEntity) -> Node3D:

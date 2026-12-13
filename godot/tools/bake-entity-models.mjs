@@ -41,6 +41,11 @@ const GEO_ALIAS = {
   dolphin: { file: 'dolphin.geo.json', identifier: 'dolphin', texture: 'dolphin.png' },
   turtle: { file: 'turtle.geo.json', identifier: 'geometry.turtle', texture: 'turtle/big_sea_turtle.png' },
   axolotl: { file: 'axolotl.geo.json', identifier: 'axolotl', texture: 'axolotl/axolotl_lucy.png' },
+  villager: { file: 'villager_v2.geo.json', identifier: 'geometry.villager_v2', texture: 'villager/villager.png' },
+  wandering_trader: { file: 'villager_v2.geo.json', identifier: 'geometry.villager_v2', texture: 'wandering_trader.png' },
+  iron_golem: { file: 'iron_golem.geo.json', identifier: 'geometry.irongolem', texture: 'iron_golem/iron_golem.png' },
+  cat: { file: 'cat.geo.json', identifier: 'geometry.cat', texture: 'cat/tabby.png' },
+  pillager: { file: 'pillager.geo.json', identifier: 'geometry.pillager', texture: 'illager/pillager.png' },
 };
 
 const ANIM_ALIAS = {
@@ -51,6 +56,7 @@ const ANIM_ALIAS = {
   stray: ['stray', 'skeleton'],
   bogged: ['bogged', 'skeleton'],
   donkey: ['donkey', 'horse'],
+  wandering_trader: ['villager'],
 };
 
 const REST_POSE_ANIM = {
@@ -64,6 +70,7 @@ const ALL_IDS = [
   'wolf', 'fox', 'llama', 'polar_bear', 'goat', 'panda', 'armadillo',
   'ocelot', 'parrot', 'horse', 'donkey', 'frog', 'bee', 'cod',
   'salmon', 'pufferfish', 'tropical_fish', 'squid', 'dolphin', 'turtle', 'axolotl',
+  'villager', 'iron_golem', 'cat', 'wandering_trader', 'pillager',
 ];
 
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
@@ -375,6 +382,25 @@ function postProcessGeo(id, geo, srcJson) {
   }
   if (id === 'husk') {
     geo.model_scale = 1.0625;
+  }
+  if (id === 'villager' || id === 'wandering_trader') {
+    geo.texture = [64, 64];
+    geo.model_scale = 0.9375;
+    boneByName(geo, 'brim').bind_pose_rotation = [-90, 0, 0];
+    boneByName(geo, 'arms').rotation = [-43, 0, 0];
+  }
+  if (id === 'wandering_trader') {
+    markHidden(geo, ['brim']);
+  }
+  if (id === 'cat') {
+    const body = boneByName(geo, 'body');
+    body.bind_pose_rotation = [90, 0, 0];
+    body.pivot[2] = 0;
+    boneByName(geo, 'tail1').rotation = [55, 0, 0];
+    const tail2 = boneByName(geo, 'tail2');
+    tail2.pivot = [0, 1, 8];
+    tail2.cubes[0].origin = [-0.5, -7, 8];
+    tail2.rotation = [35, 0, 0];
   }
 }
 

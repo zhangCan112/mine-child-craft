@@ -109,14 +109,15 @@ func test_raid_waves_victory_and_hero() -> void:
 
 func test_raid_defeat_when_village_falls() -> void:
 	_put_column()
-	var def := McEntityDef.new()
-	def.id = &"minecraft:villager"
-	def.kind = &"mob"
-	def.category = &"passive"
-	def.despawns = false
-	Mc.entities._loading_id = FX.DEF_OWNER
-	Mc.entities.register(def)
-	Mc.entities._loading_id = &""
+	if not Mc.entities._defs.has(&"minecraft:villager"):
+		var def := McEntityDef.new()
+		def.id = &"minecraft:villager"
+		def.kind = &"mob"
+		def.category = &"passive"
+		def.despawns = false
+		Mc.entities._loading_id = FX.DEF_OWNER
+		Mc.entities.register(def)
+		Mc.entities._loading_id = &""
 	var villager := Mc.entities.spawn(&"minecraft:villager", Vector3(8.5, 1, 8.5))
 	assert_not_null(villager, "村民生成")
 	if villager == null:

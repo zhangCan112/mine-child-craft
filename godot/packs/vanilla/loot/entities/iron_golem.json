@@ -1,0 +1,10 @@
+[
+  {
+    "item": "minecraft:iron_ingot",
+    "min": 3,
+    "max": 5,
+    "chance": 1,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  }
+]

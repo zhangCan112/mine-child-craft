@@ -57,6 +57,12 @@ const WANTED = [
   'dolphin.png',
   'turtle/big_sea_turtle.png',
   'axolotl/axolotl_lucy.png',
+  'villager/villager.png',
+  'iron_golem/iron_golem.png',
+  'cat/tabby.png',
+  'cat/tabby_tame_red.png',
+  'wandering_trader.png',
+  'illager/pillager.png',
   'wolf/wolf_angry.png',
   'wolf/wolf_tame_red.png',
   'bee/bee_angry.png',
@@ -119,6 +125,19 @@ const COMPOSITES = {
     size: [64, 32],
     layers: [['entity/wolf/wolf_tame.png', 0, 0]],
     tint_layer: ['entity/wolf/wolf_collar.png', 0, 0, [0.76, 0.22, 0.19]],
+  },
+  'villager/villager.png': {
+    size: [64, 64],
+    layers: [
+      ['entity/villager/villager.png', 0, 0],
+      ['entity/villager/type/plains.png', 0, 0],
+      ['entity/villager/profession/farmer.png', 0, 0],
+    ],
+  },
+  'cat/tabby_tame_red.png': {
+    size: [64, 32],
+    layers: [['entity/cat/tabby.png', 0, 0]],
+    tint_layer: ['entity/cat/cat_collar.png', 0, 0, [0.76, 0.22, 0.19]],
   },
 };
 
@@ -423,6 +442,12 @@ const NEW_OUTPUTS = [
   { res: 'res://packs/vanilla/textures/entity/panda/brown_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
   { res: 'res://packs/vanilla/textures/entity/wolf/wolf_tame_red.png', size: [64, 32] },
   { res: 'res://packs/vanilla/textures/entity/cow/brown_mooshroom.png', size: [64, 64] },
+  { res: 'res://packs/vanilla/textures/entity/villager/villager.png', size: [64, 64] },
+  { res: 'res://packs/vanilla/textures/entity/iron_golem/iron_golem.png', size: [128, 128] },
+  { res: 'res://packs/vanilla/textures/entity/cat/tabby.png', size: [64, 32] },
+  { res: 'res://packs/vanilla/textures/entity/cat/tabby_tame_red.png', size: [64, 32] },
+  { res: 'res://packs/vanilla/textures/entity/wandering_trader.png', size: [64, 64] },
+  { res: 'res://packs/vanilla/textures/entity/illager/pillager.png', size: [64, 64] },
 ];
 
 function resToDisk(res) {

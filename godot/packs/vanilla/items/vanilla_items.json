@@ -1418,5 +1418,18 @@
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/trident.png"
+  },
+  {
+    "id": "minecraft:crossbow",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "crossbow"
+    },
+    "durability": 465,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/crossbow_standby.png"
   }
 ]

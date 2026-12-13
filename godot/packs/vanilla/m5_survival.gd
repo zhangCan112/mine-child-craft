@@ -17,11 +17,27 @@ const _WHITE_WOOL := &"minecraft:white_wool"
 const _RED_MUSHROOM := &"minecraft:red_mushroom"
 const _ARMADILLO_SCUTE := &"minecraft:armadillo_scute"
 const _SADDLE_BONES: Array[String] = ["Saddle", "Bridle", "ReinsL", "ReinsR"]
+const _IRON_GOLEM := &"minecraft:iron_golem"
+const _ZOMBIE_VILLAGER := &"minecraft:zombie_villager"
+const _VILLAGER := &"minecraft:villager"
+const _TRADER := &"minecraft:wandering_trader"
+const _IRON_INGOT := &"minecraft:iron_ingot"
+const _GOLDEN_APPLE := &"minecraft:golden_apple"
+const _HERO := &"minecraft:hero_of_the_village"
+const _CURE_TICKS := 1200
+const _GOLEM_HEAL := 25.0
+const _TRADE_LEVEL_XP: Array = [0, 10, 70, 150, 250]
 
 static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
 	if player == null or entity == null or entity.def == null:
 		return false
 	var id := entity.def.id
+	if id == _IRON_GOLEM and _heal_golem(player, entity, stack):
+		return true
+	if id == _ZOMBIE_VILLAGER and _start_cure(player, entity, stack):
+		return true
+	if id == _VILLAGER or id == _TRADER:
+		return try_trade_entity(player, entity)
 	if _feed_or_tame(player, entity, stack):
 		return true
 	if bool(entity.data.get("tamed", false)) and not _RIDEABLES.has(id):
@@ -133,6 +149,117 @@ static func _max_hp_of(entity: McEntity) -> float:
 	if entity.def == null:
 		return 0.0
 	return entity.def.max_health
+
+static func _heal_golem(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+	if stack == null or stack.is_empty() \
+			or StringName(String(stack.item_id)) != _IRON_INGOT:
+		return false
+	if entity.health >= _max_hp_of(entity):
+		return false
+	_consume_held(player, stack)
+	entity.heal(_GOLEM_HEAL)
+	return true
+
+static func _start_cure(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+	if stack == null or stack.is_empty() \
+			or StringName(String(stack.item_id)) != _GOLDEN_APPLE:
+		return false
+	if entity.data.has("curing_until") or bool(entity.data.get("cured", false)):
+		return false
+	if Mc.clock == null:
+		return false
+	_consume_held(player, stack)
+	entity.data["curing_until"] = int(Mc.clock.tick_count) + _CURE_TICKS
+	return true
+
+static func try_trade_entity(player: McPlayer, entity: McEntity) -> bool:
+	if player == null or entity == null or entity.def == null:
+		return false
+	var profession := String(entity.data.get("profession", "farmer"))
+	var level := clampi(int(entity.data.get("level", 1)), 1, _TRADE_LEVEL_XP.size())
+	if entity.def.id == _TRADER:
+		profession = "wandering_trader"
+		level = 1
+	var uses := maxi(int(entity.data.get("trade_uses", 0)), 0)
+	var inv := player.inventory
+	for t_v: Variant in _trades_for(profession, level):
+		if not (t_v is Dictionary):
+			continue
+		var trade: Dictionary = t_v
+		if uses >= int(trade.get("max_uses", 1)):
+			continue
+		var buy_v: Variant = trade.get("buy", null)
+		var sell_v: Variant = trade.get("sell", null)
+		if not (buy_v is Array) or not (sell_v is Array) \
+				or (buy_v as Array).size() < 2 or (sell_v as Array).size() < 2:
+			continue
+		var buy: Array = buy_v
+		var sell: Array = sell_v
+		var buy_id := StringName(String(buy[0]))
+		var sell_id := StringName(String(sell[0]))
+		var sell_n := int(sell[1])
+		var buy_n := maxi(int(buy[1]) - _hero_discount(player, int(buy[1])), 1)
+		if inv.count_of(buy_id) < buy_n or not _room_for(inv, sell_id, sell_n):
+			continue
+		if inv.remove(buy_id, buy_n) != buy_n:
+			continue
+		if inv.add(Mc.items.stack(sell_id, sell_n)) > 0:
+			inv.add(Mc.items.stack(buy_id, buy_n))
+			continue
+		uses += 1
+		var xp := maxi(int(entity.data.get("trade_xp", 0)), 0) \
+			+ maxi(int(trade.get("xp", 0)), 0)
+		entity.data["trade_uses"] = uses
+		entity.data["trade_xp"] = xp
+		entity.data["level"] = _trade_level_up(level, xp)
+		return true
+	return false
+
+static func _trades_for(profession: String, level: int) -> Array:
+	var table_v: Variant = _rule(&"villager_trades")
+	if not (table_v is Dictionary):
+		return []
+	var prof_v: Variant = (table_v as Dictionary).get(profession, null)
+	if not (prof_v is Dictionary):
+		return []
+	var lv_v: Variant = (prof_v as Dictionary).get(str(level), null)
+	return lv_v if lv_v is Array else []
+
+static func _hero_discount(player: McPlayer, price: int) -> int:
+	for eff_v: Variant in player.get_effects():
+		if not (eff_v is Dictionary):
+			continue
+		var eff := eff_v as Dictionary
+		if StringName(String(eff.get("id", ""))) != _HERO:
+			continue
+		var table_v: Variant = _rule(&"status_effects")
+		if not (table_v is Dictionary):
+			return 0
+		var def_v: Variant = (table_v as Dictionary).get(String(_HERO), null)
+		if not (def_v is Dictionary):
+			return 0
+		return int(floor(float(price) * float((def_v as Dictionary).get("trade_discount", 0.0))))
+	return 0
+
+static func _room_for(inv: McInventory, sell_id: StringName, sell_n: int) -> bool:
+	var cap := 64
+	var idef_v: Variant = Mc.items.get_def(sell_id)
+	if idef_v is McItemDef and (idef_v as McItemDef).max_stack > 0:
+		cap = (idef_v as McItemDef).max_stack
+	var room := 0
+	for i in range(inv.size):
+		var s := inv.get_slot(i)
+		if s == null or s.is_empty():
+			room += cap
+		elif s.item_id == sell_id:
+			room += cap - mini(s.count, cap)
+	return room >= sell_n
+
+static func _trade_level_up(level: int, xp: int) -> int:
+	var lv := level
+	while lv < _TRADE_LEVEL_XP.size() and xp >= int(_TRADE_LEVEL_XP[lv]):
+		lv += 1
+	return lv
 
 static func _milk_bucket(player: McPlayer, stack: McStack) -> bool:
 	for eff_v in player.get_effects():
