@@ -308,6 +308,19 @@ func _exit_tree() -> void:
 	if Mc.clock != null and Mc.clock.tick.is_connected(_on_clock_tick):
 		Mc.clock.tick.disconnect(_on_clock_tick)
 
+static var _item_box_shapes: Dictionary = {}
+static var _item_meshes: Dictionary = {}
+
+static func _shared_item_shape(s: float) -> BoxShape3D:
+	var key := int(round(s * float(1000)))
+	var cached: Variant = _item_box_shapes.get(key)
+	if cached is BoxShape3D:
+		return cached as BoxShape3D
+	var box := BoxShape3D.new()
+	box.size = Vector3(s, s, s)
+	_item_box_shapes[key] = box
+	return box
+
 func _build_collision() -> void:
 	var old := _find_shape()
 	if old != null:
@@ -317,9 +330,7 @@ func _build_collision() -> void:
 	var shape := CollisionShape3D.new()
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		var s := _hit_size()
-		var box := BoxShape3D.new()
-		box.size = Vector3(s, s, s)
-		shape.shape = box
+		shape.shape = _shared_item_shape(s)
 		shape.position = Vector3(0, s * 0.5, 0)
 	else:
 		var h: float = maxf(def.hitbox.y, 0.1)
@@ -358,28 +369,35 @@ func _build_visual() -> void:
 			_visual = sp
 			return
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(s, s, s)
-	var mat := StandardMaterial3D.new()
-	if def.kind == &"item":
-		var tex := _atlas_texture()
-		var cell := _atlas_cell(def.id) if tex != null else -1
-		if tex != null and cell >= 0:
-			var grid := _atlas_grid()
-			@warning_ignore("integer_division")
-			var gx := cell % grid
-			@warning_ignore("integer_division")
-			var gy := cell / grid
-			mat.albedo_texture = tex
-			mat.uv1_scale = Vector3.ONE / float(grid)
-			mat.uv1_offset = Vector3(gx, gy, 0) / float(grid)
-			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		else:
-			mat.albedo_color = Color(0.5, 0.5, 0.5)
+	var tex := _atlas_texture() if def.kind == &"item" else null
+	var cell := _atlas_cell(def.id) if tex != null else -1
+	var grid := _atlas_grid() if (tex != null and cell >= 0) else 0
+	var tex_id: int = tex.get_instance_id() if tex != null else 0
+	var mkey := [def.kind, int(round(s * float(1000))), tex_id, cell, grid]
+	var mesh_v: Variant = _item_meshes.get(mkey)
+	if mesh_v is BoxMesh:
+		mi.mesh = mesh_v as BoxMesh
 	else:
-		mat.albedo_color = Color(0.5, 1.0, 0)
-	mesh.material = mat
-	mi.mesh = mesh
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(s, s, s)
+		var mat := StandardMaterial3D.new()
+		if def.kind == &"item":
+			if tex != null and cell >= 0:
+				@warning_ignore("integer_division")
+				var gx := cell % grid
+				@warning_ignore("integer_division")
+				var gy := cell / grid
+				mat.albedo_texture = tex
+				mat.uv1_scale = Vector3.ONE / float(grid)
+				mat.uv1_offset = Vector3(gx, gy, 0) / float(grid)
+				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			else:
+				mat.albedo_color = Color(0.5, 0.5, 0.5)
+		else:
+			mat.albedo_color = Color(0.5, 1.0, 0)
+		mesh.material = mat
+		_item_meshes[mkey] = mesh
+		mi.mesh = mesh
 	mi.position = Vector3(0, s * 0.5, 0)
 	add_child(mi)
 	_visual = mi

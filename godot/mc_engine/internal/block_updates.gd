@@ -26,8 +26,10 @@ var _queued: Dictionary = {}
 func _init(p_world = null) -> void:
 	_world = p_world
 
-func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null) -> void:
-	var limit: int = _limit()
+func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null, limit_in: int = -1) -> void:
+	var limit: int = limit_in if limit_in > 0 else _limit()
+	if _queue.size() >= limit:
+		return
 	for off: Vector3i in _NEIGHBOR_ORDER:
 		var p := pos + off
 		if not _Topo.in_world(p.y):

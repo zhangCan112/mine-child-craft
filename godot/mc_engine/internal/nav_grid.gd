@@ -122,6 +122,8 @@ func _on_block_edited(pos: Vector3i, _old, _new, _cause) -> void:
 		_dirty = true
 
 static func invalidate_cell(pos: Vector3i) -> void:
+	if _cell_cache.is_empty() and _ground_cache.is_empty():
+		return
 	var c := Vector2i(pos.x >> _SEC_SHIFT, pos.z >> _SEC_SHIFT)
 	if not _is_col_loaded(c):
 		return
@@ -129,7 +131,8 @@ static func invalidate_cell(pos: Vector3i) -> void:
 	if col is Dictionary:
 		for dy in range(-1, 2):
 			(col as Dictionary).erase(Vector3i(pos.x, pos.y + dy, pos.z))
-	_invalidate(c.x, c.y)
+	if not _ground_cache.is_empty():
+		_invalidate(c.x, c.y)
 
 static func invalidate_column(cx: int, cz: int) -> void:
 	_cell_cache.erase(Vector2i(cx, cz))

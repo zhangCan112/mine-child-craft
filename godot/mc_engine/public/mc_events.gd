@@ -19,6 +19,22 @@ const EVENTS: Array[StringName] = [
 	&"layer_changed", &"advancement_earned",
 ]
 
+const _EVENT_SET: Dictionary = {
+	&"block_edited": true, &"block_broken": true,
+	&"entity_spawned": true, &"entity_died": true, &"entity_hurt": true,
+	&"player_changed": true, &"player_died": true, &"player_respawned": true,
+	&"recipe_crafted": true, &"item_picked_up": true,
+	&"item_damaged": true, &"item_broke": true,
+	&"tick": true, &"phase_changed": true,
+	&"save_loaded": true, &"save_saved": true, &"pack_loaded": true, &"pack_unloaded": true,
+	&"world_started": true, &"world_ended": true,
+	&"furnace_progress": true,
+	&"explosion": true, &"block_group_broken": true,
+	&"weather_changed": true, &"lightning_struck": true, &"view_changed": true,
+	&"chat_command": true, &"gamerule_changed": true, &"player_slept": true,
+	&"layer_changed": true, &"advancement_earned": true,
+}
+
 var _subs: Dictionary = {}
 var _next_id: int = 1
 var _depth: Dictionary = {}
@@ -51,14 +67,18 @@ func off_all(owner: Object) -> void:
 				arr.remove_at(i)
 
 func emit(event: StringName, args: Array = []) -> void:
-	_check_name(event, "McEvents.emit")
+	if not _EVENT_SET.has(event):
+		_check_name(event, "McEvents.emit")
+	var subs_v: Variant = _subs.get(event)
+	if subs_v == null or (subs_v as Array).is_empty():
+		return
 	var d := int(_depth.get(event, 0))
 	if d + 1 > MAX_DEPTH:
 		_last_error = "McEvents.emit：事件 %s 递归深度超限，本次丢弃" % event
 		push_error(_last_error)
 		return
 	_depth[event] = d + 1
-	var snapshot: Array = (_subs.get(event, []) as Array).duplicate()
+	var snapshot: Array = (subs_v as Array).duplicate()
 	for s in snapshot:
 		var cb: Callable = s.handler
 		if not cb.is_valid():

@@ -21,13 +21,28 @@ func clear() -> void:
 	_due.clear()
 	_order.clear()
 
-func on_edit(pos: Vector3i, _old: McBlockState, _new: McBlockState) -> void:
-	var rules := _rules()
+func on_edit(pos: Vector3i, old: McBlockState, new: McBlockState, rules_in: Variant = null) -> void:
+	var rules: Dictionary = rules_in if rules_in is Dictionary else _rules()
 	if rules.is_empty():
+		return
+	var near_fluid: bool = _is_fluid_state(old) or _is_fluid_state(new)
+	if not near_fluid:
+		for off: Vector3i in _SIX:
+			var nb := pos + off
+			if _Topo.in_world(nb.y) and _is_fluid_state(Mc.world.get_block(nb)):
+				near_fluid = true
+				break
+	if not near_fluid:
 		return
 	_enqueue_cell(pos, rules)
 	for off: Vector3i in _SIX:
 		_enqueue_cell(pos + off, rules)
+
+static func _is_fluid_state(st: McBlockState) -> bool:
+	if st == null or st.is_air():
+		return false
+	var d := st.def()
+	return d != null and d.is_fluid
 
 func process_tick(now: int) -> void:
 	if _order.is_empty():

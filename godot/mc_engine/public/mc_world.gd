@@ -191,24 +191,34 @@ func _ensure_atlas() -> void:
 	_block_material.set_shader_parameter(&"atlas", _PlaceholderAtlas.make())
 
 func get_block(pos: Vector3i) -> McBlockState:
-	if not _WorldTopology.in_world(pos.y):
+	var py: int = pos.y
+	if py < _WorldTopology._MIN_Y or py >= _WorldTopology._MIN_Y + _WorldTopology._WORLD_H:
 		return _Section._AIR
-	var c: Vector2i = _WorldTopology.chunk_of(pos)
-	if not _columns.has(c):
+	var col: Variant = _columns.get(Vector2i(pos.x >> 4, pos.z >> 4))
+	if col == null:
 		return _Section._AIR
-	var col = _columns[c]
-	var in_c := _WorldTopology.in_chunk(pos)
-	return col.get_block(Vector3i(in_c.x, pos.y, in_c.z))
+	var sec = col.sections[(py - _WorldTopology._MIN_Y) >> 4]
+	if sec == null:
+		return _Section._AIR
+	return sec.pal[sec.ids[(pos.x & 15) + 16 * ((pos.z & 15) + 16 * ((py - _WorldTopology._MIN_Y) & 15))]]
 
 func get_biome(pos: Vector3i) -> StringName:
-	if not _WorldTopology.in_world(pos.y):
+	var py: int = pos.y
+	if py < _WorldTopology._MIN_Y or py >= _WorldTopology._MIN_Y + _WorldTopology._WORLD_H:
 		return &""
-	var c: Vector2i = _WorldTopology.chunk_of(pos)
-	if not _columns.has(c):
+	var col: Variant = _columns.get(Vector2i(pos.x >> 4, pos.z >> 4))
+	if col == null:
 		return &""
-	var col = _columns[c]
-	var in_c := _WorldTopology.in_chunk(pos)
-	return col.get_biome(Vector3i(in_c.x, pos.y, in_c.z))
+	var biomes: PackedByteArray = col.biomes
+	if biomes.is_empty():
+		return &""
+	var sy: int = (py - _WorldTopology._MIN_Y) >> 4
+	var by: int = ((py - _WorldTopology._MIN_Y) & 15) >> 2
+	var bi: int = ((pos.x & 15) >> 2) + 4 * (((pos.z & 15) >> 2) + 4 * (by + 4 * sy))
+	if bi < 0 or bi >= biomes.size():
+		return &""
+	var pi: int = biomes[bi]
+	return col.biome_pal[pi] if pi < col.biome_pal.size() else &""
 
 func set_biome(pos: Vector3i, id: StringName) -> void:
 	if not _WorldTopology.in_world(pos.y):
@@ -406,15 +416,21 @@ func _flush_edits() -> void:
 		return
 	var snapshot := _pending_edits
 	_pending_edits = []
+	var nu_limit: int = _block_updates._limit()
+	var fluid_rules: Dictionary = _fluid_engine._rules()
+	var has_fluid_rules: bool = not fluid_rules.is_empty()
+	var group_cb: Callable = Mc.hooks.get_hook(&"break_group") if Mc.hooks != null else Callable()
+	var has_group_cb: bool = group_cb.is_valid()
+	var empty_tool := McStack.new()
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
 		var tool: McStack = e.get("tool", null)
 		if e.cause == &"player_break" or e.cause == &"entity" or e.cause == &"explosion":
 			if tool == null:
-				tool = McStack.new()
+				tool = empty_tool
 			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause)
-			if not bool(e.get("group", false)):
-				var members: Array = _expand_group(e)
+			if has_group_cb and not bool(e.get("group", false)):
+				var members: Array = _expand_group(e, group_cb)
 				if not members.is_empty():
 					Mc.events.emit(&"block_group_broken", [e.pos, members, e.cause])
 					var base: int = _pending_edits.size()
@@ -433,11 +449,12 @@ func _flush_edits() -> void:
 			_container_dropped(e.pos)
 		if e.old.def_id != e.new.def_id:
 			_block_data.erase(e.pos)
-		_block_updates.enqueue_neighbors(e.pos, e.new)
-		_fluid_engine.on_edit(e.pos, e.old, e.new)
+		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit)
+		if has_fluid_rules:
+			_fluid_engine.on_edit(e.pos, e.old, e.new, fluid_rules)
 
-func _expand_group(e: Dictionary) -> Array:
-	var cb := Mc.hooks.get_hook(&"break_group")
+func _expand_group(e: Dictionary, cb_in: Callable = Callable()) -> Array:
+	var cb := cb_in if cb_in.is_valid() else Mc.hooks.get_hook(&"break_group")
 	if not cb.is_valid():
 		return []
 	var raw: Variant = cb.call(e.pos, e.old, e.cause)
@@ -880,9 +897,10 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i, old_st: McBlockState, blo
 		return
 	col.dirty |= _Column._DIRTY_MESH
 	var sec = col.section_at(sy)
-	if sec != null:
-		sec.dirty_mesh = true
-	_queue_mesh(c, sy)
+	if sec == null or not sec.dirty_mesh:
+		if sec != null:
+			sec.dirty_mesh = true
+		_queue_mesh(c, sy)
 	var p := _WorldTopology.in_chunk(pos)
 	var ly: int = _WorldTopology.in_section(pos.y)
 	if ly == 0:
@@ -903,14 +921,16 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i, old_st: McBlockState, blo
 	var em_changed := _LightEngine.emission(old_st) != _LightEngine.emission(block)
 	if not op_changed and not em_changed:
 		return
+	var had_light: bool = _light_block.has(c)
 	if op_changed:
 		if not _light_cols.has(c):
 			_light_cols[c] = {}
 		_light_cols[c][Vector2i(p.x, p.z)] = true
 	if em_changed or op_changed:
 		_light_block[c] = true
-	_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
-		_streamer._light_job.bind(c.x, c.y))
+	if not had_light:
+		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:%d,%d" % [c.x, c.y],
+			_streamer._light_job.bind(c.x, c.y))
 	if not em_changed:
 		return
 	var rad: int = _LightEngine.MAX_LEVEL - 1
