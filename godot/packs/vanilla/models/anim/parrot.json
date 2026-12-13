@@ -3,31 +3,379 @@
   "sample_rate": 20,
   "animations": {
     "base": {
-      "length": 0,
-      "loop": true,
-      "tracks": {}
-    },
-    "dance": {
-      "length": 0,
-      "loop": true,
-      "tracks": {}
-    },
-    "flying": {
-      "length": 0,
-      "loop": true,
-      "tracks": {}
-    },
-    "moving": {
-      "length": 0,
-      "loop": true,
-      "tracks": {}
-    },
-    "sitting": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "body": {
           "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "feather": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg0": {
+          "pos": [
+            [
+              0,
+              -6,
+              -0.5
+            ]
+          ],
+          "rot": [
+            [
+              -16.713,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "pos": [
+            [
+              0,
+              -6,
+              -0.5
+            ]
+          ],
+          "rot": [
+            [
+              -16.713,
+              0,
+              0
+            ]
+          ]
+        },
+        "tail": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "wing0": {
+          "pos": [
+            [
+              1.5,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              -40,
+              -180,
+              0
+            ]
+          ]
+        },
+        "wing1": {
+          "pos": [
+            [
+              -1.5,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              -40,
+              -180,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "dance": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leg0": {
+          "rot": [
+            [
+              0,
+              0,
+              -20
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              0,
+              0,
+              20
+            ]
+          ]
+        },
+        "tail": {
+          "rot": [
+            [
+              60,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "flying": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "moving": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "tail": {
+          "rot": [
+            [
+              77,
+              0,
+              0
+            ],
+            [
+              76.9906,
+              0,
+              0
+            ],
+            [
+              76.9623,
+              0,
+              0
+            ],
+            [
+              76.9152,
+              0,
+              0
+            ],
+            [
+              76.8493,
+              0,
+              0
+            ],
+            [
+              76.7648,
+              0,
+              0
+            ],
+            [
+              76.6616,
+              0,
+              0
+            ],
+            [
+              76.54,
+              0,
+              0
+            ],
+            [
+              76.4,
+              0,
+              0
+            ],
+            [
+              76.2418,
+              0,
+              0
+            ],
+            [
+              76.0656,
+              0,
+              0
+            ],
+            [
+              75.8716,
+              0,
+              0
+            ],
+            [
+              75.6599,
+              0,
+              0
+            ],
+            [
+              75.4309,
+              0,
+              0
+            ],
+            [
+              75.1848,
+              0,
+              0
+            ],
+            [
+              74.9218,
+              0,
+              0
+            ],
+            [
+              74.6423,
+              0,
+              0
+            ],
+            [
+              74.3465,
+              0,
+              0
+            ],
+            [
+              74.0348,
+              0,
+              0
+            ],
+            [
+              73.7075,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sitting": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
+            [
+              0,
+              -1.9,
+              0
+            ],
             [
               0,
               -1.9,
@@ -41,6 +389,106 @@
               90,
               0,
               0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
             ]
           ]
         },
@@ -50,17 +498,244 @@
               90,
               0,
               0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ],
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        },
+        "tail": {
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        },
+        "wing0": {
+          "rot": [
+            [
+              0,
+              0,
+              -5
+            ]
+          ]
+        },
+        "wing1": {
+          "rot": [
+            [
+              0,
+              0,
+              5
             ]
           ]
         }
       }
     },
     "standing": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "leg0": {
           "rot": [
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
             [
               20,
               0,
@@ -70,6 +745,106 @@
         },
         "leg1": {
           "rot": [
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
+            [
+              20,
+              0,
+              0
+            ],
             [
               20,
               0,
@@ -81,17 +856,182 @@
     }
   },
   "skipped_molang": {
-    "base": 14,
-    "dance": 9,
+    "dance": 6,
     "flying": 2,
-    "moving": 4,
-    "sitting": 3
+    "moving": 3
   },
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "base": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "dance": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "flying": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "moving": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "sitting": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.parrot.dance.body.position: unsupported: 非法名字 'variable.dance.x'",
+    "animation.parrot.dance.head.rotation: unsupported: 非法名字 'variable.dance.y'",
+    "animation.parrot.dance.leg0.position: unsupported: 非法名字 'variable.dance.x'",
+    "animation.parrot.dance.leg1.position: unsupported: 非法名字 'variable.dance.x'",
+    "animation.parrot.dance.wing0.rotation: unregistered: variable.wing_flap",
+    "animation.parrot.dance.wing1.rotation: unregistered: variable.wing_flap",
+    "animation.parrot.flying.leg0.rotation: unregistered: query.modified_move_speed",
+    "animation.parrot.flying.leg1.rotation: unregistered: query.modified_move_speed",
+    "animation.parrot.moving.body.position: unregistered: variable.wing_flap",
+    "animation.parrot.moving.wing0.rotation: unregistered: variable.wing_flap",
+    "animation.parrot.moving.wing1.rotation: unregistered: variable.wing_flap"
   ],
+  "expr_tracks": 32,
+  "skipped_molang_total": 11,
   "texture": "parrot/parrot_red_blue.png"
 }

@@ -3,12 +3,122 @@
   "sample_rate": 20,
   "animations": {
     "baby_transform": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "head": {
+          "scale": [
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.5,
+              1.5,
+              1.5
+            ]
+          ]
+        }
+      }
     },
     "sit": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "backlegl": {
@@ -17,11 +127,218 @@
               -45,
               0,
               0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              0,
+              -2,
+              6
             ]
           ]
         },
         "head": {
           "pos": [
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
+            [
+              0,
+              -2,
+              0
+            ],
             [
               0,
               -2,
@@ -35,6 +352,113 @@
               0,
               0,
               0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              45,
+              0,
+              0
             ]
           ]
         },
@@ -44,17 +468,281 @@
               0,
               0,
               0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              45,
+              0,
+              0
+            ]
+          ]
+        },
+        "backlegr": {
+          "pos": [
+            [
+              0,
+              -2,
+              6
+            ]
+          ],
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ]
+        },
+        "body": {
+          "rot": [
+            [
+              -45,
+              0,
+              0
+            ]
+          ]
+        },
+        "frontlegl": {
+          "pos": [
+            [
+              0,
+              -1.5,
+              -7
+            ]
+          ],
+          "rot": [
+            [
+              42.15,
+              0,
+              0
+            ]
+          ]
+        },
+        "frontlegr": {
+          "pos": [
+            [
+              0,
+              -1.5,
+              -7
+            ]
+          ],
+          "rot": [
+            [
+              42.15,
+              0,
+              0
             ]
           ]
         }
       }
     },
     "sneak": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "body": {
           "pos": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
             [
               0,
               -1,
@@ -68,34 +756,338 @@
               0,
               -1,
               0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ]
+        },
+        "backlegl": {
+          "pos": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "backlegr": {
+          "pos": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "frontlegl": {
+          "pos": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "frontlegr": {
+          "pos": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "tail1": {
+          "pos": [
+            [
+              0,
+              1,
+              0
             ]
           ]
         }
       }
     },
     "sprint": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "tail1": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
     },
     "walk": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "tail1": {
+          "rot": [
+            [
+              -51.57,
+              0,
+              0
+            ]
+          ]
+        }
+      }
     }
   },
   "skipped_molang": {
-    "baby_transform": 1,
-    "sit": 10,
-    "sneak": 10,
-    "sprint": 6,
-    "walk": 6
+    "sneak": 5,
+    "sprint": 5,
+    "walk": 5
   },
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "sit": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "sneak": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "sprint": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "walk": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.ocelot.sneak.backlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sneak.backlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sneak.frontlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sneak.frontlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sneak.tail2.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sprint.backlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sprint.backlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sprint.frontlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sprint.frontlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.sprint.tail2.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.walk.backlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.walk.backlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.walk.frontlegl.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.walk.frontlegr.rotation: unregistered: query.modified_move_speed",
+    "animation.ocelot.walk.tail2.rotation: unregistered: query.modified_move_speed"
   ],
+  "expr_tracks": 32,
+  "skipped_molang_total": 15,
   "texture": "cat/ocelot.png"
 }

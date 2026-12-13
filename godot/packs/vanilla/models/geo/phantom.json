@@ -14,10 +14,15 @@
       "name": "body",
       "pivot": [
         0,
-        24,
+        4,
         0
       ],
       "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
         0,
         0,
         0
@@ -26,7 +31,7 @@
         {
           "origin": [
             -3,
-            23,
+            3,
             -8
           ],
           "size": [
@@ -51,7 +56,7 @@
       "parent": "body",
       "pivot": [
         2,
-        26,
+        6,
         -8
       ],
       "rotation": [
@@ -59,11 +64,16 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        5.7
+      ],
       "cubes": [
         {
           "origin": [
             2,
-            24,
+            4,
             -8
           ],
           "size": [
@@ -88,7 +98,7 @@
       "parent": "wing0",
       "pivot": [
         8,
-        26,
+        6,
         -8
       ],
       "rotation": [
@@ -96,11 +106,16 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        5.7
+      ],
       "cubes": [
         {
           "origin": [
             8,
-            25,
+            5,
             -8
           ],
           "size": [
@@ -125,7 +140,7 @@
       "parent": "body",
       "pivot": [
         -3,
-        26,
+        6,
         -8
       ],
       "rotation": [
@@ -133,11 +148,16 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        -5.7
+      ],
       "cubes": [
         {
           "origin": [
             -9,
-            24,
+            4,
             -8
           ],
           "size": [
@@ -153,7 +173,8 @@
               2,
               9
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -162,7 +183,7 @@
       "parent": "wing1",
       "pivot": [
         -9,
-        24,
+        4,
         -8
       ],
       "rotation": [
@@ -170,11 +191,16 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        -5.7
+      ],
       "cubes": [
         {
           "origin": [
             -22,
-            25,
+            5,
             -8
           ],
           "size": [
@@ -190,7 +216,8 @@
               1,
               9
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -199,7 +226,7 @@
       "parent": "body",
       "pivot": [
         0,
-        23,
+        3,
         -7
       ],
       "rotation": [
@@ -207,11 +234,16 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        11.5,
+        0,
+        0
+      ],
       "cubes": [
         {
           "origin": [
             -4,
-            22,
+            2,
             -12
           ],
           "size": [
@@ -236,10 +268,15 @@
       "parent": "body",
       "pivot": [
         0,
-        26,
+        6,
         1
       ],
       "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
         0,
         0,
         0
@@ -248,7 +285,7 @@
         {
           "origin": [
             -2,
-            24,
+            4,
             1
           ],
           "size": [
@@ -273,10 +310,15 @@
       "parent": "tail",
       "pivot": [
         0,
-        25.5,
+        5.5,
         7
       ],
       "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
         0,
         0,
         0
@@ -285,7 +327,7 @@
         {
           "origin": [
             -1,
-            24.5,
+            4.5,
             7
           ],
           "size": [
@@ -306,5 +348,6 @@
       ]
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "emissive_texture": "res://packs/vanilla/textures/entity/phantom_eyes.png"
 }

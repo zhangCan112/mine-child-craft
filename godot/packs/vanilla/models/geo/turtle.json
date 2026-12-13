@@ -60,6 +60,11 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        90,
+        0,
+        0
+      ],
       "cubes": [
         {
           "origin": [
@@ -82,7 +87,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "body",
@@ -93,6 +99,11 @@
       ],
       "rotation": [
         0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        90,
         0,
         0
       ],

@@ -54,6 +54,7 @@ function extractKeyframes(raw) {
 function sampleAt(frames, t, length, loop) {
   const n = frames.length;
   if (n === 1) return frames[0][1];
+  if (!loop && t <= frames[0][0]) return frames[0][1];
   if (loop) {
     const span = length > 0 ? length : frames[n - 1][0];
     t = ((t % span) + span) % span;

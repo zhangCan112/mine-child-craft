@@ -145,7 +145,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "chest2",
@@ -182,7 +183,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "body",
@@ -218,6 +220,11 @@
             ]
           }
         }
+      ],
+      "bind_pose_rotation": [
+        90,
+        0,
+        0
       ]
     },
     {

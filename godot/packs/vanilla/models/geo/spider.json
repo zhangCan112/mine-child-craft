@@ -130,8 +130,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        45,
+        -45
       ],
       "cubes": [
         {
@@ -167,8 +167,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        -45,
+        45
       ],
       "cubes": [
         {
@@ -205,8 +205,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        22.5,
+        -33.3
       ],
       "cubes": [
         {
@@ -242,8 +242,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        -22.5,
+        33.3
       ],
       "cubes": [
         {
@@ -280,8 +280,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        -22.5,
+        -33.3
       ],
       "cubes": [
         {
@@ -317,8 +317,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        22.5,
+        33.3
       ],
       "cubes": [
         {
@@ -355,8 +355,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        -45,
+        -45
       ],
       "cubes": [
         {
@@ -392,8 +392,8 @@
       ],
       "rotation": [
         0,
-        0,
-        0
+        45,
+        45
       ],
       "cubes": [
         {
@@ -421,5 +421,6 @@
       ]
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "emissive_texture": "res://packs/vanilla/textures/entity/spider/spider_eyes.png"
 }

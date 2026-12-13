@@ -380,7 +380,8 @@
           },
           "mirror_uv": true
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "EarR",
@@ -417,7 +418,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "MuleEarL",
@@ -529,7 +531,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "ReinsR",
@@ -566,7 +569,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Bridle",
@@ -626,7 +630,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BitL",
@@ -663,7 +668,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BitR",
@@ -700,7 +706,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Mane",
@@ -737,7 +744,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BagL",
@@ -775,7 +783,8 @@
           },
           "mirror_uv": true
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BagR",
@@ -812,7 +821,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Saddle",
@@ -850,8 +860,10 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "model_scale": 0.87
 }

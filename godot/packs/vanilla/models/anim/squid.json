@@ -3,25 +3,80 @@
   "sample_rate": 20,
   "animations": {
     "move": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              7.5,
+              1.8
+            ]
+          ]
+        }
+      }
     },
     "rotate": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     }
   },
   "skipped_molang": {
-    "move": 9,
+    "move": 8,
     "rotate": 1
   },
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "move": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.squid.move.tentacle1.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle2.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle3.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle4.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle5.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle6.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle7.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.move.tentacle8.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+    "animation.squid.rotate.body.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
   ],
+  "expr_tracks": 9,
+  "skipped_molang_total": 9,
   "texture": "squid/squid.png"
 }

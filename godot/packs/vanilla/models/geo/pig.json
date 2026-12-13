@@ -22,6 +22,11 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        90,
+        0,
+        0
+      ],
       "cubes": [
         {
           "origin": [
@@ -174,7 +179,8 @@
               6,
               4
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -248,7 +254,8 @@
               6,
               4
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     }

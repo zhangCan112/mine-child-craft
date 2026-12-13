@@ -2,7 +2,7 @@
   "id": "sheep",
   "texture": [
     64,
-    32
+    64
   ],
   "visible_bounds": [
     2,
@@ -19,6 +19,11 @@
       ],
       "rotation": [
         0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        90,
         0,
         0
       ],
@@ -224,6 +229,239 @@
               16,
               4,
               12,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_head",
+      "parent": "head",
+      "pivot": [
+        0,
+        18,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3,
+            16,
+            -12
+          ],
+          "size": [
+            6,
+            6,
+            6
+          ],
+          "inflate": 0.6,
+          "uv": {
+            "box": [
+              0,
+              32,
+              6,
+              6,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_body",
+      "parent": "body",
+      "pivot": [
+        0,
+        19,
+        2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        90,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            13,
+            -5
+          ],
+          "size": [
+            8,
+            16,
+            6
+          ],
+          "inflate": 1.75,
+          "uv": {
+            "box": [
+              28,
+              40,
+              8,
+              16,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_leg0",
+      "parent": "leg0",
+      "pivot": [
+        -3,
+        12,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5,
+            6,
+            5
+          ],
+          "size": [
+            4,
+            6,
+            4
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              0,
+              48,
+              4,
+              6,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_leg1",
+      "parent": "leg1",
+      "pivot": [
+        3,
+        12,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            1,
+            6,
+            5
+          ],
+          "size": [
+            4,
+            6,
+            4
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              0,
+              48,
+              4,
+              6,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_leg2",
+      "parent": "leg2",
+      "pivot": [
+        -3,
+        12,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5,
+            6,
+            -7
+          ],
+          "size": [
+            4,
+            6,
+            4
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              0,
+              48,
+              4,
+              6,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wool_leg3",
+      "parent": "leg3",
+      "pivot": [
+        3,
+        12,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            1,
+            6,
+            -7
+          ],
+          "size": [
+            4,
+            6,
+            4
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              0,
+              48,
+              4,
+              6,
               4
             ]
           }

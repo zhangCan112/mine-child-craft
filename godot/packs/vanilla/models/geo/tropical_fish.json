@@ -117,6 +117,11 @@
         0,
         0
       ],
+      "bind_pose_rotation": [
+        0,
+        -35,
+        0
+      ],
       "cubes": [
         {
           "origin": [
@@ -152,6 +157,11 @@
       "rotation": [
         0,
         0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        35,
         0
       ],
       "cubes": [

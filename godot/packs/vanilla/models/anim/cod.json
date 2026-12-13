@@ -3,12 +3,12 @@
   "sample_rate": 20,
   "animations": {
     "flop": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     },
     "swim": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     }
@@ -17,11 +17,83 @@
     "flop": 3,
     "swim": 3
   },
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "flop": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "swim": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.cod.flop.body.rotation: unregistered: variable.animationamountblend",
+    "animation.cod.flop.head.rotation: unregistered: variable.animationamountblend",
+    "animation.cod.flop.tailfin.rotation: unregistered: variable.animationamountblend",
+    "animation.cod.swim.body.rotation: unregistered: variable.animationamountblend",
+    "animation.cod.swim.head.rotation: unregistered: variable.animationamountblend",
+    "animation.cod.swim.tailfin.rotation: unregistered: variable.animationamountblend"
   ],
+  "expr_tracks": 6,
+  "skipped_molang_total": 6,
   "texture": "fish/cod.png"
 }

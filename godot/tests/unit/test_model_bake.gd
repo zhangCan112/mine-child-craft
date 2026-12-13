@@ -251,10 +251,36 @@ func _pose_at(e: McEntity, anim: String, t: float, bone_path: String) -> Quatern
 	return b.quaternion
 
 func _deg_q(deg: Array) -> Quaternion:
-	return Quaternion.from_euler(Vector3(deg_to_rad(float(deg[0])), deg_to_rad(float(deg[1])), deg_to_rad(float(deg[2]))))
+	var e := Vector3(deg_to_rad(-float(deg[0])), deg_to_rad(-float(deg[1])), deg_to_rad(float(deg[2])))
+	return Basis.from_euler(e, EULER_ORDER_XYZ).get_rotation_quaternion()
 
 func _q_lock(q: Quaternion, want: Quaternion) -> bool:
 	return 1.0 - absf(q.dot(want)) <= 0.001
+
+func test_anim_arms_point_forward() -> void:
+	var e := _mob(&"test:mzombie")
+	var q := _pose_at(e, "attack_bare_hand", 0.0, "body/leftArm")
+	var tip := q * Vector3(0, -1, 0)
+	assert_lt(tip.z, -0.9, "attack_bare_hand t=0 左臂指尖指向身前（-Z），实测 %s" % tip)
+	assert_true(absf(tip.y) < 0.1, "左臂抬平，实测 %s" % tip)
+
+func test_static_bone_rot_matches_bedrock() -> void:
+	var root := Node3D.new()
+	var leg := Node3D.new()
+	leg.name = "leftLeg"
+	root.add_child(leg)
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	root.add_child(ap)
+	add_child_autofree(root)
+	var geo := {"bones": [{"name": "neck", "pivot": [0, 10, 0], "rotation": [30, 0, 0],
+		"cubes": [{"origin": [-1, 10, -1], "size": [2, 10, 2], "uv": [0, 0]}]}]}
+	var vis := _MB.build(&"test:x", geo, {}, null)
+	add_child_autofree(vis)
+	var neck := vis.get_node("neck") as Node3D
+	var up := neck.basis * Vector3(0, 1, 0)
+	assert_lt(up.z, 0.5, "rotation.x=+30 的骨骼顶端朝向身前（-Z），实测 %s" % up)
+	assert_true(up.y > 0.5, "骨骼仍朝上，实测 %s" % up)
 
 func _rot_frames(anim_json: Dictionary, anim: String, bone: String) -> Array:
 	var tracks: Dictionary = anim_json.get("animations", {}).get(anim, {}).get("tracks", {})

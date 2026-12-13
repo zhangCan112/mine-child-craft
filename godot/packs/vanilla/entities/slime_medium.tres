@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://packs/vanilla/goals/jump.gd" id="2_jump"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="3_melee"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="4_float"]
-[ext_resource type="PackedScene" path="res://packs/vanilla/models/slime.tscn" id="5_vis"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/slime_medium.tscn" id="5_vis"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="6_nat"]
 
 [sub_resource type="Resource" id="Resource_jump"]

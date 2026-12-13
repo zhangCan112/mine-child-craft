@@ -2494,14 +2494,14 @@
           ],
           "scale": [
             [
-              1.4994,
               1,
-              -2.995204
+              1,
+              1
             ],
             [
-              1.19964,
               1,
-              -0.597122
+              1,
+              1
             ],
             [
               0.89988,
@@ -6357,11 +6357,15 @@
     }
   },
   "skipped_molang": {},
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
-  ],
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {},
+  "skipped_files": [],
+  "unsupported": [],
+  "expr_tracks": 0,
+  "skipped_molang_total": 0,
   "texture": "frog/temperate_frog.png"
 }

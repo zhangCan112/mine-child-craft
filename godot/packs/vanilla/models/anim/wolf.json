@@ -3,12 +3,12 @@
   "sample_rate": 20,
   "animations": {
     "angry": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     },
     "baby_scaling": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "head": {
@@ -17,33 +17,318 @@
               0,
               1,
               -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            [
+              0,
+              1,
+              -2
+            ]
+          ],
+          "scale": [
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
+            ],
+            [
+              1.6,
+              1.6,
+              1.6
             ]
           ]
         }
       }
     },
     "head_rot_z": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     },
     "leg_default": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     },
     "setup": {
-      "length": 0,
+      "length": 1,
       "loop": true,
-      "tracks": {}
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              -14,
+              2
+            ]
+          ],
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg0": {
+          "pos": [
+            [
+              -2.5,
+              -16,
+              7
+            ]
+          ]
+        },
+        "leg1": {
+          "pos": [
+            [
+              0.5,
+              -16,
+              7
+            ]
+          ]
+        },
+        "leg2": {
+          "pos": [
+            [
+              -2.5,
+              -16,
+              -4
+            ]
+          ]
+        },
+        "leg3": {
+          "pos": [
+            [
+              0.5,
+              -16,
+              -4
+            ]
+          ]
+        },
+        "tail": {
+          "pos": [
+            [
+              -1,
+              -12,
+              8
+            ]
+          ]
+        },
+        "upperbody": {
+          "pos": [
+            [
+              -1,
+              -14,
+              -3
+            ]
+          ],
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        }
+      }
     },
     "shaking": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     },
     "sitting": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "tail": {
@@ -52,13 +337,216 @@
               0,
               0,
               0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              -1,
+              -21,
+              6
+            ]
+          ]
+        },
+        "body": {
+          "pos": [
+            [
+              0,
+              -18,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              45,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg0": {
+          "pos": [
+            [
+              -2.5,
+              -22,
+              2
+            ]
+          ],
+          "rot": [
+            [
+              270,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "pos": [
+            [
+              0.5,
+              -22,
+              2
+            ]
+          ],
+          "rot": [
+            [
+              270,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2": {
+          "pos": [
+            [
+              -2.49,
+              -17,
+              -4
+            ]
+          ],
+          "rot": [
+            [
+              333,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg3": {
+          "pos": [
+            [
+              0.51,
+              -17,
+              -4
+            ]
+          ],
+          "rot": [
+            [
+              333,
+              0,
+              0
+            ]
+          ]
+        },
+        "upperbody": {
+          "pos": [
+            [
+              -1,
+              -16,
+              -3
+            ]
+          ],
+          "rot": [
+            [
+              72,
+              0,
+              0
             ]
           ]
         }
       }
     },
     "baby_sitting": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {
         "body": {
@@ -67,9 +555,209 @@
               -45,
               0,
               0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
+            ],
+            [
+              -45,
+              0,
+              0
             ]
           ],
           "pos": [
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
+            [
+              0,
+              -2,
+              -1
+            ],
             [
               0,
               -2,
@@ -83,9 +771,209 @@
               -90,
               0,
               180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
+            ],
+            [
+              -90,
+              0,
+              180
             ]
           ],
           "pos": [
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
             [
               0,
               -3.35,
@@ -99,9 +987,209 @@
               -90,
               0,
               0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
+            ],
+            [
+              -90,
+              0,
+              0
             ]
           ],
           "pos": [
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
+            [
+              0,
+              -3.35,
+              -2.5
+            ],
             [
               0,
               -3.35,
@@ -115,9 +1203,209 @@
               -35,
               0,
               0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
             ]
           ],
           "pos": [
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
             [
               0,
               -0.7,
@@ -131,9 +1419,209 @@
               -35,
               0,
               0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
+            ],
+            [
+              -35,
+              0,
+              0
             ]
           ],
           "pos": [
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
+            [
+              0,
+              -0.7,
+              0
+            ],
             [
               0,
               -0.7,
@@ -147,6 +1635,106 @@
               5,
               0,
               0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0
             ]
           ],
           "pos": [
@@ -154,33 +1742,400 @@
               0,
               -3.7,
               -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ],
+            [
+              0,
+              -3.7,
+              -1
+            ]
+          ]
+        },
+        "upperbody": {
+          "rot": [
+            [
+              72,
+              0,
+              0
+            ]
+          ],
+          "pos": [
+            [
+              -1,
+              -16,
+              -3
             ]
           ]
         }
       }
     },
     "tail_default": {
-      "length": 0,
+      "length": 1,
       "loop": true,
       "tracks": {}
     }
   },
   "skipped_molang": {
     "angry": 1,
-    "baby_scaling": 1,
     "head_rot_z": 1,
     "leg_default": 4,
-    "setup": 9,
     "shaking": 2,
-    "sitting": 13,
-    "baby_sitting": 2,
     "tail_default": 1
   },
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "angry": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "head_rot_z": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "leg_default": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "setup": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "shaking": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "sitting": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "baby_sitting": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "tail_default": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.wolf.angry.tail.rotation: unregistered: query.is_angry, query.modified_move_speed",
+    "animation.wolf.head_rot_z.head.rotation: unregistered: variable.head_rot_z, query.is_interested, query.head_roll_angle, query.is_shaking_wetness",
+    "animation.wolf.leg_default.leg0.rotation: unregistered: query.modified_move_speed",
+    "animation.wolf.leg_default.leg1.rotation: unregistered: query.modified_move_speed",
+    "animation.wolf.leg_default.leg2.rotation: unregistered: query.modified_move_speed",
+    "animation.wolf.leg_default.leg3.rotation: unregistered: query.modified_move_speed",
+    "animation.wolf.shaking.body.rotation: unregistered: variable.body_rot_z",
+    "animation.wolf.shaking.upperbody.rotation: unregistered: variable.upper_body_rot_z",
+    "animation.wolf.tail_default.tail.rotation: unregistered: query.tail_angle"
   ],
+  "expr_tracks": 33,
+  "skipped_molang_total": 9,
   "texture": "wolf/wolf.png"
 }

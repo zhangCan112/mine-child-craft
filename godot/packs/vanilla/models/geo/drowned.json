@@ -2,7 +2,7 @@
   "id": "drowned",
   "texture": [
     64,
-    64
+    128
   ],
   "visible_bounds": [
     3,
@@ -43,23 +43,7 @@
               4
             ]
           }
-        }
-      ]
-    },
-    {
-      "name": "jacket",
-      "parent": "body",
-      "pivot": [
-        0,
-        24,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
+        },
         {
           "origin": [
             -4,
@@ -71,16 +55,16 @@
             12,
             4
           ],
-          "inflate": 0.25,
           "uv": {
             "box": [
               16,
-              32,
+              80,
               8,
               12,
               4
             ]
-          }
+          },
+          "inflate": 0.25
         }
       ]
     },
@@ -119,23 +103,7 @@
               8
             ]
           }
-        }
-      ]
-    },
-    {
-      "name": "hat",
-      "parent": "head",
-      "pivot": [
-        0,
-        24,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
+        },
         {
           "origin": [
             -4,
@@ -150,8 +118,8 @@
           "inflate": 0.25,
           "uv": {
             "box": [
-              32,
               0,
+              64,
               8,
               8,
               8
@@ -169,7 +137,7 @@
         0
       ],
       "rotation": [
-        0,
+        -90,
         0,
         0
       ],
@@ -187,30 +155,14 @@
           ],
           "uv": {
             "box": [
-              0,
+              40,
               16,
               4,
               12,
               4
             ]
           }
-        }
-      ]
-    },
-    {
-      "name": "rightSleeve",
-      "parent": "rightArm",
-      "pivot": [
-        -5,
-        22,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
+        },
         {
           "origin": [
             -8,
@@ -222,16 +174,16 @@
             12,
             4
           ],
-          "inflate": 0.25,
           "uv": {
             "box": [
-              48,
-              48,
+              40,
+              80,
               4,
               12,
               4
             ]
-          }
+          },
+          "inflate": 0.25
         }
       ]
     },
@@ -259,7 +211,7 @@
         0
       ],
       "rotation": [
-        0,
+        -90,
         0,
         0
       ],
@@ -277,53 +229,37 @@
           ],
           "uv": {
             "box": [
-              40,
-              16,
-              4,
-              12,
-              4
-            ]
-          },
-          "mirror_uv": true
-        }
-      ]
-    },
-    {
-      "name": "leftSleeve",
-      "parent": "leftArm",
-      "pivot": [
-        5,
-        22,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
-        {
-          "origin": [
-            4,
-            12,
-            -2
-          ],
-          "size": [
-            4,
-            12,
-            4
-          ],
-          "inflate": 0.25,
-          "uv": {
-            "box": [
-              40,
               32,
+              48,
               4,
               12,
               4
             ]
           },
           "mirror_uv": true
+        },
+        {
+          "origin": [
+            4,
+            12,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "uv": {
+            "box": [
+              32,
+              112,
+              4,
+              12,
+              4
+            ]
+          },
+          "mirror_uv": true,
+          "inflate": 0.25
         }
       ]
     },
@@ -369,33 +305,17 @@
           ],
           "uv": {
             "box": [
+              0,
               16,
-              48,
               4,
               12,
               4
             ]
           }
-        }
-      ]
-    },
-    {
-      "name": "rightPants",
-      "parent": "rightLeg",
-      "pivot": [
-        -1.9,
-        12,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
+        },
         {
           "origin": [
-            -4.25,
+            -4.05,
             0,
             -2
           ],
@@ -404,16 +324,16 @@
             12,
             4
           ],
-          "inflate": 0.25,
           "uv": {
             "box": [
               0,
-              48,
+              80,
               4,
               12,
               4
             ]
-          }
+          },
+          "inflate": 0.25
         }
       ]
     },
@@ -444,7 +364,7 @@
           ],
           "uv": {
             "box": [
-              32,
+              16,
               48,
               4,
               12,
@@ -452,26 +372,10 @@
             ]
           },
           "mirror_uv": true
-        }
-      ]
-    },
-    {
-      "name": "leftPants",
-      "parent": "leftLeg",
-      "pivot": [
-        1.9,
-        12,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "cubes": [
+        },
         {
           "origin": [
-            0.25,
+            0.05,
             0,
             -2
           ],
@@ -480,17 +384,17 @@
             12,
             4
           ],
-          "inflate": 0.25,
           "uv": {
             "box": [
-              0,
-              32,
+              16,
+              112,
               4,
               12,
               4
             ]
           },
-          "mirror_uv": true
+          "mirror_uv": true,
+          "inflate": 0.25
         }
       ]
     },
@@ -510,5 +414,6 @@
       "cubes": []
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "arm_pose": "raise"
 }

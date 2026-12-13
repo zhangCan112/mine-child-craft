@@ -71,6 +71,87 @@
       ]
     },
     {
+      "name": "helmet",
+      "parent": "head",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            24,
+            -4
+          ],
+          "size": [
+            8,
+            10,
+            8
+          ],
+          "inflate": 0.5,
+          "uv": {
+            "box": [
+              32,
+              0,
+              8,
+              10,
+              8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "brim",
+      "parent": "head",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        -90,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            16,
+            -6
+          ],
+          "size": [
+            16,
+            16,
+            1
+          ],
+          "inflate": 0.1,
+          "uv": {
+            "box": [
+              30,
+              47,
+              16,
+              16,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "body",
       "parent": "waist",
       "pivot": [
@@ -138,7 +219,7 @@
         0
       ],
       "rotation": [
-        0,
+        -90,
         0,
         0
       ],
@@ -157,7 +238,7 @@
           "uv": {
             "box": [
               44,
-              38,
+              22,
               4,
               12,
               4
@@ -175,7 +256,7 @@
         0
       ],
       "rotation": [
-        0,
+        -90,
         0,
         0
       ],
@@ -194,12 +275,13 @@
           "uv": {
             "box": [
               44,
-              38,
+              22,
               4,
               12,
               4
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -273,16 +355,16 @@
               12,
               4
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     }
   ],
   "filtered_never_render": [
-    "hat",
-    "hat",
     "waist",
     "rightItem",
     "leftItem"
-  ]
+  ],
+  "arm_pose": "raise"
 }

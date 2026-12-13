@@ -199,6 +199,1074 @@
           }
         }
       ]
+    },
+    {
+      "name": "mid_body",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2.5,
+            1,
+            -2.5
+          ],
+          "size": [
+            5,
+            5,
+            5
+          ],
+          "uv": {
+            "box": [
+              12,
+              22,
+              5,
+              5,
+              5
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_leftFin",
+      "parent": "mid_body",
+      "pivot": [
+        2.5,
+        5,
+        0.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            2.5,
+            4,
+            -1.5
+          ],
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": {
+            "box": [
+              24,
+              3,
+              2,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_rightFin",
+      "parent": "mid_body",
+      "pivot": [
+        -2.5,
+        5,
+        0.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4.5,
+            4,
+            -1.5
+          ],
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": {
+            "box": [
+              24,
+              0,
+              2,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_top_front",
+      "parent": "mid_body",
+      "pivot": [
+        0,
+        6,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2.5,
+            6,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            0
+          ],
+          "uv": {
+            "box": [
+              19,
+              17,
+              5,
+              1,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_top_back",
+      "parent": "mid_body",
+      "pivot": [
+        0,
+        6,
+        2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        -45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2.5,
+            6,
+            2.5
+          ],
+          "size": [
+            5,
+            1,
+            0
+          ],
+          "uv": {
+            "box": [
+              11,
+              17,
+              5,
+              1,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_bottom_front",
+      "parent": "mid_body",
+      "pivot": [
+        0,
+        1,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        -45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2.5,
+            0,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            0
+          ],
+          "uv": {
+            "box": [
+              18,
+              20,
+              5,
+              1,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_bottom_back",
+      "parent": "mid_body",
+      "pivot": [
+        0,
+        1,
+        2.5
+      ],
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2.5,
+            0,
+            2.5
+          ],
+          "size": [
+            5,
+            1,
+            0
+          ],
+          "uv": {
+            "box": [
+              18,
+              20,
+              5,
+              1,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_left_front",
+      "parent": "mid_body",
+      "pivot": [
+        2.5,
+        0,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            2.5,
+            1,
+            -2.5
+          ],
+          "size": [
+            1,
+            5,
+            0
+          ],
+          "uv": {
+            "box": [
+              1,
+              17,
+              1,
+              5,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_left_back",
+      "parent": "mid_body",
+      "pivot": [
+        2.5,
+        0,
+        2.5
+      ],
+      "rotation": [
+        0,
+        -45,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        -45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            2.5,
+            1,
+            2.5
+          ],
+          "size": [
+            1,
+            5,
+            0
+          ],
+          "uv": {
+            "box": [
+              1,
+              17,
+              1,
+              5,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_right_front",
+      "parent": "mid_body",
+      "pivot": [
+        -2.5,
+        0,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        -45,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        -45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3.5,
+            1,
+            -2.5
+          ],
+          "size": [
+            1,
+            5,
+            0
+          ],
+          "uv": {
+            "box": [
+              5,
+              17,
+              1,
+              5,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "mid_spines_right_back",
+      "parent": "mid_body",
+      "pivot": [
+        -2.5,
+        0,
+        2.5
+      ],
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3.5,
+            1,
+            2.5
+          ],
+          "size": [
+            1,
+            5,
+            0
+          ],
+          "uv": {
+            "box": [
+              9,
+              17,
+              1,
+              5,
+              0
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_body",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            0,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              8,
+              8,
+              8
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_leftFin",
+      "parent": "large_body",
+      "pivot": [
+        4,
+        7,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            6,
+            -2.9904
+          ],
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": {
+            "box": [
+              24,
+              3,
+              2,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_rightFin",
+      "parent": "large_body",
+      "pivot": [
+        -4,
+        7,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5.9968,
+            6,
+            -2.992
+          ],
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": {
+            "box": [
+              24,
+              0,
+              2,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_top_front",
+      "parent": "large_body",
+      "pivot": [
+        -4,
+        8,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            8,
+            -4
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              16,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_top_mid",
+      "parent": "large_body",
+      "pivot": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            8,
+            0
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              16,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_top_back",
+      "parent": "large_body",
+      "pivot": [
+        0,
+        8,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        -45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            8,
+            4
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              16,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_bottom_front",
+      "parent": "large_body",
+      "pivot": [
+        0,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        -45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            -1,
+            -4
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              19,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_bottom_mid",
+      "parent": "large_body",
+      "pivot": [
+        0,
+        -1,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            -1,
+            0
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              19,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_bottom_back",
+      "parent": "large_body",
+      "pivot": [
+        0,
+        0,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        45,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            -1,
+            4
+          ],
+          "size": [
+            8,
+            1,
+            1
+          ],
+          "uv": {
+            "box": [
+              14,
+              19,
+              8,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_left_front",
+      "parent": "large_body",
+      "pivot": [
+        4,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            0,
+            -4
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              0,
+              16,
+              1,
+              8,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_left_mid",
+      "parent": "large_body",
+      "pivot": [
+        4,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              4,
+              16,
+              1,
+              8,
+              1
+            ]
+          },
+          "mirror_uv": true
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_left_back",
+      "parent": "large_body",
+      "pivot": [
+        4,
+        0,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        -45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            4,
+            0,
+            4
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              8,
+              16,
+              1,
+              8,
+              1
+            ]
+          },
+          "mirror_uv": true
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_right_front",
+      "parent": "large_body",
+      "pivot": [
+        -4,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        -45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5,
+            0,
+            -4
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              4,
+              16,
+              1,
+              8,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_right_mid",
+      "parent": "large_body",
+      "pivot": [
+        -4,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              8,
+              16,
+              1,
+              8,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    },
+    {
+      "name": "large_spines_right_back",
+      "parent": "large_body",
+      "pivot": [
+        -4,
+        0,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        45,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -5,
+            0,
+            4
+          ],
+          "size": [
+            1,
+            8,
+            1
+          ],
+          "uv": {
+            "box": [
+              8,
+              16,
+              1,
+              8,
+              1
+            ]
+          }
+        }
+      ],
+      "hidden": true
     }
   ],
   "filtered_never_render": []

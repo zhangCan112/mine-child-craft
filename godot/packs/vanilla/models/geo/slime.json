@@ -156,6 +156,44 @@
           }
         }
       ]
+    },
+    {
+      "name": "outer_gel",
+      "parent": "cube",
+      "pivot": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translucent": true,
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            0,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              8,
+              8,
+              8
+            ]
+          }
+        }
+      ]
     }
   ],
   "filtered_never_render": []

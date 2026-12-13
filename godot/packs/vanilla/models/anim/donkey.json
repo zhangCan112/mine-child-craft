@@ -1,13 +1,2101 @@
 {
   "id": "donkey",
   "sample_rate": 20,
-  "animations": {},
-  "skipped_molang": {},
-  "skipped_files": [
-    "bee.animation.json",
-    "humanoid.animation.json",
-    "player.animation.json",
-    "player_firstperson.animation.json"
+  "animations": {
+    "baby_transform": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "muleearl": {
+          "scale": [
+            [
+              1.5,
+              1.5,
+              1.5
+            ]
+          ]
+        },
+        "muleearr": {
+          "scale": [
+            [
+              1.5,
+              1.5,
+              1.5
+            ]
+          ]
+        }
+      }
+    },
+    "eat": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "look_at_player": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "mouth": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "setup": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "ear1": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ]
+        },
+        "ear2": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "lmouth": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1a": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1b": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1c": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2a": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2b": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2c": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg3a": {
+          "pos": [
+            [
+              0,
+              -9,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg3b": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg3c": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg4a": {
+          "pos": [
+            [
+              0,
+              -9,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg4b": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg4c": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "MuleEarL": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ]
+        },
+        "MuleEarR": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ]
+        },
+        "mane": {
+          "pos": [
+            [
+              0,
+              -3,
+              -9.95
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "neck": {
+          "pos": [
+            [
+              0,
+              -3,
+              -10
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "umouth": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "shake_tail": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "taila": {
+          "rot": [
+            [
+              60,
+              57.3,
+              0
+            ],
+            [
+              60,
+              43.83,
+              0
+            ],
+            [
+              60,
+              9.753,
+              0
+            ],
+            [
+              60,
+              -28.9094,
+              0
+            ],
+            [
+              60,
+              -53.9799,
+              0
+            ],
+            [
+              60,
+              -53.6713,
+              0
+            ],
+            [
+              60,
+              -28.1288,
+              0
+            ],
+            [
+              60,
+              10.6387,
+              0
+            ],
+            [
+              60,
+              44.4043,
+              0
+            ],
+            [
+              60,
+              57.2929,
+              0
+            ],
+            [
+              60,
+              43.2449,
+              0
+            ],
+            [
+              60,
+              8.8649,
+              0
+            ],
+            [
+              60,
+              -29.6829,
+              0
+            ],
+            [
+              60,
+              -54.2751,
+              0
+            ],
+            [
+              60,
+              -53.3495,
+              0
+            ],
+            [
+              60,
+              -27.3412,
+              0
+            ],
+            [
+              60,
+              11.5218,
+              0
+            ],
+            [
+              60,
+              44.9677,
+              0
+            ],
+            [
+              60,
+              57.2717,
+              0
+            ],
+            [
+              60,
+              42.6491,
+              0
+            ]
+          ]
+        },
+        "tailb": {
+          "rot": [
+            [
+              60,
+              57.3,
+              0
+            ],
+            [
+              60,
+              43.83,
+              0
+            ],
+            [
+              60,
+              9.753,
+              0
+            ],
+            [
+              60,
+              -28.9094,
+              0
+            ],
+            [
+              60,
+              -53.9799,
+              0
+            ],
+            [
+              60,
+              -53.6713,
+              0
+            ],
+            [
+              60,
+              -28.1288,
+              0
+            ],
+            [
+              60,
+              10.6387,
+              0
+            ],
+            [
+              60,
+              44.4043,
+              0
+            ],
+            [
+              60,
+              57.2929,
+              0
+            ],
+            [
+              60,
+              43.2449,
+              0
+            ],
+            [
+              60,
+              8.8649,
+              0
+            ],
+            [
+              60,
+              -29.6829,
+              0
+            ],
+            [
+              60,
+              -54.2751,
+              0
+            ],
+            [
+              60,
+              -53.3495,
+              0
+            ],
+            [
+              60,
+              -27.3412,
+              0
+            ],
+            [
+              60,
+              11.5218,
+              0
+            ],
+            [
+              60,
+              44.9677,
+              0
+            ],
+            [
+              60,
+              57.2717,
+              0
+            ],
+            [
+              60,
+              42.6491,
+              0
+            ]
+          ]
+        },
+        "tailc": {
+          "rot": [
+            [
+              60,
+              57.3,
+              0
+            ],
+            [
+              60,
+              43.83,
+              0
+            ],
+            [
+              60,
+              9.753,
+              0
+            ],
+            [
+              60,
+              -28.9094,
+              0
+            ],
+            [
+              60,
+              -53.9799,
+              0
+            ],
+            [
+              60,
+              -53.6713,
+              0
+            ],
+            [
+              60,
+              -28.1288,
+              0
+            ],
+            [
+              60,
+              10.6387,
+              0
+            ],
+            [
+              60,
+              44.4043,
+              0
+            ],
+            [
+              60,
+              57.2929,
+              0
+            ],
+            [
+              60,
+              43.2449,
+              0
+            ],
+            [
+              60,
+              8.8649,
+              0
+            ],
+            [
+              60,
+              -29.6829,
+              0
+            ],
+            [
+              60,
+              -54.2751,
+              0
+            ],
+            [
+              60,
+              -53.3495,
+              0
+            ],
+            [
+              60,
+              -27.3412,
+              0
+            ],
+            [
+              60,
+              11.5218,
+              0
+            ],
+            [
+              60,
+              44.9677,
+              0
+            ],
+            [
+              60,
+              57.2717,
+              0
+            ],
+            [
+              60,
+              42.6491,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "stand": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leg1a": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg2a": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "walk": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.baby_transform": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.eat": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.setup": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "ear1": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "ear2": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "headsaddle": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "muleearl": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "muleearr": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "saddlemouthl": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "saddlemouthline": {
+          "pos": [
+            [
+              0,
+              -7,
+              -8
+            ]
+          ]
+        },
+        "saddlemouthliner": {
+          "pos": [
+            [
+              0,
+              -7,
+              -8
+            ]
+          ]
+        },
+        "saddlemouthr": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "umouth": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "v2.stand": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v2.tail": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "taila": {
+          "rot": [
+            [
+              0,
+              57.3,
+              0
+            ],
+            [
+              0,
+              43.83,
+              0
+            ],
+            [
+              0,
+              9.753,
+              0
+            ],
+            [
+              0,
+              -28.9094,
+              0
+            ],
+            [
+              0,
+              -53.9799,
+              0
+            ],
+            [
+              0,
+              -53.6713,
+              0
+            ],
+            [
+              0,
+              -28.1288,
+              0
+            ],
+            [
+              0,
+              10.6387,
+              0
+            ],
+            [
+              0,
+              44.4043,
+              0
+            ],
+            [
+              0,
+              57.2929,
+              0
+            ],
+            [
+              0,
+              43.2449,
+              0
+            ],
+            [
+              0,
+              8.8649,
+              0
+            ],
+            [
+              0,
+              -29.6829,
+              0
+            ],
+            [
+              0,
+              -54.2751,
+              0
+            ],
+            [
+              0,
+              -53.3495,
+              0
+            ],
+            [
+              0,
+              -27.3412,
+              0
+            ],
+            [
+              0,
+              11.5218,
+              0
+            ],
+            [
+              0,
+              44.9677,
+              0
+            ],
+            [
+              0,
+              57.2717,
+              0
+            ],
+            [
+              0,
+              42.6491,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "v2.walk": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.baby_transform": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.eat": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.look_at_player": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.rear": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "v3.tail": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "tail": {
+          "rot": [
+            [
+              0,
+              57.3,
+              0
+            ],
+            [
+              0,
+              43.83,
+              0
+            ],
+            [
+              0,
+              9.753,
+              0
+            ],
+            [
+              0,
+              -28.9094,
+              0
+            ],
+            [
+              0,
+              -53.9799,
+              0
+            ],
+            [
+              0,
+              -53.6713,
+              0
+            ],
+            [
+              0,
+              -28.1288,
+              0
+            ],
+            [
+              0,
+              10.6387,
+              0
+            ],
+            [
+              0,
+              44.4043,
+              0
+            ],
+            [
+              0,
+              57.2929,
+              0
+            ],
+            [
+              0,
+              43.2449,
+              0
+            ],
+            [
+              0,
+              8.8649,
+              0
+            ],
+            [
+              0,
+              -29.6829,
+              0
+            ],
+            [
+              0,
+              -54.2751,
+              0
+            ],
+            [
+              0,
+              -53.3495,
+              0
+            ],
+            [
+              0,
+              -27.3412,
+              0
+            ],
+            [
+              0,
+              11.5218,
+              0
+            ],
+            [
+              0,
+              44.9677,
+              0
+            ],
+            [
+              0,
+              57.2717,
+              0
+            ],
+            [
+              0,
+              42.6491,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "v3.walk": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    }
+  },
+  "skipped_molang": {
+    "baby_transform": 38,
+    "eat": 24,
+    "look_at_player": 12,
+    "mouth": 3,
+    "setup": 12,
+    "stand": 67,
+    "walk": 37,
+    "v2.baby_transform": 12,
+    "v2.eat": 4,
+    "v2.setup": 11,
+    "v2.stand": 16,
+    "v2.walk": 6,
+    "v3.baby_transform": 6,
+    "v3.eat": 1,
+    "v3.look_at_player": 1,
+    "v3.rear": 7,
+    "v3.walk": 6
+  },
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "baby_transform": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "eat": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "look_at_player": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "mouth": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "setup": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "shake_tail": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "stand": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "walk": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.baby_transform": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.eat": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.setup": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.stand": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.tail": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v2.walk": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.baby_transform": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.eat": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.look_at_player": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.rear": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.tail": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "v3.walk": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.horse.baby_transform.body.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.ear1.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.ear1.scale: unregistered: query.model_scale",
+    "animation.horse.baby_transform.ear2.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.ear2.scale: unregistered: query.model_scale",
+    "animation.horse.baby_transform.head.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.head.scale: unregistered: query.model_scale",
+    "animation.horse.baby_transform.leg1a.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg1a.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg1b.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg1b.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg1c.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg1c.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2a.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2a.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2b.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2b.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2c.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg2c.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3a.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3a.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3b.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3b.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3c.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg3c.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4a.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4a.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4b.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4b.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4c.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.leg4c.scale: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.mane.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.muleearl.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.muleearr.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.neck.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.taila.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.tailb.position: unregistered: variable.baby_ratio",
+    "animation.horse.baby_transform.tailc.position: unregistered: variable.baby_ratio",
+    "animation.horse.eat.ear1.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.ear1.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.ear2.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.ear2.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.head.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.head.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.headsaddle.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.headsaddle.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.mane.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.mane.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.muleearl.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.muleearl.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.muleearr.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.muleearr.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.neck.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.neck.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthl.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthl.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthline.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthline.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthliner.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthliner.rotation: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthr.position: unregistered: variable.eat_anim",
+    "animation.horse.eat.saddlemouthr.rotation: unregistered: variable.eat_anim",
+    "animation.horse.look_at_player.ear1.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.ear2.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.head.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.headsaddle.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.mane.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.muleearl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.muleearr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.neck.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.saddlemouthl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.saddlemouthline.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.saddlemouthliner.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.look_at_player.saddlemouthr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+    "animation.horse.mouth.lmouth.position: unregistered: variable.mouth_anim",
+    "animation.horse.mouth.lmouth.rotation: unregistered: variable.mouth_anim",
+    "animation.horse.mouth.umouth.rotation: unregistered: variable.mouth_anim",
+    "animation.horse.setup.ear1.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+    "animation.horse.setup.ear2.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+    "animation.horse.setup.leg1b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+    "animation.horse.setup.leg1c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+    "animation.horse.setup.leg2b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+    "animation.horse.setup.leg2c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+    "animation.horse.setup.leg3b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+    "animation.horse.setup.leg3c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+    "animation.horse.setup.leg4b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+    "animation.horse.setup.leg4c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+    "animation.horse.setup.MuleEarL.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+    "animation.horse.setup.MuleEarR.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+    "animation.horse.stand.bag1.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.bag1.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.bag2.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.bag2.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.body.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.ear1.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.ear1.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.ear2.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.ear2.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.head.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.head.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.headsaddle.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.headsaddle.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.leg1a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg1b.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg1b.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg1c.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg1c.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg2a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg2b.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg2b.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg2c.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg2c.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg3a.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg3a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+    "animation.horse.stand.leg3b.position: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg3b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg3c.position: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg3c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg4a.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.leg4a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+    "animation.horse.stand.leg4b.position: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg4b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg4c.position: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.leg4c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+    "animation.horse.stand.mane.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.muleearl.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.muleearl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.muleearr.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.muleearr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.neck.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.saddle.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddle.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddleb.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddleb.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlec.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlec.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlel.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlel2.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlemouthl.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlemouthl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlemouthline.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlemouthliner.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.saddlemouthr.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddlemouthr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.stand.saddler.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.saddler2.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.taila.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.taila.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.tailb.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.tailb.rotation: unregistered: variable.stand_anim",
+    "animation.horse.stand.tailc.position: unregistered: variable.stand_anim",
+    "animation.horse.stand.tailc.rotation: unregistered: variable.stand_anim",
+    "animation.horse.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.walk.ear1.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.ear2.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.head.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.headsaddle.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.leg1a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg1b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+    "animation.horse.walk.leg1b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg1c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+    "animation.horse.walk.leg1c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg2a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg2b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+    "animation.horse.walk.leg2b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg2c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+    "animation.horse.walk.leg2c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.leg3b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+    "animation.horse.walk.leg3b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.leg3c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+    "animation.horse.walk.leg3c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.leg4b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+    "animation.horse.walk.leg4b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.leg4c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+    "animation.horse.walk.leg4c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.walk.mane.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.muleearl.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.muleearr.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.neck.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.saddlemouthl.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.saddlemouthr.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.walk.taila.rotation: unregistered: variable.walk_tail_angle",
+    "animation.horse.walk.tailb.rotation: unregistered: variable.walk_tail_angle",
+    "animation.horse.walk.tailc.rotation: unregistered: variable.walk_tail_angle",
+    "animation.horse.v2.baby_transform.body.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.head.scale: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg1a.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg1a.scale: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg2a.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg2a.scale: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg3a.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg3a.scale: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg4a.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.leg4a.scale: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.mane.position: unregistered: query.model_scale",
+    "animation.horse.v2.baby_transform.neck.position: unregistered: query.model_scale",
+    "animation.horse.v2.eat.mane.position: unregistered: variable.eat_anim",
+    "animation.horse.v2.eat.mane.rotation: unregistered: variable.eat_anim",
+    "animation.horse.v2.eat.neck.position: unregistered: variable.eat_anim",
+    "animation.horse.v2.eat.neck.rotation: unregistered: variable.eat_anim",
+    "animation.horse.v2.setup.body.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.leg1a.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.leg2a.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.leg3a.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.leg4a.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.mane.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.mane.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.v2.setup.neck.position: unregistered: variable.y_adjust",
+    "animation.horse.v2.setup.neck.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.v2.setup.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.v2.setup.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.v2.stand.bag1.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.bag2.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.body.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg1a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg2a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg3a.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg3a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg4a.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.leg4a.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.mane.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.v2.stand.neck.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+    "animation.horse.v2.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+    "animation.horse.v2.stand.taila.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v2.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.v2.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.v2.walk.leg1a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.v2.walk.leg2a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.v2.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.v2.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.v3.baby_transform.body.position: unregistered: query.model_scale",
+    "animation.horse.v3.baby_transform.head.scale: unregistered: query.model_scale",
+    "animation.horse.v3.baby_transform.legbl.scale: unregistered: query.model_scale",
+    "animation.horse.v3.baby_transform.legbr.scale: unregistered: query.model_scale",
+    "animation.horse.v3.baby_transform.legfl.scale: unregistered: query.model_scale",
+    "animation.horse.v3.baby_transform.legfr.scale: unregistered: query.model_scale",
+    "animation.horse.v3.eat.neck.rotation: unregistered: variable.eat_anim",
+    "animation.horse.v3.look_at_player.neck.rotation: unregistered: variable.head_x_rot",
+    "animation.horse.v3.rear.body.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.rear.legbl.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.rear.legbr.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.rear.legfl.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.rear.legfr.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.rear.neck.rotation: unregistered: variable.head_x_rot, variable.stand_anim",
+    "animation.horse.v3.rear.tail.rotation: unregistered: variable.stand_anim",
+    "animation.horse.v3.walk.bagl.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.v3.walk.bagr.rotation: unregistered: variable.leg_x_rot_anim",
+    "animation.horse.v3.walk.legbl.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.v3.walk.legbr.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+    "animation.horse.v3.walk.legfl.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+    "animation.horse.v3.walk.legfr.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim"
   ],
+  "expr_tracks": 309,
+  "skipped_molang_total": 263,
   "texture": "horse/donkey.png"
 }

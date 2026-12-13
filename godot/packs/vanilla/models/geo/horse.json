@@ -455,7 +455,8 @@
           },
           "mirror_uv": true
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "MuleEarR",
@@ -492,7 +493,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "ReinsL",
@@ -529,7 +531,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "ReinsR",
@@ -566,7 +569,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Bridle",
@@ -626,7 +630,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BitL",
@@ -663,7 +668,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BitR",
@@ -700,7 +706,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Mane",
@@ -775,7 +782,8 @@
           },
           "mirror_uv": true
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "BagR",
@@ -812,7 +820,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     },
     {
       "name": "Saddle",
@@ -850,7 +859,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hidden": true
     }
   ],
   "filtered_never_render": []

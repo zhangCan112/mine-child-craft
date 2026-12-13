@@ -173,9 +173,7 @@
       "query.is_sneaking": 0
     }
   },
-  "skipped_files": [
-    "bee.animation.json"
-  ],
+  "skipped_files": [],
   "unsupported": [],
   "expr_tracks": 10,
   "skipped_molang_total": 0,

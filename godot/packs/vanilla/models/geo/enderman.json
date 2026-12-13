@@ -15,7 +15,7 @@
       "parent": "head",
       "pivot": [
         0,
-        38,
+        42,
         0
       ],
       "rotation": [
@@ -27,7 +27,7 @@
         {
           "origin": [
             -4,
-            37.5,
+            41.5,
             -4
           ],
           "size": [
@@ -53,7 +53,7 @@
       "parent": "body",
       "pivot": [
         0,
-        24,
+        42,
         0
       ],
       "rotation": [
@@ -65,7 +65,7 @@
         {
           "origin": [
             -4,
-            24,
+            42,
             -4
           ],
           "size": [
@@ -89,7 +89,7 @@
       "name": "body",
       "pivot": [
         0,
-        38,
+        42,
         0
       ],
       "rotation": [
@@ -101,7 +101,7 @@
         {
           "origin": [
             -4,
-            26,
+            30,
             -2
           ],
           "size": [
@@ -126,7 +126,7 @@
       "parent": "body",
       "pivot": [
         -3,
-        36,
+        40,
         0
       ],
       "rotation": [
@@ -138,7 +138,7 @@
         {
           "origin": [
             -4,
-            8,
+            12,
             -1
           ],
           "size": [
@@ -163,7 +163,7 @@
       "parent": "body",
       "pivot": [
         5,
-        36,
+        40,
         0
       ],
       "rotation": [
@@ -175,7 +175,7 @@
         {
           "origin": [
             4,
-            8,
+            12,
             -1
           ],
           "size": [
@@ -191,7 +191,8 @@
               30,
               2
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -200,7 +201,7 @@
       "parent": "body",
       "pivot": [
         -2,
-        26,
+        30,
         0
       ],
       "rotation": [
@@ -212,7 +213,7 @@
         {
           "origin": [
             -3,
-            -4,
+            0,
             -1
           ],
           "size": [
@@ -237,7 +238,7 @@
       "parent": "body",
       "pivot": [
         2,
-        26,
+        30,
         0
       ],
       "rotation": [
@@ -249,7 +250,7 @@
         {
           "origin": [
             1,
-            -4,
+            0,
             -1
           ],
           "size": [
@@ -265,12 +266,14 @@
               30,
               2
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     }
   ],
   "filtered_never_render": [
     "rightItem"
-  ]
+  ],
+  "emissive_texture": "res://packs/vanilla/textures/entity/enderman/enderman_eyes.png"
 }

@@ -106,7 +106,8 @@
               2,
               1
             ]
-          }
+          },
+          "mirror_uv": true
         }
       ]
     },
@@ -165,6 +166,11 @@
             ]
           }
         }
+      ],
+      "bind_pose_rotation": [
+        90,
+        0,
+        0
       ]
     },
     {
@@ -316,5 +322,6 @@
       ]
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "model_scale": 1.2
 }

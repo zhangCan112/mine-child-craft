@@ -20,6 +20,32 @@ static var _mr_rev: int = -1
 static var _mr_cb_h: int = 0
 static var _mr_cb_o: int = 0
 static var _mr_cache: Dictionary = {}
+static var _sr_tick: int = -1
+static var _sr_rev: int = -1
+static var _sr_cb_h: int = 0
+static var _sr_cb_o: int = 0
+static var _sr_cache: Dictionary = {}
+
+static func _swing_rules() -> Dictionary:
+	var t_now: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	var cb: Callable = Mc.hooks.get_hook(&"rule") if Mc.hooks != null else Callable()
+	var cb_h: int = cb.hash()
+	var cb_o: int = cb.get_object_id()
+	var rev: int = _GameRules.rev
+	if t_now > 0 and t_now == _sr_tick and rev == _sr_rev and cb_h == _sr_cb_h and cb_o == _sr_cb_o \
+			and not _sr_cache.is_empty():
+		return _sr_cache
+	var cfg := {
+		"per": float(_Rule.value(&"limb_swing_per_block")),
+		"amp": float(_Rule.value(&"limb_swing_amp")),
+	}
+	if t_now > 0:
+		_sr_tick = t_now
+		_sr_rev = rev
+		_sr_cb_h = cb_h
+		_sr_cb_o = cb_o
+		_sr_cache = cfg
+	return cfg
 
 static func _mob_rules() -> Dictionary:
 	var t_now: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
@@ -95,6 +121,7 @@ var _effects: Dictionary = {}
 var _effect_mods: Dictionary = {}
 
 var _swing_init: bool = false
+var _pose_tail: int = 0
 
 var _mats: Array[StandardMaterial3D] = []
 var _mat_base := Color(1, 1, 1, 1)
@@ -106,9 +133,32 @@ var _dying_left: int = 0
 var _death_total: int = 0
 var _last_pos := Vector3.ZERO
 
+var _rig: Dictionary = {}
+var _pose_opts: Dictionary = {
+	"tick": 0,
+	"airborne": false,
+	"in_water": false,
+	"aiming": false,
+	"attack_t": 0.0,
+}
+var _head_base: Vector3 = Vector3.ZERO
+var _head_yaw: float = 0.0
+var _head_pitch: float = 0.0
+var _anim_tick: int = 0
+var _flash_swell: bool = false
+
 const _ATLAS_GRID := 16
 const _CELL_PX := 16
 const _ATLAS_PX := _ATLAS_GRID * _CELL_PX
+
+const _ANIM_ALIASES: Dictionary = {
+	&"fly": [&"flying", &"move"],
+	&"walk": [&"move.v2", &"walk_floor", &"move"],
+	&"swim": [&"swim", &"walk_floor_underwater", &"move"],
+	&"attack": [&"attack_bare_hand", &"ram_attack", &"tongue"],
+	&"idle": [&"idle_floor", &"idle_underwater", &"resting"],
+	&"sit": [&"sitting", &"sit"],
+}
 
 signal died(entity)
 signal hurt(entity, amount)
@@ -207,6 +257,9 @@ func _on_clock_tick(_n: int) -> void:
 			if _nav != null:
 				_nav.progress()
 			var move_wish := _wish
+			if def.physics_kind == &"flyer" and data.get("wish3d") is Vector3:
+				var fw := data["wish3d"] as Vector3
+				move_wish = Vector3(fw.x, 0, fw.z)
 			_integrate()
 			_wish = Vector3.ZERO
 			_jump_req = false
@@ -314,6 +367,61 @@ func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 		var diff := wrapf(want - rotation.y, -PI, PI)
 		var step := PI / float(4)
 		rotation.y += clampf(diff, -step, step)
+	_head_look(look if look is Vector3 else null)
+	_flyer_pitch()
+
+func _head_look(look_v: Variant) -> void:
+	if def == null:
+		return
+	var head_v: Variant = _rig.get("head")
+	if not (head_v is Node3D) or not is_instance_valid(head_v as Node3D):
+		return
+	var target_yaw := 0.0
+	var target_pitch := 0.0
+	if look_v is Vector3:
+		var p := look_v as Vector3
+		var eye := global_position + Vector3(0, def.hitbox.y * float(3) / float(4), 0)
+		var rel := p - eye
+		var flat := Vector3(rel.x, 0, rel.z)
+		var hd := flat.length()
+		if hd > 0.01:
+			var yaw_diff := wrapf(atan2(-flat.x, -flat.z) - rotation.y, -PI, PI)
+			target_yaw = clampf(yaw_diff, -PI / float(3), PI / float(3))
+			target_pitch = clampf(atan2(rel.y, hd), -PI / float(4), PI / float(4))
+	if _head_anim_drives():
+		return
+	var head := head_v as Node3D
+	_head_yaw = lerpf(_head_yaw, target_yaw, float(1) / float(4))
+	_head_pitch = lerpf(_head_pitch, target_pitch, float(1) / float(4))
+	head.rotation = Vector3(_head_base.x + _head_pitch, _head_base.y + _head_yaw, _head_base.z)
+
+func _head_anim_drives() -> bool:
+	var ap_v: Variant = _rig.get("ap")
+	if not (ap_v is AnimationPlayer) or not is_instance_valid(ap_v as AnimationPlayer):
+		return false
+	var ap := ap_v as AnimationPlayer
+	if not ap.is_playing():
+		return false
+	var cur := ap.current_animation
+	if cur == "" or not ap.has_animation(cur):
+		return false
+	var anim := ap.get_animation(cur)
+	for t in range(anim.get_track_count()):
+		if String(anim.track_get_path(t)).contains("head"):
+			return true
+	return false
+
+func _flyer_pitch() -> void:
+	if def == null or def.physics_kind != &"flyer":
+		return
+	if _visual == null or not is_instance_valid(_visual):
+		return
+	var w_v: Variant = data.get("wish3d")
+	if not (w_v is Vector3):
+		return
+	var w := w_v as Vector3
+	var target := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -PI / float(6), PI / float(6))
+	_visual.rotation.x = lerpf(_visual.rotation.x, target, float(1) / float(4))
 
 func _nav_finish(reached: bool) -> void:
 	nav_finished.emit(reached)
@@ -351,10 +459,15 @@ func _build_collision() -> void:
 		shape.position = Vector3(0, s * 0.5, 0)
 	else:
 		var h: float = maxf(def.hitbox.y, 0.1)
-		var capsule := CapsuleShape3D.new()
-		capsule.radius = def.hitbox.x / 2
-		capsule.height = h
-		shape.shape = capsule
+		if def.hitbox.x > def.hitbox.y:
+			var box := BoxShape3D.new()
+			box.size = Vector3(def.hitbox.x, h, def.hitbox.x)
+			shape.shape = box
+		else:
+			var capsule := CapsuleShape3D.new()
+			capsule.radius = def.hitbox.x / 2
+			capsule.height = h
+			shape.shape = capsule
 		shape.position = Vector3(0, h / 2, 0)
 	add_child(shape)
 
@@ -367,6 +480,7 @@ func _build_visual() -> void:
 	if baked != null:
 		_visual = baked
 		_setup_visual_mats(baked)
+		_refresh_rig()
 		_last_pos = global_position
 		return
 	if def != null and (def.kind == &"mob" or def.kind == &"projectile") and def.visual != null:
@@ -929,9 +1043,19 @@ func play_anim(name: StringName) -> void:
 	if _visual == null or not is_instance_valid(_visual):
 		return
 	var ap := _visual.get_node_or_null(NodePath("AnimationPlayer")) as AnimationPlayer
-	if ap == null or not ap.has_animation(name):
+	if ap == null:
 		return
-	ap.play(name)
+	if ap.has_animation(name) and ap.get_animation(name).get_track_count() > 0:
+		ap.play(name)
+		return
+	var aliases: Array = _ANIM_ALIASES.get(name, [])
+	for a_v: Variant in aliases:
+		var alias := StringName(String(a_v))
+		if ap.has_animation(alias) and ap.get_animation(alias).get_track_count() > 0:
+			ap.play(alias)
+			return
+	if ap.has_animation(name):
+		ap.play(name)
 
 func add_goal(goal: McGoal, priority: int) -> void:
 	_selector.add(goal, priority)
@@ -1159,11 +1283,22 @@ func _build_mob_visual() -> void:
 		_setup_visual_mats(inst)
 		add_child(inst)
 		_visual = inst
+		_refresh_rig()
 		_last_pos = global_position
 		return
 	if probe != null:
 		add_child(probe)
 		_visual = probe
+
+func _refresh_rig() -> void:
+	_rig = _ModelBuilder.collect_rig(_visual)
+	var head_v: Variant = _rig.get("head")
+	if head_v is Node3D and is_instance_valid(head_v as Node3D):
+		_head_base = (head_v as Node3D).rotation
+	else:
+		_head_base = Vector3.ZERO
+	_head_yaw = 0.0
+	_head_pitch = 0.0
 
 static var _merged_meshes: Dictionary = {}
 
@@ -1234,7 +1369,7 @@ func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 			var mi := child as MeshInstance3D
 			if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_surface_count() > 1:
 				mi.mesh = _merge_mesh_surfaces(mi.mesh as ArrayMesh)
-			if mi.material_override != null:
+			if mi.material_override != null and not bool(mi.get_meta(&"emissive", false)):
 				var sid: int = mi.material_override.get_instance_id()
 				var dup: Material = cloned.get(sid)
 				if dup == null:
@@ -1265,6 +1400,8 @@ func _tick_light() -> void:
 	_apply_mats()
 
 func _mat_tint() -> Color:
+	if bool(data.get("swell_flash", false)):
+		return Color(2, 2, 2, _mat_base.a)
 	var c := _mat_base
 	if _flash_left > 0:
 		c = Color(c.r, c.g * 0.5, c.b * 0.5, c.a)
@@ -1275,6 +1412,25 @@ func _apply_mats() -> void:
 	for m in _mats:
 		m.albedo_color = tint
 
+func _tick_pose(ddx: float, ddz: float, per: float, amp: float,
+		moving: bool, atk: float, aiming: bool, airborne: bool) -> void:
+	if moving:
+		data["_swing"] = float(data.get("_swing", 0.0)) + sqrt(ddx * ddx + ddz * ddz) * per
+	var phase := float(data.get("_swing", 0.0))
+	if not _rig.is_empty():
+		_pose_opts["tick"] = _anim_tick
+		_pose_opts["airborne"] = airborne
+		_pose_opts["in_water"] = _in_water
+		_pose_opts["aiming"] = aiming
+		_pose_opts["attack_t"] = atk / float(8)
+		_ModelBuilder.apply_rig_pose(_rig, phase, amp, moving, _pose_opts)
+		_swing_init = true
+	elif _visual.get_meta(&"humanoid", false) and (moving or not _swing_init):
+		_ModelBuilder.apply_swing(_visual, phase, amp)
+		_swing_init = true
+	if atk > 0.0:
+		data["_atk_anim"] = atk - 1.0
+
 func _tick_visual() -> void:
 	if _dying_left > 0:
 		_tick_death()
@@ -1284,19 +1440,39 @@ func _tick_visual() -> void:
 	_tick_light()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z
-	if _visual.get_meta(&"humanoid", false) and (ddx != 0 or ddz != 0 or not _swing_init):
-		var per := float(_Rule.value(&"limb_swing_per_block"))
-		var amp := float(_Rule.value(&"limb_swing_amp"))
-		if per > 0 and amp > 0:
-			data["_swing"] = float(data.get("_swing", 0)) + sqrt(ddx * ddx + ddz * ddz) * per
-			_ModelBuilder.apply_swing(_visual, float(data["_swing"]), amp)
-		_swing_init = true
+	if not _frozen:
+		var moving := absf(ddx) + absf(ddz) > 0.01
+		var atk := float(data.get("_atk_anim", 0.0))
+		var aiming := bool(data.get("aiming", false))
+		var airborne := not is_on_floor() and not _in_water
+		var continuous := (not _rig.is_empty()) and (
+			(not (_rig.get("wings", []) as Array).is_empty() and (airborne or moving))
+			or not (_rig.get("tentacles", []) as Array).is_empty())
+		var active := moving or atk > 0.0 or aiming or continuous
+		if active:
+			_pose_tail = 6
+		if not _swing_init or active or _pose_tail > 0:
+			var sr := _swing_rules()
+			var per: float = float(sr["per"])
+			var amp: float = float(sr["amp"])
+			if per > 0 and amp > 0:
+				_tick_pose(ddx, ddz, per, amp, moving, atk, aiming, airborne)
+			if not active and _pose_tail > 0:
+				_pose_tail -= 1
+	_anim_tick += 1
 	_last_pos = global_position
 	if _flash_left > 0:
 		_flash_left -= 1
 		if _flash_left == 0:
 			_restore_mats()
-	if data.has("swell_scale"):
+	var sf := bool(data.get("swell_flash", false))
+	if sf != _flash_swell:
+		_flash_swell = sf
+		_apply_mats()
+	if data.has("swell_vec") and data["swell_vec"] is Vector3:
+		_visual.scale = data["swell_vec"] as Vector3
+		_swell_scaled = true
+	elif data.has("swell_scale"):
 		var swell := float(data["swell_scale"])
 		if swell > 0.0:
 			_visual.scale = Vector3.ONE * swell
@@ -1304,6 +1480,16 @@ func _tick_visual() -> void:
 	elif _swell_scaled:
 		_visual.scale = Vector3.ONE
 		_swell_scaled = false
+	if data.has("squish") and not data.has("baby") \
+			and not data.has("swell_vec") and not data.has("swell_scale"):
+		var sq := float(data["squish"])
+		if absf(sq) < 0.01:
+			data.erase("squish")
+			_visual.scale = Vector3.ONE
+		else:
+			var sx := 1.0 + sq
+			_visual.scale = Vector3(sx, maxf(0.5, 1.0 - sq), sx)
+			data["squish"] = sq * float(3) / float(4)
 
 func _flash_hurt() -> void:
 	var ticks := int(_Rule.value(&"hurt_flash_ticks"))

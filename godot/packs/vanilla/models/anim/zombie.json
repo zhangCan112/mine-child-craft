@@ -1295,9 +1295,7 @@
       "query.is_sneaking": 0
     }
   },
-  "skipped_files": [
-    "bee.animation.json"
-  ],
+  "skipped_files": [],
   "unsupported": [
     "animation.zombie.melee_spear_use.rightitem.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
   ],

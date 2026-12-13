@@ -472,5 +472,6 @@
       ]
     }
   ],
-  "filtered_never_render": []
+  "filtered_never_render": [],
+  "emissive_texture": "res://packs/vanilla/textures/entity/creaking/creaking_eyes.png"
 }
