@@ -37,7 +37,8 @@ func _ready() -> void:
 	Mc.clock.tick.connect(_on_tick)
 
 func _exit_tree() -> void:
-	Mc.clock.tick.disconnect(_on_tick)
+	if Mc.clock != null and Mc.clock.tick.is_connected(_on_tick):
+		Mc.clock.tick.disconnect(_on_tick)
 	Mc.events.off_all(self)
 
 func clear() -> void:

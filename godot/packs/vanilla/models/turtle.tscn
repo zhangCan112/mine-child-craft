@@ -125,7 +125,7 @@ tracks/1/enabled = true
 tracks/1/path = NodePath("body/eggbelly")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 0, -0.005, 0, 0.05, 1, 0, -0.005, 0, 0.1, 1, 0, -0.005, 0, 0.15, 1, 0, -0.005, 0, 0.2, 1, 0, -0.005, 0, 0.25, 1, 0, -0.005, 0, 0.3, 1, 0, -0.005, 0, 0.35, 1, 0, -0.005, 0, 0.4, 1, 0, -0.005, 0, 0.45, 1, 0, -0.005, 0, 0.5, 1, 0, -0.005, 0, 0.55, 1, 0, -0.005, 0, 0.6, 1, 0, -0.005, 0, 0.65, 1, 0, -0.005, 0, 0.7, 1, 0, -0.005, 0, 0.75, 1, 0, -0.005, 0, 0.8, 1, 0, -0.005, 0, 0.85, 1, 0, -0.005, 0, 0.9, 1, 0, -0.005, 0, 0.95, 1, 0, -0.005, 0, 1, 1, 0, -0.005, 0)
+tracks/1/keys = PackedFloat32Array(0, 1, 0, -0.005, 0)
 tracks/2/type = "rotation_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
@@ -152,68 +152,68 @@ _data = {
 &"walk": SubResource("Animation_34pb2")
 }
 
-[node name="Turtle" type="CharacterBody3D" unique_id=177623022]
+[node name="Turtle" type="CharacterBody3D" unique_id=40640380]
 script = ExtResource("1_mivyn")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=355763344]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=878064511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 shape = SubResource("BoxShape3D_mivyn")
 
-[node name="Visual" type="Node3D" parent="." unique_id=273041724]
+[node name="Visual" type="Node3D" parent="." unique_id=1638613024]
 metadata/model_id = &"minecraft:turtle"
 metadata/humanoid = true
 metadata/geo_json = "res://packs/vanilla/models/geo/turtle.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/turtle.json"
 metadata/texture = "res://packs/vanilla/textures/entity/turtle/big_sea_turtle.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=630408695]
+[node name="body" type="Node3D" parent="Visual" unique_id=2118679103]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8125, -0.625)
 
-[node name="head" type="Node3D" parent="Visual/body" unique_id=1894399196]
+[node name="head" type="Node3D" parent="Visual/body" unique_id=249358864]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=51449492]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=1349316112]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_bl3np")
 
-[node name="eggbelly" type="Node3D" parent="Visual/body" unique_id=1408746323]
+[node name="eggbelly" type="Node3D" parent="Visual/body" unique_id=1385111964]
 visible = false
 
-[node name="eggbelly_mesh" type="MeshInstance3D" parent="Visual/body/eggbelly" unique_id=994703827]
+[node name="eggbelly_mesh" type="MeshInstance3D" parent="Visual/body/eggbelly" unique_id=1536258316]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_glwht")
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=1405994216]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=863919920]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_a3sti")
 
-[node name="leg0" type="Node3D" parent="Visual/body" unique_id=2138939822]
+[node name="leg0" type="Node3D" parent="Visual/body" unique_id=921917963]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.21875, -0.6875, 1.3125)
 
-[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=1575612230]
+[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=882978227]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_c6ha6")
 
-[node name="leg1" type="Node3D" parent="Visual/body" unique_id=1536026388]
+[node name="leg1" type="Node3D" parent="Visual/body" unique_id=922427292]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21875, -0.6875, 1.3125)
 
-[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=1559812568]
+[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=1152492122]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_lp6fr")
 
-[node name="leg2" type="Node3D" parent="Visual/body" unique_id=1845908489]
+[node name="leg2" type="Node3D" parent="Visual/body" unique_id=816245615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3125, -0.625, 0.375)
 
-[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1697024256]
+[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1705494572]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_h3po7")
 
-[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1245194892]
+[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1746391232]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3125, -0.625, 0.375)
 
-[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=1158108938]
+[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=2030595239]
 material_override = SubResource("StandardMaterial3D_30ccq")
 mesh = SubResource("ArrayMesh_llhh8")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1989170934]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=2101088809]
 libraries/ = SubResource("AnimationLibrary_822wf")

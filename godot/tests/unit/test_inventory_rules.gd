@@ -11,6 +11,7 @@ func before_each() -> void:
 	_fixture_column()
 	_fixture_floor()
 	_stats = []
+	await get_tree().process_frame
 
 func after_each() -> void:
 	for a in [&"drop", &"sprint", &"attack", &"forward", &"hotbar_1", &"hotbar_2", &"hotbar_5", &"hotbar_9"]:

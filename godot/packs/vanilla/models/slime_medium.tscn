@@ -97,51 +97,51 @@ _data = {
 &"walk": SubResource("Animation_7wqki")
 }
 
-[node name="Slime Medium" type="CharacterBody3D" unique_id=1134200167]
+[node name="Slime Medium" type="CharacterBody3D" unique_id=1906705076]
 script = ExtResource("1_8uspr")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=2083497824]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=2091610971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
 shape = SubResource("CapsuleShape3D_8uspr")
 
-[node name="Visual" type="Node3D" parent="." unique_id=364027494]
+[node name="Visual" type="Node3D" parent="." unique_id=1957972384]
 metadata/model_id = &"minecraft:slime_medium"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/slime.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/slime.json"
 metadata/texture = "res://packs/vanilla/textures/entity/slime/slime.png"
 
-[node name="cube" type="Node3D" parent="Visual" unique_id=204765209]
+[node name="cube" type="Node3D" parent="Visual" unique_id=453377418]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 
-[node name="cube_mesh" type="MeshInstance3D" parent="Visual/cube" unique_id=1091064263]
+[node name="cube_mesh" type="MeshInstance3D" parent="Visual/cube" unique_id=1689935016]
 material_override = SubResource("StandardMaterial3D_n8qqm")
 mesh = SubResource("ArrayMesh_wg33v")
 
-[node name="eye0" type="Node3D" parent="Visual/cube" unique_id=1168280823]
+[node name="eye0" type="Node3D" parent="Visual/cube" unique_id=112803251]
 
-[node name="eye0_mesh" type="MeshInstance3D" parent="Visual/cube/eye0" unique_id=893095162]
+[node name="eye0_mesh" type="MeshInstance3D" parent="Visual/cube/eye0" unique_id=1562354631]
 material_override = SubResource("StandardMaterial3D_n8qqm")
 mesh = SubResource("ArrayMesh_pur23")
 
-[node name="eye1" type="Node3D" parent="Visual/cube" unique_id=14995229]
+[node name="eye1" type="Node3D" parent="Visual/cube" unique_id=1372292011]
 
-[node name="eye1_mesh" type="MeshInstance3D" parent="Visual/cube/eye1" unique_id=188724749]
+[node name="eye1_mesh" type="MeshInstance3D" parent="Visual/cube/eye1" unique_id=52354542]
 material_override = SubResource("StandardMaterial3D_n8qqm")
 mesh = SubResource("ArrayMesh_2lvag")
 
-[node name="mouth" type="Node3D" parent="Visual/cube" unique_id=2780505]
+[node name="mouth" type="Node3D" parent="Visual/cube" unique_id=530857675]
 
-[node name="mouth_mesh" type="MeshInstance3D" parent="Visual/cube/mouth" unique_id=383352801]
+[node name="mouth_mesh" type="MeshInstance3D" parent="Visual/cube/mouth" unique_id=646156169]
 material_override = SubResource("StandardMaterial3D_n8qqm")
 mesh = SubResource("ArrayMesh_cjxir")
 
-[node name="outer_gel" type="Node3D" parent="Visual/cube" unique_id=1525795193]
+[node name="outer_gel" type="Node3D" parent="Visual/cube" unique_id=214744146]
 
-[node name="outer_gel_mesh" type="MeshInstance3D" parent="Visual/cube/outer_gel" unique_id=1197671185]
+[node name="outer_gel_mesh" type="MeshInstance3D" parent="Visual/cube/outer_gel" unique_id=202186408]
 material_override = SubResource("StandardMaterial3D_8nssi")
 mesh = SubResource("ArrayMesh_f7qfx")
 metadata/translucent = true
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=400732219]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=816104521]
 libraries/ = SubResource("AnimationLibrary_cwlwp")

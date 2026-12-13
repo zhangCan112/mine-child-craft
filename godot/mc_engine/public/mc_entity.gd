@@ -397,9 +397,14 @@ func _integrate() -> void:
 func _speed_mult() -> float:
 	var v: Variant = data.get(&"speed_mult", 1.0)
 	var em := float(_effect_mods.get("speed_mult", 1.0))
+	var bm := 1.0
+	if bool(data.get("baby", false)):
+		var bv := float(data.get("baby_speed_mult", 0))
+		if bv > 0:
+			bm = bv
 	if v is float or v is int:
-		return maxf(float(v), 0.0) * em
-	return em
+		return maxf(float(v), 0.0) * em * bm
+	return em * bm
 
 func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 	var flat := Vector3.ZERO
@@ -993,7 +998,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 		return false
 	var kind := StringName(String(source.get("kind", "")))
 	var armor := float(data.get("armor", 0.0))
-	if armor > 0.0 and kind != &"fall" and kind != &"drown" \
+	if armor > 0.0 and kind != &"fall" and kind != &"drown" and kind != &"on_fire" \
 			and not _EquipCombat.kind_bypasses(kind):
 		amount = _EquipCombat.reduce_damage(amount, armor, 0.0, 0, kind)
 	var full := amount

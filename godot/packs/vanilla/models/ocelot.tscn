@@ -129,7 +129,7 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("body/head")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 1.5, 1.5, 1.5, 0.05, 1, 1.5, 1.5, 1.5, 0.1, 1, 1.5, 1.5, 1.5, 0.15, 1, 1.5, 1.5, 1.5, 0.2, 1, 1.5, 1.5, 1.5, 0.25, 1, 1.5, 1.5, 1.5, 0.3, 1, 1.5, 1.5, 1.5, 0.35, 1, 1.5, 1.5, 1.5, 0.4, 1, 1.5, 1.5, 1.5, 0.45, 1, 1.5, 1.5, 1.5, 0.5, 1, 1.5, 1.5, 1.5, 0.55, 1, 1.5, 1.5, 1.5, 0.6, 1, 1.5, 1.5, 1.5, 0.65, 1, 1.5, 1.5, 1.5, 0.7, 1, 1.5, 1.5, 1.5, 0.75, 1, 1.5, 1.5, 1.5, 0.8, 1, 1.5, 1.5, 1.5, 0.85, 1, 1.5, 1.5, 1.5, 0.9, 1, 1.5, 1.5, 1.5, 0.95, 1, 1.5, 1.5, 1.5, 1, 1, 1.5, 1.5, 1.5)
+tracks/0/keys = PackedFloat32Array(0, 1, 1.5, 1.5, 1.5)
 
 [sub_resource type="Animation" id="Animation_kb6v1"]
 loop_mode = 1
@@ -139,7 +139,7 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("body/backLegL")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0.38268346, 0, 0, 0.92387956, 0.05, 1, 0.38268346, 0, 0, 0.92387956, 0.1, 1, 0.38268346, 0, 0, 0.92387956, 0.15, 1, 0.38268346, 0, 0, 0.92387956, 0.2, 1, 0.38268346, 0, 0, 0.92387956, 0.25, 1, 0.38268346, 0, 0, 0.92387956, 0.3, 1, 0.38268346, 0, 0, 0.92387956, 0.35, 1, 0.38268346, 0, 0, 0.92387956, 0.4, 1, 0.38268346, 0, 0, 0.92387956, 0.45, 1, 0.38268346, 0, 0, 0.92387956, 0.5, 1, 0.38268346, 0, 0, 0.92387956, 0.55, 1, 0.38268346, 0, 0, 0.92387956, 0.6, 1, 0.38268346, 0, 0, 0.92387956, 0.65, 1, 0.38268346, 0, 0, 0.92387956, 0.7, 1, 0.38268346, 0, 0, 0.92387956, 0.75, 1, 0.38268346, 0, 0, 0.92387956, 0.8, 1, 0.38268346, 0, 0, 0.92387956, 0.85, 1, 0.38268346, 0, 0, 0.92387956, 0.9, 1, 0.38268346, 0, 0, 0.92387956, 0.95, 1, 0.38268346, 0, 0, 0.92387956, 1, 1, 0.38268346, 0, 0, 0.92387956)
+tracks/0/keys = PackedFloat32Array(0, 1, 0.38268346, 0, 0, 0.92387956)
 tracks/1/type = "position_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
@@ -153,7 +153,7 @@ tracks/2/enabled = true
 tracks/2/path = NodePath("body/head")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
-tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, -0.5625, 0.05, 1, 0, 0, -0.5625, 0.1, 1, 0, 0, -0.5625, 0.15, 1, 0, 0, -0.5625, 0.2, 1, 0, 0, -0.5625, 0.25, 1, 0, 0, -0.5625, 0.3, 1, 0, 0, -0.5625, 0.35, 1, 0, 0, -0.5625, 0.4, 1, 0, 0, -0.5625, 0.45, 1, 0, 0, -0.5625, 0.5, 1, 0, 0, -0.5625, 0.55, 1, 0, 0, -0.5625, 0.6, 1, 0, 0, -0.5625, 0.65, 1, 0, 0, -0.5625, 0.7, 1, 0, 0, -0.5625, 0.75, 1, 0, 0, -0.5625, 0.8, 1, 0, 0, -0.5625, 0.85, 1, 0, 0, -0.5625, 0.9, 1, 0, 0, -0.5625, 0.95, 1, 0, 0, -0.5625, 1, 1, 0, 0, -0.5625)
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, -0.5625)
 tracks/3/type = "rotation_3d"
 tracks/3/imported = false
 tracks/3/enabled = true
@@ -167,7 +167,7 @@ tracks/4/enabled = true
 tracks/4/path = NodePath("body/tail1")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
-tracks/4/keys = PackedFloat32Array(0, 1, 0, 0.125, 0.5, 0.05, 1, 0, 0.125, 0.5, 0.1, 1, 0, 0.125, 0.5, 0.15, 1, 0, 0.125, 0.5, 0.2, 1, 0, 0.125, 0.5, 0.25, 1, 0, 0.125, 0.5, 0.3, 1, 0, 0.125, 0.5, 0.35, 1, 0, 0.125, 0.5, 0.4, 1, 0, 0.125, 0.5, 0.45, 1, 0, 0.125, 0.5, 0.5, 1, 0, 0.125, 0.5, 0.55, 1, 0, 0.125, 0.5, 0.6, 1, 0, 0.125, 0.5, 0.65, 1, 0, 0.125, 0.5, 0.7, 1, 0, 0.125, 0.5, 0.75, 1, 0, 0.125, 0.5, 0.8, 1, 0, 0.125, 0.5, 0.85, 1, 0, 0.125, 0.5, 0.9, 1, 0, 0.125, 0.5, 0.95, 1, 0, 0.125, 0.5, 1, 1, 0, 0.125, 0.5)
+tracks/4/keys = PackedFloat32Array(0, 1, 0, 0.125, 0.5)
 tracks/5/type = "rotation_3d"
 tracks/5/imported = false
 tracks/5/enabled = true
@@ -181,7 +181,7 @@ tracks/6/enabled = true
 tracks/6/path = NodePath("body/tail1/tail2")
 tracks/6/interp = 1
 tracks/6/loop_wrap = true
-tracks/6/keys = PackedFloat32Array(0, 1, 0, -0.5, 0, 0.05, 1, 0, -0.5, 0, 0.1, 1, 0, -0.5, 0, 0.15, 1, 0, -0.5, 0, 0.2, 1, 0, -0.5, 0, 0.25, 1, 0, -0.5, 0, 0.3, 1, 0, -0.5, 0, 0.35, 1, 0, -0.5, 0, 0.4, 1, 0, -0.5, 0, 0.45, 1, 0, -0.5, 0, 0.5, 1, 0, -0.5, 0, 0.55, 1, 0, -0.5, 0, 0.6, 1, 0, -0.5, 0, 0.65, 1, 0, -0.5, 0, 0.7, 1, 0, -0.5, 0, 0.75, 1, 0, -0.5, 0, 0.8, 1, 0, -0.5, 0, 0.85, 1, 0, -0.5, 0, 0.9, 1, 0, -0.5, 0, 0.95, 1, 0, -0.5, 0, 1, 1, 0, -0.5, 0)
+tracks/6/keys = PackedFloat32Array(0, 1, 0, -0.5, 0)
 tracks/7/type = "rotation_3d"
 tracks/7/imported = false
 tracks/7/enabled = true
@@ -240,14 +240,14 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("body")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0, 0.375, 0, 0.05, 1, 0, 0.375, 0, 0.1, 1, 0, 0.375, 0, 0.15, 1, 0, 0.375, 0, 0.2, 1, 0, 0.375, 0, 0.25, 1, 0, 0.375, 0, 0.3, 1, 0, 0.375, 0, 0.35, 1, 0, 0.375, 0, 0.4, 1, 0, 0.375, 0, 0.45, 1, 0, 0.375, 0, 0.5, 1, 0, 0.375, 0, 0.55, 1, 0, 0.375, 0, 0.6, 1, 0, 0.375, 0, 0.65, 1, 0, 0.375, 0, 0.7, 1, 0, 0.375, 0, 0.75, 1, 0, 0.375, 0, 0.8, 1, 0, 0.375, 0, 0.85, 1, 0, 0.375, 0, 0.9, 1, 0, 0.375, 0, 0.95, 1, 0, 0.375, 0, 1, 1, 0, 0.375, 0)
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0.375, 0)
 tracks/1/type = "position_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
 tracks/1/path = NodePath("body/head")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 0, 0.0625, -0.5625, 0.05, 1, 0, 0.0625, -0.5625, 0.1, 1, 0, 0.0625, -0.5625, 0.15, 1, 0, 0.0625, -0.5625, 0.2, 1, 0, 0.0625, -0.5625, 0.25, 1, 0, 0.0625, -0.5625, 0.3, 1, 0, 0.0625, -0.5625, 0.35, 1, 0, 0.0625, -0.5625, 0.4, 1, 0, 0.0625, -0.5625, 0.45, 1, 0, 0.0625, -0.5625, 0.5, 1, 0, 0.0625, -0.5625, 0.55, 1, 0, 0.0625, -0.5625, 0.6, 1, 0, 0.0625, -0.5625, 0.65, 1, 0, 0.0625, -0.5625, 0.7, 1, 0, 0.0625, -0.5625, 0.75, 1, 0, 0.0625, -0.5625, 0.8, 1, 0, 0.0625, -0.5625, 0.85, 1, 0, 0.0625, -0.5625, 0.9, 1, 0, 0.0625, -0.5625, 0.95, 1, 0, 0.0625, -0.5625, 1, 1, 0, 0.0625, -0.5625)
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 0.0625, -0.5625)
 tracks/2/type = "position_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
@@ -313,75 +313,75 @@ _data = {
 &"walk": SubResource("Animation_chs1d")
 }
 
-[node name="Ocelot" type="CharacterBody3D" unique_id=1311368292]
+[node name="Ocelot" type="CharacterBody3D" unique_id=1617607081]
 script = ExtResource("1_qwdag")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=332158230]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=938446873]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("CapsuleShape3D_qwdag")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1892641624]
+[node name="Visual" type="Node3D" parent="." unique_id=1426103855]
 metadata/model_id = &"minecraft:ocelot"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/ocelot.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/ocelot.json"
 metadata/texture = "res://packs/vanilla/textures/entity/cat/ocelot.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=1113008468]
+[node name="body" type="Node3D" parent="Visual" unique_id=592728490]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4375, 0)
 
-[node name="head" type="Node3D" parent="Visual/body" unique_id=1700239568]
+[node name="head" type="Node3D" parent="Visual/body" unique_id=1459238114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, -0.5625)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=48431030]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=916672807]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_p1db8")
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=1266118655]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=276143133]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_sx8qy")
 
-[node name="tail1" type="Node3D" parent="Visual/body" unique_id=712182033]
+[node name="tail1" type="Node3D" parent="Visual/body" unique_id=1558216430]
 transform = Transform3D(1, 0, 0, 0, 0.57357645, 0.81915206, 0, -0.81915206, 0.57357645, 0, 0.125, 0.5)
 
-[node name="tail1_mesh" type="MeshInstance3D" parent="Visual/body/tail1" unique_id=1057896059]
+[node name="tail1_mesh" type="MeshInstance3D" parent="Visual/body/tail1" unique_id=521283095]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_yy6ny")
 
-[node name="tail2" type="Node3D" parent="Visual/body/tail1" unique_id=422820338]
+[node name="tail2" type="Node3D" parent="Visual/body/tail1" unique_id=1898354233]
 transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 0, -0.5, 0)
 
-[node name="tail2_mesh" type="MeshInstance3D" parent="Visual/body/tail1/tail2" unique_id=504995041]
+[node name="tail2_mesh" type="MeshInstance3D" parent="Visual/body/tail1/tail2" unique_id=1463291321]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_xqrw7")
 
-[node name="backLegL" type="Node3D" parent="Visual/body" unique_id=29050801]
+[node name="backLegL" type="Node3D" parent="Visual/body" unique_id=12430029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06875, -0.0625, 0.4375)
 
-[node name="backLegL_mesh" type="MeshInstance3D" parent="Visual/body/backLegL" unique_id=1942783906]
+[node name="backLegL_mesh" type="MeshInstance3D" parent="Visual/body/backLegL" unique_id=940096196]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_m0lr1")
 
-[node name="backLegR" type="Node3D" parent="Visual/body" unique_id=1299151482]
+[node name="backLegR" type="Node3D" parent="Visual/body" unique_id=2124523669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06875, -0.0625, 0.4375)
 
-[node name="backLegR_mesh" type="MeshInstance3D" parent="Visual/body/backLegR" unique_id=313654658]
+[node name="backLegR_mesh" type="MeshInstance3D" parent="Visual/body/backLegR" unique_id=910609479]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_legxo")
 
-[node name="frontLegL" type="Node3D" parent="Visual/body" unique_id=965655057]
+[node name="frontLegL" type="Node3D" parent="Visual/body" unique_id=573840745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.075, 0.1875, -0.25)
 
-[node name="frontLegL_mesh" type="MeshInstance3D" parent="Visual/body/frontLegL" unique_id=235941216]
+[node name="frontLegL_mesh" type="MeshInstance3D" parent="Visual/body/frontLegL" unique_id=228026136]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_r4fv6")
 
-[node name="frontLegR" type="Node3D" parent="Visual/body" unique_id=1883807607]
+[node name="frontLegR" type="Node3D" parent="Visual/body" unique_id=365104974]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.075, 0.1875, -0.25)
 
-[node name="frontLegR_mesh" type="MeshInstance3D" parent="Visual/body/frontLegR" unique_id=453582201]
+[node name="frontLegR_mesh" type="MeshInstance3D" parent="Visual/body/frontLegR" unique_id=1519965614]
 material_override = SubResource("StandardMaterial3D_hxwfv")
 mesh = SubResource("ArrayMesh_47kml")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1049754686]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1405710615]
 libraries/ = SubResource("AnimationLibrary_7lmuv")

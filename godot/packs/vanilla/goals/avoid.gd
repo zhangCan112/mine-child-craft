@@ -73,11 +73,11 @@ func _scan(e: McEntity) -> Node3D:
 	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	if now < _next_scan:
 		return null
-	_next_scan = now + 6
 	for other_v in Mc.entities.overlap(e.global_position, RANGE, McEntities.LAYER_ENTITY):
 		var other := other_v as McEntity
 		if other != null and _match(e, other):
 			return other
+	_next_scan = now + 6
 	return null
 
 func can_start(e: McEntity) -> bool:

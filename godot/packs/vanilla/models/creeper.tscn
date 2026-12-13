@@ -181,60 +181,60 @@ _data = {
 &"walk": SubResource("Animation_entor")
 }
 
-[node name="Creeper" type="CharacterBody3D" unique_id=1912079907]
+[node name="Creeper" type="CharacterBody3D" unique_id=738841541]
 script = ExtResource("1_efdis")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=856804955]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=824371708]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("CapsuleShape3D_efdis")
 
-[node name="Visual" type="Node3D" parent="." unique_id=638034000]
+[node name="Visual" type="Node3D" parent="." unique_id=133780317]
 metadata/model_id = &"minecraft:creeper"
 metadata/humanoid = true
 metadata/geo_json = "res://packs/vanilla/models/geo/creeper.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/creeper.json"
 metadata/texture = "res://packs/vanilla/textures/entity/creeper/creeper.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=252694753]
+[node name="body" type="Node3D" parent="Visual" unique_id=914574320]
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=126124648]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=779757187]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_clp46")
 
-[node name="head" type="Node3D" parent="Visual/body" unique_id=887101333]
+[node name="head" type="Node3D" parent="Visual/body" unique_id=643396711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.125, 0)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=491387750]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=772103811]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_8uiti")
 
-[node name="leg0" type="Node3D" parent="Visual/body" unique_id=1984984379]
+[node name="leg0" type="Node3D" parent="Visual/body" unique_id=743404975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.125, 0.375, 0.25)
 
-[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=1017677218]
+[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=1345040602]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_bklwm")
 
-[node name="leg1" type="Node3D" parent="Visual/body" unique_id=688306198]
+[node name="leg1" type="Node3D" parent="Visual/body" unique_id=380675193]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.125, 0.375, 0.25)
 
-[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=198163385]
+[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=1474505075]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_4t1r6")
 
-[node name="leg2" type="Node3D" parent="Visual/body" unique_id=1755019106]
+[node name="leg2" type="Node3D" parent="Visual/body" unique_id=522514065]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.125, 0.375, -0.25)
 
-[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=518361938]
+[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1191677423]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_ndlt3")
 
-[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1032477303]
+[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1551451506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.125, 0.375, -0.25)
 
-[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=553327415]
+[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=376083820]
 material_override = SubResource("StandardMaterial3D_dgyu7")
 mesh = SubResource("ArrayMesh_tnryl")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=361060739]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1508435988]
 libraries/ = SubResource("AnimationLibrary_l8nyk")

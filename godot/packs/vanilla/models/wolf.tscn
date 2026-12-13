@@ -132,14 +132,14 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("head")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0.0625, 0.71875, -0.5625, 0.05, 1, 0.0625, 0.71875, -0.5625, 0.1, 1, 0.0625, 0.71875, -0.5625, 0.15, 1, 0.0625, 0.71875, -0.5625, 0.2, 1, 0.0625, 0.71875, -0.5625, 0.25, 1, 0.0625, 0.71875, -0.5625, 0.3, 1, 0.0625, 0.71875, -0.5625, 0.35, 1, 0.0625, 0.71875, -0.5625, 0.4, 1, 0.0625, 0.71875, -0.5625, 0.45, 1, 0.0625, 0.71875, -0.5625, 0.5, 1, 0.0625, 0.71875, -0.5625, 0.55, 1, 0.0625, 0.71875, -0.5625, 0.6, 1, 0.0625, 0.71875, -0.5625, 0.65, 1, 0.0625, 0.71875, -0.5625, 0.7, 1, 0.0625, 0.71875, -0.5625, 0.75, 1, 0.0625, 0.71875, -0.5625, 0.8, 1, 0.0625, 0.71875, -0.5625, 0.85, 1, 0.0625, 0.71875, -0.5625, 0.9, 1, 0.0625, 0.71875, -0.5625, 0.95, 1, 0.0625, 0.71875, -0.5625, 1, 1, 0.0625, 0.71875, -0.5625)
+tracks/0/keys = PackedFloat32Array(0, 1, 0.0625, 0.71875, -0.5625)
 tracks/1/type = "scale_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
 tracks/1/path = NodePath("head")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 1.6, 1.6, 1.6, 0.05, 1, 1.6, 1.6, 1.6, 0.1, 1, 1.6, 1.6, 1.6, 0.15, 1, 1.6, 1.6, 1.6, 0.2, 1, 1.6, 1.6, 1.6, 0.25, 1, 1.6, 1.6, 1.6, 0.3, 1, 1.6, 1.6, 1.6, 0.35, 1, 1.6, 1.6, 1.6, 0.4, 1, 1.6, 1.6, 1.6, 0.45, 1, 1.6, 1.6, 1.6, 0.5, 1, 1.6, 1.6, 1.6, 0.55, 1, 1.6, 1.6, 1.6, 0.6, 1, 1.6, 1.6, 1.6, 0.65, 1, 1.6, 1.6, 1.6, 0.7, 1, 1.6, 1.6, 1.6, 0.75, 1, 1.6, 1.6, 1.6, 0.8, 1, 1.6, 1.6, 1.6, 0.85, 1, 1.6, 1.6, 1.6, 0.9, 1, 1.6, 1.6, 1.6, 0.95, 1, 1.6, 1.6, 1.6, 1, 1, 1.6, 1.6, 1.6)
+tracks/1/keys = PackedFloat32Array(0, 1, 1.6, 1.6, 1.6)
 
 [sub_resource type="Animation" id="Animation_s42hy"]
 loop_mode = 1
@@ -149,84 +149,84 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("body")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0.38268346, 0, 0, 0.92387956, 0.05, 1, 0.38268346, 0, 0, 0.92387956, 0.1, 1, 0.38268346, 0, 0, 0.92387956, 0.15, 1, 0.38268346, 0, 0, 0.92387956, 0.2, 1, 0.38268346, 0, 0, 0.92387956, 0.25, 1, 0.38268346, 0, 0, 0.92387956, 0.3, 1, 0.38268346, 0, 0, 0.92387956, 0.35, 1, 0.38268346, 0, 0, 0.92387956, 0.4, 1, 0.38268346, 0, 0, 0.92387956, 0.45, 1, 0.38268346, 0, 0, 0.92387956, 0.5, 1, 0.38268346, 0, 0, 0.92387956, 0.55, 1, 0.38268346, 0, 0, 0.92387956, 0.6, 1, 0.38268346, 0, 0, 0.92387956, 0.65, 1, 0.38268346, 0, 0, 0.92387956, 0.7, 1, 0.38268346, 0, 0, 0.92387956, 0.75, 1, 0.38268346, 0, 0, 0.92387956, 0.8, 1, 0.38268346, 0, 0, 0.92387956, 0.85, 1, 0.38268346, 0, 0, 0.92387956, 0.9, 1, 0.38268346, 0, 0, 0.92387956, 0.95, 1, 0.38268346, 0, 0, 0.92387956, 1, 1, 0.38268346, 0, 0, 0.92387956)
+tracks/0/keys = PackedFloat32Array(0, 1, 0.38268346, 0, 0, 0.92387956)
 tracks/1/type = "position_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
 tracks/1/path = NodePath("body")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 0, 0.5, 0.0625, 0.05, 1, 0, 0.5, 0.0625, 0.1, 1, 0, 0.5, 0.0625, 0.15, 1, 0, 0.5, 0.0625, 0.2, 1, 0, 0.5, 0.0625, 0.25, 1, 0, 0.5, 0.0625, 0.3, 1, 0, 0.5, 0.0625, 0.35, 1, 0, 0.5, 0.0625, 0.4, 1, 0, 0.5, 0.0625, 0.45, 1, 0, 0.5, 0.0625, 0.5, 1, 0, 0.5, 0.0625, 0.55, 1, 0, 0.5, 0.0625, 0.6, 1, 0, 0.5, 0.0625, 0.65, 1, 0, 0.5, 0.0625, 0.7, 1, 0, 0.5, 0.0625, 0.75, 1, 0, 0.5, 0.0625, 0.8, 1, 0, 0.5, 0.0625, 0.85, 1, 0, 0.5, 0.0625, 0.9, 1, 0, 0.5, 0.0625, 0.95, 1, 0, 0.5, 0.0625, 1, 1, 0, 0.5, 0.0625)
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 0.5, 0.0625)
 tracks/2/type = "rotation_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
 tracks/2/path = NodePath("leg0")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
-tracks/2/keys = PackedFloat32Array(0, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.05, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.1, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.15, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.2, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.25, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.3, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.35, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.4, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.45, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.5, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.55, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.6, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.65, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.7, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.75, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.8, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.85, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.9, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 0.95, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08, 1, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08)
+tracks/2/keys = PackedFloat32Array(0, 1, 3.090862e-08, 0.70710677, -0.70710677, 3.090862e-08)
 tracks/3/type = "position_3d"
 tracks/3/imported = false
 tracks/3/enabled = true
 tracks/3/path = NodePath("leg0")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
-tracks/3/keys = PackedFloat32Array(0, 1, 0.15625, 0.290625, 0.28125, 0.05, 1, 0.15625, 0.290625, 0.28125, 0.1, 1, 0.15625, 0.290625, 0.28125, 0.15, 1, 0.15625, 0.290625, 0.28125, 0.2, 1, 0.15625, 0.290625, 0.28125, 0.25, 1, 0.15625, 0.290625, 0.28125, 0.3, 1, 0.15625, 0.290625, 0.28125, 0.35, 1, 0.15625, 0.290625, 0.28125, 0.4, 1, 0.15625, 0.290625, 0.28125, 0.45, 1, 0.15625, 0.290625, 0.28125, 0.5, 1, 0.15625, 0.290625, 0.28125, 0.55, 1, 0.15625, 0.290625, 0.28125, 0.6, 1, 0.15625, 0.290625, 0.28125, 0.65, 1, 0.15625, 0.290625, 0.28125, 0.7, 1, 0.15625, 0.290625, 0.28125, 0.75, 1, 0.15625, 0.290625, 0.28125, 0.8, 1, 0.15625, 0.290625, 0.28125, 0.85, 1, 0.15625, 0.290625, 0.28125, 0.9, 1, 0.15625, 0.290625, 0.28125, 0.95, 1, 0.15625, 0.290625, 0.28125, 1, 1, 0.15625, 0.290625, 0.28125)
+tracks/3/keys = PackedFloat32Array(0, 1, 0.15625, 0.290625, 0.28125)
 tracks/4/type = "rotation_3d"
 tracks/4/imported = false
 tracks/4/enabled = true
 tracks/4/path = NodePath("leg1")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
-tracks/4/keys = PackedFloat32Array(0, 1, 0.70710677, 0, 0, 0.70710677, 0.05, 1, 0.70710677, 0, 0, 0.70710677, 0.1, 1, 0.70710677, 0, 0, 0.70710677, 0.15, 1, 0.70710677, 0, 0, 0.70710677, 0.2, 1, 0.70710677, 0, 0, 0.70710677, 0.25, 1, 0.70710677, 0, 0, 0.70710677, 0.3, 1, 0.70710677, 0, 0, 0.70710677, 0.35, 1, 0.70710677, 0, 0, 0.70710677, 0.4, 1, 0.70710677, 0, 0, 0.70710677, 0.45, 1, 0.70710677, 0, 0, 0.70710677, 0.5, 1, 0.70710677, 0, 0, 0.70710677, 0.55, 1, 0.70710677, 0, 0, 0.70710677, 0.6, 1, 0.70710677, 0, 0, 0.70710677, 0.65, 1, 0.70710677, 0, 0, 0.70710677, 0.7, 1, 0.70710677, 0, 0, 0.70710677, 0.75, 1, 0.70710677, 0, 0, 0.70710677, 0.8, 1, 0.70710677, 0, 0, 0.70710677, 0.85, 1, 0.70710677, 0, 0, 0.70710677, 0.9, 1, 0.70710677, 0, 0, 0.70710677, 0.95, 1, 0.70710677, 0, 0, 0.70710677, 1, 1, 0.70710677, 0, 0, 0.70710677)
+tracks/4/keys = PackedFloat32Array(0, 1, 0.70710677, 0, 0, 0.70710677)
 tracks/5/type = "position_3d"
 tracks/5/imported = false
 tracks/5/enabled = true
 tracks/5/path = NodePath("leg1")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
-tracks/5/keys = PackedFloat32Array(0, 1, -0.03125, 0.290625, 0.28125, 0.05, 1, -0.03125, 0.290625, 0.28125, 0.1, 1, -0.03125, 0.290625, 0.28125, 0.15, 1, -0.03125, 0.290625, 0.28125, 0.2, 1, -0.03125, 0.290625, 0.28125, 0.25, 1, -0.03125, 0.290625, 0.28125, 0.3, 1, -0.03125, 0.290625, 0.28125, 0.35, 1, -0.03125, 0.290625, 0.28125, 0.4, 1, -0.03125, 0.290625, 0.28125, 0.45, 1, -0.03125, 0.290625, 0.28125, 0.5, 1, -0.03125, 0.290625, 0.28125, 0.55, 1, -0.03125, 0.290625, 0.28125, 0.6, 1, -0.03125, 0.290625, 0.28125, 0.65, 1, -0.03125, 0.290625, 0.28125, 0.7, 1, -0.03125, 0.290625, 0.28125, 0.75, 1, -0.03125, 0.290625, 0.28125, 0.8, 1, -0.03125, 0.290625, 0.28125, 0.85, 1, -0.03125, 0.290625, 0.28125, 0.9, 1, -0.03125, 0.290625, 0.28125, 0.95, 1, -0.03125, 0.290625, 0.28125, 1, 1, -0.03125, 0.290625, 0.28125)
+tracks/5/keys = PackedFloat32Array(0, 1, -0.03125, 0.290625, 0.28125)
 tracks/6/type = "rotation_3d"
 tracks/6/imported = false
 tracks/6/enabled = true
 tracks/6/path = NodePath("leg2")
 tracks/6/interp = 1
 tracks/6/loop_wrap = true
-tracks/6/keys = PackedFloat32Array(0, 1, 0.3007058, 0, 0, 0.953717, 0.05, 1, 0.3007058, 0, 0, 0.953717, 0.1, 1, 0.3007058, 0, 0, 0.953717, 0.15, 1, 0.3007058, 0, 0, 0.953717, 0.2, 1, 0.3007058, 0, 0, 0.953717, 0.25, 1, 0.3007058, 0, 0, 0.953717, 0.3, 1, 0.3007058, 0, 0, 0.953717, 0.35, 1, 0.3007058, 0, 0, 0.953717, 0.4, 1, 0.3007058, 0, 0, 0.953717, 0.45, 1, 0.3007058, 0, 0, 0.953717, 0.5, 1, 0.3007058, 0, 0, 0.953717, 0.55, 1, 0.3007058, 0, 0, 0.953717, 0.6, 1, 0.3007058, 0, 0, 0.953717, 0.65, 1, 0.3007058, 0, 0, 0.953717, 0.7, 1, 0.3007058, 0, 0, 0.953717, 0.75, 1, 0.3007058, 0, 0, 0.953717, 0.8, 1, 0.3007058, 0, 0, 0.953717, 0.85, 1, 0.3007058, 0, 0, 0.953717, 0.9, 1, 0.3007058, 0, 0, 0.953717, 0.95, 1, 0.3007058, 0, 0, 0.953717, 1, 1, 0.3007058, 0, 0, 0.953717)
+tracks/6/keys = PackedFloat32Array(0, 1, 0.3007058, 0, 0, 0.953717)
 tracks/7/type = "position_3d"
 tracks/7/imported = false
 tracks/7/enabled = true
 tracks/7/path = NodePath("leg2")
 tracks/7/interp = 1
 tracks/7/loop_wrap = true
-tracks/7/keys = PackedFloat32Array(0, 1, 0.15625, 0.45625, -0.25, 0.05, 1, 0.15625, 0.45625, -0.25, 0.1, 1, 0.15625, 0.45625, -0.25, 0.15, 1, 0.15625, 0.45625, -0.25, 0.2, 1, 0.15625, 0.45625, -0.25, 0.25, 1, 0.15625, 0.45625, -0.25, 0.3, 1, 0.15625, 0.45625, -0.25, 0.35, 1, 0.15625, 0.45625, -0.25, 0.4, 1, 0.15625, 0.45625, -0.25, 0.45, 1, 0.15625, 0.45625, -0.25, 0.5, 1, 0.15625, 0.45625, -0.25, 0.55, 1, 0.15625, 0.45625, -0.25, 0.6, 1, 0.15625, 0.45625, -0.25, 0.65, 1, 0.15625, 0.45625, -0.25, 0.7, 1, 0.15625, 0.45625, -0.25, 0.75, 1, 0.15625, 0.45625, -0.25, 0.8, 1, 0.15625, 0.45625, -0.25, 0.85, 1, 0.15625, 0.45625, -0.25, 0.9, 1, 0.15625, 0.45625, -0.25, 0.95, 1, 0.15625, 0.45625, -0.25, 1, 1, 0.15625, 0.45625, -0.25)
+tracks/7/keys = PackedFloat32Array(0, 1, 0.15625, 0.45625, -0.25)
 tracks/8/type = "rotation_3d"
 tracks/8/imported = false
 tracks/8/enabled = true
 tracks/8/path = NodePath("leg3")
 tracks/8/interp = 1
 tracks/8/loop_wrap = true
-tracks/8/keys = PackedFloat32Array(0, 1, 0.3007058, 0, 0, 0.953717, 0.05, 1, 0.3007058, 0, 0, 0.953717, 0.1, 1, 0.3007058, 0, 0, 0.953717, 0.15, 1, 0.3007058, 0, 0, 0.953717, 0.2, 1, 0.3007058, 0, 0, 0.953717, 0.25, 1, 0.3007058, 0, 0, 0.953717, 0.3, 1, 0.3007058, 0, 0, 0.953717, 0.35, 1, 0.3007058, 0, 0, 0.953717, 0.4, 1, 0.3007058, 0, 0, 0.953717, 0.45, 1, 0.3007058, 0, 0, 0.953717, 0.5, 1, 0.3007058, 0, 0, 0.953717, 0.55, 1, 0.3007058, 0, 0, 0.953717, 0.6, 1, 0.3007058, 0, 0, 0.953717, 0.65, 1, 0.3007058, 0, 0, 0.953717, 0.7, 1, 0.3007058, 0, 0, 0.953717, 0.75, 1, 0.3007058, 0, 0, 0.953717, 0.8, 1, 0.3007058, 0, 0, 0.953717, 0.85, 1, 0.3007058, 0, 0, 0.953717, 0.9, 1, 0.3007058, 0, 0, 0.953717, 0.95, 1, 0.3007058, 0, 0, 0.953717, 1, 1, 0.3007058, 0, 0, 0.953717)
+tracks/8/keys = PackedFloat32Array(0, 1, 0.3007058, 0, 0, 0.953717)
 tracks/9/type = "position_3d"
 tracks/9/imported = false
 tracks/9/enabled = true
 tracks/9/path = NodePath("leg3")
 tracks/9/interp = 1
 tracks/9/loop_wrap = true
-tracks/9/keys = PackedFloat32Array(0, 1, -0.03125, 0.45625, -0.25, 0.05, 1, -0.03125, 0.45625, -0.25, 0.1, 1, -0.03125, 0.45625, -0.25, 0.15, 1, -0.03125, 0.45625, -0.25, 0.2, 1, -0.03125, 0.45625, -0.25, 0.25, 1, -0.03125, 0.45625, -0.25, 0.3, 1, -0.03125, 0.45625, -0.25, 0.35, 1, -0.03125, 0.45625, -0.25, 0.4, 1, -0.03125, 0.45625, -0.25, 0.45, 1, -0.03125, 0.45625, -0.25, 0.5, 1, -0.03125, 0.45625, -0.25, 0.55, 1, -0.03125, 0.45625, -0.25, 0.6, 1, -0.03125, 0.45625, -0.25, 0.65, 1, -0.03125, 0.45625, -0.25, 0.7, 1, -0.03125, 0.45625, -0.25, 0.75, 1, -0.03125, 0.45625, -0.25, 0.8, 1, -0.03125, 0.45625, -0.25, 0.85, 1, -0.03125, 0.45625, -0.25, 0.9, 1, -0.03125, 0.45625, -0.25, 0.95, 1, -0.03125, 0.45625, -0.25, 1, 1, -0.03125, 0.45625, -0.25)
+tracks/9/keys = PackedFloat32Array(0, 1, -0.03125, 0.45625, -0.25)
 tracks/10/type = "rotation_3d"
 tracks/10/imported = false
 tracks/10/enabled = true
 tracks/10/path = NodePath("tail")
 tracks/10/interp = 1
 tracks/10/loop_wrap = true
-tracks/10/keys = PackedFloat32Array(0, 1, -0.043619387, 0, 0, 0.99904823, 0.05, 1, -0.043619387, 0, 0, 0.99904823, 0.1, 1, -0.043619387, 0, 0, 0.99904823, 0.15, 1, -0.043619387, 0, 0, 0.99904823, 0.2, 1, -0.043619387, 0, 0, 0.99904823, 0.25, 1, -0.043619387, 0, 0, 0.99904823, 0.3, 1, -0.043619387, 0, 0, 0.99904823, 0.35, 1, -0.043619387, 0, 0, 0.99904823, 0.4, 1, -0.043619387, 0, 0, 0.99904823, 0.45, 1, -0.043619387, 0, 0, 0.99904823, 0.5, 1, -0.043619387, 0, 0, 0.99904823, 0.55, 1, -0.043619387, 0, 0, 0.99904823, 0.6, 1, -0.043619387, 0, 0, 0.99904823, 0.65, 1, -0.043619387, 0, 0, 0.99904823, 0.7, 1, -0.043619387, 0, 0, 0.99904823, 0.75, 1, -0.043619387, 0, 0, 0.99904823, 0.8, 1, -0.043619387, 0, 0, 0.99904823, 0.85, 1, -0.043619387, 0, 0, 0.99904823, 0.9, 1, -0.043619387, 0, 0, 0.99904823, 0.95, 1, -0.043619387, 0, 0, 0.99904823, 1, 1, -0.043619387, 0, 0, 0.99904823)
+tracks/10/keys = PackedFloat32Array(0, 1, -0.043619387, 0, 0, 0.99904823)
 tracks/11/type = "position_3d"
 tracks/11/imported = false
 tracks/11/enabled = true
 tracks/11/path = NodePath("tail")
 tracks/11/interp = 1
 tracks/11/loop_wrap = true
-tracks/11/keys = PackedFloat32Array(0, 1, 0.0625, 0.51875, 0.4375, 0.05, 1, 0.0625, 0.51875, 0.4375, 0.1, 1, 0.0625, 0.51875, 0.4375, 0.15, 1, 0.0625, 0.51875, 0.4375, 0.2, 1, 0.0625, 0.51875, 0.4375, 0.25, 1, 0.0625, 0.51875, 0.4375, 0.3, 1, 0.0625, 0.51875, 0.4375, 0.35, 1, 0.0625, 0.51875, 0.4375, 0.4, 1, 0.0625, 0.51875, 0.4375, 0.45, 1, 0.0625, 0.51875, 0.4375, 0.5, 1, 0.0625, 0.51875, 0.4375, 0.55, 1, 0.0625, 0.51875, 0.4375, 0.6, 1, 0.0625, 0.51875, 0.4375, 0.65, 1, 0.0625, 0.51875, 0.4375, 0.7, 1, 0.0625, 0.51875, 0.4375, 0.75, 1, 0.0625, 0.51875, 0.4375, 0.8, 1, 0.0625, 0.51875, 0.4375, 0.85, 1, 0.0625, 0.51875, 0.4375, 0.9, 1, 0.0625, 0.51875, 0.4375, 0.95, 1, 0.0625, 0.51875, 0.4375, 1, 1, 0.0625, 0.51875, 0.4375)
+tracks/11/keys = PackedFloat32Array(0, 1, 0.0625, 0.51875, 0.4375)
 tracks/12/type = "rotation_3d"
 tracks/12/imported = false
 tracks/12/enabled = true
@@ -325,7 +325,7 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("tail")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.05, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.15, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.25, 1, 0, 0, 0, 1, 0.3, 1, 0, 0, 0, 1, 0.35, 1, 0, 0, 0, 1, 0.4, 1, 0, 0, 0, 1, 0.45, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1, 0.55, 1, 0, 0, 0, 1, 0.6, 1, 0, 0, 0, 1, 0.65, 1, 0, 0, 0, 1, 0.7, 1, 0, 0, 0, 1, 0.75, 1, 0, 0, 0, 1, 0.8, 1, 0, 0, 0, 1, 0.85, 1, 0, 0, 0, 1, 0.9, 1, 0, 0, 0, 1, 0.95, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1)
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1)
 tracks/1/type = "position_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
@@ -438,75 +438,75 @@ _data = {
 &"walk": SubResource("Animation_cbg1e")
 }
 
-[node name="Wolf" type="CharacterBody3D" unique_id=1994398498]
+[node name="Wolf" type="CharacterBody3D" unique_id=1476904861]
 script = ExtResource("1_dlcbb")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1284706125]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=743801149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
 shape = SubResource("CapsuleShape3D_dlcbb")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1950173114]
+[node name="Visual" type="Node3D" parent="." unique_id=419604749]
 metadata/model_id = &"minecraft:wolf"
 metadata/humanoid = true
 metadata/geo_json = "res://packs/vanilla/models/geo/wolf.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/wolf.json"
 metadata/texture = "res://packs/vanilla/textures/entity/wolf/wolf.png"
 
-[node name="head" type="Node3D" parent="Visual" unique_id=858939648]
+[node name="head" type="Node3D" parent="Visual" unique_id=250859114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0625, 0.65625, -0.4375)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/head" unique_id=985526481]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/head" unique_id=1045430391]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_0jv16")
 
-[node name="body" type="Node3D" parent="Visual" unique_id=1999391571]
+[node name="body" type="Node3D" parent="Visual" unique_id=2041932753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0.125)
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=979582755]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=137292693]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_v0ge4")
 
-[node name="upperBody" type="Node3D" parent="Visual" unique_id=1844087630]
+[node name="upperBody" type="Node3D" parent="Visual" unique_id=1047174335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0625, 0.625, -0.1875)
 
-[node name="upperBody_mesh" type="MeshInstance3D" parent="Visual/upperBody" unique_id=1848147725]
+[node name="upperBody_mesh" type="MeshInstance3D" parent="Visual/upperBody" unique_id=2073587397]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_c06nh")
 
-[node name="leg0" type="Node3D" parent="Visual" unique_id=435668497]
+[node name="leg0" type="Node3D" parent="Visual" unique_id=774794616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15625, 0.5, 0.4375)
 
-[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/leg0" unique_id=1499854316]
+[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/leg0" unique_id=888326143]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_h54ai")
 
-[node name="leg1" type="Node3D" parent="Visual" unique_id=652940990]
+[node name="leg1" type="Node3D" parent="Visual" unique_id=168049315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.03125, 0.5, 0.4375)
 
-[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/leg1" unique_id=1310499046]
+[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/leg1" unique_id=578253249]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_22c62")
 
-[node name="leg2" type="Node3D" parent="Visual" unique_id=1583923369]
+[node name="leg2" type="Node3D" parent="Visual" unique_id=1735487050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15625, 0.5, -0.25)
 
-[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/leg2" unique_id=1531528979]
+[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/leg2" unique_id=474210043]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_pl521")
 
-[node name="leg3" type="Node3D" parent="Visual" unique_id=582567955]
+[node name="leg3" type="Node3D" parent="Visual" unique_id=1691095621]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.03125, 0.5, -0.25)
 
-[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/leg3" unique_id=1048822829]
+[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/leg3" unique_id=1346439078]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_b55io")
 
-[node name="tail" type="Node3D" parent="Visual" unique_id=1616489105]
+[node name="tail" type="Node3D" parent="Visual" unique_id=1078277793]
 transform = Transform3D(1, 0, 0, 0, 0.57357645, 0.81915206, 0, -0.81915206, 0.57357645, 0.0625, 0.75, 0.5)
 
-[node name="tail_mesh" type="MeshInstance3D" parent="Visual/tail" unique_id=1754341181]
+[node name="tail_mesh" type="MeshInstance3D" parent="Visual/tail" unique_id=595573297]
 material_override = SubResource("StandardMaterial3D_mqbcu")
 mesh = SubResource("ArrayMesh_tqokw")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1345939523]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1122991869]
 libraries/ = SubResource("AnimationLibrary_sfvrh")

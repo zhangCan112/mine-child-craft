@@ -379,46 +379,124 @@ static func _add_rot_track(a: Animation, frames_v: Variant, path: String, length
 		rate: float) -> float:
 	if not (frames_v is Array) or (frames_v as Array).is_empty():
 		return length
+	var frames: Array = frames_v
+	var n := frames.size()
+	var last := maxf(length, float(n - 1) / rate)
+	var vals: Array[Quaternion] = []
+	vals.resize(n)
+	for f in range(n):
+		vals[f] = _bedrock_basis(frames[f] as Array).get_rotation_quaternion()
 	var ti := a.add_track(Animation.TYPE_ROTATION_3D)
 	a.track_set_path(ti, NodePath(path))
-	var frames: Array = frames_v
-	var last := length
-	for f in range(frames.size()):
-		var r: Array = frames[f]
-		var t := float(f) / rate
-		a.rotation_track_insert_key(ti, t, _bedrock_basis(r).get_rotation_quaternion())
-		last = maxf(last, t)
+	var eps := 1.0 / float(1000) / float(2)
+	var keep := _decimate_quat(vals, eps)
+	for idx in keep:
+		a.rotation_track_insert_key(ti, float(idx) / rate, vals[idx])
 	return last
 
 static func _add_pos_track(a: Animation, frames_v: Variant, path: String, base: Vector3,
 		length: float, rate: float) -> float:
 	if not (frames_v is Array) or (frames_v as Array).is_empty():
 		return length
+	var frames: Array = frames_v
+	var n := frames.size()
+	var last := maxf(length, float(n - 1) / rate)
+	var vals: Array[Vector3] = []
+	vals.resize(n)
+	for f in range(n):
+		var p: Array = frames[f]
+		vals[f] = base + Vector3(float(p[0]) / 16, float(p[1]) / 16, float(p[2]) / 16)
 	var ti := a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(ti, NodePath(path))
-	var frames: Array = frames_v
-	var last := length
-	for f in range(frames.size()):
-		var p: Array = frames[f]
-		var t := float(f) / rate
-		a.position_track_insert_key(ti, t, base + Vector3(float(p[0]) / 16, float(p[1]) / 16, float(p[2]) / 16))
-		last = maxf(last, t)
+	var eps := 1.0 / float(1000) / float(2)
+	var keep := _decimate_vec3(vals, eps)
+	for idx in keep:
+		a.position_track_insert_key(ti, float(idx) / rate, vals[idx])
 	return last
 
 static func _add_scale_track(a: Animation, frames_v: Variant, path: String, length: float,
 		rate: float) -> float:
 	if not (frames_v is Array) or (frames_v as Array).is_empty():
 		return length
+	var frames: Array = frames_v
+	var n := frames.size()
+	var last := maxf(length, float(n - 1) / rate)
+	var vals: Array[Vector3] = []
+	vals.resize(n)
+	for f in range(n):
+		var s: Array = frames[f]
+		vals[f] = Vector3(float(s[0]), float(s[1]), float(s[2]))
 	var ti := a.add_track(Animation.TYPE_SCALE_3D)
 	a.track_set_path(ti, NodePath(path))
-	var frames: Array = frames_v
-	var last := length
-	for f in range(frames.size()):
-		var s: Array = frames[f]
-		var t := float(f) / rate
-		a.scale_track_insert_key(ti, t, Vector3(float(s[0]), float(s[1]), float(s[2])))
-		last = maxf(last, t)
+	var eps := 1.0 / float(1000) / float(2)
+	var keep := _decimate_vec3(vals, eps)
+	for idx in keep:
+		a.scale_track_insert_key(ti, float(idx) / rate, vals[idx])
 	return last
+
+static func _decimate_quat(vals: Array[Quaternion], eps: float) -> PackedInt32Array:
+	var n := vals.size()
+	if n <= 1:
+		return PackedInt32Array([0])
+	var all_same := true
+	var q0 := vals[0]
+	for i in range(1, n):
+		if 1.0 - absf(q0.dot(vals[i])) > eps * eps:
+			all_same = false
+			break
+	if all_same:
+		return PackedInt32Array([0])
+	var out := PackedInt32Array([0])
+	var anchor := 0
+	var tol := eps * eps
+	for i in range(2, n):
+		var qa := vals[anchor]
+		var qb := vals[i]
+		var span := float(i - anchor)
+		var ok := true
+		for j in range(anchor + 1, i):
+			var qm := qa.slerp(qb, float(j - anchor) / span)
+			if 1.0 - absf(qm.dot(vals[j])) > tol:
+				ok = false
+				break
+		if not ok:
+			out.append(i - 1)
+			anchor = i - 1
+	if anchor != n - 1:
+		out.append(n - 1)
+	return out
+
+static func _decimate_vec3(vals: Array[Vector3], eps: float) -> PackedInt32Array:
+	var n := vals.size()
+	if n <= 1:
+		return PackedInt32Array([0])
+	var all_same := true
+	var v0 := vals[0]
+	var tol := eps * eps
+	for i in range(1, n):
+		if v0.distance_squared_to(vals[i]) > tol:
+			all_same = false
+			break
+	if all_same:
+		return PackedInt32Array([0])
+	var out := PackedInt32Array([0])
+	var anchor := 0
+	for i in range(2, n):
+		var va := vals[anchor]
+		var vb := vals[i]
+		var span := float(i - anchor)
+		var ok := true
+		for j in range(anchor + 1, i):
+			var vm := va.lerp(vb, float(j - anchor) / span)
+			if vm.distance_squared_to(vals[j]) > tol:
+				ok = false
+				break
+		if not ok:
+			out.append(i - 1)
+			anchor = i - 1
+	if anchor != n - 1:
+		out.append(n - 1)
+	return out
 
 static func apply_swing(root: Node3D, phase: float, amp: float) -> void:
 	var ap := root.get_node_or_null(NodePath("AnimationPlayer")) as AnimationPlayer

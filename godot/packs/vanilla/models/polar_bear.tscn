@@ -103,14 +103,14 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("body/head")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, -0.15, -0.1375, -1.9125001, 0.05, 1, -0.15, -0.1375, -1.9125001, 0.1, 1, -0.15, -0.1375, -1.9125001, 0.15, 1, -0.15, -0.1375, -1.9125001, 0.2, 1, -0.15, -0.1375, -1.9125001, 0.25, 1, -0.15, -0.1375, -1.9125001, 0.3, 1, -0.15, -0.1375, -1.9125001, 0.35, 1, -0.15, -0.1375, -1.9125001, 0.4, 1, -0.15, -0.1375, -1.9125001, 0.45, 1, -0.15, -0.1375, -1.9125001, 0.5, 1, -0.15, -0.1375, -1.9125001, 0.55, 1, -0.15, -0.1375, -1.9125001, 0.6, 1, -0.15, -0.1375, -1.9125001, 0.65, 1, -0.15, -0.1375, -1.9125001, 0.7, 1, -0.15, -0.1375, -1.9125001, 0.75, 1, -0.15, -0.1375, -1.9125001, 0.8, 1, -0.15, -0.1375, -1.9125001, 0.85, 1, -0.15, -0.1375, -1.9125001, 0.9, 1, -0.15, -0.1375, -1.9125001, 0.95, 1, -0.15, -0.1375, -1.9125001, 1, 1, -0.15, -0.1375, -1.9125001)
+tracks/0/keys = PackedFloat32Array(0, 1, -0.15, -0.1375, -1.9125001)
 tracks/1/type = "scale_3d"
 tracks/1/imported = false
 tracks/1/enabled = true
 tracks/1/path = NodePath("body/head")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 1.25, 1.25, 1.25, 0.05, 1, 1.25, 1.25, 1.25, 0.1, 1, 1.25, 1.25, 1.25, 0.15, 1, 1.25, 1.25, 1.25, 0.2, 1, 1.25, 1.25, 1.25, 0.25, 1, 1.25, 1.25, 1.25, 0.3, 1, 1.25, 1.25, 1.25, 0.35, 1, 1.25, 1.25, 1.25, 0.4, 1, 1.25, 1.25, 1.25, 0.45, 1, 1.25, 1.25, 1.25, 0.5, 1, 1.25, 1.25, 1.25, 0.55, 1, 1.25, 1.25, 1.25, 0.6, 1, 1.25, 1.25, 1.25, 0.65, 1, 1.25, 1.25, 1.25, 0.7, 1, 1.25, 1.25, 1.25, 0.75, 1, 1.25, 1.25, 1.25, 0.8, 1, 1.25, 1.25, 1.25, 0.85, 1, 1.25, 1.25, 1.25, 0.9, 1, 1.25, 1.25, 1.25, 0.95, 1, 1.25, 1.25, 1.25, 1, 1, 1.25, 1.25, 1.25)
+tracks/1/keys = PackedFloat32Array(0, 1, 1.25, 1.25, 1.25)
 
 [sub_resource type="Animation" id="Animation_rd6cc"]
 loop_mode = 1
@@ -125,61 +125,61 @@ _data = {
 &"walk": SubResource("Animation_gxurh")
 }
 
-[node name="Polar Bear" type="CharacterBody3D" unique_id=115761324]
+[node name="Polar Bear" type="CharacterBody3D" unique_id=550864211]
 script = ExtResource("1_yhren")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1205394684]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=686283868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 shape = SubResource("CapsuleShape3D_yhren")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1800870660]
+[node name="Visual" type="Node3D" parent="." unique_id=849956271]
 metadata/model_id = &"minecraft:polar_bear"
 metadata/humanoid = true
 metadata/geo_json = "res://packs/vanilla/models/geo/polar_bear.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/polar_bear.json"
 metadata/texture = "res://packs/vanilla/textures/entity/bear/polarbear.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=653560465]
+[node name="body" type="Node3D" parent="Visual" unique_id=915663162]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.125, 0.90000004)
 
-[node name="head" type="Node3D" parent="Visual/body" unique_id=872883313]
+[node name="head" type="Node3D" parent="Visual/body" unique_id=1077960254]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, -0.075, -2.1000001)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=1236788564]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/body/head" unique_id=1361277866]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_upndp")
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=1275294039]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=171025543]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_tixmm")
 
-[node name="leg0" type="Node3D" parent="Visual/body" unique_id=181574691]
+[node name="leg0" type="Node3D" parent="Visual/body" unique_id=1175315293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1875, -0.375, -0.45000002)
 
-[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=425239449]
+[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=565286331]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_1t8kv")
 
-[node name="leg1" type="Node3D" parent="Visual/body" unique_id=242335564]
+[node name="leg1" type="Node3D" parent="Visual/body" unique_id=2019711998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4875, -0.375, -0.45000002)
 
-[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=215548918]
+[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=814258022]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_ovtb2")
 
-[node name="leg2" type="Node3D" parent="Visual/body" unique_id=1902958996]
+[node name="leg2" type="Node3D" parent="Visual/body" unique_id=1061393776]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.112500004, -0.375, -1.5)
 
-[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=739808041]
+[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1311807868]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_vpftp")
 
-[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1764161381]
+[node name="leg3" type="Node3D" parent="Visual/body" unique_id=2040872309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.41250002, -0.375, -1.5)
 
-[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=1423964947]
+[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=563686442]
 material_override = SubResource("StandardMaterial3D_vqikh")
 mesh = SubResource("ArrayMesh_ilqae")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=756253476]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1570514153]
 libraries/ = SubResource("AnimationLibrary_x8drh")

@@ -213,7 +213,8 @@ func _teardown() -> void:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
 		_chunk_connected = false
 	if _anger_connected and Mc.clock != null:
-		Mc.clock.tick.disconnect(_on_clock_mobs)
+		if Mc.clock.tick.is_connected(_on_clock_mobs):
+			Mc.clock.tick.disconnect(_on_clock_mobs)
 		_anger_connected = false
 	Mc.events.off_all(self)
 
@@ -268,7 +269,8 @@ func _teardown_atlas() -> void:
 	var mat: ShaderMaterial = Mc.world.block_material
 	mat.set_shader_parameter(&"atlas", null)
 	if _water_connected and Mc.clock != null:
-		Mc.clock.tick.disconnect(_on_clock_water)
+		if Mc.clock.tick.is_connected(_on_clock_water):
+			Mc.clock.tick.disconnect(_on_clock_water)
 	_water_connected = false
 	_water_frames = 0
 	_water_frametime = 0
@@ -799,6 +801,7 @@ func _on_entity_spawned(e: McEntity) -> void:
 	_Variants.apply_on_spawn(e)
 	var vis := e.find_child("Visual", true, false) as Node3D
 	if e.def.id == &"minecraft:polar_bear":
+		e.data["freeze_immune"] = true
 		var baby := e.rng.randf() < 0.2
 		if baby:
 			e.data["baby"] = true
@@ -808,13 +811,25 @@ func _on_entity_spawned(e: McEntity) -> void:
 		var hp := float(e.rng.randi_range(15, 30))
 		e.data["max_health"] = hp
 		e.data["require_saddle"] = false
+		var mrng := RandomNumberGenerator.new()
+		mrng.seed = hash([Mc.world.seed if Mc.world != null else 0,
+			String(e.def.id), e.get_instance_id(), "mount"])
+		if e.def.id == &"minecraft:horse":
+			e.data["ride_speed"] = mrng.randf_range(0.225, 0.3375)
+			e.data["jump_strength"] = mrng.randf_range(0.4, 0.7)
+		else:
+			e.data["ride_speed"] = 0.175
+			e.data["jump_strength"] = 0.5
 		e.heal(hp)
-	elif e.def.id == &"minecraft:zombie":
-		var roll := RandomNumberGenerator.new()
-		roll.seed = hash([Mc.world.seed if Mc.world != null else 0,
-			String(e.def.id), e.get_instance_id()])
-		if roll.randf() < 0.05:
-			e.data["baby"] = true
+	elif _ZOMBIE_CALL.has(e.def.id):
+		e.data["armor"] = 2.0
+		if e.def.id == &"minecraft:zombie":
+			var roll := RandomNumberGenerator.new()
+			roll.seed = hash([Mc.world.seed if Mc.world != null else 0,
+				String(e.def.id), e.get_instance_id()])
+			if roll.randf() < 0.05:
+				e.data["baby"] = true
+				e.data["baby_speed_mult"] = 1.5
 	elif e.def.id == &"minecraft:stray":
 		e.data["proj_effects"] = [{"id": "minecraft:slowness", "duration": 600, "amplifier": 0}]
 		e.data["freeze_immune"] = true

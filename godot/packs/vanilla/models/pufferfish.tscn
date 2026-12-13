@@ -423,251 +423,251 @@ _data = {
 &"walk": SubResource("Animation_xy4jk")
 }
 
-[node name="Pufferfish" type="CharacterBody3D" unique_id=1346904219]
+[node name="Pufferfish" type="CharacterBody3D" unique_id=1698865636]
 script = ExtResource("1_pgrxs")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1527177457]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1070992139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("CapsuleShape3D_pgrxs")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1334306317]
+[node name="Visual" type="Node3D" parent="." unique_id=36532557]
 metadata/model_id = &"minecraft:pufferfish"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/pufferfish.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/pufferfish.json"
 metadata/texture = "res://packs/vanilla/textures/entity/fish/pufferfish.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=676747386]
+[node name="body" type="Node3D" parent="Visual" unique_id=541135754]
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=191151802]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=767441106]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_6ru8u")
 
-[node name="tailfin" type="Node3D" parent="Visual/body" unique_id=815104431]
+[node name="tailfin" type="Node3D" parent="Visual/body" unique_id=2121672802]
 
-[node name="tailfin_mesh" type="MeshInstance3D" parent="Visual/body/tailfin" unique_id=1972221641]
+[node name="tailfin_mesh" type="MeshInstance3D" parent="Visual/body/tailfin" unique_id=497532726]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_gmdg6")
 
-[node name="leftFin" type="Node3D" parent="Visual/body" unique_id=970729030]
+[node name="leftFin" type="Node3D" parent="Visual/body" unique_id=1444432348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.40625, 0.3125, 0.03125)
 
-[node name="leftFin_mesh" type="MeshInstance3D" parent="Visual/body/leftFin" unique_id=20732981]
+[node name="leftFin_mesh" type="MeshInstance3D" parent="Visual/body/leftFin" unique_id=298661070]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_ows01")
 
-[node name="rightFin" type="Node3D" parent="Visual/body" unique_id=553036890]
+[node name="rightFin" type="Node3D" parent="Visual/body" unique_id=242702586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.40625, 0.3125, 0.03125)
 
-[node name="rightFin_mesh" type="MeshInstance3D" parent="Visual/body/rightFin" unique_id=815440389]
+[node name="rightFin_mesh" type="MeshInstance3D" parent="Visual/body/rightFin" unique_id=408734913]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_t13wb")
 
-[node name="mid_body" type="Node3D" parent="Visual" unique_id=1536702326]
+[node name="mid_body" type="Node3D" parent="Visual" unique_id=2016476728]
 visible = false
 
-[node name="mid_body_mesh" type="MeshInstance3D" parent="Visual/mid_body" unique_id=774046825]
+[node name="mid_body_mesh" type="MeshInstance3D" parent="Visual/mid_body" unique_id=2112833121]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_aybhg")
 
-[node name="mid_leftFin" type="Node3D" parent="Visual/mid_body" unique_id=1780852951]
+[node name="mid_leftFin" type="Node3D" parent="Visual/mid_body" unique_id=1991236079]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15625, 0.3125, 0.03125)
 visible = false
 
-[node name="mid_leftFin_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_leftFin" unique_id=1615854356]
+[node name="mid_leftFin_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_leftFin" unique_id=1338175966]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_0cbjw")
 
-[node name="mid_rightFin" type="Node3D" parent="Visual/mid_body" unique_id=508834640]
+[node name="mid_rightFin" type="Node3D" parent="Visual/mid_body" unique_id=2012555523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15625, 0.3125, 0.03125)
 visible = false
 
-[node name="mid_rightFin_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_rightFin" unique_id=335257062]
+[node name="mid_rightFin_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_rightFin" unique_id=1014203351]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_2bjhv")
 
-[node name="mid_spines_top_front" type="Node3D" parent="Visual/mid_body" unique_id=510971297]
+[node name="mid_spines_top_front" type="Node3D" parent="Visual/mid_body" unique_id=690286159]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, -0.15625)
 visible = false
 
-[node name="mid_spines_top_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_top_front" unique_id=185833898]
+[node name="mid_spines_top_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_top_front" unique_id=897430545]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_rl1g8")
 
-[node name="mid_spines_top_back" type="Node3D" parent="Visual/mid_body" unique_id=726520609]
+[node name="mid_spines_top_back" type="Node3D" parent="Visual/mid_body" unique_id=2052046550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0.15625)
 visible = false
 
-[node name="mid_spines_top_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_top_back" unique_id=1155086218]
+[node name="mid_spines_top_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_top_back" unique_id=17013622]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_6sg37")
 
-[node name="mid_spines_bottom_front" type="Node3D" parent="Visual/mid_body" unique_id=896998662]
+[node name="mid_spines_bottom_front" type="Node3D" parent="Visual/mid_body" unique_id=1416269323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0625, -0.15625)
 visible = false
 
-[node name="mid_spines_bottom_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_bottom_front" unique_id=1160878734]
+[node name="mid_spines_bottom_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_bottom_front" unique_id=1723210914]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_f6y5q")
 
-[node name="mid_spines_bottom_back" type="Node3D" parent="Visual/mid_body" unique_id=494358837]
+[node name="mid_spines_bottom_back" type="Node3D" parent="Visual/mid_body" unique_id=731842051]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0.0625, 0.15625)
 visible = false
 
-[node name="mid_spines_bottom_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_bottom_back" unique_id=101353025]
+[node name="mid_spines_bottom_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_bottom_back" unique_id=494658743]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_i3rt7")
 
-[node name="mid_spines_left_front" type="Node3D" parent="Visual/mid_body" unique_id=228376720]
+[node name="mid_spines_left_front" type="Node3D" parent="Visual/mid_body" unique_id=361920510]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -0.15625, 0, -0.15625)
 visible = false
 
-[node name="mid_spines_left_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_left_front" unique_id=507088801]
+[node name="mid_spines_left_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_left_front" unique_id=1122603692]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_14k7a")
 
-[node name="mid_spines_left_back" type="Node3D" parent="Visual/mid_body" unique_id=1447728300]
+[node name="mid_spines_left_back" type="Node3D" parent="Visual/mid_body" unique_id=1751590705]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -0.15625, 0, 0.15625)
 visible = false
 
-[node name="mid_spines_left_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_left_back" unique_id=969874431]
+[node name="mid_spines_left_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_left_back" unique_id=143750510]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_6q8pt")
 
-[node name="mid_spines_right_front" type="Node3D" parent="Visual/mid_body" unique_id=96662567]
+[node name="mid_spines_right_front" type="Node3D" parent="Visual/mid_body" unique_id=1273381940]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0.15625, 0, -0.15625)
 visible = false
 
-[node name="mid_spines_right_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_right_front" unique_id=727563391]
+[node name="mid_spines_right_front_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_right_front" unique_id=1691829540]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_gk3w7")
 
-[node name="mid_spines_right_back" type="Node3D" parent="Visual/mid_body" unique_id=428810277]
+[node name="mid_spines_right_back" type="Node3D" parent="Visual/mid_body" unique_id=1609736284]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0.15625, 0, 0.15625)
 visible = false
 
-[node name="mid_spines_right_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_right_back" unique_id=1307203474]
+[node name="mid_spines_right_back_mesh" type="MeshInstance3D" parent="Visual/mid_body/mid_spines_right_back" unique_id=872187939]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_vmkcx")
 
-[node name="large_body" type="Node3D" parent="Visual" unique_id=410238552]
+[node name="large_body" type="Node3D" parent="Visual" unique_id=1167398575]
 visible = false
 
-[node name="large_body_mesh" type="MeshInstance3D" parent="Visual/large_body" unique_id=1814854450]
+[node name="large_body_mesh" type="MeshInstance3D" parent="Visual/large_body" unique_id=64789590]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_7nm6o")
 
-[node name="large_leftFin" type="Node3D" parent="Visual/large_body" unique_id=1896616325]
+[node name="large_leftFin" type="Node3D" parent="Visual/large_body" unique_id=1916283574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.4375, 0.0625)
 visible = false
 
-[node name="large_leftFin_mesh" type="MeshInstance3D" parent="Visual/large_body/large_leftFin" unique_id=1451142028]
+[node name="large_leftFin_mesh" type="MeshInstance3D" parent="Visual/large_body/large_leftFin" unique_id=1602718745]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_jl4i6")
 
-[node name="large_rightFin" type="Node3D" parent="Visual/large_body" unique_id=763383583]
+[node name="large_rightFin" type="Node3D" parent="Visual/large_body" unique_id=1276422326]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.4375, 0.0625)
 visible = false
 
-[node name="large_rightFin_mesh" type="MeshInstance3D" parent="Visual/large_body/large_rightFin" unique_id=407873261]
+[node name="large_rightFin_mesh" type="MeshInstance3D" parent="Visual/large_body/large_rightFin" unique_id=1704825198]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_i2iht")
 
-[node name="large_spines_top_front" type="Node3D" parent="Visual/large_body" unique_id=1318797282]
+[node name="large_spines_top_front" type="Node3D" parent="Visual/large_body" unique_id=1701796855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.5, -0.25)
 visible = false
 
-[node name="large_spines_top_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_front" unique_id=1546894286]
+[node name="large_spines_top_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_front" unique_id=770380836]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_xpl2l")
 
-[node name="large_spines_top_mid" type="Node3D" parent="Visual/large_body" unique_id=1644869666]
+[node name="large_spines_top_mid" type="Node3D" parent="Visual/large_body" unique_id=678084904]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 visible = false
 
-[node name="large_spines_top_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_mid" unique_id=1957035776]
+[node name="large_spines_top_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_mid" unique_id=327562205]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_i7egr")
 
-[node name="large_spines_top_back" type="Node3D" parent="Visual/large_body" unique_id=1715785059]
+[node name="large_spines_top_back" type="Node3D" parent="Visual/large_body" unique_id=24035291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.25)
 visible = false
 
-[node name="large_spines_top_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_back" unique_id=1991957891]
+[node name="large_spines_top_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_top_back" unique_id=1316309796]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_4rweg")
 
-[node name="large_spines_bottom_front" type="Node3D" parent="Visual/large_body" unique_id=120443718]
+[node name="large_spines_bottom_front" type="Node3D" parent="Visual/large_body" unique_id=1099890109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.25)
 visible = false
 
-[node name="large_spines_bottom_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_front" unique_id=918157159]
+[node name="large_spines_bottom_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_front" unique_id=445110565]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_jh01n")
 
-[node name="large_spines_bottom_mid" type="Node3D" parent="Visual/large_body" unique_id=1403152239]
+[node name="large_spines_bottom_mid" type="Node3D" parent="Visual/large_body" unique_id=173682575]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0625, 0)
 visible = false
 
-[node name="large_spines_bottom_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_mid" unique_id=1418674927]
+[node name="large_spines_bottom_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_mid" unique_id=1176829938]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_1bmuo")
 
-[node name="large_spines_bottom_back" type="Node3D" parent="Visual/large_body" unique_id=1206103077]
+[node name="large_spines_bottom_back" type="Node3D" parent="Visual/large_body" unique_id=1586555849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)
 visible = false
 
-[node name="large_spines_bottom_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_back" unique_id=2031324654]
+[node name="large_spines_bottom_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_bottom_back" unique_id=1115918293]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_tfoqd")
 
-[node name="large_spines_left_front" type="Node3D" parent="Visual/large_body" unique_id=1332536685]
+[node name="large_spines_left_front" type="Node3D" parent="Visual/large_body" unique_id=718480803]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, -0.25)
 visible = false
 
-[node name="large_spines_left_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_front" unique_id=612865157]
+[node name="large_spines_left_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_front" unique_id=556606854]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_fijvv")
 
-[node name="large_spines_left_mid" type="Node3D" parent="Visual/large_body" unique_id=1633997219]
+[node name="large_spines_left_mid" type="Node3D" parent="Visual/large_body" unique_id=186091207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, 0)
 visible = false
 
-[node name="large_spines_left_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_mid" unique_id=1106047446]
+[node name="large_spines_left_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_mid" unique_id=647032940]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_ykc2c")
 
-[node name="large_spines_left_back" type="Node3D" parent="Visual/large_body" unique_id=1548442557]
+[node name="large_spines_left_back" type="Node3D" parent="Visual/large_body" unique_id=309015659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, 0.25)
 visible = false
 
-[node name="large_spines_left_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_back" unique_id=2104120535]
+[node name="large_spines_left_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_left_back" unique_id=629606284]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_35cb1")
 
-[node name="large_spines_right_front" type="Node3D" parent="Visual/large_body" unique_id=1436311402]
+[node name="large_spines_right_front" type="Node3D" parent="Visual/large_body" unique_id=511248206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, -0.25)
 visible = false
 
-[node name="large_spines_right_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_front" unique_id=1211261891]
+[node name="large_spines_right_front_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_front" unique_id=1714098729]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_fptyj")
 
-[node name="large_spines_right_mid" type="Node3D" parent="Visual/large_body" unique_id=2036505746]
+[node name="large_spines_right_mid" type="Node3D" parent="Visual/large_body" unique_id=184871233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, 0)
 visible = false
 
-[node name="large_spines_right_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_mid" unique_id=1587729842]
+[node name="large_spines_right_mid_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_mid" unique_id=1724956662]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_km7dw")
 
-[node name="large_spines_right_back" type="Node3D" parent="Visual/large_body" unique_id=1553848520]
+[node name="large_spines_right_back" type="Node3D" parent="Visual/large_body" unique_id=1884012547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, 0.25)
 visible = false
 
-[node name="large_spines_right_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_back" unique_id=1152778297]
+[node name="large_spines_right_back_mesh" type="MeshInstance3D" parent="Visual/large_body/large_spines_right_back" unique_id=1424291589]
 material_override = SubResource("StandardMaterial3D_pwg05")
 mesh = SubResource("ArrayMesh_l5jap")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1451826692]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1844998524]
 libraries/ = SubResource("AnimationLibrary_hu6wg")

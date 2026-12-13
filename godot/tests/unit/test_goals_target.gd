@@ -87,6 +87,7 @@ func test_hurt_event() -> void:
 	var e := _mob(Vector3(4.5, 0.1, 4.5))
 	if e == null:
 		return
+	e.data.erase("armor")
 	var atk := _mob(Vector3(6.5, 0.1, 4.5))
 	if atk == null:
 		return

@@ -11,6 +11,7 @@ func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
 	_fixture_column()
 	_picked = []
+	await get_tree().process_frame
 
 func after_each() -> void:
 	Mc.game.player = null

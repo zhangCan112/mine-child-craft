@@ -182,7 +182,7 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("head")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0, 1.125, -0.5, 0.05, 1, 0, 1.0859375, -0.5, 0.1, 1, 0, 1.046875, -0.5, 0.15, 1, 0, 1.0078125, -0.5, 0.2, 1, 0, 0.96875, -0.5, 0.25, 1, 0, 0.96875, -0.5, 0.3, 1, 0, 0.96875, -0.5, 0.35, 1, 0, 0.96875, -0.5, 0.4, 1, 0, 0.96875, -0.5, 0.45, 1, 0, 0.96875, -0.5, 0.5, 1, 0, 0.96875, -0.5, 0.55, 1, 0, 0.96875, -0.5, 0.6, 1, 0, 0.96875, -0.5, 0.65, 1, 0, 0.96875, -0.5, 0.7, 1, 0, 0.96875, -0.5, 0.75, 1, 0, 0.96875, -0.5, 0.8, 1, 0, 0.96875, -0.5, 0.85, 1, 0, 0.96875, -0.5, 0.9, 1, 0, 0.96875, -0.5, 0.95, 1, 0, 0.96875, -0.5, 1, 1, 0, 0.96875, -0.5, 1.05, 1, 0, 0.96875, -0.5, 1.1, 1, 0, 0.96875, -0.5, 1.15, 1, 0, 0.96875, -0.5, 1.2, 1, 0, 0.96875, -0.5, 1.25, 1, 0, 0.96875, -0.5, 1.3, 1, 0, 0.96875, -0.5, 1.35, 1, 0, 0.96875, -0.5, 1.4, 1, 0, 0.96875, -0.5, 1.45, 1, 0, 0.96875, -0.5, 1.5, 1, 0, 0.96875, -0.5, 1.55, 1, 0, 0.96875, -0.5, 1.6, 1, 0, 0.96875, -0.5, 1.65, 1, 0, 0.96875, -0.5, 1.7, 1, 0, 0.96875, -0.5, 1.75, 1, 0, 0.96875, -0.5, 1.8, 1, 0, 0.96875, -0.5, 1.85, 1, 0, 1.0078125, -0.5, 1.9, 1, 0, 1.046875, -0.5, 1.95, 1, 0, 1.0859375, -0.5, 2, 1, 0, 1.125, -0.5)
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 1.125, -0.5, 0.2, 1, 0, 0.96875, -0.5, 1.8, 1, 0, 0.96875, -0.5, 2, 1, 0, 1.125, -0.5)
 
 [sub_resource type="Animation" id="Animation_0vy1p"]
 length = 2.0
@@ -193,7 +193,7 @@ tracks/0/enabled = true
 tracks/0/path = NodePath("head")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
-tracks/0/keys = PackedFloat32Array(0, 1, 0, 1.125, -0.5, 0.05, 1, 0, 0.984375, -0.5, 0.1, 1, 0, 0.84375, -0.5, 0.15, 1, 0, 0.703125, -0.5, 0.2, 1, 0, 0.5625, -0.5, 0.25, 1, 0, 0.5625, -0.5, 0.3, 1, 0, 0.5625, -0.5, 0.35, 1, 0, 0.5625, -0.5, 0.4, 1, 0, 0.5625, -0.5, 0.45, 1, 0, 0.5625, -0.5, 0.5, 1, 0, 0.5625, -0.5, 0.55, 1, 0, 0.5625, -0.5, 0.6, 1, 0, 0.5625, -0.5, 0.65, 1, 0, 0.5625, -0.5, 0.7, 1, 0, 0.5625, -0.5, 0.75, 1, 0, 0.5625, -0.5, 0.8, 1, 0, 0.5625, -0.5, 0.85, 1, 0, 0.5625, -0.5, 0.9, 1, 0, 0.5625, -0.5, 0.95, 1, 0, 0.5625, -0.5, 1, 1, 0, 0.5625, -0.5, 1.05, 1, 0, 0.5625, -0.5, 1.1, 1, 0, 0.5625, -0.5, 1.15, 1, 0, 0.5625, -0.5, 1.2, 1, 0, 0.5625, -0.5, 1.25, 1, 0, 0.5625, -0.5, 1.3, 1, 0, 0.5625, -0.5, 1.35, 1, 0, 0.5625, -0.5, 1.4, 1, 0, 0.5625, -0.5, 1.45, 1, 0, 0.5625, -0.5, 1.5, 1, 0, 0.5625, -0.5, 1.55, 1, 0, 0.5625, -0.5, 1.6, 1, 0, 0.5625, -0.5, 1.65, 1, 0, 0.5625, -0.5, 1.7, 1, 0, 0.5625, -0.5, 1.75, 1, 0, 0.5625, -0.5, 1.8, 1, 0, 0.5625, -0.5, 1.85, 1, 0, 0.703125, -0.5, 1.9, 1, 0, 0.84375, -0.5, 1.95, 1, 0, 0.984375, -0.5, 2, 1, 0, 1.125, -0.5)
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 1.125, -0.5, 0.2, 1, 0, 0.5625, -0.5, 1.8, 1, 0, 0.5625, -0.5, 2, 1, 0, 1.125, -0.5)
 
 [sub_resource type="Animation" id="Animation_k2evf"]
 loop_mode = 1
@@ -205,97 +205,97 @@ _data = {
 &"walk": SubResource("Animation_k2evf")
 }
 
-[node name="Sheep" type="CharacterBody3D" unique_id=12244886]
+[node name="Sheep" type="CharacterBody3D" unique_id=438851457]
 script = ExtResource("1_yo5g4")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1699798957]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1689580895]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 shape = SubResource("CapsuleShape3D_yo5g4")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1583483191]
+[node name="Visual" type="Node3D" parent="." unique_id=1711941224]
 metadata/model_id = &"minecraft:sheep"
 metadata/humanoid = true
 metadata/geo_json = "res://packs/vanilla/models/geo/sheep.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/sheep.json"
 metadata/texture = "res://packs/vanilla/textures/entity/sheep/sheep.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=1112503947]
+[node name="body" type="Node3D" parent="Visual" unique_id=565581341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1875, 0.125)
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=1605001490]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=1410192283]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_juwyk")
 
-[node name="leg0" type="Node3D" parent="Visual/body" unique_id=1869503140]
+[node name="leg0" type="Node3D" parent="Visual/body" unique_id=1071978515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1875, -0.4375, 0.3125)
 
-[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=290167229]
+[node name="leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0" unique_id=893960896]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_yddtf")
 
-[node name="wool_leg0" type="Node3D" parent="Visual/body/leg0" unique_id=1232551507]
+[node name="wool_leg0" type="Node3D" parent="Visual/body/leg0" unique_id=59451347]
 
-[node name="wool_leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0/wool_leg0" unique_id=867993008]
+[node name="wool_leg0_mesh" type="MeshInstance3D" parent="Visual/body/leg0/wool_leg0" unique_id=612012527]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_qlye1")
 
-[node name="leg1" type="Node3D" parent="Visual/body" unique_id=1688070997]
+[node name="leg1" type="Node3D" parent="Visual/body" unique_id=338449584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1875, -0.4375, 0.3125)
 
-[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=858762278]
+[node name="leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1" unique_id=214155263]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_2fpic")
 
-[node name="wool_leg1" type="Node3D" parent="Visual/body/leg1" unique_id=81913443]
+[node name="wool_leg1" type="Node3D" parent="Visual/body/leg1" unique_id=1467650123]
 
-[node name="wool_leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1/wool_leg1" unique_id=136670712]
+[node name="wool_leg1_mesh" type="MeshInstance3D" parent="Visual/body/leg1/wool_leg1" unique_id=1477995967]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_dnsuf")
 
-[node name="leg2" type="Node3D" parent="Visual/body" unique_id=1951420783]
+[node name="leg2" type="Node3D" parent="Visual/body" unique_id=446781640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1875, -0.4375, -0.4375)
 
-[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1558094478]
+[node name="leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2" unique_id=1074356716]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_omsv8")
 
-[node name="wool_leg2" type="Node3D" parent="Visual/body/leg2" unique_id=488538374]
+[node name="wool_leg2" type="Node3D" parent="Visual/body/leg2" unique_id=701358026]
 
-[node name="wool_leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2/wool_leg2" unique_id=1104246225]
+[node name="wool_leg2_mesh" type="MeshInstance3D" parent="Visual/body/leg2/wool_leg2" unique_id=1887645957]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_a5tjj")
 
-[node name="leg3" type="Node3D" parent="Visual/body" unique_id=1422011053]
+[node name="leg3" type="Node3D" parent="Visual/body" unique_id=736274760]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1875, -0.4375, -0.4375)
 
-[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=454880473]
+[node name="leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3" unique_id=1216392427]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_jmeyn")
 
-[node name="wool_leg3" type="Node3D" parent="Visual/body/leg3" unique_id=111773114]
+[node name="wool_leg3" type="Node3D" parent="Visual/body/leg3" unique_id=893692699]
 
-[node name="wool_leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3/wool_leg3" unique_id=1964919047]
+[node name="wool_leg3_mesh" type="MeshInstance3D" parent="Visual/body/leg3/wool_leg3" unique_id=1215292242]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_8oql2")
 
-[node name="wool_body" type="Node3D" parent="Visual/body" unique_id=1246264570]
+[node name="wool_body" type="Node3D" parent="Visual/body" unique_id=334589129]
 
-[node name="wool_body_mesh" type="MeshInstance3D" parent="Visual/body/wool_body" unique_id=2038989591]
+[node name="wool_body_mesh" type="MeshInstance3D" parent="Visual/body/wool_body" unique_id=494246036]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_n3n6y")
 
-[node name="head" type="Node3D" parent="Visual" unique_id=1021365309]
+[node name="head" type="Node3D" parent="Visual" unique_id=1013005518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.125, -0.5)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/head" unique_id=316979265]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/head" unique_id=1595121867]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_t3c01")
 
-[node name="wool_head" type="Node3D" parent="Visual/head" unique_id=606051878]
+[node name="wool_head" type="Node3D" parent="Visual/head" unique_id=767780394]
 
-[node name="wool_head_mesh" type="MeshInstance3D" parent="Visual/head/wool_head" unique_id=1986238519]
+[node name="wool_head_mesh" type="MeshInstance3D" parent="Visual/head/wool_head" unique_id=1742190028]
 material_override = SubResource("StandardMaterial3D_wpu3a")
 mesh = SubResource("ArrayMesh_fblw8")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=196065409]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1883800537]
 libraries/ = SubResource("AnimationLibrary_24lvm")

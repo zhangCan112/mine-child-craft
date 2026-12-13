@@ -157,82 +157,82 @@ _data = {
 &"walk": SubResource("Animation_2emmc")
 }
 
-[node name="Squid" type="CharacterBody3D" unique_id=1162346240]
+[node name="Squid" type="CharacterBody3D" unique_id=823710757]
 script = ExtResource("1_cdcln")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=621787519]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1461713945]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("CapsuleShape3D_cdcln")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1536349094]
+[node name="Visual" type="Node3D" parent="." unique_id=1907453072]
 metadata/model_id = &"minecraft:squid"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/squid.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/squid.json"
 metadata/texture = "res://packs/vanilla/textures/entity/squid/squid.png"
 
-[node name="body" type="Node3D" parent="Visual" unique_id=589335368]
+[node name="body" type="Node3D" parent="Visual" unique_id=780623891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5625, 0)
 
-[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=486873098]
+[node name="body_mesh" type="MeshInstance3D" parent="Visual/body" unique_id=468080657]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_jwg8s")
 
-[node name="tentacle1" type="Node3D" parent="Visual/body" unique_id=541638443]
+[node name="tentacle1" type="Node3D" parent="Visual/body" unique_id=413083785]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.3125, -0.4375, 0)
 
-[node name="tentacle1_mesh" type="MeshInstance3D" parent="Visual/body/tentacle1" unique_id=1784394266]
+[node name="tentacle1_mesh" type="MeshInstance3D" parent="Visual/body/tentacle1" unique_id=707867081]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_ccig4")
 
-[node name="tentacle2" type="Node3D" parent="Visual/body" unique_id=1305872517]
+[node name="tentacle2" type="Node3D" parent="Visual/body" unique_id=1622613353]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -0.21875, -0.4375, 0.21875)
 
-[node name="tentacle2_mesh" type="MeshInstance3D" parent="Visual/body/tentacle2" unique_id=150880502]
+[node name="tentacle2_mesh" type="MeshInstance3D" parent="Visual/body/tentacle2" unique_id=2067999218]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_meq7g")
 
-[node name="tentacle3" type="Node3D" parent="Visual/body" unique_id=1278153245]
+[node name="tentacle3" type="Node3D" parent="Visual/body" unique_id=1608943089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4375, 0.3125)
 
-[node name="tentacle3_mesh" type="MeshInstance3D" parent="Visual/body/tentacle3" unique_id=2069305726]
+[node name="tentacle3_mesh" type="MeshInstance3D" parent="Visual/body/tentacle3" unique_id=1129477249]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_d14jx")
 
-[node name="tentacle4" type="Node3D" parent="Visual/body" unique_id=491741206]
+[node name="tentacle4" type="Node3D" parent="Visual/body" unique_id=1272931485]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0.21875, -0.4375, 0.21875)
 
-[node name="tentacle4_mesh" type="MeshInstance3D" parent="Visual/body/tentacle4" unique_id=1414595680]
+[node name="tentacle4_mesh" type="MeshInstance3D" parent="Visual/body/tentacle4" unique_id=718187034]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_3dg5v")
 
-[node name="tentacle5" type="Node3D" parent="Visual/body" unique_id=1270165781]
+[node name="tentacle5" type="Node3D" parent="Visual/body" unique_id=936600261]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.3125, -0.4375, 0)
 
-[node name="tentacle5_mesh" type="MeshInstance3D" parent="Visual/body/tentacle5" unique_id=1836686948]
+[node name="tentacle5_mesh" type="MeshInstance3D" parent="Visual/body/tentacle5" unique_id=142623609]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_68nf5")
 
-[node name="tentacle6" type="Node3D" parent="Visual/body" unique_id=663978464]
+[node name="tentacle6" type="Node3D" parent="Visual/body" unique_id=637412886]
 transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 0.21875, -0.4375, -0.21875)
 
-[node name="tentacle6_mesh" type="MeshInstance3D" parent="Visual/body/tentacle6" unique_id=245991660]
+[node name="tentacle6_mesh" type="MeshInstance3D" parent="Visual/body/tentacle6" unique_id=1495299768]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_14y5t")
 
-[node name="tentacle7" type="Node3D" parent="Visual/body" unique_id=502538865]
+[node name="tentacle7" type="Node3D" parent="Visual/body" unique_id=115956795]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.4375, -0.3125)
 
-[node name="tentacle7_mesh" type="MeshInstance3D" parent="Visual/body/tentacle7" unique_id=774232475]
+[node name="tentacle7_mesh" type="MeshInstance3D" parent="Visual/body/tentacle7" unique_id=1383954567]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_nu22l")
 
-[node name="tentacle8" type="Node3D" parent="Visual/body" unique_id=1529179781]
+[node name="tentacle8" type="Node3D" parent="Visual/body" unique_id=639601549]
 transform = Transform3D(-0.7071068, 0, -0.7071067, 0, 1, 0, 0.7071067, 0, -0.7071068, -0.21875, -0.4375, -0.21875)
 
-[node name="tentacle8_mesh" type="MeshInstance3D" parent="Visual/body/tentacle8" unique_id=1966039390]
+[node name="tentacle8_mesh" type="MeshInstance3D" parent="Visual/body/tentacle8" unique_id=1612965604]
 material_override = SubResource("StandardMaterial3D_5uiqx")
 mesh = SubResource("ArrayMesh_f64qa")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=487649807]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1424134075]
 libraries/ = SubResource("AnimationLibrary_6bdgb")

@@ -89,6 +89,7 @@ func _zombie_at(pos: Vector3) -> McEntity:
 	if e != null:
 		for s_v in (e._selector._slots as Array).duplicate():
 			e.remove_goal(s_v["goal"] as McGoal)
+		e.data.erase("armor")
 	return e
 
 func _equip_iron() -> void:

@@ -121,8 +121,9 @@ func _ready() -> void:
 	_phase = "done"
 	_report()
 	Mc.game.end_world(false)
+	Mc.packs.unload(&"vanilla")
 	await get_tree().process_frame
-	get_tree().quit()
+	get_tree().quit(0)
 
 func _on_tick_pre(_n: int) -> void:
 	_t0 = Time.get_ticks_usec()

@@ -189,6 +189,7 @@ func test_lightning_strike_damage_and_event() -> void:
 	assert_ne(z, null, "僵尸前置")
 	if z == null:
 		return
+	z.data.erase("armor")
 	var cell := _Topo.floor_pos(z.global_position)
 	var got: Array = []
 	var sid := Mc.events.on(&"lightning_struck", func(p: Vector3i) -> void:

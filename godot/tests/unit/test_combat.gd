@@ -124,6 +124,7 @@ func test_invuln_diff() -> void:
 	var zs := _zombie()
 	if zs == null:
 		return
+	zs.data.erase("armor")
 	var src := {"kind": &"attack", "attacker": p}
 	zs.damage(4.0, src)
 	assert_almost_eq(float(zs.health), 16.0, 0.001, "第 0 tick 4 伤 → HP 16")
@@ -183,6 +184,7 @@ func test_crit() -> void:
 	var zs := _zombie()
 	if zs == null:
 		return
+	zs.data.erase("armor")
 	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:wooden_sword", 1))
 	p.selected_slot = 0
 	await _reset_fight(zs)
@@ -280,7 +282,7 @@ func test_drops_xp() -> void:
 		if e == null:
 			continue
 		e.data["hurt_by"] = p
-		e.damage(20.0, {"kind": &"attack", "attacker": p})
+		e.damage(25.0, {"kind": &"attack", "attacker": p})
 		Mc.entities._forget(e)
 		e.free()
 		for it in Mc.entities.all():
@@ -303,7 +305,7 @@ func test_drops_xp() -> void:
 		assert_eq(orbs[0], 5, "僵尸 XP = 5")
 	var e2 := Mc.entities.spawn(&"minecraft:zombie", Vector3(8.0, 0.1, 6.5))
 	if e2 != null:
-		e2.damage(20.0, {"kind": &"attack"})
+		e2.damage(25.0, {"kind": &"attack"})
 		var orbs2 := Mc.entities.all().filter(func(x: McEntity) -> bool:
 			return x.def.id == &"mc:xp_orb")
 		assert_eq(orbs2.size(), 0, "非玩家杀 → 无 XP 球")
@@ -318,6 +320,7 @@ func test_event_payloads() -> void:
 	var zs := _zombie()
 	if zs == null:
 		return
+	zs.data.erase("armor")
 	Mc.events.on(&"entity_hurt", _on_hurt)
 	Mc.events.on(&"entity_died", _on_died)
 	zs.damage(3.0, {"kind": &"attack", "attacker": p})

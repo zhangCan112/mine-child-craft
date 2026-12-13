@@ -28,7 +28,9 @@ func before_each() -> void:
 	var col := ColumnScript.new(0, 0)
 	col.state = ColumnScript._GENERATED
 	Mc.world._put_column(Vector2i.ZERO, col)
+	Mc.world._ensure_env()
 	_player = null
+	await get_tree().process_frame
 
 func after_each() -> void:
 	if _player != null and is_instance_valid(_player):

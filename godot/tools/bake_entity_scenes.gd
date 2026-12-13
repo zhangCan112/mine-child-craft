@@ -29,6 +29,7 @@ func _run() -> void:
 		baked.append(fid)
 	baked.sort()
 	print("[bake_entity_scenes] baked %d: %s" % [baked.size(), ", ".join(baked)])
+	Mc.packs.unload(&"vanilla")
 	await get_tree().process_frame
 	get_tree().quit(0)
 

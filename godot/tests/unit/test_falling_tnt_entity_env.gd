@@ -111,6 +111,7 @@ func _spawn_zombie(pos: Vector3) -> McEntity:
 		return null
 	for s_v in (e._selector._slots as Array).duplicate():
 		e.remove_goal(s_v["goal"] as McGoal)
+	e.data.erase("armor")
 	e._v = Vector3.ZERO
 	return e
 

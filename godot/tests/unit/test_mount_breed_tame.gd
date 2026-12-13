@@ -69,6 +69,12 @@ func test_mount_horse_drive_and_dismount() -> void:
 		return
 	assert_true(p.mount(horse), "mount 成功")
 	assert_eq(p.vehicle, horse, "p.vehicle == horse")
+	assert_between(float(horse.data.get("ride_speed", 0.0)), 0.225, 0.3375,
+		"马个体随机速度 ∈ [0.225, 0.3375]")
+	assert_between(float(horse.data.get("jump_strength", 0.0)), 0.4, 0.7,
+		"马个体随机跳跃力 ∈ [0.4, 0.7]")
+	horse.data.erase("ride_speed")
+	horse.data.erase("jump_strength")
 	var ret := MountBreed.drive_vehicle(p, horse, Vector2(1, 0), false, false)
 	assert_almost_eq(ret.x, float(RuleDefaults.value(&"vehicle_horse_speed")), 0.0001,
 		"马陆地驱动 = vehicle_horse_speed")

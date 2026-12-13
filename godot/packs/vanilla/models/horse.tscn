@@ -485,179 +485,179 @@ _data = {
 &"walk": SubResource("Animation_sheal")
 }
 
-[node name="Horse" type="CharacterBody3D" unique_id=325808389]
+[node name="Horse" type="CharacterBody3D" unique_id=218465981]
 script = ExtResource("1_eafqe")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=73526672]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1867809459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("CapsuleShape3D_eafqe")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1445212040]
+[node name="Visual" type="Node3D" parent="." unique_id=185032590]
 metadata/model_id = &"minecraft:horse"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/horse.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/horse.json"
 metadata/texture = "res://packs/vanilla/textures/entity/horse/horse_white.png"
 
-[node name="Body" type="Node3D" parent="Visual" unique_id=133365672]
+[node name="Body" type="Node3D" parent="Visual" unique_id=2090254912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8125, 0.5625)
 
-[node name="Body_mesh" type="MeshInstance3D" parent="Visual/Body" unique_id=805262330]
+[node name="Body_mesh" type="MeshInstance3D" parent="Visual/Body" unique_id=1996002951]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_wy4bf")
 
-[node name="Tail" type="Node3D" parent="Visual/Body" unique_id=1332098175]
+[node name="Tail" type="Node3D" parent="Visual/Body" unique_id=1731015536]
 transform = Transform3D(1, 0, 0, 0, 0.90630776, 0.42261827, 0, -0.42261827, 0.90630776, 0, 0.4375, 0.125)
 
-[node name="Tail_mesh" type="MeshInstance3D" parent="Visual/Body/Tail" unique_id=92226495]
+[node name="Tail_mesh" type="MeshInstance3D" parent="Visual/Body/Tail" unique_id=1017902379]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_juusj")
 
-[node name="LegBL" type="Node3D" parent="Visual/Body" unique_id=577131216]
+[node name="LegBL" type="Node3D" parent="Visual/Body" unique_id=1637492795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1875, -0.125, 0)
 
-[node name="LegBL_mesh" type="MeshInstance3D" parent="Visual/Body/LegBL" unique_id=1518266962]
+[node name="LegBL_mesh" type="MeshInstance3D" parent="Visual/Body/LegBL" unique_id=640724296]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_pjcj0")
 
-[node name="LegBR" type="Node3D" parent="Visual/Body" unique_id=536755661]
+[node name="LegBR" type="Node3D" parent="Visual/Body" unique_id=1636186097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1875, -0.125, 0)
 
-[node name="LegBR_mesh" type="MeshInstance3D" parent="Visual/Body/LegBR" unique_id=1301578018]
+[node name="LegBR_mesh" type="MeshInstance3D" parent="Visual/Body/LegBR" unique_id=1304880747]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_a1oii")
 
-[node name="LegFL" type="Node3D" parent="Visual/Body" unique_id=266383962]
+[node name="LegFL" type="Node3D" parent="Visual/Body" unique_id=1240541139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1875, -0.125, -1.125)
 
-[node name="LegFL_mesh" type="MeshInstance3D" parent="Visual/Body/LegFL" unique_id=1117214356]
+[node name="LegFL_mesh" type="MeshInstance3D" parent="Visual/Body/LegFL" unique_id=1000040503]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_jh3iy")
 
-[node name="LegFR" type="Node3D" parent="Visual/Body" unique_id=240499175]
+[node name="LegFR" type="Node3D" parent="Visual/Body" unique_id=945191153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1875, -0.125, -1.125)
 
-[node name="LegFR_mesh" type="MeshInstance3D" parent="Visual/Body/LegFR" unique_id=235394443]
+[node name="LegFR_mesh" type="MeshInstance3D" parent="Visual/Body/LegFR" unique_id=1280138682]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_sd7fp")
 
-[node name="Neck" type="Node3D" parent="Visual/Body" unique_id=227969666]
+[node name="Neck" type="Node3D" parent="Visual/Body" unique_id=1259285253]
 transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 0.25, -1.0625)
 
-[node name="Neck_mesh" type="MeshInstance3D" parent="Visual/Body/Neck" unique_id=226165130]
+[node name="Neck_mesh" type="MeshInstance3D" parent="Visual/Body/Neck" unique_id=1429022414]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_4drvr")
 
-[node name="Head" type="Node3D" parent="Visual/Body/Neck" unique_id=666012962]
+[node name="Head" type="Node3D" parent="Visual/Body/Neck" unique_id=1444015722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6875, -0.1875)
 
-[node name="Head_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head" unique_id=1102911166]
+[node name="Head_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head" unique_id=1314158904]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_54nj4")
 
-[node name="Muzzle" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1575289789]
+[node name="Muzzle" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1448586690]
 
-[node name="Muzzle_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Muzzle" unique_id=1135435616]
+[node name="Muzzle_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Muzzle" unique_id=370991934]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_uujlb")
 
-[node name="EarL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=51880483]
+[node name="EarL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1186984001]
 transform = Transform3D(0.9961947, -0.08715574, 0, 0.08715574, 0.9961947, 0, 0, 0, 1, 0, -0.6875, 0.1875)
 
-[node name="EarL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/EarL" unique_id=1685734828]
+[node name="EarL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/EarL" unique_id=925035054]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_bj8gj")
 
-[node name="EarR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1282113382]
+[node name="EarR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=185767379]
 transform = Transform3D(0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 0, 0, 1, 0, -0.6875, 0.1875)
 
-[node name="EarR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/EarR" unique_id=974732387]
+[node name="EarR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/EarR" unique_id=365806394]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_0qrmf")
 
-[node name="MuleEarL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=357055347]
+[node name="MuleEarL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1267842492]
 transform = Transform3D(0.9659258, -0.25881904, 0, 0.25881904, 0.9659258, 0, 0, 0, 1, 0, -0.6875, 0.1875)
 visible = false
 
-[node name="MuleEarL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/MuleEarL" unique_id=1780536612]
+[node name="MuleEarL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/MuleEarL" unique_id=1679538543]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_t7ky4")
 
-[node name="MuleEarR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1829306396]
+[node name="MuleEarR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=239258650]
 transform = Transform3D(0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0, 1, 0, -0.6875, 0.1875)
 visible = false
 
-[node name="MuleEarR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/MuleEarR" unique_id=156492359]
+[node name="MuleEarR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/MuleEarR" unique_id=206581163]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_7k73m")
 
-[node name="ReinsL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=78483614]
+[node name="ReinsL" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=569587306]
 transform = Transform3D(1, 0, 0, 0, 0.81915206, -0.57357645, 0, 0.57357645, 0.81915206, -0.125, 0.15625, -0.15625)
 visible = false
 
-[node name="ReinsL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/ReinsL" unique_id=1154647385]
+[node name="ReinsL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/ReinsL" unique_id=834109456]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_bm36j")
 
-[node name="ReinsR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=374398657]
+[node name="ReinsR" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=502932632]
 transform = Transform3D(1, 0, 0, 0, 0.81915206, -0.57357645, 0, 0.57357645, 0.81915206, 0.1875, 0.15625, -0.15625)
 visible = false
 
-[node name="ReinsR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/ReinsR" unique_id=707397368]
+[node name="ReinsR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/ReinsR" unique_id=1181990494]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_wxevj")
 
-[node name="Bridle" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1834663119]
+[node name="Bridle" type="Node3D" parent="Visual/Body/Neck/Head" unique_id=1408978258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6875, 0.1875)
 visible = false
 
-[node name="Bridle_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=1263433621]
+[node name="Bridle_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=826254579]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_ean3x")
 
-[node name="BitL" type="Node3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=1760244296]
+[node name="BitL" type="Node3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=1975352338]
 visible = false
 
-[node name="BitL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle/BitL" unique_id=68502023]
+[node name="BitL_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle/BitL" unique_id=875317016]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_0yd62")
 
-[node name="BitR" type="Node3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=2117822334]
+[node name="BitR" type="Node3D" parent="Visual/Body/Neck/Head/Bridle" unique_id=645172913]
 visible = false
 
-[node name="BitR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle/BitR" unique_id=156195587]
+[node name="BitR_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Head/Bridle/BitR" unique_id=2146689193]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_a2h8v")
 
-[node name="Mane" type="Node3D" parent="Visual/Body/Neck" unique_id=1419196353]
+[node name="Mane" type="Node3D" parent="Visual/Body/Neck" unique_id=275895247]
 
-[node name="Mane_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Mane" unique_id=929217128]
+[node name="Mane_mesh" type="MeshInstance3D" parent="Visual/Body/Neck/Mane" unique_id=83707749]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_q2n4y")
 
-[node name="BagL" type="Node3D" parent="Visual/Body" unique_id=729628049]
+[node name="BagL" type="Node3D" parent="Visual/Body" unique_id=1682496842]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.3125, 0.5, 0.125)
 visible = false
 
-[node name="BagL_mesh" type="MeshInstance3D" parent="Visual/Body/BagL" unique_id=13388831]
+[node name="BagL_mesh" type="MeshInstance3D" parent="Visual/Body/BagL" unique_id=1345245082]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_1l0e7")
 
-[node name="BagR" type="Node3D" parent="Visual/Body" unique_id=1685881603]
+[node name="BagR" type="Node3D" parent="Visual/Body" unique_id=930928009]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.3125, 0.5, 0.125)
 visible = false
 
-[node name="BagR_mesh" type="MeshInstance3D" parent="Visual/Body/BagR" unique_id=1007934480]
+[node name="BagR_mesh" type="MeshInstance3D" parent="Visual/Body/BagR" unique_id=785330317]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_sl2p0")
 
-[node name="Saddle" type="Node3D" parent="Visual/Body" unique_id=501282957]
+[node name="Saddle" type="Node3D" parent="Visual/Body" unique_id=332570097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5625, -0.4375)
 visible = false
 
-[node name="Saddle_mesh" type="MeshInstance3D" parent="Visual/Body/Saddle" unique_id=287621550]
+[node name="Saddle_mesh" type="MeshInstance3D" parent="Visual/Body/Saddle" unique_id=788890692]
 material_override = SubResource("StandardMaterial3D_j6ctr")
 mesh = SubResource("ArrayMesh_oyxay")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=821582432]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1012445647]
 libraries/ = SubResource("AnimationLibrary_wqp0a")

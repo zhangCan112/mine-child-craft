@@ -136,75 +136,75 @@ _data = {
 &"walk": SubResource("Animation_ia7yj")
 }
 
-[node name="Salmon" type="CharacterBody3D" unique_id=642321772]
+[node name="Salmon" type="CharacterBody3D" unique_id=919300153]
 script = ExtResource("1_0s685")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=437980840]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1847914630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 shape = SubResource("BoxShape3D_0s685")
 
-[node name="Visual" type="Node3D" parent="." unique_id=16307565]
+[node name="Visual" type="Node3D" parent="." unique_id=2041772439]
 metadata/model_id = &"minecraft:salmon"
 metadata/humanoid = false
 metadata/geo_json = "res://packs/vanilla/models/geo/salmon.json"
 metadata/anim_json = "res://packs/vanilla/models/anim/salmon.json"
 metadata/texture = "res://packs/vanilla/textures/entity/fish/salmon.png"
 
-[node name="body_front" type="Node3D" parent="Visual" unique_id=89295134]
+[node name="body_front" type="Node3D" parent="Visual" unique_id=1282206075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21875, -0.25)
 
-[node name="body_front_mesh" type="MeshInstance3D" parent="Visual/body_front" unique_id=1647792657]
+[node name="body_front_mesh" type="MeshInstance3D" parent="Visual/body_front" unique_id=214850032]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_0ooji")
 
-[node name="body_back" type="Node3D" parent="Visual/body_front" unique_id=1617994266]
+[node name="body_back" type="Node3D" parent="Visual/body_front" unique_id=1731861279]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
 
-[node name="body_back_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back" unique_id=1132221265]
+[node name="body_back_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back" unique_id=755270720]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_i6j3j")
 
-[node name="dorsal_back" type="Node3D" parent="Visual/body_front/body_back" unique_id=932567654]
+[node name="dorsal_back" type="Node3D" parent="Visual/body_front/body_back" unique_id=1901966918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3125, 0)
 
-[node name="dorsal_back_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back/dorsal_back" unique_id=662893260]
+[node name="dorsal_back_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back/dorsal_back" unique_id=1621260466]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_0jagy")
 
-[node name="tailfin" type="Node3D" parent="Visual/body_front/body_back" unique_id=2040492471]
+[node name="tailfin" type="Node3D" parent="Visual/body_front/body_back" unique_id=1294916344]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
 
-[node name="tailfin_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back/tailfin" unique_id=837650271]
+[node name="tailfin_mesh" type="MeshInstance3D" parent="Visual/body_front/body_back/tailfin" unique_id=48977531]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_yl2tf")
 
-[node name="dorsal_front" type="Node3D" parent="Visual/body_front" unique_id=380544777]
+[node name="dorsal_front" type="Node3D" parent="Visual/body_front" unique_id=712145011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3125, 0.375)
 
-[node name="dorsal_front_mesh" type="MeshInstance3D" parent="Visual/body_front/dorsal_front" unique_id=129924675]
+[node name="dorsal_front_mesh" type="MeshInstance3D" parent="Visual/body_front/dorsal_front" unique_id=1129835388]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_eswyx")
 
-[node name="head" type="Node3D" parent="Visual/body_front" unique_id=2120982386]
+[node name="head" type="Node3D" parent="Visual/body_front" unique_id=1976645122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1875, 0)
 
-[node name="head_mesh" type="MeshInstance3D" parent="Visual/body_front/head" unique_id=197610291]
+[node name="head_mesh" type="MeshInstance3D" parent="Visual/body_front/head" unique_id=1803849925]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_dkwef")
 
-[node name="leftFin" type="Node3D" parent="Visual/body_front" unique_id=985786018]
+[node name="leftFin" type="Node3D" parent="Visual/body_front" unique_id=303044724]
 transform = Transform3D(0.81915206, -0.57357645, 0, 0.57357645, 0.81915206, 0, 0, 0, 1, -0.09375, 0.0625, 0)
 
-[node name="leftFin_mesh" type="MeshInstance3D" parent="Visual/body_front/leftFin" unique_id=673347875]
+[node name="leftFin_mesh" type="MeshInstance3D" parent="Visual/body_front/leftFin" unique_id=1710559396]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_quc18")
 
-[node name="rightFin" type="Node3D" parent="Visual/body_front" unique_id=1713200225]
+[node name="rightFin" type="Node3D" parent="Visual/body_front" unique_id=424360564]
 transform = Transform3D(0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 0, 0, 0, 1, 0.09375, 0.0625, 0)
 
-[node name="rightFin_mesh" type="MeshInstance3D" parent="Visual/body_front/rightFin" unique_id=1159007935]
+[node name="rightFin_mesh" type="MeshInstance3D" parent="Visual/body_front/rightFin" unique_id=1332714060]
 material_override = SubResource("StandardMaterial3D_jhxvk")
 mesh = SubResource("ArrayMesh_qjpeb")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=1952473129]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visual" unique_id=2045298258]
 libraries/ = SubResource("AnimationLibrary_gl0rl")
