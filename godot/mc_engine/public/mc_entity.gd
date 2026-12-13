@@ -13,6 +13,47 @@ const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 const _FallingTnt := preload("res://mc_engine/internal/falling_tnt.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
+const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+
+static var _mr_tick: int = -1
+static var _mr_rev: int = -1
+static var _mr_cb_h: int = 0
+static var _mr_cb_o: int = 0
+static var _mr_cache: Dictionary = {}
+
+static func _mob_rules() -> Dictionary:
+	var t_now: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	var cb: Callable = Mc.hooks.get_hook(&"rule") if Mc.hooks != null else Callable()
+	var cb_h: int = cb.hash()
+	var cb_o: int = cb.get_object_id()
+	var rev: int = _GameRules.rev
+	if t_now > 0 and t_now == _mr_tick and rev == _mr_rev and cb_h == _mr_cb_h and cb_o == _mr_cb_o \
+			and not _mr_cache.is_empty():
+		return _mr_cache
+	var r: float = float(_Rule.value(&"entity_tick_range"))
+	var cfg := {
+		"tick_range": r,
+		"tick_range_sq": r * r,
+		"gravity": float(_Rule.value(&"gravity")),
+		"v_drag": float(_Rule.value(&"vertical_drag")),
+		"jump_v": float(_Rule.value(&"jump_velocity")),
+		"water_drag": float(_Rule.value(&"water_drag")),
+		"aq_land": float(_Rule.value(&"aquatic_land_mult")),
+		"light_iv": int(_Rule.value(&"entity_light_interval_ticks")),
+		"light_min": float(_Rule.value(&"entity_light_min")),
+		"desp_far": float(_Rule.value(&"despawn_far_dist")),
+		"desp_near": float(_Rule.value(&"despawn_near_dist")),
+		"desp_idle": int(_Rule.value(&"despawn_idle_ticks")),
+		"desp_chance": float(_Rule.value(&"despawn_chance")),
+		"burn_sky": int(_Rule.value(&"daylight_burn_sky_light")),
+	}
+	if t_now > 0:
+		_mr_tick = t_now
+		_mr_rev = rev
+		_mr_cb_h = cb_h
+		_mr_cb_o = cb_o
+		_mr_cache = cfg
+	return cfg
 
 var def: McEntityDef = null
 var health: float:
@@ -175,18 +216,21 @@ func _on_clock_tick(_n: int) -> void:
 		_tick_mob()
 
 func _out_of_sim_range() -> bool:
-	var r := float(_Rule.value(&"entity_tick_range"))
-	if r <= 0:
+	var r_sq: float = float(_mob_rules()["tick_range_sq"])
+	if r_sq <= 0:
 		return false
 	if Mc.game == null or Mc.game.player == null or not is_instance_valid(Mc.game.player):
 		return false
 	var o: Vector3 = Mc.game.player.global_position
-	return Vector2(global_position.x - o.x, global_position.z - o.z).length_squared() > r * r
+	var dx: float = global_position.x - o.x
+	var dz: float = global_position.z - o.z
+	return dx * dx + dz * dz > r_sq
 
 func _integrate() -> void:
 	if def == null or def.physics_kind == &"static" or def.physics_kind == &"ballistic":
 		return
 	_idle = false
+	var mr := _mob_rules()
 	var mult := _speed_mult()
 	if def.physics_kind == &"flyer":
 		var w: Vector3 = _wish
@@ -203,25 +247,25 @@ func _integrate() -> void:
 		var w3: Vector3 = _wish
 		if data.has("wish3d") and data["wish3d"] is Vector3:
 			w3 = data["wish3d"]
-		var drag: float = float(_Rule.value(&"water_drag"))
+		var drag: float = float(mr["water_drag"])
 		_v = _v * drag + w3 * def.move_speed * mult * (1.0 - drag)
 		if data.has("wish_y"):
 			_v.y = float(data["wish_y"])
 		if is_on_floor():
-			_v.y = maxf(_v.y, 0.0)
+			_v.y = maxf(_v.y, 0)
 		velocity = (_v + _impulse) * 20
 		_impulse = Vector3.ZERO
 		return
 	if aquatic:
-		mult *= float(_Rule.value(&"aquatic_land_mult"))
+		mult *= float(mr["aq_land"])
 	_v.x = _wish.x * def.move_speed * mult
 	_v.z = _wish.z * def.move_speed * mult
 	if _jump_req:
-		_v.y = float(_Rule.value(&"jump_velocity"))
-	_v.y = (_v.y - float(_Rule.value(&"gravity"))) * float(_Rule.value(&"vertical_drag"))
-	if _v.y < 0.0 and data.has("slow_fall"):
+		_v.y = float(mr["jump_v"])
+	_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
+	if _v.y < 0 and data.has("slow_fall"):
 		_v.y *= float(data["slow_fall"])
-	if _v.y < 0.0 and bool(_effect_mods.get("slow_fall", false)):
+	if _v.y < 0 and bool(_effect_mods.get("slow_fall", false)):
 		_v.y *= 0.5
 	if is_on_floor():
 		_v.y = maxf(_v.y, 0)
@@ -229,7 +273,8 @@ func _integrate() -> void:
 		_v.y = maxf(_v.y, float(data["wish_y"]))
 	if Mc.world != null:
 		var feet_cell := _Topo.floor_pos(global_position)
-		if Mc.world.fluid_level(feet_cell) >= 0:
+		var fst := Mc.world.get_block(feet_cell)
+		if fst != null and not fst.is_air() and fst.def() != null and (fst.def() as McBlockDef).is_fluid:
 			var flow := _Fluid.flow_vector(feet_cell)
 			_v.x += flow.x
 			_v.z += flow.z
@@ -882,97 +927,124 @@ func _tick_drown() -> void:
 		damage(float(_Rule.value(&"drown_damage")), {"kind": &"drown"})
 
 func _tick_despawn() -> void:
-	var far := float(_Rule.value(&"despawn_far_dist"))
+	var mr := _mob_rules()
+	var far: float = float(mr["desp_far"])
 	if far <= 0:
 		return
 	var p := _player() as Node3D
 	if p == null:
 		return
-	var d := global_position.distance_to(p.global_position)
-	if d > far:
+	var d_sq := global_position.distance_squared_to(p.global_position)
+	if d_sq > far * far:
 		despawn(false)
 		return
-	if d > float(_Rule.value(&"despawn_near_dist")):
-		data["_idle"] = int(data.get("_idle", 0)) + 1
-	else:
+	var near: float = float(mr["desp_near"])
+	if d_sq > near * near:
+		var idle_n: int = int(data.get("_idle", 0)) + 1
+		data["_idle"] = idle_n
+		if idle_n >= int(mr["desp_idle"]) and rng.randf() < float(mr["desp_chance"]):
+			despawn(false)
+	elif data.has("_idle") and int(data["_idle"]) != 0:
 		data["_idle"] = 0
-	if int(data["_idle"]) >= int(_Rule.value(&"despawn_idle_ticks")) \
-			and rng.randf() < float(_Rule.value(&"despawn_chance")):
-		despawn(false)
 
 func _tick_burn() -> void:
 	var sky := Mc.world.get_sky_light(
 		_Topo.floor_pos(global_position + Vector3(0, def.hitbox.y, 0)))
-	var threshold := int(_Rule.value(&"daylight_burn_sky_light"))
+	var threshold: int = int(_mob_rules()["burn_sky"])
 	if sky >= threshold and not _env_wet():
 		data["burning"] = true
 		data["_burn_src"] = &"day"
 	elif StringName(String(data.get("_burn_src", &""))) != &"hot":
-		data["burning"] = false
-		data["_fire"] = 0
+		if bool(data.get("burning", false)):
+			data["burning"] = false
+			data["_fire"] = 0
 
 func _env_tick_mob() -> void:
 	if Mc.world == null:
 		return
-	var rules := {
-		"lava_damage_ticks": _Rule.value(&"lava_damage_ticks"),
-		"lava_damage": _Rule.value(&"lava_damage"),
-		"suffocate_damage_ticks": _Rule.value(&"suffocate_damage_ticks"),
-		"suffocate_damage": _Rule.value(&"suffocate_damage"),
-		"void_damage_ticks": _Rule.value(&"void_damage_ticks"),
-		"void_damage": _Rule.value(&"void_damage"),
-		"cactus_damage_ticks": _Rule.value(&"cactus_damage_ticks"),
-		"cactus_damage": _Rule.value(&"cactus_damage"),
-		"freeze_ticks": _Rule.value(&"freeze_ticks"),
-		"freeze_damage": _Rule.value(&"freeze_damage"),
-		"fire_duration_ticks": _Rule.value(&"fire_duration_ticks"),
-		"fire_damage_ticks": _Rule.value(&"fire_damage_ticks"),
-		"fire_damage": _Rule.value(&"fire_damage"),
-	}
+	var cfg := _EnvDmg.tick_config()
 	var feet := _Topo.floor_pos(global_position)
-	var lava := _is_lava_cell(feet)
-	var hot := lava or _EnvDmg.cell_matches_tags(feet, &"fire_block_tags")
-	var wet := _env_wet() and not hot
-	var dur := int(_Rule.value(&"fire_duration_ticks"))
-	var fire := int(data.get("_fire", 0))
+	var feet_st := Mc.world.get_block(feet)
+	var lava := false
+	var hot := false
+	var wet_feet := false
+	var in_snow := false
+	if feet_st != null and not feet_st.is_air():
+		var fd := feet_st.def()
+		if fd != null:
+			if fd.is_fluid:
+				if fd.light_emission > 0:
+					lava = true
+				else:
+					wet_feet = true
+			hot = lava or _EnvDmg.state_matches_set(feet_st, cfg["fire_tags"])
+			in_snow = _EnvDmg.state_matches_set(feet_st, cfg["snow_tags"])
+	var fire: int = int(data.get("_fire", 0))
+	var burning: bool = bool(data.get("burning", false))
+	var dur: int = int(cfg["fire_dur"])
 	if hot:
 		data["burning"] = true
 		data["_burn_src"] = &"hot"
 		fire = maxi(fire, dur)
-	elif wet:
-		data["burning"] = false
-		data["_burn_src"] = &""
-		fire = 0
-	elif bool(data.get("burning", false)) \
-			and StringName(String(data.get("_burn_src", &""))) == &"day":
-		fire = maxi(fire, dur)
-	elif fire > 0:
-		fire -= 1
-		if fire == 0:
+		data["_fire"] = fire
+	elif fire > 0 or burning:
+		var wet := wet_feet
+		if not wet:
+			var up_st := Mc.world.get_block(feet + Vector3i(0, 1, 0))
+			if up_st != null and not up_st.is_air():
+				var ud := up_st.def()
+				if ud != null and ud.is_fluid and ud.light_emission == 0:
+					wet = true
+		if wet:
 			data["burning"] = false
 			data["_burn_src"] = &""
-	data["_fire"] = fire
-	var freeze := int(_Rule.value(&"freeze_ticks"))
-	var snow := int(data.get("_snow", 0))
-	if _EnvDmg.cell_matches_tags(feet, &"powder_snow_tags"):
-		snow = mini(snow + 1, maxi(freeze, 1))
-	else:
+			fire = 0
+			data["_fire"] = 0
+		elif burning and StringName(String(data.get("_burn_src", &""))) == &"day":
+			fire = maxi(fire, dur)
+			data["_fire"] = fire
+		elif fire > 0:
+			fire -= 1
+			if fire == 0:
+				data["burning"] = false
+				data["_burn_src"] = &""
+			data["_fire"] = fire
+	var snow: int = int(data.get("_snow", 0))
+	if in_snow:
+		snow = mini(snow + 1, maxi(int(cfg["freeze_ticks"]), 1))
+		data["_snow"] = snow
+	elif snow != 0:
 		snow = 0
-	data["_snow"] = snow
-	var vmin := int(_Rule.value(&"void_min_y"))
+		data["_snow"] = 0
+	var head_cell := _Topo.floor_pos(global_position + Vector3(0, def.hitbox.y * float(3) / 4, 0))
+	var head_st := feet_st if head_cell == feet else Mc.world.get_block(head_cell)
+	var head_solid := false
+	if head_st != null and not head_st.is_air():
+		var hd := head_st.def()
+		if hd != null and not hd.is_fluid and hd.light_opacity >= 15 and hd.hitbox == "full":
+			head_solid = true
+	var vmin: int = int(cfg["void_min_y"])
+	var in_void: bool = vmin > -1000 and global_position.y < float(vmin)
+	var cactus := false
+	if int(cfg["cactus_ticks"]) > 0:
+		cactus = _EnvDmg.adjacent_matches_set(feet, feet_st, cfg["cactus_tags"])
+	var fire_eff: int = 0 if bool(_effect_mods.get("fire_immune", false)) else fire
+	var lava_eff: bool = false if bool(_effect_mods.get("fire_immune", false)) else lava
+	if not lava_eff and fire_eff <= 0 and not head_solid and not in_void and not cactus and snow <= 0:
+		if data.has("_env_ticks") and int(data["_env_ticks"]) != 0:
+			data["_env_kind"] = &""
+			data["_env_ticks"] = 0
+		return
 	var flags := {
-		"lava": lava,
-		"fire_left": fire,
-		"head_solid": _head_in_solid(),
-		"void": vmin > -1000 and global_position.y < float(vmin),
-		"cactus": _EnvDmg.adjacent_matches_tags(feet, &"cactus_block_tags"),
+		"lava": lava_eff,
+		"fire_left": fire_eff,
+		"head_solid": head_solid,
+		"void": in_void,
+		"cactus": cactus,
 		"snow_ticks": snow,
 		"creative": false,
 	}
-	if bool(_effect_mods.get("fire_immune", false)):
-		flags["lava"] = false
-		flags["fire_left"] = 0
-	var res: Dictionary = _EnvDmg.evaluate(flags, rules)
+	var res: Dictionary = _EnvDmg.evaluate(flags, cfg["rules"])
 	if res.is_empty():
 		data["_env_kind"] = &""
 		data["_env_ticks"] = 0
@@ -1071,12 +1143,13 @@ func _collect_mats(root: Node3D) -> void:
 func _tick_light() -> void:
 	if _mats.is_empty():
 		return
-	var interval := int(_Rule.value(&"entity_light_interval_ticks"))
-	if interval <= 0 or int(Mc.clock.tick_count) % interval != 0:
+	var mr := _mob_rules()
+	var interval: int = int(mr["light_iv"])
+	if interval <= 0 or (int(Mc.clock.tick_count) + _seq) % interval != 0:
 		return
 	var p := _Topo.floor_pos(global_position)
 	var lvl := maxi(Mc.world.get_block_light(p), Mc.world.get_sky_light(p))
-	var scale := maxf(float(_Rule.value(&"entity_light_min")),
+	var scale := maxf(float(mr["light_min"]),
 		float(lvl) / float(_LightEngine.MAX_LEVEL))
 	if is_equal_approx(scale, _light_scale):
 		return
@@ -1103,11 +1176,11 @@ func _tick_visual() -> void:
 	_tick_light()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z
-	if _visual.get_meta(&"humanoid", false) and (ddx != 0.0 or ddz != 0.0 or not _swing_init):
+	if _visual.get_meta(&"humanoid", false) and (ddx != 0 or ddz != 0 or not _swing_init):
 		var per := float(_Rule.value(&"limb_swing_per_block"))
 		var amp := float(_Rule.value(&"limb_swing_amp"))
 		if per > 0 and amp > 0:
-			data["_swing"] = float(data.get("_swing", 0)) + Vector2(ddx, ddz).length() * per
+			data["_swing"] = float(data.get("_swing", 0)) + sqrt(ddx * ddx + ddz * ddz) * per
 			_ModelBuilder.apply_swing(_visual, float(data["_swing"]), amp)
 		_swing_init = true
 	_last_pos = global_position

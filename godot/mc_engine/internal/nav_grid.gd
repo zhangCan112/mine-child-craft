@@ -56,6 +56,11 @@ static func bind_world(w, cols: Dictionary) -> void:
 	_pal_flags_cache.clear()
 	_Nav3D.bind_world(w, cols)
 
+static func columns_for_world() -> Variant:
+	if _bound_world == Mc.world and Mc.world != null:
+		return _bound_cols
+	return null
+
 static func _ensure_listeners() -> void:
 	if Mc.world != null and _shared_world != Mc.world:
 		if _shared_world != null and is_instance_valid(_shared_world) \

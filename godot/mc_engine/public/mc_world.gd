@@ -89,6 +89,12 @@ var _light_cols: Dictionary = {}
 var _light_block: Dictionary = {}
 
 var _sky_factor: float = 1.0
+var _sky_f_tick: int = -1
+var _sky_f_tod: int = -1
+var _sky_f_w: float = -1.0
+var _sky_f_cb_h: int = 0
+var _sky_f_cb_o: int = 0
+var _sky_f_val: float = 1.0
 
 var _env: WorldEnvironment = null
 var _underwater: bool = false
@@ -687,13 +693,31 @@ func get_block_light(pos: Vector3i) -> int:
 	var i := _cell_index(pos)
 	return sec.block_light[i]
 
+func _cached_sky_factor() -> float:
+	var t_now: int = int(Mc.clock.tick_count)
+	var tod: int = int(Mc.clock.time_of_day)
+	var wm: float = _Weather.sky_mult()
+	var cb: Callable = Mc.hooks.get_hook(&"rule") if Mc.hooks != null else Callable()
+	var cb_h: int = cb.hash()
+	var cb_o: int = cb.get_object_id()
+	if t_now > 0 and t_now == _sky_f_tick and tod == _sky_f_tod and wm == _sky_f_w \
+			and cb_h == _sky_f_cb_h and cb_o == _sky_f_cb_o:
+		return _sky_f_val
+	_sky_f_tick = t_now
+	_sky_f_tod = tod
+	_sky_f_w = wm
+	_sky_f_cb_h = cb_h
+	_sky_f_cb_o = cb_o
+	_sky_f_val = Mc.clock.sky_light_factor() * wm
+	return _sky_f_val
+
 func get_sky_light(pos: Vector3i) -> int:
 	if not _WorldTopology.in_world(pos.y):
 		return 0
 	var col = _columns.get(_WorldTopology.chunk_of(pos))
 	if col == null:
 		return 0
-	var f: float = Mc.clock.sky_light_factor() * _Weather.sky_mult()
+	var f: float = _cached_sky_factor()
 	var sec = col.section_at(_WorldTopology.section_of(pos.y))
 	if sec == null:
 		var p0 := _WorldTopology.in_chunk(pos)

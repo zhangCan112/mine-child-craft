@@ -8,6 +8,7 @@ const _KIND_INT := 2
 
 static var _values: Dictionary = {}
 static var _rule_overrides: Dictionary = {}
+static var rev: int = 0
 
 static func override_for(rule_key: StringName) -> Variant:
 	if rule_key == _KEY_DEFAULTS or rule_key == _KEY_MAP:
@@ -37,6 +38,7 @@ static func set_rule(name: StringName, raw_val: Variant) -> bool:
 		var mapped_v: Variant = _dict_get(map, name)
 		if mapped_v is String or mapped_v is StringName:
 			_rule_overrides[StringName(mapped_v)] = val
+	rev += 1
 	if Mc.events != null:
 		Mc.events.emit(&"gamerule_changed", [name, val])
 	return true
@@ -65,6 +67,7 @@ static func restore(data: Dictionary, _version: int = 1) -> bool:
 static func reset() -> void:
 	_values.clear()
 	_rule_overrides.clear()
+	rev += 1
 
 static func _defaults_table() -> Dictionary:
 	var v: Variant = _read_rule_hook(_KEY_DEFAULTS)

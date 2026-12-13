@@ -35,20 +35,22 @@ static func level_of(store: Dictionary, id: StringName) -> int:
 		return 0
 	return int((store[id] as Dictionary).get("amplifier", 0)) + 1
 
+const _EMPTY_MODS := {
+	"speed_mult": 1.0,
+	"damage_mult": 1.0,
+	"damage_add": 0,
+	"damage_taken_mult": 1.0,
+	"mining_mult": 1.0,
+	"jump_add": 0,
+	"fire_immune": false,
+	"water_breathing": false,
+	"slow_fall": false,
+}
+
 static func tick_host(store: Dictionary, host: Node, tick_n: int, is_player: bool) -> Dictionary:
-	var mods := {
-		"speed_mult": 1.0,
-		"damage_mult": 1.0,
-		"damage_add": 0,
-		"damage_taken_mult": 1.0,
-		"mining_mult": 1.0,
-		"jump_add": 0,
-		"fire_immune": false,
-		"water_breathing": false,
-		"slow_fall": false,
-	}
 	if store.is_empty():
-		return mods
+		return _EMPTY_MODS
+	var mods := _EMPTY_MODS.duplicate()
 	var table_v: Variant = _Rule.value(&"status_effects")
 	var table: Dictionary = table_v if table_v is Dictionary else {}
 	var gone: Array[StringName] = []
