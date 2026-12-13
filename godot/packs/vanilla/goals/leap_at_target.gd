@@ -3,9 +3,13 @@ extends McGoal
 
 const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
+const MIN_LEAP_DIST := 1.5
+
 @export var leap_dist := 4.0
 @export var cooldown := 40
 @export var is_target_goal := false
+
+var _air_ticks := 0
 
 func _init() -> void:
 	controls = McGoal.JUMP
@@ -13,26 +17,39 @@ func _init() -> void:
 func _leap_dist() -> float:
 	return _RU.number(&"spider_leap_dist", leap_dist)
 
+func _cooled(e: McEntity) -> bool:
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	if now < int(e.data.get(&"leap_cd_until", 0)):
+		return false
+	if not e.data.has(&"leap_cd_until") and int(e.data.get(&"leap_cd", 0)) != 0:
+		return false
+	return true
+
 func can_start(e: McEntity) -> bool:
-	if int(e.data.get(&"leap_cd", 0)) != 0 or not e.is_on_floor():
+	if not _cooled(e) or not e.is_on_floor():
 		return false
 	var t := e.target()
 	if t == null or not is_instance_valid(t):
 		return false
-	return e.global_position.distance_to(t.global_position) <= _leap_dist()
+	var d := e.global_position.distance_to(t.global_position)
+	return d <= _leap_dist() and d >= MIN_LEAP_DIST
 
 func can_continue(e: McEntity) -> bool:
-	var t := e.target()
-	return t != null and is_instance_valid(t)
+	return _air_ticks < 20 and not (e.is_on_floor() and _air_ticks > 2)
 
 func start(e: McEntity) -> void:
 	_leap(e)
-	e.data[&"leap_cd"] = int(_RU.number(&"spider_leap_cooldown", float(cooldown)))
+	var cd := int(_RU.number(&"spider_leap_cooldown", float(cooldown)))
+	if Mc.clock != null:
+		e.data[&"leap_cd_until"] = int(Mc.clock.tick_count) + cd
+	e.data[&"leap_cd"] = cd
+	_air_ticks = 0
 
 func stop(e: McEntity) -> void:
 	pass
 
 func tick(e: McEntity) -> void:
+	_air_ticks += 1
 	var cd := int(e.data.get(&"leap_cd", 0))
 	if cd > 0:
 		e.data[&"leap_cd"] = cd - 1

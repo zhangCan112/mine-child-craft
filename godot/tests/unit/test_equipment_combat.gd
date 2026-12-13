@@ -287,8 +287,8 @@ func test_bow_fire_consumes_arrow() -> void:
 	if arrow_e != null:
 		assert_almost_eq(float(arrow_e.data.get("damage", 0.0)), 9.0, 0.001,
 			"满蓄伤害 = bow_max_damage 9")
-		assert_almost_eq(arrow_e.velocity.z, -3.0, 0.05,
-			"满蓄初速 = bow_max_speed 3 沿视线")
+		assert_almost_eq(arrow_e.velocity.z, -60.0, 0.5,
+			"满蓄初速 = bow_max_speed 3 格/刻 × 20 沿视线（velocity = _v × 20）")
 		assert_eq(arrow_e.data.get("owner"), p, "owner = 玩家")
 	assert_eq(int(p.inventory.get_slot(1).count), 4, "消耗 1 支箭")
 	p.set("_game_mode", &"creative")

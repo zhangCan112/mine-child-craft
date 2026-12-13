@@ -58,7 +58,7 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 	if state.def_id == _TNT and _is_item(tool, _FLINT):
 		Mc.world.edit(pos, _AirState.new(), &"pack")
 		Mc.entities.spawn(_TNT, Vector3(pos) + Vector3(0.5, 0.1, 0.5),
-			{"fuse": int(_rule(&"tnt_fuse_ticks", 80))})
+			{"fuse": int(_rule(&"tnt_fuse_ticks", 80)), "block_id": _TNT})
 		_wear_tool(player, tool)
 		return true
 	return false

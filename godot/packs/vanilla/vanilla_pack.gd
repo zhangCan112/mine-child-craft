@@ -463,9 +463,24 @@ func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
 	var arr: Array = xp_v
 	return _loot_rng().randi_range(int(arr[0]), int(arr[1]))
 
-func _on_damage_amount(target, amount: float, _source: Dictionary) -> float:
+func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
+	var atk: Variant = source.get("attacker") if source is Dictionary else null
+	if atk is McEntity and is_instance_valid(atk) and target != null \
+			and is_instance_valid(target) and (atk as McEntity).def != null:
+		var aid: StringName = (atk as McEntity).def.id
+		if target.has_method("add_effect"):
+			if aid == &"minecraft:husk":
+				target.call("add_effect", &"minecraft:hunger", 140, 0)
+			elif aid == &"minecraft:bee":
+				target.call("add_effect", &"minecraft:poison", 200, 0)
+		if aid == &"minecraft:bee" and target is Node3D:
+			for b_v in Mc.entities.overlap((atk as McEntity).global_position, 16.0):
+				var b := b_v as McEntity
+				if b != null and b != atk and is_instance_valid(b) \
+						and b.def != null and b.def.id == &"minecraft:bee":
+					b.data["hurt_by"] = target
 	if target is McEntity and (target as McEntity).def != null \
 			and (target as McEntity).def.id == &"minecraft:armadillo" \
 			and bool((target as McEntity).data.get("shell", false)):
@@ -476,7 +491,13 @@ func _on_damage_amount(target, amount: float, _source: Dictionary) -> float:
 func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 	if e == null or e.def == null:
 		return []
+	if bool(e.data.get("no_loot", false)):
+		return []
+	if e.def.id == &"minecraft:slime" or e.def.id == &"minecraft:slime_medium":
+		return []
 	var entries := _entity_loot_table(String(e.def.id))
+	var sheared := e.def.id == &"minecraft:sheep" \
+		and bool(e.data.get("sheared", false))
 	var by_player: bool = ctx.get("last_attacker") is McPlayer
 	var looting := int(ctx.get("looting_level", 0))
 	var out: Array = []
@@ -486,6 +507,9 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 		var entry: Dictionary = entry_v
 		if bool(entry.get("requires_player_kill", false)) and not by_player:
 			continue
+		var id := StringName(String(entry.get("item", "")))
+		if sheared and String(id).ends_with("wool"):
+			continue
 		var chance := float(entry.get("chance", 1.0))
 		if chance < 1.0 and _loot_rng().randf() >= chance:
 			continue
@@ -494,7 +518,6 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 		var n := _loot_rng().randi_range(lo, hi) + looting * int(entry.get("looting_bonus", 0))
 		if n <= 0:
 			continue
-		var id := StringName(String(entry.get("item", "")))
 		if bool(ctx.get("burning", false)) and entry.has("cooked_item"):
 			id = StringName(String(entry.get("cooked_item", "")))
 		if not Mc.items.has(id):
@@ -505,18 +528,26 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 func _entity_loot_table(id: String) -> Array:
 	if _entity_loot.has(id):
 		return _entity_loot[id]
-	var res: Variant = load("res://packs/vanilla/loot/entities/%s.json" % id.trim_prefix("minecraft:"))
+	var p := "res://packs/vanilla/loot/entities/%s.json" % id.trim_prefix("minecraft:")
 	var arr: Array = []
-	if res is JSON and (res as JSON).data is Array:
-		arr = (res as JSON).data
+	if ResourceLoader.exists(p):
+		var res: Variant = load(p)
+		if res is JSON and (res as JSON).data is Array:
+			arr = (res as JSON).data
 	_entity_loot[id] = arr
 	return arr
 
 func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _player) -> bool:
 	return true
 
+const _FLEX_GROUND_SPAWNERS: Array[StringName] = [&"minecraft:rabbit", &"minecraft:polar_bear",
+	&"minecraft:wolf", &"minecraft:fox", &"minecraft:goat", &"minecraft:armadillo"]
+const _FLEX_GROUNDS: Array[StringName] = [&"minecraft:sand", &"minecraft:snow_block",
+	&"minecraft:podzol", &"minecraft:dirt", &"minecraft:coarse_dirt", &"minecraft:mycelium",
+	&"minecraft:stone"]
+
 func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
-	if def == null or def.category == &"aquatic":
+	if def == null:
 		return false
 	var rules := Mc.hooks.get_hook(&"rule")
 	var has_r := rules.is_valid()
@@ -526,11 +557,23 @@ func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 	if not bool(ctx.get("from_generation", false)) \
 			and int(ctx.get("category_count", 0)) >= cap:
 		return false
+	if def.category == &"aquatic":
+		return bool(ctx.get("in_water", false))
+	if def.category == &"ambient":
+		return not bool(ctx.get("is_surface", false)) \
+			and int(ctx.get("sky_light", 0)) == 0 \
+			and int(ctx.get("block_light", 0)) <= 3
 	if def.category != &"hostile":
-		if has_r and bool(rules.call(&"spawn_passive_grass_only", false)) \
-				and ctx.get("ground", &"") != &"minecraft:grass_block":
-			return false
-		return true
+		var ground := StringName(String(ctx.get("ground", &"")))
+		if ground == &"minecraft:grass_block":
+			return true
+		if has_r and not bool(rules.call(&"spawn_passive_grass_only", false)):
+			return true
+		return _FLEX_GROUND_SPAWNERS.has(def.id) \
+			and _FLEX_GROUNDS.has(ground)
+	if not bool(ctx.get("is_surface", false)):
+		return int(ctx.get("sky_light", 0)) == 0 \
+			and int(ctx.get("block_light", 0)) == 0
 	if int(ctx.get("block_light", 0)) != 0:
 		return false
 	var sky := int(ctx.get("sky_light", 0))
@@ -539,8 +582,6 @@ func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 		return false
 	var roll_max: int = int(rules.call(&"spawn_sky_roll_max", 0)) if has_r else 0
 	if sky > _loot_rng().randi_range(0, roll_max):
-		return false
-	if not bool(ctx.get("is_surface", false)):
 		return false
 	return true
 
@@ -639,27 +680,44 @@ func _on_furnace_world_ended() -> void:
 	_furnaces.clear()
 
 func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
+	if entity == null or entity.def == null:
+		return
 	var attacker: Variant = source.get("attacker") if source is Dictionary else null
-	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity:
+	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	var revenge: int = int(rule_cb.call(&"revenge_duration_ticks", 400)) \
+		if rule_cb.is_valid() else 400
+	var panic: int = int(rule_cb.call(&"panic_duration_ticks", 100)) \
+		if rule_cb.is_valid() else 100
+	entity.data["hurt_until"] = tick + revenge
+	entity.data["panic_until"] = tick + panic
+	var owner_hit := false
+	if bool(entity.data.get("tamed", false)):
+		var owner_v: Variant = entity.data.get("owner")
+		if owner_v is int:
+			owner_hit = attacker is Node3D and is_instance_valid(attacker) \
+				and (attacker as Node3D).get_instance_id() == int(owner_v)
+		else:
+			owner_hit = attacker == owner_v
+	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity \
+			and not owner_hit:
 		entity.data["hurt_by"] = attacker
-	if entity != null and entity.def != null and entity.def.id == &"minecraft:enderman":
+	if entity.def.id == &"minecraft:enderman":
 		entity.data["angry"] = true
 		entity.data["tp_cd"] = 0
-	if entity != null and entity.def != null and entity.def.id == &"minecraft:wolf" \
+	if entity.def.id == &"minecraft:wolf" and not owner_hit \
 			and (attacker is McPlayer or attacker is McEntity):
-		var rule_cb2 := Mc.hooks.get_hook(&"rule")
-		var radius: float = rule_cb2.call(&"wolf_pack_radius", 0.0) if rule_cb2.is_valid() else 0.0
+		var radius: float = rule_cb.call(&"wolf_pack_radius", 0.0) if rule_cb.is_valid() else 0.0
 		if radius > 0.0:
 			for other_v in Mc.entities.overlap(entity.global_position, radius):
 				var other := other_v as McEntity
 				if other != null and other != entity and other.def != null \
 						and other.def.id == &"minecraft:wolf":
 					other.data["hurt_by"] = attacker
-	if entity != null and entity.def != null and entity.def.id == &"minecraft:polar_bear" \
+	if entity.def.id == &"minecraft:polar_bear" \
 			and bool(entity.data.get("baby", false)) \
 			and (attacker is McPlayer or attacker is McEntity):
-		var rule_cb3 := Mc.hooks.get_hook(&"rule")
-		var cub_r: float = rule_cb3.call(&"polar_bear_cub_radius", 0.0) if rule_cb3.is_valid() else 0.0
+		var cub_r: float = rule_cb.call(&"polar_bear_cub_radius", 0.0) if rule_cb.is_valid() else 0.0
 		if cub_r > 0.0:
 			for bear_v in Mc.entities.overlap(entity.global_position, cub_r):
 				var bear := bear_v as McEntity
@@ -667,6 +725,18 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 						and bear.def.id == &"minecraft:polar_bear" \
 						and not bool(bear.data.get("baby", false)):
 					bear.data["hurt_by"] = attacker
+	if attacker is McPlayer and is_instance_valid(attacker) and not owner_hit:
+		var prot: float = rule_cb.call(&"wolf_pack_radius", 16.0) if rule_cb.is_valid() else 16.0
+		if prot > 0.0:
+			for w_v in Mc.entities.overlap(entity.global_position, prot):
+				var w := w_v as McEntity
+				if w == null or w == entity or w.def == null \
+						or w.def.id != &"minecraft:wolf" \
+						or not bool(w.data.get("tamed", false)) \
+						or bool(w.data.get("sitting", false)) \
+						or w.target() != null:
+					continue
+				w.data["target"] = entity
 
 func _on_entity_spawned(e: McEntity) -> void:
 	if e == null or e.def == null:
@@ -679,7 +749,28 @@ func _on_entity_spawned(e: McEntity) -> void:
 			if vis != null:
 				vis.scale = Vector3(0.5, 0.5, 0.5)
 	elif e.def.id == &"minecraft:horse" or e.def.id == &"minecraft:donkey":
-		e.heal(float(e.rng.randi_range(15, 30)) - e.health)
+		var hp := float(e.rng.randi_range(15, 30))
+		e.data["max_health"] = hp
+		e.data["require_saddle"] = false
+		e.heal(hp)
+	elif e.def.id == &"minecraft:zombie":
+		var roll := RandomNumberGenerator.new()
+		roll.seed = hash([Mc.world.seed if Mc.world != null else 0,
+			String(e.def.id), e.get_instance_id()])
+		if roll.randf() < 0.05:
+			e.data["baby"] = true
+	elif e.def.id == &"minecraft:stray":
+		e.data["proj_effects"] = [{"id": "minecraft:slowness", "duration": 600, "amplifier": 0}]
+	elif e.def.id == &"minecraft:bogged":
+		e.data["proj_effects"] = [{"id": "minecraft:poison", "duration": 80, "amplifier": 0}]
+	elif e.def.id == &"minecraft:turtle" or e.def.id == &"minecraft:frog":
+		e.data["amphibious"] = true
+	elif e.def.id == &"minecraft:axolotl":
+		e.data["dry_limit_ticks"] = 6000
+	elif e.def.id == &"minecraft:dolphin":
+		e.data["air_breather"] = true
+		e.data["submerged_limit_ticks"] = 4800
+		e.data["dry_limit_ticks"] = 2400
 
 func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 	if entity == null or entity.def == null:

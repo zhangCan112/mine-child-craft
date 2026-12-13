@@ -7,6 +7,9 @@ const ORBIT_MIN := 8.0
 const ORBIT_MAX := 12.0
 const DIVE_DIST := 12.0
 const RISE_H := 8.0
+const ORBIT_H := 8.0
+const ORBIT_SPIN := TAU / 80.0
+const DIVE_MAX_TICKS := 60
 const WANDER_GROUND_MIN := 2.0
 const WANDER_GROUND_MAX := 8.0
 const WANDER_PROBE := 12
@@ -19,6 +22,7 @@ const WANDER_PROBE := 12
 
 var _angle := 0.0
 var _wander_left := 0
+var _dive_ticks := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE
@@ -32,11 +36,13 @@ func can_continue(e: McEntity) -> bool:
 func start(e: McEntity) -> void:
 	_angle = e.rng.randf() * TAU
 	_wander_left = 0
+	_dive_ticks = 0
 	e.data[&"speed_mult"] = speed_mult
 	e.play_anim(&"fly")
 
 func stop(e: McEntity) -> void:
 	e.data.erase("wish3d")
+	e.data.erase("look_at")
 	e.data.erase("diving")
 	e.data.erase(&"speed_mult")
 
@@ -55,30 +61,42 @@ func tick(e: McEntity) -> void:
 	var d := e.global_position.distance_to(center) if has_t else INF
 	if int(e.data.get(&"dive_cd", 0)) > 0:
 		e.data.erase("diving")
+		_dive_ticks = 0
 		e.data[&"speed_mult"] = speed_mult
 		e.data["wish3d"] = (_orbit_point(center) + Vector3(0, RISE_H, 0) - e.global_position).normalized()
 		return
 	if has_t and d <= DIVE_DIST:
+		_dive_ticks += 1
 		var aim := center + Vector3(0, 1.0, 0)
 		e.data["diving"] = true
 		e.data[&"speed_mult"] = _RU.number(&"phantom_dive_speed_mult", 1.0)
 		e.data["wish3d"] = (aim - e.global_position).normalized()
+		e.data["look_at"] = aim
+		if _dive_ticks > DIVE_MAX_TICKS or e.is_on_wall():
+			e.data.erase("diving")
+			_dive_ticks = 0
+			e.data[&"dive_cd"] = int(_RU.number(&"phantom_dive_cooldown", 40.0))
 		return
 	e.data.erase("diving")
+	_dive_ticks = 0
 	e.data[&"speed_mult"] = speed_mult
 	var toward := _orbit_point(center) - e.global_position
 	if toward.length() < 0.01:
 		e.data["wish3d"] = Vector3.ZERO
 		return
-	e.data["wish3d"] = toward.normalized()
+	var dir := toward.normalized()
+	e.data["wish3d"] = dir
+	e.data["look_at"] = e.global_position + dir
 
 func _orbit_point(center: Vector3) -> Vector3:
-	_angle += TAU / 40.0
+	_angle += ORBIT_SPIN
 	var radius := (ORBIT_MIN + ORBIT_MAX) * 0.5
-	return center + Vector3(cos(_angle) * radius, 2.0, sin(_angle) * radius)
+	return center + Vector3(cos(_angle) * radius, ORBIT_H, sin(_angle) * radius)
 
 func _tick_wander(e: McEntity) -> void:
 	_wander_left -= 1
+	if e.is_on_wall():
+		_wander_left = 0
 	if _wander_left <= 0:
 		_wander_left = int(_RU.number(&"wander_interval", 120.0))
 		var d := _RU.number(&"wander_dist", 10.0)
@@ -92,6 +110,7 @@ func _tick_wander(e: McEntity) -> void:
 		var w := point - e.global_position
 		if w.length() > 0.01:
 			e.data["wish3d"] = w.normalized()
+			e.data["look_at"] = point
 	e.data[&"speed_mult"] = speed_mult
 
 func _ground_y(e: McEntity) -> float:

@@ -5,16 +5,50 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 @export var speed_mult := 1.0
 @export var angry_gate := false
-@export var dive_gate := false
-@export var die_on_hit := false
+@export var dive_gate := false:
+	set(v):
+		dive_gate = v
+		if v:
+			controls = McGoal.LOOK
+@export var die_on_hit := false:
+	set(v):
+		die_on_hit = v
+		if v:
+			controls = McGoal.LOOK
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)
 var _nav_active := false
 var _repath_cd := 0
+var _unseen_ticks := 0
+var _last_seen := Vector3.ZERO
 
 func _init() -> void:
 	controls = McGoal.MOVE | McGoal.LOOK
+
+func _is_owned_target(e: McEntity, t: Node3D) -> bool:
+	if not bool(e.data.get("tamed", false)):
+		return false
+	var v: Variant = e.data.get("owner")
+	var o: Node = null
+	if v is int:
+		var n: Variant = instance_from_id(int(v))
+		if n is Node:
+			o = n as Node
+	elif v is Node:
+		o = v as Node
+	return o != null and t == o
+
+func _fluid_at(p: Vector3) -> bool:
+	var st := Mc.world.get_block(Vector3i(floori(p.x), floori(p.y + 0.1), floori(p.z)))
+	return st != null and st.def() != null and st.def().is_fluid and st.def().light_emission == 0
+
+func _in_water(e: McEntity) -> bool:
+	var p := e.global_position
+	if _fluid_at(p):
+		return true
+	var st := Mc.world.get_block(Vector3i(floori(p.x), floori(p.y + e.def.hitbox.y * 0.6), floori(p.z)))
+	return st != null and st.def() != null and st.def().is_fluid and st.def().light_emission == 0
 
 func can_start(e: McEntity) -> bool:
 	_sync_controls(e)
@@ -24,6 +58,8 @@ func can_start(e: McEntity) -> bool:
 		return false
 	var t := e.target()
 	if t == null or not _alive(t):
+		return false
+	if _is_owned_target(e, t):
 		return false
 	var d := e.global_position.distance_to(t.global_position)
 	if d > e.def.follow_range or not e.can_see(_aim(t)):
@@ -39,7 +75,26 @@ func _aim(t: Node3D) -> Vector3:
 
 func can_continue(e: McEntity) -> bool:
 	_sync_controls(e)
-	return can_start(e)
+	if angry_gate and not bool(e.data.get("angry", false)):
+		return false
+	if dive_gate and not bool(e.data.get("diving", false)):
+		return false
+	var t := e.target()
+	if t == null or not _alive(t):
+		return false
+	if _is_owned_target(e, t):
+		return false
+	var d := e.global_position.distance_to(t.global_position)
+	if d > e.def.follow_range * 1.2:
+		return false
+	if e.can_see(_aim(t)):
+		_unseen_ticks = 0
+		_last_seen = t.global_position
+	else:
+		_unseen_ticks += 1
+		if _unseen_ticks >= 40:
+			return false
+	return true
 
 func _sync_controls(e: McEntity) -> void:
 	var flyer := e.def != null and e.def.physics_kind == &"flyer"
@@ -47,8 +102,14 @@ func _sync_controls(e: McEntity) -> void:
 
 func start(e: McEntity) -> void:
 	e.data[&"cd_melee_attack"] = 0
-	e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
+	if not is_equal_approx(speed_mult, 1.0):
+		e.data[&"speed_mult"] = speed_mult
+	else:
+		e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
 	e.play_anim(&"walk")
+	_unseen_ticks = 0
+	var t := e.target()
+	_last_seen = t.global_position if t != null and is_instance_valid(t) else e.global_position
 	_nav_active = false
 	_repath_cd = 0
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
@@ -60,9 +121,11 @@ func stop(e: McEntity) -> void:
 		e.nav_finished.disconnect(_on_nav_done)
 	_nav_active = false
 	_repath_cd = 0
+	_unseen_ticks = 0
 	e.stop_nav()
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 	e.data.erase("look_at")
+	e.data.erase("wish3d")
 
 func tick(e: McEntity) -> void:
 	var cd := int(e.data.get(&"cd_melee_attack", 0))
@@ -70,7 +133,7 @@ func tick(e: McEntity) -> void:
 		e.data[&"cd_melee_attack"] = cd - 1
 	_repath_cd = maxi(0, _repath_cd - 1)
 	var t := e.target()
-	if t == null:
+	if t == null or not is_instance_valid(t):
 		return
 	e.data["look_at"] = _aim(t)
 	if e.def.physics_kind == &"flyer":
@@ -83,20 +146,31 @@ func tick(e: McEntity) -> void:
 			var dmg_fly := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
 			t.damage(dmg_fly, {"kind": &"attack", "attacker": e})
 			e.data[&"cd_melee_attack"] = _cooldown(e)
+			e.data["_atk_anim"] = 8.0
+			e.play_anim(&"attack")
 			if die_on_hit:
 				e.damage(999.0, {"kind": &"attack", "attacker": e})
 			e.data.erase("diving")
 			e.data[&"dive_cd"] = int(_RU.number(&"phantom_dive_cooldown", 40.0))
 		return
 	var d := e.global_position.distance_to(t.global_position)
+	if _in_water(e):
+		var wd := _aim(t) - e.global_position
+		if wd.length() > 0.01:
+			e.data["wish3d"] = wd.normalized()
 	if d <= _reach(e) and cd == 0:
 		var dmg := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
 		t.damage(dmg, {"kind": &"attack", "attacker": e})
 		e.data[&"cd_melee_attack"] = _cooldown(e)
+		e.data["_atk_anim"] = 8.0
+		e.play_anim(&"attack")
 		if die_on_hit:
 			e.damage(999.0, {"kind": &"attack", "attacker": e})
 	elif d > _reach(e):
-		_nav_to_cell(e, t.global_position)
+		var chase := t.global_position
+		if _unseen_ticks > 0 and _last_seen != Vector3.ZERO:
+			chase = _last_seen
+		_nav_to_cell(e, chase)
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))

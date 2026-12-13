@@ -7,6 +7,7 @@ const _GoalSelector := preload("res://mc_engine/internal/goal_selector.gd")
 const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
 const _Combat := preload("res://mc_engine/internal/combat.gd")
+const _EquipCombat := preload("res://mc_engine/internal/equipment_combat.gd")
 const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const _Fluid := preload("res://mc_engine/internal/fluid_engine.gd")
 const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
@@ -167,7 +168,7 @@ signal nav_finished(reached: bool)
 func _ready() -> void:
 	if def == null:
 		def = McEntityDef.new()
-	_health = def.max_health
+	_health = _max_hp()
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		collision_layer = McEntities.LAYER_ITEM
 	elif def.kind == &"projectile":
@@ -252,7 +253,13 @@ func _on_clock_tick(_n: int) -> void:
 		or (Mc.world != null and _ChunkView.is_pending(
 			Mc.world.chunk_of(_Topo.floor_pos(global_position)))))
 	if not _frozen and _dying_left <= 0:
-		if _selector != null and _selector.size() > 0:
+		var ridden: bool = data.has("rider") and is_instance_valid(data.get("rider"))
+		if def.kind == &"mob" and bool(data.get("sitting", false)):
+			_wish = Vector3.ZERO
+			_jump_req = false
+			data.erase("wish3d")
+			stop_nav()
+		if _selector != null and _selector.size() > 0 and not ridden:
 			_selector.tick(self)
 			if _nav != null:
 				_nav.progress()
@@ -264,6 +271,9 @@ func _on_clock_tick(_n: int) -> void:
 			_wish = Vector3.ZERO
 			_jump_req = false
 			_apply_look_at(move_wish)
+		elif ridden or data.has("ride_drive"):
+			_integrate()
+			_apply_look_at(Vector3.ZERO)
 		elif def.kind == &"mob" and (_kb != Vector3.ZERO or _impulse != Vector3.ZERO):
 			_integrate()
 	if def.kind == &"mob":
@@ -299,10 +309,9 @@ func _integrate() -> void:
 		velocity = (_v + _impulse) * 20
 		_impulse = Vector3.ZERO
 		return
+	_update_in_water()
 	var aquatic := def.category == &"aquatic"
-	if aquatic:
-		_in_water = _cell_fluid(global_position + Vector3.UP * def.hitbox.y * 0.5)
-	if aquatic and _in_water:
+	if _in_water and (aquatic or (data.has("wish3d") and data["wish3d"] is Vector3)):
 		var w3: Vector3 = _wish
 		if data.has("wish3d") and data["wish3d"] is Vector3:
 			w3 = data["wish3d"]
@@ -315,6 +324,24 @@ func _integrate() -> void:
 		velocity = (_v + _impulse) * 20
 		_impulse = Vector3.ZERO
 		return
+	var ride_v: Variant = data.get("ride_drive")
+	if ride_v is Vector3:
+		var drv := ride_v as Vector3
+		var yaw_v: Variant = data.get("ride_yaw")
+		if yaw_v is float or yaw_v is int:
+			rotation.y = float(yaw_v)
+		_v.x = drv.x
+		_v.z = drv.z
+		if drv.y > 0:
+			_v.y = drv.y
+		else:
+			_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
+			if is_on_floor():
+				_v.y = maxf(_v.y, 0)
+		velocity = (_v + _impulse) * 20
+		_impulse = Vector3.ZERO
+		data.erase("ride_drive")
+		return
 	if aquatic:
 		mult *= float(mr["aq_land"])
 	var kb_drag: float = float(mr["g_drag"])
@@ -324,8 +351,15 @@ func _integrate() -> void:
 		_kb = Vector3.ZERO
 	_v.x = _wish.x * def.move_speed * mult + _kb.x
 	_v.z = _wish.z * def.move_speed * mult + _kb.z
-	if _jump_req:
+	if _jump_req and is_on_floor():
 		_v.y = float(mr["jump_v"])
+	elif aquatic and not _in_water and not bool(data.get("amphibious", false)) \
+			and bool(data.get("flop", false)) and is_on_floor() \
+			and int(data.get("_dry", 0)) >= 15 \
+			and (int(Mc.clock.tick_count) + _seq) % 16 == 0:
+		_v.y = float(mr["jump_v"]) * 0.5
+		_v.x += (rng.randf() * 2 - 1) * 0.1
+		_v.z += (rng.randf() * 2 - 1) * 0.1
 	_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
 	if _v.y < 0 and data.has("slow_fall"):
 		_v.y *= float(data["slow_fall"])
@@ -362,7 +396,14 @@ func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 		data.erase("look_at")
 	elif move_dir.length_squared() > 0.01 * 0.01:
 		flat = Vector3(move_dir.x, 0, move_dir.z)
-	if flat.length() > 0.01:
+	var head_only := false
+	if look is Vector3 and _rig.has("head") and _rig.get("head") is Node3D \
+			and move_dir.length_squared() <= 0.01 * 0.01 and flat.length() > 0.01:
+		var want_h := atan2(-flat.x, -flat.z)
+		var diff_h := wrapf(want_h - rotation.y, -PI, PI)
+		if absf(diff_h) <= PI / float(3):
+			head_only = true
+	if flat.length() > 0.01 and not head_only:
 		var want := atan2(-flat.x, -flat.z)
 		var diff := wrapf(want - rotation.y, -PI, PI)
 		var step := PI / float(4)
@@ -607,6 +648,9 @@ func _physics_process(_delta: float) -> void:
 			return
 		_slide_tick = false
 		move_and_slide()
+		var rider_v: Variant = data.get("rider")
+		if is_instance_valid(rider_v) and rider_v is Node3D:
+			(rider_v as Node3D).global_position = global_position + Vector3(0, def.hitbox.y, 0)
 
 func _tick_item_orb() -> void:
 	if _dead:
@@ -669,31 +713,53 @@ func _tick_projectile() -> void:
 			return
 	global_position = to
 	velocity = _v * 20
+	if _v.length_squared() > 0.01 * 0.01 and _visual != null and is_instance_valid(_visual):
+		_visual.rotation = Vector3(atan2(_v.y, Vector2(_v.x, _v.z).length()),
+			atan2(-_v.x, -_v.z), 0)
 	_age += 1
 	var life := int(_Rule.read(&"arrow_life_ticks", 0))
 	if life > 0 and _age >= life:
 		despawn(false)
 
+func _apply_proj_effects(target: Node3D) -> void:
+	var eff_v: Variant = data.get("effects")
+	if not (eff_v is Array) or target == null or not is_instance_valid(target):
+		return
+	if not target.has_method("add_effect"):
+		return
+	for ef_v in (eff_v as Array):
+		if not (ef_v is Dictionary):
+			continue
+		var ef := ef_v as Dictionary
+		target.call("add_effect", StringName(String(ef.get("id", ""))),
+			int(ef.get("duration", 0)), int(ef.get("amplifier", 0)))
+
 func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 	var owner_v: Variant = data.get("owner")
 	var attacker: Node3D = owner_v as Node3D if (is_instance_valid(owner_v) and owner_v is Node3D) else null
 	var dmg := float(data.get("damage", 0.0))
-	if target != null and is_instance_valid(target) and target.has_method("damage") and dmg > 0.0:
-		target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
+	if target != null and is_instance_valid(target):
+		_apply_proj_effects(target)
+		if target.has_method("damage") and dmg > 0.0:
+			target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
 	var sr := float(data.get("splash_radius", 0.0))
 	if sr > 0.0:
 		var pd := float(_Rule.read(&"potion_damage", dmg))
 		for t_v in Mc.entities.overlap(pos, sr,
 				McEntities.LAYER_PLAYER | McEntities.LAYER_ENTITY):
 			var t := t_v as Node3D
-			if t == null or not is_instance_valid(t) or t == self:
+			if t == null or not is_instance_valid(t) or t == self or t == attacker:
 				continue
 			if t.has_method("damage") and t.get("health") != null \
 					and float(t.get("health")) > 0.0 and pd > 0.0:
 				t.call("damage", pd, {"kind": &"attack", "attacker": attacker, "projectile": true})
+			_apply_proj_effects(t)
 		despawn(false)
 		return
 	if target != null:
+		despawn(false)
+		return
+	if bool(data.get("no_stick", false)):
 		despawn(false)
 		return
 	data["stuck"] = true
@@ -902,6 +968,11 @@ func damage(amount: float, source: Dictionary) -> bool:
 		amount = float(cb.call(self, amount, source))
 	if amount <= 0.0:
 		return false
+	var kind := StringName(String(source.get("kind", "")))
+	var armor := float(data.get("armor", 0.0))
+	if armor > 0.0 and kind != &"fall" and kind != &"drown" \
+			and not _EquipCombat.kind_bypasses(kind):
+		amount = _EquipCombat.reduce_damage(amount, armor, 0.0, 0, kind)
 	var full := amount
 	if _invuln > 0:
 		if amount <= _last_damage:
@@ -911,7 +982,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if _invuln == 0:
 		_invuln = int(_Rule.value(&"invulnerable_ticks"))
 	data["_last_hurt_kind"] = String(source.get("kind", ""))
-	_health = clampf(_health - amount, 0.0, def.max_health)
+	_health = clampf(_health - amount, 0.0, _max_hp())
 	hurt.emit(self, amount)
 	if Mc.events != null:
 		Mc.events.emit(&"entity_hurt", [self, amount, source])
@@ -949,11 +1020,21 @@ func _die(source: Dictionary) -> void:
 		_remove()
 
 func _settle_loot(cause: StringName) -> void:
+	if bool(data.get("no_loot", false)):
+		return
 	var drops_cb := Mc.hooks.get_hook(&"entity_drops")
 	if drops_cb.is_valid():
+		var looting := 0
+		var by_v: Variant = data.get("hurt_by")
+		if by_v is McPlayer:
+			var pl := by_v as McPlayer
+			var held := pl.inventory.get_slot(pl.selected_slot)
+			var ench_v: Variant = held.data.get("enchants", {})
+			if ench_v is Dictionary:
+				looting = int((ench_v as Dictionary).get("looting", 0))
 		var ctx := {
 			"last_attacker": data.get("hurt_by"),
-			"looting_level": 0,
+			"looting_level": looting,
 			"cause": cause,
 			"burning": bool(data.get("burning", false)) or cause == &"on_fire",
 		}
@@ -974,8 +1055,14 @@ func _settle_loot(cause: StringName) -> void:
 	if xp > 0:
 		Mc.entities.spawn(&"mc:xp_orb", global_position, {"value": xp})
 
+func _max_hp() -> float:
+	var v: Variant = data.get("max_health", 0)
+	if (v is float or v is int) and float(v) > 0.0:
+		return float(v)
+	return def.max_health
+
 func heal(amount: float) -> void:
-	_health = minf(def.max_health, _health + amount)
+	_health = minf(_max_hp(), _health + amount)
 
 func despawn(drop_loot := false) -> void:
 	if _dead:
@@ -1075,6 +1162,7 @@ func _tick_mob() -> void:
 	if _dead:
 		return
 	_effect_mods = _StatusEffects.tick_host(_effects, self, int(Mc.clock.tick_count), false)
+	_update_in_water()
 	if def.despawns:
 		_tick_despawn()
 	if def.burns_in_daylight:
@@ -1082,20 +1170,64 @@ func _tick_mob() -> void:
 	_env_tick_mob()
 	if def.category == &"aquatic":
 		_tick_drown()
+	if bool(data.get("baby", false)):
+		if _visual != null and is_instance_valid(_visual) \
+				and not data.has("swell_vec") and not data.has("swell_scale") \
+				and not data.has("squish") \
+				and _visual.scale != Vector3.ONE * 0.5:
+			_visual.scale = Vector3.ONE * 0.5
+		if int(data.get("baby_until", 0)) > 0 and Mc.clock != null \
+				and int(Mc.clock.tick_count) >= int(data["baby_until"]):
+			data.erase("baby")
+			data.erase("baby_until")
+			if _visual != null and is_instance_valid(_visual):
+				_visual.scale = Vector3.ONE
+
+func _update_in_water() -> void:
+	if def == null or Mc.world == null:
+		return
+	_in_water = _cell_fluid(global_position + Vector3.UP * def.hitbox.y * 0.5)
 
 func _cell_fluid(p: Vector3) -> bool:
 	var st := Mc.world.get_block(_Topo.floor_pos(p))
-	return st != null and st.def() != null and (st.def() as McBlockDef).is_fluid
+	return st != null and st.def() != null and (st.def() as McBlockDef).is_fluid \
+		and (st.def() as McBlockDef).light_emission == 0
 
 func _tick_drown() -> void:
+	if bool(data.get("amphibious", false)):
+		data["_dry"] = 0
+		return
+	if bool(data.get("air_breather", false)):
+		if _in_water:
+			data["_dry"] = 0
+			var sub := int(data.get("_submerged", 0)) + 1
+			data["_submerged"] = sub
+			var lim := int(data.get("submerged_limit_ticks", 0))
+			var every := int(_Rule.value(&"drown_damage_ticks"))
+			if lim > 0 and every > 0 and sub >= lim and (sub - lim) % every == 0:
+				damage(float(_Rule.value(&"drown_damage")), {"kind": &"drown"})
+		else:
+			data["_submerged"] = 0
+			var dry := int(data.get("_dry", 0)) + 1
+			data["_dry"] = dry
+			var dlim := int(data.get("dry_limit_ticks", 0))
+			var ev := int(_Rule.value(&"drown_damage_ticks"))
+			if dlim > 0 and ev > 0 and dry >= dlim and (dry - dlim) % ev == 0:
+				damage(float(_Rule.value(&"drown_damage")), {"kind": &"drown"})
+		return
+	if bool(data.get("rain_wet", false)):
+		data["_dry"] = 0
+		return
 	if _in_water:
 		data["_dry"] = 0
 		return
-	var dry := int(data.get("_dry", 0)) + 1
-	data["_dry"] = dry
+	var dry2 := int(data.get("_dry", 0)) + 1
+	data["_dry"] = dry2
 	var hold := int(_Rule.value(&"aquatic_drown_ticks"))
-	var every := int(_Rule.value(&"drown_damage_ticks"))
-	if hold > 0 and every > 0 and dry >= hold and (dry - hold) % every == 0:
+	if int(data.get("dry_limit_ticks", 0)) > 0:
+		hold = int(data.get("dry_limit_ticks", 0))
+	var every2 := int(_Rule.value(&"drown_damage_ticks"))
+	if hold > 0 and every2 > 0 and dry2 >= hold and (dry2 - hold) % every2 == 0:
 		damage(float(_Rule.value(&"drown_damage")), {"kind": &"drown"})
 
 func _tick_despawn() -> void:
@@ -1503,6 +1635,9 @@ func _restore_mats() -> void:
 
 func _tick_death() -> void:
 	_dying_left -= 1
+	if _dying_left == _death_total - 1:
+		for m in _mats:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if _visual != null and is_instance_valid(_visual) and _death_total > 0:
 		var t := 1.0 - float(_dying_left) / float(_death_total)
 		_visual.rotation.z = PI / 2 * t

@@ -6,6 +6,10 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 const RANGE := 6.0
 const FLEE_DIST := 8.0
 
+const _LOVE_FOODS_EXTRA := {
+	&"minecraft:rabbit": [&"minecraft:carrot", &"minecraft:golden_carrot", &"minecraft:dandelion"]
+}
+
 @export var mob_tag: StringName = &""
 @export var speed_mult := 1.0
 @export var is_target_goal := false
@@ -23,6 +27,28 @@ func _player() -> McPlayer:
 		return p
 	return null
 
+func _love_foods(e: McEntity) -> Array:
+	var key := e.def.id
+	var t: Variant = _RU.value(&"breed_foods", {})
+	if t is Dictionary and (t as Dictionary).has(key):
+		return (t as Dictionary)[key] as Array
+	var extra: Variant = _LOVE_FOODS_EXTRA.get(key, [])
+	return extra as Array if extra is Array else []
+
+func _holds_food(p: McPlayer, e: McEntity) -> bool:
+	var foods := _love_foods(e)
+	if foods.is_empty():
+		return false
+	var i := maxi(p.selected_slot, 0)
+	var st := p.inventory.get_slot(i)
+	if st == null or st.count <= 0:
+		return false
+	var id := st.item_id
+	for f_v: Variant in foods:
+		if StringName(String(f_v)) == id:
+			return true
+	return false
+
 func _match(e: McEntity, other: McEntity) -> bool:
 	if other == e or other.def == null or other.health <= 0.0:
 		return false
@@ -33,9 +59,16 @@ func _match(e: McEntity, other: McEntity) -> bool:
 func _scan(e: McEntity) -> Node3D:
 	if mob_tag == &"player":
 		var p := _player()
-		if p != null and e.global_position.distance_to(p.global_position) <= RANGE:
-			return p
-		return null
+		if p == null or e.global_position.distance_to(p.global_position) > RANGE:
+			return null
+		if bool(e.data.get("tamed", false)) or bool(e.data.get("trusted", false)):
+			return null
+		if p.pose == &"sneak" \
+				and (e.def.id == &"minecraft:ocelot" or e.def.id == &"minecraft:fox"):
+			return null
+		if _holds_food(p, e):
+			return null
+		return p
 	for other in Mc.entities.all():
 		if _match(e, other) and e.global_position.distance_to(other.global_position) <= RANGE:
 			return other

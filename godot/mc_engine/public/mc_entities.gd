@@ -124,8 +124,9 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 		e = (def.visual as PackedScene).instantiate() as McEntity
 	else:
 		e = McEntity.new()
-		e._build_collision()
 	e.def = def
+	if e._find_shape() == null:
+		e._build_collision()
 	e.data = data.duplicate()
 	e._seq = _seq
 	_seq += 1
@@ -289,7 +290,8 @@ func _is_persistent(e: McEntity) -> bool:
 	var k: StringName = e.def.kind
 	if k == &"item" or k == &"xp_orb" or k == &"falling_block" or k == &"tnt":
 		return true
-	return k == &"mob" and bool(e.data.get("persistent", false))
+	return k == &"mob" and (bool(e.data.get("persistent", false))
+		or bool(e.data.get("tamed", false)))
 
 func _data_to_save(data: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
@@ -300,11 +302,34 @@ func _data_to_save(data: Dictionary) -> Dictionary:
 			out[k] = {
 				"item_id": String(s.get("item_id", "")),
 				"count": int(s.get("count", 0)),
-				"data": s.get("data", {}),
+				"data": _save_safe(s.get("data", {})),
 			}
-		else:
-			out[k] = v
+			continue
+		var sv: Variant = _save_safe(v)
+		if sv != null:
+			out[k] = sv
 	return out
+
+func _save_safe(v: Variant) -> Variant:
+	if v == null or v is bool or v is int or v is float or v is String or v is StringName:
+		return v
+	if v is Dictionary:
+		var d := v as Dictionary
+		var out := {}
+		for k in d.keys():
+			var sv: Variant = _save_safe(d[k])
+			if sv != null:
+				out[k] = sv
+		return out
+	if v is Array:
+		var arr := v as Array
+		var out_arr: Array = []
+		for e_v in arr:
+			var sv2: Variant = _save_safe(e_v)
+			if sv2 != null:
+				out_arr.append(sv2)
+		return out_arr
+	return null
 
 func _load_list(list: Array) -> void:
 	for entry_v in list:

@@ -3,8 +3,20 @@ extends RefCounted
 const _Stack := preload("res://mc_engine/public/mc_stack.gd")
 
 const _RIDEABLES: Array[StringName] = [&"minecraft:horse", &"minecraft:donkey"]
+const _MILKABLE: Array[StringName] = [&"minecraft:cow", &"minecraft:mooshroom", &"minecraft:goat"]
 const _BONE_MEAL := &"minecraft:bone_meal"
 const _NOTE_BLOCK := &"minecraft:note_block"
+const _BUCKET := &"minecraft:bucket"
+const _MILK_BUCKET := &"minecraft:milk_bucket"
+const _BOWL := &"minecraft:bowl"
+const _MUSHROOM_STEW := &"minecraft:mushroom_stew"
+const _SHEARS := &"minecraft:shears"
+const _BRUSH := &"minecraft:brush"
+const _SADDLE := &"minecraft:saddle"
+const _WHITE_WOOL := &"minecraft:white_wool"
+const _RED_MUSHROOM := &"minecraft:red_mushroom"
+const _ARMADILLO_SCUTE := &"minecraft:armadillo_scute"
+const _SADDLE_BONES: Array[String] = ["Saddle", "Bridle", "ReinsL", "ReinsR"]
 
 static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
 	if player == null or entity == null or entity.def == null:
@@ -37,6 +49,8 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
 		return true
 	if player == null or stack == null or stack.is_empty():
 		return false
+	if stack.item_id == _MILK_BUCKET:
+		return _milk_bucket(player, stack)
 	if stack.item_id == _BONE_MEAL:
 		return _bone_meal(player, stack, hit)
 	return false
@@ -53,19 +67,100 @@ static func _feed_or_tame(player: McPlayer, entity: McEntity, stack: McStack) ->
 		return false
 	var id := entity.def.id
 	var held := String(stack.item_id)
+	var baby := bool(entity.data.get("baby", false))
+	if held == String(_BUCKET) and _MILKABLE.has(id) and not baby:
+		_swap(player, stack, _MILK_BUCKET)
+		return true
+	if held == String(_BOWL) and id == &"minecraft:mooshroom" and not baby:
+		_swap(player, stack, _MUSHROOM_STEW)
+		return true
+	if held == String(_SHEARS) and not baby \
+			and not bool(entity.data.get("sheared", false)):
+		if id == &"minecraft:sheep":
+			entity.data["sheared"] = true
+			_set_bones_hidden(entity, "wool*")
+			_drop_item(entity, _WHITE_WOOL, entity.rng.randi_range(1, 3))
+			return true
+		if id == &"minecraft:mooshroom":
+			entity.data["sheared"] = true
+			_set_bones_hidden(entity, "mushrooms_body")
+			_drop_item(entity, _RED_MUSHROOM, 5)
+			return true
+	if held == String(_BRUSH) and id == &"minecraft:armadillo" and not baby:
+		_drop_item(entity, _ARMADILLO_SCUTE, 1)
+		return true
+	if held == String(_SADDLE) and _RIDEABLES.has(id) and not baby \
+			and bool(entity.data.get("tamed", false)) \
+			and not bool(entity.data.get("saddled", false)):
+		_consume_held(player, stack)
+		entity.data["saddled"] = true
+		entity.data["require_saddle"] = false
+		_set_saddle_bones(entity)
+		return true
 	if not bool(entity.data.get("tamed", false)) and _tame_items(id).has(held):
 		_consume_held(player, stack)
 		if entity.rng.randf() < _tame_chance(id):
 			entity.data["tamed"] = true
 			entity.data["owner"] = player
+			entity.data["sitting"] = false
+			entity.data["persistent"] = true
+			if id == &"minecraft:wolf":
+				entity.data["max_health"] = 40.0
+				entity.heal(40.0)
 		return true
-	if bool(entity.data.get("tamed", false)):
-		return false
-	if not _breed_foods(id).has(held):
-		return false
-	_consume_held(player, stack)
-	entity.data["love"] = int(_rule(&"breed_love_ticks"))
+	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	if _breed_foods(id).has(held):
+		if bool(entity.data.get("tamed", false)) \
+				and entity.health < _max_hp_of(entity):
+			_consume_held(player, stack)
+			entity.heal(4.0)
+			return true
+		if baby or tick < int(entity.data.get("breed_cd_until", 0)) \
+				or tick < int(entity.data.get("love_until", 0)):
+			return false
+		_consume_held(player, stack)
+		var love := int(_rule(&"breed_love_ticks"))
+		entity.data["love_until"] = tick + love
+		entity.data["love"] = love
+		entity.data["persistent"] = true
+		return true
+	return false
+
+static func _max_hp_of(entity: McEntity) -> float:
+	var v: Variant = entity.data.get("max_health", 0)
+	if (v is float or v is int) and float(v) > 0.0:
+		return float(v)
+	if entity.def == null:
+		return 0.0
+	return entity.def.max_health
+
+static func _milk_bucket(player: McPlayer, stack: McStack) -> bool:
+	for eff_v in player.get_effects():
+		if eff_v is Dictionary:
+			player.remove_effect(StringName(String((eff_v as Dictionary).get("id", ""))))
+	_swap(player, stack, _BUCKET)
 	return true
+
+static func _set_bones_hidden(entity: McEntity, pattern: String) -> void:
+	for n in entity.find_children(pattern, "", true, false):
+		if n is Node3D:
+			(n as Node3D).visible = false
+
+static func _set_saddle_bones(entity: McEntity) -> void:
+	for bone in _SADDLE_BONES:
+		var n := entity.find_child(bone, true, false)
+		if n is Node3D:
+			(n as Node3D).visible = true
+
+static func _drop_item(entity: McEntity, id: StringName, count: int) -> void:
+	if count <= 0 or not Mc.items.has(id):
+		return
+	var hb := 1.0
+	if entity.def != null:
+		hb = maxf(entity.def.hitbox.y * 0.5, 0.5)
+	Mc.entities.spawn(&"mc:item",
+		entity.global_position + Vector3(0, hb, 0),
+		{"stack": {"item_id": id, "count": count, "data": {}}})
 
 static func _sleep(pos: Vector3i, player: McPlayer) -> bool:
 	if Mc.clock == null:
@@ -124,6 +219,14 @@ static func _consume_held(player: McPlayer, stack: McStack) -> void:
 		player.inventory.set_slot(slot, stack.with_count(stack.count - 1))
 	else:
 		player.inventory.set_slot(slot, _Stack.new())
+
+static func _swap(player: McPlayer, stack: McStack, next_id: StringName) -> void:
+	var slot := player.selected_slot
+	if stack.count > 1:
+		player.inventory.set_slot(slot, stack.with_count(stack.count - 1))
+		player.inventory.add(Mc.items.stack(next_id, 1))
+	else:
+		player.inventory.set_slot(slot, Mc.items.stack(next_id, 1))
 
 static func _tame_table(id: StringName) -> Dictionary:
 	var v: Variant = _rule(&"tame_foods")

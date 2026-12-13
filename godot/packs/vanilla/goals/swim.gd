@@ -34,7 +34,7 @@ func _init() -> void:
 func _cell_fluid(p: Vector3) -> bool:
 	var cell := Vector3i(floori(p.x), floori(p.y + 0.1), floori(p.z))
 	var st := Mc.world.get_block(cell)
-	return st != null and st.def() != null and st.def().is_fluid
+	return st != null and st.def() != null and st.def().is_fluid and st.def().light_emission == 0
 
 func _water_surface(e: McEntity) -> float:
 	var p := e.global_position
@@ -67,26 +67,43 @@ func can_continue(e: McEntity) -> bool:
 func start(e: McEntity) -> void:
 	_has_target = false
 	_wander_left = 0
-	e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
+	if not is_equal_approx(speed_mult, 1.0):
+		e.data[&"speed_mult"] = speed_mult
+	else:
+		e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
 	e.play_anim(&"swim")
 
 func stop(e: McEntity) -> void:
 	e.data.erase("wish3d")
 	e.data.erase("wish_y")
+	e.data.erase("flop")
 	e.data.erase(&"speed_mult")
 	_has_target = false
 
 func tick(e: McEntity) -> void:
-	e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
+	if not is_equal_approx(speed_mult, 1.0):
+		e.data[&"speed_mult"] = speed_mult
+	else:
+		e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
 	var cd := int(e.data.get(&"cd_leap", 0))
 	if cd > 0:
 		e.data[&"cd_leap"] = cd - 1
 	if bottom:
 		e.data["wish_y"] = -SINK
-	if amphibious:
-		e.data["_dry"] = 0
 	var p := e.global_position
 	_wet = _cell_fluid(p)
+	if amphibious:
+		e.data["_dry"] = 0
+		if not _wet:
+			e.data.erase("wish3d")
+			e.data.erase("wish_y")
+			e.play_anim(&"idle")
+			return
+	elif e.def != null and e.def.category == &"aquatic":
+		if _wet:
+			e.data.erase("flop")
+		else:
+			e.data["flop"] = true
 	if _leap_left > 0:
 		_leap_left -= 1
 		_write(e, Vector3.UP, p + Vector3.UP)

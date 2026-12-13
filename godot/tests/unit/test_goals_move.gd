@@ -165,7 +165,7 @@ func test_float() -> void:
 	assert_true(g.controls == McGoal.JUMP, "controls = JUMP")
 	assert_true(g.can_start(e), "脚格流体 can_start 真")
 	g.tick(e)
-	assert_eq(float(e.data.get("wish_y", 0.0)), 1.0, "wish_y == 1.0")
+	assert_almost_eq(float(e.data.get("wish_y", 0.0)), 0.15, 0.001, "wish_y == 0.15")
 	g.stop(e)
 	assert_false(e.data.has("wish_y"), "stop 清 wish_y")
 	var e2 := Mc.entities.spawn(&"minecraft:zombie", Vector3(10.5, 0.1, 10.5))

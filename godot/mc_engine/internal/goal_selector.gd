@@ -35,22 +35,20 @@ func tick(e: McEntity) -> void:
 
 func _decide(e: McEntity) -> void:
 	for s in _slots:
-		if s.running or not (s.goal as McGoal).can_start(e):
+		if s.running or not s.is_target:
 			continue
-		if s.is_target:
-			var cur := _running_target()
-			if not cur.is_empty() and int(s.priority) > int(cur.priority):
-				continue
-			if not cur.is_empty():
-				(cur.goal as McGoal).stop(e)
-				cur.running = false
-			(s.goal as McGoal).start(e)
-			s.running = true
-		elif not _conflicts(s):
-			(s.goal as McGoal).start(e)
-			s.running = true
+		var cur := _running_target()
+		if not cur.is_empty() and int(s.priority) > int(cur.priority):
+			continue
+		if not (s.goal as McGoal).can_start(e):
+			continue
+		if not cur.is_empty():
+			(cur.goal as McGoal).stop(e)
+			cur.running = false
+		(s.goal as McGoal).start(e)
+		s.running = true
 	for s in _slots:
-		if s.running or s.is_target or not (s.goal as McGoal).can_start(e):
+		if s.running or s.is_target:
 			continue
 		var victims: Array[Dictionary] = []
 		var blocked := false
@@ -66,21 +64,13 @@ func _decide(e: McEntity) -> void:
 				break
 		if blocked:
 			continue
+		if not (s.goal as McGoal).can_start(e):
+			continue
 		for v in victims:
 			(v.goal as McGoal).stop(e)
 			v.running = false
 		(s.goal as McGoal).start(e)
 		s.running = true
-
-func _conflicts(s: Dictionary) -> bool:
-	for r in _slots:
-		if not r.running:
-			continue
-		if (s.goal as McGoal).controls & (r.goal as McGoal).controls != 0:
-			return true
-		if s.is_target and r.is_target:
-			return true
-	return false
 
 func _running_target() -> Dictionary:
 	for r in _slots:

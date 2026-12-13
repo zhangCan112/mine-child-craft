@@ -7,6 +7,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 @export var velocity_key: StringName = &"slime_jump_velocity"
 @export var is_target_goal := false
 
+var _airborne := false
+
 func _init() -> void:
 	controls = McGoal.JUMP
 
@@ -34,6 +36,9 @@ func tick(e: McEntity) -> void:
 		if cd == 0 and e.is_on_floor():
 			_hop(e)
 			e.data[&"jump_cd"] = int(_RU.number(interval_key, 40.0))
+		elif e.is_on_floor() and _airborne:
+			_airborne = false
+			e.data["squish"] = 0.35
 
 func _hop(e: McEntity) -> void:
 	var dir := Vector3.ZERO
@@ -43,6 +48,9 @@ func _hop(e: McEntity) -> void:
 		dir = Vector3(to_t.x, 0, to_t.z)
 		if dir.length() > 0.01:
 			dir = dir.normalized()
+			e.data["look_at"] = t.global_position
 	var spd := _RU.number(&"slime_jump_speed", 0.0)
 	var vel := _RU.number(velocity_key, 0.0)
+	e.data["squish"] = -0.3
+	_airborne = true
 	e.launch(dir * spd * 20.0 + Vector3(0, vel * 20.0, 0))

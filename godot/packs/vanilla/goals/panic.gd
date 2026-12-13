@@ -16,6 +16,9 @@ var _flee_target := Vector3.ZERO
 var _last_pos := Vector3.ZERO
 var _stall := 0
 var _hp_at_ink := -1.0
+var _ticks_left := 0
+var _last_hp := -1.0
+var _last_panic_until := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE
@@ -25,6 +28,15 @@ func _player() -> McPlayer:
 	if p != null and is_instance_valid(p) and p.health > 0.0:
 		return p
 	return null
+
+func _duration() -> int:
+	var dur := int(_RU.number(&"panic_duration_ticks", 100.0))
+	return 100 if dur <= 0 else dur
+
+func _refresh_left(e: McEntity) -> void:
+	_ticks_left = _duration()
+	_last_hp = e.health
+	_last_panic_until = int(e.data.get("panic_until", 0))
 
 func _source(e: McEntity) -> Node3D:
 	if trigger == &"player_near":
@@ -41,15 +53,34 @@ func _source(e: McEntity) -> Node3D:
 		return v as Node3D
 	return null
 
+func _hurt_expired(e: McEntity) -> bool:
+	if trigger == &"ink" or trigger == &"player_near":
+		return false
+	if not e.data.has("panic_until"):
+		return false
+	if Mc.clock == null:
+		return false
+	return int(Mc.clock.tick_count) > int(e.data["panic_until"])
+
 func can_start(e: McEntity) -> bool:
 	if ink and _hp_at_ink >= 0.0 and e.health >= _hp_at_ink:
+		return false
+	if _hurt_expired(e):
+		e.data.erase("panic_until")
 		return false
 	return _source(e) != null and e.health > 0.0
 
 func can_continue(e: McEntity) -> bool:
 	if ink:
 		return _source(e) != null and int(e.data.get("ink", 0)) > 0
-	return can_start(e)
+	if trigger == &"player_near":
+		return can_start(e)
+	if _hurt_expired(e):
+		e.data.erase("panic_until")
+		return false
+	if _ticks_left <= 0:
+		return false
+	return _source(e) != null and e.health > 0.0
 
 func start(e: McEntity) -> void:
 	var rule_key := &"avoid_speed_mult" if trigger == &"player_near" else &"panic_speed_mult"
@@ -61,6 +92,8 @@ func start(e: McEntity) -> void:
 			e.data[&"speed_mult"] = flee
 			e.play_anim(&"walk")
 			return
+	if trigger != &"player_near":
+		_refresh_left(e)
 	e.data[&"speed_mult"] = _RU.number(rule_key, speed_mult)
 	e.play_anim(&"walk")
 	_ensure_nav(e)
@@ -77,6 +110,8 @@ func stop(e: McEntity) -> void:
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 	_flee_target = Vector3.ZERO
 	_stall = 0
+	_ticks_left = 0
+	_last_hp = -1.0
 	if e.nav_finished.is_connected(_on_nav):
 		e.nav_finished.disconnect(_on_nav)
 
@@ -94,6 +129,20 @@ func tick(e: McEntity) -> void:
 			e.data["wish3d"] = dir
 			e.data["look_at"] = e.global_position + dir
 		return
+	if trigger != &"player_near":
+		if _ticks_left > 0:
+			_ticks_left -= 1
+		if e.health < _last_hp - 0.001:
+			_last_hp = e.health
+			_ticks_left = _duration()
+		var pu := int(e.data.get("panic_until", 0))
+		if pu != _last_panic_until:
+			_last_panic_until = pu
+			_ticks_left = maxi(_ticks_left, _duration())
+		if _ticks_left <= 0:
+			e.data.erase("hurt_by")
+			e.data.erase("panic_until")
+			return
 	_ensure_nav(e)
 	_stall += 1
 	if _stall >= 10:

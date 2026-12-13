@@ -277,9 +277,10 @@
   "squid_ink_ticks": 20,
   "squid_flee_mult": 2.0,
   "_source_w9_04": "被动刷怪段（票 W9-04 契约 4/6，m1-w9-plan §1.8 表；V#38/#41 + jar worldgen/biome/plains.json 实测 2026-12-07）：mob_cap 4 类（V#41）、动物节拍 400 tick、被动只刷草方块、spawn_table_passive = plains spawners.creature 权重（sheep 12 / pig 10 / chicken 10 / cow 8 / horse 5 / donkey 1——票面列 5 种，jar 实测另有 donkey 1 一并收录）、spawn_table_ambient = jar 实测 bat 10 但留空（票契约 5：M1 平原无洞穴、原版蝙蝠洞穴生成 ⇒ 不刷，记偏差）、passive_xp 补水生 8 种（原版被动被玩家杀 1–3，⚠ 表3 未列逐种值，按 W9-01 同口径区间记偏差）",
-  "mob_cap": {"hostile": 70, "passive": 10, "ambient": 15, "aquatic": 5},
+  "mob_cap": {"hostile": 70, "passive": 10, "neutral": 10, "ambient": 15, "aquatic": 5},
   "spawn_passive_interval": 400,
   "spawn_passive_grass_only": true,
+  "spawn_cave_chance": 1.0,
   "_source_r2_10": "地形生成动物群段（票 R2-10；来源 mc-canonical-verification.md #38/#42 + jar data/minecraft/worldgen/biome/plains.json 复核 2026-12-09）：spawn_gen_passive_chance 0.1 = 生物群系字段 creature_spawn_probability 缺省值（plains.json 未写 ⇒ 0.1，约 10% 新区块带动物群；中高置信——取自 wiki Spawn § Animal spawning 与既有复核，未反编译 ChunkGenerator）；spawn_gen_group_min / max 4 / 4 = plains spawners.creature 主力四种（羊 12 / 猪 10 / 鸡 10 / 牛 8，合计权重 40/46）的 minCount–maxCount 4–4（高置信，jar 实测）；偏差：马 2–6 / 驴 1–3 的逐种区间未区分，统一 4–4；周期性刷新仍用 def.spawn_group 2–3。零包缺省 0（rule_defaults）",
   "spawn_gen_passive_chance": 0.1,
   "spawn_gen_group_min": 4,
@@ -294,7 +295,25 @@
     "minecraft:horse": 5,
     "minecraft:donkey": 1
   },
-  "spawn_table_ambient": {},
+  "spawn_table_ambient": {"minecraft:bat": 10},
+  "spawn_table_neutral": {
+    "minecraft:wolf": 4,
+    "minecraft:fox": 4,
+    "minecraft:bee": 6,
+    "minecraft:llama": 3,
+    "minecraft:goat": 3,
+    "minecraft:armadillo": 3
+  },
+  "spawn_table_aquatic": {
+    "minecraft:cod": 10,
+    "minecraft:salmon": 10,
+    "minecraft:squid": 10,
+    "minecraft:tropical_fish": 8,
+    "minecraft:pufferfish": 4,
+    "minecraft:dolphin": 2,
+    "minecraft:turtle": 3,
+    "minecraft:axolotl": 3
+  },
   "passive_xp": {
     "minecraft:cow": 2,
     "minecraft:mooshroom": 2,
@@ -613,17 +632,31 @@
   "breed_love_ticks": 600,
   "breed_foods": {
     "minecraft:cow": ["minecraft:wheat"],
+    "minecraft:mooshroom": ["minecraft:wheat"],
     "minecraft:sheep": ["minecraft:wheat"],
     "minecraft:pig": ["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"],
     "minecraft:chicken": ["minecraft:wheat_seeds"],
     "minecraft:wolf": ["minecraft:beef", "minecraft:porkchop", "minecraft:cooked_beef", "minecraft:cooked_porkchop"],
-    "minecraft:horse": ["minecraft:golden_apple", "minecraft:golden_carrot"]
+    "minecraft:horse": ["minecraft:golden_apple", "minecraft:golden_carrot"],
+    "minecraft:donkey": ["minecraft:golden_apple", "minecraft:golden_carrot"],
+    "minecraft:rabbit": ["minecraft:carrot", "minecraft:golden_carrot"],
+    "minecraft:fox": ["minecraft:sweet_berries"],
+    "minecraft:llama": ["minecraft:wheat"],
+    "minecraft:goat": ["minecraft:wheat"],
+    "minecraft:panda": ["minecraft:bamboo"],
+    "minecraft:armadillo": ["minecraft:spider_eye"],
+    "minecraft:bee": ["minecraft:wheat"],
+    "minecraft:turtle": ["minecraft:seagrass"],
+    "minecraft:axolotl": ["minecraft:tropical_fish"],
+    "minecraft:frog": ["minecraft:slime_ball"]
   },
   "tame_foods": {
     "minecraft:wolf": {"items": ["minecraft:bone"], "chance": 0.333},
     "minecraft:ocelot": {"items": ["minecraft:cod", "minecraft:salmon"], "chance": 0.333},
     "minecraft:parrot": {"items": ["minecraft:wheat_seeds"], "chance": 0.333},
-    "minecraft:horse": {"items": ["minecraft:apple", "minecraft:wheat", "minecraft:sugar"], "chance": 0.5}
+    "minecraft:horse": {"items": ["minecraft:apple", "minecraft:wheat", "minecraft:sugar"], "chance": 0.5},
+    "minecraft:donkey": {"items": ["minecraft:golden_apple", "minecraft:golden_carrot"], "chance": 0.5},
+    "minecraft:llama": {"items": ["minecraft:wheat"], "chance": 0.333}
   },
   "villager_trades": {
     "farmer": {
@@ -692,6 +725,10 @@
   "dragon_crystal_heal_per_tick": 0.1,
   "wither_max_health": 300.0,
   "wither_regen_per_tick": 0.05,
+  "_source_w1_c": "W1-C pack 侧共享段（票 mob-audit A5/A7/A8/A10/A13/A14）：panic_duration_ticks 100 / revenge_duration_ticks 400 = Panic 与 HurtByTarget 过期读点（goals/panic.gd、goals/hurt_by_target.gd）、tempt_range 10.0 = Tempt 吸引半径（goals/tempt.gd 读点）、spawn_cave_chance 1.0 = 敌对/蝙蝠地表落点失败后洞穴落点抽签（spawn_engine.gd 读点）；breed_foods 补 12 种 / tame_foods 补 donkey/llama（蜂以小麦代花、羊驼以小麦代干草块、美西螈以热带鱼代水桶，M1 简化记偏差）",
+  "tempt_range": 10.0,
+  "panic_duration_ticks": 100,
+  "revenge_duration_ticks": 400,
   "advancements": {
     "mine_wood": {"category": "mined", "key": "minecraft:oak_log", "count": 1, "parent": ""},
     "craft_table": {"category": "crafted", "key": "minecraft:crafting_table", "count": 1, "parent": "mine_wood"},

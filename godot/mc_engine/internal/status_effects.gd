@@ -42,6 +42,7 @@ const _EMPTY_MODS := {
 	"damage_taken_mult": 1.0,
 	"mining_mult": 1.0,
 	"jump_add": 0,
+	"hunger_exhaust": 0,
 	"fire_immune": false,
 	"water_breathing": false,
 	"slow_fall": false,
@@ -101,7 +102,7 @@ static func _apply(id: StringName, e: Dictionary, def: Dictionary, host: Node,
 		mods["water_breathing"] = true
 	if def.has("slow_fall"):
 		mods["slow_fall"] = true
-	_mark(host, def, lf, is_player)
+	_mark(host, def, lf, is_player, mods)
 	if def.has("instant_heal"):
 		_heal(host, float(def["instant_heal"]) * lf)
 		gone.append(id)
@@ -136,17 +137,19 @@ static func _hurt(host: Node, amount: float, min_hp: float) -> void:
 		return
 	host.call("damage", minf(amount, room), {"kind": &"magic"})
 
-static func _mark(host: Node, def: Dictionary, lf: float, is_player: bool) -> void:
+static func _mark(host: Node, def: Dictionary, lf: float, is_player: bool,
+		mods: Dictionary) -> void:
 	var d_v: Variant = host.get("data")
 	if not (d_v is Dictionary):
-		return
+		d_v = {}
 	var d := d_v as Dictionary
 	if bool(def.get("invisible", false)):
 		d["invisible"] = true
 	if bool(def.get("night_vision", false)):
 		d["night_vision"] = true
 	if is_player and def.has("exhaust_per_tick"):
-		d["hunger_exhaust"] = float(def["exhaust_per_tick"]) * lf
+		mods["hunger_exhaust"] = float(mods.get("hunger_exhaust", 0)) \
+			+ float(def["exhaust_per_tick"]) * lf
 	if def.has("shield_per_level"):
 		d["absorption"] = maxf(float(d.get("absorption", 0)),
 			float(def["shield_per_level"]) * lf)

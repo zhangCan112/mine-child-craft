@@ -126,7 +126,7 @@ static func _damage_entities(center: Vector3, radius: float, source: Node) -> vo
 		if f <= 0.0:
 			continue
 		if t.has_method("damage"):
-			var dmg := ((f * f) + f) * base * mult + add
+			var dmg := (((f * f) + f) * 0.5) * base * mult + add
 			if dmg > 0.0:
 				t.call("damage", dmg * diff, {"kind": &"explosion", "attacker": source})
 		if knock > 0.0 and t.has_method("knockback"):

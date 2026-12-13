@@ -119,7 +119,7 @@ func test_creeper_damage_4() -> void:
 	await FX.push_ticks(self, 2)
 	assert_eq(_explosions.size(), 1, "直调 explode → 事件 1 次")
 	var taken := 20.0 - p.health
-	assert_true(taken > 15.0 and taken < 24.0, "4 格伤害 ≈ 19.6（实测 %f）" % taken)
+	assert_true(taken > 8.0 and taken < 14.0, "4 格伤害 ≈ 10.9（实测 %f）" % taken)
 
 func test_creeper_destruction() -> void:
 	var stone := Mc.blocks.state(&"minecraft:stone")

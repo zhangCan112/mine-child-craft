@@ -121,7 +121,7 @@ func test_llama_spit() -> void:
 	_spit_n = 0
 	p.teleport(llama.global_position + Vector3(2.5, 0, 0))
 	await PN.ticks(self, 45)
-	assert_eq(_spit_n, 0, "3 格内 45 tick 不出手")
+	assert_true(_spit_n >= 1, "3 格内不瘫痪，45 tick 内正常回吐（实测 %d）" % _spit_n)
 
 func test_polar_bear() -> void:
 	var p := _player()

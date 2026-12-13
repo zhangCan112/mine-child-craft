@@ -15,6 +15,7 @@ const _PlayerModel := preload("res://mc_engine/internal/player_model.gd")
 const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 const _EquipCombat := preload("res://mc_engine/internal/equipment_combat.gd")
+const _MountBreed := preload("res://mc_engine/internal/mount_breed.gd")
 
 signal died(player)
 signal respawned(player)
@@ -218,17 +219,24 @@ func _physics_process(_delta: float) -> void:
 		_update_fluid_state()
 		_pre_move()
 		_gameplay_tick()
-	velocity = _v * 20
-	_sneak_clamp()
-	_motion = velocity
-	move_and_slide()
-	_post_frame()
+	var riding := _vehicle != null and is_instance_valid(_vehicle)
+	if riding:
+		_v = Vector3.ZERO
+		_fall = 0
+		velocity = Vector3.ZERO
+	else:
+		velocity = _v * 20
+		_sneak_clamp()
+		_motion = velocity
+		move_and_slide()
+		_post_frame()
 	_update_camera()
 	_update_body()
 	if _f == 2:
-		var inp := _input_dict()
-		inp["hit_ceiling"] = is_on_ceiling()
-		_v = Motor.post_tick(_v, inp, _rules(), is_on_floor())
+		if not riding:
+			var inp := _input_dict()
+			inp["hit_ceiling"] = is_on_ceiling()
+			_v = Motor.post_tick(_v, inp, _rules(), is_on_floor())
 		_f = -1
 		_jump_cd = maxi(0, _jump_cd - 1)
 		if _invuln > 0:
@@ -248,6 +256,13 @@ func _pre_move() -> void:
 		tapped = _just_pressed(&"jump")
 		_apply_look()
 	_fly_gate(tapped)
+	if _vehicle != null and is_instance_valid(_vehicle):
+		if _sneak:
+			dismount()
+		else:
+			_v = Vector3.ZERO
+			_drive_mount(mv)
+		return
 	_mv_sprint_gate()
 	_on_climbable = not _flying and _is_on_climbable()
 	_wish = Motor.horizontal(mv, rotation.y)
@@ -268,6 +283,17 @@ func _pre_move() -> void:
 
 func _mv_sprint_gate() -> void:
 	_sprint = _sprint and hunger > int(Rule.value(&"sprint_hunger_min"))
+
+func _drive_mount(mv: Vector2) -> void:
+	var jump := _jump and _vehicle is CharacterBody3D \
+			and (_vehicle as CharacterBody3D).is_on_floor()
+	var wdir := Motor.horizontal(mv, rotation.y)
+	var drv := _MountBreed.drive_vehicle(self, _vehicle, Vector2(wdir.x, wdir.z),
+		jump, _in_water)
+	if _vehicle is McEntity:
+		var ent := _vehicle as McEntity
+		ent.data["ride_drive"] = drv
+		ent.data["ride_yaw"] = rotation.y
 
 func _is_on_climbable() -> bool:
 	var tags_v: Variant = Rule.value(&"climbable_tags")
@@ -438,6 +464,7 @@ func _update_body() -> void:
 
 func _survival_tick() -> void:
 	_update_fluid_state()
+	_exhaustion += float(_effect_mods.get("hunger_exhaust", 0))
 	var hunger0 := hunger
 	var sat0 := _saturation
 	var threshold := float(Rule.value(&"exhaustion_threshold"))
@@ -700,12 +727,13 @@ func _post_frame() -> void:
 	_prev_valid = true
 
 func _rules() -> Dictionary:
+	var spd := maxf(float(_effect_mods.get("speed_mult", 1.0)), float(1) / float(8))
 	return {
 		"gravity": Rule.value(&"gravity"),
 		"vertical_drag": Rule.value(&"vertical_drag"),
-		"jump_velocity": Rule.value(&"jump_velocity"),
-		"ground_accel": Rule.value(&"ground_accel"),
-		"air_accel": Rule.value(&"air_accel"),
+		"jump_velocity": Rule.value(&"jump_velocity") + float(_effect_mods.get("jump_add", 0)),
+		"ground_accel": Rule.value(&"ground_accel") * spd,
+		"air_accel": Rule.value(&"air_accel") * spd,
 		"ground_drag": Rule.value(&"ground_drag"),
 		"air_drag": Rule.value(&"air_drag"),
 		"sprint_mult": Rule.value(&"sprint_mult"),
@@ -713,7 +741,7 @@ func _rules() -> Dictionary:
 		"water_drag": Rule.value(&"water_drag"),
 		"water_sprint_drag": Rule.value(&"water_sprint_drag"),
 		"water_gravity": Rule.value(&"water_gravity"),
-		"water_accel": Rule.value(&"water_accel"),
+		"water_accel": Rule.value(&"water_accel") * spd,
 		"water_swim_up": Rule.value(&"water_swim_up"),
 		"creative_fly_speed": Rule.value(&"creative_fly_speed"),
 		"creative_fly_vertical_speed": Rule.value(&"creative_fly_vertical_speed"),
@@ -998,11 +1026,17 @@ func mount(target: Node3D) -> bool:
 	_vehicle = target
 	_fall = 0
 	_v = Vector3.ZERO
+	if target is McEntity:
+		(target as McEntity).data["rider"] = self
 	return true
 
 func dismount() -> void:
 	if _vehicle != null and is_instance_valid(_vehicle):
 		global_position = _vehicle.global_position + Vector3(1.0, 0, 0)
+		if _vehicle is McEntity:
+			(_vehicle as McEntity).data.erase("rider")
+			(_vehicle as McEntity).data.erase("ride_drive")
+			(_vehicle as McEntity).data.erase("ride_yaw")
 	_vehicle = null
 	_fall = 0
 
@@ -1264,7 +1298,7 @@ func _fire_bow(charge_ticks: int) -> McEntity:
 		{"owner": self, "damage": power * float(Rule.value(&"bow_max_damage"))})
 	if proj == null:
 		return null
-	proj.launch(dir * power * float(Rule.value(&"bow_max_speed")))
+	proj.launch(dir * power * float(Rule.value(&"bow_max_speed")) * float(20))
 	if not creative:
 		var arrow := inventory.get_slot(arrow_slot)
 		inventory.set_slot(arrow_slot, arrow.with_count(arrow.count - 1))
@@ -1300,6 +1334,7 @@ func _mine_ctx() -> Dictionary:
 		"is_on_ground": is_on_floor(),
 		"haste": 0,
 		"mining_fatigue": 0,
+		"mining_mult": float(_effect_mods.get("mining_mult", 1.0)),
 		"creative": _game_mode == &"creative",
 	}
 

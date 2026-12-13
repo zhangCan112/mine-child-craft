@@ -5,7 +5,8 @@ const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
 const _BIOME := &"minecraft:plains"
-const _CATEGORIES: Array[StringName] = [&"hostile", &"passive", &"ambient"]
+const _CATEGORIES: Array[StringName] = [&"hostile", &"passive", &"neutral", &"ambient",
+	&"aquatic"]
 const _HOSTILE_BEAT := 1
 const _SCAN_DEPTH := 8
 const _HEAD_CELLS := 2
@@ -47,8 +48,12 @@ static func _table_key(category: StringName) -> StringName:
 	match category:
 		&"passive":
 			return &"spawn_table_passive"
+		&"neutral":
+			return &"spawn_table_neutral"
 		&"ambient":
 			return &"spawn_table_ambient"
+		&"aquatic":
+			return &"spawn_table_aquatic"
 	return &"spawn_table"
 
 static func tick(world, player: Node3D, rng: RandomNumberGenerator) -> void:
@@ -210,14 +215,24 @@ static func _try_chunk(world, cols: Dictionary, player: Node3D, c: Vector2i,
 	var col = col_v
 	var lx := rng.randi_range(0, 15)
 	var lz := rng.randi_range(0, 15)
-	var pos := _pick_y(world, col, c, lx, lz, 2)
-	if pos == Vector3.ZERO:
-		return
+	var category: StringName = cfg["category"]
+	var pos := Vector3.ZERO
+	if category == &"aquatic":
+		pos = _pick_water_y(world, col, c, lx, lz)
+		if pos == Vector3.ZERO:
+			return
+	else:
+		pos = _pick_y(world, col, c, lx, lz, 2)
+		if pos == Vector3.ZERO and (category == &"hostile" or category == &"ambient"):
+			var cave_chance := float(_Rule.value(&"spawn_cave_chance"))
+			if cave_chance > 0 and rng.randf() < cave_chance:
+				pos = _pick_cave_y(world, col, c, lx, lz, 2)
+		if pos == Vector3.ZERO:
+			return
 	var ppos: Vector3 = cfg["ppos"]
 	var d_sq := pos.distance_squared_to(ppos)
 	if d_sq < float(cfg["min_d_sq"]) or d_sq >= float(cfg["max_d_sq"]):
 		return
-	var category: StringName = cfg["category"]
 	var pi := Vector3i(pos)
 	if bool(cfg["vfast"]) and category == &"hostile":
 		var sl: int = world.get_sky_light(pi)
@@ -327,7 +342,8 @@ static func _pick_def(rng: RandomNumberGenerator, category := &"hostile", biome 
 				break
 		if id != &"" and ents._defs.has(id):
 			var def: McEntityDef = ents._defs[id]
-			if def.category == category:
+			if def.category == category \
+					or (category == &"passive" and def.category == &"neutral"):
 				return def
 		elif id != &"":
 			continue
@@ -349,7 +365,10 @@ static func _spawn_group(world, _player: Node3D, def: McEntityDef, pos: Vector3,
 			var mag := sqrt(rng.randf()) * spread * 0.5
 			var lx := clampi(int(roundf(pos.x - origin.x + cos(ang) * mag)), 0, 15)
 			var lz := clampi(int(roundf(pos.z - origin.z + sin(ang) * mag)), 0, 15)
-			p = _pick_y(world, col, c, lx, lz, int(ceilf(def.hitbox.y)))
+			if category == &"aquatic":
+				p = _pick_water_y(world, col, c, lx, lz)
+			else:
+				p = _pick_y(world, col, c, lx, lz, int(ceilf(def.hitbox.y)))
 			if p == Vector3.ZERO:
 				continue
 			var ctx := _build_ctx(world, p, col, c, lx, lz, chunk_count, category, from_generation)
@@ -365,6 +384,52 @@ static func _pick_y(world, col, c: Vector2i, lx: int, lz: int, head_cells: int) 
 	var wz: int = (c.y << 4) + lz
 	for dy in range(_SCAN_DEPTH):
 		var y := h - dy
+		if not _Topo.in_world(y - 1):
+			break
+		var foot = col.get_block(Vector3i(lx, y - 1, lz))
+		if foot == null or foot.is_air() or _opacity(foot) != 15:
+			continue
+		var ok := true
+		for k in range(maxi(head_cells, 1)):
+			if not _Topo.in_world(y + k):
+				ok = false
+				break
+			var body = col.get_block(Vector3i(lx, y + k, lz))
+			if body != null and not body.is_air() and _opacity(body) >= 15:
+				ok = false
+				break
+		if ok:
+			return Vector3(wx + 0.5, y, wz + 0.5)
+	return Vector3.ZERO
+
+static func _pick_water_y(world, col, c: Vector2i, lx: int, lz: int) -> Vector3:
+	if lx < 0 or lx > 15 or lz < 0 or lz > 15:
+		return Vector3.ZERO
+	var h: int = col.heightmap[lx + 16 * lz]
+	var wx: int = (c.x << 4) + lx
+	var wz: int = (c.y << 4) + lz
+	for dy in range(_SCAN_DEPTH):
+		var y := h - dy
+		if not _Topo.in_world(y):
+			break
+		var st = col.get_block(Vector3i(lx, y, lz))
+		if st == null or st.is_air():
+			continue
+		var d = st.def()
+		if d == null or not d.is_fluid or d.light_emission != 0:
+			return Vector3.ZERO
+		return Vector3(wx + 0.5, y, wz + 0.5)
+	return Vector3.ZERO
+
+static func _pick_cave_y(world, col, c: Vector2i, lx: int, lz: int, head_cells: int) -> Vector3:
+	if lx < 0 or lx > 15 or lz < 0 or lz > 15:
+		return Vector3.ZERO
+	var h: int = col.heightmap[lx + 16 * lz]
+	var wx: int = (c.x << 4) + lx
+	var wz: int = (c.y << 4) + lz
+	var depth := 16 * 2
+	for dy in range(depth):
+		var y := h - _SCAN_DEPTH - dy
 		if not _Topo.in_world(y - 1):
 			break
 		var foot = col.get_block(Vector3i(lx, y - 1, lz))
@@ -409,4 +474,6 @@ static func _build_ctx(world, pos: Vector3, col, c: Vector2i, lx: int, lz: int,
 	}
 	if from_generation:
 		ctx["from_generation"] = true
+	if category == &"aquatic":
+		ctx["in_water"] = true
 	return ctx

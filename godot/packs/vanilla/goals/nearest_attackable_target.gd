@@ -20,7 +20,9 @@ func _light_ok(e: McEntity) -> bool:
 	if not requires_darkness:
 		return true
 	var cell := Vector3i(floori(e.global_position.x), floori(e.global_position.y), floori(e.global_position.z))
-	return Mc.world.get_sky_light(cell) <= int(_RU.number(&"spider_hostile_sky_light", 0.0))
+	var sky := Mc.world.get_sky_light(cell)
+	var block := Mc.world.get_block_light(cell)
+	return maxi(sky, block) <= int(_RU.number(&"spider_hostile_sky_light", 0.0))
 
 func can_start(e: McEntity) -> bool:
 	if anger_on_look and not bool(e.data.get("angry", false)):
@@ -30,9 +32,7 @@ func can_start(e: McEntity) -> bool:
 		return false
 	if e.global_position.distance_to(p.global_position) > e.def.follow_range:
 		return false
-	if requires_darkness:
-		return _light_ok(e)
-	return e.can_see(p.global_position + Vector3(0, 1.0, 0))
+	return _light_ok(e) and e.can_see(p.global_position + Vector3(0, 1.0, 0))
 
 func can_continue(e: McEntity) -> bool:
 	var t := e.target()

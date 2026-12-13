@@ -12,19 +12,31 @@ static func drive_vehicle(player: McPlayer, vehicle: Node3D, move_vec: Vector2, 
 	if ent != null and ent.def != null:
 		seat = ent.def.hitbox.y
 	player.global_position = vehicle.global_position + Vector3(0, seat, 0)
+	if ent != null and not ent.data.has("saddled") \
+			and bool(ent.data.get("require_saddle", false)):
+		return Vector3.ZERO
 	var kind := _vehicle_kind(ent)
 	var speed: float = 0
+	var ride_speed: float = 0
+	if ent != null:
+		ride_speed = float(ent.data.get("ride_speed", 0))
 	if kind == &"boat":
 		if in_water:
 			speed = float(Rule.value(&"vehicle_boat_speed"))
 	elif kind == &"horse":
 		if not in_water:
 			speed = float(Rule.value(&"vehicle_horse_speed"))
+			if ride_speed > 0:
+				speed = ride_speed
 	if speed <= 0:
 		return Vector3.ZERO
 	var vy: float = 0
 	if jump and kind == &"horse" and not in_water:
 		vy = float(Rule.value(&"jump_velocity"))
+		if ent != null:
+			var ride_jump := float(ent.data.get("jump_strength", 0))
+			if ride_jump > 0:
+				vy = ride_jump
 	var dir := Vector3(move_vec.x, 0, move_vec.y)
 	if dir.length_squared() > 0:
 		dir = dir.normalized()
@@ -113,7 +125,7 @@ static func _vehicle_kind(ent: McEntity) -> StringName:
 	var sid := String(ent.def.id)
 	if sid.contains("boat"):
 		return &"boat"
-	if sid.contains("horse"):
+	if sid.contains("horse") or sid.contains("donkey"):
 		return &"horse"
 	return &""
 

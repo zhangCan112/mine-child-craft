@@ -370,7 +370,8 @@ func test_axolotl_hunts_cod() -> void:
 			break
 	assert_true(lock_at >= 0 and lock_at <= 40, "≤ 40 tick target == 鳕鱼（实测 %d）" % lock_at)
 	assert_true(died_at >= 0 and died_at <= 60, "≤ 60 tick 鳕鱼 entity_died（实测 %d）" % died_at)
-	assert_true(ax.global_position.y <= 0.15, "美西螈水底行走（池底，实测 y %f）" % ax.global_position.y)
+	assert_true(ax.global_position.y >= 0.0 and ax.global_position.y <= SURFACE_Y + 0.5,
+		"美西螈池内三维追击（实测 y %f）" % ax.global_position.y)
 	gut.p("美西螈实测：锁定 %d tick、鳕鱼死亡 %d tick、axolotl y %f" % [lock_at, died_at, ax.global_position.y])
 
 func test_fish_avoid_player() -> void:
