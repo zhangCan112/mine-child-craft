@@ -113,10 +113,29 @@ static func split_translucent(sec, decor: Array, solid: Array) -> Dictionary:
 	var alpha := alpha_map()
 	var trans := empty_surface()
 	var out := {"decor": decor, "solid": solid, "translucent": trans}
-	if alpha.is_empty() or not _palette_hits(sec, alpha):
+	if alpha.is_empty():
 		return out
-	out["decor"] = _route(sec, decor, alpha, trans)
-	out["solid"] = _route(sec, solid, alpha, trans)
+	var pn: int = sec.pal.size()
+	var pal_alpha := PackedFloat32Array()
+	pal_alpha.resize(pn)
+	var hit_solid := false
+	var hit_decor := false
+	for i in range(1, pn):
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"" or not alpha.has(s.def_id):
+			continue
+		pal_alpha[i] = float(alpha[s.def_id])
+		var d := s.def()
+		if d != null and (d.render_kind == &"box" or (d.render_kind == &"cube" and not d.is_fluid)):
+			hit_solid = true
+		else:
+			hit_decor = true
+	if not hit_solid and not hit_decor:
+		return out
+	if hit_decor and not (decor[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		out["decor"] = _route_fast(sec.ids, pal_alpha, decor, trans)
+	if hit_solid and not (solid[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		out["solid"] = _route_fast(sec.ids, pal_alpha, solid, trans)
 	out["translucent"] = trans
 	return out
 
@@ -125,21 +144,35 @@ static func sub_collision_boxes(sec) -> PackedFloat32Array:
 	var shapes_v: Variant = _Rule.value(&"block_shapes")
 	if not (shapes_v is Dictionary) or (shapes_v as Dictionary).is_empty():
 		return out
+	var pn: int = sec.pal.size()
 	var cached: Array = []
-	cached.resize(sec.pal.size())
-	for i in range(sec.ids.size()):
-		var id: int = sec.ids[i]
+	cached.resize(pn)
+	var any_sub := false
+	for p in range(1, pn):
+		var state: McBlockState = sec.pal[p]
+		if state == null or state.is_air():
+			cached[p] = []
+			continue
+		var def: McBlockDef = state.def()
+		if def == null or def.is_fluid or def.hitbox == "none" \
+				or (def.hitbox == "full" and def.render_kind != &"box"):
+			cached[p] = []
+			continue
+		if _BlockShapes.is_full_cube(state):
+			cached[p] = []
+		else:
+			var bx := _BlockShapes.boxes_for(state)
+			cached[p] = bx
+			if not bx.is_empty():
+				any_sub = true
+	if not any_sub:
+		return out
+	var ids: PackedByteArray = sec.ids
+	for i in range(ids.size()):
+		var id: int = ids[i]
 		if id == 0:
 			continue
-		var boxes_v: Variant = cached[id]
-		if boxes_v == null:
-			var state: McBlockState = sec.pal[id]
-			if _BlockShapes.is_full_cube(state):
-				boxes_v = []
-			else:
-				boxes_v = _BlockShapes.boxes_for(state)
-			cached[id] = boxes_v
-		var boxes: Array = boxes_v
+		var boxes: Array = cached[id]
 		if boxes.is_empty():
 			continue
 		var x := i & 15
@@ -417,13 +450,29 @@ static func _variant_of(state, def: McBlockDef) -> Dictionary:
 		out = {"scene": def.visual}
 	return out
 
-static func _route(sec, src: Array, alpha: Dictionary, trans: Array) -> Array:
+static func split_translucent_pal(ids: PackedByteArray, pal_alpha: PackedFloat32Array,
+		hit_decor: bool, hit_solid: bool, decor: Array, solid: Array) -> Dictionary:
+	var trans := empty_surface()
+	var out := {"decor": decor, "solid": solid, "translucent": trans}
+	if not hit_decor and not hit_solid:
+		return out
+	if hit_decor and not (decor[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		out["decor"] = _route_fast(ids, pal_alpha, decor, trans)
+	if hit_solid and not (solid[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		out["solid"] = _route_fast(ids, pal_alpha, solid, trans)
+	out["translucent"] = trans
+	return out
+
+static func _route_fast(sec_ids: PackedByteArray, pal_alpha: PackedFloat32Array, src: Array, trans: Array) -> Array:
 	var verts: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
 	var cols: PackedColorArray = src[Mesh.ARRAY_COLOR]
 	var uvs: PackedVector2Array = src[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = src[Mesh.ARRAY_INDEX]
 	var kept := empty_surface()
+	var n_quads: int = idx.size() / 6
+	if n_quads <= 0 or verts.is_empty():
+		return kept
 	var kv := PackedVector3Array()
 	var kn := PackedVector3Array()
 	var kc := PackedColorArray()
@@ -436,40 +485,146 @@ static func _route(sec, src: Array, alpha: Dictionary, trans: Array) -> Array:
 	var tu2_v: Variant = trans[Mesh.ARRAY_TEX_UV2]
 	var tu2: PackedVector2Array = (tu2_v as PackedVector2Array).duplicate() if tu2_v is PackedVector2Array else PackedVector2Array()
 	var ti: PackedInt32Array = (trans[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
-	for g in range(idx.size() / 6):
-		var ids: Array = []
-		for j in range(6):
-			ids.append(idx[g * 6 + j])
-		var uniq: Array = []
-		for v: int in ids:
-			if not uniq.has(v):
-				uniq.append(v)
-		var routed := false
-		if uniq.size() == 4 and not verts.is_empty():
-			var owner := _quad_owner_cell(verts, uniq, norms)
-			if owner >= 0:
-				var state: McBlockState = sec.pal[sec.ids[owner]]
-				if alpha.has(state.def_id):
-					routed = true
-					var a: float = float(alpha.get(state.def_id, 1.0))
-					var tb: int = tv.size()
-					for u4: int in uniq:
-						tv.append(verts[u4])
-						tn.append(norms[u4])
-						tc.append(cols[u4])
-						tu.append(uvs[u4])
-						tu2.append(Vector2(a, 0))
-					for j in range(6):
-						ti.append(tb + uniq.find(ids[j]))
-		if not routed:
+	var eps: float = 1.0 / 16
+	for g in range(n_quads):
+		var g6: int = g * 6
+		var i0: int = idx[g6]
+		var i1: int = idx[g6 + 1]
+		var i2: int = idx[g6 + 2]
+		var i3: int = idx[g6 + 3]
+		var i4: int = idx[g6 + 4]
+		var i5: int = idx[g6 + 4 + 1]
+		var standard: bool = i3 == i0 and i4 == i2 and i1 == i0 + 3 and i2 == i0 + 2 and i5 == i0 + 1
+		var u0: int
+		var u1: int
+		var u2: int
+		var u3: int
+		if standard:
+			u0 = i0
+			u1 = i0 + 1
+			u2 = i0 + 2
+			u3 = i0 + 3
+		else:
+			var uniq: Array[int] = []
+			for vi: int in [i0, i1, i2, i3, i4, i5]:
+				if not uniq.has(vi):
+					uniq.append(vi)
+			if uniq.size() == 4:
+				u0 = uniq[0]
+				u1 = uniq[1]
+				u2 = uniq[2]
+				u3 = uniq[3]
+			else:
+				var kb_fb: int = kv.size()
+				for u4: int in uniq:
+					kv.append(verts[u4])
+					kn.append(norms[u4])
+					kc.append(cols[u4])
+					ku.append(uvs[u4])
+				for vi: int in [i0, i1, i2, i3, i4, i5]:
+					ki.append(kb_fb + uniq.find(vi))
+				continue
+		var v0: Vector3 = verts[u0]
+		var v1: Vector3 = verts[u1]
+		var v2: Vector3 = verts[u2]
+		var v3: Vector3 = verts[u3]
+		var cx: float = (v0.x + v1.x + v2.x + v3.x) * 0.5 * 0.5
+		var cy: float = (v0.y + v1.y + v2.y + v3.y) * 0.5 * 0.5
+		var cz: float = (v0.z + v1.z + v2.z + v3.z) * 0.5 * 0.5
+		var n: Vector3 = norms[u0]
+		var ox: int = floori(cx)
+		var oy: int = floori(cy)
+		var oz: int = floori(cz)
+		var owner := -1
+		if absf(n.x) > 0.5:
+			if n.x > 0:
+				ox -= 1
+			if absf(cx - float(ox) - (1.0 if n.x > 0 else float(0))) <= eps:
+				owner = 0
+		elif absf(n.y) > 0.5:
+			if n.y > 0:
+				oy -= 1
+			if absf(cy - float(oy) - (1.0 if n.y > 0 else float(0))) <= eps:
+				owner = 0
+		elif absf(n.z) > 0.5:
+			if n.z > 0:
+				oz -= 1
+			if absf(cz - float(oz) - (1.0 if n.z > 0 else float(0))) <= eps:
+				owner = 0
+		var a: float = 0
+		if owner == 0 and ox >= 0 and ox <= 15 and oy >= 0 and oy <= 15 and oz >= 0 and oz <= 15:
+			a = pal_alpha[sec_ids[ox + 16 * (oz + 16 * oy)]]
+		if a > 0:
+			var tb: int = tv.size()
+			tv.append(v0)
+			tv.append(v1)
+			tv.append(v2)
+			tv.append(v3)
+			tn.append(norms[u0])
+			tn.append(norms[u1])
+			tn.append(norms[u2])
+			tn.append(norms[u3])
+			tc.append(cols[u0])
+			tc.append(cols[u1])
+			tc.append(cols[u2])
+			tc.append(cols[u3])
+			tu.append(uvs[u0])
+			tu.append(uvs[u1])
+			tu.append(uvs[u2])
+			tu.append(uvs[u3])
+			var ua := Vector2(a, 0)
+			tu2.append(ua)
+			tu2.append(ua)
+			tu2.append(ua)
+			tu2.append(ua)
+			if standard:
+				ti.append(tb)
+				ti.append(tb + 3)
+				ti.append(tb + 2)
+				ti.append(tb)
+				ti.append(tb + 2)
+				ti.append(tb + 1)
+			else:
+				var um := [u0, u1, u2, u3]
+				ti.append(tb + um.find(i0))
+				ti.append(tb + um.find(i1))
+				ti.append(tb + um.find(i2))
+				ti.append(tb + um.find(i3))
+				ti.append(tb + um.find(i4))
+				ti.append(tb + um.find(i5))
+		else:
 			var kb: int = kv.size()
-			for u4: int in uniq:
-				kv.append(verts[u4])
-				kn.append(norms[u4])
-				kc.append(cols[u4])
-				ku.append(uvs[u4])
-			for j in range(6):
-				ki.append(kb + uniq.find(ids[j]))
+			kv.append(v0)
+			kv.append(v1)
+			kv.append(v2)
+			kv.append(v3)
+			kn.append(norms[u0])
+			kn.append(norms[u1])
+			kn.append(norms[u2])
+			kn.append(norms[u3])
+			kc.append(cols[u0])
+			kc.append(cols[u1])
+			kc.append(cols[u2])
+			kc.append(cols[u3])
+			ku.append(uvs[u0])
+			ku.append(uvs[u1])
+			ku.append(uvs[u2])
+			ku.append(uvs[u3])
+			if standard:
+				ki.append(kb)
+				ki.append(kb + 3)
+				ki.append(kb + 2)
+				ki.append(kb)
+				ki.append(kb + 2)
+				ki.append(kb + 1)
+			else:
+				var um2 := [u0, u1, u2, u3]
+				ki.append(kb + um2.find(i0))
+				ki.append(kb + um2.find(i1))
+				ki.append(kb + um2.find(i2))
+				ki.append(kb + um2.find(i3))
+				ki.append(kb + um2.find(i4))
+				ki.append(kb + um2.find(i5))
 	kept[Mesh.ARRAY_VERTEX] = kv
 	kept[Mesh.ARRAY_NORMAL] = kn
 	kept[Mesh.ARRAY_COLOR] = kc
@@ -482,35 +637,3 @@ static func _route(sec, src: Array, alpha: Dictionary, trans: Array) -> Array:
 	trans[Mesh.ARRAY_TEX_UV2] = tu2
 	trans[Mesh.ARRAY_INDEX] = ti
 	return kept
-
-static func _quad_owner_cell(verts: PackedVector3Array, uniq: Array, norms: PackedVector3Array) -> int:
-	var sx: float = 0
-	var sy2: float = 0
-	var sz: float = 0
-	for u: int in uniq:
-		sx += verts[u].x
-		sy2 += verts[u].y
-		sz += verts[u].z
-	var cx: float = sx / 4
-	var cy: float = sy2 / 4
-	var cz: float = sz / 4
-	var n: Vector3 = norms[uniq[0]]
-	var cell := Vector3i(int(floorf(cx)), int(floorf(cy)), int(floorf(cz)))
-	var eps: float = 1.0 / 16
-	if absf(n.x) > 0.5:
-		cell.x = int(floorf(cx)) - 1 if n.x > 0 else int(floorf(cx))
-		if absf(cx - float(cell.x) - (1.0 if n.x > 0 else 0)) > eps:
-			return -1
-	elif absf(n.y) > 0.5:
-		cell.y = int(floorf(cy)) - 1 if n.y > 0 else int(floorf(cy))
-		if absf(cy - float(cell.y) - (1.0 if n.y > 0 else 0)) > eps:
-			return -1
-	elif absf(n.z) > 0.5:
-		cell.z = int(floorf(cz)) - 1 if n.z > 0 else int(floorf(cz))
-		if absf(cz - float(cell.z) - (1.0 if n.z > 0 else 0)) > eps:
-			return -1
-	else:
-		return -1
-	if cell.x < 0 or cell.x > 15 or cell.y < 0 or cell.y > 15 or cell.z < 0 or cell.z > 15:
-		return -1
-	return cell.x + 16 * (cell.z + 16 * cell.y)

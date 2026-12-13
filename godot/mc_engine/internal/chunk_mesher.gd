@@ -35,6 +35,7 @@ const _FACE_DESC := [
 ]
 static var _ft := PackedInt32Array()
 static var _div15 := PackedFloat32Array()
+static var _ao_occ := PackedByteArray()
 
 static func _init_tables() -> void:
 	if _ft.size() > 0:
@@ -46,6 +47,7 @@ static func _init_tables() -> void:
 	_div15.resize(SZ)
 	for i in range(SZ):
 		_div15[i] = float(i) / 15
+	_ao_occ = PackedByteArray([0, 1, 1, 0])
 
 static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, grid: int = ATLAS_GRID) -> PackedInt32Array:
 	var g := maxi(grid, 1)
@@ -84,81 +86,135 @@ static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, g
 
 static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, border: Array) -> PackedInt32Array:
 	_init_tables()
+	var pn: int = pal_opaque.size()
+	var all_op1 := pn > 1
+	for pi in range(1, pn):
+		if pal_opaque[pi] != 1 or pal_solid[pi] != 1:
+			all_op1 = false
+			break
+	var b0: PackedByteArray = border[0]
+	var b1: PackedByteArray = border[1]
+	var b2: PackedByteArray = border[2]
+	var b3: PackedByteArray = border[3]
+	var b4: PackedByteArray = border[4]
+	var b5: PackedByteArray = border[5]
+	var full_solid := false
+	if all_op1 and vox.find(0) < 0:
+		full_solid = true
+		if b0.find(0) < 0 and b0.find(3) < 0 and b1.find(0) < 0 and b1.find(3) < 0 \
+				and b2.find(0) < 0 and b2.find(3) < 0 and b3.find(0) < 0 and b3.find(3) < 0 \
+				and b4.find(0) < 0 and b4.find(3) < 0 and b5.find(0) < 0 and b5.find(3) < 0:
+			return PackedInt32Array()
 	var pad := PackedByteArray()
 	var pad_id := PackedByteArray()
 	pad.resize(PAD * PAD * PAD)
 	pad_id.resize(PAD * PAD * PAD)
-	pad.fill(1)
-	pad_id.fill(0)
-	for y in range(SZ):
-		var py := P2 * (y + 1)
-		var vy := SZ * SZ * y
-		for z in range(SZ):
-			var row := py + PAD * (z + 1)
-			var vz := vy + SZ * z
-			for x in range(SZ):
-				var id := vox[vz + x]
-				var p := row + x + 1
-				pad_id[p] = id
-				pad[p] = pal_opaque[id]
+	var layer_any := PackedByteArray()
+	layer_any.resize(SZ)
+	var any_vox := false
+	if full_solid:
+		for y in range(SZ):
+			var py := P2 * (y + 1)
+			var vy := SZ * SZ * y
+			for z in range(SZ):
+				var row := py + PAD * (z + 1) + 1
+				var vz := vy + SZ * z
+				for x in range(SZ):
+					var p := row + x
+					pad_id[p] = vox[vz + x]
+					pad[p] = 1
+		layer_any.fill(1)
+		any_vox = true
+	else:
+		var air_op0 := pn > 0 and pal_opaque[0] == 0
+		for y in range(SZ):
+			var py := P2 * (y + 1)
+			var vy := SZ * SZ * y
+			var y_hit := 0
+			for z in range(SZ):
+				var row := py + PAD * (z + 1) + 1
+				var vz := vy + SZ * z
+				for x in range(SZ):
+					var id := vox[vz + x]
+					if id == 0:
+						if not air_op0:
+							pad[row + x] = pal_opaque[0]
+						continue
+					y_hit = 1
+					var p := row + x
+					pad_id[p] = id
+					pad[p] = pal_opaque[id]
+			layer_any[y] = y_hit
+			if y_hit != 0:
+				any_vox = true
+	if not any_vox:
+		return PackedInt32Array()
 	for v in range(SZ):
 		var pyb := P2 * (v + 1)
 		var vb := SZ * v
+		var p_top := P2 * (PAD - 1) + PAD * (v + 1) + 1
+		var p_bot := PAD * (v + 1) + 1
+		var p_pz := pyb + PAD * (PAD - 1) + 1
+		var p_nz := pyb + 1
 		for u in range(SZ):
 			var ub := vb + u
-			pad[(PAD - 1) + PAD * (u + 1) + pyb] = border[0][ub]
-			pad[0 + PAD * (u + 1) + pyb] = border[1][ub]
-			pad[(u + 1) + PAD * (v + 1) + P2 * (PAD - 1)] = border[2][ub]
-			pad[(u + 1) + PAD * (v + 1)] = border[3][ub]
-			pad[(u + 1) + PAD * (PAD - 1) + P2 * (v + 1)] = border[4][ub]
-			pad[(u + 1) + P2 * (v + 1)] = border[5][ub]
-	for t in range(PAD):
-		for ei in [0, PAD - 1]:
-			for ej in [0, PAD - 1]:
-				pad[t + PAD * ei + P2 * ej] = 0
-				pad[ei + PAD * t + P2 * ej] = 0
-				pad[ei + PAD * ej + P2 * t] = 0
+			var pu := PAD * (u + 1) + pyb
+			pad[(PAD - 1) + pu] = b0[ub]
+			pad[pu] = b1[ub]
+			pad[p_top + u] = b2[ub]
+			pad[p_bot + u] = b3[ub]
+			pad[p_pz + u] = b4[ub]
+			pad[p_nz + u] = b5[ub]
+	var ft := _ft
+	var occ := _ao_occ
 	var recs := PackedInt32Array()
 	for y in range(SZ):
+		if layer_any[y] == 0:
+			continue
 		var py := P2 * (y + 1)
 		var vy := SZ * SZ * y
+		var y_edge := y == 0 or y == SZ - 1
 		for z in range(SZ):
-			var row := py + PAD * (z + 1)
+			var row := py + PAD * (z + 1) + 1
 			var vz := vy + SZ * z
-			for x in range(SZ):
+			var shell_row := full_solid and not y_edge and z > 0 and z < SZ - 1
+			var x: int = 0
+			while x < SZ:
 				var id := vox[vz + x]
-				if id == 0:
-					continue
-				var op := pal_opaque[id]
-				var sol := pal_solid[id] == 1
-				var p := row + x + 1
-				for f in range(6):
-					var fb := f * 26
-					var npq := p + _ft[fb]
-					var nb := pad[npq]
-					if nb != 0 and nb != 3 and op != 3 and not (op == 2 and nb == 2):
+				if id != 0:
+					var op := pal_opaque[id]
+					var p := row + x
+					if op == 1 and pad[p + 1] == 1 and pad[p - 1] == 1 \
+							and pad[p + P2] == 1 and pad[p - P2] == 1 \
+							and pad[p + PAD] == 1 and pad[p - PAD] == 1:
+						x = SZ - 1 if (shell_row and x == 0) else x + 1
 						continue
-					if not sol and pad_id[npq] != 0:
-						continue
-					var us := _ft[fb + 4]
-					var vs := _ft[fb + 5]
-					var rec := x | y << 4 | z << 8 | f << 12
+					var sol := pal_solid[id] == 1
+					var rec_base := x | (y << 4) | (z << 8)
 					if not sol:
-						rec |= 1 << 23
-					if op == 3:
+						rec_base |= 1 << 23
+					for f in range(6):
+						var fb := f * 26
+						var npq := p + ft[fb]
+						var nb := pad[npq]
+						if nb != 0 and nb != 3 and op != 3 and not (op == 2 and nb == 2):
+							continue
+						if not sol and pad_id[npq] != 0:
+							continue
+						var rec := rec_base | (f << 12)
+						if op == 3:
+							recs.append(rec)
+							continue
+						var us := ft[fb + 4]
+						var vs := ft[fb + 5]
+						for k in range(4):
+							var cb := fb + 6 + k * 5
+							var ou := (ft[cb + 3] * 2 - 1) * us
+							var ov := (ft[cb + 4] * 2 - 1) * vs
+							var s := occ[pad[npq + ou]] + occ[pad[npq + ov]] + occ[pad[npq + ou + ov]]
+							rec |= s << (15 + k * 2)
 						recs.append(rec)
-						continue
-					for k in range(4):
-						var cb := fb + 6 + k * 5
-						var cu: int = _ft[cb + 3]
-						var cv: int = _ft[cb + 4]
-						var ou := (cu * 2 - 1) * us
-						var ov := (cv * 2 - 1) * vs
-						var s := _ao_occluder(pad[npq + ou])
-						s += _ao_occluder(pad[npq + ov])
-						s += _ao_occluder(pad[npq + ou + ov])
-						rec |= s << (15 + k * 2)
-					recs.append(rec)
+				x = SZ - 1 if (shell_row and x == 0) else x + 1
 	return recs
 
 static func _ao_occluder(v: int) -> int:
@@ -179,21 +235,38 @@ static func _box_uv(uv: Vector2, cu_px: int, cv_px: int, inv: float) -> Vector2:
 
 static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedByteArray, pal_cell: Array, sky: PackedByteArray, block: PackedByteArray, sky_border: Array, block_border: Array, pal_cross: PackedByteArray = PackedByteArray(), opts: Dictionary = {}) -> Dictionary:
 	_init_tables()
+	var n := recs.size()
+	if n == 0:
+		var e_s := Array()
+		e_s.resize(Mesh.ARRAY_MAX)
+		e_s[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		e_s[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		e_s[Mesh.ARRAY_COLOR] = PackedColorArray()
+		e_s[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		e_s[Mesh.ARRAY_INDEX] = PackedInt32Array()
+		var e_d := Array()
+		e_d.resize(Mesh.ARRAY_MAX)
+		e_d[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		e_d[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		e_d[Mesh.ARRAY_COLOR] = PackedColorArray()
+		e_d[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		e_d[Mesh.ARRAY_INDEX] = PackedInt32Array()
+		return {"solid": e_s, "decor": e_d, "faces": 0}
 	var grid: int = int(opts.get("atlas_grid", ATLAS_GRID))
 	var inv_atlas := 1.0 / float(grid * CELL_PX)
 	var tint_face: Array = opts.get("tint_face", [])
 	var has_tint: bool = tint_face.size() > 0
 	var fluid: PackedByteArray = opts.get("fluid", PackedByteArray())
 	var partial: PackedByteArray = opts.get("partial", PackedByteArray())
-	var has_partial: bool = partial.size() > 0
-	var has_fluid: bool = fluid.size() > 0
+	var has_partial: bool = partial.size() > 0 and partial.find(1) >= 0
+	var has_fluid: bool = fluid.size() > 0 and fluid.find(1) >= 0
 	var fluid_border: Array = opts.get("fluid_border", [])
 	var has_fb: bool = fluid_border.size() == 6
-	var n := recs.size()
 	var sf := 0
 	var df := 0
 	var cross_cells := {}
-	var has_cross := pal_cross.size() > 0
+	var has_cross := pal_cross.size() > 0 and pal_cross.find(1) >= 0
+	var mask_decor := 1 << 23
 	for rec in recs:
 		if has_cross:
 			var ccx := rec & 15
@@ -203,9 +276,9 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			if pal_cross[vox[ci]] == 1:
 				cross_cells[ci] = true
 				continue
-		if has_fb and rec & (1 << 23) and _same_fluid_edge(rec, fluid_border):
+		if has_fb and (rec & mask_decor) != 0 and _same_fluid_edge(rec, fluid_border):
 			continue
-		if rec & (1 << 23):
+		if (rec & mask_decor) != 0:
 			df += 1
 		else:
 			sf += 1
@@ -230,6 +303,9 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	duv.resize(df * 4 + ncross * 16)
 	var didx := PackedInt32Array()
 	didx.resize(df * 6 + ncross * 4 * 6)
+	var ft := _ft
+	var div15 := _div15
+	var uv_span := float(CELL_PX - 1)
 	var w := 0
 	var icur := 0
 	var dw := 0
@@ -239,12 +315,12 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 		var y := (rec >> 4) & 15
 		var z := (rec >> 8) & 15
 		var f := (rec >> 12) & 7
-		var decor := rec & (1 << 23)
+		var decor := rec & mask_decor
 		var i := x + SZ * (z + SZ * y)
 		var id := vox[i]
-		if cross_cells.has(i):
+		if ncross > 0 and cross_cells.has(i):
 			continue
-		if has_fb and decor and _same_fluid_edge(rec, fluid_border):
+		if has_fb and decor != 0 and _same_fluid_edge(rec, fluid_border):
 			continue
 		var cell: int = pal_cell[id][f]
 		if cell < 0:
@@ -258,7 +334,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			var tf: Variant = tint_face[id]
 			if tf is PackedInt32Array and (tf as PackedInt32Array).size() == 6:
 				tint = 0.0
-				var kind: int = tf[f]
+				var kind: int = (tf as PackedInt32Array)[f]
 				if kind > 0 and kind < 8:
 					tint = float(kind) / TINT_KIND_SCALE
 		var v_lo := 0.0
@@ -266,51 +342,50 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			v_lo = FLUID_SIDE_V_LO
 		var is_box: bool = has_partial and id < partial.size() and partial[id] == 1
 		var fb := f * 26
-		var us := _ft[fb + 4]
-		var vs := _ft[fb + 5]
-		var nrm := Vector3(_ft[fb + 1], _ft[fb + 2], _ft[fb + 3])
-		var nnx: int = _ft[fb + 1]
-		var nny: int = _ft[fb + 2]
+		var nnx: int = ft[fb + 1]
+		var nny: int = ft[fb + 2]
+		var nnz: int = ft[fb + 3]
+		var nrm := Vector3(nnx, nny, nnz)
 		var nx := x + nnx
 		var ny := y + nny
-		var nz := z + _ft[fb + 3]
+		var nz := z + nnz
 		var bl: float
 		var skl: float
 		if nx >= 0 and nx < SZ and ny >= 0 and ny < SZ and nz >= 0 and nz < SZ:
 			var ni := nx + SZ * (nz + SZ * ny)
-			bl = _div15[block[ni]]
-			skl = _div15[sky[ni]]
+			bl = div15[block[ni]]
+			skl = div15[sky[ni]]
 		else:
-			var u: int
-			var v: int
-			if nnx != 0:
-				u = nz
-				v = ny
-			elif nny != 0:
-				u = nx
-				v = nz
-			else:
-				u = nx
-				v = ny
-			var bi := u + 16 * v
-			bl = _div15[block_border[f][bi]]
-			skl = _div15[sky_border[f][bi]]
+			var bu: int = nz if nnx != 0 else nx
+			var bv: int = nz if nny != 0 else ny
+			var bi := bu + 16 * bv
+			bl = div15[block_border[f][bi]]
+			skl = div15[sky_border[f][bi]]
+		var u0_f := (float(cu_px) + 0.5) * inv_atlas
+		var u1_f := (float(cu_px) + 0.5 + uv_span) * inv_atlas
+		var fv0 := v_lo if v_lo > 0.0 else 0.0
+		var v0_f := (float(cv_px) + 0.5 + fv0 * uv_span) * inv_atlas
+		var v1_f := (float(cv_px) + 0.5 + uv_span) * inv_atlas
+		var u_lo := u1_f if flip_u else u0_f
+		var u_hi := u0_f if flip_u else u1_f
+		var v_a := v1_f if flip_v else v0_f
+		var v_b := v0_f if flip_v else v1_f
 		if decor == 0:
 			var base := w
 			for k in range(4):
 				var cb := fb + 6 + k * 5
-				var cu := _ft[cb + 3]
-				var cv := _ft[cb + 4]
+				var cu := ft[cb + 3]
+				var cv := ft[cb + 4]
 				var s := (rec >> (15 + k * 2)) & 3
-				var pos := Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				var pos := _box_pos(x, y, z, ft[cb], ft[cb + 1], ft[cb + 2]) if is_box \
+					else Vector3(x + ft[cb], y + ft[cb + 1], z + ft[cb + 2])
+				var uv_v := Vector2(u_lo if cu == 0 else u_hi, v_a if cv == 0 else v_b)
 				if is_box:
-					pos = _box_pos(x, y, z, _ft[cb], _ft[cb + 1], _ft[cb + 2])
+					uv_v = _box_uv(uv_v, cu_px, cv_px, inv_atlas)
 				sv[w] = pos
 				sn[w] = nrm
 				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-				suv[w] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas, v_lo)
-				if is_box:
-					suv[w] = _box_uv(suv[w], cu_px, cv_px, inv_atlas)
+				suv[w] = uv_v
 				w += 1
 			sidx[icur] = base
 			sidx[icur + 1] = base + 3
@@ -323,18 +398,18 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			var base := dw
 			for k in range(4):
 				var cb := fb + 6 + k * 5
-				var cu := _ft[cb + 3]
-				var cv := _ft[cb + 4]
+				var cu := ft[cb + 3]
+				var cv := ft[cb + 4]
 				var s := (rec >> (15 + k * 2)) & 3
-				var pos := Vector3(x + _ft[cb], y + _ft[cb + 1], z + _ft[cb + 2])
+				var pos := _box_pos(x, y, z, ft[cb], ft[cb + 1], ft[cb + 2]) if is_box \
+					else Vector3(x + ft[cb], y + ft[cb + 1], z + ft[cb + 2])
+				var uv_v := Vector2(u_lo if cu == 0 else u_hi, v_a if cv == 0 else v_b)
 				if is_box:
-					pos = _box_pos(x, y, z, _ft[cb], _ft[cb + 1], _ft[cb + 2])
+					uv_v = _box_uv(uv_v, cu_px, cv_px, inv_atlas)
 				dv[dw] = pos
 				dn[dw] = nrm
 				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
-				duv[dw] = _face_uv(cu_px, cv_px, cu, cv, flip_u, flip_v, inv_atlas, v_lo)
-				if is_box:
-					duv[dw] = _box_uv(duv[dw], cu_px, cv_px, inv_atlas)
+				duv[dw] = uv_v
 				dw += 1
 			didx[dicur] = base
 			didx[dicur + 1] = base + 3
@@ -363,11 +438,11 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 			var xtf: Variant = tint_face[pid]
 			if xtf is PackedInt32Array and (xtf as PackedInt32Array).size() == 6:
 				xtint = 0.0
-				var xkind: int = xtf[0]
+				var xkind: int = (xtf as PackedInt32Array)[0]
 				if xkind > 0 and xkind < 8:
 					xtint = float(xkind) / TINT_KIND_SCALE
-		var xbl := _div15[block[ci_v]]
-		var xskl := _div15[sky[ci_v]]
+		var xbl := div15[block[ci_v]]
+		var xskl := div15[sky[ci_v]]
 		var diags := [
 			[Vector3(cx + lo, cyy, czz + lo), Vector3(cx + hi, cyy, czz + hi), Vector3(1, 0, -1).normalized()],
 			[Vector3(cx + hi, cyy, czz + lo), Vector3(cx + lo, cyy, czz + hi), Vector3(1, 0, 1).normalized()],
@@ -390,8 +465,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 				dcol[base + k] = Color(xbl, xskl, 1.0, xtint)
 				var uv: Vector2 = uvs[k % 4]
 				duv[base + k] = Vector2(
-					(cu_px + 0.5 + uv.x * (CELL_PX - 1)) * inv_atlas,
-					(cv_px + 0.5 + uv.y * (CELL_PX - 1)) * inv_atlas)
+					(cu_px + 0.5 + uv.x * uv_span) * inv_atlas,
+					(cv_px + 0.5 + uv.y * uv_span) * inv_atlas)
 			var front_idx := [0, 2, 3, 0, 1, 2]
 			var back_idx := [4, 7, 6, 4, 6, 5]
 			for k in range(6):

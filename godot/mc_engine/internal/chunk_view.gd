@@ -6,6 +6,17 @@ const _TransShader := preload("res://mc_engine/internal/chunk_translucent.gdshad
 
 static var _trans_mat: ShaderMaterial = null
 static var _pending_chunks: Dictionary = {}
+static var _box_shape_cache: Dictionary = {}
+
+static func _shared_box_shape(sx: int, sy: int, sz: int) -> BoxShape3D:
+	var key := Vector3i(sx, sy, sz)
+	var cached: Variant = _box_shape_cache.get(key)
+	if cached is BoxShape3D:
+		return cached as BoxShape3D
+	var box := BoxShape3D.new()
+	box.size = Vector3(sx, sy, sz)
+	_box_shape_cache[key] = box
+	return box
 
 static func mark_pending(c: Vector2i, pending: bool) -> void:
 	if pending:
@@ -89,15 +100,25 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 		body.collision_layer = McEntities.LAYER_BLOCK
 		var boxes := _collision_boxes(result)
 		if boxes.size() > 0:
-			for b in range(_CollisionBuilder.shape_count(boxes)):
+			var n_boxes := _CollisionBuilder.shape_count(boxes)
+			var owner_id: int = body.create_shape_owner(body)
+			for b in range(n_boxes):
 				var o: int = b * 6
-				var box := BoxShape3D.new()
-				var mn := boxes.slice(o, o + 3)
-				var sz3 := boxes.slice(o + 3, o + 6)
-				box.size = Vector3(sz3[0], sz3[1], sz3[2])
-				var owner_id: int = body.create_shape_owner(body)
-				body.shape_owner_add_shape(owner_id, box)
-				body.shape_owner_set_transform(owner_id, Transform3D(Basis(), Vector3(mn[0], mn[1], mn[2]) + box.size / 2))
+				var sx: int = boxes[o + 3]
+				var sy_i: int = boxes[o + 4]
+				var sz: int = boxes[o + 3 + 2]
+				var box := _shared_box_shape(sx, sy_i, sz)
+				var xf := Transform3D(Basis(),
+					Vector3(float(boxes[o]) + float(sx) * 0.5,
+						float(boxes[o + 1]) + float(sy_i) * 0.5,
+						float(boxes[o + 2]) + float(sz) * 0.5))
+				if b == 0:
+					body.shape_owner_add_shape(owner_id, box)
+					body.shape_owner_set_transform(owner_id, xf)
+				else:
+					var oid: int = body.create_shape_owner(body)
+					body.shape_owner_add_shape(oid, box)
+					body.shape_owner_set_transform(oid, xf)
 		elif nv_solid > 0 and sub_boxes.is_empty():
 			if not _warned_no_section:
 				_warned_no_section = true
@@ -132,6 +153,9 @@ func _translucent_material() -> ShaderMaterial:
 	return _trans_mat
 
 func _collision_boxes(result: Dictionary) -> PackedInt32Array:
+	var pre_v: Variant = result.get("collision_boxes")
+	if pre_v is PackedInt32Array:
+		return pre_v as PackedInt32Array
 	var sec_v: Variant = result.get("section")
 	var pal_v: Variant = result.get("solid_pal")
 	if not (pal_v is PackedByteArray):

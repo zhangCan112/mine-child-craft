@@ -6,10 +6,15 @@ const LightEngine := preload("res://mc_engine/internal/light_engine.gd")
 const ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const _CustomMesher := preload("res://mc_engine/internal/custom_mesher.gd")
+const _CollisionBuilder := preload("res://mc_engine/internal/collision_builder.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
+
+const _MAX_INFLIGHT := 16
+const _FACE_CELLS := 16 * 16
+const _TOP_PLANE_OFF := 15 * 16 * 16
 
 var _world = null
 var _sched = null
@@ -33,6 +38,9 @@ var _executor: Callable = Callable()
 
 var frozen: bool = false
 
+var _mesh_tasks: Array = []
+var _mesh_ver: Dictionary = {}
+
 const HANDLED := "__mc_bridge_handled__"
 
 const _TINT_CHANNELS: Array[StringName] = [&"grass", &"foliage", &"water"]
@@ -53,6 +61,10 @@ func _run_executor(kind: String, req: Dictionary):
 	return null
 
 func teardown() -> void:
+	for task: Dictionary in _mesh_tasks:
+		WorkerThreadPool.wait_for_task_completion(int(task["tid"]))
+	_mesh_tasks.clear()
+	_mesh_ver.clear()
 	for c in _views.values():
 		if is_instance_valid(c):
 			c.free()
@@ -64,6 +76,11 @@ func teardown() -> void:
 	_light_retried.clear()
 	_nlit_retried.clear()
 	_has_center = false
+
+func _exit_tree() -> void:
+	for task: Dictionary in _mesh_tasks:
+		WorkerThreadPool.wait_for_task_completion(int(task["tid"]))
+	_mesh_tasks.clear()
 
 func recenter(pos: Vector3, radius: int) -> void:
 	_radius = radius
@@ -79,6 +96,7 @@ func recenter(pos: Vector3, radius: int) -> void:
 func _process(_delta: float) -> void:
 	if frozen:
 		return
+	_drain_mesh_tasks()
 	if not _has_center or _sched == null:
 		return
 	var lim: int = _radius + 2
@@ -90,6 +108,27 @@ func _process(_delta: float) -> void:
 			var key := "unload:%d,%d" % [c.x, c.y]
 			_sched.push(_sched._LANE_EDIT, key, _do_unload.bind(c.x, c.y))
 			pushed += 1
+
+func _drain_mesh_tasks() -> void:
+	if _mesh_tasks.is_empty():
+		return
+	var remain: Array = []
+	var committed := 0
+	for task: Dictionary in _mesh_tasks:
+		var tid: int = int(task["tid"])
+		if not WorkerThreadPool.is_task_completed(tid):
+			remain.append(task)
+			continue
+		WorkerThreadPool.wait_for_task_completion(tid)
+		var c: Vector2i = task["c"]
+		var sy: int = int(task["sy"])
+		var k := Vector3i(c.x, c.y, sy)
+		if int(_mesh_ver.get(k, -1)) != int(task["ver"]):
+			continue
+		var slot: Dictionary = task["slot"]
+		_mesh_commit_ready(c, sy, slot.get("res"))
+		committed += 1
+	_mesh_tasks = remain
 
 func _ring(r: int) -> Array:
 	var out: Array = []
@@ -226,6 +265,24 @@ func _prelight_step(st) -> Variant:
 	_push_mesh_jobs(st.c)
 	return null
 
+func _bump_ver(c: Vector2i, sy: int) -> int:
+	var k := Vector3i(c.x, c.y, sy)
+	var v: int = int(_mesh_ver.get(k, 0)) + 1
+	_mesh_ver[k] = v
+	return v
+
+func _can_async_mesh(col, has_custom: bool) -> bool:
+	if has_custom or OS.has_feature("web") or col.state >= Column._READY:
+		return false
+	if not _FrameScheduler.is_running():
+		return false
+	var bridge = _world._bridge
+	if bridge != null and bridge.enabled:
+		return false
+	if _executor.is_valid():
+		return false
+	return true
+
 func _mesh_job(cx: int, cz: int, sy: int) -> void:
 	var c := Vector2i(cx, cz)
 	var col = _world._column_at(c)
@@ -236,38 +293,177 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 		if _pending_secs.has(c):
 			col.state = Column._LIT
 		return
-	var res = null
-	if col.section_at(sy) != null:
-		var req: Dictionary = _mesh_request(c, sy)
-		res = _run_executor("mesh", req)
-		if res == HANDLED:
+	var ver := _bump_ver(c, sy)
+	var sec = col.section_at(sy)
+	if sec == null:
+		_mesh_commit(c, sy, null)
+		return
+	var req: Dictionary = _mesh_request(c, sy)
+	var has_custom: bool = bool(req.get("_has_custom", false))
+	if _can_async_mesh(col, has_custom):
+		if _mesh_tasks.size() >= _MAX_INFLIGHT:
+			_drain_mesh_tasks()
+		if _mesh_tasks.size() < _MAX_INFLIGHT:
+			_dispatch_mesh_worker(c, sy, ver, sec, req)
 			return
-		if res == null:
-			var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
-			for k: Variant in [&"tint_face", &"fluid", &"fluid_border", &"partial"]:
-				if req.has(k):
-					mopts[k] = req[k]
-			res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
-				req["cell"], req["sky"], req["block"], req["border"],
-				req["sky_border"], req["block_border"], req["cross"], mopts)
+	var res = _run_executor("mesh", req)
+	if res == HANDLED:
+		return
+	if res == null:
+		var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
+		for k: Variant in [&"tint_face", &"fluid", &"fluid_border", &"partial"]:
+			if req.has(k):
+				mopts[k] = req[k]
+		res = Mesher.build(req["vox"], req["opaque"], req["solid"], req["tint"],
+			req["cell"], req["sky"], req["block"], req["border"],
+			req["sky_border"], req["block_border"], req["cross"], mopts)
+		if res is Dictionary:
+			(res as Dictionary)["solid_pal"] = req["solid"]
+			(res as Dictionary)["_lb"] = [req["sky_border"], req["block_border"]]
+			(res as Dictionary)["_has_custom"] = has_custom
 	_mesh_commit(c, sy, res)
+
+func _dispatch_mesh_worker(c: Vector2i, sy: int, ver: int, sec, req: Dictionary) -> void:
+	Mesher._init_tables()
+	var alpha := _CustomMesher.alpha_map()
+	var pn: int = sec.pal.size()
+	var pal_alpha := PackedFloat32Array()
+	pal_alpha.resize(pn)
+	var hit_solid := false
+	var hit_decor := false
+	if not alpha.is_empty():
+		for i in range(1, pn):
+			var s: McBlockState = sec.pal[i]
+			if s.def_id == &"" or not alpha.has(s.def_id):
+				continue
+			pal_alpha[i] = float(alpha[s.def_id])
+			var d := s.def()
+			if d != null and (d.render_kind == &"box" or (d.render_kind == &"cube" and not d.is_fluid)):
+				hit_solid = true
+			else:
+				hit_decor = true
+	var sub_boxes := _CustomMesher.sub_collision_boxes(sec)
+	var tint := _section_biome_tint(c, sy)
+	var raw_ids: PackedByteArray = sec.ids.duplicate()
+	var vox: PackedByteArray = raw_ids if req["vox"] == sec.ids else (req["vox"] as PackedByteArray).duplicate()
+	var sky: PackedByteArray = sec.sky.duplicate()
+	var blk: PackedByteArray = sec.block_light.duplicate()
+	var op: PackedByteArray = req["opaque"]
+	var sol: PackedByteArray = req["solid"]
+	var p_tint: PackedByteArray = req["tint"]
+	var p_cell: Array = req["cell"]
+	var border: Array = req["border"]
+	var sky_b: Array = req["sky_border"]
+	var blk_b: Array = req["block_border"]
+	var cross: PackedByteArray = req["cross"]
+	var mopts: Dictionary = {
+		"atlas_grid": req["atlas_grid"],
+		"tint_face": req["tint_face"],
+		"fluid": req["fluid"],
+		"fluid_border": req["fluid_border"],
+		"partial": req["partial"],
+	}
+	var slot := {"res": null}
+	var tid: int = WorkerThreadPool.add_task(func() -> void:
+		var res: Dictionary = Mesher.build(vox, op, sol, p_tint, p_cell, sky, blk, border, sky_b, blk_b, cross, mopts)
+		var sp: Dictionary = _CustomMesher.split_translucent_pal(raw_ids, pal_alpha, hit_decor, hit_solid, res["decor"], res["solid"])
+		res["decor"] = sp["decor"]
+		res["solid"] = sp["solid"]
+		res["translucent"] = sp["translucent"]
+		res["sub_boxes"] = sub_boxes
+		if not tint.is_empty():
+			res["biome_tint"] = tint
+		var nv_solid: int = ((res["solid"] as Array)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if nv_solid > 0 or not sub_boxes.is_empty():
+			res["collision_boxes"] = _CollisionBuilder.merge(_CollisionBuilder.solid_bitmap(raw_ids, sol))
+		slot["res"] = res)
+	_mesh_tasks.append({"tid": tid, "c": c, "sy": sy, "ver": ver, "slot": slot})
 
 func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 	var sec = _world._column_at(c).section_at(sy)
 	var lb := _build_light_border(c, sy)
+	var atlas := _atlas_seam()
+	var atlas_map: Dictionary = atlas["map"]
+	var atlas_grid: int = int(atlas["grid"])
+	var tf_meta: Variant = _world.block_material.get_meta(&"tint_face", null) \
+		if _world.block_material.has_meta(&"tint_face") else null
+	var tf_dict: Dictionary = tf_meta as Dictionary if tf_meta is Dictionary else {}
+	var n: int = sec.pal.size()
+	var opaque := PackedByteArray()
+	opaque.resize(n)
+	var solid := PackedByteArray()
+	solid.resize(n)
+	var tint := PackedByteArray()
+	tint.resize(n)
+	var cross := PackedByteArray()
+	cross.resize(n)
+	var fluid := PackedByteArray()
+	fluid.resize(n)
+	var partial := PackedByteArray()
+	partial.resize(n)
+	var custom_mask := PackedByteArray()
+	custom_mask.resize(n)
+	var cells: Array = []
+	cells.resize(n)
+	var tint_face: Array = []
+	tint_face.resize(n)
+	var fluid_defs: Array = []
+	fluid_defs.resize(n)
+	var zero_f6 := PackedInt32Array([0, 0, 0, 0, 0, 0])
+	var empty_i32 := PackedInt32Array()
+	var has_custom := false
+	var has_fluid := false
+	for i in range(n):
+		cells[i] = empty_i32
+		tint_face[i] = empty_i32
+		fluid_defs[i] = &""
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
+		var rk: StringName = d.render_kind
+		var is_fl: bool = d.is_fluid
+		var cube: bool = rk == &"cube" and not is_fl
+		var box: bool = rk == &"box"
+		opaque[i] = 3 if box else ((2 if not d.cull_self else 1) if cube else 0)
+		solid[i] = 1 if (cube or box) else 0
+		partial[i] = 1 if box else 0
+		tint[i] = 1 if d.tint else 0
+		cross[i] = 1 if rk == &"cross" else 0
+		if is_fl:
+			fluid[i] = 1
+			fluid_defs[i] = s.def_id
+			has_fluid = true
+		if rk == &"custom":
+			custom_mask[i] = 1
+			has_custom = true
+		var f6: Variant = tf_dict.get(s.def_id, null)
+		tint_face[i] = f6 if (f6 is PackedInt32Array and (f6 as PackedInt32Array).size() == 6) else zero_f6
+		cells[i] = Mesher.face_cells(s.def_id, rk == &"cross", atlas_map, atlas_grid)
+	var vox: PackedByteArray = sec.ids
+	if has_custom:
+		vox = PackedByteArray()
+		vox.resize(WorldTopology._CELLS)
+		var sids: PackedByteArray = sec.ids
+		for i in range(WorldTopology._CELLS):
+			var id := sids[i]
+			vox[i] = 0 if custom_mask[id] == 1 else id
 	return {
 		"cx": c.x, "cz": c.y, "sy": sy,
-		"vox": _mesh_vox(sec), "sky": sec.sky, "block": sec.block_light,
-		"opaque": _pal_table(sec, "opaque"), "solid": _pal_table(sec, "solid"),
-		"tint": _pal_table(sec, "tint"), "cell": _pal_table(sec, "cell"),
-		"cross": _pal_table(sec, "cross"),
-		"tint_face": _pal_table(sec, "tint_face"),
-		"fluid": _pal_table(sec, "fluid"),
-		"partial": _pal_table(sec, "partial"),
-		"fluid_border": _fluid_border(c, sy),
-		"atlas_grid": _atlas_seam()["grid"],
+		"vox": vox, "sky": sec.sky, "block": sec.block_light,
+		"opaque": opaque, "solid": solid,
+		"tint": tint, "cell": cells,
+		"cross": cross,
+		"tint_face": tint_face,
+		"fluid": fluid,
+		"partial": partial,
+		"fluid_border": _fluid_border_fast(c, sy, sec, fluid_defs, has_fluid),
+		"atlas_grid": atlas_grid,
 		"border": _build_border(c, sy),
 		"sky_border": lb[0], "block_border": lb[1],
+		"_has_custom": has_custom,
 	}
 
 func _mesh_vox(sec) -> PackedByteArray:
@@ -279,7 +475,9 @@ func _mesh_vox(sec) -> PackedByteArray:
 		var s: McBlockState = sec.pal[i]
 		if s.def_id == &"":
 			continue
-		var d := Mc.blocks.get_def(s.def_id)
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
 		if d.render_kind == &"custom":
 			mask[i] = 1
 			any = true
@@ -287,15 +485,19 @@ func _mesh_vox(sec) -> PackedByteArray:
 		return sec.ids
 	var out := PackedByteArray()
 	out.resize(WorldTopology._CELLS)
+	var sids: PackedByteArray = sec.ids
 	for i in range(WorldTopology._CELLS):
-		out[i] = 0 if mask[sec.ids[i]] == 1 else sec.ids[i]
+		var id := sids[i]
+		out[i] = 0 if mask[id] == 1 else id
 	return out
 
 func _has_custom_cells(sec) -> bool:
 	for s: McBlockState in sec.pal:
 		if s.def_id == &"":
 			continue
-		var d := Mc.blocks.get_def(s.def_id)
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
 		if d.render_kind == &"custom":
 			return true
 	return false
@@ -305,9 +507,10 @@ func _mesh_augment(c: Vector2i, sy: int, sec, res: Dictionary) -> void:
 	res["decor"] = split["decor"]
 	res["solid"] = split["solid"]
 	res["translucent"] = split["translucent"]
-	if _has_custom_cells(sec):
+	var has_custom: bool = bool(res.get("_has_custom", false)) if res.has("_has_custom") else _has_custom_cells(sec)
+	if has_custom:
 		var atlas := _atlas_seam()
-		var lb := _build_light_border(c, sy)
+		var lb: Array = res.get("_lb") if res.has("_lb") else _build_light_border(c, sy)
 		var custom: Dictionary = _CustomMesher.build_custom(sec, lb[0], lb[1], atlas["map"], int(atlas["grid"]))
 		res["solid"] = _CustomMesher.merge_surface(res["solid"], custom["solid"])
 		res["translucent"] = _CustomMesher.merge_surface(res["translucent"], custom["translucent"])
@@ -319,12 +522,91 @@ func _section_biome_tint(c: Vector2i, sy: int) -> Dictionary:
 	if not (colors_v is Dictionary) or (colors_v as Dictionary).is_empty():
 		return {}
 	var col = _world._column_at(c)
-	if col == null or not _has_biome_cells(col):
+	if col == null or col.biomes.is_empty():
 		return {}
-	var y: int = sy * WorldTopology._SECTION + WorldTopology._SECTION / 2 + WorldTopology._MIN_Y
-	var out := {}
-	for ch: StringName in _TINT_CHANNELS:
-		out[String(ch)] = _BiomeBlend.section_tint_color(_world, c.x, c.y, y, ch, Color(0, 0, 0))
+	var has_any := false
+	for pi in range(1, col.biome_pal.size()):
+		if col.biome_pal[pi] != &"":
+			has_any = true
+			break
+	if not has_any:
+		return {}
+	var colors: Dictionary = colors_v
+	var r := clampi(int(_Rule.value(&"biome_blend_radius")), 0, 4)
+	var by: int = (WorldTopology._SECTION / 2) >> 2
+	var b_base: int = 4 * 4 * (by + 4 * sy)
+	var biomes: PackedByteArray = col.biomes
+	var bpal: Array[StringName] = col.biome_pal
+	var psize: int = bpal.size()
+	var ar0 := 0
+	var ag0 := 0
+	var ab0 := 0
+	var n0 := 0
+	var ar1 := 0
+	var ag1 := 0
+	var ab1 := 0
+	var n1 := 0
+	var ar2 := 0
+	var ag2 := 0
+	var ab2 := 0
+	var n2 := 0
+	var rgb_cache: Dictionary = {}
+	for dz in range(-r, r + 1):
+		var bz: int = (8 + dz) >> 2
+		var row_b: int = b_base + 4 * bz
+		for dx in range(-r, r + 1):
+			var bx: int = (8 + dx) >> 2
+			var pi: int = biomes[row_b + bx]
+			if pi == 0 or pi >= psize:
+				continue
+			var b: StringName = bpal[pi]
+			if b == &"":
+				continue
+			var entry: Variant = rgb_cache.get(b)
+			if entry == null:
+				entry = _biome_rgb3(colors, b)
+				rgb_cache[b] = entry
+			var e3: Array = entry
+			if e3[0] != null:
+				var c0: Array = e3[0]
+				ar0 += clampi(int(c0[0]), 0, 255)
+				ag0 += clampi(int(c0[1]), 0, 255)
+				ab0 += clampi(int(c0[2]), 0, 255)
+				n0 += 1
+			if e3[1] != null:
+				var c1: Array = e3[1]
+				ar1 += clampi(int(c1[0]), 0, 255)
+				ag1 += clampi(int(c1[1]), 0, 255)
+				ab1 += clampi(int(c1[2]), 0, 255)
+				n1 += 1
+			if e3[2] != null:
+				var c2: Array = e3[2]
+				ar2 += clampi(int(c2[0]), 0, 255)
+				ag2 += clampi(int(c2[1]), 0, 255)
+				ab2 += clampi(int(c2[2]), 0, 255)
+				n2 += 1
+	var inv255 := 1.0 / float(255)
+	return {
+		"grass": Color(float(ar0) / float(n0) * inv255, float(ag0) / float(n0) * inv255, float(ab0) / float(n0) * inv255) if n0 > 0 else Color(0, 0, 0),
+		"foliage": Color(float(ar1) / float(n1) * inv255, float(ag1) / float(n1) * inv255, float(ab1) / float(n1) * inv255) if n1 > 0 else Color(0, 0, 0),
+		"water": Color(float(ar2) / float(n2) * inv255, float(ag2) / float(n2) * inv255, float(ab2) / float(n2) * inv255) if n2 > 0 else Color(0, 0, 0),
+	}
+
+static func _biome_rgb3(colors: Dictionary, biome: StringName) -> Array:
+	var ev: Variant = colors.get(biome)
+	if ev == null:
+		ev = colors.get(String(biome))
+	if not (ev is Dictionary):
+		return [null, null, null]
+	var ed: Dictionary = ev
+	var out: Array = [null, null, null]
+	for idx in range(3):
+		var ch: StringName = _TINT_CHANNELS[idx]
+		var cv: Variant = ed.get(ch)
+		if cv == null:
+			cv = ed.get(String(ch))
+		if cv is Array and (cv as Array).size() >= 3:
+			out[idx] = cv
 	return out
 
 func _has_biome_cells(col) -> bool:
@@ -333,48 +615,110 @@ func _has_biome_cells(col) -> bool:
 			return true
 	return false
 
+func _fill_light_face_x(c: Vector2i, sy: int, lx: int, sky_out: PackedByteArray, blk_out: PackedByteArray) -> void:
+	var col = _world._column_at(c)
+	if col == null:
+		sky_out.fill(LightEngine.MAX_LEVEL)
+		return
+	var sec = col.section_at(sy)
+	if sec == null:
+		var hm: PackedInt32Array = col.heightmap
+		var wy_base: int = sy * 16 + WorldTopology._MIN_Y
+		for v in range(16):
+			var wy: int = wy_base + v
+			var row: int = 16 * v
+			for u in range(16):
+				if wy >= hm[lx + 16 * u]:
+					sky_out[row + u] = LightEngine.MAX_LEVEL
+		return
+	var nsky: PackedByteArray = sec.sky
+	var nblk: PackedByteArray = sec.block_light
+	for v in range(16):
+		var row: int = 16 * v
+		var s_base: int = lx + 16 * 16 * v
+		for u in range(16):
+			var si: int = s_base + 16 * u
+			sky_out[row + u] = nsky[si]
+			blk_out[row + u] = nblk[si]
+
+func _fill_light_face_z(c: Vector2i, sy: int, lz: int, sky_out: PackedByteArray, blk_out: PackedByteArray) -> void:
+	var col = _world._column_at(c)
+	if col == null:
+		sky_out.fill(LightEngine.MAX_LEVEL)
+		return
+	var sec = col.section_at(sy)
+	if sec == null:
+		var hm: PackedInt32Array = col.heightmap
+		var wy_base: int = sy * 16 + WorldTopology._MIN_Y
+		var h_row: int = 16 * lz
+		for v in range(16):
+			var wy: int = wy_base + v
+			var row: int = 16 * v
+			for u in range(16):
+				if wy >= hm[u + h_row]:
+					sky_out[row + u] = LightEngine.MAX_LEVEL
+		return
+	var nsky: PackedByteArray = sec.sky
+	var nblk: PackedByteArray = sec.block_light
+	var z_off: int = 16 * lz
+	for v in range(16):
+		var row: int = 16 * v
+		var s_base: int = z_off + 16 * 16 * v
+		for u in range(16):
+			var si: int = s_base + u
+			sky_out[row + u] = nsky[si]
+			blk_out[row + u] = nblk[si]
+
+func _fill_light_face_y(col, nsy: int, ly: int) -> Array:
+	var sky_out := PackedByteArray()
+	var blk_out := PackedByteArray()
+	if nsy < 0:
+		sky_out.resize(_FACE_CELLS)
+		blk_out.resize(_FACE_CELLS)
+		return [sky_out, blk_out]
+	if nsy >= Column._SECTION_COUNT or col == null:
+		sky_out.resize(_FACE_CELLS)
+		sky_out.fill(LightEngine.MAX_LEVEL)
+		blk_out.resize(_FACE_CELLS)
+		return [sky_out, blk_out]
+	var sec = col.section_at(nsy)
+	if sec == null:
+		sky_out.resize(_FACE_CELLS)
+		blk_out.resize(_FACE_CELLS)
+		var hm: PackedInt32Array = col.heightmap
+		var wy: int = nsy * 16 + ly + WorldTopology._MIN_Y
+		for i in range(_FACE_CELLS):
+			if wy >= hm[i]:
+				sky_out[i] = LightEngine.MAX_LEVEL
+		return [sky_out, blk_out]
+	var off: int = 0 if ly == 0 else _TOP_PLANE_OFF
+	return [sec.sky.slice(off, off + _FACE_CELLS), sec.block_light.slice(off, off + _FACE_CELLS)]
+
 func _build_light_border(c: Vector2i, sy: int) -> Array:
-	var sky_b: Array = []
-	var block_b: Array = []
-	for f in range(6):
-		var b := PackedByteArray()
-		b.resize(WorldTopology._SECTION * WorldTopology._SECTION)
-		sky_b.append(b)
-		var b2 := PackedByteArray()
-		b2.resize(WorldTopology._SECTION * WorldTopology._SECTION)
-		block_b.append(b2)
-	for side in range(2):
-		var sgn: int = 1 if side == 0 else -1
-		var nxc := Vector2i(c.x + sgn, c.y)
-		var nzc := Vector2i(c.x, c.y + sgn)
-		var lx: int = 0 if side == 0 else WorldTopology._SECTION - 1
-		var lz: int = 0 if side == 0 else WorldTopology._SECTION - 1
-		for v in range(WorldTopology._SECTION):
-			for u in range(WorldTopology._SECTION):
-				var bx: PackedByteArray = sky_b[side]
-				bx[u + WorldTopology._SECTION * v] = _light_sample(nxc, sy, lx, v, u, false)
-				sky_b[side] = bx
-				var bxb: PackedByteArray = block_b[side]
-				bxb[u + WorldTopology._SECTION * v] = _light_sample(nxc, sy, lx, v, u, true)
-				block_b[side] = bxb
-				var bz: PackedByteArray = sky_b[4 + side]
-				bz[u + WorldTopology._SECTION * v] = _light_sample(nzc, sy, u, v, lz, false)
-				sky_b[4 + side] = bz
-				var bzb: PackedByteArray = block_b[4 + side]
-				bzb[u + WorldTopology._SECTION * v] = _light_sample(nzc, sy, u, v, lz, true)
-				block_b[4 + side] = bzb
-	for side in range(2):
-		var nsy: int = sy + (1 if side == 0 else -1)
-		var ly: int = 0 if side == 0 else WorldTopology._SECTION - 1
-		for v in range(WorldTopology._SECTION):
-			for u in range(WorldTopology._SECTION):
-				var by: PackedByteArray = sky_b[2 + side]
-				by[u + WorldTopology._SECTION * v] = _light_sample(c, nsy, u, ly, v, false)
-				sky_b[2 + side] = by
-				var byb: PackedByteArray = block_b[2 + side]
-				byb[u + WorldTopology._SECTION * v] = _light_sample(c, nsy, u, ly, v, true)
-				block_b[2 + side] = byb
-	return [sky_b, block_b]
+	var s0 := PackedByteArray()
+	s0.resize(_FACE_CELLS)
+	var b0 := PackedByteArray()
+	b0.resize(_FACE_CELLS)
+	_fill_light_face_x(Vector2i(c.x + 1, c.y), sy, 0, s0, b0)
+	var s1 := PackedByteArray()
+	s1.resize(_FACE_CELLS)
+	var b1 := PackedByteArray()
+	b1.resize(_FACE_CELLS)
+	_fill_light_face_x(Vector2i(c.x - 1, c.y), sy, 15, s1, b1)
+	var own = _world._column_at(c)
+	var y_top := _fill_light_face_y(own, sy + 1, 0)
+	var y_bot := _fill_light_face_y(own, sy - 1, 15)
+	var s4 := PackedByteArray()
+	s4.resize(_FACE_CELLS)
+	var b4 := PackedByteArray()
+	b4.resize(_FACE_CELLS)
+	_fill_light_face_z(Vector2i(c.x, c.y + 1), sy, 0, s4, b4)
+	var s5 := PackedByteArray()
+	s5.resize(_FACE_CELLS)
+	var b5 := PackedByteArray()
+	b5.resize(_FACE_CELLS)
+	_fill_light_face_z(Vector2i(c.x, c.y - 1), sy, 15, s5, b5)
+	return [[s0, s1, y_top[0], y_bot[0], s4, s5], [b0, b1, y_top[1], y_bot[1], b4, b5]]
 
 func _light_sample(c: Vector2i, sy: int, lx: int, ly: int, lz: int, block_ch: bool) -> int:
 	if sy < 0:
@@ -459,12 +803,32 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 			if res is Dictionary:
 				var rd: Dictionary = res
 				rd["section"] = sec
-				rd["solid_pal"] = _pal_table(sec, "solid")
+				if not rd.has("solid_pal"):
+					rd["solid_pal"] = _pal_table(sec, "solid")
 				_mesh_augment(c, sy, sec, rd)
 				var tint := _section_biome_tint(c, sy)
 				if not tint.is_empty():
 					rd["biome_tint"] = tint
 			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
+	_finish_section_commit(c, col, sy)
+
+func _mesh_commit_ready(c: Vector2i, sy: int, res) -> void:
+	var col = _world._column_at(c)
+	if col == null:
+		return
+	var sec = col.section_at(sy)
+	if sec == null:
+		var gv = _views.get(c)
+		if gv != null and is_instance_valid(gv):
+			gv.clear_section(sy)
+	elif res != null:
+		sec.dirty_mesh = false
+		var view = _views.get(c)
+		if view != null and is_instance_valid(view):
+			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
+	_finish_section_commit(c, col, sy)
+
+func _finish_section_commit(c: Vector2i, col, sy: int) -> void:
 	if col.state >= Column._READY:
 		return
 	if col.state < Column._MESHED:
@@ -487,6 +851,8 @@ func _notify_ready(c: Vector2i, col) -> void:
 
 func _do_unload(cx: int, cz: int) -> void:
 	var c := Vector2i(cx, cz)
+	for sy in range(Column._SECTION_COUNT):
+		_bump_ver(c, sy)
 	var col = _world._column_at(c)
 	if col == null:
 		return
@@ -504,24 +870,45 @@ func _do_unload(cx: int, cz: int) -> void:
 		_sched.cancel("mesh:%d,%d,%d" % [cx, cz, sy])
 	_world._drop_column(c)
 
+func _pal_opaque(sec) -> PackedByteArray:
+	var n: int = sec.pal.size()
+	var bytes := PackedByteArray()
+	bytes.resize(n)
+	for i in range(1, n):
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
+		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
+		var box: bool = d.render_kind == &"box"
+		bytes[i] = 3 if box else ((2 if not d.cull_self else 1) if cube else 0)
+	return bytes
+
 func _pal_table(sec, kind: String) -> Variant:
+	if kind == "opaque":
+		return _pal_opaque(sec)
 	var n: int = sec.pal.size()
 	var bytes := PackedByteArray()
 	bytes.resize(n)
 	var cells: Array = []
 	cells.resize(n)
-	var atlas := _atlas_seam()
+	var atlas := _atlas_seam() if kind == "cell" else {}
+	var tf_meta: Variant = null
+	if kind == "tint_face" and _world.block_material.has_meta(&"tint_face"):
+		tf_meta = _world.block_material.get_meta(&"tint_face", null)
 	for i in range(n):
 		cells[i] = PackedInt32Array()
 		var s: McBlockState = sec.pal[i]
 		if s.def_id == &"":
 			continue
-		var d := Mc.blocks.get_def(s.def_id)
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
 		var cube: bool = d.render_kind == &"cube" and not d.is_fluid
 		var box: bool = d.render_kind == &"box"
 		match kind:
-			"opaque":
-				bytes[i] = 3 if box else ((2 if not d.cull_self else 1) if cube else 0)
 			"solid":
 				bytes[i] = 1 if (cube or box) else 0
 			"partial":
@@ -533,8 +920,7 @@ func _pal_table(sec, kind: String) -> Variant:
 			"fluid":
 				bytes[i] = 1 if d.is_fluid else 0
 			"tint_face":
-				var tf: Variant = _world.block_material.get_meta(&"tint_face", null) if _world.block_material.has_meta(&"tint_face") else null
-				var f6: Variant = (tf as Dictionary).get(s.def_id, null) if tf is Dictionary else null
+				var f6: Variant = (tf_meta as Dictionary).get(s.def_id, null) if tf_meta is Dictionary else null
 				cells[i] = f6 if (f6 is PackedInt32Array and (f6 as PackedInt32Array).size() == 6) else PackedInt32Array([0, 0, 0, 0, 0, 0])
 			"cell":
 				cells[i] = Mesher.face_cells(s.def_id, d.render_kind == &"cross", atlas["map"], atlas["grid"])
@@ -551,99 +937,137 @@ func _atlas_seam() -> Dictionary:
 	}
 
 func _section_solid(sec) -> PackedByteArray:
-	var tab: PackedByteArray = _pal_table(sec, "opaque")
+	var tab := _pal_opaque(sec)
 	var out := PackedByteArray()
 	out.resize(WorldTopology._CELLS)
+	var ids: PackedByteArray = sec.ids
 	for i in range(WorldTopology._CELLS):
-		out[i] = tab[sec.ids[i]]
+		out[i] = tab[ids[i]]
 	return out
 
-func _build_border(c: Vector2i, sy: int) -> Array:
-	var out: Array = []
-	for f in range(6):
-		var b := PackedByteArray()
-		b.resize(16 * 16)
-		out.append(b)
-	var nx := [0, WorldTopology._SECTION - 1]
-	var nz := [0, WorldTopology._SECTION - 1]
-	for side in range(2):
-		var sx = _nb_solid(Vector2i(c.x + (1 if side == 0 else -1), c.y), sy)
-		var bx: PackedByteArray = out[side]
-		if sx != null:
-			for v in range(16):
-				for u in range(16):
-					bx[u + 16 * v] = sx[nx[side] + 16 * (u + 16 * v)]
-		out[side] = bx
-		var sz = _nb_solid(Vector2i(c.x, c.y + (1 if side == 0 else -1)), sy)
-		var bz: PackedByteArray = out[4 + side]
-		if sz != null:
-			for v in range(16):
-				for u in range(16):
-					bz[u + 16 * v] = sz[u + 16 * (nz[side] + 16 * v)]
-		out[4 + side] = bz
-	var own = _world._column_at(c)
-	for side in range(2):
-		var nsy: int = sy + (1 if side == 0 else -1)
-		var sec = own.section_at(nsy) if own != null else null
-		var by: PackedByteArray = out[2 + side]
-		if sec != null:
-			var sb := _section_solid(sec)
-			var ly: int = 0 if side == 0 else 15
-			for v in range(16):
-				for u in range(16):
-					by[u + 16 * v] = sb[u + 16 * (v + 16 * ly)]
-		out[2 + side] = by
-	return out
-
-func _nb_solid(c: Vector2i, sy: int):
+func _nb_section(c: Vector2i, sy: int):
 	var col = _world._column_at(c)
 	if col == null or col.state < Column._GENERATED:
 		return null
-	var sec = col.section_at(sy)
-	if sec == null:
-		return null
-	return _section_solid(sec)
+	return col.section_at(sy)
 
-func _fluid_border(c: Vector2i, sy: int) -> Array:
+func _fill_border_x(c: Vector2i, sy: int, lx: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(_FACE_CELLS)
+	var sec = _nb_section(c, sy)
+	if sec == null:
+		return out
+	var tab := _pal_opaque(sec)
+	var ids: PackedByteArray = sec.ids
+	for v in range(16):
+		var row: int = 16 * v
+		var base: int = lx + 16 * 16 * v
+		for u in range(16):
+			out[row + u] = tab[ids[base + 16 * u]]
+	return out
+
+func _fill_border_z(c: Vector2i, sy: int, lz: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(_FACE_CELLS)
+	var sec = _nb_section(c, sy)
+	if sec == null:
+		return out
+	var tab := _pal_opaque(sec)
+	var ids: PackedByteArray = sec.ids
+	var z_off: int = 16 * lz
+	for v in range(16):
+		var row: int = 16 * v
+		var base: int = z_off + 16 * 16 * v
+		for u in range(16):
+			out[row + u] = tab[ids[base + u]]
+	return out
+
+func _fill_border_y(own, nsy: int, ly: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(_FACE_CELLS)
+	var sec = own.section_at(nsy) if own != null else null
+	if sec == null:
+		return out
+	var tab := _pal_opaque(sec)
+	var ids: PackedByteArray = sec.ids
+	var off: int = 0 if ly == 0 else _TOP_PLANE_OFF
+	for i in range(_FACE_CELLS):
+		out[i] = tab[ids[off + i]]
+	return out
+
+func _build_border(c: Vector2i, sy: int) -> Array:
+	var own = _world._column_at(c)
+	return [
+		_fill_border_x(Vector2i(c.x + 1, c.y), sy, 0),
+		_fill_border_x(Vector2i(c.x - 1, c.y), sy, 15),
+		_fill_border_y(own, sy + 1, 0),
+		_fill_border_y(own, sy - 1, 15),
+		_fill_border_z(Vector2i(c.x, c.y + 1), sy, 0),
+		_fill_border_z(Vector2i(c.x, c.y - 1), sy, 15),
+	]
+
+func _fluid_border_fast(c: Vector2i, sy: int, sec, fluid_def: Array, has_fluid: bool) -> Array:
 	var out: Array = []
 	for f in range(6):
 		var b := PackedByteArray()
-		b.resize(16 * 16)
+		b.resize(_FACE_CELLS)
 		out.append(b)
-	var own = _world._column_at(c)
-	var sec = own.section_at(sy) if own != null else null
-	if sec == null:
+	if sec == null or not has_fluid:
 		return out
-	var n: int = sec.pal.size()
-	var fluid_def: Array = []
-	fluid_def.resize(n)
-	for i in range(n):
-		fluid_def[i] = &""
-		var s: McBlockState = sec.pal[i]
-		if s.def_id == &"":
-			continue
-		var d := Mc.blocks.get_def(s.def_id)
-		fluid_def[i] = s.def_id if d.is_fluid else &""
+	var ids: PackedByteArray = sec.ids
 	var edge := [15, 0, 15, 0]
 	var nb_layer := [0, 15, 0, 15]
 	for k in range(4):
 		var f: int = k if k < 2 else k + 2
 		var sgn: int = 1 if (k == 0 or k == 2) else -1
-		var nbc := Vector2i(c.x + (sgn if k < 2 else 0), c.y + (0 if k < 2 else sgn))
-		var ncol = _world._column_at(nbc)
-		var nsec = ncol.section_at(sy) if (ncol != null and ncol.state >= Column._GENERATED) else null
-		var bx: PackedByteArray = out[f]
-		if nsec != null:
-			var nids: PackedByteArray = nsec.ids
-			var ids: PackedByteArray = sec.ids
+		var nsec = _nb_section(Vector2i(c.x + (sgn if k < 2 else 0), c.y + (0 if k < 2 else sgn)), sy)
+		if nsec == null:
+			continue
+		var bx := PackedByteArray()
+		bx.resize(_FACE_CELLS)
+		var nids: PackedByteArray = nsec.ids
+		var npal: Array = nsec.pal
+		if k < 2:
+			var e_x: int = edge[k]
+			var n_x: int = nb_layer[k]
 			for v in range(16):
+				var row: int = 16 * v
+				var v_off: int = 16 * 16 * v
 				for u in range(16):
-					var own_i: int = (edge[k] + 16 * (u + 16 * v)) if k < 2 else (u + 16 * (edge[k] + 16 * v))
-					var fd: StringName = fluid_def[ids[own_i]]
-					if fd == &"":
-						continue
-					var nb_i: int = (nb_layer[k] + 16 * (u + 16 * v)) if k < 2 else (u + 16 * (nb_layer[k] + 16 * v))
-					var ns: McBlockState = nsec.pal[nids[nb_i]]
-					bx[u + 16 * v] = 1 if ns.def_id == fd else 0
+					var fd: StringName = fluid_def[ids[e_x + 16 * u + v_off]]
+					if fd != &"" and (npal[nids[n_x + 16 * u + v_off]] as McBlockState).def_id == fd:
+						bx[row + u] = 1
+		else:
+			var e_z: int = 16 * edge[k]
+			var n_z: int = 16 * nb_layer[k]
+			for v in range(16):
+				var row: int = 16 * v
+				var v_off: int = 16 * 16 * v
+				for u in range(16):
+					var fd: StringName = fluid_def[ids[u + e_z + v_off]]
+					if fd != &"" and (npal[nids[u + n_z + v_off]] as McBlockState).def_id == fd:
+						bx[row + u] = 1
 		out[f] = bx
 	return out
+
+func _fluid_border(c: Vector2i, sy: int) -> Array:
+	var own = _world._column_at(c)
+	var sec = own.section_at(sy) if own != null else null
+	if sec == null:
+		return _fluid_border_fast(c, sy, null, [], false)
+	var n: int = sec.pal.size()
+	var fluid_def: Array = []
+	fluid_def.resize(n)
+	var has_fluid := false
+	for i in range(n):
+		fluid_def[i] = &""
+		var s: McBlockState = sec.pal[i]
+		if s.def_id == &"":
+			continue
+		var d := s.def()
+		if d == null:
+			d = Mc.blocks.get_def(s.def_id)
+		if d.is_fluid:
+			fluid_def[i] = s.def_id
+			has_fluid = true
+	return _fluid_border_fast(c, sy, sec, fluid_def, has_fluid)
