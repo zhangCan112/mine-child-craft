@@ -1390,5 +1390,33 @@
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/brush.png"
+  },
+  {
+    "id": "minecraft:bow",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "bow"
+    },
+    "durability": 384,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/bow.png"
+  },
+  {
+    "id": "minecraft:trident",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "trident",
+      "attack_damage": 9,
+      "attack_speed": 1.1
+    },
+    "durability": 250,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/trident.png"
   }
 ]

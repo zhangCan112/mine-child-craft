@@ -57,6 +57,30 @@ const WANTED = [
   'dolphin.png',
   'turtle/big_sea_turtle.png',
   'axolotl/axolotl_lucy.png',
+  'wolf/wolf_angry.png',
+  'wolf/wolf_tame_red.png',
+  'bee/bee_angry.png',
+  'bee/bee_nectar.png',
+  'bee/bee_angry_nectar.png',
+  'fox/snow_fox.png',
+  'creeper/creeper_armor.png',
+  'axolotl/axolotl_wild.png',
+  'axolotl/axolotl_gold.png',
+  'axolotl/axolotl_cyan.png',
+  'axolotl/axolotl_blue.png',
+  'parrot/parrot_blue.png',
+  'parrot/parrot_green.png',
+  'parrot/parrot_yellow_blue.png',
+  'parrot/parrot_grey.png',
+  'frog/cold_frog.png',
+  'frog/warm_frog.png',
+  'panda/aggressive_panda.png',
+  'panda/lazy_panda.png',
+  'panda/playful_panda.png',
+  'panda/worried_panda.png',
+  'panda/weak_panda.png',
+  'panda/brown_panda.png',
+  'cow/brown_mooshroom.png',
 ];
 
 const EYES = [
@@ -86,6 +110,15 @@ const COMPOSITES = {
   'cow/red_mooshroom.png': {
     size: [64, 64],
     layers: [['entity/cow/red_mooshroom.png', 0, 0], ['block/red_mushroom.png', 0, 32]],
+  },
+  'cow/brown_mooshroom.png': {
+    size: [64, 64],
+    layers: [['entity/cow/brown_mooshroom.png', 0, 0], ['block/brown_mushroom.png', 0, 32]],
+  },
+  'wolf/wolf_tame_red.png': {
+    size: [64, 32],
+    layers: [['entity/wolf/wolf_tame.png', 0, 0]],
+    tint_layer: ['entity/wolf/wolf_collar.png', 0, 0, [0.76, 0.22, 0.19]],
   },
 };
 
@@ -278,12 +311,23 @@ function alphaOver(width, height, layers) {
   return canvas;
 }
 
+function tintPng(img, tint) {
+  const data = Buffer.from(img.data);
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    data[i] = Math.min(255, Math.round(data[i] * tint[0]));
+    data[i + 1] = Math.min(255, Math.round(data[i + 1] * tint[1]));
+    data[i + 2] = Math.min(255, Math.round(data[i + 2] * tint[2]));
+  }
+  return { width: img.width, height: img.height, data };
+}
+
 function compositePng(spec) {
-  const layers = spec.layers.map(([rel, dx, dy]) => {
-    const p = path.join(TEX_JAR, rel);
-    if (!fs.existsSync(p)) throw new Error('合成缺源图: ' + rel);
-    return { img: readPngRgba(fs.readFileSync(p)), dx, dy };
-  });
+  const layers = spec.layers.map(([rel, dx, dy]) => ({ img: readPngRgba(ensureCached(rel)), dx, dy }));
+  if (spec.tint_layer) {
+    const [rel, dx, dy, tint] = spec.tint_layer;
+    layers.push({ img: tintPng(readPngRgba(ensureCached(rel)), tint), dx, dy });
+  }
   const [w, h] = spec.size;
   return writePngRgba(w, h, alphaOver(w, h, layers));
 }
@@ -353,6 +397,79 @@ for (const eye of EYES) {
   copied += 1;
   console.log('已放置 textures/entity/' + eye.rel + ' (' + outBuf.length + ' B)');
 }
+
+const NEW_OUTPUTS = [
+  { res: 'res://packs/vanilla/textures/entity/wolf/wolf_angry.png', base: 'res://packs/vanilla/textures/entity/wolf/wolf.png' },
+  { res: 'res://packs/vanilla/textures/entity/bee/bee_angry.png', base: 'res://packs/vanilla/textures/entity/bee/bee.png' },
+  { res: 'res://packs/vanilla/textures/entity/bee/bee_nectar.png', base: 'res://packs/vanilla/textures/entity/bee/bee.png' },
+  { res: 'res://packs/vanilla/textures/entity/bee/bee_angry_nectar.png', base: 'res://packs/vanilla/textures/entity/bee/bee.png' },
+  { res: 'res://packs/vanilla/textures/entity/fox/snow_fox.png', base: 'res://packs/vanilla/textures/entity/fox/fox.png' },
+  { res: 'res://packs/vanilla/textures/entity/creeper/creeper_armor.png', base: 'res://packs/vanilla/textures/entity/creeper/creeper.png' },
+  { res: 'res://packs/vanilla/textures/entity/axolotl/axolotl_wild.png', base: 'res://packs/vanilla/textures/entity/axolotl/axolotl_lucy.png' },
+  { res: 'res://packs/vanilla/textures/entity/axolotl/axolotl_gold.png', base: 'res://packs/vanilla/textures/entity/axolotl/axolotl_lucy.png' },
+  { res: 'res://packs/vanilla/textures/entity/axolotl/axolotl_cyan.png', base: 'res://packs/vanilla/textures/entity/axolotl/axolotl_lucy.png' },
+  { res: 'res://packs/vanilla/textures/entity/axolotl/axolotl_blue.png', base: 'res://packs/vanilla/textures/entity/axolotl/axolotl_lucy.png' },
+  { res: 'res://packs/vanilla/textures/entity/parrot/parrot_blue.png', base: 'res://packs/vanilla/textures/entity/parrot/parrot_red_blue.png' },
+  { res: 'res://packs/vanilla/textures/entity/parrot/parrot_green.png', base: 'res://packs/vanilla/textures/entity/parrot/parrot_red_blue.png' },
+  { res: 'res://packs/vanilla/textures/entity/parrot/parrot_yellow_blue.png', base: 'res://packs/vanilla/textures/entity/parrot/parrot_red_blue.png' },
+  { res: 'res://packs/vanilla/textures/entity/parrot/parrot_grey.png', base: 'res://packs/vanilla/textures/entity/parrot/parrot_red_blue.png' },
+  { res: 'res://packs/vanilla/textures/entity/frog/cold_frog.png', base: 'res://packs/vanilla/textures/entity/frog/temperate_frog.png' },
+  { res: 'res://packs/vanilla/textures/entity/frog/warm_frog.png', base: 'res://packs/vanilla/textures/entity/frog/temperate_frog.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/aggressive_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/lazy_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/playful_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/worried_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/weak_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/panda/brown_panda.png', base: 'res://packs/vanilla/textures/entity/panda/panda.png' },
+  { res: 'res://packs/vanilla/textures/entity/wolf/wolf_tame_red.png', size: [64, 32] },
+  { res: 'res://packs/vanilla/textures/entity/cow/brown_mooshroom.png', size: [64, 64] },
+];
+
+function resToDisk(res) {
+  return path.join(ROOT, 'godot', res.slice('res://'.length).replaceAll('/', path.sep));
+}
+
+function verifyNewOutputs() {
+  let bad = 0;
+  for (const o of NEW_OUTPUTS) {
+    const p = resToDisk(o.res);
+    if (!fs.existsSync(p)) {
+      console.error('缺新贴图: ' + o.res);
+      bad += 1;
+      continue;
+    }
+    const buf = fs.readFileSync(p);
+    if (buf.length === 0) {
+      console.error('字节数为 0: ' + o.res);
+      bad += 1;
+      continue;
+    }
+    let img;
+    try {
+      img = readPngRgba(buf);
+    } catch (e) {
+      console.error('PNG 无效: ' + o.res + ' (' + e.message + ')');
+      bad += 1;
+      continue;
+    }
+    let want = o.size || null;
+    if (!want && o.base) {
+      const b = readPngRgba(fs.readFileSync(resToDisk(o.base)));
+      want = [b.width, b.height];
+    }
+    if (want && (img.width !== want[0] || img.height !== want[1])) {
+      console.error('尺寸不符: ' + o.res + ' 实际 ' + img.width + 'x' + img.height + ' 期望 ' + want[0] + 'x' + want[1]);
+      bad += 1;
+      continue;
+    }
+    console.log('已核验 ' + o.res + ' (' + img.width + 'x' + img.height + ', ' + buf.length + ' B)');
+  }
+  if (bad > 0) {
+    process.exit(1);
+  }
+}
+
+verifyNewOutputs();
 
 manifest.textures = {
   mc: MC_TAG,

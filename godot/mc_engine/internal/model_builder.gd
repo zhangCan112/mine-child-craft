@@ -85,6 +85,7 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 	var paths := {}
 	var bases := {}
 	var bone_dicts := {}
+	var part_mats := {}
 	var has_left_leg := false
 	var has_right_arm := false
 	var has_quad_leg := false
@@ -130,11 +131,34 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 		mi.name = bname + "_mesh"
 		var bind_rot: Array = b.get("bind_pose_rotation", [0, 0, 0])
 		mi.mesh = _build_cubes(cubes, pivot, tex_size, bind_rot, mscale, 0)
-		if bool(b.get("translucent", false)):
-			mi.material_override = mat_alpha
-			mi.set_meta(&"translucent", true)
+		var bt := String(b.get("bone_texture", ""))
+		if bt != "" and ResourceLoader.exists(bt):
+			var aux := StandardMaterial3D.new()
+			var btex := load(bt) as Texture2D
+			if btex != null:
+				aux.albedo_texture = btex
+			aux.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			aux.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			aux.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if bool(b.get("translucent", false)):
+				aux.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			else:
+				aux.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			mi.material_override = aux
+			mi.set_meta(&"aux_mat", true)
 		else:
-			mi.material_override = mat
+			var tp := String(b.get("tint_part", ""))
+			if tp != "":
+				var key := StringName(tp)
+				if not part_mats.has(key):
+					part_mats[key] = mat.duplicate()
+				mi.material_override = part_mats[key] as StandardMaterial3D
+				mi.set_meta(&"tint_part", key)
+			elif bool(b.get("translucent", false)):
+				mi.material_override = mat_alpha
+				mi.set_meta(&"translucent", true)
+			else:
+				mi.material_override = mat
 		bone.add_child(mi)
 	root.set_meta(&"humanoid", (has_left_leg and has_right_arm) or has_quad_leg)
 	root.add_child(_build_player(anim, paths, bases))

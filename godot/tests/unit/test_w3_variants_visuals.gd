@@ -53,6 +53,14 @@ func _tint_eq(t_v: Variant, want: Array, msg := "") -> void:
 	for i in 3:
 		assert_almost_eq(float(t[i]), float(want[i]), 0.001, "%s tint[%d]" % [msg, i])
 
+func _part_tint_eq(e: McEntity, want: Array, msg := "") -> void:
+	var pt_v: Variant = e.data.get("part_tint")
+	assert_true(pt_v is Dictionary, "%s part_tint 为字典" % msg)
+	if not (pt_v is Dictionary):
+		return
+	var wool_v: Variant = (pt_v as Dictionary).get("wool", null)
+	_tint_eq(wool_v, want, "%s 羊毛层" % msg)
+
 func _variant_in(e: McEntity, table: Dictionary, msg := "") -> void:
 	assert_true(e.data.has("variant"), "%s 写 variant" % msg)
 	assert_true(e.data.has("tint"), "%s 写 tint" % msg)
@@ -61,6 +69,15 @@ func _variant_in(e: McEntity, table: Dictionary, msg := "") -> void:
 	if not table.has(key):
 		return
 	_tint_eq(e.data.get("tint"), table[key], "%s/%s" % [msg, key])
+
+func _tex_eq(e: McEntity, want: String, msg := "") -> void:
+	assert_eq(String(e.data.get("texture_path", "x")), want, "%s texture_path" % msg)
+
+func _axolotl_tex_eq(e: McEntity, msg := "") -> void:
+	_tex_eq(e, String(V.AXOLOTL_TEXES.get(String(e.data.get("variant", "lucy")), "")), msg)
+
+func _parrot_tex_eq(e: McEntity, msg := "") -> void:
+	_tex_eq(e, String(V.PARROT_TEXES.get(String(e.data.get("variant", "red_blue")), "")), msg)
 
 func _find_mat(n: Node) -> StandardMaterial3D:
 	if n == null:
@@ -166,9 +183,10 @@ func test_sheep_16_colors_and_set_color() -> void:
 	assert_true(V.set_sheep_color(e, "blue"), "set_sheep_color blue 成功")
 	assert_eq(String(e.data.get("sheep_color", "")), "blue", "sheep_color 写入")
 	assert_eq(String(e.data.get("variant", "")), "blue", "variant 同步")
-	_tint_eq(e.data.get("tint"), V.SHEEP_COLORS["blue"], "blue")
+	assert_false(e.data.has("tint"), "绵羊不再吃整体验色")
+	_part_tint_eq(e, V.SHEEP_COLORS["blue"], "blue")
 	assert_true(V.set_sheep_color(e, "white"), "切回 white")
-	_tint_eq(e.data.get("tint"), [1.0, 1.0, 1.0], "white 保持原贴图不发灰")
+	_part_tint_eq(e, [1.0, 1.0, 1.0], "white 保持羊毛原白")
 	assert_false(V.set_sheep_color(e, "chartreuse"), "非法色返回 false")
 	var census := {}
 	for i in 200:
@@ -179,7 +197,8 @@ func test_sheep_16_colors_and_set_color() -> void:
 		var col := String(s.data.get("sheep_color", ""))
 		assert_true(SHEEP_NATURAL_6.has(col), "自然色「%s」在自然分布内" % col)
 		assert_eq(String(s.data.get("variant", "")), col, "variant 与 sheep_color 一致")
-		_tint_eq(s.data.get("tint"), V.SHEEP_COLORS.get(col, [0.0, 0.0, 0.0]), "自然 %s" % col)
+		assert_false(s.data.has("tint"), "自然 %s 不吃整体验色" % col)
+		_part_tint_eq(s, V.SHEEP_COLORS.get(col, [0.0, 0.0, 0.0]), "自然 %s" % col)
 		census[col] = int(census.get(col, 0)) + 1
 	var white := int(census.get("white", 0))
 	assert_true(white > 120, "白羊自然占比过半（实测 %d/200）" % white)
@@ -204,25 +223,28 @@ func test_axolotl_parrot_frog_fox_rabbit_horse_variants() -> void:
 	Mc.world.set_biome(Vector3i(1, 0, 1), &"minecraft:snowy_plains")
 	var ax := _spawn_ok(&"minecraft:axolotl", Vector3(1.5, 0.1, 1.5))
 	if ax != null:
-		_variant_in(ax, V.AXOLOTL_VARIANTS, "axolotl")
+		var axk := String(ax.data.get("variant", ""))
+		assert_true(["lucy", "wild", "gold", "cyan", "blue"].has(axk),
+			"美西螈 variant「%s」在 5 色内" % axk)
+		_axolotl_tex_eq(ax, "美西螈 %s 真贴图" % axk)
 	var frog_cold := _spawn_ok(&"minecraft:frog", Vector3(2.5, 0.1, 1.5))
 	if frog_cold != null:
 		assert_eq(String(frog_cold.data.get("variant", "")), "cold", "寒冷群系青蛙 cold")
-		_tint_eq(frog_cold.data.get("tint"), V.FROG_VARIANTS["cold"], "cold")
+		_tex_eq(frog_cold, V.FROG_COLD_TEX, "cold 真贴图")
 	Mc.world.set_biome(Vector3i(1, 0, 1), &"minecraft:desert")
 	var frog_warm := _spawn_ok(&"minecraft:frog", Vector3(1.5, 0.1, 2.5))
 	if frog_warm != null:
 		assert_eq(String(frog_warm.data.get("variant", "")), "warm", "炎热群系青蛙 warm")
-		_tint_eq(frog_warm.data.get("tint"), V.FROG_VARIANTS["warm"], "warm")
+		_tex_eq(frog_warm, V.FROG_WARM_TEX, "warm 真贴图")
 	Mc.world.set_biome(Vector3i(1, 0, 1), &"minecraft:plains")
 	var frog_tem := _spawn_ok(&"minecraft:frog", Vector3(1.5, 0.1, 3.5))
 	if frog_tem != null:
 		assert_eq(String(frog_tem.data.get("variant", "")), "temperate", "温带青蛙 temperate")
-		_tint_eq(frog_tem.data.get("tint"), [1.0, 1.0, 1.0], "temperate")
+		_tex_eq(frog_tem, "", "temperate 默认贴图")
 	var fox_red := _spawn_ok(&"minecraft:fox", Vector3(2.5, 0.1, 2.5))
 	if fox_red != null:
 		assert_eq(String(fox_red.data.get("variant", "")), "red", "温带红狐")
-		_tint_eq(fox_red.data.get("tint"), [1.0, 1.0, 1.0], "red")
+		_tex_eq(fox_red, "", "red 狐默认贴图")
 	Mc.world.set_biome(Vector3i(9, 0, 9), &"minecraft:desert")
 	var rabbit_gold := _spawn_ok(&"minecraft:rabbit", Vector3(8.5, 0.1, 8.5))
 	if rabbit_gold != null:
@@ -232,7 +254,7 @@ func test_axolotl_parrot_frog_fox_rabbit_horse_variants() -> void:
 	var fox_snow := _spawn_ok(&"minecraft:fox", Vector3(8.5, 0.1, 9.5))
 	if fox_snow != null:
 		assert_eq(String(fox_snow.data.get("variant", "")), "snow", "雪原雪狐")
-		_tint_eq(fox_snow.data.get("tint"), V.FOX_VARIANTS["snow"], "snow")
+		_tex_eq(fox_snow, V.SNOW_FOX_TEX, "雪狐真贴图")
 	var rabbit_white := _spawn_ok(&"minecraft:rabbit", Vector3(9.5, 0.1, 9.5))
 	if rabbit_white != null:
 		assert_eq(String(rabbit_white.data.get("variant", "")), "white", "雪原白兔")
@@ -243,7 +265,10 @@ func test_axolotl_parrot_frog_fox_rabbit_horse_variants() -> void:
 		_variant_in(rabbit_tem, V.RABBIT_VARIANTS, "rabbit")
 	var parrot := _spawn_ok(&"minecraft:parrot", Vector3(12.5, 0.1, 12.5))
 	if parrot != null:
-		_variant_in(parrot, V.PARROT_VARIANTS, "parrot")
+		var pk := String(parrot.data.get("variant", ""))
+		assert_true(["red_blue", "blue", "green", "cyan", "gray"].has(pk),
+			"鹦鹉 variant「%s」在 5 色内" % pk)
+		_parrot_tex_eq(parrot, "鹦鹉 %s 真贴图" % pk)
 	var horse := _spawn_ok(&"minecraft:horse", Vector3(13.5, 0.1, 12.5))
 	if horse != null:
 		_variant_in(horse, V.HORSE_VARIANTS, "horse")
@@ -262,41 +287,49 @@ func test_wolf_and_bee_mood_visual_tints() -> void:
 		return
 	assert_false(bool(wolf.data.get("tamed", false)), "初始野生")
 	V.sync_mood_tint(wolf)
-	_tint_eq(wolf.data.get("tint"), [1.0, 1.0, 1.0], "野生狼原色")
+	assert_eq(String(wolf.data.get("mood", "")), "wild", "野生狼 mood")
+	_tex_eq(wolf, "", "野生狼默认 wolf.png")
+	assert_false(wolf.data.has("tint"), "狼不再吃整体验色")
 	wolf.data["target"] = p
 	V.sync_mood_tint(wolf)
 	assert_eq(String(wolf.data.get("mood", "")), "angry", "狼发怒 mood")
-	_tint_eq(wolf.data.get("tint"), [1.0, 0.68, 0.68], "发怒色")
+	_tex_eq(wolf, V.WOLF_ANGRY_TEX, "发怒真贴图")
 	wolf.data.erase("target")
 	wolf.data["tamed"] = true
 	V.sync_mood_tint(wolf)
 	assert_eq(String(wolf.data.get("mood", "")), "tamed", "狼驯服 mood")
-	_tint_eq(wolf.data.get("tint"), [1.0, 0.97, 0.94], "驯服色")
+	_tex_eq(wolf, V.WOLF_TAME_RED_TEX, "驯服红项圈真贴图")
 	assert_eq(String(wolf.data.get("collar_color", "")), "red", "项圈预设红")
 	wolf.data.erase("tamed")
 	V.sync_mood_tint(wolf)
-	_tint_eq(wolf.data.get("tint"), [1.0, 1.0, 1.0], "退回野生")
+	_tex_eq(wolf, "", "退回野生")
 	var bee := _spawn_ok(&"minecraft:bee", Vector3(6.5, 0.1, 4.5))
 	if bee == null:
 		return
 	V.sync_mood_tint(bee)
-	_tint_eq(bee.data.get("tint"), [1.0, 1.0, 1.0], "平静蜂原色")
+	assert_eq(String(bee.data.get("mood", "")), "calm", "平静蜂 mood")
+	_tex_eq(bee, "", "平静蜂默认 bee.png")
 	bee.data["target"] = p
 	V.sync_mood_tint(bee)
 	assert_eq(String(bee.data.get("mood", "")), "angry", "蜂发怒 mood")
-	_tint_eq(bee.data.get("tint"), [1.0, 0.62, 0.58], "蜂怒色")
+	_tex_eq(bee, V.BEE_ANGRY_TEX, "蜂怒真贴图")
 	bee.data.erase("target")
 	bee.data["has_nectar"] = true
 	V.sync_mood_tint(bee)
 	assert_eq(String(bee.data.get("mood", "")), "nectar", "采粉 mood")
-	_tint_eq(bee.data.get("tint"), [1.0, 0.96, 0.70], "花粉色")
+	_tex_eq(bee, V.BEE_NECTAR_TEX, "花粉真贴图")
+	bee.data["target"] = p
+	V.sync_mood_tint(bee)
+	assert_eq(String(bee.data.get("mood", "")), "angry_nectar", "怒蜂采粉 mood")
+	_tex_eq(bee, V.BEE_ANGRY_NECTAR_TEX, "怒蜂花粉真贴图")
+	bee.data.erase("target")
 	bee.data.erase("has_nectar")
 	V.sync_mood_tint(bee)
-	_tint_eq(bee.data.get("tint"), [1.0, 1.0, 1.0], "蜂复原")
+	_tex_eq(bee, "", "蜂复原")
 	wolf.data["target"] = p
 	await PN.ticks(self, 12)
 	assert_eq(String(wolf.data.get("mood", "")), "angry", "时钟轻扫描同步狼怒 mood")
-	_tint_eq(wolf.data.get("tint"), [1.0, 0.68, 0.68], "时钟同步发怒色")
+	_tex_eq(wolf, V.WOLF_ANGRY_TEX, "时钟同步发怒真贴图")
 
 func test_projectiles_llama_spit_and_splash_potion_visuals() -> void:
 	var spit := load("res://packs/vanilla/entities/llama_spit.tres") as McEntityDef
@@ -359,7 +392,9 @@ func test_single_material_and_single_surface_invariant() -> void:
 		assert_true(int(counter.get("meshes", 0)) > 0, "%s 有网格骨骼" % fid)
 		assert_true(bad_meshes.is_empty(),
 			"%s 每骨骼单 Surface（坏：%s）" % [fid, str(bad_meshes)])
-		assert_eq(mat_ids.size(), 1, "%s 非发光材质恰 1 份（实测 %d）" % [fid, mat_ids.size()])
+		var want_mats := 2 if fid == "sheep" else 1
+		assert_eq(mat_ids.size(), want_mats,
+			"%s 非发光材质份数（实测 %d）" % [fid, mat_ids.size()])
 		if fid == "spider":
 			assert_not_null(e._visual.find_child("emissive_eyes_mesh", true, false),
 				"spider 带发光眼节点（发光材质不计入单材质红线）")
@@ -385,4 +420,4 @@ func test_payload_variant_and_neutral_species_guard() -> void:
 	var ax := _spawn_ok(&"minecraft:axolotl", Vector3(7.5, 0.1, 4.5), {"variant": "gold"})
 	if ax != null:
 		assert_eq(String(ax.data.get("variant", "")), "gold", "美西螈 payload variant 保留")
-		_tint_eq(ax.data.get("tint"), V.AXOLOTL_VARIANTS["gold"], "gold tint 复原")
+		_tex_eq(ax, V.AXOLOTL_GOLD_TEX, "gold 真贴图带出")

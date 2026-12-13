@@ -109,11 +109,62 @@ const POTION_TINTS: Dictionary = {
 }
 const POTION_BASE_TINT: Array = [0.78, 0.16, 0.22]
 
-const WOLF_ANGRY_TINT: Array = [1.0, 0.68, 0.68]
-const WOLF_TAMED_TINT: Array = [1.0, 0.97, 0.94]
-const BEE_ANGRY_TINT: Array = [1.0, 0.62, 0.58]
-const BEE_NECTAR_TINT: Array = [1.0, 0.96, 0.70]
 const NEUTRAL_TINT: Array = [1.0, 1.0, 1.0]
+
+const WOLF_ANGRY_TEX := "res://packs/vanilla/textures/entity/wolf/wolf_angry.png"
+const WOLF_TAME_RED_TEX := "res://packs/vanilla/textures/entity/wolf/wolf_tame_red.png"
+const BEE_ANGRY_TEX := "res://packs/vanilla/textures/entity/bee/bee_angry.png"
+const BEE_NECTAR_TEX := "res://packs/vanilla/textures/entity/bee/bee_nectar.png"
+const BEE_ANGRY_NECTAR_TEX := "res://packs/vanilla/textures/entity/bee/bee_angry_nectar.png"
+const SNOW_FOX_TEX := "res://packs/vanilla/textures/entity/fox/snow_fox.png"
+const BROWN_MOOSHROOM_TEX := "res://packs/vanilla/textures/entity/cow/brown_mooshroom.png"
+const CREEPER_ARMOR_TEX := "res://packs/vanilla/textures/entity/creeper/creeper_armor.png"
+const AXOLOTL_WILD_TEX := "res://packs/vanilla/textures/entity/axolotl/axolotl_wild.png"
+const AXOLOTL_GOLD_TEX := "res://packs/vanilla/textures/entity/axolotl/axolotl_gold.png"
+const AXOLOTL_CYAN_TEX := "res://packs/vanilla/textures/entity/axolotl/axolotl_cyan.png"
+const AXOLOTL_BLUE_TEX := "res://packs/vanilla/textures/entity/axolotl/axolotl_blue.png"
+const PARROT_BLUE_TEX := "res://packs/vanilla/textures/entity/parrot/parrot_blue.png"
+const PARROT_GREEN_TEX := "res://packs/vanilla/textures/entity/parrot/parrot_green.png"
+const PARROT_CYAN_TEX := "res://packs/vanilla/textures/entity/parrot/parrot_yellow_blue.png"
+const PARROT_GRAY_TEX := "res://packs/vanilla/textures/entity/parrot/parrot_grey.png"
+const FROG_COLD_TEX := "res://packs/vanilla/textures/entity/frog/cold_frog.png"
+const FROG_WARM_TEX := "res://packs/vanilla/textures/entity/frog/warm_frog.png"
+const PANDA_AGGRESSIVE_TEX := "res://packs/vanilla/textures/entity/panda/aggressive_panda.png"
+const PANDA_LAZY_TEX := "res://packs/vanilla/textures/entity/panda/lazy_panda.png"
+const PANDA_PLAYFUL_TEX := "res://packs/vanilla/textures/entity/panda/playful_panda.png"
+const PANDA_WORRIED_TEX := "res://packs/vanilla/textures/entity/panda/worried_panda.png"
+const PANDA_WEAK_TEX := "res://packs/vanilla/textures/entity/panda/weak_panda.png"
+const PANDA_BROWN_TEX := "res://packs/vanilla/textures/entity/panda/brown_panda.png"
+
+const AXOLOTL_TEXES: Dictionary = {
+	"wild": AXOLOTL_WILD_TEX,
+	"gold": AXOLOTL_GOLD_TEX,
+	"cyan": AXOLOTL_CYAN_TEX,
+	"blue": AXOLOTL_BLUE_TEX,
+}
+const PARROT_TEXES: Dictionary = {
+	"blue": PARROT_BLUE_TEX,
+	"green": PARROT_GREEN_TEX,
+	"cyan": PARROT_CYAN_TEX,
+	"gray": PARROT_GRAY_TEX,
+}
+const FROG_TEXES: Dictionary = {
+	"cold": FROG_COLD_TEX,
+	"warm": FROG_WARM_TEX,
+}
+const FOX_TEXES: Dictionary = {
+	"snow": SNOW_FOX_TEX,
+}
+const PANDA_TEXES: Dictionary = {
+	"aggressive": PANDA_AGGRESSIVE_TEX,
+	"lazy": PANDA_LAZY_TEX,
+	"playful": PANDA_PLAYFUL_TEX,
+	"worried": PANDA_WORRIED_TEX,
+	"weak": PANDA_WEAK_TEX,
+	"brown": PANDA_BROWN_TEX,
+}
+const PANDA_GENES: Array = ["normal", "aggressive", "lazy", "playful", "worried", "weak"]
+const PANDA_BROWN_ODDS := 16
 
 const _FROG_COLD_BIOMES: Dictionary = {
 	&"minecraft:snowy_plains": true,
@@ -138,7 +189,7 @@ static func apply_on_spawn(e: McEntity) -> void:
 		&"minecraft:axolotl":
 			_apply_axolotl(e)
 		&"minecraft:parrot":
-			_apply_uniform(e, PARROT_VARIANTS)
+			_apply_parrot(e)
 		&"minecraft:frog":
 			_apply_frog(e)
 		&"minecraft:fox":
@@ -149,13 +200,16 @@ static func apply_on_spawn(e: McEntity) -> void:
 			_apply_uniform(e, HORSE_VARIANTS)
 		&"minecraft:splash_potion":
 			apply_potion_tint(e)
+		&"minecraft:panda":
+			_apply_panda(e)
 
 static func set_sheep_color(e: McEntity, color_name: String) -> bool:
 	if e == null or e.def == null or not SHEEP_COLORS.has(color_name):
 		return false
 	e.data["sheep_color"] = color_name
 	e.data["variant"] = color_name
-	_write_tint(e, color_name, SHEEP_COLORS)
+	e.data.erase("tint")
+	e.data["part_tint"] = {"wool": (SHEEP_COLORS[color_name] as Array).duplicate()}
 	return true
 
 static func apply_potion_tint(e: McEntity) -> void:
@@ -177,28 +231,38 @@ static func apply_potion_tint(e: McEntity) -> void:
 static func sync_mood_tint(e: McEntity) -> void:
 	if e == null or e.def == null:
 		return
-	var is_wolf := e.def.id == &"minecraft:wolf"
-	var is_bee := e.def.id == &"minecraft:bee"
-	if not is_wolf and not is_bee:
+	if e.def.id == &"minecraft:wolf":
+		_sync_wolf(e)
+	elif e.def.id == &"minecraft:bee":
+		_sync_bee(e)
+
+static func apply_panda_gene(e: McEntity) -> void:
+	if e == null or e.def == null or e.def.id != &"minecraft:panda":
 		return
-	var mood := "wild"
-	var tint: Array = NEUTRAL_TINT
-	var tamed := false
-	if e.target() != null:
-		mood = "angry"
-		tint = WOLF_ANGRY_TINT if is_wolf else BEE_ANGRY_TINT
-	elif is_wolf and bool(e.data.get("tamed", false)):
-		mood = "tamed"
-		tint = WOLF_TAMED_TINT
-		tamed = true
-	elif is_bee and bool(e.data.get("has_nectar", false)):
-		mood = "nectar"
-		tint = BEE_NECTAR_TINT
-	if String(e.data.get("mood", "")) != mood:
-		e.data["mood"] = mood
-		e.data["tint"] = tint.duplicate()
-	if tamed and not e.data.has("collar_color"):
-		e.data["collar_color"] = "red"
+	_write_tex(e, String(e.data.get("gene", "normal")), PANDA_TEXES)
+
+static func toggle_mooshroom_brown(e: McEntity) -> void:
+	if e == null or e.def == null or e.def.id != &"minecraft:mooshroom":
+		return
+	if String(e.data.get("variant", "red")) == "brown":
+		e.data["variant"] = "red"
+		e.data["texture_path"] = ""
+	else:
+		e.data["variant"] = "brown"
+		e.data["texture_path"] = BROWN_MOOSHROOM_TEX
+
+static func set_creeper_charged(e: McEntity, on: bool) -> void:
+	if e == null:
+		return
+	e.data["charged"] = on
+	var aura: Node = null
+	var vis := e.get_node_or_null(^"Visual")
+	if vis is Node3D:
+		aura = (vis as Node3D).find_child("charge_aura", true, false)
+	if aura == null:
+		aura = e.find_child("charge_aura", true, false)
+	if aura != null:
+		aura.visible = on
 
 static func tropical_tint(preset_name: String) -> Array:
 	for p_v in TROPICAL_PRESETS:
@@ -239,7 +303,7 @@ static func _apply_sheep(e: McEntity) -> void:
 
 static func _apply_axolotl(e: McEntity) -> void:
 	if e.data.has("variant"):
-		_write_tint(e, String(e.data["variant"]), AXOLOTL_VARIANTS)
+		_write_tex(e, String(e.data["variant"]), AXOLOTL_TEXES)
 		return
 	var r := _roll_rng(e)
 	var key := ""
@@ -248,20 +312,20 @@ static func _apply_axolotl(e: McEntity) -> void:
 	else:
 		key = _pick_name(AXOLOTL_COMMON, r)
 	e.data["variant"] = key
-	_write_tint(e, key, AXOLOTL_VARIANTS)
+	_write_tex(e, key, AXOLOTL_TEXES)
 
-static func _apply_uniform(e: McEntity, table: Dictionary) -> void:
+static func _apply_parrot(e: McEntity) -> void:
 	if e.data.has("variant"):
-		_write_tint(e, String(e.data["variant"]), table)
+		_write_tex(e, String(e.data["variant"]), PARROT_TEXES)
 		return
 	var r := _roll_rng(e)
-	var key := _pick_name(table.keys(), r)
+	var key := _pick_name(PARROT_VARIANTS.keys(), r)
 	e.data["variant"] = key
-	_write_tint(e, key, table)
+	_write_tex(e, key, PARROT_TEXES)
 
 static func _apply_frog(e: McEntity) -> void:
 	if e.data.has("variant"):
-		_write_tint(e, String(e.data["variant"]), FROG_VARIANTS)
+		_write_tex(e, String(e.data["variant"]), FROG_TEXES)
 		return
 	var biome := _biome_at(e)
 	var key := "temperate"
@@ -270,15 +334,25 @@ static func _apply_frog(e: McEntity) -> void:
 	elif _FROG_WARM_BIOMES.has(biome):
 		key = "warm"
 	e.data["variant"] = key
-	_write_tint(e, key, FROG_VARIANTS)
+	_write_tex(e, key, FROG_TEXES)
 
 static func _apply_fox(e: McEntity) -> void:
 	if e.data.has("variant"):
-		_write_tint(e, String(e.data["variant"]), FOX_VARIANTS)
+		_write_tex(e, String(e.data["variant"]), FOX_TEXES)
 		return
-	var key := "snow" if _SNOWY_BIOMES.has(_biome_at(e)) else "red"
-	e.data["variant"] = key
-	_write_tint(e, key, FOX_VARIANTS)
+	e.data["variant"] = "snow" if _SNOWY_BIOMES.has(_biome_at(e)) else "red"
+	_write_tex(e, String(e.data["variant"]), FOX_TEXES)
+
+static func _apply_panda(e: McEntity) -> void:
+	if not e.data.has("gene"):
+		var r := _roll_rng(e)
+		var gene := "normal"
+		if r.randf() < 1.0 / float(PANDA_BROWN_ODDS):
+			gene = "brown"
+		else:
+			gene = _pick_name(PANDA_GENES, r)
+		e.data["gene"] = gene
+	apply_panda_gene(e)
 
 static func _apply_rabbit(e: McEntity) -> void:
 	if e.data.has("variant"):
@@ -294,6 +368,56 @@ static func _apply_rabbit(e: McEntity) -> void:
 		key = _pick_name(RABBIT_TEMPERATE, _roll_rng(e))
 	e.data["variant"] = key
 	_write_tint(e, key, RABBIT_VARIANTS)
+
+static func _apply_uniform(e: McEntity, table: Dictionary) -> void:
+	if e.data.has("variant"):
+		_write_tint(e, String(e.data["variant"]), table)
+		return
+	var r := _roll_rng(e)
+	var key := _pick_name(table.keys(), r)
+	e.data["variant"] = key
+	_write_tint(e, key, table)
+
+static func _sync_wolf(e: McEntity) -> void:
+	var mood := "wild"
+	var tex := ""
+	if e.target() != null:
+		mood = "angry"
+		tex = WOLF_ANGRY_TEX
+	elif bool(e.data.get("tamed", false)):
+		mood = "tamed"
+		tex = WOLF_TAME_RED_TEX
+	_mood_changed(e, mood, tex)
+	if mood == "tamed" and not e.data.has("collar_color"):
+		e.data["collar_color"] = "red"
+
+static func _sync_bee(e: McEntity) -> void:
+	var angry := e.target() != null
+	var nectar := bool(e.data.get("has_nectar", false))
+	var mood := "calm"
+	var tex := ""
+	if angry and nectar:
+		mood = "angry_nectar"
+		tex = BEE_ANGRY_NECTAR_TEX
+	elif angry:
+		mood = "angry"
+		tex = BEE_ANGRY_TEX
+	elif nectar:
+		mood = "nectar"
+		tex = BEE_NECTAR_TEX
+	_mood_changed(e, mood, tex)
+
+static func _mood_changed(e: McEntity, mood: String, tex: String) -> bool:
+	if String(e.data.get("mood", "")) == mood and e.data.has("texture_path") \
+			and String(e.data["texture_path"]) == tex:
+		return false
+	e.data["mood"] = mood
+	e.data["texture_path"] = tex
+	e.data.erase("tint")
+	return true
+
+static func _write_tex(e: McEntity, key: String, table: Dictionary) -> void:
+	e.data["texture_path"] = String(table.get(key, ""))
 
 static func _write_tint(e: McEntity, key: String, table: Dictionary) -> void:
 	var tint_v: Variant = table.get(key, null)

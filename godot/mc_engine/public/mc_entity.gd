@@ -26,6 +26,7 @@ static var _sr_rev: int = -1
 static var _sr_cb_h: int = 0
 static var _sr_cb_o: int = 0
 static var _sr_cache: Dictionary = {}
+static var _tex_cache: Dictionary = {}
 
 static func _swing_rules() -> Dictionary:
 	var t_now: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
@@ -132,6 +133,12 @@ var _feet_cell := Vector3i.ZERO
 var _feet_st: McBlockState = null
 var _light_scale: float = 1.0
 var _flash_left: int = 0
+var _part_mats: Dictionary = {}
+var _last_part_hash: int = 0
+var _last_tex_path := ""
+var _orig_tex: Texture2D = null
+var _held_node: Sprite3D = null
+var _last_held := ""
 
 var _swell_scaled: bool = false
 var _dying_left: int = 0
@@ -1530,6 +1537,9 @@ static func _merge_mesh_surfaces(am: ArrayMesh) -> ArrayMesh:
 
 func _setup_visual_mats(root: Node3D) -> void:
 	_mats.clear()
+	_part_mats.clear()
+	_orig_tex = null
+	_last_tex_path = ""
 	_mat_base = Color(1, 1, 1, 1)
 	_light_scale = 1.0
 	var cloned: Dictionary = {}
@@ -1537,6 +1547,9 @@ func _setup_visual_mats(root: Node3D) -> void:
 	_tick_light()
 	_last_tint = _read_tint()
 	_apply_mats()
+	_last_part_hash = _part_hash()
+	_sync_texture_override()
+	_sync_held_item()
 
 func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 	for c in root.get_children():
@@ -1545,7 +1558,8 @@ func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 			var mi := child as MeshInstance3D
 			if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_surface_count() > 1:
 				mi.mesh = _merge_mesh_surfaces(mi.mesh as ArrayMesh)
-			if mi.material_override != null and not bool(mi.get_meta(&"emissive", false)):
+			if mi.material_override != null and not bool(mi.get_meta(&"emissive", false)) \
+					and not bool(mi.get_meta(&"aux_mat", false)):
 				var sid: int = mi.material_override.get_instance_id()
 				var dup: Material = cloned.get(sid)
 				if dup == null:
@@ -1553,8 +1567,17 @@ func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 					cloned[sid] = dup
 					if dup is StandardMaterial3D:
 						var sm := dup as StandardMaterial3D
-						_mats.append(sm)
-						_mat_base = sm.albedo_color
+						var tp := StringName(String(mi.get_meta(&"tint_part", &"")))
+						if tp != &"":
+							var arr_v: Variant = _part_mats.get(tp)
+							var arr: Array = arr_v if arr_v is Array else []
+							arr.append(sm)
+							_part_mats[tp] = arr
+						else:
+							_mats.append(sm)
+							if _orig_tex == null:
+								_orig_tex = sm.albedo_texture
+							_mat_base = sm.albedo_color
 				mi.material_override = dup
 		if child is Node3D:
 			_instance_materials(child as Node3D, cloned)
@@ -1595,10 +1618,113 @@ func _mat_tint() -> Color:
 		c = Color(c.r, c.g * 0.5, c.b * 0.5, c.a)
 	return Color(c.r * _light_scale, c.g * _light_scale, c.b * _light_scale, c.a)
 
+func _notification(what: int) -> void:
+	if what == Node3D.NOTIFICATION_VISIBILITY_CHANGED and _visual != null and is_instance_valid(_visual):
+		_sync_texture_override()
+		_sync_held_item()
+		_apply_mats()
+
 func _apply_mats() -> void:
+	_sync_texture_override()
+	_sync_held_item()
 	var tint := _mat_tint()
 	for m in _mats:
 		m.albedo_color = tint
+	for tp_v in _part_mats:
+		var pc := _part_tint(String(tp_v))
+		var arr: Array = _part_mats[tp_v]
+		for m_v in arr:
+			var pm := m_v as StandardMaterial3D
+			if pm != null:
+				pm.albedo_color = pc
+
+func _part_tint(tp: String) -> Color:
+	var c := _mat_base
+	var pv: Variant = data.get("part_tint", {})
+	if pv is Dictionary:
+		var tv: Variant = (pv as Dictionary).get(tp, null)
+		if tv is Array and (tv as Array).size() >= 3:
+			var ta := tv as Array
+			c = Color(float(ta[0]), float(ta[1]), float(ta[2]), _mat_base.a)
+	if bool(data.get("swell_flash", false)):
+		return Color(2, 2, 2, c.a)
+	if _flash_left > 0:
+		c = Color(c.r, c.g * 0.5, c.b * 0.5, c.a)
+	return Color(c.r * _light_scale, c.g * _light_scale, c.b * _light_scale, c.a)
+
+func _part_hash() -> int:
+	var pv: Variant = data.get("part_tint", {})
+	if pv is Dictionary:
+		return (pv as Dictionary).hash()
+	return 0
+
+func _sync_texture_override() -> void:
+	var tp := String(data.get("texture_path", ""))
+	if tp == _last_tex_path:
+		return
+	_last_tex_path = tp
+	var want: Texture2D = null
+	if tp != "":
+		if not ResourceLoader.exists(tp):
+			return
+		var cv: Variant = _tex_cache.get(tp)
+		if cv is Texture2D:
+			want = cv as Texture2D
+		else:
+			want = load(tp) as Texture2D
+			if want != null:
+				_tex_cache[tp] = want
+		if want == null:
+			return
+	else:
+		want = _orig_tex
+	if want == null:
+		return
+	for m in _mats:
+		m.albedo_texture = want
+
+func _sync_held_item() -> void:
+	if not data.has("held_item") and _last_held == "":
+		return
+	var hi := String(data.get("held_item", ""))
+	if hi == _last_held:
+		return
+	_last_held = hi
+	if hi == "":
+		if _held_node != null and is_instance_valid(_held_node):
+			_held_node.visible = false
+		return
+	if Mc.items == null or not Mc.items.has(StringName(hi)):
+		return
+	var idef := Mc.items.get_def(StringName(hi))
+	if idef == null or idef.icon == null:
+		return
+	if _held_node == null and _visual != null and is_instance_valid(_visual):
+		var anchors := ["rightItem", "held_item", "rightArm", "head"]
+		var found: Node3D = null
+		var on_arm := false
+		for a_v in anchors:
+			var n := _visual.find_child(String(a_v), true, false) as Node3D
+			if n != null:
+				found = n
+				on_arm = String(a_v) == "rightArm"
+				break
+		if found == null:
+			return
+		var sp := Sprite3D.new()
+		sp.name = "HeldItemSprite"
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.shaded = false
+		sp.double_sided = true
+		sp.pixel_size = 1.0 / float(16) / float(2)
+		if on_arm:
+			sp.position = Vector3(0, -0.5, -float(1) / float(4))
+		found.add_child(sp)
+		_held_node = sp
+	if _held_node == null:
+		return
+	_held_node.texture = idef.icon
+	_held_node.visible = true
 
 func _tick_pose(ddx: float, ddz: float, per: float, amp: float,
 		moving: bool, atk: float, aiming: bool, airborne: bool) -> void:
@@ -1630,6 +1756,13 @@ func _tick_visual() -> void:
 		var tv := _read_tint()
 		if not tv.is_equal_approx(_last_tint):
 			_last_tint = tv
+			_apply_mats()
+	_sync_texture_override()
+	_sync_held_item()
+	if data.has("part_tint") or _last_part_hash != 0:
+		var ph := _part_hash()
+		if ph != _last_part_hash:
+			_last_part_hash = ph
 			_apply_mats()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z

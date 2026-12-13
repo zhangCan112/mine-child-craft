@@ -136,6 +136,7 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	if def != null:
 		_cat_counts[def.category] = int(_cat_counts.get(def.category, 0)) + 1
 	Mc.events.emit(&"entity_spawned", [e])
+	e.notification(Node3D.NOTIFICATION_VISIBILITY_CHANGED)
 	return e
 
 func all() -> Array[McEntity]:

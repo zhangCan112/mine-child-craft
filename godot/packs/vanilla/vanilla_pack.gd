@@ -520,6 +520,20 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 				if b != null and b != bee_e and is_instance_valid(b) \
 						and b.def != null and b.def.id == &"minecraft:bee":
 					b.data["hurt_by"] = target
+	if _is_lightning(source) and target is McEntity and is_instance_valid(target) \
+			and (target as McEntity).def != null:
+		var tid: StringName = (target as McEntity).def.id
+		var shield := tid == _CREEPER_ID \
+			and not bool((target as McEntity).data.get("charged", false))
+		if shield or tid == _MOOSHROOM_ID:
+			var cap: float = maxf((target as McEntity).health - 1.0, 0.0)
+			var capped := minf(amount, cap)
+			if capped <= 0.0:
+				if shield:
+					_Variants.set_creeper_charged(target as McEntity, true)
+				else:
+					_Variants.toggle_mooshroom_brown(target as McEntity)
+			return capped
 	if target is McEntity and (target as McEntity).def != null \
 			and (target as McEntity).def.id == &"minecraft:armadillo" \
 			and bool((target as McEntity).data.get("shell", false)):
@@ -728,6 +742,8 @@ func _on_furnace_world_ended() -> void:
 func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 	if entity == null or entity.def == null:
 		return
+	if _is_lightning(source) and _convert_on_lightning(entity):
+		return
 	var attacker: Variant = source.get("attacker") if source is Dictionary else null
 	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	var rule_cb := Mc.hooks.get_hook(&"rule")
@@ -799,6 +815,7 @@ func _on_entity_spawned(e: McEntity) -> void:
 	if e == null or e.def == null:
 		return
 	_Variants.apply_on_spawn(e)
+	_equip_spawned(e)
 	var vis := e.find_child("Visual", true, false) as Node3D
 	if e.def.id == &"minecraft:polar_bear":
 		e.data["freeze_immune"] = true
@@ -844,6 +861,37 @@ func _on_entity_spawned(e: McEntity) -> void:
 		e.data["submerged_limit_ticks"] = 4800
 		e.data["dry_limit_ticks"] = 2400
 
+func _equip_spawned(e: McEntity) -> void:
+	if _HELD_BOW_IDS.has(e.def.id):
+		e.data["held_item"] = _BOW_ID
+		return
+	if e.def.id != _DROWNED_ID or e.data.has("held_item"):
+		return
+	var drng := RandomNumberGenerator.new()
+	drng.seed = hash([Mc.world.seed if Mc.world != null else 0,
+		String(e.def.id), e.get_instance_id(), "held_item"])
+	if drng.randf() < _DROWNED_TRIDENT_ODDS:
+		e.data["held_item"] = _TRIDENT_ID
+
+func _is_lightning(source: Variant) -> bool:
+	return source is Dictionary \
+		and StringName(String((source as Dictionary).get("kind", ""))) == _LIGHTNING_KIND
+
+func _convert_on_lightning(entity: McEntity) -> bool:
+	if entity.def.id == _CREEPER_ID:
+		_Variants.set_creeper_charged(entity, true)
+		return true
+	if entity.def.id == _MOOSHROOM_ID:
+		_Variants.toggle_mooshroom_brown(entity)
+		return true
+	if entity.def.id == _VILLAGER_ID:
+		var payload := {"persistent": bool(entity.data.get("persistent", false))}
+		Mc.entities.spawn(_WITCH_ID, entity.global_position, payload)
+		entity.data["no_loot"] = true
+		entity.despawn(false)
+		return true
+	return false
+
 func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 	if entity == null or entity.def == null:
 		return
@@ -870,6 +918,12 @@ const _ZOMBIE_CALL: Dictionary = {
 	&"minecraft:drowned": true,
 }
 
+const _HELD_BOW_IDS: Dictionary = {
+	&"minecraft:skeleton": true,
+	&"minecraft:stray": true,
+	&"minecraft:bogged": true,
+}
+
 const _FLINT := &"minecraft:flint_and_steel"
 const _CREEPER_ID := &"minecraft:creeper"
 const _ENDERMAN_ID := &"minecraft:enderman"
@@ -878,6 +932,14 @@ const _CREAKING_ID := &"minecraft:creaking"
 const _ZOMBIE_VILLAGER_ID := &"minecraft:zombie_villager"
 const _SKELETON_ID := &"minecraft:skeleton"
 const _STRAY_ID := &"minecraft:stray"
+const _BOGGED_ID := &"minecraft:bogged"
+const _DROWNED_ID := &"minecraft:drowned"
+const _MOOSHROOM_ID := &"minecraft:mooshroom"
+const _VILLAGER_ID := &"minecraft:villager"
+const _BOW_ID := &"minecraft:bow"
+const _TRIDENT_ID := &"minecraft:trident"
+const _LIGHTNING_KIND := &"lightning"
+const _DROWNED_TRIDENT_ODDS := 0.15
 const _POWDER_SNOW_ID := &"minecraft:powder_snow"
 const _GAZE_DIST := 64.0
 const _GAZE_DOT := 0.995

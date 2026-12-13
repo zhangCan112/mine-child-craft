@@ -271,7 +271,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     },
     {
       "name": "wool_body",
@@ -314,7 +315,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     },
     {
       "name": "wool_leg0",
@@ -352,7 +354,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     },
     {
       "name": "wool_leg1",
@@ -390,7 +393,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     },
     {
       "name": "wool_leg2",
@@ -428,7 +432,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     },
     {
       "name": "wool_leg3",
@@ -466,7 +471,8 @@
             ]
           }
         }
-      ]
+      ],
+      "tint_part": "wool"
     }
   ],
   "filtered_never_render": []

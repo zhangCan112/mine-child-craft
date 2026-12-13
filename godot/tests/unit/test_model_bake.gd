@@ -153,7 +153,10 @@ func test_creeper() -> void:
 	var v := e._visual as Node3D
 	var names := _bone_names(v)
 	names.sort()
-	assert_eq(names, ["body", "head", "leg0", "leg1", "leg2", "leg3"], "creeper 6 bone")
+	assert_eq(names, ["body", "charge_aura", "head", "leg0", "leg1", "leg2", "leg3"],
+		"creeper 6 基础骨 + 1 隐藏电弧外层")
+	var aura := v.get_node_or_null("charge_aura") as Node3D
+	assert_true(aura != null and not aura.visible, "charge_aura 默认隐藏")
 	assert_null(v.get_node_or_null("body/leftArm"), "无臂")
 	assert_null(v.get_node_or_null("body/rightArm"), "无臂")
 	var leg := v.get_node("body/leg0") as Node3D

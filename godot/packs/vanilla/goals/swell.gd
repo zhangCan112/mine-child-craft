@@ -100,6 +100,9 @@ func _clear_swell(e: McEntity) -> void:
 	e.data.erase("swell_flash")
 
 func _blow(e: McEntity) -> void:
-	Mc.world.explode(e.global_position, _RU.number(&"creeper_power", 0.0), e)
+	var pwr := _RU.number(&"creeper_power", 0.0)
+	if bool(e.data.get("charged", false)):
+		pwr *= 2.0
+	Mc.world.explode(e.global_position, pwr, e)
 	e.data["no_loot"] = true
 	e.despawn(false)

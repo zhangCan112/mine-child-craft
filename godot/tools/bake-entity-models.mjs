@@ -193,6 +193,26 @@ function postProcessGeo(id, geo, srcJson) {
   }
   if (id === 'sheep') {
     geo.texture = [64, 64];
+    for (const b of geo.bones) {
+      if (b.name.startsWith('wool_')) b.tint_part = 'wool';
+    }
+  }
+  if (id === 'creeper') {
+    const aura = {
+      name: 'charge_aura',
+      pivot: [0, 0, 0],
+      rotation: [0, 0, 0],
+      hidden: true,
+      translucent: true,
+      bone_texture: 'res://packs/vanilla/textures/entity/creeper/creeper_armor.png',
+      cubes: [],
+    };
+    for (const b of geo.bones) {
+      for (const c of b.cubes) {
+        aura.cubes.push({ ...c, inflate: (c.inflate || 0) + 1.5 });
+      }
+    }
+    geo.bones.push(aura);
   }
   if (id === 'stray') {
     mergeArmorCubes(geo, parseIdent(loadGeoJson('stray_armor.geo.json'), 'geometry.stray.armor.v1.8'), 32);
