@@ -11,6 +11,7 @@ ink = true
 
 [sub_resource type="Resource" id="Resource_swim"]
 script = ExtResource("swim")
+avoid_player = false
 
 [resource]
 script = ExtResource("1_def")

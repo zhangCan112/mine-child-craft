@@ -1,44 +1,50 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="2_float"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/panic.gd" id="3_panic"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/tempt.gd" id="4_tempt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/tempt.gd" id="3_tempt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/panic.gd" id="4_panic"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/avoid.gd" id="5_avoid"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/jump.gd" id="6_jump"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="7_stroll"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="8_look"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="9_rla"]
-[ext_resource type="PackedScene" path="res://packs/vanilla/models/rabbit.tscn" id="10_vis"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/breed.gd" id="6_breed"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/jump.gd" id="7_jump"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="8_stroll"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="9_look"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="10_rla"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/rabbit.tscn" id="11_vis"]
 
 [sub_resource type="Resource" id="Resource_float"]
 script = ExtResource("2_float")
 
+[sub_resource type="Resource" id="Resource_tempt"]
+script = ExtResource("3_tempt")
+items = Array[StringName]([&"minecraft:carrot", &"minecraft:golden_carrot"])
+
 [sub_resource type="Resource" id="Resource_panic_hurt"]
-script = ExtResource("3_panic")
+script = ExtResource("4_panic")
 
 [sub_resource type="Resource" id="Resource_panic_near"]
-script = ExtResource("3_panic")
+script = ExtResource("4_panic")
 trigger = &"player_near"
-
-[sub_resource type="Resource" id="Resource_tempt"]
-script = ExtResource("4_tempt")
-items = Array[StringName]([&"minecraft:wheat_seeds", &"minecraft:carrot"])
 
 [sub_resource type="Resource" id="Resource_avoid"]
 script = ExtResource("5_avoid")
+mob_tag = &"minecraft:wolf"
+
+[sub_resource type="Resource" id="Resource_breed"]
+script = ExtResource("6_breed")
+breed_item = &"minecraft:carrot"
 
 [sub_resource type="Resource" id="Resource_jump"]
-script = ExtResource("6_jump")
+script = ExtResource("7_jump")
 
 [sub_resource type="Resource" id="Resource_stroll"]
-script = ExtResource("7_stroll")
+script = ExtResource("8_stroll")
 
 [sub_resource type="Resource" id="Resource_look"]
-script = ExtResource("8_look")
+script = ExtResource("9_look")
 
 [sub_resource type="Resource" id="Resource_rla"]
-script = ExtResource("9_rla")
+script = ExtResource("10_rla")
 
 [resource]
 script = ExtResource("1_def")
@@ -54,20 +60,23 @@ goals = Array[Dictionary]([{
 "goal": SubResource("Resource_float"),
 "priority": 0
 }, {
-"goal": SubResource("Resource_panic_hurt"),
+"goal": SubResource("Resource_tempt"),
 "priority": 1
+}, {
+"goal": SubResource("Resource_panic_hurt"),
+"priority": 2
 }, {
 "goal": SubResource("Resource_panic_near"),
-"priority": 1
-}, {
-"goal": SubResource("Resource_tempt"),
-"priority": 3
+"priority": 2
 }, {
 "goal": SubResource("Resource_avoid"),
+"priority": 3
+}, {
+"goal": SubResource("Resource_breed"),
 "priority": 4
 }, {
 "goal": SubResource("Resource_jump"),
-"priority": 7
+"priority": 5
 }, {
 "goal": SubResource("Resource_stroll"),
 "priority": 6
@@ -78,7 +87,7 @@ goals = Array[Dictionary]([{
 "goal": SubResource("Resource_rla"),
 "priority": 12
 }])
-visual = ExtResource("10_vis")
+visual = ExtResource("11_vis")
 loot = Array[Dictionary]([])
 burns_in_daylight = false
 despawns = false

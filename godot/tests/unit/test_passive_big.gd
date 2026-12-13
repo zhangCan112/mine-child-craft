@@ -76,12 +76,12 @@ func test_def_fields() -> void:
 		&"minecraft:llama": [15.0, 0.25, Vector2(0.9, 1.87), &"character", &"neutral"],
 		&"minecraft:polar_bear": [30.0, 0.25, Vector2(1.4, 1.4), &"character", &"neutral"],
 		&"minecraft:goat": [10.0, 0.3, Vector2(0.9, 1.3), &"character", &"passive"],
-		&"minecraft:panda": [20.0, 0.25, Vector2(1.3, 1.25), &"character", &"passive"],
-		&"minecraft:armadillo": [6.0, 0.25, Vector2(0.7, 0.65), &"character", &"passive"],
+		&"minecraft:panda": [20.0, 0.15, Vector2(1.3, 1.25), &"character", &"passive"],
+		&"minecraft:armadillo": [12.0, 0.25, Vector2(0.7, 0.65), &"character", &"passive"],
 		&"minecraft:ocelot": [10.0, 0.3, Vector2(0.6, 0.7), &"character", &"passive"],
 		&"minecraft:parrot": [6.0, 0.2, Vector2(0.5, 0.9), &"flyer", &"passive"],
 		&"minecraft:horse": [15.0, 0.25, Vector2(1.39, 1.6), &"character", &"passive"],
-		&"minecraft:donkey": [15.0, 0.25, Vector2(1.39, 1.6), &"character", &"passive"],
+		&"minecraft:donkey": [15.0, 0.175, Vector2(1.39, 1.5), &"character", &"passive"],
 		&"minecraft:frog": [10.0, 0.3, Vector2(0.5, 0.5), &"character", &"passive"],
 		&"minecraft:bee": [10.0, 0.3, Vector2(0.7, 0.6), &"flyer", &"neutral"],
 	}
@@ -223,7 +223,7 @@ func test_armadillo_shell() -> void:
 		shelled = bool(arm.data.get("shell", false))
 	assert_true(shelled, "≤ %d tick shell 真" % guard)
 	assert_true(arm.damage(5.0, {"kind": &"attack", "attacker": p}), "damage 成功")
-	assert_true(absf(arm.health - 5.5) <= 0.01, "缩壳减伤 ×0.1：health == 5.5（实测 %f）" % arm.health)
+	assert_true(absf(arm.health - 11.5) <= 0.01, "缩壳减伤 ×0.1：health == 11.5（实测 %f）" % arm.health)
 	p.teleport(Vector3(14.5, 0.1, 14.5))
 	var off := false
 	guard = 0
@@ -342,12 +342,21 @@ func test_bee_sting() -> void:
 		if p.health <= 6.0:
 			p.heal(20.0 - p.health)
 	assert_true(stung, "蜜蜂命中 −2（%d tick）" % guard)
-	var died_tick := guard
+	var poisoned := false
+	for eff_v in p.get_effects():
+		if eff_v is Dictionary \
+				and String((eff_v as Dictionary).get("id", "")) == "minecraft:poison":
+			poisoned = true
+	assert_true(poisoned, "蛰中施加中毒")
+	assert_true(bool(bee.data.get("stung", false)), "stung 真（失去毒刺）")
+	assert_true(bee.data.has("sting_death_at"), "sting_death_at 已设")
+	assert_true(bee.health > 0.0, "蛰后不即死（50–60 秒延迟死亡）")
+	bee.data[&"sting_death_at"] = int(Mc.clock.tick_count) + 1
 	guard = 0
-	while guard < 2 and _died_n < 1:
+	while guard < 8 and _died_n < 1:
 		guard += 1
 		await PN.ticks(self, 1)
-	assert_eq(_died_n, 1, "蛰后 ≤ 2 tick entity_died 1 次（命中后 %d tick）" % (died_tick + guard))
+	assert_eq(_died_n, 1, "到期 entity_died 1 次（快进后 %d tick）" % guard)
 	assert_eq(int(_died_ids.get("minecraft:bee", 0)), 1, "死的是蜜蜂")
 
 func test_loot_xp() -> void:

@@ -20,9 +20,15 @@ func can_start(e: McEntity) -> bool:
 func can_continue(e: McEntity) -> bool:
 	return can_start(e) or int(e.data.get(&"jump_cd", 0)) > 0
 
+func _interval(e: McEntity) -> int:
+	var iv := int(_RU.number(interval_key, 40.0))
+	if e.target() != null and is_instance_valid(e.target()):
+		return maxi(iv / 3, 12)
+	return iv
+
 func start(e: McEntity) -> void:
 	_hop(e)
-	e.data[&"jump_cd"] = int(_RU.number(interval_key, 40.0))
+	e.data[&"jump_cd"] = _interval(e)
 	e.play_anim(&"walk")
 
 func stop(e: McEntity) -> void:
@@ -35,7 +41,7 @@ func tick(e: McEntity) -> void:
 		e.data[&"jump_cd"] = cd
 		if cd == 0 and e.is_on_floor():
 			_hop(e)
-			e.data[&"jump_cd"] = int(_RU.number(interval_key, 40.0))
+			e.data[&"jump_cd"] = _interval(e)
 		elif e.is_on_floor() and _airborne:
 			_airborne = false
 			e.data["squish"] = 0.35
@@ -50,6 +56,8 @@ func _hop(e: McEntity) -> void:
 			dir = dir.normalized()
 			e.data["look_at"] = t.global_position
 	var spd := _RU.number(&"slime_jump_speed", 0.0)
+	if t != null and is_instance_valid(t):
+		spd = maxf(spd, e.def.move_speed * 2.0)
 	var vel := _RU.number(velocity_key, 0.0)
 	e.data["squish"] = -0.3
 	_airborne = true

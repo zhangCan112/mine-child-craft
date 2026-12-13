@@ -51,19 +51,19 @@ goals = Array[Dictionary]([{
 "priority": 1
 }, {
 "goal": SubResource("Resource_breed"),
-"priority": 3
+"priority": 2
 }, {
 "goal": SubResource("Resource_tempt"),
-"priority": 4
+"priority": 3
 }, {
 "goal": SubResource("Resource_stroll"),
-"priority": 6
+"priority": 5
 }, {
 "goal": SubResource("Resource_look"),
-"priority": 7
+"priority": 6
 }, {
 "goal": SubResource("Resource_rla"),
-"priority": 9
+"priority": 7
 }])
 visual = ExtResource("9_vis")
 loot = Array[Dictionary]([])

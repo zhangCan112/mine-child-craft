@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="2_melee"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="5_stroll"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="6_look"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="7_rla"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/zombie_reinforce.gd" id="9_zr"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/models/husk.tscn" id="8_vis"]
 
 [sub_resource type="Resource" id="Resource_melee"]
@@ -26,6 +27,9 @@ script = ExtResource("6_look")
 
 [sub_resource type="Resource" id="Resource_rla"]
 script = ExtResource("7_rla")
+
+[sub_resource type="Resource" id="Resource_zr"]
+script = ExtResource("9_zr")
 
 [resource]
 script = ExtResource("1_def")
@@ -55,6 +59,9 @@ goals = Array[Dictionary]([{
 }, {
 "goal": SubResource("Resource_rla"),
 "priority": 9
+}, {
+"goal": SubResource("Resource_zr"),
+"priority": 10
 }])
 visual = ExtResource("8_vis")
 loot = Array[Dictionary]([{

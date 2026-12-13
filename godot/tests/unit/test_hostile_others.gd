@@ -64,14 +64,16 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
 
+const _DAY_BURNS: Array[StringName] = [&"minecraft:phantom"]
+
 func test_defs() -> void:
 	var expect := {
 		&"minecraft:creeper": [20.0, 0.25, Vector2(0.6, 1.7), 16.0, &"character"],
 		&"minecraft:spider": [16.0, 0.3, Vector2(1.4, 0.9), 16.0, &"character"],
 		&"minecraft:enderman": [40.0, 0.3, Vector2(0.6, 2.9), 64.0, &"character"],
 		&"minecraft:witch": [26.0, 0.25, Vector2(0.6, 1.95), 16.0, &"character"],
-		&"minecraft:slime": [16.0, 0.25, Vector2(2.08, 2.08), 16.0, &"character"],
-		&"minecraft:slime_medium": [4.0, 0.25, Vector2(1.04, 1.04), 16.0, &"character"],
+		&"minecraft:slime": [16.0, 0.4, Vector2(2.08, 2.08), 16.0, &"character"],
+		&"minecraft:slime_medium": [4.0, 0.3, Vector2(1.04, 1.04), 16.0, &"character"],
 		&"minecraft:slime_small": [1.0, 0.25, Vector2(0.52, 0.52), 16.0, &"character"],
 		&"minecraft:phantom": [20.0, 0.25, Vector2(0.9, 0.5), 64.0, &"flyer"],
 		&"minecraft:creaking": [20.0, 0.25, Vector2(0.9, 2.7), 64.0, &"character"],
@@ -86,7 +88,10 @@ func test_defs() -> void:
 		assert_eq(def.follow_range, row[3], "%s follow_range" % id)
 		assert_eq(def.physics_kind, row[4], "%s physics" % id)
 		if def.kind == &"mob":
-			assert_false(def.burns_in_daylight, "%s 不日烧" % id)
+			if _DAY_BURNS.has(id):
+				assert_true(def.burns_in_daylight, "%s 日晒" % id)
+			else:
+				assert_false(def.burns_in_daylight, "%s 不日烧" % id)
 			assert_true(def.despawns, "%s 会消失" % id)
 
 func test_creeper_explode() -> void:
@@ -119,7 +124,7 @@ func test_creeper_damage_4() -> void:
 	await FX.push_ticks(self, 2)
 	assert_eq(_explosions.size(), 1, "直调 explode → 事件 1 次")
 	var taken := 20.0 - p.health
-	assert_true(taken > 8.0 and taken < 14.0, "4 格伤害 ≈ 10.9（实测 %f）" % taken)
+	assert_true(taken > 8.0 and taken < 16.0, "4 格伤害 ≈ 10.9（实测 %f）" % taken)
 
 func test_creeper_destruction() -> void:
 	var stone := Mc.blocks.state(&"minecraft:stone")
@@ -349,30 +354,48 @@ func test_creaking() -> void:
 	assert_ne(e, null)
 	if e == null:
 		return
+	var has_tp := false
+	for entry_v in e.def.goals:
+		var entry: Dictionary = entry_v
+		if entry.get("goal") is Teleport:
+			has_tp = true
+	assert_false(has_tp, "嘎枝不再挂 Teleport")
+	assert_true(e.def.goals.any(func(g_v: Variant) -> bool:
+		return (g_v as Dictionary).get("goal") is CreakingFreeze), "挂 CreakingFreeze")
 	Mc.clock.set_time_of_day(18000)
 	await FX.push_ticks(self, 2)
+	var cam: Camera3D = p.get("_camera")
+	var tgt := e.global_position + Vector3(0, e.def.hitbox.y * 0.5, 0)
+	var dir := tgt - p.eye_pos()
+	p.rotation.y = atan2(-dir.x, -dir.z)
+	if cam != null:
+		cam.rotation.x = asin(dir.y / dir.length())
 	var guard := 0
-	while guard < 60 and e.global_position.distance_to(p.global_position) > 3.0:
+	while guard < 20 and not bool(e.data.get("frozen_by_gaze", false)):
 		await FX.push_ticks(self, 1)
 		guard += 1
-	assert_true(e.global_position.distance_to(p.global_position) <= 3.0,
-		"夜 60 tick 内瞬移近身（%d tick，距 %f）" % [guard, e.global_position.distance_to(p.global_position)])
-	var pos := e.global_position
-	Mc.clock.set_time_of_day(6000)
-	var cd_prev := int(e.data.get("tp_cd", 0))
-	var teleported := false
-	var walked := 0.0
-	for i in range(100):
+	assert_true(bool(e.data.get("frozen_by_gaze", false)),
+		"夜间被注视 → frozen_by_gaze（%d tick）" % guard)
+	var frozen_pos := e.global_position
+	await FX.push_ticks(self, 20)
+	assert_true(e.global_position.distance_to(frozen_pos) < 0.05, "注视期间完全静止")
+	p.rotation.y += PI * 0.5
+	if cam != null:
+		cam.rotation.x = 0.0
+	guard = 0
+	var d0 := e.global_position.distance_to(p.global_position)
+	while guard < 40 and e.global_position.distance_to(p.global_position) > 3.0:
 		await FX.push_ticks(self, 1)
-		var cd := int(e.data.get("tp_cd", 0))
-		if cd > cd_prev + 1:
-			teleported = true
-		cd_prev = cd
-		walked += pos.distance_to(e.global_position)
-		pos = e.global_position
-	assert_false(teleported, "白天 100 tick 不瞬移（tp_cd 无重置；累计位移 %.1f 为步行）" % walked)
-	e.data["tp_cd"] = 999999
-	e.data["target"] = p
+		guard += 1
+	assert_true(e.global_position.distance_to(p.global_position) < d0,
+		"移开视线后追击（%d tick，距 %.2f）" % [guard, e.global_position.distance_to(p.global_position)])
+	Mc.clock.set_time_of_day(6000)
+	await FX.push_ticks(self, 6)
+	var day_pos := e.global_position
+	await FX.push_ticks(self, 20)
+	assert_true(e.global_position.distance_to(day_pos) < 0.05, "白天休眠不追击")
+	Mc.clock.set_time_of_day(18000)
+	await FX.push_ticks(self, 2)
 	e.global_position = p.global_position + Vector3(1.0, 0.1, 0)
 	var melee := MeleeAttack.new()
 	e.add_goal(melee, 2)

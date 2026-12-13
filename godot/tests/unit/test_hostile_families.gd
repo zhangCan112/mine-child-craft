@@ -48,10 +48,10 @@ func test_defs() -> void:
 		&"minecraft:zombie": [20.0, 0.23, Vector2(0.6, 1.95), 35.0, &"character", true],
 		&"minecraft:zombie_villager": [20.0, 0.23, Vector2(0.6, 1.95), 35.0, &"character", true],
 		&"minecraft:husk": [20.0, 0.23, Vector2(0.6, 1.95), 35.0, &"character", false],
-		&"minecraft:drowned": [20.0, 0.23, Vector2(0.6, 1.95), 35.0, &"character", false],
+		&"minecraft:drowned": [20.0, 0.23, Vector2(0.6, 1.95), 35.0, &"character", true],
 		&"minecraft:skeleton": [20.0, 0.25, Vector2(0.6, 1.99), 35.0, &"character", true],
 		&"minecraft:stray": [20.0, 0.25, Vector2(0.6, 1.99), 35.0, &"character", true],
-		&"minecraft:bogged": [20.0, 0.25, Vector2(0.6, 1.99), 35.0, &"character", true],
+		&"minecraft:bogged": [16.0, 0.25, Vector2(0.6, 1.99), 35.0, &"character", true],
 	}
 	for id: StringName in expect:
 		var def: McEntityDef = Mc.entities._defs[id]
@@ -63,7 +63,10 @@ func test_defs() -> void:
 		assert_eq(def.physics_kind, row[4], "%s physics" % id)
 		assert_eq(def.burns_in_daylight, row[5], "%s burns_in_daylight" % id)
 		assert_true(def.despawns, "%s 会消失" % id)
-		assert_eq(def.spawn_group, Vector2i(4, 4), "%s 群 4-4" % id)
+		if id == &"minecraft:zombie_villager":
+			assert_eq(def.spawn_group, Vector2i(1, 1), "%s 单只生成" % id)
+		else:
+			assert_eq(def.spawn_group, Vector2i(4, 4), "%s 群 4-4" % id)
 		assert_eq(def.category, &"hostile", "%s category hostile" % id)
 	var a: McEntityDef = Mc.entities._defs[&"minecraft:arrow"]
 	assert_eq(a.kind, &"projectile", "arrow kind projectile")

@@ -1,27 +1,37 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="2_float"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="3_nat"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/ram.gd" id="4_ram"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="5_stroll"]
-[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="6_look"]
-[ext_resource type="PackedScene" path="res://packs/vanilla/models/goat.tscn" id="7_vis"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/tempt.gd" id="3_tempt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/breed.gd" id="4_breed"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="5_nat"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/ram.gd" id="6_ram"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="7_stroll"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="8_look"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/goat.tscn" id="9_vis"]
 
 [sub_resource type="Resource" id="Resource_float"]
 script = ExtResource("2_float")
 
+[sub_resource type="Resource" id="Resource_tempt"]
+script = ExtResource("3_tempt")
+items = Array[StringName]([&"minecraft:wheat"])
+
+[sub_resource type="Resource" id="Resource_breed"]
+script = ExtResource("4_breed")
+breed_item = &"minecraft:wheat"
+
 [sub_resource type="Resource" id="Resource_nat"]
-script = ExtResource("3_nat")
+script = ExtResource("5_nat")
 
 [sub_resource type="Resource" id="Resource_ram"]
-script = ExtResource("4_ram")
+script = ExtResource("6_ram")
 
 [sub_resource type="Resource" id="Resource_stroll"]
-script = ExtResource("5_stroll")
+script = ExtResource("7_stroll")
 
 [sub_resource type="Resource" id="Resource_look"]
-script = ExtResource("6_look")
+script = ExtResource("8_look")
 
 [resource]
 script = ExtResource("1_def")
@@ -37,6 +47,12 @@ goals = Array[Dictionary]([{
 "goal": SubResource("Resource_float"),
 "priority": 0
 }, {
+"goal": SubResource("Resource_tempt"),
+"priority": 4
+}, {
+"goal": SubResource("Resource_breed"),
+"priority": 5
+}, {
 "goal": SubResource("Resource_nat"),
 "priority": 6
 }, {
@@ -49,7 +65,7 @@ goals = Array[Dictionary]([{
 "goal": SubResource("Resource_look"),
 "priority": 10
 }])
-visual = ExtResource("7_vis")
+visual = ExtResource("9_vis")
 loot = Array[Dictionary]([])
 burns_in_daylight = false
 despawns = false

@@ -106,7 +106,17 @@ func _setup() -> void:
 	_m3_neighbor_handle = Mc.hooks.set_hook(&"neighbor_update", _M3.on_neighbor_update)
 	_m3_use_block_handle = Mc.hooks.set_hook(&"use_block", _M3.on_use_block)
 	_m3_use_item_handle = Mc.hooks.set_hook(&"use_item", _M3.on_use_item)
-	_m5_use_entity_handle = Mc.hooks.set_hook(&"use_entity", _M5.on_use_entity)
+	var prev_use_entity := Mc.hooks.get_hook(&"use_entity")
+	_m5_use_entity_handle = Mc.hooks.set_hook(&"use_entity",
+		func(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+			if _on_use_entity_flint(player, entity, stack):
+				return true
+			if _M5.on_use_entity(player, entity, stack):
+				return true
+			if prev_use_entity.is_valid() \
+					and bool(prev_use_entity.call(player, entity, stack)):
+				return true
+			return false)
 	_m5_use_block_handle = Mc.hooks.set_hook(&"use_block",
 		_M5.on_use_block.bind(Mc.hooks.get_hook(&"use_block")))
 	_m5_use_item_handle = Mc.hooks.set_hook(&"use_item",
@@ -144,7 +154,7 @@ func _setup() -> void:
 	Mc.events.on(&"entity_hurt", _on_entity_hurt)
 	Mc.events.on(&"entity_spawned", _on_entity_spawned)
 	Mc.events.on(&"entity_died", _on_entity_died)
-	Mc.clock.tick.connect(_on_clock_anger)
+	Mc.clock.tick.connect(_on_clock_mobs)
 	_anger_connected = true
 	Mc.world.chunk_ready.connect(_on_furnace_chunk_ready)
 	_chunk_connected = true
@@ -202,7 +212,7 @@ func _teardown() -> void:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
 		_chunk_connected = false
 	if _anger_connected and Mc.clock != null:
-		Mc.clock.tick.disconnect(_on_clock_anger)
+		Mc.clock.tick.disconnect(_on_clock_mobs)
 		_anger_connected = false
 	Mc.events.off_all(self)
 
@@ -467,18 +477,44 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
 	var atk: Variant = source.get("attacker") if source is Dictionary else null
+	if source is Dictionary and bool(source.get("projectile", false)) \
+			and target is McEntity and is_instance_valid(target) \
+			and (target as McEntity).def != null \
+			and (target as McEntity).def.id == _ENDERMAN_ID:
+		_tp_dodge(target as McEntity)
+		return 0.0
+	if target is McEntity and is_instance_valid(target) \
+			and (target as McEntity).def != null \
+			and (target as McEntity).def.id == _CREAKING_ID \
+			and (target as McEntity).data.has("heart_pos"):
+		var hit_v: Variant = source.get("attacker") if source is Dictionary else null
+		if hit_v is Node3D and is_instance_valid(hit_v as Node3D):
+			(target as McEntity).data["last_hit_from"] = (hit_v as Node3D).global_position
+		return 0.0
 	if atk is McEntity and is_instance_valid(atk) and target != null \
 			and is_instance_valid(target) and (atk as McEntity).def != null:
 		var aid: StringName = (atk as McEntity).def.id
+		if bool((atk as McEntity).data.get("burning", false)) \
+				and _ZOMBIE_CALL.has(aid) and target is McEntity:
+			(target as McEntity).data["burning"] = true
 		if target.has_method("add_effect"):
 			if aid == &"minecraft:husk":
 				target.call("add_effect", &"minecraft:hunger", 140, 0)
 			elif aid == &"minecraft:bee":
 				target.call("add_effect", &"minecraft:poison", 200, 0)
 		if aid == &"minecraft:bee" and target is Node3D:
-			for b_v in Mc.entities.overlap((atk as McEntity).global_position, 16.0):
+			var bee_e := atk as McEntity
+			if not bool(bee_e.data.get("stung", false)):
+				var now_t := int(Mc.clock.tick_count) if Mc.clock != null else 0
+				bee_e.data["stung"] = true
+				bee_e.data["sting_death_at"] = now_t + bee_e.rng.randi_range(1000, 1200)
+				bee_e.data.erase("target")
+				bee_e.data.erase("hurt_by")
+				bee_e.data.erase("hurt_until")
+				bee_e.data.erase("panic_until")
+			for b_v in Mc.entities.overlap(bee_e.global_position, 16.0):
 				var b := b_v as McEntity
-				if b != null and b != atk and is_instance_valid(b) \
+				if b != null and b != bee_e and is_instance_valid(b) \
 						and b.def != null and b.def.id == &"minecraft:bee":
 					b.data["hurt_by"] = target
 	if target is McEntity and (target as McEntity).def != null \
@@ -486,7 +522,14 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 			and bool((target as McEntity).data.get("shell", false)):
 		var mult: float = rule_cb.call(&"shell_damage_mult", 1.0) if rule_cb.is_valid() else 1.0
 		return amount * scale * mult
-	return amount * scale
+	var out := amount * scale
+	if target is McEntity and is_instance_valid(target) \
+			and (target as McEntity).def != null \
+			and (target as McEntity).def.id == _WITCH_ID \
+			and source is Dictionary \
+			and StringName(String(source.get("kind", ""))) == &"magic":
+		out *= 0.15
+	return out
 
 func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 	if e == null or e.def == null:
@@ -725,6 +768,17 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 						and bear.def.id == &"minecraft:polar_bear" \
 						and not bool(bear.data.get("baby", false)):
 					bear.data["hurt_by"] = attacker
+	if _ZOMBIE_CALL.has(entity.def.id) and attacker is Node3D \
+			and is_instance_valid(attacker as Node3D) and attacker != entity:
+		for ally_v in Mc.entities.overlap(entity.global_position, 16.0):
+			var ally := ally_v as McEntity
+			if ally == null or ally == entity or not is_instance_valid(ally):
+				continue
+			if ally.def == null or ally.def.id != entity.def.id:
+				continue
+			if ally.target() != null:
+				continue
+			ally.data["target"] = attacker
 	if attacker is McPlayer and is_instance_valid(attacker) and not owner_hit:
 		var prot: float = rule_cb.call(&"wolf_pack_radius", 16.0) if rule_cb.is_valid() else 16.0
 		if prot > 0.0:
@@ -761,6 +815,7 @@ func _on_entity_spawned(e: McEntity) -> void:
 			e.data["baby"] = true
 	elif e.def.id == &"minecraft:stray":
 		e.data["proj_effects"] = [{"id": "minecraft:slowness", "duration": 600, "amplifier": 0}]
+		e.data["freeze_immune"] = true
 	elif e.def.id == &"minecraft:bogged":
 		e.data["proj_effects"] = [{"id": "minecraft:poison", "duration": 80, "amplifier": 0}]
 	elif e.def.id == &"minecraft:turtle" or e.def.id == &"minecraft:frog":
@@ -791,22 +846,143 @@ func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 			payload["hurt_by"] = by
 		Mc.entities.spawn(next, entity.global_position + off, payload)
 
-func _on_clock_anger(n: int) -> void:
+const _ZOMBIE_CALL: Dictionary = {
+	&"minecraft:zombie": true,
+	&"minecraft:zombie_villager": true,
+	&"minecraft:husk": true,
+	&"minecraft:drowned": true,
+}
+
+const _FLINT := &"minecraft:flint_and_steel"
+const _CREEPER_ID := &"minecraft:creeper"
+const _ENDERMAN_ID := &"minecraft:enderman"
+const _WITCH_ID := &"minecraft:witch"
+const _CREAKING_ID := &"minecraft:creaking"
+const _ZOMBIE_VILLAGER_ID := &"minecraft:zombie_villager"
+const _SKELETON_ID := &"minecraft:skeleton"
+const _STRAY_ID := &"minecraft:stray"
+const _POWDER_SNOW_ID := &"minecraft:powder_snow"
+const _GAZE_DIST := 64.0
+const _GAZE_DOT := 0.995
+const _ANGER_TICKS := 600
+const _CURE_SHIVER_A := Vector3(0.97, 1.03, 0.97)
+const _CURE_SHIVER_B := Vector3(1.03, 0.97, 1.03)
+const _SNOW_CONVERT_TICKS := 140
+
+func _on_clock_mobs(n: int) -> void:
 	if n % 10 != 0:
 		return
 	var p := Mc.game.player if Mc.game != null else null
-	if p == null or not is_instance_valid(p) or p.health <= 0.0:
-		return
+	var has_player := p != null and is_instance_valid(p) and p.health > 0.0
+	var fwd := Vector3.ZERO
+	var eye := Vector3.ZERO
+	if has_player:
+		fwd = _player_look(p)
+		eye = p.eye_pos()
 	for e in Mc.entities.all():
-		if not is_instance_valid(e) or e.def == null or e.def.id != &"minecraft:enderman":
+		if not is_instance_valid(e) or e.def == null:
 			continue
-		if bool(e.data.get("angry", false)):
+		if has_player and e.def.id == _ENDERMAN_ID:
+			_enderman_clock(e, p, fwd, eye, n)
+		elif e.def.id == _ZOMBIE_VILLAGER_ID:
+			_villager_clock(e, n)
+		elif e.def.id == _SKELETON_ID:
+			_skeleton_clock(e)
+
+func _enderman_clock(e: McEntity, p: McPlayer, fwd: Vector3, eye: Vector3,
+		tick_n: int) -> void:
+	if bool(e.data.get("angry", false)):
+		var au := int(e.data.get("anger_until", 0))
+		if au > 0 and tick_n > au:
+			var tg := e.target()
+			if tg == null or not is_instance_valid(tg) or not e.can_see(tg.global_position):
+				e.data.erase("angry")
+				e.data.erase("anger_until")
+				if e.target() is McPlayer:
+					e.data.erase("target")
+		return
+	var head := e.global_position + Vector3(0, e.def.hitbox.y * 0.9, 0)
+	var to := head - eye
+	if to.length() > _GAZE_DIST or to.length() < 0.01:
+		return
+	if fwd.dot(to / to.length()) <= _GAZE_DOT:
+		return
+	if not e.can_see(eye):
+		return
+	e.data["angry"] = true
+	e.data["target"] = p
+	e.data["anger_until"] = tick_n + _ANGER_TICKS
+
+func _villager_clock(e: McEntity, tick_n: int) -> void:
+	if not e.data.has("curing_until"):
+		if e.data.has("curing_shiver"):
+			e.data.erase("curing_shiver")
+			e.data.erase("swell_vec")
+		return
+	if tick_n >= int(e.data["curing_until"]):
+		e.data["cured"] = true
+		e.data.erase("curing_until")
+		e.data.erase("curing_shiver")
+		e.data.erase("swell_vec")
+		return
+	e.data["curing_shiver"] = true
+	e.data["swell_vec"] = _CURE_SHIVER_A if tick_n % 20 < 10 else _CURE_SHIVER_B
+
+func _skeleton_clock(e: McEntity) -> void:
+	var p := e.global_position
+	var feet := Mc.world.get_block(Vector3i(floori(p.x), floori(p.y + 0.1), floori(p.z)))
+	if feet == null or feet.is_air() or feet.def_id != _POWDER_SNOW_ID:
+		if e.data.has("snow_convert_ticks"):
+			e.data.erase("snow_convert_ticks")
+		return
+	var sn := int(e.data.get("snow_convert_ticks", 0)) + 10
+	e.data["snow_convert_ticks"] = sn
+	if sn < _SNOW_CONVERT_TICKS:
+		return
+	Mc.entities.spawn(_STRAY_ID, e.global_position, {})
+	e.despawn(false)
+
+func _player_look(p: McPlayer) -> Vector3:
+	for c in p.get_children():
+		var cam := c as Camera3D
+		if cam == null or not is_instance_valid(cam):
 			continue
-		var hit := p.look_target()
-		if hit != null and hit.hit_kind == &"entity" and hit.entity == e \
-				and e.can_see(p.eye_pos()):
-			e.data["angry"] = true
-			e.data["target"] = p
+		var fwd := cam.global_transform.basis * Vector3(0, 0, -1)
+		if absf(wrapf(cam.rotation.y, -PI, PI)) > PI * 0.5:
+			fwd = -fwd
+		return fwd
+	return Basis(Vector3.UP, p.rotation.y) * Vector3(0, 0, -1)
+
+func _tp_dodge(e: McEntity) -> void:
+	var c := e.global_position
+	for i in 24:
+		var ang := e.rng.randf() * TAU
+		var dist := 2.0 + e.rng.randf() * 6.0
+		var pos := Vector3(c.x + cos(ang) * dist, c.y, c.z + sin(ang) * dist)
+		var cell := Vector3i(floori(pos.x), floori(pos.y - 0.5), floori(pos.z))
+		var ground := Mc.world.get_block(cell)
+		if ground == null or ground.is_air():
+			continue
+		var gd := ground.def()
+		if gd != null and (gd as McBlockDef).is_fluid:
+			continue
+		var head := Mc.world.get_block(cell + Vector3i(0, 1, 0))
+		var head2 := Mc.world.get_block(cell + Vector3i(0, 2, 0))
+		if (head == null or head.is_air()) and (head2 == null or head2.is_air()):
+			e.teleport(Vector3(pos.x, float(cell.y) + 1.0, pos.z))
+			return
+
+func _on_use_entity_flint(_player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+	if entity == null or not is_instance_valid(entity) or entity.def == null:
+		return false
+	if entity.def.id != _CREEPER_ID:
+		return false
+	if stack == null or stack.is_empty() \
+			or StringName(String(stack.item_id)) != _FLINT:
+		return false
+	entity.data["primed"] = true
+	entity.data["fuse"] = 0
+	return true
 
 func _furnace_wake(pos: Vector3i) -> void:
 	if _ticking or _scheduled.has(pos):

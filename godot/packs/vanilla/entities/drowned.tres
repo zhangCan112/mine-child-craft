@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/swim.gd" id="2_swim"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="7_look"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="8_rla"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="10_melee"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/zombie_reinforce.gd" id="11_zr"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/models/drowned.tscn" id="9_vis"]
 
 [sub_resource type="Resource" id="Resource_swim"]
@@ -35,6 +36,9 @@ script = ExtResource("7_look")
 [sub_resource type="Resource" id="Resource_rla"]
 script = ExtResource("8_rla")
 
+[sub_resource type="Resource" id="Resource_zr"]
+script = ExtResource("11_zr")
+
 [resource]
 script = ExtResource("1_def")
 id = &"minecraft:drowned"
@@ -46,9 +50,6 @@ move_speed = 0.23
 follow_range = 35.0
 hitbox = Vector2(0.6, 1.95)
 goals = Array[Dictionary]([{
-"goal": SubResource("Resource_swim"),
-"priority": 0
-}, {
 "goal": SubResource("Resource_hbt"),
 "priority": 1
 }, {
@@ -59,7 +60,10 @@ goals = Array[Dictionary]([{
 "priority": 2
 }, {
 "goal": SubResource("Resource_melee"),
-"priority": 4
+"priority": 2
+}, {
+"goal": SubResource("Resource_swim"),
+"priority": 5
 }, {
 "goal": SubResource("Resource_stroll"),
 "priority": 7
@@ -69,6 +73,9 @@ goals = Array[Dictionary]([{
 }, {
 "goal": SubResource("Resource_rla"),
 "priority": 9
+}, {
+"goal": SubResource("Resource_zr"),
+"priority": 10
 }])
 visual = ExtResource("9_vis")
 loot = Array[Dictionary]([{
@@ -77,6 +84,6 @@ loot = Array[Dictionary]([{
 "max": 2,
 "chance": 1.0
 }])
-burns_in_daylight = false
+burns_in_daylight = true
 despawns = true
 spawn_group = Vector2i(4, 4)

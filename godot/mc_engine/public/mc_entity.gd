@@ -1314,7 +1314,7 @@ func _env_tick_mob() -> void:
 				data["_burn_src"] = &""
 			data["_fire"] = fire
 	var snow: int = int(data.get("_snow", 0))
-	if in_snow:
+	if in_snow and not bool(data.get("freeze_immune", false)):
 		snow = mini(snow + 1, maxi(int(cfg["freeze_ticks"]), 1))
 		data["_snow"] = snow
 	elif snow != 0:

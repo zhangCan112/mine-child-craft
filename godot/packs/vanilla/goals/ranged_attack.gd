@@ -185,6 +185,7 @@ func _shoot(e: McEntity, eye: Vector3, dir: Vector3) -> void:
 		extra = {"splash_radius": _RU.number(&"potion_splash_radius", 0.0)}
 	elif projectile == &"minecraft:llama_spit":
 		dmg = _RU.number(&"spit_damage", damage)
+		extra = {"no_stick": true}
 	var payload := {"owner": e, "damage": dmg}
 	if e.data.get("proj_effects") is Array:
 		payload["effects"] = (e.data["proj_effects"] as Array).duplicate(true)
@@ -212,6 +213,8 @@ func _cooldown() -> int:
 		return int(_RU.number(&"witch_throw_cooldown", float(cooldown)))
 	if projectile == &"minecraft:llama_spit":
 		return int(_RU.number(&"spit_cooldown", float(cooldown)))
+	if cooldown != 60 and cooldown > 0:
+		return cooldown
 	return int(_RU.number(&"ranged_cooldown", float(cooldown)))
 
 func _melee_dist() -> float:

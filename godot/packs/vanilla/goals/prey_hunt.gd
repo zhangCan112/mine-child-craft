@@ -11,6 +11,8 @@ func _init() -> void:
 	controls = 0
 
 func _night_ok(e: McEntity) -> bool:
+	if not night_only:
+		return true
 	if not bool(_RU.value(&"fox_night_only", night_only)):
 		return true
 	var max_l := _RU.number(&"sky_light_max", 0.0)
@@ -21,6 +23,8 @@ func _night_ok(e: McEntity) -> bool:
 	return factor < _RU.number(&"night_factor_max", 0.0)
 
 func can_start(e: McEntity) -> bool:
+	if bool(e.data.get("baby", false)) or bool(e.data.get("tamed", false)):
+		return false
 	return _nearest(e) != null
 
 func _nearest(e: McEntity) -> McEntity:
@@ -38,6 +42,8 @@ func _nearest(e: McEntity) -> McEntity:
 	return best
 
 func can_continue(e: McEntity) -> bool:
+	if bool(e.data.get("tamed", false)):
+		return false
 	var t := e.target()
 	return t != null and is_instance_valid(t) and t is McEntity and (t as McEntity).health > 0.0
 

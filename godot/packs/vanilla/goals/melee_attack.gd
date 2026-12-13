@@ -15,6 +15,11 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 		die_on_hit = v
 		if v:
 			controls = McGoal.LOOK
+@export var flyer_look_only := false:
+	set(v):
+		flyer_look_only = v
+		if v:
+			controls = McGoal.LOOK
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)

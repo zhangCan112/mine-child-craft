@@ -85,8 +85,10 @@ func can_continue(e: McEntity) -> bool:
 	return e.global_position.distance_to(_threat.global_position) <= bound
 
 func start(e: McEntity) -> void:
-	var key := &"avoid_speed_mult" if mob_tag == &"player" else &"follow_speed_mult"
-	e.data[&"speed_mult"] = _RU.number(key, speed_mult)
+	if not is_equal_approx(speed_mult, 1.0):
+		e.data[&"speed_mult"] = speed_mult
+	else:
+		e.data[&"speed_mult"] = _RU.number(&"avoid_speed_mult", speed_mult)
 	e.play_anim(&"walk")
 	if not e.nav_finished.is_connected(_on_nav):
 		e.nav_finished.connect(_on_nav, CONNECT_ONE_SHOT)

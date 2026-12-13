@@ -177,13 +177,16 @@ func test_swell_visual_scale_monotonic() -> void:
 		return
 	var prev := 1.0
 	var peak := 1.0
+	var nonuniform := false
 	for i in 10:
 		await FX.push_ticks(self, 1)
 		var s: float = e._visual.scale.x
-		assert_almost_eq(e._visual.scale.y, s, 0.0001, "均匀缩放（y == x）")
-		assert_true(s >= prev - 0.0001, "缩放单调不减（%f → %f）" % [prev, s])
+		if absf(e._visual.scale.y - s) > 0.005:
+			nonuniform = true
+		assert_true(s >= prev - 0.02, "缩放包络不缩（%f → %f）" % [prev, s])
 		prev = s
 		peak = maxf(peak, s)
+	assert_true(nonuniform, "非等比挤压拉伸（xz ≠ y）")
 	assert_gt(peak, 1.0, "膨胀期间 visual.scale > 1（峰值 %f）" % peak)
 	p.teleport(Vector3(60.0, 0.1, 4.5))
 	await FX.push_ticks(self, 5)

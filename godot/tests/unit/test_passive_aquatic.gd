@@ -80,12 +80,12 @@ func test_def_fields() -> void:
 	var table := {
 		&"minecraft:cod": [3.0, 0.25, Vector2(0.5, 0.3), &"character", &"aquatic"],
 		&"minecraft:salmon": [3.0, 0.25, Vector2(0.7, 0.4), &"character", &"aquatic"],
-		&"minecraft:pufferfish": [10.0, 0.25, Vector2(0.7, 0.7), &"character", &"aquatic"],
+		&"minecraft:pufferfish": [3.0, 0.25, Vector2(0.7, 0.7), &"character", &"aquatic"],
 		&"minecraft:tropical_fish": [3.0, 0.25, Vector2(0.5, 0.4), &"character", &"aquatic"],
 		&"minecraft:squid": [10.0, 0.25, Vector2(0.8, 0.8), &"character", &"aquatic"],
 		&"minecraft:dolphin": [10.0, 0.25, Vector2(0.9, 0.6), &"character", &"aquatic"],
 		&"minecraft:turtle": [30.0, 0.25, Vector2(1.2, 0.4), &"character", &"aquatic"],
-		&"minecraft:axolotl": [14.0, 0.25, Vector2(0.8, 0.6), &"character", &"aquatic"],
+		&"minecraft:axolotl": [14.0, 0.25, Vector2(0.75, 0.42), &"character", &"aquatic"],
 	}
 	assert_eq(DEFS.size(), 8, "8 def（鱼族 4 + 鱿鱼 / 海豚 / 海龟 / 美西螈；票面 9 种为计数口径偏差，见实测记录）")
 	for path in DEFS:
@@ -214,11 +214,15 @@ func test_pufferfish_puff() -> void:
 	var vis := fish.get_node_or_null(^"Visual") as Node3D
 	assert_ne(vis, null, "visual 根节点存在")
 	if vis != null:
-		assert_almost_eq(vis.scale.x, 1.5, 0.01, "visual.scale.x ≈ 1.5")
+		assert_eq(int(fish.data.get("puff_stage", -1)), 2, "满膨 puff_stage 2")
+		assert_true(_bones_visible(vis, "large_") > 0, "满膨 large_* 骨骼可见")
+		assert_eq(_bones_visible(vis, "mid_"), 0, "满膨 mid_* 骨骼隐藏")
+		assert_eq(_bones_visible(vis, ""), 0, "满膨 small 骨骼隐藏")
+		assert_almost_eq(vis.scale.x, 1.0, 0.01, "三形态切换不改 visual.scale")
 	var hp0 := p.health
-	p.teleport(Vector3(5.5, 1.0, 6.3))
 	var hit_at := -1
 	for i in 3:
+		p.teleport(fish.global_position + Vector3(0.5, 0.3, 0))
 		await PN.ticks(self, 1)
 		if p.health <= hp0 - 3.0:
 			hit_at = i + 1
@@ -228,8 +232,25 @@ func test_pufferfish_puff() -> void:
 	await PN.ticks(self, 40)
 	assert_true(is_equal_approx(float(fish.data.get("puff", -1.0)), 0.0), "40 tick 后 puff == 0（实测 %f）" % float(fish.data.get("puff", -1.0)))
 	if vis != null:
-		assert_almost_eq(vis.scale.x, 1.0, 0.01, "收缩后 scale 回 1")
+		assert_eq(int(fish.data.get("puff_stage", -1)), 0, "收缩 puff_stage 0")
+		assert_true(_bones_visible(vis, "") > 0, "收缩 small 骨骼可见")
+		assert_eq(_bones_visible(vis, "mid_"), 0, "收缩 mid_* 骨骼隐藏")
+		assert_eq(_bones_visible(vis, "large_"), 0, "收缩 large_* 骨骼隐藏")
 	gut.p("河豚实测：满膨 %d tick、刺中 %d tick、伤 %f" % [full_at, hit_at, hp0 - p.health])
+
+func _bones_visible(n: Node, prefix: String) -> int:
+	var total := 0
+	for c in n.get_children():
+		var b := c as Node3D
+		if b != null:
+			var nm := String(b.name)
+			var mine := nm.begins_with(prefix)
+			if prefix == "":
+				mine = not (nm.begins_with("mid_") or nm.begins_with("large_"))
+			if mine and b.visible:
+				total += 1
+		total += _bones_visible(c, prefix)
+	return total
 
 func test_squid_ink() -> void:
 	var p := _player()

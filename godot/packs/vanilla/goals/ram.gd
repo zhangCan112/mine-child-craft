@@ -8,13 +8,20 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 @export var speed_mult := 3.0
 @export var cooldown := 60
 @export var damage := 2.0
+@export var knockback := Vector3(0.8, 0.3, 0.0)
+@export var hit_dist := 0.9
 @export var is_target_goal := false
 
 var _launched := false
+var _dash_ticks := 0
 var _dash := Vector3.ZERO
+var _dir := Vector3.ZERO
 
 func _init() -> void:
 	controls = McGoal.MOVE
+
+func _now() -> int:
+	return int(Mc.clock.tick_count) if Mc.clock != null else 0
 
 func _target_ok(e: McEntity) -> Node3D:
 	var t := e.target()
@@ -26,8 +33,16 @@ func _target_ok(e: McEntity) -> Node3D:
 		return null
 	return t
 
+func _on_cd(e: McEntity) -> bool:
+	return _now() < int(e.data.get(&"ram_cd_until", 0))
+
+func _cooldown(e: McEntity) -> void:
+	var cd := int(_RU.number(&"ram_cooldown", float(cooldown)))
+	e.data[&"ram_cd_until"] = _now() + cd
+	e.data[&"cd_ram"] = cd
+
 func can_start(e: McEntity) -> bool:
-	if int(e.data.get(&"cd_ram", 0)) != 0 or _launched:
+	if _on_cd(e) or _launched:
 		return false
 	var t := _target_ok(e)
 	if t == null:
@@ -46,17 +61,18 @@ func can_continue(e: McEntity) -> bool:
 
 func start(e: McEntity) -> void:
 	e.data[&"charge"] = 0
+	e.data.erase(&"cd_ram")
+	e.stop_nav()
+	e.play_anim(&"ram_attack")
 
 func stop(e: McEntity) -> void:
 	e.stop_nav()
 	e.data.erase(&"charge")
 	_launched = false
+	_dash_ticks = 0
 	_dash = Vector3.ZERO
 
 func tick(e: McEntity) -> void:
-	var cd := int(e.data.get(&"cd_ram", 0))
-	if cd > 0:
-		e.data[&"cd_ram"] = cd - 1
 	var t := _target_ok(e)
 	if t == null:
 		return
@@ -68,23 +84,26 @@ func tick(e: McEntity) -> void:
 			return
 		e.data.erase(&"charge")
 		var to_t := t.global_position - e.global_position
-		var dir := Vector3(to_t.x, 0, to_t.z).normalized()
+		_dir = Vector3(to_t.x, 0, to_t.z).normalized()
 		var spd := _RU.number(&"ram_speed_mult", speed_mult) * e.def.move_speed * 20.0
-		_dash = dir * spd
+		_dash = _dir * spd
 		e.launch(_dash + Vector3(0, 0.2 * 20.0, 0))
 		e.play_anim(&"attack")
 		_launched = true
+		_dash_ticks = 0
 		return
 	if not _launched:
 		return
+	_dash_ticks += 1
 	e.launch(_dash)
-	for o_v in Mc.entities.overlap(e.global_position, 0.9,
-			McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER):
-		if o_v == t:
-			t.damage(_RU.number(&"ram_damage", damage),
-				{"kind": &"mob_attack", "attacker": e})
-			e.data[&"cd_ram"] = int(_RU.number(&"ram_cooldown", float(cooldown)))
-			_launched = false
-			return
-	if e.is_on_floor():
+	var reach := maxf(_RU.number(&"ram_hit_dist", hit_dist), 1.35)
+	if e.global_position.distance_to(t.global_position) <= reach:
+		t.damage(_RU.number(&"ram_damage", damage),
+			{"kind": &"mob_attack", "attacker": e})
+		t.knockback(_dir * knockback.x + Vector3(0.0, knockback.y, 0.0))
+		_cooldown(e)
+		_launched = false
+		return
+	if (_dash_ticks >= 4 and e.is_on_floor()) or _dash_ticks >= 25:
+		_cooldown(e)
 		_launched = false
