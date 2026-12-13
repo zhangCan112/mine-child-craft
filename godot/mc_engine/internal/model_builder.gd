@@ -69,6 +69,10 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.vertex_color_use_as_albedo = true
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var dt_v: Variant = geo.get("default_tint")
+	if dt_v is Array and (dt_v as Array).size() >= 3:
+		mat.albedo_color = Color(float((dt_v as Array)[0]), float((dt_v as Array)[1]),
+			float((dt_v as Array)[2]), 1.0)
 	var mat_alpha := StandardMaterial3D.new()
 	mat_alpha.albedo_texture = mat.albedo_texture
 	mat_alpha.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST

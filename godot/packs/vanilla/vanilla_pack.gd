@@ -16,6 +16,7 @@ const _TreeFallVisual := preload("res://packs/vanilla/tree_fall_visual.gd")
 const _M3 := preload("res://packs/vanilla/m3_behaviors.gd")
 const _M5 := preload("res://packs/vanilla/m5_survival.gd")
 const _M6 := preload("res://packs/vanilla/m6_redstone.gd")
+const _Variants := preload("res://packs/vanilla/mob_variants.gd")
 
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -795,6 +796,7 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 func _on_entity_spawned(e: McEntity) -> void:
 	if e == null or e.def == null:
 		return
+	_Variants.apply_on_spawn(e)
 	var vis := e.find_child("Visual", true, false) as Node3D
 	if e.def.id == &"minecraft:polar_bear":
 		var baby := e.rng.randf() < 0.2
@@ -888,6 +890,8 @@ func _on_clock_mobs(n: int) -> void:
 			_villager_clock(e, n)
 		elif e.def.id == _SKELETON_ID:
 			_skeleton_clock(e)
+		elif e.def.id == &"minecraft:wolf" or e.def.id == &"minecraft:bee":
+			_Variants.sync_mood_tint(e)
 
 func _enderman_clock(e: McEntity, p: McPlayer, fwd: Vector3, eye: Vector3,
 		tick_n: int) -> void:

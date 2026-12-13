@@ -249,6 +249,9 @@ function postProcessGeo(id, geo, srcJson) {
     prefixVariantBones(large.bones, 'large_');
     geo.bones.push(...mid.bones, ...large.bones);
   }
+  if (id === 'tropical_fish') {
+    geo.default_tint = [0.95, 0.45, 0.12];
+  }
   if (id === 'spider') {
     for (const b of geo.bones) {
       if (SPIDER_LEG_POSE[b.name]) b.rotation = SPIDER_LEG_POSE[b.name].slice();

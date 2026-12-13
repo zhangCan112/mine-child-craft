@@ -126,6 +126,7 @@ var _pose_tail: int = 0
 
 var _mats: Array[StandardMaterial3D] = []
 var _mat_base := Color(1, 1, 1, 1)
+var _last_tint := Color(1, 1, 1, 1)
 var _light_scale: float = 1.0
 var _flash_left: int = 0
 
@@ -688,6 +689,10 @@ func _tick_item_orb() -> void:
 func _tick_projectile() -> void:
 	if _dead:
 		return
+	var tv := _read_tint()
+	if not tv.is_equal_approx(_last_tint):
+		_last_tint = tv
+		_apply_mats()
 	if data.has("stuck"):
 		_age += 1
 		var life_stuck := int(_Rule.read(&"arrow_life_ticks", 0))
@@ -1421,6 +1426,7 @@ func _build_mob_visual() -> void:
 	if probe != null:
 		add_child(probe)
 		_visual = probe
+		_setup_visual_mats(probe)
 
 func _refresh_rig() -> void:
 	_rig = _ModelBuilder.collect_rig(_visual)
@@ -1493,6 +1499,8 @@ func _setup_visual_mats(root: Node3D) -> void:
 	var cloned: Dictionary = {}
 	_instance_materials(root, cloned)
 	_tick_light()
+	_last_tint = _read_tint()
+	_apply_mats()
 
 func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 	for c in root.get_children():
@@ -1531,10 +1539,22 @@ func _tick_light() -> void:
 	_light_scale = scale
 	_apply_mats()
 
+func _read_tint() -> Color:
+	var tv: Variant = data.get("tint")
+	if tv is Color:
+		return tv as Color
+	if tv is Array and (tv as Array).size() >= 3:
+		var ta := tv as Array
+		return Color(float(ta[0]), float(ta[1]), float(ta[2]), 1.0)
+	return Color(1, 1, 1, 1)
+
 func _mat_tint() -> Color:
 	if bool(data.get("swell_flash", false)):
 		return Color(2, 2, 2, _mat_base.a)
 	var c := _mat_base
+	if data.has("tint"):
+		var dt := _read_tint()
+		c = Color(dt.r, dt.g, dt.b, _mat_base.a)
 	if _flash_left > 0:
 		c = Color(c.r, c.g * 0.5, c.b * 0.5, c.a)
 	return Color(c.r * _light_scale, c.g * _light_scale, c.b * _light_scale, c.a)
@@ -1570,6 +1590,10 @@ func _tick_visual() -> void:
 	if _visual == null or not is_instance_valid(_visual):
 		return
 	_tick_light()
+	var tv := _read_tint()
+	if not tv.is_equal_approx(_last_tint):
+		_last_tint = tv
+		_apply_mats()
 	var ddx := global_position.x - _last_pos.x
 	var ddz := global_position.z - _last_pos.z
 	if not _frozen:
@@ -1641,8 +1665,9 @@ func _tick_death() -> void:
 	if _visual != null and is_instance_valid(_visual) and _death_total > 0:
 		var t := 1.0 - float(_dying_left) / float(_death_total)
 		_visual.rotation.z = PI / 2 * t
-		var tint := Color(_mat_base.r * _light_scale, _mat_base.g * _light_scale,
-			_mat_base.b * _light_scale, _mat_base.a * (1.0 - t))
+		var bc := _read_tint() if data.has("tint") else _mat_base
+		var tint := Color(bc.r * _light_scale, bc.g * _light_scale,
+			bc.b * _light_scale, _mat_base.a * (1.0 - t))
 		for m in _mats:
 			m.albedo_color = tint
 	if _dying_left <= 0:
