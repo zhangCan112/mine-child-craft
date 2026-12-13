@@ -847,6 +847,14 @@ func look_target() -> McRayHit:
 	var eh := Mc.entities.raycast(eye, look, re, ~McEntities.LAYER_BLOCK)
 	return RayMerge.merge(bh, eh, rb, re, eye)
 
+func _is_attackable(ent: Object) -> bool:
+	if ent is McPlayer:
+		return true
+	if ent is McEntity:
+		var d: McEntityDef = (ent as McEntity).def
+		return d != null and d.kind == &"mob"
+	return false
+
 func attack() -> float:
 	var now := Mc.clock.tick_count
 	var t := now - _last_attack_tick
@@ -864,6 +872,9 @@ func attack() -> float:
 	_last_mult = mult
 	var hit := look_target()
 	if hit == null or hit.entity == null:
+		return 0.0
+	if hit.entity is McEntity and (hit.entity as McEntity).def != null \
+			and (hit.entity as McEntity).def.kind != &"mob":
 		return 0.0
 	var base_v: Variant = tool.get("attack_damage")
 	var base := float(base_v) if base_v != null else float(Rule.value(&"hand_attack_damage"))
@@ -1118,7 +1129,8 @@ func _gameplay_tick() -> void:
 	_charge_tick()
 	if Mc.world == null or _miner == null:
 		return
-	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or _just_pressed(&"attack"))
+	var attack_just := _just_pressed(&"attack")
+	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or attack_just)
 	var use := _just_pressed(&"use") and _eat_left == 0
 	if not held and not use:
 		_miner.step(null, false, McStack.new(), {}, Mc.hooks)
@@ -1126,14 +1138,23 @@ func _gameplay_tick() -> void:
 		return
 	var hit := look_target()
 	if held:
-		if _game_mode == &"creative":
-			_creative_break(hit)
+		if hit != null and hit.hit_kind == &"entity" and _is_attackable(hit.entity):
+			_miner.step(null, false, McStack.new(), {}, Mc.hooks)
+			_crack.hide_overlay()
+			if attack_just:
+				attack()
 		else:
-			var res: Dictionary = _miner.step(hit, true, inventory.get_slot(selected_slot),
-				_mine_ctx(), Mc.hooks)
-			_update_crack(hit, int(res["crack_stage"]))
-			if res["broke"]:
-				_break_block(hit)
+			var mine_hit: McRayHit = hit
+			if hit != null and hit.hit_kind == &"entity":
+				mine_hit = Mc.world.raycast(eye_pos(), _look_dir(), float(Rule.value(&"reach_block")))
+			if _game_mode == &"creative":
+				_creative_break(mine_hit)
+			else:
+				var res: Dictionary = _miner.step(mine_hit, true, inventory.get_slot(selected_slot),
+					_mine_ctx(), Mc.hooks)
+				_update_crack(mine_hit, int(res["crack_stage"]))
+				if res["broke"]:
+					_break_block(mine_hit)
 	if use:
 		_try_use(hit)
 

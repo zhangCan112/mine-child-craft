@@ -16,6 +16,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)
 var _flee_rot := 0
+var _nav_active := false
+var _repath_cd := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE | McGoal.LOOK
@@ -46,23 +48,31 @@ func can_continue(e: McEntity) -> bool:
 func start(e: McEntity) -> void:
 	e.data[&"cd_ranged_attack"] = _cooldown()
 	e.play_anim(&"walk")
+	_nav_active = false
+	_repath_cd = 0
+	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 	if not e.nav_finished.is_connected(_on_nav):
-		e.nav_finished.connect(_on_nav, CONNECT_ONE_SHOT)
+		e.nav_finished.connect(_on_nav)
 
 func stop(e: McEntity) -> void:
-	e.stop_nav()
-	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 	if e.nav_finished.is_connected(_on_nav):
 		e.nav_finished.disconnect(_on_nav)
+	_nav_active = false
+	_repath_cd = 0
+	e.stop_nav()
+	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+	e.data.erase("look_at")
 
 func tick(e: McEntity) -> void:
 	var cd := int(e.data.get(&"cd_ranged_attack", 0))
 	if cd > 0:
 		cd -= 1
 		e.data[&"cd_ranged_attack"] = cd
+	_repath_cd = maxi(0, _repath_cd - 1)
 	var t := e.target()
 	if t == null:
 		return
+	e.data["look_at"] = _aim(t)
 	var eye := _eye_of(e)
 	var to_t := t.global_position - eye
 	var d := e.global_position.distance_to(t.global_position)
@@ -73,15 +83,22 @@ func tick(e: McEntity) -> void:
 			e.data[&"cd_ranged_attack"] = _melee_cooldown(e)
 			e.play_anim(&"attack")
 		return
-	if d < keep:
-		var dir := Vector3(-to_t.x, 0, -to_t.z).normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
-		var target := e.global_position + dir * 4.0
-		var cell := Vector3i(floori(target.x), 0, floori(target.z))
-		if cell != _nav_cell:
-			_nav_cell = cell
+	if projectile == &"minecraft:llama_spit" and d < min_dist:
+		if _nav_active:
+			_nav_active = false
+			e.stop_nav()
+	elif d < keep:
+		if not _nav_active and _repath_cd == 0:
+			var dir := Vector3(-to_t.x, 0, -to_t.z).normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
+			var target := e.global_position + dir * 4.0
+			_nav_cell = Vector3i(floori(target.x), 0, floori(target.z))
+			_nav_active = true
+			_repath_cd = 10
 			e.nav_to(target)
 	elif d <= keep + hold_pad:
-		e.stop_nav()
+		if _nav_active:
+			_nav_active = false
+			e.stop_nav()
 	else:
 		_nav_to_cell(e, t.global_position)
 	if cd == 0 and not (projectile == &"minecraft:llama_spit" and d < min_dist):
@@ -90,14 +107,17 @@ func tick(e: McEntity) -> void:
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
-	if cell != _nav_cell:
+	if cell != _nav_cell or (not _nav_active and _repath_cd == 0):
 		_nav_cell = cell
+		_nav_active = true
+		_repath_cd = 5
 		e.nav_to(target)
 
 func _on_nav(reached: bool) -> void:
+	_nav_active = false
 	if not reached:
 		_flee_rot += 1
-		_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 
 func _shoot(e: McEntity, eye: Vector3, dir: Vector3) -> void:
 	var extra := {}

@@ -32,6 +32,7 @@ var _cache_entry: Dictionary = {}
 var _garr := PackedInt32Array()
 var _has_grid: bool = false
 var _origin := Vector2i.ZERO
+var _origin_chunk := Vector2i.ZERO
 var _base_y := 0
 var _path: Array[Dictionary] = []
 var _active := false
@@ -89,8 +90,8 @@ static func _on_shared_block_edited(pos: Vector3i, _old, _new, _cause) -> void:
 	var cx: int = pos.x >> _SEC_SHIFT
 	var cz: int = pos.z >> _SEC_SHIFT
 	for inst in _instances:
-		if cx >= inst._origin.x and cz >= inst._origin.y \
-				and cx < inst._origin.x + GRID_CHUNKS and cz < inst._origin.y + GRID_CHUNKS:
+		if cx >= inst._origin_chunk.x and cz >= inst._origin_chunk.y \
+				and cx < inst._origin_chunk.x + GRID_CHUNKS and cz < inst._origin_chunk.y + GRID_CHUNKS:
 			inst._dirty = true
 
 func _init(e: McEntity) -> void:
@@ -111,14 +112,16 @@ func dispose() -> void:
 		_release_listeners()
 
 func _mark_dirty(cx: int = 0, cz: int = 0) -> void:
-	if cx < _origin.x or cz < _origin.y or cx >= _origin.x + GRID_CHUNKS or cz >= _origin.y + GRID_CHUNKS:
+	if cx < _origin_chunk.x or cz < _origin_chunk.y \
+			or cx >= _origin_chunk.x + GRID_CHUNKS or cz >= _origin_chunk.y + GRID_CHUNKS:
 		return
 	if not bool(_grid_loaded.get(Vector2i(cx, cz), false)):
 		_dirty = true
 
 func _on_block_edited(pos: Vector3i, _old, _new, _cause) -> void:
 	var c := _Topo.chunk_of(pos)
-	if c.x >= _origin.x and c.y >= _origin.y and c.x < _origin.x + GRID_CHUNKS and c.y < _origin.y + GRID_CHUNKS:
+	if c.x >= _origin_chunk.x and c.y >= _origin_chunk.y \
+			and c.x < _origin_chunk.x + GRID_CHUNKS and c.y < _origin_chunk.y + GRID_CHUNKS:
 		_dirty = true
 
 static func invalidate_cell(pos: Vector3i) -> void:
@@ -152,7 +155,8 @@ static func _is_col_loaded(c: Vector2i) -> bool:
 func nav_to(target: Vector3) -> void:
 	var fp_from := _Topo.floor_pos(_e.global_position)
 	var fp_to := _Topo.floor_pos(target)
-	var org := _Topo.chunk_of(fp_from) - Vector2i.ONE
+	var org_chunk := _Topo.chunk_of(fp_from) - Vector2i.ONE
+	var org := Vector2i(org_chunk.x << _SEC_SHIFT, org_chunk.y << _SEC_SHIFT)
 	var from := Vector2i(fp_from.x - org.x, fp_from.z - org.y)
 	var to := Vector2i(fp_to.x - org.x, fp_to.z - org.y)
 	if not (_in_bounds(from) and _in_bounds(to)):
@@ -193,6 +197,7 @@ func nav_to(target: Vector3) -> void:
 		_e._wish = Vector3.ZERO
 		_e._nav_finish(true)
 		return
+	_trim_start(fp_from)
 	_active = true
 	_step()
 
@@ -230,6 +235,16 @@ func _step() -> void:
 		_e._jump_req = true
 	_set_climb_y(wp.has("climb") and bool(wp.get("climb", false)))
 
+func _trim_start(fp_from: Vector3i) -> void:
+	if _path.size() <= 1:
+		return
+	var wp0: Dictionary = _path[0]
+	if bool(wp0.get("climb", false)) or bool((_path[1] as Dictionary).get("climb", false)):
+		return
+	var wpos: Vector3 = wp0.pos
+	if floori(wpos.x) == fp_from.x and floori(wpos.z) == fp_from.z:
+		_path.pop_front()
+
 func _fail() -> void:
 	_path.clear()
 	_active = false
@@ -257,6 +272,7 @@ func _try_nav_3d(target: Vector3) -> bool:
 		_e._nav_finish(true)
 		return true
 	_path = p3
+	_trim_start(from)
 	_active = true
 	_step()
 	return true
@@ -355,15 +371,17 @@ func _ensure_dicts() -> Dictionary:
 func _refresh() -> void:
 	var fp := _Topo.floor_pos(_e.global_position)
 	var c := _Topo.chunk_of(fp)
-	var org := c - Vector2i.ONE
+	var org_chunk := c - Vector2i.ONE
+	var org := Vector2i(org_chunk.x << _SEC_SHIFT, org_chunk.y << _SEC_SHIFT)
 	var by := fp.y
-	if _has_grid and not _dirty and org == _origin and by == _base_y and _loaded_state_same():
+	if _has_grid and not _dirty and org_chunk == _origin_chunk and by == _base_y and _loaded_state_same():
 		return
 	_dirty = false
+	_origin_chunk = org_chunk
 	_origin = org
 	_base_y = by
 	var hh := ceili(_e.def.hitbox.y)
-	var key := [_origin, _base_y, hh]
+	var key := [_origin_chunk, _base_y, hh]
 	if _cache_world != Mc.world:
 		_ground_cache.clear()
 		_cell_cache.clear()
@@ -374,7 +392,7 @@ func _refresh() -> void:
 	_grid_loaded.clear()
 	for dx in range(GRID_CHUNKS):
 		for dy in range(GRID_CHUNKS):
-			var cc := _origin + Vector2i(dx, dy)
+			var cc := _origin_chunk + Vector2i(dx, dy)
 			_grid_loaded[cc] = _is_col_loaded(cc)
 	var cx0: int = _origin.x >> _SEC_SHIFT
 	var cx1: int = (_origin.x + GRID_SIZE - 1) >> _SEC_SHIFT
@@ -426,6 +444,8 @@ func _scan_fast(hh: int, garr: PackedInt32Array) -> int:
 	var sy_min: int = maxi(0, (y_lo - 1 - _MIN_Y) >> _SEC_SHIFT)
 	var sy_max: int = mini(_SEC_COUNT - 1, (y_hi + hh - 1 - _MIN_Y) >> _SEC_SHIFT)
 	var sy_span: int = sy_max - sy_min + 1
+	if sy_span <= 0:
+		return 0
 	var max_x: int = ox + GRID_SIZE - 1
 	var max_z: int = oz + GRID_SIZE - 1
 	var base_in_world: bool = _base_y >= _MIN_Y and _base_y < _MAX_Y_EXCL

@@ -46,6 +46,7 @@ static func _mob_rules() -> Dictionary:
 		"desp_idle": int(_Rule.value(&"despawn_idle_ticks")),
 		"desp_chance": float(_Rule.value(&"despawn_chance")),
 		"burn_sky": int(_Rule.value(&"daylight_burn_sky_light")),
+		"g_drag": float(_Rule.value(&"ground_drag")),
 	}
 	if t_now > 0:
 		_mr_tick = t_now
@@ -82,6 +83,7 @@ var _wish: Vector3 = Vector3.ZERO
 var _jump_req: bool = false
 
 var _impulse: Vector3 = Vector3.ZERO
+var _kb: Vector3 = Vector3.ZERO
 
 var _in_water: bool = false
 
@@ -199,14 +201,18 @@ func _on_clock_tick(_n: int) -> void:
 	_frozen = def.kind == &"mob" and (_out_of_sim_range() \
 		or (Mc.world != null and _ChunkView.is_pending(
 			Mc.world.chunk_of(_Topo.floor_pos(global_position)))))
-	if not _frozen and _selector != null and _selector.size() > 0 and _dying_left <= 0:
-		_selector.tick(self)
-		if _nav != null:
-			_nav.progress()
-		_integrate()
-		_wish = Vector3.ZERO
-		_jump_req = false
-		_apply_look_at()
+	if not _frozen and _dying_left <= 0:
+		if _selector != null and _selector.size() > 0:
+			_selector.tick(self)
+			if _nav != null:
+				_nav.progress()
+			var move_wish := _wish
+			_integrate()
+			_wish = Vector3.ZERO
+			_jump_req = false
+			_apply_look_at(move_wish)
+		elif def.kind == &"mob" and (_kb != Vector3.ZERO or _impulse != Vector3.ZERO):
+			_integrate()
 	if def.kind == &"mob":
 		if _invuln > 0:
 			_invuln -= 1
@@ -258,8 +264,13 @@ func _integrate() -> void:
 		return
 	if aquatic:
 		mult *= float(mr["aq_land"])
-	_v.x = _wish.x * def.move_speed * mult
-	_v.z = _wish.z * def.move_speed * mult
+	var kb_drag: float = float(mr["g_drag"])
+	_kb.x *= kb_drag
+	_kb.z *= kb_drag
+	if _kb.length_squared() < 0.01 * 0.01:
+		_kb = Vector3.ZERO
+	_v.x = _wish.x * def.move_speed * mult + _kb.x
+	_v.z = _wish.z * def.move_speed * mult + _kb.z
 	if _jump_req:
 		_v.y = float(mr["jump_v"])
 	_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
@@ -289,14 +300,20 @@ func _speed_mult() -> float:
 		return maxf(float(v), 0.0) * em
 	return em
 
-func _apply_look_at() -> void:
+func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
+	var flat := Vector3.ZERO
 	var look: Variant = data.get("look_at")
 	if look is Vector3:
 		var p := look as Vector3
-		var flat := Vector3(p.x - global_position.x, 0, p.z - global_position.z)
-		if flat.length() > 0.01:
-			rotation.y = atan2(-flat.x, -flat.z)
+		flat = Vector3(p.x - global_position.x, 0, p.z - global_position.z)
 		data.erase("look_at")
+	elif move_dir.length_squared() > 0.01 * 0.01:
+		flat = Vector3(move_dir.x, 0, move_dir.z)
+	if flat.length() > 0.01:
+		var want := atan2(-flat.x, -flat.z)
+		var diff := wrapf(want - rotation.y, -PI, PI)
+		var step := PI / float(4)
+		rotation.y += clampf(diff, -step, step)
 
 func _nav_finish(reached: bool) -> void:
 	nav_finished.emit(reached)
@@ -545,7 +562,7 @@ func _tick_projectile() -> void:
 
 func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 	var owner_v: Variant = data.get("owner")
-	var attacker: Node3D = owner_v if owner_v is Node3D else null
+	var attacker: Node3D = owner_v as Node3D if (is_instance_valid(owner_v) and owner_v is Node3D) else null
 	var dmg := float(data.get("damage", 0.0))
 	if target != null and is_instance_valid(target) and target.has_method("damage") and dmg > 0.0:
 		target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
@@ -803,6 +820,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 func _die(source: Dictionary) -> void:
 	_dead = true
 	_v = Vector3.ZERO
+	_kb = Vector3.ZERO
 	velocity = Vector3.ZERO
 	died.emit(self)
 	var cause := StringName(String(source.get("kind", "")))
@@ -862,9 +880,17 @@ func knockback(v: Vector3) -> void:
 	_v.x += v.x
 	_v.z += v.z
 	_v.y = maxf(_v.y, v.y)
+	_kb.x += v.x
+	_kb.z += v.z
+	_idle = false
+	velocity = (_v + _impulse) * 20
 
 func teleport(pos: Vector3) -> void:
 	global_position = pos
+	_kb = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_idle = false
+	force_update_transform()
 
 func launch(v: Vector3) -> void:
 	velocity = v
@@ -891,7 +917,12 @@ func can_see(target: Vector3) -> bool:
 	var d := global_position.distance_to(target)
 	if d > def.follow_range:
 		return false
-	var hit := Mc.entities.raycast(global_position, (target - global_position).normalized(), d)
+	var eye := global_position + Vector3(0, def.hitbox.y * float(3) / float(4), 0)
+	var diff := target - eye
+	var ed := diff.length()
+	if ed <= 0.01:
+		return true
+	var hit := Mc.entities.raycast(eye, diff / ed, ed, McEntities.LAYER_BLOCK)
 	return hit.hit_kind != &"block"
 
 func play_anim(name: StringName) -> void:

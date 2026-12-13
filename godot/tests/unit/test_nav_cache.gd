@@ -94,7 +94,7 @@ func test_edit_and_unload_invalidate() -> void:
 	assert_true(e._nav._dirty, "方块编辑 → 置脏")
 	e.nav_to(TARGET)
 	assert_false(is_same(g0, e._nav._astar), "方块编辑后重建")
-	assert_eq(int(e._nav._ground.get(Vector2i(11 + 1, 8 + 1), -99)), 1, "新表：石头顶面 (11,8) 站立高 = 1")
+	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 8 + 16), -99)), 1, "新表：石头顶面 (11,8) 站立高 = 1")
 	_put_neighbor(1, 0)
 	e.nav_to(TARGET)
 	var g1 = e._nav._astar
@@ -152,12 +152,12 @@ func test_cell_cache_invalidated_on_edit() -> void:
 	var col: Variant = _NavScript._cell_cache.get(Vector2i(0, 0))
 	assert_true(col is Dictionary and (col as Dictionary).has(cell), "前置：(0,0) 列格 (11,0,8) 已入缓存")
 	assert_eq(int((col as Dictionary).get(cell, 0)), 2, "前置：缓存值 = 空气（位 2）")
-	assert_eq(int(e._nav._ground.get(Vector2i(11 + 1, 8 + 1), -99)), 0, "前置：(11,8) 站立高 0")
+	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 8 + 16), -99)), 0, "前置：(11,8) 站立高 0")
 	assert_true(Mc.world.edit(cell, stone), "放石头")
 	await FX.push_ticks(self, 1)
 	assert_false((col as Dictionary).has(cell), "编辑后该格缓存项已作废")
 	e.nav_to(TARGET)
-	assert_eq(int(e._nav._ground.get(Vector2i(11 + 1, 8 + 1), -99)), 1, "重建后 (11,8) 站立高 = 1（读到新值）")
+	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 8 + 16), -99)), 1, "重建后 (11,8) 站立高 = 1（读到新值）")
 	assert_eq(int((col as Dictionary).get(cell, 0)), 1, "该格重新入缓存且为「非空气」（实测 %s，dirty=%s）" % [str((col as Dictionary).get(cell, "缺")), str(e._nav._dirty)])
 
 func test_cell_cache_invalidated_on_generation_write() -> void:
@@ -176,7 +176,7 @@ func test_cell_cache_invalidated_on_generation_write() -> void:
 	assert_true(_NavScript._ground_cache.is_empty(), "列扫描缓存同时作废")
 	e._nav._dirty = true
 	e.nav_to(TARGET)
-	assert_eq(int(e._nav._ground.get(Vector2i(11 + 1, 11 + 1), -99)), 2, "重建后墙顶 (11,11) 站立高 = 2（读到新值）")
+	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 11 + 16), -99)), 2, "重建后墙顶 (11,11) 站立高 = 2（读到新值）")
 
 func test_cache_invalidated_on_column_drop_and_world_end() -> void:
 	_NavScript._cell_cache_enabled = true

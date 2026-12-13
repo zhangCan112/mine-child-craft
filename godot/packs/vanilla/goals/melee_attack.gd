@@ -10,6 +10,8 @@ const _RU := preload("res://packs/vanilla/goals/rule_util.gd")
 @export var is_target_goal := false
 
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)
+var _nav_active := false
+var _repath_cd := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE | McGoal.LOOK
@@ -47,18 +49,30 @@ func start(e: McEntity) -> void:
 	e.data[&"cd_melee_attack"] = 0
 	e.data[&"speed_mult"] = _RU.number(&"follow_speed_mult", speed_mult)
 	e.play_anim(&"walk")
+	_nav_active = false
+	_repath_cd = 0
+	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+	if not e.nav_finished.is_connected(_on_nav_done):
+		e.nav_finished.connect(_on_nav_done)
 
 func stop(e: McEntity) -> void:
+	if e.nav_finished.is_connected(_on_nav_done):
+		e.nav_finished.disconnect(_on_nav_done)
+	_nav_active = false
+	_repath_cd = 0
 	e.stop_nav()
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+	e.data.erase("look_at")
 
 func tick(e: McEntity) -> void:
 	var cd := int(e.data.get(&"cd_melee_attack", 0))
 	if cd > 0:
 		e.data[&"cd_melee_attack"] = cd - 1
+	_repath_cd = maxi(0, _repath_cd - 1)
 	var t := e.target()
 	if t == null:
 		return
+	e.data["look_at"] = _aim(t)
 	if e.def.physics_kind == &"flyer":
 		var aim := _aim(t)
 		e.data["wish3d"] = (aim - e.global_position).normalized()
@@ -86,9 +100,15 @@ func tick(e: McEntity) -> void:
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
-	if cell != _nav_cell:
+	if cell != _nav_cell or (not _nav_active and _repath_cd == 0):
 		_nav_cell = cell
+		_nav_active = true
+		_repath_cd = 5
 		e.nav_to(target)
+
+func _on_nav_done(_reached: bool) -> void:
+	_nav_active = false
+	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 
 func _atk_key(e: McEntity) -> StringName:
 	return e.def.id

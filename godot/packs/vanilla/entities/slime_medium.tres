@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="McEntityDef" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/jump.gd" id="2_jump"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/melee_attack.gd" id="3_melee"]
 [ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="4_float"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/models/slime.tscn" id="5_vis"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/nearest_attackable_target.gd" id="6_nat"]
 
 [sub_resource type="Resource" id="Resource_jump"]
 script = ExtResource("2_jump")
@@ -14,6 +15,9 @@ script = ExtResource("3_melee")
 
 [sub_resource type="Resource" id="Resource_float"]
 script = ExtResource("4_float")
+
+[sub_resource type="Resource" id="Resource_nat"]
+script = ExtResource("6_nat")
 
 [resource]
 script = ExtResource("1_def")
@@ -28,6 +32,9 @@ hitbox = Vector2(1.04, 1.04)
 goals = Array[Dictionary]([{
 "goal": SubResource("Resource_float"),
 "priority": 0
+}, {
+"goal": SubResource("Resource_nat"),
+"priority": 1
 }, {
 "goal": SubResource("Resource_jump"),
 "priority": 2

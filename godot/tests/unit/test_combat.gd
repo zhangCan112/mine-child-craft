@@ -64,12 +64,14 @@ func _reset_fight(e: McEntity) -> void:
 	p.set("_v", Vector3.ZERO)
 	p.heal(20.0)
 	await get_tree().physics_frame
+	await get_tree().physics_frame
 
 func _rehome_sync(e: McEntity) -> void:
 	e.teleport(Vector3(8.0, 0.1, 6.5))
 	e._v = Vector3.ZERO
 	p.teleport(Vector3(8.0, 0.1, 8.0))
 	p.set("_v", Vector3.ZERO)
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 
 func _charge(t: int) -> void:

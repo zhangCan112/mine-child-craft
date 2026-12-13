@@ -298,6 +298,9 @@ func test_slime() -> void:
 		var m: McEntity = mediums[0]
 		m.data["target"] = p
 		m.damage(4.0, {"kind": &"attack"})
+		for idx in range(1, mediums.size()):
+			if is_instance_valid(mediums[idx]):
+				(mediums[idx] as McEntity).despawn(false)
 		await FX.push_ticks(self, 2)
 		var smalls := Mc.entities.all().filter(func(x: McEntity) -> bool:
 			return x.def.id == &"minecraft:slime_small")
