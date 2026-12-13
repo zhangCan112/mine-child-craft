@@ -261,8 +261,12 @@ func _prelight_job(cx: int, cz: int) -> Variant:
 func _prelight_step(st) -> Variant:
 	if LightEngine.sky_spread_step(_world, st, true):
 		return _prelight_step.bind(st)
-	LightEngine.block_apply(_world, st.c)
-	_push_mesh_jobs(st.c)
+	return _prelight_block_step(LightEngine.block_apply_new(_world, st.c))
+
+func _prelight_block_step(bst) -> Variant:
+	if LightEngine.block_apply_step(_world, bst, true):
+		return _prelight_block_step.bind(bst)
+	_push_mesh_jobs(bst.c)
 	return null
 
 func _bump_ver(c: Vector2i, sy: int) -> int:
