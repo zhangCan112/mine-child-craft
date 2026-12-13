@@ -21,4 +21,26 @@
 | 7 | 刷怪引擎（`spawn_engine` + `mc_entities` + `vanilla_pack`） | `spawn_tick` 昼/夜 4.32 ms/tick（走动 1.70–2.57 ms） | `spawn_tick` ≤ 0.15 ms/tick（30×）；满 cap/白天 ≤ 0.02 ms | **已完成** | `spawn_tick` 昼/夜 **4.32 → 0.011 ms（393×，max 0.041 ms）**；3 套刷怪大套件总耗时 **633 → 120.7 s（5.2×）**；端到端进场 **3.15 → 0.66 s（4.8×）**、walk max 帧 **55.44 → 24.30 ms**、p99 **38.34 → 18.80 ms** | `375d6e86` |
 | 8 | 实体渲染 Draw Calls 与材质克隆（`model_builder` + `mc_entity` + `mc_entities`） | 39 mob = 343 Draw Calls / 322 独立材质（地形 3.5×）；载包 802 ms | 单骨骼 1 Surface；每 mob 共享材质（材质数 ↓ 8×+）；削减冷启动 | **已完成** | 每 mob 独立材质 **8.26 → 1.00 个（8.3× 降幅，68 mob 仅 68 材质）**；多 Surface 骨骼 **彻底清零（538 mi = 538 surfaces）**；`prewarm_scan` **3.42 → 0.082 ms（41.7×）**；`pack_load` **802 → 767 ms**（多线程预取） | `900c8b95` |
 | 9 | Overworld 世界生成切片与 3D 洞穴（`caves_3d` + `biomes_overworld` + `trees_biomes` + `mc_world`） | 单列 37.18 ms（`caves_3d` 20.2 ms + `biomes` 12.7 ms），未切片 | 单列 ≤ 5 ms（~8×）；切片后单片 ≤ 2 ms（0 锁帧） | **已完成** | 单帧最大切片 **38.58 → 2.05 ms（18.8× 尖峰降幅，0 锁帧）**；`biomes_overworld` **12.69 → 4.47 ms（2.8×）**；`caves_3d` **20.20 → 12.67 ms**（4×4×4 粗采样 + min/max 剪枝 + 8 层切片）；`_recompute_heightmap` **1.00 → 0.151 ms（6.6×）** | `c0994eb4` |
-| 10 | 批量编辑与爆炸事件风暴（`explosion` + `_flush_edits` + `mc_events` + `fluid_engine` + `chunk_column`） | TNT 破坏+flush = 175.2 ms（含 relight 668 ms） | TNT 破坏+flush ≤ 5 ms（35×）；含 relight ≤ 10 ms（65×） | **已完成** | TNT `destroy` **46.49 → 16.06 ms（2.9×）**、`flush` **128.71 → 36.52 ms（3.5×）**、`nu` **5.52 → 3.49 ms**、含 `relight` 总计 **668.28 → 64.99 ms（10.3×）**；同步消除 `mc_packs` headless DummyRenderer RID 竞态 | 待填 |
+| 10 | 批量编辑与爆炸事件风暴（`explosion` + `_flush_edits` + `mc_events` + `fluid_engine` + `chunk_column`） | TNT 破坏+flush = 175.2 ms（含 relight 668 ms） | TNT 破坏+flush ≤ 5 ms（35×）；含 relight ≤ 10 ms（65×） | **已完成** | TNT `destroy` **46.49 → 16.06 ms（2.9×）**、`flush` **128.71 → 36.52 ms（3.5×）**、`nu` **5.52 → 3.49 ms**、含 `relight` 总计 **668.28 → 64.99 ms（10.3×）**；同步消除 `mc_packs` headless DummyRenderer RID 竞态 | `bfef732b` |
+
+## 端到端终验对比（`703023bf` 基线 → `bfef732b` 10 项全收口）
+
+同机同口径（Godot 4.7.2-stable / Intel Core Ultra 7 265K / R=8 / seed=1 / headless）：
+
+| 宏观指标 | 优化前（`703023bf`） | 优化后（`bfef732b`） | 变化 / 加速比 |
+|---|---:|---:|---:|
+| 进场墙钟 `entry`（`perf_probe`） | 3.15 s（196 帧） | **0.62 s（37 帧）** | **5.08× 更快** |
+| 走动 25s > 16.7 ms 超预算帧 | 474 帧（17.5%） | **85 帧（2.3%）** | **↓ 87%** |
+| 走动 25s > 25 / 33.3 / 50 ms 帧 | 86 / 41 / 3 帧 | **0 / 0 / 0 帧** | **100% 清零** |
+| 帧间隔 p95 / p99 / max | 23.97 / 38.34 / 55.44 ms | **16.12 / 17.21 / 20.12 ms** | max **↓ 64%** |
+| 有效 FPS（25s walk） | 108.0 fps | **144.9 fps** | **+34.2%** |
+| `mesh` job 主线程 p50 / p95 / >4ms | 6.89 / 13.47 ms（99.1% 超） | **0.138 / 0.210 ms（0.0% 超）** | **p50 50× / p95 64×** |
+| `mesh` job 25s 吞吐段数 | 1,053 段 | **3,156 段** | **3.0× 吞吐** |
+| `physics.per_frame` p95 / p99 / max | 17.18 / 33.79 / 48.25 ms | **9.38 / 10.19 / 12.87 ms** | p99 **3.3×** / max **3.7×** |
+| `entity_probe` AI 刻 p95 / p99 / max（54→78 活跃 mob） | 27.96 / 33.71 / 37.47 ms | **6.46 / 7.60 / 9.88 ms** | **p95 4.3× / p99 4.4×** |
+| `entity_probe` 单 mob >10 ms 尖峰 / max | 46 次 / 27.48 ms | **0 次 / 3.84 ms** | **尖峰清零 / 7.2×** |
+| `entity_probe` `_spawn_tick` p50 / max | 1.703 / 8.977 ms | **0.085 / 1.864 ms** | **p50 20.0×** |
+| 离线 `mesh_request` / `mesh_build` p50 | 3,927 / 2,450 µs | **104 / 6 µs** | **37.8× / 408×** |
+| 离线 `sky_apply` / `sky_spread` | 4,704 / 16,895 µs | **360 / 3,226 µs** | **13.1× / 5.2×** |
+| 离线 `rule_read` ×200 / `spawn_weight` ×200 | 0.56 / 3.32 ms | **0.06 / 0.27 ms** | **9.3× / 12.3×** |
+
