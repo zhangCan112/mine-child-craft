@@ -66,6 +66,7 @@ static func decode(dict: Dictionary) -> RefCounted:
 			_Section._CELLS)
 		if ids.size() == _Section._CELLS:
 			sec.ids = ids
+			sec.non_air = -1
 	_restore_biomes(col, dict)
 	_recompute_heightmap(col)
 	col.state = _Column._LOADING

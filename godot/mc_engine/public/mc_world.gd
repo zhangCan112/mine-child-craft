@@ -51,6 +51,7 @@ var _spawn_point: Vector3 = Vector3.ZERO
 var _block_material: ShaderMaterial = preload("res://mc_engine/internal/chunk_material.tres")
 
 var _columns: Dictionary = {}
+var _cols_ver: int = 0
 var _generators: Array = []
 
 var _gen_owner: Array[StringName] = []
@@ -271,7 +272,7 @@ func _on_tick(_n: int) -> void:
 	_fluid_engine.process_tick(Mc.clock.tick_count)
 	if _random_tick != null:
 		_ensure_rng()
-		_random_tick.tick(_columns, _rng)
+		_random_tick.tick(_columns, _rng, _cols_ver)
 	_flush_edits()
 
 func _weather_tick() -> void:
@@ -500,6 +501,10 @@ func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 					cur_sy = sy
 					sec = col.ensure_section(sy)
 					idx = sec.index_of(block)
+					if idx != 0:
+						sec.non_air = -2
+					else:
+						sec.non_air = -1
 				sec.ids[base_i + 16 * 16 * (rel & 15)] = idx
 				n += 1
 	return n
@@ -576,6 +581,7 @@ func switch_layer(id: StringName) -> bool:
 		_columns = {}
 		_containers = {}
 		_block_data = {}
+	_cols_ver += 1
 	_NavCache.bind_world(self, _columns)
 	if Mc.events != null:
 		Mc.events.emit(&"layer_changed", [prev, id])
@@ -803,6 +809,7 @@ func _notify_ready(c: Vector2i) -> void:
 
 func _drop_column(c: Vector2i) -> void:
 	_columns.erase(c)
+	_cols_ver += 1
 	_NavCache.invalidate_column(c.x, c.y)
 	if _ready_waiters.has(c):
 		var waiters: Array = _ready_waiters[c]
@@ -891,6 +898,7 @@ func _set_spawn_point(p: Vector3) -> void:
 
 func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_columns.clear()
+	_cols_ver += 1
 	_NavCache.bind_world(self, _columns)
 	_gen_warned.clear()
 	_generating_on = false
@@ -931,12 +939,14 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 
 func _end() -> void:
 	_NavCache.invalidate_all()
+	_RandomTick.reset_cache()
 	var waiters := _ready_waiters.values()
 	_ready_waiters.clear()
 	for arr in waiters:
 		for w in arr:
 			w.fail()
 	_columns.clear()
+	_cols_ver += 1
 	_gen_warned.clear()
 	_generating_on = false
 	_spawn_point = Vector3.ZERO
@@ -990,6 +1000,7 @@ func _gen_chunk(cx: int, cz: int, yield_cb: Callable = Callable(), task: RefCoun
 		task.col = _Column.new(cx, cz)
 		task.col.state = _Column._LOADING
 		_columns[c] = task.col
+		_cols_ver += 1
 		_gen_warned.clear()
 	task.yield_cb = yield_cb
 	return _gen_run(task)
@@ -1095,6 +1106,7 @@ func _recompute_heightmap(col: RefCounted) -> void:
 
 func _put_column(c: Vector2i, col) -> void:
 	_columns[c] = col
+	_cols_ver += 1
 
 func _install_bridge() -> void:
 	if _bridge != null:

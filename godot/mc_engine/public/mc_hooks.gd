@@ -2,6 +2,7 @@ class_name McHooks
 extends Node
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _RandomTick := preload("res://mc_engine/internal/random_tick.gd")
 
 var _entries: Array[Dictionary] = []
 var _next_handle: int = 1
@@ -10,9 +11,11 @@ var _resolved: Dictionary = {}
 var _by_hook: Dictionary = {}
 var _cached_n: int = 0
 var _rule_active_handle: int = -1
+var _rt_active_handle: int = -1
 
 func _ready() -> void:
 	_Rule.bind_entries(_entries)
+	_RandomTick.bind_entries(_entries)
 
 func set_hook(hook: StringName, handler: Callable, priority := 0) -> int:
 	if _entries.size() != _cached_n:
@@ -58,6 +61,8 @@ func reset(handle: int) -> void:
 			_resolved.erase(hk)
 			if hk == &"rule":
 				_rule_active_handle = -1
+			elif hk == &"random_tick":
+				_rt_active_handle = -1
 		else:
 			_recompute_hook(hk)
 	_sync_rule_fast()
@@ -69,7 +74,9 @@ func get_hook(hook: StringName) -> Callable:
 			_by_hook.clear()
 			_cached_n = 0
 			_rule_active_handle = -1
+			_rt_active_handle = -1
 			_Rule.clear_fast_table()
+			_RandomTick.clear_filter()
 		return Callable()
 	if _entries.size() != _cached_n:
 		_rebuild_all()
@@ -85,6 +92,7 @@ func _rebuild_all() -> void:
 	_resolved.clear()
 	_by_hook.clear()
 	_rule_active_handle = -1
+	_rt_active_handle = -1
 	for e in _entries:
 		var hk: StringName = e.hook
 		var list: Array = _by_hook.get(hk, [])
@@ -102,6 +110,8 @@ func _recompute_hook(hook: StringName) -> void:
 		_resolved.erase(hook)
 		if hook == &"rule":
 			_rule_active_handle = -1
+		elif hook == &"random_tick":
+			_rt_active_handle = -1
 		return
 	var best: Dictionary = {}
 	for e in list:
@@ -113,19 +123,33 @@ func _recompute_hook(hook: StringName) -> void:
 		_resolved.erase(hook)
 		if hook == &"rule":
 			_rule_active_handle = -1
+		elif hook == &"random_tick":
+			_rt_active_handle = -1
 		return
 	_resolved[hook] = best.handler
 	if hook == &"rule":
 		_rule_active_handle = int(best.handle)
+	elif hook == &"random_tick":
+		_rt_active_handle = int(best.handle)
 
 func _sync_rule_fast() -> void:
-	if _rule_active_handle <= 0 or not has_meta(&"rule_fast_table"):
+	if _rule_active_handle > 0 and has_meta(&"rule_fast_table"):
+		var meta_v: Variant = get_meta(&"rule_fast_table")
+		if meta_v is Array and (meta_v as Array).size() == 2:
+			var arr: Array = meta_v
+			if int(arr[0]) == _rule_active_handle and arr[1] is Dictionary:
+				_Rule.set_fast_table(arr[1] as Dictionary, _entries.size())
+			else:
+				_Rule.clear_fast_table()
+		else:
+			_Rule.clear_fast_table()
+	else:
 		_Rule.clear_fast_table()
-		return
-	var meta_v: Variant = get_meta(&"rule_fast_table")
-	if meta_v is Array and (meta_v as Array).size() == 2:
-		var arr: Array = meta_v
-		if int(arr[0]) == _rule_active_handle and arr[1] is Dictionary:
-			_Rule.set_fast_table(arr[1] as Dictionary, _entries.size())
-			return
-	_Rule.clear_fast_table()
+	if _rt_active_handle > 0 and has_meta(&"random_tick_filter"):
+		var rtm_v: Variant = get_meta(&"random_tick_filter")
+		if rtm_v is Array and (rtm_v as Array).size() == 2:
+			var rta: Array = rtm_v
+			if int(rta[0]) == _rt_active_handle and rta[1] is Dictionary:
+				_RandomTick.set_filter(rta[1] as Dictionary, _entries.size())
+				return
+	_RandomTick.clear_filter()

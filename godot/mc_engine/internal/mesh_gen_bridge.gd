@@ -846,8 +846,8 @@ func _fill_column(col, secs: Array) -> void:
 			var st: McBlockState = _Section._AIR if int(v) == 0 else Mc.blocks.state(StringName(CANON_DEFS[int(v)]))
 			sec.index_of(st)
 		var ids: PackedByteArray = s["ids"]
-		for i in range(SEC_CELLS):
-			sec.ids[i] = ids[i]
+		sec.ids = ids.duplicate()
+		sec.non_air = -1
 
 static func synth_sections(n: int, seed: int) -> Array:
 	var rng := RandomNumberGenerator.new()

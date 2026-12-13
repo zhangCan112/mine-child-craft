@@ -112,6 +112,10 @@ func _setup() -> void:
 		_M5.on_use_item.bind(Mc.hooks.get_hook(&"use_item")))
 	_m5_random_handle = Mc.hooks.set_hook(&"random_tick",
 		_M5.on_random_tick.bind(Mc.hooks.get_hook(&"random_tick")))
+	Mc.hooks.set_meta(&"random_tick_filter", [_m5_random_handle, {
+		"ids": {&"minecraft:grass_block": true, &"minecraft:oak_sapling": true},
+		"props": [&"age"],
+	}])
 	_m6_use_block_handle = Mc.hooks.set_hook(&"use_block",
 		_M6.on_use_block.bind(Mc.hooks.get_hook(&"use_block")))
 	Mc.events.on(&"block_group_broken", _on_group_broken)
@@ -146,8 +150,11 @@ func _setup() -> void:
 	Mc.save.register_fragment(&"vanilla:furnaces", _furnaces_save, _furnaces_load)
 
 func _teardown() -> void:
-	if Mc.hooks != null and Mc.hooks.has_meta(&"rule_fast_table"):
-		Mc.hooks.remove_meta(&"rule_fast_table")
+	if Mc.hooks != null:
+		if Mc.hooks.has_meta(&"rule_fast_table"):
+			Mc.hooks.remove_meta(&"rule_fast_table")
+		if Mc.hooks.has_meta(&"random_tick_filter"):
+			Mc.hooks.remove_meta(&"random_tick_filter")
 	_teardown_atlas()
 	Mc.hud.set_skin(&"mc_bare")
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
