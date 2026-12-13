@@ -15,6 +15,7 @@ const OVERLAP_MAX: int = 32
 
 var _defs: Dictionary = {}
 var _list: Array[McEntity] = []
+var _cat_counts: Dictionary = {}
 var _seq: int = 0
 
 var _pending: Dictionary = {}
@@ -131,6 +132,8 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	e.position = pos
 	add_child(e)
 	_list.append(e)
+	if def != null:
+		_cat_counts[def.category] = int(_cat_counts.get(def.category, 0)) + 1
 	Mc.events.emit(&"entity_spawned", [e])
 	return e
 
@@ -138,11 +141,7 @@ func all() -> Array[McEntity]:
 	return _list.duplicate()
 
 func count_in(category: StringName) -> int:
-	var n: int = 0
-	for e in _list:
-		if e.def != null and e.def.category == category:
-			n += 1
-	return n
+	return int(_cat_counts.get(category, 0))
 
 func raycast(from: Vector3, dir: Vector3, max_dist: float, layers := -1) -> McRayHit:
 	var hit := McRayHit.new()
@@ -244,7 +243,16 @@ func _prewarm_drive() -> void:
 	_prewarm_step()
 
 func _forget(e: McEntity) -> void:
-	_list.erase(e)
+	var idx := _list.find(e)
+	if idx >= 0:
+		_list.remove_at(idx)
+		if e != null and e.def != null:
+			var cat: StringName = e.def.category
+			var cur: int = int(_cat_counts.get(cat, 0)) - 1
+			if cur <= 0:
+				_cat_counts.erase(cat)
+			else:
+				_cat_counts[cat] = cur
 
 func _clear_all(_args: Array = []) -> void:
 	var alive: Array[McEntity] = []
@@ -254,6 +262,7 @@ func _clear_all(_args: Array = []) -> void:
 	for e in alive:
 		e.despawn(false)
 	_list.clear()
+	_cat_counts.clear()
 	_pending.clear()
 	_frozen_unknown.clear()
 

@@ -98,6 +98,7 @@ func _setup() -> void:
 	_exhaust_handle = Mc.hooks.set_hook(&"exhaustion", _on_exhaustion)
 	_death_handle = Mc.hooks.set_hook(&"death_penalty", _on_death_penalty)
 	_can_spawn_handle = Mc.hooks.set_hook(&"can_spawn", _on_can_spawn)
+	Mc.hooks.set_meta(&"can_spawn_vanilla_handle", _can_spawn_handle)
 	_damage_handle = Mc.hooks.set_hook(&"damage_amount", _on_damage_amount)
 	_eloot_handle = Mc.hooks.set_hook(&"entity_drops", _on_entity_drops)
 	_group_handle = Mc.hooks.set_hook(&"break_group", _TreeFell.group_for)
@@ -155,6 +156,8 @@ func _teardown() -> void:
 			Mc.hooks.remove_meta(&"rule_fast_table")
 		if Mc.hooks.has_meta(&"random_tick_filter"):
 			Mc.hooks.remove_meta(&"random_tick_filter")
+		if Mc.hooks.has_meta(&"can_spawn_vanilla_handle"):
+			Mc.hooks.remove_meta(&"can_spawn_vanilla_handle")
 	_teardown_atlas()
 	Mc.hud.set_skin(&"mc_bare")
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
@@ -516,25 +519,26 @@ func _on_can_spawn(def: McEntityDef, _pos: Vector3, ctx: Dictionary) -> bool:
 	if def == null or def.category == &"aquatic":
 		return false
 	var rules := Mc.hooks.get_hook(&"rule")
-	var r := func(name: StringName, default: Variant) -> Variant:
-		return rules.call(name, default) if rules.is_valid() else default
-	var cap_table: Dictionary = r.call(&"mob_cap", {})
+	var has_r := rules.is_valid()
+	var cap_table: Dictionary = rules.call(&"mob_cap", {}) if has_r else {}
 	var cap: int = int(float(cap_table.get(String(def.category), 0)) \
 		* float(int(ctx.get("chunk_count", 0))) / 289.0)
 	if not bool(ctx.get("from_generation", false)) \
 			and int(ctx.get("category_count", 0)) >= cap:
 		return false
 	if def.category != &"hostile":
-		if bool(r.call(&"spawn_passive_grass_only", false)) \
+		if has_r and bool(rules.call(&"spawn_passive_grass_only", false)) \
 				and ctx.get("ground", &"") != &"minecraft:grass_block":
 			return false
 		return true
 	if int(ctx.get("block_light", 0)) != 0:
 		return false
 	var sky := int(ctx.get("sky_light", 0))
-	if sky > int(r.call(&"spawn_max_sky_light", 0)):
+	var max_sky: int = int(rules.call(&"spawn_max_sky_light", 0)) if has_r else 0
+	if sky > max_sky:
 		return false
-	if sky > _loot_rng().randi_range(0, int(r.call(&"spawn_sky_roll_max", 0))):
+	var roll_max: int = int(rules.call(&"spawn_sky_roll_max", 0)) if has_r else 0
+	if sky > _loot_rng().randi_range(0, roll_max):
 		return false
 	if not bool(ctx.get("is_surface", false)):
 		return false
