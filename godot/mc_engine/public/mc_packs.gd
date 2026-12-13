@@ -181,6 +181,12 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 		if files.is_empty():
 			push_error("McPacks：data glob「%s」无数据文件（%s）" % [glob, pack_dir])
 			return false
+		var use_threads: bool = not OS.has_feature("web") and files.size() >= 4 and ext != ".json"
+		var threaded: Dictionary = {}
+		if use_threads:
+			for f in files:
+				if ResourceLoader.load_threaded_request(f, "", true) == OK:
+					threaded[f] = true
 		for f in files:
 			if f.ends_with(".json"):
 				var jres := ResourceLoader.load(f)
@@ -208,7 +214,7 @@ func _register_data(pack_dir: String, data: Dictionary) -> bool:
 							ids.append(StringName(String(id_v)))
 						Mc.items.register_tag(tag, ids)
 				continue
-			var res := ResourceLoader.load(f)
+			var res: Resource = ResourceLoader.load_threaded_get(f) if threaded.has(f) else ResourceLoader.load(f)
 			if res == null:
 				push_error("McPacks：资源加载失败 %s" % f)
 				return false
@@ -243,6 +249,20 @@ func _register_sounds(pack_dir: String, rel: String) -> bool:
 	if not (parsed is Dictionary):
 		push_error("McPacks：sounds 清单须为字典（%s）" % path)
 		return false
+	var all_paths: Array[String] = []
+	for k_v: Variant in (parsed as Dictionary):
+		var spec: Variant = (parsed as Dictionary)[k_v]
+		if spec is Array:
+			for s_v: Variant in (spec as Array):
+				all_paths.append(pack_dir + "/" + String(s_v))
+		else:
+			all_paths.append(pack_dir + "/" + String(spec))
+	var use_threads: bool = not OS.has_feature("web") and all_paths.size() >= 4
+	var threaded: Dictionary = {}
+	if use_threads:
+		for sp in all_paths:
+			if not threaded.has(sp) and ResourceLoader.load_threaded_request(sp, "", true) == OK:
+				threaded[sp] = true
 	var map: Dictionary = {}
 	for k_v: Variant in (parsed as Dictionary):
 		var spec: Variant = (parsed as Dictionary)[k_v]
@@ -253,7 +273,8 @@ func _register_sounds(pack_dir: String, rel: String) -> bool:
 			items.append(spec)
 		var streams: Array = []
 		for s_v: Variant in items:
-			var res := ResourceLoader.load(pack_dir + "/" + String(s_v))
+			var sp2 := pack_dir + "/" + String(s_v)
+			var res: Resource = ResourceLoader.load_threaded_get(sp2) if threaded.has(sp2) else ResourceLoader.load(sp2)
 			if res == null or not (res is AudioStream):
 				push_warning("McPacks：音轨加载失败，跳过 %s（%s）" % [String(s_v), k_v])
 				continue

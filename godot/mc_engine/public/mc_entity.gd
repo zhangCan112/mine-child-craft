@@ -338,8 +338,7 @@ func _build_visual() -> void:
 	var baked := get_node_or_null(^"Visual") as Node3D
 	if baked != null:
 		_visual = baked
-		_instance_materials(baked)
-		_collect_mats(baked)
+		_setup_visual_mats(baked)
 		_last_pos = global_position
 		return
 	if def != null and (def.kind == &"mob" or def.kind == &"projectile") and def.visual != null:
@@ -1108,37 +1107,97 @@ func _build_mob_visual() -> void:
 			tpl = _ModelBuilder.build(def.id, geo, an, tex)
 			ents._visual_cache[def.id] = tpl
 		var inst := tpl.duplicate() as Node3D
-		_instance_materials(inst)
+		_setup_visual_mats(inst)
 		add_child(inst)
 		_visual = inst
 		_last_pos = global_position
-		_collect_mats(inst)
 		return
 	if probe != null:
 		add_child(probe)
 		_visual = probe
 
-func _instance_materials(root: Node3D) -> void:
+static var _merged_meshes: Dictionary = {}
+
+static func _merge_mesh_surfaces(am: ArrayMesh) -> ArrayMesh:
+	var key: int = am.get_instance_id()
+	var cached: Variant = _merged_meshes.get(key)
+	if cached is ArrayMesh:
+		return cached as ArrayMesh
+	var sv := PackedVector3Array()
+	var sn := PackedVector3Array()
+	var su := PackedVector2Array()
+	var si := PackedInt32Array()
+	var sc := PackedColorArray()
+	var has_c := false
+	for s in range(am.get_surface_count()):
+		var arr := am.surface_get_arrays(s)
+		var v_v: Variant = arr[Mesh.ARRAY_VERTEX]
+		if not (v_v is PackedVector3Array):
+			continue
+		var av: PackedVector3Array = v_v
+		var base := sv.size()
+		sv.append_array(av)
+		var n_v: Variant = arr[Mesh.ARRAY_NORMAL]
+		if n_v is PackedVector3Array:
+			sn.append_array(n_v as PackedVector3Array)
+		var u_v: Variant = arr[Mesh.ARRAY_TEX_UV]
+		if u_v is PackedVector2Array:
+			su.append_array(u_v as PackedVector2Array)
+		var c_v: Variant = arr[Mesh.ARRAY_COLOR]
+		if c_v is PackedColorArray:
+			has_c = true
+			sc.append_array(c_v as PackedColorArray)
+		var i_v: Variant = arr[Mesh.ARRAY_INDEX]
+		if i_v is PackedInt32Array:
+			for iv: int in (i_v as PackedInt32Array):
+				si.append(iv + base)
+		else:
+			for j in range(av.size()):
+				si.append(base + j)
+	var out := ArrayMesh.new()
+	if not sv.is_empty():
+		var a := Array()
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = sv
+		if sn.size() == sv.size():
+			a[Mesh.ARRAY_NORMAL] = sn
+		if su.size() == sv.size():
+			a[Mesh.ARRAY_TEX_UV] = su
+		if has_c and sc.size() == sv.size():
+			a[Mesh.ARRAY_COLOR] = sc
+		a[Mesh.ARRAY_INDEX] = si
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_merged_meshes[key] = out
+	return out
+
+func _setup_visual_mats(root: Node3D) -> void:
+	_mats.clear()
+	_mat_base = Color(1, 1, 1, 1)
+	_light_scale = 1.0
+	var cloned: Dictionary = {}
+	_instance_materials(root, cloned)
+	_tick_light()
+
+func _instance_materials(root: Node3D, cloned: Dictionary = {}) -> void:
 	for c in root.get_children():
 		var child := c as Node
 		if child is MeshInstance3D:
 			var mi := child as MeshInstance3D
+			if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_surface_count() > 1:
+				mi.mesh = _merge_mesh_surfaces(mi.mesh as ArrayMesh)
 			if mi.material_override != null:
-				mi.material_override = mi.material_override.duplicate()
+				var sid: int = mi.material_override.get_instance_id()
+				var dup: Material = cloned.get(sid)
+				if dup == null:
+					dup = mi.material_override.duplicate() as Material
+					cloned[sid] = dup
+					if dup is StandardMaterial3D:
+						var sm := dup as StandardMaterial3D
+						_mats.append(sm)
+						_mat_base = sm.albedo_color
+				mi.material_override = dup
 		if child is Node3D:
-			_instance_materials(child as Node3D)
-
-func _collect_mats(root: Node3D) -> void:
-	_mats.clear()
-	_mat_base = Color(1, 1, 1, 1)
-	_light_scale = 1.0
-	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := mi_v as MeshInstance3D
-		if mi.material_override is StandardMaterial3D:
-			var m := mi.material_override as StandardMaterial3D
-			_mats.append(m)
-			_mat_base = m.albedo_color
-	_tick_light()
+			_instance_materials(child as Node3D, cloned)
 
 func _tick_light() -> void:
 	if _mats.is_empty():

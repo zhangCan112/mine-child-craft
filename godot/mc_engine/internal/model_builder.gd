@@ -89,7 +89,11 @@ static func build(id: StringName, geo: Dictionary, anim: Dictionary, texture: Te
 static func _build_cubes(cubes: Array, pivot: Vector3, tex_size: Vector2i) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	var mesh := ArrayMesh.new()
+	if cubes.is_empty():
+		return mesh
 	var rel := _px(pivot)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vc := 0
 	for c_v in cubes:
 		var c: Dictionary = c_v
 		var o: Array = c.get("origin", [0, 0, 0])
@@ -103,8 +107,6 @@ static func _build_cubes(cubes: Array, pivot: Vector3, tex_size: Vector2i) -> Ar
 		var z1 := (float(o[2]) + float(s[2])) / 16 + inf
 		var rects := _face_rects(c, int(s[0]), int(s[1]), int(s[2]))
 		var mirror := bool(c.get("mirror_uv", false))
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var vc := 0
 		for fi in range(6):
 			var face: Dictionary = _Faces[fi]
 			var n: Vector3 = face["n"]
@@ -146,7 +148,7 @@ static func _build_cubes(cubes: Array, pivot: Vector3, tex_size: Vector2i) -> Ar
 			st.add_index(vc - 4)
 			st.add_index(vc - 2)
 			st.add_index(vc - 1)
-		st.commit(mesh)
+	st.commit(mesh)
 	return mesh
 
 static func _face_rects(c: Dictionary, w: int, h: int, d: int) -> Array:

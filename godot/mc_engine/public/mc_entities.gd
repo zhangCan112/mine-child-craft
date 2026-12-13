@@ -196,11 +196,13 @@ func _prewarm_model_ids() -> Array:
 func _is_model_def(def: McEntityDef) -> bool:
 	if def == null or def.visual == null:
 		return false
-	var probe := def.visual.instantiate() as Node3D
-	var ok := probe != null and probe.has_meta(&"geo_json")
-	if probe != null:
-		probe.free()
-	return ok
+	var st := def.visual.get_state()
+	if st == null or st.get_node_count() == 0:
+		return false
+	for p in range(st.get_node_property_count(0)):
+		if String(st.get_node_property_name(0, p)) == "metadata/geo_json":
+			return true
+	return false
 
 func _prewarm_step() -> void:
 	if _prewarm_queue.is_empty():
