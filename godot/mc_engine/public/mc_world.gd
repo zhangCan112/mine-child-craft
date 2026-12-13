@@ -109,6 +109,7 @@ const _STAGE_RANK: Dictionary = {
 }
 
 func _ready() -> void:
+	_NavCache.bind_world(self, _columns)
 	_block_updates = _BlockUpdates.new(self)
 	_fluid_engine = _FluidEngine.new()
 	_random_tick = _RandomTick.new()
@@ -569,6 +570,7 @@ func switch_layer(id: StringName) -> bool:
 		_columns = {}
 		_containers = {}
 		_block_data = {}
+	_NavCache.bind_world(self, _columns)
 	if Mc.events != null:
 		Mc.events.emit(&"layer_changed", [prev, id])
 	return true
@@ -865,6 +867,7 @@ func _set_spawn_point(p: Vector3) -> void:
 
 func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_columns.clear()
+	_NavCache.bind_world(self, _columns)
 	_gen_warned.clear()
 	_generating_on = false
 	_seed = p_seed

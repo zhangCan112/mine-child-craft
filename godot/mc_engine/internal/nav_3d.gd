@@ -1,11 +1,40 @@
 extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 const NODE_BUDGET := 16 * 16
 const NODE_CAP := 1000
 const COST_WATER := 4
 const COST_HAZARD_ADJ := 8
+const _SEC_SHIFT := 4
+const _SEC_MASK := 15
+const _SEC_ROW := 16
+const _COL_GENERATED := 2
+const _MIN_Y := _Topo._MIN_Y
+const _MAX_Y_EXCL := _Topo._MIN_Y + _Topo._WORLD_H
+
+const _F_AIR := 1
+const _F_LETHAL := 2
+const _F_FLUID := 4
+const _F_OPEN := 8
+const _F_DOOR := 16
+const _F_LADDER := 16 * 2
+const _F_CLIMB := 16 * 4
+const _F_SUPPORT := 16 * 8
+const _F_AIR_OPEN := _F_AIR | _F_OPEN
+
+static var _bound_world = null
+static var _bound_cols: Dictionary = {}
+
+static func bind_world(w, cols: Dictionary) -> void:
+	_bound_world = w
+	_bound_cols = cols
+
+const _HORIZ4: Array[Vector3i] = [
+	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+	Vector3i(0, 0, 1), Vector3i(0, 0, -1),
+]
 
 class _Ctx extends RefCounted:
 	var height := 2
@@ -16,6 +45,106 @@ class _Ctx extends RefCounted:
 	var aquatic := false
 	var hz := {}
 	var ladder: Array = []
+	var danger_set := {}
+	var ladder_set := {}
+	var avoid_fluid_em := true
+	var cols: Variant = null
+	var sec_bits := {}
+	var stand_cache := {}
+	var cost_cache := {}
+	var sets_ready := false
+	var use_cache := false
+
+static func _prep_ctx(c: _Ctx) -> void:
+	if c.sets_ready:
+		return
+	c.sets_ready = true
+	c.avoid_fluid_em = bool(c.hz.get("avoid_fluid_emission", true))
+	var d_v: Variant = c.hz.get("danger")
+	if d_v is Array:
+		for t: Variant in (d_v as Array):
+			c.danger_set[StringName(String(t))] = true
+	elif d_v is Dictionary:
+		for t: Variant in (d_v as Dictionary).keys():
+			c.danger_set[StringName(String(t))] = true
+	for t: Variant in c.ladder:
+		c.ladder_set[StringName(String(t))] = true
+	c.cols = _bound_cols if (_bound_world == Mc.world and Mc.world != null) else null
+
+static func _pal_bits(sec, c: _Ctx) -> PackedByteArray:
+	var sid: int = sec.get_instance_id()
+	var n: int = sec.pal.size()
+	var cached: Variant = c.sec_bits.get(sid)
+	if cached is PackedByteArray and (cached as PackedByteArray).size() == n:
+		return cached as PackedByteArray
+	var out := PackedByteArray()
+	out.resize(n)
+	out[0] = _F_AIR_OPEN
+	for i in range(1, n):
+		out[i] = _state_bits(sec.pal[i], c)
+	c.sec_bits[sid] = out
+	return out
+
+static func _state_bits(st: McBlockState, c: _Ctx) -> int:
+	if st == null or st.is_air():
+		return _F_AIR_OPEN
+	var bd := st.def()
+	if bd == null:
+		return 0
+	var bits := 0
+	var lethal := false
+	if not c.danger_set.is_empty():
+		for t: StringName in bd.tags:
+			if c.danger_set.has(t):
+				lethal = true
+				break
+	if not lethal and c.avoid_fluid_em and bd.is_fluid and _emission(bd) > 0:
+		lethal = true
+	if lethal:
+		bits |= _F_LETHAL
+	if bd.is_fluid:
+		bits |= _F_FLUID
+		if not lethal:
+			bits |= _F_OPEN
+	else:
+		if bd.hitbox != "none":
+			bits |= _F_SUPPORT
+		if bd.is_replaceable or bd.hitbox == "none":
+			if not lethal:
+				bits |= _F_OPEN
+		elif bd.hitbox == "door":
+			if bool(st.get_prop(&"open")):
+				bits |= _F_OPEN
+			else:
+				bits |= _F_DOOR
+		elif bd.hitbox == "ladder":
+			bits |= _F_LADDER
+	if not c.ladder_set.is_empty():
+		for t: StringName in bd.tags:
+			if c.ladder_set.has(t):
+				bits |= _F_CLIMB
+				break
+	return bits
+
+static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
+	if cell.y < _MIN_Y or cell.y >= _MAX_Y_EXCL:
+		return _F_AIR_OPEN
+	var cc := Vector2i(cell.x >> _SEC_SHIFT, cell.z >> _SEC_SHIFT)
+	if c.cols is Dictionary:
+		var col: Variant = (c.cols as Dictionary).get(cc)
+		if col == null or col.state < _COL_GENERATED:
+			return -1
+		var sy: int = (cell.y - _MIN_Y) >> _SEC_SHIFT
+		var sec = col.sections[sy]
+		if sec == null:
+			return _F_AIR_OPEN
+		var pb := _pal_bits(sec, c)
+		var idx: int = (cell.x & _SEC_MASK) + _SEC_ROW * ((cell.z & _SEC_MASK) \
+			+ _SEC_ROW * ((cell.y - _MIN_Y) & _SEC_MASK))
+		return pb[sec.ids[idx]]
+	if not Mc.world.is_loaded(cc):
+		return -1
+	return _state_bits(Mc.world.get_block(cell), c)
 
 static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -32,18 +161,24 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 	var lad_v: Variant = _Rule.value(&"climbable_tags")
 	if lad_v is Array:
 		c.ladder = lad_v
+	_prep_ctx(c)
+	c.use_cache = true
 	var budget := clampi(int(opts.get("max_nodes", NODE_BUDGET)), 1, NODE_CAP)
 	if not _standable(from, c) or not _standable(to, c):
 		return out
 	var g := {from: float(0)}
 	var came := {}
 	var closed := {}
-	var heap: Array = []
-	_push(heap, [float(_h(from, to)), float(0), from])
+	var hf: Array[float] = []
+	var hg: Array[float] = []
+	var hp: Array[Vector3i] = []
+	_hpush(hf, hg, hp, float(_h(from, to)), float(0), from)
 	var used := 0
-	while not heap.is_empty():
-		var top: Array = _pop(heap)
-		var cell: Vector3i = top[2]
+	var nbs: Array[Vector3i] = []
+	while not hp.is_empty():
+		var base := hg[0]
+		var cell := hp[0]
+		_hpop(hf, hg, hp)
 		if cell == to:
 			return _build(to, came)
 		if closed.has(cell):
@@ -52,9 +187,9 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 		used += 1
 		if used >= budget:
 			return out
-		var base: float = top[1]
-		for n_v: Variant in _neighbors(cell, c):
-			var n: Vector3i = n_v
+		nbs.clear()
+		_collect_neighbors(cell, c, nbs)
+		for n: Vector3i in nbs:
 			if closed.has(n):
 				continue
 			var step := _cell_cost(n, c)
@@ -66,19 +201,23 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 				continue
 			g[n] = ng
 			came[n] = cell
-			_push(heap, [ng + float(_h(n, to)), ng, n])
+			_hpush(hf, hg, hp, ng + float(_h(n, to)), ng, n)
 	return out
 
-static func _neighbors(cell: Vector3i, c: _Ctx) -> Array[Vector3i]:
-	var out: Array[Vector3i] = []
-	for d_v: Variant in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
-		var d: Vector3i = d_v
+static func _collect_neighbors(cell: Vector3i, c: _Ctx, out: Array[Vector3i]) -> void:
+	var head_checked := false
+	var head_ok := false
+	for d: Vector3i in _HORIZ4:
 		var side := cell + d
 		if _standable(side, c):
 			out.append(side)
-		var up := side + Vector3i(0, 1, 0)
-		if _headroom(cell, c) and _standable(up, c):
-			out.append(up)
+		if not head_checked:
+			head_checked = true
+			head_ok = _headroom(cell, c)
+		if head_ok:
+			var up := side + Vector3i(0, 1, 0)
+			if _standable(up, c):
+				out.append(up)
 		var drop := 1
 		while drop <= c.max_drop:
 			var low := side + Vector3i(0, -drop, 0)
@@ -92,111 +231,81 @@ static func _neighbors(cell: Vector3i, c: _Ctx) -> Array[Vector3i]:
 		var cdn := cell + Vector3i(0, -1, 0)
 		if _standable(cdn, c):
 			out.append(cdn)
-	return out
+
+static func _bits_open(bits: int, c: _Ctx) -> bool:
+	if bits < 0:
+		return false
+	if (bits & _F_OPEN) != 0:
+		return true
+	if c.doors and (bits & _F_DOOR) != 0:
+		return true
+	if c.climb and (bits & _F_LADDER) != 0:
+		return true
+	return false
 
 static func _standable(cell: Vector3i, c: _Ctx) -> bool:
-	if not Mc.world.is_loaded(Mc.world.chunk_of(cell)):
+	var cached: Variant = c.stand_cache.get(cell)
+	if cached != null:
+		return bool(cached)
+	var b0 := _cell_bits(cell, c)
+	if not _bits_open(b0, c):
+		c.stand_cache[cell] = false
 		return false
-	for dy in c.height:
-		if not _open(Vector3i(cell.x, cell.y + dy, cell.z), c):
+	for dy in range(1, c.height):
+		if not _bits_open(_cell_bits(Vector3i(cell.x, cell.y + dy, cell.z), c), c):
+			c.stand_cache[cell] = false
 			return false
-	if c.climb and _climb_at(cell, c):
+	if c.climb and (b0 & _F_CLIMB) != 0:
+		c.stand_cache[cell] = true
 		return true
-	return _supported(cell)
-
-static func _supported(cell: Vector3i) -> bool:
-	var below := cell + Vector3i(0, -1, 0)
-	if not Mc.world.is_loaded(Mc.world.chunk_of(below)):
-		return false
-	var st := Mc.world.get_block(below)
-	if st.is_air() or Mc.world.fluid_level(below) >= 0:
-		return false
-	var bd := Mc.blocks.get_def(st.def_id)
-	if bd == null:
-		return false
-	return bd.hitbox != "none"
-
-static func _open(cell: Vector3i, c: _Ctx) -> bool:
-	var st := Mc.world.get_block(cell)
-	if st.is_air():
-		return true
-	var bd := Mc.blocks.get_def(st.def_id)
-	if bd == null:
-		return false
-	if bd.is_fluid:
-		return not _def_lethal(bd, c)
-	if bd.is_replaceable or bd.hitbox == "none":
-		return not _def_lethal(bd, c)
-	if bd.hitbox == "door":
-		return c.doors or bool(st.get_prop(&"open"))
-	if c.climb and bd.hitbox == "ladder":
-		return true
-	return false
+	var b_below := _cell_bits(Vector3i(cell.x, cell.y - 1, cell.z), c)
+	var ok := b_below >= 0 and (b_below & _F_SUPPORT) != 0
+	c.stand_cache[cell] = ok
+	return ok
 
 static func _climb_at(cell: Vector3i, c: _Ctx) -> bool:
-	if c.ladder.is_empty():
+	if c.ladder_set.is_empty():
 		return false
-	var st := Mc.world.get_block(cell)
-	if st.is_air():
-		return false
-	var bd := Mc.blocks.get_def(st.def_id)
-	if bd == null:
-		return false
-	for t: StringName in bd.tags:
-		if c.ladder.has(t):
-			return true
-	return false
+	var b := _cell_bits(cell, c)
+	return b >= 0 and (b & _F_CLIMB) != 0
 
 static func _cell_cost(cell: Vector3i, c: _Ctx) -> float:
-	var st := Mc.world.get_block(cell)
-	if not st.is_air():
-		var bd := Mc.blocks.get_def(st.def_id)
-		if bd != null and _def_lethal(bd, c):
-			return -1.0
+	_prep_ctx(c)
+	if c.use_cache:
+		var cached: Variant = c.cost_cache.get(cell)
+		if cached != null:
+			return float(cached)
+	var b := _cell_bits(cell, c)
+	if b >= 0 and (b & _F_LETHAL) != 0:
+		if c.use_cache:
+			c.cost_cache[cell] = -1.0
+		return -1.0
 	var cost := 1.0
-	if not c.aquatic and Mc.world.fluid_level(cell) >= 0:
+	if not c.aquatic and b >= 0 and (b & _F_FLUID) != 0:
 		cost += float(COST_WATER)
-	if c.avoid and _hazard_near(cell, c):
-		cost += float(COST_HAZARD_ADJ)
+	if c.avoid:
+		for d: Vector3i in _HORIZ4:
+			var nb := _cell_bits(cell + d, c)
+			if nb >= 0 and (nb & _F_LETHAL) != 0:
+				cost += float(COST_HAZARD_ADJ)
+				break
+	if c.use_cache:
+		c.cost_cache[cell] = cost
 	return cost
-
-static func _hazard_near(cell: Vector3i, c: _Ctx) -> bool:
-	for d_v: Variant in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
-		var st := Mc.world.get_block(cell + d_v)
-		if st.is_air():
-			continue
-		var bd := Mc.blocks.get_def(st.def_id)
-		if bd != null and _def_lethal(bd, c):
-			return true
-	return false
-
-static func _def_lethal(bd: McBlockDef, c: _Ctx) -> bool:
-	var danger: Variant = c.hz.get("danger")
-	for t: StringName in bd.tags:
-		if _list_has(danger, t):
-			return true
-	return bool(c.hz.get("avoid_fluid_emission", true)) and bd.is_fluid and _emission(bd) > 0
 
 static func _emission(bd: McBlockDef) -> int:
 	if bd.light_emission_lit >= 0:
 		return maxi(bd.light_emission, bd.light_emission_lit)
 	return bd.light_emission
 
-static func _list_has(v: Variant, t: StringName) -> bool:
-	if v is Array:
-		return (v as Array).has(t)
-	if v is Dictionary:
-		return (v as Dictionary).has(t)
-	return false
-
 static func _headroom(cell: Vector3i, c: _Ctx) -> bool:
-	return _open(Vector3i(cell.x, cell.y + c.height, cell.z), c)
+	return _bits_open(_cell_bits(Vector3i(cell.x, cell.y + c.height, cell.z), c), c)
 
 static func _drop_clear(from: Vector3i, to: Vector3i, c: _Ctx) -> bool:
 	var y := to.y + c.height
 	var top := from.y + c.height
 	while y < top:
-		if not _open(Vector3i(to.x, y, to.z), c):
+		if not _bits_open(_cell_bits(Vector3i(to.x, y, to.z), c), c):
 			return false
 		y += 1
 	return true
@@ -231,37 +340,47 @@ static func _build(cell: Vector3i, came: Dictionary) -> Array[Dictionary]:
 			"jump": jump, "climb": climb})
 	return out
 
-static func _push(heap: Array, item: Array) -> void:
-	heap.append(item)
-	var i := heap.size() - 1
+static func _hpush(hf: Array[float], hg: Array[float], hp: Array[Vector3i],
+		f: float, g: float, p: Vector3i) -> void:
+	hf.append(f)
+	hg.append(g)
+	hp.append(p)
+	var i := hf.size() - 1
 	while i > 0:
-		var p := (i - 1) >> 1
-		if float(heap[p][0]) <= float(item[0]):
+		var par := (i - 1) >> 1
+		if hf[par] <= f:
 			break
-		heap[i] = heap[p]
-		i = p
-	heap[i] = item
+		hf[i] = hf[par]
+		hg[i] = hg[par]
+		hp[i] = hp[par]
+		i = par
+	hf[i] = f
+	hg[i] = g
+	hp[i] = p
 
-static func _pop(heap: Array) -> Array:
-	var top: Array = heap[0]
-	var last: Array = heap[heap.size() - 1]
-	var n := heap.size() - 1
-	heap.remove_at(n)
+static func _hpop(hf: Array[float], hg: Array[float], hp: Array[Vector3i]) -> void:
+	var n := hf.size() - 1
+	var lf := hf[n]
+	var lg := hg[n]
+	var lp := hp[n]
+	hf.remove_at(n)
+	hg.remove_at(n)
+	hp.remove_at(n)
 	if n == 0:
-		return top
-	heap[0] = last
+		return
 	var i := 0
-	var l := (i << 1) + 1
-	while l < n:
-		var m := l
-		var r := l + 1
-		if r < n and float(heap[r][0]) < float(heap[l][0]):
-			m = r
-		if float(heap[m][0]) < float(last[0]):
-			heap[i] = heap[m]
-			i = m
-			l = (i << 1) + 1
-		else:
+	while true:
+		var l := (i << 1) + 1
+		if l >= n:
 			break
-	heap[i] = last
-	return top
+		var r := l + 1
+		var sm := r if (r < n and hf[r] < hf[l]) else l
+		if hf[sm] >= lf:
+			break
+		hf[i] = hf[sm]
+		hg[i] = hg[sm]
+		hp[i] = hp[sm]
+		i = sm
+	hf[i] = lf
+	hg[i] = lg
+	hp[i] = lp

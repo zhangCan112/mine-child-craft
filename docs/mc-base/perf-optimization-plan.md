@@ -1,0 +1,24 @@
+# McEngine 性能 10 项优化总账（feat/godot-perf）
+
+> 基线提交：`703023bf`（Godot 4.7.2-stable / Intel Core Ultra 7 265K / R=8 / headless 纯 CPU 剖析）。
+> 铁律：**不改变任何功能与玩法数值、不扩公开 API（v0.2 满额 N28/M195/D56）、自写代码零注释、T1–T10 门禁全绿、关联 GUT 套件全绿、逐项前后实测对比。**
+
+## 宏观基线（`703023bf`）
+
+- `perf_probe`（25s walk，R=8，headless）：frames=2702，frame p50/p95/p99/max = **6.96 / 23.97 / 38.34 / 55.44 ms**，>16.7 ms 帧 = **474（17.5%）**，mesh job 1053 次中 1044 次（99.1%）超 4 ms 预算（总计 8160 ms）。
+- `entity_probe`（20s walk，R=8，headless，54 活跃 mob）：`pre_callbacks_sum` p50 **6.22 ms**，`entity_ai_tick` p50 **9.64 ms / p95 27.96 ms / max 37.47 ms**，单 mob tick >10 ms 尖峰 **46 次**。
+
+## 10 项优化目标与进度（从高到低依次推进）
+
+| # | 优化项 | 基线实测 | 优化目标 | 状态 | 实测结果 / 加速比 | Commit |
+|---:|---|---|---|---|---|---|
+| 1 | 寻路热路径（`nav_grid` + `nav_3d`） | `nav_to` p50 15.40 ms / max 18.32 ms；冷 `_refresh` 53.38 ms；20s 尖峰 46 次 >10 ms | `nav_to` p50 ≤ 0.15 ms（100×）；>10 ms 尖峰 0 次 | **已完成** | 冷 `_refresh` **53.38 → 0.176 ms（303×）**；清缓存重建 **14.39 → 0.149 ms（97×）**；命中缓存 **0.429 → 0.018 ms（24×）**；`nav_to` 脏重建 **15.40 → 0.327 ms（47×）** / 热 **0.084 ms（183×）**；20s >10 ms 尖峰 **46 → 0 次**，max 单实体 tick **27.48 → 3.54 ms**，AI p95 **27.96 → 12.96 ms** | 待填 |
+| 2 | 单区段网格化流水线（`streamer` + `chunk_mesher` + `custom_mesher` + `chunk_view` + `collision_builder`） | 单段 p50 6.89 ms / p95 13.47 ms；99.1% 超 4 ms；边界拼装 3.84 ms | 边界拼装 ≤ 0.15 ms（25×）；主线程单段 ≤ 1.0 ms | 进行中 | - | - |
+| 3 | 光照重算与大光源传播（`light_engine` + `streamer`） | TNT 爆炸 `relight` 487.56 ms；Overworld `block_apply` 43.86 ms / `sky_spread` 37.05 ms | 爆炸 `relight` ≤ 5 ms（~100×）；`block_apply` ≤ 2 ms/片 | 待开始 | - | - |
+| 4 | 实体每刻环境与状态逻辑（`mc_entity` + `environment_damage`） | 54 mob AI 刻 p50 9.64 ms/tick；31 mob `_env_tick_mob` 2.96 ms | `_env_tick_mob` ≤ 0.15 ms（20×）；54 mob AI 刻 ≤ 1.0 ms | 待开始 | - | - |
+| 5 | Hook / Rule 热查询架构（`mc_hooks` + `rule_defaults` + `gamerules` + `vanilla_pack`） | 5000 次 `_Rule.value` = 12.90 ms；1245 次/tick = 3.21 ms/tick | `_Rule.value` ≤ 0.15 µs（17×+）；全引擎 ≤ 0.15 ms/tick | 待开始 | - | - |
+| 6 | 随机刻与 `Section.is_empty()`（`random_tick` + `section` + `chunk_column` + `m3`/`m5`） | `random_tick` 2.53–4.4 ms/tick；1000 次空段 `is_empty()` = 32.33 ms | `is_empty()` O(1) ≤ 0.1 ms（300×+）；`random_tick` ≤ 0.15 ms | 待开始 | - | - |
+| 7 | 刷怪引擎（`spawn_engine` + `mc_entities` + `vanilla_pack`） | `spawn_tick` 昼/夜 4.32 ms/tick（走动 1.70–2.57 ms） | `spawn_tick` ≤ 0.15 ms/tick（30×）；满 cap/白天 ≤ 0.02 ms | 待开始 | - | - |
+| 8 | 实体渲染 Draw Calls 与材质克隆（`model_builder` + `mc_entity` + `mc_entities`） | 39 mob = 343 Draw Calls / 322 独立材质（地形 3.5×）；载包 802 ms | 单骨骼 1 Surface；每 mob 共享材质（材质数 ↓ 8×+）；削减冷启动 | 待开始 | - | - |
+| 9 | Overworld 世界生成切片与 3D 洞穴（`caves_3d` + `biomes_overworld` + `trees_biomes` + `mc_world`） | 单列 37.18 ms（`caves_3d` 20.2 ms + `biomes` 12.7 ms），未切片 | 单列 ≤ 5 ms（~8×）；切片后单片 ≤ 2 ms（0 锁帧） | 待开始 | - | - |
+| 10 | 批量编辑与爆炸事件风暴（`explosion` + `_flush_edits` + `mc_events` + `fluid_engine` + `chunk_column`） | TNT 破坏+flush = 175.2 ms（含 relight 668 ms） | TNT 破坏+flush ≤ 5 ms（35×）；含 relight ≤ 10 ms（65×） | 待开始 | - | - |
