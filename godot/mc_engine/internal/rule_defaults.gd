@@ -306,16 +306,47 @@ const _DEFAULTS := {
 	&"advancements": {},
 }
 
+static var _fast_on: bool = false
+static var _fast_table: Dictionary = {}
+static var _fast_n: int = -1
+static var _hook_entries: Array = []
+
+static func bind_entries(entries: Array) -> void:
+	_hook_entries = entries
+
+static func set_fast_table(raw: Dictionary, entries_n: int) -> void:
+	var valid: Dictionary = {}
+	for k: Variant in raw.keys():
+		var sn: StringName = k if k is StringName else StringName(String(k))
+		if sn != &"worldgen_profile" and _DEFAULTS.has(sn):
+			valid[sn] = raw[k]
+	_fast_table = valid
+	_fast_n = entries_n
+	_fast_on = true
+
+static func clear_fast_table() -> void:
+	_fast_on = false
+	_fast_n = -1
+	_fast_table.clear()
+
 static func value(name: StringName) -> Variant:
+	if _fast_on and not _GameRules.has_overrides and _hook_entries.size() == _fast_n \
+			and _fast_table.has(name):
+		return _fast_table[name]
 	if not _DEFAULTS.has(name):
 		push_error("Rule.value：未知 rule 名 %s，回缺省 null" % name)
 	return read(name, _DEFAULTS.get(name, null))
 
 static func read(name: StringName, default: Variant) -> Variant:
-	var ov: Variant = _GameRules.override_for(name)
-	if ov != null:
-		return ov
-	var cb := Mc.hooks.get_hook(&"rule") if Mc.hooks != null else Callable()
+	if _GameRules.has_overrides:
+		var ov: Variant = _GameRules.override_for(name)
+		if ov != null:
+			return ov
+	if _fast_on and _hook_entries.size() == _fast_n and _fast_table.has(name):
+		return _fast_table[name]
+	if Mc.hooks == null:
+		return default
+	var cb := Mc.hooks.get_hook(&"rule")
 	if not cb.is_valid():
 		return default
 	return cb.call(name, default)

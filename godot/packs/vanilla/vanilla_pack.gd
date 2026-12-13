@@ -70,16 +70,22 @@ func _setup() -> void:
 		push_error("vanilla: rules.json 加载失败或非 JSON 资源")
 		return
 	var rules: Dictionary = (res as JSON).data
+	var rules_sn: Dictionary = {}
+	for rk: Variant in rules.keys():
+		rules_sn[StringName(String(rk))] = rules[rk]
+	var miss := &"__vanilla_rule_miss__"
 	_rule_handle = Mc.hooks.set_hook(&"rule", func(name: StringName, default: Variant) -> Variant:
-		var k := String(name)
-		if rules.has(k):
-			if k == "worldgen_profile" and Mc.world != null:
+		var val: Variant = rules_sn.get(name, miss)
+		if not (val is StringName and val == miss):
+			if name == &"worldgen_profile" and Mc.world != null:
 				var layer := Mc.world.current_layer()
 				if layer == &"nether" or layer == &"the_end":
 					return String(layer)
-			return rules[k]
-		push_warning("vanilla: 未知 rule " + k)
+			return val
+		push_warning("vanilla: 未知 rule " + String(name))
 		return default)
+	Mc.hooks.set_meta(&"rule_fast_table", [_rule_handle, rules_sn])
+	Mc.hooks.get_hook(&"rule")
 	var loot_res: Variant = load("res://packs/vanilla/loot/blocks.json")
 	if loot_res is JSON and (loot_res as JSON).data is Dictionary:
 		_loot = (loot_res as JSON).data
@@ -140,6 +146,8 @@ func _setup() -> void:
 	Mc.save.register_fragment(&"vanilla:furnaces", _furnaces_save, _furnaces_load)
 
 func _teardown() -> void:
+	if Mc.hooks != null and Mc.hooks.has_meta(&"rule_fast_table"):
+		Mc.hooks.remove_meta(&"rule_fast_table")
 	_teardown_atlas()
 	Mc.hud.set_skin(&"mc_bare")
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
