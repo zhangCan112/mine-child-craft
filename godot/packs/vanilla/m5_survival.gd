@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Stack := preload("res://mc_engine/public/mc_stack.gd")
+const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
 
 const _RIDEABLES: Array[StringName] = [&"minecraft:horse", &"minecraft:donkey"]
 const _MILKABLE: Array[StringName] = [&"minecraft:cow", &"minecraft:mooshroom", &"minecraft:goat"]
@@ -38,6 +39,10 @@ static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) ->
 		return true
 	if id == _VILLAGER or id == _TRADER:
 		return try_trade_entity(player, entity)
+	if _Eco.try_bucket_mob(player, entity, stack):
+		return true
+	if _Eco.try_leash(player, entity, stack):
+		return true
 	if _feed_or_tame(player, entity, stack):
 		return true
 	if bool(entity.data.get("tamed", false)) and not _RIDEABLES.has(id):
@@ -53,6 +58,8 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return true
 	if state == null or state.is_air() or Mc.world == null:
 		return false
+	if _Eco.try_harvest_hive(pos, state, player, tool):
+		return true
 	if String(state.def_id).ends_with("_bed"):
 		return _sleep(pos, player)
 	if state.def_id == _NOTE_BLOCK:
@@ -65,6 +72,8 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
 		return true
 	if player == null or stack == null or stack.is_empty():
 		return false
+	if _Eco.try_release_bucket(player, stack, hit):
+		return true
 	if stack.item_id == _MILK_BUCKET:
 		return _milk_bucket(player, stack)
 	if stack.item_id == _BONE_MEAL:
@@ -76,6 +85,8 @@ static func on_random_tick(pos: Vector3i, state: McBlockState, prev: Callable) -
 		prev.call(pos, state)
 	if state == null or state.is_air() or Mc.world == null:
 		return
+	_Eco.on_bamboo_random_tick(pos, state)
+	_Eco.on_turtle_egg_random_tick(pos, state)
 	_grow_crop(pos, state)
 
 static func _feed_or_tame(player: McPlayer, entity: McEntity, stack: McStack) -> bool:

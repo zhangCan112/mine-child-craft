@@ -2410,5 +2410,227 @@
     "inventory_size": 0,
     "screen": "",
     "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:bee_nest",
+    "properties": {
+      "honey_level": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe",
+      "minecraft:beehives"
+    ],
+    "hardness": 0.3,
+    "blast_resistance": 0.3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:beehive",
+    "properties": {
+      "honey_level": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe",
+      "minecraft:beehives"
+    ],
+    "hardness": 0.6,
+    "blast_resistance": 0.6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:bamboo",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 1.0,
+    "blast_resistance": 1.0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:turtle_egg",
+    "properties": {
+      "hatch": [
+        0,
+        1,
+        2
+      ],
+      "eggs": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "tags": [],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:creaking_heart",
+    "properties": {
+      "active": [
+        "false",
+        "true"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 10.0,
+    "blast_resistance": 10.0,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:mycelium",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/shovel"
+    ],
+    "hardness": 0.6,
+    "blast_resistance": 0.6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:pale_oak_log",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/axe",
+      "minecraft:logs"
+    ],
+    "hardness": 2.0,
+    "blast_resistance": 2.0,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_leaves",
+    "properties": {},
+    "tags": [
+      "minecraft:leaves",
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 1,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone",
+    "cull_self": false
   }
 ]

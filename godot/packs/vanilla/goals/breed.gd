@@ -109,6 +109,12 @@ func _finish(e: McEntity, now: int) -> void:
 		pair_member.data.erase("love")
 		pair_member.data["breed_cd_until"] = now + cd
 		pair_member.data["persistent"] = true
-	Mc.entities.spawn(e.def.id, mid, {"baby": true, "baby_until": now + 24000, "persistent": true})
+	if e.def != null and e.def.id == &"minecraft:turtle":
+		e.data["has_egg"] = true
+		var belly := e.find_child("eggbelly", true, false)
+		if belly is Node3D:
+			(belly as Node3D).visible = true
+	else:
+		Mc.entities.spawn(e.def.id, mid, {"baby": true, "baby_until": now + 24000, "persistent": true})
 	Mc.entities.spawn(&"mc:xp_orb", mid, {"value": e.rng.randi_range(1, 7)})
 	_mate = null

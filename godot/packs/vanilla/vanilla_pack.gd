@@ -17,6 +17,7 @@ const _M3 := preload("res://packs/vanilla/m3_behaviors.gd")
 const _M5 := preload("res://packs/vanilla/m5_survival.gd")
 const _M6 := preload("res://packs/vanilla/m6_redstone.gd")
 const _Variants := preload("res://packs/vanilla/mob_variants.gd")
+const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
 
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -131,7 +132,8 @@ func _setup() -> void:
 	_m5_random_handle = Mc.hooks.set_hook(&"random_tick",
 		_M5.on_random_tick.bind(Mc.hooks.get_hook(&"random_tick")))
 	Mc.hooks.set_meta(&"random_tick_filter", [_m5_random_handle, {
-		"ids": {&"minecraft:grass_block": true, &"minecraft:oak_sapling": true},
+		"ids": {&"minecraft:grass_block": true, &"minecraft:oak_sapling": true,
+			&"minecraft:bamboo": true, &"minecraft:turtle_egg": true},
 		"props": [&"age"],
 	}])
 	_m6_use_block_handle = Mc.hooks.set_hook(&"use_block",
@@ -161,6 +163,7 @@ func _setup() -> void:
 	Mc.events.on(&"entity_hurt", _on_entity_hurt)
 	Mc.events.on(&"entity_spawned", _on_entity_spawned)
 	Mc.events.on(&"entity_died", _on_entity_died)
+	Mc.events.on(&"block_broken", _on_heart_block_broken)
 	Mc.events.on(&"vanilla:village_house", _on_village_house_built)
 	Mc.clock.tick.connect(_on_clock_mobs)
 	_anger_connected = true
@@ -936,6 +939,20 @@ func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 			payload["hurt_by"] = by
 		Mc.entities.spawn(next, entity.global_position + off, payload)
 
+func _on_heart_block_broken(pos: Vector3i, state: McBlockState, _player) -> void:
+	if state == null or state.def_id != _CREAKING_HEART_ID:
+		return
+	_Eco.on_heart_broken(pos)
+
+func _track_turtle_growth(e: McEntity) -> void:
+	var baby := bool(e.data.get("baby", false))
+	if not e.data.has("was_baby"):
+		e.data["was_baby"] = baby
+		return
+	if bool(e.data.get("was_baby", false)) and not baby:
+		e.data["was_baby"] = false
+		_M5._drop_item(e, _TURTLE_SCUTE_ID, 1)
+
 const _ZOMBIE_CALL: Dictionary = {
 	&"minecraft:zombie": true,
 	&"minecraft:zombie_villager": true,
@@ -954,6 +971,9 @@ const _CREEPER_ID := &"minecraft:creeper"
 const _ENDERMAN_ID := &"minecraft:enderman"
 const _WITCH_ID := &"minecraft:witch"
 const _CREAKING_ID := &"minecraft:creaking"
+const _CREAKING_HEART_ID := &"minecraft:creaking_heart"
+const _TURTLE_ID := &"minecraft:turtle"
+const _TURTLE_SCUTE_ID := &"minecraft:turtle_scute"
 const _ZOMBIE_VILLAGER_ID := &"minecraft:zombie_villager"
 const _SKELETON_ID := &"minecraft:skeleton"
 const _STRAY_ID := &"minecraft:stray"
@@ -1003,6 +1023,10 @@ func _on_clock_mobs(n: int) -> void:
 	for e in Mc.entities.all():
 		if not is_instance_valid(e) or e.def == null:
 			continue
+		if e.data.has("leashed_to"):
+			_Eco.tick_leashed(e)
+		if e.def.id == _TURTLE_ID:
+			_track_turtle_growth(e)
 		if has_player and e.def.id == _ENDERMAN_ID:
 			_enderman_clock(e, p, fwd, eye, n)
 		elif e.def.id == _ZOMBIE_VILLAGER_ID:

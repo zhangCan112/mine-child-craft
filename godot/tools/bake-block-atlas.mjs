@@ -49,6 +49,14 @@ const FACES = {
   dispenser: {top: 'furnace_top', side: 'furnace_side', front: 'dispenser_front', bottom: 'furnace_top'},
   dropper: {top: 'furnace_top', side: 'furnace_side', front: 'dropper_front', bottom: 'furnace_top'},
   end_portal_frame: {top: 'end_portal_frame_top', side: 'end_portal_frame_side', bottom: 'end_stone'},
+  bee_nest: {top: 'bee_nest_top', side: 'bee_nest_side', front: 'bee_nest_front', bottom: 'bee_nest_bottom'},
+  beehive: {top: 'beehive_end', side: 'beehive_side', front: 'beehive_front', bottom: 'beehive_end'},
+  bamboo: {cross: 'bamboo_stalk'},
+  turtle_egg: {cross: 'turtle_egg'},
+  creaking_heart: {top: 'creaking_heart_top', side: 'creaking_heart', bottom: 'creaking_heart_top'},
+  mycelium: {top: 'mycelium_top', side: 'mycelium_side', bottom: 'dirt'},
+  pale_oak_log: {top: 'pale_oak_log_top', side: 'pale_oak_log', bottom: 'pale_oak_log_top'},
+  pale_oak_leaves: {top: 'pale_oak_leaves', side: 'pale_oak_leaves', bottom: 'pale_oak_leaves'},
 };
 
 const M3_BLOCKS = new Set([

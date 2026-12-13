@@ -943,7 +943,7 @@
     "durability": 0,
     "visual": null,
     "tags": [],
-    "place_block": "",
+    "place_block": "minecraft:bamboo",
     "icon": "res://packs/vanilla/textures/item/bamboo.png"
   },
   {
@@ -1431,5 +1431,170 @@
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/crossbow_standby.png"
+  },
+  {
+    "id": "minecraft:cod_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/cod_bucket.png"
+  },
+  {
+    "id": "minecraft:salmon_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/salmon_bucket.png"
+  },
+  {
+    "id": "minecraft:tropical_fish_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/tropical_fish_bucket.png"
+  },
+  {
+    "id": "minecraft:pufferfish_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/pufferfish_bucket.png"
+  },
+  {
+    "id": "minecraft:axolotl_bucket",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/axolotl_bucket.png"
+  },
+  {
+    "id": "minecraft:honeycomb",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/honeycomb.png"
+  },
+  {
+    "id": "minecraft:honey_bottle",
+    "max_stack": 16,
+    "food": [6, 1.2],
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/honey_bottle.png"
+  },
+  {
+    "id": "minecraft:lead",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/lead.png"
+  },
+  {
+    "id": "minecraft:bee_nest",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:bee_nest",
+    "icon": "res://packs/vanilla/textures/item/bee_nest.png"
+  },
+  {
+    "id": "minecraft:beehive",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:beehive",
+    "icon": "res://packs/vanilla/textures/item/beehive.png"
+  },
+  {
+    "id": "minecraft:turtle_egg",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:turtle_egg",
+    "icon": "res://packs/vanilla/textures/item/turtle_egg.png"
+  },
+  {
+    "id": "minecraft:creaking_heart",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:creaking_heart",
+    "icon": "res://packs/vanilla/textures/item/creaking_heart.png"
+  },
+  {
+    "id": "minecraft:mycelium",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:mycelium",
+    "icon": "res://packs/vanilla/textures/item/mycelium.png"
+  },
+  {
+    "id": "minecraft:pale_oak_log",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:pale_oak_log",
+    "icon": "res://packs/vanilla/textures/item/pale_oak_log.png"
+  },
+  {
+    "id": "minecraft:pale_oak_leaves",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:pale_oak_leaves",
+    "icon": "res://packs/vanilla/textures/item/pale_oak_leaves.png"
   }
 ]
