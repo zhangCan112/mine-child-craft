@@ -511,7 +511,9 @@
     "minecraft:swamp": {"grass": [106, 112, 57], "foliage": [106, 112, 57], "water": [97, 123, 100], "sky": [120, 167, 255]},
     "minecraft:ocean": {"grass": [142, 185, 113], "foliage": [113, 167, 77], "water": [63, 118, 228], "sky": [122, 165, 255]},
     "minecraft:river": {"grass": [142, 185, 113], "foliage": [113, 167, 77], "water": [63, 118, 228], "sky": [122, 165, 255]},
-    "minecraft:beach": {"grass": [145, 189, 89], "foliage": [119, 171, 47], "water": [63, 118, 228], "sky": [120, 167, 255]}
+    "minecraft:beach": {"grass": [145, 189, 89], "foliage": [119, 171, 47], "water": [63, 118, 228], "sky": [120, 167, 255]},
+    "minecraft:mushroom_fields": {"grass": [85, 201, 63], "foliage": [43, 187, 15], "water": [63, 118, 228], "sky": [120, 167, 255]},
+    "minecraft:pale_garden": {"grass": [119, 130, 114], "foliage": [135, 141, 118], "water": [118, 136, 157], "sky": [185, 185, 185]}
   },
   "biome_blend_radius": 2,
   "biome_spawn_tables": {
@@ -519,12 +521,17 @@
     "minecraft:snowy_plains": {"passive": {"minecraft:rabbit": 10, "minecraft:polar_bear": 1}, "hostile": {"minecraft:stray": 80, "minecraft:zombie": 20}},
     "minecraft:taiga": {"passive": {"minecraft:wolf": 8, "minecraft:fox": 8, "minecraft:sheep": 12}},
     "minecraft:jungle": {"passive": {"minecraft:ocelot": 2, "minecraft:parrot": 40, "minecraft:panda": 1, "minecraft:chicken": 10}},
-    "minecraft:swamp": {"passive": {"minecraft:frog": 10, "minecraft:pig": 10}, "hostile": {"minecraft:slime": 30, "minecraft:bogged": 30, "minecraft:witch": 5}}
+    "minecraft:swamp": {"passive": {"minecraft:frog": 10, "minecraft:pig": 10}, "hostile": {"minecraft:slime": 30, "minecraft:bogged": 30, "minecraft:witch": 5}},
+    "minecraft:mushroom_fields": {"passive": {"minecraft:mooshroom": 8}, "hostile": {}},
+    "minecraft:pale_garden": {"passive": {"minecraft:wolf": 4}, "hostile": {"minecraft:creaking": 40, "minecraft:zombie": 20, "minecraft:skeleton": 20}},
+    "minecraft:river": {"hostile": {"minecraft:drowned": 40, "minecraft:zombie": 20}},
+    "minecraft:ocean": {"hostile": {"minecraft:drowned": 20, "minecraft:zombie": 20}},
+    "minecraft:beach": {"passive": {"minecraft:turtle": 5}}
   },
   "save_compression": true,
   "nav_hazard_tags": {"danger": ["minecraft:fire", "minecraft:cactus"], "avoid_fluid_emission": true},
   "nav_3d_enabled": true,
-  "worldgen_profile": "plains",
+  "worldgen_profile": "overworld",
   "cave_config": {
     "min_y": -54,
     "max_y": 56,

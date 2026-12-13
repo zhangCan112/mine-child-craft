@@ -31,8 +31,10 @@ static func teardown(test: Node) -> void:
 
 static func start_world(test: Node, gen_animals := false) -> void:
 	test.assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	var ov := {"worldgen_profile": "plains"}
 	if not gen_animals:
-		push_rules({"spawn_gen_passive_chance": 0.0})
+		ov["spawn_gen_passive_chance"] = 0.0
+	push_rules(ov)
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
 	test.assert_true(ok, "start_world 前置")
 	Mc.game._scheduler.set_budget_usec(10_000_000)

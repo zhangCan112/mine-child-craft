@@ -22,6 +22,7 @@ var _threat: Node3D = null
 var _nav_cell := Vector3i(1 << 28, 0, 1 << 28)
 var _flee_rot := 0
 var _next_scan := 0
+var _repath_cd := 0
 
 func _init() -> void:
 	controls = McGoal.MOVE
@@ -41,12 +42,14 @@ func can_continue(e: McEntity) -> bool:
 func start(e: McEntity) -> void:
 	e.data[&"speed_mult"] = speed_mult
 	e.play_anim(&"walk")
+	_repath_cd = 0
 	if not e.nav_finished.is_connected(_on_nav):
 		e.nav_finished.connect(_on_nav, CONNECT_ONE_SHOT)
 
 func stop(e: McEntity) -> void:
 	e.stop_nav()
 	_threat = null
+	_repath_cd = 0
 	e.data.erase(&"speed_mult")
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 	if e.nav_finished.is_connected(_on_nav):
@@ -54,6 +57,9 @@ func stop(e: McEntity) -> void:
 
 func tick(e: McEntity) -> void:
 	_restock(e)
+	if _repath_cd > 0:
+		_repath_cd -= 1
+		return
 	if _threat == null:
 		return
 	if not e.nav_finished.is_connected(_on_nav):
@@ -79,6 +85,7 @@ func tick(e: McEntity) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
 	if cell != _nav_cell:
 		_nav_cell = cell
+		_repath_cd = 6
 		e.nav_to(target)
 
 func _scan(e: McEntity) -> Node3D:
@@ -116,4 +123,5 @@ func _restock(e: McEntity) -> void:
 func _on_nav(reached: bool) -> void:
 	if not reached:
 		_flee_rot += 1
+		_repath_cd = 12
 	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)

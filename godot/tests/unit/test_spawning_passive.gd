@@ -93,6 +93,7 @@ func test_passive_cap() -> void:
 
 func _start_small_world() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	SF.push_rules({"worldgen_profile": "plains"})
 	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 4, "ready_radius": 4})
 	assert_true(ok, "R=4 start_world 前置")
 
@@ -226,9 +227,9 @@ func test_gen_spawn_on_bridge_handled_column() -> void:
 func test_gen_passive_not_growing_across_reload() -> void:
 	var slot := 1
 	Mc.save.delete(slot)
-	SF.push_rules({"spawn_passive_interval": 0})
 	var opts := {"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": slot}
 	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	SF.push_rules({"spawn_passive_interval": 0, "worldgen_profile": "plains"})
 	_push_gen_rules(0.5)
 	var ok: bool = await Mc.game.start_world(opts)
 	assert_true(ok, "首次 start_world 前置")

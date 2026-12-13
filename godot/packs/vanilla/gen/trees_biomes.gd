@@ -10,9 +10,11 @@ const _SPECIES: Dictionary = {
 	"birch": {"log": &"minecraft:birch_log", "leaf": &"minecraft:birch_leaves", "h": [5, 7], "shape": "round"},
 	"jungle": {"log": &"minecraft:jungle_log", "leaf": &"minecraft:jungle_leaves", "h": [8, 11], "shape": "big"},
 	"dark_oak": {"log": &"minecraft:dark_oak_log", "leaf": &"minecraft:dark_oak_leaves", "h": [5, 7], "shape": "big"},
+	"pale_oak": {"log": &"minecraft:pale_oak_log", "leaf": &"minecraft:pale_oak_leaves", "h": [5, 7], "shape": "big"},
 	"spruce": {"log": &"minecraft:spruce_log", "leaf": &"minecraft:spruce_leaves", "h": [6, 9], "shape": "cone"},
 	"acacia": {"log": &"minecraft:acacia_log", "leaf": &"minecraft:acacia_leaves", "h": [4, 6], "shape": "flat"},
 	"cactus": {"log": &"minecraft:cactus", "leaf": &"", "h": [1, 3], "shape": "cactus"},
+	"bamboo": {"log": &"minecraft:bamboo", "leaf": &"", "h": [4, 10], "shape": "cactus"},
 }
 
 const _BIOME_SPECIES: Dictionary = {
@@ -25,6 +27,7 @@ const _BIOME_SPECIES: Dictionary = {
 	&"minecraft:jungle": ["jungle"],
 	&"minecraft:swamp": ["dark_oak"],
 	&"minecraft:desert": ["cactus"],
+	&"minecraft:pale_garden": ["pale_oak"],
 }
 
 const _BIOME_COUNTS: Dictionary = {
@@ -37,6 +40,7 @@ const _BIOME_COUNTS: Dictionary = {
 	&"minecraft:jungle": [5, 8],
 	&"minecraft:swamp": [1, 3],
 	&"minecraft:desert": [1, 3],
+	&"minecraft:pale_garden": [4, 7],
 }
 
 func _init() -> void:
@@ -195,16 +199,25 @@ func _place(chunk_pos: Vector2i, world: McWorld, nc: Vector2i, t: Dictionary,
 	var got: StringName = world.get_biome(Vector3i(tx, int(t.base), tz))
 	if got != &"" and got != _Biomes.biome_at(world.seed, tx, tz):
 		return
+	var log_id := StringName(String(spec["log"]))
+	if not Mc.blocks.has(log_id):
+		return
 	if not log_cache.has(t.kind):
-		log_cache[t.kind] = Mc.blocks.state(StringName(String(spec["log"])))
+		log_cache[t.kind] = Mc.blocks.state(log_id)
 	var log_st: McBlockState = log_cache[t.kind]
 	var cells := tree_cells(t, nc)
-	for pos: Vector3i in cells["logs"]:
+	var logs_arr: Array = cells["logs"]
+	for i in range(logs_arr.size()):
+		var pos: Vector3i = logs_arr[i]
 		if world.chunk_of(pos) != chunk_pos:
 			continue
-		world.edit(pos, log_st, &"generation")
+		if t.kind == "pale_oak" and i == 1 and Mc.blocks.has(&"minecraft:creaking_heart") \
+				and absi(hash([world.seed, pos.x, pos.z])) % 4 == 0:
+			world.edit(pos, Mc.blocks.state(&"minecraft:creaking_heart"), &"generation")
+		else:
+			world.edit(pos, log_st, &"generation")
 	var leaf_id := StringName(String(spec["leaf"]))
-	if leaf_id == &"":
+	if leaf_id == &"" or not Mc.blocks.has(leaf_id):
 		return
 	if not leaf_cache.has(t.kind):
 		leaf_cache[t.kind] = Mc.blocks.state(leaf_id)
@@ -214,3 +227,22 @@ func _place(chunk_pos: Vector2i, world: McWorld, nc: Vector2i, t: Dictionary,
 			continue
 		if world.get_block(pos).is_air():
 			world.edit(pos, leaf_st, &"generation")
+	if (t.kind == "oak" or t.kind == "birch") and Mc.blocks.has(&"minecraft:bee_nest") \
+			and absi(hash([world.seed, tx, tz, &"nest"])) % 20 == 0:
+		var npos := Vector3i(tx + 1, int(t.base) + int(t.th) - 2, tz)
+		if world.chunk_of(npos) == chunk_pos and world.get_block(npos).is_air():
+			world.edit(npos, Mc.blocks.state(&"minecraft:bee_nest"), &"generation")
+	if t.kind == "jungle" and Mc.blocks.has(&"minecraft:bamboo"):
+		var bam := Mc.blocks.state(&"minecraft:bamboo")
+		for off: Vector2i in [Vector2i(2, 0), Vector2i(-2, 1)]:
+			var bx := tx + off.x
+			var bz := tz + off.y
+			var bpos := Vector3i(bx, int(t.base) + 1, bz)
+			if world.chunk_of(bpos) != chunk_pos:
+				continue
+			if not world.get_block(Vector3i(bx, int(t.base), bz)).is_air():
+				var bh := 4 + absi(hash([world.seed, bx, bz, &"bam"])) % 6
+				for by in range(bh):
+					var cp := Vector3i(bx, int(t.base) + 1 + by, bz)
+					if world.get_block(cp).is_air():
+						world.edit(cp, bam, &"generation")

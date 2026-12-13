@@ -179,15 +179,18 @@ func tick(e: McEntity) -> void:
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
-	if cell != _nav_cell or (not _nav_active and _repath_cd == 0):
+	if (_repath_cd == 0 and (cell != _nav_cell or not _nav_active)) or (_nav_active and cell != _nav_cell):
 		_nav_cell = cell
 		_nav_active = true
 		_repath_cd = 5
 		e.nav_to(target)
 
-func _on_nav_done(_reached: bool) -> void:
+func _on_nav_done(reached: bool) -> void:
 	_nav_active = false
-	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+	if not reached:
+		_repath_cd = 20
+	else:
+		_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 
 func _atk_key(e: McEntity) -> StringName:
 	return e.def.id

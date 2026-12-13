@@ -58,6 +58,8 @@ func test_zombie_natural_armor_and_baby_speed() -> void:
 	assert_ne(baby_z, null)
 	if baby_z == null:
 		return
+	baby_z.data.erase("baby")
+	baby_z.data.erase("baby_speed_mult")
 	var base_m: float = baby_z._speed_mult()
 	baby_z.data["baby"] = true
 	baby_z.data["baby_speed_mult"] = 1.5

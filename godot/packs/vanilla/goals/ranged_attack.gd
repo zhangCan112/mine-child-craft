@@ -119,12 +119,13 @@ func tick(e: McEntity) -> void:
 			e.play_anim(&"attack")
 		return
 	if d < keep:
-		var dir := Vector3(-to_t.x, 0, -to_t.z).normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
-		var target := e.global_position + dir * 4.0
-		_nav_cell = Vector3i(floori(target.x), 0, floori(target.z))
-		_nav_active = true
-		_repath_cd = 10
-		e.nav_to(target)
+		if _repath_cd == 0:
+			var dir := Vector3(-to_t.x, 0, -to_t.z).normalized().rotated(Vector3.UP, float(_flee_rot) * 0.25 * PI)
+			var target := e.global_position + dir * 4.0
+			_nav_cell = Vector3i(floori(target.x), 0, floori(target.z))
+			_nav_active = true
+			_repath_cd = 10
+			e.nav_to(target)
 	elif d <= keep + hold_pad:
 		if _is_arrow():
 			if _strafe_cd == 0:
@@ -155,7 +156,7 @@ func tick(e: McEntity) -> void:
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
-	if cell != _nav_cell or (not _nav_active and _repath_cd == 0):
+	if (_repath_cd == 0 and (cell != _nav_cell or not _nav_active)) or (_nav_active and cell != _nav_cell):
 		_nav_cell = cell
 		_nav_active = true
 		_repath_cd = 5
@@ -165,7 +166,9 @@ func _on_nav(reached: bool) -> void:
 	_nav_active = false
 	if not reached:
 		_flee_rot += 1
-	_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
+		_repath_cd = 15
+	else:
+		_nav_cell = Vector3i(1 << 28, 0, 1 << 28)
 
 func _launch_speed() -> float:
 	if projectile == &"minecraft:splash_potion":

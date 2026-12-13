@@ -28,6 +28,8 @@ const _BIRCH_FOREST := &"minecraft:birch_forest"
 const _SWAMP := &"minecraft:swamp"
 const _TAIGA := &"minecraft:taiga"
 const _SNOWY_PLAINS := &"minecraft:snowy_plains"
+const _MUSHROOM_FIELDS := &"minecraft:mushroom_fields"
+const _PALE_GARDEN := &"minecraft:pale_garden"
 
 const _TOP_DEFAULT: StringName = &"minecraft:grass_block"
 const _FILLER_DEFAULT: StringName = &"minecraft:dirt"
@@ -38,6 +40,7 @@ const _SURFACE: Dictionary = {
 	_DESERT: [&"minecraft:sand", &"minecraft:red_sand"],
 	_TAIGA: [&"minecraft:podzol", &"minecraft:dirt"],
 	_SNOWY_PLAINS: [&"minecraft:snow_block", &"minecraft:dirt"],
+	_MUSHROOM_FIELDS: [&"minecraft:mycelium", &"minecraft:dirt"],
 }
 
 static var _noises: Dictionary = {}
@@ -140,6 +143,10 @@ static func _biome_with(pk: Array, qx: int, qz: int) -> StringName:
 		if m < 0.58:
 			return _SAVANNA
 		return _JUNGLE
+	if t >= 0.56 and m >= 0.78:
+		return _MUSHROOM_FIELDS
+	if t < 0.52 and m >= 0.72:
+		return _PALE_GARDEN
 	if h <= _SEA_LEVEL + 3 and m > 0.6:
 		return _SWAMP
 	if m < 0.36:
@@ -152,7 +159,10 @@ static func biome_at(p_seed: int, wx: int, wz: int) -> StringName:
 	return _biome_with(_pack_for(p_seed), wx & ~3, wz & ~3)
 
 static func _surface_pair(b: StringName) -> Array:
-	return _SURFACE.get(b, [_TOP_DEFAULT, _FILLER_DEFAULT])
+	var pair: Array = _SURFACE.get(b, [_TOP_DEFAULT, _FILLER_DEFAULT])
+	if Mc.blocks != null and not Mc.blocks.has(pair[0] as StringName):
+		return [_TOP_DEFAULT, _FILLER_DEFAULT]
+	return pair
 
 func _overworld_on() -> bool:
 	var cb := Mc.hooks.get_hook(&"rule")

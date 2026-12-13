@@ -20,7 +20,9 @@ const _IDS: Array[StringName] = [
 	&"minecraft:birch_log", &"minecraft:birch_leaves", &"minecraft:spruce_log",
 	&"minecraft:spruce_leaves", &"minecraft:jungle_log", &"minecraft:jungle_leaves",
 	&"minecraft:acacia_log", &"minecraft:acacia_leaves", &"minecraft:dark_oak_log",
-	&"minecraft:dark_oak_leaves", &"minecraft:cactus",
+	&"minecraft:dark_oak_leaves", &"minecraft:cactus", &"minecraft:mycelium",
+	&"minecraft:pale_oak_log", &"minecraft:pale_oak_leaves", &"minecraft:bamboo",
+	&"minecraft:creaking_heart", &"minecraft:bee_nest",
 ]
 
 const _LAVA: StringName = &"minecraft:lava"

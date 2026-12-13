@@ -147,7 +147,7 @@ func test_generators_pack_owned_roundtrip() -> void:
 	var base := Mc.world._generators.size()
 	assert_true(Mc.packs.load(DIR))
 	assert_eq(Mc.world._generators.size(), base + 11, "load(vanilla) → 生成器随包注册 11 个（plains 4 + overworld 5 + nether/end 2）")
-	assert_eq(Mc.world._sorted_generators().size(), 4, "默认 plains 档生效 4 个")
+	assert_eq(Mc.world._sorted_generators().size(), 5, "默认 overworld 档生效 5 个")
 	assert_true(Mc.packs.unload(&"vanilla"))
 	assert_eq(Mc.world._generators.size(), base, "unload → 生成器随包回滚（回到基线）")
 	assert_true(Mc.packs.load(DIR))

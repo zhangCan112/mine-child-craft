@@ -8,7 +8,8 @@ const _BIOME := &"minecraft:plains"
 const _CATEGORIES: Array[StringName] = [&"hostile", &"passive", &"neutral", &"ambient",
 	&"aquatic"]
 const _HOSTILE_BEAT := 1
-const _SCAN_DEPTH := 8
+const _SCAN_DEPTH := 16
+const _CAVE_TOP := 8
 const _HEAD_CELLS := 2
 const _CAP_DENOM := (16 + 1) * (16 + 1)
 
@@ -429,7 +430,7 @@ static func _pick_cave_y(world, col, c: Vector2i, lx: int, lz: int, head_cells: 
 	var wz: int = (c.y << 4) + lz
 	var depth := 16 * 2
 	for dy in range(depth):
-		var y := h - _SCAN_DEPTH - dy
+		var y := h - _CAVE_TOP - dy
 		if not _Topo.in_world(y - 1):
 			break
 		var foot = col.get_block(Vector3i(lx, y - 1, lz))

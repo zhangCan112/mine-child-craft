@@ -50,10 +50,19 @@ class _Ctx extends RefCounted:
 	var avoid_fluid_em := true
 	var cols: Variant = null
 	var sec_bits := {}
+	var sec_mask := {}
 	var stand_cache := {}
 	var cost_cache := {}
 	var sets_ready := false
 	var use_cache := false
+	var last_col_valid := false
+	var last_cx := 0
+	var last_cz := 0
+	var last_col: Variant = null
+	var last_sy := -1
+	var last_sec: Variant = null
+	var last_pb := PackedByteArray()
+	var last_mask := 0
 
 static func _prep_ctx(c: _Ctx) -> void:
 	if c.sets_ready:
@@ -76,13 +85,19 @@ static func _pal_bits(sec, c: _Ctx) -> PackedByteArray:
 	var n: int = sec.pal.size()
 	var cached: Variant = c.sec_bits.get(sid)
 	if cached is PackedByteArray and (cached as PackedByteArray).size() == n:
+		c.last_mask = int(c.sec_mask.get(sid, _F_AIR_OPEN))
 		return cached as PackedByteArray
 	var out := PackedByteArray()
 	out.resize(n)
 	out[0] = _F_AIR_OPEN
+	var mask := _F_AIR_OPEN
 	for i in range(1, n):
-		out[i] = _state_bits(sec.pal[i], c)
+		var b := _state_bits(sec.pal[i], c)
+		out[i] = b
+		mask |= b
 	c.sec_bits[sid] = out
+	c.sec_mask[sid] = mask
+	c.last_mask = mask
 	return out
 
 static func _state_bits(st: McBlockState, c: _Ctx) -> int:
@@ -128,20 +143,46 @@ static func _state_bits(st: McBlockState, c: _Ctx) -> int:
 
 static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
 	if cell.y < _MIN_Y or cell.y >= _MAX_Y_EXCL:
+		c.last_mask = _F_AIR_OPEN
 		return _F_AIR_OPEN
-	var cc := Vector2i(cell.x >> _SEC_SHIFT, cell.z >> _SEC_SHIFT)
+	var cx: int = cell.x >> _SEC_SHIFT
+	var cz: int = cell.z >> _SEC_SHIFT
 	if c.cols is Dictionary:
-		var col: Variant = (c.cols as Dictionary).get(cc)
+		var col: Variant
+		if c.last_col_valid and cx == c.last_cx and cz == c.last_cz:
+			col = c.last_col
+		else:
+			col = (c.cols as Dictionary).get(Vector2i(cx, cz))
+			c.last_col_valid = true
+			c.last_cx = cx
+			c.last_cz = cz
+			c.last_col = col
+			c.last_sy = -1
+			c.last_sec = null
 		if col == null or col.state < _COL_GENERATED:
 			return -1
 		var sy: int = (cell.y - _MIN_Y) >> _SEC_SHIFT
-		var sec = col.sections[sy]
-		if sec == null:
-			return _F_AIR_OPEN
-		var pb := _pal_bits(sec, c)
+		var sec: Variant
+		var pb: PackedByteArray
+		if sy == c.last_sy and (c.last_sec == null or c.last_pb.size() == c.last_sec.pal.size()):
+			sec = c.last_sec
+			if sec == null:
+				c.last_mask = _F_AIR_OPEN
+				return _F_AIR_OPEN
+			pb = c.last_pb
+		else:
+			sec = col.sections[sy]
+			c.last_sy = sy
+			c.last_sec = sec
+			if sec == null:
+				c.last_mask = _F_AIR_OPEN
+				return _F_AIR_OPEN
+			pb = _pal_bits(sec, c)
+			c.last_pb = pb
 		var idx: int = (cell.x & _SEC_MASK) + _SEC_ROW * ((cell.z & _SEC_MASK) \
 			+ _SEC_ROW * ((cell.y - _MIN_Y) & _SEC_MASK))
 		return pb[sec.ids[idx]]
+	var cc := Vector2i(cx, cz)
 	if not Mc.world.is_loaded(cc):
 		return -1
 	return _state_bits(Mc.world.get_block(cell), c)
@@ -164,6 +205,8 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 	_prep_ctx(c)
 	c.use_cache = true
 	var budget := clampi(int(opts.get("max_nodes", NODE_BUDGET)), 1, NODE_CAP)
+	if _h(from, to) >= budget:
+		return out
 	if not _standable(from, c) or not _standable(to, c):
 		return out
 	var g := {from: float(0)}
@@ -209,21 +252,46 @@ static func _collect_neighbors(cell: Vector3i, c: _Ctx, out: Array[Vector3i]) ->
 	var head_ok := false
 	for d: Vector3i in _HORIZ4:
 		var side := cell + d
-		if _standable(side, c):
-			out.append(side)
-		if not head_checked:
-			head_checked = true
-			head_ok = _headroom(cell, c)
-		if head_ok:
-			var up := side + Vector3i(0, 1, 0)
-			if _standable(up, c):
-				out.append(up)
-		var drop := 1
-		while drop <= c.max_drop:
-			var low := side + Vector3i(0, -drop, 0)
-			if _standable(low, c) and _drop_clear(cell, low, c):
-				out.append(low)
-			drop += 1
+		var b_side := _cell_bits(side, c)
+		var side_open := _bits_open(b_side, c)
+		var check_up := (b_side >= 0 and (b_side & _F_SUPPORT) != 0)
+		if side_open:
+			var side_clear := true
+			for dy in range(1, c.height):
+				if not _bits_open(_cell_bits(Vector3i(side.x, side.y + dy, side.z), c), c):
+					side_clear = false
+					break
+			if side_clear:
+				var b_below := _cell_bits(Vector3i(side.x, side.y - 1, side.z), c)
+				var side_stand := (c.climb and (b_side & _F_CLIMB) != 0) \
+					or (b_below >= 0 and (b_below & _F_SUPPORT) != 0)
+				c.stand_cache[side] = side_stand
+				if side_stand:
+					out.append(side)
+				if _bits_open(b_below, c):
+					var cur_b := b_below
+					for drop in range(1, c.max_drop + 1):
+						var ly := side.y - drop
+						var low := Vector3i(side.x, ly, side.z)
+						var next_b := _cell_bits(Vector3i(side.x, ly - 1, side.z), c)
+						var low_stand := (c.climb and (cur_b & _F_CLIMB) != 0) \
+							or (next_b >= 0 and (next_b & _F_SUPPORT) != 0)
+						c.stand_cache[low] = low_stand
+						if low_stand:
+							out.append(low)
+						if not _bits_open(next_b, c):
+							break
+						cur_b = next_b
+			if not check_up and c.climb and (c.last_mask & _F_CLIMB) != 0:
+				check_up = true
+		if check_up:
+			if not head_checked:
+				head_checked = true
+				head_ok = _headroom(cell, c)
+			if head_ok:
+				var up := side + Vector3i(0, 1, 0)
+				if _standable(up, c):
+					out.append(up)
 	if c.climb and (_climb_at(cell, c) or _climb_at(cell + Vector3i(0, 1, 0), c)):
 		var cup := cell + Vector3i(0, 1, 0)
 		if _standable(cup, c):
@@ -284,11 +352,15 @@ static func _cell_cost(cell: Vector3i, c: _Ctx) -> float:
 	if not c.aquatic and b >= 0 and (b & _F_FLUID) != 0:
 		cost += float(COST_WATER)
 	if c.avoid:
-		for d: Vector3i in _HORIZ4:
-			var nb := _cell_bits(cell + d, c)
-			if nb >= 0 and (nb & _F_LETHAL) != 0:
-				cost += float(COST_HAZARD_ADJ)
-				break
+		var lx: int = cell.x & _SEC_MASK
+		var lz: int = cell.z & _SEC_MASK
+		var interior: bool = lx > 0 and lx < _SEC_MASK and lz > 0 and lz < _SEC_MASK
+		if not interior or not (c.cols is Dictionary) or (c.last_mask & _F_LETHAL) != 0:
+			for d: Vector3i in _HORIZ4:
+				var nb := _cell_bits(cell + d, c)
+				if nb >= 0 and (nb & _F_LETHAL) != 0:
+					cost += float(COST_HAZARD_ADJ)
+					break
 	if c.use_cache:
 		c.cost_cache[cell] = cost
 	return cost

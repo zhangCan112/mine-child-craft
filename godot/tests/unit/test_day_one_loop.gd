@@ -58,6 +58,7 @@ var _seg_name := ""
 var _seg_tick := 0
 var _seg_ms := 0
 var _t0_ms := 0
+var _profile_handle := -1
 
 func _on_pick_stick(_pl, st) -> void:
 	if st != null and st.item_id == STICK:
@@ -71,6 +72,11 @@ func before_all() -> void:
 		get_tree().quit(3))
 	_tps(false)
 	assert_true(Mc.packs.load(VANILLA), "load vanilla")
+	var base_rule := Mc.hooks.get_hook(&"rule")
+	_profile_handle = Mc.hooks.set_hook(&"rule", func(name: StringName, def: Variant) -> Variant:
+		if name == &"worldgen_profile":
+			return "plains"
+		return base_rule.call(name, def) if base_rule.is_valid() else def)
 	Mc.save.delete(1)
 	_subs.append(Mc.events.on(&"item_picked_up", func(_pl, _st) -> void: _picked += 1))
 	_subs.append(Mc.events.on(&"item_picked_up", _on_pick_stick))
@@ -107,6 +113,9 @@ func after_all() -> void:
 	for row: Array in _timeline:
 		print("DAY_ONE_LOOP|%s | %d | %d | %d | %d" % [row[0], row[1], row[2], row[2] - row[1], row[3]])
 	print("DAY_ONE_LOOP|FALLBACKS %d: %s" % [_fallbacks.size(), "; ".join(_fallbacks)])
+	if _profile_handle > 0:
+		Mc.hooks.reset(_profile_handle)
+		_profile_handle = -1
 	_WorldReset.reset_all(self, true)
 
 func after_each() -> void:

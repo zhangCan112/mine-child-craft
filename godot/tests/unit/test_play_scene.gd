@@ -64,6 +64,7 @@ func test_play_scene_smoke_six() -> void:
 	Input.action_press(&"mc_forward")
 	await _ticks(30)
 	Input.action_release(&"mc_forward")
+	await _ticks(6)
 	var d: Vector3 = p.global_position - p0
 	var horiz := Vector2(d.x, d.z).length()
 	assert_gt(horiz, 2.0, "① 走 30 tick 水平位移 ≥ 2.0")

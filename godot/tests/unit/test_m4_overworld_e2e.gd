@@ -213,7 +213,8 @@ func _register_test_mob() -> void:
 func test_plains_profile_default_wiring_and_reference_parity() -> void:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	assert_true(rule_cb.is_valid(), "vanilla rule 钩子在位")
-	assert_eq(String(rule_cb.call(&"worldgen_profile", "")), "plains", "缺省 worldgen_profile = plains")
+	assert_eq(String(rule_cb.call(&"worldgen_profile", "")), "overworld", "缺省 worldgen_profile = overworld")
+	_chain_rules({"worldgen_profile": "plains"})
 	var gens: Array = Mc.world._sorted_generators()
 	assert_eq(gens.size(), 4, "plains 档只选 4 个平原生成器（实际 %d）" % gens.size())
 	var expect: Array = [_GenTerrain, _GenWater, _GenCoal, _GenTrees]

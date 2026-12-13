@@ -255,11 +255,14 @@ func _fail() -> void:
 func _try_nav_3d(target: Vector3) -> bool:
 	var from := _Topo.floor_pos(_e.global_position)
 	var to := _Topo.floor_pos(target)
+	if absi(from.x - to.x) + absi(from.y - to.y) + absi(from.z - to.z) >= PATH_MAX:
+		return false
 	var opts := {
 		"entity_height": maxi(ceili(_e.def.hitbox.y), 1),
 		"can_climb": bool(_e.data.get("can_climb", true)),
 		"can_open_doors": bool(_e.data.get("can_open_doors", false)),
 		"aquatic": _e.def.category == &"aquatic",
+		"max_nodes": 16 * 8,
 	}
 	var p3 := _Nav3D.find_path(from, to, opts)
 	if p3.is_empty() or p3.size() > PATH_MAX:

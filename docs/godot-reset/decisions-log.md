@@ -316,4 +316,15 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | **东 / 西面 U 轴与贴图错配** | 东面 U 轴沿 -Z、西面沿 +Z，解决鱼类与美西螈断尾；跨版本贴图在离线工具 `extract-entity-textures.mjs` / `bake-entity-models.mjs` 统一修正（5 张双层外衣合成、4 张发光眼提取、狐狸对齐 Java 48×32 UV 布局），运行期零开销。 |
 | **单材质变体着色通道** | 为守住 `1.00` 材质/mob 与 `1` Surface/骨红线，不增新贴图或着色器变体：`mc_entity.gd` 新增 `data["tint"]` 脏检查（存在时替代 `_mat_base` 防与热带鱼静态默认色 `default_tint` 二次相乘），投射物与死亡淡出同步保色；22 种热带鱼、16 色绵羊、5 色美西螈/鹦鹉、3 色青蛙、雪狐、药水瓶 4 色均走单材质实现，零 DrawCall 增长。 |
 | **Goal 通道与性能对冲** | 非目标后台辅助 Goal（如 `DolphinGrace`）不得用 `controls = 0`（会进 `is_target` 槽与 `HurtByTarget` 互斥），改用独立位 `McGoal.TARGET`；飞行体近战通过 `dive_gate`/`die_on_hit`/`flyer_look_only` setter 置 `McGoal.LOOK` 不抢 `Fly` 的 `MOVE`。性能侧经 `rule_util.gd` 同刻缓存、`Avoid`/`PreyHunt` 改空间 `overlap` + 节流、`RestrictSun` 改 10 点随机抽样 + 20 刻冷却、`mc_entity.gd` 静止快路径与同刻脚格缓存，实测 `entity_probe`（20 s，seed=1，headless）`entity_ai_tick` p95 **8.43 → 7.41 ms（-12.1%）**，p99 **10.67 → 8.54 ms**，max **12.08 → 8.94 ms**，单实体 >10 ms 尖峰 0 次。 |
-| **产出与验证** | 提交链 `76b3c422`（W0）→ `b66a3b13`（W1）→ `310680c3`（W2）→ `9655657f`（W3）→ W4 终验；详账落盘 `docs/mc-base/mob-audit-report.md` §9。`test:fast` 78/78、`gdlint` 0 错误、`parse_geo.test.mjs` 13/13，新建 7 套 60 项 GUT 用例 100% 通过，全量 134 套 / 1067 用例 0 新增回归。 |
+| **产出与验证** | 提交链 `76b3c422`（W0）→ `b66a3b13`（W1）→ `310680c3`（W2）→ `9655657f`（W3）→ `452bc224`（W4）；详账见 `docs/mc-base/mob-audit-report.md` §9。`test:fast` 78/78、`gdlint` 0 错误、`parse_geo.test.mjs` 13/13，新建 7 套 60 项 GUT 用例 100% 通过，全量 134 套 / 1067 用例 0 新增回归。 |
+
+## 2026-12-14 · 生物与生态改造续篇及默认 `overworld` 切换（W5–W9，终极验收）
+
+| 项 | 内容 |
+|---|---|
+| **无损关键帧抽稀瘦身（W5）** | 为消除载包首帧物理追赶导致的 3 项历史测试漂移，选择在 `model_builder.gd` 烘焙阶段做无损关键帧抽稀（常量轨折叠 + 共线插值误差 ≤ 0.0005），而非引入二进制 `.scn` 或延迟加载；全部 `.tscn` 动画体积减少 **61.2%**（1084.9 → 421.5 KB），18 项精度断言全通，全量 GUT 历史失败彻底归零。 |
+| **护甲绕过与幼年加速隔离（W5）** | 按原版 `BYPASSES_ARMOR` 将 `on_fire` 加入护甲绕过列表，确保僵尸开启 2 点天然护甲后白天燃烧与既有火焰伤害测试语义一致；幼年僵尸 1.5 倍速使用独立键 `baby_speed_mult`，避免污染 `speed_mult`。 |
+| **三套零 DrawCall 表现通道（W6）** | 引擎侧新增 `texture_path`（静态贴图缓存，变化时写入）、`part_tint`（`wool_*` 等部位骨骼共享克隆材质，隔离红闪/白闪且保持白脸不染色）、`held_item`（Sprite3D 挂点按 `rightItem → held_item → rightArm → head` 解析）；高压苦力怕采用隐藏 `charge_aura` 骨骼按需点亮，平时零渲染开销。雷击转化对苦力怕/哞菇实施伤害保底 `min(amount, health - 1)` 确保先转化不先死亡。 |
+| **NPC 与生态闭环边界（W7–W8）** | 村庄小屋生成通过带命名空间事件 `vanilla:village_house` 通知内容包刷怪（满足 `McEvents` 命名校验）；掠夺者自然刷怪走 `spawn_table_extra` 避免整表覆盖群系既有敌怪；僵尸村民治愈采用立即标记 `cured=true` 并生成真村民、原体延迟 40 刻销毁，兼容既有观测窗口；水桶放生在 `spawn` 失败时返回 `false` 保留生物桶防实体丢失；拴绳复用 10 刻公共时钟，不增新调度周期。 |
+| **默认切 `overworld` 与 3D 寻路优化（W9）** | 补齐蘑菇岛与苍白花园并将默认 `worldgen_profile` 切换为 `overworld`；原平原假设夹具（`spawn_fixture.gd`、`test_day_one_loop.gd` 等）显式声明 `plains` 档位保持原测试语义，`spawn_engine.gd` 区分地表树冠下探测深度 `_SCAN_DEPTH = 16` 与洞穴起始深度 `_CAVE_TOP = 8`。针对多群系复杂地形实测暴露的 3D A* 尖峰（p95 13.57 ms、30 次 >10 ms 尖峰），在 `nav_3d.gd` 实施水平邻格剪枝与区段调色板位掩码缓存、在 `nav_grid.gd` 实施距离短路与 128 节点活体预算、在 `melee_attack.gd` / `ranged_attack.gd` / `villager_ai.gd` 实施失败重寻路退避；复测 `entity_probe`（20 s，seed=1，headless）`entity_ai_tick` p95 降至 **5.922 ms（-29.7% 低于 8.43 ms 红线）**，单实体 >10 ms 尖峰 **0 次**（最慢 4.795 ms）。 |
+| **产出与验证** | 提交链 `c82a3fb5`（W5）→ `c2387511`（W6）→ `482618eb`（W7）→ `3acb17ea`（W8）→ W9 终验提交；详账见 `docs/mc-base/mob-audit-report.md` §10。全部 47 种生物（49 定义）双视角实拍无畸形，`test:fast` 78/78、`gdlint` 0 错误、`parse_geo.test.mjs` 13/13，全量 GUT 139 套 / 1095 用例 100% 通过。 |
