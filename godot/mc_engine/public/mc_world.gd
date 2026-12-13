@@ -53,6 +53,9 @@ var _block_material: ShaderMaterial = preload("res://mc_engine/internal/chunk_ma
 var _columns: Dictionary = {}
 var _cols_ver: int = 0
 var _generators: Array = []
+var _sorted_gens_prof: String = "__unset__"
+var _sorted_gens_n: int = -1
+var _sorted_gens_cache: Array = []
 
 var _gen_owner: Array[StringName] = []
 var _loading_id: StringName = &""
@@ -229,7 +232,6 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 			_warn_gen_neighbor(c)
 			return false
 		_columns[c].set_block(_WorldTopology.in_chunk(pos), block)
-		_NavCache.invalidate_cell(pos)
 		return true
 	if not _columns.has(c):
 		return false
@@ -476,37 +478,91 @@ func fill(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 	return n
 
 func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
+	if size.x <= 0 or size.y <= 0 or size.z <= 0:
+		return 0
 	var col = _columns.get(_generating)
 	if col == null:
 		return 0
-	var n: int = 0
-	var y0: int = origin.y - _WorldTopology._MIN_Y
-	var cur_sy: int = -1
-	var sec = null
-	var idx: int = 0
-	for x in range(size.x):
-		var wx: int = origin.x + x
-		var lx: int = wx & 15
-		for z in range(size.z):
-			var wz: int = origin.z + z
-			if Vector2i(wx >> 4, wz >> 4) != _generating:
-				continue
-			var base_i: int = lx + 16 * (wz & 15)
-			for y in range(size.y):
-				var rel: int = y0 + y
-				if rel < 0 or rel >= _WorldTopology._WORLD_H:
-					continue
-				var sy: int = rel >> 4
-				if sy != cur_sy:
-					cur_sy = sy
-					sec = col.ensure_section(sy)
-					idx = sec.index_of(block)
-					if idx != 0:
-						sec.non_air = -2
-					else:
-						sec.non_air = -1
-				sec.ids[base_i + 16 * 16 * (rel & 15)] = idx
-				n += 1
+	var ox: int = _generating.x << 4
+	var oz: int = _generating.y << 4
+	var x0: int = maxi(origin.x, ox)
+	var x1: int = mini(origin.x + size.x - 1, ox + 15)
+	var z0: int = maxi(origin.z, oz)
+	var z1: int = mini(origin.z + size.z - 1, oz + 15)
+	var r0: int = maxi(origin.y - _WorldTopology._MIN_Y, 0)
+	var r1: int = mini(origin.y + size.y - 1 - _WorldTopology._MIN_Y, _WorldTopology._WORLD_H - 1)
+	if x0 > x1 or z0 > z1 or r0 > r1:
+		return 0
+	var lx0: int = x0 & 15
+	var lx1: int = x1 & 15
+	var lz0: int = z0 & 15
+	var lz1: int = z1 & 15
+	var sy0: int = r0 >> 4
+	var sy1: int = r1 >> 4
+	var full_xz: bool = lx0 == 0 and lx1 == 15 and lz0 == 0 and lz1 == 15
+	var n: int = (lx1 - lx0 + 1) * (lz1 - lz0 + 1) * (r1 - r0 + 1)
+	for sy in range(sy0, sy1 + 1):
+		var ly0: int = (r0 & 15) if sy == sy0 else 0
+		var ly1: int = (r1 & 15) if sy == sy1 else 15
+		var sec = col.ensure_section(sy)
+		var idx: int = sec.index_of(block)
+		if full_xz and ly0 == 0 and ly1 == 15:
+			sec.ids.fill(idx)
+			sec.non_air = _WorldTopology._CELLS if idx != 0 else 0
+			continue
+		var na: int = sec.non_air
+		if lx0 == lx1 and lz0 == lz1:
+			var base_i: int = lx0 + 16 * lz0 + ly0 * 16 * 16
+			if na >= 0:
+				if idx != 0:
+					for _y in range(ly0, ly1 + 1):
+						if sec.ids[base_i] == 0:
+							na += 1
+						sec.ids[base_i] = idx
+						base_i += 16 * 16
+				else:
+					for _y in range(ly0, ly1 + 1):
+						if sec.ids[base_i] != 0:
+							na -= 1
+						sec.ids[base_i] = 0
+						base_i += 16 * 16
+				sec.non_air = na
+			else:
+				for _y in range(ly0, ly1 + 1):
+					sec.ids[base_i] = idx
+					base_i += 16 * 16
+				if idx == 0:
+					sec.non_air = -1
+		else:
+			if na >= 0:
+				if idx != 0:
+					for ly in range(ly0, ly1 + 1):
+						var y_off: int = ly * 16 * 16
+						for lz in range(lz0, lz1 + 1):
+							var row: int = y_off + 16 * lz
+							for lx in range(lx0, lx1 + 1):
+								if sec.ids[row + lx] == 0:
+									na += 1
+								sec.ids[row + lx] = idx
+				else:
+					for ly in range(ly0, ly1 + 1):
+						var y_off: int = ly * 16 * 16
+						for lz in range(lz0, lz1 + 1):
+							var row: int = y_off + 16 * lz
+							for lx in range(lx0, lx1 + 1):
+								if sec.ids[row + lx] != 0:
+									na -= 1
+								sec.ids[row + lx] = 0
+				sec.non_air = na
+			else:
+				for ly in range(ly0, ly1 + 1):
+					var y_off: int = ly * 16 * 16
+					for lz in range(lz0, lz1 + 1):
+						var row: int = y_off + 16 * lz
+						for lx in range(lx0, lx1 + 1):
+							sec.ids[row + lx] = idx
+				if idx == 0:
+					sec.non_air = -1
 	return n
 
 func _warn_gen_neighbor(c: Vector2i) -> void:
@@ -979,6 +1035,7 @@ func _end() -> void:
 func register_generator(gen: RefCounted) -> void:
 	_generators.append(gen)
 	_gen_owner.append(_loading_id)
+	_sorted_gens_n = -1
 
 func _begin_pack(id: StringName) -> void:
 	_loading_id = id
@@ -991,6 +1048,7 @@ func _rollback(id: StringName) -> void:
 		if _gen_owner[i] == id:
 			_generators.remove_at(i)
 			_gen_owner.remove_at(i)
+	_sorted_gens_n = -1
 
 func _gen_chunk(cx: int, cz: int, yield_cb: Callable = Callable(), task: RefCounted = null) -> RefCounted:
 	if task == null:
@@ -1059,6 +1117,8 @@ class _GenTask extends RefCounted:
 
 func _sorted_generators() -> Array:
 	var prof := String(_Rule.value(&"worldgen_profile"))
+	if prof == _sorted_gens_prof and _generators.size() == _sorted_gens_n:
+		return _sorted_gens_cache
 	var order: Array = []
 	for i in range(_generators.size()):
 		var g: RefCounted = _generators[i]
@@ -1077,6 +1137,9 @@ func _sorted_generators() -> Array:
 		if pa != pb:
 			return pa < pb
 		return a[1] < b[1])
+	_sorted_gens_prof = prof
+	_sorted_gens_n = _generators.size()
+	_sorted_gens_cache = order
 	return order
 
 func _stage_rank(gen: RefCounted) -> int:
@@ -1086,23 +1149,33 @@ func _stage_rank(gen: RefCounted) -> int:
 	return _STAGE_RANK.size()
 
 func _recompute_heightmap(col: RefCounted) -> void:
-	for x in range(_WorldTopology._SECTION):
-		for z in range(_WorldTopology._SECTION):
-			var top: int = -1
-			for sy in range(_Column._SECTION_COUNT - 1, -1, -1):
-				var sec = col.section_at(sy)
-				if sec == null:
-					continue
-				var found := false
-				for ly in range(_WorldTopology._SECTION - 1, -1, -1):
-					var i: int = x + _WorldTopology._SECTION * (z + _WorldTopology._SECTION * ly)
-					if sec.ids[i] != 0:
-						top = sy * _WorldTopology._SECTION + ly + _WorldTopology._MIN_Y
-						found = true
-						break
-				if found:
-					break
-			col.heightmap[x + _WorldTopology._SECTION * z] = top + 1
+	col.heightmap.fill(0)
+	var done := PackedByteArray()
+	done.resize(16 * 16)
+	var rem: int = 16 * 16
+	var secs: Array = col.sections
+	for sy in range(_Column._SECTION_COUNT - 1, -1, -1):
+		var sec = secs[sy]
+		if sec == null or sec.non_air == 0:
+			continue
+		var ids: PackedByteArray = sec.ids
+		var wy_base: int = sy * 16 + _WorldTopology._MIN_Y
+		if ids.find(0) < 0:
+			var top_v: int = wy_base + 16
+			for xz in range(16 * 16):
+				if done[xz] == 0:
+					col.heightmap[xz] = top_v
+			return
+		for ly in range(15, -1, -1):
+			var plane: int = ly * 16 * 16
+			var wy_next: int = wy_base + ly + 1
+			for xz in range(16 * 16):
+				if done[xz] == 0 and ids[plane + xz] != 0:
+					done[xz] = 1
+					col.heightmap[xz] = wy_next
+					rem -= 1
+					if rem == 0:
+						return
 
 func _put_column(c: Vector2i, col) -> void:
 	_columns[c] = col

@@ -43,7 +43,18 @@ func _init() -> void:
 	stage = &"decorate"
 	priority = 25
 
+static var _pos_cache_seed: int = -999999999
+static var _pos_cache: Dictionary = {}
+
 static func tree_positions_for(p_seed: int, cx: int, cz: int) -> Array:
+	if _pos_cache_seed != p_seed:
+		_pos_cache_seed = p_seed
+		_pos_cache.clear()
+	var ck := Vector2i(cx, cz)
+	if _pos_cache.has(ck):
+		return _pos_cache[ck]
+	if _pos_cache.size() > 256:
+		_pos_cache.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p_seed, cx, cz, _SCRIPT_KEY])
 	var counts: Array = _BIOME_COUNTS.get(
@@ -79,6 +90,7 @@ static func tree_positions_for(p_seed: int, cx: int, cz: int) -> Array:
 			for k in range(8):
 				t["corners"].append(tr.randf() < 0.5)
 		out.append(t)
+	_pos_cache[ck] = out
 	return out
 
 static func _ring(out: Array[Vector3i], cx: int, y: int, cz: int, r: int, mode: String,
@@ -149,15 +161,31 @@ func _overworld_on() -> bool:
 	return String(cb.call(&"worldgen_profile", "plains")) == "overworld"
 
 func apply(chunk_pos: Vector2i, world: McWorld, rng: RandomNumberGenerator) -> void:
-	if not _overworld_on():
-		return
-	var log_cache: Dictionary = {}
-	var leaf_cache: Dictionary = {}
-	for dcx in range(-1, 2):
-		for dcz in range(-1, 2):
-			var nc := chunk_pos + Vector2i(dcx, dcz)
-			for t in tree_positions_for(world.seed, nc.x, nc.y):
-				_place(chunk_pos, world, nc, t, log_cache, leaf_cache)
+	var state := {}
+	while apply_step(chunk_pos, world, rng, state):
+		pass
+
+func apply_step(chunk_pos: Vector2i, world: McWorld, _rng: RandomNumberGenerator,
+		state: Dictionary) -> bool:
+	if not state.has("init"):
+		if not _overworld_on():
+			return false
+		state["init"] = true
+		state["k"] = 0
+		state["log_cache"] = {}
+		state["leaf_cache"] = {}
+	var k: int = int(state["k"])
+	if k >= 9:
+		return false
+	var dcx: int = k / 3 - 1
+	var dcz: int = k % 3 - 1
+	var nc := chunk_pos + Vector2i(dcx, dcz)
+	var log_cache: Dictionary = state["log_cache"]
+	var leaf_cache: Dictionary = state["leaf_cache"]
+	for t in tree_positions_for(world.seed, nc.x, nc.y):
+		_place(chunk_pos, world, nc, t, log_cache, leaf_cache)
+	state["k"] = k + 1
+	return k + 1 < 9
 
 func _place(chunk_pos: Vector2i, world: McWorld, nc: Vector2i, t: Dictionary,
 		log_cache: Dictionary, leaf_cache: Dictionary) -> void:
