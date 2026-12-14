@@ -129,10 +129,11 @@ func _layout() -> void:
 	_dpad.position = r_dpad.position
 	_dpad.size = r_dpad.size
 	var half := r_dpad.size.x * 0.5
-	_place(_up, r_dpad.position + Vector2(half, 0), Vector2(half, half))
-	_place(_down, r_dpad.position + Vector2(half, half), Vector2(half, half))
-	_place(_left, r_dpad.position + Vector2(0, half), Vector2(half, half))
-	_place(_right, r_dpad.position + Vector2(r_dpad.size.x - half, half), Vector2(half, half))
+	var q := half * 0.5
+	_place(_up, Vector2(q, 0), Vector2(half, half))
+	_place(_down, Vector2(q, half), Vector2(half, half))
+	_place(_left, Vector2(0, q), Vector2(half, half))
+	_place(_right, Vector2(half, q), Vector2(half, half))
 	_place(_jump, r_jump.position, Vector2(b, b))
 	_place(_sneak, r_sneak.position, Vector2(b, b))
 	_place(_inv, r_inv.position, Vector2(b, b))

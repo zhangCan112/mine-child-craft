@@ -36,6 +36,7 @@ var _water_overlay: Control = null
 var _water_shown: bool = false
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_Settings.load()
 	var skin := load("res://mc_engine/internal/hud/mc_bare/skin.tres") as McHudSkin
 	_skins[skin.id] = skin
@@ -84,11 +85,29 @@ func set_skin(id: StringName) -> void:
 	if _player != null and is_instance_valid(_player):
 		_rebuild_residents()
 
-func open(screen: Control, blocks_input := true) -> void:
+func open(screen: Control, blocks_input := true) -> Control:
 	if screen == null:
-		return
-	if _dup_screen_id(screen) != &"":
-		return
+		return null
+	var sid := _screen_id_of(screen)
+	if sid != &"" and _dup_screen_id_of(sid):
+		if screen.get_parent() == null:
+			screen.queue_free()
+		return null
+	if screen.get_parent() == null:
+		if sid != &"":
+			var packed := _resolve_scene(sid)
+			if packed != null and packed != _LabelBase \
+					and packed.resource_path != "" \
+					and packed.resource_path != screen.scene_file_path:
+				var skinned: Control = packed.instantiate()
+				if "screen_id" in skinned:
+					skinned.set("screen_id", sid)
+				screen.queue_free()
+				screen = skinned
+		_ensure_root()
+		if screen.theme == null:
+			screen.theme = _Theme
+		_viewport.add_child(screen)
 	if not _stack.has(screen):
 		_stack.append(screen)
 	if blocks_input and not _blocked:
@@ -98,25 +117,36 @@ func open(screen: Control, blocks_input := true) -> void:
 		for act in InputMap.get_actions():
 			if String(act).begins_with("mc_"):
 				Input.action_release(act)
+	return screen
 
 func close(screen: Control) -> void:
 	if screen == null or not _stack.has(screen):
 		return
+	var closed_pause := false
 	while not _stack.is_empty():
 		var top: Control = _stack.pop_back()
+		if _screen_id_of(top) == &"pause":
+			closed_pause = true
 		if top.has_method("unbind"):
 			top.unbind()
 		top.queue_free()
 		if top == screen:
 			break
 	if _stack.is_empty():
+		if (closed_pause or (Mc.game != null and Mc.game.is_paused())) and Mc.game != null:
+			Mc.game.resume()
 		_release_block()
+
+func _screen_id_of(s: Control) -> StringName:
+	if "screen_id" in s:
+		return s.get("screen_id")
+	return &""
 
 func _dup_screen_id_of(id: StringName) -> bool:
 	if id == &"":
 		return false
 	for s: Control in _stack:
-		if "screen_id" in s and s.get("screen_id") == id:
+		if _screen_id_of(s) == id:
 			return true
 	return false
 
@@ -124,17 +154,22 @@ func _close_screen_id(id: StringName) -> void:
 	var depth := -1
 	for i in range(_stack.size() - 1, -1, -1):
 		var s: Control = _stack[i]
-		if "screen_id" in s and s.get("screen_id") == id:
+		if _screen_id_of(s) == id:
 			depth = i
 			break
 	if depth < 0:
 		return
+	var closed_pause := false
 	while _stack.size() > depth:
 		var top: Control = _stack.pop_back()
+		if _screen_id_of(top) == &"pause":
+			closed_pause = true
 		if top.has_method("unbind"):
 			top.unbind()
 		top.queue_free()
 	if _stack.is_empty():
+		if (closed_pause or (Mc.game != null and Mc.game.is_paused())) and Mc.game != null:
+			Mc.game.resume()
 		_release_block()
 
 func _release_block() -> void:
@@ -142,7 +177,10 @@ func _release_block() -> void:
 		return
 	_blocked = false
 	_set_input_blocked(false)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if Mc.game != null and Mc.game.player != null:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _set_input_blocked(b: bool) -> void:
 	if Mc.input != null:
@@ -183,17 +221,6 @@ func _ensure_root() -> void:
 	_viewport = _root.viewport
 	_water_overlay = _root.viewport.get_node_or_null("WaterOverlay")
 
-func _dup_screen_id(screen: Control) -> StringName:
-	if not ("screen_id" in screen):
-		return &""
-	var sid: StringName = screen.get("screen_id")
-	if sid == &"":
-		return &""
-	for s: Control in _stack:
-		if "screen_id" in s and s.get("screen_id") == sid:
-			return sid
-	return &""
-
 func _open_screen(id: StringName, model, pos := Vector3i.ZERO) -> Control:
 	if _dup_screen_id_of(id):
 		return null
@@ -233,14 +260,20 @@ func _on_action(action: StringName) -> void:
 	if action == &"inventory":
 		if not _stack.is_empty():
 			var top: Control = _stack.back()
-			var tid: StringName = top.get("screen_id") if "screen_id" in top else &""
-			if tid == &"inventory":
+			if _screen_id_of(top) == &"inventory":
 				_close_screen_id(&"inventory")
 			return
 		_open_screen(&"inventory", Mc.game.player)
 	elif action == &"pause":
 		if not _stack.is_empty():
-			close(_stack.back())
+			var top: Control = _stack.back()
+			var tid := _screen_id_of(top)
+			if tid == &"death" or tid == &"title":
+				return
+			if top.has_method("handle_pause_action"):
+				top.call("handle_pause_action")
+			else:
+				close(top)
 		else:
 			Mc.game.pause()
 			_open_screen(&"pause", null)
@@ -309,6 +342,14 @@ func _rebuild_residents() -> void:
 		node.queue_free()
 	_residents.clear()
 	_build_residents()
+	_raise_stack()
+
+func _raise_stack() -> void:
+	if _viewport == null or not is_instance_valid(_viewport):
+		return
+	for s: Control in _stack:
+		if is_instance_valid(s) and s.get_parent() == _viewport:
+			_viewport.move_child(s, -1)
 
 func _on_world_ended() -> void:
 	_close_all()
@@ -330,6 +371,8 @@ func _close_all() -> void:
 			if top.has_method("unbind"):
 				top.unbind()
 			top.queue_free()
+	if Mc.game != null and Mc.game.is_paused():
+		Mc.game.resume()
 	_release_block()
 	for t in _toasts:
 		var node: Control = t.get("node")

@@ -861,9 +861,17 @@ func add_xp(points: int) -> void:
 	_xp_points += points
 	var curve_v: Variant = Rule.value(&"xp_level_curve")
 	var curve: Array = curve_v if curve_v is Array else []
-	while _xp_level < curve.size() and _xp_points >= int(curve[_xp_level]):
-		_xp_points -= int(curve[_xp_level])
-		_xp_level += 1
+	if points >= 0:
+		while _xp_level < curve.size() and _xp_points >= int(curve[_xp_level]):
+			_xp_points -= int(curve[_xp_level])
+			_xp_level += 1
+	else:
+		while _xp_points < 0 and _xp_level > 0:
+			_xp_level -= 1
+			var step := int(curve[mini(_xp_level, curve.size() - 1)]) if not curve.is_empty() else 1
+			_xp_points += maxi(1, step)
+		if _xp_points < 0:
+			_xp_points = 0
 	stats_changed.emit(self)
 
 func look_target() -> McRayHit:

@@ -44,6 +44,7 @@ var _press: Dictionary = {}
 var _touch_rects: Dictionary = {}
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for act: StringName in InputMap.get_actions():
 		var s := String(act)
 		if s.begins_with("mc_"):

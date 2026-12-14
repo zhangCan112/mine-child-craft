@@ -13,6 +13,7 @@ var _player: McPlayer = null
 var _grab_host: Control = null
 var _own_grab: bool = false
 var _crafted: Array = []
+var _craft_sub: int = -1
 
 func before_each() -> void:
 	assert_true(Mc.packs.load(VANILLA))
@@ -30,6 +31,10 @@ func before_each() -> void:
 	_crafted = []
 
 func after_each() -> void:
+	if _craft_sub >= 0:
+		Mc.events.off(_craft_sub)
+		_craft_sub = -1
+	Mc.events.off_all(self)
 	Mc.game.player = null
 	if _screen != null and is_instance_valid(_screen):
 		_screen.unbind()
@@ -71,7 +76,7 @@ func test_crafting_base_result() -> void:
 		assert_eq(String(item.item_type.name), "minecraft:wooden_pickaxe", "产物 id（item_type.name = 注册 id）")
 
 func test_take_consumes_and_emits() -> void:
-	Mc.events.on(&"recipe_crafted", func(recipe, count) -> void: _crafted.append([recipe, count]))
+	_craft_sub = Mc.events.on(&"recipe_crafted", func(recipe, count) -> void: _crafted.append([recipe, count]))
 	await _open(CraftingScene)
 	var result: InventoryView = _screen.get_node("Result")
 	var counts := {0: PLANKS, 1: PLANKS, 2: PLANKS, 4: STICK, 7: STICK}

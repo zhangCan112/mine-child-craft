@@ -14,6 +14,12 @@ var _chat_sub: int = -1
 func _ready() -> void:
 	_chat_sub = Mc.events.on(&"chat_command", _on_chat_command)
 	_input.text_submitted.connect(_on_text_submitted)
+	var send_btn := get_node_or_null("BtnSend") as Button
+	if send_btn != null:
+		send_btn.pressed.connect(func() -> void: _on_text_submitted(_input.text))
+	var close_btn := get_node_or_null("BtnClose") as Button
+	if close_btn != null:
+		close_btn.pressed.connect(func() -> void: Mc.hud.close(self))
 	_input.grab_focus()
 
 func _exit_tree() -> void:

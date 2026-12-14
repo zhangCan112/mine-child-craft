@@ -1,0 +1,68 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_screen.gd" id="1_scr"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
+
+[sub_resource type="Resource" id="inv_hopper"]
+script = ExtResource("3_inv")
+width = 5
+
+[sub_resource type="Resource" id="inv_main"]
+script = ExtResource("4_grid")
+width = 9
+height = 3
+
+[sub_resource type="StyleBoxFlat" id="sb_black"]
+bg_color = Color(0, 0, 0, 1)
+
+[node name="HopperBase" type="Control"]
+offset_right = 176.0
+offset_bottom = 133.0
+script = ExtResource("1_scr")
+screen_id = &"hopper"
+
+[node name="Panel" type="Panel" parent="."]
+offset_right = 176.0
+offset_bottom = 133.0
+theme_override_styles/panel = SubResource("sb_black")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 4.0
+offset_right = 120.0
+offset_bottom = 16.0
+text = "漏斗"
+vertical_alignment = 1
+
+[node name="Main" type="Control" parent="."]
+offset_left = 44.0
+offset_top = 20.0
+offset_right = 134.0
+offset_bottom = 38.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_hopper")
+cell_size = Vector2(18, 18)
+
+[node name="PlayerMain" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 51.0
+offset_right = 170.0
+offset_bottom = 105.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)
+
+[node name="Hotbar" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 109.0
+offset_right = 170.0
+offset_bottom = 127.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)

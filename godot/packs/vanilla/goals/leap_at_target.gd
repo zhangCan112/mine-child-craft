@@ -39,7 +39,7 @@ func can_continue(e: McEntity) -> bool:
 
 func start(e: McEntity) -> void:
 	_leap(e)
-	var cd := int(_RU.number(&"spider_leap_cooldown", float(cooldown)))
+	var cd := _RU.scale_ticks(int(_RU.number(&"spider_leap_cooldown", float(cooldown))), e)
 	if Mc.clock != null:
 		e.data[&"leap_cd_until"] = int(Mc.clock.tick_count) + cd
 	e.data[&"leap_cd"] = cd

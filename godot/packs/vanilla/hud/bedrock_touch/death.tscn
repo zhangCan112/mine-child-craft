@@ -5,18 +5,28 @@
 [node name="Death" instance=ExtResource("1_base")]
 
 [node name="Title" parent="."]
+offset_left = -120.0
+offset_top = -88.0
+offset_right = 120.0
+offset_bottom = -68.0
 theme_override_font_sizes/font_size = 16
+
+[node name="Score" parent="."]
+offset_left = -120.0
+offset_top = -62.0
+offset_right = 120.0
+offset_bottom = -46.0
 
 [node name="BtnRespawn" parent="."]
 custom_minimum_size = Vector2(240, 48)
-offset_left = -173.0
-offset_top = -64.0
-offset_right = 67.0
-offset_bottom = -16.0
+offset_left = -120.0
+offset_top = -40.0
+offset_right = 120.0
+offset_bottom = 8.0
 
 [node name="BtnQuit" parent="."]
 custom_minimum_size = Vector2(240, 48)
-offset_left = -173.0
-offset_top = -8.0
-offset_right = 67.0
-offset_bottom = 40.0
+offset_left = -120.0
+offset_top = 16.0
+offset_right = 120.0
+offset_bottom = 64.0

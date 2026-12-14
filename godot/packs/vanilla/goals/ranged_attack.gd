@@ -69,7 +69,7 @@ func can_continue(e: McEntity) -> bool:
 	return true
 
 func start(e: McEntity) -> void:
-	e.data[&"cd_ranged_attack"] = _cooldown()
+	e.data[&"cd_ranged_attack"] = _cooldown(e)
 	e.play_anim(&"walk")
 	_nav_active = false
 	_repath_cd = 0
@@ -152,7 +152,7 @@ func tick(e: McEntity) -> void:
 				var t_fly := dh / (sp / 20.0)
 				shoot_dir = (aim - eye + Vector3(0, 0.5 * g * t_fly * t_fly, 0)).normalized()
 		_shoot(e, eye, shoot_dir)
-		e.data[&"cd_ranged_attack"] = _cooldown()
+		e.data[&"cd_ranged_attack"] = _cooldown(e)
 
 func _nav_to_cell(e: McEntity, target: Vector3) -> void:
 	var cell := Vector3i(floori(target.x), 0, floori(target.z))
@@ -211,14 +211,15 @@ func _keep_dist() -> float:
 		return keep_dist
 	return _RU.number(&"ranged_keep_dist", min_dist)
 
-func _cooldown() -> int:
+func _cooldown(e: McEntity) -> int:
+	var base := int(_RU.number(&"ranged_cooldown", float(cooldown)))
 	if projectile == &"minecraft:splash_potion":
-		return int(_RU.number(&"witch_throw_cooldown", float(cooldown)))
-	if projectile == &"minecraft:llama_spit":
-		return int(_RU.number(&"spit_cooldown", float(cooldown)))
-	if cooldown != 60 and cooldown > 0:
-		return cooldown
-	return int(_RU.number(&"ranged_cooldown", float(cooldown)))
+		base = int(_RU.number(&"witch_throw_cooldown", float(cooldown)))
+	elif projectile == &"minecraft:llama_spit":
+		base = int(_RU.number(&"spit_cooldown", float(cooldown)))
+	elif cooldown != 60 and cooldown > 0:
+		base = cooldown
+	return _RU.scale_ticks(base, e)
 
 func _melee_dist() -> float:
 	return _RU.number(&"skeleton_melee_dist", 0.0)
@@ -227,7 +228,7 @@ func _melee_cooldown(e: McEntity) -> int:
 	var s := _RU.entry(&"mob_attack_speed", e.def.id, 1.0)
 	if s <= 0.0:
 		s = 1.0
-	return int(20.0 / s)
+	return _RU.scale_ticks(int(20.0 / s), e)
 
 func _alive(n: Node) -> bool:
 	if n == null or not is_instance_valid(n):

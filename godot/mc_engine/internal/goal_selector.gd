@@ -1,5 +1,7 @@
 extends RefCounted
 
+const _AiTuning := preload("res://mc_engine/internal/ai_tuning.gd")
+
 const EVAL_INTERVAL := 2
 
 var _slots: Array[Dictionary] = []
@@ -27,7 +29,8 @@ func tick(e: McEntity) -> void:
 		if s.running and not (s.goal as McGoal).can_continue(e):
 			(s.goal as McGoal).stop(e)
 			s.running = false
-	if (Mc.clock.tick_count + e._seq) % EVAL_INTERVAL == 0:
+	var iv := _AiTuning.eval_interval(e, EVAL_INTERVAL)
+	if iv > 0 and (Mc.clock.tick_count + e._seq) % iv == 0:
 		_decide(e)
 	for s in _slots:
 		if s.running:

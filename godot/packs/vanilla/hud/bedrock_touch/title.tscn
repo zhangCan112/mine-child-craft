@@ -1,0 +1,99 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/title_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+
+[node name="Title" instance=ExtResource("1_base")]
+
+[node name="Title" parent="PanelMain"]
+offset_left = -128.0
+offset_top = -96.0
+offset_right = 128.0
+offset_bottom = -82.0
+
+[node name="Notice" parent="PanelMain"]
+offset_left = -128.0
+offset_top = -82.0
+offset_right = 128.0
+offset_bottom = -70.0
+
+[node name="SlotList" parent="PanelMain"]
+offset_left = -128.0
+offset_top = -70.0
+offset_right = 128.0
+offset_bottom = -36.0
+
+[node name="BtnPlay" parent="PanelMain"]
+custom_minimum_size = Vector2(120, 48)
+offset_left = -128.0
+offset_top = -32.0
+offset_right = -4.0
+offset_bottom = 16.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 12
+
+[node name="BtnNew" parent="PanelMain"]
+custom_minimum_size = Vector2(120, 48)
+offset_left = 4.0
+offset_top = -32.0
+offset_right = 128.0
+offset_bottom = 16.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 12
+
+[node name="BtnDelete" parent="PanelMain"]
+custom_minimum_size = Vector2(80, 48)
+offset_left = -128.0
+offset_top = 22.0
+offset_right = -46.0
+offset_bottom = 70.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+
+[node name="BtnExport" parent="PanelMain"]
+custom_minimum_size = Vector2(80, 48)
+offset_left = -41.0
+offset_top = 22.0
+offset_right = 41.0
+offset_bottom = 70.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+
+[node name="BtnImport" parent="PanelMain"]
+custom_minimum_size = Vector2(80, 48)
+offset_left = 46.0
+offset_top = 22.0
+offset_right = 128.0
+offset_bottom = 70.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+
+[node name="SeedEdit" parent="PanelNew"]
+offset_left = -120.0
+offset_top = -74.0
+offset_right = 120.0
+offset_bottom = -46.0
+
+[node name="ModeSelect" parent="PanelNew"]
+offset_left = -120.0
+offset_top = -40.0
+offset_right = 120.0
+offset_bottom = -12.0
+
+[node name="BtnCreate" parent="PanelNew"]
+custom_minimum_size = Vector2(116, 48)
+offset_left = -120.0
+offset_top = 0.0
+offset_right = -4.0
+offset_bottom = 48.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 12
+
+[node name="BtnCancel" parent="PanelNew"]
+custom_minimum_size = Vector2(116, 48)
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 120.0
+offset_bottom = 48.0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 12

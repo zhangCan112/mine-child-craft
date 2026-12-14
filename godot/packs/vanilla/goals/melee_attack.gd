@@ -210,7 +210,7 @@ func _cooldown(e: McEntity) -> int:
 	var speed := _RU.entry(&"mob_attack_speed", e.def.id, 1.0)
 	if speed <= 0.0:
 		speed = 1.0
-	return int(20.0 / speed)
+	return _RU.scale_ticks(int(20.0 / speed), e)
 
 func _alive(n: Node) -> bool:
 	if n == null or not is_instance_valid(n):

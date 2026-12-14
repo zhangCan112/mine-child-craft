@@ -307,6 +307,12 @@ const _DEFAULTS := {
 	&"wither_max_health": 0,
 	&"wither_regen_per_tick": 0,
 	&"advancements": {},
+	&"ai_speed_scale": 1.0,
+	&"ai_move_speed_scale": 1.0,
+	&"ai_reaction_scale": 1.0,
+	&"ai_entity_overrides": {},
+	&"enchant_lapis_item": "",
+	&"enchant_bookshelf_tag": "",
 }
 
 static var _fast_on: bool = false

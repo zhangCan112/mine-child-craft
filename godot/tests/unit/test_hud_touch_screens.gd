@@ -86,8 +86,8 @@ func test_01_inventory_layout() -> void:
 	var screen := await _open_screen(&"inventory")
 	assert_true(screen.scene_file_path.contains("bedrock_touch/inventory"),
 		"根 = bedrock 皮肤场景（%s）" % screen.scene_file_path)
-	assert_eq(InventoryView.get_instances().size(), 4, "4 个 InventoryView（盔甲占位 Panel 不算）")
-	assert_eq((screen.get_node("Craft") as InventoryView).cell_size, Vector2(32, 32), "Craft 槽 32")
+	assert_eq(InventoryView.get_instances().size(), 9, "9 个 InventoryView（含 4 护甲槽 + 1 副手槽）")
+	assert_eq((screen.get_node("Craft") as InventoryView).cell_size, Vector2(24, 24), "Craft 槽 24")
 	assert_eq((screen.get_node("Main") as InventoryView).cell_size, Vector2(28, 28), "Main 槽 28")
 	assert_eq((screen.get_node("Hotbar") as InventoryView).cell_size, Vector2(28, 28), "Hotbar 槽 28")
 	var panel: Control = screen.get_node("Panel")
@@ -198,7 +198,8 @@ func test_06_hotbar_drag_out_drop() -> void:
 	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:apple", 3))
 	p.selected_slot = 0
 	await get_tree().process_frame
-	var before := Mc.entities.all().size()
+	var before := Mc.entities.all().filter(func(e: McEntity) -> bool:
+		return e.def != null and e.def.id == &"mc:item").size()
 	while int(p._f) != -1:
 		await get_tree().physics_frame
 	var start: Vector2 = _Layout.touch_slot_rect(_canvas(), 0).get_center()
@@ -210,7 +211,9 @@ func test_06_hotbar_drag_out_drop() -> void:
 	hotbar._on_slot_input(0, drag)
 	hotbar._on_slot_input(0, _touch_ev(end_pos, false))
 	await _ticks(2)
-	assert_eq(Mc.entities.all().size(), before + 1, "多 1 个丢弃实体")
+	var after := Mc.entities.all().filter(func(e: McEntity) -> bool:
+		return e.def != null and e.def.id == &"mc:item").size()
+	assert_eq(after, before + 1, "多 1 个丢弃实体")
 	var found := false
 	for e in Mc.entities.all():
 		if e.def != null and e.def.id == &"mc:item":

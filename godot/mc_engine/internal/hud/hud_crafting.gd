@@ -1,5 +1,7 @@
 extends RefCounted
 
+const _Ops := preload("res://mc_engine/internal/container_ops.gd")
+
 var _craft: McInventory = null
 var _width := 2
 var _result: McInventory = null
@@ -8,6 +10,7 @@ var _recipe: McRecipe = null
 var _busy := false
 var _had_result := false
 var _consume_queued := false
+var _shift_pending := false
 
 func setup(craft_inv: McInventory, width: int, result_inv: McInventory,
 		player_inventory: McInventory) -> void:
@@ -61,10 +64,24 @@ func _on_result_changed() -> void:
 	else:
 		_had_result = now_has
 
+func mark_shift_transfer() -> void:
+	_shift_pending = true
+
+func clear_shift_transfer() -> void:
+	_shift_pending = false
+
 func _consume() -> void:
 	_consume_queued = false
-	_busy = true
+	var do_shift := _shift_pending
+	_shift_pending = false
 	var recipe := _recipe
+	if recipe == null:
+		_refresh()
+		return
+	if not _result.get_slot(0).is_empty():
+		_had_result = true
+		return
+	_busy = true
 	for i in range(_width * _width):
 		var st := _craft.get_slot(i)
 		if st.is_empty():
@@ -77,3 +94,42 @@ func _consume() -> void:
 	Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
 	_busy = false
 	_refresh()
+	if do_shift:
+		craft_all()
+
+func craft_all() -> int:
+	if _craft == null or _player_inventory == null or _recipe == null:
+		return 0
+	var recipe := _recipe
+	var grid := _snapshot()
+	_busy = true
+	var made := _Ops.shift_craft_all(grid, _width, _player_inventory)
+	if made > 0:
+		for i in range(_width * _width):
+			_craft.set_slot(i, grid[i])
+		for _k in range(made):
+			Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
+	_busy = false
+	_refresh()
+	return made
+
+func craft_one_to_player() -> bool:
+	if _craft == null or _player_inventory == null or _recipe == null:
+		return false
+	var recipe := _recipe
+	if _Ops.room_for(_player_inventory, recipe.result_id, recipe.result_count, {}) < recipe.result_count:
+		return false
+	_busy = true
+	for i in range(_width * _width):
+		var st := _craft.get_slot(i)
+		if st.is_empty():
+			continue
+		if st.count <= 1:
+			_craft.set_slot(i, McStack.new())
+		else:
+			_craft.set_slot(i, st.with_count(st.count - 1))
+	_player_inventory.add(Mc.items.stack(recipe.result_id, recipe.result_count))
+	Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
+	_busy = false
+	_refresh()
+	return true

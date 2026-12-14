@@ -8,6 +8,7 @@ const _OneShot := preload("res://mc_engine/internal/one_shot.gd")
 const _VolumeDda := preload("res://mc_engine/internal/volume_dda.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
+const _BrewingRuntime := preload("res://mc_engine/internal/brewing_runtime.gd")
 const _BreakSettlement := preload("res://mc_engine/internal/break_settlement.gd")
 const _FluidEngine := preload("res://mc_engine/internal/fluid_engine.gd")
 const _ParticleEngine := preload("res://mc_engine/internal/particle_engine.gd")
@@ -73,6 +74,7 @@ var _ready_waiters: Dictionary = {}
 var _bridge = null
 
 var _block_updates = null
+var _brewing = null
 var _fluid_engine = null
 var _random_tick = null
 var _particles = null
@@ -121,6 +123,7 @@ const _STAGE_RANK: Dictionary = {
 func _ready() -> void:
 	_NavCache.bind_world(self, _columns)
 	_block_updates = _BlockUpdates.new(self)
+	_brewing = _BrewingRuntime.new(self)
 	_fluid_engine = _FluidEngine.new()
 	_random_tick = _RandomTick.new()
 	_particles = _ParticleEngine.new()
@@ -281,6 +284,8 @@ func _on_tick(_n: int) -> void:
 	_apply_camera_far()
 	_update_underwater_visual()
 	_block_updates.process_tick()
+	if _brewing != null:
+		_brewing.tick()
 	_fluid_engine.process_tick(Mc.clock.tick_count)
 	if _random_tick != null:
 		_ensure_rng()
@@ -450,6 +455,8 @@ func _flush_edits() -> void:
 		if e.old.def_id != e.new.def_id:
 			_block_data.erase(e.pos)
 		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit)
+		if _brewing != null:
+			_brewing.on_edit(e.pos, e.old, e.new)
 		if has_fluid_rules:
 			_fluid_engine.on_edit(e.pos, e.old, e.new, fluid_rules)
 
@@ -598,6 +605,8 @@ func get_container(pos: Vector3i) -> McInventory:
 		return _containers[pos]
 	var inv := McInventory.new((st.def() as McBlockDef).inventory_size)
 	_containers[pos] = inv
+	if _brewing != null and _brewing.is_brewing(st):
+		_brewing.watch(pos)
 	return inv
 
 func _is_container(st) -> bool:
@@ -639,6 +648,8 @@ func switch_layer(id: StringName) -> bool:
 	_pending_edits.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _brewing != null:
+		_brewing.clear()
 	_fluid_engine.clear()
 	_light_cols.clear()
 	_light_block.clear()
@@ -994,6 +1005,8 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_ensure_atlas()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _brewing != null:
+		_brewing.clear()
 	_fluid_engine.clear()
 	_particles.clear()
 	_outline.clear()
@@ -1036,6 +1049,8 @@ func _end() -> void:
 	_light_block.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _brewing != null:
+		_brewing.clear()
 	_fluid_engine.clear()
 	_particles.clear()
 	_outline.clear()

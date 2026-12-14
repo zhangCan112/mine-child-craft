@@ -155,9 +155,10 @@ func _ready():
 ## Sets the displayed stack.
 func update_stack(new_stack: ItemStack, unit_size: Vector2 = unit_size, show_background = false):
 	super(new_stack, unit_size, false)
-	drop_surface_node.visible = visible
 	visible = new_stack != null
-	if !visible:
+	if is_instance_valid(drop_surface_node):
+		drop_surface_node.visible = visible
+	if !visible && hide_cursor:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 ## Grabs a stack, removing it from its inventory.
@@ -446,6 +447,9 @@ func _on_visibility_changed():
 
 	elif parent is CanvasLayer:
 		v = parent.visible
+
+	elif parent is Viewport:
+		v = true
 
 	set_process_input(v && visible)
 	if !v && stack != null:

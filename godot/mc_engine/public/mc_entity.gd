@@ -15,6 +15,7 @@ const _FallingTnt := preload("res://mc_engine/internal/falling_tnt.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+const _AiTuning := preload("res://mc_engine/internal/ai_tuning.gd")
 
 static var _mr_tick: int = -1
 static var _mr_rev: int = -1
@@ -75,6 +76,10 @@ static func _mob_rules() -> Dictionary:
 		"desp_chance": float(_Rule.value(&"despawn_chance")),
 		"burn_sky": int(_Rule.value(&"daylight_burn_sky_light")),
 		"g_drag": float(_Rule.value(&"ground_drag")),
+		"ai_speed": float(_Rule.value(&"ai_speed_scale")),
+		"ai_move": float(_Rule.value(&"ai_move_speed_scale")),
+		"ai_react": float(_Rule.value(&"ai_reaction_scale")),
+		"ai_overrides": _Rule.value(&"ai_entity_overrides"),
 	}
 	if t_now > 0:
 		_mr_tick = t_now
@@ -322,7 +327,7 @@ func _integrate() -> void:
 				return
 	_idle = false
 	var mr := _mob_rules()
-	var mult := _speed_mult()
+	var mult := _speed_mult() * _ai_move_scale(mr)
 	if def.physics_kind == &"flyer":
 		var w: Vector3 = _wish
 		if has_w3:
@@ -413,6 +418,18 @@ func _speed_mult() -> float:
 		return maxf(float(v), 0.0) * em * bm
 	return em * bm
 
+func _ai_move_scale(mr: Dictionary = {}) -> float:
+	if mr.is_empty():
+		return _AiTuning.move_scale(self)
+	return _AiTuning.move_scale(self, float(mr["ai_speed"]), float(mr["ai_move"]),
+		mr["ai_overrides"])
+
+func _ai_reaction_scale(mr: Dictionary = {}) -> float:
+	if mr.is_empty():
+		return _AiTuning.reaction_scale(self)
+	return _AiTuning.reaction_scale(self, float(mr["ai_speed"]), float(mr["ai_react"]),
+		mr["ai_overrides"])
+
 func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 	var flat := Vector3.ZERO
 	var look: Variant = data.get("look_at")
@@ -432,7 +449,8 @@ func _apply_look_at(move_dir: Vector3 = Vector3.ZERO) -> void:
 	if flat.length() > 0.01 and not head_only:
 		var want := atan2(-flat.x, -flat.z)
 		var diff := wrapf(want - rotation.y, -PI, PI)
-		var step := PI / float(4)
+		var r_scale := clampf(_ai_reaction_scale(_mob_rules()), float(1) / float(8), float(4))
+		var step := clampf((PI / float(4)) * r_scale, PI / float(16), PI)
 		rotation.y += clampf(diff, -step, step)
 	_head_look(look if look is Vector3 else null)
 	_flyer_pitch()

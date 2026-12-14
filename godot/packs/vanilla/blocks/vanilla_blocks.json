@@ -2085,7 +2085,7 @@
     "variants": [],
     "tint": false,
     "inventory_size": 5,
-    "screen": "",
+    "screen": "hopper",
     "sound_group": "stone"
   },
   {
@@ -2116,7 +2116,7 @@
     "variants": [],
     "tint": false,
     "inventory_size": 9,
-    "screen": "",
+    "screen": "dispenser",
     "sound_group": "stone"
   },
   {
@@ -2147,7 +2147,7 @@
     "variants": [],
     "tint": false,
     "inventory_size": 9,
-    "screen": "",
+    "screen": "dropper",
     "sound_group": "stone"
   },
   {
@@ -2638,5 +2638,111 @@
     "screen": "",
     "sound_group": "stone",
     "cull_self": false
+  },
+  {
+    "id": "minecraft:enchanting_table",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 5,
+    "blast_resistance": 1200,
+    "light_opacity": 15,
+    "light_emission": 7,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "enchanting",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:anvil",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:anvil"
+    ],
+    "hardness": 5,
+    "blast_resistance": 1200,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "anvil",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:grindstone",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "grindstone",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:brewing_stand",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 1,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 5,
+    "screen": "brewing",
+    "sound_group": "stone"
   }
 ]

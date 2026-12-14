@@ -29,6 +29,7 @@ const BLOCK_SUBSET = [
   'end_stone', 'end_portal_frame', 'dragon_egg',
   'bee_nest', 'beehive', 'bamboo', 'turtle_egg', 'creaking_heart', 'mycelium',
   'pale_oak_log', 'pale_oak_leaves',
+  'enchanting_table', 'anvil', 'grindstone', 'brewing_stand',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -54,6 +55,14 @@ const ITEM_EXTRA = [
   'honeycomb', 'honey_bottle', 'lead',
   'bee_nest', 'beehive', 'turtle_egg', 'creaking_heart', 'mycelium',
   'pale_oak_log', 'pale_oak_leaves',
+  'enchanting_table', 'anvil', 'grindstone', 'brewing_stand',
+  'bookshelf', 'obsidian', 'hopper', 'dispenser', 'dropper',
+  'enchanted_book', 'book', 'paper', 'blaze_powder', 'blaze_rod', 'nether_wart', 'potion',
+  'ghast_tear', 'magma_cream', 'fermented_spider_eye', 'glistering_melon_slice',
+  'leather_helmet', 'leather_chestplate', 'leather_leggings', 'leather_boots',
+  'iron_helmet', 'iron_chestplate', 'iron_leggings', 'iron_boots',
+  'diamond_helmet', 'diamond_chestplate', 'diamond_leggings', 'diamond_boots',
+  'shield',
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
@@ -62,6 +71,7 @@ const ITEM_ICON_ALIAS = {
   oak_stairs: 'block/oak_planks',
   oak_fence: 'block/oak_planks',
   crossbow: 'item/crossbow_standby',
+  shield: 'gui/sprites/container/slot/shield',
 };
 const GENERATED_ITEM_ICONS = new Set([
   'chest', 'white_wool', 'bee_nest', 'beehive', 'turtle_egg',
@@ -73,6 +83,19 @@ const ITEM_OVERRIDES = {
   bow: {tool: {type: 'bow'}, durability: 384},
   trident: {tool: {type: 'trident', attack_damage: 9, attack_speed: 1.1}, durability: 250},
   crossbow: {tool: {type: 'crossbow'}, durability: 465},
+  shield: {tool: {type: 'shield'}, durability: 336},
+  leather_helmet: {tool: {type: 'armor', slot: 'helmet'}, durability: 55},
+  leather_chestplate: {tool: {type: 'armor', slot: 'chestplate'}, durability: 80},
+  leather_leggings: {tool: {type: 'armor', slot: 'leggings'}, durability: 75},
+  leather_boots: {tool: {type: 'armor', slot: 'boots'}, durability: 65},
+  iron_helmet: {tool: {type: 'armor', slot: 'helmet'}, durability: 165},
+  iron_chestplate: {tool: {type: 'armor', slot: 'chestplate'}, durability: 240},
+  iron_leggings: {tool: {type: 'armor', slot: 'leggings'}, durability: 225},
+  iron_boots: {tool: {type: 'armor', slot: 'boots'}, durability: 195},
+  diamond_helmet: {tool: {type: 'armor', slot: 'helmet'}, durability: 363},
+  diamond_chestplate: {tool: {type: 'armor', slot: 'chestplate'}, durability: 528},
+  diamond_leggings: {tool: {type: 'armor', slot: 'leggings'}, durability: 495},
+  diamond_boots: {tool: {type: 'armor', slot: 'boots'}, durability: 429},
 };
 const BOX_RENDER = new Set(['chest']);
 const ITEM_SUBSET = [
@@ -117,6 +140,8 @@ const PROPERTIES = {
   beehive: {honey_level: [0, 1, 2, 3, 4, 5]},
   turtle_egg: {hatch: [0, 1, 2], eggs: [1, 2, 3, 4]},
   creaking_heart: {active: ['false', 'true']},
+  anvil: {facing: ['north', 'south', 'west', 'east']},
+  grindstone: {facing: ['north', 'south', 'west', 'east']},
 };
 const TINT = new Set([
   'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',
@@ -244,10 +269,20 @@ function bake() {
     const shape = Array.isArray(shapeRaw) ? shapeRaw[0] : shapeRaw;
     const override = BLOCK_OVERRIDES[name];
     if (typeof shape !== 'number') throw new Error(`${name} collisionShape 数据缺失`);
-    const HITBOX_FULL_OK = new Set(['chest', 'piston', 'sticky_piston', 'honey_block', 'hopper']);
+    const HITBOX_FULL_OK = new Set([
+      'chest', 'piston', 'sticky_piston', 'honey_block', 'hopper',
+      'enchanting_table', 'anvil', 'grindstone', 'brewing_stand',
+    ]);
     if (override === undefined && shape !== 1 && shape !== 0 && !HITBOX_FULL_OK.has(name)) throw new Error(`${name} collisionShape=${shape} 非本票口径`);
     const defTags = [...new Set([...(tags.get(name) || []), ...(EXTRA_TAGS[name] ?? [])])].sort();
     const isCross = CROSS_FLOOR.has(name);
+    const STATION_INV = {furnace: 3, chest: 27, hopper: 5, dispenser: 9, dropper: 9, brewing_stand: 5};
+    const STATION_SCREEN = {
+      crafting_table: 'crafting', furnace: 'furnace', chest: 'chest',
+      hopper: 'hopper', dispenser: 'dispenser', dropper: 'dropper',
+      enchanting_table: 'enchanting', anvil: 'anvil', grindstone: 'grindstone',
+      brewing_stand: 'brewing',
+    };
     blockDefs.push({
       id: `minecraft:${name}`,
       properties: PROPERTIES[name] !== undefined ? PROPERTIES[name] : {},
@@ -265,11 +300,8 @@ function bake() {
       visual: null,
       variants: [],
       tint: TINT.has(name),
-      inventory_size: name === 'furnace' ? 3
-        : (name === 'chest' ? 27
-          : (name === 'hopper' ? 5
-            : ((name === 'dispenser' || name === 'dropper') ? 9 : 0))),
-      screen: name === 'crafting_table' ? 'crafting' : (name === 'furnace' ? 'furnace' : (name === 'chest' ? 'chest' : '')),
+      inventory_size: STATION_INV[name] ?? 0,
+      screen: STATION_SCREEN[name] ?? '',
       sound_group: sound_group(name, e.material),
     });
     if (NO_CULL_SELF.has(name)) blockDefs[blockDefs.length - 1].cull_self = false;

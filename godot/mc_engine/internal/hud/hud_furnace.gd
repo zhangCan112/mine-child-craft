@@ -66,6 +66,11 @@ func bind(model) -> void:
 	_connect_grabbed()
 	_connect_tooltips()
 	_connect_qt_filter()
+	_ensure_chrome()
+	_layout_screen()
+
+func _extra_view_paths() -> Array[String]:
+	return ["Input", "Fuel", "Output"]
 
 func unbind() -> void:
 	super.unbind()

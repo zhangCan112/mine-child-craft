@@ -338,8 +338,11 @@ func test_phantom() -> void:
 	assert_true(bool(e.data.get("diving", false)), "目标 ≤ 12 格 → diving")
 	var w: Vector3 = e.data.get("wish3d", Vector3.ZERO)
 	assert_true(w.y < 0.0, "wish3d.y < 0（俯冲，%f）" % w.y)
+	var ai_mv := float(Mc.hooks.get_hook(&"rule").call(&"ai_move_speed_scale", 1.0))
+	var expect := 0.25 * 2.0 * ai_mv
 	var speed_per_tick := e.velocity.length() / 20.0
-	assert_almost_eq(speed_per_tick, 0.5, 0.15, "速度 ≈ 0.25 × 2.0 格/刻（%f）" % speed_per_tick)
+	assert_almost_eq(speed_per_tick, expect, maxf(expect * 0.3, 0.08),
+		"速度 ≈ 0.25 × 2.0 × ai_move_speed_scale 格/刻（%f）" % speed_per_tick)
 	var guard := 0
 	while guard < 60 and p.health >= 20.0:
 		await FX.push_ticks(self, 1)

@@ -57,6 +57,10 @@ const FACES = {
   mycelium: {top: 'mycelium_top', side: 'mycelium_side', bottom: 'dirt'},
   pale_oak_log: {top: 'pale_oak_log_top', side: 'pale_oak_log', bottom: 'pale_oak_log_top'},
   pale_oak_leaves: {top: 'pale_oak_leaves', side: 'pale_oak_leaves', bottom: 'pale_oak_leaves'},
+  enchanting_table: {top: 'enchanting_table_top', side: 'enchanting_table_side', bottom: 'enchanting_table_bottom'},
+  anvil: {top: 'anvil_top', side: 'anvil', bottom: 'anvil'},
+  grindstone: {top: 'grindstone_round', side: 'grindstone_side', bottom: 'grindstone_pivot'},
+  brewing_stand: {top: 'brewing_stand_base', side: 'brewing_stand', bottom: 'brewing_stand_base'},
 };
 
 const M3_BLOCKS = new Set([

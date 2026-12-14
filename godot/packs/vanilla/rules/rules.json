@@ -777,6 +777,13 @@
   "bee_sting_death_min": 1000,
   "bee_sting_death_max": 1200,
   "ram_hit_dist": 0.9,
+  "_source_ai_tuning": "Mojang Java 源码推导（MoveControl.java:97 setSpeed → Mob.java:439-441 setZza(speed) → LivingEntity.aiStep zza*=0.98F → LivingEntity.java:2694 getFrictionInfluencedSpeed(0.6)=speed → Entity.java:1775-1785 getInputVector 未归一化直乘 speed ⇒ a=0.98·s²、阻尼 0.546 ⇒ v_bps=20·0.98·s²/0.454=43.172·s²）：僵尸/羊 s=0.23 得 2.284 格/秒 ÷ 引擎线性 4.6 = 0.4965 ≈ 0.5（猪/骷髅/苦力怕 0.25 得 2.698 vs 2.50，牛 0.20 得 1.727 vs 2.00）；方案 A 保持 1.0 为原引擎刻度，VanillaPack 默认 0.5 对齐原版 MC 步行手感",
+  "ai_speed_scale": 1.0,
+  "ai_move_speed_scale": 0.5,
+  "ai_reaction_scale": 1.0,
+  "ai_entity_overrides": {},
+  "enchant_lapis_item": "minecraft:lapis_lazuli",
+  "enchant_bookshelf_tag": "minecraft:enchantment_power_provider",
   "advancements": {
     "mine_wood": {"category": "mined", "key": "minecraft:oak_log", "count": 1, "parent": ""},
     "craft_table": {"category": "crafted", "key": "minecraft:crafting_table", "count": 1, "parent": "mine_wood"},

@@ -12,7 +12,7 @@ script = ExtResource("4_grid")
 width = 2
 height = 2
 
-[sub_resource type="Resource" id="inv_result"]
+[sub_resource type="Resource" id="inv_slot"]
 script = ExtResource("3_inv")
 width = 1
 
@@ -60,7 +60,7 @@ offset_right = 171.0
 offset_bottom = 45.0
 script = ExtResource("2_view")
 item_scene = ExtResource("5_stack")
-inventory = SubResource("inv_result")
+inventory = SubResource("inv_slot")
 interaction_mode = 1
 cell_size = Vector2(18, 18)
 
@@ -70,24 +70,50 @@ offset_top = 8.0
 offset_right = 26.0
 offset_bottom = 80.0
 
-[node name="Slot1" type="Panel" parent="Armor"]
+[node name="Armor0" type="Control" parent="Armor"]
 offset_right = 18.0
 offset_bottom = 18.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
 
-[node name="Slot2" type="Panel" parent="Armor"]
+[node name="Armor1" type="Control" parent="Armor"]
 offset_top = 18.0
 offset_right = 18.0
 offset_bottom = 36.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
 
-[node name="Slot3" type="Panel" parent="Armor"]
+[node name="Armor2" type="Control" parent="Armor"]
 offset_top = 36.0
 offset_right = 18.0
 offset_bottom = 54.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
 
-[node name="Slot4" type="Panel" parent="Armor"]
+[node name="Armor3" type="Control" parent="Armor"]
 offset_top = 54.0
 offset_right = 18.0
 offset_bottom = 72.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
+
+[node name="Offhand" type="Control" parent="."]
+offset_left = 77.0
+offset_top = 62.0
+offset_right = 95.0
+offset_bottom = 80.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
 
 [node name="Preview" type="SubViewportContainer" parent="."]
 offset_left = 25.0

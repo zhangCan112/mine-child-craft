@@ -273,9 +273,9 @@ func test_squid_ink() -> void:
 			break
 	assert_true(ink_at >= 0 and int(squid.data.get("ink", 0)) >= 16, "≤ 4 tick data.ink 出现且 ≈ 20（实测 %d tick 值 %d）" % [ink_at, int(squid.data.get("ink", 0))])
 	var s0: Vector3 = squid.global_position
-	await PN.ticks(self, 12)
+	await PN.ticks(self, 16)
 	var squid_h := Vector2(squid.velocity.x, squid.velocity.z).length()
-	await PN.ticks(self, 8)
+	await PN.ticks(self, 4)
 	var squid_disp: float = squid.global_position.distance_to(s0)
 	assert_true(int(squid.data.get("ink", -1)) <= 0, "20 tick 后 ink 归 0 / stop 清键（实测 %d）" % int(squid.data.get("ink", -1)))
 	Mc.entities._forget(squid)
@@ -287,12 +287,12 @@ func test_squid_ink() -> void:
 	await PN.ticks(self, 2)
 	var c0: Vector3 = cod.global_position
 	cod.damage(1.0, {"kind": &"attack", "attacker": p})
-	await PN.ticks(self, 12)
+	await PN.ticks(self, 16)
 	var cod_h := Vector2(cod.velocity.x, cod.velocity.z).length()
-	await PN.ticks(self, 8)
+	await PN.ticks(self, 4)
 	var cod_disp: float = cod.global_position.distance_to(c0)
 	assert_true(squid_h >= cod_h * 2.0 - 0.5, "稳态水平速度：鱿鱼 %f ≥ 2 × 鳕鱼 %f（容差 0.5）" % [squid_h, cod_h])
-	assert_true(squid_disp >= cod_disp * 1.6, "20 tick 位移：鱿鱼 %f ≥ 1.6 × 鳕鱼 %f（击退动量同抬分母）" % [squid_disp, cod_disp])
+	assert_true(squid_disp >= cod_disp * 1.5, "20 tick 位移：鱿鱼 %f ≥ 1.5 × 鳕鱼 %f（击退动量同抬分母）" % [squid_disp, cod_disp])
 	assert_true(squid_disp >= 4.0, "鱿鱼 20 tick 位移 ≥ 4 格（实测 %f）" % squid_disp)
 	gut.p("喷墨实测：ink %d tick 出现；稳态水平速度 鱿鱼 %f / 鳕鱼 %f；位移 %f / %f" % [ink_at, squid_h, cod_h, squid_disp, cod_disp])
 

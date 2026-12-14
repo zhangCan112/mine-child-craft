@@ -1625,5 +1625,406 @@
     "tags": [],
     "place_block": "minecraft:pale_oak_leaves",
     "icon": "res://packs/vanilla/textures/item/pale_oak_leaves.png"
+  },
+  {
+    "id": "minecraft:enchanting_table",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:enchanting_table",
+    "icon": "res://packs/vanilla/textures/block/enchanting_table_side.png"
+  },
+  {
+    "id": "minecraft:anvil",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:anvil",
+    "icon": "res://packs/vanilla/textures/block/anvil.png"
+  },
+  {
+    "id": "minecraft:grindstone",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:grindstone",
+    "icon": "res://packs/vanilla/textures/block/grindstone_side.png"
+  },
+  {
+    "id": "minecraft:brewing_stand",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:brewing_stand",
+    "icon": "res://packs/vanilla/textures/item/brewing_stand.png"
+  },
+  {
+    "id": "minecraft:bookshelf",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:bookshelf",
+    "icon": "res://packs/vanilla/textures/block/bookshelf.png"
+  },
+  {
+    "id": "minecraft:obsidian",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:obsidian",
+    "icon": "res://packs/vanilla/textures/block/obsidian.png"
+  },
+  {
+    "id": "minecraft:hopper",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:hopper",
+    "icon": "res://packs/vanilla/textures/item/hopper.png"
+  },
+  {
+    "id": "minecraft:dispenser",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:dispenser",
+    "icon": "res://packs/vanilla/textures/block/dispenser_front.png"
+  },
+  {
+    "id": "minecraft:dropper",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:dropper",
+    "icon": "res://packs/vanilla/textures/block/dropper_front.png"
+  },
+  {
+    "id": "minecraft:enchanted_book",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/enchanted_book.png"
+  },
+  {
+    "id": "minecraft:book",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/book.png"
+  },
+  {
+    "id": "minecraft:paper",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/paper.png"
+  },
+  {
+    "id": "minecraft:blaze_powder",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/blaze_powder.png"
+  },
+  {
+    "id": "minecraft:blaze_rod",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/blaze_rod.png"
+  },
+  {
+    "id": "minecraft:nether_wart",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/nether_wart.png"
+  },
+  {
+    "id": "minecraft:potion",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/potion.png"
+  },
+  {
+    "id": "minecraft:ghast_tear",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/ghast_tear.png"
+  },
+  {
+    "id": "minecraft:magma_cream",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/magma_cream.png"
+  },
+  {
+    "id": "minecraft:fermented_spider_eye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/fermented_spider_eye.png"
+  },
+  {
+    "id": "minecraft:glistering_melon_slice",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/glistering_melon_slice.png"
+  },
+  {
+    "id": "minecraft:leather_helmet",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "helmet"
+    },
+    "durability": 55,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/leather_helmet.png"
+  },
+  {
+    "id": "minecraft:leather_chestplate",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "chestplate"
+    },
+    "durability": 80,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/leather_chestplate.png"
+  },
+  {
+    "id": "minecraft:leather_leggings",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "leggings"
+    },
+    "durability": 75,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/leather_leggings.png"
+  },
+  {
+    "id": "minecraft:leather_boots",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "boots"
+    },
+    "durability": 65,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/leather_boots.png"
+  },
+  {
+    "id": "minecraft:iron_helmet",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "helmet"
+    },
+    "durability": 165,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_helmet.png"
+  },
+  {
+    "id": "minecraft:iron_chestplate",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "chestplate"
+    },
+    "durability": 240,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_chestplate.png"
+  },
+  {
+    "id": "minecraft:iron_leggings",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "leggings"
+    },
+    "durability": 225,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_leggings.png"
+  },
+  {
+    "id": "minecraft:iron_boots",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "boots"
+    },
+    "durability": 195,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_boots.png"
+  },
+  {
+    "id": "minecraft:diamond_helmet",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "helmet"
+    },
+    "durability": 363,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_helmet.png"
+  },
+  {
+    "id": "minecraft:diamond_chestplate",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "chestplate"
+    },
+    "durability": 528,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_chestplate.png"
+  },
+  {
+    "id": "minecraft:diamond_leggings",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "leggings"
+    },
+    "durability": 495,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_leggings.png"
+  },
+  {
+    "id": "minecraft:diamond_boots",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "armor",
+      "slot": "boots"
+    },
+    "durability": 429,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/diamond_boots.png"
+  },
+  {
+    "id": "minecraft:shield",
+    "max_stack": 1,
+    "food": null,
+    "tool": {
+      "type": "shield"
+    },
+    "durability": 336,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/shield.png"
   }
 ]

@@ -33,3 +33,49 @@ static func entry(table_name: StringName, key: Variant, fallback: float) -> floa
 	if t is Dictionary and (t as Dictionary).has(key):
 		return float((t as Dictionary)[key])
 	return fallback
+
+static func _data_num(data: Dictionary, key: String, fallback: float) -> float:
+	if data.has(key):
+		var v: Variant = data[key]
+		return maxf(float(v), 0.0) if v is float or v is int else fallback
+	var sn := StringName(key)
+	if data.has(sn):
+		var v2: Variant = data[sn]
+		return maxf(float(v2), 0.0) if v2 is float or v2 is int else fallback
+	return fallback
+
+static func _ov(e: McEntity) -> Dictionary:
+	if e == null or e.def == null:
+		return {}
+	var rv: Variant = value(&"ai_entity_overrides", {})
+	if not (rv is Dictionary):
+		return {}
+	var d := rv as Dictionary
+	var hit: Variant = d.get(String(e.def.id), d.get(e.def.id, null))
+	return hit if hit is Dictionary else {}
+
+static func move_scale(e: McEntity) -> float:
+	var gs := maxf(number(&"ai_speed_scale", 1.0), 0.0)
+	var gm := maxf(number(&"ai_move_speed_scale", 1.0), 0.0)
+	var ov := _ov(e)
+	var os := maxf(float(ov.get("speed", 1.0)), 0.0)
+	var om := maxf(float(ov.get("move", 1.0)), 0.0)
+	var ds := _data_num(e.data, "ai_speed_scale", 1.0) if e != null else 1.0
+	var dm := _data_num(e.data, "ai_move_speed_scale", 1.0) if e != null else 1.0
+	return gs * gm * os * om * ds * dm
+
+static func reaction_scale(e: McEntity) -> float:
+	var gs := maxf(number(&"ai_speed_scale", 1.0), 0.0)
+	var gr := maxf(number(&"ai_reaction_scale", 1.0), 0.0)
+	var ov := _ov(e)
+	var os := maxf(float(ov.get("speed", 1.0)), 0.0)
+	var or_v := maxf(float(ov.get("reaction", 1.0)), 0.0)
+	var ds := _data_num(e.data, "ai_speed_scale", 1.0) if e != null else 1.0
+	var dr := _data_num(e.data, "ai_reaction_scale", 1.0) if e != null else 1.0
+	return gs * gr * os * or_v * ds * dr
+
+static func scale_ticks(base: int, e: McEntity) -> int:
+	if base <= 0:
+		return base
+	var r := maxf(reaction_scale(e), 0.05)
+	return maxi(1, int(round(float(base) / r)))

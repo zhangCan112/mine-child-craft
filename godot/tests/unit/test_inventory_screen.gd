@@ -105,7 +105,7 @@ func test_01_e_open_esc_close() -> void:
 	await _ticks(1)
 	assert_eq(Mc.hud._stack.size(), 1, "E 开屏 → 栈 1")
 	assert_eq(Mc.hud._stack.back().screen_id, &"inventory", "栈顶 screen_id")
-	assert_eq(InventoryView.get_instances().size(), 4, "4 个 InventoryView")
+	assert_eq(InventoryView.get_instances().size(), 9, "9 个 InventoryView（含 4 护甲槽 + 1 副手槽）")
 	assert_true(Mc.hud._stack.back() is _ScreenScript, "栈顶脚本 = hud_screen.gd")
 	assert_eq(Mc.hud._current_skin, &"java_desktop", "vanilla 皮肤激活")
 	var ev2 := InputEventAction.new()

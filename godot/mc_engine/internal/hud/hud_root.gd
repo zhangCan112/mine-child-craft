@@ -8,15 +8,18 @@ var viewport: SubViewport = null
 var _container: SubViewportContainer = null
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 	_container = SubViewportContainer.new()
 	_container.name = "ViewportContainer"
+	_container.process_mode = Node.PROCESS_MODE_ALWAYS
 	_container.stretch = false
-	_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_container.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_container)
 	viewport = SubViewport.new()
 	viewport.name = "HudViewport"
+	viewport.process_mode = Node.PROCESS_MODE_ALWAYS
+	viewport.gui_embed_subwindows = true
 	viewport.transparent_bg = true
 	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_container.add_child(viewport)
@@ -25,8 +28,10 @@ func _ready() -> void:
 	overlay.name = "WaterOverlay"
 	overlay.visible = false
 	viewport.add_child(overlay)
-	var grabbed: Node = load("res://addons/wyvernbox_prefabs/grabbed_item_stack_view.tscn").instantiate()
-	_container.add_child(grabbed)
+	var grabbed: Control = load("res://addons/wyvernbox_prefabs/grabbed_item_stack_view.tscn").instantiate()
+	grabbed.process_mode = Node.PROCESS_MODE_ALWAYS
+	grabbed.z_index = 60
+	viewport.add_child(grabbed)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 	_Settings.shared().changed.connect(_layout)
@@ -43,7 +48,10 @@ func _layout() -> void:
 	var s := _Layout.gui_scale(win, _Settings.gui_scale())
 	_write_parent_s(s)
 	_container.stretch = false
-	viewport.size = Vector2(_Layout.canvas_size(win, s))
+	var csize := _Layout.canvas_size(win, s)
+	viewport.size = csize
+	_container.position = Vector2.ZERO
+	_container.size = Vector2(csize)
 	var k := float(s) / float(r)
 	_container.scale = Vector2(k, k)
 

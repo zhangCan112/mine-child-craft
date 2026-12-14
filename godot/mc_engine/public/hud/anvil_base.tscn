@@ -1,0 +1,109 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/hud_anvil.gd" id="1_scr"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventory_view.gd" id="2_view"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/inventory.gd" id="3_inv"]
+[ext_resource type="Script" path="res://addons/wyvernbox/inventories/grid_inventory.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/item_stack_view_mc.tscn" id="5_stack"]
+
+[sub_resource type="Resource" id="inv_slot"]
+script = ExtResource("3_inv")
+width = 1
+
+[sub_resource type="Resource" id="inv_main"]
+script = ExtResource("4_grid")
+width = 9
+height = 3
+
+[sub_resource type="StyleBoxFlat" id="sb_black"]
+bg_color = Color(0, 0, 0, 1)
+
+[node name="AnvilBase" type="Control"]
+offset_right = 176.0
+offset_bottom = 166.0
+script = ExtResource("1_scr")
+screen_id = &"anvil"
+
+[node name="Panel" type="Panel" parent="."]
+offset_right = 176.0
+offset_bottom = 166.0
+theme_override_styles/panel = SubResource("sb_black")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 4.0
+offset_right = 148.0
+offset_bottom = 16.0
+text = "铁砧"
+vertical_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="."]
+offset_left = 60.0
+offset_top = 20.0
+offset_right = 166.0
+offset_bottom = 38.0
+placeholder_text = "重命名..."
+
+[node name="Left" type="Control" parent="."]
+offset_left = 27.0
+offset_top = 47.0
+offset_right = 45.0
+offset_bottom = 65.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
+
+[node name="Right" type="Control" parent="."]
+offset_left = 76.0
+offset_top = 47.0
+offset_right = 94.0
+offset_bottom = 65.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+cell_size = Vector2(18, 18)
+
+[node name="Output" type="Control" parent="."]
+offset_left = 134.0
+offset_top = 47.0
+offset_right = 152.0
+offset_bottom = 65.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_slot")
+interaction_mode = 1
+cell_size = Vector2(18, 18)
+
+[node name="CostLabel" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 68.0
+offset_right = 112.0
+offset_bottom = 82.0
+
+[node name="ApplyBtn" type="Button" parent="."]
+offset_left = 122.0
+offset_top = 66.0
+offset_right = 168.0
+offset_bottom = 82.0
+text = "锻造"
+
+[node name="Main" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 84.0
+offset_right = 170.0
+offset_bottom = 138.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)
+
+[node name="Hotbar" type="Control" parent="."]
+offset_left = 8.0
+offset_top = 142.0
+offset_right = 170.0
+offset_bottom = 160.0
+script = ExtResource("2_view")
+item_scene = ExtResource("5_stack")
+inventory = SubResource("inv_main")
+cell_size = Vector2(18, 18)

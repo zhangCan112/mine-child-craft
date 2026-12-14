@@ -37,6 +37,8 @@ const SHARED_USER_DIR = new Set([
   'test_dimensions_portals.gd',
   'test_advancements_pack_topo.gd',
   'test_m7_endgame_e2e.gd',
+  'test_menu_click_regression.gd',
+  'test_pad_touch_hud_e2e.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -103,6 +105,8 @@ const BASELINE_SEC = {
   'test_w3_variants_visuals.gd': 3, 'test_w5_polish.gd': 1,
   'test_w6_equipment_textures_lightning.gd': 3, 'test_w7_npcs_village.gd': 12,
   'test_w8_ecology_blocks.gd': 5, 'test_w9_overworld_biomes.gd': 3,
+  'test_ai_tuning.gd': 3, 'test_menu_click_regression.gd': 3,
+  'test_pad_touch_hud_e2e.gd': 3, 'test_stations_hud_e2e.gd': 4,
 };
 
 const latestGdMtime = (dir) => {

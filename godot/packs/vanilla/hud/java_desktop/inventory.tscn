@@ -33,6 +33,21 @@ show_backgrounds = false
 [node name="Hotbar" parent="."]
 show_backgrounds = false
 
+[node name="Armor0" parent="Armor"]
+show_backgrounds = false
+
+[node name="Armor1" parent="Armor"]
+show_backgrounds = false
+
+[node name="Armor2" parent="Armor"]
+show_backgrounds = false
+
+[node name="Armor3" parent="Armor"]
+show_backgrounds = false
+
+[node name="Offhand" parent="."]
+show_backgrounds = false
+
 [node name="Preview" parent="."]
 model = ExtResource("4_model")
 texture = ExtResource("5_steve")

@@ -72,8 +72,18 @@ func _fill_options() -> void:
 		_view_dist.set_value_no_signal(float(vd))
 	_skin.clear()
 	if Mc.hud != null:
-		for id: Variant in Mc.hud._skin_ids():
-			_skin.add_item(String(id))
+		var ids: Array = Mc.hud._skin_ids()
+		var want := _Settings.skin()
+		if want == "":
+			want = "bedrock_touch" if Mc.input != null and Mc.input.is_touch else "java_desktop"
+		var sel_idx := 0
+		for i in range(ids.size()):
+			var name_s := String(ids[i])
+			_skin.add_item(name_s)
+			if name_s == want:
+				sel_idx = i
+		if ids.size() > 0:
+			_skin.select(sel_idx)
 
 func _on_back_to_game() -> void:
 	Mc.game.resume()
@@ -145,10 +155,9 @@ func _on_touch_classic_toggled(on: bool) -> void:
 	_Settings.set_key("touch_classic_tap", on)
 	_Settings.save()
 
-func _input(event: InputEvent) -> void:
-	if not _armed or not event.is_action_pressed("mc_pause"):
+func handle_pause_action() -> void:
+	if not _armed:
 		return
-	get_viewport().set_input_as_handled()
 	if _panel_b.visible:
 		_on_done()
 	else:

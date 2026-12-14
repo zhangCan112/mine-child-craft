@@ -23,8 +23,8 @@ func can_continue(e: McEntity) -> bool:
 func _interval(e: McEntity) -> int:
 	var iv := int(_RU.number(interval_key, 40.0))
 	if e.target() != null and is_instance_valid(e.target()):
-		return maxi(iv / 3, 12)
-	return iv
+		return _RU.scale_ticks(maxi(iv / 3, 12), e)
+	return _RU.scale_ticks(iv, e)
 
 func start(e: McEntity) -> void:
 	_hop(e)

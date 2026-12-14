@@ -4,7 +4,11 @@
 [ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
 
 [sub_resource type="StyleBoxFlat" id="sb_panel"]
-bg_color = Color(0.1, 0.1, 0.12, 0.9)
+bg_color = Color(0.1, 0.1, 0.12, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="LabelSettings" id="ls_title"]
 font = ExtResource("2_font")
@@ -24,62 +28,102 @@ offset_bottom = 168.0
 theme_override_styles/panel = SubResource("sb_panel")
 
 [node name="Title" parent="." index="1"]
-offset_left = 80.0
-offset_top = 4.0
-offset_right = 208.0
-offset_bottom = 16.0
-horizontal_alignment = 1
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 12.0
+text = "背包"
 label_settings = SubResource("ls_title")
 
 [node name="Craft" parent="."]
-offset_left = 8.0
-offset_top = 0.0
-offset_right = 72.0
-offset_bottom = 64.0
-cell_size = Vector2(32, 32)
+offset_left = 56.0
+offset_top = 2.0
+offset_right = 104.0
+offset_bottom = 50.0
+cell_size = Vector2(24, 24)
 
 [node name="Result" parent="."]
-offset_left = 112.0
-offset_top = 16.0
-offset_right = 144.0
-offset_bottom = 48.0
-cell_size = Vector2(32, 32)
+offset_left = 105.0
+offset_top = 15.0
+offset_right = 125.0
+offset_bottom = 35.0
+cell_size = Vector2(20, 20)
 
 [node name="Armor" parent="."]
-offset_left = 250.0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 36.0
+offset_bottom = 50.0
+
+[node name="Armor0" parent="Armor"]
+offset_left = 0.0
 offset_top = 0.0
-offset_right = 266.0
-offset_bottom = 64.0
+offset_right = 18.0
+offset_bottom = 18.0
+cell_size = Vector2(18, 18)
 
-[node name="Slot1" parent="Armor"]
-offset_right = 16.0
-offset_bottom = 16.0
+[node name="Armor1" parent="Armor"]
+offset_left = 18.0
+offset_top = 0.0
+offset_right = 36.0
+offset_bottom = 18.0
+cell_size = Vector2(18, 18)
 
-[node name="Slot2" parent="Armor"]
-offset_top = 16.0
-offset_right = 16.0
-offset_bottom = 32.0
+[node name="Armor2" parent="Armor"]
+offset_left = 0.0
+offset_top = 18.0
+offset_right = 18.0
+offset_bottom = 36.0
+cell_size = Vector2(18, 18)
 
-[node name="Slot3" parent="Armor"]
+[node name="Armor3" parent="Armor"]
+offset_left = 18.0
+offset_top = 18.0
+offset_right = 36.0
+offset_bottom = 36.0
+cell_size = Vector2(18, 18)
+
+[node name="Offhand" parent="."]
+offset_left = 36.0
 offset_top = 32.0
-offset_right = 16.0
-offset_bottom = 48.0
+offset_right = 54.0
+offset_bottom = 50.0
+cell_size = Vector2(18, 18)
 
-[node name="Slot4" parent="Armor"]
-offset_top = 48.0
-offset_right = 16.0
-offset_bottom = 64.0
+[node name="Preview" parent="."]
+visible = false
 
 [node name="Main" parent="."]
 offset_left = 10.0
-offset_top = 60.0
+offset_top = 52.0
 offset_right = 262.0
-offset_bottom = 144.0
+offset_bottom = 136.0
 cell_size = Vector2(28, 28)
 
 [node name="Hotbar" parent="."]
 offset_left = 10.0
-offset_top = 135.0
+offset_top = 138.0
 offset_right = 262.0
-offset_bottom = 163.0
+offset_bottom = 166.0
 cell_size = Vector2(28, 28)
+
+[node name="CraftAllBtnAnchor" type="Control" parent="."]
+offset_left = 126.0
+offset_top = 2.0
+offset_right = 174.0
+offset_bottom = 50.0
+mouse_filter = 2
+
+[node name="QuickBtnAnchor" type="Control" parent="."]
+offset_left = 175.0
+offset_top = 2.0
+offset_right = 223.0
+offset_bottom = 50.0
+mouse_filter = 2
+
+[node name="CloseBtnAnchor" type="Control" parent="."]
+offset_left = 224.0
+offset_top = 2.0
+offset_right = 272.0
+offset_bottom = 50.0
+mouse_filter = 2

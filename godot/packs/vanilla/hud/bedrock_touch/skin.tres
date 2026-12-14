@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="McHudSkin" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/crosshair.tscn" id="2_ch"]
@@ -16,23 +16,43 @@
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/pause.tscn" id="14_pause"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/death.tscn" id="15_death"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/tooltip.tscn" id="16_tip"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/chest.tscn" id="17_chest"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/enchanting.tscn" id="18_ench"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/anvil.tscn" id="19_anvil"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/grindstone.tscn" id="20_gs"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/brewing.tscn" id="21_brew"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/hopper.tscn" id="22_hop"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/dispenser.tscn" id="23_disp"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/dropper.tscn" id="24_drop"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/title.tscn" id="25_title"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/bedrock_touch/chat.tscn" id="26_chat"]
 
 [resource]
 script = ExtResource("1_skin")
 id = &"bedrock_touch"
 scenes = {
 &"air": ExtResource("6_air"),
+&"anvil": ExtResource("19_anvil"),
+&"brewing": ExtResource("21_brew"),
+&"chat": ExtResource("26_chat"),
+&"chest": ExtResource("17_chest"),
 &"crafting": ExtResource("12_craft"),
 &"crosshair": ExtResource("2_ch"),
 &"death": ExtResource("15_death"),
+&"dispenser": ExtResource("23_disp"),
+&"dropper": ExtResource("24_drop"),
+&"enchanting": ExtResource("18_ench"),
 &"furnace": ExtResource("13_fur"),
+&"grindstone": ExtResource("20_gs"),
 &"health": ExtResource("4_he"),
 &"held_item": ExtResource("9_held"),
+&"hopper": ExtResource("22_hop"),
 &"hotbar": ExtResource("3_hb"),
 &"hunger": ExtResource("5_hu"),
 &"inventory": ExtResource("11_inv"),
 &"item_name": ExtResource("8_in"),
 &"pause": ExtResource("14_pause"),
+&"title": ExtResource("25_title"),
 &"tooltip": ExtResource("16_tip"),
 &"touch_controls": ExtResource("10_tc"),
 &"xp": ExtResource("7_xp")

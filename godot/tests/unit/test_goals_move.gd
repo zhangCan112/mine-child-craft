@@ -40,9 +40,10 @@ func test_panic() -> void:
 	assert_true(e.global_position.distance_to(p.global_position) > d0 + 1.0,
 		"远离玩家（%f → %f）" % [d0, e.global_position.distance_to(p.global_position)])
 	assert_almost_eq(float(e.data.get(&"speed_mult", 0.0)), 1.5, 0.001, "speed_mult = panic_speed_mult")
-	var expect: float = float(e.def.move_speed) * 1.5 * 20.0
+	var ai_mv := float(Mc.hooks.get_hook(&"rule").call(&"ai_move_speed_scale", 1.0))
+	var expect: float = float(e.def.move_speed) * 1.5 * ai_mv * 20.0
 	var hv := Vector3(e.velocity.x, 0, e.velocity.z).length()
-	assert_almost_eq(hv, expect, expect * 0.15, "水平速度 = move_speed × speed_mult × 20（%f）" % hv)
+	assert_almost_eq(hv, expect, expect * 0.15, "水平速度 = move_speed × speed_mult × ai_move_speed_scale × 20（%f）" % hv)
 
 func test_panic_edge_no_back_and_forth() -> void:
 	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(15.5, 0.1, 8.5))
@@ -84,7 +85,7 @@ func test_tempt() -> void:
 	assert_true(g.can_start(e), "手持 wheat can_start 真")
 	e.add_goal(g, 3)
 	var d0 := e.global_position.distance_to(p.global_position)
-	await FX.push_ticks(self, 10)
+	await FX.push_ticks(self, 16)
 	var d1 := e.global_position.distance_to(p.global_position)
 	assert_true(d1 < d0 - 1.0, "nav_to 玩家（逼近 %f → %f）" % [d0, d1])
 

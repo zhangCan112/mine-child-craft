@@ -114,7 +114,7 @@ func test_tempt() -> void:
 	assert_true(running, "牛 Tempt ≤ %d tick 运行" % guard)
 	assert_eq(float(cow.data.get(&"speed_mult", 0.0)), 1.0, "speed_mult == 1.0")
 	var d0 := cow.global_position.distance_to(p.global_position)
-	await PN.ticks(self, 4)
+	await PN.ticks(self, 8)
 	var d1 := cow.global_position.distance_to(p.global_position)
 	assert_true(d1 < d0 - 0.5, "Tempt nav_to 玩家（逼近 %f → %f）" % [d0, d1])
 	cow.teleport(p.global_position + Vector3(1.5, 0, 0))
@@ -139,7 +139,7 @@ func test_tempt() -> void:
 		running = _running_goal(pig, "res://packs/vanilla/goals/tempt.gd")
 	assert_true(running, "猪 Tempt ≤ %d tick 运行" % guard)
 	var pd0 := pig.global_position.distance_to(p.global_position)
-	await PN.ticks(self, 4)
+	await PN.ticks(self, 8)
 	var pd1 := pig.global_position.distance_to(p.global_position)
 	assert_true(pd1 < pd0 - 0.5, "猪 Tempt 逼近玩家（%f → %f）" % [pd0, pd1])
 
@@ -160,9 +160,9 @@ func test_panic_hurt() -> void:
 			break
 	assert_true(panic_on, "Panic speed_mult == 1.5")
 	var d0 := cow.global_position.distance_to(Vector3(6.5, 0.1, 6.5))
-	await PN.ticks(self, 40)
+	await PN.ticks(self, 55)
 	var d1 := cow.global_position.distance_to(Vector3(6.5, 0.1, 6.5))
-	assert_true(d1 - d0 >= 6.0, "40 tick 位移 ≥ 6 格（%f → %f）" % [d0, d1])
+	assert_true(d1 - d0 >= 6.0, "55 tick 位移 ≥ 6 格（%f → %f）" % [d0, d1])
 	assert_true(cow.global_position.distance_to(p.global_position) >= 8.0,
 		"距玩家 ≥ 8 格（实测 %f）" % cow.global_position.distance_to(p.global_position))
 

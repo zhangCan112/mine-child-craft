@@ -6,6 +6,7 @@ var screen_id: StringName = &"title"
 var _selected_slot: int = -1
 var _slot_ids: Array[int] = []
 
+@onready var _panel_main: Control = $PanelMain
 @onready var _notice: Label = $PanelMain/Notice
 @onready var _slot_list: ItemList = $PanelMain/SlotList
 @onready var _btn_play: Button = $PanelMain/BtnPlay
@@ -16,6 +17,7 @@ var _slot_ids: Array[int] = []
 @onready var _mode_select: OptionButton = $PanelNew/ModeSelect
 
 func _ready() -> void:
+	_panel_main.visible = true
 	_panel_new.visible = false
 	_btn_play.pressed.connect(_on_play_selected)
 	$PanelMain/BtnNew.pressed.connect(_on_new_world)
@@ -33,6 +35,7 @@ func _ready() -> void:
 func bind(_model = null) -> void:
 	if _slot_list == null:
 		return
+	_panel_main.visible = true
 	_panel_new.visible = false
 	_refresh()
 	if not Mc.save.persistence_reliable:
@@ -88,10 +91,12 @@ func _on_play_selected() -> void:
 	Mc.game.start_world({"save_slot": _selected_slot})
 
 func _on_new_world() -> void:
+	_panel_main.visible = false
 	_panel_new.visible = true
 
 func _on_cancel_new() -> void:
 	_panel_new.visible = false
+	_panel_main.visible = true
 
 func _on_create_world() -> void:
 	var new_slot := _Archive.next_free_slot()

@@ -2031,4 +2031,44 @@ interface: 无公开成员（仅覆写 McPack._setup / _teardown，不写 class_
 
 ---
 
-归档文件数：122。生成脚本：`tools/r304/_r304_archive_headers.js`。
+## 增量模块说明（2026-12-14：菜单修复 / 功能站闭环 / Pad 触屏 / AI 调速底座）
+
+### `godot/mc_engine/internal/ai_tuning.gd`
+
+职责：引擎级 AI 行动速度与反应/决策节拍倍率合成（方案 A：1.0 = 原引擎速度刻度；VanillaPack 默认 `ai_move_speed_scale = 0.5` 对齐原版 MC 步速，`ai_reaction_scale = 1.0`）。一手物理推导依据（Mojang Java 源码 `MoveControl.java:97` + `Mob.java:439-441` + `LivingEntity.java:2694` + `Entity.java:1775-1785`）：生物前向输入 `zza = speed`（非玩家 `1.0`），普通方块摩擦 0.6 下 `a = 0.98·s²`、地面阻尼 `0.546`，稳态速度 `v = 43.172·s²` 格/秒；僵尸 `s = 0.23` 原版 `2.284` 格/秒 ÷ 线性 `4.6` = `0.4965 ≈ 0.5`。
+
+interface: static `move_scale(e, g_speed, g_move, overrides)` · static `reaction_scale(e, g_speed, g_react, overrides)` · static `eval_interval(e, base)`（无 `class_name`）
+
+依赖：`internal/rule_defaults.gd`（`ai_speed_scale` / `ai_move_speed_scale` / `ai_reaction_scale` / `ai_entity_overrides`）与实体 `data` 保留键（同三键，乘积叠加）。
+
+### `godot/mc_engine/internal/xp_util.gd`
+
+职责：按 `xp_level_curve` 换算并经公开 `McPlayer.add_xp(-total)` 扣除等级（供附魔台与铁砧使用，零新增公开 API 成员、零 T8 seam）。
+
+interface: static `level_cost(level)` · static `spend_levels(player, levels) -> bool`
+
+### `godot/mc_engine/internal/brewing_runtime.gd`
+
+职责：活跃酿造台（`def.screen == &"brewing"` 且 `inventory_size >= 5`）按刻推进运行时——挂在 `McWorld` 时钟刻回调中调 `brewing_engine.step`，状态持久化至 `McWorld.set_block_data`，每轮完成后刷新容器信号。
+
+interface: `is_brewing` / `on_edit` / `watch` / `unwatch` / `wake` / `tick` / `clear`
+
+### `godot/mc_engine/internal/hud/hud_enchanting.gd`
+
+职责：附魔台屏幕（`screen_id = &"enchanting"`）——继承 `hud_screen.gd`，统计周围书架数（0–15，走 `enchant_bookshelf_tag`），驱动 `enchant_engine.gd` 3 档附魔预览、青金石槽过滤（走 `enchant_lapis_item`）与扣级执行；关屏安全回包。
+
+### `godot/mc_engine/internal/hud/hud_anvil.gd`
+
+职责：铁砧屏幕（`screen_id = &"anvil"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 双槽合并/附魔书转移/修复/改名预览、经验消耗与一键锻造；关屏退回输入槽不退预览输出槽。
+
+### `godot/mc_engine/internal/hud/hud_grindstone.gd`
+
+职责：砂轮屏幕（`screen_id = &"grindstone"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 祛魔与双件合修并经 `McPlayer.add_xp` 返还经验。
+
+### `godot/mc_engine/internal/hud/hud_brewing.gd`
+
+职责：酿造台屏幕（`screen_id = &"brewing"`）——继承 `hud_screen.gd`，桥接 5 槽持久容器（3 瓶 + 原料 + 燃料），订 `Mc.clock.tick`（零帧回调）读 `Mc.world.get_block_data` 同步酿造进度与燃料条。
+
+---
+
+归档文件数：122（+6 增量记录）。生成脚本：`tools/r304/_r304_archive_headers.js`。

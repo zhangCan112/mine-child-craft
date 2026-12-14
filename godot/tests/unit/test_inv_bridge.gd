@@ -166,7 +166,7 @@ func test_unbind_full_inventory_drops() -> void:
 func test_base_scene_instantiates() -> void:
 	_set_slot(0, STICK, 1)
 	await _open(_player)
-	assert_eq(InventoryView.get_instances().size(), 4, "4 个 InventoryView")
+	assert_eq(InventoryView.get_instances().size(), 9, "9 个 InventoryView（含 4 护甲槽 + 1 副手槽）")
 	assert_true(_screen.get_node("Craft").inventory is GridInventory, "Craft = 2×2 GridInventory")
 	assert_true(_screen.get_node("Result").inventory is Inventory, "Result = 一维 Inventory")
 	assert_eq(_screen.get_node("Result").inventory.width, 1, "Result 1 格")

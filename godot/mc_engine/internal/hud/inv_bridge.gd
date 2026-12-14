@@ -5,15 +5,24 @@ const _Mirror := preload("res://mc_engine/internal/hud/inv_mirror.gd")
 var _src: McInventory = null
 var _offset: int = 0
 var _busy: bool = false
+var _accept_fn: Callable = Callable()
 
-func setup(src: McInventory, offset: int, size: int) -> void:
+func setup(src: McInventory, offset: int, size: int, accept_fn: Callable = Callable()) -> void:
 	_src = src
 	_offset = offset
 	width = size
+	_accept_fn = accept_fn
 	item_stack_added.connect(_on_mutated)
 	item_stack_changed.connect(_on_mutated)
 	item_stack_removed.connect(_on_mutated)
 	src.changed.connect(_on_src_changed)
+
+func matches_entry_filter(item_stack: ItemStack, pos: Vector2 = Vector2.ZERO) -> bool:
+	if not super.matches_entry_filter(item_stack, pos):
+		return false
+	if _accept_fn.is_valid() and item_stack != null:
+		return bool(_accept_fn.call(_Mirror.stack_of(item_stack)))
+	return true
 
 func unbind() -> void:
 	if item_stack_added.is_connected(_on_mutated):

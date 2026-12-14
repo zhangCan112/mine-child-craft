@@ -172,8 +172,13 @@ func test_burn() -> void:
 				Mc.world.edit(head2 + Vector3i(dx, ly, dz), McBlockState.new(), &"pack")
 	await SF.settle(self)
 	var zfeet := Vector3i(_Topo.floor_pos(z.global_position))
-	Mc.world.edit(zfeet, McBlockState.new(), &"pack")
-	Mc.world.edit(zfeet + Vector3i(0, 1, 0), McBlockState.new(), &"pack")
+	for dy in range(2):
+		for dx in range(-2, 3):
+			for dz in range(-2, 3):
+				var wp := zfeet + Vector3i(dx, dy, dz)
+				var wst := Mc.world.get_block(wp)
+				if wst != null and wst.def() != null and wst.def().is_fluid:
+					Mc.world.edit(wp, McBlockState.new(), &"pack")
 	await SF.settle(self)
 	await SF.FX.push_ticks(self, 2)
 	assert_true(bool(z.data.get("burning", false)), "拆棚后白天恢复燃烧（天光 15）")

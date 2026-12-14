@@ -19,7 +19,8 @@ func can_start(e: McEntity) -> bool:
 	var iv := _RU.number(&"wander_interval", float(interval))
 	if iv <= 0.0:
 		return false
-	return e.rng.randf() < 1.0 / iv
+	var scaled := float(_RU.scale_ticks(int(round(iv)), e))
+	return e.rng.randf() < 1.0 / scaled
 
 func can_continue(e: McEntity) -> bool:
 	return _moving
