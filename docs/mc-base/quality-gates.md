@@ -8,7 +8,7 @@
 ## `test/mc-engine/bridge-parity.test.js`
 
 ```
-W2-07 — JS 批量桥 Node 对拍锁（票 docs/mc-base/tickets/W2-07-js-batch-adapter.md 验收 2）
+W2-07 — JS 批量桥 Node 比对锁（票 W2-07 验收 2）
 ```
 
 ```
@@ -69,14 +69,14 @@ max(600, 最长 worker 预估 × 1.5) 向上取百（票 R1-04 §3：权重表�
 ## `test/mc-engine/helpers/no-comments.js`
 
 ```
-R3-04 注释禁令检查器（PO 第 4 步；docs/mc-base/tickets/R3-04-no-comments.md）
+R3-04 注释禁令检查器（PO 第 4 步；R3-04）
 ```
 
 
 ## `test/mc-engine/helpers/scan-gd.js`
 
 ```
-scan-gd.js — T1/T2/T3 静态门禁共用装具（零依赖）
+scan-gd.js — T1/T2/T3 静态门禁共用辅助模块（零依赖）
 ```
 
 ```
@@ -145,7 +145,7 @@ JS 词法级注释剥离（R3-04）：正确区分  与 /* 注释、'…"…`…
 ## `test/mc-engine/module-structure.test.js`
 
 ```
-R3-04 结构约定门禁（替代原 module-header.test.js 的「五要素」检查；docs/mc-base/tickets/R3-04-no-comments.md）
+R3-04 结构约定门禁（替代原 module-header.test.js 的「五要素」检查；R3-04）
 ```
 
 ```
@@ -156,14 +156,14 @@ R3-04 结构约定门禁（替代原 module-header.test.js 的「五要素」检
 ## `test/mc-engine/no-comments-self.test.js`
 
 ```
-R3-04 注释禁令 — 检查器自测（docs/mc-base/tickets/R3-04-no-comments.md）
+R3-04 注释禁令 — 检查器自测（R3-04）
 ```
 
 
 ## `test/mc-engine/no-comments.test.js`
 
 ```
-R3-04 注释禁令 — 存量扫描门禁（PO 第 4 步；docs/mc-base/tickets/R3-04-no-comments.md）
+R3-04 注释禁令 — 存量扫描门禁（PO 第 4 步；R3-04）
 ```
 
 ```
@@ -253,7 +253,7 @@ ext_resource 判定（rel = 仓库相对路径，type / p = 资源类型与路�
 ## `test/mc-engine/t8-internal-seam.test.js`
 
 ```
-T8 — 下划线第二接口棘轮门禁（票 W4-05 契约 7 / arch-review-w3 欠账一；W11-01 正则扩面，基线格式 v2；R1-06 升 v3 引擎树别名棘轮）
+T8 — 下划线第二接口棘轮门禁（票 W4-05 契约 7 / arch-review-w3 遗留项一；W11-01 正则扩面，基线格式 v2；R1-06 升 v3 引擎树别名棘轮）
 ```
 
 ```

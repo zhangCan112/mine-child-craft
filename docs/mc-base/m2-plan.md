@@ -70,9 +70,9 @@ Wave 2（Wave 1 合入并通过全量门禁后并行，写域互斥）：
 
 | 票 | 标题 | 派 | Godot | 写域（严格互斥） |
 |---|---|---|---|---|
-| [M2-01](tickets/M2-01-fluid-engine.md) | 动态流体核心引擎与岩浆交互 | flash | 仅 lead | `internal/fluid_engine.gd`, `public/mc_world.gd`, `internal/rule_defaults.gd`, `packs/vanilla/{rules/rules.json,blocks/vanilla_blocks.json,vanilla_pack.gd,bake-manifest.json,textures/atlas/*}`, `tools/bake-vanilla-blocks.mjs`, `tools/bake-block-atlas.mjs`, `tests/unit/test_fluid_engine.gd` |
-| [M2-04](tickets/M2-04-audio-engine.md) | `McAudio` 音效与音乐引擎实装 + 自动事件派发 | flash | 仅 lead | `public/mc_audio.gd`, `internal/audio_pool.gd`, `internal/audio_events.gd`, `public/mc_packs.gd`, `tests/unit/test_audio.gd` |
-| [M2-06a](tickets/M2-06a-save-archive-and-title.md) | 存档 ZIP 导入导出 + 主菜单 `title` 基场景 | flash | 仅 lead | `public/mc_save.gd`, `internal/save_archive.gd`, `internal/hud/hud_title.gd`, `public/hud/title_base.tscn`, `tests/unit/test_save_archive.gd`, `tests/unit/test_hud_title.gd` |
+| M2-01 | 动态流体核心引擎与岩浆交互 | flash | 仅 lead | `internal/fluid_engine.gd`, `public/mc_world.gd`, `internal/rule_defaults.gd`, `packs/vanilla/{rules/rules.json,blocks/vanilla_blocks.json,vanilla_pack.gd,bake-manifest.json,textures/atlas/*}`, `tools/bake-vanilla-blocks.mjs`, `tools/bake-block-atlas.mjs`, `tests/unit/test_fluid_engine.gd` |
+| M2-04 | `McAudio` 音效与音乐引擎实装 + 自动事件派发 | flash | 仅 lead | `public/mc_audio.gd`, `internal/audio_pool.gd`, `internal/audio_events.gd`, `public/mc_packs.gd`, `tests/unit/test_audio.gd` |
+| M2-06a | 存档 ZIP 导入导出 + 主菜单 `title` 基场景 | flash | 仅 lead | `public/mc_save.gd`, `internal/save_archive.gd`, `internal/hud/hud_title.gd`, `public/hud/title_base.tscn`, `tests/unit/test_save_archive.gd`, `tests/unit/test_hud_title.gd` |
 
 ## 3. 铁律检查表（每票审查必核）
 

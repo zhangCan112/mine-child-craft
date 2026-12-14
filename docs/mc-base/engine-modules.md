@@ -709,7 +709,7 @@ mesh_gen_bridge.gd — internal
 
       scan 纯整数可被 JS 同构执行、emit 浮点留 GDScript；三层逐字节差分锁（Node / Web 自检 + 抽检 / 回落）。票 R2-08：emit / build 的 opts 透传 tint_face / tint_colors / fluid（群系着色 / 水面 UV 段；桥协议不变）。
 
-interface: setup(world) · exec(kind, req)（streamer 执行器接缝；接管成功返回 Streamer.HANDLED）· cancel_column(cx, cz) · enabled / stats / breakdown（白盒）· JS_SRC / encode_gen_input / decode_gen_output / col_sections_canonical（static，对拍共用）
+interface: setup(world) · exec(kind, req)（streamer 执行器接缝；接管成功返回 Streamer.HANDLED）· cancel_column(cx, cz) · enabled / stats / breakdown（白盒）· JS_SRC / encode_gen_input / decode_gen_output / col_sections_canonical（static，比对共用）
 
 依赖: internal/{chunk_mesher,streamer,chunk_column,section}、packs/vanilla/gen/{plains_noise,trees_oak}（票面裁定：决策原生产出）、Mc.blocks（角色 → 方块状态）、JavaScriptBridge（Web 专属）
 
@@ -777,7 +777,7 @@ interface: nav_to / stop_nav / progress / dispose（每实体一实例，挂 McE
 
 one_shot.gd — internal
 
-职责：一次性 Signal 装具（save / ready_at / start_world 的返回形态）
+职责：一次性 Signal 封装（save / ready_at / start_world 的返回形态）
 
 interface: signal done(ok) / ok() / fail()
 

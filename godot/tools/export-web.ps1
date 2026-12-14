@@ -3,7 +3,6 @@
 # 边界: 只做导出与产物检查, 不做浏览器验证(实机人工)
 # 依赖: Godot 4.7.2 + Web 导出模板; godot/export_presets.cfg
 # 退出码: 0=成功; 2=Godot 可执行缺失; 3=产物缺失/0字节; 4=日志含 ERROR 行; 5=--import 失败; 6=--export-release 失败
-# 变更: 见 docs/mc-base/tickets/W0-07-web-export-smoke.md
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot)

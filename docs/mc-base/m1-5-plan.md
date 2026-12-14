@@ -51,12 +51,12 @@
 ## 2 工单清单
 | 票 | 标题 | 派 | 预估 | Godot | 写域 | 验收摘要 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [R1-01](tickets/R1-01-molang-census-evaluator.md) | Molang 语法普查 + 子集求值器 | **5.4** | 1.0 d | 无 | `godot/tools/molang.mjs` + `test/mc-engine/molang.test.js` | 普查表入 `docs/mc-base/facts/molang-census.md`；求值器 Node 单测 ≥ 30 例（含不支持语法红例）；118 条表达式逐条求值无 NaN |
-| [R1-02](tickets/R1-02-anim-sample-pose-lock.md) | 动画离线采样接线 + 姿势比对锁 + skipped ≤30% | flash | 1.5 d | 单套件 | `parse-animation.mjs` · `anim-inputs.json` · `internal/model_builder.gd` · `packs/vanilla/models/{anim,BAKE_MANIFEST}` | skipped ≤ 30%；`GUT(unit/test_model_bake.gd)` 姿势锁 ≥ 6 例；`walk` 有真实轨道时 `apply_swing` 自动不启用 |
-| [R1-03](tickets/R1-03-gut-order-root-cause.md) | GUT 顺序依赖 8 处根因与隔离 | **5.4** | 1.5 d | **全量 ≥ 4 遍** | `godot/tests/**` · `helpers/world_reset.gd` · 引擎共享状态复位（登记） | 8 处各有根因行；按实测重分桶后全量绿 1 遍；正反两序绿 |
-| [R1-04](tickets/R1-04-rebucket-shuffle-gate.md) | 重分桶 + 权重表 + 乱序门禁 | flash | 1.0 d | 全量 4 遍 | `godot-headless.test.js` · `package.json` | 70 套件权重齐；4 worker ≤ 480 s；shuffle 两遍全绿 |
-| [R1-05](tickets/R1-05-gdlint-install-zero.md) | gdlint 落地 + 命中清零 | flash | 1.5 d | 无 | `godot/.gdlintconfig` · `gdlint.test.js` · `package.json` · 全部 `.gd` 格式 | `gdlint` 五目录 exit 0；CI 缺 lint = 红；首次命中数 + 分批表 |
-| [R1-06](tickets/R1-06-t8-alias-seams.md) | T8 别名式 seam 4 处 | flash | 0.5 d | 无 | `spawn_engine.gd` · `mc_entity.gd` · `t8-baseline.json` · `t8-internal-seam.test.js` | 引擎树别名 4 处 = 0 或登记 v3；packs 零容忍不变；红自证 +1 |
+| R1-01 | Molang 语法普查 + 子集求值器 | **5.4** | 1.0 d | 无 | `godot/tools/molang.mjs` + `test/mc-engine/molang.test.js` | 普查表入 `docs/mc-base/facts/molang-census.md`；求值器 Node 单测 ≥ 30 例（含不支持语法红例）；118 条表达式逐条求值无 NaN |
+| R1-02 | 动画离线采样接线 + 姿势比对锁 + skipped ≤30% | flash | 1.5 d | 单套件 | `parse-animation.mjs` · `anim-inputs.json` · `internal/model_builder.gd` · `packs/vanilla/models/{anim,BAKE_MANIFEST}` | skipped ≤ 30%；`GUT(unit/test_model_bake.gd)` 姿势锁 ≥ 6 例；`walk` 有真实轨道时 `apply_swing` 自动不启用 |
+| R1-03 | GUT 顺序依赖 8 处根因与隔离 | **5.4** | 1.5 d | **全量 ≥ 4 遍** | `godot/tests/**` · `helpers/world_reset.gd` · 引擎共享状态复位（登记） | 8 处各有根因行；按实测重分桶后全量绿 1 遍；正反两序绿 |
+| R1-04 | 重分桶 + 权重表 + 乱序门禁 | flash | 1.0 d | 全量 4 遍 | `godot-headless.test.js` · `package.json` | 70 套件权重齐；4 worker ≤ 480 s；shuffle 两遍全绿 |
+| R1-05 | gdlint 落地 + 命中清零 | flash | 1.5 d | 无 | `godot/.gdlintconfig` · `gdlint.test.js` · `package.json` · 全部 `.gd` 格式 | `gdlint` 五目录 exit 0；CI 缺 lint = 红；首次命中数 + 分批表 |
+| R1-06 | T8 别名式 seam 4 处 | flash | 0.5 d | 无 | `spawn_engine.gd` · `mc_entity.gd` · `t8-baseline.json` · `t8-internal-seam.test.js` | 引擎树别名 4 处 = 0 或登记 v3；packs 零容忍不变；红自证 +1 |
 
 ## 3 风险
 | # | 风险 | 信号 | 缓解 |
