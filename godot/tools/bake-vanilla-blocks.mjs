@@ -27,6 +27,8 @@ const BLOCK_SUBSET = [
   'rail', 'powered_rail', 'detector_rail',
   'netherrack', 'soul_sand', 'glowstone', 'nether_bricks', 'nether_quartz_ore',
   'end_stone', 'end_portal_frame', 'dragon_egg',
+  'bee_nest', 'beehive', 'bamboo', 'turtle_egg', 'creaking_heart', 'mycelium',
+  'pale_oak_log', 'pale_oak_leaves',
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -45,6 +47,13 @@ const ITEM_EXTRA = [
   'bone_meal', 'seagrass', 'chest', 'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door',
   'oak_trapdoor', 'ladder', 'sand', 'tnt', 'glass', 'ice', 'cactus', 'powder_snow',
   'flint_and_steel', 'bucket', 'water_bucket', 'lava_bucket',
+  'white_wool', 'chicken', 'rabbit', 'milk_bucket', 'black_dye', 'saddle', 'shears',
+  'sweet_berries', 'bowl', 'mushroom_stew', 'egg', 'armadillo_scute', 'turtle_scute', 'brush',
+  'bow', 'trident', 'crossbow',
+  'cod_bucket', 'salmon_bucket', 'tropical_fish_bucket', 'pufferfish_bucket', 'axolotl_bucket',
+  'honeycomb', 'honey_bottle', 'lead',
+  'bee_nest', 'beehive', 'turtle_egg', 'creaking_heart', 'mycelium',
+  'pale_oak_log', 'pale_oak_leaves',
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
@@ -52,8 +61,19 @@ const ITEM_ICON_ALIAS = {
   oak_slab: 'block/oak_planks',
   oak_stairs: 'block/oak_planks',
   oak_fence: 'block/oak_planks',
+  crossbow: 'item/crossbow_standby',
 };
-const GENERATED_ITEM_ICONS = new Set(['chest']);
+const GENERATED_ITEM_ICONS = new Set([
+  'chest', 'white_wool', 'bee_nest', 'beehive', 'turtle_egg',
+  'creaking_heart', 'mycelium', 'pale_oak_log', 'pale_oak_leaves',
+]);
+const ITEM_OVERRIDES = {
+  white_wool: {tags: ['minecraft:wool']},
+  shears: {tool: {type: 'shears', tier: 0, speed: 1.5, attack_damage: 1}, durability: 238},
+  bow: {tool: {type: 'bow'}, durability: 384},
+  trident: {tool: {type: 'trident', attack_damage: 9, attack_speed: 1.1}, durability: 250},
+  crossbow: {tool: {type: 'crossbow'}, durability: 465},
+};
 const BOX_RENDER = new Set(['chest']);
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
@@ -68,7 +88,7 @@ const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond
 const CROSS_FLOOR = new Set([
   'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley',
-  'lever', 'rail', 'powered_rail', 'detector_rail',
+  'lever', 'rail', 'powered_rail', 'detector_rail', 'bamboo', 'turtle_egg',
 ]);
 const PROPERTIES = {
   furnace: {facing: ['north', 'south', 'west', 'east'], lit: [false, true]},
@@ -93,6 +113,10 @@ const PROPERTIES = {
   oak_door: {facing: ['north', 'south', 'west', 'east'], open: [false, true]},
   oak_trapdoor: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]},
   ladder: {facing: ['north', 'south', 'west', 'east']},
+  bee_nest: {honey_level: [0, 1, 2, 3, 4, 5]},
+  beehive: {honey_level: [0, 1, 2, 3, 4, 5]},
+  turtle_egg: {hatch: [0, 1, 2], eggs: [1, 2, 3, 4]},
+  creaking_heart: {active: ['false', 'true']},
 };
 const TINT = new Set([
   'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',
@@ -101,7 +125,7 @@ const TINT = new Set([
 
 const NO_CULL_SELF = new Set([
   'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves', 'acacia_leaves',
-  'dark_oak_leaves',
+  'dark_oak_leaves', 'pale_oak_leaves',
 ]);
 
 const EXTRA_TAGS = {
@@ -122,6 +146,7 @@ const EXTRA_TAGS = {
   hopper: ['minecraft:hopper'],
   dispenser: ['minecraft:dispenser'],
   dropper: ['minecraft:dropper'],
+  pale_oak_log: ['minecraft:logs', 'minecraft:mineable/axe'],
 };
 
 const BLOCK_OVERRIDES = {
@@ -136,6 +161,8 @@ const BLOCK_OVERRIDES = {
   soul_sand: {hitbox: 'full'},
   end_portal_frame: {hitbox: 'full'},
   dragon_egg: {hitbox: 'full'},
+  bamboo: {render_kind: 'cross', hitbox: 'none', support: 'floor', light_opacity: 0},
+  turtle_egg: {render_kind: 'cross', hitbox: 'none', support: 'floor', light_opacity: 0},
 };
 
 const FOOD = {
@@ -143,12 +170,15 @@ const FOOD = {
   cooked_chicken: [6, 7.6], cooked_mutton: [6, 9.6], cooked_rabbit: [5, 6], cooked_cod: [5, 6],
   cooked_salmon: [6, 9.6], baked_potato: [5, 6], rotten_flesh: [4, 0.8], carrot: [3, 3.6],
   potato: [1, 0.6], spider_eye: [2, 1.8],
+  chicken: [2, 1.2], rabbit: [3, 1.8], sweet_berries: [2, 0.4], mushroom_stew: [6, 7.2],
+  honey_bottle: [6, 1.2], cod: [2, 0.4], salmon: [2, 0.4], pufferfish: [1, 0.2],
+  tropical_fish: [1, 0.2],
 };
 
 const SOUND_OVERRIDE = {
   dirt: 'grass', grass_block: 'grass', sand: 'sand', gravel: 'gravel', glass: 'glass',
   snow_block: 'snow', clay: 'gravel', water: 'stone', ice: 'glass', lava: 'stone',
-  soul_sand: 'sand',
+  soul_sand: 'sand', mycelium: 'grass',
 };
 function sound_group(name, material) {
   if (SOUND_OVERRIDE[name] !== undefined) return SOUND_OVERRIDE[name];
@@ -277,6 +307,7 @@ function bake() {
     } else if (e.maxDurability !== undefined) {
       def.durability = e.maxDurability;
     }
+    if (ITEM_OVERRIDES[name] !== undefined) Object.assign(def, ITEM_OVERRIDES[name]);
     const blockIcon = (n) => {
       for (const cand of [n, `${n}_side`, `${n}_front`]) {
         if (fs.existsSync(path.join(RAW, 'textures', 'block', `${cand}.png`))) {

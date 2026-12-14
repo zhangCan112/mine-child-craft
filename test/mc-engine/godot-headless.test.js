@@ -91,6 +91,18 @@ const BASELINE_SEC = {
   'test_dimensions_portals.gd': 4, 'test_elytra_and_bosses.gd': 2,
   'test_advancements_pack_topo.gd': 3,
   'test_m7_endgame_e2e.gd': 9,
+  'test_user_dir_sandbox.gd': 1, 'test_ai_combat_regression.gd': 4,
+  'test_biome_tint_mesher.gd': 1, 'test_collision_builder.gd': 1,
+  'test_entity_scenes.gd': 2, 'test_entity_tick_range.gd': 9,
+  'test_event_subscriptions.gd': 1, 'test_model_prewarm.gd': 2,
+  'test_nav_cache.gd': 2, 'test_player_touch_tap.gd': 1,
+  'test_scene_structure.gd': 1, 'test_world_env.gd': 8,
+  'test_w1_engine_ai_base.gd': 3, 'test_w1_shared_goals.gd': 5,
+  'test_w1_vanilla_survival.gd': 2, 'test_w2_aquatic_mobs.gd': 23,
+  'test_w2_hostile_mobs.gd': 35, 'test_w2_land_mobs.gd': 24,
+  'test_w3_variants_visuals.gd': 3, 'test_w5_polish.gd': 1,
+  'test_w6_equipment_textures_lightning.gd': 3, 'test_w7_npcs_village.gd': 12,
+  'test_w8_ecology_blocks.gd': 5, 'test_w9_overworld_biomes.gd': 3,
 };
 
 const latestGdMtime = (dir) => {

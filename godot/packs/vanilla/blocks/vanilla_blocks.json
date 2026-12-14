@@ -2424,8 +2424,8 @@
       ]
     },
     "tags": [
-      "minecraft:mineable/axe",
-      "minecraft:beehives"
+      "minecraft:beehives",
+      "minecraft:mineable/axe"
     ],
     "hardness": 0.3,
     "blast_resistance": 0.3,
@@ -2457,8 +2457,8 @@
       ]
     },
     "tags": [
-      "minecraft:mineable/axe",
-      "minecraft:beehives"
+      "minecraft:beehives",
+      "minecraft:mineable/axe"
     ],
     "hardness": 0.6,
     "blast_resistance": 0.6,
@@ -2481,10 +2481,11 @@
     "id": "minecraft:bamboo",
     "properties": {},
     "tags": [
+      "minecraft:bamboo_plantable_on",
       "minecraft:mineable/axe"
     ],
-    "hardness": 1.0,
-    "blast_resistance": 1.0,
+    "hardness": 1,
+    "blast_resistance": 1,
     "light_opacity": 0,
     "light_emission": 0,
     "light_emission_lit": -1,
@@ -2544,8 +2545,8 @@
     "tags": [
       "minecraft:mineable/axe"
     ],
-    "hardness": 10.0,
-    "blast_resistance": 10.0,
+    "hardness": 10,
+    "blast_resistance": 10,
     "light_opacity": 15,
     "light_emission": 0,
     "light_emission_lit": -1,
@@ -2565,7 +2566,10 @@
     "id": "minecraft:mycelium",
     "properties": {},
     "tags": [
-      "minecraft:mineable/shovel"
+      "minecraft:dirt",
+      "minecraft:mineable/shovel",
+      "minecraft:mooshrooms_spawnable_on",
+      "minecraft:mushroom_grow_block"
     ],
     "hardness": 0.6,
     "blast_resistance": 0.6,
@@ -2588,11 +2592,13 @@
     "id": "minecraft:pale_oak_log",
     "properties": {},
     "tags": [
+      "minecraft:logs",
       "minecraft:mineable/axe",
-      "minecraft:logs"
+      "minecraft:overworld_natural_logs",
+      "minecraft:pale_oak_logs"
     ],
-    "hardness": 2.0,
-    "blast_resistance": 2.0,
+    "hardness": 2,
+    "blast_resistance": 2,
     "light_opacity": 15,
     "light_emission": 0,
     "light_emission_lit": -1,

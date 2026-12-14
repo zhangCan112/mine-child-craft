@@ -9,11 +9,16 @@ const _PAUSE_KEYS: Array[String] = [
 	"death.title", "death.respawn", "death.quit", "death.score",
 ]
 
+var _prev_locale := ""
+
+func before_each() -> void:
+	_prev_locale = TranslationServer.get_locale()
+
 func after_each() -> void:
 	Mc.hud.set_skin(&"mc_bare")
 	if Mc.packs.has(&"vanilla"):
 		Mc.packs.unload(&"vanilla")
-	TranslationServer.set_locale("")
+	TranslationServer.set_locale(_prev_locale if not _prev_locale.is_empty() else "en")
 
 func test_desktop_skin_resolves_pause_scene() -> void:
 	assert_true(Mc.packs.load(DIR))

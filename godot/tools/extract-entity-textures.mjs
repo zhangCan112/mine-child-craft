@@ -375,46 +375,61 @@ function ensureCached(rel) {
   return fs.readFileSync(p);
 }
 
-let manifest = {};
-if (fs.existsSync(MANIFEST)) {
-  try { manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')); } catch { manifest = {}; }
-}
-const textures = {};
-let copied = 0;
-fs.mkdirSync(DST, { recursive: true });
+function runCli() {
+  let manifest = {};
+  if (fs.existsSync(MANIFEST)) {
+    try { manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')); } catch { manifest = {}; }
+  }
+  const textures = {};
+  let copied = 0;
+  fs.mkdirSync(DST, { recursive: true });
 
-for (const rel of WANTED) {
-  const dst = path.join(DST, rel);
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  let outBuf;
-  if (COMPOSITES[rel]) {
-    outBuf = compositePng(COMPOSITES[rel]);
-    console.log('已合成 textures/entity/' + rel + ' (' + COMPOSITES[rel].size[0] + 'x' + COMPOSITES[rel].size[1] + ')');
-  } else {
-    outBuf = ensureCached('entity/' + rel);
+  for (const rel of WANTED) {
+    const dst = path.join(DST, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    let outBuf;
+    if (COMPOSITES[rel]) {
+      outBuf = compositePng(COMPOSITES[rel]);
+      console.log('已合成 textures/entity/' + rel + ' (' + COMPOSITES[rel].size[0] + 'x' + COMPOSITES[rel].size[1] + ')');
+    } else {
+      outBuf = ensureCached('entity/' + rel);
+      if (outBuf.length === 0) {
+        console.error('字节数为 0: ' + rel);
+        process.exit(1);
+      }
+      console.log('已放置 textures/entity/' + rel + ' (' + outBuf.length + ' B)');
+    }
+    fs.writeFileSync(dst, outBuf);
+    textures[rel] = { sha1: sha1Of(outBuf), bytes: outBuf.length };
+    copied += 1;
+  }
+
+  for (const eye of EYES) {
+    const outBuf = ensureCached(eye.src);
     if (outBuf.length === 0) {
-      console.error('字节数为 0: ' + rel);
+      console.error('字节数为 0: ' + eye.src);
       process.exit(1);
     }
-    console.log('已放置 textures/entity/' + rel + ' (' + outBuf.length + ' B)');
+    const dst = path.join(DST, eye.rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, outBuf);
+    textures[eye.rel] = { sha1: sha1Of(outBuf), bytes: outBuf.length };
+    copied += 1;
+    console.log('已放置 textures/entity/' + eye.rel + ' (' + outBuf.length + ' B)');
   }
-  fs.writeFileSync(dst, outBuf);
-  textures[rel] = { sha1: sha1Of(outBuf), bytes: outBuf.length };
-  copied += 1;
-}
 
-for (const eye of EYES) {
-  const outBuf = ensureCached(eye.src);
-  if (outBuf.length === 0) {
-    console.error('字节数为 0: ' + eye.src);
-    process.exit(1);
-  }
-  const dst = path.join(DST, eye.rel);
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  fs.writeFileSync(dst, outBuf);
-  textures[eye.rel] = { sha1: sha1Of(outBuf), bytes: outBuf.length };
-  copied += 1;
-  console.log('已放置 textures/entity/' + eye.rel + ' (' + outBuf.length + ' B)');
+  verifyNewOutputs();
+
+  manifest.textures = {
+    mc: MC_TAG,
+    base: RAW_BASE,
+    files: textures,
+    total_bytes: Object.values(textures).reduce((s, t) => s + t.bytes, 0),
+  };
+  manifest.generated_at = new Date().toISOString();
+  fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
+  fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(JSON.stringify({ ok: true, copied, total_bytes: manifest.textures.total_bytes }));
 }
 
 const NEW_OUTPUTS = [
@@ -494,15 +509,9 @@ function verifyNewOutputs() {
   }
 }
 
-verifyNewOutputs();
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  runCli();
+}
 
-manifest.textures = {
-  mc: MC_TAG,
-  base: RAW_BASE,
-  files: textures,
-  total_bytes: Object.values(textures).reduce((s, t) => s + t.bytes, 0),
-};
-manifest.generated_at = new Date().toISOString();
-fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
-fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-console.log(JSON.stringify({ ok: true, copied, total_bytes: manifest.textures.total_bytes }));
+export { WANTED, EYES, COMPOSITES, NEW_OUTPUTS, verifyNewOutputs, runCli };

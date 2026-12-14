@@ -404,9 +404,10 @@ const TINT_KIND = {
   oak_leaves: 'foliage', birch_leaves: 'foliage', spruce_leaves: 'foliage',
   jungle_leaves: 'foliage', acacia_leaves: 'foliage', dark_oak_leaves: 'foliage',
   flowering_azalea_leaves: 'foliage', azalea_leaves: 'foliage', cherry_leaves: 'foliage',
-  pale_oak_leaves: 'foliage', mangrove_leaves: 'foliage',
+  mangrove_leaves: 'foliage',
   water: 'water',
 };
+const NO_TINT = new Set(['pale_oak_leaves']);
 const KIND_INT = {grass: 1, foliage: 2, water: 3};
 
 function loadModel(name) {
@@ -441,6 +442,7 @@ function bakeTints() {
   const kinds = {};
   for (const def of defs) {
     const name = def.id.replace(/^minecraft:/, '');
+    if (NO_TINT.has(name)) continue;
     let kind = TINT_KIND[name] ?? null;
     const res = name === 'water' || def.is_fluid ? {textures: {}, elements: null, chain: []} : resolveModel(name);
     if (kind === null && res.chain.includes('tinted_cross')) kind = 'grass';
