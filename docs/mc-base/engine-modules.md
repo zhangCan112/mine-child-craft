@@ -275,7 +275,10 @@ interface: bind(player)（继承 hud_resident.gd：`_build` 里建视口与订�
 
 禁止事项: 无 _process（只订 Mc.clock.tick）；位置 / 旋转 / FOV 常量全在 held_item_base.tscn
 
-详情：空手 Arm / 方块 BlockCube（icon 贴材质）/ 物品 ItemSprite；attack 与放置成功（block_edited
+详情：空手 Arm / 方块 BlockCube（icon 贴材质）/ 物品 ItemSprite；非方块物品按 `def.tool.type` 选持握锚点
+（HoldFlat / HoldTool / HoldBow / HoldCrossbow / HoldShield，位姿常量全在 held_item_base.tscn）：
+剑 / 斧 / 镐 / 锹 / 锄 / 三叉戟 / 剪刀斜握于手臂握点前上方，弓竖握、弩与盾用专属握位，食物 / 材料 / 盔甲保持平面；
+attack 与放置成功（block_edited
 
 cause == player_place）→ swing（rule hand_swing_ticks，sin 弧线，暂停即停）；按住 attack 挥完即续挥（R3-01 loop）；
 

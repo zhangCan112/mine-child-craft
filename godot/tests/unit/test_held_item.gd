@@ -58,6 +58,9 @@ func _sprite() -> Sprite3D:
 func _cube() -> MeshInstance3D:
 	return _held.get_node("Viewport/Hand/BlockCube") as MeshInstance3D
 
+func _anchor(n: String) -> Node3D:
+	return _held.get_node("Viewport/Hand/" + n) as Node3D
+
 func _cube_tex() -> Texture2D:
 	var mesh := _cube().mesh as BoxMesh
 	var mat := mesh.material as StandardMaterial3D
@@ -170,6 +173,54 @@ func test_held_item_sizing() -> void:
 	assert_true(_cube().visible, "前置：BlockCube 可见")
 	var cube := _cube().mesh as BoxMesh
 	assert_between(cube.size.x, 0.25, 0.4, "方块边长 0.25–0.4 世界单位")
+	_slot(0, &"")
+
+func test_flat_items_keep_flat_hold() -> void:
+	var flat := _anchor("HoldFlat").transform
+	for id: StringName in [&"minecraft:apple", &"minecraft:stick", &"minecraft:diamond_helmet"]:
+		_slot(0, id, 1)
+		_held._refresh()
+		assert_true(_sprite().visible, "%s → ItemSprite" % id)
+		assert_true(_sprite().transform.is_equal_approx(flat), "%s 保持平面持握" % id)
+	_slot(0, &"")
+
+func test_tool_weapons_grip_pose() -> void:
+	var flat := _anchor("HoldFlat").transform
+	var tool := _anchor("HoldTool").transform
+	assert_false(tool.is_equal_approx(flat), "工具锚点不同于平面锚点")
+	assert_gt(absf(tool.basis.get_euler().z), 1.0, "工具斜握角度")
+	for id: StringName in [&"minecraft:wooden_sword", &"minecraft:diamond_sword",
+			&"minecraft:diamond_pickaxe", &"minecraft:diamond_axe",
+			&"minecraft:diamond_shovel", &"minecraft:diamond_hoe",
+			&"minecraft:trident", &"minecraft:shears"]:
+		_slot(0, id, 1)
+		_held._refresh()
+		assert_true(_sprite().visible, "%s → ItemSprite" % id)
+		assert_true(_sprite().transform.is_equal_approx(tool), "%s 使用工具斜握" % id)
+		assert_gt(_sprite().position.z, flat.origin.z, "%s 位于手前" % id)
+	_slot(0, &"")
+
+func test_ranged_and_shield_grip_pose() -> void:
+	var flat := _anchor("HoldFlat").transform
+	var tool := _anchor("HoldTool").transform
+	var bow := _anchor("HoldBow").transform
+	var crossbow := _anchor("HoldCrossbow").transform
+	var shield := _anchor("HoldShield").transform
+	var cases := [
+		[&"minecraft:bow", bow],
+		[&"minecraft:crossbow", crossbow],
+		[&"minecraft:shield", shield],
+	]
+	for c in cases:
+		_slot(0, c[0], 1)
+		_held._refresh()
+		assert_true(_sprite().visible, "%s → ItemSprite" % c[0])
+		assert_true(_sprite().transform.is_equal_approx(c[1]), "%s 使用专属持握" % c[0])
+	for t in [bow, crossbow, shield]:
+		assert_false(t.is_equal_approx(flat), "专属锚点偏离平面")
+		assert_false(t.is_equal_approx(tool), "专属锚点区别于工具斜握")
+	assert_gt(absf(bow.basis.get_euler().z), 0.5, "弓竖握带倾角")
+	assert_lt(absf(bow.basis.get_euler().z), absf(tool.basis.get_euler().z), "弓倾角小于工具斜握")
 	_slot(0, &"")
 
 func test_desktop_arm_skin() -> void:

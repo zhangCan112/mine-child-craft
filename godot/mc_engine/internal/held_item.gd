@@ -15,6 +15,11 @@ var _view_hidden: bool = false
 @onready var _viewport: SubViewport = $Viewport
 @onready var _hand: Node3D = $Viewport/Hand
 @onready var _arm: MeshInstance3D = $Viewport/Hand/Arm
+@onready var _hold_flat: Node3D = $Viewport/Hand/HoldFlat
+@onready var _hold_tool: Node3D = $Viewport/Hand/HoldTool
+@onready var _hold_bow: Node3D = $Viewport/Hand/HoldBow
+@onready var _hold_crossbow: Node3D = $Viewport/Hand/HoldCrossbow
+@onready var _hold_shield: Node3D = $Viewport/Hand/HoldShield
 @onready var _sprite: Sprite3D = $Viewport/Hand/ItemSprite
 @onready var _cube: MeshInstance3D = $Viewport/Hand/BlockCube
 
@@ -75,11 +80,26 @@ func _refresh(_p: Variant = null) -> void:
 	_cube.visible = def != null and def.place_block != &""
 	if _sprite.visible:
 		_sprite.texture = def.icon
+		_sprite.transform = _hold_anchor(def).transform
 	if _cube.visible:
 		var mesh := _cube.mesh as BoxMesh
 		var mat := mesh.material as StandardMaterial3D
 		if mat != null:
 			mat.albedo_texture = def.icon
+
+func _hold_anchor(def: McItemDef) -> Node3D:
+	if def == null or def.tool.is_empty():
+		return _hold_flat
+	match String(def.tool.get("type", "")):
+		"sword", "axe", "pickaxe", "shovel", "hoe", "trident", "shears":
+			return _hold_tool
+		"bow":
+			return _hold_bow
+		"crossbow":
+			return _hold_crossbow
+		"shield":
+			return _hold_shield
+	return _hold_flat
 
 func _on_action(name: StringName) -> void:
 	if name == &"attack":
