@@ -2,6 +2,7 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
 
 const NODE_BUDGET := 16 * 16
 const NODE_CAP := 1000
@@ -26,10 +27,29 @@ const _F_AIR_OPEN := _F_AIR | _F_OPEN
 
 static var _bound_world = null
 static var _bound_cols: Dictionary = {}
+static var _memo: Array = []
+static var _hz_cur = null
+static var _ladder_cur = null
+static var _chunk_watch := false
+const _MEMO_N := 16
+const _O_CLIMB := 1
+const _O_DOORS := 2
+const _O_AVOID := 4
+const _O_AQUATIC := 8
 
 static func bind_world(w, cols: Dictionary) -> void:
 	_bound_world = w
 	_bound_cols = cols
+	note_world_change()
+	if not _chunk_watch and Mc.world != null:
+		_chunk_watch = true
+		Mc.world.chunk_ready.connect(_on_chunk_ready)
+
+static func note_world_change() -> void:
+	_memo.clear()
+
+static func _on_chunk_ready(_cx: int, _cz: int) -> void:
+	_memo.clear()
 
 const _HORIZ4: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
@@ -63,6 +83,7 @@ class _Ctx extends RefCounted:
 	var last_sec: Variant = null
 	var last_pb := PackedByteArray()
 	var last_mask := 0
+	var last_sec_mask := 0
 
 static func _prep_ctx(c: _Ctx) -> void:
 	if c.sets_ready:
@@ -79,6 +100,19 @@ static func _prep_ctx(c: _Ctx) -> void:
 	for t: Variant in c.ladder:
 		c.ladder_set[StringName(String(t))] = true
 	c.cols = _bound_cols if (_bound_world == Mc.world and Mc.world != null) else null
+
+static func hazard_ctx(hz: Variant) -> _Ctx:
+	var c := _Ctx.new()
+	if hz is Dictionary:
+		c.hz = hz
+	_prep_ctx(c)
+	return c
+
+static func state_lethal(st: McBlockState, c: _Ctx) -> bool:
+	return (_state_bits(st, c) & _F_LETHAL) != 0
+
+static func state_supports(st: McBlockState, c: _Ctx) -> bool:
+	return (_state_bits(st, c) & _F_SUPPORT) != 0
 
 static func _pal_bits(sec, c: _Ctx) -> PackedByteArray:
 	var sid: int = sec.get_instance_id()
@@ -122,17 +156,18 @@ static func _state_bits(st: McBlockState, c: _Ctx) -> int:
 		if not lethal:
 			bits |= _F_OPEN
 	else:
-		if bd.hitbox != "none":
+		var hb: String = "none" if _BlockShapes.is_decal(bd) else bd.hitbox
+		if hb != "none":
 			bits |= _F_SUPPORT
-		if bd.is_replaceable or bd.hitbox == "none":
+		if bd.is_replaceable or hb == "none":
 			if not lethal:
 				bits |= _F_OPEN
-		elif bd.hitbox == "door":
+		elif hb == "door":
 			if bool(st.get_prop(&"open")):
 				bits |= _F_OPEN
 			else:
 				bits |= _F_DOOR
-		elif bd.hitbox == "ladder":
+		elif hb == "ladder":
 			bits |= _F_LADDER
 	if not c.ladder_set.is_empty():
 		for t: StringName in bd.tags:
@@ -160,6 +195,7 @@ static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
 			c.last_sy = -1
 			c.last_sec = null
 		if col == null or col.state < _COL_GENERATED:
+			c.last_mask = _F_AIR_OPEN
 			return -1
 		var sy: int = (cell.y - _MIN_Y) >> _SEC_SHIFT
 		var sec: Variant
@@ -170,6 +206,7 @@ static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
 				c.last_mask = _F_AIR_OPEN
 				return _F_AIR_OPEN
 			pb = c.last_pb
+			c.last_mask = c.last_sec_mask
 		else:
 			sec = col.sections[sy]
 			c.last_sy = sy
@@ -179,32 +216,82 @@ static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
 				return _F_AIR_OPEN
 			pb = _pal_bits(sec, c)
 			c.last_pb = pb
+			c.last_sec_mask = c.last_mask
 		var idx: int = (cell.x & _SEC_MASK) + _SEC_ROW * ((cell.z & _SEC_MASK) \
 			+ _SEC_ROW * ((cell.y - _MIN_Y) & _SEC_MASK))
 		return pb[sec.ids[idx]]
 	var cc := Vector2i(cx, cz)
 	if not Mc.world.is_loaded(cc):
+		c.last_mask = _F_AIR_OPEN
 		return -1
-	return _state_bits(Mc.world.get_block(cell), c)
+	var bits: int = _state_bits(Mc.world.get_block(cell), c)
+	c.last_mask = bits
+	return bits
+
+static func _same_rule(a: Variant, b: Variant) -> bool:
+	if is_same(a, b):
+		return true
+	if a is Dictionary and b is Dictionary:
+		return a == b
+	return a is Array and b is Array and a == b
 
 static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var c := _Ctx.new()
-	c.height = maxi(int(opts.get("entity_height", c.height)), 1)
-	c.max_drop = maxi(int(opts.get("max_drop", c.max_drop)), 1)
-	c.climb = bool(opts.get("can_climb", false))
-	c.doors = bool(opts.get("can_open_doors", false))
-	c.avoid = bool(opts.get("avoid_hazards", true))
-	c.aquatic = bool(opts.get("aquatic", false))
+	var flags := _O_AVOID
+	if bool(opts.get("can_climb", false)):
+		flags |= _O_CLIMB
+	if bool(opts.get("can_open_doors", false)):
+		flags |= _O_DOORS
+	if not bool(opts.get("avoid_hazards", true)):
+		flags &= ~_O_AVOID
+	if bool(opts.get("aquatic", false)):
+		flags |= _O_AQUATIC
+	return find_path_packed(from, to, Vector4i(maxi(int(opts.get("entity_height", 2)), 1),
+		maxi(int(opts.get("max_drop", 3)), 1), clampi(int(opts.get("max_nodes", NODE_BUDGET)), 1, NODE_CAP), flags))
+
+static func pack_opts(height: int, climb: bool, doors: bool, aquatic: bool, budget: int) -> Vector4i:
+	var flags := _O_AVOID
+	if climb:
+		flags |= _O_CLIMB
+	if doors:
+		flags |= _O_DOORS
+	if aquatic:
+		flags |= _O_AQUATIC
+	return Vector4i(maxi(height, 1), 3, clampi(budget, 1, NODE_CAP), flags)
+
+static func find_path_packed(from: Vector3i, to: Vector3i, ov: Vector4i) -> Array[Dictionary]:
 	var hz_v: Variant = _Rule.value(&"nav_hazard_tags")
+	var lad_v: Variant = _Rule.value(&"climbable_tags")
+	if not _same_rule(hz_v, _hz_cur) or not _same_rule(lad_v, _ladder_cur):
+		_hz_cur = hz_v
+		_ladder_cur = lad_v
+		_memo.clear()
+	for i in range(_memo.size()):
+		var m: Dictionary = _memo[i]
+		if m.src == from and m.dst == to and m.opt == ov:
+			_memo.remove_at(i)
+			_memo.push_front(m)
+			return (m.path as Array[Dictionary]).duplicate()
+	var c := _Ctx.new()
+	c.height = ov.x
+	c.max_drop = ov.y
+	c.climb = (ov.w & _O_CLIMB) != 0
+	c.doors = (ov.w & _O_DOORS) != 0
+	c.avoid = (ov.w & _O_AVOID) != 0
+	c.aquatic = (ov.w & _O_AQUATIC) != 0
 	if hz_v is Dictionary:
 		c.hz = hz_v
-	var lad_v: Variant = _Rule.value(&"climbable_tags")
 	if lad_v is Array:
 		c.ladder = lad_v
 	_prep_ctx(c)
 	c.use_cache = true
-	var budget := clampi(int(opts.get("max_nodes", NODE_BUDGET)), 1, NODE_CAP)
+	var out := _search(from, to, c, ov.z)
+	_memo.push_front({"src": from, "dst": to, "opt": ov, "path": out})
+	if _memo.size() > _MEMO_N:
+		_memo.pop_back()
+	return out.duplicate()
+
+static func _search(from: Vector3i, to: Vector3i, c: _Ctx, budget: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	if _h(from, to) >= budget:
 		return out
 	if not _standable(from, c) or not _standable(to, c):
@@ -250,6 +337,10 @@ static func find_path(from: Vector3i, to: Vector3i, opts: Dictionary = {}) -> Ar
 static func _collect_neighbors(cell: Vector3i, c: _Ctx, out: Array[Vector3i]) -> void:
 	var head_checked := false
 	var head_ok := false
+	var own_mask := 0
+	if c.climb:
+		_cell_bits(cell, c)
+		own_mask = c.last_mask
 	for d: Vector3i in _HORIZ4:
 		var side := cell + d
 		var b_side := _cell_bits(side, c)
@@ -282,7 +373,7 @@ static func _collect_neighbors(cell: Vector3i, c: _Ctx, out: Array[Vector3i]) ->
 						if not _bits_open(next_b, c):
 							break
 						cur_b = next_b
-			if not check_up and c.climb and (c.last_mask & _F_CLIMB) != 0:
+			if not check_up and c.climb and (own_mask & _F_CLIMB) != 0:
 				check_up = true
 		if check_up:
 			if not head_checked:
@@ -344,6 +435,7 @@ static func _cell_cost(cell: Vector3i, c: _Ctx) -> float:
 		if cached != null:
 			return float(cached)
 	var b := _cell_bits(cell, c)
+	var sec_mask: int = c.last_mask
 	if b >= 0 and (b & _F_LETHAL) != 0:
 		if c.use_cache:
 			c.cost_cache[cell] = -1.0
@@ -355,7 +447,7 @@ static func _cell_cost(cell: Vector3i, c: _Ctx) -> float:
 		var lx: int = cell.x & _SEC_MASK
 		var lz: int = cell.z & _SEC_MASK
 		var interior: bool = lx > 0 and lx < _SEC_MASK and lz > 0 and lz < _SEC_MASK
-		if not interior or not (c.cols is Dictionary) or (c.last_mask & _F_LETHAL) != 0:
+		if not interior or not (c.cols is Dictionary) or (sec_mask & _F_LETHAL) != 0:
 			for d: Vector3i in _HORIZ4:
 				var nb := _cell_bits(cell + d, c)
 				if nb >= 0 and (nb & _F_LETHAL) != 0:
@@ -408,8 +500,10 @@ static func _build(cell: Vector3i, came: Dictionary) -> Array[Dictionary]:
 				climb = true
 			elif d.y == 1:
 				jump = true
-		out.append({"pos": Vector3(float(p.x) + 0.5, float(p.y), float(p.z) + 0.5),
-			"jump": jump, "climb": climb})
+		var wp := {"pos": Vector3(float(p.x) + 0.5, float(p.y), float(p.z) + 0.5),
+			"jump": jump, "climb": climb}
+		wp.make_read_only()
+		out.append(wp)
 	return out
 
 static func _hpush(hf: Array[float], hg: Array[float], hp: Array[Vector3i],

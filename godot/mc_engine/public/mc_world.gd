@@ -21,8 +21,15 @@ const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const _ChunkCodec := preload("res://mc_engine/internal/chunk_codec.gd")
 const _AdvStats := preload("res://mc_engine/internal/advancements_stats.gd")
+const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
+
+const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
+const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _BossRuntime := preload("res://mc_engine/internal/boss_runtime.gd")
+const _RaidRuntime := preload("res://mc_engine/internal/raid_runtime.gd")
 
 const _Explosion := preload("res://mc_engine/internal/explosion.gd")
+const _NightVision := preload("res://mc_engine/internal/night_vision.gd")
 
 const _EnvDay := preload("res://mc_engine/internal/env/day.tres")
 const _EnvUnder := preload("res://mc_engine/internal/env/underwater.tres")
@@ -31,9 +38,13 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _FOG_END_BLOCKS := 0.5
 const _FOG_LENGTH_BLOCKS := 1.5
 const _CAM_FAR_BLOCKS := 2
+const _GEN_TASK_META := &"mc_gen_task"
 
 const _PlaceholderAtlas := preload("res://mc_engine/internal/placeholder_atlas.gd")
-const _NavCache := preload("res://mc_engine/internal/nav_grid.gd")
+const _NavScan := preload("res://mc_engine/internal/nav_scan.gd")
+
+const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
+const _StructureEngine := preload("res://mc_engine/internal/structure_engine.gd")
 
 signal chunk_ready(cx: int, cz: int)
 
@@ -74,6 +85,11 @@ var _ready_waiters: Dictionary = {}
 var _bridge = null
 
 var _block_updates = null
+var _portal = null
+var _adv_subs: Array[int] = []
+var _redstone = null
+var _bosses = null
+var _raid = null
 var _brewing = null
 var _fluid_engine = null
 var _random_tick = null
@@ -89,6 +105,10 @@ var _containers: Dictionary = {}
 var _block_data: Dictionary = {}
 var _layer: StringName = &"overworld"
 var _layers: Dictionary = {}
+var _layer_sky: bool = true
+var _layer_ambient: float = 1.0
+var _layer_sky_color: Variant = null
+var _layer_fixed_sky: Variant = null
 
 var _light_cols: Dictionary = {}
 
@@ -101,6 +121,11 @@ var _sky_f_w: float = -1.0
 var _sky_f_cb_h: int = 0
 var _sky_f_cb_o: int = 0
 var _sky_f_val: float = 1.0
+
+var _sky_cell_c: Vector2i = Vector2i(1, 1)
+var _sky_cell_y: int = 1
+var _sky_cell_set: bool = false
+var _sky_day: Color = Color(0, 0, 0, 1)
 
 var _env: WorldEnvironment = null
 var _underwater: bool = false
@@ -121,8 +146,14 @@ const _STAGE_RANK: Dictionary = {
 }
 
 func _ready() -> void:
-	_NavCache.bind_world(self, _columns)
+	_NavScan.bind_world(self, _columns)
 	_block_updates = _BlockUpdates.new(self)
+	_portal = _PortalRuntime.new(self)
+	_redstone = _RedstoneRuntime.new(self)
+	_bosses = _BossRuntime.new(self)
+	_raid = _RaidRuntime.new(self)
+	_block_updates.attach_redstone(_redstone)
+	chunk_ready.connect(_on_chunk_ready)
 	_brewing = _BrewingRuntime.new(self)
 	_fluid_engine = _FluidEngine.new()
 	_random_tick = _RandomTick.new()
@@ -139,6 +170,7 @@ func _ready() -> void:
 	add_child(_rain)
 	_weather.attach_rain(_rain)
 	Mc.clock.tick.connect(_on_tick)
+	Mc.clock.tick.connect(_sync_shared_materials, CONNECT_DEFERRED)
 	_ensure_atlas()
 	_install_bridge.call_deferred()
 	_register_weather_fragment.call_deferred()
@@ -172,6 +204,8 @@ func _register_weather_fragment() -> void:
 	Mc.save.register_fragment(&"mc:block_data", _block_data_save, _block_data_load)
 	Mc.save.register_fragment(&"mc:layers", _layers_save, _layers_load)
 	Mc.save.register_fragment(&"mc:advancements", _AdvStats.snapshot, _AdvStats.restore)
+	Mc.save.register_fragment(&"mc:structure_spawns", _StructureEngine.spawned_snapshot,
+		_StructureEngine.spawned_restore)
 
 func _on_set_weather(state: StringName) -> void:
 	if _weather != null:
@@ -189,9 +223,9 @@ func _weather_load(data: Dictionary, _version: int) -> bool:
 
 func _ensure_atlas() -> void:
 	var v: Variant = _block_material.get_shader_parameter(&"atlas")
-	if v is Texture2D:
-		return
-	_block_material.set_shader_parameter(&"atlas", _PlaceholderAtlas.make())
+	if not (v is Texture2D):
+		_block_material.set_shader_parameter(&"atlas", _PlaceholderAtlas.make())
+	_block_material.set_shader_parameter(&"biome_lut", _ChunkView.lut_texture())
 
 func get_block(pos: Vector3i) -> McBlockState:
 	var py: int = pos.y
@@ -257,7 +291,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 			Mc.game.player if Mc.game != null else null)):
 		return false
 	col.set_block(_WorldTopology.in_chunk(pos), block)
-	_NavCache.invalidate_cell(pos)
+	_NavScan.invalidate_cell(pos)
 	if cause != &"generation":
 		col.modified = true
 		col.save_dirty = true
@@ -274,16 +308,27 @@ func _on_tick(_n: int) -> void:
 	if _generating_on:
 		return
 	_weather_tick()
-	var f: float = Mc.clock.sky_light_factor() * _Weather.sky_mult()
-	if not is_equal_approx(f, _sky_factor):
+	var day_before := _sky_day
+	_biome_sky_day()
+	var f: float = _day_factor() * _Weather.sky_mult() * _layer_sky_mult()
+	if not is_equal_approx(f, _sky_factor) or _sky_day != day_before:
 		_sky_factor = f
 		_block_material.set_shader_parameter(&"sky_factor", f)
-	_ChunkView.sync_translucent(_block_material)
-	_update_sky_color(f)
+		_block_material.set_shader_parameter(&"ambient_light", _layer_ambient)
+		_ChunkView.sync_translucent(_block_material)
+		_update_sky_color(f, true)
 	_sky_rig_update()
 	_apply_camera_far()
 	_update_underwater_visual()
 	_block_updates.process_tick()
+	if _portal != null:
+		_portal.process_tick()
+	if _redstone != null:
+		_redstone.process_tick()
+	if _bosses != null:
+		_bosses.process_tick()
+	if _raid != null:
+		_raid.process_tick()
 	if _brewing != null:
 		_brewing.tick()
 	_fluid_engine.process_tick(Mc.clock.tick_count)
@@ -291,6 +336,9 @@ func _on_tick(_n: int) -> void:
 		_ensure_rng()
 		_random_tick.tick(_columns, _rng, _cols_ver)
 	_flush_edits()
+
+func _sync_shared_materials(_n: int) -> void:
+	_ChunkView.sync_translucent(_block_material)
 
 func _weather_tick() -> void:
 	if _weather == null:
@@ -345,11 +393,39 @@ func _update_sky_color(f: float, force: bool = false) -> void:
 	if _env_day == null:
 		return
 	var t: float = _day_phase(f)
-	var c: Color = _rule_color(&"sky_night_color").lerp(_rule_color(&"sky_day_color"), t)
+	var day := _biome_sky_day()
+	var c: Color = _rule_color(&"sky_night_color").lerp(day, t)
+	if _layer_sky_color is Color:
+		c = _layer_sky_color
+		day = _layer_sky_color
 	if force or not c.is_equal_approx(_sky_color):
 		_sky_color = c
 		_env_day.background_color = c
 		_env_day.fog_light_color = c
+	if _sky_rig != null:
+		_sky_rig.set_day_color(day)
+
+func _biome_sky_day() -> Color:
+	var base := _rule_color(&"sky_day_color")
+	var at := _WorldTopology.floor_pos(_sky_anchor())
+	var c := _WorldTopology.chunk_of(at)
+	var sy := _WorldTopology.section_of(at.y)
+	if _sky_cell_set and c == _sky_cell_c and sy == _sky_cell_y:
+		return _sky_day
+	_sky_cell_c = c
+	_sky_cell_y = sy
+	_sky_cell_set = true
+	_sky_day = _BiomeBlend.window_color(self, c, sy, &"sky", base)
+	return _sky_day
+
+func _sky_anchor() -> Vector3:
+	if is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			return cam.global_position
+	if Mc.game != null and Mc.game.player != null:
+		return (Mc.game.player as Node3D).global_position
+	return _spawn_point
 
 func _update_underwater_visual() -> void:
 	if _env == null:
@@ -450,15 +526,47 @@ func _flush_edits() -> void:
 				if player != null:
 					_BreakSettlement.apply_durability(player, tool, drops)
 				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
+			if not bool(e.get("group", false)):
+				for twin: Vector3i in _twin_of(e.pos, e.old):
+					edit(twin, McBlockState.new(), &"pack")
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
 		if e.old.def_id != e.new.def_id:
 			_block_data.erase(e.pos)
 		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit)
+		if _portal != null:
+			_portal.wake_around(e.pos)
+		if _redstone != null:
+			_redstone.wake(e.pos)
+		if _bosses != null:
+			_bosses.on_edit(e.pos, e.new)
 		if _brewing != null:
 			_brewing.on_edit(e.pos, e.old, e.new)
 		if has_fluid_rules:
 			_fluid_engine.on_edit(e.pos, e.old, e.new, fluid_rules)
+
+func _twin_of(pos: Vector3i, old: McBlockState) -> Array:
+	if old == null or old.is_air():
+		return []
+	var def := old.def()
+	if def == null:
+		return []
+	var other_half := ""
+	var offset := _BlockUpdates.twin_offset(def, old)
+	if offset == Vector3i.ZERO:
+		return []
+	if offset.y != 0:
+		other_half = "upper" if offset.y > 0 else "lower"
+	else:
+		var part: Variant = old.get_prop(&"half")
+		other_half = "head" if String(part) == "foot" else "foot"
+	var twin := pos + offset
+	if not _WorldTopology.in_world(twin.y) or not is_loaded(_WorldTopology.chunk_of(twin)):
+		return []
+	var ts := get_block(twin)
+	if ts.def_id != old.def_id or str(ts.get_prop(&"half")) != other_half:
+		return []
+	return [twin]
 
 func _expand_group(e: Dictionary, cb_in: Callable = Callable()) -> Array:
 	var cb := cb_in if cb_in.is_valid() else Mc.hooks.get_hook(&"break_group")
@@ -639,15 +747,22 @@ func switch_layer(id: StringName) -> bool:
 		return true
 	var prev := _layer
 	_layers[prev] = {
-		"columns": _columns.duplicate(),
+		"columns": _stash_columns(),
 		"containers": _containers.duplicate(),
 		"block_data": _block_data.duplicate(true),
 		"spawn_point": _spawn_point,
 	}
-	_NavCache.invalidate_all()
+	_fail_waiters()
+	_NavScan.invalidate_all()
 	_pending_edits.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _redstone != null:
+		_redstone.clear()
+	if _bosses != null:
+		_bosses.clear()
+	if _raid != null:
+		_raid.clear()
 	if _brewing != null:
 		_brewing.clear()
 	_fluid_engine.clear()
@@ -666,10 +781,44 @@ func switch_layer(id: StringName) -> bool:
 		_containers = {}
 		_block_data = {}
 	_cols_ver += 1
-	_NavCache.bind_world(self, _columns)
+	_NavScan.bind_world(self, _columns)
+	if _redstone != null:
+		_redstone.rescan_loaded()
+	_refresh_layer_env()
+	if _streamer != null:
+		if _FrameScheduler.is_running():
+			_streamer.relayer.call_deferred()
+		else:
+			_streamer.relayer()
 	if Mc.events != null:
 		Mc.events.emit(&"layer_changed", [prev, id])
+	_record_layer_stat(id)
 	return true
+
+func _record_layer_stat(id: StringName) -> void:
+	var stats_v: Variant = _Rule.value(&"advancement_layer_stats")
+	if not (stats_v is Dictionary):
+		return
+	var stats: Dictionary = stats_v
+	var key_v: Variant = stats.get(String(id), stats.get(id, null))
+	if (key_v is String or key_v is StringName) and String(key_v) != "":
+		_AdvStats._record(&"custom", StringName(String(key_v)), 1,
+			Mc.game.player if Mc.game != null else null)
+
+func _stash_columns() -> Dictionary:
+	var out: Dictionary = {}
+	for c: Vector2i in _columns:
+		var col: Variant = _columns[c]
+		if col == null or col.has_meta(_GEN_TASK_META):
+			continue
+		out[c] = col
+	return out
+
+func _fail_waiters() -> void:
+	for arr_v: Variant in _ready_waiters.values():
+		for w in arr_v:
+			w.fail()
+	_ready_waiters.clear()
 
 func _layers_save() -> Dictionary:
 	var out: Dictionary = {"active": String(_layer), "inactive": {}}
@@ -689,14 +838,13 @@ func _layers_save() -> Dictionary:
 		inactive[String(lid)] = {
 			"columns": cols_out,
 			"block_data": bd_out,
+			"containers": _containers_encode(snap.get("containers", {})),
 			"spawn_point": [sp.x, sp.y, sp.z],
 		}
 	out["inactive"] = inactive
 	return out
 
 func _layers_load(data: Dictionary, _version: int) -> bool:
-	_layers.clear()
-	_layer = StringName(String(data.get("active", "overworld")))
 	var inactive_v: Variant = data.get("inactive", {})
 	if not (inactive_v is Dictionary):
 		return true
@@ -720,7 +868,9 @@ func _layers_load(data: Dictionary, _version: int) -> bool:
 		var sp_v: Variant = entry.get("spawn_point")
 		if sp_v is Array and (sp_v as Array).size() == 3:
 			sp = Vector3(float(sp_v[0]), float(sp_v[1]), float(sp_v[2]))
-		_layers[lid] = {"columns": cols, "containers": {}, "block_data": bd, "spawn_point": sp}
+		var cont_v: Variant = entry.get("containers", {})
+		_layers[lid] = {"columns": cols, "containers": _containers_decode(cont_v if cont_v is Dictionary else {}),
+			"block_data": bd, "spawn_point": sp}
 	return true
 
 func get_block_data(pos: Vector3i) -> Dictionary:
@@ -752,14 +902,22 @@ func _block_data_load(data: Dictionary, _version: int) -> bool:
 	return true
 
 func _containers_save() -> Dictionary:
-	var out: Dictionary = {}
-	for pos: Vector3i in _containers:
-		var inv: McInventory = _containers[pos]
-		out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = inv._to_array()
-	return out
+	return _containers_encode(_containers)
 
 func _containers_load(data: Dictionary, _version: int) -> bool:
-	_containers.clear()
+	_containers = _containers_decode(data)
+	return true
+
+func _containers_encode(src: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for pos: Vector3i in src:
+		var inv: McInventory = src[pos]
+		if inv != null:
+			out["%d,%d,%d" % [pos.x, pos.y, pos.z]] = inv._to_array()
+	return out
+
+func _containers_decode(data: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
 	for key_v: Variant in data.keys():
 		var key := String(key_v)
 		var parts := key.split(",")
@@ -773,8 +931,8 @@ func _containers_load(data: Dictionary, _version: int) -> bool:
 		var arr: Array = arr_v
 		var inv := McInventory.new(arr.size())
 		inv._from_array(arr)
-		_containers[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = inv
-	return true
+		out[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = inv
+	return out
 
 func get_block_light(pos: Vector3i) -> int:
 	var sec = _section_for_read(pos)
@@ -798,8 +956,31 @@ func _cached_sky_factor() -> float:
 	_sky_f_w = wm
 	_sky_f_cb_h = cb_h
 	_sky_f_cb_o = cb_o
-	_sky_f_val = Mc.clock.sky_light_factor() * wm
+	_sky_f_val = _day_factor() * wm * _layer_sky_mult()
 	return _sky_f_val
+
+func _layer_sky_mult() -> float:
+	return float(1) if _layer_sky else float(0)
+
+func _day_factor() -> float:
+	if _layer_fixed_sky != null:
+		return float(_layer_fixed_sky)
+	return Mc.clock.sky_light_factor()
+
+func _refresh_layer_env() -> void:
+	_layer_sky = _LayerDefs.has_sky(_layer)
+	_layer_ambient = _LayerDefs.ambient(_layer)
+	_layer_sky_color = _LayerDefs.sky_color(_layer)
+	_layer_fixed_sky = _LayerDefs.fixed_sky(_layer)
+	_sky_f_tick = -1
+	_sky_cell_set = false
+	_sky_factor = _day_factor() * _Weather.sky_mult() * _layer_sky_mult()
+	if _sky_rig != null:
+		_sky_rig.visible = _layer_sky
+	_block_material.set_shader_parameter(&"sky_factor", _sky_factor)
+	_block_material.set_shader_parameter(&"ambient_light", _layer_ambient)
+	_ChunkView.sync_translucent(_block_material)
+	_update_sky_color(_sky_factor, true)
 
 func get_sky_light(pos: Vector3i) -> int:
 	if not _WorldTopology.in_world(pos.y):
@@ -883,6 +1064,10 @@ func _finish_ready(shot) -> void:
 	await get_tree().process_frame
 	shot.ok()
 
+func _on_chunk_ready(cx: int, cz: int) -> void:
+	if _redstone != null:
+		_redstone.on_chunk_ready(cx, cz)
+
 func _notify_ready(c: Vector2i) -> void:
 	chunk_ready.emit(c.x, c.y)
 	if _ready_waiters.has(c):
@@ -894,7 +1079,7 @@ func _notify_ready(c: Vector2i) -> void:
 func _drop_column(c: Vector2i) -> void:
 	_columns.erase(c)
 	_cols_ver += 1
-	_NavCache.invalidate_column(c.x, c.y)
+	_NavScan.invalidate_column(c.x, c.y)
 	if _ready_waiters.has(c):
 		var waiters: Array = _ready_waiters[c]
 		_ready_waiters.erase(c)
@@ -946,14 +1131,28 @@ func _mark_dirty_and_queue(c: Vector2i, pos: Vector3i, old_st: McBlockState, blo
 		return
 	var rad: int = _LightEngine.MAX_LEVEL - 1
 	var pushed := {}
-	if p.x < rad:
+	var dx_lo: bool = p.x < rad
+	var dx_hi: bool = _WorldTopology._SECTION - 1 - p.x < rad
+	var dz_lo: bool = p.z < rad
+	var dz_hi: bool = _WorldTopology._SECTION - 1 - p.z < rad
+	var rx: int = _WorldTopology._SECTION - 1 - p.x
+	var rz: int = _WorldTopology._SECTION - 1 - p.z
+	if dx_lo:
 		pushed[Vector2i(c.x - 1, c.y)] = true
-	if _WorldTopology._SECTION - 1 - p.x < rad:
+	if dx_hi:
 		pushed[Vector2i(c.x + 1, c.y)] = true
-	if p.y < rad:
+	if dz_lo:
 		pushed[Vector2i(c.x, c.y - 1)] = true
-	if _WorldTopology._SECTION - 1 - p.y < rad:
+	if dz_hi:
 		pushed[Vector2i(c.x, c.y + 1)] = true
+	if dx_lo and dz_lo and p.x + p.z < rad:
+		pushed[Vector2i(c.x - 1, c.y - 1)] = true
+	if dx_hi and dz_lo and rx + p.z < rad:
+		pushed[Vector2i(c.x + 1, c.y - 1)] = true
+	if dx_lo and dz_hi and p.x + rz < rad:
+		pushed[Vector2i(c.x - 1, c.y + 1)] = true
+	if dx_hi and dz_hi and rx + rz < rad:
+		pushed[Vector2i(c.x + 1, c.y + 1)] = true
 	for nc: Vector2i in pushed.keys():
 		_scheduler.push(_FrameScheduler._LANE_EDIT, "light:nc:%d,%d" % [nc.x, nc.y],
 			_streamer._block_light_job.bind(nc.x, nc.y))
@@ -984,9 +1183,11 @@ func _set_spawn_point(p: Vector3) -> void:
 	_spawn_point = p
 
 func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
+	if has_meta(&"loaded_player_pos"):
+		remove_meta(&"loaded_player_pos")
 	_columns.clear()
 	_cols_ver += 1
-	_NavCache.bind_world(self, _columns)
+	_NavScan.bind_world(self, _columns)
 	_gen_warned.clear()
 	_generating_on = false
 	_seed = p_seed
@@ -998,19 +1199,31 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_layer = &"overworld"
 	_layers.clear()
 	_AdvStats.reset()
+	_StructureEngine.reset()
 	_light_cols.clear()
 	_light_block.clear()
-	_sky_factor = Mc.clock.sky_light_factor()
-	_block_material.set_shader_parameter(&"sky_factor", _sky_factor)
+	_NightVision.reset()
+	_unbind_advancements()
+	_adv_subs = _AdvStats.bind_events()
 	_ensure_atlas()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _portal != null:
+		_portal.clear()
 	if _brewing != null:
 		_brewing.clear()
 	_fluid_engine.clear()
 	_particles.clear()
 	_outline.clear()
+	if _redstone != null:
+		_redstone.clear()
+	if _bosses != null:
+		_bosses.clear()
+	if _raid != null:
+		_raid.clear()
 	_rng = null
+	_sky_cell_set = false
+	_ChunkView.lut_clear()
 	if _weather != null:
 		_weather.reset(p_seed)
 	if _chunk_root == null:
@@ -1022,12 +1235,14 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 		ch.free()
 	_ensure_env()
 	_ensure_sky_rig()
+	_refresh_layer_env()
 	_underwater = false
 	_env.environment = _env_day
-	_update_sky_color(_sky_factor, true)
 
 func _end() -> void:
-	_NavCache.invalidate_all()
+	if has_meta(&"loaded_player_pos"):
+		remove_meta(&"loaded_player_pos")
+	_NavScan.invalidate_all()
 	_RandomTick.reset_cache()
 	var waiters := _ready_waiters.values()
 	_ready_waiters.clear()
@@ -1045,15 +1260,25 @@ func _end() -> void:
 	_layer = &"overworld"
 	_layers.clear()
 	_AdvStats.reset()
+	_StructureEngine.reset()
 	_light_cols.clear()
 	_light_block.clear()
 	_block_updates._queue.clear()
 	_block_updates._queued.clear()
+	if _portal != null:
+		_portal.clear()
 	if _brewing != null:
 		_brewing.clear()
 	_fluid_engine.clear()
 	_particles.clear()
 	_outline.clear()
+	if _redstone != null:
+		_redstone.clear()
+	if _bosses != null:
+		_bosses.clear()
+	if _raid != null:
+		_raid.clear()
+	_unbind_advancements()
 	if _sky_rig != null:
 		_sky_rig.free()
 		_sky_rig = null
@@ -1066,6 +1291,11 @@ func _end() -> void:
 	_underwater = false
 	if _env != null:
 		_env.environment = _env_day
+
+func _unbind_advancements() -> void:
+	if not _adv_subs.is_empty():
+		_AdvStats.unbind_events(_adv_subs)
+	_adv_subs = []
 
 func register_generator(gen: RefCounted) -> void:
 	_generators.append(gen)
@@ -1092,6 +1322,7 @@ func _gen_chunk(cx: int, cz: int, yield_cb: Callable = Callable(), task: RefCoun
 		task.c = c
 		task.col = _Column.new(cx, cz)
 		task.col.state = _Column._LOADING
+		task.col.set_meta(_GEN_TASK_META, true)
 		_columns[c] = task.col
 		_cols_ver += 1
 		_gen_warned.clear()
@@ -1116,6 +1347,8 @@ func _gen_run(task: RefCounted) -> RefCounted:
 				var scp: Script = gen.get_script()
 				rng.seed = hash([_seed, c.x, c.y, scp.resource_path if scp != null else ""])
 				task.rng = rng
+			if gen.has_method("stamps"):
+				_StructureEngine.run(self, c, gen.call("stamps", c, self, task.rng))
 			if gen.has_method("apply_step"):
 				finished = not bool(gen.call("apply_step", c, self, task.rng, task.gstate))
 			else:
@@ -1131,6 +1364,7 @@ func _gen_run(task: RefCounted) -> RefCounted:
 				task.hm_done = true
 				_recompute_heightmap(col)
 			else:
+				col.remove_meta(_GEN_TASK_META)
 				col.state = _Column._GENERATED
 				_generating_on = false
 				return col
@@ -1151,7 +1385,7 @@ class _GenTask extends RefCounted:
 		return true
 
 func _sorted_generators() -> Array:
-	var prof := String(_Rule.value(&"worldgen_profile"))
+	var prof := _layer_profile()
 	if prof == _sorted_gens_prof and _generators.size() == _sorted_gens_n:
 		return _sorted_gens_cache
 	var order: Array = []
@@ -1176,6 +1410,9 @@ func _sorted_generators() -> Array:
 	_sorted_gens_n = _generators.size()
 	_sorted_gens_cache = order
 	return order
+
+func _layer_profile() -> String:
+	return _LayerDefs.profile(_layer)
 
 func _stage_rank(gen: RefCounted) -> int:
 	var st: Variant = gen.get("stage")

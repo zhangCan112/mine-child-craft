@@ -18,6 +18,7 @@ const EXPECT = {
   'raw/loot_table': 1237,
   'raw/tags': 562,
   'raw/textures/gui': 545,
+  'raw/textures/mob_effect': 39,
   'raw/font': 7,
 };
 

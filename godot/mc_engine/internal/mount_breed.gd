@@ -28,6 +28,8 @@ static func drive_vehicle(player: McPlayer, vehicle: Node3D, move_vec: Vector2, 
 			speed = float(Rule.value(&"vehicle_horse_speed"))
 			if ride_speed > 0:
 				speed = ride_speed
+	elif kind == &"rail":
+		speed = float(Rule.value(&"minecart_push_speed"))
 	if speed <= 0:
 		return Vector3.ZERO
 	var vy: float = 0
@@ -122,6 +124,8 @@ static func _vehicle_kind(ent: McEntity) -> StringName:
 		return StringName(String(kv))
 	if ent.def == null:
 		return &""
+	if ent.def.physics_kind == &"rail":
+		return &"rail"
 	var sid := String(ent.def.id)
 	if sid.contains("boat"):
 		return &"boat"

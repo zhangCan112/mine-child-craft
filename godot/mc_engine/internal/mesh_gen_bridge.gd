@@ -279,6 +279,13 @@ const ROLES := ["air", "bedrock", "stone", "dirt", "land_top", "water", "coal", 
 
 const CANON_DEFS := ["", "minecraft:bedrock", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:water", "minecraft:coal_ore", "minecraft:oak_log", "minecraft:oak_leaves"]
 
+const CANON_GENS := [
+	"res://packs/vanilla/gen/terrain_plains.gd",
+	"res://packs/vanilla/gen/water_plains.gd",
+	"res://packs/vanilla/gen/ore_coal.gd",
+	"res://packs/vanilla/gen/trees_oak.gd",
+]
+
 const SEC_CELLS := 4096
 const BORDER_BYTES := 1536
 const SECTION_N := 24
@@ -289,7 +296,7 @@ const SLOW_STREAK := 3
 
 var enabled: bool = false
 var stats: Dictionary = {
-	"enabled": false, "gen_ok": false, "mesh_ok": false, "parity_ok": false,
+	"enabled": false, "gen_ok": false, "mesh_ok": false, "parity_ok": false, "gen_applicable": false,
 	"batches": 0, "sections": 0, "n_mean": 0.0, "n_max": 0,
 	"c_ema_usec": C_EMA0, "last_batch_usec": 0,
 	"fallbacks": {"mesh": 0, "gen": 0, "slow": 0},
@@ -345,6 +352,7 @@ func exec(kind: String, req: Dictionary):
 	if kind == "gen":
 		var col: RefCounted = _Column.new(c.x, c.y)
 		col.state = _Column._LOADING
+		col.set_meta(&"mc_gen_task", true)
 		_world._put_column(c, col)
 		_gen_q.append({"c": c, "col": col, "frame": _frame_now()})
 	else:
@@ -358,6 +366,10 @@ func cancel_column(cx: int, cz: int) -> void:
 	var c := Vector2i(cx, cz)
 	_gen_q = _gen_q.filter(func(it) -> bool: return it["c"] != c)
 	_mesh_q = _mesh_q.filter(func(it) -> bool: return it["c"] != c)
+
+func cancel_all() -> void:
+	_gen_q.clear()
+	_mesh_q.clear()
 
 func _target_n() -> int:
 	var rem := 0
@@ -462,6 +474,7 @@ func _commit(kind: String, items: Array, decoded: Array) -> Array:
 			var t2 := Time.get_ticks_usec()
 			_fill_column(col2, decoded[i])
 			_world._recompute_heightmap(col2)
+			col2.remove_meta(&"mc_gen_task")
 			col2.state = _Column._GENERATED
 			_world._streamer._gen_commit(it["c"], col2)
 			t_commit += Time.get_ticks_usec() - t2
@@ -517,55 +530,86 @@ func _selfcheck_and_commit(req: Dictionary) -> Variant:
 	if not _js_ready:
 		return Streamer.HANDLED
 	var c := Vector2i(int(req["cx"]), int(req["cz"]))
-	var chunks: Array = []
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			chunks.append({"cx": c.x + dx, "cz": c.y + dz})
+	var applicable := gen_applicable(_world._generators)
 	var cols: Array = []
-	for ch in chunks:
-		cols.append(_world._gen_chunk(ch["cx"], ch["cz"]))
-	var hsets: Array = []
-	var bytes := encode_gen_input(_world.seed, chunks, hsets)
-	var out = _call_js("gen", bytes)
-	var gen_ok := typeof(out) == TYPE_PACKED_BYTE_ARRAY
-	if gen_ok:
-		var decoded := decode_gen_output(out, hsets)
-		gen_ok = decoded.size() == chunks.size()
-		if gen_ok:
-			for i in range(cols.size()):
-				if sections_sha(decoded[i]) != sections_sha(col_sections_canonical(cols[i])):
-					gen_ok = false
-					break
-	var mesh_ok := true
-	var items := synth_sections(16, 7)
-	var wire := scan_wire(items)
-	var out2 = _call_js("scan", wire)
-	mesh_ok = typeof(out2) == TYPE_PACKED_BYTE_ARRAY
-	if mesh_ok:
-		var recs: Array = decode_scan_output(out2)
-		mesh_ok = recs.size() == items.size()
-		if mesh_ok:
-			for i in range(items.size()):
-				var ref := Mesher.scan(items[i]["vox"], items[i]["opaque"], items[i]["solid"],
-					_border_unflat(items[i]["border"]))
-				if ref != recs[i]:
-					mesh_ok = false
-					break
+	var gen_ok := false
+	if applicable:
+		gen_ok = _gen_selfcheck(c, cols)
+	var gen_failed := applicable and not gen_ok
+	var mesh_ok := _mesh_selfcheck()
+	stats["gen_applicable"] = applicable
 	stats["gen_ok"] = gen_ok
 	stats["mesh_ok"] = mesh_ok
-	stats["parity_ok"] = gen_ok and mesh_ok
-	if not gen_ok:
+	stats["parity_ok"] = not gen_failed and mesh_ok
+	_dead["gen"] = not applicable or gen_failed
+	if gen_failed:
 		stats["fallbacks"]["gen"] = int(stats["fallbacks"]["gen"]) + 1
-		_dead["gen"] = true
 		push_warning("McEngine：JS 桥比对不符，回落 GDScript（gen / 自检）")
 	if not mesh_ok:
 		stats["fallbacks"]["mesh"] = int(stats["fallbacks"]["mesh"]) + 1
 		_dead["mesh"] = true
 		push_warning("McEngine：JS 桥比对不符，回落 GDScript（mesh / 自检）")
-	for i in range(cols.size()):
-		var ch: Dictionary = chunks[i]
-		_world._streamer._gen_commit(Vector2i(ch["cx"], ch["cz"]), cols[i])
+	if not applicable:
+		var col = _world._gen_chunk(c.x, c.y)
+		_world._streamer._gen_commit(c, col)
+		return Streamer.HANDLED
+	var i := 0
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			_world._streamer._gen_commit(Vector2i(c.x + dx, c.y + dz), cols[i])
+			i += 1
 	return Streamer.HANDLED
+
+func _gen_selfcheck(c: Vector2i, cols_out: Array) -> bool:
+	var chunks: Array = []
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			chunks.append({"cx": c.x + dx, "cz": c.y + dz})
+	for ch in chunks:
+		cols_out.append(_world._gen_chunk(ch["cx"], ch["cz"]))
+	var hsets: Array = []
+	var bytes := encode_gen_input(_world.seed, chunks, hsets)
+	var out = _call_js("gen", bytes)
+	if typeof(out) != TYPE_PACKED_BYTE_ARRAY:
+		return false
+	var decoded := decode_gen_output(out, hsets)
+	if decoded.size() != chunks.size():
+		return false
+	for i in range(cols_out.size()):
+		if sections_sha(decoded[i]) != sections_sha(col_sections_canonical(cols_out[i])):
+			return false
+	return true
+
+func _mesh_selfcheck() -> bool:
+	var items := synth_sections(16, 7)
+	var wire := scan_wire(items)
+	var out = _call_js("scan", wire)
+	if typeof(out) != TYPE_PACKED_BYTE_ARRAY:
+		return false
+	var recs: Array = decode_scan_output(out)
+	if recs.size() != items.size():
+		return false
+	for i in range(items.size()):
+		var ref := Mesher.scan(items[i]["vox"], items[i]["opaque"], items[i]["solid"],
+			_border_unflat(items[i]["border"]))
+		if ref != recs[i]:
+			return false
+	return true
+
+static func gen_applicable(gens: Array) -> bool:
+	if gens.size() != CANON_GENS.size():
+		return false
+	var want := {}
+	for p: String in CANON_GENS:
+		want[p] = true
+	for g: Variant in gens:
+		if not (g is Object):
+			return false
+		var scp: Script = (g as Object).get_script()
+		if scp == null or not want.has(String(scp.resource_path)):
+			return false
+		want.erase(String(scp.resource_path))
+	return true
 
 func _scan_item(req: Dictionary) -> Dictionary:
 	return {

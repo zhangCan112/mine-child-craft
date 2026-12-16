@@ -2,6 +2,8 @@ extends Node3D
 
 const CELL := 2
 
+var _grid: int = 16
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -9,8 +11,9 @@ func _quad(parent: Node3D, mat: Material, pos: Vector3, xform: Transform3D) -> M
 	var mi := MeshInstance3D.new()
 	var arrays := QuadMesh.new().get_mesh_arrays()
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var cs := 1.0 / float(_grid)
 	for i in range(uvs.size()):
-		uvs[i] = Vector2(CELL / 16.0 + uvs[i].x / 16.0, uvs[i].y / 16.0)
+		uvs[i] = Vector2(CELL * cs + uvs[i].x * cs, uvs[i].y * cs)
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	var cols := PackedColorArray()
 	cols.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
@@ -39,11 +42,12 @@ func _run() -> void:
 	var cam: Camera3D = p._camera
 	var xf: Transform3D = cam.global_transform
 	var fwd: Vector3 = -xf.basis.z
-	var mat: ShaderMaterial = load("res://mc_engine/internal/chunk_material.tres")
+	var mat: ShaderMaterial = Mc.world.block_material
+	_grid = int(mat.get_meta(&"atlas_grid", 16))
 	var std := StandardMaterial3D.new()
 	std.albedo_texture = mat.get_shader_parameter(&"atlas")
-	std.uv1_scale = Vector3(1.0 / 16.0, 1.0 / 16.0, 1.0)
-	std.uv1_offset = Vector3(CELL / 16.0, 0.0, 0.0)
+	std.uv1_scale = Vector3(1.0 / float(_grid), 1.0 / float(_grid), 1.0)
+	std.uv1_offset = Vector3(CELL / float(_grid), 0.0, 0.0)
 	std.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	std.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var root3d: Node3D = Mc.world._chunk_root

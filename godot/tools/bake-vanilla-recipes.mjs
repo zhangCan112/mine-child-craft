@@ -10,10 +10,15 @@ const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
 const RAW = path.join(PACK, 'raw');
 const OUT_RECIPES = path.join(PACK, 'recipes', 'vanilla_recipes.json');
 const OUT_TAGS = path.join(PACK, 'tags', 'vanilla_item_tags.json');
+const ITEMS_JSON = path.join(PACK, 'items', 'vanilla_items.json');
 const FUEL_TABLE = path.join(GODOT_DIR, 'tools', 'vanilla_fuel_table.json');
 const SKIPPED_MD = path.join(GODOT_DIR, '..', '.scratch', 'mc-engine', 'recipes-skipped.md');
 const TOTAL_EXPECTED = 1370;
 const ACCEPTED = new Set(['minecraft:crafting_shaped', 'minecraft:crafting_shapeless', 'minecraft:smelting']);
+const PLANKS_FALLBACK = new Set([
+  'minecraft:birch_planks', 'minecraft:spruce_planks', 'minecraft:jungle_planks',
+  'minecraft:acacia_planks', 'minecraft:dark_oak_planks', 'minecraft:pale_oak_planks',
+]);
 const sha1 = (p) => createHash('sha1').update(fs.readFileSync(p)).digest('hex');
 
 function walkJson(dir, prefix, out) {
@@ -46,9 +51,12 @@ function normIngredient(v, synTags) {
 }
 
 function bake() {
+  const registeredItems = fs.existsSync(ITEMS_JSON)
+    ? new Set(JSON.parse(fs.readFileSync(ITEMS_JSON, 'utf8')).map((i) => String(i.id)))
+    : null;
   const recipeFiles = [];
   walkJson(path.join(RAW, 'recipe'), '', recipeFiles);
-  const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0, unknown_ingredient: 0};
+  const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0, unknown_ingredient: 0, unregistered_result: 0};
   const skippedLines = ['# recipes-skipped.md — 烘焙跳过清单（bake-vanilla-recipes.mjs 追加制）', ''];
   const synTags = new Map();
   const recipes = [];
@@ -78,6 +86,18 @@ function bake() {
       unknown('result', result);
       continue;
     }
+    let resultId = String(result.id);
+    if (registeredItems !== null && !registeredItems.has(resultId)) {
+      if (type === 'minecraft:crafting_shapeless' && PLANKS_FALLBACK.has(resultId)
+          && registeredItems.has('minecraft:oak_planks')) {
+        resultId = 'minecraft:oak_planks';
+      } else {
+        counts.skipped++;
+        counts.unregistered_result++;
+        skippedLines.push(`- ${file}: 产物未注册 ${resultId}`);
+        continue;
+      }
+    }
     if (type === 'minecraft:crafting_shaped') {
       const key = {};
       let bad = null;
@@ -91,7 +111,7 @@ function bake() {
       if (pattern.length === 0) { unknown('pattern', j.pattern); continue; }
       recipes.push({
         kind: 'CRAFT_SHAPED', pattern, key,
-        result_id: String(result.id),
+        result_id: resultId,
         result_count: Number(result.count ?? 1),
       });
       counts.shaped++;
@@ -107,7 +127,7 @@ function bake() {
       if (ingredients.length === 0) { unknown('ingredients', j.ingredients); continue; }
       recipes.push({
         kind: 'CRAFT_SHAPELESS', ingredients,
-        result_id: String(result.id),
+        result_id: resultId,
         result_count: Number(result.count ?? 1),
       });
       counts.shapeless++;
@@ -117,7 +137,7 @@ function bake() {
       recipes.push({
         kind: 'SMELT',
         input: n.value,
-        result_id: String(result.id),
+        result_id: resultId,
         result_count: Number(result.count ?? 1),
         xp: Number(j.experience ?? 0),
         cook_ticks: Number(j.cookingtime ?? 200),
@@ -174,18 +194,19 @@ function bake() {
   const mf = fs.existsSync(mfPath)
     ? JSON.parse(fs.readFileSync(mfPath, 'utf8'))
     : {generated_at: '', note: '', files: {}};
+  for (const key of Object.keys(mf.files)) {
+    if (key.includes('vanilla_fuel_table.json')) delete mf.files[key];
+  }
   mf.generated_at = new Date().toISOString();
   mf.files['recipes/vanilla_recipes.json'] = sha1(OUT_RECIPES);
   mf.files['tags/vanilla_item_tags.json'] = sha1(OUT_TAGS);
-  mf.files['../../tools/vanilla_fuel_table.json'] = sha1(FUEL_TABLE);
-  delete mf.files['../tools/vanilla_fuel_table.json'];
-  delete mf.files['tools/vanilla_fuel_table.json'];
   fs.writeFileSync(mfPath, JSON.stringify(mf, null, 2) + '\n');
   console.log(`baked: ${recipes.length} recipes -> recipes/vanilla_recipes.json`);
   console.log(`baked: ${tagEntries.length} tags -> tags/vanilla_item_tags.json`);
   console.log(JSON.stringify({
     shaped: counts.shaped, shapeless: counts.shapeless, smelting: counts.smelting,
     skipped: counts.skipped, unknown_ingredient: counts.unknown_ingredient,
+    unregistered_result: counts.unregistered_result,
     fuel: fuel.length,
     sum: counts.shaped + counts.shapeless + counts.smelting + counts.skipped,
   }));

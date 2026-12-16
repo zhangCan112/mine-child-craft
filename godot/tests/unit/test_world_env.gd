@@ -72,6 +72,7 @@ func test_sky_color_follows_daylight() -> void:
 	_set_vanilla_sky_rules()
 	await _start_world()
 	var env: Environment = Mc.world._env_day
+	Mc.clock.set_time_of_day(NOON)
 	await _await_ticks(1)
 	assert_almost_eq(env.background_color.r, _rgba(SKY_DAY).r, 1e-4, "正午背景色 = sky_day_color（r）")
 	assert_almost_eq(env.background_color.b, _rgba(SKY_DAY).b, 1e-4, "正午背景色 = sky_day_color（b）")

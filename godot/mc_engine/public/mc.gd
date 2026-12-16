@@ -108,6 +108,8 @@ func _ready() -> void:
 	add_child(_hud)
 	_created.append(_hud)
 	_save.register_fragment(&"mc:containers", _world._containers_save, _world._containers_load)
+	_save.register_fragment(&"mc:layer_entities", _entities._layer_entities_save,
+		_entities._layer_entities_load)
 	_audio = McAudio.new()
 	_audio.name = "Audio"
 	add_child(_audio)

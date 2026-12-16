@@ -302,6 +302,25 @@ func test_cross_kind_geometry() -> void:
 		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1])
 	assert_eq(r2["faces"], 6, "无 pal_cross → cube 6 面旧口径")
 
+func test_cross_kind_geometry_asymmetric_cell() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	vox[_idx(3, 7, 11)] = STONE
+	vox[_idx(3, 8, 11)] = WATER
+	var pal := _palette(false)
+	var pal_cross := PackedByteArray([0, 0, 0, 1])
+	var light := _fixture_light()
+	var r := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"],
+		light[0], light[1], _border(0), _light_borders(0)[0], _light_borders(0)[1], pal_cross)
+	var dv: PackedVector3Array = r["decor"][Mesh.ARRAY_VERTEX]
+	assert_eq(dv.size(), 16, "十字 16 顶点（4 quad × 4）")
+	for i in range(dv.size()):
+		var v: Vector3 = dv[i]
+		assert_true(v.x > 3.0 and v.x < 4.0, "顶点 x 落在所在格 x=3（体素索引 y 为主序），实际 %s" % v)
+		assert_true(v.y >= 8.0 and v.y <= 9.0, "顶点 y 落在所在格 y=8，实际 %s" % v)
+		assert_true(v.z > 11.0 and v.z < 12.0, "顶点 z 落在所在格 z=11，实际 %s" % v)
+	assert_eq((r["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 24, "仅支撑石头的 6 面出 cube 顶点")
+
 func test_face_cells_mapping() -> void:
 	var atlas := {
 		"_meta": {"size": 256, "grid": 16},
@@ -323,6 +342,49 @@ func test_face_cells_mapping() -> void:
 	assert_eq(none, PackedInt32Array([absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256,
 		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256,
 		absi(hash("minecraft:grass_block")) % 256, absi(hash("minecraft:grass_block")) % 256]), "空映射表 → 全占位格")
+
+func _state(id: StringName, props: Dictionary) -> McBlockState:
+	var st := McBlockState.new()
+	st.def_id = id
+	st.props = props
+	return st
+
+func test_face_cells_follow_state() -> void:
+	var atlas := {
+		"_meta": {"size": 256, "grid": 16},
+		"minecraft:test_front": {"top": [0.0, 0.0, 0.0625, 0.0625], "side": [0.0625, 0.0, 0.125, 0.0625], "bottom": [0.125, 0.0, 0.1875, 0.0625], "front": [0.1875, 0.0, 0.25, 0.0625]},
+		"minecraft:test_axis": {"top": [0.0, 0.0, 0.0625, 0.0625], "side": [0.0625, 0.0, 0.125, 0.0625], "bottom": [0.125, 0.0, 0.1875, 0.0625]},
+		"minecraft:test_states": {"top": [0.0, 0.0, 0.0625, 0.0625], "side": [0.0625, 0.0, 0.125, 0.0625], "bottom": [0.125, 0.0, 0.1875, 0.0625], "front": [0.1875, 0.0, 0.25, 0.0625], "states": {
+			"lit=true": {"side": [0.25, 0.0, 0.3125, 0.0625]},
+			"facing=east,lit=true": {"side": [0.0, 0.0625, 0.0625, 0.125], "front": [0.0625, 0.0625, 0.125, 0.125]},
+		}},
+	}
+	var front := &"minecraft:test_front"
+	assert_eq(Mesher.face_cells(front, false, atlas), PackedInt32Array([1, 1, 0, 2, 1, 3]), "无状态 → front 落北面（旧口径）")
+	assert_eq(Mesher.face_cells(front, false, atlas, 16, _state(front, {"facing": "north"})),
+		PackedInt32Array([1, 1, 0, 2, 1, 3]), "facing north → front 在 −Z 面")
+	assert_eq(Mesher.face_cells(front, false, atlas, 16, _state(front, {"facing": "south"})),
+		PackedInt32Array([1, 1, 0, 2, 3, 1]), "facing south → front 在 +Z 面")
+	assert_eq(Mesher.face_cells(front, false, atlas, 16, _state(front, {"facing": "east"})),
+		PackedInt32Array([3, 1, 0, 2, 1, 1]), "facing east → front 在 +X 面")
+	assert_eq(Mesher.face_cells(front, false, atlas, 16, _state(front, {"facing": "west"})),
+		PackedInt32Array([1, 3, 0, 2, 1, 1]), "facing west → front 在 −X 面")
+	var axis := &"minecraft:test_axis"
+	assert_eq(Mesher.face_cells(axis, false, atlas, 16, _state(axis, {"axis": "y"})),
+		PackedInt32Array([1, 1, 0, 2, 1, 1]), "axis y → 顶底面戴端面贴图")
+	assert_eq(Mesher.face_cells(axis, false, atlas, 16, _state(axis, {"axis": "x"})),
+		PackedInt32Array([0, 2, 1, 1, 1, 1]), "axis x → 东西面戴端面贴图")
+	assert_eq(Mesher.face_cells(axis, false, atlas, 16, _state(axis, {"axis": "z"})),
+		PackedInt32Array([1, 1, 1, 1, 0, 2]), "axis z → 南北面戴端面贴图")
+	var ts := &"minecraft:test_states"
+	assert_eq(Mesher.face_cells(ts, false, atlas, 16, _state(ts, {"lit": false})),
+		PackedInt32Array([1, 1, 0, 2, 1, 3]), "条件不命中 → 基础槽位")
+	assert_eq(Mesher.face_cells(ts, false, atlas, 16, _state(ts, {"facing": "east"})),
+		PackedInt32Array([3, 1, 0, 2, 1, 1]), "facing 单独不触发 lit 覆盖")
+	assert_eq(Mesher.face_cells(ts, false, atlas, 16, _state(ts, {"lit": true})),
+		PackedInt32Array([4, 4, 0, 2, 4, 3]), "lit=true → 侧面换格 4，front 仍在缺省北面")
+	assert_eq(Mesher.face_cells(ts, false, atlas, 16, _state(ts, {"lit": true, "facing": "east"})),
+		PackedInt32Array([17, 16, 0, 2, 16, 16]), "两条都命中 → 取条件更多的那条（侧 16 / 前 17），front 落东面")
 
 func test_uv_orientation() -> void:
 	var vox := PackedByteArray()

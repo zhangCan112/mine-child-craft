@@ -15,6 +15,9 @@ var _armed := false
 @onready var _gui_scale: OptionButton = $PanelSettings/GuiScale
 @onready var _resolution: OptionButton = $PanelSettings/Resolution
 @onready var _volume: HSlider = $PanelSettings/Volume
+@onready var _volume_music: HSlider = get_node_or_null(^"PanelSettings/VolumeMusic") as HSlider
+@onready var _volume_sfx: HSlider = get_node_or_null(^"PanelSettings/VolumeSfx") as HSlider
+@onready var _volume_voice: HSlider = get_node_or_null(^"PanelSettings/VolumeVoice") as HSlider
 @onready var _view_dist: SpinBox = $PanelSettings/ViewDist
 @onready var _skin: OptionButton = $PanelSettings/Skin
 
@@ -35,6 +38,12 @@ func _ready() -> void:
 	$PanelSettings/LblVD.text = tr("options.viewDistance")
 	$PanelSettings/LblSkin.text = tr("options.skin")
 	_btn_done.text = tr("gui.done")
+	_setup_bus_slider(_volume_music, $PanelSettings.get_node_or_null(^"LblVolMusic"),
+		"options.volumeMusic", _on_volume_music_changed)
+	_setup_bus_slider(_volume_sfx, $PanelSettings.get_node_or_null(^"LblVolSfx"),
+		"options.volumeSfx", _on_volume_sfx_changed)
+	_setup_bus_slider(_volume_voice, $PanelSettings.get_node_or_null(^"LblVolVoice"),
+		"options.volumeVoice", _on_volume_voice_changed)
 	var tc: Control = get_node_or_null("PanelSettings/TouchClassic")
 	if tc is CheckButton:
 		(tc as CheckButton).set_pressed_no_signal(_Settings.touch_classic_tap())
@@ -67,6 +76,12 @@ func _fill_options() -> void:
 		if _resolutions[i] == cur:
 			_resolution.select(i)
 	_volume.set_value_no_signal(_Settings.volume_master() * 100.0)
+	if _volume_music != null:
+		_volume_music.set_value_no_signal(_Settings.volume_music() * 100.0)
+	if _volume_sfx != null:
+		_volume_sfx.set_value_no_signal(_Settings.volume_sfx() * 100.0)
+	if _volume_voice != null:
+		_volume_voice.set_value_no_signal(_Settings.volume_voice() * 100.0)
 	var vd := _Settings.view_distance()
 	if vd >= int(_view_dist.min_value) and vd <= int(_view_dist.max_value):
 		_view_dist.set_value_no_signal(float(vd))
@@ -121,10 +136,29 @@ func _on_resolution_selected(index: int) -> void:
 	_Settings.save()
 	DisplayServer.window_set_size(Vector2i(parts[0].to_int(), parts[1].to_int()))
 
-func _on_volume_changed(v: float) -> void:
+func _setup_bus_slider(slider: HSlider, label: Node, key: String, handler: Callable) -> void:
+	if slider == null:
+		return
+	if label is Label:
+		(label as Label).text = tr(key)
+	slider.value_changed.connect(handler)
+
+func _apply_volume(key: String, bus: StringName, v: float) -> void:
 	var linear := v / 100.0
-	_Settings.set_key("volume_master", linear)
-	Mc.audio.set_volume(&"master", linear)
+	_Settings.set_key(key, linear)
+	Mc.audio.set_volume(bus, linear)
+
+func _on_volume_changed(v: float) -> void:
+	_apply_volume("volume_master", &"master", v)
+
+func _on_volume_music_changed(v: float) -> void:
+	_apply_volume("volume_music", &"music", v)
+
+func _on_volume_sfx_changed(v: float) -> void:
+	_apply_volume("volume_sfx", &"sfx", v)
+
+func _on_volume_voice_changed(v: float) -> void:
+	_apply_volume("volume_voice", &"voice", v)
 
 func _on_view_distance_changed(v: float) -> void:
 	var n := int(v)

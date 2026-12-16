@@ -8,6 +8,7 @@ const Mesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 const _CustomMesher := preload("res://mc_engine/internal/custom_mesher.gd")
 const _CollisionBuilder := preload("res://mc_engine/internal/collision_builder.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
+const _StructureEngine := preload("res://mc_engine/internal/structure_engine.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
@@ -49,6 +50,29 @@ func attach(world, scheduler) -> void:
 	_world = world
 	_sched = scheduler
 
+func relayer() -> void:
+	if _world == null:
+		return
+	var radius: int = _radius
+	teardown()
+	if _sched != null:
+		_sched.clear()
+	if _world._bridge != null:
+		_world._bridge.cancel_all()
+	for c: Vector2i in _world._columns.keys():
+		var col = _world._column_at(c)
+		if col == null:
+			continue
+		if col.state == Column._GENERATED:
+			_gen_commit(c, col, false)
+		elif col.state > Column._GENERATED:
+			col.state = Column._LIT
+			_gen_commit_after_sky(c, col, false)
+	_radius = radius
+	var player: Variant = Mc.game.player if Mc.game != null else null
+	if player != null and is_instance_valid(player):
+		recenter((player as Node3D).global_position, _radius)
+
 func set_executor(cb: Callable) -> void:
 	_executor = cb
 
@@ -61,9 +85,10 @@ func _run_executor(kind: String, req: Dictionary):
 	return null
 
 func teardown() -> void:
-	for task: Dictionary in _mesh_tasks:
+	var tasks: Array = _mesh_tasks
+	_mesh_tasks = []
+	for task: Dictionary in tasks:
 		WorkerThreadPool.wait_for_task_completion(int(task["tid"]))
-	_mesh_tasks.clear()
 	_mesh_ver.clear()
 	for c in _views.values():
 		if is_instance_valid(c):
@@ -84,8 +109,11 @@ func _exit_tree() -> void:
 
 func recenter(pos: Vector3, radius: int) -> void:
 	_radius = radius
+	var moved := not _has_center or _center != WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
 	_center = WorldTopology.chunk_of(WorldTopology.floor_pos(pos))
 	_has_center = true
+	if moved and _sched != null:
+		_drop_far_gen(radius + 2)
 	for r in range(radius + 2):
 		for cell in _ring(r):
 			var a: Vector2i = _center + cell
@@ -93,10 +121,22 @@ func recenter(pos: Vector3, radius: int) -> void:
 				var key := "gen:%d,%d" % [a.x, a.y]
 				_sched.push(_sched._LANE_STREAM, key, _do_gen.bind(a.x, a.y), r)
 
+func _drop_far_gen(lim: int) -> void:
+	for key_v: Variant in _sched._queued.keys():
+		var key := String(key_v)
+		if not key.begins_with("gen:"):
+			continue
+		var parts := key.trim_prefix("gen:").split(",")
+		if parts.size() != 2:
+			continue
+		if maxi(absi(int(parts[0]) - _center.x), absi(int(parts[1]) - _center.y)) > lim:
+			_sched.cancel(key)
+
 func _process(_delta: float) -> void:
 	if frozen:
 		return
 	_drain_mesh_tasks()
+	ChunkView.lut_flush()
 	if not _has_center or _sched == null:
 		return
 	var lim: int = _radius + 2
@@ -112,12 +152,13 @@ func _process(_delta: float) -> void:
 func _drain_mesh_tasks() -> void:
 	if _mesh_tasks.is_empty():
 		return
-	var remain: Array = []
+	var pending: Array = _mesh_tasks
+	_mesh_tasks = []
 	var committed := 0
-	for task: Dictionary in _mesh_tasks:
+	for task: Dictionary in pending:
 		var tid: int = int(task["tid"])
 		if not WorkerThreadPool.is_task_completed(tid):
-			remain.append(task)
+			_mesh_tasks.append(task)
 			continue
 		WorkerThreadPool.wait_for_task_completion(tid)
 		var c: Vector2i = task["c"]
@@ -128,7 +169,6 @@ func _drain_mesh_tasks() -> void:
 		var slot: Dictionary = task["slot"]
 		_mesh_commit_ready(c, sy, slot.get("res"))
 		committed += 1
-	_mesh_tasks = remain
 
 func _ring(r: int) -> Array:
 	var out: Array = []
@@ -154,7 +194,7 @@ func _do_gen(cx: int, cz: int) -> Variant:
 		return null
 	if col == null:
 		if Mc.get("save") != null:
-			col = Mc.save._restore_column(cx, cz)
+			col = Mc.save._restore_column(cx, cz, _world.current_layer())
 			if col != null:
 				_world._put_column(c, col)
 				_gen_commit(c, col, false)
@@ -206,6 +246,7 @@ func _gen_commit_after_sky(c: Vector2i, col, generated := true) -> void:
 	ChunkView.mark_pending(c, true)
 	if generated:
 		_SpawnEngine.on_column_generated(_world, col, c)
+		_StructureEngine.on_column_generated(_world, c)
 	col.state = Column._LIT
 	var root = _world._chunk_root
 	if root != null:
@@ -445,7 +486,7 @@ func _mesh_request(c: Vector2i, sy: int) -> Dictionary:
 			has_custom = true
 		var f6: Variant = tf_dict.get(s.def_id, null)
 		tint_face[i] = f6 if (f6 is PackedInt32Array and (f6 as PackedInt32Array).size() == 6) else zero_f6
-		cells[i] = Mesher.face_cells(s.def_id, rk == &"cross", atlas_map, atlas_grid)
+		cells[i] = Mesher.face_cells(s.def_id, rk == &"cross", atlas_map, atlas_grid, s)
 	var vox: PackedByteArray = sec.ids
 	if has_custom:
 		vox = PackedByteArray()
@@ -525,76 +566,33 @@ func _section_biome_tint(c: Vector2i, sy: int) -> Dictionary:
 	var colors_v: Variant = _Rule.value(&"biome_colors")
 	if not (colors_v is Dictionary) or (colors_v as Dictionary).is_empty():
 		return {}
-	var col = _world._column_at(c)
-	if col == null or col.biomes.is_empty():
-		return {}
-	var has_any := false
-	for pi in range(1, col.biome_pal.size()):
-		if col.biome_pal[pi] != &"":
-			has_any = true
-			break
-	if not has_any:
-		return {}
 	var colors: Dictionary = colors_v
 	var r := clampi(int(_Rule.value(&"biome_blend_radius")), 0, 4)
-	var by: int = (WorldTopology._SECTION / 2) >> 2
-	var b_base: int = 4 * 4 * (by + 4 * sy)
-	var biomes: PackedByteArray = col.biomes
-	var bpal: Array[StringName] = col.biome_pal
-	var psize: int = bpal.size()
-	var ar0 := 0
-	var ag0 := 0
-	var ab0 := 0
-	var n0 := 0
-	var ar1 := 0
-	var ag1 := 0
-	var ab1 := 0
-	var n1 := 0
-	var ar2 := 0
-	var ag2 := 0
-	var ab2 := 0
-	var n2 := 0
 	var rgb_cache: Dictionary = {}
-	for dz in range(-r, r + 1):
-		var bz: int = (8 + dz) >> 2
-		var row_b: int = b_base + 4 * bz
-		for dx in range(-r, r + 1):
-			var bx: int = (8 + dx) >> 2
-			var pi: int = biomes[row_b + bx]
-			if pi == 0 or pi >= psize:
-				continue
-			var b: StringName = bpal[pi]
-			if b == &"":
-				continue
-			var entry: Variant = rgb_cache.get(b)
-			if entry == null:
-				entry = _biome_rgb3(colors, b)
-				rgb_cache[b] = entry
-			var e3: Array = entry
-			if e3[0] != null:
-				var c0: Array = e3[0]
-				ar0 += clampi(int(c0[0]), 0, 255)
-				ag0 += clampi(int(c0[1]), 0, 255)
-				ab0 += clampi(int(c0[2]), 0, 255)
-				n0 += 1
-			if e3[1] != null:
-				var c1: Array = e3[1]
-				ar1 += clampi(int(c1[0]), 0, 255)
-				ag1 += clampi(int(c1[1]), 0, 255)
-				ab1 += clampi(int(c1[2]), 0, 255)
-				n1 += 1
-			if e3[2] != null:
-				var c2: Array = e3[2]
-				ar2 += clampi(int(c2[0]), 0, 255)
-				ag2 += clampi(int(c2[1]), 0, 255)
-				ab2 += clampi(int(c2[2]), 0, 255)
-				n2 += 1
-	var inv255 := 1.0 / float(255)
-	return {
-		"grass": Color(float(ar0) / float(n0) * inv255, float(ag0) / float(n0) * inv255, float(ab0) / float(n0) * inv255) if n0 > 0 else Color(0, 0, 0),
-		"foliage": Color(float(ar1) / float(n1) * inv255, float(ag1) / float(n1) * inv255, float(ab1) / float(n1) * inv255) if n1 > 0 else Color(0, 0, 0),
-		"water": Color(float(ar2) / float(n2) * inv255, float(ag2) / float(n2) * inv255, float(ab2) / float(n2) * inv255) if n2 > 0 else Color(0, 0, 0),
-	}
+	var acc := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
+	var cnt := PackedInt32Array([0, 0, 0])
+	_BiomeBlend.for_window_cells(_world, c, sy, r, func(b: StringName) -> void:
+		var e3: Variant = rgb_cache.get(b)
+		if e3 == null:
+			e3 = _biome_rgb3(colors, b)
+			rgb_cache[b] = e3
+		for ch in range(3):
+			var cv: Variant = e3[ch]
+			if cv is Array:
+				var c3: Array = cv
+				acc[ch * 3] += clampi(int(c3[0]), 0, 255)
+				acc[ch * 3 + 1] += clampi(int(c3[1]), 0, 255)
+				acc[ch * 3 + 2] += clampi(int(c3[2]), 0, 255)
+				cnt[ch] += 1)
+	var out: Dictionary = {}
+	for ch in range(3):
+		var a: int = ch * 3
+		if cnt[ch] > 0:
+			var inv := float(cnt[ch]) * float(255)
+			out[_TINT_CHANNELS[ch]] = Color(float(acc[a]) / inv, float(acc[a + 1]) / inv, float(acc[a + 2]) / inv)
+		else:
+			out[_TINT_CHANNELS[ch]] = Color(0, 0, 0)
+	return out
 
 static func _biome_rgb3(colors: Dictionary, biome: StringName) -> Array:
 	var ev: Variant = colors.get(biome)
@@ -861,7 +859,7 @@ func _do_unload(cx: int, cz: int) -> void:
 	if col == null:
 		return
 	if col.modified and Mc.get("save") != null:
-		Mc.save._on_unload(col)
+		Mc.save._on_unload(col, _world.current_layer())
 	var view = _views.get(c)
 	if view != null and is_instance_valid(view):
 		view.free()
@@ -927,7 +925,7 @@ func _pal_table(sec, kind: String) -> Variant:
 				var f6: Variant = (tf_meta as Dictionary).get(s.def_id, null) if tf_meta is Dictionary else null
 				cells[i] = f6 if (f6 is PackedInt32Array and (f6 as PackedInt32Array).size() == 6) else PackedInt32Array([0, 0, 0, 0, 0, 0])
 			"cell":
-				cells[i] = Mesher.face_cells(s.def_id, d.render_kind == &"cross", atlas["map"], atlas["grid"])
+				cells[i] = Mesher.face_cells(s.def_id, d.render_kind == &"cross", atlas["map"], atlas["grid"], s)
 	if kind == "cell" or kind == "tint_face":
 		return cells
 	return bytes

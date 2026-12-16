@@ -165,6 +165,31 @@ func test_max_nodes_cap() -> void:
 	var big := _Nav3D.find_path(Vector3i(0, 0, 0), Vector3i(15, 0, 15), {"max_nodes": 5000})
 	assert_eq(big.size(), 31, "max_nodes 封顶 1000 内正常寻路")
 
+func test_find_path_repeat_copy_and_memo_invalidation() -> void:
+	var from := Vector3i(3, 0, 8)
+	var to := Vector3i(7, 0, 8)
+	var a := _Nav3D.find_path(from, to)
+	assert_eq(a.size(), 5, "直线 5 节点")
+	if a.size() != 5:
+		return
+	assert_true(a[0].is_read_only(), "路点字典只读（与结果缓存共享）")
+	a.pop_front()
+	var b := _Nav3D.find_path(from, to)
+	assert_eq(b.size(), 5, "重复查询返回独立完整副本")
+	assert_eq(b[0].pos, Vector3(3.5, 0.0, 8.5), "副本起点")
+	_put(Vector3i(5, 0, 8), &"minecraft:lava")
+	var around := _Nav3D.find_path(from, to)
+	assert_gt(around.size(), 5, "世界改动后缓存失效 → 绕行岩浆（实测 %d）" % around.size())
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	Mc.world.fill(Vector3i(2, 0, 7), Vector3i(7, 2, 3), stone)
+	Mc.world.fill(Vector3i(3, 0, 8), Vector3i(5, 2, 1), McBlockState.new())
+	_put(Vector3i(5, 0, 8), &"minecraft:lava")
+	assert_eq(_Nav3D.find_path(from, to).size(), 0, "石廊封死 + 岩浆致命 → 无路")
+	var handle := FX.push_rules({"nav_hazard_tags": {"avoid_fluid_emission": false}})
+	assert_eq(_Nav3D.find_path(from, to).size(), 5, "规则变化后缓存失效 → 岩浆可涉直行")
+	FX.pop_rules(handle)
+	assert_eq(_Nav3D.find_path(from, to).size(), 0, "规则还原后再次失效")
+
 func test_cell_cost_contract() -> void:
 	var c := _Nav3D._Ctx.new()
 	_put(Vector3i(5, 0, 5), &"minecraft:water")
@@ -203,14 +228,16 @@ func test_2d_compat_when_disabled() -> void:
 		return
 	e.nav_to(Vector3(10.5, 0.1, 8.5))
 	var p: Array = e._nav._path
-	assert_gt(p.size(), 0, "2D 路径不变")
-	var through := false
+	assert_gt(p.size(), 0, "2D 路径仍存在")
+	if p.size() == 0:
+		FX.pop_rules(handle)
+		return
 	for wp: Dictionary in p:
 		assert_false(wp.has("climb"), "2D 节点无 climb 键")
 		var c := _cell_of(wp)
-		if c.x == 7 and c.z == 8:
-			through = true
-	assert_true(through, "2D 直线照旧穿过危险格柱")
+		assert_false(c.x == 7 and c.z == 8, "2D 路径绕开危险格柱（%s）" % str(wp.pos))
+	var last := _cell_of(p[p.size() - 1])
+	assert_true(last.x == 10 and last.z == 8, "2D 绕行后到达目标格柱（%s）" % str(last))
 	FX.pop_rules(handle)
 
 func test_fallback_to_2d_when_3d_fails() -> void:
@@ -228,8 +255,12 @@ func test_fallback_to_2d_when_3d_fails() -> void:
 		FX.pop_rules(handle)
 		return
 	assert_false(p[0].has("climb"), "回落路径为既有 2D 节点")
+	for wp: Dictionary in p:
+		var c := _cell_of(wp)
+		assert_false(c.x == 9 and c.z == 8, "2D 回落路径不站进危险格（%s）" % str(wp.pos))
 	var last := _cell_of(p[p.size() - 1])
-	assert_true(last.x == 9 and last.z == 8, "2D 到达目标格柱")
+	assert_true(absi(last.x - 9) <= 2 and absi(last.z - 8) <= 2,
+		"目标格是危险格时 2D 停在它外侧（%s）" % str(last))
 	FX.pop_rules(handle)
 
 func test_climb_wish_y_via_nav() -> void:

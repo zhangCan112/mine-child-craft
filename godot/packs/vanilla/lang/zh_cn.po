@@ -6005,6 +6005,789 @@ msgstr "墙上的僵尸的头"
 msgid "death.attack.badRespawnPoint.link"
 msgstr "刻意的游戏设计"
 
+msgid "effect.duration.infinite"
+msgstr "∞"
+
+msgid "effect.minecraft.absorption"
+msgstr "伤害吸收"
+
+msgid "effect.minecraft.bad_omen"
+msgstr "不祥之兆"
+
+msgid "effect.minecraft.blindness"
+msgstr "失明"
+
+msgid "effect.minecraft.breath_of_the_nautilus"
+msgstr "鹦鹉螺之息"
+
+msgid "effect.minecraft.conduit_power"
+msgstr "潮涌能量"
+
+msgid "effect.minecraft.darkness"
+msgstr "黑暗"
+
+msgid "effect.minecraft.dolphins_grace"
+msgstr "海豚的恩惠"
+
+msgid "effect.minecraft.fire_resistance"
+msgstr "抗火"
+
+msgid "effect.minecraft.freezing"
+msgstr "冰冻"
+
+msgid "effect.minecraft.glowing"
+msgstr "发光"
+
+msgid "effect.minecraft.haste"
+msgstr "急迫"
+
+msgid "effect.minecraft.health_boost"
+msgstr "生命提升"
+
+msgid "effect.minecraft.hero_of_the_village"
+msgstr "村庄英雄"
+
+msgid "effect.minecraft.hunger"
+msgstr "饥饿"
+
+msgid "effect.minecraft.infested"
+msgstr "寄生"
+
+msgid "effect.minecraft.instant_damage"
+msgstr "瞬间伤害"
+
+msgid "effect.minecraft.instant_health"
+msgstr "瞬间治疗"
+
+msgid "effect.minecraft.invisibility"
+msgstr "隐身"
+
+msgid "effect.minecraft.jump_boost"
+msgstr "跳跃提升"
+
+msgid "effect.minecraft.levitation"
+msgstr "飘浮"
+
+msgid "effect.minecraft.luck"
+msgstr "幸运"
+
+msgid "effect.minecraft.mining_fatigue"
+msgstr "挖掘疲劳"
+
+msgid "effect.minecraft.nausea"
+msgstr "反胃"
+
+msgid "effect.minecraft.night_vision"
+msgstr "夜视"
+
+msgid "effect.minecraft.oozing"
+msgstr "渗浆"
+
+msgid "effect.minecraft.poison"
+msgstr "中毒"
+
+msgid "effect.minecraft.raid_omen"
+msgstr "袭击之兆"
+
+msgid "effect.minecraft.regeneration"
+msgstr "生命恢复"
+
+msgid "effect.minecraft.resistance"
+msgstr "抗性提升"
+
+msgid "effect.minecraft.saturation"
+msgstr "饱和"
+
+msgid "effect.minecraft.slow_falling"
+msgstr "缓降"
+
+msgid "effect.minecraft.slowness"
+msgstr "缓慢"
+
+msgid "effect.minecraft.speed"
+msgstr "迅捷"
+
+msgid "effect.minecraft.strength"
+msgstr "力量"
+
+msgid "effect.minecraft.trial_omen"
+msgstr "试炼之兆"
+
+msgid "effect.minecraft.unluck"
+msgstr "霉运"
+
+msgid "effect.minecraft.water_breathing"
+msgstr "水下呼吸"
+
+msgid "effect.minecraft.weakness"
+msgstr "虚弱"
+
+msgid "effect.minecraft.weaving"
+msgstr "盘丝"
+
+msgid "effect.minecraft.wind_charged"
+msgstr "蓄风"
+
+msgid "effect.minecraft.wither"
+msgstr "凋零"
+
+msgid "effect.none"
+msgstr "无效果"
+
+msgid "entity.minecraft.acacia_boat"
+msgstr "金合欢木船"
+
+msgid "entity.minecraft.acacia_chest_boat"
+msgstr "金合欢木运输船"
+
+msgid "entity.minecraft.allay"
+msgstr "悦灵"
+
+msgid "entity.minecraft.area_effect_cloud"
+msgstr "区域效果云"
+
+msgid "entity.minecraft.armadillo"
+msgstr "犰狳"
+
+msgid "entity.minecraft.armor_stand"
+msgstr "盔甲架"
+
+msgid "entity.minecraft.arrow"
+msgstr "箭"
+
+msgid "entity.minecraft.axolotl"
+msgstr "美西螈"
+
+msgid "entity.minecraft.bamboo_chest_raft"
+msgstr "运输竹筏"
+
+msgid "entity.minecraft.bamboo_raft"
+msgstr "竹筏"
+
+msgid "entity.minecraft.bat"
+msgstr "蝙蝠"
+
+msgid "entity.minecraft.bee"
+msgstr "蜜蜂"
+
+msgid "entity.minecraft.birch_boat"
+msgstr "白桦木船"
+
+msgid "entity.minecraft.birch_chest_boat"
+msgstr "白桦木运输船"
+
+msgid "entity.minecraft.blaze"
+msgstr "烈焰人"
+
+msgid "entity.minecraft.block_display"
+msgstr "方块展示实体"
+
+msgid "entity.minecraft.boat"
+msgstr "船"
+
+msgid "entity.minecraft.bogged"
+msgstr "沼骸"
+
+msgid "entity.minecraft.breeze"
+msgstr "旋风人"
+
+msgid "entity.minecraft.breeze_wind_charge"
+msgstr "风弹"
+
+msgid "entity.minecraft.camel"
+msgstr "骆驼"
+
+msgid "entity.minecraft.camel_husk"
+msgstr "骆驼尸壳"
+
+msgid "entity.minecraft.cat"
+msgstr "猫"
+
+msgid "entity.minecraft.cave_spider"
+msgstr "洞穴蜘蛛"
+
+msgid "entity.minecraft.cherry_boat"
+msgstr "樱花木船"
+
+msgid "entity.minecraft.cherry_chest_boat"
+msgstr "樱花木运输船"
+
+msgid "entity.minecraft.chest_boat"
+msgstr "运输船"
+
+msgid "entity.minecraft.chest_minecart"
+msgstr "运输矿车"
+
+msgid "entity.minecraft.chicken"
+msgstr "鸡"
+
+msgid "entity.minecraft.cod"
+msgstr "鳕鱼"
+
+msgid "entity.minecraft.command_block_minecart"
+msgstr "命令方块矿车"
+
+msgid "entity.minecraft.copper_golem"
+msgstr "铜傀儡"
+
+msgid "entity.minecraft.cow"
+msgstr "牛"
+
+msgid "entity.minecraft.creaking"
+msgstr "嘎枝"
+
+msgid "entity.minecraft.creaking_transient"
+msgstr "嘎枝"
+
+msgid "entity.minecraft.creeper"
+msgstr "苦力怕"
+
+msgid "entity.minecraft.cushion"
+msgstr "坐垫"
+
+msgid "entity.minecraft.dark_oak_boat"
+msgstr "深色橡木船"
+
+msgid "entity.minecraft.dark_oak_chest_boat"
+msgstr "深色橡木运输船"
+
+msgid "entity.minecraft.dolphin"
+msgstr "海豚"
+
+msgid "entity.minecraft.donkey"
+msgstr "驴"
+
+msgid "entity.minecraft.dragon_fireball"
+msgstr "末影龙火球"
+
+msgid "entity.minecraft.drowned"
+msgstr "溺尸"
+
+msgid "entity.minecraft.egg"
+msgstr "掷出的鸡蛋"
+
+msgid "entity.minecraft.elder_guardian"
+msgstr "远古守卫者"
+
+msgid "entity.minecraft.end_crystal"
+msgstr "末地水晶"
+
+msgid "entity.minecraft.ender_dragon"
+msgstr "末影龙"
+
+msgid "entity.minecraft.ender_pearl"
+msgstr "掷出的末影珍珠"
+
+msgid "entity.minecraft.enderman"
+msgstr "末影人"
+
+msgid "entity.minecraft.endermite"
+msgstr "末影螨"
+
+msgid "entity.minecraft.evoker"
+msgstr "唤魔者"
+
+msgid "entity.minecraft.evoker_fangs"
+msgstr "唤魔者尖牙"
+
+msgid "entity.minecraft.experience_bottle"
+msgstr "掷出的附魔之瓶"
+
+msgid "entity.minecraft.experience_orb"
+msgstr "经验球"
+
+msgid "entity.minecraft.eye_of_ender"
+msgstr "末影之眼"
+
+msgid "entity.minecraft.falling_block"
+msgstr "下落的方块"
+
+msgid "entity.minecraft.fireball"
+msgstr "火球"
+
+msgid "entity.minecraft.firework_rocket"
+msgstr "烟花火箭"
+
+msgid "entity.minecraft.fishing_bobber"
+msgstr "浮漂"
+
+msgid "entity.minecraft.fox"
+msgstr "狐狸"
+
+msgid "entity.minecraft.frog"
+msgstr "青蛙"
+
+msgid "entity.minecraft.frostbite"
+msgstr "冻尸"
+
+msgid "entity.minecraft.furnace_minecart"
+msgstr "动力矿车"
+
+msgid "entity.minecraft.ghast"
+msgstr "恶魂"
+
+msgid "entity.minecraft.giant"
+msgstr "巨人"
+
+msgid "entity.minecraft.glow_item_frame"
+msgstr "荧光物品展示框"
+
+msgid "entity.minecraft.glow_squid"
+msgstr "发光鱿鱼"
+
+msgid "entity.minecraft.goat"
+msgstr "山羊"
+
+msgid "entity.minecraft.guardian"
+msgstr "守卫者"
+
+msgid "entity.minecraft.happy_ghast"
+msgstr "快乐恶魂"
+
+msgid "entity.minecraft.hoglin"
+msgstr "疣猪兽"
+
+msgid "entity.minecraft.hopper_minecart"
+msgstr "漏斗矿车"
+
+msgid "entity.minecraft.horse"
+msgstr "马"
+
+msgid "entity.minecraft.husk"
+msgstr "尸壳"
+
+msgid "entity.minecraft.ice_ball"
+msgstr "冰球"
+
+msgid "entity.minecraft.illusioner"
+msgstr "幻术师"
+
+msgid "entity.minecraft.interaction"
+msgstr "交互实体"
+
+msgid "entity.minecraft.iron_golem"
+msgstr "铁傀儡"
+
+msgid "entity.minecraft.item"
+msgstr "物品"
+
+msgid "entity.minecraft.item_display"
+msgstr "物品展示实体"
+
+msgid "entity.minecraft.item_frame"
+msgstr "物品展示框"
+
+msgid "entity.minecraft.jungle_boat"
+msgstr "丛林木船"
+
+msgid "entity.minecraft.jungle_chest_boat"
+msgstr "丛林木运输船"
+
+msgid "entity.minecraft.killer_bunny"
+msgstr "杀手兔"
+
+msgid "entity.minecraft.leash_knot"
+msgstr "拴绳结"
+
+msgid "entity.minecraft.lightning_bolt"
+msgstr "闪电束"
+
+msgid "entity.minecraft.lingering_potion"
+msgstr "滞留药水"
+
+msgid "entity.minecraft.llama"
+msgstr "羊驼"
+
+msgid "entity.minecraft.llama_spit"
+msgstr "羊驼唾沫"
+
+msgid "entity.minecraft.magma_cube"
+msgstr "岩浆怪"
+
+msgid "entity.minecraft.mangrove_boat"
+msgstr "红树木船"
+
+msgid "entity.minecraft.mangrove_chest_boat"
+msgstr "红树木运输船"
+
+msgid "entity.minecraft.mannequin"
+msgstr "玩家模型"
+
+msgid "entity.minecraft.mannequin.label"
+msgstr "NPC"
+
+msgid "entity.minecraft.marker"
+msgstr "标记"
+
+msgid "entity.minecraft.minecart"
+msgstr "矿车"
+
+msgid "entity.minecraft.mooshroom"
+msgstr "哞菇"
+
+msgid "entity.minecraft.mule"
+msgstr "骡"
+
+msgid "entity.minecraft.nautilus"
+msgstr "鹦鹉螺"
+
+msgid "entity.minecraft.oak_boat"
+msgstr "橡木船"
+
+msgid "entity.minecraft.oak_chest_boat"
+msgstr "橡木运输船"
+
+msgid "entity.minecraft.ocelot"
+msgstr "豹猫"
+
+msgid "entity.minecraft.ominous_item_spawner"
+msgstr "不祥之物生成器"
+
+msgid "entity.minecraft.painting"
+msgstr "画"
+
+msgid "entity.minecraft.pale_oak_boat"
+msgstr "苍白橡木船"
+
+msgid "entity.minecraft.pale_oak_chest_boat"
+msgstr "苍白橡木运输船"
+
+msgid "entity.minecraft.panda"
+msgstr "熊猫"
+
+msgid "entity.minecraft.parched"
+msgstr "焦骸"
+
+msgid "entity.minecraft.parrot"
+msgstr "鹦鹉"
+
+msgid "entity.minecraft.phantom"
+msgstr "幻翼"
+
+msgid "entity.minecraft.pig"
+msgstr "猪"
+
+msgid "entity.minecraft.piglin"
+msgstr "猪灵"
+
+msgid "entity.minecraft.piglin_brute"
+msgstr "猪灵蛮兵"
+
+msgid "entity.minecraft.pillager"
+msgstr "掠夺者"
+
+msgid "entity.minecraft.player"
+msgstr "玩家"
+
+msgid "entity.minecraft.polar_bear"
+msgstr "北极熊"
+
+msgid "entity.minecraft.poplar_boat"
+msgstr "杨木船"
+
+msgid "entity.minecraft.poplar_chest_boat"
+msgstr "杨木运输船"
+
+msgid "entity.minecraft.potion"
+msgstr "药水"
+
+msgid "entity.minecraft.pufferfish"
+msgstr "河豚"
+
+msgid "entity.minecraft.rabbit"
+msgstr "兔子"
+
+msgid "entity.minecraft.ravager"
+msgstr "劫掠兽"
+
+msgid "entity.minecraft.salmon"
+msgstr "鲑鱼"
+
+msgid "entity.minecraft.sheep"
+msgstr "绵羊"
+
+msgid "entity.minecraft.shulker"
+msgstr "潜影贝"
+
+msgid "entity.minecraft.shulker_bullet"
+msgstr "潜影弹"
+
+msgid "entity.minecraft.silverfish"
+msgstr "蠹虫"
+
+msgid "entity.minecraft.skeleton"
+msgstr "骷髅"
+
+msgid "entity.minecraft.skeleton_horse"
+msgstr "骷髅马"
+
+msgid "entity.minecraft.slime"
+msgstr "史莱姆"
+
+msgid "entity.minecraft.small_fireball"
+msgstr "小火球"
+
+msgid "entity.minecraft.sniffer"
+msgstr "嗅探兽"
+
+msgid "entity.minecraft.snow_golem"
+msgstr "雪傀儡"
+
+msgid "entity.minecraft.snowball"
+msgstr "雪球"
+
+msgid "entity.minecraft.spawner_minecart"
+msgstr "刷怪笼矿车"
+
+msgid "entity.minecraft.spectral_arrow"
+msgstr "光灵箭"
+
+msgid "entity.minecraft.spider"
+msgstr "蜘蛛"
+
+msgid "entity.minecraft.splash_potion"
+msgstr "喷溅药水"
+
+msgid "entity.minecraft.spruce_boat"
+msgstr "云杉木船"
+
+msgid "entity.minecraft.spruce_chest_boat"
+msgstr "云杉木运输船"
+
+msgid "entity.minecraft.squid"
+msgstr "鱿鱼"
+
+msgid "entity.minecraft.stray"
+msgstr "流浪者"
+
+msgid "entity.minecraft.strider"
+msgstr "炽足兽"
+
+msgid "entity.minecraft.sulfur_cube"
+msgstr "硫方怪"
+
+msgid "entity.minecraft.tadpole"
+msgstr "蝌蚪"
+
+msgid "entity.minecraft.text_display"
+msgstr "文本展示实体"
+
+msgid "entity.minecraft.tnt"
+msgstr "被激活的TNT"
+
+msgid "entity.minecraft.tnt_minecart"
+msgstr "TNT矿车"
+
+msgid "entity.minecraft.trader_llama"
+msgstr "行商羊驼"
+
+msgid "entity.minecraft.trident"
+msgstr "三叉戟"
+
+msgid "entity.minecraft.tropical_fish"
+msgstr "热带鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.0"
+msgstr "海葵鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.1"
+msgstr "黑刺尾鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.10"
+msgstr "镰鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.11"
+msgstr "华丽蝴蝶鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.12"
+msgstr "鹦嘴鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.13"
+msgstr "额斑刺蝶鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.14"
+msgstr "红丽鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.15"
+msgstr "红唇真蛇鳚"
+
+msgid "entity.minecraft.tropical_fish.predefined.16"
+msgstr "红边笛鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.17"
+msgstr "马鲅"
+
+msgid "entity.minecraft.tropical_fish.predefined.18"
+msgstr "白条双锯鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.19"
+msgstr "鳞鲀"
+
+msgid "entity.minecraft.tropical_fish.predefined.2"
+msgstr "蓝刺尾鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.20"
+msgstr "高鳍鹦嘴鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.21"
+msgstr "黄刺尾鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.3"
+msgstr "蝴蝶鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.4"
+msgstr "丽鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.5"
+msgstr "小丑鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.6"
+msgstr "五彩搏鱼"
+
+msgid "entity.minecraft.tropical_fish.predefined.7"
+msgstr "绣雀鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.8"
+msgstr "川纹笛鲷"
+
+msgid "entity.minecraft.tropical_fish.predefined.9"
+msgstr "拟羊鱼"
+
+msgid "entity.minecraft.tropical_fish.type.betty"
+msgstr "背蒂类"
+
+msgid "entity.minecraft.tropical_fish.type.blockfish"
+msgstr "方身类"
+
+msgid "entity.minecraft.tropical_fish.type.brinely"
+msgstr "咸水类"
+
+msgid "entity.minecraft.tropical_fish.type.clayfish"
+msgstr "陶鱼类"
+
+msgid "entity.minecraft.tropical_fish.type.dasher"
+msgstr "速跃类"
+
+msgid "entity.minecraft.tropical_fish.type.flopper"
+msgstr "飞翼类"
+
+msgid "entity.minecraft.tropical_fish.type.glitter"
+msgstr "闪鳞类"
+
+msgid "entity.minecraft.tropical_fish.type.kob"
+msgstr "石首类"
+
+msgid "entity.minecraft.tropical_fish.type.snooper"
+msgstr "窥伺类"
+
+msgid "entity.minecraft.tropical_fish.type.spotty"
+msgstr "多斑类"
+
+msgid "entity.minecraft.tropical_fish.type.stripey"
+msgstr "条纹类"
+
+msgid "entity.minecraft.tropical_fish.type.sunstreak"
+msgstr "日纹类"
+
+msgid "entity.minecraft.turtle"
+msgstr "海龟"
+
+msgid "entity.minecraft.vex"
+msgstr "恼鬼"
+
+msgid "entity.minecraft.villager"
+msgstr "村民"
+
+msgid "entity.minecraft.villager.armorer"
+msgstr "盔甲匠"
+
+msgid "entity.minecraft.villager.butcher"
+msgstr "屠夫"
+
+msgid "entity.minecraft.villager.cartographer"
+msgstr "制图师"
+
+msgid "entity.minecraft.villager.cleric"
+msgstr "牧师"
+
+msgid "entity.minecraft.villager.farmer"
+msgstr "农民"
+
+msgid "entity.minecraft.villager.fisherman"
+msgstr "渔夫"
+
+msgid "entity.minecraft.villager.fletcher"
+msgstr "制箭师"
+
+msgid "entity.minecraft.villager.leatherworker"
+msgstr "皮匠"
+
+msgid "entity.minecraft.villager.librarian"
+msgstr "图书管理员"
+
+msgid "entity.minecraft.villager.mason"
+msgstr "石匠"
+
+msgid "entity.minecraft.villager.nitwit"
+msgstr "傻子"
+
+msgid "entity.minecraft.villager.none"
+msgstr "村民"
+
+msgid "entity.minecraft.villager.shepherd"
+msgstr "牧羊人"
+
+msgid "entity.minecraft.villager.toolsmith"
+msgstr "工具匠"
+
+msgid "entity.minecraft.villager.weaponsmith"
+msgstr "武器匠"
+
+msgid "entity.minecraft.vindicator"
+msgstr "卫道士"
+
+msgid "entity.minecraft.wandering_trader"
+msgstr "流浪商人"
+
+msgid "entity.minecraft.warden"
+msgstr "监守者"
+
+msgid "entity.minecraft.wind_charge"
+msgstr "风弹"
+
+msgid "entity.minecraft.witch"
+msgstr "女巫"
+
+msgid "entity.minecraft.wither"
+msgstr "凋灵"
+
+msgid "entity.minecraft.wither_skeleton"
+msgstr "凋灵骷髅"
+
+msgid "entity.minecraft.wither_skull"
+msgstr "凋灵之首"
+
+msgid "entity.minecraft.wolf"
+msgstr "狼"
+
+msgid "entity.minecraft.zoglin"
+msgstr "僵尸疣猪兽"
+
+msgid "entity.minecraft.zombie"
+msgstr "僵尸"
+
+msgid "entity.minecraft.zombie_horse"
+msgstr "僵尸马"
+
+msgid "entity.minecraft.zombie_nautilus"
+msgstr "僵尸鹦鹉螺"
+
+msgid "entity.minecraft.zombie_villager"
+msgstr "僵尸村民"
+
+msgid "entity.minecraft.zombified_piglin"
+msgstr "僵尸猪灵"
+
 msgid "gui.abuseReport.attestation"
 msgstr "提交此举报，即代表你确认你提供的信息已尽可能准确和完整。"
 
@@ -10456,3 +11239,12 @@ msgstr "视野距离"
 
 msgid "options.volumeMaster"
 msgstr "主音量"
+
+msgid "options.volumeMusic"
+msgstr "音乐"
+
+msgid "options.volumeSfx"
+msgstr "音效"
+
+msgid "options.volumeVoice"
+msgstr "语音"

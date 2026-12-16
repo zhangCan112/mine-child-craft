@@ -8,6 +8,7 @@ var _left_inv: McInventory = null
 var _right_inv: McInventory = null
 var _out_inv: McInventory = null
 var _busy_anv: bool = false
+var _pending: bool = false
 var _last_preview: Dictionary = {}
 
 func _init() -> void:
@@ -20,6 +21,7 @@ func bind(model) -> void:
 	_player = model if model is McPlayer else (Mc.game.player if Mc.game != null else null)
 	_container = null
 	_quick_mode = false
+	_pending = false
 	_clear_drag()
 	_left_inv = McInventory.new(1)
 	_right_inv = McInventory.new(1)
@@ -45,6 +47,8 @@ func bind(model) -> void:
 	_refresh_preview()
 
 func unbind() -> void:
+	if _pending:
+		_settle_consumed()
 	if _left_inv != null and _left_inv.changed.is_connected(_on_input_changed):
 		_left_inv.changed.disconnect(_on_input_changed)
 	if _right_inv != null and _right_inv.changed.is_connected(_on_input_changed):
@@ -68,16 +72,18 @@ func _rename_text() -> String:
 	return ne.text.strip_edges() if ne != null else ""
 
 func _on_input_changed() -> void:
-	if _busy_anv:
+	if _busy_anv or _pending:
 		return
 	_refresh_preview()
 
 func _on_name_changed(_t: String) -> void:
-	if _busy_anv:
+	if _busy_anv or _pending:
 		return
 	_refresh_preview()
 
 func _refresh_preview() -> void:
+	if _pending:
+		return
 	var left := _left_inv.get_slot(0) if _left_inv != null else McStack.new()
 	var right := _right_inv.get_slot(0) if _right_inv != null else McStack.new()
 	_last_preview = _Anvil.anvil_preview(left, right, _rename_text())
@@ -104,19 +110,42 @@ func _refresh_preview() -> void:
 		btn.disabled = not (ok and afford)
 
 func _on_output_changed() -> void:
-	if _busy_anv:
+	if _busy_anv or _pending:
 		return
 	if _out_inv.get_slot(0).is_empty() and bool(_last_preview.get("ok", false)):
+		_pending = true
+		if not _pay_cost(int(_last_preview.get("cost", 0)), _last_preview.get("result") as McStack):
+			_pending = false
+			_refresh_preview()
+			return
 		_settle_consumed.call_deferred()
 
+func _pay_cost(cost: int, out: McStack) -> bool:
+	if _player == null or out == null:
+		return false
+	if _XpUtil.spend_levels(_player, cost):
+		return true
+	var grabbed := GrabbedItemStackView.get_instance()
+	if grabbed != null and GrabbedItemStackView.grabbed_stack != null:
+		var held := _Mirror.stack_of(GrabbedItemStackView.grabbed_stack)
+		if held != null and held.item_id == out.item_id and held.count <= out.count:
+			grabbed.update_stack(null)
+			_out_inv.set_slot(0, out)
+			return false
+	_player.inventory.remove(out.item_id, out.count)
+	_out_inv.set_slot(0, out)
+	return false
+
 func _settle_consumed() -> void:
+	if not _pending:
+		return
+	_pending = false
 	var left := _left_inv.get_slot(0)
 	var right := _right_inv.get_slot(0)
 	var res := _Anvil.anvil_apply(_player, left, right, _rename_text())
 	if not bool(res.get("ok", false)):
 		_refresh_preview()
 		return
-	_XpUtil.spend_levels(_player, int(res.get("cost_levels", 0)))
 	_busy_anv = true
 	_left_inv.set_slot(0, McStack.new())
 	if not right.is_empty():
@@ -126,7 +155,7 @@ func _settle_consumed() -> void:
 	_refresh_preview()
 
 func apply_anvil() -> bool:
-	if _player == null or _left_inv == null:
+	if _player == null or _left_inv == null or _pending:
 		return false
 	var left := _left_inv.get_slot(0)
 	var right := _right_inv.get_slot(0)

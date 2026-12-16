@@ -31,6 +31,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Mc.recipes._rollback(&"_test_w304")
+	Mc.items._rollback(&"_test_w304")
 	Mc.packs.unload(&"vanilla")
 
 func _grid(pattern: String, width := 3, override := {}) -> Array[McStack]:
@@ -112,6 +113,14 @@ func test_negatives() -> void:
 		"cobblestone 换 dirt → null")
 
 func test_shaped_before_shapeless() -> void:
+	Mc.packs._loading_id = &"_test_w304"
+	Mc.items._begin_pack(&"_test_w304")
+	for item_id: StringName in [&"_test_shapeless", &"_test_shaped"]:
+		var idef := McItemDef.new()
+		idef.id = item_id
+		Mc.items.register(idef)
+	Mc.items._end_pack()
+	Mc.packs._loading_id = &""
 	Mc.recipes._loading_id = &"_test_w304"
 	var shapeless := McRecipe.new()
 	shapeless.kind = &"CRAFT_SHAPELESS"
@@ -130,4 +139,5 @@ func test_shaped_before_shapeless() -> void:
 	if recipe != null:
 		assert_eq(recipe.result_id, &"_test_shaped", "shaped 先于 shapeless")
 	Mc.recipes._rollback(&"_test_w304")
+	Mc.items._rollback(&"_test_w304")
 	assert_eq(_match("P|S|..", 3, {"P": P, "S": S}), null, "回滚后测试配方不再命中")

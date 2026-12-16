@@ -51,9 +51,10 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		tool: McStack) -> bool:
 	if state == null or state.is_air() or Mc.world == null:
 		return false
-	if state.def_id == _DOOR or state.def_id == _TRAPDOOR:
-		var opened := not bool(state.get_prop(&"open"))
-		Mc.world.edit(pos, state.with({&"open": opened}), &"pack")
+	if state.def_id == _DOOR:
+		return _toggle_door(state, pos)
+	if state.def_id == _TRAPDOOR:
+		Mc.world.edit(pos, state.with({&"open": not bool(state.get_prop(&"open"))}), &"pack")
 		return true
 	if state.def_id == _TNT and _is_item(tool, _FLINT):
 		Mc.world.edit(pos, _AirState.new(), &"pack")
@@ -75,6 +76,25 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit) -> bool
 	if stack.item_id == &"minecraft:lava_bucket":
 		return _pour(player, stack, hit, _LAVA)
 	return false
+
+static func _toggle_door(state: McBlockState, pos: Vector3i) -> bool:
+	var opened := not bool(state.get_prop(&"open"))
+	var halves: Variant = state.def().properties.get(&"half", null)
+	var stacked := halves is Array and (halves as Array).has(&"lower") \
+		and (halves as Array).has(&"upper")
+	var base := pos
+	if stacked and str(state.get_prop(&"half")) == "upper":
+		base = pos + Vector3i(0, -1, 0)
+	var lower := Mc.world.get_block(base)
+	if lower.def_id == state.def_id and str(lower.get_prop(&"half")) == "upper":
+		return false
+	Mc.world.edit(base, lower.with({&"open": opened}), &"pack")
+	if stacked:
+		var top_pos := base + Vector3i(0, 1, 0)
+		var top := Mc.world.get_block(top_pos)
+		if top.def_id == state.def_id and str(top.get_prop(&"half")) == "upper":
+			Mc.world.edit(top_pos, top.with({&"open": opened}), &"pack")
+	return true
 
 static func _grass_tick(pos: Vector3i) -> void:
 	var above := pos + Vector3i(0, 1, 0)
@@ -216,10 +236,21 @@ static func _wear_tool(player: McPlayer, tool: McStack) -> void:
 	var idef := Mc.items.get_def(tool.item_id)
 	if idef == null or idef.durability <= 0:
 		return
+	var lv := _ench_level(tool, &"unbreaking")
+	if lv > 0:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([String(tool.item_id), int(tool.data.get("damage", 0)),
+			int(Mc.clock.tick_count) if Mc.clock != null else 0, &"wear"])
+		if rng.randf() >= 1.0 / float(lv + 1):
+			return
 	var data := tool.data.duplicate()
 	data["damage"] = int(tool.data.get("damage", 0)) + 1
 	player.inventory.set_slot(player.selected_slot,
 		Mc.items.stack(tool.item_id, tool.count, data))
+
+static func _ench_level(tool: McStack, ench: StringName) -> int:
+	var v: Variant = tool.data.get("enchants", null)
+	return int((v as Dictionary).get(ench, 0)) if v is Dictionary else 0
 
 static func _is_item(stack: McStack, id: StringName) -> bool:
 	return stack != null and not stack.is_empty() \

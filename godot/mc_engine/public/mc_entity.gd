@@ -16,6 +16,10 @@ const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 const _AiTuning := preload("res://mc_engine/internal/ai_tuning.gd")
+const _NightVision := preload("res://mc_engine/internal/night_vision.gd")
+const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
+const _DoorOpener := preload("res://mc_engine/internal/door_opener.gd")
 
 static var _mr_tick: int = -1
 static var _mr_rev: int = -1
@@ -126,6 +130,7 @@ var _idle: bool = false
 var _slide_tick: bool = false
 var _effects: Dictionary = {}
 var _effect_mods: Dictionary = {}
+var _absorption: float = 0.0
 
 var _swing_init: bool = false
 var _pose_tail: int = 0
@@ -185,6 +190,9 @@ func _ready() -> void:
 	if def == null:
 		def = McEntityDef.new()
 	_health = _max_hp()
+	var doors := _DoorOpener.new(self)
+	if doors.setup():
+		_door_opener = doors
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		collision_layer = McEntities.LAYER_ITEM
 	elif def.kind == &"projectile":
@@ -242,6 +250,9 @@ func _ready() -> void:
 
 func add_effect(id: StringName, duration: int, amplifier: int = 0) -> void:
 	_StatusEffects.add(_effects, id, duration, amplifier)
+	var shield := _StatusEffects.shield_for(id, amplifier) if duration > 0 else 0.0
+	if shield > 0.0:
+		_absorption = minf(_absorption + shield, float(_Rule.value(&"absorption_max")))
 
 func remove_effect(id: StringName) -> void:
 	_StatusEffects.remove(_effects, id)
@@ -283,6 +294,8 @@ func _on_clock_tick(_n: int) -> void:
 			if def.physics_kind == &"flyer" and data.get("wish3d") is Vector3:
 				var fw := data["wish3d"] as Vector3
 				move_wish = Vector3(fw.x, 0, fw.z)
+			if _door_opener != null:
+				_door_opener.tick()
 			_integrate()
 			_wish = Vector3.ZERO
 			_jump_req = false
@@ -290,8 +303,13 @@ func _on_clock_tick(_n: int) -> void:
 		elif ridden or data.has("ride_drive"):
 			_integrate()
 			_apply_look_at(Vector3.ZERO)
-		elif def.kind == &"mob" and (_kb != Vector3.ZERO or _impulse != Vector3.ZERO):
+		elif def.kind == &"mob" and (_kb != Vector3.ZERO or _impulse != Vector3.ZERO
+				or def.physics_kind == &"rail" or bool(data.get(&"mc:drive", false))):
 			_integrate()
+			var drive_wish: Variant = data.get("wish3d")
+			if bool(data.get(&"mc:drive", false)) and drive_wish is Vector3:
+				var drive_dir: Vector3 = drive_wish
+				_apply_look_at(drive_dir)
 	if def.kind == &"mob":
 		if _invuln > 0:
 			_invuln -= 1
@@ -313,6 +331,9 @@ func _out_of_sim_range() -> bool:
 
 func _integrate() -> void:
 	if def == null or def.physics_kind == &"static" or def.physics_kind == &"ballistic":
+		return
+	if def.physics_kind == &"rail":
+		_integrate_rail()
 		return
 	var aquatic := def.category == &"aquatic"
 	var has_w3 := data.has("wish3d") and data["wish3d"] is Vector3
@@ -378,7 +399,7 @@ func _integrate() -> void:
 	_v.x = _wish.x * def.move_speed * mult + _kb.x
 	_v.z = _wish.z * def.move_speed * mult + _kb.z
 	if _jump_req and is_on_floor():
-		_v.y = float(mr["jump_v"])
+		_v.y = float(mr["jump_v"]) + float(_effect_mods.get("jump_add", 0.0))
 	elif aquatic and not _in_water and not bool(data.get("amphibious", false)) \
 			and bool(data.get("flop", false)) and is_on_floor() \
 			and int(data.get("_dry", 0)) >= 15 \
@@ -405,6 +426,34 @@ func _integrate() -> void:
 	velocity = (_v + _impulse) * 20
 	_impulse = Vector3.ZERO
 	_idle = is_on_floor() and velocity.is_zero_approx()
+
+func _integrate_rail() -> void:
+	var mr := _mob_rules()
+	var drive_v: Variant = data.get("ride_drive")
+	if drive_v is Vector3:
+		_v += Vector3((drive_v as Vector3).x, float(0), (drive_v as Vector3).z)
+		data.erase("ride_drive")
+	var gravity: float = float(mr["gravity"])
+	var on_floor := is_on_floor()
+	var st: McBlockState = null
+	if Mc.world != null:
+		st = _block_at_tick(_Topo.floor_pos(global_position))
+	var info: Dictionary = _RedstoneRuntime.rail_info(st)
+	if info.is_empty():
+		gravity = float(_Rule.value(&"minecart_off_rail_gravity"))
+		if on_floor:
+			var fric: float = float(mr["g_drag"])
+			_v.x *= fric
+			_v.z *= fric
+	else:
+		var res: Dictionary = _Rails.step_minecart(global_position, _v, StringName(String(info["kind"])),
+			info["axis"], bool(info["powered"]))
+		_v = res["vel"]
+	_v.y = (_v.y - gravity) * float(mr["v_drag"])
+	if on_floor:
+		_v.y = maxf(_v.y, float(0))
+	velocity = (_v + _impulse) * 20
+	_impulse = Vector3.ZERO
 
 func _speed_mult() -> float:
 	var v: Variant = data.get(&"speed_mult", 1.0)
@@ -747,7 +796,7 @@ func _tick_projectile() -> void:
 		if life_stuck > 0 and _age >= life_stuck:
 			despawn(false)
 		return
-	var g := float(_Rule.read(&"projectile_gravity", 0.0))
+	var g := float(data.get("gravity", _Rule.read(&"projectile_gravity", 0.0)))
 	var drag := float(_Rule.read(&"projectile_drag", 1.0))
 	_v.y = _v.y - g
 	_v *= drag
@@ -774,42 +823,50 @@ func _tick_projectile() -> void:
 	if life > 0 and _age >= life:
 		despawn(false)
 
-func _apply_proj_effects(target: Node3D) -> void:
+func _apply_proj_effects(target: Node3D, at := Vector3.INF, falloff := 0.0) -> void:
 	var eff_v: Variant = data.get("effects")
 	if not (eff_v is Array) or target == null or not is_instance_valid(target):
 		return
 	if not target.has_method("add_effect"):
 		return
+	var factor := 1.0
+	if falloff > 0.0 and at.is_finite():
+		factor = clampf(1.0 - (target.global_position - at).length() / falloff, 0.0, 1.0)
 	for ef_v in (eff_v as Array):
 		if not (ef_v is Dictionary):
 			continue
 		var ef := ef_v as Dictionary
-		target.call("add_effect", StringName(String(ef.get("id", ""))),
-			int(ef.get("duration", 0)), int(ef.get("amplifier", 0)))
+		var id := StringName(String(ef.get("id", "")))
+		var dur := int(ef.get("duration", 0))
+		if factor < 1.0 and not _StatusEffects.is_instant(id):
+			dur = int(float(dur) * factor)
+		if dur <= 0:
+			continue
+		target.call("add_effect", id, dur, int(ef.get("amplifier", 0)))
 
 func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 	var owner_v: Variant = data.get("owner")
 	var attacker: Node3D = owner_v as Node3D if (is_instance_valid(owner_v) and owner_v is Node3D) else null
 	var dmg := float(data.get("damage", 0.0))
-	if target != null and is_instance_valid(target):
-		_apply_proj_effects(target)
-		if target.has_method("damage") and dmg > 0.0:
-			target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
 	var sr := float(data.get("splash_radius", 0.0))
 	if sr > 0.0:
-		var pd := float(_Rule.read(&"potion_damage", dmg))
+		var pd := float(data.get("damage", float(_Rule.read(&"potion_damage", 0.0))))
+		var falloff := float(_Rule.read(&"potion_splash_falloff", 0.0))
 		for t_v in Mc.entities.overlap(pos, sr,
 				McEntities.LAYER_PLAYER | McEntities.LAYER_ENTITY):
 			var t := t_v as Node3D
-			if t == null or not is_instance_valid(t) or t == self or t == attacker:
+			if t == null or not is_instance_valid(t) or t == self:
 				continue
 			if t.has_method("damage") and t.get("health") != null \
 					and float(t.get("health")) > 0.0 and pd > 0.0:
 				t.call("damage", pd, {"kind": &"attack", "attacker": attacker, "projectile": true})
-			_apply_proj_effects(t)
+			_apply_proj_effects(t, pos, falloff)
 		despawn(false)
 		return
-	if target != null:
+	if target != null and is_instance_valid(target):
+		_apply_proj_effects(target)
+		if target.has_method("damage") and dmg > 0.0:
+			target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
 		despawn(false)
 		return
 	if bool(data.get("no_stick", false)):
@@ -963,6 +1020,8 @@ func _try_pickup() -> void:
 	if def.kind == &"xp_orb":
 		if p.has_method("add_xp"):
 			p.call("add_xp", int(data.get("value", 0)))
+		if Mc.audio != null:
+			Mc.audio.play(&"entity.experience_orb.pickup", global_position)
 		despawn(false)
 		return
 	var s := _stack()
@@ -1016,6 +1075,10 @@ func _find_shape() -> CollisionShape3D:
 func damage(amount: float, source: Dictionary) -> bool:
 	if _dead or _dying_left > 0:
 		return false
+	if bool(data.get(&"mc:damage_immune", false)):
+		return false
+	if bool(data.get(&"mc:projectile_immune", false)) and bool(source.get("projectile", false)):
+		return false
 	var cb := Mc.hooks.get_hook(&"damage_amount")
 	if cb.is_valid():
 		amount = float(cb.call(self, amount, source))
@@ -1026,12 +1089,22 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if armor > 0.0 and kind != &"fall" and kind != &"drown" and kind != &"on_fire" \
 			and not _EquipCombat.kind_bypasses(kind):
 		amount = _EquipCombat.reduce_damage(amount, armor, 0.0, 0, kind)
+	if kind != &"void" and kind != &"starvation":
+		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
+	if _absorption > 0.0 and amount > 0.0:
+		var used := minf(_absorption, amount)
+		_absorption -= used
+		amount -= used
+	if amount <= 0.0:
+		return false
 	var full := amount
-	if _invuln > 0:
+	var pierce := bool(source.get("pierce", false))
+	if _invuln > 0 and not pierce:
 		if amount <= _last_damage:
 			return false
 		amount -= _last_damage
-	_last_damage = full
+	if not pierce:
+		_last_damage = full
 	if _invuln == 0:
 		_invuln = int(_Rule.value(&"invulnerable_ticks"))
 	data["_last_hurt_kind"] = String(source.get("kind", ""))
@@ -1167,9 +1240,18 @@ func _nav_grid() -> RefCounted:
 		_nav = _NavGrid.new(self)
 	return _nav
 
+var _door_opener: _DoorOpener = null
+
 func can_see(target: Vector3) -> bool:
 	var d := global_position.distance_to(target)
-	if d > def.follow_range:
+	var reach := def.follow_range
+	var see_v: Variant = _Rule.value(&"invisibility_see_range")
+	if float(see_v) > 0.0 and Mc.game != null and Mc.game.player != null:
+		var p: Node3D = Mc.game.player
+		if is_instance_valid(p) and _StatusEffects.invisible(p.call("get_effects")) \
+				and _point_of_body(target, p.global_position):
+			reach = minf(reach, float(see_v))
+	if d > reach:
 		return false
 	var eye := global_position + Vector3(0, def.hitbox.y * float(3) / float(4), 0)
 	var diff := target - eye
@@ -1178,6 +1260,18 @@ func can_see(target: Vector3) -> bool:
 		return true
 	var hit := Mc.entities.raycast(eye, diff / ed, ed, McEntities.LAYER_BLOCK)
 	return hit.hit_kind != &"block"
+
+func _point_of_body(target: Vector3, origin: Vector3) -> bool:
+	var top := float(_Rule.value(&"eye_height_stand")) + 1.0
+	return absf(target.x - origin.x) <= 1.0 and absf(target.z - origin.z) <= 1.0 \
+		and target.y >= origin.y - 1.0 and target.y <= origin.y + top
+
+func _ignite(ticks: int) -> void:
+	if ticks <= 0 or def == null:
+		return
+	data["burning"] = true
+	data["_burn_src"] = &"hot"
+	data["_fire"] = maxi(int(data.get("_fire", 0)), ticks)
 
 func play_anim(name: StringName) -> void:
 	if _visual == null or not is_instance_valid(_visual):
@@ -1215,6 +1309,8 @@ func _tick_mob() -> void:
 	if _dead:
 		return
 	_effect_mods = _StatusEffects.tick_host(_effects, self, int(Mc.clock.tick_count), false)
+	if float(_effect_mods.get("absorption", 0.0)) <= 0.0:
+		_absorption = 0.0
 	_update_in_water()
 	if def.despawns:
 		_tick_despawn()
@@ -1611,6 +1707,8 @@ func _tick_light() -> void:
 	var lvl := maxi(Mc.world.get_block_light(p), Mc.world.get_sky_light(p))
 	var scale := maxf(float(mr["light_min"]),
 		float(lvl) / float(_LightEngine.MAX_LEVEL))
+	if _NightVision.active():
+		scale = 1.0
 	if is_equal_approx(scale, _light_scale):
 		return
 	_light_scale = scale
@@ -1769,6 +1867,9 @@ func _tick_visual() -> void:
 		return
 	if _visual == null or not is_instance_valid(_visual):
 		return
+	var hidden := bool(_effect_mods.get("invisible", false))
+	if _visual.visible == hidden:
+		_visual.visible = not hidden
 	_tick_light()
 	if data.has("tint") or not _last_tint.is_equal_approx(Color(1, 1, 1, 1)):
 		var tv := _read_tint()

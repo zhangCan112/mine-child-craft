@@ -16,6 +16,16 @@ const _EnvDmg := preload("res://mc_engine/internal/environment_damage.gd")
 const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 const _EquipCombat := preload("res://mc_engine/internal/equipment_combat.gd")
 const _MountBreed := preload("res://mc_engine/internal/mount_breed.gd")
+const _FarmingBed := preload("res://mc_engine/internal/farming_bed.gd")
+const _XpUtil := preload("res://mc_engine/internal/xp_util.gd")
+const _PlayerAudio := preload("res://mc_engine/internal/player_audio.gd")
+const _Enchant := preload("res://mc_engine/internal/enchant_engine.gd")
+const _NightVision := preload("res://mc_engine/internal/night_vision.gd")
+const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
+
+const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
+const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _ElytraBosses := preload("res://mc_engine/internal/elytra_bosses.gd")
 
 signal died(player)
 signal respawned(player)
@@ -82,6 +92,7 @@ var _pose: StringName = &"stand"
 var _vehicle: Node3D = null
 var _effects: Dictionary = {}
 var _effect_mods: Dictionary = {}
+var _absorption: float = 0.0
 var _shield_blocking: bool = false
 
 var _pose_applied: StringName = &"stand"
@@ -122,15 +133,18 @@ var _in_water: bool = false
 var _head_in_water: bool = false
 
 var _miner = null
+var _audio = null
 var _crack = null
 
 var _last_attack_tick: int = -100
 var _last_mult: float = 1.0
 
 var _flying: bool = false
+var _gliding: bool = false
 var _fly_tap_left: int = 0
 var _view_mode: int = 0
 var _cam_pitch: float = 0
+var _fov_base: float = 0.0
 var _fire_ticks: int = 0
 var _env_ticks: int = 0
 var _env_kind: StringName = &""
@@ -144,6 +158,7 @@ var _body_leg_r: Node3D = null
 var _body_arm_l: Node3D = null
 var _body_arm_r: Node3D = null
 var _gm_sub: int = -1
+var _slept_sub: int = -1
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -169,8 +184,10 @@ func _ready() -> void:
 		_camera = Camera3D.new()
 		add_child(_camera)
 	_camera.current = true
+	set_meta(&"game_mode", String(_game_mode))
 	_apply_pose()
 	_miner = _Mining.new()
+	_audio = _PlayerAudio.new()
 	_crack = get_node_or_null(^"Crack")
 	if _crack == null:
 		_crack = _Crack.new()
@@ -187,11 +204,20 @@ func _ready() -> void:
 	_body_last = global_position
 	if Mc.events != null:
 		_gm_sub = Mc.events.on(&"mc:set_gamemode", _on_set_gamemode)
+		_slept_sub = Mc.events.on(&"player_slept", _on_player_slept)
 
 func _exit_tree() -> void:
 	if _gm_sub >= 0 and Mc.events != null:
 		Mc.events.off(_gm_sub)
 		_gm_sub = -1
+	if _slept_sub >= 0 and Mc.events != null:
+		Mc.events.off(_slept_sub)
+		_slept_sub = -1
+
+func _on_player_slept(who, bed_pos: Vector3i) -> void:
+	if who != self:
+		return
+	set_meta(&"bed_pos", bed_pos)
 
 func _on_set_gamemode(target, mode: StringName) -> void:
 	if target != self:
@@ -199,6 +225,7 @@ func _on_set_gamemode(target, mode: StringName) -> void:
 	if mode != &"survival" and mode != &"creative":
 		return
 	_game_mode = mode
+	set_meta(&"game_mode", String(mode))
 	if _game_mode != &"creative":
 		_flying = false
 		_fly_tap_left = 0
@@ -237,6 +264,7 @@ func _physics_process(_delta: float) -> void:
 			var inp := _input_dict()
 			inp["hit_ceiling"] = is_on_ceiling()
 			_v = Motor.post_tick(_v, inp, _rules(), is_on_floor())
+			_glide_tick()
 		_f = -1
 		_jump_cd = maxi(0, _jump_cd - 1)
 		if _invuln > 0:
@@ -247,6 +275,7 @@ func _pre_move() -> void:
 	_jump = false
 	_sprint = false
 	_sneak = false
+	_gliding = false
 	var tapped := false
 	if Mc.input != null:
 		mv = Mc.input.move_vector()
@@ -273,6 +302,7 @@ func _pre_move() -> void:
 	var vy_before := _v.y
 	_v = Motor.pre_move(_v, {"jump": _jump, "in_water": _in_water, "flying": _flying},
 		_rules(), is_on_floor(), _jump_cd)
+	_gliding = _can_glide()
 	if bool(_effect_mods.get("slow_fall", false)) and _v.y < 0.0:
 		_v.y = maxf(_v.y, -(0.05 + 0.05 / 2))
 	if _v.y > vy_before and _v.y > 0:
@@ -398,6 +428,41 @@ func _fly_gate(tapped: bool) -> void:
 	if _flying:
 		_fall = 0
 
+func _can_glide() -> bool:
+	if _flying or _in_water or _on_climbable or _v.y >= 0 or is_on_floor():
+		return false
+	var want := StringName(String(Rule.value(&"elytra_item")))
+	if want == &"":
+		return false
+	var chest := inventory.get_slot(_ARMOR_FIRST + 1)
+	return chest != null and not chest.is_empty() and chest.item_id == want
+
+func _glide_tick() -> void:
+	if not _gliding:
+		return
+	_v = _ElytraBosses.step_glide(_v, _live_pitch(), rotation.y, {
+		"elytra_glide_drag": Rule.value(&"elytra_glide_drag"),
+		"elytra_lift_factor": Rule.value(&"elytra_lift_factor"),
+	})
+	var sink := float(Rule.value(&"elytra_max_sink"))
+	if sink > 0:
+		_v.y = maxf(_v.y, -sink)
+	_fall = 0
+
+func _firework_glide() -> bool:
+	if not _gliding:
+		return false
+	var want := StringName(String(Rule.value(&"elytra_boost_item")))
+	if want == &"":
+		return false
+	var stack := inventory.get_slot(selected_slot)
+	if stack == null or stack.is_empty() or stack.item_id != want:
+		return false
+	_v = _ElytraBosses.apply_firework_boost(_v, _look_dir(), {
+		"elytra_firework_boost": Rule.value(&"elytra_firework_boost")})
+	_consume_held(stack)
+	return true
+
 func _flow_push() -> void:
 	if Mc.world == null or _flying:
 		return
@@ -425,6 +490,18 @@ func _update_camera() -> void:
 		_camera.rotation = Vector3(_cam_pitch, 0, 0)
 	var off := _CameraRig.eye_offset(_view_mode, -_look_dir(), _ray_dist)
 	_camera.global_position = eye_pos() + off
+	_update_fov()
+
+func _update_fov() -> void:
+	if _fov_base <= float(0):
+		_fov_base = _camera.fov
+	var base := float(Rule.value(&"camera_fov"))
+	if base > float(0):
+		_fov_base = base
+	var add := float(Rule.value(&"sprint_fov_add"))
+	var target := _fov_base + (add if _sprint else float(0))
+	var k := clampf(float(Rule.value(&"fov_lerp")), 0, 1.0)
+	_camera.fov = _camera.fov + (target - _camera.fov) * k
 
 func _ray_dist(dir: Vector3, far: float) -> float:
 	if Mc.world == null:
@@ -522,9 +599,18 @@ func _survival_tick() -> void:
 		_drown_timer = 0
 	if _air != air0:
 		stats_changed.emit(self)
+	_effects_tick()
+	_env_tick()
+
+func _effects_tick() -> void:
+	var nv_before := bool(_effect_mods.get("night_vision", false))
 	var tn := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	_effect_mods = _StatusEffects.tick_host(_effects, self, tn, true)
-	_env_tick()
+	if float(_effect_mods.get("absorption", 0.0)) <= 0.0:
+		_absorption = 0.0
+	var nv := bool(_effect_mods.get("night_vision", false))
+	if nv != nv_before:
+		_NightVision.apply(nv)
 
 func _env_tick() -> void:
 	if Mc.world == null:
@@ -624,8 +710,11 @@ func _landing_reset() -> bool:
 func _update_fluid_state() -> void:
 	var head := _is_fluid(_Topo.floor_pos(eye_pos())) if Mc.world != null else false
 	_head_in_water = head
+	var was_in_water := _in_water
 	_in_water = head or (Mc.world != null \
 			and _is_fluid(_Topo.floor_pos(global_position + Vector3(0, 0.1, 0))))
+	if _in_water and not was_in_water:
+		_audio.enter_water(global_position, _fall)
 
 func _is_fluid(pos: Vector3i) -> bool:
 	if Mc.world == null:
@@ -718,6 +807,11 @@ func _post_frame() -> void:
 	var xz := Vector2(global_position.x, global_position.z)
 	var dxz := xz.distance_to(_prev_xz)
 	_prev_xz = xz
+	if _prev_valid:
+		if _in_water:
+			_audio.swam(dxz, global_position)
+		elif dxz > 0 and is_on_floor() and not _sneak and not _flying:
+			_audio.stepped(dxz, _step_block(), global_position)
 	if _in_water:
 		if dxz > 0:
 			_exhaust(&"swim", dxz)
@@ -726,9 +820,14 @@ func _post_frame() -> void:
 	_prev_y = global_position.y
 	_prev_valid = true
 
+func _step_block() -> McBlockState:
+	if Mc.world == null:
+		return null
+	return Mc.world.get_block(_Topo.floor_pos(global_position - Vector3(0, 0.1, 0)))
+
 func _rules() -> Dictionary:
 	var spd := maxf(float(_effect_mods.get("speed_mult", 1.0)), float(1) / float(8))
-	return {
+	var out := {
 		"gravity": Rule.value(&"gravity"),
 		"vertical_drag": Rule.value(&"vertical_drag"),
 		"jump_velocity": Rule.value(&"jump_velocity") + float(_effect_mods.get("jump_add", 0)),
@@ -752,6 +851,10 @@ func _rules() -> Dictionary:
 		"slip_drag_mult": Rule.value(&"slip_drag_mult"),
 		"slip_default": Rule.value(&"block_slipperiness_default"),
 	}
+	if _gliding:
+		out["air_drag"] = float(1)
+		out["air_accel"] = float(0)
+	return out
 
 func _input_dict() -> Dictionary:
 	return {
@@ -785,17 +888,23 @@ func damage(amount: float, source: Dictionary) -> bool:
 					(source.get("attacker") as Node3D).global_position,
 					global_position, true):
 			_hurt_stack(shield_slot, 1)
+			_audio.shield_block(global_position)
 			return false
 	if not _EquipCombat.kind_bypasses(kind):
 		var stats := _EquipCombat.armor_stats(inventory)
+		var epf := int(stats["epf"])
+		if kind == &"fall":
+			epf += int(stats["feather"]) * int(Rule.value(&"enchant_feather_falling_epf"))
 		amount = _EquipCombat.reduce_damage(amount, float(stats["defense"]),
-			float(stats["toughness"]), int(stats["epf"]), kind)
-		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
-		if amount <= 0:
-			return false
+			float(stats["toughness"]), epf, kind)
 		var wear := maxi(1, int(amount / 4))
 		for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
 			_hurt_stack(i, wear)
+	if _resist_applies(kind):
+		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
+	amount = _absorb(amount)
+	if amount <= 0:
+		return false
 	var full := amount
 	if _invuln > 0:
 		if amount <= _last_damage:
@@ -804,7 +913,10 @@ func damage(amount: float, source: Dictionary) -> bool:
 	_last_damage = full
 	if _invuln == 0:
 		_invuln = int(Rule.value(&"invulnerable_ticks"))
+	var hp_before := _health
 	_health = clampf(_health - amount, 0, 20)
+	if _health < hp_before:
+		_audio.hurt(global_position)
 	if _eat_left > 0:
 		_eat_left = 0
 	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
@@ -812,6 +924,17 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if _health <= 0:
 		_die()
 	return true
+
+func _resist_applies(kind: StringName) -> bool:
+	return kind != &"void" and kind != &"starvation"
+
+func _absorb(amount: float) -> float:
+	if _absorption <= 0.0 or amount <= 0.0:
+		return amount
+	var used := minf(_absorption, amount)
+	_absorption -= used
+	stats_changed.emit(self)
+	return amount - used
 
 func _die() -> void:
 	_dead = true
@@ -858,21 +981,64 @@ func feed(p_hunger: int, p_saturation: float) -> void:
 	stats_changed.emit(self)
 
 func add_xp(points: int) -> void:
+	var level_before := _xp_level
+	if points > 0:
+		points -= _mend(points)
 	_xp_points += points
 	var curve_v: Variant = Rule.value(&"xp_level_curve")
 	var curve: Array = curve_v if curve_v is Array else []
 	if points >= 0:
-		while _xp_level < curve.size() and _xp_points >= int(curve[_xp_level]):
-			_xp_points -= int(curve[_xp_level])
-			_xp_level += 1
+		if not curve.is_empty():
+			var need := _XpUtil.curve_cost(curve, _xp_level)
+			while need > 0 and _xp_points >= need:
+				_xp_points -= need
+				_xp_level += 1
+				need = _XpUtil.curve_cost(curve, _xp_level)
 	else:
 		while _xp_points < 0 and _xp_level > 0:
 			_xp_level -= 1
-			var step := int(curve[mini(_xp_level, curve.size() - 1)]) if not curve.is_empty() else 1
+			var step := _XpUtil.curve_cost(curve, _xp_level) if not curve.is_empty() else 0
 			_xp_points += maxi(1, step)
 		if _xp_points < 0:
 			_xp_points = 0
+	if _xp_level > level_before:
+		_audio.levelup(global_position)
 	stats_changed.emit(self)
+
+func _mend(points: int) -> int:
+	var per := float(Rule.value(&"enchant_mending_per_xp"))
+	if per <= 0.0:
+		return 0
+	var used := 0
+	for i: int in _mend_order():
+		if used >= points:
+			break
+		var stack := _inventory.get_slot(i)
+		if stack.is_empty() or not Mc.items.has(stack.item_id):
+			continue
+		var idef := Mc.items.get_def(stack.item_id)
+		if idef == null or idef.durability <= 0 or _ench_level(stack, &"mending") <= 0:
+			continue
+		var dmg := int(stack.data.get("damage", 0))
+		while dmg > 0 and used < points:
+			dmg -= int(minf(per, float(dmg)))
+			used += 1
+		stack.data["damage"] = dmg
+		var snap := McStack.new()
+		snap.item_id = stack.item_id
+		snap.count = stack.count
+		snap.data = stack.data.duplicate()
+		Mc.events.emit(&"item_damaged", [self, snap, dmg])
+	return used
+
+func _mend_order() -> Array:
+	var out: Array = [selected_slot]
+	for i in range(_ARMOR_FIRST, _OFFHAND + 1):
+		out.append(i)
+	for i in range(_ARMOR_FIRST):
+		if i != selected_slot:
+			out.append(i)
+	return out
 
 func look_target() -> McRayHit:
 	var eye := eye_pos()
@@ -881,7 +1047,10 @@ func look_target() -> McRayHit:
 	var re := float(Rule.value(&"reach_entity"))
 	var bh := Mc.world.raycast(eye, look, rb)
 	var eh := Mc.entities.raycast(eye, look, re, ~McEntities.LAYER_BLOCK)
-	return RayMerge.merge(bh, eh, rb, re, eye)
+	var hit := RayMerge.merge(bh, eh, rb, re, eye)
+	if hit.hit_kind == &"none":
+		hit.position = eye + look * rb
+	return hit
 
 func _is_attackable(ent: Object) -> bool:
 	if ent is McPlayer:
@@ -920,17 +1089,21 @@ func attack() -> float:
 	var sharp := _ench_level(stack, &"sharpness")
 	var sharp_add := (0.5 * float(sharp) + 0.5) if sharp > 0 else 0.0
 	var effect_add := float(_effect_mods.get("damage_add", 0))
-	var dmg := (base + sharp_add + effect_add) * mult \
+	var smite_add := _smite_bonus(stack, hit.entity)
+	var dmg := (base + sharp_add + smite_add + effect_add) * mult \
 		* (float(Rule.value(&"crit_multiplier")) if crit else 1.0)
-	var bonus := float(Rule.value(&"sprint_knockback_bonus")) \
+	var sprint_bonus := float(Rule.value(&"sprint_knockback_bonus")) \
 		if _sprint and mult > float(charge["crit_charge_mult"]) else 0.0
+	var bonus := sprint_bonus + float(Rule.value(&"enchant_knockback_bonus")) \
+		* float(_ench_level(stack, &"knockback"))
 	var kb := _Combat.knockback_vec(hit.position - eye_pos(), Rule.value(&"knockback"), bonus)
-	if bonus > 0.0:
+	if sprint_bonus > 0.0:
 		_sprint = false
 	var src := {"kind": &"attack", "attacker": self, "knockback": kb, "crit": crit}
 	var dealt: bool = hit.entity.damage(dmg, src)
 	if not dealt:
 		return 0.0
+	_fire_aspect(stack, hit.entity)
 	_sweep_after_hit(base, mult, crit, sprinting, hit.entity as Node3D, tool,
 		float(charge["crit_charge_mult"]))
 	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack \
@@ -944,6 +1117,26 @@ func _ench_level(stack: McStack, ench: StringName) -> int:
 	if not (v is Dictionary):
 		return 0
 	return int((v as Dictionary).get(ench, 0))
+
+func _smite_bonus(stack: McStack, target: Object) -> float:
+	var lv := _ench_level(stack, &"smite")
+	if lv <= 0 or not (target is McEntity):
+		return 0.0
+	var ids_v: Variant = Rule.value(&"enchant_smite_targets")
+	if not (ids_v is Array):
+		return 0.0
+	var ent := target as McEntity
+	if ent.def == null or not (ids_v as Array).has(String(ent.def.id)):
+		return 0.0
+	return float(lv) * float(Rule.value(&"enchant_smite_per_level"))
+
+func _fire_aspect(stack: McStack, target: Object) -> void:
+	var lv := _ench_level(stack, &"fire_aspect")
+	if lv <= 0 or not (target is McEntity):
+		return
+	var ticks := float(lv) * float(Rule.value(&"enchant_fire_aspect_ticks"))
+	if ticks > 0.0:
+		(target as McEntity)._ignite(int(ticks))
 
 func _sweep_after_hit(base: float, mult: float, crit: bool, sprinting: bool, primary: Node3D,
 		tool: Dictionary, charge_mult: float) -> void:
@@ -988,6 +1181,8 @@ func _hurt_stack(slot: int, n: int) -> void:
 	var idef := Mc.items.get_def(stack.item_id)
 	if idef.durability <= 0:
 		return
+	if not _Enchant.roll_durability(stack):
+		return
 	var dmg := int(stack.data.get("damage", 0)) + n
 	stack.data["damage"] = dmg
 	var snap := McStack.new()
@@ -1019,6 +1214,9 @@ func knockback(v: Vector3) -> void:
 
 func add_effect(id: StringName, duration: int, amplifier: int = 0) -> void:
 	_StatusEffects.add(_effects, id, duration, amplifier)
+	var shield := _StatusEffects.shield_for(id, amplifier) if duration > 0 else 0.0
+	if shield > 0.0:
+		_absorption = minf(_absorption + shield, float(Rule.value(&"absorption_max")))
 	stats_changed.emit(self)
 
 func remove_effect(id: StringName) -> void:
@@ -1050,7 +1248,7 @@ func dismount() -> void:
 
 func request_respawn() -> void:
 	_dead = false
-	teleport(Mc.world.spawn_point)
+	teleport(_FarmingBed.respawn_pos_for(self))
 	_health = 20
 	hunger = 20
 	_saturation = float(Rule.value(&"respawn_saturation"))
@@ -1065,6 +1263,8 @@ func request_respawn() -> void:
 	_snow_ticks = 0
 	_StatusEffects.clear(_effects)
 	_effect_mods = {}
+	_absorption = 0.0
+	_NightVision.apply(false)
 	_shield_blocking = false
 	_vehicle = null
 	_flying = false
@@ -1073,8 +1273,18 @@ func request_respawn() -> void:
 	Mc.events.emit(&"player_respawned", [self])
 	stats_changed.emit(self)
 
+func _save_effects() -> Array:
+	var out: Array = []
+	for ef: Dictionary in _StatusEffects.list(_effects):
+		out.append({
+			"id": String(ef.get("id", "")),
+			"duration": int(ef.get("duration", 0)),
+			"amplifier": int(ef.get("amplifier", 0)),
+		})
+	return out
+
 func _save_dict() -> Dictionary:
-	return {
+	var d := {
 		"health": _health,
 		"hunger": hunger,
 		"air": _air,
@@ -1085,8 +1295,19 @@ func _save_dict() -> Dictionary:
 		"selected_slot": _selected_slot,
 		"pose": String(_pose_applied),
 		"pos": [global_position.x, global_position.y, global_position.z],
+		"look": [rotation.y, _live_pitch()],
+		"game_mode": String(_game_mode),
+		"flying": _flying,
+		"fire_ticks": _fire_ticks,
+		"snow_ticks": _snow_ticks,
+		"absorption": _absorption,
+		"effects": _save_effects(),
 		"inventory": _inventory._to_array(),
 	}
+	if has_meta(&"bed_pos"):
+		var bp := get_meta(&"bed_pos") as Vector3i
+		d["bed_pos"] = [bp.x, bp.y, bp.z]
+	return d
 
 func _load_dict(d: Dictionary) -> void:
 	_health = float(d.get("health", 20))
@@ -1097,13 +1318,50 @@ func _load_dict(d: Dictionary) -> void:
 	_xp_level = int(d.get("xp_level", 0))
 	_xp_points = int(d.get("xp_points", 0))
 	_selected_slot = clampi(int(d.get("selected_slot", 0)), 0, _HOTBAR_N - 1)
+	if d.has("game_mode"):
+		var gm := StringName(String(d.get("game_mode", "survival")))
+		if gm == &"survival" or gm == &"creative":
+			_game_mode = gm
+	_flying = _game_mode == &"creative" and bool(d.get("flying", false))
+	set_meta(&"game_mode", String(_game_mode))
+	_fire_ticks = maxi(int(d.get("fire_ticks", 0)), 0)
+	_snow_ticks = maxi(int(d.get("snow_ticks", 0)), 0)
+	_StatusEffects.clear(_effects)
+	_effect_mods = {}
+	_absorption = maxf(float(d.get("absorption", 0.0)), 0.0)
+	var efs_v: Variant = d.get("effects")
+	if efs_v is Array:
+		for ef_v: Variant in (efs_v as Array):
+			if ef_v is Dictionary:
+				var ef: Dictionary = ef_v
+				_StatusEffects.add(_effects, StringName(String(ef.get("id", ""))),
+					int(ef.get("duration", 0)), int(ef.get("amplifier", 0)))
+	var bp_v: Variant = d.get("bed_pos")
+	if bp_v is Array and (bp_v as Array).size() >= 3:
+		var bpa: Array = bp_v
+		set_meta(&"bed_pos", Vector3i(int(bpa[0]), int(bpa[1]), int(bpa[2])))
+	elif has_meta(&"bed_pos"):
+		remove_meta(&"bed_pos")
 	var pos_a: Array = d.get("pos", [])
 	if pos_a.size() == 3:
 		teleport(Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2])))
+	var look_v: Variant = d.get("look")
+	if look_v is Array and (look_v as Array).size() >= 2:
+		var la: Array = look_v
+		rotation.y = float(la[0])
+		_cam_pitch = clampf(float(la[1]), -PI * 0.5, PI * 0.5)
+		if _camera != null and _view_mode != 2:
+			_camera.rotation.x = _cam_pitch
+	if d.has("pose"):
+		var ps := StringName(String(d.get("pose", "stand")))
+		if ps == &"stand" or ps == &"sneak" or ps == &"swim" or ps == &"crawl":
+			_pose = ps
+			_pose_applied = ps
+			_apply_pose()
 	var inv_a: Variant = d.get("inventory")
 	if inv_a is Array:
 		_inventory._from_array(inv_a)
-		stats_changed.emit(self)
+	stats_changed.emit(self)
 
 func _reconcile_pose() -> void:
 	if _pose == _pose_applied:
@@ -1165,9 +1423,10 @@ func _gameplay_tick() -> void:
 	_view_tick()
 	if _game_mode != &"creative":
 		_survival_tick()
+	else:
+		_effects_tick()
 	_hotbar_tick()
-	if _game_mode != &"creative":
-		_eat_tick()
+	_eat_tick()
 	_charge_tick()
 	if Mc.world == null or _miner == null:
 		return
@@ -1197,6 +1456,9 @@ func _gameplay_tick() -> void:
 				_update_crack(mine_hit, int(res["crack_stage"]))
 				if res["broke"]:
 					_break_block(mine_hit)
+				elif mine_hit != null:
+					_audio.mine(mine_hit.block, int(res.get("elapsed", 0)),
+						int(res.get("total", 0)), mine_hit.block_pos)
 	if use:
 		_try_use(hit)
 
@@ -1231,7 +1493,8 @@ func _eat_tick() -> void:
 	if not estack.is_empty() and Mc.items.has(estack.item_id):
 		edef = Mc.items.get_def(estack.item_id)
 	var is_food := edef != null and edef.food != Vector2.ZERO
-	var can_eat := is_food and hunger < 20
+	var potion := _is_potion(estack)
+	var can_eat := (is_food and hunger < 20) or potion
 	if _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat:
 		var ticks := int(Rule.value(&"eat_ticks"))
 		if ticks > 0:
@@ -1244,12 +1507,47 @@ func _eat_tick() -> void:
 		if cancel:
 			_eat_left = 0
 		else:
+			var drink := potion or Mc.items.in_tag(&"mc:drinkable").has(estack.item_id)
 			_eat_left -= 1
 			if _eat_left == 0:
-				feed(int(edef.food.x), edef.food.y)
-				inventory.set_slot(_eat_slot, estack.with_count(estack.count - 1))
+				if is_food:
+					feed(int(edef.food.x), edef.food.y)
+				if _game_mode != &"creative":
+					var next := estack.with_count(estack.count - 1)
+					if potion and next.is_empty():
+						next = _potion_container()
+					inventory.set_slot(_eat_slot, next)
+				if potion:
+					_apply_potion(estack)
 				_eat_slot = -1
 				_eat_id = &""
+				_audio.eat_done(global_position, drink)
+			else:
+				var bite := int(Rule.read(&"audio_eat_bite_ticks", 0))
+				if bite > 0 and _eat_left % bite == 0:
+					_audio.eat_bite(global_position, drink)
+
+func _is_potion(stack: McStack) -> bool:
+	if stack.is_empty() or bool(stack.data.get("splash", false)):
+		return false
+	return stack.data.get("effects") is Array or stack.data.get("potion") is String
+
+func _potion_container() -> McStack:
+	var cid := StringName(String(Rule.value(&"potion_container_item")))
+	if cid == &"" or not Mc.items.has(cid):
+		return McStack.new()
+	return Mc.items.stack(cid, 1)
+
+func _apply_potion(stack: McStack) -> void:
+	var fx: Variant = stack.data.get("effects", null)
+	if not (fx is Array):
+		return
+	for ef_v: Variant in (fx as Array):
+		if not (ef_v is Dictionary):
+			continue
+		var ef: Dictionary = ef_v
+		add_effect(StringName(String(ef.get("id", ""))), int(ef.get("duration", 0)),
+			int(ef.get("amplifier", 0)))
 
 func _charge_tick() -> void:
 	if Mc.input == null:
@@ -1266,6 +1564,8 @@ func _charge_tick() -> void:
 		return
 	if Mc.input.is_pressed(&"use"):
 		var cap := int(Rule.value(&"use_item_charge_max_ticks"))
+		if _use_charge_ticks == 0 and _held_is_bow(held):
+			_audio.bow_draw(global_position)
 		_use_charge_ticks = mini(_use_charge_ticks + 1, maxi(cap, 0))
 		return
 	if _use_charge_ticks > 0:
@@ -1292,40 +1592,63 @@ func _find_arrow_slot() -> int:
 	return -1
 
 func _fire_bow(charge_ticks: int) -> McEntity:
-	if not _held_is_bow(inventory.get_slot(selected_slot)):
+	var bow := inventory.get_slot(selected_slot)
+	if not _held_is_bow(bow):
 		return null
 	var power := _EquipCombat.bow_power(charge_ticks)
 	if power <= 0.0:
 		return null
 	var creative := _game_mode == &"creative"
+	var infinity := _ench_level(bow, &"infinity") > 0
+	var need_arrow := not infinity or bool(Rule.value(&"enchant_infinity_needs_arrow"))
 	var arrow_slot := _find_arrow_slot()
-	if arrow_slot < 0 and not creative:
+	if arrow_slot < 0 and not creative and need_arrow:
 		return null
+	var dmg := power * float(Rule.value(&"bow_max_damage"))
+	var power_lv := _ench_level(bow, &"power")
+	if power_lv > 0:
+		dmg *= 1.0 + float(Rule.value(&"enchant_power_step")) * float(power_lv + 1)
 	var dir := _look_dir()
 	var proj := Mc.entities.spawn(&"minecraft:arrow", eye_pos() + dir * 0.5,
-		{"owner": self, "damage": power * float(Rule.value(&"bow_max_damage"))})
+		{"owner": self, "damage": dmg})
 	if proj == null:
 		return null
 	proj.launch(dir * power * float(Rule.value(&"bow_max_speed")) * float(20))
+	_audio.bow_shoot(eye_pos())
 	if not creative:
-		var arrow := inventory.get_slot(arrow_slot)
-		inventory.set_slot(arrow_slot, arrow.with_count(arrow.count - 1))
+		if not infinity and arrow_slot >= 0:
+			var arrow := inventory.get_slot(arrow_slot)
+			inventory.set_slot(arrow_slot, arrow.with_count(arrow.count - 1))
+		_hurt_stack(selected_slot, 1)
 	return proj
 
 func _try_use(hit: McRayHit) -> bool:
+	if _firework_glide():
+		return true
 	var stack := inventory.get_slot(selected_slot)
-	if hit != null and hit.hit_kind == &"entity" and hit.entity != null:
+	if hit != null and hit.hit_kind == &"entity" and hit.entity is McEntity:
 		var cbe := Mc.hooks.get_hook(&"use_entity")
 		if cbe.is_valid() and bool(cbe.call(self, hit.entity, stack)):
+			return true
+		if _RedstoneRuntime.push_cart(hit.entity as McEntity, _look_dir()):
 			return true
 	if not _sneak:
 		if hit != null and (hit.hit_kind == &"block" or hit.hit_kind == &"fluid") \
 				and hit.block != null:
 			var sdef := (hit.block as McBlockState).def()
 			if sdef != null and sdef.screen != &"":
-				Mc.hud._open_screen(sdef.screen, Mc.world.get_container(hit.block_pos), hit.block_pos)
+				var screen: Control = Mc.hud._open_screen(sdef.screen,
+					Mc.world.get_container(hit.block_pos), hit.block_pos)
+				if screen != null:
+					_audio.screen_open(screen, sdef.screen, hit.block_pos)
 				return true
 		if hit != null and hit.hit_kind == &"block" and hit.block != null:
+			if _FarmingBed.is_bed(hit.block):
+				_FarmingBed.use_bed(self, hit.block_pos)
+				return true
+			if _PortalRuntime.try_ignite(self, hit):
+				_hurt_stack(selected_slot, 1)
+				return true
 			var cb := Mc.hooks.get_hook(&"use_block")
 			if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
 					inventory.get_slot(selected_slot))):
@@ -1337,11 +1660,12 @@ func _try_use(hit: McRayHit) -> bool:
 	return _try_place(hit)
 
 func _mine_ctx() -> Dictionary:
+	var ml: Vector2i = _StatusEffects.mining_levels(_effects)
 	return {
 		"is_underwater": _head_in_water,
 		"is_on_ground": is_on_floor(),
-		"haste": 0,
-		"mining_fatigue": 0,
+		"haste": ml.x,
+		"mining_fatigue": ml.y,
 		"mining_mult": float(_effect_mods.get("mining_mult", 1.0)),
 		"creative": _game_mode == &"creative",
 	}
@@ -1370,26 +1694,100 @@ func _try_place(hit: McRayHit) -> bool:
 	var pb: StringName = (Mc.items.get_def(stack.item_id) as McItemDef).place_block
 	if pb == &"" or not Mc.blocks.has(pb):
 		return false
-	var state := Mc.blocks.state(pb, _place_props(pb, hit.normal))
-	var sdef := state.def()
-	if sdef == null:
+	var def := Mc.blocks.get_def(pb)
+	if def == null:
 		return false
 	if hit.position.distance_to(eye_pos()) > float(Rule.value(&"reach_block")):
 		return false
+	var props := _place_props(def, hit)
+	var tall := _tall_parts(def)
+	if not tall.is_empty():
+		props[&"half"] = tall[0]
+	var state := Mc.blocks.state(pb, props)
+	if _merge_slab(def, hit, state):
+		_consume_held(stack)
+		return true
 	var tgt := Mc.world.get_block(place)
 	if not (tgt.is_air() or (tgt.def() != null and tgt.def().is_replaceable)):
 		return false
 	if _entity_blocks(place):
 		return false
-	if sdef.support == &"floor":
-		var below := Mc.world.get_block(place + Vector3i(0, -1, 0))
-		if below.is_air() or below.def() == null \
-				or below.def().hitbox != "full" or below.def().is_fluid:
+	var cells: Array[Vector3i] = [place]
+	if not tall.is_empty():
+		var head := place + _BlockUpdates.twin_offset(def, state)
+		var above := Mc.world.get_block(head)
+		if not (above.is_air() or (above.def() != null and above.def().is_replaceable)):
 			return false
+		if _entity_blocks(head):
+			return false
+		cells.append(head)
+	if not _place_supported(def, state, place, hit):
+		return false
+	if cells.size() > 1 and cells[1].y == place.y \
+			and not _place_supported(def, state, cells[1], hit):
+		return false
 	if not Mc.world.edit(place, state, &"player_place"):
 		return false
+	if cells.size() > 1:
+		Mc.world.edit(cells[1], state.with({&"half": tall[1]}), &"player_place")
+	_consume_held(stack)
+	return true
+
+func _consume_held(stack: McStack) -> void:
 	if _game_mode != &"creative":
 		inventory.set_slot(selected_slot, stack.with_count(stack.count - 1))
+
+func _tall_parts(def: McBlockDef) -> Array:
+	var values: Variant = def.properties.get(&"half", null)
+	if not (values is Array):
+		return []
+	var vals: Array = values
+	if vals.has(&"foot") and vals.has(&"head"):
+		return [&"foot", &"head"]
+	if vals.has(&"lower") and vals.has(&"upper"):
+		return [&"lower", &"upper"]
+	return []
+
+func _is_doubleable(def: McBlockDef) -> bool:
+	var values: Variant = def.properties.get(&"type", null)
+	return values is Array and (values as Array).has(&"double")
+
+func _points_along_look(def: McBlockDef) -> bool:
+	var values: Variant = def.properties.get(&"half", null)
+	return values is Array and (values as Array).has(&"foot")
+
+func _upper_half(hit: McRayHit) -> bool:
+	if hit.normal.y > 0.0:
+		return false
+	if hit.normal.y < 0.0:
+		return true
+	return hit.position.y - float(hit.block_pos.y) >= 0.5
+
+func _merge_slab(def: McBlockDef, hit: McRayHit, state: McBlockState) -> bool:
+	if not _is_doubleable(def) or hit.block == null or hit.block.def_id != def.id:
+		return false
+	var kind := str(hit.block.get_prop(&"type"))
+	if hit.normal.y > 0.0 and kind != "bottom":
+		return false
+	if hit.normal.y < 0.0 and kind != "top":
+		return false
+	if is_zero_approx(hit.normal.y):
+		return false
+	return Mc.world.edit(hit.block_pos, state.with({&"type": "double"}), &"player_place")
+
+func _place_supported(def: McBlockDef, state: McBlockState, place: Vector3i,
+		hit: McRayHit) -> bool:
+	var attach: Variant = state.get_prop(&"attach")
+	if attach is String and String(attach) == "wall":
+		return _BlockUpdates.anchored_state(Mc.world.get_block(hit.block_pos))
+	match def.support:
+		&"floor":
+			return _BlockUpdates.anchored_state(Mc.world.get_block(place + Vector3i(0, -1, 0)))
+		&"ceiling":
+			return _BlockUpdates.anchored_state(Mc.world.get_block(place + Vector3i(0, 1, 0)))
+		&"side_facing":
+			return _BlockUpdates.anchored_state(
+				Mc.world.get_block(_BlockUpdates.facing_anchor(place, state)))
 	return true
 
 func _entity_blocks(place: Vector3i) -> bool:
@@ -1422,24 +1820,48 @@ func _entity_hitbox(e: Node3D) -> Vector2:
 		return v if v is Vector2 else Rule._DEFAULTS[&"player_hitbox_stand"]
 	return (e as McEntity).def.hitbox
 
-func _place_props(pb: StringName, normal: Vector3) -> Dictionary:
-	var def := Mc.blocks.get_def(pb)
+func _place_props(def: McBlockDef, hit: McRayHit) -> Dictionary:
 	var props := {}
-	if def.properties.has("facing"):
-		var look := _look_dir()
-		look.y = 0
-		var dir := -look
-		if absf(dir.x) > absf(dir.z):
-			props["facing"] = &"east" if dir.x > 0 else &"west"
+	var normal := hit.normal
+	var wall_attach := absf(normal.y) < 0.5 and def.properties.has(&"attach") \
+			and (def.properties[&"attach"] as Array).has(&"wall")
+	if def.properties.has(&"facing") and not wall_attach:
+		if def.support == &"side_facing":
+			props["facing"] = _BlockUpdates.facing_of(normal)
 		else:
-			props["facing"] = &"south" if dir.z > 0 else &"north"
-	elif def.properties.has("axis"):
-		if absf(normal.y) > 0:
+			var look := _look_dir()
+			var fvals: Variant = def.properties[&"facing"]
+			var vertical: bool = fvals is Array and (fvals as Array).has(&"up") \
+					and absf(look.y) >= maxf(absf(look.x), absf(look.z))
+			if vertical:
+				props["facing"] = &"down" if look.y > 0 else &"up"
+			else:
+				look.y = 0
+				var dir := look if _points_along_look(def) else -look
+				if absf(dir.x) > absf(dir.z):
+					props["facing"] = &"east" if dir.x > 0 else &"west"
+				else:
+					props["facing"] = &"south" if dir.z > 0 else &"north"
+	elif def.properties.has(&"axis"):
+		var axis_vals: Variant = def.properties[&"axis"]
+		var allowed: Array = axis_vals if axis_vals is Array else []
+		if absf(normal.y) > 0 and allowed.has(&"y"):
 			props["axis"] = &"y"
-		elif absf(normal.x) > 0:
+		elif absf(normal.x) > 0 and allowed.has(&"x"):
 			props["axis"] = &"x"
+		elif not allowed.has(&"y"):
+			var flat := _look_dir()
+			flat.y = 0
+			props["axis"] = &"x" if absf(flat.x) > absf(flat.z) else &"z"
 		else:
 			props["axis"] = &"z"
+	if wall_attach:
+		props["attach"] = &"wall"
+	if _is_doubleable(def):
+		props["type"] = &"top" if _upper_half(hit) else &"bottom"
+	var halves: Variant = def.properties.get(&"half", null)
+	if halves is Array and (halves as Array).has(&"bottom"):
+		props["half"] = &"top" if _upper_half(hit) else &"bottom"
 	return props
 
 func _hotbar_tick() -> void:

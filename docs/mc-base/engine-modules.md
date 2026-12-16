@@ -267,7 +267,7 @@ held_item.gd — internal
 
 职责：常驻组件 `held_item`（第一人称手持物 + 挥手，票 W4-03 契约 1）——三态显示 + 挥手弧线
 
-interface: bind(player)（无 class_name）
+interface: bind(player)（继承 hud_resident.gd：`_build` 里建视口与订阅、`_wire` 先接缺省的两路信号再按设置决定是否把手挂到相机下；无 class_name）
 
 依赖: internal/{rule_defaults, settings}、Mc（clock / input / events / items）、McPlayer
 
@@ -756,21 +756,36 @@ interface: static build(id, geo, anim, texture) -> Node3D · static load_json(pa
 禁止事项: 无 class_name；不做 Molang（W9）、不做顶点光 / COLOR（W9）、不做 animation_controllers 状态机（按名直播）；不用 RenderingServer / mesh_create（API §7 禁）；不烘 .tscn（懒建 + 缓存）
 
 
+### `godot/mc_engine/internal/nav_scan.gd`
+
+nav_scan.gd — internal
+
+职责：寻路的列扫描，与具体实体无关（从 nav_grid.gd 分出）：绑定时记下世界的列字典（bind_world）；把方块状态按 `nav_hazard_tags` 归成五类标记（实心、可穿过、危险、流体、可穿过且能站）；`scan(hh, aquatic, org_chunk, base_y)` 把一块 48×48 的窗口扫成「每格的地面高度、脚下那格的标记、危险格的高度区间」，再做孤岛剔除与权重（非水生生物站进流体、四邻有危险格），结果连同「当时哪些列已加载」的快照按 [原点区块, 底 y, 头高, 水生] 进程内共享。所有随世界内容失效的缓存（区段调色板的标记、按格标记、高度图快路径的判定、扫描结果）和危险规则的代数都归这里；方块编辑、列卸载、换世界分别经 `invalidate_cell` / `invalidate_column` / `invalidate_all` / `bind_world` 作废。
+
+interface（全部静态，无 class_name）: `bind_world(w, cols)` / `columns_for_world()` / `column_loaded(c)` / `scan(hh, aquatic, org_chunk, base_y) -> Dictionary`（garr / no_g / walk_n / loaded / wt）/ `sync_hazard() -> int` / `invalidate_cell(pos)` / `invalidate_column(cx, cz)` / `invalidate_all()` / `edit_stamp()` / `bump_edit_stamp()` / `reset_caches()`
+
+依赖: Mc（world：is_loaded / get_block）、nav_3d（hazard_ctx / state_lethal / state_supports / COST_WATER / COST_HAZARD_ADJ / bind_world / note_world_change）、rule_defaults、world_topology
+
+可测性: headless GUT（tests/unit/test_nav_cache.gd 直接查缓存与作废、test_nav_doors_canopy_hazard.gd 直接调扫描）
+
+禁止事项: 无 class_name（T2）；不持有实体、不建 A* 表、不写 _wish（那是 nav_grid 的事）；不反向引用 nav_grid
+
+
 ### `godot/mc_engine/internal/nav_grid.gd`
 
 nav_grid.gd — internal
 
-职责：nav_to 寻路包装（票 W7-02 契约 5）：AStarGrid2D 2D 平面近似——网格 = 实体区块 ±1（48×48）懒建 + 脏标记（chunk_ready / block_edited / 列加载状态惰性核对）；票 R2-12：列扫描结果按 [原点, 底 y, 头高] 进程内共享 + 按格缓存，列就绪只对「建表时未加载」的列作废；
+职责：每个会寻路的实体一个的寻路代理（票 W7-02 契约 5）：登记实例、替全体实例听「区块就绪 / 方块编辑」并标脏；`nav_to` 时向 nav_scan 要当前窗口的网格（已有的网格靠「原点区块、底 y、脏标记、九个列的加载状态」四项核对后复用），由网格派生 AStarGrid2D 与「可走集 / 站立高」两本字典（随扫描结果共用）；先试 nav_3d，规则关着或找不到路再走 2D 回落；
 
-  可走格 = 脚下实心 + 头上 ceil(hitbox.y) 格 light_opacity < 15；步进上 > +1 记跳、下 < −3 不可达；每 tick 取下一路点写 _wish
+  2D 回落：可走格 = 脚下实心 + 头上 ceil(hitbox.y) 格 light_opacity < 15；步进上 > +1 记跳、下 < −3 不可达；每 tick 取下一路点写 _wish
 
-interface: nav_to / stop_nav / progress / dispose（每实体一实例，挂 McEntity._nav；非公开面）
+interface: nav_to / stop_nav / progress / ahead_cells / dispose（每实体一实例，挂 McEntity._nav；非公开面）
 
-依赖: Mc（world：get_block / chunk_ready；events：block_edited）、world_topology（floor_pos / chunk_of）、McEntity
+依赖: nav_scan（scan / column_loaded / columns_for_world / sync_hazard / reset_caches）、nav_3d（pack_opts / find_path_packed）、world_topology（floor_pos / chunk_of）、McEntity、Mc（world：chunk_ready；events：block_edited）
 
-可测性: headless GUT（tests/unit/test_goal_selector.gd ⑦ 平地 / 高墙 / stop_nav）
+可测性: headless GUT（tests/unit/test_goal_selector.gd ⑦ 平地 / 高墙 / stop_nav、test_nav_cache.gd）
 
-禁止事项: 无 class_name（T2）；不用 NavigationServer3D / NavigationAgent3D（API §7 必须经封装）；M1 不爬墙、flyer 不网格寻路（W _wish 直写）
+禁止事项: 无 class_name（T2）；不用 NavigationServer3D / NavigationAgent3D（API §7 必须经封装）；M1 不爬墙、flyer 不网格寻路（W _wish 直写）；不自己缓存世界内容——缓存一律归 nav_scan
 
 
 ### `godot/mc_engine/internal/one_shot.gd`
@@ -967,13 +982,13 @@ interface: chunk_of / in_chunk / chunk_origin / section_of / in_section / in_wor
 
 mc_audio.gd — public
 
-职责：McAudio 服务（Mc.audio，恰 6 成员，票 W4-03 契约 4）——记表 / stub / set_volume 实装
+职责：McAudio 服务（Mc.audio，恰 6 成员，票 W4-03 契约 4）——记表 / 播放 / BGM / 语音 / 分总线音量，全部转调 `internal/audio_pool.gd`；`_ready` 时补齐缺失总线、按设置键回放四路音量、挂上事件连线（`internal/audio_events.gd`）；`set_volume(bus, linear)` 按名解析总线（大小写不敏感，未知名回落 Master）并乘 `rule` 键 `audio_bus_base` 的数值基线；包装卸期 `_begin_pack` / `_end_pack` / `_rollback` 供 `Mc.packs` 记音轨归属与回滚；`world_started` 时按世界种子重播随机序列并预热短音效
 
 interface: register_sounds / play / set_music / stop_music / play_voice -> Signal / set_volume
 
-依赖: AudioServer（仅本文件，T2 口径）、internal/one_shot、internal/settings（启动回放音量）
+依赖: `internal/audio_pool.gd`、`internal/audio_events.gd`、`internal/settings.gd`（四路音量设置键）、`internal/rule_defaults.gd`；AudioServer（补总线 / 总线 dB / 静音）；总线布局 `godot/default_bus_layout.tres`（Master / music / sfx / voice）由 `project.godot` 的 `[audio] buses/default_bus_layout` 挂载
 
-可测性: headless GUT tests/unit/test_pause_settings.gd（⑤ 音量 → 总线 dB / 静音）
+可测性: headless GUT tests/unit/test_audio_system.gd（总线布局装载与项目挂载 / 分总线隔离 / 基线倍率 / 设置键驱动）、tests/unit/test_audio_world.gd（vanilla 真实曲库集成）、tests/unit/test_pause_settings.gd（⑤ 音量 → 总线 dB / 静音）。整体设计见 [audio-system](audio-system.md)
 
 禁止事项: 不做音效实装（P-06，M2）；不加公开成员（T1 登记 6）；play 只记表不发声
 
@@ -1197,9 +1212,11 @@ mc_hud.gd — public
 
   death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）；票 W10-02：set_skin 运行期热重建常驻（屏幕栈不动）+ 按 skin.touch 切 McInput 触控模式 + 挂内部组件 touch_controls + 开局按 is_touch 自动选皮（消 vanilla_pack 反射）；成员数 5 不变
 
+  v0.1.17：`open()` 给界面内全部 `BaseButton` 接 `pressed → Mc.audio.play(&"ui.click")`；开屏后才创建的按钮经场景树 `node_added` 补接（只在屏幕栈非空且新节点是按钮时向上找它所属的界面）；常驻触控按键不经过 `open()`，不响；成员数仍 5
+
 interface: register_skin(skin) / set_skin(id) / open(screen, blocks_input) / close(screen) / toast(text, seconds)
 
-依赖: Mc（input / game / clock / packs / items）、internal/hud/{hud_root,mc_bare/*}、public/hud/touch_controls_base.tscn、McHudSkin
+依赖: Mc（input / game / clock / packs / items / audio）、internal/hud/{hud_root,mc_bare/*}、public/hud/touch_controls_base.tscn、McHudSkin
 
 可测性: headless GUT tests/unit/test_container.gd（零包 T3 + 开屏阻断）+ test_hud_touch_skin.gd（热重建 / 自动选皮 / 控件几何）；重建细节见 _rebuild_residents 注释（R7：只动 _residents）
 
@@ -1406,7 +1423,7 @@ mc_world.gd — public
 
 interface: seed / spawn_point / block_material / get_block / edit / fill / explode / get_container / get_block_light / get_sky_light / fluid_level / raycast / is_loaded / chunk_of / stream_around / ready_at / register_generator / chunk_ready
 
-依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas,nav_grid（缓存作废通知）}
+依赖: Mc（AIR 归属）、McBlockState / McRayHit、internal/{world_topology,section,chunk_column,one_shot,block_updates,break_settlement,placeholder_atlas,nav_scan（缓存作废通知）}
 
 可测性: headless GUT（tests/unit/test_chunk_column.gd 走 Mc.world 路径）
 
@@ -2071,4 +2088,478 @@ interface: `is_brewing` / `on_edit` / `watch` / `unwatch` / `wake` / `tick` / `c
 
 ---
 
-归档文件数：122（+6 增量记录）。生成脚本：`tools/r304/_r304_archive_headers.js`。
+## 增量模块说明（2026-12-14：音频与背景音乐系统）
+
+设计取舍、事件词表与素材管线见 [audio-system](audio-system.md)。
+
+### `godot/mc_engine/internal/audio_pool.gd`
+
+职责：声音池与 BGM 导演，`McAudio` 六个成员的全部实现载体（`PROCESS_MODE_ALWAYS`，暂停时音乐与 UI 音不断）。① 事件表：按包登记 `{事件: AudioStream 或 Array}` 并记归属，支持包装卸回滚；未登记的三段式事件 `a.b.c` 回落 `a.generic.c`。② 播放：2D / 3D 双池，同时发声上限走 `rule` 键 `audio_max_polyphony_touch` / `audio_max_polyphony_desktop`，满员抢最久未用的声部；每条流起播前复位音量 / 音高 / 总线（修掉 3D 声部复用时音量被上次事件残留的问题）；冷却 = 前缀表 `audio_cooldowns`（最长前缀匹配）+ 按「事件 @ 空间格」去重；增益 = 前缀表 `audio_gain`（钳 0–1）；音高抖动 `audio_pitch_jitter`；3D 按 `audio_3d_unit_size` / `audio_3d_max_distance` 与听者距离裁剪。③ BGM 导演：取 `music.<情绪>` 歌单（`_playlist_for` 把单流归一成歌单），洗牌袋不连播、16 首历史环避免短期重复，首曲延迟与曲间留白走 `rule` 键并经 `Mc.clock.schedule` 排程（零墙钟），双播放器交叉淡化，语音播放时闪避。④ 循环通道（雨声，运行时把 ogg / wav 标成循环）、语音槽（`play_voice` 返回的 Signal 发一次 `played` / `failed`）、短音效预热、按世界种子重播随机序列。
+
+interface: 由 `McAudio` 转调的 `_register` / `_begin_pack` / `_end_pack` / `_rollback` / `_play` / `_set_music` / `_stop_music` / `_play_voice` / `_start_loop` / `_stop_loop` / `_prewarm_short_sounds` / `_reseed`，以及 `audio_events.gd` 取用的 `_randf` / `_randi_range`（无 `class_name`）
+
+依赖: `internal/rule_defaults.gd`、AudioServer / Tween；时间一律经 `Mc.clock`。
+
+### `godot/mc_engine/internal/audio_events.gd`
+
+职责：引擎自带的事件 → 声音连线。订阅 `block_broken`（`dig.<材质>`）、`block_edited`（`player_place` → `place.<材质>`；带 `open` 属性的方块翻转 → `open.<材质>` / `close.<材质>`）、`explosion`、`entity_hurt`（受击方 `entity.<主体>.hurt`，玩家出手命中另播 `entity.player.attack[_crit]`）、`entity_died`、`item_picked_up`、`item_broke`、`player_died`、`weather_changed` / `layer_changed`（主世界且非晴天 → 雨声循环，离开主世界停）、`phase_changed`、`world_ended`。环境音导演订 `Mc.clock.tick`：每 `audio_ambient_scan_ticks` 扫一次，半径 `audio_ambient_radius` 内的 mob 首扫只登记下次发声刻（实体 meta `audio_next`，区间 `audio_ambient_min_ticks` … `audio_ambient_max_ticks`），到点播 `entity.<主体>.ambient`（幼体音高 `audio_baby_pitch`）；晴天白天的主世界按 `audio_birds_chance` 播 `ambience.birds`。
+
+interface: `attach(pool)` / `detach()` / `_on_tick(n)`（无 `class_name`）
+
+依赖: `internal/rule_defaults.gd`、`internal/weather.gd`（只读 `current`）、`Mc.events` / `Mc.clock` / `Mc.entities.overlap`。
+
+### `godot/mc_engine/internal/player_audio.gd`
+
+职责：`McPlayer` 侧的音频触发点集合，只做节奏判定与转调 `Mc.audio.play`，自己不持节点。脚步按累计水平位移每 `audio_step_distance` 一声（`step.<脚下材质>`）、水中每 `audio_swim_distance` 一声划水、入水时下落高度 ≥ `audio_splash_fall` 播水花、持续挖掘每 `audio_dig_hit_ticks` 播 `hit.<材质>`（`internal/mining_controller.gd` 回传已过 / 总刻数）、进食按 `audio_eat_bite_ticks` 分口咬嚼（饮品走 `entity.generic.drink` 且吃完不打嗝）、拉弓 / 放箭、盾挡、受击、升级，以及开屏 `ui.<screen>.open`（界面离树时补 `ui.<screen>.close`）。
+
+interface: `stepped` / `swam` / `enter_water` / `mine` / `eat_bite` / `eat_done` / `bow_draw` / `bow_shoot` / `shield_block` / `hurt` / `levelup` / `screen_open`（无 `class_name`；仅 `mc_player.gd` 调用）
+
+依赖: `internal/rule_defaults.gd`、`Mc.audio`。
+
+### `godot/packs/vanilla/music_director.gd`
+
+职责：VanillaPack 的 BGM 情绪决策。`mood_for(layer, night, danger)`：下界 → `nether`，非主世界 → `night`，危险中 → `battle`，否则按昼夜 `night` / `day`；`is_night` 按日相表的 `night_start` … `sunrise_start` 判夜。`vanilla_pack.gd` 订阅 `world_started` / `world_ended` / `phase_changed` / `layer_changed` 后调 `Mc.audio.set_music`（情绪未变不重设，避免重头播），玩家被非被动类别的 mob（`def.category != &"passive"`）打中后 `_DANGER_TICKS`（200 刻）内进 `battle`、到期回落。`music.calm` 歌单已配但导演暂不选它，留给后续玩法态。
+
+interface: static `is_night(tod, phases)` · static `mood_for(layer, night, danger)`
+
+依赖: 只经公开 `Mc.audio` / `Mc.events` / `Mc.hooks`（T4 口径）。
+
+## 增量模块说明（2026-12-15：多群系视觉 / 图集 512 / 地表花草 / 天气与选中框）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日一节；顶点属性与着色器细节见 `godot/mc_engine/public/VERTEX_CONTRACT.md`。
+
+### `godot/mc_engine/internal/biome_blend.gd`
+
+职责：群系色的查询与混合。`for_window_cells(world, c, sy, r, visit)` 枚举区块 `c` 的 4×4 群系格向外扩 `r` 格所得窗口里的每一格，逐格调公开的 `Mc.world.get_biome`（取该区段自下而上的第三段，与原先直接读列数组时的下标同值），空群系跳过；`window_color(...)` 在此之上按 `rule` 键 `biome_colors` 的一个通道求平均，没有该通道的群系不计入分母。`sample_color / biome_color / section_tint_color` 是逐位置的旧入口，保留给已有调用方。
+
+interface: static `for_window_cells` / `window_color` / `sample_color` / `biome_color` / `section_tint_color`（无 `class_name`）
+
+依赖: `internal/rule_defaults.gd`、`internal/world_topology.gd`；只经公开的 `Mc.world.get_biome`，不新增 T8 seam。
+
+### `godot/mc_engine/internal/chunk_view.gd`（区段着色查找表）
+
+职责：在原有区块视图之上维护一张全局的「区段 → 草 / 叶 / 水色」查找表贴图（64×256 RGBA8，4096 槽，键与散列式见 VERTEX_CONTRACT）。`sync_section` 提交区段网格时把网格结果里的 `biome_tint` 写进本区段的槽；表内容只在这时改，`lut_flush` 每帧最多上传一次。着色器按区段原点自己查表，所以每个区段一份色不需要重建网格，也不需要按区段拆材质。半透明材质（水 / 冰 / 玻璃）是进程内单例，`McWorld` 每刻延迟调一次 `sync_translucent` 从方块材质同步共享参数，每次取用它（`_translucent_material()`）也同步一次——它跨套件、跨世界存活，只靠每刻同步的话，包重新装载后到下一刻之间取用会拿到上一份参数（全量 GUT 里 `test_atlas_animations` 因此依赖执行顺序，现由 `test_translucent_material_resyncs_on_take` 覆盖）。
+
+interface: static `lut_texture` / `lut_ensure` / `lut_key` / `lut_slot` / `lut_slot_of` / `lut_entries` / `lut_write` / `lut_lookup` / `lut_count` / `lut_image` / `lut_flush` / `lut_clear` / `sync_translucent`（无 `class_name`）
+
+依赖: `Mc.world.block_material` 的 `biome_lut` 参数。
+
+### `godot/mc_engine/internal/streamer.gd`（每区段着色）
+
+职责：`_section_biome_tint(c, sy)` 为每个待网格化的区段算一份着色：窗口 = 该区块 4×4 群系格向外扩 `biome_blend_radius`（钳 0–4）格，经 `biome_blend.for_window_cells` 枚举，草 / 叶 / 水三个通道各自对有该通道的群系求平均；`biome_colors` 为空表时返回空字典（不着色）。结果挂在网格结果的 `biome_tint` 上，提交时由 `chunk_view.sync_section` 写进查找表。天空色用同一个窗口函数（见 `mc_world.gd`）。
+
+依赖: `internal/biome_blend.gd`、`internal/rule_defaults.gd`。
+
+### `godot/mc_engine/public/mc_world.gd`（天空色跟群系）
+
+职责：白天天色 = `biome_blend.window_color(self, 相机所在区块, 区段, &"sky", sky_day_color)`，结果按「相机所在区块 + 区段」缓存，跨区块或跨区段时重算；`_update_sky_color` 用它与 `sky_night_color` 按日相插值，同时写背景色、雾色和天空球的 `day_color`。`biome_colors` 无 `sky` 通道或为空表时回落 `sky_day_color`。公开成员无变化。
+
+### `godot/mc_engine/internal/chunk_mesher.gd`（cross 坐标修正）
+
+职责：修正 cross 类方块的格坐标解码——体素序 `x + 16·(z + 16·y)`，此前把 y、z 读反，cross 方块被画在 `(x, z, y)`。新用例 `test_chunk_mesher_contract.gd::test_cross_kind_geometry_asymmetric_cell` 用非对称格 (3, 8, 11) 覆盖这个缺陷；bridge fixture 已重生成。
+
+### `godot/mc_engine/internal/weather.gd`
+
+职责：降水类型按群系——`precip_kind_at(pos)` 查相机所在位置的群系，再查 `rule` 键 `biome_precipitation`（`rain` / `snow` / `none`，缺省 `rain`），雪原下雪、沙漠与热带草原无降水；雨与雪各自读 `rain_fall_speed / rain_gravity` 与 `snow_fall_speed / snow_gravity`，粒子寿命 = 穿过 `precip_fall_height` 的下落时间（匀加速公式；高度 ≤ 0 按 16 格），下落时间 ≤ 0（零包缺省全 0）时不显示降水，也不把寿命写成 0。雨丝 1/32 × 3/4 格淡蓝半透明，雪花是小方片、纯白、带 8° 散布。降水节点跟随相机，只在相机所在柱体透天时可见。`_strike_at` 之后 `_ignite`：按 `lightning_fire_chance` 在落点格放 `lightning_fire_block`（需 gamerule `doFireTick`，落点须为空气或可替换方块）。`precip_kind_now()` 与 `_camera_pos()` 是静态函数，音频的雨声循环据此决定是否播放。
+
+interface: `tick` / `reset` / `attach_rain` / `snapshot` / `restore` / `force_state` / `precip_kind`；static `precip_kind_at` / `precip_kind_now` / `sky_mult` / `_camera_pos` / `_fall_time`；static var `current`（无 `class_name`）
+
+依赖: `internal/rule_defaults.gd`、`internal/gamerules.gd`、`internal/world_topology.gd`；只经公开的 `Mc.world.get_biome`。
+
+### `godot/mc_engine/internal/block_outline.gd`
+
+职责：选中框按方块的实际形状画。cross 类（花草、火把等）画内缩 1/8、高 3/4 的小盒；`hitbox == "none"` 不画；其余取 `block_shapes.boxes_for(state)` 的每个子盒（半砖、楼梯、栅栏、门、活板门、梯子、仙人掌、箱子等，随方块状态变），没有子盒时整格；全部子盒的棱合成一个线框网格，几何不变时不重建。`outline_width ≤ 0`、玩家死亡或不存在、游戏暂停、或 HUD 屏幕栈非空时隐藏。
+
+interface: `clear` / `_on_tick(n)`（无 `class_name`）
+
+依赖: `internal/block_shapes.gd`、`internal/rule_defaults.gd`；订阅内部事件 `mc:hud_screens`（见 `mc_hud.gd`），不读 HUD 私有字段。
+
+### `godot/mc_engine/public/mc_hud.gd`（屏幕栈通知）
+
+职责：`open` / `close` / `_close_screen_id` / `_close_all` 四处改动屏幕栈之后发一次内部事件 `mc:hud_screens`，载荷为栈深。名字带 `mc:` 前缀，不在 `McEvents.EVENTS` 公开名表里，供引擎内部模块得知「有没有界面开着」；公开成员仍为 5 个。
+
+### `godot/packs/vanilla/gen/flora_surface.gd`
+
+职责：地表花草生成器（`stage = decorate`，优先级 30，排在树之后；只在 `worldgen_profile == "overworld"` 时工作）。每格先看地表高度（海平面以下不放）与群系，再查群系表：草的概率随一张低频噪声在 0–2 倍间起伏，花只在噪声值超过 0.2 的花簇里按权重抽一种，枯木只长在沙 / 泥土类地表。已定义的 9 种花草全部到场：7 种花（平原 = 蒲公英、虞美人、雏菊、矢车菊、绒球葱；森林与白桦林 = 虞美人、蒲公英、铃兰、绒球葱；丛林 = 蒲公英；沼泽 = 兰花），加短草与枯木。雪原、针叶林、蘑菇岛与苍白花园无花（前两者与苍白花园有草），热带草原有草与少量枯木，沙漠只有枯木。随机种子取 `hash([world.seed, 区块坐标, 脚本路径])`，与地形噪声独立；按 4 行一片分步执行，沿用生成器的分片协议。
+
+interface: `apply` / `apply_step`；static `table_for(biome)`（无 `class_name`）
+
+依赖: `packs/vanilla/gen/biomes_overworld.gd` 的 `chunk_heights`；只经公开的 `Mc.world.get_biome / get_block / edit`、`Mc.blocks`、`Mc.hooks`。
+
+### `godot/packs/vanilla/vanilla_pack.gd`（动画贴图）
+
+职责：`_setup_atlas` 读图集 JSON 的 `_meta.anim`，把每个动画条映射到一组着色器 uniform（water_still / lava_still / fire_0 → `*_anim` + `*_frame`），并订 `Mc.clock.tick` 按 `frametime` 推进帧号；卸包时断开订阅并清零 uniform。
+
+### `godot/tools/bake-block-atlas.mjs` · `godot/tools/bake-biome-colors.mjs`
+
+职责：前者把图集从 256×256 扩到 512×512（32×32 格），并把水 / 岩浆 / 火焰的逐帧贴图全量排进图集，`_meta.anim` 记每个动画条的首帧格、帧数、每行帧数与每帧刻数；`--verify` 逐字节比对。后者从 client-1.21.4.jar 的群系定义里多取 `effects.sky_color` 写进 `biome_colors.json`（缺省 `0x78A7FF`）；`--verify` 同样逐字节比对。
+
+## 增量模块说明（2026-12-15：原版 NBT 结构模板引擎 / 村庄 / 雪屋 / 前哨站 / 废弃传送门）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日一节。要点：预建结构在离线烘焙阶段从 client-1.21.4.jar 的 `.nbt` 模板转成一份 JSON 文档；运行期引擎只做一件事——把一份模板按固定原点、给定旋转与镜像盖进世界，并按区块裁剪。拼图怎么拼、雪屋三层怎么叠、地基填多深、门口走道铺多长，全在 vanilla 包里，数值走 `rule` 键 `structure_templates` / `structure_spacing`。
+
+### `godot/mc_engine/internal/structure_engine.gd`
+
+职责：结构模板印章底座，静态函数集合，零内容（不认得任何原版方块 id 与玩法数值）。
+
+- **坐标换算**：`to_world(local, size, rot, mirror)` 与 `to_local(placed, …)` 互为逆映射；先镜像后旋转，`rot` 1 = 俯视顺时针 90°（北→东），奇数旋转时放置尺寸的 x、z 互换（`placed_size`）。`rot_props` 同步改写方块状态：`facing` 每步北→东→南→西，镜像 x 东西互换、镜像 z 南北互换，奇数旋转 `axis` x↔z；`rot_dir` 对拼图接口的朝向向量做同样变换。`placed_box` 把模板空间的盒换算到世界。
+- **网格起点**：`grid_start` / `nearby_starts` / `clip_box` 给出按 seed 确定的结构网格与区块裁剪，包里的同名函数与之逐值相等。
+- **入口 `run(world, chunk_pos, requests)`**：一批请求按「贴地件优先 → 层数 → 原点 x、z、y → 名字」排序后逐个写入。模板是内联字典（`template: {…}`）或 `template: 名字` + `source: res://…json` 的文档键（`doc` 缓存文档，`compile` 把 base64 的 `cells` 解成字节数组并缓存；空 `source` 直接返回空）。模板格式 = `size [x,y,z]` + `palette [{id, props?, data?, loot?}]` + `cells`（x 最快、其后 z、最后 y；0 = 未列出，n 指向 `palette[n-1]`，`id` 为空串 = 显式空气）+ 可选 `entities`。
+- **请求字段**：`origin`（世界坐标的固定原点）、`rot` 0–3、`mirror`（`""` / `x` / `z` / `xz`）、`layer`（缺省 0）、`ground`、`clear`、`pad`、`skip`、`skip_cells`、`place_air`（缺省 true）、`loot`（战利品表映射）、`entities`。
+- **区块裁剪**：每个请求只处理「本区块 ∩（放置盒 ∪ 清空盒 ∪ 垫路盒）」，所以同一批请求发给任何相邻区块都只写各自那一列，拼起来等于整体；生成期写邻区块会被 `McWorld.edit` 拒绝并计入 `_gen_warned`，用例据此断言为零。
+- **写格规则**：未列出格保留原方块；显式空气替换；调色板 `data` 写进块数据；`loot` 经 `Mc.clock.schedule(1, …)` 下一刻调 `_fill_loot`（种子 = hash(seed, 坐标)，逐槽确定；池按 `chance`、`rolls`、`weight`、`min / max` 抽，未注册物品跳过，非容器位置与未加载区块不动）。**层**：同一批里高层件的格压过低层件，高层没列出的格保留低层；地基类的改写（填充 / 清空 / 垫路）不得动同层或更高层已写的格，层 −1 留下的空格可以被填——前哨站底板与塔基就是这个口径。层与软 / 硬格的记录只在同一批内有效，所以一座结构的全部请求必须同批发出（生成器每次 `stamps` 返回整份计划）。
+- **落地 `ground.mode = floor`**：`height(wx, wz)` 返回地表方块 y。有 y=0 实心格的列（`thin = false` 时是全部列）从 `max(y_t + 1, origin.y − depth)` 填到 `origin.y − 1`（`fill`；默认不覆盖已有实心块，`overwrite = true` 才覆盖）；列里有任何列出格且地表高于基座时，从 `origin.y + clear_from` 清到地表（`clear_from = 1` 保留地表那一格）。
+- **贴地 `ground.mode = drape`**：每列以 `height(x, z) + offset` 为底，写下的格记为「软格」，刚体件的地基填充可以盖过软格；`skip`（世界 xz 盒）内的列整列不写，街道用它绕开房屋。
+- **`clear`**（模板空间盒 → 空气）、**`pad`**（`box` + `block` + `fill` + `depth` + `headroom`：盒顶面 y 为路面，向下填到地表，向上清 `headroom − 1` 格；盒可以伸出模板之外，典型是门口走道）、**`skip_cells`**（模板空间六元盒，盖住的格不写，典型是底板只留轮廓）。盒可写 `[x0, y0, z0, x1, y1, z1]`，也可写 `[Vector3i, Vector3i]`。
+- **实体**：模板 `entities` 与请求 `entities` 的 `pos` 是模板局部坐标，换算后只入队所在区块；`on_column_generated(world, c)` 在该列生成完毕后把队列一次性刷成实体，每列只刷一次。已刷过的列由 `spawned_snapshot` / `spawned_restore` 存取（存档片段 `mc:structure_spawns`）。贴地件的实体 y 取所在列地表，`skip` 盒内的实体丢弃。
+
+interface: static `reset` / `doc` / `template` / `compile` / `placed_size` / `to_world` / `to_local` / `rot_dir` / `rot_props` / `placed_box` / `grid_start` / `nearby_starts` / `clip_box` / `run` / `on_column_generated` / `spawned_snapshot` / `spawned_restore`（无 `class_name`）
+
+依赖: 只经公开的 `Mc.world.edit / get_block / get_container / set_block_data / chunk_of / is_loaded / seed`、`Mc.blocks`、`Mc.items`、`Mc.entities.spawn`、`Mc.clock.schedule`；不直接读 `rule`，数值由包在请求里给齐。
+
+### `godot/mc_engine/public/mc_world.gd`（stamps 协议）
+
+职责：`_gen_run` 对每个生成器先问 `has_method("stamps")`，有就调 `stamps(chunk_pos, world, rng) -> Array` 交给结构引擎执行，再照常走 `apply_step` / `apply`。这是鸭子类型的可选协议，与 `apply_step` 同级，`McGenerator` 的公开成员不变。另登记存档片段 `mc:structure_spawns`，`_begin` / `_end` 时调 `_StructureEngine.reset()`。
+
+### `godot/mc_engine/internal/streamer.gd`
+
+职责：`_gen_commit_after_sky` 在刷怪引擎之后调 `_StructureEngine.on_column_generated(_world, c)`——结构实体等该列天光算完再出现，与自然刷怪同一时点。
+
+### `godot/mc_engine/internal/block_shapes.gd` · `block_updates.gd`
+
+职责：`_shape_entry` 额外读 `attach` 与 `axis` 属性（写法 `hit:value`），壁挂火把、梯子、原木、栅栏门等随状态变形；`_check_support` 的锚点改为「完整碰撞箱或 path 形状」，不带 `facing` 的壁挂件以四个水平邻格中任一为锚。
+
+### `godot/packs/vanilla/gen/structure_planner.gd`
+
+职责：把结构类别与网格起点变成一批印章请求（`plan(kind, seed, sc, cfg, height)`，按 `seed | kind | 网格单元` 缓存）。
+
+- **拼图装配（村庄 / 前哨站）**：从 `start_pool` 取首件放在网格起点附近，沿每件的 `jigsaws` 逐层挂接，最多 `depth` 层。挂接规则是 `source.target == target.target`；对齐旋转 `r = (源外向下标 + 2 − 目标 front 下标) mod 4`，`joint = rollable` 时随机；接合点 = 源 jigsaw 世界坐标 + 源外向，子件原点 = 接合点 − 旋转后的目标 jigsaw 局部坐标；贴地源（`terrain_matching`）的接合点 y 取地表 + 源局部 y。候选拒绝条件：放置盒离村庄中心超过 `max_distance`；非中空的刚体件不得与已有刚体盒（带入口的件向外扩 `entrance_length`）相交、不得与已占格重合、放置盒内地形起伏（每 4 格采样）大于 `max_relief`；贴地件不得与任何已有盒或格重合。`pool_chance` 按池抽稀（村民、猫、铁傀儡等）；整村可按 `mirror_chance` 沿 x 镜像。
+- **层**：中空件（实心格 < 列出格 × `hollow_ratio`，如动物圈、田垄）层 −1，其余刚体件层 0。雪屋的顶层在层 0、井段逐段 +1、地下室最高，地下室因此最后写。
+- **请求**：刚体件带 `ground`（floor；`fill`、`foundation_depth` 取自 `structure_templates`）、`pad`（门口走道）与 `skip_cells`（前哨站底板）；贴地件带 `ground`（drape；`offset` = 模板 y=0 有实心格取 0，否则 1）与 `skip`（刚体件的 xz 盒）。首件 `clear_from = 1`。
+- **门口走道**：按模板 `doors`（`pos` + 外向 `out`，烘焙时由门方块算出）。门外一格铺台阶（y = 门 y − 1）；门内走道列里该高度不是实心格的铺走道（y = max(门 y − 2, −1)）；从第一格模板外列起铺到 `entrance_length`。模板没有门时退回按名字含 `entrance` 的拼图接口铺。
+- **雪屋**：顶层原点 y = 地表（`clear_from = 1`，地板替换地表）。活板门在顶层局部 (3,0,5)，井段的梯子柱在段内 (1,0,1)，地下室的梯子柱在室内 (3,·,7)；各件原点按「活板门与梯子柱对齐」在放置空间里逐件换算——两个尺寸不同的盒各自旋转后相减，不能先把偏移算好再旋转。入口清空盒 `[3,1,−3, 3,2,−1]`。
+- **前哨站**：底板原点 y = 放置盒内最低地表（`skip_cells` 只留轮廓），瞭望塔在最低地表 +1，其余件贴地。
+- **废弃传送门**：单件居中，原点 y = 最低地表（`clear_from = 1`，`fill` 填底）。
+- **`box_template(key, pieces)`**：把盒 / 单格清单（沙漠神殿与废弃矿井仍用它）栅格化成同一套模板格式。每个类别只留最近一份，且包围盒最小角相同才复用——同一进程里不同网格单元的结构各有各的原点，不能按类别名复用。
+
+interface: static `plan` / `box_template`（无 `class_name`）
+
+依赖: `packs/vanilla/gen/biomes_overworld.gd` 的 `height_at` / `biome_at`；不引用 `mc_engine/internal`（T2），旋转 / 镜像在包内另写一份同口径的 `_rot`。
+
+### `godot/packs/vanilla/gen/structures_overworld.gd`
+
+职责：单个 `McGenerator`（`stage = structure`，优先级 10），`apply` 为空，全部经 `stamps` 发出。`worldgen_profile == overworld` 才工作；按 `structure_spacing` 表逐类枚举 `reach` 内的网格单元（村庄与前哨站 3、其余 1），每格调规划器；沙漠神殿与废弃矿井仍用盒清单转模板。地形高度取 `biomes_overworld.height_at`，建筑因此贴着真实地表。村庄中心所在区块写块数据 `village_spawn` 并发事件 `vanilla:village_house`（各一次）。战利品表由 `_pool` 把紧凑四元组转成引擎的池格式。
+
+### `godot/tools/nbt.mjs` · `bake-vanilla-structures.mjs` · `bake-vanilla-blocks.mjs`
+
+职责：`nbt.mjs` 读 NBT（未压缩或 gzip 容器，13 种标签）。`bake-vanilla-structures.mjs` 从 client-1.21.4.jar 的 `data/minecraft/structure`、`worldgen/template_pool`、`worldgen/structure`、`loot_table/chests` 烘出 `packs/vanilla/structures/vanilla_structures.json`（112 模板 / 329 拼图接口 / 32 实体 / 17 池 / 4 结构 / 7 战利品表，约 314 KB；`--verify` 逐字节比对）：调色板保留方块状态，`cells` 以 base64 字节数组存放，每件另记 `jigsaws`（pos / front / target / pool / joint）、`doors`（由门方块与其朝向算出位置与外向）、`entities`、`listed` / `solid` 格数；`list_pool_element` 展平成一层；梯子的 `facing` 翻成「背对所附墙」的引擎口径。`bake-vanilla-blocks.mjs` 的结构方块清单扩到 174 种 / 269 物品（去皮原木、玻璃板、壁挂火把、土径、圆石楼梯、床、讲台等），贴图进 512 图集。
+
+### 测试资产
+
+`test_structure_engine.gd`（19 例，合成模板 + 自建方块包，不需要 vanilla）：往返与双射、属性改写、放置盒、16 种朝向逐格对照、跨四区块三种顺序与四份孤立切片拼合、未列出 / 显式空气 / `place_air`、floor 地基各选项、垫路、贴地与 `skip`、软格、层、`skip_cells`、清空盒扩裁剪、实体入队与一次性刷出、战利品、块数据与非法请求。`test_structures_village.gd`（7 例，vanilla）：计划确定、房屋落地与门洞畅通、区块顺序无关、村庄事件一次、三处地标计划、四种旋转的雪屋梯子井、地标生成零越界警告。`test_structures_cross_chunk.gd`（12 例）：网格起点、裁剪盒、包内同口径、盒模板栅格化与「原点变了必须重建」、沙漠神殿 / 废弃矿井跨四区块（含基座下砂岩地基逐块对照）、顺序与孤立切片、三个不同起点的矿井各落各位、跳过条件、战利品确定。
+
+## 增量模块说明（2026-12-15：生存闭环——状态效果 / 附魔 / 药水 / 农田与床 / 双格方块与状态贴图）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「生存闭环补全」一节。公开面零新增：没有新的公开成员、钩子或事件，新数值全部是 `rule` 键（`engine-api-v0.1.md` v0.1.20 行）。
+
+### `godot/mc_engine/internal/status_effects.gd` · `night_vision.gd`
+
+职责：把效果列表折成一张修饰表 `mods` 交给宿主消费。`invisible`（bool）、`night_vision`（bool）与 `absorption`（护盾上限，来自 `status_effects` 表的 `shield_per_level`，封顶 `absorption_max`）现在直接住在 `mods` 里；`_mark` 不再把它们写进宿主的 `data`（玩家没有 `data`，旧实现等于丢弃）。`invisible(effects)` 与 `shield_for(id, amplifier)` 给没有修饰表的调用方用。`night_vision.gd`（新）在效果开关时把区块材质的 `night_vision` uniform 置 1 / 0，两份区块着色器把它混进光照；世界重开时复位。
+
+### `godot/mc_engine/public/mc_player.gd` · `mc_entity.gd`（效果消费链）
+
+职责：`_effects_tick()` 从生存刻里拆出来，创造模式照常运行（药水因此可以喝、夜视生效）；`_eat_tick` 把带 `data.effects`（或 `mc:drinkable` 标签）的栈当饮品，满饥饿也能喝，喝完按 `potion_container_item` 返还容器。`damage()`：抗性覆盖除虚空与饥饿以外的全部伤害类型、减免封顶 80%；吸收护盾先于生命扣减，余量 `_absorption` 随存档走；摔落缓冲按 EPF 再乘一次。`attack()` 吃亡灵杀手 / 火焰附加 / 击退，`_fire_bow` 吃力量 / 无限（`enchant_infinity_needs_arrow` 为真时背包无箭射不出，Java 口径），`add_xp` 先修修补补，工具磨损前先过 `EnchantEngine.roll_durability`（耐久）。怪物侧对称：`damage()` 走同一套抗性 / 吸收，`_integrate` 吃 `jump_add`，`can_see` 对隐身目标把距离压到 `invisibility_see_range`，隐身实体的模型隐藏；喷溅药水命中的伤害取载荷 `damage`（回落 `potion_damage`），时长按 `potion_splash_falloff` 随距离衰减，投掷者自己也在范围内。
+
+### `godot/mc_engine/internal/farming_bed.gd` · `random_tick.gd`
+
+职责：`random_tick.tick` 每次采样在 `random_tick` 钩子之后调 `_farm`：带 `moisture` 属性的方块走 `step_farmland`（四格内有水则保湿 +1，否则 −1，降到 0 且上方为空时变回 `farmland_revert_block`），带 `age` 属性的走 `step_crop`（光照不低于 `crop_light_min`、概率 `crop_growth_chance`、脚下湿润概率翻倍）。作物龄以方块态为唯一真相，块数据里的 `age` 只服务没有 `age` 属性的纯数据作物（上限 `crop_data_age_max`）。`is_bed(state)` 按 `bed_tag` 认床；`try_sleep` 先把床位绑成个人重生点（块数据 `spawn_override` + 玩家 meta `bed_pos`），再按「夜晚或雷暴」与「8 格内无敌对生物」放行：时间归零、发 `mc:set_weather` 晴天、发 `player_slept`；被拒的原因经 `bed_sleep_denied_<reason>` 取提示文案。`respawn_pos_for` 在床还在时给床上那一格，否则回落世界出生点。
+
+### `godot/mc_engine/internal/block_updates.gd` · `public/mc_blocks.gd`（放置与支撑）
+
+职责：`twin_offset(def, state)` 是「另一半在哪」的唯一口径——`half` 取值 `lower / upper` 竖向叠放（上格 = 下格 + 1），`foot / head` 沿 `facing` 横向排（头 = 脚 + 朝向）；`facing_dir(state)` 把 `facing` 换成方向向量，`facing_of(normal)` 反过来。`stacked_on_twin` 让上半格以下半格为支撑，不再要求自己脚下有实心块。`mc_player._try_place` 据此一次放两格（第二格也要可替换、无实体阻挡、横向时各自要有支撑），`mc_world._twin_of` 用同一偏移把另一半以 `pack` 原因移除（不结算掉落）。带 `foot / head` 的方块朝向取玩家视线（床头朝远处），其余带 `facing` 的取视线反向（熔炉、楼梯正面朝玩家），`side_facing` 支撑的取点击面法线。`McBlocks._normalize` 改为一律存定义允许表里的规范值：此前 `&"north"` 这类 `StringName` 字面量原样进状态，下游所有 `is String` 判断（锚点、半砖类型、形状旋转）全部落空。
+
+### `godot/mc_engine/internal/chunk_mesher.gd` · `custom_mesher.gd`（状态贴图）
+
+职责：`face_cells(def_id, cross, atlas_map, grid, state)` 按方块状态取六面格位：`front` 槽落在 `facing` 面（原先恒在北面；`FRONT_FACE` 表），`axis x / z` 的端面贴图挪到对应两端、上下两面改用侧面贴图；图集条目可带 `states` 表（键「属性=值」，多条件逗号分隔），`state_override` 取全部命中且条件最多的一条覆盖槽位。`streamer` 两处与 `custom_mesher._emit_boxes` 都传入调色板里的状态，所以同一方块的不同状态（点燃的熔炉、不同龄的小麦、门的上下半）各有各的贴图。
+
+### `godot/mc_engine/internal/brewing_engine.gd` · `hud/hud_brewing.gd`
+
+职责：`accepts_fuel(stack)` 只认 `brewing_fuel_item`（零包缺省空串 = 没有燃料物品）；酿造屏的燃料槽经 `inv_bridge` 的 `accept` 回调过滤。
+
+### `godot/packs/vanilla/`（包侧）
+
+职责：`vanilla_pack.gd` 的 `break_ticks` 吃效率（`enchant_efficiency_base`）、`block_drops` 吃精准采集 / 时运（战利品条目可带 `fortune` 与 `age_min / age_max`）、`can_edit` 按 `crop_soils` 限定作物只能种在指定土上、随机刻过滤表补 `age / moisture`。`m5_survival.gd`：`_till`（锄头 + `tillable_blocks` → 耕地，水源四格内满湿）、`_fill_bottle`（只对水位 8 的水源）、`_throw_splash`（生成 `splash_potion` 实体并带效果载荷）、`_wear_tool`（耐久附魔）；旧的 `_grow_crop` 与 `_sleep` 删除。`goals/rule_util.gd` 的 `damage_bonus(e)` 给近战目标加力量 / 虚弱。`m3_behaviors.gd` 的 `_toggle_door` 同时翻门的上下半。数据：4 把锄头、`splash_potion` 物品、`oak_door` 补 `half: [lower, upper]`，结构烘焙保留门的上下两格，图集 `STATE_FACES` 表烘出熔炉 / 高炉 / 烟熏炉点燃、红石灯点亮、干耕地、小麦 0–7 龄、门上下半、床头枕头。
+
+### 测试资产
+
+`test_survival_effects_enchants.gd`（18 例）：吸收、抗性（魔法吃 / 饥饿不吃 / 封顶）、创造模式效果与夜视 uniform、隐身探测距离、怪物的抗性 / 吸收 / 力量 / 虚弱 / 跳跃提升、喷溅衰减（含投掷者）、11 种附魔的实际效果、喝药水返还瓶子、喷溅药水不可喝、装水、投掷、燃料槽过滤。`test_farming_placement.gd`（16 例）：锄地、播种土限、骨粉、随机刻农田、过滤掩码、实时循环精确计数、缺土作物脱落、床两格 / 拆除 / 睡眠 / 重生、半砖、楼梯、梯子与壁装火把、门两格与开关、图集状态贴图。`test_chunk_mesher_contract.gd` +1（`face_cells` 随状态）；`test_stations_hud_e2e.gd` +1（酿造台屏燃料槽的桥接过滤：拒收煤 / 烈焰棒 / 水瓶，只收烈焰粉，瓶槽不受影响）。
+
+## 增量模块说明（2026-12-16：红石刻循环 / 多维度穿梭 / 鞘翅与 Boss / 袭击 / 进度自动计数）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石 / 多维度 / 终局接线」一节。公开面零新增：没有新的公开成员、钩子或事件（`McWorld.switch_layer / current_layer` 是既有成员，此前没有完整的运行期链路），新数值全部是 `rule` 键（`engine-api-v0.1.md` v0.1.21 行）。本次新增 32 个键：红石 10（`redstone_updates_per_tick` / `redstone_observer_delay_ticks` / `redstone_observer_pulse_ticks` / `redstone_pistons` / `redstone_piston_head` / `piston_immovable_blocks` / `redstone_containers` / `redstone_rails` / `minecart_push_speed` / `minecart_off_rail_gravity`）、传送门 13（`portal_frame_tags` / `portal_block` / `portal_frame_block` / `portal_igniter_item` / `portal_links` / `portal_stay_ticks` / `portal_cooldown_ticks` / `portal_search_radius` / `end_portal_frame_tag` / `end_portal_block` / `end_portal_layer` / `end_entry` / `advancement_layer_stats`）、鞘翅与 Boss 4（`elytra_item` / `elytra_boost_item` / `elytra_max_sink` / `bosses`）、袭击 5（`raid_bad_omen_effect` / `raid_bad_omen_ticks` / `raid_trigger_radius` / `raid_step_ticks` / `raid_captain_chance`）。既有表新增子键：`layer_defs` 每层的 `profile / has_sky / ambient_light / fixed_sky_factor / sky_color`、`redstone_tags.detector`、`status_effects` 的 `minecraft:bad_omen`、`advancements` 的 `kill_wither`、`translucent_alpha` 的 `nether_portal`。四个刻循环模块都是 `McWorld` 持有的内部实例（与 `block_updates` 同一形态），公开类成员数不变。
+
+### `godot/mc_engine/internal/layer_defs.gd`
+
+职责：层定义读取器，静态函数集合，零内容。根层固定为 `overworld`；其余层的定义取自 `rule` 键 `layer_defs`（每层一张表：`profile` 生成剖面、`has_sky` 有无天光、`ambient_light` 环境光下限、`fixed_sky_factor` 固定天光系数、`sky_color` 天色 `[r, g, b]`）。根层与没有定义的层一律沿用 `worldgen_profile` 与「有天光」的旧口径，所以测试里把 `worldgen_profile` 覆盖成 `plains` 的做法不受影响。
+
+interface: static `defs` / `def` / `root` / `has_sky` / `ambient` / `fixed_sky` / `profile` / `sky_color`（无 `class_name`）
+
+### `godot/mc_engine/public/mc_world.gd`（层切换全链路）
+
+职责：`switch_layer(id)` 现在是一条完整的链路。① 当前层的列、容器、块数据、出生点存进 `_layers[prev]`（在途生成的列不入快照，切回来时按生成器重生成）；② 所有 `ready_at` 等待者失败，清导航缓存 / 待结算编辑 / 方块更新队列 / 红石·Boss·袭击·酿造·流体·光照缓存；③ 换入目标层快照（没有就空世界）；④ `_refresh_layer_env()` 按 `layer_defs` 刷新天光系数、`ambient_light` uniform、天色与天空球可见性（无天光的层只剩方块光）；⑤ 流式器 `relayer()`（帧调度器在跑时推迟到帧末）；⑥ 发 `layer_changed [prev, id]`；⑦ 按 `advancement_layer_stats` 记自定义统计（进下界 → `enter_nether`）。生成器按层选：`_sorted_generators()` 只保留 meta `profile` 等于 `_layer_profile()` 的生成器，下界与末地因此各自出自己的地形。
+
+- **刻序**（`_on_tick`）：方块更新 → 传送门 → 红石 → Boss → 袭击 → 酿造 → 流体 → 随机刻 → 结算编辑。每笔结算后的编辑唤醒传送门 / 红石 / Boss（`_flush_edits`），列就绪时红石扫描该列（`_on_chunk_ready`）。
+- **进度**：`_begin` 绑定自动计数（`_AdvStats.bind_events()`），`_end` 解绑；存档片段 `mc:layers` 存非活跃层快照（含容器）。
+
+### `godot/mc_engine/internal/streamer.gd`
+
+职责：`relayer()` = 旧层视图整体退场、新层已恢复的列重建视图、再按玩家位置重新定心。顺序：`teardown()`（等网格任务、释放全部区段视图、清版本与待办表）→ 清帧调度队列 → 取消桥接任务 → 重建（已生成的列走 `_gen_commit`，更往后的列退回 `_LIT` 再走 `_gen_commit_after_sky`，天光与实体刷出照常）→ 保住视距 → `recenter`。`teardown` / `_drain_mesh_tasks` 可重入。
+
+### `godot/mc_engine/public/mc_entities.gd`（实体按层隔离）
+
+职责：实体生成时打标签 `data["mc:layer"]`（引擎键，零内容）。`layer_changed` 时：不属于新层的实体先让骑在上面的玩家下车，导出成存档条目进 `_layer_stash[层]`，再不带掉落地移除；等待生成的队列里外层条目同样停放进栈；新层的栈一旦有条目就经 `_load_list` 原样刷回。存档片段 `mc:layer_entities {layers: {层名: [条目…]}}` 随存档走。实体数据里的 `Vector3` 存档往返为 `{"__v3__": [x, y, z]}`（Boss 状态里的轨道圆心与水晶位置因此不丢）。
+
+### `godot/mc_engine/public/mc_save.gd` · `internal/save_format.gd`（区块文件按层命名）
+
+职责：根层列文件仍是 `c_<cx>_<cz>.json`（旧存档原样可读），其他层是 `c_<层名>.<cx>_<cz>.json`（`parse_chunk_name` 反解）。元数据顶层记 `layer` = 存档时的活跃层；读档先 `_begin`、再 `switch_layer` 到那一层，只载入该层的列文件，其他层的列在被访问时经 `_restore_column(cx, cz, layer)` 惰性恢复；列卸载写盘时带上所在层（`_on_unload`）。
+
+### `godot/mc_engine/internal/portal_engine.gd` · `portal_runtime.gd`（传送门）
+
+职责：`portal_engine.gd` 仍是零内容的静态求值器（框架识别、下界坐标换算、末地门就绪判定、`travel`）；框架方块的认定从写死的 id 改为 `rule` 键 `portal_frame_tags`（`frame_tags` / `is_frame_state`）。`portal_runtime.gd`（新）是驱动它的刻循环，实例 `Mc.world._portal`。
+
+- **点火**：`try_ignite(player, hit)`——手持 `portal_igniter_item`、点击面贴着带框架标签的方块、相邻格可替换 → `detect_nether_frame` 沿两个轴向各试一次 → 命中则把内部填成 `portal_block`（带 `axis`）。`mc_player._try_use` 在 `use_block` 钩子之前调用它，成功后扣 1 点耐久。
+- **完整性**：每次结算的编辑唤醒该格与六邻；传送门格沿轴向或上下必须挨着传送门或框架，否则以 `pack` 原因移除——拆掉一块框架，整扇门级联消失；角上的框架方块不参与判定，缺了不影响。
+- **末地门**：带 `end_portal_frame_tag` 的方块被改写时，枚举它可能所属的 3×3 中心；`is_end_portal_ready`（12 个框架格都带 `eye`）成立就把内部 3×3 填成 `end_portal_block`。末影之眼对框架方块的使用在包里（见下）。
+- **穿梭**：玩家脚或头站在传送门格内累计 `portal_stay_ticks` 刻（末地门立即）→ `_travel_nether`：目标层取自 `portal_links`，落点 = `map_nether_pos`（`nether_coord_scale`）→ `switch_layer` → `stream_around` → 等 `ready_at`（至多 1000 帧；序号守卫，期间再切层则作废）→ `portal_search_radius` 内按列调色板全高扫描最近的传送门格（找不到就 `_build_portal`：贴地起 4 宽 × 5 高的 `portal_frame_block` 框架加门块，两侧补落脚台与净空）→ 传送 → 冷却 `portal_cooldown_ticks`。末地门：非末地层 → `end_portal_layer` 的 `end_entry`（贴地）；末地层 → 根层出生点。
+
+interface: static `try_ignite` / `fill_nether` / `fill_end` / `portal_id` / `end_portal_id`；实例 `wake` / `wake_around` / `process_tick` / `clear` / `in_cooldown` / `is_busy` / `stay_ticks`（无 `class_name`）
+
+依赖: 只经公开的 `Mc.world.edit / get_block / is_loaded / switch_layer / stream_around / ready_at / spawn_point`、`Mc.blocks`、`McPlayer.teleport`；列内扫描读 `_column_at` 的调色板（与 `structure_engine` 同一内部口径）。
+
+### `godot/mc_engine/internal/block_shapes.gd` · `custom_mesher.gd` · `nav_3d.gd`（贴片 `decal:`）
+
+职责：碰撞箱取值新增前缀 `decal:<形状>`：按 `block_shapes` 出子盒、可选中可射线命中，但不进碰撞体（`custom_mesher.sub_collision_boxes` 跳过）、寻路当空格。`shape_key(def)` 剥前缀，其余形状逻辑不变。铁轨、红石线、拉杆、按钮、两种传送门、活塞头都是贴片。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（红石刻循环）
+
+职责：`redstone_engine` / `piston_engine` / `automation_rails` 三个模块此前只有静态求值器、没有任何调用方；运行期按刻驱动它们，实例 `Mc.world._redstone`，零内容（方块全靠 `redstone_tags` 的角色与 `redstone_pistons` / `redstone_containers` / `redstone_rails` 的角色表认，数值全走 `rule`）。
+
+- **唤醒**：方块更新每处理一格就 `wake` 该格；每笔结算的编辑也唤醒该格；列就绪时按区段调色板扫描角色方块（`scan_column`；切层后 `rescan_loaded` 排队、每刻 2 列）。脏格队列每刻至多结算 `redstone_updates_per_tick` 个。
+- **求值分派**（`_eval`）：红石线 → 整张连通网络一次算完（`propagate_wire`），功率变了的格再唤醒六邻，信号因此逐格传播；火把 / 中继器 → 纯函数 `torch_target` / `repeater_target` 给出目标态，与当前不同才起计时器（火把 `redstone_torch_delay`、中继器按自身 `delay`），到点写块数据与状态属性（`lit` / `powered` / `locked`）；比较器 → `evaluate_comparator` 的输出直接写 `powered`；红石灯 → `update_lamp` 写 `lit`；按钮 → 带电期间起 `redstone_button_ticks` 计时器，到点自动弹起；活塞 → 本体或头部格带电即伸（`Piston.extend` + 放 `redstone_piston_head` + 状态 `extended`），断电收回（粘性按 `piston_engine` 的规则回拉）；实心导体 → 把信号转给相邻的非导体，以及隔着一层导体的非导体（被强充能的方块能点亮斜对角的器件）；每个求值过的格子都把变化通知面对它的侦测器。
+- **分类缓存与登记表**：方块分类（角色 / 活塞 / 容器 / 铁轨 / 实心导体 / 无关）按定义缓存，四张规则表里任一张换了对象就整表重算。相关格（器件、电源、活塞、容器、铁轨）按区段登记成一张表，列就绪扫描与每次求值时维护，实心方块与空气不登记。导体的转发与侦测器的通知只查这张表：相邻的登记格直接唤醒，隔一格的登记格要当中隔着实心导体才唤醒。成片普通方块的批量编辑（铺地、爆炸、树倒）因此只花每格一次查表的代价——首版对每个被唤醒的实心格扫 6×6 邻域、每次查隔离又逐个角色读规则表，铺 256 块地板后的那一帧要 65 ms，帧追赶到下一帧多挤进一次时钟 tick。
+- **计时器**：按格存放的 `{at, kind, on}` 列表（火把 / 中继器 / 按钮 / 侦测器开 / 侦测器关），只在内存里，读档后由扫描重新收敛；中继器被侧向锁定时取消计时。
+- **侦测器**：每个侦测器记住被监视格的签名（`hash([def_id, props])`），签名变了才起 `redstone_observer_delay_ticks` 计时器，到点 `trigger_observer` 并输出 `redstone_observer_pulse_ticks` 刻的脉冲。没有这份签名时，侦测器会被自己断电的那一下再次触发，永远脉冲下去。
+- **活动件轮转**（每刻至多 64 格）：压力板 = 格内有实体或玩家即 `powered`；漏斗每刻交给 `tick_hopper`（内部按 `hopper_cooldown_ticks` 节流，带电即锁）；发射器 / 投掷器在上升沿调一次 `fire_dispenser`（随机数按 `hash([seed, "mc:redstone"])` 播种）；充能铁轨的 `powered` 跟随供电；探测铁轨在有矿车驶过时 `powered`（`_tick_carts`）。
+- **矿车**：静态 `push_cart(cart, dir)` 把推力对齐到所在铁轨的轴向，以 `minecart_push_speed` 写进 `ride_drive`；`rail_info(state)` 给出 `{kind, axis, powered}`。
+
+interface: 实例 `wake` / `wake_around` / `on_chunk_ready` / `scan_column` / `rescan_loaded` / `process_tick` / `clear` / `dirty_count` / `active_count` / `timer_count`；static `push_cart` / `rail_kind_of` / `rail_info` / `facing_dir`（无 `class_name`）
+
+### `godot/mc_engine/internal/block_updates.gd` · `redstone_engine.gd` · `piston_engine.gd`
+
+职责：`attach_redstone(runtime)` 把运行期挂在方块更新上，`process_tick` 每格先做支撑检查再唤醒红石。`redstone_engine.gd` 新增两个纯函数 `torch_target` / `repeater_target`（`evaluate_torch` / `evaluate_repeater` 改为先调它们再写入，语义不变），`strong_power_from` 认探测铁轨的 `detector` 角色；`piston_engine.gd` 的不可推方块表改读 `piston_immovable_blocks`。
+
+### `godot/mc_engine/public/mc_entity.gd` · `mc_player.gd` · `internal/mount_breed.gd`（矿车）
+
+职责：`physics_kind` 新增取值 `rail`。`_integrate_rail`：先吃掉 `ride_drive` 冲量；脚下是铁轨就交给 `automation_rails.step_minecart`（沿轴向约束速度、充能轨加速、`rail_max_speed` 限速），不是铁轨就按 `minecart_off_rail_gravity` 下落、着地摩擦；时钟刻里 `rail` 与带 `mc:drive` 的实体没有 goal 也积分。右键矿车 = `push_cart`（`use_entity` 钩子之后）；骑乘走既有 `mount`，`mount_breed.drive_vehicle` 的车辆种类多一种 `rail`（推力取 `minecart_push_speed`）。
+
+### `godot/mc_engine/internal/boss_runtime.gd`（鞘翅与 Boss）· `elytra_bosses.gd`
+
+职责：`elytra_bosses.gd` 的龙与凋灵状态机是字典，此前没有任何实体承载它；运行期按 `rule` 键 `bosses`（`dragon` / `wither` 两张子表）把它们接到真实实体上，实例 `Mc.world._bosses`。
+
+- **鞘翅**（`mc_player`）：胸甲位是 `elytra_item` 且空中下落即滑翔——`Motor.post_tick` 之后 `step_glide`（吃俯仰角与朝向、`elytra_glide_drag` / `elytra_lift_factor`），下沉封顶 `elytra_max_sink`，滑翔期间不积摔落；`_rules()` 把空气阻力 / 空中加速置为中性。手持 `elytra_boost_item` 右键沿视线 `apply_firework_boost` 并消耗一个（`_try_use` 最前）。
+- **认领**：懒绑定 `entity_spawned` / `entity_died` / `layer_changed`；id 等于子表 `def` 的实体被认领，状态存进 `ent.data["boss"]`（随存档走），并打 `mc:drive`（无 goal 也按 `wish3d` 积分）。
+- **末影龙**：在子表 `layer` 层里等 `spawn_delay` 刻、入口列已载入后，在 `crystal_ring`（`count` 根柱、`radius`、`center`）各柱顶生成水晶实体，再在入口上空 `orbit_height` 生成龙；未载入的柱位每 20 刻补刷。每刻：镜像生命 → 收集活水晶（`crystal` id、轨道半径两倍内）→ `step_dragon`（盘旋 / 俯冲 / 栖停三阶段各 60 刻轮转，有存活水晶就回血）→ 回血量写回实体 → 目标点写进 `wish3d`（盘旋 = 绕圆心 `orbit_radius` × `orbit_height` 的圆、每刻 `angle_step` 弧度；俯冲 = 玩家位置；栖停 = 圆心上方 `perch_height` 悬停）；俯冲阶段在 `attack_range` 内每 `attack_cooldown` 刻造成 `attack_damage` 并击退。水晶死亡 → `destroy_crystal` → 绑定水晶的爆发伤害以 `{"kind": "magic", "pierce": true}` 打到龙上；龙死亡 → 落点地面铺 3×3 `exit_block`、外圈 `portal_block`、中央基座、上方 `egg_block`，并记自定义统计 `stat`（→ 进度 `free_the_end`）。
+- **凋灵**：`on_edit` 发现放了 `skull_block`，对 2 个轴向 × 3 个头位反推基座，`detect_wither_pattern`（`soul_blocks` 的 T 形）命中则清掉 7 格并在中央生成凋灵（`persistent` + `mc:drive`）。每刻：`step_wither` → 回血量写回 → 充能期（`invuln_ticks`）打 `mc:damage_immune` → `spawn_boom` 时 `Mc.world.explode(…, spawn_power)` → 悬停在玩家上方 `hover_height`、保持 `keep_dist` 距离，冷却到了发射 `skull` 投射物（`skull_damage`、`skull_speed`、重力 0，附 `skull_effect` × `skull_effect_ticks`）；半血以下 `armored`，打 `mc:projectile_immune`。死亡记统计 `stat`（→ `kill_wither`）。
+- **通用伤害标志**（`mc_entity.damage`）：`data["mc:damage_immune"]` 直接免伤；`data["mc:projectile_immune"]` 挡带 `projectile` 的伤害来源；`source.pierce` 绕过无敌帧的补差门槛（记账照旧）；投射物的 `data.gravity` 覆盖缺省重力。
+
+interface: 实例 `clear` / `dragon_count` / `wither_count` / `on_edit` / `process_tick`（无 `class_name`）
+
+### `godot/mc_engine/internal/raid_runtime.gd`（袭击触发）· `villager_raid.gd`
+
+职责：`villager_raid.gd` 的 `start_raid` / `step_raid` 此前没有调用方。运行期实例 `Mc.world._raid`：玩家带 `raid_bad_omen_effect` 且 `raid_trigger_radius` 内有村民（`nearest_villager`，新静态函数；`is_villager` 是「村民 / 僵尸村民」的唯一口径）→ 以该村民所在格为中心 `start_raid(center, 等级 + 1)` 并移除凶兆；袭击进行中每 `raid_step_ticks` 刻调一次 `step_raid`（波次、刷怪、胜负由它判），结束即丢弃状态。袭击刷出的怪物带 `data.raider`（包据此把它排除在队长之外）。
+
+interface: 实例 `clear` / `active` / `wave` / `raider_count` / `process_tick`；`villager_raid.gd` 新增 static `is_villager` / `nearest_villager`（均无 `class_name`）
+
+### `godot/mc_engine/internal/advancements_stats.gd`（自动计数）
+
+职责：`bind_events()` 订阅 `block_broken` / `entity_died` / `recipe_crafted`，处理器调 `record_stat` 并触发进度评估；`mc_world._begin` 绑定、`_end` 解绑（片段 `mc:advancements` 早已登记，只是从未接线）。`entity_died` 把 `data.hurt_by` 是玩家的那一位记为统计主体；`recipe_crafted` 载荷没有玩家，记本地玩家。层切换与 Boss 击杀的自定义统计走 `_record(category, key, delta, player)`。
+
+### `godot/packs/vanilla/`（包侧）
+
+职责：`m6_redstone.gd` 从「只翻拉杆」扩成：拉杆开关（状态属性 + 块数据 `powered`）、按钮按下（标签 `minecraft:redstone_button`）、矿车物品对铁轨使用即生成 `minecraft:minecart` 实体。新文件 `m7_endgame.gd`：末影之眼对末地传送门框架使用（`eye` 置真并消耗）、自然生成的掠夺者按 `raid_captain_chance` 成为队长（`data.captain`）、队长被玩家杀死给 `raid_bad_omen_effect`；三个入口由 `vanilla_pack.gd` 的 `use_block` / `use_item` / 实体生成 / 实体死亡链路串接。数据：方块 174 → 186（下界传送门、末地传送门、灵魂土、红石线、中继器、比较器、侦测器、石按钮、石压力板、激活铁轨、活塞头、凋灵骷髅头），物品 274 → 300，配方 246，实体 55 → 60（矿车、末影龙、末影水晶、凋灵、凋灵头颅，含 Bedrock 几何 / 动画与 jar 贴图），铁轨 / 拉杆 / 两种传送门改为 `custom` + `decal:` 贴片模型，图集 350 → 437 槽。
+
+### `godot/tools/bake-vanilla-blocks.mjs` · `bake-block-atlas.mjs` · `bake-entity-models.mjs` · `extract-entity-textures.mjs`
+
+职责：方块清单扩到 186 种 / 300 物品（红石器件、铁轨、传送门方块、末影之眼、鞘翅、烟花火箭、末影水晶、凋灵骷髅头等）。凋灵骷髅头没有原版方块贴图——`bake-block-atlas.mjs` 从生物贴图 `entity/skeleton/wither_skeleton.png` 裁头部面放大合成 4 格与物品图标（`jarTexture()` 按需从 jar 抽到 `godot/.cache/jar`）；图集的 `LATE_BLOCKS / LATE_ANIMS` 放置组、红石线 0–15 功率合成格、转向后的中继器 / 比较器 / 铁轨顶面、末地门星空格、下界传送门动画条都出自这里。`bake-entity-models.mjs` 的别名表与后处理补上末影龙（模型上移 38、眼睛自发光）、末影水晶（隐藏底座）、凋灵（模型缩放 2）、矿车（上移 7）；`extract-entity-textures.mjs` 从 jar 抽 `entity/enderdragon`、`entity/end_crystal`、`entity/wither`、`entity/minecart` 贴图。
+
+### 测试资产
+
+`test_dimension_layers.gd`（16 例）：层剖面选生成器、无天光层的环境、容器 / 实体按层隔离与存读档、区块文件按层命名、在途生成列不入快照、切层时等待者失败、流式器重建视图、端到端穿梭。`test_dimensions_portals.gd` 4 → 8 例：打火石点火与贴片无碰撞、拆框架级联消失、末影之眼填门、走进传送门 → 下界 → 自动建回程门 → 存档 → 读档 → 走回原门、末地门 → 末地 → 回出生点。`test_redstone_live.gd`（14 例）：拉杆点灯（直连与隔导体）、火把反相延迟、中继器延时与侧向锁定、红石线网络、按钮自动弹起、压力板、侦测器脉冲、活塞推拉、漏斗进箱与带电锁、发射器上升沿、充能轨 / 探测轨 / 矿车、列就绪扫描与切层清空。`test_boss_fight_live.gd`（10 例）：无鞘翅自由落体、滑翔封顶下沉与免摔伤、烟花推进、水晶回血与绑定水晶爆发、俯冲近战、龙死亡铺出口门 + 龙蛋 + 解锁 `free_the_end`、凋灵召唤 / 充能无敌 / 引爆、头颅与护甲、死亡解锁 `kill_wither`、进末地刷龙并过存读档。`test_raid_live.gd`（4 例）：无凶兆时不动作、杀队长得凶兆、村民旁触发三波与英雄效果、凶兆等级加怪。`test_advancements_live.gd`（3 例）：实时世界挖方块 / 合成 / 击杀按序解锁、无世界不绑定、解绑与存读档恢复。
+
+## 增量模块说明（2026-12-16：HUD 完备化 / 村民交易与创造目录 / 寻路修复 / Web 端收口）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「HUD 完备化 / 寻路修复 / Web 端收口」一节。公开面零新增：没有新的公开成员、钩子或事件，皮肤须继承的引擎基场景 26 → 35，新数值全部是 `rule` 键（`engine-api-v0.1.md` v0.1.22 行）。本次新增 7 个键：HUD 与镜头 6（`hud_hurt_flash_ticks` / `camera_fov` / `sprint_fov_add` / `fov_lerp` / `chat_log_ticks` / `chat_history_max`）、开门 1（`door_opener_entities`）；既有表 `status_effects` 每项新增子键 `color: [r, g, b]`。HUD 脚本仍然零帧回调：常驻组件靠玩家信号（`stats_changed` / `inventory.changed` / `respawned`）加 `Mc.clock.tick` 刷新。
+
+### `godot/mc_engine/public/mc_hud.gd`（常驻组件 9 → 16 · 聊天日志层）
+
+职责：`_resident_ids` 新增 7 个常驻组件 `armor` / `offhand` / `attack` / `effects` / `durability` / `bossbar` / `feedback`，与既有组件同一套解析顺序（皮肤 `scenes[id]` → 引擎 `public/hud/<id>_base.tscn` → 文字基场景），`bind(player)` 后进 HUD 子视口。① `open()` 的皮肤替换把入参上已绑好的 `_model` 与 `_screen_pos` 转到皮肤实例并重新 `bind`——包用基场景开一个已绑模型的屏（村民交易），皮肤只改样式时绑定不丢。② `inventory` 动作在创造模式下开 `creative` 目录屏（`_creative()` 读玩家 meta `game_mode`）；栈顶是 `inventory` 或 `creative` 时同样是关闭。③ `toast()` 与聊天日志层统一用 `_label_font()`（取 `item_name` 组件 `Name` 标签的字体，皮肤给它配了 CJK 回落），多条提示按行堆叠。④ 聊天屏的 `log_closed` 信号 → `_show_chat_log()`：提交命令关屏后最近几行留在 `hud_chat_overlay` 里，过 `chat_log_ticks` 刻再淡出；日志层随 `_close_all()` 一起清掉。
+
+### `godot/mc_engine/internal/hud/hud_resident.gd`（常驻组件的基类）
+
+职责：把「常驻组件」这个角色要守的契约收在一处，`McHUD._resident_ids` 里的十六个常驻组件全部继承它（七个新组件，加九个早于基类、随后迁上来的组件）。契约是四个钩子：`_build()` 建子节点，`_wire(player)` 订阅玩家信号（缺省是 `inventory.changed` 与 `stats_changed` 都接到 `_refresh`），`_layout()` 摆位置，`_refresh()` 重算显示。基类自己做的：`_ready()` 里把 `mouse_filter` 设成不接收鼠标、订阅视口 `size_changed`（之后依次调 `_build` / `_layout` / `_refresh`），`bind(player)` 里存 `_player`、空玩家直接返回、否则 `_wire` 后立刻 `_refresh`。组件不需要玩家信号或不走缺省接法时覆盖 `_wire`（Boss 条不订阅、按血量快照比较；反馈层订阅 `respawned` 与自己的 `_on_stats`；攻击冷却条把 `_refresh` 定义成 `_on_tick(0)`；经验条、生命、饥饿、氧气只听 `stats_changed`；物品名把两路信号接到自己的 `_check`；准星与调试信息什么都不订阅；手持物在缺省接线之后按设置决定是否把手挂到相机下）。基类还给出两样每个组件都要的东西：导出量 `touch_layout`（触屏皮肤置真）与 `_canvas()`（当前虚拟画布尺寸），以及静态工厂 `_layer(贴图, 纯色)`（有贴图给 `TextureRect`，没有给 `ColorRect`，都不接收鼠标）和 `_tint(颜色)`。`hud_layout` 的预加载只在基类声明一次。
+
+interface: `bind(player)`；子类实现 `_build` / `_wire` / `_layout` / `_refresh`，可用 `touch_layout`、`_player`、`_canvas()`、`_layer()`、`_tint()`、`_Layout`（无 `class_name`）
+
+### `godot/mc_engine/internal/hud/hud_armor.gd` · `hud_offhand.gd` · `hud_attack.gd` · `hud_effects.gd` · `hud_durability.gd` · `hud_bossbar.gd` · `hud_feedback.gd`（七个常驻组件）
+
+职责：都继承 `hud_resident.gd`，零帧回调，各自只写 `_build`（建自己的子节点）与显示逻辑；导出的贴图槽位由皮肤填，没填时用纯色矩形。
+
+### 九个早于基类的常驻组件：`hud_xp.gd` · `hud_health.gd` · `hud_hunger.gd` · `hud_air.gd` · `hud_hotbar.gd` · `hud_item_name.gd` · `hud_crosshair.gd` · `hud_debug.gd` · `held_item.gd`
+
+职责：迁到基类上之后，每个文件只剩自己的事——建子节点（`_build`）、摆位置（`_layout`）、算显示（`_refresh`）和各家的信号接法（`_wire`）；`mouse_filter`、视口重排的订阅、`_player`、`bind()` 的骨架与 `hud_layout` 的预加载都只在基类留一份（九个文件合计 598 → 513 行）。基类的 `_ready` 顺序是「建 → 摆 → 刷」，场景里已有的子节点（经验条的 `Bg` / `Fg` / `Level`、物品名的 `Name`、调试信息的 `Info`）经 `@onready` 取，进 `_build` 时已经就绪。显示上的结果与迁移前一致，只有一处顺手修掉：经验条的进度宽度原先只在数据变化时重算，窗口缩放后要等下一次经验变化才跟上，现在 `_layout` 也按记住的比例摆。`held_item.gd` 的根节点是 `SubViewportContainer`，同样走基类的 `_ready`；调试信息在不可见时 `_refresh` 直接返回，绑定玩家时不会去读世界。
+
+- **盔甲条** `hud_armor`：`_EquipCombat.armor_stats(inventory)["defense"]` 折成 10 格（每格 2 点，半格用半图标；导出 `tex_container / tex_full / tex_half`），`stats_changed` 时刷新。防御值没变就不重画，格子位置只随视口变化。
+- **副手槽** `hud_offhand`：`McPlayer._OFFHAND` 那一格的只读图标加数量（导出 `tex_frame`）。
+- **攻击冷却条** `hud_attack`：准星下方的细条，每刻按「距上次攻击的刻数 ÷ 周期」取比例（与 `_Combat.cooldown_mult` 同一条曲线：`u = (刻数 + bias) ÷ 周期`，比例 = `clamp(min + u² × span)`；周期 = 20 ÷ 攻击速度，速度取手持物品的 `tool.attack_speed`，否则 `hand_attack_speed`），蓄满即隐藏。手持物品没换就不重查物品定义；`attack_cooldown` 表没换对象就不重新取 `min / bias / span`；比例与可见性没变就不写控件。
+- **状态效果** `hud_effects`：`get_effects()` 按 id 排序，每个效果一枚徽章（底框 + 按效果 id 的图标 + 右下角的等级罗马数字）。图标取皮肤填的导出表 `icons`（效果 id → `Texture2D`；键按 `StringName` 与 `String` 各查一次）：查到就画图标、不叠色块，查不到回落成色块，颜色取 `status_effects.<id>.color`，没有登记的效果按 id 散列从回退色板取色——引擎不认得任何效果 id，图标是包的内容，零包下照样是色块。剩余时长画成自上而下的暗色遮罩（每个效果记住本次出现过的最长时长作分母）；桌面皮肤在徽章左侧列出名字与剩余时间（`hud_text.effect_name`），触屏皮肤按画布宽度折成多行。刷新按需（性能）：`stats_changed` 时效果集合没变就沿用上次的顺序，徽章的身份（图标 / 色块 / 等级）只在 id、等级或 `status_effects` 表换了对象时重写，显示数量没变就只重排时间轮、不重排布局；每刻只核对登记在 60 格时间轮上的徽章——文字按秒变（每 20 刻一次）、遮罩按整像素变（原版同样按像素行画计时条），两者的下一次变化时刻直接算出来登记，其余刻一次比较即返回；名字译文、秒数字符串与颜色按 id 缓存（译文随 `NOTIFICATION_TRANSLATION_CHANGED` 失效），布局写入先与上次比对。徽章的等级与文字标签用 `Label.new()` 加上原型节点的 `LabelSettings`（`Label.duplicate()` 每枚约 43 µs，新建约 6 µs）。
+- **工具耐久条** `hud_durability`：选中快捷栏那一格底部的细条，比例 = 1 − damage ÷ max_damage，只在物品受损时显示。
+- **Boss / 袭击血条** `hud_bossbar`：离玩家最近、id 在 `rule` 键 `bosses` 各子表 `def` 里的活实体优先，显示名字与 `health ÷ max_health`（`max_health_of` 先看实体数据里的 `max_health`）；没有 Boss 而有带 `data.raider` 的活实体时改显示袭击，条的比例 = 剩余数量 ÷ 本轮出现过的最大数量。已释放或已排队释放的实体跳过。候选追踪（性能）：`Mc.entities` 有子节点进出时才重扫全表，只记住 Boss 与带 `data.raider` 的实体；每刻把候选实体的血量与上次选取时的血量快照比较，全部没变就返回，有变化才重新选取与重算；同时记着两个以上 Boss 时因为要按距离选最近的，才每刻重算。标题只在换人或换模式时重算（名字译文缓存，随翻译变化失效），血条长度只在比例变化时写。
+- **受伤 / 着火 / 冻伤反馈** `hud_feedback`：三层全屏色块（不接收鼠标）。`stats_changed` 里生命值比上次低 → 红闪 `hud_hurt_flash_ticks` 刻，透明度随剩余刻数衰减；`_fire_ticks > 0` 时橙色覆盖；`_snow_ticks > 0` 时蓝色覆盖，透明度随 `_snow_ticks ÷ freeze_ticks` 加深；`respawned` 重置基线。着火刻数、冻伤刻数、剩余红闪刻数、红闪时长规则与玩家对象都没变就不重算（性能），`freeze_ticks` 只在冻伤时读。
+
+interface: 各组件 `bind(player)`；`hud_effects` 导出 `icons`（效果 id → `Texture2D`），static `format_ticks` / `level_roman`；`hud_durability` static `damaged` / `ratio_of`；`hud_bossbar` static `boss_ids` / `max_health_of` / `is_raider`（均无 `class_name`）
+
+### `godot/mc_engine/internal/hud_layout.gd`
+
+职责：新增矩形函数。桌面：`armor_rect`（心行上方一行 10 格）、`offhand_rect` / `offhand_icon_rect`（快捷栏左侧）、`attack_rect`（准星下方）、`effects_rect` / `effects_text_rect`（右上角一列，徽章靠右、文字在其左）、`durability_rect`（选中格底部）、`bossbar_rect` / `bossbar_text_rect`（顶部居中）、`chat_log_rect`（快捷栏上方，8 行）、`full_rect`。触屏（`touch_` 前缀）：两列触控按键之间、Boss 条以下是一块 `touch_gap` 空档，自上而下依次是副手槽（`touch_offhand_rect`，水平居中）、盔甲条（`touch_armor_rect`，每行 5 格折成两行）、状态效果（`touch_effects_rect`，列数与行数按空档的宽高折算：`touch_effects_cols` / `touch_effects_rows` / `touch_effects_top`）；耐久条 `touch_durability_rect` 在触屏快捷栏选中格底部，Boss 条 `touch_bossbar_rect` 在心行上方。
+
+### `godot/mc_engine/public/mc_player.gd`（冲刺视野角）
+
+职责：`_physics_process` 里的 `_update_camera()` 末尾调 `_update_fov()`。基准视野角取 `rule` 键 `camera_fov`（≤ 0 时沿用相机当前值），冲刺时目标值加上 `sprint_fov_add`，每物理帧按 `fov_lerp` 向目标值插值。另：游戏模式变化与读档时把模式名镜像到实体 meta `game_mode`，HUD 据此判断创造模式（`_game_mode` 是私有变量，HUD 不读它）。
+
+### `godot/mc_engine/internal/hud/hud_trade.gd`（村民交易屏）
+
+职责：基场景 `public/hud/trade_base.tscn`（`screen_id = trade`），`bind(model)` 的 model 是村民实体，沿用 `hud_screen` 的背包 / 快捷栏视图与拖拽。职业取实体数据 `profession`（流浪商人按实体 id 认），等级取 `data.level`（钳在 1–5）；报价来自 `villager_raid.trades_for(职业, 等级)`——交易表仍在包里，引擎只经这条既有内部函数读。每条报价一个按钮（`OfferProto` 复制），文字「支付物 ×n → 产出 ×n（已用次数 / 上限）」，用完的报价置灰；点按 → `villager_raid.execute_trade`，结果文案写进 `Status`。报价按钮只增不减、原地改文字与可用态（不在自己的 `pressed` 回调里释放自己）。
+
+interface: `profession` / `level` / `offers` / `trade_index`（无 `class_name`）
+
+### `godot/mc_engine/internal/hud/hud_creative.gd`（创造模式物品目录屏）
+
+职责：基场景 `public/hud/creative_base.tscn`（`screen_id = creative`），`bind` 的 model 是玩家。目录 = 带隐式标签 `mc:all_items` 的全部物品（`McItems.register` 每注册一件物品就把它加进这个标签），按 id 字典序排列（先转成 `String` 再排序：`Array[StringName].sort()` 不按字典序），整张目录缓存、标签成员数变化时重建；`Filter` 输入框按 id 或显示名过滤（显示名走 `hud_text.item_name`，中文可搜）。桌面 9 列 × 4 行、每格 18 px；触屏 5 列 × 2 行、每格 48 px。点一格 = 往背包加一组（`max_stack`），放不下时提示「背包已满」。`Prev` / `Next` 翻页，标题带页码。格子按钮建满一页后复用（性能）：翻页与过滤只改图标、提示与可用态，多出来的格子隐藏，不在每次重建时释放再复制。
+
+interface: `page_size` / `page_count` / `catalog` / `page_items` / `turn_page` / `set_filter` / `give`（无 `class_name`）
+
+### `godot/mc_engine/internal/hud/hud_screen.gd` · `hud_text.gd` · `public/mc_items.gd`
+
+职责：`hud_screen.gd` 把绑定模型存进成员变量 `_model`（供 `McHUD.open()` 的皮肤替换转发）；`hud_text.gd` 新增 static `effect_name` / `entity_name`（翻译键 `effect.<id>` / `entity.<id>`，烘焙工具 `bake-vanilla-lang.mjs` 的 `KEY_EXTRA_RE` 同步放进这两类键）；`mc_items.gd` 的 `register` 给每件物品登记隐式标签 `mc:all_items`。另：`hud_screen.gd` 的触屏长按（槽上按住 ≥ `hold_ticks` 刻 → tooltip 加拆半）此前是 HUD 层里唯一的帧回调（每帧轮询 `Mc.clock.tick_count`，条件却只在刻边界变化）；现在按下时订阅 `Mc.clock.tick`，到刻即触发，触发、松开或关屏后下一刻自行退订——HUD 层从此零帧回调，没有例外名单。
+
+### `godot/mc_engine/internal/chat_history.gd` · `hud/hud_chat.gd` · `hud/hud_chat_overlay.gd`（聊天日志与历史）
+
+职责：`chat_history.gd` 是静态的进程内历史：命令行结果（`{text, ok}`）与输入历史各一张表，上限都是 `chat_history_max`，连续重复的输入不重复记。`hud_chat.gd`：开屏时把历史回放进 `Log`（至多 20 行），新行字体与字号取自输入框（皮肤给输入框配了 CJK 回落，中文结果因此能显示）；输入框里 ↑ / ↓ 翻输入历史（翻回底部恢复未提交的草稿）；提交后先 `log_closed.emit()` 再关屏，`McHUD` 收到信号挂一层 `hud_chat_overlay`——只接收鼠标穿透的 8 行日志，停留 `chat_log_ticks` 刻后在 20 刻内淡出并自毁，世界结束时立即收起。
+
+### `godot/mc_engine/internal/hud/hud_anvil.gd`（产出拾取的竞态）
+
+职责：产出格被拿走的瞬间（`_on_output_changed`）先立 `_pending` 标记，再同步付经验（`_pay_cost` → `_XpUtil.spend_levels`），最后才延迟结算输入格的消耗。`_pending` 期间 `_refresh_preview` 不再重填产出格、`apply_anvil` 不再受理——此前延迟结算的空档里预览会把产出再填一次，被拿走即复制；`spend_levels` 的返回值此前也被忽略，经验不够照样出货，现在付不起就把产出放回产出格（从鼠标上抓着的那一份或背包里取回）并放弃结算。
+
+### `godot/mc_engine/internal/hud/hud_enchanting.gd`（附魔词条不重摇）
+
+职责：词条种子里混入的随机数不再每次绑定都取当前刻数，而是存进附魔台那一格的方块数据 `enchant_nonce`：第一次打开按「世界种子 + 方块坐标」散列得到并写回（随存档走），以后打开原样读出；每选一次词条再前进一代（`_next_nonce([旧值, 词条序号 + 1])`）并写回。重开界面不再重摇三条词条。
+
+### `godot/mc_engine/internal/hud/hud_title.gd` · `godot/app/play.gd`（先出主菜单）
+
+职责：`hud_title.gd` 新增信号 `start_requested(opts)`——开始游戏的三个入口（继续存档 / 新建世界）统一走 `_request_start`，有人订阅就发信号，没有订阅照旧直接 `Mc.game.start_world(opts)`。`app/play.gd` 的 `_ready()` 不再直接进世界，改为 `_open_title()`（vanilla 包未载入时先载入），订阅 `start_requested` → `_enter(opts)`；`world_started` / `world_ended` 的既有流程不变。Web 导入：`_on_import_file` 调 `Mc.save.import_file()` 后不按返回值下结论，等内部事件 `mc:import_finished [ok, slot]` 再刷新存档列表并提示（`bind` 时订阅、`unbind` 时退订）。
+
+### `godot/mc_engine/public/mc_save.gd` · `internal/save_web_import.gd`（Web 文件选择器导入）
+
+职责：`import_file()` 在 Web 上改走 `_open_web_picker()`，其余平台仍取 `user://mc/imports/` 里最新的 ZIP。`save_web_import.gd`：`open_picker()` 往页面挂一个隐藏的 `<input type="file" accept=".zip,application/zip">`（同一份节点复用，`onchange` 只挂一次），点开系统文件选择器；文件读成字节后经 `JavaScriptBridge.create_callback` 建的回调以「文件名 + base64」回到 GDScript（`_on_picked` 对两个 JS 实参做类型守卫，非字符串按空串处理）。`mc_save._on_web_import_bytes` → `_import_zip_bytes(file_name, bytes)`：base64 解码 → 写到 `user://mc/imports/<安全文件名>.zip` → `save_archive.import_zip`，失败即删掉临时文件；完成后发 `mc:import_finished [ok, slot]`。`_safe_zip_name` 只取文件名部分，去掉开头的点，字母数字与 `_ - .` 之外的字符一律换成 `_`，至多 60 字符。
+
+interface: `save_web_import` 实例 `open_picker`（无 `class_name`）；`mc_save` 新增私有 `_import_zip_bytes` / `_safe_zip_name`，公开成员数不变
+
+### `godot/mc_engine/internal/nav_scan.gd`（2D 回落的树冠与危险）
+
+职责：`nav_to` 的 2D 回落（`nav_3d_enabled` 为假或 3D 找不到路时）此前有两个缺陷，现修在同一套列扫描里（扫描与缓存住 `nav_scan.gd`，寻路代理 `nav_grid.gd` 只取结果）。
+
+- **未改区块的树冠**：`_scan_fast` 对 `modified == false` 的列走高度图快路径，原来只要高度图 `hm` 落在扫描带内就当地面——树冠、花草顶都成了可走格。现在快路径只信 `_hm_ok` 的判定：`hm` 下方那格实心且不危险，并且站位到头顶的 `hh` 格全部可穿过、不危险、不是可攀附的支撑物；任何一条不成立就落到逐格扫描 `_scan_column_y`。高度图不能单独信：活塞与结构模板以 `generation` 原因做的编辑既不置 `modified` 也不更新高度图，所以头顶一格也必须查调色板。扫描开销（性能）：高度图快路径的三次调色板查询合成一次 `_hm_ok`（区段内的调色板数组只取一次），`_scan_column_y` 同样按区段缓存调色板数组——48×48 格的一次扫描少掉约三分之一的调色板查询。
+- **危险**：调色板逐态标记 `_F_BLOCK` / `_F_PASS` / `_F_LETHAL`（危险与支撑两问经 `_Nav3D.state_lethal` / `state_supports` 取自 `rule` 键 `nav_hazard_tags`，与 3D 同一张表）/ `_F_FLUID` / `_F_SOLID`（可穿过的支撑物，如梯子）。`_scan_column_y` 遇到脚下是危险格或站位空间里有危险格就记下它的高度区间（`_hz_note`）并继续往下找；整列找不到安全地面时 `_note_hz` 仍把危险区间留在 `hz_hi / hz_lo` 里。
+- **权重**（`_weights`）：每格权重 1；非水生生物站在流体上 +`COST_WATER`（4）；四邻里有危险格的高度区间与本格的站位空间相交 +`COST_HAZARD_ADJ`（8，`_near_lethal`）。`_ensure_astar` 把无地面的格设成实心、权重写进 `set_point_weight_scale`——有绕行路线时绕行，没有路线时才肯多付代价。
+- **孤岛剔除**（`_prune_unreachable`）：四邻里没有任何一格的地面高度落在 `[g − 3, g + 1]` 内的格不算可走——树干顶、柱子顶这类够不着也下不来的格此前会把直线拦断。
+- **规则表换了就重算**：`sync_hazard` 记住上次用的 `nav_hazard_tags` 对象，测试或包换了整张表时清掉调色板标记缓存、地面缓存、格子缓存与高度图判定缓存，并让危险代数前进一；寻路代理每次刷新先比代数，发现变了就重建自己的网格。
+- **扫描与热路径开销（性能）**：高度图快路径的判定结果按「区块 × 实体高度」缓存（`_hm_ok_cache`，随格子缓存一起失效）；一次扫描没记到任何危险格时 `_weights` 不再逐格调 `_near_lethal`。已有网格的 `nav_to` 上，`_loaded_state_same` 按建表时记下的格子直接查列（不再逐格调 `column_loaded`），`nav_to` 把算好的起点格交给 `_try_nav_3d`；选项打包成一个 `Vector4i`（`_Nav3D.pack_opts`）直接调 `_Nav3D.find_path_packed`，不在两段之间来回传 `Dictionary`。列的加载状态每刻仍逐格核对：用例里会直接从 `Mc.world._columns` 删列再寻路，必须重建。对 `nav_3d` 只走它的接口（架构）：`sync_hazard` 经 `_Nav3D.hazard_ctx(hz)` 取危险规则的上下文，`_state_flags` 经 `_Nav3D.state_lethal` / `state_supports` 问「这个方块状态是否致命、能否作支撑」，寻路走 `pack_opts` + `find_path_packed`——`nav_scan` 不构造 `nav_3d` 的搜索上下文，也不读它的内部标志位。
+
+### `godot/mc_engine/internal/nav_3d.gd`（过期掩码 · 结果缓存）
+
+职责：`_collect_neighbors` 原来在遍历四邻之后才读 `c.last_mask` 判断「自己这格能不能向上爬」，而 `_cell_bits` 访问别的区段时会改写 `last_mask`——跨区段的攀爬格因此用的是邻居的掩码，向上一步被漏掉。现在进入函数时先调一次自己的 `_cell_bits` 并把 `own_mask` 存下来（`climb_at` / `_headroom` 的判断不变）。
+
+结果缓存（性能）：`find_path` 的结果按「起点 + 终点 + 打包成 `Vector4i` 的选项」记住至多 16 条，查询先于搜索上下文的创建——同一查询第二次不再搜索（实体周期性重算同一条路、多个实体奔向同一格时命中）。任何方块编辑、列的增删、区块就绪，或 `nav_hazard_tags` / `climbable_tags` 两张规则表换了对象，整张缓存即清空。命中时返回缓存数组的浅拷贝（调用方可以 `pop_front`，缓存自己那一份不受影响），路点字典设为只读并与缓存共享——**路点按只读使用**，`nav_grid` 只读它们，2D 回落路径的字典是自己建的。真正的未命中（新查询）仍是一次完整 A*，开销与此前相同。
+
+interface: `find_path(from, to, opts)`（选项是 `Dictionary`，测试与工具用）；给 `nav_grid` 的是同一件事的免字典形态——`pack_opts(height, climb, doors, aquatic, budget)` 打包选项、`find_path_packed(from, to, opt)` 寻路；危险规则的查询口是 `hazard_ctx(hz)`、`state_lethal(st, ctx)`、`state_supports(st, ctx)`；世界侧的失效口是 `bind_world(w, cols)` 与 `note_world_change()`；常量 `NODE_BUDGET` / `NODE_CAP` / `COST_WATER` / `COST_HAZARD_ADJ`（均无 `class_name`）
+
+### `godot/mc_engine/internal/door_opener.gd` · `public/mc_entity.gd`（村民与僵尸开门）
+
+职责：开门是一件独立的事，从实体类里拿出来做成 `door_opener.gd`（架构；此前是 `McEntity` 里的 13 个字段加 7 个函数，混在两千行里）。接口只有两个：`setup()` 与 `tick()`。`McEntity._ready()` 先问 `setup()`——按实体 id 查 `rule` 键 `door_opener_entities`，命中才置 `data.can_open_doors`、订阅区块就绪（让 `nav_scan` 的编辑戳递增）并返回真，实体这才把开门器留在 `_door_opener` 上；不在名单上的实体根本没有开门器，每刻只付一次空值判断。`tick()`（每刻驱动移动前调用）只对有移动意图的实体检查面前 1–2 格与路径上下两个路点所在格，距离在 `_DOOR_REACH`（1.5 格）内的关门方块（`hitbox == "door"` 且 `open` 为假）以 `pack` 原因改成 `open = true`，另一半门经 `_BlockUpdates.twin_offset` 一并打开。检查结果带缓存（性能）：站位格、朝向、路径前两个路点格与世界编辑戳（`nav_scan.edit_stamp`）都没变、且没有原本够不着的候选格进入开门距离，就直接返回；候选格用固定数组收集，不再每刻分配。VanillaPack 的值：村民、僵尸、僵尸村民。
+
+interface: `new(entity)`、`setup() -> bool`、`tick()`（无 `class_name`）；`McEntity` 只留一个私有字段 `_door_opener`
+
+### `godot/mc_engine/internal/mesh_gen_bridge.gd`（overworld 下的生成自检）
+
+职责：JS 桥的 `gen` 只会复刻旧平原生成器（`terrain_plains` / `water_plains` / `ore_coal` / `trees_oak` 四件套），`encode_gen_input` 也把这四件套的噪声、基岩、煤矿、橡树位置写死。世界的生成器换成 `overworld` 剖面（群系、结构、地表花草、其他矿）之后，首次 `gen` 请求的自检注定不符：同步生成 9 个真实区块来比对、`parity_ok` 永远为假、每次开世界都告警一次。现在 `static gen_applicable(gens)` 先判适用性——已登记生成器的脚本路径恰好等于四件套才适用；不适用时跳过生成自检（不生成那 9 个区块、不计回落、不告警），`stats.gen_applicable = false`、`_dead.gen = true`、`parity_ok` 只看网格自检，请求的那一列改由 GDScript 生成后经 `_gen_commit` 入世界。`tools/pages/bench_web.gd` 的性能页同步按 `gen_applicable` 解释 `gen_ok`。网格（`mesh`）自检照常。
+
+interface: static `gen_applicable`；`stats` 新增键 `gen_applicable`（无 `class_name`）
+
+### `godot/mc_engine/internal/boss_runtime.gd`
+
+职责：`_alive()` 等处先判 `is_instance_valid` 再做 `is` / 取成员——被移除（已释放）的 Boss 实例此前会让 `x is McEntity` 这类判断每刻报一次引擎错误。
+
+### `godot/packs/vanilla/`（包侧）
+
+职责：`m5_survival.gd` 对村民 / 流浪商人右键改为 `open_trade_screen(player, entity)`（基场景实例化 + `bind(entity)` + `Mc.hud.open(inst, true)`，皮肤经 `McHUD.open()` 的替换规则接管）；旧的 `try_trade_entity` 及其助手删除。皮肤：`hud/java_desktop` 与 `hud/bedrock_touch` 各新增 9 个场景（7 个常驻组件 + `trade` / `creative`），`skin.tres` 的 `scenes` 表同步登记；两套皮肤的 `effects.tscn` 经导出表 `icons` 把 `status_effects` 登记的每个效果 id 都指到自己的图标（39 项，同一张表两套皮肤各一份）；触屏的交易 / 目录屏按钮 ≥ 48 px 且落在 `BEDROCK_SAFE` 内。贴图：`gui/sprites/hud/` 的盔甲图标三张、攻击冷却条两张、副手槽底图、效果底框，`gui/sprites/boss_bar/` 的紫 / 红两条各两张，`gui/sprites/effect/` 的状态效果图标 39 张（原版 18×18，按效果 id 命名），全部 `detect_3d/compress_to=0`。数据：`rules.json` 新增 7 个键的落值，`status_effects` 各项补 `color`。
+
+### `godot/tools/import-vanilla.mjs` · `bake-vanilla-lang.mjs` · `pages/bench_web.gd` · `perf_task_modules.gd` · `perf_compare.mjs` · `t3_numbers.json`
+
+职责：`import-vanilla.mjs` 的映射表加一行——原版 jar 的 `assets/minecraft/textures/mob_effect`（39 张，期望数 `want: 39`）取进 `raw/textures/mob_effect`，再拷到包内 `textures/gui/sprites/effect`，`packs/vanilla/raw-manifest.json` 同步登记这一目录（数量 / 字节数 / sha1），`test/mc-engine/vanilla-raw.test.js` 的期望表加同一条。语言烘焙的额外键正则 `KEY_EXTRA_RE` 放进 `effect.` 与 `entity.` 两类（效果名与实体名的中文），`KEY_EXTRA_RE` 变动后烘焙链重跑；性能页 `bench_web.gd` 在 `gen_applicable = false` 时不再把 `gen_ok = false` 当失败；T3 数值登记补本次 HUD 模块的结构常量（`hud_layout` 12 / 29、`hud_armor` 10、`hud_trade` 5、`hud_creative` 9 / 5 / 18 / 48）。`perf_task_modules.gd`（场景 `perf_task_modules.tscn`）是本次改动的热路径基准，不是门禁：起一个 seed 1 的小视距世界，对七个常驻组件、开门检查、2D / 3D 寻路（含结果缓存的命中、重复与未命中）、屏幕开合逐项计时（每项取 5 轮里最快的一轮），输出 `PERF\t<用例>\t<次数>\t<每次纳秒>` 并写 `res://test-results/perf_task_modules<tag>.json`；`diag_` 前缀的用例是分解诊断（单个函数的耗时），`*_pre` 是用例前置钩子自身的开销，对比时从对应用例里扣掉。复跑：`Godot --headless --path godot res://tools/perf_task_modules.tscn -- --tag=<名>`（`--scale=` 缩放次数，`--case=a,b` 只跑子串命中的用例）。对比：同一台机器上分别用改动前、改动后的代码各跑一次（`--tag=before` / `--tag=after`），`node godot/tools/perf_compare.mjs before after` 列出逐项的前后耗时与倍数、过 100 / 10 / 2 倍的项数与几何平均（`diag_` 用例不计入）。
+
+### 测试资产
+
+`test_hud_status_bars.gd`（13 例）：两套皮肤都能解析全部常驻组件、盔甲条全 / 半 / 空、副手槽图标与数量、攻击冷却条蓄满、效果徽章的名字与淡出、两套皮肤下每个登记的效果都画自己的图标（`status_effects` 表里的每个 id 在 `icons` 里都有一张 `Texture2D`，徽章按容量分批加效果后逐枚核对画的是自己的图标、不叠色块；皮肤没配图标的效果仍有徽章，回落成色块）、效果刷新只改有变化的徽章（同一集合再刷新图标与颜色不变、同 id 升等级只改那一枚的等级、移除后余下的徽章换到新位置）、耐久条跟随选中工具、Boss 条与袭击条、Boss 条跟随血量变化而不重扫（掉血与回血后比例跟随、袭击者倒下与回血后计数跟随）、受伤红闪 / 着火 / 冻伤覆盖、冲刺视野角、触屏几何与触控按键不重叠。`test_hud_trade_creative.gd`（5 例）：交易屏列出报价并成交、包经 `use_entity` 打开皮肤交易屏且绑定不丢、创造目录翻页 / 过滤 / 给物品、创造目录（含过滤后）按 id 字典序、交易屏与目录屏的触屏布局在安全区内。`test_hud_chat_history.gd`（7 例）：提交后日志仍可见且历史留存、输入历史上下翻、日志层淡出并自毁、铁砧产出拾取只结算一次并付经验、付不起时收回产出、附魔词条重开不变、主菜单导入等 Web 结果。`test_nav_doors_canopy_hazard.gd`（16 例）：树冠列解析到树叶下的地面、矮树冠是障碍且路径绕行、高度图快路径只信实心顶、岩浆墙封路直到搭桥、绕岩浆带、仙人掌格不踩、有绕行时避开岩浆邻格、水代价只对陆生生物、危险规则表换掉后标记刷新、跨区段的攀爬步进、开门标志来自规则、开门需要标志与距离、村民 / 僵尸开门穿过、骷髅不开门、开门缓存在路径变长后重建不越界。`test_bridge_selfcheck.gd`（6 例，夹具 `fixtures/fake_mesh_bridge.gd` 用 GDScript 引用顶替 JS）：四件套才适用、适用时自检通过并提交、多一个生成器即跳过生成自检、网格自检不符只关网格、不适用且网格不符时请求的列仍由 GDScript 生成、装卸假桥前后世界流式器原样还原。`test_save_archive.gd` 新增 7 例（Web 字节导入往返、坏数据拒收、字节数组送达后发 `mc:import_finished`、桌面不走选择器、安全文件名、JS 源码标记、JS 实参类型守卫）。`test_play_scene.gd` 新增 `test_play_scene_title_first`（进场景先出主菜单）。`test_nav_3d_hazard.gd` 新增 `test_find_path_repeat_copy_and_memo_invalidation`（重复查询返回独立的完整副本、路点字典只读、方块改动与规则表变化后缓存失效）。既有用例随行为更新见 decisions-log 同日一节。
+
+## 增量模块说明（2026-12-16：模块架构提升）
+
+范围：上一节（HUD 完备化 / 寻路修复 / Web 端收口）与同日性能优化改动过的模块，分两轮做：第一轮把常驻组件的契约收进基类、开门器独立、给寻路两侧的被调面起名字、去掉 HUD 零帧回调的唯一例外；第二轮把九个早于基类的常驻组件迁上去，并把 `nav_grid.gd` 的列扫描拆成 `nav_scan.gd`。公开面零变化：没有新的公开成员、事件、钩子或 `rule` 键。分析、取舍与没做的事见 [decisions-log](../godot-reset/decisions-log.md) 同日「模块架构提升」一节。
+
+### 先量后改：清点结论
+
+用脚本对这批模块清点了三件事：体量（行数 / 函数数 / 变量声明数）、超过 35 行的函数、伸手进别的对象私有成员的次数（`对象._成员`）。按价值排序的发现：
+
+1. 七个常驻组件各自重写同一套接线（`mouse_filter`、视口 `size_changed`、`bind()` 的「存玩家 → 订阅信号 → 刷新」、触屏与桌面的矩形分叉、贴图或纯色的图层工厂）：`bind` 与 `_ready` 各 7 处，`_layer` 工厂 3 份，另有 6 处内联构造图层。契约散在七个文件里，改一条规则要改七处。
+2. 开门逻辑嵌在 `McEntity`（2075 行）里：1 个静态量、12 个字段、7 个函数，和实体的移动、视觉、战斗代码混在一起。
+3. `nav_grid` 伸手进 `nav_3d` 的私有实现：构造 `_Ctx`、调 `_prep_ctx` / `_state_bits`、读 `_F_LETHAL` / `_F_SUPPORT`——两边之间的接口没有名字。
+4. HUD「零帧回调」的规则有一条例外：`hud_screen.gd` 的 `_process` 轮询触屏长按。规则带例外名单，就等于规则要靠人记。
+5. 结构用例 `test_hud_components::test_no_process_methods` 写死了 7 个旧组件 id，七个新组件与基类不在扫描范围里。
+6. `nav_grid.gd`（981 行、55 个函数）同时装着四件事：世界的列绑定与随内容失效的缓存、纯列扫描算法、每个实体的网格、路径跟随；`mc_world.gd` 为此直接预加载它，只为调四个绑定与作废函数。
+7. 九个早于基类的常驻组件仍是旧写法：`mouse_filter`、视口重排的订阅、`_player`、`bind()` 骨架各 9 份，`hud_layout` 的预加载 7 份——同一目录下两代写法并存，新组件照哪一代写全凭印象。
+
+### 改法
+
+| 模块 | 改法 | 效果 |
+|---|---|---|
+| `hud_resident.gd`（新）与七个常驻组件 | 契约收进基类：`_build` / `_wire` / `_layout` / `_refresh` 四个钩子，缺省的信号接线，`touch_layout`、`_canvas()`、`_layer()`、`_tint()` | 七个文件里的 `bind` / `_ready` / `size_changed` / 自身 `mouse_filter` 归零；合计 1009 → 939 行（含基类）；`hud_layout` 的预加载 7 → 1 |
+| `door_opener.gd`（新）与 `mc_entity.gd` | 开门器做成对象：`setup() -> bool`、`tick()`；实体只在 `setup()` 返回真时才留下它 | `McEntity` 2075 → 1964 行、函数 101 → 94、变量声明 478 → 448；不在名单上的实体每刻只付一次空值判断（此前每刻都要进函数查标志） |
+| `nav_3d.gd` 与 `nav_grid.gd` | 给 `nav_3d` 的被调面起名字：`hazard_ctx` / `state_lethal` / `state_supports` / `pack_opts` / `find_path_packed` | `nav_grid` 对 `nav_3d` 私有成员的访问 5 个名字 → 0 |
+| 九个早于基类的常驻组件 | 迁到 `hud_resident.gd` 上，各家的信号接法写进 `_wire` | 九个文件里的 `mouse_filter` / `size_changed` 订阅 / `_player` / `bind` 骨架 / `hud_layout` 预加载归零；合计 598 → 513 行；`McHUD._resident_ids` 的十六个组件全部继承基类（有用例守着） |
+| `nav_scan.gd`（新）与 `nav_grid.gd` | 列扫描连同它独占的状态搬进 `nav_scan.gd`：世界的列绑定、方块状态归类、48×48 扫描、孤岛剔除与权重、所有随内容失效的缓存；`nav_grid.gd` 只留每个实体的寻路代理（实例登记、监听、复用核对、A* 表、路径跟随），向 `nav_scan` 要网格；调用方各认各的入口（`mc_world` / `door_opener` / `environment_damage` 找 `nav_scan`，`mc_entity` 建的是 `nav_grid`） | `nav_grid.gd` 981 → 374 行、55 → 24 个函数，最长函数 78 → 48 行；`nav_scan.gd` 615 行、30 个函数；搬动的 44 个函数与拆分前逐字一致（只差改名）；删掉 3 个无人调用的私有函数 |
+| `hud_screen.gd` | 长按改订阅 `Mc.clock.tick`，到刻触发后自行退订 | HUD 层帧回调 1 → 0，`module-structure` 的例外名单清空 |
+| `test_hud_components.gd` | `test_no_process_methods` 改为枚举 `internal/hud/hud_*.gd` 全部脚本 | 扫描 7 → 32 个脚本，新组件自动进规则 |
+
+### 评估过、没有做的
+
+- `_scan_fast`（121 行）仍是这批模块里最长的函数：高度图快路径与逐格路径共用十来个局部量，再往下拆要把这些局部量打包传参，读起来更费劲——没有拆。
+- `mc_hud.gd` 的 toast 与聊天日志层是两套并行的临时层管理。抽成一个模块要改 T1 冻结的 `toast()` 在用例里的接法（`test_container` 读 `Mc.hud._toasts`），收益小于改动面。
+- 用例与工具仍直接读寻路的私有成员（`_cell_cache`、`_ground_cache`、`_scan_fast`）：这批模块没有公开面可测，只把调用点改到新的归属上，没有顺手改写。
+- 已有网格的快速路径上多出两次跨脚本的静态调用（取危险代数、取列字典），每次寻路约多 0.1–0.3 µs。把两个检查揉成一个函数能省回一半，但接口会变得说不清楚，按原样保留。
+
+### 测试资产
+
+`test_hud_components::test_no_process_methods` 改为枚举目录（断言扫到的脚本数 > 20）。`test_nav_doors_canopy_hazard::test_open_doors_ahead_needs_flag_and_range` 改经开门器的接口驱动（`v._door_opener.tick()`），并断言不在名单上的实体没有开门器（`c._door_opener == null`）；新增 `test_door_opener_cache_survives_path_growth`（路径从 1 个节点长到 2 个以上时开门缓存重建、不越界，旧代码上复现越界报错）。`module-structure.test.js` 的 `HUD_PROCESS_ALLOW` 清空（该测试自带「例外名单不得陈旧」的断言）。第二轮新增 `test_hud_components::test_every_resident_script_extends_the_resident_base`（`_resident_ids` 的每个基场景脚本都继承 `hud_resident.gd`）与 `test_nav_cache` 两例（同窗口同高度的两个实体共用一份扫描结果、A* 表随结果共用；危险规则表换人后代数前进、扫描备忘作废、下一次 `nav_to` 重建）。`test_pause_settings.gd` 的 `_reset_settings` 补删 `user://mc/settings.cfg`：`test_4_skin` 把皮肤选成 `mc_bare` 后这份配置留在沙盒里，下一个进程启动时不再自动选皮肤，紧随其后的 `test_menu_click_regression::test_03` 因此失败（按「暂停设置 → 菜单点击」的顺序确定性复现）。
+
+---
+
+归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。

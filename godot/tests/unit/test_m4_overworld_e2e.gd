@@ -10,6 +10,7 @@ const _GenBiomes := preload("res://packs/vanilla/gen/biomes_overworld.gd")
 const _GenCaves := preload("res://packs/vanilla/gen/caves_3d.gd")
 const _GenOres := preload("res://packs/vanilla/gen/ores_full.gd")
 const _GenTreesBiomes := preload("res://packs/vanilla/gen/trees_biomes.gd")
+const _GenFlora := preload("res://packs/vanilla/gen/flora_surface.gd")
 const _GenStructures := preload("res://packs/vanilla/gen/structures_overworld.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
@@ -251,8 +252,8 @@ func test_overworld_profile_streams_biomes_blend_underground() -> void:
 	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 2, "ready_radius": 2})
 	assert_true(ok, "overworld start_world 完成")
 	var scripts := _sorted_scripts()
-	assert_eq(scripts.size(), 5, "overworld 档只选 5 个 M4 生成器（实际 %d）" % scripts.size())
-	var want: Array = [_GenBiomes, _GenCaves, _GenOres, _GenTreesBiomes, _GenStructures]
+	assert_eq(scripts.size(), 6, "overworld 档只选 6 个 M4 生成器（实际 %d）" % scripts.size())
+	var want: Array = [_GenBiomes, _GenCaves, _GenOres, _GenTreesBiomes, _GenFlora, _GenStructures]
 	if scripts.size() == want.size():
 		for i in range(want.size()):
 			assert_eq(scripts[i], want[i], "M4 生成器按阶段排序第 %d 位" % i)

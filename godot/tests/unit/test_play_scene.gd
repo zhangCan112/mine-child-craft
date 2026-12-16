@@ -20,6 +20,8 @@ func before_each() -> void:
 	_world_ended = false
 	_play = load("res://app/play.tscn").instantiate()
 	add_child_autofree(_play)
+	await get_tree().process_frame
+	_play._enter({"seed": 1, "save_slot": 1})
 	assert_true(await _wait_player(), "play 场景 → 玩家就绪")
 
 func after_each() -> void:
@@ -141,9 +143,76 @@ func test_play_scene_smoke_six() -> void:
 	assert_true(await _wait_player(), "⑥ Enter 重进 → 玩家重新就绪")
 	print("PLAY_SMOKE reenter=ok world_ended=true save_slot1=true")
 
+func test_play_scene_title_first() -> void:
+	var prev_skin: StringName = Mc.hud._current_skin
+	Mc.hud.set_skin(&"java_desktop")
+	await Mc.game.end_world(true)
+	_play.queue_free()
+	await get_tree().process_frame
+	_play = load("res://app/play.tscn").instantiate()
+	add_child_autofree(_play)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_null(Mc.game.player, "① 启动不自动进世界")
+	var stack: Array = Mc.hud.get("_stack")
+	assert_eq(stack.size(), 1, "① 启动即主菜单（栈 1）")
+	var title: Control = stack.back()
+	assert_eq(title.screen_id, &"title", "① 栈顶 = title")
+	assert_true(title.scene_file_path.contains("java_desktop/title"), "① 主菜单走当前皮肤")
+	var list: ItemList = title.get_node("PanelMain/SlotList")
+	assert_gt(list.item_count, 0, "① 存档列表非空")
+	var btn_play: Button = title.get_node("PanelMain/BtnPlay")
+	assert_true(btn_play.disabled, "① 未选中槽时 Play 禁用")
+	title._on_slot_selected(0)
+	assert_false(btn_play.disabled, "① 选中槽后 Play 启用")
+	btn_play.pressed.emit()
+	assert_true(await _wait_player(), "② 点 Play 进世界")
+	assert_eq((Mc.hud.get("_stack") as Array).size(), 0, "② 进世界后主菜单关闭")
+	assert_eq(_play._title, null, "② play 释放主菜单引用")
+	Mc.hud.set_skin(prev_skin)
+
 func _count_items() -> int:
 	var n := 0
 	for e in Mc.entities.all():
 		if e.def != null and e.def.id == &"mc:item":
 			n += 1
 	return n
+
+func _count_prefix(prefix: String) -> int:
+	var n := 0
+	for r: Dictionary in Mc.audio._pool._recent_plays:
+		if String(r.event).begins_with(prefix):
+			n += 1
+	return n
+
+func test_play_scene_audio() -> void:
+	var pool = Mc.audio._pool
+	assert_true(AudioServer.get_bus_index("music") >= 0 and AudioServer.get_bus_index("sfx") >= 0 \
+		and AudioServer.get_bus_index("voice") >= 0, "① 总线 music / sfx / voice 存在")
+	assert_true(pool._current_mood in [&"day", &"night", &"calm", &"battle", &"nether"],
+		"② 进世界即由 vanilla 导演定情绪（%s）" % pool._current_mood)
+	for i in 60:
+		if pool._bgm_state == &"playing":
+			break
+		await _ticks(1)
+	assert_eq(pool._bgm_state, &"playing", "③ 首曲延迟到点起播")
+	assert_true(pool._bgm != null and pool._bgm.playing, "③ BGM 播放器在播")
+	if pool._bgm != null:
+		assert_true(pool._bgm.stream is AudioStreamOggVorbis, "③ 播的是 vanilla 曲库（Ogg Vorbis）")
+		assert_eq(pool._bgm.bus, &"music", "③ BGM 走 music 总线")
+	var p: McPlayer = Mc.game.player
+	pool._recent_plays.clear()
+	p._camera.rotation.x = -PI / 2
+	Input.action_press(&"mc_attack")
+	for i in 20:
+		if _count_prefix("hit.") > 0:
+			break
+		await _ticks(1)
+	Input.action_release(&"mc_attack")
+	assert_gt(_count_prefix("hit."), 0, "④ 挖掘出敲击声")
+	p._camera.rotation.x = 0.0
+	pool._recent_plays.clear()
+	Input.action_press(&"mc_forward")
+	await _ticks(30)
+	Input.action_release(&"mc_forward")
+	assert_gt(_count_prefix("step."), 0, "④ 走路出脚步声")

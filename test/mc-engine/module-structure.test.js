@@ -17,9 +17,7 @@ const WALL_CLOCK_ALLOW = new Set([
   'godot/mc_engine/internal/frame_scheduler.gd',
   'godot/mc_engine/internal/mesh_gen_bridge.gd',
 ]);
-const HUD_PROCESS_ALLOW = new Set([
-  'godot/mc_engine/internal/hud/hud_screen.gd',
-]);
+const HUD_PROCESS_ALLOW = new Set([]);
 const WALL_CLOCK_RE = /\b(?:Time\.get_ticks\w*|OS\.get_ticks\w*)\s*\(/;
 const PROCESS_RE = /^\s*func\s+_(?:physics_)?process\s*\(/m;
 

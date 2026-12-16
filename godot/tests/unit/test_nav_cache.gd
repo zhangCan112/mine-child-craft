@@ -2,7 +2,7 @@ extends GutTest
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
-const _NavScript := preload("res://mc_engine/internal/nav_grid.gd")
+const _NavScan := preload("res://mc_engine/internal/nav_scan.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
 const TARGET := Vector3(12.5, 0.0, 8.5)
@@ -20,9 +20,9 @@ func before_each() -> void:
 	Mc.entities.register(d)
 	FX.put_column()
 	FX.fill_floor(self)
-	_NavScript._ground_cache.clear()
-	_NavScript._cell_cache.clear()
-	_NavScript._cell_cache_enabled = true
+	_NavScan._ground_cache.clear()
+	_NavScan._cell_cache.clear()
+	_NavScan._cell_cache_enabled = true
 
 func after_each() -> void:
 	Mc.game.player = null
@@ -36,8 +36,8 @@ func after_each() -> void:
 	Mc.world._columns.clear()
 	Mc.packs.unload(&"vanilla")
 	_WorldReset.reset_all(self)
-	_NavScript._cell_cache_enabled = true
-	_NavScript._cell_cache.clear()
+	_NavScan._cell_cache_enabled = true
+	_NavScan._cell_cache.clear()
 
 func _spawn() -> McEntity:
 	var e := Mc.entities.spawn(&"test:nav_idler", Vector3(8.5, 0.1, 8.5))
@@ -113,15 +113,15 @@ func test_cell_cache_on_off_same_walkable() -> void:
 	assert_ne(e, null, "实体生成")
 	if e == null:
 		return
-	_NavScript._cell_cache_enabled = false
+	_NavScan._cell_cache_enabled = false
 	e.nav_to(TARGET)
 	var a0 = e._nav._astar
 	var walk0: Dictionary = e._nav._walk.duplicate()
 	var ground0: Dictionary = e._nav._ground.duplicate()
 	assert_gt(walk0.size(), 0, "前置：可走集非空")
-	_NavScript._cell_cache_enabled = true
-	_NavScript._cell_cache.clear()
-	_NavScript._ground_cache.clear()
+	_NavScan._cell_cache_enabled = true
+	_NavScan._cell_cache.clear()
+	_NavScan._ground_cache.clear()
 	e._nav._dirty = true
 	e.nav_to(TARGET)
 	assert_eq(e._nav._walk.size(), walk0.size(), "可走格数相同")
@@ -138,10 +138,10 @@ func test_cell_cache_on_off_same_walkable() -> void:
 				_dbg.append("%s: off=%d on=%d" % [str(k), int(ground0.get(k, -98)), int(e._nav._ground.get(k, -99))])
 	assert_true(same_walk, "可走集逐格相同")
 	assert_true(same_ground, "站立高逐格相同 %s" % str(_dbg))
-	assert_false(_NavScript._cell_cache.is_empty(), "开缓存后按格缓存有内容")
+	assert_false(_NavScan._cell_cache.is_empty(), "开缓存后按格缓存有内容")
 
 func test_cell_cache_invalidated_on_edit() -> void:
-	_NavScript._cell_cache_enabled = true
+	_NavScan._cell_cache_enabled = true
 	var stone := Mc.blocks.state(&"minecraft:stone")
 	var e := _spawn()
 	assert_ne(e, null, "实体生成")
@@ -149,7 +149,7 @@ func test_cell_cache_invalidated_on_edit() -> void:
 		return
 	e.nav_to(TARGET)
 	var cell := Vector3i(11, 0, 8)
-	var col: Variant = _NavScript._cell_cache.get(Vector2i(0, 0))
+	var col: Variant = _NavScan._cell_cache.get(Vector2i(0, 0))
 	assert_true(col is Dictionary and (col as Dictionary).has(cell), "前置：(0,0) 列格 (11,0,8) 已入缓存")
 	assert_eq(int((col as Dictionary).get(cell, 0)), 2, "前置：缓存值 = 空气（位 2）")
 	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 8 + 16), -99)), 0, "前置：(11,8) 站立高 0")
@@ -161,33 +161,64 @@ func test_cell_cache_invalidated_on_edit() -> void:
 	assert_eq(int((col as Dictionary).get(cell, 0)), 1, "该格重新入缓存且为「非空气」（实测 %s，dirty=%s）" % [str((col as Dictionary).get(cell, "缺")), str(e._nav._dirty)])
 
 func test_cell_cache_invalidated_on_generation_write() -> void:
-	_NavScript._cell_cache_enabled = true
+	_NavScan._cell_cache_enabled = true
 	var stone := Mc.blocks.state(&"minecraft:stone")
 	var e := _spawn()
 	assert_ne(e, null, "实体生成")
 	if e == null:
 		return
 	e.nav_to(TARGET)
-	var col: Variant = _NavScript._cell_cache.get(Vector2i(0, 0))
+	var col: Variant = _NavScan._cell_cache.get(Vector2i(0, 0))
 	var cell := Vector3i(11, 0, 11)
 	assert_true(col is Dictionary and (col as Dictionary).has(cell), "前置：(11,0,11) 已入缓存")
 	assert_true(Mc.world.fill(Vector3i(11, 0, 0), Vector3i(1, 2, 16), stone) > 0, "寻路实例存活时 fill 立一道 2 格高墙")
 	assert_false((col as Dictionary).has(cell), "generation 写入后该格缓存立即作废（不依赖 block_edited）")
-	assert_true(_NavScript._ground_cache.is_empty(), "列扫描缓存同时作废")
+	assert_true(_NavScan._ground_cache.is_empty(), "列扫描缓存同时作废")
 	e._nav._dirty = true
 	e.nav_to(TARGET)
 	assert_eq(int(e._nav._ground.get(Vector2i(11 + 16, 11 + 16), -99)), 2, "重建后墙顶 (11,11) 站立高 = 2（读到新值）")
 
 func test_cache_invalidated_on_column_drop_and_world_end() -> void:
-	_NavScript._cell_cache_enabled = true
+	_NavScan._cell_cache_enabled = true
 	var e := _spawn()
 	assert_ne(e, null, "实体生成")
 	if e == null:
 		return
 	_put_neighbor(1, 0)
 	e.nav_to(TARGET)
-	assert_true(_NavScript._cell_cache.has(Vector2i(1, 0)), "前置：(1,0) 列有按格缓存")
-	_NavScript.invalidate_column(1, 0)
-	assert_false(_NavScript._cell_cache.has(Vector2i(1, 0)), "列卸载通知 → 该列缓存作废")
-	_NavScript.invalidate_all()
-	assert_true(_NavScript._cell_cache.is_empty() and _NavScript._ground_cache.is_empty(), "世界结束通知 → 整表作废")
+	assert_true(_NavScan._cell_cache.has(Vector2i(1, 0)), "前置：(1,0) 列有按格缓存")
+	_NavScan.invalidate_column(1, 0)
+	assert_false(_NavScan._cell_cache.has(Vector2i(1, 0)), "列卸载通知 → 该列缓存作废")
+	_NavScan.invalidate_all()
+	assert_true(_NavScan._cell_cache.is_empty() and _NavScan._ground_cache.is_empty(), "世界结束通知 → 整表作废")
+
+func test_scan_is_shared_between_agents_of_same_window() -> void:
+	var a := _spawn()
+	var b: McEntity = Mc.entities.spawn(&"test:nav_idler", Vector3(6.5, 0.1, 8.5))
+	assert_ne(a, null, "实体 a 生成")
+	assert_ne(b, null, "实体 b 生成")
+	if a == null or b == null:
+		return
+	a.nav_to(TARGET)
+	b.nav_to(TARGET)
+	assert_true(is_same(a._nav._cache_entry, b._nav._cache_entry), "同窗口同高度的两个实体共用一份扫描结果")
+	assert_true(is_same(a._nav._astar, b._nav._astar), "A* 表随扫描结果共用")
+	assert_true(_NavScan._ground_cache.values().has(a._nav._cache_entry), "这份结果住在 nav_scan 的扫描备忘里")
+
+func test_hazard_table_change_rebuilds_on_next_nav() -> void:
+	var e := _spawn()
+	assert_ne(e, null, "实体生成")
+	if e == null:
+		return
+	e.nav_to(TARGET)
+	var g0 = e._nav._astar
+	var gen0: int = _NavScan.sync_hazard()
+	var handle := FX.push_rules({"nav_hazard_tags": {"danger": [], "avoid_fluid_emission": false}})
+	assert_gt(_NavScan.sync_hazard(), gen0, "规则表换人 → 危险代数前进")
+	assert_true(_NavScan._ground_cache.is_empty(), "危险规则一换，扫描备忘整体作废")
+	e.nav_to(TARGET)
+	assert_false(is_same(g0, e._nav._astar), "下一次 nav_to 重建网格")
+	var g1 = e._nav._astar
+	e.nav_to(TARGET)
+	assert_true(is_same(g1, e._nav._astar), "之后照旧复用")
+	FX.pop_rules(handle)

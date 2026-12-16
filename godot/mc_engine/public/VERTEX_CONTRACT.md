@@ -9,6 +9,8 @@
 
 - R2-08：`COLOR.a` 语义由 tint 标志改为着色类 / 8（见下表）；`emit / build` 的 `opts` 新增 `tint_face`（每 def `PackedInt32Array(6)` 着色类，面序同 pal_cell）、`fluid`（`PackedByteArray`，1 = 流体：侧面格内 V 取 [1/9, 1]，顶底面全格）；两项缺省 → 输出与旧口径逐字节相同。色值不进顶点：shader uniform `tint_colors[8]` + `tint_count`（包给）。shader 删 `tint_color` uniform，新增 `water_anim: vec4`（首帧格 u / v、格边长、帧布局列数；边长 0 = 无水动画）与 `water_frame: float`（当前帧 = 第 k 帧，帧格 = 首帧格 + (k % cols, ⌊k/cols⌋)，片元 UV 落首帧格内时偏移到帧格）。来源：streamer 经 `Mc.world.block_material` 的 meta `tint_face`（包注入）与 `_pal_table(sec, "fluid")`。`scan()` 与桥协议不变（tint / UV 全在 GDScript emit）。
 
+- 2026-12-15（多群系视觉 / 图集 512 / 动画贴图 / 地表花草 / 天气 / 选中框）：① **cross 格坐标解码修正**。体素序是 `x + 16·(z + 16·y)`，此前 cross 循环把商里的 y、z 读反，所有 cross 方块（花草、枯木、树苗、火把、火、轨道）都被画在 `(x, z, y)`——花草悬空、火焰不可见。既有用例用的是对称格 (8,8,8)，看不出交换；新增非对称格用例 `test_cross_kind_geometry_asymmetric_cell`（格 x=3, y=8, z=11），bridge fixture 已重生成。顶点属性与索引绕序不变。② **区段着色查找表**：shader 新增 `biome_lut: sampler2D`，顶点阶段按区段原点算键并探查，草 / 叶 / 水三色经 varying 进片元；`tint_colors[1..3]` 退为查不到时的缺省（见「shader 承诺」）。③ **动画三组对称 uniform**：`lava_anim / lava_frame`、`fire_anim / fire_frame` 与水的同构，三组依次套用、互不干扰。vanilla 图集升到 32×32 格（512×512）。`build()` 签名、`scan()` 与桥协议不变。
+
 | 属性 | 类型 | 语义与范围 |
 |---|---|---|
 | POSITION | Vector3 | 区段局部坐标，分量 ∈ [0,16]（整数角点，区段原点见下） |
@@ -22,7 +24,7 @@
 
 ## 图集与面序
 
-- 图集（atlas_grid × atlas_grid）格 ×16px，缺省 16×16 格 = 256×256；格号 cell = 格行 × atlas_grid + 格列；UV 格起点像素 = (格列 × 16, 格行 × 16)。
+- 图集（atlas_grid × atlas_grid）格 ×16px，引擎缺省 16×16 格 = 256×256，vanilla 自 2026-12-15 起 32×32 格 = 512×512（`block_atlas.json` 的 `_meta.grid`，容量 1024 槽；水 / 岩浆 / 火焰三条动画条全量落图后共 278 个矩形）；格号 cell = 格行 × atlas_grid + 格列；UV 格起点像素 = (格列 × 16, 格行 × 16)。
 - `pal_cell[idx]` = PackedInt32Array(6)，面序 **+X −X +Y −Y +Z −Z**；−1 = 缺省格（按格 0 处理）。来源：streamer `_pal_table(sec, "cell")` 经 `face_cells` 查包注入的图集映射（无包映射 = 占位 hash 格，配占位图集）。
 - 面 u/v 轴向（UV 的 frac 与 `border` 的 `u + 16*v` 索引同口径）：
   - ±X：u = +z，v = +y；
@@ -39,10 +41,17 @@
 - `pal_solid = 1` → solid surface（碰撞源）；流体 / cross → decor surface，且只对邻居为空气的格发面（W1 水为满格）。
 - faces = solid + decor 面数之和。
 
-## shader 承诺（internal/chunk_material.gdshader）
+## shader 承诺（internal/chunk_material.gdshader · internal/chunk_translucent.gdshader）
 
-- uniform：`atlas: sampler2D`、`sky_factor: float`（0–1）、`alpha_scissor: float`（R2-02，缺省 0.5）、`tint_colors: vec4[8]` + `tint_count: int`（R2-08，缺省 0 = 不着色）、`water_anim: vec4`（R2-08，缺省 0 = 无水动画）、`water_frame: float`（R2-08，缺省 0）。`tint_color`（R2-02）已于 R2-08 删除。
-- 片元最终光：`light = max(COLOR.r, COLOR.g * sky_factor) * COLOR.b`；`ALBEDO = texture(atlas, uv).rgb × tint_colors[kind]（kind = floor(COLOR.a·8 + 0.5)，0 < kind < tint_count 时）× light`；uv = 落水首帧格内的片元偏移到当前帧格，否则 = UV；`ALPHA = tex.a` + 裁切。
+两个着色器的 uniform 与顶点 / 着色逻辑逐行相同，只有末尾的透明处理不同（不透明材质 `ALPHA_SCISSOR_THRESHOLD`；半透明材质 `blend_mix` + `ALPHA × UV2.x`）。半透明材质是另一份 `ShaderMaterial`：`McWorld` 每刻延迟调一次 `chunk_view.sync_translucent`，从方块材质同步共享参数（`atlas / sky_factor / tint_colors / tint_count / biome_lut` 与三组动画）；此外每次取用半透明材质（`chunk_view._translucent_material()`）也同步一次，所以包刚改完参数、下一刻还没到时新建的半透明面不会拿到旧值。包只写方块材质即可两边同时生效。
+
+- uniform：`atlas: sampler2D`、`sky_factor: float`（0–1）、`tint_colors: vec4[8]` + `tint_count: int`（缺省 0 = 不着色）、`biome_lut: sampler2D`（区段着色查找表，见下）、`alpha_scissor: float`（R2-02，缺省 0.5，仅不透明材质）、`translucent_alpha: float`（缺省 1，仅半透明材质）。`tint_color`（R2-02）已于 R2-08 删除。
+- 动画 uniform 三组对称：`water_anim / lava_anim / fire_anim: vec4` =（首帧格 u、首帧格 v、格边长、每行帧数）与 `water_frame / lava_frame / fire_frame: float`（缺省全 0）。边长 0 = 该组无动画。片元 UV 落在某组首帧格内时偏移到第 k 帧格：帧格 = 首帧格 + (k mod 每行帧数, ⌊k / 每行帧数⌋) × 边长；三组依次套用，所以水、岩浆、火焰可以同时播放。帧号由包推进：vanilla 读 `block_atlas.json` 的 `_meta.anim`（water_still 32 帧 2 列每 2 刻一帧、lava_still 38 帧 3 列每 2 刻一帧、fire_0 32 帧 2 列每刻一帧），在 `Mc.clock.tick` 上按 `frametime` 写 uniform。
+- 区段着色查找表：64×256 RGBA8 贴图，4096 个槽、每槽 4 个连续像素（`tp = 槽 × 4 + 分量`，像素坐标 = (tp mod 64, tp ÷ 64)）。
+  - 键 = `((cx & 255) << 16) | ((cz & 255) << 8) | ((区段世界 y >> 4) & 255)`；槽 = `(键 × 2654435761 mod 2^32) >> 20`（GDScript 与 GLSL 同式）。
+  - 槽内 0 号像素 RGB = 键的三个字节、A = 255 表示有效；1 号草色、2 号叶色、3 号水色。
+  - 顶点阶段只对着色类 1–3 且 `tint_count > 0` 的顶点查表：区段原点取 `MODEL_MATRIX[3] / 16`，从散列槽起向后线性探查，最多 16 槽，遇无效槽即止；键三字节各差 < 0.002 视为命中。命中 → 三色经 `varying v_grass / v_foliage / v_water` 进片元；未命中 → 用 `tint_colors[1..3]`（vanilla 给 plains 色）。表由 `internal/chunk_view.gd` 维护（`lut_write` 在区段网格提交时写入，`lut_flush` 每帧最多一次 `ImageTexture.update`），顶点缓冲与材质参数都不逐帧改动。
+- 片元最终光：`light = max(COLOR.r, COLOR.g * sky_factor) * COLOR.b`；`ALBEDO = texture(atlas, uv).rgb × tint × light`，其中 `kind = floor(COLOR.a·8 + 0.5)`：0 < kind < tint_count 时，类 1 / 2 / 3 的 tint = 查表所得草 / 叶 / 水色，其余类 = `tint_colors[kind]`，否则为 1；uv = 三组动画偏移后的 UV；`ALPHA = tex.a` + 裁切（半透明材质 ALPHA 再乘 `UV2.x`，其为 0 时取 `translucent_alpha`）。
 
 ## 区段原点（世界坐标）
 

@@ -94,6 +94,15 @@ static func should_consume_durability(stack: McStack, rng: RandomNumberGenerator
 		return true
 	return rng.randf() < 1.0 / float(lv + 1)
 
+static func roll_durability(stack: McStack) -> bool:
+	var lv := level_of(stack, &"unbreaking")
+	if lv <= 0:
+		return true
+	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(stack.item_id), int(stack.data.get("damage", 0)), tick])
+	return rng.randf() < 1.0 / float(lv + 1)
+
 static func _merged_enchants(stack: McStack, added: Dictionary) -> Dictionary:
 	var table := defs()
 	var merged := {}

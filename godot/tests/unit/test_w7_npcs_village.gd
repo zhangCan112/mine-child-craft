@@ -82,25 +82,40 @@ func test_villager_and_wandering_trader_use_entity_trade() -> void:
 	p.selected_slot = 0
 	var cb := Mc.hooks.get_hook(&"use_entity")
 	assert_true(cb.is_valid(), "use_entity 已注册")
-	assert_true(bool(cb.call(p, v, p.inventory.get_slot(0))), "右键村民成交")
+	assert_true(bool(cb.call(p, v, p.inventory.get_slot(0))), "右键村民打开交易屏")
+	var stack: Array = Mc.hud._stack
+	assert_eq(stack.size(), 1, "交易屏入栈")
+	var screen: Control = stack.back()
+	assert_eq(screen.screen_id, &"trade", "栈顶 = trade")
+	if screen == null:
+		return
+	screen.set("_player", p)
+	assert_eq(screen.offers().size(), 2, "1 级农民 2 条交易")
+	assert_true(bool((screen.trade_index(0) as Dictionary)["ok"]), "交易屏选第 1 条成交")
 	assert_eq(p.inventory.count_of(&"minecraft:wheat"), 80, "扣 20 小麦")
 	assert_eq(p.inventory.count_of(&"minecraft:bread"), 6, "发 6 面包")
 	assert_eq(int(v.data["trade_uses"]), 1, "uses 记账")
 	assert_eq(int(v.data["trade_xp"]), 2, "xp 记账")
 	for i in 4:
-		assert_true(bool(cb.call(p, v, p.inventory.get_slot(0))), "第 %d 次成交" % (i + 2))
+		assert_true(bool((screen.trade_index(0) as Dictionary)["ok"]), "第 %d 次成交" % (i + 2))
 	assert_eq(p.inventory.count_of(&"minecraft:wheat"), 0, "小麦耗尽")
 	assert_eq(int(v.data["trade_xp"]), 10, "5 次 × 2 xp")
 	assert_eq(int(v.data["level"]), 2, "升 2 级")
+	Mc.hud.close(screen)
 	var t := Mc.entities.spawn(_TRADER, Vector3(4.5, 0.1, 4.5))
 	assert_ne(t, null)
 	if t == null:
 		return
 	assert_eq(String(t.data.get("profession", "")), "wandering_trader", "流浪商人职业")
 	_give(p, &"minecraft:wheat", 5)
-	assert_true(bool(cb.call(p, t, p.inventory.get_slot(0))), "右键流浪商人成交")
+	assert_true(bool(cb.call(p, t, p.inventory.get_slot(0))), "右键流浪商人打开交易屏")
+	var tscreen: Control = Mc.hud._stack.back()
+	assert_eq(tscreen.screen_id, &"trade", "流浪商人栈顶 = trade")
+	tscreen.set("_player", p)
+	assert_true(bool((tscreen.trade_index(0) as Dictionary)["ok"]), "流浪商人第 1 条成交")
 	assert_eq(p.inventory.count_of(&"minecraft:sweet_berries"), 3, "发 3 甜浆果")
 	assert_eq(p.inventory.count_of(&"minecraft:wheat"), 0, "扣 5 小麦")
+	Mc.hud.close(tscreen)
 
 func test_zombie_villager_golden_apple_cures_into_real_villager() -> void:
 	Mc.clock.set_time_of_day(18000)

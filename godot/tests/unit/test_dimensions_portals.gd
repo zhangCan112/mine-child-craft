@@ -1,9 +1,18 @@
 extends GutTest
 
 const _Portal := preload("res://mc_engine/internal/portal_engine.gd")
+const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
+const _Adv := preload("res://mc_engine/internal/advancements_stats.gd")
+const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
+const _CustomMesher := preload("res://mc_engine/internal/custom_mesher.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _GenNether := preload("res://packs/vanilla/gen/nether_terrain.gd")
 const _GenEnd := preload("res://packs/vanilla/gen/end_terrain.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+
+const PORTAL := &"minecraft:nether_portal"
+const END_PORTAL := &"minecraft:end_portal"
 
 const SEED: int = 7
 const SLOT: int = 3
@@ -199,3 +208,239 @@ func test_nether_end_terrain_and_overworld_zero_write() -> void:
 			max_h = hv
 	assert_eq(max_h, 0,
 		"overworld 两个生成器零写入（高度图全 0）")
+
+func _mid(pos: Vector3i) -> Vector3:
+	return Vector3(pos) + Vector3(0.5, 0, 0.5)
+
+func _ignite_at(p: McPlayer, frame_pos: Vector3i, normal: Vector3) -> bool:
+	var hit := McRayHit.new()
+	hit.hit_kind = &"block"
+	hit.block_pos = frame_pos
+	hit.block = Mc.world.get_block(frame_pos)
+	hit.normal = normal
+	hit.position = _mid(frame_pos) + Vector3(0, 0.5, 0)
+	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:flint_and_steel", 1))
+	return _PortalRuntime.try_ignite(p, hit)
+
+func test_flint_ignites_portal_and_broken_frame_cascades() -> void:
+	Mc.world._begin(SEED)
+	for c in [Vector2i(0, 0), Vector2i(1, 0)]:
+		_empty_chunk(c.x, c.y)
+	var inner := _build_frame_x(9, 64, 4, 5, 0)
+	var p := FX.make_player(self, Vector3(8.5, 66, 3.5))
+	assert_false(_ignite_at(p, Vector3i(9, 65, 0), Vector3(-1, 0, 0)),
+		"点框外侧：外侧空气不成帧，不点火")
+	assert_true(_ignite_at(p, Vector3i(9, 65, 0), Vector3(1, 0, 0)), "打火石点框内侧：成帧点火")
+	Mc.clock._tick()
+	for x in range(10, 12):
+		for y in range(65, 68):
+			var st := Mc.world.get_block(Vector3i(x, y, 0))
+			assert_eq(st.def_id, PORTAL, "框内 %d,%d 填下界传送门" % [x, y])
+			assert_eq(str(st.get_prop(&"axis")), "x", "传送门轴向 x")
+	var portal_state := Mc.world.get_block(inner)
+	assert_false(_BlockShapes.boxes_for(portal_state).is_empty(), "decal：传送门可被射线选中")
+	var col = Mc.world._column_at(Vector2i(0, 0))
+	var sec = col.section_at(_Topo.section_of(65))
+	assert_true(_CustomMesher.sub_collision_boxes(sec).is_empty(), "decal：含传送门的区段无子碰撞盒")
+	var zero := func(_n: StringName, d: Variant) -> Variant:
+		return d
+	var zh := Mc.hooks.set_hook(&"rule", zero, -1)
+	assert_false(_PortalRuntime.try_ignite(p, McRayHit.new()), "零包规则：无点火物与门方块，不点火")
+	Mc.hooks.reset(zh)
+	Mc.world.edit(Vector3i(9, 68, 0), McBlockState.new())
+	Mc.clock._tick()
+	Mc.clock._tick()
+	assert_eq(Mc.world.get_block(inner).def_id, PORTAL, "拆掉角块：传送门保留")
+	Mc.world.edit(Vector3i(10, 68, 0), McBlockState.new())
+	for i in range(12):
+		Mc.clock._tick()
+	for x in range(10, 12):
+		for y in range(65, 68):
+			assert_true(Mc.world.get_block(Vector3i(x, y, 0)).is_air(),
+				"拆掉上边框：门块级联消失 %d,%d" % [x, y])
+	assert_eq(Mc.world.get_block(Vector3i(11, 64, 0)).def_id, &"minecraft:obsidian", "余下框块不受影响")
+
+func test_ender_eye_hook_fills_end_portal() -> void:
+	Mc.world._begin(SEED)
+	_empty_chunk(0, 0)
+	var p := FX.make_player(self, Vector3(8.5, 72, 8.5))
+	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:ender_eye", 12))
+	var use_cb := Mc.hooks.get_hook(&"use_block")
+	assert_true(use_cb.is_valid(), "use_block 钩子在位")
+	var center := Vector3i(8, 70, 8)
+	var frame := Mc.blocks.state(&"minecraft:end_portal_frame")
+	var used := 0
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			var on_x: bool = absi(dx) == 2
+			var on_z: bool = absi(dz) == 2
+			if on_x == on_z:
+				continue
+			var fp := center + Vector3i(dx, 0, dz)
+			Mc.world.edit(fp, frame)
+			used += 1
+			assert_true(bool(use_cb.call(fp, Mc.world.get_block(fp), p,
+				p.inventory.get_slot(p.selected_slot))), "第 %d 颗末影之眼嵌入 %s" % [used, str(fp)])
+			assert_eq(Mc.world.get_block(fp).get_prop(&"eye"), true, "框块 eye 属性翻真")
+	Mc.clock._tick()
+	Mc.clock._tick()
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			assert_eq(Mc.world.get_block(center + Vector3i(dx, 0, dz)).def_id, END_PORTAL,
+				"12 眼齐全：3×3 末地门生成 %d,%d" % [dx, dz])
+	assert_eq(p.inventory.count_of(&"minecraft:ender_eye"), 0, "末影之眼全部消耗")
+	assert_eq(Mc.world.get_block(center).get_prop(&"eye"), null, "末地门方块无 eye 属性")
+
+func _reload_real_pack() -> void:
+	Mc.packs.unload(&"vanilla")
+	assert_true(Mc.packs.load("res://packs/vanilla"), "重载 vanilla（真实生成器）")
+
+func _wait_until(cond: Callable, max_frames: int) -> bool:
+	for i in range(max_frames):
+		if bool(cond.call()):
+			return true
+		await get_tree().process_frame
+	return bool(cond.call())
+
+func _build_surface_portal(p: McPlayer) -> Vector3i:
+	var feet := _Topo.floor_pos(p.global_position)
+	var y0 := feet.y - 1
+	var bx := feet.x + 2
+	var bz := feet.z
+	var obs := Mc.blocks.state(&"minecraft:obsidian")
+	for x in range(bx, bx + 4):
+		for y in range(y0, y0 + 5):
+			var edge: bool = x == bx or x == bx + 3 or y == y0 or y == y0 + 4
+			Mc.world.edit(Vector3i(x, y, bz), obs if edge else McBlockState.new())
+	for x in range(bx + 1, bx + 3):
+		for dz: int in [-1, 1]:
+			for y in range(y0 + 1, y0 + 4):
+				Mc.world.edit(Vector3i(x, y, bz + dz), McBlockState.new())
+	return Vector3i(bx, y0, bz)
+
+func test_walk_in_portal_travels_to_nether_builds_return_and_survives_save_load() -> void:
+	_reload_real_pack()
+	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0})
+	var ok: bool = await Mc.game.start_world({"seed": 3, "view_radius": 2, "ready_radius": 1})
+	assert_true(ok, "start_world 真")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	var p: McPlayer = Mc.game.player
+	var frame := _build_surface_portal(p)
+	var inner := Vector3i(frame.x + 1, frame.y + 1, frame.z)
+	assert_true(_ignite_at(p, Vector3i(frame.x, frame.y + 1, frame.z), Vector3(1, 0, 0)),
+		"打火石点燃地表门框")
+	await FX.push_ticks(self, 2)
+	assert_eq(Mc.world.get_block(inner).def_id, PORTAL, "门内生成下界传送门方块")
+	assert_false(_Adv.has_advancement(&"enter_nether"), "穿梭前入下界进度未解锁")
+	var rt = Mc.world._portal
+	p.global_position = _mid(inner)
+	for i in range(30):
+		rt.process_tick()
+	assert_eq(Mc.world.current_layer(), &"overworld", "停留不足 portal_stay_ticks 不穿梭")
+	assert_eq(rt.stay_ticks(), 30, "停留计数累计")
+	for i in range(30):
+		rt.process_tick()
+	assert_true(rt.is_busy(), "停留满 60 刻：穿梭开始")
+	assert_eq(Mc.world.current_layer(), &"nether", "当刻已切到下界层")
+	var arrived: bool = await _wait_until(func() -> bool:
+		return not rt.is_busy(), 1800)
+	assert_true(arrived, "下界目的地就绪，穿梭流程结束")
+	assert_eq(Mc.world.current_layer(), &"nether", "踩门后活动层 = nether")
+	assert_true(_Adv.has_advancement(&"enter_nether"), "入下界进度解锁")
+	var mapped := _Portal.map_nether_pos(_mid(inner), &"overworld", &"nether")
+	assert_almost_eq(p.global_position.x, mapped.x, 16.5, "落点在 8:1 映射点附近 x")
+	assert_almost_eq(p.global_position.z, mapped.z, 16.5, "落点在 8:1 映射点附近 z")
+	var feet := _Topo.floor_pos(p.global_position)
+	assert_eq(Mc.world.get_block(feet).def_id, PORTAL, "玩家落在自动搭建的返回门内")
+	assert_eq(Mc.world.get_block(feet + Vector3i(0, 1, 0)).def_id, PORTAL, "返回门高于一格")
+	assert_eq(Mc.world.get_block(feet + Vector3i(0, -1, 0)).def_id, &"minecraft:obsidian", "返回门底框黑曜石")
+	assert_true(Mc.world.get_block(feet + Vector3i(1, 0, 0)).def_id == PORTAL
+		or Mc.world.get_block(feet + Vector3i(-1, 0, 0)).def_id == PORTAL, "返回门宽两格")
+	assert_true(rt.in_cooldown(), "抵达后进入冷却")
+	var stand := p.global_position
+	assert_true(await Mc.save.save(SLOT), "下界活动时存档")
+	assert_true(await Mc.game.end_world(false), "end_world")
+	assert_true(await Mc.game.start_world({"seed": 3, "save_slot": SLOT, "view_radius": 2,
+		"ready_radius": 1}), "读档开局")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	assert_eq(Mc.world.current_layer(), &"nether", "读档后活动层 = nether")
+	p = Mc.game.player
+	assert_almost_eq(p.global_position.x, stand.x, 0.01, "玩家 x 随存档恢复")
+	assert_almost_eq(p.global_position.z, stand.z, 0.01, "玩家 z 随存档恢复")
+	assert_eq(Mc.world.get_block(_Topo.floor_pos(p.global_position)).def_id, PORTAL,
+		"返回门方块随下界列存读档恢复")
+	rt = Mc.world._portal
+	for i in range(60):
+		rt.process_tick()
+	assert_true(rt.is_busy(), "读档后踩返回门：穿梭开始")
+	assert_eq(Mc.world.current_layer(), &"overworld", "返回门通向主世界")
+	arrived = await _wait_until(func() -> bool:
+		return not rt.is_busy(), 1800)
+	assert_true(arrived, "主世界返回流程结束")
+	assert_eq(Mc.world.current_layer(), &"overworld", "踩返回门回到主世界")
+	assert_almost_eq(p.global_position.x, float(inner.x) + 1.0, 1.01, "回到主世界原传送门 x")
+	assert_almost_eq(p.global_position.z, float(inner.z) + 0.5, 0.01, "回到主世界原传送门 z")
+	assert_eq(Mc.world.get_block(_Topo.floor_pos(p.global_position)).def_id, PORTAL,
+		"主世界原传送门从非活跃层恢复且复用（不另建门）")
+	assert_eq(Mc.world.get_block(Vector3i(frame.x + 1, frame.y + 4, frame.z)).def_id,
+		&"minecraft:obsidian", "主世界原门框完好在原位")
+	assert_eq(Mc.world.get_block(Vector3i(frame.x, frame.y + 2, frame.z)).def_id,
+		&"minecraft:obsidian", "主世界原门框左立柱在原位")
+	Mc.hooks.reset(h)
+
+func test_end_portal_travel_to_end_and_back_to_spawn() -> void:
+	_reload_real_pack()
+	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0,
+		"bosses": {}})
+	var ok: bool = await Mc.game.start_world({"seed": 5, "view_radius": 2, "ready_radius": 1})
+	assert_true(ok, "start_world 真")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	var p: McPlayer = Mc.game.player
+	var spawn := Mc.world.spawn_point
+	var feet := _Topo.floor_pos(p.global_position)
+	var center := Vector3i(feet.x + 3, feet.y, feet.z + 3)
+	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:ender_eye", 12))
+	var use_cb := Mc.hooks.get_hook(&"use_block")
+	var frame := Mc.blocks.state(&"minecraft:end_portal_frame")
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			var on_x: bool = absi(dx) == 2
+			var on_z: bool = absi(dz) == 2
+			var fp := center + Vector3i(dx, 0, dz)
+			if on_x == on_z:
+				Mc.world.edit(fp, McBlockState.new())
+				continue
+			Mc.world.edit(fp, frame)
+			assert_true(bool(use_cb.call(fp, Mc.world.get_block(fp), p,
+				p.inventory.get_slot(p.selected_slot))), "末影之眼嵌入 %s" % str(fp))
+	await FX.push_ticks(self, 2)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			assert_eq(Mc.world.get_block(center + Vector3i(dx, 0, dz)).def_id, END_PORTAL,
+				"实机世界：12 眼齐全生成 3×3 末地门 %d,%d" % [dx, dz])
+	assert_eq(p.inventory.count_of(&"minecraft:ender_eye"), 0, "末影之眼全部消耗")
+	var rt = Mc.world._portal
+	p.global_position = _mid(center) + Vector3(0, 0.5, 0)
+	rt.process_tick()
+	assert_true(rt.is_busy(), "踩入末地门立即穿梭")
+	assert_eq(Mc.world.current_layer(), &"the_end", "活动层 = the_end")
+	var arrived: bool = await _wait_until(func() -> bool:
+		return not rt.is_busy(), 1800)
+	assert_true(arrived, "末地主岛就绪，穿梭流程结束")
+	var ef := _Topo.floor_pos(p.global_position)
+	assert_true(absi(ef.x - 8) <= 1 and absi(ef.z - 8) <= 1, "落点在 end_entry 附近 %s" % str(ef))
+	assert_eq(Mc.world.get_block(ef + Vector3i(0, -1, 0)).def_id, &"minecraft:end_stone",
+		"落在末地主岛末地石上")
+	assert_true(Mc.world.get_block(ef).is_air(), "落点上方两格净空")
+	assert_true(Mc.world.get_block(ef + Vector3i(0, 1, 0)).is_air(), "落点上方净空")
+	Mc.world.edit(ef, Mc.blocks.state(END_PORTAL))
+	for i in range(80 + 1):
+		rt.process_tick()
+	assert_eq(Mc.world.current_layer(), &"overworld", "末地里踩末地门回到主世界")
+	arrived = await _wait_until(func() -> bool:
+		return not rt.is_busy(), 1800)
+	assert_true(arrived, "回主世界流程结束")
+	assert_lt(p.global_position.distance_to(spawn), 3.0, "回到世界出生点 %s" % str(spawn))
+	assert_eq(Mc.world.get_block(_Topo.floor_pos(p.global_position) + Vector3i(0, -1, 0)).def_id,
+		Mc.world.get_block(_Topo.floor_pos(spawn) + Vector3i(0, -1, 0)).def_id, "出生点地面一致")
+	Mc.hooks.reset(h)

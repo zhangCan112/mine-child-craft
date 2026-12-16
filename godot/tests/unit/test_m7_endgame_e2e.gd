@@ -46,14 +46,16 @@ func test_m7_blocks_registered_and_atlas_fourth_wave() -> void:
 	assert_true(atlas_v is JSON, "block_atlas.json 可加载")
 	var atlas: Dictionary = (atlas_v as JSON).data
 	var meta: Dictionary = atlas["_meta"]
-	assert_eq(int(meta["grid"]), 16, "图集 grid 保持 16")
-	assert_true(int(meta["slots"]) <= 256, "图集总槽 ≤ 256（实际 %d）" % int(meta["slots"]))
-	assert_eq(atlas.size() - 1, 102, "图集映射恰 102 块（98 既有 + 4 功能站新增）")
+	assert_eq(int(meta["grid"]), 32, "图集 grid 保持 32（512²）")
+	assert_true(int(meta["slots"]) <= 1024, "图集总槽 ≤ 1024（实际 %d）" % int(meta["slots"]))
+	assert_eq(atlas.size() - 1, 186, "图集映射恰 186 块（98 既有 + 4 功能站 + 72 结构模板方块 + 11 传送门/红石方块 + 1 凋灵骷髅头颅）")
 	for id in M7_BLOCKS:
 		assert_true(atlas.has(String(id)), "图集第四波含 " + String(id))
 		var entry: Dictionary = atlas[String(id)]
 		assert_gt(entry.size(), 0, String(id) + " 有贴图槽")
 		for slot: String in entry.keys():
+			if slot == "states":
+				continue
 			var rect: Array = entry[slot]
 			assert_eq(rect.size(), 4, "%s %s 槽为四元矩形" % [String(id), slot])
 			for v: Variant in rect:

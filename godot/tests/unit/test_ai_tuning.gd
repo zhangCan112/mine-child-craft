@@ -69,6 +69,7 @@ func test_03_per_entity_and_override_layering() -> void:
 	})
 	var z := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
 	var c := Mc.entities.spawn(&"minecraft:cow", Vector3(6.5, 0.1, 4.5))
+	z.data["baby"] = false
 	assert_almost_eq(_AiTuning.move_scale(z), 1.0, 0.0001, "僵尸覆写回 1.0 敏捷档")
 	assert_almost_eq(_AiTuning.reaction_scale(z), 2.0, 0.0001, "僵尸反应 2.0")
 	assert_eq(_AiTuning.eval_interval(z, 2), 1, "反应 2.0 → 每 1 tick 决策")
@@ -82,6 +83,27 @@ func test_03_per_entity_and_override_layering() -> void:
 	z.data["ai_speed_scale"] = 0.5
 	assert_almost_eq(_AiTuning.move_scale(z), 0.75, 0.0001, "单实体总控与分项乘积叠加")
 	assert_almost_eq(_AiTuning.reaction_scale(z), 1.0, 0.0001, "单实体总控同步缩放反应")
+
+func test_05_rule_snapshot_follows_rehooked_rules_within_same_tick() -> void:
+	assert_true(Mc.packs.load("res://packs/vanilla"), "载入 vanilla")
+	FX.put_column()
+	FX.fill_floor(self)
+	_rule_handle = FX.push_rules({"ai_speed_scale": 1.0, "ai_move_speed_scale": 1.0,
+		"ai_entity_overrides": {}})
+	var z1 := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
+	z1.data["baby"] = false
+	z1._wish = Vector3(1, 0, 0)
+	z1._integrate()
+	assert_almost_eq(z1.velocity.x, 0.23 * 20.0, 0.1, "倍率 1.0 → 4.6")
+	FX.pop_rules(_rule_handle)
+	_rule_handle = FX.push_rules({"ai_speed_scale": 1.0, "ai_move_speed_scale": 0.5,
+		"ai_entity_overrides": {}})
+	var z2 := Mc.entities.spawn(&"minecraft:zombie", Vector3(6.5, 0.1, 4.5))
+	z2.data["baby"] = false
+	z2._wish = Vector3(1, 0, 0)
+	z2._integrate()
+	assert_almost_eq(z2.velocity.x, 0.23 * 0.5 * 20.0, 0.1,
+		"同一 tick 内换了规则钩子：新实体须按新倍率（2.3），不得沿用上一份规则快照")
 
 func test_04_reaction_cadence_and_goal_cooldown_orthogonal() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "载入 vanilla")

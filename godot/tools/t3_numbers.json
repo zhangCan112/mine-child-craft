@@ -11,6 +11,8 @@
     "23.5": "lethal_fall", "0.05": "exhaustion_jump", "0.005": "exhaustion_mine"
   },
   "file_allow": {
+    "godot/mc_engine/internal/chunk_view.gd": { "2654435761": "区段着色查找表槽位的乘法散列常数（Knuth 2^32/φ；与 chunk_material.gdshader / chunk_translucent.gdshader 顶点着色器逐位一致），结构常量非玩法数值", "0xFFFFFFFF": "散列乘法截断到 32 位的掩码（与着色器 uint 乘法回绕同口径），结构常量非玩法数值" },
+    "godot/mc_engine/internal/weather.gd": { "32.0": "雨丝四边形宽度 1/32 格，表现常量非玩法数值", "0.75": "雨丝四边形高度 3/4 格，表现常量非玩法数值" },
     "godot/mc_engine/internal/light_engine.gd": { "2147483648": "INT32_MIN 高度图哨兵（未加载邻格不抬高 hi；票 R2-03）", "64": "BFS 每弹出 64 格查一次切片预算（剖析结构常量，非玩法数值；票 R2-13）" },
     "godot/mc_engine/internal/spawn_engine.gd": {
       "12": "刷怪轮转切片 N：每列 ≤ 12 刻被扫一次（性能结构常量，非玩法数值；票 R2-03）",
@@ -91,10 +93,12 @@
       "0.5": "身格中点结构常量（hitbox.y × 0.5，W9-03 水生判水；global 已含，按票契约 3 显式登记）"
     },
     "godot/mc_engine/internal/nav_grid.gd": {
-      "48": "寻路网格 48×48 = 实体区块 ±1（票 W7-02 契约 5 结构常量）",
       "64": "路径点上限 64（结构上 ≤ 64 格即满足 2 ms 预算，票 W7-02 契约 5）",
-      "0.3": "路点出列距 0.3 格（票 W7-02 契约 5 结构常量）",
-      "8": "地面扫描带半径 ±8 格（票 W7-02 契约 5 结构常量，M1 平原无洞穴只扫近带）"
+      "0.3": "路点出列距 0.3 格（票 W7-02 契约 5 结构常量）"
+    },
+    "godot/mc_engine/internal/nav_scan.gd": {
+      "48": "寻路网格 48×48 = 实体区块 ±1（票 W7-02 契约 5 结构常量；列扫描与几何常量从 nav_grid.gd 搬入）",
+      "8": "地面扫描带半径 ±8 格（票 W7-02 契约 5 结构常量，M1 平原无洞穴只扫近带；随列扫描搬入）"
     },
     "godot/mc_engine/public/mc_inventory.gd": {
       "36": "玩家背包缺省格数 36（0–8 快捷栏 + 9–35 主格，票 W2-02 契约，§5.5 预批）"
@@ -192,7 +196,21 @@
       "48": "触屏下安全边距 48 / 触控按钮最小 48 GUI px（规格 §6.2 S-24 / §6.1 Bedrock 注，票 W10-02 契约 5）",
       "13": "触屏心 / 腿行 y = hotbar.y − 13（规格 §6.1 Bedrock 行「同」，票 W10-02 契约 5）",
       "10": "触屏气泡行在心行上 10 px（票 W10-02 契约 7）",
-      "28": "触屏屏幕主格 / 快捷栏行槽 28 px（9×28 = 252 ≤ 安全区宽 272，票 W10-03 契约 1）"
+      "28": "触屏屏幕主格 / 快捷栏行槽 28 px（9×28 = 252 ≤ 安全区宽 272，票 W10-03 契约 1）",
+      "12": "桌面 Boss 条行 y = 12（HUD 设计常量，非玩法数值；HUD 完备化）",
+      "29": "副手槽底图 29×24（HUD 设计常量，非玩法数值；HUD 完备化）"
+    },
+    "godot/mc_engine/internal/hud/hud_armor.gd": {
+      "10": "10 枚盔甲图标循环（规格 §6.1 结构常量，非玩法数值；HUD 完备化）"
+    },
+    "godot/mc_engine/internal/hud/hud_trade.gd": {
+      "5": "村民交易等级上限 5 级钳位（与 villager_raid._LEVEL_XP 同口径的结构常量，非玩法数值；HUD 完备化）"
+    },
+    "godot/mc_engine/internal/hud/hud_creative.gd": {
+      "9": "桌面目录 9 列（规格 §6.1 快捷栏同宽 9 槽，HUD 结构常量；HUD 完备化）",
+      "5": "触屏目录 5 列（48 px 格 × 5 = 240 ≤ 安全区宽 272，HUD 结构常量；HUD 完备化）",
+      "18": "桌面目录格 18 px（规格 §6.1 通用几何，非玩法数值；HUD 完备化）",
+      "48": "触屏目录格 48 px（规格 §6.2 触控目标最小 48，HUD 结构常量；HUD 完备化）"
     },
     "godot/mc_engine/internal/hud/hud_hotbar.gd": {
       "9": "快捷栏 9 槽循环（规格 §6.1 结构常量，票 W4-01 契约 4）"

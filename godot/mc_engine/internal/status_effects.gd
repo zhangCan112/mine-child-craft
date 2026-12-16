@@ -41,12 +41,44 @@ const _EMPTY_MODS := {
 	"damage_add": 0,
 	"damage_taken_mult": 1.0,
 	"mining_mult": 1.0,
+	"haste_level": 0,
+	"fatigue_level": 0,
 	"jump_add": 0,
 	"hunger_exhaust": 0,
 	"fire_immune": false,
 	"water_breathing": false,
 	"slow_fall": false,
+	"invisible": false,
+	"night_vision": false,
+	"absorption": 0,
 }
+
+static func mining_levels(store: Dictionary) -> Vector2i:
+	if store.is_empty():
+		return Vector2i.ZERO
+	var table_v: Variant = _Rule.value(&"status_effects")
+	if not (table_v is Dictionary):
+		return Vector2i.ZERO
+	var table: Dictionary = table_v
+	var haste := 0
+	var fatigue := 0
+	for k: Variant in store.keys():
+		var e: Dictionary = store[k]
+		var def_v: Variant = table.get(k, null)
+		if not (def_v is Dictionary):
+			def_v = table.get(String(k), null)
+		if not (def_v is Dictionary):
+			continue
+		var def: Dictionary = def_v
+		if not def.has("mining_per_level"):
+			continue
+		var mpl := float(def["mining_per_level"])
+		var lv := int(e.get("amplifier", 0)) + 1
+		if mpl > 0:
+			haste += lv
+		elif mpl < 0:
+			fatigue += lv
+	return Vector2i(haste, fatigue)
 
 static func tick_host(store: Dictionary, host: Node, tick_n: int, is_player: bool) -> Dictionary:
 	if store.is_empty():
@@ -73,8 +105,6 @@ static func tick_host(store: Dictionary, host: Node, tick_n: int, is_player: boo
 			store[k] = e
 	for g: StringName in gone:
 		store.erase(g)
-	if host != null:
-		_prune(store, table, host, is_player)
 	return mods
 
 static func _apply(id: StringName, e: Dictionary, def: Dictionary, host: Node,
@@ -84,8 +114,12 @@ static func _apply(id: StringName, e: Dictionary, def: Dictionary, host: Node,
 		mods["speed_mult"] = float(mods.get("speed_mult", 1.0)) \
 			+ float(def["speed_per_level"]) * lf
 	if def.has("mining_per_level"):
-		mods["mining_mult"] = float(mods.get("mining_mult", 1.0)) \
-			+ float(def["mining_per_level"]) * lf
+		var mpl := float(def["mining_per_level"])
+		mods["mining_mult"] = float(mods.get("mining_mult", 1.0)) + mpl * lf
+		if mpl > 0:
+			mods["haste_level"] = int(mods.get("haste_level", 0)) + int(lf)
+		elif mpl < 0:
+			mods["fatigue_level"] = int(mods.get("fatigue_level", 0)) + int(lf)
 	if def.has("damage_add_per_level"):
 		mods["damage_add"] = float(mods.get("damage_add", 0)) \
 			+ float(def["damage_add_per_level"]) * lf
@@ -102,7 +136,7 @@ static func _apply(id: StringName, e: Dictionary, def: Dictionary, host: Node,
 		mods["water_breathing"] = true
 	if def.has("slow_fall"):
 		mods["slow_fall"] = true
-	_mark(host, def, lf, is_player, mods)
+	_mark(def, lf, is_player, mods)
 	if def.has("instant_heal"):
 		_heal(host, float(def["instant_heal"]) * lf)
 		gone.append(id)
@@ -137,42 +171,47 @@ static func _hurt(host: Node, amount: float, min_hp: float) -> void:
 		return
 	host.call("damage", minf(amount, room), {"kind": &"magic"})
 
-static func _mark(host: Node, def: Dictionary, lf: float, is_player: bool,
-		mods: Dictionary) -> void:
-	var d_v: Variant = host.get("data")
-	if not (d_v is Dictionary):
-		d_v = {}
-	var d := d_v as Dictionary
+static func _mark(def: Dictionary, lf: float, is_player: bool, mods: Dictionary) -> void:
 	if bool(def.get("invisible", false)):
-		d["invisible"] = true
+		mods["invisible"] = true
 	if bool(def.get("night_vision", false)):
-		d["night_vision"] = true
+		mods["night_vision"] = true
 	if is_player and def.has("exhaust_per_tick"):
 		mods["hunger_exhaust"] = float(mods.get("hunger_exhaust", 0)) \
 			+ float(def["exhaust_per_tick"]) * lf
 	if def.has("shield_per_level"):
-		d["absorption"] = maxf(float(d.get("absorption", 0)),
+		mods["absorption"] = maxf(float(mods.get("absorption", 0)),
 			float(def["shield_per_level"]) * lf)
 
-static func _prune(store: Dictionary, table: Dictionary, host: Node, is_player: bool) -> void:
-	var d_v: Variant = host.get("data")
-	if not (d_v is Dictionary):
-		return
-	var d := d_v as Dictionary
-	if not _any_def(store, table, "invisible"):
-		d.erase("invisible")
-	if not _any_def(store, table, "night_vision"):
-		d.erase("night_vision")
-	if is_player and not _any_def(store, table, "exhaust_per_tick"):
-		d.erase("hunger_exhaust")
-	if not _any_def(store, table, "shield_per_level"):
-		d.erase("absorption")
-
-static func _any_def(store: Dictionary, table: Dictionary, key: String) -> bool:
-	for k: Variant in store.keys():
-		var def_v: Variant = table.get(k, null)
-		if not (def_v is Dictionary):
-			def_v = table.get(String(k), null)
-		if def_v is Dictionary and (def_v as Dictionary).has(key):
+static func invisible(effects: Variant) -> bool:
+	var table := _table()
+	if table.is_empty():
+		return false
+	var list: Array = effects.keys() if effects is Dictionary else (effects if effects is Array else [])
+	for v: Variant in list:
+		var id: Variant = (v as Dictionary).get("id", "") if v is Dictionary else v
+		if _def_of(table, StringName(String(id))).has("invisible"):
 			return true
 	return false
+
+static func shield_for(id: StringName, amplifier: int) -> float:
+	var def := _def_of(_table(), id)
+	if not def.has("shield_per_level"):
+		return 0
+	return float(def["shield_per_level"]) * float(maxi(amplifier, 0) + 1)
+
+static func is_instant(id: StringName) -> bool:
+	var def := _def_of(_table(), id)
+	return def.has("instant_heal") or def.has("instant_damage")
+
+static func _table() -> Dictionary:
+	var table_v: Variant = _Rule.value(&"status_effects")
+	return table_v if table_v is Dictionary else {}
+
+static func _def_of(table: Dictionary, id: StringName) -> Dictionary:
+	if table.is_empty():
+		return {}
+	var def_v: Variant = table.get(id, null)
+	if not (def_v is Dictionary):
+		def_v = table.get(String(id), null)
+	return def_v if def_v is Dictionary else {}

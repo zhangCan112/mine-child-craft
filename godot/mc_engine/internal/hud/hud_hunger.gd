@@ -1,34 +1,22 @@
-extends Control
-
-const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
+extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 @export var tex_container: Texture2D = null
 @export var tex_full: Texture2D = null
 @export var tex_half: Texture2D = null
 
-@export var touch_layout := false
-
-var _player = null
 var _cells: Array[TextureRect] = []
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _build() -> void:
 	for i in range(10):
 		var cell := TextureRect.new()
 		add_child(cell)
 		_cells.append(cell)
-	get_viewport().size_changed.connect(_layout)
-	_layout()
 
-func bind(player) -> void:
-	_player = player
-	if player == null:
-		return
+func _wire(player) -> void:
 	player.stats_changed.connect(_refresh)
-	_refresh()
 
 func _layout() -> void:
-	var c := get_viewport().get_visible_rect().size
+	var c := _canvas()
 	for i in range(_cells.size()):
 		var r := _Layout.touch_food_rect(c, i) if touch_layout else _Layout.food_rect(c, i)
 		_cells[i].position = r.position

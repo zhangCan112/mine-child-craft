@@ -50,7 +50,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "grass"
+    "sound_group": "gravel"
   },
   {
     "id": "minecraft:grass_block",
@@ -159,7 +159,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -663,7 +663,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "wood"
   },
   {
     "id": "minecraft:oak_sapling",
@@ -686,7 +686,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "wood"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:short_grass",
@@ -712,7 +712,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "wood"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:dead_bush",
@@ -738,7 +738,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "wood"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:dandelion",
@@ -762,7 +762,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:poppy",
@@ -786,7 +786,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:blue_orchid",
@@ -810,7 +810,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:allium",
@@ -834,7 +834,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:oxeye_daisy",
@@ -858,7 +858,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:cornflower",
@@ -882,7 +882,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:lily_of_the_valley",
@@ -906,7 +906,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:glass",
@@ -1111,7 +1111,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:gold_block",
@@ -1137,7 +1137,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:diamond_block",
@@ -1162,7 +1162,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:bookshelf",
@@ -1209,7 +1209,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:chest",
@@ -1334,6 +1334,10 @@
       "open": [
         false,
         true
+      ],
+      "half": [
+        "lower",
+        "upper"
       ]
     },
     "tags": [
@@ -1447,7 +1451,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "wool"
   },
   {
     "id": "minecraft:cactus",
@@ -1471,7 +1475,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "wool"
   },
   {
     "id": "minecraft:powder_snow",
@@ -1498,7 +1502,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "snow"
   },
   {
     "id": "minecraft:deepslate",
@@ -1524,7 +1528,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "deepslate"
   },
   {
     "id": "minecraft:red_sand",
@@ -1553,7 +1557,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "grass"
+    "sound_group": "sand"
   },
   {
     "id": "minecraft:podzol",
@@ -1636,7 +1640,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -1691,7 +1695,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -1746,7 +1750,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -1801,7 +1805,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -1856,7 +1860,7 @@
     "tint": true,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -1881,7 +1885,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:redstone_lamp",
@@ -1909,7 +1913,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "glass"
   },
   {
     "id": "minecraft:lever",
@@ -1930,14 +1934,14 @@
     "is_fluid": false,
     "is_replaceable": false,
     "support": "floor",
-    "hitbox": "none",
-    "render_kind": "cross",
+    "hitbox": "decal:lever",
+    "render_kind": "custom",
     "visual": null,
     "variants": [],
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "wood"
   },
   {
     "id": "minecraft:piston",
@@ -2030,7 +2034,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "slime"
   },
   {
     "id": "minecraft:honey_block",
@@ -2054,7 +2058,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "honey"
   },
   {
     "id": "minecraft:hopper",
@@ -2086,7 +2090,7 @@
     "tint": false,
     "inventory_size": 5,
     "screen": "hopper",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:dispenser",
@@ -2117,7 +2121,7 @@
     "tint": false,
     "inventory_size": 9,
     "screen": "dispenser",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:dropper",
@@ -2148,11 +2152,16 @@
     "tint": false,
     "inventory_size": 9,
     "screen": "dropper",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:rail",
-    "properties": {},
+    "properties": {
+      "axis": [
+        "z",
+        "x"
+      ]
+    },
     "tags": [
       "minecraft:rails"
     ],
@@ -2164,18 +2173,27 @@
     "is_fluid": false,
     "is_replaceable": false,
     "support": "floor",
-    "hitbox": "none",
-    "render_kind": "cross",
+    "hitbox": "decal:rail",
+    "render_kind": "custom",
     "visual": null,
     "variants": [],
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:powered_rail",
-    "properties": {},
+    "properties": {
+      "axis": [
+        "z",
+        "x"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
     "tags": [
       "minecraft:rails"
     ],
@@ -2187,18 +2205,27 @@
     "is_fluid": false,
     "is_replaceable": false,
     "support": "floor",
-    "hitbox": "none",
-    "render_kind": "cross",
+    "hitbox": "decal:rail",
+    "render_kind": "custom",
     "visual": null,
     "variants": [],
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:detector_rail",
-    "properties": {},
+    "properties": {
+      "axis": [
+        "z",
+        "x"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
     "tags": [
       "minecraft:rails"
     ],
@@ -2210,14 +2237,14 @@
     "is_fluid": false,
     "is_replaceable": false,
     "support": "floor",
-    "hitbox": "none",
-    "render_kind": "cross",
+    "hitbox": "decal:rail",
+    "render_kind": "custom",
     "visual": null,
     "variants": [],
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "metal"
   },
   {
     "id": "minecraft:netherrack",
@@ -2242,7 +2269,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "nether"
   },
   {
     "id": "minecraft:soul_sand",
@@ -2292,7 +2319,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "glass"
   },
   {
     "id": "minecraft:nether_bricks",
@@ -2338,7 +2365,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "nether"
   },
   {
     "id": "minecraft:end_stone",
@@ -2367,9 +2394,15 @@
   },
   {
     "id": "minecraft:end_portal_frame",
-    "properties": {},
+    "properties": {
+      "eye": [
+        false,
+        true
+      ]
+    },
     "tags": [
       "minecraft:dragon_immune",
+      "minecraft:end_portal_frame",
       "minecraft:features_cannot_replace",
       "minecraft:wither_immune"
     ],
@@ -2442,7 +2475,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "wood"
+    "sound_group": "grass"
   },
   {
     "id": "minecraft:beehive",
@@ -2499,7 +2532,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "wood"
+    "sound_group": "bamboo"
   },
   {
     "id": "minecraft:turtle_egg",
@@ -2532,7 +2565,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone"
+    "sound_group": "sand"
   },
   {
     "id": "minecraft:creaking_heart",
@@ -2636,7 +2669,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "",
-    "sound_group": "stone",
+    "sound_group": "grass",
     "cull_self": false
   },
   {
@@ -2690,7 +2723,7 @@
     "tint": false,
     "inventory_size": 0,
     "screen": "anvil",
-    "sound_group": "stone"
+    "sound_group": "anvil"
   },
   {
     "id": "minecraft:grindstone",
@@ -2743,6 +2776,2429 @@
     "tint": false,
     "inventory_size": 5,
     "screen": "brewing",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:barrel",
+    "properties": {},
+    "tags": [
+      "minecraft:guarded_by_piglins",
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 27,
+    "screen": "chest",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:bell",
+    "properties": {
+      "attach": [
+        "floor",
+        "ceiling"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 5,
+    "blast_resistance": 5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "bell",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "anvil"
+  },
+  {
+    "id": "minecraft:birch_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:blast_furnace",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "lit": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3.5,
+    "blast_resistance": 3.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": 13,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 3,
+    "screen": "furnace",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:bricks",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cartography_table",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:carved_pumpkin",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:enderman_holdable",
+      "minecraft:mineable/axe",
+      "minecraft:sword_efficient"
+    ],
+    "hardness": 1,
+    "blast_resistance": 1,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:chiseled_stone_bricks",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stone_bricks"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cracked_stone_bricks",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stone_bricks"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:mossy_stone_bricks",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stone_bricks"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stone_bricks",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stone_bricks"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:polished_andesite",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:smooth_stone",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:terracotta",
+    "properties": {},
+    "tags": [
+      "minecraft:badlands_terracotta",
+      "minecraft:mineable/pickaxe",
+      "minecraft:terracotta"
+    ],
+    "hardness": 1.25,
+    "blast_resistance": 4.2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:white_terracotta",
+    "properties": {},
+    "tags": [
+      "minecraft:badlands_terracotta",
+      "minecraft:mineable/pickaxe",
+      "minecraft:terracotta"
+    ],
+    "hardness": 1.25,
+    "blast_resistance": 4.2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:white_wool",
+    "properties": {},
+    "tags": [
+      "minecraft:wool"
+    ],
+    "hardness": 0.8,
+    "blast_resistance": 0.8,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:yellow_wool",
+    "properties": {},
+    "tags": [
+      "minecraft:wool"
+    ],
+    "hardness": 0.8,
+    "blast_resistance": 0.8,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:cobblestone_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:dark_oak_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:mossy_cobblestone_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:smooth_stone_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:spruce_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:stone_brick_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stone_slab",
+    "properties": {
+      "type": [
+        "bottom",
+        "top",
+        "double"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:slabs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "slab",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cobblestone_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stairs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:dark_oak_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_stairs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:mossy_cobblestone_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stairs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:spruce_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_stairs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:stone_brick_stairs",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:stairs"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "stairs",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cobblestone_wall",
+    "properties": {
+      "type": [
+        "post",
+        "x",
+        "z",
+        "cross"
+      ]
+    },
+    "tags": [
+      "minecraft:walls"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "wall",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:mossy_cobblestone_wall",
+    "properties": {
+      "type": [
+        "post",
+        "x",
+        "z",
+        "cross"
+      ]
+    },
+    "tags": [
+      "minecraft:walls"
+    ],
+    "hardness": 2,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "wall",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stone_brick_wall",
+    "properties": {
+      "type": [
+        "post",
+        "x",
+        "z",
+        "cross"
+      ]
+    },
+    "tags": [
+      "minecraft:walls"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "wall",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:cobweb",
+    "properties": {},
+    "tags": [
+      "minecraft:fall_damage_resetting"
+    ],
+    "hardness": 4,
+    "blast_resistance": 4,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:composter",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 0.6,
+    "blast_resistance": 0.6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "composter",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_fence",
+    "properties": {},
+    "tags": [
+      "minecraft:wooden_fences"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "fence",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dirt_path",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/shovel"
+    ],
+    "hardness": 0.65,
+    "blast_resistance": 0.65,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "path",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:farmland",
+    "properties": {
+      "moisture": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "tags": [
+      "minecraft:big_dripleaf_placeable",
+      "minecraft:mineable/shovel"
+    ],
+    "hardness": 0.6,
+    "blast_resistance": 0.6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "path",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "gravel"
+  },
+  {
+    "id": "minecraft:fletching_table",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:glass_pane",
+    "properties": {
+      "axis": [
+        "x",
+        "z"
+      ]
+    },
+    "tags": [],
+    "hardness": 0.3,
+    "blast_resistance": 0.3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "pane",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "glass"
+  },
+  {
+    "id": "minecraft:white_stained_glass_pane",
+    "properties": {
+      "axis": [
+        "x",
+        "z"
+      ]
+    },
+    "tags": [],
+    "hardness": 0.3,
+    "blast_resistance": 0.3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "pane",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "glass"
+  },
+  {
+    "id": "minecraft:yellow_stained_glass_pane",
+    "properties": {
+      "axis": [
+        "x",
+        "z"
+      ]
+    },
+    "tags": [],
+    "hardness": 0.3,
+    "blast_resistance": 0.3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "pane",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "glass"
+  },
+  {
+    "id": "minecraft:green_carpet",
+    "properties": {},
+    "tags": [
+      "minecraft:wool_carpets"
+    ],
+    "hardness": 0.1,
+    "blast_resistance": 0.1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "carpet",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:light_gray_carpet",
+    "properties": {},
+    "tags": [
+      "minecraft:wool_carpets"
+    ],
+    "hardness": 0.1,
+    "blast_resistance": 0.1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "carpet",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:red_carpet",
+    "properties": {},
+    "tags": [
+      "minecraft:wool_carpets"
+    ],
+    "hardness": 0.1,
+    "blast_resistance": 0.1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "carpet",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:white_carpet",
+    "properties": {},
+    "tags": [
+      "minecraft:wool_carpets"
+    ],
+    "hardness": 0.1,
+    "blast_resistance": 0.1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "carpet",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:yellow_carpet",
+    "properties": {},
+    "tags": [
+      "minecraft:wool_carpets"
+    ],
+    "hardness": 0.1,
+    "blast_resistance": 0.1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "carpet",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:hay_block",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:iron_bars",
+    "properties": {
+      "type": [
+        "post",
+        "x",
+        "z",
+        "cross"
+      ]
+    },
+    "tags": [
+      "minecraft:dragon_immune",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 5,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "bars",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:lectern",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "lectern",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:loom",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:magma_block",
+    "properties": {},
+    "tags": [
+      "minecraft:infiniburn_overworld",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 3,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:oak_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_wall_sign",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:wall_signs"
+    ],
+    "hardness": 1,
+    "blast_resistance": 1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "sign",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:potted_cactus",
+    "properties": {},
+    "tags": [
+      "minecraft:flower_pots"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:potted_dandelion",
+    "properties": {},
+    "tags": [
+      "minecraft:flower_pots"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:pumpkin",
+    "properties": {},
+    "tags": [
+      "minecraft:enderman_holdable",
+      "minecraft:mineable/axe",
+      "minecraft:sword_efficient"
+    ],
+    "hardness": 1,
+    "blast_resistance": 1,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:red_bed",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "foot",
+        "head"
+      ]
+    },
+    "tags": [
+      "minecraft:beds"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "bed",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:white_bed",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "foot",
+        "head"
+      ]
+    },
+    "tags": [
+      "minecraft:beds"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "bed",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:yellow_bed",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "foot",
+        "head"
+      ]
+    },
+    "tags": [
+      "minecraft:beds"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "bed",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wool"
+  },
+  {
+    "id": "minecraft:redstone_torch",
+    "properties": {
+      "lit": [
+        true,
+        false
+      ]
+    },
+    "tags": [
+      "minecraft:wall_post_override"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": 7,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:smithing_table",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:smoker",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "lit": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3.5,
+    "blast_resistance": 3.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": 13,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 3,
+    "screen": "furnace",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stonecutter",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 3.5,
+    "blast_resistance": 3.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stripped_oak_log",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:oak_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:stripped_oak_wood",
+    "properties": {
+      "axis": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:oak_logs"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:tall_grass",
+    "properties": {
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe",
+      "minecraft:replaceable",
+      "minecraft:replaceable_by_trees",
+      "minecraft:sword_efficient"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": true,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:vine",
+    "properties": {},
+    "tags": [
+      "minecraft:climbable",
+      "minecraft:mangrove_logs_can_grow_through",
+      "minecraft:mangrove_roots_can_grow_through",
+      "minecraft:mineable/axe",
+      "minecraft:replaceable",
+      "minecraft:replaceable_by_trees",
+      "minecraft:sword_efficient"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": true,
+    "support": "none",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": true,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:water_cauldron",
+    "properties": {},
+    "tags": [
+      "minecraft:cauldrons"
+    ],
+    "hardness": 2,
+    "blast_resistance": 2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "cauldron",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:white_wall_banner",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [
+      "minecraft:banners"
+    ],
+    "hardness": 1,
+    "blast_resistance": 1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "banner",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:wheat",
+    "properties": {
+      "age": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "tags": [
+      "minecraft:crops",
+      "minecraft:maintains_farmland",
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "none",
+    "render_kind": "cross",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:nether_portal",
+    "properties": {
+      "axis": [
+        "x",
+        "z"
+      ]
+    },
+    "tags": [
+      "minecraft:hoglin_repellents",
+      "minecraft:nether_portal",
+      "minecraft:portals"
+    ],
+    "hardness": -1,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 11,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "decal:portal",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "glass"
+  },
+  {
+    "id": "minecraft:end_portal",
+    "properties": {},
+    "tags": [
+      "minecraft:dragon_immune",
+      "minecraft:end_portal",
+      "minecraft:invalid_spawn_inside",
+      "minecraft:portals",
+      "minecraft:wither_immune"
+    ],
+    "hardness": -1,
+    "blast_resistance": 3600000,
+    "light_opacity": 0,
+    "light_emission": 15,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "decal:end_portal",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "glass"
+  },
+  {
+    "id": "minecraft:soul_soil",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/shovel",
+      "minecraft:nether_carver_replaceables",
+      "minecraft:sculk_replaceable",
+      "minecraft:soul_fire_base_blocks",
+      "minecraft:soul_speed_blocks",
+      "minecraft:wither_summon_base_blocks"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "sand"
+  },
+  {
+    "id": "minecraft:redstone_wire",
+    "properties": {
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_wire"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "decal:wire",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:repeater",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "delay": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "locked": [
+        false,
+        true
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_repeater"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:comparator",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "delay": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "locked": [
+        false,
+        true
+      ],
+      "powered": [
+        false,
+        true
+      ],
+      "mode": [
+        "compare",
+        "subtract"
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_comparator"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:observer",
+    "properties": {
+      "facing": [
+        "north",
+        "east",
+        "south",
+        "west",
+        "up",
+        "down"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:redstone_observer"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stone_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:stone_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:stone_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:redstone_plate",
+      "minecraft:stone_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:activator_rail",
+    "properties": {
+      "axis": [
+        "z",
+        "x"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:rails"
+    ],
+    "hardness": 0.7,
+    "blast_resistance": 0.7,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "decal:rail",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:piston_head",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "type": [
+        "normal",
+        "sticky"
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 1.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "piston_head",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:wither_skeleton_skull",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ]
+    },
+    "tags": [],
+    "hardness": 1,
+    "blast_resistance": 1,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "skull",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
     "sound_group": "stone"
   }
 ]

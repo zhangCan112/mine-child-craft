@@ -92,12 +92,16 @@ func _normalize(id: StringName, props: Dictionary) -> Dictionary:
 		if val is float and is_equal_approx(val, floorf(val)):
 			val = int(val)
 		var vals: Array = def.properties[k]
-		if vals.size() > 0 and not vals.has(val):
+		if vals.is_empty():
+			out[k] = val
+			continue
+		var idx := vals.find(val)
+		if idx < 0:
 			push_error("McBlocks：属性 %s=%s 不在允许表（%s），丢弃" % [k, val, id])
 			continue
-		if vals.size() > 0 and val == vals[0]:
+		if idx == 0:
 			continue
-		out[k] = val
+		out[k] = vals[idx]
 	return out
 
 func _from_dict(d: Dictionary) -> McBlockDef:

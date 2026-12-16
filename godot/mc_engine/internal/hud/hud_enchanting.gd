@@ -43,13 +43,35 @@ func bind(model) -> void:
 			if not btn.pressed.is_connected(cb):
 				btn.pressed.connect(cb)
 	_bookshelves = count_bookshelves(_screen_pos)
-	_seed_nonce = hash([Mc.world.seed if Mc.world != null else 0, _screen_pos,
-		Mc.clock.tick_count if Mc.clock != null else 0])
+	_seed_nonce = _load_nonce()
 	_connect_grabbed()
 	_connect_tooltips()
 	_ensure_chrome()
 	_layout_screen()
 	_refresh_offers()
+
+func _load_nonce() -> int:
+	if Mc.world == null:
+		return 1
+	var data: Dictionary = Mc.world.get_block_data(_screen_pos)
+	var v: Variant = data.get("enchant_nonce", null)
+	if (v is int or v is float) and int(v) > 0:
+		return int(v)
+	var nonce := _next_nonce([Mc.world.seed, _screen_pos])
+	data["enchant_nonce"] = nonce
+	Mc.world.set_block_data(_screen_pos, data)
+	return nonce
+
+static func _next_nonce(parts: Array) -> int:
+	var nonce := absi(hash(parts))
+	return nonce if nonce > 0 else 1
+
+func _save_nonce() -> void:
+	if Mc.world == null:
+		return
+	var data: Dictionary = Mc.world.get_block_data(_screen_pos)
+	data["enchant_nonce"] = _seed_nonce
+	Mc.world.set_block_data(_screen_pos, data)
 
 func unbind() -> void:
 	if _item_inv != null and _item_inv.changed.is_connected(_on_slots_changed):
@@ -154,7 +176,8 @@ func apply_offer_index(idx: int) -> bool:
 	if lapis_id != "" and _lapis_inv != null:
 		var left := lapis.count - need_lapis
 		_lapis_inv.set_slot(0, lapis.with_count(left) if left > 0 else McStack.new())
-	_seed_nonce = hash([_seed_nonce, idx + 1])
+	_seed_nonce = _next_nonce([_seed_nonce, idx + 1])
+	_save_nonce()
 	_busy_en = false
 	_refresh_offers()
 	return true

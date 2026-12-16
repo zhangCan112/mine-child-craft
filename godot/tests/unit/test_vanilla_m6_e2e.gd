@@ -47,8 +47,8 @@ func test_m6_blocks_registered_with_tags_containers_and_light() -> void:
 	assert_eq(lamp.light_emission_lit, 15, "红石灯点亮发光 15")
 	assert_true(lamp.properties.has(&"lit"), "红石灯有 lit 属性")
 	var lever := Mc.blocks.get_def(&"minecraft:lever")
-	assert_eq(lever.render_kind, &"cross", "拉杆 cross 渲染")
-	assert_eq(lever.hitbox, "none", "拉杆无碰撞")
+	assert_eq(lever.render_kind, &"custom", "拉杆非十字：自定义盒体渲染")
+	assert_true(lever.hitbox.begins_with("decal:"), "拉杆 hitbox 为 decal（可选中原位、无碰撞）")
 	assert_eq(lever.support, &"floor", "拉杆贴地支撑")
 	assert_true(lever.tags.has(&"minecraft:redstone_lever"), "拉杆带 redstone_lever tag")
 	assert_true(lever.properties.has(&"powered"), "拉杆有 powered 属性")
@@ -72,11 +72,12 @@ func test_m6_blocks_registered_with_tags_containers_and_light() -> void:
 	assert_eq(Mc.blocks.get_def(&"minecraft:dropper").inventory_size, 9, "投掷器 9 槽")
 	assert_true(Mc.blocks.get_def(&"minecraft:dropper").tags.has(&"minecraft:dropper"),
 		"投掷器带 dropper tag")
-	for rail_id in [&"minecraft:rail", &"minecraft:powered_rail", &"minecraft:detector_rail"]:
+	for rail_id in [&"minecraft:rail", &"minecraft:powered_rail", &"minecraft:detector_rail",
+			&"minecraft:activator_rail"]:
 		var rail_def := Mc.blocks.get_def(rail_id)
 		assert_true(rail_def.tags.has(&"minecraft:rails"), String(rail_id) + " 带 rails tag")
-		assert_eq(rail_def.render_kind, &"cross", String(rail_id) + " cross 渲染")
-		assert_eq(rail_def.hitbox, "none", String(rail_id) + " 无碰撞")
+		assert_eq(rail_def.render_kind, &"custom", String(rail_id) + " 非十字：扁平轨道盒体渲染")
+		assert_true(rail_def.hitbox.begins_with("decal:"), String(rail_id) + " hitbox 为 decal（无碰撞）")
 		assert_eq(rail_def.support, &"floor", String(rail_id) + " 贴地支撑")
 	assert_true(Mc.blocks.get_def(&"minecraft:obsidian").tags.has(&"minecraft:obsidian"),
 		"黑曜石带 obsidian tag（活塞不可推表匹配）")

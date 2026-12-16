@@ -36,8 +36,10 @@ var _drag_right: bool = false
 var _drag_view: InventoryView = null
 var _drag_cells: Array[int] = []
 var _layout_wired: bool = false
+var _model = null
 
 func bind(model) -> void:
+	_model = model
 	_player = null
 	_container = null
 	_quick_mode = false
@@ -493,13 +495,23 @@ func _cell_index(view: InventoryView, gpos: Vector2) -> int:
 		return -1
 	return cy * int(view.inventory.width) + cx
 
-func _process(_delta: float) -> void:
+func _arm_hold() -> void:
+	if Mc.clock != null and not Mc.clock.tick.is_connected(_on_hold_tick):
+		Mc.clock.tick.connect(_on_hold_tick)
+
+func _disarm_hold() -> void:
+	if Mc.clock != null and Mc.clock.tick.is_connected(_on_hold_tick):
+		Mc.clock.tick.disconnect(_on_hold_tick)
+
+func _on_hold_tick(_n: int) -> void:
 	if _touch_hold.is_empty() or bool(_touch_hold["fired"]):
+		_disarm_hold()
 		return
 	var hold := int(_Rule.value(&"hold_ticks"))
 	if hold <= 0 or Mc.clock.tick_count - int(_touch_hold["tick"]) < hold:
 		return
 	_touch_hold["fired"] = true
+	_disarm_hold()
 	var view: InventoryView = _touch_hold["view"]
 	if view == null:
 		return
@@ -549,6 +561,7 @@ func _on_touch_gui(ev: InputEvent, stack_view: Variant, view: Control) -> void:
 				return
 			_touch_hold = {"view": view, "gpos": ev.position,
 				"tick": Mc.clock.tick_count, "fired": false}
+			_arm_hold()
 		else:
 			_touch_hold = {}
 			_hide_tooltip()

@@ -46,6 +46,11 @@ const GEO_ALIAS = {
   iron_golem: { file: 'iron_golem.geo.json', identifier: 'geometry.irongolem', texture: 'iron_golem/iron_golem.png' },
   cat: { file: 'cat.geo.json', identifier: 'geometry.cat', texture: 'cat/tabby.png' },
   pillager: { file: 'pillager.geo.json', identifier: 'geometry.pillager', texture: 'illager/pillager.png' },
+  minecart: { file: 'minecart.geo.json', identifier: 'geometry.minecart.v1.8', texture: 'minecart.png' },
+  ender_dragon: { file: 'ender_dragon.geo.json', identifier: 'geometry.dragon', texture: 'enderdragon/dragon.png' },
+  ender_crystal: { file: 'ender_crystal.geo.json', identifier: 'geometry.ender_crystal', texture: 'end_crystal/end_crystal.png' },
+  wither: { file: 'wither_boss.geo.json', identifier: 'geometry.witherBoss', texture: 'wither/wither.png' },
+  wither_skull: { file: 'wither_skull.geo.json', identifier: 'geometry.wither_skull', texture: 'wither/wither.png' },
 };
 
 const ANIM_ALIAS = {
@@ -57,6 +62,7 @@ const ANIM_ALIAS = {
   bogged: ['bogged', 'skeleton'],
   donkey: ['donkey', 'horse'],
   wandering_trader: ['villager'],
+  wither: ['wither_boss'],
 };
 
 const REST_POSE_ANIM = {
@@ -71,6 +77,7 @@ const ALL_IDS = [
   'ocelot', 'parrot', 'horse', 'donkey', 'frog', 'bee', 'cod',
   'salmon', 'pufferfish', 'tropical_fish', 'squid', 'dolphin', 'turtle', 'axolotl',
   'villager', 'iron_golem', 'cat', 'wandering_trader', 'pillager',
+  'minecart', 'ender_dragon', 'ender_crystal', 'wither', 'wither_skull',
 ];
 
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
@@ -401,6 +408,19 @@ function postProcessGeo(id, geo, srcJson) {
     tail2.pivot = [0, 1, 8];
     tail2.cubes[0].origin = [-0.5, -7, 8];
     tail2.rotation = [35, 0, 0];
+  }
+  if (id === 'ender_dragon') {
+    shiftPivotOriginY(geo, 38);
+    geo.emissive_texture = 'res://packs/vanilla/textures/entity/enderdragon/dragon_eyes.png';
+  }
+  if (id === 'ender_crystal') {
+    markHidden(geo, ['base']);
+  }
+  if (id === 'wither') {
+    geo.model_scale = 2.0;
+  }
+  if (id === 'minecart') {
+    shiftPivotOriginY(geo, 7);
   }
 }
 

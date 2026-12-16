@@ -2,6 +2,13 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
+const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
+
+const _EMIT_Y := 8
+const _FLAKE := 1.0 / 8
+const _STREAK_W := 1.0 / 32.0
+const _STREAK_H := 0.75
 
 static var current: StringName = &"clear"
 
@@ -10,6 +17,8 @@ var _age: int = 0
 var _ticks: int = 0
 var _rng: RandomNumberGenerator = null
 var _rain: GPUParticles3D = null
+var _kind: StringName = &""
+var _fall_ok: bool = false
 var _has_cam_cell: bool = false
 var _cam_cell: Vector3i = Vector3i.ZERO
 var _cam_exposed_cached: bool = false
@@ -20,6 +29,7 @@ func reset(world_seed: int) -> void:
 	current = &"clear"
 	_age = 0
 	_ticks = 0
+	_kind = &""
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = hash([world_seed, &"weather"])
 	_has_cam_cell = false
@@ -107,20 +117,27 @@ func _sync_rain() -> void:
 	if _rain == null:
 		return
 	var active := _state != &"clear"
+	if active and Mc.world != null and not _LayerDefs.has_sky(Mc.world.current_layer()):
+		active = false
 	var pos := Vector3.ZERO
 	var vis := false
 	if active:
-		_tune_rain()
 		var at: Variant = _camera_pos()
-		if at != null:
+		var kind := precip_kind_at(at if at != null else Vector3.ZERO)
+		_tune_rain(kind)
+		if kind != &"none" and at != null and _fall_ok:
 			pos = at
 			vis = _camera_exposed(pos)
 	_rain.visible = vis
 	_rain.emitting = vis
 	if vis:
-		_rain.position = pos + Vector3(0, 8, 0)
+		_rain.position = pos + Vector3(0, _EMIT_Y, 0)
 
-func _tune_rain() -> void:
+func _tune_rain(kind: StringName) -> void:
+	if _kind != kind:
+		_kind = kind
+		_apply_kind(kind)
+		_rain.restart()
 	var want := int(_Rule.value(&"particle_max"))
 	if want > 0 and _rain.amount != want:
 		_rain.amount = want
@@ -128,6 +145,62 @@ func _tune_rain() -> void:
 	var pm := _rain.process_material as ParticleProcessMaterial
 	if pm != null and r > 0:
 		pm.emission_box_extents = Vector3(r, 1, r)
+
+func _apply_kind(kind: StringName) -> void:
+	var pm := _rain.process_material as ParticleProcessMaterial
+	var mat: StandardMaterial3D = null
+	if _rain.draw_pass_1 is QuadMesh:
+		var quad := _rain.draw_pass_1 as QuadMesh
+		if quad.material is StandardMaterial3D:
+			mat = quad.material as StandardMaterial3D
+	if pm == null:
+		return
+	var snow := kind == &"snow"
+	var speed := float(_Rule.value(&"snow_fall_speed" if snow else &"rain_fall_speed"))
+	var grav := float(_Rule.value(&"snow_gravity" if snow else &"rain_gravity"))
+	var height := float(_Rule.value(&"precip_fall_height"))
+	pm.direction = Vector3(0, -1, 0)
+	pm.spread = 8 if snow else 0
+	pm.gravity = Vector3(0, -grav, 0)
+	pm.initial_velocity_min = speed
+	pm.initial_velocity_max = speed
+	var t := _fall_time(height, speed, grav)
+	_fall_ok = t > 0
+	if _fall_ok:
+		_rain.lifetime = t
+	if _rain.draw_pass_1 is QuadMesh:
+		(_rain.draw_pass_1 as QuadMesh).size = Vector2(_FLAKE, _FLAKE) if snow else Vector2(_STREAK_W, _STREAK_H)
+	if mat != null:
+		mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0) if snow else Color(0.5, 0.5, 1.0, 0.5)
+
+static func _fall_time(height: float, speed: float, grav: float) -> float:
+	var h: float = height if height > 0 else float(16)
+	if grav > 0:
+		return (-speed + sqrt(speed * speed + 2 * grav * h)) / grav
+	return h / speed if speed > 0 else 0
+
+static func precip_kind_at(at: Vector3) -> StringName:
+	if Mc.world == null:
+		return &"rain"
+	var b: StringName = Mc.world.get_biome(_Topology.floor_pos(at))
+	if b == &"":
+		return &"rain"
+	var table: Variant = _Rule.value(&"biome_precipitation")
+	if not (table is Dictionary):
+		return &"rain"
+	var v: Variant = (table as Dictionary).get(b, (table as Dictionary).get(String(b), null))
+	if v is String or v is StringName:
+		return StringName(String(v))
+	return &"rain"
+
+static func precip_kind_now() -> StringName:
+	if current == &"clear":
+		return &"none"
+	var at: Variant = _camera_pos()
+	return precip_kind_at(at if at != null else Vector3.ZERO)
+
+func precip_kind() -> StringName:
+	return precip_kind_now()
 
 func _camera_exposed(at: Vector3) -> bool:
 	var cell := _Topology.floor_pos(at)
@@ -153,7 +226,7 @@ func _scan_exposed(pos: Vector3i) -> bool:
 		y += 1
 	return true
 
-func _camera_pos() -> Variant:
+static func _camera_pos() -> Variant:
 	if Mc.world != null and Mc.world.is_inside_tree():
 		var cam := Mc.world.get_viewport().get_camera_3d()
 		if cam != null:
@@ -204,10 +277,29 @@ func _strike_at(cell: Vector3i) -> void:
 			if me != null and is_instance_valid(me):
 				me.despawn(false))
 	_apply_splash(at, e)
+	_ignite(cell)
 	if Mc.audio != null:
 		Mc.audio.play(&"weather.thunder", at)
 	if Mc.events != null:
 		Mc.events.emit(&"lightning_struck", [cell])
+
+func _ignite(cell: Vector3i) -> void:
+	var fid := String(_Rule.value(&"lightning_fire_block"))
+	if fid == "" or Mc.blocks == null or not Mc.blocks.has(StringName(fid)):
+		return
+	if not bool(_GameRules.get_rule(&"doFireTick", true)):
+		return
+	var chance := float(_Rule.value(&"lightning_fire_chance"))
+	if chance <= 0 or _rng.randf() >= chance:
+		return
+	var cur := Mc.world.get_block(cell)
+	if cur == null:
+		return
+	if not cur.is_air():
+		var def := cur.def()
+		if def == null or not def.is_replaceable:
+			return
+	Mc.world.edit(cell, Mc.blocks.state(StringName(fid)), &"lightning")
 
 func _apply_splash(at: Vector3, bolt: Node3D) -> void:
 	var dmg := float(_Rule.value(&"lightning_damage"))

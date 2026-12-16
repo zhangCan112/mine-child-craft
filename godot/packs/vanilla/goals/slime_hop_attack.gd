@@ -52,7 +52,7 @@ func tick(e: McEntity) -> void:
 		return
 	if e.global_position.distance_to(t.global_position) > _reach(e):
 		return
-	var dmg := _RU.entry(&"mob_attack", e.def.id, 0.0)
+	var dmg := maxf(_RU.entry(&"mob_attack", e.def.id, 0.0) + _RU.damage_bonus(e), 0.0)
 	if dmg <= 0.0:
 		return
 	t.damage(dmg, {"kind": &"attack", "attacker": e})

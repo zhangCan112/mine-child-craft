@@ -5,6 +5,7 @@ signal pack_loaded(id: StringName)
 signal pack_unloaded(id: StringName)
 
 const API_VERSION := "0.1"
+const _COMPAT_APIS: Array[String] = ["0.1", "0.2"]
 const GLOB_ANY := "/**"
 
 const _PackResolver := preload("res://mc_engine/internal/pack_resolver.gd")
@@ -20,7 +21,8 @@ func load(pack_dir: String) -> bool:
 	if manifest.is_empty():
 		return false
 	var id := StringName(String(manifest.get("id", "")))
-	if id == &"" or String(manifest.get("api", "")) != API_VERSION:
+	var api := String(manifest.get("api", ""))
+	if id == &"" or not _COMPAT_APIS.has(api):
 		push_error("McPacks.load：manifest id/api 校验失败（%s）" % pack_dir)
 		return false
 	if has(id):

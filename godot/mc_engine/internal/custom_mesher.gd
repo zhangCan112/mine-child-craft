@@ -154,7 +154,7 @@ static func sub_collision_boxes(sec) -> PackedFloat32Array:
 			cached[p] = []
 			continue
 		var def: McBlockDef = state.def()
-		if def == null or def.is_fluid or def.hitbox == "none" \
+		if def == null or def.is_fluid or def.hitbox == "none" or _BlockShapes.is_decal(def) \
 				or (def.hitbox == "full" and def.render_kind != &"box"):
 			cached[p] = []
 			continue
@@ -203,7 +203,7 @@ static func _palette_hits(sec, alpha: Dictionary) -> bool:
 	return false
 
 static func _emit_boxes(state, def, cell: Vector3i, sec, dst: Array, atlas_map: Dictionary, grid: int, inv: float, a: float, is_trans: bool, sky_border: Array, block_border: Array) -> int:
-	var cells: PackedInt32Array = Mesher.face_cells(def.id, false, atlas_map, grid)
+	var cells: PackedInt32Array = Mesher.face_cells(def.id, false, atlas_map, grid, state)
 	var boxes := _BlockShapes.boxes_for(state)
 	var count := 0
 	for box: AABB in boxes:

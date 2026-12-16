@@ -13,6 +13,8 @@ const UV_FLIP_V := [true, true, false, false, true, true]
 const UV_FLIP_U := [true, false, false, false, false, true]
 
 const FACE_SLOT := [&"side", &"side", &"top", &"bottom", &"side", &"side"]
+const FRONT_FACE := {&"north": 5, &"south": 4, &"east": 0, &"west": 1}
+const STATES_KEY := &"states"
 
 const AO_STEP := 0.2
 const CROSS_INSET := 0.146
@@ -49,7 +51,8 @@ static func _init_tables() -> void:
 		_div15[i] = float(i) / 15
 	_ao_occ = PackedByteArray([0, 1, 1, 0])
 
-static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, grid: int = ATLAS_GRID) -> PackedInt32Array:
+static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, grid: int = ATLAS_GRID,
+		state: McBlockState = null) -> PackedInt32Array:
 	var g := maxi(grid, 1)
 	var placeholder := absi(hash(String(def_id))) % (g * g)
 	var entry_v: Variant = atlas_map.get(def_id, atlas_map.get(String(def_id), null))
@@ -60,8 +63,18 @@ static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, g
 	var meta_v: Variant = atlas_map.get("_meta", null)
 	if meta_v is Dictionary and (meta_v as Dictionary).has("size"):
 		size = float(meta_v["size"])
+	var over := state_override(entry, state)
+	var slots: Array = FACE_SLOT
+	var front_face: int = 5
+	if state != null:
+		var axis_v: Variant = state.get_prop(&"axis")
+		if axis_v is String:
+			slots = _axis_slots(String(axis_v))
+		var facing_v: Variant = state.get_prop(&"facing")
+		if facing_v is String:
+			front_face = int(FRONT_FACE.get(StringName(String(facing_v)), 5))
 	var slot_cell := func(slot: StringName) -> int:
-		var rect_v: Variant = entry.get(slot, null)
+		var rect_v: Variant = over.get(slot, entry.get(slot, null))
 		if not (rect_v is Array) or (rect_v as Array).size() < 4:
 			return -1
 		var rect: Array = rect_v
@@ -78,11 +91,55 @@ static func face_cells(def_id: StringName, cross: bool, atlas_map: Dictionary, g
 	var front_c: int = slot_cell.call(&"front")
 	var cells := PackedInt32Array()
 	for f in range(6):
-		var c: int = slot_cell.call(FACE_SLOT[f])
-		if f == 5 and front_c >= 0:
+		var c: int = slot_cell.call(slots[f])
+		if f == front_face and front_c >= 0:
 			c = front_c
 		cells.append(c if c >= 0 else placeholder)
 	return cells
+
+static func _axis_slots(axis: String) -> Array:
+	var slots: Array = FACE_SLOT.duplicate()
+	if axis == "x":
+		slots[0] = &"top"
+		slots[1] = &"bottom"
+		slots[2] = &"side"
+		slots[3] = &"side"
+	elif axis == "z":
+		slots[2] = &"side"
+		slots[3] = &"side"
+		slots[4] = &"top"
+		slots[5] = &"bottom"
+	return slots
+
+static func state_override(entry: Dictionary, state: McBlockState) -> Dictionary:
+	if state == null:
+		return {}
+	var states_v: Variant = entry.get(STATES_KEY, null)
+	if not (states_v is Dictionary):
+		return {}
+	var states: Dictionary = states_v
+	var best: Dictionary = {}
+	var best_n := 0
+	for key_v: Variant in states:
+		var n := _match_count(str(key_v), state)
+		if n > best_n:
+			var spec_v: Variant = states[key_v]
+			if spec_v is Dictionary:
+				best_n = n
+				best = spec_v
+	return best
+
+static func _match_count(key: String, state: McBlockState) -> int:
+	var n := 0
+	for part: String in key.split(",", false):
+		var eq := part.split("=")
+		if eq.size() != 2:
+			return -1
+		var v: Variant = state.get_prop(StringName(eq[0]))
+		if v == null or str(v) != eq[1]:
+			return -1
+		n += 1
+	return n
 
 static func scan(vox: PackedByteArray, pal_opaque: PackedByteArray, pal_solid: PackedByteArray, border: Array) -> PackedInt32Array:
 	_init_tables()
@@ -425,8 +482,8 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 	for ci_v: int in cross_cells:
 		var cx := ci_v % SZ
-		var cyy := (ci_v / SZ) % SZ
-		var czz := ci_v / (SZ * SZ)
+		var czz := (ci_v / SZ) % SZ
+		var cyy := ci_v / (SZ * SZ)
 		var pid := vox[ci_v]
 		var xcell: int = pal_cell[pid][0]
 		if xcell < 0:

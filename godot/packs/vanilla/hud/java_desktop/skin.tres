@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="McHudSkin" load_steps=26 format=3]
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/crosshair.tscn" id="2_ch"]
@@ -25,6 +25,15 @@
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/dropper.tscn" id="23_drop"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/title.tscn" id="24_title"]
 [ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/chat.tscn" id="25_chat"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/armor.tscn" id="26_armor"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/offhand.tscn" id="27_offhand"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/attack.tscn" id="28_attack"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/effects.tscn" id="29_effects"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/durability.tscn" id="30_durability"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/bossbar.tscn" id="31_bossbar"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/feedback.tscn" id="32_feedback"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/trade.tscn" id="33_trade"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/hud/java_desktop/creative.tscn" id="34_creative"]
 
 [resource]
 script = ExtResource("1_skin")
@@ -32,15 +41,22 @@ id = &"java_desktop"
 scenes = {
 &"air": ExtResource("6_air"),
 &"anvil": ExtResource("18_anvil"),
+&"armor": ExtResource("26_armor"),
+&"attack": ExtResource("28_attack"),
+&"bossbar": ExtResource("31_bossbar"),
 &"brewing": ExtResource("20_brew"),
 &"chat": ExtResource("25_chat"),
 &"chest": ExtResource("16_chest"),
 &"crafting": ExtResource("10_craft"),
+&"creative": ExtResource("34_creative"),
 &"crosshair": ExtResource("2_ch"),
 &"death": ExtResource("13_death"),
 &"dispenser": ExtResource("22_disp"),
 &"dropper": ExtResource("23_drop"),
+&"durability": ExtResource("30_durability"),
+&"effects": ExtResource("29_effects"),
 &"enchanting": ExtResource("17_ench"),
+&"feedback": ExtResource("32_feedback"),
 &"furnace": ExtResource("12_fur"),
 &"grindstone": ExtResource("19_gs"),
 &"held_item": ExtResource("15_held"),
@@ -50,9 +66,11 @@ scenes = {
 &"hunger": ExtResource("5_hu"),
 &"inventory": ExtResource("9_inv"),
 &"item_name": ExtResource("8_in"),
+&"offhand": ExtResource("27_offhand"),
 &"pause": ExtResource("14_pause"),
 &"title": ExtResource("24_title"),
 &"tooltip": ExtResource("11_tip"),
+&"trade": ExtResource("33_trade"),
 &"xp": ExtResource("7_xp")
 }
 touch = false

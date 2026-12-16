@@ -2,8 +2,14 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
-const FUEL_ID := &"minecraft:blaze_powder"
 const FUEL_CHARGES := 20
+
+static func fuel_id() -> StringName:
+	return StringName(String(_Rule.value(&"brewing_fuel_item")))
+
+static func accepts_fuel(stack: McStack) -> bool:
+	var id := fuel_id()
+	return id != &"" and stack != null and not stack.is_empty() and stack.item_id == id
 
 static func can_brew(inv: McInventory) -> bool:
 	return not _find(inv).is_empty()
@@ -22,7 +28,7 @@ static func step(inv: McInventory, state: Dictionary) -> Dictionary:
 		return state
 	if fuel <= 0:
 		var fs := inv.get_slot(4)
-		if fs.is_empty() or fs.item_id != FUEL_ID:
+		if not accepts_fuel(fs):
 			state["brew"] = 0
 			state["fuel"] = 0
 			return state

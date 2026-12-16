@@ -60,6 +60,11 @@
       "bytes": 904788,
       "sha1": "5e5fbd5fe4d7c3d2d1fa199f5b6677c0b4f7b67b"
     },
+    "raw/textures/mob_effect": {
+      "count": 39,
+      "bytes": 10066,
+      "sha1": "881d85f6c2f42a60d9bbead9850980c103c16ec4"
+    },
     "raw/font": {
       "count": 7,
       "bytes": 22959,

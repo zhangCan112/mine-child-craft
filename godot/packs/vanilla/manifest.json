@@ -13,5 +13,6 @@
     "entities": "entities/**/*.tres",
     "lang": "lang/*.po"
   },
+  "sounds": "sounds/sounds.json",
   "locale": "zh_CN"
 }

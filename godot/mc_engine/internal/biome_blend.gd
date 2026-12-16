@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 static func sample_color(world: McWorld, pos: Vector3i, channel: StringName, fallback: Color) -> Color:
 	var colors := _colors()
@@ -40,6 +41,34 @@ static func biome_color(biome: StringName, channel: StringName, fallback: Color)
 static func section_tint_color(world: McWorld, cx: int, cz: int, y: int, channel: StringName,
 		fallback: Color) -> Color:
 	return sample_color(world, Vector3i((cx << 4) + 8, y, (cz << 4) + 8), channel, fallback)
+
+static func for_window_cells(world: McWorld, c: Vector2i, sy: int, r: int, visit: Callable) -> void:
+	var span: int = 4 + 2 * r
+	var y: int = sy * _Topo._SECTION + _Topo._MIN_Y + (_Topo._SECTION >> 1)
+	for lz in range(span):
+		var gz: int = c.y * 4 + (lz - r)
+		for lx in range(span):
+			var gx: int = c.x * 4 + (lx - r)
+			var b: StringName = world.get_biome(Vector3i(gx * 4 + 2, y, gz * 4 + 2))
+			if b != &"":
+				visit.call(b)
+
+static func window_color(world: McWorld, c: Vector2i, sy: int, channel: StringName, fallback: Color) -> Color:
+	if _colors().is_empty():
+		return fallback
+	var r := clampi(int(_Rule.value(&"biome_blend_radius")), 0, 4)
+	var acc := PackedInt32Array([0, 0, 0, 0])
+	for_window_cells(world, c, sy, r, func(b: StringName) -> void:
+		var rgb := _entry_rgb(_colors(), b, channel)
+		if rgb.size() >= 3:
+			acc[0] += rgb[0]
+			acc[1] += rgb[1]
+			acc[2] += rgb[2]
+			acc[3] += 1)
+	if acc[3] <= 0:
+		return fallback
+	var inv := float(acc[3]) * float(255)
+	return Color(float(acc[0]) / inv, float(acc[1]) / inv, float(acc[2]) / inv)
 
 static func _colors() -> Dictionary:
 	var v: Variant = _Rule.value(&"biome_colors")

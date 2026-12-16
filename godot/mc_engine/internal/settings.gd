@@ -11,6 +11,9 @@ var _values: Dictionary = {
 	"gui_scale": 0,
 	"view_distance": 0,
 	"volume_master": 1.0,
+	"volume_music": 1.0,
+	"volume_sfx": 1.0,
+	"volume_voice": 1.0,
 	"skin": "",
 	"resolution": "",
 	"touch_classic_tap": false,
@@ -48,7 +51,16 @@ static func view_distance() -> int:
 	return int(shared()._values["view_distance"])
 
 static func volume_master() -> float:
-	return float(shared()._values["volume_master"])
+	return float(shared()._values.get("volume_master", 1.0))
+
+static func volume_music() -> float:
+	return float(shared()._values.get("volume_music", 1.0))
+
+static func volume_sfx() -> float:
+	return float(shared()._values.get("volume_sfx", 1.0))
+
+static func volume_voice() -> float:
+	return float(shared()._values.get("volume_voice", 1.0))
 
 static func skin() -> String:
 	return String(shared()._values["skin"])

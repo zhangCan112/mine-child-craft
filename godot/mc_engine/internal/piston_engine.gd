@@ -152,9 +152,12 @@ static func _execute(move: Array[Vector3i], destroy: Array[Vector3i], md: Vector
 static func _rescue_later(entries: Array) -> void:
 	if entries.is_empty():
 		return
-	Mc.clock.schedule(2, func() -> void: _rescue(entries))
+	var layer := Mc.world.current_layer()
+	Mc.clock.schedule(2, func() -> void: _rescue(entries, layer))
 
-static func _rescue(entries: Array) -> void:
+static func _rescue(entries: Array, layer: StringName) -> void:
+	if Mc.world == null or Mc.world.current_layer() != layer:
+		return
 	for e: Variant in entries:
 		var item: Dictionary = e
 		var pos: Vector3i = item.pos
@@ -179,9 +182,20 @@ static func _is_immovable(d: McBlockDef, pos: Vector3i, tags: Array[String]) -> 
 	for t: String in tags:
 		if d.tags.has(StringName(t)):
 			return true
+	if _immovable_blocks().has(d.id):
+		return true
 	if bool(Mc.world.get_block_data(pos).get("extended", false)):
 		return true
 	return false
+
+static func _immovable_blocks() -> Dictionary:
+	var out: Dictionary = {}
+	var v: Variant = _Rule.value(&"piston_immovable_blocks")
+	if v is Array:
+		for id_v: Variant in v:
+			if id_v is String or id_v is StringName:
+				out[StringName(String(id_v))] = true
+	return out
 
 static func _immovable_tags() -> Array[String]:
 	var out: Array[String] = []

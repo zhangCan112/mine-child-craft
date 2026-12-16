@@ -38,6 +38,10 @@ func start(world_done: Signal, radius: int, ready_radius := -1) -> void:
 
 func _on_chunk_ready(cx: int, cz: int) -> void:
 	var sp: Vector3 = Mc.world.spawn_point
+	if Mc.world.has_meta(&"loaded_player_pos"):
+		var lp_v: Variant = Mc.world.get_meta(&"loaded_player_pos")
+		if lp_v is Vector3:
+			sp = lp_v
 	if sp == Vector3.ZERO:
 		return
 	_center = Vector2i(int(sp.x) >> 4, int(sp.z) >> 4)

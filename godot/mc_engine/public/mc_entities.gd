@@ -3,6 +3,9 @@ extends Node
 
 const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _ModelBuilder := preload("res://mc_engine/internal/model_builder.gd")
+const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
+
+const _LAYER_KEY: String = "mc:layer"
 
 const LAYER_BLOCK: int = 1
 const LAYER_ENTITY: int = 2
@@ -21,6 +24,7 @@ var _seq: int = 0
 var _pending: Dictionary = {}
 
 var _frozen_unknown: Array[Dictionary] = []
+var _layer_stash: Dictionary = {}
 
 var _test_player: Node = null
 
@@ -49,6 +53,22 @@ func _ready() -> void:
 	orb.despawns = false
 	register(orb)
 	Mc.events.on(&"world_ended", _clear_all)
+	Mc.events.on(&"world_started", _relink_players)
+	Mc.events.on(&"layer_changed", _on_layer_changed)
+
+func _relink_players(_seed: int, _slot: int) -> void:
+	if Mc.game == null:
+		return
+	var p: Variant = Mc.game.player
+	if p == null or not is_instance_valid(p):
+		return
+	for e in _list:
+		if e == null or not is_instance_valid(e):
+			continue
+		for k: String in ["owner", "leashed_to"]:
+			var v: Variant = e.data.get(k)
+			if (v is String or v is StringName) and String(v) == "__player__":
+				e.data[k] = p
 
 func register(def: McEntityDef) -> void:
 	if Mc.world != null and not Mc.world._columns.is_empty() and _loading_id == &"":
@@ -80,10 +100,14 @@ func _restore_entry(id: StringName, entry: Dictionary) -> void:
 	var pos_a: Array = entry.get("pos", [0, 0, 0])
 	var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
 	var data_v: Variant = entry.get("data", {})
-	var data: Dictionary = data_v if data_v is Dictionary else {}
+	var data: Dictionary = _restore_data(data_v) if data_v is Dictionary else {}
 	if data.has("stack") and data["stack"] is Dictionary:
 		var s: Dictionary = data["stack"]
 		s["item_id"] = StringName(String(s.get("item_id", "")))
+	var layer := _entry_layer(entry)
+	if Mc.world != null and layer != String(Mc.world.current_layer()):
+		_stash_add(layer, entry)
+		return
 	var c: Vector2i = _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 	if Mc.world != null and Mc.world.is_loaded(c):
 		spawn(id, pos, data)
@@ -128,6 +152,8 @@ func spawn(id: StringName, pos: Vector3, data: Dictionary = {}) -> McEntity:
 	if e._find_shape() == null:
 		e._build_collision()
 	e.data = data.duplicate()
+	if not e.data.has(_LAYER_KEY) and Mc.world != null:
+		e.data[_LAYER_KEY] = Mc.world.current_layer()
 	e._seq = _seq
 	_seq += 1
 	e.position = pos
@@ -269,35 +295,145 @@ func _clear_all(_args: Array = []) -> void:
 	_cat_counts.clear()
 	_pending.clear()
 	_frozen_unknown.clear()
+	_layer_stash.clear()
+
+func _on_layer_changed(_prev: StringName, id: StringName) -> void:
+	var active := String(id)
+	for e in all():
+		if e == null or not is_instance_valid(e) or e._dead:
+			continue
+		var lay := _entity_layer(e)
+		if lay == active:
+			continue
+		_dismount_player(e)
+		var entry := _entry_of(e)
+		if not entry.is_empty():
+			_stash_add(lay, entry)
+		e.despawn(false)
+	_park_foreign_pending(active)
+	if not _layer_stash.has(active):
+		return
+	var back: Array = _layer_stash[active]
+	_layer_stash.erase(active)
+	_load_list(back)
+
+func _entity_layer(e: McEntity) -> String:
+	var v: Variant = e.data.get(_LAYER_KEY, null)
+	if v is String or v is StringName:
+		var s := String(v)
+		if s != "":
+			return s
+	return String(_LayerDefs.root())
+
+func _entry_layer(entry: Dictionary) -> String:
+	var d_v: Variant = entry.get("data", {})
+	if d_v is Dictionary:
+		var v: Variant = (d_v as Dictionary).get(_LAYER_KEY, null)
+		if v is String or v is StringName:
+			var s := String(v)
+			if s != "":
+				return s
+	return String(_LayerDefs.root())
+
+func _stash_add(layer: String, entry: Dictionary) -> void:
+	if not _layer_stash.has(layer):
+		_layer_stash[layer] = []
+	(_layer_stash[layer] as Array).append(entry)
+
+func _park_foreign_pending(active: String) -> void:
+	for c: Vector2i in _pending.keys():
+		var arr: Array = _pending[c]
+		var keep: Array = []
+		for entry_v: Variant in arr:
+			var entry: Dictionary = entry_v
+			var lay := _entry_layer(entry)
+			if lay == active:
+				keep.append(entry)
+			else:
+				_stash_add(lay, entry)
+		if keep.is_empty():
+			_pending.erase(c)
+		else:
+			_pending[c] = keep
+
+func _dismount_player(e: McEntity) -> void:
+	if Mc.game == null:
+		return
+	var p: Variant = Mc.game.player
+	if p != null and is_instance_valid(p) and p.vehicle == e:
+		p.dismount()
+
+func _layer_entities_save() -> Dictionary:
+	var out: Dictionary = {}
+	for lid_v: Variant in _layer_stash:
+		out[String(lid_v)] = (_layer_stash[lid_v] as Array).duplicate(true)
+	return {"layers": out}
+
+func _layer_entities_load(data: Dictionary, _version: int) -> bool:
+	var layers_v: Variant = data.get("layers", {})
+	if not (layers_v is Dictionary):
+		return false
+	for lid_v: Variant in (layers_v as Dictionary).keys():
+		var arr_v: Variant = (layers_v as Dictionary)[lid_v]
+		if not (arr_v is Array):
+			continue
+		for entry_v: Variant in (arr_v as Array):
+			if entry_v is Dictionary:
+				_stash_add(String(lid_v), entry_v)
+	return true
+
+func _regenerable(e: McEntity) -> bool:
+	if e == null or e.def == null or e.def.kind != &"mob":
+		return false
+	if bool(e.data.get("persistent", false)) or bool(e.data.get("tamed", false)):
+		return false
+	return not e.def.despawns
 
 func _save_list() -> Array:
 	var out: Array = []
 	for e in _list:
-		if not is_instance_valid(e) or e.def == null:
+		var entry := _entry_of(e)
+		if entry.is_empty():
 			continue
-		if not _is_persistent(e):
-			continue
-		out.append({
-			"id": String(e.def.id),
-			"pos": [e.position.x, e.position.y, e.position.z],
-			"data": _data_to_save(e.data),
-		})
+		out.append(entry)
 	for entry_v in _frozen_unknown:
 		if entry_v is Dictionary:
 			out.append(entry_v)
 	return out
 
+func _entry_of(e: McEntity) -> Dictionary:
+	if not is_instance_valid(e) or e.def == null:
+		return {}
+	if not _is_persistent(e):
+		return {}
+	var entry := {
+		"id": String(e.def.id),
+		"pos": [e.position.x, e.position.y, e.position.z],
+		"data": _data_to_save(e.data),
+	}
+	if _regenerable(e):
+		entry["regen"] = true
+	return entry
+
 func _is_persistent(e: McEntity) -> bool:
 	var k: StringName = e.def.kind
 	if k == &"item" or k == &"xp_orb" or k == &"falling_block" or k == &"tnt":
 		return true
-	return k == &"mob" and (bool(e.data.get("persistent", false))
-		or bool(e.data.get("tamed", false)))
+	if k != &"mob":
+		return false
+	if bool(e.data.get("persistent", false)) or bool(e.data.get("tamed", false)):
+		return true
+	return not e.def.despawns and e.def.category != &"hostile"
 
 func _data_to_save(data: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for k in data.keys():
 		var v: Variant = data[k]
+		if k == "owner":
+			if v is McPlayer or (v is int and instance_from_id(int(v)) is McPlayer) \
+					or ((v is String or v is StringName) and String(v) == "__player__"):
+				out[k] = "__player__"
+			continue
 		if k == "stack" and v is Dictionary:
 			var s: Dictionary = v
 			out[k] = {
@@ -314,6 +450,12 @@ func _data_to_save(data: Dictionary) -> Dictionary:
 func _save_safe(v: Variant) -> Variant:
 	if v == null or v is bool or v is int or v is float or v is String or v is StringName:
 		return v
+	if v is Vector3i:
+		var vi := v as Vector3i
+		return {"__v3i__": [vi.x, vi.y, vi.z]}
+	if v is Vector3:
+		var v3 := v as Vector3
+		return {"__v3__": [v3.x, v3.y, v3.z]}
 	if v is Dictionary:
 		var d := v as Dictionary
 		var out := {}
@@ -331,6 +473,40 @@ func _save_safe(v: Variant) -> Variant:
 				out_arr.append(sv2)
 		return out_arr
 	return null
+
+func _restore_data(d: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for k in d.keys():
+		var v: Variant = d[k]
+		if k == "owner" and (v is String or v is StringName) and String(v) == "__player__":
+			if Mc.game != null and Mc.game.player != null and is_instance_valid(Mc.game.player):
+				out[k] = Mc.game.player
+			else:
+				out[k] = "__player__"
+			continue
+		out[k] = _restore_val(v)
+	return out
+
+func _restore_val(v: Variant) -> Variant:
+	if v is Dictionary:
+		var d := v as Dictionary
+		if d.size() == 1 and (d.has("__v3i__") or d.has("__v3__")):
+			var a_v: Variant = d.get("__v3__", d.get("__v3i__"))
+			if a_v is Array and (a_v as Array).size() == 3:
+				var a: Array = a_v
+				if d.has("__v3__"):
+					return Vector3(float(a[0]), float(a[1]), float(a[2]))
+				return Vector3i(int(a[0]), int(a[1]), int(a[2]))
+		var out := {}
+		for k in d.keys():
+			out[k] = _restore_val(d[k])
+		return out
+	if v is Array:
+		var out_arr: Array = []
+		for e_v in (v as Array):
+			out_arr.append(_restore_val(e_v))
+		return out_arr
+	return v
 
 func _load_list(list: Array) -> void:
 	for entry_v in list:
@@ -352,11 +528,17 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var arr: Array = _pending[c]
 		_pending.erase(c)
+		var active := String(Mc.world.current_layer())
 		for entry_v in arr:
 			var entry: Dictionary = entry_v
+			if _entry_layer(entry) != active:
+				_stash_add(_entry_layer(entry), entry)
+				continue
 			var pos_a: Array = entry.get("pos", [0, 0, 0])
 			var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
-			spawn(StringName(String(entry.get("id", ""))), pos, entry.get("data", {}))
+			var d_v: Variant = entry.get("data", {})
+			var d: Dictionary = _restore_data(d_v) if d_v is Dictionary else {}
+			spawn(StringName(String(entry.get("id", ""))), pos, d)
 
 func _space() -> PhysicsDirectSpaceState3D:
 	return get_tree().root.world_3d.direct_space_state

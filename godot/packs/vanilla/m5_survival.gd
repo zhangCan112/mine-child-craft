@@ -24,10 +24,11 @@ const _VILLAGER := &"minecraft:villager"
 const _TRADER := &"minecraft:wandering_trader"
 const _IRON_INGOT := &"minecraft:iron_ingot"
 const _GOLDEN_APPLE := &"minecraft:golden_apple"
-const _HERO := &"minecraft:hero_of_the_village"
+const _WATER := &"minecraft:water"
+const _GLASS_BOTTLE := &"minecraft:glass_bottle"
+const _SPLASH_POTION := &"minecraft:splash_potion"
 const _CURE_TICKS := 1200
 const _GOLEM_HEAL := 25.0
-const _TRADE_LEVEL_XP: Array = [0, 10, 70, 150, 250]
 
 static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
 	if player == null or entity == null or entity.def == null:
@@ -38,7 +39,7 @@ static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) ->
 	if id == _ZOMBIE_VILLAGER and _start_cure(player, entity, stack):
 		return true
 	if id == _VILLAGER or id == _TRADER:
-		return try_trade_entity(player, entity)
+		return open_trade_screen(player, entity)
 	if _Eco.try_bucket_mob(player, entity, stack):
 		return true
 	if _Eco.try_leash(player, entity, stack):
@@ -60,8 +61,8 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return false
 	if _Eco.try_harvest_hive(pos, state, player, tool):
 		return true
-	if String(state.def_id).ends_with("_bed"):
-		return _sleep(pos, player)
+	if _till(player, pos, state, tool):
+		return true
 	if state.def_id == _NOTE_BLOCK:
 		return _tune_note(pos)
 	return false
@@ -78,6 +79,10 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
 		return _milk_bucket(player, stack)
 	if stack.item_id == _BONE_MEAL:
 		return _bone_meal(player, stack, hit)
+	if stack.item_id == _GLASS_BOTTLE:
+		return _fill_bottle(player, stack, hit)
+	if stack.item_id == _SPLASH_POTION:
+		return _throw_splash(player, stack, hit)
 	return false
 
 static func on_random_tick(pos: Vector3i, state: McBlockState, prev: Callable) -> void:
@@ -87,7 +92,6 @@ static func on_random_tick(pos: Vector3i, state: McBlockState, prev: Callable) -
 		return
 	_Eco.on_bamboo_random_tick(pos, state)
 	_Eco.on_turtle_egg_random_tick(pos, state)
-	_grow_crop(pos, state)
 
 static func _feed_or_tame(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
 	if stack == null or stack.is_empty() or not Mc.items.has(stack.item_id):
@@ -183,100 +187,26 @@ static func _start_cure(player: McPlayer, entity: McEntity, stack: McStack) -> b
 	entity.data["curing_until"] = int(Mc.clock.tick_count) + _CURE_TICKS
 	return true
 
-static func try_trade_entity(player: McPlayer, entity: McEntity) -> bool:
-	if player == null or entity == null or entity.def == null:
+static func open_trade_screen(player: McPlayer, entity: McEntity) -> bool:
+	if player == null or entity == null or Mc.hud == null:
 		return false
-	var profession := String(entity.data.get("profession", "farmer"))
-	var level := clampi(int(entity.data.get("level", 1)), 1, _TRADE_LEVEL_XP.size())
-	if entity.def.id == _TRADER:
-		profession = "wandering_trader"
-		level = 1
-	var uses := maxi(int(entity.data.get("trade_uses", 0)), 0)
-	var inv := player.inventory
-	for t_v: Variant in _trades_for(profession, level):
-		if not (t_v is Dictionary):
-			continue
-		var trade: Dictionary = t_v
-		if uses >= int(trade.get("max_uses", 1)):
-			continue
-		var buy_v: Variant = trade.get("buy", null)
-		var sell_v: Variant = trade.get("sell", null)
-		if not (buy_v is Array) or not (sell_v is Array) \
-				or (buy_v as Array).size() < 2 or (sell_v as Array).size() < 2:
-			continue
-		var buy: Array = buy_v
-		var sell: Array = sell_v
-		var buy_id := StringName(String(buy[0]))
-		var sell_id := StringName(String(sell[0]))
-		var sell_n := int(sell[1])
-		var buy_n := maxi(int(buy[1]) - _hero_discount(player, int(buy[1])), 1)
-		if inv.count_of(buy_id) < buy_n or not _room_for(inv, sell_id, sell_n):
-			continue
-		if inv.remove(buy_id, buy_n) != buy_n:
-			continue
-		if inv.add(Mc.items.stack(sell_id, sell_n)) > 0:
-			inv.add(Mc.items.stack(buy_id, buy_n))
-			continue
-		uses += 1
-		var xp := maxi(int(entity.data.get("trade_xp", 0)), 0) \
-			+ maxi(int(trade.get("xp", 0)), 0)
-		entity.data["trade_uses"] = uses
-		entity.data["trade_xp"] = xp
-		entity.data["level"] = _trade_level_up(level, xp)
-		return true
-	return false
-
-static func _trades_for(profession: String, level: int) -> Array:
-	var table_v: Variant = _rule(&"villager_trades")
-	if not (table_v is Dictionary):
-		return []
-	var prof_v: Variant = (table_v as Dictionary).get(profession, null)
-	if not (prof_v is Dictionary):
-		return []
-	var lv_v: Variant = (prof_v as Dictionary).get(str(level), null)
-	return lv_v if lv_v is Array else []
-
-static func _hero_discount(player: McPlayer, price: int) -> int:
-	for eff_v: Variant in player.get_effects():
-		if not (eff_v is Dictionary):
-			continue
-		var eff := eff_v as Dictionary
-		if StringName(String(eff.get("id", ""))) != _HERO:
-			continue
-		var table_v: Variant = _rule(&"status_effects")
-		if not (table_v is Dictionary):
-			return 0
-		var def_v: Variant = (table_v as Dictionary).get(String(_HERO), null)
-		if not (def_v is Dictionary):
-			return 0
-		return int(floor(float(price) * float((def_v as Dictionary).get("trade_discount", 0.0))))
-	return 0
-
-static func _room_for(inv: McInventory, sell_id: StringName, sell_n: int) -> bool:
-	var cap := 64
-	var idef_v: Variant = Mc.items.get_def(sell_id)
-	if idef_v is McItemDef and (idef_v as McItemDef).max_stack > 0:
-		cap = (idef_v as McItemDef).max_stack
-	var room := 0
-	for i in range(inv.size):
-		var s := inv.get_slot(i)
-		if s == null or s.is_empty():
-			room += cap
-		elif s.item_id == sell_id:
-			room += cap - mini(s.count, cap)
-	return room >= sell_n
-
-static func _trade_level_up(level: int, xp: int) -> int:
-	var lv := level
-	while lv < _TRADE_LEVEL_XP.size() and xp >= int(_TRADE_LEVEL_XP[lv]):
-		lv += 1
-	return lv
+	var packed: PackedScene = load("res://mc_engine/public/hud/trade_base.tscn")
+	if packed == null:
+		return false
+	var screen: Control = packed.instantiate()
+	if not screen.has_method("bind"):
+		screen.free()
+		return false
+	screen.bind(entity)
+	return Mc.hud.open(screen, true) != null
 
 static func _milk_bucket(player: McPlayer, stack: McStack) -> bool:
 	for eff_v in player.get_effects():
 		if eff_v is Dictionary:
 			player.remove_effect(StringName(String((eff_v as Dictionary).get("id", ""))))
 	_swap(player, stack, _BUCKET)
+	if Mc.audio != null:
+		Mc.audio.play(&"entity.generic.drink", player.global_position)
 	return true
 
 static func _set_bones_hidden(entity: McEntity, pattern: String) -> void:
@@ -300,16 +230,100 @@ static func _drop_item(entity: McEntity, id: StringName, count: int) -> void:
 		entity.global_position + Vector3(0, hb, 0),
 		{"stack": {"item_id": id, "count": count, "data": {}}})
 
-static func _sleep(pos: Vector3i, player: McPlayer) -> bool:
-	if Mc.clock == null:
+static func _till(player: McPlayer, pos: Vector3i, state: McBlockState,
+		tool: McStack) -> bool:
+	if player == null or tool == null or tool.is_empty() or not Mc.items.has(tool.item_id) \
+			or not Mc.world.get_block(pos + Vector3i(0, 1, 0)).is_air():
 		return false
-	var night := int(_rule(&"bed_sleep_night_start"))
-	if night <= 0 or Mc.clock.time_of_day < night:
+	var t: Dictionary = (Mc.items.get_def(tool.item_id) as McItemDef).tool
+	if String(t.get("type", "")) != "hoe":
 		return false
-	Mc.world.set_block_data(pos, {"bed_spawn": true})
-	Mc.clock.set_time_of_day(0)
-	if player != null:
-		Mc.events.emit(&"player_slept", [player, pos])
+	var table_v: Variant = _rule(&"tillable_blocks", {})
+	if not (table_v is Dictionary):
+		return false
+	var far := StringName(String((table_v as Dictionary).get(String(state.def_id), "")))
+	if far == &"" or not Mc.blocks.has(far):
+		return false
+	var props := {}
+	if (Mc.blocks.get_def(far) as McBlockDef).properties.has(&"moisture"):
+		props[&"moisture"] = 7 if _hydrated(pos) else 0
+	Mc.world.edit(pos, Mc.blocks.state(far, props), &"pack")
+	_wear_tool(player, tool)
+	if Mc.audio != null:
+		Mc.audio.play(&"block.grass.dig", Vector3(pos) + Vector3(0.5, 1.0, 0.5))
+	return true
+
+static func _ench_level(stack: McStack, ench: StringName) -> int:
+	var v: Variant = stack.data.get("enchants", null)
+	return int((v as Dictionary).get(ench, 0)) if v is Dictionary else 0
+
+static func _unbroken(tool: McStack) -> bool:
+	var lv := _ench_level(tool, &"unbreaking")
+	if lv <= 0:
+		return true
+	var rng := RandomNumberGenerator.new()
+	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	rng.seed = hash([String(tool.item_id), int(tool.data.get("damage", 0)), tick, &"wear"])
+	return rng.randf() < 1.0 / float(lv + 1)
+
+static func _wear_tool(player: McPlayer, tool: McStack) -> void:
+	if player == null or tool == null or tool.is_empty() or not Mc.items.has(tool.item_id):
+		return
+	var idef := Mc.items.get_def(tool.item_id)
+	if idef == null or idef.durability <= 0 or not _unbroken(tool):
+		return
+	var dmg := int(tool.data.get("damage", 0)) + 1
+	if dmg >= idef.durability:
+		player.inventory.set_slot(player.selected_slot, _Stack.new())
+		return
+	var data := tool.data.duplicate()
+	data["damage"] = dmg
+	player.inventory.set_slot(player.selected_slot,
+		Mc.items.stack(tool.item_id, tool.count, data))
+
+static func _hydrated(pos: Vector3i) -> bool:
+	for dx in range(-4, 5):
+		for dz in range(-4, 5):
+			for dy in range(2):
+				var p := pos + Vector3i(dx, dy, dz)
+				if Mc.world.fluid_level(p) > 0 and Mc.world.get_block(p).def_id == _WATER:
+					return true
+	return false
+
+static func _fill_bottle(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
+	if hit == null or not hit.is_fluid or Mc.world.fluid_level(hit.block_pos) != 8 \
+			or Mc.world.get_block(hit.block_pos).def_id != _WATER:
+		return false
+	var water := Mc.items.stack(&"minecraft:potion", 1, {"potion": "water"})
+	if water.is_empty():
+		return false
+	var slot := player.selected_slot
+	player.inventory.set_slot(slot, stack.with_count(stack.count - 1))
+	if player.inventory.add(water) > 0:
+		player.inventory.set_slot(slot, stack)
+		return false
+	if Mc.audio != null:
+		Mc.audio.play(&"entity.generic.drink", player.global_position)
+	return true
+
+static func _throw_splash(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
+	if Mc.entities == null or hit == null:
+		return false
+	var payload := {"owner": player, "damage": 0.0,
+		"splash_radius": _rule(&"potion_splash_radius", 0.0)}
+	var fx: Variant = stack.data.get("effects", [])
+	if fx is Array and not (fx as Array).is_empty():
+		payload["effects"] = (fx as Array).duplicate(true)
+	var dir: Vector3 = hit.position - player.eye_pos()
+	if dir.length_squared() < 0.0001:
+		dir = Vector3.FORWARD
+	dir = dir.normalized()
+	var sp := float(_rule(&"potion_speed", 0.0))
+	var p := Mc.entities.spawn(_SPLASH_POTION, player.eye_pos() + dir * 0.5, payload)
+	if p == null:
+		return false
+	p.launch(dir * sp)
+	_consume_held(player, stack)
 	return true
 
 static func _tune_note(pos: Vector3i) -> bool:
@@ -331,25 +345,11 @@ static func _bone_meal(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
 	if age >= int(allowed[allowed.size() - 1]):
 		return false
 	Mc.world.edit(hit.block_pos, st.with({&"age": age + 1}), &"pack")
+	var data := Mc.world.get_block_data(hit.block_pos)
+	data[&"age"] = age + 1
+	Mc.world.set_block_data(hit.block_pos, data)
 	_consume_held(player, stack)
 	return true
-
-static func _grow_crop(pos: Vector3i, state: McBlockState) -> void:
-	var def := state.def()
-	if def == null or not def.properties.has(&"age"):
-		return
-	var allowed: Array = def.properties[&"age"]
-	if allowed.is_empty():
-		return
-	var age := int(state.get_prop(&"age"))
-	if age >= int(allowed[allowed.size() - 1]):
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([pos.x, pos.y, pos.z, int(Mc.clock.tick_count)]) if Mc.clock != null \
-		else hash([pos.x, pos.y, pos.z])
-	if rng.randf() >= float(_rule(&"crop_growth_chance", 0.0)):
-		return
-	Mc.world.edit(pos, state.with({&"age": age + 1}), &"pack")
 
 static func _consume_held(player: McPlayer, stack: McStack) -> void:
 	var slot := player.selected_slot

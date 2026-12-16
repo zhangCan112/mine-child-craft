@@ -5,6 +5,18 @@
 > **规则由代码强制**：门禁本体是测试代码本身（红自证在内）；本文只保留「为什么这样设计」的意图。
 
 
+## `test/mc-engine/biome-colors.test.js`
+
+2026-12-15 手工追加（该门禁本就零注释，此节是其设计意图，不计入下方归档文件数）：
+
+- **查什么**：`packs/vanilla/rules/rules.json` 的 `biome_colors`（引擎实际消费的值）与烘焙产物 `biome/biome_colors.json`（client-1.21.4.jar 的群系定义 + 色图）逐通道比对，14 群系 × 草 / 叶 / 水 / 天空。着色器、区段查找表与天空色都只读 rules.json，手抄值一旦漂移，画面就与原版数据对不上，而 GUT 用例只验「等于表值」，查不出表本身抄错——天空通道首次核对时就纠正了 6 个手抄值。
+- **沼泽草色**：vanilla 的沼泽草色不是一个值，而是按噪声在 5011004（`#4C763C`）与 6975545（`#6A7039`）两色间取舍；引擎没有逐位置噪声，取其一即可，门禁要求落在这一对里，而不是照抄色图原值 `#6AC44E`。其他带 `grass_modifier` 的群系若日后进表，门禁会报「尚无单色取值规则」，提醒先定取值再放行。
+- **群系集合**：`gen/biomes_overworld.gd` 的群系常量集合必须等于 `biome_colors` 的键集合——生成得出来的群系都有色，表里也没有生成不出来的群系。`sky_day_color`（空表时的天色回退）须等于 plains 的 `sky`。
+- **自证**：末尾一条用例在内存里逐类改坏副本（改值、删通道、越界、沼泽草色照抄色图、群系不在烘焙表、未定义的修饰器），断言每一类都被报出；未改动的副本零问题。
+- **不查什么**：不与 jar 重烘比对（jar 路径与 `tar` 因机器而异），那一步留给 `node godot/tools/bake-biome-colors.mjs --verify`。
+- **配套工具** `godot/tools/biome_probe.gd`（+ `biome_probe.tscn`）：带窗口的视觉探针。headless 编译不了新 GLSL，所以要开窗口跑。对每个群系传送到一块周围群系单一的区块，搭平台放草方块 / 树叶 / 水，自上而下读像素：天空像素须等于表值；把本区段的查找表项改写成 plains 色后，像素应与 plains 完全相同（不依赖任何颜色空间假设，直接验证「画面上的颜色确实来自区段着色」）；两组动画帧之间的像素差须大于 0（石头对照为 0）。成功时输出一行 `BIOME_PROBE_OK …`，截图落 `godot/test-results/biome_probe/`（已 gitignore）。用法：`Godot --path godot res://tools/biome_probe.tscn -- [--view=3] [--search=40] [--only=a,b]`。
+
+
 ## `test/mc-engine/bridge-parity.test.js`
 
 ```
@@ -297,6 +309,43 @@ W3-04：HUD 贴图源
 ```
 W3-04：字体源
 ```
+
+
+## `test/mc-engine/vanilla-sounds.test.js`
+
+```
+vanilla 音效库门禁（v0.1.17 音频与背景音乐系统；该门禁本就零注释，此节为手工追加的设计意图，不计入下方归档文件数）：
+```
+
+```
+sounds.json 须为对象且事件数 ≥ 200；事件值 = "sounds/…" 路径或其数组；每个被引用文件存在、带 .import 兄弟文件，类型（AudioStreamWAV / AudioStreamOggVorbis）与扩展名一致、source_file 与路径一致
+```
+
+```
+sounds/ 下无游离 wav / ogg、无孤儿 .import；方块表的 sound_group ⊆ 15 种材质，且每材质 step / dig / place / hit 四族齐全
+```
+
+```
+manifest.json 的 sounds 指向 sounds/sounds.json；day / night / calm / battle / nether 五个情绪歌单齐全且曲目均为 ogg
+```
+
+```
+WAV 源为 PCM16 单声道、采样率 32000 / 44100、零满刻度采样（|采样| ≥ 32767 即红——首版受击音曾因源 AAC 峰值 +0.65 dBFS 被 pcm_s16le 硬削 35 个采样，正样本削波落在 +32767）；末尾一条用构造缓冲区自检检测器对 ±满刻度 / 双声道 / 48 kHz / 非 RIFF 报红
+```
+
+```
+有意不做：不比对烘焙字节（ogg 内嵌 ffmpeg / libvorbis 版本串、合成 WAV 依赖 Node 版本，跨机不可复现）——逐字节比对只在 tools/bake-vanilla-sounds.mjs --verify 里做
+```
+
+## 结构模板引擎的用例（2026-12-15 手工追加的设计说明，不计入下方归档文件数）
+
+三套 GUT 用例分工如下，都登记在 `godot-headless.test.js` 的 `BASELINE_SEC`（`test_structure_engine` 1 s、`test_structures_village` 41 s、`test_structures_cross_chunk` 1 s）：
+
+- `godot/tests/unit/test_structure_engine.gd`：只测引擎底座，用合成模板与自建方块包（`test:structure_engine`），不加载 vanilla。坐标换算用「往返 + 双射 + 手算锚点」三重对照：往返与双射证明映射是置换，锚点（如局部 `(0,1,4)` 在 rot 1 下落到 `(0,1,0)`）保证方向没有转反；16 种朝向的盖章结果逐格等于测试里独立实现的参考摆放。跨区块用同一批请求过三种顺序与四份孤立切片，结果逐格等于整体。其余逐项覆盖请求字段：未列出 / 显式空气 / `place_air`、落地地基的 `depth / thin / clear_from / overwrite`、垫路伸出模板与跨区块边界、贴地的 `offset` 与 `skip`、软格、层、`skip_cells`、清空盒扩大裁剪范围、实体按列入队且每列只刷一次、战利品确定性与池语义、块数据与非法请求不崩。
+- `godot/tests/unit/test_structures_village.gd`：加载 vanilla，扫 seed 7 半径 8 个网格单元找村庄 / 雪屋 / 前哨站 / 废弃传送门，规划并生成后断言：计划确定；村庄 20 件以上且含街道件，每件落地层每格下方非空（不悬空）、模板空气格保持空气（不埋地）、门块 / 门上 / 门前走道畅通且相邻列高差不超过 1；区块逆序生成结果逐格相同；村庄事件与中心块数据各一次；雪屋四种旋转下活板门下的梯子连续不少于 6 格直通地下室；地标生成零越界警告。
+- `godot/tests/unit/test_structures_cross_chunk.gd`：网格起点 / 裁剪盒 / 包内同口径的纯函数用例；盒模板栅格化（调色板去重、格序、后写覆盖先写）并经引擎旋转盖章，原点变化时必须重建而不是复用上一份；沙漠神殿与废弃矿井跨四区块（沙漠神殿在基座下按真实地形高度补砂岩地基，与按高度函数手算的地基逐块相等）、三种顺序与四份孤立切片；三个不同起点的矿井在同一进程里先后生成时各落各位；跳过条件（profile 非 overworld、起点不在沙漠、缺 `structure_spacing` 键、spacing 不大于 0）；战利品确定。
+
+改 `godot/packs/vanilla/gen/*.gd` 或 `chunk_mesher.gd` 的任何字节都要重生成 bridge fixture（命令见 AGENTS.md），`structures_overworld.gd` 与 `structure_planner.gd` 也在其列；`bake-vanilla-structures.mjs --verify` 逐字节比对模板文档与 jar。
 
 
 ---

@@ -1,27 +1,26 @@
-extends Control
+extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 const _Sched := preload("res://mc_engine/internal/frame_scheduler.gd")
 
-var _player = null
-
 @onready var _label: Label = $Info
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _build() -> void:
 	visible = false
 	Mc.clock.tick.connect(_on_tick)
 
-func bind(player) -> void:
-	_player = player
+func _wire(_pl) -> void:
+	pass
 
 func _on_tick(_n: int) -> void:
 	if not visible:
 		return
 	_refresh()
 
-func _refresh() -> void:
+func _refresh(_p: Variant = null) -> void:
+	if not visible:
+		return
 	if _player == null:
 		_player = Mc.game.player if Mc.game != null else null
 	if _player == null:

@@ -1,0 +1,167 @@
+{
+  "id": "ender_crystal",
+  "texture": [
+    128,
+    64
+  ],
+  "visible_bounds": [
+    2,
+    3,
+    1.5
+  ],
+  "bones": [
+    {
+      "name": "outerglass",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            -8,
+            -8
+          ],
+          "size": [
+            16,
+            16,
+            16
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              16,
+              16,
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "innerglass",
+      "parent": "outerglass",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            -8,
+            -8
+          ],
+          "size": [
+            16,
+            16,
+            16
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              16,
+              16,
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "crystal",
+      "parent": "innerglass",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -8,
+            -8,
+            -8
+          ],
+          "size": [
+            16,
+            16,
+            16
+          ],
+          "uv": {
+            "box": [
+              64,
+              0,
+              16,
+              16,
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "base",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -12,
+            -16,
+            -12
+          ],
+          "size": [
+            24,
+            8,
+            24
+          ],
+          "rotation": [
+            180,
+            0,
+            0
+          ],
+          "uv": {
+            "box": [
+              0,
+              32,
+              24,
+              8,
+              24
+            ]
+          }
+        }
+      ],
+      "hidden": true
+    }
+  ],
+  "filtered_never_render": []
+}

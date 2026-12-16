@@ -4,6 +4,19 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const _EPS: float = 1.0 / 1000
 
+const _ATTACH_PROPS: Array[StringName] = [&"attach", &"axis"]
+
+const _DECAL_PREFIX: String = "decal:"
+
+static func shape_key(def: McBlockDef) -> String:
+	var hit: String = def.hitbox
+	if hit.begins_with(_DECAL_PREFIX):
+		return hit.substr(_DECAL_PREFIX.length())
+	return hit
+
+static func is_decal(def: McBlockDef) -> bool:
+	return def != null and def.hitbox.begins_with(_DECAL_PREFIX)
+
 static func boxes_for(state: McBlockState) -> Array[AABB]:
 	var out: Array[AABB] = []
 	if state == null or state.is_air():
@@ -11,14 +24,14 @@ static func boxes_for(state: McBlockState) -> Array[AABB]:
 	var def: McBlockDef = state.def()
 	if def == null or def.is_fluid or def.hitbox == "none":
 		return out
-	if def.hitbox == "full" and def.render_kind != &"box":
+	var hit: String = shape_key(def)
+	if hit == "full" and def.render_kind != &"box":
 		out.append(AABB(Vector3.ZERO, Vector3.ONE))
 		return out
 	var shapes_v: Variant = _Rule.value(&"block_shapes")
 	if not (shapes_v is Dictionary):
 		return out
 	var shapes: Dictionary = shapes_v
-	var hit: String = def.hitbox
 	var raw_v: Variant = _shape_entry(shapes, state, hit)
 	if not (raw_v is Array):
 		return out
@@ -152,6 +165,12 @@ static func _shape_entry(shapes: Dictionary, state: McBlockState, hit: String) -
 		var kh: String = hit + ":" + String(half_v)
 		if shapes.has(kh):
 			return shapes[kh]
+	for prop: StringName in _ATTACH_PROPS:
+		var v: Variant = state.get_prop(prop)
+		if v != null:
+			var kp: String = hit + ":" + String(v)
+			if shapes.has(kp):
+				return shapes[kp]
 	if shapes.has(hit):
 		return shapes[hit]
 	return null

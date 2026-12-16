@@ -7,9 +7,10 @@ var progress: float = 0
 var cooldown: int = 0
 var crack_stage: int = 0
 var _has_target: bool = false
+var _elapsed: int = 0
 
 func step(hit: McRayHit, held: bool, tool: McStack, ctx: Dictionary, hooks) -> Dictionary:
-	var reset := {"broke": false, "crack_stage": 0}
+	var reset := {"broke": false, "crack_stage": 0, "elapsed": 0, "total": 0}
 	if not held or hit == null or hit.hit_kind != &"block":
 		_clear()
 		return reset
@@ -18,6 +19,7 @@ func step(hit: McRayHit, held: bool, tool: McStack, ctx: Dictionary, hooks) -> D
 		_has_target = true
 		progress = 0
 		crack_stage = 0
+		_elapsed = 0
 	if cooldown > 0:
 		cooldown -= 1
 		return reset
@@ -26,22 +28,24 @@ func step(hit: McRayHit, held: bool, tool: McStack, ctx: Dictionary, hooks) -> D
 		progress = 0
 		crack_stage = 0
 		return reset
+	_elapsed += 1
 	progress += 1.0 / maxf(1.0, float(total))
 	var stages := _crack_stages()
 	crack_stage = clampi(int(floor(progress * float(stages))), 0, stages - 1)
 	if progress >= 1.0 or is_equal_approx(progress, 1.0):
-		var broke := {"broke": true, "crack_stage": 0}
+		var broke := {"broke": true, "crack_stage": 0, "elapsed": _elapsed, "total": total}
 		cooldown = int(_Rule.value(&"block_break_cooldown_ticks"))
 		progress = 0
 		crack_stage = 0
 		return broke
-	return {"broke": false, "crack_stage": crack_stage}
+	return {"broke": false, "crack_stage": crack_stage, "elapsed": _elapsed, "total": total}
 
 func _clear() -> void:
 	_has_target = false
 	target = Vector3i.ZERO
 	progress = 0
 	crack_stage = 0
+	_elapsed = 0
 
 func _total_ticks(state: McBlockState, tool: McStack, ctx: Dictionary, hooks) -> int:
 	if hooks != null:

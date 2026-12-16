@@ -1,12 +1,13 @@
 {
   "_meta": {
-    "source": "client-1.21.4.jar data/minecraft/worldgen/biome/*.json + assets/minecraft/textures/colormap/{grass,foliage}.png（票 R2-08）",
+    "source": "client-1.21.4.jar data/minecraft/worldgen/biome/*.json + assets/minecraft/textures/colormap/{grass,foliage}.png（票 R2-08）；sky_color = 群系 effects.sky_color（缺省 0x78A7FF）",
     "colormap_grass_sha1": "8ace82ce3748",
     "colormap_foliage_sha1": "c9f25b5e0f8a",
     "index_formula": "x=(1-T)*255, y=(1-T*H)*255（T 钳 [0,1]）→ pixels[y<<8|x]，grass / foliage 同轴",
     "biomes": 65
   },
   "default_water_color": "#3F76E4",
+  "default_sky_color": "#78A7FF",
   "biomes": {
     "minecraft:badlands": {
       "temperature": 2,
@@ -14,6 +15,7 @@
       "grass_color": "#90814D",
       "foliage_color": "#9E814D",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:bamboo_jungle": {
@@ -22,6 +24,7 @@
       "grass_color": "#59C93C",
       "foliage_color": "#30BB0B",
       "water_color": "#3F76E4",
+      "sky_color": "#77A8FF",
       "grass_modifier": "none"
     },
     "minecraft:basalt_deltas": {
@@ -30,6 +33,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:beach": {
@@ -38,6 +42,7 @@
       "grass_color": "#91BD59",
       "foliage_color": "#77AB2F",
       "water_color": "#3F76E4",
+      "sky_color": "#78A7FF",
       "grass_modifier": "none"
     },
     "minecraft:birch_forest": {
@@ -46,6 +51,7 @@
       "grass_color": "#88BB67",
       "foliage_color": "#6BA941",
       "water_color": "#3F76E4",
+      "sky_color": "#7AA5FF",
       "grass_modifier": "none"
     },
     "minecraft:cherry_grove": {
@@ -54,6 +60,7 @@
       "grass_color": "#B6DB61",
       "foliage_color": "#B6DB61",
       "water_color": "#5DB7EF",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:cold_ocean": {
@@ -62,6 +69,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3D57D6",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:crimson_forest": {
@@ -70,6 +78,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:dark_forest": {
@@ -78,6 +87,7 @@
       "grass_color": "#79C05A",
       "foliage_color": "#59AE30",
       "water_color": "#3F76E4",
+      "sky_color": "#79A6FF",
       "grass_modifier": "dark_forest"
     },
     "minecraft:deep_cold_ocean": {
@@ -86,6 +96,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3D57D6",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:deep_dark": {
@@ -94,6 +105,7 @@
       "grass_color": "#91BD59",
       "foliage_color": "#77AB2F",
       "water_color": "#3F76E4",
+      "sky_color": "#78A7FF",
       "grass_modifier": "none"
     },
     "minecraft:deep_frozen_ocean": {
@@ -102,6 +114,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3938C9",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:deep_lukewarm_ocean": {
@@ -110,6 +123,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#45ADF2",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:deep_ocean": {
@@ -118,6 +132,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:desert": {
@@ -126,6 +141,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:dripstone_caves": {
@@ -134,6 +150,7 @@
       "grass_color": "#91BD59",
       "foliage_color": "#77AB2F",
       "water_color": "#3F76E4",
+      "sky_color": "#78A7FF",
       "grass_modifier": "none"
     },
     "minecraft:end_barrens": {
@@ -142,6 +159,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#000000",
       "grass_modifier": "none"
     },
     "minecraft:end_highlands": {
@@ -150,6 +168,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#000000",
       "grass_modifier": "none"
     },
     "minecraft:end_midlands": {
@@ -158,6 +177,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#000000",
       "grass_modifier": "none"
     },
     "minecraft:eroded_badlands": {
@@ -166,6 +186,7 @@
       "grass_color": "#90814D",
       "foliage_color": "#9E814D",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:flower_forest": {
@@ -174,6 +195,7 @@
       "grass_color": "#79C05A",
       "foliage_color": "#59AE30",
       "water_color": "#3F76E4",
+      "sky_color": "#79A6FF",
       "grass_modifier": "none"
     },
     "minecraft:forest": {
@@ -182,6 +204,7 @@
       "grass_color": "#79C05A",
       "foliage_color": "#59AE30",
       "water_color": "#3F76E4",
+      "sky_color": "#79A6FF",
       "grass_modifier": "none"
     },
     "minecraft:frozen_ocean": {
@@ -190,6 +213,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3938C9",
+      "sky_color": "#7FA1FF",
       "grass_modifier": "none"
     },
     "minecraft:frozen_peaks": {
@@ -198,6 +222,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#859DFF",
       "grass_modifier": "none"
     },
     "minecraft:frozen_river": {
@@ -206,6 +231,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3938C9",
+      "sky_color": "#7FA1FF",
       "grass_modifier": "none"
     },
     "minecraft:grove": {
@@ -214,6 +240,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#81A0FF",
       "grass_modifier": "none"
     },
     "minecraft:ice_spikes": {
@@ -222,6 +249,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#7FA1FF",
       "grass_modifier": "none"
     },
     "minecraft:jagged_peaks": {
@@ -230,6 +258,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#859DFF",
       "grass_modifier": "none"
     },
     "minecraft:jungle": {
@@ -238,6 +267,7 @@
       "grass_color": "#59C93C",
       "foliage_color": "#30BB0B",
       "water_color": "#3F76E4",
+      "sky_color": "#77A8FF",
       "grass_modifier": "none"
     },
     "minecraft:lukewarm_ocean": {
@@ -246,6 +276,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#45ADF2",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:lush_caves": {
@@ -254,6 +285,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:mangrove_swamp": {
@@ -262,6 +294,7 @@
       "grass_color": "#6AC44E",
       "foliage_color": "#8DB127",
       "water_color": "#3A7A6A",
+      "sky_color": "#78A7FF",
       "grass_modifier": "swamp"
     },
     "minecraft:meadow": {
@@ -270,6 +303,7 @@
       "grass_color": "#83BB6D",
       "foliage_color": "#64A948",
       "water_color": "#0E4ECF",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:mushroom_fields": {
@@ -278,6 +312,7 @@
       "grass_color": "#55C93F",
       "foliage_color": "#2BBB0F",
       "water_color": "#3F76E4",
+      "sky_color": "#77A8FF",
       "grass_modifier": "none"
     },
     "minecraft:nether_wastes": {
@@ -286,6 +321,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:ocean": {
@@ -294,6 +330,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:old_growth_birch_forest": {
@@ -302,6 +339,7 @@
       "grass_color": "#88BB67",
       "foliage_color": "#6BA941",
       "water_color": "#3F76E4",
+      "sky_color": "#7AA5FF",
       "grass_modifier": "none"
     },
     "minecraft:old_growth_pine_taiga": {
@@ -310,6 +348,7 @@
       "grass_color": "#86B87F",
       "foliage_color": "#68A55F",
       "water_color": "#3F76E4",
+      "sky_color": "#7CA3FF",
       "grass_modifier": "none"
     },
     "minecraft:old_growth_spruce_taiga": {
@@ -318,6 +357,7 @@
       "grass_color": "#86B783",
       "foliage_color": "#68A464",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA3FF",
       "grass_modifier": "none"
     },
     "minecraft:pale_garden": {
@@ -326,6 +366,7 @@
       "grass_color": "#778272",
       "foliage_color": "#878D76",
       "water_color": "#76889D",
+      "sky_color": "#B9B9B9",
       "grass_modifier": "none"
     },
     "minecraft:plains": {
@@ -334,6 +375,7 @@
       "grass_color": "#91BD59",
       "foliage_color": "#77AB2F",
       "water_color": "#3F76E4",
+      "sky_color": "#78A7FF",
       "grass_modifier": "none"
     },
     "minecraft:river": {
@@ -342,6 +384,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:savanna": {
@@ -350,6 +393,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:savanna_plateau": {
@@ -358,6 +402,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:small_end_islands": {
@@ -366,6 +411,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#000000",
       "grass_modifier": "none"
     },
     "minecraft:snowy_beach": {
@@ -374,6 +420,7 @@
       "grass_color": "#83B593",
       "foliage_color": "#64A278",
       "water_color": "#3D57D6",
+      "sky_color": "#7FA1FF",
       "grass_modifier": "none"
     },
     "minecraft:snowy_plains": {
@@ -382,6 +429,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#7FA1FF",
       "grass_modifier": "none"
     },
     "minecraft:snowy_slopes": {
@@ -390,6 +438,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3F76E4",
+      "sky_color": "#829FFF",
       "grass_modifier": "none"
     },
     "minecraft:snowy_taiga": {
@@ -398,6 +447,7 @@
       "grass_color": "#80B497",
       "foliage_color": "#60A17B",
       "water_color": "#3D57D6",
+      "sky_color": "#839EFF",
       "grass_modifier": "none"
     },
     "minecraft:soul_sand_valley": {
@@ -406,6 +456,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:sparse_jungle": {
@@ -414,6 +465,7 @@
       "grass_color": "#64C73F",
       "foliage_color": "#3EB80F",
       "water_color": "#3F76E4",
+      "sky_color": "#77A8FF",
       "grass_modifier": "none"
     },
     "minecraft:stony_peaks": {
@@ -422,6 +474,7 @@
       "grass_color": "#9ABE4B",
       "foliage_color": "#82AC1E",
       "water_color": "#3F76E4",
+      "sky_color": "#76A8FF",
       "grass_modifier": "none"
     },
     "minecraft:stony_shore": {
@@ -430,6 +483,7 @@
       "grass_color": "#8AB689",
       "foliage_color": "#6DA36B",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA2FF",
       "grass_modifier": "none"
     },
     "minecraft:sunflower_plains": {
@@ -438,6 +492,7 @@
       "grass_color": "#91BD59",
       "foliage_color": "#77AB2F",
       "water_color": "#3F76E4",
+      "sky_color": "#78A7FF",
       "grass_modifier": "none"
     },
     "minecraft:swamp": {
@@ -446,6 +501,7 @@
       "grass_color": "#6AC44E",
       "foliage_color": "#6A7039",
       "water_color": "#617B64",
+      "sky_color": "#78A7FF",
       "grass_modifier": "swamp"
     },
     "minecraft:taiga": {
@@ -454,6 +510,7 @@
       "grass_color": "#86B783",
       "foliage_color": "#68A464",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA3FF",
       "grass_modifier": "none"
     },
     "minecraft:the_end": {
@@ -462,6 +519,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#000000",
       "grass_modifier": "none"
     },
     "minecraft:the_void": {
@@ -470,6 +528,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#3F76E4",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:warm_ocean": {
@@ -478,6 +537,7 @@
       "grass_color": "#8EB971",
       "foliage_color": "#71A74D",
       "water_color": "#43D5EE",
+      "sky_color": "#7BA4FF",
       "grass_modifier": "none"
     },
     "minecraft:warped_forest": {
@@ -486,6 +546,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:windswept_forest": {
@@ -494,6 +555,7 @@
       "grass_color": "#8AB689",
       "foliage_color": "#6DA36B",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA2FF",
       "grass_modifier": "none"
     },
     "minecraft:windswept_gravelly_hills": {
@@ -502,6 +564,7 @@
       "grass_color": "#8AB689",
       "foliage_color": "#6DA36B",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA2FF",
       "grass_modifier": "none"
     },
     "minecraft:windswept_hills": {
@@ -510,6 +573,7 @@
       "grass_color": "#8AB689",
       "foliage_color": "#6DA36B",
       "water_color": "#3F76E4",
+      "sky_color": "#7DA2FF",
       "grass_modifier": "none"
     },
     "minecraft:windswept_savanna": {
@@ -518,6 +582,7 @@
       "grass_color": "#BFB755",
       "foliage_color": "#AEA42A",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     },
     "minecraft:wooded_badlands": {
@@ -526,6 +591,7 @@
       "grass_color": "#90814D",
       "foliage_color": "#9E814D",
       "water_color": "#3F76E4",
+      "sky_color": "#6EB1FF",
       "grass_modifier": "none"
     }
   }

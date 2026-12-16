@@ -3,28 +3,32 @@ extends RefCounted
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const _ARMOR_FIRST := 16 * 2 + 4
+const _BOOTS_INDEX := 4 - 1
 const _BYPASS: Array[StringName] = [&"void", &"starvation", &"drowning", &"in_wall", &"magic"]
 
 static func armor_stats(inv: McInventory) -> Dictionary:
 	var defense := float(0)
 	var toughness := float(0)
 	var epf := 0
+	var feather := 0
+	var slot := 0
 	var table_v: Variant = Rule.value(&"armor_values")
 	var table: Dictionary = table_v if table_v is Dictionary else {}
 	for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
 		var stack := inv.get_slot(i)
-		if stack.is_empty() or table.is_empty():
-			continue
-		var entry_v: Variant = table.get(stack.item_id, table.get(String(stack.item_id), null))
-		if not (entry_v is Dictionary):
-			continue
-		var entry := entry_v as Dictionary
-		defense += float(entry.get("defense", 0))
-		toughness += float(entry.get("toughness", 0))
-		var ench_v: Variant = stack.data.get("enchants", null)
+		if not (stack.is_empty() or table.is_empty()):
+			var entry_v: Variant = table.get(stack.item_id, table.get(String(stack.item_id), null))
+			if entry_v is Dictionary:
+				var entry := entry_v as Dictionary
+				defense += float(entry.get("defense", 0))
+				toughness += float(entry.get("toughness", 0))
+		var ench_v: Variant = stack.data.get("enchants", null) if not stack.is_empty() else null
 		if ench_v is Dictionary:
 			epf += int((ench_v as Dictionary).get("protection", 0))
-	return {"defense": defense, "toughness": toughness, "epf": epf}
+			if slot == _BOOTS_INDEX:
+				feather += int((ench_v as Dictionary).get("feather_falling", 0))
+		slot += 1
+	return {"defense": defense, "toughness": toughness, "epf": epf, "feather": feather}
 
 static func kind_bypasses(kind: StringName) -> bool:
 	return _BYPASS.has(kind)

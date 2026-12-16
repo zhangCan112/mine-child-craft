@@ -101,12 +101,21 @@ func test_load_batch_reject_and_rollback() -> void:
 	assert_eq(Mc.packs.list().size(), 0, "拒绝时零包入列")
 	var dirs2: Array[String] = [
 		_make_pack("vanilla", {"id": "vanilla", "api": "0.1", "depends": [], "priority": -1000}),
-		_make_pack("base", {"id": "base", "api": "0.1", "depends": ["vanilla"], "priority": 0}),
-		_make_pack("bad", {"id": "bad", "api": "0.2", "depends": ["base"], "priority": 9}),
+		_make_pack("base", {"id": "base", "api": "0.2", "depends": ["vanilla"], "priority": 0}),
+		_make_pack("bad", {"id": "bad", "api": "9.9", "depends": ["base"], "priority": 9}),
 	]
 	assert_false(Mc.packs._load_batch(dirs2), "中途失败整批返回 false")
 	assert_push_error_count(3, "中途失败与回滚报错")
 	assert_eq(Mc.packs.list().size(), 0, "逆序回滚后无半加载态残留")
+
+func test_pack_api_0_2_compatible() -> void:
+	var dir_v2 := _make_pack("v2_pack", {"id": "v2_pack", "api": "0.2", "depends": [], "priority": 0})
+	assert_true(Mc.packs.load(dir_v2), "api 0.2 包清单兼容加载")
+	assert_true(Mc.packs.has(&"v2_pack"), "v2_pack 已在册")
+	assert_true(Mc.packs.unload(&"v2_pack"), "v2_pack 正常卸载")
+	var dir_bad := _make_pack("v9_pack", {"id": "v9_pack", "api": "9.9", "depends": [], "priority": 0})
+	assert_false(Mc.packs.load(dir_bad), "未知 api 9.9 仍拒绝")
+	assert_push_error_count(1, "未知 api 报错")
 
 func test_zero_pack_silence() -> void:
 	assert_eq(Mc.packs.list().size(), 0, "零包环境")

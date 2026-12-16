@@ -2,7 +2,7 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
-const _NavGrid := preload("res://mc_engine/internal/nav_grid.gd")
+const _NavScan := preload("res://mc_engine/internal/nav_scan.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 const _HORIZ4: Array[Vector3i] = [
@@ -88,7 +88,7 @@ static func adjacent_matches_set(cell: Vector3i, feet_st: McBlockState, tag_set:
 		return true
 	if cell.y < _MIN_Y or cell.y >= _MAX_Y_EXCL:
 		return false
-	var cols_v: Variant = _NavGrid.columns_for_world()
+	var cols_v: Variant = _NavScan.columns_for_world()
 	if cols_v is Dictionary:
 		var cols: Dictionary = cols_v
 		var lx: int = cell.x & 15

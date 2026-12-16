@@ -13,12 +13,15 @@ const OUT_FNT = path.join(PACK, 'font', 'mc_ascii.fnt');
 const PAGE_PNG = path.join(PACK, 'font', 'default.png');
 const KEYS_MIN = 1500;
 const KEY_RE = /^(item|block)\.minecraft\./;
-const KEY_EXTRA_RE = /^(menu|gui|death|options)\./;
+const KEY_EXTRA_RE = /^(menu|gui|death|options|effect|entity)\./;
 const EXTRA_ZH = {
   'menu.gameMenu': '游戏菜单',
   'menu.saveAndQuit': '保存并退出',
   'options.resolution': '分辨率',
   'options.volumeMaster': '主音量',
+  'options.volumeMusic': '音乐',
+  'options.volumeSfx': '音效',
+  'options.volumeVoice': '语音',
   'options.viewDistance': '视野距离',
   'options.skin': '皮肤',
   'options.touchClassicTap': '经典触控点按',

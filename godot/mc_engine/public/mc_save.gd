@@ -7,6 +7,7 @@ const _Codec := preload("res://mc_engine/internal/chunk_codec.gd")
 const _Archive := preload("res://mc_engine/internal/save_archive.gd")
 const _Migration := preload("res://mc_engine/internal/save_migration.gd")
 const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
+const _WebImport := preload("res://mc_engine/internal/save_web_import.gd")
 
 var _fragments: Dictionary = {}
 
@@ -20,6 +21,8 @@ var _loaded_player: Variant = null
 var _last_export_path: String = ""
 
 var _last_imported_slot: int = -1
+
+var _web_import = null
 
 var persistence_reliable: bool = false
 
@@ -43,11 +46,15 @@ func load(slot: int) -> bool:
 		var a: Array = sp_v
 		sp = Vector3(float(a[0]), float(a[1]), float(a[2]))
 	Mc.world._begin(int(meta.get("seed", 0)), sp)
+	var layer := StringName(String(meta.get("layer", String(_Format._ROOT))))
+	if not _Format.same_layer(layer, Mc.world.current_layer()):
+		Mc.world.switch_layer(layer)
 	var dir := _Format.slot_dir(slot)
 	var col_ents: Array = []
 	if DirAccess.dir_exists_absolute(dir):
 		for f: String in DirAccess.get_files_at(dir):
-			if not f.begins_with("c_") or not f.ends_with(".json"):
+			var info := _Format.parse_chunk_name(f)
+			if info.is_empty() or not _Format.same_layer(info["layer"], layer):
 				continue
 			var dict := _Format.read_json(dir + f)
 			if dict.is_empty():
@@ -61,6 +68,11 @@ func load(slot: int) -> bool:
 	all_ents.append_array(col_ents)
 	Mc.entities._load_list(all_ents)
 	_loaded_player = meta.get("player")
+	if _loaded_player is Dictionary:
+		var pa_v: Variant = (_loaded_player as Dictionary).get("pos")
+		if pa_v is Array and (pa_v as Array).size() >= 3:
+			var pa: Array = pa_v
+			Mc.world.set_meta(&"loaded_player_pos", Vector3(float(pa[0]), float(pa[1]), float(pa[2])))
 	Mc.clock.tick_count = int(meta.get("tick_count", 0))
 	Mc.clock.time_of_day = int(meta.get("time_of_day", 0))
 	var frags: Dictionary = meta.get("fragments", {})
@@ -122,6 +134,8 @@ func export_file() -> bool:
 	return true
 
 func import_file() -> bool:
+	if OS.has_feature("web"):
+		return _open_web_picker()
 	var src := _pick_import_source()
 	if src.is_empty():
 		return false
@@ -164,6 +178,48 @@ func _latest_zip(dir: String) -> String:
 		return ""
 	return dir + best
 
+func _open_web_picker() -> bool:
+	if _web_import == null:
+		_web_import = _WebImport.new(_on_web_import_bytes)
+	return bool(_web_import.open_picker())
+
+func _on_web_import_bytes(file_name: String, b64: String) -> void:
+	var slot := _import_zip_bytes(file_name, Marshalls.base64_to_raw(b64))
+	Mc.events.emit(&"mc:import_finished", [slot >= 0, slot])
+
+func _import_zip_bytes(file_name: String, bytes: PackedByteArray) -> int:
+	_last_imported_slot = -1
+	if bytes.is_empty():
+		return -1
+	DirAccess.make_dir_recursive_absolute(_import_dir())
+	var path := _import_dir() + _safe_zip_name(file_name)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return -1
+	f.store_buffer(bytes)
+	f.close()
+	var new_slot := _Archive.import_zip(path)
+	if new_slot < 0:
+		DirAccess.remove_absolute(path)
+	_last_imported_slot = new_slot
+	return new_slot
+
+func _safe_zip_name(file_name: String) -> String:
+	var base := file_name.replace("\\", "/").get_file().lstrip(".")
+	var out := ""
+	for i in range(base.length()):
+		var ch := base[i]
+		var plain: bool = (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") \
+			or (ch >= "0" and ch <= "9") or ch == "_" or ch == "-" or ch == "."
+		out += ch if plain else "_"
+	if out.length() > 60:
+		out = out.substr(0, 60)
+	if out.to_lower().ends_with(".zip"):
+		out = out.substr(0, out.length() - 4)
+	if out.is_empty():
+		out = "import"
+	return out + ".zip"
+
 func register_fragment(id: StringName, on_save: Callable, on_load: Callable) -> void:
 	if Mc.world != null and not Mc.world._columns.is_empty():
 		push_error("McSave：register_fragment 须在世界开始前调用（%s 被忽略）" % id)
@@ -186,24 +242,25 @@ func _rollback(id: StringName) -> void:
 			_frag_owner.erase(fid)
 			_fragments.erase(fid)
 
-func _on_unload(col: RefCounted) -> void:
+func _on_unload(col: RefCounted, layer: StringName = &"overworld") -> void:
 	var slot := _current_slot()
 	if slot < 0:
 		return
+	var path := _Format.chunk_path(slot, col.cx, col.cz, layer)
 	if col.modified:
 		DirAccess.make_dir_recursive_absolute(_Format.slot_dir(slot))
 		var data := _Codec.encode(col)
-		if not _Format.write_json(_Format.chunk_path(slot, col.cx, col.cz), data):
-			push_error("McSave：卸载落盘失败 %s" % _Format.chunk_path(slot, col.cx, col.cz))
+		if not _Format.write_json(path, data):
+			push_error("McSave：卸载落盘失败 %s" % path)
 		col.save_dirty = false
-	elif FileAccess.file_exists(_Format.chunk_path(slot, col.cx, col.cz)):
-		DirAccess.remove_absolute(_Format.chunk_path(slot, col.cx, col.cz))
+	elif FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 
-func _restore_column(cx: int, cz: int) -> RefCounted:
+func _restore_column(cx: int, cz: int, layer: StringName = &"overworld") -> RefCounted:
 	var slot := _current_slot()
 	if slot < 0:
 		return null
-	var path := _Format.chunk_path(slot, cx, cz)
+	var path := _Format.chunk_path(slot, cx, cz, layer)
 	if not FileAccess.file_exists(path):
 		return null
 	var dict := _Format.read_json(path)
@@ -245,6 +302,7 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		"format": _Format._FORMAT,
 		"api": Mc.version(),
 		"seed": Mc.world.seed,
+		"layer": String(Mc.world.current_layer()),
 		"tick_count": Mc.clock.tick_count,
 		"time_of_day": Mc.clock.time_of_day,
 		"spawn_point": [sp.x, sp.y, sp.z],
@@ -255,14 +313,15 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 	if not _Format.write_json(_Format.meta_path(s), meta):
 		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
 		ok = false
+	var layer: StringName = Mc.world.current_layer()
 	for c: Vector2i in cols.keys():
 		var col = cols[c]
 		if not col.modified:
 			continue
 		var col_ents: Array = (groups["by_chunk"] as Dictionary).get(c, [])
-		if not _Format.write_json(_Format.chunk_path(s, col.cx, col.cz),
-				_Codec.encode(col, col_ents)):
-			push_error("McSave：列写盘失败 %s" % _Format.chunk_path(s, col.cx, col.cz))
+		var col_path := _Format.chunk_path(s, col.cx, col.cz, layer)
+		if not _Format.write_json(col_path, _Codec.encode(col, col_ents)):
+			push_error("McSave：列写盘失败 %s" % col_path)
 			ok = false
 		col.save_dirty = false
 	_freeze(false)
@@ -294,6 +353,8 @@ func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
 		var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 		var col_v: Variant = cols.get(c)
 		if col_v == null or not col_v.modified:
+			if bool(entry.get("regen", false)):
+				continue
 			loose.append(entry)
 			continue
 		if not by_chunk.has(c):
@@ -304,6 +365,8 @@ func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
 func _on_world_started(_seed: int, _slot: int) -> void:
 	var pd: Variant = _loaded_player
 	_loaded_player = null
+	if Mc.world != null and Mc.world.has_meta(&"loaded_player_pos"):
+		Mc.world.remove_meta(&"loaded_player_pos")
 	if not (pd is Dictionary) or Mc.game == null or Mc.game.player == null \
 			or not is_instance_valid(Mc.game.player):
 		return

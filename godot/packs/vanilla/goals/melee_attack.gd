@@ -148,7 +148,7 @@ func tick(e: McEntity) -> void:
 			e.data[&"speed_mult"] = _RU.number(&"phantom_dive_speed_mult", 1.0)
 		var d_fly := e.global_position.distance_to(aim)
 		if d_fly <= maxf(_reach(e), 1.0) and cd == 0:
-			var dmg_fly := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
+			var dmg_fly := maxf(_RU.entry(&"mob_attack", _atk_key(e), 0.0) + _RU.damage_bonus(e), 0.0)
 			t.damage(dmg_fly, {"kind": &"attack", "attacker": e})
 			e.data[&"cd_melee_attack"] = _cooldown(e)
 			e.data["_atk_anim"] = 8.0
@@ -164,7 +164,7 @@ func tick(e: McEntity) -> void:
 		if wd.length() > 0.01:
 			e.data["wish3d"] = wd.normalized()
 	if d <= _reach(e) and cd == 0:
-		var dmg := _RU.entry(&"mob_attack", _atk_key(e), 0.0)
+		var dmg := maxf(_RU.entry(&"mob_attack", _atk_key(e), 0.0) + _RU.damage_bonus(e), 0.0)
 		t.damage(dmg, {"kind": &"attack", "attacker": e})
 		e.data[&"cd_melee_attack"] = _cooldown(e)
 		e.data["_atk_anim"] = 8.0

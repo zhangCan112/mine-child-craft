@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Enchant := preload("res://mc_engine/internal/enchant_engine.gd")
 
 static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName,
 		creative := false) -> Array:
@@ -64,6 +65,8 @@ static func apply_durability(player, tool: McStack, drops: Array, from_hit := fa
 		return
 	var idef := Mc.items.get_def(tool.item_id) as McItemDef
 	if idef.durability <= 0:
+		return
+	if not _Enchant.roll_durability(tool):
 		return
 	var dmg := int(tool.data.get("damage", 0)) + 1
 	tool.data["damage"] = dmg

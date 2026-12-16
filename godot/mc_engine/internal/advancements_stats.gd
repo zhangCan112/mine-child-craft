@@ -136,9 +136,10 @@ static func _on_block_broken(_pos: Vector3i, state: McBlockState, player) -> voi
 static func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 	if entity == null or entity.def == null or entity.def.id == &"":
 		return
-	_record(&"killed", entity.def.id, 1, null)
+	var who: Variant = entity.data.get("hurt_by", null)
+	_record(&"killed", entity.def.id, 1, who if who is McPlayer else null)
 
 static func _on_recipe_crafted(recipe: McRecipe, count: int) -> void:
 	if recipe == null or recipe.result_id == &"":
 		return
-	_record(&"crafted", recipe.result_id, count, null)
+	_record(&"crafted", recipe.result_id, count, Mc.game.player if Mc.game != null else null)

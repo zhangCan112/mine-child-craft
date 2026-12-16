@@ -1,0 +1,51 @@
+{
+  "id": "wither_skull",
+  "texture": [
+    64,
+    64
+  ],
+  "visible_bounds": [
+    1,
+    1,
+    0
+  ],
+  "bones": [
+    {
+      "name": "head",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            0,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "uv": {
+            "box": [
+              0,
+              35,
+              8,
+              8,
+              8
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "filtered_never_render": []
+}

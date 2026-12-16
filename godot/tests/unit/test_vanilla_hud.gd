@@ -5,6 +5,7 @@ const DIR := "res://packs/vanilla"
 const _PAUSE_KEYS: Array[String] = [
 	"menu.gameMenu", "menu.returnToGame", "menu.options", "menu.saveAndQuit",
 	"options.guiScale", "options.guiScale.auto", "options.resolution", "options.volumeMaster",
+	"options.volumeMusic", "options.volumeSfx", "options.volumeVoice",
 	"options.viewDistance", "options.skin", "options.touchClassicTap", "gui.done",
 	"death.title", "death.respawn", "death.quit", "death.score",
 ]
@@ -45,12 +46,23 @@ func test_pause_scene_node_layout_matches_script() -> void:
 		"PanelSettings/GuiScale", "PanelSettings/LblRes", "PanelSettings/Resolution",
 		"PanelSettings/LblVol", "PanelSettings/Volume", "PanelSettings/LblVD",
 		"PanelSettings/ViewDist", "PanelSettings/LblSkin", "PanelSettings/Skin",
+		"PanelSettings/LblVolMusic", "PanelSettings/VolumeMusic",
+		"PanelSettings/LblVolSfx", "PanelSettings/VolumeSfx",
+		"PanelSettings/LblVolVoice", "PanelSettings/VolumeVoice",
 		"PanelSettings/BtnDone",
 	]:
 		assert_true(node.has_node(path), "节点存在 %s" % path)
 	var title: Label = node.get_node("PanelPause/Title")
 	assert_true(title.global_position.y + title.size.y
 		<= (node.get_node("PanelPause/BtnBack") as Control).global_position.y, "标题不与按钮重叠")
+	for pair: Array in [["LblVol", "Volume"], ["LblVolMusic", "VolumeMusic"],
+			["LblVolSfx", "VolumeSfx"], ["LblVolVoice", "VolumeVoice"]]:
+		var slider: HSlider = node.get_node("PanelSettings/" + pair[1])
+		assert_not_null(slider, pair[1] + " 滑杆存在")
+		var label: Label = node.get_node("PanelSettings/" + pair[0])
+		assert_false(label.text.is_empty(), pair[0] + " 标签有文案")
+		assert_true((slider as Control).position.x > label.position.x + label.size.x,
+			pair[1] + " 滑杆在标签右侧不重叠")
 	for btn_name: String in ["BtnBack", "BtnSettings", "BtnQuit"]:
 		var btn: Button = node.get_node("PanelPause/" + btn_name)
 		assert_not_null(btn.get_theme_stylebox("normal"), btn_name + " 有皮肤样式")

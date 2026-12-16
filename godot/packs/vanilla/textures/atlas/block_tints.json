@@ -16,7 +16,9 @@
       "spruce_leaves": "foliage",
       "jungle_leaves": "foliage",
       "acacia_leaves": "foliage",
-      "dark_oak_leaves": "foliage"
+      "dark_oak_leaves": "foliage",
+      "tall_grass": "grass",
+      "vine": "foliage"
     }
   },
   "minecraft:grass_block": [
@@ -84,6 +86,22 @@
     2
   ],
   "minecraft:dark_oak_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:tall_grass": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "minecraft:vine": [
     2,
     2,
     2,

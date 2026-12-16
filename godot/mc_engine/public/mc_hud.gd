@@ -5,6 +5,8 @@ const _HudRoot := preload("res://mc_engine/internal/hud/hud_root.gd")
 const _LabelBase := preload("res://mc_engine/internal/hud/mc_bare/label_base.tscn")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
 const _Theme := preload("res://mc_engine/internal/hud/hud_theme.tres")
+const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
+const _ChatOverlay := preload("res://mc_engine/internal/hud/hud_chat_overlay.gd")
 
 const _TOUCH_SKIN := &"bedrock_touch"
 const _DESKTOP_SKIN := &"java_desktop"
@@ -27,10 +29,12 @@ var _s: int = 1
 
 var _resident_ids: Array = [
 	&"crosshair", &"hotbar", &"xp", &"health", &"hunger", &"air", &"item_name",
-	&"held_item", &"debug",
+	&"held_item", &"debug", &"armor", &"offhand", &"attack", &"effects", &"durability",
+	&"bossbar", &"feedback",
 ]
 
 var _toasts: Array = []
+var _chat_overlays: Array = []
 
 var _water_overlay: Control = null
 var _water_shown: bool = false
@@ -45,9 +49,14 @@ func _ready() -> void:
 		set_skin(StringName(_Settings.skin()))
 	_ensure_root()
 	_connect_input.call_deferred()
+	get_tree().node_added.connect(_on_node_added)
 	Mc.clock.tick.connect(_on_tick)
 	Mc.events.on(&"player_died", _on_player_died)
 	Mc.events.on(&"player_respawned", _on_player_respawned)
+
+func _exit_tree() -> void:
+	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 
 func _on_player_died(player) -> void:
 	_open_screen(&"death", player)
@@ -99,11 +108,17 @@ func open(screen: Control, blocks_input := true) -> Control:
 			if packed != null and packed != _LabelBase \
 					and packed.resource_path != "" \
 					and packed.resource_path != screen.scene_file_path:
+				var model: Variant = screen.get("_model") if "_model" in screen else null
+				var pos: Variant = screen.get("_screen_pos") if "_screen_pos" in screen else null
 				var skinned: Control = packed.instantiate()
 				if "screen_id" in skinned:
 					skinned.set("screen_id", sid)
 				screen.queue_free()
 				screen = skinned
+				if pos is Vector3i and "_screen_pos" in skinned:
+					skinned.set("_screen_pos", pos)
+				if model != null and skinned.has_method("bind"):
+					skinned.bind(model)
 		_ensure_root()
 		if screen.theme == null:
 			screen.theme = _Theme
@@ -117,7 +132,51 @@ func open(screen: Control, blocks_input := true) -> Control:
 		for act in InputMap.get_actions():
 			if String(act).begins_with("mc_"):
 				Input.action_release(act)
+	_wire_click_sounds(screen)
+	if screen.has_signal("log_closed") and not screen.is_connected("log_closed", _show_chat_log):
+		screen.connect("log_closed", _show_chat_log)
+	_emit_screens()
 	return screen
+
+func _show_chat_log() -> void:
+	_ensure_root()
+	var node: Control = _ChatOverlay.new()
+	_viewport.add_child(node)
+	node.setup(_label_font())
+	_chat_overlays = _chat_overlays.filter(func(o: Variant) -> bool: return is_instance_valid(o))
+	_chat_overlays.append(node)
+
+func _wire_click_sounds(screen: Control) -> void:
+	_wire_buttons(screen)
+
+func _wire_buttons(root: Node) -> void:
+	var nodes: Array[Node] = []
+	if root is BaseButton:
+		nodes.append(root)
+	nodes.append_array(root.find_children("*", "BaseButton", true, false))
+	for node_v: Variant in nodes:
+		var btn := node_v as BaseButton
+		if not btn.pressed.is_connected(_on_hud_button_pressed):
+			btn.pressed.connect(_on_hud_button_pressed)
+
+func _on_node_added(node: Node) -> void:
+	if _stack.is_empty() or not (node is BaseButton):
+		return
+	var top: Node = node
+	while top != null and not _on_stack(top):
+		top = top.get_parent()
+	if top != null:
+		_wire_buttons(node)
+
+func _on_stack(n: Node) -> bool:
+	for s: Control in _stack:
+		if s == n:
+			return true
+	return false
+
+func _on_hud_button_pressed() -> void:
+	if Mc.audio != null:
+		Mc.audio.play(&"ui.click")
 
 func close(screen: Control) -> void:
 	if screen == null or not _stack.has(screen):
@@ -136,6 +195,7 @@ func close(screen: Control) -> void:
 		if (closed_pause or (Mc.game != null and Mc.game.is_paused())) and Mc.game != null:
 			Mc.game.resume()
 		_release_block()
+	_emit_screens()
 
 func _screen_id_of(s: Control) -> StringName:
 	if "screen_id" in s:
@@ -171,6 +231,7 @@ func _close_screen_id(id: StringName) -> void:
 		if (closed_pause or (Mc.game != null and Mc.game.is_paused())) and Mc.game != null:
 			Mc.game.resume()
 		_release_block()
+	_emit_screens()
 
 func _release_block() -> void:
 	if not _blocked:
@@ -190,8 +251,28 @@ func toast(text: String, seconds := 2.0) -> void:
 	_ensure_root()
 	var label := Label.new()
 	label.text = text
+	var f := _label_font()
+	if f != null:
+		label.add_theme_font_override("font", f)
+	var origin: Vector2 = _Layout.BEDROCK_SAFE.position
+	label.position = origin + Vector2(float(0), float(_toasts.size() % 4) * _Layout.SLOT_PITCH)
 	_viewport.add_child(label)
 	_toasts.append({"node": label, "left": int(seconds * 20)})
+
+func _label_font() -> Font:
+	var src: Control = _residents.get(&"item_name")
+	if src == null or not is_instance_valid(src):
+		return null
+	var lbl := src.get_node_or_null("Name") as Label
+	if lbl == null:
+		return null
+	if lbl.label_settings != null and lbl.label_settings.font != null:
+		return lbl.label_settings.font
+	return lbl.get_theme_font("font")
+
+func _creative() -> bool:
+	var pl = Mc.game.player
+	return pl != null and pl.has_meta(&"game_mode") and String(pl.get_meta(&"game_mode")) == "creative"
 
 func _begin_pack(id: StringName) -> void:
 	_loading_id = id
@@ -260,10 +341,11 @@ func _on_action(action: StringName) -> void:
 	if action == &"inventory":
 		if not _stack.is_empty():
 			var top: Control = _stack.back()
-			if _screen_id_of(top) == &"inventory":
-				_close_screen_id(&"inventory")
+			var tid := _screen_id_of(top)
+			if tid == &"inventory" or tid == &"creative":
+				_close_screen_id(tid)
 			return
-		_open_screen(&"inventory", Mc.game.player)
+		_open_screen(&"creative" if _creative() else &"inventory", Mc.game.player)
 	elif action == &"pause":
 		if not _stack.is_empty():
 			var top: Control = _stack.back()
@@ -379,6 +461,15 @@ func _close_all() -> void:
 		if node != null and is_instance_valid(node):
 			node.queue_free()
 	_toasts.clear()
+	for o_v: Variant in _chat_overlays:
+		if o_v != null and is_instance_valid(o_v):
+			(o_v as Node).queue_free()
+	_chat_overlays.clear()
+	_emit_screens()
+
+func _emit_screens() -> void:
+	if Mc.events != null:
+		Mc.events.emit(&"mc:hud_screens", [_stack.size()])
 
 func _on_tick(_n: int) -> void:
 	_update_water_overlay()

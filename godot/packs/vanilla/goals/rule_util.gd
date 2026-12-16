@@ -64,6 +64,23 @@ static func move_scale(e: McEntity) -> float:
 	var dm := _data_num(e.data, "ai_move_speed_scale", 1.0) if e != null else 1.0
 	return gs * gm * os * om * ds * dm
 
+static func damage_bonus(e: McEntity) -> float:
+	if e == null or not e.has_method("get_effects"):
+		return 0.0
+	var table_v: Variant = value(&"status_effects", {})
+	if not (table_v is Dictionary):
+		return 0.0
+	var out := 0.0
+	for ef_v: Variant in e.call("get_effects"):
+		if not (ef_v is Dictionary):
+			continue
+		var ef := ef_v as Dictionary
+		var def_v: Variant = (table_v as Dictionary).get(String(ef.get("id", "")), null)
+		if def_v is Dictionary and (def_v as Dictionary).has("damage_add_per_level"):
+			out += float((def_v as Dictionary)["damage_add_per_level"]) \
+				* float(int(ef.get("amplifier", 0)) + 1)
+	return out
+
 static func reaction_scale(e: McEntity) -> float:
 	var gs := maxf(number(&"ai_speed_scale", 1.0), 0.0)
 	var gr := maxf(number(&"ai_reaction_scale", 1.0), 0.0)

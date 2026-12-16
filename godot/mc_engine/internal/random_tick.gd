@@ -4,6 +4,7 @@ const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
+const _FarmingBed := preload("res://mc_engine/internal/farming_bed.gd")
 
 const _CELLS: int = 16 * 16 * 16
 
@@ -134,7 +135,10 @@ func tick(cols: Dictionary, rng: RandomNumberGenerator, cols_ver: int = -1) -> v
 					var pid: int = ids[idx]
 					if mask[pid] == 0:
 						continue
-					cb.call(Vector3i(ox + (idx & 15), wy_base + (idx >> 8), oz + ((idx >> 4) & 15)), sec.pal[pid])
+					var at := Vector3i(ox + (idx & 15), wy_base + (idx >> 8), oz + ((idx >> 4) & 15))
+					var st: McBlockState = sec.pal[pid]
+					cb.call(at, st)
+					_farm(at, st, rng)
 			else:
 				var ids2: PackedByteArray = sec.ids
 				var wy_base2: int = sy * 16 + _Topo._MIN_Y
@@ -146,4 +150,17 @@ func tick(cols: Dictionary, rng: RandomNumberGenerator, cols_ver: int = -1) -> v
 					var state2: McBlockState = sec.pal[pid2]
 					if state2 == null or state2.is_air():
 						continue
-					cb.call(Vector3i(ox + (idx2 & 15), wy_base2 + (idx2 >> 8), oz + ((idx2 >> 4) & 15)), state2)
+					var at2 := Vector3i(ox + (idx2 & 15), wy_base2 + (idx2 >> 8), oz + ((idx2 >> 4) & 15))
+					cb.call(at2, state2)
+					_farm(at2, state2, rng)
+
+static func _farm(pos: Vector3i, state: McBlockState, rng: RandomNumberGenerator) -> void:
+	if state == null:
+		return
+	var def := state.def()
+	if def == null:
+		return
+	if def.properties.has(&"moisture"):
+		_FarmingBed.step_farmland(pos)
+	elif def.properties.has(&"age"):
+		_FarmingBed.step_crop(pos, rng)

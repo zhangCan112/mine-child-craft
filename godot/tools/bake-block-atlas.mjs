@@ -5,9 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 
 const GODOT_DIR = path.resolve(import.meta.dirname, '..');
 const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
+const JAR_CACHE = path.join(GODOT_DIR, '.cache', 'jar');
+const TEX_JAR_ROOT = path.join(JAR_CACHE, 'assets', 'minecraft', 'textures');
+const JAR_DEFAULT = 'E:\\mc-assets\\1.21.4\\client-1.21.4.jar';
 
 const BLOCK_TEX = path.join(PACK, 'raw', 'textures', 'block');
 const OUT_DIR = path.join(PACK, 'textures', 'atlas');
@@ -61,7 +65,138 @@ const FACES = {
   anvil: {top: 'anvil_top', side: 'anvil', bottom: 'anvil'},
   grindstone: {top: 'grindstone_round', side: 'grindstone_side', bottom: 'grindstone_pivot'},
   brewing_stand: {top: 'brewing_stand_base', side: 'brewing_stand', bottom: 'brewing_stand_base'},
+  barrel: {top: 'barrel_top', side: 'barrel_side', bottom: 'barrel_bottom'},
+  bell: {top: 'bell_top', side: 'bell_side', bottom: 'bell_bottom'},
+  blast_furnace: {top: 'blast_furnace_top', side: 'blast_furnace_side', front: 'blast_furnace_front', bottom: 'blast_furnace_top'},
+  cartography_table: {top: 'cartography_table_top', side: 'cartography_table_side1', front: 'cartography_table_side2', bottom: 'dark_oak_planks'},
+  carved_pumpkin: {top: 'pumpkin_top', side: 'pumpkin_side', front: 'carved_pumpkin', bottom: 'pumpkin_top'},
+  magma_block: {top: 'magma', side: 'magma', bottom: 'magma'},
+  cobblestone_slab: {top: 'cobblestone', side: 'cobblestone', bottom: 'cobblestone'},
+  dark_oak_slab: {top: 'dark_oak_planks', side: 'dark_oak_planks', bottom: 'dark_oak_planks'},
+  mossy_cobblestone_slab: {top: 'mossy_cobblestone', side: 'mossy_cobblestone', bottom: 'mossy_cobblestone'},
+  smooth_stone_slab: {top: 'smooth_stone', side: 'smooth_stone_slab_side', bottom: 'smooth_stone'},
+  spruce_slab: {top: 'spruce_planks', side: 'spruce_planks', bottom: 'spruce_planks'},
+  stone_brick_slab: {top: 'stone_bricks', side: 'stone_bricks', bottom: 'stone_bricks'},
+  stone_slab: {top: 'stone', side: 'stone', bottom: 'stone'},
+  cobblestone_stairs: {top: 'cobblestone', side: 'cobblestone', bottom: 'cobblestone'},
+  dark_oak_stairs: {top: 'dark_oak_planks', side: 'dark_oak_planks', bottom: 'dark_oak_planks'},
+  mossy_cobblestone_stairs: {top: 'mossy_cobblestone', side: 'mossy_cobblestone', bottom: 'mossy_cobblestone'},
+  spruce_stairs: {top: 'spruce_planks', side: 'spruce_planks', bottom: 'spruce_planks'},
+  stone_brick_stairs: {top: 'stone_bricks', side: 'stone_bricks', bottom: 'stone_bricks'},
+  cobblestone_wall: {top: 'cobblestone', side: 'cobblestone', bottom: 'cobblestone'},
+  mossy_cobblestone_wall: {top: 'mossy_cobblestone', side: 'mossy_cobblestone', bottom: 'mossy_cobblestone'},
+  stone_brick_wall: {top: 'stone_bricks', side: 'stone_bricks', bottom: 'stone_bricks'},
+  dark_oak_fence: {top: 'dark_oak_planks', side: 'dark_oak_planks', bottom: 'dark_oak_planks'},
+  dirt_path: {top: 'dirt_path_top', side: 'dirt_path_side', bottom: 'dirt'},
+  farmland: {top: 'farmland_moist', side: 'dirt', bottom: 'dirt'},
+  fletching_table: {top: 'fletching_table_top', side: 'fletching_table_side', front: 'fletching_table_front', bottom: 'birch_planks'},
+  glass_pane: {top: 'glass', side: 'glass', bottom: 'glass'},
+  white_stained_glass_pane: {top: 'white_stained_glass', side: 'white_stained_glass', bottom: 'white_stained_glass'},
+  yellow_stained_glass_pane: {top: 'yellow_stained_glass', side: 'yellow_stained_glass', bottom: 'yellow_stained_glass'},
+  green_carpet: {top: 'green_wool', side: 'green_wool', bottom: 'green_wool'},
+  light_gray_carpet: {top: 'light_gray_wool', side: 'light_gray_wool', bottom: 'light_gray_wool'},
+  red_carpet: {top: 'red_wool', side: 'red_wool', bottom: 'red_wool'},
+  white_carpet: {top: 'white_wool', side: 'white_wool', bottom: 'white_wool'},
+  yellow_carpet: {top: 'yellow_wool', side: 'yellow_wool', bottom: 'yellow_wool'},
+  hay_block: {top: 'hay_block_top', side: 'hay_block_side', bottom: 'hay_block_top'},
+  lectern: {top: 'lectern_top', side: 'lectern_sides', front: 'lectern_front', bottom: 'lectern_base'},
+  loom: {top: 'loom_top', side: 'loom_side', front: 'loom_front', bottom: 'loom_bottom'},
+  oak_fence_gate: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  oak_pressure_plate: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  oak_wall_sign: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks'},
+  white_wall_banner: {top: 'white_wool', side: 'white_wool', bottom: 'white_wool'},
+  pumpkin: {top: 'pumpkin_top', side: 'pumpkin_side', bottom: 'pumpkin_top'},
+  smithing_table: {top: 'smithing_table_top', side: 'smithing_table_side', front: 'smithing_table_front', bottom: 'smithing_table_bottom'},
+  smoker: {top: 'smoker_top', side: 'smoker_side', front: 'smoker_front', bottom: 'smoker_bottom'},
+  stonecutter: {top: 'stonecutter_top', side: 'stonecutter_side', front: 'stonecutter_saw', bottom: 'stonecutter_bottom'},
+  stripped_oak_log: {top: 'stripped_oak_log_top', side: 'stripped_oak_log', bottom: 'stripped_oak_log_top'},
+  stripped_oak_wood: {top: 'stripped_oak_log_top', side: 'stripped_oak_log', bottom: 'stripped_oak_log_top'},
+  water_cauldron: {top: 'cauldron_inner', side: 'cauldron_side', bottom: 'cauldron_bottom'},
+  red_bed: {top: 'bed_red_top', side: 'bed_red_side', front: 'bed_red_side', bottom: 'oak_planks'},
+  white_bed: {top: 'bed_white_top', side: 'bed_white_side', front: 'bed_white_side', bottom: 'oak_planks'},
+  yellow_bed: {top: 'bed_yellow_top', side: 'bed_yellow_side', front: 'bed_yellow_side', bottom: 'oak_planks'},
+  potted_cactus: {cross: 'potted_cactus'},
+  potted_dandelion: {cross: 'potted_dandelion'},
+  composter: {top: 'composter_top', side: 'composter_side', bottom: 'composter_bottom'},
+  tall_grass: {cross: 'tall_grass_bottom'},
+  wheat: {cross: 'wheat_stage7'},
+  redstone_wire: {top: 'redstone_wire_0', side: 'redstone_wire_0', bottom: 'redstone_wire_0'},
+  repeater: {top: 'repeater', side: 'smooth_stone_slab_side', bottom: 'smooth_stone'},
+  comparator: {top: 'comparator', side: 'smooth_stone_slab_side', bottom: 'smooth_stone'},
+  observer: {top: 'observer_top', side: 'observer_side', bottom: 'observer_side', front: 'observer_back'},
+  stone_button: {top: 'stone', side: 'stone', bottom: 'stone'},
+  stone_pressure_plate: {top: 'stone', side: 'stone', bottom: 'stone'},
+  piston_head: {top: 'piston_side', side: 'piston_side', bottom: 'piston_side', front: 'piston_top'},
+  wither_skeleton_skull: {top: 'wither_skeleton_skull_top', side: 'wither_skeleton_skull_side',
+    bottom: 'wither_skeleton_skull_bottom', front: 'wither_skeleton_skull'},
 };
+
+const BED_COLORS = ['red', 'white', 'yellow'];
+const POWER_LEVELS = Array.from({length: 16}, (_, i) => i);
+const RAIL_BLOCKS = ['rail', 'powered_rail', 'detector_rail', 'activator_rail'];
+const ROT_SIDES = [['east', 'e'], ['south', 's'], ['west', 'w']];
+const ROT_TOP_STATES = (base, lit) => ({
+  'powered=true': {top: lit},
+  ...Object.fromEntries(ROT_SIDES.map(([f, s]) => [`facing=${f}`, {top: `${base}_${s}`}])),
+  ...Object.fromEntries(ROT_SIDES.map(([f, s]) => [`facing=${f},powered=true`, {top: `${lit}_${s}`}])),
+});
+const RAIL_TOP = (tex) => ({top: tex, side: tex, bottom: tex});
+const RAIL_STATES = (n) => (n === 'rail'
+  ? {'axis=x': RAIL_TOP(`${n}_x`)}
+  : {
+    'powered=true': RAIL_TOP(`${n}_on`),
+    'axis=x': RAIL_TOP(`${n}_x`),
+    'axis=x,powered=true': RAIL_TOP(`${n}_on_x`),
+  });
+const STATE_FACES = {
+  furnace: {'lit=true': {front: 'furnace_front_on'}},
+  blast_furnace: {'lit=true': {front: 'blast_furnace_front_on'}},
+  smoker: {'lit=true': {front: 'smoker_front_on'}},
+  redstone_lamp: {'lit=true': {top: 'redstone_lamp_on', side: 'redstone_lamp_on', bottom: 'redstone_lamp_on'}},
+  farmland: {'moisture=0': {top: 'farmland'}},
+  wheat: Object.fromEntries(Array.from({length: 8}, (_, age) => [`age=${age}`, {cross: `wheat_stage${age}`}])),
+  oak_door: {
+    'half=lower': {top: 'oak_door_bottom', side: 'oak_door_bottom', front: 'oak_door_bottom', bottom: 'oak_door_bottom'},
+    'half=upper': {top: 'oak_door_top', side: 'oak_door_top', front: 'oak_door_top', bottom: 'oak_door_top'},
+  },
+  ...Object.fromEntries(BED_COLORS.map((color) => [`${color}_bed`, {
+    'half=head': {top: `bed_${color}_head_top`},
+  }])),
+  end_portal_frame: {'eye=true': {top: 'end_portal_frame_eye'}},
+  redstone_wire: Object.fromEntries(POWER_LEVELS.map((p) => [`power=${p}`, RAIL_TOP(`redstone_wire_${p}`)])),
+  repeater: ROT_TOP_STATES('repeater', 'repeater_on'),
+  comparator: ROT_TOP_STATES('comparator', 'comparator_on'),
+  observer: {
+    'powered=true': {front: 'observer_back_on'},
+    'facing=up': {bottom: 'observer_front'},
+    'facing=down': {top: 'observer_front'},
+    'facing=up,powered=true': {bottom: 'observer_front', front: 'observer_back_on'},
+    'facing=down,powered=true': {top: 'observer_front', front: 'observer_back_on'},
+  },
+  piston_head: {'type=sticky': {front: 'piston_top_sticky'}},
+  ...Object.fromEntries(RAIL_BLOCKS.map((n) => [n, RAIL_STATES(n)])),
+};
+
+const STRUCT_BLOCKS = new Set([
+  'barrel', 'bell', 'birch_planks', 'blast_furnace', 'bricks', 'cartography_table',
+  'carved_pumpkin', 'chiseled_stone_bricks', 'cracked_stone_bricks', 'mossy_stone_bricks',
+  'stone_bricks', 'polished_andesite', 'smooth_stone', 'terracotta', 'white_terracotta',
+  'white_wool', 'yellow_wool',
+  'cobblestone_slab', 'dark_oak_slab', 'mossy_cobblestone_slab', 'smooth_stone_slab',
+  'spruce_slab', 'stone_brick_slab', 'stone_slab',
+  'cobblestone_stairs', 'dark_oak_stairs', 'mossy_cobblestone_stairs', 'spruce_stairs',
+  'stone_brick_stairs',
+  'cobblestone_wall', 'mossy_cobblestone_wall', 'stone_brick_wall',
+  'cobweb', 'composter', 'dark_oak_fence', 'dark_oak_planks', 'dirt_path', 'farmland',
+  'fletching_table', 'glass_pane', 'white_stained_glass_pane', 'yellow_stained_glass_pane',
+  'green_carpet', 'light_gray_carpet', 'red_carpet', 'white_carpet', 'yellow_carpet',
+  'hay_block', 'iron_bars', 'lectern', 'loom', 'magma_block', 'oak_fence_gate',
+  'oak_pressure_plate', 'oak_wall_sign', 'potted_cactus', 'potted_dandelion', 'pumpkin',
+  'red_bed', 'white_bed', 'yellow_bed', 'redstone_torch', 'smithing_table', 'smoker',
+  'stonecutter', 'stripped_oak_log', 'stripped_oak_wood', 'tall_grass', 'vine',
+  'water_cauldron', 'white_wall_banner', 'wheat',
+]);
+const STRUCT_ANIMS = new Set(['magma', 'stonecutter_saw']);
 
 const M3_BLOCKS = new Set([
   'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door', 'oak_trapdoor', 'ladder', 'fire', 'cactus', 'powder_snow',
@@ -78,6 +213,13 @@ const M7_BLOCKS = new Set([
   'netherrack', 'soul_sand', 'glowstone', 'nether_bricks', 'nether_quartz_ore',
   'end_stone', 'end_portal_frame', 'dragon_egg',
 ]);
+
+const LATE_BLOCKS = new Set([
+  'nether_portal', 'end_portal', 'soul_soil',
+  'redstone_wire', 'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate',
+  'activator_rail', 'piston_head', 'wither_skeleton_skull',
+]);
+const LATE_ANIMS = new Set(['nether_portal']);
 
 const CRC_TABLE = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -207,41 +349,212 @@ function animMeta(name, img) {
   return {frames: rows, frametime};
 }
 
-const CHEST_PNG = path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'normal.png');
+const SYNTH_PNG = {
+  chest: path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'normal.png'),
+};
 const CHEST_ICON_OUT = path.join(PACK, 'textures', 'item', 'chest.png');
+const SKULL_ICON_OUT = path.join(PACK, 'textures', 'item', 'wither_skeleton_skull.png');
+const SKULL_SKIN = 'entity/skeleton/wither_skeleton.png';
 
-const chestCells = (() => {
+const loadTex = (name) => decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
+const texPx = (img, x, y) => img.rgba.subarray((y * img.w + x) * 4, (y * img.w + x) * 4 + 4);
+const texPut = (out, x, y, rgba) => out.set(rgba, (y * CELL_PX + x) * 4);
+
+function chestCells() {
+  const img = decodePng(fs.readFileSync(SYNTH_PNG.chest));
+  const px = (x, y) => texPx(img, x, y);
+  const tile = (x, y) => {
+    const out = new Uint8Array(CELL_PX * CELL_PX * 4);
+    for (let r = 0; r < 14; r++) {
+      for (let c = 0; c < 14; c++) out.set(px(x + c, y + r), ((r + 1) * CELL_PX + c + 1) * 4);
+    }
+    return out;
+  };
+  const stack = (x) => {
+    const out = new Uint8Array(CELL_PX * CELL_PX * 4);
+    const rows = [[14, 4, 1], [33, 10, 5]];
+    for (const [y0, n, dst] of rows) {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < 14; c++) out.set(px(x + c, y0 + r), ((dst + r) * CELL_PX + c + 1) * 4);
+      }
+    }
+    return out;
+  };
+  return {
+    chest_top: tile(14, 0),
+    chest_bottom: tile(14, 19),
+    chest_side: stack(0),
+    chest_front: stack(42),
+  };
+}
+
+function jarTexture(rel) {
+  const dst = path.join(TEX_JAR_ROOT, ...rel.split('/'));
+  if (!fs.existsSync(dst)) {
+    const jar = process.env.MC_JAR || JAR_DEFAULT;
+    fs.mkdirSync(path.dirname(dst), {recursive: true});
+    const entry = `assets/minecraft/textures/${rel}`;
+    const r = spawnSync('tar.exe', ['-xf', jar, '-C', JAR_CACHE, entry], {stdio: 'inherit'});
+    if (r.error || r.status !== 0 || !fs.existsSync(dst)) {
+      throw new Error(`jar 抽取失败 ${entry}（用 MC_JAR 指向 client-1.21.4.jar）`);
+    }
+  }
+  return fs.readFileSync(dst);
+}
+
+function skullCells() {
+  const img = decodePng(jarTexture(SKULL_SKIN));
+  const face = (x, y) => {
+    const out = new Uint8Array(CELL_PX * CELL_PX * 4);
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const px = texPx(img, x + c, y + r);
+        for (let dr = 0; dr < 2; dr++) {
+          for (let dc = 0; dc < 2; dc++) out.set(px, ((r * 2 + dr) * CELL_PX + c * 2 + dc) * 4);
+        }
+      }
+    }
+    return out;
+  };
+  return {
+    wither_skeleton_skull_top: face(8, 0),
+    wither_skeleton_skull_bottom: face(16, 0),
+    wither_skeleton_skull_side: face(0, 8),
+    wither_skeleton_skull: face(8, 8),
+  };
+}
+
+const BED_WOOL = {red: 'red_wool', white: 'white_wool', yellow: 'yellow_wool'};
+const BED_PILLOW = {red: 'white_wool', white: 'light_gray_wool', yellow: 'white_wool'};
+
+function bedCells() {
+  const out = {};
+  const planks = loadTex('oak_planks');
+  for (const color of BED_COLORS) {
+    const blanket = loadTex(BED_WOOL[color]);
+    const pillow = loadTex(BED_PILLOW[color]);
+    const top = new Uint8Array(CELL_PX * CELL_PX * 4);
+    const headTop = new Uint8Array(CELL_PX * CELL_PX * 4);
+    const side = new Uint8Array(CELL_PX * CELL_PX * 4);
+    for (let y = 0; y < CELL_PX; y++) {
+      for (let x = 0; x < CELL_PX; x++) {
+        texPut(top, x, y, texPx(blanket, x, y));
+        texPut(headTop, x, y, texPx(blanket, x, y));
+        const woolRow = y <= 2 || y >= 13;
+        const plankRow = (y >= 3 && y <= 5) || (y >= 10 && y <= 12);
+        if (woolRow) texPut(side, x, y, texPx(blanket, x, y));
+        else if (plankRow) texPut(side, x, y, texPx(planks, x, y));
+      }
+    }
+    for (let y = 5; y <= 10; y++) {
+      for (let x = 3; x <= 12; x++) texPut(headTop, x, y, texPx(pillow, x, y));
+    }
+    for (let x = 8; x < CELL_PX; x++) texPut(side, x, 0, texPx(pillow, x, 0));
+    out[`bed_${color}_top`] = top;
+    out[`bed_${color}_head_top`] = headTop;
+    out[`bed_${color}_side`] = side;
+  }
+  return out;
+}
+
+function potCells() {
+  const pot = loadTex('flower_pot');
+  const cactus = loadTex('cactus_side');
+  const flower = loadTex('dandelion');
+  const cactusOut = Uint8Array.from(pot.rgba);
+  const flowerOut = Uint8Array.from(pot.rgba);
+  for (let y = 4; y <= 10; y++) {
+    for (let x = 6; x <= 9; x++) {
+      const s = texPx(cactus, x, y + 3);
+      if (s[3] > 0) texPut(cactusOut, x, y, s);
+    }
+  }
+  for (let y = 0; y <= 11; y++) {
+    for (let x = 0; x < CELL_PX; x++) {
+      const s = texPx(flower, x, y);
+      if (s[3] > 0) texPut(flowerOut, x, y, s);
+    }
+  }
+  return {potted_cactus: cactusOut, potted_dandelion: flowerOut};
+}
+
+const rotCell = (img) => {
+  const out = new Uint8Array(img.rgba.length);
+  for (let y = 0; y < CELL_PX; y++) {
+    for (let x = 0; x < CELL_PX; x++) {
+      out.set(texPx(img, y, CELL_PX - 1 - x), (y * CELL_PX + x) * 4);
+    }
+  }
+  return out;
+};
+
+const ROT_TURNS = {rail: ['_x'], powered_rail: ['_x'], powered_rail_on: ['_x'], detector_rail: ['_x'],
+  detector_rail_on: ['_x'], activator_rail: ['_x'], activator_rail_on: ['_x'],
+  repeater: ['_e', '_s', '_w'], repeater_on: ['_e', '_s', '_w'],
+  comparator: ['_e', '_s', '_w'], comparator_on: ['_e', '_s', '_w']};
+
+function rotCells() {
+  const out = {};
+  for (const [base, turns] of Object.entries(ROT_TURNS)) {
+    let img = loadTex(base);
+    for (const suffix of turns) {
+      img = {w: CELL_PX, h: CELL_PX, rgba: rotCell(img)};
+      out[`${base}${suffix}`] = img.rgba;
+    }
+  }
+  return out;
+}
+
+function wireCells() {
+  const mask = loadTex('redstone_dust_dot');
+  const out = {};
+  for (const p of POWER_LEVELS) {
+    const red = Math.round(0x4b + (0xff - 0x4b) * (p / 15));
+    const green = p === 15 ? 0x40 : 0;
+    const cell = new Uint8Array(CELL_PX * CELL_PX * 4);
+    for (let i = 0; i < CELL_PX * CELL_PX; i++) {
+      const m = mask.rgba[i * 4];
+      cell[i * 4] = Math.round(m * red / 255);
+      cell[i * 4 + 1] = Math.round(m * green / 255);
+      cell[i * 4 + 2] = 0;
+      cell[i * 4 + 3] = mask.rgba[i * 4 + 3];
+    }
+    out[`redstone_wire_${p}`] = cell;
+  }
+  return out;
+}
+
+function endPortalCell() {
+  let seed = 0x9e3779b9 >>> 0;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const n = CELL_PX * CELL_PX;
+  const cell = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    cell[i * 4] = 8;
+    cell[i * 4 + 1] = 6;
+    cell[i * 4 + 2] = 14;
+    cell[i * 4 + 3] = 255;
+  }
+  for (let k = 0; k < 22; k++) {
+    const i = Math.floor(rnd() * n);
+    const b = 90 + Math.floor(rnd() * 165);
+    const tint = rnd();
+    cell[i * 4] = tint < 0.6 ? b : Math.floor(b * 0.6);
+    cell[i * 4 + 1] = tint < 0.6 ? b : (tint < 0.8 ? Math.floor(b * 0.8) : Math.floor(b * 0.5));
+    cell[i * 4 + 2] = b;
+  }
+  return cell;
+}
+
+const synthCells = (() => {
   let memo = null;
   return () => {
     if (memo !== null) return memo;
-    const img = decodePng(fs.readFileSync(CHEST_PNG));
-    const px = (x, y) => {
-      const o = (y * img.w + x) * 4;
-      return img.rgba.slice(o, o + 4);
-    };
-    const tile = (x, y) => {
-      const out = new Uint8Array(CELL_PX * CELL_PX * 4);
-      for (let r = 0; r < 14; r++) {
-        for (let c = 0; c < 14; c++) out.set(px(x + c, y + r), ((r + 1) * CELL_PX + c + 1) * 4);
-      }
-      return out;
-    };
-    const stack = (x) => {
-      const out = new Uint8Array(CELL_PX * CELL_PX * 4);
-      const rows = [[14, 4, 1], [33, 10, 5]];
-      for (const [y0, n, dst] of rows) {
-        for (let r = 0; r < n; r++) {
-          for (let c = 0; c < 14; c++) out.set(px(x + c, y0 + r), ((dst + r) * CELL_PX + c + 1) * 4);
-        }
-      }
-      return out;
-    };
-    memo = {
-      chest_top: tile(14, 0),
-      chest_bottom: tile(14, 19),
-      chest_side: stack(0),
-      chest_front: stack(42),
-    };
+    memo = {...chestCells(), ...skullCells(), ...bedCells(), ...potCells(), ...wireCells(),
+      ...rotCells(), end_portal: endPortalCell()};
     return memo;
   };
 })();
@@ -249,6 +562,7 @@ const chestCells = (() => {
 function bake() {
   const defs = JSON.parse(fs.readFileSync(path.join(PACK, 'blocks', 'vanilla_blocks.json'), 'utf8'));
   const blocks = {};
+  const blockStates = {};
   const texNames = new Set();
   for (const def of defs) {
     const name = def.id.replace(/^minecraft:/, '');
@@ -262,11 +576,31 @@ function bake() {
       texNames.add(tex);
     }
     blocks[def.id] = out;
+    const states = STATE_FACES[name];
+    if (states === undefined) continue;
+    for (const [key, over] of Object.entries(states)) {
+      const allowed = cross ? ['cross'] : ['top', 'side', 'bottom', 'front'];
+      for (const slotName of Object.keys(over)) {
+        if (!allowed.includes(slotName)) throw new Error(`STATE_FACES.${name}["${key}"] 槽 ${slotName} 不合法`);
+        texNames.add(over[slotName]);
+      }
+      if (key === '') throw new Error(`STATE_FACES.${name} 条件键不能为空`);
+      for (const part of key.split(',')) {
+        const [prop, value] = part.split('=');
+        if (value === undefined || !def.properties.hasOwnProperty(prop)) {
+          throw new Error(`STATE_FACES.${name}["${key}"] 条件属性 ${prop} 不在方块定义里`);
+        }
+        if (!def.properties[prop].some((v) => String(v) === value)) {
+          throw new Error(`STATE_FACES.${name}["${key}"] 取值 ${value} 不在 ${prop} 允许表`);
+        }
+      }
+    }
+    blockStates[def.id] = states;
   }
   const anims = {};
   let slotTotal = 0;
   for (const name of texNames) {
-    if (chestCells()[name] !== undefined) continue;
+    if (synthCells()[name] !== undefined) continue;
     const file = path.join(BLOCK_TEX, `${name}.png`);
     if (!fs.existsSync(file)) throw new Error(`贴图缺失 raw/textures/block/${name}.png（raw/ 由 node godot/tools/import-vanilla.mjs 解出）`);
     const img = decodePng(fs.readFileSync(file));
@@ -287,7 +621,7 @@ function bake() {
       slotTotal += 1;
     }
   }
-  const grid = slotTotal > 256 ? 32 : 16;
+  const grid = 32;
   const cache = new Map();
   const slots = [];
   const used = new Set();
@@ -332,7 +666,7 @@ function bake() {
   if (anims.water_still !== undefined) placeAnim('water_still', anims.water_still);
   const slotOf = (name) => {
     if (cache.has(name)) return cache.get(name);
-    const synth = chestCells()[name];
+    const synth = synthCells()[name];
     let img = null;
     if (synth !== undefined) img = {w: CELL_PX, h: CELL_PX, rgba: synth};
     else img = decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name}.png`)));
@@ -352,11 +686,19 @@ function bake() {
       for (const tex of Object.values(faces)) {
         if (anims[tex] === undefined) slotOf(tex);
       }
+      for (const over of Object.values(blockStates[id] ?? {})) {
+        for (const tex of Object.values(over)) {
+          if (anims[tex] === undefined) slotOf(tex);
+        }
+      }
     }
   };
-  placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n) && !M7_BLOCKS.has(n));
+  placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n) && !M7_BLOCKS.has(n) && !STRUCT_BLOCKS.has(n)
+    && !LATE_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
-    if (name !== 'water_still' && !M3_ANIMS.has(name)) placeAnim(name, a);
+    if (name !== 'water_still' && !M3_ANIMS.has(name) && !STRUCT_ANIMS.has(name) && !LATE_ANIMS.has(name)) {
+      placeAnim(name, a);
+    }
   }
   placeStatics((n) => !M6_BLOCKS.has(n) && M3_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
@@ -364,6 +706,14 @@ function bake() {
   }
   placeStatics((n) => M6_BLOCKS.has(n));
   placeStatics((n) => M7_BLOCKS.has(n));
+  for (const [name, a] of Object.entries(anims)) {
+    if (STRUCT_ANIMS.has(name)) placeAnim(name, a);
+  }
+  placeStatics((n) => STRUCT_BLOCKS.has(n));
+  for (const [name, a] of Object.entries(anims)) {
+    if (LATE_ANIMS.has(name)) placeAnim(name, a);
+  }
+  placeStatics((n) => LATE_BLOCKS.has(n));
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);
   const mapping = {};
@@ -371,11 +721,24 @@ function bake() {
   let transparent = 0;
   for (const [id, faces] of Object.entries(blocks)) {
     mapping[id] = {};
-    for (const [slotName, tex] of Object.entries(faces)) {
+    const rectOf = (tex) => {
       const e = slotOf(tex);
       const [cx, cy] = cellOf(e);
-      mapping[id][slotName] = [cx / grid, cy / grid, (cx + 1) / grid, (cy + 1) / grid];
+      return [cx / grid, cy / grid, (cx + 1) / grid, (cy + 1) / grid];
+    };
+    for (const [slotName, tex] of Object.entries(faces)) {
+      mapping[id][slotName] = rectOf(tex);
       nRects += 1;
+    }
+    const states = blockStates[id];
+    if (states === undefined) continue;
+    mapping[id].states = {};
+    for (const [key, over] of Object.entries(states)) {
+      mapping[id].states[key] = {};
+      for (const [slotName, tex] of Object.entries(over)) {
+        mapping[id].states[key][slotName] = rectOf(tex);
+        nRects += 1;
+      }
     }
   }
   for (const e of slots) {
@@ -387,14 +750,16 @@ function bake() {
   }
   for (let i = 3; i < atlas.length; i += 4) if (atlas[i] < 255) transparent += 1;
   const png = encodePng(size, size, atlas);
-  const iconPng = encodePng(CELL_PX, CELL_PX, chestCells().chest_front);
+  const iconPng = encodePng(CELL_PX, CELL_PX, synthCells().chest_front);
+  const skullIconPng = encodePng(CELL_PX, CELL_PX, synthCells().wither_skeleton_skull);
   const json = JSON.stringify({_meta: {
     size, grid, cell_px: CELL_PX, png_sha1: sha1(png), png_bytes: png.length,
     blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent_pixels: transparent,
     ...(Object.keys(animOut).length > 0 ? {anim: animOut} : {}),
-    source: 'packs/vanilla/textures/block（W3-04 import-vanilla 抽取）；分面表 tools/bake-block-atlas.mjs FACES',
+    source: 'packs/vanilla/textures/block（W3-04 import-vanilla 抽取）；分面表 tools/bake-block-atlas.mjs FACES；状态贴图表同文件 STATE_FACES（states 键为「属性=值」，多条件逗号分隔，取全部命中且条件最多的一条覆盖槽位）；grid 恒 32（512²，容量 1024 槽，水 / 岩浆 / 火焰动画条全量落图）',
   }, ...Object.fromEntries(Object.entries(mapping))}, null, 2) + '\n';
-  return {png, json, iconPng, meta: {size, grid, blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent, bytes: png.length}};
+  return {png, json, iconPng, skullIconPng, meta: {size, grid, blocks: Object.keys(mapping).length,
+    slots: slots.length, rects: nRects, transparent, bytes: png.length}};
 }
 
 const RAW_MODELS = path.join(PACK, 'raw', 'models', 'block');
@@ -405,6 +770,7 @@ const MODEL_FACE_TO_ENGINE = {east: 0, west: 1, up: 2, down: 3, south: 4, north:
 
 const TINT_KIND = {
   grass_block: 'grass', short_grass: 'grass', fern: 'grass', bush: 'grass', lily_of_the_valley: 'grass',
+  tall_grass: 'grass', vine: 'foliage',
   oak_leaves: 'foliage', birch_leaves: 'foliage', spruce_leaves: 'foliage',
   jungle_leaves: 'foliage', acacia_leaves: 'foliage', dark_oak_leaves: 'foliage',
   flowering_azalea_leaves: 'foliage', azalea_leaves: 'foliage', cherry_leaves: 'foliage',
@@ -455,7 +821,7 @@ function bakeTints() {
     if (kind === null) continue;
     const faces = [0, 0, 0, 0, 0, 0];
     if (res.elements === null) {
-      if (def.is_fluid) faces.fill(KIND_INT[kind]);
+      if (def.is_fluid || def.render_kind === 'cross') faces.fill(KIND_INT[kind]);
     } else {
       for (const el of res.elements) {
         for (const [fname, face] of Object.entries(el.faces ?? {})) {
@@ -487,6 +853,7 @@ function writeOut(r) {
   fs.writeFileSync(JSON_OUT, r.json);
   fs.mkdirSync(path.dirname(CHEST_ICON_OUT), {recursive: true});
   fs.writeFileSync(CHEST_ICON_OUT, r.iconPng);
+  fs.writeFileSync(SKULL_ICON_OUT, r.skullIconPng);
 }
 
 function writeTints() {
@@ -498,16 +865,18 @@ function writeTints() {
 
 function verify() {
   const bad = [];
-  const files = [PNG_OUT, JSON_OUT, CHEST_ICON_OUT];
+  const files = [PNG_OUT, JSON_OUT, CHEST_ICON_OUT, SKULL_ICON_OUT];
   for (const f of files) if (!fs.existsSync(f)) bad.push(`${path.basename(f)}: 文件缺失`);
   if (bad.length === 0) {
     const r = bake();
     const diskPng = fs.readFileSync(PNG_OUT);
     const diskJson = fs.readFileSync(JSON_OUT, 'utf8');
     const diskIcon = fs.readFileSync(CHEST_ICON_OUT);
+    const diskSkull = fs.readFileSync(SKULL_ICON_OUT);
     if (sha1(diskPng) !== sha1(r.png)) bad.push('block_atlas.png: 与内存重烘不一致');
     if (diskJson !== r.json) bad.push('block_atlas.json: 与内存重烘不一致');
     if (sha1(diskIcon) !== sha1(r.iconPng)) bad.push('item/chest.png: 与内存重烘不一致');
+    if (sha1(diskSkull) !== sha1(r.skullIconPng)) bad.push('item/wither_skeleton_skull.png: 与内存重烘不一致');
     const meta = JSON.parse(diskJson)._meta;
     if (meta.png_sha1 !== sha1(diskPng)) bad.push('block_atlas.json._meta.png_sha1 != 落盘 PNG sha1');
   }
@@ -518,7 +887,7 @@ function verify() {
     console.error(`verify FAIL:\n${bad.join('\n')}`);
     return false;
   }
-  console.log('verify OK: block_atlas.png / block_atlas.json / item/chest.png / block_tints.json 全部一致');
+  console.log('verify OK: block_atlas.png / block_atlas.json / item/chest.png / item/wither_skeleton_skull.png / block_tints.json 全部一致');
   return true;
 }
 

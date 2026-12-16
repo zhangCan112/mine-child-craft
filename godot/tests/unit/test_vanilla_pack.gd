@@ -146,12 +146,12 @@ func test_rule_hook_and_unload_rollback() -> void:
 func test_generators_pack_owned_roundtrip() -> void:
 	var base := Mc.world._generators.size()
 	assert_true(Mc.packs.load(DIR))
-	assert_eq(Mc.world._generators.size(), base + 11, "load(vanilla) → 生成器随包注册 11 个（plains 4 + overworld 5 + nether/end 2）")
-	assert_eq(Mc.world._sorted_generators().size(), 5, "默认 overworld 档生效 5 个")
+	assert_eq(Mc.world._generators.size(), base + 12, "load(vanilla) → 生成器随包注册 12 个（plains 4 + overworld 6 + nether/end 2）")
+	assert_eq(Mc.world._sorted_generators().size(), 6, "默认 overworld 档生效 6 个")
 	assert_true(Mc.packs.unload(&"vanilla"))
 	assert_eq(Mc.world._generators.size(), base, "unload → 生成器随包回滚（回到基线）")
 	assert_true(Mc.packs.load(DIR))
-	assert_eq(Mc.world._generators.size(), base + 11, "再 load → 11（round-trip）")
+	assert_eq(Mc.world._generators.size(), base + 12, "再 load → 12（round-trip）")
 
 func test_food_values_and_icons() -> void:
 	assert_true(Mc.packs.load(DIR))
@@ -176,8 +176,8 @@ func test_block_atlas_seam() -> void:
 	var tex_v: Variant = mat.get_shader_parameter(&"atlas")
 	assert_true(tex_v is Texture2D, "atlas 注入为 Texture2D")
 	if tex_v is Texture2D:
-		assert_eq((tex_v as Texture2D).get_width(), 256, "图集宽 256")
-		assert_eq((tex_v as Texture2D).get_height(), 256, "图集高 256")
+		assert_eq((tex_v as Texture2D).get_width(), 512, "图集宽 512")
+		assert_eq((tex_v as Texture2D).get_height(), 512, "图集高 512")
 	assert_true(mat.has_meta(&"atlas_map"), "meta atlas_map 已写")
 	var map: Dictionary = mat.get_meta(&"atlas_map", {})
 	assert_true(map.has(&"minecraft:grass_block") or map.has("minecraft:grass_block"), "映射含草方块")
@@ -189,8 +189,8 @@ func test_block_atlas_seam() -> void:
 			assert_true(g.has(slot), "草槽 %s 存在" % slot)
 			var rect: Array = g.get(slot, [])
 			assert_eq(rect.size(), 4, "草槽 %s 为 [u0,v0,u1,v1]" % slot)
-			assert_almost_eq(float(rect[2]) - float(rect[0]), 1.0 / 16.0, 0.0001, "草槽 %s 宽 = 1 格" % slot)
-	assert_eq(int(mat.get_meta(&"atlas_grid", 0)), 16, "atlas_grid = 16")
+			assert_almost_eq(float(rect[2]) - float(rect[0]), 1.0 / 32.0, 0.0001, "草槽 %s 宽 = 1 格" % slot)
+	assert_eq(int(mat.get_meta(&"atlas_grid", 0)), 32, "atlas_grid = 32（512² 图集）")
 	assert_true((map.get(&"_meta", {}) as Dictionary).has("grid"), "StringName 键可查 _meta（包内 get(&\"_meta\") 形态）")
 	assert_true(mat.has_meta(&"tint_face"), "meta tint_face 已写")
 	var tf: Dictionary = mat.get_meta(&"tint_face", {})
@@ -218,7 +218,7 @@ func test_block_atlas_seam() -> void:
 		var w: Vector4 = wa
 		assert_almost_eq(w.x, 0.0, 0.0001, "首帧格 u")
 		assert_almost_eq(w.y, 0.0, 0.0001, "首帧格 v")
-		assert_almost_eq(w.z, 1.0 / 16.0, 0.0001, "格边长 = 1/grid")
+		assert_almost_eq(w.z, 1.0 / 32.0, 0.0001, "格边长 = 1/grid")
 		assert_almost_eq(w.w, 2.0, 0.0001, "帧布局 2 列")
 	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 0.0, 0.0001, "开局帧 0")
 	Mc.clock.tick.emit(2)

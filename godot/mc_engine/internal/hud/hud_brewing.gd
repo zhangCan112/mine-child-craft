@@ -21,7 +21,7 @@ func bind(model) -> void:
 		_bridge_slot($"Bottle1", 1)
 		_bridge_slot($"Bottle2", 2)
 		_bridge_slot($"Ingredient", 3)
-		_bridge_slot($"Fuel", 4)
+		_bridge_slot($"Fuel", 4, _Brew.accepts_fuel)
 		if Mc.game != null and Mc.game.player != null:
 			_player = Mc.game.player
 			bind_player_views($"Main", $"Hotbar", _player.inventory, _bridges)
@@ -38,9 +38,9 @@ func unbind() -> void:
 		Mc.clock.tick.disconnect(_on_clock_tick)
 	super.unbind()
 
-func _bridge_slot(view: Control, offset: int) -> void:
+func _bridge_slot(view: Control, offset: int, accept_fn: Callable = Callable()) -> void:
 	var bridge := _Bridge.new()
-	bridge.setup(_container, offset, 1)
+	bridge.setup(_container, offset, 1, accept_fn)
 	view.inventory = bridge
 	_bridges.append(bridge)
 	bridge.pull_now()

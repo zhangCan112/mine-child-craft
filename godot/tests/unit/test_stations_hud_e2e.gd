@@ -210,6 +210,25 @@ func test_06_brewing_stand_runtime_ticks_and_hud() -> void:
 	assert_gt((screen.get_node("FuelBar") as Range).ratio, 0.5, "燃料条更新")
 	Mc.hud.close(screen)
 
+func test_06b_brewing_fuel_slot_only_takes_blaze_powder() -> void:
+	var pos := Vector3i(4, 70, 8)
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:brewing_stand"), &"pack"), "置酿造台")
+	await _ticks(2)
+	var inv := Mc.world.get_container(pos)
+	assert_not_null(inv, "酿造台 5 槽容器")
+	var screen: Control = Mc.hud._open_screen(&"brewing", inv, pos)
+	assert_not_null(screen, "打开酿造台屏")
+	var fuel: InventoryView = screen.get_node("Fuel")
+	assert_false(fuel.inventory.matches_entry_filter(_ist(&"minecraft:coal"), Vector2.ZERO), "燃料槽拒收煤")
+	assert_false(fuel.inventory.matches_entry_filter(_ist(&"minecraft:blaze_rod"), Vector2.ZERO), "燃料槽拒收烈焰棒")
+	assert_false(fuel.inventory.matches_entry_filter(_ist(&"minecraft:potion", 1, {"potion": "water"}), Vector2.ZERO),
+		"燃料槽拒收水瓶")
+	assert_true(fuel.inventory.matches_entry_filter(_ist(&"minecraft:blaze_powder"), Vector2.ZERO), "燃料槽收烈焰粉")
+	var bottle: InventoryView = screen.get_node("Bottle0")
+	assert_true(bottle.inventory.matches_entry_filter(_ist(&"minecraft:potion", 1, {"potion": "water"}), Vector2.ZERO),
+		"瓶槽仍收水瓶（过滤只挂在燃料槽）")
+	Mc.hud.close(screen)
+
 func test_07_hopper_dispenser_dropper_chest_skins() -> void:
 	var cases := [
 		[&"minecraft:chest", &"chest", 27, "java_desktop/chest"],

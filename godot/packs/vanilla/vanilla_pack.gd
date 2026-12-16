@@ -8,6 +8,7 @@ const _GenBiomes := preload("res://packs/vanilla/gen/biomes_overworld.gd")
 const _GenCaves := preload("res://packs/vanilla/gen/caves_3d.gd")
 const _GenOres := preload("res://packs/vanilla/gen/ores_full.gd")
 const _GenTreesBiomes := preload("res://packs/vanilla/gen/trees_biomes.gd")
+const _GenFlora := preload("res://packs/vanilla/gen/flora_surface.gd")
 const _GenStructures := preload("res://packs/vanilla/gen/structures_overworld.gd")
 const _GenNether := preload("res://packs/vanilla/gen/nether_terrain.gd")
 const _GenEnd := preload("res://packs/vanilla/gen/end_terrain.gd")
@@ -16,8 +17,10 @@ const _TreeFallVisual := preload("res://packs/vanilla/tree_fall_visual.gd")
 const _M3 := preload("res://packs/vanilla/m3_behaviors.gd")
 const _M5 := preload("res://packs/vanilla/m5_survival.gd")
 const _M6 := preload("res://packs/vanilla/m6_redstone.gd")
+const _M7 := preload("res://packs/vanilla/m7_endgame.gd")
 const _Variants := preload("res://packs/vanilla/mob_variants.gd")
 const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
+const _Music := preload("res://packs/vanilla/music_director.gd")
 
 var _rule_handle: int = -1
 var _break_handle: int = -1
@@ -45,6 +48,9 @@ var _m5_use_item_handle: int = -1
 var _m5_random_handle: int = -1
 
 var _m6_use_block_handle: int = -1
+var _m6_use_item_handle: int = -1
+
+var _m7_use_block_handle: int = -1
 
 var _fall_nodes: Array = []
 
@@ -71,6 +77,14 @@ var _village_pending: Dictionary = {}
 var _village_spawned: Dictionary = {}
 
 var _trader_next: int = 0
+
+var _day_phases: Dictionary = {}
+
+var _danger_until: int = 0
+
+var _music_mood: StringName = &""
+
+const _DANGER_TICKS := 200
 
 func _setup() -> void:
 	var res: Variant = load("res://packs/vanilla/rules/rules.json")
@@ -134,17 +148,28 @@ func _setup() -> void:
 	Mc.hooks.set_meta(&"random_tick_filter", [_m5_random_handle, {
 		"ids": {&"minecraft:grass_block": true, &"minecraft:oak_sapling": true,
 			&"minecraft:bamboo": true, &"minecraft:turtle_egg": true},
-		"props": [&"age"],
+		"props": [&"age", &"moisture"],
 	}])
 	_m6_use_block_handle = Mc.hooks.set_hook(&"use_block",
 		_M6.on_use_block.bind(Mc.hooks.get_hook(&"use_block")))
+	_m6_use_item_handle = Mc.hooks.set_hook(&"use_item",
+		_M6.on_use_item.bind(Mc.hooks.get_hook(&"use_item")))
+	_m7_use_block_handle = Mc.hooks.set_hook(&"use_block",
+		_M7.on_use_block.bind(Mc.hooks.get_hook(&"use_block")))
 	Mc.events.on(&"block_group_broken", _on_group_broken)
 	Mc.events.on(&"world_ended", _on_fall_world_ended)
+	Mc.events.on(&"world_started", _on_music_world_started)
+	Mc.events.on(&"world_ended", _on_music_world_ended)
+	Mc.events.on(&"phase_changed", _on_music_phase_changed)
+	Mc.events.on(&"layer_changed", _on_music_layer_changed)
+	Mc.events.on(&"advancement_earned", _on_advancement_jingle)
+	var phases_v: Variant = rules_sn.get(&"day_phases", {})
+	_day_phases = phases_v if phases_v is Dictionary else {}
 	for gen_sc in [_GenTerrain, _GenWater, _GenCoal, _GenTrees]:
 		var plains_gen: McGenerator = gen_sc.new()
 		plains_gen.set_meta(&"profile", "plains")
 		Mc.world.register_generator(plains_gen)
-	for m4_sc in [_GenBiomes, _GenCaves, _GenOres, _GenTreesBiomes, _GenStructures]:
+	for m4_sc in [_GenBiomes, _GenCaves, _GenOres, _GenTreesBiomes, _GenFlora, _GenStructures]:
 		var overworld_gen: McGenerator = m4_sc.new()
 		overworld_gen.set_meta(&"profile", "overworld")
 		Mc.world.register_generator(overworld_gen)
@@ -185,7 +210,8 @@ func _teardown() -> void:
 			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle,
 			_group_handle, _m3_random_handle, _m3_neighbor_handle, _m3_use_block_handle,
 			_m3_use_item_handle, _m5_use_entity_handle, _m5_use_block_handle,
-			_m5_use_item_handle, _m5_random_handle, _m6_use_block_handle]:
+			_m5_use_item_handle, _m5_random_handle, _m6_use_block_handle, _m6_use_item_handle,
+		_m7_use_block_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -208,6 +234,8 @@ func _teardown() -> void:
 	_m5_use_item_handle = -1
 	_m5_random_handle = -1
 	_m6_use_block_handle = -1
+	_m6_use_item_handle = -1
+	_m7_use_block_handle = -1
 	_clear_fall_nodes()
 	_loot = {}
 	_entity_loot = {}
@@ -222,6 +250,11 @@ func _teardown() -> void:
 	_village_pending.clear()
 	_village_spawned.clear()
 	_trader_next = 0
+	_day_phases = {}
+	_danger_until = 0
+	_music_mood = &""
+	if Mc.audio != null:
+		Mc.audio.stop_music(1.0)
 	if _chunk_connected and Mc.world != null:
 		Mc.world.chunk_ready.disconnect(_on_furnace_chunk_ready)
 		_chunk_connected = false
@@ -249,16 +282,54 @@ func _clear_fall_nodes() -> void:
 		(v as Node3D).queue_free()
 	_fall_nodes.clear()
 
+func _on_music_world_started(_seed: int, _slot: int) -> void:
+	_danger_until = 0
+	_music_mood = &""
+	_sync_music()
+
+func _on_music_world_ended() -> void:
+	_danger_until = 0
+	_music_mood = &""
+	if Mc.audio != null:
+		Mc.audio.stop_music(1.0)
+
+func _on_music_phase_changed(_phase: StringName, _time: int) -> void:
+	_sync_music()
+
+func _on_music_layer_changed(_from_layer: StringName, _to_layer: StringName) -> void:
+	_sync_music()
+
+func _on_advancement_jingle(_player, _id: StringName) -> void:
+	if Mc.audio != null:
+		Mc.audio.play(&"ui.advancement", Vector3.INF)
+
+func _sync_music() -> void:
+	if Mc.world == null or Mc.audio == null:
+		return
+	var tod := Mc.clock.time_of_day if Mc.clock != null else 0
+	var danger := Mc.clock != null and Mc.clock.tick_count < _danger_until
+	var mood: StringName = _Music.mood_for(Mc.world.current_layer(),
+		_Music.is_night(tod, _day_phases), danger)
+	if mood == _music_mood:
+		return
+	_music_mood = mood
+	Mc.audio.set_music(mood)
+
 const _ATLAS_PNG := "res://packs/vanilla/textures/atlas/block_atlas.png"
 const _ATLAS_JSON := "res://packs/vanilla/textures/atlas/block_atlas.json"
 const _TINTS_JSON := "res://packs/vanilla/textures/atlas/block_tints.json"
 const _BIOME_JSON := "res://packs/vanilla/biome/biome_colors.json"
 const _BIOME_ID := &"minecraft:plains"
 
-var _water_frames: int = 0
-var _water_frametime: int = 0
-var _water_frame: int = 0
-var _water_connected: bool = false
+const _ANIM_GROUPS: Dictionary = {
+	&"water_still": [&"water_anim", &"water_frame"],
+	&"lava_still": [&"lava_anim", &"lava_frame"],
+	&"fire_0": [&"fire_anim", &"fire_frame"],
+	&"nether_portal": [&"portal_anim", &"portal_frame"],
+}
+
+var _anims: Dictionary = {}
+var _anim_connected: bool = false
 
 func _setup_atlas() -> void:
 	var mat: ShaderMaterial = Mc.world.block_material
@@ -273,7 +344,7 @@ func _setup_atlas() -> void:
 	mat.set_shader_parameter(&"atlas", tex_v)
 	mat.set_meta(&"atlas_map", data)
 	mat.set_meta(&"atlas_grid", grid)
-	_setup_water(mat, meta_v if meta_v is Dictionary else {}, grid)
+	_setup_anims(mat, meta_v if meta_v is Dictionary else {}, grid)
 	_setup_tints(mat)
 
 func _teardown_atlas() -> void:
@@ -281,45 +352,61 @@ func _teardown_atlas() -> void:
 		return
 	var mat: ShaderMaterial = Mc.world.block_material
 	mat.set_shader_parameter(&"atlas", null)
-	if _water_connected and Mc.clock != null:
-		if Mc.clock.tick.is_connected(_on_clock_water):
-			Mc.clock.tick.disconnect(_on_clock_water)
-	_water_connected = false
-	_water_frames = 0
-	_water_frametime = 0
-	_water_frame = 0
-	mat.set_shader_parameter(&"water_anim", Vector4.ZERO)
-	mat.set_shader_parameter(&"water_frame", 0.0)
+	if _anim_connected and Mc.clock != null:
+		if Mc.clock.tick.is_connected(_on_clock_anim):
+			Mc.clock.tick.disconnect(_on_clock_anim)
+	_anim_connected = false
+	for a: Dictionary in _anims.values():
+		mat.set_shader_parameter(a["anim"], Vector4.ZERO)
+		mat.set_shader_parameter(a["frame"], 0.0)
+	_anims.clear()
 	mat.set_shader_parameter(&"tint_count", 0)
 	for k in [&"atlas_map", &"atlas_grid", &"tint_face", &"tint_colors"]:
 		if mat.has_meta(k):
 			mat.remove_meta(k)
 
-func _setup_water(mat: ShaderMaterial, meta: Dictionary, grid: int) -> void:
+func _setup_anims(mat: ShaderMaterial, meta: Dictionary, grid: int) -> void:
 	var anim_v: Variant = meta.get(&"anim", null)
 	if not (anim_v is Dictionary) or (anim_v as Dictionary).is_empty():
 		return
-	var a: Variant = (anim_v as Dictionary).values()[0]
-	if not (a is Dictionary):
-		return
-	var ad: Dictionary = a
-	var cell0 := int(ad.get(&"cell0", 0))
-	_water_frames = int(ad.get(&"frames", 0))
-	_water_frametime = maxi(int(ad.get(&"frametime", 1)), 1)
 	var cs := 1.0 / float(maxi(grid, 1))
-	mat.set_shader_parameter(&"water_anim", Vector4(float(cell0 % grid) * cs, float(cell0 / grid) * cs, cs, float(int(ad.get(&"cols", 1)))))
-	mat.set_shader_parameter(&"water_frame", 0.0)
-	if _water_frames > 0 and Mc.clock != null:
-		Mc.clock.tick.connect(_on_clock_water)
-		_water_connected = true
+	for name_v: Variant in (anim_v as Dictionary).keys():
+		var group: Variant = _ANIM_GROUPS.get(StringName(String(name_v)), null)
+		if not (group is Array) or (group as Array).size() != 2:
+			continue
+		var a: Variant = (anim_v as Dictionary)[name_v]
+		if not (a is Dictionary):
+			continue
+		var ad: Dictionary = a
+		var cell0 := int(ad.get(&"cell0", 0))
+		var frames := int(ad.get(&"frames", 0))
+		var frametime := maxi(int(ad.get(&"frametime", 1)), 1)
+		var anim_p: StringName = (group as Array)[0]
+		var frame_p: StringName = (group as Array)[1]
+		mat.set_shader_parameter(anim_p, Vector4(float(cell0 % grid) * cs, float(cell0 / grid) * cs, cs,
+			float(int(ad.get(&"cols", 1)))))
+		mat.set_shader_parameter(frame_p, 0.0)
+		_anims[String(name_v)] = {"anim": anim_p, "frame": frame_p, "frames": frames,
+			"frametime": frametime, "cur": 0}
+	if _anims.is_empty():
+		return
+	for a2: Dictionary in _anims.values():
+		if int(a2["frames"]) > 0:
+			if Mc.clock != null:
+				Mc.clock.tick.connect(_on_clock_anim)
+				_anim_connected = true
+			break
 
-func _on_clock_water(n: int) -> void:
-	if _water_frames <= 0 or Mc.world == null:
+func _on_clock_anim(n: int) -> void:
+	if _anims.is_empty() or Mc.world == null:
 		return
-	if n % _water_frametime != 0:
-		return
-	_water_frame = (_water_frame + 1) % _water_frames
-	Mc.world.block_material.set_shader_parameter(&"water_frame", float(_water_frame))
+	var mat: ShaderMaterial = Mc.world.block_material
+	for a: Dictionary in _anims.values():
+		var frames := int(a["frames"])
+		if frames <= 0 or n % int(a["frametime"]) != 0:
+			continue
+		a["cur"] = (int(a["cur"]) + 1) % frames
+		mat.set_shader_parameter(a["frame"], float(int(a["cur"])))
 
 func _setup_tints(mat: ShaderMaterial) -> void:
 	var tints_v: Variant = load(_TINTS_JSON)
@@ -400,12 +487,22 @@ func _on_break_ticks(state: McBlockState, tool: McStack, ctx: Dictionary) -> int
 		can_harvest = can_harvest and tier >= tag_need
 	if best and not can_harvest:
 		speed = 1.0
-	speed *= 1.0 + 0.2 * float(ctx.get("haste", 0))
+	if best and can_harvest and tool != null:
+		var eff := _ench_level(tool, &"efficiency")
+		if eff > 0:
+			speed += float(eff * eff + int(_rule(&"enchant_efficiency_base", 1)))
+	var haste_lv := float(ctx.get("haste", 0))
+	var fatigue_lv := float(ctx.get("mining_fatigue", 0))
+	if haste_lv > 0.0:
+		speed *= 1.0 + 0.2 * haste_lv
 	if bool(ctx.get("is_underwater", false)):
 		speed /= 5.0
 	if not bool(ctx.get("is_on_ground", true)):
 		speed /= 5.0
-	speed *= pow(0.3, minf(float(ctx.get("mining_fatigue", 0)), 4.0))
+	if fatigue_lv > 0.0:
+		speed *= pow(0.3, minf(fatigue_lv, 4.0))
+	elif haste_lv == 0.0 and ctx.has("mining_mult"):
+		speed *= maxf(float(ctx.get("mining_mult", 1.0)), 0.001)
 	if speed >= 30.0 * h:
 		return 0
 	var denom := 30.0 if can_harvest else 100.0
@@ -421,6 +518,11 @@ func _on_block_drops(state: McBlockState, tool: McStack, cause: StringName) -> A
 	var entry: Dictionary = entry_v
 	if cause != &"explosion" and not _tool_ok(def, entry, tool):
 		return []
+	var silk := _ench_level(tool, &"silk_touch") if cause != &"explosion" else 0
+	if silk > 0 and not def.properties.has(&"age") and Mc.items.has(def.id):
+		return [Mc.items.stack(def.id, 1)]
+	var fortune := _ench_level(tool, &"fortune") if cause != &"explosion" else 0
+	var age_v: Variant = state.get_prop(&"age")
 	var chance := 1.0
 	if cause == &"explosion" and Mc.hooks != null:
 		var rule_cb := Mc.hooks.get_hook(&"rule")
@@ -433,18 +535,43 @@ func _on_block_drops(state: McBlockState, tool: McStack, cause: StringName) -> A
 		if not (pool_v is Dictionary):
 			continue
 		var pool: Dictionary = pool_v
+		if age_v is int and not _age_ok(pool, int(age_v)):
+			continue
 		var p := chance if cause == &"explosion" else float(pool.get("chance", 1.0))
 		if p < 1.0 and _loot_rng().randf() >= p:
 			continue
 		var n := int(pool.get("min", 1))
 		var mx := int(pool.get("max", n))
+		if bool(pool.get("fortune", false)) and fortune > 0:
+			mx += fortune
 		if mx > n:
 			n = _loot_rng().randi_range(n, mx)
 		var s := Mc.items.stack(StringName(String(pool.get("item", ""))), maxi(n, 1))
+		if s.is_empty():
+			continue
 		out.append(s)
 		if bool(pool.get("exclusive", false)):
 			stopped = true
 	return out
+
+static func _age_ok(pool: Dictionary, age: int) -> bool:
+	if pool.has("age_min") and age < int(pool["age_min"]):
+		return false
+	if pool.has("age_max") and age > int(pool["age_max"]):
+		return false
+	return true
+
+static func _ench_level(stack: McStack, ench: StringName) -> int:
+	if stack == null or stack.is_empty():
+		return 0
+	var v: Variant = stack.data.get("enchants", null)
+	if not (v is Dictionary):
+		return 0
+	return int((v as Dictionary).get(ench, 0))
+
+func _rule(name: StringName, default: Variant) -> Variant:
+	var cb := Mc.hooks.get_hook(&"rule")
+	return cb.call(name, default) if cb.is_valid() else default
 
 func _tool_ok(def: McBlockDef, entry: Dictionary, tool: McStack) -> bool:
 	var req_v: Variant = entry.get("requires_tool")
@@ -493,6 +620,12 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
 	var atk: Variant = source.get("attacker") if source is Dictionary else null
+	if target is McPlayer and atk is McEntity and is_instance_valid(atk) \
+			and (atk as McEntity).def != null \
+			and (atk as McEntity).def.category != &"passive" \
+			and Mc.clock != null and _DANGER_TICKS > 0:
+		_danger_until = Mc.clock.tick_count + _DANGER_TICKS
+		_sync_music()
 	if source is Dictionary and bool(source.get("projectile", false)) \
 			and target is McEntity and is_instance_valid(target) \
 			and (target as McEntity).def != null \
@@ -614,8 +747,22 @@ func _entity_loot_table(id: String) -> Array:
 	_entity_loot[id] = arr
 	return arr
 
-func _on_can_edit(_kind: StringName, _pos: Vector3i, _state: McBlockState, _player) -> bool:
-	return true
+func _on_can_edit(kind: StringName, pos: Vector3i, state: McBlockState, _player) -> bool:
+	if kind != &"player_place" or state == null or state.is_air():
+		return true
+	var soils_v: Variant = _rule(&"crop_soils", {})
+	if not (soils_v is Dictionary):
+		return true
+	var soils: Variant = (soils_v as Dictionary).get(String(state.def_id), null)
+	if not (soils is Array):
+		return true
+	if Mc.world == null:
+		return false
+	var below := Mc.world.get_block(pos + Vector3i(0, -1, 0))
+	for s_v: Variant in (soils as Array):
+		if below.def_id == StringName(String(s_v)):
+			return true
+	return false
 
 const _FLEX_GROUND_SPAWNERS: Array[StringName] = [&"minecraft:rabbit", &"minecraft:polar_bear",
 	&"minecraft:wolf", &"minecraft:fox", &"minecraft:goat", &"minecraft:armadillo"]
@@ -780,6 +927,10 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 		if owner_v is int:
 			owner_hit = attacker is Node3D and is_instance_valid(attacker) \
 				and (attacker as Node3D).get_instance_id() == int(owner_v)
+		elif (owner_v is String or owner_v is StringName) and String(owner_v) == "__player__":
+			owner_hit = attacker is McPlayer
+		elif owner_v == null:
+			owner_hit = attacker is McPlayer
 		else:
 			owner_hit = attacker == owner_v
 	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity \
@@ -883,6 +1034,7 @@ func _on_entity_spawned(e: McEntity) -> void:
 		e.data["dry_limit_ticks"] = 2400
 	elif e.def.id == _PILLAGER_ID:
 		e.data["held_item"] = _CROSSBOW_ID
+		_M7.on_pillager_spawned(e)
 	elif e.def.id == _VILLAGER_ID:
 		_assign_villager_job(e)
 	elif e.def.id == _TRADER_ID:
@@ -923,6 +1075,7 @@ func _convert_on_lightning(entity: McEntity) -> bool:
 func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 	if entity == null or entity.def == null:
 		return
+	_M7.on_entity_died(entity)
 	var next := &""
 	if entity.def.id == &"minecraft:slime":
 		next = &"minecraft:slime_medium"
@@ -1011,6 +1164,8 @@ const _CURE_SHIVER_B := Vector3(1.03, 0.97, 1.03)
 const _SNOW_CONVERT_TICKS := 140
 
 func _on_clock_mobs(n: int) -> void:
+	if _music_mood == &"battle" and n >= _danger_until:
+		_sync_music()
 	if n % 10 != 0:
 		return
 	var p := Mc.game.player if Mc.game != null else null
@@ -1161,7 +1316,8 @@ func _spawn_village_npcs(pos: Vector3i) -> void:
 	Mc.world.set_block_data(pos, {})
 	for entry_v: Variant in _VILLAGE_SPAWNS:
 		var entry: Array = entry_v
-		Mc.entities.spawn(entry[0] as StringName, Vector3(pos) + (entry[1] as Vector3), {})
+		Mc.entities.spawn(entry[0] as StringName, Vector3(pos) + (entry[1] as Vector3),
+			{"persistent": true})
 
 func _skeleton_clock(e: McEntity) -> void:
 	var p := e.global_position

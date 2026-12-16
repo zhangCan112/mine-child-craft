@@ -1,13 +1,8 @@
-extends Control
-
-const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
+extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 @export var tex_panel: Texture2D = null
 @export var tex_selection: Texture2D = null
 
-@export var touch_layout := false
-
-var _player = null
 var _panel: TextureRect = null
 var _sel: TextureRect = null
 var _icons: Array[TextureRect] = []
@@ -15,8 +10,7 @@ var _counts: Array[Label] = []
 var _slots: Array[Control] = []
 var _drag: Dictionary = {}
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _build() -> void:
 	_panel = TextureRect.new()
 	_panel.texture = tex_panel
 	if touch_layout:
@@ -43,16 +37,6 @@ func _ready() -> void:
 		slot.gui_input.connect(_on_slot_input.bind(i))
 		add_child(slot)
 		_slots.append(slot)
-	get_viewport().size_changed.connect(_layout)
-	_layout()
-
-func bind(player) -> void:
-	_player = player
-	if player == null:
-		return
-	player.inventory.changed.connect(_refresh)
-	player.stats_changed.connect(_refresh)
-	_refresh()
 
 func _exit_tree() -> void:
 	var inp := _inp()
@@ -96,7 +80,7 @@ func _release_sprint() -> void:
 		_inp()._touch_set(&"sprint", false)
 
 func _layout() -> void:
-	var c := get_viewport().get_visible_rect().size
+	var c := _canvas()
 	var hb := _Layout.touch_hotbar_rect(c) if touch_layout else _Layout.hotbar_rect(c)
 	_panel.position = hb.position
 	_panel.size = hb.size

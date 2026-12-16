@@ -1,10 +1,13 @@
 extends Control
 
+signal start_requested(opts: Dictionary)
+
 const _Archive := preload("res://mc_engine/internal/save_archive.gd")
 
 var screen_id: StringName = &"title"
 var _selected_slot: int = -1
 var _slot_ids: Array[int] = []
+var _import_sub: int = -1
 
 @onready var _panel_main: Control = $PanelMain
 @onready var _notice: Label = $PanelMain/Notice
@@ -35,6 +38,8 @@ func _ready() -> void:
 func bind(_model = null) -> void:
 	if _slot_list == null:
 		return
+	if _import_sub < 0 and Mc.events != null:
+		_import_sub = Mc.events.on(&"mc:import_finished", _on_import_finished)
 	_panel_main.visible = true
 	_panel_new.visible = false
 	_refresh()
@@ -44,6 +49,9 @@ func bind(_model = null) -> void:
 func unbind() -> void:
 	_selected_slot = -1
 	_slot_ids.clear()
+	if _import_sub >= 0 and Mc.events != null:
+		Mc.events.off(_import_sub)
+		_import_sub = -1
 
 func _refresh() -> void:
 	if _slot_list == null:
@@ -83,12 +91,18 @@ func _on_slot_selected(idx: int) -> void:
 		_selected_slot = _slot_ids[idx]
 	_update_buttons()
 
+func _request_start(opts: Dictionary) -> void:
+	if start_requested.get_connections().size() > 0:
+		start_requested.emit(opts)
+	else:
+		Mc.game.start_world(opts)
+
 func _on_play_selected() -> void:
 	_resolve_selection()
 	if _selected_slot < 0 or not Mc.save.has(_selected_slot):
 		return
 	Mc.hud.close(self)
-	Mc.game.start_world({"save_slot": _selected_slot})
+	_request_start({"save_slot": _selected_slot})
 
 func _on_new_world() -> void:
 	_panel_main.visible = false
@@ -109,7 +123,7 @@ func _on_create_world() -> void:
 	var mode := _mode_select.get_item_text(_mode_select.selected)
 	_panel_new.visible = false
 	Mc.hud.close(self)
-	Mc.game.start_world({"seed": seed_val, "save_slot": new_slot, "game_mode": mode})
+	_request_start({"seed": seed_val, "save_slot": new_slot, "game_mode": mode})
 
 func _on_delete_selected() -> void:
 	_resolve_selection()
@@ -133,6 +147,14 @@ func _on_export_selected() -> void:
 
 func _on_import_file() -> void:
 	var ok: bool = Mc.save.import_file()
+	if OS.has_feature("web"):
+		Mc.hud.toast("Import: %s" % ("pick a .zip" if ok else "failed"))
+		return
+	if ok:
+		_refresh()
+	Mc.hud.toast("Import: %s" % ("ok" if ok else "failed"))
+
+func _on_import_finished(ok: bool, _slot: int) -> void:
 	if ok:
 		_refresh()
 	Mc.hud.toast("Import: %s" % ("ok" if ok else "failed"))

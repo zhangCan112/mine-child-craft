@@ -51,6 +51,8 @@ static func strong_power_from(pos: Vector3i, dir: Vector3i) -> int:
 		if dir != _facing(st, data):
 			return 0
 		return mp if _flag(st, data, _POWERED_KEY) else 0
+	if _role_is(def, &"detector"):
+		return mp if _flag(st, data, _POWERED_KEY) else 0
 	return 0
 
 
@@ -102,6 +104,17 @@ static func propagate_wire(origin: Vector3i) -> Array[Vector3i]:
 	return out
 
 
+static func torch_target(pos: Vector3i) -> bool:
+	var mp := _max_power()
+	if mp <= 0:
+		return false
+	var st := Mc.world.get_block(pos)
+	var def := st.def()
+	if def == null or not _role_is(def, &"torch"):
+		return false
+	return weak_power_at(pos + _attach_dir(st, Mc.world.get_block_data(pos))) <= 0
+
+
 static func evaluate_torch(pos: Vector3i) -> bool:
 	var mp := _max_power()
 	if mp <= 0:
@@ -112,10 +125,30 @@ static func evaluate_torch(pos: Vector3i) -> bool:
 		return false
 	var data := Mc.world.get_block_data(pos)
 	var was := _lit(st, data)
-	var now := weak_power_at(pos + _attach_dir(st, data)) <= 0
+	var now := torch_target(pos)
 	data[_LIT_KEY] = now
 	Mc.world.set_block_data(pos, data)
 	return was != now
+
+
+static func repeater_target(pos: Vector3i) -> Dictionary:
+	var off := {"powered": false, "locked": false, "delay_ticks": 0}
+	var mp := _max_power()
+	if mp <= 0:
+		return off
+	var st := Mc.world.get_block(pos)
+	var def := st.def()
+	if def == null or not _role_is(def, &"repeater"):
+		return off
+	var data := Mc.world.get_block_data(pos)
+	var facing := _facing(st, data)
+	var locked := _side_locked(pos, facing, mp)
+	var powered := _flag(st, data, _POWERED_KEY) if locked else (_input_from(pos - facing, facing, mp) > 0)
+	return {
+		"powered": powered,
+		"locked": locked,
+		"delay_ticks": _delay(st, data) * int(_Rule.value(&"redstone_repeater_unit")),
+	}
 
 
 static func evaluate_repeater(pos: Vector3i) -> Dictionary:
@@ -127,17 +160,11 @@ static func evaluate_repeater(pos: Vector3i) -> Dictionary:
 	if def == null or not _role_is(def, &"repeater"):
 		return {"powered": false, "locked": false, "delay_ticks": 0}
 	var data := Mc.world.get_block_data(pos)
-	var facing := _facing(st, data)
-	var locked := _side_locked(pos, facing, mp)
-	var powered := _flag(st, data, _POWERED_KEY) if locked else (_input_from(pos - facing, facing, mp) > 0)
-	data[_POWERED_KEY] = powered
-	data[_LOCKED_KEY] = locked
+	var res := repeater_target(pos)
+	data[_POWERED_KEY] = bool(res["powered"])
+	data[_LOCKED_KEY] = bool(res["locked"])
 	Mc.world.set_block_data(pos, data)
-	return {
-		"powered": powered,
-		"locked": locked,
-		"delay_ticks": _delay(st, data) * int(_Rule.value(&"redstone_repeater_unit")),
-	}
+	return res
 
 
 static func comparator_container_signal(inv: McInventory) -> int:

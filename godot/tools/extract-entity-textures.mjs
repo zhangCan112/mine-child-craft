@@ -87,6 +87,12 @@ const WANTED = [
   'panda/weak_panda.png',
   'panda/brown_panda.png',
   'cow/brown_mooshroom.png',
+  'minecart.png',
+  'enderdragon/dragon.png',
+  'enderdragon/dragon_eyes.png',
+  'end_crystal/end_crystal.png',
+  'wither/wither.png',
+  'wither/wither_invulnerable.png',
 ];
 
 const EYES = [
@@ -463,6 +469,12 @@ const NEW_OUTPUTS = [
   { res: 'res://packs/vanilla/textures/entity/cat/tabby_tame_red.png', size: [64, 32] },
   { res: 'res://packs/vanilla/textures/entity/wandering_trader.png', size: [64, 64] },
   { res: 'res://packs/vanilla/textures/entity/illager/pillager.png', size: [64, 64] },
+  { res: 'res://packs/vanilla/textures/entity/minecart.png', size: [64, 32] },
+  { res: 'res://packs/vanilla/textures/entity/enderdragon/dragon.png', size: [256, 256] },
+  { res: 'res://packs/vanilla/textures/entity/enderdragon/dragon_eyes.png', size: [256, 256] },
+  { res: 'res://packs/vanilla/textures/entity/end_crystal/end_crystal.png', size: [128, 64] },
+  { res: 'res://packs/vanilla/textures/entity/wither/wither.png', size: [64, 64] },
+  { res: 'res://packs/vanilla/textures/entity/wither/wither_invulnerable.png', size: [64, 64] },
 ];
 
 function resToDisk(res) {

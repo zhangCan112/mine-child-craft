@@ -37,6 +37,8 @@ func _reset_settings() -> void:
 			for f: String in DirAccess.get_files_at(dir + d):
 				DirAccess.remove_absolute(dir + d + "/" + f)
 			DirAccess.remove_absolute(dir + d)
+	if FileAccess.file_exists(_Settings._PATH):
+		DirAccess.remove_absolute(_Settings._PATH)
 	(load("res://mc_engine/internal/settings.gd") as GDScript)._shared = null
 	_Settings.load()
 

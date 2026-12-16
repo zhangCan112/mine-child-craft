@@ -1,51 +1,189 @@
 # recipes-skipped.md — 烘焙跳过清单（bake-vanilla-recipes.mjs 追加制）
 
+- acacia_boat.json: 产物未注册 minecraft:acacia_boat
+- acacia_button.json: 产物未注册 minecraft:acacia_button
+- acacia_chest_boat.json: 产物未注册 minecraft:acacia_chest_boat
+- acacia_door.json: 产物未注册 minecraft:acacia_door
+- acacia_fence.json: 产物未注册 minecraft:acacia_fence
+- acacia_fence_gate.json: 产物未注册 minecraft:acacia_fence_gate
+- acacia_hanging_sign.json: 产物未注册 minecraft:acacia_hanging_sign
+- acacia_pressure_plate.json: 产物未注册 minecraft:acacia_pressure_plate
+- acacia_sign.json: 产物未注册 minecraft:acacia_sign
+- acacia_slab.json: 产物未注册 minecraft:acacia_slab
+- acacia_stairs.json: 产物未注册 minecraft:acacia_stairs
+- acacia_trapdoor.json: 产物未注册 minecraft:acacia_trapdoor
+- acacia_wood.json: 产物未注册 minecraft:acacia_wood
+- amethyst_block.json: 产物未注册 minecraft:amethyst_block
+- andesite.json: 产物未注册 minecraft:andesite
+- andesite_slab.json: 产物未注册 minecraft:andesite_slab
 - andesite_slab_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- andesite_stairs.json: 产物未注册 minecraft:andesite_stairs
 - andesite_stairs_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- andesite_wall.json: 产物未注册 minecraft:andesite_wall
 - andesite_wall_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - armor_dye.json: 类型 minecraft:crafting_special_armordye 不收录
+- armor_stand.json: 产物未注册 minecraft:armor_stand
 - baked_potato_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
 - baked_potato_from_smoking.json: 类型 minecraft:smoking 不收录
+- bamboo_block.json: 产物未注册 minecraft:bamboo_block
+- bamboo_button.json: 产物未注册 minecraft:bamboo_button
+- bamboo_chest_raft.json: 产物未注册 minecraft:bamboo_chest_raft
+- bamboo_door.json: 产物未注册 minecraft:bamboo_door
+- bamboo_fence.json: 产物未注册 minecraft:bamboo_fence
+- bamboo_fence_gate.json: 产物未注册 minecraft:bamboo_fence_gate
+- bamboo_hanging_sign.json: 产物未注册 minecraft:bamboo_hanging_sign
+- bamboo_mosaic.json: 产物未注册 minecraft:bamboo_mosaic
+- bamboo_mosaic_slab.json: 产物未注册 minecraft:bamboo_mosaic_slab
+- bamboo_mosaic_stairs.json: 产物未注册 minecraft:bamboo_mosaic_stairs
+- bamboo_planks.json: 产物未注册 minecraft:bamboo_planks
+- bamboo_pressure_plate.json: 产物未注册 minecraft:bamboo_pressure_plate
+- bamboo_raft.json: 产物未注册 minecraft:bamboo_raft
+- bamboo_sign.json: 产物未注册 minecraft:bamboo_sign
+- bamboo_slab.json: 产物未注册 minecraft:bamboo_slab
+- bamboo_stairs.json: 产物未注册 minecraft:bamboo_stairs
+- bamboo_trapdoor.json: 产物未注册 minecraft:bamboo_trapdoor
 - banner_duplicate.json: 类型 minecraft:crafting_special_bannerduplicate 不收录
+- beacon.json: 产物未注册 minecraft:beacon
+- beetroot_soup.json: 产物未注册 minecraft:beetroot_soup
+- birch_boat.json: 产物未注册 minecraft:birch_boat
+- birch_button.json: 产物未注册 minecraft:birch_button
+- birch_chest_boat.json: 产物未注册 minecraft:birch_chest_boat
+- birch_door.json: 产物未注册 minecraft:birch_door
+- birch_fence.json: 产物未注册 minecraft:birch_fence
+- birch_fence_gate.json: 产物未注册 minecraft:birch_fence_gate
+- birch_hanging_sign.json: 产物未注册 minecraft:birch_hanging_sign
+- birch_pressure_plate.json: 产物未注册 minecraft:birch_pressure_plate
+- birch_sign.json: 产物未注册 minecraft:birch_sign
+- birch_slab.json: 产物未注册 minecraft:birch_slab
+- birch_stairs.json: 产物未注册 minecraft:birch_stairs
+- birch_trapdoor.json: 产物未注册 minecraft:birch_trapdoor
+- birch_wood.json: 产物未注册 minecraft:birch_wood
+- black_banner.json: 产物未注册 minecraft:black_banner
+- black_bed.json: 产物未注册 minecraft:black_bed
 - black_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- black_candle.json: 产物未注册 minecraft:black_candle
+- black_carpet.json: 产物未注册 minecraft:black_carpet
+- black_concrete_powder.json: 产物未注册 minecraft:black_concrete_powder
+- black_glazed_terracotta.json: 产物未注册 minecraft:black_glazed_terracotta
 - black_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- black_stained_glass.json: 产物未注册 minecraft:black_stained_glass
+- black_stained_glass_pane.json: 产物未注册 minecraft:black_stained_glass_pane
+- black_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:black_stained_glass_pane
+- black_terracotta.json: 产物未注册 minecraft:black_terracotta
+- blackstone_slab.json: 产物未注册 minecraft:blackstone_slab
 - blackstone_slab_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- blackstone_stairs.json: 产物未注册 minecraft:blackstone_stairs
 - blackstone_stairs_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- blackstone_wall.json: 产物未注册 minecraft:blackstone_wall
 - blackstone_wall_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- blue_banner.json: 产物未注册 minecraft:blue_banner
+- blue_bed.json: 产物未注册 minecraft:blue_bed
 - blue_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- blue_candle.json: 产物未注册 minecraft:blue_candle
+- blue_carpet.json: 产物未注册 minecraft:blue_carpet
+- blue_concrete_powder.json: 产物未注册 minecraft:blue_concrete_powder
+- blue_dye.json: 产物未注册 minecraft:blue_dye
+- blue_dye_from_cornflower.json: 产物未注册 minecraft:blue_dye
+- blue_glazed_terracotta.json: 产物未注册 minecraft:blue_glazed_terracotta
+- blue_ice.json: 产物未注册 minecraft:blue_ice
 - blue_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- blue_stained_glass.json: 产物未注册 minecraft:blue_stained_glass
+- blue_stained_glass_pane.json: 产物未注册 minecraft:blue_stained_glass_pane
+- blue_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:blue_stained_glass_pane
+- blue_terracotta.json: 产物未注册 minecraft:blue_terracotta
+- bolt_armor_trim_smithing_template.json: 产物未注册 minecraft:bolt_armor_trim_smithing_template
 - bolt_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- bone_block.json: 产物未注册 minecraft:bone_block
 - book_cloning.json: 类型 minecraft:crafting_special_bookcloning 不收录
+- bordure_indented_banner_pattern.json: 产物未注册 minecraft:bordure_indented_banner_pattern
+- brick.json: 产物未注册 minecraft:brick
+- brick_slab.json: 产物未注册 minecraft:brick_slab
 - brick_slab_from_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- brick_stairs.json: 产物未注册 minecraft:brick_stairs
 - brick_stairs_from_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- brick_wall.json: 产物未注册 minecraft:brick_wall
 - brick_wall_from_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- brown_banner.json: 产物未注册 minecraft:brown_banner
+- brown_bed.json: 产物未注册 minecraft:brown_bed
 - brown_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- brown_candle.json: 产物未注册 minecraft:brown_candle
+- brown_carpet.json: 产物未注册 minecraft:brown_carpet
+- brown_concrete_powder.json: 产物未注册 minecraft:brown_concrete_powder
+- brown_dye.json: 产物未注册 minecraft:brown_dye
+- brown_glazed_terracotta.json: 产物未注册 minecraft:brown_glazed_terracotta
 - brown_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- brown_stained_glass.json: 产物未注册 minecraft:brown_stained_glass
+- brown_stained_glass_pane.json: 产物未注册 minecraft:brown_stained_glass_pane
+- brown_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:brown_stained_glass_pane
+- brown_terracotta.json: 产物未注册 minecraft:brown_terracotta
+- bundle.json: 产物未注册 minecraft:bundle
+- cake.json: 产物未注册 minecraft:cake
+- calibrated_sculk_sensor.json: 产物未注册 minecraft:calibrated_sculk_sensor
+- campfire.json: 产物未注册 minecraft:campfire
+- candle.json: 产物未注册 minecraft:candle
+- carrot_on_a_stick.json: 产物未注册 minecraft:carrot_on_a_stick
+- cauldron.json: 产物未注册 minecraft:cauldron
+- chain.json: 产物未注册 minecraft:chain
+- cherry_boat.json: 产物未注册 minecraft:cherry_boat
+- cherry_button.json: 产物未注册 minecraft:cherry_button
+- cherry_chest_boat.json: 产物未注册 minecraft:cherry_chest_boat
+- cherry_door.json: 产物未注册 minecraft:cherry_door
+- cherry_fence.json: 产物未注册 minecraft:cherry_fence
+- cherry_fence_gate.json: 产物未注册 minecraft:cherry_fence_gate
+- cherry_hanging_sign.json: 产物未注册 minecraft:cherry_hanging_sign
+- cherry_planks.json: 产物未注册 minecraft:cherry_planks
+- cherry_pressure_plate.json: 产物未注册 minecraft:cherry_pressure_plate
+- cherry_sign.json: 产物未注册 minecraft:cherry_sign
+- cherry_slab.json: 产物未注册 minecraft:cherry_slab
+- cherry_stairs.json: 产物未注册 minecraft:cherry_stairs
+- cherry_trapdoor.json: 产物未注册 minecraft:cherry_trapdoor
+- cherry_wood.json: 产物未注册 minecraft:cherry_wood
+- chest_minecart.json: 产物未注册 minecraft:chest_minecart
+- chiseled_bookshelf.json: 产物未注册 minecraft:chiseled_bookshelf
+- chiseled_copper.json: 产物未注册 minecraft:chiseled_copper
 - chiseled_copper_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_copper_from_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_deepslate.json: 产物未注册 minecraft:chiseled_deepslate
 - chiseled_deepslate_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_nether_bricks.json: 产物未注册 minecraft:chiseled_nether_bricks
 - chiseled_nether_bricks_from_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_polished_blackstone.json: 产物未注册 minecraft:chiseled_polished_blackstone
 - chiseled_polished_blackstone_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_polished_blackstone_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_quartz_block.json: 产物未注册 minecraft:chiseled_quartz_block
 - chiseled_quartz_block_from_quartz_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_red_sandstone.json: 产物未注册 minecraft:chiseled_red_sandstone
 - chiseled_red_sandstone_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_resin_bricks.json: 产物未注册 minecraft:chiseled_resin_bricks
 - chiseled_resin_bricks_from_resin_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_sandstone.json: 产物未注册 minecraft:chiseled_sandstone
 - chiseled_sandstone_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_stone_bricks_from_stone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_stone_bricks_stone_from_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- chiseled_tuff.json: 产物未注册 minecraft:chiseled_tuff
+- chiseled_tuff_bricks.json: 产物未注册 minecraft:chiseled_tuff_bricks
 - chiseled_tuff_bricks_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_tuff_bricks_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_tuff_bricks_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_tuff_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- clay.json: 产物未注册 minecraft:clay
+- clock.json: 产物未注册 minecraft:clock
 - coal_from_blasting_coal_ore.json: 类型 minecraft:blasting 不收录
 - coal_from_blasting_deepslate_coal_ore.json: 类型 minecraft:blasting 不收录
+- coarse_dirt.json: 产物未注册 minecraft:coarse_dirt
+- coast_armor_trim_smithing_template.json: 产物未注册 minecraft:coast_armor_trim_smithing_template
 - coast_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- cobbled_deepslate_slab.json: 产物未注册 minecraft:cobbled_deepslate_slab
 - cobbled_deepslate_slab_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cobbled_deepslate_stairs.json: 产物未注册 minecraft:cobbled_deepslate_stairs
 - cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cobbled_deepslate_wall.json: 产物未注册 minecraft:cobbled_deepslate_wall
 - cobbled_deepslate_wall_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cobblestone_slab_from_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cobblestone_stairs_from_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cobblestone_wall_from_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- compass.json: 产物未注册 minecraft:compass
+- conduit.json: 产物未注册 minecraft:conduit
 - cooked_beef_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
 - cooked_beef_from_smoking.json: 类型 minecraft:smoking 不收录
 - cooked_chicken_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
@@ -60,240 +198,727 @@
 - cooked_rabbit_from_smoking.json: 类型 minecraft:smoking 不收录
 - cooked_salmon_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
 - cooked_salmon_from_smoking.json: 类型 minecraft:smoking 不收录
+- cookie.json: 产物未注册 minecraft:cookie
+- copper_block.json: 产物未注册 minecraft:copper_block
+- copper_bulb.json: 产物未注册 minecraft:copper_bulb
+- copper_door.json: 产物未注册 minecraft:copper_door
+- copper_grate.json: 产物未注册 minecraft:copper_grate
 - copper_grate_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - copper_ingot_from_blasting_copper_ore.json: 类型 minecraft:blasting 不收录
 - copper_ingot_from_blasting_deepslate_copper_ore.json: 类型 minecraft:blasting 不收录
 - copper_ingot_from_blasting_raw_copper.json: 类型 minecraft:blasting 不收录
+- copper_trapdoor.json: 产物未注册 minecraft:copper_trapdoor
+- cracked_deepslate_bricks.json: 产物未注册 minecraft:cracked_deepslate_bricks
+- cracked_deepslate_tiles.json: 产物未注册 minecraft:cracked_deepslate_tiles
+- cracked_nether_bricks.json: 产物未注册 minecraft:cracked_nether_bricks
+- cracked_polished_blackstone_bricks.json: 产物未注册 minecraft:cracked_polished_blackstone_bricks
+- crafter.json: 产物未注册 minecraft:crafter
+- creeper_banner_pattern.json: 产物未注册 minecraft:creeper_banner_pattern
+- crimson_button.json: 产物未注册 minecraft:crimson_button
+- crimson_door.json: 产物未注册 minecraft:crimson_door
+- crimson_fence.json: 产物未注册 minecraft:crimson_fence
+- crimson_fence_gate.json: 产物未注册 minecraft:crimson_fence_gate
+- crimson_hanging_sign.json: 产物未注册 minecraft:crimson_hanging_sign
+- crimson_hyphae.json: 产物未注册 minecraft:crimson_hyphae
+- crimson_planks.json: 产物未注册 minecraft:crimson_planks
+- crimson_pressure_plate.json: 产物未注册 minecraft:crimson_pressure_plate
+- crimson_sign.json: 产物未注册 minecraft:crimson_sign
+- crimson_slab.json: 产物未注册 minecraft:crimson_slab
+- crimson_stairs.json: 产物未注册 minecraft:crimson_stairs
+- crimson_trapdoor.json: 产物未注册 minecraft:crimson_trapdoor
+- cut_copper.json: 产物未注册 minecraft:cut_copper
 - cut_copper_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_copper_slab.json: 产物未注册 minecraft:cut_copper_slab
 - cut_copper_slab_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cut_copper_slab_from_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_copper_stairs.json: 产物未注册 minecraft:cut_copper_stairs
 - cut_copper_stairs_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cut_copper_stairs_from_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_red_sandstone.json: 产物未注册 minecraft:cut_red_sandstone
 - cut_red_sandstone_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_red_sandstone_slab.json: 产物未注册 minecraft:cut_red_sandstone_slab
 - cut_red_sandstone_slab_from_cut_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cut_red_sandstone_slab_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_sandstone.json: 产物未注册 minecraft:cut_sandstone
 - cut_sandstone_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cut_sandstone_slab.json: 产物未注册 minecraft:cut_sandstone_slab
 - cut_sandstone_slab_from_cut_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - cut_sandstone_slab_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- cyan_banner.json: 产物未注册 minecraft:cyan_banner
+- cyan_bed.json: 产物未注册 minecraft:cyan_bed
 - cyan_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- cyan_candle.json: 产物未注册 minecraft:cyan_candle
+- cyan_carpet.json: 产物未注册 minecraft:cyan_carpet
+- cyan_concrete_powder.json: 产物未注册 minecraft:cyan_concrete_powder
+- cyan_dye.json: 产物未注册 minecraft:cyan_dye
+- cyan_dye_from_pitcher_plant.json: 产物未注册 minecraft:cyan_dye
+- cyan_glazed_terracotta.json: 产物未注册 minecraft:cyan_glazed_terracotta
 - cyan_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- cyan_stained_glass.json: 产物未注册 minecraft:cyan_stained_glass
+- cyan_stained_glass_pane.json: 产物未注册 minecraft:cyan_stained_glass_pane
+- cyan_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:cyan_stained_glass_pane
+- cyan_terracotta.json: 产物未注册 minecraft:cyan_terracotta
+- dark_oak_boat.json: 产物未注册 minecraft:dark_oak_boat
+- dark_oak_button.json: 产物未注册 minecraft:dark_oak_button
+- dark_oak_chest_boat.json: 产物未注册 minecraft:dark_oak_chest_boat
+- dark_oak_door.json: 产物未注册 minecraft:dark_oak_door
+- dark_oak_fence_gate.json: 产物未注册 minecraft:dark_oak_fence_gate
+- dark_oak_hanging_sign.json: 产物未注册 minecraft:dark_oak_hanging_sign
+- dark_oak_pressure_plate.json: 产物未注册 minecraft:dark_oak_pressure_plate
+- dark_oak_sign.json: 产物未注册 minecraft:dark_oak_sign
+- dark_oak_trapdoor.json: 产物未注册 minecraft:dark_oak_trapdoor
+- dark_oak_wood.json: 产物未注册 minecraft:dark_oak_wood
+- dark_prismarine.json: 产物未注册 minecraft:dark_prismarine
+- dark_prismarine_slab.json: 产物未注册 minecraft:dark_prismarine_slab
 - dark_prismarine_slab_from_dark_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- dark_prismarine_stairs.json: 产物未注册 minecraft:dark_prismarine_stairs
 - dark_prismarine_stairs_from_dark_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- daylight_detector.json: 产物未注册 minecraft:daylight_detector
 - decorated_pot.json: 类型 minecraft:crafting_decorated_pot 不收录
+- decorated_pot_simple.json: 产物未注册 minecraft:decorated_pot
+- deepslate_brick_slab.json: 产物未注册 minecraft:deepslate_brick_slab
 - deepslate_brick_slab_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_slab_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_slab_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_brick_stairs.json: 产物未注册 minecraft:deepslate_brick_stairs
 - deepslate_brick_stairs_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_stairs_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_stairs_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_brick_wall.json: 产物未注册 minecraft:deepslate_brick_wall
 - deepslate_brick_wall_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_wall_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_brick_wall_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_bricks.json: 产物未注册 minecraft:deepslate_bricks
 - deepslate_bricks_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_bricks_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_tile_slab.json: 产物未注册 minecraft:deepslate_tile_slab
 - deepslate_tile_slab_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_slab_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_slab_from_deepslate_tiles_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_slab_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_tile_stairs.json: 产物未注册 minecraft:deepslate_tile_stairs
 - deepslate_tile_stairs_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_stairs_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_stairs_from_deepslate_tiles_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_stairs_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_tile_wall.json: 产物未注册 minecraft:deepslate_tile_wall
 - deepslate_tile_wall_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_wall_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_wall_from_deepslate_tiles_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tile_wall_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- deepslate_tiles.json: 产物未注册 minecraft:deepslate_tiles
 - deepslate_tiles_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tiles_from_deepslate_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - deepslate_tiles_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - diamond_from_blasting_deepslate_diamond_ore.json: 类型 minecraft:blasting 不收录
 - diamond_from_blasting_diamond_ore.json: 类型 minecraft:blasting 不收录
+- diorite.json: 产物未注册 minecraft:diorite
+- diorite_slab.json: 产物未注册 minecraft:diorite_slab
 - diorite_slab_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- diorite_stairs.json: 产物未注册 minecraft:diorite_stairs
 - diorite_stairs_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- diorite_wall.json: 产物未注册 minecraft:diorite_wall
 - diorite_wall_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- dried_kelp.json: 产物未注册 minecraft:dried_kelp
+- dried_kelp_block.json: 产物未注册 minecraft:dried_kelp_block
 - dried_kelp_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
+- dried_kelp_from_smelting.json: 产物未注册 minecraft:dried_kelp
 - dried_kelp_from_smoking.json: 类型 minecraft:smoking 不收录
+- dripstone_block.json: 产物未注册 minecraft:dripstone_block
+- dune_armor_trim_smithing_template.json: 产物未注册 minecraft:dune_armor_trim_smithing_template
 - dune_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- dye_black_bed.json: 产物未注册 minecraft:black_bed
+- dye_black_carpet.json: 产物未注册 minecraft:black_carpet
+- dye_black_wool.json: 产物未注册 minecraft:black_wool
+- dye_blue_bed.json: 产物未注册 minecraft:blue_bed
+- dye_blue_carpet.json: 产物未注册 minecraft:blue_carpet
+- dye_blue_wool.json: 产物未注册 minecraft:blue_wool
+- dye_brown_bed.json: 产物未注册 minecraft:brown_bed
+- dye_brown_carpet.json: 产物未注册 minecraft:brown_carpet
+- dye_brown_wool.json: 产物未注册 minecraft:brown_wool
+- dye_cyan_bed.json: 产物未注册 minecraft:cyan_bed
+- dye_cyan_carpet.json: 产物未注册 minecraft:cyan_carpet
+- dye_cyan_wool.json: 产物未注册 minecraft:cyan_wool
+- dye_gray_bed.json: 产物未注册 minecraft:gray_bed
+- dye_gray_carpet.json: 产物未注册 minecraft:gray_carpet
+- dye_gray_wool.json: 产物未注册 minecraft:gray_wool
+- dye_green_bed.json: 产物未注册 minecraft:green_bed
+- dye_green_wool.json: 产物未注册 minecraft:green_wool
+- dye_light_blue_bed.json: 产物未注册 minecraft:light_blue_bed
+- dye_light_blue_carpet.json: 产物未注册 minecraft:light_blue_carpet
+- dye_light_blue_wool.json: 产物未注册 minecraft:light_blue_wool
+- dye_light_gray_bed.json: 产物未注册 minecraft:light_gray_bed
+- dye_light_gray_wool.json: 产物未注册 minecraft:light_gray_wool
+- dye_lime_bed.json: 产物未注册 minecraft:lime_bed
+- dye_lime_carpet.json: 产物未注册 minecraft:lime_carpet
+- dye_lime_wool.json: 产物未注册 minecraft:lime_wool
+- dye_magenta_bed.json: 产物未注册 minecraft:magenta_bed
+- dye_magenta_carpet.json: 产物未注册 minecraft:magenta_carpet
+- dye_magenta_wool.json: 产物未注册 minecraft:magenta_wool
+- dye_orange_bed.json: 产物未注册 minecraft:orange_bed
+- dye_orange_carpet.json: 产物未注册 minecraft:orange_carpet
+- dye_orange_wool.json: 产物未注册 minecraft:orange_wool
+- dye_pink_bed.json: 产物未注册 minecraft:pink_bed
+- dye_pink_carpet.json: 产物未注册 minecraft:pink_carpet
+- dye_pink_wool.json: 产物未注册 minecraft:pink_wool
+- dye_purple_bed.json: 产物未注册 minecraft:purple_bed
+- dye_purple_carpet.json: 产物未注册 minecraft:purple_carpet
+- dye_purple_wool.json: 产物未注册 minecraft:purple_wool
+- dye_red_wool.json: 产物未注册 minecraft:red_wool
+- emerald_block.json: 产物未注册 minecraft:emerald_block
 - emerald_from_blasting_deepslate_emerald_ore.json: 类型 minecraft:blasting 不收录
 - emerald_from_blasting_emerald_ore.json: 类型 minecraft:blasting 不收录
+- end_rod.json: 产物未注册 minecraft:end_rod
+- end_stone_brick_slab.json: 产物未注册 minecraft:end_stone_brick_slab
 - end_stone_brick_slab_from_end_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - end_stone_brick_slab_from_end_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- end_stone_brick_stairs.json: 产物未注册 minecraft:end_stone_brick_stairs
 - end_stone_brick_stairs_from_end_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - end_stone_brick_stairs_from_end_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- end_stone_brick_wall.json: 产物未注册 minecraft:end_stone_brick_wall
 - end_stone_brick_wall_from_end_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - end_stone_brick_wall_from_end_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- end_stone_bricks.json: 产物未注册 minecraft:end_stone_bricks
 - end_stone_bricks_from_end_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- ender_chest.json: 产物未注册 minecraft:ender_chest
+- exposed_chiseled_copper.json: 产物未注册 minecraft:exposed_chiseled_copper
 - exposed_chiseled_copper_from_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - exposed_chiseled_copper_from_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- exposed_copper_bulb.json: 产物未注册 minecraft:exposed_copper_bulb
+- exposed_copper_grate.json: 产物未注册 minecraft:exposed_copper_grate
 - exposed_copper_grate_from_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- exposed_cut_copper.json: 产物未注册 minecraft:exposed_cut_copper
 - exposed_cut_copper_from_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- exposed_cut_copper_slab.json: 产物未注册 minecraft:exposed_cut_copper_slab
 - exposed_cut_copper_slab_from_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- exposed_cut_copper_stairs.json: 产物未注册 minecraft:exposed_cut_copper_stairs
 - exposed_cut_copper_stairs_from_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- eye_armor_trim_smithing_template.json: 产物未注册 minecraft:eye_armor_trim_smithing_template
 - eye_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- field_masoned_banner_pattern.json: 产物未注册 minecraft:field_masoned_banner_pattern
+- fire_charge.json: 产物未注册 minecraft:fire_charge
 - firework_rocket.json: 类型 minecraft:crafting_special_firework_rocket 不收录
 - firework_star.json: 类型 minecraft:crafting_special_firework_star 不收录
 - firework_star_fade.json: 类型 minecraft:crafting_special_firework_star_fade 不收录
+- fishing_rod.json: 产物未注册 minecraft:fishing_rod
+- flow_armor_trim_smithing_template.json: 产物未注册 minecraft:flow_armor_trim_smithing_template
 - flow_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- flower_banner_pattern.json: 产物未注册 minecraft:flower_banner_pattern
+- flower_pot.json: 产物未注册 minecraft:flower_pot
+- furnace_minecart.json: 产物未注册 minecraft:furnace_minecart
+- glow_item_frame.json: 产物未注册 minecraft:glow_item_frame
 - gold_ingot_from_blasting_deepslate_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_nether_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_raw_gold.json: 类型 minecraft:blasting 不收录
+- gold_nugget.json: 产物未注册 minecraft:gold_nugget
 - gold_nugget_from_blasting.json: 类型 minecraft:blasting 不收录
+- gold_nugget_from_smelting.json: 产物未注册 minecraft:gold_nugget
+- golden_axe.json: 产物未注册 minecraft:golden_axe
+- golden_boots.json: 产物未注册 minecraft:golden_boots
+- golden_chestplate.json: 产物未注册 minecraft:golden_chestplate
+- golden_helmet.json: 产物未注册 minecraft:golden_helmet
+- golden_hoe.json: 产物未注册 minecraft:golden_hoe
+- golden_leggings.json: 产物未注册 minecraft:golden_leggings
+- golden_pickaxe.json: 产物未注册 minecraft:golden_pickaxe
+- golden_shovel.json: 产物未注册 minecraft:golden_shovel
+- golden_sword.json: 产物未注册 minecraft:golden_sword
+- granite.json: 产物未注册 minecraft:granite
+- granite_slab.json: 产物未注册 minecraft:granite_slab
 - granite_slab_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- granite_stairs.json: 产物未注册 minecraft:granite_stairs
 - granite_stairs_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- granite_wall.json: 产物未注册 minecraft:granite_wall
 - granite_wall_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- gray_banner.json: 产物未注册 minecraft:gray_banner
+- gray_bed.json: 产物未注册 minecraft:gray_bed
 - gray_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- gray_candle.json: 产物未注册 minecraft:gray_candle
+- gray_carpet.json: 产物未注册 minecraft:gray_carpet
+- gray_concrete_powder.json: 产物未注册 minecraft:gray_concrete_powder
+- gray_dye.json: 产物未注册 minecraft:gray_dye
+- gray_dye_from_closed_eyeblossom.json: 产物未注册 minecraft:gray_dye
+- gray_glazed_terracotta.json: 产物未注册 minecraft:gray_glazed_terracotta
 - gray_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- gray_stained_glass.json: 产物未注册 minecraft:gray_stained_glass
+- gray_stained_glass_pane.json: 产物未注册 minecraft:gray_stained_glass_pane
+- gray_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:gray_stained_glass_pane
+- gray_terracotta.json: 产物未注册 minecraft:gray_terracotta
+- green_banner.json: 产物未注册 minecraft:green_banner
+- green_bed.json: 产物未注册 minecraft:green_bed
 - green_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- green_candle.json: 产物未注册 minecraft:green_candle
+- green_concrete_powder.json: 产物未注册 minecraft:green_concrete_powder
+- green_dye.json: 产物未注册 minecraft:green_dye
+- green_glazed_terracotta.json: 产物未注册 minecraft:green_glazed_terracotta
 - green_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- green_stained_glass.json: 产物未注册 minecraft:green_stained_glass
+- green_stained_glass_pane.json: 产物未注册 minecraft:green_stained_glass_pane
+- green_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:green_stained_glass_pane
+- green_terracotta.json: 产物未注册 minecraft:green_terracotta
+- heavy_weighted_pressure_plate.json: 产物未注册 minecraft:heavy_weighted_pressure_plate
+- honeycomb_block.json: 产物未注册 minecraft:honeycomb_block
+- hopper_minecart.json: 产物未注册 minecraft:hopper_minecart
+- host_armor_trim_smithing_template.json: 产物未注册 minecraft:host_armor_trim_smithing_template
 - host_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- iron_door.json: 产物未注册 minecraft:iron_door
 - iron_ingot_from_blasting_deepslate_iron_ore.json: 类型 minecraft:blasting 不收录
 - iron_ingot_from_blasting_iron_ore.json: 类型 minecraft:blasting 不收录
 - iron_ingot_from_blasting_raw_iron.json: 类型 minecraft:blasting 不收录
+- iron_nugget.json: 产物未注册 minecraft:iron_nugget
 - iron_nugget_from_blasting.json: 类型 minecraft:blasting 不收录
+- iron_nugget_from_smelting.json: 产物未注册 minecraft:iron_nugget
+- iron_trapdoor.json: 产物未注册 minecraft:iron_trapdoor
+- item_frame.json: 产物未注册 minecraft:item_frame
+- jack_o_lantern.json: 产物未注册 minecraft:jack_o_lantern
+- jukebox.json: 产物未注册 minecraft:jukebox
+- jungle_boat.json: 产物未注册 minecraft:jungle_boat
+- jungle_button.json: 产物未注册 minecraft:jungle_button
+- jungle_chest_boat.json: 产物未注册 minecraft:jungle_chest_boat
+- jungle_door.json: 产物未注册 minecraft:jungle_door
+- jungle_fence.json: 产物未注册 minecraft:jungle_fence
+- jungle_fence_gate.json: 产物未注册 minecraft:jungle_fence_gate
+- jungle_hanging_sign.json: 产物未注册 minecraft:jungle_hanging_sign
+- jungle_pressure_plate.json: 产物未注册 minecraft:jungle_pressure_plate
+- jungle_sign.json: 产物未注册 minecraft:jungle_sign
+- jungle_slab.json: 产物未注册 minecraft:jungle_slab
+- jungle_stairs.json: 产物未注册 minecraft:jungle_stairs
+- jungle_trapdoor.json: 产物未注册 minecraft:jungle_trapdoor
+- jungle_wood.json: 产物未注册 minecraft:jungle_wood
+- lantern.json: 产物未注册 minecraft:lantern
+- lapis_block.json: 产物未注册 minecraft:lapis_block
 - lapis_lazuli_from_blasting_deepslate_lapis_ore.json: 类型 minecraft:blasting 不收录
 - lapis_lazuli_from_blasting_lapis_ore.json: 类型 minecraft:blasting 不收录
+- leather_horse_armor.json: 产物未注册 minecraft:leather_horse_armor
+- light_blue_banner.json: 产物未注册 minecraft:light_blue_banner
+- light_blue_bed.json: 产物未注册 minecraft:light_blue_bed
 - light_blue_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- light_blue_candle.json: 产物未注册 minecraft:light_blue_candle
+- light_blue_carpet.json: 产物未注册 minecraft:light_blue_carpet
+- light_blue_concrete_powder.json: 产物未注册 minecraft:light_blue_concrete_powder
+- light_blue_dye_from_blue_orchid.json: 产物未注册 minecraft:light_blue_dye
+- light_blue_dye_from_blue_white_dye.json: 产物未注册 minecraft:light_blue_dye
+- light_blue_glazed_terracotta.json: 产物未注册 minecraft:light_blue_glazed_terracotta
 - light_blue_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- light_blue_stained_glass.json: 产物未注册 minecraft:light_blue_stained_glass
+- light_blue_stained_glass_pane.json: 产物未注册 minecraft:light_blue_stained_glass_pane
+- light_blue_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:light_blue_stained_glass_pane
+- light_blue_terracotta.json: 产物未注册 minecraft:light_blue_terracotta
+- light_gray_banner.json: 产物未注册 minecraft:light_gray_banner
+- light_gray_bed.json: 产物未注册 minecraft:light_gray_bed
 - light_gray_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- light_gray_candle.json: 产物未注册 minecraft:light_gray_candle
+- light_gray_concrete_powder.json: 产物未注册 minecraft:light_gray_concrete_powder
+- light_gray_dye_from_azure_bluet.json: 产物未注册 minecraft:light_gray_dye
+- light_gray_dye_from_black_white_dye.json: 产物未注册 minecraft:light_gray_dye
+- light_gray_dye_from_gray_white_dye.json: 产物未注册 minecraft:light_gray_dye
+- light_gray_dye_from_oxeye_daisy.json: 产物未注册 minecraft:light_gray_dye
+- light_gray_dye_from_white_tulip.json: 产物未注册 minecraft:light_gray_dye
+- light_gray_glazed_terracotta.json: 产物未注册 minecraft:light_gray_glazed_terracotta
 - light_gray_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- light_gray_stained_glass.json: 产物未注册 minecraft:light_gray_stained_glass
+- light_gray_stained_glass_pane.json: 产物未注册 minecraft:light_gray_stained_glass_pane
+- light_gray_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:light_gray_stained_glass_pane
+- light_gray_terracotta.json: 产物未注册 minecraft:light_gray_terracotta
+- light_weighted_pressure_plate.json: 产物未注册 minecraft:light_weighted_pressure_plate
+- lightning_rod.json: 产物未注册 minecraft:lightning_rod
+- lime_banner.json: 产物未注册 minecraft:lime_banner
+- lime_bed.json: 产物未注册 minecraft:lime_bed
 - lime_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- lime_candle.json: 产物未注册 minecraft:lime_candle
+- lime_carpet.json: 产物未注册 minecraft:lime_carpet
+- lime_concrete_powder.json: 产物未注册 minecraft:lime_concrete_powder
+- lime_dye.json: 产物未注册 minecraft:lime_dye
+- lime_dye_from_smelting.json: 产物未注册 minecraft:lime_dye
+- lime_glazed_terracotta.json: 产物未注册 minecraft:lime_glazed_terracotta
 - lime_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- lime_stained_glass.json: 产物未注册 minecraft:lime_stained_glass
+- lime_stained_glass_pane.json: 产物未注册 minecraft:lime_stained_glass_pane
+- lime_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:lime_stained_glass_pane
+- lime_terracotta.json: 产物未注册 minecraft:lime_terracotta
+- lodestone.json: 产物未注册 minecraft:lodestone
+- mace.json: 产物未注册 minecraft:mace
+- magenta_banner.json: 产物未注册 minecraft:magenta_banner
+- magenta_bed.json: 产物未注册 minecraft:magenta_bed
 - magenta_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- magenta_candle.json: 产物未注册 minecraft:magenta_candle
+- magenta_carpet.json: 产物未注册 minecraft:magenta_carpet
+- magenta_concrete_powder.json: 产物未注册 minecraft:magenta_concrete_powder
+- magenta_dye_from_allium.json: 产物未注册 minecraft:magenta_dye
+- magenta_dye_from_blue_red_pink.json: 产物未注册 minecraft:magenta_dye
+- magenta_dye_from_blue_red_white_dye.json: 产物未注册 minecraft:magenta_dye
+- magenta_dye_from_lilac.json: 产物未注册 minecraft:magenta_dye
+- magenta_dye_from_purple_and_pink.json: 产物未注册 minecraft:magenta_dye
+- magenta_glazed_terracotta.json: 产物未注册 minecraft:magenta_glazed_terracotta
 - magenta_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- magenta_stained_glass.json: 产物未注册 minecraft:magenta_stained_glass
+- magenta_stained_glass_pane.json: 产物未注册 minecraft:magenta_stained_glass_pane
+- magenta_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:magenta_stained_glass_pane
+- magenta_terracotta.json: 产物未注册 minecraft:magenta_terracotta
+- mangrove_boat.json: 产物未注册 minecraft:mangrove_boat
+- mangrove_button.json: 产物未注册 minecraft:mangrove_button
+- mangrove_chest_boat.json: 产物未注册 minecraft:mangrove_chest_boat
+- mangrove_door.json: 产物未注册 minecraft:mangrove_door
+- mangrove_fence.json: 产物未注册 minecraft:mangrove_fence
+- mangrove_fence_gate.json: 产物未注册 minecraft:mangrove_fence_gate
+- mangrove_hanging_sign.json: 产物未注册 minecraft:mangrove_hanging_sign
+- mangrove_planks.json: 产物未注册 minecraft:mangrove_planks
+- mangrove_pressure_plate.json: 产物未注册 minecraft:mangrove_pressure_plate
+- mangrove_sign.json: 产物未注册 minecraft:mangrove_sign
+- mangrove_slab.json: 产物未注册 minecraft:mangrove_slab
+- mangrove_stairs.json: 产物未注册 minecraft:mangrove_stairs
+- mangrove_trapdoor.json: 产物未注册 minecraft:mangrove_trapdoor
+- mangrove_wood.json: 产物未注册 minecraft:mangrove_wood
+- map.json: 产物未注册 minecraft:map
 - map_cloning.json: 类型 minecraft:crafting_special_mapcloning 不收录
 - map_extending.json: 类型 minecraft:crafting_special_mapextending 不收录
+- melon.json: 产物未注册 minecraft:melon
+- melon_seeds.json: 产物未注册 minecraft:melon_seeds
+- mojang_banner_pattern.json: 产物未注册 minecraft:mojang_banner_pattern
+- moss_carpet.json: 产物未注册 minecraft:moss_carpet
 - mossy_cobblestone_slab_from_mossy_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - mossy_cobblestone_wall_from_mossy_cobblestone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mossy_stone_brick_slab.json: 产物未注册 minecraft:mossy_stone_brick_slab
 - mossy_stone_brick_slab_from_mossy_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mossy_stone_brick_stairs.json: 产物未注册 minecraft:mossy_stone_brick_stairs
 - mossy_stone_brick_stairs_from_mossy_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mossy_stone_brick_wall.json: 产物未注册 minecraft:mossy_stone_brick_wall
 - mossy_stone_brick_wall_from_mossy_stone_brick_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mud_brick_slab.json: 产物未注册 minecraft:mud_brick_slab
 - mud_brick_slab_from_mud_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mud_brick_stairs.json: 产物未注册 minecraft:mud_brick_stairs
 - mud_brick_stairs_from_mud_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mud_brick_wall.json: 产物未注册 minecraft:mud_brick_wall
 - mud_brick_wall_from_mud_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- mud_bricks.json: 产物未注册 minecraft:mud_bricks
+- muddy_mangrove_roots.json: 产物未注册 minecraft:muddy_mangrove_roots
+- music_disc_5.json: 产物未注册 minecraft:music_disc_5
+- nether_brick.json: 产物未注册 minecraft:nether_brick
+- nether_brick_fence.json: 产物未注册 minecraft:nether_brick_fence
+- nether_brick_slab.json: 产物未注册 minecraft:nether_brick_slab
 - nether_brick_slab_from_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- nether_brick_stairs.json: 产物未注册 minecraft:nether_brick_stairs
 - nether_brick_stairs_from_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- nether_brick_wall.json: 产物未注册 minecraft:nether_brick_wall
 - nether_brick_wall_from_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- nether_wart_block.json: 产物未注册 minecraft:nether_wart_block
 - netherite_axe_smithing.json: 类型 minecraft:smithing_transform 不收录
+- netherite_block.json: 产物未注册 minecraft:netherite_block
 - netherite_boots_smithing.json: 类型 minecraft:smithing_transform 不收录
 - netherite_chestplate_smithing.json: 类型 minecraft:smithing_transform 不收录
 - netherite_helmet_smithing.json: 类型 minecraft:smithing_transform 不收录
 - netherite_hoe_smithing.json: 类型 minecraft:smithing_transform 不收录
+- netherite_ingot.json: 产物未注册 minecraft:netherite_ingot
+- netherite_ingot_from_netherite_block.json: 产物未注册 minecraft:netherite_ingot
 - netherite_leggings_smithing.json: 类型 minecraft:smithing_transform 不收录
 - netherite_pickaxe_smithing.json: 类型 minecraft:smithing_transform 不收录
+- netherite_scrap.json: 产物未注册 minecraft:netherite_scrap
 - netherite_scrap_from_blasting.json: 类型 minecraft:blasting 不收录
 - netherite_shovel_smithing.json: 类型 minecraft:smithing_transform 不收录
 - netherite_sword_smithing.json: 类型 minecraft:smithing_transform 不收录
+- netherite_upgrade_smithing_template.json: 产物未注册 minecraft:netherite_upgrade_smithing_template
+- note_block.json: 产物未注册 minecraft:note_block
+- oak_boat.json: 产物未注册 minecraft:oak_boat
+- oak_button.json: 产物未注册 minecraft:oak_button
+- oak_chest_boat.json: 产物未注册 minecraft:oak_chest_boat
+- oak_hanging_sign.json: 产物未注册 minecraft:oak_hanging_sign
+- oak_sign.json: 产物未注册 minecraft:oak_sign
+- oak_wood.json: 产物未注册 minecraft:oak_wood
+- orange_banner.json: 产物未注册 minecraft:orange_banner
+- orange_bed.json: 产物未注册 minecraft:orange_bed
 - orange_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- orange_candle.json: 产物未注册 minecraft:orange_candle
+- orange_carpet.json: 产物未注册 minecraft:orange_carpet
+- orange_concrete_powder.json: 产物未注册 minecraft:orange_concrete_powder
+- orange_dye_from_open_eyeblossom.json: 产物未注册 minecraft:orange_dye
+- orange_dye_from_orange_tulip.json: 产物未注册 minecraft:orange_dye
+- orange_dye_from_red_yellow.json: 产物未注册 minecraft:orange_dye
+- orange_dye_from_torchflower.json: 产物未注册 minecraft:orange_dye
+- orange_glazed_terracotta.json: 产物未注册 minecraft:orange_glazed_terracotta
 - orange_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- orange_stained_glass.json: 产物未注册 minecraft:orange_stained_glass
+- orange_stained_glass_pane.json: 产物未注册 minecraft:orange_stained_glass_pane
+- orange_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:orange_stained_glass_pane
+- orange_terracotta.json: 产物未注册 minecraft:orange_terracotta
+- oxidized_chiseled_copper.json: 产物未注册 minecraft:oxidized_chiseled_copper
 - oxidized_chiseled_copper_from_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- oxidized_copper_bulb.json: 产物未注册 minecraft:oxidized_copper_bulb
+- oxidized_copper_grate.json: 产物未注册 minecraft:oxidized_copper_grate
 - oxidized_copper_grate_from_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- oxidized_cut_copper.json: 产物未注册 minecraft:oxidized_cut_copper
 - oxidized_cut_copper_from_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- oxidized_cut_copper_slab.json: 产物未注册 minecraft:oxidized_cut_copper_slab
 - oxidized_cut_copper_slab_from_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- oxidized_cut_copper_stairs.json: 产物未注册 minecraft:oxidized_cut_copper_stairs
 - oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- packed_ice.json: 产物未注册 minecraft:packed_ice
+- packed_mud.json: 产物未注册 minecraft:packed_mud
+- painting.json: 产物未注册 minecraft:painting
+- pale_moss_carpet.json: 产物未注册 minecraft:pale_moss_carpet
+- pale_oak_boat.json: 产物未注册 minecraft:pale_oak_boat
+- pale_oak_button.json: 产物未注册 minecraft:pale_oak_button
+- pale_oak_chest_boat.json: 产物未注册 minecraft:pale_oak_chest_boat
+- pale_oak_door.json: 产物未注册 minecraft:pale_oak_door
+- pale_oak_fence.json: 产物未注册 minecraft:pale_oak_fence
+- pale_oak_fence_gate.json: 产物未注册 minecraft:pale_oak_fence_gate
+- pale_oak_hanging_sign.json: 产物未注册 minecraft:pale_oak_hanging_sign
+- pale_oak_pressure_plate.json: 产物未注册 minecraft:pale_oak_pressure_plate
+- pale_oak_sign.json: 产物未注册 minecraft:pale_oak_sign
+- pale_oak_slab.json: 产物未注册 minecraft:pale_oak_slab
+- pale_oak_stairs.json: 产物未注册 minecraft:pale_oak_stairs
+- pale_oak_trapdoor.json: 产物未注册 minecraft:pale_oak_trapdoor
+- pale_oak_wood.json: 产物未注册 minecraft:pale_oak_wood
+- pink_banner.json: 产物未注册 minecraft:pink_banner
+- pink_bed.json: 产物未注册 minecraft:pink_bed
 - pink_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- pink_candle.json: 产物未注册 minecraft:pink_candle
+- pink_carpet.json: 产物未注册 minecraft:pink_carpet
+- pink_concrete_powder.json: 产物未注册 minecraft:pink_concrete_powder
+- pink_dye_from_peony.json: 产物未注册 minecraft:pink_dye
+- pink_dye_from_pink_petals.json: 产物未注册 minecraft:pink_dye
+- pink_dye_from_pink_tulip.json: 产物未注册 minecraft:pink_dye
+- pink_dye_from_red_white_dye.json: 产物未注册 minecraft:pink_dye
+- pink_glazed_terracotta.json: 产物未注册 minecraft:pink_glazed_terracotta
 - pink_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- pink_stained_glass.json: 产物未注册 minecraft:pink_stained_glass
+- pink_stained_glass_pane.json: 产物未注册 minecraft:pink_stained_glass_pane
+- pink_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:pink_stained_glass_pane
+- pink_terracotta.json: 产物未注册 minecraft:pink_terracotta
 - polished_andesite_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_andesite_slab.json: 产物未注册 minecraft:polished_andesite_slab
 - polished_andesite_slab_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_andesite_slab_from_polished_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_andesite_stairs.json: 产物未注册 minecraft:polished_andesite_stairs
 - polished_andesite_stairs_from_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_andesite_stairs_from_polished_andesite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_basalt.json: 产物未注册 minecraft:polished_basalt
 - polished_basalt_from_basalt_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone.json: 产物未注册 minecraft:polished_blackstone
+- polished_blackstone_brick_slab.json: 产物未注册 minecraft:polished_blackstone_brick_slab
 - polished_blackstone_brick_slab_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_slab_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_brick_stairs.json: 产物未注册 minecraft:polished_blackstone_brick_stairs
 - polished_blackstone_brick_stairs_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_brick_wall.json: 产物未注册 minecraft:polished_blackstone_brick_wall
 - polished_blackstone_brick_wall_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_brick_wall_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_bricks.json: 产物未注册 minecraft:polished_blackstone_bricks
 - polished_blackstone_bricks_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_bricks_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_button.json: 产物未注册 minecraft:polished_blackstone_button
 - polished_blackstone_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_pressure_plate.json: 产物未注册 minecraft:polished_blackstone_pressure_plate
+- polished_blackstone_slab.json: 产物未注册 minecraft:polished_blackstone_slab
 - polished_blackstone_slab_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_slab_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_stairs.json: 产物未注册 minecraft:polished_blackstone_stairs
 - polished_blackstone_stairs_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_stairs_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_blackstone_wall.json: 产物未注册 minecraft:polished_blackstone_wall
 - polished_blackstone_wall_from_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_blackstone_wall_from_polished_blackstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_deepslate.json: 产物未注册 minecraft:polished_deepslate
 - polished_deepslate_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_deepslate_slab.json: 产物未注册 minecraft:polished_deepslate_slab
 - polished_deepslate_slab_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_deepslate_slab_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_deepslate_stairs.json: 产物未注册 minecraft:polished_deepslate_stairs
 - polished_deepslate_stairs_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_deepslate_stairs_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_deepslate_wall.json: 产物未注册 minecraft:polished_deepslate_wall
 - polished_deepslate_wall_from_cobbled_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_deepslate_wall_from_polished_deepslate_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_diorite.json: 产物未注册 minecraft:polished_diorite
 - polished_diorite_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_diorite_slab.json: 产物未注册 minecraft:polished_diorite_slab
 - polished_diorite_slab_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_diorite_slab_from_polished_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_diorite_stairs.json: 产物未注册 minecraft:polished_diorite_stairs
 - polished_diorite_stairs_from_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_diorite_stairs_from_polished_diorite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_granite.json: 产物未注册 minecraft:polished_granite
 - polished_granite_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_granite_slab.json: 产物未注册 minecraft:polished_granite_slab
 - polished_granite_slab_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_granite_slab_from_polished_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_granite_stairs.json: 产物未注册 minecraft:polished_granite_stairs
 - polished_granite_stairs_from_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_granite_stairs_from_polished_granite_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_tuff.json: 产物未注册 minecraft:polished_tuff
 - polished_tuff_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_tuff_slab.json: 产物未注册 minecraft:polished_tuff_slab
 - polished_tuff_slab_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_tuff_slab_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_tuff_stairs.json: 产物未注册 minecraft:polished_tuff_stairs
 - polished_tuff_stairs_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_tuff_stairs_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- polished_tuff_wall.json: 产物未注册 minecraft:polished_tuff_wall
 - polished_tuff_wall_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - polished_tuff_wall_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- popped_chorus_fruit.json: 产物未注册 minecraft:popped_chorus_fruit
+- prismarine.json: 产物未注册 minecraft:prismarine
+- prismarine_brick_slab.json: 产物未注册 minecraft:prismarine_brick_slab
 - prismarine_brick_slab_from_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- prismarine_brick_stairs.json: 产物未注册 minecraft:prismarine_brick_stairs
 - prismarine_brick_stairs_from_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- prismarine_bricks.json: 产物未注册 minecraft:prismarine_bricks
+- prismarine_slab.json: 产物未注册 minecraft:prismarine_slab
 - prismarine_slab_from_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- prismarine_stairs.json: 产物未注册 minecraft:prismarine_stairs
 - prismarine_stairs_from_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- prismarine_wall.json: 产物未注册 minecraft:prismarine_wall
 - prismarine_wall_from_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- pumpkin_pie.json: 产物未注册 minecraft:pumpkin_pie
+- pumpkin_seeds.json: 产物未注册 minecraft:pumpkin_seeds
+- purple_banner.json: 产物未注册 minecraft:purple_banner
+- purple_bed.json: 产物未注册 minecraft:purple_bed
 - purple_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- purple_candle.json: 产物未注册 minecraft:purple_candle
+- purple_carpet.json: 产物未注册 minecraft:purple_carpet
+- purple_concrete_powder.json: 产物未注册 minecraft:purple_concrete_powder
+- purple_dye.json: 产物未注册 minecraft:purple_dye
+- purple_glazed_terracotta.json: 产物未注册 minecraft:purple_glazed_terracotta
 - purple_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- purple_stained_glass.json: 产物未注册 minecraft:purple_stained_glass
+- purple_stained_glass_pane.json: 产物未注册 minecraft:purple_stained_glass_pane
+- purple_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:purple_stained_glass_pane
+- purple_terracotta.json: 产物未注册 minecraft:purple_terracotta
+- purpur_block.json: 产物未注册 minecraft:purpur_block
+- purpur_pillar.json: 产物未注册 minecraft:purpur_pillar
 - purpur_pillar_from_purpur_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- purpur_slab.json: 产物未注册 minecraft:purpur_slab
 - purpur_slab_from_purpur_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- purpur_stairs.json: 产物未注册 minecraft:purpur_stairs
 - purpur_stairs_from_purpur_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- quartz_block.json: 产物未注册 minecraft:quartz_block
+- quartz_bricks.json: 产物未注册 minecraft:quartz_bricks
 - quartz_bricks_from_quartz_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - quartz_from_blasting.json: 类型 minecraft:blasting 不收录
+- quartz_pillar.json: 产物未注册 minecraft:quartz_pillar
 - quartz_pillar_from_quartz_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- quartz_slab.json: 产物未注册 minecraft:quartz_slab
 - quartz_slab_from_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- quartz_stairs.json: 产物未注册 minecraft:quartz_stairs
 - quartz_stairs_from_quartz_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- rabbit_stew_from_brown_mushroom.json: 产物未注册 minecraft:rabbit_stew
+- rabbit_stew_from_red_mushroom.json: 产物未注册 minecraft:rabbit_stew
+- raiser_armor_trim_smithing_template.json: 产物未注册 minecraft:raiser_armor_trim_smithing_template
 - raiser_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- raw_copper_block.json: 产物未注册 minecraft:raw_copper_block
+- raw_gold_block.json: 产物未注册 minecraft:raw_gold_block
+- raw_iron_block.json: 产物未注册 minecraft:raw_iron_block
+- recovery_compass.json: 产物未注册 minecraft:recovery_compass
+- red_banner.json: 产物未注册 minecraft:red_banner
 - red_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- red_candle.json: 产物未注册 minecraft:red_candle
+- red_concrete_powder.json: 产物未注册 minecraft:red_concrete_powder
+- red_dye_from_beetroot.json: 产物未注册 minecraft:red_dye
+- red_dye_from_poppy.json: 产物未注册 minecraft:red_dye
+- red_dye_from_rose_bush.json: 产物未注册 minecraft:red_dye
+- red_dye_from_tulip.json: 产物未注册 minecraft:red_dye
+- red_glazed_terracotta.json: 产物未注册 minecraft:red_glazed_terracotta
+- red_nether_brick_slab.json: 产物未注册 minecraft:red_nether_brick_slab
 - red_nether_brick_slab_from_red_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- red_nether_brick_stairs.json: 产物未注册 minecraft:red_nether_brick_stairs
 - red_nether_brick_stairs_from_red_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- red_nether_brick_wall.json: 产物未注册 minecraft:red_nether_brick_wall
 - red_nether_brick_wall_from_red_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- red_nether_bricks.json: 产物未注册 minecraft:red_nether_bricks
+- red_sandstone.json: 产物未注册 minecraft:red_sandstone
+- red_sandstone_slab.json: 产物未注册 minecraft:red_sandstone_slab
 - red_sandstone_slab_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- red_sandstone_stairs.json: 产物未注册 minecraft:red_sandstone_stairs
 - red_sandstone_stairs_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- red_sandstone_wall.json: 产物未注册 minecraft:red_sandstone_wall
 - red_sandstone_wall_from_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - red_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- red_stained_glass.json: 产物未注册 minecraft:red_stained_glass
+- red_stained_glass_pane.json: 产物未注册 minecraft:red_stained_glass_pane
+- red_stained_glass_pane_from_glass_pane.json: 产物未注册 minecraft:red_stained_glass_pane
+- red_terracotta.json: 产物未注册 minecraft:red_terracotta
 - redstone_from_blasting_deepslate_redstone_ore.json: 类型 minecraft:blasting 不收录
 - redstone_from_blasting_redstone_ore.json: 类型 minecraft:blasting 不收录
 - repair_item.json: 类型 minecraft:crafting_special_repairitem 不收录
+- resin_block.json: 产物未注册 minecraft:resin_block
+- resin_brick.json: 产物未注册 minecraft:resin_brick
+- resin_brick_slab.json: 产物未注册 minecraft:resin_brick_slab
 - resin_brick_slab_from_resin_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- resin_brick_stairs.json: 产物未注册 minecraft:resin_brick_stairs
 - resin_brick_stairs_from_resin_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- resin_brick_wall.json: 产物未注册 minecraft:resin_brick_wall
 - resin_brick_wall_from_resin_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- resin_bricks.json: 产物未注册 minecraft:resin_bricks
+- resin_clump.json: 产物未注册 minecraft:resin_clump
+- respawn_anchor.json: 产物未注册 minecraft:respawn_anchor
+- rib_armor_trim_smithing_template.json: 产物未注册 minecraft:rib_armor_trim_smithing_template
 - rib_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- sandstone_slab.json: 产物未注册 minecraft:sandstone_slab
 - sandstone_slab_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- sandstone_stairs.json: 产物未注册 minecraft:sandstone_stairs
 - sandstone_stairs_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- sandstone_wall.json: 产物未注册 minecraft:sandstone_wall
 - sandstone_wall_from_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- scaffolding.json: 产物未注册 minecraft:scaffolding
+- sea_lantern.json: 产物未注册 minecraft:sea_lantern
+- sentry_armor_trim_smithing_template.json: 产物未注册 minecraft:sentry_armor_trim_smithing_template
 - sentry_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- shaper_armor_trim_smithing_template.json: 产物未注册 minecraft:shaper_armor_trim_smithing_template
 - shaper_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - shield_decoration.json: 类型 minecraft:crafting_special_shielddecoration 不收录
+- shulker_box.json: 产物未注册 minecraft:shulker_box
+- silence_armor_trim_smithing_template.json: 产物未注册 minecraft:silence_armor_trim_smithing_template
 - silence_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- skull_banner_pattern.json: 产物未注册 minecraft:skull_banner_pattern
+- smooth_basalt.json: 产物未注册 minecraft:smooth_basalt
+- smooth_quartz.json: 产物未注册 minecraft:smooth_quartz
+- smooth_quartz_slab.json: 产物未注册 minecraft:smooth_quartz_slab
 - smooth_quartz_slab_from_smooth_quartz_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- smooth_quartz_stairs.json: 产物未注册 minecraft:smooth_quartz_stairs
 - smooth_quartz_stairs_from_smooth_quartz_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- smooth_red_sandstone.json: 产物未注册 minecraft:smooth_red_sandstone
+- smooth_red_sandstone_slab.json: 产物未注册 minecraft:smooth_red_sandstone_slab
 - smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- smooth_red_sandstone_stairs.json: 产物未注册 minecraft:smooth_red_sandstone_stairs
 - smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- smooth_sandstone.json: 产物未注册 minecraft:smooth_sandstone
+- smooth_sandstone_slab.json: 产物未注册 minecraft:smooth_sandstone_slab
 - smooth_sandstone_slab_from_smooth_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- smooth_sandstone_stairs.json: 产物未注册 minecraft:smooth_sandstone_stairs
 - smooth_sandstone_stairs_from_smooth_sandstone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - smooth_stone_slab_from_smooth_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- snout_armor_trim_smithing_template.json: 产物未注册 minecraft:snout_armor_trim_smithing_template
 - snout_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- snow.json: 产物未注册 minecraft:snow
+- snow_block.json: 产物未注册 minecraft:snow_block
+- soul_campfire.json: 产物未注册 minecraft:soul_campfire
+- soul_lantern.json: 产物未注册 minecraft:soul_lantern
+- soul_torch.json: 产物未注册 minecraft:soul_torch
+- spectral_arrow.json: 产物未注册 minecraft:spectral_arrow
+- spire_armor_trim_smithing_template.json: 产物未注册 minecraft:spire_armor_trim_smithing_template
 - spire_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- sponge.json: 产物未注册 minecraft:sponge
+- spruce_boat.json: 产物未注册 minecraft:spruce_boat
+- spruce_button.json: 产物未注册 minecraft:spruce_button
+- spruce_chest_boat.json: 产物未注册 minecraft:spruce_chest_boat
+- spruce_door.json: 产物未注册 minecraft:spruce_door
+- spruce_fence.json: 产物未注册 minecraft:spruce_fence
+- spruce_fence_gate.json: 产物未注册 minecraft:spruce_fence_gate
+- spruce_hanging_sign.json: 产物未注册 minecraft:spruce_hanging_sign
+- spruce_pressure_plate.json: 产物未注册 minecraft:spruce_pressure_plate
+- spruce_sign.json: 产物未注册 minecraft:spruce_sign
+- spruce_trapdoor.json: 产物未注册 minecraft:spruce_trapdoor
+- spruce_wood.json: 产物未注册 minecraft:spruce_wood
+- spyglass.json: 产物未注册 minecraft:spyglass
 - stone_brick_slab_from_stone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - stone_brick_slab_from_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - stone_brick_stairs_from_stone_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -302,68 +927,210 @@
 - stone_brick_walls_from_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - stone_bricks_from_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - stone_slab_from_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- stone_stairs.json: 产物未注册 minecraft:stone_stairs
 - stone_stairs_from_stone_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- stripped_acacia_wood.json: 产物未注册 minecraft:stripped_acacia_wood
+- stripped_birch_wood.json: 产物未注册 minecraft:stripped_birch_wood
+- stripped_cherry_wood.json: 产物未注册 minecraft:stripped_cherry_wood
+- stripped_crimson_hyphae.json: 产物未注册 minecraft:stripped_crimson_hyphae
+- stripped_dark_oak_wood.json: 产物未注册 minecraft:stripped_dark_oak_wood
+- stripped_jungle_wood.json: 产物未注册 minecraft:stripped_jungle_wood
+- stripped_mangrove_wood.json: 产物未注册 minecraft:stripped_mangrove_wood
+- stripped_pale_oak_wood.json: 产物未注册 minecraft:stripped_pale_oak_wood
+- stripped_spruce_wood.json: 产物未注册 minecraft:stripped_spruce_wood
+- stripped_warped_hyphae.json: 产物未注册 minecraft:stripped_warped_hyphae
+- suspicious_stew_from_allium.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_azure_bluet.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_blue_orchid.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_closed_eyeblossom.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_cornflower.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_dandelion.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_lily_of_the_valley.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_open_eyeblossom.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_orange_tulip.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_oxeye_daisy.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_pink_tulip.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_poppy.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_red_tulip.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_torchflower.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_white_tulip.json: 产物未注册 minecraft:suspicious_stew
+- suspicious_stew_from_wither_rose.json: 产物未注册 minecraft:suspicious_stew
+- target.json: 产物未注册 minecraft:target
+- tide_armor_trim_smithing_template.json: 产物未注册 minecraft:tide_armor_trim_smithing_template
 - tide_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- tinted_glass.json: 产物未注册 minecraft:tinted_glass
 - tipped_arrow.json: 类型 minecraft:crafting_special_tippedarrow 不收录
+- tnt_minecart.json: 产物未注册 minecraft:tnt_minecart
+- trapped_chest.json: 产物未注册 minecraft:trapped_chest
+- tripwire_hook.json: 产物未注册 minecraft:tripwire_hook
+- tuff_brick_slab.json: 产物未注册 minecraft:tuff_brick_slab
 - tuff_brick_slab_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_slab_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_slab_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_brick_stairs.json: 产物未注册 minecraft:tuff_brick_stairs
 - tuff_brick_stairs_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_stairs_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_stairs_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_brick_wall.json: 产物未注册 minecraft:tuff_brick_wall
 - tuff_brick_wall_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_wall_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_wall_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_bricks.json: 产物未注册 minecraft:tuff_bricks
 - tuff_bricks_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_bricks_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_slab.json: 产物未注册 minecraft:tuff_slab
 - tuff_slab_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_stairs.json: 产物未注册 minecraft:tuff_stairs
 - tuff_stairs_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- tuff_wall.json: 产物未注册 minecraft:tuff_wall
 - tuff_wall_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- turtle_helmet.json: 产物未注册 minecraft:turtle_helmet
+- vex_armor_trim_smithing_template.json: 产物未注册 minecraft:vex_armor_trim_smithing_template
 - vex_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- ward_armor_trim_smithing_template.json: 产物未注册 minecraft:ward_armor_trim_smithing_template
 - ward_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- warped_button.json: 产物未注册 minecraft:warped_button
+- warped_door.json: 产物未注册 minecraft:warped_door
+- warped_fence.json: 产物未注册 minecraft:warped_fence
+- warped_fence_gate.json: 产物未注册 minecraft:warped_fence_gate
+- warped_fungus_on_a_stick.json: 产物未注册 minecraft:warped_fungus_on_a_stick
+- warped_hanging_sign.json: 产物未注册 minecraft:warped_hanging_sign
+- warped_hyphae.json: 产物未注册 minecraft:warped_hyphae
+- warped_planks.json: 产物未注册 minecraft:warped_planks
+- warped_pressure_plate.json: 产物未注册 minecraft:warped_pressure_plate
+- warped_sign.json: 产物未注册 minecraft:warped_sign
+- warped_slab.json: 产物未注册 minecraft:warped_slab
+- warped_stairs.json: 产物未注册 minecraft:warped_stairs
+- warped_trapdoor.json: 产物未注册 minecraft:warped_trapdoor
+- waxed_chiseled_copper.json: 产物未注册 minecraft:waxed_chiseled_copper
+- waxed_chiseled_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_chiseled_copper
 - waxed_chiseled_copper_from_waxed_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_chiseled_copper_from_waxed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_copper_block_from_honeycomb.json: 产物未注册 minecraft:waxed_copper_block
+- waxed_copper_bulb.json: 产物未注册 minecraft:waxed_copper_bulb
+- waxed_copper_bulb_from_honeycomb.json: 产物未注册 minecraft:waxed_copper_bulb
+- waxed_copper_door_from_honeycomb.json: 产物未注册 minecraft:waxed_copper_door
+- waxed_copper_grate.json: 产物未注册 minecraft:waxed_copper_grate
+- waxed_copper_grate_from_honeycomb.json: 产物未注册 minecraft:waxed_copper_grate
 - waxed_copper_grate_from_waxed_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_copper_trapdoor_from_honeycomb.json: 产物未注册 minecraft:waxed_copper_trapdoor
+- waxed_cut_copper.json: 产物未注册 minecraft:waxed_cut_copper
+- waxed_cut_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_cut_copper
 - waxed_cut_copper_from_waxed_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_cut_copper_slab.json: 产物未注册 minecraft:waxed_cut_copper_slab
+- waxed_cut_copper_slab_from_honeycomb.json: 产物未注册 minecraft:waxed_cut_copper_slab
 - waxed_cut_copper_slab_from_waxed_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_cut_copper_slab_from_waxed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_cut_copper_stairs.json: 产物未注册 minecraft:waxed_cut_copper_stairs
+- waxed_cut_copper_stairs_from_honeycomb.json: 产物未注册 minecraft:waxed_cut_copper_stairs
 - waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_cut_copper_stairs_from_waxed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_exposed_chiseled_copper.json: 产物未注册 minecraft:waxed_exposed_chiseled_copper
+- waxed_exposed_chiseled_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_chiseled_copper
 - waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_exposed_copper_bulb.json: 产物未注册 minecraft:waxed_exposed_copper_bulb
+- waxed_exposed_copper_bulb_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_copper_bulb
+- waxed_exposed_copper_door_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_copper_door
+- waxed_exposed_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_copper
+- waxed_exposed_copper_grate.json: 产物未注册 minecraft:waxed_exposed_copper_grate
+- waxed_exposed_copper_grate_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_copper_grate
 - waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_exposed_copper_trapdoor_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_copper_trapdoor
+- waxed_exposed_cut_copper.json: 产物未注册 minecraft:waxed_exposed_cut_copper
+- waxed_exposed_cut_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_cut_copper
 - waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_exposed_cut_copper_slab.json: 产物未注册 minecraft:waxed_exposed_cut_copper_slab
+- waxed_exposed_cut_copper_slab_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_cut_copper_slab
 - waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_exposed_cut_copper_stairs.json: 产物未注册 minecraft:waxed_exposed_cut_copper_stairs
+- waxed_exposed_cut_copper_stairs_from_honeycomb.json: 产物未注册 minecraft:waxed_exposed_cut_copper_stairs
 - waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_oxidized_chiseled_copper.json: 产物未注册 minecraft:waxed_oxidized_chiseled_copper
+- waxed_oxidized_chiseled_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_chiseled_copper
 - waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_oxidized_copper_bulb.json: 产物未注册 minecraft:waxed_oxidized_copper_bulb
+- waxed_oxidized_copper_bulb_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_copper_bulb
+- waxed_oxidized_copper_door_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_copper_door
+- waxed_oxidized_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_copper
+- waxed_oxidized_copper_grate.json: 产物未注册 minecraft:waxed_oxidized_copper_grate
+- waxed_oxidized_copper_grate_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_copper_grate
 - waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_oxidized_copper_trapdoor_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_copper_trapdoor
+- waxed_oxidized_cut_copper.json: 产物未注册 minecraft:waxed_oxidized_cut_copper
+- waxed_oxidized_cut_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_cut_copper
 - waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_oxidized_cut_copper_slab.json: 产物未注册 minecraft:waxed_oxidized_cut_copper_slab
+- waxed_oxidized_cut_copper_slab_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_cut_copper_slab
 - waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_oxidized_cut_copper_stairs.json: 产物未注册 minecraft:waxed_oxidized_cut_copper_stairs
+- waxed_oxidized_cut_copper_stairs_from_honeycomb.json: 产物未注册 minecraft:waxed_oxidized_cut_copper_stairs
 - waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_weathered_chiseled_copper.json: 产物未注册 minecraft:waxed_weathered_chiseled_copper
+- waxed_weathered_chiseled_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_chiseled_copper
 - waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_weathered_copper_bulb.json: 产物未注册 minecraft:waxed_weathered_copper_bulb
+- waxed_weathered_copper_bulb_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_copper_bulb
+- waxed_weathered_copper_door_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_copper_door
+- waxed_weathered_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_copper
+- waxed_weathered_copper_grate.json: 产物未注册 minecraft:waxed_weathered_copper_grate
+- waxed_weathered_copper_grate_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_copper_grate
 - waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_weathered_copper_trapdoor_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_copper_trapdoor
+- waxed_weathered_cut_copper.json: 产物未注册 minecraft:waxed_weathered_cut_copper
+- waxed_weathered_cut_copper_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_cut_copper
 - waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_weathered_cut_copper_slab.json: 产物未注册 minecraft:waxed_weathered_cut_copper_slab
+- waxed_weathered_cut_copper_slab_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_cut_copper_slab
 - waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- waxed_weathered_cut_copper_stairs.json: 产物未注册 minecraft:waxed_weathered_cut_copper_stairs
+- waxed_weathered_cut_copper_stairs_from_honeycomb.json: 产物未注册 minecraft:waxed_weathered_cut_copper_stairs
 - waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- wayfinder_armor_trim_smithing_template.json: 产物未注册 minecraft:wayfinder_armor_trim_smithing_template
 - wayfinder_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- weathered_chiseled_copper.json: 产物未注册 minecraft:weathered_chiseled_copper
 - weathered_chiseled_copper_from_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - weathered_chiseled_copper_from_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- weathered_copper_bulb.json: 产物未注册 minecraft:weathered_copper_bulb
+- weathered_copper_grate.json: 产物未注册 minecraft:weathered_copper_grate
 - weathered_copper_grate_from_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- weathered_cut_copper.json: 产物未注册 minecraft:weathered_cut_copper
 - weathered_cut_copper_from_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- weathered_cut_copper_slab.json: 产物未注册 minecraft:weathered_cut_copper_slab
 - weathered_cut_copper_slab_from_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- weathered_cut_copper_stairs.json: 产物未注册 minecraft:weathered_cut_copper_stairs
 - weathered_cut_copper_stairs_from_weathered_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting.json: 类型 minecraft:stonecutting 不收录
+- white_banner.json: 产物未注册 minecraft:white_banner
 - white_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- white_candle.json: 产物未注册 minecraft:white_candle
+- white_concrete_powder.json: 产物未注册 minecraft:white_concrete_powder
+- white_dye.json: 产物未注册 minecraft:white_dye
+- white_dye_from_lily_of_the_valley.json: 产物未注册 minecraft:white_dye
+- white_glazed_terracotta.json: 产物未注册 minecraft:white_glazed_terracotta
 - white_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- white_stained_glass.json: 产物未注册 minecraft:white_stained_glass
+- wild_armor_trim_smithing_template.json: 产物未注册 minecraft:wild_armor_trim_smithing_template
 - wild_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
+- wind_charge.json: 产物未注册 minecraft:wind_charge
+- wolf_armor.json: 产物未注册 minecraft:wolf_armor
+- writable_book.json: 产物未注册 minecraft:writable_book
+- yellow_banner.json: 产物未注册 minecraft:yellow_banner
 - yellow_bundle.json: 类型 minecraft:crafting_transmute 不收录
+- yellow_candle.json: 产物未注册 minecraft:yellow_candle
+- yellow_concrete_powder.json: 产物未注册 minecraft:yellow_concrete_powder
+- yellow_dye_from_dandelion.json: 产物未注册 minecraft:yellow_dye
+- yellow_dye_from_sunflower.json: 产物未注册 minecraft:yellow_dye
+- yellow_glazed_terracotta.json: 产物未注册 minecraft:yellow_glazed_terracotta
 - yellow_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
+- yellow_stained_glass.json: 产物未注册 minecraft:yellow_stained_glass
+- yellow_terracotta.json: 产物未注册 minecraft:yellow_terracotta

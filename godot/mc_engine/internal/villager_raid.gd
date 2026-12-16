@@ -165,7 +165,7 @@ static func _spawn_wave(raid: Dictionary) -> void:
 		var id := StringName(String(entry.get("id", "")))
 		var n := maxi(int(entry.get("count", 0)) + bonus, 0)
 		for i in n:
-			var mob := Mc.entities.spawn(id, _spawn_pos(_center_of(raid), idx))
+			var mob := Mc.entities.spawn(id, _spawn_pos(_center_of(raid), idx), {"raider": true})
 			idx += 1
 			if mob != null:
 				raiders.append(mob)
@@ -191,17 +191,30 @@ static func _center_of(raid: Dictionary) -> Vector3i:
 	var v: Variant = raid.get("center", Vector3i.ZERO)
 	return v if v is Vector3i else Vector3i.ZERO
 
+static func is_villager(mob: McEntity) -> bool:
+	if mob == null or not is_instance_valid(mob) or mob.def == null or mob.health <= 0:
+		return false
+	var eid := String(mob.def.id)
+	return eid.ends_with("villager") and not eid.contains("zombie")
+
+static func nearest_villager(at: Vector3, radius: float) -> McEntity:
+	var best: McEntity = null
+	var best_d := radius
+	for mob in Mc.entities.all():
+		if not is_villager(mob):
+			continue
+		var d: float = mob.global_position.distance_to(at)
+		if d > best_d:
+			continue
+		best_d = d
+		best = mob
+	return best
+
 static func _count_villagers(center: Vector3i) -> int:
 	var n := 0
 	var origin := Vector3(center) + Vector3(0.5, 1, 0.5)
-	for mob_v in Mc.entities.all():
-		if mob_v == null or not is_instance_valid(mob_v) or not (mob_v is McEntity):
-			continue
-		var mob: McEntity = mob_v
-		if mob.def == null or mob.health <= 0:
-			continue
-		var eid := String(mob.def.id)
-		if not eid.ends_with("villager") or eid.contains("zombie"):
+	for mob in Mc.entities.all():
+		if not is_villager(mob):
 			continue
 		if mob.global_position.distance_to(origin) > float(60):
 			continue

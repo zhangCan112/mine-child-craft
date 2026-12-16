@@ -15,15 +15,23 @@ func _init() -> void:
 func _owner(e: McEntity) -> McPlayer:
 	var v: Variant = e.data.get("owner")
 	var n: Node = null
-	if v is int:
+	if (v is String or v is StringName) and String(v) == "__player__":
+		if Mc.game != null:
+			n = Mc.game.player
+	elif v is int:
 		var r: Variant = instance_from_id(int(v))
 		if r is Node:
 			n = r as Node
 	elif v is Node:
 		n = v as Node
 	if n == null or not is_instance_valid(n):
-		return null
+		if bool(e.data.get("tamed", false)) and v == null and Mc.game != null:
+			n = Mc.game.player
+		else:
+			return null
 	if n is McPlayer and (n as McPlayer).health > 0.0:
+		if not (v is Node) or not is_instance_valid(v):
+			e.data["owner"] = n
 		return n as McPlayer
 	return null
 

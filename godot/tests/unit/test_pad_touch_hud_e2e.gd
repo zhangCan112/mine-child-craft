@@ -263,3 +263,48 @@ func test_06_all_touch_menus_buttons_min_48_in_safe() -> void:
 		Mc.hud.close(chat_s)
 	Mc.hud._root._layout()
 	await get_tree().process_frame
+
+func test_07_pause_settings_controls_in_safe_no_overlap() -> void:
+	var cases: Array = [
+		[&"bedrock_touch", Vector2i(320, 240), true],
+		[&"bedrock_touch", Vector2i(341, 256), true],
+		[&"bedrock_touch", Vector2i(384, 240), true],
+		[&"bedrock_touch", Vector2i(426, 240), true],
+		[&"java_desktop", Vector2i(341, 256), false],
+		[&"java_desktop", Vector2i(426, 240), false],
+	]
+	for case: Array in cases:
+		var skin: StringName = case[0]
+		var sz: Vector2i = case[1]
+		var in_safe: bool = case[2]
+		Mc.hud.set_skin(skin)
+		_set_canvas(sz)
+		await get_tree().process_frame
+		var c := Vector2(sz)
+		var tag := "%s@%s" % [skin, str(sz)]
+		var pause_s: Control = Mc.hud._open_screen(&"pause", null)
+		await get_tree().process_frame
+		assert_true(pause_s.scene_file_path.contains("%s/pause" % skin), "设置页用 %s 皮肤（%s）" % [skin, tag])
+		pause_s._on_open_settings()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var names: Array[String] = []
+		var rects: Array[Rect2] = []
+		for node_v: Variant in pause_s.get_node("PanelSettings").get_children():
+			var ctl := node_v as Control
+			assert_true(ctl.visible, "设置页 %s 可见（%s）" % [ctl.name, tag])
+			var r := _rect(ctl)
+			assert_true(Rect2(Vector2.ZERO, c).encloses(r),
+				"设置页 %s 在画布内（%s：%s）" % [ctl.name, tag, str(r)])
+			if in_safe:
+				assert_true(_Layout.in_safe(r, c), "设置页 %s 在安全区内（%s：%s）" % [ctl.name, tag, str(r)])
+			names.append(String(ctl.name))
+			rects.append(r)
+		for i in range(rects.size()):
+			for j in range(i + 1, rects.size()):
+				assert_false(rects[i].intersects(rects[j]),
+					"设置页控件不重叠（%s：%s %s 与 %s %s）" % [tag, names[i], rects[i], names[j], rects[j]])
+		Mc.hud.close(pause_s)
+	Mc.hud.set_skin(&"bedrock_touch")
+	Mc.hud._root._layout()
+	await get_tree().process_frame

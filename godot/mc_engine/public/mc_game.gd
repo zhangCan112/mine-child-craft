@@ -93,9 +93,14 @@ func _do_start(opts: Dictionary, shot) -> void:
 	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
 	_radius = radius
 	_ensure_spawn_rng().seed = hash([Mc.world.seed, &"spawn"])
+	var entry_pos: Vector3 = Mc.world.spawn_point
 	if loaded:
-		Mc.world.stream_around(Mc.world.spawn_point, radius)
-		await Mc.world.ready_at(Mc.world.spawn_point)
+		if Mc.world.has_meta(&"loaded_player_pos"):
+			var lp_v: Variant = Mc.world.get_meta(&"loaded_player_pos")
+			if lp_v is Vector3:
+				entry_pos = lp_v
+		Mc.world.stream_around(entry_pos, radius)
+		await Mc.world.ready_at(entry_pos)
 	else:
 		var cand := Vector3(0.5, 0, 0.5)
 		var found := false
@@ -113,23 +118,25 @@ func _do_start(opts: Dictionary, shot) -> void:
 			Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))
 			Mc.world.stream_around(Mc.world.spawn_point, radius)
 			await Mc.world.ready_at(Mc.world.spawn_point)
-	await Mc.world.ready_at(Mc.world.spawn_point)
-	await _wait_area_ready(Mc.world.spawn_point, _ready_radius)
-	_spawn_player()
+		entry_pos = Mc.world.spawn_point
+	await Mc.world.ready_at(entry_pos)
+	await _wait_area_ready(entry_pos, _ready_radius)
+	_spawn_player(entry_pos)
 	Mc.hud._on_world_started()
 	Mc.events.emit(&"world_started", [Mc.world.seed, _current_slot])
 	_scheduler.set_budget_usec(_walk_budget)
 	shot.ok()
 
-func _spawn_player() -> void:
+func _spawn_player(pos: Vector3 = Vector3.INF) -> void:
+	var target: Vector3 = pos if pos.is_finite() else Mc.world.spawn_point
 	if player != null and is_instance_valid(player):
-		player.teleport(Mc.world.spawn_point)
+		player.teleport(target)
 		return
 	player = _PlayerScene.instantiate() as McPlayer
 	player._game_mode = _game_mode
 	player.name = "Player"
 	Mc.world.add_child(player)
-	player.global_position = Mc.world.spawn_point
+	player.global_position = target
 
 func set_view_radius(radius: int) -> void:
 	_radius = maxi(radius, 1)

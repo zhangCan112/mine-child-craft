@@ -11,6 +11,9 @@ const SETTINGS_DEFAULTS := {
 	"gui_scale": 0,
 	"view_distance": 0,
 	"volume_master": 1.0,
+	"volume_music": 1.0,
+	"volume_sfx": 1.0,
+	"volume_voice": 1.0,
 	"skin": "",
 	"resolution": "",
 	"touch_classic_tap": false,
@@ -81,6 +84,7 @@ static func reset_all(test: Node, remove_slots := false) -> void:
 	if Mc.entities != null:
 		Mc.entities._visual_cache.clear()
 		Mc.entities._pending.clear()
+		Mc.entities._layer_stash.clear()
 		Mc.entities._test_player = null
 		Mc.entities._seq = 0
 		for did_v in Mc.entities._def_owner.keys():

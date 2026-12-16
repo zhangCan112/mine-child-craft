@@ -31,67 +31,21 @@ offset_top = 22.0
 offset_right = 120.0
 offset_bottom = 70.0
 
-[node name="TitleS" parent="PanelSettings"]
-offset_left = -120.0
-offset_top = -96.0
-offset_right = 120.0
-offset_bottom = -85.0
-
-[node name="LblScale" parent="PanelSettings"]
-offset_top = -84.0
-offset_bottom = -70.0
-
-[node name="GuiScale" parent="PanelSettings"]
-offset_top = -84.0
-offset_bottom = -70.0
-
-[node name="LblRes" parent="PanelSettings"]
-offset_top = -68.0
-offset_bottom = -54.0
-
-[node name="Resolution" parent="PanelSettings"]
-offset_top = -68.0
-offset_bottom = -54.0
-
-[node name="LblVol" parent="PanelSettings"]
-offset_top = -52.0
-offset_bottom = -38.0
-
-[node name="Volume" parent="PanelSettings"]
-offset_top = -52.0
-offset_bottom = -38.0
-
-[node name="LblVD" parent="PanelSettings"]
-offset_top = -36.0
-offset_bottom = -22.0
-
-[node name="ViewDist" parent="PanelSettings"]
-offset_top = -36.0
-offset_bottom = -22.0
-
-[node name="LblSkin" parent="PanelSettings"]
-offset_top = -20.0
-offset_bottom = -6.0
-
-[node name="Skin" parent="PanelSettings"]
-offset_top = -20.0
-offset_bottom = -6.0
-
 [node name="TouchClassic" type="CheckButton" parent="PanelSettings"]
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -120.0
-offset_top = -4.0
-offset_right = 120.0
-offset_bottom = 20.0
+offset_left = -8.0
+offset_top = 36.0
+offset_right = 136.0
+offset_bottom = 60.0
 
 [node name="BtnDone" parent="PanelSettings"]
-custom_minimum_size = Vector2(240, 48)
-offset_left = -120.0
+custom_minimum_size = Vector2(120, 48)
+offset_left = -136.0
 offset_top = 24.0
-offset_right = 120.0
+offset_right = -16.0
 offset_bottom = 72.0
 
 [connection signal="toggled" from="PanelSettings/TouchClassic" to="." method="_on_touch_classic_toggled"]

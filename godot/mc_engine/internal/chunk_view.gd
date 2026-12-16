@@ -4,9 +4,27 @@ const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _CollisionBuilder := preload("res://mc_engine/internal/collision_builder.gd")
 const _TransShader := preload("res://mc_engine/internal/chunk_translucent.gdshader")
 
+const _SHARED_PARAMS: Array[StringName] = [&"atlas", &"sky_factor", &"night_vision", &"ambient_light", &"tint_colors", &"tint_count",
+	&"biome_lut", &"water_anim", &"water_frame", &"lava_anim", &"lava_frame",
+	&"fire_anim", &"fire_frame", &"portal_anim", &"portal_frame"]
+
+const _LUT_ENTRIES := 16 * 16 * 16
+const _LUT_ROW_SHIFT := 6
+const _LUT_ROW := 1 << _LUT_ROW_SHIFT
+const _LUT_PROBES := 16
+const _LUT_HASH := 2654435761
+const _LUT_MASK := 0xFFFFFFFF
+const _LUT_BYTE := 255
+
 static var _trans_mat: ShaderMaterial = null
 static var _pending_chunks: Dictionary = {}
 static var _box_shape_cache: Dictionary = {}
+
+static var _lut_img: Image = null
+static var _lut_tex: ImageTexture = null
+static var _lut_keys: PackedInt32Array = PackedInt32Array()
+static var _lut_live: Dictionary = {}
+static var _lut_dirty: bool = false
 
 static func _shared_box_shape(sx: int, sy: int, sz: int) -> BoxShape3D:
 	var key := Vector3i(sx, sy, sz)
@@ -29,6 +47,149 @@ static func is_pending(c: Vector2i) -> bool:
 
 static func clear_pending() -> void:
 	_pending_chunks.clear()
+	lut_clear()
+
+static func lut_texture() -> Texture2D:
+	lut_ensure()
+	return _lut_tex
+
+static func lut_ensure() -> void:
+	if _lut_tex != null:
+		return
+	_lut_img = Image.create_empty(_LUT_ROW, 4 * _LUT_ENTRIES >> _LUT_ROW_SHIFT, false, Image.FORMAT_RGBA8)
+	_lut_tex = ImageTexture.create_from_image(_lut_img)
+	_lut_keys.resize(_LUT_ENTRIES)
+	_lut_keys.fill(-1)
+
+static func lut_key(cx: int, cz: int, sy: int) -> int:
+	var wy: int = (sy * _WorldTopology._SECTION + _WorldTopology._MIN_Y) >> 4
+	return ((cx & _LUT_BYTE) << 16) | ((cz & _LUT_BYTE) << 8) | (wy & _LUT_BYTE)
+
+static func lut_slot(key: int) -> int:
+	return ((key * _LUT_HASH) & _LUT_MASK) >> 20
+
+static func lut_slot_of(key: int) -> int:
+	if _lut_tex == null:
+		return -1
+	var slot := lut_slot(key)
+	for _p in range(_LUT_PROBES):
+		var k: int = _lut_keys[slot]
+		if k < 0:
+			return -1
+		if k == key:
+			return slot
+		slot = (slot + 1) % _LUT_ENTRIES
+	return -1
+
+static func lut_entries() -> int:
+	return _LUT_ENTRIES
+
+static func lut_write(cx: int, cz: int, sy: int, tint: Dictionary) -> bool:
+	lut_ensure()
+	var key := lut_key(cx, cz, sy)
+	var slot := lut_slot(key)
+	for _p in range(_LUT_PROBES):
+		var k: int = _lut_keys[slot]
+		if k == key or k < 0:
+			_lut_put(slot, key, cx, cz, sy, tint)
+			return true
+		slot = (slot + 1) % _LUT_ENTRIES
+	if _lut_purge():
+		return lut_write(cx, cz, sy, tint)
+	return false
+
+static func lut_lookup(cx: int, cz: int, sy: int) -> Dictionary:
+	if _lut_tex == null:
+		return {}
+	var key := lut_key(cx, cz, sy)
+	var slot := lut_slot(key)
+	for _p in range(_LUT_PROBES):
+		var k: int = _lut_keys[slot]
+		if k < 0:
+			return {}
+		if k == key:
+			return _lut_live[key][3]
+		slot = (slot + 1) % _LUT_ENTRIES
+	return {}
+
+static func lut_count() -> int:
+	return _lut_live.size()
+
+static func lut_image() -> Image:
+	return _lut_img
+
+static func lut_flush() -> void:
+	if not _lut_dirty or _lut_tex == null:
+		return
+	_lut_tex.update(_lut_img)
+	_lut_dirty = false
+
+static func lut_clear() -> void:
+	if _lut_tex == null:
+		return
+	_lut_img.fill(Color(0, 0, 0, 0))
+	_lut_keys.fill(-1)
+	_lut_live.clear()
+	_lut_dirty = true
+	lut_flush()
+
+static func _lut_put(slot: int, key: int, cx: int, cz: int, sy: int, tint: Dictionary) -> void:
+	_lut_keys[slot] = key
+	_lut_live[key] = [cx, cz, sy, tint]
+	_lut_paint(slot, key, tint)
+	_lut_dirty = true
+
+static func _lut_paint(slot: int, key: int, tint: Dictionary) -> void:
+	_lut_texel(slot, 0, Color8((key >> 16) & _LUT_BYTE, (key >> 8) & _LUT_BYTE, key & _LUT_BYTE, _LUT_BYTE))
+	_lut_texel(slot, 1, _lut_channel(tint, &"grass"))
+	_lut_texel(slot, 2, _lut_channel(tint, &"foliage"))
+	_lut_texel(slot, 3, _lut_channel(tint, &"water"))
+
+static func _lut_channel(tint: Dictionary, name: StringName) -> Color:
+	var v: Variant = tint.get(name, null)
+	if v == null:
+		v = tint.get(String(name), null)
+	return _lut_rgb(v)
+
+static func _lut_texel(slot: int, part: int, c: Color) -> void:
+	var tp: int = slot * 4 + part
+	_lut_img.set_pixel(tp % _LUT_ROW, tp >> _LUT_ROW_SHIFT, c)
+
+static func _lut_rgb(v: Variant) -> Color:
+	if v is Color:
+		var c: Color = v
+		return Color8(roundi(c.r * 255), roundi(c.g * 255), roundi(c.b * 255))
+	return Color(0, 0, 0, 1)
+
+static func _lut_purge() -> bool:
+	var keep: Array = []
+	var dropped := 0
+	for key_v: Variant in _lut_live.keys():
+		var e: Array = _lut_live[key_v]
+		if Mc.world != null and Mc.world.is_loaded(Vector2i(e[0], e[1])):
+			keep.append(e)
+		else:
+			dropped += 1
+	if dropped == 0:
+		return false
+	_lut_img.fill(Color(0, 0, 0, 0))
+	_lut_keys.fill(-1)
+	_lut_live.clear()
+	_lut_dirty = true
+	for e2: Array in keep:
+		var k2: int = lut_key(e2[0], e2[1], e2[2])
+		var free_slot := lut_slot_free(k2)
+		if free_slot >= 0:
+			_lut_put(free_slot, k2, e2[0], e2[1], e2[2], e2[3])
+	return true
+
+static func lut_slot_free(key: int) -> int:
+	var slot := lut_slot(key)
+	for _p in range(_LUT_ENTRIES):
+		if _lut_keys[slot] < 0:
+			return slot
+		slot = (slot + 1) % _LUT_ENTRIES
+	return -1
 
 var _cx: int = 0
 var _cz: int = 0
@@ -67,6 +228,9 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 		nv_trans = (trans[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	if nv_solid == 0 and nv_decor == 0 and nv_trans == 0 and sub_boxes.is_empty():
 		return
+	var tint_v: Variant = result.get("biome_tint", null)
+	if tint_v is Dictionary and not (tint_v as Dictionary).is_empty():
+		lut_write(_cx, _cz, sy, tint_v)
 	var mesh := ArrayMesh.new()
 	if nv_solid > 0:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, solid)
@@ -142,7 +306,7 @@ func sync_section(sy: int, result: Dictionary, world_y: int, radius: int = -1) -
 static func sync_translucent(src: ShaderMaterial) -> void:
 	if _trans_mat == null or src == null:
 		return
-	for p: StringName in [&"atlas", &"sky_factor", &"tint_colors", &"tint_count", &"water_anim", &"water_frame"]:
+	for p: StringName in _SHARED_PARAMS:
 		_trans_mat.set_shader_parameter(p, src.get_shader_parameter(p))
 
 func _translucent_material() -> ShaderMaterial:

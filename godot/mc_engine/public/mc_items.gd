@@ -23,6 +23,7 @@ func register(def: McItemDef) -> void:
 		return
 	_defs[def.id] = def
 	_owner[def.id] = _loading_id
+	register_tag(&"mc:all_items", [def.id] as Array[StringName])
 	for tag in def.tags:
 		register_tag(tag, [def.id] as Array[StringName])
 

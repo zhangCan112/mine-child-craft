@@ -14,6 +14,7 @@ const BIOME_DIR = path.join(CACHE, 'data', 'minecraft', 'worldgen', 'biome');
 const COLORMAP_DIR = path.join(CACHE, 'assets', 'minecraft', 'textures', 'colormap');
 const OUT = path.join(GODOT_DIR, 'packs', 'vanilla', 'biome', 'biome_colors.json');
 const DEFAULT_WATER = 0x3F76E4;
+const DEFAULT_SKY = 0x78A7FF;
 const sha1 = (b) => createHash('sha1').update(b).digest('hex');
 
 function extract() {
@@ -42,18 +43,20 @@ function convert(grassImg, foliageImg) {
       grass_color: hex(fx.grass_color ?? pixel(grassImg, idx(t, h))),
       foliage_color: hex(fx.foliage_color ?? pixel(foliageImg, idx(t, h))),
       water_color: hex(fx.water_color ?? DEFAULT_WATER),
+      sky_color: hex(fx.sky_color ?? DEFAULT_SKY),
       grass_modifier: b.effects?.grass_color_modifier ?? 'none',
     };
   }
   return {
     _meta: {
-      source: 'client-1.21.4.jar data/minecraft/worldgen/biome/*.json + assets/minecraft/textures/colormap/{grass,foliage}.png（票 R2-08）',
+      source: 'client-1.21.4.jar data/minecraft/worldgen/biome/*.json + assets/minecraft/textures/colormap/{grass,foliage}.png（票 R2-08）；sky_color = 群系 effects.sky_color（缺省 0x78A7FF）',
       colormap_grass_sha1: sha1(fs.readFileSync(path.join(COLORMAP_DIR, 'grass.png'))).slice(0, 12),
       colormap_foliage_sha1: sha1(fs.readFileSync(path.join(COLORMAP_DIR, 'foliage.png'))).slice(0, 12),
       index_formula: 'x=(1-T)*255, y=(1-T*H)*255（T 钳 [0,1]）→ pixels[y<<8|x]，grass / foliage 同轴',
       biomes: Object.keys(biomes).length,
     },
     default_water_color: hex(DEFAULT_WATER),
+    default_sky_color: hex(DEFAULT_SKY),
     biomes,
   };
 }
@@ -67,6 +70,14 @@ const SELF_CHECK = {
   jungle: ['#59C93C', '#30BB0B'],
 };
 
+const SKY_CHECK = {
+  plains: '#78A7FF',
+  desert: '#6EB1FF',
+  snowy_plains: '#7FA1FF',
+  ocean: '#7BA4FF',
+  pale_garden: '#B9B9B9',
+};
+
 function selfCheck(table) {
   const bad = [];
   for (const [name, [grass, foliage]] of Object.entries(SELF_CHECK)) {
@@ -77,6 +88,14 @@ function selfCheck(table) {
     }
     if (b.grass_color !== grass) bad.push(`${name} 草色 ${b.grass_color} ≠ ${grass}`);
     if (b.foliage_color !== foliage) bad.push(`${name} 叶色 ${b.foliage_color} ≠ ${foliage}`);
+  }
+  for (const [name, sky] of Object.entries(SKY_CHECK)) {
+    const b = table.biomes['minecraft:' + name];
+    if (b === undefined) {
+      bad.push(name + '.json 缺失');
+      continue;
+    }
+    if (b.sky_color !== sky) bad.push(`${name} 天空色 ${b.sky_color} ≠ ${sky}`);
   }
   const p = table.biomes['minecraft:plains'];
   if (p !== undefined && p.water_color !== '#3F76E4') bad.push(`plains 水色 ${p.water_color} ≠ 0x3F76E4`);
@@ -112,6 +131,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
   } else {
     fs.mkdirSync(path.dirname(OUT), {recursive: true});
     fs.writeFileSync(OUT, json);
-    console.log(`baked: ${OUT}（${JSON.parse(json)._meta.biomes} 群系；plains 草 0x91BD59 / 叶 0x77AB2F / 水 0x3F76E4 自检通过）`);
+    console.log(`baked: ${OUT}（${JSON.parse(json)._meta.biomes} 群系；plains 草 0x91BD59 / 叶 0x77AB2F / 水 0x3F76E4 / 天空 0x78A7FF 自检通过）`);
   }
 }

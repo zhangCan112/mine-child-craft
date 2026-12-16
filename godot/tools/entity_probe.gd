@@ -1,7 +1,7 @@
 extends Node
 
 const WALK_SPEED := 4.317
-const _NavScript := preload("res://mc_engine/internal/nav_grid.gd")
+const _NavScan := preload("res://mc_engine/internal/nav_scan.gd")
 
 var _seed := 1
 var _radius := 8
@@ -43,7 +43,7 @@ var _cols_prev := -1
 var _cols_change_frame := -1000
 
 func _spike_facts(id: String, us: int, ent) -> Dictionary:
-	var cache_before: int = _NavScript._ground_cache.size()
+	var cache_before: int = _NavScan._ground_cache.size()
 	var p: Vector3 = ent.global_position
 	var cc: Vector2i = Vector2i(int(floor(p.x)) >> 4, int(floor(p.z)) >> 4)
 	var near_boxes := 0
@@ -63,7 +63,7 @@ func _spike_facts(id: String, us: int, ent) -> Dictionary:
 						near_boxes += (body as CollisionObject3D).shape_owner_get_shape_count(own)
 	return {
 		"id": id.replace("minecraft:", ""), "ms": us / 1000, "frame": _frame_now,
-		"cols_ago": _frame_now - _cols_change_frame, "nav_cache_delta": _NavScript._ground_cache.size() - cache_before,
+		"cols_ago": _frame_now - _cols_change_frame, "nav_cache_delta": _NavScan._ground_cache.size() - cache_before,
 		"near_boxes": near_boxes, "near_secs": secs, "active": _active_now,
 		"has_nav": ent._nav != null, "frozen": bool(ent._frozen),
 		"vlen": snappedf((ent.velocity as Vector3).length(), 0.01), "y": snappedf(p.y, 0.1),
@@ -82,7 +82,7 @@ func _ready() -> void:
 		elif arg == "--no-gen-animals":
 			_no_gen_animals = true
 		elif arg == "--cell-cache":
-			_NavScript._cell_cache_enabled = true
+			_NavScan._cell_cache_enabled = true
 		else:
 			printerr("entity_probe: unknown arg: " + arg)
 			get_tree().quit(2)

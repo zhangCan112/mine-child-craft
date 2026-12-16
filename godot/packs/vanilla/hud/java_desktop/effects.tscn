@@ -1,0 +1,98 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/effects_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/effect_background.png" id="2_tex"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="3_font"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/absorption.png" id="4_absorption"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/bad_omen.png" id="5_bad_omen"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/blindness.png" id="6_blindness"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/conduit_power.png" id="7_conduit_power"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/darkness.png" id="8_darkness"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/dolphins_grace.png" id="9_dolphins_grace"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/fire_resistance.png" id="10_fire_resistance"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/glowing.png" id="11_glowing"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/haste.png" id="12_haste"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/health_boost.png" id="13_health_boost"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/hero_of_the_village.png" id="14_hero_of_the_village"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/hunger.png" id="15_hunger"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/infested.png" id="16_infested"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/instant_damage.png" id="17_instant_damage"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/instant_health.png" id="18_instant_health"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/invisibility.png" id="19_invisibility"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/jump_boost.png" id="20_jump_boost"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/levitation.png" id="21_levitation"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/luck.png" id="22_luck"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/mining_fatigue.png" id="23_mining_fatigue"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/nausea.png" id="24_nausea"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/night_vision.png" id="25_night_vision"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/oozing.png" id="26_oozing"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/poison.png" id="27_poison"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/raid_omen.png" id="28_raid_omen"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/regeneration.png" id="29_regeneration"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/resistance.png" id="30_resistance"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/saturation.png" id="31_saturation"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/slow_falling.png" id="32_slow_falling"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/slowness.png" id="33_slowness"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/speed.png" id="34_speed"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/strength.png" id="35_strength"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/trial_omen.png" id="36_trial_omen"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/unluck.png" id="37_unluck"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/water_breathing.png" id="38_water_breathing"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/weakness.png" id="39_weakness"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/weaving.png" id="40_weaving"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/wind_charged.png" id="41_wind_charged"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/effect/wither.png" id="42_wither"]
+
+[sub_resource type="LabelSettings" id="ls_text"]
+font = ExtResource("3_font")
+font_size = 8
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Effects" instance=ExtResource("1_base")]
+tex_frame = ExtResource("2_tex")
+icons = {
+"minecraft:absorption": ExtResource("4_absorption"),
+"minecraft:bad_omen": ExtResource("5_bad_omen"),
+"minecraft:blindness": ExtResource("6_blindness"),
+"minecraft:conduit_power": ExtResource("7_conduit_power"),
+"minecraft:darkness": ExtResource("8_darkness"),
+"minecraft:dolphins_grace": ExtResource("9_dolphins_grace"),
+"minecraft:fire_resistance": ExtResource("10_fire_resistance"),
+"minecraft:glowing": ExtResource("11_glowing"),
+"minecraft:haste": ExtResource("12_haste"),
+"minecraft:health_boost": ExtResource("13_health_boost"),
+"minecraft:hero_of_the_village": ExtResource("14_hero_of_the_village"),
+"minecraft:hunger": ExtResource("15_hunger"),
+"minecraft:infested": ExtResource("16_infested"),
+"minecraft:instant_damage": ExtResource("17_instant_damage"),
+"minecraft:instant_health": ExtResource("18_instant_health"),
+"minecraft:invisibility": ExtResource("19_invisibility"),
+"minecraft:jump_boost": ExtResource("20_jump_boost"),
+"minecraft:levitation": ExtResource("21_levitation"),
+"minecraft:luck": ExtResource("22_luck"),
+"minecraft:mining_fatigue": ExtResource("23_mining_fatigue"),
+"minecraft:nausea": ExtResource("24_nausea"),
+"minecraft:night_vision": ExtResource("25_night_vision"),
+"minecraft:oozing": ExtResource("26_oozing"),
+"minecraft:poison": ExtResource("27_poison"),
+"minecraft:raid_omen": ExtResource("28_raid_omen"),
+"minecraft:regeneration": ExtResource("29_regeneration"),
+"minecraft:resistance": ExtResource("30_resistance"),
+"minecraft:saturation": ExtResource("31_saturation"),
+"minecraft:slow_falling": ExtResource("32_slow_falling"),
+"minecraft:slowness": ExtResource("33_slowness"),
+"minecraft:speed": ExtResource("34_speed"),
+"minecraft:strength": ExtResource("35_strength"),
+"minecraft:trial_omen": ExtResource("36_trial_omen"),
+"minecraft:unluck": ExtResource("37_unluck"),
+"minecraft:water_breathing": ExtResource("38_water_breathing"),
+"minecraft:weakness": ExtResource("39_weakness"),
+"minecraft:weaving": ExtResource("40_weaving"),
+"minecraft:wind_charged": ExtResource("41_wind_charged"),
+"minecraft:wither": ExtResource("42_wither")
+}
+
+[node name="TextProto" parent="." index="0"]
+label_settings = SubResource("ls_text")

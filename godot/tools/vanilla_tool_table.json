@@ -12,12 +12,15 @@
     "sword": 1.6,
     "pickaxe": 1.2,
     "shovel": 1.0,
+    "hoe": 1.0,
     "axe": { "wood": 0.8, "stone": 0.9, "iron": 1.0, "diamond": 1.0, "netherite": 1.0, "gold": 1.0 }
   },
   "attack_damage": {
     "sword": { "wood": 4, "stone": 5, "iron": 6, "gold": 4, "diamond": 7, "netherite": 8 },
     "axe": { "wood": 7, "stone": 9, "iron": 9, "gold": 7, "diamond": 9, "netherite": 10 },
     "pickaxe": { "wood": 2, "stone": 4, "iron": 6, "gold": 2, "diamond": 8, "netherite": 12 },
-    "shovel": { "wood": 2.5, "stone": 3.5, "iron": 4.5, "gold": 2.5, "diamond": 5.5, "netherite": 6.5 }
-  }
+    "shovel": { "wood": 2.5, "stone": 3.5, "iron": 4.5, "gold": 2.5, "diamond": 5.5, "netherite": 6.5 },
+    "hoe": { "wood": 1, "stone": 1, "iron": 1, "gold": 1, "diamond": 1, "netherite": 1 }
+  },
+  "_source_hoe": "minecraft.wiki Hoe（Java 1.20.5 起）:各材质锄攻速 1.0、攻击伤害 1、耐久与挖掘速度随阶表（中置信：1.21.4 jar 无 item 数据，按 wiki 表）"
 }

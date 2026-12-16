@@ -222,7 +222,9 @@ func test_block_drop_shows_own_texture() -> void:
 	if mat == null:
 		return
 	assert_not_null(mat.albedo_texture, "方块掉落物贴图取自方块图集（修复前恒为无贴图的灰块）")
-	assert_almost_eq(mat.uv1_scale.x, 1.0 / 16.0, 0.0001, "UV 缩放到单个图集格")
+	var grid := int(Mc.world.block_material.get_meta(&"atlas_grid", 16))
+	assert_eq(grid, 32, "vanilla 图集 32×32 格（512 图集）")
+	assert_almost_eq(mat.uv1_scale.x, 1.0 / float(grid), 0.0001, "UV 缩放到单个图集格（1/%d）" % grid)
 	assert_false(is_zero_approx(mat.uv1_offset.x), "UV 偏移指向圆石所在格")
 	var other := _item(&"minecraft:oak_planks", 1, Vector3(6.5, 0.3, 4.5))
 	await get_tree().process_frame

@@ -76,7 +76,7 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 	var box_h := max_r - min_r + 1
 	var box_w := max_c - min_c + 1
 	for recipe in _recipes:
-		if recipe.kind != &"CRAFT_SHAPED":
+		if recipe.kind != &"CRAFT_SHAPED" or not Mc.items.has(recipe.result_id):
 			continue
 		var rows := _trim(_rows(recipe.pattern))
 		if rows.is_empty() or not _uniform(rows):
@@ -88,7 +88,8 @@ func match(grid: Array[McStack], width: int) -> McRecipe:
 				or _fits(grid, width, min_r, min_c, flipped, recipe.key):
 			return recipe
 	for recipe in _recipes:
-		if recipe.kind == &"CRAFT_SHAPELESS" and _shapeless_ok(grid, recipe.ingredients):
+		if recipe.kind == &"CRAFT_SHAPELESS" and Mc.items.has(recipe.result_id) \
+				and _shapeless_ok(grid, recipe.ingredients):
 			return recipe
 	return null
 
@@ -98,7 +99,7 @@ func smelt_result(input_id: StringName) -> McRecipe:
 		return hit if hit is McRecipe else null
 	var found: McRecipe = null
 	for recipe in _recipes:
-		if recipe.kind != &"SMELT":
+		if recipe.kind != &"SMELT" or not Mc.items.has(recipe.result_id):
 			continue
 		var input := String(recipe.input)
 		if input == String(input_id):

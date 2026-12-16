@@ -16,6 +16,7 @@
 | [mc-canonical-verification.md](mc-canonical-verification.md) | 正典数值复核 | 52 条复核（✅36 / ✏️13 / ⚠️3），修正已回写三张行为表；可用的 Wiki 抓取方式备忘 |
 | [existing-solutions-research.md](existing-solutions-research.md) | 现成方案盘点 | Godot 体素框架（无满足 Web 单线程者 → 自写借算法）、Wyvernbox、minecraft-data、client.jar 数据与资产、bedrock-samples 模型/动画、AI 借鉴；拉取计划 |
 | [_briefs/](_briefs/) | 调研简报 | 三份调研的口径 |
+| [audio-system.md](audio-system.md) | 音频与背景音乐系统 v0.1.17 | 总线与音量、事件词表与触发点、BGM 导演、29 个规则键、素材管线、取舍与已知限制、测试与门禁 |
 
 资产与数据已在本机：`E:\mc-assets\1.21.4\client-1.21.4.jar`（官方 1.21.4 客户端，SHA1 校验通过；贴图 2.12 MB / 3,297 文件，`data/` 含 recipe 1,370 / loot_table 1,015 / tags 562）。审查报告：`.scratch/mc-base-review/spec-api-review.md`。
 

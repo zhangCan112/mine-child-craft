@@ -2,7 +2,14 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
-const _OBSIDIAN: StringName = &"minecraft:obsidian"
+static func frame_tags() -> Array:
+	var v: Variant = _Rule.value(&"portal_frame_tags")
+	if v is Array:
+		return v
+	return []
+
+static func is_frame_state(st: McBlockState) -> bool:
+	return _is_frame(st, frame_tags())
 
 static func detect_nether_frame(inner_pos: Vector3i, axis: StringName) -> Dictionary:
 	if axis != &"x" and axis != &"z":
@@ -23,7 +30,7 @@ static func detect_nether_frame(inner_pos: Vector3i, axis: StringName) -> Dictio
 		for y in range(bottom, top + 1):
 			if not _is_air(Mc.world.get_block(_cell(inner_pos, axis, v, y))):
 				return {"ok": false}
-	var tags: Array = _immovable_tags()
+	var tags: Array = frame_tags()
 	if not _edge_ok(inner_pos, axis, lo, hi, bottom, top, tags):
 		return {"ok": false}
 	var iw: int = hi - lo + 1
@@ -110,18 +117,12 @@ static func _edge_ok(inner_pos: Vector3i, axis: StringName, lo: int, hi: int, bo
 			return false
 	return true
 
-static func _immovable_tags() -> Array:
-	var v: Variant = _Rule.value(&"piston_immovable_tags")
-	return v if v is Array else []
-
 static func _is_air(st: McBlockState) -> bool:
 	return st == null or st.is_air()
 
 static func _is_frame(st: McBlockState, tags: Array) -> bool:
 	if _is_air(st):
 		return false
-	if st.def_id == _OBSIDIAN:
-		return true
 	var d := st.def()
 	if d == null:
 		return false

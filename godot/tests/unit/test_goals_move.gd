@@ -30,6 +30,7 @@ func test_panic() -> void:
 	assert_ne(e, null)
 	if e == null:
 		return
+	e.data["baby"] = false
 	var p := FX.make_player(self, Vector3(2.5, 0.1, 4.5))
 	e.data["hurt_by"] = p
 	var g := Panic.new()

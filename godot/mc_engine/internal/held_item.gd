@@ -1,9 +1,8 @@
-extends Control
+extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
 
-var _player = null
 var _t: int = 0
 var _total: int = 0
 var _base_pos: Vector3 = Vector3.ZERO
@@ -19,8 +18,7 @@ var _view_hidden: bool = false
 @onready var _sprite: Sprite3D = $Viewport/Hand/ItemSprite
 @onready var _cube: MeshInstance3D = $Viewport/Hand/BlockCube
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_base_pos = _hand.position
 	_base_rot = _hand.rotation
@@ -45,14 +43,9 @@ func _exit_tree() -> void:
 		Mc.events.off(_view_sub)
 		_view_sub = -1
 
-func bind(player) -> void:
-	_player = player
-	if player == null:
-		return
+func _wire(player) -> void:
+	super(player)
 	_apply_split_flag(player)
-	player.inventory.changed.connect(_refresh)
-	player.stats_changed.connect(_refresh)
-	_refresh()
 
 func _apply_split_flag(player) -> void:
 	if ProjectSettings.get_setting("mc/hud/held_split_viewport", true):

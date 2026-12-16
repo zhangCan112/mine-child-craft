@@ -179,11 +179,19 @@ func test_05_play_scene_quit_opens_skinned_title_screen() -> void:
 	ProjectSettings.set_setting("mc/world/view_radius_chunks", 2)
 	var play: Node = load("res://app/play.tscn").instantiate()
 	add_child_autofree(play)
+	await get_tree().process_frame
+	var stack0: Array = Mc.hud.get("_stack")
+	assert_eq(stack0.size(), 1, "play.tscn 启动停在主菜单栈 1")
+	assert_null(Mc.game.player, "play.tscn 启动不跳过主菜单")
+	var title0: Control = stack0.back()
+	assert_eq(title0.screen_id, &"title", "启动栈顶 = title")
+	title0._on_new_world()
+	title0.get_node("PanelNew/BtnCreate").pressed.emit()
 	var wait_n := 0
 	while wait_n < 1200 and Mc.game.player == null:
 		wait_n += 1
 		await get_tree().process_frame
-	assert_not_null(Mc.game.player, "play.tscn 启动玩家就绪")
+	assert_not_null(Mc.game.player, "play.tscn 新建世界后玩家就绪")
 	Mc.hud.set_skin(&"bedrock_touch")
 	await Mc.game.end_world(true)
 	await get_tree().process_frame

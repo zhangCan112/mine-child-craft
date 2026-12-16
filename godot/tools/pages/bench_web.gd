@@ -111,7 +111,9 @@ func _run() -> void:
 		st = b.stats.duplicate(true)
 	var fb_all_zero: bool = int(st.fallbacks.mesh) == 0 and int(st.fallbacks.gen) == 0 \
 		and int(st.fallbacks.slow) == 0
-	var parity: bool = bool(st.parity_ok) and bool(st.gen_ok) and bool(st.mesh_ok)
+	var gen_applicable: bool = bool(st.get("gen_applicable", true))
+	var parity: bool = bool(st.parity_ok) and bool(st.mesh_ok) \
+			and (bool(st.gen_ok) or not gen_applicable)
 	var pass_v := "null"
 	if bool(st.enabled):
 		var p: bool = parity and fb_all_zero and entry_s <= 10.0 \

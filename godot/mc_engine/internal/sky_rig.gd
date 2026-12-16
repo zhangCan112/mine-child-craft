@@ -12,6 +12,16 @@ var _cloud: MeshInstance3D = null
 var _sphere: MeshInstance3D = null
 var _base_radius: float = 60
 var _scaled_far: float = -1
+var _day_col: Vector3 = Vector3(-1, -1, -1)
+
+func set_day_color(c: Color) -> void:
+	if _sky_mat == null:
+		return
+	var v := Vector3(c.r, c.g, c.b)
+	if v == _day_col:
+		return
+	_day_col = v
+	_sky_mat.set_shader_parameter(&"day_color", v)
 
 func build() -> bool:
 	var radius := float(_Rule.value(&"sky_radius"))

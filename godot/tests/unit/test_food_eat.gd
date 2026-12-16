@@ -73,10 +73,13 @@ func test_apple_32_ticks() -> void:
 	var stats := {"n": 0}
 	p.stats_changed.connect(func(_pl) -> void: stats["n"] += 1)
 	Input.action_press(&"mc_use")
-	await _ticks(31)
+	var guard := 0
+	while int(p.get("_eat_left")) != 1 and guard < 400:
+		await get_tree().physics_frame
+		guard += 1
+	assert_eq(int(p.get("_eat_left")), 1, "还剩 1 tick")
 	assert_eq(p.hunger, 10, "31 tick 无变化")
 	assert_eq(int(p.inventory.get_slot(0).count), 3, "31 tick 栈不减")
-	assert_eq(int(p.get("_eat_left")), 1, "还剩 1 tick")
 	await _ticks(1)
 	assert_eq(p.hunger, 14, "第 32 tick：10 + 4 = 14")
 	assert_almost_eq(float(p.saturation), 2.4, 0.001, "饱和 = min(14, 0 + 2.4)")

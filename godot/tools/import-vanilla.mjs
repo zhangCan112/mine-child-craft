@@ -27,6 +27,7 @@ const MAP = [
   {jar: 'data/minecraft/loot_table', rel: 'loot_table', want: 1237},
   {jar: 'data/minecraft/tags', rel: 'tags', want: 562},
   {jar: 'assets/minecraft/textures/gui', rel: 'textures/gui', want: 545},
+  {jar: 'assets/minecraft/textures/mob_effect', rel: 'textures/mob_effect', want: 39},
   {jar: 'assets/minecraft/textures/entity/chest', rel: 'textures/entity/chest', want: 10},
   {jar: 'assets/minecraft/font', rel: 'font', want: 7},
 ];
@@ -35,6 +36,7 @@ const PACK_COPIES = [
   {cache: 'assets/minecraft/textures/item', raw: 'textures/item', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'item')},
   {cache: 'assets/minecraft/textures/block', raw: 'textures/block', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'block')},
   {cache: 'assets/minecraft/textures/gui', raw: 'textures/gui', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'gui')},
+  {cache: 'assets/minecraft/textures/mob_effect', raw: 'textures/mob_effect', pack: path.join(GODOT, 'packs', 'vanilla', 'textures', 'gui', 'sprites', 'effect')},
   {cache: 'assets/minecraft/font', raw: 'font', pack: path.join(GODOT, 'packs', 'vanilla', 'font')},
 ];
 const LANG_FILES = ['raw/lang/en_us.json', 'raw/lang/zh_cn.json'];

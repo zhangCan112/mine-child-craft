@@ -180,9 +180,15 @@ func test_xp_ratio_and_level() -> void:
 	assert_almost_eq(fg.size.x, bg.size.x * 4.0 / 13.0, 0.01, "进度比例 4/13")
 	assert_eq(xp.get_node("Level").text, "3", "等级数字 3")
 	_player.set("_xp_level", 999)
+	_player.set("_xp_points", 0)
 	_stats()
-	assert_almost_eq(fg.size.x, 0.0, 0.001, "曲线越界 → 比例 0")
+	assert_almost_eq(fg.size.x, 0.0, 0.001, "等级越过曲线且 0 点 → 进度 0")
+	_player.set("_xp_points", 1000)
+	_stats()
+	assert_almost_eq(fg.size.x, bg.size.x * 1000.0 / float(193 + (999 - 39) * 9), 0.01,
+		"等级越过曲线 → 按曲线末项斜率外推显示进度")
 	_player.set("_xp_level", 3)
+	_player.set("_xp_points", 4)
 	_stats()
 
 func test_item_name_hold_fade() -> void:
@@ -207,11 +213,39 @@ func test_item_name_hold_fade() -> void:
 	_stats()
 
 func test_no_process_methods() -> void:
-	for id: String in ["crosshair", "hotbar", "health", "hunger", "air", "xp", "item_name"]:
-		var script: GDScript = load("res://mc_engine/internal/hud/hud_%s.gd" % id)
-		assert_not_null(script, "hud_%s.gd 载入" % id)
+	var dir := "res://mc_engine/internal/hud"
+	var checked := 0
+	for name: String in DirAccess.get_files_at(dir):
+		if not name.begins_with("hud_") or not name.ends_with(".gd"):
+			continue
+		var script: GDScript = load(dir + "/" + name)
+		assert_not_null(script, "%s 载入" % name)
 		if script == null:
 			continue
+		checked += 1
 		for m in script.get_script_method_list():
 			assert_false(m.name == "_process" or m.name == "_physics_process",
-				"hud_%s.gd 不含 %s" % [id, m.name])
+				"%s 不含 %s" % [name, m.name])
+	assert_gt(checked, 20, "扫到了全部 hud_*.gd（实测 %d 个）" % checked)
+
+func test_every_resident_script_extends_the_resident_base() -> void:
+	var base: Script = load("res://mc_engine/internal/hud/hud_resident.gd")
+	var checked := 0
+	for id_v: Variant in Mc.hud._resident_ids:
+		var id: StringName = id_v
+		var packed: PackedScene = load("res://mc_engine/public/hud/%s_base.tscn" % id)
+		assert_not_null(packed, "%s_base.tscn 存在" % id)
+		if packed == null:
+			continue
+		var node: Node = packed.instantiate()
+		var s: Script = node.get_script()
+		var found := false
+		while s != null:
+			if s == base:
+				found = true
+				break
+			s = s.get_base_script()
+		assert_true(found, "%s 的脚本继承 hud_resident" % id)
+		node.free()
+		checked += 1
+	assert_eq(checked, Mc.hud._resident_ids.size(), "每个常驻组件都查过")
