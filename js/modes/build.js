@@ -8,6 +8,11 @@
      (账本/脏标/5s 节流/关页兜底/双通道重放收编 js/world-journal-core.js 的
       mkWorldJournal; 本文件只剩档形政策——分桶 edits+当前场景+200KB 守卫)
    - 家具全部由现有方块拼搭(床/沙发/桌椅/电视/书架/厨台…)
+   - 怪物栏(创造模式增强): 底部页签 🧱方块 / 👾怪物 — 全怪物库 49 种
+     (45 战斗怪 + 4 农场动物, 12 族)像方块一样选出来摆进场景: 落点附近
+     小范围散步、无战斗 AI(不追不打不炸, 天然"看不见主角")、按场景持久化
+     存档; 收回工具 + 全部收回(两点确认); 只在建造模式生效
+     (核心逻辑 js/build-mob-core.js; Mobs 引擎只调 spawn/update/render)
 ============================================================ */
 
 /* ---------- 物品栏:28 项 = 母方块 + 第 3 格 TNT(放置后点击引爆, 2026-12
@@ -23,6 +28,7 @@ const BUILD_SAVE_KEY = 'build_world_save';
 
 let buildSceneId = null; // 当前场景 id
 const buildEdits = {}; // 各场景玩家改动 { sceneId: Map("x,y,z"→id) } — 分桶形状是建造私有, journal 只认当前桶
+const buildMobs = {}; // 各场景怪物行 { sceneId: [{type, x, y, z, yaw}] } — 分桶同 edits, 随建造档持久化
 /* hotbar (kit 实例): 建造调色板, cls:'build' 换皮肤; 槽映射: 数字=方块槽 ·
    'shovel' 哨兵=挖掘入口(渲染铁锹物品图标) · 其余字符串=放置型物品槽
    (T-W6b 细件五键 {item: id}, 不得并入哨兵映射) */
@@ -432,15 +438,17 @@ function buildSpawnAt(sc) {
 const buildSlot = SyncDB.slot(BUILD_SAVE_KEY, {
   version: 2, /* 布局记录代标(存档迁移 A, ADR 0026): v2 = 带布局记录的档, 幂等由记录保证 */
   /* layout 不进 defaults: 记录是动态字段, 史前档经 defaults 补缺后仍是 undefined——正好读作史前 */
-  defaults: {scene: null, edits: {}},
+  defaults: {scene: null, edits: {}, mobs: {}},
   encode: (st) => ({scene: st.scene,
     edits: Object.fromEntries(Object.keys(st.edits).map((id) => [id, [...st.edits[id].entries()]])),
+    mobs: st.mobs || {}, /* 怪物栏: {sceneId: [{type,x,y,z,yaw}]} 已是纯数据数组, 直存 */
     layout: SaveMigration.stamp({w: WORLD_W, d: WORLD_D})}), /* 布局记录: encode 侧写档唯一出口 */
   decode: (sv) => {
     /* 读档先对账(布局记录驱动, ADR 0026); 对账住槽 schema 不上提 */
     const s = SaveMigration.build(sv, {w: WORLD_W, d: WORLD_D});
     return {scene: s.scene,
-      edits: Object.fromEntries(Object.keys(s.edits || {}).map((id) => [id, new Map(s.edits[id])]))};
+      edits: Object.fromEntries(Object.keys(s.edits || {}).map((id) => [id, new Map(s.edits[id])])),
+      mobs: BuildMobCore.rowsByScene(s.mobs, MOB_TYPES, {w: WORLD_W, d: WORLD_D, h: WORLD_H})}; /* 坏行/未知怪静默丢弃 */
   },
 });
 /* 世界改动日志(WorldJournal, js/world-journal-core.js): 账本/脏标/5s 节流/
@@ -454,12 +462,14 @@ const buildJournal = mkWorldJournal(buildSlot, {
   /* R5 界谓词: 合法旧档平移后不可能越界(越界只来自异常档)——拒绝并留痕
      即「失败不丢档」的写面防线 */
   inBounds: (x, y, z) => x >= 0 && x < WORLD_W && y >= 0 && y < WORLD_H && z >= 0 && z < WORLD_D,
-  payload: () => ({scene: buildSceneId, edits: buildEdits}),
+  payload: () => ({scene: buildSceneId, edits: buildEdits, mobs: buildMobs}),
 });
 function buildLoadSave() {
   const s = buildJournal.load(); /* edits 是分桶对象 → journal 不收养, 这里合并各桶 */
   if (s && s.edits) {
-    for (const id of Object.keys(s.edits)) buildEdits[id] = s.edits[id]; return s.scene || null;
+    for (const id of Object.keys(s.edits)) buildEdits[id] = s.edits[id];
+    if (s.mobs) for (const id of Object.keys(s.mobs)) buildMobs[id] = s.mobs[id]; /* 老档无 mobs 字段 → 空 */
+    return s.scene || null;
   }
   return null;
 }
@@ -479,6 +489,7 @@ function buildHealBedrockEdits(edits) {
 function buildLoadScene(id) {
   const sc = BUILD_SCENES.find((s)=>s.id===id) || BUILD_SCENES[0];
   buildTntReset(); /* 引信不跨场(换图/重进即清, TNT 链段) */
+  buildMobClearDisarm(); /* 全部收回武装态不跨场 */
   buildSceneId = sc.id;
   if (!buildEdits[sc.id]) buildEdits[sc.id] = new Map();
   buildHealBedrockEdits(buildEdits[sc.id]); /* 旧档自愈: 清掉曾被炸穿的 y=0 残留账 */
@@ -495,6 +506,7 @@ function buildLoadScene(id) {
     }); /* 双通道重放(liquid D8): 流体格→方块+水位; y=0 绝对基岩永不被覆写 */
   });
   buildSpawnAt(sc);
+  buildMobRebuild(); /* 清旧场景怪 → 按本场景存档行重建(落点附近小范围散步) */
   buildJournal.touch(); // 记住当前场景(scene 随档走, 脏标驱动 5s 节流)
 }
 function buildResetScene() {
@@ -502,6 +514,8 @@ function buildResetScene() {
   buildJournal.edits.clear();
   const sc = BUILD_SCENES.find((s)=>s.id===buildSceneId);
   loadScene(()=> sc.build()); buildSpawnAt(sc);
+  buildMobs[sc.id] = []; /* 重置连怪一起清(怪物栏随场景重置归零) */
+  buildMobRebuild();
   buildJournal.touch();
   buildJournal.flush();
   showToast('已重置「' + sc.name + '」', 2000);
@@ -731,6 +745,467 @@ function buildExplode(x, y, z) {
   }
 }
 
+/* ============================================================
+   怪物栏 (建造模式专属, 2026-12 用户确认方案): 全怪物库 49 种按族选怪 →
+   像方块一样摆进场景; 只在建造模式生效, 其他模式不存在(切模式 main.js
+   Mobs.clear 兜底 + cleanup 同清)
+   ------------------------------------------------------------
+   · 页签: 🧱 方块(现有) / 👾 怪物 — 默认方块页零变化; 桌面 M 键切换
+   · 怪物栏: 12 族页签(代表怪头像 = 族内第一只) + 怪物行 [🧹 收回 |
+     本族怪物槽(宽度随名字, 数字键 1~7/滚轮选) | 🧺 全部收回(两点确认)]
+   · 摆法=放方块: 桌面右键 / 触屏轻点画面 / 触屏 ⛏️ 主动作键; 怪物页里
+     方块挖/放/TNT 点燃全部挂起(不会误挖误炸)
+   · 和平: 只调 Mobs.update/render(引擎游荡本能 wander), 不写任何战斗 AI
+     — 不索敌不攻击不爆炸不互殴; 主角不掉血; 影子不挡路(与现网各模式同)
+   · 持久化: buildMobs 按场景存 {type,x,y,z,yaw} 进建造档; 重置场景连怪清;
+     旧档无 mobs 字段读作空
+   ============================================================ */
+const BUILD_MOB_GROUPS = BuildMobCore.groups(MOB_TYPES, FAMILIES);
+const BUILD_MOB_FACE = {}; /* 头像 dataURL 缓存(一型一次; 引擎同源 Mobs.face) */
+const buildMobUi = {
+  tab: 'blocks', /* 'blocks' | 'mobs' */
+  familyKey: BUILD_MOB_GROUPS[0].key,
+  held: {kind: 'mob', type: BUILD_MOB_GROUPS[0].members[0]}, /* 或 {kind:'remove'} */
+  lastPick: {}, /* 族 key → 上次选中的怪 */
+  clearArmed: false,
+  clearT: 0,
+  mounted: false,
+};
+
+function buildMobFace(type) {
+  if (!BUILD_MOB_FACE[type]) BUILD_MOB_FACE[type] = Mobs.face(type);
+  return BUILD_MOB_FACE[type];
+}
+function buildMobName(type) {
+  return (MOB_TYPES[type] && MOB_TYPES[type].name) || type;
+}
+function buildMobGroupNow() {
+  return BUILD_MOB_GROUPS.find((g) => g.key === buildMobUi.familyKey) || BUILD_MOB_GROUPS[0];
+}
+function buildMobGroupOf(type) {
+  return BUILD_MOB_GROUPS.find((g) => g.members.indexOf(type) >= 0) || null;
+}
+function buildMobHint(name, tts, desc) {
+  if (typeof kitHint === 'function') kitHint({name, tts, desc}, document);
+}
+
+/* ---------- HUD 渲染(页签 / 族页签行 / 怪物行; 停靠栏把 #hotbar 一起管) ---------- */
+function buildMobFamChipVisible() {
+  const row = document.getElementById('buildFamRow');
+  if (!row || !row.querySelector) return;
+  const active = row.querySelector('.bfam.active');
+  if (!active || row.scrollWidth <= row.clientWidth + 1) return;
+  const rr = row.getBoundingClientRect();
+  const ar = active.getBoundingClientRect();
+  row.scrollLeft += (ar.left + ar.width / 2) - (rr.left + rr.width / 2);
+}
+function buildMobFamRowRender() {
+  const row = document.getElementById('buildFamRow');
+  if (!row) return;
+  row.innerHTML = '';
+  for (const g of BUILD_MOB_GROUPS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bfam' + (g.key === buildMobUi.familyKey ? ' active' : '');
+    b.dataset.family = g.key;
+    b.title = g.name + '（' + g.members.length + ' 种）';
+    b.setAttribute('aria-label', g.name);
+    b.innerHTML = '<img alt="" draggable="false" src="' + buildMobFace(g.members[0]) + '">' +
+      '<span>' + g.name + '</span>';
+    b.addEventListener('click', () => buildMobPickFamily(g.key));
+    row.appendChild(b);
+  }
+  buildMobFamChipVisible();
+}
+function buildMobBarRender() {
+  const bar = document.getElementById('buildMobBar');
+  if (!bar) return;
+  const g = buildMobGroupNow();
+  bar.innerHTML = '';
+  const rm = document.createElement('button');
+  rm.type = 'button';
+  rm.className = 'bslot btool';
+  rm.id = 'buildRemoveTool';
+  rm.title = '收回';
+  rm.setAttribute('aria-label', '收回');
+  rm.innerHTML = '<span class="bemoji">🧹</span><span class="blbl">收回</span>';
+  rm.addEventListener('click', () => buildMobPickRemove());
+  bar.appendChild(rm);
+  const d1 = document.createElement('span');
+  d1.className = 'bdiv';
+  bar.appendChild(d1);
+  g.members.forEach((type, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bslot bmob';
+    b.dataset.type = type;
+    b.title = buildMobName(type);
+    b.setAttribute('aria-label', buildMobName(type));
+    b.innerHTML = '<span class="bnum">' + (i + 1) + '</span>' +
+      '<img class="bface" alt="" draggable="false" src="' + buildMobFace(type) + '">' +
+      '<span class="blbl">' + buildMobName(type) + '</span>';
+    b.addEventListener('click', () => buildMobPickMonster(type));
+    bar.appendChild(b);
+  });
+  const d2 = document.createElement('span');
+  d2.className = 'bdiv';
+  bar.appendChild(d2);
+  const cl = document.createElement('button');
+  cl.type = 'button';
+  cl.className = 'bslot btool';
+  cl.id = 'buildClearMobs';
+  cl.title = '全部收回';
+  cl.setAttribute('aria-label', '全部收回');
+  cl.innerHTML = '<span class="bemoji">🧺</span><span class="blbl">全部收回</span>';
+  cl.addEventListener('click', () => buildMobClearClick());
+  bar.appendChild(cl);
+  buildMobActiveSync();
+}
+function buildMobActiveSync() {
+  const inMob = buildMobUi.tab === 'mobs';
+  const tb = document.getElementById('buildTabBlocks');
+  const tm = document.getElementById('buildTabMobs');
+  if (tb) tb.classList.toggle('active', !inMob);
+  if (tm) tm.classList.toggle('active', inMob);
+  const row = document.getElementById('buildFamRow');
+  if (row) {
+    [...row.children].forEach((c) => c.classList.toggle('active', c.dataset.family === buildMobUi.familyKey));
+  }
+  const rm = document.getElementById('buildRemoveTool');
+  if (rm) rm.classList.toggle('active', inMob && buildMobUi.held.kind === 'remove');
+  const bar = document.getElementById('buildMobBar');
+  if (bar) {
+    [...bar.children].forEach((s) => {
+      if (s.dataset && s.dataset.type) {
+        s.classList.toggle('active', inMob && buildMobUi.held.kind === 'mob' &&
+          s.dataset.type === buildMobUi.held.type);
+      }
+    });
+  }
+}
+function buildDocClassSync() {
+  if (typeof document === 'undefined' || !document.body || !document.body.classList) return;
+  document.body.classList.toggle('build-dock-on', buildMobUi.mounted);
+  document.body.classList.toggle('build-dock-mobs', buildMobUi.mounted && buildMobUi.tab === 'mobs');
+}
+function buildMobHudSync() {
+  if (typeof document === 'undefined') return;
+  const dock = document.getElementById('buildDock');
+  if (!dock) return;
+  const inMob = buildMobUi.tab === 'mobs';
+  const hotbar = document.getElementById('hotbar');
+  if (hotbar) hotbar.style.display = inMob ? 'none' : 'flex';
+  const area = document.getElementById('buildMobArea');
+  if (area) area.hidden = !inMob;
+  buildMobActiveSync();
+  if (inMob) {
+    /* 触屏主动作键: 怪物页显示当前所选怪的头像(收回工具沿用怪物图标) + 放怪/收回 */
+    if (typeof Input !== 'undefined' && Input && typeof Input.refreshMain === 'function') {
+      Input.refreshMain('creeper', buildMobUi.held.kind === 'remove' ? '收回' : '放怪');
+      if (buildMobUi.held.kind === 'mob' && buildMobUi.held.type) {
+        const img = document.querySelector && document.querySelector('#touchActs .main img');
+        if (img) img.src = buildMobFace(buildMobUi.held.type);
+      }
+    }
+  } else if (buildHb) {
+    buildHeld.sync(); /* 回方块页恢复手持方块/铁锹观感与主动作键图标 */
+  }
+  buildDocClassSync();
+}
+function buildMobUiMount() {
+  if (typeof document === 'undefined') return;
+  const dock = document.getElementById('buildDock');
+  if (!dock) return;
+  const hotbar = document.getElementById('hotbar');
+  if (hotbar) dock.appendChild(hotbar); /* 页签在上、快捷栏/怪物栏在下: 停靠栏统一居中 */
+  buildMobUi.tab = 'blocks'; /* 每次进建造模式从方块页开始(行为与旧版一致) */
+  buildMobUi.mounted = true;
+  dock.hidden = false;
+  buildMobFamRowRender();
+  buildMobBarRender();
+  const tb = document.getElementById('buildTabBlocks');
+  const tm = document.getElementById('buildTabMobs');
+  if (tb) tb.onclick = () => buildMobTabTo('blocks');
+  if (tm) tm.onclick = () => buildMobTabTo('mobs');
+  buildMobHudSync();
+}
+function buildMobUiUnmount() {
+  buildMobClearDisarm();
+  buildMobUi.mounted = false;
+  if (typeof document === 'undefined') return;
+  const dock = document.getElementById('buildDock');
+  const hotbar = document.getElementById('hotbar');
+  const hud = document.getElementById('hud');
+  if (dock) dock.hidden = true;
+  if (hotbar && dock && hotbar.parentNode === dock && hud && hud.parentNode) {
+    hud.parentNode.insertBefore(hotbar, hud); /* 快捷栏搬回原位(#hud 之前, 与 index.html 原序同) */
+  }
+  if (hotbar) hotbar.style.display = '';
+  buildDocClassSync();
+}
+
+/* ---------- 选怪状态与语音/气泡 ---------- */
+function buildMobAnnounceHeld() {
+  if (buildMobUi.held.kind === 'remove') {
+    buildMobHint('🧹 收回', '收回', '点一下画面里的怪物，把它收回来');
+    return;
+  }
+  const type = buildMobUi.held.type;
+  const g = buildMobGroupOf(type);
+  buildMobHint(buildMobName(type), buildMobName(type), (g ? g.name + ' · ' : '') + '点一下画面就能放下它');
+}
+function buildMobTabTo(tab) {
+  if (tab !== 'blocks' && tab !== 'mobs') return;
+  if (buildMobUi.tab === tab) return;
+  buildMobUi.tab = tab;
+  buildMobClearDisarm();
+  if (tab === 'mobs') buildHoldMine.hold(false);
+  buildMobHudSync();
+  if (tab === 'mobs') buildMobAnnounceHeld();
+  else buildMobHint('🧱 方块', '方块栏', '挖方块 / 放方块，和以前一样');
+}
+function buildMobToggleTab() {
+  buildMobTabTo(buildMobUi.tab === 'mobs' ? 'blocks' : 'mobs');
+}
+function buildMobPickFamily(key) {
+  const g = BUILD_MOB_GROUPS.find((x) => x.key === key);
+  if (!g) return;
+  buildMobUi.familyKey = key;
+  buildMobBarRender();
+  buildMobFamChipVisible();
+  buildMobPickMonster(buildMobUi.lastPick[key] || g.members[0]);
+}
+function buildMobPickMonster(type, silent) {
+  if (!MOB_TYPES[type] || type === 'mix') return;
+  const g = buildMobGroupOf(type);
+  const famChanged = !!(g && g.key !== buildMobUi.familyKey);
+  if (g) {
+    buildMobUi.familyKey = g.key;
+    buildMobUi.lastPick[g.key] = type;
+  }
+  buildMobUi.held = {kind: 'mob', type};
+  buildMobClearDisarm();
+  if (famChanged) {
+    buildMobBarRender();
+    buildMobFamChipVisible();
+  }
+  buildMobHudSync();
+  if (!silent) buildMobAnnounceHeld();
+}
+function buildMobPickRemove() {
+  buildMobUi.held = {kind: 'remove'};
+  buildMobClearDisarm();
+  buildMobHudSync();
+  buildMobHint('🧹 收回', '收回', '点一下画面里的怪物，把它收回来');
+}
+function buildMobSelectByDigit(n) {
+  if (buildMobUi.tab !== 'mobs') return false;
+  const type = buildMobGroupNow().members[n - 1];
+  if (type) buildMobPickMonster(type);
+  return true;
+}
+function buildMobCycle(d) {
+  if (buildMobUi.tab !== 'mobs') return false;
+  const g = buildMobGroupNow();
+  const cur = buildMobUi.held.kind === 'mob' ? g.members.indexOf(buildMobUi.held.type) : -1;
+  const base = cur < 0 ? (d > 0 ? -1 : 0) : cur;
+  const next = g.members[(base + d + g.members.length) % g.members.length];
+  if (next) buildMobPickMonster(next);
+  return true;
+}
+/* 桌面指针锁: [ / ] 换族(触屏点族页签同路) */
+function buildMobCycleFamily(d) {
+  if (buildMobUi.tab !== 'mobs') return false;
+  const n = BUILD_MOB_GROUPS.length;
+  const i = BUILD_MOB_GROUPS.findIndex((g) => g.key === buildMobUi.familyKey);
+  const next = BUILD_MOB_GROUPS[((i < 0 ? 0 : i) + d + n) % n];
+  if (next) buildMobPickFamily(next.key);
+  return true;
+}
+/* 桌面指针锁: Q = 收回工具 / 再按切回上一只怪 */
+function buildMobToggleRemove() {
+  if (buildMobUi.tab !== 'mobs') return false;
+  if (buildMobUi.held.kind === 'remove') {
+    const g = buildMobGroupNow();
+    buildMobPickMonster(buildMobUi.lastPick[g.key] || g.members[0]);
+  } else {
+    buildMobPickRemove();
+  }
+  return true;
+}
+
+/* ---------- 全部收回: 两点确认(3s 未点第二下自动复位; update 计时, 暂停即冻结) ---------- */
+function buildMobClearDisarm() {
+  if (!buildMobUi.clearArmed) return;
+  buildMobUi.clearArmed = false;
+  buildMobUi.clearT = 0;
+  if (typeof document === 'undefined') return;
+  const b = document.getElementById('buildClearMobs');
+  if (b) {
+    b.classList.remove('armed');
+    const l = b.querySelector('.blbl');
+    if (l) l.textContent = '全部收回';
+  }
+}
+function buildMobClearAll() {
+  const rows = buildMobs[buildSceneId] || [];
+  const n = rows.length;
+  if (!n) {
+    showToast('场景里还没有怪物哦');
+    return false;
+  }
+  buildMobs[buildSceneId] = [];
+  Mobs.clear();
+  buildJournal.touch();
+  showToast('🧺 全部收回来啦！共 ' + n + ' 只');
+  if (typeof SpeechKit !== 'undefined' && SpeechKit) SpeechKit.speak('全部收回来啦，共' + n + '只');
+  return true;
+}
+function buildMobClearClick() {
+  if (!buildMobUi.clearArmed) {
+    buildMobUi.clearArmed = true;
+    buildMobUi.clearT = 3;
+    const b = document.getElementById('buildClearMobs');
+    if (b) {
+      b.classList.add('armed');
+      const l = b.querySelector('.blbl');
+      if (l) l.textContent = '再点一次';
+    }
+    showToast('⚠️ 再点一次「全部收回」：把场景里的怪物全收走');
+    return;
+  }
+  buildMobClearDisarm();
+  buildMobClearAll();
+}
+function buildMobUiTick(dt) {
+  if (!buildMobUi.clearArmed) return;
+  buildMobUi.clearT -= dt;
+  if (buildMobUi.clearT <= 0) buildMobClearDisarm();
+}
+
+/* ---------- 摆怪 / 收回 / 重建(实体层; 只跑引擎本能, 无战斗 AI) ---------- */
+function buildMobSpawn(type, x, z, y, yaw) {
+  const cfg = MOB_TYPES[type];
+  if (!cfg || type === 'mix') return null;
+  const box = BuildMobCore.wander(x, z, BuildMobCore.WANDER_R, WORLD_W, WORLD_D);
+  const flyY = cfg.fly ? y + BuildMobCore.FLY_LIFT : undefined;
+  /* label:false — 装饰怪不画名牌/血条(无血量概念); wander — 落点附近小范围散步 */
+  const m = Mobs.spawn(type, x, z, {yaw: yaw || 0, label: false, wander: box, flyY});
+  if (!m) return null;
+  if (!cfg.fly) {
+    m.pos.y = y; /* pos.y 垂直落位白名单(mobs.js 头注): 楼上/桌面/屋顶按显式 y 落位 */
+    Mobs.settle(m);
+  }
+  return m;
+}
+function buildMobRebuild() {
+  Mobs.clear(); /* 清旧场景怪 + 冲刷批次 */
+  const rows = buildMobs[buildSceneId] || [];
+  for (const row of rows) {
+    const m = buildMobSpawn(row.type, row.x, row.z, row.y, row.yaw);
+    if (m) m.__buildRow = row; /* 模式私有挂件: 收回时反查存档行 */
+  }
+  Mobs.render();
+}
+function buildMobPlace(hit) {
+  if (buildMobUi.held.kind !== 'mob') return false;
+  const type = buildMobUi.held.type;
+  const cfg = MOB_TYPES[type];
+  if (!cfg) return false;
+  const spot = BuildMobCore.target(hit, getBlock, BLOCKS, {w: WORLD_W, d: WORLD_D, h: WORLD_H});
+  if (!spot) {
+    showToast('这里放不下怪物哦，换个地面或方块面试试');
+    return false;
+  }
+  if (BuildMobCore.blockedByPlayer(spot, cfg, pos, PLAYER)) {
+    showToast('先让开一点，别把怪物压在主角身上啦');
+    return false;
+  }
+  const faceYaw = Math.atan2(pos.x - spot.x, pos.z - spot.z); /* 放下时面向主角 */
+  const m = buildMobSpawn(type, spot.x, spot.z, spot.y, faceYaw);
+  if (!m) return false;
+  const row = {type, x: spot.x, y: spot.y, z: spot.z, yaw: faceYaw};
+  (buildMobs[buildSceneId] = buildMobs[buildSceneId] || []).push(row);
+  m.__buildRow = row;
+  buildJournal.touch(); /* 怪物清单随世界档 5s 节流落盘 */
+  if (typeof Fx !== 'undefined' && Fx && Fx.debrisBurst) {
+    Fx.debrisBurst(spot.x, spot.y + 0.5, spot.z, 8,
+        {color: cfg.fly ? 0xffe27a : 0xfff2c8, life: 0.5, ring: true});
+  }
+  const name = buildMobName(type);
+  showToast('👾 一只' + name + '来啦！');
+  if (typeof SpeechKit !== 'undefined' && SpeechKit) SpeechKit.speak('一只' + name + '来啦！');
+  return true;
+}
+function buildMobPickTarget() {
+  if (typeof CameraRig === 'undefined' || typeof camera === 'undefined') return null;
+  const aim = CameraRig.aim(camera);
+  const reach = (PLAYER.reach || 6) + 1;
+  let blockT;
+  if (typeof raycastVoxel === 'function') {
+    const bh = raycastVoxel(aim.origin, aim.dir, reach);
+    if (bh && Number.isFinite(bh.t)) blockT = bh.t; /* 墙/方块挡在怪前面时收不到墙后的怪 */
+  }
+  const targets = [];
+  for (const m of Mobs.list()) {
+    if (m.dead || m.gone) continue;
+    const cfg = m.cfg || {};
+    targets.push({m, x: m.pos.x, y: m.pos.y, z: m.pos.z, h: cfg.h || 1.8,
+      r: Math.max(0.3, (cfg.hitR || 0.55) + 0.15)});
+  }
+  const hit = BuildMobCore.pickRay(aim.origin, aim.dir, targets, reach, blockT);
+  return hit ? hit.m : null;
+}
+function buildMobRemoveRef(m) {
+  if (!m) return false;
+  const arr = buildMobs[buildSceneId] || [];
+  const row = m.__buildRow;
+  let i = row ? arr.indexOf(row) : -1;
+  if (i < 0) i = arr.findIndex((r) => r.type === m.type && r.x === m.pos.x && r.z === m.pos.z);
+  if (i >= 0) arr.splice(i, 1);
+  Mobs.remove(m); /* 引擎回收管线: 下帧 update dispose */
+  buildJournal.touch();
+  return true;
+}
+function buildMobTryRemove() {
+  const m = buildMobPickTarget();
+  if (!m) {
+    showToast('点一只怪物，把它收回来');
+    return false;
+  }
+  const name = buildMobName(m.type);
+  const x = m.pos.x;
+  const y = m.pos.y;
+  const z = m.pos.z;
+  buildMobRemoveRef(m);
+  if (typeof Fx !== 'undefined' && Fx && Fx.debrisBurst) {
+    Fx.debrisBurst(x, y + 0.5, z, 6, {color: 0xfff2c8, life: 0.45, ring: true});
+  }
+  showToast('🧹 收回了一只「' + name + '」');
+  if (typeof SpeechKit !== 'undefined' && SpeechKit) SpeechKit.speak('收回了一只' + name);
+  return true;
+}
+function buildMobMouse(button, hit) {
+  if (buildMobUi.held.kind === 'remove') {
+    if (button === 0 || button === 2) buildMobTryRemove(); /* 左键/右键/触屏轻点都=收走瞄准的怪 */
+    return;
+  }
+  if (button === 2) {
+    buildMobPlace(hit); /* 右键/触屏轻点/⛏️主动作键 = 摆放 */
+    return;
+  }
+  if (button === 0) showToast('👾 怪物页：右键摆放 · 数字/滚轮选怪 · Q 收回 · X 全部收回');
+}
+/* 触屏 ⛏️ 主动作键: 方块页=原智能分派(挖/放); 怪物页=放一只/收回一只(不连发) */
+const buildBlockMainAct = mkMainAct(buildHeld.isBlock);
+function buildMainAct() {
+  if (buildMobUi.tab === 'mobs') {
+    aimClick(2);
+    return false;
+  }
+  return buildBlockMainAct();
+}
+
 /* ---------- 模式对象 ---------- */
 const BuildMode = mkMode({
   id: 'build',
@@ -740,7 +1215,7 @@ const BuildMode = mkMode({
      (mkMainAct 返 false 不连发 — 儿童向刻意偏离: MC 按住实为连放, 见
      docs/mc-held-item-action-research.md Q3), 铲子槽→挖起步+按住连挖
      (250ms/块); 画布轻点仍是放置; ✈️ 飞行开关 */
-    {icon: 'shovel', label: '挖/放', holdAct: mkMainAct(buildHeld.isBlock)},
+    {icon: 'shovel', label: '挖/放', holdAct: buildMainAct}, /* 怪物页=放怪/收回一次, 方块页=原智能分派 */
     {icon: 'fly', label: '飞行', act: ()=>buildToggleFly()},
   ],
   init() {
@@ -752,7 +1227,8 @@ const BuildMode = mkMode({
       buildJournal.mark(blockKey(x, y, z), fluidCell(id, lv, BLOCKS));
       /* 流体写格入节流窗: 漏置位 → 只动水时永不触发 5s 落盘, 关页即丢水位(mark 自带置脏) */
     });
-    buildLoadScene(buildSceneId);
+    buildMobUiMount(); /* 页签胶囊 + 怪物栏 DOM 就位(默认方块页); #hotbar 搬进停靠栏 */
+    buildLoadScene(buildSceneId); /* 场景重建 + 怪物按档重刷(buildMobRebuild) */
     buildSceneMenu();
     buildHb.select(1); /* 默认选中第 2 格方块: 第 1 格铁锹是显式挖掘入口, 拿方块进场即放置态 */
     buildHeld.sync(); /* 手持观感对齐选中槽(select 同格不触发 onPick, 显式兜底) */
@@ -768,6 +1244,8 @@ const BuildMode = mkMode({
     setFly(false); /* 飞行态复位走意图入口 */
     buildTntReset(); /* TNT 引信清场(不跨模式引爆) */
     buildHoldMine.hold(false); /* 长按连挖场: 退出模式即收 */
+    buildMobUiUnmount(); /* 页签/怪物栏收起, #hotbar 搬回原位 */
+    Mobs.clear(); /* 装饰怪清场(不渗进其他模式; main.js 切模式兜底同清) */
     Avatar.setItem(PLAYER.heldItem); /* 手持物复位(Avatar 跨模式存活, 照下界先例) */
   },
   buildMenu() {
@@ -777,6 +1255,7 @@ const BuildMode = mkMode({
       模式不再代翻菜单页(先例 adventure onMenu), 翻页在这里自己做; 并刷新场景页——
       换场景走「点卡片=换场并进场」, 不重建则卡片高亮与重置钮文案停在旧场景,
       而重置清的是当前场景: 每次回菜单都必须跟上 */
+    buildMobClearDisarm();
     buildSceneMenu();
     showPage('build');
   },
@@ -784,18 +1263,39 @@ const BuildMode = mkMode({
     buildHoldMine.step(dt); /* 触屏长按连挖(桌面不触发: hold 恒 false) */
     buildFuseTick(dt); /* TNT 引信倒计时: 火花观感 + 到点起爆 */
     buildJournal.tick(); /* 世界存档节流 5s(探险同款, 时序收编 journal) */
+    buildMobUiTick(dt); /* 全部收回武装态 3s 倒计时(暂停即冻结) */
+    Mobs.update(dt); /* 怪物本能: 游荡/贴地/步态(无战斗 AI — 和平装饰怪) */
+    Mobs.render(); /* 实例批次合批渲染(须在 update 之后) */
   },
   /* 触屏长按起止(input.js 手势路由): 连挖计时器复位 */
   onHold(active) {
     buildHoldMine.hold(active);
   },
+  /* 数字键/滚轮: 怪物页内选当前族怪物(拦截, 不动快捷栏); 方块页回落 mkMode 默认 */
+  onDigit(n) {
+    return buildMobSelectByDigit(n);
+  },
+  onWheel(d) {
+    return buildMobCycle(d);
+  },
   onKey(code) {
     if (code==='KeyF') buildToggleFly();
     if (code==='KeyR') buildResetScene();
+    if (code==='KeyM') buildMobToggleTab(); /* 桌面指针锁下点不到 DOM: M 切方块/怪物页 */
+    /* 怪物页键盘等价操作(桌面指针锁下鼠标点不到 DOM 页签/按钮): [ ] 换族 · Q 收回 · X 全部收回 */
+    if (code==='BracketLeft') buildMobCycleFamily(-1);
+    if (code==='BracketRight') buildMobCycleFamily(1);
+    if (code==='KeyQ') buildMobToggleRemove();
+    if (code==='KeyX' && buildMobUi.tab === 'mobs') buildMobClearClick();
   },
   /* 挖/放编辑原语走 mode-kit 的 editHit(2026-10-26 镜像收编): 底层守卫/
      手持感知/空置/玩家碰撞在 kit, 本模式只做建造私有政策——记账 */
   onMouse(button, hit) {
+    if (buildMobUi.tab === 'mobs') {
+      /* 怪物页: 方块挖/放/TNT 全挂起, 只放怪/收回 */
+      buildMobMouse(button, hit);
+      return;
+    }
     if (button === 0 && hit && getBlock(hit.x, hit.y, hit.z) === B_TNT) { // TNT: 左键点燃(手持任意), 右键/触屏轻点不拦(照常摆放)
       buildIgnite(hit.x, hit.y, hit.z);
       return;
@@ -817,13 +1317,18 @@ const BuildMode = mkMode({
   },
   hud(hit) {
     const sc = BUILD_SCENES.find((s)=>s.id===buildSceneId);
-    return [
-      `场景: ${sc?sc.name:'-'} · 已建造 ${buildEdits[buildSceneId].size} 块`,
+    const lines = [
+      `场景: ${sc?sc.name:'-'} · 已建造 ${buildEdits[buildSceneId].size} 块` +
+        ` · 怪物 ${(buildMobs[buildSceneId] || []).length} 只`,
       `位置: ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`,
       `FPS: ${fps}${flyMode?' · <b>✈️ 飞行中</b>':''}`,
       `手持: ${buildHeld.isBlock() ? BLOCKS[buildHeld.itemId()].name : '铁锹'} · 注视: ${ModeKit.lookName(hit)}`,
-      `F 飞行 · R 重置场景 · B 菜单`,
+      `F 飞行 · R 重置场景 · M 怪物栏 · B 菜单`,
     ];
+    if (buildMobUi.tab === 'mobs') {
+      lines.push('怪物页: [ ] 换族 · 1~7/滚轮选怪 · 右键摆放 · Q 收回 · X 全部收回');
+    }
+    return lines;
   },
 });
 

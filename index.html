@@ -29,6 +29,19 @@
 
     <div id="hotbar"></div>
 
+    <!-- 建造模式停靠栏: 页签胶囊(🧱 方块 / 👾 怪物) + 怪物栏(仅建造模式显示;
+         进场时 #hotbar 搬入此处与怪物栏同位, 退场搬回 #hud 之前) -->
+    <div id="buildDock" hidden>
+      <div id="buildTabs">
+        <button class="btab active" id="buildTabBlocks" type="button">🧱 方块</button>
+        <button class="btab" id="buildTabMobs" type="button">👾 怪物</button>
+      </div>
+      <div id="buildMobArea" hidden>
+        <div id="buildFamRow"></div>
+        <div id="buildMobBar"></div>
+      </div>
+    </div>
+
     <div id="hud"></div>
 
     <div id="score">
@@ -179,7 +192,8 @@
         </div>
         <div class="keys">
           <b>移动</b>：W A S D &nbsp; <b>跳跃</b>：空格 &nbsp; <b>挖/放方块</b>：鼠标左右键 &nbsp; <b>选方块</b>：1~9 / 滚轮<br>
-          <b>F</b>：飞行开关（空格上升 · Shift 下降） &nbsp; <b>R</b>：重置场景 &nbsp; <b>B / Esc</b>：返回本页<br>
+          <b>F</b>：飞行开关（空格上升 · Shift 下降） &nbsp; <b>R</b>：重置场景 &nbsp; <b>M</b>：方块 / 怪物栏 &nbsp; <b>B / Esc</b>：返回本页<br>
+          <b>怪物栏</b>：M 开关 · [ ] 换族 · 1~7/滚轮选怪 · 右键摆放 · Q 收回(左键收走) · X 全部收回(两下确认)
           <span class="safe" id="buildTimeRule">额度加载中…</span>
         </div>
       </div>
@@ -378,6 +392,7 @@
     <script src="js/modes/focus.js" defer></script>
     <script src="js/modes/math.js" defer></script>
     <script src="js/modes/robot.js" defer></script>
+    <script src="js/build-mob-core.js" defer></script>
     <script src="js/modes/build.js" defer></script>
     <script src="js/modes/tank-range.js" defer></script>
     <script src="js/adventure-spawn-core.js" defer></script>

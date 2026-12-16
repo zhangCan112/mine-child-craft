@@ -420,6 +420,33 @@ test('E 建造坏桶原样、Δ=0 返回入参本身', () => {
   assert.strictEqual(SM.build(sv, CUR160), sv, 'Δ=0 建造返回入参本身');
 });
 
+test('E 建造怪物行迁移: mobs 分桶行 x/z 随 Δ 平移, y/yaw/type 不动, 坏条目/坏桶原样', () => {
+  const SM = loadMigrationCore();
+  const row = {type: 'zombie', x: 10.5, y: 21, z: 20.5, yaw: 0.75};
+  const bad = {type: 'cow', x: 'x', y: 21, z: 5, yaw: 0};
+  const sv = {scene: 'house', edits: {house: []}, mobs: {house: [row, bad], junk: 'x'}};
+  const before = JSON.stringify(sv);
+  const out = SM.build(sv, CUR480);
+  assert.notStrictEqual(out.mobs, sv.mobs, '不再与外层 mobs 同引用(产物独立)');
+  assert.strictEqual(out.mobs.house[0].x, row.x + O480.x, 'mobs 行 x 加 Δ');
+  assert.strictEqual(out.mobs.house[0].z, row.z + O480.z, 'mobs 行 z 加 Δ');
+  assert.strictEqual(out.mobs.house[0].y, 21, 'y 不动');
+  assert.strictEqual(out.mobs.house[0].yaw, 0.75, 'yaw 不动');
+  assert.strictEqual(out.mobs.house[0].type, 'zombie', 'type 不动');
+  assert.notStrictEqual(out.mobs.house[0], row, '行是新对象');
+  assert.strictEqual(out.mobs.house[1].x, 'x', '坏 x 原样');
+  assert.strictEqual(out.mobs.house[1].z, 5 + O480.z, '有限 z 仍逐字段平移');
+  assert.strictEqual(out.mobs.junk, 'x', '坏桶原样');
+  assert.strictEqual(JSON.stringify(sv), before, '不改入参');
+  /* 旧档无 mobs 字段: 不凭空加键 */
+  const old = {scene: 'house', edits: {house: []}};
+  const outOld = SM.build(old, CUR480);
+  assert.ok(!('mobs' in outOld), '旧档无 mobs 不新增键');
+  /* Δ=0: 返回入参本身(幂等同引用) */
+  const same = {scene: 'house', edits: {}, mobs: {house: [row]}, layout: {w: 480, d: 480}};
+  assert.strictEqual(SM.build(same, CUR480), same, 'Δ=0 同引用');
+});
+
 /* ============ 装载序守门(蓝本 §4.4: 新核心在 world-journal-core 之后、两模式之前) ============ */
 
 test('装载序守门: save-migration-core 在 world-journal-core 之后、modes/build.js 与 modes/adventure.js 之前', () => {
@@ -659,7 +686,7 @@ test('K 漂移哨兵: 真 encode 产物顶层键集 ⊆ 分类表 ∪ {layout}(�
       {scene: 'house', edits: {house: [[key(1, 2, 3), 5]]}}))}); 1`);
   w.run('(() => { buildSlot.save(buildSlot.load()); return 1; })()');
   const bKeys = Object.keys(JSON.parse(w.run(`SyncDB.get('build_world_save')`)));
-  const bAllowed = new Set(['scene', 'edits', 'layout', '_v']);
+  const bAllowed = new Set(['scene', 'edits', 'mobs', 'layout', '_v']);
   for (const k of bKeys) {
     assert.ok(bAllowed.has(k), '建造档顶层键 ' + k + ' 在键集外(漂移即红)');
   }

@@ -148,6 +148,26 @@ function shiftGolems(g, dx, dz) {/* {场景: [{x, z, hp}]}: 桶是数组才迁, 
   return out;
 }
 
+/* 建造怪物行 {type,x,y,z,yaw}: x/z 有限数各自加 Δ, y/yaw/type 原样;
+   坏条目原样带过(与 shiftDenMob 同口径)。 */
+function shiftBuildMob(e, dx, dz) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return e;
+  const out = Object.assign({}, e);
+  if (Number.isFinite(e.x)) out.x = e.x + dx;
+  if (Number.isFinite(e.z)) out.z = e.z + dz;
+  return out;
+}
+
+function shiftBuildMobs(mobs, dx, dz) {/* {场景: [{type,x,y,z,yaw}]}: 桶是数组才迁, 坏桶原样 */
+  if (!mobs || typeof mobs !== 'object' || Array.isArray(mobs)) return mobs;
+  const out = {};
+  for (const k of Object.keys(mobs)) {
+    const v = mobs[k];
+    out[k] = Array.isArray(v) ? v.map((e) => shiftBuildMob(e, dx, dz)) : v;
+  }
+  return out;
+}
+
 const SaveMigration = {
   /* encode 侧写档唯一出口: 当前布局 → 布局记录 {w, d}(不记偏移 0023 决策 1,
      不设比例字段 K=1 是决定常量 0026) */
@@ -170,10 +190,11 @@ const SaveMigration = {
       if (Array.isArray(sv.netherEdits)) out.netherEdits = shiftEditList(sv.netherEdits, dx, dz);
     });
   },
-  /* 建造档: 只迁 edits 分桶, scene 原样(建造档不存玩家位置) */
+  /* 建造档: 只迁 edits 分桶与 mobs 行(建造档不存玩家位置), scene 原样 */
   build(sv, cur) {
     return migrate(sv, cur, (out, dx, dz) => {
       out.edits = shiftEdits(sv.edits, dx, dz);
+      if (sv.mobs !== undefined) out.mobs = shiftBuildMobs(sv.mobs, dx, dz);
     });
   },
   /* 探险档逐键分类表(漂移哨兵对照面, 蓝本 §2.1 逐键盘点; hunger 三键为

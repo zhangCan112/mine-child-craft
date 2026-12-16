@@ -2722,3 +2722,336 @@ body.dev-on .mode-card.dev {
   background: rgb(124 252 0 / 45%);
   transform: translateY(1px);
 }
+
+/* ============================================================
+   建造模式 · 怪物栏(2026-12 用户确认方案, 视觉同已验收原型)
+   停靠栏 #buildDock: 页签胶囊 + (#hotbar | 族页签行 + 怪物行)
+   仅建造模式显示; #hotbar 进场时由 build.js 搬入停靠栏、退场搬回原位
+============================================================ */
+#buildDock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#buildDock[hidden] {
+  display: none;
+}
+
+#buildDock > * {
+  pointer-events: auto;
+}
+
+#buildDock #hotbar {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+}
+
+/* 页签胶囊: 🧱 方块 / 👾 怪物 */
+#buildTabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(12 16 20 / 80%);
+  border: 2px solid rgb(255 255 255 / 16%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.btab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 78%);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, transform 0.08s;
+}
+
+.btab:hover {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+
+.btab:active {
+  transform: scale(0.97);
+}
+
+.btab.active {
+  color: #3a2a05;
+  background: linear-gradient(#ffe58a, #f0b73e);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 55%);
+}
+
+/* 怪物区: 族页签行 + 怪物行 */
+#buildMobArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#buildMobArea[hidden] {
+  display: none;
+}
+
+#buildFamRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 96vw;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 30%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#buildFamRow::-webkit-scrollbar,
+#buildMobBar::-webkit-scrollbar {
+  display: none;
+}
+
+.bfam {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 3px 11px 3px 4px;
+  border: 2px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  color: rgb(255 255 255 / 88%);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.08s;
+}
+
+.bfam img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  background: rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  pointer-events: none;
+}
+
+.bfam:hover {
+  background: rgb(255 255 255 / 14%);
+  border-color: rgb(255 255 255 / 34%);
+}
+
+.bfam:active {
+  transform: scale(0.96);
+}
+
+.bfam.active {
+  border-color: #ffe27a;
+  background: linear-gradient(rgb(255 226 122 / 30%), rgb(240 183 62 / 18%));
+  color: #fff6d8;
+  box-shadow: 0 0 10px rgb(255 226 122 / 38%), inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+
+#buildMobBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 96vw;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 38%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bslot {
+  box-sizing: border-box;
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 54px;
+  height: 50px;
+  padding: 0;
+  border: 3px solid rgb(255 255 255 / 25%);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 25%);
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, box-shadow 0.14s, transform 0.1s;
+}
+
+.bslot:hover {
+  border-color: rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 10%);
+}
+
+.bslot:active {
+  transform: scale(0.95);
+}
+
+/* 怪物槽: 宽度随名字变长(一行显示全, 不裁切); 名字 = 头像下方静态文字 */
+.bmob {
+  width: auto;
+  min-width: 52px;
+  padding: 0 5px;
+}
+
+.bmob .bface {
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 45%));
+  pointer-events: none;
+}
+
+.bslot .blbl {
+  font-size: 9px;
+  line-height: 11px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 2px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bmob .blbl {
+  position: static;
+  display: block;
+}
+
+.bslot .bnum {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-size: 10px;
+  line-height: 1;
+  color: rgb(255 255 255 / 85%);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+
+.bmob.active {
+  border-color: #ffe27a;
+  background: linear-gradient(rgb(255 226 122 / 30%), rgb(120 90 30 / 30%));
+  box-shadow: 0 0 12px rgb(255 226 122 / 80%), inset 0 0 8px rgb(255 226 122 / 25%);
+  transform: translateY(-4px);
+}
+
+.bmob.active::after,
+.btool.active::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top: 0;
+  pointer-events: none;
+}
+
+.bmob.active::after {
+  border-bottom-color: #ffe27a;
+  filter: drop-shadow(0 0 3px rgb(255 226 122 / 80%));
+}
+
+/* 工具槽(🧹 收回 / 🧺 全部收回) */
+.btool .bemoji {
+  margin-top: 5px;
+  font-size: 21px;
+  line-height: 24px;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 50%));
+  pointer-events: none;
+}
+
+.btool .blbl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  text-align: center;
+}
+
+.btool.active {
+  border-color: #ffb347;
+  background: linear-gradient(rgb(255 179 71 / 34%), rgb(120 70 20 / 34%));
+  box-shadow: 0 0 12px rgb(255 179 71 / 75%), inset 0 0 8px rgb(255 179 71 / 22%);
+  transform: translateY(-4px);
+}
+
+.btool.active::after {
+  border-bottom-color: #ffb347;
+  filter: drop-shadow(0 0 3px rgb(255 179 71 / 80%));
+}
+
+.btool.armed {
+  border-color: #ff6b5e;
+  background: linear-gradient(rgb(255 107 94 / 40%), rgb(110 30 26 / 40%));
+  box-shadow: 0 0 14px rgb(255 107 94 / 85%);
+  animation: build-armed-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.btool.armed .blbl {
+  font-size: 8.5px;
+  color: #ffe1dc;
+  letter-spacing: -0.3px;
+}
+
+@keyframes build-armed-pulse {
+  from { box-shadow: 0 0 8px rgb(255 107 94 / 55%); }
+  to { box-shadow: 0 0 16px rgb(255 107 94 / 95%); }
+}
+
+.bdiv {
+  flex: 0 0 auto;
+  width: 2px;
+  height: 30px;
+  margin: 0 2px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 16%);
+}
+
+/* 浮层让位: 停靠栏比分块模式的快捷栏更高 → toast/物品气泡抬到停靠栏上方 */
+body.build-dock-on #toast {
+  bottom: 136px;
+}
+
+body.build-dock-on .hint-bubble {
+  bottom: 180px;
+}
+
+body.build-dock-on.build-dock-mobs #toast {
+  bottom: 186px;
+}
+
+body.build-dock-on.build-dock-mobs .hint-bubble {
+  bottom: 230px;
+}

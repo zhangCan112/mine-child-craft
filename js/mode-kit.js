@@ -1924,10 +1924,13 @@ function mkMode(cfg) {
       if (cfg.onKey) cfg.onKey(code);
     },
     onDigit(n) {
-      if (hb) hb.select(n - 1); if (cfg.onDigit) cfg.onDigit(n);
+      /* 模式自处理(建造怪物栏选怪)返 true 时拦截, 不动快捷栏选中 */
+      if (cfg.onDigit && cfg.onDigit(n) === true) return;
+      if (hb) hb.select(n - 1);
     },
     onWheel(d) {
-      if (hb) hb.select((hb.sel + d + hb.items.length) % hb.items.length); if (cfg.onWheel) cfg.onWheel(d);
+      if (cfg.onWheel && cfg.onWheel(d) === true) return;
+      if (hb) hb.select((hb.sel + d + hb.items.length) % hb.items.length);
     },
     onMouse(b, hit) {
       if (cfg.onMouse) cfg.onMouse(b, hit);

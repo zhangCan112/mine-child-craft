@@ -337,6 +337,99 @@ canvas {
     justify-content: center;
   }
 
+  /* 建造模式怪物栏(触屏放大档, 对齐原型): 族页签限 68vw(留出下一族半截提示可滑)、
+     怪物栏限 72vw — 避让左侧摇杆与右侧动作键 */
+  #buildDock {
+    bottom: 12px;
+    gap: 7px;
+  }
+
+  .btab {
+    padding: 9px 22px;
+    font-size: 15px;
+  }
+
+  #buildFamRow {
+    max-width: 68vw;
+  }
+
+  .bfam {
+    height: 42px;
+    padding: 4px 13px 4px 5px;
+    font-size: 13px;
+  }
+
+  .bfam img {
+    width: 28px;
+    height: 28px;
+  }
+
+  #buildMobBar {
+    max-width: 72vw;
+  }
+
+  .bslot {
+    width: 62px;
+    height: 58px;
+  }
+
+  .bmob {
+    width: auto;
+    min-width: 60px;
+    padding: 0 6px;
+  }
+
+  .bmob .bface {
+    width: 30px;
+    height: 30px;
+    margin-top: 3px;
+  }
+
+  .bmob .blbl {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  .btool .bemoji {
+    margin-top: 7px;
+    font-size: 25px;
+    line-height: 28px;
+  }
+
+  .btool .blbl {
+    font-size: 10px;
+  }
+
+  .btool.armed .blbl {
+    font-size: 9px;
+  }
+
+  .bdiv {
+    height: 36px;
+  }
+
+  .bslot .bnum {
+    top: 2px;
+    left: 4px;
+    font-size: 11px;
+  }
+
+  body.build-dock-on #toast {
+    bottom: 142px;
+  }
+
+  body.build-dock-on .hint-bubble {
+    bottom: 188px;
+  }
+
+  body.build-dock-on.build-dock-mobs #toast {
+    bottom: 202px;
+  }
+
+  body.build-dock-on.build-dock-mobs .hint-bubble {
+    bottom: 248px;
+  }
+
 /* HUD/记分板 */
   #score {
     font-size: 12px;
@@ -895,6 +988,7 @@ canvas {
   body.menu-open #hud,
   body.menu-open #score,
   body.menu-open #hotbar,
+  body.menu-open #buildDock,
   body.menu-open #touchUI,
   body.menu-open #crosshair {
     visibility: hidden;

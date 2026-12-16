@@ -11,7 +11,8 @@
      变体不是新怪种(m.type/cfg/数值/掉落/AI 全走 type)
    · 数值: mob-registry.js 的 MOB_TYPES(血量/速度/身高/碰撞半径/旗标)
    · 本能: 血量/受击(闪白·踉跄·击退)/死亡(倒地沉没; 存活→死亡瞬间逐
-     onDeath 回调报事件, 引擎不解释死因不做掉落)/游荡(wander 可关)
+     onDeath 回调报事件, 引擎不解释死因不做掉落)/游荡(wander 可关;
+     spawn opts.label=false 跳过名牌 — 建造模式装饰怪无血条名牌, 缺省照旧)
    interface: spawn / update / render / hit / near / clear / onDeath /
               list / face / hasSlot / gait / stagger / pulseTint / scaleTo /
                debrisColor / spawnable /
@@ -227,7 +228,7 @@ const Mobs = (() => {
     if (opts.hpMult) {
       m.hp = m.maxHp = Math.round(cfg.hp * opts.hpMult);
     }
-    if (typeof document !== 'undefined' && typeof THREE !== 'undefined') {
+    if (opts.label !== false && typeof document !== 'undefined' && typeof THREE !== 'undefined') {
       const lc = document.createElement('canvas'); lc.width=LABEL_W; lc.height=LABEL_H;
       const ltex = new THREE.CanvasTexture(lc);
       /* 名牌读深度(默认 depthTest: true): 被地形正常遮挡 — 地下不再透视

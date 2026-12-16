@@ -727,3 +727,254 @@ test('建造底层绝对基岩④: 旧档自愈 — 历史存档含 y=0 炸坑/�
   assert.strictEqual(res.has1, false, '失效的 y=0 流体账本条目已清理');
   assert.strictEqual(res.has5, true, '有效账本条目保留');
 });
+
+/* ============ 怪物栏(建造模式专属, 2026-12 用户确认方案) ============
+   全怪物库 49 种(45 战斗怪 + 4 农场动物)/12 族; 页签切换; 摆怪=放方块同款
+   右键(不改方块); 只跑 Mobs 本能(无战斗 AI); 收回/全部收回(两点确认)/超时
+   复位; 持久化 mobs 桶 round-trip 与旧档兼容; 切场景/重置重建。 */
+function resetMobState(ctx) {
+  vm.runInContext(
+      'buildMobUi.tab = "blocks"; buildMobUi.familyKey = BUILD_MOB_GROUPS[0].key;' +
+      'buildMobUi.held = {kind: "mob", type: "zombie"}; buildMobUi.clearArmed = false;' +
+      'buildMobs["house"] = []; Mobs.clear(); pos.set(0, 0, 0);', ctx);
+}
+
+test('怪物栏①: 12 族/49 种入栏(含农场动物); M 切页, 怪物页数字键/滚轮选怪且不动方块快捷栏', () => {
+  const ctx = bootBuild();
+  resetMobState(ctx);
+  const reg = JSON.parse(vm.runInContext(`JSON.stringify({
+    n: BUILD_MOB_GROUPS.length,
+    total: BUILD_MOB_GROUPS.reduce((n, g) => n + g.members.length, 0),
+    first: BUILD_MOB_GROUPS[0].key,
+    last: BUILD_MOB_GROUPS[BUILD_MOB_GROUPS.length - 1].key,
+    farm: BUILD_MOB_GROUPS.find((g) => g.key === 'farm_line').members.slice().sort(),
+    max: Math.max(...BUILD_MOB_GROUPS.map((g) => g.members.length)),
+    name: buildMobName('zombie'),
+    cowGroup: buildMobGroupOf('cow').key,
+    mixGroup: buildMobGroupOf('mix'),
+    mixName: buildMobGroupOf('mix'),
+  })`, ctx));
+  assert.strictEqual(reg.n, 12, '12 族');
+  assert.strictEqual(reg.total, 49, '45 战斗怪 + 4 农场动物 = 49');
+  assert.strictEqual(reg.first, 'zombie_line');
+  assert.strictEqual(reg.last, 'farm_line');
+  assert.deepStrictEqual(reg.farm, ['chicken', 'cow', 'pig', 'sheep']);
+  assert.strictEqual(reg.max, 7, '最大族 7 只(一排放得下)');
+  assert.strictEqual(reg.name, '僵尸');
+  assert.strictEqual(reg.cowGroup, 'farm_line', '农场动物也归族可摆');
+  assert.strictEqual(reg.mixGroup, null, 'mix 伪类型不入栏');
+
+  vm.runInContext('buildHb.select(1); BuildMode.onKey("KeyM");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.tab', ctx), 'mobs', 'M 切到怪物页');
+  vm.runInContext('BuildMode.onDigit(3);', ctx);
+  const d1 = JSON.parse(vm.runInContext('JSON.stringify({held: buildMobUi.held, sel: buildHb.sel})', ctx));
+  assert.strictEqual(d1.held.type, 'drowned', '数字键 3 选僵尸一家第 3 只(溺尸)');
+  assert.strictEqual(d1.sel, 1, '怪物页数字键不动方块快捷栏选中');
+  vm.runInContext('BuildMode.onWheel(1);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.type', ctx), 'sleepy_zombie', '滚轮切到本族下一只');
+  vm.runInContext('BuildMode.onWheel(-1);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.type', ctx), 'drowned', '滚轮反向切回');
+  vm.runInContext('BuildMode.onWheel(-1);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.type', ctx), 'husk', '首只向前回卷到下一只');
+  /* 桌面指针锁键盘路径: [ ] 换族 · Q 收回/切回 · X 全部收回(两点确认) */
+  vm.runInContext('BuildMode.onKey("BracketRight");', ctx);
+  const famNext = JSON.parse(vm.runInContext(
+      'JSON.stringify({f: buildMobUi.familyKey, t: buildMobUi.held.type})', ctx));
+  assert.strictEqual(famNext.f, 'skeleton_line', '] 换到下一族(骷髅一家)');
+  assert.strictEqual(famNext.t, 'skeleton', '默认拿本族第一只');
+  vm.runInContext('BuildMode.onKey("BracketLeft");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.type', ctx), 'husk', '[ 换回上一族并恢复上次选的那只');
+  vm.runInContext('BuildMode.onKey("KeyQ");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.kind', ctx), 'remove', 'Q 选收回工具');
+  vm.runInContext('BuildMode.onKey("KeyQ");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.held.kind+"|"+buildMobUi.held.type', ctx), 'mob|husk',
+      '再按 Q 切回上次选的怪');
+  vm.runInContext('BuildMode.onKey("KeyX");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.clearArmed', ctx), true, 'X 第一下武装全部收回');
+  vm.runInContext('BuildMode.onKey("KeyX");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.clearArmed', ctx), false, 'X 第二下解除(空场无怪不抛)');
+  vm.runInContext('BuildMode.onKey("KeyM");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.tab', ctx), 'blocks', 'M 切回方块页');
+  vm.runInContext('BuildMode.onKey("KeyQ");', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.tab+"|"+buildMobUi.held.kind', ctx), 'blocks|mob', '方块页 Q 不误触发');
+  vm.runInContext('BuildMode.onDigit(2);', ctx);
+  assert.strictEqual(vm.runInContext('buildHb.sel', ctx), 1, '方块页数字键恢复快捷栏选中');
+});
+
+test('怪物栏②: 怪物页右键摆怪(不改方块/可连摆/不压主角), 只游荡无血条名牌无战斗 AI', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  resetMobState(ctx);
+  vm.runInContext(
+      'setBlockRaw(30, 30, 30, 4); setBlockRaw(30, 31, 30, 0); setBlockRaw(30, 32, 30, 0);' +
+      'buildMobUi.tab = "mobs"; buildMobUi.held = {kind: "mob", type: "creeper"};', ctx);
+  vm.runInContext('BuildMode.onMouse(2, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  const put = JSON.parse(vm.runInContext(`JSON.stringify({
+    rows: buildMobs['house'], n: Mobs.list().length, above: getBlock(30, 31, 30),
+    mob: (() => { const m = Mobs.list()[0]; return m ? {type: m.type, wander: m.wander,
+      hasLabel: m.label !== undefined, hasLabelCanvas: m.labelCanvas !== undefined} : null; })(),
+    dirty: buildJournal.dirty(),
+  })`, ctx));
+  assert.strictEqual(put.rows.length, 1, '存档行 +1');
+  assert.strictEqual(put.rows[0].type, 'creeper');
+  assert.strictEqual(put.rows[0].x, 30.5, '落点 = 目标格心');
+  assert.strictEqual(put.rows[0].y, 31, '脚底 y = 草方块顶一格');
+  assert.strictEqual(put.rows[0].z, 30.5);
+  assert.ok(Math.abs(put.rows[0].yaw - Math.atan2(0 - 30.5, 0 - 30.5)) < 1e-9, '放下时面向主角');
+  assert.strictEqual(put.above, 0, '摆怪不往目标格放方块');
+  assert.strictEqual(put.n, 1, 'Mobs 引擎实体 +1');
+  assert.deepStrictEqual(put.mob.wander, {x0: 25.5, x1: 35.5, z0: 25.5, z1: 35.5}, '落点 ±5 小范围游荡框');
+  assert.strictEqual(put.mob.type, 'creeper');
+  assert.strictEqual(put.mob.hasLabel, false, 'label:false 不建名牌/血条');
+  assert.strictEqual(put.mob.hasLabelCanvas, false);
+  assert.strictEqual(put.dirty, true, '摆怪置脏(随世界档节流落盘)');
+
+  /* 再点别处可连摆; 左键不挖方块 */
+  vm.runInContext(
+      'setBlockRaw(32, 30, 32, 4); setBlockRaw(32, 31, 32, 0);' +
+      'BuildMode.onMouse(2, {x: 32, y: 30, z: 32, nx: 0, ny: 1, nz: 0});', ctx);
+  assert.strictEqual(vm.runInContext('buildMobs["house"].length', ctx), 2, '连续摆放不限数量');
+  vm.runInContext('BuildMode.onMouse(0, {x: 30, y: 30, z: 30, nx: 0, ny: 1, nz: 0})', ctx);
+  const noDig = JSON.parse(vm.runInContext(
+      'JSON.stringify({b: getBlock(30, 30, 30), rows: buildMobs["house"].length})', ctx));
+  assert.strictEqual(noDig.b, 4, '怪物页左键不挖方块');
+  assert.strictEqual(noDig.rows, 2);
+
+  /* 飞行怪: 巡航高度 = 落点上方 FLY_LIFT(3.5) */
+  vm.runInContext(
+      'buildMobUi.held = {kind: "mob", type: "dragon"};' +
+      'setBlockRaw(34, 30, 34, 4); setBlockRaw(34, 31, 34, 0);' +
+      'BuildMode.onMouse(2, {x: 34, y: 30, z: 34, nx: 0, ny: 1, nz: 0});', ctx);
+  const fly = JSON.parse(vm.runInContext(
+      'JSON.stringify({row: buildMobs["house"][2], flyHome: Mobs.list()[2].flyHome})', ctx));
+  assert.strictEqual(fly.row.type, 'dragon');
+  assert.strictEqual(fly.row.y, 31, '存档行记落点脚高');
+  assert.strictEqual(fly.flyHome, 34.5, '飞行巡航 = 落点 + 3.5(低空盘旋)');
+
+  /* 目标格被实心块占住 → 拒绝 */
+  vm.runInContext(
+      'buildMobUi.held = {kind: "mob", type: "zombie"}; setBlockRaw(40, 31, 40, 4);' +
+      'BuildMode.onMouse(2, {x: 39, y: 31, z: 40, nx: 1, ny: 0, nz: 0});', ctx);
+  assert.strictEqual(vm.runInContext('buildMobs["house"].length', ctx), 3, '实心目标格拒绝');
+  /* 目标格压在主角身上 → 拒绝 */
+  vm.runInContext(
+      'setBlockRaw(36, 30, 36, 4); setBlockRaw(36, 31, 36, 0); pos.set(36.5, 31, 36.5);' +
+      'BuildMode.onMouse(2, {x: 36, y: 30, z: 36, nx: 0, ny: 1, nz: 0});' +
+      'pos.set(0, 0, 0);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobs["house"].length', ctx), 3, '不把怪压在主角身上');
+
+  /* 引擎本能 update/render: 不攻击不爆炸 — 摆一只苦力怕贴近主角, 跑 10 帧仍和平 */
+  const peace = JSON.parse(vm.runInContext(`(() => {
+    const before = Mobs.list().filter((m) => !m.dead && !m.gone).length;
+    try { for (let i = 0; i < 10; i++) BuildMode.update(0.05); } catch (e) { return JSON.stringify({err: e.message}); }
+    const alive = Mobs.list().filter((m) => !m.dead && !m.gone);
+    return JSON.stringify({before, after: alive.length, hpAll: alive.every((m) => m.hp === m.maxHp),
+      noAttack: alive.every((m) => m.attackCd === 0 && m.attackT === 0 && m.target === null),
+      fuses: buildFuses.length});
+  })()`, ctx));
+  assert.ok(!peace.err, 'BuildMode.update 跑 mobs 本能不抛: ' + peace.err);
+  assert.strictEqual(peace.after, peace.before, '怪物存活不消失');
+  assert.strictEqual(peace.hpAll, true, '不受伤');
+  assert.strictEqual(peace.noAttack, true, '永不进攻击节拍(target/attackT 恒空)');
+  assert.strictEqual(peace.fuses, 0, '不触发 TNT');
+});
+
+test('怪物栏③: 收回单只(反查存档行) · 全部收回两点确认 · 3s 超时自动复位', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  resetMobState(ctx);
+  vm.runInContext(
+      'buildMobUi.tab = "mobs";' +
+      'buildMobs["house"] = [' +
+      '  {type: "cow", x: 30.5, y: 31, z: 30.5, yaw: 0},' +
+      '  {type: "pig", x: 32.5, y: 31, z: 32.5, yaw: 0.5}];' +
+      'buildMobRebuild();', ctx);
+  assert.strictEqual(vm.runInContext('Mobs.list().length', ctx), 2, '重建设 2 只');
+  assert.strictEqual(vm.runInContext('!!Mobs.list()[0].__buildRow', ctx), true, '实体挂存档行引用');
+  vm.runInContext('buildMobUi.held = {kind: "remove"}; buildMobRemoveRef(Mobs.list()[0]);', ctx);
+  const rem = JSON.parse(vm.runInContext(
+      'JSON.stringify({rows: buildMobs["house"], gone: Mobs.list()[0].gone, dirty: buildJournal.dirty()})', ctx));
+  assert.strictEqual(rem.rows.length, 1, '存档行 -1');
+  assert.strictEqual(rem.rows[0].type, 'pig', '剩下的仍是另一只');
+  assert.strictEqual(rem.gone, true, '实体走 Mobs.remove(gone) 回收管线');
+  assert.strictEqual(rem.dirty, true);
+
+  /* 全部收回: 第一下只武装, 3s 超时自动复位且不误删 */
+  vm.runInContext('buildMobClearClick();', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.clearArmed', ctx), true, '第一下=武装');
+  vm.runInContext('buildMobUiTick(1.5);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.clearArmed', ctx), true, '1.5s 内仍武装');
+  vm.runInContext('buildMobUiTick(1.6);', ctx);
+  assert.strictEqual(vm.runInContext('buildMobUi.clearArmed', ctx), false, '3s 到自动复位');
+  assert.strictEqual(vm.runInContext('buildMobs["house"].length', ctx), 1, '自动复位不清怪');
+  /* 两点确认: 3s 内第二下才清空 */
+  vm.runInContext('buildMobClearClick(); buildMobUiTick(0.5); buildMobClearClick();', ctx);
+  const clr = JSON.parse(vm.runInContext(
+      'JSON.stringify({rows: buildMobs["house"].length, armed: buildMobUi.clearArmed,' +
+      ' n: Mobs.list().length, dirty: buildJournal.dirty()})', ctx));
+  assert.strictEqual(clr.rows, 0, '第二下清空存档行');
+  assert.strictEqual(clr.n, 0, 'Mobs.clear 清空实体');
+  assert.strictEqual(clr.armed, false);
+  assert.strictEqual(clr.dirty, true);
+  /* 空场再点: 第一下仍武装(提示空), 第二下不抛 */
+  vm.runInContext('buildMobClearClick(); buildMobClearClick();', ctx);
+  assert.strictEqual(vm.runInContext('buildMobs["house"].length', ctx), 0);
+});
+
+test('怪物栏④: 存档 mobs 桶 round-trip · 旧档无 mobs 兼容 · 切场景/重置场景重建清怪', () => {
+  const ctx = bootBuild();
+  bootHouse(ctx);
+  resetMobState(ctx);
+  vm.runInContext(
+      'buildMobs["house"] = [{type: "cow", x: 30.5, y: 31, z: 30.5, yaw: 0}];' +
+      'buildMobs["basement"] = [{type: "dragon", x: 20.5, y: 30, z: 20.5, yaw: 1}];' +
+      'buildJournal.edits = buildEdits["house"] = new Map();' +
+      'buildJournal.touch(); buildJournal.flush();', ctx);
+  const raw = JSON.parse(vm.runInContext('SyncDB.get("build_world_save")', ctx));
+  assert.strictEqual(raw._v, 2);
+  assert.strictEqual(raw.scene, 'house');
+  assert.strictEqual(raw.mobs.house[0].type, 'cow');
+  assert.strictEqual(raw.mobs.basement[0].type, 'dragon');
+  assert.ok(raw.layout && raw.layout.w > 0, '布局记录照旧带出');
+
+  /* 清内存再按档恢复(经 slot.load → decode → rowsByScene) */
+  vm.runInContext(
+      'for (const k of Object.keys(buildMobs)) delete buildMobs[k];' +
+      'Mobs.clear(); buildLoadSave();', ctx);
+  const loaded = JSON.parse(vm.runInContext(
+      'JSON.stringify({h: buildMobs.house, b: buildMobs.basement})', ctx));
+  assert.strictEqual(loaded.h[0].type, 'cow');
+  assert.strictEqual(loaded.h[0].x, 30.5);
+  assert.strictEqual(loaded.b[0].type, 'dragon');
+
+  /* 旧档(无 mobs 字段) → 读作空, 不抛 */
+  vm.runInContext(
+      'SyncDB.set("build_world_save", JSON.stringify({scene: "house", edits: {}, _v: 2}));' +
+      'for (const k of Object.keys(buildMobs)) delete buildMobs[k];' +
+      'Mobs.clear(); buildLoadSave();', ctx);
+  assert.strictEqual(vm.runInContext('Object.keys(buildMobs).length', ctx), 0, '旧档无 mobs → 空清单零报错');
+
+  /* 切场景重建: house 1 只 → 切 basement 1 只(旧场景怪清场不串场) */
+  vm.runInContext(
+      'buildMobs["house"] = [{type: "cow", x: 30.5, y: 31, z: 30.5, yaw: 0}];' +
+      'buildMobs["basement"] = [{type: "dragon", x: 20.5, y: 30, z: 20.5, yaw: 1}];' +
+      'buildLoadScene("house");', ctx);
+  const sw1 = JSON.parse(vm.runInContext(
+      'JSON.stringify({n: Mobs.list().length, t: Mobs.list().map((m) => m.type)})', ctx));
+  assert.deepStrictEqual(sw1.t, ['cow'], 'house 场景按档重建 1 只牛');
+  vm.runInContext('buildLoadScene("basement");', ctx);
+  const sw2 = JSON.parse(vm.runInContext(
+      'JSON.stringify({t: Mobs.list().map((m) => m.type), scene: buildSceneId})', ctx));
+  assert.strictEqual(sw2.scene, 'basement');
+  assert.deepStrictEqual(sw2.t, ['dragon'], '切场景清旧怪并重建新场景怪物');
+
+  /* 重置场景: 连怪一起清(其它场景的怪不受伤) */
+  vm.runInContext('buildResetScene();', ctx);
+  const rst = JSON.parse(vm.runInContext(
+      'JSON.stringify({n: Mobs.list().length, cur: (buildMobs.basement || []).length,' +
+      ' house: (buildMobs.house || []).length})', ctx));
+  assert.strictEqual(rst.n, 0, '重置场景清空当前场景怪');
+  assert.strictEqual(rst.cur, 0, '当前场景存档桶清零');
+  vm.runInContext('buildLoadScene("house");', ctx);
+  assert.strictEqual(vm.runInContext('Mobs.list().length', ctx), 1, '其它场景(house)的怪仍在');
+});
