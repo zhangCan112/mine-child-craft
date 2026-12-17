@@ -228,3 +228,42 @@ func test_05_play_scene_quit_opens_skinned_title_screen() -> void:
 	ProjectSettings.clear("mc/world/view_radius_chunks")
 	await Mc.game.start_world({"seed": 1, "save_slot": 1, "view_radius": 2})
 	_player = Mc.game.player
+
+func test_06_same_frame_double_click_result_stays_in_bounds() -> void:
+	var screen: Control = Mc.hud._open_screen(&"inventory", _player)
+	await get_tree().process_frame
+	var crafted: Array = []
+	var sub: int = Mc.events.on(&"recipe_crafted", func(_recipe, _count) -> void: crafted.append(1))
+	screen._craft.set_slot(0, Mc.items.stack(&"minecraft:oak_log", 64))
+	await get_tree().process_frame
+	var view: ItemStackView = screen.get_node("Result").get_item_view_at_position(0, 0)
+	assert_not_null(view, "结果格 ItemStackView 就位")
+	if view != null:
+		var vp: SubViewport = Mc.hud._viewport
+		var at: Vector2 = view.get_global_rect().get_center()
+		var move := InputEventMouseMotion.new()
+		move.position = at
+		move.global_position = at
+		vp.push_input(move)
+		await get_tree().process_frame
+		for n in 3:
+			for _i in 2:
+				var down := InputEventMouseButton.new()
+				down.button_index = MOUSE_BUTTON_LEFT
+				down.pressed = true
+				down.position = at
+				down.global_position = at
+				vp.push_input(down)
+			var up := InputEventMouseButton.new()
+			up.button_index = MOUSE_BUTTON_LEFT
+			up.position = at
+			up.global_position = at
+			vp.push_input(up)
+			await get_tree().process_frame
+			var held: ItemStack = GrabbedItemStackView.grabbed_stack
+			assert_eq(int(held.count) if held != null else 0, 4 * (n + 1),
+				"第 %d 轮同帧连点后光标木板数" % (n + 1))
+	assert_engine_error_count(0, "同帧连点结果格不得越界")
+	assert_eq(screen._craft.get_slot(0).count, 61, "每轮同帧连点只消耗 1 个原木")
+	assert_eq(crafted.size(), 3, "每轮只发 1 次 recipe_crafted")
+	Mc.events.off(sub)

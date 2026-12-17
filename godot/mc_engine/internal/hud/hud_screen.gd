@@ -210,6 +210,9 @@ func _connect_tooltips() -> void:
 		var view: InventoryView = get_node_or_null(view_path)
 		if view == null:
 			continue
+		var retire_cb := _on_stack_removed.bind(view)
+		if not view.item_stack_removed.is_connected(retire_cb):
+			view.item_stack_removed.connect(retire_cb)
 		if not view.item_stack_selected.is_connected(_on_stack_selected):
 			view.item_stack_selected.connect(_on_stack_selected)
 		if not view.item_stack_deselected.is_connected(_on_stack_deselected):
@@ -230,6 +233,14 @@ func _on_stack_selected(view_node: Control) -> void:
 
 func _on_stack_deselected(_view_node: Control) -> void:
 	_hide_tooltip()
+
+func _on_stack_removed(_stack: ItemStack, view: InventoryView) -> void:
+	var holder := view.get_node_or_null("ItemViews")
+	if holder == null:
+		return
+	for node in holder.get_children():
+		if node.is_queued_for_deletion():
+			node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _on_before_quick_transfer(_targets: Array[InventoryView], stack: ItemStack,
 		_rect: Rect2, view: InventoryView) -> void:

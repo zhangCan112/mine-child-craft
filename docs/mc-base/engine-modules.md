@@ -350,7 +350,13 @@ hud_crafting.gd — internal
 
 职责：两屏共用的合成消耗逻辑——合成格 changed → Mc.recipes.match（get_slot 快照）重算结果格；
 
-  结果格由非空变空（取走 1 次）→ 每个非空合成格 −1 + recipe_crafted 事件 + 重新 match（票 W3-04 契约 7）
+  结果格由非空变空（取走 1 次）→ 每个非空合成格 −1 + recipe_crafted 事件 + 重新 match（票 W3-04 契约 7）；
+
+  扣料与补结果格延后一帧（_consume.call_deferred）——取走发生在 Inventory.remove_item 的信号链里，同步补货会在
+
+  同一条链里再触发 remove / add、打乱视图节点表；代价是取走的那一帧结果格为空，同帧的第二次点击由
+
+  hud_screen.gd 的移除守卫兜住（见该节详情）
 
 interface: setup(craft_inv, width, result_inv, player_inventory) · unbind()（无 class_name，仅 preload）
 
@@ -576,6 +582,18 @@ interface: screen_id · bind(model: McPlayer | McInventory | null) · unbind()�
 详情（票 W10-03）：触屏分支——槽长按 ≥ hold_ticks 刻静止 = tooltip（触屏偏移 16,−16）+ 拆半（_grab_stack ceil 半组），
 
   位移超 tap_dist 判拖拽（addon 鼠标模拟接管）取消触发；松开收 tooltip
+
+详情：移除守卫（_on_stack_removed）——Wyvernbox 移除栈时只 queue_free 格子节点，销毁前它仍在树里、仍会被
+
+  命中测试选中，而节点手里的 stack 已不在库存（结果格是单件库存，再点一次即 items[0] 越界）。故视图一发
+
+  item_stack_removed，就把 ItemViews 下已排入销毁队列的节点置 MOUSE_FILTER_IGNORE，当帧起退出命中测试
+
+  （按下落到下层格子，无动作）。新挂桥的视图必须进 _connect_tooltips 的路径表（含 _extra_view_paths），否则没有守卫。
+
+  回归：test_menu_click_regression.gd test_06（真实 HUD 视口同帧连点）+ test_crafting_screen.gd
+
+  test_removed_stack_view_*（守卫机制）
 
 
 ### `godot/mc_engine/internal/hud/hud_xp.gd`

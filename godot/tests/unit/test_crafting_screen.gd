@@ -7,6 +7,7 @@ const VANILLA := "res://packs/vanilla"
 
 const PLANKS := &"minecraft:oak_planks"
 const STICK := &"minecraft:stick"
+const LOG := &"minecraft:oak_log"
 
 var _screen: Control = null
 var _player: McPlayer = null
@@ -139,3 +140,41 @@ func test_inventory_2x2_crafting_table() -> void:
 	assert_ne(item, null, "2×2 结果非空")
 	if item != null:
 		assert_eq(String(item.item_type.name), "minecraft:crafting_table", "产物 crafting_table")
+
+func test_removed_stack_view_leaves_hit_testing() -> void:
+	await _open(InventoryScene)
+	var result: InventoryView = _screen.get_node("Result")
+	var st := McStack.new()
+	st.item_id = LOG
+	st.count = 2
+	_screen._craft.set_slot(0, st)
+	await get_tree().process_frame
+	var view: ItemStackView = result.get_item_view_at_position(0, 0)
+	assert_ne(view, null, "结果格 ItemStackView 就位")
+	if view == null:
+		return
+	assert_eq(view.mouse_filter, Control.MOUSE_FILTER_STOP, "取走前可点")
+	result._grab_stack(0)
+	assert_true(view.is_queued_for_deletion(), "取走后旧节点排入销毁队列")
+	assert_eq(view.mouse_filter, Control.MOUSE_FILTER_IGNORE, "旧节点当帧即退出命中测试")
+	await get_tree().process_frame
+	assert_engine_error_count(0, "取走结果格零报错")
+	assert_eq(_screen._craft.get_slot(0).count, 1, "消耗 1 个原木")
+	var fresh: ItemStackView = result.get_item_view_at_position(0, 0)
+	assert_ne(fresh, null, "下一帧结果格换上新节点")
+	if fresh != null:
+		assert_eq(fresh.mouse_filter, Control.MOUSE_FILTER_STOP, "新节点照常可点")
+
+func test_removed_stack_view_leaves_hit_testing_on_main() -> void:
+	await _open(InventoryScene)
+	var main: InventoryView = _screen.get_node("Main")
+	_player.inventory.set_slot(9, Mc.items.stack(STICK, 3))
+	await get_tree().process_frame
+	var view: ItemStackView = main.get_item_view_at_position(0, 0)
+	assert_ne(view, null, "主格 ItemStackView 就位")
+	if view == null:
+		return
+	main._grab_stack(view.stack.index_in_inventory)
+	assert_true(view.is_queued_for_deletion(), "主格旧节点排入销毁队列")
+	assert_eq(view.mouse_filter, Control.MOUSE_FILTER_IGNORE, "主格旧节点当帧即退出命中测试")
+	assert_engine_error_count(0, "取走主格零报错")
