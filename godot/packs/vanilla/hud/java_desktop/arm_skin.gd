@@ -3,7 +3,6 @@ extends Node
 const _TEX := "res://packs/vanilla/textures/entity/player/wide/steve.png"
 
 const _ARM_REGION := Vector2(40, 16)
-const _LEFT_ARM_REGION := Vector2(32, 48)
 
 const _AW := 4
 const _AH := 12
@@ -17,31 +16,25 @@ const _LENGTH := 0.46
 
 const _GRIP := Vector3(0.1, 0.12, -0.44)
 const _DIR := Vector3(0.2, 0.22, -0.62)
-const _LEFT_GRIP := Vector3(-0.1, 0.12, -0.44)
-const _LEFT_DIR := Vector3(-0.2, 0.22, -0.62)
 
 func _ready() -> void:
-	_setup_arm("../Viewport/Hand/Arm", _ARM_REGION, _GRIP, _DIR)
-	_setup_arm("../Viewport/LeftHand/Arm", _LEFT_ARM_REGION, _LEFT_GRIP, _LEFT_DIR)
-
-func _setup_arm(path: String, region: Vector2, grip: Vector3, dir_v: Vector3) -> void:
-	var arm := get_node_or_null(path) as MeshInstance3D
+	var arm := get_node("../Viewport/Hand/Arm") as MeshInstance3D
 	if arm == null:
 		return
-	arm.mesh = _build_mesh(region)
-	var dir: Vector3 = dir_v.normalized()
-	arm.position = grip - dir * _LENGTH
+	arm.mesh = _build_mesh()
+	var dir: Vector3 = _DIR.normalized()
+	arm.position = _GRIP - dir * _LENGTH
 	arm.basis = Basis.looking_at(-dir, Vector3.UP)
 	arm.visible = true
 
-func _build_mesh(region: Vector2) -> ArrayMesh:
+func _build_mesh() -> ArrayMesh:
 	var tex := load(_TEX) as Texture2D
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
-	var u := int(region.x)
-	var v := int(region.y)
+	var u := int(_ARM_REGION.x)
+	var v := int(_ARM_REGION.y)
 	var rects := [
 		[u + _AD, v + _AD, _AW, _AH],
 		[u, v + _AD, _AD, _AH],
