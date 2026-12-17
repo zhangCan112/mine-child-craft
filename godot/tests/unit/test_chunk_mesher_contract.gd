@@ -130,7 +130,7 @@ func test_color_ranges() -> void:
 			var c := colors[i]
 			assert_true(c.r >= 0.0 and c.r <= 1.0, "COLOR.r ∈ [0,1]")
 			assert_true(c.g >= 0.0 and c.g <= 1.0, "COLOR.g ∈ [0,1]")
-			assert_true(c.b >= -0.20001 and c.b <= 1.00001, "COLOR.b(AO) ∈ [-0.2,1]")
+			assert_true(c.b >= 0.3999 and c.b <= 1.00001, "COLOR.b(AO) ∈ [0.4,1]")
 			assert_true(c.a >= 0.0 and c.a <= 1.0, "COLOR.a(tint) ∈ [0,1]")
 
 func test_uv_cells() -> void:
@@ -653,12 +653,12 @@ func test_edge_rim_ao_interior_unchanged() -> void:
 	var res := _build(vox, pal, _border(0))
 	assert_eq(res["faces"], recs.size(), "build 面数 = scan 记录数（AO 改动不改面数）")
 	var cols: PackedColorArray = res["solid"][Mesh.ARRAY_COLOR]
-	var has_02 := false
 	var has_06 := false
+	var has_08 := false
 	for c in cols:
-		has_02 = has_02 or absf(c.b - 0.2) < 0.001
 		has_06 = has_06 or absf(c.b - 0.6) < 0.001
-	assert_true(has_02 and has_06, "b 通道含 0.2（s=2）与 0.6（s=1）")
+		has_08 = has_08 or absf(c.b - 0.8) < 0.001
+	assert_true(has_06 and has_08, "b 通道含 0.6（s=2）与 0.8（s=1）")
 
 func test_edge_rim_ao_faces_unchanged() -> void:
 	var vox := PackedByteArray()
@@ -674,3 +674,69 @@ func test_edge_rim_ao_faces_unchanged() -> void:
 	bd[2].fill(1)
 	assert_eq(_build(vox, pal, bd)["faces"], 4, "+Y 边界也实心 → 顶面剔，余 4 面")
 	assert_eq(_build(vox, pal, _border(0))["faces"], 6, "四面全空 → 6 面")
+
+func _full_sky_light() -> Array:
+	var sky := PackedByteArray()
+	var blk := PackedByteArray()
+	sky.resize(CELLS)
+	sky.fill(15)
+	blk.resize(CELLS)
+	return [sky, blk]
+
+func _ao_levels(res: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for surf_name in ["solid", "decor"]:
+		var colors: PackedColorArray = res[surf_name][Mesh.ARRAY_COLOR]
+		for c in colors:
+			out[snappedf(c.b, 0.01)] = true
+	return out
+
+func test_ao_one_step_per_occluder() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	for x in range(5, 10):
+		for z in range(5, 10):
+			vox[_idx(x, 3, z)] = STONE
+	for p in [[7, 4, 7], [7, 5, 7], [8, 5, 7], [8, 4, 6], [8, 5, 6]]:
+		vox[_idx(p[0], p[1], p[2])] = STONE
+	var pal := _palette(false)
+	var light := _full_sky_light()
+	var res := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1],
+		_border(0), _light_borders(15)[0], _light_borders(15)[1])
+	var levels := _ao_levels(res)
+	assert_eq(levels.size(), 4, "AO 共四档，顶点色 b 取值 = %s" % str(levels.keys()))
+	for want in [1.0, 0.8, 0.6, 0.4]:
+		assert_true(levels.has(want), "AO 档 %.1f 出现（1 − 0.2 × 遮挡数）" % want)
+	assert_false(levels.has(0.2), "双遮挡不再落到 0.2")
+	assert_false(levels.has(-0.2), "三遮挡不再为负")
+
+func _box_light_min(res: Dictionary, lo: Vector3, hi: Vector3, side_only: bool) -> float:
+	var verts: PackedVector3Array = res["solid"][Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = res["solid"][Mesh.ARRAY_NORMAL]
+	var cols: PackedColorArray = res["solid"][Mesh.ARRAY_COLOR]
+	var m := 1.0
+	for i in range(verts.size()):
+		var v: Vector3 = verts[i]
+		if v.x < lo.x - 0.001 or v.x > hi.x + 0.001 or v.y < lo.y - 0.001 or v.y > hi.y + 0.001 \
+				or v.z < lo.z - 0.001 or v.z > hi.z + 0.001:
+			continue
+		if side_only and absf(norms[i].y) > 0.5:
+			continue
+		m = minf(m, maxf(cols[i].r, cols[i].g) * cols[i].b)
+	return m
+
+func test_trunk_on_ground_keeps_light() -> void:
+	var vox := PackedByteArray()
+	vox.resize(CELLS)
+	for x in range(5, 10):
+		for z in range(5, 10):
+			vox[_idx(x, 3, z)] = STONE
+			vox[_idx(x, 7, z)] = STONE
+	for y in range(4, 7):
+		vox[_idx(7, y, 7)] = STONE
+	var pal := _palette(false)
+	var light := _full_sky_light()
+	var res := Mesher.build(vox, pal["opaque"], pal["solid"], pal["tint"], pal["cell"], light[0], light[1],
+		_border(0), _light_borders(15)[0], _light_borders(15)[1])
+	assert_almost_eq(_box_light_min(res, Vector3(7, 4, 7), Vector3(8, 7, 8), true), 0.6, 0.001,
+		"天光全满时树干侧面顶点光 = 0.6（立于地面的两遮挡角）")

@@ -11,13 +11,15 @@
 
 - 2026-12-15（多群系视觉 / 图集 512 / 动画贴图 / 地表花草 / 天气 / 选中框）：① **cross 格坐标解码修正**。体素序是 `x + 16·(z + 16·y)`，此前 cross 循环把商里的 y、z 读反，所有 cross 方块（花草、枯木、树苗、火把、火、轨道）都被画在 `(x, z, y)`——花草悬空、火焰不可见。既有用例用的是对称格 (8,8,8)，看不出交换；新增非对称格用例 `test_cross_kind_geometry_asymmetric_cell`（格 x=3, y=8, z=11），bridge fixture 已重生成。顶点属性与索引绕序不变。② **区段着色查找表**：shader 新增 `biome_lut: sampler2D`，顶点阶段按区段原点算键并探查，草 / 叶 / 水三色经 varying 进片元；`tint_colors[1..3]` 退为查不到时的缺省（见「shader 承诺」）。③ **动画三组对称 uniform**：`lava_anim / lava_frame`、`fire_anim / fire_frame` 与水的同构，三组依次套用、互不干扰。vanilla 图集升到 32×32 格（512×512）。`build()` 签名、`scan()` 与桥协议不变。
 
+- 2026-12-17（AO 计数修正）：`COLOR.b` 的遮挡数改为每个邻格只计一次（见下表 COLOR.b）。此前 W0-06 参考网格器的 `_ao_solids` 沿两条切向轴各循环一遍，把每个遮挡格数了两次，优化版为与它逐顶点相等而沿用，`VERTEX_CONTRACT` 也照实写成「s = 2 × 三邻固体数，最暗 = −0.2」，四档实际是 1 / 0.6 / 0.2 / −0.2。片元光 = max(方块光, 天光 × sky_factor) × COLOR.b：树冠下的树干多数顶点落在 0.2 档（天光 13/15 时片元光 0.17，深色树皮肉眼看是黑），三个遮挡格时 −0.2 被顶点色钳成 0（纯黑）。参考网格器（`tests/unit/helpers/reference_mesher.gd`）与 `tools/bench_meshing.gd` 的 `_ao_solids` 同步改正，bridge fixture 已重生成；`build()` 签名、顶点属性布局、`scan()` 与桥协议不变，只有 COLOR.b 的数值变了（所有内角与贴地的底边整体变亮一档）。AO 计数在 `internal/chunk_mesher.gd`、参考网格器、`tools/bench_meshing.gd` 三处各有一份，改口径必须三处同改。
+
 | 属性 | 类型 | 语义与范围 |
 |---|---|---|
 | POSITION | Vector3 | 区段局部坐标，分量 ∈ [0,16]（整数角点，区段原点见下） |
 | NORMAL | Vector3 | 6 常量之一（±X/±Y/±Z 轴向单位向量） |
 | COLOR.r | float | 面朝向邻格的方块光 block/15 ∈ [0,1] |
 | COLOR.g | float | 面朝向邻格的几何天光 sky/15 ∈ [0,1]（邻格越界 → `sky_border / block_border[f·256 + u + 16·v]`） |
-| COLOR.b | float | AO ∈ [-0.2,1] = 1 − 0.2 × s，s = 2 × 三邻固体数（与 W0-06 参考网格器逐顶点相等所要求的口径；参考实现把三邻计数重复累加一次，故最暗 = −0.2） |
+| COLOR.b | float | AO ∈ [0.4,1] = 1 − 0.2 × s，s = 角点的三邻固体数：面法向邻层里该角点两条边上的邻格与对角邻格，**每格只计一次**（s = 0..3 → 1 / 0.8 / 0.6 / 0.4）；固体判定同 border 口径（邻格 opaque，见下）。Godot 按 8 位落 mesh，负值会被钳成 0，AO 不得为负 |
 | COLOR.a | float | 票 R2-08 起：**着色类 / 8**（0 不着色、1/8 grass、2/8 foliage、3/8 water；shader 解码 kind = floor(a·8 + 0.5)，乘 `tint_colors[kind]`，kind ≥ tint_count 不着色）。取值 = 该 def 该面的着色类（`opts.tint_face` 0 / 1 / 2 / 3）；类 0 → a = 0。Godot 把顶点色按 8 位落 mesh（RGBA8）：k/8 → round(32k/255)，floor(·8+0.5) 仍精确还原，故**不得**在 a 里编码高于 ~3 位的量（24 位 RGB 编码实测被量化破坏）。着色表缺省时回退旧口径 pal_tint[idx] ∈ {0,1}（1 → kind 8 ≥ tint_count → 不着色） |
 | TEX_UV | Vector2 | 图集归一化坐标 = (格起点像素 + 0.5 + frac × 15) / (atlas_grid × 16)；frac 为角点在面 u/v 轴上的 0/1（票 R2-02 取向：侧面 v 翻转、+X / −Z 面 u 翻转 → 贴图对观察者正立不镜像；±Y 面不翻） |
 | TANGENT 等 | — | 不输出（ARRAY_MAX 长数组其余槽为 null） |

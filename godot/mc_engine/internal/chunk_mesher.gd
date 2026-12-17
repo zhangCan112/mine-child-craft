@@ -441,7 +441,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 					uv_v = _box_uv(uv_v, cu_px, cv_px, inv_atlas)
 				sv[w] = pos
 				sn[w] = nrm
-				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
+				scol[w] = Color(bl, skl, 1.0 - AO_STEP * float(s), tint)
 				suv[w] = uv_v
 				w += 1
 			sidx[icur] = base
@@ -465,7 +465,7 @@ static func emit(recs: PackedInt32Array, vox: PackedByteArray, pal_tint: PackedB
 					uv_v = _box_uv(uv_v, cu_px, cv_px, inv_atlas)
 				dv[dw] = pos
 				dn[dw] = nrm
-				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s * 2), tint)
+				dcol[dw] = Color(bl, skl, 1.0 - AO_STEP * float(s), tint)
 				duv[dw] = uv_v
 				dw += 1
 			didx[dicur] = base

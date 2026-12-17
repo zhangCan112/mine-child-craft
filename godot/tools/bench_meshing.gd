@@ -299,21 +299,19 @@ func _ao_solids(v: PackedByteArray, x: int, y: int, z: int, nrm: Vector3, corner
 	var ox := x + nrm.x
 	var oy := y + nrm.y
 	var oz := z + nrm.z
-	var count := 0
+	var axes: Array[int] = []
 	for a in range(3):
-		if nrm[a] != 0:
-			continue
-		var d1 := Vector3.ZERO
-		d1[a] = 1 if corner[a] == 1 else -1
-		var d2 := Vector3.ZERO
-		var b := (a + 1) % 3
-		while nrm[b] != 0:
-			b = (b + 1) % 3
-		d2[b] = 1 if corner[b] == 1 else -1
-		if _is_solid(v, ox + d1.x, oy + d1.y, oz + d1.z):
-			count += 1
-		if _is_solid(v, ox + d2.x, oy + d2.y, oz + d2.z):
-			count += 1
-		if _is_solid(v, ox + d1.x + d2.x, oy + d1.y + d2.y, oz + d1.z + d2.z):
-			count += 1
+		if nrm[a] == 0:
+			axes.append(a)
+	var d1 := Vector3.ZERO
+	d1[axes[0]] = 1 if corner[axes[0]] == 1 else -1
+	var d2 := Vector3.ZERO
+	d2[axes[1]] = 1 if corner[axes[1]] == 1 else -1
+	var count := 0
+	if _is_solid(v, ox + d1.x, oy + d1.y, oz + d1.z):
+		count += 1
+	if _is_solid(v, ox + d2.x, oy + d2.y, oz + d2.z):
+		count += 1
+	if _is_solid(v, ox + d1.x + d2.x, oy + d1.y + d2.y, oz + d1.z + d2.z):
+		count += 1
 	return count

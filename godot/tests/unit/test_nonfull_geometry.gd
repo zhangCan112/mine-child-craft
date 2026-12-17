@@ -210,7 +210,7 @@ func _check_contract(surf: Array, label: String) -> void:
 		var c := cols[i]
 		assert_true(c.r >= 0.0 and c.r <= 1.0, "%s COLOR.r ∈ [0,1]" % label)
 		assert_true(c.g >= 0.0 and c.g <= 1.0, "%s COLOR.g ∈ [0,1]" % label)
-		assert_true(c.b >= -0.20001 and c.b <= 1.00001, "%s COLOR.b ∈ [-0.2,1]" % label)
+		assert_true(c.b >= 0.3999 and c.b <= 1.00001, "%s COLOR.b ∈ [0.4,1]" % label)
 		assert_true(c.a >= 0.0 and c.a <= 1.0, "%s COLOR.a ∈ [0,1]" % label)
 		assert_true(uvs[i].x >= 0.0 and uvs[i].x <= 1.0 and uvs[i].y >= 0.0 and uvs[i].y <= 1.0,
 			"%s UV ∈ [0,1]" % label)

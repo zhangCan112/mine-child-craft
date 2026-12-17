@@ -71,22 +71,20 @@ static func _ao_solids(v: PackedByteArray, x: int, y: int, z: int, nrm: Vector3,
 	var ox := x + int(nrm.x)
 	var oy := y + int(nrm.y)
 	var oz := z + int(nrm.z)
-	var count := 0
+	var axes: Array[int] = []
 	for a in range(3):
-		if nrm[a] != 0:
-			continue
-		var d1 := Vector3.ZERO
-		d1[a] = 1 if corner[a] == 1 else -1
-		var d2 := Vector3.ZERO
-		var b := (a + 1) % 3
-		while nrm[b] != 0:
-			b = (b + 1) % 3
-		d2[b] = 1 if corner[b] == 1 else -1
-		if not _is_edge(v, ox + int(d1.x), oy + int(d1.y), oz + int(d1.z)) and _is_solid(v, ox + int(d1.x), oy + int(d1.y), oz + int(d1.z)):
-			count += 1
-		if not _is_edge(v, ox + int(d2.x), oy + int(d2.y), oz + int(d2.z)) and _is_solid(v, ox + int(d2.x), oy + int(d2.y), oz + int(d2.z)):
-			count += 1
-		if not _is_edge(v, ox + int(d1.x + d2.x), oy + int(d1.y + d2.y), oz + int(d1.z + d2.z)) and _is_solid(v, ox + int(d1.x + d2.x), oy + int(d1.y + d2.y), oz + int(d1.z + d2.z)):
+		if nrm[a] == 0:
+			axes.append(a)
+	var d1 := Vector3.ZERO
+	d1[axes[0]] = 1 if corner[axes[0]] == 1 else -1
+	var d2 := Vector3.ZERO
+	d2[axes[1]] = 1 if corner[axes[1]] == 1 else -1
+	var count := 0
+	for d: Vector3 in [d1, d2, d1 + d2]:
+		var px := ox + int(d.x)
+		var py := oy + int(d.y)
+		var pz := oz + int(d.z)
+		if not _is_edge(v, px, py, pz) and _is_solid(v, px, py, pz):
 			count += 1
 	return count
 
