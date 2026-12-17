@@ -48,14 +48,14 @@ position = Vector3(0.005, 0.309, -0.357)
 rotation = Vector3(0, 0, 1.187)
 
 [node name="HoldBow" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.248, 0.121, -0.304)
-rotation = Vector3(0, 0, 0.785)
-scale = Vector3(2.15, 2.15, 2.15)
+position = Vector3(0.308, 0.154, -0.254)
+rotation = Vector3(-0.145, -1.221, 0.904)
+scale = Vector3(2.3, 2.3, 2.3)
 
 [node name="HoldBowDraw" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.39, 0.155, -0.208)
-rotation = Vector3(0, 0, 0.733)
-scale = Vector3(2.8, 2.8, 2.8)
+position = Vector3(0.194, 0.26, -0.168)
+rotation = Vector3(-0.145, -1.221, 0.904)
+scale = Vector3(2.6, 2.6, 2.6)
 
 [node name="HoldCrossbow" type="Node3D" parent="Viewport/Hand"]
 position = Vector3(0.04, 0.2, -0.31)
@@ -95,9 +95,9 @@ position = Vector3(-0.005, 0.309, -0.357)
 rotation = Vector3(0, 0, -1.187)
 
 [node name="HoldBow" type="Node3D" parent="Viewport/LeftHand"]
-position = Vector3(-0.248, 0.121, -0.304)
-rotation = Vector3(0, 0, -0.785)
-scale = Vector3(2.15, 2.15, 2.15)
+position = Vector3(-0.308, 0.154, -0.254)
+rotation = Vector3(-0.145, 1.221, -0.904)
+scale = Vector3(2.3, 2.3, 2.3)
 
 [node name="HoldCrossbow" type="Node3D" parent="Viewport/LeftHand"]
 position = Vector3(-0.04, 0.2, -0.31)

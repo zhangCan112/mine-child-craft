@@ -244,6 +244,8 @@ func test_bow_idle_and_draw_states() -> void:
 	assert_false(idle.is_equal_approx(draw), "弓放松与拉弓锚点不同")
 	assert_gt(idle.basis.get_scale().x, 2.0, "弓放大接近原版")
 	assert_gt(draw.basis.get_scale().x, idle.basis.get_scale().x, "拉弓更近更大")
+	assert_gt(absf(idle.basis.get_euler().y), 1.0, "弓面侧立朝前而非平贴屏幕")
+	assert_gt(absf(draw.basis.get_euler().y), 1.0, "满弓仍朝前")
 	_slot(0, &"minecraft:bow", 1)
 	_player._use_charge_ticks = 0
 	_held._refresh()
