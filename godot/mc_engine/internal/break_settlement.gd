@@ -4,17 +4,23 @@ const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Enchant := preload("res://mc_engine/internal/enchant_engine.gd")
 
 static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause: StringName,
-		creative := false) -> Array:
+		creative := false, drops_cb: Callable = Callable(), xp_cb: Callable = Callable()) -> Array:
 	if creative:
 		return []
 	if cause == &"player_break" and _is_marked_creative(world):
 		return []
-	world._ensure_rng()
-	var drops := _default_drops(old)
-	if Mc.hooks != null:
+	var drops: Variant = null
+	var have := false
+	if drops_cb.is_valid():
+		drops = drops_cb.call(old, tool, cause)
+		have = true
+	elif Mc.hooks != null:
 		var cb := Mc.hooks.get_hook(&"block_drops")
 		if cb.is_valid():
 			drops = cb.call(old, tool, cause)
+			have = true
+	if not have:
+		drops = _default_drops(old)
 	var out: Array = []
 	if drops is Array:
 		for d_v in drops:
@@ -24,17 +30,19 @@ static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause
 			if d.is_empty():
 				continue
 			out.append(d)
+			world._ensure_rng()
 			var e := Mc.entities.spawn(&"mc:item", _Topo.cell_center(pos), {
 				"stack": {"item_id": d.item_id, "count": d.count, "data": d.data.duplicate()},
 			})
 			if e != null:
 				e._v = Vector3(world._rng.randf_range(-0.1, 0.1), 0.2, world._rng.randf_range(-0.1, 0.1))
-	if Mc.hooks != null:
-		var xcb := Mc.hooks.get_hook(&"xp_reward")
-		if xcb.is_valid():
-			var xp := int(xcb.call({"block": pos, "state": old}, {"tool": tool}))
-			if xp > 0:
-				Mc.entities.spawn(&"mc:xp_orb", _Topo.cell_center(pos), {"value": xp})
+	var xcb: Callable = xp_cb
+	if not xcb.is_valid() and Mc.hooks != null:
+		xcb = Mc.hooks.get_hook(&"xp_reward")
+	if xcb.is_valid():
+		var xp := int(xcb.call({"block": pos, "state": old}, {"tool": tool}))
+		if xp > 0:
+			Mc.entities.spawn(&"mc:xp_orb", _Topo.cell_center(pos), {"value": xp})
 	return out
 
 static func _default_drops(old: McBlockState) -> Array:

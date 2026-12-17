@@ -9,6 +9,9 @@ const _CROSS_INSET: float = 0.146
 const _FACE_NORMAL: Array[Vector3] = [
 	Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0),
 	Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+const _FACE_OFF: Array[Vector3i] = [
+	Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+	Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 const _FACE_SLOT: Array[StringName] = [&"side", &"side", &"top", &"bottom", &"side", &"side"]
 const _UV_FLIP_U: Array[bool] = [true, false, false, false, false, true]
 const _UV_FLIP_V: Array[bool] = [true, true, false, false, true, true]
@@ -19,16 +22,20 @@ const _FACE_CORNERS: Array = [
 	[[0, 0, 0, 0, 0], [1, 0, 0, 1, 0], [1, 0, 1, 1, 1], [0, 0, 1, 0, 1]],
 	[[1, 0, 1, 1, 0], [1, 1, 1, 1, 1], [0, 1, 1, 0, 1], [0, 0, 1, 0, 0]],
 	[[0, 0, 0, 0, 0], [0, 1, 0, 0, 1], [1, 1, 0, 1, 1], [1, 0, 0, 1, 0]]]
-const _QUAD_INDEX: Array[int] = [0, 3, 2, 0, 2, 1]
 const _CROSS_UVS: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
-const _CROSS_FRONT: Array[int] = [0, 2, 3, 0, 1, 2]
-const _CROSS_BACK: Array[int] = [4, 7, 6, 4, 6, 5]
+const _MAT_PARAMS: Array[StringName] = [&"atlas", &"sky_factor", &"night_vision",
+	&"ambient_light", &"tint_colors", &"tint_count", &"biome_lut", &"alpha_scissor"]
+
+static var _corner3: Array = []
+static var _cross_geo: Array = []
+static var _tpl_atlas: Variant = null
+static var _tpl_tints: Variant = null
+static var _tpl_defs: Dictionary = {}
 
 var _duration: float = 0.8
 var fall_dir: Vector3 = Vector3(1, 0, 0)
 var fall_axis: Vector3 = Vector3(0, 0, -1)
 var _cells: Array[Vector3i] = []
-var _mesh_inst: MeshInstance3D = null
 var _mesh: ArrayMesh = null
 var _fade_mat: ShaderMaterial = null
 var _proxy_mat: StandardMaterial3D = null
@@ -50,7 +57,6 @@ func setup(origin: Vector3i, members: Array) -> void:
 		mi.mesh = mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-		_mesh_inst = mi
 		_mesh = mesh
 		return
 	var mm := MultiMesh.new()
@@ -123,17 +129,92 @@ func _rule_seconds() -> float:
 			return float(cb.call(&"tree_fall_seconds", 0.8))
 	return 0.8
 
-func _entry_of(atlas_map: Dictionary, def_id: StringName) -> Variant:
-	var entry_v: Variant = atlas_map.get(def_id, atlas_map.get(String(def_id), null))
-	if entry_v is Dictionary:
-		return entry_v
-	return null
+func _corner_tables() -> Array:
+	if _corner3.is_empty():
+		for f in range(6):
+			var row: Array = []
+			for k in range(4):
+				var c: Array = _FACE_CORNERS[f][k]
+				row.append(Vector3(float(c[0]), float(c[1]), float(c[2])))
+			_corner3.append(row)
+	return _corner3
 
-func _rect_of(entry: Dictionary, key: StringName) -> Variant:
-	var rect_v: Variant = entry.get(String(key), entry.get(key, null))
-	if rect_v is Array and (rect_v as Array).size() == 4:
-		return rect_v
-	return null
+func _cross_tables() -> Array:
+	if _cross_geo.is_empty():
+		var lo := _CROSS_INSET
+		var hi := 1.0 - _CROSS_INSET
+		var up := Vector3(0, 1, 0)
+		var a1 := Vector3(lo, 0.0, lo)
+		var b1 := Vector3(hi, 0.0, hi)
+		var a2 := Vector3(hi, 0.0, lo)
+		var b2 := Vector3(lo, 0.0, hi)
+		for dg: Array in [[a1, b1, Vector3(1, 0, -1).normalized()],
+				[a2, b2, Vector3(1, 0, 1).normalized()]]:
+			var a: Vector3 = dg[0]
+			var b: Vector3 = dg[1]
+			var nm: Vector3 = dg[2]
+			_cross_geo.append([a, b, b + up, a + up, a, b, b + up, a + up,
+				nm, nm, nm, nm, -nm, -nm, -nm, -nm])
+	return _cross_geo
+
+func _tint_of(tint_face: Dictionary, def_id: StringName, face: int) -> float:
+	var tf: Variant = tint_face.get(def_id)
+	if tf is PackedInt32Array and (tf as PackedInt32Array).size() == 6:
+		var kind: int = (tf as PackedInt32Array)[face]
+		if kind > 0 and kind < 8:
+			return float(kind) / _TINT_SCALE
+	return 0.0
+
+func _def_tpl(def_id: StringName, atlas_map: Dictionary, tint_face: Dictionary,
+		size: float, inv: float, span: float) -> Variant:
+	if not is_same(_tpl_atlas, atlas_map) or not is_same(_tpl_tints, tint_face):
+		_tpl_atlas = atlas_map
+		_tpl_tints = tint_face
+		_tpl_defs.clear()
+	if _tpl_defs.has(def_id):
+		return _tpl_defs[def_id]
+	var entry_v: Variant = atlas_map.get(def_id, atlas_map.get(String(def_id), null))
+	if not (entry_v is Dictionary):
+		_tpl_defs[def_id] = false
+		return false
+	var entry: Dictionary = entry_v
+	var tpl: Variant = false
+	var cross_v: Variant = entry.get("cross", entry.get(&"cross", null))
+	if cross_v is Array and (cross_v as Array).size() == 4:
+		var rect: Array = cross_v
+		var cu_px := (roundf(float(rect[0]) * size) + 0.5) * inv
+		var cv_px := (roundf(float(rect[1]) * size) + 0.5) * inv
+		var uvs: Array[Vector2] = []
+		for uv: Vector2 in _CROSS_UVS:
+			uvs.append(Vector2(cu_px + uv.x * span * inv, cv_px + uv.y * span * inv))
+		tpl = {"cross": true, "uvs": uvs, "tint": _tint_of(tint_face, def_id, 0)}
+	elif entry.get("side", entry.get(&"side", null)) is Array \
+			and entry.get("top", entry.get(&"top", null)) is Array \
+			and entry.get("bottom", entry.get(&"bottom", null)) is Array:
+		var faces: Array = []
+		for f in range(6):
+			var rect_v: Variant = entry.get(String(_FACE_SLOT[f]), entry.get(_FACE_SLOT[f], null))
+			if not (rect_v is Array) or (rect_v as Array).size() != 4:
+				faces.append(null)
+				continue
+			var rect: Array = rect_v
+			var u0_f := (roundf(float(rect[0]) * size) + 0.5) * inv
+			var u1_f := u0_f + span * inv
+			var v0_f := (roundf(float(rect[1]) * size) + 0.5) * inv
+			var v1_f := v0_f + span * inv
+			var u_lo := u1_f if _UV_FLIP_U[f] else u0_f
+			var u_hi := u0_f if _UV_FLIP_U[f] else u1_f
+			var v_a := v1_f if _UV_FLIP_V[f] else v0_f
+			var v_b := v0_f if _UV_FLIP_V[f] else v1_f
+			var corner_uvs: Array[Vector2] = []
+			for k in range(4):
+				var cu: int = int(_FACE_CORNERS[f][k][3])
+				var cv: int = int(_FACE_CORNERS[f][k][4])
+				corner_uvs.append(Vector2(u_lo if cu == 0 else u_hi, v_a if cv == 0 else v_b))
+			faces.append([corner_uvs, _tint_of(tint_face, def_id, f)])
+		tpl = {"cross": false, "faces": faces}
+	_tpl_defs[def_id] = tpl
+	return tpl
 
 func _fall_material(origin: Vector3i) -> ShaderMaterial:
 	if Mc.world == null:
@@ -143,11 +224,7 @@ func _fall_material(origin: Vector3i) -> ShaderMaterial:
 		return null
 	var mat := ShaderMaterial.new()
 	mat.shader = _FallShader
-	for u_v: Variant in _FallShader.get_shader_uniform_list():
-		var info: Dictionary = u_v
-		var uname := StringName(String(info["name"]))
-		if uname == &"fade" or uname == &"biome_org":
-			continue
+	for uname: StringName in _MAT_PARAMS:
 		var v: Variant = src.get_shader_parameter(uname)
 		if v != null:
 			mat.set_shader_parameter(uname, v)
@@ -171,56 +248,125 @@ func _build_mesh(origin: Vector3i) -> ArrayMesh:
 	var size := float(meta.get("size", 512.0))
 	var cell_px := float(meta.get("cell_px", 16.0))
 	var tint_face: Dictionary = mat.get_meta(&"tint_face") if mat.has_meta(&"tint_face") else {}
-	var entries: Array = []
-	for c: Vector3i in _cells:
-		var st := Mc.world.get_block(c)
-		if st == null or st.def_id == &"":
-			return null
-		var entry_v: Variant = _entry_of(atlas_map, st.def_id)
-		if entry_v == null:
-			return null
-		var entry: Dictionary = entry_v
-		var cross := _rect_of(entry, &"cross") != null
-		if not cross and (_rect_of(entry, &"side") == null or _rect_of(entry, &"top") == null
-				or _rect_of(entry, &"bottom") == null):
-			return null
-		entries.append({"cell": c, "entry": entry, "cross": cross, "def_id": st.def_id})
+	var inv := 1.0 / size
+	var span := cell_px - 1.0
+	var n := _cells.size()
 	var cell_set: Dictionary = {}
 	for c: Vector3i in _cells:
 		cell_set[c] = true
-	var buf := {"v": [], "n": [], "c": [], "uv": [], "i": []}
-	var inv := 1.0 / size
-	var span := cell_px - 1.0
-	for e_v: Variant in entries:
-		var e: Dictionary = e_v
-		var cell: Vector3i = e["cell"]
-		var entry: Dictionary = e["entry"]
-		var def_id: StringName = e["def_id"]
-		var bl := _light_of(cell)
-		if e["cross"]:
-			var rect: Array = _rect_of(entry, &"cross")
-			var tint := _tint(tint_face, def_id, 0)
-			_append_cross(buf, cell, rect, tint, bl, size, inv, span)
-			continue
-		for f in range(6):
-			var normal: Vector3 = _FACE_NORMAL[f]
-			var off := Vector3i(roundi(normal.x), roundi(normal.y), roundi(normal.z))
-			if cell_set.has(cell + off):
-				continue
-			var rect_v: Variant = _rect_of(entry, _FACE_SLOT[f])
-			if rect_v == null:
-				continue
-			var tint := _tint(tint_face, def_id, f)
-			_append_face(buf, cell, f, rect_v, tint, bl, size, inv, span)
-	if (buf["v"] as Array).is_empty():
+	var tpls: Array = []
+	tpls.resize(n)
+	var quads := 0
+	for i in range(n):
+		var c: Vector3i = _cells[i]
+		var st := Mc.world.get_block(c)
+		if st == null or st.def_id == &"":
+			return null
+		var tpl_v: Variant = _def_tpl(st.def_id, atlas_map, tint_face, size, inv, span)
+		if not (tpl_v is Dictionary):
+			return null
+		var tpl: Dictionary = tpl_v
+		tpls[i] = tpl
+		if tpl["cross"]:
+			quads += 4
+		else:
+			var faces: Array = tpl["faces"]
+			for f in range(6):
+				if faces[f] == null:
+					continue
+				if cell_set.has(c + _FACE_OFF[f]):
+					continue
+				quads += 1
+	if quads == 0:
 		return null
+	var nv := quads * 4
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	verts.resize(nv)
+	normals.resize(nv)
+	colors.resize(nv)
+	uvs.resize(nv)
+	indices.resize(quads * 6)
+	var corner3 := _corner_tables()
+	var origin3 := Vector3(position)
+	var vi := 0
+	var ii := 0
+	for i in range(n):
+		var c: Vector3i = _cells[i]
+		var tpl: Dictionary = tpls[i]
+		var base := Vector3(float(c.x), float(c.y), float(c.z)) - origin3
+		if tpl["cross"]:
+			var bl := float(Mc.world.get_block_light(c)) / 15.0
+			var col := Color(bl, 1.0, 1.0, float(tpl["tint"]))
+			var cuvs: Array = tpl["uvs"]
+			for dg: Array in _cross_tables():
+				for k in range(8):
+					verts[vi + k] = base + (dg[k] as Vector3)
+					normals[vi + k] = dg[8 + k]
+					colors[vi + k] = col
+					uvs[vi + k] = cuvs[k & 3]
+				indices[ii] = vi
+				indices[ii + 1] = vi + 2
+				indices[ii + 2] = vi + 3
+				indices[ii + 3] = vi
+				indices[ii + 4] = vi + 1
+				indices[ii + 5] = vi + 2
+				indices[ii + 6] = vi + 4
+				indices[ii + 7] = vi + 7
+				indices[ii + 8] = vi + 6
+				indices[ii + 9] = vi + 4
+				indices[ii + 10] = vi + 6
+				indices[ii + 11] = vi + 5
+				vi += 8
+				ii += 12
+			continue
+		var faces: Array = tpl["faces"]
+		for f in range(6):
+			var fe: Variant = faces[f]
+			if fe == null:
+				continue
+			var off: Vector3i = _FACE_OFF[f]
+			if cell_set.has(c + off):
+				continue
+			var bl := float(Mc.world.get_block_light(c + off)) / 15.0
+			var col := Color(bl, 1.0, 1.0, float(fe[1]))
+			var fuv: Array = fe[0]
+			var corners: Array = corner3[f]
+			var nrm: Vector3 = _FACE_NORMAL[f]
+			verts[vi] = base + (corners[0] as Vector3)
+			verts[vi + 1] = base + (corners[1] as Vector3)
+			verts[vi + 2] = base + (corners[2] as Vector3)
+			verts[vi + 3] = base + (corners[3] as Vector3)
+			normals[vi] = nrm
+			normals[vi + 1] = nrm
+			normals[vi + 2] = nrm
+			normals[vi + 3] = nrm
+			colors[vi] = col
+			colors[vi + 1] = col
+			colors[vi + 2] = col
+			colors[vi + 3] = col
+			uvs[vi] = fuv[0]
+			uvs[vi + 1] = fuv[1]
+			uvs[vi + 2] = fuv[2]
+			uvs[vi + 3] = fuv[3]
+			indices[ii] = vi
+			indices[ii + 1] = vi + 3
+			indices[ii + 2] = vi + 2
+			indices[ii + 3] = vi
+			indices[ii + 4] = vi + 2
+			indices[ii + 5] = vi + 1
+			vi += 4
+			ii += 6
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array(buf["v"])
-	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array(buf["n"])
-	arrays[Mesh.ARRAY_COLOR] = PackedColorArray(buf["c"])
-	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(buf["uv"])
-	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(buf["i"])
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var fmat := _fall_material(origin)
@@ -229,87 +375,3 @@ func _build_mesh(origin: Vector3i) -> ArrayMesh:
 	_fade_mat = fmat
 	mesh.surface_set_material(0, mat)
 	return mesh
-
-func _light_of(cell: Vector3i) -> float:
-	var best := Mc.world.get_block_light(cell)
-	for f in range(6):
-		var n: Vector3 = _FACE_NORMAL[f]
-		best = maxi(best, Mc.world.get_block_light(cell + Vector3i(roundi(n.x), roundi(n.y), roundi(n.z))))
-	return float(best) / 15.0
-
-func _tint(tint_face: Dictionary, def_id: StringName, face: int) -> float:
-	var tf: Variant = tint_face.get(def_id)
-	if tf is PackedInt32Array and (tf as PackedInt32Array).size() == 6:
-		var kind: int = (tf as PackedInt32Array)[face]
-		if kind > 0 and kind < 8:
-			return float(kind) / _TINT_SCALE
-	return 0.0
-
-func _append_face(buf: Dictionary, cell: Vector3i, f: int, rect_v: Variant, tint: float,
-		bl: float, size: float, inv: float, span: float) -> void:
-	var verts: Array = buf["v"]
-	var normals: Array = buf["n"]
-	var colors: Array = buf["c"]
-	var uvs: Array = buf["uv"]
-	var indices: Array = buf["i"]
-	var rect: Array = rect_v
-	var cu_px := roundf(float(rect[0]) * size)
-	var cv_px := roundf(float(rect[1]) * size)
-	var u0_f := (cu_px + 0.5) * inv
-	var u1_f := (cu_px + 0.5 + span) * inv
-	var v0_f := (cv_px + 0.5) * inv
-	var v1_f := (cv_px + 0.5 + span) * inv
-	var u_lo := u1_f if _UV_FLIP_U[f] else u0_f
-	var u_hi := u0_f if _UV_FLIP_U[f] else u1_f
-	var v_a := v1_f if _UV_FLIP_V[f] else v0_f
-	var v_b := v0_f if _UV_FLIP_V[f] else v1_f
-	var normal: Vector3 = _FACE_NORMAL[f]
-	var corners: Array = _FACE_CORNERS[f]
-	var base := verts.size()
-	var col := Color(bl, 1.0, 1.0, tint)
-	for k in range(4):
-		var c: Array = corners[k]
-		verts.append(Vector3(float(cell.x) + float(c[0]), float(cell.y) + float(c[1]),
-			float(cell.z) + float(c[2])) - position)
-		normals.append(normal)
-		colors.append(col)
-		uvs.append(Vector2(u_lo if int(c[3]) == 0 else u_hi, v_a if int(c[4]) == 0 else v_b))
-	for i: int in _QUAD_INDEX:
-		indices.append(base + i)
-
-func _append_cross(buf: Dictionary, cell: Vector3i, rect_v: Variant, tint: float, bl: float,
-		size: float, inv: float, span: float) -> void:
-	var verts: Array = buf["v"]
-	var normals: Array = buf["n"]
-	var colors: Array = buf["c"]
-	var uvs: Array = buf["uv"]
-	var indices: Array = buf["i"]
-	var rect: Array = rect_v
-	var cu_px := roundf(float(rect[0]) * size)
-	var cv_px := roundf(float(rect[1]) * size)
-	var lo := _CROSS_INSET
-	var hi := 1.0 - _CROSS_INSET
-	var origin := Vector3(float(cell.x), float(cell.y), float(cell.z)) - position
-	var a1 := Vector3(lo, 0.0, lo)
-	var b1 := Vector3(hi, 0.0, hi)
-	var a2 := Vector3(hi, 0.0, lo)
-	var b2 := Vector3(lo, 0.0, hi)
-	var diags := [[a1, b1, Vector3(1, 0, -1).normalized()], [a2, b2, Vector3(1, 0, 1).normalized()]]
-	var col := Color(bl, 1.0, 1.0, tint)
-	var up := Vector3(0, 1, 0)
-	for dg: Array in diags:
-		var a: Vector3 = dg[0]
-		var b: Vector3 = dg[1]
-		var nm: Vector3 = dg[2]
-		var base := verts.size()
-		var pts := [a, b, b + up, a + up, a, b, b + up, a + up]
-		for k in range(8):
-			verts.append(origin + pts[k])
-			normals.append(nm if k < 4 else -nm)
-			colors.append(col)
-			var uv: Vector2 = _CROSS_UVS[k % 4]
-			uvs.append(Vector2((cu_px + 0.5 + uv.x * span) * inv, (cv_px + 0.5 + uv.y * span) * inv))
-		for k: int in _CROSS_FRONT:
-			indices.append(base + k)
-		for k: int in _CROSS_BACK:
-			indices.append(base + k)

@@ -190,9 +190,10 @@ func _ready() -> void:
 	if def == null:
 		def = McEntityDef.new()
 	_health = _max_hp()
-	var doors := _DoorOpener.new(self)
-	if doors.setup():
-		_door_opener = doors
+	if def.kind == &"mob":
+		var doors := _DoorOpener.new(self)
+		if doors.setup():
+			_door_opener = doors
 	if def.kind == &"item" or def.kind == &"xp_orb":
 		collision_layer = McEntities.LAYER_ITEM
 	elif def.kind == &"projectile":

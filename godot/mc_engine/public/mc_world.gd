@@ -502,23 +502,30 @@ func _flush_edits() -> void:
 	var has_fluid_rules: bool = not fluid_rules.is_empty()
 	var group_cb: Callable = Mc.hooks.get_hook(&"break_group") if Mc.hooks != null else Callable()
 	var has_group_cb: bool = group_cb.is_valid()
+	var drops_cb: Callable = Mc.hooks.get_hook(&"block_drops") if Mc.hooks != null else Callable()
+	var xp_cb: Callable = Mc.hooks.get_hook(&"xp_reward") if Mc.hooks != null else Callable()
 	var empty_tool := McStack.new()
+	var empty_state := McBlockState.new()
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
 		var tool: McStack = e.get("tool", null)
 		if e.cause == &"player_break" or e.cause == &"entity" or e.cause == &"explosion":
 			if tool == null:
 				tool = empty_tool
-			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause)
+			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause,
+				false, drops_cb, xp_cb)
 			if has_group_cb and not bool(e.get("group", false)):
 				var members: Array = _expand_group(e, group_cb)
 				if not members.is_empty():
 					Mc.events.emit(&"block_group_broken", [e.pos, members, e.cause])
+					var member_set: Dictionary = {}
+					for p: Vector3i in members:
+						member_set[p] = true
 					var base: int = _pending_edits.size()
 					for p: Vector3i in members:
-						self.edit(p, McBlockState.new(), e.cause)
+						self.edit(p, empty_state, e.cause)
 					for i in range(base, _pending_edits.size()):
-						if members.has(_pending_edits[i].pos):
+						if member_set.has(_pending_edits[i].pos):
 							_pending_edits[i]["group"] = true
 							_pending_edits[i]["tool"] = tool
 			if e.cause == &"player_break" and not bool(e.get("group", false)):
@@ -528,7 +535,7 @@ func _flush_edits() -> void:
 				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
 			if not bool(e.get("group", false)):
 				for twin: Vector3i in _twin_of(e.pos, e.old):
-					edit(twin, McBlockState.new(), &"pack")
+					edit(twin, empty_state, &"pack")
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
 		if e.old.def_id != e.new.def_id:
@@ -550,6 +557,8 @@ func _twin_of(pos: Vector3i, old: McBlockState) -> Array:
 		return []
 	var def := old.def()
 	if def == null:
+		return []
+	if def.properties.is_empty() or not def.properties.has(&"half"):
 		return []
 	var other_half := ""
 	var offset := _BlockUpdates.twin_offset(def, old)
@@ -576,6 +585,7 @@ func _expand_group(e: Dictionary, cb_in: Callable = Callable()) -> Array:
 	if not (raw is Array):
 		return []
 	var members: Array = []
+	var seen: Dictionary = {}
 	for v: Variant in raw:
 		if not (v is Vector3i):
 			continue
@@ -588,8 +598,9 @@ func _expand_group(e: Dictionary, cb_in: Callable = Callable()) -> Array:
 			continue
 		if get_block(p).is_air():
 			continue
-		if members.has(p):
+		if seen.has(p):
 			continue
+		seen[p] = true
 		members.append(p)
 	return members
 
@@ -935,11 +946,16 @@ func _containers_decode(data: Dictionary) -> Dictionary:
 	return out
 
 func get_block_light(pos: Vector3i) -> int:
-	var sec = _section_for_read(pos)
+	var py: int = pos.y
+	if py < _WorldTopology._MIN_Y or py >= _WorldTopology._MIN_Y + _WorldTopology._WORLD_H:
+		return 0
+	var col = _columns.get(Vector2i(pos.x >> 4, pos.z >> 4))
+	if col == null:
+		return 0
+	var sec = col.sections[(py - _WorldTopology._MIN_Y) >> 4]
 	if sec == null:
 		return 0
-	var i := _cell_index(pos)
-	return sec.block_light[i]
+	return sec.block_light[(pos.x & 15) + 16 * ((pos.z & 15) + 16 * ((py - _WorldTopology._MIN_Y) & 15))]
 
 func _cached_sky_factor() -> float:
 	var t_now: int = int(Mc.clock.tick_count)

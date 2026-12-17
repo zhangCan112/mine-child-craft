@@ -38,13 +38,23 @@ func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null, limit_in:
 		var p := pos + off
 		if not _Topo.in_world(p.y):
 			continue
-		if _seen(p, pos):
-			continue
-		if _queue.size() >= limit:
-			return
-		var froms: Dictionary = _queued.get(p, {})
-		froms[pos] = true
-		_queued[p] = froms
+		var froms_v: Variant = _queued.get(p)
+		if froms_v is Vector3i:
+			if froms_v == pos:
+				continue
+			if _queue.size() >= limit:
+				return
+			_queued[p] = [froms_v, pos]
+		elif froms_v is Array:
+			if (froms_v as Array).has(pos):
+				continue
+			if _queue.size() >= limit:
+				return
+			(froms_v as Array).append(pos)
+		else:
+			if _queue.size() >= limit:
+				return
+			_queued[p] = pos
 		_queue.append({"pos": p, "from": pos, "from_state": from_state})
 
 func process_tick() -> void:
@@ -67,9 +77,12 @@ func process_tick() -> void:
 			_notify_neighbor(cb, pos, from, from_state)
 
 func _seen(p: Vector3i, from: Vector3i) -> bool:
-	if not _queued.has(p):
-		return false
-	return (_queued[p] as Dictionary).has(from)
+	var v: Variant = _queued.get(p)
+	if v is Vector3i:
+		return v == from
+	if v is Array:
+		return (v as Array).has(from)
+	return false
 
 func _limit() -> int:
 	var v: int = int(_Rule.value(&"neighbor_update_limit"))

@@ -70,7 +70,11 @@ func emit(event: StringName, args: Array = []) -> void:
 	if not _EVENT_SET.has(event):
 		_check_name(event, "McEvents.emit")
 	var subs_v: Variant = _subs.get(event)
-	if subs_v == null or (subs_v as Array).is_empty():
+	if subs_v == null:
+		return
+	var arr: Array = subs_v
+	var n := arr.size()
+	if n == 0:
 		return
 	var d := int(_depth.get(event, 0))
 	if d + 1 > MAX_DEPTH:
@@ -78,15 +82,22 @@ func emit(event: StringName, args: Array = []) -> void:
 		push_error(_last_error)
 		return
 	_depth[event] = d + 1
-	var snapshot: Array = (subs_v as Array).duplicate()
-	for s in snapshot:
-		var cb: Callable = s.handler
-		if not cb.is_valid():
-			push_warning("McEvents.emit：事件 %s 订阅 %d 的 handler 已失效，跳过" % [event, s.id])
-			continue
-		if s.once:
-			_off(s.id)
-		cb.callv(args)
+	if n == 1 and not bool(arr[0].once):
+		var cb0: Callable = arr[0].handler
+		if cb0.is_valid():
+			cb0.callv(args)
+		else:
+			push_warning("McEvents.emit：事件 %s 订阅 %d 的 handler 已失效，跳过" % [event, arr[0].id])
+	else:
+		var snapshot: Array = arr.duplicate()
+		for s in snapshot:
+			var cb: Callable = s.handler
+			if not cb.is_valid():
+				push_warning("McEvents.emit：事件 %s 订阅 %d 的 handler 已失效，跳过" % [event, s.id])
+				continue
+			if s.once:
+				_off(s.id)
+			cb.callv(args)
 	if d == 0:
 		_depth.erase(event)
 	else:

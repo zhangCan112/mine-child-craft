@@ -58,6 +58,8 @@ var _rng: RandomNumberGenerator = null
 
 var _loot: Dictionary = {}
 
+var _loot_sn: Dictionary = {}
+
 var _entity_loot: Dictionary = {}
 
 var _furnaces: Dictionary = {}
@@ -111,6 +113,9 @@ func _setup() -> void:
 	var loot_res: Variant = load("res://packs/vanilla/loot/blocks.json")
 	if loot_res is JSON and (loot_res as JSON).data is Dictionary:
 		_loot = (loot_res as JSON).data
+		_loot_sn = {}
+		for lk: Variant in _loot.keys():
+			_loot_sn[StringName(String(lk))] = _loot[lk]
 	else:
 		push_error("vanilla: loot/blocks.json 加载失败，掉落回缺省 [自身物品]")
 	_break_handle = Mc.hooks.set_hook(&"break_ticks", _on_break_ticks)
@@ -238,6 +243,7 @@ func _teardown() -> void:
 	_m7_use_block_handle = -1
 	_clear_fall_nodes()
 	_loot = {}
+	_loot_sn = {}
 	_entity_loot = {}
 	_rng = null
 	for pos_v: Variant in _scheduled.keys():
@@ -512,7 +518,7 @@ func _on_block_drops(state: McBlockState, tool: McStack, cause: StringName) -> A
 	var def := state.def() if state != null else null
 	if def == null or state.is_air():
 		return []
-	var entry_v: Variant = _loot.get(String(state.def_id))
+	var entry_v: Variant = _loot_sn.get(state.def_id)
 	if not (entry_v is Dictionary):
 		return _self_drop(def.id)
 	var entry: Dictionary = entry_v
@@ -607,7 +613,7 @@ func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
 	if not (state_v is McBlockState):
 		return 0
 	var state: McBlockState = state_v
-	var entry_v: Variant = _loot.get(String(state.def_id))
+	var entry_v: Variant = _loot_sn.get(state.def_id)
 	if not (entry_v is Dictionary):
 		return 0
 	var xp_v: Variant = (entry_v as Dictionary).get("xp")
@@ -832,8 +838,10 @@ func _loot_rng() -> RandomNumberGenerator:
 	return _rng
 
 func _is_furnace(st: McBlockState) -> bool:
-	return st != null and not st.is_air() and st.def() != null \
-		and (st.def() as McBlockDef).screen == &"furnace"
+	if st == null or st.is_air():
+		return false
+	var d := st.def()
+	return d != null and d.screen == &"furnace"
 
 func _on_furnace_block_edited(pos: Vector3i, old: McBlockState, new: McBlockState,
 		_cause: StringName) -> void:
@@ -986,58 +994,62 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 func _on_entity_spawned(e: McEntity) -> void:
 	if e == null or e.def == null:
 		return
+	var kind: StringName = e.def.kind
+	if kind == &"item" or kind == &"xp_orb":
+		return
 	_Variants.apply_on_spawn(e)
 	_equip_spawned(e)
-	var vis := e.find_child("Visual", true, false) as Node3D
-	if e.def.id == &"minecraft:polar_bear":
+	var did: StringName = e.def.id
+	if did == &"minecraft:polar_bear":
+		var vis := e.find_child("Visual", true, false) as Node3D
 		e.data["freeze_immune"] = true
 		var baby := e.rng.randf() < 0.2
 		if baby:
 			e.data["baby"] = true
 			if vis != null:
 				vis.scale = Vector3(0.5, 0.5, 0.5)
-	elif e.def.id == &"minecraft:horse" or e.def.id == &"minecraft:donkey":
+	elif did == &"minecraft:horse" or did == &"minecraft:donkey":
 		var hp := float(e.rng.randi_range(15, 30))
 		e.data["max_health"] = hp
 		e.data["require_saddle"] = false
 		var mrng := RandomNumberGenerator.new()
 		mrng.seed = hash([Mc.world.seed if Mc.world != null else 0,
-			String(e.def.id), e.get_instance_id(), "mount"])
-		if e.def.id == &"minecraft:horse":
+			String(did), e.get_instance_id(), "mount"])
+		if did == &"minecraft:horse":
 			e.data["ride_speed"] = mrng.randf_range(0.225, 0.3375)
 			e.data["jump_strength"] = mrng.randf_range(0.4, 0.7)
 		else:
 			e.data["ride_speed"] = 0.175
 			e.data["jump_strength"] = 0.5
 		e.heal(hp)
-	elif _ZOMBIE_CALL.has(e.def.id):
+	elif _ZOMBIE_CALL.has(did):
 		e.data["armor"] = 2.0
-		if e.def.id == &"minecraft:zombie":
+		if did == &"minecraft:zombie":
 			var roll := RandomNumberGenerator.new()
 			roll.seed = hash([Mc.world.seed if Mc.world != null else 0,
-				String(e.def.id), e.get_instance_id()])
+				String(did), e.get_instance_id()])
 			if roll.randf() < 0.05:
 				e.data["baby"] = true
 				e.data["baby_speed_mult"] = 1.5
-	elif e.def.id == &"minecraft:stray":
+	elif did == &"minecraft:stray":
 		e.data["proj_effects"] = [{"id": "minecraft:slowness", "duration": 600, "amplifier": 0}]
 		e.data["freeze_immune"] = true
-	elif e.def.id == &"minecraft:bogged":
+	elif did == &"minecraft:bogged":
 		e.data["proj_effects"] = [{"id": "minecraft:poison", "duration": 80, "amplifier": 0}]
-	elif e.def.id == &"minecraft:turtle" or e.def.id == &"minecraft:frog":
+	elif did == &"minecraft:turtle" or did == &"minecraft:frog":
 		e.data["amphibious"] = true
-	elif e.def.id == &"minecraft:axolotl":
+	elif did == &"minecraft:axolotl":
 		e.data["dry_limit_ticks"] = 6000
-	elif e.def.id == &"minecraft:dolphin":
+	elif did == &"minecraft:dolphin":
 		e.data["air_breather"] = true
 		e.data["submerged_limit_ticks"] = 4800
 		e.data["dry_limit_ticks"] = 2400
-	elif e.def.id == _PILLAGER_ID:
+	elif did == _PILLAGER_ID:
 		e.data["held_item"] = _CROSSBOW_ID
 		_M7.on_pillager_spawned(e)
-	elif e.def.id == _VILLAGER_ID:
+	elif did == _VILLAGER_ID:
 		_assign_villager_job(e)
-	elif e.def.id == _TRADER_ID:
+	elif did == _TRADER_ID:
 		e.data["profession"] = "wandering_trader"
 		e.data["level"] = 1
 

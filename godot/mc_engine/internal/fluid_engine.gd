@@ -27,9 +27,14 @@ func on_edit(pos: Vector3i, old: McBlockState, new: McBlockState, rules_in: Vari
 		return
 	var near_fluid: bool = _is_fluid_state(old) or _is_fluid_state(new)
 	if not near_fluid:
+		var wmin: int = _Topo._MIN_Y
+		var wmax: int = wmin + _Topo._WORLD_H
 		for off: Vector3i in _SIX:
 			var nb := pos + off
-			if _Topo.in_world(nb.y) and _is_fluid_state(Mc.world.get_block(nb)):
+			if nb.y < wmin or nb.y >= wmax:
+				continue
+			var st: McBlockState = Mc.world.get_block(nb)
+			if st != null and not st.is_air() and _is_fluid_state(st):
 				near_fluid = true
 				break
 	if not near_fluid:
