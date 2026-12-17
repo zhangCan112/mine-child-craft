@@ -130,7 +130,6 @@ const ITEM_ICON_ALIAS = {
   oak_stairs: 'block/oak_planks',
   oak_fence: 'block/oak_planks',
   crossbow: 'item/crossbow_standby',
-  shield: 'gui/sprites/container/slot/shield',
   sticky_piston: 'block/piston_top_sticky',
   barrel: 'block/barrel_side',
   blast_furnace: 'block/blast_furnace_front',
@@ -165,10 +164,11 @@ const ITEM_ICON_ALIAS = {
 const GENERATED_ITEM_ICONS = new Set([
   'chest', 'white_wool', 'bee_nest', 'beehive', 'turtle_egg',
   'creaking_heart', 'mycelium', 'pale_oak_log', 'pale_oak_leaves',
-  'wither_skeleton_skull',
+  'wither_skeleton_skull', 'shield',
 ]);
 const ITEM_OVERRIDES = {
   white_wool: {tags: ['minecraft:wool']},
+  stick: {tags: ['handheld']},
   shears: {tool: {type: 'shears', tier: 0, speed: 1.5, attack_damage: 1}, durability: 238},
   bow: {tool: {type: 'bow'}, durability: 384},
   trident: {tool: {type: 'trident', attack_damage: 9, attack_speed: 1.1}, durability: 250},

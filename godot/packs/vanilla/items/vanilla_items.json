@@ -346,7 +346,9 @@
     "tool": null,
     "durability": 0,
     "visual": null,
-    "tags": [],
+    "tags": [
+      "handheld"
+    ],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/stick.png"
   },

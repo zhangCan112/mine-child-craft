@@ -2,6 +2,7 @@ extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Settings := preload("res://mc_engine/internal/settings.gd")
+const _OFFHAND := 20 * 2
 
 var _t: int = 0
 var _total: int = 0
@@ -17,11 +18,17 @@ var _view_hidden: bool = false
 @onready var _arm: MeshInstance3D = $Viewport/Hand/Arm
 @onready var _hold_flat: Node3D = $Viewport/Hand/HoldFlat
 @onready var _hold_tool: Node3D = $Viewport/Hand/HoldTool
-@onready var _hold_bow: Node3D = $Viewport/Hand/HoldBow
 @onready var _hold_crossbow: Node3D = $Viewport/Hand/HoldCrossbow
 @onready var _hold_shield: Node3D = $Viewport/Hand/HoldShield
 @onready var _sprite: Sprite3D = $Viewport/Hand/ItemSprite
 @onready var _cube: MeshInstance3D = $Viewport/Hand/BlockCube
+@onready var _left_hand: Node3D = $Viewport/LeftHand
+@onready var _left_hold_flat: Node3D = $Viewport/LeftHand/HoldFlat
+@onready var _left_hold_tool: Node3D = $Viewport/LeftHand/HoldTool
+@onready var _left_hold_crossbow: Node3D = $Viewport/LeftHand/HoldCrossbow
+@onready var _left_hold_shield: Node3D = $Viewport/LeftHand/HoldShield
+@onready var _left_sprite: Sprite3D = $Viewport/LeftHand/ItemSprite
+@onready var _left_cube: MeshInstance3D = $Viewport/LeftHand/BlockCube
 
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -30,6 +37,9 @@ func _build() -> void:
 	_arm.visible = true
 	_sprite.visible = false
 	_cube.visible = false
+	_left_hand.visible = false
+	_left_sprite.visible = false
+	_left_cube.visible = false
 	Mc.clock.tick.connect(_on_tick)
 	Mc.input.action_pressed.connect(_on_action)
 	_edit_sub = Mc.events.on(&"block_edited", _on_block_edited)
@@ -58,6 +68,8 @@ func _apply_split_flag(player) -> void:
 	var cam: Variant = player.get("_camera")
 	if cam is Camera3D and _hand.get_parent() != cam:
 		_hand.reparent(cam)
+		if _left_hand.get_parent() != cam:
+			_left_hand.reparent(cam)
 		_split_cam = true
 		visible = false
 
@@ -68,13 +80,15 @@ func _on_view_changed(_who, mode: int) -> void:
 func _sync_visible() -> void:
 	visible = not _split_cam and not _view_hidden
 
+func _stack_def(stack: McStack) -> McItemDef:
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return null
+	return Mc.items.get_def(stack.item_id)
+
 func _refresh(_p: Variant = null) -> void:
 	if _player == null:
 		return
-	var st: McStack = _player.inventory.get_slot(_player.selected_slot)
-	var def: McItemDef = null
-	if not st.is_empty() and Mc.items.has(st.item_id):
-		def = Mc.items.get_def(st.item_id)
+	var def := _stack_def(_player.inventory.get_slot(_player.selected_slot))
 	_arm.visible = true
 	_sprite.visible = def != null and def.place_block == &""
 	_cube.visible = def != null and def.place_block != &""
@@ -86,20 +100,54 @@ func _refresh(_p: Variant = null) -> void:
 		var mat := mesh.material as StandardMaterial3D
 		if mat != null:
 			mat.albedo_texture = def.icon
+	var off_def := _stack_def(_player.inventory.get_slot(_OFFHAND))
+	_left_hand.visible = off_def != null
+	_left_sprite.visible = off_def != null and off_def.place_block == &""
+	_left_cube.visible = off_def != null and off_def.place_block != &""
+	if _left_sprite.visible:
+		_left_sprite.texture = off_def.icon
+		_left_sprite.transform = _hold_left_anchor(off_def).transform
+	if _left_cube.visible:
+		var lmesh := _left_cube.mesh as BoxMesh
+		var lmat := lmesh.material as StandardMaterial3D
+		if lmat != null:
+			lmat.albedo_texture = off_def.icon
+
+func _is_tool_like(def: McItemDef) -> bool:
+	if def.tags.has(&"handheld"):
+		return true
+	if def.tool.is_empty():
+		return false
+	match String(def.tool.get("type", "")):
+		"sword", "axe", "pickaxe", "shovel", "hoe", "trident", "shears", "bow":
+			return true
+	return false
 
 func _hold_anchor(def: McItemDef) -> Node3D:
-	if def == null or def.tool.is_empty():
+	if def == null:
 		return _hold_flat
-	match String(def.tool.get("type", "")):
-		"sword", "axe", "pickaxe", "shovel", "hoe", "trident", "shears":
-			return _hold_tool
-		"bow":
-			return _hold_bow
-		"crossbow":
-			return _hold_crossbow
-		"shield":
-			return _hold_shield
+	if _is_tool_like(def):
+		return _hold_tool
+	if not def.tool.is_empty():
+		match String(def.tool.get("type", "")):
+			"crossbow":
+				return _hold_crossbow
+			"shield":
+				return _hold_shield
 	return _hold_flat
+
+func _hold_left_anchor(def: McItemDef) -> Node3D:
+	if def == null:
+		return _left_hold_flat
+	if _is_tool_like(def):
+		return _left_hold_tool
+	if not def.tool.is_empty():
+		match String(def.tool.get("type", "")):
+			"crossbow":
+				return _left_hold_crossbow
+			"shield":
+				return _left_hold_shield
+	return _left_hold_flat
 
 func _on_action(name: StringName) -> void:
 	if name == &"attack":

@@ -47,15 +47,14 @@ position = Vector3(0, 0.2, -0.45)
 position = Vector3(0.005, 0.309, -0.357)
 rotation = Vector3(0, 0, 1.187)
 
-[node name="HoldBow" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.11, 0.229, -0.364)
-rotation = Vector3(0, 0, 0.873)
-
 [node name="HoldCrossbow" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.017, 0.205, -0.363)
+position = Vector3(0.04, 0.2, -0.31)
+rotation = Vector3(-1.222, -0.785, 1.833)
 
 [node name="HoldShield" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.074, 0.27, -0.367)
+position = Vector3(0.03, 0.25, -0.37)
+rotation = Vector3(0, 0, 0.087)
+scale = Vector3(1.25, 1.25, 1.25)
 
 [node name="ItemSprite" type="Sprite3D" parent="Viewport/Hand"]
 position = Vector3(0, 0.2, -0.45)
@@ -64,6 +63,43 @@ texture_filter = 0
 visible = false
 
 [node name="BlockCube" type="MeshInstance3D" parent="Viewport/Hand"]
+position = Vector3(0, 0.2, -0.5)
+mesh = SubResource("mesh_cube")
+visible = false
+
+[node name="LeftHand" type="Node3D" parent="Viewport"]
+visible = false
+position = Vector3(-0.5, -0.34, -0.64)
+rotation = Vector3(0.15, 0.35, -0.1)
+
+[node name="Arm" type="MeshInstance3D" parent="Viewport/LeftHand"]
+position = Vector3(-0.16, -0.26, 0.12)
+rotation = Vector3(0.6, 0.4, -0.25)
+mesh = SubResource("mesh_arm")
+
+[node name="HoldFlat" type="Node3D" parent="Viewport/LeftHand"]
+position = Vector3(0, 0.2, -0.45)
+
+[node name="HoldTool" type="Node3D" parent="Viewport/LeftHand"]
+position = Vector3(-0.005, 0.309, -0.357)
+rotation = Vector3(0, 0, -1.187)
+
+[node name="HoldCrossbow" type="Node3D" parent="Viewport/LeftHand"]
+position = Vector3(-0.04, 0.2, -0.31)
+rotation = Vector3(-1.222, 0.785, -1.833)
+
+[node name="HoldShield" type="Node3D" parent="Viewport/LeftHand"]
+position = Vector3(0.11, 0.17, -0.3)
+rotation = Vector3(0, 0, -0.18)
+scale = Vector3(1.55, 1.55, 1.55)
+
+[node name="ItemSprite" type="Sprite3D" parent="Viewport/LeftHand"]
+position = Vector3(0, 0.2, -0.45)
+pixel_size = 0.022
+texture_filter = 0
+visible = false
+
+[node name="BlockCube" type="MeshInstance3D" parent="Viewport/LeftHand"]
 position = Vector3(0, 0.2, -0.5)
 mesh = SubResource("mesh_cube")
 visible = false

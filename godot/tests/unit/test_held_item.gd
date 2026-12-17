@@ -4,6 +4,7 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const PLANKS := &"minecraft:oak_planks"
 const STICK := &"minecraft:stick"
+const OFFHAND := 20 * 2
 
 var _player: McPlayer = null
 var _held: Control = null
@@ -49,6 +50,13 @@ func _slot(i: int, id: StringName, count := 1) -> void:
 	_player.selected_slot = i
 	_player.inventory.changed.emit()
 
+func _slot_offhand(id: StringName, count := 1) -> void:
+	var st := McStack.new()
+	st.item_id = id
+	st.count = count
+	_player.inventory.set_slot(OFFHAND, st)
+	_player.inventory.changed.emit()
+
 func _arm() -> MeshInstance3D:
 	return _held.get_node("Viewport/Hand/Arm") as MeshInstance3D
 
@@ -60,6 +68,15 @@ func _cube() -> MeshInstance3D:
 
 func _anchor(n: String) -> Node3D:
 	return _held.get_node("Viewport/Hand/" + n) as Node3D
+
+func _left_hand() -> Node3D:
+	return _held.get_node("Viewport/LeftHand") as Node3D
+
+func _left_sprite() -> Sprite3D:
+	return _held.get_node("Viewport/LeftHand/ItemSprite") as Sprite3D
+
+func _left_anchor(n: String) -> Node3D:
+	return _held.get_node("Viewport/LeftHand/" + n) as Node3D
 
 func _cube_tex() -> Texture2D:
 	var mesh := _cube().mesh as BoxMesh
@@ -177,7 +194,7 @@ func test_held_item_sizing() -> void:
 
 func test_flat_items_keep_flat_hold() -> void:
 	var flat := _anchor("HoldFlat").transform
-	for id: StringName in [&"minecraft:apple", &"minecraft:stick", &"minecraft:diamond_helmet"]:
+	for id: StringName in [&"minecraft:apple", &"minecraft:bread", &"minecraft:diamond_helmet"]:
 		_slot(0, id, 1)
 		_held._refresh()
 		assert_true(_sprite().visible, "%s → ItemSprite" % id)
@@ -192,7 +209,8 @@ func test_tool_weapons_grip_pose() -> void:
 	for id: StringName in [&"minecraft:wooden_sword", &"minecraft:diamond_sword",
 			&"minecraft:diamond_pickaxe", &"minecraft:diamond_axe",
 			&"minecraft:diamond_shovel", &"minecraft:diamond_hoe",
-			&"minecraft:trident", &"minecraft:shears"]:
+			&"minecraft:trident", &"minecraft:shears", &"minecraft:bow",
+			&"minecraft:stick"]:
 		_slot(0, id, 1)
 		_held._refresh()
 		assert_true(_sprite().visible, "%s → ItemSprite" % id)
@@ -203,11 +221,9 @@ func test_tool_weapons_grip_pose() -> void:
 func test_ranged_and_shield_grip_pose() -> void:
 	var flat := _anchor("HoldFlat").transform
 	var tool := _anchor("HoldTool").transform
-	var bow := _anchor("HoldBow").transform
 	var crossbow := _anchor("HoldCrossbow").transform
 	var shield := _anchor("HoldShield").transform
 	var cases := [
-		[&"minecraft:bow", bow],
 		[&"minecraft:crossbow", crossbow],
 		[&"minecraft:shield", shield],
 	]
@@ -216,11 +232,34 @@ func test_ranged_and_shield_grip_pose() -> void:
 		_held._refresh()
 		assert_true(_sprite().visible, "%s → ItemSprite" % c[0])
 		assert_true(_sprite().transform.is_equal_approx(c[1]), "%s 使用专属持握" % c[0])
-	for t in [bow, crossbow, shield]:
+	for t in [crossbow, shield]:
 		assert_false(t.is_equal_approx(flat), "专属锚点偏离平面")
 		assert_false(t.is_equal_approx(tool), "专属锚点区别于工具斜握")
-	assert_gt(absf(bow.basis.get_euler().z), 0.5, "弓竖握带倾角")
-	assert_lt(absf(bow.basis.get_euler().z), absf(tool.basis.get_euler().z), "弓倾角小于工具斜握")
+	assert_lt(crossbow.basis.get_euler().x, -0.5, "弩前倾横持")
+	assert_gt(shield.basis.get_scale().x, 1.0, "盾按原版放大")
+	_slot(0, &"")
+
+func test_offhand_shield_and_left_hand() -> void:
+	_slot(0, &"minecraft:diamond_sword", 1)
+	_slot_offhand(&"")
+	_held._refresh()
+	assert_false(_left_hand().visible, "空副手 → 左手隐藏")
+	_slot_offhand(&"minecraft:shield", 1)
+	_held._refresh()
+	assert_true(_left_hand().visible, "副手盾 → 左手显示")
+	assert_true(_left_sprite().visible, "盾在左手 ItemSprite")
+	assert_eq(_left_sprite().texture, Mc.items.get_def(&"minecraft:shield").icon, "左手盾贴图")
+	assert_true(_left_sprite().transform.is_equal_approx(_left_anchor("HoldShield").transform),
+		"左手盾使用左盾锚点")
+	assert_true(_sprite().transform.is_equal_approx(_anchor("HoldTool").transform),
+		"主手剑保持右手斜握")
+	assert_false(_left_sprite().transform.is_equal_approx(_sprite().transform), "左右手位姿不同")
+	_slot(0, &"minecraft:shield", 1)
+	_slot_offhand(&"")
+	_held._refresh()
+	assert_false(_left_hand().visible, "清空副手 → 左手隐藏")
+	assert_true(_sprite().transform.is_equal_approx(_anchor("HoldShield").transform),
+		"主手盾使用右手盾锚点")
 	_slot(0, &"")
 
 func test_desktop_arm_skin() -> void:
@@ -238,6 +277,8 @@ func test_desktop_arm_skin() -> void:
 		var mat := (mesh as ArrayMesh).surface_get_material(0) as StandardMaterial3D
 		assert_not_null(mat, "手臂材质存在")
 		assert_not_null(mat.albedo_texture, "手臂贴图非空（玩家皮肤）")
+	var left_arm := _held.get_node("Viewport/LeftHand/Arm") as MeshInstance3D
+	assert_true(left_arm.mesh is ArrayMesh, "左手手臂为 UV ArrayMesh")
 	_slot(0, STICK, 12)
 	_held._refresh()
 	assert_true(_arm().visible, "持物 → Arm 仍可见")

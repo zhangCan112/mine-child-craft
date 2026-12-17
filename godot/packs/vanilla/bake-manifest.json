@@ -3,7 +3,7 @@
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
     "blocks/vanilla_blocks.json": "cf3361da1998ac48b05e50be177391f8dd57e0a9",
-    "items/vanilla_items.json": "03670c2f4ccbcabfbff838f72b045fdc40325483",
+    "items/vanilla_items.json": "4a0d497eb760b9f0bcb5572d79036154651c9415",
     "rules/rules.json": "3aca364940812c7233987fc13f8a341b764a1d16",
     "manifest.json": "6aebd0232cdeca143e5a6bd921857dc0e771b16c",
     "recipes/vanilla_recipes.json": "bf32c579df51e1ea1b97fb46d49597f75fcb4a92",
