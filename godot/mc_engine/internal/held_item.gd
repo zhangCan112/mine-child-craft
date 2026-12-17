@@ -12,12 +12,15 @@ var _edit_sub: int = -1
 var _view_sub: int = -1
 var _split_cam: bool = false
 var _view_hidden: bool = false
+var _tex_cache: Dictionary = {}
 
 @onready var _viewport: SubViewport = $Viewport
 @onready var _hand: Node3D = $Viewport/Hand
 @onready var _arm: MeshInstance3D = $Viewport/Hand/Arm
 @onready var _hold_flat: Node3D = $Viewport/Hand/HoldFlat
 @onready var _hold_tool: Node3D = $Viewport/Hand/HoldTool
+@onready var _hold_bow: Node3D = $Viewport/Hand/HoldBow
+@onready var _hold_bow_draw: Node3D = $Viewport/Hand/HoldBowDraw
 @onready var _hold_crossbow: Node3D = $Viewport/Hand/HoldCrossbow
 @onready var _hold_shield: Node3D = $Viewport/Hand/HoldShield
 @onready var _sprite: Sprite3D = $Viewport/Hand/ItemSprite
@@ -25,6 +28,7 @@ var _view_hidden: bool = false
 @onready var _left_hand: Node3D = $Viewport/LeftHand
 @onready var _left_hold_flat: Node3D = $Viewport/LeftHand/HoldFlat
 @onready var _left_hold_tool: Node3D = $Viewport/LeftHand/HoldTool
+@onready var _left_hold_bow: Node3D = $Viewport/LeftHand/HoldBow
 @onready var _left_hold_crossbow: Node3D = $Viewport/LeftHand/HoldCrossbow
 @onready var _left_hold_shield: Node3D = $Viewport/LeftHand/HoldShield
 @onready var _left_sprite: Sprite3D = $Viewport/LeftHand/ItemSprite
@@ -95,6 +99,7 @@ func _refresh(_p: Variant = null) -> void:
 	if _sprite.visible:
 		_sprite.texture = def.icon
 		_sprite.transform = _hold_anchor(def).transform
+		_sync_bow()
 	if _cube.visible:
 		var mesh := _cube.mesh as BoxMesh
 		var mat := mesh.material as StandardMaterial3D
@@ -113,41 +118,91 @@ func _refresh(_p: Variant = null) -> void:
 		if lmat != null:
 			lmat.albedo_texture = off_def.icon
 
+func _tool_type(def: McItemDef) -> String:
+	if def == null or def.tool.is_empty():
+		return ""
+	return String(def.tool.get("type", ""))
+
+func _is_bow(def: McItemDef) -> bool:
+	return _tool_type(def) == "bow"
+
 func _is_tool_like(def: McItemDef) -> bool:
 	if def.tags.has(&"handheld"):
 		return true
-	if def.tool.is_empty():
-		return false
-	match String(def.tool.get("type", "")):
-		"sword", "axe", "pickaxe", "shovel", "hoe", "trident", "shears", "bow":
+	match _tool_type(def):
+		"sword", "axe", "pickaxe", "shovel", "hoe", "trident", "shears":
 			return true
 	return false
 
 func _hold_anchor(def: McItemDef) -> Node3D:
 	if def == null:
 		return _hold_flat
+	if _is_bow(def):
+		return _hold_bow
 	if _is_tool_like(def):
 		return _hold_tool
-	if not def.tool.is_empty():
-		match String(def.tool.get("type", "")):
-			"crossbow":
-				return _hold_crossbow
-			"shield":
-				return _hold_shield
+	match _tool_type(def):
+		"crossbow":
+			return _hold_crossbow
+		"shield":
+			return _hold_shield
 	return _hold_flat
 
 func _hold_left_anchor(def: McItemDef) -> Node3D:
 	if def == null:
 		return _left_hold_flat
+	if _is_bow(def):
+		return _left_hold_bow
 	if _is_tool_like(def):
 		return _left_hold_tool
-	if not def.tool.is_empty():
-		match String(def.tool.get("type", "")):
-			"crossbow":
-				return _left_hold_crossbow
-			"shield":
-				return _left_hold_shield
+	match _tool_type(def):
+		"crossbow":
+			return _left_hold_crossbow
+		"shield":
+			return _left_hold_shield
 	return _left_hold_flat
+
+func _load_texture(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path] as Texture2D
+
+func _bow_pull_texture(ratio: float, fallback: Texture2D) -> Texture2D:
+	var texs_v: Variant = _Rule.value(&"bow_pull_textures")
+	if not (texs_v is Array) or (texs_v as Array).is_empty():
+		return fallback
+	var texs: Array = texs_v
+	var ratios_v: Variant = _Rule.value(&"bow_pull_ratios")
+	var ratios: Array = ratios_v if ratios_v is Array else []
+	var idx := 0
+	for i in range(ratios.size()):
+		if i + 1 >= texs.size():
+			break
+		if ratio >= float(ratios[i]):
+			idx = i + 1
+	var tex := _load_texture(String(texs[idx]))
+	return tex if tex != null else fallback
+
+func _sync_bow() -> void:
+	if _player == null or not _sprite.visible:
+		return
+	var def := _stack_def(_player.inventory.get_slot(_player.selected_slot))
+	if not _is_bow(def):
+		return
+	var ratio: float = 0
+	var charge := float(_player._use_charge_ticks)
+	var draw := float(_Rule.value(&"bow_draw_ticks"))
+	if charge > 0 and draw > 0:
+		ratio = clampf(charge / draw, 0, 1)
+	var idle_t := _hold_bow.transform
+	if ratio <= 0:
+		_sprite.texture = def.icon
+		_sprite.transform = idle_t
+		return
+	_sprite.texture = _bow_pull_texture(ratio, def.icon)
+	_sprite.transform = idle_t.interpolate_with(_hold_bow_draw.transform, ratio)
 
 func _on_action(name: StringName) -> void:
 	if name == &"attack":
@@ -163,6 +218,7 @@ func swing() -> void:
 	_apply_swing()
 
 func _on_tick(_n: int) -> void:
+	_sync_bow()
 	if _t <= 0:
 		if Mc.input != null and Mc.input.is_pressed(&"attack"):
 			swing()

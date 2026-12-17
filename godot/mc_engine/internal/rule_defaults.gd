@@ -280,6 +280,8 @@ const _DEFAULTS := {
 	&"sweep_radius": 0,
 	&"sweep_damage_ratio": 0,
 	&"bow_draw_ticks": 0,
+	&"bow_pull_textures": [],
+	&"bow_pull_ratios": [],
 	&"bow_max_speed": 0,
 	&"bow_max_damage": 0,
 	&"status_effects": {},

@@ -607,6 +607,15 @@ function bake() {
     }
     itemDefs.push(def);
   }
+  for (const extra of ['bow_pulling_0', 'bow_pulling_1', 'bow_pulling_2']) {
+    const src = path.join(RAW, 'textures', 'item', `${extra}.png`);
+    const dst = path.join(PACK, 'textures', 'item', `${extra}.png`);
+    if (fs.existsSync(src) && !fs.existsSync(dst)) {
+      fs.mkdirSync(path.dirname(dst), {recursive: true});
+      fs.copyFileSync(src, dst);
+      copied += 1;
+    }
+  }
   if (copied > 0) console.log(`icons: copied ${copied} missing texture files into packs/vanilla/textures`);
   fs.mkdirSync(path.join(PACK, 'blocks'), {recursive: true});
   fs.mkdirSync(path.join(PACK, 'items'), {recursive: true});

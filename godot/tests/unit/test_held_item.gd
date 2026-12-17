@@ -209,8 +209,7 @@ func test_tool_weapons_grip_pose() -> void:
 	for id: StringName in [&"minecraft:wooden_sword", &"minecraft:diamond_sword",
 			&"minecraft:diamond_pickaxe", &"minecraft:diamond_axe",
 			&"minecraft:diamond_shovel", &"minecraft:diamond_hoe",
-			&"minecraft:trident", &"minecraft:shears", &"minecraft:bow",
-			&"minecraft:stick"]:
+			&"minecraft:trident", &"minecraft:shears", &"minecraft:stick"]:
 		_slot(0, id, 1)
 		_held._refresh()
 		assert_true(_sprite().visible, "%s → ItemSprite" % id)
@@ -237,6 +236,41 @@ func test_ranged_and_shield_grip_pose() -> void:
 		assert_false(t.is_equal_approx(tool), "专属锚点区别于工具斜握")
 	assert_lt(crossbow.basis.get_euler().x, -0.5, "弩前倾横持")
 	assert_gt(shield.basis.get_scale().x, 1.0, "盾按原版放大")
+	_slot(0, &"")
+
+func test_bow_idle_and_draw_states() -> void:
+	var idle := _anchor("HoldBow").transform
+	var draw := _anchor("HoldBowDraw").transform
+	assert_false(idle.is_equal_approx(draw), "弓放松与拉弓锚点不同")
+	assert_gt(idle.basis.get_scale().x, 2.0, "弓放大接近原版")
+	assert_gt(draw.basis.get_scale().x, idle.basis.get_scale().x, "拉弓更近更大")
+	_slot(0, &"minecraft:bow", 1)
+	_player._use_charge_ticks = 0
+	_held._refresh()
+	assert_true(_sprite().visible, "弓 → ItemSprite")
+	assert_true(_sprite().transform.is_equal_approx(idle), "放松态用 HoldBow")
+	var bow_def := Mc.items.get_def(&"minecraft:bow")
+	assert_eq(_sprite().texture, bow_def.icon, "放松态贴图 = bow.png")
+	_player._use_charge_ticks = 5
+	_held._refresh()
+	assert_true(String(_sprite().texture.resource_path).ends_with("bow_pulling_0.png"), "低蓄力 pulling_0")
+	_player._use_charge_ticks = 13
+	_held._refresh()
+	assert_true(String(_sprite().texture.resource_path).ends_with("bow_pulling_1.png"), "0.65 蓄力 pulling_1")
+	_player._use_charge_ticks = 18
+	_held._refresh()
+	assert_true(String(_sprite().texture.resource_path).ends_with("bow_pulling_2.png"), "0.9 蓄力 pulling_2")
+	_player._use_charge_ticks = 20
+	_held._refresh()
+	assert_true(_sprite().transform.is_equal_approx(draw), "满蓄力用 HoldBowDraw")
+	_player._use_charge_ticks = 10
+	_held._refresh()
+	assert_false(_sprite().transform.is_equal_approx(idle), "蓄力中姿态离开放松态")
+	assert_false(_sprite().transform.is_equal_approx(draw), "蓄力中姿态未到满弓")
+	_player._use_charge_ticks = 0
+	_held._refresh()
+	assert_true(_sprite().transform.is_equal_approx(idle), "松手回放松态")
+	assert_eq(_sprite().texture, bow_def.icon, "松手回 bow.png")
 	_slot(0, &"")
 
 func test_offhand_shield_and_left_hand() -> void:
