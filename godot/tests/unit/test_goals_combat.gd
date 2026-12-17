@@ -167,6 +167,7 @@ func test_swell_visual_scale_monotonic() -> void:
 	assert_ne(e, null)
 	if e == null:
 		return
+	e.data.erase("baby")
 	var p := FX.make_player(self, Vector3(6.5, 0.1, 4.5))
 	e.data["target"] = p
 	var g := Swell.new()
