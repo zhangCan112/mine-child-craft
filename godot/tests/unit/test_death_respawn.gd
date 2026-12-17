@@ -170,6 +170,40 @@ func test_creative_mode() -> void:
 	assert_eq(p.exhaustion, 0.0, "疾跑千刻疲劳不变")
 	assert_eq(p.health, 20.0, "千刻生命不变")
 
+func test_respawn_waits_for_spawn_chunk_and_stays_safe() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	var spawn_c: Vector2i = Mc.world.chunk_of(
+		Vector3i(int(floor(spawn.x)), int(floor(spawn.y)), int(floor(spawn.z))))
+	assert_true(Mc.world.is_loaded(spawn_c), "前置：出生区块已加载")
+	var far: Vector3 = spawn + Vector3(512.0, 0.0, 0.0)
+	p.set_physics_process(false)
+	p.teleport(far)
+	Mc.world.stream_around(far, 2)
+	assert_true(await Mc.world.ready_at(far), "远区 ready_at")
+	Mc.world._drop_column(spawn_c)
+	assert_false(Mc.world.is_loaded(spawn_c), "前置：出生区块已卸载")
+	p.damage(1000.0, {"kind": &"fall"})
+	assert_true(bool(p.get("_dead")), "远区死亡")
+	p.request_respawn()
+	assert_eq(p.global_position, spawn, "重生传送到出生点")
+	assert_true(bool(p.get("_respawn_hold")), "出生区块未就绪时冻结")
+	p.set_physics_process(true)
+	var released := false
+	for i in range(1200):
+		await get_tree().physics_frame
+		if not bool(p.get("_respawn_hold")):
+			released = true
+			break
+	assert_true(released, "出生区块就绪后解除冻结")
+	for i in range(30):
+		await get_tree().physics_frame
+	assert_false(bool(p.get("_dead")), "重生后不再死亡")
+	assert_eq(p.health, 20.0, "重生后满血")
+	assert_true(p.global_position.y >= spawn.y - 1.0, "重生后未跌入地形")
+
 func test_follow_streaming() -> void:
 	var ok: bool = await _start_world({"seed": 1, "view_radius": 4, "ready_radius": 4})
 	assert_true(ok, "start_world 前置")

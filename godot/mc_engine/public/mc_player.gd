@@ -159,6 +159,8 @@ var _body_arm_l: Node3D = null
 var _body_arm_r: Node3D = null
 var _gm_sub: int = -1
 var _slept_sub: int = -1
+var _respawn_hold: bool = false
+var _respawn_wait_id: int = 0
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -235,6 +237,13 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _dead:
 		_f = -1
+		return
+	if _respawn_hold:
+		_f = -1
+		_v = Vector3.ZERO
+		velocity = Vector3.ZERO
+		_update_camera()
+		_update_body()
 		return
 	_reconcile_pose()
 	if _f != -1 and Mc.input != null:
@@ -1246,9 +1255,20 @@ func dismount() -> void:
 	_vehicle = null
 	_fall = 0
 
+func _await_respawn_ready(target: Vector3, wait_id: int) -> void:
+	await Mc.world.ready_at(target)
+	if not is_instance_valid(self) or wait_id != _respawn_wait_id:
+		return
+	_respawn_hold = false
+
 func request_respawn() -> void:
 	_dead = false
-	teleport(_FarmingBed.respawn_pos_for(self))
+	var target := _FarmingBed.respawn_pos_for(self)
+	_respawn_wait_id += 1
+	_respawn_hold = not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(target)))
+	teleport(target)
+	if _respawn_hold:
+		_await_respawn_ready(target, _respawn_wait_id)
 	_health = 20
 	hunger = 20
 	_saturation = float(Rule.value(&"respawn_saturation"))

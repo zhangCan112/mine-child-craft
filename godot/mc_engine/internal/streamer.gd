@@ -14,6 +14,7 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
 
 const _MAX_INFLIGHT := 16
+const _ASYNC_BACKLOG := 8
 const _FACE_CELLS := 16 * 16
 const _TOP_PLANE_OFF := 15 * 16 * 16
 
@@ -157,7 +158,7 @@ func _drain_mesh_tasks() -> void:
 	var committed := 0
 	for task: Dictionary in pending:
 		var tid: int = int(task["tid"])
-		if not WorkerThreadPool.is_task_completed(tid):
+		if not WorkerThreadPool.is_task_completed(tid) or committed >= 4:
 			_mesh_tasks.append(task)
 			continue
 		WorkerThreadPool.wait_for_task_completion(tid)
@@ -317,7 +318,7 @@ func _bump_ver(c: Vector2i, sy: int) -> int:
 	return v
 
 func _can_async_mesh(col, has_custom: bool) -> bool:
-	if has_custom or OS.has_feature("web") or col.state >= Column._READY:
+	if has_custom or OS.has_feature("web"):
 		return false
 	if not _FrameScheduler.is_running():
 		return false
@@ -326,23 +327,25 @@ func _can_async_mesh(col, has_custom: bool) -> bool:
 		return false
 	if _executor.is_valid():
 		return false
+	if col.state >= Column._READY and (_sched == null or _sched.pending() < _ASYNC_BACKLOG):
+		return false
 	return true
 
-func _mesh_job(cx: int, cz: int, sy: int) -> void:
+func _mesh_job(cx: int, cz: int, sy: int) -> Variant:
 	var c := Vector2i(cx, cz)
 	var col = _world._column_at(c)
 	if col == null:
 		_pending_secs.erase(c)
-		return
+		return null
 	if col.state < Column._LIT or not _neighbors_generated(c):
 		if _pending_secs.has(c):
 			col.state = Column._LIT
-		return
+		return null
 	var ver := _bump_ver(c, sy)
 	var sec = col.section_at(sy)
 	if sec == null:
 		_mesh_commit(c, sy, null)
-		return
+		return null
 	var req: Dictionary = _mesh_request(c, sy)
 	var has_custom: bool = bool(req.get("_has_custom", false))
 	if _can_async_mesh(col, has_custom):
@@ -350,10 +353,11 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 			_drain_mesh_tasks()
 		if _mesh_tasks.size() < _MAX_INFLIGHT:
 			_dispatch_mesh_worker(c, sy, ver, sec, req)
-			return
+			return null
+		return _mesh_job.bind(cx, cz, sy)
 	var res = _run_executor("mesh", req)
 	if res == HANDLED:
-		return
+		return null
 	if res == null:
 		var mopts: Dictionary = {"atlas_grid": req["atlas_grid"]}
 		for k: Variant in [&"tint_face", &"fluid", &"fluid_border", &"partial"]:
@@ -367,6 +371,7 @@ func _mesh_job(cx: int, cz: int, sy: int) -> void:
 			(res as Dictionary)["_lb"] = [req["sky_border"], req["block_border"]]
 			(res as Dictionary)["_has_custom"] = has_custom
 	_mesh_commit(c, sy, res)
+	return null
 
 func _dispatch_mesh_worker(c: Vector2i, sy: int, ver: int, sec, req: Dictionary) -> void:
 	Mesher._init_tables()

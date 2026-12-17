@@ -34,6 +34,19 @@ static func doc(path: String) -> Dictionary:
 	_docs[path] = out
 	return out
 
+static func prewarm(cfg_v: Variant) -> void:
+	if not (cfg_v is Dictionary):
+		return
+	var src := String((cfg_v as Dictionary).get("source", ""))
+	if src == "":
+		return
+	var data := doc(src)
+	var tpls_v: Variant = data.get("templates", {})
+	if tpls_v is Dictionary:
+		for tpl_v: Variant in (tpls_v as Dictionary).values():
+			if tpl_v is Dictionary:
+				compile(tpl_v as Dictionary)
+
 static func template(req: Dictionary) -> Dictionary:
 	var tpl_v: Variant = req.get("template", null)
 	if tpl_v is Dictionary:
@@ -325,12 +338,16 @@ static func _write_air(st: Dictionary, pos: Vector3i) -> void:
 	if st["drape"]:
 		if (ctx["hard"] as Dictionary).has(pos):
 			return
-		world.edit(pos, McBlockState.new(), &"generation")
+		var cur_d: McBlockState = world.get_block(pos)
+		if cur_d == null or not cur_d.is_air():
+			world.edit(pos, McBlockState.new(), &"generation")
 		(ctx["soft"] as Dictionary)[pos] = true
 		return
 	if _covered(st, pos):
 		return
-	world.edit(pos, McBlockState.new(), &"generation")
+	var cur: McBlockState = world.get_block(pos)
+	if cur == null or not cur.is_air():
+		world.edit(pos, McBlockState.new(), &"generation")
 	_mark(st, pos)
 
 static func _replaceable(cur: McBlockState) -> bool:

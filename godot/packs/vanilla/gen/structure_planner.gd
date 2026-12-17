@@ -26,6 +26,7 @@ static var _box_last: Dictionary = {}
 static var _loot: Dictionary = {}
 static var _source: String = ""
 static var _height: Callable = Callable()
+static var _biome_fn: Callable = Callable()
 static var _cfg: Dictionary = {}
 
 static func reset() -> void:
@@ -36,7 +37,19 @@ static func reset() -> void:
 	_doc_path = ""
 	_doc = {}
 
-static func plan(kind: String, seed: int, sc: Vector2i, cfg: Dictionary, height: Callable) -> Dictionary:
+static func prewarm(cfg: Dictionary) -> void:
+	if cfg.is_empty() or String(cfg.get("source", "")) == "":
+		return
+	_cfg_seen = cfg
+	_load(cfg, Callable())
+	var tpls_v: Variant = _doc.get("templates", {})
+	if tpls_v is Dictionary:
+		for name_v: Variant in (tpls_v as Dictionary).keys():
+			_solid_local_of(_tpl(String(name_v)))
+
+static func plan(kind: String, seed: int, sc: Vector2i, cfg: Dictionary, height: Callable,
+		biome_fn: Callable = Callable()) -> Dictionary:
+	_biome_fn = biome_fn
 	if not is_same(_cfg_seen, cfg):
 		_cache.clear()
 		_tpls.clear()
@@ -189,16 +202,26 @@ static func _pool_template(rng: RandomNumberGenerator, pool_id: String) -> Dicti
 			return e_v
 	return {}
 
+static func _h(seed: int, x: int, z: int) -> int:
+	if _height.is_valid():
+		return int(_height.call(x, z))
+	return _Biomes.height_at(seed, x, z)
+
+static func _biome_at(seed: int, x: int, z: int) -> StringName:
+	if _biome_fn.is_valid():
+		return _biome_fn.call(x, z)
+	return _Biomes.biome_at(seed, x, z)
+
 static func _village(seed: int, sc: Vector2i, kcfg: Dictionary) -> Dictionary:
 	var rng := _rng(seed, sc, &"village")
 	var at := _start_block(seed, sc, "village", 8)
-	if not _biome_ok(kcfg, _Biomes.biome_at(seed, at.x, at.y)):
+	if not _biome_ok(kcfg, _biome_at(seed, at.x, at.y)):
 		return {}
 	var start := _pool_template(rng, String(kcfg.get("start_pool", "")))
 	if start.is_empty():
 		return {}
 	var ctx := _ctx(seed, rng, kcfg, at)
-	var ground: int = _Biomes.height_at(seed, at.x, at.y)
+	var ground: int = _h(seed, at.x, at.y)
 	var first := _commit(ctx, _candidate(String(start["template"]),
 		Vector3i(at.x, ground, at.y), rng.randi_range(0, 3), String(start.get("projection", "rigid"))))
 	if first.is_empty():
@@ -231,12 +254,21 @@ static func _candidate(name: String, origin: Vector3i, rot: int, projection: Str
 		"t": t, "hollow": bool(t["hollow"]), "box": _box_of(origin, size, rot),
 	}
 
-static func _solid_positions(piece: Dictionary) -> Array:
-	var t: Dictionary = piece["t"]
+static func _solid_local_of(t: Dictionary) -> Array:
+	if t.has("solid_local"):
+		return t["solid_local"]
 	var cells: PackedByteArray = t["cells"]
 	var palette: Array = (t["raw"] as Dictionary).get("palette", [])
 	var size: Vector3i = t["size"]
 	var out: Array = []
+	var any_solid := false
+	for entry_v: Variant in palette:
+		if entry_v is Dictionary and String((entry_v as Dictionary).get("id", "")) != "":
+			any_solid = true
+			break
+	if not any_solid:
+		t["solid_local"] = out
+		return out
 	for y in range(size.y):
 		for z in range(size.z):
 			var row := y * size.x * size.z + z * size.x
@@ -244,13 +276,44 @@ static func _solid_positions(piece: Dictionary) -> Array:
 				var code := cells[row + x]
 				if code == 0 or code > palette.size():
 					continue
-				var entry_v: Variant = palette[code - 1]
-				if not (entry_v is Dictionary) or String((entry_v as Dictionary).get("id", "")) == "":
+				var entry_v2: Variant = palette[code - 1]
+				if not (entry_v2 is Dictionary) or String((entry_v2 as Dictionary).get("id", "")) == "":
 					continue
-				var pos: Vector3i = piece["origin"] + _rot(Vector3i(x, y, z), size, piece["rot"])
-				if piece["drape"]:
-					pos.y = int(_height.call(pos.x, pos.z)) + y
-				out.append(pos)
+				out.append(Vector3i(x, y, z))
+	t["solid_local"] = out
+	return out
+
+static func _solid_offsets_of(t: Dictionary, rot: int) -> Array:
+	var rk := "solid_r%d" % rot
+	var offs_v: Variant = t.get(rk)
+	if offs_v != null:
+		return offs_v
+	var local_solids: Array = _solid_local_of(t)
+	var size: Vector3i = t["size"]
+	var offs: Array = []
+	offs.resize(local_solids.size())
+	for i in range(local_solids.size()):
+		offs[i] = _rot(local_solids[i] as Vector3i, size, rot)
+	t[rk] = offs
+	return offs
+
+static func _solid_positions(piece: Dictionary) -> Array:
+	var t: Dictionary = piece["t"]
+	var size: Vector3i = t["size"]
+	var origin: Vector3i = piece["origin"]
+	var local_solids: Array = _solid_local_of(t)
+	var out: Array = []
+	if piece["drape"]:
+		for local_v: Variant in local_solids:
+			var local: Vector3i = local_v
+			var pos: Vector3i = origin + _rot(local, size, piece["rot"])
+			pos.y = int(_height.call(pos.x, pos.z)) + local.y
+			out.append(pos)
+		return out
+	var offs: Array = _solid_offsets_of(t, int(piece["rot"]))
+	out.resize(offs.size())
+	for i in range(offs.size()):
+		out[i] = origin + (offs[i] as Vector3i)
 	return out
 
 static func _fits(ctx: Dictionary, piece: Dictionary, solids: Array) -> bool:
@@ -278,6 +341,26 @@ static func _fits(ctx: Dictionary, piece: Dictionary, solids: Array) -> bool:
 			if _overlaps(b, box):
 				return false
 		return true
+	var relief := int((ctx["kcfg"] as Dictionary).get("max_relief", 0))
+	return relief <= 0 or _relief(box) <= relief
+
+static func _fits_rigid(ctx: Dictionary, piece: Dictionary, offs: Array, origin: Vector3i) -> bool:
+	var box: Dictionary = piece["box"]
+	var lo: Vector3i = box["min"]
+	var hi: Vector3i = box["max"]
+	var maxd := int(ctx["max_distance"])
+	var cx := int(ctx["cx"])
+	var cz := int(ctx["cz"])
+	if maxd > 0 and maxi(maxi(absi(lo.x - cx), absi(hi.x - cx)), maxi(absi(lo.z - cz), absi(hi.z - cz))) > maxd:
+		return false
+	if not piece["hollow"]:
+		for b: Dictionary in ctx["boxes"]:
+			if _overlaps(b, box) or _overlaps(_grown(b), box):
+				return false
+	var rigid: Dictionary = ctx["rigid"]
+	for i in range(offs.size()):
+		if rigid.has(origin + (offs[i] as Vector3i)):
+			return false
 	var relief := int((ctx["kcfg"] as Dictionary).get("max_relief", 0))
 	return relief <= 0 or _relief(box) <= relief
 
@@ -315,16 +398,26 @@ static func _overlaps(a: Dictionary, b: Dictionary) -> bool:
 static func _commit(ctx: Dictionary, piece: Dictionary) -> Dictionary:
 	if piece.is_empty():
 		return {}
-	var solids := _solid_positions(piece)
-	if not _fits(ctx, piece, solids):
+	var t: Dictionary = piece["t"]
+	if piece["drape"]:
+		var solids := _solid_positions(piece)
+		if not _fits(ctx, piece, solids):
+			return {}
+		var soft: Dictionary = ctx["soft"]
+		for pos: Vector3i in solids:
+			soft[pos] = true
+		(ctx["pieces"] as Array).append(piece)
+		return piece
+	var origin: Vector3i = piece["origin"]
+	var offs: Array = _solid_offsets_of(t, int(piece["rot"]))
+	if not _fits_rigid(ctx, piece, offs, origin):
 		return {}
-	piece["solids"] = solids
-	var drape: bool = piece["drape"]
-	for pos: Vector3i in solids:
-		(ctx["soft"] if drape else ctx["rigid"])[pos] = true
-	if not drape and not piece["hollow"]:
+	var rigid: Dictionary = ctx["rigid"]
+	for i in range(offs.size()):
+		rigid[origin + (offs[i] as Vector3i)] = true
+	if not piece["hollow"]:
 		var entry: Dictionary = (piece["box"] as Dictionary).duplicate()
-		entry["reach"] = int(_cfg.get("entrance_length", 4)) if _has_entrance(piece["t"]) else 0
+		entry["reach"] = int(_cfg.get("entrance_length", 4)) if _has_entrance(t) else 0
 		(ctx["boxes"] as Array).append(entry)
 	(ctx["pieces"] as Array).append(piece)
 	return piece
@@ -550,14 +643,14 @@ static func _igloo(seed: int, sc: Vector2i, kcfg: Dictionary) -> Dictionary:
 	var rng := _rng(seed, sc, &"igloo")
 	var bx := (sc.x << 4) + 8
 	var bz := (sc.y << 4) + 8
-	if not _biome_ok(kcfg, _Biomes.biome_at(seed, bx, bz)):
+	if not _biome_ok(kcfg, _biome_at(seed, bx, bz)):
 		return {}
 	var top := _tpl(String(kcfg.get("top", "")))
 	if top.is_empty():
 		return {}
 	var size: Vector3i = top["size"]
 	var rot := rng.randi_range(0, 3)
-	var origin := Vector3i(bx - size.x / 2, _Biomes.height_at(seed, bx, bz), bz - size.z / 2)
+	var origin := Vector3i(bx - size.x / 2, _h(seed, bx, bz), bz - size.z / 2)
 	if _relief({"min": origin, "max": origin + size - Vector3i(1, 1, 1)}) > int(kcfg.get("max_relief", 6)):
 		return {}
 	var fill := String(kcfg.get("fill", "minecraft:snow_block"))
@@ -606,7 +699,7 @@ static func _outpost(seed: int, sc: Vector2i, kcfg: Dictionary) -> Dictionary:
 	var rng := _rng(seed, sc, &"pillager_outpost")
 	var bx := (sc.x << 4) + 8
 	var bz := (sc.y << 4) + 8
-	if not _biome_ok(kcfg, _Biomes.biome_at(seed, bx, bz)):
+	if not _biome_ok(kcfg, _biome_at(seed, bx, bz)):
 		return {}
 	var plate := _pool_template(rng, String(kcfg.get("start_pool", "")))
 	var tower := _pool_template(rng, String(kcfg.get("tower_pool", "")))
@@ -635,17 +728,17 @@ static func _outpost(seed: int, sc: Vector2i, kcfg: Dictionary) -> Dictionary:
 	return {"requests": requests, "center": Vector3i(bx, ground + ts.y + 1, bz), "count": requests.size()}
 
 static func _lowest(seed: int, bx: int, bz: int, half: int) -> int:
-	var out := _Biomes.height_at(seed, bx, bz)
+	var out := _h(seed, bx, bz)
 	for dx in range(-half, half, 2):
 		for dz in range(-half, half, 2):
-			out = mini(out, _Biomes.height_at(seed, bx + dx, bz + dz))
+			out = mini(out, _h(seed, bx + dx, bz + dz))
 	return out
 
 static func _portal(seed: int, sc: Vector2i, kcfg: Dictionary) -> Dictionary:
 	var rng := _rng(seed, sc, &"ruined_portal")
 	var bx := (sc.x << 4) + 8
 	var bz := (sc.y << 4) + 8
-	if not _biome_ok(kcfg, _Biomes.biome_at(seed, bx, bz)):
+	if not _biome_ok(kcfg, _biome_at(seed, bx, bz)):
 		return {}
 	var names: Variant = kcfg.get("templates", [])
 	if not (names is Array) or (names as Array).is_empty():

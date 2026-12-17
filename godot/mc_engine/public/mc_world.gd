@@ -1216,6 +1216,10 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_layers.clear()
 	_AdvStats.reset()
 	_StructureEngine.reset()
+	if Mc.hooks != null:
+		var st_cb := Mc.hooks.get_hook(&"rule")
+		if st_cb.is_valid():
+			_StructureEngine.prewarm(st_cb.call(&"structure_templates", {}))
 	_light_cols.clear()
 	_light_block.clear()
 	_NightVision.reset()
@@ -1255,7 +1259,16 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_underwater = false
 	_env.environment = _env_day
 
+func _wait_generator_tasks() -> void:
+	for g: Variant in _generators:
+		if g != null and g.has_method(&"cancel_prefetch"):
+			g.call(&"cancel_prefetch")
+
+func _exit_tree() -> void:
+	_wait_generator_tasks()
+
 func _end() -> void:
+	_wait_generator_tasks()
 	if has_meta(&"loaded_player_pos"):
 		remove_meta(&"loaded_player_pos")
 	_NavScan.invalidate_all()
@@ -1327,6 +1340,9 @@ func _end_pack() -> void:
 func _rollback(id: StringName) -> void:
 	for i in range(_generators.size() - 1, -1, -1):
 		if _gen_owner[i] == id:
+			var g: Variant = _generators[i]
+			if g != null and g.has_method(&"cancel_prefetch"):
+				g.call(&"cancel_prefetch")
 			_generators.remove_at(i)
 			_gen_owner.remove_at(i)
 	_sorted_gens_n = -1
@@ -1351,6 +1367,12 @@ func _gen_run(task: RefCounted) -> RefCounted:
 	if _columns.get(c) != col:
 		return null
 	var gens: Array = _sorted_generators()
+	if not task.prefetched:
+		task.prefetched = true
+		for ge: Variant in gens:
+			var gpre: RefCounted = (ge as Array)[0]
+			if gpre.has_method("prefetch"):
+				gpre.call("prefetch", c, self)
 	while true:
 		_generating = c
 		_generating_on = true
@@ -1396,6 +1418,7 @@ class _GenTask extends RefCounted:
 	var rng: RandomNumberGenerator = null
 	var gstate: Dictionary = {}
 	var hm_done: bool = false
+	var prefetched: bool = false
 	var yield_cb: Callable = Callable()
 	func is_gen_task() -> bool:
 		return true
