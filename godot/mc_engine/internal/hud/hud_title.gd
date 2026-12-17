@@ -101,8 +101,9 @@ func _on_play_selected() -> void:
 	_resolve_selection()
 	if _selected_slot < 0 or not Mc.save.has(_selected_slot):
 		return
+	var slot := _selected_slot
 	Mc.hud.close(self)
-	_request_start({"save_slot": _selected_slot})
+	_request_start({"save_slot": slot})
 
 func _on_new_world() -> void:
 	_panel_main.visible = false

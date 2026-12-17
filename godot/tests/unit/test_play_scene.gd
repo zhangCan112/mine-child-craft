@@ -17,6 +17,7 @@ func before_each() -> void:
 	if not Mc.packs.has(&"vanilla"):
 		assert_true(Mc.packs.load(VANILLA))
 	assert_true(Mc.save.delete(1))
+	assert_true(Mc.save.delete(2))
 	_world_ended = false
 	_play = load("res://app/play.tscn").instantiate()
 	add_child_autofree(_play)
@@ -31,6 +32,7 @@ func after_each() -> void:
 	await Mc.game.end_world(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Mc.save.delete(1)
+	Mc.save.delete(2)
 	Mc.packs.unload(&"vanilla")
 	_WorldReset.reset(self)
 
@@ -170,6 +172,100 @@ func test_play_scene_title_first() -> void:
 	assert_eq((Mc.hud.get("_stack") as Array).size(), 0, "② 进世界后主菜单关闭")
 	assert_eq(_play._title, null, "② play 释放主菜单引用")
 	Mc.hud.set_skin(prev_skin)
+
+func test_play_scene_title_play_resumes_selected_slot() -> void:
+	var p: McPlayer = Mc.game.player
+	var pos_a := _stand_pos(4, -10)
+	var pos_b := _stand_pos(12, -4)
+	var pos_c := _stand_pos(16, 0)
+	p.teleport(pos_a)
+	await get_tree().physics_frame
+	assert_true(await Mc.save.save(1), "槽 1 保存")
+	p.teleport(pos_b)
+	await get_tree().physics_frame
+	assert_true(await Mc.save.save(2), "槽 2 保存")
+	await Mc.game.end_world(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var title := _title_screen()
+	assert_not_null(title, "结束回标题")
+	var idx := _slot_index(title, 2)
+	assert_gt(idx, -1, "列表含槽 2")
+	_press_play(title, idx)
+	assert_true(await _wait_player(), "点 Play 进世界")
+	assert_eq(Mc.game._current_slot, 2, "进入选中的槽 2")
+	assert_true(Mc.game._loaded_from_slot, "走读档分支")
+	p = Mc.game.player
+	_assert_xz(p.global_position, pos_b, "首次读档")
+	var before := _slot_tick(2)
+	await _ticks(2)
+	p.teleport(pos_c)
+	await get_tree().physics_frame
+	Mc.game._save_and_quit()
+	var guard := 0
+	while guard < 600 and (Mc.game.player != null or Mc.hud._stack.is_empty()):
+		guard += 1
+		await get_tree().process_frame
+	assert_null(Mc.game.player, "保存并退出完成")
+	await get_tree().process_frame
+	var after := _slot_tick(2)
+	assert_gt(after, before, "保存并退出更新槽 2 saved_tick")
+	var title2 := _title_screen()
+	assert_not_null(title2, "保存退出回标题")
+	var idx2 := _slot_index(title2, 2)
+	_press_play(title2, idx2)
+	assert_true(await _wait_player(), "再次点 Play 进世界")
+	assert_eq(Mc.game._current_slot, 2, "再次进入槽 2")
+	p = Mc.game.player
+	_assert_xz(p.global_position, pos_c, "再次读档")
+	assert_eq(_slot_tick(2), after, "saved_tick 保持最新")
+
+func _stand_pos(x: int, z: int) -> Vector3:
+	for y in range(100, -60, -1):
+		var st := Mc.world.get_block(Vector3i(x, y, z))
+		if st.is_air():
+			continue
+		var def := Mc.blocks.get_def(st.def_id)
+		if def == null or def.is_fluid or String(def.hitbox) != "full" or def.render_kind != &"cube":
+			continue
+		var bname := String(st.def_id)
+		if bname.contains("leaves") or bname.contains("log") or bname.contains("wood"):
+			continue
+		if not Mc.world.get_block(Vector3i(x, y + 1, z)).is_air():
+			continue
+		return Vector3(float(x) + 0.5, float(y) + 1.0, float(z) + 0.5)
+	return Mc.world.spawn_point
+
+func _title_screen() -> Control:
+	var stack: Array = Mc.hud.get("_stack")
+	if stack.is_empty():
+		return null
+	var top: Control = stack.back()
+	if top.screen_id != &"title":
+		return null
+	return top
+
+func _slot_index(title: Control, slot: int) -> int:
+	var ids: Array = title._slot_ids
+	return ids.find(slot)
+
+func _press_play(title: Control, idx: int) -> void:
+	var list: ItemList = title.get_node("PanelMain/SlotList")
+	list.select(idx)
+	title._on_slot_selected(idx)
+	var btn_play: Button = title.get_node("PanelMain/BtnPlay")
+	btn_play.pressed.emit()
+
+func _slot_tick(slot: int) -> int:
+	for entry: Dictionary in Mc.save.list():
+		if int(entry.get("slot", -1)) == slot:
+			return int(entry.get("saved_tick", 0))
+	return -1
+
+func _assert_xz(got: Vector3, want: Vector3, tag: String) -> void:
+	assert_almost_eq(got.x, want.x, 0.05, "%s x" % tag)
+	assert_almost_eq(got.z, want.z, 0.05, "%s z" % tag)
+	assert_almost_eq(got.y, want.y, 1.5, "%s y" % tag)
 
 func _count_items() -> int:
 	var n := 0
