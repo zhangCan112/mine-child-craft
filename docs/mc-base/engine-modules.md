@@ -277,8 +277,9 @@ interface: bind(player)（继承 hud_resident.gd：`_build` 里建视口与订�
 
 详情：空手 Arm / 方块 BlockCube（icon 贴材质）/ 物品 ItemSprite；非方块物品按 `def.tool.type` 与 `handheld` tag 选持握锚点
 （Hand 与 LeftHand 各持 HoldFlat / HoldTool / HoldBow / HoldCrossbow / HoldShield，位姿常量全在 held_item_base.tscn）：
-剑 / 斧 / 镐 / 锹 / 锄 / 三叉戟 / 剪刀 / 木棍共用前上方斜握（原版 generated / handheld 同值），弩前倾横持、
-盾按原版放大，食物 / 材料 / 盔甲保持平面；弓按原版放大右持且弓面侧立朝前（非平贴屏幕，拉弓箭头随透视指向前方准星）：
+剑 / 斧 / 镐 / 锹 / 锄 / 三叉戟 / 剪刀 / 木棍共用前上方斜握（原版 generated / handheld 同值），
+弩按原版放大右持且横持朝前（非平贴屏幕，弩身随透视指向前方准星），盾按原版放大、食物 / 材料 / 盔甲保持平面；
+弓按原版放大右持且弓面侧立朝前（非平贴屏幕，拉弓箭头随透视指向前方准星）：
 放松态 HoldBow 用 bow.png，蓄力时按
 `player._use_charge_ticks / rule bow_draw_ticks` 在 HoldBow 与满弓 HoldBowDraw 间插值，并按 rule
 `bow_pull_ratios` 切 `bow_pull_textures`（bow_pulling_0/1/2）；副手槽（槽 40）物品在 LeftHand 渲染

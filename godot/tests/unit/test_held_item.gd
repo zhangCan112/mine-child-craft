@@ -234,7 +234,11 @@ func test_ranged_and_shield_grip_pose() -> void:
 	for t in [crossbow, shield]:
 		assert_false(t.is_equal_approx(flat), "专属锚点偏离平面")
 		assert_false(t.is_equal_approx(tool), "专属锚点区别于工具斜握")
-	assert_lt(crossbow.basis.get_euler().x, -0.5, "弩前倾横持")
+	assert_gt(crossbow.basis.get_scale().x, 1.5, "弩按原版放大")
+	var cbow_basis := crossbow.basis.orthonormalized()
+	assert_gt(absf(cbow_basis.get_euler().y), 1.0, "弩面斜朝前而非平贴屏幕")
+	var cbow_fwd := cbow_basis * Vector3(-1.0, 1.0, 0.0).normalized()
+	assert_lt(cbow_fwd.z, -0.7, "弩身沿图标前进方向朝前")
 	assert_gt(shield.basis.get_scale().x, 1.0, "盾按原版放大")
 	_slot(0, &"")
 
