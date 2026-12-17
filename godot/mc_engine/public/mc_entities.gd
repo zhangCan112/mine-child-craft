@@ -99,6 +99,9 @@ func _thaw_unknown(id: StringName) -> void:
 func _restore_entry(id: StringName, entry: Dictionary) -> void:
 	var pos_a: Array = entry.get("pos", [0, 0, 0])
 	var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+	if (id == &"mc:item" or id == &"mc:xp_orb") \
+			and pos.y < float(_WorldTopology._MIN_Y) - 64.0:
+		return
 	var data_v: Variant = entry.get("data", {})
 	var data: Dictionary = _restore_data(data_v) if data_v is Dictionary else {}
 	if data.has("stack") and data["stack"] is Dictionary:

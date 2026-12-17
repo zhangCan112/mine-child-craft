@@ -20,6 +20,11 @@ var _radius := -1
 var _ready_radius := -1
 var _tag := ""
 var _no_gen_animals := false
+var _pos := Vector2.ZERO
+var _has_pos := false
+var _dir := Vector2(1, 0)
+var _terrain_walk := false
+var _face_walk := false
 
 var _phase := "entry"
 var _t_frame := 0
@@ -81,6 +86,19 @@ func _ready() -> void:
 			_tag = arg.get_slice("=", 1)
 		elif arg == "--no-gen-animals":
 			_no_gen_animals = true
+		elif arg.begins_with("--pos="):
+			var pp := arg.get_slice("=", 1).split(",")
+			_pos = Vector2(pp[0].to_float(), pp[1].to_float())
+			_has_pos = true
+		elif arg.begins_with("--dir="):
+			var dd := arg.get_slice("=", 1).split(",")
+			_dir = Vector2(dd[0].to_float(), dd[1].to_float())
+			if _dir.length_squared() > 0.0:
+				_dir = _dir.normalized()
+		elif arg == "--terrain-walk":
+			_terrain_walk = true
+		elif arg == "--face-walk":
+			_face_walk = true
 		else:
 			printerr("perf_probe: unknown arg: " + arg)
 			get_tree().quit(2)
@@ -143,6 +161,15 @@ func _run() -> void:
 		Mc.game._ready_radius])
 	Mc.clock.tick.connect(_on_tick_mid)
 	Mc.clock.tick.connect(_on_tick_late)
+	if _has_pos:
+		var py := _ground_y(_pos.x, _pos.y)
+		var p := Vector3(_pos.x, py, _pos.y)
+		Mc.world.stream_around(p, Mc.game._radius)
+		await Mc.world.ready_at(p)
+		pl.teleport(p)
+		await get_tree().process_frame
+	if _face_walk:
+		pl.rotation.y = atan2(-_dir.x, -_dir.y)
 	_walk_pos = pl.global_position
 	_last_cc = Vector2i(int(floor(_walk_pos.x)) >> 4, int(floor(_walk_pos.z)) >> 4)
 	j_kind_clear()
@@ -236,19 +263,38 @@ func _kind_of(key: String) -> String:
 var _walk_pos := Vector3.ZERO
 var _last_cc := Vector2i.ZERO
 
+func _ground_y(x: float, z: float) -> float:
+	var fx: int = int(floor(x))
+	var fz: int = int(floor(z))
+	if _terrain_walk:
+		var b = preload("res://packs/vanilla/gen/biomes_overworld.gd")
+		return float(b.height_at(Mc.world.seed, fx, fz) + 1)
+	var col = Mc.world._column_at(Vector2i(fx >> 4, fz >> 4))
+	if col != null and col.state >= _Column._GENERATED:
+		var hm: int = col.heightmap[(fx & 15) + 16 * (fz & 15)]
+		if hm > 0:
+			return float(hm)
+	return _walk_pos.y
+
 func _walk_step() -> void:
 	var pl = Mc.game.player
 	if pl == null or not is_instance_valid(pl):
 		return
-	_walk_pos.x += WALK_SPEED / PHYS_HZ
+	_walk_pos.x += _dir.x * WALK_SPEED / PHYS_HZ
+	_walk_pos.z += _dir.y * WALK_SPEED / PHYS_HZ
 	var fx: float = floor(_walk_pos.x)
 	var fz: float = floor(_walk_pos.z)
 	var cc := Vector2i(int(fx) >> 4, int(fz) >> 4)
-	var col = Mc.world._column_at(cc)
-	if col != null and col.state >= _Column._GENERATED:
-		var hm: int = col.heightmap[(int(fx) & 15) + 16 * (int(fz) & 15)]
-		if hm > 0:
-			_walk_pos.y = float(hm)
+	if _terrain_walk or _walk_pos.y == 0.0:
+		var hm := _ground_y(_walk_pos.x, _walk_pos.z)
+		if hm > 0.0:
+			_walk_pos.y = hm
+	else:
+		var col = Mc.world._column_at(cc)
+		if col != null and col.state >= _Column._GENERATED:
+			var hm2: int = col.heightmap[(int(fx) & 15) + 16 * (int(fz) & 15)]
+			if hm2 > 0:
+				_walk_pos.y = float(hm2)
 	if cc != _last_cc:
 		_last_cc = cc
 		_crossings += 1
@@ -504,6 +550,21 @@ func _summarize(unit: Dictionary) -> Dictionary:
 			sched_frames_with += 1
 		if v > 4000:
 			sched_over4 += 1
+	var ek: Dictionary = {}
+	var ist: Dictionary = {"item": 0, "rest": 0, "dormant": 0, "active": 0, "xp_orb": 0}
+	for ent in Mc.entities.all():
+		if ent == null or not is_instance_valid(ent) or ent.def == null:
+			continue
+		var k := String(ent.def.kind)
+		ek[k] = int(ek.get(k, 0)) + 1
+		if ent.def.kind == &"item" or ent.def.kind == &"xp_orb":
+			ist[String(ent.def.kind)] = int(ist[String(ent.def.kind)]) + 1
+			if bool(ent.get("_item_resting")):
+				ist["rest"] = int(ist["rest"]) + 1
+			elif bool(ent.get("_item_dormant")):
+				ist["dormant"] = int(ist["dormant"]) + 1
+			else:
+				ist["active"] = int(ist["active"]) + 1
 	var record := {
 		"frames": n,
 		"wall_s": _r(_record_wall / 1000000.0, 2),
@@ -549,6 +610,8 @@ func _summarize(unit: Dictionary) -> Dictionary:
 			"entities": _stats_p(s_entities),
 			"columns": _stats_p(s_columns),
 			"pending_jobs": _stats_p(s_pending),
+			"entity_kinds": ek,
+			"item_states": ist,
 			"chunk_crossings": _crossings,
 			"player_died": _died,
 			"end_pos": [ _r(_walk_pos.x, 1), _r(_walk_pos.y, 1), _r(_walk_pos.z, 1)],

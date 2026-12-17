@@ -32,6 +32,12 @@ static var _sr_cb_h: int = 0
 static var _sr_cb_o: int = 0
 static var _sr_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
+static var _item_cfg_tick: int = -1
+static var _item_cfg_rev: int = -1
+static var _item_cfg: Dictionary = {}
+static var _item_grid_tick: int = -1
+static var _item_grid: Dictionary = {}
+const _ITEM_VOID_MARGIN: float = 64.0
 
 static func _swing_rules() -> Dictionary:
 	var t_now: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
@@ -107,6 +113,9 @@ var _seq: int = 0
 var _v: Vector3 = Vector3.ZERO
 var _age: int = 0
 var _pickup_delay: int = 0
+var _item_dormant: bool = false
+var _item_resting: bool = false
+var _item_rest_ticks: int = 0
 var _visual: Node3D = null
 
 var _dead: bool = false
@@ -266,7 +275,10 @@ func _on_clock_tick(_n: int) -> void:
 		return
 	_slide_tick = true
 	if def.kind == &"item" or def.kind == &"xp_orb":
-		_tick_item_orb()
+		if _item_dormant:
+			_tick_item_dormant()
+		else:
+			_tick_item_orb()
 		return
 	if def.kind == &"projectile":
 		_tick_projectile()
@@ -732,6 +744,8 @@ func _physics_process(_delta: float) -> void:
 	if def == null:
 		return
 	if def.kind == &"item" or def.kind == &"xp_orb":
+		if _dead or _item_dormant or _item_resting:
+			return
 		velocity = _v * 20
 		move_and_slide()
 		return
@@ -751,38 +765,216 @@ func _physics_process(_delta: float) -> void:
 		if is_instance_valid(rider_v) and rider_v is Node3D:
 			(rider_v as Node3D).global_position = global_position + Vector3(0, def.hitbox.y, 0)
 
+static func _item_rules() -> Dictionary:
+	var tn: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	var rev: int = _GameRules.rev
+	if tn == _item_cfg_tick and rev == _item_cfg_rev and not _item_cfg.is_empty():
+		return _item_cfg
+	var hb_v: Variant = _Rule.value(&"player_hitbox_stand")
+	var hb: Vector2 = hb_v if hb_v is Vector2 else Vector2(0.5, 2)
+	var range_v: float = float(_Rule.value(&"entity_tick_range"))
+	var pv: Variant = Mc.game.player if Mc.game != null else null
+	var player: Node3D = pv as Node3D if pv != null and is_instance_valid(pv) and pv is Node3D else null
+	var pickup_range: float = float(_Rule.value(&"item_pickup_range"))
+	_item_cfg = {
+		"gravity": float(_Rule.value(&"item_gravity")),
+		"drag": float(_Rule.value(&"item_drag")),
+		"friction": float(_Rule.value(&"item_ground_friction")),
+		"despawn": int(_Rule.value(&"item_despawn_ticks")),
+		"merge": float(_Rule.value(&"item_merge_dist")),
+		"pickup_range": pickup_range,
+		"pickup_range_sq": pickup_range * pickup_range,
+		"pickup_delay": int(_Rule.value(&"pickup_delay_ticks")),
+		"pickup_h": float(hb.y),
+		"tick_range_sq": range_v * range_v,
+		"player": player,
+		"ppos": player.global_position if player != null else Vector3.INF,
+	}
+	_item_cfg_tick = tn
+	_item_cfg_rev = rev
+	return _item_cfg
+
+static func _item_grid_cell(x: int, z: int) -> int:
+	return ((x & 0xFFF) << 12) | (z & 0xFFF)
+
+static func _item_ensure_grid(tn: int) -> void:
+	if tn == _item_grid_tick:
+		return
+	_item_grid_tick = tn
+	_item_grid.clear()
+	var min_y: float = float(_Topo._MIN_Y) - _ITEM_VOID_MARGIN
+	for e: McEntity in Mc.entities.all():
+		if e == null or not is_instance_valid(e) or e._dead:
+			continue
+		if e.def == null or e.def.kind != &"item" or e._item_dormant:
+			continue
+		var p: Vector3 = e.global_position
+		if p.y < min_y:
+			continue
+		var key := _item_grid_cell(floori(p.x), floori(p.z))
+		var bucket_v: Variant = _item_grid.get(key)
+		if bucket_v == null:
+			_item_grid[key] = [e]
+		else:
+			(bucket_v as Array).append(e)
+
+func _item_out_of_range(cfg: Dictionary) -> bool:
+	var range_sq: float = float(cfg["tick_range_sq"])
+	if range_sq <= 0.0:
+		return false
+	var pp: Vector3 = cfg["ppos"]
+	if pp == Vector3.INF:
+		return false
+	var dx: float = global_position.x - pp.x
+	var dy: float = global_position.y - pp.y
+	var dz: float = global_position.z - pp.z
+	return dx * dx + dy * dy + dz * dz > range_sq
+
+func _item_support_ok() -> bool:
+	if Mc.world == null:
+		return false
+	var cell := _Topo.floor_pos(global_position - Vector3(0, 0.5, 0))
+	var st := Mc.world.get_block(cell)
+	if st == null or st.is_air():
+		return false
+	var d := st.def()
+	return d != null and not d.is_fluid and d.hitbox != "none"
+
+func _item_update_rest() -> void:
+	var rest := is_on_floor() and is_zero_approx(_v.x) and is_zero_approx(_v.z)
+	if rest and _item_support_ok():
+		if not _item_resting:
+			_item_resting = true
+			_item_rest_ticks = 0
+			set_physics_process(false)
+		return
+	if _item_resting:
+		_item_resting = false
+		_item_rest_ticks = 0
+		set_physics_process(true)
+
+func _item_wake_rest() -> void:
+	if _item_resting:
+		_item_resting = false
+		_item_rest_ticks = 0
+		if not _item_dormant:
+			set_physics_process(true)
+
+func _item_wake_motion() -> void:
+	_item_wake_rest()
+	if _item_dormant:
+		_item_dormant = false
+		set_process(true)
+		set_physics_process(true)
+
+func _tick_item_dormant() -> void:
+	var tn: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	if tn != _item_cfg_tick or _item_cfg.is_empty():
+		_item_rules()
+	var cfg := _item_cfg
+	if _item_out_of_range(cfg):
+		return
+	_item_dormant = false
+	set_process(true)
+	set_physics_process(true)
+	_tick_item_orb()
+
+func _tick_item_rest() -> void:
+	var tn: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	if tn != _item_cfg_tick or _item_cfg.is_empty():
+		_item_rules()
+	var cfg := _item_cfg
+	_age += 1
+	var rest_lim: int = int(cfg["despawn"])
+	if rest_lim > 0 and _age >= rest_lim:
+		despawn(false)
+		return
+	if _pickup_delay > 0:
+		_pickup_delay -= 1
+	if _pickup_delay == 0 and _item_pickup_near(cfg):
+		_try_pickup(cfg)
+		if _dead:
+			return
+	_item_rest_ticks += 1
+	if _item_rest_ticks < 4:
+		return
+	_item_rest_ticks = 0
+	var cell := _Topo.floor_pos(global_position)
+	if not Mc.world.is_loaded(Mc.world.chunk_of(cell)):
+		return
+	if _item_out_of_range(cfg):
+		_item_dormant = true
+		_item_resting = false
+		set_process(false)
+		set_physics_process(false)
+		return
+	if not _item_support_ok():
+		_item_resting = false
+		set_physics_process(true)
+		return
+	if Mc.world.fluid_level(cell) >= 0:
+		_item_resting = false
+		set_physics_process(true)
+
 func _tick_item_orb() -> void:
 	if _dead:
 		return
-	var g: float = float(_Rule.value(&"item_gravity"))
-	var drag: float = float(_Rule.value(&"item_drag"))
-	_v.y = (_v.y - g) * drag
+	if _item_resting:
+		_tick_item_rest()
+		return
+	var feet_cell := _Topo.floor_pos(global_position)
+	if not Mc.world.is_loaded(Mc.world.chunk_of(feet_cell)):
+		return
+	if global_position.y < float(_Topo._MIN_Y) - _ITEM_VOID_MARGIN:
+		despawn(false)
+		return
+	var tn: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	if tn != _item_cfg_tick or _item_cfg.is_empty():
+		_item_rules()
+	var cfg := _item_cfg
+	if _item_out_of_range(cfg):
+		if not _item_dormant:
+			_item_dormant = true
+			_item_resting = false
+			set_process(false)
+			set_physics_process(false)
+		_age += 1
+		var far_lim: int = int(cfg["despawn"])
+		if far_lim > 0 and _age >= far_lim:
+			despawn(false)
+		return
+	if _item_dormant:
+		_item_dormant = false
+		set_process(true)
+		set_physics_process(true)
+	var drag: float = float(cfg["drag"])
+	_v.y = (_v.y - float(cfg["gravity"])) * drag
 	if is_on_ceiling():
 		_v.y = minf(_v.y, 0)
 	if is_on_floor():
-		var f: float = float(_Rule.value(&"item_ground_friction"))
+		var f: float = float(cfg["friction"])
 		_v.x *= f
 		_v.z *= f
 	else:
 		_v.x *= drag
 		_v.z *= drag
-	if Mc.world != null:
-		var feet_cell := _Topo.floor_pos(global_position)
-		if Mc.world.fluid_level(feet_cell) >= 0:
-			var flow := _Fluid.flow_vector(feet_cell)
-			_v.x += flow.x
-			_v.z += flow.z
-	if not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(global_position))):
-		return
+	if Mc.world.fluid_level(feet_cell) >= 0:
+		var flow := _Fluid.flow_vector(feet_cell)
+		_v.x += flow.x
+		_v.z += flow.z
 	_age += 1
 	if def.kind == &"item":
-		_try_merge()
+		_try_merge(cfg)
 	_pickup_delay = maxi(0, _pickup_delay - 1)
-	if _pickup_delay == 0:
-		_try_pickup()
-	var despawn_ticks := int(_Rule.value(&"item_despawn_ticks"))
+	if _pickup_delay == 0 and _item_pickup_near(cfg):
+		_try_pickup(cfg)
+		if _dead:
+			return
+	var despawn_ticks: int = int(cfg["despawn"])
 	if despawn_ticks > 0 and _age >= despawn_ticks:
 		despawn(false)
+		return
+	_item_update_rest()
 
 func _tick_projectile() -> void:
 	if _dead:
@@ -987,36 +1179,61 @@ func _build_block_visual() -> void:
 	add_child(mi)
 	_visual = mi
 
-func _try_merge() -> void:
-	var dist: float = float(_Rule.value(&"item_merge_dist"))
-	if dist <= 0:
+func _try_merge(cfg: Dictionary) -> void:
+	var dist: float = float(cfg["merge"])
+	if dist <= 0.0:
 		return
-	var mine := _stack()
-	if mine == null or mine.is_empty():
-		return
-	for other in Mc.entities.overlap(global_position, dist, McEntities.LAYER_ITEM):
-		if other == self or other._dead or not is_instance_valid(other):
-			continue
-		if other.def == null or other.def.kind != &"item":
-			continue
-		var theirs: McStack = other._stack()
-		if not mine.can_merge(theirs):
-			continue
-		if global_position.distance_to(other.global_position) > dist:
-			continue
-		mine.count += theirs.count
-		data["stack"]["count"] = mine.count
-		_age = mini(_age, other._age)
-		_pickup_delay = mini(_pickup_delay, other._pickup_delay)
-		other.despawn(false)
-		return
+	var tn: int = int(Mc.clock.tick_count) if Mc.clock != null else -1
+	_item_ensure_grid(tn)
+	var r := int(ceil(dist))
+	var x0 := floori(global_position.x)
+	var z0 := floori(global_position.z)
+	var mine: McStack = null
+	for dx in range(-r, r + 1):
+		var kx := ((x0 + dx) & 0xFFF) << 12
+		for dz in range(-r, r + 1):
+			var bucket_v: Variant = _item_grid.get(kx | ((z0 + dz) & 0xFFF))
+			if bucket_v == null:
+				continue
+			for other_v in (bucket_v as Array):
+				var other: McEntity = other_v
+				if other == self or other == null or not is_instance_valid(other) or other._dead:
+					continue
+				if other.def == null or other.def.kind != &"item":
+					continue
+				if mine == null:
+					mine = _stack()
+					if mine == null or mine.is_empty():
+						return
+				var theirs: McStack = other._stack()
+				if not mine.can_merge(theirs):
+					continue
+				if global_position.distance_to(other.global_position) > dist:
+					continue
+				mine.count += theirs.count
+				data["stack"]["count"] = mine.count
+				_age = mini(_age, other._age)
+				_pickup_delay = mini(_pickup_delay, other._pickup_delay)
+				other.despawn(false)
+				return
 
-func _try_pickup() -> void:
-	var p_v := _player()
-	if p_v == null:
+func _item_pickup_near(cfg: Dictionary) -> bool:
+	var pp: Vector3 = cfg["ppos"]
+	if pp == Vector3.INF:
+		return false
+	var dx: float = global_position.x - pp.x
+	var dz: float = global_position.z - pp.z
+	if dx * dx + dz * dz > float(cfg["pickup_range_sq"]):
+		return false
+	var r: float = float(cfg["pickup_range"])
+	return global_position.y >= pp.y - r and global_position.y <= pp.y + float(cfg["pickup_h"]) + r
+
+func _try_pickup(cfg: Dictionary) -> void:
+	var pv: Variant = cfg["player"]
+	if pv == null or not is_instance_valid(pv) or not (pv is Node3D):
 		return
-	var p := p_v as Node3D
-	if not _in_pickup_range(p):
+	var p := pv as Node3D
+	if not _in_pickup_range(p, cfg):
 		return
 	if def.kind == &"xp_orb":
 		if p.has_method("add_xp"):
@@ -1037,22 +1254,22 @@ func _try_pickup() -> void:
 		despawn(false)
 	else:
 		data["stack"]["count"] = left
-		_pickup_delay = int(_Rule.value(&"pickup_delay_ticks"))
+		_pickup_delay = int(cfg["pickup_delay"])
 
 func _player() -> Node:
 	if Mc.game != null and Mc.game.player != null:
 		return Mc.game.player
 	return null
 
-func _in_pickup_range(p: Node3D) -> bool:
-	var r: float = float(_Rule.value(&"item_pickup_range"))
-	var hb_v: Variant = _Rule.value(&"player_hitbox_stand")
-	var hb: Vector2 = hb_v if hb_v is Vector2 else Vector2(0.5, 2)
+func _in_pickup_range(p: Node3D, cfg: Dictionary) -> bool:
+	var r: float = float(cfg["pickup_range"])
 	var pp := p.global_position
-	var dh := Vector2(global_position.x - pp.x, global_position.z - pp.z).length()
-	var top := pp.y + hb.y
-	var dv: float = maxf(pp.y - global_position.y, maxf(global_position.y - top, 0))
-	return dh <= r and dv <= r
+	var dx: float = global_position.x - pp.x
+	var dz: float = global_position.z - pp.z
+	if dx * dx + dz * dz > r * r:
+		return false
+	var top: float = pp.y + float(cfg["pickup_h"])
+	return global_position.y >= pp.y - r and global_position.y <= top + r
 
 func _stack() -> McStack:
 	var v: Variant = data.get("stack")
@@ -1212,18 +1429,23 @@ func knockback(v: Vector3) -> void:
 	_kb.z += v.z
 	_idle = false
 	velocity = (_v + _impulse) * 20
+	if def != null and (def.kind == &"item" or def.kind == &"xp_orb"):
+		_item_wake_motion()
 
 func teleport(pos: Vector3) -> void:
 	global_position = pos
 	_kb = Vector3.ZERO
 	velocity = Vector3.ZERO
 	_idle = false
+	if def != null and (def.kind == &"item" or def.kind == &"xp_orb"):
+		_item_wake_motion()
 	force_update_transform()
 
 func launch(v: Vector3) -> void:
 	velocity = v
 	if def != null and (def.kind == &"item" or def.kind == &"xp_orb"):
 		_v = v / float(20)
+		_item_wake_motion()
 	elif def != null and def.kind == &"projectile":
 		_v = v / float(20)
 	elif def != null and def.kind == &"mob":

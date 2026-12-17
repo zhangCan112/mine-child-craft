@@ -41,6 +41,13 @@ func _fixture_floor() -> void:
 	body.position = Vector3(0, -0.5, 0)
 	add_child_autofree(body)
 
+func _fixture_block_floor() -> void:
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	for lx in range(16):
+		for lz in range(16):
+			col.set_block(Vector3i(lx, -1, lz), stone)
+
 func _make_player(pos: Vector3) -> McPlayer:
 	var p := McPlayer.new()
 	p.position = pos
@@ -199,6 +206,91 @@ func test_save_list_roundtrip_and_pending() -> void:
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	assert_eq(Mc.entities.all().size(), 5, "列就绪 → 挂起实体恢复")
+
+func test_void_items_despawn_and_load_filter() -> void:
+	_fixture_floor()
+	var e := _item(&"minecraft:stick", 1, Vector3(6.5, -129, 0.5))
+	var orb := Mc.entities.spawn(&"mc:xp_orb", Vector3(8.5, -129, 0.5), {"value": 3})
+	await _ticks(1)
+	assert_true(not is_instance_valid(e), "y < minY-64 的掉落物下一 tick 清除")
+	assert_true(not is_instance_valid(orb), "y < minY-64 的经验球下一 tick 清除")
+	var keep := _item(&"minecraft:stick", 1, Vector3(6.5, -127, 0.5))
+	await _ticks(1)
+	assert_true(is_instance_valid(keep), "y = minY-63 仍保留")
+	Mc.entities._forget(keep)
+	keep.free()
+	var before := Mc.entities.all().size()
+	Mc.entities._load_list([
+		{"id": "mc:item", "pos": [6.5, -200.0, 0.5],
+			"data": {"stack": {"item_id": "minecraft:stick", "count": 1, "data": {}}}},
+		{"id": "mc:xp_orb", "pos": [8.5, -200.0, 0.5], "data": {"value": 1}},
+		{"id": "mc:item", "pos": [10.5, 0.1, 0.5],
+			"data": {"stack": {"item_id": "minecraft:stick", "count": 1, "data": {}}}},
+	])
+	assert_eq(Mc.entities.all().size(), before + 1, "读档跳过虚空掉落物与经验球，近地掉落物照常恢复")
+
+func test_resting_item_sleeps_and_wakes_when_support_removed() -> void:
+	_fixture_floor()
+	_fixture_block_floor()
+	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.2, 4.5))
+	await _ticks(12)
+	assert_true(is_instance_valid(e), "落地仍在")
+	assert_true(e._item_resting, "落地且下方有方块时进入休眠")
+	assert_false(e.is_physics_processing(), "休眠期关闭每物理帧 move_and_slide")
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	col.set_block(Vector3i(4, -1, 4), McBlockState.new())
+	await _ticks(8)
+	assert_true(is_instance_valid(e), "支撑移除后实体仍在")
+	assert_false(e._item_resting, "支撑移除后唤醒")
+	assert_true(e.is_physics_processing(), "唤醒后恢复物理帧")
+
+func test_resting_item_pickup_and_merge() -> void:
+	_fixture_floor()
+	_fixture_block_floor()
+	var p := _make_player(Vector3(4.5, 0.1, 4.5))
+	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.2, 4.5), true)
+	await _ticks(16)
+	assert_true(is_instance_valid(e), "thrown 40 tick 前未拾取")
+	assert_true(e._item_resting, "拾取延迟期间保持休眠")
+	await _ticks(26)
+	assert_eq(p.inventory.count_of(&"minecraft:stick"), 1, "休眠中仍按 40 tick 拾取")
+	p.position = Vector3(12.5, 0.1, 12.5)
+	var a := _item(&"minecraft:stick", 32, Vector3(6.5, 0.2, 6.5))
+	await _ticks(12)
+	assert_true(a._item_resting, "合并候选先休眠")
+	var b := _item(&"minecraft:stick", 32, Vector3(7.0, 0.2, 6.5))
+	assert_not_null(b, "新掉落物生成")
+	await _ticks(2)
+	var items := 0
+	var total := 0
+	for ent in Mc.entities.all():
+		if ent.def.kind == &"item":
+			items += 1
+			total += int(ent.data["stack"]["count"])
+	assert_eq(items, 1, "新掉落物并入休眠掉落物后仅剩一个 item 实体")
+	assert_eq(total, 64, "合并后 count = 64")
+
+func test_far_item_freezes_and_wakes() -> void:
+	_fixture_floor()
+	for cx in range(0, 8):
+		var col := ColumnScript.new(cx, 0)
+		col.state = ColumnScript._GENERATED
+		Mc.world._put_column(Vector2i(cx, 0), col)
+	var p := _make_player(Vector3(4.5, 0.1, 0.5))
+	var e := _item(&"minecraft:stick", 1, Vector3(100.5, 0.2, 0.5))
+	await _ticks(2)
+	assert_true(is_instance_valid(e), "远处实体仍在")
+	assert_true(e._item_dormant, "超出 entity_tick_range 后冻结")
+	assert_false(e.is_physics_processing(), "冻结期关闭物理帧")
+	assert_false(e.is_processing(), "冻结期关闭渲染旋转帧回调")
+	var age0: int = e._age
+	await _ticks(3)
+	assert_eq(e._age, age0, "冻结期寿命计时暂停")
+	p.position = Vector3(98.5, 0.1, 0.5)
+	await _ticks(1)
+	assert_false(e._item_dormant, "玩家靠近后唤醒")
+	assert_true(e.is_physics_processing(), "唤醒后物理帧恢复")
+	assert_true(e.is_processing(), "唤醒后旋转帧回调恢复")
 
 func test_rules_drive_behavior() -> void:
 	_fixture_floor()
