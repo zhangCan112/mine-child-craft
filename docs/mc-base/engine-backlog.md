@@ -6,6 +6,7 @@
 > **严重度**：P1 丢档或卡死；P2 玩法明显不对或可感知；P3 边角、低概率、体验细节。能力、架构、Web、测试四类按对玩法的影响套用同一口径。R 项的严重度是本次登记时定的，原件没有逐条定级。
 > **证据等级**：★ 已核（核查时本人读到所引代码行，路径成立）· ○ 代理核（子代理读代码得出，未逐条复核）· △ 推测（触发条件靠推断）。全部是静态阅读结论，修之前先各写一条会失败的用例复现。
 > **路径缩写**：`public/` = `godot/mc_engine/public/`，`internal/` = `godot/mc_engine/internal/`，`packs/` = `godot/packs/vanilla/`，「日志 N 行」= `docs/godot-reset/decisions-log.md`。
+> **红石条目**：2026-12-18 起，红石相关条目的跟踪以 [redstone-completeness-plan](redstone-completeness-plan.md) 的工作包为准；本清单只留指针与状态。原版口径与数值出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md)。
 > **维护约定**：修完一条把状态改成「已修（提交号）」并补证据，不删行；新发现按所属序列续号。文档规范：LF、无 BOM、收尾换行。
 
 ## 1. 六条最重要问题（单独处理）
@@ -33,9 +34,9 @@
 | A9 | P2 | 同一进程里开新世界，继承上一局的时刻（可能一开就是夜晚）；上一局没跑完的排程会在下一局触发 | 时钟只增不减，`tick_count` 只在读档时赋值；排程表在世界结束时不清 | `public/mc_clock.gd:87-94, 49-66`；`public/mc_save.gd:76` | ★ | 待修 |
 | A10 | P2 | 关窗口不存档，丢掉上次自动保存（间隔 6000 刻 = 5 分钟）之后的进度 | 退出只调 `end_world(false)`；引擎与 app 都没有关窗请求的处理 | `godot/app/play.gd:87-95`；`packs/rules/rules.json:49` | ★ | 待修 |
 | A5 | P2 | 网格线程池满时，调度器在同一帧里反复重入同一个 job 直到让步条件成立，白耗主线程、拖慢同车道的其它作业 | 续体被放回队首后立即再取；每次重入都重做请求与版本号。与日志 554 行「下一帧重试」的说法不符 | `internal/frame_scheduler.gd:107-140`；`internal/streamer.gd:349-357` | ★ | 待修 |
-| E2 | P2 | 活塞把方块推进相邻区块后，目标列不算「已改动」，走远卸载或存读档后方块消失 | 目标格是空气时编辑原因用 `generation`，而 `generation` 不置 `modified`（见 R3、AG-5） | `internal/piston_engine.gd:134-139`；`public/mc_world.gd:295-305`；`public/mc_save.gd:250-257, 319-320` | ★ | 待修 |
-| E3 | P2 | 被推的方块不发 `block_edited`、不触发邻居更新、不进光照队列（沙被推到空中不会掉下来）；跨区段时目标区段不重建网格 | 同 E2，`generation` 整段跳过通知；与 engine-api 236 行的口径不符 | `public/mc_world.gd:295-305`；`docs/mc-base/engine-api-v0.1.md:236` | ★（跨区段不重建为推断） | 待修 |
-| E4 | P2 | 玩家把沙 / 砾石放在空中不会掉下来，直到邻格有变化 | 编辑只通知六邻，不通知自己；重力只挂在邻居更新钩子上 | `public/mc_world.gd:543`；`packs/m3_behaviors.gd:30-48` | ★ | 待修 |
+| E2 | P2 | 活塞把方块推进相邻区块后，目标列不算「已改动」，走远卸载或存读档后方块消失 | 目标格是空气时编辑原因用 `generation`，而 `generation` 不置 `modified`（见 R3、AG-5） | `internal/piston_engine.gd:134-139`；`public/mc_world.gd:295-305`；`public/mc_save.gd:250-257, 319-320` | ★ | 纳入计划：WP-01（[redstone-completeness-plan](redstone-completeness-plan.md) §4.3），2026-12-18 |
+| E3 | P2 | 被推的方块不发 `block_edited`、不触发邻居更新、不进光照队列（沙被推到空中不会掉下来）；跨区段时目标区段不重建网格 | 同 E2，`generation` 整段跳过通知；与 engine-api 236 行的口径不符 | `public/mc_world.gd:295-305`；`docs/mc-base/engine-api-v0.1.md:236` | ★（跨区段不重建为推断） | 纳入计划：WP-01（[redstone-completeness-plan](redstone-completeness-plan.md) §4.3），2026-12-18 |
+| E4 | P2 | 玩家把沙 / 砾石放在空中不会掉下来，直到邻格有变化 | 编辑只通知六邻，不通知自己；重力只挂在邻居更新钩子上 | `public/mc_world.gd:543`；`packs/m3_behaviors.gd:30-48` | ★ | 纳入计划：WP-05（[redstone-completeness-plan](redstone-completeness-plan.md) §4.7），2026-12-18 |
 | E5 | P2 | 大批量破坏（TNT 一批超过约 170 格）后，后半批格子周围的火把、花草、沙收不到更新 | 邻居更新队列满 1024 条后直接丢弃且不补发 | `internal/block_updates.gd:33-58`；`packs/rules/rules.json`（`neighbor_update_limit`） | ★ 机制 / △ 触发 | 待修 |
 | C2 | P2 | 骑乘中死亡再重生，被坐骑每帧吸回，且潜行下不了马 | 重生只置空 `_vehicle`，不清坐骑的 `rider`；坐骑每物理帧把骑手拉回 | `public/mc_player.gd:1289`；`public/mc_entity.gd:764-766` | ★ | 待修 |
 | C3 | P2 | 饥饿未满、手持食物时右键箱子 / 工作台 / 门，一律开始进食，无法交互 | 进食判定不看瞄准目标就开吃；进食进度把 `use` 吞掉 | `public/mc_player.gd:1508-1523, 1449-1455` | ★ | 待修 |
@@ -60,6 +61,10 @@
 | D6 | P2 | 生物不会自动上半砖 / 楼梯，会卡住（玩家会） | 裸 `move_and_slide()`，没有台阶处理 | `public/mc_entity.gd:758-763`；对照 `public/mc_player.gd:775-797` | ○ | 待修 |
 | D7 | P2 | 袭击刷怪绕过 `can_spawn` 钩子，落点不校验，可能刷在山体里或空中 | 直接调 `spawn`，只查区块已加载 | `internal/villager_raid.gd:168, 174-177`；`public/mc_entities.gd:146` | ○ | 待修 |
 | D8 | P2 | 箭矢的射线不排除射手自己；朝下或贴脸射时有自伤风险 | 射线查询没有排除 owner | `public/mc_entities.gd:180`；`public/mc_entity.gd:1001-1008` | △ | 待修 |
+| E17 | P2 | 中继器 / 比较器放下后输出朝着玩家（原版背向玩家）；漏斗不随点击的面取向，一律水平朝向玩家（原版朝向被点击的面，点顶面朝下） | 放置规则对所有带 `facing` 的方块一律取视线反向，只有床（`half` 含 `foot`）取视线方向；漏斗没有按点击面取向的分支 | `public/mc_player.gd:1884-1900`、`:1811-1813` | ★ | 纳入计划：WP-02（[redstone-completeness-plan](redstone-completeness-plan.md) §4.4），2026-12-18 |
+| E18 | P2 | 充能强弱不分：拉杆 / 按钮 / 压力板 / 火把 / 红石块对四周都按强充能算；被强充能方块的相邻实心块也算带电；活塞 / 红石灯 / 发射器这类导电机关不吃弱充能——红石线放在方块上、活塞贴着方块侧面时活塞不伸出 | `strong_power_from` 对电源不分方向一律返回满功率；`_base_power` 多算一层；`_charged` 对实心方块只看强充能 | `internal/redstone_engine.gd:25-56,276-310` | ★ | 纳入计划：WP-02（[redstone-completeness-plan](redstone-completeness-plan.md) §4.4），2026-12-18 |
+| E20 | P2 | 矿车没有入座入口，API 文档写的「可骑乘」在游戏里到不了；右键矿车只会推车 | `_RIDEABLES` 只有马和驴，`use_entity` 对矿车返回假，`_try_use` 随即走 `push_cart` | `packs/m5_survival.gd:6`；`public/mc_player.gd:1685-1690` | ★ | 纳入计划：WP-09（[redstone-completeness-plan](redstone-completeness-plan.md) §4.11），2026-12-18 |
+| E21 | P2 | 中继器不能调延迟档位（恒为 1 档），比较器不能切比较 / 作差模式 | 包的 `use_block` 只处理拉杆、按钮与矿车 | `packs/m6_redstone.gd:10-20` | ★ | 纳入计划：WP-12（[redstone-completeness-plan](redstone-completeness-plan.md) §4.14），2026-12-18 |
 
 ### 2.2 P3
 
@@ -68,12 +73,12 @@
 | A6 | P3 | 每次自动保存全量重编码已改动列；读档后视距外列以每帧 4 个逐个回写 | `save_dirty` 只写不读 | `public/mc_world.gd:297`；`public/mc_save.gd:255, 326` | ○ | 待修 |
 | A12 | P3 | 流式杂项：编辑车道没有份额上限可饿死流式车道；取消在途生成后列滞留在加载中；`_mesh_ver` 只增不清；回程门按字符串比较取最新 ZIP | 四处各自的原因：车道无份额上限；取消后未复位列状态；卸载时每列写 24 项且只在 teardown 清；比较前未归一格式 | `internal/frame_scheduler.gd:103-112`；`internal/streamer.gd:125-134, 187-191, 861-862`；`public/mc_save.gd:175` | ○ / △（饿死一条为推测） | 待修 |
 | A13 | P3 | 卸包不查反向依赖；结构生成登记表没有维度键；区段解压失败静默置空气；失效订阅不自动清理 | 卸包只看本包；登记表是静态表、键里没有层；解压失败的回退路径不报错；订阅表不清理已释放的 handler | `public/mc_packs.gd:77-91`；`internal/structure_engine.gd:17-19, 201-209`；`internal/chunk_codec.gd:65-73`；`public/mc_events.gd:85-97` | ○ | 待修 |
-| E6 | P3 | 引擎里的发射器行为写死原版 id，不可扩展 | 常量表加硬编码分支 | `internal/automation_rails.gd:7-15, 174-184` | ★ | 待修 |
-| E8 | P3 | 粘性活塞回拉带数据的方块，数据在结算时被清 | 结算末尾按「旧 ≠ 新」清块数据，晚于同刻的写入 | `public/mc_world.gd:541-542`；`internal/redstone_runtime.gd:511-512`；`internal/piston_engine.gd:139-142` | ○ | 待修 |
+| E6 | P3 | 引擎里的发射器行为写死原版 id，不可扩展 | 常量表加硬编码分支 | `internal/automation_rails.gd:7-15, 174-184` | ★ | 纳入计划：WP-07（[redstone-completeness-plan](redstone-completeness-plan.md) §4.9），2026-12-18 |
+| E8 | P3 | 粘性活塞回拉带数据的方块，数据在结算时被清 | 结算末尾按「旧 ≠ 新」清块数据，晚于同刻的写入 | `public/mc_world.gd:541-542`；`internal/redstone_runtime.gd:511-512`；`internal/piston_engine.gd:139-142` | ○ | 纳入计划：WP-01（[redstone-completeness-plan](redstone-completeness-plan.md) §4.3），2026-12-18 |
 | E9 | P3 | 同一次爆炸炸掉门或床的两半，可能掉两件 | 逐条结算，后一半结算时另一半已是空气 | `public/mc_world.gd:512-516, 576-577` | ○ | 待修 |
-| E10 | P3 | 漏斗每个周期推 1 件又抽 1 件（原版只转 1 件） | 推与抽无条件各执行一次 | `internal/automation_rails.gd:36-37` | ○ | 待修 |
-| E11 | P3 | 粘性活塞 1 刻脉冲照样回拉，不吐块 | 运行期不传 `short_pulse` | `internal/redstone_runtime.gd:512`；`internal/piston_engine.gd:104-105` | ○ | 待修 |
-| E12 | P3 | 活动件超过 64 个后漏斗、压力板降频；脏队列满后新唤醒直接丢 | 固定切片与封顶 | `internal/redstone_runtime.gd:17, 66, 639-656` | ○ | 待修 |
+| E10 | P3 | 漏斗每个周期推 1 件又抽 1 件（原版只转 1 件） | 推与抽无条件各执行一次 | `internal/automation_rails.gd:36-37` | ○ | 复核不成立（2026-12-18）：原版就是同一游戏刻先推后抽（[facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FC2），引擎行为正确；WP-00 补一条守卫用例后关闭 |
+| E11 | P3 | 粘性活塞 1 刻脉冲照样回拉，不吐块 | 运行期不传 `short_pulse` | `internal/redstone_runtime.gd:512`；`internal/piston_engine.gd:104-105` | ○ | 纳入计划：WP-06（[redstone-completeness-plan](redstone-completeness-plan.md) §4.8），2026-12-18 |
+| E12 | P3 | 活动件超过 64 个后漏斗、压力板降频；脏队列满后新唤醒直接丢 | 固定切片与封顶 | `internal/redstone_runtime.gd:17, 66, 639-656` | ○ | 纳入计划：WP-03（溢出顺延不丢）与 WP-13（上限实测回填），2026-12-18 |
 | E13 | P3 | 区段调色板满 256 态后，新状态静默写成空气，`edit` 仍返回成功 | 溢出时写回空气，调用方不知道 | `internal/section.gd:53-55` | ○ | 待修 |
 | E14 | P3 | 无掉落的方块（玻璃、错工具）不耗耐久与疲劳 | 以有掉落为前提 | `internal/break_settlement.gd:66-67` | ○ | 待修 |
 | B4 | P3 | 树叶 / 水柱顶上再放一个不透明方块，下方逐格变暗 | 回填搜索一律按不透明度衰减，缺「沿直射列」规则 | `internal/light_engine.gd:147, 1375` | ○ | 待修 |
@@ -96,6 +101,13 @@
 | D9 | P3 | 幼体只缩模型不缩碰撞箱；生物血量与掉落物存活时间不入档（未加载区块里的掉落物永不过期，跨存档累积；A1 修后挂起的掉落物也随存档走，这一条更明显）；幼年期与繁殖冷却共用同一个计时 | 碰撞体不随幼体缩放；存档字典不含血量与存活时间；两段计时共用一个字段 | `public/mc_entity.gd:601-624, 1545-1550`；`public/mc_entities.gd:412-416`；`internal/mount_breed.gd:80` | ○ | 待修 |
 | D10 | P3 | `arrow_stuck_ticks` 是死键；卡在墙里的箭，方块被挖后仍悬在原处、也拾取不了；`ai_reaction_scale` 设 0 时 AI 决策永不执行且没有告警 | 规则无人读；卡墙箭没有随方块变化的处理；调速为 0 时没有兜底 | `internal/rule_defaults.gd:141`；`public/mc_entity.gd:986-991`；`internal/ai_tuning.gd:67-71` | ○ | 待修 |
 | D11 | P3 | 引擎里还有一批数值绕过规则表写死：袭击的经验 / 英雄时长、水晶爆发伤害 10、凋灵无敌 220 刻、载具按 id 是否含 `horse` / `boat` 判定、掉落物虚空余量 64 | 数值写成常量，没有走规则表 | `internal/villager_raid.gd:6-8, 197-198`；`internal/elytra_bosses.gd:5-7`；`internal/mount_breed.gd:129-133`；`public/mc_entity.gd:40` | ○ | 待修 |
+| E15 | P3 | 比较器没有延迟，输入一变输出立刻变（原版 2 刻） | `_comparator` 直接调 `evaluate_comparator` 写结果，没有排程 | `internal/redstone_runtime.gd:460-463` | ★ | 纳入计划：WP-03（[redstone-completeness-plan](redstone-completeness-plan.md) §4.5），2026-12-18 |
+| E16 | P3 | 发射器 / 投掷器被触发后立刻出件（原版等 4 刻）；发射器对准容器时普通物品进了容器（原版只弹出）；读档后正带电的发射器会误触发一次 | 上升沿里直接调 `fire_dispenser`；`_transfer_or_throw` 对发射器与投掷器不加区分；「上一刻带电」的标记只在内存 | `internal/redstone_runtime.gd:693-704,34`；`internal/automation_rails.gd:187-194` | ★ | 纳入计划：WP-03（[redstone-completeness-plan](redstone-completeness-plan.md) §4.5），2026-12-18、纳入计划：WP-07（[redstone-completeness-plan](redstone-completeness-plan.md) §4.9），2026-12-18 |
+| E19 | P3 | 活塞与 TNT 被当成导电方块（原版都不导电），红石信号能经它们传过去 | 导电性按「满块 + 不透明度 15 + 非角色」判，没有逐方块的例外表 | `internal/redstone_engine.gd:267-273` | ★ | 纳入计划：WP-02（[redstone-completeness-plan](redstone-completeness-plan.md) §4.4），2026-12-18 |
+| E22 | P3 | 探测铁轨没有 20 刻保持，矿车一离开就断电（原版信号持续时长总是 20 刻的整数倍） | `_tick_carts` 每刻按矿车在不在格上直接置位与复位 | `internal/redstone_runtime.gd:706-730` | ★ | 纳入计划：WP-08（[redstone-completeness-plan](redstone-completeness-plan.md) §4.10），2026-12-18 |
+| E23 | P3 | 红石灯断电即刻熄灭（原版 4 刻后） | `update_lamp` 直接按当前供电写 `lit` | `internal/redstone_engine.gd:228-240` | ★ | 纳入计划：WP-03（[redstone-completeness-plan](redstone-completeness-plan.md) §4.5），2026-12-18 |
+| E24 | P3 | 橡木压力板不被掉落物触发（原版木质板任何实体都触发） | `_occupied` 只查实体与玩家两个碰撞层 | `internal/redstone_runtime.gd:683-687` | ★ | 纳入计划：WP-11（[redstone-completeness-plan](redstone-completeness-plan.md) §4.13），2026-12-18 |
+| E25 | P3 | 中继器被侧向锁定时挂起的计时被取消（原版是忽略、解锁后继续）；短正脉冲被吞掉而不是拉长到中继器的延迟 | 锁定分支调 `_cancel`；到点时重算目标态，输入已回落的脉冲直接作废 | `internal/redstone_runtime.gd:436-438,444-458` | ★ | 纳入计划：WP-03（[redstone-completeness-plan](redstone-completeness-plan.md) §4.5），2026-12-18 |
 
 ## 3. 登记过、仍未修的项（R）
 
@@ -103,13 +115,13 @@
 |---|---|---|---|---|---|---|---|
 | R1 | P2 | 远处方块发黑：已提交网格的烘焙光照与当前光照不一致 | 未修。网格化只要求四邻「已生成」，边界光直接读邻列天光；调度器按环距从小到大跑，内环网格恒早于外环预光照；预光照完成后只推自己这一列，已提交的邻列不重推 | `internal/streamer.gd:262-272, 308-312`；`internal/frame_scheduler.gd:114-119` | 日志 545 行旁支② | ★ 关键两处 / ○ 其余 | 待修 |
 | R2 | P2 | 上半截竹子 / 仙人掌被判「无支撑」，邻格一变就脱落 | 未修，影响比登记的大。`anchored_state` 只认 `full` / `path`（及上半砖、上半楼梯）当支撑，没有「同种可叠放」口径；竹子随机刻生长本身就是一次邻居更新 | `internal/block_updates.gd:102-104, 117-132`；`packs/m8_ecology.gd:174` | 日志 502 行 | ★ | 待修 |
-| R3 | P2 | `generation` 原因的编辑不置 `modified`、不更新高度图 | 未修。寻路已绕开，但活塞推入正好用了这条路径（见 E2、E3、AG-5） | `public/mc_world.gd:295-305` | 日志 463 行① | ★ | 待修 |
+| R3 | P2 | `generation` 原因的编辑不置 `modified`、不更新高度图 | 未修。寻路已绕开，但活塞推入正好用了这条路径（见 E2、E3、AG-5） | `public/mc_world.gd:295-305` | 日志 463 行① | ★ | 待修。活塞这条路径已纳入计划 WP-01（改走新的 `moved` 原因），`generation` 自身不置 `modified` 的口径仍待修 |
 | R4 | P2 | `_on_touch_gui` 接到 `gui_input` 时缺一个参数 | 未修。同一个 bind 回调接到两个信号上，行号从 221 漂到 224 | `internal/hud/hud_screen.gd:224-228` | 日志 545 行旁支④ | ★ | 待修 |
 | R5 | P3 | 传送门只认玩家脚 / 头；回程门找不到就按 4×5 新建 | 未修 | `internal/portal_runtime.gd:149-157, 381-406` | 日志 442 行⑦ | ○ | 待修 |
 | R6 | P3 | 袭击进度不进存档；队长无旗帜；HUD 袭击条没接波次表 | 未修。袭击状态只在内存；队长只写了一个数据标记；袭击条按「同时存活峰值」画 | `internal/raid_runtime.gd:9, 16-18`；`public/mc_world.gd:199-208`；`internal/hud/hud_bossbar.gd:158-160`；`packs/m7_endgame.gd:16` | 日志 442 行⑤、465 行 | ○ | 待修 |
-| R7 | P3 | 红石计时器与电路延迟不进存档 | 未修。补：侦测器在脉冲中存档，读档后会停在「已输出」直到输入再变 | `internal/redstone_runtime.gd:30, 366-367, 564-570` | 日志 442 行⑥ | ○ | 待修 |
-| R8 | P3 | 红石不驱动门 / 活板门 / 栅栏门 / TNT / 音符盒 | 未修。根因是引擎能力缺口：求值器全在 internal，包读不到充能状态（见 AG-3） | `packs/m6_redstone.gd:16-20`；`packs/rules/rules.json`（`redstone_tags`） | 日志 442 行⑥ | ○ | 待修 |
-| R9 | P2 | 栅栏门开关未做 | 未修。只有门与活板门两个分支 | `packs/m3_behaviors.gd:54-58` | 日志 405 行⑤ | ○ | 待修 |
+| R7 | P3 | 红石计时器与电路延迟不进存档 | 未修。补：侦测器在脉冲中存档，读档后会停在「已输出」直到输入再变 | `internal/redstone_runtime.gd:30, 366-367, 564-570` | 日志 442 行⑥ | ○ | 纳入计划：WP-03（[redstone-completeness-plan](redstone-completeness-plan.md) §4.5），2026-12-18 |
+| R8 | P3 | 红石不驱动门 / 活板门 / 栅栏门 / TNT / 音符盒 | 未修。根因是引擎能力缺口：求值器全在 internal，包读不到充能状态（见 AG-3） | `packs/m6_redstone.gd:16-20`；`packs/rules/rules.json`（`redstone_tags`） | 日志 442 行⑥ | ○ | 纳入计划：WP-02（充能状态外露的口子）与 WP-10（接门与 TNT），2026-12-18 |
+| R9 | P2 | 栅栏门开关未做 | 未修。只有门与活板门两个分支 | `packs/m3_behaviors.gd:54-58` | 日志 405 行⑤ | ○ | 纳入计划：WP-10（[redstone-completeness-plan](redstone-completeness-plan.md) §4.12），2026-12-18 |
 | R10 | P3 | 门没有铰链侧 | 未修。全仓 `hinge` 零命中 | `packs/blocks/vanilla_blocks.json`（`oak_door` 的属性表） | 日志 422 行② | ○ | 待修 |
 | R11 | P3 | 骨粉仍由包按 +1 龄推进 | 未修。引擎的 2–5 步进只有测试在调 | `packs/m5_survival.gd:347`；`internal/farming_bed.gd:101` | 日志 422 行③ | ○ | 待修 |
 | R12 | P3 | HUD 不画吸收之心 | 未修。生命条只读血量 | `internal/hud/hud_health.gd:28-35` | 日志 422 行④ | ○ | 待修 |
@@ -143,15 +155,15 @@
 |---|---|---|---|---|---|---|---|
 | CAP-01 | 存档 | P1 | 原子写、带成败位的保存事件、坏档拒开 | 已修（同 A3 + A8）：写盘先写临时文件再换名；成败经 `save()` / `end_world()` 的 Signal 返回，失败另有内部事件 `mc:save_failed [slot, kind]`；读不出的存档拒绝开局、原文件不动 | `internal/save_format.gd`；`internal/save_status.gd`；`public/mc_save.gd`；`public/mc_game.gd` | ★ | 已修（2026-12-18，提交 a6ea1ce6） |
 | CAP-02 | 存档 | P2 | 关窗保存 | 缺失 | 见 A10 | ★ | 待修 |
-| CAP-03 | 存档 | P2 | 通用计划刻队列 | 缺失。时钟、流体、红石三套互不相通，都不进存档；只有漏斗冷却存进了方块数据 | `public/mc_clock.gd:15`；`internal/fluid_engine.gd:17-22`；`internal/redstone_runtime.gd:30`；`internal/automation_rails.gd:39-40` | ○（时钟部分 ★） | 待修 |
+| CAP-03 | 存档 | P2 | 通用计划刻队列 | 缺失。时钟、流体、红石三套互不相通，都不进存档；只有漏斗冷却存进了方块数据 | `public/mc_clock.gd:15`；`internal/fluid_engine.gd:17-22`；`internal/redstone_runtime.gd:30`；`internal/automation_rails.gd:39-40` | ○（时钟部分 ★） | 部分纳入计划：红石计时走 WP-03（计时存进方块数据，见 [redstone-completeness-plan](redstone-completeness-plan.md) §3.2）；时钟与流体的通用队列仍待修 |
 | CAP-04 | 维度 | P3 | 带维度的行为属性、事件载荷带层 | 缺失。`LayerDefs` 只读 5 个视觉 / 生成字段；包里按坐标键的状态会跨层撞在一起（熔炉） | `internal/layer_defs.gd:23-50`；`public/mc_world.gd:510`；`packs/vanilla_pack.gd:65` | ○ | 待修 |
 | CAP-05 | 命令 | P3 | 选择器、目标、权限、命令方块 | 缺失，只有 12 条加 custom | `internal/command_engine.gd:60-85` | ○ | 待修 |
 | CAP-06 | 方块 | P2 | 含水；可燃性；`requires_tool` / 工具等级（现靠包标签）；滑度；推动反应；按状态的硬度与发光 | 字段缺失，`variants` 全空 | `public/mc_block_def.gd:4-25` | ○ | 待修 |
 | CAP-07 | 方块 | P3 | 对未加载的邻居补发更新 | 缺失，直接返回 | `internal/block_updates.gd:210-211` | ○ | 待修 |
 | CAP-08 | 随机刻 | P3 | 火传播与熄灭、树叶衰减、冰雪融化、菌丝蔓延、降水成冰雪 | 没有机制落点。现有落点只有草、树苗、竹、海龟蛋、作物、耕地；降水只给种类、不改方块 | `internal/random_tick.gd:133, 157-166`；`packs/vanilla_pack.gd:153-157`；`internal/weather.gd:182` | ○ | 待修 |
 | CAP-09 | 流体 | P3 | 读档续流（队列只在内存）；岩浆分层；岩浆横向入水成石；悬空源格仍横向扩散 | 部分 | `internal/fluid_engine.gd:283-285, 397-407` | ○ | 待修 |
-| CAP-10 | 红石 | P3 | 红石线形状语义（十字交叉不导通、斜坡连接）；火把烧毁；准连通性 | 缺失。六邻洪泛，振荡器永动 | `internal/redstone_engine.gd:295-310, 340`；`internal/redstone_runtime.gd:410-415, 485` | ○ | 待修 |
-| CAP-11 | 容器 | P3 | 双箱联动、潜影盒、矿车容器、发射器行为表 | 缺失。一格一箱，发射器行为写死 | `public/mc_world.gd:717-729`；`internal/automation_rails.gd:174-184` | ○ | 待修 |
+| CAP-10 | 红石 | P3 | 红石线形状语义（十字交叉不导通、斜坡连接）；火把烧毁；准连通性 | 缺失。六邻洪泛，振荡器永动 | `internal/redstone_engine.gd:295-310, 340`；`internal/redstone_runtime.gd:410-415, 485` | ○ | 纳入计划：准连通性 WP-02、红石线形状与斜坡 WP-04、火把烧毁 WP-05，2026-12-18 |
+| CAP-11 | 容器 | P3 | 双箱联动、潜影盒、矿车容器、发射器行为表 | 缺失。一格一箱，发射器行为写死 | `public/mc_world.gd:717-729`；`internal/automation_rails.gd:174-184` | ○ | 部分纳入计划：发射器行为表走 WP-07、矿车容器走 WP-09；双箱联动与潜影盒仍待修 |
 | CAP-12 | 爆炸 | P3 | 「只伤实体」「起火」模式；水吸收射线；半径随威力 | 缺失。半径固定 8、步长 0.5，弹坑远大于原版 | `internal/explosion.gd:6, 9, 10, 26` | ○ | 待修 |
 | CAP-13 | 玩家 | P3 | 冒险模式、旁观模式 | 缺失，只有生存与创造 | `internal/command_engine.gd:94-100`；`public/mc_player.gd:227` | ○ | 待修 |
 | CAP-14 | 玩家 | P3 | 换手（F）；自动跳跃 | 缺失。动作表里没有换手 | `public/mc_player.gd:1426-1427` | ○ | 待修 |
@@ -175,16 +187,22 @@
 | CAP-32 | 实体 / AI | P2 | 生物自动上台阶 | 缺失，只有玩家有 | 见 D6 | ○ | 待修 |
 | CAP-33 | 动画 | P2 | Molang：`pre_animation` 变量、未登记的 query、结构成员、复合表达式、`lerprotate`、名字大小写 | 缺失。运行期没有求值器，动画全靠离线预采样，跳过的轨保持绑定姿态 | `godot/tools/molang/lexer.mjs:30-32`；`godot/tools/molang/parser.mjs:123`；`packs/models/BAKE_MANIFEST.json` | ○ | 待修 |
 | CAP-34 | 帧率 | P3 | 与物理帧率解耦 | 隐患。时钟写死每刻 3 个物理帧，速度统一乘 20，只在 60 物理帧下成立；AI 没有 tick 预算，只靠距离门 | `public/mc_clock.gd:8`；`internal/ai_tuning.gd` | ○（时钟常量 ★） | 待修 |
+| CAP-35 | 红石 | P2 | 可变强度的电源：阳光探测器、陷阱箱、测重压力板、标靶、绊线与绊线钩、避雷针 | 缺失。引擎没有「强度由数据给出的电源」这一类角色，比较器也只会读容器；包里对应方块多数不在 | `internal/redstone_engine.gd:25-56`；`packs/blocks/vanilla_blocks.json` | ★ | 纳入计划：WP-11（[redstone-completeness-plan](redstone-completeness-plan.md) §4.13），2026-12-18 |
+| CAP-36 | 红石 | P2 | 可被红石驱动的功能方块：TNT 引爆、音符盒、钟、铜灯、铁门与铁活板门 | 缺失。TNT 只能用打火石点；音符盒、铜灯、铁门不在包里；钟只有方块没有行为（门与栅栏门见 R8、R9） | `packs/m3_behaviors.gd:59-64`；`packs/blocks/vanilla_blocks.json` | ★ | 纳入计划：WP-10（[redstone-completeness-plan](redstone-completeness-plan.md) §4.12），2026-12-18 |
+| CAP-37 | 红石 | P2 | 铁轨形状：弯道、斜坡、放置时自动连接；T 字口受红石转动；激活铁轨的行为 | 缺失。铁轨只有 `axis` 两个取值；`rail_kind_of` 认得激活铁轨，但没有任何代码处理它 | `internal/redstone_runtime.gd:165-189`；`tools/bake-vanilla-blocks.mjs:273-274` | ★ | 纳入计划：WP-08（[redstone-completeness-plan](redstone-completeness-plan.md) §4.10），2026-12-18 |
+| CAP-38 | 红石 | P3 | 矿车变体：箱子、漏斗、TNT、动力矿车 | 缺失。只有普通矿车一种实体；带容器的实体没有库存机制 | `packs/entities/minecart.tres`；`public/mc_world.gd:719` | ★ | 纳入计划：WP-09（[redstone-completeness-plan](redstone-completeness-plan.md) §4.11），2026-12-18 |
+| CAP-39 | 红石 | P3 | 活塞时序：起始延迟、伸出耗时、伸出中掉电的吐块、推动实体 | 缺失。活塞瞬时到位，路径上的实体不受影响 | `internal/redstone_runtime.gd:481-514`；`internal/piston_engine.gd:78-112` | ★ | 纳入计划：WP-06（[redstone-completeness-plan](redstone-completeness-plan.md) §4.8），2026-12-18 |
+| CAP-40 | 红石 | P3 | 幽匿感测体与振动系统 | 缺失。引擎没有振动事件与频率表，包里也没有幽匿方块 | 全引擎无相关代码 | ○ | 不纳入红石线（[redstone-completeness-plan](redstone-completeness-plan.md) §3.8、§6），待振动系统立项 |
 
 ## 5. 架构与门禁缺口（AG）
 
 | 编号 | 严重度 | 缺口 | 现状与根因 | 代码位置 | 等级 | 状态 |
 |---|---|---|---|---|---|---|
-| AG-1 | P2 | 引擎零内容失守，且没有门禁 | 引擎里有 25 处 `minecraft:` 字面量，分布在 7 个文件；T3 只扫数字字面量，字符串 id 拦不住；另有一批数值虽在 T3 白名单里，但绕过了规则表（见 D11）。后果：第三层内容包想用自己的箭、闪电或群系名，得借 `minecraft:` 命名空间才能工作 | `internal/automation_rails.gd:7-15`（9 个）、`internal/mesh_gen_bridge.gd:280`（9 个）、`public/mc_player.gd:1607, 1632`、`internal/weather.gd:271`、`internal/spawn_engine.gd:7`、`internal/villager_raid.gd:7`、`internal/hud/hud_trade.gd:7`；`test/mc-engine/t3-zero-pack-numbers.test.js` | ★ | 待修 |
-| AG-2 | P2 | 没有通用计划刻队列 | 时钟、流体、红石各自维护延迟，只有时钟那套支持取消，三套都不随存档（同 CAP-03） | `public/mc_clock.gd:15, 49-66`；`internal/fluid_engine.gd:17-18`；`internal/redstone_runtime.gd:30` | ○（时钟部分 ★） | 待修 |
-| AG-3 | P2 | 包读不到红石充能状态 | 红石求值全在 internal，包不能引用，所以门、TNT、音符盒做不了红石驱动（同 R8） | `public/mc_world.gd:90, 152, 326, 546`（只有私有的 `_redstone`） | ○ | 待修 |
+| AG-1 | P2 | 引擎零内容失守，且没有门禁 | 引擎里有 25 处 `minecraft:` 字面量，分布在 7 个文件；T3 只扫数字字面量，字符串 id 拦不住；另有一批数值虽在 T3 白名单里，但绕过了规则表（见 D11）。后果：第三层内容包想用自己的箭、闪电或群系名，得借 `minecraft:` 命名空间才能工作 | `internal/automation_rails.gd:7-15`（9 个）、`internal/mesh_gen_bridge.gd:280`（9 个）、`public/mc_player.gd:1607, 1632`、`internal/weather.gd:271`、`internal/spawn_engine.gd:7`、`internal/villager_raid.gd:7`、`internal/hud/hud_trade.gd:7`；`test/mc-engine/t3-zero-pack-numbers.test.js` | ★ | 部分纳入计划：`internal/automation_rails.gd` 的 9 处随 WP-07 迁进规则表；其余文件与零内容门禁（TG-09）仍待修 |
+| AG-2 | P2 | 没有通用计划刻队列 | 时钟、流体、红石各自维护延迟，只有时钟那套支持取消，三套都不随存档（同 CAP-03） | `public/mc_clock.gd:15, 49-66`；`internal/fluid_engine.gd:17-18`；`internal/redstone_runtime.gd:30` | ○（时钟部分 ★） | 部分纳入计划：红石部分走 WP-03；通用队列仍待修（同 CAP-03） |
+| AG-3 | P2 | 包读不到红石充能状态 | 红石求值全在 internal，包不能引用，所以门、TNT、音符盒做不了红石驱动（同 R8） | `public/mc_world.gd:90, 152, 326, 546`（只有私有的 `_redstone`） | ○ | 纳入计划：WP-02（规则表加钩子外露充能状态，不加公开成员，见 [redstone-completeness-plan](redstone-completeness-plan.md) §3.1），2026-12-18 |
 | AG-4 | P3 | 引擎缺怪物攻击的统一伤害管线 | 玩家近战伤害在引擎，怪物近战在各 goal 里各自算，力量 / 虚弱、抢夺这类修饰只能逐处手写（同 R13） | `packs/goals/melee_attack.gd`；`packs/goals/rule_util.gd:67`；`public/mc_player.gd:1100` | ○ | 待修 |
-| AG-5 | P2 | `generation` 一个原因承担了两种语义 | 「不结算掉落」和「不通知任何人」被绑在一起，活塞一用就出问题（E2、E3、R3） | `public/mc_world.gd:295-305`；`internal/piston_engine.gd:134-139` | ★ | 待修 |
+| AG-5 | P2 | `generation` 一个原因承担了两种语义 | 「不结算掉落」和「不通知任何人」被绑在一起，活塞一用就出问题（E2、E3、R3） | `public/mc_world.gd:295-305`；`internal/piston_engine.gd:134-139` | ★ | 纳入计划：WP-01（新增编辑原因 `moved`，`generation` 回到只在生成期），2026-12-18 |
 | AG-6 | P3 | 规则表死键 | `bee_sting_damage`、`bee_die_on_sting`、`layer_defs.*.coord_scale / ultrawarm` 引擎与包都不读 | `packs/rules/rules.json:261-262, 870-872`；`internal/rule_defaults.gd` | ○ | 待修 |
 | AG-7 | P3 | `npm run lint` 在 HEAD 上是红的，且这个检出里没有开发依赖、跑不了 | 用仓库的 `eslint.config.mjs` 实跑 `eslint .`：595 条错误 + 6 条警告，分布在 19 个文件（`test/mc-engine/**` 17 个文件 342 条，以 `indent`、`max-len`、`brace-style` 为主；`tools/a1a8-compare.mjs` 253 条；`godot/export/web/index.js` 6 条警告）。`package.json` 只装开发期 lint 工具，仓库里没有 `node_modules`，decisions-log 里近几节的验证都没有它的记录；AGENTS.md 把这套硬规则的适用范围限定在旧网页版的 `js/` `css/` `index.html`，而配置里的 `test/**/*.js`、`tools/**/*.mjs` 两块把 Godot 版的测试与工具也扫了进去。修 C1 时在包装器新增的 14 行按该配置有 5 条 `indent`（沿用同文件既有写法），未改。怎么收口由 PO 定：把这两块的范围收窄到旧网页版的文件，或立一条只减不增的棘轮后整体清一遍 | `eslint.config.mjs`（`test/**/*.js`、`tools/**/*.mjs` 两块）；`test/mc-engine/godot-headless.test.js` | ★（仓库外临时装 ESLint 10 实测） | 待修 |
 
@@ -208,7 +226,7 @@
 | TG-01 | P3 | 实体保存：没有「读档后没去的区块里的实体，再存档还在」的用例；没有骑乘中死亡再重生 | 现有用例没有「存档 → 读档 → 再存档」的往返；骑乘与死亡分属两套件，没有交叉用例 | A1（已修）、C2 | `godot/tests/unit/test_death_respawn.gd`、`test_mount_breed_tame.gd` | ○ | 部分补上（2026-12-18）：「存档 → 读档 → 不去那个区块 → 再存档 → 再读档」的往返已有用例（`test_dimension_layers.gd` 6 例、`test_high_risk_bugfix.gd` 1 例，见 A1）；骑乘中死亡再重生（C2）仍没有用例 |
 | TG-02 | P3 | 存档：写盘失败 / 磁盘满、坏 meta 时开世界、新世界时钟归零、未注册片段往返，全部没有用例 | 这些分支没有被任何用例触发：写盘失败要注入故障，坏 meta 要构造文件，时钟归零要在同一进程里连开两个世界 | A3 + A8（单独处理）、A7、A9 | `godot/tests/unit/test_save.gd:191-228`（坏列用例只断言不崩）、`test_save_archive.gd`、`test_save_v2_migration_chunks.gd` | ○ | 部分补上（2026-12-18）：写盘失败（整存、列卸载、只有 meta 写不进）与坏 meta 开世界已有用例（`test_save.gd` 6 例、`test_save_archive.gd` 1 例、`test_hud_title.gd` 1 例、`test_play_scene.gd` 1 例，故障注入写法见 engine-modules 同日一节）；新世界时钟归零（A9）与未注册片段往返（A7）仍没有用例 |
 | TG-03 | P3 | 死亡：只在 `damage()` 后同步断言，没有「死亡 → 推进 20 帧 → 背包仍空、等级仍 0」 | 用例在 `damage()` 之后立即断言，没有推进帧去观察实体的拾取 tick | C1（已修） | `godot/tests/unit/test_death_respawn.gd` | ○ | 补上（2026-12-18）：`test_dead_player_picks_up_nothing_until_respawn` 以真实开局的 `Mc.game.player` 死亡后推进 20 刻，断言背包仍空、等级与点数仍为 0、没有一次拾取、掉落物与经验球仍在死亡位置，重生后走近才拾取（见 C1） |
-| TG-04 | P3 | 活塞：11 例全部直调引擎函数、布景走 `generation`，没有运行期路径和跨区块推入加存读档 | 用例直调引擎函数，布景走 `generation`，没有经过运行期的放头 / 收头路径，也没有存读档 | E2、E8 | `godot/tests/unit/test_piston_engine.gd` | ○ | 待修 |
+| TG-04 | P3 | 活塞：11 例全部直调引擎函数、布景走 `generation`，没有运行期路径和跨区块推入加存读档 | 用例直调引擎函数，布景走 `generation`，没有经过运行期的放头 / 收头路径，也没有存读档 | E2、E8 | `godot/tests/unit/test_piston_engine.gd` | ○ | 纳入计划：WP-06 起活塞用例全部改走运行期路径，2026-12-18 |
 | TG-05 | P3 | 支撑：没有同种叠放用例；竹子生长用例在随机刻后不推进刻 | 没有同种叠放的布景；竹子用例在随机刻之后不推进刻，支撑检查还没跑就断言了 | R2 | `godot/tests/unit/test_w8_ecology_blocks.gd:226-227` | ○ | 待修 |
 | TG-06 | P3 | 触屏：用例都直调三参数的处理函数或喂全局坐标，真实信号链与局部坐标路径没测到；点按用例的夹具每帧调 `_touch_frame()` | 用例直调三参数的处理函数或喂全局坐标，没有走真实的输入信号；点按用例的夹具每帧调 `_touch_frame()`，与生产路径不一致 | R4、F4 | `godot/tests/unit/test_hud_touch_screens.gd:177, 188`、`test_pad_touch_hud_e2e.gd:149`、`test_player_touch_tap.gd:44-46` | ○ | 待修 |
 | TG-07 | P3 | 光照：没有「邻列预光照完成后已提交网格的边界光」用例；跨区块光照变化只断言不偏亮，偏暗仅打印 | 只验几何重建，没有验边界光的数值；偏暗只打印不断言 | R1 | `godot/tests/unit/test_streaming.gd:148-152`、`test_light_incremental.gd:307-308` | ○ | 待修 |
@@ -221,6 +239,7 @@
 | TG-14 | P3 | Molang：跳过率没有质量门禁，烘焙清单漂移不会报红 | 烘焙工具的 `--verify` 不比对跳过率，清单漂移不会报错 | R33、CAP-33 | `godot/tools/molang/`；`packs/models/BAKE_MANIFEST.json` | ○ | 待修 |
 | TG-15 | P3 | 测试调度：`test_tree_fall_visual` / `test_tree_fell_plants` / `test_tree_fell_species` 没有登记基准耗时权重（全量日志里的 `WARN 未知权重 3 项`） | 三个套件是后来新增的，没有登记进 `BASELINE_SEC` | — | `test/mc-engine/godot-headless.test.js`（`BASELINE_SEC`） | ★（日志所见） | 已修（2026-12-18，提交 0356dd6c）：三条权重登记为 8 / 5 / 4 s（取自全量 junit 的套件耗时），全量日志不再报 `WARN 未知权重` |
 | TG-16 | P2 | 测试调度：三个会删光共享存档槽的脚本没登记进 `SHARED_USER_DIR`，在别的 worker 里与 worker 0 的存档用例跨进程互踩 | `test_tree_fall_visual` / `test_tree_fell_plants` / `test_tree_fell_species` 每个用例前后调 `_WorldReset.reset_all(self, true)`（删光 `user://mc/` 下全部槽目录），而四个 GUT worker 共用同一个 `user://` 沙盒；没登记就被分到 worker 1–3，worker 0 的 `test_pause_settings::test_6_save_and_quit`、`test_play_scene::test_play_scene_title_play_resumes_selected_slot` 因此间歇性失败（「存档已写 slot 1」「saved_tick 保持最新」） | 修 C1 期间连续两轮全量撞上 | `test/mc-engine/godot-headless.test.js`（`SHARED_USER_DIR`） | ★（受控复现） | 已修（2026-12-18，提交 0356dd6c）：三个脚本登记进 `SHARED_USER_DIR`；包装器新增静态守卫用例「GUT 分桶守卫」，未登记的脚本报红并列名。修复后的第 3、4、5 轮全量里存档用例再没失败过。代价：worker 0 因此成为最长的一桶（34 个脚本、约 532 s，其余 365–491 s），全量墙钟多出约 38 s；三个脚本本身的清库方式没动。日志见 decisions-log 同日「死亡后不吸回掉落物」一节 |
+| TG-17 | P3 | 红石：没有「由玩家放下中继器 / 比较器 / 漏斗」的朝向用例；没有按刻数断言比较器 / 发射器 / 投掷器延迟的用例；没有计时器随存档与切层往返的用例 | 现有用例都用 `edit` 直接摆方块，不走放置路径；延迟只测了火把与中继器；计时器只在内存，没有往返可测 | E15–E17、E21、R7 | `godot/tests/unit/test_redstone_live.gd`、`test_redstone_engine.gd` | ★ | 纳入计划：WP-00（[redstone-completeness-plan](redstone-completeness-plan.md) §4.2），2026-12-18 起各包自带 |
 
 ## 8. 已过期登记备查（实际已修，但文档里仍写着未修）
 
