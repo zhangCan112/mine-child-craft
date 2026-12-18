@@ -559,6 +559,7 @@ func _flush_edits() -> void:
 			_portal.wake_around(e.pos)
 		if _redstone != null:
 			_redstone.wake(e.pos)
+			_redstone.on_edit(e.pos, e.old, e.new)
 		if _bosses != null:
 			_bosses.on_edit(e.pos, e.new)
 		if _brewing != null:

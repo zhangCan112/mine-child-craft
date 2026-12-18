@@ -33,6 +33,8 @@ static func boxes_for(state: McBlockState) -> Array[AABB]:
 		return out
 	var shapes: Dictionary = shapes_v
 	var raw_v: Variant = _shape_entry(shapes, state, hit)
+	if raw_v is Dictionary:
+		raw_v = (raw_v as Dictionary).get("boxes", [])
 	if not (raw_v is Array):
 		return out
 	var mirror := false
@@ -148,6 +150,72 @@ static func ray_hit(from_local: Vector3, dir: Vector3, max_t: float, boxes: Arra
 	if not found:
 		return {"hit": false}
 	return {"hit": true, "t": best_t, "normal": best_n}
+
+static func has_parts(def: McBlockDef) -> bool:
+	if def == null:
+		return false
+	var shapes_v: Variant = _Rule.value(&"block_shapes")
+	if not (shapes_v is Dictionary):
+		return false
+	var raw_v: Variant = (shapes_v as Dictionary).get(shape_key(def))
+	return raw_v is Dictionary and (raw_v as Dictionary).get("parts") is Array
+
+static func parts_for(state: McBlockState) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if state == null or state.is_air():
+		return out
+	var def: McBlockDef = state.def()
+	if def == null:
+		return out
+	var shapes_v: Variant = _Rule.value(&"block_shapes")
+	if not (shapes_v is Dictionary):
+		return out
+	var raw_v: Variant = _shape_entry(shapes_v, state, shape_key(def))
+	if not (raw_v is Dictionary):
+		return out
+	var parts_v: Variant = (raw_v as Dictionary).get("parts", [])
+	if not (parts_v is Array):
+		return out
+	for part_v: Variant in parts_v:
+		if not (part_v is Dictionary):
+			continue
+		var part: Dictionary = part_v
+		var box_v: Variant = part.get("box")
+		if box_v is Array and (box_v as Array).size() >= 6 and cond_match(part.get("when", {}), state):
+			out.append(part)
+	return out
+
+static func cond_match(cond: Variant, state: McBlockState) -> bool:
+	if not (cond is Dictionary):
+		return false
+	for key_v: Variant in (cond as Dictionary):
+		var want: Variant = (cond as Dictionary)[key_v]
+		if key_v == &"any" or key_v == "any":
+			if not (want is Array):
+				return false
+			var hit := false
+			for sub_v: Variant in want:
+				if cond_match(sub_v, state):
+					hit = true
+			if not hit:
+				return false
+		elif key_v == &"all" or key_v == "all":
+			if not (want is Array):
+				return false
+			for sub_v: Variant in want:
+				if not cond_match(sub_v, state):
+					return false
+		elif key_v == &"not" or key_v == "not":
+			if cond_match(want, state):
+				return false
+		else:
+			var got: Variant = state.get_prop(StringName(String(key_v)))
+			if want is Array:
+				if not (want as Array).has(got):
+					return false
+			elif got != want:
+				return false
+	return true
 
 static func _shape_entry(shapes: Dictionary, state: McBlockState, hit: String) -> Variant:
 	var type_v: Variant = state.get_prop(&"type")

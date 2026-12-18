@@ -120,7 +120,7 @@ const FACES = {
   composter: {top: 'composter_top', side: 'composter_side', bottom: 'composter_bottom'},
   tall_grass: {cross: 'tall_grass_bottom'},
   wheat: {cross: 'wheat_stage7'},
-  redstone_wire: {top: 'redstone_wire_0', side: 'redstone_wire_0', bottom: 'redstone_wire_0'},
+  redstone_wire: {top: 'redstone_dust_dot_0', side: 'redstone_dust_dot_0', bottom: 'redstone_dust_dot_0'},
   repeater: {top: 'repeater', side: 'smooth_stone_slab_side', bottom: 'smooth_stone'},
   comparator: {top: 'comparator', side: 'smooth_stone_slab_side', bottom: 'smooth_stone'},
   observer: {top: 'observer_top', side: 'observer_side', bottom: 'observer_side', front: 'observer_back'},
@@ -133,6 +133,12 @@ const FACES = {
 
 const BED_COLORS = ['red', 'white', 'yellow'];
 const POWER_LEVELS = Array.from({length: 16}, (_, i) => i);
+const WIRE_TEX = ['dot', 'line0', 'line1'];
+const WIRE_FACES = (p) => ({
+  dot: `redstone_dust_dot_${p}`, line0: `redstone_dust_line0_${p}`, line1: `redstone_dust_line1_${p}`,
+  top: `redstone_dust_dot_${p}`, side: `redstone_dust_dot_${p}`, bottom: `redstone_dust_dot_${p}`,
+});
+const WIRE_PART_SLOTS = ['dot', 'line0', 'line1'];
 const RAIL_BLOCKS = ['rail', 'powered_rail', 'detector_rail', 'activator_rail'];
 const ROT_SIDES = [['east', 'e'], ['south', 's'], ['west', 'w']];
 const ROT_TOP_STATES = (base, lit) => ({
@@ -163,7 +169,7 @@ const STATE_FACES = {
     'half=head': {top: `bed_${color}_head_top`},
   }])),
   end_portal_frame: {'eye=true': {top: 'end_portal_frame_eye'}},
-  redstone_wire: Object.fromEntries(POWER_LEVELS.map((p) => [`power=${p}`, RAIL_TOP(`redstone_wire_${p}`)])),
+  redstone_wire: Object.fromEntries(POWER_LEVELS.map((p) => [`power=${p}`, WIRE_FACES(p)])),
   repeater: ROT_TOP_STATES('repeater', 'repeater_on'),
   comparator: ROT_TOP_STATES('comparator', 'comparator_on'),
   observer: {
@@ -506,20 +512,22 @@ function rotCells() {
 }
 
 function wireCells() {
-  const mask = loadTex('redstone_dust_dot');
   const out = {};
-  for (const p of POWER_LEVELS) {
-    const red = Math.round(0x4b + (0xff - 0x4b) * (p / 15));
-    const green = p === 15 ? 0x40 : 0;
-    const cell = new Uint8Array(CELL_PX * CELL_PX * 4);
-    for (let i = 0; i < CELL_PX * CELL_PX; i++) {
-      const m = mask.rgba[i * 4];
-      cell[i * 4] = Math.round(m * red / 255);
-      cell[i * 4 + 1] = Math.round(m * green / 255);
-      cell[i * 4 + 2] = 0;
-      cell[i * 4 + 3] = mask.rgba[i * 4 + 3];
+  for (const kind of WIRE_TEX) {
+    const mask = loadTex(`redstone_dust_${kind}`);
+    for (const p of POWER_LEVELS) {
+      const red = Math.round(0x4b + (0xff - 0x4b) * (p / 15));
+      const green = p === 15 ? 0x40 : 0;
+      const cell = new Uint8Array(CELL_PX * CELL_PX * 4);
+      for (let i = 0; i < CELL_PX * CELL_PX; i++) {
+        const m = mask.rgba[i * 4];
+        cell[i * 4] = Math.round(m * red / 255);
+        cell[i * 4 + 1] = Math.round(m * green / 255);
+        cell[i * 4 + 2] = 0;
+        cell[i * 4 + 3] = mask.rgba[i * 4 + 3];
+      }
+      out[`redstone_dust_${kind}_${p}`] = cell;
     }
-    out[`redstone_wire_${p}`] = cell;
   }
   return out;
 }
@@ -579,7 +587,8 @@ function bake() {
     const states = STATE_FACES[name];
     if (states === undefined) continue;
     for (const [key, over] of Object.entries(states)) {
-      const allowed = cross ? ['cross'] : ['top', 'side', 'bottom', 'front'];
+      const allowed = cross ? ['cross'] : ['top', 'side', 'bottom', 'front',
+        ...(name === 'redstone_wire' ? WIRE_PART_SLOTS : [])];
       for (const slotName of Object.keys(over)) {
         if (!allowed.includes(slotName)) throw new Error(`STATE_FACES.${name}["${key}"] 槽 ${slotName} 不合法`);
         texNames.add(over[slotName]);

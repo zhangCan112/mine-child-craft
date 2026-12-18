@@ -40,9 +40,19 @@ var _rng: RandomNumberGenerator = null
 var _kinds: Dictionary = {}
 var _rel: Dictionary = {}
 var _tok: Array = []
+var _shape_queue: Dictionary = {}
+var _shape_order: Array[Vector3i] = []
+var _updated: Dictionary = {}
+var _torch_offs: Dictionary = {}
+var _touch_cells: Dictionary = {}
 
 const _ROLE_ORDER: Array[StringName] = [&"wire", &"torch", &"repeater", &"comparator", &"lamp",
 	&"button", &"plate", &"observer"]
+const _QUIET: Array[StringName] = [&"", &"solid", &"piston", &"container", &"rail", &"reactor", &"touch"]
+const _HORIZ: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
+	Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+const _UP: Vector3i = Vector3i(0, 1, 0)
+const _DOWN: Vector3i = Vector3i(0, -1, 0)
 
 func _init(p_world = null) -> void:
 	_world = p_world
@@ -63,6 +73,11 @@ func clear() -> void:
 	_kinds.clear()
 	_rel.clear()
 	_tok.clear()
+	_shape_queue.clear()
+	_shape_order.clear()
+	_updated.clear()
+	_torch_offs.clear()
+	_touch_cells.clear()
 
 func wake(pos: Vector3i) -> void:
 	if _dirty.has(pos):
@@ -74,6 +89,46 @@ func wake_around(pos: Vector3i) -> void:
 	wake(pos)
 	for off: Vector3i in _SIX:
 		wake(pos + off)
+
+func wake_updated(pos: Vector3i) -> void:
+	wake(pos)
+	_updated[pos] = true
+
+func on_edit(pos: Vector3i, old_st: McBlockState, new_st: McBlockState) -> void:
+	if new_st == null or new_st.is_air():
+		_queue_shapes(pos)
+		return
+	var replaced := old_st == null or old_st.def_id != new_st.def_id
+	if _class_of(new_st.def()) == &"wire":
+		if not replaced:
+			return
+		if _Redstone.reshape_wire(pos):
+			wake(pos)
+	_queue_shapes(pos)
+
+func _queue_shapes(pos: Vector3i) -> void:
+	if _shape_queue.has(pos):
+		return
+	_shape_queue[pos] = true
+	_shape_order.append(pos)
+
+func _recompute_shapes() -> void:
+	if _shape_order.is_empty():
+		return
+	var order := _shape_order
+	_shape_order = []
+	_shape_queue.clear()
+	var cells: Dictionary = {}
+	for anchor: Vector3i in order:
+		for p: Vector3i in [anchor, anchor + _DOWN]:
+			cells[p] = true
+		for off: Vector3i in _HORIZ:
+			for p: Vector3i in [anchor + off, anchor + off + _DOWN, anchor + off + _UP]:
+				cells[p] = true
+	for p_v: Variant in cells.keys():
+		var p: Vector3i = p_v
+		if _Topo.in_world(p.y) and _Redstone.reshape_wire(p):
+			wake(p)
 
 func dirty_count() -> int:
 	return _queue.size()
@@ -113,8 +168,11 @@ func scan_column(c: Vector2i) -> int:
 			if ps == null:
 				continue
 			var cls := _class_of(ps.def())
-			if cls != &"" and cls != &"solid":
-				hit[i] = true
+			if cls == &"" or cls == &"solid":
+				continue
+			if cls == &"touch" and ps.get_prop(&"lit") != true:
+				continue
+			hit[i] = cls
 		if hit.is_empty():
 			continue
 		var cells: PackedByteArray = sec.ids
@@ -125,7 +183,8 @@ func scan_column(c: Vector2i) -> int:
 			var cell := Vector3i((c.x << 4) + (i & 15), base_y + (i >> 8),
 				(c.y << 4) + ((i >> 4) & 15))
 			wake(cell)
-			_register(cell, true)
+			if hit[cells[i]] != &"touch":
+				_register(cell, true)
 			n += 1
 	return n
 
@@ -135,11 +194,13 @@ func process_tick() -> void:
 	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	_validate_kinds()
 	_done.clear()
+	_recompute_shapes()
 	_drain_dirty(now)
 	_run_timers(now)
 	_scan_step()
 	_tick_active(now)
 	_tick_carts()
+	_tick_touch()
 
 static func push_cart(cart: McEntity, dir: Vector3) -> bool:
 	if cart == null or not is_instance_valid(cart) or cart.def == null \
@@ -156,6 +217,14 @@ static func push_cart(cart: McEntity, dir: Vector3) -> bool:
 		return false
 	cart.data["ride_drive"] = flat * float(_Rule.value(&"minecart_push_speed"))
 	return true
+
+static func touch_lit(pos: Vector3i, state: McBlockState) -> bool:
+	if state == null or state.is_air() or Mc.world == null or not _Redstone.touch_lit_block(state.def()):
+		return false
+	if state.get_prop(&"lit") == true:
+		return true
+	return Mc.world.edit(pos, state.with({&"lit": true}), &"pack")
+
 
 static func _rails() -> Dictionary:
 	var v: Variant = _Rule.value(&"redstone_rails")
@@ -226,7 +295,7 @@ static func _container_role(def: McBlockDef) -> StringName:
 
 func _validate_kinds() -> void:
 	var tok: Array = [_Redstone._roles(), _pistons(), _containers(), _rails(), _Redstone._reactors(),
-		_Redstone._nonconductors()]
+		_Redstone._nonconductors(), _Redstone._qc_roles(), _Rule.value(&"redstone_touch_lit")]
 	if _tok.size() == tok.size():
 		var same := true
 		for i in range(tok.size()):
@@ -264,6 +333,8 @@ func _classify(def: McBlockDef) -> StringName:
 		return &"rail"
 	if not _Redstone.reactor_spec(def).is_empty():
 		return &"reactor"
+	if _Redstone.touch_lit_block(def):
+		return &"touch"
 	return &"solid" if _Redstone._solid_def(def) else &""
 
 func _register(pos: Vector3i, on: bool) -> void:
@@ -337,10 +408,11 @@ func _set_prop(pos: Vector3i, st: McBlockState, key: StringName, value: Variant)
 func _enabled() -> bool:
 	return not _Redstone._roles().is_empty() or not _pistons().is_empty() \
 		or not _containers().is_empty() or not _rails().is_empty() \
-		or not _Redstone._reactors().is_empty()
+		or not _Redstone._reactors().is_empty() or not _touch_rules().is_empty()
 
 func _eval(pos: Vector3i, now: int) -> void:
 	if not _enabled():
+		_updated.erase(pos)
 		return
 	var st := _state(pos)
 	if st == null:
@@ -351,20 +423,23 @@ func _eval(pos: Vector3i, now: int) -> void:
 		_extend_tick.erase(pos)
 		_react_power.erase(pos)
 		_due.erase(pos)
+		_updated.erase(pos)
 		_register(pos, false)
 		_notice_observers(pos, now)
 		return
 	var cls := _class_of(st.def())
-	_register(pos, cls != &"" and cls != &"solid")
+	_register(pos, cls != &"" and cls != &"solid" and cls != &"touch")
 	if cls != &"reactor":
 		_react_power.erase(pos)
 	var data: Dictionary = _world.get_block_data(pos)
 	_index(pos, _tick_list(data))
+	var updated := _updated.has(pos)
+	_updated.erase(pos)
 	match cls:
 		&"wire":
 			_wire(pos)
 		&"torch":
-			_torch(pos, st, data, now)
+			_torch(pos, st, data, now, updated)
 		&"repeater":
 			_repeater(pos, st, data, now)
 		&"comparator":
@@ -386,8 +461,12 @@ func _eval(pos: Vector3i, now: int) -> void:
 			_rail(pos, st)
 		&"reactor":
 			_reactor(pos, st)
+		&"touch":
+			_touch_tick(pos, st, data, now)
 		&"solid":
 			_relay(pos)
+	if not _QUIET.has(cls):
+		_fan_out(pos)
 	_notice_observers(pos, now)
 
 func _reactor(pos: Vector3i, st: McBlockState) -> void:
@@ -453,28 +532,127 @@ func _shared_solid(pos: Vector3i, d: Vector3i) -> bool:
 func _wire(pos: Vector3i) -> void:
 	if _done.has(pos):
 		return
-	for wpos_v: Variant in _Redstone._collect_network(pos).keys():
-		_done[wpos_v] = true
+	var net := _Redstone._collect_network(pos)
+	for wpos_v: Variant in net.keys():
+		var wpos: Vector3i = wpos_v
+		_done[wpos] = true
+		if _Redstone.reshape_wire(wpos):
+			wake(wpos)
 	for c: Vector3i in _Redstone.propagate_wire(pos):
 		wake_around(c)
+		_fan_out(c)
 
-func _torch(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
+
+func _fan_out(pos: Vector3i) -> void:
+	if _Redstone._qc_roles().is_empty():
+		return
+	for target in _nearby(pos):
+		var tst := _state(target)
+		if tst == null:
+			continue
+		var d := target - pos
+		if absi(d.x) + absi(d.y) + absi(d.z) > 2:
+			continue
+		var cls := _class_of(tst.def())
+		if cls == &"piston":
+			if _qc_has(&"piston"):
+				wake(target)
+		elif cls == &"container" and _qc_has(_container_role(tst.def())):
+			wake(target)
+
+
+func _qc_has(role: StringName) -> bool:
+	for role_v: Variant in _Redstone._qc_roles():
+		if (role_v is String or role_v is StringName) and StringName(String(role_v)) == role:
+			return true
+	return false
+
+
+func _touch_rules() -> Array:
+	var v: Variant = _Rule.value(&"redstone_touch_lit")
+	return v if v is Array else []
+
+
+func _burnout() -> Dictionary:
+	var v: Variant = _Rule.value(&"redstone_torch_burnout")
+	return v if v is Dictionary else {}
+
+
+func _burn_field(spec: Dictionary, key: String) -> int:
+	return maxi(int(spec.get(key, 0)), 0)
+
+
+func _recent_offs(pos: Vector3i, now: int, window: int) -> Array:
+	var kept: Array = []
+	for t_v: Variant in _torch_offs.get(pos, []):
+		if now - int(t_v) < window:
+			kept.append(int(t_v))
+	if kept.is_empty():
+		_torch_offs.erase(pos)
+	else:
+		_torch_offs[pos] = kept
+	return kept
+
+
+func _torch_blocked(pos: Vector3i, data: Dictionary, now: int, updated: bool) -> bool:
+	var spec := _burnout()
+	if spec.is_empty():
+		return false
+	var window := _burn_field(spec, "window_ticks")
+	var limit := _burn_field(spec, "turnoffs")
+	if window <= 0 or limit <= 0:
+		return false
+	if _recent_offs(pos, now, window).size() >= limit:
+		return true
+	if _has_timer(data, &"torch_restart"):
+		if not updated:
+			return true
+		_cancel(pos, data, &"torch_restart")
+		_torch_offs.erase(pos)
+	return false
+
+func _torch(pos: Vector3i, st: McBlockState, data: Dictionary, now: int, updated: bool) -> void:
+	if _torch_blocked(pos, data, now, updated):
+		return
 	if _Redstone.torch_target(pos) == _Redstone._lit(st, data):
 		return
 	if not _has_timer(data, &"torch"):
 		_arm(pos, data, &"torch", now + maxi(int(_Rule.value(&"redstone_torch_delay")), 1), true)
 
-func _torch_apply(pos: Vector3i) -> void:
+func _torch_apply(pos: Vector3i, now: int) -> void:
 	var st := _state(pos)
 	if st == null or _class_of(st.def()) != &"torch":
 		return
 	var data: Dictionary = _world.get_block_data(pos)
+	if _torch_blocked(pos, data, now, false):
+		return
 	var want := _Redstone.torch_target(pos)
 	if want == _Redstone._lit(st, data):
 		return
 	data["lit"] = want
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"lit", want)
+	if want:
+		return
+	var spec := _burnout()
+	var window := _burn_field(spec, "window_ticks")
+	var limit := _burn_field(spec, "turnoffs")
+	if window <= 0 or limit <= 0:
+		return
+	var offs := _recent_offs(pos, now, window)
+	offs.append(now)
+	_torch_offs[pos] = offs
+	if offs.size() >= limit:
+		_arm(pos, data, &"torch_restart", now + maxi(_burn_field(spec, "restart_ticks"), 1), false)
+
+
+func _torch_restart(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"torch":
+		return
+	_torch_offs.erase(pos)
+	if _Redstone.torch_target(pos):
+		_torch_apply(pos, now)
 
 func _repeater(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
 	var res := _Redstone.repeater_target(pos)
@@ -484,14 +662,20 @@ func _repeater(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> v
 		_world.set_block_data(pos, data)
 		_set_prop(pos, st, &"locked", locked)
 	if locked:
-		_cancel(pos, data, &"repeater")
 		return
 	if bool(res["powered"]) == _flag(st, data, "powered"):
 		return
 	if not _has_timer(data, &"repeater"):
 		_arm(pos, data, &"repeater", now + maxi(int(res["delay_ticks"]), 1), bool(res["powered"]))
 
-func _repeater_apply(pos: Vector3i) -> void:
+func _write_repeater(pos: Vector3i, st: McBlockState, data: Dictionary, value: bool) -> void:
+	data["powered"] = value
+	data["locked"] = false
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"powered", value)
+
+
+func _repeater_apply(pos: Vector3i, on: bool, now: int) -> void:
 	var st := _state(pos)
 	if st == null or _class_of(st.def()) != &"repeater":
 		return
@@ -499,13 +683,16 @@ func _repeater_apply(pos: Vector3i) -> void:
 	if bool(res["locked"]):
 		return
 	var data: Dictionary = _world.get_block_data(pos)
-	var want := bool(res["powered"])
-	if want == _flag(st, data, "powered"):
-		return
-	data["powered"] = want
-	data["locked"] = false
-	_world.set_block_data(pos, data)
-	_set_prop(pos, st, &"powered", want)
+	var cur := _flag(st, data, "powered")
+	var input := bool(res["powered"])
+	if on:
+		if cur:
+			return
+		_write_repeater(pos, st, data, true)
+		if not input:
+			_arm(pos, data, &"repeater", now + maxi(int(res["delay_ticks"]), 1), false)
+	elif cur and not input:
+		_write_repeater(pos, st, data, false)
 
 func _comparator(pos: Vector3i, st: McBlockState) -> void:
 	var out := _Redstone.evaluate_comparator(pos)
@@ -532,7 +719,8 @@ func _piston(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> voi
 	var kind := _piston_kind(st.def())
 	var dir := facing_dir(st)
 	var head := pos + dir
-	var powered := _Redstone.is_powered(pos) or _Redstone.is_powered(head)
+	var powered := _Redstone.is_powered(pos) or _Redstone.is_powered(head) \
+		or _Redstone.qc_powered(pos, &"piston")
 	var extended := bool(st.get_prop(&"extended")) or bool(data.get("extended", false))
 	if powered == extended:
 		return
@@ -633,6 +821,11 @@ static func _entry_at(t_v: Variant) -> int:
 			return int(at_v)
 	return -1
 
+static func _entry_on(t_v: Variant) -> bool:
+	if t_v is Dictionary:
+		return bool((t_v as Dictionary).get("on", false))
+	return false
+
 func _index(pos: Vector3i, arr: Array) -> void:
 	var first := -1
 	for t_v: Variant in arr:
@@ -688,19 +881,19 @@ func _run_timers(now: int) -> void:
 		var data: Dictionary = _world.get_block_data(pos)
 		var arr: Array = _tick_list(data)
 		var kept: Array = []
-		var fire: Array[StringName] = []
+		var fire: Array = []
 		for t_v: Variant in arr:
 			var at := _entry_at(t_v)
 			if at > now:
 				kept.append(t_v)
 			elif at >= 0 and _entry_kind(t_v) != &"":
-				fire.append(_entry_kind(t_v))
+				fire.append([_entry_kind(t_v), _entry_on(t_v)])
 		if kept.size() == arr.size():
 			_index(pos, kept)
 		else:
 			_write_ticks(pos, data, kept)
-		for kind: StringName in fire:
-			_fire(pos, kind, now)
+		for item: Array in fire:
+			_fire(pos, StringName(item[0]), now, bool(item[1]))
 
 func restore_ticks(block_data: Dictionary) -> void:
 	_due.clear()
@@ -708,18 +901,76 @@ func restore_ticks(block_data: Dictionary) -> void:
 		if block_data[pos_v] is Dictionary:
 			_index(pos_v, _tick_list(block_data[pos_v]))
 
-func _fire(pos: Vector3i, kind: StringName, now: int) -> void:
+func _fire(pos: Vector3i, kind: StringName, now: int, on: bool = false) -> void:
 	match kind:
 		&"torch":
-			_torch_apply(pos)
+			_torch_apply(pos, now)
+		&"torch_restart":
+			_torch_restart(pos, now)
 		&"repeater":
-			_repeater_apply(pos)
+			_repeater_apply(pos, on, now)
 		&"button":
 			_button_apply(pos)
 		&"observer_on":
 			_observer_on(pos, now)
 		&"observer_off":
 			_observer_off(pos)
+		&"touch_unlit":
+			_touch_unlit(pos)
+
+
+func _touch_tick(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
+	var ticks := maxi(int(_Rule.value(&"redstone_touch_lit_ticks")), 0)
+	if st.get_prop(&"lit") != true:
+		if _has_timer(data, &"touch_unlit"):
+			_cancel(pos, data, &"touch_unlit")
+		return
+	if ticks > 0 and not _has_timer(data, &"touch_unlit"):
+		_arm(pos, data, &"touch_unlit", now + ticks, false)
+
+
+func _touch_unlit(pos: Vector3i) -> void:
+	var st := _state(pos)
+	if st != null and _class_of(st.def()) == &"touch":
+		_set_prop(pos, st, &"lit", false)
+
+
+func _touch_under(who: Object, feet: Vector3, live: Dictionary) -> void:
+	var id := who.get_instance_id()
+	var cell := _Topo.floor_pos(feet)
+	var ground := cell + _DOWN
+	var found := false
+	for p: Vector3i in [ground, cell]:
+		var st := _state(p)
+		if st != null and _class_of(st.def()) == &"touch":
+			ground = p
+			found = true
+			break
+	if not found:
+		_touch_cells.erase(id)
+		return
+	live[id] = true
+	if _touch_cells.get(id) != ground:
+		_touch_cells[id] = ground
+		touch_lit(ground, _state(ground))
+
+
+func _tick_touch() -> void:
+	if _touch_rules().is_empty():
+		return
+	var live: Dictionary = {}
+	for ent in Mc.entities.all():
+		if ent == null or not is_instance_valid(ent) or not ent.is_on_floor():
+			continue
+		if ent.def != null and ent.def.physics_kind == &"ballistic":
+			continue
+		_touch_under(ent, ent.global_position, live)
+	var player = Mc.game.player if Mc.game != null else null
+	if player != null and is_instance_valid(player) and player.is_on_floor():
+		_touch_under(player, player.global_position, live)
+	for id_v: Variant in _touch_cells.keys():
+		if not live.has(id_v):
+			_touch_cells.erase(id_v)
 
 func _scan_step() -> void:
 	var n := mini(_scan_queue.size(), _SCAN_SLICE)
@@ -792,7 +1043,7 @@ func _container(pos: Vector3i, def: McBlockDef, now: int) -> void:
 		var st: McBlockState = _world.get_block(pos)
 		_Rails.tick_hopper(pos, facing_dir(st, &"down"), _Redstone.is_powered(pos), now)
 		return
-	var powered := _Redstone.is_powered(pos)
+	var powered := _Redstone.is_powered(pos) or _Redstone.qc_powered(pos, role)
 	var was := bool(_was_powered.get(pos, false))
 	_was_powered[pos] = powered
 	if powered and not was:

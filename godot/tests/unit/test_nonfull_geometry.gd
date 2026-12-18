@@ -22,6 +22,20 @@ const _DEFAULT_SHAPES: Dictionary = {
 	"door": [[0.0, 0.0, 0.8125, 1.0, 1.0, 1.0]],
 	"door:closed": [[0.0, 0.0, 0.8125, 1.0, 1.0, 1.0]],
 	"door:open": [[0.0, 0.0, 0.0, 0.1875, 1.0, 1.0]],
+	"dust": {"boxes": [[0.0, 0.0, 0.0, 1.0, 0.0625, 1.0]], "parts": [
+		{"id": "dot", "when": {"any": [{"north": "none", "south": "none", "east": "none", "west": "none"},
+			{"north": ["side", "up"], "east": ["side", "up"]}, {"south": ["side", "up"], "east": ["side", "up"]},
+			{"south": ["side", "up"], "west": ["side", "up"]}, {"north": ["side", "up"], "west": ["side", "up"]}]},
+			"box": [0.0, 0.015625, 0.0, 1.0, 0.015625, 1.0], "tex": "dot"},
+		{"id": "north", "when": {"north": ["side", "up"]}, "box": [0.0, 0.015625, 0.0, 1.0, 0.015625, 0.5], "tex": "line0", "uv": [0.0, 0.0, 1.0, 0.5]},
+		{"id": "south", "when": {"south": ["side", "up"]}, "box": [0.0, 0.015625, 0.5, 1.0, 0.015625, 1.0], "tex": "line0", "uv": [0.0, 0.5, 1.0, 1.0]},
+		{"id": "east", "when": {"east": ["side", "up"]}, "box": [0.5, 0.015625, 0.0, 1.0, 0.015625, 1.0], "tex": "line1", "rot": 90, "uv": [0.0, 0.5, 1.0, 1.0]},
+		{"id": "west", "when": {"west": ["side", "up"]}, "box": [0.0, 0.015625, 0.0, 0.5, 0.015625, 1.0], "tex": "line1", "rot": 90, "uv": [0.0, 0.0, 1.0, 0.5]},
+		{"id": "north_up", "when": {"north": "up"}, "box": [0.0, 0.0, 0.015625, 1.0, 1.0, 0.015625], "tex": "line0"},
+		{"id": "south_up", "when": {"south": "up"}, "box": [0.0, 0.0, 0.984375, 1.0, 1.0, 0.984375], "tex": "line0"},
+		{"id": "east_up", "when": {"east": "up"}, "box": [0.984375, 0.0, 0.0, 0.984375, 1.0, 1.0], "tex": "line1"},
+		{"id": "west_up", "when": {"west": "up"}, "box": [0.0, 0.0, 0.0, 0.015625, 1.0, 1.0], "tex": "line1"},
+	]},
 }
 const _DEFAULT_ALPHA: Dictionary = {&"test:water": 0.72}
 
@@ -37,6 +51,8 @@ var _fence_def: McBlockDef = null
 var _door_def: McBlockDef = null
 var _stone_def: McBlockDef = null
 var _water_def: McBlockDef = null
+var _wire_def: McBlockDef = null
+const _GRID: int = 32
 
 func before_each() -> void:
 	_WorldReset.reset_all(self)
@@ -104,6 +120,14 @@ func _register_defs() -> void:
 	_water_def.render_kind = &"cube"
 	_water_def.is_fluid = true
 	Mc.blocks.register(_water_def)
+	_wire_def = McBlockDef.new()
+	_wire_def.id = &"test:dust"
+	_wire_def.hitbox = "dust"
+	_wire_def.render_kind = &"custom"
+	_wire_def.properties = {&"power": range(16)}
+	for d: StringName in [&"north", &"south", &"east", &"west"]:
+		_wire_def.properties[d] = ["side", "none", "up"]
+	Mc.blocks.register(_wire_def)
 	Mc.packs._end_pack(_PACK, true)
 
 func _st(def: McBlockDef, props: Dictionary = {}) -> McBlockState:
@@ -472,3 +496,112 @@ func test_sub_box_count_helper() -> void:
 	var col := _Column.new(0, 0)
 	var empty_sec = col.ensure_section(0)
 	assert_eq(_Custom.sub_collision_boxes(empty_sec).size(), 0, "空区段无子盒")
+
+func _rect(cx: int, cy: int) -> Array:
+	return [float(cx) / float(_GRID), float(cy) / float(_GRID),
+		float(cx + 1) / float(_GRID), float(cy + 1) / float(_GRID)]
+
+func _wire_atlas() -> Dictionary:
+	var states := {}
+	for p in range(16):
+		states["power=%d" % p] = {"dot": _rect(p, 20), "line0": _rect(p, 21), "line1": _rect(p, 22)}
+	return {"_meta": {"size": 512, "grid": _GRID}, "test:dust": {
+		"top": _rect(0, 20), "side": _rect(0, 20), "bottom": _rect(0, 20), "states": states}}
+
+func _wire_mesh(props: Dictionary) -> Dictionary:
+	var sec := _section_with({_idx(2, 0, 3): _st(_wire_def, props)})
+	return _Custom.build_custom(sec, _empty_borders(), _empty_borders(), _wire_atlas(), _GRID)
+
+func _quads(surf: Array) -> int:
+	return (surf[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 4
+
+func _axis_values(surf: Array, axis: int) -> Array:
+	var out: Array = []
+	for v: Vector3 in (surf[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var val := roundf(v[axis] * 1000000.0) / 1000000.0
+		if not out.has(val):
+			out.append(val)
+	out.sort()
+	return out
+
+func _uvs_within(surf: Array, u_lo: float, u_hi: float) -> bool:
+	for uv: Vector2 in (surf[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
+		if uv.x < u_lo - 0.0001 or uv.x > u_hi + 0.0001:
+			return false
+	return true
+
+func test_wire_parts_follow_shape_and_power() -> void:
+	var none := &"none"
+	var cross := _wire_mesh({&"power": 15})
+	var dot := _wire_mesh({&"power": 15, &"north": none, &"south": none, &"east": none, &"west": none})
+	var line := _wire_mesh({&"power": 7, &"east": none, &"west": none})
+	var climb := _wire_mesh({&"power": 7, &"north": &"up", &"south": none, &"east": none, &"west": none})
+	for surf_v: Variant in [cross["solid"], dot["solid"], line["solid"], climb["solid"]]:
+		_check_contract(surf_v, "wire")
+	assert_eq(_quads(cross["solid"]), 10, "十字 = 点 + 4 条平臂，每段上下两面")
+	assert_eq(_quads(dot["solid"]), 2, "点只有一段")
+	assert_eq(_quads(line["solid"]), 4, "南北直线 = 2 条平臂，不画点")
+	assert_eq(_quads(climb["solid"]), 4, "单一上爬连接 = 1 条平臂 + 1 条上爬臂")
+	assert_eq(_axis_values(dot["solid"], 1), [0.015625] as Array, "点是离地 0.25/16 的面片")
+	assert_eq(_axis_values(line["solid"], 2), [3.0, 3.5, 4.0] as Array, "南北两臂在格子中线相接")
+	assert_eq(_axis_values(line["solid"], 0), [2.0, 3.0] as Array, "平臂横跨整格")
+	assert_true(_axis_values(climb["solid"], 1).has(1.0), "上爬臂一直画到格子顶")
+	assert_true(_axis_values(climb["solid"], 2).has(3.015625), "上爬臂贴在北侧面内侧 0.25/16 处")
+	var has_side_normal := false
+	for n: Vector3 in (climb["solid"][Mesh.ARRAY_NORMAL] as PackedVector3Array):
+		has_side_normal = has_side_normal or absf(n.z) > 0.5
+	assert_true(has_side_normal, "上爬臂的面朝南北两侧")
+	assert_true(_uvs_within(cross["solid"], 15.0 / _GRID, 16.0 / _GRID), "功率 15 取第 15 档贴图")
+	assert_true(_uvs_within(line["solid"], 7.0 / _GRID, 8.0 / _GRID), "功率 7 取第 7 档贴图")
+	var ew := _wire_mesh({&"power": 15, &"north": none, &"south": none})
+	assert_eq(_quads(ew["solid"]), 4, "东西直线 = 2 条平臂")
+	var ew_verts: PackedVector3Array = ew["solid"][Mesh.ARRAY_VERTEX]
+	var ew_uvs: PackedVector2Array = ew["solid"][Mesh.ARRAY_TEX_UV]
+	var west_rows: Array = []
+	var east_rows: Array = []
+	var mid_rows: Array = []
+	for i in range(ew_verts.size()):
+		var row := ew_uvs[i].y * 512.0 - 352.0
+		if ew_verts[i].x < 2.25:
+			assert_true(row == 0.5 or row == 7.5, "西臂只取贴图的上半段（行 %s）" % row)
+			if not west_rows.has(row):
+				west_rows.append(row)
+		elif ew_verts[i].x > 2.75:
+			assert_true(row == 8.5 or row == 15.5, "东臂只取贴图的下半段（行 %s）" % row)
+			if not east_rows.has(row):
+				east_rows.append(row)
+		else:
+			assert_true(row == 7.5 or row == 8.5, "两条臂在格子中线相接：西臂到此是贴图上半段的末行，东臂从此是下半段的首行（行 %s）" % row)
+			if not mid_rows.has(row):
+				mid_rows.append(row)
+	mid_rows.sort()
+	assert_eq(west_rows, [0.5] as Array, "西臂从贴图首行起笔")
+	assert_eq(east_rows, [15.5] as Array, "东臂到贴图末行收笔")
+	assert_eq(mid_rows, [7.5, 8.5] as Array,
+		"两条臂在格子中线相接：西臂到此是上半段末行、东臂从此是下半段首行，每条臂只取半张线贴图")
+	var boxes := _Shapes.boxes_for(_st(_wire_def, {}))
+	assert_eq(boxes.size(), 1, "碰撞盒仍是一个薄板")
+	if boxes.size() == 1:
+		assert_almost_eq(boxes[0].size.y, 0.0625, 0.0001, "薄板厚 1/16")
+		assert_almost_eq(boxes[0].size.x, 1.0, 0.0001, "薄板盖满整格")
+		assert_almost_eq(boxes[0].size.z, 1.0, 0.0001, "薄板盖满整格")
+
+func test_shape_parts_condition_grammar() -> void:
+	var corner := _st(_wire_def, {&"north": "side", &"east": "up", &"south": "none", &"west": "none"})
+	assert_true(_Shapes.cond_match({"north": "side"}, corner), "单属性等于")
+	assert_true(_Shapes.cond_match({"north": ["side", "up"], "east": "up"}, corner), "多属性取值表")
+	assert_false(_Shapes.cond_match({"north": ["none", "up"]}, corner), "取值不在表里不成立")
+	assert_true(_Shapes.cond_match({"any": [{"north": "none"}, {"east": "up"}]}, corner), "any：任一成立")
+	assert_false(_Shapes.cond_match({"all": [{"east": "up"}, {"north": "none"}]}, corner), "all：须全部成立")
+	assert_true(_Shapes.cond_match({"not": {"north": "none"}}, corner), "not：取反")
+	assert_false(_Shapes.cond_match({"south": "side"}, corner), "不成立")
+	var ids: Array = []
+	for part: Dictionary in _Shapes.parts_for(corner):
+		ids.append(part["id"])
+	assert_eq(ids, ["dot", "north", "east", "east_up"] as Array, "拐角：点 + 北臂 + 东臂 + 东面上爬臂")
+	var lone := _st(_wire_def, {&"north": "side", &"south": "none", &"east": "none", &"west": "none"})
+	ids.clear()
+	for part: Dictionary in _Shapes.parts_for(lone):
+		ids.append(part["id"])
+	assert_eq(ids, ["north"] as Array, "单臂：只有那条平臂，不画点")
+	assert_true(_Shapes.parts_for(_st(_stone_def)).is_empty(), "没有分段定义的方块返回空表")

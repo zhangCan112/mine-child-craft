@@ -35,6 +35,11 @@ const ZERO_DEFAULTS := {
 	&"entity_tick_range": 0,
 	&"redstone_reactors": {},
 	&"redstone_nonconductors": [],
+	&"redstone_wire_connect": {},
+	&"redstone_qc": [],
+	&"redstone_torch_burnout": {},
+	&"redstone_touch_lit": [],
+	&"redstone_touch_lit_ticks": 0,
 }
 
 func test_zero_packs() -> void:

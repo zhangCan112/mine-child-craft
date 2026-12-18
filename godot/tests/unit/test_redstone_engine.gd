@@ -1,6 +1,7 @@
 extends GutTest
 
 const RedstoneEngine := preload("res://mc_engine/internal/redstone_engine.gd")
+const _Runtime := preload("res://mc_engine/internal/redstone_runtime.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 
@@ -18,7 +19,11 @@ const LAMP: StringName = &"test:rs_lamp"
 const SOLID: StringName = &"test:rs_solid"
 const CHEST: StringName = &"test:rs_chest"
 const GEM: StringName = &"test:rs_gem"
+const SHAPEWIRE: StringName = &"test:rs_wire_shape"
+const GLASS: StringName = &"test:rs_glass"
+const WIRE_SIDES: Array = ["side", "none", "up"]
 const MAX_POWER: int = 15
+const DIRS: Array[StringName] = [&"north", &"south", &"west", &"east"]
 
 var _rule_handles: Array[int] = []
 
@@ -80,8 +85,38 @@ func _register_blocks() -> void:
 	chest.id = CHEST
 	chest.inventory_size = 4
 	Mc.blocks.register(chest)
+	var shaped := McBlockDef.new()
+	shaped.id = SHAPEWIRE
+	shaped.properties = {&"power": range(MAX_POWER + 1)}
+	for d: StringName in DIRS:
+		shaped.properties[d] = WIRE_SIDES
+	Mc.blocks.register(shaped)
+	var glass := McBlockDef.new()
+	glass.id = GLASS
+	glass.light_opacity = 0
+	Mc.blocks.register(glass)
 	Mc.blocks._end_pack()
 	Mc.packs._loading_id = &""
+
+func _shape_rules(extra: Dictionary = {}) -> Dictionary:
+	var t := _rules_table()
+	var tags: Dictionary = t[&"redstone_tags"]
+	tags[&"wire"] = SHAPEWIRE
+	t[&"redstone_wire_connect"] = {"all_sides": ["wire", "block", "lever", "torch"],
+		"axial": ["repeater", "comparator"], "facing": ["observer"]}
+	t[&"redstone_qc"] = ["piston", "dispenser", "dropper"]
+	for k: Variant in extra:
+		t[k] = extra[k]
+	return t
+
+func _sides(north: String, south: String, west: String, east: String) -> Dictionary:
+	return {"north": north, "south": south, "west": west, "east": east}
+
+func _shape_at(pos: Vector3i) -> Dictionary:
+	var out := {}
+	for d: StringName in DIRS:
+		out[String(d)] = str(Mc.world.get_block(pos).get_prop(d))
+	return out
 
 func _set_rules(table: Dictionary) -> void:
 	_rule_handles.append(Mc.hooks.set_hook(&"rule", func(name: StringName, d: Variant) -> Variant:
@@ -337,3 +372,179 @@ func test_observer_pulse_and_zero_pack_silence() -> void:
 	assert_eq(bool(silent_observer.get("powered")), false, "零包侦测器静默")
 	assert_eq(int(silent_observer.get("pulse_ticks")), 0, "零包脉冲 0")
 	assert_false(RedstoneEngine.update_lamp(Vector3i.ZERO), "零包红石灯静默")
+
+func test_shaped_wire_takes_cross_line_corner_and_slope_shapes() -> void:
+	_set_rules(_shape_rules())
+	_put_columns()
+	_place(Vector3i(0, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(0, 1, 0)), _sides("side", "side", "side", "side"), "孤立的一根线成十字")
+	_place(Vector3i(0, 1, 4), SHAPEWIRE, {&"north": "none", &"south": "none", &"east": "none", &"west": "none"})
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(0, 1, 4)), _sides("none", "none", "none", "none"), "右键成的点在没有邻居时保持")
+	for x in range(2, 4):
+		_place(Vector3i(x, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(2, 1, 0)), _sides("none", "none", "side", "side"), "两根相邻的线连成直线")
+	_place(Vector3i(5, 1, 0), LEVER)
+	_place(Vector3i(6, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(6, 1, 0)), _sides("none", "none", "side", "side"),
+		"只有一个相邻元件时连成指向它并指向反方向的直线")
+	_place(Vector3i(8, 1, 0), SHAPEWIRE)
+	_place(Vector3i(9, 1, 0), SHAPEWIRE)
+	_place(Vector3i(9, 1, 1), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(9, 1, 0)), _sides("none", "side", "side", "none"), "拐角：西、南两臂")
+	_place(Vector3i(10, 1, 0), LAMP)
+	_place(Vector3i(11, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(11, 1, 0)), _sides("side", "side", "side", "side"), "红石灯是机关：线不连向它")
+	_place(Vector3i(14, 1, 0), REPEATER, {&"facing": "east"})
+	_place(Vector3i(15, 1, 0), SHAPEWIRE)
+	_place(Vector3i(14, 1, 1), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(15, 1, 0)), _sides("none", "none", "side", "side"), "中继器沿轴连：正面")
+	_place(Vector3i(14, 1, 0), REPEATER, {&"facing": "west"})
+	_place(Vector3i(13, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(13, 1, 0)), _sides("none", "none", "side", "side"), "中继器沿轴连：背面")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(14, 1, 1)), _sides("side", "side", "side", "side"), "中继器侧面不连")
+	_place(Vector3i(18, 1, 0), OBSERVER, {&"facing": "east"})
+	_place(Vector3i(19, 1, 0), SHAPEWIRE)
+	_place(Vector3i(18, 1, 1), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(19, 1, 0)), _sides("none", "none", "side", "side"), "侦测器只连输出面")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(18, 1, 1)), _sides("side", "side", "side", "side"), "侦测器的侧面不连")
+	_place(Vector3i(22, 1, 0), SOLID)
+	_place(Vector3i(22, 2, 0), SHAPEWIRE)
+	_place(Vector3i(21, 1, 0), SHAPEWIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(21, 1, 0)), _sides("none", "none", "side", "up"), "低处线向高处爬")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(22, 2, 0)), _sides("none", "none", "side", "side"), "高处线指向低处，并连成直线")
+	_place(Vector3i(21, 2, 0), SOLID)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(21, 1, 0)), _sides("side", "side", "side", "side"), "低处线上方有导体：连接被切断，退回十字")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(22, 2, 0)), _sides("side", "side", "side", "side"), "高处线那一头也被切断")
+	_place(Vector3i(21, 2, 0), GLASS)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(21, 1, 0)), _sides("none", "none", "side", "up"), "非导体不切断")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(22, 2, 0)), _sides("none", "none", "side", "side"), "非导体不切断（高处）")
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(22, 1, 0)), {}, "不是线的格子返回空表")
+
+func test_shaped_wire_network_follows_connections_only() -> void:
+	_set_rules(_shape_rules())
+	_put_columns()
+	_place(Vector3i(0, 1, 5), RBLOCK)
+	for x in range(1, 4):
+		_place(Vector3i(x, 1, 5), SHAPEWIRE)
+	_place(Vector3i(4, 1, 5), SOLID)
+	_place(Vector3i(4, 2, 5), SHAPEWIRE)
+	_place(Vector3i(3, 2, 5), SOLID)
+	for p: Vector3i in [Vector3i(1, 1, 5), Vector3i(2, 1, 5), Vector3i(3, 1, 5), Vector3i(4, 2, 5)]:
+		RedstoneEngine.reshape_wire(p)
+	RedstoneEngine.propagate_wire(Vector3i(1, 1, 5))
+	assert_eq(_wire_power(Vector3i(1, 1, 5)), 15, "第 1 格 15")
+	assert_eq(_wire_power(Vector3i(3, 1, 5)), 13, "第 3 格 13")
+	assert_eq(_wire_power(Vector3i(4, 2, 5)), 0, "被导体切断的高处线不带电")
+	assert_true(Mc.world.edit(Vector3i(3, 2, 5), McBlockState.new(), &"pack"), "拆掉导体")
+	RedstoneEngine.reshape_wire(Vector3i(3, 1, 5))
+	RedstoneEngine.reshape_wire(Vector3i(4, 2, 5))
+	RedstoneEngine.propagate_wire(Vector3i(1, 1, 5))
+	assert_eq(_wire_power(Vector3i(4, 2, 5)), 12, "接通后沿斜坡传到 12")
+	_place(Vector3i(0, 1, 8), RBLOCK)
+	for x in range(1, 4):
+		_place(Vector3i(x, 1, 8), SHAPEWIRE)
+	RedstoneEngine.propagate_wire(Vector3i(1, 1, 8))
+	assert_eq(_wire_power(Vector3i(3, 1, 8)), 13, "前置：三格线导通")
+	_place(Vector3i(2, 1, 8), SHAPEWIRE, {&"north": "none", &"south": "none", &"east": "none", &"west": "none"})
+	RedstoneEngine.propagate_wire(Vector3i(2, 1, 8))
+	RedstoneEngine.propagate_wire(Vector3i(3, 1, 8))
+	RedstoneEngine.propagate_wire(Vector3i(1, 1, 8))
+	assert_eq(_wire_power(Vector3i(1, 1, 8)), 15, "点旁边的线照常带电")
+	assert_eq(_wire_power(Vector3i(2, 1, 8)), 0, "点不接收、不转发")
+	assert_eq(_wire_power(Vector3i(3, 1, 8)), 0, "点的另一侧断开")
+	_place(Vector3i(0, 1, 10), RBLOCK)
+	for x in range(1, 4):
+		_place(Vector3i(x, 1, 10), SHAPEWIRE)
+	_place(Vector3i(2, 2, 10), SOLID)
+	_place(Vector3i(2, 1, 9), SOLID)
+	_place(Vector3i(2, 2, 9), SHAPEWIRE)
+	_place(Vector3i(2, 3, 10), SHAPEWIRE)
+	_place(Vector3i(2, 1, 11), SOLID)
+	_place(Vector3i(2, 2, 11), SHAPEWIRE)
+	_place(Vector3i(2, 2, 8), RBLOCK)
+	var b_cells: Array[Vector3i] = [Vector3i(2, 2, 9), Vector3i(2, 3, 10), Vector3i(2, 2, 11)]
+	for p: Vector3i in [Vector3i(1, 1, 10), Vector3i(2, 1, 10), Vector3i(3, 1, 10)] + b_cells:
+		RedstoneEngine.reshape_wire(p)
+	RedstoneEngine.propagate_wire(Vector3i(1, 1, 10))
+	RedstoneEngine.propagate_wire(Vector3i(2, 2, 9))
+	assert_eq(_wire_power(Vector3i(3, 1, 10)), 13, "下面的东西向线导通")
+	assert_eq(_wire_power(Vector3i(2, 2, 9)), 15, "跨在上面的线：低处 15")
+	assert_eq(_wire_power(Vector3i(2, 3, 10)), 14, "爬过石块 14")
+	assert_eq(_wire_power(Vector3i(2, 2, 11)), 13, "回到低处 13")
+
+func test_shaped_wire_feeds_only_blocks_below_or_pointed_at() -> void:
+	_set_rules(_shape_rules())
+	_put_columns()
+	for x in range(2, 5):
+		_place(Vector3i(x, 1, 2), SHAPEWIRE)
+	_set_data(Vector3i(3, 1, 2), "power", 15)
+	_set_data(Vector3i(4, 1, 2), "power", 15)
+	for x in range(2, 5):
+		RedstoneEngine.reshape_wire(Vector3i(x, 1, 2))
+	_place(Vector3i(3, 1, 1), LAMP)
+	_place(Vector3i(5, 1, 2), LAMP)
+	_place(Vector3i(8, 1, 3), LAMP)
+	_place(Vector3i(8, 2, 3), SHAPEWIRE)
+	_place(Vector3i(12, 2, 3), LAMP)
+	_place(Vector3i(12, 1, 3), SHAPEWIRE)
+	_set_data(Vector3i(8, 2, 3), "power", 15)
+	_set_data(Vector3i(12, 1, 3), "power", 15)
+	assert_false(RedstoneEngine.update_lamp(Vector3i(3, 1, 1)), "线从旁边经过、没有指向它：不亮")
+	assert_true(RedstoneEngine.update_lamp(Vector3i(5, 1, 2)), "线的端点指向它：亮")
+	assert_true(RedstoneEngine.update_lamp(Vector3i(8, 1, 3)), "盖在机关上面的线给下面的机关供电")
+	assert_false(RedstoneEngine.update_lamp(Vector3i(12, 2, 3)), "机关下面的线不给它供电")
+	assert_true(RedstoneEngine.wire_points_to(Vector3i(4, 1, 2), Vector3i(5, 1, 2)), "静态查询：端点线指向东边的格")
+	assert_false(RedstoneEngine.wire_points_to(Vector3i(3, 1, 2), Vector3i(3, 1, 1)), "静态查询：不指向北边")
+	assert_true(RedstoneEngine.wire_points_to(Vector3i(8, 2, 3), Vector3i(8, 1, 3)), "静态查询：任何形状都指向脚下")
+	_place(Vector3i(16, 1, 3), REPEATER, {&"facing": "east"})
+	_place(Vector3i(15, 1, 3), SHAPEWIRE)
+	_set_data(Vector3i(15, 1, 3), "power", 15)
+	RedstoneEngine.reshape_wire(Vector3i(15, 1, 3))
+	var res := RedstoneEngine.repeater_target(Vector3i(16, 1, 3))
+	assert_true(bool(res["powered"]), "指向中继器背面的线给它输入")
+	_set_data(Vector3i(15, 1, 3), "power", 0)
+	_place(Vector3i(16, 1, 2), SHAPEWIRE)
+	_set_data(Vector3i(16, 1, 2), "power", 15)
+	RedstoneEngine.reshape_wire(Vector3i(16, 1, 2))
+	res = RedstoneEngine.repeater_target(Vector3i(16, 1, 3))
+	assert_false(bool(res["powered"]), "中继器侧面的线不给它输入")
+
+func test_quasi_connectivity_reads_the_cell_above_and_follows_rule_table() -> void:
+	_set_rules(_shape_rules())
+	_put_columns()
+	_place(Vector3i(0, 3, 0), LEVER, {&"powered": true})
+	assert_false(RedstoneEngine.is_powered(Vector3i(0, 1, 0)), "两格之外：活塞格本身不带电")
+	assert_true(RedstoneEngine.is_powered(Vector3i(0, 2, 0)), "上方那一格会被激活")
+	assert_true(RedstoneEngine.qc_powered(Vector3i(0, 1, 0), &"piston"), "角色在 redstone_qc 里 → 准连通性成立")
+	assert_false(RedstoneEngine.qc_powered(Vector3i(0, 1, 0), &"hopper"), "不在表里的角色没有准连通性")
+	_set_rules(_shape_rules({&"redstone_qc": []}))
+	assert_false(RedstoneEngine.qc_powered(Vector3i(0, 1, 0), &"piston"), "表为空 → 关闭")
+
+func test_comparator_container_signal_matches_wiki_example() -> void:
+	_set_rules(_rules_table())
+	var inv := McInventory.new(9)
+	for i in range(4):
+		inv.set_slot(i, _gem(64))
+	inv.set_slot(4, _gem(44))
+	assert_eq(RedstoneEngine.comparator_container_signal(inv), 8, "9 格容器 300 件 → 8")
+
+func test_wire_without_direction_properties_keeps_legacy_semantics() -> void:
+	_set_rules(_rules_table())
+	_put_columns()
+	_place(Vector3i(0, 1, 0), WIRE)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i(0, 1, 0)), {}, "没有四向属性的线没有形状")
+	assert_true(RedstoneEngine.wire_points_to(Vector3i(0, 1, 0), Vector3i(1, 1, 0)), "四向都算指向")
+	assert_false(RedstoneEngine.reshape_wire(Vector3i(0, 1, 0)), "重算不改状态")
+
+func test_wire_shape_and_quasi_connectivity_zero_pack_silence() -> void:
+	for h in _rule_handles:
+		Mc.hooks.reset(h)
+	_rule_handles.clear()
+	_WorldReset.reset_all(self)
+	Mc.blocks._rollback(PACK)
+	assert_eq(RedstoneEngine.wire_shape(Vector3i.ZERO), {}, "零包 wire_shape 空表")
+	assert_false(RedstoneEngine.reshape_wire(Vector3i.ZERO), "零包 reshape_wire 静默")
+	assert_false(RedstoneEngine.wire_points_to(Vector3i.ZERO, Vector3i(1, 0, 0)), "零包 wire_points_to false")
+	assert_false(RedstoneEngine.qc_powered(Vector3i.ZERO, &"piston"), "零包没有准连通性")
+	assert_true(RedstoneEngine.propagate_wire(Vector3i.ZERO).is_empty(), "零包 propagate_wire 空表")
+	assert_false(_Runtime.touch_lit(Vector3i.ZERO, Mc.world.get_block(Vector3i.ZERO)), "零包 touch_lit 静默")

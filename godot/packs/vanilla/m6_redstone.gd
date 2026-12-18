@@ -1,6 +1,10 @@
 extends RefCounted
 
 const _LEVER := &"minecraft:lever"
+const _WIRE := &"minecraft:redstone_wire"
+const _WIRE_DIRS: Array[StringName] = [&"north", &"south", &"east", &"west"]
+const _SIDE := "side"
+const _NONE := "none"
 const _POWERED_KEY := &"powered"
 const _BUTTON_TAG := &"minecraft:redstone_button"
 const _RAIL_TAG := &"minecraft:rails"
@@ -15,9 +19,26 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return false
 	if state.def_id == _LEVER:
 		return _set_powered(pos, state, not bool(state.get_prop(_POWERED_KEY)))
+	if state.def_id == _WIRE:
+		return _toggle_wire(pos, state)
 	if _has_tag(state, _BUTTON_TAG):
 		return _set_powered(pos, state, true)
 	return false
+
+static func _toggle_wire(pos: Vector3i, state: McBlockState) -> bool:
+	var all_none := true
+	var all_side := true
+	for d: StringName in _WIRE_DIRS:
+		var v := str(state.get_prop(d))
+		all_none = all_none and v == _NONE
+		all_side = all_side and v == _SIDE
+	if not (all_none or all_side):
+		return false
+	var props := {}
+	for d: StringName in _WIRE_DIRS:
+		props[d] = _SIDE if all_none else _NONE
+	Mc.world.edit(pos, state.with(props), &"pack")
+	return true
 
 static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit, prev: Callable) -> bool:
 	if prev.is_valid() and bool(prev.call(player, stack, hit)):

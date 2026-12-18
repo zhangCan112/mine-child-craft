@@ -480,7 +480,12 @@
   },
   {
     "id": "minecraft:redstone_ore",
-    "properties": {},
+    "properties": {
+      "lit": [
+        false,
+        true
+      ]
+    },
     "tags": [
       "minecraft:mineable/pickaxe",
       "minecraft:needs_iron_tool",
@@ -490,7 +495,7 @@
     "blast_resistance": 3,
     "light_opacity": 15,
     "light_emission": 0,
-    "light_emission_lit": -1,
+    "light_emission_lit": 9,
     "is_fluid": false,
     "is_replaceable": false,
     "support": "none",
@@ -4891,6 +4896,26 @@
         13,
         14,
         15
+      ],
+      "north": [
+        "side",
+        "none",
+        "up"
+      ],
+      "south": [
+        "side",
+        "none",
+        "up"
+      ],
+      "east": [
+        "side",
+        "none",
+        "up"
+      ],
+      "west": [
+        "side",
+        "none",
+        "up"
       ]
     },
     "tags": [

@@ -209,6 +209,8 @@ const CROSS_FLOOR = new Set([
   'tall_grass', 'wheat', 'potted_cactus', 'potted_dandelion', 'redstone_torch',
 ]);
 const POWER_LEVELS = Array.from({length: 16}, (_, i) => i);
+const WIRE_SIDES = ['side', 'none', 'up'];
+const WIRE_DIRS = ['north', 'south', 'east', 'west'];
 const PROPERTIES = {
   ...Object.fromEntries(SLAB_BLOCKS.map((n) => [n, {type: ['bottom', 'top', 'double']}])),
   ...Object.fromEntries(STAIR_BLOCKS.map((n) => [n, {facing: FACING4, half: ['bottom', 'top']}])),
@@ -260,7 +262,8 @@ const PROPERTIES = {
   grindstone: {facing: ['north', 'south', 'west', 'east']},
   nether_portal: {axis: ['x', 'z']},
   end_portal_frame: {eye: [false, true]},
-  redstone_wire: {power: POWER_LEVELS},
+  redstone_ore: {lit: [false, true]},
+  redstone_wire: {power: POWER_LEVELS, ...Object.fromEntries(WIRE_DIRS.map((d) => [d, WIRE_SIDES]))},
   repeater: {facing: FACING4, delay: [1, 2, 3, 4], locked: [false, true], powered: [false, true]},
   comparator: {facing: FACING4, delay: [1, 2, 3, 4], locked: [false, true], powered: [false, true],
     mode: ['compare', 'subtract']},
@@ -363,6 +366,7 @@ const BLOCK_OVERRIDES = {
   nether_portal: {render_kind: 'custom', hitbox: 'decal:portal', light_opacity: 0},
   end_portal: {render_kind: 'custom', hitbox: 'decal:end_portal', light_opacity: 0},
   redstone_wire: {render_kind: 'custom', hitbox: 'decal:wire', support: 'floor', light_opacity: 0},
+  redstone_ore: {light_emission_lit: 9},
   repeater: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
   comparator: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
   stone_button: {render_kind: 'custom', hitbox: 'button', support: 'side_facing', light_opacity: 0},

@@ -20,6 +20,19 @@ const _FACING_KEY: StringName = &"facing"
 const _ATTACH_KEY: StringName = &"attach"
 const _MODE_DATA: String = "mode"
 const _MODE_KEY: StringName = &"mode"
+const _WIRE_DIRS: Array[StringName] = [&"north", &"south", &"west", &"east"]
+const _WIRE_VEC: Dictionary = {
+	&"north": Vector3i(0, 0, -1), &"south": Vector3i(0, 0, 1),
+	&"west": Vector3i(-1, 0, 0), &"east": Vector3i(1, 0, 0),
+}
+const _UP: Vector3i = Vector3i(0, 1, 0)
+const _DOWN: Vector3i = Vector3i(0, -1, 0)
+const _NONE: String = "none"
+const _SIDE: String = "side"
+const _CLIMB: String = "up"
+
+static var _ck_source: Dictionary = {}
+static var _ck_cache: Dictionary = {}
 
 
 static func strong_power_from(pos: Vector3i, dir: Vector3i) -> int:
@@ -67,6 +80,232 @@ static func is_powered(pos: Vector3i) -> bool:
 	return weak_power_at(pos) > 0
 
 
+static func wire_shape(pos: Vector3i) -> Dictionary:
+	var st := Mc.world.get_block(pos)
+	var def := st.def()
+	if def == null or not _role_is(def, &"wire") or not _wire_has_shape(def):
+		return {}
+	var sides := {}
+	var count := 0
+	var only: StringName = &""
+	for d: StringName in _WIRE_DIRS:
+		var v := _wire_side(pos, d)
+		sides[d] = v
+		if v != _NONE:
+			count += 1
+			only = d
+	if count == 1:
+		sides[_opposite(only)] = _SIDE
+	elif count == 0 and not _is_dot(st):
+		for d: StringName in _WIRE_DIRS:
+			sides[d] = _SIDE
+	return sides
+
+
+static func reshape_wire(pos: Vector3i) -> bool:
+	var st := Mc.world.get_block(pos)
+	var def := st.def()
+	if def == null or not _role_is(def, &"wire") or not _wire_has_shape(def):
+		return false
+	var want := wire_shape(pos)
+	var props := {}
+	for d: StringName in _WIRE_DIRS:
+		if String(st.get_prop(d)) != String(want[d]):
+			props[d] = want[d]
+	if props.is_empty():
+		return false
+	return Mc.world.edit(pos, st.with(props), &"pack")
+
+
+static func wire_points_to(wire_pos: Vector3i, target_pos: Vector3i) -> bool:
+	return _wire_feeds(Mc.world.get_block(wire_pos), wire_pos, target_pos)
+
+
+static func qc_powered(pos: Vector3i, role: StringName) -> bool:
+	for role_v: Variant in _qc_roles():
+		if (role_v is String or role_v is StringName) and StringName(String(role_v)) == role:
+			return is_powered(pos + _UP)
+	return false
+
+
+static func touch_lit_block(def: McBlockDef) -> bool:
+	if def == null or not def.properties.has(StringName(_LIT_KEY)):
+		return false
+	var v: Variant = _Rule.value(&"redstone_touch_lit")
+	if not (v is Array):
+		return false
+	for key_v: Variant in v:
+		if not (key_v is String or key_v is StringName):
+			continue
+		var key := String(key_v)
+		if key.begins_with("#"):
+			if def.tags.has(StringName(key.substr(1))):
+				return true
+		elif key_v == def.id:
+			return true
+	return false
+
+
+static func _table_get(table: Dictionary, key: StringName) -> Variant:
+	var v: Variant = table.get(key, null)
+	if v == null:
+		v = table.get(String(key), null)
+	return v
+
+
+static func _qc_roles() -> Array:
+	var v: Variant = _Rule.value(&"redstone_qc")
+	return v if v is Array else []
+
+
+static func _connect_kind(def: McBlockDef) -> StringName:
+	if def == null:
+		return &""
+	var table: Dictionary = _Rule.value(&"redstone_wire_connect")
+	if not (table is Dictionary):
+		table = {}
+	if not is_same(table, _ck_source):
+		_ck_source = table
+		_ck_cache.clear()
+	var hit: Variant = _ck_cache.get(def.id, null)
+	if hit is StringName:
+		return hit
+	var kind := &""
+	for k: StringName in [&"all_sides", &"axial", &"facing"]:
+		var roles: Variant = _table_get(table, k)
+		if not (roles is Array):
+			continue
+		for role_v: Variant in roles:
+			if _role_is(def, StringName(String(role_v))):
+				kind = k
+				break
+		if kind != &"":
+			break
+	_ck_cache[def.id] = kind
+	return kind
+
+
+static func _neighbor_connects(npos: Vector3i, nst: McBlockState, dir: Vector3i) -> bool:
+	var ndef := nst.def()
+	if ndef == null:
+		return false
+	var kind := _connect_kind(ndef)
+	if kind == &"all_sides":
+		return true
+	if kind == &"":
+		return false
+	var facing := _facing(nst, Mc.world.get_block_data(npos))
+	if facing.y != 0:
+		return false
+	if kind == &"axial":
+		return facing == dir or facing == -dir
+	return facing == -dir
+
+
+static func _wire_at(pos: Vector3i) -> bool:
+	if not _Topo.in_world(pos.y):
+		return false
+	var def := Mc.world.get_block(pos).def()
+	return def != null and _role_is(def, &"wire")
+
+
+static func _conductor_at(pos: Vector3i) -> bool:
+	if not _Topo.in_world(pos.y):
+		return false
+	var def := Mc.world.get_block(pos).def()
+	return def != null and _solid_def(def)
+
+
+static func _wire_side(pos: Vector3i, dir: StringName) -> String:
+	var off: Vector3i = _WIRE_VEC[dir]
+	var npos := pos + off
+	var nst := Mc.world.get_block(npos)
+	if nst != null and not nst.is_air() and _neighbor_connects(npos, nst, off):
+		return _SIDE
+	if not _conductor_at(pos + _UP) and _wire_at(npos + _UP):
+		return _CLIMB
+	if _wire_at(npos + _DOWN) and not _conductor_at(npos):
+		return _SIDE
+	return _NONE
+
+
+static func _wire_has_shape(def: McBlockDef) -> bool:
+	if def == null:
+		return false
+	for d: StringName in _WIRE_DIRS:
+		if not def.properties.has(d):
+			return false
+	return true
+
+
+static func _is_dot(st: McBlockState) -> bool:
+	var shaped := false
+	for d: StringName in _WIRE_DIRS:
+		if st.props.has(d):
+			shaped = true
+		elif String(st.get_prop(d)) != _NONE:
+			return false
+	return shaped
+
+
+static func _opposite(d: StringName) -> StringName:
+	match d:
+		&"north":
+			return &"south"
+		&"south":
+			return &"north"
+		&"west":
+			return &"east"
+	return &"west"
+
+
+static func _wire_conn(st: McBlockState, d: StringName) -> String:
+	var v: Variant = st.get_prop(d)
+	return String(v) if v != null else _NONE
+
+
+static func _wire_feeds(st: McBlockState, wire_pos: Vector3i, target_pos: Vector3i) -> bool:
+	if st == null or st.is_air():
+		return false
+	var def := st.def()
+	if def == null or not _role_is(def, &"wire"):
+		return false
+	var d := target_pos - wire_pos
+	if d == _DOWN:
+		return true
+	if d.y != 0:
+		return false
+	if not _wire_has_shape(def):
+		return true
+	for name: StringName in _WIRE_DIRS:
+		if _WIRE_VEC[name] == d:
+			return _wire_conn(st, name) != _NONE
+	return false
+
+
+static func _wire_peers(pos: Vector3i, st: McBlockState) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var def := st.def()
+	if not _wire_has_shape(def):
+		for off: Vector3i in _SIX:
+			if _wire_at(pos + off):
+				out.append(pos + off)
+		return out
+	for d: StringName in _WIRE_DIRS:
+		var conn := _wire_conn(st, d)
+		if conn == _NONE:
+			continue
+		var off: Vector3i = _WIRE_VEC[d]
+		if conn == _CLIMB:
+			if _wire_at(pos + off + _UP):
+				out.append(pos + off + _UP)
+		elif _wire_at(pos + off):
+			out.append(pos + off)
+		elif _wire_at(pos + off + _DOWN):
+			out.append(pos + off + _DOWN)
+	return out
+
+
 static func propagate_wire(origin: Vector3i) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var mp := _max_power()
@@ -89,9 +328,12 @@ static func propagate_wire(origin: Vector3i) -> Array[Vector3i]:
 		var cur_p := int(dist.get(cur, 0))
 		if cur_p <= 1:
 			continue
-		for off: Vector3i in _SIX:
-			var nb := cur + off
+		var cst := Mc.world.get_block(cur)
+		var downhill := not _conductor_at(cur + _DOWN)
+		for nb in _wire_peers(cur, cst):
 			if not network.has(nb):
+				continue
+			if nb.y < cur.y and downhill:
 				continue
 			var cand := cur_p - 1
 			if int(dist.get(nb, -1)) >= cand:
@@ -143,7 +385,7 @@ static func repeater_target(pos: Vector3i) -> Dictionary:
 	var data := Mc.world.get_block_data(pos)
 	var facing := _facing(st, data)
 	var locked := _side_locked(pos, facing, mp)
-	var powered := _flag(st, data, _POWERED_KEY) if locked else (_input_from(pos - facing, facing, mp) > 0)
+	var powered := _flag(st, data, _POWERED_KEY) if locked else (_input_from(pos - facing, facing, mp, pos) > 0)
 	return {
 		"powered": powered,
 		"locked": locked,
@@ -194,11 +436,11 @@ static func evaluate_comparator(pos: Vector3i) -> int:
 		return 0
 	var data := Mc.world.get_block_data(pos)
 	var facing := _facing(st, data)
-	var rear := _rear_signal(pos - facing, facing, mp)
+	var rear := _rear_signal(pos - facing, facing, mp, pos)
 	var side := 0
 	var perp := Vector3i(facing.z, 0, -facing.x)
 	if perp != Vector3i.ZERO:
-		side = maxi(_input_from(pos + perp, -perp, mp), _input_from(pos - perp, perp, mp))
+		side = maxi(_side_input(pos + perp, pos, mp), _side_input(pos - perp, pos, mp))
 	var res := rear
 	if _read_mode(st, data) == "subtract":
 		res = maxi(rear - side, 0)
@@ -348,7 +590,8 @@ static func _base_power(pos: Vector3i, mp: int) -> int:
 		if ndef == null:
 			continue
 		if _role_is(ndef, &"wire"):
-			best = maxi(best, _stored_power(nst, nb, mp))
+			if _wire_feeds(nst, nb, pos):
+				best = maxi(best, _stored_power(nst, nb, mp))
 			continue
 		if _solid_def(ndef) and _strong_received(nb, mp) > 0:
 			best = mp
@@ -382,16 +625,16 @@ static func _collect_network(origin: Vector3i) -> Dictionary:
 	var queue: Array[Vector3i] = [origin]
 	while not queue.is_empty():
 		var cur: Vector3i = queue.pop_front()
-		for off: Vector3i in _SIX:
-			var nb := cur + off
-			if seen.has(nb) or not _Topo.in_world(nb.y):
+		for nb in _wire_peers(cur, Mc.world.get_block(cur)):
+			if seen.has(nb) or not _Topo.in_world(nb.y) or not _wire_at(nb):
 				continue
-			var st := Mc.world.get_block(nb)
-			var def := st.def()
-			if def == null or not _role_is(def, &"wire"):
+			if not _wire_has_shape(Mc.world.get_block(origin).def()):
+				seen[nb] = true
+				queue.append(nb)
 				continue
-			seen[nb] = true
-			queue.append(nb)
+			if _wire_peers(nb, Mc.world.get_block(nb)).has(cur):
+				seen[nb] = true
+				queue.append(nb)
 	return seen
 
 
@@ -420,7 +663,7 @@ static func _stored_power(st: McBlockState, pos: Vector3i, mp: int) -> int:
 	return 0
 
 
-static func _input_from(cell: Vector3i, dir: Vector3i, mp: int) -> int:
+static func _input_from(cell: Vector3i, dir: Vector3i, mp: int, reader: Vector3i) -> int:
 	if not _Topo.in_world(cell.y):
 		return 0
 	var st := Mc.world.get_block(cell)
@@ -429,13 +672,30 @@ static func _input_from(cell: Vector3i, dir: Vector3i, mp: int) -> int:
 		return 0
 	var best := strong_power_from(cell, dir)
 	if _role_is(def, &"wire"):
-		best = maxi(best, _stored_power(st, cell, mp))
+		if _wire_feeds(st, cell, reader):
+			best = maxi(best, _stored_power(st, cell, mp))
 	elif _solid_def(def) and _base_power(cell, mp) > 0:
 		best = mp
 	return clampi(best, 0, mp)
 
 
-static func _rear_signal(rcell: Vector3i, facing: Vector3i, mp: int) -> int:
+static func _side_input(cell: Vector3i, reader: Vector3i, mp: int) -> int:
+	if not _Topo.in_world(cell.y):
+		return 0
+	var st := Mc.world.get_block(cell)
+	var def := st.def()
+	if def == null:
+		return 0
+	var best := 0
+	if _role_is(def, &"wire"):
+		if _wire_feeds(st, cell, reader):
+			best = _stored_power(st, cell, mp)
+	elif _role_is(def, &"block") or _role_is(def, &"repeater") or _role_is(def, &"comparator"):
+		best = strong_power_from(cell, reader - cell)
+	return clampi(best, 0, mp)
+
+
+static func _rear_signal(rcell: Vector3i, facing: Vector3i, mp: int, reader: Vector3i) -> int:
 	if not _Topo.in_world(rcell.y):
 		return 0
 	var st := Mc.world.get_block(rcell)
@@ -444,7 +704,7 @@ static func _rear_signal(rcell: Vector3i, facing: Vector3i, mp: int) -> int:
 		return 0
 	if def.inventory_size > 0:
 		return comparator_container_signal(Mc.world.get_container(rcell))
-	return _input_from(rcell, facing, mp)
+	return _input_from(rcell, facing, mp, reader)
 
 
 static func _side_locked(pos: Vector3i, facing: Vector3i, mp: int) -> bool:

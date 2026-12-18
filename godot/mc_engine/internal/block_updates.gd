@@ -76,7 +76,7 @@ func process_tick() -> void:
 		var from_state: McBlockState = rec["from_state"]
 		_check_support(pos)
 		if _redstone != null:
-			_redstone.wake(pos)
+			_redstone.wake_updated(pos)
 		if has_cb:
 			_notify_neighbor(cb, pos, from, from_state)
 

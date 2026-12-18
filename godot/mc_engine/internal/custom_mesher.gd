@@ -28,6 +28,113 @@ const _FLIP_V := [true, false, false, false, true, true]
 const _U_AXIS := [2, 2, 0, 0, 0, 0]
 const _V_AXIS := [1, 1, 2, 2, 1, 1]
 
+const _PART_EPS: float = 1.0 / 1000
+const _FULL_UV: Array = [0, 0, 1, 1]
+
+static func _part_cell(entry: Dictionary, over: Dictionary, slot: StringName, grid: int, size: float,
+		fallback: int) -> int:
+	var rect_v: Variant = over.get(slot, entry.get(slot, null))
+	if not (rect_v is Array) or (rect_v as Array).size() < 4:
+		return fallback
+	var rect: Array = rect_v
+	var cx := int(round(float(rect[0]) * size / float(CELL_PX)))
+	var cy := int(round(float(rect[1]) * size / float(CELL_PX)))
+	return cx + cy * grid
+
+static func _emit_parts(parts: Array[Dictionary], state, cell: Vector3i, sec, dst: Array,
+		atlas_map: Dictionary, grid: int, inv: float, a: float, is_trans: bool, sky_border: Array,
+		block_border: Array) -> int:
+	var entry_v: Variant = atlas_map.get(state.def_id, atlas_map.get(String(state.def_id), null))
+	var entry: Dictionary = entry_v if entry_v is Dictionary else {}
+	var over := Mesher.state_override(entry, state)
+	var meta_v: Variant = atlas_map.get("_meta", null)
+	var size := float(Mesher.ATLAS_PX)
+	if meta_v is Dictionary and (meta_v as Dictionary).has("size"):
+		size = float((meta_v as Dictionary)["size"])
+	var fallback := absi(hash(String(state.def_id))) % maxi(grid * grid, 1)
+	var count := 0
+	for part: Dictionary in parts:
+		var cell_no := _part_cell(entry, over, StringName(String(part.get("tex", ""))), grid, size, fallback)
+		if cell_no < 0:
+			continue
+		count += _emit_part(dst, sec, sky_border, block_border, cell, part["box"], cell_no,
+			int(part.get("rot", 0)), part.get("uv", _FULL_UV), grid, inv, a, is_trans)
+	return count
+
+static func _emit_part(dst: Array, sec, sky_border: Array, block_border: Array, cell: Vector3i, box: Array,
+		cell_no: int, rot: int, uv: Array, grid: int, inv: float, a: float, is_trans: bool) -> int:
+	var x0 := float(box[0])
+	var y0 := float(box[1])
+	var z0 := float(box[2])
+	var x1 := float(box[3])
+	var y1 := float(box[3 + 1])
+	var z1 := float(box[3 + 2])
+	var sx := maxf(x1 - x0, 0)
+	var sy := maxf(y1 - y0, 0)
+	var sz := maxf(z1 - z0, 0)
+	var flat_y := sy <= _PART_EPS
+	var flat_x := sx <= _PART_EPS
+	var faces: Array = []
+	faces.assign(range(_NORMALS.size()))
+	if flat_y:
+		faces = [2, 3]
+	elif flat_x:
+		faces = [0, 1]
+	elif sz <= _PART_EPS:
+		faces = [4, _NORMALS.size() - 1]
+	var span_u := sx if sx > 0 else 1.0
+	var span_v := sy if sy > 0 else 1.0
+	var span_w := sz if sz > 0 else 1.0
+	var cu_px: int = (cell_no % grid) * CELL_PX
+	var cv_px: int = (cell_no / grid) * CELL_PX
+	var uv_u0 := float(uv[0]) * CELL_PX
+	var uv_v0 := float(uv[1]) * CELL_PX
+	var uv_du := maxf(float(uv[2]) * CELL_PX - uv_u0 - 1.0, 0)
+	var uv_dv := maxf(float(uv[3]) * CELL_PX - uv_v0 - 1.0, 0)
+	var count := 0
+	for f_v: Variant in faces:
+		var f: int = f_v
+		var nrm: Vector3 = _NORMALS[f]
+		var probe: Vector3 = nrm if (f == 2 or f == 3) else Vector3.ZERO
+		var bl: float = _light_at(sec, block_border, sky_border, cell, probe, f, true)
+		var skl: float = _light_at(sec, block_border, sky_border, cell, probe, f, false)
+		var col := Color(bl, skl, 1.0, 0)
+		var pos: Array = []
+		var uvs: Array = []
+		for k in range(4):
+			var cc: Array = _CORNERS[f][k]
+			var px: float = x1 if int(cc[0]) == 1 else x0
+			var py: float = y1 if int(cc[1]) == 1 else y0
+			var pz: float = z1 if int(cc[2]) == 1 else z0
+			pos.append(Vector3(cell) + Vector3(px, py, pz))
+			var fa := (px - x0) / span_u
+			var fb := (py - y0) / span_v
+			var fw := (pz - z0) / span_w
+			var sa := fa
+			var sb := fw
+			if flat_x:
+				sa = fw
+				sb = fb
+			elif not flat_y:
+				sb = fb
+			match rot:
+				90:
+					var turn := sa
+					sa = 1.0 - sb
+					sb = turn
+				180:
+					sa = 1.0 - sa
+					sb = 1.0 - sb
+				270:
+					var turn2 := sb
+					sb = 1.0 - sa
+					sa = turn2
+			uvs.append(Vector2((cu_px + uv_u0 + 0.5 + sa * uv_du) * inv,
+				(cv_px + uv_v0 + 0.5 + sb * uv_dv) * inv))
+		_quad(dst, nrm, col, pos, uvs, a, is_trans)
+		count += 1
+	return count
+
 static func alpha_map() -> Dictionary:
 	var v: Variant = _Rule.value(&"translucent_alpha")
 	var out: Dictionary = {}
@@ -203,6 +310,9 @@ static func _palette_hits(sec, alpha: Dictionary) -> bool:
 	return false
 
 static func _emit_boxes(state, def, cell: Vector3i, sec, dst: Array, atlas_map: Dictionary, grid: int, inv: float, a: float, is_trans: bool, sky_border: Array, block_border: Array) -> int:
+	var parts := _BlockShapes.parts_for(state)
+	if not parts.is_empty():
+		return _emit_parts(parts, state, cell, sec, dst, atlas_map, grid, inv, a, is_trans, sky_border, block_border)
 	var cells: PackedInt32Array = Mesher.face_cells(def.id, false, atlas_map, grid, state)
 	var boxes := _BlockShapes.boxes_for(state)
 	var count := 0

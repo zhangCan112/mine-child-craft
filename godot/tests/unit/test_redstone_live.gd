@@ -32,6 +32,13 @@ const HOPPER := &"minecraft:hopper"
 const CHEST := &"minecraft:chest"
 const RAIL := &"minecraft:rail"
 const DIRT := &"minecraft:dirt"
+const PISTON := &"minecraft:piston"
+const DISPENSER := &"minecraft:dispenser"
+const DROPPER := &"minecraft:dropper"
+const COMPARATOR := &"minecraft:comparator"
+const ORE := &"minecraft:redstone_ore"
+const GLASS := &"minecraft:glass"
+const ARROW := &"minecraft:arrow"
 const FAR: int = 80
 const FAR_CHUNK := Vector2i(5, 0)
 
@@ -71,6 +78,15 @@ func _settle() -> void:
 func _ticks(n: int) -> void:
 	for i in range(n):
 		Mc.clock._tick()
+
+func _wait_quiet(max_ticks: int = 60) -> bool:
+	var updates = Mc.world._block_updates
+	for i in range(max_ticks):
+		if _rt().dirty_count() == 0 and (_rt()._shape_order as Array).is_empty() \
+				and (updates._queue as Array).is_empty() and (updates._deferred as Array).is_empty():
+			return true
+		_ticks(1)
+	return _rt().dirty_count() == 0 and (updates._queue as Array).is_empty()
 
 func _use(pos: Vector3i) -> bool:
 	var cb := Mc.hooks.get_hook(&"use_block")
@@ -581,14 +597,16 @@ func test_lever_through_wire_opens_and_closes_door_trapdoor_and_gate() -> void:
 	_place(Vector3i(3, 64, 4), LEVER)
 	for x in range(4, 7):
 		_place(Vector3i(x, 64, 4), WIRE)
+	for z in range(3, 7):
+		_place(Vector3i(5, 64, z), WIRE)
 	_place(Vector3i(7, 64, 4), DOOR, {&"facing": "north", &"half": "lower"})
 	_place(Vector3i(7, 65, 4), DOOR, {&"facing": "north", &"half": "upper"})
-	_place(Vector3i(5, 64, 5), TRAPDOOR, {&"facing": "north", &"half": "bottom"})
-	_place(Vector3i(6, 64, 3), GATE, {&"facing": "east"})
+	_place(Vector3i(5, 64, 7), TRAPDOOR, {&"facing": "north", &"half": "bottom"})
+	_place(Vector3i(5, 64, 2), GATE, {&"facing": "east"})
 	var lever := Vector3i(3, 64, 4)
-	var tail := Vector3i(6, 64, 4)
+	var tail := Vector3i(5, 64, 6)
 	var cells: Array[Vector3i] = [Vector3i(7, 64, 4), Vector3i(7, 65, 4),
-		Vector3i(5, 64, 5), Vector3i(6, 64, 3)]
+		Vector3i(5, 64, 7), Vector3i(5, 64, 2)]
 	_settle()
 	_ticks(2)
 	assert_eq(_num(tail, &"power"), 0, "开局线不带电")
@@ -1308,3 +1326,588 @@ func test_many_pressure_plates_respond_in_the_same_tick() -> void:
 	for e in weights:
 		e.free()
 	assert_eq(pressed, 150, "同一刻内 150 块压力板全部按下")
+
+func _dirn(pos: Vector3i, key: StringName) -> String:
+	var v: Variant = _prop(pos, key)
+	return String(v) if v != null else ""
+
+func _shape(pos: Vector3i) -> Array:
+	return [_dirn(pos, &"north"), _dirn(pos, &"south"), _dirn(pos, &"west"), _dirn(pos, &"east")]
+
+func _count_items(id: StringName) -> int:
+	var n := 0
+	for ent in Mc.entities.all():
+		if ent != null and is_instance_valid(ent) and ent.def != null and ent.def.id == &"mc:item":
+			var raw: Variant = ent.data.get("stack")
+			if raw is Dictionary and StringName(String((raw as Dictionary).get("item_id", ""))) == id:
+				n += 1
+	return n
+
+func _out(pos: Vector3i) -> int:
+	return int(Mc.world.get_block_data(pos).get("output_power", -1))
+
+func test_wire_lines_crossing_over_a_block_do_not_conduct() -> void:
+	_begin()
+	var source_a := Vector3i(1, 64, 8)
+	var source_b := Vector3i(4, 65, 6)
+	var low := Vector3i(4, 65, 7)
+	var top := Vector3i(4, 66, 8)
+	var far := Vector3i(4, 65, 9)
+	for x in range(2, 7):
+		_place(Vector3i(x, 64, 8), WIRE)
+	_place(source_a, SOURCE)
+	_place(Vector3i(4, 64, 7), STONE)
+	_place(Vector3i(4, 65, 8), STONE)
+	_place(Vector3i(4, 64, 9), STONE)
+	_place(low, WIRE)
+	_place(top, WIRE)
+	_place(far, WIRE)
+	_settle()
+	_ticks(3)
+	assert_eq(_shape(low), ["side", "up", "none", "none"] as Array, "低处线：北接电源、南面爬上一格")
+	assert_eq(_shape(top), ["side", "side", "none", "none"] as Array, "高处线：北面沿斜坡下来，成南北直线")
+	assert_eq(_shape(Vector3i(4, 64, 8)), ["none", "none", "side", "side"] as Array, "被压在石块下的线：只有东西两臂")
+	assert_eq(_num(Vector3i(6, 64, 8), &"power"), 11, "东西向的线自己导通")
+	for c: Vector3i in [low, top, far]:
+		assert_eq(_num(c, &"power"), 0, "从上方跨过的线不带电（交叉处隔着石块）%s" % str(c))
+	_swap(source_a, McBlockState.new())
+	_swap(source_b, Mc.blocks.state(SOURCE))
+	_settle()
+	_ticks(4)
+	assert_eq(_num(low, &"power"), 15, "南北向的线：低处 15")
+	assert_eq(_num(top, &"power"), 14, "爬上一格后 14")
+	assert_eq(_num(far, &"power"), 13, "再回到低处 13")
+	for x in range(2, 7):
+		assert_eq(_num(Vector3i(x, 64, 8), &"power"), 0, "从下方穿过去的东西向线保持 0（x=%d）" % x)
+
+func test_wire_climbs_one_block_slope_and_conductor_above_cuts_it() -> void:
+	_begin()
+	for x in range(3, 8):
+		_place(Vector3i(x, 64, 4), STONE)
+	_place(Vector3i(3, 65, 4), SOURCE)
+	_place(Vector3i(4, 65, 4), WIRE)
+	_place(Vector3i(5, 65, 4), WIRE)
+	_place(Vector3i(6, 65, 4), STONE)
+	_place(Vector3i(6, 66, 4), WIRE)
+	_place(Vector3i(7, 66, 4), LAMP)
+	var lower := Vector3i(5, 65, 4)
+	var upper := Vector3i(6, 66, 4)
+	var lamp := Vector3i(7, 66, 4)
+	_settle()
+	_ticks(3)
+	assert_eq(_shape(lower), ["none", "none", "side", "up"] as Array, "低处线：西接邻线、东面向上爬")
+	assert_eq(_shape(upper), ["none", "none", "side", "side"] as Array, "高处线：西面沿斜坡接低处，东面指向红石灯")
+	assert_eq(_num(Vector3i(4, 65, 4), &"power"), 15, "低处第 1 格 15")
+	assert_eq(_num(lower, &"power"), 14, "低处第 2 格 14")
+	assert_eq(_num(upper, &"power"), 13, "爬上一格后 13")
+	assert_true(_flag(lamp, &"lit"), "高处线指向的红石灯点亮")
+	_place(Vector3i(5, 66, 4), STONE)
+	_settle()
+	_ticks(3)
+	assert_eq(_shape(lower), ["none", "none", "side", "side"] as Array, "低处线上方放了导电方块：上爬连接被切断，只剩一个连接成直线")
+	assert_eq(_num(upper, &"power"), 0, "切断后高处线不带电")
+	assert_false(_flag(lamp, &"lit"), "切断后灯灭")
+	assert_eq(_num(Vector3i(4, 65, 4), &"power"), 15, "低处线照旧")
+	_swap(Vector3i(5, 66, 4), Mc.blocks.state(GLASS))
+	_settle()
+	_ticks(3)
+	assert_eq(_num(upper, &"power"), 13, "换成非导体（玻璃）不切断，高处线恢复 13")
+	assert_true(_flag(lamp, &"lit"), "灯复亮")
+
+func test_wire_power_goes_down_only_from_a_conductive_support() -> void:
+	_begin()
+	var low := Vector3i(5, 64, 9)
+	var high := Vector3i(6, 65, 9)
+	var src_low := Vector3i(4, 64, 9)
+	_place(Vector3i(6, 64, 9), GLASS)
+	_place(low, WIRE)
+	_place(high, WIRE)
+	_place(src_low, SOURCE)
+	_settle()
+	_ticks(3)
+	assert_eq(_num(high, &"power"), 14, "电沿玻璃侧面爬上一格")
+	_swap(src_low, McBlockState.new())
+	_swap(Vector3i(7, 65, 9), Mc.blocks.state(SOURCE))
+	_settle()
+	_ticks(4)
+	assert_eq(_num(high, &"power"), 15, "高处线带电")
+	assert_eq(_num(low, &"power"), 0, "坐在玻璃上的线不把电向下传")
+	_swap(Vector3i(6, 64, 9), Mc.blocks.state(STONE))
+	_settle()
+	_ticks(3)
+	assert_eq(_num(low, &"power"), 14, "支撑换成导体后电可以向下传")
+
+func test_wire_right_click_toggles_cross_and_dot_powers_only_below() -> void:
+	_begin()
+	_place(Vector3i(10, 64, 8), STONE)
+	_place(Vector3i(9, 64, 8), LEVER)
+	_place(Vector3i(11, 65, 8), LAMP)
+	var wire := Vector3i(10, 65, 8)
+	var lever := Vector3i(9, 64, 8)
+	var lamp := Vector3i(11, 65, 8)
+	_place(wire, WIRE)
+	_settle()
+	_ticks(2)
+	assert_eq(_shape(wire), ["side", "side", "side", "side"] as Array, "孤立的一根线是十字")
+	assert_false(_flag(lamp, &"lit"), "拉杆没拉：灯灭")
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(3)
+	assert_eq(_num(wire, &"power"), 15, "被强充能石块驱动的线 15")
+	assert_true(_flag(lamp, &"lit"), "十字向四个方向供电：旁边的灯亮")
+	assert_true(_use(wire), "右键红石线被消费")
+	_ticks(3)
+	assert_eq(_shape(wire), ["none", "none", "none", "none"] as Array, "右键后成点")
+	assert_eq(_num(wire, &"power"), 15, "点自己仍带电")
+	assert_false(_flag(lamp, &"lit"), "点不给四周供电：灯灭")
+	assert_true(_use(wire), "再右键红石线")
+	_ticks(3)
+	assert_eq(_shape(wire), ["side", "side", "side", "side"] as Array, "再右键变回十字")
+	assert_true(_flag(lamp, &"lit"), "灯复亮")
+
+func test_wire_powers_only_what_it_points_at_or_sits_on() -> void:
+	_begin()
+	for x in range(3, 10):
+		_place(Vector3i(x, 64, 6), STONE)
+	_place(Vector3i(3, 65, 6), SOURCE)
+	for x in range(4, 9):
+		_place(Vector3i(x, 65, 6), WIRE)
+	_place(Vector3i(9, 65, 6), LAMP)
+	_place(Vector3i(6, 64, 5), STONE)
+	_place(Vector3i(6, 64, 7), STONE)
+	_place(Vector3i(6, 65, 5), LAMP)
+	_place(Vector3i(6, 65, 7), LAMP)
+	for x in range(3, 7):
+		_place(Vector3i(x, 64, 4), STONE)
+	_place(Vector3i(5, 64, 4), LAMP)
+	_place(Vector3i(3, 65, 4), SOURCE)
+	for x in range(4, 7):
+		_place(Vector3i(x, 65, 4), WIRE)
+	_settle()
+	_ticks(3)
+	assert_true(_flag(Vector3i(9, 65, 6), &"lit"), "线端的单一连接连成直线，指向它：亮")
+	assert_false(_flag(Vector3i(6, 65, 5), &"lit"), "从旁边经过、没有指向它的线不点亮它")
+	assert_false(_flag(Vector3i(6, 65, 7), &"lit"), "另一侧同理")
+	assert_false(_Redstone.is_powered(Vector3i(6, 65, 5)), "静态求值：线旁边的灯不带电")
+	assert_true(_flag(Vector3i(5, 64, 4), &"lit"), "盖在机关上面的线给下面的机关供电")
+	assert_true(_Redstone.is_powered(Vector3i(5, 64, 4)), "静态求值：被线盖住的灯带电")
+	_place(Vector3i(13, 64, 9), LAMP)
+	_place(Vector3i(13, 65, 9), WIRE)
+	_place(Vector3i(14, 65, 9), SOURCE)
+	_place(Vector3i(11, 64, 9), GLASS)
+	_place(Vector3i(11, 65, 9), WIRE)
+	_place(Vector3i(10, 65, 9), SOURCE)
+	_place(Vector3i(11, 66, 9), LAMP)
+	_settle()
+	_ticks(3)
+	assert_eq(_num(Vector3i(13, 65, 9), &"power"), 15, "前置：脚下的灯上那根线带电")
+	assert_true(_flag(Vector3i(13, 64, 9), &"lit"),
+		"四周没有任何带电方块时，灯只可能是被脚下的线点亮的：线给它脚下那一格供电")
+	assert_false(_Redstone.is_powered(Vector3i(12, 64, 9)), "对照：线脚下的灯旁边一格不带电（没有别的路径）")
+	assert_eq(_num(Vector3i(11, 65, 9), &"power"), 15, "前置：顶上压着灯的那根线带电")
+	assert_false(_flag(Vector3i(11, 66, 9), &"lit"), "线不给它上方那一格供电：压在带电线上的灯不亮")
+	assert_false(_Redstone.is_powered(Vector3i(11, 66, 9)), "静态求值：线上方的灯不带电")
+
+func _place_torch_burnout_rig() -> Dictionary:
+	_place(Vector3i(8, 64, 4), STONE)
+	_place(Vector3i(8, 65, 4), TORCH)
+	_place(Vector3i(7, 65, 4), STONE)
+	for x in range(5, 8):
+		_place(Vector3i(x, 64, 4), WIRE)
+	return {"torch": Vector3i(8, 65, 4), "dust": Vector3i(7, 64, 4)}
+
+func _trace_torch(torch: Vector3i, ticks: int) -> Array:
+	var out: Array = []
+	for i in range(ticks):
+		_ticks(1)
+		out.append(_flag(torch, &"lit"))
+	return out
+
+func _off_spans(trace: Array) -> Array:
+	var spans: Array = []
+	var start := -1
+	for i in range(trace.size()):
+		if not bool(trace[i]):
+			if start < 0:
+				start = i
+		elif start >= 0:
+			spans.append([start, i - start])
+			start = -1
+	if start >= 0:
+		spans.append([start, trace.size() - start])
+	return spans
+
+func test_fast_torch_oscillator_burns_out_then_recovers_and_burns_again() -> void:
+	_begin()
+	var rig := _place_torch_burnout_rig()
+	var torch: Vector3i = rig["torch"]
+	_settle()
+	_ticks(2)
+	var trace := _trace_torch(torch, 460)
+	var changes := 0
+	for i in range(1, trace.size()):
+		if bool(trace[i]) != bool(trace[i - 1]):
+			changes += 1
+	assert_gte(changes, 16, "火把在反复翻转")
+	var spans := _off_spans(trace)
+	var long_spans: Array = []
+	for span: Array in spans:
+		if int(span[1]) >= 120:
+			long_spans.append(span)
+	assert_gte(long_spans.size(), 2, "460 刻里至少两次烧毁（每次熄灭 ≥ 120 刻）：%s" % str(spans))
+	if long_spans.size() < 2:
+		return
+	var first: Array = long_spans[0]
+	assert_lte(int(first[0]), 100, "快速振荡器在 100 刻内烧毁（第 %d 刻）" % int(first[0]))
+	assert_between(int(first[1]), 150, 170, "烧毁持续约 restart_ticks（160）刻")
+	assert_between(int((long_spans[1] as Array)[0]) - int(first[0]) - int(first[1]), 40, 60,
+		"重亮后振荡约 8 次熄灭（周期 6 刻）再烧毁")
+
+func test_torch_in_a_slow_circuit_never_burns_out() -> void:
+	_begin()
+	_place_torch_inverter()
+	var torch := Vector3i(8, 65, 5)
+	_settle()
+	_ticks(2)
+	for i in range(1, 7):
+		assert_true(_use(Vector3i(8, 65, 4)), "右键拉杆 %d" % i)
+		_ticks(12)
+		assert_eq(_flag(torch, &"lit"), i % 2 == 0, "第 %d 次扳动后火把按反相器规则亮灭" % i)
+		assert_eq(_at(torch, "torch_restart"), -1, "慢电路不烧毁（第 %d 次）" % i)
+
+func test_torch_burnout_state_survives_save_and_load() -> void:
+	_begin()
+	var rig := _place_torch_burnout_rig()
+	var torch: Vector3i = rig["torch"]
+	_settle()
+	_ticks(2)
+	var burned := false
+	for i in range(120):
+		_ticks(1)
+		if not _flag(torch, &"lit") and _at(torch, "torch_restart") > 0:
+			burned = true
+			break
+	assert_true(burned, "前置：火把已烧毁")
+	if not burned:
+		return
+	var due := _at(torch, "torch_restart")
+	assert_eq(due, _now() + 160, "烧毁后排了 restart_ticks 后的重亮计时")
+	await _save_and_load()
+	assert_false(_flag(torch, &"lit"), "读档后火把仍熄灭")
+	assert_eq(_at(torch, "torch_restart"), due, "读档后重亮计时的到点刻原样恢复")
+	_ticks(due - _now() - 1)
+	assert_false(_flag(torch, &"lit"), "重亮前一刻仍熄灭")
+	_ticks(2)
+	assert_true(_flag(torch, &"lit"), "到点后火把重亮")
+	assert_eq(_at(torch, "torch_restart"), -1, "重亮后烧毁计时清掉")
+
+func test_piston_dispenser_and_dropper_answer_quasi_connectivity() -> void:
+	_begin()
+	var piston := Vector3i(4, 64, 8)
+	var dispenser := Vector3i(8, 64, 8)
+	var dropper := Vector3i(12, 64, 8)
+	_place(piston, PISTON, {&"facing": "east"})
+	_place(dispenser, DISPENSER, {&"facing": "east"})
+	_place(dropper, DROPPER, {&"facing": "east"})
+	var levers: Array[Vector3i] = []
+	for base: Vector3i in [piston, dispenser, dropper]:
+		var lever := base + Vector3i(0, 2, 0)
+		levers.append(lever)
+		_place(lever, LEVER)
+	(Mc.world.get_container(dispenser) as McInventory).set_slot(0, Mc.items.stack(ARROW, 1))
+	(Mc.world.get_container(dropper) as McInventory).set_slot(0, Mc.items.stack(ARROW, 1))
+	_settle()
+	_ticks(2)
+	assert_true(Mc.world.get_block(piston + Vector3i(0, 1, 0)).is_air(), "前置：活塞上方是空气")
+	assert_false(_flag(piston, &"extended"), "开局收回")
+	for lever in levers:
+		assert_true(_use(lever), "右键两格上方的拉杆")
+	_ticks(4)
+	assert_true(_flag(piston, &"extended"), "上方那一格会被激活 → 活塞伸出（准连通性）")
+	assert_eq(_count(ARROW), 1, "发射器：上升沿射出 1 支箭")
+	assert_eq(_count_items(ARROW), 1, "投掷器：上升沿弹出 1 件")
+	for lever in levers:
+		_use(lever)
+	_ticks(4)
+	assert_false(_flag(piston, &"extended"), "上方断电 → 活塞收回")
+	assert_eq(_count(ARROW), 1, "持续带电不重复射箭")
+	assert_eq(_count_items(ARROW), 1, "持续带电不重复出件")
+	var rules := FX.push_rules({"redstone_qc": []})
+	_use(levers[0])
+	_use(levers[2])
+	_ticks(5)
+	assert_false(_flag(piston, &"extended"), "redstone_qc 为空：不再有准连通性")
+	assert_eq(_count(ARROW), 1, "redstone_qc 为空：发射器不动")
+	assert_eq(_count_items(ARROW), 1, "redstone_qc 为空：投掷器不动")
+	FX.pop_rules(rules)
+	_use(levers[0])
+	_ticks(4)
+	_use(levers[2])
+
+func _place_lock_rig(delay: int) -> Dictionary:
+	for x in range(3, 6):
+		_place(Vector3i(x, 64, 14), STONE)
+	_place(Vector3i(4, 64, 13), STONE)
+	_place(Vector3i(3, 65, 14), LEVER)
+	_place(Vector3i(4, 65, 14), REPEATER, {&"facing": "east", &"delay": delay})
+	_place(Vector3i(5, 65, 14), LAMP)
+	_place(Vector3i(4, 65, 13), COMPARATOR, {&"facing": "south"})
+	return {"lever": Vector3i(3, 65, 14), "rep": Vector3i(4, 65, 14), "lamp": Vector3i(5, 65, 14),
+		"lock_src": Vector3i(4, 65, 12)}
+
+func test_repeater_locked_mid_delay_keeps_pending_tick_and_fires_on_time_after_unlock() -> void:
+	_begin()
+	var rig := _place_lock_rig(4)
+	var lever: Vector3i = rig["lever"]
+	var rep: Vector3i = rig["rep"]
+	var lock_src: Vector3i = rig["lock_src"]
+	_settle()
+	_ticks(2)
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(2)
+	var due := _at(rep, "repeater")
+	assert_eq(due, _now() + 8, "前置：档位 4 的中继器排了 8 刻计时")
+	_swap(lock_src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_true(_flag(rep, &"locked"), "前置：侧向比较器锁定中继器")
+	assert_eq(_at(rep, "repeater"), due, "锁定不取消已排的计时（FT14：忽略而非取消）")
+	_swap(lock_src, McBlockState.new())
+	_ticks(2)
+	assert_false(_flag(rep, &"locked"), "解锁")
+	assert_eq(_at(rep, "repeater"), due, "解锁后原计时还在")
+	_ticks(due - _now() - 1)
+	assert_false(_flag(rep, &"powered"), "到点前不翻转")
+	_ticks(1)
+	assert_true(_flag(rep, &"powered"), "解锁后按原来的到点刻翻转，不重排完整延迟")
+
+func test_repeater_tick_falling_inside_lock_is_ignored_then_rescheduled_on_unlock() -> void:
+	_begin()
+	var rig := _place_lock_rig(4)
+	var lever: Vector3i = rig["lever"]
+	var rep: Vector3i = rig["rep"]
+	var lock_src: Vector3i = rig["lock_src"]
+	_settle()
+	_ticks(2)
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(2)
+	var due := _at(rep, "repeater")
+	_swap(lock_src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_true(_flag(rep, &"locked"), "前置：已锁定")
+	_ticks(due - _now() + 1)
+	assert_false(_flag(rep, &"powered"), "计时在锁定期间到点：被忽略，输出不变")
+	assert_eq(_at(rep, "repeater"), -1, "被忽略的那次计时已消耗")
+	_ticks(4)
+	assert_false(_flag(rep, &"powered"), "锁定期间输入仍带电也不翻转")
+	_swap(lock_src, McBlockState.new())
+	_ticks(12)
+	assert_false(_flag(rep, &"locked"), "解锁")
+	assert_true(_flag(rep, &"powered"), "解锁后重新计时并翻转")
+
+func test_repeater_lengthens_a_pulse_shorter_than_its_delay() -> void:
+	_begin()
+	var rig := _place_lock_rig(2)
+	var lever: Vector3i = rig["lever"]
+	var rep: Vector3i = rig["rep"]
+	var lamp: Vector3i = rig["lamp"]
+	_settle()
+	_ticks(2)
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(2)
+	assert_true(_use(lever), "中继器刚求值到输入带电，下一刻就拉回：短脉冲")
+	var on_at := -1
+	var off_at := -1
+	for i in range(14):
+		_ticks(1)
+		if _flag(rep, &"powered") and on_at < 0:
+			on_at = i
+		elif on_at >= 0 and not _flag(rep, &"powered"):
+			off_at = i
+			break
+	assert_gt(on_at, -1, "短脉冲没有被吞：中继器照常翻转")
+	if on_at < 0:
+		return
+	assert_eq(on_at, 3, "到点时翻转（档位 2 = 4 刻）")
+	assert_eq(off_at - on_at, 4, "输出脉冲被拉长到中继器自己的延迟（FT13）")
+	_ticks(2)
+	assert_false(_flag(lamp, &"lit"), "拉长的脉冲结束后灯灭")
+
+func test_comparator_side_input_comes_only_from_transmission_or_redstone_block() -> void:
+	_begin()
+	for p: Vector3i in [Vector3i(7, 64, 10), Vector3i(8, 64, 10), Vector3i(8, 64, 11), Vector3i(8, 64, 12), Vector3i(8, 64, 9)]:
+		_place(p, STONE)
+	_place(Vector3i(7, 65, 10), SOURCE)
+	var cmp := Vector3i(8, 65, 10)
+	var side_lever := Vector3i(8, 65, 9)
+	_place(cmp, COMPARATOR, {&"facing": "east"})
+	_place(side_lever, LEVER)
+	_settle()
+	_ticks(2)
+	Mc.world.set_block_data(cmp, {"mode": "subtract"})
+	_rt().wake(cmp)
+	_ticks(2)
+	assert_eq(_out(cmp), 15, "作差模式：后输入 15、没有侧输入 → 15")
+	assert_true(_use(side_lever), "按下紧贴侧面的拉杆")
+	_ticks(3)
+	assert_eq(_out(cmp), 15, "电源不能给侧输入：拉杆不算，仍 15（实测 %s，数据 %s，拉杆 %s / %s）" % [_out(cmp),
+		Mc.world.get_block_data(cmp), Mc.world.get_block_data(side_lever), Mc.world.get_block_data(Vector3i(7, 65, 10))])
+	_place(Vector3i(8, 65, 12), SOURCE)
+	_place(Vector3i(8, 65, 11), REPEATER, {&"facing": "north"})
+	_settle()
+	_ticks(8)
+	assert_eq(_out(cmp), 0, "指向侧面的中继器算侧输入：15 − 15 = 0")
+
+func test_observer_waits_two_ticks_then_pulses_for_two_ticks() -> void:
+	_begin()
+	_place_observer_rig()
+	var obs := Vector3i(12, 65, 8)
+	_settle()
+	_ticks(2)
+	_swap(Vector3i(11, 65, 8), Mc.blocks.state(STONE))
+	var trace: Array = []
+	for i in range(8):
+		_ticks(1)
+		trace.append(_flag(obs, &"powered"))
+	var on := trace.find(true)
+	var pulse := int(_rule(&"redstone_observer_pulse_ticks"))
+	var delay := int(_rule(&"redstone_observer_delay_ticks"))
+	assert_eq(delay, 2, "rule：侦测器延迟 2 刻")
+	assert_eq(pulse, 2, "rule：侦测器脉冲 2 刻")
+	assert_eq(on, 1 + delay, "被观测格的编辑在下一刻结算并被侦测到，再过 delay 刻输出 %s" % str(trace))
+	if on < 0:
+		return
+	for i in range(pulse):
+		assert_true(bool(trace[on + i]), "脉冲第 %d 刻仍输出" % i)
+	assert_false(bool(trace[on + pulse]), "脉冲宽度恰为 pulse_ticks")
+
+func test_vanilla_redstone_rule_values_match_java_1_21_4() -> void:
+	assert_eq(_rule(&"redstone_max_power"), 15, "满级 15")
+	assert_eq(_rule(&"redstone_torch_delay"), 2, "火把 2 刻")
+	assert_eq(_rule(&"redstone_repeater_unit"), 2, "中继器每档 2 刻")
+	assert_eq(_rule(&"redstone_button_ticks"), 20, "石按钮 20 刻")
+	var burn: Variant = _rule(&"redstone_torch_burnout")
+	assert_true(burn is Dictionary, "rule：redstone_torch_burnout 是一张表")
+	if burn is Dictionary:
+		assert_eq(int((burn as Dictionary).get("window_ticks", -1)), 60, "火把烧毁窗口 60 刻")
+		assert_eq(int((burn as Dictionary).get("turnoffs", -1)), 8, "窗口内熄灭 8 次即烧毁")
+		assert_eq(int((burn as Dictionary).get("restart_ticks", -1)), 160, "160 刻后重试重亮")
+	assert_eq(_rule(&"redstone_qc"), ["piston", "dispenser", "dropper"] as Array, "准连通性只属于活塞、发射器、投掷器")
+	var connect: Variant = _rule(&"redstone_wire_connect")
+	assert_true(connect is Dictionary and (connect as Dictionary).has("all_sides")
+		and (connect as Dictionary).has("axial") and (connect as Dictionary).has("facing"),
+		"红石线连接表有三栏：全向 / 沿轴 / 单面")
+	if connect is Dictionary:
+		assert_true(((connect as Dictionary)["all_sides"] as Array).has("wire"), "线连向线")
+		assert_true(((connect as Dictionary)["axial"] as Array).has("repeater"), "中继器沿轴连")
+		assert_true(((connect as Dictionary)["facing"] as Array).has("observer"), "侦测器只连输出面")
+	assert_eq(_rule(&"redstone_touch_lit"), ["#minecraft:redstone_ores"] as Array, "受触碰点亮的方块：红石矿石")
+	assert_eq(int(_rule(&"redstone_touch_lit_ticks")), 1365, "点亮持续到随机刻，平均 4096 ÷ 3 刻")
+
+func test_redstone_ore_lights_when_touched_then_fades_and_observer_sees_it() -> void:
+	_begin()
+	var rules := FX.push_rules({"redstone_touch_lit_ticks": 12})
+	var ore := Vector3i(9, 63, 8)
+	var obs := Vector3i(10, 63, 8)
+	var lamp := Vector3i(11, 63, 8)
+	_place(ore, ORE)
+	_place(obs, OBSERVER, {&"facing": "east"})
+	_place(lamp, LAMP)
+	_floor_body(Vector3(9, 63, 8), Vector3(1, 1, 1))
+	_settle()
+	_ticks(2)
+	assert_eq((Mc.world.get_block(ore).def() as McBlockDef).light_emission_lit, 9, "点亮的红石矿石发光 9")
+	assert_false(_flag(ore, &"lit"), "开局未点亮")
+	var p := FX.make_player(self, Vector3(9.5, 64.02, 8.5))
+	await FX.push_ticks(self, 3)
+	assert_true(_flag(ore, &"lit"), "踩上去 → 点亮（on_floor=%s ore=%s data=%s）" % [p.is_on_floor(),
+		Mc.world.get_block(ore).def_id, Mc.world.get_block_data(ore)])
+	var pulses: Array = []
+	for i in range(6):
+		_ticks(1)
+		pulses.append([_flag(ore, &"lit"), _flag(obs, &"powered"), _flag(lamp, &"lit")])
+	assert_true(pulses.has([true, true, true]), "侦测器看到 lit 变化，发脉冲点亮前方的灯 %s" % str(pulses))
+	_ticks(8)
+	assert_false(_flag(ore, &"lit"), "redstone_touch_lit_ticks 后熄灭")
+	_ticks(20)
+	assert_false(_flag(ore, &"lit"), "站着不动不会重新点亮")
+	var hit := McRayHit.new()
+	hit.hit_kind = &"block"
+	hit.block_pos = ore
+	hit.block = Mc.world.get_block(ore)
+	hit.normal = Vector3.UP
+	p._try_use(hit)
+	_ticks(2)
+	assert_true(_flag(ore, &"lit"), "对着它按使用 → 点亮")
+	_ticks(14)
+	assert_false(_flag(ore, &"lit"), "再次熄灭")
+	_Runtime.touch_lit(ore, Mc.world.get_block(ore))
+	_ticks(2)
+	assert_true(_flag(ore, &"lit"), "按下破坏键走的是同一个入口")
+	FX.pop_rules(rules)
+
+func test_wire_takes_its_shape_the_moment_it_is_placed() -> void:
+	_begin()
+	assert_true(_wait_quiet(),
+		"前置：夹具铺地板留下的邻居更新与唤醒都处理完了（否则线所在的格子在它自己的编辑结算之前就会被求值，测不到结算时的成形）")
+	_place(Vector3i(4, 64, 10), LEVER)
+	_swap(Vector3i(5, 64, 10), Mc.blocks.state(WIRE))
+	assert_eq(_shape(Vector3i(5, 64, 10)), ["side", "side", "side", "side"] as Array,
+		"放下那一刻还没算形状：缺省是十字")
+	_ticks(1)
+	assert_eq(_shape(Vector3i(5, 64, 10)), ["none", "none", "side", "side"] as Array,
+		"编辑结算的那一刻就有形状（红石下一刻才求值）：指向拉杆的直线")
+	_ticks(3)
+	assert_eq(_num(Vector3i(5, 64, 10), &"power"), 0, "拉杆没拉：线不带电")
+	assert_true(_use(Vector3i(4, 64, 10)), "右键拉杆")
+	_ticks(3)
+	assert_eq(_num(Vector3i(5, 64, 10), &"power"), 15, "放下的线接上电")
+
+func test_wire_shape_follows_a_diagonal_neighbour_placed_or_removed() -> void:
+	_begin()
+	_place(Vector3i(4, 64, 12), SOURCE)
+	_place(Vector3i(5, 64, 12), WIRE)
+	_place(Vector3i(6, 64, 12), GLASS)
+	var lower := Vector3i(5, 64, 12)
+	var upper_cell := Vector3i(6, 65, 12)
+	_settle()
+	_ticks(3)
+	assert_eq(_shape(lower), ["none", "none", "side", "side"] as Array, "前置：只有西面一个连接，成直线")
+	_swap(upper_cell, Mc.blocks.state(WIRE))
+	_ticks(3)
+	assert_eq(_shape(lower), ["none", "none", "side", "up"] as Array,
+		"斜上方放了线：低处线改成上爬（高处线坐在玻璃上，没有导体替它转发唤醒，只靠形状重算）")
+	assert_eq(_shape(upper_cell), ["none", "none", "side", "side"] as Array, "高处线沿斜坡连下来并成直线")
+	assert_eq(_num(upper_cell, &"power"), 14, "电沿斜坡传上去")
+	_swap(upper_cell, McBlockState.new())
+	_ticks(3)
+	assert_eq(_shape(lower), ["none", "none", "side", "side"] as Array, "斜上方的线拆掉：低处线退回直线，不留过期的上爬臂")
+
+func test_burned_out_torch_relights_on_a_block_update_once_the_window_has_passed() -> void:
+	_begin()
+	var rig := _place_torch_burnout_rig()
+	var torch: Vector3i = rig["torch"]
+	_settle()
+	_ticks(2)
+	var burned_at := -1
+	for i in range(120):
+		_ticks(1)
+		if not _flag(torch, &"lit") and _at(torch, "torch_restart") > 0:
+			burned_at = _now()
+			break
+	assert_gt(burned_at, -1, "前置：火把已烧毁")
+	if burned_at < 0:
+		return
+	_ticks(10)
+	_swap(Vector3i(8, 66, 4), Mc.blocks.state(STONE))
+	_ticks(4)
+	assert_false(_flag(torch, &"lit"), "烧毁后 60 刻窗口内：旁边的方块更新不会让它重亮")
+	_ticks(64)
+	assert_false(_flag(torch, &"lit"), "前置：窗口已过，仍在等 160 刻的重试，火把还熄着")
+	_swap(Vector3i(9, 64, 4), Mc.blocks.state(STONE))
+	_ticks(4)
+	assert_false(_flag(torch, &"lit"),
+		"窗口已过，火把只是被带动着重算了一次（附着块收到邻居更新后转发唤醒），没有收到方块更新：烧毁期间忽略一切改态，不重亮")
+	assert_gt(_at(torch, "torch_restart"), 0, "重试计时还在等着")
+	_swap(Vector3i(9, 65, 4), Mc.blocks.state(STONE))
+	_ticks(4)
+	assert_true(_flag(torch, &"lit"), "窗口过后的方块更新让烧毁的火把重亮")
+	assert_eq(_at(torch, "torch_restart"), -1, "重亮后不再等重试计时")

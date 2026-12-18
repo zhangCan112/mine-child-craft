@@ -1502,6 +1502,9 @@ func _gameplay_tick() -> void:
 				attack()
 		else:
 			var mine_hit: McRayHit = hit
+			if attack_just and mine_hit != null and mine_hit.hit_kind == &"block" \
+					and mine_hit.block != null:
+				_RedstoneRuntime.touch_lit(mine_hit.block_pos, mine_hit.block)
 			if hit != null and hit.hit_kind == &"entity":
 				mine_hit = Mc.world.raycast(eye_pos(), _look_dir(), float(Rule.value(&"reach_block")))
 			if _game_mode == &"creative":
@@ -1699,6 +1702,7 @@ func _try_use(hit: McRayHit) -> bool:
 					_audio.screen_open(screen, sdef.screen, hit.block_pos)
 				return true
 		if hit != null and hit.hit_kind == &"block" and hit.block != null:
+			_RedstoneRuntime.touch_lit(hit.block_pos, hit.block)
 			if _FarmingBed.is_bed(hit.block):
 				_FarmingBed.use_bed(self, hit.block_pos)
 				return true

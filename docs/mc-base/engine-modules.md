@@ -2895,3 +2895,96 @@ interface: `enqueue_neighbors(pos, from_state, limit, include_self)` · `process
 `test_random_tick_neighbors.gd` 8 → 10 例，两条既有用例按新口径改写：`test_neighbor_update_hook_after_edit`（6 → 7 次回调，多的一次给被编辑的那一格自己）、`test_neighbor_update_limit_defers_rest_to_next_ticks`（原 `test_neighbor_update_limit_caps_dispatch`：上限 3 不再意味着丢弃，7 条分 3 刻派完、每刻至多 3 条、不重复）；新增 `test_same_block_edit_notifies_neighbors_only`（同种方块只改状态时不通知自己）与 `test_fresh_updates_go_before_the_backlog`（上限 3：第一批的 7 条还剩 4 条在积压里时，第二批 7 条新入队——第二批先派发，积压排在它后面；手工 `_tick()` 推进，不受真实时钟对齐影响）。
 
 `test_farming_placement.gd` 改 2 例的期望值算法，断言强度不变：`test_realtime_random_tick_grows_crops` 与 `test_realtime_random_tick_dries_farmland` 原来按「等了 6 刻」写死 18 次采样，而 `_ticks()` 在循环退出后还要等一帧，重负载下这一帧里会再走 1–2 刻，实测因此多出 3–6 次；改成按「实际经过的刻数 × 每刻采样数」算期望（另断言至少走了 6 刻）。这两条此前就会偶发，本次让大批量填充后的几十刻变重，把它放大了。
+
+## 增量模块说明（2026-12-18：红石线形状与斜坡连接、火把烧毁、准连通性、红石矿石受触碰点亮）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石电学语义对齐原版」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56；T8 基线不动），没有新的钩子；新增 5 个 `rule` 键 `redstone_wire_connect`、`redstone_qc`、`redstone_torch_burnout`、`redstone_touch_lit`、`redstone_touch_lit_ticks`，`block_shapes` 的条目多一种分段写法，API 侧见 [engine-api](engine-api-v0.1.md) v0.1.32 行。vanilla 落值：连接表 `all_sides` = wire / block / lever / button / plate / torch / detector / signal，`axial` = repeater / comparator，`facing` = observer；`redstone_qc` = piston / dispenser / dropper；烧毁窗口 60 刻、8 次、160 刻后重试；受触碰点亮登记 `#minecraft:redstone_ores`，点亮 1365 刻后熄灭。五个键的零包缺省都是空表或 0：零包下线没有可连的角色、没有准连通性、火把不烧毁、没有受触碰点亮的方块。数值与口径的出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FG8、FG9、FP8、FP10、FT1–FT5、FT7、FT9、FT13、FT14、FO1、FO2。
+
+### `godot/mc_engine/internal/redstone_engine.gd`（红石线的形状、连接与指向）
+
+职责：形状的纯计算与按连接走电的静态求值都在这里，运行期只做调度。一个线角色算不算「带形状的线」，看它的定义有没有 `north / south / east / west` 四个属性（`_wire_has_shape`）；没有的线保持旧的六邻语义（测试包自己登记的线）。
+
+- `wire_shape(pos)` 逐方向算 `side / up / none`：同高度那一格是连接表里的角色就 `side`（`all_sides` 的角色四边都连，`axial` 要在它的轴上，`facing` 要在它输出面的反方向；机关不在表里，线不连向机关）；否则本格上方不是导体、斜上方是线就 `up`；否则斜下方是线、且斜下方那根线的上方（也就是同高度的那一格）不是导体就 `side`；都不成立是 `none`。恰好一个连接时把对面也置 `side`（单一连接连成直线）；零连接时，显式存着四个 `none` 的点保持不动，否则给十字。
+- `reshape_wire(pos)` 把算出的形状写回方块（只写有变化的方向，`pack` 原因），返回是否写了。`McWorld.edit` 当场改世界里的方块、结算留到刻末，所以调用之后立刻读到的就是新形状。
+- 连接表的查询结果按方块 id 缓存（`_ck_cache`，表的实例换了就整表重算）。
+- 取值表的第一位是缺省值、不进方块状态：vanilla 把 `side` 放在第一位，刚放下还没算形状的线读出来四边都是 `side`，也就是十字；右键切出的点显式存着四个 `none`。
+- 按连接走电：`_wire_peers(pos, st)` 给出一根线的对端——`side` 连同高度那一格，那一格不是线就连斜下方那格；`up` 连斜上方那格。`_collect_network` 只收「对端也连回自己」的线，所以十字交叉的两条线互不导通。`propagate_wire` 从高处的线走向低处的线时，要求高处那根线坐在导体上。
+- 指向：`_wire_feeds(st, wire_pos, target)`——线给它脚下那一格供电（任何形状都给），给 `side / up` 方向上的那一格供电，别的不给，线上方那一格也不给。`_base_power`、`_input_from`（中继器与比较器的后输入）、`_side_input`（比较器的侧输入）都先问它。`_side_input` 只认线、中继器、比较器与红石块。
+- 准连通性：`qc_powered(pos, role)`，角色在 `redstone_qc` 里时返回上方那一格是否带电。
+- 受触碰点亮：`touch_lit_block(def)`，方块带 `lit` 属性，且 id 或它的 `#标签` 在 `redstone_touch_lit` 里。
+
+interface: 新增 static `wire_shape`、`reshape_wire`、`wire_points_to`、`qc_powered`、`touch_lit_block`（都没有 `class_name`，不出现在公开面；`wire_points_to` 目前只有测试在调）。`_input_from` 与 `_rear_signal` 多一个 `reader` 实参，只有文件内部使用。
+
+依赖: 不变（`rule_defaults`、`world_topology`）。
+
+可测性: headless GUT `tests/unit/test_redstone_engine.gd`，形状、连接、指向、准连通性的静态用例见「测试资产」。
+
+禁止事项: 不要在引擎里写死哪些方块可连，那是 `redstone_wire_connect` 的值。不要让线给线上方那一格供电（原版如此，压在带电线上的灯不亮）。比较器的侧输入不要放开给拉杆、火把这类电源。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（形状重算、准连通性、火把烧毁、中继器锁定、受触碰点亮）
+
+职责（形状）：重算有三条触发，最后都落到 `reshape_wire`。① 结算时 `on_edit`：落位的是新放的线（方块种类变了）就当场算形状，放下的那一刻读到的就是对的，不会先闪一下十字；同种方块只改状态（右键切点、功率变化）不重算，点才留得住。② 每刻开头 `_recompute_shapes`：上一刻有编辑的格子与被清空的格子各排一个锚点，把每个锚点周围 14 格（自己、脚下、四邻各自的同层、下、上）里的线重算一遍，锚点之间重复的格子只查一次——斜上方的线放上或拆掉、低处线的上方放了导体，都从这里传到低处那根线。③ 求值 `_wire` 时先对整个网络逐格重算，然后才传播功率。
+
+职责（唤醒）：唤醒多带一个「这次是因为方块更新」的标记。`block_updates` 派发邻居更新时调 `wake_updated`（就是 `wake` 再记一笔 `_updated`），求值时把标记取走交给火把。
+
+职责（准连通性，立即型）：`_piston` 与 `_container` 算「带电」时并入 `qc_powered`。元件类（线、火把、中继器、比较器、灯、按钮、压力板、侦测器）每次求值之后 `_fan_out`，线网络里功率变了的每一格也 `_fan_out`：对曼哈顿距离两格以内的活塞、发射器、投掷器补一次唤醒，上方那一格的电源翻转时两格外的活塞当刻就能重算。唤醒只是让它重算一遍，结果仍由「上方那一格带不带电」决定。更新型（要等到方块更新才动作的 BUD）不做。
+
+职责（火把烧毁）：每次由亮变灭把时刻记进内存表 `_torch_offs`；窗口 `window_ticks` 内的次数达到 `turnoffs` 就是烧毁，排一条 `torch_restart` 计时（方块数据的保留键 `mc:tick`，随存档走）。`_torch_blocked` 的三条：窗口内次数仍达标，忽略一切改态；窗口已过但还挂着 `torch_restart`，仍然忽略，除非这次唤醒来自方块更新——那就取消重试、清掉计数、按当前输入重算；`torch_restart` 到点时清掉计数再重算，附着块不带电才重亮。熄灭计数只在内存，读档后窗口当作已经过去，靠重试计时挡住。
+
+职责（中继器）：被侧向锁定时不再取消挂起的计时；到点时仍被锁定就忽略这一次（`_repeater_apply` 开头返回），解锁之后按输入重排。计时条目带上「到点要变成亮还是灭」（`_entry_on`）：到点点亮时输入已经回落，仍然点亮，并在一个延迟之后再排一次熄灭——短正脉冲被拉长到中继器的延迟，不再被吞掉。
+
+职责（受触碰点亮）：`touch_lit(pos, state)`（static，`McPlayer` 调）对登记的方块排一笔 `lit = true`。分类多一类 `touch`：求值时亮着又没有熄灭计时，就排 `touch_unlit`（`redstone_touch_lit_ticks` 刻）；已经不亮了却还挂着计时就取消。`_tick_touch` 每刻看站在地上的实体与玩家，脚下那一格（或自己所在的那一格）是 `touch` 类、并且与上一次记下的不是同一格时才点亮——站着不动不会反复点亮；投射物（`physics_kind = ballistic`）跳过。`scan_column` 只把亮着的 `touch` 格当成要跟踪的格子。`_enabled()` 把 `redstone_touch_lit` 也算进去，分类缓存的令牌多两张表（准连通性角色、受触碰表）。
+
+interface: 新增实例方法 `on_edit(pos, old_st, new_st)`、`wake_updated(pos)` 与 static `touch_lit(pos, state)`（都没有 `class_name`）。`_repeater_apply`、`_torch_apply`、`_fire` 多带 `now` 与目标态，只在文件内部使用。`clear()` 多清四张表（形状锚点、更新标记、熄灭计数、踩格记录）。
+
+依赖: `internal/block_updates.gd` 在派发邻居更新处调 `wake_updated`；`public/mc_world.gd` 在结算处调 `on_edit`；`public/mc_player.gd` 在使用与开始挖方块两处调 `touch_lit`。
+
+可测性: `tests/unit/test_redstone_live.gd`，见「测试资产」。
+
+禁止事项: 形状重算只唤醒线自己——不要在重算时顺手唤醒邻居，功率变了的格子才唤醒四周（事实表 FT4）。不要在锁定时取消中继器的计时。熄灭计数只在内存里留一份，随存档走的只有重试计时。烧毁的火把在没有方块更新、重试也没到点时必须保持熄灭，哪怕被带动着重算。
+
+### `godot/mc_engine/internal/block_shapes.gd` · `custom_mesher.gd`（`block_shapes` 的分段写法）
+
+职责：`block_shapes` 的条目可以写成 `{boxes, parts}`。`boxes_for` 遇到字典条目取它的 `boxes`，碰撞与射线不变。新增 `parts_for(state)`：按顺序挑出 `when` 成立的段，`cond_match` 是条件语法——`{属性: 值}`、`{属性: [值…]}`、`any: [条件…]`、`all: [条件…]`、`not: 条件`，可以嵌套；`has_parts(def)` 给别的模块问「这个方块有没有段」。`custom_mesher._emit_boxes` 先看有没有成立的段：有就走 `_emit_parts`，每段出一个盒子——某一维厚度为 0 的平段只出两个大面，竖直的段只出两侧面；`box` 不足 6 个数的段被跳过。贴图槽取图集映射里的 `tex`（状态贴图 `states` 可以按功率覆盖它），`uv` 是贴图内的子矩形 `[u0, v0, u1, v1]`，`rot` 取 90 / 180 / 270，是贴图平面内的旋转。不剔邻面、不产生 AO；光照与普通自定义盒体同一套取法（平的大面取外侧那一格的光）。
+
+interface: `block_shapes` 新增 static `has_parts(def)`、`parts_for(state)`、`cond_match(cond, state)`（无 `class_name`）。`custom_mesher` 的新函数都是私有 static。
+
+依赖: 不变。
+
+可测性: `tests/unit/test_nonfull_geometry.gd::test_wire_parts_follow_shape_and_power`、`test_shape_parts_condition_grammar`。
+
+禁止事项: 不要给线的 1296 个状态各烘一份几何——状态数进了区段调色板会撞上 256 态的上限（清单 E13）；分段只存属性，几何在网格化时现拼。
+
+### 接线（`internal/block_updates.gd` · `public/mc_world.gd` · `public/mc_player.gd`）
+
+`internal/block_updates.gd`：`process_tick` 派发邻居更新时把 `wake` 换成 `wake_updated`。`public/mc_world.gd`：`_flush_edits` 在 `wake` 之后多调一行 `_redstone.on_edit(e.pos, e.old, e.new)`。`public/mc_player.gd`：`_try_use` 在容器开屏之后、床 / 传送门点火 / `use_block` 钩子之前，对瞄准的方块调 `touch_lit`（潜行时不调）；`_gameplay_tick` 里对方块挥动手臂（开始挖）时也调。
+
+### `godot/packs/vanilla/`（包侧）与 `godot/tools/`（烘焙）
+
+`m6_redstone.gd` 的 `on_use_block` 多一条：红石线的四边全是 `none`（点）或全是 `side`（十字）时右键切换成另一种，其它形状不消费。`rules/rules.json` 新增 5 个键与各自的 `_source_*` 出处，`block_shapes.wire` 改成分段写法：薄板碰撞盒不变，9 段几何——点、4 条平臂（离地 0.25/16 的面片）、4 条上爬臂（贴着格子内侧、竖直的面片）；平臂只取半张线贴图（北、西两臂取上半，南、东两臂取下半），上爬臂用整张。`blocks/vanilla_blocks.json`：`redstone_wire` 加四向属性（取值表 `side / none / up`），`redstone_ore` 加 `lit` 属性并把 `light_emission_lit` 设成 9。图集里线的贴图从 16 槽换成 48 槽（点、两种线形各 16 级功率），总数 437 → 469。
+
+`tools/bake-vanilla-blocks.mjs`：`PROPERTIES` 加上述两组，`BLOCK_OVERRIDES` 给红石矿石 `light_emission_lit: 9`。`tools/bake-block-atlas.mjs`：`wireCells` 从只烘点改成烘点与两种线形，`STATE_FACES` 的线按功率带 `dot / line0 / line1` 三个段贴图槽（槽位名白名单只对 `redstone_wire` 放开这三个）。`tools/t3_numbers.json` 给 `custom_mesher.gd` 登记贴图旋转角 90 / 180 / 270 三个结构常量。重跑方块烘焙会整表重写 `bake-manifest.json`，语言、声音、结构三个烘焙工具登记的 5 条指纹要跟着补回去（烘焙顺序见 [audio-system](audio-system.md)）。
+
+### 测试资产
+
+`test_redstone_live.gd` 41 → 60 例，新增 19 例全部走真实刻循环：
+
+- `test_wire_lines_crossing_over_a_block_do_not_conduct`：两条线在一格石块上下交叉，互不导通。
+- `test_wire_climbs_one_block_slope_and_conductor_above_cuts_it`：电沿斜坡爬上一格；低处线上方放石块后连接被切断，换成玻璃恢复。
+- `test_wire_power_goes_down_only_from_a_conductive_support`：坐在玻璃上的线不把电向下传，支撑换成石块后可以。
+- `test_wire_right_click_toggles_cross_and_dot_powers_only_below`：右键在十字与点之间切换；点只给脚下的方块供电。
+- `test_wire_powers_only_what_it_points_at_or_sits_on`：线只点亮它指向的灯与被它盖住的灯；旁边有一组四周没有任何带电方块的布景——脚下压着灯的线把灯点亮，顶上压着灯的线不点亮灯。
+- `test_fast_torch_oscillator_burns_out_then_recovers_and_burns_again`：快速振荡器 100 刻内烧毁，熄灭约 160 刻后重亮，再振荡约 8 次又烧毁。
+- `test_torch_in_a_slow_circuit_never_burns_out`：慢电路里的火把不烧毁。
+- `test_torch_burnout_state_survives_save_and_load`：烧毁中存档、读档，火把仍熄灭，重亮计时的到点刻原样恢复，到点重亮。
+- `test_burned_out_torch_relights_on_a_block_update_once_the_window_has_passed`：窗口内的方块更新不重亮；窗口过后被带动着重算也不重亮、重试计时还在；窗口过后的方块更新重亮。
+- `test_piston_dispenser_and_dropper_answer_quasi_connectivity`：活塞、发射器、投掷器在上方两格的拉杆拉开时动作。
+- `test_repeater_locked_mid_delay_keeps_pending_tick_and_fires_on_time_after_unlock`、`test_repeater_tick_falling_inside_lock_is_ignored_then_rescheduled_on_unlock`、`test_repeater_lengthens_a_pulse_shorter_than_its_delay`：中继器锁定的三种时序与短脉冲拉长。
+- `test_comparator_side_input_comes_only_from_transmission_or_redstone_block`：比较器侧输入只认线、中继器、比较器与红石块。
+- `test_observer_waits_two_ticks_then_pulses_for_two_ticks`：侦测器延迟 2 刻、脉冲 2 刻，按刻断言。
+- `test_vanilla_redstone_rule_values_match_java_1_21_4`：规则表里的红石数值与事实表逐项比对。
+- `test_redstone_ore_lights_when_touched_then_fades_and_observer_sees_it`：红石矿石被踩上、被使用、被挥臂时点亮，到时熄灭，面向它的侦测器各发一次脉冲；站着不动不重复点亮。
+- `test_wire_takes_its_shape_the_moment_it_is_placed`：先等夹具留下的更新处理完，放下的那一刻读到的还是十字，编辑结算后形状已经算好。
+- `test_wire_shape_follows_a_diagonal_neighbour_placed_or_removed`：斜上方（坐在玻璃上）的线放上、拆掉，低处线的上爬臂跟着出现、消失。
+
+`test_redstone_engine.gd` 6 → 13 例：形状的静态用例（十字、点、直线、拐角、沿轴、单面、上爬、切断）、网络只沿连接走、只给脚下与指向的格供电、准连通性、容器满度公式的事实表例子、没有四向属性的线保持旧语义、零包静默。`test_nonfull_geometry.gd` 18 → 20 例：线段的几何随形状与功率变化、条件语法。`test_t3_zero_pack.gd` 的零包缺省表多 5 个键。node 侧新增 `test/mc-engine/vanilla-atlas.test.js` 3 例（48 槽不重叠且对齐网格、方块定义、`block_shapes.wire` 的 9 段），已登记进 `test:fast` 与 `test:ci`。
