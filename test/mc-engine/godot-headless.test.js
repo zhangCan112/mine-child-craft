@@ -46,6 +46,7 @@ const SHARED_USER_DIR = new Set([
   'test_raid_live.gd',
   'test_redstone_live.gd',
   'test_spawning_passive.gd',
+  'test_tree_fall_visual.gd', 'test_tree_fell_plants.gd', 'test_tree_fell_species.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -125,6 +126,7 @@ const BASELINE_SEC = {
   'test_hud_status_bars.gd': 6, 'test_hud_trade_creative.gd': 4,
   'test_hud_chat_history.gd': 5, 'test_nav_doors_canopy_hazard.gd': 8,
   'test_bridge_selfcheck.gd': 3,
+  'test_tree_fell_species.gd': 8, 'test_tree_fell_plants.gd': 5, 'test_tree_fall_visual.gd': 4,
 };
 
 const latestGdMtime = (dir) => {
@@ -337,4 +339,16 @@ test('GUT headless 全量通过', async (t) => {
     wall_sec: Math.round(Math.max(...results.map((r) => r.sec)) * 10) / 10,
     date: new Date().toISOString(),
   }, null, 2) + '\n');
+});
+
+test('GUT 分桶守卫：动共享存档目录的测试脚本必须登记在 SHARED_USER_DIR', () => {
+  const touch = /Mc\.save\b|save_slot|user:\/\/mc\/|remove_save_slots|reset_all\([^)]*,\s*true\s*\)/;
+  const offenders = walk(path.join(GODOT_DIR, 'tests'), ['.gd'])
+    .filter((f) => /^test_.+\.gd$/.test(path.basename(f)))
+    .filter((f) => touch.test(fs.readFileSync(f, 'utf8')))
+    .map((f) => path.basename(f))
+    .filter((base) => !SHARED_USER_DIR.has(base));
+  assert.deepStrictEqual(offenders, [],
+    `这些脚本读写或清空各 worker 共用的 user://mc/，却会被分到别的 worker，与 worker 0 的存档用例互相踩：` +
+    `${offenders.join(', ')}——登记进 SHARED_USER_DIR`);
 });

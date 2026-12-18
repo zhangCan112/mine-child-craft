@@ -1233,6 +1233,8 @@ func _try_pickup(cfg: Dictionary) -> void:
 	if pv == null or not is_instance_valid(pv) or not (pv is Node3D):
 		return
 	var p := pv as Node3D
+	if p is McPlayer and (p as McPlayer).health <= 0:
+		return
 	if not _in_pickup_range(p, cfg):
 		return
 	if def.kind == &"xp_orb":

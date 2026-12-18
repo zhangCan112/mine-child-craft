@@ -140,6 +140,144 @@ func test_death_penalty_hook_override() -> void:
 	assert_eq(int(c["orbs"]), 0, "不出 XP 球")
 	assert_eq(p.xp_level, 3, "等级保留")
 
+func _wait_ticks(n: int) -> void:
+	var t0: int = Mc.clock.tick_count
+	while Mc.clock.tick_count == t0:
+		await get_tree().physics_frame
+	for i in range(n * 3):
+		await get_tree().physics_frame
+	await get_tree().process_frame
+
+func _drops() -> Array:
+	var out: Array = []
+	for e in Mc.entities.all():
+		if e.def != null and (e.def.kind == &"item" or e.def.kind == &"xp_orb"):
+			out.append(e)
+	return out
+
+func _box_settled(a: Vector3i, b: Vector3i) -> bool:
+	var ca: Vector2i = _chunk_of(Vector3(a))
+	var cb: Vector2i = _chunk_of(Vector3(b))
+	for cx in range(ca.x, cb.x + 1):
+		for cz in range(ca.y, cb.y + 1):
+			if not _mesh_settled(Vector2i(cx, cz)):
+				return false
+	return true
+
+func test_dead_player_picks_up_nothing_until_respawn() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	assert_true(p != null and is_instance_valid(p), "玩家是 Mc.game.player")
+	var ids: Array[StringName] = [&"minecraft:apple", &"minecraft:bread", &"minecraft:porkchop",
+		&"minecraft:beef", &"minecraft:cooked_porkchop"]
+	for id: StringName in ids:
+		p.inventory.add(Mc.items.stack(id, 1))
+	p.add_xp(27)
+	assert_eq(p.xp_level, 3, "前置：等级 3")
+	var spawn: Vector3 = Mc.world.spawn_point
+	var base: Vector3i = _Topo.floor_pos(spawn)
+	Mc.world.fill(base + Vector3i(4, -1, -2), Vector3i(5, 1, 5), Mc.blocks.state(&"minecraft:stone"))
+	Mc.world.fill(base + Vector3i(4, 0, -2), Vector3i(5, 4, 5), McBlockState.new())
+	var built: bool = await _wait_until(func() -> bool:
+		return _box_settled(base + Vector3i(4, 0, -2), base + Vector3i(8, 0, 2)), 1800)
+	assert_true(built, "前置：平台与上方清空后的网格已重建")
+	p.teleport(spawn + Vector3(6.0, 0.0, 0.0))
+	await _wait_ticks(2)
+	assert_true(p.is_on_floor(), "前置：站在 6 格外的平台上")
+	assert_false(bool(p.get("_dead")), "前置：仍存活")
+	assert_eq(p.health, 20.0, "前置：满血")
+	var death_at: Vector3 = p.global_position
+	assert_gt(death_at.distance_to(spawn), 3.0, "前置：死亡点离出生点足够远")
+	var picked := {"n": 0}
+	Mc.events.on(&"item_picked_up", func(_pl, _st) -> void: picked["n"] += 1)
+	_kill(p, "真实玩家")
+	var dropped := _drops()
+	assert_eq(dropped.size(), 6, "死亡当刻：掉落 5 件物品与 1 个经验球")
+	assert_true(_inv_empty(p), "死亡当刻：背包已清空")
+	assert_eq(p.xp_level, 0, "死亡当刻：等级归 0")
+	await _wait_ticks(20)
+	assert_true(bool(p.get("_dead")), "推进 20 刻：仍未重生")
+	assert_true(_inv_empty(p), "推进 20 刻：背包仍空")
+	assert_eq(p.xp_level, 0, "推进 20 刻：经验等级仍为 0")
+	assert_eq(p.xp_points, 0, "推进 20 刻：经验点数仍为 0")
+	assert_eq(picked["n"], 0, "推进 20 刻：没有发生任何拾取")
+	var left := _drops()
+	assert_eq(left.size(), 6, "推进 20 刻：5 件物品与 1 个经验球都还在")
+	var orb_val := 0
+	for e in dropped:
+		assert_true(is_instance_valid(e), "掉落物仍在：" + str(e))
+		if not is_instance_valid(e):
+			continue
+		assert_lt(e.global_position.distance_to(death_at), 4.0, "掉落物仍在死亡位置附近")
+		if e.def.kind == &"xp_orb":
+			orb_val = int(e.data.get("value", 0))
+	assert_eq(orb_val, 21, "经验球仍带 21 点经验")
+	p.request_respawn()
+	assert_false(bool(p.get("_dead")), "已重生")
+	assert_eq(p.global_position, spawn, "重生在出生点")
+	await _wait_ticks(5)
+	assert_eq(_drops().size(), 6, "重生后站在出生点：离死亡位置远，什么也不拾取")
+	assert_true(_inv_empty(p), "重生后站在出生点：背包仍空")
+	assert_eq(p.xp_level, 0, "重生后站在出生点：等级仍为 0")
+	p.teleport(death_at)
+	await _wait_ticks(5)
+	assert_eq(_drops().size(), 0, "重生后走近死亡位置：掉落物与经验球全部拾取")
+	assert_eq(picked["n"], 5, "走近死亡位置：5 次物品拾取事件")
+	for id: StringName in ids:
+		assert_eq(p.inventory.count_of(id), 1, "走近后拾回：" + String(id))
+	assert_eq(p.xp_level, 2, "走近后经验回账：21 点升到 2 级")
+	assert_eq(p.xp_points, 5, "走近后经验回账：余 5 点")
+
+func test_keep_inventory_death_keeps_items_and_drops_nothing() -> void:
+	_hook_h = FX.push_rules({"keep_inventory": true})
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var ids: Array[StringName] = [&"minecraft:apple", &"minecraft:bread", &"minecraft:porkchop",
+		&"minecraft:beef", &"minecraft:cooked_porkchop"]
+	for id: StringName in ids:
+		p.inventory.add(Mc.items.stack(id, 1))
+	_kill(p, "keepInventory")
+	var item_drops := 0
+	for e in _drops():
+		if e.def.kind == &"item":
+			item_drops += 1
+	assert_eq(item_drops, 0, "keepInventory：死亡不掉物品")
+	for id: StringName in ids:
+		assert_eq(p.inventory.count_of(id), 1, "keepInventory：死亡当刻背包原样：" + String(id))
+	await _wait_ticks(20)
+	assert_true(bool(p.get("_dead")), "推进 20 刻：仍未重生")
+	for id: StringName in ids:
+		assert_eq(p.inventory.count_of(id), 1, "推进 20 刻：背包仍在：" + String(id))
+	p.request_respawn()
+	await _wait_ticks(2)
+	assert_false(bool(p.get("_dead")), "已重生")
+	for id: StringName in ids:
+		assert_eq(p.inventory.count_of(id), 1, "重生后：背包仍在：" + String(id))
+
+func test_player_killed_mid_tick_picks_up_nothing_later_in_same_tick() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	Mc.entities.spawn(&"mc:item", p.global_position + Vector3(20.0, 0.0, 0.0),
+		{"stack": {"item_id": &"minecraft:stick", "count": 1, "data": {}}})
+	var kill := func(_n: int) -> void:
+		if not bool(p.get("_dead")):
+			p.damage(1000.0, {"kind": &"void"})
+	Mc.clock.tick.connect(kill, CONNECT_ONE_SHOT)
+	var orb: McEntity = Mc.entities.spawn(&"mc:xp_orb", p.global_position + Vector3(0.0, 0.5, 0.0),
+		{"value": 7})
+	await _wait_ticks(2)
+	assert_true(bool(p.get("_dead")), "同一刻里被打死")
+	assert_eq(p.xp_level, 0, "同一刻里晚一步处理的经验球没被吸回")
+	assert_true(is_instance_valid(orb), "经验球仍在")
+	assert_eq(p.xp_level, 0, "再过一刻：经验仍没回账")
+	p.request_respawn()
+	await _wait_ticks(2)
+	assert_eq(p.xp_level, 1, "重生后站在原处：经验球照常拾取")
+	assert_false(is_instance_valid(orb), "经验球已拾取")
+
 func test_spawn_point_save_roundtrip() -> void:
 	var ok: bool = await _start_world({"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": 1})
 	assert_true(ok, "start_world 前置")

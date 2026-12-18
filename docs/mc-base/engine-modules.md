@@ -2679,6 +2679,22 @@ interface: 无变化（`request_respawn` 签名不变，口径见 API §3.3）
 
 跨层用例的公共助手 `_respawn_settled` 多断言两件事：切层的重生一返回就处于冻结（同层且目标区块本就绪的不冻结）；冻结解除的那一刻目标列的状态 ≥ READY——时序守卫直接按状态断言，不靠「40 帧后没掉下去」间接体现。它可以用一个 Callable 代替直接的 `request_respawn()`，调度器作业那一例由此把重生请求排进调度器。布景注意点（夹具时序，不是产品缺陷）：`edit` 放下的方块要等所在列到 `_MESHED` 才有碰撞（`_queue_mesh` 对状态更低的列直接返回），所以 `_bind_bed` 先 `await Mc.world.ready_at` 再搭密闭小屋、等网格重建排空后才睡床；下界敞开的结构会被岩浆灌进来，小屋必须是封闭的。两条守卫用例用 `_simple_world` 夹具（没有流式器），靠 `_put_ready_column`（放一个状态为 READY 的列并 `_notify_ready`）手动推进列的就绪。
 
+## 增量模块说明（2026-12-18：死亡后不吸回掉落物——已死亡未重生的玩家不拾取）
+
+病因、做法与验证见 [decisions-log](../godot-reset/decisions-log.md) 同日「死亡后不吸回掉落物」一节。公开面零新增：没有新的公开成员、钩子、事件或 `rule` 键，改动只有 `McEntity._try_pickup` 里的一处判断（`engine-api-v0.1.md` v0.1.26 行）。
+
+### `godot/mc_engine/public/mc_entity.gd`（拾取只对存活的玩家生效）
+
+职责：物品与经验球的自动拾取只有一个执行点 `_try_pickup`——活动中的 `_tick_item_orb` 与静置的 `_tick_item_rest` 都先问 `_item_pickup_near(cfg)`，再调它，`add_xp` 与 `inventory.add` 只在这里发生。`cfg["player"]` 来自静态的 `_item_rules()`（按刻缓存的配置），只看 `Mc.game.player` 在不在。现在 `_try_pickup` 取到玩家节点后，`p is McPlayer` 且 `health <= 0` 就返回：已死亡未重生的玩家不拾取任何掉落物与经验球，经验不回账。守卫放在执行处而不是缓存里，因为缓存在一刻之内不变：玩家在同一刻里被怪物打死时，晚于它处理的经验球仍会拿着旧的「玩家可拾取」配置。`health` 是公开只读属性，与 `portal_runtime`、`boss_runtime`、`raid_runtime`、`villager_raid`、`block_outline` 判「玩家死了」的口径一致。`ppos`、休眠、合并、物品物理与 `_pickup_delay` 的计时都不变；重生后 `health` 回到 20，下一刻起照旧。
+
+interface: 无变化
+
+### 测试资产
+
+`test_death_respawn.gd` 新增 3 例，既有用例的断言一条没改，三例都走 `start_world` 真实开局、玩家就是 `Mc.game.player`。`test_dead_player_picks_up_nothing_until_respawn`：带 5 件物品、3 级经验，在出生点 6 格外搭的石台上死亡，推进 20 刻——仍死亡、背包仍空、等级与点数仍为 0、`item_picked_up` 一次没发、5 件物品与 1 个 21 点的经验球都还在死亡位置 4 格内；重生在出生点再过 5 刻仍不拾取；走近死亡位置后 5 刻内全部拾取、经验回到 2 级余 5 点。`test_keep_inventory_death_keeps_items_and_drops_nothing`（守卫）：`keep_inventory` 为真时死亡不掉物品，背包在死亡期间与重生后原样保留。`test_player_killed_mid_tick_picks_up_nothing_later_in_same_tick`：先放一个远处物品（它先处理，把这一刻的配置按「玩家存活」建好），再挂一个只触发一次的 `Mc.clock.tick` 回调在下一刻打死玩家，最后在脚边放一个经验球（它晚一步处理）——同一刻里经验球没被吸回，再过一刻仍没回账，重生后站在原处照常拾取。
+
+新增助手：`_wait_ticks(n)`（先等到刻边界再推进 n 刻）、`_drops()`（当前层的掉落物与经验球）、`_box_settled(a, b)`（一块区域涉及的区块网格都已排空）。布景注意点（夹具时序，不是产品缺陷）：在出生点旁直接传送会踩到地形（实测掉到 18 点生命），所以用 `Mc.world.fill` 搭 5×5 石台并清空上方 4 格、等网格重建排空后再把玩家放上去。
+
 ---
 
 归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。
