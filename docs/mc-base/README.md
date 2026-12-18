@@ -17,6 +17,7 @@
 | [existing-solutions-research.md](existing-solutions-research.md) | 现成方案盘点 | Godot 体素框架（无满足 Web 单线程者 → 自写借算法）、Wyvernbox、minecraft-data、client.jar 数据与资产、bedrock-samples 模型/动画、AI 借鉴；拉取计划 |
 | [_briefs/](_briefs/) | 调研简报 | 三份调研的口径 |
 | [audio-system.md](audio-system.md) | 音频与背景音乐系统 v0.1.17 | 总线与音量、事件词表与触发点、BGM 导演、29 个规则键、素材管线、取舍与已知限制、测试与门禁 |
+| [engine-backlog.md](engine-backlog.md) | **引擎待修复清单**（登记簿） | 2026-12-17 引擎全面核查后的待修登记：P2 / P3 缺陷、登记过仍未修的 R 项、未实现或半实现的能力、架构与门禁缺口、测试覆盖缺口、Web 导出端条目；六条最重要问题只登记编号并标「单独处理」；另附已过期登记备查表 |
 
 资产与数据已在本机：`E:\mc-assets\1.21.4\client-1.21.4.jar`（官方 1.21.4 客户端，SHA1 校验通过；贴图 2.12 MB / 3,297 文件，`data/` 含 recipe 1,370 / loot_table 1,015 / tags 562）。审查报告：`.scratch/mc-base-review/spec-api-review.md`。
 
@@ -29,5 +30,6 @@
 
 ## 变更记录
 
+- **2026-12-17（清单）**：文件地图新增待修复清单 [engine-backlog.md](engine-backlog.md)（引擎全面核查后的登记簿；规格与 API 面没有变化，不升版本）。
 - **v0.1.1（2026-12-03）**：对抗审查 🔴12 / 🟡26 全部处置；21 项拍板落档（P-01 主世界全套生物进 M1，周期 6→11 周）。
 - **v0.1（2026-12-03）**：首版——三张正典行为表（flash 收集 + 5.4 复核 52 条）、现成方案盘点、规格书、McEngine API 面。
