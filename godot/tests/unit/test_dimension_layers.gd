@@ -260,6 +260,269 @@ func test_entity_stash_persists_through_save_load() -> void:
 	assert_true(Mc.world.switch_layer(&"nether"), "再切下界")
 	assert_eq(_items().size(), 1, "再切回下界：下界掉落物仍在")
 
+func test_pending_entities_survive_resave_without_visiting() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	_empty_chunk(0, 0)
+	_floor(69)
+	Mc.entities.spawn(&"minecraft:villager", Vector3(2.5, 70, 2.5), {"persistent": true})
+	Mc.entities.spawn(&"minecraft:wolf", Vector3(4.5, 70, 4.5), {"tamed": true})
+	Mc.entities.spawn(&"mc:item", Vector3(6.5, 70, 6.5),
+		{"stack": {"item_id": "minecraft:stick", "count": 3}})
+	var want: Array = ["mc:item", "minecraft:villager", "minecraft:wolf"]
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "第一次 save")
+	assert_eq(_meta_entity_ids(), want, "未改动区块里的三个实体写进 loose 清单")
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "读档")
+	assert_eq(_pending_ids(), want, "读档：区块不在内存，三个实体都进挂起表")
+	assert_eq(Mc.entities.all().size(), 0, "实体还没出现")
+	var ok2: bool = await Mc.save.save(SLOT)
+	assert_true(ok2, "不去那个区块，立刻再存档")
+	assert_eq(_meta_entity_ids(), want, "挂起表里的条目写进了存档")
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "重新读档")
+	assert_eq(_pending_ids(), want, "再读档：实体仍在")
+	_empty_chunk(0, 0)
+	_floor(69)
+	Mc.entities._physics_process(0.0)
+	var villager: McEntity = null
+	var wolf: McEntity = null
+	var stick: McEntity = null
+	for e in Mc.entities.all():
+		if e.def == null:
+			continue
+		if e.def.id == &"minecraft:villager":
+			villager = e
+		elif e.def.id == &"minecraft:wolf":
+			wolf = e
+		elif e.def.id == &"mc:item" and String((e.data.get("stack", {}) as Dictionary).get("item_id", "")) == "minecraft:stick":
+			stick = e
+	assert_not_null(villager, "区块加载后村民出现")
+	assert_not_null(wolf, "区块加载后狼出现")
+	assert_not_null(stick, "区块加载后掉落物出现")
+	if villager != null:
+		assert_true(bool(villager.data.get("persistent", false)), "村民仍是持久")
+	if wolf != null:
+		assert_true(bool(wolf.data.get("tamed", false)), "狼仍是驯服")
+	if stick != null:
+		assert_eq(int((stick.data["stack"] as Dictionary).get("count", 0)), 3, "掉落物数量 3")
+
+func test_pending_regen_entries_keep_regen_rule() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	Mc.entities._load_list([
+		{"id": "minecraft:cow", "pos": [40.5, 70, 3.5], "regen": true},
+		{"id": "minecraft:villager", "pos": [44.5, 70, 3.5], "data": {"persistent": true}},
+	])
+	assert_eq(_pending_ids(), ["minecraft:cow", "minecraft:villager"], "两条都挂起")
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "save")
+	var ids := _meta_entity_ids()
+	assert_true(ids.has("minecraft:villager"), "挂起的持久条目进存档")
+	assert_false(ids.has("minecraft:cow"), "挂起的可重生成类不进存档（regen 口径不变）")
+
+func test_layer_switch_keeps_pending_ownership() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	Mc.entities._load_list([
+		{"id": "minecraft:villager", "pos": [4.5, 70, 4.5], "data": {"persistent": true}},
+		{"id": "mc:item", "pos": [6.5, 70, 6.5],
+			"data": {"stack": {"item_id": "minecraft:stick", "count": 3}}},
+	])
+	var want: Array = ["mc:item", "minecraft:villager"]
+	assert_eq(_pending_ids(), want, "主世界挂起两条")
+	assert_true(Mc.world.switch_layer(&"nether"), "切下界")
+	assert_eq(_pending_ids(), [], "切层后挂起表清空")
+	assert_eq(_stash_count("overworld"), 2, "主世界挂起条目转存层暂存")
+	assert_eq(Mc.entities._save_list().size(), 0,
+		"别的层的挂起条目不进当前层的存档清单（归 mc:layer_entities 片段）")
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "下界活动时 save")
+	assert_eq(_meta_entity_ids(), [], "当前层清单里没有它们")
+	var layers: Dictionary = _meta().get("fragments", {}).get("mc:layer_entities", {}).get(
+		"data", {}).get("layers", {})
+	assert_eq((layers.get("overworld", []) as Array).size(), 2, "两条都在 mc:layer_entities 片段里")
+	assert_true(Mc.world.switch_layer(&"overworld"), "切回主世界")
+	assert_eq(_pending_ids(), want, "切回后回到挂起表")
+	assert_eq(_stash_count("overworld"), 0, "层暂存清空")
+
+func test_world_end_clears_pending() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	Mc.entities._load_list([
+		{"id": "minecraft:villager", "pos": [4.5, 70, 4.5], "data": {"persistent": true}},
+	])
+	assert_eq(_pending_ids(), ["minecraft:villager"], "挂起一条")
+	Mc.events.emit(&"world_ended", [])
+	assert_eq(_pending_ids(), [], "世界结束清空挂起表")
+	assert_eq(Mc.entities._save_list().size(), 0, "结束之后的存档清单里没有它")
+
+func test_pending_entries_resave_vector_data_in_file_form() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	_empty_chunk(0, 0)
+	_floor(69)
+	var nest := Vector3(3.5, 71.25, 9.5)
+	Mc.entities.spawn(&"minecraft:villager", Vector3(2.5, 70, 2.5), {"persistent": true,
+		"nest": {"pos": nest, "cell": Vector3i(1, 2, 3), "visits": [nest]}})
+	Mc.entities.spawn(&"mc:item", Vector3(6.5, 70, 6.5), {"stack": {
+		"item_id": "minecraft:stick", "count": 3, "data": {"from": Vector3(1.5, 70.0, 2.5)}}})
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "第一次 save")
+	assert_eq(_meta_entity_ids(), ["mc:item", "minecraft:villager"], "两条都在 loose 清单里")
+	_check_file_form("第一次存档（在场实体）", nest)
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "读档：区块不在内存，两条都进挂起表")
+	assert_eq(_pending_ids(), ["mc:item", "minecraft:villager"], "挂起两条")
+	var ok2: bool = await Mc.save.save(SLOT)
+	assert_true(ok2, "不去那个区块，立刻再存档")
+	assert_eq(_meta_entity_ids(), ["mc:item", "minecraft:villager"], "再存档：两条都还在 loose 清单里")
+	_check_file_form("再存档（挂起条目）", nest)
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "再读档")
+	_empty_chunk(0, 0)
+	_floor(69)
+	Mc.entities._physics_process(0.0)
+	_check_live_form("再读档并加载区块后", nest)
+
+func test_parked_pending_entries_keep_file_form() -> void:
+	_fast()
+	Mc.world._begin(SEED)
+	var nest := Vector3(3.5, 71.25, 9.5)
+	var entry := {"id": "minecraft:villager", "pos": [4.5, 70, 4.5], "data": {
+		"persistent": true, "nest": {
+			"pos": {"__v3__": [3.5, 71.25, 9.5]}, "cell": {"__v3i__": [1, 2, 3]},
+			"visits": [{"__v3__": [3.5, 71.25, 9.5]}]}}}
+	Mc.entities._load_list([entry])
+	assert_eq(_pending_ids(), ["minecraft:villager"], "主世界挂起一条")
+	assert_true(Mc.world.switch_layer(&"nether"), "切下界：挂起条目转存层暂存")
+	assert_eq(_stash_count("overworld"), 1, "层暂存里有它")
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "下界活动时 save")
+	_check_fragment_nest()
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "读档（存档时活动层是下界）")
+	assert_eq(Mc.world.current_layer(), &"nether", "活动层 nether")
+	assert_eq(_stash_count("overworld"), 1, "主世界条目从片段读回层暂存")
+	assert_true(Mc.world.switch_layer(&"overworld"), "切回主世界")
+	assert_eq(_pending_ids(), ["minecraft:villager"], "回到挂起表")
+	_empty_chunk(0, 0)
+	_floor(69)
+	Mc.entities._physics_process(0.0)
+	_check_live_form("存读档后切回并加载区块", nest, false)
+
+func _tagged(v: Variant, tag: String) -> bool:
+	if not (v is Dictionary):
+		return false
+	var d: Dictionary = v
+	return d.size() == 1 and d.has(tag) and d[tag] is Array
+
+func _file_entry_data(id: String) -> Variant:
+	for entry_v: Variant in _meta().get("entities", []):
+		if entry_v is Dictionary and String((entry_v as Dictionary).get("id", "")) == id:
+			return (entry_v as Dictionary).get("data", {})
+	return null
+
+func _check_file_form(label: String, nest: Vector3) -> void:
+	var vd: Variant = _file_entry_data("minecraft:villager")
+	assert_true(vd is Dictionary, label + "：村民条目在 loose 清单里")
+	if vd is Dictionary:
+		var nest_v: Variant = (vd as Dictionary).get("nest")
+		var nd: Dictionary = nest_v if nest_v is Dictionary else {}
+		assert_true(_tagged(nd.get("pos"), "__v3__"), label + "：nest.pos 写成 {__v3__: [x, y, z]}")
+		assert_true(_tagged(nd.get("cell"), "__v3i__"), label + "：nest.cell 写成 {__v3i__: [x, y, z]}")
+		var visits: Variant = nd.get("visits")
+		assert_true(visits is Array and (visits as Array).size() == 1
+				and _tagged((visits as Array)[0], "__v3__"), label + "：数组里的 Vector3 写成 __v3__")
+		var back: Dictionary = Mc.entities._restore_data({"nest": nest_v})
+		var bd: Dictionary = back.get("nest", {})
+		assert_true(bd.get("pos") is Vector3 and (bd["pos"] as Vector3).is_equal_approx(nest),
+			label + "：nest.pos 经引擎解码仍是 Vector3")
+		assert_true(bd.get("cell") is Vector3i and (bd["cell"] as Vector3i) == Vector3i(1, 2, 3),
+			label + "：nest.cell 经引擎解码仍是 Vector3i")
+	var idd: Variant = _file_entry_data("mc:item")
+	assert_true(idd is Dictionary, label + "：掉落物条目在 loose 清单里")
+	if idd is Dictionary:
+		var stack_v: Variant = (idd as Dictionary).get("stack")
+		var sd: Dictionary = stack_v if stack_v is Dictionary else {}
+		var inner: Variant = sd.get("data")
+		var ind: Dictionary = inner if inner is Dictionary else {}
+		assert_true(_tagged(ind.get("from"), "__v3__"), label + "：stack.data 里的 Vector3 写成 __v3__")
+		assert_eq(String(sd.get("item_id", "")), "minecraft:stick", label + "：item_id 仍在")
+		assert_eq(int(sd.get("count", 0)), 3, label + "：count 仍在")
+
+func _check_fragment_nest() -> void:
+	var layers: Dictionary = _meta().get("fragments", {}).get("mc:layer_entities", {}).get(
+		"data", {}).get("layers", {})
+	var entries: Variant = layers.get("overworld", [])
+	assert_true(entries is Array and (entries as Array).size() == 1, "主世界条目在 mc:layer_entities 片段里")
+	if not (entries is Array) or (entries as Array).is_empty():
+		return
+	var data_v: Variant = ((entries as Array)[0] as Dictionary).get("data", {})
+	var data: Dictionary = data_v if data_v is Dictionary else {}
+	var nest_v: Variant = data.get("nest")
+	var nd: Dictionary = nest_v if nest_v is Dictionary else {}
+	assert_true(_tagged(nd.get("pos"), "__v3__"), "片段里挂起过的条目：Vector3 仍是 {__v3__: [x, y, z]}")
+
+func _check_live_form(label: String, nest: Vector3, with_item := true) -> void:
+	var villager: McEntity = null
+	var stick: McEntity = null
+	for e in Mc.entities.all():
+		if e == null or not is_instance_valid(e) or e.def == null:
+			continue
+		if e.def.id == &"minecraft:villager":
+			villager = e
+		elif e.def.id == &"mc:item" and String(_stack_of(e)) == "minecraft:stick":
+			stick = e
+	assert_not_null(villager, label + "：村民出现")
+	if with_item:
+		assert_not_null(stick, label + "：掉落物出现")
+	if villager != null:
+		var nest_v: Variant = villager.data.get("nest")
+		var nd: Dictionary = nest_v if nest_v is Dictionary else {}
+		assert_true(nd.get("pos") is Vector3, label + "：nest.pos 仍是 Vector3")
+		if nd.get("pos") is Vector3:
+			assert_true((nd["pos"] as Vector3).is_equal_approx(nest), label + "：nest.pos 数值不变")
+		assert_true(nd.get("cell") is Vector3i, label + "：nest.cell 仍是 Vector3i")
+		var visits: Variant = nd.get("visits")
+		assert_true(visits is Array and (visits as Array).size() == 1
+				and (visits as Array)[0] is Vector3, label + "：数组里的 Vector3 仍是 Vector3")
+	if with_item and stick != null:
+		var sd: Dictionary = stick.data.get("stack", {})
+		assert_true(sd.get("item_id") is StringName, label + "：item_id 仍是 StringName")
+		var inner: Variant = sd.get("data")
+		assert_true(inner is Dictionary and (inner as Dictionary).get("from") is Vector3,
+			label + "：stack.data.from 仍是 Vector3")
+
+func _pending_ids() -> Array:
+	var out: Array = []
+	for c: Vector2i in Mc.entities._pending.keys():
+		for entry_v: Variant in Mc.entities._pending[c]:
+			out.append(String((entry_v as Dictionary).get("id", "")))
+	out.sort()
+	return out
+
+func _stash_count(layer: String) -> int:
+	return (Mc.entities._layer_stash.get(layer, []) as Array).size()
+
+func _meta() -> Dictionary:
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("user://mc/slot%d/meta.json" % SLOT))
+	return parsed if parsed is Dictionary else {}
+
+func _meta_entity_ids() -> Array:
+	var out: Array = []
+	for entry_v: Variant in _meta().get("entities", []):
+		out.append(String((entry_v as Dictionary).get("id", "")))
+	out.sort()
+	return out
+
 func test_active_layer_chunk_files_are_namespaced() -> void:
 	_fast()
 	Mc.world._begin(SEED)

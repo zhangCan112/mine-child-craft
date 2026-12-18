@@ -2633,6 +2633,20 @@ interface: static `save_failed / enter_failed / take_enter_failed / enter_failed
 
 `test_save.gd` 新增 6 例：坏 meta 的槽拒绝开局（`start_world` 返回 false、不发 `world_started`、不绑槽号、meta 与列文件逐字节不变、列表标 damaged）；保存写失败时 `end_world(true)` 返回 false 且世界、HUD、内存里的列都在（解除故障后再退出成功，改动已存）；卸载写失败时列保留、退避期内不重试、解除后卸载成功、走回来改动仍在；`write_json` 的目标文件从不以写模式打开、临时文件写不进时旧文件不动；只有 meta 写不进时返回 false、不发 `save_saved`、旧 meta 原样可读；meta 与列只剩临时文件时仍算有存档、能读回来、也能按需恢复。`test_save_archive.gd` 新增 1 例（只有列文件、没有 meta 的槽目录不被 `next_free_slot` 选中，`has` 为真、`list` 标 damaged；空目录的槽仍可复用）。`test_hud_title.gd` 新增 1 例（坏档进列表、选中即提示、Play 禁用、引擎直连开局失败后留在屏上提示）。`test_play_scene.gd` 新增 1 例（play 场景进入坏档后回到标题屏并提示，原文件未被改写）。故障注入的写法：在 `user://mc/slot<N>` 这个路径上放一个普通文件（槽目录建不出来，其下所有写入失败）；在 `<文件>.tmp` 上建一个目录（只让这一个文件写不进）。GUT 把测试期间的 `push_error` 算作意外错误，触发写失败的用例用 `assert_push_error` 断言预期的报错。T3 数值登记补两条：`rule_defaults.gd` 的 200（`save_retry_ticks` 缺省）、`save_status.gd` 的 5.0（失败提示的停留秒数）。
 
+## 增量模块说明（2026-12-18：挂起实体入档——读档后没去的区块里的实体再存档不丢）
+
+病因、做法与验证见 [decisions-log](../godot-reset/decisions-log.md) 同日「挂起实体入档」一节。公开面零新增：没有新的公开成员、钩子、事件或 `rule` 键，存档格式不变；改动只在 `McEntities` 的三个内部函数与一个新增的私有函数（`engine-api-v0.1.md` v0.1.24 行）。
+
+### `godot/mc_engine/public/mc_entities.gd`（挂起条目随存档走）
+
+职责：读档时实体条目所在的列不在内存，`_restore_entry` 把它放进 `_pending[列坐标]`，等列加载后由 `_physics_process` 刷出。此前 `_save_list()` 只导出在场的实体（`_list`）与定义缺失的冻结条目（`_frozen_unknown`），挂起表里的条目不入档：「存档退出 → 读档 → 不去那个区块 → 再存档」之后，持久生物、村民、驯服的宠物与远处的掉落物从存档里消失。现在 `_save_list()` 在这两类之后追加挂起表里属于当前层的条目（按 `data["mc:layer"]` 判层，没有标签的是根层）。追加进去的条目与在场实体走同一条分流（`mc_save._split_entities`，按位置判）：列在内存且已改动 → 写进列文件；列不在内存或未改动 → 进 meta 的 `entities` 清单。`_restore_entry` 建挂起条目时带上来源条目的 `regen` 标记，所以可重生成的生物类在未加载的列里照样被分流丢弃，不会与地形重生成叠加翻倍。切层与世界结束时挂起表的归属没有改：切层时 `_park_foreign_pending` 把外层条目转进 `_layer_stash`（经存档片段 `mc:layer_entities` 入档，当前层的条目留在挂起表里），`_clear_all` 在世界结束时清空 `_pending`。
+
+挂起表只存存档形态：`_restore_entry` 进 `_pending` 的条目，`data` 是读档解析出来的原始字典，不经 `_restore_data`；还原挪到生成实体的前一步——私有函数 `_spawn_data(entry)`（`_restore_data` + `stack.item_id` 转 `StringName`），已加载区块直接生成与 `_physics_process` 刷出两条路径都调它。这样 `_pending` 与 `_frozen_unknown`、`_layer_stash` 一样是存档形态，两个导出点（`_save_list()` 写 meta 的 `entities` 清单；切层时 `_park_foreign_pending` 转进层暂存、再经 `mc:layer_entities` 片段入档）都不必各自归一。此前挂起条目带的是还原后的运行期形态：`Vector3` 再存档时被 JSON 写成 `"(x, y, z)"` 字符串，再读档后字段变成字符串（vanilla 的 goal 会往 `data` 里写 `wish3d`、`look_at`、`swell_vec`，Boss 状态里也有 `Vector3`）。刷出路径原先就会再调一次 `_restore_data`，对已还原的数据幂等，所以它本来就是按原始形态写的；现在两条生成路径各还原一次。
+
+### 测试资产
+
+`test_dimension_layers.gd` 新增 6 例：读档后不去那个区块直接再存档、重新读档实体仍在，区块加载后村民仍是持久、狼仍是驯服、掉落物数量不变（`test_pending_entities_survive_resave_without_visiting`）；挂起条目里可重生成的类不入档、持久类入档（`test_pending_regen_entries_keep_regen_rule`）；切层后挂起表清空、外层条目转进层暂存、不进当前层的存档清单而在 `mc:layer_entities` 片段里、切回后回到挂起表（`test_layer_switch_keeps_pending_ownership`）；世界结束清空挂起表（`test_world_end_clears_pending`）；`data` 里带 `Vector3` / `Vector3i`（嵌套在字典与数组里）和掉落物 `stack.data` 里的 `Vector3`，经「读档 → 挂起 → 再存档 → 再读档 → 加载区块」后盘上仍是 `{"__v3__": […]}` / `{"__v3i__": […]}` 形态、实体上仍是原类型（`test_pending_entries_resave_vector_data_in_file_form`）；挂起条目在切层时转存层暂存、再经 `mc:layer_entities` 片段存读档，同样保持存档形态（`test_parked_pending_entries_keep_file_form`）。`test_high_risk_bugfix.gd` 新增 1 例端到端（`test_pending_entities_survive_save_quit_reload_and_resave`）：`start_world` 开局 → 视距外生成村民、驯服狼与掉落物 → `end_world(true)` 存档退出 → `start_world` 读档（留在出生点）→ 不去那个区块 `end_world(true)` → 再读档，三个实体仍在挂起表里 → 走到那个区块后出现，状态不变。
+
 ---
 
 归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。

@@ -102,22 +102,30 @@ func _restore_entry(id: StringName, entry: Dictionary) -> void:
 	if (id == &"mc:item" or id == &"mc:xp_orb") \
 			and pos.y < float(_WorldTopology._MIN_Y) - 64.0:
 		return
-	var data_v: Variant = entry.get("data", {})
-	var data: Dictionary = _restore_data(data_v) if data_v is Dictionary else {}
-	if data.has("stack") and data["stack"] is Dictionary:
-		var s: Dictionary = data["stack"]
-		s["item_id"] = StringName(String(s.get("item_id", "")))
 	var layer := _entry_layer(entry)
 	if Mc.world != null and layer != String(Mc.world.current_layer()):
 		_stash_add(layer, entry)
 		return
 	var c: Vector2i = _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 	if Mc.world != null and Mc.world.is_loaded(c):
-		spawn(id, pos, data)
+		spawn(id, pos, _spawn_data(entry))
 		return
 	if not _pending.has(c):
 		_pending[c] = []
-	_pending[c].append({"id": String(id), "pos": [pos.x, pos.y, pos.z], "data": data})
+	var data_v: Variant = entry.get("data", {})
+	var held := {"id": String(id), "pos": [pos.x, pos.y, pos.z],
+		"data": data_v if data_v is Dictionary else {}}
+	if bool(entry.get("regen", false)):
+		held["regen"] = true
+	_pending[c].append(held)
+
+func _spawn_data(entry: Dictionary) -> Dictionary:
+	var data_v: Variant = entry.get("data", {})
+	var data: Dictionary = _restore_data(data_v) if data_v is Dictionary else {}
+	if data.has("stack") and data["stack"] is Dictionary:
+		var s: Dictionary = data["stack"]
+		s["item_id"] = StringName(String(s.get("item_id", "")))
+	return data
 
 func _begin_pack(id: StringName) -> void:
 	_loading_id = id
@@ -402,6 +410,11 @@ func _save_list() -> Array:
 	for entry_v in _frozen_unknown:
 		if entry_v is Dictionary:
 			out.append(entry_v)
+	var active := String(Mc.world.current_layer())
+	for c: Vector2i in _pending.keys():
+		for entry_v: Variant in _pending[c]:
+			if entry_v is Dictionary and _entry_layer(entry_v) == active:
+				out.append(entry_v)
 	return out
 
 func _entry_of(e: McEntity) -> Dictionary:
@@ -539,9 +552,7 @@ func _physics_process(_delta: float) -> void:
 				continue
 			var pos_a: Array = entry.get("pos", [0, 0, 0])
 			var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
-			var d_v: Variant = entry.get("data", {})
-			var d: Dictionary = _restore_data(d_v) if d_v is Dictionary else {}
-			spawn(StringName(String(entry.get("id", ""))), pos, d)
+			spawn(StringName(String(entry.get("id", ""))), pos, _spawn_data(entry))
 
 func _space() -> PhysicsDirectSpaceState3D:
 	return get_tree().root.world_3d.direct_space_state

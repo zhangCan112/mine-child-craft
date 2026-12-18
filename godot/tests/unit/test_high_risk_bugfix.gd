@@ -370,6 +370,83 @@ func test_entities_survive_save_reload() -> void:
 	assert_eq(cows, cows_before - 1, "可重生成类家畜不入档 → 读档后不叠加翻倍")
 	_after()
 
+func _pending_ids_near(pos: Vector3) -> Array:
+	var out: Array = []
+	for c: Vector2i in Mc.entities._pending.keys():
+		for entry_v: Variant in Mc.entities._pending[c]:
+			var entry: Dictionary = entry_v
+			var pa: Array = entry.get("pos", [0, 0, 0])
+			if Vector3(pa[0], pa[1], pa[2]).distance_to(pos) < 4.0:
+				out.append(String(entry.get("id", "")))
+	out.sort()
+	return out
+
+func _entity_near(id: StringName, pos: Vector3) -> McEntity:
+	for e in Mc.entities.all():
+		if e != null and is_instance_valid(e) and e.def != null and e.def.id == id \
+				and e.position.distance_to(pos) < 4.0:
+			return e
+	return null
+
+func test_pending_entities_survive_save_quit_reload_and_resave() -> void:
+	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 2, "ready_radius": 2,
+		"save_slot": SLOT})
+	assert_true(ok, "前置：start_world")
+	var p: McPlayer = Mc.game.player
+	assert_ne(p, null, "玩家已生成")
+	if p == null:
+		_after()
+		return
+	var sc: Vector2i = Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
+	var far_c := Vector2i(sc.x + 6, sc.y)
+	assert_not_null(Mc.world._gen_chunk(far_c.x, far_c.y), "远处区块生成")
+	var far_col = Mc.world._column_at(far_c)
+	assert_not_null(far_col, "远处区块在内存")
+	if far_col == null:
+		_after()
+		return
+	far_col.modified = false
+	var ground := Vector3(far_c.x * 16 + 8, far_col.heightmap[8 + 16 * 8] + 1, far_c.y * 16 + 8)
+	assert_not_null(Mc.entities.spawn(&"minecraft:villager", ground, {"persistent": true}),
+		"远处村民生成")
+	assert_not_null(Mc.entities.spawn(&"minecraft:wolf", ground + Vector3(1, 0, 0),
+		{"tamed": true, "owner": p}), "远处驯服狼生成")
+	assert_not_null(Mc.entities.spawn(&"mc:item", ground + Vector3(2, 0, 0),
+		{"stack": {"item_id": "minecraft:stick", "count": 3}}), "远处掉落物生成")
+	var want: Array = ["mc:item", "minecraft:villager", "minecraft:wolf"]
+	assert_true(await Mc.game.end_world(true), "存档退出")
+	assert_eq(Mc.entities._pending.size(), 0, "世界结束后挂起表清空")
+	ok = await Mc.game.start_world({"save_slot": SLOT, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "读档：留在出生点，不去那个区块")
+	await _ticks(2)
+	var ids := _pending_ids_near(ground)
+	assert_eq(ids, want, "读档后三个实体都在挂起表里")
+	assert_null(_entity_near(&"minecraft:villager", ground), "区块没加载，村民还没出现")
+	assert_true(await Mc.game.end_world(true), "不去那个区块，直接再存档退出")
+	assert_eq(Mc.entities._pending.size(), 0, "世界结束后挂起表清空")
+	ok = await Mc.game.start_world({"save_slot": SLOT, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "再读档")
+	await _ticks(2)
+	var ids2 := _pending_ids_near(ground)
+	assert_eq(ids2, want, "再读档：三个实体仍在挂起表里")
+	assert_not_null(Mc.world._gen_chunk(far_c.x, far_c.y), "走到那个区块")
+	Mc.entities._physics_process(0.0)
+	var v := _entity_near(&"minecraft:villager", ground)
+	var w := _entity_near(&"minecraft:wolf", ground)
+	var stick := _entity_near(&"mc:item", ground)
+	assert_not_null(v, "区块加载后村民出现")
+	assert_not_null(w, "区块加载后狼出现")
+	assert_not_null(stick, "区块加载后掉落物出现")
+	if v != null:
+		assert_true(bool(v.data.get("persistent", false)), "村民仍是持久")
+	if w != null:
+		assert_true(bool(w.data.get("tamed", false)), "狼仍是驯服")
+	if stick != null:
+		assert_eq(String((stick.data.get("stack", {}) as Dictionary).get("item_id", "")),
+			"minecraft:stick", "掉落物还是木头")
+	_after()
+
 func test_haste_fatigue_reach_break_ticks() -> void:
 	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
 	FX.put_column()
