@@ -850,6 +850,8 @@
     "detector": "minecraft:detector_rail"
   },
   "piston_push_limit": 12,
+  "_source_piston_timing": "活塞时序（Java 1.21.4 口径，单位 = 游戏刻）：伸出耗时 2 刻；粘性活塞在伸出完成前掉电即吐块——收回被求值的时刻距伸出不超过这个刻数时不回拉（本引擎的唤醒固定晚一刻：结算在刻末、求值在下一刻，故用不超过）。出处 Minecraft Wiki「Piston」「Sticky Piston」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM1、FM3、FM5",
+  "piston_move_ticks": 2,
   "piston_immovable_tags": ["minecraft:immovable", "minecraft:obsidian"],
   "piston_slime_blocks": {
     "minecraft:slime_block": "slime",

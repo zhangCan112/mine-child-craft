@@ -42,6 +42,7 @@ const SHARED_USER_DIR = new Set([
   'test_pad_touch_hud_e2e.gd',
   'test_high_risk_bugfix.gd',
   'test_dimension_layers.gd',
+  'test_piston_engine.gd',
   'test_boss_fight_live.gd',
   'test_raid_live.gd',
   'test_redstone_live.gd',

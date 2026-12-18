@@ -9,6 +9,9 @@ const SEED: int = 17
 const STONE := &"minecraft:stone"
 const LEVER := &"minecraft:lever"
 const LAMP := &"minecraft:redstone_lamp"
+const SAND := &"minecraft:sand"
+const STICKY := &"minecraft:sticky_piston"
+const MOVED: StringName = &"moved"
 
 func before_each() -> void:
 	_WorldReset.reset_all(self, true)
@@ -292,6 +295,106 @@ func test_piston_extends_with_head_pushes_and_sticky_pulls_back() -> void:
 	_ticks(3)
 	assert_false(_flag(sticky, &"extended"), "粘性活塞收回")
 	assert_eq(Mc.world.get_block(Vector3i(5, 65, 14)).def_id, STONE, "粘性活塞回拉石块")
+
+func _ticks_until_extended(piston: Vector3i, max_ticks: int) -> bool:
+	for i in range(max_ticks):
+		_ticks(1)
+		if _flag(piston, &"extended"):
+			return true
+	return false
+
+func test_sticky_piston_one_tick_pulse_leaves_block_in_front() -> void:
+	_begin()
+	for z in [10, 12]:
+		for x in range(4, 10):
+			_place(Vector3i(x, 64, z), STONE)
+		_place(Vector3i(4, 65, z), STICKY, {&"facing": "east"})
+		_place(Vector3i(4, 66, z), LEVER)
+		_place(Vector3i(5, 65, z), STONE)
+	var piston := Vector3i(4, 65, 10)
+	var lever := Vector3i(4, 66, 10)
+	var head := Vector3i(5, 65, 10)
+	var front := Vector3i(6, 65, 10)
+	var piston_b := Vector3i(4, 65, 12)
+	var lever_b := Vector3i(4, 66, 12)
+	var head_b := Vector3i(5, 65, 12)
+	var front_b := Vector3i(6, 65, 12)
+	_settle()
+	_use(lever)
+	assert_true(_ticks_until_extended(piston, 4), "前置：粘性活塞已伸出")
+	assert_eq(Mc.world.get_block(head).def_id, &"minecraft:piston_head", "前置：活塞头紧贴石块")
+	assert_eq(Mc.world.get_block(front).def_id, STONE, "前置：石块被推到活塞头前一格")
+	_use(lever)
+	_ticks(3)
+	assert_false(_flag(piston, &"extended"), "短脉冲后活塞收回")
+	assert_true(Mc.world.get_block(head).is_air(), "短脉冲后活塞头消失")
+	assert_eq(Mc.world.get_block(front).def_id, STONE, "短脉冲：石块留在前方，不回拉")
+	_use(lever)
+	assert_true(_ticks_until_extended(piston, 4), "再次通电：活塞伸出")
+	assert_eq(Mc.world.get_block(head).def_id, &"minecraft:piston_head", "再次通电：活塞头伸进空出的那一格")
+	assert_eq(Mc.world.get_block(front).def_id, STONE, "再次通电：隔着一格空隙的石块不被推")
+	_use(lever_b)
+	assert_true(_ticks_until_extended(piston_b, 4), "对照：同布景的粘性活塞伸出")
+	assert_eq(Mc.world.get_block(front_b).def_id, STONE, "对照：石块被推到活塞头前一格")
+	_ticks(3)
+	_use(lever_b)
+	_ticks(3)
+	assert_false(_flag(piston_b, &"extended"), "对照：多带电几刻后活塞收回")
+	assert_eq(Mc.world.get_block(head_b).def_id, STONE, "对照：多带电几刻的粘性活塞把石块拉回活塞头格")
+	assert_true(Mc.world.get_block(front_b).is_air(), "对照：前方一格腾空")
+
+func test_pushed_sand_over_edge_falls() -> void:
+	_begin()
+	for x in range(4, 7):
+		_place(Vector3i(x, 64, 8), STONE)
+	_place(Vector3i(4, 65, 8), &"minecraft:piston", {&"facing": "east"})
+	_place(Vector3i(4, 66, 8), LEVER)
+	_place(Vector3i(5, 65, 8), STONE)
+	_place(Vector3i(6, 65, 8), SAND)
+	var lever := Vector3i(4, 66, 8)
+	var head := Vector3i(5, 65, 8)
+	var stone_dst := Vector3i(6, 65, 8)
+	var dst := Vector3i(7, 65, 8)
+	_settle()
+	assert_eq(Mc.world.get_block(stone_dst).def_id, SAND, "前置：沙在石头之后")
+	assert_true(Mc.world.get_block(dst + Vector3i(0, -1, 0)).is_air(), "前置：目标格下方悬空")
+	assert_eq(_count(&"minecraft:falling_block"), 0, "前置：没有下落实体")
+	_use(lever)
+	_ticks(4)
+	assert_eq(Mc.world.get_block(head).def_id, &"minecraft:piston_head", "活塞头伸出")
+	assert_eq(Mc.world.get_block(stone_dst).def_id, STONE, "石头被推 1 格")
+	assert_true(Mc.world.get_block(dst).is_air(), "被推到悬空处的沙下落")
+	assert_gt(_count(&"minecraft:falling_block"), 0, "生成下落实体")
+
+func test_sticky_pull_keeps_block_data_on_real_tick_path() -> void:
+	_begin()
+	for x in range(4, 8):
+		_place(Vector3i(x, 64, 14), STONE)
+	_place(Vector3i(4, 65, 14), STICKY, {&"facing": "east"})
+	_place(Vector3i(4, 66, 14), LEVER)
+	_place(Vector3i(5, 65, 14), STONE)
+	var piston := Vector3i(4, 65, 14)
+	var lever := Vector3i(4, 66, 14)
+	var head := Vector3i(5, 65, 14)
+	var front := Vector3i(6, 65, 14)
+	var seen: Dictionary = {}
+	var sub: int = Mc.events.on(&"block_edited", func(pos: Vector3i, _old, _new, cause: StringName) -> void:
+		seen["%s|%s" % [pos, cause]] = true)
+	_settle()
+	Mc.world.set_block_data(head, {"k": 3})
+	_use(lever)
+	_ticks(3)
+	assert_true(_flag(piston, &"extended"), "前置：粘性活塞伸出")
+	assert_eq(Mc.world.get_block(front).def_id, STONE, "石块被推到活塞头前一格")
+	assert_eq(Mc.world.get_block_data(front), {"k": 3}, "石块的数据随推进迁移")
+	assert_true(seen.has("%s|%s" % [front, MOVED]), "推进以 moved 原因发 block_edited")
+	_use(lever)
+	_ticks(3)
+	assert_false(_flag(piston, &"extended"), "粘性活塞收回")
+	assert_eq(Mc.world.get_block(head).def_id, STONE, "石块被拉回活塞头格")
+	assert_eq(Mc.world.get_block_data(head), {"k": 3}, "回拉当刻结算后石块的数据仍在")
+	assert_true(seen.has("%s|%s" % [head, MOVED]), "回拉以 moved 原因发 block_edited")
+	Mc.events.off(sub)
 
 func test_hopper_feeds_chest_on_real_ticks_and_locks_when_powered() -> void:
 	_begin()

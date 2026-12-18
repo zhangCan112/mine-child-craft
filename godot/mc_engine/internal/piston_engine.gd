@@ -2,6 +2,8 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
+const _MOVED: StringName = &"moved"
+
 const _SIX: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
 	Vector3i(0, 0, 1), Vector3i(0, 0, -1),
@@ -81,23 +83,14 @@ static func extend(piston_pos: Vector3i, dir: Vector3i, sticky: bool = false) ->
 		return {"ok": false, "moved": 0, "destroyed": 0}
 	var move: Array[Vector3i] = res.move
 	var destroy: Array[Vector3i] = res.destroy
-	var head: Vector3i = piston_pos + dir
-	var gen_clear: Dictionary = {}
-	gen_clear[head] = true
-	var rescued: Array = _execute(move, destroy, dir, gen_clear)
-	if destroy.has(head):
-		rescued.append({"pos": head, "def": &"", "data": {"head": true}, "piston": piston_pos})
-	Mc.world.set_block_data(head, {"head": true})
+	_execute(move, destroy, dir)
 	var pd: Dictionary = Mc.world.get_block_data(piston_pos)
 	pd["extended"] = true
 	Mc.world.set_block_data(piston_pos, pd)
-	_rescue_later(rescued)
 	return {"ok": true, "moved": move.size(), "destroyed": destroy.size()}
 
 static func retract(piston_pos: Vector3i, dir: Vector3i, sticky: bool = false,
 		short_pulse: bool = false) -> Dictionary:
-	var head: Vector3i = piston_pos + dir
-	Mc.world.set_block_data(head, {})
 	var pd: Dictionary = Mc.world.get_block_data(piston_pos)
 	pd["extended"] = false
 	Mc.world.set_block_data(piston_pos, pd)
@@ -108,68 +101,31 @@ static func retract(piston_pos: Vector3i, dir: Vector3i, sticky: bool = false,
 		return {"ok": true, "pulled": 0}
 	var move: Array[Vector3i] = res.move
 	var destroy: Array[Vector3i] = res.destroy
-	_rescue_later(_execute(move, destroy, -dir, {}))
+	_execute(move, destroy, -dir)
 	return {"ok": true, "pulled": move.size()}
 
-static func _execute(move: Array[Vector3i], destroy: Array[Vector3i], md: Vector3i,
-		gen_clear: Dictionary) -> Array:
+static func _execute(move: Array[Vector3i], destroy: Array[Vector3i], md: Vector3i) -> void:
 	var snap: Dictionary = {}
 	var members: Dictionary = {}
 	for c: Vector3i in move:
 		members[c] = true
 		snap[c] = [Mc.world.get_block(c), Mc.world.get_block_data(c)]
-	var crushed: Dictionary = {}
 	for d: Vector3i in destroy:
-		crushed[d] = true
 		Mc.world.edit(d, McBlockState.new(), &"entity")
 	var ordered: Array[Vector3i] = []
 	ordered.assign(move)
 	ordered.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 		return _proj(a, md) > _proj(b, md))
-	var rescued: Array = []
 	for c: Vector3i in ordered:
 		var item: Array = snap[c]
-		var st: McBlockState = item[0]
-		var data: Dictionary = item[1]
 		var tgt: Vector3i = c + md
-		var cur: McBlockState = Mc.world.get_block(tgt)
-		var cause: StringName = &"pack"
-		if cur == null or cur.def_id != st.def_id:
-			cause = &"generation"
-		Mc.world.edit(tgt, st, cause)
-		Mc.world.set_block_data(tgt, data)
-		if not data.is_empty() and crushed.has(tgt):
-			rescued.append({"pos": tgt, "def": st.def_id, "data": data.duplicate(true)})
+		Mc.world.edit(tgt, item[0], _MOVED)
+		Mc.world.set_block_data(tgt, item[1])
 	for c: Vector3i in ordered:
 		if members.has(c - md):
 			continue
-		var clear_cause: StringName = &"pack"
-		if gen_clear.has(c):
-			clear_cause = &"generation"
-		Mc.world.edit(c, McBlockState.new(), clear_cause)
-	return rescued
-
-static func _rescue_later(entries: Array) -> void:
-	if entries.is_empty():
-		return
-	var layer := Mc.world.current_layer()
-	Mc.clock.schedule(2, func() -> void: _rescue(entries, layer))
-
-static func _rescue(entries: Array, layer: StringName) -> void:
-	if Mc.world == null or Mc.world.current_layer() != layer:
-		return
-	for e: Variant in entries:
-		var item: Dictionary = e
-		var pos: Vector3i = item.pos
-		if not Mc.world.is_loaded(Mc.world.chunk_of(pos)):
-			continue
-		var piston_v: Variant = item.get("piston")
-		if piston_v != null and not bool(Mc.world.get_block_data(piston_v).get("extended", false)):
-			continue
-		var st: McBlockState = Mc.world.get_block(pos)
-		if st == null or st.def_id != item.def:
-			continue
-		Mc.world.set_block_data(pos, item.data)
+		Mc.world.edit(c, McBlockState.new(), _MOVED)
+		Mc.world.set_block_data(c, {})
 
 static func _is_soft(d: McBlockDef) -> bool:
 	return d.is_replaceable or (d.support != &"" and d.support != &"none")

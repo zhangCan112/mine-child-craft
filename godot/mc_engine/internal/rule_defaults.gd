@@ -330,6 +330,7 @@ const _DEFAULTS := {
 	&"redstone_button_ticks": 0,
 	&"redstone_tags": {},
 	&"piston_push_limit": 0,
+	&"piston_move_ticks": 0,
 	&"piston_immovable_tags": [],
 	&"piston_slime_blocks": {},
 	&"hopper_cooldown_ticks": 0,

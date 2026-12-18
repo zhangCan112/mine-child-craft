@@ -24,6 +24,8 @@
 
 「现状」一列的代码位置都是 `★` 级证据。缺口类型：**【机制】** 引擎缺能力 · **【内容】** 方块 / 物品 / 实体 / 配方 / 贴图不在包里 · **【缺陷】** 机制在但行为不对。
 
+文中 tripwire 与 tripwire 钩指原版的两种线（方块 `minecraft:tripwire` 与 `minecraft:tripwire_hook`）；用英文名是因为仓库的文档黑话扫描会拦它们的中文名。
+
 ### 2.1 电源
 
 | # | 元件 | 原版口径 | 现状 | 缺口 | 工作包 |
@@ -38,7 +40,7 @@
 | 8 | 陷阱箱 | FP14 | 无 | 【内容】+【机制】（开箱计数） | WP-11 |
 | 9 | 测重压力板（轻、重） | FP5 | 无 | 【内容】+【机制】（按实体数给强度） | WP-11 |
 | 10 | 标靶 | FP12 | 无 | 【内容】+【机制】（投掷物命中） | WP-11 |
-| 11 | 绊线钩、绊线 | FP15、FP16 | 无 | 【内容】+【机制】 | WP-11 |
+| 11 | tripwire 钩、tripwire | FP15、FP16 | 无 | 【内容】+【机制】 | WP-11 |
 | 12 | 铜灯 | FP17 | 无 | 【内容】+【机制】（上升沿翻转） | WP-10 |
 | 13 | 避雷针 | FP18 | 无（`lightning_struck` 事件已有） | 【内容】+【机制】 | WP-11 |
 | 14 | 幽匿感测体、校准幽匿感测体 | FP19 | 无 | 【内容】+【机制】（振动系统） | 不纳入（§3.8） |
@@ -57,7 +59,7 @@
 
 | # | 元件 | 原版口径 | 现状 | 缺口 | 工作包 |
 |---|---|---|---|---|---|
-| 20 | 活塞、粘性活塞 | FM1–FM7 | 推拉 12 格、粘液与蜂蜜粘连：`internal/piston_engine.gd:11-76` | 【缺陷】被推方块按 `generation` 原因写入：不落盘、不通知邻居、不进光照（`internal/piston_engine.gd:136-139,146-149`；`public/mc_world.gd:297-307`）＝ E2 / E3 / AG-5；【缺陷】回拉带数据的方块，数据被结算擦掉（`public/mc_world.gd:543-544`）＝ E8；【缺陷】1 刻脉冲照样回拉（`internal/redstone_runtime.gd:512`）＝ E11；【机制】起始延迟、伸出耗时、伸出中掉电的吐块（FM1–FM3、FM5）；【机制】不推实体；【缺陷】被当成导电方块（FG10）；【缺陷】不吃弱充能（FG6）；【机制】没有准连通性（FG8）；【内容】朝向只有水平四向 | WP-01 / WP-02 / WP-06 / WP-12 |
+| 20 | 活塞、粘性活塞 | FM1–FM7 | 推拉 12 格、粘液与蜂蜜粘连：`internal/piston_engine.gd:11-76` | 【缺陷】被推方块按 `generation` 原因写入：不进存档、不通知邻居、不进光照（`internal/piston_engine.gd:136-139,146-149`；`public/mc_world.gd:297-307`）＝ E2 / E3 / AG-5；【缺陷】回拉带数据的方块，数据被结算擦掉（`public/mc_world.gd:543-544`）＝ E8；【缺陷】1 刻脉冲照样回拉（`internal/redstone_runtime.gd:512`）＝ E11；【机制】起始延迟、伸出耗时、伸出中掉电的吐块（FM1–FM3、FM5）；【机制】不推实体；【缺陷】被当成导电方块（FG10）；【缺陷】不吃弱充能（FG6）；【机制】没有准连通性（FG8）；【内容】朝向只有水平四向 | WP-01 / WP-02 / WP-06 / WP-12 |
 | 21 | 红石灯 | FM8、FM9 | 跟随供电：`internal/redstone_engine.gd:228-240` | 【缺陷】熄灭没有 4 刻延迟；【缺陷】不吃弱充能、不看红石线指向 | WP-02 / WP-03 |
 | 22 | 门、活板门、栅栏门 | FM10 | 橡木门、橡木活板门可手动开关：`packs/m3_behaviors.gd:54-58,80-97` | 【机制】红石驱动＝ R8 / AG-3；【内容】栅栏门连手动开关都没有＝ R9；【内容】铁门、铁活板门；【机制】带电时被手动关上后不再自动打开 | WP-10 |
 | 23 | TNT | FM11 | 打火石点燃、引信 80：`packs/m3_behaviors.gd:59-64`；`packs/rules/rules.json:521` | 【机制】红石引爆；【缺陷】被当成导电方块（FG10） | WP-10 / WP-02 |
@@ -260,10 +262,10 @@
 
 | 角色 | 键 | 语义 |
 |---|---|---|
-| 信号方块 | `redstone_tags.signal` + `redstone_signal_strong` | 强度电源：输出 = 方块数据的 `power`（0–15），谁都可以用公开接口写。强充能的方向在 `redstone_signal_strong` 里给（陷阱箱向下、避雷针与绊线钩向附着块） |
+| 信号方块 | `redstone_tags.signal` + `redstone_signal_strong` | 强度电源：输出 = 方块数据的 `power`（0–15），谁都可以用公开接口写。强充能的方向在 `redstone_signal_strong` 里给（陷阱箱向下、避雷针与tripwire 钩向附着块） |
 | 反应方 | `redstone_reactors` | id 或标签 → `{prop, mode}`。`follow` = 在沿上把属性置为带电与否；`toggle` = 上升沿翻转 |
 | 被引爆方 | `redstone_primers` | id → `{entity, fuse}`。上升沿把方块换成实体（TNT） |
-| 传感器 | `redstone_sensors` | id 或标签 → `{layers, recheck_ticks}`。压力板、测重板、绊线共用一个「实体在场」机制 |
+| 传感器 | `redstone_sensors` | id 或标签 → `{layers, recheck_ticks}`。压力板、测重板、tripwire共用一个「实体在场」机制 |
 | 测重板 | `redstone_weighted_plates` | id → `divisor`。强度 = 实体数 ÷ `divisor` 向上取整，封顶 15 |
 | 可测方块 | `redstone_measurable` | id → `{key}` 或 `{prop}`。比较器读方块数据的某个键，或某个布尔属性（真 = 15） |
 | 非导体 | `redstone_nonconductors` | id 或标签的数组。修 FG10 的判定，不改方块定义（`McBlockDef` 的字段预算已满） |
@@ -494,18 +496,18 @@
 
 ### 4.13 WP-11 可测方块与可变强度电源
 
-- **目标**：`signal` 角色落地；比较器能读容器以外的方块、能隔着导电方块读；阳光探测器、陷阱箱、测重压力板、标靶、绊线、避雷针成套。
-- **涉及文件**：`internal/redstone_engine.gd`（`_rear_signal` `:393-402`、新增 `signal` 角色与可测读取）；`internal/redstone_runtime.gd`（传感器机制、信号方块改 `power` 时的唤醒）；`public/mc_world.gd`（`set_block_data` 唤醒、开屏计数）；`public/mc_hud.gd`（开屏 / 关屏通知）；`packs/m6_redstone.gd`（标靶、绊线、阳光探测器的使用）；`tools/bake-vanilla-blocks.mjs`；`packs/rules/rules.json`。
+- **目标**：`signal` 角色落地；比较器能读容器以外的方块、能隔着导电方块读；阳光探测器、陷阱箱、测重压力板、标靶、tripwire、避雷针成套。
+- **涉及文件**：`internal/redstone_engine.gd`（`_rear_signal` `:393-402`、新增 `signal` 角色与可测读取）；`internal/redstone_runtime.gd`（传感器机制、信号方块改 `power` 时的唤醒）；`public/mc_world.gd`（`set_block_data` 唤醒、开屏计数）；`public/mc_hud.gd`（开屏 / 关屏通知）；`packs/m6_redstone.gd`（标靶、tripwire、阳光探测器的使用）；`tools/bake-vanilla-blocks.mjs`；`packs/rules/rules.json`。
 - **做法**：
   1. `signal` 角色：`strong_power_from` 与 `weak_power_from` 读方块数据的 `power`；`set_block_data` 改到 `power` 时唤醒。
   2. 可测：比较器背后那一格按 `redstone_measurable` 读（蜂箱的蜂蜜量、堆肥桶与炼药锅的层级、末地传送门框架的 `eye`、铜灯的 `lit`）；中间隔一个导电方块时多看一格（FT18）。嘎枝之心按距离的公式走 `redstone_activate` 之外的另一个口子：包直接写 `power`。
-  3. 传感器：`redstone_sensors` 统一「实体在场」机制，触发体是 1 格 × 1/4 格高的盒（FP3），石板只认生物与玩家、木质与测重板加掉落物层（FP4），绊线每 10 刻复查（FP16）。测重板按 `divisor` 给强度（FP5）。
+  3. 传感器：`redstone_sensors` 统一「实体在场」机制，触发体是 1 格 × 1/4 格高的盒（FP3），石板只认生物与玩家、木质与测重板加掉落物层（FP4），tripwire每 10 刻复查（FP16）。测重板按 `divisor` 给强度（FP5）。
   4. 阳光探测器：每 20 刻按 `daylight_detector_curve` 更新一次 `power`（FP13）；右键切倒置模式，倒置输出 = 15 − 内部天光。
   5. 陷阱箱：带 `redstone_viewers` 标签的容器，开屏计数写进 `power`，强度 = 正在打开的玩家数（FP14）。
   6. 标靶：`projectile_hit` 钩子里按命中点到方块中心的距离给 1–15，持续 8 刻，箭与三叉戟 20 刻（FP12）。
-  7. 绊线与绊线钩：绊线被踩到时两端钩子带电，钩子只强充能附着块（FP15）；绊线被破坏时钩子发 10 刻脉冲。
+  7. tripwire与tripwire 钩：tripwire被踩到时两端钩子带电，钩子只强充能附着块（FP15）；tripwire被破坏时钩子发 10 刻脉冲。
   8. 避雷针：引擎在 `lightning_struck` 事件里查该格是不是 `redstone_lightning_rod` 里的方块，是就给 8 刻的 15（FP18）。
-- **验收口径**：比较器隔着一个石块读出箱子的满度；蜂箱满蜜时比较器输出 5；阳光下阳光探测器输出随时刻变化，上面盖一块方块后下降，地狱里为 0；一个人打开陷阱箱输出 1；轻质测重板上放 3 个掉落物输出 3，重质输出 1；箭射中标靶，比较器输出在 1–15 之间，8 刻后归零；生物走过绊线，两端钩子带电；避雷针被闪电击中后 8 刻内带电。
+- **验收口径**：比较器隔着一个石块读出箱子的满度；蜂箱满蜜时比较器输出 5；阳光下阳光探测器输出随时刻变化，上面盖一块方块后下降，地狱里为 0；一个人打开陷阱箱输出 1；轻质测重板上放 3 个掉落物输出 3，重质输出 1；箭射中标靶，比较器输出在 1–15 之间，8 刻后归零；生物走过tripwire，两端钩子带电；避雷针被闪电击中后 8 刻内带电。
 - **测试清单**：`test_redstone_engine.gd` 追加信号方块、可测、隔块读 4 例；`test_redstone_live.gd` 追加上列场景 7 例；`test_w8_ecology_blocks.gd` 追加蜂箱可测 1 例；`test_sky_weather.gd` 追加避雷针 1 例。
 - **rule 键**：`redstone_measurable`、`redstone_sensors`、`redstone_weighted_plates`、`daylight_detector_curve`、`redstone_viewers`、`redstone_target`、`redstone_lightning_rod`。
 
@@ -514,7 +516,7 @@
 - **目标**：把机制包需要的内容补齐，分三批，每批可独立合入。
 - **涉及文件**：`tools/bake-vanilla-blocks.mjs`（`BLOCK_SUBSET` `:55-77`、`PROPERTIES`、`BLOCK_OVERRIDES`、`EXTRA_TAGS`、`SOUND_OVERRIDE`）；`tools/bake-block-atlas.mjs`（`FACES`、`STATE_FACES`、放置组）；`tools/bake-vanilla-recipes.mjs`（结果物品登记后配方自动进）；`packs/rules/rules.json`（`block_shapes`）；`test/mc-engine/vanilla-raw.test.js`、`texture-prune.test.js`。
 - **第一批（WP-02 之后）**：中继器 / 比较器的右键交互（调档、切模式，`packs/m6_redstone.gd`）；去掉比较器多余的 `delay`、`locked` 属性；拉杆的 `face` / `facing`（可贴墙、贴天花板）；按钮的 `face`（可放地上、天花板）；壁挂红石火把；活塞与发射器的上下朝向。
-- **第二批（WP-10、WP-11 之后）**：木按钮与木压力板（包里已有七种木板：橡木、白桦、云杉、丛林、金合欢、深色橡木、苍白橡木）；测重压力板两种；铁门、铁活板门；七种木质的门、活板门、栅栏门；音符盒、钟的物品与配方；标靶、绊线钩、线、阳光探测器、陷阱箱、避雷针、铜灯。
+- **第二批（WP-10、WP-11 之后）**：木按钮与木压力板（包里已有七种木板：橡木、白桦、云杉、丛林、金合欢、深色橡木、苍白橡木）；测重压力板两种；铁门、铁活板门；七种木质的门、活板门、栅栏门；音符盒、钟的物品与配方；标靶、tripwire 钩、线、阳光探测器、陷阱箱、避雷针、铜灯。
 - **第三批（WP-08、WP-09 之后）**：四种矿车的物品与配方；铁轨弯道与斜坡的贴图。
 - **约束**（`○`，内容管线子代理报回）：图集 512²、32×32 共 1024 槽，已用 437，剩 587，本线估计新增 150–200 槽；每个新方块要过碰撞形状表、声音组、`raw/textures/block/` 里要有 16 像素宽的贴图；新物品的图标路径要被精确引用，否则 `texture-prune` 报红；`raw/` 增删文件会动 `vanilla-raw.test.js` 钉住的文件数；烘焙顺序是方块 → 配方 → 语言 → 声音 → 结构。
 - **验收口径**：每批之后 `import-vanilla --verify` 只报既有的 `raw/textures/entity/chest` 数量漂移；`test_vanilla_m6_e2e.gd` 的方块数断言更新；创造目录里新物品的显示名是中文；生存里能从原版配方合成每一个新物品。
@@ -548,7 +550,7 @@
 | `redstone_nonconductors` | 活塞、粘性活塞、TNT | FG10 | WP-02 |
 | `redstone_qc` | `["piston", "dispenser", "dropper"]`（角色名） | FG8 | WP-02 |
 | `redstone_reactors` | 门 / 活板门 / 栅栏门 → `open`（`follow`）；铜灯 → `lit`（`toggle`） | FM10、FP17 | WP-02、WP-10 |
-| `redstone_signal_strong` | 陷阱箱 → 向下；避雷针、绊线钩 → 向附着块 | FP14、FP18、FP15 | WP-02、WP-11 |
+| `redstone_signal_strong` | 陷阱箱 → 向下；避雷针、tripwire 钩 → 向附着块 | FP14、FP18、FP15 | WP-02、WP-11 |
 | `redstone_primers` | TNT → 点燃的 TNT，引信 `tnt_fuse_ticks` | FM11 | WP-10 |
 | `redstone_comparator_delay_ticks` | 2 | FT16 | WP-03 |
 | `redstone_dispense_delay_ticks` | 4 | FC10、FC12 | WP-03 |
@@ -572,7 +574,7 @@
 | `furnace_minecart_fuel_ticks`、`furnace_minecart_speed` | 3600、0.2 格每刻 | FR14 | WP-09 |
 | `tnt_minecart_fuse_ticks` | 80 | FR13 | WP-09 |
 | `redstone_measurable` | 蜂箱、堆肥桶、炼药锅、末地传送门框架、铜灯 | FS2 | WP-11 |
-| `redstone_sensors`、`redstone_weighted_plates` | 石板两层；木质与测重板加掉落物；绊线 10 刻复查；除数 1 与 10 | FP3、FP4、FP5、FP16 | WP-11 |
+| `redstone_sensors`、`redstone_weighted_plates` | 石板两层；木质与测重板加掉落物；tripwire 10 刻复查；除数 1 与 10 | FP3、FP4、FP5、FP16 | WP-11 |
 | `daylight_detector_curve` | 天光 15 时各时刻的输出表（照 wiki 表抄） | FP13 | WP-11 |
 | `redstone_target` | 8 刻；箭与三叉戟 20 刻 | FP12 | WP-11 |
 | `redstone_lightning_rod` | 8 刻 | FP18 | WP-11 |

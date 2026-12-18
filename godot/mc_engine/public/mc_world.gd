@@ -508,6 +508,13 @@ func _flush_edits() -> void:
 	var xp_cb: Callable = Mc.hooks.get_hook(&"xp_reward") if Mc.hooks != null else Callable()
 	var empty_tool := McStack.new()
 	var empty_state := McBlockState.new()
+	var first_pass: Dictionary = {}
+	var moved_in: Dictionary = {}
+	for e in snapshot:
+		if not first_pass.has(e.pos):
+			first_pass[e.pos] = true
+		if e.cause == &"moved" and not (e.new as McBlockState).is_air():
+			moved_in[e.pos] = true
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
 		var tool: McStack = e.get("tool", null)
@@ -540,8 +547,11 @@ func _flush_edits() -> void:
 					edit(twin, empty_state, &"pack")
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
-		if e.old.def_id != e.new.def_id:
-			_block_data.erase(e.pos)
+		if first_pass.has(e.pos):
+			first_pass.erase(e.pos)
+			var settled: McBlockState = get_block(e.pos)
+			if settled.is_air() or (e.old.def_id != settled.def_id and not moved_in.has(e.pos)):
+				_block_data.erase(e.pos)
 		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit)
 		if _portal != null:
 			_portal.wake_around(e.pos)

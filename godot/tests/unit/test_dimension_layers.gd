@@ -618,17 +618,27 @@ func test_detached_break_rechecks_support() -> void:
 	Mc.clock._tick()
 	assert_true(Mc.world.get_block(Vector3i(8, 70, 8)).is_air(), "仍无支撑 → 火把被移除")
 
-func test_piston_rescue_guarded_by_layer() -> void:
+func test_piston_moved_data_settles_at_once_and_follows_layer() -> void:
 	_fast()
 	Mc.world._begin(SEED)
 	_empty_chunk(0, 0)
-	var pos := Vector3i(8, 70, 8)
-	Mc.world.edit(pos, Mc.blocks.state(&"minecraft:stone"), &"generation")
-	var entry := {"pos": pos, "def": &"minecraft:stone", "data": {"head": true}}
-	_Piston._rescue([entry], &"nether")
-	assert_eq(Mc.world.get_block_data(pos), {}, "层不符：不写入方块数据")
-	_Piston._rescue([entry], &"overworld")
-	assert_eq(Mc.world.get_block_data(pos), {"head": true}, "层相符：写入")
+	var piston := Vector3i(7, 70, 8)
+	var src := Vector3i(9, 70, 8)
+	var dst := Vector3i(8, 70, 8)
+	Mc.world.edit(piston, Mc.blocks.state(&"minecraft:sticky_piston", {&"facing": "east"}), &"generation")
+	Mc.world.edit(src, Mc.blocks.state(&"minecraft:stone"), &"generation")
+	Mc.world.set_block_data(src, {"k": 1})
+	assert_true(bool(_Piston.retract(piston, Vector3i(1, 0, 0), true).ok), "粘性回拉")
+	Mc.clock._tick()
+	assert_eq(Mc.world.get_block(dst).def_id, &"minecraft:stone", "回拉当刻结算后石块到位")
+	assert_eq(Mc.world.get_block_data(dst), {"k": 1}, "回拉当刻结算后数据已在，不靠延迟回调")
+	assert_true(Mc.world.switch_layer(&"nether"), "切下界")
+	assert_eq(Mc.world.get_block_data(dst), {}, "下界同名坐标没有这份数据")
+	assert_true(Mc.world.switch_layer(&"overworld"), "切回主世界")
+	assert_eq(Mc.world.get_block_data(dst), {"k": 1}, "切回后数据仍在")
+	for i in range(3):
+		Mc.clock._tick()
+	assert_eq(Mc.world.get_block_data(dst), {"k": 1}, "之后的刻里没有回调再改写这份数据")
 
 func test_streamer_relayers_views_with_game() -> void:
 	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0})

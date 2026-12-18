@@ -2736,3 +2736,41 @@ interface: 无变化
 ---
 
 归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。
+
+## 增量模块说明（2026-12-18：活塞移动走 `moved` 原因——结算通知、方块数据归属与粘性活塞短脉冲）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「活塞移动：被推入相邻区块的方块随存档保留」一节。公开面零新增：没有新的公开成员、事件或钩子（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56）；`McWorld.edit()` 的 `cause` 取值集合多一个 `moved`，API 侧见 [engine-api](engine-api-v0.1.md) v0.1.29 行。新增 1 个 `rule` 键 `piston_move_ticks`（vanilla 2，零包 0）。
+
+### `godot/mc_engine/public/mc_world.gd`（结算：方块数据的擦除按格子看最终状态）
+
+职责：`_flush_edits` 擦方块数据的规则从「逐笔看新旧方块是否不同」改成「同一批里每格只判一次、看这一格结算后的最终状态」：最终是空气就擦；否则最初的老方块与最终方块不同、并且这一批里没有 `moved` 写入落在这格，才擦。被活塞移动的方块带着数据落到新位置（`moved` 写入，紧接着写回数据），不会再被同一批里更早的那笔「收活塞头」（`pack`，活塞头变空气）擦掉。其余结算步骤不变：`moved` 与 `pack` 同路（发 `block_edited`、通知六邻、唤醒红石 / 传送门 / Boss / 酿造 / 流体），只是不走掉落、`block_broken`、耐久那三段（那三段仍只属于 player_break / entity / explosion）。`edit()` 本身没改：`generation` 之外的任何原因都会置 `modified` / `save_dirty`、标脏、入待结算队列；`generation` 从此只在生成期使用。
+
+interface: 无变化（`_flush_edits` 内部）。
+
+依赖: 不变。
+
+可测性: headless GUT `tests/unit/test_piston_engine.gd`（`test_moved_blocks_emit_events_and_neighbor_updates_without_drops`、`test_pull_keeps_block_data_when_head_removal_settles_first`、`test_moved_block_crossing_section_marks_mesh_and_queues_light`、`test_push_into_next_chunk_marks_modified_and_survives_save_load`）。
+
+禁止事项: 不给任何原因加「免通知」的分支——需要「不结算掉落但要通知」的语义时用 `moved`，不要再借用 `generation`；擦除规则只认最终状态与本批的 `moved` 落点，不按写入先后猜。
+
+### `godot/mc_engine/internal/piston_engine.gd`（移动统一走 `moved`）
+
+职责：`_execute` 里落位与腾空两种写入一律用 `moved`；源格的数据在腾空时当场清掉（数据跟着方块走）。删除了「延迟两拍把数据补写回去」的 `_rescue_later` / `_rescue`（它们存在只是因为旧结算会把回拉的数据擦掉），也删除了活塞头格上无人读取的 `head: true` 标记（统一走正常结算后，腾空那一笔本来就会把这一格的数据擦掉，留着只会让用例去断言一个不存在的约定）。`retract` 的 `short_pulse` 参数此前没有任何调用方传入，现在由红石运行期按 `piston_move_ticks` 判定后传入。
+
+interface: 不变（`extend` / `retract` / `resolve_push` 签名未动）。
+
+依赖: 不变。
+
+可测性: `tests/unit/test_piston_engine.gd` 既有 11 例 + 新增 4 例；其中 4 处原先断言 `head` 标记的断言改为断言活塞头格无数据。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（粘性活塞短脉冲）
+
+职责：`_extend` 记下每根活塞伸出的那一刻（内存表 `_extend_tick`，`clear()` 与方块被移除时清）；`_retract` 时若「收回被求值的时刻减去伸出的时刻」不超过 `rule("piston_move_ticks")`，按短脉冲处理——粘性活塞收回但不回拉，方块留在前方（原版的吐块）。本引擎的唤醒固定晚一刻（拉杆的改态在刻末结算时才唤醒邻居、下一刻才求值），所以用「不超过」而不是「小于」：拉杆通电约一刻就断电时，收回落在伸出后第 1–2 刻，都算伸出过程中。零包下该键为 0，判定恒假，行为与此前相同。
+
+interface: 内部 `_piston` / `_extend` / `_retract` 多一个 `now` 参数（无 class_name，不出现在公开面）。
+
+可测性: `tests/unit/test_redstone_live.gd::test_sticky_piston_one_tick_pulse_leaves_block_in_front`（真实刻循环：伸出当刻断电则方块留在前方；同布景多带电几刻则回拉；收回后再通电，活塞头只伸进空出的那一格）。
+
+### 测试资产
+
+`test_piston_engine.gd` 11 → 15 例：新增跨区块推入加存读档往返、`moved` 事件与邻居更新、跨区段的网格脏标记与光照入队（调度器 / 流式器用测试替身）、回拉数据保留。该脚本从此读写共享存档目录的 23 号槽，已登记进 `test/mc-engine/godot-headless.test.js` 的 `SHARED_USER_DIR`。`test_redstone_live.gd` 14 → 17 例：新增短脉冲吐块、被推到悬空处的沙下落、真实刻循环上的回拉数据保留与 `moved` 事件。沙下落用例推两格（石头在前、沙在后），让沙不与活塞头相邻——只推一格时，放活塞头的那笔 `pack` 编辑会顺带通知到沙，暴露不出旧缺陷。

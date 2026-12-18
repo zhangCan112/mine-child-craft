@@ -3,6 +3,10 @@ extends GutTest
 const Piston := preload("res://mc_engine/internal/piston_engine.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _LightEngine := preload("res://mc_engine/internal/light_engine.gd")
+
+const ITEM_ENTITY: StringName = &"mc:item"
 
 const PACK: StringName = &"test:piston"
 const PISTON: StringName = &"test:p_piston"
@@ -20,16 +24,44 @@ const P: Vector3i = Vector3i(1, 1, 4)
 const HEAD: Vector3i = Vector3i(2, 1, 4)
 const ROW_Y: int = 1
 const ROW_Z: int = 4
+const UP: Vector3i = Vector3i(0, 1, 0)
+const SLOT: int = 23
+const MOVED: StringName = &"moved"
+
+class SchedDouble extends RefCounted:
+	var keys: Array[String] = []
+
+	func push(_lane: int, key: String, _job: Callable, _pri: int = 0) -> void:
+		keys.append(key)
+
+class StreamerDouble extends RefCounted:
+	func _light_job(_cx: int, _cz: int) -> void:
+		pass
+
+	func _block_light_job(_cx: int, _cz: int) -> void:
+		pass
+
+	func _mesh_job(_cx: int, _cz: int, _sy: int) -> void:
+		pass
 
 var _rule_handles: Array[int] = []
+var _prev_scheduler = null
+var _prev_streamer = null
 
 func before_each() -> void:
+	_prev_scheduler = Mc.world._scheduler
+	_prev_streamer = Mc.world._streamer
+	Mc.world._scheduler = null
+	Mc.world._streamer = null
 	_register_blocks()
 
 func after_each() -> void:
 	for h in _rule_handles:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
+	Mc.world._scheduler = _prev_scheduler
+	Mc.world._streamer = _prev_streamer
+	_clear_saved_slot()
 	_WorldReset.reset_all(self)
 	Mc.blocks._rollback(PACK)
 
@@ -107,7 +139,7 @@ func test_extend_push_twelve_with_block_data() -> void:
 		assert_eq(int(Mc.world.get_block_data(tgt).get("k", -1)), 2 + i,
 			"block_data 随迁 %d" % i)
 	assert_eq(Mc.world.get_block(HEAD).def_id, &"", "活塞头格变空气")
-	assert_eq(Mc.world.get_block_data(HEAD), {"head": true}, "活塞头标记写入")
+	assert_eq(Mc.world.get_block_data(HEAD), {}, "活塞头格无数据")
 	assert_eq(Mc.world.get_block_data(Vector3i(15, ROW_Y, ROW_Z)), {}, "界外格未写")
 	assert_eq(bool(Mc.world.get_block_data(P).get("extended", false)), true, "extended 置位")
 	_flush()
@@ -116,7 +148,7 @@ func test_extend_push_twelve_with_block_data() -> void:
 		assert_eq(Mc.world.get_block(tgt).def_id, STONE, "推进 1 刻后方块保留 %d" % i)
 		assert_eq(int(Mc.world.get_block_data(tgt).get("k", -1)), 2 + i,
 			"推进 1 刻后 block_data 保留 %d" % i)
-	assert_eq(Mc.world.get_block_data(HEAD), {"head": true}, "推进 1 刻后头标记保留")
+	assert_eq(Mc.world.get_block_data(HEAD), {}, "推进 1 刻后活塞头格仍无数据")
 	assert_eq(bool(Mc.world.get_block_data(P).get("extended", false)), true,
 		"推进 1 刻后 extended 保留")
 
@@ -194,10 +226,10 @@ func test_crush_replaceable_and_attached() -> void:
 	assert_eq(int(res2.moved), 3, "火把压毁 moved = 3")
 	assert_eq(Mc.world.get_block(soft).def_id, STONE, "石头顶入火把格")
 	assert_eq(Mc.world.get_block_data(soft), {}, "火把数据清除")
-	assert_eq(Mc.world.get_block_data(HEAD), {"head": true}, "活塞头标记写入")
+	assert_eq(Mc.world.get_block_data(HEAD), {}, "活塞头格无数据")
 	assert_eq(bool(Mc.world.get_block_data(P).get("extended", false)), true, "extended 置位")
 	_flush()
-	assert_eq(Mc.world.get_block_data(HEAD), {"head": true}, "推进 1 刻后头标记保留")
+	assert_eq(Mc.world.get_block_data(HEAD), {}, "推进 1 刻后活塞头格仍无数据")
 	assert_eq(Mc.world.get_block(soft).def_id, STONE, "推进 1 刻后石头保留")
 
 func test_sticky_retract_pulls_block() -> void:
@@ -337,3 +369,118 @@ func test_zero_pack_rejects_without_world_changes() -> void:
 	_flush()
 	assert_eq(Mc.world.get_block(HEAD).def_id, STONE, "推进 1 刻后仍原位")
 	assert_eq(Mc.world.get_block_data(P), {}, "推进 1 刻后活塞仍无数据")
+
+func _put_two_columns() -> void:
+	var near := ColumnScript.new(0, 0)
+	near.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, near)
+	var far := ColumnScript.new(1, 0)
+	far.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i(1, 0), far)
+
+func _clear_saved_slot() -> void:
+	if Mc.save != null and Mc.save.has(SLOT):
+		Mc.save.delete(SLOT)
+
+func _count_items() -> int:
+	var n := 0
+	for ent in Mc.entities.all():
+		if ent != null and is_instance_valid(ent) and ent.def != null and ent.def.id == ITEM_ENTITY:
+			n += 1
+	return n
+
+func test_push_into_next_chunk_marks_modified_and_survives_save_load() -> void:
+	Mc.world._begin(1)
+	_put_two_columns()
+	_set_rules({"piston_push_limit": 12})
+	var piston: Vector3i = Vector3i(14, ROW_Y, ROW_Z)
+	var src: Vector3i = piston + DIR
+	var dst: Vector3i = piston + DIR * 2
+	_place(piston, PISTON)
+	_place(src, STONE)
+	Mc.world.set_block_data(src, {"k": 5})
+	var far = Mc.world._column_at(Vector2i(1, 0))
+	far.modified = false
+	far.save_dirty = false
+	var res := Piston.extend(piston, DIR)
+	assert_true(bool(res.ok), "推入相邻区块成功")
+	assert_eq(Mc.world.get_block(dst).def_id, STONE, "方块落到相邻区块")
+	assert_true(bool(far.modified), "目标列标记为已改动")
+	assert_true(bool(far.save_dirty), "目标列标记为待保存")
+	_flush()
+	assert_true(bool(far.modified), "结算后目标列仍是已改动")
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "存档完成")
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "读档")
+	assert_eq(Mc.world.get_block(dst).def_id, STONE, "读档后被推入相邻区块的方块还在")
+	assert_eq(Mc.world.get_block_data(dst).get("k", -1), 5, "读档后方块数据还在")
+	assert_eq(Mc.world.get_block(src).def_id, &"", "读档后原格是空气")
+
+func test_moved_blocks_emit_events_and_neighbor_updates_without_drops() -> void:
+	_put_column()
+	_set_rules({"piston_push_limit": 12})
+	_place(P, PISTON)
+	_place(HEAD, STONE)
+	var causes: Dictionary = {}
+	var broken: Array[int] = [0]
+	var subs: Array[int] = []
+	subs.append(Mc.events.on(&"block_edited", func(pos: Vector3i, _old, _new, cause: StringName) -> void:
+		causes[pos] = cause))
+	subs.append(Mc.events.on(&"block_broken", func(_pos, _state, _player) -> void:
+		broken[0] += 1))
+	var res := Piston.extend(P, DIR)
+	assert_true(bool(res.ok), "推动成功")
+	_flush()
+	for id in subs:
+		Mc.events.off(id)
+	assert_eq(causes.get(HEAD, &""), MOVED, "腾空的格子以 moved 原因发 block_edited")
+	assert_eq(causes.get(HEAD + DIR, &""), MOVED, "被推到位的格子以 moved 原因发 block_edited")
+	assert_eq(broken[0], 0, "被推的方块不发 block_broken")
+	assert_gt(Mc.world._block_updates._queue.size(), 0, "被推的方块触发邻居更新入队")
+	assert_eq(_count_items(), 0, "被推的方块不掉落")
+
+func test_moved_block_crossing_section_marks_mesh_and_queues_light() -> void:
+	_put_column()
+	_set_rules({"piston_push_limit": 12})
+	var piston: Vector3i = Vector3i(1, 14, ROW_Z)
+	var src: Vector3i = piston + UP
+	var dst: Vector3i = src + UP
+	_place(piston, PISTON)
+	_place(src, STONE)
+	var sched := SchedDouble.new()
+	var streamer := StreamerDouble.new()
+	Mc.world._scheduler = sched
+	Mc.world._streamer = streamer
+	var res := Piston.extend(piston, UP)
+	assert_true(bool(res.ok), "向上推成功")
+	Mc.world._scheduler = null
+	Mc.world._streamer = null
+	assert_eq(Mc.world.get_block(dst).def_id, STONE, "方块进入上一区段")
+	var col = Mc.world._column_at(Vector2i.ZERO)
+	var sy_lo: int = _Topo.section_of(src.y)
+	var sy_hi: int = _Topo.section_of(dst.y)
+	assert_eq(sy_hi - sy_lo, 1, "前置：跨了一个区段")
+	assert_true(bool(col.section_at(sy_hi).dirty_mesh), "目标区段标记重建网格")
+	assert_true(bool(col.section_at(sy_lo).dirty_mesh), "来源区段标记重建网格")
+	assert_true(sched.keys.has("light:0,0"), "编辑进入光照重算队列")
+	var xz: int = (dst.x & 15) + 16 * (dst.z & 15)
+	assert_eq(int(col.heightmap[xz]), 0, "前置：高度图尚未更新")
+	_LightEngine.sky_recolumn(Mc.world, col, dst.x & 15, dst.z & 15)
+	assert_eq(int(col.heightmap[xz]), dst.y + 1, "光照重算后高度图随编辑更新")
+
+func test_pull_keeps_block_data_when_head_removal_settles_first() -> void:
+	_put_column()
+	_set_rules({"piston_push_limit": 12})
+	_place(P, PISTON)
+	assert_true(bool(Piston.extend(P, DIR).ok), "前置：空推伸出")
+	var src: Vector3i = P + DIR * 2
+	_place(src, STONE)
+	Mc.world.set_block_data(src, {"note": "x"})
+	_place(HEAD, BEDROCK)
+	assert_true(Mc.world.edit(HEAD, McBlockState.new(), &"pack"), "前置：收头")
+	assert_true(bool(Piston.retract(P, DIR, true).ok), "回拉")
+	_flush()
+	assert_eq(Mc.world.get_block(HEAD).def_id, STONE, "结算 1 刻后石块在活塞头格")
+	assert_eq(Mc.world.get_block_data(HEAD), {"note": "x"}, "结算 1 刻后回拉方块的数据仍在")
+	assert_eq(Mc.world.get_block_data(src), {}, "原格数据清空")

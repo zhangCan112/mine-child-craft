@@ -32,6 +32,7 @@ var _active: Dictionary = {}
 var _order: Array[Vector3i] = []
 var _cursor: int = 0
 var _was_powered: Dictionary = {}
+var _extend_tick: Dictionary = {}
 var _scan_queue: Array[Vector2i] = []
 var _detectors: Dictionary = {}
 var _seen: Dictionary = {}
@@ -55,6 +56,7 @@ func clear() -> void:
 	_order.clear()
 	_cursor = 0
 	_was_powered.clear()
+	_extend_tick.clear()
 	_scan_queue.clear()
 	_detectors.clear()
 	_seen.clear()
@@ -342,6 +344,7 @@ func _eval(pos: Vector3i, now: int) -> void:
 	if st == null:
 		_forget(pos)
 		_seen.erase(pos)
+		_extend_tick.erase(pos)
 		_register(pos, false)
 		_notice_observers(pos, now)
 		return
@@ -366,7 +369,7 @@ func _eval(pos: Vector3i, now: int) -> void:
 		&"observer":
 			_seen[pos] = _sig(pos - _Redstone._facing(st, data))
 		&"piston":
-			_piston(pos, st, data)
+			_piston(pos, st, data, now)
 		&"container":
 			_remember(pos)
 		&"rail":
@@ -478,7 +481,7 @@ func _button_apply(pos: Vector3i) -> void:
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"powered", false)
 
-func _piston(pos: Vector3i, st: McBlockState, data: Dictionary) -> void:
+func _piston(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
 	var kind := _piston_kind(st.def())
 	var dir := facing_dir(st)
 	var head := pos + dir
@@ -487,14 +490,15 @@ func _piston(pos: Vector3i, st: McBlockState, data: Dictionary) -> void:
 	if powered == extended:
 		return
 	if powered:
-		_extend(pos, st, dir, kind)
+		_extend(pos, st, dir, kind, now)
 	else:
-		_retract(pos, st, dir, head)
+		_retract(pos, st, dir, head, now)
 
-func _extend(pos: Vector3i, st: McBlockState, dir: Vector3i, kind: StringName) -> void:
+func _extend(pos: Vector3i, st: McBlockState, dir: Vector3i, kind: StringName, now: int) -> void:
 	var res := _Piston.extend(pos, dir, kind == "sticky")
 	if not bool(res.get("ok", false)):
 		return
+	_extend_tick[pos] = now
 	var head := pos + dir
 	var head_id := _rule_id(&"redstone_piston_head")
 	if head_id != &"" and Mc.blocks.has(head_id):
@@ -504,12 +508,15 @@ func _extend(pos: Vector3i, st: McBlockState, dir: Vector3i, kind: StringName) -
 	_set_prop(pos, st, &"extended", true)
 	wake_around(head)
 
-func _retract(pos: Vector3i, st: McBlockState, dir: Vector3i, head: Vector3i) -> void:
+func _retract(pos: Vector3i, st: McBlockState, dir: Vector3i, head: Vector3i, now: int) -> void:
 	var hst := _state(head)
 	var head_id := _rule_id(&"redstone_piston_head")
 	if hst != null and head_id != &"" and hst.def_id == head_id:
 		_world.edit(head, McBlockState.new(), &"pack")
-	_Piston.retract(pos, dir, _piston_kind(st.def()) == "sticky")
+	var short_pulse: bool = _extend_tick.has(pos) and now - int(_extend_tick[pos]) \
+			<= maxi(int(_Rule.value(&"piston_move_ticks")), 0)
+	_extend_tick.erase(pos)
+	_Piston.retract(pos, dir, _piston_kind(st.def()) == "sticky", short_pulse)
 	_set_prop(pos, st, &"extended", false)
 	wake_around(head)
 
