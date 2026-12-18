@@ -589,6 +589,10 @@
     "minecraft:beach": {"passive": {"minecraft:turtle": 5}}
   },
   "save_compression": true,
+  "save_retry_ticks": 200,
+  "save_failed_message": "保存失败！世界还开着，请稍后再试一次。",
+  "save_enter_failed_message": "这个存档读不出来，没有进入，原文件已保留。",
+  "save_damaged_label": "已损坏",
   "nav_hazard_tags": {"danger": ["minecraft:fire", "minecraft:cactus"], "avoid_fluid_emission": true},
   "nav_3d_enabled": true,
   "door_opener_entities": ["minecraft:villager", "minecraft:zombie", "minecraft:zombie_villager"],

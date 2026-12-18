@@ -102,6 +102,42 @@ func test_export_selected_slot2() -> void:
 	assert_eq(names.size(), 1, "仅导出一个 zip")
 	assert_true(String(names[0]).begins_with("slot2_"), "导出文件名前缀 slot2_（真选槽导出）")
 
+func test_corrupt_slot_shows_notice() -> void:
+	_write_slot(1, "Alpha")
+	DirAccess.make_dir_recursive_absolute(_Format.slot_dir(2))
+	var f := FileAccess.open(_Format.meta_path(2), FileAccess.WRITE)
+	f.store_string("{\"format\":2,\"trunc")
+	f.close()
+	var s := await _spawn()
+	s.bind(null)
+	assert_eq(Mc.save.list().size(), 2, "坏档也进 list")
+	var slot_list: ItemList = s.get_node("PanelMain/SlotList")
+	assert_eq(slot_list.item_count, 2, "SlotList 列出坏档")
+	assert_true(String(slot_list.get_item_text(1)).contains("2"), "第 1 项是槽 2")
+	var notice: Label = s.get_node("PanelMain/Notice")
+	assert_eq(notice.text, "", "没选坏档时无提示")
+	s._on_slot_selected(1)
+	assert_eq(s._selected_slot, 2, "坏档可选中")
+	assert_ne(notice.text, "", "选中坏档即提示")
+	assert_true(s.get_node("PanelMain/BtnPlay").disabled, "坏档 Play 禁用")
+	assert_false(s.get_node("PanelMain/BtnDelete").disabled, "坏档仍可删除")
+	assert_false(s.get_node("PanelMain/BtnExport").disabled, "坏档仍可导出")
+	s._on_slot_selected(0)
+	assert_eq(notice.text, "", "选回好档提示消失")
+	assert_false(s.get_node("PanelMain/BtnPlay").disabled, "好档 Play 启用")
+	s._request_start({"save_slot": 2})
+	assert_true(s._starting, "开局期间进入等待")
+	assert_true(s.get_node("PanelMain/BtnNew").disabled, "开局期间不能新建")
+	var guard := 0
+	while guard < 60 and s._starting:
+		guard += 1
+		await get_tree().process_frame
+	assert_false(s._starting, "开局失败后恢复")
+	assert_null(Mc.game.player, "绕过按钮直接请求坏档 → 玩家未生成")
+	assert_ne(notice.text, "", "开局失败后标题屏有提示")
+	assert_eq(slot_list.item_count, 2, "标题屏留在原处")
+	assert_false(s.get_node("PanelMain/BtnNew").disabled, "恢复后可新建")
+
 func test_no_frame_callbacks() -> void:
 	var src := FileAccess.get_file_as_string("res://mc_engine/internal/hud/hud_title.gd")
 	assert_gt(src.length(), 0, "脚本可读")

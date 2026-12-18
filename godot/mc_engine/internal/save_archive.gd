@@ -23,7 +23,7 @@ static func export_slot_bytes(slot: int) -> PackedByteArray:
 
 static func next_free_slot() -> int:
 	var n := 1
-	while FileAccess.file_exists(_Format.meta_path(n)):
+	while FileAccess.file_exists(_Format.meta_path(n)) or _Format.slot_occupied(n):
 		n += 1
 	return n
 

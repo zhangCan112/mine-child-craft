@@ -39,6 +39,8 @@ func _enter(opts: Dictionary = {}) -> void:
 	loading.start(sig, radius)
 	await loading.finished
 	_entering = false
+	if Mc.game.player == null or not is_instance_valid(Mc.game.player):
+		_open_title()
 
 func _on_world_started(_seed: int, _slot: int) -> void:
 	_close_title()

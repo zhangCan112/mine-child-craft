@@ -53,6 +53,7 @@ func _ready() -> void:
 	Mc.clock.tick.connect(_on_tick)
 	Mc.events.on(&"player_died", _on_player_died)
 	Mc.events.on(&"player_respawned", _on_player_respawned)
+	Mc.events.on(&"mc:hud_close_all", _close_all)
 
 func _exit_tree() -> void:
 	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):

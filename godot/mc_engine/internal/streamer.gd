@@ -11,6 +11,7 @@ const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
 const _StructureEngine := preload("res://mc_engine/internal/structure_engine.gd")
 const _FrameScheduler := preload("res://mc_engine/internal/frame_scheduler.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
 const _BiomeBlend := preload("res://mc_engine/internal/biome_blend.gd")
 
 const _MAX_INFLIGHT := 16
@@ -35,6 +36,8 @@ var _pending_secs: Dictionary = {}
 var _light_retried: Dictionary = {}
 
 var _nlit_retried: Dictionary = {}
+
+var _unload_hold: Dictionary = {}
 
 var _executor: Callable = Callable()
 
@@ -101,6 +104,7 @@ func teardown() -> void:
 	ChunkView.clear_pending()
 	_light_retried.clear()
 	_nlit_retried.clear()
+	_unload_hold.clear()
 	_has_center = false
 
 func _exit_tree() -> void:
@@ -142,13 +146,17 @@ func _process(_delta: float) -> void:
 		return
 	var lim: int = _radius + 2
 	var pushed: int = 0
+	var now: int = Mc.clock.tick_count
 	for c: Vector2i in _world._columns.keys():
 		if pushed >= 4:
 			break
-		if maxi(absi(c.x - _center.x), absi(c.y - _center.y)) > lim:
+		if maxi(absi(c.x - _center.x), absi(c.y - _center.y)) > lim and not _on_hold(c, now):
 			var key := "unload:%d,%d" % [c.x, c.y]
 			_sched.push(_sched._LANE_EDIT, key, _do_unload.bind(c.x, c.y))
 			pushed += 1
+
+func _on_hold(c: Vector2i, now: int) -> bool:
+	return int(_unload_hold.get(c, -1)) > now
 
 func _drain_mesh_tasks() -> void:
 	if _mesh_tasks.is_empty():
@@ -858,13 +866,16 @@ func _notify_ready(c: Vector2i, col) -> void:
 
 func _do_unload(cx: int, cz: int) -> void:
 	var c := Vector2i(cx, cz)
+	var col = _world._column_at(c)
+	if col != null and col.modified and Mc.get("save") != null \
+			and not Mc.save._on_unload(col, _world.current_layer()):
+		_unload_hold[c] = Mc.clock.tick_count + _SaveStatus.retry_ticks()
+		return
+	_unload_hold.erase(c)
 	for sy in range(Column._SECTION_COUNT):
 		_bump_ver(c, sy)
-	var col = _world._column_at(c)
 	if col == null:
 		return
-	if col.modified and Mc.get("save") != null:
-		Mc.save._on_unload(col, _world.current_layer())
 	var view = _views.get(c)
 	if view != null and is_instance_valid(view):
 		view.free()

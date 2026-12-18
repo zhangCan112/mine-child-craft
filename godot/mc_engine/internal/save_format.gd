@@ -2,6 +2,7 @@ extends RefCounted
 
 const _FORMAT: int = 2
 const _ROOT: StringName = &"overworld"
+const _TMP: String = ".tmp"
 
 static func is_supported(fmt: int) -> bool:
 	return fmt >= 1 and fmt <= _FORMAT
@@ -44,26 +45,60 @@ static func parse_chunk_name(f: String) -> Dictionary:
 		return {}
 	return {"layer": layer, "cx": int(parts[0]), "cz": int(parts[1])}
 
+static func tmp_path(path: String) -> String:
+	return path + _TMP
+
+static func has_committed(path: String) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(tmp_path(path))
+
+static func slot_occupied(slot: int) -> bool:
+	var dir := slot_dir(slot)
+	return DirAccess.dir_exists_absolute(dir) and not DirAccess.get_files_at(dir).is_empty()
+
+static func committed_files(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var names := DirAccess.get_files_at(dir)
+	for f: String in names:
+		var name := f
+		if name.ends_with(_TMP):
+			name = name.trim_suffix(_TMP)
+			if names.has(name):
+				continue
+		out.append(name)
+	return out
+
 static func write_json(path: String, dict: Dictionary) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var tmp := tmp_path(path)
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(dict))
+	f.flush()
+	var err := f.get_error()
 	f.close()
-	return true
+	if err != OK:
+		DirAccess.remove_absolute(tmp)
+		return false
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 static func read_json(path: String) -> Dictionary:
+	var data: Variant = _parse_file(path)
+	if data == null:
+		data = _parse_file(tmp_path(path))
+	return data if data is Dictionary else {}
+
+static func _parse_file(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
-		return {}
+		return null
 	var text := FileAccess.get_file_as_string(path)
 	if text.is_empty():
 		return {}
 	var parser := JSON.new()
 	if parser.parse(text) != OK:
-		return {}
+		return null
 	var parsed: Variant = parser.get_data()
 	if not (parsed is Dictionary):
-		return {}
+		return null
 	return parsed
 
 static func remove_slot(slot: int) -> bool:

@@ -115,7 +115,8 @@
       "10": "零包结构缺省（item_name_hold_ticks），非原版数（票 W3-02 契约 5）",
       "1.1": "零包缺省 crit_charge_mult > 1.0 ⇒ mult ≤ 1 永不暴击（票 W8-03 契约 6，非原版数）",
       "120": "零包缺省 sky_day_color / sky_night_color 红 = 120（day.tres 白天蓝 0.47×255；两色相等 ⇒ 零包天空不随时间变，票 G-02 契约 ②）",
-      "167": "零包缺省 sky_day_color / sky_night_color 绿 = 167（day.tres 白天蓝 0.65×255，票 G-02 契约 ②）"
+      "167": "零包缺省 sky_day_color / sky_night_color 绿 = 167（day.tres 白天蓝 0.65×255，票 G-02 契约 ②）",
+      "200": "零包缺省 save_retry_ticks = 落盘失败后的重试间隔与提示节流（刻），引擎结构缺省非原版数（v0.1.23）"
     },
     "godot/mc_engine/internal/combat.gd": {
       "0.0": "表缺省水平零击退 / 偏差零点（同 rule_defaults 零包缺省口径，票 W8-03 契约 1）",
@@ -253,6 +254,9 @@
       "0.0": "零包早退 cutoff ≤ 0 / f 钳位 / 表缺省 0.0（票 W8-02，非玩法数值）",
       "0.01": "退化距离阈值（< 0.01 格跳过射线，防除零，结构阈值）",
       "28": "1 << 28 哨兵格坐标（永不相等的初始 last，票 W8-02）"
+    },
+    "godot/mc_engine/internal/save_status.gd": {
+      "5.0": "存档失败提示的停留秒数 = Mc.hud.toast 的 seconds 实参（HUD 展示常量，同 mc_hud.gd 的 toast 缺省 2.0 口径，非玩法数值；v0.1.23）"
     }
   },
   "allow_marker": "# t3:allow"

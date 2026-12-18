@@ -220,6 +220,30 @@ func test_play_scene_title_play_resumes_selected_slot() -> void:
 	_assert_xz(p.global_position, pos_c, "再次读档")
 	assert_eq(_slot_tick(2), after, "saved_tick 保持最新")
 
+func test_play_scene_corrupt_slot_returns_to_title() -> void:
+	await Mc.game.end_world(false)
+	await get_tree().process_frame
+	DirAccess.make_dir_recursive_absolute("user://mc/slot1/")
+	var f := FileAccess.open("user://mc/slot1/meta.json", FileAccess.WRITE)
+	f.store_string("{\"format\":2,\"trunc")
+	f.close()
+	var before := FileAccess.get_file_as_string("user://mc/slot1/meta.json")
+	_play._enter({"seed": 1, "save_slot": 1})
+	assert_true(_play._entering, "进入流程已启动")
+	var guard := 0
+	while guard < 300 and _play._entering:
+		guard += 1
+		await get_tree().process_frame
+	assert_false(_play._entering, "进入流程已结束")
+	assert_null(Mc.game.player, "坏档不生成玩家")
+	var title := _title_screen()
+	assert_not_null(title, "回到标题屏")
+	if title != null:
+		var notice: Label = title.get_node("PanelMain/Notice")
+		assert_ne(notice.text, "", "标题屏提示存档读不出")
+	assert_eq(Mc.game._current_slot, -1, "未绑槽号")
+	assert_eq(FileAccess.get_file_as_string("user://mc/slot1/meta.json"), before, "原文件未被改写")
+
 func _stand_pos(x: int, z: int) -> Vector3:
 	for y in range(100, -60, -1):
 		var st := Mc.world.get_block(Vector3i(x, y, z))

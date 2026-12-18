@@ -3,11 +3,14 @@ extends Control
 signal start_requested(opts: Dictionary)
 
 const _Archive := preload("res://mc_engine/internal/save_archive.gd")
+const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
 
 var screen_id: StringName = &"title"
 var _selected_slot: int = -1
 var _slot_ids: Array[int] = []
+var _slot_damaged: Array[bool] = []
 var _import_sub: int = -1
+var _starting: bool = false
 
 @onready var _panel_main: Control = $PanelMain
 @onready var _notice: Label = $PanelMain/Notice
@@ -15,6 +18,8 @@ var _import_sub: int = -1
 @onready var _btn_play: Button = $PanelMain/BtnPlay
 @onready var _btn_delete: Button = $PanelMain/BtnDelete
 @onready var _btn_export: Button = $PanelMain/BtnExport
+@onready var _btn_new: Button = $PanelMain/BtnNew
+@onready var _btn_import: Button = $PanelMain/BtnImport
 @onready var _panel_new: Control = $PanelNew
 @onready var _seed_edit: LineEdit = $PanelNew/SeedEdit
 @onready var _mode_select: OptionButton = $PanelNew/ModeSelect
@@ -42,13 +47,13 @@ func bind(_model = null) -> void:
 		_import_sub = Mc.events.on(&"mc:import_finished", _on_import_finished)
 	_panel_main.visible = true
 	_panel_new.visible = false
+	_starting = false
 	_refresh()
-	if not Mc.save.persistence_reliable:
-		_notice.text = "Storage is not persistent. Export your saves!"
 
 func unbind() -> void:
 	_selected_slot = -1
 	_slot_ids.clear()
+	_slot_damaged.clear()
 	if _import_sub >= 0 and Mc.events != null:
 		Mc.events.off(_import_sub)
 		_import_sub = -1
@@ -59,22 +64,44 @@ func _refresh() -> void:
 	var keep := _selected_slot
 	_slot_list.clear()
 	_slot_ids.clear()
+	_slot_damaged.clear()
 	for entry: Dictionary in Mc.save.list():
 		var slot := int(entry.get("slot", -1))
+		var damaged := bool(entry.get("damaged", false))
 		_slot_ids.append(slot)
-		_slot_list.add_item("%d  %s  %d" % [slot, String(entry.get("label", "")),
-			int(entry.get("saved_tick", 0))])
+		_slot_damaged.append(damaged)
+		if damaged:
+			_slot_list.add_item("%d  %s" % [slot, _SaveStatus.damaged_label()])
+		else:
+			_slot_list.add_item("%d  %s  %d" % [slot, String(entry.get("label", "")),
+				int(entry.get("saved_tick", 0))])
 	_selected_slot = -1
 	if _slot_ids.has(keep):
 		_selected_slot = keep
 		_slot_list.select(_slot_ids.find(keep))
 	_update_buttons()
+	if _SaveStatus.take_enter_failed() >= 0:
+		_notice.text = _SaveStatus.enter_failed_text()
+	else:
+		_notice.text = _notice_text()
+
+func _notice_text() -> String:
+	if _is_damaged(_selected_slot):
+		return _SaveStatus.enter_failed_text()
+	if not Mc.save.persistence_reliable:
+		return "Storage is not persistent. Export your saves!"
+	return ""
+
+func _is_damaged(slot: int) -> bool:
+	return slot >= 0 and _slot_ids.has(slot) and _slot_damaged[_slot_ids.find(slot)]
 
 func _update_buttons() -> void:
 	var valid := _selected_slot >= 0
-	_btn_play.disabled = not valid
-	_btn_delete.disabled = not valid
-	_btn_export.disabled = not valid
+	_btn_play.disabled = _starting or not valid or _is_damaged(_selected_slot)
+	_btn_delete.disabled = _starting or not valid
+	_btn_export.disabled = _starting or not valid
+	_btn_new.disabled = _starting
+	_btn_import.disabled = _starting
 
 func _resolve_selection() -> void:
 	if _selected_slot >= 0:
@@ -90,20 +117,29 @@ func _on_slot_selected(idx: int) -> void:
 	if idx >= 0 and idx < _slot_ids.size():
 		_selected_slot = _slot_ids[idx]
 	_update_buttons()
+	_notice.text = _notice_text()
 
 func _request_start(opts: Dictionary) -> void:
 	if start_requested.get_connections().size() > 0:
 		start_requested.emit(opts)
+		return
+	_start_here(opts)
+
+func _start_here(opts: Dictionary) -> void:
+	_starting = true
+	_update_buttons()
+	var ok: bool = await Mc.game.start_world(opts)
+	_starting = false
+	if ok:
+		Mc.hud.close(self)
 	else:
-		Mc.game.start_world(opts)
+		_refresh()
 
 func _on_play_selected() -> void:
 	_resolve_selection()
 	if _selected_slot < 0 or not Mc.save.has(_selected_slot):
 		return
-	var slot := _selected_slot
-	Mc.hud.close(self)
-	_request_start({"save_slot": slot})
+	_request_start({"save_slot": _selected_slot})
 
 func _on_new_world() -> void:
 	_panel_main.visible = false
@@ -123,7 +159,7 @@ func _on_create_world() -> void:
 		seed_val = seed_text.hash()
 	var mode := _mode_select.get_item_text(_mode_select.selected)
 	_panel_new.visible = false
-	Mc.hud.close(self)
+	_panel_main.visible = true
 	_request_start({"seed": seed_val, "save_slot": new_slot, "game_mode": mode})
 
 func _on_delete_selected() -> void:

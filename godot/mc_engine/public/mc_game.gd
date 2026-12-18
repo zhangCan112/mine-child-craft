@@ -8,6 +8,7 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
+const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
 const _PlayerScene := preload("res://mc_engine/public/mc_player.tscn")
 
 var _scheduler = null
@@ -80,13 +81,22 @@ func _do_start(opts: Dictionary, shot) -> void:
 	if ready_radius < 0:
 		ready_radius = mini(2, radius)
 	_ready_radius = clampi(ready_radius, 0, radius)
+	var prev_slot := _current_slot
+	var prev_loaded := _loaded_from_slot
 	_current_slot = slot
 	_ensure_scheduler()
 	var loaded := slot >= 0 and Mc.save != null and Mc.save.has(slot)
 	_loaded_from_slot = loaded
 	_game_mode = StringName(String(opts.get("game_mode", &"survival")))
 	if loaded:
-		Mc.save.load(slot)
+		if not Mc.save.load(slot):
+			push_warning("McGame：slot %d 存档读不出，拒绝进入（原文件保留）" % slot)
+			_current_slot = prev_slot
+			_loaded_from_slot = prev_loaded
+			_SaveStatus.enter_failed(slot)
+			await get_tree().process_frame
+			shot.fail()
+			return
 	else:
 		Mc.world._begin(s)
 	_walk_budget = _scheduler.budget_usec
@@ -241,10 +251,15 @@ func _ensure_spawn_rng() -> RandomNumberGenerator:
 	return _spawn_rng
 
 func _do_end(save: bool, shot) -> void:
+	if Mc.events != null:
+		Mc.events.emit(&"mc:hud_close_all", [])
+	if save and Mc.save != null and _current_slot >= 0:
+		var saved: bool = await Mc.save.save(_current_slot)
+		if not saved:
+			shot.ok(false)
+			return
 	if Mc.hud != null:
 		Mc.hud._on_world_ended()
-	if save and Mc.save != null and _current_slot >= 0:
-		await Mc.save.save(_current_slot)
 	_current_slot = -1
 	_loaded_from_slot = false
 	_has_last_chunk = false

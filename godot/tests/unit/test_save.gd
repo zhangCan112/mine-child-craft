@@ -9,6 +9,8 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Topology := preload("res://mc_engine/internal/world_topology.gd")
 const _Noise := preload("res://packs/vanilla/gen/plains_noise.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const _Format := preload("res://mc_engine/internal/save_format.gd")
+const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
 
 const RADIUS: int = 3
 const SEED: int = 1
@@ -18,10 +20,12 @@ var _p_stored: Array = []
 
 func before_each() -> void:
 	_remove_slot()
+	_SaveStatus.reset()
 	_p_edit.clear()
 	_p_stored.clear()
 
 func after_each() -> void:
+	_SaveStatus.reset()
 	Mc.save._fragments.erase(&"test:frag")
 	Mc.save._frag_owner.erase(&"test:frag")
 	_WorldReset.reset_all(self)
@@ -33,10 +37,19 @@ func _remove_slot() -> void:
 	var dir := "user://mc/"
 	if not DirAccess.dir_exists_absolute(dir):
 		return
+	for f: String in DirAccess.get_files_at(dir):
+		if f.begins_with("slot"):
+			DirAccess.remove_absolute(dir + f)
 	for d: String in DirAccess.get_directories_at(dir):
-		for f: String in DirAccess.get_files_at(dir + d):
-			DirAccess.remove_absolute(dir + d + "/" + f)
+		_remove_tree(dir + d + "/")
 		DirAccess.remove_absolute(dir + d)
+
+func _remove_tree(dir: String) -> void:
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + f)
+	for sub: String in DirAccess.get_directories_at(dir):
+		_remove_tree(dir + sub + "/")
+		DirAccess.remove_absolute(dir + sub)
 
 func _register_gens() -> void:
 	_Fixture.register()
@@ -281,3 +294,227 @@ func test_delete_and_reliable() -> void:
 	assert_false(Mc.save.export_file(), "export_file stub false")
 	assert_false(Mc.save.import_file(), "import_file stub false")
 	assert_true(Mc.save.persistence_reliable, "桌面 persistence_reliable = true")
+
+func _block_slot_dir() -> void:
+	DirAccess.make_dir_recursive_absolute("user://mc/")
+	var f := FileAccess.open("user://mc/slot1", FileAccess.WRITE)
+	assert_not_null(f, "前置：槽路径上放一个普通文件，槽目录建不出来")
+	if f != null:
+		f.store_string("block")
+		f.close()
+
+func _unblock_slot_dir() -> void:
+	DirAccess.remove_absolute("user://mc/slot1")
+
+func _edit_above_spawn() -> Vector3i:
+	var sp := Mc.world.spawn_point
+	var base := _Topology.chunk_of(_Topology.floor_pos(sp))
+	var h: int = Mc.world._column_at(base).heightmap[8 + 16 * 8]
+	var p := Vector3i(base.x * 16 + 8, h + 8, base.y * 16 + 8)
+	assert_true(Mc.world.edit(p, _stone()), "edit 一格")
+	return p
+
+func _spawn_chunk() -> Vector2i:
+	return _Topology.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
+
+func test_corrupt_meta_slot_refuses_to_start() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	_edit_above_spawn()
+	var base := _spawn_chunk()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "save 前置")
+	await Mc.game.end_world(false)
+	var dir := "user://mc/slot1/"
+	var meta := dir + "meta.json"
+	var f := FileAccess.open(meta, FileAccess.WRITE)
+	f.store_string("{\"format\":2,\"trunc")
+	f.close()
+	var meta_before := FileAccess.get_file_as_string(meta)
+	var col_path := dir + "c_%d_%d.json" % [base.x, base.y]
+	assert_true(FileAccess.file_exists(col_path), "前置：列文件在")
+	var col_before := FileAccess.get_file_as_bytes(col_path)
+	var started: Array = []
+	var sub: int = Mc.events.on(&"world_started", func(sd: int, slot: int) -> void:
+		started.append([sd, slot]))
+	var entered: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	Mc.events.off(sub)
+	assert_false(entered, "坏 meta → start_world 返回 false")
+	assert_eq(started, [], "不发 world_started")
+	assert_null(Mc.game.player, "玩家未生成")
+	assert_eq(Mc.game._current_slot, -1, "不绑槽号（自动保存写不进去）")
+	assert_false(Mc.game._loaded_from_slot, "不算读档")
+	assert_true(Mc.world._columns.is_empty(), "没有开成新世界")
+	assert_eq(FileAccess.get_file_as_string(meta), meta_before, "meta 原样保留")
+	assert_eq(FileAccess.get_file_as_bytes(col_path), col_before, "列文件原样保留")
+	var lst := Mc.save.list()
+	assert_eq(lst.size(), 1, "坏档仍在列表里")
+	assert_eq(int(lst[0].slot), 1, "列表项是槽 1")
+	assert_true(bool(lst[0].get("damaged", false)), "列表项标 damaged")
+
+func test_end_world_keeps_world_when_save_fails() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var ended: Array = []
+	var sub: int = Mc.events.on(&"world_ended", func() -> void: ended.append(true))
+	var failed: Array = []
+	var fsub: int = Mc.events.on(&"mc:save_failed", func(slot: int, kind: StringName) -> void:
+		failed.append([slot, kind]))
+	Mc.hud._open_screen(&"pause", null)
+	await get_tree().process_frame
+	assert_eq(Mc.hud._stack.size(), 1, "前置：暂停屏开着")
+	_block_slot_dir()
+	var ok: bool = await Mc.game.end_world(true)
+	Mc.events.off(fsub)
+	assert_push_error("写盘失败", "写失败有错误日志")
+	assert_false(ok, "写盘失败 → end_world 返回 false")
+	assert_eq(ended, [], "不发 world_ended")
+	assert_eq(failed, [[1, &"save"]], "发 mc:save_failed [1, save]")
+	assert_not_null(Mc.game.player, "玩家仍在")
+	assert_eq(Mc.game._current_slot, 1, "槽号保留")
+	assert_eq(Mc.game._radius, RADIUS, "视距保留")
+	var col = Mc.world._column_at(base)
+	assert_not_null(col, "内存里的列还在")
+	assert_true(col.modified, "列仍是已修改")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "改动仍在")
+	assert_gt(Mc.hud._residents.size(), 0, "常驻 HUD 没拆")
+	assert_eq(Mc.hud._stack.size(), 0, "屏幕已关")
+	assert_gt(Mc.hud._toasts.size(), 0, "弹了失败提示")
+	_unblock_slot_dir()
+	var ok2: bool = await Mc.game.end_world(true)
+	Mc.events.off(sub)
+	assert_true(ok2, "解除故障后 end_world 成功")
+	assert_eq(ended, [true], "成功才发 world_ended")
+	assert_null(Mc.game.player, "玩家已释放")
+	assert_true(Mc.save.load(1), "保留下来的世界已存盘")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "改动已落盘")
+
+func test_unload_keeps_column_when_write_fails() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var failed: Array = []
+	var fsub: int = Mc.events.on(&"mc:save_failed", func(slot: int, kind: StringName) -> void:
+		failed.append([slot, kind]))
+	var strmr = Mc.game._streamer
+	_block_slot_dir()
+	strmr._do_unload(base.x, base.y)
+	Mc.events.off(fsub)
+	assert_push_error("落盘失败", "卸载写失败有错误日志")
+	assert_not_null(Mc.world._column_at(base), "写失败 → 列保留")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "改动仍在")
+	assert_eq(failed, [[1, &"unload"]], "发 mc:save_failed [1, unload]")
+	assert_true(strmr._on_hold(base, Mc.clock.tick_count), "退避期内不重试")
+	assert_true(strmr._on_hold(base, Mc.clock.tick_count + _SaveStatus.retry_ticks() - 1),
+		"间隔未满仍不重试")
+	assert_false(strmr._on_hold(base, Mc.clock.tick_count + _SaveStatus.retry_ticks()),
+		"过了间隔可重试")
+	_unblock_slot_dir()
+	strmr._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "解除故障后卸载成功")
+	assert_false(strmr._on_hold(base, Mc.clock.tick_count), "卸载成功后清掉退避")
+	var path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	assert_true(FileAccess.file_exists(path), "列文件已写")
+	assert_false(FileAccess.file_exists(path + ".tmp"), "不留临时文件")
+	Mc.world.stream_around(Mc.world.spawn_point, RADIUS)
+	var back := false
+	for guard in range(3600):
+		var col = Mc.world._column_at(base)
+		if col != null and col.state >= _Column._READY:
+			back = true
+			break
+		await get_tree().process_frame
+	assert_true(back, "重走回来列 READY")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "重走回来改动仍在")
+
+func test_write_json_is_atomic() -> void:
+	var path := "user://mc/slot1/probe.json"
+	DirAccess.make_dir_recursive_absolute("user://mc/slot1/")
+	assert_true(_Format.write_json(path, {"v": 1}), "首次写入成功")
+	assert_eq(int(_Format.read_json(path).get("v", 0)), 1, "写入后可读")
+	assert_false(FileAccess.file_exists(_Format.tmp_path(path)), "成功后不留临时文件")
+	assert_true(_Format.write_json(path, {"v": 2}), "覆盖写入成功")
+	assert_eq(int(_Format.read_json(path).get("v", 0)), 2, "覆盖后读到新值")
+	DirAccess.make_dir_recursive_absolute(_Format.tmp_path(path))
+	assert_false(_Format.write_json(path, {"v": 3}), "临时文件写不进 → 返回 false")
+	assert_eq(int(_Format.read_json(path).get("v", 0)), 2, "失败不动旧文件")
+	DirAccess.remove_absolute(_Format.tmp_path(path))
+	var src := FileAccess.get_file_as_string("res://mc_engine/internal/save_format.gd")
+	assert_false(src.contains("FileAccess.open(path,"), "目标文件从不以写模式打开")
+
+func test_failed_save_keeps_previous_meta_readable() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	_edit_above_spawn()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次 save 成功")
+	var meta_path := "user://mc/slot1/meta.json"
+	var before: Dictionary = _Format.read_json(meta_path)
+	assert_false(before.is_empty(), "前置：meta 可读")
+	var saved: Array = []
+	var sub: int = Mc.events.on(&"save_saved", func(slot: int) -> void: saved.append(slot))
+	var failed: Array = []
+	var fsub: int = Mc.events.on(&"mc:save_failed", func(slot: int, kind: StringName) -> void:
+		failed.append([slot, kind]))
+	DirAccess.make_dir_recursive_absolute(_Format.tmp_path(meta_path))
+	Mc.clock.tick_count += 3
+	var ok2: bool = await Mc.save.save(1)
+	Mc.events.off(sub)
+	Mc.events.off(fsub)
+	assert_push_error("meta 写盘失败", "meta 写失败有错误日志")
+	assert_false(ok2, "meta 写不进 → save 返回 false")
+	assert_eq(saved, [], "失败不发 save_saved")
+	assert_eq(failed, [[1, &"save"]], "失败发 mc:save_failed [1, save]")
+	var after: Dictionary = _Format.read_json(meta_path)
+	assert_eq(int(after.get("tick_count", -1)), int(before.get("tick_count", -2)),
+		"旧 meta 原样可读")
+	DirAccess.remove_absolute(_Format.tmp_path(meta_path))
+	Mc.clock.tick_count += 3
+	var ok3: bool = await Mc.save.save(1)
+	assert_true(ok3, "解除故障后 save 成功")
+	var done: Dictionary = _Format.read_json(meta_path)
+	assert_gt(int(done.get("tick_count", -1)), int(before.get("tick_count", -2)),
+		"成功后 meta 才更新")
+
+func test_orphan_tmp_recovers_save() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "save 前置")
+	await Mc.game.end_world(false)
+	var dir := "user://mc/slot1/"
+	var meta := dir + "meta.json"
+	var col_path := dir + "c_%d_%d.json" % [base.x, base.y]
+	assert_true(FileAccess.file_exists(col_path), "前置：列文件在")
+	assert_eq(DirAccess.rename_absolute(meta, meta + ".tmp"), OK, "模拟改名窗口：meta 只剩临时文件")
+	assert_eq(DirAccess.rename_absolute(col_path, col_path + ".tmp"), OK,
+		"模拟改名窗口：列只剩临时文件")
+	assert_true(Mc.save.has(1), "临时文件在 → 槽仍有存档")
+	assert_eq(Mc.save.list().size(), 1, "list 仍列出")
+	Mc.game._current_slot = 1
+	var restored = Mc.save._restore_column(base.x, base.y)
+	Mc.game._current_slot = -1
+	assert_not_null(restored, "只剩临时文件的列也能按需恢复")
+	if restored != null:
+		assert_eq(restored.cx, base.x, "恢复的是同一列")
+	var entered: bool = await Mc.game.start_world({
+		"seed": SEED, "save_slot": 1, "view_radius": RADIUS, "ready_radius": RADIUS})
+	assert_true(entered, "从临时文件读档开局")
+	assert_true(Mc.game._loaded_from_slot, "走读档分支")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "改动从临时文件恢复")

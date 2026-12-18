@@ -69,6 +69,19 @@ func test_export_import_round_trip() -> void:
 	assert_true(Mc.save.has(1), "slot 1 完好未覆盖")
 	assert_eq(Mc.save.list().size(), 2, "list 出 2 槽")
 
+func test_next_free_slot_skips_dir_with_files_but_no_meta() -> void:
+	_write_slot(1, _Format._FORMAT)
+	DirAccess.make_dir_recursive_absolute(_Format.slot_dir(2))
+	assert_true(_Format.write_json(_Format.chunk_path(2, 0, 0), {"cx": 0, "cz": 0}),
+		"槽 2 只有列文件、没有 meta")
+	assert_eq(_Archive.next_free_slot(), 3, "有文件没 meta 的槽不被新建世界选中")
+	assert_true(Mc.save.has(2), "这种槽算有存档数据")
+	var lst := Mc.save.list()
+	assert_eq(lst.size(), 2, "list 列出两个槽")
+	assert_true(bool(lst[1].get("damaged", false)), "槽 2 标 damaged")
+	DirAccess.make_dir_recursive_absolute(_Format.slot_dir(3))
+	assert_eq(_Archive.next_free_slot(), 3, "空目录的槽可以复用")
+
 func test_bytes_round_trip() -> void:
 	_write_slot(1, _Format._FORMAT)
 	_write_slot(2, _Format._FORMAT)

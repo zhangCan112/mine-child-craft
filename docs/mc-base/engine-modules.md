@@ -2587,6 +2587,52 @@ interface: static `gen_applicable`；`stats` 新增键 `gen_applicable`（无 `c
 
 `test_hud_components::test_no_process_methods` 改为枚举目录（断言扫到的脚本数 > 20）。`test_nav_doors_canopy_hazard::test_open_doors_ahead_needs_flag_and_range` 改经开门器的接口驱动（`v._door_opener.tick()`），并断言不在名单上的实体没有开门器（`c._door_opener == null`）；新增 `test_door_opener_cache_survives_path_growth`（路径从 1 个节点长到 2 个以上时开门缓存重建、不越界，旧代码上复现越界报错）。`module-structure.test.js` 的 `HUD_PROCESS_ALLOW` 清空（该测试自带「例外名单不得陈旧」的断言）。第二轮新增 `test_hud_components::test_every_resident_script_extends_the_resident_base`（`_resident_ids` 的每个基场景脚本都继承 `hud_resident.gd`）与 `test_nav_cache` 两例（同窗口同高度的两个实体共用一份扫描结果、A* 表随结果共用；危险规则表换人后代数前进、扫描备忘作废、下一次 `nav_to` 重建）。`test_pause_settings.gd` 的 `_reset_settings` 补删 `user://mc/settings.cfg`：`test_4_skin` 把皮肤选成 `mc_bare` 后这份配置留在沙盒里，下一个进程启动时不再自动选皮肤，紧随其后的 `test_menu_click_regression::test_03` 因此失败（按「暂停设置 → 菜单点击」的顺序确定性复现）。
 
+## 增量模块说明（2026-12-18：存档可靠性——原子写 / 先列后 meta / 失败不静默 / 坏档拒开）
+
+病因、取舍与验证见 [decisions-log](../godot-reset/decisions-log.md) 同日「存档可靠性」一节。公开面零新增：没有新的公开成员、钩子或公开事件；新能力走一个内部脚本、两个 `mc:` 前缀的内部事件与 4 个 `rule` 键（`engine-api-v0.1.md` v0.1.23 行）。既有公开成员里口径变了的几个：`McSave.save / load / has / list`、`McGame.start_world / end_world`（签名不变，见 API §3 与 §3.7）。
+
+### `godot/mc_engine/internal/save_format.gd`（原子写）
+
+职责：存档布局与 JSON 读写唯一真源，这次把「写」改成两步。`write_json(path, dict)` 先写 `path + ".tmp"`，`store_string` + `flush` 之后查 `get_error()`，出错就删掉临时文件返回 false；没有错再用 `DirAccess.rename_absolute` 把临时文件换名成目标文件，换名失败保留临时文件并返回 false。目标文件从此不会被截断重写：进程在写的途中被杀，盘上要么是完整的旧文件，要么是完整的新文件，最坏多出一份完整的临时文件。`read_json(path)` 在主文件缺失或解析失败时回退读同名 `.tmp`——Godot 4.7.2 在 Windows 上的换名是「先删目标再改名」，被杀在这一瞬就只剩临时文件。`committed_files(dir)` 给出目录里「算数」的文件名：只剩临时文件的按主文件名报出来，读的时候由 `read_json` 回退。`has_committed(path)`（主文件或其临时文件在）与 `slot_occupied(slot)`（槽目录里有文件）回答「这里有没有存档数据」。
+
+interface: 在原有 `slot_dir / meta_path / chunk_path / write_json / read_json / remove_slot` 之外新增 static `tmp_path / has_committed / slot_occupied / committed_files`（无 `class_name`）
+
+### `godot/mc_engine/public/mc_save.gd`（提交顺序与失败口径）
+
+职责：`_do_save` 改成先写全部改动列、全部成功才写 meta——meta 是提交点。任一文件写失败：不写 meta、不清该列的 `save_dirty`、不发 `save_saved`，`save()` 的 Signal 发 false；成功才发 `save_saved`。成功与失败都先解冻流式器与调度器，再等一帧发 Signal。`_on_unload` 改返回 bool：写失败返回 false（调用方据此保留该列），没有槽号或不需要写时返回 true。`has(slot)` 的口径从「meta 文件在」扩成「槽里有存档数据」：meta 或其临时文件在，或槽目录里有文件。`list()` 不再跳过读不出 meta 的槽，改成列出来并带 `damaged: true`（版本是否受支持按迁移链的口径判，报出来的 `version` 仍是盘上的值）；`load()` 的列文件清单改走 `committed_files`，只剩临时文件的列也能读回来；`_restore_column`（流式器把卸载过的列按需读回的入口）同样先问 `has_committed`，这类列读回来之后也不会在下次卸载再加载时变回生成器的原样。
+
+### `godot/mc_engine/internal/save_status.gd`（新）
+
+职责：存档失败与坏档被拒这两件事对外的出口，纯静态。`save_failed(kind, slot)` 发内部事件 `mc:save_failed [slot, kind]`（kind ∈ `save` 整存 / `unload` 列卸载），再弹一条 toast；同一个 `save_retry_ticks` 内只弹一条（按 `Mc.clock.tick_count` 计，差值取绝对值，读档把时钟拨回去也不会把提示压掉）。`enter_failed(slot)` 记下被拒的槽，`take_enter_failed()` 由标题屏取走（一次性）。三句文案与重试间隔都读 `rule` 键，缺省空串时用英文。`reset()` 清空三份静态状态，供用例隔离。
+
+interface: static `save_failed / enter_failed / take_enter_failed / enter_failed_text / damaged_label / retry_ticks / reset`（无 `class_name`）
+
+依赖: `rule_defaults`（`save_retry_ticks` 与三句文案）、Mc（events / hud / clock）
+
+可测性: headless GUT（`tests/unit/test_save.gd` 经 `mc:save_failed` 事件与 `Mc.hud._toasts` 间接覆盖，`test_hud_title.gd` 经标题屏提示覆盖）
+
+禁止事项: 不给本文件加 class_name；不碰 `FileAccess` / `DirAccess`（写盘只归 `save_format`）；计时只用 `Mc.clock`
+
+### `godot/mc_engine/public/mc_game.gd` · `public/mc_hud.gd`（开局拒入与退出不拆）
+
+职责：`_do_start` 里 `Mc.save.load()` 返回 false 时不再往下走：恢复进入前的槽号绑定（之前没有世界就是 -1）、记下被拒的槽、等一帧后 `shot.fail()`。等一帧有两个原因：`start_world()` 先返回 Signal、调用方随后才 await，同步发出去没人接；也不能用 `call_deferred`——`_do_start` 一返回，OneShot 就没有引用者，延迟调用拿到的是空对象。`_do_end` 改成：先发内部事件 `mc:hud_close_all`，保存，失败就 `shot.ok(false)` 返回，成功才 `Mc.hud._on_world_ended()` 与拆世界。`mc:hud_close_all` 由 `McHUD` 在 `_ready` 里订阅到 `_close_all`：只关屏幕（光标上的物品与合成格里的物品因此先退还进背包，存进去的背包是完整的）并解除输入阻断，不拆常驻组件、不清玩家引用——所以保存失败时 HUD 原样还在。
+
+### `godot/mc_engine/internal/streamer.gd`（卸载写失败保留列）
+
+职责：`_do_unload` 收到 `_on_unload` 的 false 就回来，列、视图、在途网格一概不动（版本号也不抬，否则在途网格结果会被丢弃而没有补建）；记 `_unload_hold[c] = 当前刻 + save_retry_ticks`。`_process` 推卸载任务前先问 `_on_hold(c, now)`，退避期内跳过这一列。卸载成功或列已不在时清掉记录，`teardown()` 一并清空。
+
+### `godot/mc_engine/internal/save_archive.gd`
+
+职责：`next_free_slot()` 跳过槽目录里有文件的槽号（此前只认 meta），「新建世界」不会再选中一个从来没完整存过盘的世界留下的目录。
+
+### `godot/mc_engine/internal/hud/hud_title.gd` · `godot/app/play.gd`（坏档可见、被拒有提示）
+
+职责：标题屏的列表把坏档也列出来，行文字是 `save_damaged_label`；选中坏档即显示 `save_enter_failed_message`，Play 禁用，Delete / Export 照常可用。`bind()` 与每次刷新时取 `take_enter_failed()`，有被拒的槽就显示同一句提示。没有订阅 `start_requested` 的引擎直连路径拆成 `_request_start`（分发）与 `_start_here`（本屏开局）：开局期间五个按钮全部禁用，成功才关自己，失败则刷新并提示；有订阅者时行为不变（由订阅方关屏）。`app/play.gd` 的 `_enter` 在加载结束后发现玩家不在树里就重开标题屏——app 层不引用 `mc_engine/internal/`，只看公开状态 `Mc.game.player`，被拒的提示由新标题屏 `bind()` 时取走。
+
+### 测试资产
+
+`test_save.gd` 新增 6 例：坏 meta 的槽拒绝开局（`start_world` 返回 false、不发 `world_started`、不绑槽号、meta 与列文件逐字节不变、列表标 damaged）；保存写失败时 `end_world(true)` 返回 false 且世界、HUD、内存里的列都在（解除故障后再退出成功，改动已存）；卸载写失败时列保留、退避期内不重试、解除后卸载成功、走回来改动仍在；`write_json` 的目标文件从不以写模式打开、临时文件写不进时旧文件不动；只有 meta 写不进时返回 false、不发 `save_saved`、旧 meta 原样可读；meta 与列只剩临时文件时仍算有存档、能读回来、也能按需恢复。`test_save_archive.gd` 新增 1 例（只有列文件、没有 meta 的槽目录不被 `next_free_slot` 选中，`has` 为真、`list` 标 damaged；空目录的槽仍可复用）。`test_hud_title.gd` 新增 1 例（坏档进列表、选中即提示、Play 禁用、引擎直连开局失败后留在屏上提示）。`test_play_scene.gd` 新增 1 例（play 场景进入坏档后回到标题屏并提示，原文件未被改写）。故障注入的写法：在 `user://mc/slot<N>` 这个路径上放一个普通文件（槽目录建不出来，其下所有写入失败）；在 `<文件>.tmp` 上建一个目录（只让这一个文件写不进）。GUT 把测试期间的 `push_error` 算作意外错误，触发写失败的用例用 `assert_push_error` 断言预期的报错。T3 数值登记补两条：`rule_defaults.gd` 的 200（`save_retry_ticks` 缺省）、`save_status.gd` 的 5.0（失败提示的停留秒数）。
+
 ---
 
 归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。

@@ -8,6 +8,7 @@ const _Archive := preload("res://mc_engine/internal/save_archive.gd")
 const _Migration := preload("res://mc_engine/internal/save_migration.gd")
 const _WorldTopology := preload("res://mc_engine/internal/world_topology.gd")
 const _WebImport := preload("res://mc_engine/internal/save_web_import.gd")
+const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
 
 var _fragments: Dictionary = {}
 
@@ -52,7 +53,7 @@ func load(slot: int) -> bool:
 	var dir := _Format.slot_dir(slot)
 	var col_ents: Array = []
 	if DirAccess.dir_exists_absolute(dir):
-		for f: String in DirAccess.get_files_at(dir):
+		for f: String in _Format.committed_files(dir):
 			var info := _Format.parse_chunk_name(f)
 			if info.is_empty() or not _Format.same_layer(info["layer"], layer):
 				continue
@@ -90,7 +91,7 @@ func load(slot: int) -> bool:
 	return true
 
 func has(slot: int) -> bool:
-	return FileAccess.file_exists(_Format.meta_path(slot))
+	return _Format.has_committed(_Format.meta_path(slot)) or _Format.slot_occupied(slot)
 
 func delete(slot: int) -> bool:
 	return _Format.remove_slot(slot)
@@ -109,7 +110,14 @@ func list() -> Array[Dictionary]:
 	slots.sort()
 	for slot in slots:
 		var meta := _Format.read_json(_Format.meta_path(slot))
-		if meta.is_empty():
+		if _Migration.migrate_meta(meta.duplicate()).is_empty():
+			out.append({
+				"slot": slot,
+				"version": 0,
+				"saved_tick": 0,
+				"label": "",
+				"damaged": true,
+			})
 			continue
 		out.append({
 			"slot": slot,
@@ -242,26 +250,28 @@ func _rollback(id: StringName) -> void:
 			_frag_owner.erase(fid)
 			_fragments.erase(fid)
 
-func _on_unload(col: RefCounted, layer: StringName = &"overworld") -> void:
+func _on_unload(col: RefCounted, layer: StringName = &"overworld") -> bool:
 	var slot := _current_slot()
 	if slot < 0:
-		return
+		return true
 	var path := _Format.chunk_path(slot, col.cx, col.cz, layer)
 	if col.modified:
 		DirAccess.make_dir_recursive_absolute(_Format.slot_dir(slot))
-		var data := _Codec.encode(col)
-		if not _Format.write_json(path, data):
+		if not _Format.write_json(path, _Codec.encode(col)):
 			push_error("McSave：卸载落盘失败 %s" % path)
+			_SaveStatus.save_failed(&"unload", slot)
+			return false
 		col.save_dirty = false
 	elif FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
+	return true
 
 func _restore_column(cx: int, cz: int, layer: StringName = &"overworld") -> RefCounted:
 	var slot := _current_slot()
 	if slot < 0:
 		return null
 	var path := _Format.chunk_path(slot, cx, cz, layer)
-	if not FileAccess.file_exists(path):
+	if not _Format.has_committed(path):
 		return null
 	var dict := _Format.read_json(path)
 	if dict.is_empty():
@@ -310,9 +320,6 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		"entities": groups["loose"],
 		"fragments": frags,
 	}
-	if not _Format.write_json(_Format.meta_path(s), meta):
-		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
-		ok = false
 	var layer: StringName = Mc.world.current_layer()
 	for c: Vector2i in cols.keys():
 		var col = cols[c]
@@ -323,9 +330,16 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		if not _Format.write_json(col_path, _Codec.encode(col, col_ents)):
 			push_error("McSave：列写盘失败 %s" % col_path)
 			ok = false
+			continue
 		col.save_dirty = false
+	if ok and not _Format.write_json(_Format.meta_path(s), meta):
+		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
+		ok = false
 	_freeze(false)
-	Mc.events.emit(&"save_saved", [s])
+	if ok:
+		Mc.events.emit(&"save_saved", [s])
+	else:
+		_SaveStatus.save_failed(&"save", s)
 	if OS.has_feature("web"):
 		JavaScriptBridge.force_fs_sync()
 		await get_tree().create_timer(1.0).timeout
