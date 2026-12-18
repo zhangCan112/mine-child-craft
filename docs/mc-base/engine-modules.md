@@ -2397,7 +2397,7 @@ interface: 实例 `wake` / `wake_around` / `on_chunk_ready` / `scan_column` / `r
 
 - **鞘翅**（`mc_player`）：胸甲位是 `elytra_item` 且空中下落即滑翔——`Motor.post_tick` 之后 `step_glide`（吃俯仰角与朝向、`elytra_glide_drag` / `elytra_lift_factor`），下沉封顶 `elytra_max_sink`，滑翔期间不积摔落；`_rules()` 把空气阻力 / 空中加速置为中性。手持 `elytra_boost_item` 右键沿视线 `apply_firework_boost` 并消耗一个（`_try_use` 最前）。
 - **认领**：懒绑定 `entity_spawned` / `entity_died` / `layer_changed`；id 等于子表 `def` 的实体被认领，状态存进 `ent.data["boss"]`（随存档走），并打 `mc:drive`（无 goal 也按 `wish3d` 积分）。
-- **末影龙**：在子表 `layer` 层里等 `spawn_delay` 刻、入口列已载入后，在 `crystal_ring`（`count` 根柱、`radius`、`center`）各柱顶生成水晶实体，再在入口上空 `orbit_height` 生成龙；未载入的柱位每 20 刻补刷。每刻：镜像生命 → 收集活水晶（`crystal` id、轨道半径两倍内）→ `step_dragon`（盘旋 / 俯冲 / 栖停三阶段各 60 刻轮转，有存活水晶就回血）→ 回血量写回实体 → 目标点写进 `wish3d`（盘旋 = 绕圆心 `orbit_radius` × `orbit_height` 的圆、每刻 `angle_step` 弧度；俯冲 = 玩家位置；栖停 = 圆心上方 `perch_height` 悬停）；俯冲阶段在 `attack_range` 内每 `attack_cooldown` 刻造成 `attack_damage` 并击退。水晶死亡 → `destroy_crystal` → 绑定水晶的爆发伤害以 `{"kind": "magic", "pierce": true}` 打到龙上；龙死亡 → 落点地面铺 3×3 `exit_block`、外圈 `portal_block`、中央基座、上方 `egg_block`，并记自定义统计 `stat`（→ 进度 `free_the_end`）。
+- **末影龙**：在子表 `layer` 层里等 `spawn_delay` 刻、入口列已载入后，在 `crystal_ring`（`count` 根柱、`radius`、`center`）各柱顶生成水晶实体，再在入口上空 `orbit_height` 生成龙；未载入的柱位每 20 刻补刷。每刻：镜像生命 → 收集活水晶（`crystal` id、轨道半径两倍内）→ `step_dragon`（盘旋 / 俯冲 / 栖停三阶段各 60 刻轮转，有存活水晶就回血）→ 回血量写回实体 → 目标点写进 `wish3d`（盘旋 = 绕圆心 `orbit_radius` × `orbit_height` 的圆、每刻 `angle_step` 弧度；俯冲 = 玩家位置；栖停 = 圆心上方 `perch_height` 悬停）；俯冲阶段在 `attack_range` 内每 `attack_cooldown` 刻造成 `attack_damage` 并击退。水晶死亡 → `destroy_crystal` → 绑定水晶的爆发伤害以 `{"kind": "magic", "pierce": true}` 打到龙上；龙死亡 → 落点地面铺 3×3 `exit_block`、外圈 `portal_block`、中央基座、上方 `egg_block`，并记自定义统计 `stat`（→ 进度 `free_the_end`）。2026-12-18 修复 D2 后：出口门、龙蛋与统计只在首次击败时结算，首次击败时置「已击败」标志（引擎内部存档片段 `mc:bosses`），之后这个存档里 `_ensure_dragon` 直接返回，不再生成龙与水晶（见文末增量说明）。
 - **凋灵**：`on_edit` 发现放了 `skull_block`，对 2 个轴向 × 3 个头位反推基座，`detect_wither_pattern`（`soul_blocks` 的 T 形）命中则清掉 7 格并在中央生成凋灵（`persistent` + `mc:drive`）。每刻：`step_wither` → 回血量写回 → 充能期（`invuln_ticks`）打 `mc:damage_immune` → `spawn_boom` 时 `Mc.world.explode(…, spawn_power)` → 悬停在玩家上方 `hover_height`、保持 `keep_dist` 距离，冷却到了发射 `skull` 投射物（`skull_damage`、`skull_speed`、重力 0，附 `skull_effect` × `skull_effect_ticks`）；半血以下 `armored`，打 `mc:projectile_immune`。死亡记统计 `stat`（→ `kill_wither`）。
 - **通用伤害标志**（`mc_entity.damage`）：`data["mc:damage_immune"]` 直接免伤；`data["mc:projectile_immune"]` 挡带 `projectile` 的伤害来源；`source.pierce` 绕过无敌帧的补差门槛（记账照旧）；投射物的 `data.gravity` 覆盖缺省重力。
 
@@ -2712,6 +2712,26 @@ interface: 无变化
 `test_spawning_cap.gd` 新增 5 例，既有 5 例的断言一条没改。五例都走真实时钟（`Mc.clock.tick` → `_on_clock_tick`），不直接调 `_tick_mob()`，用助手 `_ticks(n)`（等到 `Mc.clock.tick_count` 前进 n）推进。`test_frozen_far_hostile_despawns_on_clock_tick`：在玩家近处放一只僵尸再传到 140 格外（超出模拟范围、也超出远距消失线），冻结后的头两刻内被移除，敌对类别计数从 1 回落到 0。`test_far_frozen_hostiles_do_not_hold_spawn_cap`：夜晚把敌对上限（rule `mob_cap`，70）用 140 格外的僵尸占满，真实时钟推进后 128 格外不再有敌对怪，近处重新刷出敌对怪。三条守卫（修复前后都通过）：80–128 格带内的冻结僵尸在闲置规则调到 20 刻、必中时 80 刻后仍在、闲置计数不累计，同一世界里 32 格外的未冻结僵尸按闲置规则消失；`despawns` 为假的敌对怪（`test:creeper`）冻结在 140 格外仍在、仍是冻结状态；`despawn_far_dist` 推成 0 时冻结在远处的僵尸仍在、仍是冻结状态。
 
 布景注意点（夹具时序，不是产品缺陷）：`spawn_fixture.gd` 的规则覆盖要推在 `start_world` 之后——推在之前会被载包时装上的 vanilla 规则表盖掉（`despawn_far_dist` 读回 128，自然刷怪也关不住）。挂在 `Mc.events` 上的 lambda 若不引用 `self`，`off_all(self)` 摘不到它，所以用完显式 `off`，并且只捕获坐标快照、不捕获玩家节点。
+
+## 增量模块说明（2026-12-18：末影龙每个存档只被击败一次——击败后不再重生，标志随存档走）
+
+病因、做法与验证见 [decisions-log](../godot-reset/decisions-log.md) 同日「末影龙每个存档只被击败一次」一节。公开面零新增：没有新的公开成员、钩子、事件或 `rule` 键，改动是 `boss_runtime.gd` 的一个标志与三个内部方法、`mc_world.gd` 的两处调用与一行片段登记（`engine-api-v0.1.md` v0.1.28 行）；另加 1 个引擎内部存档片段 `mc:bosses`，不在公开名表内。
+
+### `godot/mc_engine/internal/boss_runtime.gd`（已击败标志：切层不清、世界重置才清、随存档走）
+
+职责：`process_tick` 每刻调 `_ensure_dragon`，此前只看「当前没有活龙」「在 `layer` 层」「进层刻数 ≥ `spawn_delay`」「入口列已载入」，龙一死下一刻就重新生成龙和 10 颗水晶。现在运行时多一个 `_dragon_defeated`：`_ensure_dragon` 见它为真直接返回；龙死亡（`_on_died`）时只在它还是假的那一刻置真、建出口门、记统计 `stat`，之后再死的龙不重复结算。标志的生命周期分三层：`clear()`（世界开始、切层、世界结束都会调）只丢掉活体句柄、冷却与进层刻数，不动标志——切层会调 `clear()`，玩家打死龙、离开末地再回来时标志必须还在；`reset()`（新增，`mc_world._begin` 与 `_end` 调）在 `clear()` 之上把标志清零，新世界从「未击败」开始；`snapshot()` / `restore()`（新增）是存档片段 `mc:bosses` 的两端，数据是 `{"dragon_defeated": bool}`，`restore` 只认布尔值，旧档没有这个片段时不会被调用、标志保持假。
+
+interface: 无变化
+
+### `godot/mc_engine/public/mc_world.gd`（两处调用与一行登记）
+
+`_begin` 与 `_end` 里对 Boss 运行时的调用从 `clear()` 改成 `reset()`，`switch_layer` 里的仍是 `clear()`；`_register_weather_fragment` 多登记一行 `Mc.save.register_fragment(&"mc:bosses", _bosses.snapshot, _bosses.restore)`，与天气、游戏规则、进度统计等引擎片段同一处、同一时机（世界开始前）。`Mc.save.load` 先调 `Mc.world._begin`（标志清零）再回调各片段的 `on_load`（标志恢复），顺序天然成立。
+
+### 测试资产
+
+`test_boss_fight_live.gd` 新增 3 例，既有 10 例的断言一条没改。`test_dragon_defeat_is_final_across_ticks_layer_switch_and_save_load`（真实开局：seed 5、视距 2，切到末地等龙与水晶落位后击杀）：推进「`spawn_delay` + 60」刻后龙数为 0、场上没有龙、水晶数不超过击杀时；离开末地再回来再推进同样的刻数，龙数仍为 0；存档后 `meta.json` 的片段 `mc:bosses` 里 `dragon_defeated` 为真；读档回末地再推进同样的刻数，龙数仍为 0、水晶没有被补满、击龙统计始终是 1。`test_undefeated_dragon_still_spawns_after_save_load`（回归，修复前后都通过）：还没进过末地就存档、读档，再切到末地，龙照常生成、水晶照常落位、没有击龙统计。`test_dragon_defeat_settles_once_and_flag_round_trips_through_save_fragment`（手动世界、手动推刻）：首次击杀后出口基岩 10、末地门 8、龙蛋 1、统计 1；手动再放一条龙杀掉，四样都不再增加；`switch_layer` 之后标志仍为真，`Mc.world._end()` 之后为假，`Mc.save.load` 之后又为真。
+
+布景注意点（夹具时序，不是产品缺陷）：真实开局里把玩家的 `process_mode` 关掉，免得龙在俯冲阶段把站桩的玩家打死；等龙与水晶落位沿用既有的 `_wait_until`。
 
 ---
 

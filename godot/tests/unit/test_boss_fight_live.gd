@@ -406,3 +406,139 @@ func test_end_entry_spawns_dragon_on_pillars_and_survives_save_load() -> void:
 	assert_eq(Mc.world.get_block(Vector3i(x, y + 2, z)).def_id, &"minecraft:dragon_egg", "龙蛋")
 	assert_true(_Adv.has_advancement(&"free_the_end"), "实机击龙解锁 free_the_end")
 	Mc.hooks.reset(h)
+
+func _real_ticks(n: int) -> void:
+	var target := Mc.clock.tick_count + n
+	while Mc.clock.tick_count < target:
+		await get_tree().physics_frame
+
+func _slot_meta() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("user://mc/slot%d/meta.json" % SLOT))
+
+func _count_blocks(id: StringName) -> int:
+	var n := 0
+	for x in range(16):
+		for y in range(60, 80):
+			for z in range(16):
+				if Mc.world.get_block(Vector3i(x, y, z)).def_id == id:
+					n += 1
+	return n
+
+func _rule_num(kind: StringName, key: StringName) -> float:
+	var bosses: Dictionary = _Rule.value(&"bosses")
+	var cfg_v: Variant = bosses.get(String(kind), {})
+	if not (cfg_v is Dictionary):
+		return 0.0
+	return float((cfg_v as Dictionary).get(String(key), 0))
+
+func _boss_fragment(meta: Dictionary) -> Dictionary:
+	var frag_v: Variant = (meta.get("fragments", {}) as Dictionary).get("mc:bosses", {})
+	return (frag_v as Dictionary).get("data", {}) if frag_v is Dictionary else {}
+
+func test_dragon_defeat_is_final_across_ticks_layer_switch_and_save_load() -> void:
+	_reload_real_pack()
+	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0})
+	var ok: bool = await Mc.game.start_world({"seed": 5, "view_radius": 2, "ready_radius": 1})
+	assert_true(ok, "start_world 真")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	var rt = _rt()
+	var p: McPlayer = Mc.game.player
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	assert_true(Mc.world.switch_layer(&"the_end"), "切至末地")
+	Mc.world.stream_around(Vector3(8.5, 64, 8.5), 2)
+	assert_true(await _wait_until(func() -> bool:
+		return rt.dragon_count() == 1, 1800), "进入末地后末影龙生成")
+	assert_true(await _wait_until(func() -> bool:
+		return _count(CRYSTAL) >= 4, 1800), "水晶落位")
+	var hold := int(_rule_num(&"dragon", &"spawn_delay")) + 60
+	assert_gt(int(_rule_num(&"dragon", &"spawn_delay")), 0, "前置：龙有进层生成延迟（rule）")
+	_Adv.record_stat(&"custom", &"enter_nether")
+	var dragon := _find(DRAGON)
+	dragon.data["hurt_by"] = p
+	assert_true(dragon.damage(999.0, {"kind": &"attack", "attacker": p}), "击杀末影龙")
+	var crystals_at_death := _count(CRYSTAL)
+	assert_true(_Adv.has_advancement(&"free_the_end"), "击龙解锁 free_the_end")
+	await _real_ticks(hold)
+	assert_eq(rt.dragon_count(), 0, "击杀后 %d 刻龙数仍为 0（不重生）" % hold)
+	assert_eq(_count(DRAGON), 0, "击杀后场上没有龙")
+	assert_lte(_count(CRYSTAL), crystals_at_death,
+		"击杀后水晶没有被补满（击杀时 %d，%d 刻后 %d）" % [crystals_at_death, hold, _count(CRYSTAL)])
+	assert_true(Mc.world.switch_layer(&"overworld"), "离开末地")
+	assert_true(Mc.world.switch_layer(&"the_end"), "回到末地")
+	Mc.world.stream_around(Vector3(8.5, 64, 8.5), 2)
+	await _real_ticks(hold)
+	assert_eq(rt.dragon_count(), 0, "离开再回到末地 %d 刻后龙数仍为 0" % hold)
+	p.global_position = Vector3(8.5, 66, 8.5)
+	assert_true(await Mc.save.save(SLOT), "击败后存档")
+	assert_eq(_boss_fragment(_slot_meta()).get("dragon_defeated"), true, "存档片段 mc:bosses 记下已击败")
+	assert_true(await Mc.game.end_world(false), "end_world")
+	assert_true(await Mc.game.start_world({"seed": 5, "save_slot": SLOT, "view_radius": 2,
+		"ready_radius": 1}), "读档开局")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	assert_eq(Mc.world.current_layer(), &"the_end", "读档后活动层 = the_end")
+	rt = _rt()
+	Mc.game.player.process_mode = Node.PROCESS_MODE_DISABLED
+	await _real_ticks(hold)
+	assert_eq(rt.dragon_count(), 0, "读档后 %d 刻龙数仍为 0（标志随存档走）" % hold)
+	assert_eq(_count(DRAGON), 0, "读档后场上没有龙")
+	assert_lte(_count(CRYSTAL), crystals_at_death, "读档后水晶没有被补满（%d）" % _count(CRYSTAL))
+	assert_eq(_Adv.get_stat(&"custom", &"kill_ender_dragon"), 1, "击龙统计始终是 1")
+	Mc.hooks.reset(h)
+
+func test_undefeated_dragon_still_spawns_after_save_load() -> void:
+	_reload_real_pack()
+	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0})
+	var ok: bool = await Mc.game.start_world({"seed": 5, "view_radius": 2, "ready_radius": 1})
+	assert_true(ok, "start_world 真")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	var rt = _rt()
+	Mc.game.player.process_mode = Node.PROCESS_MODE_DISABLED
+	assert_eq(rt.dragon_count(), 0, "主世界无龙")
+	assert_true(await Mc.save.save(SLOT), "未进末地先存档")
+	assert_true(await Mc.game.end_world(false), "end_world")
+	assert_true(await Mc.game.start_world({"seed": 5, "save_slot": SLOT, "view_radius": 2,
+		"ready_radius": 1}), "读档开局")
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+	rt = _rt()
+	Mc.game.player.process_mode = Node.PROCESS_MODE_DISABLED
+	assert_eq(rt.dragon_count(), 0, "读档后主世界无龙")
+	assert_true(Mc.world.switch_layer(&"the_end"), "切至末地")
+	Mc.world.stream_around(Vector3(8.5, 64, 8.5), 2)
+	assert_true(await _wait_until(func() -> bool:
+		return rt.dragon_count() == 1, 1800), "未击败：读档后进末地仍生成末影龙")
+	assert_eq(_count(DRAGON), 1, "恰一条龙")
+	assert_true(await _wait_until(func() -> bool:
+		return _count(CRYSTAL) >= 4, 1800), "水晶照常落位")
+	assert_eq(_Adv.get_stat(&"custom", &"kill_ender_dragon"), 0, "没有击龙统计")
+	Mc.hooks.reset(h)
+
+func test_dragon_defeat_settles_once_and_flag_round_trips_through_save_fragment() -> void:
+	_begin()
+	var p: McPlayer = FX.make_player(self, Vector3(3.5, 64.05, 3.5))
+	_Adv.record_stat(&"custom", &"enter_nether")
+	var first := Mc.entities.spawn(DRAGON, Vector3(8.5, 70, 8.5), {"persistent": true})
+	_ticks(1)
+	first.data["hurt_by"] = p
+	assert_true(first.damage(999.0, {"kind": &"attack", "attacker": p}), "第一次击杀")
+	assert_eq(_count_blocks(&"minecraft:bedrock"), 10, "首次击败：出口基岩 3×3 + 中央柱")
+	assert_eq(_count_blocks(&"minecraft:end_portal"), 8, "首次击败：末地门环")
+	assert_eq(_count_blocks(&"minecraft:dragon_egg"), 1, "首次击败：龙蛋")
+	assert_eq(_Adv.get_stat(&"custom", &"kill_ender_dragon"), 1, "首次击败：统计 1")
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "击败后存档")
+	assert_eq(_boss_fragment(_slot_meta()).get("dragon_defeated"), true, "片段 mc:bosses 记下已击败")
+	var second := Mc.entities.spawn(DRAGON, Vector3(4.5, 70, 12.5), {"persistent": true})
+	_ticks(1)
+	assert_eq(_rt().dragon_count(), 1, "手动放的第二条龙被接管")
+	second.data["hurt_by"] = p
+	assert_true(second.damage(999.0, {"kind": &"attack", "attacker": p}), "已击败后再杀一条龙")
+	assert_eq(_Adv.get_stat(&"custom", &"kill_ender_dragon"), 1, "再杀龙：统计不再 +1")
+	assert_eq(_count_blocks(&"minecraft:dragon_egg"), 1, "再杀龙：不再建龙蛋")
+	assert_eq(_count_blocks(&"minecraft:end_portal"), 8, "再杀龙：不再建末地门")
+	assert_eq(_count_blocks(&"minecraft:bedrock"), 10, "再杀龙：不再建基岩")
+	assert_true(Mc.world.switch_layer(&"the_end"), "切层")
+	assert_eq(bool(_rt().snapshot().get("dragon_defeated", false)), true, "切层不清已击败标志")
+	Mc.world._end()
+	assert_eq(bool(_rt().snapshot().get("dragon_defeated", true)), false, "世界结束清掉标志")
+	assert_true(Mc.save.load(SLOT), "读档")
+	assert_eq(bool(_rt().snapshot().get("dragon_defeated", false)), true, "读档恢复标志")

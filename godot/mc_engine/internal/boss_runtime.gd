@@ -29,6 +29,8 @@ var _cooldowns: Dictionary = {}
 
 var _layer_ticks: int = 0
 
+var _dragon_defeated: bool = false
+
 func _init(p_world = null) -> void:
 	_world = p_world
 
@@ -38,6 +40,18 @@ func clear() -> void:
 	_withers.clear()
 	_cooldowns.clear()
 	_layer_ticks = 0
+
+func reset() -> void:
+	clear()
+	_dragon_defeated = false
+
+func snapshot() -> Dictionary:
+	return {"dragon_defeated": _dragon_defeated}
+
+func restore(data: Variant, _version: int) -> bool:
+	var v: Variant = (data as Dictionary).get("dragon_defeated", false) if data is Dictionary else false
+	_dragon_defeated = v is bool and bool(v)
+	return true
 
 func dragon_count() -> int:
 	return _live_count(_dragons)
@@ -344,8 +358,10 @@ func _on_died(ent: McEntity, _cause: StringName) -> void:
 	if _dragons.has(ent):
 		var state: Dictionary = _dragons[ent]
 		_Bosses.damage_dragon(state, float(state.get("hp", 0)) + 1.0)
-		_build_exit(ent.global_position, _kind(cfg, &"dragon"))
-		_record(_kind(cfg, &"dragon"), ent)
+		if not _dragon_defeated:
+			_dragon_defeated = true
+			_build_exit(ent.global_position, _kind(cfg, &"dragon"))
+			_record(_kind(cfg, &"dragon"), ent)
 		_dragons.erase(ent)
 		_cooldowns.erase(ent)
 		return
@@ -415,6 +431,8 @@ func _ensure_dragon(cfg: Dictionary) -> void:
 	var dcfg := _kind(cfg, &"dragon")
 	var dragon_id := _rule_id(dcfg, &"def")
 	if dragon_id == &"" or dragon_count() > 0:
+		return
+	if _dragon_defeated:
 		return
 	if _rule_id(dcfg, &"layer") != _world.current_layer():
 		return

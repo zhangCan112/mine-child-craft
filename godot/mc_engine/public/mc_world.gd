@@ -206,6 +206,8 @@ func _register_weather_fragment() -> void:
 	Mc.save.register_fragment(&"mc:advancements", _AdvStats.snapshot, _AdvStats.restore)
 	Mc.save.register_fragment(&"mc:structure_spawns", _StructureEngine.spawned_snapshot,
 		_StructureEngine.spawned_restore)
+	if _bosses != null:
+		Mc.save.register_fragment(&"mc:bosses", _bosses.snapshot, _bosses.restore)
 
 func _on_set_weather(state: StringName) -> void:
 	if _weather != null:
@@ -1238,7 +1240,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	if _redstone != null:
 		_redstone.clear()
 	if _bosses != null:
-		_bosses.clear()
+		_bosses.reset()
 	if _raid != null:
 		_raid.clear()
 	_rng = null
@@ -1304,7 +1306,7 @@ func _end() -> void:
 	if _redstone != null:
 		_redstone.clear()
 	if _bosses != null:
-		_bosses.clear()
+		_bosses.reset()
 	if _raid != null:
 		_raid.clear()
 	_unbind_advancements()
