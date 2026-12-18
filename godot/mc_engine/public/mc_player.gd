@@ -17,6 +17,7 @@ const _StatusEffects := preload("res://mc_engine/internal/status_effects.gd")
 const _EquipCombat := preload("res://mc_engine/internal/equipment_combat.gd")
 const _MountBreed := preload("res://mc_engine/internal/mount_breed.gd")
 const _FarmingBed := preload("res://mc_engine/internal/farming_bed.gd")
+const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
 const _XpUtil := preload("res://mc_engine/internal/xp_util.gd")
 const _PlayerAudio := preload("res://mc_engine/internal/player_audio.gd")
 const _Enchant := preload("res://mc_engine/internal/enchant_engine.gd")
@@ -159,6 +160,7 @@ var _body_arm_l: Node3D = null
 var _body_arm_r: Node3D = null
 var _gm_sub: int = -1
 var _slept_sub: int = -1
+var _world_sub: int = -1
 var _respawn_hold: bool = false
 var _respawn_wait_id: int = 0
 
@@ -207,6 +209,7 @@ func _ready() -> void:
 	if Mc.events != null:
 		_gm_sub = Mc.events.on(&"mc:set_gamemode", _on_set_gamemode)
 		_slept_sub = Mc.events.on(&"player_slept", _on_player_slept)
+		_world_sub = Mc.events.on(&"world_ended", _on_world_ended)
 
 func _exit_tree() -> void:
 	if _gm_sub >= 0 and Mc.events != null:
@@ -215,6 +218,13 @@ func _exit_tree() -> void:
 	if _slept_sub >= 0 and Mc.events != null:
 		Mc.events.off(_slept_sub)
 		_slept_sub = -1
+	if _world_sub >= 0 and Mc.events != null:
+		Mc.events.off(_world_sub)
+		_world_sub = -1
+
+func _on_world_ended(_args: Array = []) -> void:
+	_respawn_wait_id += 1
+	_respawn_hold = false
 
 func _on_player_slept(who, bed_pos: Vector3i) -> void:
 	if who != self:
@@ -1256,16 +1266,33 @@ func dismount() -> void:
 	_fall = 0
 
 func _await_respawn_ready(target: Vector3, wait_id: int) -> void:
+	if is_inside_tree():
+		await get_tree().process_frame
+	if not is_instance_valid(self) or wait_id != _respawn_wait_id:
+		return
 	await Mc.world.ready_at(target)
 	if not is_instance_valid(self) or wait_id != _respawn_wait_id:
 		return
 	_respawn_hold = false
 
+func _respawn_target() -> Vector3:
+	var root := _LayerDefs.root()
+	var layer := _FarmingBed.respawn_layer_for(self)
+	if Mc.world.current_layer() != layer:
+		Mc.world.switch_layer(layer)
+	if _FarmingBed.has_respawn_bed(self):
+		return _FarmingBed.respawn_pos_for(self)
+	if Mc.world.current_layer() != root:
+		Mc.world.switch_layer(root)
+	return Mc.world.spawn_point
+
 func request_respawn() -> void:
 	_dead = false
-	var target := _FarmingBed.respawn_pos_for(self)
+	var from := Mc.world.current_layer()
+	var target := _respawn_target()
 	_respawn_wait_id += 1
-	_respawn_hold = not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(target)))
+	_respawn_hold = from != Mc.world.current_layer() or _respawn_hold \
+		or not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(target)))
 	teleport(target)
 	if _respawn_hold:
 		_await_respawn_ready(target, _respawn_wait_id)
@@ -1327,6 +1354,8 @@ func _save_dict() -> Dictionary:
 	if has_meta(&"bed_pos"):
 		var bp := get_meta(&"bed_pos") as Vector3i
 		d["bed_pos"] = [bp.x, bp.y, bp.z]
+		if has_meta(&"bed_layer"):
+			d["bed_layer"] = String(get_meta(&"bed_layer"))
 	return d
 
 func _load_dict(d: Dictionary) -> void:
@@ -1360,8 +1389,15 @@ func _load_dict(d: Dictionary) -> void:
 	if bp_v is Array and (bp_v as Array).size() >= 3:
 		var bpa: Array = bp_v
 		set_meta(&"bed_pos", Vector3i(int(bpa[0]), int(bpa[1]), int(bpa[2])))
+		var bl_v: Variant = d.get("bed_layer")
+		if (bl_v is String or bl_v is StringName) and String(bl_v) != "":
+			set_meta(&"bed_layer", StringName(String(bl_v)))
+		elif has_meta(&"bed_layer"):
+			remove_meta(&"bed_layer")
 	elif has_meta(&"bed_pos"):
 		remove_meta(&"bed_pos")
+	if not has_meta(&"bed_pos") and has_meta(&"bed_layer"):
+		remove_meta(&"bed_layer")
 	var pos_a: Array = d.get("pos", [])
 	if pos_a.size() == 3:
 		teleport(Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2])))

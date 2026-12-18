@@ -2647,6 +2647,38 @@ interface: static `save_failed / enter_failed / take_enter_failed / enter_failed
 
 `test_dimension_layers.gd` 新增 6 例：读档后不去那个区块直接再存档、重新读档实体仍在，区块加载后村民仍是持久、狼仍是驯服、掉落物数量不变（`test_pending_entities_survive_resave_without_visiting`）；挂起条目里可重生成的类不入档、持久类入档（`test_pending_regen_entries_keep_regen_rule`）；切层后挂起表清空、外层条目转进层暂存、不进当前层的存档清单而在 `mc:layer_entities` 片段里、切回后回到挂起表（`test_layer_switch_keeps_pending_ownership`）；世界结束清空挂起表（`test_world_end_clears_pending`）；`data` 里带 `Vector3` / `Vector3i`（嵌套在字典与数组里）和掉落物 `stack.data` 里的 `Vector3`，经「读档 → 挂起 → 再存档 → 再读档 → 加载区块」后盘上仍是 `{"__v3__": […]}` / `{"__v3i__": […]}` 形态、实体上仍是原类型（`test_pending_entries_resave_vector_data_in_file_form`）；挂起条目在切层时转存层暂存、再经 `mc:layer_entities` 片段存读档，同样保持存档形态（`test_parked_pending_entries_keep_file_form`）。`test_high_risk_bugfix.gd` 新增 1 例端到端（`test_pending_entities_survive_save_quit_reload_and_resave`）：`start_world` 开局 → 视距外生成村民、驯服狼与掉落物 → `end_world(true)` 存档退出 → `start_world` 读档（留在出生点）→ 不去那个区块 `end_world(true)` → 再读档，三个实体仍在挂起表里 → 走到那个区块后出现，状态不变。
 
+## 增量模块说明（2026-12-18：重生落点——非根层死亡回根层出生点，有床跨层回床）
+
+病因、做法与验证见 [decisions-log](../godot-reset/decisions-log.md) 同日「重生落点」一节。公开面零新增：没有新的公开成员、钩子、事件或 `rule` 键；改动是 `internal/farming_bed.gd` 的两个新 static（内部模块，不计 API）、`McPlayer` 的一个私有函数与几处守卫、`McGame` 对既有事件 `player_respawned` 的一次订阅（`engine-api-v0.1.md` v0.1.25 行）。玩家存档多一个可选键 `bed_layer`。
+
+### `godot/mc_engine/internal/farming_bed.gd`（重生落在哪一层、床还在不在）
+
+职责：`respawn_layer_for(player)` 回答重生落在哪一层——玩家带着床位所在层（meta `bed_layer`）就回那一层，否则是根层（`layer_defs.root()`）。`has_respawn_bed(player)` 回答床还在不在：有 meta `bed_pos`，床位那一格的方块数据带 `spawn_override` / `bed_spawn`，并且（那一列没加载，或那格不是空气）。方块数据按层各存一份，所以要先切到床的层再问——在下界问主世界的床，得到的永远是「不在」。`respawn_pos_for(player)` 的口径不变（床还在给床边那一格，否则 `Mc.world.spawn_point`），内部改成委托这两个函数；直接调它的既有断言（`test_farming_placement.gd` 2 处、`test_farming_bed_block_data.gd` 3 处）不变。`_bind_spawn` 睡床时多记一条 meta `bed_layer = Mc.world.current_layer()`。
+
+interface: static `is_bed / use_bed / is_hydrated / step_farmland / step_crop / apply_bonemeal / try_sleep / respawn_layer_for / has_respawn_bed / respawn_pos_for / set_sign_lines / get_sign_lines / tune_note_block`（无 `class_name`；新增 `respawn_layer_for / has_respawn_bed`）
+
+依赖: `rule_defaults`（`bed_tag` 与被拒文案）、`weather`、`layer_defs`（根层 id）、Mc（world）
+
+可测性: headless GUT（`tests/unit/test_death_respawn.gd` 经 `McPlayer.request_respawn` 覆盖；`test_farming_placement.gd`、`test_farming_bed_block_data.gd` 直接调 `respawn_pos_for`）
+
+禁止事项: 不给本文件加 class_name；层号只读玩家 meta，不自己缓存；床在不在只看方块数据与那一格方块
+
+### `godot/mc_engine/public/mc_player.gd`（先定层再定点，等到就绪再放开）
+
+职责：`request_respawn` 原先只问 `respawn_pos_for` 然后 `teleport`，从不切层——在下界或末地死亡而没有床时，重生落在「主世界出生点的坐标」上，落进当前层的岩层或虚空，反复死亡。现在先走私有函数 `_respawn_target()`：床的层不是当前层就切过去；床还在，回床边；床不在而当前不是根层，切回根层；返回 `Mc.world.spawn_point`。切层之后不能立刻放开：`switch_layer` 会让流式器拆掉全部区块视图（网格与碰撞一起没）并把换回来的列降回待点亮、重新排队，而这时列还在内存里，`is_loaded` 仍是真。所以 `_respawn_hold` 在「这次重生切了层」「上一次重生还在等」「目标列没加载」三者任一成立时置真；`_await_respawn_ready` 先让出一帧再 `await Mc.world.ready_at(target)`，前后各复核一次等待号 `_respawn_wait_id` 与自身是否仍有效，才解除冻结。让帧的原因：`switch_layer` 有两条分支——在调度器作业之外调用时流式器当场重建；在调度器作业之内调用时（`_FrameScheduler.is_running()`）把 `relayer` 延迟到本帧末尾，换回来的列在此之前还带着切走时的 READY，`ready_at` 会当场返回「就绪」。等待号在每次 `request_respawn` 与 `world_ended` 时递增：等待期间再死一次（重生点换了也一样）或世界结束，旧的等待都不会再去动 `_respawn_hold`；`_on_world_ended` 同时直接清掉冻结，玩家不会停在冻结态。`_save_dict` / `_load_dict` 多带一个可选键 `bed_layer`（旧档没有它时按床在根层处理；没有床位的存档把残留的 `bed_layer` meta 清掉）。
+
+interface: 无变化（`request_respawn` 签名不变，口径见 API §3.3）
+
+### `godot/mc_engine/public/mc_game.gd`（重生后立即重定流式中心）
+
+职责：订阅既有的 `player_respawned` 事件，重生一返回就清掉 `_has_last_chunk` 并以玩家新位置 `stream_around`（守卫条件与 `_on_follow_tick` 相同：视距大于 0、世界在、出生点已定、玩家有效）。此前流式中心要等下一次时钟刻的跟随才挪过去；切层那一下流式器是按切换那一刻的玩家位置（还在死亡点）重定的。只用公开成员，不新增 T8 登记的内部访问。
+
+### 测试资产
+
+`test_death_respawn.gd` 新增 11 例，既有 7 例的断言一条没改。六例走真实开局（`start_world` 视距 2），其中五例跨层：在下界死亡、没有床 → 回根层出生点（死亡点离出生点 48 格，先断言流式中心在死亡点、死亡点与出生点不同区块）；在末地死亡、没有床 → 回根层出生点；床在主世界、死在下界 → 回主世界的床边；床在下界但已拆掉、死在末地 → 回根层出生点；重生请求在调度器作业里发出（走 `switch_layer` 的延迟分支）→ 仍等到目标区块真正就绪。同层的一例：床在下界、死在下界 → 留在下界的床边，目标区块本就绪所以不冻结。四例守卫：等待期间再死一次、目标没换，冻结保持到就绪后解除，最终存活（修复前就通过）；世界结束时解除冻结，新世界里照常重生（修复前就通过）；等待期间再死一次、重生点换到另一区块，旧目标就绪不得提前解除对新目标的冻结；再死一次时目标列已加载但未就绪（有列、没网格与碰撞），仍冻结到就绪。一例存档往返：`bed_layer` 经 `_save_dict` → JSON → `_load_dict` 回来仍是下界，旧档（只有 `bed_pos`）读进来不带 `bed_layer`。
+
+跨层用例的公共助手 `_respawn_settled` 多断言两件事：切层的重生一返回就处于冻结（同层且目标区块本就绪的不冻结）；冻结解除的那一刻目标列的状态 ≥ READY——时序守卫直接按状态断言，不靠「40 帧后没掉下去」间接体现。它可以用一个 Callable 代替直接的 `request_respawn()`，调度器作业那一例由此把重生请求排进调度器。布景注意点（夹具时序，不是产品缺陷）：`edit` 放下的方块要等所在列到 `_MESHED` 才有碰撞（`_queue_mesh` 对状态更低的列直接返回），所以 `_bind_bed` 先 `await Mc.world.ready_at` 再搭密闭小屋、等网格重建排空后才睡床；下界敞开的结构会被岩浆灌进来，小屋必须是封闭的。两条守卫用例用 `_simple_world` 夹具（没有流式器），靠 `_put_ready_column`（放一个状态为 READY 的列并 `_notify_ready`）手动推进列的就绪。
+
 ---
 
 归档文件数：122（+6 增量记录；音频增量 4 条、群系视觉 / 天气 / 选中框增量 11 条、结构模板增量 8 条见上三节）。生成脚本：`tools/r304/_r304_archive_headers.js`。

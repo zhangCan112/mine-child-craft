@@ -3,6 +3,9 @@ extends GutTest
 const VANILLA := "res://packs/vanilla"
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+const _Farm := preload("res://mc_engine/internal/farming_bed.gd")
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 
 var _player: McPlayer = null
 var _hook_h: int = -1
@@ -236,3 +239,299 @@ func test_follow_streaming() -> void:
 		if done:
 			break
 	assert_true(done, "远区块卸载（已卸 / 入队列）")
+
+func _wait_until(cond: Callable, max_frames: int) -> bool:
+	for i in range(max_frames):
+		if bool(cond.call()):
+			return true
+		await get_tree().process_frame
+	return bool(cond.call())
+
+func _chunk_of(pos: Vector3) -> Vector2i:
+	return Mc.world.chunk_of(_Topo.floor_pos(pos))
+
+func _enter_layer(p: McPlayer, layer: StringName) -> void:
+	p.set_physics_process(false)
+	assert_true(Mc.world.switch_layer(layer), "切到 %s" % String(layer))
+	var loaded: bool = await _wait_until(func() -> bool:
+		return Mc.world.is_loaded(_chunk_of(p.global_position)), 1800)
+	assert_true(loaded, "%s：玩家所在区块已加载" % String(layer))
+
+func _kill(p: McPlayer, label: String) -> void:
+	assert_true(p.damage(1000.0, {"kind": &"void"}), label + "：致死")
+	assert_true(bool(p.get("_dead")), label + "：已死亡")
+
+func _mesh_settled(c: Vector2i) -> bool:
+	var prefix := "mesh:%d,%d," % [c.x, c.y]
+	for k: String in Mc.game._scheduler._queued.keys():
+		if String(k).begins_with(prefix):
+			return false
+	for task: Dictionary in Mc.game._streamer._mesh_tasks:
+		if (task["c"] as Vector2i) == c:
+			return false
+	return true
+
+func _bind_bed(p: McPlayer, at: Vector3i) -> void:
+	var ready: bool = await Mc.world.ready_at(Vector3(at))
+	assert_true(ready, "床位所在区块 READY")
+	var planks: McBlockState = Mc.blocks.state(&"minecraft:oak_planks")
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			Mc.world.edit(at + Vector3i(dx, 0, dz), planks, &"player_place")
+			Mc.world.edit(at + Vector3i(dx, 4, dz), planks, &"player_place")
+			for dy in range(1, 4):
+				var wall: bool = absi(dx) == 2 or absi(dz) == 2
+				Mc.world.edit(at + Vector3i(dx, dy, dz), planks if wall else McBlockState.new())
+	var c: Vector2i = _chunk_of(Vector3(at))
+	var settled: bool = await _wait_until(func() -> bool:
+		return _mesh_settled(c), 1800)
+	assert_true(settled, "小屋所在区块的网格已重建（碰撞体随之更新）")
+	_Farm.try_sleep(p, at)
+	assert_true(p.has_meta(&"bed_pos"), "床已绑定")
+
+func _respawn_settled(p: McPlayer, want: Vector3, layer: StringName, label: String,
+		hold_first: bool, trigger: Callable = Callable()) -> void:
+	if trigger.is_valid():
+		await trigger.call()
+	else:
+		p.request_respawn()
+	assert_eq(Mc.world.current_layer(), layer, label + "：重生后所在层")
+	assert_eq(p.global_position, want, label + "：重生位置")
+	var streamer = Mc.game._streamer
+	if streamer != null:
+		assert_eq(streamer.get("_center"), _chunk_of(want),
+			label + "：重生一返回，流式中心已在目标区块上")
+	if hold_first:
+		assert_true(bool(p.get("_respawn_hold")), label + "：切层后目标区块未就绪，先冻结")
+	else:
+		assert_false(bool(p.get("_respawn_hold")), label + "：目标区块本就绪，不冻结")
+	p.set_physics_process(true)
+	var released: bool = await _wait_until(func() -> bool:
+		return not bool(p.get("_respawn_hold")), 1800)
+	assert_true(released, label + "：冻结已解除")
+	var col = Mc.world._column_at(_chunk_of(want))
+	assert_true(col != null and col.state >= ColumnScript._READY,
+		label + "：解除冻结时目标区块已就绪，不会踩空")
+	await _frames(40)
+	assert_false(bool(p.get("_dead")), label + "：40 帧后仍存活")
+	assert_eq(p.health, 20.0, label + "：满血")
+	assert_true(p.global_position.y >= want.y - 1.0, label + "：没有跌落 %s" % str(p.global_position))
+	assert_eq(Mc.world.current_layer(), layer, label + "：所在层没变")
+
+func test_respawn_from_nether_without_bed_goes_to_root_spawn() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	await _enter_layer(p, &"nether")
+	var death_at: Vector3 = spawn + Vector3(48.0, 0.0, 0.0)
+	p.teleport(death_at)
+	var loaded: bool = await _wait_until(func() -> bool:
+		return Mc.world.is_loaded(_chunk_of(death_at)), 1800)
+	assert_true(loaded, "下界：死亡点所在区块已加载")
+	assert_ne(_chunk_of(death_at), _chunk_of(spawn), "前置：死亡点与出生点不同区块")
+	assert_eq(Mc.game._streamer.get("_center"), _chunk_of(death_at), "前置：流式中心在死亡点")
+	_kill(p, "下界")
+	await _respawn_settled(p, spawn, &"overworld", "下界无床死亡", true)
+
+func test_respawn_from_end_without_bed_goes_to_root_spawn() -> void:
+	_hook_h = FX.push_rules({"bosses": {}})
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	await _enter_layer(p, &"the_end")
+	_kill(p, "末地")
+	await _respawn_settled(p, spawn, &"overworld", "末地无床死亡", true)
+
+func test_respawn_with_bed_in_nether_stays_on_bed() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	await _enter_layer(p, &"nether")
+	var at: Vector3i = _Topo.floor_pos(p.global_position)
+	await _bind_bed(p, at)
+	_kill(p, "下界有床")
+	await _respawn_settled(p, Vector3(at) + Vector3(0.5, 1.0, 0.5), &"nether", "下界的床", false)
+
+func test_respawn_with_bed_in_overworld_returns_from_nether() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var at: Vector3i = _Topo.floor_pos(Mc.world.spawn_point) + Vector3i(3, 0, 0)
+	await _bind_bed(p, at)
+	await _enter_layer(p, &"nether")
+	_kill(p, "床在主世界、死在下界")
+	await _respawn_settled(p, Vector3(at) + Vector3(0.5, 1.0, 0.5), &"overworld", "回主世界的床", true)
+
+func _respawn_inside_scheduler_job(p: McPlayer) -> void:
+	var sched = Mc.game._scheduler
+	var ran := {"ok": false}
+	sched.push(sched._LANE_EDIT, "test:respawn_inside_scheduler_job", func() -> void:
+		p.request_respawn()
+		ran["ok"] = true)
+	var done: bool = await _wait_until(func() -> bool:
+		return bool(ran["ok"]), 120)
+	assert_true(done, "调度器作业已执行重生请求")
+
+func test_respawn_cross_layer_requested_inside_scheduler_job_waits_for_relayer() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	await _enter_layer(p, &"nether")
+	_kill(p, "调度器作业里请求重生")
+	await _respawn_settled(p, spawn, &"overworld", "调度器作业里的重生", true,
+		_respawn_inside_scheduler_job.bind(p))
+
+func test_respawn_after_bed_removed_in_nether_goes_to_root_spawn() -> void:
+	_hook_h = FX.push_rules({"bosses": {}})
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	await _enter_layer(p, &"nether")
+	var at: Vector3i = _Topo.floor_pos(p.global_position)
+	await _bind_bed(p, at)
+	assert_true(Mc.world.edit(at, McBlockState.new(), &"player_break"), "拆床")
+	await _enter_layer(p, &"the_end")
+	_kill(p, "床已拆、死在末地")
+	await _respawn_settled(p, spawn, &"overworld", "床已不在", true)
+
+func test_respawn_wait_survives_dying_again() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	var spawn: Vector3 = Mc.world.spawn_point
+	var spawn_c: Vector2i = _chunk_of(spawn)
+	p.set_physics_process(false)
+	var far: Vector3 = spawn + Vector3(512.0, 0.0, 0.0)
+	p.teleport(far)
+	Mc.world.stream_around(far, 2)
+	assert_true(await Mc.world.ready_at(far), "远区 ready_at")
+	Mc.world._drop_column(spawn_c)
+	assert_false(Mc.world.is_loaded(spawn_c), "前置：出生区块已卸载")
+	_kill(p, "远区")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "出生区块未就绪时冻结")
+	_kill(p, "等待期间")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "再次重生：仍在等出生区块")
+	p.set_physics_process(true)
+	var released: bool = await _wait_until(func() -> bool:
+		return not bool(p.get("_respawn_hold")), 1800)
+	assert_true(released, "冻结最终解除")
+	await _frames(30)
+	assert_false(bool(p.get("_dead")), "最终存活")
+	assert_eq(p.health, 20.0, "满血")
+	assert_true(p.global_position.y >= spawn.y - 1.0, "未跌入地形")
+
+func test_respawn_wait_ends_with_world() -> void:
+	var p := _simple_world()
+	var spawn: Vector3 = Mc.world.spawn_point
+	Mc.world._drop_column(Vector2i.ZERO)
+	assert_false(Mc.world.is_loaded(Vector2i.ZERO), "前置：出生区块已卸载")
+	_kill(p, "出生区块未加载")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "出生区块未就绪时冻结")
+	Mc.world._end()
+	Mc.events.emit(&"world_ended", [])
+	assert_false(bool(p.get("_respawn_hold")), "世界结束解除冻结，不留在冻结态")
+	var col := ColumnScript.new(0, 0)
+	col.state = ColumnScript._GENERATED
+	Mc.world._begin(1, spawn)
+	Mc.world._put_column(Vector2i.ZERO, col)
+	_kill(p, "新世界")
+	p.request_respawn()
+	assert_false(bool(p.get("_respawn_hold")), "新世界里出生区块已加载：不冻结")
+	assert_eq(p.global_position, spawn, "新世界里照常重生")
+
+func _put_ready_column(c: Vector2i) -> void:
+	var col := ColumnScript.new(c.x, c.y)
+	col.state = ColumnScript._READY
+	Mc.world._put_column(c, col)
+	Mc.world._notify_ready(c)
+
+func test_respawn_wait_stale_target_does_not_release_hold() -> void:
+	var p := _simple_world()
+	Mc.world._drop_column(Vector2i.ZERO)
+	assert_false(Mc.world.is_loaded(Vector2i.ZERO), "前置：出生区块已卸载")
+	_kill(p, "出生区块未加载")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "出生区块未就绪时冻结")
+	for i in range(2):
+		await get_tree().process_frame
+	_kill(p, "等待期间")
+	var bed := Vector3i(-6, -1, 0)
+	Mc.world.set_block_data(bed, {"spawn_override": true})
+	p.set_meta(&"bed_pos", bed)
+	p.request_respawn()
+	assert_eq(p.global_position, Vector3(bed) + Vector3(0.5, 1.0, 0.5), "等待期间再死：重生点换成床")
+	assert_true(bool(p.get("_respawn_hold")), "床所在区块未就绪，仍在冻结")
+	_put_ready_column(Vector2i.ZERO)
+	for i in range(3):
+		await get_tree().process_frame
+	assert_true(bool(p.get("_respawn_hold")), "旧目标就绪不得提前解除对新目标的冻结")
+	_put_ready_column(Vector2i(-1, 0))
+	var released := false
+	for i in range(6):
+		await get_tree().process_frame
+		if not bool(p.get("_respawn_hold")):
+			released = true
+			break
+	assert_true(released, "新目标就绪后解除冻结")
+	await _frames(30)
+	assert_false(bool(p.get("_dead")), "最终存活，没有软锁")
+	assert_eq(p.health, 20.0, "满血")
+	assert_lt(p.global_position.distance_to(Vector3(bed) + Vector3(0.5, 1.0, 0.5)), 1.0, "就地在床边落稳")
+
+func test_respawn_wait_keeps_hold_while_target_loaded_but_unready() -> void:
+	var p := _simple_world()
+	var spawn: Vector3 = Mc.world.spawn_point
+	Mc.world._drop_column(Vector2i.ZERO)
+	_kill(p, "出生区块未加载")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "出生区块未就绪时冻结")
+	for i in range(2):
+		await get_tree().process_frame
+	var col := ColumnScript.new(0, 0)
+	col.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, col)
+	assert_true(Mc.world.is_loaded(Vector2i.ZERO), "前置：出生区块已加载但未就绪")
+	_kill(p, "等待期间")
+	p.request_respawn()
+	assert_true(bool(p.get("_respawn_hold")), "目标区块已加载但未就绪：再次重生仍冻结")
+	_put_ready_column(Vector2i.ZERO)
+	var released := false
+	for i in range(6):
+		await get_tree().process_frame
+		if not bool(p.get("_respawn_hold")):
+			released = true
+			break
+	assert_true(released, "目标区块就绪后解除冻结")
+	await _frames(30)
+	assert_false(bool(p.get("_dead")), "最终存活，没有软锁")
+	assert_eq(p.health, 20.0, "满血")
+	assert_lt(p.global_position.distance_to(spawn), 1.0, "就地在出生点落稳")
+
+func test_bed_layer_roundtrips_through_save() -> void:
+	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "start_world 前置")
+	var p: McPlayer = Mc.game.player
+	await _enter_layer(p, &"nether")
+	await _bind_bed(p, _Topo.floor_pos(p.global_position))
+	var back: Variant = JSON.parse_string(JSON.stringify(p._save_dict()))
+	assert_true(back is Dictionary, "存档 JSON 往返成功")
+	if not (back is Dictionary):
+		return
+	assert_eq(String((back as Dictionary).get("bed_layer", "")), "nether", "存档带床位所在层")
+	var q := McPlayer.new()
+	add_child_autofree(q)
+	q._load_dict(back as Dictionary)
+	assert_true(q.has_meta(&"bed_pos"), "床位恢复")
+	assert_eq(StringName(String(q.get_meta(&"bed_layer", ""))), &"nether", "床位所在层恢复")
+	var legacy := McPlayer.new()
+	add_child_autofree(legacy)
+	legacy._load_dict({"pos": [1.0, 2.0, 3.0], "bed_pos": [7, 70, 9]})
+	assert_true(legacy.has_meta(&"bed_pos"), "旧档床位恢复")
+	assert_false(legacy.has_meta(&"bed_layer"), "旧档没有床位所在层")

@@ -42,11 +42,19 @@ func _on_follow_tick(_n: int) -> void:
 	_has_last_chunk = true
 	Mc.world.stream_around(player.global_position, _radius)
 
+func _on_player_respawned(_pl) -> void:
+	_has_last_chunk = false
+	if _radius <= 0 or Mc.world == null or Mc.world.spawn_point == Vector3.ZERO \
+			or player == null or not is_instance_valid(player):
+		return
+	Mc.world.stream_around(player.global_position, _radius)
+
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Mc.clock.tick.connect(_on_autosave_tick)
 	Mc.clock.tick.connect(_on_follow_tick)
 	Mc.clock.tick.connect(_spawn_tick)
+	Mc.events.on(&"player_respawned", _on_player_respawned)
 
 func start_world(opts: Dictionary = {}) -> Signal:
 	var shot := _OneShot.new()

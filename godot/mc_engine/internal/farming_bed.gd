@@ -2,6 +2,7 @@ extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Weather := preload("res://mc_engine/internal/weather.gd")
+const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
 
 const _AGE_KEY: StringName = &"age"
 const _MOISTURE_KEY: StringName = &"moisture"
@@ -9,6 +10,7 @@ const _HYDRATE_SPAN: int = 4
 const _SPAWN_KEY: StringName = &"spawn_override"
 const _BED_SPAWN_KEY: StringName = &"bed_spawn"
 const _BED_META: StringName = &"bed_pos"
+const _BED_LAYER_META: StringName = &"bed_layer"
 const _BED_TAG: StringName = &"bed_tag"
 const _BED_DENIED: String = "bed_sleep_denied_"
 const _SIGN_KEY: StringName = &"sign_lines"
@@ -129,14 +131,29 @@ static func try_sleep(player: McPlayer, bed_pos: Vector3i) -> Dictionary:
 	return {"spawn_set": true, "slept": true, "reason": "slept"}
 
 
+static func respawn_layer_for(player: McPlayer) -> StringName:
+	if player != null and player.has_meta(_BED_META) and player.has_meta(_BED_LAYER_META):
+		var v: Variant = player.get_meta(_BED_LAYER_META)
+		if (v is String or v is StringName) and String(v) != "":
+			return StringName(String(v))
+	return _LayerDefs.root()
+
+
+static func has_respawn_bed(player: McPlayer) -> bool:
+	if player == null or not player.has_meta(_BED_META):
+		return false
+	var bed := player.get_meta(_BED_META) as Vector3i
+	var data := Mc.world.get_block_data(bed)
+	if not (data.has(_SPAWN_KEY) or data.has(_BED_SPAWN_KEY)):
+		return false
+	if Mc.world.is_loaded(Mc.world.chunk_of(bed)) and Mc.world.get_block(bed).is_air():
+		return false
+	return true
+
+
 static func respawn_pos_for(player: McPlayer) -> Vector3:
-	if player != null and player.has_meta(_BED_META):
-		var bed := player.get_meta(_BED_META) as Vector3i
-		var data := Mc.world.get_block_data(bed)
-		if data.has(_SPAWN_KEY) or data.has(_BED_SPAWN_KEY):
-			if not Mc.world.is_loaded(Mc.world.chunk_of(bed)) \
-					or not Mc.world.get_block(bed).is_air():
-				return Vector3(bed) + Vector3(0.5, 1.0, 0.5)
+	if has_respawn_bed(player):
+		return Vector3(player.get_meta(_BED_META) as Vector3i) + Vector3(0.5, 1.0, 0.5)
 	return Mc.world.spawn_point
 
 
@@ -225,6 +242,7 @@ static func _bind_spawn(player: McPlayer, bed_pos: Vector3i) -> void:
 	Mc.world.set_block_data(bed_pos, data)
 	if not player.has_meta(_BED_META) or (player.get_meta(_BED_META) as Vector3i) != bed_pos:
 		player.set_meta(_BED_META, bed_pos)
+	player.set_meta(_BED_LAYER_META, Mc.world.current_layer())
 
 
 static func _hostile_near(bed_pos: Vector3i) -> bool:
