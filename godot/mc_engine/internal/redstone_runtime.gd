@@ -6,6 +6,7 @@ const _Piston := preload("res://mc_engine/internal/piston_engine.gd")
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
+const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 
 const _SIX: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
@@ -32,6 +33,7 @@ var _active: Dictionary = {}
 var _order: Array[Vector3i] = []
 var _cursor: int = 0
 var _was_powered: Dictionary = {}
+var _react_power: Dictionary = {}
 var _extend_tick: Dictionary = {}
 var _scan_queue: Array[Vector2i] = []
 var _detectors: Dictionary = {}
@@ -56,6 +58,7 @@ func clear() -> void:
 	_order.clear()
 	_cursor = 0
 	_was_powered.clear()
+	_react_power.clear()
 	_extend_tick.clear()
 	_scan_queue.clear()
 	_detectors.clear()
@@ -228,14 +231,15 @@ static func _container_role(def: McBlockDef) -> StringName:
 	return &""
 
 func _validate_kinds() -> void:
-	var tags: Dictionary = _Redstone._roles()
-	var pistons: Dictionary = _pistons()
-	var conts: Dictionary = _containers()
-	var rails: Dictionary = _rails()
-	if _tok.size() == 4 and is_same(_tok[0], tags) and is_same(_tok[1], pistons) \
-			and is_same(_tok[2], conts) and is_same(_tok[3], rails):
-		return
-	_tok = [tags, pistons, conts, rails]
+	var tok: Array = [_Redstone._roles(), _pistons(), _containers(), _rails(), _Redstone._reactors(),
+		_Redstone._nonconductors()]
+	if _tok.size() == tok.size():
+		var same := true
+		for i in range(tok.size()):
+			same = same and is_same(_tok[i], tok[i])
+		if same:
+			return
+	_tok = tok
 	_kinds.clear()
 
 func _class_of(def: McBlockDef) -> StringName:
@@ -264,6 +268,8 @@ func _classify(def: McBlockDef) -> StringName:
 		return &"container"
 	if rail_kind_of(def) != &"":
 		return &"rail"
+	if not _Redstone.reactor_spec(def).is_empty():
+		return &"reactor"
 	return &"solid" if _Redstone._solid_def(def) else &""
 
 func _register(pos: Vector3i, on: bool) -> void:
@@ -335,7 +341,8 @@ func _set_prop(pos: Vector3i, st: McBlockState, key: StringName, value: Variant)
 
 func _enabled() -> bool:
 	return not _Redstone._roles().is_empty() or not _pistons().is_empty() \
-		or not _containers().is_empty() or not _rails().is_empty()
+		or not _containers().is_empty() or not _rails().is_empty() \
+		or not _Redstone._reactors().is_empty()
 
 func _eval(pos: Vector3i, now: int) -> void:
 	if not _enabled():
@@ -345,11 +352,14 @@ func _eval(pos: Vector3i, now: int) -> void:
 		_forget(pos)
 		_seen.erase(pos)
 		_extend_tick.erase(pos)
+		_react_power.erase(pos)
 		_register(pos, false)
 		_notice_observers(pos, now)
 		return
 	var cls := _class_of(st.def())
 	_register(pos, cls != &"" and cls != &"solid")
+	if cls != &"reactor":
+		_react_power.erase(pos)
 	var data: Dictionary = _world.get_block_data(pos)
 	match cls:
 		&"wire":
@@ -375,9 +385,48 @@ func _eval(pos: Vector3i, now: int) -> void:
 		&"rail":
 			_remember(pos)
 			_rail(pos, st)
+		&"reactor":
+			_reactor(pos, st)
 		&"solid":
 			_relay(pos)
 	_notice_observers(pos, now)
+
+func _reactor(pos: Vector3i, st: McBlockState) -> void:
+	var def: McBlockDef = st.def()
+	var twin: Variant = null
+	var off: Vector3i = _BlockUpdates.twin_offset(def, st)
+	if off != Vector3i.ZERO:
+		var tst := _state(pos + off)
+		if tst != null and tst.def_id == def.id:
+			twin = pos + off
+	var power := _Redstone.weak_power_at(pos)
+	if twin != null and power <= 0:
+		power = maxi(power, _Redstone.weak_power_at(twin))
+	var memo: Variant = _react_power.get(pos, null)
+	var prev := int(memo[1]) if memo is Array and memo[0] == def.id else 0
+	_react_power[pos] = [def.id, power]
+	if twin != null:
+		_react_power[twin] = [def.id, power]
+	if (power > 0) == (prev > 0):
+		return
+	var cb: Callable = Mc.hooks.get_hook(&"redstone_activate") if Mc.hooks != null else Callable()
+	if cb.is_valid() and bool(cb.call(pos, st, power, prev)):
+		return
+	var spec: Dictionary = _Redstone.reactor_spec(def)
+	var key := StringName(String(spec.get("prop", "")))
+	if key == &"" or not def.properties.has(key):
+		return
+	var value := power > 0
+	if StringName(String(spec.get("mode", "follow"))) == &"toggle":
+		if power <= 0:
+			return
+		value = not bool(st.get_prop(key))
+	_set_prop(pos, st, key, value)
+	if twin == null:
+		return
+	var top := _state(twin)
+	if top != null and top.get_prop(key) != value:
+		_world.edit(twin, top.with({key: value}), &"pack")
 
 func _relay(pos: Vector3i) -> void:
 	for target in _nearby(pos):

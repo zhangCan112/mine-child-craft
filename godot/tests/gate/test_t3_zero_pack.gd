@@ -33,6 +33,8 @@ const ZERO_DEFAULTS := {
 	&"spawn_gen_group_min": 0,
 	&"spawn_gen_group_max": 0,
 	&"entity_tick_range": 0,
+	&"redstone_reactors": {},
+	&"redstone_nonconductors": [],
 }
 
 func test_zero_packs() -> void:

@@ -344,6 +344,8 @@ const _DEFAULTS := {
 	&"piston_immovable_blocks": [],
 	&"redstone_containers": {},
 	&"redstone_rails": {},
+	&"redstone_reactors": {},
+	&"redstone_nonconductors": [],
 	&"minecart_push_speed": 0,
 	&"minecart_off_rail_gravity": 0,
 	&"layer_defs": {},

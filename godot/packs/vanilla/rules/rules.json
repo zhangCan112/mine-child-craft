@@ -869,6 +869,15 @@
   "piston_immovable_blocks": ["minecraft:piston_head"],
   "redstone_containers": {"hopper": "minecraft:hopper", "dispenser": "minecraft:dispenser", "dropper": "minecraft:dropper"},
   "redstone_rails": {"tag": "minecraft:rails", "kinds": {"minecraft:powered_rail": "powered", "minecraft:detector_rail": "detector", "minecraft:activator_rail": "activator"}},
+  "_source_redstone_reactors": "红石反应方表（Java 1.21.4 口径）：键 = 方块 id 或 #标签，值 = {prop, mode}。follow = 只在这一格「带电 / 不带电」翻转的沿上把属性置为是否带电，带电期间不动——已被激活的木质门 / 活板门 / 栅栏门仍可被玩家手动关上，要等断电再重新激活才会重新打开；hook = 只在沿上询问钩子 redstone_activate，引擎自己不改方块。成对的方块（上下两格 half = lower / upper，或沿朝向两格 half = foot / head）按一个整体算：任一格带电即带电，属性两格一起写。门与活板门按包里的原版标签登记，栅栏门按 fence_gates 标签登记，TNT 走钩子。出处 Minecraft Wiki「Door」「Trapdoor」「Fence Gate」「TNT」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM10、FM11",
+  "redstone_reactors": {
+    "#minecraft:wooden_doors": {"prop": "open", "mode": "follow"},
+    "#minecraft:wooden_trapdoors": {"prop": "open", "mode": "follow"},
+    "#minecraft:fence_gates": {"prop": "open", "mode": "follow"},
+    "minecraft:tnt": {"mode": "hook"}
+  },
+  "_source_redstone_nonconductors": "红石非导体表（Java 1.21.4 口径）：id 或 #标签的数组。表里的方块即使满块、不透明也不导电——既不把相邻的强充能传给另一侧，也不把信号转给相邻的器件；它们自己仍可被相邻电源或带电方块激活。原版不导电的整块方块还有活塞、侦测器与红石块，其中红石块已是电源角色，活塞另见待修清单 E19。出处 Minecraft Wiki「TNT」「Mechanics/Redstone」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FG10",
+  "redstone_nonconductors": ["minecraft:tnt"],
   "minecart_push_speed": 0.2,
   "minecart_off_rail_gravity": 0.08,
   "_source_m7": "M7 多维度、终局 Boss 与进度统计共享规则段（票 M7-01～M7-04，Java 1.21.4 口径）：3 维度属性表、下界 8:1 缩放与 4×5..23×23 传送门尺寸、鞘翅阻尼/升力/烟花推进、末影龙 200 HP + 水晶回血、凋灵 300 HP + 回血、进度树定义",

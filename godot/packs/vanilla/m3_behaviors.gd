@@ -13,6 +13,7 @@ const _LOG := &"minecraft:oak_log"
 const _LEAVES := &"minecraft:oak_leaves"
 const _DOOR := &"minecraft:oak_door"
 const _TRAPDOOR := &"minecraft:oak_trapdoor"
+const _GATE := &"minecraft:oak_fence_gate"
 const _TNT := &"minecraft:tnt"
 const _FALLING := &"minecraft:falling_block"
 
@@ -53,16 +54,23 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return false
 	if state.def_id == _DOOR:
 		return _toggle_door(state, pos)
-	if state.def_id == _TRAPDOOR:
+	if state.def_id == _TRAPDOOR or state.def_id == _GATE:
 		Mc.world.edit(pos, state.with({&"open": not bool(state.get_prop(&"open"))}), &"pack")
 		return true
-	if state.def_id == _TNT and _is_item(tool, _FLINT):
-		Mc.world.edit(pos, _AirState.new(), &"pack")
-		Mc.entities.spawn(_TNT, Vector3(pos) + Vector3(0.5, 0.1, 0.5),
-			{"fuse": int(_rule(&"tnt_fuse_ticks", 80)), "block_id": _TNT})
+	if state.def_id == _TNT and _is_item(tool, _FLINT) and _prime_tnt(pos):
 		_wear_tool(player, tool)
 		return true
 	return false
+
+static func on_redstone_activate(pos: Vector3i, state: McBlockState, power: int, prev_power: int,
+		prev: Callable) -> bool:
+	if prev.is_valid() and bool(prev.call(pos, state, power, prev_power)):
+		return true
+	if state == null or state.is_air() or Mc.world == null or Mc.entities == null:
+		return false
+	if power <= 0 or prev_power > 0 or state.def_id != _TNT:
+		return false
+	return _prime_tnt(pos)
 
 static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
 	if player == null or stack == null or stack.is_empty() or Mc.world == null:
@@ -76,6 +84,13 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit) -> bool
 	if stack.item_id == &"minecraft:lava_bucket":
 		return _pour(player, stack, hit, _LAVA)
 	return false
+
+static func _prime_tnt(pos: Vector3i) -> bool:
+	if not Mc.world.edit(pos, _AirState.new(), &"pack"):
+		return false
+	Mc.entities.spawn(_TNT, Vector3(pos) + Vector3(0.5, 0.1, 0.5),
+		{"fuse": int(_rule(&"tnt_fuse_ticks", 80)), "block_id": _TNT})
+	return true
 
 static func _toggle_door(state: McBlockState, pos: Vector3i) -> bool:
 	var opened := not bool(state.get_prop(&"open"))

@@ -2774,3 +2774,60 @@ interface: 内部 `_piston` / `_extend` / `_retract` 多一个 `now` 参数（�
 ### 测试资产
 
 `test_piston_engine.gd` 11 → 15 例：新增跨区块推入加存读档往返、`moved` 事件与邻居更新、跨区段的网格脏标记与光照入队（调度器 / 流式器用测试替身）、回拉数据保留。该脚本从此读写共享存档目录的 23 号槽，已登记进 `test/mc-engine/godot-headless.test.js` 的 `SHARED_USER_DIR`。`test_redstone_live.gd` 14 → 17 例：新增短脉冲吐块、被推到悬空处的沙下落、真实刻循环上的回拉数据保留与 `moved` 事件。沙下落用例推两格（石头在前、沙在后），让沙不与活塞头相邻——只推一格时，放活塞头的那笔 `pack` 编辑会顺带通知到沙，暴露不出旧缺陷。
+
+## 增量模块说明（2026-12-18：红石反应方——门 / 活板门 / 栅栏门受红石驱动、TNT 红石引爆、钩子 `redstone_activate`）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石反应方」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56）；新增 1 个钩子 `redstone_activate` 与 2 个 `rule` 键 `redstone_reactors`（反应方表）、`redstone_nonconductors`（非导体表），API 侧见 [engine-api](engine-api-v0.1.md) v0.1.30 行。vanilla 落值：`redstone_reactors` 登记 `#minecraft:wooden_doors` / `#minecraft:wooden_trapdoors` / `#minecraft:fence_gates` → `open` 跟随带电与否，`minecraft:tnt` → 只问钩子；`redstone_nonconductors` 只登记 TNT。两个键的零包缺省都是空表。
+
+### `godot/mc_engine/internal/redstone_engine.gd`（反应方表与非导体表）
+
+职责：两张新规则表的读取与匹配收在这里——「一个方块在红石里算什么」的静态事实都归本文件，运行期只做调度。`reactor_spec(def)` 查反应方表 `redstone_reactors`：先按方块 id、再按 `#标签` 找，值不是字典的条目当作没有；`_nonconductor(def)` 查非导体表 `redstone_nonconductors`（方块 id 或 `#标签` 的数组）。`_solid_def`（实心导体的判定）多一条：非导体表里的方块即使满块、不透明也不是导体——不把相邻的强充能传给另一侧，运行期也不再把信号转给相邻的器件；它自己仍可被相邻电源或带电方块激活（`_charged` 里「相邻实心导体带电」那一段照旧会看到它旁边带电的方块）。
+
+interface: 新增 static `reactor_spec(def) -> Dictionary`（无 `class_name`，不出现在公开面）；其余不变。
+
+依赖: 不变（`rule_defaults`）。
+
+可测性: headless GUT `tests/unit/test_redstone_live.gd`（`test_tnt_is_activated_but_does_not_conduct`、`test_nonconductor_table_stops_conduction_by_tag_and_by_id`）。
+
+禁止事项: 反应方与导电是两件正交的事——不要把「登记了反应方就不导电」写进 `_solid_def`：原版音符盒导电，将来又走 `redstone_activate` 钩子，会被这条绑定挡住。不导电一律登记 `redstone_nonconductors`。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（反应方求值）
+
+职责：求值分派多一类「反应方」。`_classify` 在元件角色、活塞、容器、铁轨之后、实心导体之前查反应方表，命中的格子登记进相关格表（导体的转发会唤醒它）。`_reactor`：算这一格的强度（`weak_power_at`；上下两格或沿朝向两格的成对方块取两格里较大的那个），与内存表 `_react_power` 里上一次记下的强度比「带电 / 不带电」是否翻转。不翻转就什么都不做——`follow` 只在沿上写属性，带电期间被手动关上的门不会自己弹开。翻转才先调钩子 `redstone_activate(pos, state, power, prev)`，返回真即结束；否则按表处理：`follow` 把属性置为是否带电，`toggle` 只在上升沿把属性翻转，成对方块两格一起写（`pack` 原因）。沿的记忆按格子存，并记着当时的方块 id：同一格换成了别的方块，对它来说就是新的上升沿（带电的电源旁放上 TNT 会立刻被激活）；格子变成空气或不再是反应方时清掉，`clear()` 整表清。分类缓存的令牌从四张规则表增到六张（角色、活塞、容器、铁轨、反应方、非导体，任一张换了对象就整表重算），`_enabled()` 把反应方表也算进去。零包下反应方表是空表：没有方块被分类为反应方，钩子从不被调用。
+
+interface: 内部 `_reactor`（无 `class_name`）；`clear()` 多清一张表。其余不变。
+
+依赖: `internal/block_updates.gd` 的 static `twin_offset`（成对方块的另一格在哪，与玩家放置、拆半边同一口径）。
+
+可测性: `tests/unit/test_redstone_live.gd` 新增的反应方用例（见下「测试资产」）。
+
+禁止事项: 不要在沿之外写属性（带电期间每刻去改，手动关上的门会被弹开）；不要把沿的记忆存成不带方块 id 的裸强度（同一格换方块后会漏掉一次上升沿）；不要把「哪些方块要跟踪」另立一张引擎内的名单——登记表就是 `redstone_reactors`。
+
+### `godot/packs/vanilla/m3_behaviors.gd` · `vanilla_pack.gd`（TNT 点燃收成一段、栅栏门右键）
+
+职责：TNT 的点燃抽成 `_prime_tnt(pos)`：以 `pack` 原因把方块换成空气，成功后生成带引信的 TNT 实体（引信读 `rule("tnt_fuse_ticks")`，载荷带 `block_id`）。打火石那条分支与新的钩子处理函数 `on_redstone_activate(pos, state, power, prev_power, prev)` 都调它；后者先链回前一个赢家，只对上升沿上的 TNT 返回真。换空气那一笔被拒（例如 `can_edit` 不放行）时不再生成实体，打火石那条分支也不扣耐久。`on_use_block` 里翻转 `open` 的分支从活板门扩大到栅栏门。`vanilla_pack.gd` 的 `_setup` 注册 `redstone_activate`（链回前赢家），句柄 `_m3_activate_handle` 随 `_teardown` 撤回。
+
+interface: 无变化（包内脚本的 static 函数；对外只有钩子 `redstone_activate`，见 engine-api §3.11）。
+
+可测性: `test_redstone_live.gd::test_lever_primes_tnt_then_fuse_counts_down_to_explosion`、`test_fence_gate_toggles_by_hand`；打火石路径的既有用例 `test_vanilla_m3_sandbox.gd::test_flint_ignites_tnt_explodes`。
+
+禁止事项: 不在包里另写一份点燃代码——红石与打火石共用 `_prime_tnt`；不在引擎里写死 TNT 的 id（引擎只认反应方表）。
+
+### 测试资产
+
+`test_redstone_live.gd` 17 → 29 例，新增 12 例全部走真实刻循环（`Mc.clock._tick()` 推进，不直调引擎函数）：
+
+- `test_lever_through_wire_opens_and_closes_door_trapdoor_and_gate`：拉杆 → 红石线 → 门（上下两格）、活板门、栅栏门一起开，断电一起关。
+- `test_facing_and_half_matrix_opens_and_closes_each_kind`：20 个布景——门 8（四个朝向 × 供电落在下半格或上半格）、活板门 8（四个朝向 × `half` 在上或在下）、栅栏门 4（四个朝向）；红石块放上即开、拆掉即关。
+- `test_repeater_delay_holds_door_open_then_lets_it_close`：拉杆 → 档位 4 的中继器 → 门；断电后中继器保持输出 8 刻，门跟着多开 8 刻，中继器翻转后最迟下一刻关上（实测第 9 刻翻转、第 10 刻关门）。
+- `test_door_closed_by_hand_while_powered_stays_closed_until_repowered`：带电时手动关门，门保持关着；断电再通电才重开。
+- `test_fence_gate_toggles_by_hand`：栅栏门右键开、再右键关。
+- `test_lever_primes_tnt_then_fuse_counts_down_to_explosion`：拉杆 → TNT 变成带引信的实体，引信 4 刻（规则覆写），倒计时结束发一次 `explosion` 事件、炸掉 2 格外的石头、9 格外的石头幸存。
+- `test_redstone_activate_hook_is_asked_first_and_true_means_handled`：钩子收到的四个实参（位置、状态、强度 15 / 0、上一次强度 0 / 15）；返回假时查表改属性，返回真时引擎不动方块。
+- `test_reactors_stay_silent_unregistered_and_table_applies_when_hook_declines`：反应方表为空时活板门与 TNT 都不动；登记后钩子不处理，`follow` 照表写属性，只登记给钩子的方块保持原样。
+- `test_toggle_mode_flips_only_on_rising_edge`：`toggle` 只在上升沿翻转。
+- `test_reactor_edge_memory_is_per_block_kind`：带电的 TNT 被换成活板门，活板门按新的上升沿打开。
+- `test_tnt_is_activated_but_does_not_conduct`：TNT 自身被激活、隔壁不带电。
+- `test_nonconductor_table_stops_conduction_by_tag_and_by_id`：非导体表按标签、按 id 两种写法都让石块停止导电，表撤回后恢复。
+
+`test_t4_trial_pack.gd` 13 → 14 例：`test_all_hook_signatures` 多登记 `redstone_activate` 并断言四个实参的类型；新增 `test_redstone_activate_hook_fires_on_real_power_edge`（载入 vanilla，用链回的记录钩子包住 vanilla 的处理函数：拉杆给 TNT 供电，钩子恰被调一次，四个实参与 engine-api §3.11 一致）。`test_t3_zero_pack.gd` 的零包缺省表多 `redstone_reactors` / `redstone_nonconductors` 两个空表。

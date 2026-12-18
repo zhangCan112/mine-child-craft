@@ -12,6 +12,15 @@ const LAMP := &"minecraft:redstone_lamp"
 const SAND := &"minecraft:sand"
 const STICKY := &"minecraft:sticky_piston"
 const MOVED: StringName = &"moved"
+const DOOR := &"minecraft:oak_door"
+const TRAPDOOR := &"minecraft:oak_trapdoor"
+const GATE := &"minecraft:oak_fence_gate"
+const TNT := &"minecraft:tnt"
+const WIRE := &"minecraft:redstone_wire"
+const SOURCE := &"minecraft:redstone_block"
+const REPEATER := &"minecraft:repeater"
+const OPEN: StringName = &"open"
+const FACES: Array[String] = ["north", "south", "west", "east"]
 
 func before_each() -> void:
 	_WorldReset.reset_all(self, true)
@@ -550,3 +559,367 @@ func test_chunk_ready_scan_registers_components_and_layer_switch_clears() -> voi
 	assert_true(Mc.world.switch_layer(&"overworld"), "切回")
 	_ticks(4)
 	assert_eq(_rt().active_count(), 2, "切回后重扫已加载列")
+
+func _swap(pos: Vector3i, block: McBlockState) -> void:
+	assert_true(Mc.world.edit(pos, block, &"pack"), "运行期改格 %s → %s" % [str(pos), block.def_id])
+
+func test_lever_through_wire_opens_and_closes_door_trapdoor_and_gate() -> void:
+	_begin()
+	_place(Vector3i(3, 64, 4), LEVER)
+	for x in range(4, 7):
+		_place(Vector3i(x, 64, 4), WIRE)
+	_place(Vector3i(7, 64, 4), DOOR, {&"facing": "north", &"half": "lower"})
+	_place(Vector3i(7, 65, 4), DOOR, {&"facing": "north", &"half": "upper"})
+	_place(Vector3i(5, 64, 5), TRAPDOOR, {&"facing": "north", &"half": "bottom"})
+	_place(Vector3i(6, 64, 3), GATE, {&"facing": "east"})
+	var lever := Vector3i(3, 64, 4)
+	var tail := Vector3i(6, 64, 4)
+	var cells: Array[Vector3i] = [Vector3i(7, 64, 4), Vector3i(7, 65, 4),
+		Vector3i(5, 64, 5), Vector3i(6, 64, 3)]
+	_settle()
+	_ticks(2)
+	assert_eq(_num(tail, &"power"), 0, "开局线不带电")
+	for c in cells:
+		assert_false(_flag(c, OPEN), "开局关着 %s" % str(c))
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(3)
+	assert_gt(_num(tail, &"power"), 0, "线尾带电")
+	for c in cells:
+		assert_true(_flag(c, OPEN), "拉杆 → 红石线 → 打开 %s" % str(c))
+	assert_true(_use(lever), "再右键拉杆")
+	_ticks(3)
+	assert_eq(_num(tail, &"power"), 0, "线尾归零")
+	for c in cells:
+		assert_false(_flag(c, OPEN), "断电 → 关上 %s" % str(c))
+
+func test_facing_and_half_matrix_opens_and_closes_each_kind() -> void:
+	_begin()
+	var spots: Array = []
+	for i in range(8):
+		var x := 2 + i
+		var face: String = FACES[i % 4]
+		_place(Vector3i(x, 64, 2), DOOR, {&"facing": face, &"half": "lower"})
+		_place(Vector3i(x, 65, 2), DOOR, {&"facing": face, &"half": "upper"})
+		_place(Vector3i(x, 64, 6), TRAPDOOR,
+			{&"facing": face, &"half": "bottom" if i < 4 else "top"})
+		spots.append({"cells": [Vector3i(x, 64, 2), Vector3i(x, 65, 2)],
+			"src": Vector3i(x, 64 if i < 4 else 65, 3)})
+		spots.append({"cells": [Vector3i(x, 64, 6)], "src": Vector3i(x, 64, 7)})
+		if i < 4:
+			_place(Vector3i(x, 64, 10), GATE, {&"facing": face})
+			spots.append({"cells": [Vector3i(x, 64, 10)], "src": Vector3i(x, 64, 11)})
+	assert_eq(spots.size(), 20, "布景：门 8（朝向 × 供电半格）+ 活板门 8（朝向 × 半格）+ 栅栏门 4（朝向）")
+	_settle()
+	_ticks(2)
+	for s: Dictionary in spots:
+		for c: Vector3i in s["cells"]:
+			assert_false(_flag(c, OPEN), "开局关着 %s" % str(c))
+	for s: Dictionary in spots:
+		_swap(s["src"], Mc.blocks.state(SOURCE))
+	_ticks(3)
+	for s: Dictionary in spots:
+		for c: Vector3i in s["cells"]:
+			assert_true(_flag(c, OPEN), "供电后打开 %s" % str(c))
+	for s: Dictionary in spots:
+		_swap(s["src"], McBlockState.new())
+	_ticks(3)
+	for s: Dictionary in spots:
+		for c: Vector3i in s["cells"]:
+			assert_false(_flag(c, OPEN), "断电后关上 %s" % str(c))
+
+func test_repeater_delay_holds_door_open_then_lets_it_close() -> void:
+	_begin()
+	for x in range(3, 6):
+		_place(Vector3i(x, 64, 14), STONE)
+	_place(Vector3i(3, 65, 14), LEVER)
+	_place(Vector3i(4, 65, 14), REPEATER, {&"facing": "east", &"delay": 4})
+	_place(Vector3i(5, 65, 14), DOOR, {&"facing": "north", &"half": "lower"})
+	_place(Vector3i(5, 66, 14), DOOR, {&"facing": "north", &"half": "upper"})
+	var lever := Vector3i(3, 65, 14)
+	var rep := Vector3i(4, 65, 14)
+	var lower := Vector3i(5, 65, 14)
+	var upper := Vector3i(5, 66, 14)
+	_settle()
+	_ticks(2)
+	assert_false(_flag(rep, &"powered"), "开局中继器未充能")
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(16)
+	assert_true(_flag(rep, &"powered"), "延迟后中继器充能")
+	assert_true(_flag(lower, OPEN) and _flag(upper, OPEN), "中继器 → 门开")
+	assert_true(_use(lever), "再右键拉杆")
+	var trace: Array = []
+	for i in range(18):
+		_ticks(1)
+		trace.append([_flag(rep, &"powered"), _flag(lower, OPEN)])
+	var off := -1
+	for i in range(trace.size()):
+		if not bool(trace[i][0]):
+			off = i
+			break
+	assert_gte(off, 8, "中继器延迟期间保持输出：断电 8 刻（档位 4 × 2 刻）后才翻转 %s" % str(trace))
+	assert_lte(off, 10, "延迟走完就翻转（实测第 %d 刻）" % off)
+	if off < 0:
+		return
+	for i in range(off):
+		assert_true(bool(trace[i][1]), "第 %d 刻门仍开着（随中继器输出）" % i)
+	var closed_at := -1
+	for i in range(off, trace.size()):
+		if not bool(trace[i][1]):
+			closed_at = i
+			break
+	assert_gt(closed_at, -1, "中继器翻转后门关上")
+	if closed_at < 0:
+		return
+	assert_lte(closed_at - off, 1, "最迟在中继器翻转的下一刻门关上（off=%d closed=%d）" % [off, closed_at])
+	for i in range(closed_at, trace.size()):
+		assert_false(bool(trace[i][1]), "关上后保持关着（第 %d 刻）" % i)
+	assert_false(_flag(upper, OPEN), "上下半格一起关上")
+
+func test_fence_gate_toggles_by_hand() -> void:
+	_begin()
+	_place(Vector3i(6, 64, 4), GATE, {&"facing": "east"})
+	var gate := Vector3i(6, 64, 4)
+	_settle()
+	assert_false(_flag(gate, OPEN), "开局关着")
+	assert_true(_use(gate), "右键栅栏门被消费")
+	_ticks(1)
+	assert_true(_flag(gate, OPEN), "右键打开")
+	assert_eq(str(_prop(gate, &"facing")), "east", "朝向不变")
+	assert_true(_use(gate), "再右键栅栏门")
+	_ticks(1)
+	assert_false(_flag(gate, OPEN), "再右键关上")
+
+func test_door_closed_by_hand_while_powered_stays_closed_until_repowered() -> void:
+	_begin()
+	_place(Vector3i(4, 64, 4), STONE)
+	_place(Vector3i(4, 65, 4), LEVER)
+	_place(Vector3i(5, 64, 4), DOOR, {&"facing": "north", &"half": "lower"})
+	_place(Vector3i(5, 65, 4), DOOR, {&"facing": "north", &"half": "upper"})
+	var lever := Vector3i(4, 65, 4)
+	var lower := Vector3i(5, 64, 4)
+	var upper := Vector3i(5, 65, 4)
+	_settle()
+	_use(lever)
+	_ticks(3)
+	assert_true(_flag(lower, OPEN) and _flag(upper, OPEN), "前置：通电后门开")
+	assert_true(_use(lower), "带电时右键门")
+	_ticks(3)
+	assert_false(_flag(lower, OPEN) or _flag(upper, OPEN), "带电期间被手动关上后不自己弹开")
+	assert_true(_use(lever), "断电")
+	_ticks(3)
+	assert_false(_flag(lower, OPEN), "断电后仍关着")
+	assert_true(_use(lever), "重新通电")
+	_ticks(3)
+	assert_true(_flag(lower, OPEN) and _flag(upper, OPEN), "新的上升沿才重开")
+
+func test_lever_primes_tnt_then_fuse_counts_down_to_explosion() -> void:
+	_begin()
+	var rules := FX.push_rules({"tnt_fuse_ticks": 4})
+	_place(Vector3i(6, 64, 6), TNT)
+	_place(Vector3i(5, 64, 6), LEVER)
+	_place(Vector3i(6, 64, 8), STONE)
+	_place(Vector3i(6, 64, 15), STONE)
+	var lever := Vector3i(5, 64, 6)
+	var cell := Vector3i(6, 64, 6)
+	var blasts: Array = []
+	var sub: int = Mc.events.on(&"explosion", func(center: Vector3, power: float) -> void:
+		blasts.append([center, power]))
+	_settle()
+	_ticks(2)
+	assert_eq(Mc.world.get_block(cell).def_id, TNT, "开局 TNT 方块还在")
+	assert_eq(_count(TNT), 0, "开局没有 TNT 实体")
+	assert_true(_use(lever), "右键拉杆")
+	var lit := -1
+	var boom := -1
+	var fuse0 := -1
+	for i in range(10):
+		_ticks(1)
+		if lit < 0 and _count(TNT) > 0:
+			lit = i
+			var ent := _find(TNT)
+			fuse0 = int(ent.data.get("fuse", -1)) if ent != null else -1
+		if lit >= 0 and boom < 0 and _count(TNT) == 0:
+			boom = i
+	assert_gt(lit, -1, "充能后出现带引信的 TNT 实体")
+	assert_gt(boom, lit, "引信走完后实体销毁（lit=%d boom=%d）" % [lit, boom])
+	if lit < 0 or boom <= lit:
+		Mc.events.off(sub)
+		FX.pop_rules(rules)
+		return
+	assert_true(Mc.world.get_block(cell).is_air(), "TNT 方块换成实体")
+	assert_eq(fuse0, 4, "引信来自 rule tnt_fuse_ticks（4）")
+	assert_eq(boom - lit, 4, "实体存在 4 刻后爆炸")
+	assert_eq(blasts.size(), 1, "爆炸事件恰 1 次")
+	if blasts.size() == 1:
+		assert_almost_eq(float(blasts[0][1]), 4.0, 0.0001, "爆炸威力 = rule tnt_power")
+	assert_true(Mc.world.get_block(Vector3i(6, 64, 8)).is_air(), "2 格外石头被炸掉")
+	assert_eq(Mc.world.get_block(Vector3i(6, 64, 15)).def_id, STONE, "9 格外石头幸存")
+	Mc.events.off(sub)
+	FX.pop_rules(rules)
+
+func test_redstone_activate_hook_is_asked_first_and_true_means_handled() -> void:
+	_begin()
+	var rules := FX.push_rules({"redstone_reactors": {
+		"minecraft:oak_trapdoor": {"prop": "open", "mode": "follow"}}})
+	_place(Vector3i(6, 64, 12), TRAPDOOR, {&"facing": "north", &"half": "bottom"})
+	_place(Vector3i(7, 64, 12), STONE)
+	var trap := Vector3i(6, 64, 12)
+	var src := Vector3i(8, 64, 12)
+	var calls: Array = []
+	var h := Mc.hooks.set_hook(&"redstone_activate",
+		func(pos: Vector3i, state: McBlockState, power: int, prev_power: int) -> bool:
+			calls.append([pos, state, power, prev_power])
+			return prev_power > 0)
+	_settle()
+	_swap(src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_eq(calls.size(), 1, "上升沿调钩子 1 次")
+	if calls.size() == 1:
+		assert_eq(calls[0][0], trap, "① pos = 反应方所在格")
+		assert_true(calls[0][1] is McBlockState and (calls[0][1] as McBlockState).def_id == TRAPDOOR,
+			"② state = 反应方当时的状态")
+		assert_true(calls[0][2] is int and int(calls[0][2]) == 15, "③ power = 本刻强度 15")
+		assert_true(calls[0][3] is int and int(calls[0][3]) == 0, "④ prev_power = 0")
+	assert_true(_flag(trap, OPEN), "钩子返回 false → 查表把 open 置为带电")
+	_swap(src, McBlockState.new())
+	_ticks(3)
+	assert_eq(calls.size(), 2, "下降沿再调 1 次")
+	if calls.size() == 2:
+		assert_true(int(calls[1][2]) == 0 and int(calls[1][3]) == 15, "下降沿 power 0 / prev_power 15")
+	assert_true(_flag(trap, OPEN), "钩子返回 true = 已处理，引擎不再改方块")
+	Mc.hooks.reset(h)
+	FX.pop_rules(rules)
+
+func test_reactors_stay_silent_unregistered_and_table_applies_when_hook_declines() -> void:
+	_begin()
+	var none := FX.push_rules({"redstone_reactors": {}})
+	var trap := Vector3i(6, 64, 9)
+	var tnt := Vector3i(6, 64, 6)
+	var trap_src := trap + Vector3i(1, 0, 0)
+	var tnt_src := tnt + Vector3i(1, 0, 0)
+	_place(trap, TRAPDOOR, {&"facing": "north", &"half": "bottom"})
+	_place(tnt, TNT)
+	_place(trap_src, SOURCE)
+	_place(tnt_src, SOURCE)
+	_settle()
+	_ticks(3)
+	assert_false(_flag(trap, OPEN), "未登记：红石块旁的活板门不动")
+	assert_eq(Mc.world.get_block(tnt).def_id, TNT, "未登记：红石块旁的 TNT 不点燃")
+	assert_eq(_count(TNT), 0, "未登记：没有 TNT 实体")
+	var declines := Mc.hooks.set_hook(&"redstone_activate",
+		func(_pos: Vector3i, _state: McBlockState, _power: int, _prev: int) -> bool:
+			return false)
+	FX.pop_rules(none)
+	_swap(trap_src, McBlockState.new())
+	_swap(tnt_src, McBlockState.new())
+	_ticks(3)
+	_swap(trap_src, Mc.blocks.state(SOURCE))
+	_swap(tnt_src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_true(_flag(trap, OPEN), "登记后：钩子不处理 → 查表把 open 置为带电")
+	assert_eq(Mc.world.get_block(tnt).def_id, TNT, "只登记给钩子的方块：钩子不处理 → 引擎不改方块")
+	Mc.hooks.reset(declines)
+
+func test_toggle_mode_flips_only_on_rising_edge() -> void:
+	_begin()
+	var rules := FX.push_rules({"redstone_reactors": {
+		"minecraft:oak_fence_gate": {"prop": "open", "mode": "toggle"}}})
+	_place(Vector3i(6, 64, 3), GATE, {&"facing": "east"})
+	var gate := Vector3i(6, 64, 3)
+	var src := Vector3i(7, 64, 3)
+	var declines := Mc.hooks.set_hook(&"redstone_activate",
+		func(_pos: Vector3i, _state: McBlockState, _power: int, _prev: int) -> bool:
+			return false)
+	_settle()
+	_swap(src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_true(_flag(gate, OPEN), "上升沿翻转：开")
+	_swap(src, McBlockState.new())
+	_ticks(3)
+	assert_true(_flag(gate, OPEN), "下降沿不翻转：仍开")
+	_swap(src, Mc.blocks.state(SOURCE))
+	_ticks(3)
+	assert_false(_flag(gate, OPEN), "第二个上升沿再翻转：关")
+	Mc.hooks.reset(declines)
+	FX.pop_rules(rules)
+
+func test_reactor_edge_memory_is_per_block_kind() -> void:
+	_begin()
+	var cell := Vector3i(6, 64, 9)
+	var src := Vector3i(7, 64, 9)
+	_place(cell, TNT)
+	_place(src, SOURCE)
+	var declines := Mc.hooks.set_hook(&"redstone_activate",
+		func(_pos: Vector3i, _state: McBlockState, _power: int, _prev: int) -> bool:
+			return false)
+	_settle()
+	_ticks(3)
+	assert_eq(Mc.world.get_block(cell).def_id, TNT, "前置：钩子不处理，带电的 TNT 方块留在原地")
+	_swap(cell, Mc.blocks.state(TRAPDOOR, {&"facing": "north", &"half": "bottom"}))
+	_ticks(3)
+	assert_true(_flag(cell, OPEN), "换成活板门：对它来说是新的上升沿 → 打开")
+	Mc.hooks.reset(declines)
+
+func test_tnt_is_activated_but_does_not_conduct() -> void:
+	_begin()
+	var lever := Vector3i(5, 64, 6)
+	var tnt := Vector3i(6, 64, 6)
+	var lamp := Vector3i(7, 64, 6)
+	_place(tnt, TNT)
+	_place(lever, LEVER)
+	_place(lamp, LAMP)
+	var calls: Array = []
+	var declines := Mc.hooks.set_hook(&"redstone_activate",
+		func(pos: Vector3i, _state: McBlockState, power: int, _prev: int) -> bool:
+			calls.append([pos, power])
+			return false)
+	_settle()
+	_ticks(2)
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(3)
+	assert_eq(calls, [[tnt, 15]] as Array, "TNT 本身被激活：钩子收到它的上升沿")
+	assert_eq(Mc.world.get_block(tnt).def_id, TNT, "钩子不处理，TNT 方块留在原地")
+	assert_true(_Redstone.is_powered(tnt), "静态求值：TNT 带电")
+	assert_false(_Redstone.is_powered(lamp), "静态求值：TNT 不导电，隔壁不带电")
+	_swap(Vector3i(8, 64, 6), Mc.blocks.state(STONE))
+	_ticks(3)
+	assert_false(_flag(lamp, &"lit"), "隔壁被唤醒重算后灯仍不亮")
+	Mc.hooks.reset(declines)
+
+func test_nonconductor_table_stops_conduction_by_tag_and_by_id() -> void:
+	_begin()
+	var lever := Vector3i(4, 65, 4)
+	var direct := Vector3i(3, 65, 4)
+	var via_block := Vector3i(5, 64, 4)
+	_place(Vector3i(4, 64, 4), STONE)
+	_place(lever, LEVER)
+	_place(direct, LAMP)
+	_place(via_block, LAMP)
+	_settle()
+	_use(lever)
+	_ticks(3)
+	assert_true(_flag(via_block, &"lit"), "前置：石块导电，隔石块的灯亮")
+	_use(lever)
+	_ticks(3)
+	assert_false(_flag(via_block, &"lit"), "前置：断电后灯灭")
+	var by_tag := FX.push_rules({"redstone_nonconductors": ["#minecraft:mineable/pickaxe"]})
+	_use(lever)
+	_ticks(3)
+	assert_true(_flag(direct, &"lit"), "直接挨着拉杆的灯照常亮")
+	assert_false(_flag(via_block, &"lit"), "按标签登记的非导体：隔石块的灯不亮")
+	assert_false(_Redstone.is_powered(via_block), "静态求值：石块不再把强充能传过去")
+	_use(lever)
+	_ticks(3)
+	FX.pop_rules(by_tag)
+	_use(lever)
+	_ticks(3)
+	assert_true(_flag(via_block, &"lit"), "表撤回后石块恢复导电")
+	_use(lever)
+	_ticks(3)
+	var by_id := FX.push_rules({"redstone_nonconductors": ["minecraft:stone"]})
+	_use(lever)
+	_ticks(3)
+	assert_false(_flag(via_block, &"lit"), "按 id 登记的非导体：隔石块的灯不亮")
+	_use(lever)
+	_ticks(3)
+	FX.pop_rules(by_id)

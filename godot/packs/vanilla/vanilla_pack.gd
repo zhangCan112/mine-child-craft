@@ -41,6 +41,7 @@ var _m3_random_handle: int = -1
 var _m3_neighbor_handle: int = -1
 var _m3_use_block_handle: int = -1
 var _m3_use_item_handle: int = -1
+var _m3_activate_handle: int = -1
 
 var _m5_use_entity_handle: int = -1
 var _m5_use_block_handle: int = -1
@@ -133,6 +134,8 @@ func _setup() -> void:
 	_m3_neighbor_handle = Mc.hooks.set_hook(&"neighbor_update", _M3.on_neighbor_update)
 	_m3_use_block_handle = Mc.hooks.set_hook(&"use_block", _M3.on_use_block)
 	_m3_use_item_handle = Mc.hooks.set_hook(&"use_item", _M3.on_use_item)
+	_m3_activate_handle = Mc.hooks.set_hook(&"redstone_activate",
+		_M3.on_redstone_activate.bind(Mc.hooks.get_hook(&"redstone_activate")))
 	var prev_use_entity := Mc.hooks.get_hook(&"use_entity")
 	_m5_use_entity_handle = Mc.hooks.set_hook(&"use_entity",
 		func(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
@@ -216,7 +219,7 @@ func _teardown() -> void:
 			_group_handle, _m3_random_handle, _m3_neighbor_handle, _m3_use_block_handle,
 			_m3_use_item_handle, _m5_use_entity_handle, _m5_use_block_handle,
 			_m5_use_item_handle, _m5_random_handle, _m6_use_block_handle, _m6_use_item_handle,
-		_m7_use_block_handle]:
+		_m7_use_block_handle, _m3_activate_handle]:
 		if h > 0:
 			Mc.hooks.reset(h)
 	_rule_handle = -1
@@ -241,6 +244,7 @@ func _teardown() -> void:
 	_m6_use_block_handle = -1
 	_m6_use_item_handle = -1
 	_m7_use_block_handle = -1
+	_m3_activate_handle = -1
 	_clear_fall_nodes()
 	_loot = {}
 	_loot_sn = {}

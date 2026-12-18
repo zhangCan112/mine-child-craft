@@ -424,13 +424,24 @@ func test_all_hook_signatures() -> void:
 		&"break_group": func(pos: Vector3i, state: McBlockState, cause: StringName) -> Array[Vector3i]:
 			rec[&"break_group"] = [pos, state, cause]
 			return [],
+		&"redstone_activate": func(pos: Vector3i, state: McBlockState, power: int, prev_power: int) -> bool:
+			rec[&"redstone_activate"] = [pos, state, power, prev_power]
+			return true,
 	}
-	assert_eq(sigs.size(), 12, "12 钩子")
+	assert_eq(sigs.size(), 13, "13 钩子")
 	for h in sigs.keys():
 		hs.append(Mc.hooks.set_hook(h, sigs[h]))
 		assert_true(Mc.hooks.get_hook(h).is_valid(), "get_hook(%s) 非空" % h)
 	assert_eq(Mc.hooks.get_hook(&"rule").call(&"gravity", 0.5), 0.5)
 	assert_true(bool(Mc.hooks.get_hook(&"use_block").call(OVEN_POS, block, p, tool)))
+	assert_true(bool(Mc.hooks.get_hook(&"redstone_activate").call(OVEN_POS, block, 15, 0)),
+		"redstone_activate(pos, state, power, prev_power) -> bool")
+	var ra: Array = rec.get(&"redstone_activate", [])
+	assert_eq(ra.size(), 4, "redstone_activate 四参")
+	if ra.size() == 4:
+		assert_eq(ra[0], OVEN_POS, "redstone_activate.pos")
+		assert_eq(ra[1], block, "redstone_activate.state: McBlockState")
+		assert_true(ra[2] is int and ra[3] is int, "redstone_activate.power / prev_power: int")
 	assert_almost_eq(float(Mc.hooks.get_hook(&"damage_amount").call(e, 1.5, {"kind": &"attack"})), 1.5, 0.0001)
 	var mine_ctx: Dictionary = p._mine_ctx()
 	assert_eq(Mc.hooks.get_hook(&"break_ticks").call(block, tool, mine_ctx), 7)
@@ -593,3 +604,44 @@ func test_event_payload_types() -> void:
 			assert_eq((got[ev] as Array).size(), (c[1] as Array).size(), "%s 载荷元数" % ev)
 	for s in subs:
 		Mc.events.off(s)
+
+func test_redstone_activate_hook_fires_on_real_power_edge() -> void:
+	var loaded := Mc.packs.load(VANILLA)
+	Mc.world._begin(17)
+	var column = Mc.world._gen_chunk(0, 0)
+	Mc.world.fill(Vector3i(0, 63, 0), Vector3i(16, 1, 16), Mc.blocks.state(&"minecraft:stone"))
+	var cell := Vector3i(6, 64, 6)
+	var lever := Vector3i(5, 64, 6)
+	var placed := Mc.world.edit(cell, Mc.blocks.state(&"minecraft:tnt"), &"generation")
+	placed = Mc.world.edit(lever, Mc.blocks.state(&"minecraft:lever"), &"generation") and placed
+	var vanilla := Mc.hooks.get_hook(&"redstone_activate")
+	var calls: Array = []
+	var h := -1
+	if vanilla.is_valid():
+		h = Mc.hooks.set_hook(&"redstone_activate",
+			func(pos: Vector3i, state: McBlockState, power: int, prev_power: int) -> bool:
+				calls.append([pos, state, power, prev_power])
+				return bool(vanilla.call(pos, state, power, prev_power)))
+	Mc.world._notify_ready(Vector2i.ZERO)
+	for i in range(4):
+		Mc.clock._tick()
+	var used := false
+	if h > 0:
+		var use_block := Mc.hooks.get_hook(&"use_block")
+		used = bool(use_block.call(lever, Mc.world.get_block(lever), null, McStack.new()))
+		for i in range(3):
+			Mc.clock._tick()
+		Mc.hooks.reset(h)
+	assert_true(loaded, "vanilla 载入")
+	assert_not_null(column, "空列已生成")
+	assert_true(placed, "预置 TNT 与拉杆")
+	assert_true(vanilla.is_valid(), "vanilla 注册了 redstone_activate")
+	assert_true(used, "右键拉杆")
+	assert_eq(calls.size(), 1, "上升沿恰调 1 次")
+	if calls.size() == 1:
+		assert_eq(calls[0][0], cell, "① pos = 反应方所在格")
+		assert_true(calls[0][1] is McBlockState and (calls[0][1] as McBlockState).def_id == &"minecraft:tnt",
+			"② state = 反应方当时的方块状态")
+		assert_true(calls[0][2] is int and int(calls[0][2]) > 0, "③ power: int，上升沿 > 0")
+		assert_true(calls[0][3] is int and int(calls[0][3]) == 0, "④ prev_power: int，首次为 0")
+	assert_true(Mc.world.get_block(cell).is_air(), "链回的 vanilla 处理器在上升沿点燃 TNT")

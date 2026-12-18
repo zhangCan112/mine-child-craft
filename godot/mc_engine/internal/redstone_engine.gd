@@ -270,7 +270,52 @@ static func _solid_def(def: McBlockDef) -> bool:
 	for role: Variant in _roles().keys():
 		if _role_is(def, StringName(String(role))):
 			return false
-	return true
+	return not _nonconductor(def)
+
+
+static func _nonconductors() -> Array:
+	var v: Variant = _Rule.value(&"redstone_nonconductors")
+	return v if v is Array else []
+
+
+static func _nonconductor(def: McBlockDef) -> bool:
+	var keys: Array = _nonconductors()
+	if keys.is_empty():
+		return false
+	for key_v: Variant in keys:
+		var key := String(key_v)
+		if key.begins_with("#"):
+			if def.tags.has(StringName(key.substr(1))):
+				return true
+		elif key_v == def.id:
+			return true
+	return false
+
+
+static func _reactors() -> Dictionary:
+	var v: Variant = _Rule.value(&"redstone_reactors")
+	return v if v is Dictionary else {}
+
+
+static func reactor_spec(def: McBlockDef) -> Dictionary:
+	if def == null:
+		return {}
+	var table: Dictionary = _reactors()
+	if table.is_empty():
+		return {}
+	var hit: Variant = _spec_at(table, String(def.id))
+	if hit is Dictionary:
+		return hit
+	for tag: StringName in def.tags:
+		hit = _spec_at(table, "#" + String(tag))
+		if hit is Dictionary:
+			return hit
+	return {}
+
+
+static func _spec_at(table: Dictionary, key: String) -> Variant:
+	var v: Variant = table.get(key, table.get(StringName(key), null))
+	return v if v is Dictionary else null
 
 
 static func _charged(pos: Vector3i, mp: int) -> int:
