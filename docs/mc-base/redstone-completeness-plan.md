@@ -263,8 +263,8 @@
 | 角色 | 键 | 语义 |
 |---|---|---|
 | 信号方块 | `redstone_tags.signal` + `redstone_signal_strong` | 强度电源：输出 = 方块数据的 `power`（0–15），谁都可以用公开接口写。强充能的方向在 `redstone_signal_strong` 里给（陷阱箱向下、避雷针与tripwire 钩向附着块） |
-| 反应方 | `redstone_reactors` | id 或标签 → `{prop, mode}`。`follow` = 在沿上把属性置为带电与否；`toggle` = 上升沿翻转 |
-| 被引爆方 | `redstone_primers` | id → `{entity, fuse}`。上升沿把方块换成实体（TNT） |
+| 反应方 | `redstone_reactors` | id 或标签 → `{prop, mode}`。`follow` = 在沿上把属性置为带电与否；`toggle` = 上升沿翻转；`hook` = 只问钩子 `redstone_activate`，引擎不改方块（落地时加，TNT 用） |
+| 被引爆方 | `redstone_primers` | id → `{entity, fuse}`。上升沿把方块换成实体（TNT）。**未采用**（2026-12-18）：TNT 改走反应方表的 `hook` 模式，由 vanilla 的钩子处理函数调用与打火石共用的点燃代码，引擎不必认识 TNT 实体与引信键；取舍见 decisions-log 同日「红石反应方」一节 |
 | 传感器 | `redstone_sensors` | id 或标签 → `{layers, recheck_ticks}`。压力板、测重板、tripwire共用一个「实体在场」机制 |
 | 测重板 | `redstone_weighted_plates` | id → `divisor`。强度 = 实体数 ÷ `divisor` 向上取整，封顶 15 |
 | 可测方块 | `redstone_measurable` | id → `{key}` 或 `{prop}`。比较器读方块数据的某个键，或某个布尔属性（真 = 15） |
@@ -333,7 +333,7 @@
 |---|---|---|---|---|
 | WP-00 | 基线、探针与守卫 | 无行为变化 | — | E10（关闭）、TG-17 的起点 |
 | WP-01 | 编辑原因 `moved` 与方块数据归属（**已落地**，提交 `e5ce045a`） | 地基 | — | E2、E3、E8、AG-5、R3（活塞部分）、TG-04；E11 的最小实现 |
-| WP-02 | 充能模型：强弱分离、激活规则、准连通性 | 机制 | WP-01 | E17、E18、E19、AG-3（根因）、CAP-10（准连通性） |
+| WP-02 | 充能模型：强弱分离、激活规则、准连通性（**第 7 条已落地**，另落了第 4 条的非导体表、先只登记 TNT，提交 `cd4a780e`） | 机制 | WP-01 | E17、E18、E19（TNT 一半已修）、AG-3（根因，已修）、CAP-10（准连通性） |
 | WP-03 | 计时持久化与延迟对齐 | 机制 | WP-01 | R7、E12、E15、E16、E25、CAP-03 / AG-2（红石部分） |
 | WP-04 | 红石线形状与连接 | 机制 + 渲染 | WP-02、WP-03 | CAP-10（形状、斜坡） |
 | WP-05 | 火把烧毁与更新传播 | 机制 | WP-03、WP-04 | CAP-10（烧毁）、E4 |
@@ -341,7 +341,7 @@
 | WP-07 | 漏斗、发射器、投掷器 | 机制 | WP-02、WP-03 | E6、AG-1（红石部分）、CAP-11（行为表部分） |
 | WP-08 | 铁轨 | 机制 + 内容 | WP-02、WP-03 | CAP-37 |
 | WP-09 | 矿车 | 机制 + 内容 | WP-08 | E20、CAP-38 |
-| WP-10 | 可被红石驱动的功能方块 | 机制 + 内容 | WP-02、WP-03 | R8、R9、CAP-36 |
+| WP-10 | 可被红石驱动的功能方块（**门 / 活板门 / 栅栏门与 TNT 的红石引爆已落地**，提交 `cd4a780e`） | 机制 + 内容 | WP-02、WP-03 | R8、R9（已修）、CAP-36（TNT 部分已修） |
 | WP-11 | 可测方块与可变强度电源 | 机制 + 内容 | WP-02、WP-04 | #37、#39、CAP-35 |
 | WP-12 | 内容补全与放置规则 | 内容 | WP-02、WP-10、WP-11 | #1、#2、#4、#18、#19、#20 的内容项 |
 | WP-13 | Web 预算落地与验收 | 收口 | WP-00 与以上全部 | E12、WEB 条目相关部分 |
@@ -377,6 +377,8 @@
 - **rule 键**：无。
 
 ### 4.4 WP-02 充能模型：强弱分离、激活规则、准连通性
+
+**状态：部分落地（2026-12-18，提交 `cd4a780e`）——第 7 条「反应方与钩子」已做，第 4 条的非导体表先落了 TNT 一条。** 与本节初稿不同的地方，以决策日志同日「红石反应方」一节为准：① 反应方多一种 `hook` 模式（只问钩子 `redstone_activate`，引擎不改方块），TNT 走它而不是 WP-10 的 `redstone_primers`；② 成对方块（上下两格、沿朝向两格）按一个整体算，沿的记忆按格子存并记着当时的方块 id；③ `redstone_nonconductors` 的键是方块 id 或 `#标签` 的数组，vanilla 目前只登记 TNT，活塞仍导电；④ 反应方的「激活」沿用现有的弱充能口径，等本包第 2 条的 `is_activated` 落地后一并切换。其余各条未动。
 
 - **目标**：一个函数回答「这一格是否被激活」，强弱分开，导体表数据化，准连通性（立即型）。
 - **涉及文件**：`internal/redstone_engine.gd`（`strong_power_from` `:25-56`、`_charged` `:276-292`、`_base_power` `:295-310`、`_wire_seed` `:320-332`、`_input_from` `:378-390`、`_rear_signal` `:393-402`、`_solid_def` `:267-273`）；`internal/redstone_runtime.gd`（`_eval` 分派、`_piston` `:481-492`、`_container` `:693-704`）；`public/mc_player.gd`（`_place_props` `:1884-1900`）；`tools/bake-vanilla-blocks.mjs`（`EXTRA_TAGS`）；`packs/rules/rules.json`；`docs/mc-base/engine-api-v0.1.md`（§3.11 新钩子 `redstone_activate`、`projectile_hit`）。
@@ -484,6 +486,8 @@
 
 ### 4.12 WP-10 可被红石驱动的功能方块
 
+**状态：部分落地（2026-12-18，提交 `cd4a780e`）——第 1、2 条与第 3 条的红石引爆已做。** 与本节初稿不同的地方，以决策日志同日「红石反应方」一节为准：① `redstone_reactors` 登记的是包里实际的标签 `#minecraft:wooden_doors` / `#minecraft:wooden_trapdoors` / `#minecraft:fence_gates`（包里没有 `#doors` / `#trapdoors` 这两个标签）；② 第 3 条的做法改为钩子：TNT 在反应方表里登记 `hook` 模式，由 vanilla 的 `redstone_activate` 处理函数调用与打火石共用的点燃代码，不另设 `redstone_primers`；被爆炸引爆的 10–30 刻随机引信未做；③ 铁门、铁活板门（第 2 条后半）与第 4、5 条（铜灯、音符盒、钟）未动。带电时手动关门、断电再通电才重开（FM10）已随第 1 条成立。
+
 - **目标**：门、活板门、栅栏门受红石驱动；栅栏门能手动开关；TNT 被红石引爆；音符盒、钟、铜灯成套。
 - **涉及文件**：`packs/m3_behaviors.gd`（`:54-58`、`:80-97`）；`packs/vanilla_pack.gd`（注册 `redstone_activate`）；`packs/rules/rules.json`（`redstone_reactors`、`redstone_primers`）；`tools/bake-vanilla-blocks.mjs`（新方块）；`packs/sounds/sounds.json`；`tests/test_redstone_live.gd`、`tests/test_vanilla_m6_e2e.gd`。
 - **做法**：
@@ -549,11 +553,11 @@
 
 | 键 | vanilla 值 | 来源 | 工作包 |
 |---|---|---|---|
-| `redstone_nonconductors` | 活塞、粘性活塞、TNT | FG10 | WP-02 |
+| `redstone_nonconductors` | 活塞、粘性活塞、TNT（已落 TNT 一条，提交 `cd4a780e`） | FG10 | WP-02 |
 | `redstone_qc` | `["piston", "dispenser", "dropper"]`（角色名） | FG8 | WP-02 |
-| `redstone_reactors` | 门 / 活板门 / 栅栏门 → `open`（`follow`）；铜灯 → `lit`（`toggle`） | FM10、FP17 | WP-02、WP-10 |
+| `redstone_reactors` | 门 / 活板门 / 栅栏门 → `open`（`follow`，已落，提交 `cd4a780e`）；TNT → `hook`（已落）；铜灯 → `lit`（`toggle`） | FM10、FM11、FP17 | WP-02、WP-10 |
 | `redstone_signal_strong` | 陷阱箱 → 向下；避雷针、tripwire 钩 → 向附着块 | FP14、FP18、FP15 | WP-02、WP-11 |
-| `redstone_primers` | TNT → 点燃的 TNT，引信 `tnt_fuse_ticks` | FM11 | WP-10 |
+| `redstone_primers` | 未采用：TNT 走 `redstone_reactors` 的 `hook` 模式（提交 `cd4a780e`） | FM11 | WP-10 |
 | `redstone_comparator_delay_ticks` | 2 | FT16 | WP-03 |
 | `redstone_dispense_delay_ticks` | 4 | FC10、FC12 | WP-03 |
 | `redstone_lamp_off_ticks` | 4 | FM8 | WP-03 |
@@ -596,7 +600,7 @@
 
 ## 7. 与待修清单的对应
 
-待修清单里的红石条目已改成指向本计划的工作包（`engine-backlog.md`，2026-12-18）。其中 WP-01 已于同日落地（提交 `e5ce045a`），它了结的 7 条（E2、E3、E8、E11、R3、AG-5、TG-04）在清单里已改为「已修」并补了证据。对应关系：
+待修清单里的红石条目已改成指向本计划的工作包（`engine-backlog.md`，2026-12-18）。其中 WP-01 已于同日落地（提交 `e5ce045a`），它了结的 7 条（E2、E3、E8、E11、R3、AG-5、TG-04）在清单里已改为「已修」并补了证据。WP-02 的第 7 条（反应方与钩子）与 WP-10 的门 / 活板门 / 栅栏门 / TNT 部分也于同日落地（提交 `cd4a780e`）：R8、R9、AG-3 已改为「已修」，E19 修了 TNT 一半，CAP-36 修了 TNT 部分。对应关系：
 
 | 清单编号 | 去向 |
 |---|---|
@@ -607,8 +611,8 @@
 | TG-04 | 已随 WP-01 补上（提交 `e5ce045a`） |
 | E12 | WP-03（顺延）、WP-13（上限） |
 | R7、CAP-03 / AG-2 的红石部分 | WP-03；时钟与流体部分仍待修 |
-| R8、AG-3 | WP-02（口子）、WP-10（接门与 TNT） |
-| R9 | WP-10 |
+| R8、AG-3 | 已修（提交 `cd4a780e`）：WP-02 第 7 条给出通道，WP-10 接上门与 TNT |
+| R9 | 已修（提交 `cd4a780e`） |
 | CAP-10 | WP-02（准连通性）、WP-04（形状、斜坡）、WP-05（烧毁） |
 | E4 | WP-05 |
 | E15–E24（新登记） | 见各包 |
