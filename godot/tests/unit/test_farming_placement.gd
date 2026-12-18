@@ -267,21 +267,27 @@ func test_realtime_random_tick_grows_crops() -> void:
 	var wet0 := _sum(&"moisture", false)
 	FX.pop_rules(_rules.pop_back())
 	_push({&"crop_growth_chance": 1.0, &"crop_light_min": 0})
+	var t0: int = Mc.clock.tick_count
 	await _ticks(TICKS)
+	var elapsed: int = Mc.clock.tick_count - t0
 	var grown := _sum(&"age", true)
 	var dried := wet0 - _sum(&"moisture", false)
-	assert_eq(grown + dried, SPEED * TICKS,
-		"概率 1：%d 刻 × 每区段 %d 次采样 → 生长 %d + 抽干 %d 恰为 %d" % [TICKS, SPEED, grown, dried,
-			SPEED * TICKS])
+	assert_gte(elapsed, TICKS, "至少走了 %d 刻" % TICKS)
+	assert_eq(grown + dried, SPEED * elapsed,
+		"概率 1：%d 刻 × 每区段 %d 次采样 → 生长 %d + 抽干 %d 恰为 %d" % [elapsed, SPEED, grown, dried,
+			SPEED * elapsed])
 	assert_gt(grown, 0, "其中有作物生长")
 	assert_gt(dried, 0, "其中有耕地抽干")
 
 func test_realtime_random_tick_dries_farmland() -> void:
 	_fill_farm_section(false)
 	Mc.world._flush_edits()
+	var t0: int = Mc.clock.tick_count
 	await _ticks(TICKS)
+	var elapsed: int = Mc.clock.tick_count - t0
+	assert_gte(elapsed, TICKS, "至少走了 %d 刻" % TICKS)
 	assert_eq(SECTION * SECTION * SECTION * WET - _sum(&"moisture", false) - _sum(&"moisture", true),
-		SPEED * TICKS, "无水：每刻 %d 次采样各抽干 1 格" % SPEED)
+		SPEED * elapsed, "无水：%d 刻、每刻 %d 次采样各抽干 1 格" % [elapsed, SPEED])
 
 func test_crop_without_soil_breaks() -> void:
 	_put(SPOT, WHEAT)

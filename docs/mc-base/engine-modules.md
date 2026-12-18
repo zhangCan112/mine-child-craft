@@ -71,11 +71,17 @@ interface: _enter()（公开场景入口：起世界；world_ended 后 ui_accept
 
 block_updates.gd — internal
 
-职责：邻居更新队列（PP 子集：6 邻回调 + 附着支撑检查 + 重力入口留位）——破坏/放置后下一 tick
+职责：邻居更新队列（PP 子集：被编辑格 + 6 邻回调 + 附着支撑检查 + 重力入口留位）——破坏/放置后下一 tick
 
-  处理，附着失败 1 刻计划刻延迟后破坏为掉落物（票 W2-04 契约 2）
+  处理，附着失败 1 刻计划刻延迟后破坏为掉落物（票 W2-04 契约 2）。每笔结算的编辑入队七条记录：被编辑的那一格
 
-interface: enqueue_neighbors(pos) · process_tick()
+  自己（只在落位的方块与原先不同种时——新放、换种、被活塞移入；只改状态的编辑不通知自己）加六邻。
+
+  `neighbor_update_limit` 是每刻派发上限：超出的记录留到后面的刻接着派发，不丢弃；
+
+  每刻先派发新入队的记录，剩余预算给积压（按先到先发）
+
+interface: enqueue_neighbors(pos, from_state, limit, include_self) · process_tick() · clear()
 
 依赖: Mc（clock/entities/hooks/world）、world_topology（掉落结算归 internal/break_settlement，票 W4-05）
 
@@ -2373,15 +2379,15 @@ interface: static `try_ignite` / `fill_nether` / `fill_end` / `portal_id` / `end
 
 职责：`redstone_engine` / `piston_engine` / `automation_rails` 三个模块此前只有静态求值器、没有任何调用方；运行期按刻驱动它们，实例 `Mc.world._redstone`，零内容（方块全靠 `redstone_tags` 的角色与 `redstone_pistons` / `redstone_containers` / `redstone_rails` 的角色表认，数值全走 `rule`）。
 
-- **唤醒**：方块更新每处理一格就 `wake` 该格；每笔结算的编辑也唤醒该格；列就绪时按区段调色板扫描角色方块（`scan_column`；切层后 `rescan_loaded` 排队、每刻 2 列）。脏格队列每刻至多结算 `redstone_updates_per_tick` 个。
+- **唤醒**：方块更新每处理一格就 `wake` 该格；每笔结算的编辑也唤醒该格；列就绪时按区段调色板扫描角色方块（`scan_column`；切层后 `rescan_loaded` 排队、每刻 2 列）。脏格队列不设容量上限，唤醒一条不丢；每刻结算 `redstone_updates_per_tick` 个，其余顺延到下一刻。
 - **求值分派**（`_eval`）：红石线 → 整张连通网络一次算完（`propagate_wire`），功率变了的格再唤醒六邻，信号因此逐格传播；火把 / 中继器 → 纯函数 `torch_target` / `repeater_target` 给出目标态，与当前不同才起计时器（火把 `redstone_torch_delay`、中继器按自身 `delay`），到点写块数据与状态属性（`lit` / `powered` / `locked`）；比较器 → `evaluate_comparator` 的输出直接写 `powered`；红石灯 → `update_lamp` 写 `lit`；按钮 → 带电期间起 `redstone_button_ticks` 计时器，到点自动弹起；活塞 → 本体或头部格带电即伸（`Piston.extend` + 放 `redstone_piston_head` + 状态 `extended`），断电收回（粘性按 `piston_engine` 的规则回拉）；实心导体 → 把信号转给相邻的非导体，以及隔着一层导体的非导体（被强充能的方块能点亮斜对角的器件）；每个求值过的格子都把变化通知面对它的侦测器。
 - **分类缓存与登记表**：方块分类（角色 / 活塞 / 容器 / 铁轨 / 实心导体 / 无关）按定义缓存，四张规则表里任一张换了对象就整表重算。相关格（器件、电源、活塞、容器、铁轨）按区段登记成一张表，列就绪扫描与每次求值时维护，实心方块与空气不登记。导体的转发与侦测器的通知只查这张表：相邻的登记格直接唤醒，隔一格的登记格要当中隔着实心导体才唤醒。成片普通方块的批量编辑（铺地、爆炸、树倒）因此只花每格一次查表的代价——首版对每个被唤醒的实心格扫 6×6 邻域、每次查隔离又逐个角色读规则表，铺 256 块地板后的那一帧要 65 ms，帧追赶到下一帧多挤进一次时钟 tick。
-- **计时器**：按格存放的 `{at, kind, on}` 列表（火把 / 中继器 / 按钮 / 侦测器开 / 侦测器关），只在内存里，读档后由扫描重新收敛；中继器被侧向锁定时取消计时。
+- **计时器**：未到点的计时存在该格方块数据的保留键 `mc:tick` 里（`[{at, kind, on}]`，`at` 是 `Mc.clock.tick_count` 的绝对刻；火把 / 中继器 / 按钮 / 侦测器开 / 侦测器关），随存档片段 `mc:block_data` 与层快照走，方块数据搬到别的格子时跟着走。运行期只留一张「格子 → 最早到点刻」的索引：每刻查索引，到点才去读那一格的方块数据。所在列未加载时到点的计时留着不消耗，列就绪后补上。中继器被侧向锁定时取消计时。
 - **侦测器**：每个侦测器记住被监视格的签名（`hash([def_id, props])`），签名变了才起 `redstone_observer_delay_ticks` 计时器，到点 `trigger_observer` 并输出 `redstone_observer_pulse_ticks` 刻的脉冲。没有这份签名时，侦测器会被自己断电的那一下再次触发，永远脉冲下去。
-- **活动件轮转**（每刻至多 64 格）：压力板 = 格内有实体或玩家即 `powered`；漏斗每刻交给 `tick_hopper`（内部按 `hopper_cooldown_ticks` 节流，带电即锁）；发射器 / 投掷器在上升沿调一次 `fire_dispenser`（随机数按 `hash([seed, "mc:redstone"])` 播种）；充能铁轨的 `powered` 跟随供电；探测铁轨在有矿车驶过时 `powered`（`_tick_carts`）。
+- **活动件**（每刻全部走一遍，不设切片）：压力板 = 格内有实体或玩家即 `powered`；漏斗在冷却期内（方块数据 `next_tick` 晚于当前刻）直接跳过，其余每刻交给 `tick_hopper`（内部按 `hopper_cooldown_ticks` 节流，带电即锁）；发射器 / 投掷器在上升沿调一次 `fire_dispenser`（随机数按 `hash([seed, "mc:redstone"])` 播种）；充能铁轨的 `powered` 跟随供电；探测铁轨在有矿车驶过时 `powered`（`_tick_carts`）。
 - **矿车**：静态 `push_cart(cart, dir)` 把推力对齐到所在铁轨的轴向，以 `minecart_push_speed` 写进 `ride_drive`；`rail_info(state)` 给出 `{kind, axis, powered}`。
 
-interface: 实例 `wake` / `wake_around` / `on_chunk_ready` / `scan_column` / `rescan_loaded` / `process_tick` / `clear` / `dirty_count` / `active_count` / `timer_count`；static `push_cart` / `rail_kind_of` / `rail_info` / `facing_dir`（无 `class_name`）
+interface: 实例 `wake` / `wake_around` / `on_chunk_ready` / `scan_column` / `rescan_loaded` / `restore_ticks` / `process_tick` / `clear` / `dirty_count` / `active_count` / `timer_count`；static `push_cart` / `rail_kind_of` / `rail_info` / `facing_dir`（无 `class_name`）
 
 ### `godot/mc_engine/internal/block_updates.gd` · `redstone_engine.gd` · `piston_engine.gd`
 
@@ -2831,3 +2837,61 @@ interface: 无变化（包内脚本的 static 函数；对外只有钩子 `redst
 - `test_nonconductor_table_stops_conduction_by_tag_and_by_id`：非导体表按标签、按 id 两种写法都让石块停止导电，表撤回后恢复。
 
 `test_t4_trial_pack.gd` 13 → 14 例：`test_all_hook_signatures` 多登记 `redstone_activate` 并断言四个实参的类型；新增 `test_redstone_activate_hook_fires_on_real_power_edge`（载入 vanilla，用链回的记录钩子包住 vanilla 的处理函数：拉杆给 TNT 供电，钩子恰被调一次，四个实参与 engine-api §3.11 一致）。`test_t3_zero_pack.gd` 的零包缺省表多 `redstone_reactors` / `redstone_nonconductors` 两个空表。
+
+## 增量模块说明（2026-12-18：红石计时随存档走、更新队列不丢弃、被编辑的那一格自查）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石计时与更新队列」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56），没有新的钩子与 `rule` 键，存档格式号（2）与各片段版本不变。变了三处既有口径，API 侧见 [engine-api](engine-api-v0.1.md) v0.1.31 行：方块数据里 `mc:` 开头的键是引擎保留键（现在只有 `mc:tick`）；`neighbor_update` 钩子在「落位的方块与原先不同种」时也发给被编辑的那一格自己；`neighbor_update_limit` 与 `redstone_updates_per_tick` 都是每刻预算，超出的留到下一刻。时钟的计划刻与流体的排程没有并进来（仍只在内存里），理由见同一节日志。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（计时落方块数据；脏队列与活动件不设上限）
+
+职责：计时器从内存字典改成该格方块数据里的保留键 `mc:tick`（`[{at, kind, on}]`，`at` 是 `Mc.clock.tick_count` 的绝对刻）。它是唯一的一份：起计时、取消计时、到点触发都对着这一格的方块数据字典读写（`_arm` / `_cancel` / `_has_timer` 因此多带一个 `data` 实参，用的是求值开头已经取到的那份拷贝，不多读一次）。运行期只留一张索引 `_due`（格子 → 该格最早的到点刻）：每刻查索引，到点才去读那一格的方块数据、拆出到点的条目再触发。三条让索引与方块数据保持一致的规则：每次写计时都顺手重记索引；求值一格时按它当前的方块数据重记（带着计时的数据落到新格子——活塞搬方块、包整格写数据——被唤醒后就被索引到）；格子变成空气时抹掉索引。
+
+脏格队列去掉了 1000 的容量上限（原来满了就丢新唤醒），唤醒一条不丢；每刻结算 `redstone_updates_per_tick` 个，其余顺延。结算循环从「逐个出队」改成「游标 + 整段切除」，语义不变——求值过程中新追加的唤醒，预算还够时当刻继续结算。
+
+活动件去掉了每刻 64 格的固定切片：压力板、漏斗、铁轨每刻全部走一遍，数量多了不降频。漏斗多一步省力的前置判断：冷却期内（方块数据 `next_tick` 晚于当前刻）直接跳过，不进 `tick_hopper`（它每个空闲刻都会做一次实体查询）。
+
+所在列未加载的格子被唤醒时求值直接返回，不再当成空气处理：原来会把这一格从活动表、侦测器签名表、沿记忆里抹掉，面对它的侦测器还会因为「签名变成 0」误发一次脉冲。到点的计时遇到所在列未加载时也留着不消耗（读档后的加载阶段列还没就绪，这时吃掉计时，侦测器又会卡在已输出）。
+
+interface: 新增实例方法 `restore_ticks(block_data)`（`McWorld` 在读档片段与切层后调，按整张方块数据重建索引）；`clear()` 多清一张索引表；`timer_count()` 的口径从「计时条数」变成「有待触发计时的格子数」（每格至多一条）。`_arm` / `_cancel` / `_has_timer` 的签名变了，只在文件内部使用。
+
+依赖: `internal/automation_rails.gd` 的 static `hopper_cooling`（漏斗冷却判定的唯一出处）。
+
+可测性: headless GUT `tests/unit/test_redstone_live.gd`，见下「测试资产」。
+
+禁止事项: 不要另开一份内存计时表与 `mc:tick` 并存——两份就要对账；索引只是索引，写计时一律走 `_write_ticks`。不要给脏队列或活动件再加固定上限：超预算的正确做法是顺延，丢唤醒和降频都会让电路悄悄出错。到点的计时不要在列未加载时消耗。
+
+### `godot/mc_engine/internal/block_updates.gd`（超限补发、被编辑的那一格自查）
+
+职责: 每笔结算的编辑入队七条记录——被编辑的那一格自己（只在落位的方块与原先不同种时）加六邻，自己那条排在最前。`enqueue_neighbors` 多一个 `include_self` 实参；入队动作抽成 `_push`：先在 `_queued` 里登记来源（已经排着的同一对「格子 + 来源」不重复入队），队列未满进 `_queue`，满了进 `_deferred`。`process_tick` 每刻的派发总量不超过 `neighbor_update_limit`：先派发 `_queue` 里新入队的，剩余的名额从 `_deferred` 按先到先发取——新入队的永远排在积压前面，积压在没有新记录的那些刻里以整份上限排空。新增 `clear()`，世界开始、结束、切层与性能工具统一调它，不再从外面直接清 `_queue` / `_queued`。
+
+interface: `enqueue_neighbors(pos, from_state, limit, include_self)` · `process_tick()` · `clear()`。
+
+禁止事项: 不要在队列满时丢弃或只登记来源不补发——TNT 一批炸掉约 170 格以上时，后半批周围的火把、花草、沙就收不到更新。也不要让积压排在新记录前面：大批量填充之后积压要排几十刻，玩家此刻拆掉的那一格要等积压排完才得到通知。
+
+### `godot/mc_engine/public/mc_world.gd`（结算与恢复的接线）
+
+职责: `_flush_edits` 逐格判「落位的方块与原先是否同种」（同一批里每格只判一次，用的是结算后的最终状态），把结果作为 `include_self` 传给邻居更新入队；方块数据的擦除规则用的也是这个判断，没有改。`_block_data_load`（片段 `mc:block_data` 的读档回调）结尾与 `switch_layer` 换好方块数据之后各调一次 `_redstone.restore_ticks`。三处直接清邻居队列的代码换成 `_block_updates.clear()`。
+
+### `godot/mc_engine/internal/automation_rails.gd`（漏斗冷却判定）
+
+职责: `tick_hopper` 里「冷却期内不动」那一句抽成 static `hopper_cooling(data, tick_n)`，红石刻循环在调用 `tick_hopper` 之前先用同一句判断跳过冷却期内的漏斗。`tick_hopper` 的行为没有变。
+
+### 测试资产
+
+`test_redstone_live.gd` 29 → 41 例，新增 12 例全部走真实刻循环；存读档的 7 例读写共享存档目录的 24 号槽（该脚本此前已登记 `SHARED_USER_DIR`）：
+
+- `test_torch_timer_resumes_after_save_and_load` / `test_repeater_timer_resumes_after_save_and_load` / `test_button_timer_resumes_after_save_and_load`：计时中存档 → 结束世界 → 读档 → 剩余刻数不变，按时到点（火把剩 2 刻、档位 4 的中继器剩 8 刻、按钮剩 19 刻），到点后条目清掉。火把那条摆在 6 列世界的最后一列，读档后只重新扫描第 1 列：计时不靠重扫也按时到点。
+- `test_observer_mid_pulse_finishes_after_save_and_load`：脉冲中存档，读档后 2 刻按时归零，之后不再停在已输出；`test_observer_pending_pulse_fires_on_time_after_save_and_load`：已侦测、延迟未到时存档，读档后第 2 刻按时输出。
+- `test_pending_timer_waits_for_its_column_to_load`：读档后列未就绪的 4 刻里越过到点刻，计时留在方块数据里，列就绪后的第一刻补上。
+- `test_pending_timer_survives_layer_switch`：切到下界再切回，计时还在、按时到点（重扫每刻 2 列，第 2 刻时还没排到火把所在的第 6 列）。
+- `test_save_without_pending_ticks_loads_and_converges_by_rescan`：把写盘 meta 里的 `mc:tick` 抹掉（旧引擎的写法），存档照常读出，没有挂起的计时，重扫后按新延迟收敛；格式号仍是 2、片段版本仍是 1。
+- `test_timer_follows_block_data_to_a_new_cell`：带着计时的方块数据落到另一格，唤醒后被索引，按原到点刻触发。
+- `test_dirty_queue_keeps_every_wake_beyond_old_cap`：一次唤醒 1200 格，一条不丢，每刻按 `redstone_updates_per_tick` 结算并登记，溢出结转。
+- `test_many_hoppers_run_at_full_speed_every_tick`：150 个漏斗各对准一个箱子，第 1 刻各推 1 件，之后每 8 刻各推一件，冷却期内不提前。
+- `test_many_pressure_plates_respond_in_the_same_tick`：150 块压力板上同时出现实体（静态 `McEntity`），一刻内全部按下。
+
+`test_block_updates.gd` 4 → 6 例：`test_sand_placed_in_air_falls_on_next_tick`（运行期在空中放沙，下一刻变成下落实体）、`test_big_batch_break_notifies_every_detached_torch`（192 根互不相邻的火把在同一刻失去支撑，更新的条数超过 `neighbor_update_limit`，8 刻内全部脱落）。
+
+`test_random_tick_neighbors.gd` 8 → 10 例，两条既有用例按新口径改写：`test_neighbor_update_hook_after_edit`（6 → 7 次回调，多的一次给被编辑的那一格自己）、`test_neighbor_update_limit_defers_rest_to_next_ticks`（原 `test_neighbor_update_limit_caps_dispatch`：上限 3 不再意味着丢弃，7 条分 3 刻派完、每刻至多 3 条、不重复）；新增 `test_same_block_edit_notifies_neighbors_only`（同种方块只改状态时不通知自己）与 `test_fresh_updates_go_before_the_backlog`（上限 3：第一批的 7 条还剩 4 条在积压里时，第二批 7 条新入队——第二批先派发，积压排在它后面；手工 `_tick()` 推进，不受真实时钟对齐影响）。
+
+`test_farming_placement.gd` 改 2 例的期望值算法，断言强度不变：`test_realtime_random_tick_grows_crops` 与 `test_realtime_random_tick_dries_farmland` 原来按「等了 6 刻」写死 18 次采样，而 `_ticks()` 在循环退出后还要等一帧，重负载下这一帧里会再走 1–2 刻，实测因此多出 3–6 次；改成按「实际经过的刻数 × 每刻采样数」算期望（另断言至少走了 6 刻）。这两条此前就会偶发，本次让大批量填充后的几十刻变重，把它放大了。

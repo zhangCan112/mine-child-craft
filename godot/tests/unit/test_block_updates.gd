@@ -129,3 +129,42 @@ func test_handler_edit_100_times() -> void:
 	assert_eq(ok[0], 100, "handler 内 100 次 edit 全部成功")
 	await _ticks(2)
 	assert_true(Mc.world.get_block(GROUND).is_air(), "世界状态一致，无死循环")
+
+func test_sand_placed_in_air_falls_on_next_tick() -> void:
+	_fill(GROUND, &"minecraft:stone")
+	var sand := Vector3i(4, 5, 4)
+	assert_true(Mc.world.get_block(sand + Vector3i(0, -1, 0)).is_air(), "前置：沙下方悬空")
+	assert_true(Mc.world.edit(sand, Mc.blocks.state(&"minecraft:sand"), &"player_place"), "空中放沙")
+	await _ticks(3)
+	assert_true(Mc.world.get_block(sand).is_air(), "下一刻沙离开原格（被编辑的那一格自己也收到更新）")
+	var fell := false
+	for e in Mc.entities.all():
+		if e != null and is_instance_valid(e) and e.def != null \
+				and e.def.id == &"minecraft:falling_block":
+			fell = true
+	assert_true(fell, "生成下落实体")
+
+func test_big_batch_break_notifies_every_detached_torch() -> void:
+	var torch := Mc.blocks.state(&"minecraft:torch")
+	var supports: Array[Vector3i] = []
+	for y in [0, 2, 4]:
+		for x in range(0, 16, 2):
+			for z in range(0, 16, 2):
+				var base := Vector3i(x, y, z)
+				if Mc.world.edit(base, Mc.blocks.state(&"minecraft:stone"), &"generation") \
+						and Mc.world.edit(base + Vector3i(0, 1, 0), torch, &"generation"):
+					supports.append(base)
+	assert_eq(supports.size(), 192, "前置：192 根火把各立在一块石头上，火把之间互不相邻")
+	var limit := int(Mc.hooks.get_hook(&"rule").call(&"neighbor_update_limit", 0))
+	assert_gt(supports.size() * 6, limit, "前置：这批更新的条数超过邻居更新上限 %d" % limit)
+	var broken := 0
+	for base in supports:
+		if Mc.world.edit(base, McBlockState.new(), &"pack"):
+			broken += 1
+	assert_eq(broken, 192, "同一刻拆掉全部支撑")
+	await _ticks(8)
+	var floating := 0
+	for base in supports:
+		if not Mc.world.get_block(base + Vector3i(0, 1, 0)).is_air():
+			floating += 1
+	assert_eq(floating, 0, "批次超过邻居更新上限后，每根火把都收到了更新")

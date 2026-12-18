@@ -260,8 +260,7 @@ func _clear_transient() -> void:
 		Mc.entities._forget(e)
 		if is_instance_valid(e):
 			e.free()
-	Mc.world._block_updates._queue.clear()
-	Mc.world._block_updates._queued.clear()
+	Mc.world._block_updates.clear()
 
 func _sorted_members(list: Array) -> Array:
 	var out: Array = []

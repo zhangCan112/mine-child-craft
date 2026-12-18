@@ -14,9 +14,8 @@ const _SIX: Array[Vector3i] = [
 	Vector3i(0, 1, 0), Vector3i(0, -1, 0),
 ]
 const _CELL_MID: Vector3 = Vector3(0.5, 0.5, 0.5)
-const _DIRTY_CAP: int = 1000
-const _ACTIVE_SLICE: int = 16 * 4
 const _SCAN_SLICE: int = 2
+const _TICK_KEY: String = "mc:tick"
 const _DIRS: Dictionary = {
 	"north": Vector3i(0, 0, -1), "south": Vector3i(0, 0, 1),
 	"west": Vector3i(-1, 0, 0), "east": Vector3i(1, 0, 0),
@@ -28,10 +27,9 @@ var _world = null
 var _dirty: Dictionary = {}
 var _queue: Array[Vector3i] = []
 var _done: Dictionary = {}
-var _timers: Dictionary = {}
+var _due: Dictionary = {}
 var _active: Dictionary = {}
 var _order: Array[Vector3i] = []
-var _cursor: int = 0
 var _was_powered: Dictionary = {}
 var _react_power: Dictionary = {}
 var _extend_tick: Dictionary = {}
@@ -53,10 +51,9 @@ func clear() -> void:
 	_dirty.clear()
 	_queue.clear()
 	_done.clear()
-	_timers.clear()
+	_due.clear()
 	_active.clear()
 	_order.clear()
-	_cursor = 0
 	_was_powered.clear()
 	_react_power.clear()
 	_extend_tick.clear()
@@ -68,7 +65,7 @@ func clear() -> void:
 	_tok.clear()
 
 func wake(pos: Vector3i) -> void:
-	if _dirty.has(pos) or _dirty.size() >= _DIRTY_CAP:
+	if _dirty.has(pos):
 		return
 	_dirty[pos] = true
 	_queue.append(pos)
@@ -85,10 +82,7 @@ func active_count() -> int:
 	return _active.size()
 
 func timer_count() -> int:
-	var n := 0
-	for arr_v: Variant in _timers.values():
-		n += (arr_v as Array).size()
-	return n
+	return _due.size()
 
 func rescan_loaded() -> void:
 	if _world == null:
@@ -312,15 +306,16 @@ func _nearby(pos: Vector3i) -> Array[Vector3i]:
 
 func _drain_dirty(now: int) -> void:
 	var budget := int(_Rule.value(&"redstone_updates_per_tick"))
-	while not _queue.is_empty():
-		var pos: Vector3i = _queue.pop_front()
+	var done := 0
+	while done < _queue.size():
+		if budget > 0 and done >= budget:
+			break
+		var pos: Vector3i = _queue[done]
+		done += 1
 		_dirty.erase(pos)
 		_eval(pos, now)
-		if budget <= 0:
-			continue
-		budget -= 1
-		if budget <= 0:
-			break
+	if done > 0:
+		_queue = _queue.slice(done)
 
 func _state(pos: Vector3i) -> McBlockState:
 	if not _world.is_loaded(_world.chunk_of(pos)):
@@ -349,10 +344,13 @@ func _eval(pos: Vector3i, now: int) -> void:
 		return
 	var st := _state(pos)
 	if st == null:
+		if not _world.is_loaded(_world.chunk_of(pos)):
+			return
 		_forget(pos)
 		_seen.erase(pos)
 		_extend_tick.erase(pos)
 		_react_power.erase(pos)
+		_due.erase(pos)
 		_register(pos, false)
 		_notice_observers(pos, now)
 		return
@@ -361,19 +359,20 @@ func _eval(pos: Vector3i, now: int) -> void:
 	if cls != &"reactor":
 		_react_power.erase(pos)
 	var data: Dictionary = _world.get_block_data(pos)
+	_index(pos, _tick_list(data))
 	match cls:
 		&"wire":
 			_wire(pos)
 		&"torch":
-			_torch(pos, st, now)
+			_torch(pos, st, data, now)
 		&"repeater":
-			_repeater(pos, st, now)
+			_repeater(pos, st, data, now)
 		&"comparator":
 			_comparator(pos, st)
 		&"lamp":
 			_set_prop(pos, st, &"lit", _Redstone.update_lamp(pos))
 		&"button":
-			_button(pos, st, now)
+			_button(pos, st, data, now)
 		&"plate":
 			_remember(pos)
 		&"observer":
@@ -459,11 +458,11 @@ func _wire(pos: Vector3i) -> void:
 	for c: Vector3i in _Redstone.propagate_wire(pos):
 		wake_around(c)
 
-func _torch(pos: Vector3i, st: McBlockState, now: int) -> void:
-	if _Redstone.torch_target(pos) == _Redstone._lit(st, _world.get_block_data(pos)):
+func _torch(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
+	if _Redstone.torch_target(pos) == _Redstone._lit(st, data):
 		return
-	if not _has_timer(pos, &"torch"):
-		_arm(pos, &"torch", now + maxi(int(_Rule.value(&"redstone_torch_delay")), 1), true)
+	if not _has_timer(data, &"torch"):
+		_arm(pos, data, &"torch", now + maxi(int(_Rule.value(&"redstone_torch_delay")), 1), true)
 
 func _torch_apply(pos: Vector3i) -> void:
 	var st := _state(pos)
@@ -477,21 +476,20 @@ func _torch_apply(pos: Vector3i) -> void:
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"lit", want)
 
-func _repeater(pos: Vector3i, st: McBlockState, now: int) -> void:
+func _repeater(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
 	var res := _Redstone.repeater_target(pos)
-	var data: Dictionary = _world.get_block_data(pos)
 	var locked := bool(res["locked"])
 	if locked != _flag(st, data, "locked"):
 		data["locked"] = locked
 		_world.set_block_data(pos, data)
 		_set_prop(pos, st, &"locked", locked)
 	if locked:
-		_cancel(pos, &"repeater")
+		_cancel(pos, data, &"repeater")
 		return
 	if bool(res["powered"]) == _flag(st, data, "powered"):
 		return
-	if not _has_timer(pos, &"repeater"):
-		_arm(pos, &"repeater", now + maxi(int(res["delay_ticks"]), 1), bool(res["powered"]))
+	if not _has_timer(data, &"repeater"):
+		_arm(pos, data, &"repeater", now + maxi(int(res["delay_ticks"]), 1), bool(res["powered"]))
 
 func _repeater_apply(pos: Vector3i) -> void:
 	var st := _state(pos)
@@ -514,12 +512,12 @@ func _comparator(pos: Vector3i, st: McBlockState) -> void:
 	_set_prop(pos, st, &"powered", out > 0)
 	_set_prop(pos, st, &"locked", false)
 
-func _button(pos: Vector3i, st: McBlockState, now: int) -> void:
-	if not _flag(st, _world.get_block_data(pos), "powered"):
-		_cancel(pos, &"button")
+func _button(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
+	if not _flag(st, data, "powered"):
+		_cancel(pos, data, &"button")
 		return
-	if not _has_timer(pos, &"button"):
-		_arm(pos, &"button", now + maxi(int(_Rule.value(&"redstone_button_ticks")), 1), false)
+	if not _has_timer(data, &"button"):
+		_arm(pos, data, &"button", now + maxi(int(_Rule.value(&"redstone_button_ticks")), 1), false)
 
 func _button_apply(pos: Vector3i) -> void:
 	var st := _state(pos)
@@ -590,9 +588,10 @@ func _notice_observers(pos: Vector3i, now: int) -> void:
 		if int(_seen[n]) == sig:
 			continue
 		_seen[n] = sig
-		if _has_timer(n, &"observer_on") or _has_timer(n, &"observer_off"):
+		if _has_timer(ndata, &"observer_on") or _has_timer(ndata, &"observer_off"):
 			continue
-		_arm(n, &"observer_on", now + maxi(int(_Rule.value(&"redstone_observer_delay_ticks")), 1), true)
+		_arm(n, ndata, &"observer_on", now + maxi(int(_Rule.value(&"redstone_observer_delay_ticks")), 1),
+			true)
 
 func _sig(pos: Vector3i) -> int:
 	var st := _state(pos)
@@ -606,7 +605,8 @@ func _observer_on(pos: Vector3i, now: int) -> void:
 		return
 	_Redstone.trigger_observer(pos)
 	_set_prop(pos, st, &"powered", true)
-	_arm(pos, &"observer_off", now + maxi(int(_Rule.value(&"redstone_observer_pulse_ticks")), 1), false)
+	_arm(pos, _world.get_block_data(pos), &"observer_off",
+		now + maxi(int(_Rule.value(&"redstone_observer_pulse_ticks")), 1), false)
 
 func _observer_off(pos: Vector3i) -> void:
 	var st := _state(pos)
@@ -617,51 +617,96 @@ func _observer_off(pos: Vector3i) -> void:
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"powered", false)
 
-func _arm(pos: Vector3i, kind: StringName, at: int, on: bool) -> void:
-	var arr: Array = _timers.get(pos, [])
-	for i in range(arr.size() - 1, -1, -1):
-		if StringName(String((arr[i] as Dictionary)["kind"])) == kind:
-			arr.remove_at(i)
-	arr.append({"at": at, "kind": kind, "on": on})
-	_timers[pos] = arr
+static func _tick_list(data: Dictionary) -> Array:
+	var v: Variant = data.get(_TICK_KEY, [])
+	return v if v is Array else []
 
-func _cancel(pos: Vector3i, kind: StringName) -> void:
-	if not _timers.has(pos):
-		return
-	var arr: Array = _timers[pos]
-	for i in range(arr.size() - 1, -1, -1):
-		if StringName(String((arr[i] as Dictionary)["kind"])) == kind:
-			arr.remove_at(i)
-	if arr.is_empty():
-		_timers.erase(pos)
+static func _entry_kind(t_v: Variant) -> StringName:
+	if t_v is Dictionary and (t_v as Dictionary).has("kind"):
+		return StringName(String((t_v as Dictionary)["kind"]))
+	return &""
 
-func _has_timer(pos: Vector3i, kind: StringName) -> bool:
-	if not _timers.has(pos):
-		return false
-	for t_v: Variant in _timers[pos]:
-		if StringName(String((t_v as Dictionary)["kind"])) == kind:
+static func _entry_at(t_v: Variant) -> int:
+	if t_v is Dictionary:
+		var at_v: Variant = (t_v as Dictionary).get("at")
+		if at_v is int or at_v is float:
+			return int(at_v)
+	return -1
+
+func _index(pos: Vector3i, arr: Array) -> void:
+	var first := -1
+	for t_v: Variant in arr:
+		var at := _entry_at(t_v)
+		if at >= 0 and (first < 0 or at < first):
+			first = at
+	if first < 0:
+		_due.erase(pos)
+	else:
+		_due[pos] = first
+
+func _write_ticks(pos: Vector3i, data: Dictionary, arr: Array) -> void:
+	data.erase(_TICK_KEY)
+	if not arr.is_empty():
+		data[_TICK_KEY] = arr
+	_world.set_block_data(pos, data)
+	_index(pos, arr)
+
+func _has_timer(data: Dictionary, kind: StringName) -> bool:
+	for t_v: Variant in _tick_list(data):
+		if _entry_kind(t_v) == kind and _entry_at(t_v) >= 0:
 			return true
 	return false
 
-func _run_timers(now: int) -> void:
-	if _timers.is_empty():
+func _arm(pos: Vector3i, data: Dictionary, kind: StringName, at: int, on: bool) -> void:
+	var arr: Array = _tick_list(data)
+	for i in range(arr.size() - 1, -1, -1):
+		if _entry_kind(arr[i]) == kind:
+			arr.remove_at(i)
+	arr.append({"at": at, "kind": String(kind), "on": on})
+	_write_ticks(pos, data, arr)
+
+func _cancel(pos: Vector3i, data: Dictionary, kind: StringName) -> void:
+	var arr: Array = _tick_list(data)
+	var kept: Array = []
+	for t_v: Variant in arr:
+		if _entry_kind(t_v) != kind:
+			kept.append(t_v)
+	if kept.size() == arr.size():
 		return
-	var due: Array = []
-	for pos_v: Variant in _timers.keys():
-		var arr: Array = _timers[pos_v]
-		var keep: Array = []
+	_write_ticks(pos, data, kept)
+
+func _run_timers(now: int) -> void:
+	if _due.is_empty():
+		return
+	var due: Array[Vector3i] = []
+	for pos_v: Variant in _due.keys():
+		var pos: Vector3i = pos_v
+		if int(_due[pos]) <= now and _world.is_loaded(_world.chunk_of(pos)):
+			due.append(pos)
+	for pos: Vector3i in due:
+		_due.erase(pos)
+		var data: Dictionary = _world.get_block_data(pos)
+		var arr: Array = _tick_list(data)
+		var kept: Array = []
+		var fire: Array[StringName] = []
 		for t_v: Variant in arr:
-			var t: Dictionary = t_v
-			if int(t["at"]) <= now:
-				due.append([pos_v, t["kind"]])
-			else:
-				keep.append(t)
-		if keep.is_empty():
-			_timers.erase(pos_v)
+			var at := _entry_at(t_v)
+			if at > now:
+				kept.append(t_v)
+			elif at >= 0 and _entry_kind(t_v) != &"":
+				fire.append(_entry_kind(t_v))
+		if kept.size() == arr.size():
+			_index(pos, kept)
 		else:
-			_timers[pos_v] = keep
-	for item: Array in due:
-		_fire(item[0], StringName(String(item[1])), now)
+			_write_ticks(pos, data, kept)
+		for kind: StringName in fire:
+			_fire(pos, kind, now)
+
+func restore_ticks(block_data: Dictionary) -> void:
+	_due.clear()
+	for pos_v: Variant in block_data.keys():
+		if block_data[pos_v] is Dictionary:
+			_index(pos_v, _tick_list(block_data[pos_v]))
 
 func _fire(pos: Vector3i, kind: StringName, now: int) -> void:
 	match kind:
@@ -696,20 +741,13 @@ func _tick_active(now: int) -> void:
 	if _order.is_empty():
 		return
 	if _order.size() > _active.size() * 2:
-		_order.clear()
-		for pos_v: Variant in _active.keys():
-			_order.append(pos_v)
-		_cursor = 0
+		_order.assign(_active.keys())
 		if _order.is_empty():
 			return
-	var total := _order.size()
-	var n := mini(total, _ACTIVE_SLICE)
-	var start := _cursor % total
-	for i in range(n):
-		var pos: Vector3i = _order[(start + i) % total]
+	for pos_v: Variant in _order:
+		var pos: Vector3i = pos_v
 		if _active.has(pos):
 			_step_active(pos, now)
-	_cursor = (start + n) % _order.size()
 
 func _step_active(pos: Vector3i, now: int) -> void:
 	var st := _state(pos)
@@ -749,6 +787,8 @@ func _rail(pos: Vector3i, st: McBlockState) -> void:
 func _container(pos: Vector3i, def: McBlockDef, now: int) -> void:
 	var role := _container_role(def)
 	if role == &"hopper":
+		if _Rails.hopper_cooling(_world.get_block_data(pos), now):
+			return
 		var st: McBlockState = _world.get_block(pos)
 		_Rails.tick_hopper(pos, facing_dir(st, &"down"), _Redstone.is_powered(pos), now)
 		return

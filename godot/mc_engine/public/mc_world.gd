@@ -547,12 +547,14 @@ func _flush_edits() -> void:
 					edit(twin, empty_state, &"pack")
 		if _is_container(e.old) and not _is_container(e.new):
 			_container_dropped(e.pos)
+		var replaced := false
 		if first_pass.has(e.pos):
 			first_pass.erase(e.pos)
 			var settled: McBlockState = get_block(e.pos)
-			if settled.is_air() or (e.old.def_id != settled.def_id and not moved_in.has(e.pos)):
+			replaced = e.old.def_id != settled.def_id
+			if settled.is_air() or (replaced and not moved_in.has(e.pos)):
 				_block_data.erase(e.pos)
-		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit)
+		_block_updates.enqueue_neighbors(e.pos, e.new, nu_limit, replaced)
 		if _portal != null:
 			_portal.wake_around(e.pos)
 		if _redstone != null:
@@ -778,8 +780,7 @@ func switch_layer(id: StringName) -> bool:
 	_fail_waiters()
 	_NavScan.invalidate_all()
 	_pending_edits.clear()
-	_block_updates._queue.clear()
-	_block_updates._queued.clear()
+	_block_updates.clear()
 	if _redstone != null:
 		_redstone.clear()
 	if _bosses != null:
@@ -806,6 +807,7 @@ func switch_layer(id: StringName) -> bool:
 	_cols_ver += 1
 	_NavScan.bind_world(self, _columns)
 	if _redstone != null:
+		_redstone.restore_ticks(_block_data)
 		_redstone.rescan_loaded()
 	_refresh_layer_env()
 	if _streamer != null:
@@ -922,6 +924,8 @@ func _block_data_load(data: Dictionary, _version: int) -> bool:
 		var val_v: Variant = data[key_v]
 		if val_v is Dictionary:
 			_block_data[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = (val_v as Dictionary).duplicate(true)
+	if _redstone != null:
+		_redstone.restore_ticks(_block_data)
 	return true
 
 func _containers_save() -> Dictionary:
@@ -1238,8 +1242,7 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_unbind_advancements()
 	_adv_subs = _AdvStats.bind_events()
 	_ensure_atlas()
-	_block_updates._queue.clear()
-	_block_updates._queued.clear()
+	_block_updates.clear()
 	if _portal != null:
 		_portal.clear()
 	if _brewing != null:
@@ -1304,8 +1307,7 @@ func _end() -> void:
 	_StructureEngine.reset()
 	_light_cols.clear()
 	_light_block.clear()
-	_block_updates._queue.clear()
-	_block_updates._queued.clear()
+	_block_updates.clear()
 	if _portal != null:
 		_portal.clear()
 	if _brewing != null:

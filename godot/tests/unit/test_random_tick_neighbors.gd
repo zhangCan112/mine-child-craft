@@ -126,28 +126,85 @@ func test_neighbor_update_hook_after_edit() -> void:
 	Mc.world.edit(center, Mc.blocks.state(SOLID), &"pack")
 	await _ticks(3)
 	Mc.hooks.reset(h)
-	assert_eq(_nu.size(), 6, "中心格编辑 → 下一刻 6 邻居各收到一次回调")
+	assert_eq(_nu.size(), 7, "中心格编辑 → 下一刻 6 邻居各收到一次回调，被编辑的那一格自己也收到一次")
 	var positions: Array = []
 	for rec_v: Variant in _nu:
 		var rec: Array = rec_v
 		assert_eq(rec[1], center, "from_pos == 被编辑中心格")
 		assert_eq((rec[2] as McBlockState).def_id, SOLID, "from_state == 新状态")
 		positions.append(rec[0])
+	assert_true(positions.has(center), "被编辑的那一格自己也收到回调（沙放空中要立即掉落）")
 	for off: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1),
 			Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 		assert_true(positions.has(center + off), "邻居 %s 收到回调" % str(center + off))
 
-func test_neighbor_update_limit_caps_dispatch() -> void:
+func test_same_block_edit_notifies_neighbors_only() -> void:
+	_put_column(Vector2i.ZERO)
+	var center := Vector3i(4, 4, 4)
+	Mc.world.edit(center, Mc.blocks.state(SOLID), &"pack")
+	await _ticks(2)
+	var h := Mc.hooks.set_hook(&"neighbor_update", func(pos: Vector3i, _st: McBlockState, fp: Vector3i, _fs: McBlockState) -> void:
+		_nu.append([pos, fp]))
+	Mc.world.edit(center, Mc.blocks.state(SOLID), &"pack")
+	await _ticks(3)
+	Mc.hooks.reset(h)
+	assert_eq(_nu.size(), 6, "落位的还是同一种方块（只改状态）：只通知 6 邻居")
+	var positions: Array = []
+	for rec_v: Variant in _nu:
+		var rec: Array = rec_v
+		assert_eq(rec[1], center, "from_pos == 被编辑中心格")
+		positions.append(rec[0])
+	assert_false(positions.has(center), "同种方块改状态不通知自己（拉杆扳动不重查自己的支撑）")
+
+func test_neighbor_update_limit_defers_rest_to_next_ticks() -> void:
 	_put_column(Vector2i.ZERO)
 	_set_rules({"neighbor_update_limit": 3})
 	var h := Mc.hooks.set_hook(&"neighbor_update", func(pos: Vector3i, _st: McBlockState, _fp: Vector3i, _fs: McBlockState) -> void:
-		_nu.append(pos))
+		_nu.append([Mc.clock.tick_count, pos]))
 	Mc.world.edit(Vector3i(4, 4, 4), Mc.blocks.state(SOLID), &"pack")
-	await _ticks(3)
-	assert_eq(_nu.size(), 3, "limit 3 → 单刻最多派发 3 条")
-	await _ticks(2)
-	assert_eq(_nu.size(), 3, "快照清空 → 无死循环无追加派发")
+	await _ticks(6)
 	Mc.hooks.reset(h)
+	assert_eq(_nu.size(), 7, "limit 3 → 7 条更新最终全部送达，不再丢弃")
+	var per_tick: Dictionary = {}
+	var uniq: Dictionary = {}
+	for rec_v: Variant in _nu:
+		var rec: Array = rec_v
+		per_tick[rec[0]] = int(per_tick.get(rec[0], 0)) + 1
+		uniq[rec[1]] = true
+	var busiest := 0
+	for n_v: Variant in per_tick.values():
+		busiest = maxi(busiest, int(n_v))
+	assert_lte(busiest, 3, "limit 3 → 单刻最多派发 3 条")
+	assert_eq(per_tick.size(), 3, "其余的按每刻 3 条分 3 刻补发完")
+	assert_eq(uniq.size(), 7, "补发不重复：每格只收到一次")
+
+func test_fresh_updates_go_before_the_backlog() -> void:
+	_put_column(Vector2i.ZERO)
+	_set_rules({"neighbor_update_limit": 3})
+	var a := Vector3i(4, 4, 4)
+	var b := Vector3i(10, 10, 10)
+	Mc.world.edit(a, Mc.blocks.state(SOLID), &"pack")
+	Mc.clock._tick()
+	Mc.world.edit(b, Mc.blocks.state(SOLID), &"pack")
+	var h := Mc.hooks.set_hook(&"neighbor_update", func(pos: Vector3i, _st: McBlockState, fp: Vector3i, _fs: McBlockState) -> void:
+		_nu.append([pos, fp]))
+	for i in range(5):
+		Mc.clock._tick()
+	Mc.hooks.reset(h)
+	assert_eq(_nu.size(), 14, "两批各 7 条最终全部派发")
+	var first_b := -1
+	var fourth_a := -1
+	var seen_a := 0
+	for i in range(_nu.size()):
+		var rec: Array = _nu[i]
+		if rec[1] == a:
+			seen_a += 1
+			if seen_a == 4:
+				fourth_a = i
+		if rec[1] == b and first_b < 0:
+			first_b = i
+	assert_true(first_b >= 0 and fourth_a >= 0, "B 的记录与 A 的第 4 条都派发到了")
+	assert_lt(first_b, fourth_a, "刚入队的更新先派发，上一批剩下的积压排在它后面")
 
 func test_side_facing_breaks_with_support_wall() -> void:
 	_put_column(Vector2i.ZERO)

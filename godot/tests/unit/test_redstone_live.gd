@@ -21,6 +21,19 @@ const SOURCE := &"minecraft:redstone_block"
 const REPEATER := &"minecraft:repeater"
 const OPEN: StringName = &"open"
 const FACES: Array[String] = ["north", "south", "west", "east"]
+const _Column := preload("res://mc_engine/internal/chunk_column.gd")
+const SLOT: int = 24
+const TICK_KEY: String = "mc:tick"
+const TORCH := &"minecraft:redstone_torch"
+const BUTTON := &"minecraft:stone_button"
+const OBSERVER := &"minecraft:observer"
+const PLATE := &"minecraft:stone_pressure_plate"
+const HOPPER := &"minecraft:hopper"
+const CHEST := &"minecraft:chest"
+const RAIL := &"minecraft:rail"
+const DIRT := &"minecraft:dirt"
+const FAR: int = 80
+const FAR_CHUNK := Vector2i(5, 0)
 
 func before_each() -> void:
 	_WorldReset.reset_all(self, true)
@@ -923,3 +936,375 @@ func test_nonconductor_table_stops_conduction_by_tag_and_by_id() -> void:
 	_use(lever)
 	_ticks(3)
 	FX.pop_rules(by_id)
+
+func _rule(name: StringName) -> Variant:
+	var cb := Mc.hooks.get_hook(&"rule")
+	return cb.call(name, null) if cb.is_valid() else null
+
+func _now() -> int:
+	return int(Mc.clock.tick_count)
+
+func _tick_list(pos: Vector3i) -> Array:
+	var v: Variant = Mc.world.get_block_data(pos).get(TICK_KEY, [])
+	return v if v is Array else []
+
+func _pending(pos: Vector3i, kind: String) -> Dictionary:
+	for t_v: Variant in _tick_list(pos):
+		if t_v is Dictionary and String((t_v as Dictionary).get("kind", "")) == kind:
+			return t_v
+	return {}
+
+func _at(pos: Vector3i, kind: String) -> int:
+	return int(_pending(pos, kind).get("at", -1))
+
+func _commit_loaded() -> void:
+	for c_v: Variant in Mc.world._columns.keys():
+		var col: Variant = Mc.world._columns[c_v]
+		if col != null and col.state < _Column._GENERATED:
+			col.state = _Column._GENERATED
+	Mc.world._notify_ready(Vector2i.ZERO)
+
+func _save_and_load(pending_ticks: int = 0) -> void:
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "存档写盘")
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "读档")
+	_ticks(pending_ticks)
+	_commit_loaded()
+
+func _wide_world(cols: int) -> void:
+	_begin()
+	for cx in range(1, cols):
+		assert_not_null(Mc.world._gen_chunk(cx, 0), "空列 %d 已生成" % cx)
+		assert_true(Mc.world.edit(Vector3i(cx * 16, 63, 0), Mc.blocks.state(STONE), &"pack"),
+			"第 %d 列标记为已改动，存档才会写它" % cx)
+	_ticks(6)
+	assert_eq(_rt().dirty_count(), 0, "前置：布景余波已清")
+
+func _place_torch_inverter(dx: int = 0) -> void:
+	_place(Vector3i(8 + dx, 64, 4), STONE)
+	_place(Vector3i(8 + dx, 65, 4), LEVER)
+	_place(Vector3i(8 + dx, 64, 5), STONE)
+	_place(Vector3i(8 + dx, 65, 5), TORCH)
+	_place(Vector3i(9 + dx, 65, 5), LAMP)
+
+func _place_observer_rig() -> void:
+	_place(Vector3i(13, 64, 8), STONE)
+	_place(Vector3i(12, 65, 8), OBSERVER, {&"facing": "east"})
+	_place(Vector3i(13, 65, 8), LAMP)
+
+func _strip_ticks(cells: Dictionary) -> int:
+	var n := 0
+	for key_v: Variant in cells.keys():
+		var cell: Variant = cells[key_v]
+		if cell is Dictionary and (cell as Dictionary).has(TICK_KEY):
+			(cell as Dictionary).erase(TICK_KEY)
+			n += 1
+	return n
+
+func test_torch_timer_resumes_after_save_and_load() -> void:
+	_wide_world(6)
+	_place_torch_inverter(FAR)
+	var torch := Vector3i(8 + FAR, 65, 5)
+	var lamp := Vector3i(9 + FAR, 65, 5)
+	Mc.world._notify_ready(FAR_CHUNK)
+	_ticks(2)
+	assert_true(_flag(torch, &"lit"), "前置：火把点亮")
+	assert_true(_use(Vector3i(8 + FAR, 65, 4)), "右键拉杆")
+	_ticks(2)
+	var due := _now() + 2
+	assert_true(_flag(torch, &"lit"), "前置：翻转中，延迟未到")
+	assert_eq(_at(torch, "torch"), due, "未到点的计时写进方块数据 mc:tick")
+	await _save_and_load()
+	assert_eq(_now(), due - 2, "读档后 tick_count 续上：剩余 2 刻")
+	assert_eq(_at(torch, "torch"), due, "读档后到点刻原样恢复")
+	_ticks(1)
+	assert_true(_flag(torch, &"lit"), "读档后第 1 刻：剩余 1 刻，未熄")
+	_ticks(1)
+	assert_false(_flag(torch, &"lit"), "读档后第 2 刻：按时熄灭（这一列还没被重新扫描）")
+	assert_eq(_tick_list(torch).size(), 0, "到点后计时清掉")
+	_ticks(3)
+	assert_false(_flag(lamp, &"lit"), "灯随之熄灭")
+
+func test_repeater_timer_resumes_after_save_and_load() -> void:
+	_begin()
+	for x in range(3, 6):
+		_place(Vector3i(x, 64, 14), STONE)
+	_place(Vector3i(3, 65, 14), LEVER)
+	_place(Vector3i(4, 65, 14), REPEATER, {&"facing": "east", &"delay": 4})
+	_place(Vector3i(5, 65, 14), LAMP)
+	var rep := Vector3i(4, 65, 14)
+	var lamp := Vector3i(5, 65, 14)
+	_settle()
+	_ticks(2)
+	assert_true(_use(Vector3i(3, 65, 14)), "右键拉杆")
+	_ticks(2)
+	var due := _now() + 8
+	assert_false(_flag(rep, &"powered"), "前置：延迟未到")
+	assert_eq(_at(rep, "repeater"), due, "档位 4 的中继器排了 8 刻后的计时")
+	await _save_and_load()
+	assert_eq(_at(rep, "repeater"), due, "读档后到点刻原样恢复")
+	_ticks(7)
+	assert_false(_flag(rep, &"powered"), "读档后 7 刻：剩余 1 刻，未翻转")
+	_ticks(1)
+	assert_true(_flag(rep, &"powered"), "读档后第 8 刻：按时翻转")
+	_ticks(2)
+	assert_true(_flag(lamp, &"lit"), "灯随后点亮")
+
+func test_button_timer_resumes_after_save_and_load() -> void:
+	_begin()
+	_place(Vector3i(5, 65, 8), STONE)
+	_place(Vector3i(5, 65, 7), LAMP)
+	_place(Vector3i(4, 65, 8), BUTTON, {&"facing": "west"})
+	var btn := Vector3i(4, 65, 8)
+	var lamp := Vector3i(5, 65, 7)
+	_settle()
+	assert_true(_use(btn), "右键按钮")
+	_ticks(3)
+	assert_true(_flag(btn, &"powered"), "前置：按钮按下")
+	var due := _now() + 19
+	assert_eq(_at(btn, "button"), due, "按钮排了 redstone_button_ticks 后弹起的计时")
+	await _save_and_load()
+	assert_true(_flag(btn, &"powered"), "读档后按钮仍按下")
+	assert_eq(_at(btn, "button"), due, "读档后到点刻原样恢复")
+	_ticks(18)
+	assert_true(_flag(btn, &"powered"), "读档后 18 刻：剩余 1 刻，仍按下")
+	_ticks(1)
+	assert_false(_flag(btn, &"powered"), "读档后第 19 刻：按时弹起")
+	_ticks(3)
+	assert_false(_flag(lamp, &"lit"), "灯随后熄灭")
+
+func test_observer_mid_pulse_finishes_after_save_and_load() -> void:
+	_begin()
+	_place_observer_rig()
+	var obs := Vector3i(12, 65, 8)
+	var lamp := Vector3i(13, 65, 8)
+	_settle()
+	_ticks(2)
+	assert_false(_flag(obs, &"powered"), "前置：侦测器静默")
+	_swap(Vector3i(11, 65, 8), Mc.blocks.state(STONE))
+	_ticks(4)
+	assert_true(_flag(obs, &"powered"), "前置：脉冲中")
+	var due := _now() + 2
+	assert_eq(_at(obs, "observer_off"), due, "脉冲归零的计时在方块数据里")
+	await _save_and_load()
+	assert_true(_flag(obs, &"powered"), "读档后仍在脉冲中")
+	assert_eq(_at(obs, "observer_off"), due, "读档后归零计时的到点刻原样恢复")
+	_ticks(1)
+	assert_true(_flag(obs, &"powered"), "读档后第 1 刻：仍在脉冲中")
+	_ticks(1)
+	assert_false(_flag(obs, &"powered"), "读档后第 2 刻：按时归零")
+	_ticks(3)
+	assert_false(_flag(lamp, &"lit"), "灯随后熄灭")
+	_ticks(10)
+	assert_false(_flag(obs, &"powered"), "之后不再卡在已输出")
+
+func test_observer_pending_pulse_fires_on_time_after_save_and_load() -> void:
+	_begin()
+	_place_observer_rig()
+	var obs := Vector3i(12, 65, 8)
+	_settle()
+	_ticks(2)
+	_swap(Vector3i(11, 65, 8), Mc.blocks.state(STONE))
+	_ticks(2)
+	assert_false(_flag(obs, &"powered"), "前置：已侦测到变化，延迟未到")
+	var due := _now() + 2
+	assert_eq(_at(obs, "observer_on"), due, "起脉冲的计时在方块数据里")
+	await _save_and_load()
+	assert_eq(_at(obs, "observer_on"), due, "读档后起脉冲计时的到点刻原样恢复")
+	_ticks(1)
+	assert_false(_flag(obs, &"powered"), "读档后第 1 刻：未输出")
+	_ticks(1)
+	assert_true(_flag(obs, &"powered"), "读档后第 2 刻：按时输出")
+	_ticks(3)
+	assert_false(_flag(obs, &"powered"), "脉冲照常在 redstone_observer_pulse_ticks 后结束")
+
+func test_pending_timer_waits_for_its_column_to_load() -> void:
+	_wide_world(6)
+	_place_torch_inverter(FAR)
+	var torch := Vector3i(8 + FAR, 65, 5)
+	Mc.world._notify_ready(FAR_CHUNK)
+	_ticks(2)
+	assert_true(_use(Vector3i(8 + FAR, 65, 4)), "右键拉杆")
+	_ticks(2)
+	var due := _now() + 2
+	await _save_and_load(4)
+	assert_true(Mc.clock.tick_count > due, "前置：读档后列未就绪的几刻已越过到点刻")
+	assert_eq(_at(torch, "torch"), due, "列未就绪时到点的计时留在方块数据里，不被吃掉")
+	_ticks(1)
+	assert_false(_flag(torch, &"lit"), "列就绪后的第一刻补上：火把熄灭")
+	assert_eq(_tick_list(torch).size(), 0, "补上后计时清掉")
+
+func test_pending_timer_survives_layer_switch() -> void:
+	_wide_world(6)
+	_place_torch_inverter(FAR)
+	var torch := Vector3i(8 + FAR, 65, 5)
+	Mc.world._notify_ready(FAR_CHUNK)
+	_ticks(2)
+	assert_true(_use(Vector3i(8 + FAR, 65, 4)), "右键拉杆")
+	_ticks(2)
+	var due := _now() + 2
+	assert_eq(_at(torch, "torch"), due, "前置：计时在方块数据里")
+	assert_true(Mc.world.switch_layer(&"nether"), "切到下界")
+	assert_false(Mc.world.is_loaded(Vector2i.ZERO), "前置：主世界的列不在活动表")
+	assert_eq(_tick_list(torch).size(), 0, "下界同坐标没有这份计时")
+	assert_true(Mc.world.switch_layer(&"overworld"), "切回主世界")
+	assert_eq(_at(torch, "torch"), due, "切回后挂起的计时还在")
+	_ticks(1)
+	assert_true(_flag(torch, &"lit"), "切回后第 1 刻：未熄")
+	_ticks(1)
+	assert_false(_flag(torch, &"lit"), "切回后第 2 刻：按时熄灭（重扫每刻 2 列，还没排到这一列）")
+
+func test_save_without_pending_ticks_loads_and_converges_by_rescan() -> void:
+	_begin()
+	_place_torch_inverter()
+	var torch := Vector3i(8, 65, 5)
+	_settle()
+	_ticks(2)
+	assert_true(_use(Vector3i(8, 65, 4)), "右键拉杆")
+	_ticks(2)
+	var ok: bool = await Mc.save.save(SLOT)
+	assert_true(ok, "存档写盘")
+	var path := "user://mc/slot%d/meta.json" % SLOT
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(int(meta.get("format", 0)), 2, "存档格式号不变")
+	var frag: Dictionary = (meta.get("fragments", {}) as Dictionary).get("mc:block_data", {})
+	assert_eq(int(frag.get("version", 0)), 1, "方块数据片段版本不变")
+	var cells: Dictionary = frag.get("data", {})
+	assert_gt(_strip_ticks(cells), 0, "前置：写盘的方块数据里有 mc:tick，已按旧引擎写法抹掉")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(meta))
+	f.close()
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SLOT), "没有 mc:tick 的存档照常读出")
+	_commit_loaded()
+	assert_eq(_tick_list(torch).size(), 0, "读档后没有挂起的计时")
+	_ticks(4)
+	assert_false(_flag(torch, &"lit"), "重扫发现该熄：按新延迟收敛")
+	assert_eq(_rt().timer_count(), 0, "收敛后没有残留计时")
+
+func test_timer_follows_block_data_to_a_new_cell() -> void:
+	_begin()
+	_place_torch_inverter(0)
+	_place_torch_inverter(5)
+	var a := Vector3i(8, 65, 5)
+	var b := Vector3i(13, 65, 5)
+	_settle()
+	_ticks(2)
+	assert_true(_use(Vector3i(8, 65, 4)), "右键拉杆 A")
+	_ticks(2)
+	var due := _at(a, "torch")
+	assert_eq(due, _now() + 2, "前置：火把 A 的计时已排，剩 2 刻")
+	Mc.world.set_block_data(b, Mc.world.get_block_data(a))
+	_swap(a, McBlockState.new())
+	_rt().wake(b)
+	assert_eq(_at(b, "torch"), due, "前置：带着计时的方块数据落到火把 B 所在格")
+	assert_true(_use(Vector3i(13, 65, 4)), "右键拉杆 B")
+	_ticks(1)
+	assert_true(_flag(b, &"lit"), "第 1 刻：拉杆 B 刚扳动，火把 B 未熄")
+	_ticks(1)
+	assert_false(_flag(b, &"lit"), "第 2 刻：按数据里原来的到点刻熄灭，不重新排一份完整延迟")
+	assert_eq(_tick_list(b).size(), 0, "到点后计时清掉")
+
+func test_dirty_queue_keeps_every_wake_beyond_old_cap() -> void:
+	_begin()
+	var cells: Array[Vector3i] = []
+	for i in range(1200):
+		var pos := Vector3i(i & 15, 66 + (i >> 8), (i >> 4) & 15)
+		_place(pos, RAIL, {&"axis": "x"})
+		cells.append(pos)
+	_ticks(6)
+	assert_eq(_rt().dirty_count(), 0, "前置：布景余波已清")
+	assert_eq(_rt().active_count(), 0, "前置：铁轨尚未被求值")
+	var budget := int(_rule(&"redstone_updates_per_tick"))
+	assert_gt(budget, 0, "前置：vanilla 给了每刻求值预算")
+	for pos in cells:
+		_rt().wake(pos)
+	assert_eq(_rt().dirty_count(), 1200, "超过旧上限 1000 的唤醒一条不丢")
+	for i in range(4):
+		_ticks(1)
+		var done := mini(1200, budget * (i + 1))
+		assert_eq(_rt().active_count(), done, "第 %d 刻：按预算求值并登记" % (i + 1))
+		assert_eq(_rt().dirty_count(), 1200 - done, "第 %d 刻：溢出结转到下一刻" % (i + 1))
+	_ticks(1)
+	assert_eq(_rt().active_count(), 1200, "第 5 刻：余下的也求值完")
+	assert_eq(_rt().dirty_count(), 0, "脏队列清空")
+
+func _moved_count(spots: Array, want: int, msg: String) -> void:
+	var bad := 0
+	for pair: Array in spots:
+		var hopper: McInventory = Mc.world.get_container(pair[0])
+		var chest: McInventory = Mc.world.get_container(pair[1])
+		if hopper.count_of(DIRT) != 4 - want or chest.count_of(DIRT) != want:
+			bad += 1
+	assert_eq(bad, 0, msg)
+
+func test_many_hoppers_run_at_full_speed_every_tick() -> void:
+	_begin()
+	var spots: Array = []
+	for x in range(15):
+		for z in range(10):
+			var chest := Vector3i(x, 64, z)
+			var hopper := Vector3i(x, 65, z)
+			_place(chest, CHEST)
+			_place(hopper, HOPPER, {&"facing": "down"})
+			spots.append([hopper, chest])
+	_ticks(6)
+	assert_eq(_rt().dirty_count(), 0, "前置：布景余波已清")
+	assert_eq(_rt().active_count(), 0, "前置：漏斗尚未登记")
+	for pair: Array in spots:
+		var inv: McInventory = Mc.world.get_container(pair[0])
+		inv.set_slot(0, Mc.items.stack(DIRT, 4))
+		_rt().wake(pair[0])
+	assert_eq(spots.size(), 150, "布景：150 个漏斗各对准一个箱子")
+	_ticks(1)
+	assert_eq(_rt().active_count(), 150, "150 个漏斗全部登记为常驻件")
+	_moved_count(spots, 1, "第 1 刻：150 个漏斗同刻各推 1 件")
+	_ticks(7)
+	_moved_count(spots, 1, "冷却期的 7 刻里不提前推")
+	_ticks(1)
+	_moved_count(spots, 2, "第 8 刻：各推第 2 件")
+	_ticks(8)
+	_moved_count(spots, 3, "第 16 刻：各推第 3 件")
+	_ticks(8)
+	_moved_count(spots, 4, "第 24 刻：各推完 4 件，不因数量多而降频")
+
+func test_many_pressure_plates_respond_in_the_same_tick() -> void:
+	_begin()
+	var plates: Array[Vector3i] = []
+	for x in range(15):
+		for z in range(10):
+			var pos := Vector3i(x, 64, z)
+			_place(pos, PLATE)
+			plates.append(pos)
+	_ticks(6)
+	for pos in plates:
+		_rt().wake(pos)
+	_ticks(1)
+	assert_eq(_rt().active_count(), 150, "前置：150 块压力板登记为常驻件")
+	assert_false(_flag(plates[0], &"powered"), "前置：没人踩")
+	var weight := McEntityDef.new()
+	weight.id = &"test:plate_weight"
+	weight.kind = &"misc"
+	weight.physics_kind = &"static"
+	var weights: Array = []
+	Mc.clock.set_physics_process(false)
+	for pos in plates:
+		var e := McEntity.new()
+		e.def = weight
+		e.position = Vector3(pos) + Vector3(0.5, 0, 0.5)
+		add_child(e)
+		weights.append(e)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Mc.clock.set_physics_process(true)
+	_ticks(1)
+	var pressed := 0
+	for pos in plates:
+		if _flag(pos, &"powered"):
+			pressed += 1
+	for e in weights:
+		e.free()
+	assert_eq(pressed, 150, "同一刻内 150 块压力板全部按下")

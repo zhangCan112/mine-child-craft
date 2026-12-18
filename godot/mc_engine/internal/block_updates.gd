@@ -22,47 +22,51 @@ var _world = null
 var _redstone = null
 
 var _queue: Array[Dictionary] = []
+var _deferred: Array[Dictionary] = []
 var _queued: Dictionary = {}
 
 func _init(p_world = null) -> void:
 	_world = p_world
 
+func clear() -> void:
+	_queue.clear()
+	_deferred.clear()
+	_queued.clear()
+
 func attach_redstone(runtime) -> void:
 	_redstone = runtime
 
-func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null, limit_in: int = -1) -> void:
+func enqueue_neighbors(pos: Vector3i, from_state: McBlockState = null, limit_in: int = -1,
+		include_self: bool = false) -> void:
 	var limit: int = limit_in if limit_in > 0 else _limit()
-	if _queue.size() >= limit:
-		return
+	if include_self:
+		_push(pos, pos, from_state, limit)
 	for off: Vector3i in _NEIGHBOR_ORDER:
 		var p := pos + off
-		if not _Topo.in_world(p.y):
-			continue
-		var froms_v: Variant = _queued.get(p)
-		if froms_v is Vector3i:
-			if froms_v == pos:
-				continue
-			if _queue.size() >= limit:
-				return
-			_queued[p] = [froms_v, pos]
-		elif froms_v is Array:
-			if (froms_v as Array).has(pos):
-				continue
-			if _queue.size() >= limit:
-				return
-			(froms_v as Array).append(pos)
-		else:
-			if _queue.size() >= limit:
-				return
-			_queued[p] = pos
-		_queue.append({"pos": p, "from": pos, "from_state": from_state})
+		if _Topo.in_world(p.y):
+			_push(p, pos, from_state, limit)
+
+func _push(p: Vector3i, from: Vector3i, from_state: McBlockState, limit: int) -> void:
+	if _seen(p, from):
+		return
+	var rec := {"pos": p, "from": from, "from_state": from_state}
+	_mark(p, from)
+	if _queue.size() < limit:
+		_queue.append(rec)
+	else:
+		_deferred.append(rec)
 
 func process_tick() -> void:
-	if _queue.is_empty():
+	if _queue.is_empty() and _deferred.is_empty():
 		return
 	var snapshot: Array = _queue
 	_queue = []
 	_queued.clear()
+	var room: int = _limit() - snapshot.size()
+	if room > 0 and not _deferred.is_empty():
+		var take: int = mini(room, _deferred.size())
+		snapshot.append_array(_deferred.slice(0, take))
+		_deferred = _deferred.slice(take)
 	var cb := Mc.hooks.get_hook(&"neighbor_update")
 	var has_cb := cb.is_valid()
 	for rec_v: Variant in snapshot:
@@ -75,6 +79,15 @@ func process_tick() -> void:
 			_redstone.wake(pos)
 		if has_cb:
 			_notify_neighbor(cb, pos, from, from_state)
+
+func _mark(p: Vector3i, from: Vector3i) -> void:
+	var froms_v: Variant = _queued.get(p)
+	if froms_v is Vector3i:
+		_queued[p] = [froms_v, from]
+	elif froms_v is Array:
+		(froms_v as Array).append(from)
+	else:
+		_queued[p] = from
 
 func _seen(p: Vector3i, from: Vector3i) -> bool:
 	var v: Variant = _queued.get(p)

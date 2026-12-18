@@ -20,6 +20,10 @@ const _DETECTOR_SIGNAL: int = 15
 const _STOP_EPS: float = 0.5 * 0.5 * 0.5 * 0.5
 
 
+static func hopper_cooling(data: Dictionary, tick_n: int) -> bool:
+	return data.has(_NEXT_KEY) and int(data[_NEXT_KEY]) > tick_n
+
+
 static func tick_hopper(pos: Vector3i, facing: Vector3i, powered: bool, tick_n: int) -> Dictionary:
 	if powered:
 		return {"locked": true, "pushed": false, "pulled": false}
@@ -28,7 +32,7 @@ static func tick_hopper(pos: Vector3i, facing: Vector3i, powered: bool, tick_n: 
 	if cd <= 0:
 		return idle
 	var data := Mc.world.get_block_data(pos)
-	if data.has(_NEXT_KEY) and int(data[_NEXT_KEY]) > tick_n:
+	if hopper_cooling(data, tick_n):
 		return idle
 	var src := Mc.world.get_container(pos)
 	if src == null:
