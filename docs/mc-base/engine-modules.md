@@ -1128,6 +1128,8 @@ interface: def / health / rng / data · damage / heal / despawn / knockback / te
 
   票 R2-10（lead 裁决）：实体模拟范围门——rule entity_tick_range 外的 mob 冻结（_out_of_sim_range / _frozen；数值只经 rule，零包 0 = 不设限；不动 mc_entities.gd）；
 
+  票 D1（2026-12-18）：冻结只跳过 AI 与物理，不跳过远距消失——_frozen 且 def.despawns 的 mob 每刻仍调 _tick_despawn()，超出 rule despawn_far_dist 即移除；闲置计数只在未冻结时累计；
+
   _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
 
   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
@@ -2694,6 +2696,22 @@ interface: 无变化
 `test_death_respawn.gd` 新增 3 例，既有用例的断言一条没改，三例都走 `start_world` 真实开局、玩家就是 `Mc.game.player`。`test_dead_player_picks_up_nothing_until_respawn`：带 5 件物品、3 级经验，在出生点 6 格外搭的石台上死亡，推进 20 刻——仍死亡、背包仍空、等级与点数仍为 0、`item_picked_up` 一次没发、5 件物品与 1 个 21 点的经验球都还在死亡位置 4 格内；重生在出生点再过 5 刻仍不拾取；走近死亡位置后 5 刻内全部拾取、经验回到 2 级余 5 点。`test_keep_inventory_death_keeps_items_and_drops_nothing`（守卫）：`keep_inventory` 为真时死亡不掉物品，背包在死亡期间与重生后原样保留。`test_player_killed_mid_tick_picks_up_nothing_later_in_same_tick`：先放一个远处物品（它先处理，把这一刻的配置按「玩家存活」建好），再挂一个只触发一次的 `Mc.clock.tick` 回调在下一刻打死玩家，最后在脚边放一个经验球（它晚一步处理）——同一刻里经验球没被吸回，再过一刻仍没回账，重生后站在原处照常拾取。
 
 新增助手：`_wait_ticks(n)`（先等到刻边界再推进 n 刻）、`_drops()`（当前层的掉落物与经验球）、`_box_settled(a, b)`（一块区域涉及的区块网格都已排空）。布景注意点（夹具时序，不是产品缺陷）：在出生点旁直接传送会踩到地形（实测掉到 18 点生命），所以用 `Mc.world.fill` 搭 5×5 石台并清空上方 4 格、等网格重建排空后再把玩家放上去。
+
+## 增量模块说明（2026-12-18：冻结的生物仍判远距消失——超出 despawn_far_dist 的自然生物照常消失）
+
+病因、做法、验证与性能对比见 [decisions-log](../godot-reset/decisions-log.md) 同日「冻结的生物仍判远距消失」一节。公开面零新增：没有新的公开成员、钩子、事件或 `rule` 键，玩法数值一个没改，改动只有 `McEntity._on_clock_tick` 的冻结分支与 `_tick_despawn` 里各两行（`engine-api-v0.1.md` v0.1.27 行）。
+
+### `godot/mc_engine/public/mc_entity.gd`（冻结只跳过 AI 与物理，不跳过远距消失）
+
+职责：`_on_clock_tick` 每刻先按「超出 rule entity_tick_range 或所在区块待定」定 `_frozen`，冻结的 mob 不跑 goal、不积分、不 `move_and_slide`（票 R2-10 的模拟范围门）。此前冻结分支直接返回，而 `_tick_despawn()` 只在 `_tick_mob()` 里调：vanilla 的 `despawn_far_dist`（128）比 `entity_tick_range`（80）远，冻结的生物永远走不到远距消失；刷怪环 24–128 格，它们在 `mc_entities.gd::spawn` 里照常给类别计数加一，远处的越积越多，把 `mob_cap` 占满。现在冻结分支对 `def.despawns` 的 mob 仍调 `_tick_despawn()`，而 `_tick_despawn()` 在远距判定（超出 `despawn_far_dist` 即 `despawn(false)`，经 `_forget` 给类别计数减一）之后多一句 `if _frozen: return`：冻结的生物只做远距这一步，闲置计数既不累计也不清零，白天燃烧、状态效果、溺水等仍在 `_tick_mob()` 里、只有未冻结才结算。`despawn_far_dist` 为 0（零包缺省）时 `_tick_despawn()` 第一句就返回，什么都不消失。未冻结的生物走的那条路逐字未变，既有用例直接调 `_tick_mob()` 的写法（`test_spawning_cap::test_despawn`、`test_spawning_ring::test_zero_pack`）照旧成立。
+
+interface: 无变化
+
+### 测试资产
+
+`test_spawning_cap.gd` 新增 5 例，既有 5 例的断言一条没改。五例都走真实时钟（`Mc.clock.tick` → `_on_clock_tick`），不直接调 `_tick_mob()`，用助手 `_ticks(n)`（等到 `Mc.clock.tick_count` 前进 n）推进。`test_frozen_far_hostile_despawns_on_clock_tick`：在玩家近处放一只僵尸再传到 140 格外（超出模拟范围、也超出远距消失线），冻结后的头两刻内被移除，敌对类别计数从 1 回落到 0。`test_far_frozen_hostiles_do_not_hold_spawn_cap`：夜晚把敌对上限（rule `mob_cap`，70）用 140 格外的僵尸占满，真实时钟推进后 128 格外不再有敌对怪，近处重新刷出敌对怪。三条守卫（修复前后都通过）：80–128 格带内的冻结僵尸在闲置规则调到 20 刻、必中时 80 刻后仍在、闲置计数不累计，同一世界里 32 格外的未冻结僵尸按闲置规则消失；`despawns` 为假的敌对怪（`test:creeper`）冻结在 140 格外仍在、仍是冻结状态；`despawn_far_dist` 推成 0 时冻结在远处的僵尸仍在、仍是冻结状态。
+
+布景注意点（夹具时序，不是产品缺陷）：`spawn_fixture.gd` 的规则覆盖要推在 `start_world` 之后——推在之前会被载包时装上的 vanilla 规则表盖掉（`despawn_far_dist` 读回 128，自然刷怪也关不住）。挂在 `Mc.events` 上的 lambda 若不引用 `self`，`off_all(self)` 摘不到它，所以用完显式 `off`，并且只捕获坐标快照、不捕获玩家节点。
 
 ---
 

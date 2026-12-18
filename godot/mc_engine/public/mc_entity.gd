@@ -328,6 +328,8 @@ func _on_clock_tick(_n: int) -> void:
 			_invuln -= 1
 		_tick_visual()
 		if _frozen:
+			if def.despawns:
+				_tick_despawn()
 			return
 		_tick_mob()
 
@@ -1626,6 +1628,8 @@ func _tick_despawn() -> void:
 	var d_sq := global_position.distance_squared_to(p.global_position)
 	if d_sq > far * far:
 		despawn(false)
+		return
+	if _frozen:
 		return
 	var near: float = float(mr["desp_near"])
 	if d_sq > near * near:
