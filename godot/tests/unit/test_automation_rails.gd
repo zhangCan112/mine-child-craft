@@ -20,15 +20,53 @@ const LAVA_BUCKET_ID: StringName = &"minecraft:lava_bucket"
 const BUCKET_ID: StringName = &"minecraft:bucket"
 const ARROWS_TAG: StringName = &"minecraft:arrows"
 const ITEM_ENT_ID: StringName = &"mc:item"
+const BASE_ID: StringName = &"test:base"
+const FLAME_ID: StringName = &"test:flame"
+const SPARK_ID: StringName = &"test:spark"
+const BOOM_ID: StringName = &"test:boom"
+const BOOM_ENT_ID: StringName = &"test:boom_ent"
+const CART_ID: StringName = &"test:cart"
+const CART_ENT_ID: StringName = &"test:cart_ent"
+const TRACK_ID: StringName = &"test:track"
+const TRACK_TAG: StringName = &"test:track_tag"
+const PELLET_ID: StringName = &"test:pellet"
+const PELLET_ENT_ID: StringName = &"test:pellet_ent"
+const OVEN_ID: StringName = &"test:oven"
+const OVEN_TAG: StringName = &"test:oven_tag"
+const ORE_ID: StringName = &"test:ore"
+const COAL_ID: StringName = &"test:coal"
+const FUELS_TAG: StringName = &"test:fuels"
+const GOO_JUG_ID: StringName = &"test:goo_jug"
+const EMPTY_JUG_ID: StringName = &"test:empty_jug"
+const FUSE_RULE: StringName = &"tnt_fuse_ticks"
 
 const HOPPER_POS := Vector3i(4, 2, 4)
 const SIDE_POS := Vector3i(5, 2, 4)
 const ABOVE_POS := Vector3i(4, 3, 4)
 const DISPENSER_POS := Vector3i(4, 2, 8)
 const FRONT_DISPENSER := Vector3i(5, 2, 8)
+const UNDER_FRONT := Vector3i(5, 1, 8)
 const DROPPER_POS := Vector3i(4, 2, 12)
 const FRONT_DROPPER := Vector3i(5, 2, 12)
 const EAST := Vector3i(1, 0, 0)
+const UP := Vector3i(0, 1, 0)
+const DOWN := Vector3i(0, -1, 0)
+const OVEN_POS := Vector3i(10, 2, 4)
+const OVEN_TOP_HOPPER := Vector3i(10, 3, 4)
+const OVEN_SIDE_HOPPER := Vector3i(9, 2, 4)
+const OVEN_UNDER_HOPPER := Vector3i(10, 1, 4)
+const OVEN_LOW_POS := Vector3i(10, 2, 6)
+const OVEN_LOW_HOPPER := Vector3i(10, 1, 6)
+const SIDE_OVEN_POS := Vector3i(10, 2, 5)
+const SIDE_DROPPER_POS := Vector3i(9, 2, 5)
+const ABOVE_OVEN_DROPPER := Vector3i(10, 3, 5)
+const UNDER_OVEN_DROPPER := Vector3i(10, 1, 5)
+const FLOW_ABOVE := Vector3i(4, 3, 2)
+const FLOW_HOPPER := Vector3i(4, 2, 2)
+const FLOW_BELOW := Vector3i(4, 1, 2)
+const FULL_ABOVE := Vector3i(6, 3, 2)
+const FULL_HOPPER := Vector3i(6, 2, 2)
+const FULL_BELOW := Vector3i(6, 1, 2)
 
 var _rule_handles: Array[int] = []
 
@@ -46,6 +84,7 @@ func after_each() -> void:
 	Mc.blocks._rollback(PACK)
 	Mc.items._rollback(PACK)
 	Mc.entities._rollback(PACK)
+	Mc.recipes._rollback(PACK)
 	Mc.packs._loading_id = &""
 
 
@@ -85,6 +124,51 @@ func test_hopper_pull_push_cooldown_and_lock() -> void:
 	assert_eq(Mc.world.get_container(SIDE_POS).get_slot(0).count, 2, "锁止侧箱不动")
 
 
+func test_hopper_pushes_before_it_pulls_so_a_full_hopper_keeps_flowing() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8})
+	_place(FULL_HOPPER, HOPPER_ID)
+	_place(FULL_ABOVE, CHEST_ID)
+	_place(FULL_BELOW, CHEST_ID)
+	for i in range(5):
+		_fill(FULL_HOPPER, i, STUFF_ID, 64)
+	_fill(FULL_ABOVE, 0, STUFF_ID, 4)
+	var hopper := Mc.world.get_container(FULL_HOPPER)
+	assert_eq(hopper.add(Mc.items.stack(STUFF_ID, 1)), 1, "前置：漏斗五格都叠满，再放不进任何东西")
+	var res: Dictionary = _Rails.tick_hopper(FULL_HOPPER, DOWN, false, 100)
+	assert_true(bool(res.pushed), "满漏斗先推 1 件")
+	assert_true(bool(res.pulled), "推完腾出空位，同一刻再抽 1 件")
+	assert_eq(Mc.world.get_container(FULL_BELOW).count_of(STUFF_ID), 1, "下箱 +1")
+	assert_eq(Mc.world.get_container(FULL_ABOVE).count_of(STUFF_ID), 3, "上箱 −1")
+	assert_eq(hopper.count_of(STUFF_ID), 320, "漏斗仍是满的")
+
+
+func test_hopper_moves_one_item_through_per_cycle_after_the_first_pull() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8})
+	_place(FLOW_HOPPER, HOPPER_ID)
+	_place(FLOW_ABOVE, CHEST_ID)
+	_place(FLOW_BELOW, CHEST_ID)
+	_fill(FLOW_ABOVE, 0, STUFF_ID, 5)
+	var hopper := Mc.world.get_container(FLOW_HOPPER)
+	var upper := Mc.world.get_container(FLOW_ABOVE)
+	var lower := Mc.world.get_container(FLOW_BELOW)
+	var first: Dictionary = _Rails.tick_hopper(FLOW_HOPPER, DOWN, false, 100)
+	assert_false(bool(first.pushed), "漏斗是空的，第一个周期推不动")
+	assert_true(bool(first.pulled), "第一个周期只抽 1 件")
+	assert_eq(upper.count_of(STUFF_ID), 4, "上箱 5 → 4")
+	assert_eq(lower.count_of(STUFF_ID), 0, "下箱还是空的")
+	assert_eq(hopper.count_of(STUFF_ID), 1, "漏斗 1 件")
+	for cycle in range(1, 4):
+		for tick_n in range(100 + (cycle - 1) * 8 + 1, 100 + cycle * 8):
+			var idle: Dictionary = _Rails.tick_hopper(FLOW_HOPPER, DOWN, false, tick_n)
+			assert_false(bool(idle.pushed) or bool(idle.pulled), "冷却内零传输（刻 %d）" % tick_n)
+		assert_eq(lower.count_of(STUFF_ID), cycle - 1, "冷却内下箱不动")
+		var step: Dictionary = _Rails.tick_hopper(FLOW_HOPPER, DOWN, false, 100 + cycle * 8)
+		assert_true(bool(step.pushed) and bool(step.pulled), "第 %d 个周期先推后抽" % (cycle + 1))
+		assert_eq(lower.count_of(STUFF_ID), cycle, "每个周期恰有 1 件从上箱转到下箱")
+		assert_eq(upper.count_of(STUFF_ID), 4 - cycle, "上箱每个周期 −1")
+		assert_eq(hopper.count_of(STUFF_ID), 1, "漏斗存量不变")
+
+
 func test_hopper_sucks_item_entity() -> void:
 	_set_rules({"hopper_cooldown_ticks": 8})
 	_place(HOPPER_POS, HOPPER_ID)
@@ -118,46 +202,393 @@ func test_hopper_sucks_item_entity() -> void:
 		assert_eq(int(left.data.get("stack", {}).get("count", -1)), 1, "实体余 1 件")
 
 
-func test_dispenser_arrow_flint_and_buckets() -> void:
-	_set_rules({"arrow_speed": 40.0, "arrow_damage": [3.0, 4.0]})
+func test_hopper_routing_sends_items_by_face_and_filter() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8, "hopper_routing": _oven_routing()})
+	_place(OVEN_POS, OVEN_ID)
+	_place(OVEN_TOP_HOPPER, HOPPER_ID)
+	_place(OVEN_SIDE_HOPPER, HOPPER_ID)
+	_place(OVEN_UNDER_HOPPER, HOPPER_ID)
+	var oven := Mc.world.get_container(OVEN_POS)
+	_fill(OVEN_TOP_HOPPER, 0, ORE_ID, 1)
+	var top: Dictionary = _Rails.tick_hopper(OVEN_TOP_HOPPER, DOWN, false, 100)
+	assert_true(bool(top.pushed), "顶面：推进熔炉类容器")
+	assert_eq(oven.get_slot(0).item_id, ORE_ID, "顶面只进原料格")
+	_fill(OVEN_SIDE_HOPPER, 0, ORE_ID, 1)
+	var side: Dictionary = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 100)
+	assert_false(bool(side.pushed), "侧面：燃料格空着也不放不是燃料的物品")
+	assert_eq(Mc.world.get_container(OVEN_SIDE_HOPPER).get_slot(0).count, 1, "矿石留在漏斗里")
+	assert_true(oven.get_slot(1).is_empty(), "燃料格里没有矿石")
+	assert_eq(oven.count_of(ORE_ID), 1, "原料格没有被侧面塞进东西")
+	_fill(OVEN_SIDE_HOPPER, 1, COAL_ID, 1)
+	side = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 108)
+	assert_true(bool(side.pushed), "逐槽试到能放进去的那一件")
+	assert_eq(oven.get_slot(1).item_id, COAL_ID, "侧面只进燃料格")
+	assert_eq(oven.get_slot(1).count, 1, "煤进了燃料格")
+	assert_eq(Mc.world.get_container(OVEN_SIDE_HOPPER).get_slot(0).item_id, ORE_ID,
+		"进不去的矿石仍留在第一格")
+	_fill(OVEN_SIDE_HOPPER, 0, COAL_ID, 1)
+	side = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 116)
+	assert_true(bool(side.pushed), "并进燃料格里已有的煤")
+	assert_eq(oven.get_slot(1).count, 2, "煤进了燃料格")
+	oven.set_slot(1, Mc.items.stack(COAL_ID, 64))
+	_fill(OVEN_SIDE_HOPPER, 0, COAL_ID, 1)
+	side = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 124)
+	assert_false(bool(side.pushed), "燃料格叠到上限就不再放")
+	assert_eq(oven.get_slot(1).count, 64, "燃料格没有超过堆叠上限")
+	oven.set_slot(1, Mc.items.stack(COAL_ID, 3))
+	oven.set_slot(2, Mc.items.stack(ORE_ID, 2))
+	var under: Dictionary = _Rails.tick_hopper(OVEN_UNDER_HOPPER, EAST, false, 100)
+	assert_true(bool(under.pulled), "下方漏斗从熔炉类容器抽")
+	assert_eq(oven.get_slot(2).count, 1, "只抽产物格")
+	assert_eq(oven.get_slot(1).count, 3, "燃料格不动")
+	oven.set_slot(2, McStack.new())
+	under = _Rails.tick_hopper(OVEN_UNDER_HOPPER, EAST, false, 108)
+	assert_false(bool(under.pulled), "产物格空了就不抽")
+	assert_eq(oven.get_slot(1).count, 3, "仍不碰燃料格")
+
+
+func test_hopper_routing_rejects_unlisted_face_and_leaves_unrouted_containers_generic() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8, "hopper_routing": _oven_routing()})
+	_place(OVEN_LOW_POS, OVEN_ID)
+	_place(OVEN_LOW_HOPPER, HOPPER_ID)
+	_fill(OVEN_LOW_HOPPER, 0, ORE_ID, 1)
+	var res: Dictionary = _Rails.tick_hopper(OVEN_LOW_HOPPER, UP, false, 100)
+	assert_false(bool(res.pushed), "没有登记的面（底面）不放")
+	assert_eq(Mc.world.get_container(OVEN_LOW_HOPPER).get_slot(0).count, 1, "物品留在漏斗里")
+	assert_eq(Mc.world.get_container(OVEN_LOW_POS).count_of(ORE_ID), 0, "容器里没有东西")
+	_place(HOPPER_POS, HOPPER_ID)
+	_place(SIDE_POS, CHEST_ID)
+	_fill(HOPPER_POS, 0, ORE_ID, 1)
+	res = _Rails.tick_hopper(HOPPER_POS, EAST, false, 100)
+	assert_true(bool(res.pushed), "没有登记路由的容器照旧通用转移")
+	assert_eq(Mc.world.get_container(SIDE_POS).get_slot(0).item_id, ORE_ID, "箱子第一格收入")
+
+
+func test_hopper_routing_matches_blocks_by_tag_and_tries_groups_in_order() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8, "hopper_routing": {"#" + String(OVEN_TAG): {
+		"insert": {"top": [{"slots": [0], "items": [String(ORE_ID)]}, {"slots": [2]}]},
+		"extract": [1],
+	}}})
+	_place(OVEN_POS, OVEN_ID)
+	_place(OVEN_TOP_HOPPER, HOPPER_ID)
+	_place(OVEN_SIDE_HOPPER, HOPPER_ID)
+	_place(OVEN_UNDER_HOPPER, HOPPER_ID)
+	var oven := Mc.world.get_container(OVEN_POS)
+	_fill(OVEN_SIDE_HOPPER, 0, STUFF_ID, 1)
+	var res: Dictionary = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 100)
+	assert_false(bool(res.pushed), "侧面没有登记 → 不放")
+	assert_eq(Mc.world.get_container(OVEN_SIDE_HOPPER).get_slot(0).count, 1, "物品留在漏斗里")
+	assert_true(oven.get_slot(2).is_empty(), "第三格什么都收，但侧面没有登记就进不来")
+	_fill(OVEN_TOP_HOPPER, 0, ORE_ID, 1)
+	res = _Rails.tick_hopper(OVEN_TOP_HOPPER, DOWN, false, 100)
+	assert_true(bool(res.pushed), "按 #标签 找到路由")
+	assert_eq(oven.get_slot(0).item_id, ORE_ID, "第一组：原料进第一格")
+	_fill(OVEN_TOP_HOPPER, 0, STUFF_ID, 1)
+	res = _Rails.tick_hopper(OVEN_TOP_HOPPER, DOWN, false, 108)
+	assert_true(bool(res.pushed), "不合约定的物品接着试下一组")
+	assert_eq(oven.get_slot(2).item_id, STUFF_ID, "第二组：任何物品进第三格")
+	oven.set_slot(1, Mc.items.stack(COAL_ID, 2))
+	res = _Rails.tick_hopper(OVEN_UNDER_HOPPER, EAST, false, 100)
+	assert_true(bool(res.pulled), "下方的漏斗按 extract 抽取")
+	assert_eq(oven.get_slot(1).count, 1, "只抽第二格")
+	assert_eq(oven.get_slot(0).count, 1, "第一格不动")
+	assert_eq(oven.get_slot(2).count, 1, "第三格不动")
+	assert_eq(Mc.world.get_container(OVEN_UNDER_HOPPER).get_slot(0).item_id, COAL_ID,
+		"抽到的是第二格的煤")
+
+
+func test_dropper_inserts_through_the_side_routing_and_stays_when_rejected() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8, "hopper_routing": _oven_routing(),
+		"item_throw_speed": 0.5})
+	_place(SIDE_OVEN_POS, OVEN_ID)
+	_place(SIDE_DROPPER_POS, DROPPER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var oven := Mc.world.get_container(SIDE_OVEN_POS)
+	var dropper := Mc.world.get_container(SIDE_DROPPER_POS)
+	_fill(SIDE_DROPPER_POS, 0, ORE_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(SIDE_DROPPER_POS, EAST, false, rng)
+	assert_false(bool(res.fired), "燃料格空着也拒收不是燃料的物品 → 不触发")
+	assert_true(oven.get_slot(1).is_empty(), "矿石没有进容器")
+	assert_eq(dropper.get_slot(0).count, 1, "矿石留在投掷器里")
+	assert_eq(_entity_count(ITEM_ENT_ID), 0, "也不弹出")
+	_fill(SIDE_DROPPER_POS, 0, COAL_ID, 1)
+	res = _Rails.fire_dispenser(SIDE_DROPPER_POS, EAST, false, rng)
+	assert_true(bool(res.fired), "投掷器把燃料转进熔炉类容器")
+	assert_eq(oven.get_slot(1).item_id, COAL_ID, "侧面只进燃料格")
+	assert_true(dropper.get_slot(0).is_empty(), "转进去的物品离开投掷器")
+	oven.set_slot(1, Mc.items.stack(COAL_ID, 64))
+	_fill(SIDE_DROPPER_POS, 0, COAL_ID, 1)
+	res = _Rails.fire_dispenser(SIDE_DROPPER_POS, EAST, false, rng)
+	assert_false(bool(res.fired), "燃料格叠满 → 拒收，不触发")
+	assert_eq(dropper.get_slot(0).count, 1, "煤留在投掷器里")
+	assert_eq(_entity_count(ITEM_ENT_ID), 0, "也不弹出")
+
+
+func test_dropper_inserts_through_the_face_it_points_at() -> void:
+	_set_rules({"hopper_cooldown_ticks": 8, "hopper_routing": _oven_routing(),
+		"item_throw_speed": 0.5})
+	_place(SIDE_OVEN_POS, OVEN_ID)
+	_place(ABOVE_OVEN_DROPPER, DROPPER_ID)
+	_place(UNDER_OVEN_DROPPER, DROPPER_ID)
+	var oven := Mc.world.get_container(SIDE_OVEN_POS)
+	var under := Mc.world.get_container(UNDER_OVEN_DROPPER)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 43
+	_fill(ABOVE_OVEN_DROPPER, 0, COAL_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(ABOVE_OVEN_DROPPER, DOWN, false, rng)
+	assert_true(bool(res.fired), "上方的投掷器朝下：按容器的顶面收，顶面什么都收")
+	assert_eq(oven.get_slot(0).item_id, COAL_ID, "从顶面进来的一律落原料格")
+	assert_true(oven.get_slot(1).is_empty(), "没有因为它是燃料就落进燃料格")
+	oven.set_slot(0, McStack.new())
+	_fill(UNDER_OVEN_DROPPER, 0, COAL_ID, 1)
+	res = _Rails.fire_dispenser(UNDER_OVEN_DROPPER, UP, false, rng)
+	assert_false(bool(res.fired), "下方的投掷器朝上：容器的底面没有登记 → 不触发")
+	assert_eq(under.get_slot(0).count, 1, "煤留在投掷器里")
+	assert_eq(_entity_count(ITEM_ENT_ID), 0, "也不弹出")
+	assert_true(oven.get_slot(1).is_empty(), "燃料格没有煤")
+	_fill(UNDER_OVEN_DROPPER, 0, ORE_ID, 1)
+	res = _Rails.fire_dispenser(UNDER_OVEN_DROPPER, UP, false, rng)
+	assert_false(bool(res.fired), "矿石同样转不进底面")
+	assert_eq(oven.count_of(ORE_ID), 0, "容器里没有矿石")
+
+
+func test_dispenser_behavior_table_launch_projectile() -> void:
+	_set_rules({"arrow_speed": 40.0, "arrow_damage": [3.0, 4.0], "potion_speed": 30.0,
+		"potion_splash_radius": 1.5, "dispenser_behaviors": _behaviors()})
 	_place(DISPENSER_POS, DISPENSER_ID)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261212
 	_fill(DISPENSER_POS, 0, ARROW_ID, 3)
 	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
-	assert_true(bool(res.fired), "发射器射箭")
+	assert_true(bool(res.fired), "表里 #minecraft:arrows → launch_projectile")
 	assert_eq(Mc.world.get_container(DISPENSER_POS).get_slot(0).count, 2, "箭 −1")
-	assert_eq(_entity_count(ARROW_ID), 1, "投射物生成")
 	var proj := _find_entity(ARROW_ID)
-	assert_not_null(proj, "投射物可查")
+	assert_not_null(proj, "投射物生成")
 	if proj != null:
-		assert_almost_eq(proj.position.x, 5.5, 0.001, "箭在前方格中心")
-		assert_almost_eq(proj.velocity.x, 40.0, 0.001, "launch 速度 = arrow_speed")
+		assert_almost_eq(proj.position.x, 5.5, 0.001, "在前方格中心")
+		assert_almost_eq(proj.velocity.x, 40.0, 0.001, "速度取 speed 指的 rule")
+		var dmg := float(proj.data.get("damage", 0.0))
+		assert_true(dmg >= 3.0 and dmg <= 4.0, "伤害取 damage 指的 rule 区间（实测 %s）" % dmg)
 		proj.despawn(false)
-	_clear_slot(DISPENSER_POS, 0)
-	_place_air(FRONT_DISPENSER)
-	_fill(DISPENSER_POS, 0, FLINT_ID, 1)
+	var inv := Mc.world.get_container(DISPENSER_POS)
+	var fx: Array = [{"id": "test:haste"}]
+	inv.set_slot(0, Mc.items.stack(PELLET_ID, 2, {"effects": fx}))
 	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
-	assert_true(bool(res.fired), "打火石点火")
-	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, FIRE_ID, "前方空气格燃起 minecraft:fire")
-	var flint_stack := Mc.world.get_container(DISPENSER_POS).get_slot(0)
-	assert_eq(flint_stack.item_id, FLINT_ID, "打火石保留在槽")
-	assert_eq(int(flint_stack.data.get("damage", -1)), 1, "耐久扣 1")
-	_clear_slot(DISPENSER_POS, 0)
-	_place_air(FRONT_DISPENSER)
-	_fill(DISPENSER_POS, 0, WATER_BUCKET_ID, 1)
+	assert_true(bool(res.fired), "另一种投射物也走 launch_projectile")
+	assert_eq(inv.get_slot(0).count, 1, "投掷物 −1")
+	var pellet := _find_entity(PELLET_ENT_ID)
+	assert_not_null(pellet, "投射物生成")
+	if pellet != null:
+		assert_almost_eq(pellet.velocity.x, 30.0, 0.001, "速度取自己的 speed")
+		assert_almost_eq(float(pellet.data.get("blast", 0.0)), 1.5, 0.001,
+			"rules：实体数据取 rule 值")
+		assert_eq(pellet.data.get("effects", []), fx, "carry：物品数据随投射物走")
+		pellet.despawn(false)
+
+
+func test_dispenser_behavior_table_place_block_wears_tool_and_needs_support() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	_fill(DISPENSER_POS, 0, SPARK_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(Mc.world.get_block(FRONT_DISPENSER).is_air(), "脚下没有支撑不放火")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "动作不成立 → 按投掷器方式丢出")
+	_place(UNDER_FRONT, BASE_ID)
+	_fill(DISPENSER_POS, 0, SPARK_ID, 1)
 	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
-	assert_true(bool(res.fired), "水桶倾倒")
-	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, WATER_ID, "倒出 minecraft:water 源")
-	assert_eq(Mc.world.get_container(DISPENSER_POS).get_slot(0).item_id, BUCKET_ID, "换回空桶")
-	assert_eq(Mc.world.get_container(DISPENSER_POS).get_slot(0).count, 1, "空桶 1 件")
-	_clear_slot(DISPENSER_POS, 0)
+	assert_true(bool(res.fired), "有支撑 → 点火")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, FLAME_ID, "前方格放了 test:flame")
+	var spark := Mc.world.get_container(DISPENSER_POS).get_slot(0)
+	assert_eq(spark.item_id, SPARK_ID, "工具留在槽里")
+	assert_eq(int(spark.data.get("damage", -1)), 1, "耐久扣 1")
 	_place_air(FRONT_DISPENSER)
-	_fill(DISPENSER_POS, 0, LAVA_BUCKET_ID, 1)
+	_fill(DISPENSER_POS, 0, SPARK_ID, 1)
+	Mc.world.get_container(DISPENSER_POS).set_slot(0, Mc.items.stack(SPARK_ID, 1, {"damage": 3}))
 	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
-	assert_true(bool(res.fired), "岩浆桶倾倒")
-	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, LAVA_ID, "倒出 minecraft:lava 源")
-	assert_eq(Mc.world.get_container(DISPENSER_POS).get_slot(0).item_id, BUCKET_ID, "岩浆桶也换回空桶")
+	assert_true(bool(res.fired), "最后一次使用")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, FLAME_ID, "火照放")
+	assert_true(Mc.world.get_container(DISPENSER_POS).get_slot(0).is_empty(), "耐久用完工具消失")
+
+
+func test_dispenser_behavior_table_prime_block_then_place_block() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), FUSE_RULE: 30, "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	_place(FRONT_DISPENSER, BOOM_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	_fill(DISPENSER_POS, 0, SPARK_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "点火车对着可引爆的方块")
+	assert_true(Mc.world.get_block(FRONT_DISPENSER).is_air(), "方块被换成实体")
+	var boom := _find_entity(BOOM_ENT_ID)
+	assert_not_null(boom, "生成引爆实体")
+	if boom != null:
+		assert_eq(int(boom.data.get("fuse", -1)), 30, "引信取 fuse 指的 rule")
+		assert_eq(StringName(String(boom.data.get("block_id", ""))), BOOM_ID, "带着方块 id")
+		assert_almost_eq(boom.position.x, 5.5, 0.001, "在前方格中心")
+		boom.despawn(false)
+	var spark := Mc.world.get_container(DISPENSER_POS).get_slot(0)
+	assert_eq(int(spark.data.get("damage", -1)), 1, "工具耐久扣 1")
+	_place_air(FRONT_DISPENSER)
+	_place(UNDER_FRONT, BASE_ID)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "同一行的下一个动作接着试")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, FLAME_ID, "面前没有可引爆的方块 → 放火")
+
+
+func test_dispenser_behavior_table_spawn_primed() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), FUSE_RULE: 45})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	_fill(DISPENSER_POS, 0, BOOM_ID, 2)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "引爆物 → spawn_primed")
+	assert_eq(Mc.world.get_container(DISPENSER_POS).get_slot(0).count, 1, "物品 −1")
+	var boom := _find_entity(BOOM_ENT_ID)
+	assert_not_null(boom, "前方生成引爆实体")
+	if boom != null:
+		assert_almost_eq(boom.position.x, 5.5, 0.001, "在前方格中心")
+		assert_eq(int(boom.data.get("fuse", -1)), 45, "引信取 fuse 指的 rule")
+		assert_eq(StringName(String(boom.data.get("block_id", ""))), BOOM_ID, "带着方块 id")
+		boom.despawn(false)
+
+
+func test_dispenser_behavior_table_place_fluid() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19
+	_fill(DISPENSER_POS, 0, GOO_JUG_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "满容器 → place_fluid")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, WATER_ID, "前方倒出流体")
+	var slot := Mc.world.get_container(DISPENSER_POS).get_slot(0)
+	assert_eq(slot.item_id, EMPTY_JUG_ID, "换回 leaves 指的物品")
+	assert_eq(slot.count, 1, "空容器 1 件")
+	_place(FRONT_DISPENSER, BASE_ID)
+	_fill(DISPENSER_POS, 0, GOO_JUG_ID, 1)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "前方不是空气 → 动作不成立，按投掷器方式丢出")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, BASE_ID, "方块没被冲掉")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "丢出的是物品")
+
+
+func test_dispenser_behavior_table_take_fluid() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	_place(FRONT_DISPENSER, WATER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	_fill(DISPENSER_POS, 0, EMPTY_JUG_ID, 2)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面对流体源 → take_fluid")
+	assert_true(Mc.world.get_block(FRONT_DISPENSER).is_air(), "流体源被收走")
+	var inv := Mc.world.get_container(DISPENSER_POS)
+	assert_eq(inv.get_slot(0).count, 1, "空容器 −1")
+	assert_eq(inv.get_slot(1).item_id, GOO_JUG_ID, "装满的容器放进空格")
+	assert_eq(inv.get_slot(1).count, 1, "装满的容器 1 件")
+	inv.set_slot(1, McStack.new())
+	_fill(DISPENSER_POS, 0, EMPTY_JUG_ID, 1)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面前没有流体源 → 按投掷器方式丢出空容器")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "丢出的是物品")
+	_place(FRONT_DISPENSER, WATER_ID, {&"level": 3})
+	_fill(DISPENSER_POS, 0, EMPTY_JUG_ID, 1)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面前是流动的水而不是源 → 按投掷器方式丢出")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, WATER_ID, "流水没被收走")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).get_prop(&"level"), 3, "流水还是 3 级")
+	assert_eq(_entity_count(ITEM_ENT_ID), 2, "丢出的是物品")
+
+
+func test_dispenser_behavior_table_spawn_entity_needs_tag() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	_place(FRONT_DISPENSER, TRACK_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	_fill(DISPENSER_POS, 0, CART_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面前是登记了标签的方块 → spawn_entity")
+	assert_true(Mc.world.get_container(DISPENSER_POS).get_slot(0).is_empty(), "物品 −1")
+	var cart := _find_entity(CART_ENT_ID)
+	assert_not_null(cart, "前方生成实体")
+	if cart != null:
+		assert_almost_eq(cart.position.x, 5.5, 0.001, "在前方格中心")
+		assert_almost_eq(cart.position.y, 2.5, 0.001, "在前方格中心（高）")
+		cart.despawn(false)
+	_fill(DISPENSER_POS, 0, CART_ID, 1)
+	_place_air(FRONT_DISPENSER)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面前不是那种方块 → 按投掷器方式丢出")
+	assert_null(_find_entity(CART_ENT_ID), "不生成实体")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "丢出的是物品")
+
+
+func test_dispenser_first_matching_row_wins_and_unknown_action_is_skipped() -> void:
+	_set_rules({"dispenser_behaviors": [
+		{"match": String(STUFF_ID), "action": "no_such_action"},
+		{"match": String(STUFF_ID), "action": "place_block", "block": String(FLAME_ID)},
+		{"match": String(STUFF_ID), "action": "spawn_entity", "entity": String(CART_ENT_ID)},
+	], "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	_fill(DISPENSER_POS, 0, STUFF_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "未知动作跳过，下一条匹配的行生效")
+	assert_eq(Mc.world.get_block(FRONT_DISPENSER).def_id, FLAME_ID, "第二行的动作执行了")
+	assert_true(Mc.world.get_container(DISPENSER_POS).get_slot(0).is_empty(), "没有 wear → 物品用掉")
+	assert_null(_find_entity(CART_ENT_ID), "第三行不再执行")
+
+
+func test_dispenser_without_registered_behavior_acts_like_a_dropper() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DISPENSER_POS, DISPENSER_ID)
+	_place(FRONT_DISPENSER, CHEST_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 37
+	_fill(DISPENSER_POS, 0, STUFF_ID, 2)
+	var res: Dictionary = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "表里没有的物品照常触发")
+	assert_eq(Mc.world.get_container(FRONT_DISPENSER).get_slot(0).count, 1, "面前有容器 → 转进去")
+	assert_eq(_entity_count(ITEM_ENT_ID), 0, "转进去不吐实体")
+	_place_air(FRONT_DISPENSER)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "面前是空气")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "吐出掉落物")
+	_set_rules({"dispenser_behaviors": []})
+	_fill(DISPENSER_POS, 0, ARROW_ID, 1)
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "空表：箭也按投掷器方式丢出")
+	assert_eq(_entity_count(ARROW_ID), 0, "不生成投射物")
+	assert_eq(_entity_count(ITEM_ENT_ID), 2, "吐出的是掉落物")
+
+
+func test_dropper_ignores_the_behavior_table() -> void:
+	_set_rules({"dispenser_behaviors": _behaviors(), "item_throw_speed": 0.5})
+	_place(DROPPER_POS, DROPPER_ID)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	_fill(DROPPER_POS, 0, SPARK_ID, 1)
+	var res: Dictionary = _Rails.fire_dispenser(DROPPER_POS, EAST, false, rng)
+	assert_true(bool(res.fired), "投掷器照常弹出")
+	assert_true(Mc.world.get_block(FRONT_DROPPER).is_air(), "行为表对投掷器不起作用")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "吐出的是掉落物")
+	_fill(DROPPER_POS, 0, BOOM_ID, 1)
+	res = _Rails.fire_dispenser(DROPPER_POS, EAST, false, rng)
+	assert_true(bool(res.fired), "表里登记了引爆的物品也照常弹出")
+	assert_null(_find_entity(BOOM_ENT_ID), "投掷器不执行 spawn_primed")
+	assert_eq(_entity_count(ITEM_ENT_ID), 2, "引爆物以掉落物形式吐出")
+	_fill(DROPPER_POS, 0, ARROW_ID, 1)
+	res = _Rails.fire_dispenser(DROPPER_POS, EAST, false, rng)
+	assert_true(bool(res.fired), "表里登记了发射的物品也照常弹出")
+	assert_null(_find_entity(ARROW_ID), "投掷器不执行 launch_projectile")
+	assert_eq(_entity_count(ITEM_ENT_ID), 3, "箭以掉落物形式吐出")
 
 
 func test_dropper_moves_to_container_and_throws() -> void:
@@ -239,12 +670,64 @@ func test_zero_pack_silent() -> void:
 	assert_true((res.vel as Vector3) == Vector3(0.3, 0, 0), "零包铁轨返回原速")
 	assert_eq(int(res.detector_signal), 0, "零包探测轨无信号")
 	assert_false(bool(res.on_rail), "零包不在轨")
+	_set_rules({"hopper_cooldown_ticks": 8, "dispenser_behaviors": []})
+	_place(OVEN_TOP_HOPPER, HOPPER_ID)
+	_place(OVEN_POS, OVEN_ID)
+	_place(OVEN_SIDE_HOPPER, HOPPER_ID)
+	_fill(OVEN_TOP_HOPPER, 0, ORE_ID, 1)
+	res = _Rails.tick_hopper(OVEN_TOP_HOPPER, DOWN, false, 100)
+	assert_true(bool(res.pushed), "零包没有路由表：漏斗照常推")
+	assert_eq(Mc.world.get_container(OVEN_POS).get_slot(0).item_id, ORE_ID, "进第一格")
+	_fill(OVEN_SIDE_HOPPER, 0, ORE_ID, 1)
+	res = _Rails.tick_hopper(OVEN_SIDE_HOPPER, EAST, false, 100)
+	assert_true(bool(res.pushed), "零包没有路由表：侧面也照常推")
+	assert_eq(Mc.world.get_container(OVEN_POS).get_slot(0).count, 2, "同物合并进第一格")
+	_place(DISPENSER_POS, DISPENSER_ID)
+	_fill(DISPENSER_POS, 0, ARROW_ID, 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 43
+	res = _Rails.fire_dispenser(DISPENSER_POS, EAST, true, rng)
+	assert_true(bool(res.fired), "零包没有行为表：发射器按投掷器方式弹出")
+	assert_eq(_entity_count(ARROW_ID), 0, "不生成投射物")
+	assert_eq(_entity_count(ITEM_ENT_ID), 1, "弹出的是掉落物")
+
+
+func _oven_routing() -> Dictionary:
+	return {String(OVEN_ID): {
+		"insert": {"top": [0], "side": {"slots": [1], "items": ["@fuel"]}},
+		"extract": [2],
+	}}
+
+
+func _behaviors() -> Array:
+	return [
+		{"match": "#" + String(ARROWS_TAG), "action": "launch_projectile", "entity": String(ARROW_ID),
+			"speed": "arrow_speed", "damage": "arrow_damage"},
+		{"match": String(PELLET_ID), "action": "launch_projectile", "entity": String(PELLET_ENT_ID),
+			"speed": "potion_speed", "rules": {"blast": "potion_splash_radius"},
+			"carry": ["effects"]},
+		{"match": String(SPARK_ID), "actions": [
+			{"action": "prime_block", "block": String(BOOM_ID), "entity": String(BOOM_ENT_ID),
+				"fuse": String(FUSE_RULE), "wear": true},
+			{"action": "place_block", "block": String(FLAME_ID), "wear": true,
+				"needs_support": true},
+		]},
+		{"match": String(BOOM_ID), "action": "spawn_primed", "entity": String(BOOM_ENT_ID),
+			"fuse": String(FUSE_RULE), "block": String(BOOM_ID)},
+		{"match": String(GOO_JUG_ID), "action": "place_fluid", "fluid": String(WATER_ID),
+			"leaves": String(EMPTY_JUG_ID)},
+		{"match": String(EMPTY_JUG_ID), "action": "take_fluid",
+			"fluids": {String(WATER_ID): String(GOO_JUG_ID)}},
+		{"match": String(CART_ID), "action": "spawn_entity", "entity": String(CART_ENT_ID),
+			"on_tag": "#" + String(TRACK_TAG)},
+	]
 
 
 func _register_pack() -> void:
 	Mc.blocks._rollback(PACK)
 	Mc.items._rollback(PACK)
 	Mc.entities._rollback(PACK)
+	Mc.recipes._rollback(PACK)
 	Mc.packs._loading_id = PACK
 	Mc.blocks._begin_pack(PACK)
 	var hopper := McBlockDef.new()
@@ -271,6 +754,7 @@ func _register_pack() -> void:
 	water.is_fluid = true
 	water.is_replaceable = true
 	water.hitbox = "none"
+	water.properties = {"level": [8, 7, 6, 5, 4, 3, 2, 1, 0]}
 	Mc.blocks.register(water)
 	var lava := McBlockDef.new()
 	lava.id = LAVA_ID
@@ -278,6 +762,22 @@ func _register_pack() -> void:
 	lava.is_replaceable = true
 	lava.hitbox = "none"
 	Mc.blocks.register(lava)
+	for block_id: StringName in [BASE_ID, FLAME_ID, BOOM_ID]:
+		var simple := McBlockDef.new()
+		simple.id = block_id
+		Mc.blocks.register(simple)
+	var track := McBlockDef.new()
+	track.id = TRACK_ID
+	var track_tags: Array[StringName] = [TRACK_TAG]
+	track.tags = track_tags
+	track.hitbox = "none"
+	Mc.blocks.register(track)
+	var oven := McBlockDef.new()
+	oven.id = OVEN_ID
+	oven.inventory_size = 3
+	var oven_tags: Array[StringName] = [OVEN_TAG]
+	oven.tags = oven_tags
+	Mc.blocks.register(oven)
 	Mc.blocks._end_pack()
 	Mc.items._begin_pack(PACK)
 	var stuff := McItemDef.new()
@@ -305,7 +805,28 @@ func _register_pack() -> void:
 	bucket.id = BUCKET_ID
 	bucket.max_stack = 16
 	Mc.items.register(bucket)
+	var spark := McItemDef.new()
+	spark.id = SPARK_ID
+	spark.max_stack = 1
+	spark.durability = 4
+	Mc.items.register(spark)
+	for item_id: StringName in [BOOM_ID, CART_ID, PELLET_ID, ORE_ID, GOO_JUG_ID, EMPTY_JUG_ID]:
+		var plain := McItemDef.new()
+		plain.id = item_id
+		Mc.items.register(plain)
+	var coal := McItemDef.new()
+	coal.id = COAL_ID
+	var coal_tags: Array[StringName] = [FUELS_TAG]
+	coal.tags = coal_tags
+	Mc.items.register(coal)
 	Mc.items._end_pack()
+	Mc.recipes._begin_pack(PACK)
+	var fuel := McRecipe.new()
+	fuel.kind = &"FUEL"
+	fuel.input = COAL_ID
+	fuel.burn_ticks = 300
+	Mc.recipes.register(fuel)
+	Mc.recipes._end_pack()
 	Mc.entities._begin_pack(PACK)
 	var proj := McEntityDef.new()
 	proj.id = ARROW_ID
@@ -313,6 +834,23 @@ func _register_pack() -> void:
 	proj.physics_kind = &"ballistic"
 	proj.despawns = true
 	Mc.entities.register(proj)
+	var pellet := McEntityDef.new()
+	pellet.id = PELLET_ENT_ID
+	pellet.kind = &"projectile"
+	pellet.physics_kind = &"ballistic"
+	pellet.despawns = true
+	Mc.entities.register(pellet)
+	var boom := McEntityDef.new()
+	boom.id = BOOM_ENT_ID
+	boom.kind = &"tnt"
+	boom.physics_kind = &"character"
+	boom.hitbox = Vector2(0.98, 0.98)
+	Mc.entities.register(boom)
+	var cart := McEntityDef.new()
+	cart.id = CART_ENT_ID
+	cart.kind = &"mob"
+	cart.physics_kind = &"static"
+	Mc.entities.register(cart)
 	Mc.entities._end_pack()
 	Mc.packs._loading_id = &""
 
@@ -328,8 +866,8 @@ func _put_column() -> void:
 	Mc.world._put_column(Vector2i.ZERO, col)
 
 
-func _place(pos: Vector3i, id: StringName) -> void:
-	assert_true(Mc.world.edit(pos, Mc.blocks.state(id), &"generation"), "edit %s" % str(pos))
+func _place(pos: Vector3i, id: StringName, props: Dictionary = {}) -> void:
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(id, props), &"generation"), "edit %s" % str(pos))
 
 
 func _place_air(pos: Vector3i) -> void:

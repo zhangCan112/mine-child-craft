@@ -351,6 +351,8 @@ const _DEFAULTS := {
 	&"redstone_torch_burnout": {},
 	&"redstone_touch_lit": [],
 	&"redstone_touch_lit_ticks": 0,
+	&"dispenser_behaviors": [],
+	&"hopper_routing": {},
 	&"minecart_push_speed": 0,
 	&"minecart_off_rail_gravity": 0,
 	&"layer_defs": {},

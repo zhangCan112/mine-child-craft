@@ -2988,3 +2988,44 @@ interface: `block_shapes` 新增 static `has_parts(def)`、`parts_for(state)`、
 - `test_wire_shape_follows_a_diagonal_neighbour_placed_or_removed`：斜上方（坐在玻璃上）的线放上、拆掉，低处线的上爬臂跟着出现、消失。
 
 `test_redstone_engine.gd` 6 → 13 例：形状的静态用例（十字、点、直线、拐角、沿轴、单面、上爬、切断）、网络只沿连接走、只给脚下与指向的格供电、准连通性、容器满度公式的事实表例子、没有四向属性的线保持旧语义、零包静默。`test_nonfull_geometry.gd` 18 → 20 例：线段的几何随形状与功率变化、条件语法。`test_t3_zero_pack.gd` 的零包缺省表多 5 个键。node 侧新增 `test/mc-engine/vanilla-atlas.test.js` 3 例（48 槽不重叠且对齐网格、方块定义、`block_shapes.wire` 的 9 段），已登记进 `test:fast` 与 `test:ci`。
+
+## 增量模块说明（2026-12-19：漏斗 / 发射器 / 投掷器数据驱动——容器路由表与发射器行为表）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「漏斗 / 发射器 / 投掷器数据驱动」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56；T8 基线不动），没有新的钩子；新增 2 个 `rule` 键 `hopper_routing`（容器路由表）与 `dispenser_behaviors`（发射器行为表），API 侧见 [engine-api](engine-api-v0.1.md) v0.1.33 行。vanilla 落值：熔炉、高炉与烟熏炉的路由（顶面进原料格、侧面只进燃料格且只收燃料、下面的漏斗只抽产物格）；发射器行为表 8 行（箭、喷溅药水、空桶、打火石、水桶、岩浆桶、矿车、TNT）。两个键的零包缺省都是空表：零包下漏斗照旧通用转移，发射器只按投掷器方式弹出。口径出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FC1、FC2、FC8、FC11、FC12。
+
+### `godot/mc_engine/internal/automation_rails.gd`（容器路由与发射器行为表）
+
+职责：漏斗、发射器、投掷器、矿车铁轨的静态求值器，由 `redstone_runtime` 的刻循环驱动。文件里不再有任何原版 id——哪些容器按面与格位收放、哪些物品在发射器里有特殊行为，全在两张 `rule` 表里。
+
+- 路由（`hopper_routing`）：`_route_for(pos)` 按容器的方块 id 或 `#标签` 找到条目。往里放走 `_insert`：条目有 `insert` 才查面（`_face_of`：推进方向朝下 = 容器的顶面 `top`，朝上 = 底面 `bottom`，水平 = 侧面 `side`）；面没列出来就不放；列出来的规格由 `_as_groups` 归一成「几组格位 + 可选的物品过滤」，`_place_routed` 按顺序试到第一组放得进的。`_items_allow` 认三种写法：物品 id、`#标签`（`Mc.items.in_tag`）、`@fuel`（`Mc.recipes.fuel_ticks` 大于 0）。`_place_in_slots` 先并进同物的格、再找空格，并受物品堆叠上限约束。往外抽走 `_extract_slots`：条目的 `extract` 给出可抽的格位，没有就任意格可抽。漏斗推、漏斗从上方容器抽、投掷器与没有登记行为的发射器往容器里转，都走这两个入口；没有条目的容器照旧 `add` 通用转移。
+- 行为表（`dispenser_behaviors`）：`_run_behaviors` 按顺序找第一条 `match` 命中的行（物品 id 或 `#标签`），把它的 `actions`（或单个 `action`）依次交给 `_run_action`；动作成立就返回，不成立接着试下一个动作、下一行。七种动作各一个私有函数：`launch_projectile`、`place_block`、`prime_block`、`spawn_primed`、`spawn_entity`、`place_fluid`、`take_fluid`。表里的数值参数写的都是 rule 键名（`speed` / `damage` / `fuse`），由 `_Rule.value` 取值——键不在 `rule_defaults` 里会报错。未知的动作名 `push_warning` 后跳过这一行。
+- 缺省：行为表没有接住（表里没有这件物品、动作都不成立）就走 `_transfer_or_throw`——面前有容器就按路由转进去，面取它面向的那一面（朝下顶的是容器的顶面，朝上是底面，水平是侧面），被拒收返回「未触发」且物品留在格里；没有容器就朝面向的方向弹出。投掷器不读行为表，直接走这一条。
+- 漏斗的时序没有动：未充能且不在冷却中时，先推后抽（FC1、FC2），同一个周期里推与抽各至多 1 件；满漏斗先推走 1 件、腾出空位后再抽进 1 件。
+
+interface: 不变——static `hopper_cooling`、`tick_hopper`、`fire_dispenser`、`step_minecart`；新增的函数都是私有 static。
+
+依赖: `internal/rule_defaults.gd`（两张表）；公开面的 `Mc.world.get_container / edit / fluid_level`、`Mc.items.in_tag / get_def`、`Mc.recipes.fuel_ticks`、`Mc.blocks`、`Mc.entities.spawn`。
+
+可测性: headless GUT `tests/unit/test_automation_rails.gd`（自带测试包，两张表由用例经 `rule` 钩子给）、`tests/unit/test_vanilla_m6_e2e.gd`（vanilla 的表与实体）、`tests/unit/test_redstone_live.gd`（真实刻循环），见「测试资产」；node 侧 `test/mc-engine/redstone-zero-content.test.js` 静态扫七个红石文件里的原版 id（含一条自证：字符串里的 id 必须被扫到、注释不算）。
+
+禁止事项: 不要在这个文件里写原版 id，也不要为某一件物品加分支——新行为是在包的 `dispenser_behaviors` 里加一行；动作词表不够用时加一个通用动作，不要加只对一件物品成立的动作。行为表里的数值参数只写 rule 键名。不要改动「表里没有的物品」的缺省：派单口径是按投掷器方式丢出；发射器不往容器里转是清单 E16 的事，另做。`@fuel` 是「有燃料配方」，不是一张物品标签。
+
+### `godot/packs/vanilla/`（包侧）
+
+`rules/rules.json` 新增 `hopper_routing`（熔炉、高炉、烟熏炉各一条：`insert` 的 `top` = `[0]`、`side` = `{slots: [1], items: ["@fuel"]}`，`extract` = `[2]`）与 `dispenser_behaviors`（8 行，见上）及各自的 `_source_*` 出处。包里的脚本没有改。
+
+### 测试资产
+
+`test_automation_rails.gd` 6 → 22 例。原来那条按物品分支的发射器用例（`test_dispenser_arrow_flint_and_buckets`）拆成按动作的用例，两张表都由用例自己给：
+
+- 漏斗时序三条：`test_hopper_pull_push_cooldown_and_lock`（既有，没有改）、`test_hopper_pushes_before_it_pulls_so_a_full_hopper_keeps_flowing`（五格都叠满的漏斗先推 1 件、腾出空位后同一周期再抽 1 件，周期末仍是满的）、`test_hopper_moves_one_item_through_per_cycle_after_the_first_pull`（第一个周期只抽 1 件，之后每个周期恰有 1 件从上箱转到下箱、漏斗存量不变，冷却内零传输）。
+- 路由五条：`test_hopper_routing_sends_items_by_face_and_filter`（顶面进原料格；燃料格空着时侧面也不放燃料以外的物品；逐槽试到能放的那一件；并进燃料格里已有的煤；燃料格叠到上限不再放；下方的漏斗只抽产物格）、`test_hopper_routing_rejects_unlisted_face_and_leaves_unrouted_containers_generic`（没登记的面不放；没有条目的容器照旧通用转移）、`test_hopper_routing_matches_blocks_by_tag_and_tries_groups_in_order`（`#标签` 作键；没有登记的面不放；几组格位按顺序试；只抽 `extract` 列出的格，别的格不动）、`test_dropper_inserts_through_the_side_routing_and_stays_when_rejected`（投掷器按侧面路由转进熔炉类容器；不是燃料的物品与燃料格叠满这两种拒收都不触发，物品留下、也不弹出）、`test_dropper_inserts_through_the_face_it_points_at`（上方的投掷器朝下按容器的顶面收——燃料也从顶面落进原料格；下方的投掷器朝上顶的是没有登记的底面，燃料与矿石都转不进去）。
+- 发射器行为表八条，七种动作各有成立与不成立两种情形：`test_dispenser_behavior_table_launch_projectile`（速度、伤害区间、`rules`、`carry`）、`test_dispenser_behavior_table_place_block_wears_tool_and_needs_support`（没有支撑不放火并按投掷器方式丢出；扣耐久；耐久用完工具消失）、`test_dispenser_behavior_table_prime_block_then_place_block`（面前是可引爆的方块就点燃，否则同一行的下一个动作放火）、`test_dispenser_behavior_table_spawn_primed`、`test_dispenser_behavior_table_place_fluid`（留下空容器；面前不是空气则丢出）、`test_dispenser_behavior_table_take_fluid`（流体源被收走、装满的容器放进空格；面前没有流体源或是流动的水则丢出）、`test_dispenser_behavior_table_spawn_entity_needs_tag`（面前是带标签的方块才生成）。
+- 表的语义两条：`test_dispenser_first_matching_row_wins_and_unknown_action_is_skipped`（未知动作名跳过、下一条匹配的行生效、命中之后不再往下执行）、`test_dispenser_without_registered_behavior_acts_like_a_dropper`（表里没有的物品与空表都按投掷器方式处理）。
+- `test_dropper_ignores_the_behavior_table`：表里登记了引爆与发射的物品，投掷器照常把它们弹出。`test_zero_pack_silent` 补了零包下没有两张表时的行为（漏斗照常推、侧面也照常推、发射器弹出掉落物）。
+
+`test_vanilla_m6_e2e.gd` 6 → 10 例，读 vanilla 自己的表与实体：`test_hopper_routes_into_vanilla_furnace_by_face`（燃料格空着时侧面也不放燃料以外的物品）、`test_vanilla_dispenser_primes_tnt_lights_fire_and_scoops_fluid`（TNT、打火石、空桶、喷溅药水）、`test_vanilla_dispenser_places_minecart_only_on_rails`、`test_vanilla_dispenser_and_hopper_tables_match_java_1_21_4`（两张表的结构逐项比对）。
+
+`test_redstone_live.gd` 60 → 62 例，走真实刻循环：`test_dispenser_reads_the_behavior_table_on_a_rising_edge`（上升沿把 TNT 物品换成点燃的 TNT 实体，引信在走）、`test_hopper_feeds_a_furnace_by_face_on_real_ticks`（上面的漏斗把矿石送进原料格、侧面的漏斗把煤送进燃料格，土进不去）。
+
+`test_t3_zero_pack.gd` 的零包缺省表多 2 个键。node 侧新增 `test/mc-engine/redstone-zero-content.test.js` 2 例，登记进 `test:fast` 与 `test:ci`。

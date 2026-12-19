@@ -902,6 +902,26 @@
   "redstone_touch_lit_ticks": 1365,
   "minecart_push_speed": 0.2,
   "minecart_off_rail_gravity": 0.08,
+  "_source_dispenser_behaviors": "发射器行为表（Java 1.21.4 口径；Dispenser · 3948907 的行为表，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FC11）：有序数组，引擎按顺序找第一条匹配且动作成立的行。每行 {match: 物品 id 或 #标签, action: 引擎动作, …参数}，或 {match, actions: [按序试的几个动作]}。动作词表：launch_projectile（entity；speed / damage 是 rule 键名；rules 把 rule 值写进实体数据；carry 把物品数据里的键带给实体）、place_block（block；wear 用耐久；needs_support 脚下要有整块）、prime_block（面前的 block 换成带引信的 entity，fuse 是 rule 键名；wear）、spawn_primed（物品变成带引信的 entity）、spawn_entity（entity；on_tag：面前是带该标签的方块才生成）、place_fluid（fluid；leaves 留下的物品）、take_fluid（fluids：流体源 id → 装满后的物品）。没有登记的物品按投掷器方式丢出。vanilla 只登记包里已有对应实体或动作的行：雪球、蛋、末影珍珠、烟花、烈焰粉、船、盔甲架、刷怪蛋没有对应实体，骨粉、剪刀、玻璃瓶、马铠、鞍、地毯、头颅这类要对实体或别的方块起作用的行还没有承接的动作，都不登记",
+  "dispenser_behaviors": [
+    {"match": "#minecraft:arrows", "action": "launch_projectile", "entity": "minecraft:arrow", "speed": "arrow_speed", "damage": "arrow_damage"},
+    {"match": "minecraft:splash_potion", "action": "launch_projectile", "entity": "minecraft:splash_potion", "speed": "potion_speed", "rules": {"splash_radius": "potion_splash_radius"}, "carry": ["effects"]},
+    {"match": "minecraft:bucket", "action": "take_fluid", "fluids": {"minecraft:water": "minecraft:water_bucket", "minecraft:lava": "minecraft:lava_bucket"}},
+    {"match": "minecraft:flint_and_steel", "actions": [
+      {"action": "prime_block", "block": "minecraft:tnt", "entity": "minecraft:tnt", "fuse": "tnt_fuse_ticks", "wear": true},
+      {"action": "place_block", "block": "minecraft:fire", "wear": true, "needs_support": true}
+    ]},
+    {"match": "minecraft:water_bucket", "action": "place_fluid", "fluid": "minecraft:water", "leaves": "minecraft:bucket"},
+    {"match": "minecraft:lava_bucket", "action": "place_fluid", "fluid": "minecraft:lava", "leaves": "minecraft:bucket"},
+    {"match": "minecraft:minecart", "action": "spawn_entity", "entity": "minecraft:minecart", "on_tag": "#minecraft:rails"},
+    {"match": "minecraft:tnt", "action": "spawn_primed", "entity": "minecraft:tnt", "fuse": "tnt_fuse_ticks", "block": "minecraft:tnt"}
+  ],
+  "_source_hopper_routing": "容器路由表（Java 1.21.4 口径；Hopper · 3933525 的 Container interactions，见事实表 FC8）：键 = 方块 id 或 #标签；值 = {insert: {top | side | bottom: 从这一面推进去能进哪些格}, extract: [下方的漏斗只从这些格抽]}。面的名字按容器算：top = 从上面推进来，side = 从侧面，bottom = 从下面。格的写法：槽位号数组 = 任何物品都能进；{slots: […], items: […]} = 只进 items 里的物品，items 里写物品 id、#标签，或 @fuel（有燃料配方的物品）；也可以写成一个数组，按顺序试。没有列出来的面不放；没有 insert = 各面照旧；没有 extract = 任意格都能抽。漏斗推、漏斗抽、投掷器往容器里转都按它走。熔炉、高炉与烟熏炉（Hopper 页把它们列在同一段）：顶面进原料格（什么都收），侧面只进燃料格且只收燃料，下面的漏斗只抽产物格（FC8）。零包空表",
+  "hopper_routing": {
+    "minecraft:furnace": {"insert": {"top": [0], "side": {"slots": [1], "items": ["@fuel"]}}, "extract": [2]},
+    "minecraft:blast_furnace": {"insert": {"top": [0], "side": {"slots": [1], "items": ["@fuel"]}}, "extract": [2]},
+    "minecraft:smoker": {"insert": {"top": [0], "side": {"slots": [1], "items": ["@fuel"]}}, "extract": [2]}
+  },
   "_source_m7": "M7 多维度、终局 Boss 与进度统计共享规则段（票 M7-01～M7-04，Java 1.21.4 口径）：3 维度属性表、下界 8:1 缩放与 4×5..23×23 传送门尺寸、鞘翅阻尼/升力/烟花推进、末影龙 200 HP + 水晶回血、凋灵 300 HP + 回血、进度树定义",
   "layer_defs": {
     "overworld": {"has_sky": true, "ambient_light": 0.0, "coord_scale": 1.0},

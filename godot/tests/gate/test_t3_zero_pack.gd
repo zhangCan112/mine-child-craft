@@ -40,6 +40,8 @@ const ZERO_DEFAULTS := {
 	&"redstone_torch_burnout": {},
 	&"redstone_touch_lit": [],
 	&"redstone_touch_lit_ticks": 0,
+	&"dispenser_behaviors": [],
+	&"hopper_routing": {},
 }
 
 func test_zero_packs() -> void:
