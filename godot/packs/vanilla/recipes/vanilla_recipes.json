@@ -2,10 +2,67 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:acacia_planks"
+    ],
+    "result_id": "minecraft:acacia_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "#minecraft:acacia_logs"
     ],
-    "result_id": "minecraft:oak_planks",
+    "result_id": "minecraft:acacia_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -90,10 +147,67 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:birch_planks"
+    ],
+    "result_id": "minecraft:birch_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "#minecraft:birch_logs"
     ],
     "result_id": "minecraft:birch_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPELESS",
@@ -568,6 +682,27 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:dark_oak_planks"
+    ],
+    "result_id": "minecraft:dark_oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_door",
+    "result_count": 3
+  },
+  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       "W#W",
@@ -581,12 +716,36 @@
     "result_count": 3
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_fence_gate",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "#minecraft:dark_oak_logs"
     ],
     "result_id": "minecraft:dark_oak_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_pressure_plate",
+    "result_count": 1
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -611,6 +770,18 @@
     },
     "result_id": "minecraft:dark_oak_stairs",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "SMELT",
@@ -1234,6 +1405,17 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:heavy_weighted_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
       "##",
       "##"
     ],
@@ -1341,6 +1523,19 @@
     },
     "result_id": "minecraft:iron_chestplate",
     "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_door",
+    "result_count": 3
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -1469,12 +1664,81 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_trapdoor",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:jungle_planks"
+    ],
+    "result_id": "minecraft:jungle_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_fence_gate",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "#minecraft:jungle_logs"
     ],
-    "result_id": "minecraft:oak_planks",
+    "result_id": "minecraft:jungle_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -1630,6 +1894,30 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:gold_ingot"
+    },
+    "result_id": "minecraft:light_weighted_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:copper_ingot"
+    },
+    "result_id": "minecraft:lightning_rod",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
       "@@",
       "##"
     ],
@@ -1770,6 +2058,28 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "X": "minecraft:redstone"
+    },
+    "result_id": "minecraft:note_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:oak_planks"
+    ],
+    "result_id": "minecraft:oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
       "##",
       "##",
       "##"
@@ -1879,10 +2189,67 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:pale_oak_planks"
+    ],
+    "result_id": "minecraft:pale_oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "#minecraft:pale_oak_logs"
     ],
-    "result_id": "minecraft:oak_planks",
+    "result_id": "minecraft:pale_oak_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -2195,10 +2562,55 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:spruce_planks"
+    ],
+    "result_id": "minecraft:spruce_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "#minecraft:spruce_logs"
     ],
-    "result_id": "minecraft:oak_planks",
+    "result_id": "minecraft:spruce_planks",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_pressure_plate",
+    "result_count": 1
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -2223,6 +2635,18 @@
     },
     "result_id": "minecraft:spruce_stairs",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_trapdoor",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPED",

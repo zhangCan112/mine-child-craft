@@ -47,7 +47,11 @@ static func strong_power_from(pos: Vector3i, dir: Vector3i) -> int:
 	if _role_is(def, &"block"):
 		return mp
 	if _role_is(def, &"lever") or _role_is(def, &"button") or _role_is(def, &"plate"):
+		if _role_is(def, &"plate") and _data_has(data, _POWER_KEY):
+			return _stored_power(st, pos, mp)
 		return mp if _flag(st, data, _POWERED_KEY) else 0
+	if _emits_own_power(def):
+		return _own_strong(def, st, data, dir, mp)
 	if _role_is(def, &"torch"):
 		if dir == _attach_dir(st, data):
 			return 0
@@ -131,19 +135,51 @@ static func qc_powered(pos: Vector3i, role: StringName) -> bool:
 static func touch_lit_block(def: McBlockDef) -> bool:
 	if def == null or not def.properties.has(StringName(_LIT_KEY)):
 		return false
-	var v: Variant = _Rule.value(&"redstone_touch_lit")
+	return _listed(&"redstone_touch_lit", def)
+
+
+static func _listed(key: StringName, def: McBlockDef) -> bool:
+	if def == null:
+		return false
+	var v: Variant = _Rule.value(key)
 	if not (v is Array):
 		return false
 	for key_v: Variant in v:
 		if not (key_v is String or key_v is StringName):
 			continue
-		var key := String(key_v)
-		if key.begins_with("#"):
-			if def.tags.has(StringName(key.substr(1))):
+		var entry := String(key_v)
+		if entry.begins_with("#"):
+			if def.tags.has(StringName(entry.substr(1))):
 				return true
 		elif key_v == def.id:
 			return true
 	return false
+
+
+static func _emits_own_power(def: McBlockDef) -> bool:
+	return _role_is(def, &"signal") or _listed(&"redstone_touch_signal", def)
+
+
+static func _own_power(def: McBlockDef, data: Dictionary, mp: int) -> int:
+	if not _emits_own_power(def) or not _data_has(data, _POWER_KEY):
+		return 0
+	return clampi(int(_data_get(data, _POWER_KEY, 0)), 0, mp)
+
+
+static func _own_strong(def: McBlockDef, st: McBlockState, data: Dictionary, dir: Vector3i, mp: int) -> int:
+	var own := _own_power(def, data, mp)
+	if own <= 0:
+		return 0
+	var table: Variant = _Rule.value(&"redstone_signal_strong")
+	var spec: Variant = _entry_at(table, String(def.id)) if table is Dictionary else null
+	if not (spec is String or spec is StringName):
+		return own
+	var only: Variant = null
+	if String(spec) == "attach":
+		only = -_facing(st, data)
+	elif String(spec) == "down":
+		only = _DOWN
+	return own if only == null or only == dir else 0
 
 
 static func _table_get(table: Dictionary, key: StringName) -> Variant:
@@ -560,12 +596,32 @@ static func _spec_at(table: Dictionary, key: String) -> Variant:
 	return v if v is Dictionary else null
 
 
+static func _entry_at(table: Dictionary, key: String) -> Variant:
+	var v: Variant = table.get(key, table.get(StringName(key), null))
+	return null if v == null else v
+
+
+static func _entry_for(table: Dictionary, def: McBlockDef) -> Variant:
+	if def == null or table.is_empty():
+		return null
+	var hit: Variant = _entry_at(table, String(def.id))
+	if hit != null:
+		return hit
+	for tag: StringName in def.tags:
+		hit = _entry_at(table, "#" + String(tag))
+		if hit != null:
+			return hit
+	return null
+
+
 static func _charged(pos: Vector3i, mp: int) -> int:
 	var best := _base_power(pos, mp)
 	var st := Mc.world.get_block(pos)
 	var def := st.def()
-	if def == null or _role_is(def, &"wire") or _solid_def(def) or best >= mp:
+	if def == null or _role_is(def, &"wire") or best >= mp:
 		return clampi(best, 0, mp)
+	if _solid_def(def):
+		return clampi(maxi(best, _source_power(pos, mp)), 0, mp)
 	for off: Vector3i in _SIX:
 		var nb := pos + off
 		if not _Topo.in_world(nb.y):
@@ -579,8 +635,26 @@ static func _charged(pos: Vector3i, mp: int) -> int:
 	return clampi(best, 0, mp)
 
 
+static func _source_power(pos: Vector3i, mp: int) -> int:
+	var best := 0
+	for off: Vector3i in _SIX:
+		var nb := pos + off
+		if not _Topo.in_world(nb.y):
+			continue
+		var ndef := Mc.world.get_block(nb).def()
+		if ndef != null and _emits_own_power(ndef):
+			best = maxi(best, _own_power(ndef, Mc.world.get_block_data(nb), mp))
+	return best
+
+
 static func _base_power(pos: Vector3i, mp: int) -> int:
 	var best := _strong_received(pos, mp)
+	var st := Mc.world.get_block(pos)
+	var def := st.def()
+	if def != null:
+		best = maxi(best, _own_power(def, Mc.world.get_block_data(pos), mp))
+	if def == null or not _solid_def(def):
+		best = maxi(best, _source_power(pos, mp))
 	for off: Vector3i in _SIX:
 		var nb := pos + off
 		if not _Topo.in_world(nb.y):
@@ -592,8 +666,7 @@ static func _base_power(pos: Vector3i, mp: int) -> int:
 		if _role_is(ndef, &"wire"):
 			if _wire_feeds(nst, nb, pos):
 				best = maxi(best, _stored_power(nst, nb, mp))
-			continue
-		if _solid_def(ndef) and _strong_received(nb, mp) > 0:
+		elif _solid_def(ndef) and _strong_received(nb, mp) > 0:
 			best = mp
 	return clampi(best, 0, mp)
 
@@ -606,7 +679,7 @@ static func _strong_received(pos: Vector3i, mp: int) -> int:
 
 
 static func _wire_seed(pos: Vector3i, mp: int) -> int:
-	var best := _strong_received(pos, mp)
+	var best := maxi(_strong_received(pos, mp), _source_power(pos, mp))
 	for off: Vector3i in _SIX:
 		var nb := pos + off
 		if not _Topo.in_world(nb.y):
@@ -674,6 +747,8 @@ static func _input_from(cell: Vector3i, dir: Vector3i, mp: int, reader: Vector3i
 	if _role_is(def, &"wire"):
 		if _wire_feeds(st, cell, reader):
 			best = maxi(best, _stored_power(st, cell, mp))
+	elif _emits_own_power(def):
+		best = maxi(best, _own_power(def, Mc.world.get_block_data(cell), mp))
 	elif _solid_def(def) and _base_power(cell, mp) > 0:
 		best = mp
 	return clampi(best, 0, mp)

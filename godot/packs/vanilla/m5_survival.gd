@@ -6,7 +6,6 @@ const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
 const _RIDEABLES: Array[StringName] = [&"minecraft:horse", &"minecraft:donkey"]
 const _MILKABLE: Array[StringName] = [&"minecraft:cow", &"minecraft:mooshroom", &"minecraft:goat"]
 const _BONE_MEAL := &"minecraft:bone_meal"
-const _NOTE_BLOCK := &"minecraft:note_block"
 const _BUCKET := &"minecraft:bucket"
 const _MILK_BUCKET := &"minecraft:milk_bucket"
 const _BOWL := &"minecraft:bowl"
@@ -108,8 +107,6 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return true
 	if _till(player, pos, state, tool):
 		return true
-	if state.def_id == _NOTE_BLOCK:
-		return _tune_note(pos)
 	return false
 
 static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
@@ -369,11 +366,6 @@ static func _throw_splash(player: McPlayer, stack: McStack, hit: McRayHit) -> bo
 		return false
 	p.launch(dir * sp)
 	_consume_held(player, stack)
-	return true
-
-static func _tune_note(pos: Vector3i) -> bool:
-	var cur := int(Mc.world.get_block_data(pos).get("note", 0))
-	Mc.world.set_block_data(pos, {"note": (cur + 1) % 25})
 	return true
 
 static func _bone_meal(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:

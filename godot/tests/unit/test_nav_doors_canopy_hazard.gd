@@ -467,6 +467,63 @@ func test_zombie_opens_closed_door_and_passes() -> void:
 	assert_true(bool(res[1]), "到达门另一侧 → reached")
 	assert_gt(e.global_position.x, 9.0, "实体已穿过门（x=%.2f）" % e.global_position.x)
 
+func _put_door_kind(x: int, z: int, id: StringName) -> void:
+	_put(Vector3i(x, 0, z), id, {"half": "lower", "facing": "north", "hinge": "left"})
+	_put(Vector3i(x, 1, z), id, {"half": "upper", "facing": "north", "hinge": "left"})
+
+func _door_wall(x: int) -> void:
+	for zz in range(16):
+		_put(Vector3i(x, 0, zz), &"minecraft:stone")
+		_put(Vector3i(x, 1, zz), &"minecraft:stone")
+
+func _through(e: McEntity, x: int, z: int) -> bool:
+	return _path_cells(e).any(func(c: Vector3i) -> bool: return c.x == x and c.z == z)
+
+func test_villager_opens_spruce_door_but_an_iron_door_is_a_wall_to_him() -> void:
+	FX.register_paths(MOBS)
+	_floor_body()
+	_door_wall(8)
+	_put_door_kind(8, 8, &"minecraft:spruce_door")
+	_put_door_kind(8, 12, &"minecraft:iron_door")
+	var v := Mc.entities.spawn(&"minecraft:villager", Vector3(6.5, 0.1, 8.5))
+	var w := Mc.entities.spawn(&"minecraft:villager", Vector3(6.5, 0.1, 12.5))
+	if v == null or w == null:
+		return
+	v.global_position = Vector3(6.6, 0.1, 8.5)
+	w.global_position = Vector3(6.6, 0.1, 12.5)
+	v._wish = Vector3.RIGHT
+	w._wish = Vector3.RIGHT
+	v._door_opener.tick()
+	w._door_opener.tick()
+	assert_true(_door_open(8, 8), "村民开云杉门：开门器认 door_opener_blocks 登记的木质门（R15）")
+	assert_false(_door_open(8, 12), "村民不开铁门：铁门只认红石")
+	v.nav_to(Vector3(10.5, 0.1, 8.5))
+	assert_true(bool(v._nav._active), "云杉门对村民可通行")
+	assert_true(_through(v, 8, 8), "路径经过云杉门")
+	w.nav_to(Vector3(10.5, 0.1, 12.5))
+	assert_false(_through(w, 8, 12), "铁门对寻路是墙：宁绕开着的云杉门也不穿铁门")
+
+func test_closed_iron_door_leaves_no_path_when_it_is_the_only_way() -> void:
+	FX.register_paths(MOBS)
+	_floor_body()
+	_door_wall(8)
+	_put_door_kind(8, 8, &"minecraft:iron_door")
+	var w := Mc.entities.spawn(&"minecraft:villager", Vector3(6.5, 0.1, 8.5))
+	assert_ne(w, null, "villager 生成")
+	if w == null:
+		return
+	w.global_position = Vector3(6.6, 0.1, 8.5)
+	w._wish = Vector3.RIGHT
+	w._door_opener.tick()
+	assert_false(_door_open(8, 8), "村民不开铁门")
+	var res: Array = [false, true]
+	w.nav_finished.connect(func(reached: bool) -> void:
+		res[0] = true
+		res[1] = reached)
+	w.nav_to(Vector3(10.5, 0.1, 8.5))
+	assert_false(bool(w._nav._active), "铁门是唯一的路 → 无路可走，nav 失败")
+	assert_true(bool(res[0]) and not bool(res[1]), "nav_finished(false)")
+
 func test_cow_does_not_open_door() -> void:
 	FX.register_paths(MOBS)
 	_floor_body()

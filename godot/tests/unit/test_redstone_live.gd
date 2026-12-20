@@ -2085,7 +2085,11 @@ func test_vanilla_redstone_rule_values_match_java_1_21_4() -> void:
 	assert_eq(_rule(&"redstone_max_power"), 15, "满级 15")
 	assert_eq(_rule(&"redstone_torch_delay"), 2, "火把 2 刻")
 	assert_eq(_rule(&"redstone_repeater_unit"), 2, "中继器每档 2 刻")
-	assert_eq(_rule(&"redstone_button_ticks"), 20, "石按钮 20 刻")
+	var ticks: Variant = _rule(&"redstone_button_ticks")
+	assert_true(ticks is Dictionary, "rule：redstone_button_ticks 是一张按种类分的表")
+	if ticks is Dictionary:
+		assert_eq(int((ticks as Dictionary).get("#minecraft:wooden_buttons", -1)), 30, "木按钮 30 刻（FP2）")
+		assert_eq(int((ticks as Dictionary).get("default", -1)), 20, "石按钮与其余按钮 20 刻（FP2）")
 	var burn: Variant = _rule(&"redstone_torch_burnout")
 	assert_true(burn is Dictionary, "rule：redstone_torch_burnout 是一张表")
 	if burn is Dictionary:

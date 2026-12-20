@@ -46,6 +46,17 @@ var _shape_order: Array[Vector3i] = []
 var _updated: Dictionary = {}
 var _torch_offs: Dictionary = {}
 var _touch_cells: Dictionary = {}
+var _sound_memo: Dictionary = {}
+var _sense_shape: BoxShape3D = null
+static var _inst: WeakRef = null
+
+const _SENSE_SIZE: Vector3 = Vector3(1.0, 1.0 / 4, 1.0)
+const _SENSE_MID: Vector3 = Vector3(0.5, 1.0 / 8, 0.5)
+const _SENSE_LAYERS: Dictionary = {
+	"mob": McEntities.LAYER_ENTITY, "player": McEntities.LAYER_PLAYER,
+	"item": McEntities.LAYER_ITEM, "projectile": McEntities.LAYER_PROJECTILE,
+}
+const _CART_LAYER: String = "minecart"
 
 const _ROLE_ORDER: Array[StringName] = [&"wire", &"torch", &"repeater", &"comparator", &"lamp",
 	&"button", &"plate", &"observer"]
@@ -57,6 +68,13 @@ const _DOWN: Vector3i = Vector3i(0, -1, 0)
 
 func _init(p_world = null) -> void:
 	_world = p_world
+	_inst = weakref(self)
+	if Mc.events != null:
+		Mc.events.on(&"lightning_struck", _on_lightning)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and Mc.events != null and is_instance_valid(Mc.events):
+		Mc.events.off_all(self)
 
 func clear() -> void:
 	_dirty.clear()
@@ -79,6 +97,7 @@ func clear() -> void:
 	_updated.clear()
 	_torch_offs.clear()
 	_touch_cells.clear()
+	_sound_memo.clear()
 
 func wake(pos: Vector3i) -> void:
 	if _dirty.has(pos):
@@ -97,9 +116,12 @@ func wake_updated(pos: Vector3i) -> void:
 
 func on_edit(pos: Vector3i, old_st: McBlockState, new_st: McBlockState) -> void:
 	if new_st == null or new_st.is_air():
+		_sound_memo.erase(pos)
 		_queue_shapes(pos)
 		return
 	var replaced := old_st == null or old_st.def_id != new_st.def_id
+	if replaced:
+		_sound_memo.erase(pos)
 	if _class_of(new_st.def()) == &"wire":
 		if not replaced:
 			return
@@ -232,6 +254,7 @@ func process_tick() -> void:
 	_scan_step()
 	_tick_active(now)
 	_tick_carts(now)
+	_tick_projectiles(now)
 	_tick_touch()
 
 static func push_cart(cart: McEntity, dir: Vector3) -> bool:
@@ -258,6 +281,13 @@ static func touch_lit(pos: Vector3i, state: McBlockState) -> bool:
 	if state.get_prop(&"lit") == true:
 		return true
 	return Mc.world.edit(pos, state.with({&"lit": true}), &"pack")
+
+
+static func use_sound(pos: Vector3i, state: McBlockState) -> bool:
+	if _inst == null or state == null or state.is_air():
+		return false
+	var rt: Variant = _inst.get_ref()
+	return rt != null and bool(rt._tune_sound(pos, state))
 
 
 static func _rails() -> Dictionary:
@@ -365,7 +395,9 @@ static func _container_role(def: McBlockDef) -> StringName:
 
 func _validate_kinds() -> void:
 	var tok: Array = [_Redstone._roles(), _pistons(), _containers(), _rails(), _Redstone._reactors(),
-		_Redstone._nonconductors(), _Redstone._qc_roles(), _Rule.value(&"redstone_touch_lit")]
+		_Redstone._nonconductors(), _Redstone._qc_roles(), _Rule.value(&"redstone_touch_lit"),
+		_Rule.value(&"redstone_sensors"), _Rule.value(&"redstone_weighted_plates"),
+		_Rule.value(&"redstone_arrow_buttons"), _Rule.value(&"redstone_touch_signal")]
 	if _tok.size() == tok.size():
 		var same := true
 		for i in range(tok.size()):
@@ -531,6 +563,8 @@ func _eval(pos: Vector3i, now: int) -> void:
 			_rail(pos, st)
 		&"reactor":
 			_reactor(pos, st)
+			if _is_sound(st.def()):
+				_remember(pos)
 		&"touch":
 			_touch_tick(pos, st, data, now)
 		&"solid":
@@ -562,6 +596,12 @@ func _reactor(pos: Vector3i, st: McBlockState) -> void:
 		return
 	var spec: Dictionary = _Redstone.reactor_spec(def)
 	var key := StringName(String(spec.get("prop", "")))
+	if _is_sound(def):
+		if key != &"" and def.properties.has(key):
+			_set_prop(pos, st, key, power > 0)
+		if power > 0:
+			_play_sound(pos, st)
+		return
 	if key == &"" or not def.properties.has(key):
 		return
 	var value := power > 0
@@ -774,16 +814,61 @@ func _button(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> voi
 		_cancel(pos, data, &"button")
 		return
 	if not _has_timer(data, &"button"):
-		_arm(pos, data, &"button", now + maxi(int(_Rule.value(&"redstone_button_ticks")), 1), false)
+		_arm(pos, data, &"button", now + _button_ticks(st), false)
 
-func _button_apply(pos: Vector3i) -> void:
+func _button_ticks(st: McBlockState) -> int:
+	var v: Variant = _Rule.value(&"redstone_button_ticks")
+	if v is Dictionary:
+		var hit: Variant = _Redstone._entry_for(v, st.def())
+		v = hit if hit != null else (v as Dictionary).get("default", 0)
+	return maxi(int(v), 1) if (v is int or v is float) else 1
+
+func _button_apply(pos: Vector3i, now: int) -> void:
 	var st := _state(pos)
 	if st == null or _class_of(st.def()) != &"button":
+		return
+	if _projectile_stuck(pos):
+		_arm(pos, _world.get_block_data(pos), &"button", now + _button_ticks(st), false)
 		return
 	var data: Dictionary = _world.get_block_data(pos)
 	data["powered"] = false
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"powered", false)
+
+func _tick_projectiles(now: int) -> void:
+	if Mc.entities == null or not _table_on(&"redstone_arrow_buttons"):
+		return
+	for ent in Mc.entities.all():
+		if ent == null or not is_instance_valid(ent) or ent.def == null \
+				or ent.def.kind != &"projectile" or bool(ent.data.get("pressed", false)):
+			continue
+		var cell_v: Variant = ent.data.get("hit_cell")
+		if not (cell_v is Vector3i) or not bool(ent.data.get("stuck", false)):
+			continue
+		ent.data["pressed"] = true
+		_press_button(cell_v, now)
+
+func _press_button(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"button" \
+			or not _Redstone._listed(&"redstone_arrow_buttons", st.def()):
+		return
+	if not _flag(st, _world.get_block_data(pos), "powered"):
+		_set_prop(pos, st, &"powered", true)
+		var data: Dictionary = _world.get_block_data(pos)
+		data["powered"] = true
+		_world.set_block_data(pos, data)
+	wake(pos)
+
+func _projectile_stuck(pos: Vector3i) -> bool:
+	var st := _state(pos)
+	if st == null or not _Redstone._listed(&"redstone_arrow_buttons", st.def()) or Mc.entities == null:
+		return false
+	for ent in Mc.entities.all():
+		if ent != null and is_instance_valid(ent) and ent.def != null and ent.def.kind == &"projectile" \
+				and bool(ent.data.get("stuck", false)) and ent.data.get("hit_cell") == pos:
+			return true
+	return false
 
 func _piston(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
 	var kind := _piston_kind(st.def())
@@ -855,7 +940,7 @@ func _sig(pos: Vector3i) -> int:
 	var st := _state(pos)
 	if st == null:
 		return 0
-	return hash([st.def_id, st.props])
+	return hash([st.def_id, st.props, _sound_value(pos)])
 
 func _observer_on(pos: Vector3i, now: int) -> void:
 	var st := _state(pos)
@@ -980,13 +1065,148 @@ func _fire(pos: Vector3i, kind: StringName, now: int, on: bool = false) -> void:
 		&"repeater":
 			_repeater_apply(pos, on, now)
 		&"button":
-			_button_apply(pos)
+			_button_apply(pos, now)
 		&"observer_on":
 			_observer_on(pos, now)
 		&"observer_off":
 			_observer_off(pos)
 		&"touch_unlit":
 			_touch_unlit(pos)
+		&"rod_off":
+			_rod_off(pos)
+
+
+func _table_on(key: StringName) -> bool:
+	var v: Variant = _Rule.value(key)
+	return v is Array and not (v as Array).is_empty()
+
+
+func _is_sound(def: McBlockDef) -> bool:
+	return StringName(String(_Redstone.reactor_spec(def).get("mode", ""))) == &"sound"
+
+
+func _sound_key(def: McBlockDef) -> String:
+	return String(_Redstone.reactor_spec(def).get("key", ""))
+
+
+func _sound_value(pos: Vector3i) -> Variant:
+	var st := _state(pos)
+	if st == null or not _is_sound(st.def()):
+		return null
+	return _world.get_block_data(pos).get(_sound_key(st.def()), null)
+
+
+func _sound_watch(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or not _is_sound(st.def()):
+		_sound_memo.erase(pos)
+		_forget(pos)
+		return
+	var cur: Variant = _sound_value(pos)
+	if _sound_memo.has(pos) and _sound_memo[pos] != cur:
+		_play_sound(pos, st)
+	_sound_memo[pos] = cur
+	_notice_observers(pos, now)
+
+
+func _tune_sound(pos: Vector3i, st: McBlockState) -> bool:
+	var def: McBlockDef = st.def()
+	if def == null or not _is_sound(def):
+		return false
+	var key := _sound_key(def)
+	var pitch_key := StringName(String(_Redstone.reactor_spec(def).get("pitch", "")))
+	if key == "" or pitch_key == &"":
+		return false
+	var cfg: Variant = _Rule.read(pitch_key, null)
+	if not (cfg is Dictionary):
+		return false
+	var count := maxi(int((cfg as Dictionary).get("count", 0)), 0)
+	if count <= 0:
+		return false
+	var data: Dictionary = _world.get_block_data(pos)
+	data[key] = (int(data.get(key, 0)) + 1) % count
+	_world.set_block_data(pos, data)
+	_remember(pos)
+	_sound_memo.erase(pos)
+	_play_sound(pos, st)
+	_sound_memo[pos] = _sound_value(pos)
+	_notice_observers(pos, int(Mc.clock.tick_count) if Mc.clock != null else 0)
+	return true
+
+
+func _play_sound(pos: Vector3i, st: McBlockState) -> void:
+	if Mc.audio == null or _state(pos + _UP) != null:
+		return
+	var spec: Dictionary = _Redstone.reactor_spec(st.def())
+	var event := StringName(String(spec.get("event", "")))
+	var sounds_key := StringName(String(spec.get("sounds", "")))
+	if sounds_key != &"":
+		var sounds: Variant = _Rule.read(sounds_key, null)
+		var table_key := StringName(String(spec.get("instruments", "")))
+		var table: Variant = _Rule.read(table_key, null) if table_key != &"" else null
+		var instrument: Variant = null
+		var below := _state(pos + _DOWN)
+		if below != null and table is Dictionary:
+			instrument = _Redstone._entry_for(table, below.def())
+		if instrument == null and table is Dictionary:
+			instrument = (table as Dictionary).get("default", null)
+		if instrument != null and sounds is Dictionary:
+			event = StringName(String((sounds as Dictionary).get(String(instrument), "")))
+	if event == &"":
+		return
+	var pitch := 1.0
+	var pitch_key := StringName(String(spec.get("pitch", "")))
+	if pitch_key != &"":
+		pitch = _note_pitch(pos, String(spec.get("key", "")), pitch_key)
+	Mc.audio.play(event, Vector3(pos) + _CELL_MID, pitch)
+
+
+func _note_pitch(pos: Vector3i, key: String, pitch_key: StringName) -> float:
+	var cfg: Variant = _Rule.read(pitch_key, null)
+	if not (cfg is Dictionary):
+		return 1.0
+	var count := maxi(int((cfg as Dictionary).get("count", 0)), 0)
+	var note := int(_world.get_block_data(pos).get(key, 0)) if key != "" else 0
+	if count > 0:
+		note = clampi(note, 0, count - 1)
+	var steps := maxi(int((cfg as Dictionary).get("steps", 1)), 1)
+	return pow(2, float(note - int((cfg as Dictionary).get("reference", 0))) / float(steps))
+
+
+func _on_lightning(cell: Variant) -> void:
+	if _world == null or not (cell is Vector3i):
+		return
+	for p: Vector3i in [cell, (cell as Vector3i) + _DOWN]:
+		var st := _state(p)
+		if st != null and _rod_ticks(st.def()) > 0:
+			_rod_strike(p, st)
+
+
+func _rod_ticks(def: McBlockDef) -> int:
+	var table: Variant = _Rule.value(&"redstone_lightning_rod")
+	var spec: Variant = _Redstone._entry_for(table, def) if table is Dictionary else null
+	return maxi(int((spec as Dictionary).get("ticks", 0)), 0) if spec is Dictionary else 0
+
+
+func _rod_strike(pos: Vector3i, st: McBlockState) -> void:
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = _Redstone._max_power()
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"powered", true)
+	_arm(pos, data, &"rod_off", now + _rod_ticks(st.def()), false)
+	wake_around(pos)
+
+
+func _rod_off(pos: Vector3i) -> void:
+	var st := _state(pos)
+	if st == null or _rod_ticks(st.def()) <= 0:
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = 0
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"powered", false)
+	wake_around(pos)
 
 
 func _touch_tick(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
@@ -994,9 +1214,20 @@ func _touch_tick(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) ->
 	if st.get_prop(&"lit") != true:
 		if _has_timer(data, &"touch_unlit"):
 			_cancel(pos, data, &"touch_unlit")
-		return
-	if ticks > 0 and not _has_timer(data, &"touch_unlit"):
+	if st.get_prop(&"lit") == true and ticks > 0 and not _has_timer(data, &"touch_unlit"):
 		_arm(pos, data, &"touch_unlit", now + ticks, false)
+	_touch_signal(pos, st, data)
+
+
+func _touch_signal(pos: Vector3i, st: McBlockState, data: Dictionary) -> void:
+	if not _Redstone._listed(&"redstone_touch_signal", st.def()):
+		return
+	var want := _Redstone._max_power() if st.get_prop(&"lit") == true else 0
+	if int(data.get("power", -1)) == want:
+		return
+	data["power"] = want
+	_world.set_block_data(pos, data)
+	wake_around(pos)
 
 
 func _touch_unlit(pos: Vector3i) -> void:
@@ -1083,23 +1314,76 @@ func _step_active(pos: Vector3i, now: int) -> void:
 			_container(pos, def, now)
 		&"rail":
 			_rail(pos, st)
+		&"reactor":
+			_sound_watch(pos, now)
 		_:
 			_forget(pos)
 
 func _plate(pos: Vector3i, st: McBlockState) -> void:
 	var data: Dictionary = _world.get_block_data(pos)
-	var pressed := _occupied(pos)
-	if pressed == _flag(st, data, "powered"):
-		return
-	data["powered"] = pressed
-	_world.set_block_data(pos, data)
-	_set_prop(pos, st, &"powered", pressed)
+	var strength := _sensed_strength(pos, st.def())
+	var pressed := strength > 0
+	var changed := false
+	if pressed != _flag(st, data, "powered"):
+		data["powered"] = pressed
+		_set_prop(pos, st, &"powered", pressed)
+		changed = true
+	if int(data.get("power", -1)) != strength:
+		data["power"] = strength
+		_set_prop(pos, st, &"power", strength)
+		changed = true
+	if changed:
+		_world.set_block_data(pos, data)
+		wake_around(pos)
 
-func _occupied(pos: Vector3i) -> bool:
-	if Mc.entities == null:
-		return false
-	return not Mc.entities.overlap(Vector3(pos) + _CELL_MID, 0.5,
-		McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER).is_empty()
+func _sensed_strength(pos: Vector3i, def: McBlockDef) -> int:
+	var spec := _sensor_spec(def)
+	var count := _sensed_count(pos, int(spec.get("mask", 0)), bool(spec.get("carts", false)))
+	if count <= 0:
+		return 0
+	var mp := _Redstone._max_power()
+	var table: Variant = _Rule.value(&"redstone_weighted_plates")
+	var wspec: Variant = _Redstone._entry_for(table, def) if table is Dictionary else null
+	if not (wspec is Dictionary):
+		return mp
+	return mini(mp, ceili(float(count) / float(maxi(int((wspec as Dictionary).get("divisor", 1)), 1))))
+
+func _sensor_spec(def: McBlockDef) -> Dictionary:
+	var table: Variant = _Rule.value(&"redstone_sensors")
+	var spec: Variant = _Redstone._entry_for(table, def) if table is Dictionary else null
+	if not (spec is Dictionary) or not ((spec as Dictionary).get("layers") is Array):
+		return {"mask": McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER, "carts": false}
+	var mask := 0
+	var carts := false
+	for layer_v: Variant in (spec as Dictionary).get("layers"):
+		if String(layer_v) == _CART_LAYER:
+			mask |= McEntities.LAYER_ENTITY
+			carts = true
+		else:
+			mask |= int(_SENSE_LAYERS.get(String(layer_v), 0))
+	return {"mask": mask, "carts": carts}
+
+func _sensed_count(pos: Vector3i, layers: int, carts: bool) -> int:
+	if Mc.entities == null or layers == 0:
+		return 0
+	var space: PhysicsDirectSpaceState3D = Mc.entities.get_tree().root.world_3d.direct_space_state
+	if space == null:
+		return 0
+	if _sense_shape == null:
+		_sense_shape = BoxShape3D.new()
+		_sense_shape.size = _SENSE_SIZE
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _sense_shape
+	params.transform = Transform3D(Basis(), Vector3(pos) + _SENSE_MID)
+	params.collision_mask = layers
+	var seen: Dictionary = {}
+	for res: Dictionary in space.intersect_shape(params, McEntities.OVERLAP_MAX):
+		var ent = res.get("collider")
+		if not carts and ent is McEntity and (ent as McEntity).def != null \
+				and (ent as McEntity).def.physics_kind == &"rail":
+			continue
+		seen[res.get("rid")] = true
+	return seen.size()
 
 func _rail(pos: Vector3i, st: McBlockState) -> void:
 	var kind := rail_kind_of(st.def())

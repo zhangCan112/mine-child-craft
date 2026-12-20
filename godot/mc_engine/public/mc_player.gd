@@ -1713,6 +1713,8 @@ func _try_use(hit: McRayHit) -> bool:
 			if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
 					inventory.get_slot(selected_slot))):
 				return true
+			if _RedstoneRuntime.use_sound(hit.block_pos, hit.block):
+				return true
 	var cbi := Mc.hooks.get_hook(&"use_item")
 	if cbi.is_valid() and not stack.is_empty() \
 			and bool(cbi.call(self, stack, hit)):
@@ -1830,7 +1832,7 @@ func _is_doubleable(def: McBlockDef) -> bool:
 
 func _points_along_look(def: McBlockDef) -> bool:
 	var values: Variant = def.properties.get(&"half", null)
-	return values is Array and (values as Array).has(&"foot")
+	return values is Array and ((values as Array).has(&"foot") or (values as Array).has(&"lower"))
 
 func _upper_half(hit: McRayHit) -> bool:
 	if hit.normal.y > 0.0:
@@ -1903,7 +1905,11 @@ func _place_props(def: McBlockDef, hit: McRayHit) -> Dictionary:
 			and (def.properties[&"attach"] as Array).has(&"wall")
 	if def.properties.has(&"facing") and not wall_attach:
 		if def.support == &"side_facing":
-			props["facing"] = _BlockUpdates.facing_of(normal)
+			var side_vals: Variant = def.properties[&"facing"]
+			if side_vals is Array and (side_vals as Array).has(&"up") and absf(normal.y) > 0.5:
+				props["facing"] = &"up" if normal.y > 0 else &"down"
+			else:
+				props["facing"] = _BlockUpdates.facing_of(normal)
 		else:
 			var look := _look_dir()
 			var fvals: Variant = def.properties[&"facing"]
@@ -1918,6 +1924,9 @@ func _place_props(def: McBlockDef, hit: McRayHit) -> Dictionary:
 					props["facing"] = &"east" if dir.x > 0 else &"west"
 				else:
 					props["facing"] = &"south" if dir.z > 0 else &"north"
+				if def.properties.has(&"hinge"):
+					var place := hit.block_pos + Vector3i(int(hit.normal.x), int(hit.normal.y), int(hit.normal.z))
+					props["hinge"] = _door_hinge(def, place, props["facing"], hit.position)
 	elif def.properties.has(&"axis"):
 		var axis_vals: Variant = def.properties[&"axis"]
 		var allowed: Array = axis_vals if axis_vals is Array else []
@@ -1945,6 +1954,51 @@ func _place_props(def: McBlockDef, hit: McRayHit) -> Dictionary:
 	if halves is Array and (halves as Array).has(&"bottom"):
 		props["half"] = &"top" if _upper_half(hit) else &"bottom"
 	return props
+
+func _horiz(name: Variant) -> Vector3i:
+	match String(name):
+		"east":
+			return Vector3i(1, 0, 0)
+		"west":
+			return Vector3i(-1, 0, 0)
+		"south":
+			return Vector3i(0, 0, 1)
+	return Vector3i(0, 0, -1)
+
+func _left_of(f: Vector3i) -> Vector3i:
+	return Vector3i(f.z, 0, -f.x)
+
+func _door_mate(def: McBlockDef, cell: Vector3i) -> Dictionary:
+	var st := Mc.world.get_block(cell)
+	if st == null or st.def_id != def.id:
+		return {}
+	if str(st.get_prop(&"half")) == "upper":
+		st = Mc.world.get_block(cell - Vector3i(0, 1, 0))
+		if st == null or st.def_id != def.id:
+			return {}
+	return {"facing": st.get_prop(&"facing"), "hinge": st.get_prop(&"hinge")}
+
+func _solid_face(cell: Vector3i) -> int:
+	var d := Mc.world.get_block(cell).def()
+	return 1 if d != null and d.hitbox == "full" and not d.is_fluid and d.light_opacity >= 15 else 0
+
+func _door_hinge(def: McBlockDef, place: Vector3i, facing: Variant, at: Vector3) -> StringName:
+	var left := _left_of(_horiz(facing))
+	for side: Vector3i in [left, -left]:
+		var mate := _door_mate(def, place + side)
+		if mate.is_empty():
+			continue
+		var mate_left := _left_of(_horiz(mate["facing"]))
+		var hinge_at: Vector3i = place + side + (mate_left if str(mate["hinge"]) != "right" else -mate_left)
+		if hinge_at != place:
+			return &"right" if side == left else &"left"
+	var up := Vector3i(0, 1, 0)
+	var left_faces := _solid_face(place + left) + _solid_face(place + left + up)
+	var right_faces := _solid_face(place - left) + _solid_face(place - left + up)
+	if left_faces != right_faces:
+		return &"left" if left_faces > right_faces else &"right"
+	var off := at - Vector3(place) - Vector3(0.5, 0, 0.5)
+	return &"right" if off.x * float(left.x) + off.z * float(left.z) < 0.0 else &"left"
 
 func _hotbar_tick() -> void:
 	if Mc.input == null:

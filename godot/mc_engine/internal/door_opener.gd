@@ -117,8 +117,23 @@ func _open_cell(cell: Vector3i, y: int) -> void:
 		if st == null or st.is_air():
 			continue
 		var bd := st.def()
-		if bd != null and bd.hitbox == "door" and not bool(st.get_prop(&"open")):
+		if bd != null and bd.hitbox == "door" and not bool(st.get_prop(&"open")) and _openable(bd):
 			_open_block(pos, st, bd)
+
+static func _openable(bd: McBlockDef) -> bool:
+	var list_v: Variant = _Rule.value(&"door_opener_blocks")
+	if not (list_v is Array) or (list_v as Array).is_empty():
+		return true
+	for key_v: Variant in list_v:
+		if not (key_v is String or key_v is StringName):
+			continue
+		var key := String(key_v)
+		if key.begins_with("#"):
+			if bd.tags.has(StringName(key.substr(1))):
+				return true
+		elif String(bd.id) == key:
+			return true
+	return false
 
 func _open_block(pos: Vector3i, st: McBlockState, bd: McBlockDef) -> void:
 	if not Mc.world.edit(pos, st.with({&"open": true}), &"pack"):

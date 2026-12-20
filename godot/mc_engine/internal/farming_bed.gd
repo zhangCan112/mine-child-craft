@@ -15,8 +15,6 @@ const _BED_TAG: StringName = &"bed_tag"
 const _BED_DENIED: String = "bed_sleep_denied_"
 const _SIGN_KEY: StringName = &"sign_lines"
 const _SIGN_LINES: int = 4
-const _NOTE_KEY: StringName = &"note"
-const _NOTE_COUNT: int = 16 + 8 + 1
 const _BONEMEAL_MIN: int = 2
 const _BONEMEAL_ROLL: int = 3
 const _HOSTILE_RANGE: int = 8
@@ -176,14 +174,6 @@ static func get_sign_lines(pos: Vector3i) -> Array[String]:
 		for v: Variant in raw:
 			out.append(String(v))
 	return out
-
-
-static func tune_note_block(pos: Vector3i) -> int:
-	var data := Mc.world.get_block_data(pos)
-	var pitch := (int(data.get(_NOTE_KEY, -1)) + 1) % _NOTE_COUNT
-	data[_NOTE_KEY] = pitch
-	Mc.world.set_block_data(pos, data)
-	return pitch
 
 
 static func _is_water(p: Vector3i) -> bool:

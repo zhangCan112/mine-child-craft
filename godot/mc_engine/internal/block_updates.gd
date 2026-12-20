@@ -14,6 +14,8 @@ const _FACING_ANCHOR := {
 	"south": Vector3i(0, 0, -1),
 	"east": Vector3i(-1, 0, 0),
 	"west": Vector3i(1, 0, 0),
+	"up": Vector3i(0, -1, 0),
+	"down": Vector3i(0, 1, 0),
 }
 
 const _FALLBACK_LIMIT: int = 1000
@@ -181,8 +183,8 @@ func _facing_anchor(pos: Vector3i, state: McBlockState) -> Vector3i:
 
 static func facing_anchor(pos: Vector3i, state: McBlockState) -> Vector3i:
 	var v: Variant = state.get_prop(&"facing")
-	if v is String and _FACING_ANCHOR.has(v):
-		return pos + (_FACING_ANCHOR[v] as Vector3i)
+	if (v is String or v is StringName) and _FACING_ANCHOR.has(String(v)):
+		return pos + (_FACING_ANCHOR[String(v)] as Vector3i)
 	return pos + Vector3i(0, -1, 0)
 
 static func facing_of(normal: Vector3) -> StringName:

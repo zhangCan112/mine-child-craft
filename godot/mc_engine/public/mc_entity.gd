@@ -1117,6 +1117,8 @@ func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 		despawn(false)
 		return
 	data["stuck"] = true
+	data["hit_cell"] = _Topo.floor_pos(pos + _v.normalized() * (1.0 / 1000)) if _v.length_squared() > 0.0 \
+			else _Topo.floor_pos(pos)
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
 

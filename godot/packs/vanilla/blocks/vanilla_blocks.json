@@ -1340,6 +1340,10 @@
         false,
         true
       ],
+      "hinge": [
+        "left",
+        "right"
+      ],
       "half": [
         "lower",
         "upper"
@@ -5245,5 +5249,1435 @@
     "inventory_size": 0,
     "screen": "",
     "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:spruce_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_planks",
+    "properties": {},
+    "tags": [
+      "minecraft:planks"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:oak_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:spruce_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:birch_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:jungle_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:acacia_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:dark_oak_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_button",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_button",
+      "minecraft:wooden_buttons"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "button",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_pressure_plate",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:redstone_plate",
+      "minecraft:wooden_pressure_plates"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_doors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wooden_trapdoors"
+    ],
+    "hardness": 3,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:pale_oak_fence_gate",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:fence_gates"
+    ],
+    "hardness": 2,
+    "blast_resistance": 3,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "gate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:iron_door",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "open": [
+        false,
+        true
+      ],
+      "hinge": [
+        "left",
+        "right"
+      ],
+      "half": [
+        "lower",
+        "upper"
+      ]
+    },
+    "tags": [
+      "minecraft:doors",
+      "minecraft:mineable/pickaxe"
+    ],
+    "hardness": 5,
+    "blast_resistance": 5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "door",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:iron_trapdoor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "half": [
+        "bottom",
+        "top"
+      ],
+      "open": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:trapdoors"
+    ],
+    "hardness": 5,
+    "blast_resistance": 5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "trapdoor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:light_weighted_pressure_plate",
+    "properties": {
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:pressure_plates",
+      "minecraft:redstone_plate"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:heavy_weighted_pressure_plate",
+    "properties": {
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:pressure_plates",
+      "minecraft:redstone_plate"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "plate",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:note_block",
+    "properties": {
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 0.8,
+    "blast_resistance": 0.8,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:lightning_rod",
+    "properties": {
+      "facing": [
+        "up",
+        "down",
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:needs_stone_tool"
+    ],
+    "hardness": 3,
+    "blast_resistance": 6,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "rod",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
   }
 ]

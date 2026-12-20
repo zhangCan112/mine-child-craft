@@ -4,7 +4,7 @@
 > 全部素材为 CC0 公有领域或程序合成，不含 Minecraft / C418 原声任何内容。
 > CC0 条目的作者 / 源地址 / 许可逐条抄自仓库根 `assets/audio/CREDITS.md`；文件路径相对包根 `godot/packs/vanilla/`。
 
-## 1. 文件清单（205 个）
+## 1. 文件清单（218 个）
 
 | 文件 | 类型 | 源文件 / 生成器 | 作者 | 源地址 | 许可 / 种子 |
 | --- | --- | --- | --- | --- | --- |
@@ -202,6 +202,19 @@
 | `sounds/synth/mobs/wolf_hurt.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xd6067082` |
 | `sounds/synth/mobs/zombie_ambient.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xe88df11f` |
 | `sounds/synth/mobs/zombie_hurt.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xe1056fb0` |
+| `sounds/synth/notes/banjo.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x5a2a5c9e` |
+| `sounds/synth/notes/basedrum.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x987b1a55` |
+| `sounds/synth/notes/bass.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xb1551ab3` |
+| `sounds/synth/notes/bell.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x854a23e1` |
+| `sounds/synth/notes/cow_bell.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x2e9ade09` |
+| `sounds/synth/notes/didgeridoo.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x865a360e` |
+| `sounds/synth/notes/flute.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xb239aa1a` |
+| `sounds/synth/notes/guitar.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x01ca1762` |
+| `sounds/synth/notes/harp.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x3adcaa71` |
+| `sounds/synth/notes/hat.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x0d01d3f5` |
+| `sounds/synth/notes/iron_xylophone.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xcdd7863b` |
+| `sounds/synth/notes/pling.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x45f11940` |
+| `sounds/synth/notes/snare.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x0b601221` |
 | `sounds/synth/ui/chest_close.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x23eb5bf5` |
 | `sounds/synth/ui/chest_open.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0xef81f933` |
 | `sounds/synth/ui/levelup.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x594e7fcc` |
@@ -214,7 +227,7 @@
 | `sounds/synth/water/swim_a.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x12de55c2` |
 | `sounds/synth/water/swim_b.wav` | procedural | `tools/bake-vanilla-sounds.mjs`（纯 Node 合成，PCM s16le 单声道 32000 Hz） | — | — | 确定性种子 `0x56ea33c7` |
 
-## 2. 事件表（247 个事件；完整机器可读版见 `sounds.json`）
+## 2. 事件表（260 个事件；完整机器可读版见 `sounds.json`）
 
 | 事件 | 文件 |
 | --- | --- |
@@ -423,6 +436,19 @@
 | `music.day` | `sounds/bgm/calm-piano.ogg` · `sounds/bgm/infinite-world.ogg` · `sounds/bgm/flowerbed-fields.ogg` · `sounds/bgm/going-up.ogg` |
 | `music.nether` | `sounds/bgm/seeing-pool.ogg` |
 | `music.night` | `sounds/bgm/morning-sky.ogg` |
+| `note.banjo` | `sounds/synth/notes/banjo.wav` |
+| `note.basedrum` | `sounds/synth/notes/basedrum.wav` |
+| `note.bass` | `sounds/synth/notes/bass.wav` |
+| `note.bell` | `sounds/synth/notes/bell.wav` |
+| `note.cow_bell` | `sounds/synth/notes/cow_bell.wav` |
+| `note.didgeridoo` | `sounds/synth/notes/didgeridoo.wav` |
+| `note.flute` | `sounds/synth/notes/flute.wav` |
+| `note.guitar` | `sounds/synth/notes/guitar.wav` |
+| `note.harp` | `sounds/synth/notes/harp.wav` |
+| `note.hat` | `sounds/synth/notes/hat.wav` |
+| `note.iron_xylophone` | `sounds/synth/notes/iron_xylophone.wav` |
+| `note.pling` | `sounds/synth/notes/pling.wav` |
+| `note.snare` | `sounds/synth/notes/snare.wav` |
 | `open.glass` | `sounds/synth/doors/glass_open.wav` |
 | `open.metal` | `sounds/synth/doors/metal_open.wav` |
 | `open.stone` | `sounds/synth/doors/stone_open.wav` |

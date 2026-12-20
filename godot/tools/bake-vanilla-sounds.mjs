@@ -799,7 +799,7 @@ const WINDOWS_MS = {
   step: [60, 170], dig: [120, 320], hit: [50, 110], door: [150, 450], chest: [200, 350], screen: [120, 200],
   levelup: [550, 650], orb: [80, 150], splash: [400, 700], swim: [200, 300], rain: [8000, 8000], thunder: [2500, 4000],
   critHit: [150, 300], itemBreak: [150, 250], bowDraw: [380, 420], shieldBlock: [200, 300], burp: [330, 370],
-  bite: [90, 140], drink: [180, 260], mobAmbient: [150, 800], mobHurt: [100, 350],
+  bite: [90, 140], drink: [180, 260], mobAmbient: [150, 800], mobHurt: [100, 350], note: [110, 1000],
 };
 
 function usableMs(c) {
@@ -995,6 +995,73 @@ function buildLevelUp(c) {
     multiply(tone, envAdsr(length, 0.004, 0.01, 1, (length / SYNTH_RATE) * 0.35));
     addLayer(out, tone, LEVELUP_NOTE_GAIN[k], start);
   });
+  return out;
+}
+
+const NOTE_FSHARP_HZ = 369.99;
+const NOTE_INSTRUMENTS = {
+  harp: {ms: 650, octave: 0, peakDb: -8, partials: [[1, 1], [2, 0.5], [3, 0.25], [4, 0.12]], tauSec: 0.18},
+  pling: {ms: 650, octave: 0, peakDb: -8, partials: [[1, 1], [2, 0.4], [3, 0.1]], tauSec: 0.32},
+  banjo: {ms: 420, octave: 0, peakDb: -8, partials: [[1, 1], [2, 0.7], [3, 0.5], [4, 0.3], [5, 0.15]], tauSec: 0.12},
+  bass: {ms: 560, octave: -2, peakDb: -7, partials: [[1, 1], [2, 0.4]], tauSec: 0.26},
+  guitar: {ms: 620, octave: -1, peakDb: -8, partials: [[1, 1], [2, 0.6], [3, 0.3]], tauSec: 0.3},
+  flute: {ms: 600, octave: 1, peakDb: -9, partials: [[1, 1], [2, 0.15], [3, 0.05]], tauSec: 0.3},
+  bell: {ms: 900, octave: 2, peakDb: -9, partials: [[1, 1], [2, 0.3], [2.76, 0.4], [5.4, 0.2]], tauSec: 0.42},
+  iron_xylophone: {ms: 640, octave: 0, peakDb: -9, partials: [[1, 1], [4, 0.2], [10, 0.05]], tauSec: 0.34},
+  cow_bell: {ms: 620, octave: 1, peakDb: -9, partials: [[1, 1], [1.48, 0.8], [2.1, 0.3]], tauSec: 0.2},
+  snare: {ms: 220, octave: 0, peakDb: -8, partials: [[1, 0.6], [1.6, 0.4]], tauSec: 0.06},
+  hat: {ms: 140, octave: 0, peakDb: -12, partials: [[1, 1]], tauSec: 0.04},
+  basedrum: {ms: 300, octave: -2, peakDb: -7, partials: [[1, 1]], tauSec: 0.16},
+  didgeridoo: {ms: 720, octave: -2, peakDb: -8, partials: [[1, 1], [2, 0.8], [3, 0.6], [4, 0.4], [5, 0.3], [6, 0.2]],
+    tauSec: 0.4},
+};
+
+function buildNote(c, instrument) {
+  const spec = NOTE_INSTRUMENTS[instrument];
+  const hz = NOTE_FSHARP_HZ * 2 ** spec.octave;
+  const out = zeros(c.n);
+  const usable = usableLength(c);
+  const sustainSec = usable / SYNTH_RATE;
+  if (instrument === 'snare') {
+    const body = percussiveTone(usable, {fromHz: hz * 2, toHz: hz * 1.6, glideSec: 0.03, partials: spec.partials,
+      attackSec: 0.0005, tauSec: spec.tauSec});
+    addLayer(out, body, 0.7, LEAD_IN);
+    addLayer(out, noiseBurst(usable, c.rand, 1900, 1.1, 0.0005, 0.07), 0.9, LEAD_IN);
+    return out;
+  }
+  if (instrument === 'hat') {
+    const hit = noiseBurst(usable, c.rand, 7200, 0.8, 0.0003, spec.tauSec, false, 0);
+    addLayer(out, highpass(hit, 5200, 2), 1, LEAD_IN);
+    return out;
+  }
+  if (instrument === 'basedrum') {
+    const thump = percussiveTone(usable, {fromHz: hz * 2.4, toHz: hz, glideSec: 0.045, partials: spec.partials,
+      attackSec: 0.0008, tauSec: spec.tauSec});
+    addLayer(out, lowpass(thump, 420), 1, LEAD_IN);
+    return out;
+  }
+  if (instrument === 'flute' || instrument === 'didgeridoo') {
+    const drone = instrument === 'didgeridoo';
+    const breath = harmonicTone(usable, {fromHz: hz, partials: spec.partials, vibratoHz: drone ? 5 : 6, vibratoDepth: 0.008});
+    multiply(breath, envAdsr(usable, drone ? 0.06 : 0.04, 0.05, 0.85, sustainSec * 0.3));
+    addLayer(out, drone ? lowpass(breath, 900) : breath, 1, LEAD_IN);
+    addLayer(out, noiseBurst(usable, c.rand, drone ? 300 : 2400, 1.2, 0.03, sustainSec * 0.5, true, drone ? 700 : 0), 0.18, LEAD_IN);
+    return out;
+  }
+  if (instrument === 'cow_bell') {
+    const ring = percussiveTone(usable, {fromHz: hz, partials: spec.partials, attackSec: 0.0006, tauSec: spec.tauSec});
+    addLayer(out, lowpass(ring, 5200), 1, LEAD_IN);
+    addLayer(out, noiseBurst(usable, c.rand, 3200, 1.5, 0.0004, 0.03), 0.5, LEAD_IN);
+    return out;
+  }
+  if (instrument === 'iron_xylophone') {
+    const ring = percussiveTone(usable, {fromHz: hz, partials: spec.partials, attackSec: 0.0006, tauSec: spec.tauSec,
+      vibratoHz: 6, vibratoDepth: 0.006});
+    addLayer(out, ring, 1, LEAD_IN);
+    return out;
+  }
+  const pluck = percussiveTone(usable, {fromHz: hz, partials: spec.partials, attackSec: 0.0006, tauSec: spec.tauSec});
+  addLayer(out, pluck, 1, LEAD_IN);
   return out;
 }
 
@@ -1615,6 +1682,9 @@ function registerSynthSpecs() {
   addSynth('synth/eat/bite_a.wav', 120, -8, 'bite', buildBite);
   addSynth('synth/eat/drink_a.wav', 240, -7, 'drink', buildDrink);
   addSynth('synth/eat/drink_b.wav', 220, -7, 'drink', buildDrink);
+  for (const [instrument, spec] of Object.entries(NOTE_INSTRUMENTS)) {
+    addSynth(`synth/notes/${instrument}.wav`, spec.ms, spec.peakDb, 'note', (c) => buildNote(c, instrument));
+  }
   const ogg = {encode: 'ogg'};
   addSynth('ambience/rain.ogg', 8000, -6, 'rain', buildRain, {...ogg, attackMs: 0, releaseMs: 0, seam: true});
   addSynth('ambience/thunder_a.ogg', 3000, -3, 'thunder', (c) => buildThunder(c, 'a'), {...ogg, attackMs: 5, releaseMs: 400, highpassHz: 28});
@@ -1673,6 +1743,7 @@ function createEventDefinitions() {
   add('item.bow.draw', 'synth/combat/bow_draw.wav');
   add('entity.arrow.shoot', 'cc0/knifeslice.wav');
   add('item.shield.block', 'synth/combat/shield_block.wav');
+  for (const instrument of Object.keys(NOTE_INSTRUMENTS)) add(`note.${instrument}`, `synth/notes/${instrument}.wav`);
   add('entity.generic.eat', 'cc0/impactsoft_medium.wav', 'synth/eat/bite_a.wav');
   add('entity.generic.drink', 'synth/eat/drink_a.wav', 'synth/eat/drink_b.wav');
   for (const [mood, tracks] of Object.entries(MUSIC_PLAYLISTS)) add(`music.${mood}`, ...tracks.map((track) => `bgm/${track}.ogg`));

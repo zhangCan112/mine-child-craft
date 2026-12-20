@@ -55,6 +55,16 @@ const RAIL_SHAPES = ['north_south', 'east_west', 'ascending_east', 'ascending_we
   'ascending_south', 'south_east', 'south_west', 'north_west', 'north_east'];
 const RAIL_STRAIGHT = RAIL_SHAPES.slice(0, 6);
 const MINECART_ITEMS = ['minecart', 'chest_minecart', 'hopper_minecart', 'tnt_minecart', 'furnace_minecart'];
+const DOOR_WOODS = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'pale_oak'];
+const NEW_PLANKS = ['spruce_planks', 'jungle_planks', 'acacia_planks', 'pale_oak_planks'];
+const IO_BLOCKS = [
+  ...NEW_PLANKS,
+  'oak_button',
+  ...DOOR_WOODS.filter((w) => w !== 'oak')
+    .flatMap((w) => [`${w}_button`, `${w}_pressure_plate`, `${w}_door`, `${w}_trapdoor`, `${w}_fence_gate`]),
+  'iron_door', 'iron_trapdoor', 'light_weighted_pressure_plate', 'heavy_weighted_pressure_plate',
+  'note_block', 'lightning_rod',
+];
 
 const BLOCK_SUBSET = [
   'stone', 'dirt', 'grass_block', 'cobblestone', 'oak_log', 'oak_leaves', 'oak_planks',
@@ -78,6 +88,7 @@ const BLOCK_SUBSET = [
   'enchanting_table', 'anvil', 'grindstone', 'brewing_stand',
   ...STRUCTURE_BLOCKS,
   ...WIRE_BLOCKS,
+  ...IO_BLOCKS,
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -125,6 +136,7 @@ const ITEM_EXTRA = [
   'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate', 'activator_rail',
   'soul_soil', ...MINECART_ITEMS, 'ender_eye', 'elytra', 'firework_rocket', 'end_crystal',
   'wither_skeleton_skull',
+  ...IO_BLOCKS,
   ...STRUCTURE_BLOCK_ITEMS,
 ];
 const ITEM_ICON_ALIAS = {
@@ -147,6 +159,13 @@ const ITEM_ICON_ALIAS = {
   magma_block: 'block/magma',
   oak_fence_gate: 'block/oak_planks',
   oak_pressure_plate: 'block/oak_planks',
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').flatMap((w) => [
+    [`${w}_button`, `block/${w}_planks`], [`${w}_pressure_plate`, `block/${w}_planks`],
+    [`${w}_fence_gate`, `block/${w}_planks`],
+  ])),
+  oak_button: 'block/oak_planks',
+  light_weighted_pressure_plate: 'block/gold_block',
+  heavy_weighted_pressure_plate: 'block/iron_block',
   pumpkin: 'block/pumpkin_side',
   smithing_table: 'block/smithing_table_top',
   smoker: 'block/smoker_front',
@@ -255,8 +274,6 @@ const PROPERTIES = {
   lava: {level: [8, 7, 6, 5, 4, 3, 2, 1, 0]},
   oak_slab: {type: ['bottom', 'top', 'double']},
   oak_stairs: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top']},
-  oak_door: {facing: ['north', 'south', 'west', 'east'], open: [false, true], half: ['lower', 'upper']},
-  oak_trapdoor: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]},
   ladder: {facing: ['north', 'south', 'west', 'east']},
   bee_nest: {honey_level: [0, 1, 2, 3, 4, 5]},
   beehive: {honey_level: [0, 1, 2, 3, 4, 5]},
@@ -274,11 +291,23 @@ const PROPERTIES = {
   observer: {facing: ['north', 'east', 'south', 'west', 'up', 'down'], powered: [false, true]},
   stone_button: {facing: FACING4, powered: [false, true]},
   stone_pressure_plate: {powered: [false, true]},
-  oak_pressure_plate: {powered: [false, true]},
   piston_head: {facing: FACING4, type: ['normal', 'sticky']},
   wither_skeleton_skull: {facing: FACING4},
   ...Object.fromEntries(RAIL_BLOCKS.map((n) => [n,
     n === 'rail' ? {shape: RAIL_SHAPES} : {shape: RAIL_STRAIGHT, powered: [false, true]}])),
+  ...Object.fromEntries([...DOOR_WOODS, 'iron'].map((w) => [`${w}_door`,
+    {facing: ['north', 'south', 'west', 'east'], open: [false, true], hinge: ['left', 'right'],
+      half: ['lower', 'upper']}])),
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_trapdoor`,
+    {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]}])),
+  iron_trapdoor: {facing: ['north', 'south', 'west', 'east'], half: ['bottom', 'top'], open: [false, true]},
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_fence_gate`, {facing: FACING4, open: [false, true]}])),
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_button`, {facing: FACING4, powered: [false, true]}])),
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_pressure_plate`, {powered: [false, true]}])),
+  light_weighted_pressure_plate: {power: POWER_LEVELS},
+  heavy_weighted_pressure_plate: {power: POWER_LEVELS},
+  note_block: {powered: [false, true]},
+  lightning_rod: {facing: ['up', 'down', 'north', 'south', 'west', 'east'], powered: [false, true]},
 };
 const TINT = new Set([
   'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',
@@ -319,6 +348,11 @@ const EXTRA_TAGS = {
   stone_button: ['minecraft:redstone_button'],
   stone_pressure_plate: ['minecraft:redstone_plate'],
   oak_pressure_plate: ['minecraft:redstone_plate'],
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_button`, ['minecraft:redstone_button']])),
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak')
+    .map((w) => [`${w}_pressure_plate`, ['minecraft:redstone_plate']])),
+  light_weighted_pressure_plate: ['minecraft:redstone_plate'],
+  heavy_weighted_pressure_plate: ['minecraft:redstone_plate'],
 };
 
 const BLOCK_OVERRIDES = {
@@ -378,6 +412,20 @@ const BLOCK_OVERRIDES = {
   lever: {render_kind: 'custom', hitbox: 'decal:lever', support: 'floor', light_opacity: 0},
   piston_head: {render_kind: 'custom', hitbox: 'piston_head', light_opacity: 0},
   wither_skeleton_skull: {render_kind: 'custom', hitbox: 'skull', support: 'floor', light_opacity: 0},
+  ...Object.fromEntries([...DOOR_WOODS.filter((w) => w !== 'oak'), 'iron'].map((w) => [`${w}_door`,
+    {render_kind: 'custom', hitbox: 'door', support: 'floor', light_opacity: 0}])),
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_trapdoor`,
+    {render_kind: 'custom', hitbox: 'trapdoor', light_opacity: 0}])),
+  iron_trapdoor: {render_kind: 'custom', hitbox: 'trapdoor', light_opacity: 0},
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_fence_gate`,
+    {render_kind: 'custom', hitbox: 'gate', light_opacity: 0}])),
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_button`,
+    {render_kind: 'custom', hitbox: 'button', support: 'side_facing', light_opacity: 0}])),
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_pressure_plate`,
+    {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0}])),
+  light_weighted_pressure_plate: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
+  heavy_weighted_pressure_plate: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
+  lightning_rod: {render_kind: 'custom', hitbox: 'rod', support: 'side_facing', light_opacity: 0},
   ...Object.fromEntries(RAIL_BLOCKS.map((n) => [n,
     {render_kind: 'custom', hitbox: 'decal:rail', support: 'floor', light_opacity: 0}])),
 };
@@ -422,6 +470,14 @@ const SOUND_OVERRIDE = {
   repeater: 'wood', comparator: 'wood', redstone_wire: 'stone', lever: 'wood',
   observer: 'stone', stone_button: 'stone', stone_pressure_plate: 'stone',
   activator_rail: 'metal', piston_head: 'stone', wither_skeleton_skull: 'stone',
+  iron_door: 'metal', iron_trapdoor: 'metal', lightning_rod: 'metal', note_block: 'wood',
+  light_weighted_pressure_plate: 'metal', heavy_weighted_pressure_plate: 'metal',
+  ...Object.fromEntries(NEW_PLANKS.map((n) => [n, 'wood'])),
+  ...Object.fromEntries(DOOR_WOODS.flatMap((w) => [
+    [`${w}_button`, 'wood'], [`${w}_pressure_plate`, 'wood'], [`${w}_trapdoor`, 'wood'],
+  ])),
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_door`, 'wood'])),
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_fence_gate`, 'wood'])),
   ...Object.fromEntries([...CARPET_BLOCKS, ...BED_BLOCKS, 'white_wool', 'yellow_wool'].map((n) => [n, 'wool'])),
   ...Object.fromEntries([...SLAB_BLOCKS, ...STAIR_BLOCKS].map((n) => [n,
     /^(cobblestone|mossy_cobblestone|smooth_stone|stone_brick|stone)/.test(n) ? 'stone' : 'wood'])),

@@ -21,6 +21,15 @@ const sha1 = (b) => createHash('sha1').update(b).digest('hex');
 
 const CELL_PX = 16;
 
+const DOOR_WOODS = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'pale_oak'];
+const NEW_PLANKS = ['spruce_planks', 'jungle_planks', 'acacia_planks', 'pale_oak_planks'];
+const IO_BLOCKS = [
+  ...NEW_PLANKS,
+  ...DOOR_WOODS.flatMap((w) => [`${w}_button`, `${w}_pressure_plate`, `${w}_door`, `${w}_trapdoor`, `${w}_fence_gate`]),
+  'iron_door', 'iron_trapdoor', 'light_weighted_pressure_plate', 'heavy_weighted_pressure_plate',
+  'note_block', 'lightning_rod',
+];
+
 const FACES = {
   grass_block: {top: 'grass_block_top', side: 'grass_block_side', bottom: 'dirt'},
   oak_log: {top: 'oak_log_top', side: 'oak_log', bottom: 'oak_log_top'},
@@ -129,6 +138,21 @@ const FACES = {
   piston_head: {top: 'piston_side', side: 'piston_side', bottom: 'piston_side', front: 'piston_top'},
   wither_skeleton_skull: {top: 'wither_skeleton_skull_top', side: 'wither_skeleton_skull_side',
     bottom: 'wither_skeleton_skull_bottom', front: 'wither_skeleton_skull'},
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_door`,
+    {top: `${w}_door_top`, side: `${w}_door_top`, bottom: `${w}_door_bottom`, front: `${w}_door_top`}])),
+  iron_door: {top: 'iron_door_top', side: 'iron_door_top', bottom: 'iron_door_bottom', front: 'iron_door_top'},
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_trapdoor`,
+    {top: `${w}_trapdoor`, side: `${w}_trapdoor`, bottom: `${w}_trapdoor`}])),
+  iron_trapdoor: {top: 'iron_trapdoor', side: 'iron_trapdoor', bottom: 'iron_trapdoor'},
+  ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').flatMap((w) => [
+    [`${w}_fence_gate`, {top: `${w}_planks`, side: `${w}_planks`, bottom: `${w}_planks`}],
+    [`${w}_pressure_plate`, {top: `${w}_planks`, side: `${w}_planks`, bottom: `${w}_planks`}],
+  ])),
+  ...Object.fromEntries(DOOR_WOODS.map((w) => [`${w}_button`,
+    {top: `${w}_planks`, side: `${w}_planks`, bottom: `${w}_planks`}])),
+  light_weighted_pressure_plate: {top: 'gold_block', side: 'gold_block', bottom: 'gold_block'},
+  heavy_weighted_pressure_plate: {top: 'iron_block', side: 'iron_block', bottom: 'iron_block'},
+  lightning_rod: {top: 'lightning_rod', side: 'lightning_rod', bottom: 'lightning_rod'},
 };
 
 const BED_COLORS = ['red', 'white', 'yellow'];
@@ -167,6 +191,13 @@ const STATE_FACES = {
   oak_door: {
     'half=lower': {top: 'oak_door_bottom', side: 'oak_door_bottom', front: 'oak_door_bottom', bottom: 'oak_door_bottom'},
     'half=upper': {top: 'oak_door_top', side: 'oak_door_top', front: 'oak_door_top', bottom: 'oak_door_top'},
+  },
+  ...Object.fromEntries([...DOOR_WOODS.filter((w) => w !== 'oak'), 'iron'].map((w) => [`${w}_door`, {
+    'half=lower': {top: `${w}_door_bottom`, side: `${w}_door_bottom`, front: `${w}_door_bottom`, bottom: `${w}_door_bottom`},
+    'half=upper': {top: `${w}_door_top`, side: `${w}_door_top`, front: `${w}_door_top`, bottom: `${w}_door_top`},
+  }])),
+  lightning_rod: {
+    'powered=true': {top: 'lightning_rod_on', side: 'lightning_rod_on', bottom: 'lightning_rod_on'},
   },
   ...Object.fromEntries(BED_COLORS.map((color) => [`${color}_bed`, {
     'half=head': {top: `bed_${color}_head_top`},
@@ -227,6 +258,7 @@ const LATE_BLOCKS = new Set([
   'nether_portal', 'end_portal', 'soul_soil',
   'redstone_wire', 'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate',
   'activator_rail', 'piston_head', 'wither_skeleton_skull',
+  ...IO_BLOCKS,
 ]);
 const LATE_ANIMS = new Set(['nether_portal']);
 

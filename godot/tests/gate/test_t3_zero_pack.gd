@@ -54,6 +54,16 @@ const ZERO_DEFAULTS := {
 	&"furnace_minecart_speed": 0,
 	&"hopper_minecart_rate": 0,
 	&"tnt_minecart_fuse_ticks": 0,
+	&"redstone_arrow_buttons": [],
+	&"redstone_sensors": {},
+	&"redstone_weighted_plates": {},
+	&"redstone_signal_strong": {},
+	&"redstone_lightning_rod": {},
+	&"redstone_touch_signal": [],
+	&"door_opener_blocks": [],
+	&"note_block_instruments": {},
+	&"note_block_sounds": {},
+	&"note_block_pitch": {},
 }
 
 func test_zero_packs() -> void:

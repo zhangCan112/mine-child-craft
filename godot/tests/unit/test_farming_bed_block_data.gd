@@ -95,8 +95,9 @@ func test_block_data_save_roundtrip_and_break_clears() -> void:
 	assert_true(Mc.world.edit(note_pos, Mc.blocks.state(PLAIN), &"player_place"), "音符盒落位")
 	var lines: Array[String] = ["甲行", "乙行", "丙行", "丁行"]
 	FarmingBed.set_sign_lines(sign_pos, lines)
-	for _i in range(3):
-		FarmingBed.tune_note_block(note_pos)
+	var note_data := Mc.world.get_block_data(note_pos)
+	note_data["note"] = 2
+	Mc.world.set_block_data(note_pos, note_data)
 	assert_eq(FarmingBed.get_sign_lines(sign_pos), lines, "存档前 4 行可读")
 	assert_eq(int(Mc.world.get_block_data(note_pos).get("note", -1)), 2, "存档前音高 2")
 	assert_true(await Mc.save.save(SLOT), "前置：save")
@@ -106,7 +107,10 @@ func test_block_data_save_roundtrip_and_break_clears() -> void:
 	assert_eq(Mc.world.get_block(sign_pos).def_id, PLAIN, "方块态随存档恢复")
 	assert_eq(FarmingBed.get_sign_lines(sign_pos), lines, "重载后告示牌 4 行 100% 恢复")
 	assert_eq(int(Mc.world.get_block_data(note_pos).get("note", -1)), 2, "重载后音高恢复 2")
-	assert_eq(int(FarmingBed.tune_note_block(note_pos)), 3, "音高从恢复值继续循环 +1 → 3")
+	var again := Mc.world.get_block_data(note_pos)
+	again["note"] = int(again.get("note", -1)) + 1
+	Mc.world.set_block_data(note_pos, again)
+	assert_eq(int(Mc.world.get_block_data(note_pos).get("note", -1)), 3, "音高从恢复值继续 +1 → 3")
 	assert_true(Mc.world.edit(sign_pos, McBlockState.new(), &"player_break"), "前置：拆告示牌")
 	Mc.world._flush_edits()
 	assert_true(Mc.world.get_block_data(sign_pos).is_empty(), "破坏后 block_data 自动清空")

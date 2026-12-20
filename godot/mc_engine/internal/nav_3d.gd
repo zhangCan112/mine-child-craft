@@ -67,6 +67,7 @@ class _Ctx extends RefCounted:
 	var ladder: Array = []
 	var danger_set := {}
 	var ladder_set := {}
+	var door_set := {}
 	var avoid_fluid_em := true
 	var cols: Variant = null
 	var sec_bits := {}
@@ -99,6 +100,11 @@ static func _prep_ctx(c: _Ctx) -> void:
 			c.danger_set[StringName(String(t))] = true
 	for t: Variant in c.ladder:
 		c.ladder_set[StringName(String(t))] = true
+	var doors: Variant = _Rule.value(&"door_opener_blocks")
+	if doors is Array:
+		for key_v: Variant in doors:
+			if key_v is String or key_v is StringName:
+				c.door_set[String(key_v).trim_prefix("#")] = true
 	c.cols = _bound_cols if (_bound_world == Mc.world and Mc.world != null) else null
 
 static func hazard_ctx(hz: Variant) -> _Ctx:
@@ -165,7 +171,7 @@ static func _state_bits(st: McBlockState, c: _Ctx) -> int:
 		elif hb == "door":
 			if bool(st.get_prop(&"open")):
 				bits |= _F_OPEN
-			else:
+			elif _door_passable(c, bd):
 				bits |= _F_DOOR
 		elif hb == "ladder":
 			bits |= _F_LADDER
@@ -175,6 +181,16 @@ static func _state_bits(st: McBlockState, c: _Ctx) -> int:
 				bits |= _F_CLIMB
 				break
 	return bits
+
+static func _door_passable(c: _Ctx, bd: McBlockDef) -> bool:
+	if c.door_set.is_empty():
+		return true
+	if c.door_set.has(String(bd.id)):
+		return true
+	for t: StringName in bd.tags:
+		if c.door_set.has(String(t)):
+			return true
+	return false
 
 static func _cell_bits(cell: Vector3i, c: _Ctx) -> int:
 	if cell.y < _MIN_Y or cell.y >= _MAX_Y_EXCL:

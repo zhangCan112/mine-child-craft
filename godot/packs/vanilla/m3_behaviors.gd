@@ -11,9 +11,9 @@ const _FLINT := &"minecraft:flint_and_steel"
 const _SAPLING := &"minecraft:oak_sapling"
 const _LOG := &"minecraft:oak_log"
 const _LEAVES := &"minecraft:oak_leaves"
-const _DOOR := &"minecraft:oak_door"
-const _TRAPDOOR := &"minecraft:oak_trapdoor"
-const _GATE := &"minecraft:oak_fence_gate"
+const _WOODEN_DOORS := &"minecraft:wooden_doors"
+const _WOODEN_TRAPDOORS := &"minecraft:wooden_trapdoors"
+const _FENCE_GATES := &"minecraft:fence_gates"
 const _TNT := &"minecraft:tnt"
 const _FALLING := &"minecraft:falling_block"
 
@@ -52,9 +52,12 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		tool: McStack) -> bool:
 	if state == null or state.is_air() or Mc.world == null:
 		return false
-	if state.def_id == _DOOR:
+	var def := state.def()
+	if def == null:
+		return false
+	if def.tags.has(_WOODEN_DOORS):
 		return _toggle_door(state, pos)
-	if state.def_id == _TRAPDOOR or state.def_id == _GATE:
+	if def.tags.has(_WOODEN_TRAPDOORS) or def.tags.has(_FENCE_GATES):
 		Mc.world.edit(pos, state.with({&"open": not bool(state.get_prop(&"open"))}), &"pack")
 		return true
 	if state.def_id == _TNT and _is_item(tool, _FLINT) and _prime_tnt(pos):

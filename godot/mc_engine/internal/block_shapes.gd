@@ -32,7 +32,13 @@ static func boxes_for(state: McBlockState) -> Array[AABB]:
 	if not (shapes_v is Dictionary):
 		return out
 	var shapes: Dictionary = shapes_v
-	var raw_v: Variant = _shape_entry(shapes, state, hit)
+	var facing := "north"
+	var facing_v: Variant = state.get_prop(&"facing")
+	if facing_v is String or facing_v is StringName:
+		facing = String(facing_v)
+	var pinned: String = hit + ":" + facing
+	var pre_rotated: bool = shapes.has(pinned)
+	var raw_v: Variant = shapes[pinned] if pre_rotated else _shape_entry(shapes, state, hit)
 	if raw_v is Dictionary:
 		raw_v = (raw_v as Dictionary).get("boxes", [])
 	if not (raw_v is Array):
@@ -41,10 +47,6 @@ static func boxes_for(state: McBlockState) -> Array[AABB]:
 	var half_v: Variant = state.get_prop(&"half")
 	if half_v is String and String(half_v) == "top" and not shapes.has(hit + ":top"):
 		mirror = true
-	var facing := "north"
-	var facing_v: Variant = state.get_prop(&"facing")
-	if facing_v is String:
-		facing = String(facing_v)
 	for ev: Variant in (raw_v as Array):
 		if not (ev is Array) or (ev as Array).size() < 6:
 			continue
@@ -65,17 +67,17 @@ static func boxes_for(state: McBlockState) -> Array[AABB]:
 		var rz0: float = z0
 		var rx1: float = x1
 		var rz1: float = z1
-		if facing == "east":
+		if facing == "east" and not pre_rotated:
 			x0 = 1.0 - rz1
 			x1 = 1.0 - rz0
 			z0 = rx0
 			z1 = rx1
-		elif facing == "south":
+		elif facing == "south" and not pre_rotated:
 			x0 = 1.0 - rx1
 			x1 = 1.0 - rx0
 			z0 = 1.0 - rz1
 			z1 = 1.0 - rz0
-		elif facing == "west":
+		elif facing == "west" and not pre_rotated:
 			x0 = rz0
 			x1 = rz1
 			z0 = 1.0 - rx1
@@ -226,6 +228,9 @@ static func _shape_entry(shapes: Dictionary, state: McBlockState, hit: String) -
 	var open_v: Variant = state.get_prop(&"open")
 	if open_v != null:
 		var ko: String = hit + (":open" if bool(open_v) else ":closed")
+		var hinge_v: Variant = state.get_prop(&"hinge")
+		if hinge_v != null and shapes.has(ko + ":" + String(hinge_v)):
+			return shapes[ko + ":" + String(hinge_v)]
 		if shapes.has(ko):
 			return shapes[ko]
 	var half_v: Variant = state.get_prop(&"half")
