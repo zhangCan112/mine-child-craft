@@ -2663,7 +2663,7 @@ interface: static `save_failed / enter_failed / take_enter_failed / enter_failed
 
 职责：`respawn_layer_for(player)` 回答重生落在哪一层——玩家带着床位所在层（meta `bed_layer`）就回那一层，否则是根层（`layer_defs.root()`）。`has_respawn_bed(player)` 回答床还在不在：有 meta `bed_pos`，床位那一格的方块数据带 `spawn_override` / `bed_spawn`，并且（那一列没加载，或那格不是空气）。方块数据按层各存一份，所以要先切到床的层再问——在下界问主世界的床，得到的永远是「不在」。`respawn_pos_for(player)` 的口径不变（床还在给床边那一格，否则 `Mc.world.spawn_point`），内部改成委托这两个函数；直接调它的既有断言（`test_farming_placement.gd` 2 处、`test_farming_bed_block_data.gd` 3 处）不变。`_bind_spawn` 睡床时多记一条 meta `bed_layer = Mc.world.current_layer()`。
 
-interface: static `is_bed / use_bed / is_hydrated / step_farmland / step_crop / apply_bonemeal / try_sleep / respawn_layer_for / has_respawn_bed / respawn_pos_for / set_sign_lines / get_sign_lines / tune_note_block`（无 `class_name`；新增 `respawn_layer_for / has_respawn_bed`）
+interface: static `is_bed / use_bed / is_hydrated / step_farmland / step_crop / apply_bonemeal / try_sleep / respawn_layer_for / has_respawn_bed / respawn_pos_for / set_sign_lines / get_sign_lines`（无 `class_name`；新增 `respawn_layer_for / has_respawn_bed`。M5 时的 `tune_note_block` 已在 2026-12-21 删除：音符盒调音改由红石运行期按 `note_block_pitch` 做，见同日一节）
 
 依赖: `rule_defaults`（`bed_tag` 与被拒文案）、`weather`、`layer_defs`（根层 id）、Mc（world）
 
@@ -3093,3 +3093,50 @@ interface: static `rail_info` 多一个可选实参 `pos`，返回多 `shape` / 
 `test_redstone_live.gd` 62 → 67 例：`test_rails_take_shape_from_neighbors`（平地连铺成直线、拐角成弯道、拆掉一段变回直线、贴着台阶成坡、台阶上那段是平的、直线铁轨不成弯道）、`test_minecart_turns_at_curve_and_climbs_slope`（弯道换向、斜坡爬一格、再从坡顶下回来）、`test_powered_rail_chain_lights_both_sides`（源头两侧各 8 段、第 9 段起不亮、`powered_rail_chain = 0` 时只有源头亮、连锁穿过斜坡）、`test_powered_rail_starts_still_cart_away_from_block`、`test_activator_rail_ejects_rider_and_ignites_tnt_cart`（骑手已被释放时弹出只清掉记录）；旧用例 `test_powered_rail_follows_power_and_minecart_boosts_and_trips_detector` 补探测保持（驶离后仍带电、自首次带电起 20 刻断电），`test_minecart_item_places_cart_and_use_pushes` 更名 `..._and_use_rides`（右键空矿车是入座不是推车）。用例里的运行期铺轨走 `pack` 原因的编辑（`_lay` / `_swap`）并等形状重算收敛（改完先走一刻再等队列空）。写这类用例的三条经验：红石块埋在石地板里会经地板导电点亮两侧各两格的铁轨，要隔离源头就把源头两侧的地板换成玻璃（挖空会让铁轨失去支撑、被方块更新拆掉）；`push_cart` 逆着运动方向推只抵消惯性，要反向得推两把；精确计刻用 `Mc.clock._tick()`，`FX.push_ticks` 数的是物理帧。
 
 `test_nonfull_geometry.gd` 20 → 21 例：`test_rail_parts_follow_shape_flat_corner_and_slope`（平轨离地 1/16、弯道与斜坡各取自己的贴图槽、四个方向的斜面两端高度、碰撞盒仍是薄板）。`test_mount_breed_tame.gd` 6 → 7 例：`test_use_entity_mounts_rail_kinds_without_taming`（矿车入座不需要驯服、不在种类表里的轨道实体包侧不放行、要鞍的马门槛不变）。`test_t3_zero_pack.gd` 的零包缺省表多 12 个键。`test/mc-engine/godot-headless.test.js` 登记 `test_minecarts.gd`（权重 2，走共用存档目录的 worker 0）。
+
+## 增量模块说明（2026-12-21：红石输入与输出元件）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石输入与输出元件」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56；T8 基线不动），没有新的钩子；新增 10 个 `rule` 键（§3.11 红石输入与输出元件段），`redstone_button_ticks` 另接受表，`redstone_tags` 多角色 `signal`，`redstone_reactors` 多模式 `sound`，`block_shapes` 条目键多两种后缀；API 侧见 [engine-api](engine-api-v0.1.md) v0.1.35 行。vanilla 落值：木按钮 30 刻、其余 20 刻；箭只按木按钮；石板认生物与玩家，木板与测重板另认掉落物、投射物与矿车；轻质板除数 1、重质板 10；避雷针 8 刻且只强充能附着块；矿石点亮不发信号；会开门的实体只认木质门；13 种乐器、25 级音高。口径出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FP2–FP5、FP18、FM12、FO1–FO2。
+
+### `godot/mc_engine/internal/redstone_engine.gd`（自带电源的方块、压力板信号强度）
+
+职责: 新增 `_source_power(pos)`——相邻自带电源的方块（`redstone_tags` 的 `signal` 角色，或登记在 `redstone_touch_signal` 的方块）给的弱充能，读它们的方块数据 `power`。`_own_strong` 按 `redstone_signal_strong` 决定强充能的方向：`attach` 只给它 `facing` 的反面那一格（它附着的那块），`down` 只给下方，没登记的六向都给。`_base_power` 分两种读者：非导体元件（灯、门、中继器这类）直接拿 `_source_power`；实心导体不拿——导体只有被强充能才导电，挨着电源不算。`_charged` 对实心方块再把 `_source_power` 加回去（它作为机关仍被激活），`_wire_seed` 与 `_input_from` 各自加这一路（线与中继器读到旁边的电源）。`strong_power_from` 对压力板：方块数据里有 `power` 就按它给，没有才按 `powered` 标志给 15。
+
+interface: 全部私有 static。
+
+依赖: 无新增。
+
+可测性: `tests/unit/test_redstone_io.gd::test_lightning_rod_emits_eight_ticks_of_fifteen_and_powers_only_its_support`（贴着的灯与线、背对它的中继器、相邻的音符盒、隔着一块石头的灯不亮）、`test_weighted_plates_scale_signal_with_entity_count`（相邻的线拿到 3、15、1）。
+
+禁止事项: 不要把 `_source_power` 加回 `_base_power` 对实心导体的那条路——那会让挨着避雷针的石块把电传到更远的灯。自带电源的方块不要同时登记成 `redstone_tags` 的元件角色（已登记为元件的方块不按反应方处理）。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（按钮、压力板、发声反应方、避雷针）
+
+职责: 按钮——`_button_ticks(st)` 查 `redstone_button_ticks`（整数或表）；`_tick_projectiles(now)` 每刻找还没按过、钉住且记了 `hit_cell` 的投射物，`_press_button` 按下它钉着的那枚表内按钮；`_button_apply` 到点时若还有箭钉着就再续一轮时长。压力板——`_plate` 每刻按 `_sensor_spec(def)` 给的层掩码做一次 1 × 1/4 × 1 的形状查询（`_sensed_count`，按刚体去重；矿车只在列了 `minecart` 层时才算），`_sensed_strength` 查 `redstone_weighted_plates` 把实体数折成信号，写 `power` 属性与方块数据，变了就唤醒六邻。发声反应方——`_reactor` 的 `sound` 分支置 `prop`、上升沿 `_play_sound`；`_eval` 把它记进活动表，`_sound_watch` 每刻比对 `key` 的值，变了就发声并 `_notice_observers`；`on_edit` 在这一格变成空气或换成别的方块时清掉这份比对用的记忆（`_sound_memo`），否则同格再放一个新音符盒会凭上一块的记忆发一声；`use_sound(pos, state)` 是右键调音的唯一入口，`_tune_sound` 把 `key` 加一对 `count` 取模、存方块数据、发声、通知侦测器。`_play_sound` 按正下方方块查乐器表、按 `pitch` 表算播放速率，调 `Mc.audio.play`；`_sig` 多带声音键，所以调音对侦测器可见。避雷针——`_init` 订阅 `lightning_struck`，`_on_lightning(cell)` 看 `cell` 与它的正下方，登记在 `redstone_lightning_rod` 的方块由 `_rod_strike` 置 `power` 15、`powered` 真，并用 `mc:tick` 里的 `rod_off` 计时在 `ticks` 刻后 `_rod_off`；销毁时 `Mc.events.off_all(self)` 退订。受触碰点亮方块的信号——`_touch_tick` 末尾 `_touch_signal`：登记在 `redstone_touch_signal` 的方块点亮期间 `power` 15，熄灭 0。
+
+interface: 新增 static `use_sound`，其余私有。`static var _inst` 是运行期自指的弱引用，给 static 入口找实例用（`frame_scheduler.gd` 是同一写法的强引用；运行期是 RefCounted，世界重置后旧实例要能释放，所以必须弱引用）。
+
+依赖: `Mc.events`（订阅 `lightning_struck`）、`Mc.audio.play`、`PhysicsDirectSpaceState3D.intersect_shape`（经 `Mc.entities` 所在的场景树取）；`public/mc_player.gd` 调 `use_sound`。
+
+可测性: `tests/unit/test_redstone_io.gd` 的按钮、箭、压力板、矿车、测重板、音符盒、侦测器、避雷针、矿石各组用例，见「测试资产」。
+
+禁止事项: 这个文件不得出现原版 id。`PhysicsShapeQueryParameters3D` 没有 `result_offset`，一次 `intersect_shape` 最多回 `McEntities.OVERLAP_MAX`（32）条——够用（信号封顶 15），不要分页。发声反应方的三个 rule 键名来自包的表，查值用 `Rule.read`，不要用缺键就报错的 `Rule.value`。
+
+### 接线（`public/mc_player.gd` · `mc_entity.gd` · `block_shapes.gd` · `block_updates.gd` · `nav_3d.gd` · `door_opener.gd`）
+
+`mc_player.gd`：`_try_use` 在 `use_block` 钩子没消费时调 `_RedstoneRuntime.use_sound`；`_points_along_look` 对 `half = lower / upper` 的方块也取视线方向；`_place_props` 给带 `hinge` 的方块调 `_door_hinge`——先看紧邻同种门的把手（`_door_mate`，把手正对着它就取相反的铰链），再比左右两侧相邻实心面的多少（`_solid_face`，算上下两格），平局按点击点相对格心的偏移；对 `side_facing` 且 `facing` 取值含 up / down 的方块，点顶面或底面时取 up / down（避雷针）。`mc_entity.gd`：`_projectile_hit` 钉住时写 `data.hit_cell`，取命中点沿飞行方向前进千分之一格所在的那一格——命中点在面上，往前一点才是被击中的方块。`block_shapes.gd`：`boxes_for` 先找 `键:<facing>` 的预画条目，有就不再按 `facing` 旋转；`_shape_entry` 在 `:open` / `:closed` 之后再看 `:<hinge>`。`block_updates.gd`：`facing_anchor` 的表加 up / down，并容忍 `StringName`。`nav_3d.gd`：`_Ctx.door_set` 由 `door_opener_blocks` 来，关着的门只有表内的（表为空时任何门）才标成可通行的门，其余是墙。`door_opener.gd`：`_open_cell` 多问一句 `_openable`。
+
+### `godot/packs/vanilla/`（包侧）与 `godot/tools/`（烘焙）
+
+`m3_behaviors.gd`：右键开关从三个 id 常量改成三个原版标签（`wooden_doors` / `wooden_trapdoors` / `fence_gates`），铁门与铁活板门不在标签里，手动打不开。`m5_survival.gd`：删掉 M5 时期（提交 9a9bbc1c）留下的一条休眠分支——右键 `minecraft:note_block` 时 `_tune_note` 把方块数据 `note` 加一对 25 取模，并用 `set_block_data(pos, {"note": n})` 整份替换方块数据；音符盒没有登记时它从不执行，这次一登记它就抢在引擎前消费了右键，让按 `note_block_pitch` 工作的引擎调音够不着。引擎侧同时删掉同一提交留下、包从未调用过的 `internal/farming_bed.gd::tune_note_block`（`_NOTE_COUNT` 写死 25）；`test_farming_bed_block_data.gd` 的存读档用例改为直接用 `get_block_data` / `set_block_data` 摆数据，用例意图（方块数据随存档往返、破坏后清空）不变。`rules/rules.json`：10 个新键与各自的 `_source_*`；`redstone_button_ticks` 从 20 改成表；`redstone_tags` 加 `signal`；`redstone_reactors` 加铁门、铁活板门（follow）与音符盒（sound）；`redstone_touch_signal` 留空（原版点亮的矿石不发信号）；`block_shapes` 加 `door:open:right`、`rod` 与六个 `rod:<facing>`。方块 186 → 227（七种木质里缺的按钮 / 压力板 / 门 / 活板门 / 栅栏门、铁门、铁活板门、两种测重板、音符盒、避雷针、四种木板）、物品 304 → 345、配方 250 → 287、图集 473 → 500 槽、声音事件 247 → 260。语言文件没有变化（新方块的名字此前已经在表里）。
+烘焙：`tools/bake-vanilla-blocks.mjs`（`DOOR_WOODS` / `NEW_PLANKS` / `IO_BLOCKS`，`oak_door` 加 `hinge`）、`tools/bake-vanilla-recipes.mjs`（新配方照抄原版）、`tools/bake-block-atlas.mjs`（`DOOR_WOODS` 等常量要放在 `FACES` 之前——顶部常量有初始化次序）、`tools/bake-vanilla-sounds.mjs`（`NOTE_INSTRUMENTS` / `buildNote`：13 件音符盒样本纯 Node 合成，各按自己的八度定基频）。跑声音烘焙要 ffmpeg：本机装的是 ffmpeg-static 6.1.1，它会把 22 个无关的音频（雨、雷、BGM、CC0）重新编码成不同的字节——这些已还原成 HEAD 的版本，只收 `sounds.json`、`CREDITS.md` 与 `synth/notes/`。方块烘焙会整表重写 `bake-manifest.json`，之后按语言、声音、结构的次序各跑一遍烘焙，指纹就都登记回来了（逐条核对与磁盘一致）。
+
+### 测试资产
+
+`test_redstone_io.gd`（新，19 例，全部走真实刻循环）：`test_every_wood_species_has_button_plate_door_trapdoor_gate_and_recipes`（七种木质的按钮 / 压力板 / 门 / 活板门 / 栅栏门都有方块、物品与配方）、`test_iron_door_iron_trapdoor_weighted_plates_note_block_and_rod_are_registered`、`test_wooden_buttons_hold_ten_ticks_longer_than_stone`、`test_stuck_arrow_holds_a_wooden_button_down_but_never_a_stone_one`（箭在期间过了 30 刻仍按下，箭消失后下一次到点弹起）、`test_item_entities_press_wooden_and_weighted_plates_but_not_stone`、`test_minecarts_press_wooden_and_weighted_plates_but_never_stone_ones`、`test_weighted_plates_scale_signal_with_entity_count`（3 / 15 / 16 个实体、相邻的线、实体离开后回落）、`test_iron_door_and_iron_trapdoor_only_answer_redstone`、`test_other_species_doors_trapdoors_and_gates_follow_redstone_and_hand`、`test_door_faces_where_the_player_looks_and_hinges_on_the_clicked_half`、`test_door_hinge_forms_double_doors_and_prefers_the_walled_side`、`test_note_block_plays_once_per_rising_edge_and_follows_pitch_and_instrument`、`test_observer_sees_note_block_pitch_changes`、`test_note_pitch_survives_save_and_load`（存盘、结束世界、读档后音高还是 3，再调一次到 4）、`test_fresh_note_block_does_not_play_where_a_tuned_one_was_removed`（调过音的音符盒拆掉后在同格再放一个，不发声；新块从 0 调到 1）、`test_sound_reactor_replaced_by_another_kind_does_not_play_on_arrival`（用 `push_rules` 把玻璃临时登记成第二种发声反应方，同格直接替换调过音的音符盒，不发声，换回来也不发声）、`test_note_block_plays_when_its_pitch_is_written_to_block_data`（直接写方块数据把音高改成 7：发一声低音鼓、速率 2^((7 − 12) ÷ 12)、面向它的侦测器发脉冲、写回同样的值不再发声）、`test_lightning_rod_emits_eight_ticks_of_fifteen_and_powers_only_its_support`、`test_lit_redstone_ore_emits_no_power_until_a_pack_registers_it`。
+
+`test_farming_bed_block_data.gd`：存读档用例不再借 `tune_note_block` 摆音高，改为直接写读方块数据（3 例数不变）。
+
+`test_nav_doors_canopy_hazard.gd` 16 → 18 例：`test_villager_opens_spruce_door_but_an_iron_door_is_a_wall_to_him`（开门器开云杉门、不开铁门；村民的路径经过云杉门，另一个村民宁绕开着的云杉门也不穿铁门）、`test_closed_iron_door_leaves_no_path_when_it_is_the_only_way`（铁门是唯一的路时 nav 失败、`nav_finished(false)`）。`test_farming_placement.gd` 的门用例改断言朝向为玩家视线方向。`test_redstone_live.gd` 的按钮时长断言改成查表。`test_m7_endgame_e2e.gd` 的图集方块数断言 186 → 227（多出的 41 块按类写进断言的分项）。`test_t3_zero_pack.gd` 零包缺省表多 10 个键。`test/mc-engine/godot-headless.test.js` 登记 `test_redstone_io.gd`（权重 9，走共用存档目录的 worker 0）。
+
+写这类用例的几条经验：(1) `_settle()` 之后要再 `_wait_quiet()`——区块就绪后的扫描会往红石队列里排进几百格石地板，动作之后三四刻内目标格可能还没重评；(2) 沙盒用例留下的玩家节点带着 Camera3D，会一直是视口的当前相机，音频池按它做距离剔除（32 格），后面用例里远处的 3D 发声整段被丢——`after_each` 要 `p.free()`；(3) `despawn` 是 `queue_free`，要让出一帧物理帧实体才算离场；(4) 红石线不能放在避雷针正上方（脚下不是实心方块，会被支撑检查拆掉）；(5) 新脚本要先跑一次 `--import` 才有 `.uid`，文件名必须是 `test_` 前缀；(6) 侦测器看的是 `obs - facing` 那一格、朝 `facing` 输出，摆场景时别摆反。
