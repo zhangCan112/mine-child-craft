@@ -699,6 +699,61 @@ func test_note_block_plays_when_its_pitch_is_written_to_block_data() -> void:
 	_ticks(3)
 	assert_eq(_plays("note.").size(), 1, "写回同样的值不发声")
 
+func test_note_block_instruments_follow_vanilla_for_logs_signs_and_stone_family() -> void:
+	_begin()
+	_place(Vector3i(6, 65, 8), NOTE)
+	var note := Vector3i(6, 65, 8)
+	var under := Vector3i(6, 64, 8)
+	_settle()
+	p = FX.make_player(self, Vector3(12.5, 70.5, 12.5))
+	_clear_plays()
+	for pair: Array in [[_mc("oak_log"), "bass"], [_mc("stripped_oak_wood"), "bass"],
+			[_mc("pale_oak_log"), "bass"], [_mc("stone_pressure_plate"), "basedrum"],
+			[_mc("sandstone"), "basedrum"], [_mc("nether_bricks"), "basedrum"],
+			[_mc("magma_block"), "basedrum"], [_mc("creaking_heart"), "basedrum"]]:
+		_swap(under, Mc.blocks.state(pair[0]))
+		_ticks(2)
+		assert_true(_plays("note.").is_empty(), "换下方的方块本身不发声")
+		assert_true(p._try_use(_hit_at(note, 0.0)), "右键调音")
+		_ticks(2)
+		if _plays("note.").size() == 1:
+			assert_eq(String(_plays("note.")[0].event), "note." + String(pair[1]), "%s → %s" % [pair[0], pair[1]])
+		else:
+			assert_eq(_plays("note.").size(), 1, "%s 下发声一次 %s" % [pair[0], str(_plays("note."))])
+		_clear_plays()
+	_swap(under, McBlockState.new())
+	_ticks(2)
+	_place(Vector3i(5, 64, 8), STONE)
+	_place(under, _mc("oak_wall_sign"), {&"facing": "east"})
+	_settle()
+	assert_eq(String(Mc.world.get_block(under).def_id), "minecraft:oak_wall_sign", "音符盒下面是墙上的告示牌")
+	_clear_plays()
+	assert_true(p._try_use(_hit_at(note, 0.0)), "右键调音")
+	_ticks(2)
+	assert_eq(_plays("note.").size(), 1, "告示牌下发声一次 %s" % str(_plays("note.")))
+	if _plays("note.").size() == 1:
+		assert_eq(String(_plays("note.")[0].event), "note.bass", "告示牌 → 贝斯（原版按 all_signs 认，包里登记烘焙产出的直接标签）")
+
+func test_lightning_rod_box_spans_the_whole_block_along_its_facing() -> void:
+	var expected := {
+		"up": [Vector3(0.375, 0.0, 0.375), Vector3(0.25, 1.0, 0.25)],
+		"down": [Vector3(0.375, 0.0, 0.375), Vector3(0.25, 1.0, 0.25)],
+		"north": [Vector3(0.375, 0.375, 0.0), Vector3(0.25, 0.25, 1.0)],
+		"south": [Vector3(0.375, 0.375, 0.0), Vector3(0.25, 0.25, 1.0)],
+		"east": [Vector3(0.0, 0.375, 0.375), Vector3(1.0, 0.25, 0.25)],
+		"west": [Vector3(0.0, 0.375, 0.375), Vector3(1.0, 0.25, 0.25)],
+	}
+	for facing: String in expected:
+		var boxes := _Shapes.boxes_for(Mc.blocks.state(ROD, {&"facing": facing}))
+		assert_eq(boxes.size(), 1, "%s：一个盒子" % facing)
+		if boxes.size() != 1:
+			continue
+		var want: Array = expected[facing]
+		assert_true((boxes[0] as AABB).position.is_equal_approx(want[0]),
+			"%s：盒子的起点 %s，期望 %s" % [facing, str((boxes[0] as AABB).position), str(want[0])])
+		assert_true((boxes[0] as AABB).size.is_equal_approx(want[1]),
+			"%s：盒子的大小 %s，期望 %s（原版模型细针加顶帽沿 facing 贯穿整格）" % [facing, str((boxes[0] as AABB).size), str(want[1])])
+
 func test_lightning_rod_emits_eight_ticks_of_fifteen_and_powers_only_its_support() -> void:
 	_begin()
 	var rules := FX.push_rules({"lightning_damage": 0.0, "lightning_fire_chance": 0.0})

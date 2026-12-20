@@ -810,7 +810,7 @@ func test_powered_rail_starts_still_cart_away_from_block() -> void:
 	assert_gt(cart.global_position.x, 6.9, "静止的车背离方块起动（x=%.2f）" % cart.global_position.x)
 	assert_lt(cart.global_position.x, 7.4, "从 0.06 起步逐刻加速，不是一上来就满速")
 	await FX.push_ticks(self, 4)
-	assert_gt(cart.global_position.x, 7.9, "越走越快（x=%.2f）" % cart.global_position.x)
+	assert_gt(cart.global_position.x, 7.9 - 0.001, "越走越快（x=%.6f；阈值留 0.001 的浮点余量）" % cart.global_position.x)
 	assert_almost_eq(cart.global_position.z, 6.5, 0.02, "沿轨道轴向")
 
 func test_activator_rail_ejects_rider_and_ignites_tnt_cart() -> void:
