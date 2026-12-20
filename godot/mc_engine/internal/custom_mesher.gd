@@ -58,11 +58,19 @@ static func _emit_parts(parts: Array[Dictionary], state, cell: Vector3i, sec, ds
 		if cell_no < 0:
 			continue
 		count += _emit_part(dst, sec, sky_border, block_border, cell, part["box"], cell_no,
-			int(part.get("rot", 0)), part.get("uv", _FULL_UV), grid, inv, a, is_trans)
+			int(part.get("rot", 0)), part.get("uv", _FULL_UV), grid, inv, a, is_trans, _slope_of(part))
 	return count
 
+static func _slope_of(part: Dictionary) -> Vector3i:
+	var v: Variant = part.get("slope", null)
+	if v is Array and (v as Array).size() == 3:
+		var a: Array = v
+		return Vector3i(int(a[0]), int(a[1]), int(a[2]))
+	return Vector3i.ZERO
+
 static func _emit_part(dst: Array, sec, sky_border: Array, block_border: Array, cell: Vector3i, box: Array,
-		cell_no: int, rot: int, uv: Array, grid: int, inv: float, a: float, is_trans: bool) -> int:
+		cell_no: int, rot: int, uv: Array, grid: int, inv: float, a: float, is_trans: bool,
+		slope: Vector3i = Vector3i.ZERO) -> int:
 	var x0 := float(box[0])
 	var y0 := float(box[1])
 	var z0 := float(box[2])
@@ -76,7 +84,9 @@ static func _emit_part(dst: Array, sec, sky_border: Array, block_border: Array, 
 	var flat_x := sx <= _PART_EPS
 	var faces: Array = []
 	faces.assign(range(_NORMALS.size()))
-	if flat_y:
+	if slope != Vector3i.ZERO:
+		faces = [2, 3]
+	elif flat_y:
 		faces = [2, 3]
 	elif flat_x:
 		faces = [0, 1]
@@ -104,8 +114,10 @@ static func _emit_part(dst: Array, sec, sky_border: Array, block_border: Array, 
 		for k in range(4):
 			var cc: Array = _CORNERS[f][k]
 			var px: float = x1 if int(cc[0]) == 1 else x0
-			var py: float = y1 if int(cc[1]) == 1 else y0
 			var pz: float = z1 if int(cc[2]) == 1 else z0
+			var py: float = y1 if int(cc[1]) == 1 else y0
+			if slope != Vector3i.ZERO:
+				py = y0 + (y1 - y0) * _climb_of(slope, int(cc[0]), int(cc[2]))
 			pos.append(Vector3(cell) + Vector3(px, py, pz))
 			var fa := (px - x0) / span_u
 			var fb := (py - y0) / span_v
@@ -134,6 +146,11 @@ static func _emit_part(dst: Array, sec, sky_border: Array, block_border: Array, 
 		_quad(dst, nrm, col, pos, uvs, a, is_trans)
 		count += 1
 	return count
+
+static func _climb_of(slope: Vector3i, cx: int, cz: int) -> float:
+	if slope.x != 0:
+		return float(cx) if slope.x > 0 else 1.0 - float(cx)
+	return float(cz) if slope.z > 0 else 1.0 - float(cz)
 
 static func alpha_map() -> Dictionary:
 	var v: Variant = _Rule.value(&"translucent_alpha")

@@ -4,6 +4,7 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cargoLayout, CART_VARIANTS, CARGO_TEXTURE } from './minecart-geo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TEX_JAR = path.join(ROOT, 'godot', '.cache', 'jar', 'assets', 'minecraft', 'textures');
@@ -93,6 +94,7 @@ const WANTED = [
   'end_crystal/end_crystal.png',
   'wither/wither.png',
   'wither/wither_invulnerable.png',
+  ...Object.keys(CART_VARIANTS).map((id) => `${id}.png`),
 ];
 
 const EYES = [
@@ -145,6 +147,7 @@ const COMPOSITES = {
     layers: [['entity/cat/tabby.png', 0, 0]],
     tint_layer: ['entity/cat/cat_collar.png', 0, 0, [0.76, 0.22, 0.19]],
   },
+  ...Object.fromEntries(Object.keys(CART_VARIANTS).map((id) => [`${id}.png`, { size: CARGO_TEXTURE, cart: id }])),
 };
 
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -348,6 +351,7 @@ function tintPng(img, tint) {
 }
 
 function compositePng(spec) {
+  if (spec.cart !== undefined) return cartCompositePng(spec);
   const layers = spec.layers.map(([rel, dx, dy]) => ({ img: readPngRgba(ensureCached(rel)), dx, dy }));
   if (spec.tint_layer) {
     const [rel, dx, dy, tint] = spec.tint_layer;
@@ -359,6 +363,70 @@ function compositePng(spec) {
 
 function sha1Of(buf) {
   return createHash('sha1').update(buf).digest('hex');
+}
+
+const BLOCK_RAW = path.join(ROOT, 'godot', 'packs', 'vanilla', 'raw', 'textures', 'block');
+const CHEST_RAW = path.join(ROOT, 'godot', 'packs', 'vanilla', 'raw', 'textures', 'entity', 'chest', 'normal.png');
+const CHEST_PARTS = {
+  top: [[14, 0, 1, 1, 14, 14]],
+  bottom: [[14, 19, 1, 1, 14, 14]],
+  side: [[0, 14, 1, 1, 14, 4], [0, 33, 1, 5, 14, 10]],
+  front: [[42, 14, 1, 1, 14, 4], [42, 33, 1, 5, 14, 10]],
+};
+const cargoCache = new Map();
+
+function cargoSource(src) {
+  const key = src.block !== undefined ? `block:${src.block}` : `chest:${src.chest}`;
+  if (cargoCache.has(key)) return cargoCache.get(key);
+  const out = Buffer.alloc(256 * 4);
+  const put = (img, sx, sy, dx, dy, w, h) => {
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const so = ((sy + y) * img.width + (sx + x)) * 4;
+        const to = ((dy + y) * 16 + (dx + x)) * 4;
+        out[to] = img.data[so];
+        out[to + 1] = img.data[so + 1];
+        out[to + 2] = img.data[so + 2];
+        out[to + 3] = img.data[so + 3];
+      }
+    }
+  };
+  if (src.block !== undefined) {
+    put(readPngRgba(fs.readFileSync(path.join(BLOCK_RAW, `${src.block}.png`))), 0, 0, 0, 0, 16, 16);
+  } else {
+    const img = readPngRgba(fs.readFileSync(CHEST_RAW));
+    for (const [sx, sy, dx, dy, w, h] of CHEST_PARTS[src.chest]) put(img, sx, sy, dx, dy, w, h);
+  }
+  cargoCache.set(key, out);
+  return out;
+}
+
+function cartCompositePng(spec) {
+  const [w, h] = spec.size;
+  const canvas = Buffer.alloc(w * h * 4);
+  const base = readPngRgba(ensureCached('entity/minecart.png'));
+  for (let y = 0; y < base.height; y += 1) {
+    canvas.set(base.data.subarray(y * base.width * 4, (y + 1) * base.width * 4), y * w * 4);
+  }
+  const layout = cargoLayout(spec.cart);
+  const bySlot = new Map(layout.slots.map((s) => [`${s.x},${s.y}`, s.src]));
+  for (const cube of layout.cubes) {
+    for (const face of Object.values(cube.uv.faces)) {
+      const [x, y, fw, fh] = face;
+      const src = cargoSource(bySlot.get(`${x},${y}`));
+      for (let py = 0; py < fh; py += 1) {
+        for (let px = 0; px < fw; px += 1) {
+          const so = (Math.floor((py * 16) / fh) * 16 + Math.floor((px * 16) / fw)) * 4;
+          const to = ((y + py) * w + (x + px)) * 4;
+          canvas[to] = src[so];
+          canvas[to + 1] = src[so + 1];
+          canvas[to + 2] = src[so + 2];
+          canvas[to + 3] = src[so + 3];
+        }
+      }
+    }
+  }
+  return writePngRgba(w, h, canvas);
 }
 
 function downloadToCache(rel) {
@@ -475,6 +543,8 @@ const NEW_OUTPUTS = [
   { res: 'res://packs/vanilla/textures/entity/end_crystal/end_crystal.png', size: [128, 64] },
   { res: 'res://packs/vanilla/textures/entity/wither/wither.png', size: [64, 64] },
   { res: 'res://packs/vanilla/textures/entity/wither/wither_invulnerable.png', size: [64, 64] },
+  ...Object.keys(CART_VARIANTS).map((id) => ({
+    res: `res://packs/vanilla/textures/entity/${id}.png`, size: CARGO_TEXTURE })),
 ];
 
 function resToDisk(res) {

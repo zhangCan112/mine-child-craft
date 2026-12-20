@@ -91,6 +91,40 @@ func test_mount_horse_drive_and_dismount() -> void:
 	assert_almost_eq(p.global_position.distance_to(
 		horse.global_position + Vector3(1.0, 0, 0)), 0.0, 0.0001, "下车置于安全侧位")
 
+func test_use_entity_mounts_rail_kinds_without_taming() -> void:
+	var p := _player(Vector3(2.5, 0.1, 8.5))
+	var use_entity := Mc.hooks.get_hook(&"use_entity")
+	assert_true(use_entity.is_valid(), "包登记了 use_entity")
+	var cart := Mc.entities.spawn(&"minecraft:minecart", Vector3(2.5, 0.1, 8.5), {})
+	assert_not_null(cart, "矿车生成")
+	if cart == null:
+		return
+	assert_false(bool(cart.data.get("tamed", false)), "矿车没有驯服概念")
+	assert_true(bool(use_entity.call(p, cart, McStack.new())), "未驯服的矿车也放行入座")
+	assert_true(p.vehicle == cart, "坐进去")
+	var ret := MountBreed.drive_vehicle(p, cart, Vector2(0, 1), false, false)
+	assert_almost_eq(ret.length(), float(RuleDefaults.value(&"minecart_push_speed")), 0.0001,
+		"骑乘驱动 = minecart_push_speed")
+	assert_true(MountBreed.drive_vehicle(p, cart, Vector2(0, 1), true, true) == ret, "水里、跳跃都不改变推力")
+	assert_almost_eq(p.global_position.distance_to(
+		cart.global_position + Vector3(0, cart.def.hitbox.y, 0)), 0.0, 0.0001, "乘客同步到车顶")
+	p.dismount()
+	assert_null(p.vehicle, "dismount 后 p.vehicle == null")
+	var stray := _stub(&"test:stray_cart")
+	stray.def.kind = &"mob"
+	stray.def.physics_kind = &"rail"
+	assert_false(bool(use_entity.call(p, stray, McStack.new())), "不在 redstone_minecarts 表里的轨道实体：包侧不放行")
+	assert_null(p.vehicle, "没有入座")
+	var horse := Mc.entities.spawn(&"minecraft:horse", Vector3(6.5, 0.1, 8.5))
+	assert_not_null(horse, "马生成")
+	if horse == null:
+		return
+	horse.data["require_saddle"] = true
+	assert_true(bool(use_entity.call(p, horse, McStack.new())), "马仍走原来的骑乘入口")
+	assert_eq(p.vehicle, horse, "p.vehicle == horse")
+	assert_true(MountBreed.drive_vehicle(p, horse, Vector2(1, 0), false, false) == Vector3.ZERO,
+		"要鞍的马没鞍就不走：驯服 / 上鞍门槛不变")
+
 func test_boat_water_drive() -> void:
 	var p := _player(Vector3(6.5, 0.1, 12.5))
 	var boat := Mc.entities.spawn(BOAT_ID, Vector3(6.5, 0.1, 12.5), {"vehicle_kind": &"boat"})

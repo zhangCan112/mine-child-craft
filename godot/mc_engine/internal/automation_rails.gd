@@ -1,6 +1,8 @@
 extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
+const _Redstone := preload("res://mc_engine/internal/redstone_engine.gd")
 
 const _NEXT_KEY: StringName = &"next_tick"
 const _ITEM_ID: StringName = &"mc:item"
@@ -60,32 +62,229 @@ static func fire_dispenser(pos: Vector3i, dir: Vector3i, is_dispenser: bool,
 	return _transfer_or_throw(pos, dir, src, slot, stack)
 
 
-static func step_minecart(pos: Vector3, vel: Vector3, rail_kind: StringName, rail_axis: Vector3,
-		powered: bool) -> Dictionary:
+static func step_minecart(pos: Vector3, vel: Vector3, rail_kind: StringName, shape: StringName,
+		powered: bool, opts: Dictionary = {}) -> Dictionary:
 	var still := {"vel": vel, "detector_signal": 0, "on_rail": false}
 	var max_s := float(_Rule.value(&"rail_max_speed"))
 	var boost := float(_Rule.value(&"rail_boost_accel"))
 	if max_s <= 0 or boost <= 0:
 		return still
-	var axis := rail_axis.normalized()
-	if axis.length_squared() <= 0:
+	var ends := _Shapes.ends_of(shape)
+	if ends.is_empty():
 		return still
+	if _Shapes.is_curve(shape):
+		return _curve_step(pos, vel, ends, max_s)
+	var axis := _Shapes.axis_of(shape)
 	var along := vel.dot(axis)
 	var sig := 0
+	var furnace := float(opts.get("furnace", 0))
 	if rail_kind == &"powered":
 		if powered:
-			if absf(along) <= _STOP_EPS:
-				along = boost
+			if absf(along) < boost * 0.5:
+				var start: Vector3 = opts.get("start", Vector3.ZERO)
+				var s := signf(start.dot(axis))
+				along = boost * (s if s != float(0) else 1.0)
 			else:
 				along += boost * signf(along)
+		elif furnace > 0:
+			pass
 		else:
 			along *= 0.5
 			if absf(along) <= _STOP_EPS:
 				along = 0
 	elif rail_kind == &"detector":
 		sig = _DETECTOR_SIGNAL
+	if furnace > 0:
+		var facing: Vector3 = opts.get("facing", Vector3.ZERO)
+		var fs := signf(facing.dot(axis))
+		if fs != float(0):
+			along = furnace * fs
+	var drag := float(opts.get("drag", 1.0))
+	if drag < 1.0:
+		along *= drag
+	var push: Vector3 = opts.get("push", Vector3.ZERO)
+	if push.length_squared() > float(0):
+		var ps := signf(push.dot(axis))
+		if ps * along < float(0):
+			along += ps * push.length()
+		elif ps != float(0):
+			along = ps * maxf(absf(along), push.length())
 	along = clampf(along, -max_s, max_s)
-	return {"vel": axis * along, "detector_signal": sig, "on_rail": true}
+	return {"vel": axis * along, "detector_signal": sig, "on_rail": true,
+		"asc": Vector3(_Shapes.ascent_of(shape)), "axis": axis}
+
+
+static func _curve_step(pos: Vector3, vel: Vector3, ends: Array[Vector3i], max_s: float) -> Dictionary:
+	var speed := minf(vel.length(), max_s)
+	if speed <= float(0):
+		return {"vel": Vector3.ZERO, "detector_signal": 0, "on_rail": true, "asc": Vector3.ZERO,
+			"axis": Vector3.ZERO}
+	var in_x := absf(vel.x) >= absf(vel.z)
+	var heading := Vector3(signf(vel.x), float(0), float(0)) if in_x \
+		else Vector3(float(0), float(0), signf(vel.z))
+	var ahead := Vector3i.ZERO
+	var best := float(-1)
+	for d: Vector3i in ends:
+		var dot := Vector3(d).dot(heading)
+		if dot > best:
+			best = dot
+			ahead = d
+	var center := Vector3(floorf(pos.x) + 0.5, pos.y, floorf(pos.z) + 0.5)
+	var to_center := (center - pos).dot(heading)
+	var out_v := Vector3.ZERO
+	if to_center <= float(0):
+		out_v = Vector3(ahead) * speed
+	elif to_center < speed:
+		out_v = heading * to_center + Vector3(ahead) * (speed - to_center)
+	else:
+		out_v = heading * speed
+	return {"vel": out_v, "detector_signal": 0, "on_rail": true, "asc": Vector3.ZERO,
+		"axis": Vector3(absi(ahead.x), float(0), absi(ahead.z))}
+
+
+static func cart_drag(cart: McEntity) -> float:
+	var spec_v: Variant = _Rule.value(&"minecart_drag")
+	if not (spec_v is Dictionary) or (spec_v as Dictionary).is_empty():
+		return 1.0
+	var kind := String(cart_kind(cart.def))
+	if kind != "chest" and kind != "hopper":
+		return 1.0
+	var spec: Dictionary = spec_v
+	var inv := cart_container(cart)
+	var fill := _Redstone.comparator_container_signal(inv) if inv != null else 0
+	var mp := int(_Rule.value(&"redstone_max_power"))
+	return clampf(float(spec.get("keep", 1.0)) + float(spec.get("per_level", 0)) * float(mp - fill),
+		float(0), 1.0)
+
+
+static func cart_kind(def: McEntityDef) -> StringName:
+	if def == null:
+		return &""
+	var table_v: Variant = _Rule.value(&"redstone_minecarts")
+	if not (table_v is Dictionary):
+		return &""
+	var spec_v: Variant = (table_v as Dictionary).get(String(def.id), null)
+	if spec_v is Dictionary:
+		var kind_v: Variant = (spec_v as Dictionary).get("kind", &"")
+		return StringName(String(kind_v)) if kind_v is String or kind_v is StringName else &""
+	return &""
+
+
+static func cart_container(cart: McEntity) -> McInventory:
+	var spec := container_spec(cart)
+	if spec.is_empty():
+		return null
+	var inv_v: Variant = cart.data.get("container", null)
+	if is_instance_valid(inv_v) and inv_v is McInventory:
+		return inv_v
+	var inv := McInventory.new(int(spec.get("size", 0)))
+	if inv.size <= 0:
+		return null
+	cart.data["container"] = inv
+	return inv
+
+
+static func container_spec(cart: McEntity) -> Dictionary:
+	if cart == null:
+		return {}
+	return container_spec_of(cart.def)
+
+
+static func container_spec_of(def: McEntityDef) -> Dictionary:
+	if def == null:
+		return {}
+	var table_v: Variant = _Rule.value(&"entity_containers")
+	if not (table_v is Dictionary):
+		return {}
+	var spec_v: Variant = (table_v as Dictionary).get(String(def.id), null)
+	return spec_v if spec_v is Dictionary else {}
+
+
+static func cart_tick(cart: McEntity, cell: Vector3i) -> void:
+	var dmg := int(cart.data.get("damage", 0))
+	if dmg > 0:
+		cart.data["damage"] = dmg - 1
+	if int(cart.data.get("_fire", 0)) > 0:
+		ignite_cart(cart)
+	match String(cart_kind(cart.def)):
+		"hopper":
+			_hopper_cart_tick(cart, cell)
+		"furnace":
+			_furnace_cart_tick(cart)
+		"tnt":
+			_tnt_cart_tick(cart)
+
+
+static func _hopper_cart_tick(cart: McEntity, cell: Vector3i) -> bool:
+	if not bool(cart.data.get("enabled", true)):
+		return false
+	var rate := maxi(int(_Rule.value(&"hopper_minecart_rate")), 0)
+	if rate <= 0:
+		return false
+	var src := cart_container(cart)
+	if src == null:
+		return false
+	var moved := false
+	for i in range(rate):
+		var up := Mc.world.get_container(cell + _UP)
+		var ok := false
+		if up != null:
+			ok = _pull_slots(up, _extract_slots(cell + _UP, up.size), src)
+		else:
+			ok = _suck_above(src, cell)
+		if not ok:
+			break
+		moved = true
+	return moved
+
+
+static func _furnace_cart_tick(cart: McEntity) -> void:
+	var fuel := int(cart.data.get("fuel", 0))
+	if fuel <= 0:
+		return
+	cart.data["fuel"] = fuel - 1
+	var origin := cart.global_position
+	var v: Vector3 = cart.velocity / float(_TICKS_PER_SECOND)
+	if v.length_squared() <= float(0):
+		return
+	for other in Mc.entities.all():
+		if other == cart or not is_instance_valid(other) or other.def == null \
+				or other.def.physics_kind != &"rail":
+			continue
+		var delta: Vector3 = other.global_position - origin
+		if absf(delta.y) > 1.0 or delta.length() > 1.0:
+			continue
+		if delta.normalized().dot(v.normalized()) < float(0):
+			continue
+		other.data["ride_drive"] = v
+
+
+static func _tnt_cart_tick(cart: McEntity) -> void:
+	if not cart.data.has("fuse"):
+		return
+	var left := int(cart.data["fuse"]) - 1
+	if left > 0:
+		cart.data["fuse"] = left
+		return
+	cart_explode(cart)
+
+
+static func ignite_cart(cart: McEntity) -> void:
+	if cart == null or not is_instance_valid(cart) or cart.data.has("fuse"):
+		return
+	if String(cart_kind(cart.def)) != "tnt":
+		return
+	cart.data["fuse"] = maxi(int(_Rule.value(&"tnt_minecart_fuse_ticks")), 1)
+
+
+static func cart_explode(cart: McEntity) -> void:
+	cart.data["no_loot"] = true
+	cart.data.erase("fuse")
+	var power := float(_Rule.value(&"tnt_power"))
+	var at := cart.global_position
+	cart.despawn(false)
+	if power > 0:
+		Mc.world.explode(at, power, cart)
 
 
 static func _face_of(step: Vector3i) -> StringName:

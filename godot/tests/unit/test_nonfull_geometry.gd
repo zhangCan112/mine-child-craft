@@ -39,6 +39,19 @@ const _DEFAULT_SHAPES: Dictionary = {
 }
 const _DEFAULT_ALPHA: Dictionary = {&"test:water": 0.72}
 
+const _RAIL_SHAPE: Dictionary = {"boxes": [[0.0, 0.0, 0.0, 1.0, 0.0625, 1.0]], "parts": [
+	{"id": "flat", "when": {"shape": ["north_south", "east_west", "south_east", "south_west",
+		"north_west", "north_east"]}, "box": [0.0, 0.0625, 0.0, 1.0, 0.0625, 1.0], "tex": "top"},
+	{"id": "ascending_east", "when": {"shape": "ascending_east"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0],
+		"slope": [1, 0, 0], "tex": "top"},
+	{"id": "ascending_west", "when": {"shape": "ascending_west"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0],
+		"slope": [-1, 0, 0], "tex": "top"},
+	{"id": "ascending_north", "when": {"shape": "ascending_north"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0],
+		"slope": [0, 0, -1], "tex": "top"},
+	{"id": "ascending_south", "when": {"shape": "ascending_south"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0],
+		"slope": [0, 0, 1], "tex": "top"},
+]}
+
 var _shapes: Dictionary = {}
 var _alpha: Dictionary = {}
 var _hook: int = -1
@@ -52,6 +65,7 @@ var _door_def: McBlockDef = null
 var _stone_def: McBlockDef = null
 var _water_def: McBlockDef = null
 var _wire_def: McBlockDef = null
+var _rail_def: McBlockDef = null
 const _GRID: int = 32
 
 func before_each() -> void:
@@ -128,6 +142,13 @@ func _register_defs() -> void:
 	for d: StringName in [&"north", &"south", &"east", &"west"]:
 		_wire_def.properties[d] = ["side", "none", "up"]
 	Mc.blocks.register(_wire_def)
+	_rail_def = McBlockDef.new()
+	_rail_def.id = &"test:rail"
+	_rail_def.hitbox = "decal:rail"
+	_rail_def.render_kind = &"custom"
+	_rail_def.properties = {&"shape": ["north_south", "east_west", "ascending_east", "ascending_west",
+		"ascending_north", "ascending_south", "south_east", "south_west", "north_west", "north_east"]}
+	Mc.blocks.register(_rail_def)
 	Mc.packs._end_pack(_PACK, true)
 
 func _st(def: McBlockDef, props: Dictionary = {}) -> McBlockState:
@@ -605,3 +626,64 @@ func test_shape_parts_condition_grammar() -> void:
 		ids.append(part["id"])
 	assert_eq(ids, ["north"] as Array, "单臂：只有那条平臂，不画点")
 	assert_true(_Shapes.parts_for(_st(_stone_def)).is_empty(), "没有分段定义的方块返回空表")
+
+func _rail_atlas() -> Dictionary:
+	var states := {}
+	for name: String in ["north_south", "east_west"]:
+		states["shape=%s" % name] = {"top": _rect(0, 30)}
+	for name: String in ["south_east", "south_west", "north_west", "north_east"]:
+		states["shape=%s" % name] = {"top": _rect(1, 30)}
+	for name: String in ["ascending_east", "ascending_west", "ascending_north", "ascending_south"]:
+		states["shape=%s" % name] = {"top": _rect(2, 30)}
+	return {"_meta": {"size": 512, "grid": _GRID}, "test:rail": {"top": _rect(3, 30), "states": states}}
+
+func _rail_mesh(shape: String) -> Dictionary:
+	_shapes["rail"] = _RAIL_SHAPE
+	var sec := _section_with({_idx(2, 0, 3): _st(_rail_def, {&"shape": shape})})
+	return _Custom.build_custom(sec, _empty_borders(), _empty_borders(), _rail_atlas(), _GRID)
+
+func _y_at(surf: Array, axis: int, value: float) -> Array:
+	var out: Array = []
+	var verts: PackedVector3Array = surf[Mesh.ARRAY_VERTEX]
+	for i in range(verts.size()):
+		if is_equal_approx(verts[i][axis], value) and not out.has(verts[i].y):
+			out.append(verts[i].y)
+	out.sort()
+	return out
+
+func test_rail_parts_follow_shape_flat_corner_and_slope() -> void:
+	for shape: String in ["north_south", "east_west", "south_east", "north_west", "ascending_east",
+			"ascending_west", "ascending_north", "ascending_south"]:
+		var mesh := _rail_mesh(shape)
+		_check_contract(mesh["solid"], "rail %s" % shape)
+		assert_eq(_quads(mesh["solid"]), 2, "%s 只出上下两面" % shape)
+	var flat: Array = _rail_mesh("east_west")["solid"]
+	assert_eq(_axis_values(flat, 1), [0.0625] as Array, "平轨贴在离地 1/16")
+	assert_true(_uvs_within(flat, 0.0 / _GRID, 1.0 / _GRID), "平轨取平轨贴图槽")
+	assert_true(_uvs_within(_rail_mesh("south_east")["solid"], 1.0 / _GRID, 2.0 / _GRID), "弯道取 rail_corner 槽")
+	assert_true(_uvs_within(_rail_mesh("north_west")["solid"], 1.0 / _GRID, 2.0 / _GRID), "四种弯道同一槽（靠贴图旋转）")
+	var east: Array = _rail_mesh("ascending_east")["solid"]
+	assert_eq(_y_at(east, 0, 2.0), [0.0625] as Array, "ascending_east 西端低")
+	assert_eq(_y_at(east, 0, 3.0), [1.0625] as Array, "ascending_east 东端高出一格")
+	assert_true(_uvs_within(east, 2.0 / _GRID, 3.0 / _GRID), "斜坡取斜坡贴图槽")
+	var west: Array = _rail_mesh("ascending_west")["solid"]
+	assert_eq(_y_at(west, 0, 2.0), [1.0625] as Array, "ascending_west 西端高")
+	assert_eq(_y_at(west, 0, 3.0), [0.0625] as Array, "ascending_west 东端低")
+	var south: Array = _rail_mesh("ascending_south")["solid"]
+	assert_eq(_y_at(south, 2, 3.0), [0.0625] as Array, "ascending_south 北端低")
+	assert_eq(_y_at(south, 2, 4.0), [1.0625] as Array, "ascending_south 南端高")
+	var north: Array = _rail_mesh("ascending_north")["solid"]
+	assert_eq(_y_at(north, 2, 3.0), [1.0625] as Array, "ascending_north 北端高")
+	assert_eq(_y_at(north, 2, 4.0), [0.0625] as Array, "ascending_north 南端低")
+	var boxes := _Shapes.boxes_for(_st(_rail_def, {&"shape": "ascending_east"}))
+	assert_eq(boxes.size(), 1, "斜坡的碰撞盒仍是一个薄板")
+	if boxes.size() == 1:
+		assert_almost_eq(boxes[0].size.y, 0.0625, 0.0001, "薄板厚 1/16")
+	var ids: Array = []
+	for part: Dictionary in _Shapes.parts_for(_st(_rail_def, {&"shape": "ascending_north"})):
+		ids.append(part["id"])
+	assert_eq(ids, ["ascending_north"] as Array, "每个形状只出一段")
+	ids.clear()
+	for part: Dictionary in _Shapes.parts_for(_st(_rail_def, {&"shape": "south_east"})):
+		ids.append(part["id"])
+	assert_eq(ids, ["flat"] as Array, "四种弯道共用平段")

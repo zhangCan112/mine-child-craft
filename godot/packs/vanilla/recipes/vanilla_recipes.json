@@ -300,6 +300,15 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:chest",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:chest_minecart",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       "#",
@@ -1021,6 +1030,15 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:furnace",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:furnace_minecart",
+    "result_count": 1
+  },
+  {
     "kind": "SMELT",
     "input": "#minecraft:smelts_to_glass",
     "result_id": "minecraft:glass",
@@ -1249,6 +1267,15 @@
       "I": "minecraft:iron_ingot"
     },
     "result_id": "minecraft:hopper",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:hopper",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:hopper_minecart",
     "result_count": 1
   },
   {
@@ -2451,6 +2478,15 @@
       "X": "minecraft:gunpowder"
     },
     "result_id": "minecraft:tnt",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:tnt",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:tnt_minecart",
     "result_count": 1
   },
   {

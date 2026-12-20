@@ -8,7 +8,6 @@ const _NONE := "none"
 const _POWERED_KEY := &"powered"
 const _BUTTON_TAG := &"minecraft:redstone_button"
 const _RAIL_TAG := &"minecraft:rails"
-const _MINECART_ITEM := &"minecraft:minecart"
 const _CELL_MID: Vector3 = Vector3(0.5, 0.5, 0.5)
 
 static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
@@ -45,7 +44,8 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit, prev: C
 		return true
 	if player == null or stack == null or stack.is_empty() or Mc.world == null:
 		return false
-	if stack.item_id != _MINECART_ITEM or hit == null or hit.hit_kind != &"block":
+	var cart := _cart_entity_of(stack.item_id)
+	if cart == &"" or hit == null or hit.hit_kind != &"block":
 		return false
 	var target := hit.block_pos
 	if not _has_tag(hit.block, _RAIL_TAG):
@@ -54,13 +54,22 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit, prev: C
 		if not _has_tag(Mc.world.get_block(adj), _RAIL_TAG):
 			return false
 		target = adj
-	if Mc.entities.spawn(_MINECART_ITEM, Vector3(target) + _CELL_MID, {}) == null:
+	if Mc.entities.spawn(cart, Vector3(target) + _CELL_MID, {}) == null:
 		return false
 	if stack.count > 1:
 		player.inventory.set_slot(player.selected_slot, stack.with_count(stack.count - 1))
 	else:
 		player.inventory.set_slot(player.selected_slot, stack.with_count(0))
 	return true
+
+static func _cart_entity_of(item_id: StringName) -> StringName:
+	var cb := Mc.hooks.get_hook(&"rule")
+	if not cb.is_valid():
+		return &""
+	var kinds_v: Variant = cb.call(&"redstone_minecarts", {})
+	if not (kinds_v is Dictionary) or not (kinds_v as Dictionary).has(String(item_id)):
+		return &""
+	return item_id
 
 static func _set_powered(pos: Vector3i, state: McBlockState, powered: bool) -> bool:
 	Mc.world.edit(pos, state.with({_POWERED_KEY: powered}), &"pack")

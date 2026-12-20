@@ -510,7 +510,16 @@
         {"id": "west_up", "when": {"west": "up"}, "box": [0.0, 0.0, 0.0, 0.015625, 1.0, 1.0], "tex": "line1"}
       ]
     },
-    "rail": [[0.0, 0.0, 0.0, 1.0, 0.0625, 1.0]],
+    "rail": {
+      "boxes": [[0.0, 0.0, 0.0, 1.0, 0.0625, 1.0]],
+      "parts": [
+        {"id": "flat", "when": {"shape": ["north_south", "east_west", "south_east", "south_west", "north_west", "north_east"]}, "box": [0.0, 0.0625, 0.0, 1.0, 0.0625, 1.0], "tex": "top"},
+        {"id": "ascending_east", "when": {"shape": "ascending_east"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0], "slope": [1, 0, 0], "tex": "top"},
+        {"id": "ascending_west", "when": {"shape": "ascending_west"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0], "slope": [-1, 0, 0], "tex": "top"},
+        {"id": "ascending_north", "when": {"shape": "ascending_north"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0], "slope": [0, 0, -1], "tex": "top"},
+        {"id": "ascending_south", "when": {"shape": "ascending_south"}, "box": [0.0, 0.0625, 0.0, 1.0, 1.0625, 1.0], "slope": [0, 0, 1], "tex": "top"}
+      ]
+    },
     "lever": [[0.3125, 0.0, 0.3125, 0.6875, 0.1875, 0.6875], [0.375, 0.1875, 0.375, 0.625, 0.6875, 0.625]],
     "button": [[0.3125, 0.375, 0.6875, 0.6875, 0.625, 1.0]],
     "piston_head": [[0.25, 0.25, 0.25, 0.75, 0.75, 1.0], [0.0, 0.0, 0.0, 1.0, 1.0, 0.25]],
@@ -902,6 +911,36 @@
   "redstone_touch_lit_ticks": 1365,
   "minecart_push_speed": 0.2,
   "minecart_off_rail_gravity": 0.08,
+  "_source_powered_rail_chain": "充能铁轨与激活铁轨的连锁段数（Java 1.21.4 口径）：直接被红石激活的一段会把与它端对端相连的同种铁轨一起点亮，从源头起每侧最多这么多段（两头各 8 段，连同源头共 17 段）。零包 0 = 不连锁。出处 Minecraft Wiki「Powered Rail」「Activator Rail」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FR6、FR9",
+  "powered_rail_chain": 8,
+  "_source_detector_rail_hold_ticks": "探测铁轨的复查间隔（Java 1.21.4 口径，单位 = 游戏刻）：带电后每隔这么多刻检查一次还有没有矿车，没有才断电，所以信号持续时长总是这个数的整数倍。零包 0 = 矿车一离开就断电。出处 Minecraft Wiki「Detector Rail」，见事实表 FR8",
+  "detector_rail_hold_ticks": 20,
+  "_source_redstone_minecarts": "矿车种类表（Java 1.21.4 口径）：实体 id → 种类。plain = 普通矿车；chest = 运输矿车（格数见 entity_containers）；hopper = 漏斗矿车（行驶中收物，经激活铁轨启停）；furnace = 动力矿车（吃燃料推进，能推别的矿车）；tnt = TNT 矿车（经激活铁轨或着火或运动中被毁时爆炸）。表外的实体即使 physics_kind = rail 也只当普通矿车。零包空表",
+  "redstone_minecarts": {
+    "minecraft:minecart": {"kind": "plain"},
+    "minecraft:chest_minecart": {"kind": "chest"},
+    "minecraft:hopper_minecart": {"kind": "hopper"},
+    "minecraft:furnace_minecart": {"kind": "furnace"},
+    "minecraft:tnt_minecart": {"kind": "tnt"}
+  },
+  "_source_entity_containers": "实体容器表（Java 1.21.4 口径）：实体 id → {size: 格数, screen: 右键时打开的屏幕 id（可省略）}。带容器的实体把库存存在实体数据里随存档走；McWorld.get_container(pos) 在该格没有容器方块时返回这格实体的库存，所以漏斗、投掷器、探测铁轨后面的比较器都按位置找得到它。运输矿车 27 格、漏斗矿车 5 格与箱子 / 漏斗方块相同。零包空表",
+  "entity_containers": {
+    "minecraft:chest_minecart": {"size": 27, "screen": "chest"},
+    "minecraft:hopper_minecart": {"size": 5}
+  },
+  "_source_minecart_damage": "矿车的伤害累计（Java 1.21.4 口径）：矿车没有血量，每 1 点伤害改为累计 minecart_damage_scale 点，每刻减 1，累计值超过 minecart_break_threshold 即毁并掉落；5 点以上的一击直接超过 40。两个值里有一个为 0（零包）时退回普通生物血量。出处 Minecraft Wiki「Minecart」，见事实表 FR10",
+  "minecart_damage_scale": 10,
+  "minecart_break_threshold": 40,
+  "_source_minecart_drag": "箱子 / 漏斗矿车的动量保留比例（Java 1.21.4 口径）：每刻乘 keep + per_level × (15 − 比较器满度信号)，即空车 0.995、满车 0.98。零包空表 = 不额外减速。出处 Minecraft Wiki「Minecart with Chest」，见事实表 FR11",
+  "minecart_drag": {"keep": 0.98, "per_level": 0.001},
+  "_source_furnace_minecart": "动力矿车（Java 1.21.4 口径）：每加一次煤 / 木炭（物品标签 furnace_minecart_fuel）燃料 +furnace_minecart_fuel_ticks 刻，上限 furnace_minecart_fuel_max 刻；有燃料时每刻按 furnace_minecart_speed 格推进，上坡与过未通电的充能轨都不减速，并推动前方 1 格内的别的矿车。零包 0 = 加不进燃料。出处 Minecraft Wiki「Minecart with Furnace」，见事实表 FR14",
+  "furnace_minecart_fuel_ticks": 3600,
+  "furnace_minecart_fuel_max": 32767,
+  "furnace_minecart_speed": 0.2,
+  "_source_hopper_minecart_rate": "漏斗矿车每刻收物的件数（Java 1.21.4 口径）：每游戏刻从上方容器抽 1 件，或捡起轨道上格内的掉落物，是普通漏斗的 8 倍；不往外推，轨道下方的漏斗可以抽走它的物品；经通电的激活铁轨停用、经断电的激活铁轨恢复。零包 0 = 不收物。出处 Minecraft Wiki「Minecart with Hopper」，见事实表 FR12",
+  "hopper_minecart_rate": 1,
+  "_source_tnt_minecart_fuse_ticks": "TNT 矿车经激活铁轨点燃后的引信（Java 1.21.4 口径，单位 = 游戏刻）：与 TNT 方块相同 80 刻（4 秒），到时以 tnt_power 爆炸；零包 0 = 点不燃。出处 Minecraft Wiki「Minecart with TNT」，见事实表 FR13",
+  "tnt_minecart_fuse_ticks": 80,
   "_source_dispenser_behaviors": "发射器行为表（Java 1.21.4 口径；Dispenser · 3948907 的行为表，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FC11）：有序数组，引擎按顺序找第一条匹配且动作成立的行。每行 {match: 物品 id 或 #标签, action: 引擎动作, …参数}，或 {match, actions: [按序试的几个动作]}。动作词表：launch_projectile（entity；speed / damage 是 rule 键名；rules 把 rule 值写进实体数据；carry 把物品数据里的键带给实体）、place_block（block；wear 用耐久；needs_support 脚下要有整块）、prime_block（面前的 block 换成带引信的 entity，fuse 是 rule 键名；wear）、spawn_primed（物品变成带引信的 entity）、spawn_entity（entity；on_tag：面前是带该标签的方块才生成）、place_fluid（fluid；leaves 留下的物品）、take_fluid（fluids：流体源 id → 装满后的物品）。没有登记的物品按投掷器方式丢出。vanilla 只登记包里已有对应实体或动作的行：雪球、蛋、末影珍珠、烟花、烈焰粉、船、盔甲架、刷怪蛋没有对应实体，骨粉、剪刀、玻璃瓶、马铠、鞍、地毯、头颅这类要对实体或别的方块起作用的行还没有承接的动作，都不登记",
   "dispenser_behaviors": [
     {"match": "#minecraft:arrows", "action": "launch_projectile", "entity": "minecraft:arrow", "speed": "arrow_speed", "damage": "arrow_damage"},
@@ -914,6 +953,10 @@
     {"match": "minecraft:water_bucket", "action": "place_fluid", "fluid": "minecraft:water", "leaves": "minecraft:bucket"},
     {"match": "minecraft:lava_bucket", "action": "place_fluid", "fluid": "minecraft:lava", "leaves": "minecraft:bucket"},
     {"match": "minecraft:minecart", "action": "spawn_entity", "entity": "minecraft:minecart", "on_tag": "#minecraft:rails"},
+    {"match": "minecraft:chest_minecart", "action": "spawn_entity", "entity": "minecraft:chest_minecart", "on_tag": "#minecraft:rails"},
+    {"match": "minecraft:hopper_minecart", "action": "spawn_entity", "entity": "minecraft:hopper_minecart", "on_tag": "#minecraft:rails"},
+    {"match": "minecraft:furnace_minecart", "action": "spawn_entity", "entity": "minecraft:furnace_minecart", "on_tag": "#minecraft:rails"},
+    {"match": "minecraft:tnt_minecart", "action": "spawn_entity", "entity": "minecraft:tnt_minecart", "on_tag": "#minecraft:rails"},
     {"match": "minecraft:tnt", "action": "spawn_primed", "entity": "minecraft:tnt", "fuse": "tnt_fuse_ticks", "block": "minecraft:tnt"}
   ],
   "_source_hopper_routing": "容器路由表（Java 1.21.4 口径；Hopper · 3933525 的 Container interactions，见事实表 FC8）：键 = 方块 id 或 #标签；值 = {insert: {top | side | bottom: 从这一面推进去能进哪些格}, extract: [下方的漏斗只从这些格抽]}。面的名字按容器算：top = 从上面推进来，side = 从侧面，bottom = 从下面。格的写法：槽位号数组 = 任何物品都能进；{slots: […], items: […]} = 只进 items 里的物品，items 里写物品 id、#标签，或 @fuel（有燃料配方的物品）；也可以写成一个数组，按顺序试。没有列出来的面不放；没有 insert = 各面照旧；没有 extract = 任意格都能抽。漏斗推、漏斗抽、投掷器往容器里转都按它走。熔炉、高炉与烟熏炉（Hopper 页把它们列在同一段）：顶面进原料格（什么都收），侧面只进燃料格且只收燃料，下面的漏斗只抽产物格（FC8）。零包空表",

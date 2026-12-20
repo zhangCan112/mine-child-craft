@@ -4,6 +4,7 @@ const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Redstone := preload("res://mc_engine/internal/redstone_engine.gd")
 const _Piston := preload("res://mc_engine/internal/piston_engine.gd")
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
+const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
@@ -104,7 +105,10 @@ func on_edit(pos: Vector3i, old_st: McBlockState, new_st: McBlockState) -> void:
 			return
 		if _Redstone.reshape_wire(pos):
 			wake(pos)
-	_queue_shapes(pos)
+		_queue_shapes(pos)
+		return
+	if replaced:
+		_queue_shapes(pos)
 
 func _queue_shapes(pos: Vector3i) -> void:
 	if _shape_queue.has(pos):
@@ -119,16 +123,44 @@ func _recompute_shapes() -> void:
 	_shape_order = []
 	_shape_queue.clear()
 	var cells: Dictionary = {}
+	var rail_cells: Dictionary = {}
 	for anchor: Vector3i in order:
 		for p: Vector3i in [anchor, anchor + _DOWN]:
 			cells[p] = true
+		for p: Vector3i in [anchor, anchor + _DOWN, anchor + _UP]:
+			rail_cells[p] = true
 		for off: Vector3i in _HORIZ:
 			for p: Vector3i in [anchor + off, anchor + off + _DOWN, anchor + off + _UP]:
 				cells[p] = true
+				rail_cells[p] = true
 	for p_v: Variant in cells.keys():
 		var p: Vector3i = p_v
 		if _Topo.in_world(p.y) and _Redstone.reshape_wire(p):
 			wake(p)
+	for p_v: Variant in rail_cells.keys():
+		var p: Vector3i = p_v
+		if _Topo.in_world(p.y) and _reshaped_rail(p):
+			wake(p)
+
+func _reshaped_rail(pos: Vector3i) -> bool:
+	var st := _state(pos)
+	if st == null:
+		return false
+	var def := st.def()
+	if def == null or not def.properties.has(&"shape") or rail_kind_of(def) == &"":
+		return false
+	var cur := _shape_of(st)
+	var vals: Array = def.properties[&"shape"]
+	var want := _Shapes.desired_shape(pos, cur, vals.has(&"south_east"), _rail_at)
+	if want == cur or want == &"":
+		return false
+	return _world.edit(pos, st.with({&"shape": String(want)}), &"pack")
+
+func _rail_at(cell: Vector3i) -> McBlockState:
+	var st := _state(cell)
+	if st == null or rail_kind_of(st.def()) == &"":
+		return null
+	return st
 
 func dirty_count() -> int:
 	return _queue.size()
@@ -199,7 +231,7 @@ func process_tick() -> void:
 	_run_timers(now)
 	_scan_step()
 	_tick_active(now)
-	_tick_carts()
+	_tick_carts(now)
 	_tick_touch()
 
 static func push_cart(cart: McEntity, dir: Vector3) -> bool:
@@ -207,10 +239,12 @@ static func push_cart(cart: McEntity, dir: Vector3) -> bool:
 			or cart.def.physics_kind != &"rail" or Mc.world == null:
 		return false
 	var flat := Vector3(dir.x, float(0), dir.z)
-	var info := rail_info(Mc.world.get_block(_Topo.floor_pos(cart.global_position)))
+	var cell := cart_cell(cart.global_position)
+	var info := rail_info(Mc.world.get_block(cell), cell)
 	if not info.is_empty():
 		var axis: Vector3 = info["axis"]
-		flat = axis * (1.0 if flat.dot(axis) >= float(0) else -1.0)
+		if axis.length_squared() > float(0):
+			flat = axis * (1.0 if flat.dot(axis) >= float(0) else -1.0)
 	elif flat.length_squared() > float(0):
 		flat = flat.normalized()
 	else:
@@ -244,17 +278,53 @@ static func rail_kind_of(def: McBlockDef) -> StringName:
 		return &"rail"
 	return &""
 
-static func rail_info(st: McBlockState) -> Dictionary:
+static func rail_info(st: McBlockState, pos = null) -> Dictionary:
 	if st == null or st.is_air() or st.def() == null:
 		return {}
 	var kind := rail_kind_of(st.def())
 	if kind == &"":
 		return {}
-	var axis := Vector3(float(0), float(0), 1.0)
-	if str(st.get_prop(&"axis")) == "x":
-		axis = Vector3(1.0, float(0), float(0))
+	var shape := _shape_of(st)
+	if shape == &"":
+		shape = &"north_south"
+	var out := {"kind": kind, "shape": shape, "axis": _Shapes.axis_of(shape)}
 	var pv: Variant = st.get_prop(&"powered")
-	return {"kind": kind, "axis": axis, "powered": pv is bool and bool(pv)}
+	out["powered"] = pv is bool and bool(pv)
+	if pos is Vector3i:
+		out["start"] = _cart_start(pos, shape)
+	return out
+
+static func _cart_start(pos: Vector3i, shape: StringName) -> Vector3:
+	var out := Vector3.ZERO
+	if Mc.world == null:
+		return out
+	var ends := _Shapes.ends_of(shape)
+	for d: Vector3i in [Vector3i(-1, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, -1), Vector3i(0, 0, 1)]:
+		if not ends.has(d):
+			continue
+		var st := Mc.world.get_block(pos + d)
+		if st != null and st.def() != null and _Redstone._solid_def(st.def()):
+			out = -Vector3(d)
+	return out
+
+static func _shape_of(st: McBlockState) -> StringName:
+	if st == null or st.is_air():
+		return &""
+	var v: Variant = st.get_prop(&"shape")
+	if (v is String or v is StringName) and String(v) != "":
+		return StringName(String(v))
+	return &""
+
+static func cart_cell(pos: Vector3) -> Vector3i:
+	var c0: Vector3i = _Topo.floor_pos(pos)
+	if Mc.world == null:
+		return c0
+	var below := c0 - _UP
+	var st := Mc.world.get_block(below)
+	if st != null and not st.is_air() and rail_kind_of(st.def()) != &"" \
+			and _Shapes.ascent_of(_shape_of(st)) != Vector3i.ZERO:
+		return below
+	return c0
 
 static func facing_dir(st: McBlockState, fallback: StringName = &"north") -> Vector3i:
 	var v: Variant = _DIRS.get(str(st.get_prop(&"facing")), null)
@@ -1032,8 +1102,43 @@ func _occupied(pos: Vector3i) -> bool:
 		McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER).is_empty()
 
 func _rail(pos: Vector3i, st: McBlockState) -> void:
-	if rail_kind_of(st.def()) == &"powered":
-		_set_prop(pos, st, &"powered", _Redstone.is_powered(pos))
+	var kind := rail_kind_of(st.def())
+	if kind != &"powered" and kind != &"activator":
+		return
+	var active := _Redstone.is_powered(pos) or _chain_active(pos, st, kind)
+	_set_prop(pos, st, &"powered", active)
+
+func _chain_active(pos: Vector3i, st: McBlockState, kind: StringName) -> bool:
+	var limit := int(_Rule.value(&"powered_rail_chain"))
+	if limit <= 0:
+		return false
+	var seen := {pos: true}
+	for start in _Shapes.connected_cells(pos, _shape_of(st)):
+		if _chain_from(start, pos, kind, limit, seen):
+			return true
+	return false
+
+func _chain_from(cell: Vector3i, from: Vector3i, kind: StringName, limit: int, seen: Dictionary) -> bool:
+	var cur := cell
+	var prev := from
+	for i in range(limit):
+		if seen.has(cur):
+			return false
+		seen[cur] = true
+		var st := _state(cur)
+		if st == null or rail_kind_of(st.def()) != kind:
+			return false
+		if _Redstone.is_powered(cur):
+			return true
+		var ends := _Shapes.connected_cells(cur, _shape_of(st))
+		if ends.size() != 2:
+			return false
+		var nxt: Vector3i = ends[0] if ends[0] != prev else ends[1]
+		if nxt == prev:
+			return false
+		prev = cur
+		cur = nxt
+	return false
 
 func _container(pos: Vector3i, def: McBlockDef, now: int) -> void:
 	var role := _container_role(def)
@@ -1050,31 +1155,73 @@ func _container(pos: Vector3i, def: McBlockDef, now: int) -> void:
 		_Rails.fire_dispenser(pos, facing_dir(_world.get_block(pos)), role == &"dispenser",
 			_ensure_rng())
 
-func _tick_carts() -> void:
+func _tick_carts(now: int) -> void:
 	var rails_v: Variant = _Rule.value(&"redstone_rails")
 	if not (rails_v is Dictionary) or Mc.entities == null:
 		return
 	var live: Dictionary = {}
-	for ent in Mc.entities.all():
-		if ent == null or not is_instance_valid(ent) or ent.def == null \
-				or ent.def.physics_kind != &"rail":
+	for cart in Mc.entities.all():
+		if cart == null or not is_instance_valid(cart) or cart.def == null \
+				or cart.def.physics_kind != &"rail":
 			continue
-		var cell: Vector3i = _Topo.floor_pos(ent.global_position)
+		var cell := cart_cell(cart.global_position)
+		_Rails.cart_tick(cart, cell)
+		if cart._dead:
+			continue
 		var st := _state(cell)
-		if st == null or rail_kind_of(st.def()) != &"detector":
-			continue
-		live[cell] = true
-		_set_prop(cell, st, &"powered", true)
-	for pos_v: Variant in _detectors.keys():
-		if live.has(pos_v):
-			continue
-		_detectors.erase(pos_v)
+		var kind := &"" if st == null else rail_kind_of(st.def())
+		if kind == &"activator":
+			_activator_cart(cart, bool(st.get_prop(&"powered")))
+		if kind == &"detector":
+			live[cell] = true
+	_detectors_tick(live, now)
+
+func _activator_cart(cart: McEntity, active: bool) -> void:
+	var hopper := String(_Rails.cart_kind(cart.def)) == "hopper"
+	if not active:
+		if hopper:
+			cart.data["enabled"] = true
+		return
+	_eject_rider(cart)
+	if hopper:
+		cart.data["enabled"] = false
+	_Rails.ignite_cart(cart)
+
+func _eject_rider(cart: McEntity) -> void:
+	if not cart.data.has("rider"):
+		return
+	var rider_v: Variant = cart.data.get("rider")
+	if is_instance_valid(rider_v):
+		if rider_v is McPlayer:
+			(rider_v as McPlayer).dismount()
+			return
+		if rider_v is Node3D:
+			(rider_v as Node3D).global_position = cart.global_position + Vector3(1.0, float(0), float(0))
+	cart.data.erase("rider")
+	cart.data.erase("ride_drive")
+	cart.data.erase("ride_yaw")
+
+func _detectors_tick(live: Dictionary, now: int) -> void:
+	var hold := maxi(int(_Rule.value(&"detector_rail_hold_ticks")), 0)
+	for pos_v: Variant in live.keys():
 		var pos: Vector3i = pos_v
+		if _detectors.has(pos):
+			continue
+		_detectors[pos] = now + hold
+		var st := _state(pos)
+		if st != null:
+			_set_prop(pos, st, &"powered", true)
+	for pos_v: Variant in _detectors.keys():
+		var pos: Vector3i = pos_v
+		if now < int(_detectors[pos]):
+			continue
+		if live.has(pos):
+			_detectors[pos] = now + hold
+			continue
+		_detectors.erase(pos)
 		var st := _state(pos)
 		if st != null and rail_kind_of(st.def()) == &"detector":
 			_set_prop(pos, st, &"powered", false)
-	for pos_v: Variant in live.keys():
-		_detectors[pos_v] = true
 
 func _ensure_rng() -> RandomNumberGenerator:
 	if _rng == null:

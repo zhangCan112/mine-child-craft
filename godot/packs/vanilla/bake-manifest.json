@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-18T12:15:00.433Z",
+  "generated_at": "2026-12-20T11:26:03.160Z",
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
-    "blocks/vanilla_blocks.json": "2d3419a91ed029971188b7ddc7ebac02b4b6e39c",
-    "items/vanilla_items.json": "4a0d497eb760b9f0bcb5572d79036154651c9415",
-    "rules/rules.json": "f54a316ad94c33039778d5482daee3c875998fd2",
+    "blocks/vanilla_blocks.json": "a5c83080755b16cfdfe6c5b9c52f672feb8f3e2e",
+    "items/vanilla_items.json": "ea988bf866a22223da3e048159d1d13bf004b003",
+    "rules/rules.json": "33efa4c8fb84ae21823b80ce0fbf1a255b298d8a",
     "manifest.json": "6aebd0232cdeca143e5a6bd921857dc0e771b16c",
-    "recipes/vanilla_recipes.json": "bf32c579df51e1ea1b97fb46d49597f75fcb4a92",
+    "recipes/vanilla_recipes.json": "3703f8675e738c2fcee50d22b7fe9d23a418e521",
     "tags/vanilla_item_tags.json": "fd3fed91bc80bdd191910fdc099845914b0a0eb4",
     "lang/zh_cn.po": "16f6afa888a724f838f8ddb74d0728303a390341",
     "font/mc_ascii.fnt": "1832bd6850d36ed83491133caabffae3bb13cbff",

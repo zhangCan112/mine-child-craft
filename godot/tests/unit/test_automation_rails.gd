@@ -1,6 +1,7 @@
 extends GutTest
 
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
+const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
@@ -27,6 +28,12 @@ const BOOM_ID: StringName = &"test:boom"
 const BOOM_ENT_ID: StringName = &"test:boom_ent"
 const CART_ID: StringName = &"test:cart"
 const CART_ENT_ID: StringName = &"test:cart_ent"
+const CART_RAIL_ID: StringName = &"test:cart_rail"
+const CART_POS := Vector3(4.5, 2, 4.5)
+const CART_CELL := Vector3i(4, 2, 4)
+const NORTH := Vector3i(0, 0, -1)
+const SOUTH := Vector3i(0, 0, 1)
+const WEST := Vector3i(-1, 0, 0)
 const TRACK_ID: StringName = &"test:track"
 const TRACK_TAG: StringName = &"test:track_tag"
 const PELLET_ID: StringName = &"test:pellet"
@@ -620,37 +627,366 @@ func test_dropper_moves_to_container_and_throws() -> void:
 		assert_almost_eq(dropped.velocity.x, 10.0, 0.001, "沿 dir 推出（0.5 × 20 格/秒）")
 
 
-func test_minecart_powered_brake_detector_and_curve() -> void:
+func test_minecart_powered_brake_detector_and_straight() -> void:
 	_set_rules({"rail_max_speed": 0.4, "rail_boost_accel": 0.06})
 	var res: Dictionary = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.2, 0, 0),
-		&"powered", Vector3(1, 0, 0), true)
+		&"powered", &"east_west", true)
 	assert_true(bool(res.on_rail), "充能轨在轨")
 	assert_almost_eq((res.vel as Vector3).x, 0.26, 0.0001, "通电沿切向加速 +boost")
 	var vel: Vector3 = res.vel
 	for i in range(8):
-		res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), vel, &"powered", Vector3(1, 0, 0), true)
+		res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), vel, &"powered", &"east_west", true)
 		vel = res.vel
 	assert_almost_eq(vel.x, 0.4, 0.0001, "钳速至 rail_max_speed")
 	assert_eq(int(res.detector_signal), 0, "充能轨无信号")
-	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3.ZERO, &"powered", Vector3(1, 0, 0), true)
+	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3.ZERO, &"powered", &"east_west", true)
 	assert_almost_eq((res.vel as Vector3).x, 0.06, 0.0001, "静止给启动初速")
 	var brake: Dictionary = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.4, 0, 0),
-		&"powered", Vector3(1, 0, 0), false)
+		&"powered", &"east_west", false)
 	assert_almost_eq((brake.vel as Vector3).x, 0.2, 0.0001, "断电制动 ×0.5")
-	brake = _Rails.step_minecart(Vector3(4.5, 2, 4.5), brake.vel, &"powered", Vector3(1, 0, 0), false)
+	brake = _Rails.step_minecart(Vector3(4.5, 2, 4.5), brake.vel, &"powered", &"east_west", false)
 	assert_almost_eq((brake.vel as Vector3).x, 0.1, 0.0001, "继续制动")
-	brake = _Rails.step_minecart(Vector3(4.5, 2, 4.5), brake.vel, &"powered", Vector3(1, 0, 0), false)
+	brake = _Rails.step_minecart(Vector3(4.5, 2, 4.5), brake.vel, &"powered", &"east_west", false)
 	assert_true((brake.vel as Vector3) == Vector3.ZERO, "三步停稳归零")
 	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.3, 0, 0), &"detector",
-		Vector3(1, 0, 0), false)
+		&"east_west", false)
 	assert_eq(int(res.detector_signal), 15, "探测轨输出信号 15")
 	assert_almost_eq((res.vel as Vector3).x, 0.3, 0.0001, "探测轨保持速度")
 	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.3, 0, 0.3), &"rail",
-		Vector3(0, 0, 1), false)
+		&"north_south", false)
 	var turned: Vector3 = res.vel
-	assert_almost_eq(turned.x, 0, 0.0001, "弯轨清掉旧轴分量")
-	assert_almost_eq(turned.z, 0.3, 0.0001, "弯轨沿新切向保留速度")
+	assert_almost_eq(turned.x, 0, 0.0001, "直轨清掉轴向以外的分量")
+	assert_almost_eq(turned.z, 0.3, 0.0001, "直轨沿轴向保留速度")
 	assert_true(bool(res.on_rail), "普通轨在轨")
+	assert_eq(res.asc, Vector3.ZERO, "直轨没有坡度")
+
+
+func test_minecart_curve_turns_at_cell_center() -> void:
+	_set_rules({"rail_max_speed": 0.4, "rail_boost_accel": 0.06})
+	var mid := Vector3(4.5, 2, 4.5)
+	var east := Vector3(0.3, 0, 0)
+	var north := Vector3(0, 0, -0.3)
+	var res: Dictionary = _Rails.step_minecart(Vector3(4.5, 2, 4.95), north, &"rail", &"south_east", false)
+	assert_true(bool(res.on_rail), "弯道在轨")
+	assert_true((res.vel as Vector3) == north, "到格心前沿原方向走")
+	res = _Rails.step_minecart(Vector3(4.5, 2, 4.9), north, &"rail", &"south_east", false)
+	assert_true((res.vel as Vector3) == north, "离格心还有 0.4：整格沿原方向")
+	res = _Rails.step_minecart(Vector3(4.5, 2, 4.7), north, &"rail", &"south_east", false)
+	assert_almost_eq((res.vel as Vector3).z, -0.2, 0.0001, "这一刻越过的 0.2 格沿原方向")
+	assert_almost_eq((res.vel as Vector3).x, 0.1, 0.0001, "剩下的 0.1 格转到东边")
+	res = _Rails.step_minecart(mid, north, &"rail", &"south_east", false)
+	assert_almost_eq((res.vel as Vector3).x, 0.3, 0.0001, "到格心拐弯：从南边来 → 向东")
+	assert_almost_eq((res.vel as Vector3).z, 0, 0.0001, "旧轴清零")
+	res = _Rails.step_minecart(Vector3(4.6, 2, 4.5), east, &"rail", &"south_east", false)
+	assert_true((res.vel as Vector3) == east, "拐过去之后顺着腿走，不再拐回来")
+	res = _Rails.step_minecart(mid, Vector3(-0.3, 0, 0), &"rail", &"south_east", false)
+	assert_almost_eq((res.vel as Vector3).x, 0, 0.0001, "从东边来 → 向南")
+	assert_almost_eq((res.vel as Vector3).z, 0.3, 0.0001, "旧轴清零")
+	res = _Rails.step_minecart(Vector3(4.4, 2, 4.5), east, &"rail", &"south_east", false)
+	assert_true((res.vel as Vector3) == east, "从弯道背面（西边）来 → 直行穿过")
+	res = _Rails.step_minecart(mid, east, &"rail", &"south_east", false)
+	assert_true((res.vel as Vector3) == east, "背面穿过：格心处也不拐")
+	res = _Rails.step_minecart(mid, east, &"rail", &"south_west", false)
+	assert_almost_eq((res.vel as Vector3).z, 0.3, 0.0001, "south_west 从西边来 → 向南")
+	assert_almost_eq((res.vel as Vector3).x, 0, 0.0001, "旧轴清零")
+	res = _Rails.step_minecart(mid, east, &"rail", &"north_west", false)
+	assert_almost_eq((res.vel as Vector3).z, -0.3, 0.0001, "north_west 从西边来 → 向北")
+	res = _Rails.step_minecart(mid, east, &"rail", &"north_east", false)
+	assert_true((res.vel as Vector3) == east, "north_east 的背面也在西边 → 直行穿过")
+	res = _Rails.step_minecart(mid, Vector3(0, 0, 0.3), &"rail", &"north_west", false)
+	assert_almost_eq((res.vel as Vector3).x, -0.3, 0.0001, "north_west 从北边来 → 向西")
+	assert_almost_eq((res.vel as Vector3).z, 0, 0.0001, "旧轴清零")
+	res = _Rails.step_minecart(mid, north, &"rail", &"north_west", false)
+	assert_true((res.vel as Vector3) == north, "north_west 从南边（背面）来 → 直行穿过")
+	res = _Rails.step_minecart(mid, Vector3(0.5, 0, 0), &"rail", &"south_west", false)
+	assert_almost_eq((res.vel as Vector3).length(), 0.4, 0.0001, "弯道也钳速至 rail_max_speed")
+	res = _Rails.step_minecart(mid, Vector3.ZERO, &"rail", &"south_east", false)
+	assert_true((res.vel as Vector3) == Vector3.ZERO, "弯道上静止的车不动")
+
+
+func test_minecart_slope_keeps_speed_and_brakes() -> void:
+	_set_rules({"rail_max_speed": 0.4, "rail_boost_accel": 0.06, "furnace_minecart_speed": 0.2})
+	var res: Dictionary = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(0.3, 0, 0),
+		&"rail", &"ascending_east", false)
+	assert_true(bool(res.on_rail), "斜坡在轨")
+	assert_eq(res.asc, Vector3(1, 0, 0), "ascending_east 报上行方向")
+	assert_almost_eq((res.vel as Vector3).x, 0.3, 0.0001, "上坡水平速度不减")
+	res = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(-0.3, 0, 0), &"rail",
+		&"ascending_east", false)
+	assert_eq(res.asc, Vector3(1, 0, 0), "下坡时坡度方向不变")
+	assert_almost_eq((res.vel as Vector3).x, -0.3, 0.0001, "下坡水平速度不变")
+	res = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(0.3, 0, 0), &"powered",
+		&"ascending_east", true)
+	assert_almost_eq((res.vel as Vector3).x, 0.36, 0.0001, "斜坡上的充能轨照常加速")
+	assert_eq(res.asc, Vector3(1, 0, 0), "加速时仍在斜坡上")
+	var brake: Dictionary = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(0.2, 0, 0),
+		&"powered", &"ascending_east", false)
+	assert_almost_eq((brake.vel as Vector3).x, 0.1, 0.0001, "斜坡上断电的充能轨刹停 ×0.5")
+	brake = _Rails.step_minecart(Vector3(4.8, 2, 4.5), brake.vel, &"powered", &"ascending_east", false)
+	assert_true((brake.vel as Vector3) == Vector3.ZERO, "两步归零")
+	brake = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(0.2, 0, 0), &"powered",
+		&"ascending_east", false, {"furnace": 0.2, "facing": Vector3(1, 0, 0)})
+	assert_almost_eq((brake.vel as Vector3).x, 0.2, 0.0001, "动力矿车过断电充能轨不减速")
+	res = _Rails.step_minecart(Vector3(4.8, 2, 4.5), Vector3(0.3, 0, 0), &"rail",
+		&"ascending_north", false)
+	assert_eq(res.asc, Vector3(0, 0, -1), "ascending_north 报上行方向")
+	assert_almost_eq((res.vel as Vector3).x, 0, 0.0001, "南北坡约束到 z 轴")
+	assert_almost_eq((res.vel as Vector3).z, 0, 0.0001, "x 分量清零")
+
+
+func test_minecart_start_direction_away_from_block() -> void:
+	_set_rules({"rail_max_speed": 0.4, "rail_boost_accel": 0.06})
+	var res: Dictionary = _Rails.step_minecart(CART_POS, Vector3.ZERO, &"powered",
+		&"east_west", true, {"start": Vector3(1, 0, 0)})
+	assert_almost_eq((res.vel as Vector3).x, 0.06, 0.0001, "start 朝东 → 向东起")
+	res = _Rails.step_minecart(CART_POS, Vector3.ZERO, &"powered",
+		&"east_west", true, {"start": Vector3(-1, 0, 0)})
+	assert_almost_eq((res.vel as Vector3).x, -0.06, 0.0001, "start 朝西 → 向西起")
+	res = _Rails.step_minecart(CART_POS, Vector3.ZERO, &"powered",
+		&"north_south", true, {"start": Vector3(0, 0, -1)})
+	assert_almost_eq((res.vel as Vector3).z, -0.06, 0.0001, "start 朝北 → 向北起")
+	res = _Rails.step_minecart(CART_POS, Vector3.ZERO, &"powered",
+		&"east_west", true, {"start": Vector3(0, 0, 1)})
+	assert_almost_eq((res.vel as Vector3).x, 0.06, 0.0001, "start 不在轨道轴上 → 取正方向")
+	res = _Rails.step_minecart(CART_POS, Vector3.ZERO, &"powered",
+		&"east_west", false)
+	assert_true((res.vel as Vector3) == Vector3.ZERO, "断电时静止的车不起动")
+	res = _Rails.step_minecart(CART_POS, Vector3(-0.2, 0, 0), &"powered",
+		&"east_west", true, {"start": Vector3(1, 0, 0)})
+	assert_almost_eq((res.vel as Vector3).x, -0.26, 0.0001, "已在运动的车沿原方向加速，不看 start")
+
+
+func test_rail_shape_names_and_geometry() -> void:
+	assert_eq(_strs(_Shapes.ends_of(&"east_west")), "[(1, 0, 0), (-1, 0, 0)]", "east_west 的两端")
+	assert_eq(_strs(_Shapes.ends_of(&"south_east")), "[(0, 0, 1), (1, 0, 0)]", "south_east 的两端")
+	assert_eq(_strs(_Shapes.ends_of(&"ascending_north")), "[(0, 0, 1), (0, 0, -1)]", "斜坡两端同轴")
+	assert_eq(_Shapes.ends_of(&"bogus").size(), 0, "不认识的形状没有两端")
+	assert_eq(_Shapes.ascent_of(&"ascending_north"), NORTH, "ascending_north 朝北上行")
+	assert_eq(_Shapes.ascent_of(&"ascending_south"), SOUTH, "ascending_south 朝南上行")
+	assert_eq(_Shapes.ascent_of(&"east_west"), Vector3i.ZERO, "平轨没有上行方向")
+	assert_true(_Shapes.is_curve(&"north_west"), "north_west 是弯道")
+	assert_true(_Shapes.is_curve(&"south_east"), "south_east 是弯道")
+	assert_false(_Shapes.is_curve(&"ascending_west"), "斜坡不是弯道")
+	assert_false(_Shapes.is_curve(&"north_south"), "直轨不是弯道")
+	assert_eq(_Shapes.axis_of(&"ascending_south"), Vector3(0, 0, 1), "ascending_south 沿 z 轴")
+	assert_eq(_Shapes.axis_of(&"east_west"), Vector3(1, 0, 0), "east_west 沿 x 轴")
+	assert_eq(_Shapes.axis_of(&"south_west"), Vector3.ZERO, "弯道没有单一轴向")
+	assert_eq(_strs(_Shapes.connected_cells(CART_CELL, &"ascending_east")), "[(3, 2, 4), (5, 3, 4)]",
+		"斜坡的低端在同层、高端在上一层")
+	assert_eq(_strs(_Shapes.connected_cells(CART_CELL, &"north_west")), "[(4, 2, 3), (3, 2, 4)]",
+		"弯道连到两条腿")
+	assert_almost_eq(_Shapes.climb_at(Vector3(4.25, 2, 4.5), CART_CELL, EAST), 0.25, 0.0001, "东行坡西低")
+	assert_almost_eq(_Shapes.climb_at(Vector3(4.25, 2, 4.5), CART_CELL, WEST), 0.75, 0.0001, "西行坡西高")
+	assert_almost_eq(_Shapes.climb_at(Vector3(4.5, 2, 4.75), CART_CELL, SOUTH), 0.75, 0.0001, "南行坡南高")
+	assert_almost_eq(_Shapes.climb_at(Vector3(4.5, 2, 4.75), CART_CELL, NORTH), 0.25, 0.0001, "北行坡北低")
+	assert_almost_eq(_Shapes.climb_at(Vector3(3.5, 2, 4.5), CART_CELL, EAST), 0.0, 0.0001, "西边出了格钳到 0")
+	assert_almost_eq(_Shapes.climb_at(Vector3(5.5, 2, 4.5), CART_CELL, EAST), 1.0, 0.0001, "东边出了格钳到 1")
+	assert_almost_eq(_Shapes.climb_at(Vector3(4.5, 2, 4.5), CART_CELL, Vector3i.ZERO), 0.5, 0.0001,
+		"平轨不抬升")
+
+
+func test_rail_shape_follows_neighbors() -> void:
+	var p := Vector3i(4, 2, 4)
+	var up := UP
+	var down := DOWN
+	var none := _rail_set([])
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true, none), &"east_west", "没有邻轨保持原状")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + EAST])), &"east_west",
+		"东边一段 → 东西向")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true, _rail_set([p + NORTH])), &"north_south",
+		"北边一段 → 南北向")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + EAST, p + WEST])),
+		&"east_west", "东西都有 → 直线")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true, _rail_set([p + NORTH, p + SOUTH])),
+		&"north_south", "南北都有 → 直线")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + EAST, p + SOUTH])),
+		&"south_east", "东 + 南 → 南东弯")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + WEST, p + SOUTH])),
+		&"south_west", "西 + 南 → 南西弯")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + WEST, p + NORTH])),
+		&"north_west", "西 + 北 → 北西弯")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + EAST, p + NORTH])),
+		&"north_east", "东 + 北 → 北东弯")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true,
+		_rail_set([p + EAST, p + WEST, p + SOUTH])), &"south_east", "三向 T 字口取南东")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true,
+		_rail_set([p + NORTH, p + EAST, p + WEST])), &"north_east", "三向 T 字口没有南边取北东")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true,
+		_rail_set([p + NORTH, p + SOUTH, p + EAST, p + WEST])), &"south_east", "四岔口弯向南到东")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true, _rail_set([p + WEST, p + EAST + up])),
+		&"ascending_east", "东边高一层 → 向东上行")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true, _rail_set([p + EAST, p + WEST + up])),
+		&"ascending_west", "西边高一层 → 向西上行")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + EAST + up])),
+		&"ascending_east", "只有东边上一层有轨也成坡")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", true,
+		_rail_set([p + WEST + up, p + EAST + up])), &"ascending_west", "两边都高：偏好西")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true,
+		_rail_set([p + NORTH, p + SOUTH + up])), &"ascending_south", "南边高一层 → 向南上行")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true,
+		_rail_set([p + NORTH + up, p + SOUTH])), &"ascending_north", "北边高一层 → 向北上行")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", true, _rail_set([p + SOUTH + down])),
+		&"north_south", "南边低一层只是邻轨，不成坡")
+	var cross := _rail_set([p + EAST, p + SOUTH])
+	assert_eq(_Shapes.desired_shape(p, &"east_west", false, cross), &"east_west",
+		"直线铁轨取当前轴：东西向")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", false, cross), &"north_south",
+		"直线铁轨取当前轴：南北向")
+	assert_eq(_Shapes.desired_shape(p, &"ascending_east", false, cross), &"east_west",
+		"当前是坡也按它的轴")
+	assert_eq(_Shapes.desired_shape(p, &"south_east", false, cross), &"east_west",
+		"当前没有单一轴向时按西东南北取一个")
+	assert_eq(_Shapes.desired_shape(p, &"north_south", false,
+		_rail_set([p + NORTH, p + SOUTH, p + EAST + up])), &"north_south",
+		"直线铁轨在 T 字口取当前轴，不被旁边的坡带走")
+	assert_eq(_Shapes.desired_shape(p, &"east_west", false,
+		_rail_set([p + NORTH, p + SOUTH, p + EAST + up])), &"ascending_east",
+		"直线铁轨的当前轴上有坡就成坡")
+
+
+func test_minecart_kinds_containers_and_drag_from_rules() -> void:
+	_set_rules({"redstone_minecarts": {String(CART_RAIL_ID): {"kind": "chest"}},
+		"entity_containers": {String(CART_RAIL_ID): {"size": 27, "screen": "chest"}},
+		"minecart_drag": {"keep": 0.98, "per_level": 0.001}, "redstone_max_power": 15})
+	var cart := _spawn_cart(CART_POS)
+	assert_not_null(cart, "生成轨道实体")
+	if cart == null:
+		return
+	assert_eq(_Rails.cart_kind(cart.def), &"chest", "种类来自 redstone_minecarts")
+	assert_eq(String(_Rails.container_spec(cart).get("screen", "")), "chest", "屏幕来自 entity_containers")
+	assert_false(cart.data.has("container"), "用到才建容器")
+	var inv := _Rails.cart_container(cart)
+	assert_not_null(inv, "有容器表 → 建容器")
+	if inv == null:
+		return
+	assert_eq(inv.size, 27, "运输矿车 27 格")
+	assert_true(cart.data.get("container") == inv, "容器存在实体数据里")
+	assert_true(_Rails.cart_container(cart) == inv, "再取是同一个")
+	assert_almost_eq(_Rails.cart_drag(cart), 0.995, 0.0001, "空车动量保留 0.98 + 0.001 × 15")
+	var full := McStack.new()
+	full.item_id = STUFF_ID
+	full.count = 64
+	for i in range(27):
+		inv.set_slot(i, full)
+	assert_almost_eq(_Rails.cart_drag(cart), 0.98, 0.0001, "满车 0.98")
+	_set_rules({"redstone_minecarts": {String(CART_RAIL_ID): {"kind": "plain"}}})
+	assert_eq(_Rails.cart_kind(cart.def), &"plain", "普通矿车")
+	assert_almost_eq(_Rails.cart_drag(cart), 1.0, 0.0001, "普通矿车不额外减速")
+	assert_eq(String(_Rails.container_spec(cart).get("size", "无")), "无", "没有容器表就没有容器")
+
+
+func test_minecart_hopper_tnt_furnace_ticks() -> void:
+	_set_rules({"redstone_minecarts": {String(CART_RAIL_ID): {"kind": "hopper"}},
+		"entity_containers": {String(CART_RAIL_ID): {"size": 5}}, "hopper_minecart_rate": 1})
+	var cart := _spawn_cart(CART_POS)
+	assert_not_null(cart, "生成漏斗矿车")
+	if cart == null:
+		return
+	_place(ABOVE_POS, CHEST_ID)
+	_fill(ABOVE_POS, 0, STUFF_ID, 3)
+	var inv := _Rails.cart_container(cart)
+	assert_not_null(inv, "漏斗矿车有容器")
+	if inv == null:
+		return
+	assert_eq(inv.size, 5, "漏斗矿车 5 格")
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(inv.get_slot(0).count, 1, "每刻从上方容器抽 1 件")
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(inv.get_slot(0).count, 2, "再抽 1 件")
+	assert_eq(Mc.world.get_container(ABOVE_POS).get_slot(0).count, 1, "上箱剩 1")
+	cart.data["enabled"] = false
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(Mc.world.get_container(ABOVE_POS).get_slot(0).count, 1, "停用的漏斗矿车不抽")
+	cart.data["enabled"] = true
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_true(Mc.world.get_container(ABOVE_POS).get_slot(0).is_empty(), "恢复后抽走最后一件")
+	cart.data["damage"] = 3
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(int(cart.data["damage"]), 2, "伤害累计每刻 −1")
+	_Rails.ignite_cart(cart)
+	assert_false(cart.data.has("fuse"), "漏斗矿车点不燃")
+	_set_rules({"redstone_minecarts": {String(CART_RAIL_ID): {"kind": "tnt"}},
+		"tnt_minecart_fuse_ticks": 3, "tnt_power": 0})
+	var bomb := _spawn_cart(CART_POS)
+	assert_not_null(bomb, "生成 TNT 矿车")
+	if bomb == null:
+		return
+	_Rails.ignite_cart(bomb)
+	assert_eq(int(bomb.data.get("fuse", -1)), 3, "点燃写入 rule 的引信")
+	_Rails.ignite_cart(bomb)
+	assert_eq(int(bomb.data.get("fuse", -1)), 3, "已点燃不重置")
+	_Rails.cart_tick(bomb, CART_CELL)
+	_Rails.cart_tick(bomb, CART_CELL)
+	assert_eq(int(bomb.data.get("fuse", -1)), 1, "引信每刻 −1")
+	assert_false(bomb.is_queued_for_deletion(), "引信未尽车还在")
+	_Rails.cart_tick(bomb, CART_CELL)
+	assert_true(bomb.is_queued_for_deletion(), "引信烧完车消失")
+	assert_eq(_entity_count(CART_RAIL_ID), 1, "从实体表移除")
+	_set_rules({"redstone_minecarts": {String(CART_RAIL_ID): {"kind": "furnace"}}})
+	var engine := _spawn_cart(CART_POS)
+	assert_not_null(engine, "生成动力矿车")
+	if engine == null:
+		return
+	engine.data["fuel"] = 2
+	var ahead := _spawn_cart(CART_POS + Vector3(0.8, 0, 0))
+	var behind := _spawn_cart(CART_POS + Vector3(-0.8, 0, 0))
+	var far := _spawn_cart(CART_POS + Vector3(2, 0, 0))
+	engine.velocity = Vector3(4, 0, 0)
+	_Rails.cart_tick(engine, CART_CELL)
+	assert_eq(int(engine.data["fuel"]), 1, "燃料每刻 −1")
+	assert_true(ahead.data.get("ride_drive") == Vector3(0.2, 0, 0), "推动前方的车")
+	assert_false(behind.data.has("ride_drive"), "不拉后方的车")
+	assert_false(far.data.has("ride_drive"), "1 格外的车不推")
+	engine.data["fuel"] = 1
+	engine.velocity = Vector3(-4, 0, 0)
+	_Rails.cart_tick(engine, CART_CELL)
+	assert_false(int(engine.data.get("fuel", 0)) > 0, "燃料烧完")
+	ahead.data.erase("ride_drive")
+	_Rails.cart_tick(engine, CART_CELL)
+	assert_false(ahead.data.has("ride_drive"), "没有燃料就不推")
+
+
+func test_zero_pack_minecarts_silent() -> void:
+	var cart := _spawn_cart(CART_POS)
+	assert_not_null(cart, "零包也能生成 physics_kind = rail 的实体")
+	if cart == null:
+		return
+	assert_eq(_Rails.cart_kind(cart.def), &"", "零包没有矿车种类表")
+	assert_true(_Rails.container_spec(cart).is_empty(), "零包没有实体容器表")
+	assert_null(_Rails.cart_container(cart), "零包矿车没有容器")
+	assert_false(cart.data.has("container"), "零包不建容器")
+	assert_almost_eq(_Rails.cart_drag(cart), 1.0, 0.0001, "零包没有阻力表")
+	cart.data["damage"] = 3
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(int(cart.data["damage"]), 2, "伤害衰减与包无关")
+	_Rails.ignite_cart(cart)
+	assert_false(cart.data.has("fuse"), "零包点不燃")
+	cart.data["fuel"] = 5
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_eq(int(cart.data["fuel"]), 5, "零包没有种类表：不耗燃料")
+	cart.data["fuse"] = 2
+	_Rails.cart_tick(cart, CART_CELL)
+	assert_false(cart.is_queued_for_deletion(), "零包没有种类表：引信不走")
+	assert_null(Mc.world.get_container(CART_CELL), "零包该格没有容器方块也没有容器实体")
+	var res: Dictionary = _Rails.step_minecart(CART_POS, Vector3(0.3, 0, 0), &"rail", &"south_east", false)
+	assert_false(bool(res.on_rail), "零包弯道不在轨")
+	assert_true((res.vel as Vector3) == Vector3(0.3, 0, 0), "零包弯道返回原速")
+
+
+func _spawn_cart(pos: Vector3) -> McEntity:
+	return Mc.entities.spawn(CART_RAIL_ID, pos, {})
+
+
+func _rail_set(cells: Array) -> Callable:
+	return func(c: Vector3i) -> Variant:
+		return true if cells.has(c) else null
+
+
+func _strs(items: Array) -> String:
+	var out: Array[String] = []
+	for v: Variant in items:
+		out.append(str(v))
+	return "[" + ", ".join(out) + "]"
 
 
 func test_zero_pack_silent() -> void:
@@ -666,10 +1002,14 @@ func test_zero_pack_silent() -> void:
 	res = _Rails.tick_hopper(HOPPER_POS, EAST, true, 100)
 	assert_true(bool(res.locked), "零包仍响应红石锁止")
 	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.3, 0, 0), &"powered",
-		Vector3(1, 0, 0), true)
+		&"east_west", true)
 	assert_true((res.vel as Vector3) == Vector3(0.3, 0, 0), "零包铁轨返回原速")
 	assert_eq(int(res.detector_signal), 0, "零包探测轨无信号")
 	assert_false(bool(res.on_rail), "零包不在轨")
+	res = _Rails.step_minecart(Vector3(4.5, 2, 4.5), Vector3(0.3, 0, 0), &"powered",
+		&"ascending_east", true, {"start": Vector3(-1, 0, 0)})
+	assert_false(bool(res.on_rail), "零包斜坡不在轨")
+	assert_true((res.vel as Vector3) == Vector3(0.3, 0, 0), "零包斜坡返回原速")
 	_set_rules({"hopper_cooldown_ticks": 8, "dispenser_behaviors": []})
 	_place(OVEN_TOP_HOPPER, HOPPER_ID)
 	_place(OVEN_POS, OVEN_ID)
@@ -851,6 +1191,11 @@ func _register_pack() -> void:
 	cart.kind = &"mob"
 	cart.physics_kind = &"static"
 	Mc.entities.register(cart)
+	var rail_cart := McEntityDef.new()
+	rail_cart.id = CART_RAIL_ID
+	rail_cart.kind = &"mob"
+	rail_cart.physics_kind = &"rail"
+	Mc.entities.register(rail_cart)
 	Mc.entities._end_pack()
 	Mc.packs._loading_id = &""
 

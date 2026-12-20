@@ -715,6 +715,11 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 		return []
 	if e.def.id == &"minecraft:slime" or e.def.id == &"minecraft:slime_medium":
 		return []
+	var rule_cb := Mc.hooks.get_hook(&"rule")
+	var kinds_v: Variant = rule_cb.call(&"redstone_minecarts", {}) if rule_cb.is_valid() else {}
+	if e.def.physics_kind == &"rail" and kinds_v is Dictionary \
+			and (kinds_v as Dictionary).has(String(e.def.id)):
+		return _cart_drops(e)
 	var entries := _entity_loot_table(String(e.def.id))
 	var sheared := e.def.id == &"minecraft:sheep" \
 		and bool(e.data.get("sheared", false))
@@ -743,6 +748,19 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 		if not Mc.items.has(id):
 			continue
 		out.append(Mc.items.stack(id, n))
+	return out
+
+func _cart_drops(e: McEntity) -> Array:
+	var out: Array = []
+	if Mc.items.has(e.def.id):
+		out.append(Mc.items.stack(e.def.id, 1))
+	var inv_v: Variant = e.data.get("container", null)
+	if is_instance_valid(inv_v) and inv_v is McInventory:
+		var inv := inv_v as McInventory
+		for i in range(inv.size):
+			var s := inv.get_slot(i)
+			if not s.is_empty():
+				out.append(s)
 	return out
 
 func _entity_loot_table(id: String) -> Array:

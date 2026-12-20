@@ -147,12 +147,15 @@ const ROT_TOP_STATES = (base, lit) => ({
   ...Object.fromEntries(ROT_SIDES.map(([f, s]) => [`facing=${f},powered=true`, {top: `${lit}_${s}`}])),
 });
 const RAIL_TOP = (tex) => ({top: tex, side: tex, bottom: tex});
+const RAIL_CURVES = {south_east: 'rail_corner', south_west: 'rail_corner_sw',
+  north_west: 'rail_corner_nw', north_east: 'rail_corner_ne'};
 const RAIL_STATES = (n) => (n === 'rail'
-  ? {'axis=x': RAIL_TOP(`${n}_x`)}
+  ? {'shape=east_west': RAIL_TOP(`${n}_x`),
+    ...Object.fromEntries(Object.entries(RAIL_CURVES).map(([s, t]) => [`shape=${s}`, RAIL_TOP(t)]))}
   : {
     'powered=true': RAIL_TOP(`${n}_on`),
-    'axis=x': RAIL_TOP(`${n}_x`),
-    'axis=x,powered=true': RAIL_TOP(`${n}_on_x`),
+    'shape=east_west': RAIL_TOP(`${n}_x`),
+    'shape=east_west,powered=true': RAIL_TOP(`${n}_on_x`),
   });
 const STATE_FACES = {
   furnace: {'lit=true': {front: 'furnace_front_on'}},
@@ -494,8 +497,8 @@ const rotCell = (img) => {
   return out;
 };
 
-const ROT_TURNS = {rail: ['_x'], powered_rail: ['_x'], powered_rail_on: ['_x'], detector_rail: ['_x'],
-  detector_rail_on: ['_x'], activator_rail: ['_x'], activator_rail_on: ['_x'],
+const ROT_TURNS = {rail: ['_x'], rail_corner: ['_sw', '_nw', '_ne'], powered_rail: ['_x'], powered_rail_on: ['_x'],
+  detector_rail: ['_x'], detector_rail_on: ['_x'], activator_rail: ['_x'], activator_rail_on: ['_x'],
   repeater: ['_e', '_s', '_w'], repeater_on: ['_e', '_s', '_w'],
   comparator: ['_e', '_s', '_w'], comparator_on: ['_e', '_s', '_w']};
 

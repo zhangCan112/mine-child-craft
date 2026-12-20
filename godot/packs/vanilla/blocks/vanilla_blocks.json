@@ -2162,9 +2162,17 @@
   {
     "id": "minecraft:rail",
     "properties": {
-      "axis": [
-        "z",
-        "x"
+      "shape": [
+        "north_south",
+        "east_west",
+        "ascending_east",
+        "ascending_west",
+        "ascending_north",
+        "ascending_south",
+        "south_east",
+        "south_west",
+        "north_west",
+        "north_east"
       ]
     },
     "tags": [
@@ -2190,9 +2198,13 @@
   {
     "id": "minecraft:powered_rail",
     "properties": {
-      "axis": [
-        "z",
-        "x"
+      "shape": [
+        "north_south",
+        "east_west",
+        "ascending_east",
+        "ascending_west",
+        "ascending_north",
+        "ascending_south"
       ],
       "powered": [
         false,
@@ -2222,9 +2234,13 @@
   {
     "id": "minecraft:detector_rail",
     "properties": {
-      "axis": [
-        "z",
-        "x"
+      "shape": [
+        "north_south",
+        "east_west",
+        "ascending_east",
+        "ascending_west",
+        "ascending_north",
+        "ascending_south"
       ],
       "powered": [
         false,
@@ -5135,9 +5151,13 @@
   {
     "id": "minecraft:activator_rail",
     "properties": {
-      "axis": [
-        "z",
-        "x"
+      "shape": [
+        "north_south",
+        "east_west",
+        "ascending_east",
+        "ascending_west",
+        "ascending_north",
+        "ascending_south"
       ],
       "powered": [
         false,

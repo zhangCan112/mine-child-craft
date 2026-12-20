@@ -46,6 +46,7 @@ const SHARED_USER_DIR = new Set([
   'test_boss_fight_live.gd',
   'test_raid_live.gd',
   'test_redstone_live.gd',
+  'test_minecarts.gd',
   'test_spawning_passive.gd',
   'test_tree_fall_visual.gd', 'test_tree_fell_plants.gd', 'test_tree_fell_species.gd',
 ]);
@@ -100,7 +101,7 @@ const BASELINE_SEC = {
   'test_farming_bed_block_data.gd': 6, 'test_mount_breed_tame.gd': 3,
   'test_villager_raid_m5_e2e.gd': 4,
   'test_redstone_engine.gd': 2, 'test_piston_engine.gd': 2, 'test_redstone_live.gd': 12,
-  'test_automation_rails.gd': 2, 'test_vanilla_m6_e2e.gd': 3,
+  'test_automation_rails.gd': 2, 'test_vanilla_m6_e2e.gd': 3, 'test_minecarts.gd': 2,
   'test_dimensions_portals.gd': 14, 'test_elytra_and_bosses.gd': 2,
   'test_advancements_pack_topo.gd': 3, 'test_advancements_live.gd': 3,
   'test_m7_endgame_e2e.gd': 9,

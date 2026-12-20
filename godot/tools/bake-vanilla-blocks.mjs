@@ -51,6 +51,10 @@ const WIRE_BLOCKS = [
   'activator_rail', 'piston_head', 'wither_skeleton_skull',
 ];
 const RAIL_BLOCKS = ['rail', 'powered_rail', 'detector_rail', 'activator_rail'];
+const RAIL_SHAPES = ['north_south', 'east_west', 'ascending_east', 'ascending_west', 'ascending_north',
+  'ascending_south', 'south_east', 'south_west', 'north_west', 'north_east'];
+const RAIL_STRAIGHT = RAIL_SHAPES.slice(0, 6);
+const MINECART_ITEMS = ['minecart', 'chest_minecart', 'hopper_minecart', 'tnt_minecart', 'furnace_minecart'];
 
 const BLOCK_SUBSET = [
   'stone', 'dirt', 'grass_block', 'cobblestone', 'oak_log', 'oak_leaves', 'oak_planks',
@@ -119,7 +123,7 @@ const ITEM_EXTRA = [
   'rail', 'powered_rail', 'detector_rail',
   'netherrack', 'soul_sand', 'nether_bricks', 'end_stone', 'dragon_egg',
   'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate', 'activator_rail',
-  'soul_soil', 'minecart', 'ender_eye', 'elytra', 'firework_rocket', 'end_crystal',
+  'soul_soil', ...MINECART_ITEMS, 'ender_eye', 'elytra', 'firework_rocket', 'end_crystal',
   'wither_skeleton_skull',
   ...STRUCTURE_BLOCK_ITEMS,
 ];
@@ -274,7 +278,7 @@ const PROPERTIES = {
   piston_head: {facing: FACING4, type: ['normal', 'sticky']},
   wither_skeleton_skull: {facing: FACING4},
   ...Object.fromEntries(RAIL_BLOCKS.map((n) => [n,
-    n === 'rail' ? {axis: ['z', 'x']} : {axis: ['z', 'x'], powered: [false, true]}])),
+    n === 'rail' ? {shape: RAIL_SHAPES} : {shape: RAIL_STRAIGHT, powered: [false, true]}])),
 };
 const TINT = new Set([
   'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',

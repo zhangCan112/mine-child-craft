@@ -534,7 +534,7 @@ func test_powered_rail_follows_power_and_minecart_boosts_and_trips_detector() ->
 			id = &"minecraft:powered_rail"
 		elif x == 8:
 			id = &"minecraft:detector_rail"
-		_place(Vector3i(x, 65, 5), id, {&"axis": "x"})
+		_place(Vector3i(x, 65, 5), id, {&"shape": "east_west"})
 	_settle()
 	_ticks(3)
 	for x in range(5, 8):
@@ -559,22 +559,34 @@ func test_powered_rail_follows_power_and_minecart_boosts_and_trips_detector() ->
 	await FX.push_ticks(self, 4)
 	var speed := (cart.global_position.x - x1) / 4.0
 	assert_gt(speed, 0.35, "充能轨加速至 rail_max_speed 附近（%.2f 格每刻）" % speed)
-	var tripped := false
-	for i in range(20):
+	var detector := Vector3i(8, 65, 5)
+	var tripped_at := -1
+	var past_at := -1
+	for i in range(30):
 		await FX.push_ticks(self, 1)
-		if _flag(Vector3i(8, 65, 5), &"powered"):
-			tripped = true
-	assert_true(tripped, "矿车经过探测轨 → 探测轨充能")
-	assert_gt(cart.global_position.x, 9.0, "矿车已驶过探测轨")
-	for i in range(20):
+		if tripped_at < 0 and _flag(detector, &"powered"):
+			tripped_at = i
+		if tripped_at >= 0 and cart.global_position.x > 9.2:
+			past_at = i
+			break
+	assert_gte(tripped_at, 0, "矿车经过探测轨 → 探测轨充能")
+	assert_gte(past_at, 0, "矿车已驶过探测轨")
+	assert_true(_flag(detector, &"powered"), "驶离后的这几刻仍带电（20 刻保持）")
+	var off_at := -1
+	for i in range(past_at + 1, past_at + 30):
 		await FX.push_ticks(self, 1)
-	assert_false(_flag(Vector3i(8, 65, 5), &"powered"), "矿车离开 → 探测轨归零")
+		if not _flag(detector, &"powered"):
+			off_at = i
+			break
+	assert_gt(off_at, -1, "矿车离开后探测轨最终断电")
+	assert_gte(off_at - tripped_at, 19, "信号自首次带电起至少保持 20 刻（实测 %d）" % (off_at - tripped_at))
+	assert_lte(off_at - tripped_at, 21, "保持期满即断电，不多拖（实测 %d）" % (off_at - tripped_at))
 
-func test_minecart_item_places_cart_and_use_pushes() -> void:
+func test_minecart_item_places_cart_and_use_rides() -> void:
 	_begin()
 	Mc.world.fill(Vector3i(4, 64, 6), Vector3i(8, 1, 1), Mc.blocks.state(STONE))
 	for x in range(4, 12):
-		_place(Vector3i(x, 65, 6), &"minecraft:rail", {&"axis": "x"})
+		_place(Vector3i(x, 65, 6), &"minecraft:rail", {&"shape": "east_west"})
 	var p := FX.make_player(self, Vector3(6.5, 66, 9.5))
 	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:minecart", 1))
 	p.inventory.set_slot(1, Mc.items.stack(&"minecraft:minecart", 1))
@@ -612,9 +624,257 @@ func test_minecart_item_places_cart_and_use_pushes() -> void:
 	use_hit.hit_kind = &"entity"
 	use_hit.entity = cart
 	cart.data.erase("ride_drive")
-	assert_true(p._try_use(use_hit), "右键矿车被消费")
-	assert_true(cart.data.has("ride_drive"), "右键矿车 = 推车")
+	assert_true(p._try_use(use_hit), "右键空矿车被消费")
+	assert_true(p.vehicle == cart, "右键空矿车 = 坐进去")
+	assert_true(cart.data.get("rider") == p, "矿车记下骑手")
+	assert_false(cart.data.has("ride_drive"), "入座不等于推车")
 
+func _rail_shape(pos: Vector3i) -> String:
+	var v: Variant = _prop(pos, &"shape")
+	return String(v) if (v is String or v is StringName) else ""
+
+func _lay(pos: Vector3i, id: StringName, props: Dictionary = {}) -> void:
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(id, props), &"pack"), "铺 %s @ %s" % [id, str(pos)])
+
+func _reshape() -> bool:
+	_ticks(1)
+	return _wait_quiet()
+
+func _entity_hit(cart: McEntity) -> McRayHit:
+	var hit := McRayHit.new()
+	hit.hit_kind = &"entity"
+	hit.entity = cart
+	return hit
+
+func test_rails_take_shape_from_neighbors() -> void:
+	_begin()
+	Mc.world.fill(Vector3i(2, 64, 3), Vector3i(8, 1, 4), Mc.blocks.state(STONE))
+	for x in range(2, 9):
+		_lay(Vector3i(x, 65, 4), RAIL)
+	for z in range(5, 7):
+		_lay(Vector3i(4, 65, z), RAIL)
+	_settle()
+	assert_true(_reshape(), "形状重算收敛")
+	for x in [2, 3, 5, 6, 7]:
+		assert_eq(_rail_shape(Vector3i(x, 65, 4)), "east_west", "直线段 %d 东西向" % x)
+	assert_eq(_rail_shape(Vector3i(4, 65, 4)), "south_east", "三向 T 字口取南东（西边是背面）")
+	assert_eq(_rail_shape(Vector3i(4, 65, 5)), "north_south", "拐角以南是南北向")
+	assert_eq(_rail_shape(Vector3i(4, 65, 6)), "north_south", "末端顺着延伸")
+	_swap(Vector3i(4, 65, 5), McBlockState.new())
+	assert_true(_reshape(), "拆掉一段后收敛")
+	assert_eq(_rail_shape(Vector3i(4, 65, 4)), "east_west", "拆掉南边一段 → 拐角变回直线")
+	assert_eq(_rail_shape(Vector3i(4, 65, 6)), "north_south", "孤立的一段保持原状")
+	_lay(Vector3i(9, 65, 4), STONE)
+	_lay(Vector3i(9, 66, 4), RAIL)
+	assert_true(_reshape(), "放上台阶上的铁轨后收敛")
+	assert_eq(_rail_shape(Vector3i(8, 65, 4)), "ascending_east", "贴着台阶铺 → 自动成坡")
+	assert_eq(_rail_shape(Vector3i(9, 66, 4)), "east_west", "台阶上的那段是平的")
+	_lay(Vector3i(7, 65, 3), &"minecraft:powered_rail")
+	_lay(Vector3i(6, 65, 3), &"minecraft:powered_rail")
+	assert_true(_reshape(), "放上充能轨后收敛")
+	assert_eq(_rail_shape(Vector3i(7, 65, 3)), "north_south", "只有南边有轨 → 南北向")
+	assert_eq(_rail_shape(Vector3i(6, 65, 3)), "north_south", "西、南都有轨：直线铁轨不成弯道")
+	assert_eq(_rail_shape(Vector3i(7, 65, 4)), "north_east", "充能轨也是铁轨：旁边的平轨按三向取弯")
+	assert_eq(_rail_shape(Vector3i(6, 65, 4)), "north_east", "三向 T 字口没有南边取北东")
+	assert_eq(_rail_shape(Vector3i(4, 65, 4)), "east_west", "拐角已拆，仍是直线")
+
+func test_minecart_turns_at_curve_and_climbs_slope() -> void:
+	_begin()
+	Mc.world.fill(Vector3i(2, 64, 3), Vector3i(8, 1, 5), Mc.blocks.state(STONE))
+	Mc.clock._tick()
+	_floor_body(Vector3(2, 64, 3), Vector3(8, 1, 5))
+	for x in range(2, 5):
+		_lay(Vector3i(x, 65, 4), RAIL)
+	for z in range(5, 8):
+		_lay(Vector3i(4, 65, z), RAIL)
+	for x in range(6, 9):
+		_lay(Vector3i(x, 65, 6), RAIL)
+	_lay(Vector3i(9, 65, 6), STONE)
+	_lay(Vector3i(9, 66, 6), RAIL)
+	_floor_body(Vector3(9, 65, 6), Vector3(1, 1, 1))
+	_settle()
+	assert_true(_reshape(), "形状重算收敛")
+	assert_eq(_rail_shape(Vector3i(4, 65, 4)), "south_west", "拐角：从西边来的车拐向南")
+	assert_eq(_rail_shape(Vector3i(8, 65, 6)), "ascending_east", "斜坡")
+	var cart: McEntity = Mc.entities.spawn(&"minecraft:minecart", Vector3(2.5, 65.1, 4.5), {})
+	assert_not_null(cart, "矿车生成")
+	if cart == null:
+		return
+	assert_true(_Runtime.push_cart(cart, Vector3(1, 0, 0)), "推车向东")
+	await FX.push_ticks(self, 10)
+	assert_gt(cart.global_position.x, 4.3, "10 刻到了弯道格心")
+	assert_almost_eq(cart.global_position.z, 4.5, 0.03, "到格心前一直朝东")
+	await FX.push_ticks(self, 4)
+	assert_almost_eq(cart.global_position.x, 4.5, 0.05, "过弯道后 x 停在格心线上")
+	assert_gt(cart.global_position.z, 5.0, "过弯道后朝南走")
+	var z1 := cart.global_position.z
+	await FX.push_ticks(self, 4)
+	assert_gt(cart.global_position.z, z1 + 0.5, "继续朝南")
+	assert_almost_eq(cart.global_position.x, 4.5, 0.05, "不再往东")
+	var climber: McEntity = Mc.entities.spawn(&"minecraft:minecart", Vector3(6.5, 65.1, 6.5), {})
+	assert_not_null(climber, "第二辆矿车生成")
+	if climber == null:
+		return
+	assert_true(_Runtime.push_cart(climber, Vector3(1, 0, 0)), "推车上坡")
+	await FX.push_ticks(self, 11)
+	assert_gt(climber.global_position.x, 8.4, "进了斜坡格")
+	assert_gt(climber.global_position.y, 65.3, "在斜坡上被抬升（y=%.2f）" % climber.global_position.y)
+	assert_lt(climber.global_position.y, 66.0, "还没到顶")
+	var y_mid := climber.global_position.y
+	await FX.push_ticks(self, 4)
+	assert_gt(climber.global_position.x, 9.2, "爬上了上一层")
+	assert_gt(climber.global_position.y, 65.95, "爬了一格（y=%.2f）" % climber.global_position.y)
+	assert_lt(climber.global_position.y, y_mid + 1.0, "只爬了一格（y=%.2f）" % climber.global_position.y)
+	var x_top := climber.global_position.x
+	assert_true(_Runtime.push_cart(climber, Vector3(-1, 0, 0)), "先推一把抵消东行的惯性")
+	await FX.push_ticks(self, 2)
+	assert_true(_Runtime.push_cart(climber, Vector3(-1, 0, 0)), "再推回西边")
+	await FX.push_ticks(self, 16)
+	assert_lt(climber.global_position.x, x_top - 2.5, "往西走下坡（x=%.2f）" % climber.global_position.x)
+	assert_almost_eq(climber.global_position.y, 65.0, 0.06, "下到坡底回到下一层轨道面（y=%.2f）"
+		% climber.global_position.y)
+
+func test_powered_rail_chain_lights_both_sides() -> void:
+	_begin()
+	for x in range(1, 16):
+		_lay(Vector3i(x, 64, 5), &"minecraft:powered_rail", {&"shape": "east_west"})
+		_lay(Vector3i(x, 64, 9), &"minecraft:powered_rail", {&"shape": "east_west"})
+	_lay(Vector3i(4, 63, 5), SOURCE)
+	_lay(Vector3i(12, 63, 9), SOURCE)
+	for p: Vector3i in [Vector3i(3, 63, 5), Vector3i(5, 63, 5), Vector3i(11, 63, 9), Vector3i(13, 63, 9)]:
+		_swap(p, Mc.blocks.state(GLASS))
+	_settle()
+	_ticks(3)
+	assert_true(_flag(Vector3i(4, 64, 5), &"powered"), "源头亮")
+	for x in range(1, 4):
+		assert_eq(_flag(Vector3i(x, 64, 5), &"powered"), true, "源头在 4：西边连锁点亮 %d" % x)
+	for x in range(5, 13):
+		assert_eq(_flag(Vector3i(x, 64, 5), &"powered"), true, "源头在 4：东边连锁点亮 %d" % x)
+	for x in range(13, 16):
+		assert_eq(_flag(Vector3i(x, 64, 5), &"powered"), false, "源头东边第 9 段起不亮（%d）" % x)
+	for x in range(4, 16):
+		assert_eq(_flag(Vector3i(x, 64, 9), &"powered"), true, "源头在 12：连锁点亮 %d" % x)
+	for x in range(1, 4):
+		assert_eq(_flag(Vector3i(x, 64, 9), &"powered"), false, "源头西边第 9 段起不亮（%d）" % x)
+	var rules := FX.push_rules({"powered_rail_chain": 0})
+	_begin()
+	for x in range(1, 16):
+		_lay(Vector3i(x, 64, 5), &"minecraft:powered_rail", {&"shape": "east_west"})
+	_lay(Vector3i(8, 63, 5), SOURCE)
+	for p: Vector3i in [Vector3i(7, 63, 5), Vector3i(9, 63, 5)]:
+		_swap(p, Mc.blocks.state(GLASS))
+	_settle()
+	_ticks(3)
+	assert_true(_flag(Vector3i(8, 64, 5), &"powered"), "不连锁时源头仍亮")
+	assert_false(_flag(Vector3i(7, 64, 5), &"powered"), "不连锁：西边邻段不亮")
+	assert_false(_flag(Vector3i(9, 64, 5), &"powered"), "不连锁：东边邻段不亮")
+	FX.pop_rules(rules)
+	_begin()
+	Mc.world.fill(Vector3i(2, 64, 8), Vector3i(8, 1, 1), Mc.blocks.state(STONE))
+	_lay(Vector3i(4, 65, 8), STONE)
+	for x in range(2, 4):
+		_lay(Vector3i(x, 65, 8), &"minecraft:powered_rail")
+	_lay(Vector3i(4, 66, 8), &"minecraft:powered_rail")
+	_lay(Vector3i(4, 67, 8), SOURCE)
+	_settle()
+	assert_true(_reshape(), "形状重算收敛")
+	_ticks(3)
+	assert_eq(_rail_shape(Vector3i(3, 65, 8)), "ascending_east", "充能轨也成坡")
+	assert_eq(_rail_shape(Vector3i(4, 66, 8)), "east_west", "坡顶那段是平的")
+	assert_true(_flag(Vector3i(4, 66, 8), &"powered"), "源头在坡顶上方")
+	assert_false(_Redstone.is_powered(Vector3i(3, 65, 8)), "坡下那段不是直接带电")
+	assert_true(_flag(Vector3i(3, 65, 8), &"powered"), "连锁穿过斜坡")
+	assert_true(_flag(Vector3i(2, 65, 8), &"powered"), "连锁继续到平段")
+
+func test_powered_rail_starts_still_cart_away_from_block() -> void:
+	_begin()
+	Mc.world.fill(Vector3i(2, 64, 6), Vector3i(10, 1, 1), Mc.blocks.state(STONE))
+	Mc.clock._tick()
+	_floor_body(Vector3(2, 64, 6), Vector3(10, 1, 1))
+	_lay(Vector3i(6, 65, 6), &"minecraft:powered_rail", {&"shape": "east_west"})
+	for x in range(7, 11):
+		_lay(Vector3i(x, 65, 6), RAIL)
+	_lay(Vector3i(5, 65, 6), STONE)
+	_lay(Vector3i(6, 64, 6), SOURCE)
+	var cell := Vector3i(6, 65, 6)
+	_settle()
+	_ticks(3)
+	assert_true(_flag(cell, &"powered"), "充能轨带电")
+	var info: Dictionary = _Runtime.rail_info(Mc.world.get_block(cell), cell)
+	assert_true(info.get("start", Vector3.ZERO) == Vector3(1, 0, 0), "西端是实心方块 → 起动方向朝东")
+	var cart: McEntity = Mc.entities.spawn(&"minecraft:minecart", Vector3(6.5, 65.1, 6.5), {})
+	assert_not_null(cart, "矿车生成")
+	if cart == null:
+		return
+	await FX.push_ticks(self, 4)
+	assert_gt(cart.global_position.x, 6.9, "静止的车背离方块起动（x=%.2f）" % cart.global_position.x)
+	assert_lt(cart.global_position.x, 7.4, "从 0.06 起步逐刻加速，不是一上来就满速")
+	await FX.push_ticks(self, 4)
+	assert_gt(cart.global_position.x, 7.9, "越走越快（x=%.2f）" % cart.global_position.x)
+	assert_almost_eq(cart.global_position.z, 6.5, 0.02, "沿轨道轴向")
+
+func test_activator_rail_ejects_rider_and_ignites_tnt_cart() -> void:
+	_begin()
+	Mc.world.fill(Vector3i(2, 64, 9), Vector3i(10, 1, 1), Mc.blocks.state(STONE))
+	Mc.clock._tick()
+	_floor_body(Vector3(2, 64, 9), Vector3(10, 1, 1))
+	for x in range(2, 12):
+		_lay(Vector3i(x, 65, 9), RAIL)
+	_lay(Vector3i(5, 65, 9), &"minecraft:activator_rail", {&"shape": "east_west"})
+	_lay(Vector3i(5, 64, 9), SOURCE)
+	var rail := Vector3i(5, 65, 9)
+	_settle()
+	_ticks(3)
+	assert_true(_flag(rail, &"powered"), "激活轨随电源带电")
+	var p := FX.make_player(self, Vector3(2.5, 66, 9.5))
+	p.rotation.y = -PI / 2
+	var cart: McEntity = Mc.entities.spawn(&"minecraft:minecart", Vector3(2.5, 65.1, 9.5), {})
+	assert_not_null(cart, "矿车生成")
+	if cart == null:
+		return
+	var ghost := Node3D.new()
+	add_child(ghost)
+	cart.data["rider"] = ghost
+	ghost.free()
+	_rt()._eject_rider(cart)
+	assert_false(cart.data.has("rider"), "骑手已被释放：只清掉记录，不报错")
+	assert_true(p._try_use(_entity_hit(cart)), "右键矿车")
+	assert_true(p.vehicle == cart, "入座")
+	Input.action_press("mc_forward")
+	await FX.push_ticks(self, 24)
+	Input.action_release("mc_forward")
+	assert_false(p.vehicle != null and is_instance_valid(p.vehicle), "经过激活轨 → 骑手被弹出")
+	assert_false(cart.data.has("rider"), "车上的骑手记录清掉")
+	assert_gt(cart.global_position.x, 5.5, "车已驶过激活轨")
+	p.global_position = Vector3(2.5, 66, 9.5)
+	var blasts: Array = []
+	var sub: int = Mc.events.on(&"explosion", func(center: Vector3, power: float) -> void:
+		blasts.append([center, power]))
+	var bomb: McEntity = Mc.entities.spawn(&"minecraft:tnt_minecart", Vector3(2.5, 65.1, 9.5), {})
+	assert_not_null(bomb, "TNT 矿车生成")
+	if bomb == null:
+		Mc.events.off(sub)
+		return
+	assert_false(bomb.data.has("fuse"), "开局没点燃")
+	assert_true(_Runtime.push_cart(bomb, Vector3(1, 0, 0)), "推 TNT 矿车向东")
+	var lit_at := -1
+	for i in range(20):
+		await FX.push_ticks(self, 1)
+		if bomb.data.has("fuse"):
+			lit_at = i
+			break
+	assert_gte(lit_at, 0, "驶过激活的激活轨 → 点燃")
+	if lit_at < 0:
+		Mc.events.off(sub)
+		return
+	assert_eq(int(bomb.data.get("fuse", -1)), 80, "引信 = rule tnt_minecart_fuse_ticks（80）")
+	for i in range(90):
+		await FX.push_ticks(self, 1)
+		if _count(&"minecraft:tnt_minecart") == 0:
+			break
+	assert_eq(_count(&"minecraft:tnt_minecart"), 0, "引信走完 TNT 矿车消失")
+	assert_eq(blasts.size(), 1, "爆炸事件恰 1 次")
+	Mc.events.off(sub)
 func test_chunk_ready_scan_registers_components_and_layer_switch_clears() -> void:
 	Mc.world._begin(SEED)
 	assert_not_null(Mc.world._gen_chunk(0, 0), "空列已生成")
@@ -1273,7 +1533,7 @@ func test_dirty_queue_keeps_every_wake_beyond_old_cap() -> void:
 	var cells: Array[Vector3i] = []
 	for i in range(1200):
 		var pos := Vector3i(i & 15, 66 + (i >> 8), (i >> 4) & 15)
-		_place(pos, RAIL, {&"axis": "x"})
+		_place(pos, RAIL, {&"shape": "east_west"})
 		cells.append(pos)
 	_ticks(6)
 	assert_eq(_rt().dirty_count(), 0, "前置：布景余波已清")

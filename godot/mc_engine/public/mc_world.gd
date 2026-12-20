@@ -25,6 +25,7 @@ const _LayerDefs := preload("res://mc_engine/internal/layer_defs.gd")
 
 const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
 const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
 const _BossRuntime := preload("res://mc_engine/internal/boss_runtime.gd")
 const _RaidRuntime := preload("res://mc_engine/internal/raid_runtime.gd")
 
@@ -734,7 +735,7 @@ func get_container(pos: Vector3i) -> McInventory:
 		return null
 	var st := get_block(pos)
 	if not _is_container(st):
-		return null
+		return _entity_container(pos)
 	if _containers.has(pos):
 		return _containers[pos]
 	var inv := McInventory.new((st.def() as McBlockDef).inventory_size)
@@ -742,6 +743,23 @@ func get_container(pos: Vector3i) -> McInventory:
 	if _brewing != null and _brewing.is_brewing(st):
 		_brewing.watch(pos)
 	return inv
+
+func _entity_container(pos: Vector3i) -> McInventory:
+	if Mc.entities == null:
+		return null
+	var table_v: Variant = _Rule.value(&"entity_containers")
+	if not (table_v is Dictionary) or (table_v as Dictionary).is_empty():
+		return null
+	for hit_v in Mc.entities.overlap(Vector3(pos) + Vector3(0.5, 0.5, 0.5), 0.5, McEntities.LAYER_ENTITY):
+		var cart := hit_v as McEntity
+		if cart == null or cart.def == null:
+			continue
+		if not (table_v as Dictionary).has(String(cart.def.id)):
+			continue
+		if _RedstoneRuntime.cart_cell(cart.global_position) != pos:
+			continue
+		return _Rails.cart_container(cart)
+	return null
 
 func _is_container(st) -> bool:
 	if st == null or (st as McBlockState).is_air():

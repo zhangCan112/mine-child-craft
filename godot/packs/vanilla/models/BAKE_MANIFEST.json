@@ -330,6 +330,22 @@
         "sha1": "a6f327e18f865131b08c37c88689bf8797330844",
         "bytes": 782
       },
+      "chest_minecart.png": {
+        "sha1": "fa6c58ada33db244bad87027664f4108ef51c1a2",
+        "bytes": 1253
+      },
+      "furnace_minecart.png": {
+        "sha1": "30cc987cf89a498268522653752ecb4755ab3c25",
+        "bytes": 1070
+      },
+      "tnt_minecart.png": {
+        "sha1": "e1313cad61053b25c948db7e6e7dfad53cf08ab4",
+        "bytes": 912
+      },
+      "hopper_minecart.png": {
+        "sha1": "de3f2f7503ea4eba209f403e38d937d7d42cf394",
+        "bytes": 876
+      },
       "spider/spider_eyes.png": {
         "sha1": "28dd53aac5d458492014d11811921890410d0ead",
         "bytes": 132
@@ -347,9 +363,9 @@
         "bytes": 120
       }
     },
-    "total_bytes": 70028
+    "total_bytes": 74139
   },
-  "generated_at": "2026-12-15T17:10:15.354Z",
+  "generated_at": "2026-12-20T11:35:03.919Z",
   "baked": {
     "zombie": {
       "id": "zombie",
@@ -2092,81 +2108,109 @@
         "skipped": 0,
         "unsupported": []
       }
+    },
+    "chest_minecart": {
+      "id": "chest_minecart",
+      "texture": "chest_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "hopper_minecart": {
+      "id": "hopper_minecart",
+      "texture": "hopper_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 7,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "tnt_minecart": {
+      "id": "tnt_minecart",
+      "texture": "tnt_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "furnace_minecart": {
+      "id": "furnace_minecart",
+      "texture": "furnace_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
     }
   },
-  "baked_at": "2026-12-15T17:10:15.735Z",
+  "baked_at": "2026-12-20T11:35:04.309Z",
   "molang": {
-    "expr_tracks": 70,
-    "skipped": 68,
+    "expr_tracks": 20,
+    "skipped": 20,
     "unsupported": [
       "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
       "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
       "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
-      "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.setup.root.position: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.setup.root.rotation: unregistered: variable.clamped_pitch",
-      "animation.ender_dragon.jaw_movement.jaw.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.neck_head_movement.neck1.rotation: unregistered: variable.neck_1_rotation_x",
-      "animation.ender_dragon.neck_head_movement.neck1.position: unregistered: variable.neck_1_position_x",
-      "animation.ender_dragon.neck_head_movement.neck2.rotation: unregistered: variable.neck_2_rotation_x",
-      "animation.ender_dragon.neck_head_movement.neck2.position: unregistered: variable.neck_2_position_x",
-      "animation.ender_dragon.neck_head_movement.neck3.rotation: unregistered: variable.neck_3_rotation_x",
-      "animation.ender_dragon.neck_head_movement.neck3.position: unregistered: variable.neck_3_position_x",
-      "animation.ender_dragon.neck_head_movement.neck4.rotation: unregistered: variable.neck_4_rotation_x",
-      "animation.ender_dragon.neck_head_movement.neck4.position: unregistered: variable.neck_4_position_x",
-      "animation.ender_dragon.neck_head_movement.neck5.rotation: unregistered: variable.neck_5_rotation_x",
-      "animation.ender_dragon.neck_head_movement.neck5.position: unregistered: variable.neck_5_position_x",
-      "animation.ender_dragon.neck_head_movement.head.rotation: unregistered: variable.head_rotation_x",
-      "animation.ender_dragon.neck_head_movement.head.position: unregistered: variable.head_position_x",
-      "animation.ender_dragon.wings_limbs_movement.wing.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.wings_limbs_movement.wingtip.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.wings_limbs_movement.wing1.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.wings_limbs_movement.wingtip1.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
-      "animation.ender_dragon.wings_limbs_movement.rearleg.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.rearlegtip.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.rearfoot.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontleg.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontlegtip.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontfoot.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.rearleg1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.rearlegtip1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.rearfoot1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontleg1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontlegtip1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.wings_limbs_movement.frontfoot1.rotation: unregistered: variable.rotation_factor_translate",
-      "animation.ender_dragon.tail_movement.tail1.rotation: unregistered: variable.tail_1_rotation_x",
-      "animation.ender_dragon.tail_movement.tail1.position: unregistered: variable.tail_1_position_x",
-      "animation.ender_dragon.tail_movement.tail2.rotation: unregistered: variable.tail_2_rotation_x",
-      "animation.ender_dragon.tail_movement.tail2.position: unregistered: variable.tail_2_position_x",
-      "animation.ender_dragon.tail_movement.tail3.rotation: unregistered: variable.tail_3_rotation_x",
-      "animation.ender_dragon.tail_movement.tail3.position: unregistered: variable.tail_3_position_x",
-      "animation.ender_dragon.tail_movement.tail4.rotation: unregistered: variable.tail_4_rotation_x",
-      "animation.ender_dragon.tail_movement.tail4.position: unregistered: variable.tail_4_position_x",
-      "animation.ender_dragon.tail_movement.tail5.rotation: unregistered: variable.tail_5_rotation_x",
-      "animation.ender_dragon.tail_movement.tail5.position: unregistered: variable.tail_5_position_x",
-      "animation.ender_dragon.tail_movement.tail6.rotation: unregistered: variable.tail_6_rotation_x",
-      "animation.ender_dragon.tail_movement.tail6.position: unregistered: variable.tail_6_position_x",
-      "animation.ender_dragon.tail_movement.tail7.rotation: unregistered: variable.tail_7_rotation_x",
-      "animation.ender_dragon.tail_movement.tail7.position: unregistered: variable.tail_7_position_x",
-      "animation.ender_dragon.tail_movement.tail8.rotation: unregistered: variable.tail_8_rotation_x",
-      "animation.ender_dragon.tail_movement.tail8.position: unregistered: variable.tail_8_position_x",
-      "animation.ender_dragon.tail_movement.tail9.rotation: unregistered: variable.tail_9_rotation_x",
-      "animation.ender_dragon.tail_movement.tail9.position: unregistered: variable.tail_9_position_x",
-      "animation.ender_dragon.tail_movement.tail10.rotation: unregistered: variable.tail_10_rotation_x",
-      "animation.ender_dragon.tail_movement.tail10.position: unregistered: variable.tail_10_position_x",
-      "animation.ender_dragon.tail_movement.tail11.rotation: unregistered: variable.tail_11_rotation_x",
-      "animation.ender_dragon.tail_movement.tail11.position: unregistered: variable.tail_11_position_x",
-      "animation.ender_dragon.tail_movement.tail12.rotation: unregistered: variable.tail_12_rotation_x",
-      "animation.ender_dragon.tail_movement.tail12.position: unregistered: variable.tail_12_position_x",
-      "animation.ender_crystal.move.outerglass.position: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
-      "animation.ender_crystal.move.outerglass.rotation: unregistered: variable.time_offset",
-      "animation.ender_crystal.move.innerglass.rotation: unregistered: variable.time_offset",
-      "animation.ender_crystal.move.crystal.rotation: unregistered: variable.time_offset",
-      "animation.wither_boss.look_at_target.head1.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
-      "animation.wither_boss.look_at_target.head2.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
-      "animation.wither_boss.look_at_target.head3.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
-      "animation.wither_boss.move.upperbodypart2.rotation: unregistered: variable.upper_body_rotation",
-      "animation.wither_boss.move.upperbodypart3.rotation: unregistered: variable.body_base_rotation"
+      "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
     ]
   }
 }

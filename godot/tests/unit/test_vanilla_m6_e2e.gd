@@ -203,23 +203,23 @@ func test_minecart_boost_and_brake_on_powered_rail() -> void:
 	_place(Vector3i(9, 1, 8), &"minecraft:detector_rail")
 	_place(Vector3i(10, 1, 8), &"minecraft:rail")
 	var res: Dictionary = Rails.step_minecart(Vector3(8.5, 2, 8.5), Vector3(0.2, 0, 0),
-		&"powered", Vector3(1, 0, 0), true)
+		&"powered", &"east_west", true)
 	assert_true(bool(res.on_rail), "通电充能轨在轨")
 	assert_almost_eq((res.vel as Vector3).x, 0.26, 0.0001, "0.2 + rule rail_boost_accel 加速")
 	var vel: Vector3 = res.vel
 	for i in range(8):
-		res = Rails.step_minecart(Vector3(8.5, 2, 8.5), vel, &"powered", Vector3(1, 0, 0), true)
+		res = Rails.step_minecart(Vector3(8.5, 2, 8.5), vel, &"powered", &"east_west", true)
 		vel = res.vel
 	assert_almost_eq(vel.x, 0.4, 0.0001, "钳速至 rule rail_max_speed")
 	var brake: Dictionary = Rails.step_minecart(Vector3(8.5, 2, 8.5), Vector3(0.4, 0, 0),
-		&"powered", Vector3(1, 0, 0), false)
+		&"powered", &"east_west", false)
 	assert_almost_eq((brake.vel as Vector3).x, 0.2, 0.0001, "断电制动 ×0.5")
-	brake = Rails.step_minecart(Vector3(8.5, 2, 8.5), brake.vel, &"powered", Vector3(1, 0, 0), false)
+	brake = Rails.step_minecart(Vector3(8.5, 2, 8.5), brake.vel, &"powered", &"east_west", false)
 	assert_almost_eq((brake.vel as Vector3).x, 0.1, 0.0001, "继续制动")
-	brake = Rails.step_minecart(Vector3(8.5, 2, 8.5), brake.vel, &"powered", Vector3(1, 0, 0), false)
+	brake = Rails.step_minecart(Vector3(8.5, 2, 8.5), brake.vel, &"powered", &"east_west", false)
 	assert_true((brake.vel as Vector3) == Vector3.ZERO, "三步停稳归零")
 	var det: Dictionary = Rails.step_minecart(Vector3(9.5, 2, 8.5), Vector3(0.3, 0, 0),
-		&"detector", Vector3(1, 0, 0), false)
+		&"detector", &"east_west", false)
 	assert_eq(int(det.detector_signal), 15, "探测轨输出信号 15")
 
 func test_hopper_routes_into_vanilla_furnace_by_face() -> void:

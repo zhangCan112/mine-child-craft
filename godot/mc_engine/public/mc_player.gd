@@ -26,6 +26,7 @@ const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 
 const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
 const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
 const _ElytraBosses := preload("res://mc_engine/internal/elytra_bosses.gd")
 
 signal died(player)
@@ -1689,6 +1690,8 @@ func _try_use(hit: McRayHit) -> bool:
 		var cbe := Mc.hooks.get_hook(&"use_entity")
 		if cbe.is_valid() and bool(cbe.call(self, hit.entity, stack)):
 			return true
+		if _open_cart_container(hit.entity as McEntity):
+			return true
 		if _RedstoneRuntime.push_cart(hit.entity as McEntity, _look_dir()):
 			return true
 	if not _sneak:
@@ -1696,10 +1699,7 @@ func _try_use(hit: McRayHit) -> bool:
 				and hit.block != null:
 			var sdef := (hit.block as McBlockState).def()
 			if sdef != null and sdef.screen != &"":
-				var screen: Control = Mc.hud._open_screen(sdef.screen,
-					Mc.world.get_container(hit.block_pos), hit.block_pos)
-				if screen != null:
-					_audio.screen_open(screen, sdef.screen, hit.block_pos)
+				_open_screen_at(sdef.screen, hit.block_pos)
 				return true
 		if hit != null and hit.hit_kind == &"block" and hit.block != null:
 			_RedstoneRuntime.touch_lit(hit.block_pos, hit.block)
@@ -1718,6 +1718,22 @@ func _try_use(hit: McRayHit) -> bool:
 			and bool(cbi.call(self, stack, hit)):
 		return true
 	return _try_place(hit)
+
+func _open_screen_at(screen_id: StringName, pos: Vector3i) -> bool:
+	var screen: Control = Mc.hud._open_screen(screen_id, Mc.world.get_container(pos), pos)
+	if screen == null:
+		return false
+	_audio.screen_open(screen, screen_id, pos)
+	return true
+
+func _open_cart_container(cart: McEntity) -> bool:
+	var spec := _Rails.container_spec(cart)
+	if spec.is_empty() or Mc.hud == null or Mc.world == null:
+		return false
+	var screen_id := StringName(String(spec.get("screen", "")))
+	if screen_id == &"":
+		return false
+	return _open_screen_at(screen_id, _RedstoneRuntime.cart_cell(cart.global_position))
 
 func _mine_ctx() -> Dictionary:
 	var ml: Vector2i = _StatusEffects.mining_levels(_effects)
@@ -1915,6 +1931,12 @@ func _place_props(def: McBlockDef, hit: McRayHit) -> Dictionary:
 			props["axis"] = &"x" if absf(flat.x) > absf(flat.z) else &"z"
 		else:
 			props["axis"] = &"z"
+	elif def.properties.has(&"shape"):
+		var shape_vals: Variant = def.properties[&"shape"]
+		if shape_vals is Array and (shape_vals as Array).has(&"north_south"):
+			var shape_look := _look_dir()
+			shape_look.y = float(0)
+			props["shape"] = &"east_west" if absf(shape_look.x) > absf(shape_look.z) else &"north_south"
 	if wall_attach:
 		props["attach"] = &"wall"
 	if _is_doubleable(def):

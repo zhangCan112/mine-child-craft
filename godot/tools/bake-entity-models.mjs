@@ -5,6 +5,7 @@ import { parseGeo } from './parse-geo.mjs';
 import { parseAnimation } from './parse-animation.mjs';
 import { loadInputs } from './molang/inputs.mjs';
 import { stripJsonComments } from './molang/census.mjs';
+import { cartBones, cargoBone, CART_VARIANTS, CARGO_TEXTURE } from './minecart-geo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CACHE = path.join(ROOT, 'godot', '.cache', 'bedrock-samples');
@@ -47,6 +48,8 @@ const GEO_ALIAS = {
   cat: { file: 'cat.geo.json', identifier: 'geometry.cat', texture: 'cat/tabby.png' },
   pillager: { file: 'pillager.geo.json', identifier: 'geometry.pillager', texture: 'illager/pillager.png' },
   minecart: { file: 'minecart.geo.json', identifier: 'geometry.minecart.v1.8', texture: 'minecart.png' },
+  ...Object.fromEntries(Object.keys(CART_VARIANTS).map((id) => [id,
+    { file: 'minecart.geo.json', identifier: 'geometry.minecart.v1.8', texture: `${id}.png` }])),
   ender_dragon: { file: 'ender_dragon.geo.json', identifier: 'geometry.dragon', texture: 'enderdragon/dragon.png' },
   ender_crystal: { file: 'ender_crystal.geo.json', identifier: 'geometry.ender_crystal', texture: 'end_crystal/end_crystal.png' },
   wither: { file: 'wither_boss.geo.json', identifier: 'geometry.witherBoss', texture: 'wither/wither.png' },
@@ -63,6 +66,7 @@ const ANIM_ALIAS = {
   donkey: ['donkey', 'horse'],
   wandering_trader: ['villager'],
   wither: ['wither_boss'],
+  ...Object.fromEntries(Object.keys(CART_VARIANTS).map((id) => [id, ['minecart']])),
 };
 
 const REST_POSE_ANIM = {
@@ -78,6 +82,7 @@ const ALL_IDS = [
   'salmon', 'pufferfish', 'tropical_fish', 'squid', 'dolphin', 'turtle', 'axolotl',
   'villager', 'iron_golem', 'cat', 'wandering_trader', 'pillager',
   'minecart', 'ender_dragon', 'ender_crystal', 'wither', 'wither_skull',
+  ...Object.keys(CART_VARIANTS),
 ];
 
 const PLAYER_TEXTURE_FALLBACK = 'player/wide/steve.png';
@@ -419,8 +424,12 @@ function postProcessGeo(id, geo, srcJson) {
   if (id === 'wither') {
     geo.model_scale = 2.0;
   }
-  if (id === 'minecart') {
-    shiftPivotOriginY(geo, 7);
+  if (id === 'minecart' || CART_VARIANTS[id] !== undefined) {
+    geo.bones = cartBones();
+    if (CART_VARIANTS[id] !== undefined) {
+      geo.bones.push(cargoBone(id));
+      geo.texture = CARGO_TEXTURE.slice();
+    }
   }
 }
 
@@ -502,6 +511,18 @@ function applyRestPose(id, geo, anim) {
     const b = geo.bones.find((x) => x.name.toLowerCase() === bone);
     if (b) b.rotation = tr.rot[0].slice();
   }
+}
+
+function writePlaceholder(id, texture) {
+  const name = id.split('_').map((s) => s[0].toUpperCase() + s.slice(1)).join('');
+  const tex = `res://packs/vanilla/textures/entity/${texture}`;
+  const text = '[gd_scene load_steps=2 format=3]\n\n'
+    + `[ext_resource type="Texture2D" path="${tex}" id="2_tex"]\n\n`
+    + `[node name="${name}" type="Node3D"]\n`
+    + `metadata/geo_json = "res://packs/vanilla/models/geo/${id}.json"\n`
+    + `metadata/anim_json = "res://packs/vanilla/models/anim/${id}.json"\n`
+    + `metadata/texture = "${tex}"\n`;
+  fs.writeFileSync(path.join(MODELS, id + '.tscn'), text, 'utf8');
 }
 
 function bakeOne(id, geoOnly) {
@@ -636,6 +657,7 @@ for (const id of ids) {
     for (const u of rec.molang.unsupported) if (!molangAgg.unsupported.includes(u)) molangAgg.unsupported.push(u);
   }
   manifest.baked[id] = rec;
+  if (args.includes('--placeholder')) writePlaceholder(id, rec.texture);
   console.log(JSON.stringify(rec));
 }
 if (molangAgg.expr_tracks > 0 || molangAgg.unsupported.length > 0) {

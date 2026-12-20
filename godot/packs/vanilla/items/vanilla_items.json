@@ -2793,6 +2793,50 @@
     "icon": "res://packs/vanilla/textures/item/minecart.png"
   },
   {
+    "id": "minecraft:chest_minecart",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/chest_minecart.png"
+  },
+  {
+    "id": "minecraft:hopper_minecart",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/hopper_minecart.png"
+  },
+  {
+    "id": "minecraft:tnt_minecart",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/tnt_minecart.png"
+  },
+  {
+    "id": "minecraft:furnace_minecart",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/furnace_minecart.png"
+  },
+  {
     "id": "minecraft:ender_eye",
     "max_stack": 64,
     "food": null,

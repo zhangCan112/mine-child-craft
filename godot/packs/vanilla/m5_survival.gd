@@ -23,6 +23,8 @@ const _ZOMBIE_VILLAGER := &"minecraft:zombie_villager"
 const _VILLAGER := &"minecraft:villager"
 const _TRADER := &"minecraft:wandering_trader"
 const _IRON_INGOT := &"minecraft:iron_ingot"
+const _FLINT_AND_STEEL := &"minecraft:flint_and_steel"
+const _CART_FUEL_TAG := &"minecraft:furnace_minecart_fuel"
 const _GOLDEN_APPLE := &"minecraft:golden_apple"
 const _WATER := &"minecraft:water"
 const _GLASS_BOTTLE := &"minecraft:glass_bottle"
@@ -49,9 +51,52 @@ static func on_use_entity(player: McPlayer, entity: McEntity, stack: McStack) ->
 	if bool(entity.data.get("tamed", false)) and not _RIDEABLES.has(id):
 		entity.data["sitting"] = not bool(entity.data.get("sitting", false))
 		return true
+	if entity.def.physics_kind == &"rail":
+		return _use_cart(player, entity, stack)
 	if _RIDEABLES.has(id) and player.vehicle == null:
 		return player.mount(entity)
 	return false
+
+static func _use_cart(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+	var id := String(entity.def.id)
+	var kinds_v: Variant = _rule(&"redstone_minecarts", {})
+	if not (kinds_v is Dictionary) or not (kinds_v as Dictionary).has(id):
+		return false
+	var containers_v: Variant = _rule(&"entity_containers", {})
+	if containers_v is Dictionary and (containers_v as Dictionary).has(id):
+		return false
+	var spec: Variant = (kinds_v as Dictionary)[id]
+	var kind := String((spec as Dictionary).get("kind", "plain")) if spec is Dictionary else "plain"
+	if stack != null and not stack.is_empty():
+		if kind == "furnace" and _fuel_cart(player, entity, stack):
+			return true
+		if kind == "tnt" and stack.item_id == _FLINT_AND_STEEL:
+			var fuse := int(_rule(&"tnt_minecart_fuse_ticks", 0))
+			if fuse > 0 and not entity.data.has("fuse"):
+				entity.data["fuse"] = fuse
+				_wear_tool(player, stack)
+				return true
+	return _mount_cart(player, entity) if kind == "plain" else false
+
+static func _mount_cart(player: McPlayer, entity: McEntity) -> bool:
+	var rider_v: Variant = entity.data.get("rider", null)
+	if player.vehicle != null or is_instance_valid(rider_v):
+		return false
+	return player.mount(entity)
+
+static func _fuel_cart(player: McPlayer, entity: McEntity, stack: McStack) -> bool:
+	if not Mc.items.in_tag(_CART_FUEL_TAG).has(stack.item_id):
+		return false
+	var add := int(_rule(&"furnace_minecart_fuel_ticks", 0))
+	if add <= 0:
+		return false
+	var cap := int(_rule(&"furnace_minecart_fuel_max", 0))
+	var fuel := int(entity.data.get("fuel", 0)) + add
+	entity.data["fuel"] = mini(fuel, cap) if cap > 0 else fuel
+	var fwd := -player.global_transform.basis.z
+	entity.data["facing"] = Vector3(fwd.x, float(0), fwd.z)
+	_consume_held(player, stack)
+	return true
 
 static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		tool: McStack, prev: Callable) -> bool:

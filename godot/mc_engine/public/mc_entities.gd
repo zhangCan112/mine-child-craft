@@ -458,6 +458,9 @@ func _data_to_save(data: Dictionary) -> Dictionary:
 				"data": _save_safe(s.get("data", {})),
 			}
 			continue
+		if is_instance_valid(v) and v is McInventory:
+			out[k] = {"__inv__": (v as McInventory)._to_array()}
+			continue
 		var sv: Variant = _save_safe(v)
 		if sv != null:
 			out[k] = sv
@@ -506,6 +509,12 @@ func _restore_data(d: Dictionary) -> Dictionary:
 func _restore_val(v: Variant) -> Variant:
 	if v is Dictionary:
 		var d := v as Dictionary
+		if d.size() == 1 and d.has("__inv__"):
+			var inv_v: Variant = d["__inv__"]
+			if inv_v is Array:
+				var inv := McInventory.new((inv_v as Array).size())
+				inv._from_array(inv_v as Array)
+				return inv
 		if d.size() == 1 and (d.has("__v3i__") or d.has("__v3__")):
 			var a_v: Variant = d.get("__v3__", d.get("__v3i__"))
 			if a_v is Array and (a_v as Array).size() == 3:

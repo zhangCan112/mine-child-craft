@@ -19,6 +19,8 @@ const _AiTuning := preload("res://mc_engine/internal/ai_tuning.gd")
 const _NightVision := preload("res://mc_engine/internal/night_vision.gd")
 const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
+const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
+const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
 const _DoorOpener := preload("res://mc_engine/internal/door_opener.gd")
 
 static var _mr_tick: int = -1
@@ -137,6 +139,7 @@ var _frozen: bool = false
 
 var _idle: bool = false
 var _slide_tick: bool = false
+var _rail_ride: Dictionary = {}
 var _effects: Dictionary = {}
 var _effect_mods: Dictionary = {}
 var _absorption: float = 0.0
@@ -444,31 +447,75 @@ func _integrate() -> void:
 
 func _integrate_rail() -> void:
 	var mr := _mob_rules()
+	var drive := {}
 	var drive_v: Variant = data.get("ride_drive")
 	if drive_v is Vector3:
-		_v += Vector3((drive_v as Vector3).x, float(0), (drive_v as Vector3).z)
+		drive["push"] = drive_v
 		data.erase("ride_drive")
 	var gravity: float = float(mr["gravity"])
 	var on_floor := is_on_floor()
-	var st: McBlockState = null
+	var info: Dictionary = {}
+	var cell := _Topo.floor_pos(global_position)
 	if Mc.world != null:
-		st = _block_at_tick(_Topo.floor_pos(global_position))
-	var info: Dictionary = _RedstoneRuntime.rail_info(st)
+		cell = _RedstoneRuntime.cart_cell(global_position)
+		info = _RedstoneRuntime.rail_info(_block_at_tick(cell), cell)
 	if info.is_empty():
+		_rail_ride = {}
+		collision_mask = McEntities.LAYER_BLOCK
 		gravity = float(_Rule.value(&"minecart_off_rail_gravity"))
 		if on_floor:
 			var fric: float = float(mr["g_drag"])
 			_v.x *= fric
 			_v.z *= fric
 	else:
+		if int(data.get("fuel", 0)) > 0:
+			drive["furnace"] = float(_Rule.value(&"furnace_minecart_speed"))
+			var facing_v: Variant = data.get("facing", Vector3.ZERO)
+			if facing_v is Vector3:
+				drive["facing"] = facing_v
+		var drag := _Rails.cart_drag(self)
+		if drag < 1.0:
+			drive["drag"] = drag
+		var start_v: Variant = info.get("start", Vector3.ZERO)
+		if start_v is Vector3:
+			drive["start"] = start_v
 		var res: Dictionary = _Rails.step_minecart(global_position, _v, StringName(String(info["kind"])),
-			info["axis"], bool(info["powered"]))
+			StringName(String(info["shape"])), bool(info["powered"]), drive)
 		_v = res["vel"]
+		var asc := Vector3i(res["asc"])
+		if asc == Vector3i.ZERO:
+			_rail_ride = {}
+			collision_mask = McEntities.LAYER_BLOCK
+		else:
+			_rail_ride = {"cell": cell, "asc": asc, "top": _rail_top(cell)}
+			collision_mask = 0
 	_v.y = (_v.y - gravity) * float(mr["v_drag"])
 	if on_floor:
 		_v.y = maxf(_v.y, float(0))
 	velocity = (_v + _impulse) * 20
 	_impulse = Vector3.ZERO
+	if _v.length_squared() > 0:
+		_apply_look_at(Vector3(_v.x, float(0), _v.z))
+
+func _rail_top(cell: Vector3i) -> float:
+	var top := float(0)
+	for box in _BlockShapes.boxes_for(_block_at_tick(cell)):
+		top = maxf(top, box.end.y)
+	return top
+
+func _rail_follow() -> void:
+	var asc := Vector3i.ZERO
+	if not _rail_ride.is_empty():
+		var cell: Vector3i = _rail_ride["cell"]
+		asc = _rail_ride["asc"]
+		global_position.y = float(cell.y) + float(_rail_ride["top"]) + _Shapes.climb_at(global_position, cell, asc)
+	if _visual == null or not is_instance_valid(_visual):
+		return
+	var tilt := PI / float(4)
+	var want := Vector3(-tilt * float(asc.z), float(0), tilt * float(asc.x))
+	if _visual.rotation.is_equal_approx(want):
+		return
+	_visual.rotation = _visual.rotation.lerp(want, 0.5)
 
 func _speed_mult() -> float:
 	var v: Variant = data.get(&"speed_mult", 1.0)
@@ -763,6 +810,8 @@ func _physics_process(_delta: float) -> void:
 			return
 		_slide_tick = false
 		move_and_slide()
+		if def.physics_kind == &"rail":
+			_rail_follow()
 		var rider_v: Variant = data.get("rider")
 		if is_instance_valid(rider_v) and rider_v is Node3D:
 			(rider_v as Node3D).global_position = global_position + Vector3(0, def.hitbox.y, 0)
@@ -1306,6 +1355,9 @@ func damage(amount: float, source: Dictionary) -> bool:
 		amount = float(cb.call(self, amount, source))
 	if amount <= 0.0:
 		return false
+	if def.physics_kind == &"rail" and float(_Rule.value(&"minecart_damage_scale")) > 0 \
+			and int(_Rule.value(&"minecart_break_threshold")) > 0:
+		return _hurt_cart(amount, source)
 	var kind := StringName(String(source.get("kind", "")))
 	var armor := float(data.get("armor", 0.0))
 	if armor > 0.0 and kind != &"fall" and kind != &"drown" and kind != &"on_fire" \
@@ -1348,6 +1400,26 @@ func damage(amount: float, source: Dictionary) -> bool:
 		return true
 	if def.kind == &"mob":
 		_flash_hurt()
+	return true
+
+func _hurt_cart(amount: float, source: Dictionary) -> bool:
+	if _dead or _dying_left > 0:
+		return false
+	var dmg := int(data.get("damage", 0)) + int(round(amount * float(_Rule.value(&"minecart_damage_scale"))))
+	data["damage"] = dmg
+	data["_last_hurt_kind"] = String(source.get("kind", ""))
+	var attacker_v: Variant = source.get("attacker")
+	if is_instance_valid(attacker_v) and attacker_v is McPlayer:
+		data["hurt_by"] = attacker_v
+	hurt.emit(self, amount)
+	if dmg <= int(_Rule.value(&"minecart_break_threshold")):
+		_flash_hurt()
+		return true
+	if String(_Rails.cart_kind(def)) == "tnt" and (_v.length_squared() > float(0) \
+			or int(data.get("_fire", 0)) > 0):
+		_Rails.cart_explode(self)
+		return true
+	_die(source)
 	return true
 
 func _die(source: Dictionary) -> void:

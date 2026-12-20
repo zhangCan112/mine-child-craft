@@ -42,6 +42,18 @@ const ZERO_DEFAULTS := {
 	&"redstone_touch_lit_ticks": 0,
 	&"dispenser_behaviors": [],
 	&"hopper_routing": {},
+	&"powered_rail_chain": 0,
+	&"detector_rail_hold_ticks": 0,
+	&"redstone_minecarts": {},
+	&"entity_containers": {},
+	&"minecart_damage_scale": 0,
+	&"minecart_break_threshold": 0,
+	&"minecart_drag": {},
+	&"furnace_minecart_fuel_ticks": 0,
+	&"furnace_minecart_fuel_max": 0,
+	&"furnace_minecart_speed": 0,
+	&"hopper_minecart_rate": 0,
+	&"tnt_minecart_fuse_ticks": 0,
 }
 
 func test_zero_packs() -> void:

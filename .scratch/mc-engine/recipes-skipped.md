@@ -138,7 +138,6 @@
 - cherry_stairs.json: 产物未注册 minecraft:cherry_stairs
 - cherry_trapdoor.json: 产物未注册 minecraft:cherry_trapdoor
 - cherry_wood.json: 产物未注册 minecraft:cherry_wood
-- chest_minecart.json: 产物未注册 minecraft:chest_minecart
 - chiseled_bookshelf.json: 产物未注册 minecraft:chiseled_bookshelf
 - chiseled_copper.json: 产物未注册 minecraft:chiseled_copper
 - chiseled_copper_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -407,7 +406,6 @@
 - flow_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - flower_banner_pattern.json: 产物未注册 minecraft:flower_banner_pattern
 - flower_pot.json: 产物未注册 minecraft:flower_pot
-- furnace_minecart.json: 产物未注册 minecraft:furnace_minecart
 - glow_item_frame.json: 产物未注册 minecraft:glow_item_frame
 - gold_ingot_from_blasting_deepslate_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_gold_ore.json: 类型 minecraft:blasting 不收录
@@ -460,7 +458,6 @@
 - green_terracotta.json: 产物未注册 minecraft:green_terracotta
 - heavy_weighted_pressure_plate.json: 产物未注册 minecraft:heavy_weighted_pressure_plate
 - honeycomb_block.json: 产物未注册 minecraft:honeycomb_block
-- hopper_minecart.json: 产物未注册 minecraft:hopper_minecart
 - host_armor_trim_smithing_template.json: 产物未注册 minecraft:host_armor_trim_smithing_template
 - host_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - iron_door.json: 产物未注册 minecraft:iron_door
@@ -960,7 +957,6 @@
 - tide_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - tinted_glass.json: 产物未注册 minecraft:tinted_glass
 - tipped_arrow.json: 类型 minecraft:crafting_special_tippedarrow 不收录
-- tnt_minecart.json: 产物未注册 minecraft:tnt_minecart
 - trapped_chest.json: 产物未注册 minecraft:trapped_chest
 - tripwire_hook.json: 产物未注册 minecraft:tripwire_hook
 - tuff_brick_slab.json: 产物未注册 minecraft:tuff_brick_slab
