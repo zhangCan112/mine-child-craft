@@ -837,7 +837,7 @@
     "durability": 0,
     "visual": null,
     "tags": [],
-    "place_block": "",
+    "place_block": "minecraft:tripwire",
     "icon": "res://packs/vanilla/textures/item/string.png"
   },
   {
@@ -2895,6 +2895,39 @@
     "icon": "res://packs/vanilla/textures/item/wither_skeleton_skull.png"
   },
   {
+    "id": "minecraft:amethyst_shard",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/amethyst_shard.png"
+  },
+  {
+    "id": "minecraft:writable_book",
+    "max_stack": 1,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/writable_book.png"
+  },
+  {
+    "id": "minecraft:written_book",
+    "max_stack": 16,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/written_book.png"
+  },
+  {
     "id": "minecraft:spruce_planks",
     "max_stack": 64,
     "food": null,
@@ -3344,6 +3377,94 @@
     "tags": [],
     "place_block": "minecraft:lightning_rod",
     "icon": "res://packs/vanilla/textures/block/lightning_rod.png"
+  },
+  {
+    "id": "minecraft:copper_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:copper_block",
+    "icon": "res://packs/vanilla/textures/block/copper_block.png"
+  },
+  {
+    "id": "minecraft:target",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:target",
+    "icon": "res://packs/vanilla/textures/item/target_side.png"
+  },
+  {
+    "id": "minecraft:daylight_detector",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:daylight_detector",
+    "icon": "res://packs/vanilla/textures/item/daylight_detector_top.png"
+  },
+  {
+    "id": "minecraft:trapped_chest",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:trapped_chest",
+    "icon": "res://packs/vanilla/textures/item/trapped_chest.png"
+  },
+  {
+    "id": "minecraft:copper_bulb",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:copper_bulb",
+    "icon": "res://packs/vanilla/textures/item/copper_bulb.png"
+  },
+  {
+    "id": "minecraft:sculk_sensor",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:sculk_sensor",
+    "icon": "res://packs/vanilla/textures/item/sculk_sensor_top.png"
+  },
+  {
+    "id": "minecraft:calibrated_sculk_sensor",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:calibrated_sculk_sensor",
+    "icon": "res://packs/vanilla/textures/item/calibrated_sculk_sensor_top.png"
+  },
+  {
+    "id": "minecraft:tripwire_hook",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:tripwire_hook",
+    "icon": "res://packs/vanilla/textures/item/tripwire_hook.png"
   },
   {
     "id": "minecraft:barrel",

@@ -33,6 +33,8 @@ const _CLIMB: String = "up"
 
 static var _ck_source: Dictionary = {}
 static var _ck_cache: Dictionary = {}
+static var _sig_source: Dictionary = {}
+static var _sig_cache: Dictionary = {}
 
 
 static func strong_power_from(pos: Vector3i, dir: Vector3i) -> int:
@@ -157,7 +159,36 @@ static func _listed(key: StringName, def: McBlockDef) -> bool:
 
 
 static func _emits_own_power(def: McBlockDef) -> bool:
-	return _role_is(def, &"signal") or _listed(&"redstone_touch_signal", def)
+	return _is_signal(def) or _listed(&"redstone_touch_signal", def)
+
+
+static func _is_signal(def: McBlockDef) -> bool:
+	if def == null:
+		return false
+	var tags := _roles()
+	if not is_same(tags, _sig_source):
+		_sig_source = tags
+		_sig_cache.clear()
+	var hit: Variant = _sig_cache.get(def.id, null)
+	if hit is bool:
+		return hit
+	var raw: Variant = tags.get(&"signal")
+	if raw == null:
+		raw = tags.get("signal")
+	var res := _raw_matches(def, raw)
+	_sig_cache[def.id] = res
+	return res
+
+
+static func _raw_matches(def: McBlockDef, raw: Variant) -> bool:
+	if raw is Array:
+		for item_v: Variant in raw:
+			if (item_v is String or item_v is StringName) and _matches_tag(def, StringName(String(item_v))):
+				return true
+		return false
+	if (raw is String or raw is StringName) and _matches_tag(def, StringName(String(raw))):
+		return true
+	return false
 
 
 static func _own_power(def: McBlockDef, data: Dictionary, mp: int) -> int:
@@ -170,16 +201,25 @@ static func _own_strong(def: McBlockDef, st: McBlockState, data: Dictionary, dir
 	var own := _own_power(def, data, mp)
 	if own <= 0:
 		return 0
-	var table: Variant = _Rule.value(&"redstone_signal_strong")
-	var spec: Variant = _entry_at(table, String(def.id)) if table is Dictionary else null
-	if not (spec is String or spec is StringName):
+	var spec := _signal_spec(def)
+	if spec == "none" or spec == "wire":
+		return 0
+	if spec == "":
 		return own
 	var only: Variant = null
-	if String(spec) == "attach":
+	if spec == "attach":
 		only = -_facing(st, data)
-	elif String(spec) == "down":
+	elif spec == "down":
 		only = _DOWN
 	return own if only == null or only == dir else 0
+
+
+static func _signal_spec(def: McBlockDef) -> String:
+	if def == null:
+		return ""
+	var table: Variant = _Rule.value(&"redstone_signal_strong")
+	var spec: Variant = _entry_at(table, String(def.id)) if table is Dictionary else null
+	return String(spec) if (spec is String or spec is StringName) else ""
 
 
 static func _table_get(table: Dictionary, key: StringName) -> Variant:
@@ -536,9 +576,10 @@ static func _role_is(def: McBlockDef, role: StringName) -> bool:
 	var raw: Variant = tags.get(role)
 	if raw == null:
 		raw = tags.get(String(role))
-	if not (raw is String) and not (raw is StringName):
-		return false
-	var tag := StringName(String(raw))
+	return _raw_matches(def, raw)
+
+
+static func _matches_tag(def: McBlockDef, tag: StringName) -> bool:
 	return def.id == tag or def.tags.has(tag)
 
 
@@ -635,7 +676,7 @@ static func _charged(pos: Vector3i, mp: int) -> int:
 	return clampi(best, 0, mp)
 
 
-static func _source_power(pos: Vector3i, mp: int) -> int:
+static func _source_power(pos: Vector3i, mp: int, wires: bool = false) -> int:
 	var best := 0
 	for off: Vector3i in _SIX:
 		var nb := pos + off
@@ -643,8 +684,27 @@ static func _source_power(pos: Vector3i, mp: int) -> int:
 			continue
 		var ndef := Mc.world.get_block(nb).def()
 		if ndef != null and _emits_own_power(ndef):
+			if not wires and _signal_spec(ndef) == "wire":
+				continue
 			best = maxi(best, _own_power(ndef, Mc.world.get_block_data(nb), mp))
 	return best
+
+
+static func _conducts_target(def: McBlockDef) -> bool:
+	return def != null and def.hitbox == "full" and def.light_opacity >= 15 and _signal_spec(def) == "wire"
+
+
+static func _fed_power(cell: Vector3i, mp: int) -> int:
+	var best := _strong_received(cell, mp)
+	for off: Vector3i in _SIX:
+		var nb := cell + off
+		if not _Topo.in_world(nb.y):
+			continue
+		var nst := Mc.world.get_block(nb)
+		var ndef := nst.def()
+		if ndef != null and _role_is(ndef, &"wire") and _wire_feeds(nst, nb, cell):
+			best = maxi(best, _stored_power(nst, nb, mp))
+	return clampi(best, 0, mp)
 
 
 static func _base_power(pos: Vector3i, mp: int) -> int:
@@ -668,6 +728,9 @@ static func _base_power(pos: Vector3i, mp: int) -> int:
 				best = maxi(best, _stored_power(nst, nb, mp))
 		elif _solid_def(ndef) and _strong_received(nb, mp) > 0:
 			best = mp
+		elif _conducts_target(ndef) and _own_power(ndef, Mc.world.get_block_data(nb), mp) <= 0 \
+				and _fed_power(nb, mp) > 0:
+			best = mp
 	return clampi(best, 0, mp)
 
 
@@ -679,7 +742,7 @@ static func _strong_received(pos: Vector3i, mp: int) -> int:
 
 
 static func _wire_seed(pos: Vector3i, mp: int) -> int:
-	var best := maxi(_strong_received(pos, mp), _source_power(pos, mp))
+	var best := maxi(_strong_received(pos, mp), _source_power(pos, mp, true))
 	for off: Vector3i in _SIX:
 		var nb := pos + off
 		if not _Topo.in_world(nb.y):
@@ -779,7 +842,63 @@ static func _rear_signal(rcell: Vector3i, facing: Vector3i, mp: int, reader: Vec
 		return 0
 	if def.inventory_size > 0:
 		return comparator_container_signal(Mc.world.get_container(rcell))
+	var measured := _measured(rcell, def, st, mp)
+	if measured >= 0:
+		return measured
+	if _solid_def(def):
+		if _base_power(rcell, mp) > 0:
+			return mp
+		measured = _through_measure(rcell, facing, mp)
+		if measured >= 0:
+			return measured
 	return _input_from(rcell, facing, mp, reader)
+
+
+static func _measured(cell: Vector3i, def: McBlockDef, st: McBlockState, mp: int) -> int:
+	if def.inventory_size > 0:
+		return comparator_container_signal(Mc.world.get_container(cell))
+	var table: Variant = _Rule.value(&"redstone_measurable")
+	if not (table is Dictionary):
+		return -1
+	var spec: Variant = _entry_for(table, def)
+	if not (spec is Dictionary):
+		return -1
+	var data := Mc.world.get_block_data(cell)
+	var prop_v: Variant = (spec as Dictionary).get("prop", null)
+	if prop_v is String or prop_v is StringName:
+		var v: Variant = st.get_prop(StringName(String(prop_v)))
+		if v is bool:
+			return mp if bool(v) else 0
+		if v is int or v is float:
+			return clampi(int(v), 0, mp)
+		return 0
+	var key_v: Variant = (spec as Dictionary).get("key", null)
+	if key_v is String or key_v is StringName:
+		return clampi(int(data.get(String(key_v), 0)), 0, mp)
+	if String((spec as Dictionary).get("kind", "")) == "page":
+		return lectern_signal(cell, data, mp)
+	return -1
+
+
+static func lectern_signal(_cell: Vector3i, data: Dictionary, mp: int) -> int:
+	if not data.has("pages"):
+		return 0
+	var pages := maxi(int(data.get("pages", 0)), 0)
+	if pages <= 1:
+		return mp if pages == 1 else 0
+	var page := clampi(int(data.get("page", 1)), 1, pages)
+	return clampi(floori(1.0 + float(page - 1) * float(mp - 1) / float(pages - 1)), 0, mp)
+
+
+static func _through_measure(rcell: Vector3i, facing: Vector3i, mp: int) -> int:
+	var far := rcell - facing
+	if not _Topo.in_world(far.y):
+		return -1
+	var fst := Mc.world.get_block(far)
+	var fdef := fst.def()
+	if fdef == null or (_solid_def(fdef) and fdef.inventory_size <= 0):
+		return -1
+	return _measured(far, fdef, fst, mp)
 
 
 static func _side_locked(pos: Vector3i, facing: Vector3i, mp: int) -> bool:

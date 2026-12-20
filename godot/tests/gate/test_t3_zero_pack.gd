@@ -64,6 +64,17 @@ const ZERO_DEFAULTS := {
 	&"note_block_instruments": {},
 	&"note_block_sounds": {},
 	&"note_block_pitch": {},
+	&"redstone_measurable": {},
+	&"redstone_target": {},
+	&"redstone_tripwire": {},
+	&"redstone_daylight_detectors": {},
+	&"daylight_detector_curve": {},
+	&"redstone_viewers": [],
+	&"redstone_sculk_sensors": {},
+	&"redstone_use_pulses": {},
+	&"vibration_frequencies": {},
+	&"vibration_occluders": [],
+	&"vibration_sneak_quiet": [],
 }
 
 func test_zero_packs() -> void:

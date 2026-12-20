@@ -1,19 +1,22 @@
 extends RefCounted
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _Vibrations := preload("res://mc_engine/internal/vibrations.gd")
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 
 const _CENTER := 0.5
 
 var _step_acc: float = 0
 var _swim_acc: float = 0
 
-func stepped(dxz: float, below: McBlockState, at: Vector3) -> void:
+func stepped(dxz: float, below: McBlockState, at: Vector3, who: Node3D = null) -> void:
 	if dxz <= 0:
 		return
 	var dist := float(_Rule.read(&"audio_step_distance", 0))
 	var next := _stride(_step_acc + dxz, dist)
 	if next != _step_acc + dxz:
 		Mc.audio.play(StringName("step." + String(_group_of(below))), at)
+		_Vibrations.emit(_Topo.floor_pos(at), &"step", who)
 	_step_acc = next
 
 func swam(dxz: float, at: Vector3) -> void:

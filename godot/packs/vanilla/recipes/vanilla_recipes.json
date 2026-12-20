@@ -381,6 +381,19 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
+      " # ",
+      "#X#"
+    ],
+    "key": {
+      "#": "minecraft:amethyst_shard",
+      "X": "minecraft:sculk_sensor"
+    },
+    "result_id": "minecraft:calibrated_sculk_sensor",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
       "@@",
       "##",
       "##"
@@ -592,6 +605,34 @@
     "cook_ticks": 200
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:copper_ingot"
+    },
+    "result_id": "minecraft:copper_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " C ",
+      "CBC",
+      " R "
+    ],
+    "key": {
+      "B": "minecraft:blaze_rod",
+      "C": "minecraft:copper_block",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:copper_bulb",
+    "result_count": 4
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:copper_block"
@@ -782,6 +823,21 @@
     },
     "result_id": "minecraft:dark_oak_trapdoor",
     "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "GGG",
+      "QQQ",
+      "WWW"
+    ],
+    "key": {
+      "G": "minecraft:glass",
+      "Q": "minecraft:quartz",
+      "W": "#minecraft:wooden_slabs"
+    },
+    "result_id": "minecraft:daylight_detector",
+    "result_count": 1
   },
   {
     "kind": "SMELT",
@@ -2883,6 +2939,20 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " R ",
+      "RHR",
+      " R "
+    ],
+    "key": {
+      "H": "minecraft:hay_block",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:target",
+    "result_count": 1
+  },
+  {
     "kind": "SMELT",
     "input": "minecraft:clay",
     "result_id": "minecraft:terracotta",
@@ -2925,6 +2995,30 @@
     },
     "result_id": "minecraft:torch",
     "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:chest",
+      "minecraft:tripwire_hook"
+    ],
+    "result_id": "minecraft:trapped_chest",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "I",
+      "S",
+      "#"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "I": "minecraft:iron_ingot",
+      "S": "minecraft:stick"
+    },
+    "result_id": "minecraft:tripwire_hook",
+    "result_count": 2
   },
   {
     "kind": "CRAFT_SHAPELESS",
@@ -3078,6 +3172,16 @@
       "X": "#minecraft:wooden_tool_materials"
     },
     "result_id": "minecraft:wooden_sword",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:book",
+      "minecraft:ink_sac",
+      "minecraft:feather"
+    ],
+    "result_id": "minecraft:writable_book",
     "result_count": 1
   },
   {

@@ -8,6 +8,10 @@ const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
 const _Topo := preload("res://mc_engine/internal/world_topology.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
+const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
+const _Weather := preload("res://mc_engine/internal/weather.gd")
+const _Vibrations := preload("res://mc_engine/internal/vibrations.gd")
+const _VolumeDDA := preload("res://mc_engine/internal/volume_dda.gd")
 
 const _SIX: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
@@ -48,6 +52,12 @@ var _torch_offs: Dictionary = {}
 var _touch_cells: Dictionary = {}
 var _sound_memo: Dictionary = {}
 var _sense_shape: BoxShape3D = null
+var _viewers: Dictionary = {}
+var _opened: Dictionary = {}
+var _vib_in: Dictionary = {}
+var _trip_shapes: Dictionary = {}
+var _target_fed: Dictionary = {}
+var _vib = null
 static var _inst: WeakRef = null
 
 const _SENSE_SIZE: Vector3 = Vector3(1.0, 1.0 / 4, 1.0)
@@ -71,10 +81,13 @@ func _init(p_world = null) -> void:
 	_inst = weakref(self)
 	if Mc.events != null:
 		Mc.events.on(&"lightning_struck", _on_lightning)
+		Mc.events.on(&"vibration", _on_vibration)
+	_vib = _Vibrations.new()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and Mc.events != null and is_instance_valid(Mc.events):
 		Mc.events.off_all(self)
+		_vib = null
 
 func clear() -> void:
 	_dirty.clear()
@@ -98,6 +111,10 @@ func clear() -> void:
 	_torch_offs.clear()
 	_touch_cells.clear()
 	_sound_memo.clear()
+	_viewers.clear()
+	_opened.clear()
+	_vib_in.clear()
+	_target_fed.clear()
 
 func wake(pos: Vector3i) -> void:
 	if _dirty.has(pos):
@@ -114,10 +131,12 @@ func wake_updated(pos: Vector3i) -> void:
 	wake(pos)
 	_updated[pos] = true
 
-func on_edit(pos: Vector3i, old_st: McBlockState, new_st: McBlockState) -> void:
+func on_edit(pos: Vector3i, old_st: McBlockState, new_st: McBlockState, tool: McStack = null) -> void:
 	if new_st == null or new_st.is_air():
 		_sound_memo.erase(pos)
 		_queue_shapes(pos)
+		if old_st != null and not old_st.is_air() and _class_of(old_st.def()) == &"tripwire":
+			_trip_broken(pos, old_st, tool)
 		return
 	var replaced := old_st == null or old_st.def_id != new_st.def_id
 	if replaced:
@@ -146,6 +165,7 @@ func _recompute_shapes() -> void:
 	_shape_queue.clear()
 	var cells: Dictionary = {}
 	var rail_cells: Dictionary = {}
+	var trip_cells: Dictionary = {}
 	for anchor: Vector3i in order:
 		for p: Vector3i in [anchor, anchor + _DOWN]:
 			cells[p] = true
@@ -155,6 +175,11 @@ func _recompute_shapes() -> void:
 			for p: Vector3i in [anchor + off, anchor + off + _DOWN, anchor + off + _UP]:
 				cells[p] = true
 				rail_cells[p] = true
+		var ast := _state(anchor)
+		if ast != null:
+			var acls := _class_of(ast.def())
+			if acls == &"tripwire" or acls == &"hook":
+				_collect_trip_line(anchor, trip_cells)
 	for p_v: Variant in cells.keys():
 		var p: Vector3i = p_v
 		if _Topo.in_world(p.y) and _Redstone.reshape_wire(p):
@@ -162,6 +187,10 @@ func _recompute_shapes() -> void:
 	for p_v: Variant in rail_cells.keys():
 		var p: Vector3i = p_v
 		if _Topo.in_world(p.y) and _reshaped_rail(p):
+			wake(p)
+	for p_v: Variant in trip_cells.keys():
+		var p: Vector3i = p_v
+		if _Topo.in_world(p.y) and _reshape_tripwire(p):
 			wake(p)
 
 func _reshaped_rail(pos: Vector3i) -> bool:
@@ -251,6 +280,7 @@ func process_tick() -> void:
 	_recompute_shapes()
 	_drain_dirty(now)
 	_run_timers(now)
+	_tick_vibrations(now)
 	_scan_step()
 	_tick_active(now)
 	_tick_carts(now)
@@ -397,7 +427,10 @@ func _validate_kinds() -> void:
 	var tok: Array = [_Redstone._roles(), _pistons(), _containers(), _rails(), _Redstone._reactors(),
 		_Redstone._nonconductors(), _Redstone._qc_roles(), _Rule.value(&"redstone_touch_lit"),
 		_Rule.value(&"redstone_sensors"), _Rule.value(&"redstone_weighted_plates"),
-		_Rule.value(&"redstone_arrow_buttons"), _Rule.value(&"redstone_touch_signal")]
+		_Rule.value(&"redstone_arrow_buttons"), _Rule.value(&"redstone_touch_signal"),
+		_Rule.value(&"redstone_target"), _Rule.value(&"redstone_tripwire"),
+		_Rule.value(&"redstone_daylight_detectors"), _Rule.value(&"redstone_viewers"),
+		_Rule.value(&"redstone_sculk_sensors")]
 	if _tok.size() == tok.size():
 		var same := true
 		for i in range(tok.size()):
@@ -421,6 +454,20 @@ func _classify(def: McBlockDef) -> StringName:
 	for role: StringName in _ROLE_ORDER:
 		if _Redstone._role_is(def, role):
 			return role
+	if not _spec_of(&"redstone_target", def).is_empty():
+		return &"target"
+	if not _spec_of(&"redstone_daylight_detectors", def).is_empty():
+		return &"daylight"
+	if not _spec_of(&"redstone_sculk_sensors", def).is_empty():
+		return &"sculk"
+	if def.inventory_size > 0 and _Redstone._listed(&"redstone_viewers", def):
+		return &"viewer"
+	var trip := _trip_rules()
+	if not trip.is_empty():
+		if String(def.id) == String(trip.get("hook", "")):
+			return &"hook"
+		if String(def.id) == String(trip.get("wire", "")):
+			return &"tripwire"
 	for role_v: Variant in _Redstone._roles().keys():
 		var role := StringName(String(role_v))
 		if _ROLE_ORDER.has(role):
@@ -510,7 +557,10 @@ func _set_prop(pos: Vector3i, st: McBlockState, key: StringName, value: Variant)
 func _enabled() -> bool:
 	return not _Redstone._roles().is_empty() or not _pistons().is_empty() \
 		or not _containers().is_empty() or not _rails().is_empty() \
-		or not _Redstone._reactors().is_empty() or not _touch_rules().is_empty()
+		or not _Redstone._reactors().is_empty() or not _touch_rules().is_empty() \
+		or not _trip_rules().is_empty() or not _Rule.value(&"redstone_target").is_empty() \
+		or not _Rule.value(&"redstone_daylight_detectors").is_empty() \
+		or not _Rule.value(&"redstone_sculk_sensors").is_empty()
 
 func _eval(pos: Vector3i, now: int) -> void:
 	if not _enabled():
@@ -524,6 +574,7 @@ func _eval(pos: Vector3i, now: int) -> void:
 		_seen.erase(pos)
 		_extend_tick.erase(pos)
 		_react_power.erase(pos)
+		_target_fed.erase(pos)
 		_due.erase(pos)
 		_updated.erase(pos)
 		_register(pos, false)
@@ -567,6 +618,16 @@ func _eval(pos: Vector3i, now: int) -> void:
 				_remember(pos)
 		&"touch":
 			_touch_tick(pos, st, data, now)
+		&"daylight", &"viewer", &"sculk":
+			_remember(pos)
+		&"hook":
+			_hook(pos, st, data)
+			_queue_shapes(pos)
+		&"target":
+			_target_watch(pos)
+		&"tripwire":
+			_remember(pos)
+			_queue_shapes(pos)
 		&"solid":
 			_relay(pos)
 	if not _QUIET.has(cls):
@@ -606,6 +667,12 @@ func _reactor(pos: Vector3i, st: McBlockState) -> void:
 		return
 	var value := power > 0
 	if StringName(String(spec.get("mode", "follow"))) == &"toggle":
+		var pkey := StringName(String(spec.get("power_prop", "")))
+		if pkey != &"" and def.properties.has(pkey):
+			_set_prop(pos, st, pkey, value)
+			st = _state(pos)
+			if st == null:
+				return
 		if power <= 0:
 			return
 		value = not bool(st.get_prop(key))
@@ -805,9 +872,12 @@ func _repeater_apply(pos: Vector3i, on: bool, now: int) -> void:
 		_write_repeater(pos, st, data, false)
 
 func _comparator(pos: Vector3i, st: McBlockState) -> void:
+	var before := int(Mc.world.get_block_data(pos).get("output_power", -1))
 	var out := _Redstone.evaluate_comparator(pos)
 	_set_prop(pos, st, &"powered", out > 0)
 	_set_prop(pos, st, &"locked", false)
+	if out != before:
+		wake_around(pos)
 
 func _button(pos: Vector3i, st: McBlockState, data: Dictionary, now: int) -> void:
 	if not _flag(st, data, "powered"):
@@ -1074,6 +1144,18 @@ func _fire(pos: Vector3i, kind: StringName, now: int, on: bool = false) -> void:
 			_touch_unlit(pos)
 		&"rod_off":
 			_rod_off(pos)
+		&"target_off":
+			_target_off(pos)
+		&"hook_off":
+			_hook_off(pos)
+		&"tripwire":
+			_trip_recheck(pos, now)
+		&"sculk_off":
+			_sculk_off(pos, now)
+		&"sculk_cool":
+			_sculk_cool(pos)
+		&"use_off":
+			_use_off(pos)
 
 
 func _table_on(key: StringName) -> bool:
@@ -1140,6 +1222,7 @@ func _play_sound(pos: Vector3i, st: McBlockState) -> void:
 	var spec: Dictionary = _Redstone.reactor_spec(st.def())
 	var event := StringName(String(spec.get("event", "")))
 	var sounds_key := StringName(String(spec.get("sounds", "")))
+	_Vibrations.emit(pos, &"note_block_play")
 	if sounds_key != &"":
 		var sounds: Variant = _Rule.read(sounds_key, null)
 		var table_key := StringName(String(spec.get("instruments", "")))
@@ -1206,6 +1289,598 @@ func _rod_off(pos: Vector3i) -> void:
 	data["power"] = 0
 	_world.set_block_data(pos, data)
 	_set_prop(pos, st, &"powered", false)
+	wake_around(pos)
+
+
+func _spec_of(key: StringName, def: McBlockDef) -> Dictionary:
+	if def == null:
+		return {}
+	var table: Variant = _Rule.value(key)
+	if not (table is Dictionary):
+		return {}
+	var spec: Variant = _Redstone._entry_for(table, def)
+	return spec if spec is Dictionary else {}
+
+
+func _trip_rules() -> Dictionary:
+	var v: Variant = _Rule.value(&"redstone_tripwire")
+	return v if v is Dictionary else {}
+
+
+static func set_viewers(entries: Array) -> void:
+	if _inst == null:
+		return
+	var rt: Variant = _inst.get_ref()
+	if rt != null:
+		rt._apply_viewers(entries)
+
+
+func _apply_viewers(entries: Array) -> void:
+	var opened: Dictionary = {}
+	var counts: Dictionary = {}
+	for en_v: Variant in entries:
+		if not (en_v is Array) or (en_v as Array).size() != 2 or not (en_v[0] is Vector3i):
+			continue
+		var pos: Vector3i = en_v[0]
+		var st := _state(pos)
+		if st == null or String(st.def().screen) != String(en_v[1]):
+			continue
+		opened[pos] = int(opened.get(pos, 0)) + 1
+		if _Redstone._listed(&"redstone_viewers", st.def()):
+			counts[pos] = int(counts.get(pos, 0)) + 1
+	for pos_v: Variant in _opened.keys():
+		var pos: Vector3i = pos_v
+		if not opened.has(pos):
+			_Vibrations.emit(pos, &"container_close")
+	for pos_v: Variant in opened.keys():
+		var pos: Vector3i = pos_v
+		if not _opened.has(pos):
+			_Vibrations.emit(pos, &"container_open")
+	_opened = opened
+	for pos_v: Variant in _viewers.keys():
+		var pos: Vector3i = pos_v
+		if not counts.has(pos):
+			wake(pos)
+	for pos_v: Variant in counts.keys():
+		var pos: Vector3i = pos_v
+		wake(pos)
+	_viewers = counts
+
+
+func _viewer(pos: Vector3i, st: McBlockState, now: int) -> void:
+	var want := mini(int(_viewers.get(pos, 0)), _Redstone._max_power())
+	var data: Dictionary = _world.get_block_data(pos)
+	if int(data.get("power", -1)) == want:
+		return
+	data["power"] = want
+	_world.set_block_data(pos, data)
+	wake_around(pos)
+	_notice_observers(pos, now)
+
+
+static func projectile_strike(cell: Vector3i, at: Vector3, who: McEntity) -> void:
+	_Vibrations.emit(cell, &"projectile_land", who)
+	if _inst == null:
+		return
+	var rt: Variant = _inst.get_ref()
+	if rt != null:
+		rt._target_hit(cell, at, who)
+
+
+func _target_hit(cell: Vector3i, at: Vector3, who: McEntity) -> void:
+	var st := _state(cell)
+	if st == null:
+		return
+	var spec := _spec_of(&"redstone_target", st.def())
+	if spec.is_empty():
+		return
+	var ticks := maxi(int(spec.get("ticks", 0)), 1)
+	if who != null and who.def != null:
+		for id_v: Variant in spec.get("long", []):
+			if String(id_v) == String(who.def.id):
+				ticks = maxi(int(spec.get("long_ticks", 0)), 1)
+	var strength := _target_strength(cell, at, _Redstone._max_power())
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var data: Dictionary = _world.get_block_data(cell)
+	data["power"] = strength
+	_world.set_block_data(cell, data)
+	_set_prop(cell, st, &"power", strength)
+	_arm(cell, data, &"target_off", now + ticks, false)
+	wake_around(cell)
+
+
+func _target_strength(cell: Vector3i, at: Vector3, mp: int) -> int:
+	var local := at - Vector3(cell)
+	var face := -1
+	for a in range(3):
+		if is_zero_approx(local[a]) or is_equal_approx(local[a], 1.0):
+			face = a
+			break
+	var worst: float = 0
+	for a in range(3):
+		if a != face:
+			worst = maxf(worst, absf(local[a] - 0.5))
+	return clampi(maxi(ceili(float(mp) * (1.0 - 2 * worst)), 1), 1, mp)
+
+
+func _target_watch(pos: Vector3i) -> void:
+	var fed := false
+	var st := _state(pos)
+	if st != null and _Redstone._conducts_target(st.def()):
+		fed = _Redstone._fed_power(pos, _Redstone._max_power()) > 0
+	if bool(_target_fed.get(pos, false)) == fed:
+		return
+	_target_fed[pos] = fed
+	wake_around(pos)
+
+
+func _target_off(pos: Vector3i) -> void:
+	var st := _state(pos)
+	if st == null or _spec_of(&"redstone_target", st.def()).is_empty():
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	if int(data.get("power", 0)) <= 0:
+		return
+	data["power"] = 0
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"power", 0)
+	wake_around(pos)
+
+
+static func use_toggle(pos: Vector3i, state: McBlockState) -> bool:
+	if _inst == null or state == null or state.is_air():
+		return false
+	var rt: Variant = _inst.get_ref()
+	return rt != null and bool(rt._invert(pos, state))
+
+
+func _invert(pos: Vector3i, state: McBlockState) -> bool:
+	var def := state.def()
+	var spec := _spec_of(&"redstone_daylight_detectors", def)
+	var key := StringName(String(spec.get("inverted_prop", "")))
+	if spec.is_empty() or key == &"" or not def.properties.has(key):
+		return false
+	_world.edit(pos, state.with({key: not bool(state.get_prop(key))}), &"pack")
+	_update_daylight(pos, spec)
+	return true
+
+
+func _daylight(pos: Vector3i, st: McBlockState, now: int) -> void:
+	var spec := _spec_of(&"redstone_daylight_detectors", st.def())
+	var every := int(spec.get("update_ticks", 0))
+	if every > 0 and now % every == 0:
+		_update_daylight(pos, spec)
+
+
+func _update_daylight(pos: Vector3i, spec: Dictionary) -> void:
+	var st := _state(pos)
+	if st == null:
+		return
+	var mp := _Redstone._max_power()
+	var key := StringName(String(spec.get("inverted_prop", "")))
+	var inverted := key != &"" and bool(st.get_prop(key))
+	var want := _daylight_power(pos, inverted, spec, mp)
+	var data: Dictionary = _world.get_block_data(pos)
+	if int(data.get("power", -1)) == want:
+		return
+	data["power"] = want
+	_world.set_block_data(pos, data)
+	wake_around(pos)
+
+
+func _daylight_power(pos: Vector3i, inverted: bool, spec: Dictionary, mp: int) -> int:
+	var sky: int = _world.get_sky_light(pos)
+	if inverted:
+		return clampi(mp - sky, 0, mp)
+	if Mc.clock == null or sky <= 0:
+		return 0
+	var curves: Variant = _Rule.value(StringName(String(spec.get("curve", ""))))
+	if not (curves is Dictionary):
+		return 0
+	var pts: Variant = (curves as Dictionary).get(String(_Weather.current), [])
+	if not (pts is Array) or (pts as Array).is_empty():
+		return 0
+	var tod := int(Mc.clock.time_of_day)
+	var base := 0
+	for pt_v: Variant in pts:
+		var pt: Array = pt_v
+		if int(pt[0]) <= tod:
+			base = int(pt[1])
+	var factor: float = _world._cached_sky_factor()
+	if factor <= 0:
+		return 0
+	var raw := clampi(roundi(float(sky) / factor), 0, mp)
+	return clampi(floori(float(base) * float(raw) / float(mp)), 0, mp)
+
+
+func _collect_trip_line(anchor: Vector3i, out: Dictionary) -> void:
+	out[anchor] = true
+	var limit := int(_trip_rules().get("max_length", 0)) + 2
+	for d: Vector3i in _HORIZ:
+		var cur := anchor + d
+		for i in range(limit):
+			var st := _state(cur)
+			if st == null:
+				break
+			var cls := _class_of(st.def())
+			if cls != &"tripwire" and cls != &"hook":
+				break
+			out[cur] = true
+			cur += d
+
+
+func _trip_dirs(pos: Vector3i) -> Dictionary:
+	var out := {}
+	for d: StringName in [&"north", &"south", "west", "east"]:
+		var off: Vector3i = _DIRS[String(d)]
+		var nst := _state(pos + off)
+		var hit := false
+		if nst != null:
+			var cls := _class_of(nst.def())
+			if cls == &"tripwire":
+				hit = true
+			elif cls == &"hook" and _Redstone._facing(nst, _world.get_block_data(pos + off)) == -off:
+				hit = true
+		out[d] = hit
+	return out
+
+
+func _trip_end(pos: Vector3i, off: Vector3i) -> Vector3i:
+	var limit := int(_trip_rules().get("max_length", 0))
+	var cur := pos + off
+	for i in range(limit + 1):
+		var st := _state(cur)
+		if st == null or _class_of(st.def()) != &"tripwire":
+			return cur
+		cur += off
+	return cur
+
+
+func _hook_faces(hook_pos: Vector3i, toward: Vector3i) -> bool:
+	var st := _state(hook_pos)
+	if st == null or _class_of(st.def()) != &"hook":
+		return false
+	var off := toward - hook_pos
+	return _Redstone._facing(st, _world.get_block_data(hook_pos)) \
+		== Vector3i(signi(off.x), signi(off.y), signi(off.z))
+
+
+func _trip_attached(pos: Vector3i, dirs: Dictionary) -> bool:
+	for pair: Array in [[Vector3i(-1, 0, 0), Vector3i(1, 0, 0), &"west", &"east"],
+			[Vector3i(0, 0, -1), Vector3i(0, 0, 1), &"north", &"south"]]:
+		if not (bool(dirs[pair[2]]) and bool(dirs[pair[3]])):
+			continue
+		var a: Vector3i = _trip_end(pos, pair[0])
+		var b: Vector3i = _trip_end(pos, pair[1])
+		if _hook_faces(a, pos) and _hook_faces(b, pos):
+			return true
+	return false
+
+
+func _reshape_tripwire(pos: Vector3i) -> bool:
+	var st := _state(pos)
+	if st == null or _trip_rules().is_empty():
+		return false
+	var cls := _class_of(st.def())
+	var props := {}
+	if cls == &"tripwire":
+		var dirs := _trip_dirs(pos)
+		for d: StringName in [&"north", &"south", "west", "east"]:
+			if bool(st.get_prop(d)) != bool(dirs[d]):
+				props[d] = bool(dirs[d])
+		var attached := _trip_attached(pos, dirs)
+		if bool(st.get_prop(&"attached")) != attached:
+			props[&"attached"] = attached
+	elif cls == &"hook":
+		var attached := bool(_trip_circuit(pos, st)["ok"])
+		if bool(st.get_prop(&"attached")) != attached:
+			props[&"attached"] = attached
+	if props.is_empty():
+		return false
+	return _world.edit(pos, st.with(props), &"pack")
+
+
+func _trip_circuit(hook_pos: Vector3i, hook_st: McBlockState) -> Dictionary:
+	var out := {"ok": false, "wires": []}
+	var trip := _trip_rules()
+	var limit := int(trip.get("max_length", 0))
+	var dir := _Redstone._facing(hook_st, _world.get_block_data(hook_pos))
+	if limit <= 0 or dir.y != 0:
+		return out
+	var wire_id := StringName(String(trip.get("wire", "")))
+	var wires: Array[Vector3i] = []
+	var cur := hook_pos + dir
+	while wires.size() < limit:
+		var st := _state(cur)
+		if st == null or st.def_id != wire_id:
+			break
+		wires.append(cur)
+		cur += dir
+	if wires.is_empty():
+		return out
+	out["wires"] = wires
+	out["ok"] = _hook_faces(cur, hook_pos) and String(_state(cur).def_id) == String(trip.get("hook", ""))
+	return out
+
+
+func _set_hook(pos: Vector3i, st: McBlockState, on: bool) -> void:
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = _Redstone._max_power() if on else 0
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"powered", on)
+	wake_around(pos)
+
+
+func _hook(pos: Vector3i, st: McBlockState, data: Dictionary) -> void:
+	var want := false
+	var circuit := _trip_circuit(pos, st)
+	if bool(circuit["ok"]):
+		for w: Vector3i in circuit["wires"]:
+			var wst := _state(w)
+			if wst != null and bool(wst.get_prop(&"powered")):
+				want = true
+				break
+	if want == bool(st.get_prop(&"powered")):
+		return
+	if not want and _has_timer(data, &"hook_off"):
+		return
+	_set_hook(pos, st, want)
+
+
+func _wake_hooks_of(pos: Vector3i) -> void:
+	for off: Vector3i in _HORIZ:
+		var end := _trip_end(pos, off)
+		var est := _state(end)
+		if est != null and _class_of(est.def()) == &"hook":
+			wake(end)
+
+
+func _hook_pulse(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"hook" or bool(st.get_prop(&"powered")):
+		return
+	_set_hook(pos, st, true)
+	var data: Dictionary = _world.get_block_data(pos)
+	_arm(pos, data, &"hook_off", now + maxi(int(_trip_rules().get("pulse_ticks", 0)), 1), false)
+
+
+func _hook_off(pos: Vector3i) -> void:
+	var st := _state(pos)
+	if st != null:
+		_hook(pos, st, _world.get_block_data(pos))
+
+
+func _trip_broken(pos: Vector3i, old_st: McBlockState, tool: McStack) -> void:
+	if tool != null and not tool.is_empty() and Mc.items.has(tool.item_id):
+		var tdef := Mc.items.get_def(tool.item_id)
+		if tdef != null and tdef.tool != null and StringName(String(tdef.tool.get("type", ""))) == &"shears":
+			return
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var ends: Dictionary = {}
+	for d: StringName in [&"north", &"south", &"west", &"east"]:
+		if not bool(old_st.get_prop(d)):
+			continue
+		var end := _trip_end(pos, _DIRS[String(d)])
+		if _hook_faces(end, pos):
+			ends[end] = true
+	for end_v: Variant in ends.keys():
+		_hook_pulse(end_v, now)
+		wake(end_v)
+
+
+func _trip_sensed(pos: Vector3i, st: McBlockState) -> bool:
+	if Mc.entities == null:
+		return false
+	var boxes := _BlockShapes.boxes_for(st)
+	if boxes.is_empty():
+		return false
+	var space: PhysicsDirectSpaceState3D = Mc.entities.get_tree().root.world_3d.direct_space_state
+	if space == null:
+		return false
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.collision_mask = McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER \
+		| McEntities.LAYER_ITEM | McEntities.LAYER_PROJECTILE
+	for box: AABB in boxes:
+		params.shape = _trip_shape(box.size)
+		if params.shape == null:
+			continue
+		params.transform = Transform3D(Basis(), Vector3(pos) + box.position + box.size * 0.5)
+		if not space.intersect_shape(params, 1).is_empty():
+			return true
+	return false
+
+
+func _trip_shape(size: Vector3) -> BoxShape3D:
+	if size.x <= 0 or size.y <= 0 or size.z <= 0:
+		return null
+	if not _trip_shapes.has(size):
+		var shape := BoxShape3D.new()
+		shape.size = size
+		_trip_shapes[size] = shape
+	return _trip_shapes[size]
+
+
+func _set_wire_power(pos: Vector3i, st: McBlockState, on: bool) -> void:
+	var data: Dictionary = _world.get_block_data(pos)
+	data["powered"] = on
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, &"powered", on)
+	wake_around(pos)
+	_wake_hooks_of(pos)
+
+
+func _tripwire(pos: Vector3i, st: McBlockState, now: int) -> void:
+	var data: Dictionary = _world.get_block_data(pos)
+	var recheck := maxi(int(_trip_rules().get("recheck_ticks", 0)), 1)
+	var pressed := bool(st.get_prop(&"powered"))
+	if _trip_sensed(pos, st):
+		if not pressed:
+			_set_wire_power(pos, st, true)
+		if not _has_timer(data, &"tripwire"):
+			_arm(pos, data, &"tripwire", now + recheck, false)
+	elif pressed and not _has_timer(data, &"tripwire"):
+		_arm(pos, data, &"tripwire", now + recheck, false)
+
+
+func _trip_recheck(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"tripwire":
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	if not bool(st.get_prop(&"powered")):
+		return
+	if _trip_sensed(pos, st):
+		_arm(pos, data, &"tripwire", now + maxi(int(_trip_rules().get("recheck_ticks", 0)), 1), false)
+		return
+	_set_wire_power(pos, st, false)
+
+
+func _on_vibration(pos: Variant, freq: Variant, _who: Variant = null) -> void:
+	if not (pos is Vector3i) or not (freq is int or freq is float) or Mc.clock == null:
+		return
+	var mp := _Redstone._max_power()
+	if mp <= 0:
+		return
+	var now := int(Mc.clock.tick_count)
+	var source: Vector3i = pos
+	var f := int(freq)
+	for sp_v: Variant in _active.keys():
+		var sp: Vector3i = sp_v
+		var st := _state(sp)
+		if st == null or _class_of(st.def()) != &"sculk" or _vib_in.has(sp):
+			continue
+		if String(st.get_prop(&"sculk_sensor_phase")) != "inactive":
+			continue
+		var spec := _spec_of(&"redstone_sculk_sensors", st.def())
+		var rng := int(spec.get("range", 0))
+		if rng <= 0:
+			continue
+		var dist := Vector3(sp).distance_to(Vector3(source))
+		if dist > float(rng):
+			continue
+		if bool(spec.get("filter", false)):
+			var facing := _Redstone._facing(st, _world.get_block_data(sp))
+			var side := _Redstone._input_from(sp + facing, -facing, mp, sp)
+			if side > 0 and side != f:
+				continue
+		if _occluded(sp, source):
+			continue
+		_vib_in[sp] = {"at": now + floori(dist), "freq": f,
+			"strength": maxi(1, mp - floori(float(mp) * dist / float(rng)))}
+
+
+func _occluded(from_pos: Vector3i, to_pos: Vector3i) -> bool:
+	var occluders: Variant = _Rule.value(&"vibration_occluders")
+	if not (occluders is Array) or (occluders as Array).is_empty():
+		return false
+	var a := Vector3(from_pos) + _CELL_MID
+	var b := Vector3(to_pos) + _CELL_MID
+	var d := b - a
+	var length := d.length()
+	if is_zero_approx(length):
+		return false
+	var hit := _VolumeDDA.traverse(func(p: Vector3i) -> McBlockState:
+		var st := _state(p)
+		if st != null and _Redstone._listed(&"vibration_occluders", st.def()):
+			return st
+		return McBlockState.new(), a, d / length, length, false)
+	return String(hit.get("hit_kind", &"none")) == "block"
+
+
+func _tick_vibrations(now: int) -> void:
+	if _vib_in.is_empty():
+		return
+	var due: Array[Vector3i] = []
+	for pos_v: Variant in _vib_in.keys():
+		var pos: Vector3i = pos_v
+		if int((_vib_in[pos] as Dictionary)["at"]) <= now:
+			due.append(pos)
+	for pos: Vector3i in due:
+		var v: Dictionary = _vib_in[pos]
+		_vib_in.erase(pos)
+		_sculk_on(pos, v, now)
+
+
+func _sculk_phase(pos: Vector3i, phase: String) -> void:
+	var st := _state(pos)
+	if st != null:
+		_set_prop(pos, st, &"sculk_sensor_phase", phase)
+
+
+func _sculk_on(pos: Vector3i, v: Dictionary, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"sculk":
+		return
+	var spec := _spec_of(&"redstone_sculk_sensors", st.def())
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = int(v["strength"])
+	data["frequency"] = int(v["freq"])
+	_world.set_block_data(pos, data)
+	_sculk_phase(pos, "active")
+	st = _state(pos)
+	if st != null:
+		_set_prop(pos, st, &"power", int(v["strength"]))
+	_arm(pos, data, &"sculk_off", now + maxi(int(spec.get("active_ticks", 0)), 1), false)
+	wake_around(pos)
+
+
+func _sculk_off(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or _class_of(st.def()) != &"sculk":
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = 0
+	_world.set_block_data(pos, data)
+	_sculk_phase(pos, "cooldown")
+	st = _state(pos)
+	if st != null:
+		_set_prop(pos, st, &"power", 0)
+	var spec := _spec_of(&"redstone_sculk_sensors", st.def() if st != null else null)
+	_arm(pos, data, &"sculk_cool", now + maxi(int(spec.get("cooldown_ticks", 0)), 1), false)
+	wake_around(pos)
+
+
+func _sculk_cool(pos: Vector3i) -> void:
+	_sculk_phase(pos, "inactive")
+
+
+static func use_pulse(pos: Vector3i, state: McBlockState) -> void:
+	if _inst == null or state == null or state.is_air():
+		return
+	var rt: Variant = _inst.get_ref()
+	if rt != null:
+		rt._use_pulse(pos, state)
+
+
+func _use_pulse(pos: Vector3i, state: McBlockState) -> void:
+	var table: Variant = _Rule.value(&"redstone_use_pulses")
+	var spec: Variant = _Redstone._entry_for(table, state.def()) if table is Dictionary else null
+	if not (spec is Dictionary):
+		return
+	var need := String((spec as Dictionary).get("needs", ""))
+	if need != "" and not _world.get_block_data(pos).has(need):
+		return
+	var now := int(Mc.clock.tick_count) if Mc.clock != null else 0
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = _Redstone._max_power()
+	_world.set_block_data(pos, data)
+	var key := StringName(String((spec as Dictionary).get("prop", "")))
+	if key != &"" and state.def().properties.has(key):
+		_set_prop(pos, state, key, true)
+	_arm(pos, data, &"use_off", now + maxi(int((spec as Dictionary).get("ticks", 0)), 1), false)
+	wake_around(pos)
+
+
+func _use_off(pos: Vector3i) -> void:
+	var st := _state(pos)
+	if st == null:
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	data["power"] = 0
+	_world.set_block_data(pos, data)
+	var key := StringName(String(_spec_of(&"redstone_use_pulses", st.def()).get("prop", "")))
+	if key != &"" and st.def().properties.has(key):
+		_set_prop(pos, st, key, false)
 	wake_around(pos)
 
 
@@ -1316,6 +1991,14 @@ func _step_active(pos: Vector3i, now: int) -> void:
 			_rail(pos, st)
 		&"reactor":
 			_sound_watch(pos, now)
+		&"daylight":
+			_daylight(pos, st, now)
+		&"viewer":
+			_viewer(pos, st, now)
+		&"tripwire":
+			_tripwire(pos, st, now)
+		&"sculk":
+			pass
 		_:
 			_forget(pos)
 

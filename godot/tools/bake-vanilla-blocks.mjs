@@ -65,6 +65,11 @@ const IO_BLOCKS = [
   'iron_door', 'iron_trapdoor', 'light_weighted_pressure_plate', 'heavy_weighted_pressure_plate',
   'note_block', 'lightning_rod',
 ];
+const SENSOR_BLOCKS = [
+  'copper_block', 'target', 'daylight_detector', 'trapped_chest', 'copper_bulb',
+  'sculk_sensor', 'calibrated_sculk_sensor', 'tripwire_hook', 'tripwire',
+];
+const SENSOR_ITEMS = SENSOR_BLOCKS.filter((n) => n !== 'tripwire');
 
 const BLOCK_SUBSET = [
   'stone', 'dirt', 'grass_block', 'cobblestone', 'oak_log', 'oak_leaves', 'oak_planks',
@@ -89,6 +94,7 @@ const BLOCK_SUBSET = [
   ...STRUCTURE_BLOCKS,
   ...WIRE_BLOCKS,
   ...IO_BLOCKS,
+  ...SENSOR_BLOCKS,
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -135,8 +141,9 @@ const ITEM_EXTRA = [
   'netherrack', 'soul_sand', 'nether_bricks', 'end_stone', 'dragon_egg',
   'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate', 'activator_rail',
   'soul_soil', ...MINECART_ITEMS, 'ender_eye', 'elytra', 'firework_rocket', 'end_crystal',
-  'wither_skeleton_skull',
+  'wither_skeleton_skull', 'amethyst_shard', 'writable_book', 'written_book',
   ...IO_BLOCKS,
+  ...SENSOR_ITEMS,
   ...STRUCTURE_BLOCK_ITEMS,
 ];
 const ITEM_ICON_ALIAS = {
@@ -174,6 +181,12 @@ const ITEM_ICON_ALIAS = {
   tall_grass: 'block/tall_grass_bottom',
   stone_button: 'block/stone',
   stone_pressure_plate: 'block/stone',
+  target: 'block/target_side',
+  daylight_detector: 'block/daylight_detector_top',
+  sculk_sensor: 'block/sculk_sensor_top',
+  calibrated_sculk_sensor: 'block/calibrated_sculk_sensor_top',
+  copper_bulb: 'block/copper_bulb',
+  tripwire_hook: 'block/tripwire_hook',
   ...Object.fromEntries(SLAB_BLOCKS.map((n) => [n, `block/${n.replace(/_slab$/, '')}`])),
   ...Object.fromEntries(STAIR_BLOCKS.map((n) => [n, `block/${n.replace(/_stairs$/, '')}`])),
   ...Object.fromEntries(WALL_BLOCKS.map((n) => [n, `block/${n.replace(/_wall$/, '')}`])),
@@ -187,7 +200,7 @@ const ITEM_ICON_ALIAS = {
 const GENERATED_ITEM_ICONS = new Set([
   'chest', 'white_wool', 'bee_nest', 'beehive', 'turtle_egg',
   'creaking_heart', 'mycelium', 'pale_oak_log', 'pale_oak_leaves',
-  'wither_skeleton_skull', 'shield',
+  'wither_skeleton_skull', 'shield', 'trapped_chest',
 ]);
 const ITEM_OVERRIDES = {
   white_wool: {tags: ['minecraft:wool']},
@@ -212,9 +225,10 @@ const ITEM_OVERRIDES = {
   wheat: {place_block: ''},
   wheat_seeds: {place_block: 'minecraft:wheat'},
   redstone: {place_block: 'minecraft:redstone_wire'},
+  string: {place_block: 'minecraft:tripwire'},
   elytra: {tool: {type: 'armor', slot: 'chestplate'}, durability: 432},
 };
-const BOX_RENDER = new Set(['chest']);
+const BOX_RENDER = new Set(['chest', 'trapped_chest']);
 const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
 ];
@@ -277,6 +291,7 @@ const PROPERTIES = {
   ladder: {facing: ['north', 'south', 'west', 'east']},
   bee_nest: {honey_level: [0, 1, 2, 3, 4, 5]},
   beehive: {honey_level: [0, 1, 2, 3, 4, 5]},
+  water_cauldron: {level: [1, 2, 3]},
   turtle_egg: {hatch: [0, 1, 2], eggs: [1, 2, 3, 4]},
   creaking_heart: {active: ['false', 'true']},
   anvil: {facing: ['north', 'south', 'west', 'east']},
@@ -308,6 +323,16 @@ const PROPERTIES = {
   heavy_weighted_pressure_plate: {power: POWER_LEVELS},
   note_block: {powered: [false, true]},
   lightning_rod: {facing: ['up', 'down', 'north', 'south', 'west', 'east'], powered: [false, true]},
+  lectern: {facing: FACING4, has_book: [false, true], powered: [false, true]},
+  target: {power: POWER_LEVELS},
+  daylight_detector: {inverted: [false, true]},
+  copper_bulb: {lit: [false, true], powered: [false, true]},
+  sculk_sensor: {sculk_sensor_phase: ['inactive', 'active', 'cooldown'], power: POWER_LEVELS},
+  calibrated_sculk_sensor: {facing: FACING4, sculk_sensor_phase: ['inactive', 'active', 'cooldown'],
+    power: POWER_LEVELS},
+  tripwire_hook: {attached: [false, true], facing: FACING4, powered: [false, true]},
+  tripwire: {attached: [false, true], disarmed: [false, true], powered: [false, true],
+    north: [false, true], east: [false, true], south: [false, true], west: [false, true]},
 };
 const TINT = new Set([
   'grass_block', 'oak_leaves', 'birch_leaves', 'spruce_leaves', 'jungle_leaves',
@@ -426,6 +451,14 @@ const BLOCK_OVERRIDES = {
   light_weighted_pressure_plate: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
   heavy_weighted_pressure_plate: {render_kind: 'custom', hitbox: 'plate', support: 'floor', light_opacity: 0},
   lightning_rod: {render_kind: 'custom', hitbox: 'rod', support: 'side_facing', light_opacity: 0},
+  target: {light_opacity: 15},
+  daylight_detector: {render_kind: 'custom', hitbox: 'daylight', support: 'floor', light_opacity: 0},
+  trapped_chest: {inventory_size: 27, screen: 'chest', render_kind: 'box', hitbox: 'chest'},
+  copper_bulb: {light_emission_lit: 15},
+  sculk_sensor: {render_kind: 'custom', hitbox: 'sensor', support: 'floor', light_opacity: 0},
+  calibrated_sculk_sensor: {render_kind: 'custom', hitbox: 'sensor', support: 'floor', light_opacity: 0},
+  tripwire_hook: {render_kind: 'custom', hitbox: 'tripwire_hook', support: 'side_facing', light_opacity: 0},
+  tripwire: {render_kind: 'custom', hitbox: 'decal:tripwire', support: 'floor', light_opacity: 0},
   ...Object.fromEntries(RAIL_BLOCKS.map((n) => [n,
     {render_kind: 'custom', hitbox: 'decal:rail', support: 'floor', light_opacity: 0}])),
 };
@@ -472,6 +505,9 @@ const SOUND_OVERRIDE = {
   activator_rail: 'metal', piston_head: 'stone', wither_skeleton_skull: 'stone',
   iron_door: 'metal', iron_trapdoor: 'metal', lightning_rod: 'metal', note_block: 'wood',
   light_weighted_pressure_plate: 'metal', heavy_weighted_pressure_plate: 'metal',
+  copper_block: 'metal', copper_bulb: 'metal', trapped_chest: 'wood', tripwire_hook: 'wood',
+  tripwire: 'stone', target: 'grass', daylight_detector: 'wood', sculk_sensor: 'stone',
+  calibrated_sculk_sensor: 'stone',
   ...Object.fromEntries(NEW_PLANKS.map((n) => [n, 'wood'])),
   ...Object.fromEntries(DOOR_WOODS.flatMap((w) => [
     [`${w}_button`, 'wood'], [`${w}_pressure_plate`, 'wood'], [`${w}_trapdoor`, 'wood'],

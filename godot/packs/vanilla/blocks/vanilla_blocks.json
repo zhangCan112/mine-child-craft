@@ -4140,6 +4140,14 @@
         "south",
         "west",
         "east"
+      ],
+      "has_book": [
+        false,
+        true
+      ],
+      "powered": [
+        false,
+        true
       ]
     },
     "tags": [
@@ -4724,7 +4732,13 @@
   },
   {
     "id": "minecraft:water_cauldron",
-    "properties": {},
+    "properties": {
+      "level": [
+        1,
+        2,
+        3
+      ]
+    },
     "tags": [
       "minecraft:cauldrons"
     ],
@@ -6679,5 +6693,344 @@
     "inventory_size": 0,
     "screen": "",
     "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:copper_block",
+    "properties": {},
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:needs_stone_tool"
+    ],
+    "hardness": 3,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:target",
+    "properties": {
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 0.5,
+    "blast_resistance": 0.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "grass"
+  },
+  {
+    "id": "minecraft:daylight_detector",
+    "properties": {
+      "inverted": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 0.2,
+    "blast_resistance": 0.2,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "daylight",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:trapped_chest",
+    "properties": {},
+    "tags": [
+      "minecraft:guarded_by_piglins",
+      "minecraft:mineable/axe"
+    ],
+    "hardness": 2.5,
+    "blast_resistance": 2.5,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "chest",
+    "render_kind": "box",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 27,
+    "screen": "chest",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:copper_bulb",
+    "properties": {
+      "lit": [
+        false,
+        true
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/pickaxe",
+      "minecraft:needs_stone_tool"
+    ],
+    "hardness": 3,
+    "blast_resistance": 6,
+    "light_opacity": 15,
+    "light_emission": 0,
+    "light_emission_lit": 15,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "none",
+    "hitbox": "full",
+    "render_kind": "cube",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "metal"
+  },
+  {
+    "id": "minecraft:sculk_sensor",
+    "properties": {
+      "sculk_sensor_phase": [
+        "inactive",
+        "active",
+        "cooldown"
+      ],
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 1.5,
+    "light_opacity": 0,
+    "light_emission": 1,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "sensor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:calibrated_sculk_sensor",
+    "properties": {
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "sculk_sensor_phase": [
+        "inactive",
+        "active",
+        "cooldown"
+      ],
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "tags": [
+      "minecraft:mineable/hoe"
+    ],
+    "hardness": 1.5,
+    "blast_resistance": 1.5,
+    "light_opacity": 0,
+    "light_emission": 1,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "sensor",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
+  },
+  {
+    "id": "minecraft:tripwire_hook",
+    "properties": {
+      "attached": [
+        false,
+        true
+      ],
+      "facing": [
+        "north",
+        "south",
+        "west",
+        "east"
+      ],
+      "powered": [
+        false,
+        true
+      ]
+    },
+    "tags": [],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "side_facing",
+    "hitbox": "tripwire_hook",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "wood"
+  },
+  {
+    "id": "minecraft:tripwire",
+    "properties": {
+      "attached": [
+        false,
+        true
+      ],
+      "disarmed": [
+        false,
+        true
+      ],
+      "powered": [
+        false,
+        true
+      ],
+      "north": [
+        false,
+        true
+      ],
+      "east": [
+        false,
+        true
+      ],
+      "south": [
+        false,
+        true
+      ],
+      "west": [
+        false,
+        true
+      ]
+    },
+    "tags": [
+      "minecraft:wall_post_override"
+    ],
+    "hardness": 0,
+    "blast_resistance": 0,
+    "light_opacity": 0,
+    "light_emission": 0,
+    "light_emission_lit": -1,
+    "is_fluid": false,
+    "is_replaceable": false,
+    "support": "floor",
+    "hitbox": "decal:tripwire",
+    "render_kind": "custom",
+    "visual": null,
+    "variants": [],
+    "tint": false,
+    "inventory_size": 0,
+    "screen": "",
+    "sound_group": "stone"
   }
 ]

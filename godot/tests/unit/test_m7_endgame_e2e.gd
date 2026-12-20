@@ -48,7 +48,7 @@ func test_m7_blocks_registered_and_atlas_fourth_wave() -> void:
 	var meta: Dictionary = atlas["_meta"]
 	assert_eq(int(meta["grid"]), 32, "图集 grid 保持 32（512²）")
 	assert_true(int(meta["slots"]) <= 1024, "图集总槽 ≤ 1024（实际 %d）" % int(meta["slots"]))
-	assert_eq(atlas.size() - 1, 227, "图集映射恰 227 块（98 既有 + 4 功能站 + 72 结构模板方块 + 11 传送门/红石方块 + 1 凋灵骷髅头颅 + 41 红石输入与输出元件：七种木质里缺的 31 种按钮 / 压力板 / 门 / 活板门 / 栅栏门、四种木板、铁门、铁活板门、两种测重板、音符盒、避雷针）")
+	assert_eq(atlas.size() - 1, 236, "图集映射恰 236 块（98 既有 + 4 功能站 + 72 结构模板方块 + 11 传送门/红石方块 + 1 凋灵骷髅头颅 + 41 红石输入与输出元件 + 9 感应类元件：铜块、标靶、阳光探测器、陷阱箱、铜灯、两种幽匿感测体、tripwire 钩、tripwire）")
 	for id in M7_BLOCKS:
 		assert_true(atlas.has(String(id)), "图集第四波含 " + String(id))
 		var entry: Dictionary = atlas[String(id)]

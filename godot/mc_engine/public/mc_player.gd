@@ -26,6 +26,7 @@ const _BlockUpdates := preload("res://mc_engine/internal/block_updates.gd")
 
 const _PortalRuntime := preload("res://mc_engine/internal/portal_runtime.gd")
 const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _Vibrations := preload("res://mc_engine/internal/vibrations.gd")
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
 const _ElytraBosses := preload("res://mc_engine/internal/elytra_bosses.gd")
 
@@ -820,6 +821,7 @@ func _post_frame() -> void:
 	if is_on_floor() and _airborne:
 		var safe := float(Rule.value(&"fall_safe_distance"))
 		var dmg := ceilf(_fall - safe - 0.001)
+		_Vibrations.emit(_Topo.floor_pos(global_position), &"hit_ground", self)
 		if dmg > 0 and _game_mode != &"creative" and not _landing_reset():
 			damage(dmg, {"kind": &"fall"})
 		_fall = 0
@@ -831,7 +833,7 @@ func _post_frame() -> void:
 		if _in_water:
 			_audio.swam(dxz, global_position)
 		elif dxz > 0 and is_on_floor() and not _sneak and not _flying:
-			_audio.stepped(dxz, _step_block(), global_position)
+			_audio.stepped(dxz, _step_block(), global_position, self)
 	if _in_water:
 		if dxz > 0:
 			_exhaust(&"swim", dxz)
@@ -1254,6 +1256,7 @@ func mount(target: Node3D) -> bool:
 	_v = Vector3.ZERO
 	if target is McEntity:
 		(target as McEntity).data["rider"] = self
+	_Vibrations.emit(_Topo.floor_pos(global_position), &"entity_mount", self)
 	return true
 
 func dismount() -> void:
@@ -1263,6 +1266,7 @@ func dismount() -> void:
 			(_vehicle as McEntity).data.erase("rider")
 			(_vehicle as McEntity).data.erase("ride_drive")
 			(_vehicle as McEntity).data.erase("ride_yaw")
+		_Vibrations.emit(_Topo.floor_pos(global_position), &"entity_dismount", self)
 	_vehicle = null
 	_fall = 0
 
@@ -1703,6 +1707,7 @@ func _try_use(hit: McRayHit) -> bool:
 				return true
 		if hit != null and hit.hit_kind == &"block" and hit.block != null:
 			_RedstoneRuntime.touch_lit(hit.block_pos, hit.block)
+			_RedstoneRuntime.use_pulse(hit.block_pos, hit.block)
 			if _FarmingBed.is_bed(hit.block):
 				_FarmingBed.use_bed(self, hit.block_pos)
 				return true
@@ -1712,6 +1717,8 @@ func _try_use(hit: McRayHit) -> bool:
 			var cb := Mc.hooks.get_hook(&"use_block")
 			if cb.is_valid() and bool(cb.call(hit.block_pos, hit.block, self,
 					inventory.get_slot(selected_slot))):
+				return true
+			if _RedstoneRuntime.use_toggle(hit.block_pos, hit.block):
 				return true
 			if _RedstoneRuntime.use_sound(hit.block_pos, hit.block):
 				return true

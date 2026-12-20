@@ -7,6 +7,7 @@ const _Settings := preload("res://mc_engine/internal/settings.gd")
 const _Theme := preload("res://mc_engine/internal/hud/hud_theme.tres")
 const _Layout := preload("res://mc_engine/internal/hud_layout.gd")
 const _ChatOverlay := preload("res://mc_engine/internal/hud/hud_chat_overlay.gd")
+const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
 
 const _TOUCH_SKIN := &"bedrock_touch"
 const _DESKTOP_SKIN := &"java_desktop"
@@ -18,6 +19,7 @@ var _loading_id: StringName = &""
 var _current_skin: StringName = &"mc_bare"
 
 var _stack: Array[Control] = []
+var _screen_cells: Dictionary = {}
 
 var _residents: Dictionary = {}
 var _root: CanvasLayer = null
@@ -320,8 +322,12 @@ func _open_screen(id: StringName, model, pos := Vector3i.ZERO) -> Control:
 	_viewport.add_child(node)
 	if node.has_method("bind"):
 		node.bind(model)
-	open(node, true)
-	return node
+	_screen_cells[node] = pos
+	var opened: Control = open(node, true)
+	if opened != null and opened != node:
+		_screen_cells.erase(node)
+		_screen_cells[opened] = pos
+	return opened
 
 func _resolve_scene(id: StringName) -> PackedScene:
 	var skin: McHudSkin = _skins.get(_current_skin)
@@ -471,6 +477,17 @@ func _close_all() -> void:
 func _emit_screens() -> void:
 	if Mc.events != null:
 		Mc.events.emit(&"mc:hud_screens", [_stack.size()])
+	var entries: Array = []
+	var live: Dictionary = {}
+	for s: Control in _stack:
+		live[s] = true
+		var pos: Variant = _screen_cells.get(s, null)
+		if pos is Vector3i:
+			entries.append([pos, _screen_id_of(s)])
+	for s_v: Variant in _screen_cells.keys():
+		if not live.has(s_v):
+			_screen_cells.erase(s_v)
+	_RedstoneRuntime.set_viewers(entries)
 
 func _on_tick(_n: int) -> void:
 	_update_water_overlay()

@@ -93,7 +93,16 @@ static func _prime_tnt(pos: Vector3i) -> bool:
 		return false
 	Mc.entities.spawn(_TNT, Vector3(pos) + Vector3(0.5, 0.1, 0.5),
 		{"fuse": int(_rule(&"tnt_fuse_ticks", 80)), "block_id": _TNT})
+	_vibrate(pos, &"prime_fuse")
 	return true
+
+static func _vibrate(pos: Vector3i, kind: StringName) -> void:
+	var table: Variant = _rule(&"vibration_frequencies", {})
+	if not (table is Dictionary):
+		return
+	var freq := int((table as Dictionary).get(String(kind), 0))
+	if freq > 0:
+		Mc.events.emit(&"vibration", [pos, freq, null])
 
 static func _toggle_door(state: McBlockState, pos: Vector3i) -> bool:
 	var opened := not bool(state.get_prop(&"open"))

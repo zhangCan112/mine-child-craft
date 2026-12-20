@@ -531,7 +531,81 @@
     "lever": [[0.3125, 0.0, 0.3125, 0.6875, 0.1875, 0.6875], [0.375, 0.1875, 0.375, 0.625, 0.6875, 0.625]],
     "button": [[0.3125, 0.375, 0.6875, 0.6875, 0.625, 1.0]],
     "piston_head": [[0.25, 0.25, 0.25, 0.75, 0.75, 1.0], [0.0, 0.0, 0.0, 1.0, 1.0, 0.25]],
-    "skull": [[0.25, 0.0, 0.25, 0.75, 0.5, 0.75]]
+    "skull": [[0.25, 0.0, 0.25, 0.75, 0.5, 0.75]],
+    "daylight": [[0.0, 0.0, 0.0, 1.0, 0.375, 1.0]],
+    "sensor": {
+      "boxes": [[0.0, 0.0, 0.0, 1.0, 0.5, 1.0]],
+      "parts": [
+        {"id": "top", "box": [0.0, 0.5, 0.0, 1.0, 0.5, 1.0], "tex": "top"},
+        {"id": "bottom", "box": [0.0, 0.0, 0.0, 1.0, 0.0, 1.0], "tex": "bottom"},
+        {"id": "wall_north", "box": [0, 0, 0, 1, 0.5, 0], "tex": "side"},
+        {"id": "wall_south", "box": [0, 0, 1, 1, 0.5, 1], "tex": "side"},
+        {"id": "wall_west", "box": [0, 0, 0, 0, 0.5, 1], "tex": "side"},
+        {"id": "wall_east", "box": [1, 0, 0, 1, 0.5, 1], "tex": "side"},
+        {"id": "fin0_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0, 0.5, 0.2, 0.5, 1, 0.2], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin1_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.5, 0.5, 0.8, 1, 1, 0.8], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin2_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.2, 0.5, 0, 0.2, 1, 0.5], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin3_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.8, 0.5, 0.5, 0.8, 1, 1], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin0_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0, 0.5, 0.2, 0.5, 1, 0.2], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin1_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.5, 0.5, 0.8, 1, 1, 0.8], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin2_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.2, 0.5, 0, 0.2, 1, 0.5], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin3_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.8, 0.5, 0.5, 0.8, 1, 1], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]}
+      ]
+    },
+    "sensor_calibrated": {
+      "boxes": [[0.0, 0.0, 0.0, 1.0, 0.5, 1.0]],
+      "parts": [
+        {"id": "top", "box": [0.0, 0.5, 0.0, 1.0, 0.5, 1.0], "tex": "top"},
+        {"id": "bottom", "box": [0.0, 0.0, 0.0, 1.0, 0.0, 1.0], "tex": "bottom"},
+        {"id": "stripe_north", "when": {"facing": "north"}, "box": [0, 0, 0, 1, 0.5, 0], "tex": "front"},
+        {"id": "wall_north", "when": {"not": {"facing": "north"}}, "box": [0, 0, 0, 1, 0.5, 0], "tex": "side"},
+        {"id": "stripe_south", "when": {"facing": "south"}, "box": [0, 0, 1, 1, 0.5, 1], "tex": "front"},
+        {"id": "wall_south", "when": {"not": {"facing": "south"}}, "box": [0, 0, 1, 1, 0.5, 1], "tex": "side"},
+        {"id": "stripe_west", "when": {"facing": "west"}, "box": [0, 0, 0, 0, 0.5, 1], "tex": "front"},
+        {"id": "wall_west", "when": {"not": {"facing": "west"}}, "box": [0, 0, 0, 0, 0.5, 1], "tex": "side"},
+        {"id": "stripe_east", "when": {"facing": "east"}, "box": [1, 0, 0, 1, 0.5, 1], "tex": "front"},
+        {"id": "wall_east", "when": {"not": {"facing": "east"}}, "box": [1, 0, 0, 1, 0.5, 1], "tex": "side"},
+        {"id": "fin0_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0, 0.5, 0.2, 0.5, 1, 0.2], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin1_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.5, 0.5, 0.8, 1, 1, 0.8], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin2_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.2, 0.5, 0, 0.2, 1, 0.5], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin3_off", "when": {"sculk_sensor_phase": "inactive"}, "box": [0.8, 0.5, 0.5, 0.8, 1, 1], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin0_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0, 0.5, 0.2, 0.5, 1, 0.2], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin1_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.5, 0.5, 0.8, 1, 1, 0.8], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin2_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.2, 0.5, 0, 0.2, 1, 0.5], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "fin3_on", "when": {"sculk_sensor_phase": ["active", "cooldown"]}, "box": [0.8, 0.5, 0.5, 0.8, 1, 1], "tex": "tendril", "uv": [0.25, 0.5, 0.75, 1.0]},
+        {"id": "amethyst_x", "box": [0.0, 0.5, 0.498, 1.0, 1.0, 0.502], "tex": "amethyst", "uv": [0.0, 0.25, 1.0, 1.0]},
+        {"id": "amethyst_z", "box": [0.498, 0.5, 0.0, 0.502, 1.0, 1.0], "tex": "amethyst", "uv": [0.0, 0.25, 1.0, 1.0]}
+      ]
+    },
+    "tripwire_hook": {
+      "boxes": [[0.375, 0.0625, 0.875, 0.625, 0.5625, 1.0]],
+      "parts": [
+        {"id": "plate_north", "when": {"facing": "north"}, "box": [0.375, 0.0625, 0.875, 0.625, 0.5625, 1], "tex": "top"},
+        {"id": "stick_north", "when": {"facing": "north"}, "box": [0.4625, 0.325, 0.625, 0.55, 0.425, 0.875], "tex": "top"},
+        {"id": "hook_north", "when": {"facing": "north"}, "box": [0.3875, 0.2625, 0.41875, 0.6125, 0.3125, 0.64375], "tex": "hook", "uv": [0.3125, 0.1875, 0.6875, 0.5625]},
+        {"id": "plate_east", "when": {"facing": "east"}, "box": [0, 0.0625, 0.375, 0.125, 0.5625, 0.625], "tex": "top"},
+        {"id": "stick_east", "when": {"facing": "east"}, "box": [0.125, 0.325, 0.4625, 0.375, 0.425, 0.55], "tex": "top"},
+        {"id": "hook_east", "when": {"facing": "east"}, "box": [0.35625, 0.2625, 0.3875, 0.58125, 0.3125, 0.6125], "tex": "hook", "uv": [0.3125, 0.1875, 0.6875, 0.5625]},
+        {"id": "plate_south", "when": {"facing": "south"}, "box": [0.375, 0.0625, 0, 0.625, 0.5625, 0.125], "tex": "top"},
+        {"id": "stick_south", "when": {"facing": "south"}, "box": [0.45, 0.325, 0.125, 0.5375, 0.425, 0.375], "tex": "top"},
+        {"id": "hook_south", "when": {"facing": "south"}, "box": [0.3875, 0.2625, 0.35625, 0.6125, 0.3125, 0.58125], "tex": "hook", "uv": [0.3125, 0.1875, 0.6875, 0.5625]},
+        {"id": "plate_west", "when": {"facing": "west"}, "box": [0.875, 0.0625, 0.375, 1, 0.5625, 0.625], "tex": "top"},
+        {"id": "stick_west", "when": {"facing": "west"}, "box": [0.625, 0.325, 0.45, 0.875, 0.425, 0.5375], "tex": "top"},
+        {"id": "hook_west", "when": {"facing": "west"}, "box": [0.41875, 0.2625, 0.3875, 0.64375, 0.3125, 0.6125], "tex": "hook", "uv": [0.3125, 0.1875, 0.6875, 0.5625]}
+      ]
+    },
+    "tripwire": {
+      "boxes": [[0.0, 0.0625, 0.0, 1.0, 0.15625, 1.0]],
+      "parts": [
+        {"id": "ns_full", "when": {"north": true, "south": true}, "box": [0.4375, 0.09375, 0, 0.5625, 0.09375, 1], "tex": "top", "uv": [0.0, 0.375, 1.0, 0.5], "rot": 90},
+        {"id": "ew_full", "when": {"east": true, "west": true}, "box": [0, 0.09375, 0.4375, 1, 0.09375, 0.5625], "tex": "top", "uv": [0.0, 0.375, 1.0, 0.5]},
+        {"id": "n_half", "when": {"north": true, "not": {"south": true}}, "box": [0.4375, 0.09375, 0.5, 0.5625, 0.09375, 1.0], "tex": "top", "uv": [0.0, 0.375, 0.5, 0.5], "rot": 90},
+        {"id": "s_half", "when": {"south": true, "not": {"north": true}}, "box": [0.4375, 0.09375, 0.0, 0.5625, 0.09375, 0.5], "tex": "top", "uv": [0.0, 0.375, 0.5, 0.5], "rot": 270},
+        {"id": "e_half", "when": {"east": true, "not": {"west": true}}, "box": [0.5, 0.09375, 0.4375, 1.0, 0.09375, 0.5625], "tex": "top", "uv": [0.0, 0.375, 0.5, 0.5]},
+        {"id": "w_half", "when": {"west": true, "not": {"east": true}}, "box": [0.0, 0.09375, 0.4375, 0.5, 0.09375, 0.5625], "tex": "top", "uv": [0.5, 0.375, 1.0, 0.5]},
+        {"id": "lone", "when": {"north": false, "south": false, "east": false, "west": false}, "box": [0.4375, 0.09375, 0, 0.5625, 0.09375, 1], "tex": "top", "uv": [0.0, 0.375, 1.0, 0.5], "rot": 90}
+      ]
+    }
   },
   "_source_block_shapes": "碰撞形状表（单位 = 格，[x0, y0, z0, x1, y1, z1]）。键是方块的 hitbox 名，可以带 :状态 后缀：:closed / :open 按 open 属性挑，:bottom / :top 等按 half 属性挑，open 与 closed 后面还能再接 :left / :right 按 hinge 属性挑（门：door:open 是左铰链、门板贴北向的西侧；door:open:right 是右铰链、贴东侧，照原版 oak_door.json 的模型旋转算）。也能写成 :north / :east / :south / :west / :up / :down 按 facing 挑——这样的条目引擎不再按朝向旋转，直接用（避雷针 rod 的六个朝向是照 lightning_rod.json 的 x / y 旋转逐个算出来的：先绕 x 再绕 y；合并盒沿 facing 贯穿整格——原版模型是细针 7/16–9/16 见方、长 12/16，顶帽 6/16–10/16 见方、长 4/16，外接盒截面 0.25 × 0.25、长 1.0。初稿五个不朝上的条目长度只有 0.625，2026-12-21 对照 jar 里的模型重算更正）。出处 Minecraft Wiki「Door」「Lightning Rod」与原版 blockstates / models",
   "translucent_alpha": {
@@ -868,7 +942,7 @@
   "redstone_repeater_unit": 2,
   "_source_redstone_button_ticks": "按钮按下的持续时长（Java 1.21.4 口径，单位 = 游戏刻）：一张按种类分的表，键 = 按钮 id 或 #标签，default 给表里没点名的按钮。石按钮 20 刻，木按钮 30 刻；箭射中木按钮时按下，箭留在按钮里就一直按着。零包 0 = 引擎按 1 刻处理。出处 Minecraft Wiki「Button」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP2",
   "redstone_button_ticks": {"#minecraft:wooden_buttons": 30, "default": 20},
-  "_source_redstone_tags": "红石角色表（Java 1.21.4 口径）：键 = 角色名，值 = 方块 id 或 #标签。wire 红石线、block 红石块、lever 拉杆、button 按钮、plate 压力板与测重压力板、torch 红石火把、repeater 中继器、comparator 比较器、observer 侦测器、lamp 红石灯、detector 探测铁轨、signal 信号方块——signal 的输出 = 方块数据里的 power（0–15），谁都可以用公开接口写，vanilla 只登记避雷针。出处 Minecraft Wiki「Redstone」，见 docs/mc-base/redstone-completeness-plan.md §3.5",
+  "_source_redstone_tags": "红石角色表（Java 1.21.4 口径）：键 = 角色名，值 = 方块 id 或 #标签。wire 红石线、block 红石块、lever 拉杆、button 按钮、plate 压力板与测重压力板、torch 红石火把、repeater 中继器、comparator 比较器、observer 侦测器、lamp 红石灯、detector 探测铁轨、signal 信号方块——signal 的输出 = 方块数据里的 power（0–15），谁都可以用公开接口写，值也可以是数组，列出多个 id 或 #标签。vanilla 把避雷针、标靶、阳光探测器、陷阱箱、tripwire 钩、两种幽匿感测体与讲台都登记为信号方块，各自由别的表决定怎么写 power。出处 Minecraft Wiki「Redstone components」，见 docs/mc-base/redstone-completeness-plan.md §3.5",
   "redstone_tags": {
     "wire": "minecraft:redstone_wire",
     "block": "minecraft:redstone_block",
@@ -881,7 +955,7 @@
     "observer": "minecraft:redstone_observer",
     "lamp": "minecraft:redstone_lamp",
     "detector": "minecraft:detector_rail",
-    "signal": "minecraft:lightning_rod"
+    "signal": ["minecraft:lightning_rod", "minecraft:target", "minecraft:daylight_detector", "minecraft:trapped_chest", "minecraft:tripwire_hook", "minecraft:sculk_sensor", "minecraft:calibrated_sculk_sensor", "minecraft:lectern"]
   },
   "piston_push_limit": 12,
   "_source_piston_timing": "活塞时序（Java 1.21.4 口径，单位 = 游戏刻）：伸出耗时 2 刻；粘性活塞在伸出完成前掉电即吐块——收回被求值的时刻距伸出不超过这个刻数时不回拉（本引擎的唤醒固定晚一刻：结算在刻末、求值在下一刻，故用不超过）。出处 Minecraft Wiki「Piston」「Sticky Piston」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM1、FM3、FM5",
@@ -903,7 +977,7 @@
   "piston_immovable_blocks": ["minecraft:piston_head"],
   "redstone_containers": {"hopper": "minecraft:hopper", "dispenser": "minecraft:dispenser", "dropper": "minecraft:dropper"},
   "redstone_rails": {"tag": "minecraft:rails", "kinds": {"minecraft:powered_rail": "powered", "minecraft:detector_rail": "detector", "minecraft:activator_rail": "activator"}},
-  "_source_redstone_reactors": "红石反应方表（Java 1.21.4 口径）：键 = 方块 id 或 #标签，值 = {prop, mode}。follow = 只在这一格「带电 / 不带电」翻转的沿上把属性置为是否带电，带电期间不动——已被激活的木质门 / 活板门 / 栅栏门仍可被玩家手动关上，要等断电再重新激活才会重新打开；hook = 只在沿上询问钩子 redstone_activate，引擎自己不改方块；sound = prop 随带电置位、上升沿发声，音色与音高按 key / instruments / sounds / pitch 取——右键把 key 加一（到 count 回 0）存进方块数据并同样发声。成对的方块（上下两格 half = lower / upper，或沿朝向两格 half = foot / head）按一个整体算：任一格带电即带电，属性两格一起写。门与活板门按包里的原版标签登记（铁门与铁活板门不进标签，各按 id 登记同一个 follow），栅栏门按 fence_gates 标签登记，TNT 走钩子，音符盒走 sound。出处 Minecraft Wiki「Door」「Trapdoor」「Fence Gate」「TNT」「Note block」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM10、FM11、FM12",
+  "_source_redstone_reactors": "红石反应方表（Java 1.21.4 口径）：键 = 方块 id 或 #标签，值 = {prop, mode}。follow = 只在这一格「带电 / 不带电」翻转的沿上把属性置为是否带电，带电期间不动——已被激活的木质门 / 活板门 / 栅栏门仍可被玩家手动关上，要等断电再重新激活才会重新打开；hook = 只在沿上询问钩子 redstone_activate，引擎自己不改方块；sound = prop 随带电置位、上升沿发声，音色与音高按 key / instruments / sounds / pitch 取——右键把 key 加一（到 count 回 0）存进方块数据并同样发声。成对的方块（上下两格 half = lower / upper，或沿朝向两格 half = foot / head）按一个整体算：任一格带电即带电，属性两格一起写。门与活板门按包里的原版标签登记（铁门与铁活板门不进标签，各按 id 登记同一个 follow），栅栏门按 fence_gates 标签登记，TNT 走钩子，音符盒走 sound，铜灯走 toggle（prop = lit 在上升沿翻转，power_prop = powered 跟随供电）。出处 Minecraft Wiki「Door」「Trapdoor」「Fence Gate」「TNT」「Note block」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM10、FM11、FM12、FP17",
   "redstone_reactors": {
     "#minecraft:wooden_doors": {"prop": "open", "mode": "follow"},
     "#minecraft:wooden_trapdoors": {"prop": "open", "mode": "follow"},
@@ -911,11 +985,12 @@
     "minecraft:tnt": {"mode": "hook"},
     "minecraft:iron_door": {"prop": "open", "mode": "follow"},
     "minecraft:iron_trapdoor": {"prop": "open", "mode": "follow"},
-    "minecraft:note_block": {"prop": "powered", "mode": "sound", "key": "note", "instruments": "note_block_instruments", "sounds": "note_block_sounds", "pitch": "note_block_pitch"}
+    "minecraft:note_block": {"prop": "powered", "mode": "sound", "key": "note", "instruments": "note_block_instruments", "sounds": "note_block_sounds", "pitch": "note_block_pitch"},
+    "minecraft:copper_bulb": {"prop": "lit", "mode": "toggle", "power_prop": "powered"}
   },
-  "_source_redstone_nonconductors": "红石非导体表（Java 1.21.4 口径）：id 或 #标签的数组。表里的方块即使满块、不透明也不导电——既不把相邻的强充能传给另一侧，也不把信号转给相邻的器件；它们自己仍可被相邻电源或带电方块激活。原版不导电的整块方块还有活塞、侦测器与红石块，其中红石块已是电源角色，活塞另见待修清单 E19。出处 Minecraft Wiki「TNT」「Mechanics/Redstone」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FG10",
-  "redstone_nonconductors": ["minecraft:tnt"],
-  "_source_redstone_wire_connect": "红石线连接表（Java 1.21.4 口径）：红石线自动连向相邻的电源与传输元件的连接点，不连向机关。all_sides = 四边都连的角色（线、红石块、拉杆、按钮、压力板、火把、探测铁轨，以及将来的信号方块）；axial = 只沿它的轴连（中继器、比较器的正面与背面）；facing = 只连它的输出面（侦测器）。线的四个方向属性 north / south / east / west 取 none / side / up，取值表把 side 放在第一位：引擎把取值表的第一位当缺省值并从方块状态里省略，这样刚放下、还没算出形状的线缺省就是十字（原版放下后的样子），右键切出的点则显式存着四个 none。出处 Minecraft Wiki「Redstone Dust」Placement 段与 block states 段，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FW1、FT3、FT9",
+  "_source_redstone_nonconductors": "红石非导体表（Java 1.21.4 口径）：id 或 #标签的数组。表里的方块即使满块、不透明也不导电——既不把相邻的强充能传给另一侧，也不把信号转给相邻的器件；它们自己仍可被相邻电源或带电方块激活。原版不导电的整块方块还有活塞、侦测器与红石块，其中红石块已是电源角色，活塞另见待修清单 E19；铜灯与 TNT 也登记在这里。出处 Minecraft Wiki「TNT」「Mechanics/Redstone」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FG10",
+  "redstone_nonconductors": ["minecraft:tnt", "minecraft:copper_bulb"],
+  "_source_redstone_wire_connect": "红石线连接表（Java 1.21.4 口径）：红石线自动连向相邻的电源与传输元件的连接点，不连向机关。all_sides = 四边都连的角色（线、红石块、拉杆、按钮、压力板、火把、探测铁轨，以及登记为 signal 角色的方块）；axial = 只沿它的轴连（中继器、比较器的正面与背面）；facing = 只连它的输出面（侦测器）。线的四个方向属性 north / south / east / west 取 none / side / up，取值表把 side 放在第一位：引擎把取值表的第一位当缺省值并从方块状态里省略，这样刚放下、还没算出形状的线缺省就是十字（原版放下后的样子），右键切出的点则显式存着四个 none。出处 Minecraft Wiki「Redstone Dust」Placement 段与 block states 段，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FW1、FT3、FT9",
   "redstone_wire_connect": {"all_sides": ["wire", "block", "lever", "button", "plate", "torch", "detector", "signal"], "axial": ["repeater", "comparator"], "facing": ["observer"]},
   "_source_redstone_qc": "准连通性表（Java 1.21.4 口径）：表里的角色在上方那一格「会被激活」时也被激活，哪怕上方是空气或非导体——活塞、发射器、投掷器。只做立即型：引擎在求值时直接算，不模拟「要等方块更新才动作」的更新型（BUD 开关）。漏斗不在表里。出处 Minecraft Wiki「Tutorial:Quasi-connectivity」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FG8、FG9、FC13",
   "redstone_qc": ["piston", "dispenser", "dropper"],
@@ -937,8 +1012,8 @@
   },
   "_source_redstone_weighted_plates": "测重压力板表（Java 1.21.4 口径）：键 = 板的 id 或 #标签，值 = {divisor}。板上有 n 个实体时输出 min(15, ⌈n ÷ divisor⌉)——轻质板 divisor = 1，数实体个数；重质板 divisor = 10。数的是实体个数，不是物品个数。零包 {} = 没有测重板。出处 Minecraft Wiki「Weighted Pressure Plate」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP5",
   "redstone_weighted_plates": {"minecraft:light_weighted_pressure_plate": {"divisor": 1}, "minecraft:heavy_weighted_pressure_plate": {"divisor": 10}},
-  "_source_redstone_signal_strong": "信号方块（redstone_tags 的 signal 角色）强充能哪些方向（Java 1.21.4 口径）：键 = 方块 id，值 = attach（只强充能它指向的反面那一格，即它附着的那块）或 down（只强充能下方）；没登记的信号方块六向都强充能。其余相邻方块只拿到弱充能。vanilla 只登记避雷针。零包 {} = 没有信号方块",
-  "redstone_signal_strong": {"minecraft:lightning_rod": "attach"},
+  "_source_redstone_signal_strong": "信号方块（redstone_tags 的 signal 角色）强充能哪些方向（Java 1.21.4 口径）：键 = 方块 id，值 = attach（只强充能它指向的反面那一格，即它附着的那块）或 down（只强充能下方）；或 none（哪个方向都不强充能，其余相邻方块照常拿弱充能）或 wire（哪个方向都不强充能，弱充能只给红石线与背向它的中继器 / 比较器，不激活相邻机关——被打中的标靶如此）；没登记的信号方块六向都强充能。其余相邻方块只拿到弱充能。vanilla：避雷针与 tripwire 钩 attach，陷阱箱与两种幽匿感测体 down，阳光探测器 none，标靶 wire。零包 {} = 没有信号方块",
+  "redstone_signal_strong": {"minecraft:lightning_rod": "attach", "minecraft:target": "wire", "minecraft:daylight_detector": "none", "minecraft:trapped_chest": "down", "minecraft:sculk_sensor": "down", "minecraft:calibrated_sculk_sensor": "down", "minecraft:tripwire_hook": "attach"},
   "_source_redstone_lightning_rod": "被闪电击中时发脉冲的方块（Java 1.21.4 口径）：键 = 方块 id 或 #标签，值 = {ticks}。闪电落在这一格或它上方那一格时，方块输出 redstone_max_power 的信号，持续 ticks 刻后归零；powered 属性跟着带电与否走，贴图换成带电的那张。原版避雷针是 8 刻、强度 15，并强充能它附着的那块。零包 {} = 闪电不触发任何方块。出处 Minecraft Wiki「Lightning Rod」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP18",
   "redstone_lightning_rod": {"minecraft:lightning_rod": {"ticks": 8}},
   "_source_note_block_instruments": "音符盒的乐器表（Java 1.21.4 口径）：键 = 音符盒正下方那块的 id 或 #标签，值 = 乐器名；default 给其它所有方块（竖琴 harp）。木制方块是贝斯 bass，沙与沙砾是小军鼓 snare，玻璃类是踩镲 hat，石制方块、矿石、熔炉类是底鼓 basedrum，金块是钟琴 bell，黏土是长笛 flute，羊毛是吉他 guitar，铁块是颤音琴 iron_xylophone，灵魂沙是牛铃 cow_bell，南瓜是迪吉里杜管 didgeridoo，干草块是班卓琴 banjo，荧石是电钢琴 pling。包里没有对应方块的乐器不登记：浮冰 chime、骨块 xylophone、绿宝石块 bit。零包 {} = 引擎不发声。出处 Minecraft Wiki「Note block」的乐器表（Java 段；Trumpet 四种是 26.1 才加的，不适用）。原版的 logs 与 all_signs 是嵌套标签，烘焙只给方块直接的标签，所以这里登记每个木种自己的 <木种>_logs 与告示牌的四个直接子标签；嘎枝之心在 Java 是底鼓（wiki 表里贝斯那行标的是仅基岩版）；木按钮在 Java 不算木制乐器（按缺省竖琴）；雕刻过的南瓜 wiki 表没有列，按缺省。2026-12-21 按 wiki 表逐块对照过包里全部方块",
@@ -988,6 +1063,44 @@
   "note_block_pitch": {"count": 25, "reference": 12, "steps": 12},
   "_source_door_opener_blocks": "会开门的生物能开哪些门（引擎机制）：id 或 #标签 的数组。door_opener_entities 里的实体靠近表里的门时把它打开，寻路也只把表里关着的门当作可通行；铁门只认红石，不在这里。空数组 = 任何 door 碰撞形状的方块都算。零包 []",
   "door_opener_blocks": ["#minecraft:wooden_doors"],
+  "_source_redstone_measurable": "比较器可测方块表（Java 1.21.4 口径）：键 = 方块 id 或 #标签，值 = {prop}（读那个属性：整数属性直接当强度，布尔属性真 = 15、假 = 0）或 {key}（读方块数据的那个键，0–15）或 {kind: page}（讲台：读方块数据 page（当前页，从 1 起）与 pages（总页数）——pages ≤ 1 时 15，否则 floor(1 + (page − 1) ÷ (pages − 1) × 14)；没有书（pages 缺省）为 0）。带库存的方块仍按容器满度读，不查这张表。vanilla 登记蜂箱与蜂巢的蜂蜜量、装水炼药锅的层级、末地传送门框架的眼、铜灯的亮灭、两种幽匿感测体的最近振动频率、讲台的页码。出处 Minecraft Wiki「Redstone Comparator」Measure block state 一段、「Lectern」Redstone signal 一节，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FS2、FM14",
+  "redstone_measurable": {
+    "minecraft:beehive": {"prop": "honey_level"},
+    "minecraft:bee_nest": {"prop": "honey_level"},
+    "minecraft:water_cauldron": {"prop": "level"},
+    "minecraft:end_portal_frame": {"prop": "eye"},
+    "minecraft:copper_bulb": {"prop": "lit"},
+    "minecraft:sculk_sensor": {"key": "frequency"},
+    "minecraft:calibrated_sculk_sensor": {"key": "frequency"},
+    "minecraft:lectern": {"kind": "page"}
+  },
+  "_source_redstone_target": "标靶表（Java 1.21.4 口径，单位 = 游戏刻）：键 = 方块 id 或 #标签，值 = {ticks, long_ticks, long}。投射物打中表里的方块时，它输出信号持续 ticks 刻；long 列出的实体（箭与三叉戟；包里只有箭）打中时持续 long_ticks 刻。强度看命中点离方块中心多远：垂直于命中面的两个方向上取偏移较大的那个 d（0 在中心、0.5 在边缘），强度 = max(1, ceil(15 × (1 − 2d)))——wiki 只给了边缘 1、中心 15 两端，中间按这条式子折算。被打中时标靶的 power 跟着变，面向它的侦测器能看到；被击中的标靶只给相邻红石线与背向它的中继器 / 比较器弱充能，不给任何方块充能。零包 {} = 投射物打中任何方块都不产生信号。出处 Minecraft Wiki「Target」「Redstone components」Target 一节，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP12",
+  "redstone_target": {"minecraft:target": {"ticks": 8, "long_ticks": 20, "long": ["minecraft:arrow", "minecraft:trident"]}},
+  "_source_redstone_tripwire": "tripwire 回路（Java 1.21.4 口径，单位 = 游戏刻）：hook 与 wire = 两种方块的 id。两个钩子沿一条直线夹着 1 到 max_length 格 tripwire 组成回路（钩子的 facing 指向 tripwire）。实体碰到回路里的 tripwire 时，两端的钩子立即输出 15、各强充能自己附着的那块；tripwire 自己不发电。激活后的 tripwire 每隔 recheck_ticks 刻复查一次还有没有实体，没有才断开，所以钩子的激活时长总是 recheck_ticks 的整数倍。tripwire 被破坏（剪刀破坏除外）时，回路两端的钩子发 pulse_ticks 刻的脉冲；拆钩子或拆它附着的方块不脉冲。原版的 tripwire 只在南、西两个方向找钩子，这里四个方向都找。零包 {} = 没有回路。出处 Minecraft Wiki「Tripwire Hook」「String」「Redstone components」Tripwire hook 一节，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP15、FP16",
+  "redstone_tripwire": {"hook": "minecraft:tripwire_hook", "wire": "minecraft:tripwire", "recheck_ticks": 10, "pulse_ticks": 10, "max_length": 40},
+  "_source_redstone_daylight_detectors": "阳光探测器表（Java 1.21.4 口径，单位 = 游戏刻）：键 = 方块 id 或 #标签，值 = {update_ticks, inverted_prop, curve}。游戏刻计数能被 update_ticks 整除时更新一次输出；右键时引擎把 inverted_prop 翻转并立即更新。非倒置：按 curve 里当前天气的断点表查出「天光 15 时的输出」，再按这一格的天光暴露折算：floor(输出 × 天光 ÷ 15)，没有天空的维度恒 0。倒置：输出 = clamp(15 − 这一格的内部天光, 0, 15)。原版在天光低于 15 时怎么折算 wiki 没有给，这里的按比例折算是引擎的取法。零包 {} = 没有阳光探测器。出处 Minecraft Wiki「Daylight Detector」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP13",
+  "redstone_daylight_detectors": {"minecraft:daylight_detector": {"update_ticks": 20, "inverted_prop": "inverted", "curve": "daylight_detector_curve"}},
+  "_source_redstone_use_pulses": "被使用时发脉冲的方块（Java 1.21.4 口径，单位 = 游戏刻）：键 = 方块 id 或 #标签，值 = {ticks, prop, needs}。玩家对着表里的方块按使用键时（包的 use_block 钩子之前），它输出满强度的信号持续 ticks 刻；有 prop 时那段时间把该属性置真。needs 是一个方块数据键，写了就只有这一格的数据里有这个键时才发脉冲——讲台只有放着书（pages）时翻页才发脉冲。零包 {} = 没有方块这样工作。出处 Minecraft Wiki「Lectern」Redstone signal 一节，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FM14",
+  "redstone_use_pulses": {"minecraft:lectern": {"ticks": 2, "prop": "powered", "needs": "pages"}},
+  "_source_daylight_detector_curve": "阳光探测器在天光 15 时的输出表（Java 1.21.4 口径）：三种天气各一张断点表，每项 [时刻, 输出]，时刻 = 一天里的游戏刻（0–24000），从该时刻起到下一个断点前输出这个值。照抄 wiki 的 Daylight detector power levels 表（Time ↓ 一列是上午、Time ↑ 一列是下午，两列并成一条 0 → 24000 的时间线）。零包 {} = 任何时刻都输出 0。出处 Minecraft Wiki「Daylight Detector」Default mode 一节的表，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP13",
+  "daylight_detector_curve": {
+    "clear": [[0, 7], [167, 8], [536, 9], [934, 10], [1372, 11], [1866, 12], [2445, 13], [3176, 14], [4295, 15], [7706, 14], [8826, 13], [9557, 12], [10136, 11], [10629, 10], [11067, 9], [11465, 8], [11835, 7], [12041, 6], [12233, 5], [12471, 4], [12705, 3], [12931, 2], [13219, 1], [13670, 0], [22331, 1], [22782, 2], [23070, 3], [23297, 4], [23530, 5], [23768, 6], [23961, 7]],
+    "rain": [[0, 6], [395, 7], [883, 8], [1430, 9], [2070, 10], [2876, 11], [4109, 12], [7892, 11], [9125, 10], [9931, 9], [10571, 8], [11119, 7], [11607, 6], [12010, 5], [12256, 4], [12497, 3], [12769, 2], [13203, 1], [13670, 0], [22331, 1], [22799, 2], [23232, 3], [23505, 4], [23746, 5], [23992, 6]],
+    "thunder": [[0, 4], [60, 5], [442, 6], [1040, 7], [1736, 8], [2609, 9], [3943, 10], [8059, 9], [9392, 8], [10266, 7], [10962, 6], [11560, 5], [11941, 4], [12300, 3], [12648, 2], [13058, 1], [13670, 0], [22331, 1], [22944, 2], [23353, 3], [23701, 4]]
+  },
+  "_source_redstone_viewers": "被打开时发信号的容器（Java 1.21.4 口径）：id 或 #标签 的数组。玩家打开表里方块的界面时，它输出「正在打开的玩家数」强度的信号（封顶 15），并只强充能它下方那一块；比较器照常读它的满度、不读这个信号。零包 [] = 打开容器不发信号。出处 Minecraft Wiki「Trapped Chest」「Redstone components」Trapped chest 一节，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP14",
+  "redstone_viewers": ["minecraft:trapped_chest"],
+  "_source_redstone_sculk_sensors": "幽匿感测体表（Java 1.21.4 口径，单位 = 游戏刻）：键 = 方块 id 或 #标签，值 = {range, active_ticks, cooldown_ticks, filter}。检测半径 range 格（球形）内的振动：振动信号每刻走 1 格，到达后输出信号并激活 active_ticks 刻，再冷却 cooldown_ticks 刻，激活与冷却期间不收新的振动。强度 = max(1, 15 − floor(15 ÷ range × 距离))，距离按振动源所在格到感测体所在格算。只强充能下方那一块；背向它的比较器读的是最近一次振动的频率（方块数据 frequency）。filter = true 的感测体（校准款）只认与它 facing 那一侧输入信号强度相等的频率，那一侧没有信号时任何频率都认。原版校准款的紫水晶面不向外发信号，这里六面都发。零包 {} = 没有感测体。出处 Minecraft Wiki「Sculk Sensor」「Calibrated Sculk Sensor」「Redstone components」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP19",
+  "redstone_sculk_sensors": {
+    "minecraft:sculk_sensor": {"range": 8, "active_ticks": 30, "cooldown_ticks": 10},
+    "minecraft:calibrated_sculk_sensor": {"range": 16, "active_ticks": 10, "cooldown_ticks": 10, "filter": true}
+  },
+  "_source_vibration_frequencies": "振动频率表（Java 1.21.4 口径）：键 = 引擎里的动作名，值 = 频率 1–15（与比较器读到的信号强度相同）。step 走路、hit_ground 落地、projectile_land 投射物落在方块上、projectile_shoot 投射物射出、entity_dismount 下坐骑、entity_mount 上坐骑、entity_damage 受伤、block_deactivate 方块停止激活（拉杆 / 按钮 / 压力板松开、活塞收回）、block_close 门 / 活板门 / 栅栏门关、container_close 容器关、block_activate 方块激活（拉杆 / 按钮 / 压力板按下、活塞伸出）、block_open 门 / 活板门 / 栅栏门开、container_open 容器开、prime_fuse TNT 点燃、note_block_play 音符盒发声、block_destroy 方块被破坏、block_place 放置方块、block_change 方块改态（讲台翻页），lightning_strike 闪电、entity_die 实体死亡、explode 爆炸。原版表里的其余条目（吃、喝、装备、剪切、传送、流体、紫水晶共振等）引擎里没有对应动作，不登记。零包 {} = 引擎不产生振动。出处 Minecraft Wiki「Vibration」频率表（26.2 新增的 bounce 不属于 1.21.4），见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FP19",
+  "vibration_frequencies": {"step": 1, "hit_ground": 2, "projectile_land": 2, "projectile_shoot": 3, "entity_dismount": 5, "entity_mount": 6, "entity_damage": 7, "block_deactivate": 9, "block_close": 9, "container_close": 9, "block_activate": 10, "block_open": 10, "container_open": 10, "prime_fuse": 10, "note_block_play": 10, "block_destroy": 12, "block_place": 13, "block_change": 11, "lightning_strike": 14, "entity_die": 15, "explode": 15},
+  "_source_vibration_occluders": "遮挡振动的方块（Java 1.21.4 口径）：id 或 #标签 的数组。从振动源所在格中心到感测体所在格中心的连线穿过表里的方块时，感测体收不到这次振动；表里的方块自己被放置、破坏，或实体踩在它上面、落在它上面，都不产生振动。原版是羊毛与地毯（包里地毯的直接标签是 wool_carpets）。零包 [] = 没有方块遮挡。出处 Minecraft Wiki「Vibration」Vibration occlusion 一节、「Sculk Sensor」Wool occlusion 一段",
+  "vibration_occluders": ["#minecraft:wool", "#minecraft:wool_carpets"],
+  "_source_vibration_sneak_quiet": "潜行时不产生振动的频率（Java 1.21.4 口径）：频率数组。潜行的玩家做出表里频率的动作（走路、落地、射出投射物等）时不产生振动；受伤这类别的频率不受影响。零包 [] = 潜行也照常产生振动。出处 Minecraft Wiki「Sculk Sensor」Sneaking 一段",
+  "vibration_sneak_quiet": [1, 2, 3],
   "minecart_push_speed": 0.2,
   "minecart_off_rail_gravity": 0.08,
   "_source_powered_rail_chain": "充能铁轨与激活铁轨的连锁段数（Java 1.21.4 口径）：直接被红石激活的一段会把与它端对端相连的同种铁轨一起点亮，从源头起每侧最多这么多段（两头各 8 段，连同源头共 17 段）。零包 0 = 不连锁。出处 Minecraft Wiki「Powered Rail」「Activator Rail」，见 docs/mc-base/facts/redstone-vanilla-1.21.4.md 的 FR6、FR9",

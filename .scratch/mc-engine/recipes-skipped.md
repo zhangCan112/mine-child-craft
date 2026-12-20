@@ -108,7 +108,6 @@
 - brown_terracotta.json: 产物未注册 minecraft:brown_terracotta
 - bundle.json: 产物未注册 minecraft:bundle
 - cake.json: 产物未注册 minecraft:cake
-- calibrated_sculk_sensor.json: 产物未注册 minecraft:calibrated_sculk_sensor
 - campfire.json: 产物未注册 minecraft:campfire
 - candle.json: 产物未注册 minecraft:candle
 - carrot_on_a_stick.json: 产物未注册 minecraft:carrot_on_a_stick
@@ -188,8 +187,6 @@
 - cooked_salmon_from_campfire_cooking.json: 类型 minecraft:campfire_cooking 不收录
 - cooked_salmon_from_smoking.json: 类型 minecraft:smoking 不收录
 - cookie.json: 产物未注册 minecraft:cookie
-- copper_block.json: 产物未注册 minecraft:copper_block
-- copper_bulb.json: 产物未注册 minecraft:copper_bulb
 - copper_door.json: 产物未注册 minecraft:copper_door
 - copper_grate.json: 产物未注册 minecraft:copper_grate
 - copper_grate_from_copper_block_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -257,7 +254,6 @@
 - dark_prismarine_slab_from_dark_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - dark_prismarine_stairs.json: 产物未注册 minecraft:dark_prismarine_stairs
 - dark_prismarine_stairs_from_dark_prismarine_stonecutting.json: 类型 minecraft:stonecutting 不收录
-- daylight_detector.json: 产物未注册 minecraft:daylight_detector
 - decorated_pot.json: 类型 minecraft:crafting_decorated_pot 不收录
 - decorated_pot_simple.json: 产物未注册 minecraft:decorated_pot
 - deepslate_brick_slab.json: 产物未注册 minecraft:deepslate_brick_slab
@@ -915,13 +911,10 @@
 - suspicious_stew_from_torchflower.json: 产物未注册 minecraft:suspicious_stew
 - suspicious_stew_from_white_tulip.json: 产物未注册 minecraft:suspicious_stew
 - suspicious_stew_from_wither_rose.json: 产物未注册 minecraft:suspicious_stew
-- target.json: 产物未注册 minecraft:target
 - tide_armor_trim_smithing_template.json: 产物未注册 minecraft:tide_armor_trim_smithing_template
 - tide_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - tinted_glass.json: 产物未注册 minecraft:tinted_glass
 - tipped_arrow.json: 类型 minecraft:crafting_special_tippedarrow 不收录
-- trapped_chest.json: 产物未注册 minecraft:trapped_chest
-- tripwire_hook.json: 产物未注册 minecraft:tripwire_hook
 - tuff_brick_slab.json: 产物未注册 minecraft:tuff_brick_slab
 - tuff_brick_slab_from_polished_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - tuff_brick_slab_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -1082,7 +1075,6 @@
 - wild_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - wind_charge.json: 产物未注册 minecraft:wind_charge
 - wolf_armor.json: 产物未注册 minecraft:wolf_armor
-- writable_book.json: 产物未注册 minecraft:writable_book
 - yellow_banner.json: 产物未注册 minecraft:yellow_banner
 - yellow_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - yellow_candle.json: 产物未注册 minecraft:yellow_candle

@@ -16,7 +16,7 @@ const EVENTS: Array[StringName] = [
 	&"explosion", &"block_group_broken",
 	&"weather_changed", &"lightning_struck", &"view_changed",
 	&"chat_command", &"gamerule_changed", &"player_slept",
-	&"layer_changed", &"advancement_earned",
+	&"layer_changed", &"advancement_earned", &"vibration",
 ]
 
 const _EVENT_SET: Dictionary = {
@@ -32,7 +32,7 @@ const _EVENT_SET: Dictionary = {
 	&"explosion": true, &"block_group_broken": true,
 	&"weather_changed": true, &"lightning_struck": true, &"view_changed": true,
 	&"chat_command": true, &"gamerule_changed": true, &"player_slept": true,
-	&"layer_changed": true, &"advancement_earned": true,
+	&"layer_changed": true, &"advancement_earned": true, &"vibration": true,
 }
 
 var _subs: Dictionary = {}

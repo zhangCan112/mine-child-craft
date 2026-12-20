@@ -27,7 +27,7 @@ func test_atlas_is_512_grid_32_with_headroom() -> void:
 	assert_eq(int(meta["size"]), 512, "图集 512×512")
 	assert_eq(int(meta["grid"]), 32, "grid = 32（1024 槽）")
 	assert_true(int(meta["slots"]) <= 1024, "占用槽数 ≤ 1024（实测 %d）" % int(meta["slots"]))
-	assert_gte(1024 - int(meta["slots"]), 500, "余量 ≥ 500 槽（结构模板方块进图集后占 332 槽；传送门/红石 11 块 + 下界传送门 32 帧动画后占 433 槽）")
+	assert_gte(1024 - int(meta["slots"]), 400, "余量 ≥ 400 槽（结构模板方块进图集后占 332 槽；传送门/红石 11 块 + 下界传送门 32 帧动画后占 433 槽；红石输入与输出元件 41 块后占 500 槽；感应类元件 9 块后占 536 槽）")
 	var tex: Texture2D = Mc.world.block_material.get_shader_parameter(&"atlas")
 	assert_eq(tex.get_width(), 512, "注入贴图宽 512")
 	assert_eq(tex.get_height(), 512, "注入贴图高 512")

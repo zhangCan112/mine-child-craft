@@ -588,6 +588,9 @@ func test_event_payload_types() -> void:
 		[&"advancement_earned", [p, &"mine_wood"],
 			func(who, adv_id: StringName) -> void:
 				got[&"advancement_earned"] = [who, adv_id]],
+		[&"vibration", [Vector3i(1, 64, 1), 13, e],
+			func(pos: Vector3i, freq: int, who: McEntity) -> void:
+				got[&"vibration"] = [pos, freq, who]],
 		[&"save_loaded", [1], func(slot: int) -> void: got[&"save_loaded"] = [slot]],
 		[&"save_saved", [1], func(slot: int) -> void: got[&"save_saved"] = [slot]],
 		[&"pack_loaded", [&"trial"], func(id: StringName) -> void: got[&"pack_loaded"] = [id]],

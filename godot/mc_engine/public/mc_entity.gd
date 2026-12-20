@@ -18,6 +18,7 @@ const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
 const _AiTuning := preload("res://mc_engine/internal/ai_tuning.gd")
 const _NightVision := preload("res://mc_engine/internal/night_vision.gd")
 const _RedstoneRuntime := preload("res://mc_engine/internal/redstone_runtime.gd")
+const _Vibrations := preload("res://mc_engine/internal/vibrations.gd")
 const _Rails := preload("res://mc_engine/internal/automation_rails.gd")
 const _Shapes := preload("res://mc_engine/internal/rail_shapes.gd")
 const _BlockShapes := preload("res://mc_engine/internal/block_shapes.gd")
@@ -118,6 +119,7 @@ var _pickup_delay: int = 0
 var _item_dormant: bool = false
 var _item_resting: bool = false
 var _item_rest_ticks: int = 0
+var _fall_vy: float = 0.0
 var _visual: Node3D = null
 
 var _dead: bool = false
@@ -1006,9 +1008,13 @@ func _tick_item_orb() -> void:
 		var f: float = float(cfg["friction"])
 		_v.x *= f
 		_v.z *= f
+		if _fall_vy < -0.1:
+			_Vibrations.emit(feet_cell, &"hit_ground")
+		_fall_vy = 0.0
 	else:
 		_v.x *= drag
 		_v.z *= drag
+		_fall_vy = minf(_fall_vy, _v.y)
 	if Mc.world.fluid_level(feet_cell) >= 0:
 		var flow := _Fluid.flow_vector(feet_cell)
 		_v.x += flow.x
@@ -1113,12 +1119,14 @@ func _projectile_hit(pos: Vector3, target: Node3D) -> void:
 			target.call("damage", dmg, {"kind": &"attack", "attacker": attacker, "projectile": true})
 		despawn(false)
 		return
+	var cell := _Topo.floor_pos(pos + _v.normalized() * (1.0 / 1000)) if _v.length_squared() > 0.0 \
+			else _Topo.floor_pos(pos)
+	_RedstoneRuntime.projectile_strike(cell, pos, self)
 	if bool(data.get("no_stick", false)):
 		despawn(false)
 		return
 	data["stuck"] = true
-	data["hit_cell"] = _Topo.floor_pos(pos + _v.normalized() * (1.0 / 1000)) if _v.length_squared() > 0.0 \
-			else _Topo.floor_pos(pos)
+	data["hit_cell"] = cell
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
 
@@ -1526,6 +1534,9 @@ func launch(v: Vector3) -> void:
 		_item_wake_motion()
 	elif def != null and def.kind == &"projectile":
 		_v = v / float(20)
+		var owner_v: Variant = data.get("owner")
+		var shooter: Node3D = owner_v as Node3D if is_instance_valid(owner_v) and owner_v is Node3D else null
+		_Vibrations.emit(_Topo.floor_pos(global_position), &"projectile_shoot", shooter)
 	elif def != null and def.kind == &"mob":
 		_impulse += v / float(20)
 		_idle = false

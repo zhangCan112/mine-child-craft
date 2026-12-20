@@ -11,6 +11,7 @@ const FILES = [
   'godot/mc_engine/internal/automation_rails.gd',
   'godot/mc_engine/internal/redstone_engine.gd',
   'godot/mc_engine/internal/redstone_runtime.gd',
+  'godot/mc_engine/internal/vibrations.gd',
   'godot/mc_engine/internal/piston_engine.gd',
   'godot/mc_engine/internal/falling_tnt.gd',
   'godot/mc_engine/internal/block_updates.gd',

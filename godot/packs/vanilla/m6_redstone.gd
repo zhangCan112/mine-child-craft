@@ -8,6 +8,9 @@ const _NONE := "none"
 const _POWERED_KEY := &"powered"
 const _BUTTON_TAG := &"minecraft:redstone_button"
 const _RAIL_TAG := &"minecraft:rails"
+const _LECTERN := &"minecraft:lectern"
+const _BOOKS: Array[StringName] = [&"minecraft:writable_book", &"minecraft:written_book"]
+const _HAS_BOOK := &"has_book"
 const _CELL_MID: Vector3 = Vector3(0.5, 0.5, 0.5)
 
 static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
@@ -20,9 +23,44 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		return _set_powered(pos, state, not bool(state.get_prop(_POWERED_KEY)))
 	if state.def_id == _WIRE:
 		return _toggle_wire(pos, state)
+	if state.def_id == _LECTERN:
+		return _use_lectern(pos, state, player, tool)
 	if _has_tag(state, _BUTTON_TAG):
 		return _set_powered(pos, state, true)
 	return false
+
+static func _use_lectern(pos: Vector3i, state: McBlockState, player: McPlayer, tool: McStack) -> bool:
+	var data := Mc.world.get_block_data(pos)
+	if tool != null and not tool.is_empty() and _BOOKS.has(tool.item_id):
+		if data.has("pages"):
+			return false
+		data["book"] = String(tool.item_id)
+		data["page"] = 1
+		data["pages"] = maxi(int(tool.data.get("pages", 1)), 1)
+		Mc.world.set_block_data(pos, data)
+		Mc.world.edit(pos, state.with({_HAS_BOOK: true}), &"pack")
+		if player != null and player.inventory != null:
+			player.inventory.set_slot(player.selected_slot, tool.with_count(tool.count - 1))
+		_vibrate(pos, &"block_change")
+		return true
+	if not data.has("pages"):
+		return false
+	var pages := maxi(int(data["pages"]), 1)
+	data["page"] = int(data.get("page", 1)) % pages + 1
+	Mc.world.set_block_data(pos, data)
+	_vibrate(pos, &"block_change")
+	return true
+
+static func _vibrate(pos: Vector3i, kind: StringName) -> void:
+	var cb := Mc.hooks.get_hook(&"rule")
+	if not cb.is_valid():
+		return
+	var table: Variant = cb.call(&"vibration_frequencies", {})
+	if not (table is Dictionary):
+		return
+	var freq := int((table as Dictionary).get(String(kind), 0))
+	if freq > 0:
+		Mc.events.emit(&"vibration", [pos, freq, null])
 
 static func _toggle_wire(pos: Vector3i, state: McBlockState) -> bool:
 	var all_none := true

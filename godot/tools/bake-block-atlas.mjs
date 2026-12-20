@@ -29,6 +29,16 @@ const IO_BLOCKS = [
   'iron_door', 'iron_trapdoor', 'light_weighted_pressure_plate', 'heavy_weighted_pressure_plate',
   'note_block', 'lightning_rod',
 ];
+const SENSOR_BLOCKS = [
+  'copper_block', 'target', 'daylight_detector', 'trapped_chest', 'copper_bulb',
+  'sculk_sensor', 'calibrated_sculk_sensor', 'tripwire_hook', 'tripwire',
+];
+const PART_SLOTS = {
+  redstone_wire: ['dot', 'line0', 'line1'],
+  sculk_sensor: ['tendril'],
+  calibrated_sculk_sensor: ['tendril', 'amethyst'],
+  tripwire_hook: ['hook'],
+};
 
 const FACES = {
   grass_block: {top: 'grass_block_top', side: 'grass_block_side', bottom: 'dirt'},
@@ -153,6 +163,18 @@ const FACES = {
   light_weighted_pressure_plate: {top: 'gold_block', side: 'gold_block', bottom: 'gold_block'},
   heavy_weighted_pressure_plate: {top: 'iron_block', side: 'iron_block', bottom: 'iron_block'},
   lightning_rod: {top: 'lightning_rod', side: 'lightning_rod', bottom: 'lightning_rod'},
+  target: {top: 'target_top', side: 'target_side', bottom: 'target_top'},
+  daylight_detector: {top: 'daylight_detector_top', side: 'daylight_detector_side', bottom: 'daylight_detector_side'},
+  trapped_chest: {top: 'trapped_chest_top', side: 'trapped_chest_side', bottom: 'trapped_chest_bottom',
+    front: 'trapped_chest_front'},
+  copper_bulb: {top: 'copper_bulb', side: 'copper_bulb', bottom: 'copper_bulb'},
+  sculk_sensor: {top: 'sculk_sensor_top', side: 'sculk_sensor_side', bottom: 'sculk_sensor_bottom',
+    tendril: 'sculk_sensor_tendril_inactive'},
+  calibrated_sculk_sensor: {top: 'calibrated_sculk_sensor_top', side: 'sculk_sensor_side',
+    bottom: 'sculk_sensor_bottom', front: 'calibrated_sculk_sensor_input_side',
+    tendril: 'sculk_sensor_tendril_inactive', amethyst: 'calibrated_sculk_sensor_amethyst'},
+  tripwire_hook: {top: 'oak_planks', side: 'oak_planks', bottom: 'oak_planks', hook: 'tripwire_hook'},
+  tripwire: {top: 'tripwire', side: 'tripwire', bottom: 'tripwire'},
 };
 
 const BED_COLORS = ['red', 'white', 'yellow'];
@@ -162,7 +184,6 @@ const WIRE_FACES = (p) => ({
   dot: `redstone_dust_dot_${p}`, line0: `redstone_dust_line0_${p}`, line1: `redstone_dust_line1_${p}`,
   top: `redstone_dust_dot_${p}`, side: `redstone_dust_dot_${p}`, bottom: `redstone_dust_dot_${p}`,
 });
-const WIRE_PART_SLOTS = ['dot', 'line0', 'line1'];
 const RAIL_BLOCKS = ['rail', 'powered_rail', 'detector_rail', 'activator_rail'];
 const ROT_SIDES = [['east', 'e'], ['south', 's'], ['west', 'w']];
 const ROT_TOP_STATES = (base, lit) => ({
@@ -198,6 +219,23 @@ const STATE_FACES = {
   }])),
   lightning_rod: {
     'powered=true': {top: 'lightning_rod_on', side: 'lightning_rod_on', bottom: 'lightning_rod_on'},
+  },
+  daylight_detector: {
+    'inverted=true': {top: 'daylight_detector_inverted_top'},
+  },
+  copper_bulb: {
+    'powered=true': {top: 'copper_bulb_powered', side: 'copper_bulb_powered', bottom: 'copper_bulb_powered'},
+    'lit=true': {top: 'copper_bulb_lit', side: 'copper_bulb_lit', bottom: 'copper_bulb_lit'},
+    'lit=true,powered=true': {top: 'copper_bulb_lit_powered', side: 'copper_bulb_lit_powered',
+      bottom: 'copper_bulb_lit_powered'},
+  },
+  sculk_sensor: {
+    'sculk_sensor_phase=active': {tendril: 'sculk_sensor_tendril_active'},
+    'sculk_sensor_phase=cooldown': {tendril: 'sculk_sensor_tendril_active'},
+  },
+  calibrated_sculk_sensor: {
+    'sculk_sensor_phase=active': {tendril: 'sculk_sensor_tendril_active'},
+    'sculk_sensor_phase=cooldown': {tendril: 'sculk_sensor_tendril_active'},
   },
   ...Object.fromEntries(BED_COLORS.map((color) => [`${color}_bed`, {
     'half=head': {top: `bed_${color}_head_top`},
@@ -259,6 +297,7 @@ const LATE_BLOCKS = new Set([
   'redstone_wire', 'repeater', 'comparator', 'observer', 'stone_button', 'stone_pressure_plate',
   'activator_rail', 'piston_head', 'wither_skeleton_skull',
   ...IO_BLOCKS,
+  ...SENSOR_BLOCKS,
 ]);
 const LATE_ANIMS = new Set(['nether_portal']);
 
@@ -392,8 +431,10 @@ function animMeta(name, img) {
 
 const SYNTH_PNG = {
   chest: path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'normal.png'),
+  trapped_chest: path.join(PACK, 'raw', 'textures', 'entity', 'chest', 'trapped.png'),
 };
 const CHEST_ICON_OUT = path.join(PACK, 'textures', 'item', 'chest.png');
+const TRAPPED_ICON_OUT = path.join(PACK, 'textures', 'item', 'trapped_chest.png');
 const SKULL_ICON_OUT = path.join(PACK, 'textures', 'item', 'wither_skeleton_skull.png');
 const SKULL_SKIN = 'entity/skeleton/wither_skeleton.png';
 
@@ -401,8 +442,8 @@ const loadTex = (name) => decodePng(fs.readFileSync(path.join(BLOCK_TEX, `${name
 const texPx = (img, x, y) => img.rgba.subarray((y * img.w + x) * 4, (y * img.w + x) * 4 + 4);
 const texPut = (out, x, y, rgba) => out.set(rgba, (y * CELL_PX + x) * 4);
 
-function chestCells() {
-  const img = decodePng(fs.readFileSync(SYNTH_PNG.chest));
+function chestCells(prefix) {
+  const img = decodePng(fs.readFileSync(SYNTH_PNG[prefix]));
   const px = (x, y) => texPx(img, x, y);
   const tile = (x, y) => {
     const out = new Uint8Array(CELL_PX * CELL_PX * 4);
@@ -422,10 +463,10 @@ function chestCells() {
     return out;
   };
   return {
-    chest_top: tile(14, 0),
-    chest_bottom: tile(14, 19),
-    chest_side: stack(0),
-    chest_front: stack(42),
+    [`${prefix}_top`]: tile(14, 0),
+    [`${prefix}_bottom`]: tile(14, 19),
+    [`${prefix}_side`]: stack(0),
+    [`${prefix}_front`]: stack(42),
   };
 }
 
@@ -596,7 +637,7 @@ const synthCells = (() => {
   let memo = null;
   return () => {
     if (memo !== null) return memo;
-    memo = {...chestCells(), ...skullCells(), ...bedCells(), ...potCells(), ...wireCells(),
+    memo = {...chestCells('chest'), ...chestCells('trapped_chest'), ...skullCells(), ...bedCells(), ...potCells(), ...wireCells(),
       ...rotCells(), end_portal: endPortalCell()};
     return memo;
   };
@@ -622,8 +663,7 @@ function bake() {
     const states = STATE_FACES[name];
     if (states === undefined) continue;
     for (const [key, over] of Object.entries(states)) {
-      const allowed = cross ? ['cross'] : ['top', 'side', 'bottom', 'front',
-        ...(name === 'redstone_wire' ? WIRE_PART_SLOTS : [])];
+      const allowed = cross ? ['cross'] : ['top', 'side', 'bottom', 'front', ...(PART_SLOTS[name] ?? [])];
       for (const slotName of Object.keys(over)) {
         if (!allowed.includes(slotName)) throw new Error(`STATE_FACES.${name}["${key}"] 槽 ${slotName} 不合法`);
         texNames.add(over[slotName]);
@@ -796,13 +836,14 @@ function bake() {
   const png = encodePng(size, size, atlas);
   const iconPng = encodePng(CELL_PX, CELL_PX, synthCells().chest_front);
   const skullIconPng = encodePng(CELL_PX, CELL_PX, synthCells().wither_skeleton_skull);
+  const trappedIconPng = encodePng(CELL_PX, CELL_PX, synthCells().trapped_chest_front);
   const json = JSON.stringify({_meta: {
     size, grid, cell_px: CELL_PX, png_sha1: sha1(png), png_bytes: png.length,
     blocks: Object.keys(mapping).length, slots: slots.length, rects: nRects, transparent_pixels: transparent,
     ...(Object.keys(animOut).length > 0 ? {anim: animOut} : {}),
     source: 'packs/vanilla/textures/block（W3-04 import-vanilla 抽取）；分面表 tools/bake-block-atlas.mjs FACES；状态贴图表同文件 STATE_FACES（states 键为「属性=值」，多条件逗号分隔，取全部命中且条件最多的一条覆盖槽位）；grid 恒 32（512²，容量 1024 槽，水 / 岩浆 / 火焰动画条全量落图）',
   }, ...Object.fromEntries(Object.entries(mapping))}, null, 2) + '\n';
-  return {png, json, iconPng, skullIconPng, meta: {size, grid, blocks: Object.keys(mapping).length,
+  return {png, json, iconPng, skullIconPng, trappedIconPng, meta: {size, grid, blocks: Object.keys(mapping).length,
     slots: slots.length, rects: nRects, transparent, bytes: png.length}};
 }
 
@@ -898,6 +939,7 @@ function writeOut(r) {
   fs.mkdirSync(path.dirname(CHEST_ICON_OUT), {recursive: true});
   fs.writeFileSync(CHEST_ICON_OUT, r.iconPng);
   fs.writeFileSync(SKULL_ICON_OUT, r.skullIconPng);
+  fs.writeFileSync(TRAPPED_ICON_OUT, r.trappedIconPng);
 }
 
 function writeTints() {
@@ -909,7 +951,7 @@ function writeTints() {
 
 function verify() {
   const bad = [];
-  const files = [PNG_OUT, JSON_OUT, CHEST_ICON_OUT, SKULL_ICON_OUT];
+  const files = [PNG_OUT, JSON_OUT, CHEST_ICON_OUT, SKULL_ICON_OUT, TRAPPED_ICON_OUT];
   for (const f of files) if (!fs.existsSync(f)) bad.push(`${path.basename(f)}: 文件缺失`);
   if (bad.length === 0) {
     const r = bake();
@@ -917,10 +959,12 @@ function verify() {
     const diskJson = fs.readFileSync(JSON_OUT, 'utf8');
     const diskIcon = fs.readFileSync(CHEST_ICON_OUT);
     const diskSkull = fs.readFileSync(SKULL_ICON_OUT);
+    const diskTrapped = fs.readFileSync(TRAPPED_ICON_OUT);
     if (sha1(diskPng) !== sha1(r.png)) bad.push('block_atlas.png: 与内存重烘不一致');
     if (diskJson !== r.json) bad.push('block_atlas.json: 与内存重烘不一致');
     if (sha1(diskIcon) !== sha1(r.iconPng)) bad.push('item/chest.png: 与内存重烘不一致');
     if (sha1(diskSkull) !== sha1(r.skullIconPng)) bad.push('item/wither_skeleton_skull.png: 与内存重烘不一致');
+    if (sha1(diskTrapped) !== sha1(r.trappedIconPng)) bad.push('item/trapped_chest.png: 与内存重烘不一致');
     const meta = JSON.parse(diskJson)._meta;
     if (meta.png_sha1 !== sha1(diskPng)) bad.push('block_atlas.json._meta.png_sha1 != 落盘 PNG sha1');
   }
