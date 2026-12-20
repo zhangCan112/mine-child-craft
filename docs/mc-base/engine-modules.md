@@ -3029,3 +3029,67 @@ interface: 不变——static `hopper_cooling`、`tick_hopper`、`fire_dispenser
 `test_redstone_live.gd` 60 → 62 例，走真实刻循环：`test_dispenser_reads_the_behavior_table_on_a_rising_edge`（上升沿把 TNT 物品换成点燃的 TNT 实体，引信在走）、`test_hopper_feeds_a_furnace_by_face_on_real_ticks`（上面的漏斗把矿石送进原料格、侧面的漏斗把煤送进燃料格，土进不去）。
 
 `test_t3_zero_pack.gd` 的零包缺省表多 2 个键。node 侧新增 `test/mc-engine/redstone-zero-content.test.js` 2 例，登记进 `test:fast` 与 `test:ci`。
+
+## 增量模块说明（2026-12-20：铁轨形状 / 矿车变体）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「铁轨形状 / 矿车变体」一节。公开面：没有新的公开成员与事件（`godot/api_registry.json` 零改动，T1 实测 M 195 / N 28 / D 56；T8 基线不动），没有新的钩子；新增 12 个 `rule` 键（§3.11 铁轨与矿车段：`powered_rail_chain`、`detector_rail_hold_ticks`、`redstone_minecarts`、`entity_containers`、`minecart_damage_scale`、`minecart_break_threshold`、`minecart_drag`、`furnace_minecart_fuel_ticks`、`furnace_minecart_fuel_max`、`furnace_minecart_speed`、`hopper_minecart_rate`、`tnt_minecart_fuse_ticks`），`block_shapes` 的分段多一种 `slope` 斜面段，API 侧见 [engine-api](engine-api-v0.1.md) v0.1.34 行。vanilla 落值：连锁 8 段、探测保持 20 刻、五种矿车的种类表、运输矿车 27 格开 chest 屏、漏斗矿车 5 格、伤害累计 10 与阈值 40、箱子 / 漏斗矿车的动量保留 `{keep: 0.98, per_level: 0.001}`、动力矿车 3600 刻燃料 / 上限 32767 / 每刻 0.2 格、漏斗矿车每刻 1 件、TNT 矿车引信 80 刻。所有键的零包缺省都是 0 或空表：零包下不连锁、探测轨不保持、轨道实体只当普通矿车、没有容器、伤害走血量、动力与漏斗矿车不工作、TNT 矿车点不燃。口径出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FR1、FR2、FR6–FR15。
+
+### `godot/mc_engine/internal/rail_shapes.gd`（新）
+
+职责：铁轨形状的纯函数表。`ends_of(shape)` / `ascent_of(shape)` / `is_curve(shape)` / `axis_of(shape)` 把形状名拆成两端与上行方向——形状名就是原版 blockstate 的名字，弯道没有单一轴向，`axis_of` 给零向量。`connections(pos, rail_at)` 问四个水平邻格：同层有轨记 `flat`，否则上一层有轨记 `up`，再否则下一层有轨记 `down`；不看邻格是不是实心方块（原版 `RailState.hasRail` 也只看这三层，贴着台阶铺轨才能成坡）。`desired_shape(pos, current, curves, rail_at)` 按原版 `RailState.place()` 的次序给出想要的形状：没有邻轨保持原状；两条轴都有邻轨时，普通轨成弯道（`curves = true`，弯道名取南、东在前的方向：有南取南否则取北，有东取东否则取西——两向拐角、三向、四向都由此得出，四向总是弯向南到东），充能 / 探测 / 激活轨保持当前形状的轴、没有单一轴向时按西、东、南、北取一个；剩下同一条轴上的一或两个邻轨决定直线或斜坡——某一端上一层有轨就朝那一端上行，两端都高时偏好西、东、南、北。`connected_cells(pos, shape)` 给形状连到的两格（斜坡的高端在上一层）；`climb_at(pos, cell, asc)` 给车在斜坡格内从 0 到 1 的高度比例。
+
+interface: 全部 static，文件无 `class_name`。`rail_at` 是 Callable，由调用方注入「这一格是不是铁轨」的判法——运行期是 `redstone_runtime._rail_at`，用例里给 lambda。
+
+依赖: 无（不读 `Mc.world`）。
+
+可测性: `tests/unit/test_automation_rails.gd::test_rail_shape_names_and_geometry`、`test_rail_shape_follows_neighbors`（四种拐角、三向、四向、四个方向的斜坡、直线铁轨不成弯道、当前轴优先）。
+
+禁止事项: 不要在这里读世界——形状规则是纯逻辑，世界查询由调用方注入，这样形状规则可以用 lambda 逐条核对。不要另造一套形状名。
+
+### `godot/mc_engine/internal/automation_rails.gd`（铁轨积分与矿车种类）
+
+职责：`step_minecart(pos, vel, kind, shape, powered, opts = {})` 取代了按 `axis` 的旧签名，返回 `{vel, detector_signal, on_rail, asc, axis}`。直轨把速度约束到轴向；斜坡保持水平速度并在 `asc` 里报上行方向（坡度不改变速度——引擎没有沿坡的重力分量）；弯道交给 `_curve_step`：取速度朝向与两条腿点积最大的那条腿作为去向——车正朝着某条腿走就顺着它走（从弯道背面进入的直行穿过），从一条腿进来时过了格心才把这一刻剩余的位移转到另一条腿，越过的前半段仍沿原方向，速度大小不变。`opts` 的键：`start`（静止时的起动方向）、`push`（推力向量：与速度反向就相加，同向取两者的大者）、`furnace` / `facing`（动力矿车：速度直接取它，不受断电充能轨制动）、`drag`（箱子 / 漏斗矿车的动量保留）。充能轨带电时按 `rail_boost_accel` 加速、钳到 `rail_max_speed`，速度不到 boost 的一半算静止、按 `start` 起动（`start` 在轨道轴上的符号决定方向，不在轴上取正向）；断电时每刻 ×0.5，降到 `_STOP_EPS` 归零。探测轨给 15。零包（`rail_max_speed` 或 `rail_boost_accel` 为 0）原样返回速度、`on_rail = false`。
+矿车的种类与容器：`cart_kind(def)` 查 `redstone_minecarts`；`container_spec_of(def)` / `container_spec(cart)` 查 `entity_containers`；`cart_container(cart)` 第一次用时在 `data["container"]` 建 `McInventory`；`cart_drag(cart)` 按 `minecart_drag` 与比较器满度给保留比例（普通、动力、TNT 矿车给 1）；`cart_tick(cart, cell)` 每刻调一次——累计伤害减 1、着火（`_fire`）即点燃、再按种类分派：漏斗矿车 `_hopper_cart_tick` 每刻从上方容器抽 `hopper_minecart_rate` 件、上方没有容器就捡拾轨道上格内的掉落物，`enabled = false` 时不做；动力矿车 `_furnace_cart_tick` 燃料减 1，有速度时给前方 1 格内别的轨道实体写 `ride_drive`；TNT 矿车 `_tnt_cart_tick` 引信减 1，到 0 走 `cart_explode`（`no_loot` 后以 `tnt_power` 爆炸）。`ignite_cart` 只对 TNT 矿车写引信，已点燃不重置。
+
+interface: static `step_minecart` 的第 4 个实参从 `axis: Vector3` 改成 `shape: StringName`，多一个 `opts`；新增 static `cart_kind`、`container_spec_of`、`container_spec`、`cart_container`、`cart_drag`、`cart_tick`、`ignite_cart`、`cart_explode`。文件无 `class_name`，不计公开预算。
+
+依赖: `internal/rail_shapes.gd`、`internal/redstone_engine.gd`（比较器满度）；公开面的 `Mc.world.get_container`、`Mc.entities.all / overlap`、`Mc.world.explode`。
+
+可测性: `tests/unit/test_automation_rails.gd`（自带测试包与 `physics_kind = rail` 的测试实体，种类表与容器表由用例经 `rule` 钩子给）、`tests/unit/test_minecarts.gd`（vanilla 的表与实体）、`tests/unit/test_redstone_live.gd`（真实刻循环），见「测试资产」。
+
+禁止事项: 不要在这个文件里出现原版 id（`redstone-zero-content.test.js` 扫七个红石文件）；按种类分派只认 `redstone_minecarts` 的 kind 值，新种类先加表值再加分派；数值一律走 rule；弯道的去向由速度朝向决定，不要按「进入方向」另记状态。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（铁轨形状、连锁、探测保持、激活轨）
+
+职责: `on_edit` 对三种编辑把这一格排进形状重算：换成空气、换成红石线、方块种类变了（只改属性的编辑不排）。`_recompute_shapes` 多算一组 `rail_cells`（锚点、锚点上下、四邻各三层），`_reshaped_rail` 对带 `shape` 且登记在 `redstone_rails` 的方块调 `desired_shape`，形状变了就写一笔 `pack` 原因的编辑并唤醒这一格。`rail_info(st, pos = null)` 返回 `{kind, shape, axis, powered, start}`；`cart_cell(pos)` 给矿车所在的铁轨格（车在斜坡上方那一格时取下一格）；`_cart_start` 按原版次序（西、东、北、南，后者覆盖）找两端里的不透明方块，给背离它的方向。`_rail` 对充能轨与激活轨：直接带电，或沿形状两端相连的同种铁轨走到一个直接带电的源头——`_chain_active` 从两端的格出发，`_chain_from` 每侧最多走 `powered_rail_chain` 格，斜坡的高端连到上一层。`_tick_carts(now)`：每辆车先 `cart_tick`，车没被炸掉再按所在格处理——激活轨 `_activator_cart`（带电：弹出骑手、停用漏斗矿车、点燃 TNT 矿车；断电：恢复漏斗矿车）、探测轨记进 `live`；末尾 `_detectors_tick`：探测轨首次带电记下「下次复查刻 = now + hold」，车在格上时不改这个刻，到点还有车就续一期、没有才断电——所以信号时长总是 hold 的整数倍。`push_cart` 用 `cart_cell`；弯道不再把推力硬扭到某一轴。
+
+interface: static `rail_info` 多一个可选实参 `pos`，返回多 `shape` / `start`；新增 static `cart_cell` 与私有 static `_shape_of`；其余新函数私有。
+
+依赖: `internal/rail_shapes.gd`；`public/mc_world.gd` 在结算处调 `on_edit`；`public/mc_entity.gd` 与 `public/mc_world.gd` 调 `cart_cell`。
+
+可测性: `tests/unit/test_redstone_live.gd`（形状自动配置、连锁、穿斜坡连锁、背离方块起动、探测保持、激活轨），见「测试资产」。
+
+禁止事项: 形状重算只改形状属性，不要顺手改 `powered`。`_chain_from` 只认直接带电的源头（`is_powered`），不要把已点亮的同种铁轨当源头，否则连锁没有尽头。探测轨的保持时间不随车停在格上而延长。读方块属性一律经 `_shape_of`——`get_prop("shape")` 对没有这个属性的方块给 null。从实体 `data` 取出的对象引用可能是已经释放的实例（骑手被释放后记录还留着）：先 `is_instance_valid` 再 `is`，对已释放的实例直接做 `is` 会报脚本错误；`mc_entities._data_to_save`、`automation_rails.cart_container`、包侧 `_mount_cart` 与 `_cart_drops` 同一条规则。
+
+### 接线（`public/mc_entity.gd` · `mc_player.gd` · `mc_world.gd` · `mc_entities.gd`）
+
+`mc_entity.gd`：`_integrate_rail` 组 `opts`（`ride_drive` 当 `push`，有燃料的动力矿车给 `furnace / facing`，箱子 / 漏斗矿车给 `drag`，带电充能轨给 `start`），调新的 `step_minecart`；斜坡格把格、上行方向、轨道面高度记进 `_rail_ride` 并关掉方块碰撞，`_rail_follow` 在 `move_and_slide` 之后把高度贴到坡面（平轨仍由碰撞决定高度）并让模型随坡度倾斜；按运动方向转车头。`damage()` 对 `physics_kind = rail` 且两个伤害 rule 都非 0 的实体走 `_hurt_cart`：累计 `伤害 × minecart_damage_scale`，不超过 `minecart_break_threshold` 只闪红，超过即毁；TNT 矿车在运动中或着火时被毁直接爆。`mc_player.gd`：`_try_use` 在 `use_entity` 钩子之后先试 `_open_cart_container`（`entity_containers` 的 `screen`），方块与实体的开屏统一走 `_open_screen_at`；`_place_props` 给带 `shape`（取值表里有 `north_south`）的方块按视线取 `east_west / north_south`。`mc_world.gd`：`get_container` 在该格没有容器方块时走 `_entity_container`（碰撞查询半径 0.5 + `cart_cell` 相等）。`mc_entities.gd`：`_data_to_save` / `_restore_val` 认 `McInventory`，编码成 `{"__inv__": […]}`。
+
+### `godot/mc_engine/internal/custom_mesher.gd`（斜面段）
+
+段带 `slope: [x, y, z]`（只有 `±1` 的一个水平分量）时只出上下两面，四角的高度按 `box` 的 y0 → y1 沿该方向线性过渡（`_slope_of` / `_climb_of`），贴图按贴地平面取；碰撞盒仍取条目的 `boxes`。
+
+### `godot/packs/vanilla/`（包侧）与 `godot/tools/`（烘焙）
+
+`blocks/vanilla_blocks.json`：rail 的 `axis` 换成 `shape`（10 个取值，首位 `north_south` 即引擎省略的缺省），powered / detector / activator rail 的 `shape` 只有 6 个直线与斜坡值。`rules/rules.json`：12 个键与各自的 `_source_*`；`block_shapes.rail` 改成分段写法（薄板碰撞盒不变；平段离地 1/16，四个 `ascending_*` 段从 1/16 起坡到 1 又 1/16，与原版斜坡模型的 1/16 → 17/16 一致）；`dispenser_behaviors` 多 4 行（四种矿车只在铁轨上生成）。`m5_survival.gd`：`on_use_entity` 对 `physics_kind = rail` 的实体走 `_use_cart`——容器车返回 false 交给引擎开屏，动力车吃 `furnace_minecart_fuel` 标签的物品并记下玩家面对的方向，TNT 车吃打火石，只有 plain 种类入座，其它情况返回 false（引擎退到推车）。`m6_redstone.gd`：`on_use_item` 按 `redstone_minecarts` 表认五种矿车物品。`vanilla_pack.gd`：`_on_entity_drops` 对表内矿车给自身 1 件加容器内容物（原版没有矿车的战利品表，掉落走代码）。四个新实体 `entities/*_minecart.tres`（`physics_kind = rail`、`hitbox = 0.98 × 0.7`）。物品 300 → 304、配方 246 → 250（四种矿车的无序合成）、实体 60 → 64、图集 469 → 473 槽（弯道贴图转 3 次得另外三个朝向）。
+烘焙：`tools/bake-vanilla-blocks.mjs`（`RAIL_SHAPES` / `RAIL_STRAIGHT` / `MINECART_ITEMS`）、`tools/bake-block-atlas.mjs`（`RAIL_STATES` 按 `shape=` 取槽，`ROT_TURNS` 加 `rail_corner`）、`tools/minecart-geo.mjs`（新：Bedrock 矿车几何里四块绕自身中心旋转的板展开成轴对齐盒——长轴转到 z、底板 y 2..4、壁到 12；`CART_VARIANTS` 给货物立方；`cargoLayout` 给贴图右半的货物面槽位）、`tools/bake-entity-models.mjs` 与 `tools/extract-entity-textures.mjs`（四种变体的模型、动画别名与 128×32 的合成贴图：矿车贴图 + 从方块贴图重采样的货物面）。`models/minecart.tscn` 随重烘修正：旧场景的四壁按骨骼枢轴旋转，位置错开互相重叠；`model_builder` 对缺 pivot 的立方体用骨骼枢轴，这次没有改它（鸡的身体、末影水晶的底座同类，枢轴恰在轴上不受影响），只在烘焙工具里展开。重跑方块烘焙会整表重写 `bake-manifest.json`，语言、声音、结构三个烘焙工具登记的 5 条指纹要跟着补回去（这次补回了，逐条核对与磁盘一致）。
+
+### 测试资产
+
+`test_automation_rails.gd` 22 → 30 例。旧用例 `test_minecart_powered_brake_detector_and_curve` 改签名并更名 `..._and_straight`；新增：`test_minecart_curve_turns_at_cell_center`（到格心前不拐、越过格心那一刻按比例分位移、从背面穿过、拐过去之后不拐回来、四种弯道、钳速）、`test_minecart_slope_keeps_speed_and_brakes`（上坡下坡速度不变、坡度上的充能轨照常加速、断电制动、动力矿车不减速）、`test_minecart_start_direction_away_from_block`、`test_rail_shape_names_and_geometry`、`test_rail_shape_follows_neighbors`、`test_minecart_kinds_containers_and_drag_from_rules`（种类、容器按需建、空车 0.995 满车 0.98）、`test_minecart_hopper_tnt_furnace_ticks`（漏斗矿车每刻抽 1 件与启停、伤害衰减、点燃不重置、引信倒数到 0 车消失、动力矿车耗燃料并推前方的车）、`test_zero_pack_minecarts_silent`；`test_zero_pack_silent` 补斜坡与弯道的零包断言。
+
+`test_minecarts.gd`（新，10 例，vanilla 表与实体）：`test_placing_rail_takes_shape_from_look_direction`（四种铁轨放下时按视线取 east_west / north_south）、`test_four_cart_variants_are_registered_with_recipes`、`test_use_empty_cart_rides_forward_and_sneak_dismounts`（按 mc_forward 走、松开后靠惯性、潜行下车；骑手记录已经失效的车仍能坐）、`test_right_click_chest_cart_opens_screen_and_get_container_finds_it`、`test_cart_container_and_kind_data_survive_save_and_load`（容器按 `__inv__` 往返、燃料刻数、方向、启停状态；实体数据里留着已释放的引用时存档照常、引用不进存档）、`test_hopper_cart_picks_up_drops_and_pulls_from_chest_above`、`test_activator_rail_disables_and_reenables_hopper_cart`、`test_furnace_cart_takes_fuel_runs_and_pushes_another_cart`、`test_tnt_cart_ignites_by_flint_or_fire_and_explodes_after_fuse`（引信恰 80 刻、着火也点燃、爆炸不掉落；玩家离爆点 9 格，不在实体伤害半径 8 格内）、`test_minecart_damage_accumulates_and_breaks_with_drops`（3 点累计 30、每刻减 1、恰好 40 不毁、5 点一击即毁并掉自身与内容物）。
+
+`test_redstone_live.gd` 62 → 67 例：`test_rails_take_shape_from_neighbors`（平地连铺成直线、拐角成弯道、拆掉一段变回直线、贴着台阶成坡、台阶上那段是平的、直线铁轨不成弯道）、`test_minecart_turns_at_curve_and_climbs_slope`（弯道换向、斜坡爬一格、再从坡顶下回来）、`test_powered_rail_chain_lights_both_sides`（源头两侧各 8 段、第 9 段起不亮、`powered_rail_chain = 0` 时只有源头亮、连锁穿过斜坡）、`test_powered_rail_starts_still_cart_away_from_block`、`test_activator_rail_ejects_rider_and_ignites_tnt_cart`（骑手已被释放时弹出只清掉记录）；旧用例 `test_powered_rail_follows_power_and_minecart_boosts_and_trips_detector` 补探测保持（驶离后仍带电、自首次带电起 20 刻断电），`test_minecart_item_places_cart_and_use_pushes` 更名 `..._and_use_rides`（右键空矿车是入座不是推车）。用例里的运行期铺轨走 `pack` 原因的编辑（`_lay` / `_swap`）并等形状重算收敛（改完先走一刻再等队列空）。写这类用例的三条经验：红石块埋在石地板里会经地板导电点亮两侧各两格的铁轨，要隔离源头就把源头两侧的地板换成玻璃（挖空会让铁轨失去支撑、被方块更新拆掉）；`push_cart` 逆着运动方向推只抵消惯性，要反向得推两把；精确计刻用 `Mc.clock._tick()`，`FX.push_ticks` 数的是物理帧。
+
+`test_nonfull_geometry.gd` 20 → 21 例：`test_rail_parts_follow_shape_flat_corner_and_slope`（平轨离地 1/16、弯道与斜坡各取自己的贴图槽、四个方向的斜面两端高度、碰撞盒仍是薄板）。`test_mount_breed_tame.gd` 6 → 7 例：`test_use_entity_mounts_rail_kinds_without_taming`（矿车入座不需要驯服、不在种类表里的轨道实体包侧不放行、要鞍的马门槛不变）。`test_t3_zero_pack.gd` 的零包缺省表多 12 个键。`test/mc-engine/godot-headless.test.js` 登记 `test_minecarts.gd`（权重 2，走共用存档目录的 worker 0）。

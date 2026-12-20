@@ -86,6 +86,8 @@
 | 34 | 激活铁轨 | FR9 | 方块与角色都在，没有任何行为：`rail_kind_of` 返回 `activator` 后无人处理（`internal/redstone_runtime.gd:165-177,689-691`） | 【机制】全部 | WP-08 |
 | 35 | 矿车 | FR10 | 轨道物理、手推、探测：`public/mc_entity.gd:445-471`、`internal/redstone_runtime.gd:145-159` | 【内容】没有入座入口：`packs/m5_survival.gd:6` 的 `_RIDEABLES` 只有马和驴，右键矿车只推车（`public/mc_player.gd:1685-1690`）；【机制】碰撞反弹、损毁；【内容】箱子 / 漏斗 / TNT / 动力矿车（FR11–FR14） | WP-09 |
 
+**落地情况**（2026-12-20）：31–35 五行里带「机制」「内容」「缺陷」标签的条目大部分落地，逐项见 §4.10、§4.11 的落地情况。没有做的：31 的 T 字口弯轨受红石转动（FR3）与四岔口东南 / 下坡规则的完整版（FR4）；32 的「点或指向别处的线不该激活它」归 WP-02；33 的只强充能下方归 WP-02；35 的碰撞反弹与生物被收进车。
+
 ### 2.6 可被比较器测量的方块
 
 | # | 对象 | 原版口径 | 现状 | 缺口 | 工作包 |
@@ -331,7 +333,7 @@
 | 合成器 | 可选工作包 WP-14 | 依赖 WP-07 与 WP-10，做不做由 PO 定 |
 | 中继器 / 比较器的 `facing` 语义 | 不改。引擎里 `facing` = 输出方向，与原版方块状态（= 输入方向）相反，贴图旋转已按引擎的语义烘（`tools/bake-block-atlas.mjs:137-138`） | 改语义要动数据、贴图与全部用例，而两者只差一个约定 |
 | 放置朝向（修 E17） | 新增两个引擎保留标签：`mc:faces_look`（放下时 `facing` 取视线方向）与 `mc:faces_clicked`（取被点击面的反方向，向上时取 `down`）。`_place_props` 按标签分支 | 中继器 / 比较器背向玩家、漏斗朝向被点击的面，都是「这类方块怎么放」的数据，不该按 id 写进引擎 |
-| 带容器的矿车怎么被访问 | 复用 `McWorld.get_container(pos)`：该格没有容器方块、但有带容器的实体时，返回那个实体的库存。不新增公开成员 | 投掷器、漏斗、探测铁轨上的比较器都按位置找容器，这样它们不用改；HUD 开屏也能直接 `bind`。代价是 §3.1 的文档要改一句，记进 engine-api |
+| 带容器的矿车怎么被访问 | 复用 `McWorld.get_container(pos)`：该格没有容器方块、但有带容器的实体时，返回那个实体的库存。不新增公开成员 | 投掷器、漏斗、探测铁轨上的比较器都按位置找容器，这样它们不用改；HUD 开屏也能直接 `bind`。代价是 §3.1 的文档要改一句，记进 engine-api。已落（2026-12-20，提交 `4af68ae4`）：该格没有容器方块时按碰撞查询找停在这一格、登记在 `rule("entity_containers")` 里的实体，engine-api v0.1.34 §3.1 已改 |
 
 ## 4. 工作包（按依赖排序）
 
@@ -487,6 +489,8 @@
 - **测试清单**：`test_automation_rails.gd` 追加弯道、斜坡、连锁、起动 4 例；`test_redstone_live.gd` 追加探测轨保持、激活轨 eject 2 例；`test_nonfull_geometry.gd` 追加 `shape` 贴图断言 1 例。
 - **rule 键**：`powered_rail_chain`、`detector_rail_hold_ticks`。
 
+**落地情况**（2026-12-20，提交 `4af68ae4`）：目标里的五件事落了四件半——铁轨有 `shape` 并在放下或邻居变化时自动配置（只对改了方块种类的编辑生效，生成期写入的方块不走这条路径；按原版 `RailState` 的口径：邻格是不是实心方块不参与判断，贴着台阶铺轨能成坡；普通轨两向拐角、三向、四向成弯道，充能 / 探测 / 激活轨保持当前轴）；矿车沿 `shape` 走（弯道在车心越过格心那一刻换向，从弯道背面进入的直行穿过；斜坡保持水平速度、高度贴坡面、斜坡格内关掉方块碰撞）；充能轨、激活轨连锁点亮每侧 8 段且能穿过斜坡，静止的矿车背离两端里的不透明方块起动；探测轨每 20 刻复查；激活轨弹出骑手，启停漏斗矿车与点燃 TNT 矿车随 WP-09 一起落了。做法第 4 条的「充能轨的激活走 `is_activated`，点或指向别处的线不再激活它」与第 5 条的比较器读矿车满度没有做（前者归 WP-02；后者依赖的容器已随 WP-09 可按位置查到，比较器读探测器这一步另做）。验收口径里「一段 17 节的充能轨在中间供电时全部点亮」按两端各 8 段验证（用例里源头两侧各 8 段亮、第 9 段起不亮）。测试清单比初稿多：`test_automation_rails.gd` 追加弯道、斜坡、起动、形状助手与邻轨自动形状 5 例；`test_redstone_live.gd` 追加形状自动配置、弯道与斜坡实跑、连锁、起动、激活轨 5 例，探测保持写进既有用例；`test_nonfull_geometry.gd` 追加 1 例（平轨 / 弯道 / 斜坡的贴图槽与斜面高度）；连锁与自动形状是运行期行为，用例放在 `test_redstone_live.gd` 而不是初稿写的 `test_automation_rails.gd`。rule 键多 10 个（见 §4.11）。
+
 ### 4.11 WP-09 矿车
 
 - **目标**：矿车能坐；按种类的阻力与损毁；箱子、漏斗、TNT、动力四种矿车。
@@ -499,6 +503,8 @@
 - **验收口径**：右键空矿车坐进去，按前进能走，潜行下车；矿车驶过激活的激活轨时乘客下车；右键箱子矿车开 27 格界面，存读档后东西还在；漏斗矿车经过掉落物时把它收进来；矿车被 5 点以上伤害一击打碎并掉落。
 - **测试清单**：新增 `tests/test_minecarts.gd`（入座、驱动、下车、四种变体各 1–2 例、存读档 2 例、损毁 1 例）；`test_mount_breed_tame.gd` 追加 1 例（马与驴的驯服门槛不变）。
 - **rule 键**：`redstone_minecarts`、`entity_containers`、`minecart_damage_scale`、`minecart_break_threshold`、`minecart_drag`、`furnace_minecart_fuel_ticks`、`furnace_minecart_speed`、`hopper_minecart_rate`、`tnt_minecart_fuse_ticks`。
+
+**落地情况**（2026-12-20，提交 `4af68ae4`）：四条做法都落了。入座走包侧 `use_entity`（只有 kind = plain 的矿车放行，动力矿车吃燃料、TNT 矿车吃打火石，容器车由引擎开屏，其余情况引擎退到推车）；阻力只做了箱子 / 漏斗矿车的动量保留公式，普通矿车按载重区分的衰减（FR5）没有做；损毁改成伤害累计制；带容器的矿车按 §3.8 末行接进 `get_container(pos)`，库存随实体数据存读档；漏斗矿车每刻从上方容器抽 1 件或捡拾掉落物、经激活轨启停；TNT 矿车经激活轨或着火 80 刻后爆炸，运动中被毁也爆；动力矿车吃煤 / 木炭、每刻 0.2 格、推前方 1 格内的车。rule 键比初稿多两个：`furnace_minecart_fuel_max`（上限 32767 刻）与 `hopper_minecart_rate`（漏斗矿车每刻收物件数）。验收口径的五句都有用例。测试清单：新增 `tests/unit/test_minecarts.gd` 10 例（比初稿多：四种变体与配方、激活轨启停漏斗矿车、TNT 矿车着火也点燃、伤害恰好 40 不毁、放下铁轨时按视线取形状），`test_mount_breed_tame.gd` 追加 1 例（马与驴的驯服门槛不变）。没有做：矿车碰撞反弹、生物被收进车、TNT 矿车其它点燃原因的随机引信、动力矿车带动四节的上限、矿车容器的 HUD 细节（见 §6）。
 
 ### 4.12 WP-10 可被红石驱动的功能方块
 
@@ -593,12 +599,13 @@
 | `dispenser_behaviors` | §3.4 的表（已落 8 行，提交 58325ed5） | FC11 | WP-07 |
 | `hopper_routing` | 熔炉、高炉、烟熏炉各面（已落，提交 58325ed5）；酿造台（FC9）没有登记 | FC8、FC9 | WP-07 |
 | `hopper_push_cooldown_ticks` | 7（未做） | FC5 | WP-07 |
-| `powered_rail_chain` | 8 | FR6、FR9 | WP-08 |
-| `detector_rail_hold_ticks` | 20 | FR8 | WP-08 |
-| `redstone_minecarts`、`entity_containers` | 箱子 27 格、漏斗 5 格 | FR11、FR12 | WP-09 |
-| `minecart_damage_scale`、`minecart_break_threshold` | 10、40 | FR10 | WP-09 |
-| `furnace_minecart_fuel_ticks`、`furnace_minecart_speed` | 3600、0.2 格每刻 | FR14 | WP-09 |
-| `tnt_minecart_fuse_ticks` | 80 | FR13 | WP-09 |
+| `powered_rail_chain` | 8（已落，提交 `4af68ae4`） | FR6、FR9 | WP-08 |
+| `detector_rail_hold_ticks` | 20（已落，提交 `4af68ae4`） | FR8 | WP-08 |
+| `redstone_minecarts`、`entity_containers` | 五种矿车的种类；箱子 27 格开 chest 屏、漏斗 5 格（已落，提交 `4af68ae4`） | FR10–FR14 | WP-09 |
+| `minecart_damage_scale`、`minecart_break_threshold` | 10、40（已落，提交 `4af68ae4`） | FR10 | WP-09 |
+| `minecart_drag` | `{keep: 0.98, per_level: 0.001}`（初稿没有列；已落，提交 `4af68ae4`） | FR11 | WP-09 |
+| `furnace_minecart_fuel_ticks`、`furnace_minecart_fuel_max`、`furnace_minecart_speed` | 3600、32767、0.2 格每刻（`furnace_minecart_fuel_max` 初稿没有列；已落，提交 `4af68ae4`） | FR14 | WP-09 |
+| `hopper_minecart_rate`、`tnt_minecart_fuse_ticks` | 每刻 1 件（初稿没有列）、80（已落，提交 `4af68ae4`） | FR12、FR13 | WP-09 |
 | `redstone_measurable` | 蜂箱、堆肥桶、炼药锅、末地传送门框架、铜灯 | FS2 | WP-11 |
 | `redstone_sensors`、`redstone_weighted_plates` | 石板两层；木质与测重板加掉落物；tripwire 10 刻复查；除数 1 与 10 | FP3、FP4、FP5、FP16 | WP-11 |
 | `daylight_detector_curve` | 天光 15 时各时刻的输出表（照 wiki 表抄） | FP13 | WP-11 |
@@ -646,7 +653,7 @@
 1. 本线是否全做，还是先做 WP-00 到 WP-07（基础电路正确）再评估后半段。
 2. WP-14 合成器做不做。
 3. 准连通性只做立即型、幽匿感测体不纳入、命令方块不纳入——三个「不做」是否认可。
-4. `get_container(pos)` 对带容器矿车的扩展口径（§3.8 末行）是否接受。
+4. `get_container(pos)` 对带容器矿车的扩展口径（§3.8 末行）是否接受。（2026-12-20 已按这一口径实现并随 WP-09 提交，用例见 CAP-11；是否接受仍待 PO 确认）
 5. 内容补全的范围：七种木质的按钮 / 压力板 / 门全补，还是只补橡木。
 
 **待核**（F 表 §11，实施到对应包时在正版 1.21.4 里实测或查反编译；侦测器延迟已核到，见事实表 FP10，2026-12-18 从本表移出）
