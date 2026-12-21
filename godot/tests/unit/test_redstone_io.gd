@@ -633,7 +633,7 @@ func test_fresh_note_block_does_not_play_where_a_tuned_one_was_removed() -> void
 	_swap(note, Mc.blocks.state(NOTE))
 	_settle()
 	_ticks(2)
-	assert_true(Mc.world.get_block_data(note).is_empty(), "新放的音符盒没有音高数据")
+	assert_false(Mc.world.get_block_data(note).has("note"), "新放的音符盒没有音高数据")
 	assert_eq(_plays("note.").size(), 0, "新放的音符盒不该凭上一块的记忆发声 %s" % str(_plays("note.")))
 	assert_true(p._try_use(_hit_at(note, 0.0)), "新音符盒右键调音")
 	_ticks(2)
@@ -842,3 +842,79 @@ func test_lit_redstone_ore_emits_no_power_until_a_pack_registers_it() -> void:
 	assert_false(_flag(ore, &"lit"), "到时熄灭")
 	assert_eq(_power(ore), 0, "熄灭后信号归零")
 	assert_false(_flag(lamp, &"lit"), "灯灭")
+
+func test_powered_note_block_does_not_play_again_after_save_and_load() -> void:
+	_begin()
+	_place(Vector3i(5, 64, 8), STONE)
+	_place(Vector3i(5, 65, 8), LEVER)
+	_place(Vector3i(6, 64, 8), _mc("oak_planks"))
+	_place(Vector3i(6, 65, 8), NOTE)
+	var lever := Vector3i(5, 65, 8)
+	var note := Vector3i(6, 65, 8)
+	_settle()
+	_clear_plays()
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 1, "上升沿发声一次")
+	assert_eq(bool(Mc.world.get_block_data(note).get("mc:fed", false)), true, "「上一次带电」写进方块数据 mc:fed")
+	var ok: bool = await Mc.save.save(SAVE_SLOT)
+	assert_true(ok, "存档写盘")
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SAVE_SLOT), "读档")
+	_ticks(2)
+	for c_v: Variant in Mc.world._columns.keys():
+		var col: Variant = Mc.world._columns[c_v]
+		if col != null and col.state < _Column._GENERATED:
+			col.state = _Column._GENERATED
+	Mc.world._notify_ready(Vector2i.ZERO)
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 1, "读档后带电的音符盒没有再响一次 %s" % str(_plays("note.")))
+	assert_true(_flag(note, &"powered"), "读档后仍带电")
+	assert_true(_use(lever), "断电")
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 1, "断电不响")
+	assert_true(_use(lever), "再通电")
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 2, "新的上升沿再响一次")
+
+func test_powered_note_block_in_an_old_save_without_mc_fed_does_not_play_on_load() -> void:
+	_begin()
+	_place(Vector3i(5, 64, 8), STONE)
+	_place(Vector3i(5, 65, 8), LEVER)
+	_place(Vector3i(6, 64, 8), _mc("oak_planks"))
+	_place(Vector3i(6, 65, 8), NOTE)
+	var lever := Vector3i(5, 65, 8)
+	var note := Vector3i(6, 65, 8)
+	_settle()
+	_clear_plays()
+	assert_true(_use(lever), "右键拉杆")
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 1, "上升沿发声一次")
+	var ok: bool = await Mc.save.save(SAVE_SLOT)
+	assert_true(ok, "存档写盘")
+	var path := "user://mc/slot%d/meta.json" % SAVE_SLOT
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var cells: Dictionary = ((meta.get("fragments", {}) as Dictionary).get("mc:block_data", {}) as Dictionary).get("data", {})
+	var stripped := 0
+	for key_v: Variant in cells.keys():
+		var cell: Variant = cells[key_v]
+		if cell is Dictionary and (cell as Dictionary).has("mc:fed"):
+			(cell as Dictionary).erase("mc:fed")
+			stripped += 1
+	assert_eq(stripped, 1, "前置：写盘的方块数据里有 mc:fed，已按旧引擎写法抹掉")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(meta))
+	f.close()
+	Mc.entities._clear_all()
+	Mc.world._end()
+	assert_true(Mc.save.load(SAVE_SLOT), "读档")
+	_ticks(2)
+	for c_v: Variant in Mc.world._columns.keys():
+		var col: Variant = Mc.world._columns[c_v]
+		if col != null and col.state < _Column._GENERATED:
+			col.state = _Column._GENERATED
+	Mc.world._notify_ready(Vector2i.ZERO)
+	_ticks(3)
+	assert_eq(_plays("note.").size(), 1, "旧档没有 mc:fed：读档后按当前供电补上，同样不再响一次 %s" % str(_plays("note.")))
+	assert_true(_flag(note, &"powered"), "读档后仍带电")

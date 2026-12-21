@@ -168,3 +168,25 @@ func test_big_batch_break_notifies_every_detached_torch() -> void:
 		if not Mc.world.get_block(base + Vector3i(0, 1, 0)).is_air():
 			floating += 1
 	assert_eq(floating, 0, "批次超过邻居更新上限后，每根火把都收到了更新")
+
+func test_bamboo_stacks_on_bamboo_and_falls_when_its_soil_goes() -> void:
+	var top := ABOVE + Vector3i(0, 1, 0)
+	_fill(GROUND, &"minecraft:dirt")
+	_fill(ABOVE, &"minecraft:bamboo")
+	_fill(top, &"minecraft:bamboo")
+	Mc.world.edit(GROUND + Vector3i(1, 1, 0), Mc.blocks.state(&"minecraft:stone"), &"player_place")
+	Mc.world.edit(GROUND + Vector3i(1, 2, 0), Mc.blocks.state(&"minecraft:stone"), &"player_place")
+	await _ticks(3)
+	assert_eq(Mc.world.get_block(ABOVE).def_id, &"minecraft:bamboo", "旁边的方块变了：竹子根部还在")
+	assert_eq(Mc.world.get_block(top).def_id, &"minecraft:bamboo", "叠在竹子上的那一节也有支撑，不脱落")
+	Mc.world.edit(GROUND, McBlockState.new(), &"player_break")
+	await _ticks(8)
+	assert_true(Mc.world.get_block(ABOVE).is_air(), "泥土没了：根部脱落")
+	assert_true(Mc.world.get_block(top).is_air(), "上面那一节跟着脱落")
+	var cut := 0
+	for e in Mc.entities.all():
+		if e != null and is_instance_valid(e) and e.def != null and e.def.id == &"mc:item":
+			var s: Dictionary = e.data.get("stack", {})
+			if StringName(String(s.get("item_id", ""))) == &"minecraft:bamboo":
+				cut += int(s.get("count", 0))
+	assert_eq(cut, 2, "两节竹子都掉了出来（掉落物合并成一栈）")

@@ -559,7 +559,10 @@ func _flush_edits() -> void:
 		if _portal != null:
 			_portal.wake_around(e.pos)
 		if _redstone != null:
-			_redstone.wake(e.pos)
+			if e.cause == &"moved":
+				_redstone.wake_moved(e.pos)
+			else:
+				_redstone.wake(e.pos)
 			_redstone.on_edit(e.pos, e.old, e.new, tool)
 		if _bosses != null:
 			_bosses.on_edit(e.pos, e.new)
@@ -740,9 +743,15 @@ func get_container(pos: Vector3i) -> McInventory:
 		return _containers[pos]
 	var inv := McInventory.new((st.def() as McBlockDef).inventory_size)
 	_containers[pos] = inv
+	_watch_container(pos, inv)
 	if _brewing != null and _brewing.is_brewing(st):
 		_brewing.watch(pos)
 	return inv
+
+func _watch_container(pos: Vector3i, inv: McInventory) -> void:
+	inv.changed.connect(func() -> void:
+		if _redstone != null:
+			_redstone.wake(pos))
 
 func _entity_container(pos: Vector3i) -> McInventory:
 	if Mc.entities == null:
@@ -977,7 +986,9 @@ func _containers_decode(data: Dictionary) -> Dictionary:
 		var arr: Array = arr_v
 		var inv := McInventory.new(arr.size())
 		inv._from_array(arr)
-		out[Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))] = inv
+		var pos := Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))
+		_watch_container(pos, inv)
+		out[pos] = inv
 	return out
 
 func get_block_light(pos: Vector3i) -> int:

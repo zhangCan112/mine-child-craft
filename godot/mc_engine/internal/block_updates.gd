@@ -121,6 +121,8 @@ func _check_support(pos: Vector3i) -> void:
 func _supported(pos: Vector3i, def: McBlockDef, state: McBlockState) -> bool:
 	if stacked_on_twin(pos, def, state, _world):
 		return true
+	if stacked_same(pos, def, _world):
+		return true
 	var anchored := anchored_state(_world.get_block(_anchor_of(pos, def, state)))
 	if not anchored and _wall_no_facing(state):
 		for off: Vector3i in _NEIGHBOR_ORDER:
@@ -213,6 +215,11 @@ static func twin_offset(def: McBlockDef, state: McBlockState) -> Vector3i:
 	if vals.has(&"foot") and vals.has(&"head"):
 		return facing_dir(state) if ps == "foot" else -facing_dir(state)
 	return Vector3i.ZERO
+
+static func stacked_same(pos: Vector3i, def: McBlockDef, world) -> bool:
+	if def.support != &"floor":
+		return false
+	return world.get_block(pos + Vector3i(0, -1, 0)).def_id == def.id
 
 static func stacked_on_twin(pos: Vector3i, def: McBlockDef, state: McBlockState, world) -> bool:
 	var off := twin_offset(def, state)

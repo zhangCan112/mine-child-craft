@@ -141,6 +141,9 @@ func _rollback(id: StringName) -> void:
 	for did in gone:
 		_def_owner.erase(did)
 		_defs.erase(did)
+		var tpl_v: Variant = _visual_cache.get(did)
+		if is_instance_valid(tpl_v) and tpl_v is Node:
+			(tpl_v as Node).free()
 		_visual_cache.erase(did)
 		_prewarm_queue.erase(did)
 	for e in all():

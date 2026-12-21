@@ -50,6 +50,7 @@ const SHARED_USER_DIR = new Set([
   'test_minecarts.gd',
   'test_spawning_passive.gd',
   'test_tree_fall_visual.gd', 'test_tree_fell_plants.gd', 'test_tree_fell_species.gd',
+  'test_redstone_world_e2e.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -131,6 +132,7 @@ const BASELINE_SEC = {
   'test_hud_chat_history.gd': 5, 'test_nav_doors_canopy_hazard.gd': 8,
   'test_bridge_selfcheck.gd': 3,
   'test_tree_fell_species.gd': 8, 'test_tree_fell_plants.gd': 5, 'test_tree_fall_visual.gd': 4,
+  'test_redstone_world_e2e.gd': 90,
 };
 
 const latestGdMtime = (dir) => {

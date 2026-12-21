@@ -21,6 +21,10 @@ const _SIX: Array[Vector3i] = [
 const _CELL_MID: Vector3 = Vector3(0.5, 0.5, 0.5)
 const _SCAN_SLICE: int = 2
 const _TICK_KEY: String = "mc:tick"
+const _FED_KEY: String = "mc:fed"
+const _TRIG_KEY: String = "mc:triggered"
+const _POWERED_KEY: StringName = &"powered"
+const _DETECTOR_OFF: StringName = &"detector_off"
 const _DIRS: Dictionary = {
 	"north": Vector3i(0, 0, -1), "south": Vector3i(0, 0, 1),
 	"west": Vector3i(-1, 0, 0), "east": Vector3i(1, 0, 0),
@@ -39,7 +43,6 @@ var _was_powered: Dictionary = {}
 var _react_power: Dictionary = {}
 var _extend_tick: Dictionary = {}
 var _scan_queue: Array[Vector2i] = []
-var _detectors: Dictionary = {}
 var _seen: Dictionary = {}
 var _rng: RandomNumberGenerator = null
 var _kinds: Dictionary = {}
@@ -57,6 +60,8 @@ var _opened: Dictionary = {}
 var _vib_in: Dictionary = {}
 var _trip_shapes: Dictionary = {}
 var _target_fed: Dictionary = {}
+var _quiet: Dictionary = {}
+var _cart_live: Dictionary = {}
 var _vib = null
 static var _inst: WeakRef = null
 
@@ -100,7 +105,6 @@ func clear() -> void:
 	_react_power.clear()
 	_extend_tick.clear()
 	_scan_queue.clear()
-	_detectors.clear()
 	_seen.clear()
 	_kinds.clear()
 	_rel.clear()
@@ -115,12 +119,18 @@ func clear() -> void:
 	_opened.clear()
 	_vib_in.clear()
 	_target_fed.clear()
+	_quiet.clear()
+	_cart_live.clear()
 
 func wake(pos: Vector3i) -> void:
 	if _dirty.has(pos):
 		return
 	_dirty[pos] = true
 	_queue.append(pos)
+
+func wake_moved(pos: Vector3i) -> void:
+	wake(pos)
+	_quiet[pos] = true
 
 func wake_around(pos: Vector3i) -> void:
 	wake(pos)
@@ -265,11 +275,24 @@ func scan_column(c: Vector2i) -> int:
 				continue
 			var cell := Vector3i((c.x << 4) + (i & 15), base_y + (i >> 8),
 				(c.y << 4) + ((i >> 4) & 15))
+			var cls: StringName = hit[cells[i]]
+			if cls == &"reactor" or cls == &"container":
+				_seed_memo(cell, cls)
 			wake(cell)
-			if hit[cells[i]] != &"touch":
+			if cls != &"touch":
 				_register(cell, true)
 			n += 1
 	return n
+
+func _seed_memo(pos: Vector3i, cls: StringName) -> void:
+	if cls == &"reactor":
+		if _react_power.has(pos):
+			return
+		var fed := int(_world.get_block_data(pos).get(_FED_KEY, -1))
+		_react_power[pos] = [Mc.world.get_block(pos).def_id,
+			_Redstone.weak_power_at(pos) if fed < 0 else fed]
+	elif not _was_powered.has(pos) and not _world.get_block_data(pos).has(_TRIG_KEY):
+		_was_powered[pos] = _Redstone.is_powered(pos)
 
 func process_tick() -> void:
 	if _world == null:
@@ -578,7 +601,7 @@ func _eval(pos: Vector3i, now: int) -> void:
 		_due.erase(pos)
 		_updated.erase(pos)
 		_register(pos, false)
-		_notice_observers(pos, now)
+		_after_eval(pos, now)
 		return
 	var cls := _class_of(st.def())
 	_register(pos, cls != &"" and cls != &"solid" and cls != &"touch")
@@ -632,7 +655,19 @@ func _eval(pos: Vector3i, now: int) -> void:
 			_relay(pos)
 	if not _QUIET.has(cls):
 		_fan_out(pos)
-	_notice_observers(pos, now)
+	_after_eval(pos, now)
+
+func _after_eval(pos: Vector3i, now: int) -> void:
+	var silent := _quiet.has(pos)
+	_quiet.erase(pos)
+	_notice_observers(pos, now, silent)
+
+func _store_fed(pos: Vector3i, power: int) -> void:
+	var data: Dictionary = _world.get_block_data(pos)
+	if int(data.get(_FED_KEY, -1)) == power:
+		return
+	data[_FED_KEY] = power
+	_world.set_block_data(pos, data)
 
 func _reactor(pos: Vector3i, st: McBlockState) -> void:
 	var def: McBlockDef = st.def()
@@ -646,10 +681,16 @@ func _reactor(pos: Vector3i, st: McBlockState) -> void:
 	if twin != null and power <= 0:
 		power = maxi(power, _Redstone.weak_power_at(twin))
 	var memo: Variant = _react_power.get(pos, null)
-	var prev := int(memo[1]) if memo is Array and memo[0] == def.id else 0
+	var prev := 0
+	if memo is Array and memo[0] == def.id:
+		prev = int(memo[1])
+	else:
+		prev = int(_world.get_block_data(pos).get(_FED_KEY, 0))
 	_react_power[pos] = [def.id, power]
+	_store_fed(pos, power)
 	if twin != null:
 		_react_power[twin] = [def.id, power]
+		_store_fed(twin, power)
 	if (power > 0) == (prev > 0):
 		return
 	var cb: Callable = Mc.hooks.get_hook(&"redstone_activate") if Mc.hooks != null else Callable()
@@ -964,6 +1005,7 @@ func _extend(pos: Vector3i, st: McBlockState, dir: Vector3i, kind: StringName, n
 	if head_id != &"" and Mc.blocks.has(head_id):
 		var props := {&"facing": str(st.get_prop(&"facing")),
 			&"type": "sticky" if kind == "sticky" else "normal"}
+		_quiet[head] = true
 		_world.edit(head, Mc.blocks.state(head_id, props), &"pack")
 	_set_prop(pos, st, &"extended", true)
 	wake_around(head)
@@ -972,6 +1014,7 @@ func _retract(pos: Vector3i, st: McBlockState, dir: Vector3i, head: Vector3i, no
 	var hst := _state(head)
 	var head_id := _rule_id(&"redstone_piston_head")
 	if hst != null and head_id != &"" and hst.def_id == head_id:
+		_quiet[head] = true
 		_world.edit(head, McBlockState.new(), &"pack")
 	var short_pulse: bool = _extend_tick.has(pos) and now - int(_extend_tick[pos]) \
 			<= maxi(int(_Rule.value(&"piston_move_ticks")), 0)
@@ -980,7 +1023,7 @@ func _retract(pos: Vector3i, st: McBlockState, dir: Vector3i, head: Vector3i, no
 	_set_prop(pos, st, &"extended", false)
 	wake_around(head)
 
-func _notice_observers(pos: Vector3i, now: int) -> void:
+func _notice_observers(pos: Vector3i, now: int, silent: bool = false) -> void:
 	for n in _nearby(pos):
 		var d := n - pos
 		if absi(d.x) + absi(d.y) + absi(d.z) != 1:
@@ -995,7 +1038,7 @@ func _notice_observers(pos: Vector3i, now: int) -> void:
 		if n - _Redstone._facing(nst, ndata) != pos:
 			continue
 		var sig := _sig(pos)
-		if not _seen.has(n):
+		if not _seen.has(n) or silent:
 			_seen[n] = sig
 			continue
 		if int(_seen[n]) == sig:
@@ -1156,6 +1199,8 @@ func _fire(pos: Vector3i, kind: StringName, now: int, on: bool = false) -> void:
 			_sculk_cool(pos)
 		&"use_off":
 			_use_off(pos)
+		&"detector_off":
+			_detector_off(pos, now)
 
 
 func _table_on(key: StringName) -> bool:
@@ -2070,10 +2115,23 @@ func _sensed_count(pos: Vector3i, layers: int, carts: bool) -> int:
 
 func _rail(pos: Vector3i, st: McBlockState) -> void:
 	var kind := rail_kind_of(st.def())
+	if kind == &"detector":
+		_detector_watch(pos, st)
+		return
 	if kind != &"powered" and kind != &"activator":
 		return
 	var active := _Redstone.is_powered(pos) or _chain_active(pos, st, kind)
 	_set_prop(pos, st, &"powered", active)
+
+func _hold_ticks() -> int:
+	return maxi(int(_Rule.value(&"detector_rail_hold_ticks")), 1)
+
+func _detector_watch(pos: Vector3i, st: McBlockState) -> void:
+	var data: Dictionary = _world.get_block_data(pos)
+	if not _flag(st, data, _POWERED_KEY) or _cart_live.has(pos) or _has_timer(data, _DETECTOR_OFF):
+		return
+	_arm(pos, data, _DETECTOR_OFF,
+		int(Mc.clock.tick_count) + _hold_ticks() if Mc.clock != null else _hold_ticks(), false)
 
 func _chain_active(pos: Vector3i, st: McBlockState, kind: StringName) -> bool:
 	var limit := int(_Rule.value(&"powered_rail_chain"))
@@ -2116,9 +2174,15 @@ func _container(pos: Vector3i, def: McBlockDef, now: int) -> void:
 		_Rails.tick_hopper(pos, facing_dir(st, &"down"), _Redstone.is_powered(pos), now)
 		return
 	var powered := _Redstone.is_powered(pos) or _Redstone.qc_powered(pos, role)
-	var was := bool(_was_powered.get(pos, false))
+	var memo: Variant = _was_powered.get(pos, null)
+	var was := bool(memo) if memo is bool else bool(_world.get_block_data(pos).get(_TRIG_KEY, powered))
 	_was_powered[pos] = powered
-	if powered and not was:
+	if was == powered:
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	data[_TRIG_KEY] = powered
+	_world.set_block_data(pos, data)
+	if powered:
 		_Rails.fire_dispenser(pos, facing_dir(_world.get_block(pos)), role == &"dispenser",
 			_ensure_rng())
 
@@ -2169,26 +2233,38 @@ func _eject_rider(cart: McEntity) -> void:
 	cart.data.erase("ride_yaw")
 
 func _detectors_tick(live: Dictionary, now: int) -> void:
-	var hold := maxi(int(_Rule.value(&"detector_rail_hold_ticks")), 0)
+	_cart_live = live
+	var hold := _hold_ticks()
 	for pos_v: Variant in live.keys():
 		var pos: Vector3i = pos_v
-		if _detectors.has(pos):
-			continue
-		_detectors[pos] = now + hold
 		var st := _state(pos)
-		if st != null:
-			_set_prop(pos, st, &"powered", true)
-	for pos_v: Variant in _detectors.keys():
-		var pos: Vector3i = pos_v
-		if now < int(_detectors[pos]):
+		if st == null:
 			continue
-		if live.has(pos):
-			_detectors[pos] = now + hold
+		var data: Dictionary = _world.get_block_data(pos)
+		if _flag(st, data, _POWERED_KEY):
+			if int(_due.get(pos, now)) <= now + 1:
+				_arm(pos, data, _DETECTOR_OFF, now + hold, false)
 			continue
-		_detectors.erase(pos)
-		var st := _state(pos)
-		if st != null and rail_kind_of(st.def()) == &"detector":
-			_set_prop(pos, st, &"powered", false)
+		data[_POWERED_KEY] = true
+		_world.set_block_data(pos, data)
+		_set_prop(pos, st, _POWERED_KEY, true)
+		wake_around(pos)
+		_arm(pos, data, _DETECTOR_OFF, now + hold, false)
+
+func _detector_off(pos: Vector3i, now: int) -> void:
+	var st := _state(pos)
+	if st == null or rail_kind_of(st.def()) != &"detector":
+		return
+	var data: Dictionary = _world.get_block_data(pos)
+	if _cart_live.has(pos):
+		_arm(pos, data, _DETECTOR_OFF, now + _hold_ticks(), false)
+		return
+	if not _flag(st, data, _POWERED_KEY):
+		return
+	data[_POWERED_KEY] = false
+	_world.set_block_data(pos, data)
+	_set_prop(pos, st, _POWERED_KEY, false)
+	wake_around(pos)
 
 func _ensure_rng() -> RandomNumberGenerator:
 	if _rng == null:
