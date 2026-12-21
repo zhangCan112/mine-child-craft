@@ -283,7 +283,8 @@ interface: bind(player)（继承 hud_resident.gd：`_build` 里建视口与订�
 
 详情：空手 Arm / 方块 BlockCube（icon 贴材质）/ 物品 ItemSprite；非方块物品按 `def.tool.type` 与 `handheld` tag 选持握锚点
 （Hand 持 HoldFlat / HoldTool / HoldBow / HoldCrossbow / HoldShield，位姿常量全在 held_item_base.tscn）：
-剑 / 斧 / 镐 / 锹 / 锄 / 三叉戟 / 剪刀 / 木棍共用前上方斜握（原版 generated / handheld 同值），
+剑 / 斧 / 镐 / 锹 / 锄 / 三叉戟 / 剪刀 / 木棍共用前上方斜握并放大 2 倍（原版 handheld 第一人称 scale 0.68 ≈ 0.352 × 1.93；
+锚点位置让握柄从拳头顶进入拳头、柄尾停在手臂轮廓内——只绕中心放大则柄尾会从袖侧露出），
 弩按原版放大右持且横持朝前（非平贴屏幕，弩身随透视指向前方准星），盾按原版放大、食物 / 材料 / 盔甲保持平面；
 弓按原版放大右持且弓面侧立朝前（非平贴屏幕，拉弓箭头随透视指向前方准星）：
 放松态 HoldBow 用 bow.png，蓄力时按

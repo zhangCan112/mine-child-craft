@@ -44,8 +44,9 @@ mesh = SubResource("mesh_arm")
 position = Vector3(0, 0.2, -0.45)
 
 [node name="HoldTool" type="Node3D" parent="Viewport/Hand"]
-position = Vector3(0.005, 0.309, -0.357)
+position = Vector3(-0.062, 0.376, -0.357)
 rotation = Vector3(0, 0, 1.187)
+scale = Vector3(2, 2, 2)
 
 [node name="HoldBow" type="Node3D" parent="Viewport/Hand"]
 position = Vector3(0.308, 0.154, -0.254)

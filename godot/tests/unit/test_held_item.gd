@@ -188,7 +188,15 @@ func test_tool_weapons_grip_pose() -> void:
 	var flat := _anchor("HoldFlat").transform
 	var tool := _anchor("HoldTool").transform
 	assert_false(tool.is_equal_approx(flat), "工具锚点不同于平面锚点")
-	assert_gt(absf(tool.basis.get_euler().z), 1.0, "工具斜握角度")
+	assert_gt(absf(tool.basis.orthonormalized().get_euler().z), 1.0, "工具斜握角度")
+	assert_between(tool.basis.get_scale().x, 1.9, 2.1, "工具按原版放大（handheld 第一人称 0.68 ≈ 0.352 × 1.93）")
+	assert_between(tool.basis.get_scale().x * _sprite().pixel_size * 16.0, 0.65, 0.75,
+		"工具 16px 图标 ≈ 0.68 世界单位")
+	assert_gt(tool.origin.y, flat.origin.y, "工具锚点高于平面锚点")
+	var half := _sprite().pixel_size * 8.0
+	var handle_end := tool * Vector3(-half, -half, 0.0)
+	assert_between(handle_end.y, -0.12, 0.0, "柄尾沉入拳头部而未穿出手臂")
+	assert_between(handle_end.x, 0.08, 0.17, "柄尾停在手臂横向范围内（不从袖侧露出）")
 	for id: StringName in [&"minecraft:wooden_sword", &"minecraft:diamond_sword",
 			&"minecraft:diamond_pickaxe", &"minecraft:diamond_axe",
 			&"minecraft:diamond_shovel", &"minecraft:diamond_hoe",
