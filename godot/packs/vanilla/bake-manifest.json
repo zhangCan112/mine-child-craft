@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T21:58:36.683Z",
+  "generated_at": "2026-12-21T13:11:43.766Z",
   "note": "vanilla 打包表 sha1 指纹（blocks/items 表 + 手写 rules/manifest）；raw/ 不入库（.gdignore）",
   "files": {
     "blocks/vanilla_blocks.json": "b69879e1c0a2c3260c80081ec602c6f910d3722a",
@@ -8,7 +8,7 @@
     "manifest.json": "6aebd0232cdeca143e5a6bd921857dc0e771b16c",
     "recipes/vanilla_recipes.json": "5f3809122557a834cac63de782f8837f3418f20a",
     "tags/vanilla_item_tags.json": "fd3fed91bc80bdd191910fdc099845914b0a0eb4",
-    "lang/zh_cn.po": "16f6afa888a724f838f8ddb74d0728303a390341",
+    "lang/zh_cn.po": "3a3d772a2b4d8158674b7903866fdbf252ec851a",
     "font/mc_ascii.fnt": "1832bd6850d36ed83491133caabffae3bb13cbff",
     "sounds/sounds.json": "5f3ce223c6c9330983f07ddce239f9d011a4a94d",
     "sounds/CREDITS.md": "abec78c98344e5e4a9ae9c11553c0f94e47b8835",

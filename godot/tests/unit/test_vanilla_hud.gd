@@ -8,6 +8,14 @@ const _PAUSE_KEYS: Array[String] = [
 	"options.volumeMusic", "options.volumeSfx", "options.volumeVoice",
 	"options.viewDistance", "options.skin", "options.touchClassicTap", "gui.done",
 	"death.title", "death.respawn", "death.quit", "death.score",
+	"death.message.fall", "death.message.drown", "death.message.starve",
+	"death.message.lava", "death.message.fire", "death.message.in_wall",
+	"death.message.void", "death.message.cactus", "death.message.freeze",
+	"death.message.lightning", "death.message.explosion", "death.message.explosion.mob",
+	"death.message.tnt", "death.message.magic", "death.message.mob",
+	"death.message.projectile", "death.message.spit", "death.message.potion",
+	"death.message.bee", "death.message.pufferfish", "death.message.goat",
+	"death.message.shot", "death.message.killed", "death.message.unknown",
 ]
 
 var _prev_locale := ""
@@ -123,7 +131,7 @@ func test_menu_big_title_rects_fit_line_height() -> void:
 			"PanelMain/BtnPlay"],
 		["res://packs/vanilla/hud/java_desktop/death.tscn", "Title",
 			Vector2(-100, -86),
-			["Score", "BtnRespawn", "BtnQuit"],
+			["Cause", "Score", "BtnRespawn", "BtnQuit"],
 			""],
 	]
 	for c: Array in cases:
@@ -144,6 +152,42 @@ func test_menu_big_title_rects_fit_line_height() -> void:
 			var btn := node.get_node(c[4]) as Button
 			assert_eq(btn.get_theme_font("font"), ft, "%s 按钮用 font_text" % c[0].get_file())
 			assert_eq(btn.get_theme_font_size("font_size"), 12, "%s 按钮 12px" % c[0].get_file())
+		node.queue_free()
+
+func test_death_cause_layout_orders_title_cause_score_buttons() -> void:
+	var layout := preload("res://mc_engine/internal/hud_layout.gd")
+	for path: String in [
+		"res://packs/vanilla/hud/java_desktop/death.tscn",
+		"res://packs/vanilla/hud/bedrock_touch/death.tscn",
+	]:
+		var node: Control = (load(path) as PackedScene).instantiate()
+		add_child_autofree(node)
+		var cause := node.get_node_or_null("Cause") as Label
+		assert_not_null(cause, "%s 含 Cause 死因行" % path.get_file())
+		if cause == null:
+			continue
+		var title := node.get_node("Title") as Control
+		var score := node.get_node("Score") as Control
+		var respawn := node.get_node("BtnRespawn") as Control
+		var quit := node.get_node("BtnQuit") as Control
+		var r_title := Rect2(title.position, title.size)
+		var r_cause := Rect2(cause.position, cause.size)
+		var r_score := Rect2(score.position, score.size)
+		var r_respawn := Rect2(respawn.position, respawn.size)
+		var r_quit := Rect2(quit.position, quit.size)
+		for pair: Array in [["标题", r_title], ["分数", r_score], ["重生钮", r_respawn], ["退出钮", r_quit]]:
+			assert_false(r_cause.intersects(pair[1]), "%s 死因不压 %s" % [path.get_file(), pair[0]])
+		for pair: Array in [["死因", r_cause], ["分数", r_score], ["重生钮", r_respawn], ["退出钮", r_quit]]:
+			assert_false(r_title.intersects(pair[1]), "%s 标题不压 %s" % [path.get_file(), pair[0]])
+		assert_true(r_title.end.y <= r_cause.position.y, "%s 标题在死因上方" % path.get_file())
+		assert_true(r_cause.end.y <= r_score.position.y, "%s 死因在分数上方" % path.get_file())
+		assert_true(r_score.end.y <= r_respawn.position.y, "%s 分数在重生钮上方" % path.get_file())
+		assert_true(r_respawn.end.y <= r_quit.position.y, "%s 重生钮在退出钮上方" % path.get_file())
+		if path.contains("bedrock_touch") and node.size.x > 0.0 and node.size.y > 0.0:
+			for pair: Array in [["标题", r_title], ["死因", r_cause], ["分数", r_score],
+					["重生钮", r_respawn], ["退出钮", r_quit]]:
+				assert_true(layout.in_safe(pair[1], node.size),
+					"%s 触屏 %s 在安全区（%s）" % [path.get_file(), pair[0], str(pair[1])])
 		node.queue_free()
 
 func test_hud_translation_keys_localized() -> void:

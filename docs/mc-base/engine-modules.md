@@ -3252,3 +3252,47 @@ interface: 新增 static `stacked_same`，internal。
 `tests/unit/test_redstone_live.gd` 67 → 73 例、`tests/unit/test_redstone_io.gd` 21 → 23 例、`tests/unit/test_block_updates.gd` 6 → 7 例（新增的用例见上）。`test_redstone_io.gd::test_fresh_note_block_does_not_play_where_a_tuned_one_was_removed` 的一处断言由「新放的音符盒方块数据为空」改成「没有 `note` 键」：引擎现在会在音符盒的数据里存 `mc:fed`，被测的行为（不凭上一块的记忆发声）没有变。
 
 写这类用例的几条经验：(1) 读档的加载期间世界在走（清单 E26）：要断言读档瞬间的状态，就把存档、退出、读档期间的物理帧率降到 1 Hz，`start_world` 返回后先断言再快进；本证实测这段只走 1–4 刻，10 Hz 时走 6–7 刻。(2) 时钟每 3 个物理帧一刻，实体的速度是「每刻位移 × 20」换算成每秒，只在 60 物理帧下成立（CAP-34）：240 物理帧下矿车每刻只走四分之一的路程，20 刻的保持期盖不住加速段；要看实体运动就回到 60。(3) 随机刻是概率：农场用 1920 物理帧快进等竹子长高（期望两千刻左右），上限 9000 刻；断言用相对值（读档前的件数记下来，读档后要求多于它），不要写死「读档后正好 1 件」——存档前后多走的那几刻里农场可能又收一节。(4) 压力板靠物理查询：玩家传送上去、读档落回，都要等物理帧重算，门会先关后开，断言要等板重新按下。(5) 面向小麦的侦测器在播种那一下就会触发活塞（原版亦然），骨粉农场做不成；竹子是包里唯一会往上长的作物，侦测器对着将要长出的第三节那一格，活塞也对着那一格，掉落物穿过没有碰撞的竹子落到平台上，漏斗嵌在平台里。(6) 引擎里侦测器的 `facing` 是输出方向，它看的是 `pos − facing` 那一格；用例里要「看 z = 8」就把侦测器放在 z = 9、`facing: south`。(7) 比较器读容器的满度是 ⌊1 + 14 × 各格满度之和 ÷ 格数⌋：27 格的箱子里 6 组石头是 4、8 组是 5，密码锁的三个数按这个算。(8) 玩家放置的朝向（E17 仍在）：活塞、发射器、漏斗、中继器、比较器、侦测器的 `facing` 是视线的反向，门与视线同向，贴墙按钮背对着被点击的面；要让活塞朝东就朝西看。(9) 存档前射出去的箭不随存档走（清单 D12），发射器用例里读档后场上的箭从 0 起算，判断「有没有误触发」看库存数。(10) `after_each` 先 `await Mc.game.end_world(false)` 再 `reset_all(self, true)`：直接硬重置真实开局的世界的那个版本，17 个套件同进程跑时崩过一次（堆损坏，0xC0000374），之后十几次没有复现。
+
+## 增量模块说明（2026-12-21：死亡屏死因提示）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「死亡屏死因提示」一节。公开面：无新增公开成员、事件与 `rule` 键（`godot/api_registry.json` 只多一条 `changes_death_message` 注记，T1 实测 M 195 / N 28 / D 56；T8 基线不动）；新增 1 个不计预算的钩子 `death_message` 与玩家 meta `death_cause`，API 侧见 [engine-api](engine-api-v0.1.md) v0.1.38 行。
+
+### `godot/mc_engine/public/mc_player.gd`（死因快照）
+
+职责: `damage` 的致死分支把致死一击的 `source` 交给私有 `_die(source)`，`_death_cause_of(source)` 折成快照写进玩家 meta `death_cause`（`kind` = source.kind；`attacker_id` = 有效 `McEntity` 攻击者的 `def.id`，玩家 / 非实体 / 已释放为空串；`projectile` = 布尔），写在 `died` 与 `player_died` 派发之前；`request_respawn` 开头摘掉该 meta。快照只存 id 不存节点引用，攻击者在死亡后紧接着 despawn 也不影响死因。
+
+interface: 无新增公开成员；`_die` / `_death_cause_of` 私有。
+
+依赖: `McEntity.def.id`（无新增 import）。
+
+可测性: `tests/unit/test_death_respawn.gd::test_death_screen_shows_cause_and_clears_on_respawn`（先受一次非致命摔伤，再被僵尸近战打死：meta 与 `Cause` 行都是后一击的僵尸；重生后 meta 清除）。
+
+禁止事项: 不要在 `player_died` 事件载荷里加死因参数（既有订阅者只收 1 个参数）；不要再存一份 `McEntity` / `McPlayer` 引用；引擎不解释 `kind` 的中文含义，也不出现实体译名。
+
+### `godot/mc_engine/internal/hud/hud_death.gd` 与 `godot/mc_engine/public/hud/death_base.tscn`（死因行）
+
+职责: 基场景在 `Title` 与 `Score` 之间新增 `Cause` Label，`_ready` 先清空并隐藏；`bind(player)` 调 `_apply_cause`：读玩家 meta `death_cause`（没有则空字典），取 `Mc.hooks.get_hook(&"death_message")` 调 `(player, cause)`，返回非空串才显示并填入文本；`unbind` 清空隐藏。两套皮肤只改 `Cause` 的位置与字体：桌面用 `font_text` 12px 的 `ls_cause`，标题 `-86..-54`、死因 `-50..-34`、分数 `-30..-8`、重生钮 `-4..27`、退出钮 `31..62`；触屏标题 `-95..-72`、死因 `-70..-54`、分数 `-52..-29`、重生钮 `-28..20`、退出钮 `21..69`（按钮 48px 高，整块在 `BEDROCK_SAFE` 内）。`Cause` 宽度桌面 ±140、触屏 ±120，居中。各 Label 的矩形高度按实际字体行盒留足（桌面分数 22、按钮 31；触屏标题与分数 23），否则 Label / Button 的最小高度会把自身撑高压到下一件。
+
+interface: 无新增公开成员；`bind` / `unbind` 口径不变。
+
+依赖: `Mc.hooks.get_hook(&"death_message")`（公开面）；不引用任何 `death.message.*` 文本键。
+
+可测性: `tests/unit/test_vanilla_hud.gd::test_death_cause_layout_orders_title_cause_score_buttons`（两套皮肤节点顺序、矩形互不相交、触屏安全区）与 `test_death_respawn.gd::test_death_screen_shows_cause_and_clears_on_respawn`（`Cause` 文本）。
+
+禁止事项: 引擎不得写死任何死因文案或实体译名（零包无此钩子时死因行保持隐藏）；不要把死因行挪到按钮后面或压住标题 / 分数；`hud_death.gd` 仍不挂皮肤脚本、不轮询。
+
+### `godot/packs/vanilla/vanilla_pack.gd` 与 `godot/tools/bake-vanilla-lang.mjs`（包侧）
+
+职责: `_setup` 注册 `death_message` 钩子，`_teardown` 重置句柄。`_on_death_message(player, cause)` 在 cause 为空时返回空串；否则按 `kind` 分派：`fall` 高处摔落、`drowning` / `drown` 淹死、`starvation` / `starve` 饿死、`lava` 岩浆、`on_fire` / `fire` 烧死、`in_wall` / `suffocation` 闷死、`void` 虚空、`cactus` 仙人掌、`freeze` 冻死、`lightning` 闪电、`magic` 魔法、`explosion` 按攻击者给「被 X 炸死了」（creeper 等实体译名；TNT / TNT 矿车专句；无攻击者「你被炸死了」）、`attack` / `mob_attack` 按攻击者给「被 X 杀死了」或投射物「被 X 射死了」（羊驼唾沫、女巫药水、蜜蜂蜇、河豚刺、山羊撞有专句；无攻击者「你被杀死了」/「你被射死了」）、未登记 kind 兜底「你倒下了」。实体译名查 `TranslationServer.translate("entity." + id.replace(":", "."))`，查不到时退回无名字的通用句。所有文案键 `death.message.*` 加在 `bake-vanilla-lang.mjs` 的 `EXTRA_ZH`（含带 `%s` 的模板），重烘 `packs/vanilla/lang/zh_cn.po` 与 `bake-manifest.json` 的 sha1。
+
+interface: 无公开 API 变化；钩子签名 `(player, cause: Dictionary) -> String` 见 engine-api §3.11。
+
+依赖: `Mc.hooks`、Godot `TranslationServer`；不引用 `mc_engine/internal/`（T2 / T8）。
+
+可测性: `tests/unit/test_death_respawn.gd::test_death_message_table_is_second_person`（25 组 kind / 攻击者 / 投射物 → 文案，含空 cause 与卸包后钩子撤回）、`tests/unit/test_vanilla_hud.gd::test_hud_translation_keys_localized`（全部 `death.message.*` 键有译文）。
+
+禁止事项: 文案不要写回引擎；`death.message.explosion.mob` 用实体译名拼「炸死了」时 TNT 不能走模板（`entity.minecraft.tnt` 叫「被激活的TNT」，会拼出「你被被激活的TNT炸死了」），所以 TNT 有独立键；`death.message.potion` / `spit` 同理避免不通顺的动词。
+
+### 测试资产
+
+`tests/unit/test_death_respawn.gd` 新增 `test_death_screen_shows_cause_and_clears_on_respawn` 与 `test_death_message_table_is_second_person`；`tests/unit/test_vanilla_hud.gd` 的 `_PAUSE_KEYS` 扩入 24 个 `death.message.*` 键，`test_menu_big_title_rects_fit_line_height` 的 death 列表加入 `Cause`，新增 `test_death_cause_layout_orders_title_cause_score_buttons`；`tests/gate/test_t4_trial_pack.gd::test_all_hook_signatures` 钩子数 13 → 14，补 `death_message(player, cause) -> String` 与 `cause` 三键类型断言。

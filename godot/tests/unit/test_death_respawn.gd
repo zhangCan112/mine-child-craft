@@ -140,6 +140,62 @@ func test_death_penalty_hook_override() -> void:
 	assert_eq(int(c["orbs"]), 0, "不出 XP 球")
 	assert_eq(p.xp_level, 3, "等级保留")
 
+func test_death_screen_shows_cause_and_clears_on_respawn() -> void:
+	var p := _simple_world()
+	var z := Mc.entities.spawn(&"minecraft:zombie", Vector3(5.5, 0.0, 4.5))
+	assert_not_null(z, "僵尸已生成")
+	assert_true(p.damage(1.0, {"kind": &"fall"}), "前置：非致命摔伤")
+	assert_true(p.damage(50.0, {"kind": &"attack", "attacker": z}), "致死一击：僵尸近战")
+	var cause: Dictionary = p.get_meta(&"death_cause", {})
+	assert_eq(cause.get("kind"), &"attack", "死因 kind = 致死一击的类型")
+	assert_eq(cause.get("attacker_id"), &"minecraft:zombie", "attacker_id = 僵尸")
+	assert_eq(cause.get("projectile"), false, "projectile = false")
+	var screen: Control = Mc.hud._stack.back()
+	var lbl: Label = screen.get_node("Cause")
+	assert_true(lbl.visible, "死亡屏显示死因行")
+	assert_eq(lbl.text, "你被僵尸杀死了", "第二人称死因")
+	p.request_respawn()
+	assert_false(p.has_meta(&"death_cause"), "重生后死因快照清除")
+
+func test_death_message_table_is_second_person() -> void:
+	var p := _simple_world()
+	var cb := Mc.hooks.get_hook(&"death_message")
+	assert_true(cb.is_valid(), "vanilla 注册 death_message 钩子")
+	if not cb.is_valid():
+		return
+	var cases: Array = [
+		[{"kind": &"fall"}, "你从高处摔了下来"],
+		[{"kind": &"drowning"}, "你淹死了"],
+		[{"kind": &"starvation"}, "你饿死了"],
+		[{"kind": &"lava"}, "你掉进岩浆里烧死了"],
+		[{"kind": &"on_fire"}, "你被烧死了"],
+		[{"kind": &"in_wall"}, "你被方块卡住憋死了"],
+		[{"kind": &"void"}, "你掉进了虚空"],
+		[{"kind": &"cactus"}, "你被仙人掌扎死了"],
+		[{"kind": &"freeze"}, "你被冻死了"],
+		[{"kind": &"lightning"}, "你被闪电劈死了"],
+		[{"kind": &"magic"}, "你被魔法杀死了"],
+		[{"kind": &"mystery"}, "你倒下了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:zombie", "projectile": false}, "你被僵尸杀死了"],
+		[{"kind": &"mob_attack", "attacker_id": &"minecraft:goat", "projectile": false}, "你被山羊撞死了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:skeleton", "projectile": true}, "你被骷髅射死了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:llama", "projectile": true}, "你被羊驼的唾沫喷死了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:witch", "projectile": true}, "你被女巫的魔法药水砸死了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:bee", "projectile": false}, "你被蜜蜂蜇死了"],
+		[{"kind": &"attack", "attacker_id": &"minecraft:pufferfish", "projectile": false}, "你被河豚刺死了"],
+		[{"kind": &"attack", "attacker_id": &"", "projectile": true}, "你被射死了"],
+		[{"kind": &"attack", "attacker_id": &"", "projectile": false}, "你被杀死了"],
+		[{"kind": &"explosion", "attacker_id": &"minecraft:creeper", "projectile": false}, "你被苦力怕炸死了"],
+		[{"kind": &"explosion", "attacker_id": &"minecraft:tnt", "projectile": false}, "你被TNT炸死了"],
+		[{"kind": &"explosion", "attacker_id": &"", "projectile": false}, "你被炸死了"],
+		[{}, ""],
+	]
+	for c: Array in cases:
+		var got: String = String(cb.call(p, c[0]))
+		assert_eq(got, c[1], "死因 %s → %s" % [str(c[0]), c[1]])
+	assert_true(Mc.packs.unload(&"vanilla"), "卸 vanilla")
+	assert_false(Mc.hooks.get_hook(&"death_message").is_valid(), "卸包后死因钩子撤回")
+
 func _wait_ticks(n: int) -> void:
 	var t0: int = Mc.clock.tick_count
 	while Mc.clock.tick_count == t0:

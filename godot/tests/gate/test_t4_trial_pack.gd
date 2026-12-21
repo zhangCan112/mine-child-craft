@@ -421,6 +421,9 @@ func test_all_hook_signatures() -> void:
 		&"death_penalty": func(who: McPlayer) -> Dictionary:
 			rec[&"death_penalty"] = [who]
 			return {"drop_inventory": false, "xp": 0.0},
+		&"death_message": func(who: McPlayer, cause: Dictionary) -> String:
+			rec[&"death_message"] = [who, cause]
+			return "你死了",
 		&"break_group": func(pos: Vector3i, state: McBlockState, cause: StringName) -> Array[Vector3i]:
 			rec[&"break_group"] = [pos, state, cause]
 			return [],
@@ -428,7 +431,7 @@ func test_all_hook_signatures() -> void:
 			rec[&"redstone_activate"] = [pos, state, power, prev_power]
 			return true,
 	}
-	assert_eq(sigs.size(), 13, "13 钩子")
+	assert_eq(sigs.size(), 14, "14 钩子")
 	for h in sigs.keys():
 		hs.append(Mc.hooks.set_hook(h, sigs[h]))
 		assert_true(Mc.hooks.get_hook(h).is_valid(), "get_hook(%s) 非空" % h)
@@ -455,6 +458,14 @@ func test_all_hook_signatures() -> void:
 	assert_true(bool(Mc.hooks.get_hook(&"can_edit").call(&"player_place", OVEN_POS, block, p)))
 	var dp: Dictionary = Mc.hooks.get_hook(&"death_penalty").call(p)
 	assert_true(dp.has("drop_inventory") and dp.has("xp"), "death_penalty 返回 {drop_inventory, xp}")
+	var dm: String = String(Mc.hooks.get_hook(&"death_message").call(p, {"kind": &"fall", "attacker_id": &"", "projectile": false}))
+	assert_eq(dm, "你死了", "death_message(player, cause) -> String")
+	var dm_args: Array = rec.get(&"death_message", [])
+	assert_eq(dm_args.size(), 2, "death_message 两参")
+	if dm_args.size() == 2:
+		assert_true(dm_args[0] == p and dm_args[1] is Dictionary, "death_message.player / cause 类型")
+		for k in ["kind", "attacker_id", "projectile"]:
+			assert_true((dm_args[1] as Dictionary).has(k), "death_message.cause 含 %s" % k)
 	assert_true(p.damage(1.0, {"kind": &"attack"}), "玩家 damage 经钩子放行")
 	assert_eq(rec.get(&"damage_amount", [])[0], p, "damage_amount.target = 玩家")
 	assert_true((rec.get(&"damage_amount", [{}, {}, {}])[2]) is Dictionary, "damage_amount.source: Dictionary")

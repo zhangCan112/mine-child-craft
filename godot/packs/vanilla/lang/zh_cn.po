@@ -11207,6 +11207,78 @@ msgstr "更改你在此世界中的游戏模式。"
 msgid "options.worldOptions.title"
 msgstr "世界选项"
 
+msgid "death.message.bee"
+msgstr "你被%s蜇死了"
+
+msgid "death.message.cactus"
+msgstr "你被仙人掌扎死了"
+
+msgid "death.message.drown"
+msgstr "你淹死了"
+
+msgid "death.message.explosion"
+msgstr "你被炸死了"
+
+msgid "death.message.explosion.mob"
+msgstr "你被%s炸死了"
+
+msgid "death.message.fall"
+msgstr "你从高处摔了下来"
+
+msgid "death.message.fire"
+msgstr "你被烧死了"
+
+msgid "death.message.freeze"
+msgstr "你被冻死了"
+
+msgid "death.message.goat"
+msgstr "你被%s撞死了"
+
+msgid "death.message.in_wall"
+msgstr "你被方块卡住憋死了"
+
+msgid "death.message.killed"
+msgstr "你被杀死了"
+
+msgid "death.message.lava"
+msgstr "你掉进岩浆里烧死了"
+
+msgid "death.message.lightning"
+msgstr "你被闪电劈死了"
+
+msgid "death.message.magic"
+msgstr "你被魔法杀死了"
+
+msgid "death.message.mob"
+msgstr "你被%s杀死了"
+
+msgid "death.message.potion"
+msgstr "你被%s的魔法药水砸死了"
+
+msgid "death.message.projectile"
+msgstr "你被%s射死了"
+
+msgid "death.message.pufferfish"
+msgstr "你被%s刺死了"
+
+msgid "death.message.shot"
+msgstr "你被射死了"
+
+msgid "death.message.spit"
+msgstr "你被%s的唾沫喷死了"
+
+msgid "death.message.starve"
+msgstr "你饿死了"
+
+msgid "death.message.tnt"
+msgstr "你被TNT炸死了"
+
+msgid "death.message.unknown"
+msgstr "你倒下了"
+
+msgid "death.message.void"
+msgstr "你掉进了虚空"
+
 msgid "death.quit"
 msgstr "返回标题屏幕"
 

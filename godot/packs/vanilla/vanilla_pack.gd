@@ -30,6 +30,7 @@ var _can_edit_handle: int = -1
 
 var _exhaust_handle: int = -1
 var _death_handle: int = -1
+var _death_message_handle: int = -1
 
 var _can_spawn_handle: int = -1
 
@@ -125,6 +126,7 @@ func _setup() -> void:
 	_can_edit_handle = Mc.hooks.set_hook(&"can_edit", _on_can_edit)
 	_exhaust_handle = Mc.hooks.set_hook(&"exhaustion", _on_exhaustion)
 	_death_handle = Mc.hooks.set_hook(&"death_penalty", _on_death_penalty)
+	_death_message_handle = Mc.hooks.set_hook(&"death_message", _on_death_message)
 	_can_spawn_handle = Mc.hooks.set_hook(&"can_spawn", _on_can_spawn)
 	Mc.hooks.set_meta(&"can_spawn_vanilla_handle", _can_spawn_handle)
 	_damage_handle = Mc.hooks.set_hook(&"damage_amount", _on_damage_amount)
@@ -215,7 +217,8 @@ func _teardown() -> void:
 	_teardown_atlas()
 	Mc.hud.set_skin(&"mc_bare")
 	for h in [_rule_handle, _break_handle, _drops_handle, _xp_handle, _can_edit_handle,
-			_exhaust_handle, _death_handle, _can_spawn_handle, _damage_handle, _eloot_handle,
+			_exhaust_handle, _death_handle, _death_message_handle, _can_spawn_handle,
+			_damage_handle, _eloot_handle,
 			_group_handle, _m3_random_handle, _m3_neighbor_handle, _m3_use_block_handle,
 			_m3_use_item_handle, _m5_use_entity_handle, _m5_use_block_handle,
 			_m5_use_item_handle, _m5_random_handle, _m6_use_block_handle, _m6_use_item_handle,
@@ -229,6 +232,7 @@ func _teardown() -> void:
 	_can_edit_handle = -1
 	_exhaust_handle = -1
 	_death_handle = -1
+	_death_message_handle = -1
 	_can_spawn_handle = -1
 	_damage_handle = -1
 	_eloot_handle = -1
@@ -848,6 +852,83 @@ func _on_death_penalty(_player) -> Dictionary:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var keep: bool = bool(rule_cb.call(&"keep_inventory", false)) if rule_cb.is_valid() else false
 	return {"drop_inventory": not keep, "xp": 1.0}
+
+func _on_death_message(_player, cause: Dictionary) -> String:
+	if cause.is_empty():
+		return ""
+	var kind := StringName(String(cause.get("kind", &"")))
+	var attacker := StringName(String(cause.get("attacker_id", &"")))
+	var projectile := bool(cause.get("projectile", false))
+	match kind:
+		&"fall":
+			return _death_text(&"death.message.fall", "你从高处摔了下来")
+		&"drowning", &"drown":
+			return _death_text(&"death.message.drown", "你淹死了")
+		&"starvation", &"starve":
+			return _death_text(&"death.message.starve", "你饿死了")
+		&"lava":
+			return _death_text(&"death.message.lava", "你掉进岩浆里烧死了")
+		&"on_fire", &"fire":
+			return _death_text(&"death.message.fire", "你被烧死了")
+		&"in_wall", &"suffocation":
+			return _death_text(&"death.message.in_wall", "你被方块卡住憋死了")
+		&"void":
+			return _death_text(&"death.message.void", "你掉进了虚空")
+		&"cactus":
+			return _death_text(&"death.message.cactus", "你被仙人掌扎死了")
+		&"freeze":
+			return _death_text(&"death.message.freeze", "你被冻死了")
+		&"lightning":
+			return _death_text(&"death.message.lightning", "你被闪电劈死了")
+		&"explosion":
+			return _death_explosion_text(attacker)
+		&"attack", &"mob_attack":
+			return _death_attack_text(attacker, projectile)
+		&"magic":
+			return _death_text(&"death.message.magic", "你被魔法杀死了")
+	return _death_text(&"death.message.unknown", "你倒下了")
+
+func _death_explosion_text(attacker: StringName) -> String:
+	if attacker == &"minecraft:tnt" or attacker == &"minecraft:tnt_minecart":
+		return _death_text(&"death.message.tnt", "你被TNT炸死了")
+	var who := _death_entity_name(attacker)
+	if who == "":
+		return _death_text(&"death.message.explosion", "你被炸死了")
+	return _death_format(&"death.message.explosion.mob", "你被%s炸死了", who)
+
+func _death_attack_text(attacker: StringName, projectile: bool) -> String:
+	var who := _death_entity_name(attacker)
+	if who == "":
+		if projectile:
+			return _death_text(&"death.message.shot", "你被射死了")
+		return _death_text(&"death.message.killed", "你被杀死了")
+	if projectile:
+		if attacker == &"minecraft:llama":
+			return _death_format(&"death.message.spit", "你被%s的唾沫喷死了", who)
+		if attacker == &"minecraft:witch":
+			return _death_format(&"death.message.potion", "你被%s的魔法药水砸死了", who)
+		return _death_format(&"death.message.projectile", "你被%s射死了", who)
+	if attacker == &"minecraft:bee":
+		return _death_format(&"death.message.bee", "你被%s蜇死了", who)
+	if attacker == &"minecraft:pufferfish":
+		return _death_format(&"death.message.pufferfish", "你被%s刺死了", who)
+	if attacker == &"minecraft:goat":
+		return _death_format(&"death.message.goat", "你被%s撞死了", who)
+	return _death_format(&"death.message.mob", "你被%s杀死了", who)
+
+func _death_text(key: StringName, fallback: String) -> String:
+	var text: String = TranslationServer.translate(String(key))
+	return text if text != "" and text != String(key) else fallback
+
+func _death_format(key: StringName, fallback: String, who: String) -> String:
+	return _death_text(key, fallback) % who
+
+func _death_entity_name(id: StringName) -> String:
+	if id == &"":
+		return ""
+	var key := "entity." + String(id).replace(":", ".")
+	var text: String = TranslationServer.translate(key)
+	return "" if text == "" or text == key else text
 
 func _self_drop(id: StringName) -> Array:
 	if not Mc.items.has(id):

@@ -173,7 +173,7 @@
 | CAP-15 | 生存 | P2 | 食物效果（腐肉 / 河豚 / 蜘蛛眼中毒、金苹果）；饮用时长 | 缺失。`food` 只有饱和与营养两个值，18 个钩子里没有进食相关钩子；饮用与进食共用同一个时长 | `public/mc_item_def.gd:6`；`public/mc_player.gd:1530` | ○ | 待修 |
 | CAP-16 | 战斗 | P3 | 弩、钓竿、重锤零行为；三叉戟只有近战；盾牌没有冷却与破盾 | 部分 | `packs/items/vanilla_items.json:1504`；`public/mc_player.gd:951, 1288` | ○ | 待修 |
 | CAP-17 | 附魔 | P3 | 只有保护、摔落缓冲、力量、无限被读到；火焰、爆炸、弹射物保护、火矢、冲击、荆棘、水下呼吸无行为 | 部分 | `internal/equipment_combat.gd:27-29`；`public/mc_player.gd:1622-1630` | ★ | 待修 |
-| CAP-18 | 死亡 | P3 | 死亡原因 | 缺失。`player_died` 只带玩家，死亡屏没有死因 | `public/mc_player.gd:954-955`；`internal/hud/hud_death.gd:9-15` | ★ | 待修 |
+| CAP-18 | 死亡 | P3 | 死亡原因 | 已修（2026-12-21）。修复前：`player_died` 只带玩家，死亡屏没有死因 | `public/mc_player.gd:954-955`；`internal/hud/hud_death.gd:9-15` | ★ | 已修（2026-12-21）。证据：`public/mc_player.gd::_die(source)` 把致死一击折成快照写进玩家 meta `death_cause`（kind / attacker_id / projectile），`request_respawn` 清除；`internal/hud/hud_death.gd` 经新钩子 `death_message(player, cause)` 取死因句显示在 Title 与 Score 之间的 `Cause` 行，零包空串隐藏；`packs/vanilla/vanilla_pack.gd::_on_death_message` 输出第二人称中文句，文案在 `packs/vanilla/lang/zh_cn.po` 的 `death.message.*`（`bake-vanilla-lang.mjs` 的 `EXTRA_ZH` 生成）；用例 `test_death_respawn.gd::test_death_screen_shows_cause_and_clears_on_respawn`、`test_death_message_table_is_second_person`，`test_vanilla_hud.gd::test_death_cause_layout_orders_title_cause_score_buttons`，`test_t4_trial_pack.gd` 钩子签名断言；引擎 API 见 v0.1.38 |
 | CAP-19 | 物品 | P2 | 公开的「消耗手持物耐久」接口 | 缺失。包里有三份各自实现的耐久逻辑，行为不一致 | 见 C6 | ○ | 待修 |
 | CAP-20 | 经验 | P3 | 经验球合并 | 缺失。合并只对掉落物生效，刷怪塔实体数会膨胀 | `public/mc_entity.gd:966-967` | ★ | 待修 |
 | CAP-21 | 配方 | P2 | `crafting_special_*`、切石、锻造台、营火、高炉、烟熏炉；结果带 data；容器返还；燃料用标签 | 缺失。只有 4 类 | `public/mc_recipes.gd:21-24, 119`；`internal/hud/hud_crafting.gd:45, 85-93` | ○ | 待修 |

@@ -945,7 +945,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
 	stats_changed.emit(self)
 	if _health <= 0:
-		_die()
+		_die(source)
 	return true
 
 func _resist_applies(kind: StringName) -> bool:
@@ -959,15 +959,29 @@ func _absorb(amount: float) -> float:
 	stats_changed.emit(self)
 	return amount - used
 
-func _die() -> void:
+func _die(source: Dictionary) -> void:
 	_dead = true
 	_eat_left = 0
 	_shield_blocking = false
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
+	set_meta(&"death_cause", _death_cause_of(source))
 	died.emit(self)
 	Mc.events.emit(&"player_died", [self])
 	_apply_death_penalty()
+
+func _death_cause_of(source: Dictionary) -> Dictionary:
+	var attacker_id: StringName = &""
+	var attacker_v: Variant = source.get("attacker")
+	if is_instance_valid(attacker_v) and attacker_v is McEntity:
+		var ent := attacker_v as McEntity
+		if ent.def != null:
+			attacker_id = ent.def.id
+	return {
+		"kind": StringName(String(source.get("kind", &""))),
+		"attacker_id": attacker_id,
+		"projectile": bool(source.get("projectile", false)),
+	}
 
 func _apply_death_penalty() -> void:
 	var cb := Mc.hooks.get_hook(&"death_penalty")
@@ -1294,6 +1308,8 @@ func _respawn_target() -> Vector3:
 
 func request_respawn() -> void:
 	_dead = false
+	if has_meta(&"death_cause"):
+		remove_meta(&"death_cause")
 	var from := Mc.world.current_layer()
 	var target := _respawn_target()
 	_respawn_wait_id += 1
