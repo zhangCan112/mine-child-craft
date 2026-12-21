@@ -1,12 +1,29 @@
 {
   "mcp": {
-    "code-review-graph": {
-      "type": "local",
-      "command": [
-        "uvx",
-        "code-review-graph",
-        "serve"
-      ]
+    "servers": {
+      "godot-ai": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": [
+          "C:\\Users\\user\\AppData\\Roaming\\uv\\tools\\godot-ai\\Scripts\\pythonw.exe",
+          "-m",
+          "godot_ai",
+          "attach",
+          "--port",
+          "8000",
+          "--ws-port",
+          "9500"
+        ]
+      },
+      "code-review-graph": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\user\\AppData\\Roaming\\uv\\tools\\code-review-graph\\Scripts\\pythonw.exe",
+          "-c",
+          "from code_review_graph.cli import main; raise SystemExit(main())",
+          "serve"
+        ]
+      }
     }
   }
 }
