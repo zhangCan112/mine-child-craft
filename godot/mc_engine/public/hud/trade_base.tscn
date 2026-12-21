@@ -14,51 +14,51 @@ height = 3
 bg_color = Color(0, 0, 0, 1)
 
 [node name="TradeBase" type="Control"]
-offset_right = 176.0
+offset_right = 276.0
 offset_bottom = 166.0
 script = ExtResource("1_scr")
 screen_id = &"trade"
 
 [node name="Panel" type="Panel" parent="."]
-offset_right = 176.0
+offset_right = 276.0
 offset_bottom = 166.0
 theme_override_styles/panel = SubResource("sb_black")
 
 [node name="Title" type="Label" parent="."]
 offset_left = 8.0
 offset_top = 4.0
-offset_right = 168.0
+offset_right = 260.0
 offset_bottom = 16.0
 text = "交易"
 vertical_alignment = 1
 
 [node name="Offers" type="VBoxContainer" parent="."]
-offset_left = 8.0
-offset_top = 22.0
-offset_right = 168.0
-offset_bottom = 62.0
+offset_left = 96.0
+offset_top = 18.0
+offset_right = 272.0
+offset_bottom = 74.0
 
 [node name="Status" type="Label" parent="."]
 offset_left = 8.0
 offset_top = 66.0
-offset_right = 168.0
+offset_right = 92.0
 offset_bottom = 80.0
 
 [node name="Main" type="Control" parent="."]
-offset_left = 8.0
-offset_top = 84.0
-offset_right = 170.0
-offset_bottom = 138.0
+offset_left = 107.0
+offset_top = 83.0
+offset_right = 269.0
+offset_bottom = 137.0
 script = ExtResource("2_view")
 item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")
 cell_size = Vector2(18, 18)
 
 [node name="Hotbar" type="Control" parent="."]
-offset_left = 8.0
-offset_top = 142.0
-offset_right = 170.0
-offset_bottom = 160.0
+offset_left = 107.0
+offset_top = 141.0
+offset_right = 269.0
+offset_bottom = 159.0
 script = ExtResource("2_view")
 item_scene = ExtResource("5_stack")
 inventory = SubResource("inv_main")

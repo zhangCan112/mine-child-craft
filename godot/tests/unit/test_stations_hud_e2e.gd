@@ -304,3 +304,55 @@ func test_08_desktop_shift_quick_transfer_craft_real_signal_path() -> void:
 	assert_eq(crafted[0], 0, "满包 Shift 转移失败不误发 recipe_crafted")
 	Mc.events.off(sub)
 	Mc.hud.close(screen)
+
+func _handler_takes(fn: Callable, provided: int) -> bool:
+	var script: Script = (fn.get_object() as Object).get_script()
+	while script != null:
+		for m: Dictionary in script.get_script_method_list():
+			if StringName(String(m["name"])) == fn.get_method():
+				var total := (m["args"] as Array).size()
+				return provided >= total - (m["default_args"] as Array).size() and provided <= total
+		script = script.get_base_script()
+	return false
+
+func _signal_arity(obj: Object, sig_name: StringName) -> int:
+	var script: Script = obj.get_script()
+	while script != null:
+		for s: Dictionary in script.get_script_signal_list():
+			if StringName(String(s["name"])) == sig_name:
+				return (s["args"] as Array).size()
+		script = script.get_base_script()
+	return ((ClassDB.class_get_signal(obj.get_class(), sig_name).get("args", []) as Array)).size()
+
+func test_09_view_gui_input_handlers_match_signal_arity_and_arm_drag() -> void:
+	var screen: Control = Mc.hud._open_screen(&"inventory", _player)
+	await get_tree().process_frame
+	for v: Node in screen.find_children("*", "InventoryView", true, false):
+		var view := v as InventoryView
+		for sig: Signal in [view.gui_input, view.item_stack_gui_input]:
+			for cb: Dictionary in sig.get_connections():
+				var fn := cb["callable"] as Callable
+				var provided := _signal_arity(view, sig.get_name()) + fn.get_bound_arguments_count()
+				assert_true(_handler_takes(fn, provided),
+					"%s.%s → %s：信号给 %d 个实参，形参数对不上" % [view.name, sig.get_name(), fn.get_method(), provided])
+	var gi := GrabbedItemStackView.get_instance()
+	gi.grab(_ist(&"minecraft:stick", 9))
+	var main := screen.get_node("Main") as InventoryView
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = main.cell_position_to_global(Vector2(0, 0), true) + Vector2(4, 4)
+	press.global_position = press.position
+	main.gui_input.emit(press)
+	assert_true(bool(screen.get("_drag_active")),
+		"抓着物品按下背包格即进入拖拽分配（gui_input 实参对得上才到得了）")
+	assert_eq((screen.get("_drag_cells") as Array).size(), 1, "按下记 1 格")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = press.position
+	release.global_position = press.position
+	main.gui_input.emit(release)
+	assert_false(bool(screen.get("_drag_active")), "松开结束拖拽")
+	gi.update_stack(null)
+	Mc.hud.close(screen)

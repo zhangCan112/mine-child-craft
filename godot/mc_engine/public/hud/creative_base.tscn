@@ -27,7 +27,7 @@ theme_override_styles/panel = SubResource("sb_black")
 [node name="Title" type="Label" parent="."]
 offset_left = 8.0
 offset_top = 4.0
-offset_right = 168.0
+offset_right = 160.0
 offset_bottom = 16.0
 text = "创造模式物品目录"
 vertical_alignment = 1

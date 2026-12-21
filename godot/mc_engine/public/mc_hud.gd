@@ -96,6 +96,7 @@ func set_skin(id: StringName) -> void:
 		Mc.input._set_touch_mode(skin != null and skin.touch, _viewport)
 	if _player != null and is_instance_valid(_player):
 		_rebuild_residents()
+	_apply_theme_font()
 
 func open(screen: Control, blocks_input := true) -> Control:
 	if screen == null:
@@ -262,6 +263,23 @@ func toast(text: String, seconds := 2.0) -> void:
 	_viewport.add_child(label)
 	_toasts.append({"node": label, "left": int(seconds * 20)})
 
+func _apply_theme_font() -> void:
+	var f: Font = null
+	var size := 8
+	var src: Control = _residents.get(&"item_name")
+	if src != null and is_instance_valid(src):
+		var lbl := src.get_node_or_null("Name") as Label
+		if lbl != null and lbl.label_settings != null and lbl.label_settings.font != null:
+			f = lbl.label_settings.font
+			size = lbl.label_settings.font_size
+	var theme: Theme = _Theme
+	if f == null or size < 12:
+		theme.default_font = null
+		theme.default_font_size = 8
+		return
+	theme.default_font = f
+	theme.default_font_size = size
+
 func _label_font() -> Font:
 	var src: Control = _residents.get(&"item_name")
 	if src == null or not is_instance_valid(src):
@@ -408,6 +426,7 @@ func _build_residents() -> void:
 		if node.has_method("bind"):
 			node.bind(_player)
 		_residents[id] = node
+	_apply_theme_font()
 	if skin == null or not skin.touch or _residents.has(&"touch_controls"):
 		return
 	var packed_tc := _resolve_scene(&"touch_controls")

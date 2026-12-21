@@ -1,0 +1,54 @@
+Fusion Pixel Font 12px proportional zh-Hans（TTF 矢量版）来源与许可说明
+暂存用途：HUD 设计规格 Q1 主字体随包捆绑前的素材暂存（未接包、未子集化、零修改）
+
+== 文件 ==
+fusion_pixel_12px_proportional_zh_hans.ttf
+  7,316,996 bytes（约 7.0 MB，< 12 MB 停下线，按 PO 拍板不子集化）
+  sha256: 7E93FEDDA2C55BB37BADB2262AAF43B08E3CB5976A0E3DE2D90986CE59FE902E
+
+== 版本与来源（全部取自官方仓库 TakWolf/fusion-pixel-font，无镜像站）==
+release tag: 2026.11.10（ttf 内嵌 name 表 nid5 版本串 = 2026.11.10，一致）
+release 页面: https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10
+下载资产: fusion-pixel-font-12px-proportional-ttf-v2026.11.10.zip（51,250,684 bytes，官方 release 直链）
+直链 URL: https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.11.10/fusion-pixel-font-12px-proportional-ttf-v2026.11.10.zip
+下载日期: 2026-12-21
+解包说明: zip 含 latin/zh_hans/zh_hant/zh_hk/zh_tw/ja/ko 七语言 ttf；只解出
+  fusion-pixel-12px-proportional-zh_hans.ttf 并改名（连字符→下划线），内容零改动。
+内嵌家族名（name 表 nid1/nid4）: Fusion Pixel 12px Prop zh-Hans / Regular
+
+== 许可结论 ==
+仓库实际为双许可（GitHub license 端点只报 MIT；LICENSE-MIT 覆盖仓库构建脚本）：
+  - LICENSE-OFL —— 字体本体许可 = SIL Open Font License 1.1（随包分发字体适用这一份）
+  - LICENSE-MIT —— 仓库脚本/构建代码许可
+两份原文均已从 master 分支 raw 取回（2026-12-21）并随附：
+  LICENSE-fusion-pixel-OFL-1.1.txt（4,418 bytes）
+  LICENSE-fusion-pixel-MIT.txt（1,064 bytes）
+ttf 内嵌许可与原文一致：
+  name 表 nid13 = "This Font Software is licensed under the SIL Open Font License, Version 1.1"
+  name 表 nid14 = https://github.com/TakWolf/fusion-pixel-font/blob/master/LICENSE-OFL
+release zip 自带的 OFL.txt 与仓库 LICENSE-OFL 逐字节相同（4,418 bytes）。
+RFN 核查：LICENSE-OFL 头部版权行为 "Copyright (c) 2022, TakWolf (https://takwolf.com)."，
+  未声明 Reserved Font Name——设计规格 1.1 所写 RFN「Fusion Pixel」在许可原文与
+  内嵌 name 表中均未出现。原样捆绑不改名仍是最稳做法（本暂存保持原名）。
+上游拼接来源（ark-pixel / cubic-11 / galmuri 等）许可随官方 zip 自带于 LICENSES/
+  子目录，均 OFL-1.1 或兼容；随包分发 OFL 字体并附 OFL 全文即合规。
+随包义务（OFL 第 2 条）：分发字体必须随附 OFL 全文——LICENSE-fusion-pixel-OFL-1.1.txt
+  须与 ttf 同目录进包（规格 1.2 落盘路径已如此安排）。
+
+== 字形覆盖核查（2026-12-21，.NET GlyphTypeface 对照 cmap，共 38,213 码位）==
+扫描 godot/ 下 *.po *.gd *.tscn *.tres *.json 全部非 ASCII 字符（UTF-8 严格解码，
+去重 2,140 个码位），缺字形 19 个，逐个核对出处后结论：
+  - 18 个只出现在测试注释/断言、rules.json 的 _source_* 溯源字段、api_registry.json、
+    loot blocks.json 的 _source 字段、dev 工具（tools/*.gd）与编辑器 addon——
+    游戏运行时不渲染，无影响（∈∓√∝−≈≠≤≥⊆⌈⌉⚠✅✕❌）。
+  - U+FEFF（BOM）零宽不可见，无渲染影响。
+  - 唯一可能进游戏画面的缺字：∞（U+221E，zh_cn.po msgstr "∞" / effect.duration.infinite，
+    效果徽章无限时长文案）——由规格 1.2 的 font_sys_cjk 系统字体兜底（抗锯齿，
+    画面里唯一非像素字形）；如要全像素需文案改「无限」二字（设计/实现线决策）。
+
+== 暂存目录 ==
+C:\Users\user\AppData\Local\Temp\opencode\hud-assets\fonts\
+  fusion_pixel_12px_proportional_zh_hans.ttf
+  LICENSE-fusion-pixel-OFL-1.1.txt
+  LICENSE-fusion-pixel-MIT.txt
+  SOURCE.txt

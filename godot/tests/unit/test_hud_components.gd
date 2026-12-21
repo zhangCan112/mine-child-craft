@@ -249,3 +249,29 @@ func test_every_resident_script_extends_the_resident_base() -> void:
 		node.free()
 		checked += 1
 	assert_eq(checked, Mc.hud._resident_ids.size(), "每个常驻组件都查过")
+
+func test_theme_font_injection_and_chrome_font_sizes() -> void:
+	var theme := load("res://mc_engine/internal/hud/hud_theme.tres") as Theme
+	var name_lbl: Label = (Mc.hud._residents.get(&"item_name") as Control).get_node("Name")
+	var skin_font := name_lbl.label_settings.font
+	assert_not_null(skin_font, "java_desktop item_name 带皮肤字体")
+	assert_eq(theme.default_font, skin_font, "J1 主题注入皮肤字体")
+	assert_eq(theme.default_font_size, name_lbl.label_settings.font_size, "J1 主题注入皮肤字号")
+	assert_eq(theme.default_font_size, 12, "注入字号 = 12")
+	assert_eq(Mc.hud._label_font(), skin_font, "聊天/toast 走皮肤字体")
+	var screen: Control = Mc.hud._open_screen(&"inventory", _player)
+	assert_not_null(screen, "开物品栏")
+	await get_tree().process_frame
+	var close_btn := screen.get_node("CloseBtn") as Button
+	assert_eq(close_btn.get_theme_font_size("font_size"), 8, "CloseBtn 8px 覆盖")
+	Mc.hud.close(screen)
+	Mc.hud.set_skin(&"bedrock_touch")
+	var tscr: Control = Mc.hud._open_screen(&"inventory", _player)
+	assert_not_null(tscr, "触屏开物品栏")
+	await get_tree().process_frame
+	var quick_btn := tscr.get_node("QuickBtn") as Button
+	assert_eq(quick_btn.get_theme_font_size("font_size"), 8,
+		"QuickBtn 走触屏主题（bedrock item_name 仍 8px）")
+	Mc.hud.close(tscr)
+	Mc.hud.set_skin(&"java_desktop")
+	Mc.hud._root._layout()

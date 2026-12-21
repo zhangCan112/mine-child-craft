@@ -68,6 +68,84 @@ func test_pause_scene_node_layout_matches_script() -> void:
 		assert_not_null(btn.get_theme_stylebox("normal"), btn_name + " 有皮肤样式")
 		assert_not_null(btn.get_theme_stylebox("hover"), btn_name + " 有悬停样式")
 
+func test_font_text_resource_binds_cjk_without_fallback() -> void:
+	var fv := load("res://packs/vanilla/hud/java_desktop/font_text.tres") as FontVariation
+	assert_not_null(fv, "font_text.tres 存在且为 FontVariation")
+	if fv == null:
+		return
+	assert_eq(fv.base_font, load("res://packs/vanilla/hud/java_desktop/font_cjk.tres"),
+		"base_font = font_cjk")
+	assert_true(fv.fallbacks.is_empty(), "不带 fallbacks（用户决策①）")
+
+func test_trade_skin_offer_rows_have_content_children() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var node: Control = (load("res://packs/vanilla/hud/java_desktop/trade.tscn") as PackedScene).instantiate()
+	add_child_autofree(node)
+	var proto := node.get_node("OfferProto") as Button
+	assert_eq(proto.custom_minimum_size, Vector2(176, 28), "报价行 176×28")
+	for child_name: String in ["BuyIcon", "BuyCount", "BuyName", "RowArrow",
+			"SellIcon", "SellCount", "SellName", "Uses"]:
+		assert_not_null(proto.get_node_or_null(child_name), "OfferProto 子节点 %s" % child_name)
+	for st: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+		assert_not_null(proto.get_theme_stylebox(st) as StyleBoxTexture, "报价行三态样式 %s" % st)
+	var arrow := proto.get_node_or_null("RowArrow") as TextureRect
+	assert_not_null(arrow, "报价行含 RowArrow")
+	if arrow != null:
+		assert_eq(Rect2(arrow.position, arrow.size), Rect2(78, 10, 10, 8), "RowArrow 按投影画布 10×8")
+		assert_eq(arrow.texture,
+			load("res://packs/vanilla/textures/gui/sprites/container/trade_row_arrow.png"),
+			"RowArrow 贴图已接")
+	var title := node.get_node_or_null("Title") as Control
+	assert_not_null(title, "标题节点")
+	if title != null:
+		assert_eq(Rect2(title.position, title.size), Rect2(8, 1, 244, 17), "标题 rect (8,1) 244×17")
+	var status := node.get_node_or_null("Status") as Control
+	assert_not_null(status, "状态行节点")
+	if status != null:
+		assert_eq(Rect2(status.position, status.size), Rect2(8, 146, 88, 17), "状态行 rect 左列下方")
+	var guide := node.get_node_or_null("Guide") as Control
+	assert_not_null(guide, "Guide 节点")
+	if guide != null:
+		assert_eq(Rect2(guide.position, guide.size), Rect2(8, 22, 88, 120), "Guide 填左列深色区")
+		assert_false((guide as Label).text.is_empty(), "Guide 说明文字存在")
+
+func test_menu_big_title_rects_fit_line_height() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var ft := load("res://packs/vanilla/hud/java_desktop/font_text.tres") as Font
+	var cases: Array = [
+		["res://packs/vanilla/hud/java_desktop/pause.tscn", "PanelPause/Title",
+			Vector2(-150, -88),
+			["PanelPause/BtnBack", "PanelPause/BtnSettings", "PanelPause/BtnQuit"],
+			"PanelPause/BtnBack"],
+		["res://packs/vanilla/hud/java_desktop/title.tscn", "PanelMain/Title",
+			Vector2(-100, -118),
+			["PanelMain/Notice", "PanelMain/SlotList", "PanelMain/BtnPlay"],
+			"PanelMain/BtnPlay"],
+		["res://packs/vanilla/hud/java_desktop/death.tscn", "Title",
+			Vector2(-100, -86),
+			["Score", "BtnRespawn", "BtnQuit"],
+			""],
+	]
+	for c: Array in cases:
+		var node: Control = (load(c[0]) as PackedScene).instantiate()
+		add_child_autofree(node)
+		var title := node.get_node(c[1]) as Label
+		var holder := title.get_parent() as Control
+		var rel := title.position - holder.position - holder.size * 0.5
+		assert_eq(rel, c[2], "%s 大标题落位（Fusion 24px 行盒 32）" % c[0].get_file())
+		assert_true(title.size.y >= 26, "%s 大标题 rect 行高 ≥ 26（实际 %s）" % [c[0].get_file(), title.size.y])
+		assert_eq(title.label_settings.font, ft, "%s 大标题用 font_text" % c[0].get_file())
+		assert_eq(title.label_settings.font_size, 24, "%s 大标题 24px" % c[0].get_file())
+		for other_path: String in c[3]:
+			var other := node.get_node(other_path) as Control
+			assert_false(Rect2(title.position, title.size).intersects(Rect2(other.position, other.size)),
+				"%s 大标题不压 %s" % [c[0].get_file(), other_path])
+		if c[4] != "":
+			var btn := node.get_node(c[4]) as Button
+			assert_eq(btn.get_theme_font("font"), ft, "%s 按钮用 font_text" % c[0].get_file())
+			assert_eq(btn.get_theme_font_size("font_size"), 12, "%s 按钮 12px" % c[0].get_file())
+		node.queue_free()
+
 func test_hud_translation_keys_localized() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_eq(TranslationServer.get_locale(), "zh_CN")

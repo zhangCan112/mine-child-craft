@@ -1,12 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://mc_engine/public/hud/title_base.tscn" id="1_base"]
-[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
-[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_cjk.tres" id="3_cjk"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_text.tres" id="2_text"]
 
 [sub_resource type="LabelSettings" id="ls_title"]
-font = ExtResource("3_cjk")
-font_size = 18
+font = ExtResource("2_text")
+font_size = 24
 font_color = Color(1, 1, 1, 1)
 shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
 shadow_offset = Vector2(2, 2)
@@ -14,32 +13,53 @@ shadow_offset = Vector2(2, 2)
 [node name="Title" instance=ExtResource("1_base")]
 
 [node name="Title" parent="PanelMain"]
+offset_top = -118.0
+offset_bottom = -86.0
+vertical_alignment = 1
 label_settings = SubResource("ls_title")
 
+[node name="Notice" parent="PanelMain"]
+offset_top = -84.0
+offset_bottom = -72.0
+
+[node name="SlotList" parent="PanelMain"]
+offset_top = -68.0
+offset_bottom = -8.0
+
 [node name="BtnPlay" parent="PanelMain"]
-theme_override_fonts/font = ExtResource("2_font")
+offset_top = -4.0
+offset_bottom = 16.0
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnNew" parent="PanelMain"]
-theme_override_fonts/font = ExtResource("2_font")
+offset_top = 20.0
+offset_bottom = 40.0
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnDelete" parent="PanelMain"]
-theme_override_fonts/font = ExtResource("2_font")
+offset_top = 44.0
+offset_bottom = 64.0
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnExport" parent="PanelMain"]
-theme_override_fonts/font = ExtResource("2_font")
+offset_top = 68.0
+offset_bottom = 88.0
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnImport" parent="PanelMain"]
-theme_override_fonts/font = ExtResource("2_font")
+offset_top = 92.0
+offset_bottom = 112.0
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnCreate" parent="PanelNew"]
-theme_override_fonts/font = ExtResource("2_font")
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12
 
 [node name="BtnCancel" parent="PanelNew"]
-theme_override_fonts/font = ExtResource("2_font")
+theme_override_fonts/font = ExtResource("2_text")
 theme_override_font_sizes/font_size = 12

@@ -22,6 +22,7 @@ const _XP_Y_UP := 32
 const _LINE_H := 9
 const _CROSS := 15
 const _NAME_GAP := 2
+const _NAME_LINE_H := 14
 
 const BEDROCK_SAFE := Rect2(24, 24, 272, 168)
 const TOUCH_MARGIN := 24
@@ -98,8 +99,8 @@ static func xp_label_pos(c: Vector2) -> Rect2:
 	return Rect2(xp.position.x, xp.position.y - _LINE_H, _HOTBAR_W, _LINE_H)
 
 static func item_name_rect(c: Vector2) -> Rect2:
-	var hb := hotbar_rect(c)
-	return Rect2(c.x / 2.0 - 91.0, hb.position.y - _NAME_GAP - _LINE_H, _HOTBAR_W, _LINE_H)
+	return Rect2(c.x / 2.0 - 91.0, c.y - _ARMOR_Y_UP - _NAME_GAP - _NAME_LINE_H,
+		_HOTBAR_W, _NAME_LINE_H)
 
 static func crosshair_rect(c: Vector2) -> Rect2:
 	return Rect2(roundf(c.x / 2.0 - _CROSS / 2.0), roundf(c.y / 2.0 - _CROSS / 2.0), _CROSS, _CROSS)

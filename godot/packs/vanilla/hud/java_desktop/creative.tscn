@@ -5,7 +5,7 @@
 
 [sub_resource type="LabelSettings" id="ls_title"]
 font = ExtResource("2_font")
-font_size = 8
+font_size = 12
 shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
 shadow_offset = Vector2(1, 1)
 
@@ -16,16 +16,16 @@ label_settings = SubResource("ls_title")
 
 [node name="Filter" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 
 [node name="Prev" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 
 [node name="Next" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 
 [node name="CellProto" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12

@@ -1,7 +1,6 @@
-[gd_resource type="SystemFont" format=3]
+[gd_resource type="FontVariation" load_steps=2 format=3]
+
+[ext_resource type="FontFile" path="res://packs/vanilla/hud/java_desktop/fonts/fusion_pixel_12px_proportional_zh_hans.ttf" id="1_ttf"]
 
 [resource]
-font_names = PackedStringArray("Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC")
-antialiasing = 0
-hinting = 0
-subpixel_positioning = 0
+base_font = ExtResource("1_ttf")

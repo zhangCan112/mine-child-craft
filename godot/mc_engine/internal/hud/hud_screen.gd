@@ -221,9 +221,10 @@ func _connect_tooltips() -> void:
 			view.before_quick_transfer.connect(_on_before_quick_transfer.bind(view))
 		if not view.grab_attempted.is_connected(_on_grab_attempted):
 			view.grab_attempted.connect(_on_grab_attempted)
+		var view_cb := _on_view_gui_input.bind(view)
+		if not view.gui_input.is_connected(view_cb):
+			view.gui_input.connect(view_cb)
 		var touch_cb := _on_touch_gui.bind(view)
-		if not view.gui_input.is_connected(touch_cb):
-			view.gui_input.connect(touch_cb)
 		if not view.item_stack_gui_input.is_connected(touch_cb):
 			view.item_stack_gui_input.connect(touch_cb)
 
@@ -346,6 +347,8 @@ func _panel_size() -> Vector2:
 	return size
 
 func _ensure_chrome() -> void:
+	if not ready.is_connected(_layout_screen):
+		ready.connect(_layout_screen)
 	if _backdrop == null or not is_instance_valid(_backdrop):
 		_backdrop = ColorRect.new()
 		_backdrop.name = "Backdrop"
@@ -358,6 +361,7 @@ func _ensure_chrome() -> void:
 		_close_btn = Button.new()
 		_close_btn.name = "CloseBtn"
 		_close_btn.text = "X"
+		_close_btn.add_theme_font_size_override("font_size", 8)
 		_close_btn.pressed.connect(_on_close_pressed)
 		add_child(_close_btn)
 	var touch := _is_touch_screen()
@@ -384,14 +388,14 @@ func _ensure_chrome() -> void:
 			_quick_btn.visible = false
 		if _craft_all_btn != null and is_instance_valid(_craft_all_btn):
 			_craft_all_btn.visible = false
-	if not _layout_wired and get_viewport() != null:
-		_layout_wired = true
-		get_viewport().size_changed.connect(_layout_screen)
 
 func _layout_screen() -> void:
 	var vp := get_viewport()
 	if vp == null:
 		return
+	if not _layout_wired:
+		_layout_wired = true
+		vp.size_changed.connect(_layout_screen)
 	var c := vp.get_visible_rect().size
 	var touch := _is_touch_screen()
 	var psize := _panel_size()
@@ -533,6 +537,9 @@ func _on_hold_tick(_n: int) -> void:
 	var st := _Mirror.stack_of(it)
 	view._grab_stack(it.index_in_inventory, (st.count + 1) / 2)
 	_show_tooltip(st, _touch_hold["gpos"] + Vector2(4, -4))
+
+func _on_view_gui_input(ev: InputEvent, view: Control) -> void:
+	_on_touch_gui(ev, null, view)
 
 func _on_touch_gui(ev: InputEvent, stack_view: Variant, view: Control) -> void:
 	if ev is InputEventMouseButton and view is InventoryView:

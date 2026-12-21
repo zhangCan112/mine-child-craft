@@ -51,20 +51,97 @@ func _set_canvas(sz: Vector2i) -> void:
 func _rect(ctrl: Control) -> Rect2:
 	return Rect2(ctrl.global_position, ctrl.size)
 
+func _seed_col9() -> void:
+	_player.inventory.set_slot(17, Mc.items.stack(&"minecraft:wheat", 5))
+
+func _assert_centered(scr: Control, tag: String) -> void:
+	var canvas := Vector2(Mc.hud._viewport.size)
+	var panel := scr.get_node("Panel") as Control
+	var want := _Layout.panel_rect(canvas, panel.size)
+	want.position = want.position.floor()
+	assert_eq(Rect2(scr.position, scr.size), want, "%s 根矩形 = panel_rect" % tag)
+	var close := scr.get_node("CloseBtn") as Control
+	assert_eq(_rect(close).position, want.position + Vector2(panel.size.x - 14, 2),
+		"%s 关闭钮贴面板右上，不在 (0,0)（%s）" % [tag, str(_rect(close))])
+	assert_eq(_rect(scr.get_node("Backdrop") as Control), Rect2(Vector2.ZERO, canvas),
+		"%s Backdrop 铺满画布" % tag)
+	assert_true(bool(scr.get("_layout_wired")), "%s 已接 viewport size_changed" % tag)
+
+func _assert_trade_geometry(scr: Control, tag: String) -> void:
+	var panel := scr.get_node("Panel") as Panel
+	var sb := panel.get_theme_stylebox("panel") as StyleBoxTexture
+	assert_not_null(sb, "%s 交易面板用贴图皮肤" % tag)
+	if sb == null:
+		return
+	assert_eq(sb.region_rect, Rect2(0, 0, 276, 166), "%s 贴图取整块 276×166 界面" % tag)
+	assert_eq(panel.size, sb.region_rect.size, "%s 面板尺寸 = 贴图区" % tag)
+	var pr := _rect(panel)
+	var main := scr.get_node("Main") as InventoryView
+	assert_eq(_rect(main), Rect2(pr.position + Vector2(107, 83), Vector2(162, 54)),
+		"%s 背包 9×3 对到贴图槽（%s）" % [tag, str(_rect(main))])
+	assert_eq(_rect(scr.get_node("Hotbar")), Rect2(pr.position + Vector2(107, 141), Vector2(162, 18)),
+		"%s 快捷栏对到贴图槽（%s）" % [tag, str(_rect(scr.get_node("Hotbar")))])
+	var offers := _rect(scr.get_node("Offers"))
+	assert_eq(offers, Rect2(pr.position + Vector2(96, 18), Vector2(176, 56)), "%s 报价区矩形" % tag)
+	assert_true(pr.encloses(offers), "%s 报价区在面板内（%s）" % [tag, str(offers)])
+	assert_false(offers.intersects(_rect(main)), "%s 报价区不压背包" % tag)
+	assert_false(offers.intersects(_rect(scr.get_node("Hotbar"))), "%s 报价区不压快捷栏" % tag)
+	assert_true(offers.position.x <= pr.position.x + 135 and offers.end.x >= pr.position.x + 240
+		and offers.position.y <= pr.position.y + 33 and offers.end.y >= pr.position.y + 59,
+		"%s 报价区罩住贴图交易格 x135–240 y33–59" % tag)
+	for b: Node in (scr.get_node("Offers") as VBoxContainer).get_children():
+		if not (b as Control).visible:
+			continue
+		assert_true(offers.encloses(_rect(b as Control)),
+			"%s 报价按钮落在报价区内（%s）" % [tag, str(_rect(b as Control))])
+	var status := _rect(scr.get_node("Status"))
+	assert_false(status.intersects(offers), "%s 状态行不压报价区（%s）" % [tag, str(status)])
+	assert_false(status.intersects(_rect(main)), "%s 状态行不压背包" % tag)
+	assert_false(_rect(scr.get_node("Title")).intersects(_rect(scr.get_node("CloseBtn"))),
+		"%s 标题不压关闭钮" % tag)
+	var sv: ItemStackView = main.get_item_view_at_position(8, 0)
+	assert_not_null(sv, "%s 第 9 列有物品视图" % tag)
+	if sv != null:
+		assert_true(Rect2(pr.position + Vector2(107 + 18 * 8, 83), Vector2(18, 18)).encloses(_rect(sv)),
+			"%s 第 9 列物品落在贴图槽内（%s）" % [tag, str(_rect(sv))])
+
 func test_01_trade_screen_lists_offers_and_trades() -> void:
 	var v := _villager()
 	assert_not_null(v, "村民生成")
 	_player.inventory.add(Mc.items.stack(&"minecraft:wheat", 60))
+	_seed_col9()
 	var screen: Control = Mc.hud._open_screen(&"trade", v)
 	assert_not_null(screen, "开交易屏")
 	await get_tree().process_frame
 	assert_eq(screen.screen_id, &"trade", "screen_id = trade")
+	_assert_centered(screen, "引擎路径")
+	_assert_trade_geometry(screen, "引擎路径")
 	assert_eq(screen.offers().size(), 2, "1 级农民 2 条交易")
 	var box: VBoxContainer = screen.get_node("Offers")
 	assert_eq(box.get_child_count(), 2, "2 个报价按钮")
 	var b0 := box.get_child(0) as Button
-	assert_true(b0.text.contains("小麦") and b0.text.contains("面包"), "报价含买/卖物品名（%s）" % b0.text)
-	assert_true((screen.get_node("Title") as Label).text.contains("村民"), "标题含 村民")
+	var buy_name := b0.get_node_or_null("BuyName") as Label
+	assert_not_null(buy_name, "报价行含 BuyName 子节点")
+	if buy_name != null:
+		assert_true(buy_name.text.contains("小麦"), "BuyName 含 小麦（%s）" % buy_name.text)
+	var sell_name := b0.get_node_or_null("SellName") as Label
+	assert_not_null(sell_name, "报价行含 SellName 子节点")
+	if sell_name != null:
+		assert_true(sell_name.text.contains("面包"), "SellName 含 面包（%s）" % sell_name.text)
+	assert_eq(b0.text, "", "子节点填充后按钮文字清空")
+	var buy_icon := b0.get_node_or_null("BuyIcon") as TextureRect
+	assert_not_null(buy_icon, "报价行含 BuyIcon")
+	if buy_icon != null:
+		assert_eq(buy_icon.texture, Mc.items.get_def(&"minecraft:wheat").icon, "BuyIcon = 物品图标")
+	var buy_count := b0.get_node_or_null("BuyCount") as Label
+	assert_not_null(buy_count, "报价行含 BuyCount")
+	if buy_count != null:
+		assert_eq(buy_count.text, "20", "BuyCount = 配置数量")
+	var uses_lbl := b0.get_node_or_null("Uses") as Label
+	assert_not_null(uses_lbl, "报价行含 Uses")
+	if uses_lbl != null:
+		assert_true(uses_lbl.text.begins_with("0/"), "Uses = 全局次数/上限（%s）" % uses_lbl.text)
+	assert_eq((screen.get_node("Title") as Label).text, "村民 Lv.1", "标题 = 实体名 Lv.N")
 	var w0 := _player.inventory.count_of(&"minecraft:wheat")
 	var b0_n := _player.inventory.count_of(&"minecraft:bread")
 	b0.pressed.emit()
@@ -72,6 +149,8 @@ func test_01_trade_screen_lists_offers_and_trades() -> void:
 	assert_eq(_player.inventory.count_of(&"minecraft:bread"), b0_n + 6, "发 6 面包")
 	assert_eq(int(v.data["trade_uses"]), 1, "uses 记账")
 	assert_eq((screen.get_node("Status") as Label).text, "交易成功", "状态文案")
+	assert_eq((screen.get_node("Status") as Label).label_settings.font_color, Color("#1F7A1F"),
+		"成功状态绿 #1F7A1F")
 	v.data["trade_uses"] = 16
 	screen._refresh_offers()
 	assert_true((box.get_child(0) as Button).disabled, "用完的报价禁用")
@@ -81,12 +160,15 @@ func test_01_trade_screen_lists_offers_and_trades() -> void:
 	assert_false((box.get_child(0) as Button).disabled, "重置后报价可用")
 	(box.get_child(0) as Button).pressed.emit()
 	assert_eq((screen.get_node("Status") as Label).text, "缺少要支付的物品", "缺货给原因")
+	assert_eq((screen.get_node("Status") as Label).label_settings.font_color, Color("#B02020"),
+		"失败状态红 #B02020")
 	assert_eq(box.get_child_count(), 2, "原地刷新不重建按钮")
 	Mc.hud.close(screen)
 
 func test_02_pack_use_entity_opens_skinned_trade_and_rebinds() -> void:
 	var v := _villager()
 	assert_not_null(v, "村民生成")
+	_seed_col9()
 	var cb := Mc.hooks.get_hook(&"use_entity")
 	assert_true(cb.is_valid(), "use_entity 已注册")
 	assert_true(bool(cb.call(_player, v, _player.inventory.get_slot(0))), "右键村民开交易屏")
@@ -97,8 +179,32 @@ func test_02_pack_use_entity_opens_skinned_trade_and_rebinds() -> void:
 	assert_eq(top.get("_villager"), v, "换肤后重新绑定村民模型")
 	assert_eq(top.offers().size(), 2, "换肤后报价可用")
 	assert_true(_rect(top.get_node("Panel")).size.x > 0.0, "面板已布局")
+	_assert_centered(top, "包路径")
+	_assert_trade_geometry(top, "包路径")
 	Mc.hud.close(top)
 	assert_eq(Mc.hud._stack.size(), 0, "关屏")
+	Mc.hud.set_skin(&"bedrock_touch")
+	assert_true(bool(cb.call(_player, v, _player.inventory.get_slot(0))), "触屏皮肤右键村民开交易屏")
+	await get_tree().process_frame
+	var touch_top: Control = Mc.hud._stack.back()
+	assert_eq(touch_top.screen_id, &"trade", "触屏栈顶 = trade")
+	if touch_top.screen_id != &"trade":
+		return
+	assert_true(touch_top.scene_file_path.contains("bedrock_touch/trade"), "触屏交易屏皮肤")
+	assert_eq(touch_top.position, _Layout.BEDROCK_SAFE.position, "触屏包路径：面板贴安全区")
+	var touch_row := (touch_top.get_node("Offers") as VBoxContainer).get_child(0) as Button
+	assert_null(touch_row.get_node_or_null("BuyName"), "触屏行无子节点")
+	assert_true(touch_row.text.contains("小麦"), "触屏行保留文字报价（%s）" % touch_row.text)
+	var canvas := Vector2(Mc.hud._viewport.size)
+	assert_eq(_rect(touch_top.get_node("Backdrop") as Control), Rect2(Vector2.ZERO, canvas),
+		"触屏包路径：Backdrop 铺满画布")
+	var quick := touch_top.get_node_or_null("QuickBtn") as Control
+	assert_not_null(quick, "触屏交易屏含快移钮")
+	if quick != null:
+		assert_true(_Layout.in_safe(_rect(quick), canvas),
+			"触屏包路径：快移钮在安全区内（%s）" % str(_rect(quick)))
+	_assert_touch_layout(touch_top, &"trade", canvas, "包路径")
+	Mc.hud.close(touch_top)
 
 func test_03_creative_catalog_pages_filter_and_give() -> void:
 	Mc.events.emit(&"mc:set_gamemode", [_player, &"creative"])
@@ -107,6 +213,9 @@ func test_03_creative_catalog_pages_filter_and_give() -> void:
 	await get_tree().process_frame
 	var top: Control = Mc.hud._stack.back()
 	assert_eq(top.screen_id, &"creative", "创造模式按物品栏键 → 目录屏")
+	_assert_centered(top, "目录屏")
+	assert_false(_rect(top.get_node("Title")).intersects(_rect(top.get_node("CloseBtn"))),
+		"目录屏标题不压关闭钮（标题 %s 关闭 %s）" % [str(_rect(top.get_node("Title"))), str(_rect(top.get_node("CloseBtn")))])
 	var total: int = top.catalog().size()
 	assert_gt(total, 200, "目录含全部已注册物品（%d）" % total)
 	assert_eq(top.page_size(), 36, "桌面 9×4 一页")
@@ -157,6 +266,20 @@ func test_05_creative_catalog_sorted_by_id() -> void:
 	Mc.hud.close(top)
 	Mc.events.emit(&"mc:set_gamemode", [_player, &"survival"])
 	await get_tree().process_frame
+
+func test_06_status_hint_when_uses_exhausted() -> void:
+	var v := _villager()
+	_player.inventory.add(Mc.items.stack(&"minecraft:wheat", 60))
+	_seed_col9()
+	v.data["trade_uses"] = 16
+	var screen: Control = Mc.hud._open_screen(&"trade", v)
+	assert_not_null(screen, "开交易屏")
+	await get_tree().process_frame
+	var status := screen.get_node("Status") as Label
+	assert_eq(status.text, "灰的不能用", "用完的报价行补灰字提示")
+	assert_eq(status.label_settings.font_color.to_html(false), "6b6b6b", "提示保持默认灰")
+	assert_true((screen.get_node("Offers").get_child(0) as Button).disabled, "行已禁用")
+	Mc.hud.close(screen)
 
 func _assert_touch_layout(scr: Control, id: StringName, c: Vector2, tag: String) -> void:
 	var items: Array[Control] = []
