@@ -59,16 +59,22 @@ func _floor(y: int) -> void:
 	var grass := Mc.blocks.state(&"minecraft:grass_block")
 	assert_eq(Mc.world.fill(Vector3i(0, y, 0), Vector3i(16, 1, 16), grass), 256, "夹具地表 y=%d" % y)
 
-func _floor_body() -> void:
+func _box(center: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(16, 1, 16)
+	box.size = size
 	shape.shape = box
 	body.add_child(shape)
-	body.position = Vector3(8, -0.5, 8)
+	body.position = center
 	add_child_autofree(body)
+
+func _floor_body() -> void:
+	_box(Vector3(8, -0.5, 8), Vector3(16, 1, 16))
+
+func _step_body() -> void:
+	_box(Vector3(12, 0.5, 8), Vector3(8, 1, 16))
 
 func _put(pos: Vector3i, id: StringName, props: Dictionary = {}) -> void:
 	assert_true(Mc.world.edit(pos, Mc.blocks.state(id, props), &"generation"),
@@ -543,3 +549,92 @@ func test_cow_does_not_open_door() -> void:
 	await FX.push_ticks(self, 4)
 	assert_false(_door_open(8, 8), "牛不开门")
 	assert_almost_eq(e.global_position.x, 6.5, 0.05, "牛停在门前原地")
+
+func _has_jump_waypoint(e: McEntity) -> bool:
+	for wp: Dictionary in e._nav._path:
+		if bool(wp.get("jump", false)):
+			return true
+	return false
+
+func test_mob_jump_matches_player_motor_before_gravity() -> void:
+	FX.register_paths(MOBS)
+	_floor_body()
+	var e := Mc.entities.spawn(&"minecraft:villager", Vector3(4.5, 0.1, 4.5))
+	assert_ne(e, null, "villager 生成")
+	if e == null:
+		return
+	e.add_goal(Hold.new(), 0)
+	var settle := 0
+	while settle < 20 and not e.is_on_floor():
+		await FX.push_ticks(self, 1)
+		settle += 1
+	assert_true(e.is_on_floor(), "前置：已落地")
+	var motor := load("res://mc_engine/internal/player_motor.gd")
+	var mr: Dictionary = e._mob_rules()
+	var mods_v: Variant = e.get("_effect_mods")
+	var mods: Dictionary = mods_v if mods_v is Dictionary else {}
+	var want_v: float = float(mr["jump_v"]) + float(mods.get("jump_add", 0.0))
+	var rules := {"gravity": mr["gravity"], "vertical_drag": mr["v_drag"]}
+	var pv := Vector3(0, want_v, 0)
+	var want_apex := 0.0
+	while pv.y > 0.0:
+		want_apex += pv.y
+		pv = motor.post_tick(pv, {}, rules, false)
+	e.set("_jump_req", true)
+	e._integrate()
+	var first: float = e._v.y
+	var apex := 0.0
+	for i in range(40):
+		if e._v.y <= 0.0:
+			break
+		apex += e._v.y
+		e.set("_jump_req", false)
+		e._integrate()
+	assert_almost_eq(first, want_v, 0.0001,
+		"起跳刻速度 = jump_velocity，不先扣重力（实测 %.4f，期望 %.4f）" % [first, want_v])
+	assert_almost_eq(apex, want_apex, 0.001,
+		"实体跳高 Σv 与玩家 post_tick 同口径（实测 %.4f，玩家 %.4f）" % [apex, want_apex])
+
+func test_villager_climbs_one_step_with_one_jump() -> void:
+	FX.register_paths(MOBS)
+	var grass := Mc.blocks.state(&"minecraft:grass_block")
+	assert_eq(Mc.world.fill(Vector3i(8, 0, 0), Vector3i(8, 1, 16), grass), 128, "夹具台阶 x≥8 高 1 格")
+	_floor_body()
+	_step_body()
+	var e := Mc.entities.spawn(&"minecraft:villager", Vector3(4.5, 0.1, 8.5))
+	assert_ne(e, null, "villager 生成")
+	if e == null:
+		return
+	e.add_goal(Hold.new(), 0)
+	var settle := 0
+	while settle < 20 and not e.is_on_floor():
+		await FX.push_ticks(self, 1)
+		settle += 1
+	assert_true(e.is_on_floor(), "前置：村民落地站稳")
+	var res := [false, false]
+	e.nav_finished.connect(func(reached: bool) -> void:
+		res[0] = true
+		res[1] = reached)
+	e.nav_to(Vector3(12.5, 1.1, 8.5))
+	assert_true(bool(e._nav._active), "路径成立")
+	assert_true(_has_jump_waypoint(e), "路径含起跳路点（1 格台阶要跳）")
+	var ticks := 0
+	var jumps := 0
+	var airborne := 0
+	var prev_floor := e.is_on_floor()
+	while ticks < 150 and not bool(res[0]):
+		await FX.push_ticks(self, 1)
+		ticks += 1
+		var on_floor := e.is_on_floor()
+		if not on_floor:
+			airborne += 1
+		if prev_floor and not on_floor:
+			jumps += 1
+		prev_floor = on_floor
+	var tag := "第 %d tick x=%.2f 起跳 %d 次 腾空 %d 刻" % [
+		ticks, e.global_position.x, jumps, airborne]
+	assert_true(bool(res[0]), "150 tick 内 nav_finished 已发（%s）" % tag)
+	assert_true(bool(res[1]), "到达台阶上 → reached（%s）" % tag)
+	assert_gt(e.global_position.x, 9.0, "已上台阶（%s）" % tag)
+	assert_lte(jumps, 2, "一次起跳就上去，不原地反复蹦（%s）" % tag)
+	assert_lte(airborne, 20, "腾空刻不超过一跳的滞空（%s）" % tag)

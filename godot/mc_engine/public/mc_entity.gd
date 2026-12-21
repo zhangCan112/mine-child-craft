@@ -418,6 +418,11 @@ func _integrate() -> void:
 		_kb = Vector3.ZERO
 	_v.x = _wish.x * def.move_speed * mult + _kb.x
 	_v.z = _wish.z * def.move_speed * mult + _kb.z
+	_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
+	if _v.y < 0 and data.has("slow_fall"):
+		_v.y *= float(data["slow_fall"])
+	if _v.y < 0 and bool(_effect_mods.get("slow_fall", false)):
+		_v.y *= 0.5
 	if _jump_req and is_on_floor():
 		_v.y = float(mr["jump_v"]) + float(_effect_mods.get("jump_add", 0.0))
 	elif aquatic and not _in_water and not bool(data.get("amphibious", false)) \
@@ -427,11 +432,6 @@ func _integrate() -> void:
 		_v.y = float(mr["jump_v"]) * 0.5
 		_v.x += (rng.randf() * 2 - 1) * 0.1
 		_v.z += (rng.randf() * 2 - 1) * 0.1
-	_v.y = (_v.y - float(mr["gravity"])) * float(mr["v_drag"])
-	if _v.y < 0 and data.has("slow_fall"):
-		_v.y *= float(data["slow_fall"])
-	if _v.y < 0 and bool(_effect_mods.get("slow_fall", false)):
-		_v.y *= 0.5
 	if is_on_floor():
 		_v.y = maxf(_v.y, 0)
 	if data.has("wish_y"):
