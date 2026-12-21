@@ -3198,3 +3198,56 @@ interface: 新增四个 static 入口 `projectile_strike`、`set_viewers`、`use
 `test_t3_zero_pack.gd` 零包缺省表多 11 个键。`test_t4_trial_pack.gd::test_event_payload_types` 多一行 `vibration`（T4 要求 `EVENTS` 里每个事件都有一行类型化断言，新事件漏了就会在全量里变红）。`test_m7_endgame_e2e.gd` 的图集方块数断言 227 → 236（多出的 9 块写进分项）。`test_atlas_animations.gd` 的图集余量断言 500 → 400（按设计多了 36 槽，余 488）。`test/mc-engine/godot-headless.test.js` 登记 `test_redstone_sensors.gd`（权重 8；它不动共用存档目录，所以不在 `SHARED_USER_DIR` 里）。`test/mc-engine/t1-api-registry.test.js` 的事件名表加 `vibration`。`test/mc-engine/redstone-zero-content.test.js` 的文件清单加 `vibrations.gd`。
 
 写这类用例的几条经验：(1) 比较器读哪一格：引擎里 `facing` 是输出方向，背后那一格是 `pos − facing`——在 z = 9 读 z = 8 的方块要写 `facing: south`；(2) 拉杆 → 方块 → 比较器 → 线是三跳，动作之后至少过 4 刻再断言；(3) 阳光探测器要真实天光：`_begin()` 之后按 `test_light_incremental` 的做法重算高度图并跑一遍 `sky_apply` / `sky_spread`；(4) 箭与药水要在已加载的区块里生成（z 用 6.5，不是 63.5），命中直接调 `_projectile_hit`；模拟实体离开用 `collision_layer = 0`——改 `global_position` 不等物理帧不生效；(5) 校准款的用例里，拉杆断电自身的振动（频率 9）会先激活传感器，要等它 26 刻冷却完再摆下一次振动；(6) 陷阱箱开局第一次结算会写 `power` 0，断言「还没有数据」要用 0 而不是 −1；(7) 箭与药水的配方要按 9 格网格写。
+
+
+## 增量模块说明（2026-12-21：红石线收口验收——带电记忆与保持期随存档走、容器变化唤醒比较器、侦测器不看活塞动作）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「红石线收口验收」一节。公开面：没有新的公开成员、钩子、事件与 `rule` 键（`godot/api_registry.json` 多一条 `changes_wp13` 注记，T1 实测 M 195 / N 28 / D 56；T8 基线不动）；方块数据的保留键多 `mc:fed` 与 `mc:triggered`，`mc:tick` 多一种计时 `detector_off`（API 侧见 [engine-api](engine-api-v0.1.md) v0.1.37 行）。逐元件的现状与仍有差异的取舍见 [redstone-completeness-plan](redstone-completeness-plan.md) §10。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（带电记忆、探测轨保持期、活塞动作静默）
+
+职责: 反应方——`_reactor` 判沿用的「上一次供电」先看内存 `_react_power`，没有就读方块数据 `mc:fed`，再没有按 0（新放下的方块）；每次判定后 `_store_fed` 把当前供电写回（值没变不写），双格方块的另一半也写一份。`scan_column` 扫到反应方时 `_seed_memo`：内存里没有记忆就按 `mc:fed` 补，旧档没有这个键就按扫描那一刻的供电补（线上的电此时还没传开，所以旧档里由线供电的反应方仍可能在读档后多触发一次，旧档只有这一次）。发射器 / 投掷器——`_container` 的 `was` 先看内存 `_was_powered`，没有就读 `mc:triggered`，再没有就取当前供电（新放下的与旧档里的发射器都不会在第一步误触发）；变了才写回。探测铁轨——`_detectors_tick` 对车在格上的探测轨：没带电就置 `powered`（数据与属性都写）、`wake_around`、排 `detector_off` 计时（`detector_rail_hold_ticks`）；已带电的只在计时快到点（`_due ≤ now + 1`）时续一期，所以车停在上面时每 20 刻写一次数据。`_run_timers` 先于 `_tick_carts`，`_detector_off` 用上一刻的 `_cart_live` 判格上还有没有车：有就续一期，没有就断电。`_rail` 对探测轨调 `_detector_watch`：带电、没有计时、格上没车（旧档读出来的，或车被清掉的）就排一期，到点断电。内存字典 `_detectors` 删除。活塞动作——`wake_moved(pos)` 是 `wake` 加 `_quiet[pos] = true`；`_extend` / `_retract` 在放、收活塞头之前给那一格打同样的标记。`_eval` 收尾统一走 `_after_eval(pos, now)`：有标记就 `_notice_observers(pos, now, silent = true)`，只刷新面向这一格的侦测器的 `_seen` 记忆、不排脉冲；标记用掉即删。空气格（`st == null`）那条路也走它。
+
+interface: 新增 `wake_moved`（internal 文件里的入口，不计预算）；`_notice_observers` 多一个带缺省值的参数 `silent`；`_detectors_tick` / `_detector_off` / `_detector_watch` / `_hold_ticks` / `_store_fed` / `_seed_memo` / `_after_eval` 私有。
+
+依赖: 无新增。
+
+可测性: `tests/unit/test_redstone_live.gd` 的 `test_powered_dispenser_does_not_fire_again_after_save_and_load`、`test_powered_dispenser_in_an_old_save_without_mc_triggered_does_not_fire_on_load`、`test_detector_rail_hold_ends_on_time_after_save_and_load`、`test_container_change_updates_the_comparator_behind_it`、`test_piston_motion_does_not_trip_an_observer`、`test_piston_head_in_the_watched_cell_does_not_trip_an_observer`；`tests/unit/test_redstone_io.gd` 的 `test_powered_note_block_does_not_play_again_after_save_and_load`、`test_powered_note_block_in_an_old_save_without_mc_fed_does_not_play_on_load`。
+
+禁止事项: `_notice_observers` 对每一次求值都调（`_QUIET` 只管 `_fan_out`），侦测器看得见所有格的变化；要让它看不见某一类变化，只能在求值收尾处按标记静默，并且静默时仍要刷新它的记忆——不刷新的话，被活塞推进来、又被外力拿走的方块不会再触发它。侦测器的延迟 2 刻加上编辑在刻末结算，一次改动之后要到第 4 刻才看得到输出，采样窗口至少 6 刻；本票第一次改坏验证有两处因为窗口只有 4 刻被漏成绿的。新放的方块没有 `mc:fed` / `mc:triggered`：反应方按 0 起算（放在带电的位置上会触发一次），发射器按当前供电起算（不会误触发）。
+
+### `godot/mc_engine/public/mc_world.gd`（容器变化唤醒、活塞移动的编辑原因）
+
+职责: `_watch_container(pos, inv)` 给容器库存的 `changed` 信号接一个回调，库存一变就 `_redstone.wake(pos)`——这一格（箱子、漏斗这类被当成导体的方块）求值时 `_relay` 把两格内的已登记格子带动重算，背后的比较器（含隔着一个实心方块的）由此更新。`get_container` 新建库存与 `_containers_decode` 读档重建库存两处都接。先前试过 `wake_around`（一次 7 格）：150 个漏斗同时存取时脏格数超过 `redstone_updates_per_tick`（256），`test_many_hoppers_run_at_full_speed_every_tick` 变红；只唤醒自己这一格就够。`_flush_edits` 里 cause 是 `moved` 的编辑走 `wake_moved`，其余照旧 `wake`。
+
+interface: `_watch_container` 私有。
+
+依赖: `McInventory.changed`。
+
+可测性: `tests/unit/test_redstone_live.gd::test_container_change_updates_the_comparator_behind_it`（放一组 → 1、隔着石头也更新、拿走 → 0）。
+
+禁止事项: 不要在这里 `wake_around`：漏斗每次转运都改两边的库存，150 个漏斗同刻工作时每刻多出几百个脏格，会把红石的每刻结算预算挤占成降频。
+
+### `godot/mc_engine/internal/block_updates.gd`（同种叠放）
+
+职责: `stacked_same(pos, def, world)`——`support = floor` 且正下方是同一种方块即算有支撑；`_supported` 在门与床的上下半之后查它。清单 R2 由此修掉：竹子第二节起此前被判「无支撑」，邻格一变就脱落。
+
+interface: 新增 static `stacked_same`，internal。
+
+依赖: 无新增。
+
+可测性: `tests/unit/test_block_updates.gd::test_bamboo_stacks_on_bamboo_and_falls_when_its_soil_goes`（旁边两格都变了、两节竹子都在；泥土没了两节一起掉、掉落物合并成一栈）。
+
+禁止事项: 放置路径（`public/mc_player.gd::_place_supported`）没有改，把竹子放在竹子上仍然被拒；仙人掌「两侧不能有实心方块」的原版规则也没有做。
+
+### `godot/mc_engine/public/mc_entities.gd`（卸包释放模型模板）
+
+职责: `_rollback` 从 `_visual_cache` 移除某种实体的模板节点之前先 `free()`（先 `is_instance_valid` 再 `is`）；此前只移除不释放，每次卸包漏一个 `visual` 节点和它的三个子节点，端到端用例每个用例后的 Orphans 计数里看得到（48 个）。修后同批 17 个套件 0 个 orphan。
+
+### 测试资产
+
+`tests/unit/test_redstone_world_e2e.gd`（新，9 例，登记进 `test/mc-engine/godot-headless.test.js` 的 `SHARED_USER_DIR`，权重 90）：真实开局的生存世界（`Mc.game.start_world`，seed 20261221、视距 2、存档槽 26），出生点旁铺一块离地两格的石台，方块由玩家经 `_try_place` 放下、拉杆 / 按钮 / 骨粉经 `_try_use`，每个装置在运行中 `Mc.save.save` → `Mc.game.end_world(false)` → `start_world(save_slot)`，读档后继续运行。九例：`test_survival_can_craft_every_redstone_part_used_by_the_devices`、`test_lever_button_and_plate_doors_with_lamps_survive_save_quit_and_reload`、`test_piston_door_and_sticky_pull_survive_save_quit_and_reload`、`test_repeater_chain_and_comparator_lock_survive_save_quit_and_reload`、`test_observer_bamboo_farm_feeds_hopper_and_chest_across_save_quit_and_reload`、`test_dispenser_fires_once_per_rising_edge_and_not_again_after_reload`、`test_minecart_station_detector_rail_powers_boost_rail_across_save_quit_and_reload`、`test_note_block_doorbell_rings_once_per_press_across_save_quit_and_reload`、`test_tnt_fuse_keeps_counting_after_save_quit_and_reload`。各例的布景与存档时机见计划 §10。
+
+`tests/unit/test_redstone_live.gd` 67 → 73 例、`tests/unit/test_redstone_io.gd` 21 → 23 例、`tests/unit/test_block_updates.gd` 6 → 7 例（新增的用例见上）。`test_redstone_io.gd::test_fresh_note_block_does_not_play_where_a_tuned_one_was_removed` 的一处断言由「新放的音符盒方块数据为空」改成「没有 `note` 键」：引擎现在会在音符盒的数据里存 `mc:fed`，被测的行为（不凭上一块的记忆发声）没有变。
+
+写这类用例的几条经验：(1) 读档的加载期间世界在走（清单 E26）：要断言读档瞬间的状态，就把存档、退出、读档期间的物理帧率降到 1 Hz，`start_world` 返回后先断言再快进；本证实测这段只走 1–4 刻，10 Hz 时走 6–7 刻。(2) 时钟每 3 个物理帧一刻，实体的速度是「每刻位移 × 20」换算成每秒，只在 60 物理帧下成立（CAP-34）：240 物理帧下矿车每刻只走四分之一的路程，20 刻的保持期盖不住加速段；要看实体运动就回到 60。(3) 随机刻是概率：农场用 1920 物理帧快进等竹子长高（期望两千刻左右），上限 9000 刻；断言用相对值（读档前的件数记下来，读档后要求多于它），不要写死「读档后正好 1 件」——存档前后多走的那几刻里农场可能又收一节。(4) 压力板靠物理查询：玩家传送上去、读档落回，都要等物理帧重算，门会先关后开，断言要等板重新按下。(5) 面向小麦的侦测器在播种那一下就会触发活塞（原版亦然），骨粉农场做不成；竹子是包里唯一会往上长的作物，侦测器对着将要长出的第三节那一格，活塞也对着那一格，掉落物穿过没有碰撞的竹子落到平台上，漏斗嵌在平台里。(6) 引擎里侦测器的 `facing` 是输出方向，它看的是 `pos − facing` 那一格；用例里要「看 z = 8」就把侦测器放在 z = 9、`facing: south`。(7) 比较器读容器的满度是 ⌊1 + 14 × 各格满度之和 ÷ 格数⌋：27 格的箱子里 6 组石头是 4、8 组是 5，密码锁的三个数按这个算。(8) 玩家放置的朝向（E17 仍在）：活塞、发射器、漏斗、中继器、比较器、侦测器的 `facing` 是视线的反向，门与视线同向，贴墙按钮背对着被点击的面；要让活塞朝东就朝西看。(9) 存档前射出去的箭不随存档走（清单 D12），发射器用例里读档后场上的箭从 0 起算，判断「有没有误触发」看库存数。(10) `after_each` 先 `await Mc.game.end_world(false)` 再 `reset_all(self, true)`：直接硬重置真实开局的世界的那个版本，17 个套件同进程跑时崩过一次（堆损坏，0xC0000374），之后十几次没有复现。

@@ -17,6 +17,8 @@
 
 ## 2. 14 域 58 项核心机制完备度统计
 
+第 12 行 2026-12-21 改为当前实测（按红石计划的 46 行逐元件核对），其余各行仍是 2026-12-12 的基线数字，合计行没有重算。
+
 | # | 能力域 | 项数 | 完备 | 部分 | 未做 | 2a 引擎核心缺口摘要 |
 |---|---|---:|---:|---:|---:|---|
 | 1 | 世界拓扑、存储与多维度 | 5 | 1 | 2 | 2 | 多维度（Layer）、区块群系存储、实体分块归属、计划刻持久化 |
@@ -30,7 +32,7 @@
 | 9 | 音效与音乐 | 2 | 0 | 1 | 1 | `McAudio` 3D 复音池、冷却去重、Web 预热、BGM 淡入淡出、事件自动派发与 `manifest.sounds` 加载 |
 | 10 | 粒子与屏幕视觉反馈 | 2 | 0 | 1 | 1 | 轻量粒子池、原版 `destroy_stage` 裂纹、受伤/着火/FOV 反馈 |
 | 11 | HUD、容器屏幕与主流程 UI | 4 | 1 | 2 | 1 | 主菜单 `title` 屏、盔甲/副手/冷却/效果/Boss/耐久条、大箱/铁砧/附魔/酿造/交易/创造/配方书屏、拖拽分堆与 Shift 批量合成 |
-| 12 | 红石与机械自动化 | 3 | 0 | 0 | 3 | 红石强弱充能传播引擎、活塞推拉移动块、漏斗容器面路由与发射器/铁轨 |
+| 12 | 红石与机械自动化 | 46 | 14 | 27 | 5 | **2026-12-21 当前实测**（按 [红石完备化计划](redstone-completeness-plan.md) §2 的 46 行逐元件核对，替换 2026-12-12 的基线 3 / 0 / 0 / 3）：完备 14、部分 27、未做 2（钟、合成器）、按计划 §6 不纳入 3（唱机、命令方块、蛋糕 / 雕纹书架 / 重生锚 / 物品展示框的可测）；八类常见装置在生存世界里端到端实测通过（`test_redstone_world_e2e`，各过一遍存档、退出、读档、继续运行）。仍有差异：充能强弱不分与多传一层、活塞被当成导体（E18 / E19）、比较器 / 发射器 / 投掷器 / 灯的 2–4 刻延迟（E15 / E16 / E23）、放置朝向（E17）、右键调档与切模式（E21）、活塞起始延迟与推实体（CAP-39）、钟（CAP-36）；取舍见计划 §10 |
 | 13 | 命令、动态规则与统计进度 | 2 | 0 | 1 | 1 | `/` 命令框架、运行期可持久化 GameRule、进度与统计 |
 | 14 | 存档压缩、导入导出与包生态 | 2 | 0 | 2 | 0 | ZIP 导入导出、压缩/迁移链、多包拓扑加载、实体 def 缺失冻结 |
 | **合计** | **14 域** | **58** | **9** | **23** | **26** | **先用 0 扩容打通 M2–M3，再集中规划 API v0.2 打通 M4–M7** |
@@ -63,7 +65,7 @@
 | **M3** | ✅ 已收口 (`380776f7`) | 0 扩容 (+5 钩子 / +2 事件) | `block_shapes` / `custom_mesher` / `chunk_translucent` 半透明通道与精确子 AABB 碰撞+DDA、`random_tick` 与完整 `neighbor_update` + `side_*` 支撑、`gamerules` + 12 条 `/` 命令 + `chat` UI、`falling_tnt` 落沙/TNT 与生物环境伤、`use_item`/`use_entity`/爬梯/匍匐/滑度与 VanillaPack M3 沙盒闭环（`test_nonfull_geometry` / `test_random_tick_neighbors` / `test_commands_gamerules` / `test_falling_tnt_entity_env` / `test_use_climb_crawl_slip` / `test_vanilla_m3_sandbox`） |
 | **M4** | ✅ 已收口 (`ca95a55e`) | v0.2 批 1 (`M=182/195`) | `McWorld.get_biome/set_biome` 与 4×4×4 3D 群系、`biome_blend` 5×5 混色与群系刷怪、`nav_3d` 多层避险寻路、`save_migration` v1→v2 + Deflate 压缩 + 分块实体与缺失 def 冻结、12 群系主世界+3D 洞穴+8 矿脉+全树种、`structure_engine` 跨区块零裂痕 4 类结构与 E2E 集成（`test_biome_storage_blend` / `test_nav_3d_hazard` / `test_save_v2_migration_chunks` / `test_overworld_biomes_caves` / `test_structures_cross_chunk` / `test_m4_overworld_e2e`） |
 | **M5** | ✅ 已收口 (`9a9bbc1c`) | v0.2 批 2 (`M=193/195`) | 41 格装备与副手、`equipment_combat` 护甲韧性/盾挡/弓蓄力/横扫、`status_effects` 20 种效果与 `brewing_engine`、`enchant_engine` + `anvil_grindstone`、`get_block_data/set_block_data` + `farming_bed` 农耕/床睡眠、`mount`/`dismount` + `mount_breed`、`villager_raid` + `container_ops` 与 VanillaPack M5 集成（`test_equipment_combat` / `test_status_effects_brewing` / `test_enchant_anvil_grindstone` / `test_farming_bed_block_data` / `test_mount_breed_tame` / `test_villager_raid_m5_e2e`） |
-| **M6** | ✅ 已收口 (`7a341d26`) | 0 扩容 (`M=193/195`) | `redstone_engine` 强弱充能 0–15 BFS 与 10 类元件、`piston_engine` 12 格推拉与粘液/蜂蜜粘连、`automation_rails` 漏斗/发射器/投掷器/矿车铁轨与 VanillaPack 红石方块 E2E（`test_redstone_engine` / `test_piston_engine` / `test_automation_rails` / `test_vanilla_m6_e2e`） |
+| **M6** | ✅ 已收口 (`7a341d26`) | 0 扩容 (`M=193/195`) | `redstone_engine` 强弱充能 0–15 BFS 与 10 类元件、`piston_engine` 12 格推拉与粘液/蜂蜜粘连、`automation_rails` 漏斗/发射器/投掷器/矿车铁轨与 VanillaPack 红石方块 E2E（`test_redstone_engine` / `test_piston_engine` / `test_automation_rails` / `test_vanilla_m6_e2e`）；此后 2026-12-18 至 2026-12-21 按红石完备化计划逐包落地并收口验收（红石线形状、计时随存档走、火把烧毁、准连通性、漏斗 / 发射器数据驱动、铁轨形状与矿车变体、输入输出元件、感应类元件与比较器测量；收口时在生存世界里端到端验证八类装置的存读档，`test_redstone_world_e2e` 9 例），现状与差异见 [redstone-completeness-plan](redstone-completeness-plan.md) §10 |
 | **M7** | ✅ 已收口 | v0.2 批 3 (`M=195/195`) | `McWorld.switch_layer/current_layer` + `mc:layers` 多维度持久化、`portal_engine` 4×5..23×23 框与 8:1 映射、`nether_terrain` / `end_terrain`、`elytra_bosses` 鞘翅与末影龙/凋灵 Boss、`advancements_stats` + `pack_resolver` 多包 Kahn 拓扑与原子加载、下界/末地 8 块追加与 E2E 终验（`test_dimensions_portals` / `test_elytra_and_bosses` / `test_advancements_pack_topo` / `test_m7_endgame_e2e`） |
 
 **最终基线指标**：公开 API `N = 28/32 · M = 195/195 · D = 56/56`（API v0.2 满额定稿，向后兼容 `api: "0.1"` 包清单）；方块定义 46 → **90 块**（图集 216/256 槽、grid 16，既有格位零漂移）；物品 83 → **99 项**；T1–T10 静态质量门禁（`npm run test:fast` 78/78）、`gdlint` 零告警、`bridge-parity` 5/5、`texture-prune` 删 0 张全绿。
