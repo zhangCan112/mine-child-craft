@@ -32,7 +32,7 @@ func _player() -> McPlayer:
 
 func _hurt_by(e: McEntity) -> Node3D:
 	var v: Variant = e.data.get("hurt_by")
-	if v is Node3D and is_instance_valid(v as Node3D):
+	if is_instance_valid(v) and v is Node3D:
 		return v as Node3D
 	return null
 

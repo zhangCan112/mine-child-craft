@@ -63,6 +63,39 @@ func test_a5_panic_expires_and_hurt_by_expires() -> void:
 	assert_false(hbt.can_start(wolf), "驯服狼不咬主人 → false")
 	assert_false(wolf.data.has("hurt_by"), "咬主人路径擦 hurt_by")
 
+func test_a5b_hurt_by_readers_ignore_freed_attacker() -> void:
+	var ghost := Mc.entities.spawn(&"minecraft:zombie", Vector3(2.5, 0.1, 2.5))
+	var zombie := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
+	var cow := Mc.entities.spawn(&"minecraft:cow", Vector3(6.5, 0.1, 4.5))
+	assert_ne(ghost, null, "攻击者实体生成")
+	assert_ne(zombie, null, "僵尸生成")
+	assert_ne(cow, null, "牛生成")
+	if ghost == null or zombie == null or cow == null:
+		return
+	for e: McEntity in [zombie, cow]:
+		e.data["hurt_by"] = ghost
+		e.data["hurt_until"] = int(Mc.clock.tick_count) + 400
+	Mc.entities._forget(ghost)
+	ghost.free()
+	for g in [HurtByTarget.new(), PandaGene.new(), BeePollinate.new(),
+			ShellUp.new(), FoxBehavior.new(), Panic.new()]:
+		var reader := &"_hurt_by" if g.has_method(&"_hurt_by") else &"_attacker"
+		if g.has_method(&"_source"):
+			reader = &"_source"
+		assert_null(g.call(reader, zombie), "%s：攻击者已释放 → 读到 null" % reader)
+	await PN.ticks(self, 8)
+	assert_null(zombie.target(), "HurtByTarget 轮询 8 刻：已释放的实例不当目标")
+	assert_null(cow.target(), "Panic 轮询 8 刻：同上")
+	assert_true(cow.damage(999.0, {"kind": &"test"}), "带着已释放 hurt_by 的致死伤害照常结算")
+	var beef := 0
+	for x in Mc.entities.all():
+		if x.def.kind != &"item":
+			continue
+		var st: Variant = x.data.get("stack")
+		if st is Dictionary and String((st as Dictionary).get("item_id", "")) == "minecraft:beef":
+			beef += 1
+	assert_eq(beef, 1, "带着已释放 hurt_by 死亡仍掉落战利品（牛肉掉落物 1 实体）")
+
 func test_a6_tempt_respects_range_and_speed_mult() -> void:
 	var cow := Mc.entities.spawn(&"minecraft:cow", Vector3(4.5, 0.1, 4.5))
 	assert_ne(cow, null)

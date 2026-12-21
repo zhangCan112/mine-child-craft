@@ -323,6 +323,23 @@ func test_slime() -> void:
 			assert_eq(_count_slimes(), before_kill - 1, "小 → 无分裂（存活总数只少 1）")
 			assert_false(sm.health > 0.0, "小史莱姆已死（hp 0）")
 
+func test_slime_splits_with_freed_hurt_by() -> void:
+	var s := Mc.entities.spawn(&"minecraft:slime", Vector3(4.5, 0.1, 4.5))
+	var ghost := Mc.entities.spawn(&"minecraft:slime_small", Vector3(6.5, 0.1, 4.5))
+	assert_ne(s, null)
+	assert_ne(ghost, null, "攻击者实体生成")
+	if s == null or ghost == null:
+		return
+	s.data["hurt_by"] = ghost
+	Mc.entities._forget(ghost)
+	ghost.free()
+	s.damage(16.0, {"kind": &"attack"})
+	await FX.push_ticks(self, 2)
+	var mediums := Mc.entities.all().filter(func(x: McEntity) -> bool:
+		return x.def.id == &"minecraft:slime_medium")
+	assert_true(mediums.size() >= 2 and mediums.size() <= 4,
+		"带着已释放 hurt_by 死亡仍分裂 2–4 只中（实测 %d）" % mediums.size())
+
 func _count_slimes() -> int:
 	return Mc.entities.all().filter(func(x: McEntity) -> bool:
 		return x.health > 0.0 and String(x.def.id).begins_with("minecraft:slime")).size()

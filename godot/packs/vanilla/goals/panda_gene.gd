@@ -22,7 +22,7 @@ func _gene(e: McEntity) -> StringName:
 
 func _attacker(e: McEntity) -> Node3D:
 	var v: Variant = e.data.get("hurt_by")
-	if v is Node3D and is_instance_valid(v as Node3D):
+	if is_instance_valid(v) and v is Node3D:
 		var n := v as Node3D
 		if n is McEntity and (n as McEntity).health <= 0.0:
 			return null

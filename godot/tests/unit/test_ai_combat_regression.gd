@@ -178,3 +178,22 @@ func test_projectile_hit_survives_freed_owner() -> void:
 	await FX.push_ticks(self, 3)
 	assert_true(is_instance_valid(arrow), "owner 已 free → 命中结算不崩溃、箭存活")
 	assert_true(bool(arrow.data.get("stuck", false)), "箭钉入地面（stuck）")
+
+func test_freed_attacker_in_damage_source_still_hurts() -> void:
+	var ghost := Mc.entities.spawn(&"minecraft:zombie", Vector3(2.5, 0.1, 2.5))
+	var e := Mc.entities.spawn(&"minecraft:zombie", Vector3(4.5, 0.1, 4.5))
+	assert_ne(ghost, null, "攻击者实体生成")
+	assert_ne(e, null, "实体生成")
+	if ghost == null or e == null:
+		return
+	e.data.erase("armor")
+	var source: Dictionary = {"kind": &"attack", "attacker": ghost}
+	Mc.entities._forget(ghost)
+	ghost.free()
+	assert_true(e.damage(3.0, source), "source.attacker 已释放 → 伤害照常结算")
+	assert_almost_eq(float(e.health), 17.0, 0.001, "扣血 20 → 17")
+	assert_false(e.data.has("hurt_by"), "已释放的攻击者不写进 hurt_by")
+	assert_gt(int(e.data.get("hurt_until", 0)), int(Mc.clock.tick_count), "hurt_until 照常写入")
+	var p := FX.make_player(self, Vector3(6.5, 0.1, 4.5))
+	assert_true(p.damage(3.0, source), "玩家：source.attacker 已释放 → 伤害照常结算")
+	assert_almost_eq(float(p.health), 17.0, 0.001, "玩家扣血 20 → 17")

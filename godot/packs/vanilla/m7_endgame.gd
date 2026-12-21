@@ -19,7 +19,7 @@ static func on_entity_died(entity: McEntity) -> void:
 	if entity == null or not bool(entity.data.get("captain", false)):
 		return
 	var by: Variant = entity.data.get("hurt_by", null)
-	if not (by is McPlayer) or not is_instance_valid(by):
+	if not is_instance_valid(by) or not (by is McPlayer):
 		return
 	var cb := Mc.hooks.get_hook(&"rule")
 	if not cb.is_valid():

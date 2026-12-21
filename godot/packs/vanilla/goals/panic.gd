@@ -49,7 +49,7 @@ func _source(e: McEntity) -> Node3D:
 			return null
 		return p
 	var v: Variant = e.data.get("hurt_by")
-	if v is Node3D and is_instance_valid(v as Node3D):
+	if is_instance_valid(v) and v is Node3D:
 		return v as Node3D
 	return null
 

@@ -903,11 +903,12 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if bool(_effect_mods.get("fire_immune", false)) \
 			and (kind == &"lava" or kind == &"on_fire"):
 		return false
-	if not _EquipCombat.kind_bypasses(kind) and source.get("attacker") is Node3D:
+	var attacker_v: Variant = source.get("attacker")
+	if not _EquipCombat.kind_bypasses(kind) and is_instance_valid(attacker_v) and attacker_v is Node3D:
 		var shield_slot := _shield_slot()
 		if shield_slot >= 0 and _shield_up() \
 				and _EquipCombat.is_shield_blocking(_look_dir(),
-					(source.get("attacker") as Node3D).global_position,
+					(attacker_v as Node3D).global_position,
 					global_position, true):
 			_hurt_stack(shield_slot, 1)
 			_audio.shield_block(global_position)

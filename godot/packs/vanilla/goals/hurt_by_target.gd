@@ -8,7 +8,7 @@ func _init() -> void:
 
 func _attacker(e: McEntity) -> Node3D:
 	var v: Variant = e.data.get("hurt_by")
-	if v is Node3D and is_instance_valid(v as Node3D):
+	if is_instance_valid(v) and v is Node3D:
 		return v as Node3D
 	return null
 
@@ -18,7 +18,7 @@ func _owner_node(e: McEntity) -> Node:
 		var n: Variant = instance_from_id(int(v))
 		if n is Node:
 			return n as Node
-	if v is Node:
+	if is_instance_valid(v) and v is Node:
 		return v as Node
 	return null
 

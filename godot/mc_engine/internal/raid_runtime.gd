@@ -26,7 +26,7 @@ func wave() -> int:
 func raider_count() -> int:
 	var alive := 0
 	for mob_v: Variant in _raid.get("raiders", []):
-		if mob_v is McEntity and is_instance_valid(mob_v) and (mob_v as McEntity).health > 0:
+		if is_instance_valid(mob_v) and mob_v is McEntity and (mob_v as McEntity).health > 0:
 			alive += 1
 	return alive
 

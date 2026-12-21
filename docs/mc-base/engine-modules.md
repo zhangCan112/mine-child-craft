@@ -1702,9 +1702,9 @@ interface: class_name HurtByTarget（extends McGoal；controls = 0 + is_target_g
 
 依赖: McGoal / McEntity（data）
 
-可测性: headless GUT（tests/unit/test_goals_target.gd ⑭）
+可测性: headless GUT（tests/unit/test_goals_target.gd ⑭；攻击者已释放的读点见 tests/unit/test_w1_shared_goals.gd）
 
-禁止事项: 不自己订阅事件（hurt_by 由 VanillaPack 订阅 entity_hurt 写入，接线 W8）；stop 清 data["target"]
+禁止事项: 不自己订阅事件（hurt_by 由 VanillaPack 订阅 entity_hurt 写入，接线 W8）；stop 清 data["target"]；从 `data` 取出的 `hurt_by` / `owner` 可能是已释放的实例，先 `is_instance_valid` 再 `is`——对已释放的实例做 `is` 每次评估报一条引擎错误（2026-12-21，包侧各 goal 与引擎里同类的读点一并改成这个顺序，见决策日志同日一节）
 
 
 ### `godot/packs/vanilla/goals/jump.gd`

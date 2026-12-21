@@ -574,7 +574,7 @@ func _head_look(look_v: Variant) -> void:
 	if look_v == null and absf(_head_yaw) < 0.01 and absf(_head_pitch) < 0.01:
 		return
 	var head_v: Variant = _rig.get("head")
-	if not (head_v is Node3D) or not is_instance_valid(head_v as Node3D):
+	if not is_instance_valid(head_v) or not (head_v is Node3D):
 		return
 	var target_yaw := 0.0
 	var target_pitch := 0.0
@@ -600,7 +600,7 @@ func _head_look(look_v: Variant) -> void:
 
 func _head_anim_drives() -> bool:
 	var ap_v: Variant = _rig.get("ap")
-	if not (ap_v is AnimationPlayer) or not is_instance_valid(ap_v as AnimationPlayer):
+	if not is_instance_valid(ap_v) or not (ap_v is AnimationPlayer):
 		return false
 	var ap := ap_v as AnimationPlayer
 	if not ap.is_playing():
@@ -1397,7 +1397,7 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if Mc.events != null:
 		Mc.events.emit(&"entity_hurt", [self, amount, source])
 	var attacker_v: Variant = source.get("attacker")
-	if attacker_v is Node3D and is_instance_valid(attacker_v as Node3D):
+	if is_instance_valid(attacker_v) and attacker_v is Node3D:
 		var kb_v: Variant = source.get("knockback")
 		if kb_v is Vector3:
 			knockback(kb_v)
@@ -1456,7 +1456,7 @@ func _settle_loot(cause: StringName) -> void:
 	if drops_cb.is_valid():
 		var looting := 0
 		var by_v: Variant = data.get("hurt_by")
-		if by_v is McPlayer:
+		if is_instance_valid(by_v) and by_v is McPlayer:
 			var pl := by_v as McPlayer
 			var held := pl.inventory.get_slot(pl.selected_slot)
 			var ench_v: Variant = held.data.get("enchants", {})
@@ -1902,7 +1902,7 @@ func _build_mob_visual() -> void:
 func _refresh_rig() -> void:
 	_rig = _ModelBuilder.collect_rig(_visual)
 	var head_v: Variant = _rig.get("head")
-	if head_v is Node3D and is_instance_valid(head_v as Node3D):
+	if is_instance_valid(head_v) and head_v is Node3D:
 		_head_base = (head_v as Node3D).rotation
 	else:
 		_head_base = Vector3.ZERO

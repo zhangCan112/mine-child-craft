@@ -393,7 +393,7 @@ func _record(cfg: Dictionary, ent: McEntity) -> void:
 	if stat == &"":
 		return
 	var who: Variant = ent.data.get("hurt_by", null)
-	_AdvStats._record(&"custom", stat, 1, who if who is McPlayer else null)
+	_AdvStats._record(&"custom", stat, 1, who if is_instance_valid(who) and who is McPlayer else null)
 
 func _crystal_index_of(state: Dictionary, at: Vector3) -> int:
 	var crystals: Array = state.get("crystals", [])

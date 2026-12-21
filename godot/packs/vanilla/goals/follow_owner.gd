@@ -22,7 +22,7 @@ func _owner(e: McEntity) -> McPlayer:
 		var r: Variant = instance_from_id(int(v))
 		if r is Node:
 			n = r as Node
-	elif v is Node:
+	elif is_instance_valid(v) and v is Node:
 		n = v as Node
 	if n == null or not is_instance_valid(n):
 		if bool(e.data.get("tamed", false)) and v == null and Mc.game != null:
@@ -30,7 +30,7 @@ func _owner(e: McEntity) -> McPlayer:
 		else:
 			return null
 	if n is McPlayer and (n as McPlayer).health > 0.0:
-		if not (v is Node) or not is_instance_valid(v):
+		if not is_instance_valid(v) or not (v is Node):
 			e.data["owner"] = n
 		return n as McPlayer
 	return null

@@ -107,7 +107,7 @@ func _set_fade(a: float) -> void:
 
 func _fall_dir(origin3: Vector3) -> Vector3:
 	var p_v: Variant = Mc.game.player if Mc.game != null else null
-	if p_v is Node3D and is_instance_valid(p_v):
+	if is_instance_valid(p_v) and p_v is Node3D:
 		var pp: Vector3 = (p_v as Node3D).global_position
 		var d := Vector3(origin3.x - pp.x, 0.0, origin3.z - pp.z)
 		if d.length() > 0.01:

@@ -72,7 +72,7 @@ func _on_entity_hurt(entity, _amount: float, source: Dictionary) -> void:
 	if StringName(String(source.get("kind", &""))) != &"attack":
 		return
 	var attacker_v: Variant = source.get("attacker")
-	if not (attacker_v is McPlayer):
+	if not (is_instance_valid(attacker_v) and attacker_v is McPlayer):
 		return
 	var atk := &"entity.player.attack_crit" if bool(source.get("crit", false)) \
 		else &"entity.player.attack"
@@ -171,7 +171,7 @@ func _tick_mobs(origin: Vector3) -> void:
 			ent.global_position, _pitch_of(ent))
 
 func _pos_of(n: Variant) -> Vector3:
-	if n is Node3D and is_instance_valid(n):
+	if is_instance_valid(n) and n is Node3D:
 		return (n as Node3D).global_position
 	return Vector3.INF
 

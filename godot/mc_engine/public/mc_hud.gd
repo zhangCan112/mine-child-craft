@@ -444,7 +444,7 @@ func _rebuild_residents() -> void:
 		if not is_instance_valid(node):
 			continue
 		var hand: Variant = node.get("_hand")
-		if hand is Node and is_instance_valid(hand) and hand.get_parent() != node.get_node_or_null("Viewport"):
+		if is_instance_valid(hand) and hand is Node and hand.get_parent() != node.get_node_or_null("Viewport"):
 			(hand as Node).queue_free()
 		node.name = String(node.name) + "_old"
 		node.queue_free()

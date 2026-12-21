@@ -604,7 +604,8 @@ func _on_xp_reward(source: Dictionary, ctx: Dictionary) -> int:
 	var ent_v: Variant = source.get("entity")
 	if ent_v is McEntity:
 		var e := ent_v as McEntity
-		if not (ctx.get("attacker") is McPlayer) or e.def == null:
+		var killer: Variant = ctx.get("attacker")
+		if not (is_instance_valid(killer) and killer is McPlayer) or e.def == null:
 			return 0
 		var rule_cb := Mc.hooks.get_hook(&"rule")
 		var table: Dictionary = rule_cb.call(&"mob_xp", {}) if rule_cb.is_valid() else {}
@@ -630,27 +631,27 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var scale: float = rule_cb.call(&"difficulty_scale", 1.0) if rule_cb.is_valid() else 1.0
 	var atk: Variant = source.get("attacker") if source is Dictionary else null
-	if target is McPlayer and atk is McEntity and is_instance_valid(atk) \
+	if target is McPlayer and is_instance_valid(atk) and atk is McEntity \
 			and (atk as McEntity).def != null \
 			and (atk as McEntity).def.category != &"passive" \
 			and Mc.clock != null and _DANGER_TICKS > 0:
 		_danger_until = Mc.clock.tick_count + _DANGER_TICKS
 		_sync_music()
 	if source is Dictionary and bool(source.get("projectile", false)) \
-			and target is McEntity and is_instance_valid(target) \
+			and is_instance_valid(target) and target is McEntity \
 			and (target as McEntity).def != null \
 			and (target as McEntity).def.id == _ENDERMAN_ID:
 		_tp_dodge(target as McEntity)
 		return 0.0
-	if target is McEntity and is_instance_valid(target) \
+	if is_instance_valid(target) and target is McEntity \
 			and (target as McEntity).def != null \
 			and (target as McEntity).def.id == _CREAKING_ID \
 			and (target as McEntity).data.has("heart_pos"):
 		var hit_v: Variant = source.get("attacker") if source is Dictionary else null
-		if hit_v is Node3D and is_instance_valid(hit_v as Node3D):
+		if is_instance_valid(hit_v) and hit_v is Node3D:
 			(target as McEntity).data["last_hit_from"] = (hit_v as Node3D).global_position
 		return 0.0
-	if atk is McEntity and is_instance_valid(atk) and target != null \
+	if is_instance_valid(atk) and atk is McEntity and target != null \
 			and is_instance_valid(target) and (atk as McEntity).def != null:
 		var aid: StringName = (atk as McEntity).def.id
 		if bool((atk as McEntity).data.get("burning", false)) \
@@ -680,7 +681,7 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 				and (target as McEntity).def != null \
 				and (target as McEntity).def.category == &"hostile":
 			(target as McEntity).knockback(Vector3(0, _GOLEM_KNOCK_UP, 0))
-	if _is_lightning(source) and target is McEntity and is_instance_valid(target) \
+	if _is_lightning(source) and is_instance_valid(target) and target is McEntity \
 			and (target as McEntity).def != null:
 		var tid: StringName = (target as McEntity).def.id
 		var shield := tid == _CREEPER_ID \
@@ -700,7 +701,7 @@ func _on_damage_amount(target, amount: float, source: Dictionary) -> float:
 		var mult: float = rule_cb.call(&"shell_damage_mult", 1.0) if rule_cb.is_valid() else 1.0
 		return amount * scale * mult
 	var out := amount * scale
-	if target is McEntity and is_instance_valid(target) \
+	if is_instance_valid(target) and target is McEntity \
 			and (target as McEntity).def != null \
 			and (target as McEntity).def.id == _WITCH_ID \
 			and source is Dictionary \
@@ -723,7 +724,8 @@ func _on_entity_drops(e: McEntity, ctx: Dictionary) -> Array:
 	var entries := _entity_loot_table(String(e.def.id))
 	var sheared := e.def.id == &"minecraft:sheep" \
 		and bool(e.data.get("sheared", false))
-	var by_player: bool = ctx.get("last_attacker") is McPlayer
+	var last: Variant = ctx.get("last_attacker")
+	var by_player: bool = is_instance_valid(last) and last is McPlayer
 	var looting := int(ctx.get("looting_level", 0))
 	var out: Array = []
 	for entry_v in entries:
@@ -943,6 +945,7 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 	if _is_lightning(source) and _convert_on_lightning(entity):
 		return
 	var attacker: Variant = source.get("attacker") if source is Dictionary else null
+	var atk: Node3D = attacker as Node3D if (is_instance_valid(attacker) and attacker is Node3D) else null
 	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	var rule_cb := Mc.hooks.get_hook(&"rule")
 	var revenge: int = int(rule_cb.call(&"revenge_duration_ticks", 400)) \
@@ -955,32 +958,30 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 	if bool(entity.data.get("tamed", false)):
 		var owner_v: Variant = entity.data.get("owner")
 		if owner_v is int:
-			owner_hit = attacker is Node3D and is_instance_valid(attacker) \
-				and (attacker as Node3D).get_instance_id() == int(owner_v)
+			owner_hit = atk != null and atk.get_instance_id() == int(owner_v)
 		elif (owner_v is String or owner_v is StringName) and String(owner_v) == "__player__":
-			owner_hit = attacker is McPlayer
+			owner_hit = atk is McPlayer
 		elif owner_v == null:
-			owner_hit = attacker is McPlayer
+			owner_hit = atk is McPlayer
 		else:
-			owner_hit = attacker == owner_v
-	if attacker is Node3D and is_instance_valid(attacker) and attacker != entity \
-			and not owner_hit:
-		entity.data["hurt_by"] = attacker
+			owner_hit = atk == owner_v
+	if atk != null and atk != entity and not owner_hit:
+		entity.data["hurt_by"] = atk
 	if entity.def.id == &"minecraft:enderman":
 		entity.data["angry"] = true
 		entity.data["tp_cd"] = 0
 	if entity.def.id == &"minecraft:wolf" and not owner_hit \
-			and (attacker is McPlayer or attacker is McEntity):
+			and (atk is McPlayer or atk is McEntity):
 		var radius: float = rule_cb.call(&"wolf_pack_radius", 0.0) if rule_cb.is_valid() else 0.0
 		if radius > 0.0:
 			for other_v in Mc.entities.overlap(entity.global_position, radius):
 				var other := other_v as McEntity
 				if other != null and other != entity and other.def != null \
 						and other.def.id == &"minecraft:wolf":
-					other.data["hurt_by"] = attacker
+					other.data["hurt_by"] = atk
 	if entity.def.id == &"minecraft:polar_bear" \
 			and bool(entity.data.get("baby", false)) \
-			and (attacker is McPlayer or attacker is McEntity):
+			and (atk is McPlayer or atk is McEntity):
 		var cub_r: float = rule_cb.call(&"polar_bear_cub_radius", 0.0) if rule_cb.is_valid() else 0.0
 		if cub_r > 0.0:
 			for bear_v in Mc.entities.overlap(entity.global_position, cub_r):
@@ -988,9 +989,8 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 				if bear != null and bear != entity and bear.def != null \
 						and bear.def.id == &"minecraft:polar_bear" \
 						and not bool(bear.data.get("baby", false)):
-					bear.data["hurt_by"] = attacker
-	if _ZOMBIE_CALL.has(entity.def.id) and attacker is Node3D \
-			and is_instance_valid(attacker as Node3D) and attacker != entity:
+					bear.data["hurt_by"] = atk
+	if _ZOMBIE_CALL.has(entity.def.id) and atk != null and atk != entity:
 		for ally_v in Mc.entities.overlap(entity.global_position, 16.0):
 			var ally := ally_v as McEntity
 			if ally == null or ally == entity or not is_instance_valid(ally):
@@ -999,8 +999,8 @@ func _on_entity_hurt(entity: McEntity, _amount: float, source: Variant) -> void:
 				continue
 			if ally.target() != null:
 				continue
-			ally.data["target"] = attacker
-	if attacker is McPlayer and is_instance_valid(attacker) and not owner_hit:
+			ally.data["target"] = atk
+	if atk is McPlayer and not owner_hit:
 		var prot: float = rule_cb.call(&"wolf_pack_radius", 16.0) if rule_cb.is_valid() else 16.0
 		if prot > 0.0:
 			for w_v in Mc.entities.overlap(entity.global_position, prot):
@@ -1122,7 +1122,7 @@ func _on_entity_died(entity: McEntity, _cause: StringName) -> void:
 	for i in n:
 		var off := Vector3(entity.rng.randf_range(-1.0, 1.0), 0.1, entity.rng.randf_range(-1.0, 1.0))
 		var payload := {}
-		if by is Node3D:
+		if is_instance_valid(by) and by is Node3D:
 			payload["hurt_by"] = by
 		Mc.entities.spawn(next, entity.global_position + off, payload)
 

@@ -51,7 +51,7 @@ func _player_in_water(p: Node3D) -> bool:
 
 func _pack(e: McEntity) -> void:
 	var v: Variant = e.data.get("hurt_by")
-	if not (v is Node3D) or not is_instance_valid(v as Node3D):
+	if not is_instance_valid(v) or not (v is Node3D):
 		return
 	var attacker := v as Node3D
 	if attacker == _last_attacker:

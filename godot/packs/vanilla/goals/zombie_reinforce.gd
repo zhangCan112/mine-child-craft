@@ -37,7 +37,7 @@ func _reinforce_tick(e: McEntity) -> void:
 	if e.rng.randf() >= CALL_CHANCE:
 		return
 	var caller_v: Variant = e.data.get("hurt_by")
-	if not (caller_v is Node3D) or not is_instance_valid(caller_v as Node3D):
+	if not is_instance_valid(caller_v) or not (caller_v is Node3D):
 		return
 	_call_allies(e, caller_v as Node3D)
 
