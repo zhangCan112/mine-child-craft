@@ -3140,3 +3140,61 @@ interface: 新增 static `use_sound`，其余私有。`static var _inst` 是运�
 `test_nav_doors_canopy_hazard.gd` 16 → 18 例：`test_villager_opens_spruce_door_but_an_iron_door_is_a_wall_to_him`（开门器开云杉门、不开铁门；村民的路径经过云杉门，另一个村民宁绕开着的云杉门也不穿铁门）、`test_closed_iron_door_leaves_no_path_when_it_is_the_only_way`（铁门是唯一的路时 nav 失败、`nav_finished(false)`）。`test_farming_placement.gd` 的门用例改断言朝向为玩家视线方向。`test_redstone_live.gd` 的按钮时长断言改成查表；`test_powered_rail_starts_still_cart_away_from_block` 的「越走越快」阈值从 7.9 改成 7.9 − 0.001（原阈值恰好压在标称值上，多套件同跑时得 7.89999866，差的是浮点累积噪声；它要抓的行为差异至少是一刻加速 0.06 的量级）。`test_m7_endgame_e2e.gd` 的图集方块数断言 186 → 227（多出的 41 块按类写进断言的分项）。`test_t3_zero_pack.gd` 零包缺省表多 10 个键。`test/mc-engine/godot-headless.test.js` 登记 `test_redstone_io.gd`（权重 9，走共用存档目录的 worker 0）。
 
 写这类用例的几条经验：(1) `_settle()` 之后要再 `_wait_quiet()`——区块就绪后的扫描会往红石队列里排进几百格石地板，动作之后三四刻内目标格可能还没重评；(2) 沙盒用例留下的玩家节点带着 Camera3D，会一直是视口的当前相机，音频池按它做距离剔除（32 格），后面用例里远处的 3D 发声整段被丢——`after_each` 要 `p.free()`；(3) `despawn` 是 `queue_free`，要让出一帧物理帧实体才算离场；(4) 红石线不能放在避雷针正上方（脚下不是实心方块，会被支撑检查拆掉）；(5) 新脚本要先跑一次 `--import` 才有 `.uid`，文件名必须是 `test_` 前缀；(6) 侦测器看的是 `obs - facing` 那一格、朝 `facing` 输出，摆场景时别摆反。
+
+## 增量模块说明（2026-12-21：感应类元件与比较器测量）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「感应类元件与比较器测量」一节。公开面：没有新的公开成员与钩子（`godot/api_registry.json` 多一条 `changes_wp11` 注记，T1 实测 M 195 / N 28 / D 56；T8 基线不动）；新增公开事件 `vibration`（engine-api §3.10）；新增 11 个 `rule` 键（engine-api §3.11 感应类元件与振动段），`redstone_tags` 的角色值可以是数组，`redstone_signal_strong` 多 `none` / `wire` 两个取值，`redstone_reactors` 的 `toggle` 模式多 `power_prop`；API 侧见 [engine-api](engine-api-v0.1.md) v0.1.36 行。vanilla 落值：标靶 8 刻、箭与三叉戟 20 刻；tripwire 回路最多 40 格、10 刻复查、10 刻脉冲；阳光探测器每 20 刻更新，晴 / 雨 / 雷三张曲线；幽匿感测体普通款 8 格、激活 30 刻、冷却 10 刻，校准款 16 格、10 / 10 刻；讲台 2 刻脉冲；振动频率表 21 个动作（引擎发 19 个、包报 2 个）；羊毛与地毯挡振动，潜行玩家频率 1–3 的动作不出声。口径出处见 [facts/redstone-vanilla-1.21.4](facts/redstone-vanilla-1.21.4.md) 的 FP12–FP19、FS2、FT18、FM14。
+
+### `godot/mc_engine/internal/vibrations.gd`（新，振动派发）
+
+职责: 订阅 `block_broken` / `block_edited` / `entity_hurt` / `entity_died` / `explosion` / `lightning_struck`，把它们折成动作名；static `emit(pos, kind, who, subject)` 是唯一出口：查 `vibration_frequencies` 取频率，`_quiet` 过两道筛（潜行玩家做 `vibration_sneak_quiet` 里的频率；方块动作所在的那一格、走路与落地时脚下那一格是 `vibration_occluders` 里的方块），通过后 `Mc.events.emit(&"vibration", [pos, freq, who])`。同种方块只改状态的编辑按属性变化折成四个动作：`open` 变了是 `block_open` / `block_close`，`powered` 或 `extended` 变了是 `block_activate` / `block_deactivate`。破坏方块时那一格已经是空气，所以 `_on_block_broken` 把被破坏方块的旧状态当 `subject` 传进去——羊毛被破坏后那一格不再是羊毛，不传的话它就会振动（Minecraft Wiki「Vibration」页：Sculk sensors are not able to detect the placing and breaking of wool）。容器界面的开关不在这里发：开着的界面在 HUD 手里，由红石运行期的 `_apply_viewers` 发（见下）。
+
+interface: 一个 static `emit(pos: Vector3i, kind: StringName, who: Node3D = null, subject: McBlockState = null) -> void`，其余私有。没有 `class_name`。
+
+依赖: `Mc.events`、`rule_defaults`、`redstone_engine._listed`、`world_topology`。
+
+可测性: `tests/unit/test_redstone_sensors.gd::test_vibration_event_is_emitted_by_engine_actions`（放置 13、破坏 12、放与破坏羊毛都不发、走路 1、潜行走路不发、拉杆 10 / 9、频率表清空后一次也不发）。
+
+禁止事项: 这个文件不得出现原版 id（`test/mc-engine/redstone-zero-content.test.js` 把它列进了清单）。包不能引用它（T2 / T8）：包侧的动作（讲台放书与翻页的 `block_change`、TNT 点燃的 `prime_fuse`）由包自己查频率表后直接发 `vibration` 事件，所以不经过 `_quiet` 的两道筛。
+
+### `godot/mc_engine/internal/redstone_engine.gd`（可测方块、标靶的导电口径）
+
+职责: `_rear_signal` 读比较器背后那一格的顺序：带库存的按容器满度；`redstone_measurable` 登记的按 `_measured`（`prop` 读属性——整数当强度、布尔真 = 15；`key` 读方块数据的键；`kind: page` 走 `lectern_signal`——只有一页 15，否则 ⌊1 + (页 − 1) ÷ (总页 − 1) × 14⌋，没有书 0）；实心方块已带电输出 15，否则 `_through_measure` 再往同一方向看一格（`far = rcell − facing`，那一格不是实心方块才读）。`_role_is` 与 `_is_signal` 走 `_raw_matches`，角色值可以是数组；`_is_signal` 按角色表缓存。`_own_strong` 认 `redstone_signal_strong` 的 `none` 与 `wire`：都不给任何方向强充能。`_conducts_target(def)` 认 `wire` 取值的满块（标靶）：它自己 `power` 为 0 而被别的红石供电时（`_fed_power`：强充能，或指向它的带电线），`_base_power` 把它当成带电的导体——激活相邻机关、不给线。`_source_power(pos, mp, wires = false)` 默认跳过 `wire` 取值的电源（标靶被击中时不给线），`_wire_seed` 传 `wires = true`。
+
+interface: 全部私有 static。
+
+依赖: 无新增。
+
+可测性: `test_comparator_reads_measurable_blocks_and_reads_through_a_solid_block`（蜂箱 5 → 2、隔着一个石块读箱子 1 → 2、炼药锅 2、末地传送门框架 15）、`test_lectern_reports_its_page_and_pulses_two_ticks_when_turned`、`test_target_emits_by_hit_distance_and_holds_twenty_ticks_for_arrows`、`test_target_powered_by_other_redstone_feeds_mechanisms_but_not_dust`。
+
+禁止事项: 比较器 `facing` 是输出方向，背后那一格是 `pos − facing`，隔块读是再往同一方向走一格；初稿写反了，用例在「隔着一个石块读箱子」上变红才发现。`_measured` 先于 `_through_measure`：中间那格自己登记在 `redstone_measurable` 里时读它自己。
+
+### `godot/mc_engine/internal/redstone_runtime.gd`（五类感应元件与振动接收）
+
+职责: `_classify` 多五类——`daylight`、`viewer`、`target`、`tripwire`、`sculk`，tripwire 钩另算 `hook`；`_validate_kinds` / `_enabled` 与 `_recompute_shapes` 同步。阳光探测器——`_daylight(pos, st, now)` 在刻数是 `update_ticks` 整倍数时 `_update_daylight`；`_daylight_power` 非倒置按 `curve` 指向的折线表取当前天气、当前时刻的表值，再按 ⌊表值 × 天光 ÷ 15⌋ 折算（天光 = `get_sky_light` ÷ `_world._cached_sky_factor()`），倒置 = 15 − 天光；static `use_toggle(pos, state) -> _invert` 翻转 `inverted_prop` 并立即更新。陷阱箱——HUD 每次开屏或关屏后经 static `set_viewers(entries)` 推来 `[格, 屏名]`：`_apply_viewers` 先对新开与新关的容器格发 `container_open` / `container_close` 振动（所有带界面的方块），再对 `redstone_viewers` 里的方块按打开人数写 `power`（`_viewer`），变了就 `wake_around` 并 `_notice_observers`；两份记忆分开——`_opened` 给振动，`_viewers` 给信号。标靶——static `projectile_strike(cell, at, who)` 先发 `projectile_land` 振动，再 `_target_hit`：`_target_strength` 按命中面上两轴里较大的到中心的偏移 d 给 max(1, ⌈15 × (1 − 2d)⌉)，`power` 属性与数据写入，计时种类 `target_off`，`long` 里的投射物用 `long_ticks`；`_target_watch` 每次求值时看「被别的红石供电」有没有变，变了才唤醒周围（否则相邻的灯不会被更新），自己 `power` 大于 0 时不看供电（否则它输出的 15 经指向它的线绕回来把自己点亮）。tripwire——`_tripwire(pos, st, now)` 每刻用 `boxes_for` 的盒子做 `intersect_shape`（实体、玩家、掉落物、投射物四层），碰到就 `_set_wire_power` 置 `powered` 并排 `tripwire` 计时；`_trip_recheck` 到点再看一次，没有实体就断电，所以激活时长是 `recheck_ticks` 的整倍数；`_hook` 看回路里的线有没有带电；`_trip_circuit` 从钩子沿 `facing` 走过 `wire` 直到另一个钩子；`_reshape_tripwire` 在放下或邻居变化后重算线的四向属性与钩子、线的 `attached`；`_trip_broken(pos, old_st, tool)` 在线被破坏时给两端的钩子 `_hook_pulse`（`pulse_ticks`），手持工具是剪刀时不脉冲；`_wake_hooks_of` 让线的变化到达钩子。幽匿感测体——`_init` 订阅 `vibration` → `_on_vibration`：对活动表里每个 `inactive` 的传感器判距离（不超过 `range`）、校准款的频率过滤（`filter` 为真时读 `facing` 那一侧的输入 s：s 大于 0 且 s 不等于频率就跳过）、遮挡（`_occluded`：`VolumeDDA` 从传感器中心走到振动源中心，路上有 `vibration_occluders` 里的方块即挡），通过的记进 `_vib_in`（到达刻 = 当前刻 + ⌊距离⌋，强度 = max(1, 15 − ⌊15 ÷ range × 距离⌋)）；`_tick_vibrations` 每刻把到期的交给 `_sculk_on`（写 `power` 与方块数据 `frequency`，`sculk_sensor_phase` 依次走 active → cooldown → inactive，计时种类 `sculk_off` / `sculk_cool`）。右键脉冲——static `use_pulse(pos, state) -> _use_pulse` 按 `redstone_use_pulses` 写 `power` 15 与 `prop`，计时种类 `use_off`。反应方——`_reactor` 的 `toggle` 分支先按供电写 `power_prop`（铜灯的 `powered`），再在上升沿翻转 `prop`。比较器——`_comparator` 输出变了就 `wake_around`（原来只在 0 与 15 之间翻转时唤醒，读到 1–14 的变化时后级的线不更新）。`on_edit(pos, old, new, tool = null)` 多收手持工具；`_fire` 多六种计时（`target_off` / `hook_off` / `tripwire` / `sculk_off` / `sculk_cool` / `use_off`，都随存档走）；`_play_sound` 多发 `note_block_play` 振动。
+
+interface: 新增四个 static 入口 `projectile_strike`、`set_viewers`、`use_pulse`、`use_toggle`（都在 internal 文件里，不计预算），其余私有。
+
+依赖: `Mc.events`（`vibration`）、`PhysicsDirectSpaceState3D.intersect_shape`、`VolumeDDA.traverse`、`Mc.weather.current`、`McWorld._cached_sky_factor()`、`Mc.items`（查手持工具的种类）。
+
+可测性: `tests/unit/test_redstone_sensors.gd` 13 例，见「测试资产」。
+
+禁止事项: 这个文件不得出现原版 id。信号在途的刻数是 ⌊距离⌋，用 `Mc.clock.tick_count` 算，不要用物理帧。标靶的 `power` 与「被供电」是两回事：前者是它自己发出来的，后者是别的红石给它的，混在一起会自激。
+
+### 接线（`public/mc_player.gd` · `mc_entity.gd` · `mc_hud.gd` · `mc_world.gd` · `player_audio.gd`）
+
+`mc_player.gd`：`_try_use` 在 `use_block` 钩子没消费时先试 `use_toggle`，再试 `use_sound`；`touch_lit` 之后、床与传送门之前先试 `use_pulse`（讲台翻页由包的钩子做，脉冲由引擎补上）。落地时发 `hit_ground`（带自己，潜行时被滤掉）；`mount` / `dismount` 发 `entity_mount` / `entity_dismount`。`mc_entity.gd`：`_projectile_hit` 先把被击中的那一格算出来（`cell`），调 `projectile_strike(cell, pos, self)`，再写 `hit_cell`；`launch` 射出投射物时报 `projectile_shoot`（`who` 取实体数据里的 `owner`——先 `is_instance_valid` 再 `is`，owner 可能是已释放的实例，`test_ai_combat_regression` 有一条用例专门留着已释放的 owner）；掉落物下落时记 `_fall_vy`，落地那一刻 `hit_ground`。`mc_hud.gd`：`_open_screen` 把界面 → 格子记进 `_screen_cells`（要在 `open()` 之前记，皮肤替换后把记录搬到真正打开的那个节点上）；`_emit_screens` 据此组 `[格, 屏名]` 调 `RedstoneRuntime.set_viewers`，并清掉已经不在栈里的界面。`mc_world.gd`：结算编辑时把手持工具一并交给 `on_edit`。`player_audio.gd`：`stepped` 多收 `who`，每一步发 `step`——不传玩家的话潜行静音永远不生效。
+
+### `godot/packs/vanilla/`（包侧）与 `godot/tools/`（烘焙）
+
+`m6_redstone.gd`：讲台 `_use_lectern`——手持书与笔或成书且讲台没有书：写方块数据 `book` / `page` / `pages`（成书的页数取物品数据 `pages`，缺省 1）、属性 `has_book` 置真、手里的书减一、报 `block_change` 振动；讲台有书：右键翻页（最后一页翻回第一页），报 `block_change`。包不能引用引擎的 `vibrations.gd`，所以 `_vibrate` 自己查 `rule("vibration_frequencies")` 后直接发 `vibration` 事件。`m3_behaviors.gd`：`_prime_tnt` 报 `prime_fuse`。`rules/rules.json`：11 个新键与各自的 `_source_*`；`redstone_tags.signal` 改成八个方块的数组；`redstone_signal_strong` 加标靶 `wire`、阳光探测器 `none`、陷阱箱与两种幽匿感测体 `down`、tripwire 钩 `attach`；`redstone_reactors` 加铜灯（`toggle`，`power_prop: powered`）；`redstone_nonconductors` 加铜灯；`block_shapes` 加 `daylight`（高 0.375）、`sensor`（底座加两片按 `sculk_sensor_phase` 挑的触须）、`sensor_calibrated`（底座加按 `facing` 挑的条纹面）、`tripwire_hook`（按 `facing` 预画的板、柄、钩三段）、`tripwire`（按四向连接挑的线段）。
+
+烘焙：`tools/bake-vanilla-blocks.mjs`（`SENSOR_BLOCKS` / `SENSOR_ITEMS`：标靶、阳光探测器、陷阱箱、铜灯、两种幽匿感测体、tripwire 钩、tripwire、铜块与紫水晶碎片、书与笔、成书；`PROPERTIES` 给 `water_cauldron` 加 `level`、讲台加 `has_book` / `powered`；`BLOCK_OVERRIDES` 定各自的碰撞盒——原版数据里 tripwire 钩与 tripwire 的碰撞形状是空的（与按钮、拉杆一样），没有可抄的；`ITEM_OVERRIDES` 让线放下成 tripwire；`SOUND_OVERRIDE`），`tools/bake-vanilla-recipes.mjs`（8 条新配方：标靶、阳光探测器、陷阱箱、铜块、铜灯、校准幽匿感测体、tripwire 钩、书与笔；普通幽匿感测体原版只能精准采集），`tools/bake-block-atlas.mjs`（新块排在末尾，旧槽位不动：500 → 536；陷阱箱的开屏图标取 `trapped.png` 合成）。方块 227 → 236、物品 345 → 356、配方 287 → 295。重跑方块烘焙会把 `bake-manifest.json` 整表重写，语言 / 声音 / 结构的 5 条指纹按磁盘内容补回（与前几票同一回事）。
+
+### 测试资产
+
+`test_redstone_sensors.gd`（新，13 例，全部走真实刻循环）：`test_sensor_blocks_items_and_recipes_are_registered`（八种新方块各带物品、紫水晶碎片 / 书与笔 / 成书三种物品、七条配方都在包里；陷阱箱 27 格开 chest 屏；铜灯点亮发光 15、幽匿感测体发光 1；钩子的碰撞盒贴附着块；阳光探测器高 3/8）、`test_target_emits_by_hit_distance_and_holds_twenty_ticks_for_arrows`（正中 15、箭 20 刻、贴着的线拿到 15、相邻的灯不亮、侦测器发脉冲；偏离 0.4 格 → 3；喷溅药水 8 刻归零）、`test_target_powered_by_other_redstone_feeds_mechanisms_but_not_dust`、`test_copper_bulb_toggles_on_each_rising_edge_and_reads_fifteen_when_lit`、`test_comparator_reads_measurable_blocks_and_reads_through_a_solid_block`、`test_lectern_reports_its_page_and_pulses_two_ticks_when_turned`（六组页码折算、翻页 2 刻脉冲、手持成书放上）、`test_daylight_detector_follows_time_weather_and_sky_and_inverts_on_use`（只在 20 的整倍数更新、正午 15、午夜 0、时刻 22800 晴 2、雨 12、雷 10、盖住后下降、右键倒置、没有曲线表输出 0）、`test_trapped_chest_powers_while_a_player_has_it_open`、`test_tripwire_hooks_power_while_an_entity_touches_the_line`（回路识别、钩子 15 且只强充能附着块、实体离开后 10 刻的整倍数断电、剪刀剪断不触发、破坏时 10 刻脉冲）、`test_sculk_sensor_hears_block_placement_with_distance_strength_and_cooldown`（3 格远 3 刻后到、距离 3 → 10、激活 30 刻、冷却 10 刻、激活期间的另一次振动被忽略、比较器读频率 13）、`test_sculk_sensor_range_strength_and_wool_occlusion`（8 格外收不到、8 格远下限 1、羊毛遮挡）、`test_calibrated_sculk_sensor_filters_by_its_input_side`（输入侧 15 时频率 13 被滤掉、频率 15 通过、激活 10 刻、断电后任何频率都收）、`test_vibration_event_is_emitted_by_engine_actions`。
+
+`test_t3_zero_pack.gd` 零包缺省表多 11 个键。`test_t4_trial_pack.gd::test_event_payload_types` 多一行 `vibration`（T4 要求 `EVENTS` 里每个事件都有一行类型化断言，新事件漏了就会在全量里变红）。`test_m7_endgame_e2e.gd` 的图集方块数断言 227 → 236（多出的 9 块写进分项）。`test_atlas_animations.gd` 的图集余量断言 500 → 400（按设计多了 36 槽，余 488）。`test/mc-engine/godot-headless.test.js` 登记 `test_redstone_sensors.gd`（权重 8；它不动共用存档目录，所以不在 `SHARED_USER_DIR` 里）。`test/mc-engine/t1-api-registry.test.js` 的事件名表加 `vibration`。`test/mc-engine/redstone-zero-content.test.js` 的文件清单加 `vibrations.gd`。
+
+写这类用例的几条经验：(1) 比较器读哪一格：引擎里 `facing` 是输出方向，背后那一格是 `pos − facing`——在 z = 9 读 z = 8 的方块要写 `facing: south`；(2) 拉杆 → 方块 → 比较器 → 线是三跳，动作之后至少过 4 刻再断言；(3) 阳光探测器要真实天光：`_begin()` 之后按 `test_light_incremental` 的做法重算高度图并跑一遍 `sky_apply` / `sky_spread`；(4) 箭与药水要在已加载的区块里生成（z 用 6.5，不是 63.5），命中直接调 `_projectile_hit`；模拟实体离开用 `collision_layer = 0`——改 `global_position` 不等物理帧不生效；(5) 校准款的用例里，拉杆断电自身的振动（频率 9）会先激活传感器，要等它 26 刻冷却完再摆下一次振动；(6) 陷阱箱开局第一次结算会写 `power` 0，断言「还没有数据」要用 0 而不是 −1；(7) 箭与药水的配方要按 9 格网格写。
