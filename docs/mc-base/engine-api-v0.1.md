@@ -208,7 +208,7 @@ func set_music(mood: StringName) -> void · func stop_music(fade := 1.0) -> void
 func play_voice(line_id: StringName) -> Signal · func set_volume(bus: StringName, linear: float) -> void  # 语音槽：Signal 发 "played" / "failed"，调用方自行降级为文字 · master | music | sfx | voice
 class_name McInput
 var is_touch: bool                                    # 当前设备档，按最近一次输入类型自动切换
-func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void  # 仅 _setup 期；touch_button → 出现在触屏皮肤动作栏
+func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void  # touch_button → 出现在触屏皮肤动作栏
 func is_pressed(action: StringName) -> bool · func just_pressed(action: StringName) -> bool  # 语义动作：move_forward/back/left/right · jump · sneak · sprint · attack · use · drop · inventory · hotbar_1…9 · pause · perspective · debug
 func look_delta() -> Vector2 · func move_vector() -> Vector2  # 视角增量 px（读走清零，唯一消费者 = McPlayer 每刻首帧 × rule look_sens；票 R2-01）· 移动向量（摇杆 / WASD 已归一，长度 ≤ 1）
 signal action_pressed(action: StringName) · signal action_released(action: StringName)
@@ -229,7 +229,7 @@ signal action_pressed(action: StringName) · signal action_released(action: Stri
 ### 3.10 McEvents — 事件总线（`Mc.events`）
 ```gdscript
 func on(event: StringName, handler: Callable) -> int · func once(event: StringName, handler: Callable) -> int  # 订阅，返回订阅 id
-func off(subscription_id: int) -> void · func off_all(owner: Object) -> void  # 退订 · `Mc.packs.unload` 时按包入口对象自动调用
+func off(subscription_id: int) -> void · func off_all(owner: Object) -> void  # 退订 · `Mc.packs.unload` 不代劳，包要在 `_teardown` 里对包入口对象自己调（见 §3.12）
 func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事件，名须带包前缀 `myth:round_won`
 ```
 | 事件 | 载荷 `args`（括号内为类型；T4 对每行做一次类型化断言——S-07） | 何时（都在 tick 内同步派发） |
@@ -250,12 +250,12 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | `layer_changed` · `advancement_earned` | `[from_layer: StringName, to_layer: StringName]` · `[player: McPlayer\|null, id: StringName]` | 多维度切换完成（M7-01）· 进度解锁（M7-03） |
 | `vibration` | `[pos: Vector3i, frequency: int, source: McEntity\|McPlayer\|null]` | 引擎里的一次动作发生时发 1 次（v0.1.36，票 WP-11）：`frequency` 是 `rule("vibration_frequencies")` 给这种动作定的频率（1–15，与比较器从幽匿感测体读到的数相同；表里没有的动作不发，频率表为空时一次也不发）。`pos` 是动作所在的那一格：方块动作取方块格，实体动作取实体所在格。`source` 是引起振动的实体或玩家，方块动作与环境事件为 null。潜行玩家的动作按 `rule("vibration_sneak_quiet")` 里列的频率不发；方块动作所针对的那一块方块（破坏时看被破坏的那一块）、走路与落地时脚下那一格是 `rule("vibration_occluders")` 里的方块时不发。引擎自己也监听它：`redstone_sculk_sensors` 里登记的方块在半径内、且传感器中心到振动源中心的连线没有被遮挡时，⌊距离⌋ 刻后激活（§3.11）。只读，改载荷不影响结果 |
 | `save_loaded` · `save_saved` · `pack_loaded` · `pack_unloaded` | `[slot]` / `[pack_id]` | 加载 / 写入完成 · 包装卸 |
-- **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`，或写在包 `_setup` 里靠 `off_all` 自动回收。
+- **订阅规则**：handler 里 `edit` 安全（延后到下一 tick）；不得修改载荷对象（`pos` / `state` / 栈快照；玩家 `inventory` 与实体 `data` **不属于载荷**，handler 可改——VanillaPack 据此在 `block_broken` 外做自己的扣减）；不得递归 emit 同名事件（深度 > 4 推送错误并丢弃）；handler 抛错 → 记录并继续派发，不断总线；订阅必须成对 `off`；包的订阅写在 `_teardown` 里对包入口对象 `off_all`，`Mc.packs.unload` 不会自动回收（见 §3.12）。
 - **不可做**：把事件当钩子用（事件不可改结果）；在 handler 里做重活（`tick` 事件 handler > 0.5 ms 应改用计划刻分片）。
 ### 3.11 McHooks — 策略钩子 / 规则点（`Mc.hooks`）
 ```gdscript
 func set_hook(hook: StringName, handler: Callable, priority := 0) -> int  # 返回句柄；优先级数字小者赢，同级后注册者赢
-func reset(handle: int) -> void                       # 撤回一次 set_hook；`Mc.packs.unload` 时按包自动撤回
+func reset(handle: int) -> void                       # 撤回一次 set_hook；`Mc.packs.unload` 不代劳，包要在 `_teardown` 里用句柄自己 `reset`（见 §3.12）
 func get_hook(hook: StringName) -> Callable             # 当前赢家（无 → 空 Callable），用来"在原版之上再包一层"——直接 .call（`invoke` 已删，S-18）
 ```
 | 钩子 | 签名 | 引擎缺省（零包） | VanillaPack 注册的 = 原版规则 |
@@ -269,7 +269,7 @@ func get_hook(hook: StringName) -> Callable             # 当前赢家（无 →
 | `entity_drops` | `(entity, ctx: Dictionary) -> Array[McStack]` | 按 `def.loot` 掷 | 掉落表 + 抢夺 + 最近伤害来源 |
 | `xp_reward` | `(source, ctx) -> int`（source = 实体 **或** `{block: pos, state}`） | 0 | 原版每怪经验 + 矿石经验（煤矿 0–2，方块破坏走 block 分支） |
 | `can_spawn` | `(def: McEntityDef, pos: Vector3, ctx) -> bool` | **false**（零包不刷怪） | 亮度（方块光 0 且有效天光 ≤ 7）/ 24–128 格 / 空间 / 类别上限 70·10·15·5 / 被动草地（阈值全查 `rule`） |
-| `can_edit` | `(kind: StringName, pos: Vector3i, state: McBlockState, player: McPlayer\|null) -> bool` | `true` | `true`；儿童包：禁放 TNT、禁拆家。`state` = `kind == "player_place"` 时为**将放置的新状态**，其余 kind 为**被替换的旧状态**（W5 修订 R2：此前第 3 参恒传旧状态、第 4 参误传 McBlockState）；`player` = `Mc.game.player`（无世界时 null） |
+| `can_edit` | `(kind: StringName, pos: Vector3i, state: McBlockState, player: McPlayer\|null) -> bool` | `true` | `true`。`state` = `kind == "player_place"` 时为**将放置的新状态**，其余 kind 为**被替换的旧状态**（W5 修订 R2：此前第 3 参恒传旧状态、第 4 参误传 McBlockState）；`player` = `Mc.game.player`（无世界时 null） |
 | `death_penalty` | `(player) -> Dictionary` | `{drop_inventory: true, xp: 1.0}` | 同缺省；儿童包 → `{false, 0.0}` |
 | `death_message` | `(player: McPlayer, cause: Dictionary) -> String` | `""`（不显示死因行） | 死亡屏绑定时取玩家 meta `death_cause` 调本钩子，返回值作为 `Cause` 行文本；`cause = {kind: StringName（致死一击的 source.kind）, attacker_id: StringName（攻击者实体 id；无攻击者 / 玩家 / 已释放为空串）, projectile: bool}`；`cause` 为空（非死亡路径开屏）时也调用，返回空串即隐藏该行。VanillaPack：按 kind 与攻击者给出中文第二人称句（如「你被僵尸杀死了」「你被骷髅射死了」「你被苦力怕炸死了」「你从高处摔了下来」「你淹死了」），文案住 `packs/vanilla/lang/zh_cn.po` 的 `death.message.*` 键 |
 | `break_group` | `(pos: Vector3i, state: McBlockState, cause: StringName) -> Array[Vector3i]` | `[]`（只少被破坏的那一格） | 「这一格正被破坏时，还有哪些格属于同一物件」（票 R3-05 整体性物件）。cause ∈ player_break / entity / explosion 时在结算处咨询；返回的成员格里当前非空气且已加载的，引擎先发 `block_group_broken`，再以同一 cause 逐格 `edit` 为空气——**掉落逐格照常**（各走一次 `block_drops`，工具沿用触发格的手持）；整件只扣一次耐久、一次疲劳、发一次 `block_broken`。成员格不再触发本钩子。VanillaPack：所有树种的树干原木（`trees_biomes.gd` 的 7 个树种：橡树 / 白桦 / 云杉 / 丛林树 / 金合欢 / 深色橡树 / 苍白橡树，经 `trees_biomes.tree_positions_for` + `tree_cells` 按 seed 重算；以及 plains 档 `trees_oak.gd` 的橡树）→ 该树当前仍是树干（树干位只认该树种原木）或树叶（树叶位只认该树种树叶）的格；按结构识别：树苗长出的橡树（`_grow_oak` 模板：树干高 4–6 + 模板树叶 ≥ 8 格，被换掉的原木/树叶格不随倒）与仙人掌 / 竹子（被砍格上下连续同种方块列，被换掉的格隔断列；`cause = entity` 的支撑脱落不扩张）；其余 `[]`。handler 须纯且快（不 `edit`） |
@@ -364,7 +364,7 @@ func _setup() -> void:
 	Mc.hooks.set_hook("exhaustion", func(_amount, _action, _player) -> float: return 0.0, -10)   # 整体关饥饿
 	Mc.hooks.set_hook("can_edit", func(kind, _pos, state, _player) -> bool: return state.def_id != "minecraft:tnt" if kind == "player_place" else true, -10)
 ```
-`unload("myth")` 时这三次 `set` 自动撤回、原版规则原样回来——不需要写任何清理代码。
+`unload("myth")` 时这三次 `set` 不会自动撤回：引擎只回滚登记表类注册（§3.12），包要在 `_teardown` 里用保存的句柄逐个 `reset`，原版规则才原样回来。
 ### 4.5 加一个熔炉式容器方块 + 改一个数值（R-01 / R-02 的活体证明：零脚本，TrialPack T4 必含）
 ```
 res://packs/myth/blocks/oven.tres        McBlockDef：id=myth:oven · hardness=3.5 · inventory_size=3 · screen=furnace · light_emission=0 · light_emission_lit=13 · render_kind=custom · variants=[{props:{lit:true}, scene:oven_lit.tscn}]
@@ -402,7 +402,7 @@ VanillaPack 的烧炼循环对**任何** `screen=furnace` 的容器方块生效�
 | T6 | 重入与纯度 | `block_edited` handler 里 `edit` 同一格 100 次 → 无递归无崩；钩子里 `edit` → 记录错误并回落缺省；同名事件递归 emit 深度 5 → 第 5 次丢弃并记录 | 总线 / 钩子契约被破坏 |
 | T7 | 热重载边界 | 运行中 `unload("trial")`：trial 方块渲染为占位、存档仍含原 id、该包计划刻被取消；再 `load` → 全部恢复。**实测口径（v0.1.8）**：卸包时该包 def 的存活实体一并 despawn（不留冻结实体），"def 缺失冻结不 tick"未实装（T4 ⑤ 断 def 摘除后 `spawn` 回 null + 再 load 恢复） | 卸载回滚不完整 |
 | T8 | 下划线第二接口棘轮（Node 静态，`test/mc-engine/t8-internal-seam.test.js`，基线 `tools/t8-baseline.json` 格式 v2） | 三桶各自只减不增：① `Mc.<模块>._私员` 直接 seam（public/app，48 处）；② **反射绕门** `Mc.<…>.get/set("_x")`（含 `Mc.game.player.get` 形态；public/app 2 处）；③ **参数式私有访问白名单 `param_seams`**（只扫 `mc_engine/internal/**`：对 `world|player|hud|entities|e|target|inp` 的 `_私员` 访问与 `.get("_x")` 形态须逐成员登记、带理由，9 文件 37 处——`light_engine._column_at` / `break_settlement._ensure_rng,_rng,_v,_exhaust` / `held_item._camera`〔反射〕/ `hud_hotbar` 与 `touch_controls` 的 `_inp()` 缝 / `hud_pause._skin_ids,_root` / `spawn_engine._columns`〔反射〕等；登记而已无命中 = 基线过期须下调）；packs 三规则 + 别名式（`var x := Mc.<svc>; x._y`）零容忍。红自证：seam / 反射 / 参数式 / 别名式 / 白名单外各一夹具必红。已知盲区：别名式在引擎树暂不棘轮（实测 4 处均为 W9 在改文件，W11-02 登记） | 任一 bucket 被推高 / packs 任一命中 / `param_seams` 出现未登记成员或过期条目 |
-| T9 | 注释禁令 + 结构约定（Node 静态，票 R3-04；`no-comments.test.js` / `no-comments-self.test.js` / `strip-js-self.test.js` / `module-structure.test.js`） | 自写代码零注释——范围 `godot/{app,mc_engine,packs,tests,tools}` + `test/mc-engine`（gd / gdshader / js / mjs，2026-12-10 全部清零，共 296 文件）；唯一例外 = 给工具看的指令行（`# gdlint…` / `// eslint-disable…`）；不扫 addons / .cache / export（导出产物）/ 旧网页版 `js/`。JS 一路走词法级（正则字面量 / 嵌套模板 / 除号判定；stripper 与 checker 同一套）。**T2 / T3 的豁免不再写行内标记**：T3 数值在 `t3_numbers.json file_allow` 即放行，T2 按行文本精确匹配 `t2-allow.json` 的 `lines` 段；两表登记了却无命中 = 基线过期须删。结构约定替代原「模块头五要素」：① class_name↔文件名 ② public 全有 class_name（例外 mc.gd）③ internal 零 class_name ④ 引擎零墙钟（例外表 frame_scheduler / mesh_gen_bridge）⑤ HUD 零帧回调（例外 hud_screen）。原模块头 / 门禁头的职责与取舍归档在 `docs/mc-base/engine-modules.md` 与 `quality-gates.md` | 已清零范围出现注释 / T2·T3 基线陈旧 / 结构约定违反 / 例外表积陈旧项 |
+| T9 | 注释禁令 + 结构约定（Node 静态，票 R3-04；`no-comments.test.js` / `no-comments-self.test.js` / `strip-js-self.test.js` / `module-structure.test.js`） | 自写代码零注释——范围 `godot/{app,mc_engine,packs,tests,tools}` + `test/mc-engine`（gd / gdshader / js / mjs，2026-12-10 全部清零，共 296 文件）；唯一例外 = 给工具看的指令行（`# gdlint…` / `// eslint-disable…`）；不扫 addons / .cache / export（导出产物）/ 旧网页版 `js/`。JS 一路走词法级（正则字面量 / 嵌套模板 / 除号判定；stripper 与 checker 同一套）。**T2 / T3 的豁免不再写行内标记**：T3 数值在 `t3_numbers.json file_allow` 即放行，T2 按行文本精确匹配 `t2-allow.json` 的 `lines` 段；两表登记了却无命中 = 基线过期须删。结构约定替代原「模块头五要素」：① class_name↔文件名 ② public 全有 class_name（例外 mc.gd）③ internal 零 class_name ④ 引擎零墙钟（例外表 frame_scheduler / mesh_gen_bridge）⑤ HUD 零帧回调（无例外）。原模块头 / 门禁头的职责与取舍归档在 `docs/mc-base/engine-modules.md` 与 `quality-gates.md` | 已清零范围出现注释 / T2·T3 基线陈旧 / 结构约定违反 / 例外表积陈旧项 |
 | T10 | 事件订阅签名（GUT，票 R3-04；`tests/unit/test_event_subscriptions.gd`） | GDScript `Callable.callv` 对参数类型不匹配**静默不调用**（无报错无 warning）——handler 写错签名 = 永远不执行。两层：arity（`Callable.get_argument_count()` ≥ 本表 §3.10 载荷个数，遍历 `Mc.events._subs`）+ 行为（真实载荷实弹派发；含「个数对、类型错 ⇒ 静默跳过」实证）。发现背景：VanillaPack `_on_entity_spawned` 写成 `func(payload: Array)` 收 `[entity: McEntity]`，自 W9-02 起从未执行（幼年北极熊 600 次 spawn 出现 0 次，修复后 135 次） | 任一订阅少参 / 关键事件 handler 收不到 / 幼年北极熊出现率异常 |
 
 TrialPack 永久住在仓库里，作为"第三层最小样例"（P3 可检验指标 ②）——它坏了就意味着某次引擎改动破坏了第三层的搭积木能力。
