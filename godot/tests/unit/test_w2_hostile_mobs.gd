@@ -530,6 +530,7 @@ func test_witch_self_drink_tactical_potions_and_magic_resist() -> void:
 	guard = 0
 	while guard < 220 and potions.size() < 3:
 		await FX.push_ticks(self, 1)
+		p2.teleport(Vector3(12.0, 0.1, 4.5))
 		guard += 1
 		if is_instance_valid(p2) and p2.health < 20.0:
 			dmg_seen = true

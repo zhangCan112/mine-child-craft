@@ -231,6 +231,17 @@ func test_flint_sets_fire_on_stone_top() -> void:
 	assert_false(use_item.call(p, Mc.items.stack(&"minecraft:flint_and_steel", 1),
 		_top_hit(Vector3i(12, 0, 4))), "火已占格 → 再点失败")
 
+func test_creative_flint_sets_fire_without_wear() -> void:
+	var p := _player_ready()
+	Mc.events.emit(&"mc:set_gamemode", [p, &"creative"])
+	_set_block(Vector3i(12, 0, 4), &"minecraft:stone")
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:flint_and_steel", 1))
+	var use_item := Mc.hooks.get_hook(&"use_item")
+	assert_true(use_item.call(p, p.inventory.get_slot(0), _top_hit(Vector3i(12, 0, 4))),
+		"打火石生火消费本次使用")
+	assert_eq(Mc.world.get_block(Vector3i(12, 1, 4)).def_id, &"minecraft:fire", "石顶放上火")
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 0, "创造模式打火石不磨损")
+
 func test_bucket_scoop_and_pour() -> void:
 	var p := _player_ready()
 	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:water_bucket", 1))

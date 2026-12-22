@@ -145,6 +145,14 @@ func test_iron_armor_formula_and_durability() -> void:
 	for i in range(ARMOR_FIRST, ARMOR_FIRST + 4):
 		assert_eq(int(p.inventory.get_slot(i).data.get("damage", 0)), 2, "物理伤再各扣 1 耐久")
 
+func test_fall_damage_bypasses_armor_and_wears_nothing() -> void:
+	_player_at(Vector3(4.5, 0.1, 4.5))
+	_equip_iron()
+	assert_true(p.damage(10.0, {"kind": &"fall"}), "摔落受击返回 true")
+	assert_almost_eq(20.0 - float(p.health), 10.0, 0.001, "摔落不吃护甲：15 防铁甲下仍全额 10")
+	for i in range(ARMOR_FIRST, ARMOR_FIRST + 4):
+		assert_eq(int(p.inventory.get_slot(i).data.get("damage", 0)), 0, "摔落不磨损护甲：%d" % i)
+
 func test_diamond_toughness_and_protection_epf() -> void:
 	_player_at(Vector3(4.5, 0.1, 4.5))
 	_equip_diamond({"enchants": {"protection": 3}})

@@ -60,6 +60,7 @@ func test_melee() -> void:
 		guard += 1
 	assert_true(p.health <= 17.5, "20 tick 内近战命中（玩家 20 → %f，%d tick）" % [p.health, guard])
 	await FX.push_ticks(self, 2)
+	p.teleport(Vector3(4.5, 0.1, 4.5))
 	assert_almost_eq(p.health, 17.0, 0.001, "玩家 20 → 17（mob_attack[zombie] = 3）")
 	assert_true(e.global_position.distance_to(p.global_position) < d0, "实体已逼近玩家")
 	e.data.erase("target")
@@ -235,6 +236,7 @@ func test_ram() -> void:
 	dir.y = 0
 	p.teleport(e.global_position + dir.normalized() * 0.5)
 	await FX.push_ticks(self, 1)
+	p.teleport(e.global_position + dir.normalized() * 0.5)
 	g.tick(e)
 	assert_eq(int(e.data.get(&"cd_ram", 0)), g.cooldown, "命中后 cd_ram == cooldown")
 	assert_false(g.can_start(e), "冷却内 can_start false")

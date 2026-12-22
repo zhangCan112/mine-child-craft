@@ -118,6 +118,7 @@ var _eat_slot: int = -1
 var _eat_id: StringName = &""
 var _use_charge_ticks: int = 0
 var _use_charge_slot: int = -1
+var _use_consumed: bool = false
 var _drown_timer: int = 0
 var _dead: bool = false
 var _game_mode: StringName = &"survival"
@@ -920,9 +921,10 @@ func damage(amount: float, source: Dictionary) -> bool:
 			epf += int(stats["feather"]) * int(Rule.value(&"enchant_feather_falling_epf"))
 		amount = _EquipCombat.reduce_damage(amount, float(stats["defense"]),
 			float(stats["toughness"]), epf, kind)
-		var wear := maxi(1, int(amount / 4))
-		for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
-			_hurt_stack(i, wear)
+		if not _EquipCombat.skips_armor(kind):
+			var wear := maxi(1, int(amount / 4))
+			for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
+				_hurt_stack(i, wear)
 	if _resist_applies(kind):
 		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
 	amount = _absorb(amount)
@@ -940,6 +942,11 @@ func damage(amount: float, source: Dictionary) -> bool:
 	_health = clampf(_health - amount, 0, 20)
 	if _health < hp_before:
 		_audio.hurt(global_position)
+	if is_instance_valid(attacker_v) and attacker_v is Node3D:
+		var kb_v: Variant = source.get("knockback")
+		knockback(kb_v if kb_v is Vector3 else _Combat.knockback_vec(
+			global_position - (attacker_v as Node3D).global_position,
+			Rule.value(&"knockback"), 0.0))
 	if _eat_left > 0:
 		_eat_left = 0
 	_exhaust(StringName("damage:" + String(source.get("kind", &""))))
@@ -961,7 +968,10 @@ func _absorb(amount: float) -> float:
 
 func _die(source: Dictionary) -> void:
 	_dead = true
+	dismount()
 	_eat_left = 0
+	_use_charge_ticks = 0
+	_use_charge_slot = -1
 	_shield_blocking = false
 	_v = Vector3.ZERO
 	velocity = Vector3.ZERO
@@ -1212,6 +1222,8 @@ func _shield_up() -> bool:
 	return Mc.input != null and Mc.input.is_pressed(&"use")
 
 func _hurt_stack(slot: int, n: int) -> void:
+	if _game_mode == &"creative":
+		return
 	var stack := inventory.get_slot(slot)
 	if stack.is_empty() or not Mc.items.has(stack.item_id):
 		return
@@ -1504,13 +1516,13 @@ func _gameplay_tick() -> void:
 	else:
 		_effects_tick()
 	_hotbar_tick()
-	_eat_tick()
+	var use := _just_pressed(&"use") and _eat_left == 0
+	_eat_tick(not use)
 	_charge_tick()
 	if Mc.world == null or _miner == null:
 		return
 	var attack_just := _just_pressed(&"attack")
 	var held := Mc.input != null and (Mc.input.is_pressed(&"attack") or attack_just)
-	var use := _just_pressed(&"use") and _eat_left == 0
 	if not held and not use:
 		_miner.step(null, false, McStack.new(), {}, Mc.hooks)
 		_crack.hide_overlay()
@@ -1541,7 +1553,10 @@ func _gameplay_tick() -> void:
 					_audio.mine(mine_hit.block, int(res.get("elapsed", 0)),
 						int(res.get("total", 0)), mine_hit.block_pos)
 	if use:
-		_try_use(hit)
+		if _try_use(hit):
+			_use_consumed = true
+		else:
+			_eat_tick(true)
 
 func _view_tick() -> void:
 	if _just_pressed(&"perspective"):
@@ -1566,7 +1581,7 @@ func _creative_break(hit: McRayHit) -> void:
 	_miner.cooldown = int(Rule.value(&"block_break_cooldown_ticks"))
 	_break_block(hit)
 
-func _eat_tick() -> void:
+func _eat_tick(allow_start := true) -> void:
 	if Mc.input == null:
 		return
 	var estack := inventory.get_slot(selected_slot)
@@ -1576,7 +1591,10 @@ func _eat_tick() -> void:
 	var is_food := edef != null and edef.food != Vector2.ZERO
 	var potion := _is_potion(estack)
 	var can_eat := (is_food and hunger < 20) or potion
-	if _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat:
+	if not Mc.input.is_pressed(&"use"):
+		_use_consumed = false
+	if allow_start and _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat \
+			and not _use_consumed:
 		var ticks := int(Rule.value(&"eat_ticks"))
 		if ticks > 0:
 			_eat_left = ticks

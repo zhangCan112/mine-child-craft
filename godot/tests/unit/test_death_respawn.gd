@@ -312,6 +312,39 @@ func test_keep_inventory_death_keeps_items_and_drops_nothing() -> void:
 	for id: StringName in ids:
 		assert_eq(p.inventory.count_of(id), 1, "重生后：背包仍在：" + String(id))
 
+func test_death_mid_draw_fires_no_arrow_on_respawn() -> void:
+	_hook_h = FX.push_rules({"keep_inventory": true})
+	var p := _simple_world()
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:bow", 1))
+	p.inventory.set_slot(1, Mc.items.stack(&"minecraft:arrow", 3))
+	p.selected_slot = 0
+	Input.action_press(&"mc_use")
+	await _frames(10)
+	_kill(p, "拉弓中")
+	Input.action_release(&"mc_use")
+	await _frames(2)
+	p.request_respawn()
+	await _frames(4)
+	var arrows := 0
+	for e in Mc.entities.all():
+		if e.def != null and e.def.id == &"minecraft:arrow":
+			arrows += 1
+	assert_eq(arrows, 0, "重生后不凭空射箭")
+	assert_eq(p.inventory.get_slot(1).count, 3, "箭未消耗")
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 0, "弓未磨损")
+
+func test_death_while_riding_releases_mount() -> void:
+	var p := _simple_world()
+	var horse: McEntity = Mc.entities.spawn(&"minecraft:horse", Vector3(4.5, 0.1, 6.5))
+	assert_true(horse != null and p.mount(horse), "上马前置")
+	_kill(p, "骑乘中")
+	assert_false(is_instance_valid(horse.data.get("rider")), "死亡当刻即离开坐骑")
+	p.request_respawn()
+	await _frames(3)
+	assert_eq(p.vehicle, null, "重生后不在坐骑上")
+	assert_false(is_instance_valid(horse.data.get("rider")), "坐骑不再牵着玩家")
+	assert_lt(p.global_position.distance_to(Mc.world.spawn_point), 0.5, "重生后停在出生点，不被坐骑吸回")
+
 func test_player_killed_mid_tick_picks_up_nothing_later_in_same_tick() -> void:
 	var ok: bool = await _start_world({"seed": 1, "view_radius": 2, "ready_radius": 2})
 	assert_true(ok, "start_world 前置")

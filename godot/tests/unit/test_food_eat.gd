@@ -103,6 +103,33 @@ func test_release_at_20_cancels() -> void:
 	assert_eq(p.hunger, 14, "再按从 32 重计 → 完成")
 	assert_eq(int(p.inventory.get_slot(0).count), 2, "完成扣 1")
 
+func test_use_on_chest_beats_eating() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 10
+	_give(APPLE)
+	var chest := Vector3i(6, 1, 4)
+	assert_true(Mc.world.edit(chest, Mc.blocks.state(&"minecraft:chest"), &"generation"), "放箱子")
+	var hit := p.look_target()
+	assert_true(hit.hit_kind == &"block" and hit.block_pos == chest, "前置：注视命中箱子")
+	Input.action_press(&"mc_use")
+	await _ticks(5)
+	var top: Control = null if Mc.hud._stack.is_empty() else Mc.hud._stack.back()
+	assert_true(top != null and top.screen_id == &"chest", "对着箱子按 use：箱子屏打开")
+	assert_eq(int(p.get("_eat_left")), 0, "对着箱子：进食进度不动")
+	assert_eq(int(p.inventory.get_slot(0).count), 3, "苹果未消耗")
+	Input.action_release(&"mc_use")
+
+func test_use_on_empty_air_still_eats() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 10
+	_give(APPLE)
+	assert_true(p.look_target().hit_kind == &"none", "前置：注视空地")
+	Input.action_press(&"mc_use")
+	await _ticks(3)
+	assert_gt(int(p.get("_eat_left")), 0, "对着空地：进食照常开始")
+	assert_true(Mc.hud._stack.is_empty(), "空地不开屏")
+	Input.action_release(&"mc_use")
+
 func test_full_hunger_no_eat() -> void:
 	var p := _player_at(Vector3(4.5, 0, 4.5))
 	p.hunger = 20

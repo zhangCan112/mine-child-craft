@@ -260,6 +260,8 @@ static func _swap(player: McPlayer, stack: McStack, next_id: StringName) -> void
 static func _wear_tool(player: McPlayer, tool: McStack) -> void:
 	if player == null or tool == null or tool.is_empty() or not Mc.items.has(tool.item_id):
 		return
+	if String(player.get_meta(&"game_mode", "")) == "creative":
+		return
 	var idef := Mc.items.get_def(tool.item_id)
 	if idef == null or idef.durability <= 0:
 		return

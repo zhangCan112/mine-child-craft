@@ -101,6 +101,7 @@ func test_zombie_chase() -> void:
 	guard = 0
 	while guard < 250 and drops.size() < 6:
 		await FX.push_ticks(self, 1)
+		p.teleport(Vector3(10.5, 0.1, 8.5))
 		guard += 1
 	assert_true(drops.size() >= 6, "6 次伤害跳变（实测 %d，%d tick）" % [drops.size(), guard])
 	var bad := 0
@@ -130,6 +131,7 @@ func test_skeleton_keep_dist() -> void:
 	var dot_checked := false
 	while guard < 140 and (spawned.size() < 2 or not dot_checked):
 		await FX.push_ticks(self, 1)
+		p.teleport(Vector3(15.5, 0.1, 8.5))
 		guard += 1
 		if not dot_checked and spawned.size() >= 1:
 			var a0 := spawned[0] as McEntity
@@ -163,6 +165,7 @@ func test_arrow_stats() -> void:
 		while wg < 16 and int(p.get("_invuln")) != 0:
 			await FX.push_ticks(self, 1)
 			wg += 1
+		p.teleport(Vector3(10.5, 0.1, 8.5))
 		var snap := p.health
 		var a := Mc.entities.spawn(&"minecraft:arrow", Vector3(0.5, 1.4, 8.5),
 				{"owner": sk, "damage": g._dmg(sk)})

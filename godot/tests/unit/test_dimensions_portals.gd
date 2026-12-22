@@ -260,6 +260,25 @@ func test_flint_ignites_portal_and_broken_frame_cascades() -> void:
 				"拆掉上边框：门块级联消失 %d,%d" % [x, y])
 	assert_eq(Mc.world.get_block(Vector3i(11, 64, 0)).def_id, &"minecraft:obsidian", "余下框块不受影响")
 
+func test_creative_portal_ignite_wears_no_durability() -> void:
+	Mc.world._begin(SEED)
+	for c in [Vector2i(0, 0), Vector2i(1, 0)]:
+		_empty_chunk(c.x, c.y)
+	_build_frame_x(9, 64, 4, 5, 0)
+	var p := FX.make_player(self, Vector3(8.5, 66, 3.5))
+	Mc.events.emit(&"mc:set_gamemode", [p, &"creative"])
+	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:flint_and_steel", 1))
+	var hit := McRayHit.new()
+	hit.hit_kind = &"block"
+	hit.block_pos = Vector3i(9, 65, 0)
+	hit.block = Mc.world.get_block(hit.block_pos)
+	hit.normal = Vector3(1, 0, 0)
+	hit.position = _mid(hit.block_pos) + Vector3(0, 0.5, 0)
+	assert_true(p._try_use(hit), "打火石点框内侧：点火消费本次使用")
+	assert_eq(Mc.world.get_block(Vector3i(10, 65, 0)).def_id, PORTAL, "框内填下界传送门")
+	assert_eq(int(p.inventory.get_slot(p.selected_slot).data.get("damage", 0)), 0,
+		"创造模式点火不磨损打火石")
+
 func test_ender_eye_hook_fills_end_portal() -> void:
 	Mc.world._begin(SEED)
 	_empty_chunk(0, 0)

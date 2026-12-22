@@ -261,14 +261,14 @@ func test_feather_falling_softens_fall_damage() -> void:
 	p.inventory.set_slot(BOOTS_SLOT, boots)
 	p.damage(10.0, {"kind": &"fall"})
 	var plain := 20.0 - p.health
-	assert_almost_eq(plain, 9.84, 0.01, "铁靴 2 防御：10 × (1 − 0.4/25)")
+	assert_almost_eq(plain, 10.0, 0.01, "摔落不吃铁靴 2 防：全额 10")
 	p.heal(20.0)
 	p.set("_invuln", 0)
 	boots.data["enchants"] = {"feather_falling": 4}
 	p.inventory.set_slot(BOOTS_SLOT, boots)
 	p.damage(10.0, {"kind": &"fall"})
 	var soft := 20.0 - p.health
-	assert_almost_eq(soft, 9.84 * (1.0 - 12.0 / 25.0), 0.01, "摔落缓冲 IV：EPF 12 → 再 ×0.52")
+	assert_almost_eq(soft, 10.0 * (1.0 - 12.0 / 25.0), 0.01, "摔落缓冲 IV：EPF 12 → 10 × 0.52")
 
 func test_efficiency_silk_touch_and_fortune() -> void:
 	var bcb := Mc.hooks.get_hook(&"break_ticks")

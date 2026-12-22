@@ -180,6 +180,21 @@ func test_knockback() -> void:
 	assert_almost_eq(vxz.length(), 0.9, 0.01, "疾跑命中水平 0.9（实测 %f）" % vxz.length())
 	assert_false(bool(p.get("_sprint")), "疾跑命中 → _sprint 清")
 
+func test_mob_hit_knocks_player_back() -> void:
+	var zs := _zombie()
+	if zs == null:
+		return
+	await _reset_fight(zs)
+	var z0 := p.global_position.z
+	assert_true(p.damage(3.0, {"kind": &"attack", "attacker": zs}), "怪物近战打中玩家")
+	var pv := p.get("_v") as Vector3
+	var vxz := Vector2(pv.x, pv.z)
+	assert_almost_eq(vxz.length(), 0.4, 0.01, "玩家被击退水平分量 0.4（实测 %f）" % vxz.length())
+	assert_true(vxz.y > 0.0, "击退方向远离怪物（+Z）")
+	for i in range(3):
+		await get_tree().physics_frame
+	assert_gt(p.global_position.z - z0, 0.02, "玩家实际被推离怪物")
+
 func test_crit() -> void:
 	var zs := _zombie()
 	if zs == null:

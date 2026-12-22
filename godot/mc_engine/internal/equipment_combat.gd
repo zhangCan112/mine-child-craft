@@ -5,6 +5,7 @@ const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _ARMOR_FIRST := 16 * 2 + 4
 const _BOOTS_INDEX := 4 - 1
 const _BYPASS: Array[StringName] = [&"void", &"starvation", &"drowning", &"in_wall", &"magic"]
+const _NO_ARMOR: Array[StringName] = [&"fall"]
 
 static func armor_stats(inv: McInventory) -> Dictionary:
 	var defense := float(0)
@@ -33,12 +34,17 @@ static func armor_stats(inv: McInventory) -> Dictionary:
 static func kind_bypasses(kind: StringName) -> bool:
 	return _BYPASS.has(kind)
 
+static func skips_armor(kind: StringName) -> bool:
+	return _NO_ARMOR.has(kind)
+
 static func reduce_damage(amount: float, defense: float, toughness: float, epf: int,
 		kind: StringName) -> float:
 	if _BYPASS.has(kind):
 		return amount
-	var eff := clampf(defense - amount / (2 + toughness / 4), defense / float(4 + 1), 20)
-	var after_armor := amount * (1.0 - eff / float(20 + 4 + 1))
+	var after_armor := amount
+	if not _NO_ARMOR.has(kind):
+		var eff := clampf(defense - amount / (2 + toughness / 4), defense / float(4 + 1), 20)
+		after_armor = amount * (1.0 - eff / float(20 + 4 + 1))
 	var epf_cap := mini(epf, 20)
 	return after_armor * (1.0 - float(epf_cap) / float(20 + 4 + 1))
 

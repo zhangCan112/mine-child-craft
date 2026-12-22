@@ -180,6 +180,13 @@ func test_hoe_tills_soil_with_moisture_and_wears() -> void:
 		p, _held(), Callable()), "锄泥土")
 	assert_eq(_prop(Vector3i(4, -1, 6), &"moisture"), str(WET), "水源 3 格内 → 耕地满水")
 
+func test_creative_hoe_tills_without_wear() -> void:
+	Mc.events.emit(&"mc:set_gamemode", [p, &"creative"])
+	var hoe := _slot(HOE)
+	assert_true(_M5.on_use_block(SOIL, Mc.world.get_block(SOIL), p, hoe, Callable()), "锄头右键草地")
+	assert_eq(Mc.world.get_block(SOIL).def_id, FARMLAND, "草地 → 耕地")
+	assert_eq(int(_held().data.get("damage", 0)), 0, "创造模式锄地不磨损锄头")
+
 func test_seeds_need_farmland_and_bone_meal_grows() -> void:
 	_slot(SEEDS, 8)
 	assert_false(p._try_place(_hit(SOIL)), "草地上播不了种")

@@ -802,6 +802,7 @@ func test_08_food_eat() -> void:
 	assert_eq(_p.hunger, 10, "饥饿置 10")
 	if not await _select(COOKED):
 		return
+	_face_point(_p.eye_pos() + Vector3(0, 6, 0))
 	var sat0 := _p.saturation
 	Input.action_press(&"mc_use")
 	await _ticks(33)
