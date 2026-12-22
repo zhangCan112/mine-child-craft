@@ -2,6 +2,7 @@ extends GutTest
 
 const VANILLA := "res://packs/vanilla"
 const BASEMENT := "res://packs/basement"
+const SLOT: int = 1001
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 
@@ -41,7 +42,7 @@ func test_load_wraps_vanilla_without_taking_over() -> void:
 
 func test_session_toggles_rules() -> void:
 	assert_true(Mc.packs.load(BASEMENT))
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	assert_eq(String(_rule(&"worldgen_profile", "")), "basement", "会话期剖面 = basement")
 	assert_eq(bool(_rule(&"do_daylight_cycle", true)), false, "会话期昼夜停走")
 	assert_eq(bool(_rule(&"do_weather_cycle", true)), false, "会话期天气停变")
@@ -54,7 +55,7 @@ func test_session_toggles_rules() -> void:
 
 func test_rule_wrapper_keeps_vanilla_layer_branch() -> void:
 	assert_true(Mc.packs.load(BASEMENT))
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	Mc.world._layer = &"nether"
 	assert_eq(String(_rule(&"worldgen_profile", "")), "nether", "下界仍由 vanilla 分支返回层名")
 	Mc.world._layer = &"the_end"
@@ -69,7 +70,7 @@ func test_generators_filtered_by_session() -> void:
 	assert_gt(before.size(), 2, "会话外是 vanilla 的生成器")
 	for e_v: Variant in before:
 		assert_ne(String((e_v[0] as RefCounted).get_meta(&"profile", "")), "basement", "会话外没有本包生成器")
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	var gens: Array = Mc.world._sorted_generators()
 	assert_eq(gens.size(), 2, "会话期只剩本包两个生成器（实际 %d）" % gens.size())
 	if gens.size() == 2:
@@ -85,7 +86,7 @@ func test_can_edit_blocks_below_floor_only_in_session() -> void:
 	_put_test_column()
 	var air := McBlockState.new()
 	var stone := Mc.blocks.state(&"minecraft:stone")
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	assert_false(Mc.world.edit(Vector3i(4, 0, 4), air, &"player_break"), "y=0 基岩挖不动")
 	assert_false(Mc.world.edit(Vector3i(4, -5, 4), stone, &"player_place"), "y<0 放不了")
 	assert_true(Mc.world.edit(Vector3i(4, 1, 4), air, &"player_break"), "y=1 可挖")
@@ -105,7 +106,7 @@ func test_can_spawn_denies_only_in_session() -> void:
 	var cb := Mc.hooks.get_hook(&"can_spawn")
 	assert_true(cb.is_valid())
 	assert_true(bool(cb.call(def, Vector3(0.5, 63, 0.5), ctx)), "会话外 vanilla：猪可生成在草地上")
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	assert_false(bool(cb.call(def, Vector3(0.5, 63, 0.5), ctx)), "会话期一律 false")
 	Mc.events.emit(&"basement:session_end", [])
 	assert_true(bool(cb.call(def, Vector3(0.5, 63, 0.5), ctx)), "会话结束恢复 vanilla 判定")
@@ -117,7 +118,7 @@ func test_unload_resets_hooks_subs_and_generators() -> void:
 	assert_true(Mc.packs.load(BASEMENT))
 	var entry: Variant = Mc.packs._entries.get(&"basement")
 	assert_not_null(entry)
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	assert_true(Mc.packs.unload(&"basement"), "卸包")
 	assert_false(Mc.packs.has(&"basement"))
 	assert_true(Mc.hooks.get_hook(&"rule") == vanilla_rule, "rule 回到 vanilla")
@@ -127,7 +128,6 @@ func test_unload_resets_hooks_subs_and_generators() -> void:
 	if entry == null:
 		return
 	assert_false(Mc.clock.tick.is_connected(entry._on_tick), "Mc.clock.tick 已断开")
-	assert_false(Mc.input.action_pressed.is_connected(entry._on_action_pressed), "action_pressed 已断开")
 	var owners: Array = []
 	for event_v: Variant in Mc.events._subs.keys():
 		for s_v: Variant in Mc.events._subs[event_v]:
@@ -144,6 +144,21 @@ func test_unload_resets_hooks_subs_and_generators() -> void:
 	print("BASEMENT_R11 actions_listed=%s" % Mc.input._actions.has(&"basement_reset"))
 	assert_true(InputMap.has_action("mc_basement_reset"), "R-11：卸包不摘 InputMap 里的 mc_basement_reset（残留，无监听者）")
 	assert_true(InputMap.has_action("mc_basement_home"), "R-11：mc_basement_home 同样残留")
+
+func test_home_goes_through_the_event_bus_not_the_input_signal() -> void:
+	assert_true(Mc.packs.load(BASEMENT))
+	var entry: Variant = Mc.packs._entries.get(&"basement")
+	assert_not_null(entry)
+	if entry == null:
+		return
+	var owners: Array = []
+	for s_v: Variant in Mc.events._subs.get(&"basement:home", []):
+		owners.append((s_v as Dictionary).owner)
+	assert_true(owners.has(entry), "包订阅 basement:home")
+	for c_v: Variant in Mc.input.action_pressed.get_connections():
+		var c: Dictionary = c_v
+		assert_false((c["callable"] as Callable).get_object() == entry,
+			"包不直接订阅输入信号（输入信号不看屏幕栈）")
 
 func test_fragment_and_hotbar_defs() -> void:
 	assert_true(Mc.packs.load(BASEMENT))

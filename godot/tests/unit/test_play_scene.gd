@@ -22,7 +22,7 @@ func before_each() -> void:
 	_play = load("res://app/play.tscn").instantiate()
 	add_child_autofree(_play)
 	await get_tree().process_frame
-	_play._enter({"seed": 1, "save_slot": 1})
+	_play.enter({"seed": 1, "save_slot": 1})
 	assert_true(await _wait_player(), "play 场景 → 玩家就绪")
 
 func after_each() -> void:
@@ -141,7 +141,7 @@ func test_play_scene_smoke_six() -> void:
 	await Mc.game.end_world(true)
 	assert_true(_world_ended, "⑥ world_ended 回执")
 	assert_true(Mc.save.has(1), "⑥ 槽 1 存档在")
-	_play._enter()
+	_play.enter()
 	assert_true(await _wait_player(), "⑥ Enter 重进 → 玩家重新就绪")
 	print("PLAY_SMOKE reenter=ok world_ended=true save_slot1=true")
 
@@ -228,7 +228,7 @@ func test_play_scene_corrupt_slot_returns_to_title() -> void:
 	f.store_string("{\"format\":2,\"trunc")
 	f.close()
 	var before := FileAccess.get_file_as_string("user://mc/slot1/meta.json")
-	_play._enter({"seed": 1, "save_slot": 1})
+	_play.enter({"seed": 1, "save_slot": 1})
 	assert_true(_play._entering, "进入流程已启动")
 	var guard := 0
 	while guard < 300 and _play._entering:

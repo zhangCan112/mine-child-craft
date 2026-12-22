@@ -6,6 +6,7 @@ const SLOT: int = 1001
 const SPAWN := Vector3(0.5, 56, 0.5)
 const GLOW := "minecraft:glowstone"
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 
 var _play: Node = null
 var _flow: Node = null
@@ -212,6 +213,174 @@ func test_reset_during_reload_is_ignored() -> void:
 	assert_true(_flow.is_active(), "会话仍在")
 	assert_null(_play._title, "没有落回标题屏")
 	assert_true(Mc.world.get_block(mark).is_air(), "改动被清掉")
+
+func _screen_depth() -> int:
+	return Mc.hud._stack.size()
+
+func _back_home(p: McPlayer, max_ticks: int) -> bool:
+	for i in range(max_ticks):
+		if is_instance_valid(p) and p.global_position.distance_to(SPAWN) < 0.05:
+			return true
+		await _ticks(1)
+	return false
+
+func _trace_entry(max_frames: int) -> Dictionary:
+	var exposed := 0
+	var player_frame := -1
+	var hall_frame := -1
+	for f in range(max_frames):
+		await get_tree().process_frame
+		var p: McPlayer = Mc.game.player
+		var has := p != null and is_instance_valid(p)
+		var covered: bool = _play._loading.visible
+		if has and player_frame < 0:
+			player_frame = f
+		if has and not covered and p.global_position.distance_to(SPAWN) >= 0.05:
+			exposed += 1
+		if has and hall_frame < 0 and p.global_position.distance_to(SPAWN) < 0.05:
+			hall_frame = f
+		if has and hall_frame >= 0 and not covered:
+			return {"exposed": exposed, "player": player_frame, "hall": hall_frame, "uncovered": f,
+				"area": _ready_columns(2), "done": true}
+	return {"exposed": exposed, "player": player_frame, "hall": hall_frame, "uncovered": -1, "area": 0, "done": false}
+
+func _ready_columns(r: int) -> int:
+	var n := 0
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			var col = Mc.world._column_at(Vector2i(dx, dz))
+			if col != null and col.state >= _Column._READY:
+				n += 1
+	return n
+
+func test_home_key_is_ignored_while_a_screen_is_open() -> void:
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "进世界")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return
+	p.teleport(Vector3(12.5, 56, 10.5))
+	await _ticks(2)
+	Mc.input.action_pressed.emit(&"chat")
+	await get_tree().process_frame
+	assert_gt(_screen_depth(), 0, "前置：聊天屏开着")
+	await _tap_action(&"mc_basement_home")
+	await _ticks(4)
+	assert_almost_eq(p.global_position.x, 12.5, 0.01, "屏幕开着时按 H 不回家（实际 %s）" % p.global_position)
+	assert_almost_eq(p.global_position.z, 10.5, 0.01, "屏幕开着时按 H 不回家（实际 %s）" % p.global_position)
+	Mc.input.action_pressed.emit(&"pause")
+	await get_tree().process_frame
+	assert_eq(_screen_depth(), 0, "前置：屏幕已关")
+	await _tap_action(&"mc_basement_home")
+	assert_true(await _back_home(p, 120), "没有屏幕时按 H 回到出生点（实际 %s）" % p.global_position)
+
+func test_reset_key_is_ignored_while_a_screen_is_open() -> void:
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "进世界")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return
+	var mark := Vector3i(5, 56, 5)
+	assert_true(Mc.world.edit(mark, Mc.blocks.state(GLOW), &"player_place"))
+	Mc.input.action_pressed.emit(&"chat")
+	await get_tree().process_frame
+	assert_gt(_screen_depth(), 0, "前置：聊天屏开着")
+	await _tap_action(&"mc_basement_reset")
+	await _ticks(4)
+	assert_true(Mc.game.player == p and is_instance_valid(p), "屏幕开着时按 R 不重置世界")
+	assert_eq(String(Mc.world.get_block(mark).def_id), GLOW, "改动还在")
+
+func test_reset_key_during_initial_load_is_ignored() -> void:
+	await _spawn_play()
+	var btn := _button()
+	assert_not_null(btn, "标题屏有建造模式按钮")
+	if btn == null:
+		return
+	var starts := [0]
+	Mc.events.on(&"world_started", func(_s: int, _slot: int) -> void: starts[0] += 1)
+	btn.pressed.emit()
+	await get_tree().process_frame
+	assert_null(Mc.game.player, "前置：还在加载")
+	await _tap_action(&"mc_basement_reset")
+	assert_true(await _wait_player(), "世界照常开出来")
+	assert_eq(starts[0], 1, "只开了一次世界")
+	assert_true(_flow.is_active(), "会话仍在")
+	assert_null(_play._title, "没有落回标题屏")
+	if Mc.game.player != null:
+		assert_almost_eq(Mc.game.player.global_position.y, 56.0, 0.01, "玩家在大厅")
+
+func test_loading_stays_up_until_the_player_is_in_the_hall() -> void:
+	await _spawn_play()
+	var btn := _button()
+	assert_not_null(btn, "标题屏有建造模式按钮")
+	if btn == null:
+		return
+	btn.pressed.emit()
+	var trace: Dictionary = await _trace_entry(600)
+	print("entry_trace_fresh %s" % [trace])
+	assert_true(bool(trace["done"]), "遮罩最终收起且玩家已在大厅")
+	assert_eq(int(trace["exposed"]), 0, "遮罩收起时玩家已经在大厅（暴露 %s 帧，玩家出现在第 %s 帧，进大厅在第 %s 帧）"
+		% [trace["exposed"], trace["player"], trace["hall"]])
+	assert_eq(int(trace["area"]), 25, "遮罩收起时大厅周围 5×5 区块全部就绪（实际 %s/25）" % trace["area"])
+
+func test_loading_stays_up_when_the_save_is_far_from_the_hall() -> void:
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "进世界")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return
+	p.global_position = Vector3(400.5, 63.0, 400.5)
+	assert_true(await Mc.save.save(SLOT), "把玩家存到离大厅很远的地方")
+	await Mc.game.end_world(false)
+	await get_tree().process_frame
+	var title: Control = _play._title
+	assert_not_null(title, "回到标题屏")
+	if title == null:
+		return
+	var idx: int = title._slot_ids.find(SLOT)
+	assert_gt(idx, -1, "存档列表里有槽 1001")
+	if idx <= -1:
+		return
+	title._on_slot_selected(idx)
+	(title.get_node("PanelMain/BtnPlay") as Button).pressed.emit()
+	var trace: Dictionary = await _trace_entry(1800)
+	print("entry_trace_far %s" % [trace])
+	assert_true(bool(trace["done"]), "遮罩最终收起且玩家已在大厅")
+	assert_eq(int(trace["exposed"]), 0, "遮罩收起时玩家已经在大厅（暴露 %s 帧，玩家出现在第 %s 帧，进大厅在第 %s 帧）"
+		% [trace["exposed"], trace["player"], trace["hall"]])
+	assert_eq(int(trace["area"]), 25, "遮罩收起时大厅周围 5×5 区块全部就绪（实际 %s/25）" % trace["area"])
+
+func test_touch_action_bar_has_no_basement_buttons_in_m0() -> void:
+	var prev: StringName = Mc.hud._current_skin
+	Mc.hud.set_skin(&"bedrock_touch")
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "进世界")
+	var tc: Control = Mc.hud._residents.get(&"touch_controls")
+	assert_not_null(tc, "触屏控件在")
+	if tc != null:
+		var names: Array = []
+		for b in tc.get_node("ActionBar").get_children():
+			names.append(String(b.name))
+		assert_false(names.has("Act_basement_reset"), "动作栏没有重置按钮（实际 %s）" % " ".join(names))
+		assert_false(names.has("Act_basement_home"), "动作栏没有回家按钮（实际 %s）" % " ".join(names))
+	assert_true(InputMap.has_action("mc_basement_reset"), "键盘绑定照常登记")
+	Mc.hud.set_skin(prev)
+
+func test_autosave_lands_in_the_slot_the_shell_passes() -> void:
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "进世界")
+	Engine.physics_ticks_per_second = 1920
+	Engine.max_physics_steps_per_frame = 64
+	assert_true(Mc.world.edit(Vector3i(5, 56, 5), Mc.blocks.state(GLOW), &"player_place"))
+	var saved: Array = []
+	Mc.events.on(&"save_saved", func(slot: int) -> void: saved.append(slot))
+	for i in range(400):
+		if not saved.is_empty():
+			break
+		await Mc.clock.tick
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
+	assert_eq(saved, [SLOT], "经壳进场，自动保存落到壳下发的专用槽")
 
 func _tap_action(act: StringName) -> void:
 	var ev := InputEventAction.new()

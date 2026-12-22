@@ -10,6 +10,12 @@ const BRICK_STAIRS := "minecraft:stone_brick_stairs"
 const PLANKS := "minecraft:oak_planks"
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const _SpawnEngine := preload("res://mc_engine/internal/spawn_engine.gd")
+const HOTBAR: Array[StringName] = [
+	&"minecraft:iron_shovel", &"minecraft:oak_planks", &"minecraft:cobblestone",
+	&"minecraft:stone_bricks", &"minecraft:glass", &"minecraft:glowstone",
+	&"minecraft:white_wool", &"minecraft:yellow_wool", &"minecraft:oak_stairs",
+]
 
 func before_all() -> void:
 	ProjectSettings.set_setting("mc/world/view_radius_chunks", 2)
@@ -33,9 +39,11 @@ func after_each() -> void:
 	Mc.packs.unload(&"vanilla")
 	_WorldReset.reset(self)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
 
 func _enter() -> bool:
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	var ok: bool = await Mc.game.start_world({"seed": SEED, "save_slot": SLOT, "game_mode": "creative",
 		"view_radius": 2, "ready_radius": 2})
 	if ok:
@@ -54,8 +62,9 @@ func _wait_until(cond: Callable, max_ticks: int) -> bool:
 		await _ticks(1)
 	return bool(cond.call())
 
-func _hotbar() -> Array:
-	return Mc.packs._entries[&"basement"].HOTBAR
+func _clock_ticks(n: int) -> void:
+	for i in range(n):
+		await Mc.clock.tick
 
 func _at(pos: Vector3i, id: String, props: Dictionary = {}, tag := "") -> void:
 	var st: McBlockState = Mc.world.get_block(pos)
@@ -184,9 +193,8 @@ func test_spawn_is_walking_at_hall_center() -> void:
 	assert_eq(tod, 6000, "正午")
 	await _ticks(60)
 	assert_eq(Mc.clock.time_of_day, tod, "永远白天")
-	var hotbar: Array = _hotbar()
-	for i in range(hotbar.size()):
-		assert_eq(p.inventory.get_slot(i).item_id, hotbar[i], "新档预填第 %d 格" % (i + 1))
+	for i in range(HOTBAR.size()):
+		assert_eq(p.inventory.get_slot(i).item_id, HOTBAR[i], "新档预填第 %d 格" % (i + 1))
 	assert_eq(p.inventory.get_slot(0).count, 1, "铲子 1 把")
 	assert_eq(p.inventory.get_slot(1).count, 64, "方块一组")
 	await _ticks(200)
@@ -288,16 +296,16 @@ func test_edits_autosave_and_survive_reload() -> void:
 	for i in range(30):
 		Mc.world.edit(Vector3i(6 + i % 5, 56 + int(i / 5.0), 5), glow, &"player_place")
 		await _ticks(10)
+	assert_eq(saved.size(), 1, "连续编辑的 300 刻里不再落盘（实际 %d 次）" % saved.size())
 	await _ticks(110)
 	assert_eq(failed, [], "R-4：连续编辑 30 秒没有 save_failed")
-	assert_gte(saved.size(), 2, "R-4：连续编辑期间多次落盘（%d 次）" % saved.size())
-	print("autosave saves=%d during continuous edits" % saved.size())
+	assert_eq(saved.size(), 2, "停手 100 刻后落盘一次（实际 %d 次）" % saved.size())
 	await Mc.game.end_world(false)
 	assert_true(await _enter(), "读档重进")
 	assert_eq(String(Mc.world.get_block(mark).def_id), "minecraft:glowstone", "改动读回")
 	assert_eq(String(Mc.world.get_block(Vector3i(8, 57, 5)).def_id), "minecraft:glowstone", "后段的改动也在")
 	var p: McPlayer = Mc.game.player
-	assert_eq(p.inventory.get_slot(0).item_id, _hotbar()[0], "快捷栏随存档回来")
+	assert_eq(p.inventory.get_slot(0).item_id, HOTBAR[0], "快捷栏随存档回来")
 
 func test_prefill_only_on_fresh_slot_and_reset_is_pristine() -> void:
 	assert_true(await _enter(), "进世界")
@@ -319,7 +327,7 @@ func test_prefill_only_on_fresh_slot_and_reset_is_pristine() -> void:
 	p = Mc.game.player
 	assert_true(Mc.world.get_block(mark).is_air(), "重置后改动消失")
 	assert_eq(String(Mc.world.get_block(Vector3i(14, 57, -12)).def_id), "minecraft:torch", "重置后灯回到原位")
-	assert_eq(p.inventory.get_slot(0).item_id, _hotbar()[0], "重置后快捷栏回到预填")
+	assert_eq(p.inventory.get_slot(0).item_id, HOTBAR[0], "重置后快捷栏回到预填")
 
 func test_falling_out_returns_home() -> void:
 	assert_true(await _enter(), "进世界")
@@ -336,7 +344,7 @@ func test_home_action_returns_to_spawn() -> void:
 	p.teleport(Vector3(12.5, 56, 10.5))
 	p.rotation.y = 1.25
 	await _ticks(2)
-	Mc.input.action_pressed.emit(&"basement_home")
+	Mc.events.emit(&"basement:home", [])
 	var back := await _wait_until(func() -> bool:
 		return p.global_position.distance_to(SPAWN) < 0.05, 120)
 	assert_true(back, "回家动作后站在出生点（实际 %s）" % p.global_position)
@@ -347,7 +355,7 @@ func test_home_returns_from_other_layer() -> void:
 	var p: McPlayer = Mc.game.player
 	assert_true(Mc.world.switch_layer(&"basement_test"), "切到别的层")
 	assert_eq(Mc.world.current_layer(), &"basement_test")
-	Mc.input.action_pressed.emit(&"basement_home")
+	Mc.events.emit(&"basement:home", [])
 	var back := await _wait_until(func() -> bool:
 		return Mc.world.current_layer() == &"overworld" and is_instance_valid(p) \
 			and p.global_position.distance_to(SPAWN) < 0.05, 400)
@@ -375,3 +383,55 @@ func test_rule_wrapper_disables_vanilla_fast_table() -> void:
 	assert_true(_Rule._fast_on, "卸包后快表恢复")
 	assert_true(Mc.packs.load(BASEMENT), "包重新加载")
 	assert_false(_Rule._fast_on)
+	assert_false(_SpawnEngine._vanilla_fast, "包装层在位时刷怪引擎的 vanilla 快路径同样不启用")
+	assert_true(Mc.packs.unload(&"basement"), "再卸包")
+	assert_true(_SpawnEngine._vanilla_fast, "卸包后刷怪快路径恢复")
+
+func test_autosave_waits_for_a_pause_in_editing() -> void:
+	assert_true(await _enter(), "进世界")
+	var saved: Array = []
+	Mc.events.on(&"save_saved", func(_slot: int) -> void: saved.append(int(Mc.clock.tick_count)))
+	var glow := Mc.blocks.state(&"minecraft:glowstone")
+	var t0 := int(Mc.clock.tick_count)
+	Mc.world.edit(Vector3i(5, 56, 5), glow, &"player_place")
+	await _clock_ticks(60)
+	Mc.world.edit(Vector3i(5, 57, 5), glow, &"player_place")
+	await _clock_ticks(45)
+	assert_eq(saved, [], "最后一笔之后 45 刻还没存（实际 %s）" % [saved])
+	await _clock_ticks(80)
+	assert_eq(saved.size(), 1, "停手 100 刻后恰好存了一次（实际 %d 次，时刻 %s，第一笔在 %d）" % [saved.size(), saved, t0])
+	assert_gte(int(saved[0]) - t0, 150, "从最后一笔算起，不是从第一笔算起")
+
+func test_autosave_still_saves_during_long_continuous_editing() -> void:
+	assert_true(await _enter(), "进世界")
+	var saved: Array = []
+	Mc.events.on(&"save_saved", func(_slot: int) -> void: saved.append(int(Mc.clock.tick_count)))
+	Engine.physics_ticks_per_second = 1920
+	Engine.max_physics_steps_per_frame = 64
+	var glow := Mc.blocks.state(&"minecraft:glowstone")
+	var t0 := int(Mc.clock.tick_count)
+	var i := 0
+	while int(Mc.clock.tick_count) - t0 < 1500 and saved.is_empty():
+		Mc.world.edit(Vector3i(i % 10, 70, int(i / 10.0)), glow, &"player_place")
+		i += 1
+		await _clock_ticks(20)
+	Engine.physics_ticks_per_second = 60
+	Engine.max_physics_steps_per_frame = 8
+	assert_false(saved.is_empty(), "一直在改也要存：第一笔之后 600 刻内落盘一次")
+	if not saved.is_empty():
+		assert_lt(int(saved[0]) - t0, 700, "落盘发生在上限附近（实际第 %d 刻）" % (int(saved[0]) - t0))
+
+func test_home_interrupted_by_world_end_leaves_no_pending_wait() -> void:
+	assert_true(await _enter(), "进世界")
+	var p: McPlayer = Mc.game.player
+	if p == null:
+		return
+	p.teleport(Vector3(400.5, 63.0, 400.5))
+	var unloaded := await _wait_until(func() -> bool: return not Mc.world.is_loaded(Vector2i.ZERO), 200)
+	assert_true(unloaded, "前置：大厅那一列已卸载")
+	Mc.events.emit(&"basement:home", [])
+	await get_tree().process_frame
+	await Mc.game.end_world(false)
+	await _clock_ticks(3)
+	assert_true(Mc.world._ready_waiters.is_empty(),
+		"世界结束后没有留下没人解的等待（实际 %s）" % [Mc.world._ready_waiters.keys()])

@@ -204,5 +204,5 @@ func test_07_title_import_waits_for_web_result() -> void:
 	assert_true(src.contains("mc:import_finished"), "标题屏订阅 Web 导入结果事件")
 	assert_true(src.contains("start_requested"), "标题屏经 start_requested 请求开局")
 	var play := FileAccess.get_file_as_string("res://app/play.gd")
-	assert_false(play.contains("func _ready() -> void:") and play.substr(play.find("func _ready")).contains("_enter()"),
+	assert_false(play.contains("func _ready() -> void:") and play.substr(play.find("func _ready")).contains("enter()"),
 		"play.gd 启动不直接进世界")

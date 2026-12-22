@@ -13,10 +13,13 @@ var _resetting := false
 var _closing := false
 var _sub_id := -1
 var _start_id := -1
+var _screens_id := -1
+var _screens := 0
 
 func _enter_tree() -> void:
 	_sub_id = Mc.events.on(&"world_ended", _on_world_ended)
 	_start_id = Mc.events.on(&"world_started", _on_world_started)
+	_screens_id = Mc.events.on(&"mc:hud_screens", _on_screens)
 	Mc.input.action_pressed.connect(_on_action_pressed)
 
 func _exit_tree() -> void:
@@ -26,6 +29,9 @@ func _exit_tree() -> void:
 	if _start_id >= 0:
 		Mc.events.off(_start_id)
 		_start_id = -1
+	if _screens_id >= 0:
+		Mc.events.off(_screens_id)
+		_screens_id = -1
 	if Mc.input.action_pressed.is_connected(_on_action_pressed):
 		Mc.input.action_pressed.disconnect(_on_action_pressed)
 	_restore_auto_quit()
@@ -52,8 +58,9 @@ func is_closing() -> bool:
 func begin() -> bool:
 	if not Mc.packs.has(&"basement") and not Mc.packs.load(PACK):
 		return false
-	Mc.events.emit(&"basement:session_begin", [])
+	Mc.events.emit(&"basement:session_begin", [SLOT])
 	_active = true
+	_busy = true
 	get_tree().auto_accept_quit = false
 	return true
 
@@ -77,7 +84,7 @@ func reset() -> void:
 		return
 	Mc.save.delete(SLOT)
 	_resetting = false
-	_play._enter(start_opts())
+	_play.enter(start_opts())
 
 func request_close() -> void:
 	if _closing:
@@ -103,10 +110,13 @@ func _restore_auto_quit() -> void:
 	if tree != null:
 		tree.auto_accept_quit = true
 
+func _on_screens(depth: int) -> void:
+	_screens = depth
+
 func _on_action_pressed(name: StringName) -> void:
-	if name != &"basement_reset" or not _active or _busy or _resetting:
+	if _screens > 0 or not _active or _busy or _resetting:
 		return
-	if not Mc.input.is_touch and DisplayServer.get_name() != "headless" \
-			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	reset()
+	if name == &"basement_reset":
+		reset()
+	elif name == &"basement_home":
+		Mc.events.emit(&"basement:home", [])

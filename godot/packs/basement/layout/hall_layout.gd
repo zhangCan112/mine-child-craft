@@ -129,6 +129,12 @@ static func _box(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, id: Strin
 				_put(x, y, z, id, props)
 
 static func _put(x: int, y: int, z: int, id: String, props: Dictionary = {}) -> void:
+	var lx: int = x - ORIGIN.x
+	var ly: int = y - ORIGIN.y
+	var lz: int = z - ORIGIN.z
+	if lx < 0 or ly < 0 or lz < 0 or lx >= SIZE.x or ly >= SIZE.y or lz >= SIZE.z:
+		push_warning("hall_layout：%s 越界（%d, %d, %d）" % [id, x, y, z])
+		return
 	var key := id + JSON.stringify(props)
 	if not _codes.has(key):
 		var entry := {"id": id}
@@ -136,9 +142,4 @@ static func _put(x: int, y: int, z: int, id: String, props: Dictionary = {}) -> 
 			entry["props"] = props
 		_palette.append(entry)
 		_codes[key] = _palette.size()
-	var lx: int = x - ORIGIN.x
-	var ly: int = y - ORIGIN.y
-	var lz: int = z - ORIGIN.z
-	if lx < 0 or ly < 0 or lz < 0 or lx >= SIZE.x or ly >= SIZE.y or lz >= SIZE.z:
-		return
 	_cells[lx + lz * SIZE.x + ly * SIZE.x * SIZE.z] = _codes[key]

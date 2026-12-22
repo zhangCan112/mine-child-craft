@@ -7,6 +7,7 @@ var _view_radius := 6
 var _center := Vector2i.ZERO
 var _count := 0
 var _t0 := 0
+var _hold := false
 
 func _ready() -> void:
 	var bg := ColorRect.new()
@@ -23,11 +24,12 @@ func _ready() -> void:
 	bar.size = Vector2(200, 12)
 	add_child(bar)
 
-func start(world_done: Signal, radius: int, ready_radius := -1) -> void:
+func start(world_done: Signal, radius: int, ready_radius := -1, hold := false) -> void:
 	_view_radius = radius
 	_radius = mini(2, radius) if ready_radius < 0 else clampi(ready_radius, 0, radius)
 	_count = 0
 	_t0 = Time.get_ticks_usec()
+	_hold = hold
 	visible = true
 
 	if Mc.world.chunk_ready.is_connected(_on_chunk_ready):
@@ -73,5 +75,6 @@ func _finish() -> void:
 	if f != null:
 		f.store_string("{\"entry_s\":%.3f,\"radius\":%d,\"ready_radius\":%d}" % [entry_s, _view_radius, _radius])
 		f.close()
-	visible = false
+	if not _hold:
+		visible = false
 	finished.emit()

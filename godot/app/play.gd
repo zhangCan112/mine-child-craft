@@ -4,8 +4,10 @@ const _Basement := preload("res://app/basement_flow.gd")
 
 var _ev_id := -1
 var _ev_start_id := -1
+var _ev_settled_id := -1
 var _ended := false
 var _entering := false
+var _spawn_settled := false
 var _title: Control = null
 var _basement: Node = null
 
@@ -18,13 +20,14 @@ func _ready() -> void:
 		Mc.input.register_action(act, empty)
 	_ev_id = Mc.events.on(&"world_ended", _on_world_ended)
 	_ev_start_id = Mc.events.on(&"world_started", _on_world_started)
+	_ev_settled_id = Mc.events.on(&"basement:spawn_settled", _on_spawn_settled)
 	_basement = _Basement.new()
 	_basement.name = "BasementFlow"
 	add_child(_basement)
 	_basement.setup(self)
 	_open_title()
 
-func _enter(opts: Dictionary = {}) -> void:
+func enter(opts: Dictionary = {}) -> void:
 	if _entering or (Mc.game.player != null and is_instance_valid(Mc.game.player)):
 		return
 	_entering = true
@@ -32,7 +35,8 @@ func _enter(opts: Dictionary = {}) -> void:
 	_clear_ended_ui()
 	if not Mc.packs.has(&"vanilla"):
 		Mc.packs.load("res://packs/vanilla")
-	if int(opts.get("save_slot", -1)) == _Basement.SLOT and not _basement.begin():
+	var basement := int(opts.get("save_slot", -1)) == _Basement.SLOT
+	if basement and not _basement.begin():
 		_basement.abort()
 		_entering = false
 		_open_title()
@@ -45,20 +49,33 @@ func _enter(opts: Dictionary = {}) -> void:
 	var radius := int(ProjectSettings.get_setting("mc/world/view_radius_chunks", 6))
 	var merged := {"seed": 1, "save_slot": 1}
 	merged.merge(opts, true)
+	_spawn_settled = false
 	var sig: Signal = Mc.game.start_world(merged)
 	var result := {"done": false}
 	sig.connect(func(_ok: bool) -> void:
 		result["done"] = true)
 
-	loading.start(sig, radius)
+	loading.start(sig, radius, -1, basement)
 	await loading.finished
 	if not result["done"] and (Mc.game.player == null or not is_instance_valid(Mc.game.player)):
 		await sig
 	_entering = false
 	if Mc.game.player == null or not is_instance_valid(Mc.game.player):
+		loading.visible = false
 		if _basement.is_active():
 			_basement.abort()
 		_open_title()
+		return
+	if not basement:
+		return
+	for i in range(600):
+		if _spawn_settled or not _basement.is_active() or not is_inside_tree():
+			break
+		await get_tree().process_frame
+	loading.visible = false
+
+func _on_spawn_settled() -> void:
+	_spawn_settled = true
 
 func _on_world_started(_seed: int, _slot: int) -> void:
 	_close_title()
@@ -90,7 +107,7 @@ func _open_title() -> void:
 		_title.bind(null)
 		_add_basement_button()
 		if _title.has_signal("start_requested"):
-			_title.connect("start_requested", _enter)
+			_title.connect("start_requested", enter)
 
 func _close_title() -> void:
 	if _title != null and is_instance_valid(_title):
@@ -146,7 +163,7 @@ func _has_glyphs(font: Font, text: String) -> bool:
 	return true
 
 func _on_basement_pressed() -> void:
-	_enter(_basement.start_opts())
+	enter(_basement.start_opts())
 
 func _clear_ended_ui() -> void:
 	_ended = false
@@ -164,6 +181,8 @@ func _exit_tree() -> void:
 		Mc.events.off(_ev_id)
 	if _ev_start_id >= 0:
 		Mc.events.off(_ev_start_id)
+	if _ev_settled_id >= 0:
+		Mc.events.off(_ev_settled_id)
 
 	if Mc.game.player != null and is_instance_valid(Mc.game.player):
 		Mc.game.end_world(false)

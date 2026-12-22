@@ -1,11 +1,11 @@
 extends McPack
 
-const SLOT := 1001
 const PROFILE := &"basement"
 const SPAWN := Vector3(0.5, 56, 0.5)
 const NOON := 6000
 const WALK_TICKS := 2
-const SAVE_DELAY_TICKS := 100
+const SAVE_IDLE_TICKS := 100
+const SAVE_MAX_TICKS := 600
 const FALL_Y := -40.0
 const HOME_ATTEMPTS := 4
 const MOB_CATEGORIES: Array[StringName] = [&"hostile", &"passive", &"neutral", &"ambient", &"aquatic"]
@@ -19,10 +19,13 @@ const HOTBAR: Array[StringName] = [
 
 var _active := false
 var _fresh := false
+var _save_slot := -1
 var _walk_ticks := 0
 var _dirty := false
+var _dirty_since := 0
+var _last_edit := 0
+var _tick := 0
 var _saving := false
-var _save_id := -1
 var _homing := false
 
 var _rule_handle := -1
@@ -42,16 +45,16 @@ func _setup() -> void:
 	Mc.world.register_generator(_FlatGrass.new())
 	Mc.world.register_generator(_Hall.new())
 	Mc.save.register_fragment(&"basement:state", _frag_save, _frag_load)
-	Mc.input.register_action(&"basement_reset", [_key(KEY_R)], true)
-	Mc.input.register_action(&"basement_home", [_key(KEY_H)], true)
+	Mc.input.register_action(&"basement_reset", [_key(KEY_R)])
+	Mc.input.register_action(&"basement_home", [_key(KEY_H)])
 	Mc.events.on(&"basement:session_begin", _on_session_begin)
 	Mc.events.on(&"basement:session_end", _on_session_end)
+	Mc.events.on(&"basement:home", go_home)
 	Mc.events.on(&"world_started", _on_world_started)
 	Mc.events.on(&"world_ended", _on_world_ended)
 	Mc.events.on(&"block_edited", _on_block_edited)
 	Mc.events.on(&"entity_spawned", _on_entity_spawned)
 	Mc.clock.tick.connect(_on_tick)
-	Mc.input.action_pressed.connect(_on_action_pressed)
 
 func _teardown() -> void:
 	_active = false
@@ -62,14 +65,9 @@ func _teardown() -> void:
 	_rule_handle = -1
 	_can_edit_handle = -1
 	_can_spawn_handle = -1
-	if _save_id >= 0:
-		Mc.clock.cancel(_save_id)
-		_save_id = -1
 	Mc.events.off_all(self)
 	if Mc.clock.tick.is_connected(_on_tick):
 		Mc.clock.tick.disconnect(_on_tick)
-	if Mc.input.action_pressed.is_connected(_on_action_pressed):
-		Mc.input.action_pressed.disconnect(_on_action_pressed)
 
 func _key(code: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
@@ -79,9 +77,10 @@ func _key(code: Key) -> InputEventKey:
 func is_active() -> bool:
 	return _active
 
-func _on_session_begin() -> void:
+func _on_session_begin(slot: int) -> void:
+	_save_slot = slot
 	_active = true
-	_fresh = not Mc.save.has(SLOT)
+	_fresh = not Mc.save.has(slot)
 	_dirty = false
 	_walk_ticks = 0
 
@@ -93,9 +92,6 @@ func _on_world_ended() -> void:
 	_active = false
 	_dirty = false
 	_homing = false
-	if _save_id >= 0:
-		Mc.clock.cancel(_save_id)
-		_save_id = -1
 
 func _on_rule(name: StringName, default: Variant) -> Variant:
 	if _active and Mc.world.current_layer() == &"overworld":
@@ -133,39 +129,55 @@ func _on_world_started(_seed: int, _slot: int) -> void:
 		return
 	Mc.clock.set_time_of_day(NOON)
 	var settled := await _settle_spawn()
-	if not _active or Mc.game.player != p or not is_instance_valid(p):
-		return
 	if settled:
 		p.teleport(SPAWN)
 		p.rotation.y = 0.0
-	_walk_ticks = WALK_TICKS
+		_walk_ticks = WALK_TICKS
+	await _ready_area()
+	if not _active or Mc.game.player != p or not is_instance_valid(p):
+		return
 	if _fresh:
 		_fresh = false
 		_prefill(p)
+	Mc.events.emit(&"basement:spawn_settled", [])
 
 func _settle_spawn() -> bool:
 	var chunk := Mc.world.chunk_of(Vector3i(0, 56, 0))
 	for attempt in range(HOME_ATTEMPTS):
 		Mc.world.stream_around(SPAWN, _view_radius())
-		await Mc.world.ready_at(SPAWN)
+		if not await Mc.world.ready_at(SPAWN):
+			await Mc.clock.tick
+			if not _active:
+				return false
+			continue
 		if Mc.world.is_loaded(chunk):
 			return true
 	return false
 
-func _on_tick(_n: int) -> void:
+func _ready_area() -> void:
+	var r := mini(2, _view_radius())
+	var center: Vector2i = Mc.world.chunk_of(Vector3i(SPAWN))
+	var pending := [(2 * r + 1) * (2 * r + 1)]
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			var c: Vector2i = center + Vector2i(dx, dz)
+			Mc.world.ready_at(Vector3((c.x << 4) + 8, 56, (c.y << 4) + 8)).connect(
+				func(_ok: bool) -> void:
+					pending[0] -= 1)
+	while pending[0] > 0 and _active:
+		await Mc.clock.tick
+
+func _on_tick(n: int) -> void:
+	_tick = n
 	if not _active:
 		return
 	if _walk_ticks > 0:
 		_walk_ticks -= 1
 	var p: McPlayer = Mc.game.player
-	if p == null or not is_instance_valid(p) or _homing:
-		return
-	if p.global_position.y < FALL_Y:
+	if p != null and is_instance_valid(p) and not _homing and p.global_position.y < FALL_Y:
 		go_home()
-
-func _on_action_pressed(name: StringName) -> void:
-	if name == &"basement_home":
-		go_home()
+	if _dirty and not _saving and (n - _last_edit >= SAVE_IDLE_TICKS or n - _dirty_since >= SAVE_MAX_TICKS):
+		_save()
 
 func _on_entity_spawned(e: McEntity) -> void:
 	if not _active or e == null or not is_instance_valid(e) or e.def == null:
@@ -197,22 +209,16 @@ func _prefill(p: McPlayer) -> void:
 func _on_block_edited(_pos: Vector3i, _old, _new, cause: StringName) -> void:
 	if not _active or cause == &"generation":
 		return
+	if not _dirty:
+		_dirty_since = _tick
 	_dirty = true
-	_queue_save()
+	_last_edit = _tick
 
-func _queue_save() -> void:
-	if _dirty and _active and not _saving and _save_id < 0:
-		_save_id = Mc.clock.schedule(SAVE_DELAY_TICKS, _on_save_due)
-
-func _on_save_due() -> void:
-	_save_id = -1
-	if not _active or not _dirty or _saving:
-		return
+func _save() -> void:
 	_dirty = false
 	_saving = true
-	await Mc.save.save(SLOT)
+	await Mc.save.save(_save_slot)
 	_saving = false
-	_queue_save()
 
 func _frag_save() -> Dictionary:
 	return {"v": 1}
