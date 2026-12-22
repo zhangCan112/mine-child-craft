@@ -209,7 +209,7 @@ func play_voice(line_id: StringName) -> Signal · func set_volume(bus: StringNam
 class_name McInput
 var is_touch: bool                                    # 当前设备档，按最近一次输入类型自动切换
 func register_action(name: StringName, bindings: Array[InputEvent], touch_button := false, icon: Texture2D = null) -> void  # touch_button → 出现在触屏皮肤动作栏
-func is_pressed(action: StringName) -> bool · func just_pressed(action: StringName) -> bool  # 语义动作：move_forward/back/left/right · jump · sneak · sprint · attack · use · drop · inventory · hotbar_1…9 · pause · perspective · debug
+func is_pressed(action: StringName) -> bool · func just_pressed(action: StringName) -> bool  # 语义动作：move_forward/back/left/right · jump · sneak · sprint · attack · use · drop · inventory · hotbar_1…9 · pause · perspective · debug；输入被屏阻断期间（`Mc.hud.open(blocks_input)` 到关屏）按下的动作，松开再按之前两个函数都返回 false——关屏那次点击不带入世界，`move_vector` 不受影响（2026-12-22）
 func look_delta() -> Vector2 · func move_vector() -> Vector2  # 视角增量 px（读走清零，唯一消费者 = McPlayer 每刻首帧 × rule look_sens；票 R2-01）· 移动向量（摇杆 / WASD 已归一，长度 ≤ 1）
 signal action_pressed(action: StringName) · signal action_released(action: StringName)
 ```

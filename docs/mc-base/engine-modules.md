@@ -365,6 +365,8 @@ hud_crafting.gd — internal
 
   hud_screen.gd 的移除守卫兜住（见该节详情）
 
+  2026-12-22：unbind 发现结算还排着队（_consume_queued）就先同步 _consume 再退料；_consume 开头「没排队就返回」，保证只结算一次
+
 interface: setup(craft_inv, width, result_inv, player_inventory) · unbind()（无 class_name，仅 preload）
 
 依赖: McInventory / McStack / Mc.recipes / Mc.items / Mc.events
@@ -473,7 +475,7 @@ hud_hotbar.gd — internal
 
 职责：常驻组件 `hotbar`——底图 182×22 底贴屏底 + 9 槽（图标 = McItemDef.icon、右下计数 > 1 才显示）+ 选中框 24×23 随 selected_slot；
 
-  订 player.inventory.changed 与 stats_changed，零轮询；票 W10-02：touch_layout 真走 Bedrock 几何（槽 32 / 选中框 36 / 底贴安全区）+ 槽 gui_input 点按 = hotbar_N just
+  订 player.inventory.changed 与 stats_changed，零轮询；票 W10-02：touch_layout 真走 Bedrock 几何（槽 32 / 选中框 36 / 底贴安全区）+ 槽 gui_input 点按 = hotbar_N just（经 `_on_slot_gui_input(ev, i)` 转调——`bind` 的实参排在信号实参之后）；触屏拖出快捷栏丢弃时终点先加回格子偏移再比面板矩形，沿栏横滑不算拖出（2026-12-22）
 
 interface: bind(player) · tex_panel / tex_selection / touch_layout（@export，皮肤覆盖点）（无 class_name）
 
@@ -576,7 +578,7 @@ _layout 随根视口尺寸与设置变更重算
 
 hud_screen.gd — internal
 
-职责：库存基场景骨架脚本——bind(model) 建镜像桥 + pull、unbind() 光标栈回包 / 合成临时库存回收 / 断桥（票 W3-01 契约 4）
+职责：库存基场景骨架脚本——bind(model) 建镜像桥 + pull、unbind() 光标栈回包 / 合成临时库存回收 / 断桥（票 W3-01 契约 4）。2026-12-22：unbind 只退合成格 `_craft`，结果格 `_result` 是预览，不再当物品发给玩家；触屏长按在按下时把收事件的控件（格子视图，没有就是视图本身）的局部坐标转成全局坐标再查格子，拖动判定用同一变换（存变换值，不存控件引用），提示位置用屏内坐标
 
 interface: screen_id · bind(model: McPlayer | McInventory | null) · unbind()（无 class_name）
 
@@ -1266,6 +1268,8 @@ mc_input.gd — public
 职责：McInput 输入门面（Mc.input，8 成员）——语义动作 → InputMap mc_*、本 tick 视角增量、移动向量、最近输入设备触控标记、滚轮累计（票 W2-03 契约 1 / W3-02 契约 2）；
 
   票 W10-02：触控手势 → 同一组动作（私有状态机：左半屏摇杆 / D-pad → move_vector、右半屏拖 → look_delta、点按 → use just、长按 → attack 连挖、前推双击 → sprint、控件回调 _touch_set / _touch_dpad；成员数不变）
+
+  2026-12-22：屏阻断期间按下的动作记进 `_screen_press`，松开再按之前 `is_pressed` / `just_pressed` 都返回 false（关屏那次点击不带入世界）；公开成员数不变
 
 interface: var is_touch · register_action / is_pressed / just_pressed / look_delta / move_vector · signal action_pressed / action_released（内部：_take_wheel / _set_blocked，W3-02；_set_touch_mode / _touch_set / _touch_tap / _touch_dpad / _touch_rects，W10-02）
 
@@ -2116,7 +2120,7 @@ interface: `is_brewing` / `on_edit` / `watch` / `unwatch` / `wake` / `tick` / `c
 
 ### `godot/mc_engine/internal/hud/hud_grindstone.gd`
 
-职责：砂轮屏幕（`screen_id = &"grindstone"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 祛魔与双件合修并经 `McPlayer.add_xp` 返还经验。
+职责：砂轮屏幕（`screen_id = &"grindstone"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 祛魔与双件合修并经 `McPlayer.add_xp` 返还经验。取走产出后的延迟结算带 `_settle_queued` 标志：unbind 先同步结算再退料，结算只做一次（2026-12-22，与铁砧同一做法）。
 
 ### `godot/mc_engine/internal/hud/hud_brewing.gd`
 
