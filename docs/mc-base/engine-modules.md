@@ -1367,9 +1367,9 @@ interface: load / unload / has / list · signal pack_loaded / pack_unloaded（en
 
 mc_player.gd — public
 
-职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑）+ feed 增量语义 + 溺水结算（票 W6-01）
+职责：McPlayer（23 成员：10 var + 10 func + 3 signal，engine-api §3.3）——MC 每刻阻力序列驱动 CharacterBody3D、自写三段 test_move 步高、潜行逐轴边缘钳位、站/潜碰撞箱切换、坠落 ceil(d−3) 伤害、两射线 look_target（票 W2-03）；快捷栏 1–9 / 滚轮 / Q 丢弃 + 库存随存档 round-trip（票 W3-02）；生存数值在线：饥饿/饱和/疲劳三值五步结算 + exhaustion 钩子累加点 + 疾跑门槛（票 W5-04）；进食状态机（按住 use 32 tick、取消不返还、减速禁疾跑；use 按下沿先给方块与实体交互，交互消费掉的这次按压不再开吃）+ feed 增量语义 + 溺水结算（票 W6-01）
 
-死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick；票 R3-02 C2：可从 mc_player.tscn 实例化（_ready 场景子节点优先，缺则补建，与 McPlayer.new() 结果一致）
+死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；死亡当刻下车并清空拉弓进度，创造模式 `_hurt_stack` 直接返回（工具不磨损）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick；票 R3-02 C2：可从 mc_player.tscn 实例化（_ready 场景子节点优先，缺则补建，与 McPlayer.new() 结果一致）
 
 interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 
@@ -2308,7 +2308,7 @@ interface: static `plan` / `box_template`（无 `class_name`）
 
 ### `godot/mc_engine/public/mc_player.gd` · `mc_entity.gd`（效果消费链）
 
-职责：`_effects_tick()` 从生存刻里拆出来，创造模式照常运行（药水因此可以喝、夜视生效）；`_eat_tick` 把带 `data.effects`（或 `mc:drinkable` 标签）的栈当饮品，满饥饿也能喝，喝完按 `potion_container_item` 返还容器。`damage()`：抗性覆盖除虚空与饥饿以外的全部伤害类型、减免封顶 80%；吸收护盾先于生命扣减，余量 `_absorption` 随存档走；摔落缓冲按 EPF 再乘一次。`attack()` 吃亡灵杀手 / 火焰附加 / 击退，`_fire_bow` 吃力量 / 无限（`enchant_infinity_needs_arrow` 为真时背包无箭射不出，Java 口径），`add_xp` 先修修补补，工具磨损前先过 `EnchantEngine.roll_durability`（耐久）。怪物侧对称：`damage()` 走同一套抗性 / 吸收，`_integrate` 吃 `jump_add`，`can_see` 对隐身目标把距离压到 `invisibility_see_range`，隐身实体的模型隐藏；喷溅药水命中的伤害取载荷 `damage`（回落 `potion_damage`），时长按 `potion_splash_falloff` 随距离衰减，投掷者自己也在范围内。
+职责：`_effects_tick()` 从生存刻里拆出来，创造模式照常运行（药水因此可以喝、夜视生效）；`_eat_tick` 把带 `data.effects`（或 `mc:drinkable` 标签）的栈当饮品，满饥饿也能喝，喝完按 `potion_container_item` 返还容器。`damage()`：抗性覆盖除虚空与饥饿以外的全部伤害类型、减免封顶 80%；吸收护盾先于生命扣减，余量 `_absorption` 随存档走；摔落缓冲按 EPF 再乘一次；`fall` 不吃护甲值也不磨损护甲（`equipment_combat.gd` 的 `_NO_ARMOR`），带 attacker 的受击按 `knockback` 规则击退。`attack()` 吃亡灵杀手 / 火焰附加 / 击退，`_fire_bow` 吃力量 / 无限（`enchant_infinity_needs_arrow` 为真时背包无箭射不出，Java 口径），`add_xp` 先修修补补，工具磨损前先过 `EnchantEngine.roll_durability`（耐久）。怪物侧对称：`damage()` 走同一套抗性 / 吸收，`_integrate` 吃 `jump_add`，`can_see` 对隐身目标把距离压到 `invisibility_see_range`，隐身实体的模型隐藏；喷溅药水命中的伤害取载荷 `damage`（回落 `potion_damage`），时长按 `potion_splash_falloff` 随距离衰减，投掷者自己也在范围内。
 
 ### `godot/mc_engine/internal/farming_bed.gd` · `random_tick.gd`
 
@@ -2328,7 +2328,7 @@ interface: static `plan` / `box_template`（无 `class_name`）
 
 ### `godot/packs/vanilla/`（包侧）
 
-职责：`vanilla_pack.gd` 的 `break_ticks` 吃效率（`enchant_efficiency_base`）、`block_drops` 吃精准采集 / 时运（战利品条目可带 `fortune` 与 `age_min / age_max`）、`can_edit` 按 `crop_soils` 限定作物只能种在指定土上、随机刻过滤表补 `age / moisture`。`m5_survival.gd`：`_till`（锄头 + `tillable_blocks` → 耕地，水源四格内满湿）、`_fill_bottle`（只对水位 8 的水源）、`_throw_splash`（生成 `splash_potion` 实体并带效果载荷）、`_wear_tool`（耐久附魔）；旧的 `_grow_crop` 与 `_sleep` 删除。`goals/rule_util.gd` 的 `damage_bonus(e)` 给近战目标加力量 / 虚弱。`m3_behaviors.gd` 的 `_toggle_door` 同时翻门的上下半。数据：4 把锄头、`splash_potion` 物品、`oak_door` 补 `half: [lower, upper]`，结构烘焙保留门的上下两格，图集 `STATE_FACES` 表烘出熔炉 / 高炉 / 烟熏炉点燃、红石灯点亮、干耕地、小麦 0–7 龄、门上下半、床头枕头。
+职责：`vanilla_pack.gd` 的 `break_ticks` 吃效率（`enchant_efficiency_base`）、`block_drops` 吃精准采集 / 时运（战利品条目可带 `fortune` 与 `age_min / age_max`）、`can_edit` 按 `crop_soils` 限定作物只能种在指定土上、随机刻过滤表补 `age / moisture`。`m5_survival.gd`：`_till`（锄头 + `tillable_blocks` → 耕地，水源四格内满湿）、`_fill_bottle`（只对水位 8 的水源）、`_throw_splash`（生成 `splash_potion` 实体并带效果载荷）、`_wear_tool`（耐久附魔；玩家 meta `game_mode` 为 `creative` 时不磨损，`m3_behaviors.gd` 的打火石磨损同判）；旧的 `_grow_crop` 与 `_sleep` 删除。`goals/rule_util.gd` 的 `damage_bonus(e)` 给近战目标加力量 / 虚弱。`m3_behaviors.gd` 的 `_toggle_door` 同时翻门的上下半。数据：4 把锄头、`splash_potion` 物品、`oak_door` 补 `half: [lower, upper]`，结构烘焙保留门的上下两格，图集 `STATE_FACES` 表烘出熔炉 / 高炉 / 烟熏炉点燃、红石灯点亮、干耕地、小麦 0–7 龄、门上下半、床头枕头。
 
 ### 测试资产
 

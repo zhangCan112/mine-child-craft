@@ -811,3 +811,12 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | 做法 | C7：`container_ops.gd::room_for` 只扫 `McInventory.add` 会填的格。F1：`hud_crafting.gd` 与 `hud_grindstone.gd` 的 `unbind` 先把排着队的延迟结算做掉再退料，结算只做一次（与铁砧同一做法）；`hud_screen.gd::unbind` 只退合成格。F2：`hud_hotbar.gd` 加 `_on_slot_gui_input(ev, i)` 适配（`bind` 的实参排在信号实参之后，原接线在真实信号链里每次都报错），拖出判定的终点加回格子偏移。F4：`hud_screen.gd::_on_touch_gui` 按下时把控件局部坐标转成全局坐标，拖动判定用同一变换。F5：`mc_input.gd` 记下屏阻断期间按下的动作，`is_pressed` / `just_pressed` 对它们返回 false。没有新 `rule` 键、公开成员、信号、钩子、事件，没有帧回调。 |
 | 验证 | 红：C7 `test_crafting_screen.gd:125`（期望 0 实际 1）；F1 `test_crafting_screen.gd:142`（3 对 6）、`test_stations_hud_e2e.gd:210`（1 对 2）、附带 `:155`（0 对 4）；F2 先是实参类型报错、修后 `test_06b` 槽里期望 3 实际 0；F4 `test_05` 真实长按后 tooltip 为 null；F5 `test_hud_close.gd:211`。绿：改过的 4 个套件加相关 16 个套件连跑 144 用例 0 失败，`test_mc_input` 单跑 8/8；R4 把接线临时换回去后既有用例 `test_09` 报红、恢复后绿。门禁：`npm run test:fast` 93 通过退出码 0，`npm run lint:gd` 退出码 0。全量 `npm test` 没跑，留给 lead。 |
 | 已知边界 | F2 / F4 的用例关掉了鼠标模拟（照 `test_hud_touch_input.gd` 的测试夹具），只验触点路径；真机上该开关是引擎默认值（开）。拆半后松手的那次抬起到不了 HUD（wyvernbox 释放了按下所在的格子节点，Godot 丢弃这次抬起），提示留到下一次触摸才收，「松开 → tooltip 收」仍只能直调验证，建议单独开票。F5 改了 `is_pressed` / `just_pressed` 的口径（`engine-api-v0.1.md` 输入一节已同步）。`test_mc_input.gd::test_is_touch_switch` 收尾不复位 `_is_touch`，与某些套件同进程顺序跑会连累它们——lead 复核时复现，已随后在提交 2464f73b 补复位。 |
+
+## 2026-12-22 · 玩家侧待修清单六条（关闭待修清单 C11、C2、C10、C3、C6、C9）
+
+| 项 | 内容 |
+| --- | --- |
+| 需求与口径 | 六条都是玩家能感觉到的生存行为与原版不一致。拉弓中死亡后重生不该凭空射箭（`keepInventory` 开着时才复现）。骑乘中死亡后重生不该被坐骑每帧吸回，潜行也该能下车。摔落伤害不吃护甲点数、不磨损护甲，摔落缓冲与保护附魔照减。饥饿未满手持食物时右键箱子、工作台、门应先交互，被交互消费掉的这次按压不开吃，没瞄准可交互目标时照常能吃。创造模式不磨损工具（传送门点火、打火石、锄地）。怪物或投射物打中玩家时玩家被击退，分量与怪物受击同用 `knockback` 规则键。 |
+| 做法 | 全部在引擎内部实现与包侧私有函数里解决，不新增公开成员、信号、钩子、事件与 `rule` 键。`McPlayer._die()` 先下车并清空拉弓进度。`damage()` 扣血后按攻击者方向击退（`source.knockback` 向量优先），摔落原因不再走护甲点数与护甲磨损。`_hurt_stack()` 创造模式直接返回。`equipment_combat.gd` 用内部表 `_NO_ARMOR` 登记不吃护甲的原因，与既有的 `_BYPASS`（护甲与附魔都不吃）分开。use 按下沿先给方块与实体交互，被消费的按压记在私有状态 `_use_consumed` 里，松手复位。包侧两个 `_wear_tool()` 读玩家 meta `game_mode` 判断创造模式。摔落绕甲的出处是 minecraft.wiki「Damage type tag (Java Edition)」的 `#minecraft:bypasses_armor`。 |
+| 验证 | 六条各有先失败后通过的 GUT 用例，共 9 条新用例；红证据与绿证据逐条记在清理报告里。改过的 8 个套件连跑 111 例通过。lead 复核：9 套件同进程 120 例通过；只拿掉 4 个实现文件再跑，这 9 条用例全红，其余 102 条照过。`npm run test:fast`（93 例）与 `npm run lint:gd` 退出码 0。完整测试本轮未执行。 |
+| 已知边界 | 只有 `fall` 进 `_NO_ARMOR`，岩浆、着火、仙人掌等原因仍走护甲公式，没有一并对照原版标签。创造模式下包侧的其他消耗（桶、骨粉、玻璃瓶）不在本次范围。玩家挨打会位移之后，`test_hostile_families.gd`、`test_w2_hostile_mobs.gd`、`test_goals_combat.gd` 共 6 条既有用例把靶子玩家每刻钉回原位，`test_day_one_loop.gd` 的进食用例吃之前先看天，`test_feather_falling_softens_fall_damage` 的两处期望值改成原版值；这些用例的断言都没有放宽。 |
