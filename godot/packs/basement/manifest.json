@@ -1,0 +1,8 @@
+{
+  "id": "basement",
+  "version": "0.1.0",
+  "api": "0.1",
+  "priority": 0,
+  "depends": ["vanilla"],
+  "entry": "basement_pack.gd"
+}

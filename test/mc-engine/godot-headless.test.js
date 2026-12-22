@@ -51,6 +51,7 @@ const SHARED_USER_DIR = new Set([
   'test_spawning_passive.gd',
   'test_tree_fall_visual.gd', 'test_tree_fell_plants.gd', 'test_tree_fell_species.gd',
   'test_redstone_world_e2e.gd',
+  'test_basement_pack.gd', 'test_basement_world.gd', 'test_basement_entry.gd',
 ]);
 
 const BASELINE_SEC = {
@@ -133,6 +134,7 @@ const BASELINE_SEC = {
   'test_bridge_selfcheck.gd': 3,
   'test_tree_fell_species.gd': 8, 'test_tree_fell_plants.gd': 5, 'test_tree_fall_visual.gd': 4,
   'test_redstone_world_e2e.gd': 90,
+  'test_basement_pack.gd': 6, 'test_basement_world.gd': 80, 'test_basement_entry.gd': 12,
 };
 
 const latestGdMtime = (dir) => {
