@@ -130,17 +130,15 @@ func unbind() -> void:
 		_crafting = null
 	if _player != null:
 		_return_grabbed()
-		for src: McInventory in [_craft, _result]:
-			if src == null:
-				continue
-			for i in range(src.size):
-				var st := src.get_slot(i)
+		if _craft != null:
+			for i in range(_craft.size):
+				var st := _craft.get_slot(i)
 				if st.is_empty():
 					continue
 				var remaining: int = _player.inventory.add(st)
 				if remaining > 0:
 					_drop_at_player(st.with_count(remaining), false)
-				src.set_slot(i, McStack.new())
+				_craft.set_slot(i, McStack.new())
 	for b: Inventory in _bridges:
 		b.unbind()
 	_bridges.clear()
@@ -536,7 +534,7 @@ func _on_hold_tick(_n: int) -> void:
 		return
 	var st := _Mirror.stack_of(it)
 	view._grab_stack(it.index_in_inventory, (st.count + 1) / 2)
-	_show_tooltip(st, _touch_hold["gpos"] + Vector2(4, -4))
+	_show_tooltip(st, Vector2(_touch_hold["gpos"]) - global_position + Vector2(4, -4))
 
 func _on_view_gui_input(ev: InputEvent, view: Control) -> void:
 	_on_touch_gui(ev, null, view)
@@ -577,13 +575,15 @@ func _on_touch_gui(ev: InputEvent, stack_view: Variant, view: Control) -> void:
 				(view as InventoryView)._quick_transfer_anywhere(stack_view as ItemStackView)
 				accept_event()
 				return
-			_touch_hold = {"view": view, "gpos": ev.position,
+			var xf: Transform2D = (stack_view if stack_view is Control else view).get_global_transform()
+			_touch_hold = {"view": view, "xf": xf, "gpos": xf * ev.position,
 				"tick": Mc.clock.tick_count, "fired": false}
 			_arm_hold()
 		else:
 			_touch_hold = {}
 			_hide_tooltip()
-	elif not _touch_hold.is_empty() and (ev.position
-			- Vector2(_touch_hold["gpos"])).length() > float(_Rule.value(&"tap_dist")):
-		_touch_hold["fired"] = true
-		_hide_tooltip()
+	elif not _touch_hold.is_empty():
+		var now: Vector2 = Transform2D(_touch_hold["xf"]) * ev.position
+		if (now - Vector2(_touch_hold["gpos"])).length() > float(_Rule.value(&"tap_dist")):
+			_touch_hold["fired"] = true
+			_hide_tooltip()

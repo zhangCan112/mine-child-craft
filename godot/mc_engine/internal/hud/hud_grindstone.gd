@@ -8,6 +8,7 @@ var _b_inv: McInventory = null
 var _out_inv: McInventory = null
 var _busy_gs: bool = false
 var _last_preview: Dictionary = {}
+var _settle_queued: bool = false
 
 func _init() -> void:
 	screen_id = &"grindstone"
@@ -20,6 +21,7 @@ func bind(model) -> void:
 	_container = null
 	_quick_mode = false
 	_clear_drag()
+	_settle_queued = false
 	_a_inv = McInventory.new(1)
 	_b_inv = McInventory.new(1)
 	_out_inv = McInventory.new(1)
@@ -41,6 +43,8 @@ func bind(model) -> void:
 	_refresh_preview()
 
 func unbind() -> void:
+	if _settle_queued:
+		_settle_taken()
 	if _a_inv != null and _a_inv.changed.is_connected(_on_input_changed):
 		_a_inv.changed.disconnect(_on_input_changed)
 	if _b_inv != null and _b_inv.changed.is_connected(_on_input_changed):
@@ -90,9 +94,13 @@ func _on_output_changed() -> void:
 	if _busy_gs:
 		return
 	if _out_inv.get_slot(0).is_empty() and bool(_last_preview.get("ok", false)):
+		_settle_queued = true
 		_settle_taken.call_deferred()
 
 func _settle_taken() -> void:
+	if not _settle_queued:
+		return
+	_settle_queued = false
 	var xp := int(_last_preview.get("xp", 0))
 	_busy_gs = true
 	_a_inv.set_slot(0, McStack.new())

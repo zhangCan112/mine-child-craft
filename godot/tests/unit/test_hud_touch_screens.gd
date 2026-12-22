@@ -25,6 +25,7 @@ func after_all() -> void:
 	await Mc.game.end_world(false)
 	Mc.packs.unload(&"vanilla")
 	Mc.hud.set_skin(&"mc_bare")
+	Mc.input.set("_is_touch", false)
 	_Settings.set_key("skin", "")
 	_Settings.set_key("touch_classic_tap", false)
 	_Settings.save()
@@ -39,6 +40,7 @@ func after_each() -> void:
 	Mc.game.resume()
 	Mc.input._clear_touch()
 	_Settings.set_key("touch_classic_tap", false)
+	Input.emulate_mouse_from_touch = true
 	if _own_grab and gi != null and gi.drop_surface_node != null \
 			and is_instance_valid(gi.drop_surface_node):
 		gi.drop_surface_node.free()
@@ -72,6 +74,37 @@ func _touch_ev(p: Vector2, pressed: bool) -> InputEventScreenTouch:
 	ev.position = p
 	ev.pressed = pressed
 	return ev
+
+func _to_window(p: Vector2) -> Vector2:
+	var xf: Transform2D = (Mc.hud._viewport.get_parent() as Control).get_global_transform()
+	return get_tree().root.get_final_transform() * (xf * p)
+
+func _touch_at(p: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = _to_window(p)
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func _swipe(from: Vector2, to: Vector2, steps: int) -> void:
+	_touch_at(from, true)
+	for s in range(1, steps + 1):
+		var d := InputEventScreenDrag.new()
+		d.index = 0
+		d.position = _to_window(from.lerp(to, float(s) / steps))
+		Input.parse_input_event(d)
+		Input.flush_buffered_events()
+	_touch_at(to, false)
+
+func _dropped(id: StringName) -> int:
+	var n := 0
+	for e in Mc.entities.all():
+		if e.def != null and e.def.id == &"mc:item":
+			var st: Dictionary = e.data.get("stack", {})
+			if StringName(String(st.get("item_id", ""))) == id:
+				n += 1
+	return n
 
 func _view_rects(screen: Control) -> Array[Rect2]:
 	var out: Array[Rect2] = []
@@ -174,7 +207,8 @@ func test_05_touch_hold_split_tooltip() -> void:
 	Mc.game.player.inventory.set_slot(20, Mc.items.stack(&"minecraft:stick", 5))
 	await get_tree().process_frame
 	var pos: Vector2 = _rect(main).position + Vector2(2 * 28 + 14, 28 + 14)
-	screen._on_touch_gui(_touch_ev(pos, true), null, main)
+	Input.emulate_mouse_from_touch = false
+	_touch_at(pos, true)
 	await _ticks(9)
 	var tip: Control = screen.get("_tooltip")
 	assert_not_null(tip, "tooltip 已建")
@@ -183,10 +217,14 @@ func test_05_touch_hold_split_tooltip() -> void:
 		var lbl: Label = tip.get_node("Label")
 		var want: String = load("res://mc_engine/internal/hud_text.gd").item_name(&"minecraft:stick")
 		assert_eq(lbl.text, want, "tooltip 文本 = HudText.item_name（%s）" % lbl.text)
-	assert_eq(GrabbedItemStackView.grabbed_stack.count, 3, "拆半：光标 ceil(5/2) = 3")
+	var grabbed: ItemStack = GrabbedItemStackView.grabbed_stack
+	assert_not_null(grabbed, "长按拆半：光标拿到物品")
+	if grabbed != null:
+		assert_eq(grabbed.count, 3, "拆半：光标 ceil(5/2) = 3")
 	assert_eq(Mc.game.player.inventory.get_slot(20).count, 2, "槽 20 剩 2")
 	screen._on_touch_gui(_touch_ev(pos, false), null, main)
-	assert_false(tip.visible, "松开 → tooltip 收")
+	if tip != null:
+		assert_false(tip.visible, "松开 → tooltip 收")
 	GrabbedItemStackView.get_instance().update_stack(null)
 
 func test_06_hotbar_drag_out_drop() -> void:
@@ -224,6 +262,44 @@ func test_06_hotbar_drag_out_drop() -> void:
 				assert_eq(bool(e.data.get("thrown", false)), true, "thrown = true")
 	assert_true(found, "apple mc:item 已抛出")
 	assert_true(p.inventory.get_slot(0).is_empty(), "槽 0 空")
+
+func test_06b_hotbar_swipe_along_slots_does_not_drop() -> void:
+	var hotbar: Control = Mc.hud._residents.get(&"hotbar")
+	assert_not_null(hotbar, "bedrock hotbar 常驻在")
+	if hotbar == null:
+		return
+	var p: McPlayer = Mc.game.player
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:bread", 3))
+	p.selected_slot = 0
+	await get_tree().process_frame
+	while int(p._f) != -1:
+		await get_tree().physics_frame
+	Input.emulate_mouse_from_touch = false
+	var start: Vector2 = _Layout.touch_slot_rect(_canvas(), 0).get_center()
+	_swipe(start, start + Vector2(_Layout.TOUCH_SLOT * 3, 0), 6)
+	await _ticks(2)
+	assert_eq(p.inventory.get_slot(0).count, 3, "沿快捷栏横滑 3 格：整组面包还在槽 0")
+	assert_eq(_dropped(&"minecraft:bread"), 0, "没有抛出物品")
+	assert_false(Mc.input.is_pressed(&"sprint"), "没有触发冲刺")
+
+func test_06c_hotbar_drag_out_drops_through_real_input() -> void:
+	var hotbar: Control = Mc.hud._residents.get(&"hotbar")
+	assert_not_null(hotbar, "bedrock hotbar 常驻在")
+	if hotbar == null:
+		return
+	var p: McPlayer = Mc.game.player
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:bread", 3))
+	p.selected_slot = 0
+	await get_tree().process_frame
+	var before: int = _dropped(&"minecraft:bread")
+	while int(p._f) != -1:
+		await get_tree().physics_frame
+	Input.emulate_mouse_from_touch = false
+	var start: Vector2 = _Layout.touch_slot_rect(_canvas(), 0).get_center()
+	_swipe(start, start + Vector2(0, 60), 4)
+	await _ticks(2)
+	assert_true(p.inventory.get_slot(0).is_empty(), "往下拖出快捷栏：槽 0 空")
+	assert_eq(_dropped(&"minecraft:bread"), before + 1, "多 1 个面包丢弃实体")
 
 func test_07_two_skins_equivalence() -> void:
 	var ids: Array = []

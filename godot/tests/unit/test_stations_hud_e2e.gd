@@ -191,6 +191,33 @@ func test_05_grindstone_disenchant_and_xp_refund() -> void:
 		assert_false(out_s.data.has("enchants"), "非诅咒附魔已清除")
 	Mc.hud.close(screen)
 
+func test_05b_grindstone_take_output_then_close_same_frame() -> void:
+	var pos := Vector3i(5, 70, 6)
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:grindstone"), &"pack"), "置砂轮")
+	await _ticks(1)
+	var screen: Control = Mc.hud._open_screen(&"grindstone", _player, pos)
+	assert_not_null(screen, "打开砂轮屏")
+	await get_tree().process_frame
+	screen._a_inv.set_slot(0, Mc.items.stack(&"minecraft:iron_sword", 1,
+		{"enchants": {"sharpness": 3, "unbreaking": 2}}))
+	await get_tree().process_frame
+	assert_false(screen._out_inv.get_slot(0).is_empty(), "祛魔预览就位")
+	var xp0 := _player.xp_points
+	var out_view: InventoryView = screen.get_node("Output")
+	out_view._grab_stack(0, 1)
+	Mc.hud.close(screen)
+	await get_tree().process_frame
+	assert_eq(_player.inventory.count_of(&"minecraft:iron_sword"), 1, "只拿到产出，附魔原剑不退回")
+	var out_s: McStack = null
+	for i in range(36):
+		var st := _player.inventory.get_slot(i)
+		if st.item_id == &"minecraft:iron_sword":
+			out_s = st
+			break
+	if out_s != null:
+		assert_false(out_s.data.has("enchants"), "背包里的是祛魔后的剑")
+	assert_gt(_player.xp_points, xp0, "关屏时结算照常返还经验")
+
 func test_06_brewing_stand_runtime_ticks_and_hud() -> void:
 	var pos := Vector3i(4, 70, 6)
 	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:brewing_stand"), &"pack"), "置酿造台")

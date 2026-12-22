@@ -42,6 +42,7 @@ var _last_fwd_tick: int = -1
 var _ticks: int = 0
 var _press: Dictionary = {}
 var _touch_rects: Dictionary = {}
+var _screen_press: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -78,7 +79,7 @@ func register_action(name: StringName, bindings: Array[InputEvent], touch_button
 	_touch_meta[name] = {"touch_button": touch_button, "icon": icon}
 
 func is_pressed(name: StringName) -> bool:
-	if _blocked:
+	if _blocked or _pressed_on_screen(name):
 		return false
 	if _touch_mode and (_touch_held.get(name, false) or (name == &"sprint" and _touch_sprint)):
 		return true
@@ -86,12 +87,20 @@ func is_pressed(name: StringName) -> bool:
 	return InputMap.has_action(act) and Input.is_action_pressed(act)
 
 func just_pressed(name: StringName) -> bool:
-	if _blocked:
+	if _blocked or _pressed_on_screen(name):
 		return false
 	if _touch_mode and int(_touch_once.get(name, 0)) > 0:
 		return true
 	var act := _action_name(name)
 	return InputMap.has_action(act) and Input.is_action_just_pressed(act)
+
+func _pressed_on_screen(name: StringName) -> bool:
+	if not _screen_press.has(name):
+		return false
+	if Input.is_action_pressed(_action_name(name)):
+		return true
+	_screen_press.erase(name)
+	return false
 
 func look_delta() -> Vector2:
 	_look_age = 0
@@ -360,8 +369,13 @@ func _input(event: InputEvent) -> void:
 	for name in _actions:
 		var act := _action_name(name)
 		if event.is_action_pressed(act):
+			if _blocked:
+				_screen_press[name] = true
+			else:
+				_screen_press.erase(name)
 			action_pressed.emit(name)
 		elif event.is_action_released(act):
+			_screen_press.erase(name)
 			action_released.emit(name)
 
 func _physics_process(_delta: float) -> void:

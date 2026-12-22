@@ -23,6 +23,8 @@ func setup(craft_inv: McInventory, width: int, result_inv: McInventory,
 	_refresh()
 
 func unbind() -> void:
+	if _consume_queued:
+		_consume()
 	if _craft != null and _craft.changed.is_connected(_on_craft_changed):
 		_craft.changed.disconnect(_on_craft_changed)
 	if _result != null and _result.changed.is_connected(_on_result_changed):
@@ -71,6 +73,8 @@ func clear_shift_transfer() -> void:
 	_shift_pending = false
 
 func _consume() -> void:
+	if not _consume_queued:
+		return
 	_consume_queued = false
 	var do_shift := _shift_pending
 	_shift_pending = false

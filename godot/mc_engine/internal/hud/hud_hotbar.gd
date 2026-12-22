@@ -34,7 +34,7 @@ func _build() -> void:
 		_counts.append(count)
 		var slot := Control.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
-		slot.gui_input.connect(_on_slot_input.bind(i))
+		slot.gui_input.connect(_on_slot_gui_input.bind(i))
 		add_child(slot)
 		_slots.append(slot)
 
@@ -45,6 +45,9 @@ func _exit_tree() -> void:
 
 func _inp() -> McInput:
 	return Mc.input
+
+func _on_slot_gui_input(ev: InputEvent, i: int) -> void:
+	_on_slot_input(i, ev)
 
 func _on_slot_input(i: int, ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch and ev.pressed:
@@ -69,7 +72,7 @@ func _try_drag_drop(i: int) -> void:
 	var end_pos: Vector2 = _drag.get("pos", Vector2.ZERO)
 	var hb := Rect2(_panel.position, _panel.size)
 	if inp == null or start.distance_to(end_pos) <= _Layout.TOUCH_BUTTON \
-			or hb.has_point(end_pos):
+			or hb.has_point(_slots[i].position + end_pos):
 		return
 	inp._touch_set(&"sprint", true)
 	inp._touch_tap(&"drop")

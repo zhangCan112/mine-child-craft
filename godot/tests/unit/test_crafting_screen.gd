@@ -115,6 +115,45 @@ func test_quick_transfer_to_player() -> void:
 		assert_eq(returned, null, "转移成功返回 null")
 	assert_eq(_player.inventory.count_of(&"minecraft:wooden_pickaxe"), 1, "背包出现 wooden_pickaxe")
 
+func test_shift_craft_with_full_main_inventory_keeps_materials() -> void:
+	await _open(CraftingScene)
+	for i in 36:
+		_player.inventory.set_slot(i, Mc.items.stack(LOG, 64))
+	_pickaxe_grid()
+	await get_tree().process_frame
+	var made: int = _screen.shift_craft_all()
+	assert_eq(made, 0, "主背包 36 格全满：一次也合不成")
+	assert_eq(_player.inventory.count_of(&"minecraft:wooden_pickaxe"), 0, "背包里没有凭空多出的镐")
+	assert_eq(_screen._craft.get_slot(0).count, 1, "合成格的板没被消耗")
+	assert_eq(_screen._craft.get_slot(7).count, 1, "合成格的棍没被消耗")
+
+func test_take_result_then_unbind_same_frame_does_not_refund() -> void:
+	await _open(CraftingScene)
+	var result: InventoryView = _screen.get_node("Result")
+	var cells := {0: PLANKS, 1: PLANKS, 2: PLANKS, 4: STICK, 7: STICK}
+	for i in 9:
+		if cells.has(i):
+			_screen._craft.set_slot(i, Mc.items.stack(cells[i], 2))
+	await get_tree().process_frame
+	result._grab_stack(0, 1)
+	_screen.unbind()
+	await get_tree().process_frame
+	assert_eq(_player.inventory.count_of(&"minecraft:wooden_pickaxe"), 1, "产出到手")
+	assert_eq(_player.inventory.count_of(PLANKS), 3, "用掉的 3 块板不退回，剩下 3 块退回")
+	assert_eq(_player.inventory.count_of(STICK), 2, "用掉的 2 根棍不退回，剩下 2 根退回")
+	assert_engine_error_count(0, "关屏后延迟结算空转零报错")
+
+func test_unbind_does_not_hand_out_result_preview() -> void:
+	await _open(InventoryScene)
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 1))
+	await get_tree().process_frame
+	var result: InventoryView = _screen.get_node("Result")
+	assert_ne(result.inventory.get_item_at_position(0, 0), null, "合成格里是原木 → 结果格有木板预览")
+	_screen.unbind()
+	await get_tree().process_frame
+	assert_eq(_player.inventory.count_of(LOG), 1, "原木退回")
+	assert_eq(_player.inventory.count_of(PLANKS), 0, "预览的木板不白给")
+
 func test_unbind_returns_craft_cells() -> void:
 	await _open(CraftingScene)
 	var st := McStack.new()

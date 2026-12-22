@@ -67,7 +67,8 @@ static func shift_craft_all(grid: Array[McStack], width: int, target: McInventor
 
 static func room_for(inv: McInventory, id: StringName, n: int, data: Dictionary) -> int:
 	var space := 0
-	for i in range(inv.size):
+	var lim: int = inv.size if inv._add_limit < 0 else mini(inv._add_limit, inv.size)
+	for i in range(lim):
 		var st := inv.get_slot(i)
 		if st == null or st.is_empty():
 			space += _max_of(id)

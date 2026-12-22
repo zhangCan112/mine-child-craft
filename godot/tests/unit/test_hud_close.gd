@@ -181,3 +181,32 @@ func test_06_inventory_layout_matches_texture() -> void:
 	assert_eq((furnace.get_node("Fuel") as Control).position, Vector2(56, 53), "熔炉燃料格对位 (56,53)")
 	assert_eq((furnace.get_node("Output") as Control).position, Vector2(114, 35), "熔炉产物格对位 (114,35)")
 	assert_eq((furnace.get_node("Flame") as Control).position, Vector2(56, 36), "火焰在放料与燃料之间 (56,36)")
+
+func _to_window(p: Vector2) -> Vector2:
+	var xf: Transform2D = (Mc.hud._viewport.get_parent() as Control).get_global_transform()
+	return get_tree().root.get_final_transform() * (xf * p)
+
+func _mouse_button(win_pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = win_pos
+	ev.global_position = win_pos
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+func test_07_backdrop_click_does_not_carry_attack_after_close() -> void:
+	Mc.hud._open_screen(&"inventory", _player)
+	await get_tree().process_frame
+	var depth := [-1]
+	var sub := Mc.events.on(&"mc:hud_screens", func(n: int) -> void: depth[0] = int(n))
+	var pos: Vector2 = _to_window(Vector2(6, 6))
+	await get_tree().physics_frame
+	_mouse_button(pos, true)
+	var attack_held: bool = Mc.input.is_pressed(&"attack")
+	var attack_just: bool = Mc.input.just_pressed(&"attack")
+	_mouse_button(pos, false)
+	Mc.events.off(sub)
+	assert_eq(depth[0], 0, "点遮罩关屏")
+	assert_false(attack_held, "关屏那次按下之后攻击是释放状态")
+	assert_false(attack_just, "关屏那次按下不算一次攻击")
