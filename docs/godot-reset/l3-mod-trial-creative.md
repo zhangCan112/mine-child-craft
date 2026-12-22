@@ -38,6 +38,8 @@
 9. 不用识字也知道手里拿的是什么、按下去会发生什么。
 10. 没有怪、没有危险、没有失败。
 
+目标 10 的口径（PO 2026-12-22 裁定）：「没有危险」指没有生物、不会死、没有失败结局，不指拦掉会破坏方块的物品。TNT、岩浆桶、打火石在建造模式里照常可用，孩子可以玩；搞乱了按 R 重来（§7.3）。引擎 API 文档对 `can_edit` 钩子的说明里写着「儿童包：禁放 TNT、禁拆家」，那是早期设想，本 MOD 不采用。
+
 **不在试水内**（以后由跨模式的壳统一做）：每日游玩时限、家长门与加时、模式卡与场景选择页、跨设备同步、进场过渡页。
 
 ## 3. 与 Web 版的对照
@@ -52,7 +54,7 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 | 飞行 | F 键或触屏 ✈️ 按钮切换；空格升 Shift 降（`build.js:513-520`） | 桌面双击跳跃切换，按住跳跃 / 潜行升降（引擎原生）；触屏由 MOD 的动作栏按钮合成双击跳跃（§9.6） | 提示条里的文字说明 |
 | 出生 | 大厅棋盘正中、朝北、步行；每次进场都回出生点，不恢复位置与飞行态（`build.js:405, 418-424`） | 同样：大厅中央、面朝北侧大阶梯、步行；每次进场回出生点（§7.1） | — |
 | 重置 | R 键清空当前场景改动并重建，无确认（`build.js:482-489`） | 一键删档重开，无确认；多出几秒重载（§7.3） | 原地瞬时重建 |
-| 存档 | 存改动差异，5 秒节流，关页兜底，超 190 KB 提示拒写（`build.js:427-460`） | 引擎存档：只存被改动的列，生成的大厅不入档；最后一次改动后约 5 秒存一次，关窗再存一次（§7.4） | 体积上限与「存档太大」提示（没有服务端上限） |
+| 存档 | 存改动差异，5 秒节流，关页兜底，超 190 KB 提示拒写（`build.js:427-460`） | 引擎存档：只存被改动的列，生成的大厅不入档；最后一次改动后约 5 秒存一次，一直不停手则最长 30 秒存一次，关窗再存一次（§7.4） | 体积上限与「存档太大」提示（没有服务端上限） |
 | 环境 | 建造模式无生物（`r11b`）；地下靠灯块照明 | 无生物、永远白天、不下雨，全走钩子与规则（§6） | 昼夜与天气 |
 | 提示 | HUD 文字 + toast + 物品气泡 + TTS 读物品名 | 引擎自带 HUD；目标 9（不识字也知道拿的是什么）试水期只做到图标化快捷栏与高亮，语音留待以后 | 文字 HUD、场景卡、TTS |
 | 范围外 | 每日 15 分钟预算、家长门、模式卡、云同步 | 不做（§2） | — |
@@ -79,7 +81,7 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 | 文件 | 职责 |
 |---|---|
 | `manifest.json` | `{"id":"basement","version":"0.1.0","api":"0.1","priority":0,"depends":["vanilla"],"entry":"basement_pack.gd"}`（字段与 `packs/trial/manifest.json` 同形；`api` 取值须在 `McPacks._COMPAT_APIS` 里，`public/mc_packs.gd:7-8`） |
-| `basement_pack.gd` | `extends McPack`。`_setup`：取前赢家后包一层 `rule`，装 `can_edit`、`can_spawn` 钩子，注册存档片段与两个生成器，登记两个动作（R 重置 / H 回家，带触屏按钮），订阅事件；`_teardown`：逐个 `Mc.hooks.reset` + `Mc.events.off_all(self)` + 断开 `Mc.clock.tick` 与 `Mc.input.action_pressed`。**M0 实测补**：另订阅 `entity_spawned`，会话期把绕过 `can_spawn` 直接生成的生物立刻 `despawn(false)`（§6.2） |
+| `basement_pack.gd` | `extends McPack`。`_setup`：取前赢家后包一层 `rule`，装 `can_edit`、`can_spawn` 钩子，注册存档片段与两个生成器，登记两个动作（R 重置 / H 回家的键盘绑定；触屏按钮要到 M1 才打开，见 §9.9），订阅事件；`_teardown`：逐个 `Mc.hooks.reset` + `Mc.events.off_all(self)` + 断开 `Mc.clock.tick`。**M0 实测补**：另订阅 `entity_spawned`，会话期把绕过 `can_spawn` 直接生成的生物立刻 `despawn(false)`（§6.2）。**评审订正**：包不订阅输入信号 `Mc.input.action_pressed`（界面屏开着时它照发），回家的请求由启动壳经 `basement:home` 事件转来（§7.6）；专用槽号由启动壳经 `basement:session_begin` 的载荷下发，包里不写槽号 |
 | `gen/flat_grass.gd` | `extends McGenerator`，超平坦地形（§5.2）；按 4 行一步让出，最后一步写群系（M0 实测：群系按 4×4×4 格设 `minecraft:plains`，与 vanilla 同写法） |
 | `gen/basement_structure.gd` | `extends McGenerator`，`stamps()` 返回地下室模板请求（§5.3），`apply` 空实现 |
 | `layout/hall_layout.gd` | 在内存里拼出模板的 `cells` 与 `palette`（§5.7）；用 `preload` 引用，不声明 `class_name`。`layout/trees.gd` 属 M1 |
@@ -92,8 +94,8 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 
 | 文件 | 改动 |
 |---|---|
-| `app/play.gd` | `_open_title()` 拿到标题 Control 后加「建造模式」按钮（§8）；新增 `_enter_basement()`，把流程交给下面的节点；`_ready()` 里程序化实例化 `BasementFlow` 节点 |
-| `app/basement_flow.gd`（新，`extends Node`） | `begin()`：加载包（失败则不开世界、回标题屏）→ 发 `basement:session_begin` → `start_world`；`reset()`：结束世界 → 删专用槽 → 重开，重载期间保持忙碌标志（§7.3）；关窗请求处理（§7.5）；M1 起挂一个触屏绕行层子节点（§9） |
+| `app/play.gd` | `_open_title()` 拿到标题 Control 后加「建造模式」按钮（§8）；进世界的入口是公开方法 `enter(opts)`，标题屏的 `start_requested` 与流程节点都调它（评审订正）；`_ready()` 里程序化实例化 `BasementFlow` 节点；建造进场时加载遮罩等到 `basement:spawn_settled` 才收（§7.1） |
+| `app/basement_flow.gd`（新，`extends Node`） | `begin()`：加载包（失败则不开世界、回标题屏）→ 发 `basement:session_begin`（载荷是专用槽号）→ 置忙碌标志，到 `world_started` 才清；R 与 H 两个按键动作在这里处理，HUD 屏幕栈非空、会话未激活或忙碌时都不响应（评审订正，§7.3、§7.6）；`reset()`：结束世界 → 删专用槽 → 重开，重载期间保持忙碌标志（§7.3）；关窗请求处理（§7.5）；M1 起挂一个触屏绕行层子节点（§9） |
 | `app/touch_world_input.gd`（M1，新，`extends Node`） | 触屏世界输入绕行层，单独成文件 |
 
 `app/play.tscn` **不动**（`Loading`、`EndedLabel` 两个节点与主场景设置都有守卫测试固定）。app 下的新文件零下划线缝（T8，`test/mc-engine/t8-internal-seam.test.js:91-115`），不得引用 `res://mc_engine/internal/`（同文件 `:185-194`）。
@@ -106,9 +108,12 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 
 | 事件 | 载荷 | 谁发 | 用途 |
 |---|---|---|---|
-| `basement:session_begin` | `[]` | 壳 | 包置 `_active`、记下是不是新档（§7.2） |
-| `world_started` | `[seed: int, slot: int]` | 引擎（`public/mc_game.gd:144`） | 包传送玩家到出生点、设正午、预填快捷栏 |
-| `world_ended` | `[]` | 引擎（`public/mc_game.gd:284`，在 `Mc.world._end()` 之后） | 包置 `_active = false`、取消未触发的保存 |
+| `basement:session_begin` | `[slot: int]` | 壳 | 包置 `_active`、记下专用槽号、记下是不是新档（§7.2）；槽号只在壳里定义（评审订正） |
+| `world_started` | `[seed: int, slot: int]` | 引擎（`public/mc_game.gd:144`） | 包传送玩家到出生点、等大厅周围就绪、设正午、预填快捷栏，最后发 `basement:spawn_settled` |
+| `world_ended` | `[]` | 引擎（`public/mc_game.gd:284`，在 `Mc.world._end()` 之后） | 包置 `_active = false`、清脏标志 |
+| `basement:home` | `[]` | 壳 | 包执行回家（§7.6）；「没有界面屏开着」这一关由壳把住 |
+| `basement:spawn_settled` | `[]` | 包 | 壳据此收起加载遮罩（§7.1） |
+| `mc:hud_screens` | `[栈深: int]` | 引擎（`public/mc_hud.gd:496-498`，`mc:` 前缀的引擎内部事件，不在 `McEvents.EVENTS` 内） | 壳记下栈深，栈非空时不处理 R 与 H（缺口 CAP-53） |
 | `block_edited` | `[pos, old, new, cause]` | 引擎（`public/mc_world.gd:520`） | 自动保存置脏 |
 | `Mc.clock.tick`（信号，不是事件） | `(n: int)` | 引擎（`public/mc_clock.gd:93`） | 掉出世界检查、连挖节拍 |
 
@@ -156,7 +161,7 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 
 - `stage = &"terrain"`、`priority = 0`、`set_meta(&"profile", "basement")`。阶段排序见 `public/mc_world.gd:141-147`（terrain 0 → carve 1 → surface 2 → decorate 3 → structure 4），未知阶段排在最后（`:1500-1504`）。
 - `apply_step(chunk_pos, world, rng, state) -> bool` 按行让出，写法照 `packs/vanilla/gen/terrain_plains.gd:15-41`：每列自下而上是 −64 到 −63 基岩、−62 到 58 石头、59 到 61 泥土、62 草方块，y=0 那一格换成基岩。生成期 `world.fill(origin, size, state)` 自动裁剪到正在生成的区块（`public/mc_world.gd:631-657`），也可以逐格 `world.edit(pos, state, &"generation")`（生成期只许写当前区块，`:280-285`）。
-- 每列调一次 `world.set_biome(Vector3i(wx, 62, wz), &"minecraft:plains")`（公开，`public/mc_world.gd:263-274`；vanilla 在 `packs/vanilla/gen/biomes_overworld.gd:274` 这么用）。不设群系时 `get_biome` 返回空串（`:245-261`），草色与天空色会怎样需运行验证（R-6）。
+- 群系写成 `minecraft:plains`（公开，`public/mc_world.gd:263-274`；vanilla 在 `packs/vanilla/gen/biomes_overworld.gd:274` 这么用）。M0 实测订正：按 4×4×4 格设，每列取 `(wx, wz)`、每 16 格高取 4 个高度（`gen/flat_grass.gd:50-56`），与 vanilla 同写法。不设群系时 `get_biome` 返回空串（`:245-261`），草色与天空色的观感留给 PO 手玩（R-6）。
 - **为什么不用虚空世界**：虚空没有地表，孩子走不远就掉出去；地平线也难看。超平坦世界里孩子往哪挖都是石头，不会掉出世界（掉出保护只是保险，§6.5）。
 
 ### 5.3 剖面切换
@@ -248,7 +253,7 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 
 只覆盖引擎已有的键。读未知名的 `rule` 会报错并回缺省（`internal/rule_defaults.gd:490-492`）。
 
-**代价——规则快表失效**：vanilla 把自己的规则表登记成快表（`packs/vanilla/vanilla_pack.gd:113`），`McHooks` 只在当前赢家是 vanilla 自己那个句柄时才启用它，赢家换成包装层就清掉（`public/mc_hooks.gd:149-161`）。此后每一次读规则都走「包装层 → vanilla 的闭包 → 查表」两跳（`internal/rule_defaults.gd:494-506`），而且是**包加载后全程如此，原版世界也一样**。所以包在第一次点「建造模式」时才加载，并把它登记为缺口（CAP-50）与待实测项（R-7）。
+**代价——规则快表失效**：vanilla 把自己的规则表登记成快表（`packs/vanilla/vanilla_pack.gd:113`），`McHooks` 只在当前赢家是 vanilla 自己那个句柄时才启用它，赢家换成包装层就清掉（`public/mc_hooks.gd:149-161`）。包同时包装了 `can_spawn`，刷怪引擎的 vanilla 快路径同理不启用（`public/mc_hooks.gd:174-178`；清单 CAP-50 补记）。此后每一次读规则都走「包装层 → vanilla 的闭包 → 查表」两跳（`internal/rule_defaults.gd:494-506`），而且是**包加载后全程如此，原版世界也一样**。所以包在第一次点「建造模式」时才加载，并把它登记为缺口（CAP-50）与待实测项（R-7）。
 
 ### 6.2 无生物、永远白天、不下雨
 
@@ -275,7 +280,7 @@ Web 版的事实来自 `js/modes/build.js`（575 行）与 `docs/godot-reset/req
 
 必须等区块：`teleport` 是立即落位，不等区块就绪（`public/mc_player.gd:1234-1241`；待修清单 A11）。孩子飞远了再掉下去时出生点周围的区块可能已卸载，直接传送会没有碰撞地往下掉。超平坦世界里其实掉不出去（§5.2），这一条只是保险。
 
-M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时会以失败结束，所以包里的 `_settle_spawn` 循环「重定心 → 等就绪 → 查已加载」，出生（§7.1）与回家共用这一段。
+M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时会以失败结束，所以包里的 `_settle_spawn` 循环「重定心 → 等就绪 → 查已加载」，出生（§7.1）与回家共用这一段。评审订正：等待失败后先让一拍再查会话，会话已结束就返回，不再登记新的等待。`ready_at` 的失败是同步发出的，等待的协程会在 `Mc.world._end()` 的失败循环里就地恢复，紧接着的重试会留下一个没人解的等待（清单 A15；用例 `test_home_interrupted_by_world_end_leaves_no_pending_wait`）。
 
 ### 6.6 快捷栏预填
 
@@ -294,7 +299,7 @@ M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时
 | 8 | `minecraft:yellow_wool` | 64 | 原版只有白、黄两种羊毛 |
 | 9 | `minecraft:oak_stairs` | 64 | 楼梯 |
 
-- 其余方块按 E 打开创造目录拿（全部 356 件物品分页，`internal/hud/hud_creative.gd`）。「一眼就能拿到全部方块」在 9 格下只做到一半，自绘调色板登记为缺口 CAP-46。
+- 其余方块按 E 打开创造目录拿（全部 356 件物品分页，`internal/hud/hud_creative.gd`）。目录里也有 TNT、岩浆桶、打火石，PO 裁定不拦截（§2 目标 10 的口径）。「一眼就能拿到全部方块」在 9 格下只做到一半，自绘调色板登记为缺口 CAP-46。
 - 选格后孩子能看到手里拿的是什么：快捷栏图标与手持物由引擎的常驻组件画。目标 9 的语音提示不在试水内。
 
 ## 7. 出生、存档、重置、自动保存
@@ -303,6 +308,8 @@ M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时
 
 - `world_started` 时：`player.teleport(Vector3(0.5, 56, 0.5))`，`player.rotation.y = 0`（面朝北侧大阶梯）。`rotation` 是 `McPlayer` 继承自 `Node3D` 的公开属性，不碰下划线成员。
 - 传送前先等就绪（M0 实测订正）。原稿说 `world_started` 时大厅所在列必然已加载，这只对出生在 (8.5, 63, 8.5) 的新档成立（`public/mc_game.gd:140-144`）；读档时引擎先把玩家放回上次存档的位置（`:114-121`），若那里离大厅很远，大厅的列可能没加载，`teleport` 立即落位就会没有碰撞地往下掉。所以包在 `world_started` 里先走 `_settle_spawn`（§6.5）再传送，等的这几帧玩家仍站在读档落点，那里必然已就绪。
+- **遮罩等到玩家就位才收（评审订正）**：`app/loading.gd` 在最后一块出生区区块就绪时就隐藏并发 `finished`，早于玩家生成，更早于包的传送。实测（headless、视距 2、逐帧采样）：新档进场时玩家在地表出生点暴露 1 帧；读档位置离大厅 400 格时暴露 45 帧。现在 `loading.start(..., hold = true)` 让遮罩保持可见，`app/play.gd` 等到 `basement:spawn_settled` 再收（最多等 600 帧，会话结束也收）。
+- **等大厅周围就绪（评审订正）**：`_settle_spawn` 只等出生点那一列。读档位置离大厅很远时那一列先就绪，周围还是空的：实测玩家进大厅那一刻，5×5 区块只有 1 个就绪，全部就绪在 186 帧之后。所以进场时先传送，再走 `_ready_area()`，对以出生点区块为中心的 5×5（`mini(2, 视距)`）逐列 `ready_at`，然后才发 `basement:spawn_settled`。H 键回家不等这一圈。
 - 相机俯仰是私有状态（`_cam_pitch`），只能保持读档带来的值或 0。相机节点可以经 `player.get_node("Camera")` 拿到（`public/mc_player.tscn:11-12`），但那不是文档承诺的接口，不用。
 - **每次进场都回出生点、步行**：引擎读档会恢复上次的坐标、朝向与飞行态（`public/mc_game.gd:114-121`、`public/mc_player.gd:1355-1375, 1396`），本 MOD 在 `world_started` 里覆盖掉坐标与朝向。飞行态没有公开的关闭接口；做法是 `world_started` 后头两刻让规则链把 `creative_double_jump_ticks` 报成 0——`_fly_gate` 见到窗口 ≤ 0 就把飞行关掉（`public/mc_player.gd:433-438`），两刻后恢复原值 8。需运行验证（R-8）。
 
@@ -311,7 +318,7 @@ M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时
 - **专用槽 1001**。理由：`next_free_slot()` 从 1 起递增找空位（`internal/save_archive.gd:24-28`），原版世界占 1、2、3……；1001 离得远，在标题屏列表里也排在最后。
 - **存的是什么**：引擎只写被改动过的列和 meta（`public/mc_save.gd:324-335`）。生成出来的大厅与平地不入档，所以档很小；读档时没改过的列由生成器原样重生成——这正是「重置 = 删档重开」成立的原因。
 - **片段**：`Mc.save.register_fragment(&"basement:state", on_save, on_load)`（`public/mc_save.gd:231-236`；只能在世界开始前登记，否则被拒绝）。`on_save` 返回 `{"v": 1}`，`on_load` 返回真。它只是给这个槽打上标记，顺带证明 MOD 的存档片段走得通。
-- **从原版标题屏也能进这个槽**：标题屏列出全部 `slot*` 目录（`public/mc_save.gd:99-128`），选中 1001 按 Play，引擎会按存档里的游戏模式（创造）读档进来，但包没有激活、剖面是原版的——存档没覆盖到的区块会按原版地形生成。所以 `app/play.gd` 的 `_enter(opts)` 开头加一道判断：`opts.save_slot == 1001` 就转去建造流程。
+- **从原版标题屏也能进这个槽**：标题屏列出全部 `slot*` 目录（`public/mc_save.gd:99-128`），选中 1001 按 Play，引擎会按存档里的游戏模式（创造）读档进来，但包没有激活、剖面是原版的——存档没覆盖到的区块会按原版地形生成。所以 `app/play.gd` 的 `enter(opts)` 开头加一道判断：`opts.save_slot == 1001` 就转去建造流程。
 - **槽名**：`Mc.save.list()` 会带出 `label`（`public/mc_save.gd:126`），但引擎里没有任何地方写它，这个槽在标题屏只能显示成「1001  <时刻>」。登记为缺口 CAP-48。
 - **已知风险**：包不在场时读档再存档，它的片段会被抹掉（待修清单 A7；`public/mc_save.gd:79-90` 对未登记的片段只告警跳过）。本 MOD 的包加载后不卸载（§4.5），不会触发。
 
@@ -324,20 +331,21 @@ M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时
 - **代价**：重开要重新生成出生区的区块，期间用 `play.tscn` 自带的 `Loading` 遮住（`app/play.gd` 已有这套用法）。Web 版是原地瞬时重建。M0 实测（headless、视距 2）：从调用重置到玩家重新站好 20–21 刻，约 1.0 秒；重置途中 `play.gd` 不打开标题屏，所以看不到闪动。
 - 没有选运行期 `Mc.world.fill` 把大厅重刷一遍：一次上万格编辑都挤在几帧里结算，不如删档干净。
 - **绑定**：桌面 R 键；M1 起触屏动作栏多一个按钮。两者都是 `Mc.input.register_action(&"basement_reset", 绑定, 触屏按钮 = true)` 登记的同一个动作（§9.6），处理在壳里，因为它要 `await` 开关世界。
-- **入口分流（M0 实测补）**：`app/play.gd` 的 `_enter(opts)` 以 `save_slot == 1001` 识别建造世界——标题屏按钮与「在存档列表里选中 1001 按 Play」两条路都经它；分流后先 `basement_flow.begin()`（加载包、发 `basement:session_begin`）再 `start_world`。重置途中 `play.gd` 的 `_on_world_ended` 不打开标题屏（`is_resetting()` 为真时直接返回），所以看不到标题屏闪一下。桌面按 R 的守卫：只在建造会话中、且鼠标处于捕获态（没有界面屏开着）时才响应；headless 下跳过鼠标检查以便自动化。
+- **入口分流（M0 实测补）**：`app/play.gd` 的 `_enter(opts)` 以 `save_slot == 1001` 识别建造世界——标题屏按钮与「在存档列表里选中 1001 按 Play」两条路都经它；分流后先 `basement_flow.begin()`（加载包、发 `basement:session_begin`）再 `start_world`。重置途中 `play.gd` 的 `_on_world_ended` 不打开标题屏（`is_resetting()` 为真时直接返回），所以看不到标题屏闪一下。按 R 的守卫（评审订正）：只在建造会话中、HUD 屏幕栈为空、且不忙碌时才响应。启动壳订阅引擎内部事件 `mc:hud_screens` 记下栈深。原先的写法是查鼠标是否处于捕获态，并带一条 headless 特判：headless 下守卫不生效，也测不到。`begin()` 起就置忙碌标志，初始加载期间按 R 不生效（实测：加载中按 R，世界再也开不出来；引擎侧见清单 A14）。
 
 ### 7.4 自动保存
 
 包里做，全部走公开接口：
 
-1. 订阅 `block_edited`，每收到一次就 `_dirty = true`。
-2. `_dirty` 且没有排程时 `Mc.clock.schedule(100, 回调)`（100 刻 = 5 秒；返回排程 id，`Mc.clock.cancel(id)` 可撤，`public/mc_clock.gd:49-66`）。
-3. 回调里：仍在会话、玩家有效且 `_dirty` → 清 `_dirty`，`Mc.save.save(1001)`，`await` 它返回的 Signal 后再放行下一次；期间又脏了就回到第 2 步。
-4. `world_ended` 时撤掉未触发的排程。
+1. 订阅 `block_edited`，每收到一次就 `_dirty = true`，并记下这一批改动的第一笔时刻 `_dirty_since` 与最后一笔时刻 `_last_edit`。
+2. 包订阅的 `Mc.clock.tick` 里每刻查一次（评审订正）：`_dirty`、没有保存在进行中，并且「距最后一笔 ≥ 100 刻（5 秒）」或「距第一笔 ≥ 600 刻（30 秒）」→ 清 `_dirty`，`Mc.save.save(专用槽)`，`await` 它返回的 Signal 期间不再发起下一次。
+3. 不用 `Mc.clock.schedule`：没有排程可撤，`world_ended` 时只清 `_dirty`。
 
 - 事件处理函数里只置标志，不做重活（API §3.10 对 handler 的要求）。
 - 引擎自己的自动保存照旧：每 `autosave_interval_ticks`（vanilla 6000 = 5 分钟）一次（`public/mc_game.gd:242-248`），列卸载时也存（待修清单 A6 提到的那条路径）。
 - Web 端 `save()` 的 Signal 要等文件系统同步，至少 1 秒（API §3.7）；它是异步的，不挡操作。
+- **口径（评审订正）**：PO 拍板的 T-8 是「最后一次改动 5 秒自动保存一次」。M0 初版实现成「一批改动的第一笔起 100 刻」，连续搭建时每 5–6 秒存一次；提交信息与 §3 的表写的却是停手后 5 秒。评审后改成上面的写法，并加 30 秒的上限，免得一直不停手就永远不存。
+- **成本实测（headless、本机）**：一次整存在主线程上重写全部已改动列，约每列 2–3 ms。视距 8 的世界里改 100 列后，一次自动保存的帧间隔是 180 ms；视距 2、29 列时 61–67 ms；空转 600 刻没有任何编辑，也就没有保存。改动列数上百之后每次保存是一次可感知的停顿，这是把保存挪到停手之后的原因（引擎侧见清单 A16）。
 
 ### 7.5 关窗保存
 
@@ -348,7 +356,7 @@ M0 实测补：等就绪最多重试 4 次。`ready_at` 在那一列被卸载时
 
 ### 7.6 回家
 
-M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，由包处理（不需要开关世界）：`stream_around` + `ready_at` + `teleport` + 朝向归零，与 §6.5 同一段代码。孩子飞远了、或者在自己的密室里迷路，一键回大厅。
+M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`。按键由启动壳转成事件 `basement:home`，包收到后执行回家（不需要开关世界；评审订正）：`stream_around` + `ready_at` + `teleport` + 朝向归零，与 §6.5 同一段代码。孩子飞远了、或者在自己的密室里迷路，一键回大厅。
 
 **不在主世界时也能回家**：孩子可以从创造目录拿黑曜石造传送门去别的维度。回家前先查 `Mc.world.current_layer()`，不是 `overworld` 就先 `Mc.world.switch_layer(&"overworld")`（公开）再等区块、传送；否则会被传到那个维度的同名坐标上，反复传送像卡死（独立评审发现；用例 `test_basement_world::test_home_returns_from_other_layer`）。§6.5 的掉出检查不分层，同样走这段。等区块就绪 4 次都没成时不传送，留在原地等下一刻再试。
 
@@ -357,7 +365,7 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 ### 8.1 现状
 
 - 标题屏是引擎基场景 `public/hud/title_base.tscn`（脚本 `internal/hud/hud_title.gd`），由皮肤继承后排版：桌面 `packs/vanilla/hud/java_desktop/title.tscn`、触屏 `packs/vanilla/hud/bedrock_touch/title.tscn`。画布 320×240，节点以画面中心为锚点。
-- 标题屏已经有 survival / creative 选项（`hud_title.gd:38-41, 152-163`），经 `start_requested(opts)` 信号把 `{seed, save_slot, game_mode}` 交给 `app/play.gd` 的 `_enter`（`app/play.gd:64-72`）。
+- 标题屏已经有 survival / creative 选项（`hud_title.gd:38-41, 152-163`），经 `start_requested(opts)` 信号把 `{seed, save_slot, game_mode}` 交给 `app/play.gd` 的 `enter`（`app/play.gd:64-72`）。
 - `play.gd` 每次回到标题都重新打开一次（`_open_title()`，`app/play.gd:54-72`）。
 
 ### 8.2 布局事实
@@ -373,15 +381,15 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 
 1. 读 `PanelMain/BtnImport` 的矩形。它的底边 ≤ 76（下方至少 44 像素）→ 按钮放在它下面，横向与它同宽（触屏皮肤落在这里：约 78..118）。
 2. 否则把 `PanelMain/SlotList` 的 `offset_bottom` 收上去 24 像素，按钮放进让出来的那一条（桌面皮肤：列表 −68..−32，按钮 −28..-8，横向 −100..100）。
-3. 按钮：`Button.new()`，`name = "BtnBasement"`，文字「建造模式」，字体与字号照抄 `BtnImport` 的 `theme_override_fonts`，锚点 0.5。按下调 `_enter_basement()`，带一个「正在进入」的守卫防止连点。
+3. 按钮：`Button.new()`，`name = "BtnBasement"`，文字「建造模式」，字体与字号照抄 `BtnImport` 的 `theme_override_fonts`，锚点 0.5。按下调 `play.enter()`（原稿写的 `_enter_basement()` 在实现里就是同一个入口；评审订正后它是公开方法），带一个「正在进入」的守卫防止连点。
 4. 点击音不用自己播：`McHud` 订阅了场景树的 `node_added`，开屏后加进来的 `BaseButton` 也会接上 `ui.click`（`public/mc_hud.gd:54, 166-173`）。
 5. `hud_title.gd` 的 `_update_buttons()` 不认识这个按钮，它不会随 `_starting` 变灰——第 3 步的守卫就是为此。
 
-`_enter(opts)` 开头加一道判断：`opts.save_slot == 1001` 时转去建造流程（§7.2）。
+`enter(opts)` 开头加一道判断：`opts.save_slot == 1001` 时转去建造流程（§7.2）。
 
 **M0 实测**：桌面按钮的高度取「字体最小高度」与 20 像素的较大者，放在收上去的存档列表与 Play 之间；触屏按钮（高 40）放在 Import 下方、与它同宽。HUD 画布的宽随窗口比例变（headless 下是 426×240），布局只依赖相对画面中心的偏移，两套皮肤下按钮都在画布内、与既有控件至少隔 2 像素。字体：桌面按钮的 `font_text.tres` 基于 `font_cjk.tres`，「建造模式」四个字都有字形（R-13 自动化通过）。
 
-**进场竞态（M0 实测订正）**：`loading.finished` 可能早于玩家生成——加载条数的是出生区区块就绪，最后一块的 `chunk_ready` 先于 `_do_start` 的收尾。原稿在这一行之后直接查玩家，玩家还不存在就被当成进场失败：原版路径会多开一次标题屏再被 `world_started` 关掉（肉眼难察），建造路径则会误发 `basement:session_end` 把会话掐掉（实测事件顺序 session_begin → session_end → world_started，结果是一座原版世界）。现在先记下 `start_world` 的结果信号，玩家不在就等它发完再判。
+**进场竞态（M0 实测订正）**：`loading.finished` 可能早于玩家生成——加载条数的是出生区区块就绪，最后一块的 `chunk_ready` 先于 `_do_start` 的收尾。原稿在这一行之后直接查玩家，玩家还不存在就被当成进场失败：原版路径会多开一次标题屏再被 `world_started` 关掉（肉眼难察），建造路径则会误发 `basement:session_end` 把会话掐掉（实测事件顺序 session_begin → session_end → world_started，结果是一座原版世界）。现在先记下 `start_world` 的结果信号，玩家不在就等它发完再判。评审订正：`loading.finished` 之后玩家虽然在了，但还没进大厅，建造进场时遮罩要保持到 `basement:spawn_settled`（§7.1）。
 
 ### 8.4 对现有测试的影响
 
@@ -463,11 +471,13 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 
 | 动作 | 桌面绑定 | 触屏按钮 | 谁处理 | 做什么 |
 |---|---|---|---|---|
-| `basement_reset` | R | 有 | 壳 | 删档重开（§7.3） |
-| `basement_home` | H | 有 | 包 | 回出生点（§7.6） |
+| `basement_reset` | R | M1 起有 | 壳 | 删档重开（§7.3） |
+| `basement_home` | H | M1 起有 | 壳转成 `basement:home`，包执行 | 回出生点（§7.6） |
 | `basement_fly` | 无 | 有 | 壳 | 合成双击跳跃切换飞行（§9.8） |
 
 `register_action` 文档写「仅 `_setup` 期」，代码里没有强制（`public/mc_input.gd:69-78`）；照文档在包的 `_setup` 里登记。
+
+**评审订正**：M0 登记两个动作时不带触屏按钮（`register_action` 的第三个参数为假）。带上按钮时，触屏皮肤的动作栏会立刻为它们各建一个按钮，没有图标就把动作名当文字（`internal/hud/touch/touch_controls.gd:103-118`）：带触屏的电脑上一进建造模式就能看到 `basement_reset`、`basement_home` 两个按钮，点一下就删档重开。用例 `test_touch_action_bar_has_no_basement_buttons_in_m0`。
 
 ### 9.10 这一层是什么、什么时候删
 
@@ -489,20 +499,20 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 
 | 体验目标 | 用例（套件） |
 |---|---|
-| 1 一进来是布置好的家 | `test_basement_world::test_world_layout_matches_spec`（外壳、内腔、地板、顶灯、四个房间的代表方块、两道阶梯每一级，逐格断言）；`test_spawn_is_walking_at_hall_center`（玩家坐标 = (0.5, 56, 0.5)、`rotation.y = 0`） |
+| 1 一进来是布置好的家 | `test_basement_world::test_world_layout_matches_spec`（外壳、内腔、地板、顶灯、四个房间的代表方块、两道阶梯每一级，逐格断言）；`test_spawn_is_walking_at_hall_center`（玩家坐标 = (0.5, 56, 0.5)、`rotation.y = 0`）；`test_basement_entry::test_loading_stays_up_until_the_player_is_in_the_hall`、`test_loading_stays_up_when_the_save_is_far_from_the_hall`（遮罩收起时玩家已在大厅、周围 5×5 区块就绪） |
 | 2 方块一眼拿到、用不完 | `test_spawn_is_walking_at_hall_center` 的预填段（新档 9 格逐格、数量）；`test_basement_pack::test_fragment_and_hotbar_defs`（9 个物品都已注册、有图标、放置型物品的方块已注册）；创造模式放置不消耗由引擎既有用例覆盖 |
 | 3 放一块是一块、挖立刻掉 | 桌面走引擎原生链路（`test_play_scene` 既有用例覆盖）；`test_creative_cannot_break_bedrock` 的后半段验创造瞬破与地板高度放置；M1：`test_basement_touch` |
 | 4 埋不进、挖不穿 | `test_basement_pack::test_can_edit_blocks_below_floor_only_in_session`；`test_basement_world::test_creative_cannot_break_bedrock`（按住攻击 60 刻，y=0 基岩还在） |
 | 5 能飞 | 桌面双击跳由引擎既有用例覆盖；触屏飞行按钮 → M1 |
-| 6 一键重来 | `test_basement_world::test_prefill_only_on_fresh_slot_and_reset_is_pristine`；`test_basement_entry::test_reset_rebuilds_pristine_world`、`test_r_key_triggers_reset_and_is_ignored_outside_session`、`test_reset_during_reload_is_ignored`（重载窗口里连按 R 不破坏流程） |
-| 7 自动留着 | `test_basement_world::test_edits_autosave_and_survive_reload`（去抖 100 刻、连续编辑 30 秒 4 次落盘、无 save_failed、读回改动还在）；`test_basement_entry::test_close_request_saves_and_ends_world` |
+| 6 一键重来 | `test_basement_world::test_prefill_only_on_fresh_slot_and_reset_is_pristine`；`test_basement_entry::test_reset_rebuilds_pristine_world`、`test_r_key_triggers_reset_and_is_ignored_outside_session`、`test_reset_during_reload_is_ignored`（重载窗口里连按 R 不破坏流程）；`test_reset_key_during_initial_load_is_ignored`（初始加载中按 R 不生效） |
+| 7 自动留着 | `test_basement_world::test_edits_autosave_and_survive_reload`（停手 100 刻后落盘、连续编辑期间不再保存、无 save_failed、读回改动还在）、`test_autosave_waits_for_a_pause_in_editing`（从最后一笔算起）、`test_autosave_still_saves_during_long_continuous_editing`（一直不停手也在 600 刻内落盘）；`test_basement_entry::test_close_request_saves_and_ends_world` |
 | 8 四周能挖 | `test_can_edit_blocks_below_floor_only_in_session`（大厅高度照常可挖可放，只拦 y ≤ 0） |
-| 9 不识字也知道拿的是什么 | `test_fragment_and_hotbar_defs`（图标非空、第 1 格是铲子）；`test_basement_entry::test_title_has_basement_button_in_*_skin`（按钮中文字体有字形）；语音不在试水内 |
-| 10 没有怪、没危险 | `test_basement_pack::test_can_spawn_denies_only_in_session`；`test_spawn_is_walking_at_hall_center`（推进 270 刻无生物、`time_of_day` 恒为 6000、直接 spawn 的牛被立即清掉）；`test_hall_is_lit_enough`；`test_home_returns_from_other_layer`（别的维度也能回家） |
+| 9 不识字也知道拿的是什么 | `test_fragment_and_hotbar_defs`（图标非空、第 1 格是铲子）；`test_basement_entry::test_title_has_basement_button_in_*_skin`（按钮中文字体有字形）、`test_touch_action_bar_has_no_basement_buttons_in_m0`（M0 不露出英文动作名按钮）；语音不在试水内 |
+| 10 没有怪、没危险 | `test_basement_pack::test_can_spawn_denies_only_in_session`；`test_spawn_is_walking_at_hall_center`（推进 270 刻无生物、`time_of_day` 恒为 6000、直接 spawn 的牛被立即清掉）；`test_hall_is_lit_enough`；`test_home_returns_from_other_layer`（别的维度也能回家）；`test_basement_entry::test_home_key_is_ignored_while_a_screen_is_open`、`test_reset_key_is_ignored_while_a_screen_is_open`（界面屏开着时按键不生效） |
 
 ### 10.3 其余用例
 
-- **包的加载与卸载**（`test_basement_pack`）：加载后 vanilla 的钩子仍在链上；会话外每个被覆盖的键读到 vanilla 的值；`basement:session_begin` 后读到覆盖值；`world_ended` 后恢复；卸包后 `Mc.hooks.get_hook(&"rule")` 回到 vanilla 的句柄、`Mc.events` 里没有本包的订阅、生成器列表里没有本包的。
+- **包的加载与卸载**（`test_basement_pack`）：加载后 vanilla 的钩子仍在链上；会话外每个被覆盖的键读到 vanilla 的值；`basement:session_begin` 后读到覆盖值；`world_ended` 后恢复；卸包后 `Mc.hooks.get_hook(&"rule")` 回到 vanilla 的句柄、`Mc.events` 里没有本包的订阅、生成器列表里没有本包的。评审补：`test_home_goes_through_the_event_bus_not_the_input_signal`（包只经事件总线收回家请求，不订阅输入信号）。
 - **入口**（`test_basement_entry`，登记 `SHARED_USER_DIR`）：标题屏有 `BtnBasement`；桌面与触屏两套皮肤下它都在画布内、不与任何既有控件重叠；点它进的是创造模式、槽 1001、包已加载；在标题屏选中槽 1001 按 Play 也走建造流程；`test_play_scene` 与 `test_scene_structure` 原样通过。
 - **触屏**（`test_basement_touch`，M1）：见 §9 各节的验证方法；手势层关闭后引擎不再响应点按（准星处的方块不变）。
 
@@ -516,7 +526,7 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 
 每一步都先给 PO 手玩，再走下一步。PO 的反馈按 §2 的 10 条逐条记「像 / 不像」与原因，这是 H2 的判据。
 
-**M0 已交付（2026-12-22）**：`test_basement_pack` 8 例、`test_basement_world` 12 例、`test_basement_entry` 8 例（含独立评审后补的两条竞态与跨维度用例），连同 `test_play_scene`（5）、`test_scene_structure`（4）、`test_hud_title`（7）定向回归全过；`npm run test:fast`、`npm run lint:gd` 全绿；`git diff --stat godot/mc_engine godot/packs/vanilla` 为空。
+**M0 已交付（2026-12-22）**：`test_basement_pack` 8 例、`test_basement_world` 12 例、`test_basement_entry` 8 例（含独立评审后补的两条竞态与跨维度用例）；同日代码评审后为 9、15、14 例（新增用例见 §10.2、§10.3），连同 `test_play_scene`（5）、`test_scene_structure`（4）、`test_hud_title`（7）定向回归全过；`npm run test:fast`、`npm run lint:gd` 全绿；`git diff --stat godot/mc_engine godot/packs/vanilla` 为空。
 
 ## 12. 风险与「需运行验证」清单
 
@@ -542,6 +552,10 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 | R-16 | 合成双击跳跃能在触屏模式下翻转飞行 | 按飞行按钮后按住跳跃，y 上升 | 未做（M1） |
 | R-17 | `is_touch` 的其它运行期消费者（`hud_screen.gd:341, 448`）在绕行层下的表现 | 触屏会话中开背包、开暂停页各一次 | 未做（M1） |
 | R-18 | 模板里 y=61 的荧石与石砖混排后，天花板下方的亮度足以看清房间 | 截图；不够就加壁灯 | 已自动化：大厅 9 个采样点方块光 7–11（出生点 10、客厅 8、卧室 7、书房 10、厨房 11、四角 7–11），用例门槛 6。12 盏灯时客厅只有 3，所以加密到 35 盏 |
+| R-19 | 加载遮罩收起时玩家已经在大厅，大厅周围也已就绪 | 新档与远档各进一次，逐帧采样遮罩可见性与玩家坐标 | 已自动化通过（修复前：新档暴露 1 帧，远档暴露 45 帧；远档收起时 5×5 区块只有 1 个就绪） |
+| R-20 | 界面屏开着时 R 与 H 不生效；初始加载中按 R 不生效 | 开聊天屏后按 H、按 R；加载中按 R | 已自动化通过（修复前：聊天屏里按 H，玩家被传送；headless 下按 R，世界被重置；加载中按 R，世界开不出来） |
+| R-21 | 自动保存按「停手后 5 秒、最长 30 秒」 | 两笔相隔 60 刻的改动；加速时钟下连续改动 | 已自动化通过 |
+| R-22 | 带触屏的电脑上 M0 不露出触屏按钮 | 触屏皮肤下开世界，看动作栏 | 已自动化通过（修复前动作栏里有 `Act_basement_reset`、`Act_basement_home`） |
 
 另外三条已知风险，不另设验证：Web 端关页丢尾（待修清单 A10）；创造模式下个别路径仍扣耐久（C6）；`teleport` 不等区块（A11，本 MOD 已绕开）。
 
@@ -563,6 +577,10 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 | （已有）A10 / CAP-02 | 关窗不保存 | 待修清单原条目 | 桌面关窗丢最后一段进度 | 壳里自己处理关窗请求（§7.5） | — |
 | CAP-51（2026-12-22 已登记） | `can_spawn` 钩子管不住内容包的直接生成：vanilla 的流浪商人不问钩子，开世界后第一个 10 刻边界就 `Mc.entities.spawn` | `packs/vanilla/vanilla_pack.gd:83`（`_trader_next` 初值 0）、`:1371-1406`（`_trader_clock`）；对照 `internal/spawn_engine.gd:66, 172, 249, 376` 四个都问钩子的咨询点 | 第三层关不掉生物：进场 270 刻内大厅里出现一只流浪商人 | 订阅 `entity_spawned`，会话期对生物类实体 `despawn(false)`（§6.2） | vanilla 的生物生成都经 `can_spawn`，或引擎提供统一的「实体生成前否决」钩子 |
 | CAP-52（2026-12-22 已登记） | `Mc.packs.unload` 不摘 `register_action` 登记的 `InputMap` 动作 | `public/mc_input.gd:69-78`；`public/mc_packs.gd:126-127` 的登记表不含输入 | 卸包后 `mc_basement_*` 残留，再加载会重复加同一个按键事件；无害但不干净（R-11） | 无 | 卸包时按归属摘动作与 `_touch_meta` |
+| CAP-53（2026-12-22 已登记） | 没有公开的「屏幕栈是否为空 / 输入是否被挡」查询；输入信号 `Mc.input.action_pressed` 在界面屏开着时照发 | `public/mc_input.gd:360-365`；`public/mc_hud.gd:101-143, 496-498` | 内容包订阅输入信号就会在聊天屏里响应按键（M0 实测：打字打到 H 被传送回家）；按键守卫只能靠鼠标捕获这个副作用 | 启动壳订阅引擎内部事件 `mc:hud_screens` 记栈深 | 公开只读的输入阻断状态 |
+| A14 / A15（2026-12-22 已登记） | 开局被 `end_world` 打断后不取消；世界结束后重试的 `ready_at` 留下没人解的等待 | `public/mc_game.gd:82-146, 261-285`；`public/mc_world.gd:1113-1123, 1257, 1321-1325` | 加载中按 R 会把开局搅坏；回家途中世界结束会漏一条协程 | 加载期间保持忙碌标志；等待失败后让一拍再查会话 | 见清单 |
+| A16（2026-12-22 已登记） | 整存每次重写全部已改动列，在主线程上同步执行，约每列 2–3 ms | `public/mc_save.gd:324-334` | 改动列数上百后每次保存是一次停顿 | 保存挪到停手之后，并设 30 秒上限 | 只写 `save_dirty` 的列，或者移出主线程 |
+| CAP-50 补记 | 链式覆盖 `can_spawn` 同样让刷怪引擎的 vanilla 快路径不启用 | `public/mc_hooks.gd:174-178` | 进过建造模式之后，原版世界的刷怪刻走慢路径，影响未实测 | 无 | 同 CAP-50 |
 
 ## 14. 文档与代码不一致
 
@@ -578,3 +596,4 @@ M1 的触屏动作栏按钮与桌面 H 键，同一个动作 `basement_home`，�
 | DOC-6 | API §3.9（`:211`）：`register_action`「仅 _setup 期」 | 没有强制（`public/mc_input.gd:69-78`） | 二选一：代码加窗口检查，或文档去掉「仅」 |
 | DOC-7 | API §3.10（`:244`）与 `EVENTS` 名表（`public/mc_events.gd:12`）列了 `tick` 事件，「与 `Mc.clock` 同源」 | 全引擎没有 `Mc.events.emit(&"tick", …)`；时钟只发自己的信号并桥接 `phase_changed`（`public/mc_clock.gd:93, 134-136`） | 补上 emit，或从名表与文档里删掉 |
 | DOC-8 | 路线图「最终基线指标」（`engine-completeness-roadmap.md:71`）：方块 90、物品 99、`test:fast` 78 项 | 现网方块 236、物品 356、`test:fast` 93 项 | 该行是 M1 收口时的快照，加一句「历史口径」 |
+| DOC-9 | API §3.11（272 行）`can_edit` 行：举例「儿童包：禁放 TNT、禁拆家」 | 只是举例，代码不强制；PO 于 2026-12-22 裁定建造模式不拦截 TNT、岩浆桶、打火石 | 删去这个举例（清单 DOC-9） |
