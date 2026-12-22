@@ -11,6 +11,7 @@ func after_each() -> void:
 	Input.action_release(&"mc_forward")
 	Input.action_release(&"mc_right")
 	Input.action_release(&"mc_jump")
+	Mc.input.set("_is_touch", false)
 
 func test_register_and_is_pressed() -> void:
 	await get_tree().process_frame
