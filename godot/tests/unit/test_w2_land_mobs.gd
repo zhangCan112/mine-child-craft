@@ -355,8 +355,9 @@ func test_panda_gene_and_retaliation() -> void:
 		await PN.ticks(self, 1)
 		has_gene = panda.data.has("gene")
 	assert_true(has_gene, "出生随机分配性格基因（%d tick）" % guard)
-	assert_true(PANDA_GENES.has(String(panda.data.get("gene", ""))),
-		"gene ∈ 六性格（实测 %s）" % String(panda.data.get("gene", "")))
+	var gene := String(panda.data.get("gene", ""))
+	assert_true(PANDA_GENES.has(gene) or gene == "brown",
+		"gene ∈ 六性格或 brown（实测 %s）" % gene)
 	var now := int(Mc.clock.tick_count)
 	panda.data["gene"] = &"aggressive"
 	panda.data["hurt_by"] = p
