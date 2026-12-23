@@ -5,7 +5,6 @@ const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
 
 const _RIDEABLES: Array[StringName] = [&"minecraft:horse", &"minecraft:donkey"]
 const _MILKABLE: Array[StringName] = [&"minecraft:cow", &"minecraft:mooshroom", &"minecraft:goat"]
-const _BONE_MEAL := &"minecraft:bone_meal"
 const _BUCKET := &"minecraft:bucket"
 const _MILK_BUCKET := &"minecraft:milk_bucket"
 const _BOWL := &"minecraft:bowl"
@@ -119,8 +118,6 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
 		return true
 	if stack.item_id == _MILK_BUCKET:
 		return _milk_bucket(player, stack)
-	if stack.item_id == _BONE_MEAL:
-		return _bone_meal(player, stack, hit)
 	if stack.item_id == _GLASS_BOTTLE:
 		return _fill_bottle(player, stack, hit)
 	if stack.item_id == _SPLASH_POTION:
@@ -367,26 +364,6 @@ static func _throw_splash(player: McPlayer, stack: McStack, hit: McRayHit) -> bo
 	if p == null:
 		return false
 	p.launch(dir * sp)
-	_consume_held(player, stack)
-	return true
-
-static func _bone_meal(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
-	if Mc.world == null or hit == null or hit.hit_kind != &"block" or hit.block == null:
-		return false
-	var st := hit.block as McBlockState
-	var def := st.def()
-	if def == null or not def.properties.has(&"age"):
-		return false
-	var allowed: Array = def.properties[&"age"]
-	if allowed.is_empty():
-		return false
-	var age := int(st.get_prop(&"age"))
-	if age >= int(allowed[allowed.size() - 1]):
-		return false
-	Mc.world.edit(hit.block_pos, st.with({&"age": age + 1}), &"pack")
-	var data := Mc.world.get_block_data(hit.block_pos)
-	data[&"age"] = age + 1
-	Mc.world.set_block_data(hit.block_pos, data)
 	_consume_held(player, stack)
 	return true
 

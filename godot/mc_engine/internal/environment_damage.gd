@@ -196,3 +196,13 @@ static func _hit(kind: StringName, ticks: Variant, amount: Variant) -> Dictionar
 	if every <= 0:
 		return {}
 	return {"kind": kind, "amount": float(amount), "interval": every}
+
+static func damage_gated(kind: StringName) -> bool:
+	match kind:
+		&"fall":
+			return not bool(_Rule.value(&"do_fall_damage"))
+		&"drowning", &"drown":
+			return not bool(_Rule.value(&"do_drowning_damage"))
+		&"lava", &"on_fire":
+			return not bool(_Rule.value(&"do_fire_damage"))
+	return false

@@ -1492,7 +1492,9 @@
     "max_stack": 1,
     "food": null,
     "tool": {
-      "type": "bow"
+      "type": "bow",
+      "ammo_tag": "minecraft:arrows",
+      "projectile": "minecraft:arrow"
     },
     "durability": 384,
     "visual": null,

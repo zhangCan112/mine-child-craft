@@ -7,7 +7,7 @@ static func settle(world, pos: Vector3i, old: McBlockState, tool: McStack, cause
 		creative := false, drops_cb: Callable = Callable(), xp_cb: Callable = Callable()) -> Array:
 	if creative:
 		return []
-	if cause == &"player_break" and _is_marked_creative(world):
+	if cause == &"player_break" and creative_break(world):
 		return []
 	var drops: Variant = null
 	var have := false
@@ -50,7 +50,7 @@ static func _default_drops(old: McBlockState) -> Array:
 		return []
 	return [Mc.items.stack(old.def_id, 1)]
 
-static func _is_marked_creative(world) -> bool:
+static func creative_break(world) -> bool:
 	if not world.has_meta(&"player_break_creative"):
 		return false
 	var mark_v: Variant = world.get_meta(&"player_break_creative")
@@ -59,14 +59,15 @@ static func _is_marked_creative(world) -> bool:
 	var mark: Array = mark_v
 	return bool(mark[0]) and int(Mc.clock.tick_count) - int(mark[1]) <= 1
 
-static func apply_durability(player, tool: McStack, drops: Array, from_hit := false,
+static func apply_durability(player, tool: McStack, old: McBlockState, from_hit := false,
 		creative := false) -> void:
 	if creative:
 		return
-	if not from_hit and drops.is_empty():
-		return
 	if not from_hit:
 		player._exhaust(&"mine")
+		var def := old.def() if old != null else null
+		if def == null or def.hardness <= 0:
+			return
 	if tool.is_empty() or not Mc.items.has(tool.item_id):
 		return
 	if player.inventory.get_slot(player.selected_slot) != tool:

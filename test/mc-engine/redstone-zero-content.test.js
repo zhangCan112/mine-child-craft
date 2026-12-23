@@ -16,6 +16,7 @@ const FILES = [
   'godot/mc_engine/internal/falling_tnt.gd',
   'godot/mc_engine/internal/block_updates.gd',
   'godot/mc_engine/internal/rule_defaults.gd',
+  'godot/mc_engine/public/mc_player.gd',
 ];
 const ID_RE = /minecraft:[a-z0-9_/.-]+/g;
 

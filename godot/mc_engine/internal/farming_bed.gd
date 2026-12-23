@@ -116,6 +116,15 @@ static func apply_bonemeal(pos: Vector3i, rng: RandomNumberGenerator) -> bool:
 	return true
 
 
+static func use_bonemeal(stack: McStack, pos: Vector3i) -> bool:
+	var item := String(_Rule.value(&"bonemeal_item"))
+	if item == "" or stack == null or stack.is_empty() or String(stack.item_id) != item:
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([Mc.world.seed, pos, int(Mc.clock.tick_count) if Mc.clock != null else 0])
+	return apply_bonemeal(pos, rng)
+
+
 static func try_sleep(player: McPlayer, bed_pos: Vector3i) -> Dictionary:
 	_bind_spawn(player, bed_pos)
 	var night := Mc.clock.time_of_day >= int(_Rule.value(&"bed_sleep_night_start"))

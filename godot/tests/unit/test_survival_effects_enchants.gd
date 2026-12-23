@@ -256,6 +256,41 @@ func test_power_and_infinity_bow() -> void:
 	assert_ne(p._fire_bow(20), null, "有箭即可射")
 	assert_eq(int(p.inventory.get_slot(1).count), 1, "无限不耗箭")
 
+func test_bow_reads_ammo_and_projectile_from_item_def() -> void:
+	var pack := &"test:bow_data"
+	Mc.packs._loading_id = pack
+	Mc.items._begin_pack(pack)
+	var dart := McItemDef.new()
+	dart.id = &"test:dart"
+	dart.tags = [&"test:darts"] as Array[StringName]
+	Mc.items.register(dart)
+	var launcher := McItemDef.new()
+	launcher.id = &"test:dart_bow"
+	launcher.max_stack = 1
+	launcher.durability = 64
+	launcher.tool = {"type": "bow", "ammo_tag": "test:darts", "projectile": "minecraft:arrow"}
+	Mc.items.register(launcher)
+	var blank := McItemDef.new()
+	blank.id = &"test:blank_bow"
+	blank.max_stack = 1
+	blank.durability = 64
+	blank.tool = {"type": "bow"}
+	Mc.items.register(blank)
+	Mc.items._end_pack()
+	Mc.packs._loading_id = &""
+	p.inventory.set_slot(0, Mc.items.stack(&"test:dart_bow", 1))
+	p.inventory.set_slot(1, Mc.items.stack(&"test:dart", 3))
+	p.selected_slot = 0
+	var proj := p._fire_bow(20)
+	assert_ne(proj, null, "自定义弓按物品定义的弹药标签找弹药")
+	if proj != null:
+		assert_eq(proj.def.id, &"minecraft:arrow", "射出物品定义声明的投射物")
+	assert_eq(int(p.inventory.get_slot(1).count), 2, "自定义弹药被消耗")
+	p.inventory.set_slot(0, Mc.items.stack(&"test:blank_bow", 1))
+	assert_eq(p._fire_bow(20), null, "未声明投射物的弓静默不射")
+	assert_eq(int(p.inventory.get_slot(1).count), 2, "静默不耗弹药")
+	Mc.items._rollback(pack)
+
 func test_feather_falling_softens_fall_damage() -> void:
 	var boots := Mc.items.stack(&"minecraft:iron_boots", 1)
 	p.inventory.set_slot(BOOTS_SLOT, boots)

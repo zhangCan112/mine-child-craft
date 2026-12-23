@@ -80,13 +80,14 @@ static func _merge_enchants(out: McStack, right: McStack) -> int:
 	for k_v: Variant in source.keys():
 		var id := StringName(String(k_v))
 		var lv := maxi(1, int(source[k_v]))
-		if table.has(id):
-			if not _Enchant.cat_ok(table, id, cat):
-				continue
-			lv = clampi(lv, 1, maxi(1, int((table[id] as Dictionary).get("max_level", 1))))
+		var known := table.has(id)
+		if known and not _Enchant.cat_ok(table, id, cat):
+			continue
 		if enchants.has(id):
 			var cur := int(enchants[id])
 			lv = lv + 1 if lv == cur else maxi(lv, cur)
+		if known:
+			lv = clampi(lv, 1, maxi(1, int((table[id] as Dictionary).get("max_level", 1))))
 		enchants[id] = lv
 		levels += lv
 	if levels <= 0:

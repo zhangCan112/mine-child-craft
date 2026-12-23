@@ -901,6 +901,8 @@ func damage(amount: float, source: Dictionary) -> bool:
 	if amount <= 0:
 		return false
 	var kind := StringName(String(source.get("kind", &"")))
+	if _EnvDmg.damage_gated(kind):
+		return false
 	if bool(_effect_mods.get("fire_immune", false)) \
 			and (kind == &"lava" or kind == &"on_fire"):
 		return false
@@ -1155,7 +1157,7 @@ func attack() -> float:
 		float(charge["crit_charge_mult"]))
 	if idef != null and idef.durability > 0 and inventory.get_slot(selected_slot) == stack \
 			and _game_mode != &"creative":
-		_Break.apply_durability(self, stack, [], true)
+		_Break.apply_durability(self, stack, null, true)
 	_exhaust(&"attack", 1.0)
 	return dmg
 
@@ -1685,8 +1687,11 @@ func _held_is_bow(stack: McStack) -> bool:
 		return false
 	return String(Mc.items.get_def(stack.item_id).tool.get("type", "")) == "bow"
 
-func _find_arrow_slot() -> int:
-	var arrows := Mc.items.in_tag(&"minecraft:arrows")
+func _find_arrow_slot(bow: McStack) -> int:
+	var tag := StringName(String((Mc.items.get_def(bow.item_id).tool as Dictionary).get("ammo_tag", "")))
+	if tag == &"":
+		return -1
+	var arrows := Mc.items.in_tag(tag)
 	for i in range(_ARMOR_FIRST):
 		var stack := inventory.get_slot(i)
 		if not stack.is_empty() and arrows.has(stack.item_id):
@@ -1697,13 +1702,17 @@ func _fire_bow(charge_ticks: int) -> McEntity:
 	var bow := inventory.get_slot(selected_slot)
 	if not _held_is_bow(bow):
 		return null
+	var spec: Dictionary = Mc.items.get_def(bow.item_id).tool
+	var projectile := StringName(String(spec.get("projectile", "")))
+	if projectile == &"":
+		return null
 	var power := _EquipCombat.bow_power(charge_ticks)
 	if power <= 0.0:
 		return null
 	var creative := _game_mode == &"creative"
 	var infinity := _ench_level(bow, &"infinity") > 0
 	var need_arrow := not infinity or bool(Rule.value(&"enchant_infinity_needs_arrow"))
-	var arrow_slot := _find_arrow_slot()
+	var arrow_slot := _find_arrow_slot(bow)
 	if arrow_slot < 0 and not creative and need_arrow:
 		return null
 	var dmg := power * float(Rule.value(&"bow_max_damage"))
@@ -1711,7 +1720,7 @@ func _fire_bow(charge_ticks: int) -> McEntity:
 	if power_lv > 0:
 		dmg *= 1.0 + float(Rule.value(&"enchant_power_step")) * float(power_lv + 1)
 	var dir := _look_dir()
-	var proj := Mc.entities.spawn(&"minecraft:arrow", eye_pos() + dir * 0.5,
+	var proj := Mc.entities.spawn(projectile, eye_pos() + dir * 0.5,
 		{"owner": self, "damage": dmg})
 	if proj == null:
 		return null
@@ -1760,6 +1769,10 @@ func _try_use(hit: McRayHit) -> bool:
 				return true
 			if _RedstoneRuntime.use_sound(hit.block_pos, hit.block):
 				return true
+	if hit != null and hit.hit_kind == &"block" and hit.block != null \
+			and _FarmingBed.use_bonemeal(stack, hit.block_pos):
+		_consume_held(stack)
+		return true
 	var cbi := Mc.hooks.get_hook(&"use_item")
 	if cbi.is_valid() and not stack.is_empty() \
 			and bool(cbi.call(self, stack, hit)):

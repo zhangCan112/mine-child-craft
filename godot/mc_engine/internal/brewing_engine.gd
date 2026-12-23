@@ -69,9 +69,14 @@ static func _find(inv: McInventory) -> Dictionary:
 static func _base_matches(s: McStack, r: Dictionary) -> bool:
 	var base := String(s.data.get("potion", ""))
 	var want := String(r.get("base", ""))
-	if want == "*":
-		return not base.is_empty()
-	return base == want
+	if want != "*":
+		return base == want
+	if base.is_empty():
+		return false
+	var done: Variant = s.data.get("brewed", {})
+	if done is Dictionary and (done as Dictionary).has(String(r.get("modifier", ""))):
+		return false
+	return true
 
 static func _finish(inv: McInventory) -> void:
 	var r := _find(inv)
@@ -94,6 +99,11 @@ static func _take(inv: McInventory, i: int) -> void:
 
 static func _apply(s: McStack, r: Dictionary) -> void:
 	var mod := String(r.get("modifier", ""))
+	if mod != "":
+		var done: Variant = s.data.get("brewed", {})
+		var marks: Dictionary = done if done is Dictionary else {}
+		marks[mod] = true
+		s.data["brewed"] = marks
 	if mod == "extend":
 		_scale(s, float(r.get("mult", 1.0)), 0)
 		return

@@ -206,7 +206,7 @@ const ITEM_OVERRIDES = {
   white_wool: {tags: ['minecraft:wool']},
   stick: {tags: ['handheld']},
   shears: {tool: {type: 'shears', tier: 0, speed: 1.5, attack_damage: 1}, durability: 238},
-  bow: {tool: {type: 'bow'}, durability: 384},
+  bow: {tool: {type: 'bow', ammo_tag: 'minecraft:arrows', projectile: 'minecraft:arrow'}, durability: 384},
   trident: {tool: {type: 'trident', attack_damage: 9, attack_speed: 1.1}, durability: 250},
   crossbow: {tool: {type: 'crossbow'}, durability: 465},
   shield: {tool: {type: 'shield'}, durability: 336, tags: ['shield']},

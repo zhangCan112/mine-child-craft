@@ -15,7 +15,8 @@ const ITEM_DEFS: Array = [
 	["minecraft:iron_leggings", 225], ["minecraft:iron_boots", 195],
 	["minecraft:diamond_helmet", 363], ["minecraft:diamond_chestplate", 528],
 	["minecraft:diamond_leggings", 495], ["minecraft:diamond_boots", 429],
-	["test:shield", 4, "shield"], ["test:bow", 384, "", {"type": "bow"}],
+	["test:shield", 4, "shield"], ["test:bow", 384, "", {"type": "bow", "ammo_tag": "minecraft:arrows",
+		"projectile": "minecraft:arrow"}],
 ]
 
 var p: McPlayer = null

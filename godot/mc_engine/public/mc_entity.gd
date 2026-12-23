@@ -1369,6 +1369,8 @@ func damage(amount: float, source: Dictionary) -> bool:
 			and int(_Rule.value(&"minecart_break_threshold")) > 0:
 		return _hurt_cart(amount, source)
 	var kind := StringName(String(source.get("kind", "")))
+	if _EnvDmg.damage_gated(kind):
+		return false
 	var armor := float(data.get("armor", 0.0))
 	if armor > 0.0 and kind != &"fall" and kind != &"drown" and kind != &"on_fire" \
 			and not _EquipCombat.kind_bypasses(kind):

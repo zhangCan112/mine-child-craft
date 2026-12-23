@@ -544,9 +544,8 @@ func _flush_edits() -> void:
 		if e.cause == &"player_break" or e.cause == &"entity" or e.cause == &"explosion":
 			if tool == null:
 				tool = empty_tool
-			var drops: Array = []
 			if not bool(e.get("twin", false)):
-				drops = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause,
+				_BreakSettlement.settle(self, e.pos, e.old, tool, e.cause,
 					false, drops_cb, xp_cb)
 			if has_group_cb and not bool(e.get("group", false)):
 				var members: Array = _expand_group(e, group_cb)
@@ -565,7 +564,8 @@ func _flush_edits() -> void:
 			if e.cause == &"player_break" and not bool(e.get("group", false)):
 				var player = Mc.game.player if Mc.game != null else null
 				if player != null:
-					_BreakSettlement.apply_durability(player, tool, drops)
+					_BreakSettlement.apply_durability(player, tool, e.old, false,
+						_BreakSettlement.creative_break(self))
 				Mc.events.emit(&"block_broken", [e.pos, e.old, player])
 			if not bool(e.get("group", false)):
 				for twin: Vector3i in _twin_of(e.pos, e.old):

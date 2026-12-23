@@ -328,6 +328,48 @@ func test_brewing_modifier_extend_amplify_splash() -> void:
 	assert_eq(int(state.get("fuel")), 17, "3 酿耗 3 点充能")
 
 
+func test_brewing_modifier_applies_once_per_potion() -> void:
+	var inv := McInventory.new(5)
+	inv.set_slot(0, _swift(0, 3600))
+	inv.set_slot(1, _swift(0, 3600))
+	inv.set_slot(3, _mk(&"minecraft:redstone", 2))
+	inv.set_slot(4, _mk(&"minecraft:blaze_powder", 1))
+	var state := {}
+	state = _brew_run(inv, state)
+	var fx: Array = inv.get_slot(0).data["effects"]
+	assert_eq(int((fx[0] as Dictionary).get("duration")), 9601, "首次红石延长生效")
+	assert_false(_Brew.can_brew(inv), "延长过的药水不再吃红石")
+	state = _brew_run(inv, state)
+	var fx2: Array = inv.get_slot(0).data["effects"]
+	assert_eq(int((fx2[0] as Dictionary).get("duration")), 9601, "二次投放时长不再叠乘")
+	assert_eq(inv.get_slot(3).count, 1, "不成立的投放不消耗材料")
+	var restored: Variant = JSON.parse_string(JSON.stringify(inv.get_slot(0).data))
+	var inv2 := McInventory.new(5)
+	inv2.set_slot(0, _mk(&"minecraft:potion", 1, restored))
+	inv2.set_slot(3, _mk(&"minecraft:redstone", 1))
+	inv2.set_slot(4, _mk(&"minecraft:blaze_powder", 1))
+	assert_false(_Brew.can_brew(inv2), "标记随物品数据走：存档往返后仍不再吃红石")
+
+	var inv3 := McInventory.new(5)
+	inv3.set_slot(0, _swift(0, 3600))
+	inv3.set_slot(1, _swift(0, 3600))
+	inv3.set_slot(3, _mk(&"minecraft:glowstone_dust", 2))
+	inv3.set_slot(4, _mk(&"minecraft:blaze_powder", 1))
+	state = _brew_run(inv3, {})
+	var fx3: Array = inv3.get_slot(0).data["effects"]
+	assert_eq(int((fx3[0] as Dictionary).get("amplifier")), 1, "首次萤石升到 II")
+	assert_false(_Brew.can_brew(inv3), "强化过的药水不再吃萤石")
+	state = _brew_run(inv3, state)
+	var fx4: Array = inv3.get_slot(0).data["effects"]
+	assert_eq(int((fx4[0] as Dictionary).get("amplifier")), 1, "二次投放不再升到 III")
+	assert_eq(inv3.get_slot(3).count, 1, "不成立的投放不消耗萤石")
+	inv3.set_slot(3, _mk(&"minecraft:gunpowder", 2))
+	state = _brew_run(inv3, state)
+	assert_true(bool(inv3.get_slot(0).data.get("splash", false)), "火药转喷溅仍可用")
+	assert_false(_Brew.can_brew(inv3), "喷溅药水不再吃火药")
+	assert_eq(inv3.get_slot(3).count, 1, "喷溅后剩下的火药不被消耗")
+
+
 func test_brewing_ignites_new_powder() -> void:
 	var inv := McInventory.new(5)
 	inv.set_slot(0, _bottle("water"))

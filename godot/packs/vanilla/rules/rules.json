@@ -645,6 +645,9 @@
   "slip_drag_mult": 0.91,
   "use_item_charge_max_ticks": 72000,
   "do_weather_cycle": true,
+  "do_fall_damage": true,
+  "do_fire_damage": true,
+  "do_drowning_damage": true,
   "gamerule_defaults": {
     "doDaylightCycle": true,
     "doWeatherCycle": true,
@@ -654,14 +657,18 @@
     "naturalRegeneration": true,
     "fallDamage": true,
     "fireDamage": true,
-    "drowningDamage": true
+    "drowningDamage": true,
+    "doFireTick": true
   },
   "gamerule_rule_map": {
     "doDaylightCycle": "do_daylight_cycle",
     "doWeatherCycle": "do_weather_cycle",
     "keepInventory": "keep_inventory",
     "randomTickSpeed": "random_tick_speed",
-    "naturalRegeneration": "natural_regeneration"
+    "naturalRegeneration": "natural_regeneration",
+    "fallDamage": "do_fall_damage",
+    "fireDamage": "do_fire_damage",
+    "drowningDamage": "do_drowning_damage"
   },
   "_source_m4": "M4 宏观主世界共享规则段（票 M4-01～M4-06，Java 1.21.4 口径）：12 群系调色板 biome_colors + 5×5 混合半径 2；群系刷怪覆写表；Deflate 存档压缩；3D 避险寻路危险 tag；worldgen_profile 默认 plains（兼容既有平原/bridge-parity，设 overworld 启用多群系+3D洞穴+全矿脉+多树种+跨区块结构）；3D 洞穴阈值、8 矿脉高度分布与 4 类结构间距",
   "biome_colors": {
@@ -864,6 +871,7 @@
   "bed_sleep_night_start": 12542,
   "crop_light_min": 9,
   "crop_data_age_max": 7,
+  "bonemeal_item": "minecraft:bone_meal",
   "farmland_revert_block": "minecraft:dirt",
   "tillable_blocks": {"minecraft:grass_block": "minecraft:farmland", "minecraft:dirt": "minecraft:farmland", "minecraft:dirt_path": "minecraft:farmland"},
   "crop_soils": {"minecraft:wheat": ["minecraft:farmland"]},

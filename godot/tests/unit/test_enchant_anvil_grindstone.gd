@@ -179,6 +179,20 @@ func test_anvil_merge_repairs_durability_and_levels() -> void:
 	assert_eq(int(((up["result"] as McStack).data.get("enchants", {}) as Dictionary)
 		.get("sharpness", 0)), 3, "不同级取高者不降级")
 
+func test_anvil_merge_at_max_level_stays_capped() -> void:
+	_use_defs(_FULL_DEFS)
+	var left := Mc.items.stack(&"minecraft:wooden_sword", 1, {"enchants": {"sharpness": 5}})
+	var right := Mc.items.stack(&"minecraft:wooden_sword", 1, {"enchants": {"sharpness": 5}})
+	var pre := _Anvil.anvil_preview(left, right)
+	assert_true(bool(pre["ok"]), "两件满级合并可用")
+	assert_eq(int(((pre["result"] as McStack).data.get("enchants", {}) as Dictionary)
+		.get("sharpness", 0)), 5, "同级且已满级 → 停在上限 5，不升到 6")
+	assert_eq(int(pre["cost"]), 5, "成本按结果级 5 算")
+	var book := _Anvil.anvil_preview(left,
+		Mc.items.stack(&"minecraft:stick", 1, {"stored_enchants": {"sharpness": 5}}))
+	assert_eq(int(((book["result"] as McStack).data.get("enchants", {}) as Dictionary)
+		.get("sharpness", 0)), 5, "附魔书同理：满级 + 满级停在 5")
+
 func test_anvil_rename_and_book_transfer() -> void:
 	_use_defs(_FULL_DEFS)
 	var sword := Mc.items.stack(&"minecraft:wooden_sword", 1)

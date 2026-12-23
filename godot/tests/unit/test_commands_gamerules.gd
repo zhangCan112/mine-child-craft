@@ -113,6 +113,46 @@ func test_gamerule_save_roundtrip() -> void:
 	assert_eq(int(_Rule.value(&"random_tick_speed")), 10, "load 后 random_tick_speed 恢复")
 	assert_eq(int(_GameRules.list()[&"randomTickSpeed"]), 10, "list 同步恢复")
 
+func test_gamerule_damage_switches_and_fire_tick() -> void:
+	assert_true(Mc.packs.load(VANILLA), "load vanilla")
+	for kind: StringName in [&"fall", &"lava", &"on_fire", &"drowning"]:
+		var p := McPlayer.new()
+		add_child_autofree(p)
+		assert_true(p.damage(3.0, {"kind": kind}), "缺省吃 %s 伤" % String(kind))
+	assert_true(bool(_Engine.execute("/gamerule fallDamage false", null)["ok"]), "fallDamage false ok")
+	assert_true(bool(_Engine.execute("/gamerule fireDamage false", null)["ok"]), "fireDamage false ok")
+	assert_true(bool(_Engine.execute("/gamerule drowningDamage false", null)["ok"]),
+		"drowningDamage false ok")
+	for pair: Array in [[&"fall", &"fallDamage"], [&"lava", &"fireDamage"],
+			[&"on_fire", &"fireDamage"], [&"drowning", &"drowningDamage"]]:
+		var hurt := McPlayer.new()
+		add_child_autofree(hurt)
+		assert_false(hurt.damage(50.0, {"kind": pair[0]}),
+			"%s false → 不吃 %s 伤" % [String(pair[1]), String(pair[0])])
+		assert_eq(hurt.health, 20.0, "血量不变")
+	assert_eq(_Rule.value(&"do_fall_damage"), false, "fallDamage → do_fall_damage")
+	assert_eq(_Rule.value(&"do_fire_damage"), false, "fireDamage → do_fire_damage")
+	assert_eq(_Rule.value(&"do_drowning_damage"), false, "drowningDamage → do_drowning_damage")
+	var def := McEntityDef.new()
+	def.id = &"test:dummy"
+	def.max_health = 20.0
+	def.kind = &"mob"
+	var mob := McEntity.new()
+	mob.def = def
+	mob.position = Vector3(8.0, 0.1, 6.5)
+	add_child_autofree(mob)
+	assert_false(mob.damage(50.0, {"kind": &"on_fire"}), "fireDamage false → 生物不吃火烧伤")
+	assert_false(mob.damage(50.0, {"kind": &"drown"}), "drowningDamage false → 生物不吃溺水伤")
+	assert_eq(mob.health, 20.0, "生物血量不变")
+	var other := McPlayer.new()
+	add_child_autofree(other)
+	assert_true(other.damage(1.0, {"kind": &"attack"}), "其余伤害种类不受影响")
+	var q: Dictionary = _Engine.execute("/gamerule doFireTick", null)
+	assert_true(bool(q["ok"]), "doFireTick 可查询")
+	assert_eq(q.get("data"), true, "doFireTick 缺省 true")
+	assert_true(bool(_Engine.execute("/gamerule doFireTick false", null)["ok"]), "doFireTick false ok")
+	assert_eq(_Engine.execute("/gamerule doFireTick", null).get("data"), false, "doFireTick 查询回 false")
+
 func test_builtin_commands_world() -> void:
 	_gm_events.clear()
 	_weather_events.clear()

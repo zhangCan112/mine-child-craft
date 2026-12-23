@@ -227,6 +227,54 @@ func test_tool_damage() -> void:
 	assert_eq(_damaged.size(), 15, "每次 item_damaged")
 	assert_eq(_player.inventory.get_slot(0).count, 1, "59 耐久未耗尽 → 不碎")
 
+func _pick_player() -> Array:
+	_player = McPlayer.new()
+	add_child_autofree(_player)
+	Mc.game.player = _player
+	_player.inventory.set_slot(0, _tool(&"minecraft:wooden_pickaxe"))
+	_player.selected_slot = 0
+	var exhausted: Array = []
+	var h := Mc.hooks.set_hook(&"exhaustion", func(_a, action: StringName, _p) -> float:
+		exhausted.append(action)
+		return 0.0)
+	return [exhausted, h]
+
+func test_tool_damage_and_exhaustion_without_drops() -> void:
+	var setup := _pick_player()
+	var exhausted: Array = setup[0]
+	var drops_cb := Mc.hooks.get_hook(&"block_drops")
+	_subs.append(Mc.events.on(&"item_damaged", func(_p, _s, d: int) -> void: _damaged.append(d)))
+	_fill(STONE, &"minecraft:iron_ore")
+	_fill(DIRT2, &"minecraft:glass")
+	var pick := _player.inventory.get_slot(0)
+	assert_eq((drops_cb.call(_hit(STONE).block, pick, &"player_break") as Array).size(), 0,
+		"木镐挖铁矿无掉落（前置）")
+	assert_eq((drops_cb.call(_hit(DIRT2).block, pick, &"player_break") as Array).size(), 0,
+		"镐挖玻璃无掉落（前置）")
+	_player._break_block(_hit(STONE))
+	Mc.world._flush_edits()
+	assert_eq(int(pick.data.get("damage", 0)), 1, "工具等级不够无掉落，也耗 1 耐久")
+	assert_eq(_damaged.size(), 1, "无掉落也发 item_damaged")
+	assert_eq(exhausted, [&"mine"] as Array, "无掉落也积累 mine 疲劳")
+	_player._break_block(_hit(DIRT2))
+	Mc.world._flush_edits()
+	Mc.hooks.reset(setup[1])
+	assert_eq(int(pick.data.get("damage", 0)), 2, "玻璃无掉落，镐再耗 1 耐久")
+	assert_eq(_damaged.size(), 2, "玻璃也发 item_damaged")
+	assert_eq(exhausted, [&"mine", &"mine"] as Array, "玻璃也积累 mine 疲劳")
+
+func test_instant_block_costs_no_tool_durability() -> void:
+	var setup := _pick_player()
+	var exhausted: Array = setup[0]
+	var drops_cb := Mc.hooks.get_hook(&"block_drops")
+	assert_eq((drops_cb.call(_hit(TORCH).block, _player.inventory.get_slot(0),
+		&"player_break") as Array).size(), 1, "火把正常掉落（前置）")
+	_player._break_block(_hit(TORCH))
+	Mc.world._flush_edits()
+	Mc.hooks.reset(setup[1])
+	assert_eq(int(_player.inventory.get_slot(0).data.get("damage", 0)), 0, "天然即碎的方块不耗工具耐久")
+	assert_eq(exhausted, [&"mine"] as Array, "仍积累 mine 疲劳")
+
 func test_no_drops_hand_stone() -> void:
 	_player = McPlayer.new()
 	add_child_autofree(_player)
