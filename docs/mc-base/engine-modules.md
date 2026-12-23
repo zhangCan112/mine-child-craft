@@ -306,7 +306,7 @@ hud_layout.gd — internal
 
   （规格 §6.2 S-24 固定安全边距 / §6.1 触控最小 48 px：安全区、放大快捷栏、心 / 腿 / 气泡 / 经验行、5 控件矩形）
 
-interface: 常量 GUI_MIN / SCALE_MANUAL_MAX / SLOT_PITCH / ICON_OFFSET / BEDROCK_SAFE / TOUCH_* · static gui_scale / canvas_size / hotbar_rect / selection_rect / slot_rect / icon_rect / heart_rect / food_rect / air_rect / xp_rect / xp_label_pos / item_name_rect / crosshair_rect / panel_rect / safe_rect / in_safe / touch_button_size / touch_hotbar_rect / touch_selection_rect / touch_slot_rect / touch_icon_rect / touch_heart_rect / touch_food_rect / touch_air_rect / touch_xp_rect / touch_xp_label_pos / touch_item_name_rect / touch_button_rect / touch_action_bar_origin（无 class_name）
+interface: 常量 GUI_MIN / SCALE_MANUAL_MAX / SLOT_PITCH / ICON_OFFSET / BEDROCK_SAFE / TOUCH_* · static gui_scale / canvas_size / hotbar_rect / selection_rect / slot_rect / icon_rect / heart_rect / food_rect / air_rect / xp_rect / xp_label_pos / item_name_rect / crosshair_rect / panel_rect / safe_rect / in_safe / touch_button_size / touch_hotbar_rect / touch_selection_rect / touch_slot_rect / touch_icon_rect / touch_heart_rect / touch_food_rect / touch_air_rect / touch_xp_rect / touch_xp_label_pos / touch_item_name_rect / touch_button_rect / touch_action_bar_origin / absorption_pip_rect / touch_absorption_pip_rect（无 class_name）
 
 依赖: 无（纯函数）
 
@@ -458,7 +458,7 @@ hud_health.gd — internal
 
 职责：常驻组件 `health`——快捷栏上左半 10 心三态（满 / 半 / 底图）：满 ⇔ health ≥ 2(i+1)、
 
-  半 ⇔ health == 2i+1（i = 0 最左，行 y = 高−39）；订 player.stats_changed，零轮询
+  半 ⇔ health == 2i+1（i = 0 最左，行 y = 高−39）；订 player.stats_changed，零轮询。2026-12-23（待修清单 R12）起心格内另画吸收护盾金托条：10 个 ColorRect，金色 9×2 落在心格下段 (0,5)（矩形由 hud_layout 的 absorption_pip_rect 给），护盾按半心计，格 i 盖满画 9 宽、恰半画 4 宽左对齐、否则藏；护盾值经 `_player.get("_absorption")` 读，不占公开面
 
 interface: bind(player) · tex_container / tex_full / tex_half（@export，皮肤覆盖点）（无 class_name）
 
@@ -2478,7 +2478,7 @@ interface: 各组件 `bind(player)`；`hud_effects` 导出 `icons`（效果 id �
 
 ### `godot/mc_engine/internal/hud/hud_trade.gd`（村民交易屏）
 
-职责：基场景 `public/hud/trade_base.tscn`（`screen_id = trade`），`bind(model)` 的 model 是村民实体，沿用 `hud_screen` 的背包 / 快捷栏视图与拖拽。职业取实体数据 `profession`（流浪商人按实体 id 认），等级取 `data.level`（钳在 1–5）；报价来自 `villager_raid.trades_for(职业, 等级)`——交易表仍在包里，引擎只经这条既有内部函数读。每条报价一个按钮（`OfferProto` 复制），文字「支付物 ×n → 产出 ×n（已用次数 / 上限）」，用完的报价置灰；点按 → `villager_raid.execute_trade`，结果文案写进 `Status`。报价按钮只增不减、原地改文字与可用态（不在自己的 `pressed` 回调里释放自己）。
+职责：基场景 `public/hud/trade_base.tscn`（`screen_id = trade`），`bind(model)` 的 model 是村民实体，沿用 `hud_screen` 的背包 / 快捷栏视图与拖拽。职业取实体数据 `profession`（流浪商人按实体 id 认），等级取 `data.level`（钳在 1–5）；报价来自 `villager_raid.trades_for(职业, 等级)`——交易表仍在包里，引擎只经这条既有内部函数读。每条报价一个按钮（`OfferProto` 复制），文字「支付物 ×n → 产出 ×n（已用次数 / 上限）」，用完的报价置灰；点按 → `villager_raid.execute_trade`，结果文案写进 `Status`。报价按钮只增不减、原地改文字与可用态（不在自己的 `pressed` 回调里释放自己）。2026-12-23（待修清单 R18）起标题行右段加等级条：基场景 `LevelBarBg` / `LevelBarFg` 两个 TextureRect（引擎不绑贴图，皮肤绑经验条两张贴图并给偏移，桌面标题框收窄到 (8,1)-(118,18)），前景宽 = 底宽 × `villager_raid.level_progress(村民)`，即当前等级已攒经验占下一级门槛的比例，5 级恒 1.0；随 `_refresh_offers()` 一起更新，零新信号。
 
 interface: `profession` / `level` / `offers` / `trade_index`（无 `class_name`）
 
@@ -2640,7 +2640,7 @@ interface: static `save_failed / enter_failed / take_enter_failed / enter_failed
 
 ### `godot/mc_engine/internal/hud/hud_title.gd` · `godot/app/play.gd`（坏档可见、被拒有提示）
 
-职责：标题屏的列表把坏档也列出来，行文字是 `save_damaged_label`；选中坏档即显示 `save_enter_failed_message`，Play 禁用，Delete / Export 照常可用。`bind()` 与每次刷新时取 `take_enter_failed()`，有被拒的槽就显示同一句提示。没有订阅 `start_requested` 的引擎直连路径拆成 `_request_start`（分发）与 `_start_here`（本屏开局）：开局期间五个按钮全部禁用，成功才关自己，失败则刷新并提示；有订阅者时行为不变（由订阅方关屏）。`app/play.gd` 的 `_enter` 在加载结束后发现玩家不在树里就重开标题屏——app 层不引用 `mc_engine/internal/`，只看公开状态 `Mc.game.player`，被拒的提示由新标题屏 `bind()` 时取走。
+职责：标题屏的列表把坏档也列出来，行文字是 `save_damaged_label`；选中坏档即显示 `save_enter_failed_message`，Play 禁用，Delete / Export 照常可用。`bind()` 与每次刷新时取 `take_enter_failed()`，有被拒的槽就显示同一句提示。没有订阅 `start_requested` 的引擎直连路径拆成 `_request_start`（分发）与 `_start_here`（本屏开局）：开局期间五个按钮全部禁用，成功才关自己，失败则刷新并提示；有订阅者时行为不变（由订阅方关屏）。`app/play.gd` 的 `_enter` 在加载结束后发现玩家不在树里就重开标题屏——app 层不引用 `mc_engine/internal/`，只看公开状态 `Mc.game.player`，被拒的提示由新标题屏 `bind()` 时取走。2026-12-23（待修清单 F3）起删除存档要二次确认：按 Delete 只进确认态（Play / New / Delete / Export / Import 隐藏，基场景的 `BtnConfirmYes` / `BtnConfirmNo` 显示，Notice 行红字警示），只有按「确认删掉」才调 `Mc.save.delete`；按「先不删」、ui_cancel、重选存档、unbind 或 5 秒超时都退回主菜单且存档不动，超时用 `create_timer` 加代数计数，旧一轮的定时器不生效。
 
 ### 测试资产
 
