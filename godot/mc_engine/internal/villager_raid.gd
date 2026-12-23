@@ -3,6 +3,8 @@ extends RefCounted
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _Ops := preload("res://mc_engine/internal/container_ops.gd")
 
+const _Topo := preload("res://mc_engine/internal/world_topology.gd")
+
 const _LEVEL_XP: Array = [0, 8 + 2, 60 + 8 + 2, 15 * (8 + 2), 15 * 16 + 8 + 2]
 const _HERO_ID := &"minecraft:hero_of_the_village"
 const _HERO_TICKS := 1000 * 16 * 3
@@ -174,7 +176,23 @@ static func _spawn_wave(raid: Dictionary) -> void:
 static func _spawn_pos(center: Vector3i, idx: int) -> Vector3:
 	var angle := TAU * float(idx % 16) / float(16)
 	var ring := Vector3(cos(angle), 0, sin(angle)) * float(6)
-	return Vector3(center) + Vector3(0.5, 1, 0.5) + ring
+	var pos := Vector3(center) + Vector3(0.5, 1, 0.5) + ring
+	var cell := Vector3i(pos.floor())
+	if not Mc.world.is_loaded(Mc.world.chunk_of(cell)):
+		return pos
+	var y := _surface_y(cell.x, cell.z)
+	if y > _Topo._MIN_Y:
+		pos.y = float(y + 1)
+	return pos
+
+static func _surface_y(x: int, z: int) -> int:
+	var y := _Topo._MIN_Y + _Topo._WORLD_H - 1
+	while y > _Topo._MIN_Y:
+		var st: McBlockState = Mc.world.get_block(Vector3i(x, y, z))
+		if st != null and not st.is_air():
+			return y
+		y -= 1
+	return _Topo._MIN_Y - 1
 
 static func _prune_raid(raid: Dictionary) -> void:
 	var keep: Array = []

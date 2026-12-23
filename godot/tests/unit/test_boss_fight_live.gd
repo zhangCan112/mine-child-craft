@@ -261,6 +261,20 @@ func test_dragon_death_builds_exit_portal_egg_and_unlocks_free_the_end() -> void
 	_ticks(1)
 	assert_eq(_rt().dragon_count(), 0, "死后运行时释放龙")
 
+func test_dragon_dying_over_void_builds_exit_portal_at_battle_center() -> void:
+	Mc.world._begin(SEED)
+	assert_not_null(Mc.world._gen_chunk(0, 0), "空列已生成")
+	Mc.world.fill(Vector3i(6, 63, 6), Vector3i(5, 1, 5), Mc.blocks.state(STONE))
+	Mc.clock._tick()
+	var dragon := Mc.entities.spawn(DRAGON, Vector3(8.5, 70, 8.5), {"persistent": true})
+	_ticks(1)
+	dragon.global_position = Vector3(2.5, 70, 2.5)
+	assert_true(dragon.damage(999.0, {"kind": &"attack"}), "虚空上方击杀末影龙")
+	assert_eq(Mc.world.get_block(Vector3i(8, 64, 8)).def_id, &"minecraft:bedrock", "死亡列是虚空：出口门改建在战斗中心列")
+	assert_eq(Mc.world.get_block(Vector3i(7, 65, 8)).def_id, &"minecraft:end_portal", "战斗中心列的门环")
+	assert_eq(Mc.world.get_block(Vector3i(8, 66, 8)).def_id, &"minecraft:dragon_egg", "战斗中心列柱顶的龙蛋")
+	assert_ne(Mc.world.get_block(Vector3i(2, _Topo._MIN_Y + 1, 2)).def_id, &"minecraft:bedrock", "世界底层不铺基岩")
+
 func test_wither_pattern_summons_and_charging_immune_then_boom() -> void:
 	_begin()
 	_summon_wither(Vector3i(4, 64, 8))

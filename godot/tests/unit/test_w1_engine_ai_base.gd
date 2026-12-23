@@ -472,3 +472,32 @@ func test_persistent_tamed_and_baby_save_roundtrip() -> void:
 	e.damage(4.0, {"kind": &"attack"})
 	var taken := before - float(e.health)
 	assert_true(taken > 0.0 and taken < 4.0, "armor 5 天然护甲减伤（实测 %f）" % taken)
+
+func test_projectile_sweep_passes_its_owner_through() -> void:
+	var p: McPlayer = FX.make_player(self, Vector3(0.5, 0.1, 0.5))
+	await FX.push_ticks(self, 1)
+	var before := float(p.health)
+	var above := Mc.entities.spawn(&"minecraft:arrow", p.global_position + Vector3(0, 2.5, 0),
+		{"owner": p, "damage": 5.0})
+	assert_ne(above, null, "头顶的箭生成")
+	if above == null:
+		return
+	above.launch(Vector3(0, -60.0, 0))
+	await FX.push_ticks(self, 3)
+	assert_almost_eq(float(p.health), before, 0.0001, "箭扫过射手自己：射手血量不变（实测 %f）" % float(p.health))
+	assert_true(is_instance_valid(above) and bool(above.data.get("stuck", false)), "箭穿过射手后钉入脚下地面")
+
+func test_projectile_shot_straight_down_or_point_blank_never_hurts_shooter() -> void:
+	var p: McPlayer = FX.make_player(self, Vector3(0.5, 0.1, 0.5))
+	await FX.push_ticks(self, 1)
+	var before := float(p.health)
+	var down := Mc.entities.spawn(&"minecraft:arrow", p.eye_pos() + Vector3(0, -0.5, 0),
+		{"owner": p, "damage": 5.0})
+	down.launch(Vector3(0, -60.0, 0))
+	Mc.entities.spawn(&"test:w1mob", Vector3(0.5, 0.1, 1.2))
+	var dir := Vector3(0, 0, 1)
+	var close := Mc.entities.spawn(&"minecraft:arrow", p.eye_pos() + dir * 0.5, {"owner": p, "damage": 5.0})
+	close.launch(dir * 60.0)
+	await FX.push_ticks(self, 3)
+	assert_almost_eq(float(p.health), before, 0.0001, "朝下射与贴脸射：射手血量不变（实测 %f）" % float(p.health))
+	assert_true(bool(down.data.get("stuck", false)), "朝下的箭钉入脚下地面")

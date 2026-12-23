@@ -360,7 +360,11 @@ func _on_died(ent: McEntity, _cause: StringName) -> void:
 		_Bosses.damage_dragon(state, float(state.get("hp", 0)) + 1.0)
 		if not _dragon_defeated:
 			_dragon_defeated = true
-			_build_exit(ent.global_position, _kind(cfg, &"dragon"))
+			var at := ent.global_position
+			var cell := Vector3i(at.floor())
+			if _ground(cell.x, cell.y, cell.z) <= _Topo._MIN_Y:
+				at = state["center"]
+			_build_exit(at, _kind(cfg, &"dragon"))
 			_record(_kind(cfg, &"dragon"), ent)
 		_dragons.erase(ent)
 		_cooldowns.erase(ent)
@@ -409,6 +413,8 @@ func _build_exit(at: Vector3, cfg: Dictionary) -> void:
 		return
 	var x := int(floor(at.x))
 	var z := int(floor(at.z))
+	if not _world.is_loaded(_world.chunk_of(Vector3i(x, 0, z))):
+		return
 	var y := _ground(x, int(floor(at.y)), z)
 	if y <= _Topo._MIN_Y:
 		return

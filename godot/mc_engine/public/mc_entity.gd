@@ -1056,7 +1056,12 @@ func _tick_projectile() -> void:
 	var dist := seg.length()
 	if dist > 0.01:
 		var layers := McEntities.LAYER_BLOCK | McEntities.LAYER_ENTITY | McEntities.LAYER_PLAYER
-		var hit := Mc.entities.raycast(from, seg / dist, dist + 0.01, layers)
+		var step := seg / dist
+		var hit := Mc.entities.raycast(from, step, dist + 0.01, layers)
+		var owner_v: Variant = data.get("owner")
+		if is_instance_valid(owner_v) and owner_v is Node3D and hit.entity == (owner_v as Node3D):
+			hit = Mc.entities.raycast(hit.position + step * 0.01, step,
+				dist + 0.01 - from.distance_to(hit.position), layers)
 		if hit.hit_kind == &"entity" and hit.entity != null:
 			_projectile_hit(hit.position, hit.entity)
 			return

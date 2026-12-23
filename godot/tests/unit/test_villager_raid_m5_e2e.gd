@@ -130,6 +130,21 @@ func test_raid_defeat_when_village_falls() -> void:
 	assert_false(bool(raid["active"]))
 	assert_false(bool(raid["victory"]))
 
+func test_raid_raiders_land_on_surface_not_inside_terrain_or_air() -> void:
+	_put_column()
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	Mc.world.fill(Vector3i(0, 0, 0), Vector3i(16, 1, 16), stone)
+	Mc.world.fill(Vector3i(14, 1, 8), Vector3i(1, 40, 1), stone)
+	var raid := _VillagerRaid.start_raid(Vector3i(8, 30, 8), 1)
+	var raiders: Array = raid["raiders"]
+	assert_eq(raiders.size(), 4, "首波 4 名袭击者")
+	if raiders.size() < 2:
+		return
+	var hill: McEntity = raiders[0]
+	var air: McEntity = raiders[1]
+	assert_eq(Vector3i(hill.global_position.floor()), Vector3i(14, 41, 8), "山体里的落点抬到山顶")
+	assert_eq(Vector3i(air.global_position.floor()), Vector3i(14, 1, 10), "空中的落点落到地面")
+
 func test_container_ops_shift_split_drag_craft() -> void:
 	var src := McInventory.new(4)
 	var dst := McInventory.new(4)
