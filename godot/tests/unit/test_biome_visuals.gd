@@ -17,6 +17,8 @@ const TAIGA_FOLIAGE := [104, 164, 100]
 const EPS := 1.0 / 510.0
 
 var _rule_handles: Array[int] = []
+var _mesh_streamer: Node = null
+var _mesh_view: Node3D = null
 
 func before_each() -> void:
 	_WorldReset.reset_all(self)
@@ -26,8 +28,56 @@ func after_each() -> void:
 	for h in _rule_handles:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
+	_free_mesh_nodes()
 	_ChunkView.lut_clear()
 	_WorldReset.reset_all(self)
+
+func _free_mesh_nodes() -> void:
+	if _mesh_streamer != null and is_instance_valid(_mesh_streamer):
+		_mesh_streamer.free()
+	_mesh_streamer = null
+	if _mesh_view != null and is_instance_valid(_mesh_view):
+		_mesh_view.free()
+	_mesh_view = null
+
+func _mesh_through_streamer(cells: Dictionary, sy: int, async: bool) -> void:
+	_free_mesh_nodes()
+	var c := Vector2i.ZERO
+	var col := _Column.new(c.x, c.y)
+	var sec = col.ensure_section(sy)
+	for pos: Vector3i in cells:
+		sec.ids[pos.x + 16 * (pos.z + 16 * pos.y)] = sec.index_of(Mc.blocks.state(cells[pos]))
+	col.state = _Column._LIT
+	Mc.world._put_column(c, col)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nb := _Column.new(c.x + d.x, c.y + d.y)
+		nb.state = _Column._GENERATED
+		Mc.world._put_column(c + d, nb)
+	_fill_biome(c, &"minecraft:plains")
+	_mesh_streamer = _Streamer.new()
+	_mesh_streamer.attach(Mc.world, null)
+	_mesh_view = _ChunkView.new()
+	_mesh_view.setup(c.x, c.y, 2)
+	add_child(_mesh_view)
+	_mesh_streamer._views[c] = _mesh_view
+	if async:
+		var req: Dictionary = _mesh_streamer._mesh_request(c, sy)
+		_mesh_streamer._dispatch_mesh_worker(c, sy, _mesh_streamer._bump_ver(c, sy), sec, req)
+		var tid: int = _mesh_streamer._mesh_tasks[0]["tid"]
+		while not WorkerThreadPool.is_task_completed(tid):
+			await get_tree().process_frame
+		_mesh_streamer._drain_mesh_tasks()
+	else:
+		_mesh_streamer._mesh_job(c.x, c.y, sy)
+
+func test_only_sections_with_tinted_faces_take_lut_slots() -> void:
+	Mc.world._begin(5)
+	for mode: bool in [false, true]:
+		_ChunkView.lut_clear()
+		await _mesh_through_streamer({Vector3i(2, 2, 3): &"minecraft:stone"}, 4, mode)
+		assert_eq(_ChunkView.lut_lookup(0, 0, 4), {}, "纯石头区段不占群系着色表项（异步=%s）" % mode)
+		await _mesh_through_streamer({Vector3i(5, 2, 6): &"minecraft:grass_block"}, 8, mode)
+		assert_ne(_ChunkView.lut_lookup(0, 0, 8), {}, "带草面的区段有群系着色表项（异步=%s）" % mode)
 
 func _put_column_at(c: Vector2i) -> void:
 	var col := _Column.new(c.x, c.y)

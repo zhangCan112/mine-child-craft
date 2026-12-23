@@ -106,6 +106,43 @@ func test_flame_particles_on_burning_entities() -> void:
 	Mc.clock.tick.emit(44)
 	assert_eq(eng.active_count(), before + 2, "未燃烧实体不产生 flame")
 
+func test_only_alive_instances_are_drawn() -> void:
+	_load_vanilla()
+	_put_flat_column()
+	var eng = Mc.world.get_node(^"Particles")
+	eng.emit_burst(&"block_break", Vector3(4, 1, 4), 4, Color(1, 1, 1), 0.2, 2, 0.04)
+	eng.emit_burst(&"block_break", Vector3(4, 1, 4), 6, Color(1, 1, 1), 0.2, 12, 0.04)
+	eng._advance(1)
+	assert_eq(eng.multimesh.visible_instance_count, 10, "只画 10 个活跃实例，不画其余 502 个空槽")
+	eng._advance(2 * 3)
+	assert_eq(eng.active_count(), 6, "短寿命的 4 个先消亡，长寿命的 6 个仍在")
+	assert_eq(eng.multimesh.visible_instance_count, 6, "消亡后只画剩下的 6 个")
+	eng._advance(10 * 3)
+	assert_eq(eng.active_count(), 0, "长寿命的到点后归零")
+	assert_false(eng.visible, "没有活跃粒子 → 不显示")
+
+func _set_test_atlas(id: StringName, color: Color) -> void:
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(color)
+	var mat: ShaderMaterial = Mc.world.block_material
+	mat.set_shader_parameter(&"atlas", ImageTexture.create_from_image(img))
+	mat.set_meta(&"atlas_map", {id: {&"side": [0.0, 0.0, 1.0, 1.0]}})
+
+func test_break_color_follows_atlas_swap() -> void:
+	_load_vanilla()
+	_put_flat_column()
+	_fill(TARGET, &"minecraft:grass_block")
+	var eng = Mc.world.get_node(^"Particles")
+	var state := Mc.world.get_block(TARGET)
+	_set_test_atlas(&"minecraft:grass_block", Color(1, 0, 0))
+	Mc.events.emit(&"block_broken", [TARGET, state, null])
+	var first: Color = eng._col[0]
+	assert_true(first.r - first.g > 0.2, "前置：破坏粒子取图集里的红色")
+	_set_test_atlas(&"minecraft:grass_block", Color(0, 0, 1))
+	Mc.events.emit(&"block_broken", [TARGET, state, null])
+	var second: Color = eng._col[16]
+	assert_true(second.b - second.r > 0.2, "换图集后同一种方块的破坏粒子取新图集的颜色")
+
 func _outline_aabb(outline: MeshInstance3D) -> AABB:
 	var arrays: Array = outline.mesh.surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

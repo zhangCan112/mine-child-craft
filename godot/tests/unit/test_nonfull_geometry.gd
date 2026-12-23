@@ -8,6 +8,7 @@ const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Streamer := preload("res://mc_engine/internal/streamer.gd")
 const _ChunkView := preload("res://mc_engine/internal/chunk_view.gd")
 const _TransShader := preload("res://mc_engine/internal/chunk_translucent.gdshader")
+const _CubeMesher := preload("res://mc_engine/internal/chunk_mesher.gd")
 
 const _PACK := &"test:m3geo"
 const _C := Vector2i(0, 0)
@@ -284,6 +285,55 @@ func test_custom_boxes_mesh() -> void:
 		if v2.x >= 5.4999 and v2.x <= 6.0001 and v2.y >= 0.4999 and v2.z >= 5.9999 and v2.z <= 7.0001:
 			top_count += 1
 	assert_gt(top_count, 0, "东向楼梯顶步落在 x [5.5..6]")
+
+func _face_uvs(surf: Array, nrm: Vector3) -> PackedStringArray:
+	var out := PackedStringArray()
+	var verts: PackedVector3Array = surf[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = surf[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = surf[Mesh.ARRAY_TEX_UV]
+	for i in range(verts.size()):
+		if norms[i] == nrm:
+			var p := verts[i] * 8.0
+			out.append("%d,%d,%d %s" % [roundi(p.x), roundi(p.y), roundi(p.z), uvs[i]])
+	out.sort()
+	return out
+
+func _cube_at(cells: PackedInt32Array, at: int) -> Dictionary:
+	var vox := PackedByteArray()
+	vox.resize(16 * 16 * 16)
+	vox[at] = 1
+	var dark := PackedByteArray()
+	dark.resize(16 * 16 * 16)
+	return _CubeMesher.build(vox, PackedByteArray([0, 1]), PackedByteArray([0, 1]), PackedByteArray([0, 0]),
+		[cells, cells], dark, dark, _empty_borders(), _empty_borders(), _empty_borders())
+
+func test_custom_box_uv_matches_cube() -> void:
+	var at := _idx(2, 0, 3)
+	var sec := _section_with({at: _st(_slab_def, {&"type": "double"})})
+	var res: Dictionary = _Custom.build_custom(sec, _empty_borders(), _empty_borders(), {}, 16)
+	var cube: Dictionary = _cube_at(_CubeMesher.face_cells(_slab_def.id, false, {}, 16), at)
+	assert_eq((res["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 24, "整盒六面 24 顶点")
+	assert_eq((cube["solid"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 24, "立方体六面 24 顶点")
+	var norms := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1),
+		Vector3(0, 0, -1)]
+	for f in range(6):
+		assert_eq(_face_uvs(res["solid"], norms[f]).size(), 4, "第 %d 面四角" % f)
+		assert_eq(_face_uvs(res["solid"], norms[f]), _face_uvs(cube["solid"], norms[f]),
+			"第 %d 面各角 UV 与立方体一致" % f)
+	var dsec := _section_with({at: _st(_door_def)})
+	var door: Dictionary = _Custom.build_custom(dsec, _empty_borders(), _empty_borders(), {}, 16)
+	var dcell := _CubeMesher.face_cells(_door_def.id, false, {}, 16)[1]
+	var dv: PackedVector3Array = door["solid"][Mesh.ARRAY_VERTEX]
+	var dn: PackedVector3Array = door["solid"][Mesh.ARRAY_NORMAL]
+	var du: PackedVector2Array = door["solid"][Mesh.ARRAY_TEX_UV]
+	var seen := 0
+	for i in range(dv.size()):
+		if dn[i] != Vector3(-1, 0, 0):
+			continue
+		seen += 1
+		var u_px: float = du[i].x * 256.0 - float((dcell % 16) * 16)
+		assert_true(u_px > 12.6 and u_px < 15.6, "门 -X 面取样落在盒体所在 z 区段，实际 %f" % u_px)
+	assert_eq(seen, 4, "门 -X 面四角")
 
 func test_custom_scene_variants() -> void:
 	var ps := PackedScene.new()

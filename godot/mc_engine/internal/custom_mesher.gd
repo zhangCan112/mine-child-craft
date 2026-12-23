@@ -22,8 +22,8 @@ const _CORNERS := [
 	[[0, 0, 0, 0, 0], [0, 1, 0, 0, 1], [1, 1, 0, 1, 1], [1, 0, 0, 1, 0]],
 ]
 
-const _FLIP_U := [true, true, false, false, false, true]
-const _FLIP_V := [true, false, false, false, true, true]
+const _FLIP_U := [true, false, false, false, false, true]
+const _FLIP_V := [true, true, false, false, true, true]
 
 const _U_AXIS := [2, 2, 0, 0, 0, 0]
 const _V_AXIS := [1, 1, 2, 2, 1, 1]

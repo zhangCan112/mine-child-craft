@@ -21,8 +21,13 @@ var _kind: StringName = &""
 var _fall_ok: bool = false
 var _has_cam_cell: bool = false
 var _cam_cell: Vector3i = Vector3i.ZERO
-var _cam_exposed_cached: bool = false
+var _cam_cover_cached: int = -1
 var _cam_cell_tick: int = -1
+var _cover: Dictionary = {}
+var _has_points_cell: bool = false
+var _points_cell: Vector3i = Vector3i.ZERO
+var _points_any: bool = false
+var _edit_sub: int = -1
 
 func reset(world_seed: int) -> void:
 	_state = &"clear"
@@ -34,12 +39,16 @@ func reset(world_seed: int) -> void:
 	_rng.seed = hash([world_seed, &"weather"])
 	_has_cam_cell = false
 	_cam_cell_tick = -1
+	_cover.clear()
+	_has_points_cell = false
 	if _rain != null:
 		_rain.visible = false
 		_rain.emitting = false
 
 func attach_rain(node: GPUParticles3D) -> void:
 	_rain = node
+	if _edit_sub < 0 and Mc.events != null:
+		_edit_sub = Mc.events.on(&"block_edited", _on_block_edited)
 
 func snapshot() -> Dictionary:
 	return {"state": String(_state), "ticks_left": _ticks}
@@ -127,7 +136,12 @@ func _sync_rain() -> void:
 		_tune_rain(kind)
 		if kind != &"none" and at != null and _fall_ok:
 			pos = at
-			vis = _camera_exposed(pos)
+			if _camera_cover(pos) < 0:
+				vis = true
+				_has_points_cell = false
+				_set_pointed(false)
+			else:
+				vis = _expose_around(pos)
 	_rain.visible = vis
 	_rain.emitting = vis
 	if vis:
@@ -202,29 +216,133 @@ static func precip_kind_now() -> StringName:
 func precip_kind() -> StringName:
 	return precip_kind_now()
 
-func _camera_exposed(at: Vector3) -> bool:
+func _camera_cover(at: Vector3) -> int:
 	var cell := _Topology.floor_pos(at)
 	var now := Mc.clock.tick_count if Mc.clock != null else 0
 	if _has_cam_cell and cell == _cam_cell and now - _cam_cell_tick < 4:
-		return _cam_exposed_cached
-	var res := _scan_exposed(cell)
+		return _cam_cover_cached
+	var res := cell.y + 1
+	if Mc.world != null and Mc.world.is_loaded(Mc.world.chunk_of(cell)):
+		res = _scan_up(cell.x, cell.z, cell.y + 1, _Topology._MIN_Y + _Topology._WORLD_H)
 	_cam_cell = cell
-	_cam_exposed_cached = res
+	_cam_cover_cached = res
 	_cam_cell_tick = now
 	_has_cam_cell = true
 	return res
 
-func _scan_exposed(pos: Vector3i) -> bool:
-	if Mc.world == null or not Mc.world.is_loaded(Mc.world.chunk_of(pos)):
+func _scan_up(x: int, z: int, from: int, to: int) -> int:
+	for y in range(from, to):
+		if not Mc.world.get_block(Vector3i(x, y, z)).is_air():
+			return y
+	return -1
+
+func _cover_in(cell: Vector3i, y1: int) -> Array:
+	var key := Vector2i(cell.x, cell.z)
+	var y0 := cell.y + 1
+	var e: Variant = _cover.get(key)
+	if e != null and e[2] >= 0 and e[2] < y0:
+		e = null
+	if e == null:
+		e = [y0, y1, _scan_up(cell.x, cell.z, y0, y1 + 1), _drop_jitter(cell)]
+		_cover[key] = e
+		return e
+	var lo: int = e[0]
+	var hi: int = e[1]
+	var cover: int = e[2]
+	if y0 < lo:
+		var below := _scan_up(cell.x, cell.z, y0, mini(y1, lo - 1) + 1)
+		if below >= 0:
+			cover = below
+		lo = y0
+	if cover < 0 and y1 > hi:
+		cover = _scan_up(cell.x, cell.z, hi + 1, y1 + 1)
+	if lo != e[0] or maxi(hi, y1) != hi or cover != e[2]:
+		e[0] = lo
+		e[1] = maxi(hi, y1)
+		e[2] = cover
+	return e
+
+func _expose_around(at: Vector3) -> bool:
+	if Mc.world == null:
 		return false
-	var top := _Topology._MIN_Y + _Topology._WORLD_H
-	var y := pos.y + 1
-	while y < top:
-		var st := Mc.world.get_block(Vector3i(pos.x, y, pos.z))
-		if st != null and not st.is_air():
-			return false
-		y += 1
-	return true
+	var cell := _Topology.floor_pos(at)
+	if _has_points_cell and _points_cell == cell:
+		return _points_any
+	var r := maxi(int(_Rule.value(&"rain_radius")), 1)
+	var top := maxi(cell.y + _EMIT_Y + 1, _camera_cover(at))
+	var cols := PackedVector3Array()
+	var x0 := cell.x - r + 1
+	var z0 := cell.z - r + 1
+	var x1 := cell.x + r + 1
+	var z1 := cell.z + r + 1
+	var s := _Topology._SECTION
+	var first := _Topology.chunk_of(Vector3i(x0, cell.y, z0))
+	var last := _Topology.chunk_of(Vector3i(x1 - 1, cell.y, z1 - 1))
+	for cx in range(first.x, last.x + 1):
+		for cz in range(first.y, last.y + 1):
+			if not Mc.world.is_loaded(Vector2i(cx, cz)):
+				continue
+			for x in range(maxi(x0, cx * s), mini(x1, (cx + 1) * s)):
+				for z in range(maxi(z0, cz * s), mini(z1, (cz + 1) * s)):
+					var e := _cover_in(Vector3i(x, cell.y, z), top)
+					if e[2] < 0 or e[2] > top:
+						var local := Vector3(x + 0.5 - at.x, e[3].y, z + 0.5 - at.z) + \
+								Vector3(e[3].x, 0, e[3].z)
+						cols.append(local)
+	_points_cell = cell
+	_has_points_cell = true
+	_points_any = not cols.is_empty()
+	var pm := _rain.process_material as ParticleProcessMaterial
+	if _points_any and pm != null:
+		_apply_points(pm, cols, r)
+	_set_pointed(_points_any)
+	var span := r + r + 3
+	if _cover.size() > span * span:
+		for k: Vector2i in _cover.keys():
+			if absi(k.x - cell.x) > r or absi(k.y - cell.z) > r:
+				_cover.erase(k)
+	return _points_any
+
+func _apply_points(pm: ParticleProcessMaterial, cols: PackedVector3Array, r: int) -> void:
+	var size := Vector3(r + r, 2, r + r)
+	var img := Image.create(cols.size(), 1, false, Image.FORMAT_RGB8)
+	for i in range(cols.size()):
+		var local := cols[i]
+		img.set_pixel(i, 0, Color(local.x / size.x + 0.5, local.y / size.y + 0.5,
+			local.z / size.z + 0.5))
+	pm.emission_shape_scale = size
+	pm.emission_shape_offset = -size * 0.5
+	pm.emission_point_texture = ImageTexture.create_from_image(img)
+	pm.emission_point_count = cols.size()
+
+func _set_pointed(on: bool) -> void:
+	var pm := _rain.process_material as ParticleProcessMaterial
+	if pm == null:
+		return
+	var want: int = ParticleProcessMaterial.EMISSION_SHAPE_POINTS if on \
+			else ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	if pm.emission_shape == want:
+		return
+	pm.emission_shape = want
+	if not on:
+		pm.emission_shape_scale = Vector3.ONE
+		pm.emission_shape_offset = Vector3.ZERO
+	_rain.restart()
+
+func _drop_jitter(cell: Vector3i) -> Vector3:
+	return Vector3(
+		(_unit(hash(Vector2i(cell.x, cell.z))) - 0.5) * 0.5,
+		(_unit(hash(Vector2i(cell.z, -cell.x))) - 0.5) * 2,
+		(_unit(hash(Vector2i(-cell.z, cell.x))) - 0.5) * 0.5)
+
+func _unit(seed: int) -> float:
+	return float(posmod(seed, 1000)) / 1000
+
+func _on_block_edited(pos: Vector3i, _old: McBlockState, _new: McBlockState, _cause: StringName) -> void:
+	_cover.erase(Vector2i(pos.x, pos.z))
+	_has_points_cell = false
+	if _has_cam_cell and pos.x == _cam_cell.x and pos.z == _cam_cell.z:
+		_has_cam_cell = false
 
 static func _camera_pos() -> Variant:
 	if Mc.world != null and Mc.world.is_inside_tree():

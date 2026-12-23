@@ -11,6 +11,7 @@ var _splash_tick: int = -1
 var _mm: MultiMesh = null
 var _rng := RandomNumberGenerator.new()
 var _avg: Dictionary = {}
+var _avg_tex: Texture2D = null
 
 var _pos := PackedVector3Array()
 var _vel := PackedVector3Array()
@@ -53,10 +54,7 @@ func emit_burst(kind: StringName, pos: Vector3, count: int, color: Color, speed:
 	var size := _size_of(kind)
 	var drag := _drag_of(kind)
 	for i in range(count):
-		var slot := _head
-		_head = (_head + 1) % _cap
-		if _life[slot] <= 0:
-			_active += 1
+		var slot := _take_slot()
 		_pos[slot] = pos + Vector3(_rng.randf() - 0.5, _rng.randf() - 0.5,
 			_rng.randf() - 0.5) * 0.5
 		_vel[slot] = Vector3(_rng.randf() - 0.5, _rng.randf() - 0.5,
@@ -67,6 +65,15 @@ func emit_burst(kind: StringName, pos: Vector3, count: int, color: Color, speed:
 		_size[slot] = size
 		_col[slot] = Color(color.r, color.g, color.b, 1.0)
 		_alpha[slot] = color.a
+
+func _take_slot() -> int:
+	if _active < _cap:
+		_head = 0
+		_active += 1
+		return _active - 1
+	var slot := _head
+	_head = (_head + 1) % _cap
+	return slot
 
 func active_count() -> int:
 	return _active
@@ -85,31 +92,40 @@ func _advance(frames: int) -> void:
 
 func _step() -> void:
 	var step := 1.0 / 3
-	for i in range(_cap):
-		var life: float = _life[i]
-		if life <= 0:
-			continue
+	var n := _active
+	for i in range(n - 1, -1, -1):
 		var v := _vel[i]
 		v.y -= _grav[i] * step
 		v *= pow(_drag[i], step)
 		_vel[i] = v
 		_pos[i] += v * step
-		life -= step
-		if life <= 0:
-			_active -= 1
-			life = 0
+		var life: float = _life[i] - step
 		_life[i] = life
+		if life > 0:
+			continue
+		n -= 1
+		if i < n:
+			_move_slot(n, i)
+		_life[n] = 0
+	_active = n
+
+func _move_slot(from: int, to: int) -> void:
+	_pos[to] = _pos[from]
+	_vel[to] = _vel[from]
+	_life[to] = _life[from]
+	_grav[to] = _grav[from]
+	_drag[to] = _drag[from]
+	_size[to] = _size[from]
+	_col[to] = _col[from]
+	_alpha[to] = _alpha[from]
 
 func _sync_visual() -> void:
 	if _active <= 0:
 		visible = false
 		return
 	visible = true
-	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
-	for i in range(_cap):
-		if _life[i] <= 0:
-			_mm.set_instance_transform(i, hidden)
-			continue
+	_mm.visible_instance_count = _active
+	for i in range(_active):
 		var s: float = _size[i]
 		_mm.set_instance_transform(i,
 			Transform3D(Basis().scaled(Vector3(s, s, s)), _pos[i]))
@@ -207,18 +223,26 @@ func _rule_color(v: Variant) -> Color:
 
 func _avg_color(state: McBlockState) -> Color:
 	var id := state.def_id
+	var tex := _atlas_tex()
+	if tex != _avg_tex:
+		_avg.clear()
+		_avg_tex = tex
 	if _avg.has(id):
 		return _avg[id]
 	var col := _sample_atlas(id)
 	_avg[id] = col
 	return col
 
+func _atlas_tex() -> Texture2D:
+	if Mc.world.block_material == null:
+		return null
+	var tex: Variant = Mc.world.block_material.get_shader_parameter(&"atlas")
+	return tex as Texture2D if tex is Texture2D else null
+
 func _sample_atlas(id: StringName) -> Color:
 	var mat: ShaderMaterial = Mc.world.block_material
-	if mat == null or not mat.has_meta(&"atlas_map"):
-		return Color(0.5, 0.5, 0.5, 1.0)
-	var tex: Variant = mat.get_shader_parameter(&"atlas")
-	if not (tex is Texture2D):
+	var tex: Texture2D = _atlas_tex()
+	if mat == null or tex == null or not mat.has_meta(&"atlas_map"):
 		return Color(0.5, 0.5, 0.5, 1.0)
 	var map_v: Variant = mat.get_meta(&"atlas_map")
 	if not (map_v is Dictionary):
@@ -230,7 +254,7 @@ func _sample_atlas(id: StringName) -> Color:
 	var rect_v: Variant = (entry_v as Dictionary).get(&"side", null)
 	if not (rect_v is Array) or (rect_v as Array).size() < 4:
 		return Color(0.5, 0.5, 0.5, 1.0)
-	var img := (tex as Texture2D).get_image()
+	var img := tex.get_image()
 	if img == null or img.is_empty():
 		return Color(0.5, 0.5, 0.5, 1.0)
 	if img.is_compressed():

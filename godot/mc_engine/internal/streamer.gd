@@ -401,7 +401,7 @@ func _dispatch_mesh_worker(c: Vector2i, sy: int, ver: int, sec, req: Dictionary)
 			else:
 				hit_decor = true
 	var sub_boxes := _CustomMesher.sub_collision_boxes(sec)
-	var tint := _section_biome_tint(c, sy)
+	var tint := _section_biome_tint(c, sy) if _tint_possible(req) else {}
 	var raw_ids: PackedByteArray = sec.ids.duplicate()
 	var vox: PackedByteArray = raw_ids if req["vox"] == sec.ids else (req["vox"] as PackedByteArray).duplicate()
 	var sky: PackedByteArray = sec.sky.duplicate()
@@ -429,7 +429,7 @@ func _dispatch_mesh_worker(c: Vector2i, sy: int, ver: int, sec, req: Dictionary)
 		res["solid"] = sp["solid"]
 		res["translucent"] = sp["translucent"]
 		res["sub_boxes"] = sub_boxes
-		if not tint.is_empty():
+		if not tint.is_empty() and _has_tint(res):
 			res["biome_tint"] = tint
 		var nv_solid: int = ((res["solid"] as Array)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		if nv_solid > 0 or not sub_boxes.is_empty():
@@ -623,6 +623,25 @@ static func _biome_rgb3(colors: Dictionary, biome: StringName) -> Array:
 		if cv is Array and (cv as Array).size() >= 3:
 			out[idx] = cv
 	return out
+
+static func _tint_possible(req: Dictionary) -> bool:
+	for f6: Variant in (req["tint_face"] as Array):
+		if f6 is PackedInt32Array:
+			for kind: int in (f6 as PackedInt32Array):
+				if kind > 0 and kind < 4:
+					return true
+	return false
+
+static func _has_tint(res: Dictionary) -> bool:
+	for name: String in ["solid", "decor", "translucent"]:
+		var surf: Variant = res.get(name, null)
+		if not (surf is Array) or (surf as Array).size() <= Mesh.ARRAY_COLOR \
+				or not (surf[Mesh.ARRAY_COLOR] is PackedColorArray):
+			continue
+		for col: Color in (surf[Mesh.ARRAY_COLOR] as PackedColorArray):
+			if col.a > 0 and col.a < 0.5:
+				return true
+	return false
 
 func _has_biome_cells(col) -> bool:
 	for b: int in col.biomes:
@@ -821,9 +840,10 @@ func _mesh_commit(c: Vector2i, sy: int, res) -> void:
 				if not rd.has("solid_pal"):
 					rd["solid_pal"] = _pal_table(sec, "solid")
 				_mesh_augment(c, sy, sec, rd)
-				var tint := _section_biome_tint(c, sy)
-				if not tint.is_empty():
-					rd["biome_tint"] = tint
+				if _has_tint(rd):
+					var tint := _section_biome_tint(c, sy)
+					if not tint.is_empty():
+						rd["biome_tint"] = tint
 			view.sync_section(sy, res, sy * 16 + WorldTopology._MIN_Y, _radius)
 	_finish_section_commit(c, col, sy)
 

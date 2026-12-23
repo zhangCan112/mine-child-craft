@@ -5,6 +5,7 @@ const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const _Column := preload("res://mc_engine/internal/chunk_column.gd")
 const _Weather := preload("res://mc_engine/internal/weather.gd")
 const _GameRules := preload("res://mc_engine/internal/gamerules.gd")
+const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 const VANILLA := "res://packs/vanilla"
 const EPS := 0.0001
@@ -157,6 +158,122 @@ func test_snowy_plains_shows_snow_not_rain() -> void:
 	assert_false(_rain_node().emitting, "沙漠无降水 → 不发射")
 	w.force_state(&"clear")
 	assert_false(_rain_node().visible, "停雨 → 不可见")
+
+func _rain_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var pm := _pm()
+	var tex: Texture2D = pm.emission_point_texture
+	if tex == null:
+		return out
+	var img := tex.get_image()
+	for i in range(pm.emission_point_count):
+		var c := img.get_pixel(i, 0)
+		out.append(Vector3(c.r, c.g, c.b) * pm.emission_shape_scale + pm.emission_shape_offset
+			+ _rain_node().position)
+	return out
+
+func _assert_points_on_open_columns(label: String) -> void:
+	var r := float(_Rule.value(&"rain_radius"))
+	var origin := _rain_node().position
+	var out_of_range := 0
+	var not_open := 0
+	var y_lo := 0.0
+	var y_hi := 0.0
+	for p in _rain_points():
+		var local := p - origin
+		if absf(local.x) > r or absf(local.z) > r or absf(local.y) > 1:
+			out_of_range += 1
+		y_lo = minf(y_lo, local.y)
+		y_hi = maxf(y_hi, local.y)
+		if floori(p.x) < 0 or floori(p.x) >= 16 or floori(p.z) < 0 or floori(p.z) >= 16 \
+				or (floori(p.x) < 2 and floori(p.z) < 2):
+			not_open += 1
+	assert_eq(out_of_range, 0, "%s：每个发射点相对节点的偏移在 ±rain_radius 内，y 在 ±1 内" % label)
+	assert_eq(not_open, 0, "%s：发射点的 x、z 都落在已加载且不在屋顶下的列上" % label)
+	assert_gt(y_hi - y_lo, 1.0, "%s：发射点在节点上下 ±1 的薄层里有高低变化" % label)
+
+func test_rain_under_roof_skips_cover_and_keeps_outside() -> void:
+	_world()
+	_mount_player(Vector3(0.5, 1, 0.5))
+	_rule_handles.append(FX.push_rules({"do_weather_cycle": false}))
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	var air := McBlockState.new()
+	Mc.world.fill(Vector3i(-1, 4, -1), Vector3i(3, 1, 3), stone)
+	Mc.world._weather.force_state(&"rain")
+	assert_true(_rain_node().visible, "屋顶下仍看得见四周露天的雨")
+	assert_true(_rain_node().emitting, "屋顶下雨仍在发射")
+	assert_eq(_pm().emission_shape, ParticleProcessMaterial.EMISSION_SHAPE_POINTS, "被遮住时改用逐列发射点")
+	assert_gt(_rain_points().size(), 100, "屋顶外的露天列仍有发射点")
+	_assert_points_on_open_columns("屋顶下")
+	Mc.world.fill(Vector3i(0, 4, 0), Vector3i(16, 1, 16), stone)
+	Mc.world._on_tick(1)
+	Mc.world._on_tick(1)
+	assert_false(_rain_node().visible, "已加载的列全被盖住 → 没有露天 → 不显示")
+	Mc.world.fill(Vector3i(5, 4, 5), Vector3i(1, 1, 1), air)
+	Mc.world._on_tick(1)
+	Mc.world._on_tick(1)
+	assert_true(_rain_node().visible, "开一个天窗 → 又看得见雨")
+	var pts := _rain_points()
+	assert_eq(pts.size(), 1, "只有天窗那一列有发射点")
+	if pts.size() == 1:
+		assert_eq(Vector2i(floori(pts[0].x), floori(pts[0].z)), Vector2i(5, 5), "发射点在天窗上方")
+	Mc.world._weather.reset(3)
+
+func test_rain_returns_to_points_after_stepping_out() -> void:
+	_world()
+	_mount_player(Vector3(0.5, 1, 0.5))
+	_rule_handles.append(FX.push_rules({"do_weather_cycle": false}))
+	var stone := Mc.blocks.state(&"minecraft:stone")
+	Mc.world.fill(Vector3i(-1, 4, -1), Vector3i(3, 1, 3), stone)
+	Mc.world._on_tick(1)
+	Mc.world._weather.force_state(&"rain")
+	assert_eq(_pm().emission_shape, ParticleProcessMaterial.EMISSION_SHAPE_POINTS, "屋顶下用逐列发射点")
+	_mount_player(Vector3(8.5, 1, 8.5))
+	Mc.world._on_tick(1)
+	assert_true(_rain_node().visible, "走到露天 → 仍看得见雨")
+	assert_eq(_pm().emission_shape, ParticleProcessMaterial.EMISSION_SHAPE_BOX, "露天用盒状发射")
+	_mount_player(Vector3(0.5, 1, 0.5))
+	Mc.world._on_tick(1)
+	assert_true(_rain_node().visible, "回到屋顶下 → 看得见四周露天的雨")
+	assert_eq(_pm().emission_shape, ParticleProcessMaterial.EMISSION_SHAPE_POINTS,
+		"回到屋顶下 → 发射器切回逐列发射点")
+	_assert_points_on_open_columns("回到屋顶下")
+	Mc.world._weather.reset(3)
+
+func _zenith(sky: ShaderMaterial) -> float:
+	var night: Vector3 = sky.get_shader_parameter(&"night_color")
+	var day: Vector3 = sky.get_shader_parameter(&"day_color")
+	return night.lerp(day, float(sky.get_shader_parameter(&"day_factor"))).x
+
+func test_sky_and_cloud_darken_with_weather() -> void:
+	_world()
+	_rule_handles.append(FX.push_rules({"do_weather_cycle": false}))
+	Mc.clock.set_time_of_day(6000)
+	if Mc.world._sky_rig == null:
+		fail_test("vanilla 天空 rig 未建")
+		return
+	var rig: Node3D = Mc.world._sky_rig
+	var sky: ShaderMaterial = rig._sky_mat
+	var cloud: ShaderMaterial = rig._cloud_mat
+	var sun := rig.get_node_or_null(^"SunLight") as DirectionalLight3D
+	Mc.world._on_tick(1)
+	var ground: float = Mc.world.block_material.get_shader_parameter(&"sky_factor")
+	var zenith_clear := _zenith(sky)
+	var cloud_clear := float(cloud.get_shader_parameter(&"day_factor"))
+	var sun_clear := sun.light_energy
+	assert_almost_eq(ground, 1.0, EPS, "晴天正午地面天光系数 1")
+	for step: Array in [[&"rain", 0.8], [&"thunder", 0.5]]:
+		Mc.world._weather.force_state(step[0])
+		Mc.world._on_tick(1)
+		var k := float(Mc.world.block_material.get_shader_parameter(&"sky_factor")) / ground
+		assert_almost_eq(k, step[1], EPS, "%s 地面天光系数" % step[0])
+		assert_almost_eq(_zenith(sky), zenith_clear * k, 0.01, "%s 天空球天顶色按地面同一系数变暗" % step[0])
+		assert_almost_eq(float(sky.get_shader_parameter(&"day_factor")), 1.0, EPS,
+			"%s 正午穹顶 day_factor 仍只看时钟（否则星星会亮）" % step[0])
+		assert_almost_eq(float(cloud.get_shader_parameter(&"day_factor")), cloud_clear * k, EPS,
+			"%s 云层同系数变暗" % step[0])
+		assert_almost_eq(sun.light_energy, sun_clear * k, 0.01, "%s 太阳光度同系数" % step[0])
+	Mc.world._weather.reset(3)
 
 func test_lightning_strike_ignites_fire() -> void:
 	_world()

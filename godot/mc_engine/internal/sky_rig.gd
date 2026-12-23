@@ -2,6 +2,7 @@ extends Node3D
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _SkyMath := preload("res://mc_engine/internal/sky_math.gd")
+const _Weather := preload("res://mc_engine/internal/weather.gd")
 const _SkyShader := preload("res://mc_engine/internal/sky_material.gdshader")
 const _CloudShader := preload("res://mc_engine/internal/cloud_material.gdshader")
 
@@ -21,7 +22,7 @@ func set_day_color(c: Color) -> void:
 	if v == _day_col:
 		return
 	_day_col = v
-	_sky_mat.set_shader_parameter(&"day_color", v)
+	_sky_mat.set_shader_parameter(&"day_color", v * _Weather.sky_mult())
 
 func build() -> bool:
 	var radius := float(_Rule.value(&"sky_radius"))
@@ -75,19 +76,22 @@ func update(cam_pos: Vector3) -> void:
 	_fit_sphere()
 	var dt := int(_Rule.value(&"day_ticks"))
 	var f := _SkyMath.daylight_sky_factor()
+	var lit := f * _Weather.sky_mult()
 	var ang := _SkyMath.sun_angle(Mc.clock.time_of_day, dt)
 	_sky_mat.set_shader_parameter(&"sun_angle", ang)
 	_sky_mat.set_shader_parameter(&"moon_phase",
 		float(_SkyMath.moon_phase(Mc.clock.tick_count, dt)))
 	_sky_mat.set_shader_parameter(&"day_factor", f)
+	if _day_col.x >= 0:
+		_sky_mat.set_shader_parameter(&"day_color", _day_col * _Weather.sky_mult())
 	if _sun != null:
-		_sun.light_energy = float(_Rule.value(&"sun_light_energy")) * f
+		_sun.light_energy = float(_Rule.value(&"sun_light_energy")) * lit
 		_sun.basis = Basis(Quaternion(Vector3(0, 0, -1),
 			-Vector3(cos(ang), sin(ang), 0)))
 	if _cloud_mat != null:
 		_cloud_mat.set_shader_parameter(&"cloud_offset",
 			float(Mc.clock.tick_count) * float(_Rule.value(&"cloud_speed")))
-		_cloud_mat.set_shader_parameter(&"day_factor", f)
+		_cloud_mat.set_shader_parameter(&"day_factor", lit)
 	if _cloud != null:
 		_cloud.position = Vector3(0, float(_Rule.value(&"cloud_height")) - cam_pos.y, 0)
 
