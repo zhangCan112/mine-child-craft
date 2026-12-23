@@ -1139,7 +1139,7 @@ interface: def / health / rng / data · damage / heal / despawn / knockback / te
 
   票 D1（2026-12-18）：冻结只跳过 AI 与物理，不跳过远距消失——_frozen 且 def.despawns 的 mob 每刻仍调 _tick_despawn()，超出 rule despawn_far_dist 即移除；闲置计数只在未冻结时累计；
 
-  _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发）；
+  _tick_projectile（票 W8-02 契约 6：命中效果 = 数据驱动 data.damage / data.splash_radius，零包无 def 不触发；票 D8 2026-12-23：扫掠扫到 data.owner 自己不算命中，从 owner 表面内侧把剩余线段再扫一遍）；
 
   item / xp_orb 的数值（重力/阻力/延迟/合并/消失）全经 _Rule，引擎零原版数字；
 
@@ -2408,7 +2408,7 @@ interface: 实例 `wake` / `wake_around` / `on_chunk_ready` / `scan_column` / `r
 
 - **鞘翅**（`mc_player`）：胸甲位是 `elytra_item` 且空中下落即滑翔——`Motor.post_tick` 之后 `step_glide`（吃俯仰角与朝向、`elytra_glide_drag` / `elytra_lift_factor`），下沉封顶 `elytra_max_sink`，滑翔期间不积摔落；`_rules()` 把空气阻力 / 空中加速置为中性。手持 `elytra_boost_item` 右键沿视线 `apply_firework_boost` 并消耗一个（`_try_use` 最前）。
 - **认领**：懒绑定 `entity_spawned` / `entity_died` / `layer_changed`；id 等于子表 `def` 的实体被认领，状态存进 `ent.data["boss"]`（随存档走），并打 `mc:drive`（无 goal 也按 `wish3d` 积分）。
-- **末影龙**：在子表 `layer` 层里等 `spawn_delay` 刻、入口列已载入后，在 `crystal_ring`（`count` 根柱、`radius`、`center`）各柱顶生成水晶实体，再在入口上空 `orbit_height` 生成龙；未载入的柱位每 20 刻补刷。每刻：镜像生命 → 收集活水晶（`crystal` id、轨道半径两倍内）→ `step_dragon`（盘旋 / 俯冲 / 栖停三阶段各 60 刻轮转，有存活水晶就回血）→ 回血量写回实体 → 目标点写进 `wish3d`（盘旋 = 绕圆心 `orbit_radius` × `orbit_height` 的圆、每刻 `angle_step` 弧度；俯冲 = 玩家位置；栖停 = 圆心上方 `perch_height` 悬停）；俯冲阶段在 `attack_range` 内每 `attack_cooldown` 刻造成 `attack_damage` 并击退。水晶死亡 → `destroy_crystal` → 绑定水晶的爆发伤害以 `{"kind": "magic", "pierce": true}` 打到龙上；龙死亡 → 落点地面铺 3×3 `exit_block`、外圈 `portal_block`、中央基座、上方 `egg_block`，并记自定义统计 `stat`（→ 进度 `free_the_end`）。2026-12-18 修复 D2 后：出口门、龙蛋与统计只在首次击败时结算，首次击败时置「已击败」标志（引擎内部存档片段 `mc:bosses`），之后这个存档里 `_ensure_dragon` 直接返回，不再生成龙与水晶（见文末增量说明）。
+- **末影龙**：在子表 `layer` 层里等 `spawn_delay` 刻、入口列已载入后，在 `crystal_ring`（`count` 根柱、`radius`、`center`）各柱顶生成水晶实体，再在入口上空 `orbit_height` 生成龙；未载入的柱位每 20 刻补刷。每刻：镜像生命 → 收集活水晶（`crystal` id、轨道半径两倍内）→ `step_dragon`（盘旋 / 俯冲 / 栖停三阶段各 60 刻轮转，有存活水晶就回血）→ 回血量写回实体 → 目标点写进 `wish3d`（盘旋 = 绕圆心 `orbit_radius` × `orbit_height` 的圆、每刻 `angle_step` 弧度；俯冲 = 玩家位置；栖停 = 圆心上方 `perch_height` 悬停）；俯冲阶段在 `attack_range` 内每 `attack_cooldown` 刻造成 `attack_damage` 并击退。水晶死亡 → `destroy_crystal` → 绑定水晶的爆发伤害以 `{"kind": "magic", "pierce": true}` 打到龙上；龙死亡 → 落点地面铺 3×3 `exit_block`、外圈 `portal_block`、中央基座、上方 `egg_block`（2026-12-23 票 D4：死亡列没有地面时，出口门改建在龙状态字典 `center` 所在的战斗中心列，与龙死在哪无关是原版口径；那一列也没有地面或未加载时仍不建），并记自定义统计 `stat`（→ 进度 `free_the_end`）。2026-12-18 修复 D2 后：出口门、龙蛋与统计只在首次击败时结算，首次击败时置「已击败」标志（引擎内部存档片段 `mc:bosses`），之后这个存档里 `_ensure_dragon` 直接返回，不再生成龙与水晶（见文末增量说明）。
 - **凋灵**：`on_edit` 发现放了 `skull_block`，对 2 个轴向 × 3 个头位反推基座，`detect_wither_pattern`（`soul_blocks` 的 T 形）命中则清掉 7 格并在中央生成凋灵（`persistent` + `mc:drive`）。每刻：`step_wither` → 回血量写回 → 充能期（`invuln_ticks`）打 `mc:damage_immune` → `spawn_boom` 时 `Mc.world.explode(…, spawn_power)` → 悬停在玩家上方 `hover_height`、保持 `keep_dist` 距离，冷却到了发射 `skull` 投射物（`skull_damage`、`skull_speed`、重力 0，附 `skull_effect` × `skull_effect_ticks`）；半血以下 `armored`，打 `mc:projectile_immune`。死亡记统计 `stat`（→ `kill_wither`）。
 - **通用伤害标志**（`mc_entity.damage`）：`data["mc:damage_immune"]` 直接免伤；`data["mc:projectile_immune"]` 挡带 `projectile` 的伤害来源；`source.pierce` 绕过无敌帧的补差门槛（记账照旧）；投射物的 `data.gravity` 覆盖缺省重力。
 
@@ -2416,7 +2416,7 @@ interface: 实例 `clear` / `dragon_count` / `wither_count` / `on_edit` / `proce
 
 ### `godot/mc_engine/internal/raid_runtime.gd`（袭击触发）· `villager_raid.gd`
 
-职责：`villager_raid.gd` 的 `start_raid` / `step_raid` 此前没有调用方。运行期实例 `Mc.world._raid`：玩家带 `raid_bad_omen_effect` 且 `raid_trigger_radius` 内有村民（`nearest_villager`，新静态函数；`is_villager` 是「村民 / 僵尸村民」的唯一口径）→ 以该村民所在格为中心 `start_raid(center, 等级 + 1)` 并移除凶兆；袭击进行中每 `raid_step_ticks` 刻调一次 `step_raid`（波次、刷怪、胜负由它判），结束即丢弃状态。袭击刷出的怪物带 `data.raider`（包据此把它排除在队长之外）。
+职责：`villager_raid.gd` 的 `start_raid` / `step_raid` 此前没有调用方。运行期实例 `Mc.world._raid`：玩家带 `raid_bad_omen_effect` 且 `raid_trigger_radius` 内有村民（`nearest_villager`，新静态函数；`is_villager` 是「村民 / 僵尸村民」的唯一口径）→ 以该村民所在格为中心 `start_raid(center, 等级 + 1)` 并移除凶兆；袭击进行中每 `raid_step_ticks` 刻调一次 `step_raid`（波次、刷怪、胜负由它判），结束即丢弃状态。袭击刷出的怪物带 `data.raider`（包据此把它排除在队长之外）。每只袭击者落在圆环落点那一列的地表上（2026-12-23 票 D7：从世界顶层往下找第一个非空气方块，生成在它上方一格）；该列没有方块或未加载时仍用原圆环位置。袭击刷怪是事件刷怪，按设计不走 `can_spawn` 钩子：原版袭击者生成时不看光照、不占怪物上限，而 vanilla 包的 `can_spawn` 是自然刷怪规则；代价是第三方的包目前没有办法否决袭击刷怪。
 
 interface: 实例 `clear` / `active` / `wave` / `raider_count` / `process_tick`；`villager_raid.gd` 新增 static `is_villager` / `nearest_villager`（均无 `class_name`）
 
