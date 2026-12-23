@@ -65,10 +65,10 @@ func test_tick_1000() -> void:
 		count[0] += 1
 		assert_eq(n, Mc.clock.tick_count, "tick 载荷 = 当前 tick_count")
 	Mc.clock.tick.connect(cb)
-	for i in range(1000):
+	for i in range(999):
 		await get_tree().physics_frame
 	Mc.clock.tick.disconnect(cb)
-	assert_eq(count[0], 333, "1000 物理帧恰 333 刻")
+	assert_eq(count[0], 333, "999 物理帧恰 333 刻（每 3 帧一刻；1000 帧按相位可能是 333 或 334）")
 
 func test_schedule_basics() -> void:
 	_speed_up()
