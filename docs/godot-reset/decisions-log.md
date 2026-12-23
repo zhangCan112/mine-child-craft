@@ -883,3 +883,12 @@ PO 原话要点："我想先建好这样一个我的世界基础，然后再把�
 | 做法 | F3：`title_base.tscn` 加两个缺省隐藏的按钮，两套皮肤只调偏移与字体；`hud_title.gd` 进确认态后只有确认钮调 `Mc.save.delete`，退出有五条路（取消钮、ui_cancel、重选存档、unbind、5 秒超时），超时用 `create_timer` 加代数计数。R12：`hud_health.gd` 多建 10 个 ColorRect，矩形由 `hud_layout.gd` 新增的一对函数给，护盾值经 `_player.get("_absorption")` 读；`mc_player.gd` 的 `_effects_tick` 记旧护盾值，变了才发 `stats_changed`。R18：`trade_base.tscn` 加 `LevelBarBg` / `LevelBarFg`，皮肤绑经验条贴图并收窄桌面标题框；`villager_raid.gd` 加内部静态函数 `level_progress`，`hud_trade.gd` 在 `_refresh_offers()` 末尾更新前景宽。公开成员零新增，新 rule 键为零。 |
 | 验证 | 先写会失败的用例再改实现。失败证据：F3 按 Delete 后 `Mc.save.has(1)` 为假；R12 吃吸收 I 后可见金杠为空，停掉补发的信号后过期金杠滞留；R18 交易屏没有 `LevelBarBg`。通过证据：test_hud_title 14 例、test_hud_status_bars 16 例、test_hud_trade_creative 9 例、test_vanilla_hud 11 例。按调用方 grep 出的 26 个受影响套件 248 例全过。质量门禁退出码：`npm run test:fast` 0，`npm run lint:gd` 0，`node --test test/conventions.test.js` 0。lead 抽走 12 个实现文件（含场景）后 13 条用例转红，恢复后 5 个套件 59 例通过；全量 `npm test` 3520 例、0 失败、1 跳过。 |
 | 已知边界 | 规格的验收数字有两处与它自己的公式矛盾，按公式做：R12 的 4 HP 是 4 半心，画 2 根而不是 4 根；F3 桌面确认钮实际高 24 而不是 20（与皮肤现有按钮一致）。重选同一个存档也会退出确认态。`app/play.gd` 运行期加的建造模式按钮在确认态下仍可见，点它只开局不删档。T8 的反射正则不匹配带下划线前缀的 `_player`，R12 这一处反射读未登记即通过，属 T8 既有盲区。 |
+
+## 2026-12-23 · HUD 三处小缺陷：换皮丢热区、开屏滚轮跳选、死亡后容器屏残留（关闭待修清单 F6、F7、F8）
+
+| 项 | 内容 |
+| --- | --- |
+| 需求与口径 | 运行期换皮后触控热区不能丢；开屏期间滚过的滚轮不带入世界；玩家死亡时开着的屏在重生后不能残留。三条都按既有屏幕栈与触控热区的设计修，不加帧回调、不加公开成员、不加 `rule` 键。 |
+| 做法 | F6：`McHUD._rebuild_residents()` 原先用 `queue_free()` 清旧常驻，旧节点到帧末才在 `_exit_tree()` 里擦 `Mc.input` 的热区键，晚于新组件注册；改成 `free()`，旧组件在同一次调用内出树并擦键，再建新组件。F7：`McInput._input()` 的滚轮分支加 `_blocked` 判断，阻断期间不累计。F8：`McHUD._on_player_died()` 在死亡屏未开时先 `close(_stack[0])` 关掉栈底那块屏再开死亡屏；只动屏幕栈，提示条与聊天记录不清。 |
+| 验证 | 三条各一条先失败后通过的 GUT 用例：`test_hud_touch_skin.gd::test_touch_zones_survive_reskin`（修复前 6 条断言失败 4 条）、`test_inventory_rules.gd::test_wheel_ignored_while_screen_open`（修复前期望 4 实际 6）、`test_hud_chest.gd::test_04_death_closes_open_chest`（修复前箱屏实例仍在、`move_vector()` 为 0）。受影响 32 个套件 302 条用例通过；`npm run test:fast`、`npm run lint:gd`、`node --test test/conventions.test.js` 退出码均为 0。lead 抽走两个实现文件后三条用例全部转红，恢复后 6 个套件 44 例通过；全量 `npm test` 3520 例、0 失败、1 跳过。实机试玩没做。 |
+| 已知边界 | F6 试过先离树再延迟释放：离树未销毁的旧 `held_item` 仍挂着设置与视口尺寸信号，会报空视口错误，所以改为立即释放；旧常驻节点现在在换皮当场销毁。F7 只挡开屏期间的滚轮，开屏前一刻已累计的滚轮不额外清。F8 按代码读：死亡期间按背包键仍可在死亡屏上方开背包屏（既有行为未改），重生时随死亡屏一起关；死亡屏已在栈时收到 `player_died` 不动栈；栈里若不止一块屏，只关栈底那块，其余留着。 |

@@ -1248,7 +1248,7 @@ mc_hud.gd — public
 
 职责：McHUD 服务（Mc.hud，恰 5 成员）——皮肤登记 / 切换（随包回滚，票 W11-01 G2）、屏幕栈开 / 关、toast、内部 _open_screen / 屏幕栈与输入阻断 / 指针锁定 / mc_bare 回落 / 世界起止钩（票 W3-03，plan §1.9）；
 
-  death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02）；票 W10-02：set_skin 运行期热重建常驻（屏幕栈不动）+ 按 skin.touch 切 McInput 触控模式 + 挂内部组件 touch_controls + 开局按 is_touch 自动选皮（消 vanilla_pack 反射）；成员数 5 不变
+  death 屏随 player_died / player_respawned 事件开 / 关（票 W6-02；`player_died` 时栈内已有别的屏且死亡屏未开，先弹空整个屏幕栈再开死亡屏，重生后不留容器屏，只动屏幕栈、提示条与聊天记录不清——2026-12-23）；票 W10-02：set_skin 运行期热重建常驻（屏幕栈不动）+ 按 skin.touch 切 McInput 触控模式 + 挂内部组件 touch_controls + 开局按 is_touch 自动选皮（消 vanilla_pack 反射）；成员数 5 不变
 
   v0.1.17：`open()` 给界面内全部 `BaseButton` 接 `pressed → Mc.audio.play(&"ui.click")`；开屏后才创建的按钮经场景树 `node_added` 补接（只在屏幕栈非空且新节点是按钮时向上找它所属的界面）；常驻触控按键不经过 `open()`，不响；成员数仍 5
 
