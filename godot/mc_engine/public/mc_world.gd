@@ -273,6 +273,8 @@ func set_biome(pos: Vector3i, id: StringName) -> void:
 	var col = _columns[c]
 	var in_c := _WorldTopology.in_chunk(pos)
 	col.set_biome(Vector3i(in_c.x, pos.y, in_c.z), id)
+	if col.modified:
+		col.save_dirty = true
 
 func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bool:
 	if not _WorldTopology.in_world(pos.y):
@@ -282,8 +284,7 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 		if c != _generating:
 			_warn_gen_neighbor(c)
 			return false
-		_columns[c].set_block(_WorldTopology.in_chunk(pos), block)
-		return true
+		return _columns[c].set_block(_WorldTopology.in_chunk(pos), block)
 	if not _columns.has(c):
 		return false
 	var col = _columns[c]
@@ -294,7 +295,8 @@ func edit(pos: Vector3i, block: McBlockState, cause: StringName = &"pack") -> bo
 	if cb.is_valid() and not bool(cb.call(cause, pos, block if cause == &"player_place" else old,
 			Mc.game.player if Mc.game != null else null)):
 		return false
-	col.set_block(_WorldTopology.in_chunk(pos), block)
+	if not col.set_block(_WorldTopology.in_chunk(pos), block):
+		return false
 	_NavScan.invalidate_cell(pos)
 	if cause != &"generation":
 		col.modified = true
@@ -690,6 +692,8 @@ func _fill_gen(origin: Vector3i, size: Vector3i, block: McBlockState) -> int:
 		var ly1: int = (r1 & 15) if sy == sy1 else 15
 		var sec = col.ensure_section(sy)
 		var idx: int = sec.index_of(block)
+		if idx < 0:
+			continue
 		if full_xz and ly0 == 0 and ly1 == 15:
 			sec.ids.fill(idx)
 			sec.non_air = _WorldTopology._CELLS if idx != 0 else 0
@@ -1275,6 +1279,8 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_live = true
 	if has_meta(&"loaded_player_pos"):
 		remove_meta(&"loaded_player_pos")
+	if has_meta(&"loaded_frags"):
+		remove_meta(&"loaded_frags")
 	_columns.clear()
 	_cols_ver += 1
 	_NavScan.bind_world(self, _columns)
@@ -1348,6 +1354,8 @@ func _end() -> void:
 	_wait_generator_tasks()
 	if has_meta(&"loaded_player_pos"):
 		remove_meta(&"loaded_player_pos")
+	if has_meta(&"loaded_frags"):
+		remove_meta(&"loaded_frags")
 	_NavScan.invalidate_all()
 	_RandomTick.reset_cache()
 	var waiters := _ready_waiters.values()

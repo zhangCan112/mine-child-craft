@@ -25,6 +25,8 @@ var dirty: int = 0
 var modified: bool = false
 
 var save_dirty: bool = true
+
+var file_ents: Array = []
 var heightmap: PackedInt32Array = PackedInt32Array()
 
 var block_lit_done: bool = false
@@ -48,17 +50,19 @@ func get_block(local: Vector3i) -> McBlockState:
 	var i: int = p.x + 16 * (p.z + 16 * ly)
 	return sec.get_cell(i)
 
-func set_block(local: Vector3i, block: McBlockState) -> void:
+func set_block(local: Vector3i, block: McBlockState) -> bool:
 	if not WorldTopology.in_world(local.y):
-		return
+		return false
 	var sy: int = WorldTopology.section_of(local.y)
 	var sec := ensure_section(sy)
 	var p := WorldTopology.in_chunk(local)
 	var ly: int = WorldTopology.in_section(local.y)
 	var i: int = p.x + 16 * (p.z + 16 * ly)
-	sec.set_cell(i, block)
+	if not sec.set_cell(i, block):
+		return false
 	if block.is_air() and sec.is_empty():
 		sections[sy] = null
+	return true
 
 func section_at(sy: int) -> Section:
 	if sy < 0 or sy >= _SECTION_COUNT:

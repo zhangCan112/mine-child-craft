@@ -72,6 +72,7 @@ static func decode(dict: Dictionary) -> RefCounted:
 	col.state = _Column._LOADING
 	col.modified = true
 	col.save_dirty = false
+	col.file_ents = decode_entities(dict)
 	return col
 
 static func decode_entities(dict: Dictionary) -> Array:

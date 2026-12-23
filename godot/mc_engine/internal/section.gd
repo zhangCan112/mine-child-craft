@@ -50,9 +50,9 @@ func index_of(state: McBlockState) -> int:
 			_pal_plain_n = idx + 1
 			return idx
 		if not _overflow_reported:
-			push_error("Section：调色板溢出（sy=%d），该格写回空气" % sy)
+			push_error("Section：调色板溢出（sy=%d），写入被拒绝" % sy)
 			_overflow_reported = true
-		return 0
+		return -1
 	for i in range(pal.size()):
 		var s: McBlockState = pal[i]
 		if s.def_id == state.def_id and s.props == state.props:
@@ -62,16 +62,18 @@ func index_of(state: McBlockState) -> int:
 		_pal_plain_n = pal.size()
 		return pal.size() - 1
 	if not _overflow_reported:
-		push_error("Section：调色板溢出（sy=%d），该格写回空气" % sy)
+		push_error("Section：调色板溢出（sy=%d），写入被拒绝" % sy)
 		_overflow_reported = true
-	return 0
+	return -1
 
 func get_cell(i: int) -> McBlockState:
 	return pal[ids[i]]
 
-func set_cell(i: int, state: McBlockState) -> void:
+func set_cell(i: int, state: McBlockState) -> bool:
 	var old_id: int = ids[i]
 	var new_id: int = index_of(state)
+	if new_id < 0:
+		return false
 	ids[i] = new_id
 	if non_air >= 0:
 		if old_id == 0 and new_id != 0:
@@ -80,6 +82,7 @@ func set_cell(i: int, state: McBlockState) -> void:
 			non_air -= 1
 	elif new_id == 0:
 		non_air = -1
+	return true
 
 func is_empty() -> bool:
 	if non_air == 0:

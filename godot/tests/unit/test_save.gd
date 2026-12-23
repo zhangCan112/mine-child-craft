@@ -28,6 +28,8 @@ func after_each() -> void:
 	_SaveStatus.reset()
 	Mc.save._fragments.erase(&"test:frag")
 	Mc.save._frag_owner.erase(&"test:frag")
+	Mc.save._fragments.erase(&"test_a7:frag")
+	Mc.save._frag_owner.erase(&"test_a7:frag")
 	_WorldReset.reset_all(self)
 	Mc.world._rollback(&"gen_fixture")
 	_Fixture.rollback()
@@ -201,6 +203,135 @@ func test_unload_persist_and_return() -> void:
 	assert_true(back, "重走回来列 READY")
 	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "重走回来格子仍在")
 
+func _items_in_world() -> Array:
+	return Mc.entities.all().filter(func(e) -> bool: return e.def.kind == &"item")
+
+func _flush_loaded_entities(c: Vector2i) -> void:
+	var col = Mc.world._column_at(c)
+	col.state = _Column._GENERATED
+	Mc.entities._physics_process(0.016)
+
+func test_unload_keeps_embedded_entities_across_crash() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var at := Vector3(float(p.x) + 0.5, float(p.y) + 1.5, float(p.z) + 0.5)
+	var item := Mc.entities.spawn(&"mc:item", at,
+		{"stack": {"item_id": &"minecraft:stone", "count": 3}})
+	assert_not_null(item, "掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "save 前置")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	var on_disk: Dictionary = _Format.read_json(col_path)
+	assert_eq((on_disk.get("entities", []) as Array).size(), 1, "前置：列文件内嵌 1 条实体")
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "列已卸载")
+	await Mc.game.end_world(false)
+	assert_true(Mc.entities.all().is_empty(), "前置：不存档退出，内存里的实体已清空")
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "崩溃后读档")
+	_flush_loaded_entities(base)
+	assert_eq(_items_in_world().size(), 1, "卸载后崩溃：内嵌实体仍在存档里")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "读档后再整存")
+	Mc.world._end()
+	Mc.entities._clear_all()
+	assert_true(Mc.save.load(1), "再读档")
+	_flush_loaded_entities(base)
+	assert_eq(_items_in_world().size(), 1, "卸载后的整存：实体只留一份")
+
+func test_resave_leaves_clean_column_files_untouched() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	var on_disk: Dictionary = _Format.read_json(col_path)
+	assert_false(on_disk.is_empty(), "前置：列文件在")
+	on_disk["probe"] = "keep"
+	assert_true(_Format.write_json(col_path, on_disk), "前置：列文件里放一个记号")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "没有再改动，第二次整存")
+	assert_eq(_Format.read_json(col_path).get("probe", ""), "keep", "没脏的列文件一个字节都不动")
+	var ended: bool = await Mc.game.end_world(true)
+	assert_true(ended, "退出时再存一次")
+	assert_eq(_Format.read_json(col_path).get("probe", ""), "keep", "退出保存也不动它")
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "方块仍在")
+
+func test_edited_column_lands_in_next_save() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p1 := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var h: int = Mc.world._column_at(base).heightmap[9 + 16 * 9]
+	var p2 := Vector3i(base.x * 16 + 9, h + 6, base.y * 16 + 9)
+	assert_true(Mc.world.edit(p2, _stone()), "存过之后又改一格")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "第二次整存")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "不存档退出后读档")
+	assert_eq(Mc.world.get_block(p1).def_id, &"minecraft:stone", "上一次存的改动还在")
+	assert_eq(Mc.world.get_block(p2).def_id, &"minecraft:stone", "存档之后改的格子在下一次整存里落盘")
+
+func test_biome_change_lands_in_next_save() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	_edit_above_spawn()
+	var base := _spawn_chunk()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var at := Vector3i(base.x * 16 + 3, 200, base.y * 16 + 3)
+	assert_ne(Mc.world.get_biome(at), &"minecraft:desert", "前置：这一格不是沙漠")
+	Mc.world.set_biome(at, &"minecraft:desert")
+	assert_eq(Mc.world.get_biome(at), &"minecraft:desert", "前置：群系已改")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "第二次整存")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	assert_eq(Mc.world.get_biome(at), &"minecraft:desert", "存档之后改的群系在下一次整存里落盘")
+
+func test_entity_leaving_clean_column_does_not_come_back() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var at := Vector3(float(p.x) + 0.5, float(p.y) + 1.5, float(p.z) + 0.5)
+	var item := Mc.entities.spawn(&"mc:item", at,
+		{"stack": {"item_id": &"minecraft:stone", "count": 3}})
+	assert_not_null(item, "掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存：实体内嵌在列文件里")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	assert_eq(((_Format.read_json(col_path)).get("entities", []) as Array).size(), 1,
+		"前置：列文件内嵌 1 条实体")
+	item.despawn(false)
+	ok = await Mc.save.save(1)
+	assert_true(ok, "实体没了，第二次整存")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	_flush_loaded_entities(base)
+	assert_eq(_items_in_world().size(), 0, "实体离开后列没再改动，读档也不复活")
+
 func test_corrupt_meta_and_column() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
@@ -279,6 +410,51 @@ func test_fragment_follows_pack_lifecycle() -> void:
 	assert_true(Mc.packs.load("res://packs/vanilla"), "再 load")
 	assert_true(Mc.save._fragments.has(&"vanilla:furnaces"), "再 load → 片段恢复")
 	assert_eq(Mc.save._frag_owner.get(&"vanilla:furnaces", &"?"), &"vanilla", "恢复后归属仍为 vanilla")
+
+func _register_a7_frag(seen: Array) -> void:
+	var on_save := func() -> Dictionary:
+		return {"n": 5}
+	var on_load := func(data: Dictionary, version: int) -> bool:
+		seen.append([data.duplicate(true), version])
+		return true
+	Mc.save._begin_pack(&"test_a7")
+	Mc.save.register_fragment(&"test_a7:frag", on_save, on_load)
+	Mc.save._end_pack()
+
+func test_unregistered_fragment_survives_resave() -> void:
+	Mc.world._end()
+	var seen: Array = []
+	_register_a7_frag(seen)
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "save 前置")
+	await Mc.game.end_world(false)
+	var meta_path := "user://mc/slot1/meta.json"
+	var want: Dictionary = {"version": 1.0, "data": {"n": 5.0}}
+	var frags: Dictionary = _Format.read_json(meta_path).get("fragments", {})
+	assert_eq(frags.get("test_a7:frag"), want, "前置：片段已入档")
+	Mc.save._rollback(&"test_a7")
+	assert_true(Mc.save.load(1), "包缺席时读档")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "包缺席时整存")
+	frags = _Format.read_json(meta_path).get("fragments", {})
+	assert_eq(frags.get("test_a7:frag"), want, "未注册的片段原样留在档里")
+	Mc.world._end()
+	Mc.world._begin(3)
+	ok = await Mc.save.save(2)
+	assert_true(ok, "另一个新世界整存到别的槽")
+	frags = _Format.read_json("user://mc/slot2/meta.json").get("fragments", {})
+	assert_false(frags.has("test_a7:frag"), "别的世界不带走这个片段")
+	Mc.world._end()
+	_register_a7_frag(seen)
+	assert_true(Mc.save.load(1), "包回来后读档")
+	assert_eq(seen, [[{"n": 5.0}, 1]], "包回来后 on_load 收到留下的数据")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "包回来后整存")
+	Mc.save._rollback(&"test_a7")
 
 func test_delete_and_reliable() -> void:
 	_register_gens()

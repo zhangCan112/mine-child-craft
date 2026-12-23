@@ -87,6 +87,7 @@ func load(slot: int) -> bool:
 				push_warning("McSave：fragment %s on_load 返回 false" % id_v)
 		else:
 			push_warning("McSave：fragment %s 未注册 on_load，跳过" % id_v)
+	Mc.world.set_meta(&"loaded_frags", frags)
 	Mc.events.emit(&"save_loaded", [slot])
 	return true
 
@@ -257,7 +258,7 @@ func _on_unload(col: RefCounted, layer: StringName = &"overworld") -> bool:
 	var path := _Format.chunk_path(slot, col.cx, col.cz, layer)
 	if col.modified:
 		DirAccess.make_dir_recursive_absolute(_Format.slot_dir(slot))
-		if not _Format.write_json(path, _Codec.encode(col)):
+		if not _Format.write_json(path, _Codec.encode(col, col.file_ents)):
 			push_error("McSave：卸载落盘失败 %s" % path)
 			_SaveStatus.save_failed(&"unload", slot)
 			return false
@@ -307,6 +308,11 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		var cb: Callable = _fragments[id].on_save
 		if cb.is_valid():
 			frags[str(id)] = {"version": 1, "data": cb.call()}
+	if Mc.world.has_meta(&"loaded_frags"):
+		var kept: Dictionary = Mc.world.get_meta(&"loaded_frags")
+		for id: String in kept:
+			if not frags.has(id):
+				frags[id] = kept[id]
 	var sp: Vector3 = Mc.world.spawn_point
 	var meta := {
 		"format": _Format._FORMAT,
@@ -321,17 +327,17 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		"fragments": frags,
 	}
 	var layer: StringName = Mc.world.current_layer()
-	for c: Vector2i in cols.keys():
+	var by_chunk: Dictionary = groups["by_chunk"]
+	for c: Vector2i in (groups["write"] as Dictionary).keys():
 		var col = cols[c]
-		if not col.modified:
-			continue
-		var col_ents: Array = (groups["by_chunk"] as Dictionary).get(c, [])
+		var col_ents: Array = by_chunk.get(c, [])
 		var col_path := _Format.chunk_path(s, col.cx, col.cz, layer)
 		if not _Format.write_json(col_path, _Codec.encode(col, col_ents)):
 			push_error("McSave：列写盘失败 %s" % col_path)
 			ok = false
 			continue
 		col.save_dirty = false
+		col.file_ents = col_ents
 	if ok and not _Format.write_json(_Format.meta_path(s), meta):
 		push_error("McSave：meta 写盘失败 %s" % _Format.meta_path(s))
 		ok = false
@@ -374,7 +380,23 @@ func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
 		if not by_chunk.has(c):
 			by_chunk[c] = []
 		(by_chunk[c] as Array).append(entry)
-	return {"by_chunk": by_chunk, "loose": loose}
+	var write: Dictionary = {}
+	for c: Vector2i in cols.keys():
+		var col_v: Variant = cols[c]
+		if col_v == null or not col_v.modified:
+			continue
+		var ents: Array = by_chunk.get(c, [])
+		if bool(col_v.save_dirty) or _embedded_changed(col_v, ents):
+			write[c] = true
+			by_chunk[c] = ents
+	for c: Vector2i in by_chunk.keys():
+		if not write.has(c):
+			loose.append_array(by_chunk[c])
+			by_chunk.erase(c)
+	return {"by_chunk": by_chunk, "loose": loose, "write": write}
+
+func _embedded_changed(col: RefCounted, ents: Array) -> bool:
+	return not col.file_ents.is_empty() and JSON.stringify(col.file_ents) != JSON.stringify(ents)
 
 func _on_world_started(_seed: int, _slot: int) -> void:
 	var pd: Variant = _loaded_player

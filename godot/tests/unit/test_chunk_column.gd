@@ -75,6 +75,28 @@ func test_modified_not_on_generation() -> void:
 	assert_true(Mc.world.edit(Vector3i(1, 1, 1), _stone(), &"generation"), "generation 写成功")
 	assert_false(_col.modified, "generation 不标 modified")
 
+func test_edit_palette_full_keeps_block_and_fails() -> void:
+	_put_generated(Vector2i.ZERO)
+	var pos := Vector3i(5, -64, 6)
+	var sec = _col.ensure_section(0)
+	for n in range(255):
+		var s := McBlockState.new()
+		s.def_id = StringName("test:e%d" % n)
+		sec.set_cell(0, s)
+	sec.set_cell(101, sec.pal[10])
+	assert_eq(sec.pal.size(), 256, "前置：这一格所在区段的调色板已满")
+	var before := Mc.world.get_block(pos)
+	assert_eq(before.def_id, &"test:e9", "前置：这一格是非空气方块")
+	var extra := McBlockState.new()
+	extra.def_id = &"test:extra"
+	var edited: bool = Mc.world.edit(pos, extra)
+	assert_false(edited, "调色板满后 edit 返回假")
+	assert_push_error("调色板溢出", "溢出仍报错")
+	assert_eq(Mc.world.get_block(pos), before, "原方块没被改成空气")
+	assert_false(_col.modified, "失败的 edit 不标 modified")
+	assert_true(Mc.world.edit(pos, sec.pal[11]), "换成已有状态仍成功")
+	assert_eq(Mc.world.get_block(pos).def_id, &"test:e10", "已有状态写进去了")
+
 func test_ready_at() -> void:
 	_put_generated(Vector2i.ZERO)
 	_col.state = Column._READY

@@ -49,11 +49,14 @@ func test_palette_overflow() -> void:
 	for n in range(255):
 		sec.set_cell(0, _state(StringName("test:b%d" % n)))
 	assert_eq(sec.pal.size(), 256, "AIR + 255 状态")
-	sec.set_cell(0, _state(&"test:extra"))
-	assert_eq(sec.ids[0], 0, "溢出格写回索引 0")
+	assert_eq(sec.set_cell(0, _state(&"test:extra")), false, "调色板满后写入返回假")
+	assert_eq(sec.ids[0], 255, "溢出格保持原索引")
+	assert_eq(sec.get_cell(0).def_id, &"test:b254", "溢出格读回原方块")
+	assert_eq(sec.index_of(_state(&"test:extra")), -1, "溢出状态拿不到索引")
 	assert_eq(sec.pal.size(), 256, "调色板不再增长")
 	assert_true(sec._overflow_reported, "溢出已报（一次）")
-	assert_true(sec.get_cell(0).is_air(), "索引 0 读回 AIR")
+	assert_eq(sec.set_cell(1, _state(&"test:b3")), true, "满后已有状态照常写入")
+	assert_eq(sec.get_cell(1).def_id, &"test:b3", "满后已有状态读回")
 
 func test_hash_stable() -> void:
 	var a := Section.new(0)
