@@ -121,6 +121,51 @@ func test_switch_back_desktop() -> void:
 	assert_almost_eq((hotbar.get("_panel") as Control).position.y, _Layout.hotbar_rect(_canvas()).position.y, 0.01,
 		"java 快捷栏回贴屏底")
 
+func _to_window(p: Vector2) -> Vector2:
+	var box := Mc.hud.find_children("*", "SubViewportContainer", true, false)[0] as Control
+	return get_tree().root.get_final_transform() * (box.get_global_transform() * p)
+
+func _touch_at(p: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = _to_window(p)
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func _drag_to(p: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = 0
+	e.position = _to_window(p)
+	e.relative = Vector2(20, 0)
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func test_touch_zones_survive_reskin() -> void:
+	var emulated := Input.emulate_mouse_from_touch
+	Input.emulate_mouse_from_touch = false
+	Mc.hud.set_skin(&"java_desktop")
+	await get_tree().process_frame
+	var c := _canvas()
+	var probes: Array = [
+		["dpad", _Layout.touch_button_rect(c, &"dpad").get_center()],
+		["jump", _Layout.touch_button_rect(c, &"jump").get_center()],
+		["hotbar", _Layout.touch_slot_rect(c, 7).get_center()],
+	]
+	for step: int in 2:
+		Mc.hud.set_skin(&"bedrock_touch")
+		await get_tree().process_frame
+		for probe: Array in probes:
+			var p: Vector2 = probe[1]
+			_touch_at(p, true)
+			_drag_to(p + Vector2(20, 0))
+			var moved := Mc.input.move_vector()
+			var looked := Mc.input.look_delta()
+			_touch_at(p + Vector2(20, 0), false)
+			assert_true(moved == Vector2.ZERO and looked == Vector2.ZERO,
+				"第 %d 次换皮后按住 %s 热区拖动不触发移动 / 视角（move=%s look=%s）" % [step + 1, probe[0], moved, looked])
+	Input.emulate_mouse_from_touch = emulated
+
 func test_switch_while_screen_open() -> void:
 	var first: Control = Mc.hud._open_screen(&"inventory", _player)
 	assert_not_null(first, "开屏")

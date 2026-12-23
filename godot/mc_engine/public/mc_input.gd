@@ -357,7 +357,7 @@ func _input(event: InputEvent) -> void:
 		if emulated:
 			return
 		_is_touch = false
-		if event.pressed:
+		if event.pressed and not _blocked:
 			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				_wheel += 1
 			elif event.button_index == MOUSE_BUTTON_WHEEL_UP:

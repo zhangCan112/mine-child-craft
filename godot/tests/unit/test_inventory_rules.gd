@@ -85,6 +85,27 @@ func test_hotbar_key_and_wheel() -> void:
 	await _ticks(1)
 	assert_eq(p.selected_slot, 8, "槽 0 上滚 → 8")
 
+func _scroll(button: MouseButton) -> void:
+	var ev := _wheel_ev(true)
+	ev.button_index = button
+	Input.parse_input_event(ev)
+	var up: InputEventMouseButton = ev.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+
+func test_wheel_ignored_while_screen_open() -> void:
+	var p := _player()
+	p.selected_slot = 4
+	var screen := Control.new()
+	Mc.hud.open(screen)
+	for i in 2:
+		_scroll(MOUSE_BUTTON_WHEEL_DOWN)
+	await _ticks(1)
+	Mc.hud.close(screen)
+	await _ticks(1)
+	assert_eq(p.selected_slot, 4, "开屏期间滚轮下 ×2 不改选中槽（关屏后仍为 4）")
+
 func test_drop_one() -> void:
 	var p := _player()
 	var s := McStack.new()

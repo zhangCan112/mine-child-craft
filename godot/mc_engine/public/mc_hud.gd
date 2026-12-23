@@ -62,6 +62,8 @@ func _exit_tree() -> void:
 		get_tree().node_added.disconnect(_on_node_added)
 
 func _on_player_died(player) -> void:
+	if not _stack.is_empty() and not _dup_screen_id_of(&"death"):
+		close(_stack[0])
 	_open_screen(&"death", player)
 
 func _on_player_respawned(_player) -> void:
@@ -446,8 +448,7 @@ func _rebuild_residents() -> void:
 		var hand: Variant = node.get("_hand")
 		if is_instance_valid(hand) and hand is Node and hand.get_parent() != node.get_node_or_null("Viewport"):
 			(hand as Node).queue_free()
-		node.name = String(node.name) + "_old"
-		node.queue_free()
+		node.free()
 	_residents.clear()
 	_build_residents()
 	_raise_stack()

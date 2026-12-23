@@ -114,3 +114,19 @@ func test_03_chest_transfer_container_to_player() -> void:
 		assert_eq(ret, null, "双击转移成功")
 	assert_true(inv.get_slot(0).is_empty(), "容器槽空")
 	assert_eq(_player.inventory.count_of(STICK), 5, "玩家收到 5 stick")
+
+func test_04_death_closes_open_chest() -> void:
+	var scr: Control = (load("res://mc_engine/public/hud/chest_base.tscn") as PackedScene).instantiate()
+	scr.set("screen_id", &"chest")
+	scr.bind(McInventory.new(27))
+	var opened: Control = Mc.hud.open(scr)
+	assert_not_null(opened, "chest 屏打开")
+	if opened == null:
+		return
+	assert_true(_player.damage(1000.0, {"kind": &"void"}), "致死")
+	await get_tree().process_frame
+	assert_false(is_instance_valid(opened), "死亡即关容器屏")
+	_player.request_respawn()
+	Input.action_press(&"mc_forward")
+	assert_gt(Mc.input.move_vector().y, 0.0, "重生后无屏残留，世界输入恢复")
+	Input.action_release(&"mc_forward")
