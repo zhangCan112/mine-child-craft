@@ -96,9 +96,9 @@ interface: enqueue_neighbors(pos, from_state, limit, include_self) · process_ti
 
 break_settlement.gd — internal
 
-职责：破坏结算（票 W4-05 契约 1）：settle = block_drops 钩子 → spawn mc:item → xp_reward 钩子 → spawn mc:xp_orb；apply_durability = 原 McPlayer._break_block 耐久段（R-12）。由 McWorld.edit() 的 tick 结算（_flush_edits）按 cause 调用，调用方不再"先 edit 再调 _settle_drops"
+职责：破坏结算（票 W4-05 契约 1）：settle = block_drops 钩子 → spawn mc:item → xp_reward 钩子 → spawn mc:xp_orb；apply_durability = 原 McPlayer._break_block 耐久段（R-12）：玩家挖掉非天然即碎的方块就扣 1 耐久并积累一次 `mine` 疲劳，不看有没有掉落（玻璃、工具等级不够照扣）；天然即碎（硬度不大于 0）的方块不扣耐久、仍积累疲劳；`creative_break(world)` 认带刻戳的创造标记，命中时整体跳过。由 McWorld.edit() 的 tick 结算（_flush_edits）按 cause 调用，调用方不再"先 edit 再调 _settle_drops"
 
-interface: settle(world, pos, old, tool, cause) -> Array[McStack] · apply_durability(player, tool, drops, from_hit := false)
+interface: settle(world, pos, old, tool, cause) -> Array[McStack] · apply_durability(player, tool, old, from_hit := false, creative := false) · creative_break(world) -> bool
 
 依赖: Mc（hooks/entities）、world_topology、McStack / McItemDef（引擎值类型）
 
@@ -2116,7 +2116,7 @@ interface: `is_brewing` / `on_edit` / `watch` / `unwatch` / `wake` / `tick` / `c
 
 ### `godot/mc_engine/internal/hud/hud_anvil.gd`
 
-职责：铁砧屏幕（`screen_id = &"anvil"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 双槽合并/附魔书转移/修复/改名预览、经验消耗与一键锻造；关屏退回输入槽不退预览输出槽。
+职责：铁砧屏幕（`screen_id = &"anvil"`）——继承 `hud_screen.gd`，驱动 `anvil_grindstone.gd` 双槽合并/附魔书转移/修复/改名预览、经验消耗与一键锻造（合并附魔：同级升一级、不同级取高者，合并之后再钳到 `max_level`，两件满级合并停在满级）；关屏退回输入槽不退预览输出槽。
 
 ### `godot/mc_engine/internal/hud/hud_grindstone.gd`
 
@@ -2308,11 +2308,11 @@ interface: static `plan` / `box_template`（无 `class_name`）
 
 ### `godot/mc_engine/public/mc_player.gd` · `mc_entity.gd`（效果消费链）
 
-职责：`_effects_tick()` 从生存刻里拆出来，创造模式照常运行（药水因此可以喝、夜视生效）；`_eat_tick` 把带 `data.effects`（或 `mc:drinkable` 标签）的栈当饮品，满饥饿也能喝，喝完按 `potion_container_item` 返还容器。`damage()`：抗性覆盖除虚空与饥饿以外的全部伤害类型、减免封顶 80%；吸收护盾先于生命扣减，余量 `_absorption` 随存档走；摔落缓冲按 EPF 再乘一次；`fall` 不吃护甲值也不磨损护甲（`equipment_combat.gd` 的 `_NO_ARMOR`），带 attacker 的受击按 `knockback` 规则击退。`attack()` 吃亡灵杀手 / 火焰附加 / 击退，`_fire_bow` 吃力量 / 无限（`enchant_infinity_needs_arrow` 为真时背包无箭射不出，Java 口径），`add_xp` 先修修补补，工具磨损前先过 `EnchantEngine.roll_durability`（耐久）。怪物侧对称：`damage()` 走同一套抗性 / 吸收，`_integrate` 吃 `jump_add`，`can_see` 对隐身目标把距离压到 `invisibility_see_range`，隐身实体的模型隐藏；喷溅药水命中的伤害取载荷 `damage`（回落 `potion_damage`），时长按 `potion_splash_falloff` 随距离衰减，投掷者自己也在范围内。
+职责：`_effects_tick()` 从生存刻里拆出来，创造模式照常运行（药水因此可以喝、夜视生效）；`_eat_tick` 把带 `data.effects`（或 `mc:drinkable` 标签）的栈当饮品，满饥饿也能喝，喝完按 `potion_container_item` 返还容器。`damage()`：先过游戏规则开关（`do_fall_damage` / `do_fire_damage` / `do_drowning_damage` 关掉时，对应伤害种类直接返回 false；`McEntity.damage` 同），再抗性覆盖除虚空与饥饿以外的全部伤害类型、减免封顶 80%；吸收护盾先于生命扣减，余量 `_absorption` 随存档走；摔落缓冲按 EPF 再乘一次；`fall` 不吃护甲值也不磨损护甲（`equipment_combat.gd` 的 `_NO_ARMOR`），带 attacker 的受击按 `knockback` 规则击退。`attack()` 吃亡灵杀手 / 火焰附加 / 击退，`_fire_bow` 吃力量 / 无限（`enchant_infinity_needs_arrow` 为真时背包无箭射不出，Java 口径），弹药与投射物读弓的物品定义：`tool.ammo_tag` 是弹药物品标签（`_find_arrow_slot` 按它在背包前段找弹药），`tool.projectile` 是射出的实体 id；缺 `projectile` 的弓静默不射，引擎里不写任何原版 id（vanilla 的弓在 `items/vanilla_items.json` 与烘焙表 `tools/bake-vanilla-blocks.mjs` 里登记 `minecraft:arrows` / `minecraft:arrow`），`add_xp` 先修修补补，工具磨损前先过 `EnchantEngine.roll_durability`（耐久）。怪物侧对称：`damage()` 走同一套抗性 / 吸收，`_integrate` 吃 `jump_add`，`can_see` 对隐身目标把距离压到 `invisibility_see_range`，隐身实体的模型隐藏；喷溅药水命中的伤害取载荷 `damage`（回落 `potion_damage`），时长按 `potion_splash_falloff` 随距离衰减，投掷者自己也在范围内。
 
 ### `godot/mc_engine/internal/farming_bed.gd` · `random_tick.gd`
 
-职责：`random_tick.tick` 每次采样在 `random_tick` 钩子之后调 `_farm`：带 `moisture` 属性的方块走 `step_farmland`（四格内有水则保湿 +1，否则 −1，降到 0 且上方为空时变回 `farmland_revert_block`），带 `age` 属性的走 `step_crop`（光照不低于 `crop_light_min`、概率 `crop_growth_chance`、脚下湿润概率翻倍）。作物龄以方块态为唯一真相，块数据里的 `age` 只服务没有 `age` 属性的纯数据作物（上限 `crop_data_age_max`）。`is_bed(state)` 按 `bed_tag` 认床；`try_sleep` 先把床位绑成个人重生点（块数据 `spawn_override` + 玩家 meta `bed_pos`），再按「夜晚或雷暴」与「8 格内无敌对生物」放行：时间归零、发 `mc:set_weather` 晴天、发 `player_slept`；被拒的原因经 `bed_sleep_denied_<reason>` 取提示文案。`respawn_pos_for` 在床还在时给床上那一格，否则回落世界出生点。
+职责：`random_tick.tick` 每次采样在 `random_tick` 钩子之后调 `_farm`：带 `moisture` 属性的方块走 `step_farmland`（四格内有水则保湿 +1，否则 −1，降到 0 且上方为空时变回 `farmland_revert_block`），带 `age` 属性的走 `step_crop`（光照不低于 `crop_light_min`、概率 `crop_growth_chance`、脚下湿润概率翻倍）。作物龄以方块态为唯一真相，块数据里的 `age` 只服务没有 `age` 属性的纯数据作物（上限 `crop_data_age_max`）。`is_bed(state)` 按 `bed_tag` 认床；`try_sleep` 先把床位绑成个人重生点（块数据 `spawn_override` + 玩家 meta `bed_pos`），再按「夜晚或雷暴」与「8 格内无敌对生物」放行：时间归零、发 `mc:set_weather` 晴天、发 `player_slept`；被拒的原因经 `bed_sleep_denied_<reason>` 取提示文案。`respawn_pos_for` 在床还在时给床上那一格，否则回落世界出生点。骨粉：`use_bonemeal(stack, pos)` 只认 rule `bonemeal_item`（零包缺省空串 = 没有骨粉物品）声明的物品，对带 `age` 的方块调 `apply_bonemeal` 一次推进 2–5 龄（封顶），由 `McPlayer._try_use` 在 `use_item` 钩子之前调用并消耗一件；随机数按世界种子、格子与刻数现取，不占世界随机流。
 
 ### `godot/mc_engine/internal/block_updates.gd` · `public/mc_blocks.gd`（放置与支撑）
 
@@ -2324,7 +2324,7 @@ interface: static `plan` / `box_template`（无 `class_name`）
 
 ### `godot/mc_engine/internal/brewing_engine.gd` · `hud/hud_brewing.gd`
 
-职责：`accepts_fuel(stack)` 只认 `brewing_fuel_item`（零包缺省空串 = 没有燃料物品）；酿造屏的燃料槽经 `inv_bridge` 的 `accept` 回调过滤。
+职责：`accepts_fuel(stack)` 只认 `brewing_fuel_item`（零包缺省空串 = 没有燃料物品）；酿造屏的燃料槽经 `inv_bridge` 的 `accept` 回调过滤。修饰配方（`modifier` 非空的行）对同一瓶药水只生效一次：生效后把修饰名记进物品数据 `brewed`，再匹配时跳过已记过的修饰，材料与燃料都不消耗；标记随物品数据进存档，旧存档的药水没有这一项，按未修饰处理。
 
 ### `godot/packs/vanilla/`（包侧）
 
