@@ -224,6 +224,40 @@ func test_builtin_commands_world() -> void:
 	Mc.events.off(sid_gm)
 	Mc.events.off(sid_wx)
 
+func test_tp_to_unloaded_chunk_waits_for_ground() -> void:
+	assert_true(Mc.packs.load(VANILLA), "load vanilla")
+	var okw: bool = await Mc.game.start_world(
+		{"seed": SEED, "view_radius": 3, "ready_radius": 3})
+	assert_true(okw, "start_world")
+	var p: McPlayer = Mc.game.player
+	assert_not_null(p, "玩家就位")
+	var spawn: Vector3 = Mc.world.spawn_point
+	var far := Vector3(floorf(spawn.x) + 160.5, 120.0, floorf(spawn.z) + 0.5)
+	var far_chunk: Vector2i = Mc.world.chunk_of(_Topo.floor_pos(far))
+	assert_false(Mc.world.is_loaded(far_chunk), "前置：目标区块未加载")
+	var gm := _Engine.execute("/gamemode creative", p)
+	assert_true(bool(gm["ok"]), "gamemode creative")
+	var tp := _Engine.execute("/tp %f 120 %f" % [far.x, far.z], p)
+	assert_true(bool(tp["ok"]), "tp ok")
+	assert_almost_eq(p.global_position.y, 120.0, 0.001, "tp 当刻已到目标坐标")
+	var lowest: float = p.global_position.y
+	var frames := 0
+	while not Mc.world.is_loaded(far_chunk) and frames < 1800:
+		await get_tree().physics_frame
+		frames += 1
+		lowest = minf(lowest, p.global_position.y)
+	assert_gt(frames, 0, "前置：目标区块要等几帧才生成（实测 %d 帧）" % frames)
+	assert_almost_eq(lowest, 120.0, 0.001, "目标区块没就绪时玩家原地等待、不下坠（最低 %f）" % lowest)
+	var vmin := float(_Rule.value(&"void_min_y"))
+	for i in range(1800):
+		if p.is_on_floor():
+			break
+		await get_tree().physics_frame
+		lowest = minf(lowest, p.global_position.y)
+	assert_true(p.is_on_floor(), "区块就绪后玩家落地，不再下坠")
+	assert_gt(lowest, vmin, "全程没掉进虚空（最低 %f，虚空线 %f）" % [lowest, vmin])
+	assert_almost_eq(p.health, 20.0, 0.001, "没吃虚空伤害")
+
 func test_custom_and_zero_pack() -> void:
 	_cmd_events.clear()
 	var sid := Mc.events.on(&"chat_command", _on_chat_event)

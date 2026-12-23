@@ -226,3 +226,31 @@ func test_events_no_emit_when_daylight_off() -> void:
 	await _await_ticks(3)
 	Mc.events.off(id)
 	assert_eq(got.size(), 0, "do_daylight_cycle 假 → phase_changed 不派发")
+
+func test_new_world_starts_at_default_time() -> void:
+	_speed_up()
+	_set_rules({"day_ticks": 24000})
+	await _start_plain_world()
+	Mc.clock.set_time_of_day(18000)
+	assert_eq(Mc.clock.time_of_day, 18000, "前置：第一局走到午夜")
+	var t_end: int = Mc.clock.tick_count
+	var ended: bool = await Mc.game.end_world(false)
+	assert_true(ended, "end_world(false) 前置")
+	await _start_plain_world()
+	assert_true(Mc.clock.tick_count < t_end,
+		"第二局从默认起始时刻开始（上一局末 %d → 新局 %d）" % [t_end, Mc.clock.tick_count])
+	assert_true(Mc.clock.time_of_day < 6000,
+		"第二局开局是白天（time_of_day %d），不继承上一局的午夜" % Mc.clock.time_of_day)
+
+func test_schedule_does_not_carry_into_next_world() -> void:
+	_speed_up()
+	await _start_plain_world()
+	var hits := [0]
+	Mc.clock.schedule(2, func() -> void: hits[0] += 1)
+	var ended: bool = await Mc.game.end_world(false)
+	assert_true(ended, "end_world(false) 前置")
+	await _await_ticks(5)
+	assert_eq(hits[0], 0, "世界结束后上一局的排程不再触发（实测 %d 次）" % hits[0])
+	await _start_plain_world()
+	await _await_ticks(5)
+	assert_eq(hits[0], 0, "下一局里上一局的排程不触发（实测 %d 次）" % hits[0])

@@ -111,3 +111,13 @@ func test_rule_defaults() -> void:
 	assert_eq(Rule.read(&"x", 7), 42, "注册后回表值")
 	assert_almost_eq(Rule.value(&"gravity"), 0.08, 0.0001, "注册后覆盖缺省")
 	assert_eq(Rule.read(&"y", 7), 7, "表未知名仍回 default")
+
+func test_tick_event_follows_clock() -> void:
+	var got: Array = []
+	_on(&"tick", func(n: int) -> void: got.append(n))
+	var t0: int = Mc.clock.tick_count
+	for i in range(10):
+		await get_tree().physics_frame
+	var t1: int = Mc.clock.tick_count
+	assert_eq(got.size(), t1 - t0, "每刻发 1 次 tick 事件（期间 %d 刻，收到 %d 次）" % [t1 - t0, got.size()])
+	assert_eq(got, range(t0 + 1, t1 + 1), "载荷 n 与 Mc.clock.tick_count 同源")

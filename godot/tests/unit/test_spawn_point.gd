@@ -53,3 +53,22 @@ func test_respawn_same() -> void:
 	var drop: float = sp.y - p.global_position.y
 	assert_true(drop <= 0.05 and drop >= -0.05, "重生落地下落量 ≤ 0.05（实测 %f）" % drop)
 	assert_eq(p.health, 20.0, "重生满血 20")
+
+func _retry_ready(out: Array, pos: Vector3, attempts: int) -> void:
+	for i in range(attempts):
+		out.append(await Mc.world.ready_at(pos))
+
+func test_ready_at_retry_during_world_end_fails_fast() -> void:
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
+	assert_true(ok, "start_world(seed 1) 前置")
+	var far := Vector3(400.5, 80.0, 400.5)
+	assert_false(Mc.world.is_loaded(Mc.world.chunk_of(Vector3i(400, 80, 400))), "前置：远端区块未加载")
+	var results: Array = []
+	_retry_ready(results, far, 3)
+	assert_true(await Mc.game.end_world(false), "end_world(false)")
+	for i in range(60):
+		await get_tree().process_frame
+		if results.size() >= 3:
+			break
+	assert_eq(results, [false, false, false],
+		"世界结束后重试的 ready_at 每次都直接失败，不再登记没人解的等待（实测 %s）" % str(results))

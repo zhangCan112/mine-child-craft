@@ -1251,6 +1251,13 @@ func teleport(pos: Vector3) -> void:
 	_prev_xz = Vector2(pos.x, pos.z)
 	_prev_valid = false
 	_body_last = pos
+	if Mc.world == null:
+		return
+	_respawn_wait_id += 1
+	_respawn_hold = _respawn_hold \
+		or not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(pos)))
+	if _respawn_hold:
+		_await_respawn_ready(pos, _respawn_wait_id)
 
 func eye_pos() -> Vector3:
 	var v: Variant = Rule.value(StringName("eye_height_" + String(_pose_applied)))
@@ -1324,12 +1331,8 @@ func request_respawn() -> void:
 		remove_meta(&"death_cause")
 	var from := Mc.world.current_layer()
 	var target := _respawn_target()
-	_respawn_wait_id += 1
-	_respawn_hold = from != Mc.world.current_layer() or _respawn_hold \
-		or not Mc.world.is_loaded(Mc.world.chunk_of(_Topo.floor_pos(target)))
+	_respawn_hold = _respawn_hold or from != Mc.world.current_layer()
 	teleport(target)
-	if _respawn_hold:
-		_await_respawn_ready(target, _respawn_wait_id)
 	_health = 20
 	hunger = 20
 	_saturation = float(Rule.value(&"respawn_saturation"))

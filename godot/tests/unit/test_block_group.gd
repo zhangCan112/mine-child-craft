@@ -9,6 +9,7 @@ const M3 := Vector3i(5, 1, 4)
 const BLOCK_ID := &"t:bg_solid"
 const TOOL_ID := &"t:bg_tool"
 const PACK_ID := &"t:bg_fixture"
+const DOOR_ID := &"t:bg_door"
 
 var _player: McPlayer = null
 var _pick: McStack = null
@@ -198,6 +199,42 @@ func test_explosion_members_settle() -> void:
 	for r: Dictionary in drops:
 		assert_eq(r["cause"], &"explosion", "成员掉落走爆炸口径")
 	assert_eq(damaged[0], 0, "爆炸不扣耐久")
+
+func _place_door() -> void:
+	Mc.packs._loading_id = PACK_ID
+	Mc.blocks._begin_pack(PACK_ID)
+	var ddef := McBlockDef.new()
+	ddef.id = DOOR_ID
+	ddef.properties = {&"half": ["lower", "upper"]}
+	ddef.hardness = 3.0
+	ddef.blast_resistance = 3.0
+	Mc.blocks.register(ddef)
+	Mc.blocks._end_pack()
+	Mc.packs._loading_id = &""
+	assert_true(Mc.world.edit(ORIGIN, Mc.blocks.state(DOOR_ID, {&"half": "lower"}), &"generation"))
+	assert_true(Mc.world.edit(M1, Mc.blocks.state(DOOR_ID, {&"half": "upper"}), &"generation"))
+
+func test_explosion_twin_halves_drop_once() -> void:
+	_hook_handles.append(Mc.hooks.set_hook(&"rule", func(name: StringName, d: Variant) -> Variant:
+		return 120.0 if name == &"explosion_resist_cutoff" else d))
+	_place_door()
+	var drops: Array = []
+	_record_drops(drops)
+	Mc.world.explode(Vector3(M3.x + 0.5, M3.y + 0.5, M3.z + 0.5), 4.0)
+	Mc.world._flush_edits()
+	Mc.world._flush_edits()
+	assert_true(Mc.world.get_block(ORIGIN).is_air(), "下半被炸掉")
+	assert_true(Mc.world.get_block(M1).is_air(), "上半被炸掉")
+	assert_eq(drops.size(), 1, "门的两半被同一次爆炸炸掉，只掉一件（block_drops 问了 %d 次）" % drops.size())
+
+func test_player_break_one_half_drops_once_and_removes_other() -> void:
+	_place_door()
+	var drops: Array = []
+	_record_drops(drops)
+	_break_origin()
+	assert_true(Mc.world.get_block(ORIGIN).is_air(), "被砍的下半变空气")
+	assert_true(Mc.world.get_block(M1).is_air(), "另一半跟着移除")
+	assert_eq(drops.size(), 1, "砍一半只掉一件（block_drops 问了 %d 次）" % drops.size())
 
 func test_pack_cause_skips_hook() -> void:
 	var calls := [0]

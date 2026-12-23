@@ -19,6 +19,10 @@ var time_of_day: int = 0
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	Mc.events.on(&"world_ended", _on_world_ended)
+
+func _on_world_ended() -> void:
+	_scheduled.clear()
 
 func sky_light_factor() -> float:
 	var curve_v: Variant = _Rule.value(&"daylight_curve")
@@ -91,6 +95,7 @@ func _tick() -> void:
 		_sync_time_of_day(dt)
 	_run_due()
 	tick.emit(tick_count)
+	Mc.events.emit(&"tick", [tick_count])
 	_check_phase()
 
 func _sync_time_of_day(dt: int) -> void:

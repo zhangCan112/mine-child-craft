@@ -164,3 +164,57 @@ func test_default_radius_is_8() -> void:
 		assert_eq(r, 6, "web 缺省视距 6 不变")
 	else:
 		assert_eq(r, 8, "桌面缺省视距 8（任务 1，原 10）")
+
+func _start_probe(out: Array) -> void:
+	out.append(await Mc.game.start_world({"seed": 1, "view_radius": RADIUS}))
+
+func _interrupted_start(frames: int) -> Array:
+	_start_world()
+	_freeze_loading_budget()
+	var started: Array = []
+	var sid := Mc.events.on(&"world_started", func(_seed: int, _slot: int) -> void: started.append(1))
+	var first: Array = []
+	_start_probe(first)
+	for i in range(frames):
+		await get_tree().process_frame
+	assert_true(await Mc.game.end_world(false), "end_world(false)")
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "第二次 start_world done(true)")
+	for i in range(600):
+		if not first.is_empty():
+			break
+		await get_tree().process_frame
+	assert_true(Mc.game.player != null and is_instance_valid(Mc.game.player), "玩家在位")
+	Mc.events.off(sid)
+	return [first, started.size()]
+
+func test_start_interrupted_late_by_end_world_fails() -> void:
+	var r: Array = await _interrupted_start(12)
+	assert_eq(r[0], [false], "开局中途被 end_world 打断：那次 start_world 以失败收场（实测 %s）" % str(r[0]))
+	assert_eq(r[1], 1, "world_started 只发一次")
+
+func test_start_interrupted_early_by_end_world_fails() -> void:
+	var r: Array = await _interrupted_start(2)
+	assert_eq(r[0], [false], "开局刚起步就被 end_world 打断：那次 start_world 以失败收场、不挂起（实测 %s）" % str(r[0]))
+	assert_eq(r[1], 1, "world_started 只发一次")
+
+func test_second_start_without_end_fails_the_first() -> void:
+	_start_world()
+	_freeze_loading_budget()
+	var started: Array = []
+	var sid := Mc.events.on(&"world_started", func(_seed: int, _slot: int) -> void: started.append(1))
+	var first: Array = []
+	_start_probe(first)
+	for i in range(2):
+		await get_tree().process_frame
+	var second: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	Mc.events.off(sid)
+	assert_true(second, "第二次 start_world done(true)")
+	for i in range(600):
+		if not first.is_empty():
+			break
+		await get_tree().process_frame
+	assert_eq(first, [false],
+		"连调两次 start_world、中间不 end_world：第一次以失败收场、不挂起（实测 %s）" % str(first))
+	assert_eq(started.size(), 1, "world_started 只发一次")

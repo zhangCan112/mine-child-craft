@@ -82,6 +82,7 @@ var _scheduler = null
 var _streamer = null
 var _chunk_root: Node3D = null
 var _ready_waiters: Dictionary = {}
+var _live: bool = false
 
 var _bridge = null
 
@@ -516,14 +517,35 @@ func _flush_edits() -> void:
 			first_pass[e.pos] = true
 		if e.cause == &"moved" and not (e.new as McBlockState).is_air():
 			moved_in[e.pos] = true
+	for i in range(snapshot.size()):
+		var e: Dictionary = snapshot[i]
+		if e.cause != &"player_break" and e.cause != &"entity" and e.cause != &"explosion":
+			continue
+		var old_def = e.old.def()
+		if old_def == null:
+			continue
+		var off: Vector3i = _BlockUpdates.twin_offset(old_def, e.old)
+		if off == Vector3i.ZERO:
+			continue
+		var twin: Vector3i = e.pos + off
+		for j in range(i + 1, snapshot.size()):
+			var other: Dictionary = snapshot[j]
+			if other.pos == twin and other.old.def_id == e.old.def_id:
+				var dep: Dictionary = other if e.cause == &"player_break" \
+					or other.cause != &"player_break" else e
+				dep["group"] = true
+				dep["twin"] = true
+				break
 	for e in snapshot:
 		Mc.events.emit(&"block_edited", [e.pos, e.old, e.new, e.cause])
 		var tool: McStack = e.get("tool", null)
 		if e.cause == &"player_break" or e.cause == &"entity" or e.cause == &"explosion":
 			if tool == null:
 				tool = empty_tool
-			var drops: Array = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause,
-				false, drops_cb, xp_cb)
+			var drops: Array = []
+			if not bool(e.get("twin", false)):
+				drops = _BreakSettlement.settle(self, e.pos, e.old, tool, e.cause,
+					false, drops_cb, xp_cb)
 			if has_group_cb and not bool(e.get("group", false)):
 				var members: Array = _expand_group(e, group_cb)
 				if not members.is_empty():
@@ -1116,6 +1138,8 @@ func ready_at(pos: Vector3) -> Signal:
 	var col = _columns.get(c)
 	if col != null and col.state >= _Column._READY:
 		_finish_ready.call_deferred(shot)
+	elif not _live:
+		_fail_ready.call_deferred(shot)
 	else:
 		if not _ready_waiters.has(c):
 			_ready_waiters[c] = []
@@ -1125,6 +1149,9 @@ func ready_at(pos: Vector3) -> Signal:
 func _finish_ready(shot) -> void:
 	await get_tree().process_frame
 	shot.ok()
+
+func _fail_ready(shot) -> void:
+	shot.fail()
 
 func _on_chunk_ready(cx: int, cz: int) -> void:
 	if _redstone != null:
@@ -1245,6 +1272,7 @@ func _set_spawn_point(p: Vector3) -> void:
 	_spawn_point = p
 
 func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
+	_live = true
 	if has_meta(&"loaded_player_pos"):
 		remove_meta(&"loaded_player_pos")
 	_columns.clear()
@@ -1254,6 +1282,9 @@ func _begin(p_seed: int, p_spawn: Vector3 = Vector3.ZERO) -> void:
 	_generating_on = false
 	_seed = p_seed
 	_spawn_point = p_spawn
+	for arr in _ready_waiters.values():
+		for w in arr:
+			_fail_ready.call_deferred(w)
 	_ready_waiters.clear()
 	_pending_edits.clear()
 	_containers.clear()
@@ -1313,6 +1344,7 @@ func _exit_tree() -> void:
 	_wait_generator_tasks()
 
 func _end() -> void:
+	_live = false
 	_wait_generator_tasks()
 	if has_meta(&"loaded_player_pos"):
 		remove_meta(&"loaded_player_pos")
@@ -1533,6 +1565,7 @@ func _recompute_heightmap(col: RefCounted) -> void:
 						return
 
 func _put_column(c: Vector2i, col) -> void:
+	_live = true
 	_columns[c] = col
 	_cols_ver += 1
 

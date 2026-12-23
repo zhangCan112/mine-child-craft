@@ -259,6 +259,7 @@ func _travel_nether(pl: McPlayer, cell: Vector3i) -> void:
 	if not _world.switch_layer(to):
 		_busy = false
 		return
+	pl.teleport(dest)
 	if await _settle(seq, dest):
 		var spot := _find_portal(dest, portal_id())
 		if spot == Vector3.INF:
@@ -287,6 +288,7 @@ func _travel_end(pl: McPlayer) -> void:
 	if not _world.switch_layer(to):
 		_busy = false
 		return
+	pl.teleport(dest)
 	if await _settle(seq, dest):
 		var y := _find_ground(dest)
 		if y > _Topo._MIN_Y:

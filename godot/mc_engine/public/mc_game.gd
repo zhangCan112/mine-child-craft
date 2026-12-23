@@ -27,6 +27,8 @@ var _has_last_chunk: bool = false
 
 var _ready_radius: int = 0
 
+var _start_run: int = 0
+
 var _spawn_rng: RandomNumberGenerator = null
 
 var player: McPlayer = null
@@ -58,7 +60,8 @@ func _init() -> void:
 
 func start_world(opts: Dictionary = {}) -> Signal:
 	var shot := _OneShot.new()
-	_do_start(opts, shot)
+	_start_run += 1
+	_do_start(opts, shot, _start_run)
 	return shot.done
 
 func end_world(save := true) -> Signal:
@@ -79,7 +82,13 @@ func _save_and_quit() -> void:
 	resume()
 	await end_world(true)
 
-func _do_start(opts: Dictionary, shot) -> void:
+func _abandon_stale_start(run: int, shot) -> bool:
+	if run == _start_run:
+		return false
+	shot.fail()
+	return true
+
+func _do_start(opts: Dictionary, shot, run: int) -> void:
 	var s: int = int(opts.get("seed", 0))
 	var slot: int = int(opts.get("save_slot", -1))
 	var radius: int = int(opts.get("view_radius", -1))
@@ -106,6 +115,8 @@ func _do_start(opts: Dictionary, shot) -> void:
 			shot.fail()
 			return
 	else:
+		Mc.clock.tick_count = 0
+		Mc.clock.time_of_day = 0
 		Mc.world._begin(s)
 	_walk_budget = _scheduler.budget_usec
 	_scheduler.set_budget_usec(_scheduler.loading_budget_usec)
@@ -119,12 +130,16 @@ func _do_start(opts: Dictionary, shot) -> void:
 				entry_pos = lp_v
 		Mc.world.stream_around(entry_pos, radius)
 		await Mc.world.ready_at(entry_pos)
+		if _abandon_stale_start(run, shot):
+			return
 	else:
 		var cand := Vector3(0.5, 0, 0.5)
 		var found := false
 		for attempt in range(8):
 			Mc.world.stream_around(cand, radius)
 			await Mc.world.ready_at(cand)
+			if _abandon_stale_start(run, shot):
+				return
 			var p := _find_spawn(cand, radius)
 			if p != Vector3.ZERO:
 				Mc.world._set_spawn_point(p)
@@ -136,9 +151,15 @@ func _do_start(opts: Dictionary, shot) -> void:
 			Mc.world._set_spawn_point(Vector3(0.5, 80, 0.5))
 			Mc.world.stream_around(Mc.world.spawn_point, radius)
 			await Mc.world.ready_at(Mc.world.spawn_point)
+			if _abandon_stale_start(run, shot):
+				return
 		entry_pos = Mc.world.spawn_point
 	await Mc.world.ready_at(entry_pos)
-	await _wait_area_ready(entry_pos, _ready_radius)
+	if _abandon_stale_start(run, shot):
+		return
+	if not await _wait_area_ready(entry_pos, _ready_radius, run):
+		shot.fail()
+		return
 	_spawn_player(entry_pos)
 	Mc.hud._on_world_started()
 	Mc.events.emit(&"world_started", [Mc.world.seed, _current_slot])
@@ -207,7 +228,7 @@ func _ring(r: int) -> Array:
 				out.append(Vector2i(dx, dz))
 	return out
 
-func _wait_area_ready(center: Vector3, radius: int) -> void:
+func _wait_area_ready(center: Vector3, radius: int, run: int) -> bool:
 	var cc := _Topology.chunk_of(_Topology.floor_pos(center))
 	for guard in range(3600):
 		var all := true
@@ -220,9 +241,12 @@ func _wait_area_ready(center: Vector3, radius: int) -> void:
 			if not all:
 				break
 		if all:
-			return
+			return true
 		await get_tree().process_frame
+		if run != _start_run:
+			return false
 	push_warning("McGame：出生区 3600 帧未全 READY，超时放行（中心 %s）" % cc)
+	return true
 
 func _ensure_scheduler() -> void:
 	if _scheduler != null:
@@ -266,6 +290,7 @@ func _do_end(save: bool, shot) -> void:
 		if not saved:
 			shot.ok(false)
 			return
+	_start_run += 1
 	if Mc.hud != null:
 		Mc.hud._on_world_ended()
 	_current_slot = -1

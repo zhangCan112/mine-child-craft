@@ -407,6 +407,42 @@ func test_walk_in_portal_travels_to_nether_builds_return_and_survives_save_load(
 		&"minecraft:obsidian", "主世界原门框左立柱在原位")
 	Mc.hooks.reset(h)
 
+func test_portal_travel_holds_player_until_destination_ready() -> void:
+	_reload_real_pack()
+	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0})
+	var ok: bool = await Mc.game.start_world({"seed": 3, "view_radius": 2, "ready_radius": 1})
+	assert_true(ok, "start_world 真")
+	var p: McPlayer = Mc.game.player
+	var frame := _build_surface_portal(p)
+	var inner := Vector3i(frame.x + 1, frame.y + 1, frame.z)
+	assert_true(_ignite_at(p, Vector3i(frame.x, frame.y + 1, frame.z), Vector3(1, 0, 0)),
+		"打火石点燃地表门框")
+	await FX.push_ticks(self, 2)
+	assert_eq(Mc.world.get_block(inner).def_id, PORTAL, "门内生成下界传送门方块")
+	var rt = Mc.world._portal
+	p.global_position = _mid(inner)
+	for i in range(60):
+		rt.process_tick()
+	assert_true(rt.is_busy(), "踩门满 60 刻：穿梭开始")
+	assert_eq(Mc.world.current_layer(), &"nether", "当刻已切到下界层")
+	var entry_y: float = _mid(inner).y
+	var lowest: float = p.global_position.y
+	var frames := 0
+	while rt.is_busy() and frames < 1800:
+		await get_tree().physics_frame
+		frames += 1
+		lowest = minf(lowest, p.global_position.y)
+	assert_gt(frames, 0, "前置：下界目的区块要等一会儿才生成（实测 %d 帧）" % frames)
+	assert_gt(lowest, entry_y - 0.3, "穿梭等待期间玩家原地等待、不往下掉（最低 %f）" % lowest)
+	assert_false(rt.is_busy(), "下界目的地就绪，穿梭流程结束")
+	var feet := _Topo.floor_pos(p.global_position)
+	assert_eq(Mc.world.get_block(feet).def_id, PORTAL, "玩家落在自动搭建的返回门内")
+	for i in range(30):
+		await get_tree().physics_frame
+	assert_true(p.is_on_floor(), "抵达后站在门里，不再下坠")
+	assert_almost_eq(p.health, 20.0, 0.001, "穿梭没吃掉落 / 虚空伤害")
+	Mc.hooks.reset(h)
+
 func test_end_portal_travel_to_end_and_back_to_spawn() -> void:
 	_reload_real_pack()
 	var h := FX.push_rules({"worldgen_profile": "plains", "spawn_gen_passive_chance": 0.0,
