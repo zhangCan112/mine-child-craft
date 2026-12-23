@@ -113,7 +113,7 @@ chunk_codec.gd — internal
 
 职责：单列区块 ↔ JSON 字典编码（票 W1-07）：只编码非空区段，调色板只存到最大被引用索引 + 1
 
-interface: encode(col) -> Dictionary · decode(dict) -> ChunkColumn（静态）
+interface: encode(col, col_entities) -> Dictionary · decode(dict) -> ChunkColumn（静态；decode 同时把列文件里内嵌的实体清单记到 col.file_ents）
 
 依赖: internal/{chunk_column,section,world_topology}、Mc.blocks（state 归一化）
 
@@ -128,7 +128,7 @@ chunk_column.gd — internal
 
 职责：单列区块（24 个惰性区段 + 状态机 + 脏标记），world 的 Dictionary 值类型
 
-interface: cx / cz / sections / state / dirty / modified / heightmap / get_block / set_block / section_at / ensure_section
+interface: cx / cz / sections / state / dirty / modified / save_dirty / file_ents / heightmap / get_block / set_block / section_at / ensure_section
 
 依赖: Section（internal）、WorldTopology（internal）、McBlockState
 
@@ -926,7 +926,7 @@ interface: sy / pal / ids / sky / block_light / dirty_mesh / index_of / get / se
 
 可测性: 可脱离 SceneTree 单测（tests/unit/test_section.gd）
 
-禁止事项: 不给本文件加 class_name；调色板溢出只 push_error 一次并写回索引 0
+禁止事项: 不给本文件加 class_name；调色板溢出只 push_error 一次并拒绝写入（`index_of` 返回 -1、`set_cell` 返回 false，格内原状态不变，`McWorld.edit` 跟着返回假）
 
 
 ### `godot/mc_engine/internal/settings.gd`
@@ -1429,7 +1429,7 @@ mc_save.gd — public
 
 职责：McSave 服务（Mc.save）存档 9 成员（engine-api §3.7）：save → Signal（可 await）、load/has/delete/list、
 
-  读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）；票 R2-07 ②：片段登记归属包（McPacks._registries 协议，卸包回滚；成员数 9 不变）
+  读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）；票 R2-07 ②：片段登记归属包（McPacks._registries 协议，卸包回滚；成员数 9 不变）；2026-12-23：整存只写脏列与内嵌实体清单变了的列、卸载把列文件里的内嵌实体原样写回、读档时未注册的片段原样留到下一次整存（见文末同日增量一节）
 
 interface: persistence_reliable · save/load/has/delete/list · export_file/import_file（W3–4 stub）· register_fragment
 
@@ -1437,7 +1437,7 @@ interface: persistence_reliable · save/load/has/delete/list · export_file/impo
 
 可测性: headless GUT tests/unit/test_save.gd（round-trip / 挂起恢复 / 坏元数据 / fragment）+ tests/unit/test_day_one_loop.gd ⑫
 
-禁止事项: 本文件外引擎文件禁 FileAccess / DirAccess / user://；只存 modified 列（R-09）；不存墙钟
+禁止事项: 本文件外引擎文件禁 FileAccess / DirAccess / user://；只存 modified 列（R-09），整存只重写其中上一次落盘后又改动过的（`save_dirty`）与列文件里内嵌实体清单变了的列；不存墙钟
 
 
 ### `godot/mc_engine/public/mc_stack.gd`
@@ -2612,7 +2612,7 @@ interface: 在原有 `slot_dir / meta_path / chunk_path / write_json / read_json
 
 ### `godot/mc_engine/public/mc_save.gd`（提交顺序与失败口径）
 
-职责：`_do_save` 改成先写全部改动列、全部成功才写 meta——meta 是提交点。任一文件写失败：不写 meta、不清该列的 `save_dirty`、不发 `save_saved`，`save()` 的 Signal 发 false；成功才发 `save_saved`。成功与失败都先解冻流式器与调度器，再等一帧发 Signal。`_on_unload` 改返回 bool：写失败返回 false（调用方据此保留该列），没有槽号或不需要写时返回 true。`has(slot)` 的口径从「meta 文件在」扩成「槽里有存档数据」：meta 或其临时文件在，或槽目录里有文件。`list()` 不再跳过读不出 meta 的槽，改成列出来并带 `damaged: true`（版本是否受支持按迁移链的口径判，报出来的 `version` 仍是盘上的值）；`load()` 的列文件清单改走 `committed_files`，只剩临时文件的列也能读回来；`_restore_column`（流式器把卸载过的列按需读回的入口）同样先问 `has_committed`，这类列读回来之后也不会在下次卸载再加载时变回生成器的原样。
+职责：`_do_save` 改成先写全部改动列、全部成功才写 meta——meta 是提交点。2026-12-23 起只重写上一次落盘后又改动过的列与内嵌实体清单变了的列，没脏的列文件不动（见文末同日增量一节）。任一文件写失败：不写 meta、不清该列的 `save_dirty`、不发 `save_saved`，`save()` 的 Signal 发 false；成功才发 `save_saved`。成功与失败都先解冻流式器与调度器，再等一帧发 Signal。`_on_unload` 改返回 bool：写失败返回 false（调用方据此保留该列），没有槽号或不需要写时返回 true。`has(slot)` 的口径从「meta 文件在」扩成「槽里有存档数据」：meta 或其临时文件在，或槽目录里有文件。`list()` 不再跳过读不出 meta 的槽，改成列出来并带 `damaged: true`（版本是否受支持按迁移链的口径判，报出来的 `version` 仍是盘上的值）；`load()` 的列文件清单改走 `committed_files`，只剩临时文件的列也能读回来；`_restore_column`（流式器把卸载过的列按需读回的入口）同样先问 `has_committed`，这类列读回来之后也不会在下次卸载再加载时变回生成器的原样。
 
 ### `godot/mc_engine/internal/save_status.gd`（新）
 
@@ -3356,3 +3356,47 @@ interface: `teleport(pos)` 签名不变，行为向 §3.3 已写的「内部 awa
 ### 测试资产
 
 `tests/unit/test_clock.gd` 新增 2 例、`test_events_hooks.gd` 1 例、`test_block_group.gd` 2 例、`test_commands_gamerules.gd` 1 例、`test_dimensions_portals.gd` 1 例、`test_spawn_point.gd` 1 例、`test_game_start.gd` 2 例。传送门那条用例不要调高调度预算：预算高时目的区块几帧就生成完，不修也看不出下坠。
+
+## 增量模块说明（2026-12-23：待修清单 save 区——卸载保留内嵌实体、未注册片段保留、调色板溢出拒绝写入、整存只写要写的列）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「待修清单 save 区收尾」一节。公开面无新增（不新增公开成员、事件、钩子与 `rule` 键；`godot/api_registry.json` 零改动）；既有成员的口径变化见 [engine-api](engine-api-v0.1.md) §3.7 `save()` 与 §3.1 `edit()` 的同日注记。存档格式与主版本号不变，旧档照常可读。
+
+### `godot/mc_engine/public/mc_save.gd`（整存写哪些列、卸载时实体去哪、未注册片段）
+
+职责: 整存（`_do_save`）不再重写全部 `modified` 列，只写两类：上一次落盘后又改动过的列（`save_dirty`），以及列文件里内嵌着实体、而这份清单和当前实体对不上的列。`_split_entities` 先按位置把存档清单分到各改动列，再逐列定是否重写，返回 `write`（本次要写的列）、`by_chunk`（随列文件内嵌的实体）与 `loose`（进 meta `entities` 的实体）：要写的列带着当前实体一起写；不写的列，实体已经原样在它的列文件里就不重复写，否则进 `loose`。没改动过的列照旧不写；`McWorld.set_biome` 改到已改动列的群系时也标 `save_dirty`（此前靠每次重写全部改动列才存得进去）。卸载（`_on_unload`）与整存走同一个编码入口 `_Codec.encode(col, col.file_ents)`：把这列文件里现有的内嵌实体清单原样写回去，一次原子写入，盘上的实体状态与上次整存一致。读档（`load`）把 meta 里的 `fragments` 原样挂到世界 meta `loaded_frags`，整存时已注册片段照常调 `on_save`，没有注册的片段按原版本、原数据写回。
+
+interface: 无新增公开成员；`save` / `load` 的签名与 Signal 形状不变。`_split_entities` 的返回多一个 `write` 键，`by_chunk` 只含本次要写的列。
+
+依赖: `internal/chunk_column.gd` 的 `file_ents`（列文件里内嵌的实体清单）；`McWorld._begin` / `_end` 摘掉世界 meta `loaded_frags`。
+
+可测性: `tests/unit/test_save.gd::test_resave_leaves_clean_column_files_untouched`（列文件里放记号，再整存两次记号还在）、`test_edited_column_lands_in_next_save`、`test_entity_leaving_clean_column_does_not_come_back`、`test_unload_keeps_embedded_entities_across_crash`、`test_unregistered_fragment_survives_resave`、`test_biome_change_lands_in_next_save`；`test_save_v2_migration_chunks` 与 `test_save_archive` 照旧。
+
+禁止事项: 不要只看 `save_dirty` 就跳过列——内嵌实体会留在旧文件里，读档时复活或重复，不写的列的实体也会从存档里消失；不要在卸载时把当前实体写回列文件（meta 里可能已有同一份，会重复）；实体清单的比较走 `JSON.stringify`，别把运行期对象（`Vector3`）直接塞进清单。
+
+### `godot/mc_engine/internal/chunk_column.gd` · `internal/chunk_codec.gd`（`file_ents` 与拒绝写入）
+
+职责: 列多一个内部字段 `file_ents`：这列的存档文件里内嵌的实体清单，没有文件或没有内嵌实体时为空。`chunk_codec.decode` 从列文件取；`_do_save` 写列成功后记下；卸载时原样写回。`set_block` 改为返回 bool：区段拒绝写入时返回 false，且不回收区段。
+
+interface: `file_ents`（内部字段，不出现在 public/ 签名）；`set_block` 返回 bool。
+
+依赖: `section.gd` 的 `set_cell` 返回值。
+
+可测性: `tests/unit/test_chunk_column.gd::test_edit_palette_full_keeps_block_and_fails`。
+
+禁止事项: 不给这两个文件加 class_name；不改列文件的字节布局。
+
+### `godot/mc_engine/internal/section.gd` · `public/mc_world.gd`（调色板溢出）
+
+职责: 区段调色板写满 256 态后，`index_of` 对新状态返回 -1（仍只 `push_error` 一次），`set_cell` 保持原格子不变并返回 false；`McWorld.edit` 把失败传给调用方（返回 false，不标 `modified` / `save_dirty`、不入结算队列、不发事件），生成期那条与 `_fill_gen` 同样处理，`_fill_gen` 跳过该区段、不计入返回格数。
+
+interface: `edit` / `fill` 签名不变；`edit` 多一种返回 false 的情形。
+
+依赖: 无新增。
+
+可测性: `tests/unit/test_section.gd::test_palette_overflow`（溢出格保持原方块、已有状态照常写入）。
+
+禁止事项: 不要在溢出时写回索引 0；`_fill_gen` 拿不到索引时不要把 -1 写进 `ids`。
+
+### 测试资产
+
+`tests/unit/test_save.gd` 新增 6 例（卸载后崩溃实体仍在、未注册片段保留、没脏的列文件不动、存档后的改动落盘、存档后的群系改动落盘、实体离开后不复活）；`test_chunk_column.gd` 1 例；`test_section.gd` 的 `test_palette_overflow` 按新契约改写两条断言并补三条。
