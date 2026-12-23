@@ -3300,3 +3300,59 @@ interface: 无公开 API 变化；钩子签名 `(player, cause: Dictionary) -> S
 ### 测试资产
 
 `tests/unit/test_death_respawn.gd` 新增 `test_death_screen_shows_cause_and_clears_on_respawn` 与 `test_death_message_table_is_second_person`；`tests/unit/test_vanilla_hud.gd` 的 `_PAUSE_KEYS` 扩入 24 个 `death.message.*` 键，`test_menu_big_title_rects_fit_line_height` 的 death 列表加入 `Cause`，新增 `test_death_cause_layout_orders_title_cause_score_buttons`；`tests/gate/test_t4_trial_pack.gd::test_all_hook_signatures` 钩子数 13 → 14，补 `death_message(player, cause) -> String` 与 `cause` 三键类型断言。
+
+## 增量模块说明（2026-12-23：待修清单 world 区——时钟归零、`tick` 事件、成对方块结算、传送等待、开局与 `ready_at` 的生命周期）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「待修清单 world 区收尾」一节。公开面无新增（T1 实测 M 195 / N 28 / D 56，T8 基线不动，不新增公开成员、事件、钩子与 `rule` 键）；既有成员的口径变化见 [engine-api](engine-api-v0.1.md) §3.3 `teleport`、§3.6 时钟、§3.1 `ready_at`、§3 `start_world` / `end_world` 与 §3.10 `tick` 行的同日注记。
+
+### `godot/mc_engine/public/mc_clock.gd` 与 `public/mc_game.gd`（新局归零与计划刻清理）
+
+职责: `McGame._do_start` 的新局分支在 `Mc.world._begin` 之前把 `Mc.clock.tick_count` 与 `time_of_day` 写回 0；读档分支不动，`McSave.load` 照旧在 `_begin` 之后写回存档里的时刻。`McClock._init` 订阅 `world_ended`，收到即清空 `_scheduled`。`McClock._tick` 发完 `tick` 信号后向事件总线发同源的 `tick` 事件 `[tick_count]`。
+
+interface: 无新增公开成员；`tick` 事件早已在 `McEvents.EVENTS` 名表，载荷 `[n: int]` 不变。
+
+依赖: `Mc.events`（`McClock` 在加载序里排在 `McEvents` 之后，`_init` 里可直接订阅）；`Mc.save` 读档的次序是先 `_begin` 后写时刻，不要调换。
+
+可测性: `tests/unit/test_clock.gd::test_new_world_starts_at_default_time`（第二局从默认起始时刻开始、不继承上一局的午夜）与 `test_schedule_does_not_carry_into_next_world`（世界结束后上一局的计划刻不再触发）；读档恢复时刻沿用 `tests/unit/test_save.gd::test_save_roundtrip` 的「tick_count 恢复」断言；`tests/unit/test_events_hooks.gd::test_tick_event_follows_clock`（每刻一次、载荷等于当刻 `tick_count`）。
+
+禁止事项: 不要把归零放进 `McWorld._begin`（读档也走它，而且单元测试大量直接调 `_begin` 并预设时刻）；不要再给时钟加第二张排程表；`tick` 事件的订阅者每刻都会被调用，重的活改用计划刻分片。
+
+### `godot/mc_engine/public/mc_game.gd`（被打断的开局）
+
+职责: 新增内部计数 `_start_run`，`start_world` 与 `_do_end`（保存成功之后）各加一。`_do_start(opts, shot, run)` 在每个 `await` 之后调 `_abandon_stale_start(run, shot)`，计数已变就 `shot.fail()` 并返回；`_wait_area_ready(center, radius, run)` 每等一帧查一次，开局作废时返回 false。开局被 `end_world` 或另一次 `start_world` 打断时，被打断的那次以 `done(false)` 收场，不再发第二次 `world_started`，也不会在下一局把出生区备齐时接着跑完。
+
+interface: `start_world` / `end_world` 的 Signal 形状不变。
+
+依赖: `McWorld.ready_at` 在世界结束后直接失败（见下一节），挂在 `ready_at` 上的开局协程一定会醒。
+
+可测性: `tests/unit/test_game_start.gd::test_start_interrupted_late_by_end_world_fails`（开局后 12 帧打断）与 `test_start_interrupted_early_by_end_world_fails`（开局后 2 帧打断）；`test_second_start_without_end_fails_the_first`（连调两次 `start_world`、中间不 `end_world`，前一次以失败收场）。
+
+禁止事项: 作废只认计数，不要比较 `_current_slot` 或世界种子；`_do_end` 的计数必须在保存成功之后才加，保存失败时世界照旧、进行中的开局继续。
+
+### `godot/mc_engine/public/mc_world.gd`（`ready_at` 与成对方块的结算）
+
+职责: `ready_at` 多一个前置判断：世界未开始或已结束（内部布尔 `_live`，`_begin` 置真、`_end` 开头置假）时不再登记等待，经 `_fail_ready.call_deferred(shot)` 直接 `done(false)`；`_put_column` 也置真（有列即活跃世界，直接放列的测试夹具照旧能等）。`_begin` 接手新世界时把表里残留的等待方延后以失败收场，不再静默清掉。`_flush_edits` 在第一遍扫描里找出同一批结算中成对出现的 `half` 方块（门、床、高植物）：两半都在、原因都是会掉落的（`player_break` / `entity` / `explosion`）时，把其中一半标成 `group` + `twin`——有一半是玩家砍的就保玩家那半，否则保先入队的那半；被标的一半不掉落、不扩组、不再追另一半。`block_edited` 两半照发。
+
+interface: `ready_at` 的 Signal 形状不变；`block_drops` 钩子对同一次结算里的一对门只问一次。
+
+依赖: `_BlockUpdates.twin_offset` 给出另一半的偏移；标记只改本批结算的字典，不写世界状态。
+
+可测性: `tests/unit/test_spawn_point.gd::test_ready_at_retry_during_world_end_fails_fast`；`tests/unit/test_block_group.gd::test_explosion_twin_halves_drop_once` 与 `test_player_break_one_half_drops_once_and_removes_other`（只砍一半：掉一件、另一半跟着移除）；`tests/unit/test_basement_world.gd::test_home_interrupted_by_world_end_leaves_no_pending_wait` 保持通过。
+
+禁止事项: 失败必须延后发（调用方拿到 Signal 才开始等，同步发会丢）；不要在 `_end` 的失败循环里再登记等待。
+
+### `godot/mc_engine/public/mc_player.gd` 与 `internal/portal_runtime.gd`（传送的等待保护）
+
+职责: `McPlayer.teleport` 复用重生的等待保护：落点区块没加载就置 `_respawn_hold` 并走 `_await_respawn_ready`，区块就绪再放开；`request_respawn` 不再自己算一遍，只补「切过层」这一个条件后交给 `teleport`。传送门在 `switch_layer` 成功后立刻把玩家 `teleport` 到目的点，等目的区块生成的那段时间玩家冻结在目的点，而不是留在旧坐标的已切走层里往下掉；抵达时再 `teleport` 进门内。
+
+interface: `teleport(pos)` 签名不变，行为向 §3.3 已写的「内部 await ready_at，期间免物理」对齐；`/tp` 与传送门抵达都经这一个入口。
+
+依赖: 流式加载（`Mc.game` 按玩家所在区块跟随）负责把落点区块变 READY；没有流式加载的测试世界里往未加载区块传送会一直冻结，测试要先放好列或走 `start_world`。
+
+可测性: `tests/unit/test_commands_gamerules.gd::test_tp_to_unloaded_chunk_waits_for_ground`；`tests/unit/test_dimensions_portals.gd::test_portal_travel_holds_player_until_destination_ready`。
+
+禁止事项: 不要给 `/tp`、传送门各写一套等待；`McEntity.teleport` 不在本节范围（§3.4 的注记未改）。
+
+### 测试资产
+
+`tests/unit/test_clock.gd` 新增 2 例、`test_events_hooks.gd` 1 例、`test_block_group.gd` 2 例、`test_commands_gamerules.gd` 1 例、`test_dimensions_portals.gd` 1 例、`test_spawn_point.gd` 1 例、`test_game_start.gd` 2 例。传送门那条用例不要调高调度预算：预算高时目的区块几帧就生成完，不修也看不出下坠。

@@ -79,7 +79,7 @@
 class_name McGame extends Node                       # Mc.game（加载序末位）；一局一个会话（开局 / 暂停 / 玩家与世界入口）
 func start_world(opts: Dictionary) -> Signal · func end_world(save := true) -> Signal · func pause() -> void · func resume() -> void · func is_paused() -> bool  # 可等待：出生区块就绪、玩家已生成（opts = {seed, save_slot, game_mode: survival|creative}）· 结束会话：true 时先 await save 再卸世界（训练营 / 回主菜单，P-15）· 停 tick + 开屏 · 恢复 · 查询
 `start_world` 选项 `view_radius: int = -1`（视距 R，-1 = 设置键 → 平台缺省：桌面 8 / Web 6，A-08）· `ready_radius: int = -1`（**进场就绪圈内圈半径**，切比雪夫 ≤ r 的列全 READY 即返回；-1 = `min(2, view_radius)`；> view_radius 钳到 view_radius；新建与读档同口径。v0.1.11 / A-08，结构缺省、非玩法数值）——全量 R 仍由 `stream_around` 近到远后台补齐，`world_started` 后切走动档预算
-`start_world` · `end_world` 的失败结果（v0.1.23）：`save_slot` 指向的槽有存档数据却读不出（meta 缺失、损坏或版本不支持）时**不开局**——不发 `world_started`、玩家不生成、槽号不绑定（进入前若已有世界在跑，沿用它原来的槽号），等一帧后 `done(false)`，原文件不动；`end_world(true)` 保存失败同样 `done(false)`，世界、HUD 与内存里的列全部保留（屏幕已关，可再试一次），成功才 `done(true)` 并发 `world_ended`
+`start_world` · `end_world` 的失败结果（v0.1.23）：`save_slot` 指向的槽有存档数据却读不出（meta 缺失、损坏或版本不支持）时**不开局**——不发 `world_started`、玩家不生成、槽号不绑定（进入前若已有世界在跑，沿用它原来的槽号），等一帧后 `done(false)`，原文件不动；`end_world(true)` 保存失败同样 `done(false)`，世界、HUD 与内存里的列全部保留（屏幕已关，可再试一次），成功才 `done(true)` 并发 `world_ended`；开局进行中被 `end_world` 或另一次 `start_world` 打断时，被打断的那次 `done(false)`、不发 `world_started`（2026-12-23）
 var player: McPlayer                                 # 只读入口（start_world 完成前为 null）；世界入口 = `Mc.world`（`world` 字段已删，S-18）
 func set_view_radius(radius: int) -> void            # 运行期改视距（v0.1.12 / A-10，票 G-02）：钳 ≥ 1（上限由调用方约束）→ 同步跟随流式半径（玩家跨区块不再推回开局视距）→ 以玩家当前位置（无玩家 = 出生点）重定加载区；雾程 / 区段可见距离 / 相机远裁剪面随之同步。无世界时只记值
 ```
@@ -100,7 +100,7 @@ func switch_layer(id: StringName) -> bool · func current_layer() -> StringName 
 func fluid_level(pos: Vector3i) -> int               # 非流体 → -1；源 → 8；流动 → 0–7（§2 边界场景：与原版 level 口径不同）
 func raycast(from: Vector3, dir: Vector3, max_dist: float, hit_fluids := false) -> McRayHit  # 体素 DDA（P1 显式例外，P-20）：逐体素步进无固定步长、确定性、不依赖碰撞形状、可命中流体；玩家方块目标 = 本函数 4.5（球）与 Mc.entities.raycast 3.0（圆柱）取近者，hit_kind 标明来源
 func is_loaded(c: Vector2i) -> bool · func chunk_of(pos: Vector3i) -> Vector2i  # 加载判定（收**区块坐标**，先经 chunk_of）· 坐标缝：方块格 → 区块坐标，换算只此一处
-func stream_around(pos: Vector3, radius_chunks: int) -> void · func ready_at(pos: Vector3) -> Signal · func register_generator(gen: McGenerator) -> void  # 维持半径内加载（0 = 停；`Mc.game` 每刻按玩家所在区块变化自动跟随调用——W6-02）· 可等待区块就绪 · 注册生成规则（仅 _setup 期，按 stage 再 priority）
+func stream_around(pos: Vector3, radius_chunks: int) -> void · func ready_at(pos: Vector3) -> Signal · func register_generator(gen: McGenerator) -> void  # 维持半径内加载（0 = 停；`Mc.game` 每刻按玩家所在区块变化自动跟随调用——W6-02）· 可等待区块就绪（世界未开始或已结束时直接 `done(false)`，不登记等待——2026-12-23） · 注册生成规则（仅 _setup 期，按 stage 再 priority）
 signal chunk_ready(cx: int, cz: int)                 # 生成 → 网格 → 天光直灌 → 方块光 BFS 全部完成
 ```
 - **写与读**：`edit` = 破坏 / 放置 / 状态变更合一，之后自动 6 邻居 PP 更新（西→东→北→南→下→上）、附着检查（1 刻后掉落）、流体入队，全部**延后到下一 tick**——事件回调里再 `edit` 也安全（不重入网格化 / BFS）。光照两通道各 0–15、渲染取 `max(block, sky)`，几何值与时间系数分离存。流体 `level` 与行为表 4.1 一致：8 = 源、0–7 = 流动，水 5 刻 / 岩浆 30 刻重算。就绪**不是同步的**：Web 单线程下生成 / 网格 / 光照按帧预算切片，一个区块可能跨多帧就绪；`Mc.game.start_world` 已对出生点 `await ready_at`。
@@ -134,7 +134,7 @@ func damage(amount: float, source: Dictionary) -> bool  # 经钩子 damage_amoun
 func heal(amount: float) -> void · func feed(hunger: int, saturation: float) -> void  # 钳上限 · 进食完成时调用（增量：hunger = min(20, +hunger)、_saturation = min(hunger, _saturation + saturation)；进食时长 = rule("eat_ticks")）
 func add_xp(points: int) -> void · func look_target() -> McRayHit  # 累加 + 按 rule 曲线升级 · 眼 → Mc.world.raycast(4.5) 与 Mc.entities.raycast(3.0) 取近者；皆空 = hit_kind none
 func attack() -> float                                # 对 look_target 的实体近战（票 W8-03 实装）：冷却倍率 mult = min + ((t+bias)/T)²×span（T = 20/attack_speed，rule("attack_cooldown")）、暴击 ×crit_multiplier（下落 + 充能 > crit_charge_mult + 非疾跑非水中）、疾跑命中击退加成 +sprint_knockback_bonus 并取消疾跑、挥空也进冷却、切换快捷栏归零 t；免疫命中不扣耐久；工具命中 → 栈 data.damage +1（达 durability 即碎 + item_broke）；疲劳 attack 累加点；返回**名义伤害** base×mult×crit（偏差：damage() 无实际扣除量返回值，W8-03 契约 2⑧）
-func teleport(pos: Vector3) -> void · func eye_pos() -> Vector3  # 远程传送：内部 await ready_at，期间免物理 · 眼高随 pose 1.62 / 1.27 / 0.4
+func teleport(pos: Vector3) -> void · func eye_pos() -> Vector3  # 远程传送：落点区块未加载时先冻结在落点（与重生同一套等待保护；`/tp` 与传送门抵达自 2026-12-23 起也走它），`ready_at` 就绪再放开 · 眼高随 pose 1.62 / 1.27 / 0.4
 func knockback(v: Vector3) -> void · func request_respawn() -> void  # 被击退（叠加速度）· death 屏按钮回调（S-18）：先定层再定点（v0.1.25）——绑过床就切到床所在的层、床还在则重生在床边；床已不在或没绑过床而当前不在根层，切回根层重生在 `Mc.world.spawn_point`。目标区块没就绪（含刚切层、网格与碰撞待重建）先冻结，就绪再放开；等待期间再死一次或世界结束都不会停在冻结态
 signal died(player) · signal respawned(player) · signal stats_changed(player)  # 生命 / 饥饿 / 氧气 / 饱和 / 疲劳 / 经验任一变化；HUD 绑此不轮询
 ```
@@ -172,13 +172,13 @@ func tick(e: McEntity) -> void                       # 每个 tick；移动只�
 - **不可做**：包内出现 `PhysicsServer3D` / `PhysicsDirectSpaceState3D`；自建 `StaticBody3D / Area3D / Shape3D` 做玩法判定（触发区 = `overlap` + tick）；改重力 / solver / tick 率。
 ### 3.6 McClock — 固定 tick 与计划刻（`Mc.clock`）
 ```gdscript
-var tick_count: int · var time_of_day: int            # 世界时间 uint64 单调（天数 = / 24000）· 只读 = tick_count % 24000
+var tick_count: int · var time_of_day: int            # 世界时间 uint64 单调（天数 = / 24000；新局从 0 起、不继承上一局的时刻，读档恢复存档值——2026-12-23）· 只读 = tick_count % 24000
 func sky_light_factor() -> float                     # 白天 1.0 → 日落 12040–13670 线性降到 4/15 → 夜恒 4/15 → 日出回升
 func schedule(delay_ticks: int, callback: Callable) -> int  # 计划刻：delay 个 tick 后执行一次，返回 id；delay ≤ 0 视为 1
 func cancel(id: int) -> void · func set_time_of_day(t: int) -> void  # 撤销计划刻 · 调试 / 睡床跳时：只推进到下一个 t，不回拨
-signal tick(n: int) · signal phase_changed(phase: StringName)  # 固定 20 Hz（每 3 个物理帧），一切玩法计时以此为准 · day | sunset | night | sunrise
+signal tick(n: int) · signal phase_changed(phase: StringName)  # 固定 20 Hz（每 3 个物理帧），一切玩法计时以此为准；每刻向事件总线同源发 `tick` 事件 `[n]`（2026-12-23 补齐，此前只在 §3.10 名表登记、从未发出） · day | sunset | night | sunrise
 ```
-- **契约**：物理 60 Hz、逻辑 20 Hz；掉帧时 Godot 最多追 8 步后**慢放**而非跳 tick——接受慢放不补逻辑。`Mc.game.pause()` 停发 `tick`，计划刻随之冻结、**不随存档**；包按自身存档片段在 `world_started` 后重排（引擎级计划刻持久化不做）。需要随机的行为 / 生成规则只用自己的 `rng`，不设全局随机。
+- **契约**：物理 60 Hz、逻辑 20 Hz；掉帧时 Godot 最多追 8 步后**慢放**而非跳 tick——接受慢放不补逻辑。`Mc.game.pause()` 停发 `tick`，计划刻随之冻结、**不随存档**；世界结束时计划刻表清空，未执行的回调丢弃（2026-12-23）；包按自身存档片段在 `world_started` 后重排（引擎级计划刻持久化不做）。需要随机的行为 / 生成规则只用自己的 `rng`，不设全局随机。
 - **不可做**：`Time.get_ticks_*` / `get_unix_time` / `_process(delta)` / `Timer` 做玩法计时；`await get_tree().create_timer()`（墙钟）；`Tween` 驱动玩法（只许表现）。
 ### 3.7 McSave — 存档（`Mc.save`）
 ```gdscript
@@ -241,7 +241,7 @@ func emit(event: StringName, args: Array = []) -> void  # 第三层自定义事�
 | `recipe_crafted` · `item_picked_up` | `[recipe, count]` · `[player, stack]` | 从结果格取走 / 入包成功 |
 | `item_damaged` · `item_broke` | `[player, stack_snapshot: McStack, damage: int]` · `[player, item_id: StringName]` | 引擎扣耐久后 / 耗尽即碎时（R-12；快照不可改，玩家 inventory 可改） |
 | `world_started` · `world_ended` | `[seed: int, slot: int]` · `[]` | `start_world` 就绪（HUD/指针锁定在此钩起） / `end_world` 完成（存档与卸载已结束）后同步派发（W4-06 补，2026-12-04） |
-| `tick` · `phase_changed` | `[n: int]` · `[phase: StringName, time: int]` | 与 `Mc.clock` 同源，给不持有时钟的纯脚本；`phase_changed` 由日相跨越 `day_phases` 阈值时派发（票 W10-01 D9，载荷补 `time = time_of_day`；`Mc.clock` 同名信号仍只有 `phase`） |
+| `tick` · `phase_changed` | `[n: int]` · `[phase: StringName, time: int]` | 与 `Mc.clock` 同源（时钟每刻发出，载荷即当刻 `tick_count`），给不持有时钟的纯脚本；`phase_changed` 由日相跨越 `day_phases` 阈值时派发（票 W10-01 D9，载荷补 `time = time_of_day`；`Mc.clock` 同名信号仍只有 `phase`） |
 | `explosion` | `[center: Vector3, power: float]` | `Mc.world.explode` 结算末尾 1 次（票 W8-02；方块 edit 已入队、实体伤害已完成；HUD / 音效 / 粒子 M2 订阅） |
 | `block_group_broken` | `[origin: Vector3i, members: Array[Vector3i], cause: StringName]` | 破坏结算时 `break_group` 钩子返回了非空成员（票 R3-05）：成员格**尚未移除**时发 1 次，随后引擎以同一 cause 移除它们。表现层（整体倒下动画 / 音效）订阅它；玩法结果已定，不可改 |
 | `weather_changed` · `lightning_struck` | `[state: StringName, thunder: bool]` · `[pos: Vector3i]` | 天气状态切换（clear / rain / thunder，票 M2-03）· 闪电落点触发（供生物转化 / 表现订阅，票 M2-03）。v0.1.35 起引擎自己也监听它：闪电落在 `redstone_lightning_rod` 登记的方块上或其正上方时激活它（§3.11） |
