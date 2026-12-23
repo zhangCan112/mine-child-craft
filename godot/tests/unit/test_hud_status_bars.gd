@@ -133,6 +133,108 @@ func test_offhand_slot_icon_and_count() -> void:
 	assert_null(icon.texture, "清空副手 → 无图标")
 	assert_true(offhand.visible, "副手槽框常驻")
 
+func _pip_widths(health: Control) -> Array[int]:
+	var out: Array[int] = []
+	var pips: Variant = health.get("_pips")
+	if pips == null:
+		return out
+	for pip: ColorRect in pips:
+		if pip.visible:
+			out.append(int(pip.size.x))
+	return out
+
+func _widths(n: int, w: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in range(n):
+		out.append(w)
+	return out
+
+func _assert_pip_geometry(health: Control, c: Vector2, touch: bool, n: int, tag: String) -> void:
+	var pips: Array = health.get("_pips")
+	var cells: Array = health.get("_cells")
+	for i in range(10):
+		var cell: Rect2 = Rect2(cells[i].position, cells[i].size)
+		var pip: Rect2 = Rect2(pips[i].position, pips[i].size)
+		assert_eq(pip.position, cell.position + Vector2(0, 5), "%s 格 %d 金杠落在心格下段 (0,5)" % [tag, i])
+		assert_eq(pip.size.y, 2, "%s 格 %d 金杠高 2" % [tag, i])
+		assert_true(pip.size.x == 9 or pip.size.x == 4, "%s 格 %d 金杠宽 9 或 4（实际 %s）" % [tag, i, pip.size.x])
+		assert_true(cell.encloses(pip), "%s 格 %d 金杠在心格内" % [tag, i])
+		for j in range(10):
+			var a: Rect2 = _Layout.touch_armor_rect(c, j) if touch else _Layout.armor_rect(c, j)
+			var f: Rect2 = _Layout.touch_food_rect(c, j) if touch else _Layout.food_rect(c, j)
+			assert_false(pip.intersects(a), "%s 格 %d 金杠不压盔甲" % [tag, i])
+			assert_false(pip.intersects(f), "%s 格 %d 金杠不压食物" % [tag, i])
+		var xp: Rect2 = _Layout.touch_xp_rect(c) if touch else _Layout.xp_rect(c)
+		assert_false(pip.intersects(xp), "%s 格 %d 金杠不压经验条" % [tag, i])
+		if i < n:
+			assert_true(pips[i].visible, "%s 格 %d 有杠" % [tag, i])
+		else:
+			assert_false(pips[i].visible, "%s 格 %d 无杠" % [tag, i])
+
+func test_health_absorption_pips_follow_shield() -> void:
+	Mc.hud.set_skin(&"java_desktop")
+	var health := _res(&"health")
+	if health == null:
+		return
+	assert_eq(_pip_widths(health), _widths(0, 0), "无吸收时没有金杠")
+	_player.add_effect(&"minecraft:absorption", 600, 0)
+	assert_eq(_pip_widths(health), _widths(2, 9), "吸收 I（4 HP = 4 半心）= 恰 2 根 9 宽")
+	var pips: Variant = health.get("_pips")
+	if pips == null:
+		_player.remove_effect(&"minecraft:absorption")
+		fail_test("生命条没有金杠 _pips")
+		return
+	assert_eq(pips.size(), 10, "10 格金杠")
+	assert_eq((pips[0] as ColorRect).color, Color(1.0, 0.82, 0.2), "金色")
+	var c: Vector2 = health.get_viewport().get_visible_rect().size
+	_assert_pip_geometry(health, c, false, 2, "桌面")
+	_player.damage(1.0, {"kind": &"attack"})
+	assert_eq(_pip_widths(health), [9, 4], "护盾剩 3 半心 = 1 根 9 宽 + 1 根 4 宽")
+	_assert_pip_geometry(health, c, false, 2, "桌面半心")
+	_player.damage(1.0, {"kind": &"attack"})
+	assert_eq(_pip_widths(health), _widths(1, 9), "护盾剩 2 HP = 2 半心，格 0 盖满 9 宽")
+	_player.damage(1.0, {"kind": &"attack"})
+	assert_eq(_pip_widths(health), _widths(1, 4), "护盾剩 1 HP = 恰半，1 根 4 宽")
+	var cell0: Rect2 = Rect2((health.get("_cells") as Array)[0].position, (health.get("_cells") as Array)[0].size)
+	assert_eq((pips[0] as ColorRect).position, cell0.position + Vector2(0, 5), "半宽金杠左对齐")
+	_player.damage(1.0, {"kind": &"attack"})
+	assert_eq(_pip_widths(health), _widths(0, 0), "护盾耗尽无杠")
+	_player.remove_effect(&"minecraft:absorption")
+	_player.heal(1.0)
+
+func test_health_absorption_pips_clear_when_effect_expires() -> void:
+	Mc.hud.set_skin(&"java_desktop")
+	var health := _res(&"health")
+	if health == null:
+		return
+	_player.add_effect(&"minecraft:absorption", 2, 0)
+	assert_eq(_pip_widths(health), _widths(2, 9), "吸收 I = 2 根")
+	var emits: Array[int] = [0]
+	var counter := func(_p: McPlayer) -> void:
+		emits[0] += 1
+	_player.stats_changed.connect(counter)
+	await _ticks(6)
+	_player.stats_changed.disconnect(counter)
+	assert_eq(_pip_widths(health), _widths(0, 0), "效果过期后金杠全消失")
+	assert_gt(emits[0], 0, "过期清零发了 stats_changed")
+
+func test_health_absorption_pips_fit_touch_hearts() -> void:
+	Mc.hud.set_skin(&"bedrock_touch")
+	var health := _res(&"health")
+	if health == null:
+		return
+	_player.add_effect(&"minecraft:absorption", 600, 0)
+	for sz: Vector2i in [Vector2i(320, 240), Vector2i(384, 240)]:
+		_set_canvas(sz)
+		await get_tree().process_frame
+		_stats()
+		assert_eq(_pip_widths(health), _widths(2, 9), "%s 吸收 I = 2 根 9 宽" % str(sz))
+		if health.get("_pips") == null:
+			_player.remove_effect(&"minecraft:absorption")
+			return
+		_assert_pip_geometry(health, Vector2(sz), true, 2, "触屏 %s" % str(sz))
+	_player.remove_effect(&"minecraft:absorption")
+
 func test_attack_cooldown_bar_recharges() -> void:
 	var attack := _res(&"attack")
 	if attack == null:

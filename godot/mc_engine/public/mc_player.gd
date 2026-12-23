@@ -626,6 +626,7 @@ func _survival_tick() -> void:
 
 func _effects_tick() -> void:
 	var nv_before := bool(_effect_mods.get("night_vision", false))
+	var shield_before := _absorption
 	var tn := int(Mc.clock.tick_count) if Mc.clock != null else 0
 	_effect_mods = _StatusEffects.tick_host(_effects, self, tn, true)
 	if float(_effect_mods.get("absorption", 0.0)) <= 0.0:
@@ -633,6 +634,8 @@ func _effects_tick() -> void:
 	var nv := bool(_effect_mods.get("night_vision", false))
 	if nv != nv_before:
 		_NightVision.apply(nv)
+	if _absorption != shield_before:
+		stats_changed.emit(self)
 
 func _env_tick() -> void:
 	if Mc.world == null:

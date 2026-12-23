@@ -44,6 +44,12 @@ offset_top = 66.0
 offset_right = 92.0
 offset_bottom = 80.0
 
+[node name="LevelBarBg" type="TextureRect" parent="."]
+expand_mode = 1
+
+[node name="LevelBarFg" type="TextureRect" parent="."]
+expand_mode = 1
+
 [node name="Main" type="Control" parent="."]
 offset_left = 107.0
 offset_top = 83.0

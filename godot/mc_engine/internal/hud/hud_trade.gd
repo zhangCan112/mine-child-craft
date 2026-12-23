@@ -174,6 +174,12 @@ func _refresh_offers() -> void:
 		var who := _HudText.entity_name(_villager.def.id) if _villager != null \
 				and is_instance_valid(_villager) and _villager.def != null else ""
 		title.text = "%s Lv.%d" % [who, level()] if who != "" else "Lv.%d" % level()
+	var bar_bg := get_node_or_null("LevelBarBg") as TextureRect
+	var bar_fg := get_node_or_null("LevelBarFg") as TextureRect
+	if bar_bg != null and bar_fg != null:
+		var done := _Trade.level_progress(_villager) if _villager != null and is_instance_valid(_villager) else float(0)
+		bar_fg.position = bar_bg.position
+		bar_fg.size = Vector2(bar_bg.size.x * done, bar_bg.size.y)
 
 func trade_index(i: int) -> Dictionary:
 	var res: Dictionary = _Trade.execute_trade(_player, _villager, i)

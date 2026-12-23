@@ -118,6 +118,13 @@ static func _profession(villager: McEntity) -> StringName:
 static func _level(villager: McEntity) -> int:
 	return clampi(int(villager.data.get("level", 1)), 1, _LEVEL_XP.size())
 
+static func level_progress(villager) -> float:
+	var lv := _level(villager)
+	if lv >= _LEVEL_XP.size():
+		return 1.0
+	var lo := int(_LEVEL_XP[lv - 1])
+	return clampf(float(int(villager.data.get("trade_xp", 0)) - lo) / float(int(_LEVEL_XP[lv]) - lo), float(0), 1.0)
+
 static func _uses(villager: McEntity) -> int:
 	return maxi(int(villager.data.get("trade_uses", 0)), 0)
 

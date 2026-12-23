@@ -60,6 +60,12 @@
       "print(\"DAY_ONE_LOOP|RELOAD start_world %d ms\" % (Time.get_ticks_msec() - t_reload))": "wall_clock"
     }
   },
+  "godot/tests/unit/test_hud_title.gd": {
+    "wall_clock": true,
+    "lines": {
+      "await get_tree().create_timer(5.5).timeout": "wall_clock"
+    }
+  },
   "godot/tests/gate/test_t4_trial_pack.gd": {
     "夹具列状态机（test_container / test_save 同款）": true,
     "清理存档槽（test_save 同款）": true,

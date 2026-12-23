@@ -231,7 +231,10 @@
       "48.0": "触控按钮边长缺省 48 GUI px = hud_layout.TOUCH_BUTTON（规格 §6.1 Bedrock 注，票 W10-02 契约 3）"
     },
     "godot/mc_engine/internal/hud/hud_health.gd": {
-      "10": "10 心格子循环（规格 §6.1 结构常量，票 W4-01 契约 4）"
+      "10": "10 心格子循环（规格 §6.1 结构常量，票 W4-01 契约 4）",
+      "1.0": "吸收护盾金托条颜色 R = 1.0（HUD 设计常量，非玩法数值；待修清单 R12）",
+      "0.82": "吸收护盾金托条颜色 G = 0.82（HUD 设计常量，非玩法数值；待修清单 R12）",
+      "0.2": "吸收护盾金托条颜色 B = 0.2（HUD 设计常量，非玩法数值；待修清单 R12）"
     },
     "godot/mc_engine/internal/hud/hud_hunger.gd": {
       "10": "10 腿格子循环（规格 §6.1 结构常量，票 W4-01 契约 4）"
@@ -241,6 +244,9 @@
     },
     "godot/mc_engine/internal/hud/hud_pause.gd": {
       "100.0": "音量滑条 0–100 → 线性 0–1 换算（规格 §6.1 设置页设计常量，票 W4-03 契约 2）"
+    },
+    "godot/mc_engine/internal/hud/hud_title.gd": {
+      "5.0": "删除存档二次确认的超时 5 s（标题屏 UI 设计常量，非玩法数值；待修清单 F3）"
     },
     "godot/mc_engine/public/mc_audio.gd": {
       "0.0": "静音阈值 linear <= 0（API §3.9 set_volume 语义，票 W4-03 契约 4）"

@@ -322,3 +322,91 @@ func test_04_trade_and_creative_touch_layout_in_safe() -> void:
 		_assert_touch_layout(cat, &"creative", c, str(sz))
 		Mc.hud.close(cat)
 		Mc.events.emit(&"mc:set_gamemode", [_player, &"survival"])
+
+func _level_bar(screen: Control) -> Array:
+	var bg := screen.get_node_or_null("LevelBarBg") as TextureRect
+	var fg := screen.get_node_or_null("LevelBarFg") as TextureRect
+	assert_not_null(bg, "交易屏有等级条底 LevelBarBg")
+	assert_not_null(fg, "交易屏有等级条前景 LevelBarFg")
+	if bg == null or fg == null:
+		return []
+	assert_eq(bg.texture.resource_path, "res://packs/vanilla/textures/gui/sprites/hud/experience_bar_background.png",
+		"等级条底图 = experience_bar_background")
+	assert_eq(fg.texture.resource_path, "res://packs/vanilla/textures/gui/sprites/hud/experience_bar_progress.png",
+		"等级条亮条 = experience_bar_progress")
+	return [bg, fg]
+
+func test_07_trade_level_bar_tracks_xp() -> void:
+	var v := _villager()
+	v.data["trade_xp"] = 4
+	_player.inventory.add(Mc.items.stack(&"minecraft:wheat", 60))
+	_seed_col9()
+	var screen: Control = Mc.hud._open_screen(&"trade", v)
+	assert_not_null(screen, "开交易屏")
+	await get_tree().process_frame
+	var bar := _level_bar(screen)
+	if bar.is_empty():
+		Mc.hud.close(screen)
+		return
+	var bg: TextureRect = bar[0]
+	var fg: TextureRect = bar[1]
+	var pr := _rect(screen.get_node("Panel") as Control)
+	assert_eq(bg.size, Vector2(130, 5), "桌面等级条 130×5")
+	assert_eq(_rect(bg).position - pr.position, Vector2(122, 6), "桌面等级条落在 (122,6)-(252,11)")
+	var title := screen.get_node("Title") as Label
+	assert_eq(Rect2(_rect(title).position - pr.position, title.size), Rect2(8, 1, 110, 17),
+		"桌面标题收窄到 (8,1)-(118,18)")
+	assert_true(title.text.ends_with("Lv.1"), "标题含 Lv.1（%s）" % title.text)
+	assert_almost_eq(fg.size.x, bg.size.x * 0.4, 0.01, "1 级 4 xp → 前景宽 = 底宽 × 0.4")
+	for pn: String in ["Title", "Offers", "Status"]:
+		assert_false(_rect(bg).intersects(_rect(screen.get_node(pn))), "等级条不压 %s" % pn)
+	v.data["trade_xp"] = 9
+	screen._refresh_offers()
+	assert_almost_eq(fg.size.x, bg.size.x * 0.9, 0.01, "9 xp → 底宽 × 0.9")
+	((screen.get_node("Offers") as VBoxContainer).get_child(0) as Button).pressed.emit()
+	assert_eq(int(v.data["trade_xp"]), 11, "成交一次 xp 推过 10")
+	assert_true(title.text.ends_with("Lv.2"), "标题含 Lv.2（%s）" % title.text)
+	assert_almost_eq(fg.size.x, bg.size.x / 60.0, 0.01, "Lv.2 前景按 (xp − 10) / 60 重算")
+	v.data["level"] = 5
+	screen._refresh_offers()
+	assert_eq(fg.size.x, bg.size.x, "5 级 → 前景宽 = 底宽")
+	Mc.hud.close(screen)
+
+func test_08_trade_level_progress_table() -> void:
+	var trade := preload("res://mc_engine/internal/villager_raid.gd")
+	var v := _villager()
+	v.data["level"] = 1
+	v.data["trade_xp"] = 0
+	assert_almost_eq(trade.level_progress(v), 0.0, 0.001, "1 级 0 xp → 0")
+	v.data["trade_xp"] = 4
+	assert_almost_eq(trade.level_progress(v), 0.4, 0.001, "1 级 4 xp → 4/10")
+	v.data["level"] = 2
+	v.data["trade_xp"] = 40
+	assert_almost_eq(trade.level_progress(v), 0.5, 0.001, "2 级 40 xp → (40 − 10) / 60")
+	v.data["trade_xp"] = 999
+	assert_almost_eq(trade.level_progress(v), 1.0, 0.001, "超出下一级门槛封顶 1.0")
+	v.data["level"] = 5
+	v.data["trade_xp"] = 0
+	assert_almost_eq(trade.level_progress(v), 1.0, 0.001, "5 级到顶恒 1.0")
+
+func test_09_trade_level_bar_touch_geometry() -> void:
+	Mc.hud.set_skin(&"bedrock_touch")
+	var v := _villager()
+	var screen: Control = Mc.hud._open_screen(&"trade", v)
+	assert_not_null(screen, "触屏开交易屏")
+	await get_tree().process_frame
+	var bar := _level_bar(screen)
+	if bar.is_empty():
+		Mc.hud.close(screen)
+		return
+	var bg: TextureRect = bar[0]
+	var pr := _rect(screen.get_node("Panel") as Control)
+	assert_eq(bg.size, Vector2(100, 5), "触屏等级条 100×5")
+	assert_eq(_rect(bg).position - pr.position, Vector2(168, 5), "触屏等级条落在 (168,5)-(268,10)")
+	assert_true(pr.encloses(_rect(bg)), "触屏等级条在面板内")
+	var title := screen.get_node("Title") as Label
+	assert_eq(_rect(title).position - pr.position, Vector2(4, 2), "触屏标题位置不动")
+	assert_true(_rect(title).end.x <= pr.position.x + 160.0, "触屏标题右缘不越过 x=160")
+	for pn: String in ["Title", "Offers", "Status", "Hotbar"]:
+		assert_false(_rect(bg).intersects(_rect(screen.get_node(pn))), "触屏等级条不压 %s" % pn)
+	Mc.hud.close(screen)

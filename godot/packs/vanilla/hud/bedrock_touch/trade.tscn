@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://mc_engine/public/hud/trade_base.tscn" id="1_base"]
 [ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_background.png" id="3_xp_bg"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_progress.png" id="4_xp_fg"]
 
 [sub_resource type="StyleBoxFlat" id="sb_panel"]
 bg_color = Color(0.1, 0.1, 0.12, 0.92)
@@ -34,6 +36,20 @@ offset_right = 160.0
 offset_bottom = 16.0
 text = "交易"
 label_settings = SubResource("ls_title")
+
+[node name="LevelBarBg" parent="."]
+offset_left = 168.0
+offset_top = 5.0
+offset_right = 268.0
+offset_bottom = 10.0
+texture = ExtResource("3_xp_bg")
+
+[node name="LevelBarFg" parent="."]
+offset_left = 168.0
+offset_top = 5.0
+offset_right = 268.0
+offset_bottom = 10.0
+texture = ExtResource("4_xp_fg")
 
 [node name="Offers" parent="."]
 offset_left = 4.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://mc_engine/public/hud/trade_base.tscn" id="1_base"]
 [ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/villager.png" id="2_tex"]
@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/widget/button_highlighted.png" id="6_btn_hl"]
 [ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/widget/button_disabled.png" id="7_btn_dis"]
 [ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/container/trade_row_arrow.png" id="8_arrow"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_background.png" id="9_xp_bg"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_progress.png" id="10_xp_fg"]
 
 [sub_resource type="StyleBoxTexture" id="sbt_trade"]
 texture = ExtResource("2_tex")
@@ -94,11 +96,25 @@ show_backgrounds = false
 [node name="Title" parent="."]
 offset_left = 8.0
 offset_top = 1.0
-offset_right = 252.0
+offset_right = 118.0
 offset_bottom = 18.0
 text = "交易"
 vertical_alignment = 1
 label_settings = SubResource("ls_title")
+
+[node name="LevelBarBg" parent="."]
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 252.0
+offset_bottom = 11.0
+texture = ExtResource("9_xp_bg")
+
+[node name="LevelBarFg" parent="."]
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 252.0
+offset_bottom = 11.0
+texture = ExtResource("10_xp_fg")
 
 [node name="Status" parent="."]
 offset_left = 8.0

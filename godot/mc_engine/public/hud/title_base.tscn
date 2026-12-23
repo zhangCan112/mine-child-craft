@@ -107,6 +107,31 @@ offset_right = 100.0
 offset_bottom = 104.0
 text = "Import"
 
+[node name="BtnConfirmYes" type="Button" parent="PanelMain"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 36.0
+offset_right = 100.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.87, 0.22, 0.22, 1)
+text = "确认删掉"
+
+[node name="BtnConfirmNo" type="Button" parent="PanelMain"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 60.0
+offset_right = 100.0
+offset_bottom = 80.0
+text = "先不删"
+
 [node name="PanelNew" type="Control" parent="."]
 visible = false
 anchor_right = 1.0

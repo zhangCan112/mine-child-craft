@@ -4,6 +4,7 @@ signal start_requested(opts: Dictionary)
 
 const _Archive := preload("res://mc_engine/internal/save_archive.gd")
 const _SaveStatus := preload("res://mc_engine/internal/save_status.gd")
+const _CONFIRM_SECONDS := 5.0
 
 var screen_id: StringName = &"title"
 var _selected_slot: int = -1
@@ -11,6 +12,9 @@ var _slot_ids: Array[int] = []
 var _slot_damaged: Array[bool] = []
 var _import_sub: int = -1
 var _starting: bool = false
+var _confirm_slot: int = -1
+var _confirm_gen: int = 0
+var _notice_tint: Color = Color.WHITE
 
 @onready var _panel_main: Control = $PanelMain
 @onready var _notice: Label = $PanelMain/Notice
@@ -20,6 +24,8 @@ var _starting: bool = false
 @onready var _btn_export: Button = $PanelMain/BtnExport
 @onready var _btn_new: Button = $PanelMain/BtnNew
 @onready var _btn_import: Button = $PanelMain/BtnImport
+@onready var _btn_confirm_yes: Button = $PanelMain/BtnConfirmYes
+@onready var _btn_confirm_no: Button = $PanelMain/BtnConfirmNo
 @onready var _panel_new: Control = $PanelNew
 @onready var _seed_edit: LineEdit = $PanelNew/SeedEdit
 @onready var _mode_select: OptionButton = $PanelNew/ModeSelect
@@ -32,6 +38,8 @@ func _ready() -> void:
 	_btn_delete.pressed.connect(_on_delete_selected)
 	_btn_export.pressed.connect(_on_export_selected)
 	$PanelMain/BtnImport.pressed.connect(_on_import_file)
+	_btn_confirm_yes.pressed.connect(_on_confirm_yes)
+	_btn_confirm_no.pressed.connect(_exit_confirm)
 	$PanelNew/BtnCreate.pressed.connect(_on_create_world)
 	$PanelNew/BtnCancel.pressed.connect(_on_cancel_new)
 	_slot_list.item_selected.connect(_on_slot_selected)
@@ -51,12 +59,18 @@ func bind(_model = null) -> void:
 	_refresh()
 
 func unbind() -> void:
+	_exit_confirm()
 	_selected_slot = -1
 	_slot_ids.clear()
 	_slot_damaged.clear()
 	if _import_sub >= 0 and Mc.events != null:
 		Mc.events.off(_import_sub)
 		_import_sub = -1
+
+func _input(event: InputEvent) -> void:
+	if _confirm_slot >= 0 and event.is_action_pressed(&"ui_cancel"):
+		_exit_confirm()
+		get_viewport().set_input_as_handled()
 
 func _refresh() -> void:
 	if _slot_list == null:
@@ -86,6 +100,8 @@ func _refresh() -> void:
 		_notice.text = _notice_text()
 
 func _notice_text() -> String:
+	if _confirm_slot >= 0:
+		return "世界 %d 删掉就找不回来了！" % _confirm_slot
 	if _is_damaged(_selected_slot):
 		return _SaveStatus.enter_failed_text()
 	if not Mc.save.persistence_reliable:
@@ -116,6 +132,7 @@ func _resolve_selection() -> void:
 func _on_slot_selected(idx: int) -> void:
 	if idx >= 0 and idx < _slot_ids.size():
 		_selected_slot = _slot_ids[idx]
+	_exit_confirm()
 	_update_buttons()
 	_notice.text = _notice_text()
 
@@ -166,8 +183,42 @@ func _on_delete_selected() -> void:
 	_resolve_selection()
 	if _selected_slot < 0:
 		return
-	Mc.save.delete(_selected_slot)
+	_confirm_slot = _selected_slot
+	_confirm_gen += 1
+	_notice_tint = _notice.modulate
+	_notice.modulate = _btn_confirm_yes.get_theme_color("font_color")
+	_set_confirm_visible(true)
+	_notice.text = _notice_text()
+	_btn_confirm_no.grab_focus()
+	get_tree().create_timer(_CONFIRM_SECONDS).timeout.connect(_on_confirm_timeout.bind(_confirm_gen))
+
+func _exit_confirm() -> void:
+	if _confirm_slot < 0:
+		return
+	_confirm_slot = -1
+	_confirm_gen += 1
+	_notice.modulate = _notice_tint
+	_set_confirm_visible(false)
+	_notice.text = _notice_text()
+	if not _btn_delete.disabled:
+		_btn_delete.grab_focus()
+
+func _set_confirm_visible(on: bool) -> void:
+	for b: Button in [_btn_play, _btn_new, _btn_delete, _btn_export, _btn_import]:
+		b.visible = not on
+	_btn_confirm_yes.visible = on
+	_btn_confirm_no.visible = on
+
+func _on_confirm_timeout(gen: int) -> void:
+	if gen == _confirm_gen:
+		_exit_confirm()
+
+func _on_confirm_yes() -> void:
+	if _confirm_slot < 0:
+		return
+	Mc.save.delete(_confirm_slot)
 	_selected_slot = -1
+	_exit_confirm()
 	_refresh()
 
 func _on_export_selected() -> void:

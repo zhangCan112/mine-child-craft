@@ -51,6 +51,7 @@ const _BOSSBAR_H := 5
 const _BOSSBAR_Y := 12
 const _BAR_H := 2
 const _DUR_INSET := 3
+const _PIP_Y := 5
 
 static func gui_scale(window: Vector2i, forced: int) -> int:
 	if forced >= 1 and forced <= SCALE_MANUAL_MAX:
@@ -255,6 +256,14 @@ static func touch_durability_rect(c: Vector2, slot: int) -> Rect2:
 	var ic := touch_icon_rect(c, slot)
 	return Rect2(ic.position.x + _ICON_IN_SLOT, ic.end.y - _BAR_H - 1.0,
 		ic.size.x - _ICON_IN_SLOT * 2, _BAR_H + 1.0)
+
+static func absorption_pip_rect(c: Vector2, i: int) -> Rect2:
+	var h := heart_rect(c, i)
+	return Rect2(h.position + Vector2(0, _PIP_Y), Vector2(_PIECE, _BAR_H))
+
+static func touch_absorption_pip_rect(c: Vector2, i: int) -> Rect2:
+	var h := touch_heart_rect(c, i)
+	return Rect2(h.position + Vector2(0, _PIP_Y), Vector2(_PIECE, _BAR_H))
 
 static func bossbar_rect(c: Vector2) -> Rect2:
 	return Rect2(c.x / 2.0 - 91.0, _BOSSBAR_Y, _HOTBAR_W, _BOSSBAR_H)

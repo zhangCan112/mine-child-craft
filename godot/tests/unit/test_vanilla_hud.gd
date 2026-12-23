@@ -106,7 +106,7 @@ func test_trade_skin_offer_rows_have_content_children() -> void:
 	var title := node.get_node_or_null("Title") as Control
 	assert_not_null(title, "标题节点")
 	if title != null:
-		assert_eq(Rect2(title.position, title.size), Rect2(8, 1, 244, 17), "标题 rect (8,1) 244×17")
+		assert_eq(Rect2(title.position, title.size), Rect2(8, 1, 110, 17), "标题 rect (8,1) 110×17（右段让给等级条）")
 	var status := node.get_node_or_null("Status") as Control
 	assert_not_null(status, "状态行节点")
 	if status != null:
@@ -152,6 +152,47 @@ func test_menu_big_title_rects_fit_line_height() -> void:
 			var btn := node.get_node(c[4]) as Button
 			assert_eq(btn.get_theme_font("font"), ft, "%s 按钮用 font_text" % c[0].get_file())
 			assert_eq(btn.get_theme_font_size("font_size"), 12, "%s 按钮 12px" % c[0].get_file())
+		node.queue_free()
+
+func test_title_delete_confirm_buttons_match_spec_rects() -> void:
+	var cases: Array = [
+		["res://packs/vanilla/hud/java_desktop/title.tscn", Rect2(-100, 44, 200, 20), Rect2(-100, 68, 200, 20), 12, 12],
+		["res://packs/vanilla/hud/bedrock_touch/title.tscn", Rect2(-128, 22, 82, 48), Rect2(-41, 22, 82, 48), 12, 10],
+	]
+	for c: Array in cases:
+		var node: Control = (load(c[0]) as PackedScene).instantiate()
+		add_child_autofree(node)
+		var tag: String = String(c[0]).get_base_dir().get_file()
+		var holder := node.get_node("PanelMain") as Control
+		var yes := node.get_node_or_null("PanelMain/BtnConfirmYes") as Button
+		var no := node.get_node_or_null("PanelMain/BtnConfirmNo") as Button
+		assert_not_null(yes, "%s 有确认钮" % tag)
+		assert_not_null(no, "%s 有取消钮" % tag)
+		if yes == null or no == null:
+			continue
+		assert_false(yes.visible, "%s 确认钮缺省隐藏" % tag)
+		assert_false(no.visible, "%s 取消钮缺省隐藏" % tag)
+		var origin: Vector2 = holder.position + holder.size * 0.5
+		var r_yes := Rect2(yes.position - origin, yes.size)
+		var r_no := Rect2(no.position - origin, no.size)
+		var ref := node.get_node("PanelMain/BtnDelete") as Button
+		var ref_no := node.get_node("PanelMain/BtnExport") as Button
+		assert_eq(r_yes.position, (c[1] as Rect2).position, "%s 确认钮落在 Delete 原槽位左上角" % tag)
+		assert_eq(r_no.position, (c[2] as Rect2).position, "%s 取消钮落在 Export 原槽位左上角" % tag)
+		assert_eq(r_yes.size.x, (c[1] as Rect2).size.x, "%s 确认钮宽" % tag)
+		assert_eq(r_no.size.x, (c[2] as Rect2).size.x, "%s 取消钮宽" % tag)
+		assert_eq(r_yes, Rect2(ref.position - origin, ref.size), "%s 确认钮与 Delete 同槽位同矩形" % tag)
+		assert_eq(r_no, Rect2(ref_no.position - origin, ref_no.size), "%s 取消钮与 Export 同槽位同矩形" % tag)
+		assert_eq(yes.get_theme_font_size("font_size"), c[3], "%s 确认钮字号" % tag)
+		assert_eq(no.get_theme_font_size("font_size"), c[4], "%s 取消钮字号" % tag)
+		assert_eq(yes.get_theme_font("font"), ref.get_theme_font("font"), "%s 确认钮字体同现役按钮" % tag)
+		assert_eq(no.get_theme_font("font"), ref.get_theme_font("font"), "%s 取消钮字体同现役按钮" % tag)
+		for other_path: String in ["PanelMain/Notice", "PanelMain/SlotList"]:
+			var other := node.get_node(other_path) as Control
+			var r_other := Rect2(other.position - origin, other.size)
+			assert_false(r_yes.intersects(r_other), "%s 确认钮不压 %s" % [tag, other_path])
+			assert_false(r_no.intersects(r_other), "%s 取消钮不压 %s" % [tag, other_path])
+		assert_false(r_yes.intersects(r_no), "%s 确认钮与取消钮不叠" % tag)
 		node.queue_free()
 
 func test_death_cause_layout_orders_title_cause_score_buttons() -> void:
