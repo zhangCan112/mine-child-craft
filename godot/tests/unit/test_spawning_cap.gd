@@ -156,22 +156,23 @@ func test_burn() -> void:
 	await SF.settle(self)
 	print("SPAWNING|canopy sky_head=%d" % Mc.world.get_sky_light(head))
 	assert_lt(Mc.world.get_sky_light(head), 12, "树冠下天光 < 12")
-	await SF.FX.push_ticks(self, 40)
+	var zanchor: Vector3 = z.global_position
+	await _held_ticks(40, z, zanchor)
 	assert_false(bool(z.data.get("burning", false)), "天光 < 12 不烧")
 	assert_almost_eq(z.health, 18.0, 0.01, "阴影内不再扣血")
 	var feet := Vector3i(_Topo.floor_pos(z.global_position))
 	var water := Mc.blocks.state(&"minecraft:water")
 	Mc.world.edit(feet, water, &"pack")
 	Mc.world.edit(feet + Vector3i(0, 1, 0), water, &"pack")
-	await SF.settle(self)
-	await SF.FX.push_ticks(self, 40)
+	await _held_settle(z, zanchor)
+	await _held_ticks(40, z, zanchor)
 	assert_false(bool(z.data.get("burning", false)), "脚格 / 身格水不烧")
 	var head2 := Vector3i(_Topo.floor_pos(z.global_position)) + Vector3i(0, 2, 0)
 	for ly in range(1, 5):
 		for dx in range(-5, 6):
 			for dz in range(-5, 6):
 				Mc.world.edit(head2 + Vector3i(dx, ly, dz), McBlockState.new(), &"pack")
-	await SF.settle(self)
+	await _held_settle(z, zanchor)
 	var zfeet := Vector3i(_Topo.floor_pos(z.global_position))
 	for dy in range(2):
 		for dx in range(-2, 3):
@@ -180,18 +181,35 @@ func test_burn() -> void:
 				var wst := Mc.world.get_block(wp)
 				if wst != null and wst.def() != null and wst.def().is_fluid:
 					Mc.world.edit(wp, McBlockState.new(), &"pack")
-	await SF.settle(self)
-	await SF.FX.push_ticks(self, 2)
+	await _held_settle(z, zanchor)
+	await _held_ticks(2, z, zanchor)
 	assert_true(bool(z.data.get("burning", false)), "拆棚后白天恢复燃烧（天光 15）")
 	Mc.clock.set_time_of_day(12542)
-	await SF.settle(self)
-	await SF.FX.push_ticks(self, 2)
+	await _held_settle(z, zanchor)
+	await _held_ticks(2, z, zanchor)
 	var sky12542 := Mc.world.get_sky_light(head2 + Vector3i(0, 1, 0))
 	print("SPAWNING|sky12542=%d burning=%s" % [sky12542, str(z.data.get("burning", false))])
 	Mc.clock.set_time_of_day(12600)
-	await SF.settle(self)
-	await SF.FX.push_ticks(self, 2)
+	await _held_settle(z, zanchor)
+	await _held_ticks(2, z, zanchor)
 	assert_false(bool(z.data.get("burning", false)), "傍晚 12600（有效天光 ≤ 11）停燃")
+
+func _hold(z: McEntity, anchor: Vector3) -> void:
+	z.teleport(anchor)
+	z.set("_v", Vector3.ZERO)
+	z.velocity = Vector3.ZERO
+
+func _held_ticks(n: int, z: McEntity, anchor: Vector3) -> void:
+	for i in range(n):
+		await SF.FX.push_ticks(self, 1)
+		_hold(z, anchor)
+
+func _held_settle(z: McEntity, anchor: Vector3) -> void:
+	for i in range(6):
+		await get_tree().physics_frame
+		_hold(z, anchor)
+	await get_tree().process_frame
+	_hold(z, anchor)
 
 func _ticks(n: int) -> void:
 	var target := Mc.clock.tick_count + n

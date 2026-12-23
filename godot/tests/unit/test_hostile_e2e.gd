@@ -123,8 +123,11 @@ func _e2e(id: StringName, special := "") -> void:
 			break
 		_rehome(e, p)
 		p.set("_last_attack_tick", int(Mc.clock.tick_count) - 10000)
+		var anchor := p.global_position
 		await get_tree().physics_frame
+		p.teleport(anchor)
 		await get_tree().physics_frame
+		p.teleport(anchor)
 		p.attack()
 		if p.health > 0.0 and p.health <= 12.0:
 			p.heal(20.0 - p.health)
