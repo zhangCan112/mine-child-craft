@@ -2186,7 +2186,7 @@ interface: static `lut_texture` / `lut_ensure` / `lut_key` / `lut_slot` / `lut_s
 
 ### `godot/mc_engine/internal/streamer.gd`（每区段着色）
 
-职责：`_section_biome_tint(c, sy)` 为每个待网格化的区段算一份着色：窗口 = 该区块 4×4 群系格向外扩 `biome_blend_radius`（钳 0–4）格，经 `biome_blend.for_window_cells` 枚举，草 / 叶 / 水三个通道各自对有该通道的群系求平均；`biome_colors` 为空表时返回空字典（不着色）。结果挂在网格结果的 `biome_tint` 上，提交时由 `chunk_view.sync_section` 写进查找表。天空色用同一个窗口函数（见 `mc_world.gd`）。
+职责：`_section_biome_tint(c, sy)` 为每个待网格化的区段算一份着色：窗口 = 该区块 4×4 群系格向外扩 `biome_blend_radius`（钳 0–4）格，经 `biome_blend.for_window_cells` 枚举，草 / 叶 / 水三个通道各自对有该通道的群系求平均；`biome_colors` 为空表时返回空字典（不着色）。只有网格里带草 / 叶 / 水着色顶点的区段才挂 `biome_tint`（顶点色 alpha 在 0 到 0.5 之间，即着色器会查表的这三类面；流送器 `_has_tint` 判定，调色板里没有这三类着色方块的区段连群系色都不算，`_tint_possible` 判定），提交时由 `chunk_view.sync_section` 写进查找表。纯石头的洞穴这类区段不占查找表槽：视距 12（暂停菜单滑条上限）实测有可见面的区段约 5700 个，多过 4096 槽，其中含着色顶点的只有约 860 个。天空色用同一个窗口函数（见 `mc_world.gd`）。
 
 依赖: `internal/biome_blend.gd`、`internal/rule_defaults.gd`。
 
@@ -2200,7 +2200,7 @@ interface: static `lut_texture` / `lut_ensure` / `lut_key` / `lut_slot` / `lut_s
 
 ### `godot/mc_engine/internal/weather.gd`
 
-职责：降水类型按群系——`precip_kind_at(pos)` 查相机所在位置的群系，再查 `rule` 键 `biome_precipitation`（`rain` / `snow` / `none`，缺省 `rain`），雪原下雪、沙漠与热带草原无降水；雨与雪各自读 `rain_fall_speed / rain_gravity` 与 `snow_fall_speed / snow_gravity`，粒子寿命 = 穿过 `precip_fall_height` 的下落时间（匀加速公式；高度 ≤ 0 按 16 格），下落时间 ≤ 0（零包缺省全 0）时不显示降水，也不把寿命写成 0。雨丝 1/32 × 3/4 格淡蓝半透明，雪花是小方片、纯白、带 8° 散布。降水节点跟随相机，只在相机所在柱体透天时可见。`_strike_at` 之后 `_ignite`：按 `lightning_fire_chance` 在落点格放 `lightning_fire_block`（需 gamerule `doFireTick`，落点须为空气或可替换方块）。`precip_kind_now()` 与 `_camera_pos()` 是静态函数，音频的雨声循环据此决定是否播放。
+职责：降水类型按群系——`precip_kind_at(pos)` 查相机所在位置的群系，再查 `rule` 键 `biome_precipitation`（`rain` / `snow` / `none`，缺省 `rain`），雪原下雪、沙漠与热带草原无降水；雨与雪各自读 `rain_fall_speed / rain_gravity` 与 `snow_fall_speed / snow_gravity`，粒子寿命 = 穿过 `precip_fall_height` 的下落时间（匀加速公式；高度 ≤ 0 按 16 格），下落时间 ≤ 0（零包缺省全 0）时不显示降水，也不把寿命写成 0。雨丝 1/32 × 3/4 格淡蓝半透明，雪花是小方片、纯白、带 8° 散布。降水节点跟随相机。相机所在柱体透天时用盒形发射；被遮住（树下、屋内）时改用逐列发射点：半径内每个已加载的列，从相机高度往上扫一段，没有遮挡的列各出一个点（x、z 带 ±0.25 格、y 带 ±1 格的确定性抖动），写进 `emission_point_texture`，`emission_shape` 设为 `EMISSION_SHAPE_POINTS`，`emission_shape_scale` 取 `(2 × rain_radius, 2, 2 × rain_radius)`、`emission_shape_offset` 取 `(-rain_radius, -1, -rain_radius)`，贴图颜色 = 相对节点的偏移除以 scale 再加 0.5。这样写是因为引擎点状发射的局部位置等于贴图颜色乘 `emission_shape_scale` 再加 `emission_shape_offset`（v4.7.2 实测，没有居中那一步）。一个露天列都没有时（深洞、密闭房间）不显示。逐列查询按列缓存，`block_edited` 只清被编辑的那一列。`_strike_at` 之后 `_ignite`：按 `lightning_fire_chance` 在落点格放 `lightning_fire_block`（需 gamerule `doFireTick`，落点须为空气或可替换方块）。`precip_kind_now()` 与 `_camera_pos()` 是静态函数，音频的雨声循环据此决定是否播放。
 
 interface: `tick` / `reset` / `attach_rain` / `snapshot` / `restore` / `force_state` / `precip_kind`；static `precip_kind_at` / `precip_kind_now` / `sky_mult` / `_camera_pos` / `_fall_time`；static var `current`（无 `class_name`）
 
