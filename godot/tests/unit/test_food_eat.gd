@@ -247,8 +247,10 @@ func test_creative_food_eats_without_consuming() -> void:
 	Input.action_press(&"mc_use")
 	var peak := 0
 	var finished := false
-	for i in range(40):
-		await _ticks(1)
+	var frames := 0
+	while frames < 400 and not finished:
+		await get_tree().physics_frame
+		frames += 1
 		var left := int(p.get("_eat_left"))
 		peak = maxi(peak, left)
 		if peak > 0 and left == 0:
