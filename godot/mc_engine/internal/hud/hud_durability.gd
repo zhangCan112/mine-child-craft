@@ -2,6 +2,7 @@ extends "res://mc_engine/internal/hud/hud_resident.gd"
 
 var _bar: ColorRect = null
 var _ratio: float = 1.0
+var _damage_sub: int = -1
 
 static func damaged(stack: McStack) -> bool:
 	if stack == null or stack.is_empty() or not Mc.items.has(stack.item_id):
@@ -21,6 +22,18 @@ func _build() -> void:
 	_bar = _tint(Color(0, 0, 0, 0))
 	add_child(_bar)
 	visible = false
+	if Mc.events != null:
+		_damage_sub = Mc.events.on(&"item_damaged", _on_item_damaged)
+
+func _exit_tree() -> void:
+	if _damage_sub >= 0 and Mc.events != null:
+		Mc.events.off(_damage_sub)
+		_damage_sub = -1
+
+func _on_item_damaged(player, _stack, _damage) -> void:
+	if _player == null or not is_instance_valid(_player) or player != _player:
+		return
+	_refresh()
 
 func _refresh(_p: Variant = null) -> void:
 	if _player == null:

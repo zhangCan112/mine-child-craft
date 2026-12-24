@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://addons/wyvernbox/view_extra/item_stack_view.gd" id="1_view"]
+[ext_resource type="Script" path="res://mc_engine/internal/hud/item_stack_view_mc.gd" id="1_view"]
 
 [sub_resource type="LabelSettings" id="ls_count"]
 font_size = 8

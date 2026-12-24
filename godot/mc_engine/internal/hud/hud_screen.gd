@@ -277,13 +277,25 @@ func _format_tooltip(stack: McStack) -> String:
 	var lines: Array[String] = [title]
 	var pot := String(stack.data.get("potion", ""))
 	if not pot.is_empty():
-		lines.append(pot)
+		lines.append(_potion_name(stack, pot))
 	for key: String in ["enchants", "stored_enchants"]:
 		var ev: Variant = stack.data.get(key, null)
 		if ev is Dictionary:
 			for k_v: Variant in (ev as Dictionary).keys():
 				lines.append("%s %d" % [String(k_v), int((ev as Dictionary)[k_v])])
 	return "\n".join(lines)
+
+static func _potion_name(stack: McStack, pot: String) -> String:
+	var path := String(stack.item_id).get_slice(":", 1)
+	var key := "item.minecraft.%s.effect.%s" % [path, pot]
+	var text: String = TranslationServer.translate(key)
+	if not text.is_empty() and text != key:
+		return text
+	key = "item.minecraft.potion.effect.%s" % pot
+	text = TranslationServer.translate(key)
+	if not text.is_empty() and text != key:
+		return text
+	return pot
 
 func _show_tooltip(stack: McStack, pos: Vector2) -> void:
 	if stack == null or stack.is_empty():
