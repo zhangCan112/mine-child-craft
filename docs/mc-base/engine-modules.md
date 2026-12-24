@@ -370,6 +370,7 @@ hud_crafting.gd — internal
   2026-12-22：unbind 发现结算还排着队（_consume_queued）就先同步 _consume 再退料；_consume 开头「没排队就返回」，保证只结算一次
 
   2026-12-24：结果格记「未付数量」_owed，数量一降就排结算（_on_result_changed）——部分取走也扣料；结算后余量留在结果格（已付料，取走不再扣），取空后补下一次预览；unbind 返回放不下的已付料余量（由 hud_screen.unbind 丢在玩家脚下）；右键拆半不是入口（结果格不可放回，整组一起拿走）；结算看结果格终态（4a1c345c）——仍有整组预览（背包满时 Shift 转移失败、插件把整组放回）就不扣料，不足整组才结算
+  2026-12-24（道具体检第二批）：容器返还——合成前按 `rule("craft_container_items")` 记下合成格里用掉要留容器的物品（`_containers_of`），`_consume` / `craft_all`（Shift 转）/ `craft_one_to_player` 消耗材料后按合成次数往玩家背包返还容器（`_return_containers`；vanilla 蜂蜜瓶 → 玻璃瓶、三种桶 → 空桶），放不下的经 `_spill` 生成 `mc:item` 丢在玩家脚边（`thrown = false`）；零包或表里没有的物品不返还
 
 interface: setup(craft_inv, width, result_inv, player_inventory) · unbind() -> McStack（无 class_name，仅 preload）
 
@@ -582,7 +583,7 @@ _layout 随根视口尺寸与设置变更重算
 
 hud_screen.gd — internal
 
-职责：库存基场景骨架脚本——bind(model) 建镜像桥 + pull、unbind() 光标栈回包 / 合成临时库存回收 / 断桥（票 W3-01 契约 4）。2026-12-22：unbind 只退合成格 `_craft`，结果格 `_result` 是预览，不再当物品发给玩家；触屏长按在按下时把收事件的控件（格子视图，没有就是视图本身）的局部坐标转成全局坐标再查格子，拖动判定用同一变换（存变换值，不存控件引用），提示位置用屏内坐标。2026-12-24：unbind 接住 `hud_crafting.unbind()` 返回的、背包放不下的已付料余量，交给 `_drop_at_player(leftover, false)` 丢在玩家脚下；`_format_tooltip` 的药水效果名改走已有译键 `item.minecraft.<药水 id>.effect.<效果>`（附魔名仍是原始 id，见待修清单 F19）
+职责：库存基场景骨架脚本——bind(model) 建镜像桥 + pull、unbind() 光标栈回包 / 合成临时库存回收 / 断桥（票 W3-01 契约 4）。2026-12-22：unbind 只退合成格 `_craft`，结果格 `_result` 是预览，不再当物品发给玩家；触屏长按在按下时把收事件的控件（格子视图，没有就是视图本身）的局部坐标转成全局坐标再查格子，拖动判定用同一变换（存变换值，不存控件引用），提示位置用屏内坐标。2026-12-24：unbind 接住 `hud_crafting.unbind()` 返回的、背包放不下的已付料余量，交给 `_drop_at_player(leftover, false)` 丢在玩家脚下；`_format_tooltip` 的药水效果名改走已有译键 `item.minecraft.<药水 id>.effect.<效果>`；附魔名同日第二批改走 `enchantment.minecraft.<附魔 id>`（静态助手 `_enchant_name`，译键查不到或 TranslationServer 回键就回退原 id），语言烘焙把这一前缀收进 zh_cn.po
 
 interface: screen_id · bind(model: McPlayer | McInventory | null) · unbind()（无 class_name）
 
@@ -1377,7 +1378,7 @@ mc_player.gd — public
 
 死亡闭环：_dead 门 + death_penalty 掉落/XP + request_respawn 复活 + creative 不受伤（W6-02）；死亡当刻下车并清空拉弓进度，创造模式 `_hurt_stack` 直接返回（工具不磨损）；静态水 + swim 疲劳（W6-03）；按下沿锁存 + 实体射线排除方块层（W6-04）；近战实装（W8-03）：attack() 冷却 f² + 暴击 + 疾跑击退加成 + 疲劳 attack + 工具命中扣 data.damage，damage() 无敌帧补差不重置计时（V#24），切换快捷栏重置 _last_attack_tick；票 R3-02 C2：可从 mc_player.tscn 实例化（_ready 场景子节点优先，缺则补建，与 McPlayer.new() 结果一致）
 
-  2026-12-24：进食门禁——饥饿未满、创造模式或物品在 `rule("always_edible_items")` 里都能开吃（vanilla 金苹果、蜂蜜瓶）；吃完栈空时生存模式把 `rule("food_container_items")` 表里的容器放进原格（蘑菇煲 → 碗、蜂蜜瓶 → 玻璃瓶），栈未空时容器进背包、放不下丢脚边，创造模式不消耗也不给容器；受击护甲磨损跳过 `rule("elytra_item")` 指定的物品（鞘翅只因滑翔损耗，滑翔损耗尚未实现，见待修清单 C27）
+  2026-12-24：进食门禁——饥饿未满、创造模式或物品在 `rule("always_edible_items")` 里都能开吃（vanilla 金苹果、蜂蜜瓶）；吃完栈空时生存模式把 `rule("food_container_items")` 表里的容器放进原格（蘑菇煲 → 碗、蜂蜜瓶 → 玻璃瓶），栈未空时容器进背包、放不下丢脚边，创造模式不消耗也不给容器；受击护甲磨损跳过 `rule("elytra_item")` 指定的物品（鞘翅只因滑翔损耗——同日第二批起 `_glide_tick` 每 `rule("elytra_glide_wear_ticks")` 刻对胸甲位扣 `rule("elytra_glide_wear")` 点，走 `_hurt_stack`；`_glider_usable` 是 `_can_glide` 与扣耐久共用的判定：耐久只剩 1 点后不再损耗、也不能再起滑）。同日第二批另两处：`_eat_tick` 的进食刻数先查 `rule("eat_ticks_items")`（物品 id → 刻数），查不到才用 `eat_ticks`（vanilla 蜂蜜瓶 40 刻）；`_try_use` 在 use_item 钩子没消费、放块之前先调 `_equip_held`——物品 `tool.type == "armor"` 时按 `tool.slot`（helmet / chestplate / leggings / boots）找盔甲格，格空才穿一件，穿上了本次右键到此为止，格已占照旧往下走放块
 
 interface: health/hunger/air/saturation/exhaustion/xp_level/xp_points/selected_slot/inventory/pose · damage/heal/feed/add_xp/look_target/attack/teleport/eye_pos/knockback/request_respawn · died/respawned/stats_changed
 
@@ -2122,7 +2123,7 @@ interface: `is_brewing` / `on_edit` / `watch` / `unwatch` / `wake` / `tick` / `c
 
 ### `godot/mc_engine/internal/hud/hud_enchanting.gd`
 
-职责：附魔台屏幕（`screen_id = &"enchanting"`）——继承 `hud_screen.gd`，统计周围书架数（0–15，走 `enchant_bookshelf_tag`），驱动 `enchant_engine.gd` 3 档附魔预览、青金石槽过滤（走 `enchant_lapis_item`）与扣级执行；关屏安全回包。
+职责：附魔台屏幕（`screen_id = &"enchanting"`）——继承 `hud_screen.gd`，统计周围书架数（0–15，走 `enchant_bookshelf_tag`），驱动 `enchant_engine.gd` 3 档附魔预览、青金石槽过滤（走 `enchant_lapis_item`）与扣级执行；关屏安全回包。2026-12-24（道具体检第二批）：报价按钮上的附魔名改走 `hud_screen._enchant_name`（译键 `enchantment.minecraft.<id>`，查不到回退原 id）；等级仍写成阿拉伯数字（「锋利 3」），不是罗马数字。
 
 ### `godot/mc_engine/internal/hud/hud_anvil.gd`
 
@@ -2472,7 +2473,7 @@ interface: `bind(player)`；子类实现 `_build` / `_wire` / `_layout` / `_refr
 - **副手槽** `hud_offhand`：`McPlayer._OFFHAND` 那一格的只读图标加数量（导出 `tex_frame`）。
 - **攻击冷却条** `hud_attack`：准星下方的细条，每刻按「距上次攻击的刻数 ÷ 周期」取比例（与 `_Combat.cooldown_mult` 同一条曲线：`u = (刻数 + bias) ÷ 周期`，比例 = `clamp(min + u² × span)`；周期 = 20 ÷ 攻击速度，速度取手持物品的 `tool.attack_speed`，否则 `hand_attack_speed`），蓄满即隐藏。手持物品没换就不重查物品定义；`attack_cooldown` 表没换对象就不重新取 `min / bias / span`；比例与可见性没变就不写控件。
 - **状态效果** `hud_effects`：`get_effects()` 按 id 排序，每个效果一枚徽章（底框 + 按效果 id 的图标 + 右下角的等级罗马数字）。图标取皮肤填的导出表 `icons`（效果 id → `Texture2D`；键按 `StringName` 与 `String` 各查一次）：查到就画图标、不叠色块，查不到回落成色块，颜色取 `status_effects.<id>.color`，没有登记的效果按 id 散列从回退色板取色——引擎不认得任何效果 id，图标是包的内容，零包下照样是色块。剩余时长画成自上而下的暗色遮罩（每个效果记住本次出现过的最长时长作分母）；桌面皮肤在徽章左侧列出名字与剩余时间（`hud_text.effect_name`），触屏皮肤按画布宽度折成多行。刷新按需（性能）：`stats_changed` 时效果集合没变就沿用上次的顺序，徽章的身份（图标 / 色块 / 等级）只在 id、等级或 `status_effects` 表换了对象时重写，显示数量没变就只重排时间轮、不重排布局；每刻只核对登记在 60 格时间轮上的徽章——文字按秒变（每 20 刻一次）、遮罩按整像素变（原版同样按像素行画计时条），两者的下一次变化时刻直接算出来登记，其余刻一次比较即返回；名字译文、秒数字符串与颜色按 id 缓存（译文随 `NOTIFICATION_TRANSLATION_CHANGED` 失效），布局写入先与上次比对。徽章的等级与文字标签用 `Label.new()` 加上原型节点的 `LabelSettings`（`Label.duplicate()` 每枚约 43 µs，新建约 6 µs）。
-- **工具耐久条** `hud_durability`：选中快捷栏那一格底部的细条，比例 = 1 − damage ÷ max_damage，只在物品受损时显示。2026-12-24：改订 `item_damaged` 事件（按玩家过滤，离树时退订），磨损后条宽当刻跟随；仍只画选中的快捷栏格、色带黄到红（待修清单 F20）。
+- **工具耐久条** `hud_durability`：快捷栏每一格底部的细条，比例 = 1 − damage ÷ max_damage，只在物品受损时显示。2026-12-24：改订 `item_damaged` 事件（按玩家过滤，离树时退订），磨损后条宽当刻跟随。同日第二批（待修清单 F20）：9 格全画——每格一条黑色底轨加一条彩色填充，色带由比例定（`bar_color`：满绿到空红，HSV 色相 = 比例 ÷ 3）；画法收成静态助手 `damaged_data` / `ratio_data` / `bar_color` / `bar_size` / `style_bar`，背包与容器屏的格子视图 `item_stack_view_mc` 复用同一套。
 - **Boss / 袭击血条** `hud_bossbar`：离玩家最近、id 在 `rule` 键 `bosses` 各子表 `def` 里的活实体优先，显示名字与 `health ÷ max_health`（`max_health_of` 先看实体数据里的 `max_health`）；没有 Boss 而有带 `data.raider` 的活实体时改显示袭击，条的比例 = 剩余数量 ÷ 本轮出现过的最大数量。已释放或已排队释放的实体跳过。候选追踪（性能）：`Mc.entities` 有子节点进出时才重扫全表，只记住 Boss 与带 `data.raider` 的实体；每刻把候选实体的血量与上次选取时的血量快照比较，全部没变就返回，有变化才重新选取与重算；同时记着两个以上 Boss 时因为要按距离选最近的，才每刻重算。标题只在换人或换模式时重算（名字译文缓存，随翻译变化失效），血条长度只在比例变化时写。
 - **受伤 / 着火 / 冻伤反馈** `hud_feedback`：三层全屏色块（不接收鼠标）。`stats_changed` 里生命值比上次低 → 红闪 `hud_hurt_flash_ticks` 刻，透明度随剩余刻数衰减；`_fire_ticks > 0` 时橙色覆盖；`_snow_ticks > 0` 时蓝色覆盖，透明度随 `_snow_ticks ÷ freeze_ticks` 加深；`respawned` 重置基线。着火刻数、冻伤刻数、剩余红闪刻数、红闪时长规则与玩家对象都没变就不重算（性能），`freeze_ticks` 只在冻伤时读。
 
@@ -2494,7 +2495,7 @@ interface: `profession` / `level` / `offers` / `trade_index`（无 `class_name`�
 
 ### `godot/mc_engine/internal/hud/hud_creative.gd`（创造模式物品目录屏）
 
-职责：基场景 `public/hud/creative_base.tscn`（`screen_id = creative`），`bind` 的 model 是玩家。目录 = 带隐式标签 `mc:all_items` 的全部物品（`McItems.register` 每注册一件物品就把它加进这个标签），按 id 字典序排列（先转成 `String` 再排序：`Array[StringName].sort()` 不按字典序），整张目录缓存、标签成员数变化时重建；`Filter` 输入框按 id 或显示名过滤（显示名走 `hud_text.item_name`，中文可搜）。桌面 9 列 × 4 行、每格 18 px；触屏 5 列 × 2 行、每格 48 px。点一格 = 往背包加一组（`max_stack`），放不下时提示「背包已满」。`Prev` / `Next` 翻页，标题带页码。格子按钮建满一页后复用（性能）：翻页与过滤只改图标、提示与可用态，多出来的格子隐藏，不在每次重建时释放再复制。
+职责：基场景 `public/hud/creative_base.tscn`（`screen_id = creative`），`bind` 的 model 是玩家。目录 = 带隐式标签 `mc:all_items` 的全部物品（`McItems.register` 每注册一件物品就把它加进这个标签），按 id 字典序排列（先转成 `String` 再排序：`Array[StringName].sort()` 不按字典序），整张目录缓存、标签成员数变化时重建；`Filter` 输入框按 id 或显示名过滤（显示名走 `hud_text.item_name`，中文可搜）。桌面 9 列 × 4 行、每格 18 px；触屏 5 列 × 1 行、每格 48 px（2026-12-24 道具体检第二批起，原 5 × 2——皮肤 `packs/vanilla/hud/bedrock_touch/creative.tscn` 补上搜索框、页码与 Main / Hotbar 两行后放不下两行目录；触屏标题只写页码，不带「创造模式物品目录」）。点一格 = 往背包加一组（`max_stack`），放不下时提示「背包已满」。`Prev` / `Next` 翻页，标题带页码。格子按钮建满一页后复用（性能）：翻页与过滤只改图标、提示与可用态，多出来的格子隐藏，不在每次重建时释放再复制。
 
 interface: `page_size` / `page_count` / `catalog` / `page_items` / `turn_page` / `set_filter` / `give`（无 `class_name`）
 
@@ -3467,12 +3468,102 @@ interface: `update_stack(new_stack, unit_size, show_background = true)`，签名
 
 ### 测试资产
 
-`tests/unit/test_recipe_sweep.gd`（4 例，vanilla）：每条有形配方（184 条）按自己的材料在 3×3、镜像、2×2 与标签成员逐个替换下都命中自己；每条无形配方（65 条）按顺序、逆序、贴角与标签成员替换都命中自己；每条熔炼配方的输入与每个燃料标签成员逐个可解析（煤可燃、石头不可燃）；配方产物数量在 1 到堆叠上限之间。`tests/unit/test_brewing_use_path.gd`（3 例）：玻璃瓶对满格水源走真实 use 路径装到水瓶（对岩浆不产瓶、空瓶不扣）、酿出的带 `splash` 标记的 `minecraft:potion` 右键投出 1 个喷溅实体并带效果载荷、不进入饮用进度也不返还空瓶。`tests/unit/test_item_display.gd`（6 例）：耐久条订阅 `item_damaged` 后条宽跟随磨损新比例（别的玩家事件不刷新、离树退订）、栈视图图标按格宽 / 18 缩放（18 / 28 / 32）、触屏背包热栏 28 格图标缩放、药水提示框走已有译文（未知 id 原样显示不露译键）。`tests/unit/test_item_drop_visual.gd`（4 例）：十字渲染方块（火把 / 树苗 / 菊 / 小麦种子等）掉落物是物品图标精灵且没有方块网格；立方体方块与非立方有 side 的方块仍是图集方块；非方块掉落物仍是图标精灵。
+`tests/unit/test_recipe_sweep.gd`（首批 4 例，第二批加 2 例，vanilla；下列条数为第二批后的现值）：每条有形配方（189 条）按自己的材料在 3×3、镜像、2×2 与标签成员逐个替换下都命中自己；每条无形配方（72 条）按顺序、逆序、贴角与标签成员替换都命中自己；每条熔炼配方的输入与每个燃料标签成员逐个可解析（煤可燃、石头不可燃）；配方产物数量在 1 到堆叠上限之间。`tests/unit/test_brewing_use_path.gd`（3 例）：玻璃瓶对满格水源走真实 use 路径装到水瓶（对岩浆不产瓶、空瓶不扣）、酿出的带 `splash` 标记的 `minecraft:potion` 右键投出 1 个喷溅实体并带效果载荷、不进入饮用进度也不返还空瓶。`tests/unit/test_item_display.gd`（首批 6 例，第二批加附魔译名 2 例后 8 例）：耐久条订阅 `item_damaged` 后条宽跟随磨损新比例（别的玩家事件不刷新、离树退订）、栈视图图标按格宽 / 18 缩放（18 / 28 / 32）、触屏背包热栏 28 格图标缩放、药水提示框走已有译文（未知 id 原样显示不露译键）。`tests/unit/test_item_drop_visual.gd`（4 例）：十字渲染方块（火把 / 树苗 / 菊 / 小麦种子等）掉落物是物品图标精灵且没有方块网格；立方体方块与非立方有 side 的方块仍是图集方块；非方块掉落物仍是图标精灵。
 
-`tests/unit/test_vanilla_pack.gd` 新增 5 例（食物表四条新食物与两条修正、20 把工具的攻击伤害与攻速、幽灵羊毛移除与注册物品 355 件、全部图标已加载且高 ≤ 16）；`test_recipes_match.gd` 新增 `test_fuel_by_tag_and_item`；`test_crafting_screen.gd` 新增 4 例（部分取走扣料、已付余量免费、关屏交出余量、右键拆半整组拿走）；`test_vanilla_lang.gd` 新增 2 例（前缀回退、全部注册道具显示名扫掠）；`test_food_eat.gd` 新增 5 例（创造模式进食不消耗、蜂蜜瓶满饥饿也能喝并给玻璃瓶、蘑菇煲留碗、普通食物满饥饿拒绝、创造模式蘑菇煲不给碗）；`test_elytra_and_bosses.gd` 新增 `test_elytra_does_not_wear_from_damage`；`test_block_drops.gd` 新增 `test_needs_tool_blocks_gate_their_self_drop`（13 组）；`test/mc-engine/godot-headless.test.js` 的 `BASELINE_SEC` 登记四个新脚本权重 5 / 5 / 6 / 5 s。
+`tests/unit/test_vanilla_pack.gd` 新增 5 例（食物表四条新食物与两条修正、20 把工具的攻击伤害与攻速、幽灵羊毛移除与注册物品数（首批时 355 件，第二批注册 23 件后断言 378 件）、全部图标已加载且高 ≤ 16）；`test_recipes_match.gd` 新增 `test_fuel_by_tag_and_item`；`test_crafting_screen.gd` 新增 4 例（部分取走扣料、已付余量免费、关屏交出余量、右键拆半整组拿走）；`test_vanilla_lang.gd` 新增 2 例（前缀回退、全部注册道具显示名扫掠）；`test_food_eat.gd` 新增 5 例（创造模式进食不消耗、蜂蜜瓶满饥饿也能喝并给玻璃瓶、蘑菇煲留碗、普通食物满饥饿拒绝、创造模式蘑菇煲不给碗）；`test_elytra_and_bosses.gd` 新增 `test_elytra_does_not_wear_from_damage`；`test_block_drops.gd` 曾随 66940c59 新增的掉落等级闸门用例已随 e79cdf92 撤回（待修清单 E29，与零惩罚口径冲突）；`test/mc-engine/godot-headless.test.js` 的 `BASELINE_SEC` 登记四个新脚本权重 5 / 5 / 6 / 5 s。
 
 `godot/tools/exit_probe.tscn` 与 `test/mc-engine/exit-clean.test.js`（全量 `npm test` 自动发现；起一个 headless Godot，约 7 秒；`GODOT_BIN` 缺失时跳过）：退出码为 0 且输出里没有 `leaked at exit` / `still in use at exit` 一类的报告。`tests/unit/test_status_effects_brewing.gd::test_brewing_modifier_extend_amplify_splash` 按新规格重写（断言 12 条变 32（GUT 计数；原来那条按代码数是 13） 条）。
 
 `tests/unit/test_play_scene.gd` 新增 2 例（正常与暂停状态下关窗口都存档）；`tests/unit/test_basement_entry.gd` 新增 1 例（玩过建造模式再开普通世界仍接管关窗）；`tests/unit/test_spawn_point.gd` 新增 3 例（没加载时等待并在就绪后到位、新传送作废旧等待、实体释放后等待随之消失）。
 
 `tests/unit/test_save.gd` 新增 6 例（卸载后崩溃实体仍在、未注册片段保留、没脏的列文件不动、存档后的改动落盘、存档后的群系改动落盘、实体离开后不复活）；`test_chunk_column.gd` 1 例；`test_section.gd` 的 `test_palette_overflow` 按新契约改写两条断言并补三条。
+
+## 增量模块说明（2026-12-24：道具体检第二批——右键穿甲 / 滑翔损耗 / 蜂蜜瓶 40 刻 / 耐久条全格 / 触屏创造目录 / 附魔译名 / 容器返还 / 工具磨损 / 材料注册与死配方 / 剪哞菇）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「道具体检第二批」一节。公开面无新增（T1 实测 M 195 / N 28 / D 56，T8 基线不动，不新增公开成员、钩子与事件；`godot/api_registry.json` 零改动）；新增 4 个 `rule` 键（`eat_ticks_items`、`elytra_glide_wear_ticks`、`elytra_glide_wear`、`craft_container_items`），既有成员的口径变化见 [engine-api](engine-api-v0.1.md) §3.11 `rule` 行、`use_item` 钩子行与 §9 的 v0.1.43 行。逐条现状见待修清单 C26 / C27 / C28 / C29 / D14 / F19 / F20 / F21 与 CAP-15 / CAP-19 / CAP-21。
+
+### `godot/mc_engine/public/mc_player.gd`（右键穿甲 · 滑翔损耗 · 蜂蜜瓶 40 刻）
+
+职责: 三处都只走规则表，引擎不出原版 id。① `_try_use` 在 use_item 钩子没消费之后、放块之前调 `_equip_held`：物品定义 `tool.type == "armor"` 时按 `tool.slot` 在常量 `_ARMOR_SLOTS`（helmet / chestplate / leggings / boots）里的序号找盔甲格，格空才穿一件、手持栈减一，穿上即本次右键结束；格已占或不是盔甲就照旧往下走放块。② `_glide_tick` 滑翔期间累计 `_glide_wear_ticks`，每满 `rule("elytra_glide_wear_ticks")` 刻对胸甲位 `_hurt_stack` 扣 `rule("elytra_glide_wear")` 点；`_glider_usable`（胸甲位是 `rule("elytra_item")` 指定的物品，且 damage < 耐久上限 − 1）同时供 `_can_glide` 与扣耐久用，所以只剩 1 点时既不能再起滑、也不会再扣。③ `_eat_tick` 开吃时的刻数取 `_eat_ticks_for`：`rule("eat_ticks_items")` 里有该物品用它的值，否则 `rule("eat_ticks")`。
+
+interface: 无新成员（`_equip_held` / `_glider_usable` / `_eat_ticks_for` 是私有函数）。
+
+依赖: `internal/rule_defaults.gd`（`Rule.read` / `Rule.value`）、`Mc.items.get_def`（`tool` 表与耐久上限）、既有事件 `item_damaged`。
+
+可测性: `tests/unit/test_equipment_combat.gd::test_right_click_equips_armor_into_empty_slot`、`test_right_click_armor_keeps_hand_when_slot_taken_or_not_armor`；`tests/unit/test_elytra_and_bosses.gd::test_glide_wears_elytra_once_per_second`、`test_glide_wear_stops_at_one_durability_left`、`test_one_durability_elytra_cannot_glide`；端到端 `tests/unit/test_boss_fight_live.gd` 两例（每秒 1 点、只剩 1 点停滑）；`tests/unit/test_food_eat.gd::test_honey_bottle_takes_40_ticks`。
+
+禁止事项: 不要加「格已占就换装」（原版只在格空时穿，换装走背包屏）；`elytra_glide_wear_ticks` 为 0 表示滑翔不损耗，不要退化成每刻扣；`_glider_usable` 的门槛是「damage < 耐久上限 − 1」，写成「< 耐久上限」就还能带着最后 1 点滑。
+
+### `godot/mc_engine/internal/hud/hud_durability.gd` · `internal/hud/item_stack_view_mc.gd`（耐久条画在所有受损道具上）
+
+职责: `hud_durability` 建快捷栏 9 组「黑底轨 + 彩条」（`_tracks` / `_bars` / `_ratios`），受损才显示，`item_damaged` 到达时刷新；颜色 `bar_color(ratio)` = HSV（色相 = 比例 ÷ 3），满绿到空红。画法收成五个静态助手 `damaged_data(item_id, data)` / `ratio_data` / `bar_color` / `bar_size(full, ratio, snap)` / `style_bar(track, fill, rect, ratio, snap, scale)`，格子视图复用同一套。`item_stack_view_mc.update_stack` 在父类画完后按 `extra_properties.mc_data.damage` 给这一格画黑底 + 彩条，几何按格宽 ÷ 18 缩放并取整（`snap`），桌面 18 px 像素输出不变，触屏格随格宽变宽。
+
+interface: 无新成员（internal 脚本上的静态函数，无 `class_name`）。
+
+依赖: `internal/hud_layout.gd`（`durability_rect` / `touch_durability_rect` 与 `_ICON`、`_DUR_INSET`、`_BAR_H` 等几何常量）。
+
+可测性: `tests/unit/test_durability_bar.gd`（7 例：未选中格也画、`item_damaged` 当刻刷新、色带绿 → 黄 → 红、格子的条按比例定色与宽、随格宽缩放、背包屏各区与容器屏两侧都画）；实拍 `.scratch/mc-engine/hud-shots/hud_inventory_durability.png`、`hud_touch_inventory_durability.png`。
+
+禁止事项: 快捷栏层不要回到只读 `selected_slot`；格子视图只认自己那一栈，不要去绑玩家；`style_bar` 的 `scale` 只乘条的几何，不要改父类的 `unit_size` 或 `Control.size`。
+
+### `godot/mc_engine/internal/hud/hud_creative.gd` · `godot/packs/vanilla/hud/bedrock_touch/creative.tscn`（触屏创造目录）
+
+职责: 触屏目录每页 5 × 1（`_TOUCH_ROWS` 2 → 1）。皮肤场景重排为 顶栏 48（上一页 / 下一页 / 页码 / 快移 / 关闭）+ 目录行 48 + Main 54 + Hotbar 18，搜索框放在 Main 行右侧，全部落在安全区内、互不重叠；`_rebuild` 在触屏下标题只写「页码 / 总页数」。取舍：每页 10 → 5 件（378 件约 76 页），换来搜索、页码、背包两行与快移同时可见。
+
+interface: 无新成员；`page_size` / `page_count` / `page_items` / `set_filter` / `turn_page` 口径不变，触屏取值变为 5。
+
+可测性: `tests/unit/test_hud_touch_creative.gd`（4 例：搜索框 / 页码 / Main / Hotbar 可见且在安全区内、搜索过滤目录、翻页钮翻页、Hotbar 行显示并切选中格）；`tests/unit/test_hud_trade_creative.gd` 的触屏页大小断言 10 → 5；实拍 `.scratch/mc-engine/hud-shots/hud_touch_creative.png`（安全区带内整块改写 0 块）。
+
+禁止事项: 别在皮肤场景里只把节点设回可见而不改矩形——基场景的矩形（9 × 3 的背包行按 28 px 格）在 272 × 168 的触屏面板里放不下、还压在翻页钮上；改布局要连 `hud_shot --scene=touch_creative --skin=bedrock_touch` 一起跑。
+
+### `godot/mc_engine/internal/hud/hud_screen.gd` · `internal/hud/hud_enchanting.gd` · `godot/tools/bake-vanilla-lang.mjs`（附魔译名）
+
+职责: `hud_screen._enchant_name(id)` 取译键 `enchantment.minecraft.<路径>`，TranslationServer 回键或给空串就回退原 id；`_format_tooltip` 的附魔行与 `hud_enchanting._refresh_offers` 的报价预览都走它。语言烘焙的 `KEY_RE` 多收 `enchantment.minecraft.` 前缀，zh_cn.po 多 44 键（共 3778 键）。
+
+可测性: `tests/unit/test_item_display.gd::test_enchant_tooltip_shows_translated_name`、`test_enchant_tooltip_falls_back_to_raw_unknown_id`；`tests/unit/test_stations_hud_e2e.gd::test_03b_enchanting_offers_show_translated_names`。
+
+禁止事项: 不要在 HUD 脚本里写附魔的中文名（引擎零内容，译名只走 TranslationServer，缺键回退原 id）；等级仍是阿拉伯数字，要改罗马数字得提示框与附魔台两处一起改。
+
+### `godot/mc_engine/internal/hud/hud_crafting.gd` · `godot/packs/vanilla/vanilla_pack.gd`（合成与熔炉的容器返还）
+
+职责: 合成侧见上文 `hud_crafting.gd` 条目的同日注记（三条产出路径按 `rule("craft_container_items")` 返还容器，放不下丢脚边）。熔炉侧在包里：`vanilla_pack.gd::_tick_furnace` 消耗燃料那一件时，燃料物品在 `rule("craft_container_items")` 表里就把对应容器放回燃料格（vanilla：岩浆桶 → 空桶）。
+
+可测性: `tests/unit/test_crafting_screen.gd` 新增 3 例（取走糖留玻璃瓶、Shift 转蜂蜜块每次返还 4 个玻璃瓶、背包放不下丢脚边）；`tests/unit/test_furnace.gd::test_lava_bucket_fuel_leaves_empty_bucket`。
+
+禁止事项: 容器返还只认规则表，不要在引擎里写「蜂蜜瓶 → 玻璃瓶」这类原版对应；返还进玩家背包走 `_player_inventory.add`（能堆叠、自己找空格），不要直接 `set_slot` 到某个格子。
+
+### `godot/packs/vanilla/tool_wear.gd`（新）· `m3_behaviors.gd` · `m5_survival.gd` · `m8_ecology.gd` · `vanilla_pack.gd`（工具磨损收成一份）
+
+职责: `static func wear(player, tool, n := 1)` 是包里唯一一份磨损实现：创造模式不掉、耐久 ≤ 0 的物品不掉、耐久附魔照掷（`_unbroken`，种子 = 物品 id + 当前 damage + 刻数）；扣完把新 damage 写回手持格并按引擎 `_hurt_stack` 的载荷发 `item_damaged(player, 快照, damage)`；扣到上限清空手持格并发 `item_broke(player, item_id)`。调用方：打火石生火与点 TNT（m3）、剪羊 / 剪哞菇 / 刷犰狳 / 锄地 / 点燃 TNT 矿车（m5）、剪蜂巢（m8）、点燃苦力怕（vanilla_pack）；m3、m5 原有的两份 `_wear_tool` 删掉。
+
+interface: 无公开成员（`extends RefCounted`，无 `class_name`，包内 `preload` 取用）。
+
+可测性: `tests/unit/test_tool_wear.gd`（7 例：剪羊扣耐久并发事件、剪哞菇扣耐久、剪刀用尽碎裂、刷犰狳扣耐久并在 0 时碎、点燃苦力怕扣打火石、创造模式不掉、剪哞菇按变体掉蘑菇）；`tests/unit/test_vanilla_m3_sandbox.gd` 两例（生火发 `item_damaged`、打火石第 64 次碎）。
+
+禁止事项: 不要在包里再写第二份磨损——新工具一律调 `_Wear.wear`；`wear` 只动 `player.selected_slot`，调用时工具必须拿在主手；不要用 `tool.data` 原地改（镜像里的格子拿的是快照）。
+
+### `godot/packs/vanilla/m5_survival.gd`（剪哞菇按变体掉蘑菇）
+
+职责: 剪哞菇分支按实体数据 `variant` 掉 5 个红或棕蘑菇（`variant == "brown"` 掉棕蘑菇，其余掉红蘑菇）。原先固定掉没注册的红蘑菇，被 `_drop_item` 的注册守卫拦下，表现为什么都不掉。
+
+可测性: `tests/unit/test_tool_wear.gd::test_shearing_mooshroom_drops_mushrooms_by_variant`。
+
+禁止事项: 掉落物 id 必须是已注册物品（`_drop_item` 对未注册 id 静默丢弃）；新掉落要先确认 `Mc.items.has`。
+
+### `godot/tools/bake-vanilla-blocks.mjs` · `bake-vanilla-recipes.mjs` · `bake-block-atlas.mjs`（注册 23 件材料，死配方不进产物）
+
+职责: blocks 烘焙新增 `AUDIT_BLOCKS`（13 块：骨块、绿宝石块、青金石块、三种羊毛、三种粗金属块、红 / 棕蘑菇、白 / 黄染色玻璃）与 `AUDIT_ITEMS`（10 件：红砖、黏土、铁粒、金粒、下界砖与五种染料；黏土块原先只有方块没有物品），物品 355 → 378、方块 236 → 249。蘑菇进 `CROSS_FLOOR`（十字渲染、没有碰撞箱、要长在方块上），新羊毛进 `minecraft:wool` 标签与 wool 音效，染色玻璃走 glass 音效并透光，金属块走 metal 音效。recipes 烘焙在收完配方后加一道过滤：直引物品未注册、或标签里没有任何已注册成员的配方不进产物（本次 26 条），原因逐条追加进 `.scratch/mc-engine/recipes-skipped.md`。atlas 烘焙加 `AUDIT_BLOCKS` 一批，排在最后一波之后，既有格位不动（249 块 / 545 槽）。
+
+可测性: `tests/unit/test_recipe_sweep.gd::test_no_recipe_needs_an_unregistered_ingredient`（修复前红：52 条死配方）、`test_items_that_had_no_live_recipe_now_have_one`；`tests/unit/test_vanilla_pack.gd::test_item_audit_batch_two_blocks_and_items_registered`；`tests/unit/test_m7_endgame_e2e.gd` 图集映射 249 块；blocks / recipes / atlas / lang 四个烘焙 `--verify`。
+
+禁止事项: 新方块要同时进方块子集与物品清单，并在图集里有格，否则图标是空贴图；死配方过滤只认「材料是否注册」，不做可达性分析——纸、磨制安山岩、闪烁的西瓜片、嘎枝之心四件的唯一配方因材料没注册被挡在外面，生存里只能从结构拿（待修清单 C29）；`recipes-skipped.md` 是追加制，看最新一段。
+
+### `godot/tools/hud_shot.gd`（截图工具）
+
+职责: 新增 `creative` / `touch_creative` 两个场景；屏幕类场景的背包多放三把受损镐（铁镐 damage 1 / 150、石镐 damage 124），耐久条一眼可比；背景图改在开屏后把屏藏起来再抓；安全区带断言改成按 12 × 12 像素块统计，一块里 ≥ 60% 像素既不等于背景、也不等于背景压暗 50% 才算被改写——屏幕自带的 50% 黑色背幕不再误报；`--bg=<png>` 可另存背景图。四张实拍与断言输出登记在 `.scratch/mc-engine/hud-shots.md`。
+
+禁止事项: 安全区断言不能回到逐像素比对（背幕会把整条带判成改写）；截图只在桌面 Godot 下跑，headless 抓不到图。
+
+### 测试资产
+
+`tests/unit/test_durability_bar.gd`（新，7 例）、`tests/unit/test_hud_touch_creative.gd`（新，4 例）、`tests/unit/test_tool_wear.gd`（新，7 例）。既有套件新增：`test_equipment_combat.gd` 2 例（右键穿甲）；`test_elytra_and_bosses.gd` 3 例与 `test_boss_fight_live.gd` 2 例（滑翔损耗）；`test_food_eat.gd` 1 例（蜂蜜瓶 40 刻）；`test_crafting_screen.gd` 3 例（容器返还）；`test_furnace.gd` 1 例（岩浆桶留空桶）；`test_item_display.gd` 2 例与 `test_stations_hud_e2e.gd` 1 例（附魔译名）；`test_recipe_sweep.gd` 2 例（无死配方、原无活配方的物品现在有）；`test_vanilla_pack.gd` 1 例与一批注册 / 放置 / 渲染 / 透光 / 音效断言；`test_vanilla_m3_sandbox.gd` 2 例（生火磨损与碎裂）；`test_hud_trade_creative.gd` 的触屏页大小断言 10 → 5；`test_m7_endgame_e2e.gd` 图集映射 236 → 249。`tests/unit/test_food_eat.gd::test_creative_food_eats_without_consuming`（第一批新写）的观察方式加固（acfbb76d，待修清单 TG-24）：创造模式吃完的下一刻立刻重新开吃，用例原先经 `_ticks(1)` 在渲染帧之后才读 `_eat_left`，主线程被抢占时一个渲染帧里补跑 4 步以上就读不到「进度归零」那一帧；改成每个物理步开头读一次，断言没动。写等待类用例时按这条来：要观察只持续一帧的状态，就在 `physics_frame` 上逐帧采样，不要在 `_ticks(n)` 之后隔着 `process_frame` 读。`test/mc-engine/godot-headless.test.js` 的 `BASELINE_SEC` 登记三个新脚本权重 3 / 5 / 1 s。
