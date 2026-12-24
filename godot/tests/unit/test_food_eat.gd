@@ -7,6 +7,10 @@ const VANILLA := "res://packs/vanilla"
 const APPLE := &"minecraft:apple"
 const STICK := &"minecraft:stick"
 const BEEF := &"minecraft:cooked_beef"
+const HONEY_BOTTLE := &"minecraft:honey_bottle"
+const MUSHROOM_STEW := &"minecraft:mushroom_stew"
+const GLASS_BOTTLE := &"minecraft:glass_bottle"
+const BOWL := &"minecraft:bowl"
 
 const FAST_TPS := 240
 
@@ -230,4 +234,82 @@ func test_feed_clamp_to_hunger() -> void:
 	assert_eq(p.hunger, 20, "19 + 8 → 钳 20")
 	assert_almost_eq(float(p.saturation), 20.0, 0.001, "饱和钳 ≤ hunger")
 	assert_eq(int(p.inventory.get_slot(0).count), 2, "栈 −1")
+	Input.action_release(&"mc_use")
+
+func test_creative_food_eats_without_consuming() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.set("_game_mode", &"creative")
+	p.hunger = 20
+	p.set("_saturation", 0.0)
+	_give(APPLE, 3)
+	var stats := {"n": 0}
+	p.stats_changed.connect(func(_pl) -> void: stats["n"] += 1)
+	Input.action_press(&"mc_use")
+	var peak := 0
+	var finished := false
+	for i in range(40):
+		await _ticks(1)
+		var left := int(p.get("_eat_left"))
+		peak = maxi(peak, left)
+		if peak > 0 and left == 0:
+			finished = true
+	assert_gt(peak, 0, "创造模式满饥饿也能开吃")
+	assert_true(finished, "进食进度走完")
+	assert_gt(stats["n"], 0, "进食完成有 stats_changed")
+	assert_eq(p.hunger, 20, "创造模式饥饿不变")
+	assert_eq(int(p.inventory.get_slot(0).count), 3, "创造模式栈不扣")
+	Input.action_release(&"mc_use")
+
+func test_honey_bottle_full_hunger_eats_and_gives_glass_bottle() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 20
+	p.set("_saturation", 0.0)
+	_give(HONEY_BOTTLE, 2)
+	Input.action_press(&"mc_use")
+	await _ticks(2)
+	assert_gt(int(p.get("_eat_left")), 0, "蜂蜜瓶满饥饿也能喝")
+	await _ticks(30)
+	assert_eq(p.inventory.count_of(HONEY_BOTTLE), 1, "32 刻内喝完 1 瓶")
+	assert_eq(p.inventory.get_slot(0).item_id, HONEY_BOTTLE, "主格仍是蜂蜜瓶")
+	assert_eq(int(p.inventory.get_slot(0).count), 1, "2 → 1")
+	assert_eq(p.inventory.count_of(GLASS_BOTTLE), 1, "空玻璃瓶进背包")
+	Input.action_release(&"mc_use")
+
+func test_mushroom_stew_leaves_bowl() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 10
+	p.set("_saturation", 0.0)
+	_give(MUSHROOM_STEW, 1)
+	Input.action_press(&"mc_use")
+	await _ticks(2)
+	assert_gt(int(p.get("_eat_left")), 0, "蘑菇煲开吃")
+	await _ticks(30)
+	assert_eq(p.hunger, 16, "10 + 6 = 16")
+	assert_eq(p.inventory.get_slot(0).item_id, BOWL, "主格变成碗")
+	assert_eq(int(p.inventory.get_slot(0).count), 1, "碗 1 个")
+	Input.action_release(&"mc_use")
+
+func test_plain_food_full_hunger_survival_refused() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 20
+	p.set("_saturation", 0.0)
+	_give(APPLE, 3)
+	Input.action_press(&"mc_use")
+	await _ticks(40)
+	assert_eq(int(p.get("_eat_left")), 0, "普通食物满饥饿不开吃")
+	assert_eq(int(p.inventory.get_slot(0).count), 3, "栈不减")
+	Input.action_release(&"mc_use")
+
+func test_creative_mushroom_stew_not_consumed_no_bowl() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.set("_game_mode", &"creative")
+	p.hunger = 20
+	_give(MUSHROOM_STEW, 1)
+	Input.action_press(&"mc_use")
+	await _ticks(2)
+	assert_gt(int(p.get("_eat_left")), 0, "创造模式蘑菇煲开吃")
+	await _ticks(30)
+	assert_eq(p.inventory.get_slot(0).item_id, MUSHROOM_STEW, "主格仍是蘑菇煲")
+	assert_eq(int(p.inventory.get_slot(0).count), 1, "创造模式栈不变")
+	assert_eq(p.inventory.count_of(BOWL), 0, "创造模式不出碗")
 	Input.action_release(&"mc_use")

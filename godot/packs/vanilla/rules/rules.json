@@ -1288,5 +1288,8 @@
   "audio_bgm_crossfade_sec": 1.2,
   "audio_duck_level": 0.15,
   "audio_duck_sec": 0.25,
-  "audio_unduck_sec": 0.8
+  "audio_unduck_sec": 0.8,
+  "_source_eat_rules": "进食规则段（Java 1.21.4 口径）：always_edible_items = 满饥饿也能吃的食物（金苹果、蜂蜜瓶）；food_container_items = 吃完留下容器的食物（蘑菇煲留碗、蜂蜜瓶留玻璃瓶）",
+  "always_edible_items": ["minecraft:golden_apple", "minecraft:honey_bottle"],
+  "food_container_items": {"minecraft:mushroom_stew": "minecraft:bowl", "minecraft:honey_bottle": "minecraft:glass_bottle"}
 }

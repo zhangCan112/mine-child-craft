@@ -1598,7 +1598,8 @@ func _eat_tick(allow_start := true) -> void:
 		edef = Mc.items.get_def(estack.item_id)
 	var is_food := edef != null and edef.food != Vector2.ZERO
 	var potion := _is_potion(estack)
-	var can_eat := (is_food and hunger < 20) or potion
+	var can_eat := (is_food and (hunger < 20 or _game_mode == &"creative" \
+			or _always_edible(estack.item_id))) or potion
 	if not Mc.input.is_pressed(&"use"):
 		_use_consumed = false
 	if allow_start and _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat \
@@ -1623,7 +1624,14 @@ func _eat_tick(allow_start := true) -> void:
 					var next := estack.with_count(estack.count - 1)
 					if potion and next.is_empty():
 						next = _potion_container()
-					inventory.set_slot(_eat_slot, next)
+					if not next.is_empty():
+						inventory.set_slot(_eat_slot, next)
+						var extra := _food_container(estack.item_id)
+						if not extra.is_empty():
+							_add_food_container(extra)
+					else:
+						var container := _food_container(estack.item_id)
+						inventory.set_slot(_eat_slot, container if not container.is_empty() else next)
 				if potion:
 					_apply_potion(estack)
 				_eat_slot = -1
@@ -1644,6 +1652,40 @@ func _potion_container() -> McStack:
 	if cid == &"" or not Mc.items.has(cid):
 		return McStack.new()
 	return Mc.items.stack(cid, 1)
+
+func _always_edible(item_id: StringName) -> bool:
+	var ids_v: Variant = Rule.read(&"always_edible_items", [])
+	if not (ids_v is Array):
+		return false
+	for id_v: Variant in (ids_v as Array):
+		if String(id_v) == String(item_id):
+			return true
+	return false
+
+func _food_container(item_id: StringName) -> McStack:
+	var table_v: Variant = Rule.read(&"food_container_items", {})
+	if not (table_v is Dictionary):
+		return McStack.new()
+	var table: Dictionary = table_v
+	var cid: StringName = &""
+	for key: Variant in table.keys():
+		if String(key) == String(item_id):
+			cid = StringName(String(table[key]))
+			break
+	if cid == &"" or not Mc.items.has(cid):
+		return McStack.new()
+	return Mc.items.stack(cid, 1)
+
+func _add_food_container(stack: McStack) -> void:
+	var leftover := inventory.add(stack)
+	if leftover <= 0:
+		return
+	var spill := stack.with_count(leftover)
+	Mc.entities.spawn(&"mc:item", global_position + Vector3(0, 1, 0), {
+		"stack": {"item_id": String(spill.item_id), "count": spill.count,
+			"data": spill.data.duplicate()},
+		"thrown": false,
+	})
 
 func _apply_potion(stack: McStack) -> void:
 	var fx: Variant = stack.data.get("effects", null)
