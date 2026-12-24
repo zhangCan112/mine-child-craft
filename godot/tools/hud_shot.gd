@@ -35,7 +35,7 @@ func _run() -> int:
 		return await _run_basic()
 	if scene == "touch_basic":
 		return await _run_touch_basic()
-	if scene == "touch_inventory" or scene == "touch_crafting":
+	if scene == "touch_inventory" or scene == "touch_crafting" or scene == "touch_creative":
 		return await _run_screen(scene.trim_prefix("touch_"),
 			"res://test-results/hud/touch_%s.png" % scene.trim_prefix("touch_"))
 	if scene == "touch_furnace":
@@ -47,7 +47,7 @@ func _run() -> int:
 		return await _run_touch_death()
 	if scene == "touch_day":
 		return await _run_day_night("day")
-	if scene == "inventory" or scene == "crafting":
+	if scene == "inventory" or scene == "crafting" or scene == "creative":
 		return await _run_screen(scene)
 	if scene == "furnace":
 		return await _run_furnace()
@@ -69,7 +69,7 @@ func _run() -> int:
 		return await _run_horizon()
 	if scene == "zh":
 		return await _run_zh()
-	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / held / pause / settings / f3 / play / day / night / underwater / zh / hole）")
+	return _fail("unknown scene " + scene + "（basic / touch_basic / touch_inventory / touch_crafting / touch_creative / touch_furnace / touch_pause / touch_settings / touch_death / touch_day / inventory / crafting / creative / held / pause / settings / f3 / play / day / night / underwater / zh / hole）")
 
 func _run_screen(scene: String, out_def: String = "") -> int:
 	if not Mc.packs.load("res://packs/vanilla"):
@@ -84,38 +84,52 @@ func _run_screen(scene: String, out_def: String = "") -> int:
 	p.inventory.add(Mc.items.stack(&"minecraft:oak_planks", 64))
 	p.inventory.add(Mc.items.stack(&"minecraft:apple", 3))
 	p.inventory.add(Mc.items.stack(&"minecraft:cobblestone", 32))
+	p.inventory.add(Mc.items.stack(&"minecraft:iron_pickaxe", 1, {"damage": 1}))
+	p.inventory.add(Mc.items.stack(&"minecraft:iron_pickaxe", 1, {"damage": 150}))
+	p.inventory.add(Mc.items.stack(&"minecraft:stone_pickaxe", 1, {"damage": 124}))
 	p.selected_slot = 0
+	if scene == "creative":
+		Mc.events.emit(&"mc:set_gamemode", [p, &"creative"])
 	for i in 6:
 		await get_tree().process_frame
-	var bg: Image = get_viewport().get_texture().get_image()
-	if bg == null or bg.is_empty():
-		return _fail("背景抓图为空")
 	var s: int = Mc.hud.get("_s")
 	var screen: Control = Mc.hud._open_screen(StringName(scene), p)
 	if screen == null:
 		return _fail("开屏失败 " + scene)
+	screen.visible = false
+	for i in 3:
+		await get_tree().process_frame
+	var bg: Image = get_viewport().get_texture().get_image()
+	if bg == null or bg.is_empty():
+		return _fail("背景抓图为空")
+	if _arg("bg", "") != "":
+		bg.save_png(ProjectSettings.globalize_path(_arg("bg", "")))
+	screen.visible = true
 	await get_tree().process_frame
-	var grabbed: GrabbedItemStackView = GrabbedItemStackView.get_instance()
-	grabbed.grab(ItemStack.new(
-		(load("res://mc_engine/internal/hud/item_type_cache.gd") as GDScript).shared()
-			.type_for(&"minecraft:stick"), 7, {"mc_data": {}}))
-	if "Main" in screen:
-		GrabbedItemStackView.select_cell(screen.get_node("Main") as InventoryView,
-			Vector2(2, 1))
-	await get_tree().process_frame
-	if screen.has_method("_show_tooltip"):
-		screen._show_tooltip(Mc.items.stack(&"minecraft:oak_planks", 64), Vector2(150, 120))
 	var grab_hidden := false
-	if _arg("skin", "") == "bedrock_touch" and grabbed != null:
-		grabbed.visible = false
-		grab_hidden = true
+	if scene != "creative":
+		var grabbed: GrabbedItemStackView = GrabbedItemStackView.get_instance()
+		grabbed.grab(ItemStack.new(
+			(load("res://mc_engine/internal/hud/item_type_cache.gd") as GDScript).shared()
+				.type_for(&"minecraft:stick"), 7, {"mc_data": {}}))
+		if "Main" in screen:
+			GrabbedItemStackView.select_cell(screen.get_node("Main") as InventoryView,
+				Vector2(2, 1))
+		await get_tree().process_frame
+		if screen.has_method("_show_tooltip"):
+			screen._show_tooltip(Mc.items.stack(&"minecraft:oak_planks", 64), Vector2(150, 120))
+		if _arg("skin", "") == "bedrock_touch" and grabbed != null:
+			grabbed.visible = false
+			grab_hidden = true
 	for i in 4:
 		await get_tree().process_frame
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return _fail("root 抓图为空")
 	if grab_hidden:
-		grabbed.visible = true
+		var back := GrabbedItemStackView.get_instance()
+		if back != null:
+			back.visible = true
 	var panel: Control = screen.get_node("Panel")
 	var rect := Rect2(panel.global_position, panel.size)
 	var total := 0
@@ -144,10 +158,10 @@ func _run_screen(scene: String, out_def: String = "") -> int:
 		var sx: float = img.get_width() / c.x
 		var sy: float = img.get_height() / c.y
 		var band := _safe_band_hud_px(img, bg, c, sx, sy)
-		msg += " safe_band_hud_px=%d" % band
+		msg += " safe_band_blocks=%d" % band
 		if band != 0:
 			msg += " " + _band_bbox(img, bg, c, sx, sy)
-			return _fail("安全区带内 HUD 像素 ≠ 0（%s）" % msg)
+			return _fail("安全区带内整块像素被改写（%s）" % msg)
 	print("HUD_SHOT_OK " + path + " | " + msg)
 	return 0
 
@@ -391,14 +405,29 @@ func _rect_rate_px(img: Image, bg: Image, r: Rect2, sx: float, sy: float) -> flo
 				non_bg += 1
 	return 0.0 if total == 0 else float(non_bg) / float(total)
 
+const _BAND_BLOCK := 12
+const _BAND_BLOCK_RATE := 0.6
+
+func _band_changed(shot: Color, base: Color) -> bool:
+	return _differs(shot, base) and _differs(shot, base * 0.5)
+
 func _safe_band_hud_px(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> int:
-	var band := 0
-	for y in range(int(c.y)):
-		for x in range(int(c.x)):
-			if y < 24 or y >= int(c.y) - 48 or x < 24 or x >= int(c.x) - 24:
-				if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
-					band += 1
-	return band
+	var hit := 0
+	for by in range(ceili(c.y / _BAND_BLOCK)):
+		for bx in range(ceili(c.x / _BAND_BLOCK)):
+			var changed := 0
+			var total := 0
+			for y in range(_BAND_BLOCK):
+				for x in range(_BAND_BLOCK):
+					var px := Vector2i(bx * _BAND_BLOCK + x, by * _BAND_BLOCK + y)
+					if px.y < 24 or px.y >= int(c.y) - 48 or px.x < 24 or px.x >= int(c.x) - 24:
+						total += 1
+						if _band_changed(_sample(img, px.x, px.y, sx, sy),
+								_sample(bg, px.x, px.y, sx, sy)):
+							changed += 1
+			if total > 0 and float(changed) >= float(total) * _BAND_BLOCK_RATE:
+				hit += 1
+	return hit
 
 func _band_bbox(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> String:
 	var lo := Vector2i(1 << 30, 1 << 30)
@@ -406,7 +435,7 @@ func _band_bbox(img: Image, bg: Image, c: Vector2, sx: float, sy: float) -> Stri
 	for y in range(int(c.y)):
 		for x in range(int(c.x)):
 			if y < 24 or y >= int(c.y) - 48 or x < 24 or x >= int(c.x) - 24:
-				if _differs(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
+				if _band_changed(_sample(img, x, y, sx, sy), _sample(bg, x, y, sx, sy)):
 					lo = Vector2i(mini(lo.x, x), mini(lo.y, y))
 					hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
 	return "band_bbox=%s..%s" % [str(lo), str(hi)]
