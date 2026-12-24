@@ -130,6 +130,16 @@ func test_planks_fuel_out_cook_kept() -> void:
 	var sched: Dictionary = _pack().get("_scheduled")
 	assert_false(sched.has(FURNACE), "燃料尽计划刻停")
 
+func test_lava_bucket_fuel_leaves_empty_bucket() -> void:
+	_boot()
+	_slot(0, LOG, 2)
+	_slot(1, &"minecraft:lava_bucket", 1)
+	await _ticks(SMELT_TICKS + 8)
+	assert_eq(_inv().get_slot(2).count, 1, "第 1 件成")
+	assert_true(bool(Mc.world.get_block(FURNACE).get_prop(&"lit")), "岩浆桶燃着")
+	assert_eq(_inv().get_slot(1).item_id, &"minecraft:bucket", "燃料格留下空桶")
+	assert_eq(int(_inv().get_slot(1).count), 1, "空桶 1 个")
+
 func test_input_removed_then_restored() -> void:
 	_boot()
 	_slot(0, LOG, 1)

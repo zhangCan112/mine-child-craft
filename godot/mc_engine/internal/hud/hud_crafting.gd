@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Ops := preload("res://mc_engine/internal/container_ops.gd")
+const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 
 var _craft: McInventory = null
 var _width := 2
@@ -46,6 +47,37 @@ func _snapshot() -> Array[McStack]:
 	for i in range(_width * _width):
 		grid.append(_craft.get_slot(i))
 	return grid
+
+func _containers_of(cells: Array[McStack]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var table_v: Variant = Rule.read(&"craft_container_items", {})
+	if not (table_v is Dictionary):
+		return out
+	var table: Dictionary = table_v
+	for st in cells:
+		if st.is_empty():
+			continue
+		var cid: Variant = table.get(String(st.item_id), null)
+		if cid is String:
+			out.append(StringName(String(cid)))
+	return out
+
+func _return_containers(ids: Array[StringName], times: int) -> void:
+	if _player_inventory == null:
+		return
+	for id in ids:
+		var left := _player_inventory.add(Mc.items.stack(id, times))
+		if left > 0:
+			_spill(Mc.items.stack(id, left))
+
+func _spill(stack: McStack) -> void:
+	if Mc.game == null or Mc.game.player == null or Mc.entities == null:
+		return
+	Mc.entities.spawn(&"mc:item", Mc.game.player.global_position + Vector3(0, 1, 0), {
+		"stack": {"item_id": String(stack.item_id), "count": stack.count,
+			"data": stack.data.duplicate()},
+		"thrown": false,
+	})
 
 func _refresh() -> void:
 	_refresh_queued = false
@@ -106,6 +138,7 @@ func _consume() -> void:
 		return
 	_owed = 0
 	_busy = true
+	var containers := _containers_of(_snapshot())
 	for i in range(_width * _width):
 		var st := _craft.get_slot(i)
 		if st.is_empty():
@@ -115,6 +148,7 @@ func _consume() -> void:
 		else:
 			st.count -= 1
 			_craft.set_slot(i, st)
+	_return_containers(containers, 1)
 	Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
 	_busy = false
 	_refresh()
@@ -127,10 +161,12 @@ func craft_all() -> int:
 	var recipe := _recipe
 	var grid := _snapshot()
 	_busy = true
+	var containers := _containers_of(grid)
 	var made := _Ops.shift_craft_all(grid, _width, _player_inventory)
 	if made > 0:
 		for i in range(_width * _width):
 			_craft.set_slot(i, grid[i])
+		_return_containers(containers, made)
 		for _k in range(made):
 			Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
 	_busy = false
@@ -144,6 +180,7 @@ func craft_one_to_player() -> bool:
 	if _Ops.room_for(_player_inventory, recipe.result_id, recipe.result_count, {}) < recipe.result_count:
 		return false
 	_busy = true
+	var containers := _containers_of(_snapshot())
 	for i in range(_width * _width):
 		var st := _craft.get_slot(i)
 		if st.is_empty():
@@ -152,6 +189,7 @@ func craft_one_to_player() -> bool:
 			_craft.set_slot(i, McStack.new())
 		else:
 			_craft.set_slot(i, st.with_count(st.count - 1))
+	_return_containers(containers, 1)
 	_player_inventory.add(Mc.items.stack(recipe.result_id, recipe.result_count))
 	Mc.events.emit(&"recipe_crafted", [recipe, recipe.result_count])
 	_busy = false

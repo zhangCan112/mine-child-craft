@@ -1548,6 +1548,12 @@ func _tick_furnace(pos: Vector3i) -> void:
 			burn_max = ft
 			var fuel := inv.get_slot(1)
 			inv.set_slot(1, fuel.with_count(fuel.count - 1))
+			if fuel.count <= 1:
+				var table_v: Variant = _rule(&"craft_container_items", {})
+				var back: Variant = (table_v as Dictionary).get(String(fuel.item_id)) \
+					if table_v is Dictionary else null
+				if back is String:
+					inv.set_slot(1, Mc.items.stack(StringName(String(back)), 1))
 	recipe = _furnace_recipe(inv)
 	if burn_left > 0 and recipe != null:
 		cook += 1

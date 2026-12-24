@@ -3,6 +3,7 @@ extends GutTest
 const CraftingScene := preload("res://mc_engine/public/hud/crafting_base.tscn")
 const InventoryScene := preload("res://mc_engine/public/hud/inventory_base.tscn")
 const CacheScript := preload("res://mc_engine/internal/hud/item_type_cache.gd")
+const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
 
 const PLANKS := &"minecraft:oak_planks"
@@ -126,6 +127,61 @@ func test_shift_craft_with_full_main_inventory_keeps_materials() -> void:
 	assert_eq(_player.inventory.count_of(&"minecraft:wooden_pickaxe"), 0, "背包里没有凭空多出的镐")
 	assert_eq(_screen._craft.get_slot(0).count, 1, "合成格的板没被消耗")
 	assert_eq(_screen._craft.get_slot(7).count, 1, "合成格的棍没被消耗")
+
+const HONEY_BOTTLE := &"minecraft:honey_bottle"
+const GLASS_BOTTLE := &"minecraft:glass_bottle"
+
+func _dropped_count(id: StringName) -> int:
+	var n := 0
+	for e in Mc.entities.all():
+		if e == null or e.def == null or e.def.id != &"mc:item":
+			continue
+		var st: Dictionary = e.data.get("stack", {})
+		if String(st.get("item_id", "")) == String(id):
+			n += int(st.get("count", 0))
+	return n
+
+func test_take_sugar_leaves_glass_bottle_in_inventory() -> void:
+	await _open(CraftingScene)
+	var result: InventoryView = _screen.get_node("Result")
+	_screen._craft.set_slot(0, Mc.items.stack(HONEY_BOTTLE, 2))
+	await get_tree().process_frame
+	result._grab_stack(0, 1)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 1, "蜂蜜瓶 2→1")
+	assert_eq(_player.inventory.count_of(&"minecraft:sugar"), 0, "糖在光标上，不在背包")
+	assert_eq(_player.inventory.count_of(GLASS_BOTTLE), 1, "背包多出 1 个空玻璃瓶")
+
+func test_shift_craft_honey_block_returns_four_bottles_per_craft() -> void:
+	await _open(CraftingScene)
+	for i in [0, 1, 3, 4]:
+		_screen._craft.set_slot(i, Mc.items.stack(HONEY_BOTTLE, 3))
+	await get_tree().process_frame
+	var made: int = _screen.shift_craft_all()
+	assert_eq(made, 3, "3 轮蜂蜜块")
+	assert_eq(_player.inventory.count_of(&"minecraft:honey_block"), 3, "背包 3 块蜂蜜块")
+	assert_eq(_player.inventory.count_of(GLASS_BOTTLE), 12, "每轮 4 个空玻璃瓶，共 12 个回到背包")
+
+func test_container_that_does_not_fit_drops_at_player_feet() -> void:
+	var col := ColumnScript.new(0, 0)
+	col.state = ColumnScript._GENERATED
+	Mc.world._put_column(Vector2i.ZERO, col)
+	_player.global_position = Vector3(4.5, 1.0, 4.5)
+	await _open(CraftingScene)
+	for i in 36:
+		_player.inventory.set_slot(i, Mc.items.stack(LOG, 64))
+	_screen._craft.set_slot(0, Mc.items.stack(HONEY_BOTTLE, 2))
+	await get_tree().process_frame
+	var result: InventoryView = _screen.get_node("Result")
+	result._grab_stack(0, 1)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 1, "蜂蜜瓶 2→1")
+	assert_eq(_player.inventory.count_of(GLASS_BOTTLE), 0, "背包满了，玻璃瓶塞不进去")
+	assert_eq(_dropped_count(GLASS_BOTTLE), 1, "空玻璃瓶掉在玩家脚边")
+	for e in Mc.entities.all():
+		Mc.entities._forget(e)
+		e.free()
+	Mc.world._columns.clear()
 
 func test_take_result_then_unbind_same_frame_does_not_refund() -> void:
 	await _open(CraftingScene)
