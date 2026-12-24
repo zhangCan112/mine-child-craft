@@ -46,6 +46,17 @@ func _build_wither(base: Vector3i, souls: Array, skulls: Array, skip: Vector3i) 
 		if c != skip:
 			_fill(base + c, SKULL)
 
+func test_elytra_does_not_wear_from_damage() -> void:
+	var p := McPlayer.new()
+	add_child_autofree(p)
+	var chest := 16 * 2 + 4 + 1
+	var feet := 16 * 2 + 4 + 3
+	p.inventory.set_slot(chest, Mc.items.stack(&"minecraft:elytra", 1))
+	p.inventory.set_slot(feet, Mc.items.stack(&"minecraft:diamond_boots", 1))
+	p.damage(8.0, {"kind": &"attack"})
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), 0, "鞘翅不因受击损耗")
+	assert_gt(int(p.inventory.get_slot(feet).data.get("damage", 0)), 0, "靴子照常损耗")
+
 func test_glide_dive_converts_fall_to_forward() -> void:
 	var rules := {"elytra_glide_drag": 0.99, "elytra_lift_factor": 0.04}
 	var vel := Vector3(0, -2.0, -0.2)

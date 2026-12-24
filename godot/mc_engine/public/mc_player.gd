@@ -928,7 +928,10 @@ func damage(amount: float, source: Dictionary) -> bool:
 			float(stats["toughness"]), epf, kind)
 		if not _EquipCombat.skips_armor(kind):
 			var wear := maxi(1, int(amount / 4))
+			var glider := StringName(String(Rule.value(&"elytra_item")))
 			for i in range(_ARMOR_FIRST, _ARMOR_FIRST + 4):
+				if glider != &"" and _inventory.get_slot(i).item_id == glider:
+					continue
 				_hurt_stack(i, wear)
 	if _resist_applies(kind):
 		amount *= float(_effect_mods.get("damage_taken_mult", 1.0))
