@@ -135,6 +135,8 @@ const BASELINE_SEC = {
   'test_tree_fell_species.gd': 8, 'test_tree_fell_plants.gd': 5, 'test_tree_fall_visual.gd': 4,
   'test_redstone_world_e2e.gd': 90,
   'test_basement_pack.gd': 6, 'test_basement_world.gd': 110, 'test_basement_entry.gd': 33,
+  'test_recipe_sweep.gd': 5, 'test_brewing_use_path.gd': 5,
+  'test_item_display.gd': 6, 'test_item_drop_visual.gd': 5,
 };
 
 const latestGdMtime = (dir) => {
