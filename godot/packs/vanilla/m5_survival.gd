@@ -15,6 +15,7 @@ const _BRUSH := &"minecraft:brush"
 const _SADDLE := &"minecraft:saddle"
 const _WHITE_WOOL := &"minecraft:white_wool"
 const _RED_MUSHROOM := &"minecraft:red_mushroom"
+const _BROWN_MUSHROOM := &"minecraft:brown_mushroom"
 const _ARMADILLO_SCUTE := &"minecraft:armadillo_scute"
 const _SADDLE_BONES: Array[String] = ["Saddle", "Bridle", "ReinsL", "ReinsR"]
 const _IRON_GOLEM := &"minecraft:iron_golem"
@@ -157,7 +158,8 @@ static func _feed_or_tame(player: McPlayer, entity: McEntity, stack: McStack) ->
 		if id == &"minecraft:mooshroom":
 			entity.data["sheared"] = true
 			_set_bones_hidden(entity, "mushrooms_body")
-			_drop_item(entity, _RED_MUSHROOM, 5)
+			var brown := String(entity.data.get("variant", "red")) == "brown"
+			_drop_item(entity, _BROWN_MUSHROOM if brown else _RED_MUSHROOM, 5)
 			_Wear.wear(player, stack)
 			return true
 	if held == String(_BRUSH) and id == &"minecraft:armadillo" and not baby:

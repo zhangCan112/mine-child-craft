@@ -83,6 +83,36 @@ func test_priming_creeper_wears_flint_and_steel() -> void:
 	assert_true(_use_entity(p, &"minecraft:creeper"), "点燃苦力怕")
 	assert_eq(_held_damage(p), 1, "打火石扣 1 点耐久")
 
+func test_shearing_mooshroom_drops_mushrooms_by_variant() -> void:
+	var spawned: Array = []
+	var watch := Mc.events.on(&"entity_spawned", func(x: McEntity) -> void:
+		if x != null and x.def != null and x.def.id == &"mc:item":
+			spawned.append(x.data.get("stack", {})))
+	var p := _player_with(SHEARS)
+	assert_true(_use_entity(p, &"minecraft:mooshroom"), "剪红哞菇")
+	assert_eq(_spawned_total(spawned, "minecraft:red_mushroom"), 5, "红哞菇掉 5 个红蘑菇")
+	assert_eq(_spawned_total(spawned, "minecraft:brown_mushroom"), 0, "红哞菇不掉棕蘑菇")
+	var brown := Mc.entities.spawn(&"minecraft:mooshroom", Vector3(4.5, 0.1, 4.5))
+	assert_not_null(brown, "生成棕哞菇")
+	if brown == null:
+		Mc.events.off(watch)
+		return
+	brown.data["variant"] = "brown"
+	var q := _player_with(SHEARS)
+	var cb := Mc.hooks.get_hook(&"use_entity")
+	assert_true(bool(cb.call(q, brown, q.inventory.get_slot(0))), "剪棕哞菇")
+	assert_eq(_spawned_total(spawned, "minecraft:brown_mushroom"), 5, "棕哞菇掉 5 个棕蘑菇")
+	assert_eq(_spawned_total(spawned, "minecraft:red_mushroom"), 5, "棕哞菇不掉红蘑菇")
+	Mc.events.off(watch)
+
+func _spawned_total(spawned: Array, id: String) -> int:
+	var n := 0
+	for st_v: Variant in spawned:
+		var st: Dictionary = st_v
+		if String(st.get("item_id", "")) == id:
+			n += int(st.get("count", 0))
+	return n
+
 func test_creative_tools_do_not_wear() -> void:
 	var p := _player_with(SHEARS)
 	Mc.events.emit(&"mc:set_gamemode", [p, &"creative"])
