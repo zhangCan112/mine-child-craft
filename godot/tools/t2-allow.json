@@ -66,6 +66,13 @@
       "await get_tree().create_timer(5.5).timeout": "wall_clock"
     }
   },
+  "godot/tests/unit/fixtures/goal_fixture.gd": {
+    "wall_clock": true,
+    "lines": {
+      "var end := Time.get_ticks_usec() + usec": "Hog 压载夹具：渲染帧内忙等，制造一帧补跑多步的负载（test_frame_scheduler 同款）",
+      "while Time.get_ticks_usec() < end:": "Hog 压载夹具：渲染帧内忙等，制造一帧补跑多步的负载（test_frame_scheduler 同款）"
+    }
+  },
   "godot/tests/gate/test_t4_trial_pack.gd": {
     "夹具列状态机（test_container / test_save 同款）": true,
     "清理存档槽（test_save 同款）": true,

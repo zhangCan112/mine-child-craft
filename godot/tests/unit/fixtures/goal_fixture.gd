@@ -58,6 +58,29 @@ static func push_ticks(node: Node, n: int) -> void:
 		await node.get_tree().physics_frame
 	await node.get_tree().process_frame
 
+static func steps(node: Node, n: int) -> void:
+	var extra := 0 if Engine.is_in_physics_frame() else 1
+	for i in range(n + extra):
+		await node.get_tree().physics_frame
+
+static func ticks(node: Node, n: int) -> void:
+	var target: int = Mc.clock.tick_count + n
+	while Mc.clock.tick_count < target:
+		await node.get_tree().physics_frame
+
+class Hog extends Node:
+	var usec := 150000
+	var active := false
+	var frames := 0
+
+	func _process(_delta: float) -> void:
+		if not active:
+			return
+		frames += 1
+		var end := Time.get_ticks_usec() + usec
+		while Time.get_ticks_usec() < end:
+			pass
+
 static func push_rules(extra: Dictionary) -> int:
 	var base := Mc.hooks.get_hook(&"rule")
 	var cb := func(name: StringName, default: Variant) -> Variant:

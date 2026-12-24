@@ -138,6 +138,7 @@ const BASELINE_SEC = {
   'test_recipe_sweep.gd': 5, 'test_brewing_use_path.gd': 5,
   'test_item_display.gd': 6, 'test_item_drop_visual.gd': 5,
   'test_durability_bar.gd': 3, 'test_tool_wear.gd': 5, 'test_hud_touch_creative.gd': 1,
+  'test_step_clock.gd': 4,
 };
 
 const latestGdMtime = (dir) => {
