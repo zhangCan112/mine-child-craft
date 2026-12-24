@@ -120,7 +120,8 @@ static func on_use_item(player: McPlayer, stack: McStack, hit: McRayHit,
 		return _milk_bucket(player, stack)
 	if stack.item_id == _GLASS_BOTTLE:
 		return _fill_bottle(player, stack, hit)
-	if stack.item_id == _SPLASH_POTION:
+	if stack.item_id == _SPLASH_POTION \
+			or (stack.item_id == &"minecraft:potion" and bool(stack.data.get("splash", false))):
 		return _throw_splash(player, stack, hit)
 	return false
 
@@ -332,8 +333,20 @@ static func _hydrated(pos: Vector3i) -> bool:
 	return false
 
 static func _fill_bottle(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
-	if hit == null or not hit.is_fluid or Mc.world.fluid_level(hit.block_pos) != 8 \
-			or Mc.world.get_block(hit.block_pos).def_id != _WATER:
+	if hit == null or player == null:
+		return false
+	var pos := hit.block_pos
+	if not hit.is_fluid:
+		var eye := player.eye_pos()
+		var dir := hit.position - eye
+		if dir.length() < 0.001:
+			return false
+		var fluid_hit := Mc.world.raycast(eye, dir.normalized(),
+			float(_rule(&"reach_block", 0.0)), true)
+		if fluid_hit == null or not fluid_hit.is_fluid:
+			return false
+		pos = fluid_hit.block_pos
+	if Mc.world.fluid_level(pos) != 8 or Mc.world.get_block(pos).def_id != _WATER:
 		return false
 	var water := Mc.items.stack(&"minecraft:potion", 1, {"potion": "water"})
 	if water.is_empty():
