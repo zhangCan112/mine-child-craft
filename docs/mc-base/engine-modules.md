@@ -369,7 +369,7 @@ hud_crafting.gd — internal
 
   2026-12-22：unbind 发现结算还排着队（_consume_queued）就先同步 _consume 再退料；_consume 开头「没排队就返回」，保证只结算一次
 
-  2026-12-24：结果格记「未付数量」_owed，数量一降就排结算（_on_result_changed）——部分取走也扣料；结算后余量留在结果格（已付料，取走不再扣），取空后补下一次预览；unbind 返回放不下的已付料余量（由 hud_screen.unbind 丢在玩家脚下）；右键拆半不是入口（结果格不可放回，整组一起拿走）
+  2026-12-24：结果格记「未付数量」_owed，数量一降就排结算（_on_result_changed）——部分取走也扣料；结算后余量留在结果格（已付料，取走不再扣），取空后补下一次预览；unbind 返回放不下的已付料余量（由 hud_screen.unbind 丢在玩家脚下）；右键拆半不是入口（结果格不可放回，整组一起拿走）；结算看结果格终态（4a1c345c）——仍有整组预览（背包满时 Shift 转移失败、插件把整组放回）就不扣料，不足整组才结算
 
 interface: setup(craft_inv, width, result_inv, player_inventory) · unbind() -> McStack（无 class_name，仅 preload）
 
