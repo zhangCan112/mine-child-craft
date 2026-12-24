@@ -4172,5 +4172,264 @@
     "tags": [],
     "place_block": "minecraft:vine",
     "icon": "res://packs/vanilla/textures/block/vine.png"
+  },
+  {
+    "id": "minecraft:bone_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:bone_block",
+    "icon": "res://packs/vanilla/textures/block/bone_block_side.png"
+  },
+  {
+    "id": "minecraft:emerald_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:emerald_block",
+    "icon": "res://packs/vanilla/textures/block/emerald_block.png"
+  },
+  {
+    "id": "minecraft:green_wool",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [
+      "minecraft:wool"
+    ],
+    "place_block": "minecraft:green_wool",
+    "icon": "res://packs/vanilla/textures/block/green_wool.png"
+  },
+  {
+    "id": "minecraft:lapis_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:lapis_block",
+    "icon": "res://packs/vanilla/textures/block/lapis_block.png"
+  },
+  {
+    "id": "minecraft:light_gray_wool",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [
+      "minecraft:wool"
+    ],
+    "place_block": "minecraft:light_gray_wool",
+    "icon": "res://packs/vanilla/textures/block/light_gray_wool.png"
+  },
+  {
+    "id": "minecraft:raw_copper_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:raw_copper_block",
+    "icon": "res://packs/vanilla/textures/block/raw_copper_block.png"
+  },
+  {
+    "id": "minecraft:raw_gold_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:raw_gold_block",
+    "icon": "res://packs/vanilla/textures/block/raw_gold_block.png"
+  },
+  {
+    "id": "minecraft:raw_iron_block",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:raw_iron_block",
+    "icon": "res://packs/vanilla/textures/block/raw_iron_block.png"
+  },
+  {
+    "id": "minecraft:red_mushroom",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:red_mushroom",
+    "icon": "res://packs/vanilla/textures/block/red_mushroom.png"
+  },
+  {
+    "id": "minecraft:brown_mushroom",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:brown_mushroom",
+    "icon": "res://packs/vanilla/textures/block/brown_mushroom.png"
+  },
+  {
+    "id": "minecraft:red_wool",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [
+      "minecraft:wool"
+    ],
+    "place_block": "minecraft:red_wool",
+    "icon": "res://packs/vanilla/textures/block/red_wool.png"
+  },
+  {
+    "id": "minecraft:white_stained_glass",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:white_stained_glass",
+    "icon": "res://packs/vanilla/textures/block/white_stained_glass.png"
+  },
+  {
+    "id": "minecraft:yellow_stained_glass",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:yellow_stained_glass",
+    "icon": "res://packs/vanilla/textures/block/yellow_stained_glass.png"
+  },
+  {
+    "id": "minecraft:brick",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/brick.png"
+  },
+  {
+    "id": "minecraft:clay",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "minecraft:clay",
+    "icon": "res://packs/vanilla/textures/block/clay.png"
+  },
+  {
+    "id": "minecraft:gold_nugget",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/gold_nugget.png"
+  },
+  {
+    "id": "minecraft:green_dye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/green_dye.png"
+  },
+  {
+    "id": "minecraft:iron_nugget",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/iron_nugget.png"
+  },
+  {
+    "id": "minecraft:light_gray_dye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/light_gray_dye.png"
+  },
+  {
+    "id": "minecraft:nether_brick",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/nether_brick.png"
+  },
+  {
+    "id": "minecraft:red_dye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/red_dye.png"
+  },
+  {
+    "id": "minecraft:white_dye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/white_dye.png"
+  },
+  {
+    "id": "minecraft:yellow_dye",
+    "max_stack": 64,
+    "food": null,
+    "tool": null,
+    "durability": 0,
+    "visual": null,
+    "tags": [],
+    "place_block": "",
+    "icon": "res://packs/vanilla/textures/item/yellow_dye.png"
   }
 ]

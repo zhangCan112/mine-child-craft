@@ -82,7 +82,7 @@ func test_every_shaped_recipe_matches_its_own_ingredients() -> void:
 					Mc.recipes.match(_shaped_grid(rows, recipe.key, 3, chooser), 3),
 					"标签成员 %s" % String(member))
 	assert_eq(problems, [], "每条有形配方用自己的材料摆格都命中自己")
-	assert_eq(n, 184, "有形配方条数")
+	assert_eq(n, 189, "有形配方条数")
 
 func test_every_shapeless_recipe_matches_its_own_ingredients() -> void:
 	var problems: Array = []
@@ -108,7 +108,56 @@ func test_every_shapeless_recipe_matches_its_own_ingredients() -> void:
 				_note(problems, recipe, Mc.recipes.match(_shapeless_grid(alt, 3, _first), 3),
 					"标签成员 %s" % String(member))
 	assert_eq(problems, [], "每条无形配方用自己的材料摆格都命中自己")
-	assert_eq(n, 65, "无形配方条数")
+	assert_eq(n, 72, "无形配方条数")
+
+func _specs(recipe: McRecipe) -> Array:
+	match recipe.kind:
+		&"CRAFT_SHAPED":
+			return recipe.key.values()
+		&"CRAFT_SHAPELESS":
+			return recipe.ingredients
+		_:
+			return [recipe.input] if String(recipe.input) != "" else []
+
+func test_no_recipe_needs_an_unregistered_ingredient() -> void:
+	var dead: Array = []
+	for recipe: McRecipe in Mc.recipes._recipes:
+		for spec_v in _specs(recipe):
+			var spec := String(spec_v)
+			var live := false
+			for member in _members(spec):
+				if Mc.items.has(member):
+					live = true
+					break
+			if not live:
+				dead.append("%s ← %s" % [String(recipe.result_id), spec])
+	assert_eq(dead, [], "每条配方的材料都是已注册物品，标签里至少有一件已注册")
+
+func test_items_that_had_no_live_recipe_now_have_one() -> void:
+	var want: Array[StringName] = [
+		&"minecraft:bone_block", &"minecraft:bricks", &"minecraft:clay", &"minecraft:emerald_block",
+		&"minecraft:emerald", &"minecraft:gold_ingot", &"minecraft:gold_nugget", &"minecraft:green_dye",
+		&"minecraft:green_wool", &"minecraft:iron_ingot", &"minecraft:iron_nugget",
+		&"minecraft:lapis_block", &"minecraft:lapis_lazuli", &"minecraft:light_gray_dye",
+		&"minecraft:light_gray_wool", &"minecraft:nether_brick", &"minecraft:nether_bricks",
+		&"minecraft:raw_copper", &"minecraft:raw_copper_block", &"minecraft:raw_gold",
+		&"minecraft:raw_gold_block", &"minecraft:raw_iron", &"minecraft:raw_iron_block",
+		&"minecraft:red_bed", &"minecraft:red_carpet", &"minecraft:red_dye", &"minecraft:red_wool",
+		&"minecraft:terracotta", &"minecraft:white_bed", &"minecraft:white_carpet",
+		&"minecraft:white_dye", &"minecraft:white_stained_glass", &"minecraft:white_stained_glass_pane",
+		&"minecraft:yellow_bed", &"minecraft:yellow_carpet", &"minecraft:yellow_dye",
+		&"minecraft:yellow_stained_glass", &"minecraft:yellow_stained_glass_pane",
+		&"minecraft:mushroom_stew", &"minecraft:fermented_spider_eye",
+	]
+	var missing: Array[String] = []
+	for id in want:
+		var live := 0
+		for recipe: McRecipe in Mc.recipes._recipes:
+			if recipe.result_id == id and recipe.kind != &"FUEL":
+				live += 1
+		if live == 0:
+			missing.append(String(id))
+	assert_eq(missing, [], "这些物品各有一条活配方")
 
 func test_every_smelt_and_fuel_input_resolves() -> void:
 	var problems: Array = []

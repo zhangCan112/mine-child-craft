@@ -288,7 +288,45 @@ func test_phantom_wool_item_removed() -> void:
 	assert_true(Mc.packs.load(DIR))
 	assert_false(Mc.items.has(&"minecraft:wool"), "minecraft:wool 不再是物品（无译名、放不了、用不了）")
 	assert_true(Mc.items.has(&"minecraft:seagrass"), "海草仍是物品：海龟掉落、繁殖食物")
-	assert_eq(Mc.items.in_tag(&"mc:all_items").size(), 355, "注册物品 355 件")
+	assert_eq(Mc.items.in_tag(&"mc:all_items").size(), 378, "注册物品 378 件")
+
+const AUDIT_BLOCKS: Array[StringName] = [
+	&"minecraft:bone_block", &"minecraft:emerald_block", &"minecraft:green_wool",
+	&"minecraft:lapis_block", &"minecraft:light_gray_wool", &"minecraft:raw_copper_block",
+	&"minecraft:raw_gold_block", &"minecraft:raw_iron_block", &"minecraft:red_mushroom",
+	&"minecraft:brown_mushroom", &"minecraft:red_wool", &"minecraft:white_stained_glass",
+	&"minecraft:yellow_stained_glass",
+]
+const AUDIT_ITEMS: Array[StringName] = [
+	&"minecraft:brick", &"minecraft:clay", &"minecraft:gold_nugget", &"minecraft:green_dye",
+	&"minecraft:iron_nugget", &"minecraft:light_gray_dye", &"minecraft:nether_brick",
+	&"minecraft:red_dye", &"minecraft:white_dye", &"minecraft:yellow_dye",
+]
+
+func test_item_audit_batch_two_blocks_and_items_registered() -> void:
+	assert_true(Mc.packs.load(DIR))
+	for id in AUDIT_BLOCKS:
+		assert_true(Mc.blocks.has(id), String(id) + " 已注册为方块")
+		assert_true(Mc.items.has(id), String(id) + " 有对应物品")
+		assert_eq(String(Mc.items.get_def(id).place_block), String(id), String(id) + " 物品能放成方块")
+	for id in AUDIT_BLOCKS + AUDIT_ITEMS:
+		assert_true(Mc.items.has(id), String(id) + " 已注册为物品")
+		assert_not_null(Mc.items.get_def(id).icon, String(id) + " 有图标")
+	assert_eq(String(Mc.items.get_def(&"minecraft:brick").place_block), "", "红砖是纯物品，放不了")
+	assert_eq(String(Mc.blocks.get_def(&"minecraft:red_mushroom").render_kind), "cross", "蘑菇按十字渲染")
+	assert_eq(String(Mc.blocks.get_def(&"minecraft:brown_mushroom").support), "floor", "蘑菇要长在方块上")
+	assert_eq(String(Mc.blocks.get_def(&"minecraft:red_mushroom").hitbox), "none", "蘑菇没有碰撞箱")
+	assert_eq(int(Mc.blocks.get_def(&"minecraft:white_stained_glass").light_opacity), 0, "染色玻璃透光")
+	assert_eq(int(Mc.blocks.get_def(&"minecraft:lapis_block").light_opacity), 15, "青金石块不透光")
+	for id in [&"minecraft:green_wool", &"minecraft:light_gray_wool", &"minecraft:red_wool"]:
+		assert_true(Mc.blocks.get_def(id).tags.has(&"minecraft:wool"), String(id) + " 带 wool 标签")
+		assert_eq(String(Mc.blocks.get_def(id).sound_group), "wool", String(id) + " 羊毛音效")
+	for id in [&"minecraft:white_stained_glass", &"minecraft:yellow_stained_glass"]:
+		assert_eq(String(Mc.blocks.get_def(id).sound_group), "glass", String(id) + " 玻璃音效")
+	assert_almost_eq(float(Mc.blocks.get_def(&"minecraft:bone_block").hardness), 2.0, 0.001, "骨块硬度 2")
+	assert_almost_eq(float(Mc.blocks.get_def(&"minecraft:clay").hardness), 0.6, 0.001, "黏土硬度 0.6")
+	assert_eq(int(Mc.items.get_def(&"minecraft:brick").max_stack), 64, "红砖可堆叠 64")
+	assert_eq(int(Mc.items.get_def(&"minecraft:lapis_block").max_stack), 64, "青金石块可堆叠 64")
 
 func test_all_item_icons_loaded_and_short() -> void:
 	assert_true(Mc.packs.load(DIR))

@@ -83,10 +83,8 @@
 - blue_terracotta.json: 产物未注册 minecraft:blue_terracotta
 - bolt_armor_trim_smithing_template.json: 产物未注册 minecraft:bolt_armor_trim_smithing_template
 - bolt_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
-- bone_block.json: 产物未注册 minecraft:bone_block
 - book_cloning.json: 类型 minecraft:crafting_special_bookcloning 不收录
 - bordure_indented_banner_pattern.json: 产物未注册 minecraft:bordure_indented_banner_pattern
-- brick.json: 产物未注册 minecraft:brick
 - brick_slab.json: 产物未注册 minecraft:brick_slab
 - brick_slab_from_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - brick_stairs.json: 产物未注册 minecraft:brick_stairs
@@ -154,7 +152,6 @@
 - chiseled_tuff_bricks_from_tuff_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_tuff_bricks_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
 - chiseled_tuff_from_tuff_stonecutting.json: 类型 minecraft:stonecutting 不收录
-- clay.json: 产物未注册 minecraft:clay
 - clock.json: 产物未注册 minecraft:clock
 - coal_from_blasting_coal_ore.json: 类型 minecraft:blasting 不收录
 - coal_from_blasting_deepslate_coal_ore.json: 类型 minecraft:blasting 不收录
@@ -323,12 +320,10 @@
 - dye_gray_carpet.json: 产物未注册 minecraft:gray_carpet
 - dye_gray_wool.json: 产物未注册 minecraft:gray_wool
 - dye_green_bed.json: 产物未注册 minecraft:green_bed
-- dye_green_wool.json: 产物未注册 minecraft:green_wool
 - dye_light_blue_bed.json: 产物未注册 minecraft:light_blue_bed
 - dye_light_blue_carpet.json: 产物未注册 minecraft:light_blue_carpet
 - dye_light_blue_wool.json: 产物未注册 minecraft:light_blue_wool
 - dye_light_gray_bed.json: 产物未注册 minecraft:light_gray_bed
-- dye_light_gray_wool.json: 产物未注册 minecraft:light_gray_wool
 - dye_lime_bed.json: 产物未注册 minecraft:lime_bed
 - dye_lime_carpet.json: 产物未注册 minecraft:lime_carpet
 - dye_lime_wool.json: 产物未注册 minecraft:lime_wool
@@ -344,8 +339,6 @@
 - dye_purple_bed.json: 产物未注册 minecraft:purple_bed
 - dye_purple_carpet.json: 产物未注册 minecraft:purple_carpet
 - dye_purple_wool.json: 产物未注册 minecraft:purple_wool
-- dye_red_wool.json: 产物未注册 minecraft:red_wool
-- emerald_block.json: 产物未注册 minecraft:emerald_block
 - emerald_from_blasting_deepslate_emerald_ore.json: 类型 minecraft:blasting 不收录
 - emerald_from_blasting_emerald_ore.json: 类型 minecraft:blasting 不收录
 - end_rod.json: 产物未注册 minecraft:end_rod
@@ -392,9 +385,7 @@
 - gold_ingot_from_blasting_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_nether_gold_ore.json: 类型 minecraft:blasting 不收录
 - gold_ingot_from_blasting_raw_gold.json: 类型 minecraft:blasting 不收录
-- gold_nugget.json: 产物未注册 minecraft:gold_nugget
 - gold_nugget_from_blasting.json: 类型 minecraft:blasting 不收录
-- gold_nugget_from_smelting.json: 产物未注册 minecraft:gold_nugget
 - golden_axe.json: 产物未注册 minecraft:golden_axe
 - golden_boots.json: 产物未注册 minecraft:golden_boots
 - golden_chestplate.json: 产物未注册 minecraft:golden_chestplate
@@ -430,7 +421,6 @@
 - green_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - green_candle.json: 产物未注册 minecraft:green_candle
 - green_concrete_powder.json: 产物未注册 minecraft:green_concrete_powder
-- green_dye.json: 产物未注册 minecraft:green_dye
 - green_glazed_terracotta.json: 产物未注册 minecraft:green_glazed_terracotta
 - green_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
 - green_stained_glass.json: 产物未注册 minecraft:green_stained_glass
@@ -443,9 +433,7 @@
 - iron_ingot_from_blasting_deepslate_iron_ore.json: 类型 minecraft:blasting 不收录
 - iron_ingot_from_blasting_iron_ore.json: 类型 minecraft:blasting 不收录
 - iron_ingot_from_blasting_raw_iron.json: 类型 minecraft:blasting 不收录
-- iron_nugget.json: 产物未注册 minecraft:iron_nugget
 - iron_nugget_from_blasting.json: 类型 minecraft:blasting 不收录
-- iron_nugget_from_smelting.json: 产物未注册 minecraft:iron_nugget
 - item_frame.json: 产物未注册 minecraft:item_frame
 - jack_o_lantern.json: 产物未注册 minecraft:jack_o_lantern
 - jukebox.json: 产物未注册 minecraft:jukebox
@@ -458,7 +446,6 @@
 - jungle_stairs.json: 产物未注册 minecraft:jungle_stairs
 - jungle_wood.json: 产物未注册 minecraft:jungle_wood
 - lantern.json: 产物未注册 minecraft:lantern
-- lapis_block.json: 产物未注册 minecraft:lapis_block
 - lapis_lazuli_from_blasting_deepslate_lapis_ore.json: 类型 minecraft:blasting 不收录
 - lapis_lazuli_from_blasting_lapis_ore.json: 类型 minecraft:blasting 不收录
 - leather_horse_armor.json: 产物未注册 minecraft:leather_horse_armor
@@ -481,11 +468,6 @@
 - light_gray_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - light_gray_candle.json: 产物未注册 minecraft:light_gray_candle
 - light_gray_concrete_powder.json: 产物未注册 minecraft:light_gray_concrete_powder
-- light_gray_dye_from_azure_bluet.json: 产物未注册 minecraft:light_gray_dye
-- light_gray_dye_from_black_white_dye.json: 产物未注册 minecraft:light_gray_dye
-- light_gray_dye_from_gray_white_dye.json: 产物未注册 minecraft:light_gray_dye
-- light_gray_dye_from_oxeye_daisy.json: 产物未注册 minecraft:light_gray_dye
-- light_gray_dye_from_white_tulip.json: 产物未注册 minecraft:light_gray_dye
 - light_gray_glazed_terracotta.json: 产物未注册 minecraft:light_gray_glazed_terracotta
 - light_gray_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
 - light_gray_stained_glass.json: 产物未注册 minecraft:light_gray_stained_glass
@@ -564,7 +546,6 @@
 - mud_bricks.json: 产物未注册 minecraft:mud_bricks
 - muddy_mangrove_roots.json: 产物未注册 minecraft:muddy_mangrove_roots
 - music_disc_5.json: 产物未注册 minecraft:music_disc_5
-- nether_brick.json: 产物未注册 minecraft:nether_brick
 - nether_brick_fence.json: 产物未注册 minecraft:nether_brick_fence
 - nether_brick_slab.json: 产物未注册 minecraft:nether_brick_slab
 - nether_brick_slab_from_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -775,18 +756,11 @@
 - rabbit_stew_from_red_mushroom.json: 产物未注册 minecraft:rabbit_stew
 - raiser_armor_trim_smithing_template.json: 产物未注册 minecraft:raiser_armor_trim_smithing_template
 - raiser_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
-- raw_copper_block.json: 产物未注册 minecraft:raw_copper_block
-- raw_gold_block.json: 产物未注册 minecraft:raw_gold_block
-- raw_iron_block.json: 产物未注册 minecraft:raw_iron_block
 - recovery_compass.json: 产物未注册 minecraft:recovery_compass
 - red_banner.json: 产物未注册 minecraft:red_banner
 - red_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - red_candle.json: 产物未注册 minecraft:red_candle
 - red_concrete_powder.json: 产物未注册 minecraft:red_concrete_powder
-- red_dye_from_beetroot.json: 产物未注册 minecraft:red_dye
-- red_dye_from_poppy.json: 产物未注册 minecraft:red_dye
-- red_dye_from_rose_bush.json: 产物未注册 minecraft:red_dye
-- red_dye_from_tulip.json: 产物未注册 minecraft:red_dye
 - red_glazed_terracotta.json: 产物未注册 minecraft:red_glazed_terracotta
 - red_nether_brick_slab.json: 产物未注册 minecraft:red_nether_brick_slab
 - red_nether_brick_slab_from_red_nether_bricks_stonecutting.json: 类型 minecraft:stonecutting 不收录
@@ -1066,11 +1040,8 @@
 - white_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - white_candle.json: 产物未注册 minecraft:white_candle
 - white_concrete_powder.json: 产物未注册 minecraft:white_concrete_powder
-- white_dye.json: 产物未注册 minecraft:white_dye
-- white_dye_from_lily_of_the_valley.json: 产物未注册 minecraft:white_dye
 - white_glazed_terracotta.json: 产物未注册 minecraft:white_glazed_terracotta
 - white_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
-- white_stained_glass.json: 产物未注册 minecraft:white_stained_glass
 - wild_armor_trim_smithing_template.json: 产物未注册 minecraft:wild_armor_trim_smithing_template
 - wild_armor_trim_smithing_template_smithing_trim.json: 类型 minecraft:smithing_trim 不收录
 - wind_charge.json: 产物未注册 minecraft:wind_charge
@@ -1079,9 +1050,32 @@
 - yellow_bundle.json: 类型 minecraft:crafting_transmute 不收录
 - yellow_candle.json: 产物未注册 minecraft:yellow_candle
 - yellow_concrete_powder.json: 产物未注册 minecraft:yellow_concrete_powder
-- yellow_dye_from_dandelion.json: 产物未注册 minecraft:yellow_dye
-- yellow_dye_from_sunflower.json: 产物未注册 minecraft:yellow_dye
 - yellow_glazed_terracotta.json: 产物未注册 minecraft:yellow_glazed_terracotta
 - yellow_shulker_box.json: 类型 minecraft:crafting_transmute 不收录
-- yellow_stained_glass.json: 产物未注册 minecraft:yellow_stained_glass
 - yellow_terracotta.json: 产物未注册 minecraft:yellow_terracotta
+- black_dye_from_wither_rose.json: 材料未注册 minecraft:wither_rose
+- coal_from_smelting_deepslate_coal_ore.json: 材料未注册 minecraft:deepslate_coal_ore
+- copper_ingot_from_smelting_deepslate_copper_ore.json: 材料未注册 minecraft:deepslate_copper_ore
+- copper_ingot_from_waxed_copper_block.json: 材料未注册 minecraft:waxed_copper_block
+- creaking_heart.json: 材料未注册 minecraft:resin_block
+- deepslate.json: 材料未注册 minecraft:cobbled_deepslate
+- diamond_from_smelting_deepslate_diamond_ore.json: 材料未注册 minecraft:deepslate_diamond_ore
+- emerald_from_smelting_deepslate_emerald_ore.json: 材料未注册 minecraft:deepslate_emerald_ore
+- glistering_melon_slice.json: 材料未注册 minecraft:melon_slice
+- gold_ingot_from_smelting_deepslate_gold_ore.json: 材料未注册 minecraft:deepslate_gold_ore
+- gold_ingot_from_smelting_nether_gold_ore.json: 材料未注册 minecraft:nether_gold_ore
+- gold_nugget_from_smelting.json: 材料未注册 #minecraft:_bake/48748a4c
+- iron_ingot_from_smelting_deepslate_iron_ore.json: 材料未注册 minecraft:deepslate_iron_ore
+- lapis_lazuli_from_smelting_deepslate_lapis_ore.json: 材料未注册 minecraft:deepslate_lapis_ore
+- light_gray_dye_from_azure_bluet.json: 材料未注册 minecraft:azure_bluet
+- light_gray_dye_from_gray_white_dye.json: 材料未注册 minecraft:gray_dye
+- light_gray_dye_from_white_tulip.json: 材料未注册 minecraft:white_tulip
+- mossy_cobblestone_from_moss_block.json: 材料未注册 minecraft:moss_block
+- mossy_stone_bricks_from_moss_block.json: 材料未注册 minecraft:moss_block
+- paper.json: 材料未注册 minecraft:sugar_cane
+- polished_andesite.json: 材料未注册 minecraft:andesite
+- red_dye_from_rose_bush.json: 材料未注册 minecraft:rose_bush
+- red_dye_from_tulip.json: 材料未注册 minecraft:red_tulip
+- redstone_from_smelting_deepslate_redstone_ore.json: 材料未注册 minecraft:deepslate_redstone_ore
+- sugar_from_sugar_cane.json: 材料未注册 minecraft:sugar_cane
+- yellow_dye_from_sunflower.json: 材料未注册 minecraft:sunflower

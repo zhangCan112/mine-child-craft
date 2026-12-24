@@ -130,6 +130,7 @@ const FACES = {
   stonecutter: {top: 'stonecutter_top', side: 'stonecutter_side', front: 'stonecutter_saw', bottom: 'stonecutter_bottom'},
   stripped_oak_log: {top: 'stripped_oak_log_top', side: 'stripped_oak_log', bottom: 'stripped_oak_log_top'},
   stripped_oak_wood: {top: 'stripped_oak_log_top', side: 'stripped_oak_log', bottom: 'stripped_oak_log_top'},
+  bone_block: {top: 'bone_block_top', side: 'bone_block_side', bottom: 'bone_block_top'},
   water_cauldron: {top: 'cauldron_inner', side: 'cauldron_side', bottom: 'cauldron_bottom'},
   red_bed: {top: 'bed_red_top', side: 'bed_red_side', front: 'bed_red_side', bottom: 'oak_planks'},
   white_bed: {top: 'bed_white_top', side: 'bed_white_side', front: 'bed_white_side', bottom: 'oak_planks'},
@@ -298,6 +299,11 @@ const LATE_BLOCKS = new Set([
   'activator_rail', 'piston_head', 'wither_skeleton_skull',
   ...IO_BLOCKS,
   ...SENSOR_BLOCKS,
+]);
+const AUDIT_BLOCKS = new Set([
+  'bone_block', 'emerald_block', 'green_wool', 'lapis_block', 'light_gray_wool',
+  'raw_copper_block', 'raw_gold_block', 'raw_iron_block', 'red_mushroom', 'brown_mushroom',
+  'red_wool', 'white_stained_glass', 'yellow_stained_glass',
 ]);
 const LATE_ANIMS = new Set(['nether_portal']);
 
@@ -778,7 +784,7 @@ function bake() {
     }
   };
   placeStatics((n) => !M6_BLOCKS.has(n) && !M3_BLOCKS.has(n) && !M7_BLOCKS.has(n) && !STRUCT_BLOCKS.has(n)
-    && !LATE_BLOCKS.has(n));
+    && !LATE_BLOCKS.has(n) && !AUDIT_BLOCKS.has(n));
   for (const [name, a] of Object.entries(anims)) {
     if (name !== 'water_still' && !M3_ANIMS.has(name) && !STRUCT_ANIMS.has(name) && !LATE_ANIMS.has(name)) {
       placeAnim(name, a);
@@ -798,6 +804,7 @@ function bake() {
     if (LATE_ANIMS.has(name)) placeAnim(name, a);
   }
   placeStatics((n) => LATE_BLOCKS.has(n));
+  placeStatics((n) => AUDIT_BLOCKS.has(n));
   const size = grid * CELL_PX;
   const atlas = new Uint8Array(size * size * 4);
   const mapping = {};

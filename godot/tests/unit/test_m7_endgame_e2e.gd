@@ -17,6 +17,13 @@ const M7_BLOCKS: Array[StringName] = [
 	&"minecraft:nether_bricks", &"minecraft:nether_quartz_ore", &"minecraft:end_stone",
 	&"minecraft:end_portal_frame", &"minecraft:dragon_egg",
 ]
+const AUDIT_BLOCKS: Array[StringName] = [
+	&"minecraft:bone_block", &"minecraft:emerald_block", &"minecraft:green_wool",
+	&"minecraft:lapis_block", &"minecraft:light_gray_wool", &"minecraft:raw_copper_block",
+	&"minecraft:raw_gold_block", &"minecraft:raw_iron_block", &"minecraft:red_mushroom",
+	&"minecraft:brown_mushroom", &"minecraft:red_wool", &"minecraft:white_stained_glass",
+	&"minecraft:yellow_stained_glass",
+]
 
 func before_each() -> void:
 	_WorldReset.reset_all(self, true)
@@ -48,7 +55,7 @@ func test_m7_blocks_registered_and_atlas_fourth_wave() -> void:
 	var meta: Dictionary = atlas["_meta"]
 	assert_eq(int(meta["grid"]), 32, "图集 grid 保持 32（512²）")
 	assert_true(int(meta["slots"]) <= 1024, "图集总槽 ≤ 1024（实际 %d）" % int(meta["slots"]))
-	assert_eq(atlas.size() - 1, 236, "图集映射恰 236 块（98 既有 + 4 功能站 + 72 结构模板方块 + 11 传送门/红石方块 + 1 凋灵骷髅头颅 + 41 红石输入与输出元件 + 9 感应类元件：铜块、标靶、阳光探测器、陷阱箱、铜灯、两种幽匿感测体、tripwire 钩、tripwire）")
+	assert_eq(atlas.size() - 1, 249, "图集映射恰 249 块（98 既有 + 4 功能站 + 72 结构模板方块 + 11 传送门/红石方块 + 1 凋灵骷髅头颅 + 41 红石输入与输出元件 + 9 感应类元件：铜块、标靶、阳光探测器、陷阱箱、铜灯、两种幽匿感测体、tripwire 钩、tripwire + 13 道具体检第二批：骨块、绿宝石块、三种羊毛、青金石块、三种粗金属块、两种蘑菇、两种染色玻璃）")
 	for id in M7_BLOCKS:
 		assert_true(atlas.has(String(id)), "图集第四波含 " + String(id))
 		var entry: Dictionary = atlas[String(id)]
@@ -61,6 +68,24 @@ func test_m7_blocks_registered_and_atlas_fourth_wave() -> void:
 			for v: Variant in rect:
 				var f := float(v)
 				assert_true(f >= 0.0 and f <= 1.0, "%s %s 槽坐标在 [0,1] 内" % [String(id), slot])
+	for id: StringName in AUDIT_BLOCKS:
+		if not atlas.has(String(id)):
+			assert_true(false, "图集道具体检第二批含 " + String(id))
+			continue
+		var entry2: Dictionary = atlas[String(id)]
+		assert_gt(entry2.size(), 0, String(id) + " 有贴图槽")
+		for slot: String in entry2.keys():
+			if slot == "states":
+				continue
+			var rect2: Array = entry2[slot]
+			assert_eq(rect2.size(), 4, "%s %s 槽为四元矩形" % [String(id), slot])
+			for v: Variant in rect2:
+				var f := float(v)
+				assert_true(f >= 0.0 and f <= 1.0, "%s %s 槽坐标在 [0,1] 内" % [String(id), slot])
+	assert_eq(((atlas["minecraft:bone_block"] as Dictionary).size() if atlas.has("minecraft:bone_block") else -1), 3,
+		"骨块有顶 / 侧 / 底三个面槽")
+	assert_eq(((atlas["minecraft:red_mushroom"] as Dictionary).size() if atlas.has("minecraft:red_mushroom") else -1), 1,
+		"蘑菇只有一个十字面槽")
 
 func test_nether_portal_frame_travel_and_terrain() -> void:
 	Mc.world._begin(SEED)

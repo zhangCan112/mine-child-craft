@@ -218,14 +218,6 @@
     "result_count": 1
   },
   {
-    "kind": "CRAFT_SHAPELESS",
-    "ingredients": [
-      "minecraft:wither_rose"
-    ],
-    "result_id": "minecraft:black_dye",
-    "result_count": 1
-  },
-  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       "III",
@@ -247,6 +239,19 @@
     ],
     "result_id": "minecraft:blaze_powder",
     "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:bone_meal"
+    },
+    "result_id": "minecraft:bone_block",
+    "result_count": 1
   },
   {
     "kind": "CRAFT_SHAPELESS",
@@ -338,6 +343,14 @@
     },
     "result_id": "minecraft:brewing_stand",
     "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:clay_ball",
+    "result_id": "minecraft:brick",
+    "result_count": 1,
+    "xp": 0.3,
+    "cook_ticks": 200
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -448,6 +461,18 @@
     "result_count": 1
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:clay_ball"
+    },
+    "result_id": "minecraft:clay",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:coal_block"
@@ -471,14 +496,6 @@
   {
     "kind": "SMELT",
     "input": "minecraft:coal_ore",
-    "result_id": "minecraft:coal",
-    "result_count": 1,
-    "xp": 0.1,
-    "cook_ticks": 200
-  },
-  {
-    "kind": "SMELT",
-    "input": "minecraft:deepslate_coal_ore",
     "result_id": "minecraft:coal",
     "result_count": 1,
     "xp": 0.1,
@@ -650,27 +667,11 @@
   },
   {
     "kind": "SMELT",
-    "input": "minecraft:deepslate_copper_ore",
-    "result_id": "minecraft:copper_ingot",
-    "result_count": 1,
-    "xp": 0.7,
-    "cook_ticks": 200
-  },
-  {
-    "kind": "SMELT",
     "input": "minecraft:raw_copper",
     "result_id": "minecraft:copper_ingot",
     "result_count": 1,
     "xp": 0.7,
     "cook_ticks": 200
-  },
-  {
-    "kind": "CRAFT_SHAPELESS",
-    "ingredients": [
-      "minecraft:waxed_copper_block"
-    ],
-    "result_id": "minecraft:copper_ingot",
-    "result_count": 9
   },
   {
     "kind": "SMELT",
@@ -690,20 +691,6 @@
       "#": "#minecraft:planks"
     },
     "result_id": "minecraft:crafting_table",
-    "result_count": 1
-  },
-  {
-    "kind": "CRAFT_SHAPED",
-    "pattern": [
-      " L ",
-      " R ",
-      " L "
-    ],
-    "key": {
-      "L": "minecraft:pale_oak_log",
-      "R": "minecraft:resin_block"
-    },
-    "result_id": "minecraft:creaking_heart",
     "result_count": 1
   },
   {
@@ -840,14 +827,6 @@
     "result_count": 1
   },
   {
-    "kind": "SMELT",
-    "input": "minecraft:cobbled_deepslate",
-    "result_id": "minecraft:deepslate",
-    "result_count": 1,
-    "xp": 0.1,
-    "cook_ticks": 200
-  },
-  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       "X X",
@@ -921,14 +900,6 @@
     },
     "result_id": "minecraft:diamond_chestplate",
     "result_count": 1
-  },
-  {
-    "kind": "SMELT",
-    "input": "minecraft:deepslate_diamond_ore",
-    "result_id": "minecraft:diamond",
-    "result_count": 1,
-    "xp": 1,
-    "cook_ticks": 200
   },
   {
     "kind": "SMELT",
@@ -1060,10 +1031,28 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:green_dye",
+      "#minecraft:_bake/e1d296f0"
+    ],
+    "result_id": "minecraft:green_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "minecraft:light_gray_dye",
       "#minecraft:_bake/c7b06dfe"
     ],
     "result_id": "minecraft:light_gray_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:light_gray_dye",
+      "#minecraft:_bake/6ca5325a"
+    ],
+    "result_id": "minecraft:light_gray_wool",
     "result_count": 1
   },
   {
@@ -1082,6 +1071,15 @@
       "#minecraft:_bake/bf72f7d6"
     ],
     "result_id": "minecraft:red_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:red_dye",
+      "#minecraft:_bake/d3fc92f8"
+    ],
+    "result_id": "minecraft:red_wool",
     "result_count": 1
   },
   {
@@ -1147,12 +1145,17 @@
     "result_count": 9
   },
   {
-    "kind": "SMELT",
-    "input": "minecraft:deepslate_emerald_ore",
-    "result_id": "minecraft:emerald",
-    "result_count": 1,
-    "xp": 1,
-    "cook_ticks": 200
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:emerald"
+    },
+    "result_id": "minecraft:emerald_block",
+    "result_count": 1
   },
   {
     "kind": "SMELT",
@@ -1300,20 +1303,6 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
-      "###",
-      "#X#",
-      "###"
-    ],
-    "key": {
-      "#": "minecraft:gold_nugget",
-      "X": "minecraft:melon_slice"
-    },
-    "result_id": "minecraft:glistering_melon_slice",
-    "result_count": 1
-  },
-  {
-    "kind": "CRAFT_SHAPED",
-    "pattern": [
       "##",
       "##"
     ],
@@ -1359,23 +1348,7 @@
   },
   {
     "kind": "SMELT",
-    "input": "minecraft:deepslate_gold_ore",
-    "result_id": "minecraft:gold_ingot",
-    "result_count": 1,
-    "xp": 1,
-    "cook_ticks": 200
-  },
-  {
-    "kind": "SMELT",
     "input": "minecraft:gold_ore",
-    "result_id": "minecraft:gold_ingot",
-    "result_count": 1,
-    "xp": 1,
-    "cook_ticks": 200
-  },
-  {
-    "kind": "SMELT",
-    "input": "minecraft:nether_gold_ore",
     "result_id": "minecraft:gold_ingot",
     "result_count": 1,
     "xp": 1,
@@ -1388,6 +1361,14 @@
     "result_count": 1,
     "xp": 1,
     "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:gold_ingot"
+    ],
+    "result_id": "minecraft:gold_nugget",
+    "result_count": 9
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -1427,6 +1408,14 @@
     },
     "result_id": "minecraft:green_carpet",
     "result_count": 3
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:cactus",
+    "result_id": "minecraft:green_dye",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -1642,14 +1631,6 @@
   },
   {
     "kind": "SMELT",
-    "input": "minecraft:deepslate_iron_ore",
-    "result_id": "minecraft:iron_ingot",
-    "result_count": 1,
-    "xp": 0.7,
-    "cook_ticks": 200
-  },
-  {
-    "kind": "SMELT",
     "input": "minecraft:iron_ore",
     "result_id": "minecraft:iron_ingot",
     "result_count": 1,
@@ -1676,6 +1657,22 @@
     },
     "result_id": "minecraft:iron_leggings",
     "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:iron_ingot"
+    ],
+    "result_id": "minecraft:iron_nugget",
+    "result_count": 9
+  },
+  {
+    "kind": "SMELT",
+    "input": "#minecraft:_bake/fa0e23a6",
+    "result_id": "minecraft:iron_nugget",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -1810,20 +1807,25 @@
     "result_count": 3
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:lapis_lazuli"
+    },
+    "result_id": "minecraft:lapis_block",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:lapis_block"
     ],
     "result_id": "minecraft:lapis_lazuli",
     "result_count": 9
-  },
-  {
-    "kind": "SMELT",
-    "input": "minecraft:deepslate_lapis_ore",
-    "result_id": "minecraft:lapis_lazuli",
-    "result_count": 1,
-    "xp": 0.2,
-    "cook_ticks": 200
   },
   {
     "kind": "SMELT",
@@ -1948,6 +1950,24 @@
     "result_count": 3
   },
   {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:black_dye",
+      "minecraft:white_dye",
+      "minecraft:white_dye"
+    ],
+    "result_id": "minecraft:light_gray_dye",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:oxeye_daisy"
+    ],
+    "result_id": "minecraft:light_gray_dye",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       "##"
@@ -2021,15 +2041,6 @@
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:cobblestone",
-      "minecraft:moss_block"
-    ],
-    "result_id": "minecraft:mossy_cobblestone",
-    "result_count": 1
-  },
-  {
-    "kind": "CRAFT_SHAPELESS",
-    "ingredients": [
-      "minecraft:cobblestone",
       "minecraft:vine"
     ],
     "result_id": "minecraft:mossy_cobblestone",
@@ -2075,15 +2086,6 @@
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:stone_bricks",
-      "minecraft:moss_block"
-    ],
-    "result_id": "minecraft:mossy_stone_bricks",
-    "result_count": 1
-  },
-  {
-    "kind": "CRAFT_SHAPELESS",
-    "ingredients": [
-      "minecraft:stone_bricks",
       "minecraft:vine"
     ],
     "result_id": "minecraft:mossy_stone_bricks",
@@ -2098,6 +2100,14 @@
     ],
     "result_id": "minecraft:mushroom_stew",
     "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:netherrack",
+    "result_id": "minecraft:nether_brick",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -2310,17 +2320,6 @@
   {
     "kind": "CRAFT_SHAPED",
     "pattern": [
-      "###"
-    ],
-    "key": {
-      "#": "minecraft:sugar_cane"
-    },
-    "result_id": "minecraft:paper",
-    "result_count": 3
-  },
-  {
-    "kind": "CRAFT_SHAPED",
-    "pattern": [
       "TTT",
       "#X#",
       "#R#"
@@ -2333,18 +2332,6 @@
     },
     "result_id": "minecraft:piston",
     "result_count": 1
-  },
-  {
-    "kind": "CRAFT_SHAPED",
-    "pattern": [
-      "SS",
-      "SS"
-    ],
-    "key": {
-      "S": "minecraft:andesite"
-    },
-    "result_id": "minecraft:polished_andesite",
-    "result_count": 4
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -2392,6 +2379,19 @@
     "result_count": 9
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_copper"
+    },
+    "result_id": "minecraft:raw_copper_block",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:raw_gold_block"
@@ -2400,12 +2400,38 @@
     "result_count": 9
   },
   {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_gold"
+    },
+    "result_id": "minecraft:raw_gold_block",
+    "result_count": 1
+  },
+  {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
       "minecraft:raw_iron_block"
     ],
     "result_id": "minecraft:raw_iron",
     "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_iron"
+    },
+    "result_id": "minecraft:raw_iron_block",
+    "result_count": 1
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -2434,6 +2460,22 @@
   {
     "kind": "CRAFT_SHAPELESS",
     "ingredients": [
+      "minecraft:beetroot"
+    ],
+    "result_id": "minecraft:red_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:poppy"
+    ],
+    "result_id": "minecraft:red_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
       "minecraft:redstone_block"
     ],
     "result_id": "minecraft:redstone",
@@ -2451,14 +2493,6 @@
     },
     "result_id": "minecraft:redstone_block",
     "result_count": 1
-  },
-  {
-    "kind": "SMELT",
-    "input": "minecraft:deepslate_redstone_ore",
-    "result_id": "minecraft:redstone",
-    "result_count": 1,
-    "xp": 0.7,
-    "cook_ticks": 200
   },
   {
     "kind": "SMELT",
@@ -2931,14 +2965,6 @@
     "result_count": 3
   },
   {
-    "kind": "CRAFT_SHAPELESS",
-    "ingredients": [
-      "minecraft:sugar_cane"
-    ],
-    "result_id": "minecraft:sugar",
-    "result_count": 1
-  },
-  {
     "kind": "CRAFT_SHAPED",
     "pattern": [
       " R ",
@@ -3051,6 +3077,36 @@
     },
     "result_id": "minecraft:white_carpet",
     "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:bone_meal"
+    ],
+    "result_id": "minecraft:white_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:lily_of_the_valley"
+    ],
+    "result_id": "minecraft:white_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass",
+      "X": "minecraft:white_dye"
+    },
+    "result_id": "minecraft:white_stained_glass",
+    "result_count": 8
   },
   {
     "kind": "CRAFT_SHAPED",
@@ -3207,6 +3263,28 @@
     },
     "result_id": "minecraft:yellow_carpet",
     "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:dandelion"
+    ],
+    "result_id": "minecraft:yellow_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass",
+      "X": "minecraft:yellow_dye"
+    },
+    "result_id": "minecraft:yellow_stained_glass",
+    "result_count": 8
   },
   {
     "kind": "CRAFT_SHAPED",

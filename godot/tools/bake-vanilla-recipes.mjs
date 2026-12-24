@@ -56,7 +56,8 @@ function bake() {
     : null;
   const recipeFiles = [];
   walkJson(path.join(RAW, 'recipe'), '', recipeFiles);
-  const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0, unknown_ingredient: 0, unregistered_result: 0};
+  const counts = {shaped: 0, shapeless: 0, smelting: 0, skipped: 0, unknown_ingredient: 0, unregistered_result: 0,
+    dead_ingredient: 0};
   const skippedLines = ['# recipes-skipped.md — 烘焙跳过清单（bake-vanilla-recipes.mjs 追加制）', ''];
   const synTags = new Map();
   const recipes = [];
@@ -110,7 +111,7 @@ function bake() {
       const pattern = (j.pattern || []).map(String);
       if (pattern.length === 0) { unknown('pattern', j.pattern); continue; }
       recipes.push({
-        kind: 'CRAFT_SHAPED', pattern, key,
+        kind: 'CRAFT_SHAPED', pattern, key, file,
         result_id: resultId,
         result_count: Number(result.count ?? 1),
       });
@@ -126,7 +127,7 @@ function bake() {
       if (bad) { unknown(...bad); continue; }
       if (ingredients.length === 0) { unknown('ingredients', j.ingredients); continue; }
       recipes.push({
-        kind: 'CRAFT_SHAPELESS', ingredients,
+        kind: 'CRAFT_SHAPELESS', ingredients, file,
         result_id: resultId,
         result_count: Number(result.count ?? 1),
       });
@@ -137,6 +138,7 @@ function bake() {
       recipes.push({
         kind: 'SMELT',
         input: n.value,
+        file,
         result_id: resultId,
         result_count: Number(result.count ?? 1),
         xp: Number(j.experience ?? 0),
@@ -184,6 +186,32 @@ function bake() {
   }
   for (const tag of [...synTags.keys()].sort()) tagEntries.push({tag, ids: synTags.get(tag)});
   tagEntries.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
+  const tagMembers = new Map(tagEntries.map((t) => [t.tag, t.ids]));
+  const live = (spec) => {
+    const s = String(spec);
+    if (s.startsWith('#')) return (tagMembers.get(s.slice(1)) || []).some((id) => registeredItems.has(id));
+    return registeredItems.has(s);
+  };
+  const kept = [];
+  for (const r of recipes) {
+    if (r.file !== undefined) {
+      const specs = r.kind === 'CRAFT_SHAPED' ? Object.values(r.key)
+        : (r.kind === 'CRAFT_SHAPELESS' ? r.ingredients : [r.input]);
+      const dead = registeredItems === null ? [] : specs.filter((s) => !live(s));
+      const file = r.file;
+      delete r.file;
+      if (dead.length > 0) {
+        counts.skipped++;
+        counts.dead_ingredient++;
+        counts[r.kind === 'CRAFT_SHAPED' ? 'shaped' : r.kind === 'CRAFT_SHAPELESS' ? 'shapeless' : 'smelting']--;
+        skippedLines.push(`- ${file}: 材料未注册 ${dead.join(', ')}`);
+        continue;
+      }
+    }
+    kept.push(r);
+  }
+  recipes.length = 0;
+  recipes.push(...kept);
   fs.mkdirSync(path.join(PACK, 'recipes'), {recursive: true});
   fs.mkdirSync(path.join(PACK, 'tags'), {recursive: true});
   fs.writeFileSync(OUT_RECIPES, JSON.stringify(recipes, null, 2) + '\n');
@@ -206,7 +234,7 @@ function bake() {
   console.log(JSON.stringify({
     shaped: counts.shaped, shapeless: counts.shapeless, smelting: counts.smelting,
     skipped: counts.skipped, unknown_ingredient: counts.unknown_ingredient,
-    unregistered_result: counts.unregistered_result,
+    unregistered_result: counts.unregistered_result, dead_ingredient: counts.dead_ingredient,
     fuel: fuel.length,
     sum: counts.shaped + counts.shapeless + counts.smelting + counts.skipped,
   }));

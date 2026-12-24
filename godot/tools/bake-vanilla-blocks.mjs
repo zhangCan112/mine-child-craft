@@ -71,6 +71,15 @@ const SENSOR_BLOCKS = [
   'sculk_sensor', 'calibrated_sculk_sensor', 'tripwire_hook', 'tripwire',
 ];
 const SENSOR_ITEMS = SENSOR_BLOCKS.filter((n) => n !== 'tripwire');
+const AUDIT_BLOCKS = [
+  'bone_block', 'emerald_block', 'green_wool', 'lapis_block', 'light_gray_wool',
+  'raw_copper_block', 'raw_gold_block', 'raw_iron_block', 'red_mushroom', 'brown_mushroom',
+  'red_wool', 'white_stained_glass', 'yellow_stained_glass',
+];
+const AUDIT_ITEMS = [
+  'brick', 'clay', 'gold_nugget', 'green_dye', 'iron_nugget', 'light_gray_dye', 'nether_brick',
+  'red_dye', 'white_dye', 'yellow_dye',
+];
 
 const BLOCK_SUBSET = [
   'stone', 'dirt', 'grass_block', 'cobblestone', 'oak_log', 'oak_leaves', 'oak_planks',
@@ -96,6 +105,7 @@ const BLOCK_SUBSET = [
   ...WIRE_BLOCKS,
   ...IO_BLOCKS,
   ...SENSOR_BLOCKS,
+  ...AUDIT_BLOCKS,
 ];
 
 const TOOL_TIERS = ['wooden', 'stone', 'iron', 'diamond'];
@@ -146,6 +156,8 @@ const ITEM_EXTRA = [
   ...IO_BLOCKS,
   ...SENSOR_ITEMS,
   ...STRUCTURE_BLOCK_ITEMS,
+  ...AUDIT_BLOCKS,
+  ...AUDIT_ITEMS,
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
@@ -203,7 +215,8 @@ const GENERATED_ITEM_ICONS = new Set([
   'wither_skeleton_skull', 'shield', 'trapped_chest',
 ]);
 const ITEM_OVERRIDES = {
-  white_wool: {tags: ['minecraft:wool']},
+  ...Object.fromEntries(['white_wool', 'green_wool', 'light_gray_wool', 'red_wool']
+    .map((n) => [n, {tags: ['minecraft:wool']}])),
   stick: {tags: ['handheld']},
   shears: {tool: {type: 'shears', tier: 0, speed: 1.5, attack_damage: 1}, durability: 238},
   bow: {tool: {type: 'bow', ammo_tag: 'minecraft:arrows', projectile: 'minecraft:arrow'}, durability: 384},
@@ -241,7 +254,7 @@ const TIER_OF = {wooden: 'wood', stone: 'stone', iron: 'iron', diamond: 'diamond
 const CROSS_FLOOR = new Set([
   'torch', 'oak_sapling', 'short_grass', 'dead_bush', 'dandelion', 'poppy',
   'blue_orchid', 'allium', 'oxeye_daisy', 'cornflower', 'lily_of_the_valley',
-  'bamboo', 'turtle_egg',
+  'bamboo', 'turtle_egg', 'red_mushroom', 'brown_mushroom',
   'tall_grass', 'wheat', 'potted_cactus', 'potted_dandelion', 'redstone_torch',
 ]);
 const POWER_LEVELS = Array.from({length: 16}, (_, i) => i);
@@ -514,7 +527,12 @@ const SOUND_OVERRIDE = {
   ])),
   ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_door`, 'wood'])),
   ...Object.fromEntries(DOOR_WOODS.filter((w) => w !== 'oak').map((w) => [`${w}_fence_gate`, 'wood'])),
-  ...Object.fromEntries([...CARPET_BLOCKS, ...BED_BLOCKS, 'white_wool', 'yellow_wool'].map((n) => [n, 'wool'])),
+  ...Object.fromEntries([...CARPET_BLOCKS, ...BED_BLOCKS, 'white_wool', 'yellow_wool',
+    'green_wool', 'light_gray_wool', 'red_wool'].map((n) => [n, 'wool'])),
+  white_stained_glass: 'glass', yellow_stained_glass: 'glass',
+  emerald_block: 'metal', lapis_block: 'metal', raw_copper_block: 'metal',
+  raw_gold_block: 'metal', raw_iron_block: 'metal',
+  red_mushroom: 'grass', brown_mushroom: 'grass',
   ...Object.fromEntries([...SLAB_BLOCKS, ...STAIR_BLOCKS].map((n) => [n,
     /^(cobblestone|mossy_cobblestone|smooth_stone|stone_brick|stone)/.test(n) ? 'stone' : 'wood'])),
   ...Object.fromEntries([...WALL_BLOCKS].map((n) => [n, 'stone'])),
