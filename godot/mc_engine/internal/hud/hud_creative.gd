@@ -7,7 +7,7 @@ const _CATALOG_TAG := &"mc:all_items"
 const _DESKTOP_COLS := 9
 const _DESKTOP_ROWS := 4
 const _TOUCH_COLS := 5
-const _TOUCH_ROWS := 2
+const _TOUCH_ROWS := 1
 const _DESKTOP_CELL := 18
 const _TOUCH_CELL := 48
 const _TOUCH_GAP := 4
@@ -114,7 +114,10 @@ func _rebuild() -> void:
 		next.disabled = _page >= page_count() - 1
 	var title := get_node_or_null("Title") as Label
 	if title != null:
-		title.text = "%s %d/%d" % [_TITLE, _page + 1, page_count()]
+		if touch:
+			title.text = "%d/%d" % [_page + 1, page_count()]
+		else:
+			title.text = "%s %d/%d" % [_TITLE, _page + 1, page_count()]
 
 func _fill_cell(btn: Button, id: StringName, has: bool) -> void:
 	btn.visible = has

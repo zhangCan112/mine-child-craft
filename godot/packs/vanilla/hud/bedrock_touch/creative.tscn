@@ -28,48 +28,72 @@ offset_bottom = 168.0
 theme_override_styles/panel = SubResource("sb_panel")
 
 [node name="Title" parent="."]
-visible = false
+offset_left = 102.0
+offset_top = 16.0
+offset_right = 168.0
+offset_bottom = 32.0
+horizontal_alignment = 1
+vertical_alignment = 1
 label_settings = SubResource("ls_title")
 
 [node name="Prev" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 12
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 84.0
-offset_bottom = 52.0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 50.0
+offset_bottom = 48.0
 
 [node name="Next" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 12
-offset_left = 88.0
-offset_top = 4.0
-offset_right = 168.0
-offset_bottom = 52.0
+offset_left = 52.0
+offset_top = 0.0
+offset_right = 100.0
+offset_bottom = 48.0
 
 [node name="Filter" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 12
-visible = false
-offset_left = 108.0
-offset_top = 10.0
-offset_right = 164.0
-offset_bottom = 46.0
+offset_left = 168.0
+offset_top = 98.0
+offset_right = 270.0
+offset_bottom = 146.0
 
 [node name="Grid" parent="."]
-offset_left = 4.0
-offset_top = 56.0
-offset_right = 268.0
-offset_bottom = 156.0
+offset_left = 8.0
+offset_top = 48.0
+offset_right = 264.0
+offset_bottom = 96.0
 
 [node name="CellProto" parent="."]
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 10
 
 [node name="Main" parent="."]
-visible = false
-cell_size = Vector2(28, 28)
+offset_left = 4.0
+offset_top = 96.0
+offset_right = 166.0
+offset_bottom = 150.0
+cell_size = Vector2(18, 18)
 
 [node name="Hotbar" parent="."]
-visible = false
-cell_size = Vector2(28, 28)
+offset_left = 4.0
+offset_top = 150.0
+offset_right = 166.0
+offset_bottom = 168.0
+cell_size = Vector2(18, 18)
+
+[node name="QuickBtnAnchor" type="Control" parent="."]
+offset_left = 170.0
+offset_top = 0.0
+offset_right = 218.0
+offset_bottom = 48.0
+mouse_filter = 2
+
+[node name="CloseBtnAnchor" type="Control" parent="."]
+offset_left = 222.0
+offset_top = 0.0
+offset_right = 270.0
+offset_bottom = 48.0
+mouse_filter = 2

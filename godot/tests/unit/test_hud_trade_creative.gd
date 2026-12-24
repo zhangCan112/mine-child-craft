@@ -317,8 +317,8 @@ func test_04_trade_and_creative_touch_layout_in_safe() -> void:
 		assert_not_null(cat, "触屏开目录屏")
 		await get_tree().process_frame
 		assert_true(cat.scene_file_path.contains("bedrock_touch/creative"), "目录屏走触屏皮肤")
-		assert_eq(int(cat.page_size()), 10, "触屏 5×2 一页")
-		assert_eq((cat.get_node("Grid") as GridContainer).get_child_count(), 10, "10 格")
+		assert_eq(int(cat.page_size()), 5, "触屏 5×1 一页")
+		assert_eq((cat.get_node("Grid") as GridContainer).get_child_count(), 5, "5 格")
 		_assert_touch_layout(cat, &"creative", c, str(sz))
 		Mc.hud.close(cat)
 		Mc.events.emit(&"mc:set_gamemode", [_player, &"survival"])
