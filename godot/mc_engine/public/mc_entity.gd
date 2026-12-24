@@ -692,9 +692,11 @@ func _build_visual() -> void:
 		_build_mob_visual()
 		return
 	var s := _hit_size()
+	var tex := _atlas_texture() if def.kind == &"item" else null
+	var cell := _atlas_cell(def.id) if tex != null else -1
 	if def.kind == &"item":
 		var idef := _stack_item_def()
-		if idef != null and idef.place_block == &"" and idef.icon != null:
+		if idef != null and idef.icon != null and (idef.place_block == &"" or cell < 0):
 			var sp := Sprite3D.new()
 			sp.texture = idef.icon
 			sp.pixel_size = s / float(_CELL_PX)
@@ -705,8 +707,6 @@ func _build_visual() -> void:
 			_visual = sp
 			return
 	var mi := MeshInstance3D.new()
-	var tex := _atlas_texture() if def.kind == &"item" else null
-	var cell := _atlas_cell(def.id) if tex != null else -1
 	var grid := _atlas_grid() if (tex != null and cell >= 0) else 0
 	var tex_id: int = tex.get_instance_id() if tex != null else 0
 	var mkey := [def.kind, int(round(s * float(1000))), tex_id, cell, grid]
