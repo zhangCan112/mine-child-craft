@@ -38,6 +38,14 @@ const ALIAS = {
   'minecraft:wall_torch': 'minecraft:torch',
 };
 const AIR = {id: ''};
+const LOOT_TOP_UP = {
+  'chests/village/village_cartographer': {
+    unless: 'minecraft:sugar_cane',
+    pools: [
+      {rolls: [1, 1], chance: 1, entries: [{item: 'minecraft:paper', weight: 1, chance: 1, min: 12, max: 12}]},
+    ],
+  },
+};
 
 function findJar(argv) {
   const i = argv.indexOf('--jar');
@@ -301,6 +309,14 @@ function bake() {
     }
     loot[`minecraft:${id}`] = pools.filter((p) => p.entries.some((e) => e.item !== ''));
   }
+  for (const [id, top] of Object.entries(LOOT_TOP_UP)) {
+    const target = loot[`minecraft:${id}`];
+    if (target === undefined || items.has(top.unless)) continue;
+    for (const pool of top.pools) {
+      const entries = pool.entries.filter((e) => items.has(e.item));
+      if (entries.length > 0) target.push({...pool, entries});
+    }
+  }
   const pools = {};
   for (const id of POOLS) {
     const json = JSON.parse(fs.readFileSync(`${path.join(DATA, 'worldgen', 'template_pool', ...id.split('/'))}.json`, 'utf8'));
@@ -350,7 +366,7 @@ function bake() {
     structures[`minecraft:${id}`] = out;
   }
   const doc = {
-    _source: 'jar client-1.21.4 data/minecraft/structure（village/plains 非僵尸件、village/common 实体件、igloo、pillager_outpost、ruined_portal）+ worldgen/template_pool + worldgen/structure + loot_table/chests；工具 tools/bake-vanilla-structures.mjs；cells 为 base64 稠密格（0 = 未列 / 保留原地形，n = palette[n-1]，id 为空串即空气）；方块属性按包内方块定义压缩（门上下两格各带 half、wall_torch→torch.attach=wall、梯子 facing 取反面对墙、床 part→half、板 / 栏杆连接→axis / type、水与岩浆 level 0→8）；拼图块取 final_state 入格并另存 jigsaws；list 池元素摊平；战利品表压成 rolls 范围 + 权重条目，仅保留包内已注册物品',
+    _source: 'jar client-1.21.4 data/minecraft/structure（village/plains 非僵尸件、village/common 实体件、igloo、pillager_outpost、ruined_portal）+ worldgen/template_pool + worldgen/structure + loot_table/chests；工具 tools/bake-vanilla-structures.mjs；cells 为 base64 稠密格（0 = 未列 / 保留原地形，n = palette[n-1]，id 为空串即空气）；方块属性按包内方块定义压缩（门上下两格各带 half、wall_torch→torch.attach=wall、梯子 facing 取反面对墙、床 part→half、板 / 栏杆连接→axis / type、水与岩浆 level 0→8）；拼图块取 final_state 入格并另存 jigsaws；list 池元素摊平；战利品表压成 rolls 范围 + 权重条目，仅保留包内已注册物品；甘蔗未注册时制图师箱子在原版池之外另加一池保底纸 ×12',
     templates,
     pools,
     structures,

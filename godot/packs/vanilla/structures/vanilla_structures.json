@@ -1,5 +1,5 @@
 {
- "_source": "jar client-1.21.4 data/minecraft/structure（village/plains 非僵尸件、village/common 实体件、igloo、pillager_outpost、ruined_portal）+ worldgen/template_pool + worldgen/structure + loot_table/chests；工具 tools/bake-vanilla-structures.mjs；cells 为 base64 稠密格（0 = 未列 / 保留原地形，n = palette[n-1]，id 为空串即空气）；方块属性按包内方块定义压缩（门上下两格各带 half、wall_torch→torch.attach=wall、梯子 facing 取反面对墙、床 part→half、板 / 栏杆连接→axis / type、水与岩浆 level 0→8）；拼图块取 final_state 入格并另存 jigsaws；list 池元素摊平；战利品表压成 rolls 范围 + 权重条目，仅保留包内已注册物品",
+ "_source": "jar client-1.21.4 data/minecraft/structure（village/plains 非僵尸件、village/common 实体件、igloo、pillager_outpost、ruined_portal）+ worldgen/template_pool + worldgen/structure + loot_table/chests；工具 tools/bake-vanilla-structures.mjs；cells 为 base64 稠密格（0 = 未列 / 保留原地形，n = palette[n-1]，id 为空串即空气）；方块属性按包内方块定义压缩（门上下两格各带 half、wall_torch→torch.attach=wall、梯子 facing 取反面对墙、床 part→half、板 / 栏杆连接→axis / type、水与岩浆 level 0→8）；拼图块取 final_state 入格并另存 jigsaws；list 池元素摊平；战利品表压成 rolls 范围 + 权重条目，仅保留包内已注册物品；甘蔗未注册时制图师箱子在原版池之外另加一池保底纸 ×12",
  "templates": {
   "village/plains/houses/plains_accessory_1": {
    "size": [
@@ -2378,13 +2378,17 @@
     {
      "id": "minecraft:lectern",
      "props": {
-      "facing": "south"
+      "facing": "south",
+      "has_book": false,
+      "powered": false
      }
     },
     {
      "id": "minecraft:lectern",
      "props": {
-      "facing": "north"
+      "facing": "north",
+      "has_book": false,
+      "powered": false
      }
     }
    ],
@@ -2600,7 +2604,9 @@
     {
      "id": "minecraft:lectern",
      "props": {
-      "facing": "south"
+      "facing": "south",
+      "has_book": false,
+      "powered": false
      }
     }
    ],
@@ -5994,7 +6000,9 @@
     },
     {
      "id": "minecraft:water_cauldron",
-     "props": {}
+     "props": {
+      "level": 3
+     }
     },
     {
      "id": "minecraft:torch",
@@ -10597,7 +10605,9 @@
     },
     {
      "id": "minecraft:water_cauldron",
-     "props": {}
+     "props": {
+      "level": 2
+     }
     },
     {
      "id": "minecraft:spruce_stairs",
@@ -14030,6 +14040,13 @@
       "max": 7
      },
      {
+      "item": "minecraft:tripwire_hook",
+      "weight": 3,
+      "chance": 1,
+      "min": 1,
+      "max": 3
+     },
+     {
       "item": "minecraft:iron_ingot",
       "weight": 3,
       "chance": 1,
@@ -14069,6 +14086,13 @@
       "max": 4
      },
      {
+      "item": "minecraft:iron_nugget",
+      "weight": 40,
+      "chance": 1,
+      "min": 9,
+      "max": 18
+     },
+     {
       "item": "minecraft:flint_and_steel",
       "weight": 40,
       "chance": 1,
@@ -14081,6 +14105,13 @@
       "chance": 1,
       "min": 1,
       "max": 1
+     },
+     {
+      "item": "minecraft:gold_nugget",
+      "weight": 15,
+      "chance": 1,
+      "min": 4,
+      "max": 24
      },
      {
       "item": "minecraft:glistering_melon_slice",
@@ -14157,6 +14188,22 @@
       "max": 2
      }
     ]
+   },
+   {
+    "rolls": [
+     1,
+     1
+    ],
+    "chance": 1,
+    "entries": [
+     {
+      "item": "minecraft:paper",
+      "weight": 1,
+      "chance": 1,
+      "min": 12,
+      "max": 12
+     }
+    ]
    }
   ],
   "minecraft:chests/village/village_fisher": [
@@ -14227,6 +14274,13 @@
     ],
     "chance": 1,
     "entries": [
+     {
+      "item": "minecraft:gold_nugget",
+      "weight": 1,
+      "chance": 1,
+      "min": 1,
+      "max": 3
+     },
      {
       "item": "minecraft:dandelion",
       "weight": 2,

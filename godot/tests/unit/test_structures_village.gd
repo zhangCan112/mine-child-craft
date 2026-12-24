@@ -400,3 +400,27 @@ func test_igloo_outpost_portal_generate_without_warnings() -> void:
 			if (r.get("ground", {}) as Dictionary).get("mode", "") == "floor":
 				bad += _solid_under(r)
 		assert_eq(bad, 0, "%s 落地层无悬空" % kind)
+
+func test_cartographer_chest_always_funds_first_enchanting_setup() -> void:
+	var loot: Dictionary = (load(_cfg()["source"]) as JSON).data["loot"]
+	for id: String in loot:
+		for pool: Dictionary in loot[id]:
+			for entry: Dictionary in pool["entries"]:
+				assert_true(Mc.items.has(StringName(String(entry["item"]))),
+					"结构战利品 %s 的 %s 已注册" % [id, entry["item"]])
+	var table: Array = loot["minecraft:chests/village/village_cartographer"]
+	Mc.world._gen_chunk(0, 0)
+	var chest := Mc.blocks.state(&"minecraft:chest")
+	var least := 999
+	var total := 0
+	var runs := 200
+	for i in range(runs):
+		var pos := Vector3i(1 + i % 14, 70, 1 + int(i / 14.0))
+		Mc.world.edit(pos, chest, &"generation")
+		Mc.world._flush_edits()
+		_Engine._fill_loot(pos, table)
+		var paper: int = Mc.world.get_container(pos).count_of(&"minecraft:paper")
+		least = mini(least, paper)
+		total += paper
+	assert_gte(least, 12, "%d 个制图师箱子里纸最少 %d 张（附魔台 1 本 + 书架 3 本 = 12 张）" % [runs, least])
+	assert_between(float(total) / runs, 15.0, 17.5, "平均纸数约 15.9（实测 %.2f）" % (float(total) / runs))
