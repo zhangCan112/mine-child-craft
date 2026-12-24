@@ -145,6 +145,7 @@ var _last_mult: float = 1.0
 
 var _flying: bool = false
 var _gliding: bool = false
+var _glide_wear_ticks: int = 0
 var _fly_tap_left: int = 0
 var _view_mode: int = 0
 var _cam_pitch: float = 0
@@ -453,14 +454,23 @@ func _fly_gate(tapped: bool) -> void:
 func _can_glide() -> bool:
 	if _flying or _in_water or _on_climbable or _v.y >= 0 or is_on_floor():
 		return false
+	return _glider_usable()
+
+func _glider_usable() -> bool:
 	var want := StringName(String(Rule.value(&"elytra_item")))
 	if want == &"":
 		return false
 	var chest := inventory.get_slot(_ARMOR_FIRST + 1)
-	return chest != null and not chest.is_empty() and chest.item_id == want
+	if chest == null or chest.is_empty() or chest.item_id != want:
+		return false
+	if not Mc.items.has(chest.item_id):
+		return true
+	var max_dur := Mc.items.get_def(chest.item_id).durability
+	return max_dur <= 0 or int(chest.data.get("damage", 0)) < max_dur - 1
 
 func _glide_tick() -> void:
 	if not _gliding:
+		_glide_wear_ticks = 0
 		return
 	_v = _ElytraBosses.step_glide(_v, _live_pitch(), rotation.y, {
 		"elytra_glide_drag": Rule.value(&"elytra_glide_drag"),
@@ -470,6 +480,14 @@ func _glide_tick() -> void:
 	if sink > 0:
 		_v.y = maxf(_v.y, -sink)
 	_fall = 0
+	_glide_wear_ticks += 1
+	var every := int(Rule.read(&"elytra_glide_wear_ticks", 0))
+	if every <= 0 or _glide_wear_ticks < every:
+		return
+	_glide_wear_ticks = 0
+	var wear := int(Rule.read(&"elytra_glide_wear", 0))
+	if wear > 0 and _glider_usable():
+		_hurt_stack(_ARMOR_FIRST + 1, wear)
 
 func _firework_glide() -> bool:
 	if not _gliding:

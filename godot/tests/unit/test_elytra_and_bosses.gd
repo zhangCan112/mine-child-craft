@@ -15,6 +15,7 @@ const _Z_SOUL: Array = [Vector3i(0, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, 2),
 const _Z_SKULL: Array = [Vector3i(0, 1, 0), Vector3i(0, 2, 1), Vector3i(0, 1, 2)]
 
 var _rule_handles: Array[int] = []
+var _subs: Array = []
 
 func before_each() -> void:
 	_WorldReset.reset_all(self)
@@ -27,6 +28,9 @@ func after_each() -> void:
 	for h in _rule_handles:
 		Mc.hooks.reset(h)
 	_rule_handles.clear()
+	for s in _subs:
+		Mc.events.off(s)
+	_subs.clear()
 	_WorldReset.reset_all(self)
 
 func _set_rules(table: Dictionary) -> void:
@@ -56,6 +60,55 @@ func test_elytra_does_not_wear_from_damage() -> void:
 	p.damage(8.0, {"kind": &"attack"})
 	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), 0, "鞘翅不因受击损耗")
 	assert_gt(int(p.inventory.get_slot(feet).data.get("damage", 0)), 0, "靴子照常损耗")
+
+func test_glide_wears_elytra_once_per_second() -> void:
+	var p := McPlayer.new()
+	add_child_autofree(p)
+	var chest := 16 * 2 + 4 + 1
+	p.inventory.set_slot(chest, Mc.items.stack(&"minecraft:elytra", 1))
+	var worn: Array = []
+	_subs.append(Mc.events.on(&"item_damaged", func(_pl, _snap, d: int) -> void: worn.append(d)))
+	p._gliding = true
+	for i in range(19):
+		p._glide_tick()
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), 0, "滑翔 19 刻不损耗")
+	assert_eq(worn.size(), 0, "19 刻内不发 item_damaged")
+	p._glide_tick()
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), 1, "滑翔第 20 刻扣 1 点")
+	assert_eq(worn.size(), 1, "每秒发 1 次 item_damaged")
+	for i in range(20):
+		p._glide_tick()
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), 2, "再滑翔 20 刻再扣 1 点")
+
+func test_glide_wear_stops_at_one_durability_left() -> void:
+	var p := McPlayer.new()
+	add_child_autofree(p)
+	var chest := 16 * 2 + 4 + 1
+	var dur := Mc.items.get_def(&"minecraft:elytra").durability
+	var elytra := Mc.items.stack(&"minecraft:elytra", 1)
+	elytra.data["damage"] = dur - 2
+	p.inventory.set_slot(chest, elytra)
+	p._gliding = true
+	for i in range(20):
+		p._glide_tick()
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), dur - 1, "扣到只剩 1 点")
+	for i in range(40):
+		p._glide_tick()
+	assert_eq(int(p.inventory.get_slot(chest).data.get("damage", 0)), dur - 1, "只剩 1 点后不再损耗")
+	assert_eq(p.inventory.get_slot(chest).item_id, &"minecraft:elytra", "鞘翅不会滑翔到碎")
+
+func test_one_durability_elytra_cannot_glide() -> void:
+	var p := McPlayer.new()
+	add_child_autofree(p)
+	var chest := 16 * 2 + 4 + 1
+	var dur := Mc.items.get_def(&"minecraft:elytra").durability
+	var elytra := Mc.items.stack(&"minecraft:elytra", 1)
+	elytra.data["damage"] = dur - 1
+	p.inventory.set_slot(chest, elytra)
+	p.set("_v", Vector3(0, -0.5, 0))
+	assert_false(p._can_glide(), "只剩 1 点耐久的鞘翅不能再滑翔")
+	elytra.data["damage"] = dur - 2
+	assert_true(p._can_glide(), "还剩 2 点可以滑翔")
 
 func test_glide_dive_converts_fall_to_forward() -> void:
 	var rules := {"elytra_glide_drag": 0.99, "elytra_lift_factor": 0.04}

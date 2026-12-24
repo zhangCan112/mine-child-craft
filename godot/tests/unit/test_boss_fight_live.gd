@@ -160,6 +160,47 @@ func test_elytra_glide_caps_sink_and_prevents_fall_damage() -> void:
 	p.inventory.set_slot(_CHEST_SLOT, McStack.new())
 	assert_false(p._firework_glide(), "未滑翔时烟花不推进")
 
+func _glide_ticks(p: McPlayer, want: int) -> int:
+	var glided := 0
+	var prev_f := -9
+	for i in range(1200):
+		await get_tree().physics_frame
+		var f := int(p._f)
+		if f == 0 and prev_f != 0:
+			if p._gliding:
+				glided += 1
+				if glided >= want:
+					break
+			elif glided > 0:
+				break
+		prev_f = f
+	return glided
+
+func test_elytra_gliding_costs_one_durability_per_second() -> void:
+	_begin()
+	_floor_body()
+	var p: McPlayer = FX.make_player(self, Vector3(8.5, 100, 8.5))
+	p.inventory.set_slot(_CHEST_SLOT, Mc.items.stack(&"minecraft:elytra", 1))
+	var glided := await _glide_ticks(p, 45)
+	assert_eq(glided, 45, "滑翔了 45 刻")
+	assert_eq(int(p.inventory.get_slot(_CHEST_SLOT).data.get("damage", 0)), 2,
+		"45 刻 = 2 整秒 → 扣 2 点耐久")
+
+func test_elytra_stops_gliding_at_one_durability_left() -> void:
+	_begin()
+	_floor_body()
+	var p: McPlayer = FX.make_player(self, Vector3(8.5, 100, 8.5))
+	var dur := Mc.items.get_def(&"minecraft:elytra").durability
+	var elytra := Mc.items.stack(&"minecraft:elytra", 1)
+	elytra.data["damage"] = dur - 2
+	p.inventory.set_slot(_CHEST_SLOT, elytra)
+	var glided := await _glide_ticks(p, 60)
+	assert_eq(glided, 20, "只滑翔了 20 刻就停下")
+	assert_eq(int(p.inventory.get_slot(_CHEST_SLOT).data.get("damage", 0)), dur - 1,
+		"滑翔 1 秒后扣到只剩 1 点")
+	assert_false(p._gliding, "只剩 1 点后不再滑翔")
+	assert_eq(p.inventory.get_slot(_CHEST_SLOT).item_id, &"minecraft:elytra", "鞘翅没碎，还在胸甲位")
+
 func test_elytra_firework_boost_keeps_momentum() -> void:
 	_begin()
 	_floor_body()
