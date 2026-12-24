@@ -20,6 +20,21 @@ func _ready() -> void:
 	_RandomTick.bind_entries(_entries)
 	_SpawnEngine.bind_entries(_entries)
 
+func _exit_tree() -> void:
+	_entries.clear()
+	_by_hook.clear()
+	_resolved.clear()
+	_cached_n = 0
+	_rule_active_handle = -1
+	_rt_active_handle = -1
+	_cs_active_handle = -1
+	_Rule.clear_fast_table()
+	_RandomTick.clear_filter()
+	_SpawnEngine.set_vanilla_fast(false, -1)
+	_Rule.bind_entries([])
+	_RandomTick.bind_entries([])
+	_SpawnEngine.bind_entries([])
+
 func set_hook(hook: StringName, handler: Callable, priority := 0) -> int:
 	if _entries.size() != _cached_n:
 		_rebuild_all()

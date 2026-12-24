@@ -56,6 +56,13 @@ func _ready() -> void:
 	Mc.events.on(&"world_started", _relink_players)
 	Mc.events.on(&"layer_changed", _on_layer_changed)
 
+func _exit_tree() -> void:
+	for id in _visual_cache.keys():
+		var tpl_v: Variant = _visual_cache[id]
+		if is_instance_valid(tpl_v) and tpl_v is Node:
+			(tpl_v as Node).free()
+	_visual_cache.clear()
+
 func _relink_players(_seed: int, _slot: int) -> void:
 	if Mc.game == null:
 		return
