@@ -1097,6 +1097,7 @@ func _mend(points: int) -> int:
 			dmg -= int(minf(per, float(dmg)))
 			used += 1
 		stack.data["damage"] = dmg
+		_inventory.changed.emit()
 		var snap := McStack.new()
 		snap.item_id = stack.item_id
 		snap.count = stack.count
@@ -1260,6 +1261,8 @@ func _hurt_stack(slot: int, n: int) -> void:
 		return
 	var dmg := int(stack.data.get("damage", 0)) + n
 	stack.data["damage"] = dmg
+	if dmg < idef.durability:
+		inventory.changed.emit()
 	var snap := McStack.new()
 	snap.item_id = stack.item_id
 	snap.count = stack.count

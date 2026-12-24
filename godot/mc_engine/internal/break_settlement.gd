@@ -79,6 +79,8 @@ static func apply_durability(player, tool: McStack, old: McBlockState, from_hit 
 		return
 	var dmg := int(tool.data.get("damage", 0)) + 1
 	tool.data["damage"] = dmg
+	if dmg < idef.durability:
+		player.inventory.changed.emit()
 	var snap := McStack.new()
 	snap.item_id = tool.item_id
 	snap.count = tool.count

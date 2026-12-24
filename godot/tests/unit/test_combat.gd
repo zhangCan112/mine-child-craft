@@ -1,6 +1,7 @@
 extends GutTest
 
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+const Break := preload("res://mc_engine/internal/break_settlement.gd")
 
 var p: McPlayer = null
 var _broke_n: int = 0
@@ -287,6 +288,25 @@ func test_durability_59_cross_path() -> void:
 	p.attack()
 	assert_eq(_broke_n, 1, "第 59 用 item_broke 1 次")
 	assert_true(p.inventory.get_slot(0).is_empty(), "栈空")
+
+func test_in_place_durability_edits_announce_changed() -> void:
+	var n := [0]
+	var cb := func() -> void: n[0] += 1
+	p.inventory.changed.connect(cb)
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:iron_sword", 1))
+	n[0] = 0
+	p._hurt_stack(0, 1)
+	assert_eq(n[0], 1, "_hurt_stack 原地记伤害后发 changed")
+	Break.apply_durability(p, p.inventory.get_slot(0), null, true)
+	assert_eq(n[0], 2, "命中 / 挖掘记伤害后发 changed")
+	var mended := Mc.items.stack(&"minecraft:iron_sword", 1)
+	mended.data["damage"] = 3
+	mended.data["enchants"] = {&"mending": 1}
+	p.inventory.set_slot(0, mended)
+	n[0] = 0
+	p.add_xp(1)
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 1, "经验修补修掉 2 点")
+	assert_eq(n[0], 1, "_mend 原地修耐久后发 changed")
 
 func test_drops_xp() -> void:
 	var loot_n := 0

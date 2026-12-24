@@ -8,6 +8,8 @@ const VANILLA := "res://packs/vanilla"
 const PLANKS := &"minecraft:oak_planks"
 const STICK := &"minecraft:stick"
 const DIRT := &"minecraft:dirt"
+const CHEST := 16 * 2 + 4 + 1
+const CHESTPLATE := &"minecraft:iron_chestplate"
 
 var _screen: Control = null
 var _player: McPlayer = null
@@ -122,6 +124,51 @@ func test_external_changed_pulls() -> void:
 	_player.inventory.set_slot(32, McStack.new())
 	await get_tree().process_frame
 	assert_eq(main.inventory.get_item_at_position(5, 2), null, "槽 32 清空 → 镜像同步消失")
+
+func _damage_at(i: int) -> int:
+	return int(_player.inventory.get_slot(i).data.get("damage", 0))
+
+func _mirror_damage(ist: ItemStack) -> int:
+	if ist == null or not ist.extra_properties.has("mc_data"):
+		return -1
+	return int((ist.extra_properties["mc_data"] as Dictionary).get("damage", 0))
+
+func test_engine_damage_in_place_reaches_open_screen() -> void:
+	_player.inventory.set_slot(CHEST, Mc.items.stack(CHESTPLATE, 1))
+	await _open(_player)
+	var armor: InventoryView = _screen.get_node("Armor/Armor1")
+	var main: InventoryView = _screen.get_node("Main")
+	assert_true(_player.damage(4.0, {"kind": &"attack"}), "开着背包屏穿着胸甲挨打")
+	assert_eq(_damage_at(CHEST), 1, "引擎在原地记下伤害 1")
+	assert_eq(_mirror_damage(armor.inventory.get_item_at_position(0, 0)), 1, "屏里的护甲格同步到伤害 1")
+	main.inventory.move_item_to_pos(armor.inventory.get_item_at_position(0, 0), Vector2(0, 0))
+	assert_true(_player.inventory.get_slot(CHEST).is_empty(), "胸甲离开护甲格")
+	assert_eq(_damage_at(9), 1, "挪进主背包的胸甲带着伤害 1")
+
+func test_engine_repair_in_place_survives_screen_edits() -> void:
+	var plate := Mc.items.stack(CHESTPLATE, 1)
+	plate.data["damage"] = 10
+	plate.data["enchants"] = {&"mending": 1}
+	_player.inventory.set_slot(20, plate)
+	_set_slot(9, STICK, 5)
+	await _open(_player)
+	var main: InventoryView = _screen.get_node("Main")
+	_player.add_xp(1)
+	assert_eq(_damage_at(20), 8, "经验修补在原地修掉 2 点")
+	assert_eq(_mirror_damage(main.inventory.get_item_at_position(2, 1)), 8, "屏里的格同步到伤害 8")
+	main.inventory.add_items_to_stack(main.inventory.get_item_at_position(0, 0), -2)
+	assert_eq(int(_player.inventory.get_slot(9).count), 3, "动过的格照常回写")
+	assert_eq(_damage_at(20), 8, "动了同屏别的格之后修补没被镜像里的旧数据撤销")
+
+func test_push_skips_slots_the_player_left_alone() -> void:
+	_player.inventory.set_slot(20, Mc.items.stack(CHESTPLATE, 1))
+	_set_slot(9, STICK, 5)
+	await _open(_player)
+	_player.inventory.get_slot(20).data["damage"] = 7
+	var main: InventoryView = _screen.get_node("Main")
+	main.inventory.add_items_to_stack(main.inventory.get_item_at_position(0, 0), -2)
+	assert_eq(int(_player.inventory.get_slot(9).count), 3, "动过的格照常回写")
+	assert_eq(_damage_at(20), 7, "没动过的格不被镜像里的旧数据盖回去")
 
 func test_unbind_returns_grabbed() -> void:
 	_set_slot(0, DIRT, 1)
