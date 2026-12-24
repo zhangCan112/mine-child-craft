@@ -3351,7 +3351,7 @@ interface: `teleport(pos)` 签名不变，行为向 §3.3 已写的「内部 awa
 
 可测性: `tests/unit/test_commands_gamerules.gd::test_tp_to_unloaded_chunk_waits_for_ground`；`tests/unit/test_dimensions_portals.gd::test_portal_travel_holds_player_until_destination_ready`。
 
-禁止事项: 不要给 `/tp`、传送门各写一套等待；`McEntity.teleport` 不在本节范围（§3.4 的注记未改）。
+禁止事项: 不要给 `/tp`、传送门各写一套等待；实体那一半（`McEntity.teleport`）2026-12-24 起同样等区块，见下方同日条目。
 
 ### 测试资产
 
@@ -3397,6 +3397,32 @@ interface: `edit` / `fill` 签名不变；`edit` 多一种返回 false 的情形
 
 禁止事项: 不要在溢出时写回索引 0；`_fill_gen` 拿不到索引时不要把 -1 写进 `ids`。
 
+### `godot/app/play.gd`（关窗口先存档）
+
+职责: 点窗口的关闭按钮时，世界进行中就先存档再退出。`enter()` 一开始把 `get_tree().auto_accept_quit` 设为 false 接管关窗；`_notification` 收到 `NOTIFICATION_WM_CLOSE_REQUEST` 调 `request_close()`：有玩家就先解除暂停，再 `await Mc.game.end_world(true)`，最后按 `quit_after_close` 退出。`world_ended`、进世界失败回到标题、场景卸载（`_exit_tree`）三处把关窗权交还缺省；建造模式活跃时 `request_close()` 直接返回，交给 `basement_flow`。
+
+interface: `enter` 签名不变；场景脚本上多了 `quit_after_close`（缺省 true，用例把它关掉以免测试进程退出）与 `request_close()`，都不是 `class_name` 公开成员，不进 API 预算。
+
+依赖: `Mc.game.end_world(save)` / `is_paused` / `resume`；`basement_flow.is_active`。
+
+可测性: `tests/unit/test_play_scene.gd::test_window_close_saves_and_ends_world`、`test_window_close_saves_while_paused`；`tests/unit/test_basement_entry.gd::test_window_close_saves_normal_world_after_basement`。
+
+禁止事项: 不要把接管挪回只在 `_ready` 里设一次——建造模式结束时会把它设回 true，之后开的普通世界就不再接管；`_exit_tree` 里的 `end_world(false)` 不要改成存档，走到它时要么世界已结束，要么是开局失败，没有东西可存。
+
+### `godot/mc_engine/public/mc_entity.gd`（实体传送等区块就绪）
+
+职责: `McEntity.teleport(pos)` 落点区块已加载（`McWorld.is_loaded`）时照旧立即到位；没加载时实体留在原地，往 `McWorld.ready_at(pos)` 挂一个一次性连接，区块就绪后落位。等待期间再调一次 `teleport`，旧的等待作废（按自增的 `_tp_wait_id` 认最新一次）；实体释放时连接随之消失；列被卸下或世界结束时 `ready_at` 发 false，等待作废，不重试。
+
+interface: `teleport(pos)` 签名不变；落位逻辑拆到私有的 `_tp_land`。没有新的公开成员、事件或 `rule` 键。
+
+依赖: 流式加载跟着玩家走，没有「请求加载某个区块」的公开入口；远处的落点要等玩家走近（或视距变大）才会就绪。
+
+可测性: `tests/unit/test_spawn_point.gd::test_entity_teleport_waits_for_unloaded_chunk`、`test_entity_teleport_wait_cancelled_by_new_teleport`、`test_entity_teleport_wait_dies_with_entity`（后两条用 `Mc.game.set_view_radius` 扩大视距让远处区块就绪）。
+
+禁止事项: 用连接而不是实体自己的协程去等 `ready_at`（连接挂在实体上，实体释放后不再触发；用例 `test_entity_teleport_wait_dies_with_entity` 实测无引擎错误）；不要给失败的等待加重试循环（世界结束后 `ready_at` 立刻返回 false，会空转）。
+
 ### 测试资产
+
+`tests/unit/test_play_scene.gd` 新增 2 例（正常与暂停状态下关窗口都存档）；`tests/unit/test_basement_entry.gd` 新增 1 例（玩过建造模式再开普通世界仍接管关窗）；`tests/unit/test_spawn_point.gd` 新增 3 例（没加载时等待并在就绪后到位、新传送作废旧等待、实体释放后等待随之消失）。
 
 `tests/unit/test_save.gd` 新增 6 例（卸载后崩溃实体仍在、未注册片段保留、没脏的列文件不动、存档后的改动落盘、存档后的群系改动落盘、实体离开后不复活）；`test_chunk_column.gd` 1 例；`test_section.gd` 的 `test_palette_overflow` 按新契约改写两条断言并补三条。
