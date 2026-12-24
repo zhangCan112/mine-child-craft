@@ -73,10 +73,15 @@ static func _base_matches(s: McStack, r: Dictionary) -> bool:
 		return base == want
 	if base.is_empty():
 		return false
+	var mod := String(r.get("modifier", ""))
 	var done: Variant = s.data.get("brewed", {})
-	if done is Dictionary and (done as Dictionary).has(String(r.get("modifier", ""))):
+	if not (done is Dictionary):
+		return true
+	var marks: Dictionary = done
+	if marks.has(mod):
 		return false
-	return true
+	return not ((mod == "extend" and marks.has("amplify")) \
+		or (mod == "amplify" and marks.has("extend")))
 
 static func _finish(inv: McInventory) -> void:
 	var r := _find(inv)

@@ -314,18 +314,67 @@ func test_brewing_modifier_extend_amplify_splash() -> void:
 	for i in range(3):
 		var fx: Array = inv.get_slot(i).data.get("effects", [])
 		assert_eq(int((fx[0] as Dictionary).get("duration")), 9601, "红石延长 ×2.667")
-	inv.set_slot(3, _mk(&"minecraft:glowstone_dust", 1))
+	inv.set_slot(3, _mk(&"minecraft:glowstone_dust", 2))
+	assert_false(_Brew.can_brew(inv), "延长过的药水不能再强化（原版：延长与强化只能选一样）")
 	state = _brew_run(inv, state)
 	for i in range(3):
 		var fx2: Array = inv.get_slot(i).data.get("effects", [])
-		assert_eq(int((fx2[0] as Dictionary).get("amplifier")), 1, "萤石升 1 级")
-		assert_eq(int((fx2[0] as Dictionary).get("duration")), 4800, "萤石时长减半")
+		assert_eq(int((fx2[0] as Dictionary).get("amplifier")), 0, "延长过的药水吃不到强化")
+		assert_eq(int((fx2[0] as Dictionary).get("duration")), 9601, "延长过的药水时长不变")
+	assert_eq(inv.get_slot(3).count, 2, "不成立的投放不消耗萤石")
 	inv.set_slot(3, _mk(&"minecraft:gunpowder", 1))
 	state = _brew_run(inv, state)
-	assert_true(bool(inv.get_slot(0).data.get("splash", false)), "火药写 splash")
+	assert_true(bool(inv.get_slot(0).data.get("splash", false)), "延长过的药水仍可转喷溅")
 	assert_eq(_potion(inv, 0), "swiftness", "转喷溅不改药水种类")
-	assert_eq(inv.get_slot(4).count, 1, "3 次酿造未再点火药")
-	assert_eq(int(state.get("fuel")), 17, "3 酿耗 3 点充能")
+	assert_eq(inv.get_slot(4).count, 1, "未再点火药")
+	assert_eq(int(state.get("fuel")), 18, "两次成立的酿造耗 2 点充能，不成立的那次不耗")
+	var inv2 := McInventory.new(5)
+	inv2.set_slot(0, _swift(0, 3600))
+	inv2.set_slot(1, _swift(0, 3600))
+	inv2.set_slot(2, _swift(0, 3600))
+	inv2.set_slot(3, _mk(&"minecraft:glowstone_dust", 1))
+	inv2.set_slot(4, _mk(&"minecraft:blaze_powder", 2))
+	state = _brew_run(inv2, {})
+	for i in range(3):
+		var fx3: Array = inv2.get_slot(i).data.get("effects", [])
+		assert_eq(int((fx3[0] as Dictionary).get("amplifier")), 1, "萤石升 1 级")
+		assert_eq(int((fx3[0] as Dictionary).get("duration")), 1800, "萤石时长减半")
+	inv2.set_slot(3, _mk(&"minecraft:redstone", 2))
+	assert_false(_Brew.can_brew(inv2), "强化过的药水不能再延长（原版：延长与强化只能选一样）")
+	state = _brew_run(inv2, state)
+	for i in range(3):
+		var fx4: Array = inv2.get_slot(i).data.get("effects", [])
+		assert_eq(int((fx4[0] as Dictionary).get("duration")), 1800, "强化过的药水吃不到延长")
+		assert_eq(int((fx4[0] as Dictionary).get("amplifier")), 1, "强化过的药水等级不变")
+	assert_eq(inv2.get_slot(3).count, 2, "不成立的投放不消耗红石")
+	inv2.set_slot(3, _mk(&"minecraft:gunpowder", 1))
+	state = _brew_run(inv2, state)
+	assert_true(bool(inv2.get_slot(0).data.get("splash", false)), "强化过的药水仍可转喷溅")
+	assert_eq(int(state.get("fuel")), 18, "两次成立的酿造耗 2 点充能，不成立的那次不耗")
+
+
+func test_brewing_potion_with_both_marks_is_left_alone() -> void:
+	var legacy := _mk(&"minecraft:potion", 1, {
+		"potion": "swiftness",
+		"effects": [{"id": "minecraft:speed", "duration": 4800, "amplifier": 1}],
+		"brewed": {"extend": true, "amplify": true},
+	})
+	var inv := McInventory.new(5)
+	inv.set_slot(0, legacy)
+	inv.set_slot(3, _mk(&"minecraft:redstone", 2))
+	inv.set_slot(4, _mk(&"minecraft:blaze_powder", 1))
+	assert_false(_Brew.can_brew(inv), "旧存档里两样标记都有的药水不再吃红石")
+	inv.set_slot(3, _mk(&"minecraft:glowstone_dust", 2))
+	assert_false(_Brew.can_brew(inv), "也不再吃萤石")
+	var state := _brew_run(inv, {})
+	var fx: Array = inv.get_slot(0).data["effects"]
+	assert_eq(int((fx[0] as Dictionary).get("amplifier")), 1, "等级保持存档时的样子")
+	assert_eq(int((fx[0] as Dictionary).get("duration")), 4800, "时长保持存档时的样子")
+	assert_eq(inv.get_slot(3).count, 2, "材料没被消耗")
+	inv.set_slot(3, _mk(&"minecraft:gunpowder", 1))
+	assert_true(_Brew.can_brew(inv), "仍可转喷溅")
+	state = _brew_run(inv, state)
+	assert_true(bool(inv.get_slot(0).data.get("splash", false)), "转喷溅成立")
 
 
 func test_brewing_modifier_applies_once_per_potion() -> void:
