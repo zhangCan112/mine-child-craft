@@ -126,7 +126,9 @@ func unbind() -> void:
 	if grabbed != null and grabbed.input_on_empty.is_connected(_on_drop_outside):
 		grabbed.input_on_empty.disconnect(_on_drop_outside)
 	if _crafting != null:
-		_crafting.unbind()
+		var leftover: McStack = _crafting.unbind()
+		if _player != null and leftover != null and not leftover.is_empty():
+			_drop_at_player(leftover, false)
 		_crafting = null
 	if _player != null:
 		_return_grabbed()

@@ -8,8 +8,9 @@ var _result: McInventory = null
 var _player_inventory: McInventory = null
 var _recipe: McRecipe = null
 var _busy := false
-var _had_result := false
+var _owed := 0
 var _consume_queued := false
+var _refresh_queued := false
 var _shift_pending := false
 
 func setup(craft_inv: McInventory, width: int, result_inv: McInventory,
@@ -22,17 +23,23 @@ func setup(craft_inv: McInventory, width: int, result_inv: McInventory,
 	_result.changed.connect(_on_result_changed)
 	_refresh()
 
-func unbind() -> void:
+func unbind() -> McStack:
 	if _consume_queued:
 		_consume()
 	if _craft != null and _craft.changed.is_connected(_on_craft_changed):
 		_craft.changed.disconnect(_on_craft_changed)
 	if _result != null and _result.changed.is_connected(_on_result_changed):
 		_result.changed.disconnect(_on_result_changed)
+	var leftover := McStack.new()
+	if _result != null and _player_inventory != null:
+		var cur := _result.get_slot(0)
+		if cur.count > _owed:
+			leftover = cur.with_count(_player_inventory.add(cur))
 	_craft = null
 	_result = null
 	_player_inventory = null
 	_recipe = null
+	return leftover
 
 func _snapshot() -> Array[McStack]:
 	var grid: Array[McStack] = []
@@ -41,14 +48,18 @@ func _snapshot() -> Array[McStack]:
 	return grid
 
 func _refresh() -> void:
+	_refresh_queued = false
+	if _craft == null or _result == null:
+		return
 	_recipe = Mc.recipes.match(_snapshot(), _width)
+	if _result.get_slot(0).count > _owed:
+		return
 	_busy = true
 	if _recipe != null:
 		_result.set_slot(0, Mc.items.stack(_recipe.result_id, _recipe.result_count))
-		_had_result = true
 	else:
 		_result.set_slot(0, McStack.new())
-		_had_result = false
+	_owed = 0 if _recipe == null else _result.get_slot(0).count
 	_busy = false
 
 func _on_craft_changed() -> void:
@@ -59,12 +70,18 @@ func _on_craft_changed() -> void:
 func _on_result_changed() -> void:
 	if _busy:
 		return
-	var now_has := not _result.get_slot(0).is_empty()
-	if _had_result and not now_has and _recipe != null and not _consume_queued:
-		_consume_queued = true
-		_consume.call_deferred()
-	else:
-		_had_result = now_has
+	var cur := _result.get_slot(0)
+	var now_count := 0 if cur.is_empty() else cur.count
+	if now_count < _owed:
+		_owed = now_count
+		if _recipe != null and not _consume_queued:
+			_consume_queued = true
+			_consume.call_deferred()
+	elif now_count == 0 and _recipe != null and not _consume_queued:
+		_shift_pending = false
+		if not _refresh_queued:
+			_refresh_queued = true
+			_refresh.call_deferred()
 
 func mark_shift_transfer() -> void:
 	_shift_pending = true
@@ -82,9 +99,7 @@ func _consume() -> void:
 	if recipe == null:
 		_refresh()
 		return
-	if not _result.get_slot(0).is_empty():
-		_had_result = true
-		return
+	_owed = 0
 	_busy = true
 	for i in range(_width * _width):
 		var st := _craft.get_slot(i)

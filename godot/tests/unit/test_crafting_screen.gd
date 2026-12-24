@@ -217,3 +217,72 @@ func test_removed_stack_view_leaves_hit_testing_on_main() -> void:
 	assert_true(view.is_queued_for_deletion(), "主格旧节点排入销毁队列")
 	assert_eq(view.mouse_filter, Control.MOUSE_FILTER_IGNORE, "主格旧节点当帧即退出命中测试")
 	assert_engine_error_count(0, "取走主格零报错")
+
+func test_right_click_result_takes_whole_stack_and_charges_once() -> void:
+	await _open(InventoryScene)
+	var result: InventoryView = _screen.get_node("Result")
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 1))
+	await get_tree().process_frame
+	result._grab_stack(0, 2)
+	await get_tree().process_frame
+	assert_eq(int(GrabbedItemStackView.grabbed_stack.count), 4, "右键拆半放不回结果格：整组 4 块一次拿走")
+	assert_eq(_screen._craft.get_slot(0).count, 0, "整取结算 1 次")
+	var item: ItemStack = result.inventory.get_item_at_position(0, 0)
+	assert_eq(item, null, "合成格已空：结果格无预览")
+
+func test_partial_take_charges_one_craft() -> void:
+	await _open(InventoryScene)
+	var main: InventoryView = _screen.get_node("Main")
+	var result: InventoryView = _screen.get_node("Result")
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 1))
+	_player.inventory.set_slot(9, Mc.items.stack(PLANKS, 62))
+	await get_tree().process_frame
+	main._grab_stack(0)
+	result._grab_stack(0)
+	await get_tree().process_frame
+	assert_eq(int(GrabbedItemStackView.grabbed_stack.count), 64, "光标 62 块只放得下 2 块")
+	var item: ItemStack = result.inventory.get_item_at_position(0, 0)
+	assert_ne(item, null, "放不下的 2 块留在结果格")
+	if item != null:
+		assert_eq(int(item.count), 2, "余量 2 块")
+	assert_eq(_screen._craft.get_slot(0).count, 0, "取走一部分也结算：原木用掉")
+	assert_engine_error_count(0, "部分取走零报错")
+
+func test_paid_remainder_is_free_and_next_preview_costs_again() -> void:
+	await _open(InventoryScene)
+	var main: InventoryView = _screen.get_node("Main")
+	var result: InventoryView = _screen.get_node("Result")
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 2))
+	_player.inventory.set_slot(9, Mc.items.stack(PLANKS, 62))
+	await get_tree().process_frame
+	main._grab_stack(0)
+	result._grab_stack(0)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 1, "首次部分取走结算 1 次")
+	GrabbedItemStackView.get_instance().update_stack(null)
+	result._grab_stack(0)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 1, "取已付料的余量不再扣料")
+	var item: ItemStack = result.inventory.get_item_at_position(0, 0)
+	assert_ne(item, null, "余量取完后补出下一次预览")
+	if item != null:
+		assert_eq(int(item.count), 4, "预览 4 块")
+	GrabbedItemStackView.get_instance().update_stack(null)
+	result._grab_stack(0)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 0, "第二次整取再结算")
+
+func test_partial_take_then_unbind_charges_and_hands_remainder() -> void:
+	await _open(InventoryScene)
+	var main: InventoryView = _screen.get_node("Main")
+	var result: InventoryView = _screen.get_node("Result")
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 1))
+	_player.inventory.set_slot(9, Mc.items.stack(PLANKS, 62))
+	await get_tree().process_frame
+	main._grab_stack(0)
+	result._grab_stack(0)
+	_screen.unbind()
+	await get_tree().process_frame
+	assert_eq(_player.inventory.count_of(LOG), 0, "用掉的原木不退回")
+	assert_eq(_player.inventory.count_of(PLANKS), 66, "原有 62 + 取走 2 + 付过料的余量 2")
+	assert_engine_error_count(0, "关屏结算零报错")
