@@ -268,9 +268,30 @@ func test_honey_bottle_full_hunger_eats_and_gives_glass_bottle() -> void:
 	Input.action_press(&"mc_use")
 	await _ticks(2)
 	assert_gt(int(p.get("_eat_left")), 0, "蜂蜜瓶满饥饿也能喝")
-	await _ticks(30)
-	assert_eq(p.inventory.count_of(HONEY_BOTTLE), 1, "32 刻内喝完 1 瓶")
+	await _ticks(40)
+	assert_eq(p.inventory.count_of(HONEY_BOTTLE), 1, "40 刻内喝完 1 瓶")
 	assert_eq(p.inventory.get_slot(0).item_id, HONEY_BOTTLE, "主格仍是蜂蜜瓶")
+	assert_eq(int(p.inventory.get_slot(0).count), 1, "2 → 1")
+	assert_eq(p.inventory.count_of(GLASS_BOTTLE), 1, "空玻璃瓶进背包")
+	Input.action_release(&"mc_use")
+
+func test_honey_bottle_takes_40_ticks() -> void:
+	var p := _player_at(Vector3(4.5, 0, 4.5))
+	p.hunger = 20
+	p.set("_saturation", 0.0)
+	_give(HONEY_BOTTLE, 2)
+	Input.action_press(&"mc_use")
+	var prev_f := -9
+	var ticks := 0
+	var frames := 0
+	while frames < 1200 and (int(p.get("_eat_left")) > 0 or ticks == 0):
+		await get_tree().physics_frame
+		frames += 1
+		var f := int(p.get("_f"))
+		if f == 0 and prev_f != 0 and int(p.get("_eat_left")) > 0:
+			ticks += 1
+		prev_f = f
+	assert_eq(ticks, 39, "喝完前过了 39 刻，加上喝完那一刻共 40 刻（苹果是 32 刻）")
 	assert_eq(int(p.inventory.get_slot(0).count), 1, "2 → 1")
 	assert_eq(p.inventory.count_of(GLASS_BOTTLE), 1, "空玻璃瓶进背包")
 	Input.action_release(&"mc_use")

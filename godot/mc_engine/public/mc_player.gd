@@ -1607,7 +1607,7 @@ func _eat_tick(allow_start := true) -> void:
 		_use_consumed = false
 	if allow_start and _eat_left == 0 and Mc.input.is_pressed(&"use") and can_eat \
 			and not _use_consumed:
-		var ticks := int(Rule.value(&"eat_ticks"))
+		var ticks := _eat_ticks_for(estack.item_id)
 		if ticks > 0:
 			_eat_left = ticks
 			_eat_slot = selected_slot
@@ -1644,6 +1644,14 @@ func _eat_tick(allow_start := true) -> void:
 				var bite := int(Rule.read(&"audio_eat_bite_ticks", 0))
 				if bite > 0 and _eat_left % bite == 0:
 					_audio.eat_bite(global_position, drink)
+
+func _eat_ticks_for(item_id: StringName) -> int:
+	var table_v: Variant = Rule.read(&"eat_ticks_items", {})
+	if table_v is Dictionary:
+		for key: Variant in (table_v as Dictionary).keys():
+			if String(key) == String(item_id):
+				return int((table_v as Dictionary)[key])
+	return int(Rule.value(&"eat_ticks"))
 
 func _is_potion(stack: McStack) -> bool:
 	if stack.is_empty() or bool(stack.data.get("splash", false)):
