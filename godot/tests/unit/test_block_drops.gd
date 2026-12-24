@@ -91,3 +91,25 @@ func test_self_fallback_and_stone() -> void:
 	assert_true((hand_stone["counts"] as Dictionary).is_empty(), "徒手挖石 → 无掉落")
 	var none: Array = cb.call(_st(&"minecraft:bedrock"), _tool(&"minecraft:diamond_pickaxe"), &"player_break")
 	assert_true(none.is_empty(), "基岩无掉落")
+
+func test_needs_tool_blocks_gate_their_self_drop() -> void:
+	var cases := [
+		[&"minecraft:iron_block", &"minecraft:wooden_pickaxe", false],
+		[&"minecraft:iron_block", &"minecraft:stone_pickaxe", true],
+		[&"minecraft:iron_block", &"minecraft:stone_axe", false],
+		[&"minecraft:iron_block", &"", false],
+		[&"minecraft:copper_block", &"minecraft:wooden_pickaxe", false],
+		[&"minecraft:copper_block", &"minecraft:stone_pickaxe", true],
+		[&"minecraft:copper_bulb", &"minecraft:stone_pickaxe", true],
+		[&"minecraft:lightning_rod", &"minecraft:wooden_pickaxe", false],
+		[&"minecraft:lightning_rod", &"minecraft:stone_pickaxe", true],
+		[&"minecraft:gold_block", &"minecraft:stone_pickaxe", false],
+		[&"minecraft:gold_block", &"minecraft:iron_pickaxe", true],
+		[&"minecraft:diamond_block", &"minecraft:stone_pickaxe", false],
+		[&"minecraft:diamond_block", &"minecraft:iron_pickaxe", true],
+	]
+	for c: Array in cases:
+		var tool := McStack.new() if c[1] == &"" else _tool(c[1])
+		var drops: Array = Mc.hooks.get_hook(&"block_drops").call(_st(c[0]), tool, &"player_break")
+		assert_eq(drops.size() == 1 and (drops[0] as McStack).item_id == c[0], c[2],
+			"%s + %s" % [c[0], c[1]])
