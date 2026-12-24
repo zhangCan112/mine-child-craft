@@ -32,8 +32,6 @@ func _ticks(n: int) -> void:
 	var target := Mc.clock.tick_count + n
 	while Mc.clock.tick_count < target:
 		await get_tree().physics_frame
-	await get_tree().physics_frame
-	await get_tree().process_frame
 
 func _stats() -> void:
 	_player.stats_changed.emit(_player)

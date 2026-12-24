@@ -270,8 +270,7 @@ func test_ballistic() -> void:
 	if a == null:
 		return
 	a.launch(Vector3(1, 0, 0) * 52.0)
-	for i in range(20):
-		await FX.push_ticks(self, 1)
+	await FX.steps(self, 60)
 	assert_true(is_instance_valid(a), "20 tick 仍在飞")
 	if is_instance_valid(a):
 		var pos := a.global_position

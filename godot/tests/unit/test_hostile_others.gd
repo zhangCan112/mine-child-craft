@@ -185,17 +185,20 @@ func test_spider_leap() -> void:
 	var vy_max := 0.0
 	var cd_seen := 0
 	var horiz := Vector3.ZERO
-	for i in range(8):
-		await FX.push_ticks(self, 1)
+	var aim := Vector3.ZERO
+	for i in range(24):
+		await get_tree().physics_frame
+		if not is_instance_valid(e):
+			break
 		if e.velocity.y > vy_max:
 			vy_max = e.velocity.y
 			horiz = Vector3(e.velocity.x, 0, e.velocity.z)
+			aim = (p.global_position - e.global_position).normalized()
 		cd_seen = maxi(cd_seen, int(e.data.get(&"leap_cd", 0)))
 	assert_true(vy_max > 0.0, "跳扑 launch（velocity.y 峰值 %f）" % vy_max)
 	assert_true(cd_seen >= 38 and cd_seen <= 40, "leap_cd ≈ 40（设值当刻即递减，实测峰值 %d）" % cd_seen)
 	if horiz.length() > 0.01:
-		var to_t := (p.global_position - e.global_position).normalized()
-		assert_true(horiz.normalized().dot(to_t) > 0.9, "水平分量朝目标")
+		assert_true(horiz.normalized().dot(aim) > 0.9, "水平分量朝目标")
 	var g := LeapAtTarget.new()
 	assert_false(g.can_start(e), "冷却内 can_start false")
 	var nat := NearestAttackableTarget.new()

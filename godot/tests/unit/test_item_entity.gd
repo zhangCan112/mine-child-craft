@@ -3,6 +3,7 @@ extends GutTest
 const Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 const VANILLA := "res://packs/vanilla"
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 
 var _picked: Array = []
 var _sub := -1
@@ -72,13 +73,10 @@ func test_natural_pickup_delay() -> void:
 	_sub = Mc.events.on(&"item_picked_up", func(pl, st: McStack) -> void:
 		_picked.append([pl, st]))
 	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.4, 0.5))
-	var t0 := Mc.clock.tick_count
-	while Mc.clock.tick_count == t0:
-		await get_tree().physics_frame
-	await _ticks(8)
+	await FX.ticks(self, 9)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 0, "第 9 tick 未拾取")
 	assert_true(is_instance_valid(e), "实体仍在")
-	await _ticks(1)
+	await FX.ticks(self, 1)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 1, "第 10 tick 入包")
 	assert_eq(_picked.size(), 1, "item_picked_up 恰一次")
 	if _picked.size() == 1:
@@ -92,12 +90,9 @@ func test_thrown_pickup_delay() -> void:
 	var p := _make_player(Vector3(4.5, 0, 0.5))
 	var e := _item(&"minecraft:stick", 1, Vector3(4.5, 0.4, 0.5), true)
 	assert_eq(e._pickup_delay, 40, "thrown 初值 = rule pickup_delay_thrown_ticks")
-	var t0 := Mc.clock.tick_count
-	while Mc.clock.tick_count == t0:
-		await get_tree().physics_frame
-	await _ticks(38)
+	await FX.ticks(self, 39)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 0, "第 39 tick 未拾取")
-	await _ticks(1)
+	await FX.ticks(self, 1)
 	assert_eq(p.inventory.count_of(&"minecraft:stick"), 1, "第 40 tick 拾取")
 
 func test_merge_distance() -> void:
@@ -128,7 +123,7 @@ func test_despawn_and_unload_pause() -> void:
 	await _ticks(3)
 	assert_eq(e2._age, 0, "列卸载 → _age 暂停不增")
 	_fixture_column()
-	await _ticks(1)
+	await FX.ticks(self, 1)
 	assert_eq(e2._age, 1, "列恢复 → 继续计时")
 
 func test_full_inventory_stays() -> void:
@@ -140,11 +135,15 @@ func test_full_inventory_stays() -> void:
 		s.count = 64
 		p.inventory.set_slot(i, s)
 	var e := _item(&"minecraft:dirt", 5, Vector3(4.5, 0.4, 0.5))
-	await _ticks(10)
+	await FX.ticks(self, 9)
+	assert_eq(e._pickup_delay, 1, "第 9 tick 防抖倒数到 1")
+	await FX.ticks(self, 1)
 	assert_true(is_instance_valid(e), "满包 → 实体留在原地")
 	assert_eq(e.data["stack"]["count"], 5, "count 不变")
 	assert_eq(e._pickup_delay, 10, "防抖 _pickup_delay = rule pickup_delay_ticks")
 	assert_eq(p.inventory.count_of(&"minecraft:dirt"), 36 * 64, "包未变")
+	await FX.ticks(self, 1)
+	assert_eq(e._pickup_delay, 9, "第 11 tick 重新倒数")
 
 func test_gravity_and_friction() -> void:
 	_fixture_floor()
@@ -159,9 +158,10 @@ func test_gravity_and_friction() -> void:
 		sim_v = (sim_v - 0.04) * 0.98
 		sim_ticks += 1
 	var real_ticks := 0
+	var t0: int = Mc.clock.tick_count
 	while real_ticks < 200:
-		await _ticks(1)
-		real_ticks += 1
+		await get_tree().physics_frame
+		real_ticks = Mc.clock.tick_count - t0
 		if is_instance_valid(e) and e.is_on_floor():
 			break
 	assert_true(is_instance_valid(e), "实体落地仍在")
@@ -171,7 +171,7 @@ func test_gravity_and_friction() -> void:
 	e.launch(Vector3(10, 0, 0))
 	for i in range(5):
 		var prev: float = e._v.x
-		await _ticks(1)
+		await FX.ticks(self, 1)
 		assert_almost_eq(e._v.x, prev * 0.91, 0.0001, "落地后水平 _v.x × 0.91（第 %d tick）" % i)
 
 func test_save_list_roundtrip_and_pending() -> void:

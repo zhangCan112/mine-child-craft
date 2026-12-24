@@ -1,6 +1,7 @@
 extends GutTest
 
 const PhysicsRules := preload("res://tests/unit/fixtures/physics_rules.gd")
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 const ColumnScript := preload("res://mc_engine/internal/chunk_column.gd")
 
 const ACTIONS := [&"forward", &"back", &"left", &"right", &"jump", &"sneak", &"sprint"]
@@ -94,7 +95,7 @@ func _speed_100_ticks(press_sneak := false, press_sprint := false) -> float:
 		Input.action_press(&"mc_sneak")
 	await _ticks(10)
 	var x0: float = p.global_position.x
-	await _ticks(100)
+	await FX.steps(self, 300)
 	var speed: float = (p.global_position.x - x0) / 5.0
 	print("[W2-03] 步速实测 sneak=%s sprint=%s → %.4f 格/s（x0=%.3f）" % [press_sneak, press_sprint, speed, x0])
 	return speed
