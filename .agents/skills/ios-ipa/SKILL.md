@@ -56,7 +56,7 @@ runner 固定用 `macos-26-intel`，不要换成 `macos-latest` 或 `macos-15-in
 gh run download <run-id> -n ios-ipa-release-unsigned -D godot/export/ios
 ```
 
-得到 `godot/export/ios/MineChildCraft-unsigned.ipa`（`godot/export/` 已 gitignore，不要提交产物）。核对两项：
+得到 `godot/export/ios/MineChildCraft-unsigned.ipa`（`godot/export/` 已 gitignore，不要提交产物）。`gh run download` 在本机网络可能长时间无进度；此时在 run 页面下载 artifact，或用 `gh api repos/zhangCan112/mine-child-craft/actions/runs/<run-id>/artifacts` 找到 artifact id，解压 zip 后把 `.ipa` 放到同一路径。核对两项：
 
 - run 的 Verify IPA 步骤打印了 bundle id、版本号与 `arm64`，job 为绿色。
 - `unzip -l godot/export/ios/MineChildCraft-unsigned.ipa`（没有 unzip 就 `tar -tf`）含 `Payload/MineChildCraft.app/`，其中有 `Info.plist`、`MineChildCraft.pck` 与可执行文件 `MineChildCraft`。
@@ -70,5 +70,6 @@ gh run download <run-id> -n ios-ipa-release-unsigned -D godot/export/ios
 - Apple Developer Program 的 Team ID（10 位）与已注册的 Bundle ID
 - App Store Connect API 密钥（`.p8`、Key ID、Issuer ID）
 - App Store Connect 里已创建的 App 记录
+- 主屏显示名与隐私文案：当前显示名来自 `godot/project.godot` 的 `application/config/name`（`McEngine`），iOS 预设的 `privacy/camera_usage_description` 等三项为空；上架前改成实际值
 
 拿到后：更新 `[preset.1.options]` 的 `application/app_store_team_id` 与 `application/bundle_identifier`；把证书、描述文件、API 密钥放进 GitHub Secrets，永不提交到仓库；扩展 `ios-ipa.yml`，增加签名归档（App Store 描述文件）、`xcodebuild -exportArchive` 导出可上传的 `.ipa`、以及 TestFlight 上传，并用新的真实 run 验证。
