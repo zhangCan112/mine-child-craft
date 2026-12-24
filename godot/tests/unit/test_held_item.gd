@@ -1,6 +1,7 @@
 extends GutTest
 
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 
 const PLANKS := &"minecraft:oak_planks"
 const STICK := &"minecraft:stick"
@@ -48,6 +49,26 @@ func _slot(i: int, id: StringName, count := 1) -> void:
 	_player.inventory.set_slot(i, st)
 	_player.selected_slot = i
 	_player.inventory.changed.emit()
+
+var _swing_cb: Callable = Callable()
+
+func _arm_swing_capture(start: Array) -> void:
+	_swing_cb = func(name: StringName) -> void:
+		if name == &"attack" and int(start[0]) < 0:
+			start[0] = Mc.clock.tick_count
+			start[1] = int(_held._t)
+	Mc.input.action_pressed.connect(_swing_cb)
+
+func _disarm_swing_capture() -> void:
+	if _swing_cb.is_valid() and Mc.input.action_pressed.is_connected(_swing_cb):
+		Mc.input.action_pressed.disconnect(_swing_cb)
+	_swing_cb = Callable()
+
+func _press_mouse_left() -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	Input.parse_input_event(ev)
 
 func _arm() -> MeshInstance3D:
 	return _held.get_node("Viewport/Hand/Arm") as MeshInstance3D
@@ -97,21 +118,21 @@ func test_swing() -> void:
 	var tb := Mc.clock.tick_count
 	while Mc.clock.tick_count == tb:
 		await get_tree().physics_frame
-	var ev := InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_LEFT
-	ev.pressed = true
-	Input.parse_input_event(ev)
+	var start := [-1, -1]
+	_arm_swing_capture(start)
+	_press_mouse_left()
 	var ev2 := InputEventMouseButton.new()
 	ev2.button_index = MOUSE_BUTTON_LEFT
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
 	for i in 2:
 		await get_tree().process_frame
-	assert_eq(_held._t, t0, "attack 一帧 → _t == T")
+	_disarm_swing_capture()
+	assert_eq(start[1], t0, "attack 一帧 → _t == T")
 	var base_rot: Vector3 = _held._base_rot
-	var t_tick := Mc.clock.tick_count
-	await _ticks(1)
-	assert_eq(_held._t, t0 - (Mc.clock.tick_count - t_tick), "每 tick −1")
+	await FX.ticks(self, 1)
+	assert_eq(_held._t, maxi(0, t0 - (Mc.clock.tick_count - start[0])),
+		"按下之后每过一刻 −1（已过 %d 刻）" % (Mc.clock.tick_count - start[0]))
 	for i in range(t0):
 		await _ticks(1)
 	assert_eq(_held._t, 0, "T tick 后回 0")
@@ -138,21 +159,19 @@ func test_swing_loop_while_held() -> void:
 	var tb := Mc.clock.tick_count
 	while Mc.clock.tick_count == tb:
 		await get_tree().physics_frame
-	var ev := InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_LEFT
-	ev.pressed = true
-	Input.parse_input_event(ev)
+	var start := [-1, -1]
+	_arm_swing_capture(start)
+	_press_mouse_left()
 	for i in 2:
 		await get_tree().process_frame
-	assert_eq(_held._t, t0, "按下沿 → 首挥 T")
-	var ta := Mc.clock.tick_count
-	await _ticks(t0)
-	assert_gt(_held._t, 0, "按住 → 挥完立即续挥（修复前此处 _t == 0）")
+	_disarm_swing_capture()
+	assert_eq(start[1], t0, "按下沿 → 首挥 T")
+	await FX.ticks(self, t0 - (Mc.clock.tick_count - start[0]) % t0)
+	assert_eq(_held._t, t0, "按住 → 挥完立即续挥（修复前此处 _t == 0）")
 	var ta2 := Mc.clock.tick_count
-	await _ticks(t0)
+	await FX.ticks(self, t0)
 	var d2 := Mc.clock.tick_count - ta2
-	var expected := t0 if d2 % t0 == 0 else t0 - (d2 % t0)
-	assert_eq(_held._t, expected, "续挥按 T 循环（实过 %d 刻）" % d2)
+	assert_eq(_held._t, t0, "续挥按 T 循环（实过 %d 刻）" % d2)
 	Input.action_release(&"mc_attack")
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT

@@ -158,9 +158,9 @@ func test_use_item_release_charge_and_slot_cancel() -> void:
 	_give(0, &"minecraft:dirt", 4)
 	_give(3, &"minecraft:dirt", 4)
 	Input.action_press(&"mc_use")
-	await _ticks(6)
+	await FX.ticks(self, 6)
 	Input.action_release(&"mc_use")
-	await _ticks(1)
+	await FX.ticks(self, 1)
 	assert_eq(rel.size(), 1, "按住 5+ 刻松开 → use_item_release 恰一次")
 	if rel.size() == 1:
 		assert_eq(rel[0][0], p, "载荷 player")
@@ -168,11 +168,10 @@ func test_use_item_release_charge_and_slot_cancel() -> void:
 		assert_gte(int(rel[0][2]), 4, "charge >= 4")
 	rel.clear()
 	Input.action_press(&"mc_use")
-	await _ticks(2)
+	await FX.ticks(self, 2)
 	p.selected_slot = 3
-	await _ticks(1)
 	Input.action_release(&"mc_use")
-	await _ticks(1)
+	await FX.ticks(self, 2)
 	assert_eq(rel.size(), 0, "切格中断 → 不触发释放")
 
 func test_climb_jump_sneak_slow_fall_no_fall_damage() -> void:
