@@ -12,7 +12,7 @@ const OUT_PO = path.join(PACK, 'lang', 'zh_cn.po');
 const OUT_FNT = path.join(PACK, 'font', 'mc_ascii.fnt');
 const PAGE_PNG = path.join(PACK, 'font', 'default.png');
 const KEYS_MIN = 1500;
-const KEY_RE = /^(item|block)\.minecraft\./;
+const KEY_RE = /^(item|block|enchantment)\.minecraft\./;
 const KEY_EXTRA_RE = /^(menu|gui|death|options|effect|entity)\./;
 const EXTRA_ZH = {
   'menu.gameMenu': '游戏菜单',

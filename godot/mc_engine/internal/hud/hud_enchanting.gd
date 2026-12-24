@@ -145,7 +145,7 @@ func _refresh_offers() -> void:
 		var ench_d: Dictionary = off.get("enchants", {})
 		var preview := ""
 		for k_v: Variant in ench_d.keys():
-			preview = "%s %d" % [String(k_v), int(ench_d[k_v])]
+			preview = "%s %d" % [_enchant_name(String(k_v)), int(ench_d[k_v])]
 			break
 		btn.text = "Lv%d | 青%d | %s" % [cost, need_lapis, preview]
 		var enough_lv: bool = _player != null and int(_player.xp_level) >= cost

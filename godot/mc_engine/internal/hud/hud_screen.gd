@@ -282,8 +282,16 @@ func _format_tooltip(stack: McStack) -> String:
 		var ev: Variant = stack.data.get(key, null)
 		if ev is Dictionary:
 			for k_v: Variant in (ev as Dictionary).keys():
-				lines.append("%s %d" % [String(k_v), int((ev as Dictionary)[k_v])])
+				lines.append("%s %d" % [_enchant_name(String(k_v)), int((ev as Dictionary)[k_v])])
 	return "\n".join(lines)
+
+static func _enchant_name(id: String) -> String:
+	var path := id.get_slice(":", 1) if id.contains(":") else id
+	var key := "enchantment.minecraft.%s" % path
+	var text: String = TranslationServer.translate(key)
+	if not text.is_empty() and text != key:
+		return text
+	return id
 
 static func _potion_name(stack: McStack, pot: String) -> String:
 	var path := String(stack.item_id).get_slice(":", 1)

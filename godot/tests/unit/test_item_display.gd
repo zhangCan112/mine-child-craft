@@ -140,3 +140,17 @@ func test_potion_tooltip_falls_back_to_raw_unknown_id() -> void:
 	var text := _tooltip_text(st)
 	assert_true(text.contains("mystery_brew"), "未知药水 id 原样显示（实际 %s）" % text)
 	assert_false(text.contains("item.minecraft."), "不露翻译键（实际 %s）" % text)
+
+func test_enchant_tooltip_shows_translated_name() -> void:
+	var st := Mc.items.stack(&"minecraft:iron_sword", 1,
+		{"enchants": {"sharpness": 2}, "stored_enchants": {"efficiency": 3}})
+	var text := _tooltip_text(st)
+	assert_true(text.contains("锋利 2"), "附魔名走译文（实际 %s）" % text)
+	assert_true(text.contains("效率 3"), "附魔书上的 stored_enchants 也走译文（实际 %s）" % text)
+	assert_false(text.contains("sharpness"), "不露原始附魔 id（实际 %s）" % text)
+	assert_false(text.contains("enchantment.minecraft."), "不露翻译键（实际 %s）" % text)
+
+func test_enchant_tooltip_falls_back_to_raw_unknown_id() -> void:
+	var st := Mc.items.stack(&"minecraft:iron_sword", 1, {"enchants": {"mystery_curse": 1}})
+	var text := _tooltip_text(st)
+	assert_true(text.contains("mystery_curse 1"), "未知附魔 id 原样显示（实际 %s）" % text)

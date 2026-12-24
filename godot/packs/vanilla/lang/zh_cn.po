@@ -6134,6 +6134,138 @@ msgstr "凋零"
 msgid "effect.none"
 msgstr "无效果"
 
+msgid "enchantment.minecraft.aqua_affinity"
+msgstr "水下速掘"
+
+msgid "enchantment.minecraft.bane_of_arthropods"
+msgstr "节肢杀手"
+
+msgid "enchantment.minecraft.binding_curse"
+msgstr "绑定诅咒"
+
+msgid "enchantment.minecraft.blast_protection"
+msgstr "爆炸保护"
+
+msgid "enchantment.minecraft.breach"
+msgstr "破甲"
+
+msgid "enchantment.minecraft.channeling"
+msgstr "引雷"
+
+msgid "enchantment.minecraft.density"
+msgstr "致密"
+
+msgid "enchantment.minecraft.depth_strider"
+msgstr "深海探索者"
+
+msgid "enchantment.minecraft.efficiency"
+msgstr "效率"
+
+msgid "enchantment.minecraft.feather_falling"
+msgstr "摔落缓冲"
+
+msgid "enchantment.minecraft.fire_aspect"
+msgstr "火焰附加"
+
+msgid "enchantment.minecraft.fire_protection"
+msgstr "火焰保护"
+
+msgid "enchantment.minecraft.flame"
+msgstr "火矢"
+
+msgid "enchantment.minecraft.fortune"
+msgstr "时运"
+
+msgid "enchantment.minecraft.frost_walker"
+msgstr "冰霜行者"
+
+msgid "enchantment.minecraft.impaling"
+msgstr "穿刺"
+
+msgid "enchantment.minecraft.infinity"
+msgstr "无限"
+
+msgid "enchantment.minecraft.knockback"
+msgstr "击退"
+
+msgid "enchantment.minecraft.looting"
+msgstr "抢夺"
+
+msgid "enchantment.minecraft.loyalty"
+msgstr "忠诚"
+
+msgid "enchantment.minecraft.luck_of_the_sea"
+msgstr "海之眷顾"
+
+msgid "enchantment.minecraft.lunge"
+msgstr "突进"
+
+msgid "enchantment.minecraft.lure"
+msgstr "饵钓"
+
+msgid "enchantment.minecraft.mending"
+msgstr "经验修补"
+
+msgid "enchantment.minecraft.multishot"
+msgstr "多重射击"
+
+msgid "enchantment.minecraft.piercing"
+msgstr "穿透"
+
+msgid "enchantment.minecraft.power"
+msgstr "力量"
+
+msgid "enchantment.minecraft.projectile_protection"
+msgstr "弹射物保护"
+
+msgid "enchantment.minecraft.protection"
+msgstr "保护"
+
+msgid "enchantment.minecraft.punch"
+msgstr "冲击"
+
+msgid "enchantment.minecraft.quick_charge"
+msgstr "快速装填"
+
+msgid "enchantment.minecraft.respiration"
+msgstr "水下呼吸"
+
+msgid "enchantment.minecraft.riptide"
+msgstr "激流"
+
+msgid "enchantment.minecraft.sharpness"
+msgstr "锋利"
+
+msgid "enchantment.minecraft.silk_touch"
+msgstr "精准采集"
+
+msgid "enchantment.minecraft.smite"
+msgstr "亡灵杀手"
+
+msgid "enchantment.minecraft.soul_speed"
+msgstr "灵魂疾行"
+
+msgid "enchantment.minecraft.sweeping"
+msgstr "横扫之刃"
+
+msgid "enchantment.minecraft.sweeping_edge"
+msgstr "横扫之刃"
+
+msgid "enchantment.minecraft.swift_sneak"
+msgstr "迅捷潜行"
+
+msgid "enchantment.minecraft.thorns"
+msgstr "荆棘"
+
+msgid "enchantment.minecraft.unbreaking"
+msgstr "耐久"
+
+msgid "enchantment.minecraft.vanishing_curse"
+msgstr "消失诅咒"
+
+msgid "enchantment.minecraft.wind_burst"
+msgstr "风爆"
+
 msgid "entity.minecraft.acacia_boat"
 msgstr "金合欢木船"
 

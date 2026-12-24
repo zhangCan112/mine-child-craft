@@ -134,6 +134,35 @@ func test_03_enchanting_table_bookshelves_offers_and_apply() -> void:
 	assert_eq(_player.inventory.count_of(&"minecraft:iron_sword"), 1, "关屏后附魔剑回包")
 	assert_eq(_player.inventory.count_of(&"minecraft:lapis_lazuli"), 2, "关屏后余青金石回包")
 
+func test_03b_enchanting_offers_show_translated_names() -> void:
+	var pos := Vector3i(8, 70, 8)
+	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:enchanting_table"), &"pack"), "置附魔台")
+	await _ticks(2)
+	_player.set("_xp_level", 30)
+	var screen: Control = Mc.hud._open_screen(&"enchanting", _player, pos)
+	assert_not_null(screen, "打开附魔台屏")
+	await get_tree().process_frame
+	screen._item_inv.set_slot(0, Mc.items.stack(&"minecraft:iron_sword", 1))
+	screen._lapis_inv.set_slot(0, Mc.items.stack(&"minecraft:lapis_lazuli", 9))
+	await get_tree().process_frame
+	var offers: Array = screen.get("_offers")
+	assert_eq(offers.size(), 3, "三档报价就位")
+	var checked := 0
+	for i in range(mini(offers.size(), 3)):
+		var btn: Button = screen.get_node("Offer%d" % i)
+		assert_false(btn.disabled, "30 级 + 9 青金石 → 第 %d 档可点" % (i + 1))
+		var ench: Dictionary = (offers[i] as Dictionary).get("enchants", {})
+		for id_v: Variant in ench.keys():
+			var id := String(id_v)
+			var key := "enchantment.minecraft.%s" % id
+			var want := String(TranslationServer.translate(key))
+			assert_ne(want, key, "语言表里有 %s" % key)
+			assert_true(btn.text.contains(want), "第 %d 档报价显示译名「%s」（实际 %s）" % [i + 1, want, btn.text])
+			assert_false(btn.text.contains("%s %d" % [id, int(ench[id_v])]),
+				"第 %d 档报价不露原始 id（实际 %s）" % [i + 1, btn.text])
+			checked += 1
+	assert_gt(checked, 0, "至少核对了一条附魔名")
+
 func test_04_anvil_rename_merge_and_xp_spend() -> void:
 	var pos := Vector3i(6, 70, 6)
 	assert_true(Mc.world.edit(pos, Mc.blocks.state(&"minecraft:anvil"), &"pack"), "置铁砧")
