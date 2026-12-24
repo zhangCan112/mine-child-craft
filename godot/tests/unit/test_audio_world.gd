@@ -42,6 +42,7 @@ func before_each() -> void:
 	_clear_hostiles()
 	if Mc.game.player != null:
 		_look(0)
+	await get_tree().process_frame
 
 func after_each() -> void:
 	for act: StringName in [&"mc_forward", &"mc_use", &"mc_attack"]:
@@ -286,12 +287,8 @@ func test_menu_button_click_sound() -> void:
 	assert_eq(_records(&"ui.click").size(), 1, "菜单按钮按下 → ui.click")
 
 func _clear_hostiles() -> void:
-	var p: McPlayer = Mc.game.player
-	if p == null:
-		return
-	for e_v: Variant in Mc.entities.overlap(p.global_position, 64.0, McEntities.LAYER_ENTITY):
-		var e := e_v as McEntity
-		if e != null and e.def != null and e.def.category != &"passive":
+	for e: McEntity in Mc.entities.all():
+		if is_instance_valid(e) and e.def != null and e.def.category != &"passive":
 			e.despawn(false)
 
 func _diag(p: McPlayer) -> String:
@@ -372,7 +369,7 @@ func test_mob_ambient_with_pack_sounds() -> void:
 	mob.despawn(false)
 
 func _flood_pool(half: int) -> Dictionary:
-	var base := _Topology.floor_pos(Mc.game.player.global_position) + Vector3i(0, 1, 0)
+	var base := _Topology.floor_pos(Mc.game.player.global_position + Vector3(0, 0.1, 0))
 	var water := Mc.blocks.state(&"minecraft:water")
 	var before: Dictionary = {}
 	for dx in range(-half, half + 1):
@@ -387,10 +384,37 @@ func test_swim_strokes_while_moving() -> void:
 	var before := _flood_pool(6)
 	p._update_fluid_state()
 	assert_true(bool(p.get("_in_water")), "腿没入 → 判定在水中")
+	p._audio._swim_acc = 0.0
+	var waited := -1
+	for i in 600:
+		if not _lane_blocked(p):
+			waited = i
+			break
+		await get_tree().physics_frame
+	assert_gt(waited, -1, "换水后的碰撞体已跟上（前方 2.5 格不再阻挡）")
+	var start := p.global_position
+	var need := float(_Rule.value(&"audio_swim_distance")) + 0.1
 	Input.action_press(&"mc_forward")
-	await _ticks(120)
+	var target := Mc.clock.tick_count + 120
+	var wait_ticks := 0
+	while Mc.clock.tick_count < target and _moved(p, start) < need:
+		await get_tree().physics_frame
+		wait_ticks += 1
 	Input.action_release(&"mc_forward")
 	_drain(before)
-	assert_gt(_records(&"entity.player.swim").size(), 0, "水中移动出划水声")
-	assert_eq(_records_prefix("step.").size(), 0, "在水里不出脚步声")
+	var diag := "等碰撞体 %d 步、走了 %d 步 %.2f 格，swim_acc=%.2f" % [waited, wait_ticks, _moved(p, start),
+		float(p._audio._swim_acc)]
+	print("AUDIO_SWIM|" + diag + " strokes=%d" % _records(&"entity.player.swim").size())
+	assert_gt(_records(&"entity.player.swim").size(), 0, "水中移动出划水声（" + diag + "）")
+	assert_eq(_records_prefix("step.").size(), 0, "在水里不出脚步声（" + diag + "）")
+
+func _moved(p: McPlayer, start: Vector3) -> float:
+	var now := p.global_position
+	return Vector2(now.x, now.z).distance_to(Vector2(start.x, start.z))
+
+func _lane_blocked(p: McPlayer) -> bool:
+	for d: float in [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4]:
+		if p.test_move(p.global_transform.translated(Vector3(0, 0.02, -d)), Vector3(0, 0, -0.1)):
+			return true
+	return false
 
