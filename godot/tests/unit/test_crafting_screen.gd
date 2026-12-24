@@ -272,6 +272,28 @@ func test_paid_remainder_is_free_and_next_preview_costs_again() -> void:
 	await get_tree().process_frame
 	assert_eq(_screen._craft.get_slot(0).count, 0, "第二次整取再结算")
 
+func test_failed_shift_transfer_keeps_materials_and_unpaid_preview() -> void:
+	await _open(InventoryScene)
+	var result: InventoryView = _screen.get_node("Result")
+	for i in range(41):
+		_player.inventory.set_slot(i, Mc.items.stack(STICK, 64))
+	_screen._craft.set_slot(0, Mc.items.stack(LOG, 3))
+	await get_tree().process_frame
+	var view: ItemStackView = result.get_item_view_at_position(0, 0)
+	assert_ne(view, null, "满包：结果格 ItemStackView 就位")
+	if view != null:
+		result._quick_transfer_anywhere(view)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 3, "背包满：转移失败不扣原料")
+	assert_eq(_player.inventory.count_of(PLANKS), 0, "木板没有进背包")
+	var item: ItemStack = result.inventory.get_item_at_position(0, 0)
+	assert_ne(item, null, "背包满：放回的结果格预览还在")
+	for i in range(41):
+		_player.inventory.set_slot(i, McStack.new())
+	result._grab_stack(0)
+	await get_tree().process_frame
+	assert_eq(_screen._craft.get_slot(0).count, 2, "放回的预览仍是未付的：真取走时才结算")
+
 func test_partial_take_then_unbind_charges_and_hands_remainder() -> void:
 	await _open(InventoryScene)
 	var main: InventoryView = _screen.get_node("Main")

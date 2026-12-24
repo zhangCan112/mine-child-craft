@@ -99,6 +99,11 @@ func _consume() -> void:
 	if recipe == null:
 		_refresh()
 		return
+	var cur := _result.get_slot(0)
+	var left := 0 if cur.is_empty() else cur.count
+	if left >= recipe.result_count:
+		_owed = left
+		return
 	_owed = 0
 	_busy = true
 	for i in range(_width * _width):
