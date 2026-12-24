@@ -26,8 +26,8 @@ godot-ai 插件的导出插件会在导出时自动从 pck 剥掉 `_mcp_game_hel
 
 工作流有两种触发方式：
 
-- 工作流已在默认分支（main）：`gh workflow run ios-ipa.yml --ref <branch> -f configuration=release`
-- 分支还没进默认分支，或要给指定提交出包：打 tag 再推：
+- 目标分支已包含工作流并推到 origin：`gh workflow run ios-ipa.yml --ref <branch> -f configuration=release`。工作流没进默认分支且一次都没跑过时这条不可用，改用下一条。
+- 给指定提交出包，或工作流还没进默认分支：打 tag 再推：
 
   ```
   git tag ios-build/<label>
@@ -47,6 +47,8 @@ gh run view <run-id> --log-failed
 ```
 
 工作流在 macOS runner 上依次执行：下载并缓存 Godot 4.7.2 与导出模板，`godot --headless --import`，`--export-release "iOS"` 生成 Xcode 工程，`xcodebuild archive CODE_SIGNING_ALLOWED=NO`，把 `Payload/` 打成未签名 IPA，用 PlistBuddy 与 lipo 核对 bundle id、版本号、`arm64`，最后上传 artifact `ios-ipa-<configuration>-unsigned`。首次缓存未命中要多花几分钟下载约 1.4 GB。
+
+runner 固定用 `macos-26-intel`，不要换成 `macos-latest` 或 `macos-15-intel`：`macos-latest` 是 arm64，免费额度下常排队 15 分钟后被取消；`macos-15-intel` 默认 Xcode 16.4，链接 Godot 4.7.2 的 iOS 模板会缺 SDK 符号。
 
 ## 3. 取包与验收
 
