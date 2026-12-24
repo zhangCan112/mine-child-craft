@@ -2,6 +2,7 @@ extends RefCounted
 
 const _Stack := preload("res://mc_engine/public/mc_stack.gd")
 const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
+const _Wear := preload("res://packs/vanilla/tool_wear.gd")
 
 const _RIDEABLES: Array[StringName] = [&"minecraft:horse", &"minecraft:donkey"]
 const _MILKABLE: Array[StringName] = [&"minecraft:cow", &"minecraft:mooshroom", &"minecraft:goat"]
@@ -72,7 +73,7 @@ static func _use_cart(player: McPlayer, entity: McEntity, stack: McStack) -> boo
 			var fuse := int(_rule(&"tnt_minecart_fuse_ticks", 0))
 			if fuse > 0 and not entity.data.has("fuse"):
 				entity.data["fuse"] = fuse
-				_wear_tool(player, stack)
+				_Wear.wear(player, stack)
 				return true
 	return _mount_cart(player, entity) if kind == "plain" else false
 
@@ -151,14 +152,17 @@ static func _feed_or_tame(player: McPlayer, entity: McEntity, stack: McStack) ->
 			entity.data["sheared"] = true
 			_set_bones_hidden(entity, "wool*")
 			_drop_item(entity, _WHITE_WOOL, entity.rng.randi_range(1, 3))
+			_Wear.wear(player, stack)
 			return true
 		if id == &"minecraft:mooshroom":
 			entity.data["sheared"] = true
 			_set_bones_hidden(entity, "mushrooms_body")
 			_drop_item(entity, _RED_MUSHROOM, 5)
+			_Wear.wear(player, stack)
 			return true
 	if held == String(_BRUSH) and id == &"minecraft:armadillo" and not baby:
 		_drop_item(entity, _ARMADILLO_SCUTE, 1)
+		_Wear.wear(player, stack)
 		return true
 	if held == String(_SADDLE) and _RIDEABLES.has(id) and not baby \
 			and bool(entity.data.get("tamed", false)) \
@@ -288,40 +292,10 @@ static func _till(player: McPlayer, pos: Vector3i, state: McBlockState,
 	if (Mc.blocks.get_def(far) as McBlockDef).properties.has(&"moisture"):
 		props[&"moisture"] = 7 if _hydrated(pos) else 0
 	Mc.world.edit(pos, Mc.blocks.state(far, props), &"pack")
-	_wear_tool(player, tool)
+	_Wear.wear(player, tool)
 	if Mc.audio != null:
 		Mc.audio.play(&"block.grass.dig", Vector3(pos) + Vector3(0.5, 1.0, 0.5))
 	return true
-
-static func _ench_level(stack: McStack, ench: StringName) -> int:
-	var v: Variant = stack.data.get("enchants", null)
-	return int((v as Dictionary).get(ench, 0)) if v is Dictionary else 0
-
-static func _unbroken(tool: McStack) -> bool:
-	var lv := _ench_level(tool, &"unbreaking")
-	if lv <= 0:
-		return true
-	var rng := RandomNumberGenerator.new()
-	var tick := int(Mc.clock.tick_count) if Mc.clock != null else 0
-	rng.seed = hash([String(tool.item_id), int(tool.data.get("damage", 0)), tick, &"wear"])
-	return rng.randf() < 1.0 / float(lv + 1)
-
-static func _wear_tool(player: McPlayer, tool: McStack) -> void:
-	if player == null or tool == null or tool.is_empty() or not Mc.items.has(tool.item_id):
-		return
-	if String(player.get_meta(&"game_mode", "")) == "creative":
-		return
-	var idef := Mc.items.get_def(tool.item_id)
-	if idef == null or idef.durability <= 0 or not _unbroken(tool):
-		return
-	var dmg := int(tool.data.get("damage", 0)) + 1
-	if dmg >= idef.durability:
-		player.inventory.set_slot(player.selected_slot, _Stack.new())
-		return
-	var data := tool.data.duplicate()
-	data["damage"] = dmg
-	player.inventory.set_slot(player.selected_slot,
-		Mc.items.stack(tool.item_id, tool.count, data))
 
 static func _hydrated(pos: Vector3i) -> bool:
 	for dx in range(-4, 5):

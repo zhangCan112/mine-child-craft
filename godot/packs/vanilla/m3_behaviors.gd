@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _AirState := preload("res://mc_engine/public/mc_block_state.gd")
+const _Wear := preload("res://packs/vanilla/tool_wear.gd")
 
 const _GRASS := &"minecraft:grass_block"
 const _DIRT := &"minecraft:dirt"
@@ -61,7 +62,7 @@ static func on_use_block(pos: Vector3i, state: McBlockState, player: McPlayer,
 		Mc.world.edit(pos, state.with({&"open": not bool(state.get_prop(&"open"))}), &"pack")
 		return true
 	if state.def_id == _TNT and _is_item(tool, _FLINT) and _prime_tnt(pos):
-		_wear_tool(player, tool)
+		_Wear.wear(player, tool)
 		return true
 	return false
 
@@ -207,7 +208,7 @@ static func _light_fire(player: McPlayer, stack: McStack, hit: McRayHit) -> bool
 	if bdef == null or (bdef as McBlockDef).hitbox != "full":
 		return false
 	Mc.world.edit(place, Mc.blocks.state(_FIRE), &"pack")
-	_wear_tool(player, stack)
+	_Wear.wear(player, stack)
 	return true
 
 static func _scoop(player: McPlayer, stack: McStack, hit: McRayHit) -> bool:
@@ -256,30 +257,6 @@ static func _swap(player: McPlayer, stack: McStack, next_id: StringName) -> void
 		player.inventory.add(Mc.items.stack(next_id, 1))
 	else:
 		player.inventory.set_slot(slot, Mc.items.stack(next_id, 1))
-
-static func _wear_tool(player: McPlayer, tool: McStack) -> void:
-	if player == null or tool == null or tool.is_empty() or not Mc.items.has(tool.item_id):
-		return
-	if String(player.get_meta(&"game_mode", "")) == "creative":
-		return
-	var idef := Mc.items.get_def(tool.item_id)
-	if idef == null or idef.durability <= 0:
-		return
-	var lv := _ench_level(tool, &"unbreaking")
-	if lv > 0:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([String(tool.item_id), int(tool.data.get("damage", 0)),
-			int(Mc.clock.tick_count) if Mc.clock != null else 0, &"wear"])
-		if rng.randf() >= 1.0 / float(lv + 1):
-			return
-	var data := tool.data.duplicate()
-	data["damage"] = int(tool.data.get("damage", 0)) + 1
-	player.inventory.set_slot(player.selected_slot,
-		Mc.items.stack(tool.item_id, tool.count, data))
-
-static func _ench_level(tool: McStack, ench: StringName) -> int:
-	var v: Variant = tool.data.get("enchants", null)
-	return int((v as Dictionary).get(ench, 0)) if v is Dictionary else 0
 
 static func _is_item(stack: McStack, id: StringName) -> bool:
 	return stack != null and not stack.is_empty() \

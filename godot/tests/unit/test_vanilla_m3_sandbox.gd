@@ -242,6 +242,29 @@ func test_creative_flint_sets_fire_without_wear() -> void:
 	assert_eq(Mc.world.get_block(Vector3i(12, 1, 4)).def_id, &"minecraft:fire", "石顶放上火")
 	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 0, "创造模式打火石不磨损")
 
+func test_flint_fire_wear_emits_item_damaged() -> void:
+	var p := _player_ready()
+	_set_block(Vector3i(12, 0, 4), &"minecraft:stone")
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:flint_and_steel", 1))
+	var damaged: Array = []
+	Mc.events.on(&"item_damaged", func(_pl, _s, d: int) -> void: damaged.append(d))
+	var use_item := Mc.hooks.get_hook(&"use_item")
+	assert_true(use_item.call(p, p.inventory.get_slot(0), _top_hit(Vector3i(12, 0, 4))), "打火石生火")
+	assert_eq(int(p.inventory.get_slot(0).data.get("damage", 0)), 1, "打火石扣 1 点")
+	assert_eq(damaged, [1], "发 item_damaged（damage 1）")
+
+func test_flint_fire_on_last_durability_breaks() -> void:
+	var p := _player_ready()
+	_set_block(Vector3i(12, 0, 4), &"minecraft:stone")
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:flint_and_steel", 1, {"damage": 63}))
+	var broke: Array = []
+	Mc.events.on(&"item_broke", func(_pl, id: StringName) -> void: broke.append(id))
+	var use_item := Mc.hooks.get_hook(&"use_item")
+	assert_true(use_item.call(p, p.inventory.get_slot(0), _top_hit(Vector3i(12, 0, 4))), "打火石最后一次生火")
+	assert_eq(Mc.world.get_block(Vector3i(12, 1, 4)).def_id, &"minecraft:fire", "火放上了")
+	assert_true(p.inventory.get_slot(0).is_empty(), "打火石用尽后从手上消失")
+	assert_eq(broke, [&"minecraft:flint_and_steel"], "发 item_broke")
+
 func test_bucket_scoop_and_pour() -> void:
 	var p := _player_ready()
 	p.inventory.set_slot(p.selected_slot, Mc.items.stack(&"minecraft:water_bucket", 1))

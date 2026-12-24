@@ -1,6 +1,7 @@
 extends RefCounted
 
 const _Air := preload("res://mc_engine/public/mc_block_state.gd")
+const _Wear := preload("res://packs/vanilla/tool_wear.gd")
 
 const MOB_TO_BUCKET: Dictionary = {
 	&"minecraft:cod": &"minecraft:cod_bucket",
@@ -140,6 +141,7 @@ static func try_harvest_hive(pos: Vector3i, state: McBlockState, player: McPlaye
 	if held == _SHEARS:
 		Mc.world.edit(pos, state.with({&"honey_level": 0}), &"pack")
 		_drop_comb(pos)
+		_Wear.wear(player, tool)
 		return true
 	if held == _GLASS_BOTTLE and player != null:
 		Mc.world.edit(pos, state.with({&"honey_level": 0}), &"pack")

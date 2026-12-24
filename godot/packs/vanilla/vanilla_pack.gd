@@ -20,6 +20,7 @@ const _M6 := preload("res://packs/vanilla/m6_redstone.gd")
 const _M7 := preload("res://packs/vanilla/m7_endgame.gd")
 const _Variants := preload("res://packs/vanilla/mob_variants.gd")
 const _Eco := preload("res://packs/vanilla/m8_ecology.gd")
+const _Wear := preload("res://packs/vanilla/tool_wear.gd")
 const _Music := preload("res://packs/vanilla/music_director.gd")
 
 var _rule_handle: int = -1
@@ -1488,6 +1489,7 @@ func _on_use_entity_flint(_player: McPlayer, entity: McEntity, stack: McStack) -
 		return false
 	entity.data["primed"] = true
 	entity.data["fuse"] = 0
+	_Wear.wear(_player, stack)
 	return true
 
 func _furnace_wake(pos: Vector3i) -> void:
