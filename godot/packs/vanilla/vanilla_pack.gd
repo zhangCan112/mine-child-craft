@@ -487,7 +487,13 @@ func _on_break_ticks(state: McBlockState, tool: McStack, ctx: Dictionary) -> int
 		var req: Dictionary = (entry_v as Dictionary)["requires_tool"]
 		req_type = String(req.get("type", ""))
 		req_tier = int(req.get("tier", 0))
-	var tag_need := _tier_need(def)
+	var tag_need := 0
+	if def.tags.has(&"minecraft:needs_diamond_tool"):
+		tag_need = 3
+	elif def.tags.has(&"minecraft:needs_iron_tool"):
+		tag_need = 2
+	elif def.tags.has(&"minecraft:needs_stone_tool"):
+		tag_need = 1
 	var can_harvest := true
 	if req_tier >= 0:
 		can_harvest = ttype == req_type and tier >= req_tier
@@ -522,7 +528,7 @@ func _on_block_drops(state: McBlockState, tool: McStack, cause: StringName) -> A
 		return []
 	var entry_v: Variant = _loot_sn.get(state.def_id)
 	if not (entry_v is Dictionary):
-		return _self_drop(def.id) if cause == &"explosion" or _tier_ok(def, tool) else []
+		return _self_drop(def.id)
 	var entry: Dictionary = entry_v
 	if cause != &"explosion" and not _tool_ok(def, entry, tool):
 		return []
@@ -580,25 +586,6 @@ static func _ench_level(stack: McStack, ench: StringName) -> int:
 func _rule(name: StringName, default: Variant) -> Variant:
 	var cb := Mc.hooks.get_hook(&"rule")
 	return cb.call(name, default) if cb.is_valid() else default
-
-func _tier_need(def: McBlockDef) -> int:
-	if def.tags.has(&"minecraft:needs_diamond_tool"):
-		return 3
-	if def.tags.has(&"minecraft:needs_iron_tool"):
-		return 2
-	if def.tags.has(&"minecraft:needs_stone_tool"):
-		return 1
-	return 0
-
-func _tier_ok(def: McBlockDef, tool: McStack) -> bool:
-	var need := _tier_need(def)
-	if need == 0:
-		return true
-	if tool == null or tool.is_empty() or not Mc.items.has(tool.item_id):
-		return false
-	var t: Dictionary = (Mc.items.get_def(tool.item_id) as McItemDef).tool
-	var ttype := String(t.get("type", ""))
-	return int(t.get("tier", 0)) >= need and def.tags.has(StringName("minecraft:mineable/" + ttype))
 
 func _tool_ok(def: McBlockDef, entry: Dictionary, tool: McStack) -> bool:
 	var req_v: Variant = entry.get("requires_tool")
