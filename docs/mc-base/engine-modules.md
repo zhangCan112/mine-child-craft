@@ -2324,7 +2324,7 @@ interface: static `plan` / `box_template`（无 `class_name`）
 
 ### `godot/mc_engine/internal/brewing_engine.gd` · `hud/hud_brewing.gd`
 
-职责：`accepts_fuel(stack)` 只认 `brewing_fuel_item`（零包缺省空串 = 没有燃料物品）；酿造屏的燃料槽经 `inv_bridge` 的 `accept` 回调过滤。修饰配方（`modifier` 非空的行）对同一瓶药水只生效一次：生效后把修饰名记进物品数据 `brewed`，再匹配时跳过已记过的修饰，材料与燃料都不消耗；标记随物品数据进存档，旧存档的药水没有这一项，按未修饰处理。
+职责：`accepts_fuel(stack)` 只认 `brewing_fuel_item`（零包缺省空串 = 没有燃料物品）；酿造屏的燃料槽经 `inv_bridge` 的 `accept` 回调过滤。修饰配方（`modifier` 非空的行）对同一瓶药水只生效一次：生效后把修饰名记进物品数据 `brewed`，再匹配时跳过已记过的修饰；`extend` 与 `amplify` 互相排斥（2026-12-24，原版口径：延长过的不能再强化、强化过的不能再延长），材料与燃料都不消耗；标记随物品数据进存档，旧存档的药水没有这一项，按未修饰处理。
 
 ### `godot/packs/vanilla/`（包侧）
 
@@ -3421,7 +3421,31 @@ interface: `teleport(pos)` 签名不变；落位逻辑拆到私有的 `_tp_land`
 
 禁止事项: 用连接而不是实体自己的协程去等 `ready_at`（连接挂在实体上，实体释放后不再触发；用例 `test_entity_teleport_wait_dies_with_entity` 实测无引擎错误）；不要给失败的等待加重试循环（世界结束后 `ready_at` 立刻返回 false，会空转）。
 
+### `godot/mc_engine/public/mc_hooks.gd`（退出时放下回调表的静态引用）
+
+职责: 进程退出时不再访问违例。`_ready()` 把回调表 `_entries` 交给三个内部脚本的静态变量保管（`rule_defaults._hook_entries`、`random_tick._rt_entries`、`spawn_engine._hook_entries`，它们只读这张表的长度来判断快表还有没有效）。回调表里只要有匿名函数，退出时它就被静态变量攥到脚本语言收尾才销毁，引擎在那一刻销毁匿名函数会访问违例（0xC0000005）。现在 `_exit_tree()` 先清空回调表与快表，再让三个静态变量改指空表，匿名函数在场景树还在时就销毁。
+
+interface: 无新增成员；`_exit_tree()` 是生命周期回调。
+
+依赖: 三个内部脚本的 `bind_entries` / `clear_fast_table` / `clear_filter` / `set_vanilla_fast`。
+
+可测性: `test/mc-engine/exit-clean.test.js` 跑 `godot/tools/exit_probe.tscn`（登记一个匿名函数钩子、载入 vanilla、开世界后退出），断言退出码为 0 且引擎没有泄漏报告。
+
+禁止事项: 不要把匿名函数放进任何会在进程退出后还活着的存储里（脚本的静态变量、引擎单例上的回调登记）；本机 Godot 4.7.2 headless 实测：普通方法、静态函数与 `bind` 出来的回调留到退出时销毁不崩，匿名函数会。钩子模块离树时清空回调表是有意的：测试里不要把它摘下树再挂回去。
+
+### `godot/mc_engine/public/mc_entities.gd`（退出时释放模型模板）
+
+职责: 预热建好的模型模板节点存在 `_visual_cache` 里，节点不计引用，卸包时 `_rollback` 会释放它们，进程退出时却没有人释放，引擎在退出时会报告若干实例与资源没释放。`_exit_tree()` 把缓存里的节点逐个 `free()` 再清空，与 `_rollback` 同一写法（先 `is_instance_valid` 再 `is`）。
+
+interface: 无新增成员。
+
+可测性: 同上，由 `test/mc-engine/exit-clean.test.js` 的「没有泄漏报告」断言守住。
+
+禁止事项: 不要只 `_visual_cache.clear()`；那样模板节点会成为孤儿。
+
 ### 测试资产
+
+`godot/tools/exit_probe.tscn` 与 `test/mc-engine/exit-clean.test.js`（全量 `npm test` 自动发现；起一个 headless Godot，约 7 秒；`GODOT_BIN` 缺失时跳过）：退出码为 0 且输出里没有 `leaked at exit` / `still in use at exit` 一类的报告。`tests/unit/test_status_effects_brewing.gd::test_brewing_modifier_extend_amplify_splash` 按新规格重写（断言 12 条变 32（GUT 计数；原来那条按代码数是 13） 条）。
 
 `tests/unit/test_play_scene.gd` 新增 2 例（正常与暂停状态下关窗口都存档）；`tests/unit/test_basement_entry.gd` 新增 1 例（玩过建造模式再开普通世界仍接管关窗）；`tests/unit/test_spawn_point.gd` 新增 3 例（没加载时等待并在就绪后到位、新传送作废旧等待、实体释放后等待随之消失）。
 
