@@ -61,8 +61,8 @@ const BASELINE_SEC = {
   'test_death_respawn.gd': 64, 'test_combat.gd': 60, 'test_hostile_e2e.gd': 59,
   'test_player_physics.gd': 46, 'test_furnace.gd': 43, 'test_save.gd': 31,
   'test_passive_big.gd': 28, 'test_block_light.gd': 24, 'test_passive_farm.gd': 23,
-  'test_hostile_others.gd': 22, 'test_play_scene.gd': 22, 'test_mesh_gen_bridge.gd': 13,
-  'test_spawn_point.gd': 11, 'test_t4_trial_pack.gd': 9, 'test_clock.gd': 9, 'test_redstone_io.gd': 9,
+  'test_hostile_others.gd': 22, 'test_play_scene.gd': 30, 'test_mesh_gen_bridge.gd': 13,
+  'test_spawn_point.gd': 53, 'test_t4_trial_pack.gd': 9, 'test_clock.gd': 9, 'test_redstone_io.gd': 9,
   'test_survival.gd': 8, 'test_goal_selector.gd': 7, 'test_light_edit.gd': 6,
   'test_hud_touch_skin.gd': 6, 'test_goals_combat.gd': 6, 'test_item_entity.gd': 5,
   'test_hud_touch_input.gd': 5, 'test_goals_move.gd': 5, 'test_food_eat.gd': 4,
@@ -134,7 +134,7 @@ const BASELINE_SEC = {
   'test_bridge_selfcheck.gd': 3,
   'test_tree_fell_species.gd': 8, 'test_tree_fell_plants.gd': 5, 'test_tree_fall_visual.gd': 4,
   'test_redstone_world_e2e.gd': 90,
-  'test_basement_pack.gd': 6, 'test_basement_world.gd': 110, 'test_basement_entry.gd': 30,
+  'test_basement_pack.gd': 6, 'test_basement_world.gd': 110, 'test_basement_entry.gd': 33,
 };
 
 const latestGdMtime = (dir) => {

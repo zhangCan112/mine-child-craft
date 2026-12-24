@@ -2,12 +2,15 @@ extends Node
 
 const _Basement := preload("res://app/basement_flow.gd")
 
+var quit_after_close := true
+
 var _ev_id := -1
 var _ev_start_id := -1
 var _ev_settled_id := -1
 var _ended := false
 var _entering := false
 var _spawn_settled := false
+var _closing := false
 var _title: Control = null
 var _basement: Node = null
 
@@ -33,6 +36,7 @@ func enter(opts: Dictionary = {}) -> void:
 	_entering = true
 	_close_title()
 	_clear_ended_ui()
+	get_tree().auto_accept_quit = false
 	if not Mc.packs.has(&"vanilla"):
 		Mc.packs.load("res://packs/vanilla")
 	var basement := int(opts.get("save_slot", -1)) == _Basement.SLOT
@@ -64,6 +68,7 @@ func enter(opts: Dictionary = {}) -> void:
 		loading.visible = false
 		if _basement.is_active():
 			_basement.abort()
+		_restore_auto_quit()
 		_open_title()
 		return
 	if not basement:
@@ -74,6 +79,18 @@ func enter(opts: Dictionary = {}) -> void:
 		await get_tree().process_frame
 	loading.visible = false
 
+func request_close() -> void:
+	if _closing or _basement.is_active():
+		return
+	_closing = true
+	if Mc.game.player != null and is_instance_valid(Mc.game.player):
+		if Mc.game.is_paused():
+			Mc.game.resume()
+		await Mc.game.end_world(true)
+	_closing = false
+	if quit_after_close and is_inside_tree():
+		get_tree().quit()
+
 func _on_spawn_settled() -> void:
 	_spawn_settled = true
 
@@ -82,6 +99,7 @@ func _on_world_started(_seed: int, _slot: int) -> void:
 	_clear_ended_ui()
 
 func _on_world_ended() -> void:
+	_restore_auto_quit()
 	if _basement.is_resetting() or _basement.is_closing():
 		return
 	_ended = true
@@ -175,8 +193,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		get_tree().quit()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		request_close()
+
+func _restore_auto_quit() -> void:
+	var tree := get_tree()
+	if tree != null:
+		tree.auto_accept_quit = true
+
 func _exit_tree() -> void:
 	_close_title()
+	_restore_auto_quit()
 	if _ev_id >= 0:
 		Mc.events.off(_ev_id)
 	if _ev_start_id >= 0:

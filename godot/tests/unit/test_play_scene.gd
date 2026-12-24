@@ -244,6 +244,47 @@ func test_play_scene_corrupt_slot_returns_to_title() -> void:
 	assert_eq(Mc.game._current_slot, -1, "未绑槽号")
 	assert_eq(FileAccess.get_file_as_string("user://mc/slot1/meta.json"), before, "原文件未被改写")
 
+func test_window_close_saves_and_ends_world() -> void:
+	var p: McPlayer = Mc.game.player
+	var pos := _stand_pos(12, -4)
+	p.teleport(pos)
+	await get_tree().physics_frame
+	assert_false(Mc.save.has(1), "关窗口前槽 1 没有存档")
+	var intercepted := not get_tree().auto_accept_quit
+	_play.quit_after_close = false
+	_play.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	var guard := 0
+	while guard < 600 and Mc.game.player != null:
+		guard += 1
+		await get_tree().process_frame
+	assert_null(Mc.game.player, "点窗口关闭按钮 → 世界结束")
+	assert_true(Mc.save.has(1), "关窗口前存了档")
+	var restored := get_tree().auto_accept_quit
+	_play.enter({"seed": 1, "save_slot": 1})
+	assert_true(await _wait_player(), "重新进入槽 1")
+	if Mc.game.player == null:
+		return
+	_assert_xz(Mc.game.player.global_position, pos, "关窗口时存下的位置还在")
+	assert_true(intercepted, "世界进行中，关窗口由主场景接管")
+	assert_true(restored, "回到标题后关窗处理交还缺省")
+
+func test_window_close_saves_while_paused() -> void:
+	var p: McPlayer = Mc.game.player
+	p.teleport(_stand_pos(16, 0))
+	await get_tree().physics_frame
+	Mc.game.pause()
+	assert_true(Mc.game.is_paused(), "布景：游戏处于暂停")
+	_play.quit_after_close = false
+	_play.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	var guard := 0
+	while guard < 600 and Mc.game.player != null:
+		guard += 1
+		await get_tree().process_frame
+	assert_null(Mc.game.player, "暂停时点窗口关闭按钮 → 世界结束")
+	assert_true(Mc.save.has(1), "暂停时关窗口也存档")
+	assert_false(Mc.game.is_paused(), "关窗口后没有留在暂停状态")
+	Mc.game.resume()
+
 func _stand_pos(x: int, z: int) -> Vector3:
 	for y in range(100, -60, -1):
 		var st := Mc.world.get_block(Vector3i(x, y, z))

@@ -411,3 +411,25 @@ func test_close_request_saves_and_ends_world() -> void:
 	assert_eq(get_tree().auto_accept_quit, true, "关窗处理交还缺省")
 	assert_true(await _enter_via_button(), "再进来")
 	assert_eq(String(Mc.world.get_block(mark).def_id), GLOW, "关窗前的改动还在")
+
+func test_window_close_saves_normal_world_after_basement() -> void:
+	await _spawn_play()
+	assert_true(await _enter_via_button(), "先进建造模式")
+	await Mc.game.end_world(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(_flow.is_active(), "建造模式会话已结束")
+	assert_eq(get_tree().auto_accept_quit, true, "前置：关窗处理已交还缺省")
+	Mc.save.delete(1)
+	_play.quit_after_close = false
+	_play.enter({"seed": 1, "save_slot": 1})
+	assert_true(await _wait_player(), "再进普通世界")
+	assert_false(get_tree().auto_accept_quit, "普通世界进行中，关窗口由主场景接管")
+	get_tree().root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	for i in range(600):
+		if Mc.game.player == null or not is_instance_valid(Mc.game.player):
+			break
+		await get_tree().process_frame
+	assert_true(Mc.game.player == null or not is_instance_valid(Mc.game.player), "关窗请求后世界结束")
+	assert_true(Mc.save.has(1), "关窗前给普通世界存了档")
+	Mc.save.delete(1)

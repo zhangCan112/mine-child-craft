@@ -113,6 +113,8 @@ var _health: float = 1.0
 
 var _seq: int = 0
 
+var _tp_wait_id: int = 0
+
 var _v: Vector3 = Vector3.ZERO
 var _age: int = 0
 var _pickup_delay: int = 0
@@ -1526,6 +1528,18 @@ func knockback(v: Vector3) -> void:
 		_item_wake_motion()
 
 func teleport(pos: Vector3) -> void:
+	_tp_wait_id += 1
+	if Mc.world != null and not Mc.world.is_loaded(
+			Mc.world.chunk_of(_Topo.floor_pos(pos))):
+		Mc.world.ready_at(pos).connect(_on_tp_ready.bind(pos, _tp_wait_id))
+		return
+	_tp_land(pos)
+
+func _on_tp_ready(ok: bool, pos: Vector3, wait_id: int) -> void:
+	if ok and wait_id == _tp_wait_id:
+		_tp_land(pos)
+
+func _tp_land(pos: Vector3) -> void:
 	global_position = pos
 	_kb = Vector3.ZERO
 	velocity = Vector3.ZERO

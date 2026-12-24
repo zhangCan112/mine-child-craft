@@ -72,3 +72,83 @@ func test_ready_at_retry_during_world_end_fails_fast() -> void:
 			break
 	assert_eq(results, [false, false, false],
 		"世界结束后重试的 ready_at 每次都直接失败，不再登记没人解的等待（实测 %s）" % str(results))
+
+func _far_spot(sp: Vector3) -> Vector3:
+	return Vector3(floorf(sp.x) + 96.5, sp.y + 40.0, floorf(sp.z) + 0.5)
+
+func _far_chunk(far: Vector3) -> Vector2i:
+	return Mc.world.chunk_of(Vector3i(floorf(far.x), floorf(far.y), floorf(far.z)))
+
+func _wait_near(e: McEntity, target: Vector3, dist: float) -> bool:
+	var frames := 0
+	while frames < 1800 and e.global_position.distance_to(target) > dist:
+		frames += 1
+		await get_tree().physics_frame
+	return e.global_position.distance_to(target) <= dist
+
+func test_entity_teleport_waits_for_unloaded_chunk() -> void:
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
+	assert_true(ok, "start_world(seed 1) 前置")
+	var sp: Vector3 = Mc.world.spawn_point
+	var e: McEntity = Mc.entities.spawn(&"minecraft:cow", sp + Vector3(1.5, 0.5, 0.5))
+	assert_not_null(e, "实体生成前置")
+	if e == null:
+		return
+	var near: Vector3 = sp + Vector3(3.5, 0.5, 3.5)
+	e.teleport(near)
+	assert_almost_eq(e.global_position.x, near.x, 0.001, "目的地已加载：立即到位")
+	var far: Vector3 = _far_spot(sp)
+	assert_false(Mc.world.is_loaded(_far_chunk(far)), "前置：远处区块未加载")
+	e.teleport(far)
+	await get_tree().physics_frame
+	var stayed := e.global_position.distance_to(far) > 50.0
+	assert_true(stayed, "目的地没加载：实体原地等待")
+	if not stayed:
+		return
+	Mc.game.set_view_radius(6)
+	assert_true(await _wait_near(e, far, 1.0), "区块就绪后实体到了目标点")
+	assert_almost_eq(e.global_position.x, far.x, 0.001, "落位 x")
+	assert_almost_eq(e.global_position.z, far.z, 0.001, "落位 z")
+	assert_true(Mc.world.is_loaded(_far_chunk(far)), "目标区块已加载")
+
+func test_entity_teleport_wait_cancelled_by_new_teleport() -> void:
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
+	assert_true(ok, "start_world(seed 1) 前置")
+	var sp: Vector3 = Mc.world.spawn_point
+	var e: McEntity = Mc.entities.spawn(&"minecraft:cow", sp + Vector3(1.5, 0.5, 0.5))
+	assert_not_null(e, "实体生成前置")
+	if e == null:
+		return
+	var near: Vector3 = sp + Vector3(3.5, 0.5, 3.5)
+	var far: Vector3 = _far_spot(sp)
+	assert_false(Mc.world.is_loaded(_far_chunk(far)), "前置：远处区块未加载")
+	e.teleport(far)
+	e.teleport(near)
+	assert_almost_eq(e.global_position.x, near.x, 0.001, "新的传送立即到位")
+	Mc.game.set_view_radius(6)
+	assert_true(await Mc.world.ready_at(far), "远处区块就绪")
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_gt(e.global_position.distance_to(far), 50.0, "旧的等待已作废：区块就绪后实体没有被拉走")
+
+func test_entity_teleport_wait_dies_with_entity() -> void:
+	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
+	assert_true(ok, "start_world(seed 1) 前置")
+	var sp: Vector3 = Mc.world.spawn_point
+	var e: McEntity = Mc.entities.spawn(&"minecraft:cow", sp + Vector3(1.5, 0.5, 0.5))
+	var mate: McEntity = Mc.entities.spawn(&"minecraft:cow", sp + Vector3(-1.5, 0.5, 0.5))
+	assert_not_null(e, "实体生成前置")
+	assert_not_null(mate, "同去的实体生成前置")
+	if e == null or mate == null:
+		return
+	var far: Vector3 = _far_spot(sp)
+	assert_false(Mc.world.is_loaded(_far_chunk(far)), "前置：远处区块未加载")
+	e.teleport(far)
+	mate.teleport(far + Vector3(2.0, 0.0, 0.0))
+	e.despawn(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(e), "布景：实体已移除")
+	Mc.game.set_view_radius(6)
+	assert_true(await _wait_near(mate, far + Vector3(2.0, 0.0, 0.0), 1.0),
+		"同一区块就绪：还在等的那只到了")
