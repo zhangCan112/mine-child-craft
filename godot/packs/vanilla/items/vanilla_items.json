@@ -92,7 +92,7 @@
       "type": "pickaxe",
       "tier": 1,
       "speed": 4,
-      "attack_damage": 4,
+      "attack_damage": 3,
       "attack_speed": 1.2
     },
     "durability": 131,
@@ -161,7 +161,7 @@
       "tier": 1,
       "speed": 4,
       "attack_damage": 1,
-      "attack_speed": 1
+      "attack_speed": 2
     },
     "durability": 131,
     "visual": null,
@@ -177,7 +177,7 @@
       "type": "pickaxe",
       "tier": 2,
       "speed": 6,
-      "attack_damage": 6,
+      "attack_damage": 4,
       "attack_speed": 1.2
     },
     "durability": 250,
@@ -195,7 +195,7 @@
       "tier": 2,
       "speed": 6,
       "attack_damage": 9,
-      "attack_speed": 1
+      "attack_speed": 0.9
     },
     "durability": 250,
     "visual": null,
@@ -246,7 +246,7 @@
       "tier": 2,
       "speed": 6,
       "attack_damage": 1,
-      "attack_speed": 1
+      "attack_speed": 3
     },
     "durability": 250,
     "visual": null,
@@ -262,7 +262,7 @@
       "type": "pickaxe",
       "tier": 3,
       "speed": 8,
-      "attack_damage": 8,
+      "attack_damage": 5,
       "attack_speed": 1.2
     },
     "durability": 1561,
@@ -331,7 +331,7 @@
       "tier": 3,
       "speed": 8,
       "attack_damage": 1,
-      "attack_speed": 1
+      "attack_speed": 4
     },
     "durability": 1561,
     "visual": null,
@@ -639,7 +639,7 @@
     "max_stack": 64,
     "food": [
       6,
-      7.6
+      7.2
     ],
     "tool": null,
     "durability": 0,
@@ -765,7 +765,7 @@
     "max_stack": 64,
     "food": [
       2,
-      1.8
+      3.2
     ],
     "tool": null,
     "durability": 0,
@@ -931,7 +931,10 @@
   {
     "id": "minecraft:beetroot",
     "max_stack": 64,
-    "food": null,
+    "food": [
+      1,
+      1.2
+    ],
     "tool": null,
     "durability": 0,
     "visual": null,
@@ -986,24 +989,16 @@
   {
     "id": "minecraft:mutton",
     "max_stack": 64,
-    "food": null,
+    "food": [
+      2,
+      1.2
+    ],
     "tool": null,
     "durability": 0,
     "visual": null,
     "tags": [],
     "place_block": "",
     "icon": "res://packs/vanilla/textures/item/mutton.png"
-  },
-  {
-    "id": "minecraft:wool",
-    "max_stack": 64,
-    "food": null,
-    "tool": null,
-    "durability": 0,
-    "visual": null,
-    "tags": [],
-    "place_block": "",
-    "icon": "res://packs/vanilla/textures/item/white_wool.png"
   },
   {
     "id": "minecraft:bamboo",
@@ -1019,7 +1014,10 @@
   {
     "id": "minecraft:golden_apple",
     "max_stack": 64,
-    "food": null,
+    "food": [
+      4,
+      9.6
+    ],
     "tool": null,
     "durability": 0,
     "visual": null,
@@ -1030,7 +1028,10 @@
   {
     "id": "minecraft:golden_carrot",
     "max_stack": 64,
-    "food": null,
+    "food": [
+      6,
+      14.4
+    ],
     "tool": null,
     "durability": 0,
     "visual": null,

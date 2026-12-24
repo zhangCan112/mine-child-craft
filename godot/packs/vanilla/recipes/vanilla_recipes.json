@@ -3256,18 +3256,8 @@
   },
   {
     "kind": "FUEL",
-    "input": "minecraft:oak_planks",
-    "burn_ticks": 300
-  },
-  {
-    "kind": "FUEL",
-    "input": "minecraft:oak_log",
-    "burn_ticks": 300
-  },
-  {
-    "kind": "FUEL",
-    "input": "minecraft:crafting_table",
-    "burn_ticks": 300
+    "input": "minecraft:blaze_rod",
+    "burn_ticks": 2400
   },
   {
     "kind": "FUEL",
@@ -3276,12 +3266,177 @@
   },
   {
     "kind": "FUEL",
-    "input": "minecraft:oak_sapling",
+    "input": "minecraft:bowl",
     "burn_ticks": 100
   },
   {
     "kind": "FUEL",
-    "input": "minecraft:oak_slab",
+    "input": "minecraft:bamboo",
+    "burn_ticks": 50
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bow",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:ladder",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_pickaxe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_axe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_shovel",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_sword",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_hoe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:crafting_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:chest",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:trapped_chest",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bookshelf",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:lectern",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:note_block",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:daylight_detector",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:barrel",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:loom",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:cartography_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:fletching_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:smithing_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:composter",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:logs_that_burn",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:planks",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_stairs",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_slabs",
     "burn_ticks": 150
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_trapdoors",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_pressure_plates",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_fences",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:fence_gates",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_doors",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wool",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_buttons",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:saplings",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wool_carpets",
+    "burn_ticks": 67
   }
 ]

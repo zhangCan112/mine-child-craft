@@ -235,3 +235,71 @@ func test_block_atlas_seam() -> void:
 	assert_eq(mat.get_shader_parameter(&"water_anim"), Vector4.ZERO, "unload → water_anim 复位（无水动画）")
 	Mc.clock.tick.emit(6)
 	assert_almost_eq(float(mat.get_shader_parameter(&"water_frame")), 0.0, 0.0001, "unload 后时钟不再驱动水帧")
+
+func test_food_values_new_entries() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var expect := {
+		&"minecraft:golden_apple": Vector2(4.0, 9.6),
+		&"minecraft:golden_carrot": Vector2(6.0, 14.4),
+		&"minecraft:beetroot": Vector2(1.0, 1.2),
+		&"minecraft:mutton": Vector2(2.0, 1.2),
+	}
+	for id: StringName in expect:
+		var d := Mc.items.get_def(id)
+		assert_almost_eq(d.food.x, expect[id].x, 0.001, String(id) + " 饥饿值")
+		assert_almost_eq(d.food.y, expect[id].y, 0.001, String(id) + " 饱和值")
+
+func test_food_values_corrected_entries() -> void:
+	assert_true(Mc.packs.load(DIR))
+	assert_almost_eq(Mc.items.get_def(&"minecraft:cooked_chicken").food.y, 7.2, 0.001, "cooked_chicken 饱和值")
+	assert_almost_eq(Mc.items.get_def(&"minecraft:spider_eye").food.y, 3.2, 0.001, "spider_eye 饱和值")
+
+func test_tool_attack_table_matches_reference() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var expect := {
+		&"minecraft:wooden_pickaxe": Vector2(2.0, 1.2),
+		&"minecraft:stone_pickaxe": Vector2(3.0, 1.2),
+		&"minecraft:iron_pickaxe": Vector2(4.0, 1.2),
+		&"minecraft:diamond_pickaxe": Vector2(5.0, 1.2),
+		&"minecraft:wooden_axe": Vector2(7.0, 0.8),
+		&"minecraft:stone_axe": Vector2(9.0, 0.9),
+		&"minecraft:iron_axe": Vector2(9.0, 0.9),
+		&"minecraft:diamond_axe": Vector2(9.0, 1.0),
+		&"minecraft:wooden_shovel": Vector2(2.5, 1.0),
+		&"minecraft:stone_shovel": Vector2(3.5, 1.0),
+		&"minecraft:iron_shovel": Vector2(4.5, 1.0),
+		&"minecraft:diamond_shovel": Vector2(5.5, 1.0),
+		&"minecraft:wooden_sword": Vector2(4.0, 1.6),
+		&"minecraft:stone_sword": Vector2(5.0, 1.6),
+		&"minecraft:iron_sword": Vector2(6.0, 1.6),
+		&"minecraft:diamond_sword": Vector2(7.0, 1.6),
+		&"minecraft:wooden_hoe": Vector2(1.0, 1.0),
+		&"minecraft:stone_hoe": Vector2(1.0, 2.0),
+		&"minecraft:iron_hoe": Vector2(1.0, 3.0),
+		&"minecraft:diamond_hoe": Vector2(1.0, 4.0),
+	}
+	assert_eq(expect.size(), 20, "20 把工具期望表")
+	for id: StringName in expect:
+		var t: Dictionary = Mc.items.get_def(id).tool
+		assert_almost_eq(float(t.get("attack_damage", 0.0)), expect[id].x, 0.001, String(id) + " 攻击伤害")
+		assert_almost_eq(float(t.get("attack_speed", 0.0)), expect[id].y, 0.001, String(id) + " 攻击速度")
+
+func test_phantom_wool_item_removed() -> void:
+	assert_true(Mc.packs.load(DIR))
+	assert_false(Mc.items.has(&"minecraft:wool"), "minecraft:wool 不再是物品（无译名、放不了、用不了）")
+	assert_true(Mc.items.has(&"minecraft:seagrass"), "海草仍是物品：海龟掉落、繁殖食物")
+	assert_eq(Mc.items.in_tag(&"mc:all_items").size(), 355, "注册物品 355 件")
+
+func test_all_item_icons_loaded_and_short() -> void:
+	assert_true(Mc.packs.load(DIR))
+	var ids := Mc.items.in_tag(&"mc:all_items")
+	var null_icons: Array[String] = []
+	var tall_icons: Array[String] = []
+	for id: StringName in ids:
+		var icon: Texture2D = Mc.items.get_def(id).icon
+		if icon == null:
+			null_icons.append(String(id))
+		elif icon.get_height() > 16:
+			tall_icons.append("%s=%d" % [String(id), icon.get_height()])
+	assert_true(null_icons.is_empty(), "全部注册物品图标已加载：" + ", ".join(null_icons))
+	assert_true(tall_icons.is_empty(), "全部注册物品图标高 <= 16：" + ", ".join(tall_icons))

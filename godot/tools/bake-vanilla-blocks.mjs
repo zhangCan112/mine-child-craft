@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {decodePng, encodePng} from './bake-block-atlas.mjs';
 
 const GODOT_DIR = path.resolve(import.meta.dirname, '..');
 const PACK = path.join(GODOT_DIR, 'packs', 'vanilla');
@@ -108,7 +109,7 @@ const ITEM_EXTRA = [
   'baked_potato', 'rotten_flesh', 'carrot', 'potato', 'spider_eye', 'iron_ingot', 'bone',
   'arrow', 'tipped_arrow', 'gunpowder', 'string', 'slime_ball', 'ender_pearl',
   'phantom_membrane', 'glowstone_dust', 'sugar', 'glass_bottle', 'copper_ingot', 'wheat',
-  'beetroot', 'leather', 'feather', 'rabbit_hide', 'rabbit_foot', 'mutton', 'wool', 'bamboo',
+  'beetroot', 'leather', 'feather', 'rabbit_hide', 'rabbit_foot', 'mutton', 'bamboo',
   'golden_apple', 'golden_carrot', 'cod', 'salmon', 'pufferfish', 'tropical_fish', 'ink_sac',
   'bone_meal', 'seagrass', 'chest', 'oak_slab', 'oak_stairs', 'oak_fence', 'oak_door',
   'oak_trapdoor', 'ladder', 'sand', 'tnt', 'glass', 'ice', 'cactus', 'powder_snow',
@@ -148,7 +149,6 @@ const ITEM_EXTRA = [
 ];
 const ITEM_ICON_ALIAS = {
   tipped_arrow: 'item/tipped_arrow_base',
-  wool: 'block/white_wool',
   oak_slab: 'block/oak_planks',
   oak_stairs: 'block/oak_planks',
   oak_fence: 'block/oak_planks',
@@ -233,7 +233,6 @@ const ITEM_SUBSET = [
   ...TOOL_TIERS.flatMap((t) => TOOL_KINDS.map((k) => `${t}_${k}`)), ...ITEM_EXTRA,
 ];
 const ITEMS_SYNTHETIC = {
-  wool: {name: 'wool', displayName: 'Wool', stackSize: 64},
   chest: {name: 'chest', displayName: 'Chest', stackSize: 64},
   powder_snow: {name: 'powder_snow', displayName: 'Powder Snow', stackSize: 64},
 };
@@ -465,12 +464,13 @@ const BLOCK_OVERRIDES = {
 
 const FOOD = {
   bread: [5, 6], apple: [4, 2.4], porkchop: [3, 1.8], beef: [3, 1.8], cooked_porkchop: [8, 12.8], cooked_beef: [8, 12.8],
-  cooked_chicken: [6, 7.6], cooked_mutton: [6, 9.6], cooked_rabbit: [5, 6], cooked_cod: [5, 6],
+  cooked_chicken: [6, 7.2], cooked_mutton: [6, 9.6], cooked_rabbit: [5, 6], cooked_cod: [5, 6],
   cooked_salmon: [6, 9.6], baked_potato: [5, 6], rotten_flesh: [4, 0.8], carrot: [3, 3.6],
-  potato: [1, 0.6], spider_eye: [2, 1.8],
+  potato: [1, 0.6], spider_eye: [2, 3.2],
   chicken: [2, 1.2], rabbit: [3, 1.8], sweet_berries: [2, 0.4], mushroom_stew: [6, 7.2],
   honey_bottle: [6, 1.2], cod: [2, 0.4], salmon: [2, 0.4], pufferfish: [1, 0.2],
-  tropical_fish: [1, 0.2],
+  tropical_fish: [1, 0.2], golden_apple: [4, 9.6], golden_carrot: [6, 14.4],
+  beetroot: [1, 1.2], mutton: [2, 1.2],
 };
 
 const SOUND_GROUPS = ['stone', 'deepslate', 'nether', 'wood', 'bamboo', 'grass', 'gravel', 'sand', 'snow',
@@ -562,12 +562,29 @@ function collect_tags() {
   return out;
 }
 
+function isTallPng(buf) {
+  return buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47 && buf.readUInt32BE(20) > buf.readUInt32BE(16);
+}
+
+function cropFirstFrame(buf) {
+  const w = buf.readUInt32BE(16);
+  const img = decodePng(buf);
+  return encodePng(w, w, img.rgba.slice(0, w * w * 4));
+}
+
 function syncIcon(icon, src) {
   const rel = icon.replace(/^res:\/\//, '');
   const dst = path.join(GODOT_DIR, ...rel.split('/'));
-  if (!icon.endsWith('.png') || fs.existsSync(dst) || !fs.existsSync(src)) return 0;
+  if (!icon.endsWith('.png') || !fs.existsSync(src)) return 0;
+  if (fs.existsSync(dst)) {
+    const cur = fs.readFileSync(dst);
+    if (!isTallPng(cur)) return 0;
+    fs.writeFileSync(dst, cropFirstFrame(cur));
+    return 1;
+  }
   fs.mkdirSync(path.dirname(dst), {recursive: true});
-  fs.copyFileSync(src, dst);
+  const srcBuf = fs.readFileSync(src);
+  fs.writeFileSync(dst, isTallPng(srcBuf) ? cropFirstFrame(srcBuf) : srcBuf);
   return 1;
 }
 
@@ -580,7 +597,8 @@ function bake() {
   const byName = new Map(blocks.map((b) => [b.name, b]));
   const foods = JSON.parse(fs.readFileSync(path.join(RAW, 'minecraft-data', 'foods.json'), 'utf8'));
   const foodsByName = new Map(foods.map((f) => [f.name, f]));
-  const FOOD_CHECK = ['bread', 'apple', 'porkchop', 'beef', 'cooked_porkchop', 'cooked_beef'];
+  const FOOD_CHECK = ['bread', 'apple', 'porkchop', 'beef', 'cooked_porkchop', 'cooked_beef',
+    'cooked_chicken', 'spider_eye', 'golden_apple', 'golden_carrot', 'beetroot', 'mutton'];
   for (const [name, [hung, sat]] of Object.entries(FOOD)) {
     if (!FOOD_CHECK.includes(name)) continue;
     const e = foodsByName.get(name);
@@ -712,7 +730,8 @@ function bake() {
     const dst = path.join(PACK, 'textures', 'item', `${extra}.png`);
     if (fs.existsSync(src) && !fs.existsSync(dst)) {
       fs.mkdirSync(path.dirname(dst), {recursive: true});
-      fs.copyFileSync(src, dst);
+      const srcBuf = fs.readFileSync(src);
+      fs.writeFileSync(dst, isTallPng(srcBuf) ? cropFirstFrame(srcBuf) : srcBuf);
       copied += 1;
     }
   }

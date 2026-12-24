@@ -116,7 +116,11 @@ func fuel_ticks(item_id: StringName) -> int:
 		return int(_fuel_cache[item_id])
 	var ticks := 0
 	for recipe in _recipes:
-		if recipe.kind == &"FUEL" and recipe.input == item_id:
+		if recipe.kind != &"FUEL":
+			continue
+		var input := String(recipe.input)
+		if input == String(item_id) \
+				or (input.begins_with("#") and Mc.items.in_tag(StringName(input.substr(1))).has(item_id)):
 			ticks = recipe.burn_ticks
 			break
 	_fuel_cache[item_id] = ticks

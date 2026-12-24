@@ -103,6 +103,20 @@ func test_pickaxe_not_in_2x2() -> void:
 	]
 	assert_eq(Mc.recipes.match(grid, 2), null, "2×2 木镐残形 → null")
 
+func test_fuel_by_tag_and_item() -> void:
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:coal"), 1600, "煤 1600 刻")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:spruce_planks"), 300, "云杉木板 300 刻（#planks）")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:birch_log"), 300, "白桦原木 300 刻（#logs_that_burn）")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:birch_slab"), 150, "木台阶 150 刻（#wooden_slabs）")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:oak_door"), 200, "木门 200 刻（#wooden_doors）")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:yellow_wool"), 100, "羊毛 100 刻（#wool）")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:wooden_pickaxe"), 200, "木镐 200 刻")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:blaze_rod"), 2400, "烈焰棒 2400 刻")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:bamboo"), 50, "竹子 50 刻")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:blaze_powder"), 0, "烈焰粉不是熔炉燃料")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:stone"), 0, "石头不是燃料")
+	assert_eq(Mc.recipes.fuel_ticks(&"minecraft:iron_pickaxe"), 0, "铁镐不是燃料")
+
 func test_negatives() -> void:
 	var empty: Array[McStack] = []
 	for i in 9:
