@@ -1520,6 +1520,7 @@ func _half_width() -> float:
 
 const _HOTBAR_N := 9
 const _ARMOR_FIRST := 16 * 2 + 4
+const _ARMOR_SLOTS: Array[String] = ["helmet", "chestplate", "leggings", "boots"]
 const _OFFHAND := 20 * 2
 
 const _JUST_ACTIONS: Array[StringName] = [&"use", &"drop", &"attack", &"jump", &"perspective",
@@ -1851,7 +1852,25 @@ func _try_use(hit: McRayHit) -> bool:
 	if cbi.is_valid() and not stack.is_empty() \
 			and bool(cbi.call(self, stack, hit)):
 		return true
+	if _equip_held(stack):
+		return true
 	return _try_place(hit)
+
+func _equip_held(stack: McStack) -> bool:
+	if stack.is_empty() or not Mc.items.has(stack.item_id):
+		return false
+	var idef := Mc.items.get_def(stack.item_id)
+	if not (idef.tool is Dictionary):
+		return false
+	var t: Dictionary = idef.tool
+	if String(t.get("type", "")) != "armor":
+		return false
+	var idx := _ARMOR_SLOTS.find(String(t.get("slot", "")))
+	if idx < 0 or not inventory.get_slot(_ARMOR_FIRST + idx).is_empty():
+		return false
+	inventory.set_slot(_ARMOR_FIRST + idx, stack.with_count(1))
+	inventory.set_slot(selected_slot, stack.with_count(stack.count - 1))
+	return true
 
 func _open_screen_at(screen_id: StringName, pos: Vector3i) -> bool:
 	var screen: Control = Mc.hud._open_screen(screen_id, Mc.world.get_container(pos), pos)

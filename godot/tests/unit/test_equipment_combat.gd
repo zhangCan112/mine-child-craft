@@ -187,6 +187,39 @@ func test_zero_pack_armor_values_empty_no_reduction() -> void:
 	assert_true(p.damage(5.0, {"kind": &"attack"}), "零包受击")
 	assert_almost_eq(20.0 - float(p.health), 5.0, 0.001, "零包零减伤 → 全额 5.0")
 
+func test_right_click_equips_armor_into_empty_slot() -> void:
+	_player_at(Vector3(4.5, 0.1, 4.5))
+	var cases := [["minecraft:iron_helmet", 0], ["minecraft:iron_chestplate", 1],
+		["minecraft:iron_leggings", 2], ["minecraft:iron_boots", 3]]
+	for c_v in cases:
+		var c: Array = c_v
+		var id := StringName(String(c[0]))
+		for i in range(4):
+			p.inventory.set_slot(ARMOR_FIRST + i, McStack.new())
+		p.inventory.set_slot(0, Mc.items.stack(id, 1))
+		p.selected_slot = 0
+		assert_true(p._try_use(null), "右键 %s 算一次使用" % id)
+		assert_eq(p.inventory.get_slot(ARMOR_FIRST + int(c[1])).item_id, id, "%s 进了对应盔甲格" % id)
+		assert_true(p.inventory.get_slot(0).is_empty(), "%s 离开手" % id)
+	var elytra := &"minecraft:elytra"
+	p.inventory.set_slot(ARMOR_FIRST + 1, McStack.new())
+	p.inventory.set_slot(0, Mc.items.stack(elytra, 1))
+	assert_true(p._try_use(null), "右键鞘翅")
+	assert_eq(p.inventory.get_slot(ARMOR_FIRST + 1).item_id, elytra, "鞘翅进胸甲位")
+	assert_true(p.inventory.get_slot(0).is_empty(), "鞘翅离开手")
+
+func test_right_click_armor_keeps_hand_when_slot_taken_or_not_armor() -> void:
+	_player_at(Vector3(4.5, 0.1, 4.5))
+	p.inventory.set_slot(ARMOR_FIRST, Mc.items.stack(&"minecraft:diamond_helmet", 1))
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:iron_helmet", 1))
+	p.selected_slot = 0
+	assert_false(p._try_use(null), "头盔位已占 → 右键什么也不发生")
+	assert_eq(p.inventory.get_slot(0).item_id, &"minecraft:iron_helmet", "铁头盔还在手上")
+	assert_eq(p.inventory.get_slot(ARMOR_FIRST).item_id, &"minecraft:diamond_helmet", "钻头盔没被换下")
+	p.inventory.set_slot(0, Mc.items.stack(&"minecraft:stick", 3))
+	assert_false(p._try_use(null), "非盔甲不走装备")
+	assert_eq(int(p.inventory.get_slot(0).count), 3, "木棍不动")
+
 func test_shield_blocks_front_not_back() -> void:
 	var zs := _zombie_at(Vector3(4.5, 0.1, 2.5))
 	_player_at(Vector3(4.5, 0.1, 4.5))
