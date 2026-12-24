@@ -1,0 +1,152 @@
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Build configuration"
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+  push:
+    tags:
+      - "ios-build/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  EXPORT_NAME: MineChildCraft
+  PRESET_NAME: iOS
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    env:
+      CONFIGURATION: ${{ inputs.configuration || 'release' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-ios-ci
+            ~/Library/Application Support/Godot/export_templates/4.7.2.stable
+          key: godot-${{ env.GODOT_VERSION }}-macos-v1
+
+      - name: Install Godot and export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_DIR="$HOME/godot-ios-ci"
+          TEMPLATE_DIR="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$GODOT_DIR" "$TEMPLATE_DIR"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$GODOT_DIR"
+          chmod +x "$GODOT_DIR/Godot.app/Contents/MacOS/Godot"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/templates.tpz" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          tar -xf "$RUNNER_TEMP/templates.tpz" -C "$TEMPLATE_DIR" --strip-components 1
+          test -f "$TEMPLATE_DIR/ios.zip"
+
+      - name: Import Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT="$HOME/godot-ios-ci/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --version
+          "$GODOT" --headless --path godot --import
+
+      - name: Export Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT="$HOME/godot-ios-ci/Godot.app/Contents/MacOS/Godot"
+          if [ "$CONFIGURATION" = "debug" ]; then FLAG=--export-debug; else FLAG=--export-release; fi
+          OUT="$RUNNER_TEMP/ios"
+          mkdir -p "$OUT"
+          "$GODOT" --headless --path godot "$FLAG" "$PRESET_NAME" "$OUT/$EXPORT_NAME.ipa"
+          test -f "$OUT/$EXPORT_NAME.xcodeproj/project.pbxproj"
+          test -f "$OUT/$EXPORT_NAME.pck"
+          ls -la "$OUT"
+
+      - name: Build unsigned archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          cd "$RUNNER_TEMP/ios"
+          if [ "$CONFIGURATION" = "debug" ]; then XCODE_CONFIG=Debug; else XCODE_CONFIG=Release; fi
+          xcodebuild \
+            -project "$EXPORT_NAME.xcodeproj" \
+            -scheme "$EXPORT_NAME" \
+            -configuration "$XCODE_CONFIG" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ios/$EXPORT_NAME.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ios"
+          APP="$EXPORT_NAME.xcarchive/Products/Applications/$EXPORT_NAME.app"
+          test -d "$APP"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" "Payload/$EXPORT_NAME.app"
+          zip -qry "$EXPORT_NAME-unsigned.ipa" Payload
+          ls -lh "$EXPORT_NAME-unsigned.ipa"
+
+      - name: Verify IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ios"
+          rm -rf verify
+          mkdir verify
+          unzip -q "$EXPORT_NAME-unsigned.ipa" -d verify
+          APP="verify/Payload/$EXPORT_NAME.app"
+          test -x "$APP/$EXPORT_NAME"
+          test -f "$APP/$EXPORT_NAME.pck"
+          test -f "$APP/Info.plist"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          SHORT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
+          ARCHS=$(lipo -archs "$APP/$EXPORT_NAME")
+          echo "bundle=$BUNDLE_ID version=$SHORT_VERSION ($BUILD_NUMBER) archs=$ARCHS"
+          echo "$ARCHS" | grep -q arm64
+          {
+            echo "### iOS IPA"
+            echo "- artifact: ios-ipa-${CONFIGURATION}-unsigned"
+            echo "- bundle id: \`$BUNDLE_ID\`"
+            echo "- version: \`$SHORT_VERSION ($BUILD_NUMBER)\`"
+            echo "- archs: \`$ARCHS\`"
+            echo "- size: $(du -h "$EXPORT_NAME-unsigned.ipa" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-${{ env.CONFIGURATION }}-unsigned
+          path: ${{ runner.temp }}/ios/MineChildCraft-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
