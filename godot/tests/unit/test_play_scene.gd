@@ -2,6 +2,7 @@ extends GutTest
 
 const VANILLA := "res://packs/vanilla"
 const _WorldReset := preload("res://tests/unit/helpers/world_reset.gd")
+const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
 
 var _play: Node = null
 var _world_ended := false
@@ -53,28 +54,88 @@ func _tap_action(act: StringName) -> void:
 	ev.action = act
 	ev.pressed = true
 	Input.parse_input_event(ev)
+	await get_tree().process_frame
 	await get_tree().physics_frame
 	var ev2 := InputEventAction.new()
 	ev2.action = act
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
+	await get_tree().process_frame
 	await get_tree().physics_frame
+
+func _solid_ground(pos: Vector3i) -> bool:
+	var st := Mc.world.get_block(pos)
+	if st.is_air():
+		return false
+	var def := Mc.blocks.get_def(st.def_id)
+	return def != null and String(def.hitbox) == "full" and not def.is_fluid
+
+func _flat_around(s: Vector3i) -> bool:
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			if not _solid_ground(Vector3i(s.x + dx, s.y - 1, s.z + dz)):
+				return false
+			if not Mc.world.get_block(Vector3i(s.x + dx, s.y, s.z + dz)).is_air():
+				return false
+			if not Mc.world.get_block(Vector3i(s.x + dx, s.y + 1, s.z + dz)).is_air():
+				return false
+	return true
+
+func _flat_spot(near: Vector3i, r: int) -> Vector3i:
+	for d in range(r + 1):
+		for dx in range(-d, d + 1):
+			for dz in range(-d, d + 1):
+				if maxi(absi(dx), absi(dz)) != d:
+					continue
+				for y in range(near.y + 2, near.y - 3, -1):
+					var s := Vector3i(near.x + dx, y, near.z + dz)
+					if _flat_around(s):
+						return s
+	return Vector3i(-1, -1, -1)
+
+func _clear_mobs(around: Vector3, r: float) -> void:
+	var gone: Array = []
+	for e: McEntity in Mc.entities.all():
+		if not is_instance_valid(e) or e.def == null or e.def.kind != &"mob":
+			continue
+		if e.def.category != &"passive" or e.global_position.distance_to(around) <= r:
+			gone.append(e)
+	for e: McEntity in gone:
+		e.despawn(false)
+	await get_tree().process_frame
+
+func _stand_center(cell: Vector3i) -> bool:
+	var p: McPlayer = Mc.game.player
+	p.teleport(Vector3(cell.x + 0.5, cell.y, cell.z + 0.5))
+	for i in range(12):
+		await FX.ticks(self, 1)
+		if p.is_on_floor():
+			return true
+	return false
 
 func test_play_scene_smoke_six() -> void:
 	var p: McPlayer = Mc.game.player
 	assert_true(p != null, "① 前置：玩家在树")
-	await _ticks(10)
+	await FX.ticks(self, 10)
 	var p0: Vector3 = p.global_position
 	Input.action_press(&"mc_forward")
-	await _ticks(30)
+	await FX.ticks(self, 30)
 	Input.action_release(&"mc_forward")
-	await _ticks(6)
+	await FX.ticks(self, 6)
 	var d: Vector3 = p.global_position - p0
 	var horiz := Vector2(d.x, d.z).length()
 	assert_gt(horiz, 2.0, "① 走 30 tick 水平位移 ≥ 2.0")
 	print("PLAY_SMOKE walk=%.3f blocks/30ticks" % horiz)
-	var foot := Vector3i(int(floorf(p.global_position.x)), int(floorf(p.global_position.y)) - 1,
+	var here := Vector3i(int(floorf(p.global_position.x)), int(floorf(p.global_position.y)),
 		int(floorf(p.global_position.z)))
+	var spot := _flat_spot(here, 6)
+	assert_true(spot.y >= 0, "② 前置：落点 6 格内有 3×3 平地（落点 %s）" % here)
+	if spot.y < 0:
+		return
+	await _clear_mobs(Vector3(spot.x + 0.5, spot.y, spot.z + 0.5), 8.0)
+	assert_true(await _stand_center(spot), "② 前置：站到平地中心 %s 落地" % spot)
+	print("PLAY_SMOKE spot=%s landing=%s" % [spot, here])
+	var foot := spot + Vector3i(0, -1, 0)
 	assert_false(Mc.world.get_block(foot).is_air(), "② 前置：脚下格非空气")
 	p._camera.rotation.x = -PI / 2
 	var n0 := _count_items()
@@ -82,9 +143,9 @@ func test_play_scene_smoke_six() -> void:
 	var dig := 0
 	while dig < 60 and not Mc.world.get_block(foot).is_air():
 		dig += 1
-		await _ticks(1)
+		await FX.ticks(self, 1)
 	Input.action_release(&"mc_attack")
-	await _ticks(1)
+	await FX.ticks(self, 2)
 	assert_true(Mc.world.get_block(foot).is_air(), "② 脚下格变空气（≤ 60 tick）")
 	assert_eq(_count_items(), n0 + 1, "② 掉落 mc:item + 1")
 	print("PLAY_SMOKE dig=%d ticks" % dig)
@@ -101,22 +162,30 @@ func test_play_scene_smoke_six() -> void:
 			break
 	assert_true(slot >= 0, "③ 前置：木板入快捷栏")
 	p.selected_slot = slot
+	var settled := false
+	for i in range(12):
+		if p.is_on_floor():
+			settled = true
+			break
+		await FX.ticks(self, 1)
+	assert_true(settled, "③ 前置：挖完脚下落进坑里站定")
 	p._camera.rotation.x = -0.55
 	var hit := p.look_target()
 	assert_true(hit != null and hit.hit_kind == &"block", "③ 前置：准星命中地形")
 	var place: Vector3i = hit.block_pos + Vector3i(int(hit.normal.x), int(hit.normal.y),
 		int(hit.normal.z))
+	assert_false(p._entity_blocks(place), "③ 前置：目标格 %s 没有实体挡着" % place)
 	var placed := false
 	for i in range(12):
 		if not Mc.world.get_block(place).is_air():
 			break
 		Input.action_press(&"mc_use")
-		await _ticks(2)
+		await FX.ticks(self, 2)
 		Input.action_release(&"mc_use")
-		await _ticks(1)
+		await FX.ticks(self, 1)
 		if Mc.world.get_block(place).is_air():
 			p._try_use(p.look_target())
-			await _ticks(1)
+			await FX.ticks(self, 1)
 	placed = not Mc.world.get_block(place).is_air()
 	assert_true(placed, "③ 目标格非空气")
 	assert_eq(p.inventory.get_slot(slot).count, 4, "③ 手持 5 → 4")
