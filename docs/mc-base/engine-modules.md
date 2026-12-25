@@ -2623,7 +2623,7 @@ interface: 在原有 `slot_dir / meta_path / chunk_path / write_json / read_json
 
 ### `godot/mc_engine/public/mc_save.gd`（提交顺序与失败口径）
 
-职责：`_do_save` 改成先写全部改动列、全部成功才写 meta——meta 是提交点。2026-12-23 起只重写上一次落盘后又改动过的列与内嵌实体清单变了的列，没脏的列文件不动（见文末同日增量一节）。任一文件写失败：不写 meta、不清该列的 `save_dirty`、不发 `save_saved`，`save()` 的 Signal 发 false；成功才发 `save_saved`。成功与失败都先解冻流式器与调度器，再等一帧发 Signal。`_on_unload` 改返回 bool：写失败返回 false（调用方据此保留该列），没有槽号或不需要写时返回 true。`has(slot)` 的口径从「meta 文件在」扩成「槽里有存档数据」：meta 或其临时文件在，或槽目录里有文件。`list()` 不再跳过读不出 meta 的槽，改成列出来并带 `damaged: true`（版本是否受支持按迁移链的口径判，报出来的 `version` 仍是盘上的值）；`load()` 的列文件清单改走 `committed_files`，只剩临时文件的列也能读回来；`_restore_column`（流式器把卸载过的列按需读回的入口）同样先问 `has_committed`，这类列读回来之后也不会在下次卸载再加载时变回生成器的原样。
+职责：`_do_save` 改成先写全部改动列、全部成功才写 meta——meta 是提交点。2026-12-23 起只重写上一次落盘后又改动过的列与内嵌实体清单变了的列，没脏的列文件不动（见文末同日增量一节；2026-12-25 起目标槽换成别的槽时写全部已修改列，绑槽的世界并把自己槽里的列文件复制过去，见文末待修清单 D19 一节）。任一文件写失败：不写 meta、不清该列的 `save_dirty`、不发 `save_saved`，`save()` 的 Signal 发 false；成功才发 `save_saved`。成功与失败都先解冻流式器与调度器，再等一帧发 Signal。`_on_unload` 改返回 bool：写失败返回 false（调用方据此保留该列），没有槽号或不需要写时返回 true。`has(slot)` 的口径从「meta 文件在」扩成「槽里有存档数据」：meta 或其临时文件在，或槽目录里有文件。`list()` 不再跳过读不出 meta 的槽，改成列出来并带 `damaged: true`（版本是否受支持按迁移链的口径判，报出来的 `version` 仍是盘上的值）；`load()` 的列文件清单改走 `committed_files`，只剩临时文件的列也能读回来；`_restore_column`（流式器把卸载过的列按需读回的入口）同样先问 `has_committed`，这类列读回来之后也不会在下次卸载再加载时变回生成器的原样。
 
 ### `godot/mc_engine/internal/save_status.gd`（新）
 
@@ -3374,7 +3374,7 @@ interface: `teleport(pos)` 签名不变，行为向 §3.3 已写的「内部 awa
 
 ### `godot/mc_engine/public/mc_save.gd`（整存写哪些列、卸载时实体去哪、未注册片段）
 
-职责: 整存（`_do_save`）不再重写全部 `modified` 列，只写两类：上一次落盘后又改动过的列（`save_dirty`），以及列文件里内嵌着实体、而这份清单和当前实体对不上的列。`_split_entities` 先按位置把存档清单分到各改动列，再逐列定是否重写，返回 `write`（本次要写的列）、`by_chunk`（随列文件内嵌的实体）与 `loose`（进 meta `entities` 的实体）：要写的列带着当前实体一起写；不写的列，实体已经原样在它的列文件里就不重复写，否则进 `loose`。没改动过的列照旧不写；`McWorld.set_biome` 改到已改动列的群系时也标 `save_dirty`（此前靠每次重写全部改动列才存得进去）。卸载（`_on_unload`）与整存走同一个编码入口 `_Codec.encode(col, col.file_ents)`：把这列文件里现有的内嵌实体清单原样写回去，一次原子写入，盘上的实体状态与上次整存一致。（2026-12-25 起内嵌清单改为现算，见文末「待修清单 D18」一节。）读档（`load`）把 meta 里的 `fragments` 原样挂到世界 meta `loaded_frags`，整存时已注册片段照常调 `on_save`，没有注册的片段按原版本、原数据写回。
+职责: 整存（`_do_save`）不再重写全部 `modified` 列，只写两类：上一次落盘后又改动过的列（`save_dirty`），以及列文件里内嵌着实体、而这份清单和当前实体对不上的列。`_split_entities` 先按位置把存档清单分到各改动列，再逐列定是否重写，返回 `write`（本次要写的列）、`by_chunk`（随列文件内嵌的实体）与 `loose`（进 meta `entities` 的实体）：要写的列带着当前实体一起写；不写的列，实体已经原样在它的列文件里就不重复写，否则进 `loose`。没改动过的列照旧不写；`McWorld.set_biome` 改到已改动列的群系时也标 `save_dirty`（此前靠每次重写全部改动列才存得进去）。卸载（`_on_unload`）与整存走同一个编码入口 `_Codec.encode(col, col.file_ents)`：把这列文件里现有的内嵌实体清单原样写回去，一次原子写入，盘上的实体状态与上次整存一致。（2026-12-25 起内嵌清单改为现算，见文末「待修清单 D18」一节。同日起换目标整存——目标槽不是落盘状态所在的槽——不再只写这两类，内存里的已修改列全部重写，世界绑了槽时并把自己槽目录里的列文件复制到目标槽；写回同一个目标时照旧，见文末「待修清单 D19」一节。）读档（`load`）把 meta 里的 `fragments` 原样挂到世界 meta `loaded_frags`，整存时已注册片段照常调 `on_save`，没有注册的片段按原版本、原数据写回。
 
 interface: 无新增公开成员；`save` / `load` 的签名与 Signal 形状不变。`_split_entities` 的返回多一个 `write` 键，`by_chunk` 只含本次要写的列。
 
@@ -3572,11 +3572,11 @@ interface: 无公开成员（`extends RefCounted`，无 `class_name`，包内 `p
 
 ### `godot/mc_engine/public/mc_save.gd` · `mc_entities.gd` · `internal/spawn_engine.gd`（可再生生物只在出生列会随档恢复时保留；不重写的列不重复写内嵌实体）
 
-职责: 地形生成的被动动物群（`kind = mob`、不 `despawns`、没驯服也没标 `persistent`）在存档里按「可再生」处理：读档时它们所在的列如果重新生成就整群重来，所以整存时只保留会随列文件恢复的那些，其余丢弃，免得重复。判据原先取「它此刻站在哪一列」。羊会走动、会啃草（`grass_block → dirt`，cause `pack`，所在的列因此变成已修改）：一只离开出生列的羊站在别的已修改列里就被写进存档，而它的出生列没改过、读档时整群按种子照旧生成，于是多出一批（`test_spawning_passive::test_gen_passive_not_growing_across_reload` 在进程内压载下三次重进被动数 159 → 159 → 161，多出来的恰是存档前站在已修改列里的那 2 只；无压载下镜像同一流程是 159 → 159 → 159）。现在判「它的出生列会不会随档恢复」：`spawn_engine._spawn_group` 在生成期给每只写 `data["mc:gen_home"] = [cx, cz]`；`McEntities._entry_of` 把它抄到存档条目的 `gen_home`；`McSave._split_entities(list, cols, slot, layer)` 只在出生列在内存里且已修改、或不在内存里但有列文件（`_Format.has_committed`）时保留可再生条目，否则丢弃。出生列没改过 = 读档时整群重新生成，条目必须丢；出生列改过 = 那一列从文件恢复、不再生成，条目必须留（丢了就再也不会有）。没记 `gen_home` 的旧条目沿用旧规则（按所在的列判）。`_do_save` 把当前槽号与层传给 `_split_entities`，不在内存里的出生列按层查列文件。同一函数里还修了一处翻倍：整存时没被重写的已修改列（既不脏、内嵌实体清单也与列文件里的相同），原先把列里的实体一律转进全局清单，可列文件里那份还在，下次读档实体翻倍——停着不动的矿车、生物同理，不只可再生生物（`test_gen_passive_not_growing_across_reload` 在四个 worker 并行的全量里红「首次 159，实测 163」，探针无压载复现：第 3 次重进时出生列 (-1,1) 的那个群从 4 只变成 8 只）。现在写回世界自己的槽时，只有列文件里本来没有内嵌实体（`file_ents` 为空）时才转全局清单；存到别的槽或世界没绑槽时维持旧行为（那一槽里未必有这一列的文件）。
+职责: 地形生成的被动动物群（`kind = mob`、不 `despawns`、没驯服也没标 `persistent`）在存档里按「可再生」处理：读档时它们所在的列如果重新生成就整群重来，所以整存时只保留会随列文件恢复的那些，其余丢弃，免得重复。判据原先取「它此刻站在哪一列」。羊会走动、会啃草（`grass_block → dirt`，cause `pack`，所在的列因此变成已修改）：一只离开出生列的羊站在别的已修改列里就被写进存档，而它的出生列没改过、读档时整群按种子照旧生成，于是多出一批（`test_spawning_passive::test_gen_passive_not_growing_across_reload` 在进程内压载下三次重进被动数 159 → 159 → 161，多出来的恰是存档前站在已修改列里的那 2 只；无压载下镜像同一流程是 159 → 159 → 159）。现在判「它的出生列会不会随档恢复」：`spawn_engine._spawn_group` 在生成期给每只写 `data["mc:gen_home"] = [cx, cz]`；`McEntities._entry_of` 把它抄到存档条目的 `gen_home`；`McSave._split_entities(list, cols, slot, layer)` 只在出生列在内存里且已修改、或不在内存里但有列文件（`_Format.has_committed`）时保留可再生条目，否则丢弃。出生列没改过 = 读档时整群重新生成，条目必须丢；出生列改过 = 那一列从文件恢复、不再生成，条目必须留（丢了就再也不会有）。没记 `gen_home` 的旧条目沿用旧规则（按所在的列判）。`_do_save` 把当前槽号与层传给 `_split_entities`，不在内存里的出生列按层查列文件。同一函数里还修了一处翻倍：整存时没被重写的已修改列（既不脏、内嵌实体清单也与列文件里的相同），原先把列里的实体一律转进全局清单，可列文件里那份还在，下次读档实体翻倍——停着不动的矿车、生物同理，不只可再生生物（`test_gen_passive_not_growing_across_reload` 在四个 worker 并行的全量里红「首次 159，实测 163」，探针无压载复现：第 3 次重进时出生列 (-1,1) 的那个群从 4 只变成 8 只）。现在写回世界自己的槽时，只有列文件里本来没有内嵌实体（`file_ents` 为空）时才转全局清单；存到别的槽或世界没绑槽时维持旧行为（那一槽里未必有这一列的文件；2026-12-25 起绑槽世界换槽整存时列文件随整存复制到目标槽，内嵌实体不再转全局清单，世界没绑槽且连续存同一个槽时照旧，见文末待修清单 D19 一节）。
 
 interface: 无公开成员变更。实体 `data` 多一个引擎保留键 `mc:gen_home`（§3.4 的保留键口径，包不要写它）；存档条目多一个可选键 `gen_home`，旧档没有它时按旧规则处理；存档格式号与片段版本不变。
 
-可测性: `tests/unit/test_spawning_passive.gd` 新增两例（`test_gen_passive_in_other_modified_column_not_duplicated`：把一只羊传送到放过石头的邻列，存档重进后被动数不增加，修复前红「160 期望 159」；`test_gen_passive_home_modified_column_keeps_herd`：出生列放过石头，重进后这群原样保留）；`tests/unit/test_save.gd::test_regen_entity_follows_home_column_state` 白盒覆盖 `_split_entities` 的五种情形（出生列在内存且没改过 → 丢弃、改过 → 保留、不在内存且没有列文件 → 丢弃、不在内存但有列文件 → 保留、没记出生列的旧条目按所在的列判）；`tests/unit/test_save.gd::test_unwritten_column_keeps_embedded_entries_out_of_loose` 白盒覆盖整存不重写列的情形（列文件已有同一条 → 不进全局清单、不重写；列文件没有内嵌实体 → 转全局清单不丢；内嵌实体变了 → 重写列文件；存到别的槽、世界没绑槽 → 照旧进全局清单），修复前红在第一条。
+可测性: `tests/unit/test_spawning_passive.gd` 新增两例（`test_gen_passive_in_other_modified_column_not_duplicated`：把一只羊传送到放过石头的邻列，存档重进后被动数不增加，修复前红「160 期望 159」；`test_gen_passive_home_modified_column_keeps_herd`：出生列放过石头，重进后这群原样保留）；`tests/unit/test_save.gd::test_regen_entity_follows_home_column_state` 白盒覆盖 `_split_entities` 的五种情形（出生列在内存且没改过 → 丢弃、改过 → 保留、不在内存且没有列文件 → 丢弃、不在内存但有列文件 → 保留、没记出生列的旧条目按所在的列判）；`tests/unit/test_save.gd::test_unwritten_column_keeps_embedded_entries_out_of_loose` 白盒覆盖整存不重写列的情形（列文件已有同一条 → 不进全局清单、不重写；列文件没有内嵌实体 → 转全局清单不丢；内嵌实体变了 → 重写列文件；存到别的槽、世界没绑槽 → 照旧进全局清单；2026-12-25 起这后两条断言标为增量口径，换目标时列重写、实体随列内嵌，见文末待修清单 D19 一节），修复前红在第一条。
 
 禁止事项: 不要回到「按所在的列判可再生」；`_split_entities` 的 `slot` / `layer` 要与 `_do_save` 正在写的槽和层一致，否则卸载过的出生列会被当成「没存过」而误丢。不要把没被重写的列里的实体再写进全局清单：没被重写就意味着列文件里已有同一条。
 
@@ -3618,7 +3618,7 @@ interface: 无公开成员变更。池节点只在进程退出时随 `Mc.audio` 
 
 ### `godot/mc_engine/public/mc_save.gd`（`_parked`：已卸载列文件里的内嵌实体清单）
 
-职责: 每个持久实体在盘上只有一个主人：它所在列的文件，或 meta 的全局清单。改动列卸载时（`_on_unload`），内嵌的实体清单按当前清单现算：`_column_entries` 从 `Mc.entities._save_list()` 里取出落在这一列、并通过可再生门禁（`_home_column_saved`）的条目，与整存是同一条规则；卸载前已经离开或消失的实体不再被写回去。写盘成功后把这份清单登进 `_parked`（形状 `{层: {列坐标: 条目数组}}`），列没改过而删列文件时抹掉该列的登记。整存时 `_split_entities` 写回世界自己的槽，遇到列不在内存的条目先查 `_parked_left(layer)` 给出的「这一列的列文件里每种 `id` 还有几条没配对」，有就配掉一条并跳过，没有才进全局清单；存到别的槽或世界没绑槽时不查登记，维持旧行为。`_restore_column` 抹掉该列的登记，列回到内存后走内存里的规则（`_embedded_changed`）。跨类的私有访问只有 `_entity_list` 与 `_columns` 两处，整存与卸载共用。
+职责: 每个持久实体在盘上只有一个主人：它所在列的文件，或 meta 的全局清单。改动列卸载时（`_on_unload`），内嵌的实体清单按当前清单现算：`_column_entries` 从 `Mc.entities._save_list()` 里取出落在这一列、并通过可再生门禁（`_home_column_saved`）的条目，与整存是同一条规则；卸载前已经离开或消失的实体不再被写回去。写盘成功后把这份清单登进 `_parked`（形状 `{层: {列坐标: 条目数组}}`），列没改过而删列文件时抹掉该列的登记。整存时 `_split_entities` 写回世界自己的槽，遇到列不在内存的条目先查 `_parked_left(layer)` 给出的「这一列的列文件里每种 `id` 还有几条没配对」，有就配掉一条并跳过，没有才进全局清单；存到别的槽或世界没绑槽时不查登记，维持旧行为（2026-12-25 起启用条件改成「世界绑了槽」：绑槽世界换槽整存时列文件先复制到目标槽，登记照样要查，内嵌实体不转全局清单；世界没绑槽时照旧不查，见文末待修清单 D19 一节）。`_restore_column` 抹掉该列的登记，列回到内存后走内存里的规则（`_embedded_changed`）。跨类的私有访问只有 `_entity_list` 与 `_columns` 两处，整存与卸载共用。
 
 依赖: `public/mc_entities.gd` 的 `_save_list()`（活的持久实体、`_frozen_unknown` 与当前层的挂起条目）；`internal/chunk_column.gd` 的 `file_ents`。
 
@@ -3637,3 +3637,15 @@ interface: 无公开成员变更。池节点只在进程退出时随 `Mc.audio` 
 可测性: `tests/unit/test_light_edit.gd` 新增 3 例，都先冻结调度器（预算 0）、按需手动跑一轮 `_process`，断言不依赖帧数。`test_light_updates_resume_after_column_unloaded_before_light_job`：编辑后光照任务跑之前卸载这一列，任务见到列已不在时两张表一起清；重载后再挖地表格，天光 15（修复前红在 318 行「光照表项清干净」、330 行「天光得 0 期望 15」）。`test_light_request_waits_until_column_ready_then_applies`：邻居未生成时编辑，任务跑过一次后请求留在表里、不重复排队；邻居点亮后重新排队并补做，石块格天光 0，等待期间的第二次编辑一并结算；之后的编辑照常排队（修复前红在 358 行「重新排队」、362 行「天光得 15 期望 0」）。`test_waiting_light_request_is_forgotten_when_column_unloads`：等待中的请求在列卸载时清掉，之后邻居点亮也不再排队，重载后的编辑照常（修复前红在 389 行「卸载时清掉等待中的光照表项」、398 行「天光得 15 期望 0」）。
 
 禁止事项: 不要让任何路径停在「表里有请求、调度器里没有任务、也没有在等就绪」的状态：比如在 `_light_job` 里用同一个键重试，单独 `cancel` 或 `clear` 掉 `light:` 任务而不清世界表，或者绕过 `_drop_column` 直接从 `_columns` 里删列。`_light_block` 的清与留只发生在 `_light_job`、`_drop_column` 与世界的整表清空（`_begin` / `_end` / `switch_layer`）三处；`switch_layer` 先清表再调 `relayer`（它会清空调度器，再对每一列重新提交，扇出里的 `_rearm_light` 把仍有表项的列重新排上），这个先后不要调换。
+
+## 增量模块说明（2026-12-25：待修清单 D19——换槽或换保存目标时的整存）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「换槽整存」一节。公开面无新增（不新增公开成员、事件、钩子与 `rule` 键；`godot/api_registry.json` 零改动）；既有机制的口径变化见 [engine-api](engine-api-v0.1.md) §3.7 的同日注记与 §9 的 v0.1.46 行。存档格式与主版本号不变，旧档照常可读。
+
+### `godot/mc_engine/public/mc_save.gd`（`_last_target` / `_same_target` / `_mirror_slot`：换目标的整存）
+
+职责: 整存先看目标槽是不是这个世界落盘状态所在的槽（`_same_target(s, cur)`）。世界绑了槽（`Mc.game._current_slot >= 0`）时落盘状态永远在自己的槽：`_on_unload` 与 `_restore_column` 都只认它，卸载只往那里写；没绑槽时是本局上一次成功整存的目标槽，记在 `_last_target`（整存成功才置为本次的槽，`world_started` 与 `world_ended` 复位为 -1，没有就是 -1）。是，走原来的增量逻辑，`_split_entities` 的 `full` 为假，写列判定、没被重写的已修改列的内嵌实体去留、`_parked` 查登记都一字不变。不是（换目标），`full` 为真：绑槽世界先 `_mirror_slot(cur, s)` 把自己槽目录里的列文件复制到目标槽，再由 `_split_entities` 把内存里每个已修改列都放进 `write`，实体随列内嵌，「没被重写的已修改列」那段循环不触发；`_parked` 的启用条件是「世界绑了槽」，已卸载列文件里内嵌的实体已经随复制到了目标槽的列文件里，配掉一条并跳过，不进全局清单。`_mirror_slot` 遍历自己槽目录里的已提交文件，`parse_chunk_name` 认得出的才算列文件（含其它层的 `c_<层>.X_Z.json`，meta 不算），逐个复制、覆盖目标槽里的同名文件；源目录不存在直接返回真。复制走 `_copy_committed` → `_copy_atomic`：`FileAccess` 读整份，写到目标槽的 `.tmp`，再 `rename` 改名（与 `write_json` 同一做法）；源里只有 `.tmp` 没有 `.json` 的列复制成目标槽的 `.tmp`，不升成正式文件。任一文件复制失败：打一条 `push_error`，`_mirror_slot` 返回假，`_do_save` 置 `ok = false`，后面的列照写、meta 不写、不发 `save_saved`，走既有的 `save_failed(&"save", s)`。存到别的槽后 `_current_slot` 不变，世界仍绑原来的槽。
+
+依赖: `Mc.game._current_slot`（经 `_current_slot()`）；`internal/save_format.gd` 的 `slot_dir` / `committed_files` / `parse_chunk_name` / `tmp_path`；`_parked_left`（待修清单 D18 的登记）；`Mc.world._columns`（经 `_columns()`）。
+
+禁止事项: 不要把 `_last_target` 用在绑槽世界上。卸载只往自己的槽写，两次存到同一个别的槽之间，已修改的列可能被改过后卸载、落进了自己的槽；按「上一次存的就是这个槽」走增量，目标槽里那一列就停在旧版本。不要把 `_mirror_slot` 挪到实体分组之后：`_home_column_saved` 查的是目标槽里有没有出生列的列文件，复制先做，这个查询才看得到已卸载的出生列。不要给没绑槽的世界加复制：没绑槽时 `_parked` 不记账，把旧槽的列文件复制过来，文件里内嵌的实体与全局清单里的那一份读档翻倍。增量模式的分支不要动：写回同一个目标时只写该写的列，`test_same_target_resave_writes_only_dirty_columns` 守着。复制原语用 `FileAccess` 读写，不要换成 `DirAccess.copy_absolute`：与 `write_json` 同一风格，打开失败时静默，由调用方决定打哪条日志。不要顺手清目标槽里多出来的旧列文件：那是既有行为，属于「存到别的槽」的语义，待 PO 拍板。
