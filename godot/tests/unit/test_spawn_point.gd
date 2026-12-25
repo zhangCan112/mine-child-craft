@@ -79,12 +79,26 @@ func _far_spot(sp: Vector3) -> Vector3:
 func _far_chunk(far: Vector3) -> Vector2i:
 	return Mc.world.chunk_of(Vector3i(floorf(far.x), floorf(far.y), floorf(far.z)))
 
+func _stream_idle() -> bool:
+	return Mc.game._scheduler.pending() == 0 and Mc.game._streamer._mesh_tasks.is_empty()
+
 func _wait_near(e: McEntity, target: Vector3, dist: float) -> bool:
+	var calm := 0
 	var frames := 0
-	while frames < 1800 and e.global_position.distance_to(target) > dist:
-		frames += 1
-		await get_tree().physics_frame
-	return e.global_position.distance_to(target) <= dist
+	for f in range(18000):
+		frames = f
+		if e.global_position.distance_to(target) <= dist:
+			break
+		await get_tree().process_frame
+		if _stream_idle():
+			calm += 1
+			if calm >= 6:
+				break
+		else:
+			calm = 0
+	var ok := e.global_position.distance_to(target) <= dist
+	print("SPAWN_POINT|_wait_near 到位=%s 用了 %d 个渲染帧（收尾时流式加载已空闲 %d 帧）" % [str(ok), frames, calm])
+	return ok
 
 func test_entity_teleport_waits_for_unloaded_chunk() -> void:
 	var ok: bool = await Mc.game.start_world({"seed": SEED, "view_radius": 3, "ready_radius": 3})
