@@ -694,3 +694,49 @@ func test_orphan_tmp_recovers_save() -> void:
 	assert_true(entered, "从临时文件读档开局")
 	assert_true(Mc.game._loaded_from_slot, "走读档分支")
 	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "改动从临时文件恢复")
+
+class _SaveCol extends RefCounted:
+	var cx := 0
+	var modified := false
+	var save_dirty := false
+	var file_ents: Array = []
+
+func _kept_entries(groups: Dictionary) -> int:
+	var n: int = (groups.get("loose", []) as Array).size()
+	var by_chunk: Dictionary = groups.get("by_chunk", {})
+	for c: Vector2i in by_chunk:
+		n += (by_chunk[c] as Array).size()
+	return n
+
+func test_regen_entity_follows_home_column_state() -> void:
+	var here := _SaveCol.new()
+	here.cx = 2
+	here.modified = true
+	here.save_dirty = true
+	var home_mod := _SaveCol.new()
+	home_mod.modified = true
+	var home_clean := _SaveCol.new()
+	home_clean.cx = 1
+	var cols := {Vector2i(2, 0): here, Vector2i(0, 0): home_mod, Vector2i(1, 0): home_clean}
+	var plain := {"id": "minecraft:sheep", "pos": [40.5, 70.0, 8.5], "regen": true}
+	var away := {"id": "minecraft:sheep", "pos": [40.5, 70.0, 8.5], "regen": true, "gen_home": [1, 0]}
+	assert_eq(_kept_entries(Mc.save._split_entities([away], cols, 5, &"overworld")), 0,
+		"出生列在内存里且没改过：丢弃，读档时整群重新生成")
+	away["gen_home"] = [0, 0]
+	assert_eq(_kept_entries(Mc.save._split_entities([away], cols, 5, &"overworld")), 1,
+		"出生列改过：随所在的已修改列保留")
+	away["gen_home"] = [-3, 0]
+	assert_eq(_kept_entries(Mc.save._split_entities([away], cols, 5, &"overworld")), 0,
+		"出生列不在内存里、也没有列文件：丢弃")
+	DirAccess.make_dir_recursive_absolute(_Format.slot_dir(5))
+	assert_true(_Format.write_json(_Format.chunk_path(5, -3, 0, &"overworld"), {"probe": 1}),
+		"前置：给出生列放一个列文件")
+	assert_eq(_kept_entries(Mc.save._split_entities([away], cols, 5, &"overworld")), 1,
+		"出生列不在内存里、但以前存过：保留（那一列不会再重新生成，丢了就没了）")
+	assert_eq(_kept_entries(Mc.save._split_entities([plain], {Vector2i(2, 0): here}, 5, &"overworld")), 1,
+		"没记出生列的旧条目按所在的列判：已修改 → 保留")
+	home_clean.cx = 2
+	assert_eq(_kept_entries(Mc.save._split_entities([plain], {Vector2i(2, 0): home_clean}, 5, &"overworld")), 0,
+		"没记出生列的旧条目按所在的列判：没改过 → 丢弃")
+	DirAccess.remove_absolute(_Format.chunk_path(5, -3, 0, &"overworld"))
+	DirAccess.remove_absolute(_Format.slot_dir(5))

@@ -302,7 +302,8 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 	if Mc.entities != null:
 		entities_list = Mc.entities._save_list()
 	var cols: Dictionary = Mc.world._columns
-	var groups := _split_entities(entities_list, cols)
+	var layer: StringName = Mc.world.current_layer()
+	var groups := _split_entities(entities_list, cols, s, layer)
 	var frags: Dictionary = {}
 	for id: StringName in _fragments:
 		var cb: Callable = _fragments[id].on_save
@@ -326,7 +327,6 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		"entities": groups["loose"],
 		"fragments": frags,
 	}
-	var layer: StringName = Mc.world.current_layer()
 	var by_chunk: Dictionary = groups["by_chunk"]
 	for c: Vector2i in (groups["write"] as Dictionary).keys():
 		var col = cols[c]
@@ -363,7 +363,7 @@ func _freeze(on: bool) -> void:
 		if Mc.game._scheduler != null:
 			Mc.game._scheduler.set_process(not on)
 
-func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
+func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: StringName = &"overworld") -> Dictionary:
 	var by_chunk: Dictionary = {}
 	var loose: Array = []
 	for entry_v: Variant in list:
@@ -372,9 +372,9 @@ func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
 		var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
 		var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
 		var col_v: Variant = cols.get(c)
+		if bool(entry.get("regen", false)) and not _home_column_saved(entry, c, cols, slot, layer):
+			continue
 		if col_v == null or not col_v.modified:
-			if bool(entry.get("regen", false)):
-				continue
 			loose.append(entry)
 			continue
 		if not by_chunk.has(c):
@@ -394,6 +394,17 @@ func _split_entities(list: Array, cols: Dictionary) -> Dictionary:
 			loose.append_array(by_chunk[c])
 			by_chunk.erase(c)
 	return {"by_chunk": by_chunk, "loose": loose, "write": write}
+
+func _home_column_saved(entry: Dictionary, here: Vector2i, cols: Dictionary, slot: int, layer: StringName) -> bool:
+	var home_v: Variant = entry.get("gen_home")
+	if not (home_v is Array and (home_v as Array).size() == 2):
+		var here_col: Variant = cols.get(here)
+		return here_col != null and bool(here_col.modified)
+	var home := Vector2i(int((home_v as Array)[0]), int((home_v as Array)[1]))
+	var home_col: Variant = cols.get(home)
+	if home_col != null:
+		return bool(home_col.modified)
+	return slot < 0 or _Format.has_committed(_Format.chunk_path(slot, home.x, home.y, layer))
 
 func _embedded_changed(col: RefCounted, ents: Array) -> bool:
 	return not col.file_ents.is_empty() and JSON.stringify(col.file_ents) != JSON.stringify(ents)

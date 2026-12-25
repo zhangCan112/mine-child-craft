@@ -439,6 +439,9 @@ func _entry_of(e: McEntity) -> Dictionary:
 	}
 	if _regenerable(e):
 		entry["regen"] = true
+		var home_v: Variant = e.data.get(&"mc:gen_home")
+		if home_v is Array and (home_v as Array).size() == 2:
+			entry["gen_home"] = [(home_v as Array)[0], (home_v as Array)[1]]
 	return entry
 
 func _is_persistent(e: McEntity) -> bool:

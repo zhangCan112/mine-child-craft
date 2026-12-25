@@ -248,3 +248,68 @@ func test_gen_passive_not_growing_across_reload() -> void:
 		assert_true(n <= n0 and n0 - n <= 4,
 			"第 %d 次重进被动数不增长（首次 %d，实测 %d）" % [i + 1, n0, n])
 	Mc.save.delete(slot)
+
+func _slot_world(slot: int) -> Dictionary:
+	Mc.save.delete(slot)
+	assert_true(Mc.packs.load("res://packs/vanilla"), "vanilla 载入")
+	SF.push_rules({"spawn_passive_interval": 0, "worldgen_profile": "plains", "sheep_graze_interval": 1000000})
+	_push_gen_rules(0.5)
+	return {"seed": 1, "view_radius": 3, "ready_radius": 3, "save_slot": slot}
+
+func _gen_passive() -> McEntity:
+	for e in Mc.entities.all():
+		if e.def != null and e.def.category == &"passive" and not bool(e.data.get("persistent", false)):
+			return e
+	return null
+
+func _stone_at(col, c: Vector2i) -> bool:
+	var cell := Vector3i(c.x * 16 + 8, int(col.heightmap[8 + 16 * 8]), c.y * 16 + 8)
+	return Mc.world.edit(cell, Mc.blocks.state(&"minecraft:stone"), &"pack")
+
+func test_gen_passive_in_other_modified_column_not_duplicated() -> void:
+	var slot := 2
+	var opts := _slot_world(slot)
+	assert_true(await Mc.game.start_world(opts), "首次 start_world 前置")
+	var n0 := Mc.entities.count_in(&"passive")
+	assert_gt(n0, 8, "首次进场带地形生成动物（实测 %d）" % n0)
+	var sheep := _gen_passive()
+	assert_not_null(sheep, "取一只地形生成的被动生物")
+	if sheep == null:
+		return
+	var home := _Topo.chunk_of(_Topo.floor_pos(sheep.global_position))
+	var host := home + Vector2i(2, 0)
+	var hcol = Mc.world._column_at(host)
+	assert_not_null(hcol, "东隔一列已加载（%s）" % host)
+	if hcol == null:
+		return
+	assert_true(_stone_at(hcol, host), "东列放一块石头 → 该列随存档恢复")
+	sheep.teleport(Vector3(host.x * 16 + 8.5, float(hcol.heightmap[8 + 16 * 8]) + 1.0, host.y * 16 + 8.5))
+	assert_true(bool(hcol.modified), "前置：东列已标记 modified")
+	assert_true(await Mc.game.end_world(true), "存档退出")
+	assert_true(await Mc.game.start_world(opts), "重进")
+	var n := Mc.entities.count_in(&"passive")
+	assert_eq(n, n0, "站在别的已修改列里的那只不重复：出生列整群重新生成，它不再随列恢复（首次 %d，重进 %d）" % [n0, n])
+	Mc.save.delete(slot)
+
+func test_gen_passive_home_modified_column_keeps_herd() -> void:
+	var slot := 3
+	var opts := _slot_world(slot)
+	assert_true(await Mc.game.start_world(opts), "首次 start_world 前置")
+	var n0 := Mc.entities.count_in(&"passive")
+	assert_gt(n0, 8, "首次进场带地形生成动物（实测 %d）" % n0)
+	var sheep := _gen_passive()
+	assert_not_null(sheep, "取一只地形生成的被动生物")
+	if sheep == null:
+		return
+	var home := _Topo.chunk_of(_Topo.floor_pos(sheep.global_position))
+	var hcol = Mc.world._column_at(home)
+	assert_not_null(hcol, "出生列在表（%s）" % home)
+	if hcol == null:
+		return
+	assert_true(_stone_at(hcol, home), "出生列放一块石头 → 该列随存档恢复、不再重新生成")
+	assert_true(bool(hcol.modified), "前置：出生列已标记 modified")
+	assert_true(await Mc.game.end_world(true), "存档退出")
+	assert_true(await Mc.game.start_world(opts), "重进")
+	var n := Mc.entities.count_in(&"passive")
+	assert_eq(n, n0, "出生列随档恢复时这群原样保留，不因「可再生」被丢（首次 %d，重进 %d）" % [n0, n])
+	Mc.save.delete(slot)

@@ -375,7 +375,7 @@ static func _spawn_group(world, _player: Node3D, def: McEntityDef, pos: Vector3,
 			var ctx := _build_ctx(world, p, col, c, lx, lz, chunk_count, category, from_generation)
 			if not bool(can_spawn.call(def, p, ctx)):
 				continue
-		Mc.entities.spawn(def.id, p, {})
+		Mc.entities.spawn(def.id, p, {&"mc:gen_home": [int(c.x), int(c.y)]} if from_generation else {})
 
 static func _pick_y(world, col, c: Vector2i, lx: int, lz: int, head_cells: int) -> Vector3:
 	if lx < 0 or lx > 15 or lz < 0 or lz > 15:
