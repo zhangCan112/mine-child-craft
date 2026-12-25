@@ -29,6 +29,8 @@ var persistence_reliable: bool = false
 
 var _parked: Dictionary = {}
 
+var _last_target: int = -1
+
 func _init() -> void:
 	persistence_reliable = OS.is_userfs_persistent()
 	Mc.events.on(&"world_started", _on_world_started)
@@ -333,6 +335,11 @@ func _current_slot() -> int:
 		return -1
 	return Mc.game._current_slot
 
+func _same_target(s: int, cur: int) -> bool:
+	if cur >= 0:
+		return s == cur
+	return s == _last_target
+
 func _do_save(shot: RefCounted, slot: int) -> void:
 	var s := slot if slot >= 0 else _current_slot()
 	if s < 0:
@@ -343,13 +350,17 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 	_freeze(true)
 	var dir := _Format.slot_dir(s)
 	DirAccess.make_dir_recursive_absolute(dir)
+	var cur := _current_slot()
+	var full := not _same_target(s, cur)
+	if full and cur >= 0:
+		ok = _mirror_slot(cur, s)
 	var player_dict: Variant = null
 	if Mc.game != null and Mc.game.player != null and is_instance_valid(Mc.game.player):
 		player_dict = Mc.game.player._save_dict()
 	var entities_list: Array = _entity_list()
 	var cols: Dictionary = _columns()
 	var layer: StringName = Mc.world.current_layer()
-	var groups := _split_entities(entities_list, cols, s, layer)
+	var groups := _split_entities(entities_list, cols, s, layer, full)
 	var frags: Dictionary = {}
 	for id: StringName in _fragments:
 		var cb: Callable = _fragments[id].on_save
@@ -389,6 +400,7 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 		ok = false
 	_freeze(false)
 	if ok:
+		_last_target = s
 		Mc.events.emit(&"save_saved", [s])
 	else:
 		_SaveStatus.save_failed(&"save", s)
@@ -409,12 +421,13 @@ func _freeze(on: bool) -> void:
 		if Mc.game._scheduler != null:
 			Mc.game._scheduler.set_process(not on)
 
-func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: StringName = &"overworld") -> Dictionary:
+func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: StringName = &"overworld",
+		full: bool = false) -> Dictionary:
 	var by_chunk: Dictionary = {}
 	var loose: Array = []
 	var cur := _current_slot()
 	var same_slot := cur >= 0 and slot == cur
-	var parked: Dictionary = _parked_left(layer) if same_slot else {}
+	var parked: Dictionary = _parked_left(layer) if cur >= 0 else {}
 	for entry_v: Variant in list:
 		var entry: Dictionary = entry_v
 		var c := _entry_column(entry)
@@ -439,7 +452,7 @@ func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: Strin
 		if col_v == null or not col_v.modified:
 			continue
 		var ents: Array = by_chunk.get(c, [])
-		if bool(col_v.save_dirty) or _embedded_changed(col_v, ents):
+		if full or bool(col_v.save_dirty) or _embedded_changed(col_v, ents):
 			write[c] = true
 			by_chunk[c] = ents
 	for c: Vector2i in by_chunk.keys():
@@ -473,10 +486,52 @@ func _home_column_saved(entry: Dictionary, here: Vector2i, cols: Dictionary, slo
 func _embedded_changed(col: RefCounted, ents: Array) -> bool:
 	return not col.file_ents.is_empty() and JSON.stringify(col.file_ents) != JSON.stringify(ents)
 
+func _mirror_slot(from: int, to: int) -> bool:
+	var src_dir := _Format.slot_dir(from)
+	if not DirAccess.dir_exists_absolute(src_dir):
+		return true
+	var dst_dir := _Format.slot_dir(to)
+	var ok := true
+	for f: String in _Format.committed_files(src_dir):
+		if _Format.parse_chunk_name(f).is_empty():
+			continue
+		if not _copy_committed(src_dir + f, dst_dir + f):
+			push_error("McSave：列文件复制失败 %s" % (dst_dir + f))
+			ok = false
+	return ok
+
+func _copy_committed(src: String, dst: String) -> bool:
+	if FileAccess.file_exists(src):
+		return _copy_atomic(src, dst)
+	if FileAccess.file_exists(_Format.tmp_path(src)):
+		return _copy_atomic(_Format.tmp_path(src), _Format.tmp_path(dst))
+	return false
+
+func _copy_atomic(src: String, dst: String) -> bool:
+	var in_f := FileAccess.open(src, FileAccess.READ)
+	if in_f == null:
+		return false
+	var bytes := in_f.get_buffer(in_f.get_length())
+	in_f.close()
+	var tmp := _Format.tmp_path(dst)
+	var out_f := FileAccess.open(tmp, FileAccess.WRITE)
+	if out_f == null:
+		return false
+	out_f.store_buffer(bytes)
+	out_f.flush()
+	var err := out_f.get_error()
+	out_f.close()
+	if err != OK:
+		DirAccess.remove_absolute(tmp)
+		return false
+	return DirAccess.rename_absolute(tmp, dst) == OK
+
 func _on_world_ended() -> void:
 	_parked.clear()
+	_last_target = -1
 
 func _on_world_started(_seed: int, _slot: int) -> void:
+	_last_target = -1
 	var pd: Variant = _loaded_player
 	_loaded_player = null
 	if Mc.world != null and Mc.world.has_meta(&"loaded_player_pos"):
