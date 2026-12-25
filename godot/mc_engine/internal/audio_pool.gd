@@ -63,6 +63,30 @@ func _init() -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = 1
 
+func _exit_tree() -> void:
+	_kill_active_fade()
+	for f: Dictionary in _bgm_fades:
+		var t: Tween = f.t
+		if t != null and t.is_valid():
+			t.kill()
+	_bgm_fades.clear()
+	if _loop_tween != null and _loop_tween.is_valid():
+		_loop_tween.kill()
+	for c in get_children():
+		if c is AudioStreamPlayer or c is AudioStreamPlayer3D:
+			c.stop()
+			c.stream = null
+	var since := AudioServer.get_time_since_last_mix()
+	var fresh := 0
+	for _i in range(20):
+		OS.delay_msec(8)
+		var now := AudioServer.get_time_since_last_mix()
+		if now < since:
+			fresh += 1
+			if fresh >= 2:
+				break
+		since = now
+
 func _reseed(world_seed: int) -> void:
 	if _rng != null:
 		_rng.seed = hash([world_seed, &"audio"])

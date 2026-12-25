@@ -206,3 +206,20 @@ func test_set_volume_bus_and_mute() -> void:
 	assert_almost_eq(AudioServer.get_bus_volume_db(0), linear_to_db(0.5), 0.1,
 		"未知总线回落 Master")
 	assert_false(AudioServer.is_bus_mute(0), "回落写入解除静音")
+
+func test_pool_leaving_tree_stops_every_player() -> void:
+	var pool = preload("res://mc_engine/internal/audio_pool.gd").new()
+	add_child_autofree(pool)
+	var flat := AudioStreamPlayer.new()
+	var spatial := AudioStreamPlayer3D.new()
+	pool.add_child(flat)
+	pool.add_child(spatial)
+	flat.stream = _wav(22050)
+	spatial.stream = _wav(22050)
+	flat.play()
+	spatial.play()
+	assert_true(flat.playing and spatial.playing, "前置：两个播放器在播")
+	remove_child(pool)
+	assert_false(flat.playing, "音频池离树后 2D 播放器停了")
+	assert_false(spatial.playing, "音频池离树后 3D 播放器停了")
+	assert_true(flat.stream == null and spatial.stream == null, "离树后播放器不再引用音频流")
