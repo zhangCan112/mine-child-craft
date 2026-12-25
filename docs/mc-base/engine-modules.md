@@ -3567,3 +3567,37 @@ interface: 无公开成员（`extends RefCounted`，无 `class_name`，包内 `p
 ### 测试资产
 
 `tests/unit/test_durability_bar.gd`（新，7 例）、`tests/unit/test_hud_touch_creative.gd`（新，4 例）、`tests/unit/test_tool_wear.gd`（新，7 例）。既有套件新增：`test_equipment_combat.gd` 2 例（右键穿甲）；`test_elytra_and_bosses.gd` 3 例与 `test_boss_fight_live.gd` 2 例（滑翔损耗）；`test_food_eat.gd` 1 例（蜂蜜瓶 40 刻）；`test_crafting_screen.gd` 3 例（容器返还）；`test_furnace.gd` 1 例（岩浆桶留空桶）；`test_item_display.gd` 2 例与 `test_stations_hud_e2e.gd` 1 例（附魔译名）；`test_recipe_sweep.gd` 2 例（无死配方、原无活配方的物品现在有）；`test_vanilla_pack.gd` 1 例与一批注册 / 放置 / 渲染 / 透光 / 音效断言；`test_vanilla_m3_sandbox.gd` 2 例（生火磨损与碎裂）；`test_hud_trade_creative.gd` 的触屏页大小断言 10 → 5；`test_m7_endgame_e2e.gd` 图集映射 236 → 249。`tests/unit/test_food_eat.gd::test_creative_food_eats_without_consuming`（第一批新写）的观察方式加固（acfbb76d，待修清单 TG-24）：创造模式吃完的下一刻立刻重新开吃，用例原先经 `_ticks(1)` 在渲染帧之后才读 `_eat_left`，主线程被抢占时一个渲染帧里补跑 4 步以上就读不到「进度归零」那一帧；改成每个物理步开头读一次，断言没动。写等待类用例时按这条来：要观察只持续一帧的状态，就在 `physics_frame` 上逐帧采样，不要在 `_ticks(n)` 之后隔着 `process_frame` 读。`test/mc-engine/godot-headless.test.js` 的 `BASELINE_SEC` 登记三个新脚本权重 3 / 5 / 1 s。
+
+## 增量模块说明（2026-12-25：负载敏感用例加固第三阶段——可再生生物的出生列、物品合并格子表、测试等待口径）
+
+### `godot/mc_engine/public/mc_save.gd` · `mc_entities.gd` · `internal/spawn_engine.gd`（可再生生物只在出生列会随档恢复时保留；不重写的列不重复写内嵌实体）
+
+职责: 地形生成的被动动物群（`kind = mob`、不 `despawns`、没驯服也没标 `persistent`）在存档里按「可再生」处理：读档时它们所在的列如果重新生成就整群重来，所以整存时只保留会随列文件恢复的那些，其余丢弃，免得重复。判据原先取「它此刻站在哪一列」。羊会走动、会啃草（`grass_block → dirt`，cause `pack`，所在的列因此变成已修改）：一只离开出生列的羊站在别的已修改列里就被写进存档，而它的出生列没改过、读档时整群按种子照旧生成，于是多出一批（`test_spawning_passive::test_gen_passive_not_growing_across_reload` 在进程内压载下三次重进被动数 159 → 159 → 161，多出来的恰是存档前站在已修改列里的那 2 只；无压载下镜像同一流程是 159 → 159 → 159）。现在判「它的出生列会不会随档恢复」：`spawn_engine._spawn_group` 在生成期给每只写 `data["mc:gen_home"] = [cx, cz]`；`McEntities._entry_of` 把它抄到存档条目的 `gen_home`；`McSave._split_entities(list, cols, slot, layer)` 只在出生列在内存里且已修改、或不在内存里但有列文件（`_Format.has_committed`）时保留可再生条目，否则丢弃。出生列没改过 = 读档时整群重新生成，条目必须丢；出生列改过 = 那一列从文件恢复、不再生成，条目必须留（丢了就再也不会有）。没记 `gen_home` 的旧条目沿用旧规则（按所在的列判）。`_do_save` 把当前槽号与层传给 `_split_entities`，不在内存里的出生列按层查列文件。同一函数里还修了一处翻倍：整存时没被重写的已修改列（既不脏、内嵌实体清单也与列文件里的相同），原先把列里的实体一律转进全局清单，可列文件里那份还在，下次读档实体翻倍——停着不动的矿车、生物同理，不只可再生生物（`test_gen_passive_not_growing_across_reload` 在四个 worker 并行的全量里红「首次 159，实测 163」，探针无压载复现：第 3 次重进时出生列 (-1,1) 的那个群从 4 只变成 8 只）。现在写回世界自己的槽时，只有列文件里本来没有内嵌实体（`file_ents` 为空）时才转全局清单；存到别的槽或世界没绑槽时维持旧行为（那一槽里未必有这一列的文件）。
+
+interface: 无公开成员变更。实体 `data` 多一个引擎保留键 `mc:gen_home`（§3.4 的保留键口径，包不要写它）；存档条目多一个可选键 `gen_home`，旧档没有它时按旧规则处理；存档格式号与片段版本不变。
+
+可测性: `tests/unit/test_spawning_passive.gd` 新增两例（`test_gen_passive_in_other_modified_column_not_duplicated`：把一只羊传送到放过石头的邻列，存档重进后被动数不增加，修复前红「160 期望 159」；`test_gen_passive_home_modified_column_keeps_herd`：出生列放过石头，重进后这群原样保留）；`tests/unit/test_save.gd::test_regen_entity_follows_home_column_state` 白盒覆盖 `_split_entities` 的五种情形（出生列在内存且没改过 → 丢弃、改过 → 保留、不在内存且没有列文件 → 丢弃、不在内存但有列文件 → 保留、没记出生列的旧条目按所在的列判）；`tests/unit/test_save.gd::test_unwritten_column_keeps_embedded_entries_out_of_loose` 白盒覆盖整存不重写列的情形（列文件已有同一条 → 不进全局清单、不重写；列文件没有内嵌实体 → 转全局清单不丢；内嵌实体变了 → 重写列文件；存到别的槽、世界没绑槽 → 照旧进全局清单），修复前红在第一条。
+
+禁止事项: 不要回到「按所在的列判可再生」；`_split_entities` 的 `slot` / `layer` 要与 `_do_save` 正在写的槽和层一致，否则卸载过的出生列会被当成「没存过」而误丢。不要把没被重写的列里的实体再写进全局清单：没被重写就意味着列文件里已有同一条。
+
+### `godot/mc_engine/public/mc_entity.gd` · `mc_entities.gd`（物品合并格子表：清场时清掉、合并前先验实例有效）
+
+职责: 掉落物合并用的静态格子表 `McEntity._item_grid` 按当前刻重建。`McEntities._clear_all` 原先不清它；存档重进后 `Mc.clock.tick_count` 倒回，`_try_merge` 命中上一份世界的格子表（`_item_grid_tick` 恰好相等），把已释放的实体节点赋给 `McEntity` 类型的变量，报「Trying to assign invalid previously freed instance」（`test_day_one_loop::test_12_save_reload` 无压载偶发红）。现在 `_clear_all` 一并清 `_item_grid` / `_item_grid_tick`；`_try_merge` 先判 `is_instance_valid` 再赋给类型变量。
+
+interface: 无公开成员变更。
+
+可测性: `tests/unit/test_item_entity.gd::test_merge_tolerates_freed_grid_entry`（修复前红：Unexpected Errors「Trying to assign invalid previously freed instance」；修复后 15/15，进程内压载 150ms 下 15/15）。
+
+禁止事项: 给 `McEntity` 类型变量赋值前先验实例有效；静态缓存（`_item_grid` 这类）要在 `_clear_all` 里一起清。
+
+### 测试资产：等待口径（第三阶段负载敏感用例加固）
+
+`tests/unit/fixtures/goal_fixture.gd` 的三件工具（ad1745d8）：`FX.ticks(node, n)` 等到 `Mc.clock.tick_count` 前进 n 刻、在计完第 n 刻那步之后的步首恢复；`FX.steps(node, n)` 恰好再走 n 个物理步；`FX.Hog` 是渲染帧内忙等的进程内压载夹具（一帧补跑多步，不用开一堆忙循环）。两条实测事实：时钟 1 刻 = 3 个物理步（`McClock.PHYSICS_FRAMES_PER_TICK`），玩家的玩法刻也是 3 步一循环、相位各自独立；`Input.action_press` 的「刚按下」只在调用之后开始的第一个物理步可见一次，在步首、步内、空闲帧调用都一样，引擎用 `_just_latched` 接住任意对齐，而 `Input.parse_input_event` 走缓冲，下一次帧首才派发。按这套口径加固的用例（断言都没放宽）：
+
+- `test_audio_world.gd`（20020118）：清场改成遍历 `Mc.entities.all()`；换水后先等碰撞体跟上再数划水声。
+- `test_spawn_point.gd`：`_wait_near` 原先数 1800 个物理帧，而流式加载按渲染帧推进，主线程被抢占时一个渲染帧补跑多步，1800 个物理帧只剩约 225 个渲染帧，远端区块还没就绪就超时（无压载下也要 1680–1682 个渲染帧才就绪）。改成「传送一到位就返回；到位前等到流式加载空闲（调度队列空且没有进行中的网格任务，连续 6 个渲染帧）即返回，兜底 18000 个渲染帧」。
+- `test_light_incremental.gd`：`test_incremental_add_matches_recompute` 的计时各取 5 次最小再比，门槛不变；`_wait_drain` 改成连续 3 个不同的刻都满足「调度队列空、待处理编辑空、时钟计划空、邻居更新队列与延后队列空」才返回（原先数渲染帧、连续 6 帧空闲即可，同一帧内会重复计数，火把被悬空检查拆掉的前后各算一次空闲）。
+- `test_day_one_loop.gd`：整套件用 `can_spawn` 包装钩子拒刷敌对生物（首日循环不考战斗；夜里地表天光 4，火把照不到的地方会刷僵尸 / 骷髅 / 苦力怕，⑨ 要站桩 22000 刻——进程内压载 60ms 下抓到过一次玩家在 ⑩ 开头已经死亡、被推离场地中心半格）。`_until` / `_hold_until` / `_press` 带每刻回调；② 砍树与 ⑤ 挖石按住攻击期间每刻重新瞄准（玩家被撞开、准星跳格会让挖掘进度清零）；`_stand_spot_for` 找不到等高站位时在 ±3 格、上下 2 格里找验证过的站位，找不到就跳过那棵树（原先盲传送到树基东侧、不验证，压载下红在「站位 … 落地」）；新增 `_clear_cell` 与 `_place_on`——每次尝试先清掉贴着场地中心的生物，玩家偏离中心超过 0.15 格就传送回去，再清目标格（向外扩 0.25）里的实体（活着的 `despawn(false)`、死亡动画期间的尸体直接 `_remove()`，投射物与掉落物一并清），等准星命中支撑格顶面且目标格没有实体挡着再按使用，按住期间每刻重瞄，最多试 3 次；④ 工作台、⑥ 熔炉、⑦ 火把三处放块走它；⑩ 的水池列（其实是 ⑤ 挖出的 14 格深竖井）先把井底到井口的非物品实体清掉。170 秒看门狗没动：进程内压载 150ms 下墙钟 249.5 秒（加固前）与 247.9 秒（最终代码）都没有触发（实测：触发时会打印一行并以 3 退出，日志里没有），它不会把慢机器变成强退；「它按 process 时间计时、每帧的 delta 被钳在最大物理步数 × 步长」是对机制的推断。
+- `test_play_scene.gd`：`smoke_six` 的等待全部改 `FX.ticks`；②③ 开工前在落点 6 格内找一块 3×3 平地（脚下整块实心、头顶两格空气），传送到格中心，清掉全部非被动生物与 8 格内的生物；`_tap_action` 每发一个事件跨一个渲染帧再等一个物理帧。
+
+写等待类用例时按这批来：要「走满 n 刻」用 `FX.ticks`，不要用「n × 3 个物理帧 + 一个渲染帧」；要「等到某件事发生」按 `Mc.clock.tick_count` 设上限；发输入事件后要跨帧再断言；放块、开屏前确认目标格没有实体（包括死亡动画期间的尸体和地上的掉落物，它们都挡准星）、准星落在目标上；清实体要同时清活着的和 `despawn()` 管不了的尸体。
