@@ -772,3 +772,127 @@ func test_unwritten_column_keeps_embedded_entries_out_of_loose() -> void:
 	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
 	assert_eq((groups["loose"] as Array).size(), 1, "世界没绑槽：同上，实体照旧进全局清单")
 	Mc.game._current_slot = prev_slot
+
+func _marked_item_at(p: Vector3i) -> McEntity:
+	var at := Vector3(float(p.x) + 0.5, float(p.y) + 1.5, float(p.z) + 0.5)
+	return Mc.entities.spawn(&"mc:item", at,
+		{"stack": {"item_id": &"minecraft:stone", "count": 3}, "marked": true})
+
+func _marked_items() -> int:
+	var n: int = 0
+	for e in Mc.entities.all():
+		if e != null and is_instance_valid(e) and e.def != null \
+				and e.def.kind == &"item" and bool(e.data.get("marked", false)):
+			n += 1
+	return n
+
+func _embedded_count(path: String) -> int:
+	return ((_Format.read_json(path).get("entities", [])) as Array).size()
+
+func test_unloaded_column_entity_is_not_duplicated_after_resave() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	assert_not_null(_marked_item_at(p), "带记号的掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	assert_eq(_embedded_count(col_path), 1, "前置：列文件内嵌 1 条实体")
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "前置：列已卸载")
+	assert_eq(_marked_items(), 1, "前置：实体仍在清单里")
+	ok = await Mc.save.save(1)
+	assert_true(ok, "列卸载后再整存")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(1))
+	assert_eq((meta.get("entities", []) as Array).size(), 0,
+		"列文件已经内嵌它：不再写进全局清单")
+	assert_eq(_embedded_count(col_path), 1, "列文件里仍内嵌 1 条")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	_flush_loaded_entities(base)
+	assert_eq(_marked_items(), 1, "读档后只有 1 个")
+
+func test_unload_drops_entity_that_left_the_column() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var item := _marked_item_at(p)
+	assert_not_null(item, "带记号的掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	assert_eq(_embedded_count(col_path), 1, "前置：列文件内嵌 1 条实体")
+	item.despawn(false)
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "前置：列已卸载")
+	assert_eq(_embedded_count(col_path), 0, "卸载重写列文件：卸载前已经离开的实体不再内嵌")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	_flush_loaded_entities(base)
+	assert_eq(_marked_items(), 0, "读档不复活")
+
+func test_entity_entering_unloaded_column_still_saves_to_loose_list() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	assert_not_null(_marked_item_at(p), "带记号的掉落物生成")
+	var nb := base + Vector2i(1, 0)
+	var nb_col = Mc.world._column_at(nb)
+	assert_not_null(nb_col, "前置：东邻列在内存里")
+	var nb_p := Vector3i(nb.x * 16 + 8, int(nb_col.heightmap[8 + 16 * 8]) + 2, nb.y * 16 + 8)
+	var late := _marked_item_at(nb_p)
+	assert_not_null(late, "东邻列里生成第二个")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	var col_path := "user://mc/slot1/c_%d_%d.json" % [base.x, base.y]
+	assert_eq(_embedded_count(col_path), 1, "前置：列文件内嵌 1 条实体")
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "前置：列已卸载")
+	late.global_position = Vector3(float(p.x) + 6.5, float(p.y) + 1.5, float(p.z) + 6.5)
+	ok = await Mc.save.save(1)
+	assert_true(ok, "实体在列卸载之后才走进这一列，再整存")
+	assert_eq(_embedded_count(col_path), 1, "列文件里只有卸载时那一个")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(1))
+	assert_eq((meta.get("entities", []) as Array).size(), 1,
+		"卸载之后才进来的实体不在列文件里：仍进全局清单，不丢")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "读档")
+	_flush_loaded_entities(base)
+	assert_eq(_marked_items(), 2, "读档后两个都在")
+
+func test_unloaded_column_entity_saves_loose_to_another_slot() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	assert_not_null(_marked_item_at(p), "带记号的掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存")
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "前置：列已卸载")
+	var prev_slot: int = Mc.game._current_slot
+	var ok2: bool = await Mc.save.save(2)
+	assert_true(ok2, "存到别的槽")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(2))
+	assert_eq((meta.get("entities", []) as Array).size(), 1,
+		"存到别的槽：那一槽里没有这一列的文件，实体照旧进全局清单")
+	Mc.game._current_slot = -1
+	var ok3: bool = await Mc.save.save(1)
+	assert_true(ok3, "世界没绑槽时整存")
+	meta = _Format.read_json(_Format.meta_path(1))
+	assert_eq((meta.get("entities", []) as Array).size(), 1, "世界没绑槽：同上，实体照旧进全局清单")
+	Mc.game._current_slot = prev_slot

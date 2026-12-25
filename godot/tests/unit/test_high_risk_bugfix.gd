@@ -13,6 +13,7 @@ const _XpUtil := preload("res://mc_engine/internal/xp_util.gd")
 const _Rule := preload("res://mc_engine/internal/rule_defaults.gd")
 const _FarmingBed := preload("res://mc_engine/internal/farming_bed.gd")
 const FX := preload("res://tests/unit/fixtures/goal_fixture.gd")
+const _Format := preload("res://mc_engine/internal/save_format.gd")
 const _FollowOwner := preload("res://packs/vanilla/goals/follow_owner.gd")
 const _XpScene := preload("res://mc_engine/public/hud/xp_base.tscn")
 
@@ -446,6 +447,72 @@ func test_pending_entities_survive_save_quit_reload_and_resave() -> void:
 		assert_eq(String((stick.data.get("stack", {}) as Dictionary).get("item_id", "")),
 			"minecraft:stick", "掉落物还是木头")
 	_after()
+
+func test_unloaded_modified_column_keeps_one_copy_of_its_mobs_after_resave() -> void:
+	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": 2, "ready_radius": 2,
+		"save_slot": SLOT})
+	assert_true(ok, "前置：start_world")
+	var sc: Vector2i = Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
+	var far_c := Vector2i(sc.x + 6, sc.y)
+	assert_not_null(Mc.world._gen_chunk(far_c.x, far_c.y), "远处区块生成")
+	var far_col = Mc.world._column_at(far_c)
+	assert_not_null(far_col, "远处区块在内存")
+	if far_col == null:
+		_after()
+		return
+	far_col.modified = true
+	far_col.save_dirty = true
+	var ground := Vector3(far_c.x * 16 + 8, far_col.heightmap[8 + 16 * 8] + 1, far_c.y * 16 + 8)
+	assert_not_null(Mc.entities.spawn(&"minecraft:sheep", ground,
+		{"persistent": true, "probe": "d18"}), "远处持久化的羊生成")
+	assert_not_null(Mc.entities.spawn(&"minecraft:wolf", ground + Vector3(1, 0, 0),
+		{"tamed": true, "owner": Mc.game.player, "probe": "d18"}), "远处驯服的狼生成")
+	assert_true(await Mc.game.end_world(true), "第一次整存并退出")
+	ok = await Mc.game.start_world({"save_slot": SLOT, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "读档：留在出生点，不去那个区块")
+	for i in range(90):
+		if Mc.world._column_at(far_c) == null:
+			break
+		await get_tree().process_frame
+	assert_null(Mc.world._column_at(far_c), "前置：远处的已修改列已被流式加载卸载")
+	assert_eq(_probe_mobs().size() + _probe_pending().size(), 2, "前置：列卸载没有弄丢任何一只")
+	assert_true(await Mc.game.end_world(true), "列卸载之后再整存并退出")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(SLOT))
+	assert_eq(_probe_loose(meta.get("entities", [])), 0,
+		"列文件已经内嵌它们：不再写进全局清单")
+	ok = await Mc.game.start_world({"save_slot": SLOT, "view_radius": 2, "ready_radius": 2})
+	assert_true(ok, "再读档")
+	await _ticks(2)
+	assert_eq(_probe_pending(), ["minecraft:sheep", "minecraft:wolf"], "读档后每只都只有一个")
+	_after()
+
+func _probe_mobs() -> Array:
+	var out: Array = []
+	for e in Mc.entities.all():
+		if e != null and is_instance_valid(e) and e.def != null \
+				and String(e.data.get("probe", "")) == "d18":
+			out.append(e)
+	return out
+
+func _probe_pending() -> Array:
+	var out: Array = []
+	for c: Vector2i in Mc.entities._pending.keys():
+		for entry_v: Variant in Mc.entities._pending[c]:
+			if _is_probe((entry_v as Dictionary).get("data", {})):
+				out.append(String((entry_v as Dictionary).get("id", "")))
+	out.sort()
+	return out
+
+func _probe_loose(list: Variant) -> int:
+	var n := 0
+	for entry_v: Variant in (list as Array):
+		if _is_probe((entry_v as Dictionary).get("data", {})):
+			n += 1
+	return n
+
+func _is_probe(data_v: Variant) -> bool:
+	return data_v is Dictionary and String((data_v as Dictionary).get("probe", "")) == "d18"
 
 func test_haste_fatigue_reach_break_ticks() -> void:
 	assert_true(Mc.packs.load(VANILLA), "vanilla 载入")
