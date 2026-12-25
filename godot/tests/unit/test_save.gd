@@ -740,3 +740,35 @@ func test_regen_entity_follows_home_column_state() -> void:
 		"没记出生列的旧条目按所在的列判：没改过 → 丢弃")
 	DirAccess.remove_absolute(_Format.chunk_path(5, -3, 0, &"overworld"))
 	DirAccess.remove_absolute(_Format.slot_dir(5))
+
+func test_unwritten_column_keeps_embedded_entries_out_of_loose() -> void:
+	var prev_slot: int = Mc.game._current_slot
+	Mc.game._current_slot = 5
+	var col := _SaveCol.new()
+	col.cx = 2
+	col.modified = true
+	col.save_dirty = false
+	var cols := {Vector2i(2, 0): col}
+	var entry := {"id": "minecraft:sheep", "pos": [40.5, 70.0, 8.5], "data": {}}
+	col.file_ents = [entry.duplicate(true)]
+	var groups: Dictionary = Mc.save._split_entities([entry], cols, 5, &"overworld")
+	assert_eq((groups["loose"] as Array).size(), 0,
+		"列文件里已有同一条内嵌实体、列不用重写：不再进全局清单（进了读档就重复）")
+	assert_eq((groups["by_chunk"] as Dictionary).size(), 0, "不重写列时内嵌清单原样留在文件里")
+	assert_eq((groups["write"] as Dictionary).size(), 0, "既不脏、内嵌也没变：不重写列文件")
+	col.file_ents = []
+	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
+	assert_eq((groups["loose"] as Array).size(), 1, "列文件里没有内嵌实体、列不用重写：转全局清单，不丢")
+	col.file_ents = [entry.duplicate(true)]
+	var moved := {"id": "minecraft:sheep", "pos": [41.5, 70.0, 8.5], "data": {}}
+	groups = Mc.save._split_entities([moved], cols, 5, &"overworld")
+	assert_true((groups["write"] as Dictionary).has(Vector2i(2, 0)), "内嵌实体变了：重写列文件")
+	assert_eq((groups["loose"] as Array).size(), 0, "重写列时实体随列内嵌，不进全局清单")
+	assert_eq(((groups["by_chunk"] as Dictionary)[Vector2i(2, 0)] as Array).size(), 1, "内嵌清单是当前这一份")
+	Mc.game._current_slot = 7
+	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
+	assert_eq((groups["loose"] as Array).size(), 1, "存到别的槽：那一槽里未必有这一列的文件，实体照旧进全局清单")
+	Mc.game._current_slot = -1
+	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
+	assert_eq((groups["loose"] as Array).size(), 1, "世界没绑槽：同上，实体照旧进全局清单")
+	Mc.game._current_slot = prev_slot

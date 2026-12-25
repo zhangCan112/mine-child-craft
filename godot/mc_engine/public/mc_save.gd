@@ -389,9 +389,13 @@ func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: Strin
 		if bool(col_v.save_dirty) or _embedded_changed(col_v, ents):
 			write[c] = true
 			by_chunk[c] = ents
+	var cur := _current_slot()
+	var same_slot := cur >= 0 and slot == cur
 	for c: Vector2i in by_chunk.keys():
 		if not write.has(c):
-			loose.append_array(by_chunk[c])
+			var col_v: Variant = cols[c]
+			if not same_slot or col_v.file_ents.is_empty():
+				loose.append_array(by_chunk[c])
 			by_chunk.erase(c)
 	return {"by_chunk": by_chunk, "loose": loose, "write": write}
 
