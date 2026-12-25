@@ -3590,6 +3590,16 @@ interface: 无公开成员变更。
 
 禁止事项: 给 `McEntity` 类型变量赋值前先验实例有效；静态缓存（`_item_grid` 这类）要在 `_clear_all` 里一起清。
 
+### `godot/mc_engine/internal/audio_pool.gd`（离树时停掉全部播放器并等音频线程收尾）
+
+职责: 音频池原先没有离树收尾，播放器靠节点析构去停。进程在世界还开着、背景音乐正在播时退出，Godot 会偶发报告退出泄漏，对象都是 BGM 的 OGG 播放对象（`AudioStreamPlaybackOggVorbis`、`OggPacketSequencePlayback`、`OggPacketSequence`、`AudioStreamOggVorbis`）。用同一个退出探针做对照实验（2026-12-25）：不停直接退出 3 次里 3 次泄漏；只等 60 毫秒不停 3 / 6；停了立刻退出 1 / 6；只在离树时停、不等 3 / 6；停了再等 10 帧 0 / 6；不播音乐 0 / 6。数据说明 `stop()` 之后音频线程还要再混约两拍才放开播放对象，拆树前不留这段时间就漏（这一句对机制的表述是推断）。现在 `_exit_tree` 先杀掉 BGM 渐隐、淡出与循环音的补间，停掉池下全部 `AudioStreamPlayer` / `AudioStreamPlayer3D` 并把流置空，再等混频计时（`AudioServer.get_time_since_last_mix`）回落两次，最多轮询 20 次、每次 8 毫秒。
+
+interface: 无公开成员变更。池节点只在进程退出时随 `Mc.audio` 离树，这段等待只发生在退出路径上，上限 160 毫秒。等待用迭代次数封顶、用音频服务自己的混频计时判断，不读墙钟；轮询次数与间隔都是 T3 白名单里已有的数。
+
+可测性: `tests/unit/test_audio.gd::test_pool_leaving_tree_stops_every_player`（新建音频池、两个播放器发声、把池移出场景树：都停了且不再引用音频流；修复前红）。退出本身的证据来自没有改动的 `tools/exit_probe.tscn`：无压载 20 次、60 个忙循环压载 5 次都没有泄漏报告，`test/mc-engine/exit-clean.test.js` 单跑 5 次全过。
+
+禁止事项: 不要调用 `AudioServer.get_mix_count()`，4.7.2 没有这个方法，写了会让整个脚本解析失败、音频池变成空引用；不要用墙钟给这段等待封顶。
+
 ### 测试资产：等待口径（第三阶段负载敏感用例加固）
 
 `tests/unit/fixtures/goal_fixture.gd` 的三件工具（ad1745d8）：`FX.ticks(node, n)` 等到 `Mc.clock.tick_count` 前进 n 刻、在计完第 n 刻那步之后的步首恢复；`FX.steps(node, n)` 恰好再走 n 个物理步；`FX.Hog` 是渲染帧内忙等的进程内压载夹具（一帧补跑多步，不用开一堆忙循环）。两条实测事实：时钟 1 刻 = 3 个物理步（`McClock.PHYSICS_FRAMES_PER_TICK`），玩家的玩法刻也是 3 步一循环、相位各自独立；`Input.action_press` 的「刚按下」只在调用之后开始的第一个物理步可见一次，在步首、步内、空闲帧调用都一样，引擎用 `_just_latched` 接住任意对齐，而 `Input.parse_input_event` 走缓冲，下一次帧首才派发。按这套口径加固的用例（断言都没放宽）：
