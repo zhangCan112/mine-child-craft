@@ -1,0 +1,58 @@
+[
+  {
+    "item": "minecraft:glowstone_dust",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:sugar",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:spider_eye",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:glass_bottle",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:gunpowder",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:stick",
+    "min": 0,
+    "max": 2,
+    "chance": 0.16666666666666666,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  },
+  {
+    "item": "minecraft:redstone",
+    "min": 4,
+    "max": 8,
+    "chance": 1,
+    "requires_player_kill": false,
+    "looting_bonus": 1
+  }
+]

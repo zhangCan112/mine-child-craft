@@ -1,0 +1,10 @@
+[
+  {
+    "tag": "mc:drinkable",
+    "ids": [
+      "minecraft:honey_bottle",
+      "minecraft:milk_bucket",
+      "minecraft:mushroom_stew"
+    ]
+  }
+]

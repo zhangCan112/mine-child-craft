@@ -1,0 +1,208 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/trade_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/villager.png" id="2_tex"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="3_font"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_text.tres" id="4_text"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/widget/button.png" id="5_btn"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/widget/button_highlighted.png" id="6_btn_hl"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/widget/button_disabled.png" id="7_btn_dis"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/container/trade_row_arrow.png" id="8_arrow"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_background.png" id="9_xp_bg"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_progress.png" id="10_xp_fg"]
+
+[sub_resource type="StyleBoxTexture" id="sbt_trade"]
+texture = ExtResource("2_tex")
+region_rect = Rect2(0, 0, 276, 166)
+
+[sub_resource type="StyleBoxTexture" id="sbt_offer"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+texture = ExtResource("5_btn")
+region_rect = Rect2(0, 0, 200, 20)
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="sbt_offer_hl"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+texture = ExtResource("6_btn_hl")
+region_rect = Rect2(0, 0, 200, 20)
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxTexture" id="sbt_offer_dis"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+texture = ExtResource("7_btn_dis")
+region_rect = Rect2(0, 0, 200, 20)
+texture_margin_left = 5.0
+texture_margin_top = 5.0
+texture_margin_right = 5.0
+texture_margin_bottom = 5.0
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("4_text")
+font_size = 12
+font_color = Color(0.247059, 0.247059, 0.247059, 1)
+
+[sub_resource type="LabelSettings" id="ls_status"]
+font = ExtResource("3_font")
+font_size = 12
+font_color = Color(0.419608, 0.419608, 0.419608, 1)
+
+[sub_resource type="LabelSettings" id="ls_guide"]
+font = ExtResource("4_text")
+font_size = 12
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[sub_resource type="LabelSettings" id="ls_name"]
+font = ExtResource("4_text")
+font_size = 12
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[sub_resource type="LabelSettings" id="ls_count"]
+font = ExtResource("3_font")
+font_size = 8
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Trade" instance=ExtResource("1_base")]
+
+[node name="Panel" parent="."]
+theme_override_styles/panel = SubResource("sbt_trade")
+
+[node name="Main" parent="."]
+show_backgrounds = false
+
+[node name="Hotbar" parent="."]
+show_backgrounds = false
+
+[node name="Title" parent="."]
+offset_left = 8.0
+offset_top = 1.0
+offset_right = 118.0
+offset_bottom = 18.0
+text = "交易"
+vertical_alignment = 1
+label_settings = SubResource("ls_title")
+
+[node name="LevelBarBg" parent="."]
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 252.0
+offset_bottom = 11.0
+texture = ExtResource("9_xp_bg")
+
+[node name="LevelBarFg" parent="."]
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 252.0
+offset_bottom = 11.0
+texture = ExtResource("10_xp_fg")
+
+[node name="Status" parent="."]
+offset_left = 8.0
+offset_top = 146.0
+offset_right = 96.0
+offset_bottom = 163.0
+vertical_alignment = 1
+label_settings = SubResource("ls_status")
+
+[node name="Guide" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 22.0
+offset_right = 96.0
+offset_bottom = 142.0
+text = "点右边报价
+立刻交换
+灰的不能用"
+label_settings = SubResource("ls_guide")
+
+[node name="Offers" parent="."]
+theme_override_constants/separation = 0
+
+[node name="OfferProto" parent="."]
+custom_minimum_size = Vector2(176, 28)
+theme_override_styles/normal = SubResource("sbt_offer")
+theme_override_styles/hover = SubResource("sbt_offer_hl")
+theme_override_styles/pressed = SubResource("sbt_offer_hl")
+theme_override_styles/disabled = SubResource("sbt_offer_dis")
+
+[node name="BuyIcon" type="TextureRect" parent="OfferProto"]
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 22.0
+offset_bottom = 21.0
+
+[node name="BuyCount" type="Label" parent="OfferProto"]
+offset_left = 6.0
+offset_top = 5.0
+offset_right = 22.0
+offset_bottom = 21.0
+horizontal_alignment = 2
+vertical_alignment = 2
+label_settings = SubResource("ls_count")
+
+[node name="BuyName" type="Label" parent="OfferProto"]
+offset_left = 24.0
+offset_top = 4.0
+offset_right = 76.0
+offset_bottom = 22.0
+text_overrun_behavior = 3
+label_settings = SubResource("ls_name")
+
+[node name="RowArrow" type="TextureRect" parent="OfferProto"]
+offset_left = 78.0
+offset_top = 10.0
+offset_right = 88.0
+offset_bottom = 18.0
+texture = ExtResource("8_arrow")
+
+[node name="SellIcon" type="TextureRect" parent="OfferProto"]
+offset_left = 90.0
+offset_top = 5.0
+offset_right = 106.0
+offset_bottom = 21.0
+
+[node name="SellCount" type="Label" parent="OfferProto"]
+offset_left = 90.0
+offset_top = 5.0
+offset_right = 106.0
+offset_bottom = 21.0
+horizontal_alignment = 2
+vertical_alignment = 2
+label_settings = SubResource("ls_count")
+
+[node name="SellName" type="Label" parent="OfferProto"]
+offset_left = 108.0
+offset_top = 4.0
+offset_right = 154.0
+offset_bottom = 22.0
+text_overrun_behavior = 3
+label_settings = SubResource("ls_name")
+
+[node name="Uses" type="Label" parent="OfferProto"]
+offset_left = 156.0
+offset_top = 9.0
+offset_right = 170.0
+offset_bottom = 18.0
+horizontal_alignment = 2
+label_settings = SubResource("ls_count")
+
+[editable path="OfferProto"]

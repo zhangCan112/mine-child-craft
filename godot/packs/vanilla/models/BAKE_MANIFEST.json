@@ -1,0 +1,2216 @@
+{
+  "commit": "15701fa9c13923f12662984c32c124327e40e3d3",
+  "branch": "main",
+  "url": "https://github.com/Mojang/bedrock-samples",
+  "fetched_at": "2026-12-05T04:35:50.411Z",
+  "files": {
+    "geo": 193,
+    "anim": 143,
+    "controllers": 73,
+    "entities": 180,
+    "behaviors": 128
+  },
+  "textures": {
+    "mc": "1.21.4",
+    "base": "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/",
+    "files": {
+      "zombie/zombie.png": {
+        "sha1": "4cd2bad79c15ab4fa1578eb0ced03feab7b79d18",
+        "bytes": 774
+      },
+      "zombie_villager/zombie_villager.png": {
+        "sha1": "c3514b00b144ee06a01e4be9d5dfbeb4928a7d83",
+        "bytes": 1076
+      },
+      "zombie/husk.png": {
+        "sha1": "ed0c8fdd8da279748ecccf24d6388af3eee9eeba",
+        "bytes": 759
+      },
+      "zombie/drowned.png": {
+        "sha1": "0e9dbdbb810133d8372b24198970b9567a95c4fb",
+        "bytes": 1778
+      },
+      "skeleton/skeleton.png": {
+        "sha1": "1fbf222bf97e5eb1ff43b3c975f21440b1fce30d",
+        "bytes": 518
+      },
+      "skeleton/stray.png": {
+        "sha1": "681b7bf88db5b1ebd3b689c6c7ef0d188ebb77af",
+        "bytes": 1085
+      },
+      "skeleton/bogged.png": {
+        "sha1": "cef08323de205018c1e641c289d6a5fe19a693b0",
+        "bytes": 1678
+      },
+      "creeper/creeper.png": {
+        "sha1": "43e7a3db1a46a18e48d761346ea74e79170cfc03",
+        "bytes": 2835
+      },
+      "spider/spider.png": {
+        "sha1": "587ae86f6c714ec429301fcfea1b3c2a45fbaf54",
+        "bytes": 646
+      },
+      "enderman/enderman.png": {
+        "sha1": "a4eb1e05c0ff153273c0f0d3c6215b77a3b4501e",
+        "bytes": 334
+      },
+      "witch.png": {
+        "sha1": "38196ea1038f7592ea5bad89ecabc211d9132a4b",
+        "bytes": 1092
+      },
+      "slime/slime.png": {
+        "sha1": "229601108407e195b69a8cc7c3a458d119e4cc20",
+        "bytes": 314
+      },
+      "phantom.png": {
+        "sha1": "d9aef017ca2f0505ecf5415c907d3ba5bfa7abe6",
+        "bytes": 672
+      },
+      "creaking/creaking.png": {
+        "sha1": "93871f1d3ea08ad5a2f1db8e903ef07bd4ff6bba",
+        "bytes": 1164
+      },
+      "player/wide/steve.png": {
+        "sha1": "f913213195f01696b47195710c29bb5a2da0b1f9",
+        "bytes": 920
+      },
+      "cow/cow.png": {
+        "sha1": "d6b7cc069f2edeb2c405c2ceb9506918000be541",
+        "bytes": 866
+      },
+      "cow/red_mooshroom.png": {
+        "sha1": "ab2b9c672fdc38cda1a265baa2c1476a3e29ebf9",
+        "bytes": 1172
+      },
+      "pig/pig.png": {
+        "sha1": "45c2e5559a66f3572e7e2c0dd862d620951f0c94",
+        "bytes": 567
+      },
+      "sheep/sheep.png": {
+        "sha1": "d2528e1087bb12ea46e9e5ce5b966c0710249d4b",
+        "bytes": 1329
+      },
+      "chicken.png": {
+        "sha1": "0a830137e1fa297cc3e3f93393461c5ff8cf5e9f",
+        "bytes": 366
+      },
+      "rabbit/brown.png": {
+        "sha1": "7f45a26c1b728cdc15435f0a195856ef1a8bf89b",
+        "bytes": 514
+      },
+      "bat.png": {
+        "sha1": "fc032b406aae26a848bfa59d1adba10ac1b81d13",
+        "bytes": 349
+      },
+      "wolf/wolf.png": {
+        "sha1": "53aa0da87e9b672502e3fb635fcc72da771ca3fe",
+        "bytes": 1154
+      },
+      "fox/fox.png": {
+        "sha1": "f603372442cd8dd131735e397c84798b375e4d32",
+        "bytes": 526
+      },
+      "llama/creamy.png": {
+        "sha1": "bae9b7e5196c0e84f1a9fde7fabee3b8d9a1e1a1",
+        "bytes": 1055
+      },
+      "bear/polarbear.png": {
+        "sha1": "aca91cdeaae313f1e1db631e6b39006a6b5a3657",
+        "bytes": 694
+      },
+      "goat/goat.png": {
+        "sha1": "ad0036e5276a06cad1e597d617dced8b20b3beff",
+        "bytes": 1044
+      },
+      "panda/panda.png": {
+        "sha1": "aeb9375d4854aa6b7366386ca98ec13ab180c108",
+        "bytes": 858
+      },
+      "armadillo.png": {
+        "sha1": "8c5cc76d9783673b502fd9bccd0a5501c60ed0f5",
+        "bytes": 944
+      },
+      "cat/ocelot.png": {
+        "sha1": "f616982d942478b613bea198842e7981f0c2d1db",
+        "bytes": 565
+      },
+      "parrot/parrot_red_blue.png": {
+        "sha1": "b7101c324a4f930f84ac4d173b8a6962a2577517",
+        "bytes": 630
+      },
+      "horse/horse_white.png": {
+        "sha1": "c69d52a891c436ce6d531abe49c3501a2aae2d6f",
+        "bytes": 2454
+      },
+      "horse/donkey.png": {
+        "sha1": "247920280732ffb28ea84027e5beb3c209726114",
+        "bytes": 1411
+      },
+      "frog/temperate_frog.png": {
+        "sha1": "ddb9c724b370324de0a3305ca8d3e12babf11ad6",
+        "bytes": 557
+      },
+      "bee/bee.png": {
+        "sha1": "078166e9c8b596776e6b488be5285bf21beb6e9b",
+        "bytes": 422
+      },
+      "fish/cod.png": {
+        "sha1": "e45fc42c38f11e24a75046348bc860afdbb5f0b1",
+        "bytes": 274
+      },
+      "fish/salmon.png": {
+        "sha1": "0d4c7a022d8a4e51e78a6d011c794074e8f0f8c6",
+        "bytes": 486
+      },
+      "fish/pufferfish.png": {
+        "sha1": "6f90a1ff374daeb41fcd868045d56486e5f1b58a",
+        "bytes": 535
+      },
+      "fish/tropical_a.png": {
+        "sha1": "b78041b0689729fedd70af300ac6027efaf24251",
+        "bytes": 180
+      },
+      "squid/squid.png": {
+        "sha1": "877556ed50301a13092006f5b100e6f8383a2ec7",
+        "bytes": 408
+      },
+      "dolphin.png": {
+        "sha1": "7228f4efafaa78ca4184c354b54bd28f7d56cf2a",
+        "bytes": 612
+      },
+      "turtle/big_sea_turtle.png": {
+        "sha1": "0075bbf864657374ce3cf208f99db963d1dc02b4",
+        "bytes": 1205
+      },
+      "axolotl/axolotl_lucy.png": {
+        "sha1": "ee1fc3f0b89a68702049e0fecb326c09aab4568b",
+        "bytes": 453
+      },
+      "villager/villager.png": {
+        "sha1": "f868d00602aed7f2f3e4fe5041f8a021b1bbf688",
+        "bytes": 1818
+      },
+      "iron_golem/iron_golem.png": {
+        "sha1": "dbb8b09e9861667b61a83245bd3ae16b8a347fc5",
+        "bytes": 1924
+      },
+      "cat/tabby.png": {
+        "sha1": "aadb407bf6de3b48308d7450a3d13df5745b9075",
+        "bytes": 681
+      },
+      "cat/tabby_tame_red.png": {
+        "sha1": "ae7c5e91bd62ad4a146e05b50280259817bc5ff8",
+        "bytes": 759
+      },
+      "wandering_trader.png": {
+        "sha1": "7fa97eab975ca7675d357cef46cbc148403afdce",
+        "bytes": 890
+      },
+      "illager/pillager.png": {
+        "sha1": "b9a1f20f11fceedcb95de14363f733cee8b75e00",
+        "bytes": 785
+      },
+      "wolf/wolf_angry.png": {
+        "sha1": "6a80a0db0aab251a284e8fb944045d6d4b9d9c2f",
+        "bytes": 1341
+      },
+      "wolf/wolf_tame_red.png": {
+        "sha1": "e9914ab315542225e24c2f96549874e86b2d027d",
+        "bytes": 959
+      },
+      "bee/bee_angry.png": {
+        "sha1": "36c5e6234ca4597370d1a3ef2fa20578ee91bece",
+        "bytes": 424
+      },
+      "bee/bee_nectar.png": {
+        "sha1": "ad88c7a97c0cd23190a8cf5cd70a9016420f0f52",
+        "bytes": 480
+      },
+      "bee/bee_angry_nectar.png": {
+        "sha1": "154ea990daf4f719e0610a7fe01d6aa4b24f4ed0",
+        "bytes": 481
+      },
+      "fox/snow_fox.png": {
+        "sha1": "2e9c598039666584aa0d7a4d69e58716ad8dba22",
+        "bytes": 515
+      },
+      "creeper/creeper_armor.png": {
+        "sha1": "fcd7ef3ea27000ea92d9388cc27052b016bb3bd7",
+        "bytes": 1932
+      },
+      "axolotl/axolotl_wild.png": {
+        "sha1": "b97b76aee0aee9cc41c531e8ee545f4031c87c13",
+        "bytes": 475
+      },
+      "axolotl/axolotl_gold.png": {
+        "sha1": "7abb1bcb3068341baf8bfab740fe0df95ce5ab32",
+        "bytes": 457
+      },
+      "axolotl/axolotl_cyan.png": {
+        "sha1": "dc844f84e8af1a5af0706ef6b87a4732cfe2905f",
+        "bytes": 485
+      },
+      "axolotl/axolotl_blue.png": {
+        "sha1": "e9779eb99f32768d957792812d5ba50ca0e290f4",
+        "bytes": 472
+      },
+      "parrot/parrot_blue.png": {
+        "sha1": "24b9a966899687ad863c77250cc438c1d08d2b94",
+        "bytes": 549
+      },
+      "parrot/parrot_green.png": {
+        "sha1": "9931d4a5a1a7483619d56652fa8f9de43accc014",
+        "bytes": 491
+      },
+      "parrot/parrot_yellow_blue.png": {
+        "sha1": "6067e7ac8e7683ef9b6a47f3a0da98142cba1801",
+        "bytes": 606
+      },
+      "parrot/parrot_grey.png": {
+        "sha1": "7dfa674b9612ab82f1d75b4a094e14ff4cc5905a",
+        "bytes": 355
+      },
+      "frog/cold_frog.png": {
+        "sha1": "8dfbff3e3b42fc8893c2934b886694c770ebe3f4",
+        "bytes": 571
+      },
+      "frog/warm_frog.png": {
+        "sha1": "2c1576ed996fea1a6252f2b7a94e4e8ccb06f485",
+        "bytes": 561
+      },
+      "panda/aggressive_panda.png": {
+        "sha1": "28275a7b74e9b4642ca50935533f62c4514b08d8",
+        "bytes": 862
+      },
+      "panda/lazy_panda.png": {
+        "sha1": "06640a1c7da053ec7bdb1dff1b941589409493ea",
+        "bytes": 857
+      },
+      "panda/playful_panda.png": {
+        "sha1": "4c0f04b7c95e7f5a9b3dd29f01eebc2dce7a9622",
+        "bytes": 871
+      },
+      "panda/worried_panda.png": {
+        "sha1": "bd3325419e6b6fc93d4f11b73724a484ba9db4dc",
+        "bytes": 861
+      },
+      "panda/weak_panda.png": {
+        "sha1": "c31d2ce939b89f9dc891d8c573e966236219463f",
+        "bytes": 886
+      },
+      "panda/brown_panda.png": {
+        "sha1": "3a8933b7c245b3618425180273052ed430ae9d56",
+        "bytes": 855
+      },
+      "cow/brown_mooshroom.png": {
+        "sha1": "a4cc74fe5de9d37c610783691a881ca35caf719e",
+        "bytes": 1143
+      },
+      "minecart.png": {
+        "sha1": "504ff4cc22f7e10cfbd13fc083c15f3ad5ecb809",
+        "bytes": 438
+      },
+      "enderdragon/dragon.png": {
+        "sha1": "96a45bacbcb662337d24c2003f99d9a1c7fff672",
+        "bytes": 4555
+      },
+      "enderdragon/dragon_eyes.png": {
+        "sha1": "1a35bea739e80c9266756575cf879553f9d648ef",
+        "bytes": 180
+      },
+      "end_crystal/end_crystal.png": {
+        "sha1": "d051e07ec7774527628f43610acbd074a7d2c31c",
+        "bytes": 1199
+      },
+      "wither/wither.png": {
+        "sha1": "9d9790a936666dd3f1053a027460ed8d4b81081f",
+        "bytes": 780
+      },
+      "wither/wither_invulnerable.png": {
+        "sha1": "a6f327e18f865131b08c37c88689bf8797330844",
+        "bytes": 782
+      },
+      "chest_minecart.png": {
+        "sha1": "fa6c58ada33db244bad87027664f4108ef51c1a2",
+        "bytes": 1253
+      },
+      "furnace_minecart.png": {
+        "sha1": "30cc987cf89a498268522653752ecb4755ab3c25",
+        "bytes": 1070
+      },
+      "tnt_minecart.png": {
+        "sha1": "e1313cad61053b25c948db7e6e7dfad53cf08ab4",
+        "bytes": 912
+      },
+      "hopper_minecart.png": {
+        "sha1": "de3f2f7503ea4eba209f403e38d937d7d42cf394",
+        "bytes": 876
+      },
+      "spider/spider_eyes.png": {
+        "sha1": "28dd53aac5d458492014d11811921890410d0ead",
+        "bytes": 132
+      },
+      "enderman/enderman_eyes.png": {
+        "sha1": "912d1ad53ee0f196615221fc39dcc06febc83b96",
+        "bytes": 109
+      },
+      "phantom_eyes.png": {
+        "sha1": "afa5ad4991042370562d904c4beea3460577dcfc",
+        "bytes": 112
+      },
+      "creaking/creaking_eyes.png": {
+        "sha1": "77bcebbf8173c9cfa379464d27fe150c16181e56",
+        "bytes": 120
+      }
+    },
+    "total_bytes": 74139
+  },
+  "generated_at": "2026-12-20T11:35:03.919Z",
+  "baked": {
+    "zombie": {
+      "id": "zombie",
+      "texture": "zombie/zombie.png",
+      "geo_file": "zombie.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 5,
+      "tracks": 15,
+      "skipped_molang": {
+        "melee_spear_use": 1
+      },
+      "molang": {
+        "expr_tracks": 14,
+        "skipped": 1,
+        "unsupported": [
+          "animation.zombie.melee_spear_use.rightitem.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
+        ]
+      }
+    },
+    "zombie_villager": {
+      "id": "zombie_villager",
+      "texture": "zombie_villager/zombie_villager.png",
+      "geo_file": "zombie_villager_v2.geo.json",
+      "bones": 8,
+      "cubes": 10,
+      "anims": 5,
+      "tracks": 15,
+      "skipped_molang": {
+        "melee_spear_use": 1
+      },
+      "molang": {
+        "expr_tracks": 14,
+        "skipped": 1,
+        "unsupported": [
+          "animation.zombie.melee_spear_use.rightitem.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
+        ]
+      }
+    },
+    "husk": {
+      "id": "husk",
+      "texture": "zombie/husk.png",
+      "geo_file": "husk.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 5,
+      "tracks": 15,
+      "skipped_molang": {
+        "melee_spear_use": 1
+      },
+      "molang": {
+        "expr_tracks": 14,
+        "skipped": 1,
+        "unsupported": [
+          "animation.zombie.melee_spear_use.rightitem.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
+        ]
+      }
+    },
+    "drowned": {
+      "id": "drowned",
+      "texture": "zombie/drowned.png",
+      "geo_file": "drowned.geo.json",
+      "bones": 9,
+      "cubes": 12,
+      "anims": 4,
+      "tracks": 14,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 15,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "skeleton": {
+      "id": "skeleton",
+      "texture": "skeleton/skeleton.png",
+      "geo_file": "skeleton.geo.json",
+      "bones": 7,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 4,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "stray": {
+      "id": "stray",
+      "texture": "skeleton/stray.png",
+      "geo_file": "stray.geo.json",
+      "bones": 7,
+      "cubes": 12,
+      "anims": 2,
+      "tracks": 4,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "bogged": {
+      "id": "bogged",
+      "texture": "skeleton/bogged.png",
+      "geo_file": "bogged.geo.json",
+      "bones": 10,
+      "cubes": 18,
+      "anims": 2,
+      "tracks": 4,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "creeper": {
+      "id": "creeper",
+      "texture": "creeper/creeper.png",
+      "geo_file": "creeper.geo.json",
+      "bones": 7,
+      "cubes": 12,
+      "anims": 2,
+      "tracks": 10,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 10,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "spider": {
+      "id": "spider",
+      "texture": "spider/spider.png",
+      "geo_file": "spider.geo.json",
+      "bones": 11,
+      "cubes": 11,
+      "anims": 3,
+      "tracks": 17,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 17,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "enderman": {
+      "id": "enderman",
+      "texture": "enderman/enderman.png",
+      "geo_file": "enderman.geo.json",
+      "bones": 7,
+      "cubes": 7,
+      "anims": 6,
+      "tracks": 24,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 25,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "witch": {
+      "id": "witch",
+      "texture": "witch.png",
+      "geo_file": "witch.geo.json",
+      "bones": 10,
+      "cubes": 14,
+      "anims": 1,
+      "tracks": 0,
+      "skipped_molang": {
+        "general": 1
+      },
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 1,
+        "unsupported": [
+          "animation.witch.general.nose.rotation: unregistered: variable.isholdingitem"
+        ]
+      }
+    },
+    "slime": {
+      "id": "slime",
+      "texture": "slime/slime.png",
+      "geo_file": "slime.geo.json",
+      "bones": 5,
+      "cubes": 5,
+      "anims": 0,
+      "tracks": 0,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 0,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "phantom": {
+      "id": "phantom",
+      "texture": "phantom.png",
+      "geo_file": "phantom.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 1,
+      "skipped_molang": {
+        "move": 6
+      },
+      "molang": {
+        "expr_tracks": 7,
+        "skipped": 6,
+        "unsupported": [
+          "animation.phantom.move.tail.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.phantom.move.tailtip.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.phantom.move.wing0.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.phantom.move.wing1.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.phantom.move.wingtip0.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.phantom.move.wingtip1.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "creaking": {
+      "id": "creaking",
+      "texture": "creaking/creaking.png",
+      "geo_file": "creaking.geo.json",
+      "bones": 8,
+      "cubes": 16,
+      "anims": 5,
+      "tracks": 19,
+      "skipped_molang": {
+        "look_at_target": 1
+      },
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 1,
+        "unsupported": [
+          "animation.creaking.look_at_target.head.rotation: unregistered: variable.y_head_rotation"
+        ]
+      }
+    },
+    "cow": {
+      "id": "cow",
+      "texture": "cow/cow.png",
+      "geo_file": "cow.geo.json",
+      "bones": 6,
+      "cubes": 9,
+      "anims": 3,
+      "tracks": 3,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 2,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "mooshroom": {
+      "id": "mooshroom",
+      "texture": "cow/red_mooshroom.png",
+      "geo_file": "cow.geo.json",
+      "bones": 7,
+      "cubes": 15,
+      "anims": 3,
+      "tracks": 3,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "pig": {
+      "id": "pig",
+      "texture": "pig/pig.png",
+      "geo_file": "pig.geo.json",
+      "bones": 6,
+      "cubes": 7,
+      "anims": 3,
+      "tracks": 3,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 2,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "sheep": {
+      "id": "sheep",
+      "texture": "sheep/sheep.png",
+      "geo_file": "sheep.geo.json",
+      "bones": 12,
+      "cubes": 12,
+      "anims": 2,
+      "tracks": 2,
+      "skipped_molang": {
+        "grazing.v2": 1,
+        "baby_grazing": 1
+      },
+      "molang": {
+        "expr_tracks": 2,
+        "skipped": 2,
+        "unsupported": [
+          "animation.sheep.grazing.v2.head.rotation: unregistered: query.key_frame_lerp_time",
+          "animation.sheep.baby_grazing.head.rotation: unregistered: query.key_frame_lerp_time"
+        ]
+      }
+    },
+    "chicken": {
+      "id": "chicken",
+      "texture": "chicken.png",
+      "geo_file": "chicken.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 4,
+      "tracks": 5,
+      "skipped_molang": {
+        "general.v1.0": 2,
+        "general": 2
+      },
+      "molang": {
+        "expr_tracks": 8,
+        "skipped": 4,
+        "unsupported": [
+          "animation.chicken.general.v1.0.wing0.rotation: unregistered: variable.wing_flap",
+          "animation.chicken.general.v1.0.wing1.rotation: unregistered: variable.wing_flap",
+          "animation.chicken.general.wing0.rotation: unregistered: variable.wing_flap",
+          "animation.chicken.general.wing1.rotation: unregistered: variable.wing_flap"
+        ]
+      }
+    },
+    "rabbit": {
+      "id": "rabbit",
+      "texture": "rabbit/brown.png",
+      "geo_file": "rabbit.geo.json",
+      "bones": 12,
+      "cubes": 12,
+      "anims": 5,
+      "tracks": 37,
+      "skipped_molang": {
+        "move": 6
+      },
+      "molang": {
+        "expr_tracks": 9,
+        "skipped": 6,
+        "unsupported": [
+          "animation.rabbit.move.frontlegleft.rotation: unregistered: variable.jump_rotation",
+          "animation.rabbit.move.frontlegright.rotation: unregistered: variable.jump_rotation",
+          "animation.rabbit.move.haunchleft.rotation: unregistered: variable.jump_rotation",
+          "animation.rabbit.move.haunchright.rotation: unregistered: variable.jump_rotation",
+          "animation.rabbit.move.rearfootleft.rotation: unregistered: variable.jump_rotation",
+          "animation.rabbit.move.rearfootright.rotation: unregistered: variable.jump_rotation"
+        ]
+      }
+    },
+    "bat": {
+      "id": "bat",
+      "texture": "bat.png",
+      "geo_file": "bat_v2.geo.json",
+      "bones": 9,
+      "cubes": 9,
+      "anims": 2,
+      "tracks": 14,
+      "skipped_molang": {
+        "resting": 1
+      },
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 1,
+        "unsupported": [
+          "animation.bat.resting.Head.rotation: unsupported: 尾随 token 'f'（多语句 / 复合表达式不在子集内）"
+        ]
+      }
+    },
+    "wolf": {
+      "id": "wolf",
+      "texture": "wolf/wolf.png",
+      "geo_file": "wolf.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 9,
+      "tracks": 22,
+      "skipped_molang": {
+        "angry": 1,
+        "head_rot_z": 1,
+        "leg_default": 4,
+        "shaking": 2,
+        "tail_default": 1
+      },
+      "molang": {
+        "expr_tracks": 33,
+        "skipped": 9,
+        "unsupported": [
+          "animation.wolf.angry.tail.rotation: unregistered: query.is_angry, query.modified_move_speed",
+          "animation.wolf.head_rot_z.head.rotation: unregistered: variable.head_rot_z, query.is_interested, query.head_roll_angle, query.is_shaking_wetness",
+          "animation.wolf.leg_default.leg0.rotation: unregistered: query.modified_move_speed",
+          "animation.wolf.leg_default.leg1.rotation: unregistered: query.modified_move_speed",
+          "animation.wolf.leg_default.leg2.rotation: unregistered: query.modified_move_speed",
+          "animation.wolf.leg_default.leg3.rotation: unregistered: query.modified_move_speed",
+          "animation.wolf.shaking.body.rotation: unregistered: variable.body_rot_z",
+          "animation.wolf.shaking.upperbody.rotation: unregistered: variable.upper_body_rot_z",
+          "animation.wolf.tail_default.tail.rotation: unregistered: query.tail_angle"
+        ]
+      }
+    },
+    "fox": {
+      "id": "fox",
+      "texture": "fox/fox.png",
+      "geo_file": "fox.geo.json",
+      "bones": 11,
+      "cubes": 14,
+      "anims": 12,
+      "tracks": 64,
+      "skipped_molang": {
+        "pounce": 2
+      },
+      "molang": {
+        "expr_tracks": 7,
+        "skipped": 2,
+        "unsupported": [
+          "animation.fox.pounce.body.rotation: unregistered: query.vertical_speed",
+          "animation.fox.pounce.head.rotation: unregistered: query.vertical_speed"
+        ]
+      }
+    },
+    "llama": {
+      "id": "llama",
+      "texture": "llama/creamy.png",
+      "geo_file": "llama.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 4,
+      "tracks": 14,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 2,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "polar_bear": {
+      "id": "polar_bear",
+      "texture": "bear/polarbear.png",
+      "geo_file": "polar_bear.geo.json",
+      "bones": 6,
+      "cubes": 10,
+      "anims": 2,
+      "tracks": 1,
+      "skipped_molang": {
+        "move": 8
+      },
+      "molang": {
+        "expr_tracks": 8,
+        "skipped": 8,
+        "unsupported": [
+          "animation.polarbear.move.body.position: unregistered: query.standing_scale",
+          "animation.polarbear.move.body.rotation: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg0.position: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg0.rotation: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg1.position: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg1.rotation: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg2.rotation: unregistered: query.standing_scale",
+          "animation.polarbear.move.leg3.rotation: unregistered: query.standing_scale"
+        ]
+      }
+    },
+    "goat": {
+      "id": "goat",
+      "texture": "goat/goat.png",
+      "geo_file": "goat.geo.json",
+      "bones": 8,
+      "cubes": 12,
+      "anims": 5,
+      "tracks": 3,
+      "skipped_molang": {
+        "walk": 4,
+        "attack": 1
+      },
+      "molang": {
+        "expr_tracks": 6,
+        "skipped": 5,
+        "unsupported": [
+          "animation.goat.walk.right_back_leg.rotation: unregistered: variable.tcos_right_side",
+          "animation.goat.walk.left_back_leg.rotation: unregistered: variable.tcos_left_side",
+          "animation.goat.walk.right_front_leg.rotation: unregistered: variable.tcos_right_side",
+          "animation.goat.walk.left_front_leg.rotation: unregistered: variable.tcos_left_side",
+          "animation.goat.attack.head.rotation: unregistered: variable.attack_head_rot"
+        ]
+      }
+    },
+    "panda": {
+      "id": "panda",
+      "texture": "panda/panda.png",
+      "geo_file": "panda.geo.json",
+      "bones": 6,
+      "cubes": 9,
+      "anims": 9,
+      "tracks": 27,
+      "skipped_molang": {
+        "lying": 3,
+        "baby_lying": 3,
+        "rolling": 2,
+        "baby_rolling": 2,
+        "sitting": 4,
+        "baby_sitting": 4,
+        "sneezing": 1
+      },
+      "molang": {
+        "expr_tracks": 43,
+        "skipped": 19,
+        "unsupported": [
+          "animation.panda.lying.body.position: unregistered: query.lie_amount",
+          "animation.panda.lying.body.rotation: unregistered: query.lie_amount",
+          "animation.panda.lying.head.rotation: unregistered: query.lie_amount",
+          "animation.panda.baby_lying.body.position: unregistered: query.lie_amount",
+          "animation.panda.baby_lying.body.rotation: unregistered: query.lie_amount",
+          "animation.panda.baby_lying.head.rotation: unregistered: query.lie_amount",
+          "animation.panda.rolling.body.rotation: unregistered: query.roll_counter",
+          "animation.panda.rolling.head.rotation: unregistered: query.roll_counter",
+          "animation.panda.baby_rolling.body.rotation: unregistered: query.roll_counter",
+          "animation.panda.baby_rolling.head.rotation: unregistered: query.roll_counter",
+          "animation.panda.sitting.body.rotation: unregistered: query.is_scared, query.sit_amount",
+          "animation.panda.sitting.head.rotation: unregistered: query.is_eating, query.sit_amount",
+          "animation.panda.sitting.leg2.rotation: unregistered: query.is_eating",
+          "animation.panda.sitting.leg3.rotation: unregistered: query.is_eating",
+          "animation.panda.baby_sitting.body.rotation: unregistered: query.is_scared, query.sit_amount",
+          "animation.panda.baby_sitting.head.rotation: unregistered: query.is_eating, query.sit_amount",
+          "animation.panda.baby_sitting.leg2.rotation: unregistered: query.is_eating",
+          "animation.panda.baby_sitting.leg3.rotation: unregistered: query.is_eating",
+          "animation.panda.sneezing.head.rotation: unregistered: query.sneeze_counter"
+        ]
+      }
+    },
+    "armadillo": {
+      "id": "armadillo",
+      "texture": "armadillo.png",
+      "geo_file": "armadillo.geo.json",
+      "bones": 10,
+      "cubes": 11,
+      "anims": 13,
+      "tracks": 96,
+      "skipped_molang": {
+        "look_at_target": 1
+      },
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 1,
+        "unsupported": [
+          "animation.armadillo.look_at_target.head.rotation: unregistered: variable.x_head_rotation"
+        ]
+      }
+    },
+    "ocelot": {
+      "id": "ocelot",
+      "texture": "cat/ocelot.png",
+      "geo_file": "ocelot.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 5,
+      "tracks": 18,
+      "skipped_molang": {
+        "sneak": 5,
+        "sprint": 5,
+        "walk": 5
+      },
+      "molang": {
+        "expr_tracks": 32,
+        "skipped": 15,
+        "unsupported": [
+          "animation.ocelot.sneak.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sneak.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sneak.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sneak.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sneak.tail2.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sprint.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sprint.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sprint.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sprint.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.sprint.tail2.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.walk.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.walk.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.walk.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.walk.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.ocelot.walk.tail2.rotation: unregistered: query.modified_move_speed"
+        ]
+      }
+    },
+    "parrot": {
+      "id": "parrot",
+      "texture": "parrot/parrot_red_blue.png",
+      "geo_file": "parrot.geo.json",
+      "bones": 11,
+      "cubes": 11,
+      "anims": 6,
+      "tracks": 20,
+      "skipped_molang": {
+        "dance": 6,
+        "flying": 2,
+        "moving": 3
+      },
+      "molang": {
+        "expr_tracks": 32,
+        "skipped": 11,
+        "unsupported": [
+          "animation.parrot.dance.body.position: unsupported: 非法名字 'variable.dance.x'",
+          "animation.parrot.dance.head.rotation: unsupported: 非法名字 'variable.dance.y'",
+          "animation.parrot.dance.leg0.position: unsupported: 非法名字 'variable.dance.x'",
+          "animation.parrot.dance.leg1.position: unsupported: 非法名字 'variable.dance.x'",
+          "animation.parrot.dance.wing0.rotation: unregistered: variable.wing_flap",
+          "animation.parrot.dance.wing1.rotation: unregistered: variable.wing_flap",
+          "animation.parrot.flying.leg0.rotation: unregistered: query.modified_move_speed",
+          "animation.parrot.flying.leg1.rotation: unregistered: query.modified_move_speed",
+          "animation.parrot.moving.body.position: unregistered: variable.wing_flap",
+          "animation.parrot.moving.wing0.rotation: unregistered: variable.wing_flap",
+          "animation.parrot.moving.wing1.rotation: unregistered: variable.wing_flap"
+        ]
+      }
+    },
+    "horse": {
+      "id": "horse",
+      "texture": "horse/horse_white.png",
+      "geo_file": "horse_v3.geo.json",
+      "bones": 22,
+      "cubes": 23,
+      "anims": 20,
+      "tracks": 41,
+      "skipped_molang": {
+        "baby_transform": 38,
+        "eat": 24,
+        "look_at_player": 12,
+        "mouth": 3,
+        "setup": 12,
+        "stand": 67,
+        "walk": 37,
+        "v2.baby_transform": 12,
+        "v2.eat": 4,
+        "v2.setup": 11,
+        "v2.stand": 16,
+        "v2.walk": 6,
+        "v3.baby_transform": 6,
+        "v3.eat": 1,
+        "v3.look_at_player": 1,
+        "v3.rear": 7,
+        "v3.walk": 6
+      },
+      "molang": {
+        "expr_tracks": 309,
+        "skipped": 263,
+        "unsupported": [
+          "animation.horse.baby_transform.body.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear1.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear1.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.ear2.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear2.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.head.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.leg1a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.mane.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.muleearl.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.muleearr.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.neck.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.taila.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.tailb.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.tailc.position: unregistered: variable.baby_ratio",
+          "animation.horse.eat.ear1.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear1.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear2.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear2.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.head.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.head.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.headsaddle.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.headsaddle.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.mane.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.mane.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearl.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearl.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearr.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearr.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.neck.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthl.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthl.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthline.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthline.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthliner.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthliner.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthr.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthr.rotation: unregistered: variable.eat_anim",
+          "animation.horse.look_at_player.ear1.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.ear2.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.head.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.headsaddle.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.mane.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.muleearl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.muleearr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.neck.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthline.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthliner.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.mouth.lmouth.position: unregistered: variable.mouth_anim",
+          "animation.horse.mouth.lmouth.rotation: unregistered: variable.mouth_anim",
+          "animation.horse.mouth.umouth.rotation: unregistered: variable.mouth_anim",
+          "animation.horse.setup.ear1.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.ear2.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.leg1b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg1c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg2b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg2c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg3b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg3c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg4b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg4c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.MuleEarL.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.MuleEarR.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.stand.bag1.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag1.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag2.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear1.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear1.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.ear2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear2.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.head.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.head.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.headsaddle.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.headsaddle.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.leg1a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1b.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1b.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1c.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1c.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2b.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2b.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2c.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2c.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg3a.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg3a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+          "animation.horse.stand.leg3b.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3c.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4a.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg4a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+          "animation.horse.stand.leg4b.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4c.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.mane.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.muleearl.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.muleearl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.muleearr.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.muleearr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.neck.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddle.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddle.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddleb.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddleb.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlec.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlec.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlel.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlel2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthl.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthline.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthliner.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthr.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddler.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddler2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.taila.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.taila.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailb.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailb.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailc.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailc.rotation: unregistered: variable.stand_anim",
+          "animation.horse.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.walk.ear1.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.ear2.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.head.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.headsaddle.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.leg1a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+          "animation.horse.walk.leg1b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+          "animation.horse.walk.leg2b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg3b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg3b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg3c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg3c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg4b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg4c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.mane.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.muleearl.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.muleearr.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthl.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthr.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.taila.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.walk.tailb.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.walk.tailc.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.v2.baby_transform.body.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg1a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg1a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg2a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg2a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg3a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg3a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg4a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg4a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.mane.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.neck.position: unregistered: query.model_scale",
+          "animation.horse.v2.eat.mane.position: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.mane.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.neck.position: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v2.setup.body.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg1a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg2a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg3a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg4a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.mane.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.mane.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.neck.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.stand.bag1.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.bag2.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg1a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg2a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg3a.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg3a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg4a.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg4a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.mane.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.v2.stand.neck.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.v2.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.taila.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v2.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v2.walk.leg1a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v2.walk.leg2a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v2.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v2.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v3.baby_transform.body.position: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legbl.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legbr.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legfl.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legfr.scale: unregistered: query.model_scale",
+          "animation.horse.v3.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v3.look_at_player.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v3.rear.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legbl.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legbr.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legfl.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legfr.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.neck.rotation: unregistered: variable.head_x_rot, variable.stand_anim",
+          "animation.horse.v3.rear.tail.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.walk.bagl.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v3.walk.bagr.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v3.walk.legbl.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v3.walk.legbr.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v3.walk.legfl.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v3.walk.legfr.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim"
+        ]
+      }
+    },
+    "donkey": {
+      "id": "donkey",
+      "texture": "horse/donkey.png",
+      "geo_file": "horse_v3.geo.json",
+      "bones": 22,
+      "cubes": 23,
+      "anims": 20,
+      "tracks": 41,
+      "skipped_molang": {
+        "baby_transform": 38,
+        "eat": 24,
+        "look_at_player": 12,
+        "mouth": 3,
+        "setup": 12,
+        "stand": 67,
+        "walk": 37,
+        "v2.baby_transform": 12,
+        "v2.eat": 4,
+        "v2.setup": 11,
+        "v2.stand": 16,
+        "v2.walk": 6,
+        "v3.baby_transform": 6,
+        "v3.eat": 1,
+        "v3.look_at_player": 1,
+        "v3.rear": 7,
+        "v3.walk": 6
+      },
+      "molang": {
+        "expr_tracks": 309,
+        "skipped": 263,
+        "unsupported": [
+          "animation.horse.baby_transform.body.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear1.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear1.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.ear2.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.ear2.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.head.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.baby_transform.leg1a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg1c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg2c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg3c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4a.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4a.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4b.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4b.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4c.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.leg4c.scale: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.mane.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.muleearl.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.muleearr.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.neck.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.taila.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.tailb.position: unregistered: variable.baby_ratio",
+          "animation.horse.baby_transform.tailc.position: unregistered: variable.baby_ratio",
+          "animation.horse.eat.ear1.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear1.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear2.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.ear2.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.head.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.head.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.headsaddle.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.headsaddle.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.mane.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.mane.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearl.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearl.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearr.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.muleearr.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.neck.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthl.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthl.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthline.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthline.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthliner.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthliner.rotation: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthr.position: unregistered: variable.eat_anim",
+          "animation.horse.eat.saddlemouthr.rotation: unregistered: variable.eat_anim",
+          "animation.horse.look_at_player.ear1.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.ear2.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.head.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.headsaddle.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.mane.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.muleearl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.muleearr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.neck.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthl.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthline.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthliner.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.look_at_player.saddlemouthr.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.horse.mouth.lmouth.position: unregistered: variable.mouth_anim",
+          "animation.horse.mouth.lmouth.rotation: unregistered: variable.mouth_anim",
+          "animation.horse.mouth.umouth.rotation: unregistered: variable.mouth_anim",
+          "animation.horse.setup.ear1.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.ear2.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.leg1b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg1c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg2b.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg2c.position: unsupported: 非法名字 'variable.leg_back_origin.y'",
+          "animation.horse.setup.leg3b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg3c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg4b.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.leg4c.position: unsupported: 非法名字 'variable.leg_front_origin.y'",
+          "animation.horse.setup.MuleEarL.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.setup.MuleEarR.rotation: unsupported: 非法名字 'variable.head_rotation.x'",
+          "animation.horse.stand.bag1.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag1.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.bag2.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear1.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear1.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.ear2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.ear2.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.head.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.head.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.headsaddle.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.headsaddle.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.leg1a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1b.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1b.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1c.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg1c.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2b.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2b.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2c.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg2c.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg3a.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg3a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+          "animation.horse.stand.leg3b.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3c.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg3c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4a.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.leg4a.rotation: unregistered: variable.stand_anim, variable.leg_stand",
+          "animation.horse.stand.leg4b.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4b.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4c.position: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.leg4c.rotation: unregistered: variable.leg_stand, variable.stand_anim",
+          "animation.horse.stand.mane.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.muleearl.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.muleearl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.muleearr.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.muleearr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.neck.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddle.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddle.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddleb.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddleb.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlec.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlec.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlel.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlel2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthl.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthl.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthline.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthliner.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddlemouthr.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddlemouthr.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.stand.saddler.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.saddler2.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.taila.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.taila.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailb.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailb.rotation: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailc.position: unregistered: variable.stand_anim",
+          "animation.horse.stand.tailc.rotation: unregistered: variable.stand_anim",
+          "animation.horse.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.walk.ear1.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.ear2.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.head.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.headsaddle.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.leg1a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+          "animation.horse.walk.leg1b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+          "animation.horse.walk.leg1c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2a.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2b.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, query.modified_move_speed",
+          "animation.horse.walk.leg2b.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2c.position: unregistered: variable.leg_walk_factor, variable.baby_ratio, variable.leg_x_rot_anim, query.modified_move_speed",
+          "animation.horse.walk.leg2c.rotation: unregistered: variable.leg_walk_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg3b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg3b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg3c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg3c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4b.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg4b.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.leg4c.position: unregistered: variable.leg_x_rot_anim, variable.baby_ratio",
+          "animation.horse.walk.leg4c.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.walk.mane.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.muleearl.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.muleearr.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthl.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.saddlemouthr.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.walk.taila.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.walk.tailb.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.walk.tailc.rotation: unregistered: variable.walk_tail_angle",
+          "animation.horse.v2.baby_transform.body.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg1a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg1a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg2a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg2a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg3a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg3a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg4a.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.leg4a.scale: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.mane.position: unregistered: query.model_scale",
+          "animation.horse.v2.baby_transform.neck.position: unregistered: query.model_scale",
+          "animation.horse.v2.eat.mane.position: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.mane.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.neck.position: unregistered: variable.eat_anim",
+          "animation.horse.v2.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v2.setup.body.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg1a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg2a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg3a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.leg4a.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.mane.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.mane.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.neck.position: unregistered: variable.y_adjust",
+          "animation.horse.v2.setup.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.saddlemouthline.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.setup.saddlemouthliner.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v2.stand.bag1.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.bag2.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg1a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg2a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg3a.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg3a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg4a.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.leg4a.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.mane.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.mane.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.v2.stand.neck.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.neck.rotation: unregistered: variable.stand_anim, variable.head_x_rot, variable.base_head_angle",
+          "animation.horse.v2.stand.saddlemouthline.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.saddlemouthliner.position: unregistered: variable.stand_anim",
+          "animation.horse.v2.stand.taila.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v2.walk.bag1.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v2.walk.bag2.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v2.walk.leg1a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v2.walk.leg2a.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v2.walk.leg3a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v2.walk.leg4a.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v3.baby_transform.body.position: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.head.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legbl.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legbr.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legfl.scale: unregistered: query.model_scale",
+          "animation.horse.v3.baby_transform.legfr.scale: unregistered: query.model_scale",
+          "animation.horse.v3.eat.neck.rotation: unregistered: variable.eat_anim",
+          "animation.horse.v3.look_at_player.neck.rotation: unregistered: variable.head_x_rot",
+          "animation.horse.v3.rear.body.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legbl.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legbr.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legfl.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.legfr.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.rear.neck.rotation: unregistered: variable.head_x_rot, variable.stand_anim",
+          "animation.horse.v3.rear.tail.rotation: unregistered: variable.stand_anim",
+          "animation.horse.v3.walk.bagl.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v3.walk.bagr.rotation: unregistered: variable.leg_x_rot_anim",
+          "animation.horse.v3.walk.legbl.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v3.walk.legbr.rotation: unregistered: variable.leg_stand_factor, variable.stand_anim, query.modified_move_speed",
+          "animation.horse.v3.walk.legfl.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim",
+          "animation.horse.v3.walk.legfr.rotation: unregistered: variable.leg_x_rot_anim, variable.stand_anim"
+        ]
+      }
+    },
+    "frog": {
+      "id": "frog",
+      "texture": "frog/temperate_frog.png",
+      "geo_file": "frog.geo.json",
+      "bones": 12,
+      "cubes": 16,
+      "anims": 6,
+      "tracks": 23,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 0,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "bee": {
+      "id": "bee",
+      "texture": "bee/bee.png",
+      "geo_file": "bee.geo.json",
+      "bones": 7,
+      "cubes": 9,
+      "anims": 4,
+      "tracks": 9,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 3,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "cod": {
+      "id": "cod",
+      "texture": "fish/cod.png",
+      "geo_file": "cod.geo.json",
+      "bones": 6,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 3,
+        "swim": 3
+      },
+      "molang": {
+        "expr_tracks": 6,
+        "skipped": 6,
+        "unsupported": [
+          "animation.cod.flop.body.rotation: unregistered: variable.animationamountblend",
+          "animation.cod.flop.head.rotation: unregistered: variable.animationamountblend",
+          "animation.cod.flop.tailfin.rotation: unregistered: variable.animationamountblend",
+          "animation.cod.swim.body.rotation: unregistered: variable.animationamountblend",
+          "animation.cod.swim.head.rotation: unregistered: variable.animationamountblend",
+          "animation.cod.swim.tailfin.rotation: unregistered: variable.animationamountblend"
+        ]
+      }
+    },
+    "salmon": {
+      "id": "salmon",
+      "texture": "fish/salmon.png",
+      "geo_file": "salmon.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 3,
+        "swim": 3
+      },
+      "molang": {
+        "expr_tracks": 6,
+        "skipped": 6,
+        "unsupported": [
+          "animation.salmon.flop.body_back.rotation: unregistered: variable.animationamountblend",
+          "animation.salmon.flop.body_front.rotation: unregistered: variable.animationamountblend",
+          "animation.salmon.flop.tailfin.rotation: unregistered: variable.animationamountblend",
+          "animation.salmon.swim.body_back.rotation: unregistered: variable.animationamountblend",
+          "animation.salmon.swim.body_front.rotation: unregistered: variable.animationamountblend",
+          "animation.salmon.swim.tailfin.rotation: unregistered: variable.animationamountblend"
+        ]
+      }
+    },
+    "pufferfish": {
+      "id": "pufferfish",
+      "texture": "fish/pufferfish.png",
+      "geo_file": "pufferfish.geo.json",
+      "bones": 30,
+      "cubes": 32,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 2,
+        "swim": 1
+      },
+      "molang": {
+        "expr_tracks": 3,
+        "skipped": 3,
+        "unsupported": [
+          "animation.pufferfish.flop.body.rotation: unregistered: variable.zrot",
+          "animation.pufferfish.flop.tailfin.rotation: unregistered: variable.animationamountblend",
+          "animation.pufferfish.swim.tailfin.rotation: unregistered: variable.animationamountblend"
+        ]
+      }
+    },
+    "tropical_fish": {
+      "id": "tropical_fish",
+      "texture": "fish/tropical_a.png",
+      "geo_file": "tropical_fish.geo.json",
+      "bones": 4,
+      "cubes": 5,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "flop": 2,
+        "swim": 1
+      },
+      "molang": {
+        "expr_tracks": 3,
+        "skipped": 3,
+        "unsupported": [
+          "animation.tropicalfish.flop.body.rotation: unregistered: variable.animationamountblend",
+          "animation.tropicalfish.flop.tailfin.rotation: unregistered: variable.animationamountblend",
+          "animation.tropicalfish.swim.tailfin.rotation: unregistered: variable.animationamountblend"
+        ]
+      }
+    },
+    "squid": {
+      "id": "squid",
+      "texture": "squid/squid.png",
+      "geo_file": "squid.geo.json",
+      "bones": 9,
+      "cubes": 9,
+      "anims": 2,
+      "tracks": 1,
+      "skipped_molang": {
+        "move": 8,
+        "rotate": 1
+      },
+      "molang": {
+        "expr_tracks": 9,
+        "skipped": 9,
+        "unsupported": [
+          "animation.squid.move.tentacle1.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle2.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle3.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle4.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle5.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle6.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle7.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.move.tentacle8.rotation: unsupported: 非法名字 'variable.squid.tentacle_angle'",
+          "animation.squid.rotate.body.rotation: unparseable keyframes (非数值时间 / 非法结构 / 非有限数)"
+        ]
+      }
+    },
+    "dolphin": {
+      "id": "dolphin",
+      "texture": "dolphin.png",
+      "geo_file": "dolphin.geo.json",
+      "bones": 8,
+      "cubes": 8,
+      "anims": 1,
+      "tracks": 5,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 5,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "turtle": {
+      "id": "turtle",
+      "texture": "turtle/big_sea_turtle.png",
+      "geo_file": "turtle.geo.json",
+      "bones": 7,
+      "cubes": 8,
+      "anims": 4,
+      "tracks": 2,
+      "skipped_molang": {
+        "general": 2,
+        "ground_move": 4,
+        "move": 4,
+        "baby_move": 4
+      },
+      "molang": {
+        "expr_tracks": 28,
+        "skipped": 24,
+        "unsupported": [
+          "animation.turtle.general.body.position: unregistered: query.is_pregnant",
+          "animation.turtle.general.eggbelly.scale: unregistered: query.is_pregnant",
+          "animation.turtle.ground_move.leg0.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.backlegmultiplier, query.modified_move_speed",
+          "animation.turtle.ground_move.leg1.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.backlegmultiplier, query.modified_move_speed",
+          "animation.turtle.ground_move.leg2.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.frontlegmultiplier, query.is_laying_egg, query.modified_move_speed",
+          "animation.turtle.ground_move.leg3.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.frontlegmultiplier, query.is_laying_egg, query.modified_move_speed",
+          "animation.turtle.move.leg0.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.move.leg1.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.move.leg2.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.move.leg3.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.baby_move.leg0.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.baby_move.leg1.rotation: unregistered: query.modified_move_speed",
+          "animation.turtle.baby_move.leg2.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.backlegmultiplier, query.modified_move_speed",
+          "animation.turtle.baby_move.leg3.rotation: unregistered: variable.timemultiplier, variable.legspeedmultiplier, variable.backlegmultiplier, query.modified_move_speed"
+        ]
+      }
+    },
+    "axolotl": {
+      "id": "axolotl",
+      "texture": "axolotl/axolotl_lucy.png",
+      "geo_file": "axolotl.geo.json",
+      "bones": 11,
+      "cubes": 11,
+      "anims": 14,
+      "tracks": 124,
+      "skipped_molang": {
+        "swim_angle": 1
+      },
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 1,
+        "unsupported": [
+          "animation.axolotl.swim_angle.body.rotation: unregistered: variable.pitch"
+        ]
+      }
+    },
+    "villager": {
+      "id": "villager",
+      "texture": "villager/villager.png",
+      "geo_file": "villager_v2.geo.json",
+      "bones": 9,
+      "cubes": 11,
+      "anims": 6,
+      "tracks": 6,
+      "skipped_molang": {
+        "raise_arms": 1
+      },
+      "molang": {
+        "expr_tracks": 7,
+        "skipped": 1,
+        "unsupported": [
+          "animation.villager.raise_arms.arms.rotation: unregistered: variable.raise_arms"
+        ]
+      }
+    },
+    "iron_golem": {
+      "id": "iron_golem",
+      "texture": "iron_golem/iron_golem.png",
+      "geo_file": "iron_golem.geo.json",
+      "bones": 6,
+      "cubes": 8,
+      "anims": 6,
+      "tracks": 6,
+      "skipped_molang": {
+        "attack": 2,
+        "flower": 1,
+        "move": 2,
+        "walk": 4
+      },
+      "molang": {
+        "expr_tracks": 15,
+        "skipped": 9,
+        "unsupported": [
+          "animation.iron_golem.attack.arm0.rotation: unregistered: variable.attack_animation_tick, query.frame_alpha",
+          "animation.iron_golem.attack.arm1.rotation: unregistered: variable.attack_animation_tick, query.frame_alpha",
+          "animation.iron_golem.flower.arm0.rotation: unregistered: variable.offer_flower_tick",
+          "animation.iron_golem.move.arm0.rotation: unregistered: variable.modified_tcos0",
+          "animation.iron_golem.move.arm1.rotation: unregistered: variable.modified_tcos0",
+          "animation.iron_golem.walk.body.rotation: unregistered: variable.modified_tcos0",
+          "animation.iron_golem.walk.head.rotation: unregistered: variable.modified_tcos0",
+          "animation.iron_golem.walk.leg0.rotation: unregistered: variable.modified_tcos0",
+          "animation.iron_golem.walk.leg1.rotation: unregistered: variable.modified_tcos0"
+        ]
+      }
+    },
+    "cat": {
+      "id": "cat",
+      "texture": "cat/tabby.png",
+      "geo_file": "cat.geo.json",
+      "bones": 8,
+      "cubes": 11,
+      "anims": 10,
+      "tracks": 46,
+      "skipped_molang": {
+        "lie_down": 5,
+        "sneak": 5,
+        "baby_sneak": 5,
+        "sprint": 5,
+        "baby_sprint": 5,
+        "walk": 5,
+        "baby_walk": 5,
+        "baby_lie_down": 4
+      },
+      "molang": {
+        "expr_tracks": 39,
+        "skipped": 39,
+        "unsupported": [
+          "animation.cat.lie_down.body.position: unregistered: variable.liedownamount, variable.lieonplayer",
+          "animation.cat.lie_down.body.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.lie_down.head.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.lie_down.tail1.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.lie_down.tail2.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.sneak.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sneak.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sneak.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sneak.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sneak.tail2.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sneak.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sneak.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sneak.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sneak.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sneak.tail1.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sprint.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sprint.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sprint.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sprint.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.sprint.tail2.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sprint.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sprint.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sprint.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sprint.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_sprint.tail1.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.walk.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.walk.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.walk.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.walk.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.walk.tail2.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_walk.backlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_walk.backlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_walk.frontlegl.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_walk.frontlegr.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_walk.tail1.rotation: unregistered: query.modified_move_speed",
+          "animation.cat.baby_lie_down.body.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.baby_lie_down.body.position: unregistered: variable.liedownamount, variable.lieonplayer",
+          "animation.cat.baby_lie_down.head.rotation: unsupported: 函数 math.lerprotate 不在子集内",
+          "animation.cat.baby_lie_down.tail1.rotation: unsupported: 函数 math.lerprotate 不在子集内"
+        ]
+      }
+    },
+    "wandering_trader": {
+      "id": "wandering_trader",
+      "texture": "wandering_trader.png",
+      "geo_file": "villager_v2.geo.json",
+      "bones": 9,
+      "cubes": 11,
+      "anims": 6,
+      "tracks": 6,
+      "skipped_molang": {
+        "raise_arms": 1
+      },
+      "molang": {
+        "expr_tracks": 7,
+        "skipped": 1,
+        "unsupported": [
+          "animation.villager.raise_arms.arms.rotation: unregistered: variable.raise_arms"
+        ]
+      }
+    },
+    "pillager": {
+      "id": "pillager",
+      "texture": "illager/pillager.png",
+      "geo_file": "pillager.geo.json",
+      "bones": 7,
+      "cubes": 8,
+      "anims": 2,
+      "tracks": 3,
+      "skipped_molang": {
+        "crossbow.charge": 1
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 1,
+        "unsupported": [
+          "animation.pillager.crossbow.charge.leftarm.rotation: unregistered: variable.crossbow_charge"
+        ]
+      }
+    },
+    "minecart": {
+      "id": "minecart",
+      "texture": "minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 5,
+      "cubes": 5,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "ender_dragon": {
+      "id": "ender_dragon",
+      "texture": "enderdragon/dragon.png",
+      "geo_file": "ender_dragon.geo.json",
+      "bones": 21,
+      "cubes": 33,
+      "anims": 5,
+      "tracks": 0,
+      "skipped_molang": {
+        "setup": 2,
+        "jaw_movement": 1,
+        "neck_head_movement": 12,
+        "wings_limbs_movement": 16,
+        "tail_movement": 24
+      },
+      "molang": {
+        "expr_tracks": 55,
+        "skipped": 55,
+        "unsupported": [
+          "animation.ender_dragon.setup.root.position: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.setup.root.rotation: unregistered: variable.clamped_pitch",
+          "animation.ender_dragon.jaw_movement.jaw.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.ender_dragon.neck_head_movement.neck1.rotation: unregistered: variable.neck_1_rotation_x",
+          "animation.ender_dragon.neck_head_movement.neck1.position: unregistered: variable.neck_1_position_x",
+          "animation.ender_dragon.neck_head_movement.neck2.rotation: unregistered: variable.neck_2_rotation_x",
+          "animation.ender_dragon.neck_head_movement.neck2.position: unregistered: variable.neck_2_position_x",
+          "animation.ender_dragon.neck_head_movement.neck3.rotation: unregistered: variable.neck_3_rotation_x",
+          "animation.ender_dragon.neck_head_movement.neck3.position: unregistered: variable.neck_3_position_x",
+          "animation.ender_dragon.neck_head_movement.neck4.rotation: unregistered: variable.neck_4_rotation_x",
+          "animation.ender_dragon.neck_head_movement.neck4.position: unregistered: variable.neck_4_position_x",
+          "animation.ender_dragon.neck_head_movement.neck5.rotation: unregistered: variable.neck_5_rotation_x",
+          "animation.ender_dragon.neck_head_movement.neck5.position: unregistered: variable.neck_5_position_x",
+          "animation.ender_dragon.neck_head_movement.head.rotation: unregistered: variable.head_rotation_x",
+          "animation.ender_dragon.neck_head_movement.head.position: unregistered: variable.head_position_x",
+          "animation.ender_dragon.wings_limbs_movement.wing.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.ender_dragon.wings_limbs_movement.wingtip.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.ender_dragon.wings_limbs_movement.wing1.rotation: unsupported: 未知名字 'Math.cos'（仅 variable/query/context/math/this）",
+          "animation.ender_dragon.wings_limbs_movement.wingtip1.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.ender_dragon.wings_limbs_movement.rearleg.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.rearlegtip.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.rearfoot.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontleg.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontlegtip.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontfoot.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.rearleg1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.rearlegtip1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.rearfoot1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontleg1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontlegtip1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.wings_limbs_movement.frontfoot1.rotation: unregistered: variable.rotation_factor_translate",
+          "animation.ender_dragon.tail_movement.tail1.rotation: unregistered: variable.tail_1_rotation_x",
+          "animation.ender_dragon.tail_movement.tail1.position: unregistered: variable.tail_1_position_x",
+          "animation.ender_dragon.tail_movement.tail2.rotation: unregistered: variable.tail_2_rotation_x",
+          "animation.ender_dragon.tail_movement.tail2.position: unregistered: variable.tail_2_position_x",
+          "animation.ender_dragon.tail_movement.tail3.rotation: unregistered: variable.tail_3_rotation_x",
+          "animation.ender_dragon.tail_movement.tail3.position: unregistered: variable.tail_3_position_x",
+          "animation.ender_dragon.tail_movement.tail4.rotation: unregistered: variable.tail_4_rotation_x",
+          "animation.ender_dragon.tail_movement.tail4.position: unregistered: variable.tail_4_position_x",
+          "animation.ender_dragon.tail_movement.tail5.rotation: unregistered: variable.tail_5_rotation_x",
+          "animation.ender_dragon.tail_movement.tail5.position: unregistered: variable.tail_5_position_x",
+          "animation.ender_dragon.tail_movement.tail6.rotation: unregistered: variable.tail_6_rotation_x",
+          "animation.ender_dragon.tail_movement.tail6.position: unregistered: variable.tail_6_position_x",
+          "animation.ender_dragon.tail_movement.tail7.rotation: unregistered: variable.tail_7_rotation_x",
+          "animation.ender_dragon.tail_movement.tail7.position: unregistered: variable.tail_7_position_x",
+          "animation.ender_dragon.tail_movement.tail8.rotation: unregistered: variable.tail_8_rotation_x",
+          "animation.ender_dragon.tail_movement.tail8.position: unregistered: variable.tail_8_position_x",
+          "animation.ender_dragon.tail_movement.tail9.rotation: unregistered: variable.tail_9_rotation_x",
+          "animation.ender_dragon.tail_movement.tail9.position: unregistered: variable.tail_9_position_x",
+          "animation.ender_dragon.tail_movement.tail10.rotation: unregistered: variable.tail_10_rotation_x",
+          "animation.ender_dragon.tail_movement.tail10.position: unregistered: variable.tail_10_position_x",
+          "animation.ender_dragon.tail_movement.tail11.rotation: unregistered: variable.tail_11_rotation_x",
+          "animation.ender_dragon.tail_movement.tail11.position: unregistered: variable.tail_11_position_x",
+          "animation.ender_dragon.tail_movement.tail12.rotation: unregistered: variable.tail_12_rotation_x",
+          "animation.ender_dragon.tail_movement.tail12.position: unregistered: variable.tail_12_position_x"
+        ]
+      }
+    },
+    "ender_crystal": {
+      "id": "ender_crystal",
+      "texture": "end_crystal/end_crystal.png",
+      "geo_file": "ender_crystal.geo.json",
+      "bones": 4,
+      "cubes": 4,
+      "anims": 1,
+      "tracks": 2,
+      "skipped_molang": {
+        "move": 4
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.ender_crystal.move.outerglass.position: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.ender_crystal.move.outerglass.rotation: unregistered: variable.time_offset",
+          "animation.ender_crystal.move.innerglass.rotation: unregistered: variable.time_offset",
+          "animation.ender_crystal.move.crystal.rotation: unregistered: variable.time_offset"
+        ]
+      }
+    },
+    "wither": {
+      "id": "wither",
+      "texture": "wither/wither.png",
+      "geo_file": "wither_boss.geo.json",
+      "bones": 6,
+      "cubes": 9,
+      "anims": 3,
+      "tracks": 2,
+      "skipped_molang": {
+        "look_at_target": 3,
+        "move": 2
+      },
+      "molang": {
+        "expr_tracks": 6,
+        "skipped": 5,
+        "unsupported": [
+          "animation.wither_boss.look_at_target.head1.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.wither_boss.look_at_target.head2.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.wither_boss.look_at_target.head3.rotation: unsupported: 尾随 token '('（多语句 / 复合表达式不在子集内）",
+          "animation.wither_boss.move.upperbodypart2.rotation: unregistered: variable.upper_body_rotation",
+          "animation.wither_boss.move.upperbodypart3.rotation: unregistered: variable.body_base_rotation"
+        ]
+      }
+    },
+    "wither_skull": {
+      "id": "wither_skull",
+      "texture": "wither/wither.png",
+      "geo_file": "wither_skull.geo.json",
+      "bones": 1,
+      "cubes": 1,
+      "anims": 1,
+      "tracks": 1,
+      "skipped_molang": {},
+      "molang": {
+        "expr_tracks": 1,
+        "skipped": 0,
+        "unsupported": []
+      }
+    },
+    "chest_minecart": {
+      "id": "chest_minecart",
+      "texture": "chest_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "hopper_minecart": {
+      "id": "hopper_minecart",
+      "texture": "hopper_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 7,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "tnt_minecart": {
+      "id": "tnt_minecart",
+      "texture": "tnt_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    },
+    "furnace_minecart": {
+      "id": "furnace_minecart",
+      "texture": "furnace_minecart.png",
+      "geo_file": "minecart.geo.json",
+      "bones": 6,
+      "cubes": 6,
+      "anims": 2,
+      "tracks": 0,
+      "skipped_molang": {
+        "move": 2,
+        "move.v1.0": 2
+      },
+      "molang": {
+        "expr_tracks": 4,
+        "skipped": 4,
+        "unsupported": [
+          "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+          "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+          "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+        ]
+      }
+    }
+  },
+  "baked_at": "2026-12-20T11:35:04.309Z",
+  "molang": {
+    "expr_tracks": 20,
+    "skipped": 20,
+    "unsupported": [
+      "animation.minecart.move.bottom.position: unsupported: 非法名字 'variable.rail_offset.x'",
+      "animation.minecart.move.bottom.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）",
+      "animation.minecart.move.v1.0.root.position: unsupported: 非法名字 'variable.rail_offset.x'",
+      "animation.minecart.move.v1.0.root.rotation: unsupported: 未知名字 'Math.sin'（仅 variable/query/context/math/this）"
+    ]
+  }
+}

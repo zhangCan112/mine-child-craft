@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_player.gd" id="1_player"]
+[ext_resource type="Script" path="res://mc_engine/internal/crack_overlay.gd" id="2_crack"]
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+
+[node name="Crack" type="MeshInstance3D" parent="."]
+script = ExtResource("2_crack")

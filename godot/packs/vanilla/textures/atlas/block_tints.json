@@ -1,0 +1,112 @@
+{
+  "_meta": {
+    "source": "packs/vanilla/raw/models/block/*.json tintindex（沿 parent 链）；着色类表 tools/bake-block-atlas.mjs TINT_KIND",
+    "face_order": "+X -X +Y -Y +Z -Z",
+    "kind_int": {
+      "grass": 1,
+      "foliage": 2,
+      "water": 3
+    },
+    "kinds": {
+      "grass_block": "grass",
+      "oak_leaves": "foliage",
+      "water": "water",
+      "short_grass": "grass",
+      "birch_leaves": "foliage",
+      "spruce_leaves": "foliage",
+      "jungle_leaves": "foliage",
+      "acacia_leaves": "foliage",
+      "dark_oak_leaves": "foliage",
+      "tall_grass": "grass",
+      "vine": "foliage"
+    }
+  },
+  "minecraft:grass_block": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+  ],
+  "minecraft:oak_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:water": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "minecraft:short_grass": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "minecraft:birch_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:spruce_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:jungle_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:acacia_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:dark_oak_leaves": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "minecraft:tall_grass": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "minecraft:vine": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ]
+}

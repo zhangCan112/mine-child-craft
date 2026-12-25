@@ -1,0 +1,300 @@
+{
+  "id": "iron_golem",
+  "sample_rate": 20,
+  "animations": {
+    "attack": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "flower": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "move": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "move_to_target": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "arm0": {
+          "rot": [
+            [
+              43.3333,
+              0,
+              0
+            ]
+          ]
+        },
+        "arm1": {
+          "rot": [
+            [
+              -43.3333,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "walk": {
+      "length": 1,
+      "loop": true,
+      "tracks": {}
+    },
+    "walk_to_target": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "rot": [
+            [
+              0,
+              0,
+              -5.5
+            ]
+          ]
+        },
+        "head": {
+          "rot": [
+            [
+              0,
+              0,
+              -5.5
+            ]
+          ]
+        },
+        "leg0": {
+          "rot": [
+            [
+              40,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              -40,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "skipped_molang": {
+    "attack": 2,
+    "flower": 1,
+    "move": 2,
+    "walk": 4
+  },
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "attack": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "flower": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "move": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "move_to_target": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "walk": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "walk_to_target": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.iron_golem.attack.arm0.rotation: unregistered: variable.attack_animation_tick, query.frame_alpha",
+    "animation.iron_golem.attack.arm1.rotation: unregistered: variable.attack_animation_tick, query.frame_alpha",
+    "animation.iron_golem.flower.arm0.rotation: unregistered: variable.offer_flower_tick",
+    "animation.iron_golem.move.arm0.rotation: unregistered: variable.modified_tcos0",
+    "animation.iron_golem.move.arm1.rotation: unregistered: variable.modified_tcos0",
+    "animation.iron_golem.walk.body.rotation: unregistered: variable.modified_tcos0",
+    "animation.iron_golem.walk.head.rotation: unregistered: variable.modified_tcos0",
+    "animation.iron_golem.walk.leg0.rotation: unregistered: variable.modified_tcos0",
+    "animation.iron_golem.walk.leg1.rotation: unregistered: variable.modified_tcos0"
+  ],
+  "expr_tracks": 15,
+  "skipped_molang_total": 9,
+  "texture": "iron_golem/iron_golem.png"
+}

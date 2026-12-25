@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://packs/vanilla/font/mc_ascii.fnt" id="1_ascii"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_cjk.tres" id="2_cjk"]
+
+[resource]
+base_font = ExtResource("1_ascii")
+fallbacks = Array[ExtResource("2_cjk")]([ExtResource("2_cjk")])

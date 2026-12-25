@@ -1,0 +1,16 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "parrot",
+	"goals": [
+		{
+			"goal": "Float",
+			"priority": 1,
+			"params": {}
+		},
+		{
+			"goal": "Panic",
+			"priority": 1,
+			"params": {}
+		}
+	]
+}

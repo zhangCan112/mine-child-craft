@@ -1,0 +1,476 @@
+{
+  "id": "chicken",
+  "sample_rate": 20,
+  "animations": {
+    "general.v1.0": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "rot": [
+            [
+              90,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "baby_transform": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "head": {
+          "scale": [
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ],
+            [
+              2,
+              2,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    "general": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "move": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leg0": {
+          "rot": [
+            [
+              80,
+              0,
+              0
+            ],
+            [
+              79.9556,
+              0,
+              0
+            ],
+            [
+              79.8225,
+              0,
+              0
+            ],
+            [
+              79.6009,
+              0,
+              0
+            ],
+            [
+              79.291,
+              0,
+              0
+            ],
+            [
+              78.893,
+              0,
+              0
+            ],
+            [
+              78.4076,
+              0,
+              0
+            ],
+            [
+              77.8352,
+              0,
+              0
+            ],
+            [
+              77.1764,
+              0,
+              0
+            ],
+            [
+              76.432,
+              0,
+              0
+            ],
+            [
+              75.6028,
+              0,
+              0
+            ],
+            [
+              74.6897,
+              0,
+              0
+            ],
+            [
+              73.6937,
+              0,
+              0
+            ],
+            [
+              72.616,
+              0,
+              0
+            ],
+            [
+              71.4578,
+              0,
+              0
+            ],
+            [
+              70.2202,
+              0,
+              0
+            ],
+            [
+              68.9048,
+              0,
+              0
+            ],
+            [
+              67.5129,
+              0,
+              0
+            ],
+            [
+              66.0461,
+              0,
+              0
+            ],
+            [
+              64.5061,
+              0,
+              0
+            ]
+          ]
+        },
+        "leg1": {
+          "rot": [
+            [
+              -80,
+              0,
+              0
+            ],
+            [
+              -79.9556,
+              0,
+              0
+            ],
+            [
+              -79.8225,
+              0,
+              0
+            ],
+            [
+              -79.6009,
+              0,
+              0
+            ],
+            [
+              -79.291,
+              0,
+              0
+            ],
+            [
+              -78.893,
+              0,
+              0
+            ],
+            [
+              -78.4076,
+              0,
+              0
+            ],
+            [
+              -77.8352,
+              0,
+              0
+            ],
+            [
+              -77.1764,
+              0,
+              0
+            ],
+            [
+              -76.432,
+              0,
+              0
+            ],
+            [
+              -75.6028,
+              0,
+              0
+            ],
+            [
+              -74.6897,
+              0,
+              0
+            ],
+            [
+              -73.6937,
+              0,
+              0
+            ],
+            [
+              -72.616,
+              0,
+              0
+            ],
+            [
+              -71.4578,
+              0,
+              0
+            ],
+            [
+              -70.2202,
+              0,
+              0
+            ],
+            [
+              -68.9048,
+              0,
+              0
+            ],
+            [
+              -67.5129,
+              0,
+              0
+            ],
+            [
+              -66.0461,
+              0,
+              0
+            ],
+            [
+              -64.5061,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "skipped_molang": {
+    "general.v1.0": 2,
+    "general": 2
+  },
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "general.v1.0": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "general": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "move": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [
+    "animation.chicken.general.v1.0.wing0.rotation: unregistered: variable.wing_flap",
+    "animation.chicken.general.v1.0.wing1.rotation: unregistered: variable.wing_flap",
+    "animation.chicken.general.wing0.rotation: unregistered: variable.wing_flap",
+    "animation.chicken.general.wing1.rotation: unregistered: variable.wing_flap"
+  ],
+  "expr_tracks": 8,
+  "skipped_molang_total": 4,
+  "texture": "chicken.png"
+}

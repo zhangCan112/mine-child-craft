@@ -1,0 +1,441 @@
+{
+  "ambience.birds": "sounds/cc0/birds_chirp.wav",
+  "ambience.village": "sounds/cc0/market_ambience.ogg",
+  "close.glass": "sounds/synth/doors/glass_close.wav",
+  "close.metal": "sounds/synth/doors/metal_close.wav",
+  "close.stone": "sounds/synth/doors/stone_close.wav",
+  "close.wood": "sounds/synth/doors/wood_close.wav",
+  "dig.anvil": [
+    "sounds/synth/blocks/anvil_dig_a.wav",
+    "sounds/synth/blocks/anvil_dig_b.wav"
+  ],
+  "dig.bamboo": [
+    "sounds/synth/blocks/bamboo_dig_a.wav",
+    "sounds/synth/blocks/bamboo_dig_b.wav"
+  ],
+  "dig.deepslate": [
+    "sounds/synth/blocks/deepslate_dig_a.wav",
+    "sounds/synth/blocks/deepslate_dig_b.wav"
+  ],
+  "dig.glass": [
+    "sounds/synth/blocks/glass_dig_a.wav",
+    "sounds/synth/blocks/glass_dig_b.wav"
+  ],
+  "dig.grass": [
+    "sounds/synth/blocks/grass_dig_a.wav",
+    "sounds/synth/blocks/grass_dig_b.wav"
+  ],
+  "dig.gravel": [
+    "sounds/synth/blocks/gravel_dig_a.wav",
+    "sounds/synth/blocks/gravel_dig_b.wav"
+  ],
+  "dig.honey": [
+    "sounds/synth/blocks/honey_dig_a.wav",
+    "sounds/synth/blocks/honey_dig_b.wav"
+  ],
+  "dig.metal": [
+    "sounds/synth/blocks/metal_dig_a.wav",
+    "sounds/synth/blocks/metal_dig_b.wav"
+  ],
+  "dig.nether": [
+    "sounds/synth/blocks/nether_dig_a.wav",
+    "sounds/synth/blocks/nether_dig_b.wav"
+  ],
+  "dig.sand": [
+    "sounds/synth/blocks/sand_dig_a.wav",
+    "sounds/synth/blocks/sand_dig_b.wav"
+  ],
+  "dig.slime": [
+    "sounds/synth/blocks/slime_dig_a.wav",
+    "sounds/synth/blocks/slime_dig_b.wav"
+  ],
+  "dig.snow": [
+    "sounds/synth/blocks/snow_dig_a.wav",
+    "sounds/synth/blocks/snow_dig_b.wav"
+  ],
+  "dig.stone": [
+    "sounds/synth/blocks/stone_dig_a.wav",
+    "sounds/synth/blocks/stone_dig_b.wav"
+  ],
+  "dig.wood": [
+    "sounds/synth/blocks/wood_dig_a.wav",
+    "sounds/synth/blocks/wood_dig_b.wav"
+  ],
+  "dig.wool": [
+    "sounds/synth/blocks/wool_dig_a.wav",
+    "sounds/synth/blocks/wool_dig_b.wav"
+  ],
+  "entity.armadillo.ambient": "sounds/synth/mobs/armadillo_ambient.wav",
+  "entity.armadillo.death": "sounds/synth/mobs/armadillo_hurt.wav",
+  "entity.armadillo.hurt": "sounds/synth/mobs/armadillo_hurt.wav",
+  "entity.arrow.shoot": "sounds/cc0/knifeslice.wav",
+  "entity.axolotl.ambient": "sounds/synth/mobs/axolotl_ambient.wav",
+  "entity.axolotl.death": "sounds/synth/mobs/axolotl_hurt.wav",
+  "entity.axolotl.hurt": "sounds/synth/mobs/axolotl_hurt.wav",
+  "entity.bat.ambient": "sounds/synth/mobs/bat_ambient.wav",
+  "entity.bat.death": "sounds/synth/mobs/bat_hurt.wav",
+  "entity.bat.hurt": "sounds/synth/mobs/bat_hurt.wav",
+  "entity.bee.ambient": "sounds/synth/mobs/bee_ambient.wav",
+  "entity.bee.death": "sounds/synth/mobs/bee_hurt.wav",
+  "entity.bee.hurt": "sounds/synth/mobs/bee_hurt.wav",
+  "entity.bogged.ambient": "sounds/synth/mobs/skeleton_ambient.wav",
+  "entity.bogged.death": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.bogged.hurt": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.cat.ambient": "sounds/synth/mobs/cat_ambient.wav",
+  "entity.cat.death": "sounds/synth/mobs/cat_hurt.wav",
+  "entity.cat.hurt": "sounds/synth/mobs/cat_hurt.wav",
+  "entity.chicken.ambient": "sounds/synth/mobs/chicken_ambient.wav",
+  "entity.chicken.death": "sounds/synth/mobs/chicken_hurt.wav",
+  "entity.chicken.hurt": "sounds/synth/mobs/chicken_hurt.wav",
+  "entity.cod.ambient": "sounds/synth/mobs/cod_ambient.wav",
+  "entity.cod.death": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.cod.hurt": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.cow.ambient": "sounds/synth/mobs/cow_ambient.wav",
+  "entity.cow.death": "sounds/synth/mobs/cow_hurt.wav",
+  "entity.cow.hurt": "sounds/synth/mobs/cow_hurt.wav",
+  "entity.creaking.ambient": "sounds/synth/mobs/creaking_ambient.wav",
+  "entity.creaking.death": "sounds/synth/mobs/creaking_hurt.wav",
+  "entity.creaking.hurt": "sounds/synth/mobs/creaking_hurt.wav",
+  "entity.creeper.ambient": "sounds/synth/mobs/creeper_ambient.wav",
+  "entity.creeper.death": "sounds/synth/mobs/creeper_hurt.wav",
+  "entity.creeper.hurt": "sounds/synth/mobs/creeper_hurt.wav",
+  "entity.dolphin.ambient": "sounds/synth/mobs/dolphin_ambient.wav",
+  "entity.dolphin.death": "sounds/synth/mobs/dolphin_hurt.wav",
+  "entity.dolphin.hurt": "sounds/synth/mobs/dolphin_hurt.wav",
+  "entity.donkey.ambient": "sounds/synth/mobs/horse_ambient.wav",
+  "entity.donkey.death": "sounds/synth/mobs/horse_hurt.wav",
+  "entity.donkey.hurt": "sounds/synth/mobs/horse_hurt.wav",
+  "entity.drowned.ambient": "sounds/synth/mobs/zombie_ambient.wav",
+  "entity.drowned.death": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.drowned.hurt": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.enderman.ambient": "sounds/synth/mobs/enderman_ambient.wav",
+  "entity.enderman.death": "sounds/synth/mobs/enderman_hurt.wav",
+  "entity.enderman.hurt": "sounds/synth/mobs/enderman_hurt.wav",
+  "entity.experience_orb.pickup": [
+    "sounds/synth/ui/orb_a.wav",
+    "sounds/synth/ui/orb_b.wav"
+  ],
+  "entity.fox.ambient": "sounds/synth/mobs/fox_ambient.wav",
+  "entity.fox.death": "sounds/synth/mobs/fox_hurt.wav",
+  "entity.fox.hurt": "sounds/synth/mobs/fox_hurt.wav",
+  "entity.frog.ambient": "sounds/synth/mobs/frog_ambient.wav",
+  "entity.frog.death": "sounds/synth/mobs/frog_hurt.wav",
+  "entity.frog.hurt": "sounds/synth/mobs/frog_hurt.wav",
+  "entity.generic.death": "sounds/cc0/impactbell_heavy.wav",
+  "entity.generic.drink": [
+    "sounds/synth/eat/drink_a.wav",
+    "sounds/synth/eat/drink_b.wav"
+  ],
+  "entity.generic.eat": [
+    "sounds/cc0/impactsoft_medium.wav",
+    "sounds/synth/eat/bite_a.wav"
+  ],
+  "entity.generic.explode": "sounds/cc0/impactplate_heavy.wav",
+  "entity.generic.hurt": "sounds/cc0/impactsoft_heavy.wav",
+  "entity.generic.splash": "sounds/synth/water/splash_a.wav",
+  "entity.goat.ambient": "sounds/synth/mobs/goat_ambient.wav",
+  "entity.goat.death": "sounds/synth/mobs/goat_hurt.wav",
+  "entity.goat.hurt": "sounds/synth/mobs/goat_hurt.wav",
+  "entity.horse.ambient": "sounds/synth/mobs/horse_ambient.wav",
+  "entity.horse.death": "sounds/synth/mobs/horse_hurt.wav",
+  "entity.horse.hurt": "sounds/synth/mobs/horse_hurt.wav",
+  "entity.husk.ambient": "sounds/synth/mobs/zombie_ambient.wav",
+  "entity.husk.death": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.husk.hurt": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.iron_golem.ambient": "sounds/synth/mobs/iron_golem_ambient.wav",
+  "entity.iron_golem.death": "sounds/synth/mobs/iron_golem_hurt.wav",
+  "entity.iron_golem.hurt": "sounds/synth/mobs/iron_golem_hurt.wav",
+  "entity.item.break": "sounds/synth/combat/item_break.wav",
+  "entity.item.pickup": "sounds/cc0/handlecoins.wav",
+  "entity.llama.ambient": "sounds/synth/mobs/llama_ambient.wav",
+  "entity.llama.death": "sounds/synth/mobs/llama_hurt.wav",
+  "entity.llama.hurt": "sounds/synth/mobs/llama_hurt.wav",
+  "entity.mooshroom.ambient": "sounds/synth/mobs/cow_ambient.wav",
+  "entity.mooshroom.death": "sounds/synth/mobs/cow_hurt.wav",
+  "entity.mooshroom.hurt": "sounds/synth/mobs/cow_hurt.wav",
+  "entity.ocelot.ambient": "sounds/synth/mobs/cat_ambient.wav",
+  "entity.ocelot.death": "sounds/synth/mobs/cat_hurt.wav",
+  "entity.ocelot.hurt": "sounds/synth/mobs/cat_hurt.wav",
+  "entity.panda.ambient": "sounds/synth/mobs/panda_ambient.wav",
+  "entity.panda.death": "sounds/synth/mobs/panda_hurt.wav",
+  "entity.panda.hurt": "sounds/synth/mobs/panda_hurt.wav",
+  "entity.parrot.ambient": "sounds/cc0/birds_chirp.wav",
+  "entity.parrot.death": "sounds/cc0/birds_chirp.wav",
+  "entity.parrot.hurt": "sounds/cc0/birds_chirp.wav",
+  "entity.phantom.ambient": "sounds/synth/mobs/phantom_ambient.wav",
+  "entity.phantom.death": "sounds/synth/mobs/phantom_hurt.wav",
+  "entity.phantom.hurt": "sounds/synth/mobs/phantom_hurt.wav",
+  "entity.pig.ambient": "sounds/synth/mobs/pig_ambient.wav",
+  "entity.pig.death": "sounds/synth/mobs/pig_hurt.wav",
+  "entity.pig.hurt": "sounds/synth/mobs/pig_hurt.wav",
+  "entity.pillager.ambient": "sounds/synth/mobs/pillager_ambient.wav",
+  "entity.pillager.death": "sounds/synth/mobs/pillager_hurt.wav",
+  "entity.pillager.hurt": "sounds/synth/mobs/pillager_hurt.wav",
+  "entity.player.attack": "sounds/cc0/impactpunch_medium.wav",
+  "entity.player.attack_crit": "sounds/synth/combat/crit_hit.wav",
+  "entity.player.burp": "sounds/synth/eat/burp.wav",
+  "entity.player.death": "sounds/cc0/impactbell_heavy.wav",
+  "entity.player.hurt": "sounds/cc0/impactsoft_heavy.wav",
+  "entity.player.levelup": "sounds/synth/ui/levelup.wav",
+  "entity.player.splash": [
+    "sounds/synth/water/splash_a.wav",
+    "sounds/synth/water/splash_b.wav"
+  ],
+  "entity.player.swim": [
+    "sounds/synth/water/swim_a.wav",
+    "sounds/synth/water/swim_b.wav"
+  ],
+  "entity.polar_bear.ambient": "sounds/synth/mobs/polar_bear_ambient.wav",
+  "entity.polar_bear.death": "sounds/synth/mobs/polar_bear_hurt.wav",
+  "entity.polar_bear.hurt": "sounds/synth/mobs/polar_bear_hurt.wav",
+  "entity.pufferfish.ambient": "sounds/synth/mobs/cod_ambient.wav",
+  "entity.pufferfish.death": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.pufferfish.hurt": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.rabbit.ambient": "sounds/synth/mobs/rabbit_ambient.wav",
+  "entity.rabbit.death": "sounds/synth/mobs/rabbit_hurt.wav",
+  "entity.rabbit.hurt": "sounds/synth/mobs/rabbit_hurt.wav",
+  "entity.salmon.ambient": "sounds/synth/mobs/cod_ambient.wav",
+  "entity.salmon.death": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.salmon.hurt": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.sheep.ambient": "sounds/synth/mobs/sheep_ambient.wav",
+  "entity.sheep.death": "sounds/synth/mobs/sheep_hurt.wav",
+  "entity.sheep.hurt": "sounds/synth/mobs/sheep_hurt.wav",
+  "entity.skeleton.ambient": "sounds/synth/mobs/skeleton_ambient.wav",
+  "entity.skeleton.death": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.skeleton.hurt": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.slime.ambient": "sounds/synth/mobs/slime_ambient.wav",
+  "entity.slime.death": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.slime.hurt": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.slime_medium.ambient": "sounds/synth/mobs/slime_ambient.wav",
+  "entity.slime_medium.death": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.slime_medium.hurt": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.slime_small.ambient": "sounds/synth/mobs/slime_ambient.wav",
+  "entity.slime_small.death": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.slime_small.hurt": "sounds/synth/mobs/slime_hurt.wav",
+  "entity.spider.ambient": "sounds/synth/mobs/spider_ambient.wav",
+  "entity.spider.death": "sounds/synth/mobs/spider_hurt.wav",
+  "entity.spider.hurt": "sounds/synth/mobs/spider_hurt.wav",
+  "entity.stray.ambient": "sounds/synth/mobs/skeleton_ambient.wav",
+  "entity.stray.death": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.stray.hurt": "sounds/synth/mobs/skeleton_hurt.wav",
+  "entity.tropical_fish.ambient": "sounds/synth/mobs/cod_ambient.wav",
+  "entity.tropical_fish.death": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.tropical_fish.hurt": "sounds/synth/mobs/cod_hurt.wav",
+  "entity.turtle.ambient": "sounds/synth/mobs/turtle_ambient.wav",
+  "entity.turtle.death": "sounds/synth/mobs/turtle_hurt.wav",
+  "entity.turtle.hurt": "sounds/synth/mobs/turtle_hurt.wav",
+  "entity.villager.ambient": "sounds/synth/mobs/villager_ambient.wav",
+  "entity.villager.death": "sounds/synth/mobs/villager_hurt.wav",
+  "entity.villager.hurt": "sounds/synth/mobs/villager_hurt.wav",
+  "entity.wandering_trader.ambient": "sounds/synth/mobs/villager_ambient.wav",
+  "entity.wandering_trader.death": "sounds/synth/mobs/villager_hurt.wav",
+  "entity.wandering_trader.hurt": "sounds/synth/mobs/villager_hurt.wav",
+  "entity.witch.ambient": "sounds/synth/mobs/witch_ambient.wav",
+  "entity.witch.death": "sounds/synth/mobs/witch_hurt.wav",
+  "entity.witch.hurt": "sounds/synth/mobs/witch_hurt.wav",
+  "entity.wolf.ambient": "sounds/synth/mobs/wolf_ambient.wav",
+  "entity.wolf.death": "sounds/synth/mobs/wolf_hurt.wav",
+  "entity.wolf.hurt": "sounds/synth/mobs/wolf_hurt.wav",
+  "entity.zombie.ambient": "sounds/synth/mobs/zombie_ambient.wav",
+  "entity.zombie.death": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.zombie.hurt": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.zombie_villager.ambient": "sounds/synth/mobs/zombie_ambient.wav",
+  "entity.zombie_villager.death": "sounds/synth/mobs/zombie_hurt.wav",
+  "entity.zombie_villager.hurt": "sounds/synth/mobs/zombie_hurt.wav",
+  "hit.anvil": "sounds/synth/blocks/anvil_hit.wav",
+  "hit.bamboo": "sounds/synth/blocks/bamboo_hit.wav",
+  "hit.deepslate": "sounds/synth/blocks/deepslate_hit.wav",
+  "hit.glass": "sounds/synth/blocks/glass_hit.wav",
+  "hit.grass": "sounds/synth/blocks/grass_hit.wav",
+  "hit.gravel": "sounds/synth/blocks/gravel_hit.wav",
+  "hit.honey": "sounds/synth/blocks/honey_hit.wav",
+  "hit.metal": "sounds/synth/blocks/metal_hit.wav",
+  "hit.nether": "sounds/synth/blocks/nether_hit.wav",
+  "hit.sand": "sounds/synth/blocks/sand_hit.wav",
+  "hit.slime": "sounds/synth/blocks/slime_hit.wav",
+  "hit.snow": "sounds/synth/blocks/snow_hit.wav",
+  "hit.stone": "sounds/synth/blocks/stone_hit.wav",
+  "hit.wood": "sounds/synth/blocks/wood_hit.wav",
+  "hit.wool": "sounds/synth/blocks/wool_hit.wav",
+  "item.bow.draw": "sounds/synth/combat/bow_draw.wav",
+  "item.shield.block": "sounds/synth/combat/shield_block.wav",
+  "music.battle": [
+    "sounds/bgm/8bit-battle.ogg",
+    "sounds/bgm/rpg-battle.ogg"
+  ],
+  "music.calm": [
+    "sounds/bgm/infinite-world.ogg",
+    "sounds/bgm/calm-piano.ogg"
+  ],
+  "music.day": [
+    "sounds/bgm/calm-piano.ogg",
+    "sounds/bgm/infinite-world.ogg",
+    "sounds/bgm/flowerbed-fields.ogg",
+    "sounds/bgm/going-up.ogg"
+  ],
+  "music.nether": "sounds/bgm/seeing-pool.ogg",
+  "music.night": "sounds/bgm/morning-sky.ogg",
+  "note.banjo": "sounds/synth/notes/banjo.wav",
+  "note.basedrum": "sounds/synth/notes/basedrum.wav",
+  "note.bass": "sounds/synth/notes/bass.wav",
+  "note.bell": "sounds/synth/notes/bell.wav",
+  "note.cow_bell": "sounds/synth/notes/cow_bell.wav",
+  "note.didgeridoo": "sounds/synth/notes/didgeridoo.wav",
+  "note.flute": "sounds/synth/notes/flute.wav",
+  "note.guitar": "sounds/synth/notes/guitar.wav",
+  "note.harp": "sounds/synth/notes/harp.wav",
+  "note.hat": "sounds/synth/notes/hat.wav",
+  "note.iron_xylophone": "sounds/synth/notes/iron_xylophone.wav",
+  "note.pling": "sounds/synth/notes/pling.wav",
+  "note.snare": "sounds/synth/notes/snare.wav",
+  "open.glass": "sounds/synth/doors/glass_open.wav",
+  "open.metal": "sounds/synth/doors/metal_open.wav",
+  "open.stone": "sounds/synth/doors/stone_open.wav",
+  "open.wood": "sounds/synth/doors/wood_open.wav",
+  "place.anvil": [
+    "sounds/synth/blocks/anvil_dig_a.wav",
+    "sounds/synth/blocks/anvil_dig_b.wav"
+  ],
+  "place.bamboo": [
+    "sounds/synth/blocks/bamboo_dig_a.wav",
+    "sounds/synth/blocks/bamboo_dig_b.wav"
+  ],
+  "place.deepslate": [
+    "sounds/synth/blocks/deepslate_dig_a.wav",
+    "sounds/synth/blocks/deepslate_dig_b.wav"
+  ],
+  "place.glass": [
+    "sounds/synth/blocks/glass_dig_a.wav",
+    "sounds/synth/blocks/glass_dig_b.wav"
+  ],
+  "place.grass": [
+    "sounds/synth/blocks/grass_dig_a.wav",
+    "sounds/synth/blocks/grass_dig_b.wav"
+  ],
+  "place.gravel": [
+    "sounds/synth/blocks/gravel_dig_a.wav",
+    "sounds/synth/blocks/gravel_dig_b.wav"
+  ],
+  "place.honey": [
+    "sounds/synth/blocks/honey_dig_a.wav",
+    "sounds/synth/blocks/honey_dig_b.wav"
+  ],
+  "place.metal": [
+    "sounds/synth/blocks/metal_dig_a.wav",
+    "sounds/synth/blocks/metal_dig_b.wav"
+  ],
+  "place.nether": [
+    "sounds/synth/blocks/nether_dig_a.wav",
+    "sounds/synth/blocks/nether_dig_b.wav"
+  ],
+  "place.sand": [
+    "sounds/synth/blocks/sand_dig_a.wav",
+    "sounds/synth/blocks/sand_dig_b.wav"
+  ],
+  "place.slime": [
+    "sounds/synth/blocks/slime_dig_a.wav",
+    "sounds/synth/blocks/slime_dig_b.wav"
+  ],
+  "place.snow": [
+    "sounds/synth/blocks/snow_dig_a.wav",
+    "sounds/synth/blocks/snow_dig_b.wav"
+  ],
+  "place.stone": [
+    "sounds/synth/blocks/stone_dig_a.wav",
+    "sounds/synth/blocks/stone_dig_b.wav"
+  ],
+  "place.wood": [
+    "sounds/synth/blocks/wood_dig_a.wav",
+    "sounds/synth/blocks/wood_dig_b.wav"
+  ],
+  "place.wool": [
+    "sounds/synth/blocks/wool_dig_a.wav",
+    "sounds/synth/blocks/wool_dig_b.wav"
+  ],
+  "step.anvil": [
+    "sounds/synth/blocks/anvil_step_a.wav",
+    "sounds/synth/blocks/anvil_step_b.wav",
+    "sounds/synth/blocks/anvil_step_c.wav"
+  ],
+  "step.bamboo": [
+    "sounds/synth/blocks/bamboo_step_a.wav",
+    "sounds/synth/blocks/bamboo_step_b.wav",
+    "sounds/synth/blocks/bamboo_step_c.wav"
+  ],
+  "step.deepslate": [
+    "sounds/synth/blocks/deepslate_step_a.wav",
+    "sounds/synth/blocks/deepslate_step_b.wav",
+    "sounds/synth/blocks/deepslate_step_c.wav"
+  ],
+  "step.glass": [
+    "sounds/synth/blocks/glass_step_a.wav",
+    "sounds/synth/blocks/glass_step_b.wav",
+    "sounds/synth/blocks/glass_step_c.wav"
+  ],
+  "step.grass": [
+    "sounds/synth/blocks/grass_step_a.wav",
+    "sounds/synth/blocks/grass_step_b.wav",
+    "sounds/synth/blocks/grass_step_c.wav"
+  ],
+  "step.gravel": [
+    "sounds/synth/blocks/gravel_step_a.wav",
+    "sounds/synth/blocks/gravel_step_b.wav",
+    "sounds/synth/blocks/gravel_step_c.wav"
+  ],
+  "step.honey": [
+    "sounds/synth/blocks/honey_step_a.wav",
+    "sounds/synth/blocks/honey_step_b.wav",
+    "sounds/synth/blocks/honey_step_c.wav"
+  ],
+  "step.metal": [
+    "sounds/synth/blocks/metal_step_a.wav",
+    "sounds/synth/blocks/metal_step_b.wav",
+    "sounds/synth/blocks/metal_step_c.wav"
+  ],
+  "step.nether": [
+    "sounds/synth/blocks/nether_step_a.wav",
+    "sounds/synth/blocks/nether_step_b.wav",
+    "sounds/synth/blocks/nether_step_c.wav"
+  ],
+  "step.sand": [
+    "sounds/synth/blocks/sand_step_a.wav",
+    "sounds/synth/blocks/sand_step_b.wav",
+    "sounds/synth/blocks/sand_step_c.wav"
+  ],
+  "step.slime": [
+    "sounds/synth/blocks/slime_step_a.wav",
+    "sounds/synth/blocks/slime_step_b.wav",
+    "sounds/synth/blocks/slime_step_c.wav"
+  ],
+  "step.snow": [
+    "sounds/synth/blocks/snow_step_a.wav",
+    "sounds/synth/blocks/snow_step_b.wav",
+    "sounds/synth/blocks/snow_step_c.wav"
+  ],
+  "step.stone": [
+    "sounds/synth/blocks/stone_step_a.wav",
+    "sounds/synth/blocks/stone_step_b.wav",
+    "sounds/synth/blocks/stone_step_c.wav"
+  ],
+  "step.wood": [
+    "sounds/synth/blocks/wood_step_a.wav",
+    "sounds/synth/blocks/wood_step_b.wav",
+    "sounds/synth/blocks/wood_step_c.wav"
+  ],
+  "step.wool": [
+    "sounds/synth/blocks/wool_step_a.wav",
+    "sounds/synth/blocks/wool_step_b.wav",
+    "sounds/synth/blocks/wool_step_c.wav"
+  ],
+  "ui.advancement": "sounds/cc0/jingles_hit00.wav",
+  "ui.chest.close": "sounds/synth/ui/chest_close.wav",
+  "ui.chest.open": "sounds/synth/ui/chest_open.wav",
+  "ui.click": "sounds/cc0/metalclick.wav",
+  "ui.generic.close": "sounds/synth/ui/screen_close.wav",
+  "ui.generic.open": "sounds/synth/ui/screen_open.wav",
+  "weather.rain": "sounds/ambience/rain.ogg",
+  "weather.thunder": [
+    "sounds/ambience/thunder_a.ogg",
+    "sounds/ambience/thunder_b.ogg"
+  ]
+}

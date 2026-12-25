@@ -1,0 +1,33 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/hopper_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/container/hopper.png" id="2_tex"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="3_font"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_text.tres" id="4_text"]
+
+[sub_resource type="StyleBoxTexture" id="sbt_hop"]
+texture = ExtResource("2_tex")
+region_rect = Rect2(0, 0, 176, 133)
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("4_text")
+font_size = 12
+font_color = Color(0.247059, 0.247059, 0.247059, 1)
+
+[node name="Hopper" instance=ExtResource("1_base")]
+
+[node name="Panel" parent="."]
+theme_override_styles/panel = SubResource("sbt_hop")
+
+[node name="Main" parent="."]
+show_backgrounds = false
+
+[node name="PlayerMain" parent="."]
+show_backgrounds = false
+
+[node name="Hotbar" parent="."]
+show_backgrounds = false
+
+[node name="Title" parent="."]
+text = "漏斗"
+label_settings = SubResource("ls_title")

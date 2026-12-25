@@ -1,0 +1,251 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/internal/hud/touch/touch_controls.gd" id="1_scr"]
+
+[sub_resource type="StyleBoxFlat" id="sb_btn"]
+bg_color = Color(0.5, 0.5, 0.5, 0.5)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="sb_dpad"]
+bg_color = Color(0.25, 0.25, 0.25, 0.5)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="TouchControls" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_scr")
+
+[node name="Dpad" type="Control" parent="."]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Up" type="TextureButton" parent="Dpad"]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Dpad/Up"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_dpad")
+
+[node name="Symbol" type="Label" parent="Dpad/Up/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "^"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Down" type="TextureButton" parent="Dpad"]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Dpad/Down"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_dpad")
+
+[node name="Symbol" type="Label" parent="Dpad/Down/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "v"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Left" type="TextureButton" parent="Dpad"]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Dpad/Left"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_dpad")
+
+[node name="Symbol" type="Label" parent="Dpad/Left/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "<"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Right" type="TextureButton" parent="Dpad"]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Dpad/Right"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_dpad")
+
+[node name="Symbol" type="Label" parent="Dpad/Right/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Jump" type="TextureButton" parent="."]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Jump"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_btn")
+
+[node name="Symbol" type="Label" parent="Jump/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+text = "JUMP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Sneak" type="TextureButton" parent="."]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Sneak"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_btn")
+
+[node name="Symbol" type="Label" parent="Sneak/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+text = "SNEAK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Inv" type="TextureButton" parent="."]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Inv"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_btn")
+
+[node name="Symbol" type="Label" parent="Inv/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+text = "INV"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Pause" type="TextureButton" parent="."]
+layout_mode = 0
+ignore_texture_size = true
+
+[node name="Panel" type="Panel" parent="Pause"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("sb_btn")
+
+[node name="Symbol" type="Label" parent="Pause/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "II"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionBar" type="Control" parent="."]
+layout_mode = 0
+mouse_filter = 2

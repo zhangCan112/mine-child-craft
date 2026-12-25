@@ -1,0 +1,68 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_lightning_outer"]
+albedo_color = Color(0.65, 0.85, 1, 0.55)
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_lightning_inner"]
+albedo_color = Color(1, 1, 1, 0.95)
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_lightning_outer"]
+material = SubResource("Mat_lightning_outer")
+size = Vector3(0.14, 16, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lightning_inner"]
+material = SubResource("Mat_lightning_inner")
+size = Vector3(0.06, 16, 0.06)
+
+[node name="visual" type="Node3D"]
+
+[node name="outer0" type="MeshInstance3D" parent="."]
+position = Vector3(0.05, 8, 0.03)
+rotation = Vector3(0, 0, 0.045)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_outer")
+
+[node name="outer1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.07, 8, 0.06)
+rotation = Vector3(0, 0, -0.05)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_outer")
+
+[node name="outer2" type="MeshInstance3D" parent="."]
+position = Vector3(0.03, 8, -0.07)
+rotation = Vector3(0.05, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_outer")
+
+[node name="outer3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.03, 8, -0.02)
+rotation = Vector3(-0.045, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_outer")
+
+[node name="inner0" type="MeshInstance3D" parent="."]
+position = Vector3(0.02, 8, 0.01)
+rotation = Vector3(0, 0, 0.03)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_inner")
+
+[node name="inner1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.03, 8, 0.04)
+rotation = Vector3(0, 0, -0.035)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_inner")
+
+[node name="inner2" type="MeshInstance3D" parent="."]
+position = Vector3(0.01, 8, -0.04)
+rotation = Vector3(0.03, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_inner")
+
+[node name="inner3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 8, 0)
+rotation = Vector3(-0.025, 0, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lightning_inner")

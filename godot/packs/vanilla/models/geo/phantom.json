@@ -1,0 +1,353 @@
+{
+  "id": "phantom",
+  "texture": [
+    64,
+    64
+  ],
+  "visible_bounds": [
+    0,
+    0,
+    0
+  ],
+  "bones": [
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -3,
+            3,
+            -8
+          ],
+          "size": [
+            5,
+            3,
+            9
+          ],
+          "uv": {
+            "box": [
+              0,
+              8,
+              5,
+              3,
+              9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wing0",
+      "parent": "body",
+      "pivot": [
+        2,
+        6,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        5.7
+      ],
+      "cubes": [
+        {
+          "origin": [
+            2,
+            4,
+            -8
+          ],
+          "size": [
+            6,
+            2,
+            9
+          ],
+          "uv": {
+            "box": [
+              23,
+              12,
+              6,
+              2,
+              9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wingtip0",
+      "parent": "wing0",
+      "pivot": [
+        8,
+        6,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        5.7
+      ],
+      "cubes": [
+        {
+          "origin": [
+            8,
+            5,
+            -8
+          ],
+          "size": [
+            13,
+            1,
+            9
+          ],
+          "uv": {
+            "box": [
+              16,
+              24,
+              13,
+              1,
+              9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "wing1",
+      "parent": "body",
+      "pivot": [
+        -3,
+        6,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        -5.7
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -9,
+            4,
+            -8
+          ],
+          "size": [
+            6,
+            2,
+            9
+          ],
+          "uv": {
+            "box": [
+              23,
+              12,
+              6,
+              2,
+              9
+            ]
+          },
+          "mirror_uv": true
+        }
+      ]
+    },
+    {
+      "name": "wingtip1",
+      "parent": "wing1",
+      "pivot": [
+        -9,
+        4,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        -5.7
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -22,
+            5,
+            -8
+          ],
+          "size": [
+            13,
+            1,
+            9
+          ],
+          "uv": {
+            "box": [
+              16,
+              24,
+              13,
+              1,
+              9
+            ]
+          },
+          "mirror_uv": true
+        }
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "body",
+      "pivot": [
+        0,
+        3,
+        -7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        11.5,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -4,
+            2,
+            -12
+          ],
+          "size": [
+            7,
+            3,
+            5
+          ],
+          "uv": {
+            "box": [
+              0,
+              0,
+              7,
+              3,
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tail",
+      "parent": "body",
+      "pivot": [
+        0,
+        6,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -2,
+            4,
+            1
+          ],
+          "size": [
+            3,
+            2,
+            6
+          ],
+          "uv": {
+            "box": [
+              3,
+              20,
+              3,
+              2,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tailtip",
+      "parent": "tail",
+      "pivot": [
+        0,
+        5.5,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bind_pose_rotation": [
+        0,
+        0,
+        0
+      ],
+      "cubes": [
+        {
+          "origin": [
+            -1,
+            4.5,
+            7
+          ],
+          "size": [
+            1,
+            1,
+            6
+          ],
+          "uv": {
+            "box": [
+              4,
+              29,
+              1,
+              1,
+              6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "filtered_never_render": [],
+  "emissive_texture": "res://packs/vanilla/textures/entity/phantom_eyes.png"
+}

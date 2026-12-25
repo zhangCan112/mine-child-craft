@@ -1,0 +1,81 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/trade_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_background.png" id="3_xp_bg"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/hud/experience_bar_progress.png" id="4_xp_fg"]
+
+[sub_resource type="StyleBoxFlat" id="sb_panel"]
+bg_color = Color(0.1, 0.1, 0.12, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("2_font")
+font_size = 10
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Trade" instance=ExtResource("1_base")]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 296.0
+offset_bottom = 192.0
+
+[node name="Panel" parent="."]
+offset_right = 272.0
+offset_bottom = 168.0
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="Title" parent="."]
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 160.0
+offset_bottom = 16.0
+text = "交易"
+label_settings = SubResource("ls_title")
+
+[node name="LevelBarBg" parent="."]
+offset_left = 168.0
+offset_top = 5.0
+offset_right = 268.0
+offset_bottom = 10.0
+texture = ExtResource("3_xp_bg")
+
+[node name="LevelBarFg" parent="."]
+offset_left = 168.0
+offset_top = 5.0
+offset_right = 268.0
+offset_bottom = 10.0
+texture = ExtResource("4_xp_fg")
+
+[node name="Offers" parent="."]
+offset_left = 4.0
+offset_top = 20.0
+offset_right = 160.0
+offset_bottom = 116.0
+theme_override_constants/separation = 0
+
+[node name="Status" parent="."]
+offset_left = 4.0
+offset_top = 118.0
+offset_right = 268.0
+offset_bottom = 134.0
+label_settings = SubResource("ls_title")
+
+[node name="OfferProto" parent="."]
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+
+[node name="Main" parent="."]
+visible = false
+cell_size = Vector2(28, 28)
+
+[node name="Hotbar" parent="."]
+offset_left = 4.0
+offset_top = 138.0
+offset_right = 268.0
+offset_bottom = 166.0
+cell_size = Vector2(28, 28)

@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/death_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_text.tres" id="2_text"]
+
+[node name="Death" instance=ExtResource("1_base")]
+
+[node name="Title" parent="."]
+offset_left = -120.0
+offset_top = -95.0
+offset_right = 120.0
+offset_bottom = -72.0
+theme_override_font_sizes/font_size = 16
+vertical_alignment = 1
+
+[node name="Cause" parent="."]
+offset_left = -120.0
+offset_top = -70.0
+offset_right = 120.0
+offset_bottom = -54.0
+theme_override_fonts/font = ExtResource("2_text")
+theme_override_font_sizes/font_size = 12
+vertical_alignment = 1
+
+[node name="Score" parent="."]
+offset_left = -120.0
+offset_top = -52.0
+offset_right = 120.0
+offset_bottom = -29.0
+vertical_alignment = 1
+
+[node name="BtnRespawn" parent="."]
+custom_minimum_size = Vector2(240, 48)
+offset_left = -120.0
+offset_top = -28.0
+offset_right = 120.0
+offset_bottom = 20.0
+
+[node name="BtnQuit" parent="."]
+custom_minimum_size = Vector2(240, 48)
+offset_left = -120.0
+offset_top = 21.0
+offset_right = 120.0
+offset_bottom = 69.0

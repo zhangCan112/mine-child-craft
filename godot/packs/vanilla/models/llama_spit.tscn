@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_llama_spit"]
+albedo_color = Color(0.95, 0.96, 0.92, 1)
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_llama_spit_a"]
+size = Vector3(0.14, 0.12, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_llama_spit_b"]
+size = Vector3(0.08, 0.08, 0.08)
+
+[node name="visual" type="Node3D"]
+
+[node name="blob_a" type="MeshInstance3D" parent="."]
+material_override = SubResource("Mat_llama_spit")
+mesh = SubResource("BoxMesh_llama_spit_a")
+
+[node name="blob_b" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 0.05, -0.03)
+material_override = SubResource("Mat_llama_spit")
+mesh = SubResource("BoxMesh_llama_spit_b")

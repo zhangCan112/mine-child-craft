@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/float.gd" id="2_float"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/cat_behavior.gd" id="3_cat"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/panic.gd" id="4_panic"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/tempt.gd" id="5_tempt"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/breed.gd" id="6_breed"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/follow_owner.gd" id="7_follow"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_stroll.gd" id="8_stroll"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/look_at_player.gd" id="9_look"]
+[ext_resource type="Script" path="res://packs/vanilla/goals/random_look_around.gd" id="10_rla"]
+[ext_resource type="PackedScene" path="res://packs/vanilla/models/cat.tscn" id="11_vis"]
+
+[sub_resource type="Resource" id="Resource_float"]
+script = ExtResource("2_float")
+
+[sub_resource type="Resource" id="Resource_cat"]
+script = ExtResource("3_cat")
+
+[sub_resource type="Resource" id="Resource_panic"]
+script = ExtResource("4_panic")
+
+[sub_resource type="Resource" id="Resource_tempt"]
+script = ExtResource("5_tempt")
+items = Array[StringName]([&"minecraft:cod", &"minecraft:salmon"])
+
+[sub_resource type="Resource" id="Resource_breed"]
+script = ExtResource("6_breed")
+breed_item = &"minecraft:cod"
+
+[sub_resource type="Resource" id="Resource_follow"]
+script = ExtResource("7_follow")
+
+[sub_resource type="Resource" id="Resource_stroll"]
+script = ExtResource("8_stroll")
+
+[sub_resource type="Resource" id="Resource_look"]
+script = ExtResource("9_look")
+
+[sub_resource type="Resource" id="Resource_rla"]
+script = ExtResource("10_rla")
+
+[resource]
+script = ExtResource("1_def")
+id = &"minecraft:cat"
+kind = &"mob"
+physics_kind = &"character"
+category = &"passive"
+max_health = 10.0
+move_speed = 0.3
+follow_range = 16.0
+hitbox = Vector2(0.6, 0.7)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_float"),
+"priority": 0
+}, {
+"goal": SubResource("Resource_cat"),
+"priority": 1
+}, {
+"goal": SubResource("Resource_panic"),
+"priority": 2
+}, {
+"goal": SubResource("Resource_tempt"),
+"priority": 3
+}, {
+"goal": SubResource("Resource_breed"),
+"priority": 4
+}, {
+"goal": SubResource("Resource_follow"),
+"priority": 5
+}, {
+"goal": SubResource("Resource_stroll"),
+"priority": 6
+}, {
+"goal": SubResource("Resource_look"),
+"priority": 7
+}, {
+"goal": SubResource("Resource_rla"),
+"priority": 8
+}])
+visual = ExtResource("11_vis")
+loot = Array[Dictionary]([{
+"item": "minecraft:string",
+"min": 0,
+"max": 2,
+"chance": 1.0
+}])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 1)

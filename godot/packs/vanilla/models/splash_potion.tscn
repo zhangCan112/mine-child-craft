@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_splash_potion"]
+albedo_color = Color(1, 1, 1, 1)
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_splash_potion_body"]
+size = Vector3(0.22, 0.24, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_splash_potion_neck"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[node name="visual" type="Node3D"]
+
+[node name="bottle" type="MeshInstance3D" parent="."]
+material_override = SubResource("Mat_splash_potion")
+mesh = SubResource("BoxMesh_splash_potion_body")
+
+[node name="neck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+material_override = SubResource("Mat_splash_potion")
+mesh = SubResource("BoxMesh_splash_potion_neck")

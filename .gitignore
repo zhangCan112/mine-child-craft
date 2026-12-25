@@ -3,3 +3,11 @@ node_modules/
 .scratch/
 # Added by code-review-graph
 .code-review-graph/
+
+# Godot/McEngine W0
+godot/.godot/
+godot/test-results/
+godot/.cache/
+godot/export/
+godot/*.zip
+godot/packs/vanilla/raw/

@@ -1,0 +1,24 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/bossbar_base.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/boss_bar/purple_background.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/boss_bar/purple_progress.png" id="3_tex"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/boss_bar/red_background.png" id="4_tex"]
+[ext_resource type="Texture2D" path="res://packs/vanilla/textures/gui/sprites/boss_bar/red_progress.png" id="5_tex"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="6_font"]
+
+[sub_resource type="LabelSettings" id="ls_text"]
+font = ExtResource("6_font")
+font_size = 12
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Bossbar" instance=ExtResource("1_base")]
+tex_background = ExtResource("2_tex")
+tex_progress = ExtResource("3_tex")
+tex_raid_background = ExtResource("4_tex")
+tex_raid_progress = ExtResource("5_tex")
+
+[node name="Title" parent="." index="0"]
+label_settings = SubResource("ls_text")

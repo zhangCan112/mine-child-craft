@@ -1,0 +1,642 @@
+{
+  "id": "enderman",
+  "sample_rate": 20,
+  "animations": {
+    "arms_legs": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftleg": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "base_pose": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              11,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "hat": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftarm": {
+          "pos": [
+            [
+              4,
+              0,
+              0
+            ]
+          ]
+        },
+        "leftleg": {
+          "pos": [
+            [
+              0,
+              -5,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "pos": [
+            [
+              -4,
+              0,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "pos": [
+            [
+              0,
+              -5,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "carrying": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "leftarm": {
+          "rot": [
+            [
+              -28.65,
+              0,
+              -2.87
+            ]
+          ]
+        },
+        "rightarm": {
+          "rot": [
+            [
+              -28.65,
+              0,
+              2.87
+            ]
+          ]
+        }
+      }
+    },
+    "scary_face": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "hat": {
+          "pos": [
+            [
+              0,
+              -5,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              5,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "base_pose_v1.0": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "body": {
+          "pos": [
+            [
+              0,
+              15,
+              0
+            ]
+          ],
+          "rot": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "hat": {
+          "pos": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              14,
+              0
+            ]
+          ]
+        },
+        "leftarm": {
+          "pos": [
+            [
+              5,
+              1,
+              0
+            ]
+          ]
+        },
+        "leftleg": {
+          "pos": [
+            [
+              0,
+              6,
+              0
+            ]
+          ]
+        },
+        "rightarm": {
+          "pos": [
+            [
+              -5,
+              1,
+              0
+            ]
+          ]
+        },
+        "rightleg": {
+          "pos": [
+            [
+              0,
+              6,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "scary_face_v1.0": {
+      "length": 1,
+      "loop": true,
+      "tracks": {
+        "hat": {
+          "pos": [
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ],
+            [
+              0,
+              -5,
+              0
+            ]
+          ]
+        },
+        "head": {
+          "pos": [
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              5,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "skipped_molang": {},
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {
+    "arms_legs": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "base_pose": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "carrying": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "scary_face": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    },
+    "base_pose_v1.0": {
+      "attack_time": 0,
+      "swim_amount": 0,
+      "leftarmswim_amount": 0,
+      "rightarmswim_amount": 0,
+      "left_arm_swim_amount": 0,
+      "right_arm_swim_amount": 0,
+      "swelling_scale1": 1,
+      "swelling_scale2": 1,
+      "leg_rot": 0,
+      "tcos0": 0,
+      "riding_y_offset": 0,
+      "is_brandishing_spear": 0,
+      "is_holding_spyglass": 0,
+      "is_holding_left": 0,
+      "is_holding_right": 0,
+      "is_sneaking": 0,
+      "charge_amount": 0,
+      "use_item_startup_progress": 0,
+      "use_item_interval_progress": 0,
+      "tp_melee_spear_base_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_x": 0,
+      "tp_melee_spear_use_arm_rotation_y": 0,
+      "tp_melee_spear_use_arm_rotation_z": 0,
+      "tp_melee_spear_use_item_rotation_x": 0,
+      "query.target_x_rotation": 0,
+      "query.target_y_rotation": 0,
+      "query.is_baby": 0,
+      "query.is_sneaking": 0
+    }
+  },
+  "skipped_files": [],
+  "unsupported": [],
+  "expr_tracks": 25,
+  "skipped_molang_total": 0,
+  "texture": "enderman/enderman.png"
+}

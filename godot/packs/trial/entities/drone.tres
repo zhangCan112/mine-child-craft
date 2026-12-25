@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="McEntityDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_entity_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://packs/trial/goals/orbit.gd" id="2_orbit"]
+[ext_resource type="Script" path="res://packs/trial/goals/pellet.gd" id="3_pellet"]
+
+[sub_resource type="Resource" id="Resource_orbit"]
+script = ExtResource("2_orbit")
+
+[sub_resource type="Resource" id="Resource_pellet"]
+script = ExtResource("3_pellet")
+
+[resource]
+script = ExtResource("1_def")
+id = &"trial:drone"
+kind = &"mob"
+physics_kind = &"character"
+category = &"hostile"
+max_health = 5.0
+move_speed = 0.2
+follow_range = 16.0
+hitbox = Vector2(0.5, 0.5)
+goals = Array[Dictionary]([{
+"goal": SubResource("Resource_orbit"),
+"priority": 1
+}, {
+"goal": SubResource("Resource_pellet"),
+"priority": 2
+}])
+loot = Array[Dictionary]([])
+burns_in_daylight = false
+despawns = false
+spawn_group = Vector2i(1, 1)

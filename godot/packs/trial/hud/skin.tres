@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="McHudSkin" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_hud_skin.gd" id="1_skin"]
+[ext_resource type="PackedScene" path="res://packs/trial/hud/hotbar.tscn" id="2_hb"]
+[ext_resource type="PackedScene" path="res://packs/trial/hud/health.tscn" id="3_he"]
+
+[resource]
+script = ExtResource("1_skin")
+id = &"trial:bare"
+scenes = {
+&"health": ExtResource("3_he"),
+&"hotbar": ExtResource("2_hb")
+}
+touch = false

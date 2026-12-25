@@ -1,0 +1,8 @@
+[gd_resource type="Environment" format=3]
+
+[resource]
+background_mode = 1
+background_color = Color(0.05, 0.22, 0.45, 1)
+fog_enabled = true
+fog_light_color = Color(0.04, 0.24, 0.45, 1)
+fog_density = 0.1

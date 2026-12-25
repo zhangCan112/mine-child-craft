@@ -1,0 +1,17 @@
+{
+  "id": "slime",
+  "sample_rate": 20,
+  "animations": {},
+  "skipped_molang": {},
+  "molang": {
+    "expr_tracks": 0,
+    "skipped": 0,
+    "unsupported": []
+  },
+  "inputs_used": {},
+  "skipped_files": [],
+  "unsupported": [],
+  "expr_tracks": 0,
+  "skipped_molang_total": 0,
+  "texture": "slime/slime.png"
+}

@@ -1,0 +1,52 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/death_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_text.tres" id="3_text"]
+
+[sub_resource type="LabelSettings" id="ls_title"]
+font = ExtResource("3_text")
+font_size = 24
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="LabelSettings" id="ls_cause"]
+font = ExtResource("3_text")
+font_size = 12
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[sub_resource type="LabelSettings" id="ls_score"]
+font = ExtResource("2_font")
+font_size = 16
+font_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Death" instance=ExtResource("1_base")]
+
+[node name="Title" parent="."]
+offset_top = -86.0
+offset_bottom = -54.0
+vertical_alignment = 1
+label_settings = SubResource("ls_title")
+
+[node name="Cause" parent="."]
+offset_top = -50.0
+offset_bottom = -34.0
+label_settings = SubResource("ls_cause")
+
+[node name="Score" parent="."]
+offset_top = -30.0
+offset_bottom = -8.0
+label_settings = SubResource("ls_score")
+
+[node name="BtnRespawn" parent="."]
+offset_top = -4.0
+offset_bottom = 27.0
+
+[node name="BtnQuit" parent="."]
+offset_top = 31.0
+offset_bottom = 62.0

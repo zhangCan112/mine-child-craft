@@ -1,0 +1,3520 @@
+[
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:acacia_planks"
+    ],
+    "result_id": "minecraft:acacia_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:acacia_logs"
+    ],
+    "result_id": "minecraft:acacia_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:acacia_planks"
+    },
+    "result_id": "minecraft:acacia_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XSX",
+      "X#X",
+      "XSX"
+    ],
+    "key": {
+      "#": "minecraft:redstone_torch",
+      "S": "minecraft:stick",
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:activator_rail",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "III",
+      " i ",
+      "iii"
+    ],
+    "key": {
+      "I": "minecraft:iron_block",
+      "i": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:anvil",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "Y"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "minecraft:flint",
+      "Y": "minecraft:feather"
+    },
+    "result_id": "minecraft:arrow",
+    "result_count": 4
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:potato",
+    "result_id": "minecraft:baked_potato",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "PSP",
+      "P P",
+      "PSP"
+    ],
+    "key": {
+      "P": "#minecraft:planks",
+      "S": "#minecraft:wooden_slabs"
+    },
+    "result_id": "minecraft:barrel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "PPP",
+      "HHH",
+      "PPP"
+    ],
+    "key": {
+      "H": "minecraft:honeycomb",
+      "P": "#minecraft:planks"
+    },
+    "result_id": "minecraft:beehive",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:birch_planks"
+    ],
+    "result_id": "minecraft:birch_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:birch_logs"
+    ],
+    "result_id": "minecraft:birch_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:birch_planks"
+    },
+    "result_id": "minecraft:birch_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:ink_sac"
+    ],
+    "result_id": "minecraft:black_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "III",
+      "IXI",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:smooth_stone",
+      "I": "minecraft:iron_ingot",
+      "X": "minecraft:furnace"
+    },
+    "result_id": "minecraft:blast_furnace",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:blaze_rod"
+    ],
+    "result_id": "minecraft:blaze_powder",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:bone_meal"
+    },
+    "result_id": "minecraft:bone_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:bone"
+    ],
+    "result_id": "minecraft:bone_meal",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:bone_block"
+    ],
+    "result_id": "minecraft:bone_meal",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:paper",
+      "minecraft:paper",
+      "minecraft:paper",
+      "minecraft:leather"
+    ],
+    "result_id": "minecraft:book",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "XXX",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "X": "minecraft:book"
+    },
+    "result_id": "minecraft:bookshelf",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " #X",
+      "# X",
+      " #X"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "minecraft:string"
+    },
+    "result_id": "minecraft:bow",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      " # "
+    ],
+    "key": {
+      "#": "#minecraft:planks"
+    },
+    "result_id": "minecraft:bowl",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:wheat"
+    },
+    "result_id": "minecraft:bread",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " B ",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:stone_crafting_materials",
+      "B": "minecraft:blaze_rod"
+    },
+    "result_id": "minecraft:brewing_stand",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:clay_ball",
+    "result_id": "minecraft:brick",
+    "result_count": 1,
+    "xp": 0.3,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:brick"
+    },
+    "result_id": "minecraft:bricks",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "I"
+    ],
+    "key": {
+      "#": "minecraft:copper_ingot",
+      "I": "minecraft:stick",
+      "X": "minecraft:feather"
+    },
+    "result_id": "minecraft:brush",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:bucket",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " # ",
+      "#X#"
+    ],
+    "key": {
+      "#": "minecraft:amethyst_shard",
+      "X": "minecraft:sculk_sensor"
+    },
+    "result_id": "minecraft:calibrated_sculk_sensor",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "@@",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "@": "minecraft:paper"
+    },
+    "result_id": "minecraft:cartography_table",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "#minecraft:logs_that_burn",
+    "result_id": "minecraft:charcoal",
+    "result_count": 1,
+    "xp": 0.15,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "# #",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:planks"
+    },
+    "result_id": "minecraft:chest",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:chest",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:chest_minecart",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stone_brick_slab"
+    },
+    "result_id": "minecraft:chiseled_stone_bricks",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:clay_ball"
+    },
+    "result_id": "minecraft:clay",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:coal_block"
+    ],
+    "result_id": "minecraft:coal",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:coal"
+    },
+    "result_id": "minecraft:coal_block",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:coal_ore",
+    "result_id": "minecraft:coal",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone"
+    },
+    "result_id": "minecraft:cobblestone_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone"
+    },
+    "result_id": "minecraft:cobblestone_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone"
+    },
+    "result_id": "minecraft:cobblestone_wall",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " # ",
+      "#X#",
+      "III"
+    ],
+    "key": {
+      "#": "minecraft:redstone_torch",
+      "I": "minecraft:stone",
+      "X": "minecraft:quartz"
+    },
+    "result_id": "minecraft:comparator",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      "# #",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:wooden_slabs"
+    },
+    "result_id": "minecraft:composter",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:beef",
+    "result_id": "minecraft:cooked_beef",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:chicken",
+    "result_id": "minecraft:cooked_chicken",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:cod",
+    "result_id": "minecraft:cooked_cod",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:mutton",
+    "result_id": "minecraft:cooked_mutton",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:porkchop",
+    "result_id": "minecraft:cooked_porkchop",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:rabbit",
+    "result_id": "minecraft:cooked_rabbit",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:salmon",
+    "result_id": "minecraft:cooked_salmon",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:copper_ingot"
+    },
+    "result_id": "minecraft:copper_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " C ",
+      "CBC",
+      " R "
+    ],
+    "key": {
+      "B": "minecraft:blaze_rod",
+      "C": "minecraft:copper_block",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:copper_bulb",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:copper_block"
+    ],
+    "result_id": "minecraft:copper_ingot",
+    "result_count": 9
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:copper_ore",
+    "result_id": "minecraft:copper_ingot",
+    "result_count": 1,
+    "xp": 0.7,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:raw_copper",
+    "result_id": "minecraft:copper_ingot",
+    "result_count": 1,
+    "xp": 0.7,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:stone_bricks",
+    "result_id": "minecraft:cracked_stone_bricks",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "#minecraft:planks"
+    },
+    "result_id": "minecraft:crafting_table",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#&#",
+      "~$~",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "$": "minecraft:tripwire_hook",
+      "&": "minecraft:iron_ingot",
+      "~": "minecraft:string"
+    },
+    "result_id": "minecraft:crossbow",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:dark_oak_planks"
+    ],
+    "result_id": "minecraft:dark_oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "W#W",
+      "W#W"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_fence",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:dark_oak_logs"
+    ],
+    "result_id": "minecraft:dark_oak_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:dark_oak_planks"
+    },
+    "result_id": "minecraft:dark_oak_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "GGG",
+      "QQQ",
+      "WWW"
+    ],
+    "key": {
+      "G": "minecraft:glass",
+      "Q": "minecraft:quartz",
+      "W": "#minecraft:wooden_slabs"
+    },
+    "result_id": "minecraft:daylight_detector",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X#X",
+      "XRX"
+    ],
+    "key": {
+      "#": "minecraft:stone_pressure_plate",
+      "R": "minecraft:redstone",
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:detector_rail",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:diamond_block"
+    ],
+    "result_id": "minecraft:diamond",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      "X#",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:diamond_tool_materials"
+    },
+    "result_id": "minecraft:diamond_axe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:diamond"
+    },
+    "result_id": "minecraft:diamond_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:diamond"
+    },
+    "result_id": "minecraft:diamond_boots",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "XXX",
+      "XXX"
+    ],
+    "key": {
+      "X": "minecraft:diamond"
+    },
+    "result_id": "minecraft:diamond_chestplate",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:diamond_ore",
+    "result_id": "minecraft:diamond",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:diamond"
+    },
+    "result_id": "minecraft:diamond_helmet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      " #",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:diamond_tool_materials"
+    },
+    "result_id": "minecraft:diamond_hoe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:diamond"
+    },
+    "result_id": "minecraft:diamond_leggings",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      " # ",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:diamond_tool_materials"
+    },
+    "result_id": "minecraft:diamond_pickaxe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:diamond_tool_materials"
+    },
+    "result_id": "minecraft:diamond_shovel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:diamond_tool_materials"
+    },
+    "result_id": "minecraft:diamond_sword",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "#R#"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone",
+      "R": "minecraft:redstone",
+      "X": "minecraft:bow"
+    },
+    "result_id": "minecraft:dispenser",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "# #",
+      "#R#"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:dropper",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:green_dye",
+      "#minecraft:_bake/1637d219"
+    ],
+    "result_id": "minecraft:green_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:green_dye",
+      "#minecraft:_bake/e1d296f0"
+    ],
+    "result_id": "minecraft:green_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:light_gray_dye",
+      "#minecraft:_bake/c7b06dfe"
+    ],
+    "result_id": "minecraft:light_gray_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:light_gray_dye",
+      "#minecraft:_bake/6ca5325a"
+    ],
+    "result_id": "minecraft:light_gray_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:red_dye",
+      "#minecraft:_bake/4652e53a"
+    ],
+    "result_id": "minecraft:red_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:red_dye",
+      "#minecraft:_bake/bf72f7d6"
+    ],
+    "result_id": "minecraft:red_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:red_dye",
+      "#minecraft:_bake/d3fc92f8"
+    ],
+    "result_id": "minecraft:red_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:white_dye",
+      "#minecraft:_bake/fec8fd34"
+    ],
+    "result_id": "minecraft:white_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:white_dye",
+      "#minecraft:_bake/c847b6ca"
+    ],
+    "result_id": "minecraft:white_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:white_dye",
+      "#minecraft:_bake/c8e42b51"
+    ],
+    "result_id": "minecraft:white_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:yellow_dye",
+      "#minecraft:_bake/2c8d6a29"
+    ],
+    "result_id": "minecraft:yellow_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:yellow_dye",
+      "#minecraft:_bake/e305c621"
+    ],
+    "result_id": "minecraft:yellow_carpet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:yellow_dye",
+      "#minecraft:_bake/cdd4a279"
+    ],
+    "result_id": "minecraft:yellow_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:emerald_block"
+    ],
+    "result_id": "minecraft:emerald",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:emerald"
+    },
+    "result_id": "minecraft:emerald_block",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:emerald_ore",
+    "result_id": "minecraft:emerald",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " B ",
+      "D#D",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:obsidian",
+      "B": "minecraft:book",
+      "D": "minecraft:diamond"
+    },
+    "result_id": "minecraft:enchanting_table",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "GGG",
+      "GEG",
+      "GTG"
+    ],
+    "key": {
+      "E": "minecraft:ender_eye",
+      "G": "minecraft:glass",
+      "T": "minecraft:ghast_tear"
+    },
+    "result_id": "minecraft:end_crystal",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:ender_pearl",
+      "minecraft:blaze_powder"
+    ],
+    "result_id": "minecraft:ender_eye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:spider_eye",
+      "minecraft:brown_mushroom",
+      "minecraft:sugar"
+    ],
+    "result_id": "minecraft:fermented_spider_eye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:gunpowder",
+      "minecraft:paper"
+    ],
+    "result_id": "minecraft:firework_rocket",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "@@",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "@": "minecraft:flint"
+    },
+    "result_id": "minecraft:fletching_table",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:iron_ingot",
+      "minecraft:flint"
+    ],
+    "result_id": "minecraft:flint_and_steel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "# #",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:stone_crafting_materials"
+    },
+    "result_id": "minecraft:furnace",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:furnace",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:furnace_minecart",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "#minecraft:smelts_to_glass",
+    "result_id": "minecraft:glass",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:glass"
+    },
+    "result_id": "minecraft:glass_bottle",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass"
+    },
+    "result_id": "minecraft:glass_pane",
+    "result_count": 16
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:glowstone_dust"
+    },
+    "result_id": "minecraft:glowstone",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:gold_ingot"
+    },
+    "result_id": "minecraft:gold_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:gold_block"
+    ],
+    "result_id": "minecraft:gold_ingot",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:gold_nugget"
+    },
+    "result_id": "minecraft:gold_ingot",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:gold_ore",
+    "result_id": "minecraft:gold_ingot",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:raw_gold",
+    "result_id": "minecraft:gold_ingot",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:gold_ingot"
+    ],
+    "result_id": "minecraft:gold_nugget",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:gold_ingot",
+      "X": "minecraft:apple"
+    },
+    "result_id": "minecraft:golden_apple",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:gold_nugget",
+      "X": "minecraft:carrot"
+    },
+    "result_id": "minecraft:golden_carrot",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:green_wool"
+    },
+    "result_id": "minecraft:green_carpet",
+    "result_count": 3
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:cactus",
+    "result_id": "minecraft:green_dye",
+    "result_count": 1,
+    "xp": 1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "I-I",
+      "# #"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "-": "minecraft:stone_slab",
+      "I": "minecraft:stick"
+    },
+    "result_id": "minecraft:grindstone",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat",
+      "minecraft:wheat"
+    ],
+    "result_id": "minecraft:hay_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:heavy_weighted_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:honey_bottle"
+    },
+    "result_id": "minecraft:honey_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:honey_block",
+      "minecraft:glass_bottle",
+      "minecraft:glass_bottle",
+      "minecraft:glass_bottle",
+      "minecraft:glass_bottle"
+    ],
+    "result_id": "minecraft:honey_bottle",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "I I",
+      "ICI",
+      " I "
+    ],
+    "key": {
+      "C": "minecraft:chest",
+      "I": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:hopper",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:hopper",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:hopper_minecart",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      "X#",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:iron_tool_materials"
+    },
+    "result_id": "minecraft:iron_axe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_bars",
+    "result_count": 16
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_boots",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "XXX",
+      "XXX"
+    ],
+    "key": {
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_chestplate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_helmet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      " #",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:iron_tool_materials"
+    },
+    "result_id": "minecraft:iron_hoe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:iron_block"
+    ],
+    "result_id": "minecraft:iron_ingot",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:iron_nugget"
+    },
+    "result_id": "minecraft:iron_ingot",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:iron_ore",
+    "result_id": "minecraft:iron_ingot",
+    "result_count": 1,
+    "xp": 0.7,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:raw_iron",
+    "result_id": "minecraft:iron_ingot",
+    "result_count": 1,
+    "xp": 0.7,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_leggings",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:iron_ingot"
+    ],
+    "result_id": "minecraft:iron_nugget",
+    "result_count": 9
+  },
+  {
+    "kind": "SMELT",
+    "input": "#minecraft:_bake/fa0e23a6",
+    "result_id": "minecraft:iron_nugget",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      " # ",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:iron_tool_materials"
+    },
+    "result_id": "minecraft:iron_pickaxe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:iron_tool_materials"
+    },
+    "result_id": "minecraft:iron_shovel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:iron_tool_materials"
+    },
+    "result_id": "minecraft:iron_sword",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:iron_trapdoor",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:jungle_planks"
+    ],
+    "result_id": "minecraft:jungle_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:jungle_logs"
+    ],
+    "result_id": "minecraft:jungle_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:jungle_planks"
+    },
+    "result_id": "minecraft:jungle_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      "###",
+      "# #"
+    ],
+    "key": {
+      "#": "minecraft:stick"
+    },
+    "result_id": "minecraft:ladder",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:lapis_lazuli"
+    },
+    "result_id": "minecraft:lapis_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:lapis_block"
+    ],
+    "result_id": "minecraft:lapis_lazuli",
+    "result_count": 9
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:lapis_ore",
+    "result_id": "minecraft:lapis_lazuli",
+    "result_count": 1,
+    "xp": 0.2,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "~~ ",
+      "~O ",
+      "  ~"
+    ],
+    "key": {
+      "O": "minecraft:slime_ball",
+      "~": "minecraft:string"
+    },
+    "result_id": "minecraft:lead",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:rabbit_hide"
+    },
+    "result_id": "minecraft:leather",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:leather"
+    },
+    "result_id": "minecraft:leather_boots",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "XXX",
+      "XXX"
+    ],
+    "key": {
+      "X": "minecraft:leather"
+    },
+    "result_id": "minecraft:leather_chestplate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:leather"
+    },
+    "result_id": "minecraft:leather_helmet",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      "X X",
+      "X X"
+    ],
+    "key": {
+      "X": "minecraft:leather"
+    },
+    "result_id": "minecraft:leather_leggings",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "SSS",
+      " B ",
+      " S "
+    ],
+    "key": {
+      "B": "minecraft:bookshelf",
+      "S": "#minecraft:wooden_slabs"
+    },
+    "result_id": "minecraft:lectern",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone",
+      "X": "minecraft:stick"
+    },
+    "result_id": "minecraft:lever",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:light_gray_wool"
+    },
+    "result_id": "minecraft:light_gray_carpet",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:black_dye",
+      "minecraft:white_dye",
+      "minecraft:white_dye"
+    ],
+    "result_id": "minecraft:light_gray_dye",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:oxeye_daisy"
+    ],
+    "result_id": "minecraft:light_gray_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:gold_ingot"
+    },
+    "result_id": "minecraft:light_weighted_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:copper_ingot"
+    },
+    "result_id": "minecraft:lightning_rod",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "@@",
+      "##"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "@": "minecraft:string"
+    },
+    "result_id": "minecraft:loom",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:magma_cream"
+    },
+    "result_id": "minecraft:magma_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:blaze_powder",
+      "minecraft:slime_ball"
+    ],
+    "result_id": "minecraft:magma_cream",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "# #",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:minecart",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:cobblestone",
+      "minecraft:vine"
+    ],
+    "result_id": "minecraft:mossy_cobblestone",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:mossy_cobblestone"
+    },
+    "result_id": "minecraft:mossy_cobblestone_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:mossy_cobblestone"
+    },
+    "result_id": "minecraft:mossy_cobblestone_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:mossy_cobblestone"
+    },
+    "result_id": "minecraft:mossy_cobblestone_wall",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:stone_bricks",
+      "minecraft:vine"
+    ],
+    "result_id": "minecraft:mossy_stone_bricks",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:brown_mushroom",
+      "minecraft:red_mushroom",
+      "minecraft:bowl"
+    ],
+    "result_id": "minecraft:mushroom_stew",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:netherrack",
+    "result_id": "minecraft:nether_brick",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:nether_brick"
+    },
+    "result_id": "minecraft:nether_bricks",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "X": "minecraft:redstone"
+    },
+    "result_id": "minecraft:note_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:oak_planks"
+    ],
+    "result_id": "minecraft:oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "W#W",
+      "W#W"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_fence",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:oak_logs"
+    ],
+    "result_id": "minecraft:oak_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:oak_planks"
+    },
+    "result_id": "minecraft:oak_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "RRQ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone",
+      "Q": "minecraft:quartz",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:observer",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:pale_oak_planks"
+    ],
+    "result_id": "minecraft:pale_oak_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:pale_oak_logs"
+    ],
+    "result_id": "minecraft:pale_oak_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:pale_oak_planks"
+    },
+    "result_id": "minecraft:pale_oak_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "TTT",
+      "#X#",
+      "#R#"
+    ],
+    "key": {
+      "#": "minecraft:cobblestone",
+      "R": "minecraft:redstone",
+      "T": "#minecraft:planks",
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:piston",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X#X",
+      "XRX"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "R": "minecraft:redstone",
+      "X": "minecraft:gold_ingot"
+    },
+    "result_id": "minecraft:powered_rail",
+    "result_count": 6
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:nether_quartz_ore",
+    "result_id": "minecraft:quartz",
+    "result_count": 1,
+    "xp": 0.2,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X X",
+      "X#X",
+      "X X"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:rail",
+    "result_count": 16
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:raw_copper_block"
+    ],
+    "result_id": "minecraft:raw_copper",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_copper"
+    },
+    "result_id": "minecraft:raw_copper_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:raw_gold_block"
+    ],
+    "result_id": "minecraft:raw_gold",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_gold"
+    },
+    "result_id": "minecraft:raw_gold_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:raw_iron_block"
+    ],
+    "result_id": "minecraft:raw_iron",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:raw_iron"
+    },
+    "result_id": "minecraft:raw_iron_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "XXX"
+    ],
+    "key": {
+      "#": "minecraft:red_wool",
+      "X": "#minecraft:planks"
+    },
+    "result_id": "minecraft:red_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:red_wool"
+    },
+    "result_id": "minecraft:red_carpet",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:beetroot"
+    ],
+    "result_id": "minecraft:red_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:poppy"
+    ],
+    "result_id": "minecraft:red_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:redstone_block"
+    ],
+    "result_id": "minecraft:redstone",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:redstone"
+    },
+    "result_id": "minecraft:redstone_block",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:redstone_ore",
+    "result_id": "minecraft:redstone",
+    "result_count": 1,
+    "xp": 0.7,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " R ",
+      "RGR",
+      " R "
+    ],
+    "key": {
+      "G": "minecraft:glowstone",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:redstone_lamp",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "minecraft:redstone"
+    },
+    "result_id": "minecraft:redstone_torch",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#X#",
+      "III"
+    ],
+    "key": {
+      "#": "minecraft:redstone_torch",
+      "I": "minecraft:stone",
+      "X": "minecraft:redstone"
+    },
+    "result_id": "minecraft:repeater",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:sand"
+    },
+    "result_id": "minecraft:sandstone",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " #",
+      "# "
+    ],
+    "key": {
+      "#": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:shears",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "WoW",
+      "WWW",
+      " W "
+    ],
+    "key": {
+      "W": "#minecraft:wooden_tool_materials",
+      "o": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:shield",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:slime_block"
+    ],
+    "result_id": "minecraft:slime_ball",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:slime_ball"
+    },
+    "result_id": "minecraft:slime_block",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "@@",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "@": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:smithing_table",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " # ",
+      "#X#",
+      " # "
+    ],
+    "key": {
+      "#": "#minecraft:logs",
+      "X": "minecraft:furnace"
+    },
+    "result_id": "minecraft:smoker",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:stone",
+    "result_id": "minecraft:smooth_stone",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:smooth_stone"
+    },
+    "result_id": "minecraft:smooth_stone_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:spruce_planks"
+    ],
+    "result_id": "minecraft:spruce_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_door",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#W#",
+      "#W#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "W": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_fence_gate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "#minecraft:spruce_logs"
+    ],
+    "result_id": "minecraft:spruce_planks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:spruce_planks"
+    },
+    "result_id": "minecraft:spruce_trapdoor",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "#minecraft:planks"
+    },
+    "result_id": "minecraft:stick",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:bamboo"
+    },
+    "result_id": "minecraft:stick",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "S",
+      "P"
+    ],
+    "key": {
+      "P": "minecraft:piston",
+      "S": "minecraft:slime_ball"
+    },
+    "result_id": "minecraft:sticky_piston",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:cobblestone",
+    "result_id": "minecraft:stone",
+    "result_count": 1,
+    "xp": 0.1,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      "X#",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:stone_tool_materials"
+    },
+    "result_id": "minecraft:stone_axe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:stone_bricks"
+    },
+    "result_id": "minecraft:stone_brick_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "#  ",
+      "## ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:stone_bricks"
+    },
+    "result_id": "minecraft:stone_brick_stairs",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:stone_bricks"
+    },
+    "result_id": "minecraft:stone_brick_wall",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:stone"
+    },
+    "result_id": "minecraft:stone_bricks",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:stone"
+    ],
+    "result_id": "minecraft:stone_button",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      " #",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:stone_tool_materials"
+    },
+    "result_id": "minecraft:stone_hoe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      " # ",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:stone_tool_materials"
+    },
+    "result_id": "minecraft:stone_pickaxe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:stone"
+    },
+    "result_id": "minecraft:stone_pressure_plate",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:stone_tool_materials"
+    },
+    "result_id": "minecraft:stone_shovel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:stone"
+    },
+    "result_id": "minecraft:stone_slab",
+    "result_count": 6
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:stone_tool_materials"
+    },
+    "result_id": "minecraft:stone_sword",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " I ",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:stone",
+      "I": "minecraft:iron_ingot"
+    },
+    "result_id": "minecraft:stonecutter",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:stripped_oak_log"
+    },
+    "result_id": "minecraft:stripped_oak_wood",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:honey_bottle"
+    ],
+    "result_id": "minecraft:sugar",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      " R ",
+      "RHR",
+      " R "
+    ],
+    "key": {
+      "H": "minecraft:hay_block",
+      "R": "minecraft:redstone"
+    },
+    "result_id": "minecraft:target",
+    "result_count": 1
+  },
+  {
+    "kind": "SMELT",
+    "input": "minecraft:clay",
+    "result_id": "minecraft:terracotta",
+    "result_count": 1,
+    "xp": 0.35,
+    "cook_ticks": 200
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X#X",
+      "#X#",
+      "X#X"
+    ],
+    "key": {
+      "#": "#minecraft:_bake/a9760e17",
+      "X": "minecraft:gunpowder"
+    },
+    "result_id": "minecraft:tnt",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:tnt",
+      "minecraft:minecart"
+    ],
+    "result_id": "minecraft:tnt_minecart",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:_bake/3d5888c2"
+    },
+    "result_id": "minecraft:torch",
+    "result_count": 4
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:chest",
+      "minecraft:tripwire_hook"
+    ],
+    "result_id": "minecraft:trapped_chest",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "I",
+      "S",
+      "#"
+    ],
+    "key": {
+      "#": "#minecraft:planks",
+      "I": "minecraft:iron_ingot",
+      "S": "minecraft:stick"
+    },
+    "result_id": "minecraft:tripwire_hook",
+    "result_count": 2
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:hay_block"
+    ],
+    "result_id": "minecraft:wheat",
+    "result_count": 9
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "XXX"
+    ],
+    "key": {
+      "#": "minecraft:white_wool",
+      "X": "#minecraft:planks"
+    },
+    "result_id": "minecraft:white_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:white_wool"
+    },
+    "result_id": "minecraft:white_carpet",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:bone_meal"
+    ],
+    "result_id": "minecraft:white_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:lily_of_the_valley"
+    ],
+    "result_id": "minecraft:white_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass",
+      "X": "minecraft:white_dye"
+    },
+    "result_id": "minecraft:white_stained_glass",
+    "result_count": 8
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:white_stained_glass"
+    },
+    "result_id": "minecraft:white_stained_glass_pane",
+    "result_count": 16
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#$#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass_pane",
+      "$": "minecraft:white_dye"
+    },
+    "result_id": "minecraft:white_stained_glass_pane",
+    "result_count": 8
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:terracotta",
+      "X": "minecraft:white_dye"
+    },
+    "result_id": "minecraft:white_terracotta",
+    "result_count": 8
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:string"
+    },
+    "result_id": "minecraft:white_wool",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      "X#",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:wooden_tool_materials"
+    },
+    "result_id": "minecraft:wooden_axe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XX",
+      " #",
+      " #"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:wooden_tool_materials"
+    },
+    "result_id": "minecraft:wooden_hoe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "XXX",
+      " # ",
+      " # "
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:wooden_tool_materials"
+    },
+    "result_id": "minecraft:wooden_pickaxe",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "#",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:wooden_tool_materials"
+    },
+    "result_id": "minecraft:wooden_shovel",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "X",
+      "X",
+      "#"
+    ],
+    "key": {
+      "#": "minecraft:stick",
+      "X": "#minecraft:wooden_tool_materials"
+    },
+    "result_id": "minecraft:wooden_sword",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:book",
+      "minecraft:ink_sac",
+      "minecraft:feather"
+    ],
+    "result_id": "minecraft:writable_book",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "XXX"
+    ],
+    "key": {
+      "#": "minecraft:yellow_wool",
+      "X": "#minecraft:planks"
+    },
+    "result_id": "minecraft:yellow_bed",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "##"
+    ],
+    "key": {
+      "#": "minecraft:yellow_wool"
+    },
+    "result_id": "minecraft:yellow_carpet",
+    "result_count": 3
+  },
+  {
+    "kind": "CRAFT_SHAPELESS",
+    "ingredients": [
+      "minecraft:dandelion"
+    ],
+    "result_id": "minecraft:yellow_dye",
+    "result_count": 1
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#X#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass",
+      "X": "minecraft:yellow_dye"
+    },
+    "result_id": "minecraft:yellow_stained_glass",
+    "result_count": 8
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:yellow_stained_glass"
+    },
+    "result_id": "minecraft:yellow_stained_glass_pane",
+    "result_count": 16
+  },
+  {
+    "kind": "CRAFT_SHAPED",
+    "pattern": [
+      "###",
+      "#$#",
+      "###"
+    ],
+    "key": {
+      "#": "minecraft:glass_pane",
+      "$": "minecraft:yellow_dye"
+    },
+    "result_id": "minecraft:yellow_stained_glass_pane",
+    "result_count": 8
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:coal",
+    "burn_ticks": 1600
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:charcoal",
+    "burn_ticks": 1600
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:coal_block",
+    "burn_ticks": 16000
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:lava_bucket",
+    "burn_ticks": 20000
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:blaze_rod",
+    "burn_ticks": 2400
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:stick",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bowl",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bamboo",
+    "burn_ticks": 50
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bow",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:ladder",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_pickaxe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_axe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_shovel",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_sword",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:wooden_hoe",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:crafting_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:chest",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:trapped_chest",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:bookshelf",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:lectern",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:note_block",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:daylight_detector",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:barrel",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:loom",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:cartography_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:fletching_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:smithing_table",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "minecraft:composter",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:logs_that_burn",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:planks",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_stairs",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_slabs",
+    "burn_ticks": 150
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_trapdoors",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_pressure_plates",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_fences",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:fence_gates",
+    "burn_ticks": 300
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_doors",
+    "burn_ticks": 200
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wool",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wooden_buttons",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:saplings",
+    "burn_ticks": 100
+  },
+  {
+    "kind": "FUEL",
+    "input": "#minecraft:wool_carpets",
+    "burn_ticks": 67
+  }
+]

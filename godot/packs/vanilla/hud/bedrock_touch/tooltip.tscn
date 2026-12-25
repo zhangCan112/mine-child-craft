@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://mc_engine/public/hud/tooltip_base.tscn" id="1_base"]
+[ext_resource type="Font" path="res://packs/vanilla/hud/java_desktop/font_main.tres" id="2_font"]
+
+[sub_resource type="LabelSettings" id="ls_tip"]
+font = ExtResource("2_font")
+font_size = 12
+shadow_color = Color(0.247059, 0.247059, 0.247059, 1)
+shadow_offset = Vector2(1, 1)
+
+[node name="Tooltip" instance=ExtResource("1_base")]
+
+[node name="Label" parent="." index="0"]
+label_settings = SubResource("ls_tip")

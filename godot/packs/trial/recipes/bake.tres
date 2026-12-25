@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="McRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mc_engine/public/mc_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+kind = &"SMELT"
+input = &"minecraft:oak_log"
+result_id = &"trial:baked"
+result_count = 1
+xp = 0.5
+cook_ticks = 40

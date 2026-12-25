@@ -1,0 +1,26 @@
+{
+  "_source": "mc-canonical-verification V#29 工具阶表（tier/durability/speed/attack_bonus）+ V#30/V#21 攻速与伤害 + V#1 速度倍率；1.21.4 jar 无 tool 组件（V#139），本表为唯一补数源",
+  "tiers": {
+    "wood": { "tier": 0, "durability": 59, "speed": 2, "attack_bonus": 0 },
+    "stone": { "tier": 1, "durability": 131, "speed": 4, "attack_bonus": 1 },
+    "iron": { "tier": 2, "durability": 250, "speed": 6, "attack_bonus": 2 },
+    "diamond": { "tier": 3, "durability": 1561, "speed": 8, "attack_bonus": 3 },
+    "netherite": { "tier": 4, "durability": 2031, "speed": 9, "attack_bonus": 4 },
+    "gold": { "tier": 0, "durability": 32, "speed": 12, "attack_bonus": 0 }
+  },
+  "attack_speed": {
+    "sword": 1.6,
+    "pickaxe": 1.2,
+    "shovel": 1.0,
+    "hoe": { "wood": 1.0, "stone": 2.0, "iron": 3.0, "diamond": 4.0, "netherite": 4.0, "gold": 1.0 },
+    "axe": { "wood": 0.8, "stone": 0.9, "iron": 0.9, "diamond": 1.0, "netherite": 1.0, "gold": 1.0 }
+  },
+  "attack_damage": {
+    "sword": { "wood": 4, "stone": 5, "iron": 6, "gold": 4, "diamond": 7, "netherite": 8 },
+    "axe": { "wood": 7, "stone": 9, "iron": 9, "gold": 7, "diamond": 9, "netherite": 10 },
+    "pickaxe": { "wood": 2, "stone": 3, "iron": 4, "gold": 2, "diamond": 5, "netherite": 6 },
+    "shovel": { "wood": 2.5, "stone": 3.5, "iron": 4.5, "gold": 2.5, "diamond": 5.5, "netherite": 6.5 },
+    "hoe": { "wood": 1, "stone": 1, "iron": 1, "gold": 1, "diamond": 1, "netherite": 1 }
+  },
+  "_source_hoe": "minecraft.wiki Hoe（Java Edition）：各材质锄攻击伤害 1；攻速 wood 1.0 / stone 2.0 / iron 3.0 / diamond 4.0 / netherite 4.0 / gold 1.0；耐久与挖掘速度随阶表（中置信：1.21.4 jar 无 item 数据，按 wiki 表）"
+}

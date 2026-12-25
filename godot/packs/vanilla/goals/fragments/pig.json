@@ -1,0 +1,42 @@
+{
+	"_source": "bedrock-samples behavior_pack/entities（票 W7-04 契约 3，不手抄；Tempt items 注入票 W9-01 契约 3）",
+	"id": "pig",
+	"goals": [
+		{
+			"goal": "Float",
+			"priority": 2,
+			"params": {}
+		},
+		{
+			"goal": "Panic",
+			"priority": 3,
+			"params": {}
+		},
+		{
+			"goal": "Tempt",
+			"priority": 5,
+			"params": {
+				"items": [
+					"minecraft:carrot",
+					"minecraft:potato",
+					"minecraft:beetroot"
+				]
+			}
+		},
+		{
+			"goal": "RandomStroll",
+			"priority": 7,
+			"params": {}
+		},
+		{
+			"goal": "LookAtPlayer",
+			"priority": 8,
+			"params": {}
+		},
+		{
+			"goal": "RandomLookAround",
+			"priority": 9,
+			"params": {}
+		}
+	]
+}
