@@ -272,3 +272,128 @@ func test_lamp_room_dig_wall_block() -> void:
 		return Mc.world.get_block_light(p), "灯屋挖墙")
 	Mc.blocks._rollback(&"probe_lamp")
 	await Mc.game.end_world(false)
+
+func _freeze_scheduler() -> void:
+	Mc.game._scheduler.set_budget_usec(0)
+
+func _unfreeze_scheduler() -> void:
+	Mc.game._scheduler.set_budget_usec(10_000_000)
+
+func _run_scheduler_once() -> void:
+	var sched: Node = Mc.game._scheduler
+	var keep: int = sched.budget_usec
+	sched.set_budget_usec(10_000_000)
+	sched._process(0.0)
+	sched.set_budget_usec(keep)
+
+func _surface_air(c: Vector2i) -> Vector3i:
+	var h: int = Mc.world._column_at(c).heightmap[8 + 16 * 8]
+	return Vector3i(c.x * 16 + 8, h, c.y * 16 + 8)
+
+func _commit_neighbors(c: Vector2i) -> void:
+	var st: Node = Mc.world._streamer
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n: Vector2i = c + d
+		st._gen_commit(n, Mc.world._gen_chunk(n.x, n.y))
+
+func test_light_updates_resume_after_column_unloaded_before_light_job() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	await _wait_drain()
+	var st: Node = Mc.world._streamer
+	var sched: Node = Mc.game._scheduler
+	var sc := Mc.world.chunk_of(_Topology.floor_pos(Mc.world.spawn_point))
+	var c := sc + Vector2i(1, 0)
+	_freeze_scheduler()
+	assert_eq(Mc.world._column_at(c).state, _Column._READY, "前置：目标列 READY")
+	var p := _surface_air(c)
+	assert_true(Mc.world.edit(p, _stone()), "改不透明度的编辑成功")
+	var key := "light:%d,%d" % [c.x, c.y]
+	assert_true(sched._queued.has(key), "光照任务已排队")
+	st._do_unload(c.x, c.y)
+	assert_null(Mc.world._column_at(c), "光照任务跑之前这一列已卸载")
+	_run_scheduler_once()
+	assert_false(sched._queued.has(key), "排着的光照任务已跑掉")
+	assert_false(Mc.world._light_block.has(c), "列卸载后跑掉的光照任务把光照表项清干净")
+	assert_false(Mc.world._light_cols.has(c), "列光照集合同样清掉")
+	_unfreeze_scheduler()
+	Mc.world.stream_around(Mc.world.spawn_point, RADIUS)
+	var done: bool = await Mc.world.ready_at(Vector3(p.x, p.y, p.z))
+	assert_true(done, "列重新加载并就绪")
+	await _wait_drain()
+	var dug := _surface_air(c) + Vector3i(0, -1, 0)
+	assert_eq(Mc.world.get_sky_light(dug), 0, "前置：地表格天光 0")
+	assert_true(Mc.world.edit(dug, _air()), "重载后再编辑：挖掉地表格")
+	await _wait_drain()
+	assert_false(Mc.world._light_block.has(c), "重载后编辑的光照任务已结算")
+	assert_eq(Mc.world.get_sky_light(dug), 15, "重载后挖放仍更新光照")
+	await Mc.game.end_world(false)
+
+func test_light_request_waits_until_column_ready_then_applies() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	await _wait_drain()
+	var st: Node = Mc.world._streamer
+	var sched: Node = Mc.game._scheduler
+	_freeze_scheduler()
+	var c := Vector2i(60, 0)
+	var col = Mc.world._gen_chunk(c.x, c.y)
+	st._gen_commit(c, col)
+	assert_eq(col.state, _Column._LIT, "前置：列已点亮")
+	assert_false(st._neighbors_generated(c), "前置：邻居未生成")
+	var p := _surface_air(c)
+	assert_eq(Mc.world.get_sky_light(p), 15, "前置：地表上方天光 15")
+	assert_true(Mc.world.edit(p, _stone()), "邻居未生成时放一块石头")
+	var key := "light:%d,%d" % [c.x, c.y]
+	assert_true(sched._queued.has(key), "光照任务已排队")
+	_run_scheduler_once()
+	assert_false(sched._queued.has(key), "任务跑过一次")
+	assert_true(Mc.world._light_block.has(c), "列未就绪：请求留着等")
+	assert_eq(Mc.world.get_sky_light(p), 15, "列未就绪：光照还没结算")
+	assert_true(Mc.world.edit(p + Vector3i(1, 0, 0), _stone()), "等待期间又一次编辑")
+	assert_false(sched._queued.has(key), "等待期间不重复排队")
+	_commit_neighbors(c)
+	assert_true(sched._queued.has(key), "列就绪后挂起的光照请求重新排队")
+	_run_scheduler_once()
+	assert_false(Mc.world._light_block.has(c), "结算后光照表项清空")
+	assert_false(Mc.world._light_cols.has(c), "结算后列光照集合清空")
+	assert_eq(Mc.world.get_sky_light(p), 0, "就绪后补做：石块格天光归 0")
+	assert_eq(Mc.world.get_sky_light(p + Vector3i(1, 0, 0)), 0, "等待期间的编辑一并结算")
+	assert_true(Mc.world.edit(p, _air()), "就绪后再编辑")
+	assert_true(sched._queued.has(key), "就绪后的编辑照常排队")
+	_run_scheduler_once()
+	assert_eq(Mc.world.get_sky_light(p), 15, "挖掉后天光回到 15")
+	await Mc.game.end_world(false)
+
+func test_waiting_light_request_is_forgotten_when_column_unloads() -> void:
+	_start_world()
+	var ok: bool = await Mc.game.start_world({"seed": 1, "view_radius": RADIUS})
+	assert_true(ok, "start_world 前置")
+	await _wait_drain()
+	var st: Node = Mc.world._streamer
+	var sched: Node = Mc.game._scheduler
+	_freeze_scheduler()
+	var c := Vector2i(60, 0)
+	var col = Mc.world._gen_chunk(c.x, c.y)
+	st._gen_commit(c, col)
+	var p := _surface_air(c)
+	assert_true(Mc.world.edit(p, _stone()), "邻居未生成时放一块石头")
+	var key := "light:%d,%d" % [c.x, c.y]
+	_run_scheduler_once()
+	assert_false(sched._queued.has(key), "前置：任务跑过一次，请求在等")
+	assert_true(Mc.world._light_block.has(c), "前置：请求还在等")
+	st._do_unload(c.x, c.y)
+	assert_null(Mc.world._column_at(c), "列已卸载")
+	assert_false(Mc.world._light_block.has(c), "卸载时清掉等待中的光照表项")
+	assert_false(Mc.world._light_cols.has(c), "卸载时清掉等待中的列光照集合")
+	_commit_neighbors(c)
+	assert_false(sched._queued.has(key), "卸载后邻居就绪也不再重新排队")
+	st._gen_commit(c, Mc.world._gen_chunk(c.x, c.y))
+	assert_eq(Mc.world.get_sky_light(p), 15, "重载后地表上方天光 15")
+	assert_true(Mc.world.edit(p, _stone()), "重载后编辑")
+	assert_true(sched._queued.has(key), "重载后的编辑照常排队")
+	_run_scheduler_once()
+	assert_eq(Mc.world.get_sky_light(p), 0, "重载后的编辑光照已结算")
+	await Mc.game.end_world(false)
