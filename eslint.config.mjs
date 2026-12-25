@@ -256,7 +256,9 @@ const googleBase = {
 
 export default [
   {
-    ignores: ['node_modules/', 'lib/', 'data/', '.pinpoint/', '.scratch/', '.code-review-graph/'],
+    // Godot 侧 JS 不归网页版 eslint 管(两套代码规范各管各的, 见 AGENTS.md): 那一侧由 test:fast / lint:gd / npm test 守门
+    ignores: ['node_modules/', 'lib/', 'data/', '.pinpoint/', '.scratch/', '.code-review-graph/',
+      'godot/', 'test/mc-engine/', 'tools/a1a8-compare.mjs'],
   },
   {
     files: ['js/**/*.js'],
