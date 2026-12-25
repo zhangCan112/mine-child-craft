@@ -59,6 +59,7 @@ var _seg_tick := 0
 var _seg_ms := 0
 var _t0_ms := 0
 var _profile_handle := -1
+var _spawn_handle := -1
 
 func _on_pick_stick(_pl, st) -> void:
 	if st != null and st.item_id == STICK:
@@ -77,6 +78,11 @@ func before_all() -> void:
 		if name == &"worldgen_profile":
 			return "plains"
 		return base_rule.call(name, def) if base_rule.is_valid() else def)
+	var base_spawn := Mc.hooks.get_hook(&"can_spawn")
+	_spawn_handle = Mc.hooks.set_hook(&"can_spawn", func(def: McEntityDef, pos: Vector3, ctx: Dictionary) -> bool:
+		if def == null or def.category == &"hostile":
+			return false
+		return bool(base_spawn.call(def, pos, ctx)) if base_spawn.is_valid() else true)
 	Mc.save.delete(1)
 	_subs.append(Mc.events.on(&"item_picked_up", func(_pl, _st) -> void: _picked += 1))
 	_subs.append(Mc.events.on(&"item_picked_up", _on_pick_stick))
@@ -116,6 +122,9 @@ func after_all() -> void:
 	if _profile_handle > 0:
 		Mc.hooks.reset(_profile_handle)
 		_profile_handle = -1
+	if _spawn_handle > 0:
+		Mc.hooks.reset(_spawn_handle)
+		_spawn_handle = -1
 	_WorldReset.reset_all(self, true)
 
 func after_each() -> void:
@@ -139,12 +148,14 @@ func _ticks(n: int) -> void:
 		await Mc.clock.tick
 	await get_tree().process_frame
 
-func _until(cond: Callable, max_ticks: int) -> bool:
+func _until(cond: Callable, max_ticks: int, each_tick: Callable = Callable()) -> bool:
 	var deadline := Mc.clock.tick_count + max_ticks
 	while not bool(cond.call()):
 		if Mc.clock.tick_count >= deadline:
 			return false
 		await Mc.clock.tick
+		if each_tick.is_valid():
+			each_tick.call()
 	return true
 
 func _wait_floor(max_ticks := 12) -> bool:
@@ -178,16 +189,60 @@ func _fb(what: String) -> void:
 func _on_phase(phase: StringName) -> void:
 	_phases.append(phase)
 
-func _press(action: StringName, ticks := 2) -> void:
+func _press(action: StringName, ticks := 2, each_tick: Callable = Callable()) -> void:
 	var act := StringName("mc_" + String(action))
 	Input.action_press(act)
-	await _ticks(ticks)
+	for i in range(ticks):
+		if each_tick.is_valid():
+			each_tick.call()
+		await _ticks(1)
 	Input.action_release(act)
 
-func _hold_until(action: StringName, cond: Callable, max_ticks: int) -> bool:
+func _clear_cell(cell: Vector3i, items_too := true) -> void:
+	var box := AABB(Vector3(cell) - Vector3(0.25, 0.25, 0.25), Vector3(1.5, 1.5, 1.5))
+	var gone: Array = []
+	for e: McEntity in Mc.entities.all():
+		if e.def == null or (not items_too and (e.def.kind == &"item" or e.def.kind == &"xp_orb")):
+			continue
+		var hb: Vector2 = e.def.hitbox
+		if AABB(e.global_position - Vector3(hb.x * 0.5, 0, hb.x * 0.5),
+				Vector3(hb.x, hb.y, hb.x)).intersects(box):
+			gone.append(e)
+	for e: McEntity in gone:
+		if e._dead:
+			e._remove()
+		else:
+			e.despawn(false)
+
+func _place_on(place: Vector3i, id: StringName) -> bool:
+	var support := place + Vector3i(0, -1, 0)
+	for attempt in range(3):
+		_clear_cell(_site, false)
+		var off := Vector2(_p.global_position.x - _site.x - 0.5, _p.global_position.z - _site.z - 0.5).length()
+		if off > 0.15 or not _p.is_on_floor():
+			await _stand(_site)
+		var aimed := false
+		for i in range(12):
+			_clear_cell(place)
+			_face_top(support)
+			var hit := _p.look_target()
+			if hit.hit_kind == &"block" and hit.block_pos == support and hit.normal.y == 1.0 \
+					and not _p._entity_blocks(place):
+				aimed = true
+				break
+			await _ticks(1)
+		if not aimed:
+			return false
+		await _press(&"use", 2, func() -> void: _face_top(support))
+		await _ticks(2)
+		if Mc.world.get_block(place).def_id == id:
+			return true
+	return false
+
+func _hold_until(action: StringName, cond: Callable, max_ticks: int, each_tick: Callable = Callable()) -> bool:
 	var act := StringName("mc_" + String(action))
 	Input.action_press(act)
-	var ok := await _until(cond, max_ticks)
+	var ok := await _until(cond, max_ticks, each_tick)
 	Input.action_release(act)
 	await _ticks(1)
 	return ok
@@ -280,8 +335,21 @@ func _stand_spot_for(tr: Dictionary) -> Vector3i:
 			if not _solid_full(Vector3i(x, hh - 1, z)):
 				continue
 			return Vector3i(x, hh, z)
-	_fb("树旁无等高站位，直接站树基东侧（%s）" % t)
-	return Vector3i(t.x + 1, want, t.y)
+	for r in range(2, 4):
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				for hh in range(want + 2, want - 3, -1):
+					var q := Vector3i(t.x + dx, hh, t.y + dz)
+					if not Mc.world.get_block(q).is_air() or not Mc.world.get_block(q + Vector3i(0, 1, 0)).is_air():
+						continue
+					if not _solid_full(q + Vector3i(0, -1, 0)):
+						continue
+					_fb("树旁无等高站位，改站 %s" % q)
+					return q
+	_fb("树 %s 周围 ±3 格、上下 2 格没有站位，跳过这棵树" % t)
+	return Vector3i(-1, -1, -1)
 
 func _hit_and_break(target: Vector3i, max_ticks: int) -> StringName:
 	var hit := McRayHit.new()
@@ -298,7 +366,7 @@ func _hit_and_break(target: Vector3i, max_ticks: int) -> StringName:
 	var bp := hit.block_pos
 	var id := hit.block.def_id
 	if not await _hold_until(&"attack", func() -> bool:
-			return Mc.world.get_block(bp).is_air(), max_ticks):
+			return Mc.world.get_block(bp).is_air(), max_ticks, func() -> void: _face(target)):
 		_bad("命中格 %s（%s）%d 刻未破" % [bp, id, max_ticks])
 		return &""
 	return id
@@ -560,6 +628,8 @@ func test_02_chop_tree() -> void:
 		if _p.inventory.count_of(LOG) >= want:
 			break
 		var spot := _stand_spot_for(tr)
+		if spot.y < 0:
+			continue
 		assert_true(await _stand(spot), "站位 %s 落地" % spot)
 		var t: Vector2i = tr.xz
 		var ys: Array = tr.ys
@@ -642,9 +712,7 @@ func test_04_table_and_wooden_pickaxe() -> void:
 	if not await _select(TABLE):
 		return
 	var placed0 := _placed
-	_face_top(_table_pos + Vector3i(0, -1, 0))
-	await _press(&"use", 2)
-	await _ticks(2)
+	assert_true(await _place_on(_table_pos, TABLE), "放工作台（目标格清场、准星对准支撑格顶面）%s" % _table_pos)
 	assert_eq(Mc.world.get_block(_table_pos).def_id, TABLE, "工作台就位 %s" % _table_pos)
 	assert_eq(_p.inventory.count_of(TABLE), 0, "工作台栈 −1")
 	assert_eq(_placed - placed0, 1, "block_edited(player_place) 恰 1 次")
@@ -678,7 +746,8 @@ func test_05_mine_stone() -> void:
 	for i in range(3):
 		var below := Vector3i(pit.x, pit.y - 1 - i, pit.z)
 		_face_point(Vector3(below) + Vector3(0.5, 0.5, 0.5))
-		if not await _hold_until(&"attack", func() -> bool: return Mc.world.get_block(below).is_air(), 60):
+		if not await _hold_until(&"attack", func() -> bool: return Mc.world.get_block(below).is_air(), 60,
+				func() -> void: _face_point(Vector3(below) + Vector3(0.5, 0.5, 0.5))):
 			_bad("徒手挖 %s 超时" % below)
 			return
 		await _wait_floor(20)
@@ -690,7 +759,8 @@ func test_05_mine_stone() -> void:
 		var before := _p.inventory.count_of(COBBLE)
 		_face_point(Vector3(below) + Vector3(0.5, 0.5, 0.5))
 		if not await _hold_until(&"attack", func() -> bool:
-				return Mc.world.get_block(below).is_air(), 90):
+				return Mc.world.get_block(below).is_air(), 90,
+				func() -> void: _face_point(Vector3(below) + Vector3(0.5, 0.5, 0.5))):
 			_bad("挖石 %s 超时（cobble %d）" % [below, _p.inventory.count_of(COBBLE)])
 			return
 		if not await _until(func() -> bool: return _p.inventory.count_of(COBBLE) > before, 40):
@@ -722,9 +792,7 @@ func test_06_furnace_smelt() -> void:
 	await _close_top()
 	if not await _select(FURNACE):
 		return
-	_face_top(_furnace_pos + Vector3i(0, -1, 0))
-	await _press(&"use", 2)
-	await _ticks(2)
+	assert_true(await _place_on(_furnace_pos, FURNACE), "放熔炉（目标格清场、准星对准支撑格顶面）%s" % _furnace_pos)
 	assert_eq(Mc.world.get_block(_furnace_pos).def_id, FURNACE, "熔炉就位 %s" % _furnace_pos)
 	assert_not_null(_container(), "get_container(熔炉) 非空")
 	var lit0 := _lit_true
@@ -768,9 +836,7 @@ func test_07_torch() -> void:
 	await _close_top()
 	if not await _select(TORCH):
 		return
-	_face_top(_torch_pos + Vector3i(0, -1, 0))
-	await _press(&"use", 2)
-	await _ticks(2)
+	assert_true(await _place_on(_torch_pos, TORCH), "放火把（目标格清场、准星对准支撑格顶面）%s" % _torch_pos)
 	assert_eq(Mc.world.get_block(_torch_pos).def_id, TORCH, "火把就位 %s" % _torch_pos)
 	assert_true(await _until(func() -> bool: return Mc.world.get_block_light(_torch_pos) == 14, 20),
 		"≤ 20 刻火把格方块光 14（光引擎异步结算；tick %d）" % Mc.clock.tick_count)
@@ -864,6 +930,8 @@ func test_10_drown() -> void:
 	assert_true(pool.x >= 0, "场地外找到水池列（%s）" % pool)
 	if pool.x < 0:
 		return
+	for y in range(pool.y - 1, _site.y + 3):
+		_clear_cell(Vector3i(pool.x, y, pool.z), false)
 	_fb("⑩ edit 造 1×1×3 水柱于 %s（夹具水池，票提示）" % pool)
 	var water := Mc.blocks.state(&"minecraft:water")
 	for i in range(-1, 2):
