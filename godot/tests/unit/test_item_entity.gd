@@ -112,6 +112,20 @@ func test_merge_distance() -> void:
 	await _ticks(1)
 	assert_eq(Mc.entities.all().size(), 5, "不同 id → 不合并（a+c+d+f+g）")
 
+func test_merge_tolerates_freed_grid_entry() -> void:
+	_fixture_floor()
+	var a := _item(&"minecraft:stick", 1, Vector3(4, 0.1, 0.5))
+	var stale = _item(&"minecraft:stick", 1, Vector3(4.75, 0.1, 0.5))
+	Mc.entities._forget(stale)
+	stale.free()
+	McEntity._item_grid.clear()
+	McEntity._item_grid[McEntity._item_grid_cell(4, 0)] = [a, stale]
+	McEntity._item_grid_tick = int(Mc.clock.tick_count)
+	a._try_merge({"merge": 0.75})
+	assert_eq(a._stack().count, 1, "格子表里只剩已释放的条目：跳过、不合并、不报错")
+	Mc.entities._clear_all()
+	assert_true(McEntity._item_grid.is_empty() and McEntity._item_grid_tick == -1, "实体清单清空时合并格子表一并清空")
+
 func test_despawn_and_unload_pause() -> void:
 	_fixture_floor()
 	var e := _item(&"minecraft:stick", 1, Vector3(6.5, 0.1, 0.5))

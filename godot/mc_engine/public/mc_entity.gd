@@ -1264,8 +1264,10 @@ func _try_merge(cfg: Dictionary) -> void:
 			if bucket_v == null:
 				continue
 			for other_v in (bucket_v as Array):
+				if other_v == self or not is_instance_valid(other_v):
+					continue
 				var other: McEntity = other_v
-				if other == self or other == null or not is_instance_valid(other) or other._dead:
+				if other._dead:
 					continue
 				if other.def == null or other.def.kind != &"item":
 					continue

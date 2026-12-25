@@ -317,6 +317,8 @@ func _clear_all(_args: Array = []) -> void:
 	_pending.clear()
 	_frozen_unknown.clear()
 	_layer_stash.clear()
+	McEntity._item_grid.clear()
+	McEntity._item_grid_tick = -1
 
 func _on_layer_changed(_prev: StringName, id: StringName) -> void:
 	var active := String(id)
