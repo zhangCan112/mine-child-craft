@@ -1440,7 +1440,7 @@ mc_save.gd — public
 
 职责：McSave 服务（Mc.save）存档 9 成员（engine-api §3.7）：save → Signal（可 await）、load/has/delete/list、
 
-  读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）；票 R2-07 ②：片段登记归属包（McPacks._registries 协议，卸包回滚；成员数 9 不变）；2026-12-23：整存只写脏列与内嵌实体清单变了的列、卸载把列文件里的内嵌实体原样写回、读档时未注册的片段原样留到下一次整存（见文末同日增量一节）
+  读档恢复 meta.entities（McEntities._load_list，W1-07 空位）+ 暂存 meta.player、world_started 后写回玩家（票 W6-04 端到端暴露：此前只写不读，读档后满状态空包）；票 R2-07 ②：片段登记归属包（McPacks._registries 协议，卸包回滚；成员数 9 不变）；2026-12-23：整存只写脏列与内嵌实体清单变了的列、卸载把列文件里的内嵌实体原样写回（2026-12-25 起改为现算，见文末「待修清单 D18」一节）、读档时未注册的片段原样留到下一次整存（见文末同日增量一节）
 
 interface: persistence_reliable · save/load/has/delete/list · export_file/import_file（W3–4 stub）· register_fragment
 
@@ -3374,7 +3374,7 @@ interface: `teleport(pos)` 签名不变，行为向 §3.3 已写的「内部 awa
 
 ### `godot/mc_engine/public/mc_save.gd`（整存写哪些列、卸载时实体去哪、未注册片段）
 
-职责: 整存（`_do_save`）不再重写全部 `modified` 列，只写两类：上一次落盘后又改动过的列（`save_dirty`），以及列文件里内嵌着实体、而这份清单和当前实体对不上的列。`_split_entities` 先按位置把存档清单分到各改动列，再逐列定是否重写，返回 `write`（本次要写的列）、`by_chunk`（随列文件内嵌的实体）与 `loose`（进 meta `entities` 的实体）：要写的列带着当前实体一起写；不写的列，实体已经原样在它的列文件里就不重复写，否则进 `loose`。没改动过的列照旧不写；`McWorld.set_biome` 改到已改动列的群系时也标 `save_dirty`（此前靠每次重写全部改动列才存得进去）。卸载（`_on_unload`）与整存走同一个编码入口 `_Codec.encode(col, col.file_ents)`：把这列文件里现有的内嵌实体清单原样写回去，一次原子写入，盘上的实体状态与上次整存一致。读档（`load`）把 meta 里的 `fragments` 原样挂到世界 meta `loaded_frags`，整存时已注册片段照常调 `on_save`，没有注册的片段按原版本、原数据写回。
+职责: 整存（`_do_save`）不再重写全部 `modified` 列，只写两类：上一次落盘后又改动过的列（`save_dirty`），以及列文件里内嵌着实体、而这份清单和当前实体对不上的列。`_split_entities` 先按位置把存档清单分到各改动列，再逐列定是否重写，返回 `write`（本次要写的列）、`by_chunk`（随列文件内嵌的实体）与 `loose`（进 meta `entities` 的实体）：要写的列带着当前实体一起写；不写的列，实体已经原样在它的列文件里就不重复写，否则进 `loose`。没改动过的列照旧不写；`McWorld.set_biome` 改到已改动列的群系时也标 `save_dirty`（此前靠每次重写全部改动列才存得进去）。卸载（`_on_unload`）与整存走同一个编码入口 `_Codec.encode(col, col.file_ents)`：把这列文件里现有的内嵌实体清单原样写回去，一次原子写入，盘上的实体状态与上次整存一致。（2026-12-25 起内嵌清单改为现算，见文末「待修清单 D18」一节。）读档（`load`）把 meta 里的 `fragments` 原样挂到世界 meta `loaded_frags`，整存时已注册片段照常调 `on_save`，没有注册的片段按原版本、原数据写回。
 
 interface: 无新增公开成员；`save` / `load` 的签名与 Signal 形状不变。`_split_entities` 的返回多一个 `write` 键，`by_chunk` 只含本次要写的列。
 
@@ -3611,3 +3611,15 @@ interface: 无公开成员变更。池节点只在进程退出时随 `Mc.audio` 
 - `test_play_scene.gd`：`smoke_six` 的等待全部改 `FX.ticks`；②③ 开工前在落点 6 格内找一块 3×3 平地（脚下整块实心、头顶两格空气），传送到格中心，清掉全部非被动生物与 8 格内的生物；`_tap_action` 每发一个事件跨一个渲染帧再等一个物理帧。
 
 写等待类用例时按这批来：要「走满 n 刻」用 `FX.ticks`，不要用「n × 3 个物理帧 + 一个渲染帧」；要「等到某件事发生」按 `Mc.clock.tick_count` 设上限；发输入事件后要跨帧再断言；放块、开屏前确认目标格没有实体（包括死亡动画期间的尸体和地上的掉落物，它们都挡准星）、准星落在目标上；清实体要同时清活着的和 `despawn()` 管不了的尸体。
+
+## 增量模块说明（2026-12-25：待修清单 D18——列卸载后实体归列文件）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「列卸载后实体归列文件」一节。公开面无新增（不新增公开成员、事件、钩子与 `rule` 键；`godot/api_registry.json` 零改动）；既有机制的口径变化见 [engine-api](engine-api-v0.1.md) §3.7 的同日注记与 §9 的 v0.1.45 行。存档格式与主版本号不变，旧档照常可读。
+
+### `godot/mc_engine/public/mc_save.gd`（`_parked`：已卸载列文件里的内嵌实体清单）
+
+职责: 每个持久实体在盘上只有一个主人：它所在列的文件，或 meta 的全局清单。改动列卸载时（`_on_unload`），内嵌的实体清单按当前清单现算：`_column_entries` 从 `Mc.entities._save_list()` 里取出落在这一列、并通过可再生门禁（`_home_column_saved`）的条目，与整存是同一条规则；卸载前已经离开或消失的实体不再被写回去。写盘成功后把这份清单登进 `_parked`（形状 `{层: {列坐标: 条目数组}}`），列没改过而删列文件时抹掉该列的登记。整存时 `_split_entities` 写回世界自己的槽，遇到列不在内存的条目先查 `_parked_left(layer)` 给出的「这一列的列文件里每种 `id` 还有几条没配对」，有就配掉一条并跳过，没有才进全局清单；存到别的槽或世界没绑槽时不查登记，维持旧行为。`_restore_column` 抹掉该列的登记，列回到内存后走内存里的规则（`_embedded_changed`）。跨类的私有访问只有 `_entity_list` 与 `_columns` 两处，整存与卸载共用。
+
+依赖: `public/mc_entities.gd` 的 `_save_list()`（活的持久实体、`_frozen_unknown` 与当前层的挂起条目）；`internal/chunk_column.gd` 的 `file_ents`。
+
+禁止事项: 不要在 `world_started` 里清 `_parked`。读档开局在它之前就会卸载视距外的列并登记，在那里清空这些实体照样翻倍；清空只在 `load()` 入口与 `world_ended`。不要给登记的匹配加位置。列卸载后生物未必冻结（`_frozen` 只看模拟距离与列是否在生成中），按位置配不上的条目会回到旧行为、读档翻倍；匹配只按「列 + `id`」做多重集计数。
