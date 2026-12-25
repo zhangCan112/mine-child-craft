@@ -976,7 +976,7 @@ interface: static tick(world, player, rng)（McGame._spawn_tick 每刻调）· s
 
 streamer.gd — internal
 
-职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）；票 R2-10：列新生成时带地形生成动物群（_gen_commit generated 分支，调 internal/spawn_engine.on_column_generated）；票 R2-13：gen / 提交里的 sky_apply / 横向天光改为可续 job（到切片预算在自然边界让出，loading 档不切）
+职责：流式加载/卸载 + 脏区块重建队列（票 W1-06）：gen → 天光 → 网格 → 碰撞 → 挂树，按帧预算切片（票 R2-03：进网格前光照独立 light job，不在 gen job 内）；票 R2-10：列新生成时带地形生成动物群（_gen_commit generated 分支，调 internal/spawn_engine.on_column_generated）；票 R2-13：gen / 提交里的 sky_apply / 横向天光改为可续 job（到切片预算在自然边界让出，loading 档不切）。2026-12-25（待修清单 B1）起编辑触发的光照任务 `_light_job` 不再有「重试一次」：列已卸载时清两张世界光照表，列未就绪时请求留着等，由 `_gen_commit_after_sky` 扇出里的 `_rearm_light` 在就绪时重新排队；见文末同日一节
 
 interface: attach(world, scheduler) · recenter(pos, radius) · _do_gen / _mesh_job / _light_job / _prelight_job / _block_light_job / _do_unload / teardown · _views / _ready_frames
 
@@ -3623,3 +3623,17 @@ interface: 无公开成员变更。池节点只在进程退出时随 `Mc.audio` 
 依赖: `public/mc_entities.gd` 的 `_save_list()`（活的持久实体、`_frozen_unknown` 与当前层的挂起条目）；`internal/chunk_column.gd` 的 `file_ents`。
 
 禁止事项: 不要在 `world_started` 里清 `_parked`。读档开局在它之前就会卸载视距外的列并登记，在那里清空这些实体照样翻倍；清空只在 `load()` 入口与 `world_ended`。不要给登记的匹配加位置。列卸载后生物未必冻结（`_frozen` 只看模拟距离与列是否在生成中），按位置配不上的条目会回到旧行为、读档翻倍；匹配只按「列 + `id`」做多重集计数。
+
+## 增量模块说明（2026-12-25：待修清单 B1——列卸载或未就绪之后光照请求不再丢失）
+
+决策与取舍见 [decisions-log](../godot-reset/decisions-log.md) 同日「列卸载或未就绪之后的光照请求」一节。公开面无新增（不新增公开成员、事件、钩子与 `rule` 键；`godot/api_registry.json` 零改动），没有新的数字字面量（T3 不动），`engine-api` 没有描述过这条内部队列，不改。
+
+### `godot/mc_engine/internal/streamer.gd` · `godot/mc_engine/public/mc_world.gd`（光照请求与光照任务一一对应）
+
+职责: 编辑改变了不透明度或发光时，`McWorld._mark_dirty_and_queue` 把这一格记进 `_light_cols[c]`（要重算天光的格柱）并把 `_light_block[c]` 置真，而且只在 `_light_block` 里原本没有这一列时才向编辑车道推一个 `light:c` 任务；所以 `_light_block.has(c)` 同时表示「这一列有光照请求」，请求只由一个 `light:c` 任务结算。修复前 `_light_job` 的两条放弃路径不停在这个不变量上：列已卸载时只清 `_light_cols`，列未就绪时两张表都留着却没有任务，「重试一次」又是空操作（调度器先弹出任务、调完才抹键，任务里同键再推被去重拦掉）。此后这一列每次编辑都看到 `_light_block` 里已有自己，再也不推任务，光照停在旧值，直到切换维度或退出世界。现在的口径：`_light_block` 里有某一列 ⇔ 这一列有一个已排队的 `light:c` 任务，或者请求正在等这一列就绪。`_light_job` 三条出口——列已卸载（`col == null`）→ 两张表项一起清；列未就绪（`state < _LIT`，或 4 个邻居没有全部生成）→ 什么都不动，请求留着等；就绪 → 取走两张表项，`LightEngine.relight` 结算，变化区段标脏重网格。重新排队挂在 `_gen_commit_after_sky` 上：列点亮后原本就对 `[c, c±x, c±z]` 扇出 `_push_mesh_jobs`，现在同一处再调 `_rearm_light(cand)`——这一列的 `_light_block` 里有请求、调度器 `_queued` 里没有 `light:c` 这个键、且此刻已就绪，就推任务。两个就绪条件只会在这一列或它的 4 个邻居被点亮时变真，所以同一个扇出足够。`McWorld._drop_column` 丢弃列时清掉这一列的两张光照表项（流式加载的卸载、用例与 perf 探针直调都走它）；还排着没跑的 `light:c` 任务之后跑到时见到列已不在，清表返回。`_light_retried` 与「重试一次」删除。
+
+依赖: `internal/frame_scheduler.gd` 的两条语义——`push` 按键去重；任务运行期间它的键还在 `_queued` 里，任务返回、不再续跑时才抹掉。所以任务里用同一个键重试是推不进去的，挂起的请求只能由别处重新推；`_rearm_light` 读 `_sched._queued` 来分辨「已排队」与「在等」。
+
+可测性: `tests/unit/test_light_edit.gd` 新增 3 例，都先冻结调度器（预算 0）、按需手动跑一轮 `_process`，断言不依赖帧数。`test_light_updates_resume_after_column_unloaded_before_light_job`：编辑后光照任务跑之前卸载这一列，任务见到列已不在时两张表一起清；重载后再挖地表格，天光 15（修复前红在 318 行「光照表项清干净」、330 行「天光得 0 期望 15」）。`test_light_request_waits_until_column_ready_then_applies`：邻居未生成时编辑，任务跑过一次后请求留在表里、不重复排队；邻居点亮后重新排队并补做，石块格天光 0，等待期间的第二次编辑一并结算；之后的编辑照常排队（修复前红在 358 行「重新排队」、362 行「天光得 15 期望 0」）。`test_waiting_light_request_is_forgotten_when_column_unloads`：等待中的请求在列卸载时清掉，之后邻居点亮也不再排队，重载后的编辑照常（修复前红在 389 行「卸载时清掉等待中的光照表项」、398 行「天光得 15 期望 0」）。
+
+禁止事项: 不要让任何路径停在「表里有请求、调度器里没有任务、也没有在等就绪」的状态：比如在 `_light_job` 里用同一个键重试，单独 `cancel` 或 `clear` 掉 `light:` 任务而不清世界表，或者绕过 `_drop_column` 直接从 `_columns` 里删列。`_light_block` 的清与留只发生在 `_light_job`、`_drop_column` 与世界的整表清空（`_begin` / `_end` / `switch_layer`）三处；`switch_layer` 先清表再调 `relayer`（它会清空调度器，再对每一列重新提交，扇出里的 `_rearm_light` 把仍有表项的列重新排上），这个先后不要调换。
