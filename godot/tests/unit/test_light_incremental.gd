@@ -145,12 +145,18 @@ func _start_world() -> void:
 
 func _wait_drain() -> void:
 	var calm: int = 0
+	var last_tick: int = -1
 	for f in range(3000):
 		await get_tree().physics_frame
 		await get_tree().process_frame
-		if Mc.game._scheduler.pending() == 0 and Mc.world._pending_edits.is_empty():
+		if Mc.clock.tick_count == last_tick:
+			continue
+		last_tick = Mc.clock.tick_count
+		var updates = Mc.world._block_updates
+		if Mc.game._scheduler.pending() == 0 and Mc.world._pending_edits.is_empty() \
+				and Mc.clock._scheduled.is_empty() and updates._queue.is_empty() and updates._deferred.is_empty():
 			calm += 1
-			if calm >= 6:
+			if calm >= 3:
 				return
 		else:
 			calm = 0
@@ -206,11 +212,27 @@ func test_incremental_add_matches_recompute() -> void:
 	_put(r + Vector3i(4, 1, 4), TORCH)
 	await _wait_drain()
 	var t2 := r + Vector3i(2, 1, 6)
-	assert_true(_put(t2, TORCH), "已点亮房间放第二支火把")
-	var t0 := Time.get_ticks_usec()
-	var ch: Dictionary = _LightEngine.relight(Mc.world, Vector2i.ZERO, [], true)
-	var t1 := Time.get_ticks_usec()
-	print("M2-02 实测：增量加光 relight %d µs（变化区段 %d）" % [t1 - t0, ch.size()])
+	var inc_us: Array = []
+	var full_us: Array = []
+	var ch: Dictionary = {}
+	for i in range(5):
+		assert_true(_put(t2, TORCH), "已点亮房间放第二支火把（第 %d 次）" % (i + 1))
+		var t0 := Time.get_ticks_usec()
+		ch = _LightEngine.relight(Mc.world, Vector2i.ZERO, [], true)
+		var t1 := Time.get_ticks_usec()
+		var t4 := Time.get_ticks_usec()
+		_LightEngine.block_apply(Mc.world, Vector2i.ZERO)
+		var t5 := Time.get_ticks_usec()
+		inc_us.append(t1 - t0)
+		full_us.append(t5 - t4)
+		if i < 4:
+			assert_true(_dig(t2), "拆掉第二支火把（第 %d 次）" % (i + 1))
+			_LightEngine.relight(Mc.world, Vector2i.ZERO, [], true)
+	var inc_min: int = inc_us.min()
+	var full_min: int = full_us.min()
+	print("M2-02 实测：增量加光 relight %d µs（变化区段 %d；5 次 %s，取最小）" % [inc_min, ch.size(), str(inc_us)])
+	print("M2-02 实测：整列重算 block_apply %d µs（增量 %d µs，比值 %.3f；5 次 %s，取最小）" % [full_min, inc_min,
+		float(inc_min) / float(full_min), str(full_us)])
 	await _wait_drain()
 	var got := _capture_box(t2, BOX, func(p: Vector3i) -> int:
 		return Mc.world.get_block_light(p))
@@ -218,11 +240,7 @@ func test_incremental_add_matches_recompute() -> void:
 	_assert_matches(got, func(p: Vector3i) -> int:
 		return Mc.world.get_block_light(p), "增量加光 14 格盒")
 	assert_gt(got[t2 + Vector3i(1, 0, 0)], 0, "新火把邻格亮度 > 0")
-	var t4 := Time.get_ticks_usec()
-	_LightEngine.block_apply(Mc.world, Vector2i.ZERO)
-	var t5 := Time.get_ticks_usec()
-	print("M2-02 实测：整列重算 block_apply %d µs（增量 %d µs，比值 %.3f）" % [t5 - t4, t1 - t0, float(t1 - t0) / float(t5 - t4)])
-	assert_true((t1 - t0) * 5 <= (t5 - t4), "增量路径耗时 ≤ 整列重算 1/5")
+	assert_true(inc_min * 5 <= full_min, "增量路径耗时 ≤ 整列重算 1/5（各取 5 次最小）")
 	await Mc.game.end_world(false)
 
 func test_incremental_remove_matches_recompute() -> void:
