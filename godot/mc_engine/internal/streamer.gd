@@ -33,8 +33,6 @@ var _ready_frames: Dictionary = {}
 
 var _pending_secs: Dictionary = {}
 
-var _light_retried: Dictionary = {}
-
 var _nlit_retried: Dictionary = {}
 
 var _unload_hold: Dictionary = {}
@@ -102,7 +100,6 @@ func teardown() -> void:
 	_ready_frames.clear()
 	_pending_secs.clear()
 	ChunkView.clear_pending()
-	_light_retried.clear()
 	_nlit_retried.clear()
 	_unload_hold.clear()
 	_has_center = false
@@ -266,6 +263,17 @@ func _gen_commit_after_sky(c: Vector2i, col, generated := true) -> void:
 	_gen_frame[c] = _sched.stats.frames
 	for cand: Vector2i in [c, c + Vector2i(1, 0), c + Vector2i(-1, 0), c + Vector2i(0, 1), c + Vector2i(0, -1)]:
 		_push_mesh_jobs(cand)
+		_rearm_light(cand)
+
+func _rearm_light(c: Vector2i) -> void:
+	if not _world._light_block.has(c):
+		return
+	if _sched._queued.has("light:%d,%d" % [c.x, c.y]):
+		return
+	var col = _world._column_at(c)
+	if col == null or col.state < Column._LIT or not _neighbors_generated(c):
+		return
+	_sched.push(_sched._LANE_EDIT, "light:%d,%d" % [c.x, c.y], _light_job.bind(c.x, c.y))
 
 func _push_mesh_jobs(c: Vector2i) -> void:
 	var col = _world._column_at(c)
@@ -776,16 +784,10 @@ func _light_job(cx: int, cz: int) -> void:
 	var col = _world._column_at(c)
 	if col == null:
 		_world._light_cols.erase(c)
-		_light_retried.erase(c)
+		_world._light_block.erase(c)
 		return
 	if col.state < Column._LIT or not _neighbors_generated(c):
-		if not _light_retried.has(c):
-			_light_retried[c] = true
-			_sched.push(_sched._LANE_EDIT, "light:%d,%d" % [cx, cz], _light_job.bind(cx, cz))
-		else:
-			_light_retried.erase(c)
 		return
-	_light_retried.erase(c)
 	var cols: Array = _world._light_cols.get(c, {}).keys()
 	var need_block: bool = _world._light_block.has(c)
 	_world._light_cols.erase(c)

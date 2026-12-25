@@ -1172,6 +1172,8 @@ func _notify_ready(c: Vector2i) -> void:
 func _drop_column(c: Vector2i) -> void:
 	_columns.erase(c)
 	_cols_ver += 1
+	_light_cols.erase(c)
+	_light_block.erase(c)
 	_NavScan.invalidate_column(c.x, c.y)
 	if _ready_waiters.has(c):
 		var waiters: Array = _ready_waiters[c]
