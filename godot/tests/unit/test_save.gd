@@ -767,10 +767,10 @@ func test_unwritten_column_keeps_embedded_entries_out_of_loose() -> void:
 	assert_eq(((groups["by_chunk"] as Dictionary)[Vector2i(2, 0)] as Array).size(), 1, "内嵌清单是当前这一份")
 	Mc.game._current_slot = 7
 	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
-	assert_eq((groups["loose"] as Array).size(), 1, "存到别的槽：那一槽里未必有这一列的文件，实体照旧进全局清单")
+	assert_eq((groups["loose"] as Array).size(), 1, "增量口径（full 为假）存到别的槽：不重写的列，实体照旧进全局清单")
 	Mc.game._current_slot = -1
 	groups = Mc.save._split_entities([entry], cols, 5, &"overworld")
-	assert_eq((groups["loose"] as Array).size(), 1, "世界没绑槽：同上，实体照旧进全局清单")
+	assert_eq((groups["loose"] as Array).size(), 1, "世界没绑槽、增量口径（full 为假）：同上")
 	Mc.game._current_slot = prev_slot
 
 func _marked_item_at(p: Vector3i) -> McEntity:
@@ -872,7 +872,7 @@ func test_entity_entering_unloaded_column_still_saves_to_loose_list() -> void:
 	_flush_loaded_entities(base)
 	assert_eq(_marked_items(), 2, "读档后两个都在")
 
-func test_unloaded_column_entity_saves_loose_to_another_slot() -> void:
+func test_unloaded_column_entity_travels_to_another_slot_in_its_column_file() -> void:
 	_register_gens()
 	var ok_start: bool = await Mc.game.start_world({
 		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
@@ -887,12 +887,186 @@ func test_unloaded_column_entity_saves_loose_to_another_slot() -> void:
 	var prev_slot: int = Mc.game._current_slot
 	var ok2: bool = await Mc.save.save(2)
 	assert_true(ok2, "存到别的槽")
+	assert_eq(_embedded_count(_Format.chunk_path(2, base.x, base.y)), 1,
+		"存到别的槽：列文件连同内嵌的实体一起带过去")
 	var meta: Dictionary = _Format.read_json(_Format.meta_path(2))
-	assert_eq((meta.get("entities", []) as Array).size(), 1,
-		"存到别的槽：那一槽里没有这一列的文件，实体照旧进全局清单")
+	assert_eq((meta.get("entities", []) as Array).size(), 0,
+		"列文件已经带着它：不再写进全局清单（写了读档就翻倍）")
 	Mc.game._current_slot = -1
 	var ok3: bool = await Mc.save.save(1)
 	assert_true(ok3, "世界没绑槽时整存")
 	meta = _Format.read_json(_Format.meta_path(1))
 	assert_eq((meta.get("entities", []) as Array).size(), 1, "世界没绑槽：同上，实体照旧进全局清单")
 	Mc.game._current_slot = prev_slot
+
+func _mark_file(path: String) -> bool:
+	var on_disk: Dictionary = _Format.read_json(path)
+	on_disk["probe"] = "keep"
+	return _Format.write_json(path, on_disk)
+
+func test_new_target_gets_every_modified_column() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS})
+	assert_true(ok_start, "start_world 前置（世界没绑槽）")
+	assert_eq(Mc.game._current_slot, -1, "前置：没绑槽")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	assert_not_null(_marked_item_at(p), "带记号的掉落物生成")
+	var ok: bool = await Mc.save.save(3)
+	assert_true(ok, "第一次整存到槽 3")
+	assert_false(_Format.read_json(_Format.chunk_path(3, base.x, base.y)).is_empty(),
+		"前置：这一列已写进槽 3")
+	ok = await Mc.save.save(4)
+	assert_true(ok, "换目标整存到槽 4")
+	var missing: Array = []
+	for c: Vector2i in Mc.world._columns.keys():
+		var col = Mc.world._column_at(c)
+		if col != null and col.modified and not FileAccess.file_exists(_Format.chunk_path(4, c.x, c.y)):
+			missing.append(c)
+	assert_eq(missing, [], "换目标：内存里的已修改列全部写进槽 4")
+	assert_eq(_embedded_count(_Format.chunk_path(4, base.x, base.y)), 1,
+		"换目标：实体随列内嵌进新槽的列文件")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(4))
+	assert_eq((meta.get("entities", []) as Array).size(), 0,
+		"列文件已经带着它：不进全局清单（进了读档就翻倍）")
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 4
+	assert_true(Mc.save.load(4), "从槽 4 读档")
+	var loaded = Mc.world._column_at(base)
+	assert_not_null(loaded, "从槽 4 读档后这一列在")
+	if loaded != null:
+		_flush_loaded_entities(base)
+		assert_eq(_marked_items(), 1, "从槽 4 进世界：记号掉落物恰好 1 个")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "从槽 4 进世界：没再改过的那列改动还在")
+
+func test_same_target_resave_writes_only_dirty_columns() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS})
+	assert_true(ok_start, "start_world 前置（世界没绑槽）")
+	_edit_above_spawn()
+	var base := _spawn_chunk()
+	var nb := base + Vector2i(1, 0)
+	var nb_col = Mc.world._column_at(nb)
+	assert_not_null(nb_col, "前置：东邻列在内存里")
+	var a_path := _Format.chunk_path(3, base.x, base.y)
+	var b_path := _Format.chunk_path(3, nb.x, nb.y)
+	var ok: bool = await Mc.save.save(3)
+	assert_true(ok, "第一次整存到槽 3")
+	assert_eq(_embedded_count(a_path), 0, "前置：A 列文件里没有内嵌实体")
+	assert_true(_mark_file(a_path), "前置：A 列文件里放一个记号")
+	var p2 := Vector3i(nb.x * 16 + 8, int(nb_col.heightmap[8 + 16 * 8]) + 8, nb.y * 16 + 8)
+	assert_true(Mc.world.edit(p2, _stone()), "存过之后改 B 列的一格")
+	ok = await Mc.save.save(3)
+	assert_true(ok, "同一目标第二次整存")
+	assert_eq(_Format.read_json(a_path).get("probe", ""), "keep", "同目标：没脏的 A 列文件一个字节都不动")
+	assert_false(_Format.read_json(b_path).is_empty(), "同目标：这次改的 B 列落盘")
+	ok = await Mc.save.save(4)
+	assert_true(ok, "换目标整存到槽 4")
+	assert_false(_Format.read_json(_Format.chunk_path(4, base.x, base.y)).is_empty(),
+		"换目标：没脏的 A 列也写进槽 4")
+	assert_false(_Format.read_json(_Format.chunk_path(4, nb.x, nb.y)).is_empty(), "换目标：B 列也写进槽 4")
+	ok = await Mc.save.save(3)
+	assert_true(ok, "换回槽 3")
+	assert_eq(_Format.read_json(a_path).get("probe", ""), "", "换回槽 3 是换目标：A 列重写，记号没了")
+	assert_true(_mark_file(a_path), "前置：A 列文件里再放一个记号")
+	ok = await Mc.save.save(3)
+	assert_true(ok, "之后同一目标再整存")
+	assert_eq(_Format.read_json(a_path).get("probe", ""), "keep", "又是增量：没脏的 A 列文件不动")
+	await Mc.game.end_world(false)
+
+func test_other_slot_gets_unloaded_columns_with_their_entities() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var base := _spawn_chunk()
+	var nb := base + Vector2i(1, 0)
+	var nb_col = Mc.world._column_at(nb)
+	assert_not_null(nb_col, "前置：东邻列在内存里")
+	var p2 := Vector3i(nb.x * 16 + 8, int(nb_col.heightmap[8 + 16 * 8]) + 8, nb.y * 16 + 8)
+	assert_true(Mc.world.edit(p2, _stone()), "再改东邻列的一格")
+	assert_not_null(_marked_item_at(p), "带记号的掉落物生成")
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存（写回自己的槽）")
+	var x1 := _Format.chunk_path(1, base.x, base.y)
+	assert_eq(_embedded_count(x1), 1, "前置：槽 1 的 X 列文件内嵌 1 条")
+	Mc.game._streamer._do_unload(base.x, base.y)
+	assert_null(Mc.world._column_at(base), "前置：X 已卸载")
+	assert_true(_Format.write_json(_Format.chunk_path(1, 0, 0, &"nether"), {"probe": "nether"}),
+		"前置：槽 1 里放一个其它层的列文件")
+	var x2 := _Format.chunk_path(2, base.x, base.y)
+	DirAccess.make_dir_recursive_absolute(_Format.slot_dir(2))
+	assert_true(_Format.write_json(x2, {"probe": "old"}), "前置：槽 2 里放一个同名的旧文件")
+	var orphan_src := _Format.tmp_path(_Format.chunk_path(1, 5, 6))
+	var orphan_f := FileAccess.open(orphan_src, FileAccess.WRITE)
+	assert_not_null(orphan_f, "前置：槽 1 里有一列只有临时文件")
+	if orphan_f != null:
+		orphan_f.store_string("{\"probe\": \"orphan\"}")
+		orphan_f.close()
+	ok = await Mc.save.save(2)
+	assert_true(ok, "存到别的槽")
+	assert_true(FileAccess.file_exists(x2), "换槽整存：已卸载的 X 列也带进槽 2")
+	assert_eq(_embedded_count(x2), 1, "X 的列文件里内嵌恰好 1 条记号掉落物")
+	assert_eq(_Format.read_json(x2).get("probe", ""), "", "目标槽里的同名旧文件被覆盖")
+	assert_false(FileAccess.file_exists(_Format.tmp_path(x2)),
+		"复制先写临时文件再改名：成功后不留临时文件")
+	assert_true(FileAccess.file_exists(_Format.tmp_path(_Format.chunk_path(2, 5, 6))),
+		"只有临时文件的列复制成目标槽的临时文件")
+	assert_false(FileAccess.file_exists(_Format.chunk_path(2, 5, 6)), "临时文件不升成正式文件")
+	var meta: Dictionary = _Format.read_json(_Format.meta_path(2))
+	assert_eq((meta.get("entities", []) as Array).size(), 0,
+		"全局清单里没有它：列文件已经带着，不丢也不翻倍")
+	assert_false(_Format.read_json(_Format.chunk_path(2, nb.x, nb.y)).is_empty(),
+		"内存里的已修改列也写进槽 2")
+	assert_eq(_Format.read_json(_Format.chunk_path(2, 0, 0, &"nether")).get("probe", ""), "nether",
+		"其它层的列文件原样复制过去")
+	assert_eq(_embedded_count(x1), 1, "自己的槽不动")
+	assert_eq(Mc.game._current_slot, 1, "存到别的槽后当前槽不切换")
+	DirAccess.remove_absolute(orphan_src)
+	DirAccess.remove_absolute(_Format.tmp_path(_Format.chunk_path(2, 5, 6)))
+	await Mc.game.end_world(false)
+	Mc.game._current_slot = 2
+	assert_true(Mc.save.load(2), "从槽 2 读档")
+	var xcol = Mc.world._column_at(base)
+	assert_not_null(xcol, "从槽 2 读档后 X 列在")
+	if xcol != null:
+		_flush_loaded_entities(base)
+		assert_eq(_marked_items(), 1, "从槽 2 进世界：记号掉落物恰好 1 个")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "X 的改动在")
+	assert_eq(Mc.world.get_block(p2).def_id, &"minecraft:stone", "东邻列的改动也在")
+
+func test_save_to_a_blocked_slot_fails_and_keeps_own_slot_readable() -> void:
+	_register_gens()
+	var ok_start: bool = await Mc.game.start_world({
+		"seed": SEED, "view_radius": RADIUS, "ready_radius": RADIUS, "save_slot": 1})
+	assert_true(ok_start, "start_world 前置")
+	var p := _edit_above_spawn()
+	var ok: bool = await Mc.save.save(1)
+	assert_true(ok, "第一次整存（写回自己的槽）")
+	DirAccess.make_dir_recursive_absolute("user://mc/")
+	var blocker := FileAccess.open("user://mc/slot2", FileAccess.WRITE)
+	assert_not_null(blocker, "前置：槽 2 的路径上放一个普通文件，槽目录建不出来")
+	if blocker != null:
+		blocker.store_string("block")
+		blocker.close()
+	var saved: Array = []
+	var sub: int = Mc.events.on(&"save_saved", func(slot: int) -> void: saved.append(slot))
+	var failed: Array = []
+	var fsub: int = Mc.events.on(&"mc:save_failed", func(slot: int, kind: StringName) -> void:
+		failed.append([slot, kind]))
+	ok = await Mc.save.save(2)
+	Mc.events.off(sub)
+	Mc.events.off(fsub)
+	assert_push_error("列文件复制失败", "复制失败有错误日志")
+	assert_push_error("写盘失败", "列与 meta 写不进也有错误日志")
+	assert_false(ok, "目标槽建不出来：整存返回 false")
+	assert_eq(saved, [], "失败不发 save_saved")
+	assert_eq(failed, [[2, &"save"]], "失败发 mc:save_failed [2, save]")
+	await Mc.game.end_world(false)
+	DirAccess.remove_absolute("user://mc/slot2")
+	Mc.game._current_slot = 1
+	assert_true(Mc.save.load(1), "自己的槽照常能读")
+	assert_eq(Mc.world.get_block(p).def_id, &"minecraft:stone", "自己的槽里的改动还在")
