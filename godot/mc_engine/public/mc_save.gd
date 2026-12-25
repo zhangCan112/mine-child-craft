@@ -27,9 +27,12 @@ var _web_import = null
 
 var persistence_reliable: bool = false
 
+var _parked: Dictionary = {}
+
 func _init() -> void:
 	persistence_reliable = OS.is_userfs_persistent()
 	Mc.events.on(&"world_started", _on_world_started)
+	Mc.events.on(&"world_ended", _on_world_ended)
 
 func save(slot: int = -1) -> Signal:
 	var shot := _OneShot.new()
@@ -37,6 +40,7 @@ func save(slot: int = -1) -> Signal:
 	return shot.done
 
 func load(slot: int) -> bool:
+	_parked.clear()
 	var meta := _Migration.migrate_meta(_Format.read_json(_Format.meta_path(slot)))
 	if meta.is_empty():
 		push_warning("McSave：slot %d 元数据缺失或版本不支持，拒绝载入" % slot)
@@ -258,16 +262,60 @@ func _on_unload(col: RefCounted, layer: StringName = &"overworld") -> bool:
 	var path := _Format.chunk_path(slot, col.cx, col.cz, layer)
 	if col.modified:
 		DirAccess.make_dir_recursive_absolute(_Format.slot_dir(slot))
-		if not _Format.write_json(path, _Codec.encode(col, col.file_ents)):
+		var ents: Array = _column_entries(Vector2i(col.cx, col.cz), slot, layer)
+		if not _Format.write_json(path, _Codec.encode(col, ents)):
 			push_error("McSave：卸载落盘失败 %s" % path)
 			_SaveStatus.save_failed(&"unload", slot)
 			return false
 		col.save_dirty = false
+		col.file_ents = ents
+		_set_parked(layer, Vector2i(col.cx, col.cz), ents)
 	elif FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
+		_set_parked(layer, Vector2i(col.cx, col.cz), [])
 	return true
 
+func _entity_list() -> Array:
+	if Mc.entities == null:
+		return []
+	return Mc.entities._save_list()
+
+func _columns() -> Dictionary:
+	return Mc.world._columns
+
+func _column_entries(c: Vector2i, slot: int, layer: StringName) -> Array:
+	var out: Array = []
+	var cols: Dictionary = _columns()
+	for entry_v: Variant in _entity_list():
+		var entry: Dictionary = entry_v
+		if _entry_column(entry) == c and not _regen_dropped(entry, c, cols, slot, layer):
+			out.append(entry)
+	return out
+
+func _set_parked(layer: StringName, c: Vector2i, ents: Array) -> void:
+	if not _parked.has(layer):
+		if ents.is_empty():
+			return
+		_parked[layer] = {}
+	var by_col: Dictionary = _parked[layer]
+	if ents.is_empty():
+		by_col.erase(c)
+	else:
+		by_col[c] = ents
+
+func _parked_left(layer: StringName) -> Dictionary:
+	var out: Dictionary = {}
+	var by_col: Dictionary = _parked.get(layer, {})
+	for c_v: Variant in by_col:
+		var left: Dictionary = {}
+		for entry_v: Variant in (by_col[c_v] as Array):
+			var id := String((entry_v as Dictionary).get("id", ""))
+			left[id] = int(left.get(id, 0)) + 1
+		out[c_v] = left
+	return out
+
 func _restore_column(cx: int, cz: int, layer: StringName = &"overworld") -> RefCounted:
+	_set_parked(layer, Vector2i(cx, cz), [])
 	var slot := _current_slot()
 	if slot < 0:
 		return null
@@ -298,10 +346,8 @@ func _do_save(shot: RefCounted, slot: int) -> void:
 	var player_dict: Variant = null
 	if Mc.game != null and Mc.game.player != null and is_instance_valid(Mc.game.player):
 		player_dict = Mc.game.player._save_dict()
-	var entities_list: Array = []
-	if Mc.entities != null:
-		entities_list = Mc.entities._save_list()
-	var cols: Dictionary = Mc.world._columns
+	var entities_list: Array = _entity_list()
+	var cols: Dictionary = _columns()
 	var layer: StringName = Mc.world.current_layer()
 	var groups := _split_entities(entities_list, cols, s, layer)
 	var frags: Dictionary = {}
@@ -366,15 +412,22 @@ func _freeze(on: bool) -> void:
 func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: StringName = &"overworld") -> Dictionary:
 	var by_chunk: Dictionary = {}
 	var loose: Array = []
+	var cur := _current_slot()
+	var same_slot := cur >= 0 and slot == cur
+	var parked: Dictionary = _parked_left(layer) if same_slot else {}
 	for entry_v: Variant in list:
 		var entry: Dictionary = entry_v
-		var pos_a: Array = entry.get("pos", [0, 0, 0])
-		var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
-		var c := _WorldTopology.chunk_of(_WorldTopology.floor_pos(pos))
+		var c := _entry_column(entry)
 		var col_v: Variant = cols.get(c)
-		if bool(entry.get("regen", false)) and not _home_column_saved(entry, c, cols, slot, layer):
+		if _regen_dropped(entry, c, cols, slot, layer):
 			continue
 		if col_v == null or not col_v.modified:
+			if col_v == null and parked.has(c):
+				var id := String(entry.get("id", ""))
+				var n: int = int((parked[c] as Dictionary).get(id, 0))
+				if n > 0:
+					parked[c][id] = n - 1
+					continue
 			loose.append(entry)
 			continue
 		if not by_chunk.has(c):
@@ -389,8 +442,6 @@ func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: Strin
 		if bool(col_v.save_dirty) or _embedded_changed(col_v, ents):
 			write[c] = true
 			by_chunk[c] = ents
-	var cur := _current_slot()
-	var same_slot := cur >= 0 and slot == cur
 	for c: Vector2i in by_chunk.keys():
 		if not write.has(c):
 			var col_v: Variant = cols[c]
@@ -398,6 +449,15 @@ func _split_entities(list: Array, cols: Dictionary, slot: int = -1, layer: Strin
 				loose.append_array(by_chunk[c])
 			by_chunk.erase(c)
 	return {"by_chunk": by_chunk, "loose": loose, "write": write}
+
+func _entry_column(entry: Dictionary) -> Vector2i:
+	var pos_a: Array = entry.get("pos", [0, 0, 0])
+	return _WorldTopology.chunk_of(_WorldTopology.floor_pos(
+		Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))))
+
+func _regen_dropped(entry: Dictionary, here: Vector2i, cols: Dictionary, slot: int,
+		layer: StringName) -> bool:
+	return bool(entry.get("regen", false)) and not _home_column_saved(entry, here, cols, slot, layer)
 
 func _home_column_saved(entry: Dictionary, here: Vector2i, cols: Dictionary, slot: int, layer: StringName) -> bool:
 	var home_v: Variant = entry.get("gen_home")
@@ -412,6 +472,9 @@ func _home_column_saved(entry: Dictionary, here: Vector2i, cols: Dictionary, slo
 
 func _embedded_changed(col: RefCounted, ents: Array) -> bool:
 	return not col.file_ents.is_empty() and JSON.stringify(col.file_ents) != JSON.stringify(ents)
+
+func _on_world_ended() -> void:
+	_parked.clear()
 
 func _on_world_started(_seed: int, _slot: int) -> void:
 	var pd: Variant = _loaded_player
